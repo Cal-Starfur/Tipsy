@@ -163,7 +163,9 @@ Each overpass in `P.overs` is drawn along its avenue in its own frame (s along f
 - **Slices, not one piece.** Laid in slices `OVP_LOOK.cell` along, each the whole cross-section (far barrier, road, near barrier, in that
   order), cached (`bcDraw`, key `ovp|id|slice`), keyed in the world queue at the far corner of its near barrier (S3b): a tree or lamp at
   the near wall's foot sorts after it, and the deck's road before its own wall.
-- **The deck's road** carries the avenue's paint (centre dashes, edge lines, gutter grime, and a bike route's lanes on up over it);
+- **The deck's road is the street's own art**, never a look of its own: the asphalt's wear (`roadAsphaltPaint`, up the ramp by `zf`), the
+  gutter at each barrier's foot as at a kerb's, the plan's centre dashes, and a bike route's lanes on up over it (`plBikeLaneRuns`,
+  `plBikeStencils`, shared with the ground);
   on the ground under it the avenue's own paint is kept off (`spOverIn`), its bike lanes running right to the ramp's foot with no stub.
   Two overpasses on one avenue: each of its streets belongs to the nearer (`overLine`).
 - **Nothing at its walls.** The plan's street furniture (lamps, trees, hydrants) keeps `OVP_LOOK.clearSide` off an overpass's footprint:

@@ -270836,7 +270836,27 @@ function spOverQueue(scene, queuePerson){
           scene.quadOn(gg, [Wp(s, -G.Wd, 0), Wp(s, G.Wd, 0), Wp(s, G.Wd, hi), Wp(s, -G.Wd, hi)], CL.inner); };
         if(!inSpan && Math.abs(sl.s1 - (G.H - G.fLo)) < 1) endS(sl.s1, tx, ty);
         if(!inSpan && Math.abs(sl.s0 - (G.H + G.fHi)) < 1) endS(sl.s0, -tx, -ty);
-        for(const [t0, t1, bar] of sl.tb){
+        const paintDeck = () => {
+        /* THE DECK'S ROAD IN THE STREET'S OWN ART (SP17), over the whole width, each piece clipped to this slice: the asphalt's wear
+           (roadAsphaltPaint, up the ramp by zf), the gutter at each barrier's foot as at a kerb's (pan, grime, lip, a joint every T2),
+           the centre dashes (the plan's stride and wear), a bike route's lanes (plBikeLaneRuns / plBikeStencils, its own seeded roll) */
+        const Cs = plCurveS(scene, G.C);
+        roadAsphaltPaint(Cs, gg, { ax: 0, ay: 0, dv: { x: 1, y: 0 }, rv: { x: 0, y: 1 }, s0: sl.s0, s1: sl.s1, len: G.L, key: "ovp" + o.id, zf: s => zz(s) + 0.3 });
+        const Qd = (u, u1, a, b, col, al, dz) => { const A = Math.max(u, sl.s0), B = Math.min(u1, sl.s1); if(B - A < 0.5) return; const h = dz || 0.6;
+          scene.quadOn(gg, [Wp(A, a, zz(A) + h), Wp(B, a, zz(B) + h), Wp(B, b, zz(B) + h), Wp(A, b, zz(A) + h)], col, al); };
+        { const GUT = 0x9a9488, CW = CURB_W;
+          for(const sg of [-1, 1]){ const e0 = sg*G.Wr, e1 = sg*(G.Wr - CW), eg = sg*(G.Wr - CW*0.3), lo = Math.min(e0, e1), hi = Math.max(e0, e1);
+            Qd(0, G.L, lo, hi, GUT, 1); Qd(0, G.L, Math.min(e0, eg), Math.max(e0, eg), GUT_GRIME, 0.45);
+            const A = Wp(Math.max(0, sl.s0), e1, zz(sl.s0) + 0.7), B = Wp(Math.min(G.L, sl.s1), e1, zz(sl.s1) + 0.7); gg.lineStyle(Math.max(1, scene.K*0.8), GUT_LIP, 0.9); gg.lineBetween(A.x, A.y, B.x, B.y);
+            gg.lineStyle(1, GUT_JOINT, 1); for(let u = Math.ceil(sl.s0/T2)*T2; u < sl.s1; u += T2){ const P0 = Wp(u, e0, zz(u) + 0.7), P1 = Wp(u, e1, zz(u) + 0.7); gg.lineBetween(P0.x, P0.y, P1.x, P1.y); } } }
+        { const DASH = T2*2.5, n = Math.max(1, Math.round(G.L/DASH)), per = G.L/n;
+          for(let i = 0; i < n; i++){ const a = per*0.25 + i*per, b = a + per*0.5; if(b < sl.s0 || a > sl.s1) continue; const q = G.C.at(a, 0);
+            Qd(a, b, -4, 4, d.roadLine, roadPaintWear(q.x, q.y)); } }
+        if(G.bike) for(const sd of [-1, 1]){ const rw = lotDriveRand(natStrSeed("ovbl" + o.id + sd)), q = G.C.at(0, sd*STREET_RIDER.lane), wear = 0.55 + 0.45*roadPaintWear(q.x, q.y), runs = [[0, G.L]];
+          plBikeLaneRuns(d, sd, rw, wear, runs, (u, u1, a, b, col, al) => Qd(u, u1, Math.min(a, b), Math.max(a, b), col, al, 0.9));
+          plBikeStencils(scene, gg, sd, rw, wear, runs, (u, t) => Wp(u, t, zz(u) + 1), uc => uc >= sl.s0 && uc < sl.s1); }
+        };
+        sl.tb.forEach(([t0, t1, bar], jb) => { if(jb === sl.tb.length - 1) paintDeck();   // (the deck's paint after its road, before the near barrier)
           const ht = s => G.z(s) + (bar ? LK.bh : 0);
           const faceT = (t, lo, hi, fx, fy, tone, joints) => { if(!sees(fx, fy)) return;
             const a0 = Math.max(0, sl.s0 - 2), a1 = Math.min(G.L, sl.s1 + 2);   // (a hair over the next slice's: no seam down the wall)
@@ -270853,17 +270873,7 @@ function spOverQueue(scene, queuePerson){
             else { faceT(out, s => 0, s => Math.max(0, zz(s) - 6), fx, fy, null, true); faceT(out, s => Math.max(0, zz(s) - 6), ht, fx, fy, CL.top); } }
           { const e = 3, a0 = Math.max(0, sl.s0 - e), a1 = Math.min(G.L, sl.s1 + e), u0 = bar ? t0 : t0 - e, u1 = bar ? t1 : t1 + e;   // (a hair over its neighbours: no seam between cached slices, nor strips)
             scene.quadOn(gg, [Wp(a0, u0, ht(a0)), Wp(a1, u0, ht(a1)), Wp(a1, u1, ht(a1)), Wp(a0, u1, ht(a0))], bar ? CL.top : d.road); }
-          if(bar) continue;
-          /* the road's paint on the deck: the centre dashes (the street's stride), a white edge line inside each barrier, the gutter's grime */
-          const strip = (a0, a1, u0, u1, tone, al) => { const A = Math.max(a0, sl.s0), B = Math.min(a1, sl.s1); u0 = Math.max(u0, t0); u1 = Math.min(u1, t1);
-            if(B - A < 1 || u1 - u0 < 0.5) return; scene.quadOn(gg, [Wp(A, u0, zz(A) + 0.6), Wp(B, u0, zz(B) + 0.6), Wp(B, u1, zz(B) + 0.6), Wp(A, u1, zz(A) + 0.6)], tone, al); };
-          const DASH = T2*2.5; for(let a = DASH*0.25; a < G.L; a += DASH) strip(a, a + DASH*0.5, -4, 4, d.roadLine, 0.9);
-          strip(0, G.L, G.Wr - 44, G.Wr - 34, d.roadLine, 0.85); strip(0, G.L, -G.Wr + 34, -G.Wr + 44, d.roadLine, 0.85);
-          strip(0, G.L, G.Wr - 26, G.Wr, GUT_GRIME, 0.35); strip(0, G.L, -G.Wr, -G.Wr + 26, GUT_GRIME, 0.35);
-          if(G.bike){ const BL = BIKE_LANE;   // (a bike route's lanes on up over it, as on the ground: green between two white lines each side)
-            for(const sg of [-1, 1]){ const a = sg*(STREET_RIDER.lane - BL.half), b = sg*(STREET_RIDER.lane + BL.half), lo = Math.min(a, b), hi = Math.max(a, b);
-              strip(0, G.L, lo, hi, BL.green, 0.78);
-              for(const tt of [a, b]) strip(0, G.L, tt - BL.line/2, tt + BL.line/2, d.roadLine, 0.85); } } }
+        });
       }));
     }
   }
@@ -271869,6 +271879,29 @@ function plRampMouth(P, x, y, cx, cy){
       if(u >= -T2 && u <= UR && Math.abs(vx*r.fy - vy*r.fx) <= RX) return true; } }
   return false;
 }
+/* A BIKE LANE'S PAINT along its runs -- the plan's streets' and an overpass deck's alike (SP17: the deck in the street's own art): green in
+   lengths, two broken white lines (plBikeLaneRuns), the stencil every BIKE_LANE.every (plBikeStencils). rw the lane's own seeded roll, in
+   this order; Qa(u, u1, t0, t1, col, al) lays a piece, Pt(u, t) a point on screen, ok(uc) whether a stencil at uc is drawn. */
+function plBikeLaneRuns(d, sd, rw, wear, runs, Qa){
+  const BL = BIKE_LANE, t0 = sd*(STREET_RIDER.lane - BL.half), t1 = sd*(STREET_RIDER.lane + BL.half);
+  for(const [c0, c1] of runs){
+    for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
+    for(const t of [t0, t1]) for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 30 + rw()*70), gap = rw() < 0.1;
+      if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); } }
+}
+function plBikeStencils(S, g, sd, rw, wear, runs, Pt, ok){
+  const BL = BIKE_LANE, tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
+  for(const [c0, c1] of runs){ const n = Math.max(1, Math.round((c1 - c0)/BL.every));
+    for(let k = 0; k < n; k++){ const uc = c0 + (c1 - c0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
+      if(!ok(uc)) continue;
+      const Pp = (f, x) => Pt(uc + hd*f, tc + x);
+      const ring = fc => { const r = []; for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2; r.push(Pp(fc + Math.cos(w)*R, Math.sin(w)*R)); } return r; };
+      g.lineStyle(Math.max(1, BL.stroke*S.K*0.42), 0xf2f0ea, (0.45 + 0.4*rw())*wear);
+      g.strokePoints(ring(-wb/2), true); g.strokePoints(ring(wb/2), true);
+      const Ln = (a, b) => { const A = Pp(a[0], a[1]), B = Pp(b[0], b[1]); g.lineBetween(A.x, A.y, B.x, B.y); };
+      const rh = [-wb/2, 0], fh = [wb/2, 0], bb = [-wb*0.05, 0], stt = [-wb*0.2, -R*1.3], ht = [wb*0.32, -R*1.3];
+      Ln(rh, bb); Ln(bb, stt); Ln(stt, rh); Ln(stt, ht); Ln(bb, ht); Ln(ht, fh); } }
+}
 /* THE PLAN'S GROUND (ground pass, after the lattice's): in the Flats' order (G10) -- the asphalt and its wear, the gutter, the paint,
    the ramps, then the stone. Laid in lengths through W (BD1/BD4), each piece culled to the view. */
 function spGroundPaint(S, g, onScreen, cullSpan){
@@ -271944,27 +271977,15 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         { let r0 = null; for(let u = b0; ; u = Math.min(b1, u + STEP)){ const blocked = [t0, t1].some(t => { const q = C.at(u, t); return onOther(q.x, q.y) || (ovA && spOverIn(P, q.x, q.y, 0)); });   // (SP17: up an overpass the deck carries it on)
             if(!blocked && r0 == null) r0 = u; if((blocked || u >= b1) && r0 != null){ const r1 = blocked ? Math.max(r0, u - STEP) : u; if(r1 - r0 >= BL.min) runs.push([r0, r1]); r0 = null; }
             if(u >= b1) break; } }
-        for(const [c0, c1] of runs){
-          for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 120 + rw()*260); Qa(u, u1, t0, t1, BL.green, (0.68 + 0.14*rw())*wear); u = u1; }
-          for(const t of [t0, t1]) for(let u = c0; u < c1 - 1;){ const u1 = Math.min(c1, u + 30 + rw()*70), gap = rw() < 0.1;
-            if(!gap) Qa(u, u1, t - BL.line/2, t + BL.line/2, d.roadLine, (0.45 + 0.5*rw())*wear); u = u1 + (gap ? 6 + rw()*14 : 0); } }
+        plBikeLaneRuns(d, sd, rw, wear, runs, Qa);
         /* (round a bend: the corner piece joining it to the next street's, green and both white lines -- PL_BIKE_BEND; only where the lane reaches it) */
         for(const [e, bb] of bends.entries()){ if(!bb || !runs.some(r => e ? r[1] >= b1 - 1 : r[0] <= b0 + 1)) continue; const cut = tMax*bb.tan + 2, tt = t => t*bb.sA;
           if([t0, t1].some(t => bb.piece(tt(t), tt(t), cut).flat().some(q => onOther(q[0], q[1])))) continue;
           for(const Q of bb.piece(tt(t0), tt(t1), cut)) quad(Q, BL.green, 0.75*wear, 2.9);
           for(const t of [t0, t1]) for(const Q of bb.piece(tt(t - BL.line/2), tt(t + BL.line/2), cut)) quad(Q, d.roadLine, 0.7*wear, 2.9); }
-        const tc = sd*STREET_RIDER.lane, hd = sd > 0 ? 1 : -1;
-        for(const [c0, c1] of runs){ const n = Math.max(1, Math.round((c1 - c0)/BL.every));
-        for(let k = 0; k < n; k++){ const uc = c0 + (c1 - c0)*(k + 0.5)/n, R = BL.wheel, wb = R*2.6;
-          const Pp = (f, x) => { const q = C.at(uc + hd*f, tc + x); return S.W(q.x, q.y, 3); };
-          const o = Pp(0, 0); if(!onScreen([o])) continue;
-          if(ovA){ const q = C.at(uc, tc); if(spOverIn(P, q.x, q.y, 120)) continue; }
-          const ring = fc => { const r = []; for(let i = 0; i < 16; i++){ const w = i/16*Math.PI*2; r.push(Pp(fc + Math.cos(w)*R, Math.sin(w)*R)); } return r; };
-          g.lineStyle(Math.max(1, BL.stroke*S.K*0.42), 0xf2f0ea, (0.45 + 0.4*rw())*wear);
-          g.strokePoints(ring(-wb/2), true); g.strokePoints(ring(wb/2), true);
-          const Ln = (a, b) => { const A = Pp(a[0], a[1]), B = Pp(b[0], b[1]); g.lineBetween(A.x, A.y, B.x, B.y); };
-          const rh = [-wb/2, 0], fh = [wb/2, 0], bb = [-wb*0.05, 0], stt = [-wb*0.2, -R*1.3], ht = [wb*0.32, -R*1.3];
-          Ln(rh, bb); Ln(bb, stt); Ln(stt, rh); Ln(stt, ht); Ln(bb, ht); Ln(ht, fh); } } } } }
+        plBikeStencils(S, g, sd, rw, wear, runs, (u, t) => { const q = C.at(u, t); return S.W(q.x, q.y, 3); },
+          uc => { if(!onScreen([S.W(C.at(uc, sd*STREET_RIDER.lane).x, C.at(uc, sd*STREET_RIDER.lane).y, 3)])) return false;
+            if(ovA){ const q = C.at(uc, sd*STREET_RIDER.lane); if(spOverIn(P, q.x, q.y, 120)) return false; } return true; }); } } }
   for(const X of KT.cross){ if(!X.ok || !nearP(X.x, X.y, 400)) continue;
     const ZE = X.w - KERB_STONE.w - 20, NB = ZEBRA.bars, bw = 2*ZE/(2*NB - 1);
     const Q = (u0, u1, t0, t1, z, col, al) => quad([[X.x + X.ux*u0 + X.nx*t0, X.y + X.uy*u0 + X.ny*t0], [X.x + X.ux*u1 + X.nx*t0, X.y + X.uy*u1 + X.ny*t0],
