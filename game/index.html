@@ -2298,7 +2298,7 @@ const TOPO = { inland: 260, edge: 140, valley: 160, valleyW: 1.6, knoll: 150, st
    (?streets=1) it is the river: a line of the plan's graph (its blocks front its quays, every street over it a bridge) and the valley's
    floor; off, the lattice course (RIVER_NODES) stays. */
 const RIVER_COURSE = [[24,0],[24,0.5],[24.09,0.83],[24.13,1.19],[24.13,1.55],[24.13,1.91],[24.13,2.27],[24.13,2.63],[24.12,2.99],[24.09,3.35],[24.02,3.71],[23.94,4.05],[23.84,4.39],[23.69,4.72],[23.5,5.02],[23.32,5.32],[23.08,5.61],[22.83,5.87],[22.62,6.16],[22.44,6.46],[22.25,6.78],[22.08,7.08],[21.87,7.39],[21.69,7.69],[21.51,8.01],[21.32,8.32],[21.17,8.64],[21.08,8.98],[21.05,9.34],[21.02,9.7],[21,10.06],[20.99,10.42],[21.03,10.78],[21.1,11.14],[21.1,11.5],[20.99,11.84],[20.84,12.16],[20.69,12.48],[20.51,12.81],[20.33,13.13],[20.15,13.45],[20.02,13.79],[19.99,14.15],[20,14.51],[20.02,14.87],[19.99,15.23],[19.88,15.57],[19.67,15.87],[19.43,16.14],[19.21,16.42],[19.07,16.75],[19,17.1],[18.94,17.46],[18.91,17.82],[18.9,18.18],[18.9,18.54],[18.9,18.9],[18.95,19.26],[19.05,19.61],[19.19,19.95],[19.44,20.21],[19.67,20.48],[19.8,20.82],[19.83,21.18],[19.84,21.54],[19.86,21.9],[19.88,22.26],[19.9,22.62],[19.92,22.98],[19.94,23.34],[19.92,23.7],[19.92,24.06],[19.95,24.42],[19.99,24.78],[20.01,25.14],[20,25.6],[20,26]];
-const RIVER_CURVED = new URLSearchParams(location.search).get("streets") === "1";
+const RIVER_CURVED = new URLSearchParams(location.search).get("streets") !== "0";   // (on by default since 2026-12-17; ?streets=0 for the old grid)
 /* THE BRANCH (Sir, 2026-12-17: "can we add another branch to the river here?"): traced off his line on the site map, in blocks, from the
    river at (19.99, 14.15) -- one of its own points, the confluence -- south-west across Warehouse Dist. and Meridian Hts. to the city's
    west edge at (0, 22.4), leaving straight along its row as the river leaves down its column; on through the rim, the boardwalk and the
@@ -82956,6 +82956,9 @@ function houseCanopy(fn){
     const GA0 = cc*BLK + 1090, GA1 = cc*BLK + 1310, GB = -jt*BLK - ROAD - 6;
     const GATES = [{ a0: GA0, a1: GA1, b0: GB-30, b1: GB+30, lych:true }];
     if(XA1 - XA0 > 400) GATES.push({ a0: XA0-30, a1: XA0+30, b0: XB1-20, b1: XB0+20 }, { a0: XA1-30, a1: XA1+30, b0: XB1-20, b1: XB0+20 });
+    /* the iron gates' piers (drawn with the gates below): where a run of railing ends at one, the pier is its post */
+    const PIERS = []; for(const g of GATES){ if(g.lych) continue; const across = (g.a1 - g.a0) > Math.abs(g.b1 - g.b0), ma = (g.a0+g.a1)/2, mb = (g.b0+g.b1)/2;
+      PIERS.push(...(across ? [[g.a0-6, mb],[g.a1+6, mb]] : [[ma, g.b0-6],[ma, g.b1+6]])); }
     /* a run of railing with the gates cut out of it: the pieces that stand */
     const gateCut = (a0, a1, b0, b1, out = []) => {
       for(const g of GATES){
@@ -83010,7 +83013,7 @@ function houseCanopy(fn){
       const q0 = Math.max(u0, L.p[0]), q1 = Math.min(u1, L.p[1]);
       if(q1 <= q0 + 0.01) return;
       const n = Math.max(2, Math.round((q1 - q0) / 30));
-      for(let i=0;i<=n;i++){ const p = pt(q0 + (q1 - q0)*i/n); cyl(p[0], p[1], 10, 60, 2.2, iron); }
+      for(let i=0;i<=n;i++){ const p = pt(q0 + (q1 - q0)*i/n); if(PIERS.some(([pa, pb]) => Math.abs(p[0] - pa) < 26 && Math.abs(p[1] - pb) < 26)) continue; cyl(p[0], p[1], 10, 60, 2.2, iron); }   // (a gate's pier stands for the post there: never a post inside it)
       const A0 = pt(q0), A1 = pt(q1);
       for(const z of [16, 54]) poly([P(A0[0],A0[1],z),P(A1[0],A1[1],z),P(A1[0],A1[1],z+4),P(A0[0],A0[1],z+4)], iron);
     };
@@ -273203,7 +273206,7 @@ function spOverQueue(scene, queuePerson){
     }
   }
 }
-const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") === "1",
+const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") !== "0",   // (Sir, 2026-12-17: "ok lets get it in the game" -- on by default; ?streets=0 for the old grid)
   cols: 35, rows: 26, st: 0.25, h: 0.08, artSep: 5.2, stSep: 0.9, crossSep: 0.7, crossSlope: 0.6, ringSep: 4.5, ringR: 0.5, ease: 2.6,   // ease: how far, in blocks, the grain eases from the Flats' grid to the curves (SP10)
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
 /* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each): THE FLATS ALONE (Sir, 2026-12-16: "we need to

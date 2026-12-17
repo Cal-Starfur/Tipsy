@@ -182,3 +182,6 @@ Stage 3 (Tipsey, the cars and the GPS on and under it) is still to come; until t
 
 - **No seam at the foot** (Sir, 2026-12-17): the deck's barrier stands on the kerb stone's road face (`Wr = ROAD_HALF - KERB_STONE.w`), so its gutter runs on from the ground's; the ground street's end under a ramp (`ovEnd`) is no dead end -- its bike lanes run to the foot, cut where the deck's take over to a unit; the shadow starts 30 in from each foot (laid at 3.6, its end would peep out as a dark line).
 - **Two pieces a slice** (Sir, 2026-12-17: Tipsey half under the deck at a foot): the far barrier and the road keyed at the road's far corner (whoever stands on it is painted after it), the near barrier on its own at its far corner (a tree at its foot after the wall).
+
+## On by default (Sir, 2026-12-17: "ok lets get it in the game")
+The street plan and the curved river load in every game; `?streets=0` brings back the old grid. Overpasses are drawn but not yet driven (stage 3).
