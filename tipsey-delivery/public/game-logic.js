@@ -2508,7 +2508,7 @@ const FACE_HAIR_M = [[0.5, null], [0.64, 'stubble'], [0.76, 'mustache'], [0.87, 
    tips down -- set so the eyes show under the bill from the street's camera */
 /* THE SHOULDER CAP (drawPersonHull's shoulderCap, a person's -- a robot keeps its own): inset how far in from the trunk's side it sits,
    past how far its top runs up past the shoulder -- so its top meets the trunk's shoulder line, never a block standing up off it */
-const PERSON_SHOULDER = { inset: 1, past: 1, dome: 0.3, lid: 1, front: 0.5 };   // (Sir, 2026-12-17: "fix this shoulder draw issue once and for all": a flat end 2 past the trunk's top stood the caps up as blocks; now flush with it (past), then bevelled in (dome, of the cap's width) to a small lid -- a bevel starting below the trunk's top dips into it and paints over its lid)
+const PERSON_SHOULDER = { inset: 1, past: 1, dome: 0.3, lid: 1, front: 0.5, swing: 0.1 };   // (Sir, 2026-12-17: "fix this shoulder draw issue once and for all": a flat end 2 past the trunk's top stood the caps up as blocks; now flush with it (past), then bevelled in (dome, of the cap's width) to a small lid -- a bevel starting below the trunk's top dips into it and paints over its lid)
 const PERSON_CAP = { crown: 0.68, bill: 0.4, droop: 0.5 };   // (Sir, 2026-12-17: "security guard should have a face": 0.52 / 0.6 / 2.8 hid every capped face under the bill)
 const FACE_ROLLS = new Map();
 function faceRoll(seed, her, kid, elder, light){
@@ -235323,7 +235323,7 @@ class WorldScene extends Phaser.Scene {
         rod(G(ao, Hd[0] + 1, Hd[1]), G(ao + side*1.5, Hd[0] + 4, T(gnd)), 1.7, F.c); disc(ao + side*1.5, Hd[0] + 4, T(gnd) + 1, 1.5, AID_DARK.c);   // down to the ferrule
       }
     };
-    let heldLate = null, capLateSkip = false, farCapDone = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
+    let heldLate = null, capLateSkip = false, farArmLate = false, farCapDone = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
        bar) runs its sleeve back into the torso instead, so no lid shows beside the collar (Sir, 2026-10-24, "we see the top face") */
@@ -235336,9 +235336,9 @@ class WorldScene extends Phaser.Scene {
     /* (a maker's arms in its joint colour -- Longstride's dark arms: GD_MAKER arms 'joint' -- the whole arm drawn with the joint tone as its skin) */
     const arm = (side, isCarryArm, phase) => { const ps = pSkin; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].arms === 'joint') pSkin = jointP; try { return armBody(side, isCarryArm, phase); } finally { pSkin = ps; } };
     const armBody = (side, isCarryArm, phase) => { if(capLateSkip && side === nearSide && !farCapDone){ farCapDone = true;   // (head on, the far arm whole, just before the near arm: over the trunk and what he wears on it, as the near one is -- its cap alone after the trunk left the vest's side over its sleeve, where the near sleeve lay over the vest)
-        PT && PT('farArm'); arm(-nearSide, false); PT && PT('nearArm'); }
+        PT && PT('farArm'); if(farArmLate) arm(-nearSide, false); else { capAng = -(0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p); shoulderCap(-nearSide); capAng = 0; } PT && PT('nearArm'); }
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
-      if(phase !== 'front' && (r !== false || RB) ) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
+      if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
       const shoulderAx = side*(build.torsoW/2 - 1); _armAC = shoulderAx;
@@ -236002,7 +236002,8 @@ class WorldScene extends Phaser.Scene {
     const farLate = !!(pose && pose.armsLate && faceB > 0);
     PT && PT('farArm');
     capLateSkip = !RB && !noArms && !noNear && !(pose && (pose.lift || pose.armOut || pose.crewArms)) && liftT <= 0.001 && !bothArms && Math.abs(aDir.x + aDir.y) < PERSON_SHOULDER.front*Math.abs(bDir.x + bDir.y);   // (see BOTH SHOULDER CAPS, below)
-    if(!noArms && !(farFront && farLate) && !capLateSkip) arm(-nearSide, false, farFront ? 'back' : null);   // (head on, capLateSkip: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
+    farArmLate = capLateSkip && (0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p)*faceB < PERSON_SHOULDER.swing;   // (head on, the far arm whole with the near one -- unless it swings away from the eye, behind the body: then only its cap)
+    if(!noArms && !(farFront && farLate) && !farArmLate) arm(-nearSide, false, farFront ? 'back' : null);   // (head on, farArmLate: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
     const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
