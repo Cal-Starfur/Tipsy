@@ -55,7 +55,7 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
   - The FLOODLIGHT on that camera, or the bot, sends it off. Left past `dwell`, it jumps at the camera (the jolt) and wrecks it (`smash`).
   - Pirates only ever go for porches (`'p'`): you SEND the PATROL BOT to them.
   - Trouble (a critter at a lens, a pirate at the parcels) blinks that camera's map button red with "!" the whole time. Movement blinks it amber.
-  - `power` is `base`, `cams` and `flash` (2.5 a flash): the battery is what the floodlight spends.
+  - `power` is `base`, `cams` and `flash` (2.5 a flash): the generator's fuel is what the floodlight burns.
 - **SS12 Too late** (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"). When a critter at a lens passes
   its `dwell`, the camera is its (`c.late`). The floodlight and the bot no longer help. If he's on that camera, the jolt comes at once;
   otherwise it comes the moment he clicks over to it. After that the camera is wrecked. Never looked at, it's wrecked quietly 10 s on.
@@ -65,12 +65,15 @@ about 3.5 minutes (Sir, 2026-12-16: halved, it dragged); the intruders a mix, ge
 - **SS14 The challenge** (Sir, 2026-12-17: "how can we make this challenging for the player to win?" ... "lets do all of them"):
   - **Pairs:** from `pairFrom` (3 AM), a pirate starting work sends the other straight out on the other job, a porch for a lens or the
     reverse (`rush`). There's one bot for both.
-  - **Battery:** `power.climb` makes the drain and each flash dearer by the hour.
+  - **Fuel:** `power.climb` makes the drain and each flash dearer by the hour.
   - **Pace:** each hour moves come sooner (`rush`, `pace()`), and a lens is lost sooner (`dwellDrop`). Floors: `minDwell` for a critter;
     for a pirate, the bot's trip plus `botSpare`.
   - **Decoys:** `decoy: true` cast members with routes ending `'o'`: a cat (flees the floodlight, a flash spent) and a bag on the wind (the
     light does nothing). Both blink their camera amber and are nothing.
   - **Blind spots:** a route past wrecked cameras is favoured (`castReset`'s weights).
-  - **Tuning:** a simulated player reacting 1 s / 1.8 s / 3 s late wins about 8, 4 and 1 nights in 10, losing to the battery, the porches
+  - **Tuning:** a simulated player reacting 1 s / 1.8 s / 3 s late wins about 8, 4 and 1 nights in 10, losing to the generator running dry, the porches
     and blindness alike. Re-measure after any change to the numbers.
   - Also fixed: `newNight` resets the clock before it times the cast. A retry used to sit still for as long as the last attempt.
+- **SS15 The generator** (Sir, 2026-12-17: "get ride of the idea that we are running on tipseys battery that makes no sense"). The night's
+  power is the post's own backup generator (the power's out), never Tipsey's battery. The HUD shows a GENERATOR fuel gauge (ticks, no
+  battery nub), and the intro says the floodlight burns fuel. Running dry is still the post going dark.

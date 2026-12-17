@@ -207778,7 +207778,7 @@ function secShiftGame(cfg, onDone){
     for(const [i, tx] of (cfg.texts || []).entries()) if(!G.texted[i] && G.hour === tx.hour && G.hourT >= tx.at){ G.texted[i] = true; G.text = { tx, t0: G.t }; secTone('square', 180, 160, 0.09, 0.08); setTimeout(() => secTone('square', 180, 160, 0.09, 0.08), 160); }
     if(G.text && G.t - G.text.t0 > 6) G.text = null;
     if(G.dark <= 0){
-      const use = (PW.base + PW.cams)*(1 + (PW.climb || 0)*G.hour);   // (the battery older by the hour: the drain and a flash dearer)
+      const use = (PW.base + PW.cams)*(1 + (PW.climb || 0)*G.hour);   // (the generator thirstier by the hour: the drain and a flash dearer)
       G.power -= use*dt;
       if(G.power <= 0){ G.power = 0; G.dark = 1; G.darkAt = G.t + rnd(5, 11); G.up = false; sfxSecDark(); secHum(false); }
       stepCast(dt);
@@ -207949,7 +207949,11 @@ function secShiftGame(cfg, onDone){
       x.fillStyle = '#e8eaef'; x.font = '700 15px -apple-system,Arial'; x.fillText(G.smash.line || '', W/2, H*0.36 + 60); x.globalAlpha = 1; x.textAlign = 'left'; }
     const p = Math.max(0, Math.ceil(G.power)), bx = W - 250, col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
-    x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16); x.fillRect(bx + 90, 24, 4, 10);
+    /* THE GENERATOR (Sir, 2026-12-17: "get ride of the idea that we are running on tipseys battery that makes no sense"): the post's own
+       backup generator, its fuel gauge -- a bar with ticks, no battery's nub */
+    x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16);
+    x.fillStyle = 'rgba(12,15,20,.6)'; for(const tk of [0.25, 0.5, 0.75]) x.fillRect(bx + 3 + 84*tk - 1, 21, 2, 16);
+    x.font = '800 11px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText('GENERATOR', bx - 8, 24);
     const u = usageBars(); for(let k = 0; k < 5; k++){ x.fillStyle = k < u ? (k < 2 ? '#7fe86a' : k < 3 ? '#ffd34a' : '#ff5a3c') : '#2a303b'; x.fillRect(bx + k*18, 46, 14, 8); }
     if(G.text){ const u = G.t - G.text.t0, k = Math.min(1, u/0.3, (6 - u)/0.3), w = Math.min(W*0.8, 380), hx = W/2 - w/2, hy = -70 + k*(80 + 70);   // (the phone's message)
       x.globalAlpha = Math.max(0, k); x.fillStyle = 'rgba(30,34,42,.94)'; secRound(x, hx, hy, w, 62, 14); x.fill();
@@ -208019,16 +208023,16 @@ function secShiftGame(cfg, onDone){
    and three; Ray's text at three (texts); at six the dawn (secShiftGame's won) */
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 26,   // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
-  intro: ["Ray's chair till 6 AM. Your battery runs the post.",
+  intro: ["Ray's chair till 6 AM. The power's out: the post runs on its generator.",
           'Movement blinks a camera on the map. Red is trouble.',
           'Critters go for the cameras: FLOODLIGHT them off. Four wrecked and you\'re blind.',
           'The gang is after the porches\' parcels: SEND the PATROL BOT. Three porches hit and the night\'s lost.',
-          'Not every blink is trouble. Every flash costs power. Run out and the post goes dark.'],
+          'Not every blink is trouble. Every flash burns fuel. Run dry and the post goes dark.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
   botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
-  power: { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 },   // (cameras only: the floodlight what the battery is for; climb: dearer by the hour)
+  power: { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 },   // (the post's generator: its fuel, what the floodlight burns; climb: thirstier by the hour)
   rush: 0.05, dwellDrop: 0.08, minDwell: 2.5, botSpare: 2.5, pairFrom: 5,   /* (Sir, 2026-12-17, "make this challenging": the night speeds up; from 3 AM the pirates in pairs.
      Tuned by a simulated player (reacting 1 s / 1.8 s / 3 s late, flashing at some decoys): wins about 9, 4 and 2 nights in 10, lost to the
      battery, the porches and blindness alike) */
