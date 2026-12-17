@@ -4270,6 +4270,9 @@ const FACE_NOSES = ['button', 'straight', 'broad', 'pointed'];
 const FACE_MOUTHS = ['smile', 'smile', 'flat', 'small', 'smirk', 'grin', 'lips'];
 const FACE_LIPS  = [0xb8344a, 0x9a2a3e, 0xd0607a, 0xc0505a];
 const FACE_HAIR_M = [[0.5, null], [0.64, 'stubble'], [0.76, 'mustache'], [0.87, 'goatee'], [1, 'beard']];   // (the men's facial hair, cumulative)
+/* A PEAKED CAP ON A FACE (drawPersonHull's cap): crown its foot up the head (0..1), bill its length in head radii, droop how far its edge
+   tips down -- set so the eyes show under the bill from the street's camera */
+const PERSON_CAP = { crown: 0.68, bill: 0.4, droop: 0.5 };   // (Sir, 2026-12-17: "security guard should have a face": 0.52 / 0.6 / 2.8 hid every capped face under the bill)
 const FACE_ROLLS = new Map();
 function faceRoll(seed, her, kid, elder, light){
   const key = seed + '|' + (her ? 1 : 0) + (kid ? 1 : 0) + (elder ? 1 : 0) + (light ? 1 : 0);
@@ -209859,7 +209862,7 @@ function nwDayGuardPrep(){
       s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/(paint ? 230 : 150); s.cx = D.W/2; s.cy = D.H*(paint ? 0.85 : 0.95); s.drawClip = null;
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*D.pitch - (z - this.camZ))*this.K + this.cy }; };
-      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, Math.PI*0.75, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
+      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
     try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
@@ -209882,7 +209885,7 @@ function nwDayGuardPrep(){
           const man = (th, ph, mv, pk) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, U, false, pk ? Object.assign({}, pose) : {});   // (the pack only side on: face on, it read as a bib)
           const run = [];
           const stepRun = k => { if(k < 4) shot(0, true, img => { if(img) run.push(img); stepRun(k + 1); }, man(Math.PI*0.25, k/4*Math.PI*2, true, true));
-            else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); one(i + 1, done3); }, man(Math.PI*0.75, 0, false)); };
+            else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); one(i + 1, done3); }, man(-Math.PI*0.25, 0, false)); };
           stepRun(0); };
         one(0, () => { D.busy = false; }); })); }); };
   next(0);
@@ -237608,7 +237611,7 @@ class WorldScene extends Phaser.Scene {
          the head at exactly those headings. */
       if(uniform && uniform.cap){
         const cap = uniform.cap;
-        const cz0 = z0 + (z1-z0)*0.52, cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5);       // (a hard hat: a taller, rounder crown)
+        const cz0 = z0 + (z1-z0)*PERSON_CAP.crown, cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5);       // (a hard hat: a taller, rounder crown)
         const cR = build.headR*1.12;
         const peakB = (cap.back ? -1 : 1)*(cR + build.headR*0.55);   // worn backwards (cap.back: the mall's gangsters)
         const drawCrown = () => {
@@ -237631,9 +237634,9 @@ class WorldScene extends Phaser.Scene {
         /* (part 'far' / 'near': it wraps round the crown's sides, so it is drawn in two -- its panels behind the crown's middle before the crown,
            the rest after. Whole, before or after by where its middle lies, the half behind lay over the crown -- Sir, 2026-11-20, "the hats brim
            is visible through the top") */
-        const capBill = (rr, zb, HP, HP2, dir, part) => { const N = 12, len = build.headR*0.6, inn = [], out = [], out2 = [], dep = [];                  // (a shorter bill, set a little lower on the crown's rim)
+        const capBill = (rr, zb, HP, HP2, dir, part) => { const N = 12, len = build.headR*PERSON_CAP.bill, inn = [], out = [], out2 = [], dep = [];                  // (a shorter bill, set a little lower on the crown's rim)
           for(let i = 0; i <= N; i++){ const an = -1.15 + 2.3*i/N, c = Math.cos(an)*dir, sn2 = Math.sin(an), ro = rr*1.01 + 0.5 + len*Math.pow(Math.max(0, Math.cos(an*1.36)), 0.6);
-            inn.push(G(sn2*rr*0.97, c*rr*0.97, zb + 0.4)); out.push(G(sn2*ro, c*ro, zb - 1.6)); out2.push(G(sn2*ro, c*ro, zb - 2.8));
+            inn.push(G(sn2*rr*0.97, c*rr*0.97, zb + 0.4)); out.push(G(sn2*ro, c*ro, zb - PERSON_CAP.droop)); out2.push(G(sn2*ro, c*ro, zb - PERSON_CAP.droop - 1.2));
             dep.push(sn2*ro*(cs + sn) + c*ro*(cs - sn)); }   // (its depth against the crown's middle, the world's a + b)
           for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))) continue;
             this.quadOn(g, grow4([inn[i], inn[i + 1], out[i + 1], out[i]]), i % 2 ? HP2.c : _pmix(HP2.c, HP2.dk, 0.25));
