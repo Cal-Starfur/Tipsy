@@ -210954,13 +210954,13 @@ function secShiftGame(cfg, onDone){
      each route weighted 1 + 2 a dead camera on it) */
   function castReset(c, wait){ const wt = c.routes.map(r => 1 + 2*r.filter(v => typeof v === 'number' && G.dead && G.dead[v]).length);
     let u = Math.random()*wt.reduce((a, b) => a + b, 0), k = 0; while(k < wt.length - 1 && (u -= wt[k]) > 0) k++;
-    c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; c.from0 = null; }
+    c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; c.from0 = null; c.vjob = null; c.vstart = null; }
   function newNight(fromHour, power){
     G.dead = CAMS.map(() => false); G.t = 0;   // (the clock first: the cast's first moves are timed from it -- a retry used to wait out the last attempt's time)
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null;
+    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0;
   }
   /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
      for a pirate (only the bot moves him), under the bot's trip and cfg.botSpare more */
@@ -210970,6 +210970,7 @@ function secShiftGame(cfg, onDone){
   const camOf = c => c.pos >= 0 && c.pos < c.route.length - 1 ? c.route[c.pos] : null;
   const endOf = c => c.pos === c.route.length - 1 ? c.route[c.pos] : null;
   const porchOf = c => endOf(c) === 'p' ? c.route[c.route.length - 2] : null;   // (the camera whose porch it's at)
+  const vandOf = c => endOf(c) === 'v' ? c.route[c.route.length - 2] : null;     // (the camera whose stretch he's wrecking: VANDALS)
   /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
   const castHere = () => castOn(G.cam, L.feed);
   const castOn = (cam, f) => { const c = CAMS[cam];
@@ -210981,7 +210982,10 @@ function secShiftGame(cfg, onDone){
     for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
       w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
       Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
-    return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
+    const vd = G.cast.filter(q => vandOf(q) === cam && q.vjob != null && G.hour >= q.from).map(q => { const P = vandPose(q, f);
+      return { q, sp: [P.sp[0], P.sp[1], 0.36], s: castPx(cam, f, q.kind) || f.h*0.36, hd: P.hd, ph: P.ph, mv: !!P.mv, work: P.work, job: P.job,
+        close: P.job.act === 'smash' && P.work >= 0 && P.work % 0.8 < 0.2 }; });   // (a swing at the glass: a hop each strike)
+    return at.concat(lens, vd, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
       const off = lensOn(cam) ? ((((q.id || q.kind || '') + cam).split('').reduce((a, ch) => (a*31 + ch.charCodeAt(0)) >>> 0, 7) % 1000)/1000 - 0.5)*2*(cfg.panX || 0)*0.85 : 0;   // (anywhere across the camera's swing: he turns it to find them)
       const sh = p => [p[0] + off, p[1], p[2]];
       if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = sh(c.spots[i % n]), B = sh(c.spots[(i + 1) % n]), s = castPx(cam, f, q.kind), t = G.t - q.arr;
@@ -211062,6 +211066,14 @@ function secShiftGame(cfg, onDone){
     return { sp: pts[pts.length - 1], hd, done: true, over: d/V }; };
   /* stood, he looks round: the way he came, at the camera, back the other way, at the camera (each a beat, his own offset) */
   const lookRound = (hd, t, q) => [hd, 1, (hd + 4) % 8, 1][Math.floor(t/1.4 + (q.mask === 'gull' ? 0.5 : 0)) % 4];
+  /* VANDALS (Sir, 2026-12-18: "i wana see the doing some vandilization on the entrance and other things too"): a pirate whose way ends 'v'
+     takes one of his camera's jobs (cfg cams[].vand: act 'tag' a wall, 'smash' a window up close, 'rock' one from below, 'tp' a tree;
+     at the mark, by where he stands) -- in along the street to by, turned to the mark, and at it: work the seconds he has been at it */
+  const vandPose = (c, f) => { const cam = vandOf(c), job = CAMS[cam].vand[c.vjob], B = job.by, u = unitOf(cam, f), toA = isoHd((job.at[0] - B[0])*f.w, (job.at[1] - B[1])*f.h);
+    if(!u || !isoPics(c)) return { sp: B, hd: toA, work: G.t - c.at - 2, job };
+    const E = c.from0 && c.from0.cam === cam ? c.from0.sp : streetIn(B, f, castPx(cam, f, c.kind), c), w = walkPts([E, B], G.t - c.at, PIRATE_V, u, f);
+    return w.done ? { sp: B, hd: toA, work: w.over, job } : { sp: w.sp, hd: w.hd, ph: w.ph, mv: true, work: -1, job }; };
+  const vandDur = (c, job) => ((cfg.vandSec || {})[job.act] || 8)*Math.max(0.6, 1 - 0.05*(G.hour - c.from));
   /* ON A PHOTOGRAPHED FEED, TO THE TOWN'S OWN SCALE (Sir, 2026-12-17: "the scale of the pirate and the packages are still off ... lets try to
      calibrate"): cfg.unitPx(cam, w, h) the feed's px a world unit (the photo's zoom times its fill); each kind's real height (cfg.castH, world
      units: a person 140) over the share of s its drawer fills, measured once off screen (castFrac). No depth: the town
@@ -211095,6 +211107,25 @@ function secShiftGame(cfg, onDone){
           if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
         continue; }
       if(end === 'o'){ castReset(c); continue; }   // (a decoy wandered off: SEC_CAST_DRAW cat, deer)
+      /* AT HIS JOB (VANDALS): once there the mark grows with the work (G.marks, kept all night: a job the bot broke off stays half done and is
+         taken up where it was left); done, he walks off and it counts (G.tagged): cfg.vandMax and the night's lost */
+      if(end === 'v'){ const vc = vandOf(c), job = c.vjob != null && CAMS[vc].vand && CAMS[vc].vand[c.vjob];
+        if(!job){ castReset(c); continue; }
+        const P = vandPose(c, L.feed); if(P.work < 0) continue;
+        const key = vc + ':' + c.vjob, m = G.marks[key] || (G.marks[key] = { cam: vc, job: c.vjob, p: 0, seed: (Math.random()*1e9) >>> 0, mask: c.mask });
+        if(c.vstart == null) c.vstart = m.p;
+        m.p = Math.min(1, c.vstart + P.work/vandDur(c, job));
+        if(G.t > c.noise){ const A = job.act;   // (heard from the post: the can's hiss, the glass, the knock)
+          if(A === 'tag'){ secNoise(0.5, 0.05, 2500, 9000); c.noise = G.t + 0.7; }
+          else if(A === 'smash'){ sfxSecKnock(); secTone('triangle', 2600, 1700, 0.12, 0.03); c.noise = G.t + 0.8; }
+          else if(A === 'rock'){ secTone('triangle', 2400, 1600, 0.15, 0.035); c.noise = G.t + 1.5; }
+          else { secNoise(0.25, 0.03, 600, 2400); c.noise = G.t + 1.3; }
+          if(!G.dead[vc]) G.ping[vc] = G.t; }
+        if(m.p >= 1){ G.tagged++; if(!G.dead[vc]) G.ping[vc] = G.t;
+          G.runs.push({ kind: c.kind, mask: c.mask, cam: vc, x: job.by[0], y: job.by[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: job.by[0] < 0.5 ? -1 : 1, t0: G.t, walk: true });
+          castReset(c, rnd(c.step[0], c.step[1]) + 4);
+          if(G.tagged >= (cfg.vandMax || 4)){ trashed(); return; } }
+        continue; }
       if(end === 'x'){
         /* AT THE LENS (Sir, 2026-12-16: "keep the critters from destroying the cameras"): a critter up at a camera, clawing at it; the
            floodlight on that camera or the patrol bot sends it off (flood, stepCast's pre-pass); left past its patience it wrecks it (the jolt, smash) */
@@ -211111,7 +211142,7 @@ function secShiftGame(cfg, onDone){
       if(!c.rush && Math.random() > keen(c)) continue;
       const was = camOf(c);
       if(was != null && isoOn(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
-        const onTo = c.route[c.pos + 1] === 'p' && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
+        const onTo = (c.route[c.pos + 1] === 'p' || c.route[c.pos + 1] === 'v') && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
         if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
         else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
       c.pos++; c.sub = 0; c.arr = G.t;
@@ -211123,6 +211154,8 @@ function secShiftGame(cfg, onDone){
       if(c.kind === 'prank' && (e2 === 'p' || e2 === 'x') && G.hour >= (cfg.pairFrom || 99)){
         const o = G.cast.find(q => q !== c && q.kind === 'prank' && G.hour >= q.from && q.pos === -1), want = e2 === 'p' ? 'x' : 'p';
         if(o){ const rs = o.routes.filter(r => r[r.length - 1] === want); if(rs.length){ o.route = rs[Math.floor(Math.random()*rs.length)]; o.next = G.t + 1; o.rush = true; } } }
+      if(e2 === 'v'){ const vc = vandOf(c), js = (CAMS[vc].vand || []).map((j, i) => i).filter(i => !(G.marks[vc + ':' + i] && G.marks[vc + ':' + i].p >= 1) && !G.cast.some(q => q !== c && vandOf(q) === vc && q.vjob === i));
+        c.vjob = js.length ? js[Math.floor(Math.random()*js.length)] : null; if(c.vjob != null && !G.dead[vc]){ G.ping[vc] = G.t; sfxSecMotion(); } }   // (a job not done yet, nobody else on it)
       if(e2 === 'x'){ const way = c.route.filter(v => typeof v === 'number'), live = CAMS.map((_, i) => i).filter(i => !G.dead[i]);   // (the last camera on its way still working, else any)
         c.lens = way.slice().reverse().find(i => !G.dead[i]); if(c.lens == null) c.lens = live[Math.floor(Math.random()*live.length)]; G.ping[c.lens] = G.t; }
       /* the alert: a camera that sees trouble start (at a lens, at a porch) chirps; its map button goes red (drawCams) */
@@ -211178,6 +211211,11 @@ function secShiftGame(cfg, onDone){
     show('<h1>' + cfg.title + '</h1>' + cfg.intro.map(p => '<p>' + p + '</p>').join(''), [['START SHIFT', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   function start(h, p){ newNight(h, p); G.st = 'play'; panel.classList.add('hidden'); secHum(true); sfxSecClick(); }
+  function trashed(){
+    G.st = 'caught'; G.up = false;
+    show('<h1>TRASHED</h1><p>' + hourName(G.hour) + '. The gang wrecked the place ' + (cfg.vandMax || 4) + ' times.</p>',
+         [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
   function robbed(){
     G.st = 'caught'; G.up = false;
     show('<h1>ROBBED</h1><p>' + hourName(G.hour) + '. ' + (cfg.porchMax || 3) + ' porches hit. The gang got away with the parcels.</p>',
@@ -211306,6 +211344,74 @@ function secShiftGame(cfg, onDone){
     if(G.dark > 0) x.globalAlpha = 0.3;
     drawMap(x); x.globalAlpha = 1;
   }
+  /* THE DAMAGE ON THE FEED (VANDALS): each job's mark as far as it has got, laid on the photo where its job says (through the lens, panning
+     with it): a tag (its letters sprayed stroke by stroke, along the wall's face: job.sk its slope, drips under what's done), a window's
+     cracks (a star a strike, then the hole and glass below), a tree's paper (a streamer a throw, hung over its crown) */
+  const vRand = seed => { let a = seed >>> 0; return () => ((a = (a*1664525 + 1013904223) >>> 0)/4294967296); };
+  const vAt = (f, p) => { const px = f.x + f.w*p[0], py = f.y + f.h*p[1]; return lensMap ? lensMap(px, py) : { x: px, y: py, k: 1 }; };
+  function vandMarks(x, f){
+    const un = unitOf(G.cam, f) || f.h/300, lit = G.flash > 0;
+    for(const key in G.marks){ const m = G.marks[key]; if(m.cam !== G.cam) continue;
+      const job = CAMS[m.cam].vand[m.job], A = vAt(f, job.at); if(!A) continue;
+      const u = un*A.k, rr = vRand(m.seed), p = m.p; m.tip = null;
+      x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+      if(job.act === 'tag'){
+        if(!m.path){ const n = 4 + Math.floor(rr()*2), st = [];   // (his letters: a few zigzag strokes a cell, an underline swoosh)
+          for(let i = 0; i < n; i++){ const k = 3 + Math.floor(rr()*3), pts = []; for(let j = 0; j < k; j++) pts.push([(i + 0.1 + 0.8*rr())/n, j % 2 ? 0.15 + 0.3*rr() : 0.55 + 0.35*rr()]); st.push(pts); }
+          st.push([[0.02, 0.95], [0.5, 1.05], [1.02, 0.82]]); m.path = st; }
+        const Wp = (job.w || 70)*u, Hp = Wp*0.42, sk = job.sk || 0, P = q => [A.x + (q[0] - 0.5)*Wp, A.y + (q[1] - 0.5)*Hp + sk*(q[0] - 0.5)*Wp];
+        const segs = m.path.reduce((a, s2) => a + s2.length - 1, 0); let left = p*segs;
+        const col = lit ? (m.mask === 'gull' ? '#2fd0ff' : '#ff3fa6') : '#e4ffe8', ink = lit ? '#1b0b16' : '#08140c';
+        for(const [lw, cc, al] of [[Hp*0.3, ink, 0.6], [Hp*0.17, col, 0.95]]){ let l2 = left; x.globalAlpha = al; x.strokeStyle = cc; x.lineWidth = Math.max(1.2, lw);
+          for(const s2 of m.path){ if(l2 <= 0) break; x.beginPath(); let q = P(s2[0]); x.moveTo(q[0], q[1]);
+            for(let j = 1; j < s2.length && l2 > 0; j++){ const a = P(s2[j - 1]), b = P(s2[j]), t = Math.min(1, l2); q = [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t]; x.lineTo(q[0], q[1]); l2 -= 1; m.tip = q; }
+            x.stroke(); } }
+        x.globalAlpha = 0.8; x.strokeStyle = col; x.lineWidth = Math.max(1, Hp*0.05); let l3 = left;   // (the drips, under the strokes done)
+        for(const s2 of m.path){ if((l3 -= s2.length - 1) < 0) break; const lo = s2.reduce((a, q) => q[1] > a[1] ? q : a), b = P(lo);
+          x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(b[0], b[1] + Hp*(0.15 + 0.2*((lo[0]*97) % 1))); x.stroke(); } }
+      else if(job.act === 'smash' || job.act === 'rock'){
+        const r = (job.r || 12)*u, n = Math.ceil(p*(job.act === 'rock' ? 3 : 5));
+        x.strokeStyle = lit ? 'rgba(255,255,255,.9)' : 'rgba(235,255,238,.85)'; x.lineWidth = Math.max(1, r*0.07);
+        for(let i = 0; i < n; i++){ const cx = A.x + (rr() - 0.5)*r*0.5, cy = A.y + (rr() - 0.5)*r*0.5; x.beginPath();
+          for(let k = 0; k < 6; k++){ const a = rr()*Math.PI*2, l = r*(0.5 + 0.7*rr()), mx = cx + Math.cos(a)*l*0.5 + (rr() - 0.5)*r*0.15, my = cy + Math.sin(a)*l*0.5*0.8;
+            x.moveTo(cx, cy); x.lineTo(mx, my); x.lineTo(cx + Math.cos(a + 0.2*(rr() - 0.5))*l, cy + Math.sin(a)*l*0.8); }
+          x.stroke(); }
+        if(p >= 0.6){ x.fillStyle = '#020403'; x.beginPath(); for(let k = 0; k < 9; k++){ const a = k/9*Math.PI*2, l = r*(0.25 + 0.3*((k*0.618 + m.seed % 7*0.1) % 1)); x[k ? 'lineTo' : 'moveTo'](A.x + Math.cos(a)*l, A.y + Math.sin(a)*l*0.85); } x.closePath(); x.fill(); }
+        if(p >= 0.6 && job.act === 'smash'){ const B = vAt(f, job.by); if(B) for(let k = 0; k < 7; k++){ const gx = B.x + (rr() - 0.3)*r*2.2, gy = B.y - r*0.3 + (rr() - 0.5)*r*0.5;   // (the glass on the ground)
+          x.fillStyle = 'rgba(235,255,238,.75)'; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + r*0.12, gy + r*0.03); x.lineTo(gx + r*0.03, gy + r*0.08); x.fill(); } } }
+      else if(job.act === 'tp'){
+        const Wp = (job.w || 80)*u, n = Math.ceil(p*8);
+        x.strokeStyle = lit ? '#ffffff' : '#effff2'; x.globalAlpha = 0.9; x.lineWidth = Math.max(1.5, u*2.2);
+        for(let i = 0; i < n; i++){ const x0 = A.x + (rr() - 0.5)*Wp, y0 = A.y - Wp*0.25*rr(), x1 = A.x + (rr() - 0.5)*Wp, L2 = Wp*(0.35 + 0.4*rr()), sw = Math.sin(G.t*1.3 + i)*u*1.5;
+          x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo((x0 + x1)/2, y0 + Wp*0.25, x1, y0 - Wp*0.02); x.stroke();   // (over the crown, sagging)
+          x.beginPath(); x.moveTo(x1, y0); x.quadraticCurveTo(x1 + sw, y0 + L2*0.5, x1 + sw*0.5 + (rr() - 0.5)*u*6, y0 + L2); x.stroke(); } }   // (hung down it, stirring)
+      x.restore(); }
+  }
+  /* AT IT (VANDALS): what his hands are doing, over him -- the can's mist to the tag's tip, the flash of each strike at the glass, a rock
+     lobbed up to the window, the roll thrown up over the tree, its tail behind it */
+  function vandFx(x, f){
+    const lit = G.flash > 0;
+    for(const e of castHere()){ if(!e.job || e.work == null || e.work < 0) continue;
+      const P = vAt(f, e.sp); if(!P) continue;
+      const s = e.s*P.k, A = vAt(f, e.job.at); if(!A) continue;
+      const dir = A.x >= P.x ? 1 : -1, hx = P.x + dir*s*0.16, hy = P.y - s*0.6, w = e.work, act = e.job.act;
+      x.save();
+      if(act === 'tag'){ const m = G.marks[G.cam + ':' + e.q.vjob], T = m && m.tip || [A.x, A.y];
+        for(let k = 0; k < 7; k++){ const t = k/6, jx = (Math.random() - 0.5)*s*0.04*(1 + k), px = hx + (T[0] - hx)*t + jx, py = hy + (T[1] - hy)*t + jx;
+          secEll(x, px, py, s*(0.012 + 0.02*t), s*(0.012 + 0.02*t), lit ? 'rgba(255,120,200,.35)' : 'rgba(225,255,230,.35)'); }
+        secEll(x, hx, hy, s*0.025, s*0.04, lit ? '#c8c8c8' : '#bfe9c6'); }   // (the can)
+      else if(act === 'smash'){ const ph = w % 0.8; if(ph < 0.15){ const a = 1 - ph/0.15;
+          x.strokeStyle = 'rgba(255,255,240,' + a.toFixed(2) + ')'; x.lineWidth = Math.max(1, s*0.015); x.beginPath();
+          for(let k = 0; k < 8; k++){ const an = k/8*Math.PI*2; x.moveTo(A.x + Math.cos(an)*s*0.04, A.y + Math.sin(an)*s*0.04); x.lineTo(A.x + Math.cos(an)*s*0.13, A.y + Math.sin(an)*s*0.13); } x.stroke(); } }
+      else if(act === 'rock'){ const ph = w % 1.5;
+        if(ph < 0.45){ const t = ph/0.45, rx = hx + (A.x - hx)*t, ry = hy + (A.y - hy)*t - Math.sin(t*Math.PI)*s*0.35; secEll(x, rx, ry, s*0.025, s*0.022, lit ? '#9a9080' : '#cfe8d2'); }
+        else if(ph < 0.6){ const a = 1 - (ph - 0.45)/0.15; x.strokeStyle = 'rgba(255,255,240,' + a.toFixed(2) + ')'; x.lineWidth = Math.max(1, s*0.012); x.beginPath();
+          for(let k = 0; k < 8; k++){ const an = k/8*Math.PI*2; x.moveTo(A.x + Math.cos(an)*s*0.03, A.y + Math.sin(an)*s*0.03); x.lineTo(A.x + Math.cos(an)*s*0.1, A.y + Math.sin(an)*s*0.1); } x.stroke(); } }
+      else if(act === 'tp'){ const ph = w % 1.3; if(ph < 0.7){ const t = ph/0.7, top = Math.min(hy, A.y) - s*0.3, rx = hx + (A.x - hx)*t, ry = hy + (A.y - hy)*t - Math.sin(t*Math.PI)*(hy - top);
+          x.strokeStyle = lit ? 'rgba(255,255,255,.85)' : 'rgba(235,255,238,.8)'; x.lineWidth = Math.max(1.2, s*0.012); x.beginPath(); x.moveTo(hx, hy);
+          x.quadraticCurveTo((hx + rx)/2, Math.min(hy, ry) - s*0.1, rx, ry); x.stroke(); secEll(x, rx, ry, s*0.035, s*0.03, lit ? '#ffffff' : '#effff2'); } }
+      x.restore(); }
+  }
   function drawCams(x){
     if(G.dawn != null || G.dark > 0){ drawCamsOff(x); return; }
     const f = L.feed, c = CAMS[G.cam];
@@ -211318,9 +211424,11 @@ function secShiftGame(cfg, onDone){
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
+    vandMarks(x, f);
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
-    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv }, unitOf(G.cam, f))
-      : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
+    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv, close }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f))
+      : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }));
+    vandFx(x, f);
     /* (something moving out past the window, where he hasn't turned the camera: a faint blip at the feed's edge on its side) */
     if(lensMap){ const pn = G.pan[G.cam];
       for(const { q, sp, mv, lens } of castHere()){ if(lens) continue; const xo = sp[0] - pn.x, yo = sp[1] - pn.y; if(xo > 0 && xo < 1 && yo > 0 && yo < 1) continue;
@@ -211408,7 +211516,7 @@ function secShiftGame(cfg, onDone){
     for(const way of cfg.ways){ x.beginPath(); way.forEach((p, i) => { const [px, py] = P(p); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
     { const [px, py] = P(cfg.post[0]), [qx, qy] = P(cfg.post[1]); x.fillStyle = '#3a4a5e'; x.fillRect(px, py, qx - px, qy - py); x.fillStyle = '#d8e2ee'; x.font = '900 11px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('YOU', (px + qx)/2, (py + qy)/2); }
     /* (trouble -- a critter at the lens, a pirate at the parcels -- blinks it red the whole time; movement amber a while) */
-    const trouble = new Set(G.cast.filter(q => G.hour >= q.from).map(q => endOf(q) === 'x' ? q.lens : porchOf(q)).filter(v => v != null));
+    const trouble = new Set(G.cast.filter(q => G.hour >= q.from).map(q => endOf(q) === 'x' ? q.lens : endOf(q) === 'v' ? (q.vjob != null ? vandOf(q) : null) : porchOf(q)).filter(v => v != null));
     CAMS.forEach((cm, i) => { const r = L.camBtn[i], bad = !G.dead[i] && trouble.has(i), blink = !G.dead[i] && (bad || G.t - G.ping[i] < 2.5) && Math.floor(G.t*6) % 2;
       btn(x, r, (bad ? '! ' : '') + 'CAM ' + (i + 1), i === G.cam, G.dead[i] ? '#ff5a3c' : bad && blink ? '#ff4a3a' : blink ? '#ffb24a' : '#7ad0ff', G.dead[i] && i !== G.cam);
       if(G.dead[i]){ x.strokeStyle = '#ff5a3c'; x.lineWidth = 2; x.beginPath(); x.moveTo(r.x + 8, r.y + 6); x.lineTo(r.x + r.w - 8, r.y + r.h - 6); x.stroke(); } });
@@ -211419,8 +211527,8 @@ function secShiftGame(cfg, onDone){
     x.font = '700 13px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText(cfg.place, 16, 44);
     if(G.st === 'play'){ /* one line under the title: the feed's own label sits just below it on the cams */
       const n = G.dead ? G.dead.filter(Boolean).length : 0;
-      const t = (cfg.porchMax ? 'PORCHES HIT ' + G.hits + '/' + cfg.porchMax + '   ' : '') + 'CAMS OUT ' + n + '/' + (cfg.camsMax || 4);
-      x.fillStyle = (G.hits || n) ? '#ff7a6a' : '#9aa3b2'; x.fillText(t, 16, 62); }
+      const t = (cfg.porchMax ? 'PORCHES HIT ' + G.hits + '/' + cfg.porchMax + '   ' : '') + (cfg.vandMax ? 'VANDALISED ' + G.tagged + '/' + cfg.vandMax + '   ' : '') + 'CAMS OUT ' + n + '/' + (cfg.camsMax || 4);
+      x.fillStyle = (G.hits || n || G.tagged) ? '#ff7a6a' : '#9aa3b2'; x.fillText(t, 16, 62); }
     /* (just wrecked: which camera, and who, across the middle a few seconds) */
     if(G.st === 'play' && G.smash && G.t - G.smash.t < 3.5 && G.smash.cam != null){ const a = Math.min(1, (3.5 - (G.t - G.smash.t))/0.6);
       x.globalAlpha = a; x.fillStyle = 'rgba(10,4,4,.78)'; x.fillRect(W*0.2, H*0.36, W*0.6, 96);
@@ -211530,7 +211638,7 @@ const NW_SHIFT = {
   intro: ["Ray's chair till 6 AM.",
           'Movement blinks a camera on the map. Red is trouble.',
           'Critters go for the cameras: FLOODLIGHT them off. Four wrecked and you\'re blind.',
-          'The gang is after the porches\' parcels: SEND the PATROL BOT. Three porches hit and the night\'s lost.',
+          'The gang is after the porches\' parcels, and out to wreck the place: SEND the PATROL BOT.',
           'Not every blink is trouble. Hold FLOODLIGHT to light a camera up.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
@@ -211547,14 +211655,18 @@ const NW_SHIFT = {
     /* (Sir, 2026-12-18: "they need to be pulled back so we are looking at the wall and gate from the outside in so that we are monitoring
        the perimiter and not so fare inside": each one back from its stretch of wall, toward the town's eye, the wall high in the picture and
        the ground before it below -- what comes at the wall crosses it; and one at the big house. Placed on his map, sv_map) */
-    { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.7, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]] },
-    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 } },
-    { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 } },
+    { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.7, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]],
+      vand: [{ act: 'tag', at: [0.49, 0.41], by: [0.4, 0.66], w: 60, sk: 0.5 }, { act: 'smash', at: [0.69, 0.38], by: [0.75, 0.57], r: 30 }, { act: 'tag', at: [0.82, 0.44], by: [0.77, 0.58], w: 42, sk: -0.5 }] },
+    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 },
+      vand: [{ act: 'tag', at: [0.42, 0.55], by: [0.34, 0.74], w: 170, sk: 0.5 }, { act: 'tag', at: [0.7, 0.66], by: [0.62, 0.84], w: 150, sk: 0.5 }] },
+    { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 },
+      vand: [{ act: 'tag', at: [0.55, 0.66], by: [0.48, 0.84], w: 160, sk: 0.5 }, { act: 'tp', at: [0.12, 0.5], by: [0.26, 0.68], w: 150 }] },
     { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
     { name: 'EAST WALL',     world: { x: 8053, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
     { name: 'EAST EDGE',     world: { x: 8316, y: -11520, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.62, 0.84, 0.3], [0.4, 0.44, 0.15]], opt: { n: true } },
     { name: 'HILL SIDE',     world: { x: 8203, y: -15307, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.28], spots: [[0.6, 0.84, 0.3], [0.42, 0.44, 0.15]], opt: { n: true } },
-    { name: 'BIG HOUSE',     world: { x: -282, y: -13942, K: 0.45, z: 540 }, scene: 'fore', map: [0.4, 0.08], spots: [[0.36, 0.84, 0.3], [0.56, 0.5, 0.18]] },
+    { name: 'BIG HOUSE',     world: { x: -282, y: -13942, K: 0.45, z: 540 }, scene: 'fore', map: [0.4, 0.08], spots: [[0.36, 0.84, 0.3], [0.56, 0.5, 0.18]],
+      vand: [{ act: 'rock', at: [0.63, 0.31], by: [0.62, 0.74], r: 28 }, { act: 'smash', at: [0.37, 0.55], by: [0.45, 0.72], r: 22 }, { act: 'tag', at: [0.27, 0.6], by: [0.22, 0.78], w: 70, sk: -0.5 }] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
     { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.62 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
     { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.62 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
@@ -211567,6 +211679,7 @@ const NW_SHIFT = {
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 4,   // (six o'clock on the east wall's camera, the post's side: drawCamsOff)
   porchMax: 3,
+  vandMax: 4, vandSec: { tag: 10, smash: 7, rock: 7, tp: 9 },   // (VANDALS: four jobs done and the night's lost; seconds a job takes)
   camsMax: 4,    // (cameras wrecked and he's blind: the night's lost)   // (porches hit and the night's lost)
   area: { at: [[0.03, 0.05], [0.7, 0.72]], name: 'SIERRA VISTA' },
   walls: [[[0.03, 0.72], [0.28, 0.72]], [[0.36, 0.72], [0.7, 0.72], [0.7, 0.05]]],
@@ -211583,9 +211696,9 @@ const NW_SHIFT = {
     { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
       routes: [[2, 3, 'x'], [4, 5, 6, 7, 'x']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
-      steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x']] },
+      steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
-      steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x']] }
+      steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x'], [0, 'v'], [7, 'v'], [2, 'v']] }
   ,
     /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat and a mule deer, both off at the floodlight
        (a flash spent: the deer was a bag on the wind until Sir, 2026-12-17, "no polastic bag"); never at a lens or a porch: 'o', off the feed */
