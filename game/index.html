@@ -210618,7 +210618,7 @@ function secPatrolBot(x, cx, cy, s, o){
   else { x.fillStyle = '#2a3242'; x.fillRect(...T(-0.09, 1.05), s*0.18, s*0.05); }
 }
 /* the parcels on a porch camera's step (cam.porch), n of them, in the feed's night vision (or lit) */
-function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit){
+function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit, proj){
   if(!cam || !cam.porch || !n) return;
   /* (Sir, 2026-12-17: "those packages dont look good at all"): cardboard boxes in the town's own angle -- the top lit, the south face and
      the east face in shade (x runs right and down the screen, y left and down: W), the tape over the top and down the front, a label on
@@ -210626,7 +210626,7 @@ function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit){
   const P = secPal({ lit }, ['#d2a86e', '#ac8150', '#83603a', '#ecdfc0', '#f4f1e6', '#3a2a18', '#c9b48c']), u = unit ? unit*15 : fh*0.05;   // (u: 15 world units on a photographed feed -- the big box 28 wide, 20 high)
   const px = fx + fw*cam.porch[0], py = fy + fh*cam.porch[1];
   const box = (cx, cy, a, b, h) => {   // (cx, cy: the box's nearest bottom corner's ... its middle at the ground; a along x, b along y, h up, in u)
-    const Q = (X, Y, Z) => [cx + (X - Y)*u, cy + (X + Y)*u*0.5 - Z*u];
+    const Q = proj ? (X, Y, Z) => proj(cx + X*15, cy + Y*15, Z*15) : (X, Y, Z) => [cx + (X - Y)*u, cy + (X + Y)*u*0.5 - Z*u];   // (proj: a feed's own camera -- world units off its spot to feed px)
     const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
     const A = a/2, B = b/2;
     x.lineJoin = 'round'; x.strokeStyle = P[5]; x.lineWidth = Math.max(1, u*0.09);
@@ -210641,6 +210641,7 @@ function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit){
     poly([Q(A, -B*0.6, h*0.72), Q(A, -B*0.1, h*0.72), Q(A, -B*0.1, h*0.38), Q(A, -B*0.6, h*0.38)], P[4]);   // the label
     x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = Math.max(1, u*0.05); x.beginPath(); const e0 = Q(A, B, 0), e1 = Q(A, B, h); x.moveTo(e0[0], e0[1]); x.lineTo(e1[0], e1[1]); x.stroke(); };
   secEll(x, px + u*0.3, py + u*0.25, u*2.4, u*0.9, 'rgba(0,0,0,.28)');       // their shadow on the step
+  if(proj){ if(n > 1) box(-22, -8, 1.4, 1.2, 1.0); box(6, 4, 1.9, 1.6, 1.3); return; }   // (on a feed's own camera: cx, cy world units off the spot)
   if(n > 1) box(px - u*1.1, py - u*0.35, 1.4, 1.2, 1.0);                        // the smaller one, behind
   box(px + u*0.35, py + u*0.2, 1.9, 1.6, 1.3);                                  // the big one
 }
@@ -210875,6 +210876,19 @@ function secShiftGame(cfg, onDone){
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
+    const C = viewOf(cam);
+    if(C && c.spotsW){ const PW = c.porchW, still = (q, p) => { const o = onFeed(C, f, p); return o ? { q, sp: [o.fx, o.fy, 0.36], s: castPxU(o.u, q.kind), u: o.u, wp: p } : null; };
+      const atW = PW ? G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => { if(!isoPics(q)) return still(q, PW);
+        const E = q.from0 && q.from0.cam === cam && q.from0.wp ? q.from0.wp : inW(C, f, PW), w = walkW([E, PW], G.t - q.at, PIRATE_V, C);
+        return entW(C, f, q, w, w.done ? { hd: lookRound(nwCamHd(C, 0, -1), w.over, q), mv: false, porch: true } : { hd: w.hd, ph: w.ph, mv: true, porch: true }); }) : [];
+      const fld = G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const n = c.spotsW.length, A = c.spotsW[i % n], B = c.spotsW[(i + 1) % n], t = G.t - q.arr;
+        if(!isoPics(q)) return still(q, t > q.step[0]*0.6 ? B : A);
+        const w1 = walkW([inW(C, f, A), A], t, walkV(q), C), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
+        if(!w1.done) return entW(C, f, q, w1, { hd: w1.hd, ph: w1.ph, mv: true });
+        if(t < T1) return entW(C, f, q, w1, { hd: lookRound(w1.hd, w1.over, q), mv: false });
+        const w2 = walkW([A, B], t - T1, walkV(q), C);
+        return entW(C, f, q, w2, w2.done ? { hd: lookRound(w2.hd, w2.over, q), mv: false } : { hd: w2.hd, ph: w2.ph, mv: true }); });
+      return atW.concat(lens, fld).filter(Boolean); }
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
     for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
       w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
@@ -210902,12 +210916,12 @@ function secShiftGame(cfg, onDone){
   /* (the critters keep their own painted art -- Sir, 2026-12-18: "i want them to look more like the critters we had": walked about the
      same way, drawn by SEC_CAST_DRAW side on at its gait the way they go, the lurk face on when they stop) */
   const isoPics = q => q.kind === 'prank' ? (SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs ? SEC_PIRATE_PIC[q.mask].iso : null) : SEC_CAST_DRAW[q.kind] && SEC_FLEE[q.kind] ? { painted: true } : null;
-  const isoOn = (cam, f, q) => !!unitOf(cam, f) && !!isoPics(q);
+  const isoOn = (cam, f, q) => !!(unitOf(cam, f) || viewOf(cam)) && !!isoPics(q);
   /* one drawn: a pirate by secPiratePic (his size off castPx), a critter at the feed's own scale (u px a world unit over the picture's K);
      ph in the person's gait, turned to the critter's own stride */
   const isoDraw = (x, q, cx, cy, s, o, u) => {
     if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
-    const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;
+    const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = o.sv ? (Math.abs(o.sv[0]) > 0.05 ? o.sv[0] : 0) : isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;   // (o.sv: its way on the screen, on a feed's own camera)
     /* (moving: side on the way it goes, at a walk (the dogs' diagonal pairs, its stride off the ground covered so the feet keep to it) or,
        scared, a gallop; stopped: stood side on, legs under it, looking one way then the other -- turned to the camera only when its look
        comes round to it (hd 1), the lurk) */
@@ -210915,7 +210929,7 @@ function secShiftGame(cfg, onDone){
     if(o.mv || hd !== 1){ SEC_GAIT.mode = o.mv ? (o.run ? 'gallop' : 'walk') : 'stand';
       /* (side on in the town's projection: the body laid along the way it goes on the ground -- the street's line up the screen -- by a
          shear about its feet, the legs kept upright, as the town's side views are drawn) */
-      const vv = isoV(hd), slope = vv[0] ? Math.max(-0.5, Math.min(0.5, vv[1]/vv[0])) : 0;
+      const vv = o.sv || isoV(hd), slope = vv[0] ? Math.max(-0.5, Math.min(0.5, vv[1]/vv[0])) : 0;
       x.save(); x.translate(cx, cy); x.transform(1, slope, 0, 1, 0, 0); x.translate(-cx, -cy);
       secEll(x, cx, cy, s*0.5, s*0.07, 'rgba(0,0,0,.28)');   // (its shadow on the ground under it, laid along it)
       try { SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, pose: 'run', ph: o.mv ? dist*u/(s*F.stride*(o.run ? 1 : 0.6))*Math.PI*2 : 0, f: way }); }
@@ -210940,6 +210954,24 @@ function secShiftGame(cfg, onDone){
      units: a person 140) over the share of s its drawer fills, measured once off screen (castFrac). No depth: the town
      is drawn without perspective, so near and far are the one size */
   const unitOf = (cam, f) => cfg.unitPx ? cfg.unitPx(cam, f.w, f.h) : null;
+  /* ON A FEED'S OWN CAMERA (cfg.view: nwView -- Sir, 2026-12-18, the cameras where they would really be): the cast walked in the world (its spots
+     spotsW, the porch porchW) and projected, its size by its distance (u: feed px a world unit there), turned by the camera (nwCamHd) */
+  const viewOf = cam => cfg.view ? cfg.view(cam) : null;
+  const zAt = (x, y) => cfg.groundZ ? cfg.groundZ(x, y) : 0;
+  const onFeed = (C, f, p) => nwToFeed(C, f, [p[0], p[1], zAt(p[0], p[1])]);
+  const castPxU = (u, kind) => u*((cfg.castH || {})[kind] || 40)/((cfg.castFrac || {})[kind] || castFrac(kind));
+  const walkW = (pts, t, V, C) => { let d = Math.max(0, t)*V, tot = 0, hd = 1, dir = [1, 0];
+    for(let i = 1; i < pts.length; i++){ const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], L = Math.hypot(dx, dy) || 1e-6; dir = [dx/L, dy/L]; hd = nwCamHd(C, dx, dy);
+      if(d < L){ const k = d/L; return { p: [pts[i - 1][0] + dx*k, pts[i - 1][1] + dy*k], hd, dir, ph: (tot + d)*GAIT_PER_UNIT, mv: true }; }
+      d -= L; tot += L; }
+    return { p: pts[pts.length - 1], hd, dir, done: true, over: d/V }; };
+  /* (in from off the feed's nearer side, across the camera's view) */
+  const inW = (C, f, P) => { const o = onFeed(C, f, P), sd = o && o.fx < 0.5 ? -1 : 1, r = [C.rt[0], C.rt[1]];
+    for(let D = 150; D < 3000; D += 50){ const E = [P[0] + r[0]*sd*D, P[1] + r[1]*sd*D], e = onFeed(C, f, E); if(!e || e.fx < -0.12 || e.fx > 1.12) return E; }
+    return [P[0] + r[0]*sd*3000, P[1] + r[1]*sd*3000]; };
+  const svOf = (C, f, p, dir) => { if(!dir) return null; const a = onFeed(C, f, p), b = onFeed(C, f, [p[0] + dir[0]*20, p[1] + dir[1]*20]); return a && b ? [(b.fx - a.fx)*f.w, (b.fy - a.fy)*f.h] : null; };
+  const entW = (C, f, q, w, extra) => { const o = onFeed(C, f, w.p); if(!o) return null;
+    return Object.assign({ q, sp: [o.fx, o.fy, 0.36], s: castPxU(o.u, q.kind), u: o.u, wp: w.p, sv: w.mv ? svOf(C, f, w.p, w.dir) : null }, extra); };
   const castPx = (cam, f, kind) => { const u = unitOf(cam, f); return u ? u*((cfg.castH || {})[kind] || 40)/((cfg.castFrac || {})[kind] || castFrac(kind)) : null; };
   const fracs = {};
   function castFrac(kind){ if(fracs[kind]) return fracs[kind];
@@ -210953,7 +210985,7 @@ function secShiftGame(cfg, onDone){
     for(const B of G.bots) if(G.t - B.t0 > B.arr){
       const here = castOn(B.cam, L.feed);
       if(here.length && !B.sir){ B.sir = true; sfxSecSiren(); }
-      here.forEach(({ q, sp, s }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+      here.forEach(({ q, sp, s, wp }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t, wp });
         castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[B.cam] = G.t; });
     }
     for(const c of G.cast){
@@ -210963,7 +210995,7 @@ function secShiftGame(cfg, onDone){
       if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
         if(G.t - c.at > (has ? (c.steal || 8)*(1 - 0.05*(G.hour - c.from)) : 2)){
           if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); }
-          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t }); G.ping[pc] = G.t;
+          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t, wp: CAMS[pc].porchW }); G.ping[pc] = G.t;
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
         continue; }
@@ -210985,8 +211017,8 @@ function secShiftGame(cfg, onDone){
       const was = camOf(c);
       if(was != null && isoOn(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
         const onTo = c.route[c.pos + 1] === 'p' && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
-        if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
-        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
+        if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]], wp: me.wp };
+        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true, wp: me.wp }); }
       c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(was != null && !G.dead[was]) G.ping[was] = G.t; if(now != null && !G.dead[now]) G.ping[now] = G.t;
@@ -211178,16 +211210,30 @@ function secShiftGame(cfg, onDone){
     const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from) && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
-    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
+    const VC = viewOf(G.cam);
+    if(VC && c.porchW){ const PW = c.porchW, pz = zAt(PW[0], PW[1]), o = nwToFeed(VC, f, [PW[0], PW[1], pz]);   // (the parcels on the feed's own camera: drawn through it)
+      if(o) secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, o.u, (X, Y, Z) => { const r = nwToFeed(VC, f, [PW[0] + X, PW[1] + Y, pz + Z]); return r ? [f.x + r.fx*f.w, f.y + r.fy*f.h] : [f.x + o.fx*f.w, f.y + o.fy*f.h]; }); }
+    else secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
-    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv }, unitOf(G.cam, f))
+    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv, u: uu, sv }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, sv }, uu || unitOf(G.cam, f))
       : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
     if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
     const BH = G.bots.find(B => B.cam === G.cam);
     const BI = BH && unitOf(G.cam, f) && NW_PATROLPIC.iso;
-    if(BI){ const u = G.t - BH.t0, A = BH.arr, un = unitOf(G.cam, f), sb = un*(cfg.botH || 100), ease = t => t*t*(3 - 2*t);
+    if(BH && VC && c.spotsW && NW_PATROLPIC.iso){ const u = G.t - BH.t0, A = BH.arr, ease = t => t*t*(3 - 2*t);   // (on a feed's own camera: rolled in across its view to its spot, siren, and on)
+      if(u > A - 1.6){ const T = c.botW || c.spotsW[c.spotsW.length - 1], E = inW(VC, f, T), X = [2*T[0] - E[0], 2*T[1] - E[1]];
+        const inK = Math.min(1, (u - (A - 1.6))/1.6), outK = Math.min(1, Math.max(0, (u - A - 1.8)/1.4));
+        const P = outK > 0 ? [T[0] + (X[0] - T[0])*ease(outK), T[1] + (X[1] - T[1])*ease(outK)] : [E[0] + (T[0] - E[0])*ease(inK), E[1] + (T[1] - E[1])*ease(inK)];
+        const hd = outK > 0 ? nwCamHd(VC, X[0] - T[0], X[1] - T[1]) : inK < 1 ? nwCamHd(VC, T[0] - E[0], T[1] - E[1]) : 1, o = onFeed(VC, f, P);
+        if(o){ const sb = o.u*(cfg.botH || 100), pic = NW_PATROLPIC.iso.dirs[hd], k = sb/NW_PATROLPIC.iso.standH, cx = f.x + f.w*o.fx, cy = f.y + f.h*o.fy;
+          x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
+          if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
+            const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
+            x.fillStyle = gg; x.fillRect(sx - sb*0.5, ty - sb*0.5, sb, sb);
+            if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } } } }
+    else if(BI){ const u = G.t - BH.t0, A = BH.arr, un = unitOf(G.cam, f), sb = un*(cfg.botH || 100), ease = t => t*t*(3 - 2*t);
       /* (on a photographed feed: the town's own patrol bot, rolled in along the street from the far side to the middle of the feed,
          turned its way; there, turned to the camera, siren going; then on along the street and off the other side) */
       if(u > A - 1.6){ const T = [0.6, 0.84], E = streetIn(T, f, sb, BH), X = [T[0] - (E[0] - T[0]), T[1] - (E[1] - T[1])];
@@ -211210,6 +211256,13 @@ function secShiftGame(cfg, onDone){
        dust kicked up behind, gone off the feed's edge */
     G.runs = G.runs.filter(r => G.t - r.t0 < (r.walk ? 9 : 3));
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
+      if(VC && r.wp && isoOn(G.cam, f, r)){ const lit = G.flash > 0, hl = Math.hypot(VC.rt[0], VC.rt[1]) || 1, dW = [VC.rt[0]/hl*r.dir, VC.rt[1]/hl*r.dir];   // (on a feed's own camera: off across its view, in the world)
+        const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
+        if(t < 0){ const o = onFeed(VC, f, r.wp); if(o) isoDraw(x, r, f.x + f.w*o.fx, f.y + f.h*o.fy, castPxU(o.u, r.kind), { lit, hd: 1, close: true }, o.u); continue; }
+        const d = t*V*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), P = [r.wp[0] + dW[0]*d, r.wp[1] + dW[1]*d], o = onFeed(VC, f, P); if(!o) continue;
+        const s = castPxU(o.u, r.kind), cx = f.x + f.w*o.fx, cy = f.y + f.h*o.fy;
+        if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
+        isoDraw(x, r, cx, cy, s, { lit, hd: nwCamHd(VC, dW[0], dW[1]), mv: true, run: !r.walk, ph: d*GAIT_PER_UNIT*(r.kind === 'prank' && !r.walk ? 0.55 : 1), sv: svOf(VC, f, P, dW) }, o.u); continue; }
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
@@ -211358,6 +211411,8 @@ function secShiftGame(cfg, onDone){
 }
 /* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the porch pirates (the gang working Sierra Vista) from one
    and three; Ray's text at three (texts); at six the dawn (secShiftGame's won) */
+/* (the people and the bot photographed for the feeds as their cameras see them: from a post's height, not the town's eye -- nwDayGuardPrep) */
+const NW_FEED_PITCH = 0.34;
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 26,   // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ["Ray's chair till 6 AM. The power's out: the post runs on its generator.",
@@ -211377,20 +211432,21 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'MAIN GATE',     world: { x: 3128, y: -3250, K: 0.6, skip: ['Palmline Tower'] },   /* (Sir, 2026-12-18, "this is a bad camera angle": Palmline Tower stands between the town's eye and the gate -- the gate's own camera sees past it) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
-    { name: 'FRONT WALL W',  world: { x: -500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
-    { name: 'FRONT WALL',    world: { x: 5600, y: -3400, K: 0.6 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
-    { name: 'FRONT WALL E',  world: { x: 7500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
-    { name: 'SE CORNER',     world: { x: 8400, y: -3380, K: 0.6 }, scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
-    { name: 'EAST WALL S',   world: { x: 8400, y: -4700, K: 0.6 }, scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
-    { name: 'EAST WALL N',   world: { x: 8400, y: -5800, K: 0.6 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
-    { name: 'FORECOURT',     world: { x: 9120, y: -5960, K: 0.55, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
+    { name: 'MAIN GATE',     view: { at: [3660, -2690, 330], look: [3128, -3150, 70], fov: 62, skip: ['Palmline Tower'] }, spotsW: [[3330, -3020], [2930, -2930]], botW: [3330, -2900], world: { x: 3128, y: -3250, K: 0.6, skip: ['Palmline Tower'] },   /* (Sir, 2026-12-18, "this is a bad camera angle": Palmline Tower stands between the town's eye and the gate -- the gate's own camera sees past it) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
+    { name: 'FRONT WALL W',  view: { at: [-230, -2830, 300], look: [-640, -3560, 20], fov: 62 }, spotsW: [[-560, -3420], [-330, -3220]], botW: [-380, -3020], world: { x: -500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL',    view: { at: [5870, -2830, 300], look: [5460, -3560, 20], fov: 62 }, spotsW: [[5540, -3420], [5770, -3220]], botW: [5720, -3020], world: { x: 5600, y: -3400, K: 0.6 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
+    { name: 'FRONT WALL E',  view: { at: [7770, -2830, 300], look: [7360, -3560, 20], fov: 62 }, spotsW: [[7440, -3420], [7670, -3220]], botW: [7620, -3020], world: { x: 7500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
+    { name: 'SE CORNER',     view: { at: [8980, -2790, 320], look: [8420, -3420, 20], fov: 64 }, spotsW: [[8380, -3400], [8540, -3240]], botW: [8760, -3000], world: { x: 8400, y: -3380, K: 0.6 }, scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
+    { name: 'EAST WALL S',   view: { at: [9030, -4380, 300], look: [8330, -4820, 20], fov: 62 }, spotsW: [[8380, -4760], [8520, -4560]], botW: [8760, -4560], world: { x: 8400, y: -4700, K: 0.6 }, scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
+    { name: 'EAST WALL N',   view: { at: [9060, -5050, 300], look: [8420, -5600, 30], fov: 62 }, spotsW: [[8420, -5520], [8560, -5320]], botW: [8760, -5360], world: { x: 8400, y: -5800, K: 0.6 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
+    { name: 'FORECOURT',     view: { at: [9800, -5500, 420], look: [9120, -6120, 220], fov: 62 }, spotsW: [[9220, -5980], [9560, -5940]], botW: [9500, -5960], world: { x: 9120, y: -5960, K: 0.55, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
-    { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.62 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
-    { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.62 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
-    { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
+    { name: 'PORCH  ELM CT',    view: { at: [1706, -4980, 250], look: [1416, -5860, 110], fov: 62 }, porchW: [1476, -5800], spotsW: [[1806, -5520], [1146, -5390]], botW: [1596, -5450], world: { x: 1515, y: -5732, K: 0.62 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
+    { name: 'PORCH  RIDGE LN',  view: { at: [3749, -4980, 250], look: [3459, -5860, 110], fov: 62 }, porchW: [3519, -5800], spotsW: [[3849, -5520], [3189, -5390]], botW: [3639, -5450], world: { x: 3558, y: -5732, K: 0.62 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
+    { name: 'PORCH  VISTA DR',  view: { at: [5494, -4980, 250], look: [5204, -5860, 110], fov: 62 }, porchW: [5264, -5800], spotsW: [[5594, -5520], [4934, -5390]], botW: [5384, -5450], world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
-  photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  view: k => nwCamPhoto(k) ? nwView(k) : null, groundZ: (x, y) => { try { return sierraZ(x, y) || 0; } catch(e){ return 0; } },   // (the feeds' own camera: nwCamShot)
+  photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && !nwView(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -211463,13 +211519,240 @@ const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: 
    its ground z) with tpWorldPhoto, then turned to night vision -- its light levelled and laid on the feed's greens. Taken once a session,
    as he sits the shift: he is in the post then and Ray gone, so neither stands in the forecourt's feed (the room set aside for the frame);
    till they land, and wherever a photo fails, the painted scene */
-const NW_PHOTO = { W: 720, H: 600, shots: null, busy: null };   // (K in the cams' world spots: photo px a world unit)
+/* ==================== THE FEEDS' OWN CAMERA (Sir, 2026-12-18: "the camera angles are to high there is no way these critters or people could
+   get after the cameras like this" -- "lets place the cameras where they would actually make sense but dont use the games current camera make a
+   new ones so we can get the images") ====================
+   Each feed is a camera on a post or a pier, a person's height or so up, looking across the spot it watches in perspective. The town is drawn
+   from one angle only, so the spot is rebuilt in 3D from the town's own layout -- the ground on its terraces (sierraZ), the houses' masses (their
+   library footprints and heights), the wall and its piers, the gate's booth and booms, the post -- and painted with the town's own art: an atlas
+   of the town photographed from above (tpWorldPhoto, tiles on a fixed lattice so neighbouring cameras share them), the ground from the ground
+   pass alone (no fence or tree laid flat on it), each face from the photo where the town's eye sees it (south and east), the rest in its
+   stone; the trees a house plants stand up as cut-outs (the photo where it differs from the ground). Rendered once a night, triangle by
+   triangle, far to near (NWCAM.render), then turned to night vision (nwNightVision). The cast is walked in the world and projected (nwView). */
+const NWCAM = {
+  K: 0.6, TW: 720, TH: 600, W: 960, H: 800,   // (the atlas's zoom and its tiles; the picture's size)
+  stepX: 720/0.6*0.92, stepY: 600/0.6*0.92,  // (the tiles' lattice, in the town's screen units: overlapping a little)
+  far: 3200,                                 // (how far a camera's ground is rebuilt)
+  stone: '#b9ad94', back: '#8f877a', cap: '#c9bfa8',   // (faces the town's eye never sees: the wall's stone, a house's plaster in shade; the wall's cap)
+  fog: [1300, 3000], sky: [12, 16, 22]   // (night's distance: from where things fade to the dark, and where they are gone)
+};
+/* a camera: at p, looking at q, fov degrees across; view(pt) -> [right, up, depth]; scr(v) -> picture px */
+function nwCamera(p, q, fov, W, H){
+  const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz) || 1;
+  const fw = [dx/L, dy/L, dz/L], hl = Math.hypot(fw[0], fw[1]) || 1, rt = [-fw[1]/hl, fw[0]/hl, 0];
+  const up = [fw[1]*rt[2] - fw[2]*rt[1], fw[2]*rt[0] - fw[0]*rt[2], fw[0]*rt[1] - fw[1]*rt[0]], F = W/2/Math.tan(fov*Math.PI/360);
+  return { p, fw, rt, up, F, W, H, yaw: Math.atan2(fw[1], fw[0]),
+    view(w){ const a = w[0] - p[0], b = w[1] - p[1], c = w[2] - p[2]; return [a*rt[0] + b*rt[1] + c*rt[2], a*up[0] + b*up[1] + c*up[2], a*fw[0] + b*fw[1] + c*fw[2]]; },
+    scr(v){ return [W/2 + v[0]/v[2]*F, H/2 - v[1]/v[2]*F]; },
+    /* the ground under a picture point (at height z): the ray's hit */
+    ground(sx, sy, z){ const vx = (sx - W/2)/F, vy = -(sy - H/2)/F, d = [rt[0]*vx + up[0]*vy + fw[0], rt[1]*vx + up[1]*vy + fw[1], rt[2]*vx + up[2]*vy + fw[2]];
+      if(d[2] > -1e-4) return null; const t = (z - p[2])/d[2]; return [p[0] + d[0]*t, p[1] + d[1]*t]; } };
+}
+/* the atlas: the town photographed over the lattice's tiles i0..i1, j0..j1; at(x, y, z) -> atlas px */
+async function nwCamAtlas(i0, i1, j0, j1, skip){
+  const N = NWCAM, K = N.K, TW = N.TW, TH = N.TH;
+  const X0 = i0*N.stepX - TW/K/2, Y0 = j0*N.stepY - TH/K/2;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(((i1 - i0)*N.stepX + TW/K)*K); cv.height = Math.ceil(((j1 - j0)*N.stepY + TH/K)*K);
+  const x = cv.getContext('2d'); x.fillStyle = '#4a5a48'; x.fillRect(0, 0, cv.width, cv.height);
+  for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+    const Xc = i*N.stepX, Yc = j*N.stepY, wx = Yc + Xc/2, wy = Yc - Xc/2;
+    let im = null; try { im = await tpWorldPhoto({ name: 'nwT|' + i + ',' + j + (skip ? '|' + skip.join(',') : ''), x: wx, y: wy, z: 0, K, pinY: 0.5, wait: 4000, skip }, TW, TH); } catch(e){}
+    if(im) x.drawImage(im, (Xc - X0)*K - TW/2, (Yc - Y0)*K - TH/2, TW, TH);
+  }
+  return { cv, K, X0, Y0, at: (wx, wy, wz) => [((wx - wy) - X0)*K, ((wx + wy)/2 - wz - Y0)*K] };
+}
+/* the town's ground alone on A's coordinates (the ground pass, as the ground cache paints it) */
+function nwCamGround(A){
+  const s = scn(), Wp = A.cv.width, Hp = A.cv.height;
+  return new Promise(res => {
+    if(!s || typeof s.groundPassSteps !== 'function'){ res(null); return; }
+    const sv = { camX: s.camX, camY: s.camY, camZ: s.camZ, cx: s.cx, cy: s.cy, K: s.K };
+    const gs = s.make.graphics({}, false);
+    try { s.K = A.K; s.cx = 0; s.cy = 0; s.camZ = 0; s.camX = (A.X0 + 2*A.Y0)/2; s.camY = (2*A.Y0 - A.X0)/2;
+      s._vp = { w: Wp, h: Hp }; s._sierraPart = 'ground';
+      const it = s.groundPassSteps(gs); while(!it.next().done); }
+    catch(e){ console.warn('nwCamGround', e); }
+    finally { Object.assign(s, sv); s._vp = null; s._sierraPart = null; }
+    let rt = null;
+    try { rt = s.add.renderTexture(0, 0, Wp, Hp).setVisible(false); rt.draw(gs, 0, 0);
+      rt.snapshot(img => { try { const c = document.createElement('canvas'); c.width = Wp; c.height = Hp; if(img) c.getContext('2d').drawImage(img, 0, 0); res(img ? Object.assign({}, A, { cv: c }) : null); }
+        finally { rt.destroy(); gs.destroy(); } }); }
+    catch(e){ if(rt) rt.destroy(); gs.destroy(); res(null); }
+  });
+}
+/* from A and the ground G: G dimmed to the photos' night (multiplied by their brightness over its), and the cut-out sheet (A where it stands
+   apart from the ground: what stands up on it) */
+function nwCamSheets(A, G){
+  const w = A.cv.width, h = A.cv.height, xa = A.cv.getContext('2d').getImageData(0, 0, w, h), xg = G.cv.getContext('2d').getImageData(0, 0, w, h);
+  let sa = 0, sg = 0; for(let i = 0; i < xa.data.length; i += 4*97){ const la = xa.data[i] + xa.data[i + 1] + xa.data[i + 2], lg = xg.data[i] + xg.data[i + 1] + xg.data[i + 2]; if(la > 30 && lg > 30){ sa += la; sg += lg; } }
+  const k = sg ? Math.min(1, sa/sg) : 1;
+  const co = document.createElement('canvas'); co.width = w; co.height = h; const o = co.getContext('2d').createImageData(w, h);
+  for(let i = 0; i < xa.data.length; i += 4){
+    const d = Math.abs(xa.data[i] - xg.data[i]*k) + Math.abs(xa.data[i + 1] - xg.data[i + 1]*k) + Math.abs(xa.data[i + 2] - xg.data[i + 2]*k);
+    o.data[i] = xa.data[i]; o.data[i + 1] = xa.data[i + 1]; o.data[i + 2] = xa.data[i + 2]; o.data[i + 3] = Math.round(255*Math.max(0, Math.min(1, (d - 40)/40))); }
+  co.getContext('2d').putImageData(o, 0, 0);
+  const gd = document.createElement('canvas'); gd.width = w; gd.height = h; const x = gd.getContext('2d');
+  x.drawImage(G.cv, 0, 0); x.globalCompositeOperation = 'multiply'; const v = Math.round(255*k); x.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.fillRect(0, 0, w, h);
+  return { g: Object.assign({}, G, { cv: gd }), b: Object.assign({}, A, { cv: co }) };
+}
+/* THE PIECES (triangles {w: 3 world points, src: 'g' the ground's sheet | 'a' the photos | 'b' a cut-out | col: a flat colour, sh: shade}) */
+function nwCamQuad(T, a, b, c, d, o){ T.push(Object.assign({ w: [a, b, c] }, o), Object.assign({ w: [a, c, d] }, o)); }
+/* the ground in cells of st over the rectangle, on its own heights (z(x, y)); kept to what the camera can see */
+function nwCamGroundGrid(T, C, x0, x1, y0, y1, st, z){
+  const big = st*3;   // (coarse cells far off, split in nine near the camera)
+  for(let y = y0; y < y1; y += big) for(let x = x0; x < x1; x += big){
+    const v = C.view([x + big/2, y + big/2, 0]);
+    if(v[2] < -big*1.5 || v[2] > NWCAM.far) continue;
+    if(v[2] > 0 && Math.abs(v[0]/v[2]*C.F) > C.W*0.75 + big*C.F/Math.max(v[2], 1)) continue;
+    const s = v[2] < 1200 ? st : big;
+    for(let yy = y; yy < y + big; yy += s) for(let xx = x; xx < x + big; xx += s)
+      nwCamQuad(T, [xx, yy, z(xx, yy)], [xx + s, yy, z(xx + s, yy)], [xx + s, yy + s, z(xx + s, yy + s)], [xx, yy + s, z(xx, yy + s)], { src: 'g', ground: true });
+  }
+}
+/* an upright prism over a footprint pts [[x, y]...], z0..z1: its sides in cells (st), from the photos where the town's eye sees them (east,
+   south), else in back; its top from the photos */
+function nwCamPrism(T, pts, z0, z1, st, back, top){
+  let ar = 0; for(let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length]; ar += a[0]*b[1] - b[0]*a[1]; }
+  for(let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if(L < 1) continue;
+    let nx = (b[1] - a[1])/L, ny = -(b[0] - a[0])/L; if(ar < 0){ nx = -nx; ny = -ny; }
+    const seen = nx > 0.3 || ny > 0.3, o = seen ? { src: 'a' } : { col: back || NWCAM.back, sh: nx < -0.3 ? 0.35 : 0.2 };
+    const n = Math.max(1, Math.ceil(L/st));
+    for(let k = 0; k < n; k++){ const t0 = k/n, t1 = (k + 1)/n, xa = a[0] + (b[0] - a[0])*t0, ya = a[1] + (b[1] - a[1])*t0, xb = a[0] + (b[0] - a[0])*t1, yb = a[1] + (b[1] - a[1])*t1;
+      for(let z = z0; z < z1 - 0.5; z += st){ const zb = Math.min(z1, z + st); nwCamQuad(T, [xa, ya, z], [xb, yb, z], [xb, yb, zb], [xa, ya, zb], o); } } }
+  const inside = (x, y) => { let c = false; for(let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j];
+    if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), X1 = Math.max(...xs), Y1 = Math.max(...ys);
+  for(let y = Math.min(...ys); y < Y1; y += st) for(let x = Math.min(...xs); x < X1; x += st){
+    const xb = Math.min(X1, x + st), yb = Math.min(Y1, y + st);
+    if(inside((x + xb)/2, (y + yb)/2)) nwCamQuad(T, [x, y, z1], [xb, y, z1], [xb, yb, z1], [x, yb, z1], top ? { col: top } : { src: 'a' }); }   // (top: a flat top -- a wall's cap, where the photos show what stands behind it)
+}
+const nwCamBox = (T, x0, x1, y0, y1, z0, z1, st, back, top) => nwCamPrism(T, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, st, back, top);
+/* a cut-out stood up to the camera (a tree, a palm): r its half width, h its height */
+function nwCamBoard(T, C, x, y, z, r, h){
+  const a = [x - C.rt[0]*r, y - C.rt[1]*r], b = [x + C.rt[0]*r, y + C.rt[1]*r], bd = { x, y };
+  nwCamQuad(T, [a[0], a[1], z], [b[0], b[1], z], [b[0], b[1], z + h], [a[0], a[1], z + h], { src: 'b', board: bd });
+}
+/* the spot rebuilt round camera C: the ground, the estate's wall and piers, the gate's booth and booms, the houses and what they plant, the post */
+function nwCamBuild(C, cam){
+  const T = [], S = sierraGeo(), N = NWCAM, z = (x, y) => { try { return sierraZ(x, y) || 0; } catch(e){ return 0; } };
+  /* the ground: a box round the camera's sight, finer near it */
+  const g0 = C.ground(C.W/2, C.H, 0), g1 = C.ground(C.W/2, C.H*0.4, 0) || [C.p[0] + C.fw[0]*N.far, C.p[1] + C.fw[1]*N.far];
+  const P = [C.p, g1, [C.p[0] + C.fw[0]*N.far*0.9 + C.rt[0]*N.far*0.7, C.p[1] + C.fw[1]*N.far*0.9 + C.rt[1]*N.far*0.7], [C.p[0] + C.fw[0]*N.far*0.9 - C.rt[0]*N.far*0.7, C.p[1] + C.fw[1]*N.far*0.9 - C.rt[1]*N.far*0.7]];
+  const bx0 = Math.min(...P.map(p => p[0])) - 200, bx1 = Math.max(...P.map(p => p[0])) + 200, by0 = Math.min(...P.map(p => p[1])) - 200, by1 = Math.max(...P.map(p => p[1])) + 200;
+  const snap = v => Math.floor(v/40)*40;
+  nwCamGroundGrid(T, C, snap(bx0), bx1, snap(by0), by1, 40, z);
+  const near = (x, y, r) => x > bx0 - r && x < bx1 + r && y > by0 - r && y < by1 + r;
+  /* the front wall (96 high, its cap overhanging), each side of the round's piers, and the east wall up to the post's platform */
+  const yw = S.wallY, gx = S.gate.x, PIER = S.gate.open + 60, WALL_H = 96;
+  for(const [xa, xb] of [[S.xw, gx - PIER - 30], [gx + PIER + 30, S.xe]]) for(let x = xa; x < xb - 1; x += 200){ const x1 = Math.min(xb, x + 200);
+    if(near((x + x1)/2, yw, 300)) nwCamBox(T, x, x1, yw - 36, yw + 8, 0, WALL_H, 48, N.stone, N.cap); }
+  for(const px of [gx - PIER, gx + PIER]) if(near(px, yw, 300)){ nwCamBox(T, px - 60, px + 60, yw - 60, yw + 60, 0, 170, 40, N.stone, N.cap); nwCamBox(T, px - 72, px + 72, yw - 72, yw + 72, 170, 186, 40, N.stone, N.cap); }
+  const CUT = SP_PLAN.SITE.y1;
+  for(let y = yw; y > CUT + 1; y -= 200){ const y1 = Math.max(CUT, y - 200); if(near(S.xe, (y + y1)/2, 300)) nwCamBox(T, S.xe - 36, S.xe + 8, y1, y, 0, WALL_H, 48, N.stone, N.cap); }
+  /* the gate: the island's booth (its hip roof a low pyramid), a post and boom each side */
+  if(near(gx, yw, 600)){ const RD = S.round, ISL = 8;
+    nwCamBox(T, gx - 90, gx + 90, yw - 85, yw + 85, ISL, ISL + 150, 30);
+    const r0 = ISL + 150, ap = [gx, yw, r0 + 60], cn = [[gx - 110, yw - 105], [gx + 110, yw - 105], [gx + 110, yw + 105], [gx - 110, yw + 105]];
+    for(let i = 0; i < 4; i++){ const a = cn[i], b = cn[(i + 1) % 4]; T.push({ w: [[a[0], a[1], r0], [b[0], b[1], r0], ap], src: 'a' }); }
+    const POST = RD.ri - 40, L = RD.r - POST - 14;
+    for(const sd of [-1, 1]){ const pvx = gx + sd*POST, PZ = ISL + 104, ang = (SV_GATE[sd < 0 ? 'w' : 'e'] || 0)*Math.PI*0.45;
+      nwCamBox(T, pvx - 16, pvx + 16, yw - 16, yw + 16, ISL, PZ + 18, 20);
+      const tx = pvx + sd*Math.cos(ang)*L, tz = PZ + Math.sin(ang)*L;
+      nwCamQuad(T, [pvx, yw - 5, PZ - 4], [tx, yw - 5, tz - 4], [tx, yw - 5, tz + 6], [pvx, yw - 5, PZ + 6], { col: '#d8d2c4' }); } }
+  /* the houses: each lot's library mass (the split-level's upper wing over its back), what it plants stood up */
+  for(const lt of S.lots){ const cx = (lt.x0 + lt.x1)/2, cy = (lt.yF + lt.yB)/2; if(!near(cx, cy, (lt.x1 - lt.x0)/2 + 300)) continue;
+    const nm = lt.lib || lt.name, v = LIB.vol && LIB.vol(nm); if(!v || !v.foot || lt.rot) continue;
+    const sc = lt.sc || 1, Pt = ([a, b]) => [lt.x0 + a*sc, lt.yF + b*sc], H = v.h*sc, EH = Math.max(H, libExtH(nm, sc) || H);
+    if(nm === 'Terrazza Split-Level'){ nwCamPrism(T, v.foot.map(Pt), lt.z, lt.z + H, 40); const a = Pt([150, -530]), b = Pt([690, -270]); nwCamBox(T, a[0], b[0], a[1], b[1], lt.z + H, lt.z + EH, 40); }   // (its upper wing, over the terrace)
+    else nwCamPrism(T, v.foot.map(Pt), lt.z, lt.z + EH, 40);
+    for(const so of v.solids || []) if(so.prop && so.c) nwCamBoard(T, C, ...Pt(so.c), lt.z, Math.max(30, so.r*sc*2.2), so.h*sc*1.1); }
+  /* the post: its block and roof plate, on the platform */
+  { const Q = SP_PLAN.POST; if(near((Q.x0 + Q.x1)/2, (Q.y0 + Q.y1)/2, 600)){ const pz = z((Q.x0 + Q.x1)/2, Q.y1 + 20);
+    nwCamBox(T, Q.x0, Q.x1, Q.y0, Q.y1, pz, pz + Q.eave, 40);
+    const ap0 = [Q.x0 + 120, (Q.y0 + Q.y1)/2, pz + Q.ridge], ap1 = [Q.x1 - 120, (Q.y0 + Q.y1)/2, pz + Q.ridge], e = pz + Q.eave, o = Q.oh;
+    const a = [Q.x0 - o, Q.y1 + o, e], b = [Q.x1 + o, Q.y1 + o, e], c = [Q.x1 + o, Q.y0 - o, e], d = [Q.x0 - o, Q.y0 - o, e];
+    nwCamQuad(T, a, b, ap1, ap0, { src: 'a' }); T.push({ w: [b, c, ap1], src: 'a' }); nwCamQuad(T, c, d, ap0, ap1, { col: '#7a4634', sh: 0.3 }); T.push({ w: [d, a, ap0], col: '#7a4634', sh: 0.35 }); } }
+  return T;
+}
+/* draw the pieces far to near; each triangle's sheet mapped onto it (affine over a small piece) */
+function nwCamRender(C, tris, sheets){
+  const cv = document.createElement('canvas'); cv.width = C.W; cv.height = C.H; const x = cv.getContext('2d');
+  x.fillStyle = 'rgb(' + NWCAM.sky.join(',') + ')'; x.fillRect(0, 0, C.W, C.H);
+  const NEAR = 8, list = [], lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v)*t);
+  for(const T of tris){
+    const pts = T.w.map(w => ({ w, v: C.view(w) })), out = [];
+    for(let i = 0; i < 3; i++){ const a = pts[i], b = pts[(i + 1) % 3], ai = a.v[2] >= NEAR, bi = b.v[2] >= NEAR;
+      if(ai) out.push(a);
+      if(ai !== bi){ const t = (NEAR - a.v[2])/(b.v[2] - a.v[2]); out.push({ w: lerp(a.w, b.w, t), v: lerp(a.v, b.v, t) }); } }
+    if(out.length < 3) continue;
+    const ss = out.map(o => C.scr(o.v));
+    if(ss.every(s => s[0] < -10) || ss.every(s => s[0] > C.W + 10) || ss.every(s => s[1] < -10) || ss.every(s => s[1] > C.H + 10)) continue;
+    let ds = 0, dn = 1e9; out.forEach(o => { ds += o.v[2]; dn = Math.min(dn, o.v[2]); });
+    if(dn > NWCAM.fog[1]) continue;
+    const d = ds/out.length + (T.ground ? 1e6 : 0);
+    for(let k = 1; k < out.length - 1; k++) list.push({ T, p: [out[0], out[k], out[k + 1]], s: [ss[0], ss[k], ss[k + 1]], d });
+  }
+  list.sort((a, b) => b.d - a.d);
+  for(const L of list){
+    const s = L.s, mx = (s[0][0] + s[1][0] + s[2][0])/3, my = (s[0][1] + s[1][1] + s[2][1])/3;
+    const g = s.map(q => { const dx = q[0] - mx, dy = q[1] - my, l = Math.hypot(dx, dy) || 1; return [q[0] + dx/l*0.8, q[1] + dy/l*0.8]; });   // (a hair over, against seams)
+    x.save(); x.beginPath(); x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.lineTo(g[2][0], g[2][1]); x.closePath(); x.clip();
+    const B = L.T.board, S = L.T.col ? null : sheets[L.T.src || 'a'] || sheets.a;
+    if(!S){ x.fillStyle = L.T.col || '#556'; x.fill(); }
+    else {
+      const A = sheets.a, t = B ? L.p.map(o => { const al = (o.w[0] - B.x)*C.rt[0] + (o.w[1] - B.y)*C.rt[1], c = A.at(B.x, B.y, o.w[2]); return [c[0] + al*Math.SQRT2*A.K, c[1]]; })
+                                 : L.p.map(o => A.at(o.w[0], o.w[1], o.w[2]));
+      const [u0, v0] = t[0], [u1, v1] = t[1], [u2, v2] = t[2], [x0, y0] = s[0], [x1, y1] = s[1], [x2, y2] = s[2];
+      const den = (u1 - u0)*(v2 - v0) - (u2 - u0)*(v1 - v0);
+      if(Math.abs(den) > 1e-6){
+        const a = ((x1 - x0)*(v2 - v0) - (x2 - x0)*(v1 - v0))/den, c = ((x2 - x0)*(u1 - u0) - (x1 - x0)*(u2 - u0))/den;
+        const b = ((y1 - y0)*(v2 - v0) - (y2 - y0)*(v1 - v0))/den, d = ((y2 - y0)*(u1 - u0) - (y1 - y0)*(u2 - u0))/den;
+        x.setTransform(a, b, c, d, x0 - a*u0 - c*v0, y0 - b*u0 - d*v0); x.drawImage(S.cv, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+      } else if(!B){ x.fillStyle = '#556'; x.fill(); }
+    }
+    if(L.T.sh){ x.fillStyle = 'rgba(0,0,0,' + L.T.sh + ')'; x.fill(); }
+    const fd = L.d - (L.T.ground ? 1e6 : 0), fa = Math.max(0, Math.min(1, (fd - NWCAM.fog[0])/(NWCAM.fog[1] - NWCAM.fog[0])));
+    if(fa > 0.01){ x.fillStyle = 'rgba(' + NWCAM.sky.join(',') + ',' + fa.toFixed(3) + ')'; x.fill(); }   // (the night's distance)
+    x.restore();
+  }
+  return cv;
+}
+/* one camera's picture: its atlas over what it sees, the sheets, the pieces, drawn; with its camera (the cast's projection: nwView) */
+async function nwCamShot(cam){
+  const N = NWCAM, V = cam.view, C = nwCamera(V.at, V.look, V.fov || 64, N.W, N.H);
+  /* the lattice's tiles under its sight: the corners of the picture on the ground (and the tops of what stands there) */
+  const pts = []; for(const [sx, sy] of [[0, C.H], [C.W, C.H], [0, C.H*0.35], [C.W, C.H*0.35], [C.W/2, C.H*0.45]]){
+    const g = C.ground(sx, sy, 0); pts.push(g && Math.hypot(g[0] - C.p[0], g[1] - C.p[1]) < N.far ? g : [C.p[0] + ((sx - C.W/2)/C.F*C.rt[0] + C.fw[0])*N.far, C.p[1] + ((sx - C.W/2)/C.F*C.rt[1] + C.fw[1])*N.far]); }
+  pts.push([C.p[0], C.p[1]]);
+  const Xs = pts.map(p => p[0] - p[1]), Ys = pts.map(p => (p[0] + p[1])/2);
+  const i0 = Math.floor((Math.min(...Xs))/N.stepX), i1 = Math.ceil((Math.max(...Xs))/N.stepX), j0 = Math.floor((Math.min(...Ys) - 700)/N.stepY), j1 = Math.ceil((Math.max(...Ys))/N.stepY);
+  const A = await nwCamAtlas(Math.max(i0, i1 - 4), i1, Math.max(j0, j1 - 4), j1, V.skip);
+  const G = await nwCamGround(A); if(!G) return null;
+  const sh = nwCamSheets(A, G);
+  const pic = nwCamRender(C, nwCamBuild(C, cam), { a: A, g: sh.g, b: sh.b });
+  return { pic, C };
+}
+/* THE CAST ON A CAMERA'S PICTURE: where a world point falls on the feed f (the picture cropped to fill it, camPaint) and how many feed px a
+   world unit is there */
+function nwView(k){ return NW_PHOTO.views && NW_PHOTO.views[k] || null; }
+function nwToFeed(C, f, w){ const v = C.view(w); if(v[2] < 10) return null;
+  const sc = Math.max(f.w/C.W, f.h/C.H), s = C.scr(v);
+  return { fx: ((f.w - C.W*sc)/2 + s[0]*sc)/f.w, fy: ((f.h - C.H*sc)/2 + s[1]*sc)/f.h, u: C.F/v[2]*sc, d: v[2] }; }
+/* the town's 8 headings (45 degrees a step, 1 toward the eye) for a way (dx, dy) on the ground, seen from this camera */
+function nwCamHd(C, dx, dy){ const a = Math.atan2(dy, dx) - C.yaw - Math.PI*0.75; return ((Math.round(a/(Math.PI/4)) % 8) + 8) % 8; }
+const NW_PHOTO = { W: 720, H: 600, shots: null, views: null, busy: null };   // (K in the cams' world spots: photo px a world unit)
 function nwCamPhoto(k){ return NW_PHOTO.shots && NW_PHOTO.shots[k] || null; }
 function nwCamPhotos(scene){
   if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
   const cams = NW_SHIFT.cams, out = [];
   NW_PHOTO.busy = (async () => {
-    for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
+    NW_PHOTO.views = [];
+    for(let k = 0; k < cams.length; k++){ const w = cams[k].world;
+      if(cams[k].view){ const inside = scene && scene._inside; if(inside) scene._inside = null;   // (the feeds' own camera: nwCamShot)
+        let r = null; try { r = await nwCamShot(cams[k]); } catch(e){ console.warn('nwCamShot', k, e); }
+        if(inside) scene._inside = inside;
+        out[k] = r ? nwNightVision(r.pic) : null; NW_PHOTO.views[k] = r && out[k] ? r.C : null; continue; }
+      if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
       let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
         try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){} }
@@ -211537,10 +211820,10 @@ function nwDayGuardPrep(){
           const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
           const iso = [], ISO_K = 1.3;   // (heading h: the way he walks, h*45 degrees round from the world's +x; the hull's turn is that less 90)
           const isoRun = n => { if(n < 72){ const h = Math.floor(n/9), k = n % 9, th = h*Math.PI/4 - Math.PI/2;
-              shot(0, k > 0, img => { iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
+              shot(0, k > 0, img => { iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), NW_FEED_PITCH, ISO_K); }
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
-        const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
+        const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), NW_FEED_PITCH, 1.3);
           else { nwPatrolIso(bshots, D); D.busy = false; } };
         one(0, () => botIso(0)); })); }); };
   next(0);
