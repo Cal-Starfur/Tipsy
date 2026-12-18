@@ -211018,7 +211018,21 @@ function secShiftGame(cfg, onDone){
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
     const BH = G.bots.find(B => B.cam === G.cam);
-    if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
+    const BI = BH && unitOf(G.cam, f) && NW_PATROLPIC.iso;
+    if(BI){ const u = G.t - BH.t0, A = BH.arr, un = unitOf(G.cam, f), sb = un*(cfg.botH || 100), ease = t => t*t*(3 - 2*t);
+      /* (on a photographed feed: the town's own patrol bot, rolled in along the street from the far side to the middle of the feed,
+         turned its way; there, turned to the camera, siren going; then on along the street and off the other side) */
+      if(u > A - 1.6){ const T = [0.6, 0.84], E = streetIn(T, f, sb, BH), X = [T[0] - (E[0] - T[0]), T[1] - (E[1] - T[1])];
+        const inK = Math.min(1, (u - (A - 1.6))/1.6), outK = Math.min(1, Math.max(0, (u - A - 1.8)/1.4));
+        const P = outK > 0 ? [T[0] + (X[0] - T[0])*ease(outK), T[1] + (X[1] - T[1])*ease(outK)] : [E[0] + (T[0] - E[0])*ease(inK), E[1] + (T[1] - E[1])*ease(inK)];
+        const hd = outK > 0 ? isoHd((X[0] - T[0])*f.w, (X[1] - T[1])*f.h) : inK < 1 ? isoHd((T[0] - E[0])*f.w, (T[1] - E[1])*f.h) : 1;
+        const pic = NW_PATROLPIC.iso.dirs[hd], k = sb/NW_PATROLPIC.iso.standH, cx = f.x + f.w*P[0], cy = f.y + f.h*P[1];
+        x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
+        if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
+          const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
+          x.fillStyle = gg; x.fillRect(sx - sb*0.5, ty - sb*0.5, sb, sb);
+          if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } } }
+    else if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
         patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
         if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
@@ -211358,7 +211372,9 @@ function nwDayGuardPrep(){
               shot(0, k > 0, img => { iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
-        one(0, () => { D.busy = false; }); })); }); };
+        const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
+          else { nwPatrolIso(bshots, D); D.busy = false; } };
+        one(0, () => botIso(0)); })); }); };
   next(0);
 }
 /* the patrol bot's pictures, read back: its box in the picture (its bounds, for sizing by its height) and a night-vision copy of each
@@ -211396,13 +211412,19 @@ function nwPiratePics(mk, stand, run, build, D){
   st.head = { x: (D.W/2 - st.x0)/(st.x1 - st.x0), y: (cy - hz*K - st.y0)/bh, r: build.headR*K*1.12/bh };
   SEC_PIRATE_PIC[mk] = { stand: st, run: run.map(prep).filter(Boolean).map(q => Object.assign(q, { hx: (D.W/2 - q.x0)/(q.x1 - q.x0) })) };   // (hx: the head's middle across each run picture)
 }
+/* THE PATROL BOT AS THE TOWN DRAWS IT, for the photographed feeds (Sir, 2026-12-18: "redo it like the pirates"): the game's own patrolbot
+   (drawProp, the post's Security skin) in the town's projection, turned each of the 8 ways (h*45 degrees from the world's +x; 1 toward
+   the eye), cut and night-visioned as the pirates are: NW_PATROLPIC.iso = { dirs[h], standH } */
+function nwPatrolIso(shots, D){
+  const dirs = shots.map(img => nwIsoCut(img, D)); if(dirs.length < 8 || dirs.some(d => !d)) return;
+  NW_PATROLPIC.iso = { dirs, standH: dirs[1].ay };
+}
 /* the porch pirates as the town's people, for the photographed feeds (nwDayGuardPrep's 72 shots a mask: 8 ways, each stood then its
    8 steps): each cropped to its figure, with its night-vision and dark copies, and where its feet are in it (ax, ay); standH the stood
    figure's height facing the eye, for sizing; dirs[h] = { stand, walk[8] } */
-function nwPirateIso(mk, shots, D, K){
-  if(!SEC_PIRATE_PIC[mk]) return;
+function nwIsoCut(img, D){
   const fx = D.W/2, fy = D.H*0.85;   // (the feet, in each shot: shot()'s cx, cy for a painted one)
-  const prep = img => { if(!img || !img.width) return null;
+  { if(!img || !img.width) return null;
     const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     let d; try { d = x.getImageData(0, 0, w, h); } catch(e){ return null; }
     let x0 = w, x1 = -1, y0 = h, y1 = -1; const px = d.data;
@@ -211412,8 +211434,11 @@ function nwPirateIso(mk, shots, D, K){
     for(let k = 0; k < q.length; k += 4){ nv[k + 3] = dk[k + 3] = q[k + 3]; const L = (q[k]*0.3 + q[k + 1]*0.59 + q[k + 2]*0.11)/255;
       nv[k] = 20 + L*120; nv[k + 1] = 40 + L*170; nv[k + 2] = 30 + L*130; dk[k] = 8 + L*14; dk[k + 1] = 10 + L*16; dk[k + 2] = 12 + L*16; }
     const mk2 = data => { const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch; cc.getContext('2d').putImageData(data, 0, 0); return cc; };
-    return { img: mk2(cut), nv: mk2(new ImageData(nv, cw, ch)), dk: mk2(new ImageData(dk, cw, ch)), w: cw, h: ch, ax: fx - x0, ay: fy - y0 }; };
-  const dirs = [];
+    return { img: mk2(cut), nv: mk2(new ImageData(nv, cw, ch)), dk: mk2(new ImageData(dk, cw, ch)), w: cw, h: ch, ax: fx - x0, ay: fy - y0 }; }
+}
+function nwPirateIso(mk, shots, D, K){
+  if(!SEC_PIRATE_PIC[mk]) return;
+  const prep = img => nwIsoCut(img, D), dirs = [];
   for(let hd = 0; hd < 8; hd++){ const st = prep(shots[hd*9]), walk = []; for(let k = 1; k < 9; k++){ const f = prep(shots[hd*9 + k]); if(f) walk.push(f); }
     if(!st) return; dirs.push({ stand: st, walk: walk.length ? walk : [st] }); }
   SEC_PIRATE_PIC[mk].iso = { dirs, standH: dirs[1].stand.ay, K };   // (heading 1: toward the eye; its height from the feet up)
