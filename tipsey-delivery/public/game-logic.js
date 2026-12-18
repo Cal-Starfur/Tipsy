@@ -61360,8 +61360,10 @@ function clFenceSolid(x, y, R){
    stretch, cached; solid but for the openings */
 /* (out: the fence's line off the park's outline -- a hair inside the lawn's own edge (its ground is clipped to the outline), never out
    toward the paving: the outline is the kerb loop simplified, up to 24 off the sidewalk's real edge, so a line pushed out stood on the
-   paving along the far sides -- Sir, 2026-12-18: "why do we not have grass to the fence line here?") */
-const CL_PFEN = { out: -6, step: 10, piece: 64, gap: 76 };
+   paving along the far sides -- Sir, 2026-12-18: "why do we not have grass to the fence line here?"; and set in a band, so grass shows
+   beyond it on the far sides too, where a fence on the lawn's very edge stands up over the paving behind it: "the far side still is
+   missing grass") */
+const CL_PFEN = { out: -44, step: 10, piece: 64, gap: 76 };
 function clParkFence(){
   const C = clCar(); if(!C || !C.blk) return null;
   if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
