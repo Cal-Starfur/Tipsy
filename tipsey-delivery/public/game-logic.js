@@ -5963,7 +5963,7 @@ const VAN_KINDS = {
   /* THE PRO-AM's van (FOLLOW-UPS, Boardwalk 3): the high-roof van in the contest's colours, boards on its rails */
   /* THE LAMP CREW's van (FOLLOW-UPS, Boardwalk 4: Pier Light): the high-roof van in the city's navy, a ladder on its rack */
   /* THE COMMUNITY BAND's van (FOLLOW-UPS, Boardwalk 7: Carousel Lights): the high-roof van in the band's red, a white band */
-  bandvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "band", word: "BAND", add: ["band"] },
+  bandvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "band", word: "PIER BRASS", add: ["band"] },
   lampvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lamp", word: "LAMP CREW", add: ["band", "ladder"] },
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
   /* THE CAMPUS STATION's van (FOLLOW-UPS, University A: Campus Radio): the high-roof van in the University's green, RADIO on the band (BLOCK_GLYPHS has no K, Q or digits) */
