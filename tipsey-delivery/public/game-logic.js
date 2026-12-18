@@ -209845,7 +209845,7 @@ function nwCamPhotos(scene){
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
       let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
-        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip }, NW_PHOTO.W*NW_LENS.P, NW_PHOTO.H*NW_LENS.P); } catch(e){} }   // (wider than the feed by the lens's pad: what it tilts and bows in from)
+        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true }, NW_PHOTO.W*NW_LENS.P, NW_PHOTO.H*NW_LENS.P); } catch(e){} }   // (wider than the feed by the lens's pad: what it tilts and bows in from)
       if(inside) scene._inside = inside;
       out[k] = im ? nwNightVision(im) : null; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
@@ -236150,6 +236150,7 @@ class WorldScene extends Phaser.Scene {
     this.bcDraw(g, key, x, y, draw);
   }
   drawPersonHull(g, ax, ay, z, ...rest){
+    if(this._photoNoPeople) return;   // (a photo taken with no one in it: tpWorldPhoto's pl.noPeople -- Night Watch's feeds, whose people are the shift's own cast; the Sierra Vista gate guard stood in CAM 1's booth while Tipsey sat his post: Sir, 2026-12-18)
     if(!this._inWorldFlush) return this.drawPersonHullBody(g, ax, ay, z, ...rest);      // (a cache paint, a card, a lab)
     /* (someone of the street where a room bigger than its building stands while he is in it -- pk.displace: not there, as its yard's
        planters are not; only the room's own people are drawn in it, drawWalkinPerson -- Sir, 2026-11-18, a passer-by walking through the
@@ -281148,7 +281149,7 @@ function tpShopPhoto(lib, w, h, zoom){
 const tpWorldPhotoCache = new Map();
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
-  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "");
+  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "");
   if(tpWorldPhotoCache.has(key)) return Promise.resolve(tpWorldPhotoCache.get(key));
   if(tpWorldPhotoBusy) return tpWorldPhotoBusy.then(() => tpWorldPhoto(pl, w, h));
   const run = new Promise(resolve => {
@@ -281171,6 +281172,7 @@ function tpWorldPhoto(pl, w, h){
     const xpc = s._xrayPropCache;
     const restore = () => {
       if(s._photoSkip){ s._photoSkip = null; s._xrayPropCache = xpc; }
+      s._photoNoPeople = false;
       s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K;
       s._frameDt = 0;
       try { s.drawWorld(t); } catch(err){}
@@ -281201,6 +281203,7 @@ function tpWorldPhoto(pl, w, h){
       s.camX = pl.x + (-dx/K - 2*dy/K)/2;
       s.camY = pl.y + ( dx/K - 2*dy/K)/2;
       s._frameDt = 0;
+      s._photoNoPeople = !!pl.noPeople;   // (no one drawn: a camera feed's people are its own cast)
       s._photoSkip = pl.skip || null;   // (held till restore: a frame drawn again before the grab keeps it out too) (pl.skip: landmarks left out of the photo -- a camera's own view past a tower that would stand between it and what it watches: Night Watch's main gate)
       if(pl.skip) s._xrayPropCache = new Map();   // (what it sees past the landmark is not kept for the street's own frames: restore puts it back)
       s.drawWorld(t);
