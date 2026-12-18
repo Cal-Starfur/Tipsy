@@ -209611,7 +209611,7 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'MAIN GATE',     world: { x: 3128, y: -3700, K: 0.6 }, scene: 'gate',    map: [0.32, 0.93], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
+    { name: 'MAIN GATE',     world: { x: 3128, y: -3250, K: 0.6, skip: ['Palmline Tower'] },   /* (Sir, 2026-12-18, "this is a bad camera angle": Palmline Tower stands between the town's eye and the gate -- the gate's own camera sees past it) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
     { name: 'FRONT WALL W',  world: { x: -500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
     { name: 'FRONT WALL',    world: { x: 5600, y: -3400, K: 0.6 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
     { name: 'FRONT WALL E',  world: { x: 7500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
@@ -209706,7 +209706,7 @@ function nwCamPhotos(scene){
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
       let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
-        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000 }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){} }
+        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){} }
       if(inside) scene._inside = inside;
       out[k] = im ? nwNightVision(im) : null; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
@@ -218321,6 +218321,7 @@ class WorldScene extends Phaser.Scene {
      over it -- and props are numerous enough that three rays each is
      real frame time for an answer one ray already gives. */
   xrayCoverageAt(bx, by, zh, blocks, lots, wide, needOverride){
+    if(this._photoSkip) return 0;   // (a photo with a landmark left out (tpWorldPhoto's pl.skip): the camera sees past it, nothing ghosts)
     const fan = wide ? XRAY.fan : [0];
     const needHits = wide ? (needOverride || XRAY.hits) : 1;
     let hits = 0;
@@ -235370,6 +235371,7 @@ class WorldScene extends Phaser.Scene {
     const rim = typeof hoodRimSiteOfLot === "function" ? hoodRimSiteOfLot(lot) : null;
     if(rim){
       if(rim.name === FM_PLAN.name) return;                  // (THE PELICAN FISH MARKET draws itself: queueFishMarket)
+      if(this._photoSkip && this._photoSkip.includes(rim.name)) return;   // (left out of a photo: tpWorldPhoto's pl.skip)
       if(!hoodRimAnchor(lot, rim)) return;
       const fr = hoodRimFrame(rim);
       const G = (a, b, h) => { const q = fr.toWorld(a, b); return this.W(q.x, q.y, h); };
@@ -280803,7 +280805,7 @@ function tpShopPhoto(lib, w, h, zoom){
 const tpWorldPhotoCache = new Map();
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
-  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "");
+  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "");
   if(tpWorldPhotoCache.has(key)) return Promise.resolve(tpWorldPhotoCache.get(key));
   if(tpWorldPhotoBusy) return tpWorldPhotoBusy.then(() => tpWorldPhoto(pl, w, h));
   const run = new Promise(resolve => {
@@ -280823,7 +280825,9 @@ function tpWorldPhoto(pl, w, h){
     let cw = Math.min(gw, 1000, pxW), ch = cw / asp;
     if(ch > gh*0.9){ ch = gh*0.9; cw = ch*asp; }
     const t = (game.loop && game.loop.time) || 0;
+    const xpc = s._xrayPropCache;
     const restore = () => {
+      if(s._photoSkip){ s._photoSkip = null; s._xrayPropCache = xpc; }
       s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K;
       s._frameDt = 0;
       try { s.drawWorld(t); } catch(err){}
@@ -280854,6 +280858,8 @@ function tpWorldPhoto(pl, w, h){
       s.camX = pl.x + (-dx/K - 2*dy/K)/2;
       s.camY = pl.y + ( dx/K - 2*dy/K)/2;
       s._frameDt = 0;
+      s._photoSkip = pl.skip || null;   // (held till restore: a frame drawn again before the grab keeps it out too) (pl.skip: landmarks left out of the photo -- a camera's own view past a tower that would stand between it and what it watches: Night Watch's main gate)
+      if(pl.skip) s._xrayPropCache = new Map();   // (what it sees past the landmark is not kept for the street's own frames: restore puts it back)
       s.drawWorld(t);
     } catch(err){ restore(); return resolve(null); }
     /* THE FRAME IS COPIED, NOT SNAPSHOTTED (Sir, 2026-09-30: "what did we
