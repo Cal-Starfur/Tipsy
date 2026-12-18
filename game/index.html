@@ -3543,19 +3543,22 @@ const CAT_BREEDS = [
    (170 cm a person's 110: shoulder = L*(6*leg + 8.6*girth)) -- a coyote (60 cm), a raccoon (30, low and stout, the bandit's mask, the ringed
    tail), a possum (20, the white face, the bare pink tail), a mule deer (100, the long legs and neck, the big ears, the white tail).
    Their own options on the hull (each off unless a breed sets it, so no dog or cat changes): neckA / neckH (the head out and up), legR
-   (thin legs), neckR (a slim neck), headC (the head another colour), bandit (the mask across the eyes), earOut / earUp (an ear's set), tail 'ring' (bushy,
+   (thin legs), neckR (a slim neck), hump / rumpUp / tuck / deep (the body's shape), headLong / headW (a long, narrow head), ears 'round' and
+   'mule' (earIn their inside), belly (a pale underside), legC / legTaper / paw / pawC (dark legs, fine shins, hooves), rump (a white rump), tail 'brush', headC (the head another colour), bandit (the mask across the eyes), earOut / earUp (an ear's set), tail 'ring' (bushy,
    banded in tailBand) and 'rat' (long, thin, bare, in tailC; tailC also a stub's colour); and P.shine, their eyes lit by the camera */
 const WILD_BREEDS = {
-  coyote: { n: 'coyote', size: 3.43, body: 1.05, girth: 0.85, leg: 1.15, head: 0.6, muzzle: 1.6, ear: 'prick', earH: 0.55, earUp: 0.95, tail: 'low', saddle: 0x6a5a48,
-    coats: [{ n: 'coyote', body: 0x9c8466, dk: 0x6e5c46, chest: 0xd8cbb4, ear: 0x4a3c30 }] },
-  raccoon: { n: 'raccoon', size: 1.6, body: 1.0, girth: 1.3, leg: 0.6, head: 0.95, muzzle: 0.7, ear: 'prick', earH: 0.55, earOut: 0.3, tail: 'ring', tailBand: 0x26262a,
-    bandit: 0x1c1c20, coats: [{ n: 'raccoon', body: 0x7d7f86, dk: 0x55575e, chest: 0xe6e4de, ear: 0xd8d6d0 }] },
-  possum: { n: 'possum', size: 1.3, body: 1.15, girth: 1.05, leg: 0.6, head: 0.85, muzzle: 1.6, ear: 'prick', earH: 0.5, earOut: 0.35, tail: 'rat', tailC: 0xe6b8b0,
-    headC: 0xf0eee8, nose: 0xe39a9a, coats: [{ n: 'possum', body: 0xa8a8ac, dk: 0x7a7a80, chest: 0xeceae4, ear: 0x2a2a2e }] },
-  deer: { n: 'mule deer', size: 4.8, body: 1.1, girth: 0.85, leg: 1.6, legR: 0.5, head: 0.42, muzzle: 1.7, neckA: 1.3, neckH: 1.45, neckR: 0.6, ear: 'prick', earH: 0.7, earOut: 0.75,
-    earUp: 0.35, tail: 'stub', tailC: 0xf2efe8, nose: 0x1c1c20, coats: [{ n: 'mule deer', body: 0x8c7a66, dk: 0x655646, chest: 0xe8e2d6, ear: 0x6e5e4e }] }
+  coyote: { n: 'coyote', size: 3.43, body: 0.95, girth: 0.78, leg: 1.2, legR: 0.62, legTaper: 0.7, paw: 0.7, head: 0.48, headLong: 1.2, headW: 0.85, muzzle: 1.7, neckH: 1.7, neckA: 1.15, neckR: 0.8,
+    ear: 'prick', earH: 0.8, earUp: 1.0, tail: 'brush', tailBand: 0x2a2420, tuck: 0.82, deep: 1.25, belly: true,
+    coats: [{ n: 'coyote', body: 0x9a8468, dk: 0x6e5c46, chest: 0xe0d4be, ear: 0x5a4a3a }] },
+  raccoon: { n: 'raccoon', size: 1.6, body: 0.82, girth: 1.3, leg: 0.6, head: 0.95, headLong: 1.1, muzzle: 0.75, ear: 'round', earH: 1.4, earIn: 0x2a2a2e, tail: 'ring', tailBand: 0x26262a,
+    bandit: 0x1c1c20, hump: 1.6, rumpUp: 1.4, legC: 0x3a3a40, pawC: 0x2a2a2e, coats: [{ n: 'raccoon', body: 0x80828a, dk: 0x55575e, chest: 0xe6e4de, ear: 0xe2e0da }] },
+  possum: { n: 'possum', size: 1.3, body: 1.05, girth: 1.05, leg: 0.6, head: 0.85, headLong: 1.15, headW: 0.85, muzzle: 1.7, ear: 'round', earH: 1.3, tail: 'rat', tailC: 0xeab4ae,
+    headC: 0xf2f0ea, nose: 0xe39a9a, hump: 1.2, legC: 0x2a2a2e, pawC: 0xeab4ae, coats: [{ n: 'possum', body: 0xa6a6aa, dk: 0x7a7a80, chest: 0xeceae4, ear: 0x1e1e22 }] },
+  deer: { n: 'mule deer', size: 4.8, body: 1.0, girth: 0.82, leg: 1.75, legR: 0.42, legTaper: 0.65, paw: 0.5, pawC: 0x1c1c20, head: 0.52, headLong: 1.2, headW: 0.8, muzzle: 1.5,
+    neckA: 0.95, neckH: 2.7, neckR: 0.5, ear: 'mule', earH: 1.0, earIn: 0xb8a490, tail: 'stub', tailC: 0x1e1e22, rump: 0xf0ece2, tuck: 0.85, deep: 1.3, belly: true, nose: 0x1c1c20,
+    coats: [{ n: 'mule deer', body: 0x8a7864, dk: 0x63543f, chest: 0xece6da, ear: 0x7a6a58 }] }
 };
-function wildLookOf(kind){ if(kind === 'cat') return catLookOf(24);   // (a grey one)
+function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
   const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
 /* the collar, in the dog's own frame, standing (the leash's end: drawDogPair) */
@@ -247803,7 +247806,7 @@ class WorldScene extends Phaser.Scene {
     const headR = D.headR*L*B.head;
     const earH = D.earH*L*B.earH;
     const rearA  = (sit ? -8*L  : -9*L)*B.body;
-    const rearH  = sit ? bodyR*0.95 : legH + bodyR*0.72;
+    const rearH  = sit ? bodyR*0.95 : legH + bodyR*0.72 + (B.rumpUp || 0)*L;   // (rumpUp: a raccoon's high hindquarters -- WILD_BREEDS)
     const chestA = (sit ? 4.5*L : 6*L)*B.body;
     const chestH = sit ? legH + chestR*0.85 : legH + bodyR*0.72;
     const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
@@ -247821,12 +247824,17 @@ class WorldScene extends Phaser.Scene {
     const AX = [1, 0, 0];
     const body = () => {
       /* rump to chest: rings across the body's axis, the rump rounded off, the barrel, the chest fullest */
-      const rings = [[rearA - bodyR*0.55, rearH, 0.55], [rearA, rearH, 1], [(rearA + chestA)/2, (rearH + chestH)/2, 1.02], [chestA, chestH, chestR/bodyR], [chestA + chestR*0.55, chestH - chestR*0.05, chestR/bodyR*0.7]]
-        .map(([a0, h0, k]) => ring([a0, 0, h0], AX, bodyR*k, bodyR*k, 12));
+      /* (the wild ones' shapes, each off unless set: hump -- the back arched up mid-body; tuck -- a slim waist; deep -- the chest and
+         barrel deeper than wide) */
+      const hump = (B.hump || 0)*L, tuck = B.tuck || 1, deep = B.deep || 1;
+      const rings = [[rearA - bodyR*0.55, rearH, 0.55, 1, 1], [rearA, rearH, 1, 1, 1], [(rearA + chestA)/2, (rearH + chestH)/2 + hump, 1.02, tuck, tuck*deep], [chestA, chestH, chestR/bodyR, 1, deep], [chestA + chestR*0.55, chestH - chestR*0.05, chestR/bodyR*0.7, 1, deep]]
+        .map(([a0, h0, k, kw, kh]) => ring([a0, 0, h0 - (kh - 1)*bodyR*k*0.35], AX, bodyR*k*kw, bodyR*k*kh, 12));
       const over = [];
+      if(B.belly) over.push({ ST: ramp(CHEST), test: n => n[2] < -0.3 });   // (belly: a pale underside -- the deer's, the coyote's)
       if(B.saddle) over.push({ ST: ramp(P3(B.saddle, _pdk(B.saddle, 0.75))), test: (n, k) => k >= 1 && k <= 2 && n[2] > 0.1 });   // the shepherd's saddle: the back's own faces
       loft(rings, BODY, { cap0: true, cap1: true, over });
     };
+    const rumpPatch = () => sphere([rearA - bodyR*0.42, 0, rearH + bodyR*0.05], bodyR*0.62, P3(B.rump), { ra: 0.42, K: 5, n: 10 });   // (a deer's white rump)
     const bib = () => sphere([chestA + chestR*0.5, 0, chestH - chestR*0.25], chestR*0.5, CHEST, { ra: 0.6, K: 5, n: 8 });   // the chest patch, with its own volume
     const haunch = s => () => {                  // sitting only: the folded rear leg, a flattened sphere, the paw before it
       sphere([rearA + 0.5*L, s*bodyR*0.72, bodyR*1.0], bodyR*0.9, BODY, { rb: 0.55, K: 5, n: 8 });
@@ -247834,9 +247842,9 @@ class WorldScene extends Phaser.Scene {
     };
     const leg = (a0, s, foot) => () => {         // a tube, in to the paw; a paw under it
       const top = [a0, s*legSp, chestH - 1*L], bot = [a0 + foot, s*legSp, 1.2*L];
-      tube(top, bot, legR, legR*0.85, BODY);
+      tube(top, bot, legR, legR*(B.legTaper || 0.85), B.legC ? P3(B.legC) : BODY);   // (legC: a raccoon's dark legs; legTaper: a deer's fine shins)
       if(B.pom) sphere([bot[0], bot[1], bot[2] + 1.4*L], 1.75*L, BODY, { K: 5, n: 8 });                                 // the poodle's pom cuffs
-      sphere([bot[0] + 0.6*L, bot[1], 0.9*L], 1.5*L, P3(coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });
+      const pw = B.paw || 1; sphere([bot[0] + 0.6*L*pw, bot[1], 0.9*L*pw], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
     };
     const neck = () => tube([chestA + 1*L, jb*0.3, chestH + 2*L], [headA - 1*L, jb*0.6, headH - headR*0.55], 2.6*L*(B.neckR || 1), 2.2*L*(B.neckR || 1)*(B.neckR ? 0.8 : 1), BODY);   // (neckR: a deer's slim neck)
     const collar = () => {
@@ -247849,7 +247857,7 @@ class WorldScene extends Phaser.Scene {
       if(B.mask) over.push({ ST: ramp(CHEST), test: n => n[0] > 0.3 && n[2] < 0.45 });                                 // the husky's mask: the face's lower front, white
       if(coat.patch) over.push({ ST: ramp(P3(coat.patch)), test: n => n[1]*blindPatch > 0.45 && n[0] > -0.1 && n[2] > -0.2 });   // the bulldog's eye patch
       if(B.bandit) over.push({ ST: ramp(P3(B.bandit)), test: n => n[0] > 0.2 && n[2] > -0.2 && n[2] < 0.42 });            // the raccoon's mask, across the eyes
-      sphere([headA, jb, headH], headR, B.headC ? P3(B.headC) : BODY, { K: 7, n: 12, over });
+      sphere([headA + headR*((B.headLong || 1) - 1)*0.5, jb, headH], headR, B.headC ? P3(B.headC) : BODY, { K: 7, n: 12, over, ra: B.headLong || 1, rb: B.headW || 1 });   // (headLong, headW: a long narrow head)
       if(B.pom) sphere([headA - headR*0.2, jb, headH + headR*0.75], headR*0.72, BODY, { K: 5, n: 10 });                 // the poodle's topknot
     };
     const blindPatch = 1;
@@ -247857,6 +247865,11 @@ class WorldScene extends Phaser.Scene {
        as a lobe down the head's side */
     const ear = s => () => {
       const E = B.ear;
+      if(E === 'round' || E === 'mule'){            // a possum's or raccoon's round ear, a mule deer's great one: a disc stood on the head, out to its side
+        const mu = E === 'mule', c = mu ? [headA - headR*0.45, jb + s*(headR*0.55 + earH*0.45), headH + headR*0.6 + earH*0.3] : [headA - headR*0.2, jb + s*headR*0.62, headH + headR*0.72 + earH*0.25];
+        sphere(c, earH*(mu ? 0.62 : 0.5), EAR, { ra: 0.5, rb: mu ? 0.6 : 0.85, rh: mu ? 1.3 : 1, K: 5, n: 10 });   // (thick enough to read side on)
+        if(B.earIn) sphere([c[0] + earH*0.14, c[1], c[2] - earH*0.04], earH*(mu ? 0.46 : 0.34), P3(B.earIn), { ra: 0.4, rb: mu ? 0.56 : 0.8, rh: mu ? 1.25 : 1, K: 4, n: 10 });
+        return; }
       if(E === 'flop' || E === 'long'){
         const len = E === 'long' ? 1.3 : 0.9;
         sphere([headA - headR*0.45, jb + s*headR*0.95, headH - headR*(len*0.45 - 0.3)], headR*len*0.5, EAR, { ra: 0.5, rb: 0.3, K: 5, n: 8 });
@@ -247896,11 +247909,11 @@ class WorldScene extends Phaser.Scene {
       if(coat.n === "blk&tan"){ const eb = G(headA + headR*0.28, jb + s*headR*0.46, headH + headR*0.46); g.fillStyle(0xc98d4b, 1); g.fillCircle(eb.x, eb.y, px(headR*0.12)); }
     };
     const muzzle = () => {                        // out from the face to the nose: long on a shepherd, short and wide on a bulldog
-      const M = B.muzzle, wide = B.jowl ? 1.4 : 1, dip = B.jowl ? 0.1 : 0;
-      const p0 = [headA + headR*0.45, jb, headH - headR*0.26], p1 = [headA + headR*(0.5 + 0.45*M), jb, headH - headR*(0.34 + dip)];
+      const M = B.muzzle, wide = B.jowl ? 1.4 : 1, dip = B.jowl ? 0.1 : 0, hl = ((B.headLong || 1) - 1)*0.9;   // (hl: out past a long head's own front)
+      const p0 = [headA + headR*(0.45 + hl), jb, headH - headR*0.26], p1 = [headA + headR*(0.5 + hl + 0.45*M), jb, headH - headR*(0.34 + dip)];
       const u = norm(sub(p1, p0));
       loft([ring(p0, u, headR*0.42*wide, headR*0.4*wide, 10), ring([(p0[0] + p1[0])/2, jb, (p0[2] + p1[2])/2], u, headR*0.34*wide, headR*0.33*wide, 10), ring(p1, u, headR*(B.jowl ? 0.34 : 0.22)*wide, headR*(B.jowl ? 0.3 : 0.2)*wide, 10)], CHEST, { cap1: true });
-      sphere([headA + headR*(0.5 + 0.5*M), jb, headH - headR*0.3], headR*0.14, DARK, { K: 4, n: 8 });                   // the nose
+      sphere([headA + headR*(0.5 + hl + 0.5*M), jb, headH - headR*0.3], headR*0.14, DARK, { K: 4, n: 8 });                   // the nose
     };
     const tail = () => {
       const T = B.tail, pts = [], rads = [];
@@ -247916,6 +247929,11 @@ class WorldScene extends Phaser.Scene {
         const n = 8, len = 11*L, TC = P3(B.tailC);
         for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.4*L - len*u, 0.9*L*u, rearH - bodyR*0.1 - u*(rearH - bodyR*0.1 - 1.2*L)*0.85]); rads.push((0.75 - u*0.5)*L); }
         loft(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; return ring(p, norm(sub(q, o)), rads[i], rads[i], 6); }), TC, { cap1: true }); return; }
+      else if(T === 'brush'){                     // a coyote's: bushy, hung low behind, its tip dark
+        const n = 7, len = 8*L;
+        for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.6*L - len*u*0.8, 0.5*L*u, rearH + bodyR*0.2 - u*(rearH*0.62)]); rads.push((1.2 + 1.1*Math.sin(u*Math.PI*0.85))*L); }
+        loft(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; return ring(p, norm(sub(q, o)), rads[i], rads[i], 8); }), BODY,
+          { cap1: true, over: [{ ST: ramp(P3(B.tailBand)), test: (nn, k) => k >= n - 2 }] }); return; }
       else if(T === 'ring'){                      // a raccoon's: bushy, out level and drooping, banded dark (its own faces in tailBand)
         const n = 8, len = 8*L;
         for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.4*L - len*u, 0.6*L*u, rearH + bodyR*0.1 - u*u*3*L]); rads.push((1.7 + 0.5*Math.sin(u*Math.PI) - u*0.6)*L); }
@@ -247934,6 +247952,7 @@ class WorldScene extends Phaser.Scene {
     const parts = [
       { d: depthAt(rearA - 2*L, 1*L, rearH + bodyR), fn: tail },
       { d: depthAt(rearA, 0, rearH), fn: body },
+      { d: depthAt(rearA - bodyR*0.5, 0, rearH), fn: B.rump ? rumpPatch : () => {} },
       { d: depthAt(chestA + chestR*0.45, 0, chestH - chestR*0.3), fn: bib },
       { d: depthAt(chestA + 1.5*L, 0, chestH + 2*L), fn: neck },
       { d: depthAt(chestA + 2*L, 0, chestH + 3*L), fn: P.noCollar ? () => {} : collar },   // (P.noCollar: a stray's bare neck -- SHELTER)
