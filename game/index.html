@@ -274553,7 +274553,9 @@ function streetPlanLay(){
    yard (planBlockGround). The street map, its kerbs and its sidewalks are the plan's: nothing in the plan moves for a complex. */
 const IND_SITES = [
   /* Kickstand Scooter Co.'s works, in the Warehouse District, over the avenues' crossing (Sir's outline on the map, 2026-12-18) */
-  { name: "Kickstand Works", outline: [[12.52, 11.25], [12.73, 11.18], [14.00, 11.18], [14.75, 11.15], [14.78, 11.72], [14.71, 12.47], [14.75, 12.99], [14.00, 13.03], [13.25, 12.94], [12.97, 12.61], [12.73, 12.28], [12.54, 11.72]] }
+  { name: "Kickstand Works", outline: [[12.52, 11.25], [12.73, 11.18], [14.00, 11.18], [14.75, 11.15], [14.78, 11.72], [14.71, 12.47], [14.75, 12.99], [14.00, 13.03], [13.25, 12.94], [12.97, 12.61], [12.73, 12.28], [12.54, 11.72]],
+    /* the closed streets between the east lots taken out: one lot for the fulfilment centre and its truck yard (Sir, 2026-12-18: "lets first merge the lot") */
+    drop: [[14.64, 11.79], [14.08, 11.98], [14.15, 12.36]] }
 ];
 const IND = { H: 150, pale: 0x7d858d, paleL: 0xaab1b8, rail: 0x5f666d, post: 0x4f565d, conc: 0xbcb7ac, joint: 0xa6a195, haz: 0xf2c230, hazD: 0x2a2d31,
   near: 640, inGap: 160, step: 12, piece: 72, inset: 14, back: 26 };
@@ -274562,6 +274564,13 @@ function indIn(poly, x, y){ let c = false; for(let i = 0, j = poly.length - 1; i
 /* the complexes laid on the plan: which faces, which streets closed, the gates, the fence (once, on P) */
 function indMark(P){
   const B = BLOCK, out = [];
+  /* streets taken out to join lots (each named by a point on it, block units): gone from the plan before its faces are found */
+  const drop = IND_SITES.flatMap(S => (S.drop || []).map(q => [q[0]*B, q[1]*B]));
+  if(drop.length){ const n0 = P.edges.length;
+    P.edges = P.edges.filter(e => { if(e.kind === "river" || e.kind === "rim") return true;
+      return !drop.some(q => { for(let i = 1; i < e.pts.length; i++){ const a = e.pts[i - 1], b = e.pts[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0])*dx + (q[1] - a[1])*dy)/(dx*dx + dy*dy || 1)));
+        if(Math.hypot(q[0] - a[0] - dx*t, q[1] - a[1] - dy*t) < 160) return true; } return false; }); });
+    if(P.edges.length !== n0){ P._faces = null; P._blocks = null; P._kit = null; } }
   const faces = plFaces(P).filter(F => F.length > 2);
   for(const S of IND_SITES){
     const O = S.outline.map(p => [p[0]*B, p[1]*B]);
@@ -274601,7 +274610,8 @@ function indMark(P){
       for(let i = 0; i < n; i++){ const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l/IND.step));
         const na = [best.nx[i], best.ny[i]], nb = [best.nx[(i + 1) % n], best.ny[(i + 1) % n]];
         for(let s = 0; s < m; s++){ const u = s/m, x = a[0] + (b[0] - a[0])*u + (na[0]*(1 - u) + nb[0]*u)*IND.inset, y = a[1] + (b[1] - a[1])*u + (na[1]*(1 - u) + nb[1]*u)*IND.inset;
-          const r = near(a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u); R.push({ x, y, k: r ? r.k : -1, on: !!r && P.edges[r.k].indClosed !== S.name }); } }
+          /* (which street it fronts: asked from out where that street's middle is, so a corner's point goes by the street round the corner, not a closed one behind) */
+          const fo = SIDEWALK_W + ROAD_HALF, r = near(a[0] + (b[0] - a[0])*u - (na[0]*(1 - u) + nb[0]*u)*fo, a[1] + (b[1] - a[1])*u - (na[1]*(1 - u) + nb[1]*u)*fo); R.push({ x, y, k: r ? r.k : -1, on: !!r && P.edges[r.k].indClosed !== S.name }); } }
       const N = R.length; let s0 = R.findIndex(p => !p.on); if(s0 < 0) s0 = 0;
       let cur = null, len = 0;
       for(let k = 1; k <= N; k++){ const p = R[(s0 + k) % N], prev = R[(s0 + k - 1) % N];

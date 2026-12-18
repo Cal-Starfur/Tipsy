@@ -237,6 +237,9 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   Its road crossing is where the line cuts the street, the fixed palisade over the closed sidewalks either side, the leaf over the road,
   running back on the longer side, behind the line, toward the yard (`indLeaf`), and its motor box there. It eases open when he is within
   640 or in the gap, never while he is airborne (`indTick`), and is solid while shut (`indSolidAt`, with the fence).
+- **Lots joined**: a site's `drop` names closed streets to take out (a point on each, block units), gone from the plan before its faces
+  are found, so the lots either side are one block (Kickstand Works: the east lots, for the fulfilment centre and its truck yard).
+  A lot's fence asks which street it fronts from out where that street's middle is, so an inside corner goes by the street round it.
 - **The ground** of its blocks is concrete yard with joints along each block's longest frontage (`indYardPaint`, from `planBlockGround`):
   no lawn.
 - Check: the plan dumped from above (faces, closed streets, fence, gates: every fence end meets a gate post, no gate on a public sidewalk),
