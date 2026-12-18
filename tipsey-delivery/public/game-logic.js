@@ -61017,13 +61017,13 @@ function clCarPlan(g){
   const pk = L.filter(b => b.park), b = pk.find(q => q.park.name === "Ferris Field") || pk.sort((p, q) => Math.hypot(p.cx - ox, p.cy - oy) - Math.hypot(q.cx - ox, q.cy - oy))[0];
   if(!b) return null;
   /* its walks, picked as planBlockGround picks them (the longest sides first, each at least 1.1 apart round the plaza) */
-  const pick = [];
+  const pick = [], walks = [];
   for(const e of b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len)){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
-    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)) pick.push(a); if(pick.length >= 4) break; }
+    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); walks.push([e.ox + e.dv.x*e.len/2, e.oy + e.dv.y*e.len/2]); } if(pick.length >= 4) break; }
   const ga = pick.length ? pick.slice().sort((p, q) => (Math.cos(q) + Math.sin(q)) - (Math.cos(p) + Math.sin(p)))[0] : Math.PI/4;
   const off = t => Math.min(...pick.map(a => Math.abs(((a - t + Math.PI*3) % (Math.PI*2)) - Math.PI)));
   const bt = [ga - 0.6, ga + 0.6].sort((p, q) => off(q) - off(p))[0];
-  return { x: b.cx, y: b.cy, ga, bt, pave: true, blk: b };
+  return { x: b.cx, y: b.cy, ga, bt, pave: true, blk: b, walks };
 }
 function clCarOpen(){ return clDone() || (clRunning() && FU.run.stage === 'gone'); }
 function clCarTurning(){ const h = walkinClockHour(); return clCarOpen() && h >= 10 && h < 22; }
@@ -61198,7 +61198,7 @@ function clCarQueue(scene, vq){
       for(const B of bulbs){ if((B.k % 3) === ph) continue; fill(gg, 0xffc860, 0.30*nl); gg.fillCircle(B.p.x, B.p.y, 9*K); fill(gg, 0xfff0c0, 0.75*nl); gg.fillCircle(B.p.x, B.p.y, 3*K); } });
   } });
 }
-function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x, y - C.y) < CL_CAR.R + 6 + R ? FU_BLK : clFenceSolid(x, y, R); }
+function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x, y - C.y) < CL_CAR.R + 6 + R ? FU_BLK : clFenceSolid(x, y, R) || clParkFenceSolid(x, y, R); }
 /* THE CAROUSEL'S ENCLOSURE (Sir, 2026-12-17: "strange to have this carousel just out in the open ... the park needs more elements to make
    it secure like a fence"): an iron fence round it on a low stone kerb (spear-topped pickets, gilt-capped posts), its way in a gate between
    stone pillars with lamps, under an iron arch carrying the CAROUSEL board -- the leaves swung in while it turns, shut when it does not --
@@ -61335,6 +61335,76 @@ function clFenceSolid(x, y, R){
   const B = clBooth(), hw = CL_FEN.booth.hw + 2 + R;
   return Math.abs(x - B.x) < hw && Math.abs(y - B.y) < hw ? FU_BLK : null;
 }
+/* THE CAROUSEL'S PARK FENCED (Sir, 2026-12-18: "lets fence this park"): on the street plan, Ferris Field ringed by the carousel's own iron
+   fence (clFenPanel, clFenPost) on its stone kerb, along the lawn's edge just in from the sidewalk, mitred round its corners (a post at
+   each), open where each walk comes in between two stone pillars with gilt balls. Laid as short runs, each its own item keyed at its own
+   stretch, cached; solid but for the openings */
+const CL_PFEN = { out: 24, step: 10, piece: 64, gap: 76 };
+function clParkFence(){
+  const C = clCar(); if(!C || !C.blk) return null;
+  if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
+  const b = C.blk, P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), n = P.length, F = CL_PFEN;
+  /* the outline pushed out to the lawn's real edge: each side along its outward normal, the corners where those lines meet */
+  const side = i => { const a = P[i], q = P[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], l = Math.hypot(dx, dy) || 1; let nx = dy/l, ny = -dx/l;
+    const mx = (a[0] + q[0])/2, my = (a[1] + q[1])/2; if((mx - b.cx)*nx + (my - b.cy)*ny < 0){ nx = -nx; ny = -ny; } return { a, dx: dx/l, dy: dy/l, nx, ny }; };
+  const S = Array.from({ length: n }, (_, i) => side(i)), V = [];
+  for(let i = 0; i < n; i++){ const s0 = S[(i + n - 1) % n], s1 = S[i];
+    const p0 = [s0.a[0] + s0.nx*F.out, s0.a[1] + s0.ny*F.out], p1 = [s1.a[0] + s1.nx*F.out, s1.a[1] + s1.ny*F.out];
+    const den = s0.dx*s1.dy - s0.dy*s1.dx;
+    if(Math.abs(den) < 1e-6){ V.push(p1); continue; }
+    const t = ((p1[0] - p0[0])*s1.dy - (p1[1] - p0[1])*s1.dx)/den; V.push([p0[0] + s0.dx*t, p0[1] + s0.dy*t]); }
+  /* the walks' centre lines (clCarPlan's), each an opening where it crosses */
+  const open = (x, y) => C.walks.some(w => { const dx = b.cx - w[0], dy = b.cy - w[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - w[0])*dx + (y - w[1])*dy)/L2));
+    return Math.hypot(x - w[0] - dx*t, y - w[1] - dy*t) < F.gap; });
+  /* round the ring in steps, open or shut; the shut stretches cut into pieces of about F.piece, each a polyline (a corner kept in its piece) */
+  const pts = [];
+  for(let i = 0; i < n; i++){ const a = V[i], q = V[(i + 1) % n], L = Math.hypot(q[0] - a[0], q[1] - a[1]), m = Math.max(1, Math.round(L/F.step));
+    for(let k = 0; k < m; k++){ const u = k/m, x = a[0] + (q[0] - a[0])*u, y = a[1] + (q[1] - a[1])*u; pts.push({ x, y, corner: k === 0, op: open(x, y) }); } }
+  const N = pts.length; let s0 = pts.findIndex(p => p.op); if(s0 < 0) s0 = 0;
+  const pieces = [], pillars = [], segs = [];
+  let cur = null, len = 0;
+  for(let k = 1; k <= N; k++){ const p = pts[(s0 + k) % N], prev = pts[(s0 + k - 1) % N];
+    if(p.op){ if(cur){ pieces.push(cur); pillars.push(prev); cur = null; } continue; }
+    if(!cur){ cur = [p]; len = 0; if(prev.op) pillars.push(p); continue; }
+    cur.push(p); len += Math.hypot(p.x - prev.x, p.y - prev.y); segs.push([prev.x, prev.y, p.x, p.y]);
+    if(len >= F.piece && !p.corner){ pieces.push(cur); cur = [p]; len = 0; } }
+  if(cur && cur.length > 1) pieces.push(cur);
+  return (clParkFence.k = C.blk, clParkFence.c = { pieces: pieces.filter(q => q.length > 1), pillars, segs });
+}
+function clParkFenceQueue(scene, vq){
+  const C = clCar(); if(!C || !C.pave || scene._inside) return;
+  const PF = clParkFence(); if(!PF) return;
+  const F = CL_FEN;
+  PF.pieces.forEach((pc, i) => {
+    const m = pc[Math.floor(pc.length/2)];
+    if(!scene.visWorldPt(m.x, m.y, 120, 120)) return;
+    vq.push({ depth: m.x + m.y, fn: (g) => scene.bcDraw(g, "cl|pfen|" + i + "|" + Math.round(C.x) + "," + Math.round(C.y), m.x, m.y, gb => {
+      for(let k = 0; k < pc.length - 1; k++){ const a = pc[k], q = pc[k + 1], L = Math.hypot(q.x - a.x, q.y - a.y) || 1, nx = -(q.y - a.y)/L*5, ny = (q.x - a.x)/L*5;
+        const W0 = (p, s, h) => scene.W(p.x + nx*s, p.y + ny*s, h);
+        scene.quadOn(gb, [W0(a, -1, F.kerb), W0(q, -1, F.kerb), W0(q, 1, F.kerb), W0(a, 1, F.kerb)], F.stone);
+        const sd = (scene.W(a.x + nx, a.y + ny, 0).y > scene.W(a.x - nx, a.y - ny, 0).y) ? 1 : -1;   // (the kerb's face toward the eye)
+        scene.quadOn(gb, [W0(a, sd, 0), W0(q, sd, 0), W0(q, sd, F.kerb), W0(a, sd, F.kerb)], hillShade(F.stone, 0.78)); }
+      for(let k = 0; k < pc.length - 1; k++) clFenPanel(scene, gb, pc[k], pc[k + 1], F.kerb, F.H);
+      for(let k = 0; k < pc.length; k++) if(k === 0 || k === pc.length - 1 || pc[k].corner || k % 6 === 0) clFenPost(scene, gb, pc[k].x, pc[k].y, F.kerb + F.H + 6); }) });
+  });
+  /* the entrances' pillars: stone, a cap, a gilt ball */
+  PF.pillars.forEach((p, i) => {
+    if(!scene.visWorldPt(p.x, p.y, 60, 120)) return;
+    vq.push({ depth: p.x + p.y + 0.5, fn: (g) => scene.bcDraw(g, "cl|pfp|" + i + "|" + Math.round(C.x) + "," + Math.round(C.y), p.x, p.y, gb => {
+      clBox(scene, gb, p.x, p.y, 10, 10, 0, 72, F.stone); clBox(scene, gb, p.x, p.y, 12, 12, 72, 78, hillShade(F.stone, 0.92));
+      const t = scene.W(p.x, p.y, 84); gb.fillStyle(F.gilt, 1); gb.fillCircle(t.x, t.y, 5*scene.K); }) });
+  });
+}
+function clParkFenceSolid(x, y, R){
+  const C = clCar(); if(!C || !C.pave) return null;
+  const PF = clParkFence(); if(!PF) return null;
+  if(!PF.bb){ const xs = PF.segs.map(q => q[0]), ys = PF.segs.map(q => q[1]); PF.bb = [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...ys) - 40, Math.max(...ys) + 40]; }
+  if(x < PF.bb[0] - R || x > PF.bb[1] + R || y < PF.bb[2] - R || y > PF.bb[3] + R) return null;
+  for(const [ax, ay, bx, by] of PF.segs){ const dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/L2));
+    if(Math.hypot(x - ax - dx*t, y - ay - dy*t) < R + 5) return FU_BLK; }
+  for(const p of PF.pillars) if(Math.abs(x - p.x) < 12 + R && Math.abs(y - p.y) < 12 + R) return FU_BLK;
+  return null;
+}
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", destName: "The band, Salt Air Park",
   askLine: "The band's playing Salt Air Park at dusk. They left without their music.", askBtn: "I'll take it.",
@@ -61353,7 +61423,7 @@ FU_DEFS['carousel-lights'] = {
   navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
   takerLook: clLeadLook,
   takerWalk: (scene, ow, now) => { const S = clSite(), P = clBandSpots(); return fmMeetWalk(ow, [{ x: P[0].x, y: P[0].y }, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
-  queue: (scene, vq) => { clCarQueue(scene, vq); clFenceQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
+  queue: (scene, vq) => { clCarQueue(scene, vq); clFenceQueue(scene, vq); clParkFenceQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
   solidAt: clSolid,
 };
 MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', places: ['the Veterans Memorial', 'The band, Salt Air Park'],
