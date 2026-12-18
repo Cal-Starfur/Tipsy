@@ -272188,7 +272188,7 @@ function spLatticeCell(i, j){ return spKeepCell(i, j) || SP_LATTICE.has(Math.flo
      blocks inside. */
 function spKeepCut(nodes, edges, rings){
   if(!SP_KEEP.size) return;
-  const B = BLOCK, cells = [...SP_KEEP].map(k => k.split(",").map(Number)), M = 0.45, CORNER = 0.4, GAP = 0.6;
+  const B = BLOCK, cells = [...SP_KEEP].map(k => k.split(",").map(Number)), M = 0.45, CORNER = 0.4, GAP = 0.6, SLIDE = 0.2;   // (SLIDE: how far an end may be moved along the side to keep off its corners; further, the street is dropped back to its junction -- slid far it left slivers and pinched blocks, Sir, 2026-12-18)
   const inK = (u, v) => spKeepCell(Math.floor(u), Math.floor(v));
   const near = (u, v) => { let bd = 1e9, bp = null; for(const [i, j] of cells){ const x = Math.max(i, Math.min(i + 1, u)), y = Math.max(j, Math.min(j + 1, v)), d = Math.hypot(u - x, v - y); if(d < bd){ bd = d; bp = [x, y]; } } return { d: bd, p: bp }; };
   const inX = (u, v) => near(u, v).d < M;
@@ -272217,7 +272217,7 @@ function spKeepCut(nodes, edges, rings){
         const n = alongV ? [Math.sign(F[0] - c[0]) || 1, 0] : [0, Math.sign(F[1] - c[1]) || 1], t = [-n[1], n[0]];
         if(alongV) F[1] = c[1]; else F[0] = c[0];
         const onSide = p => inK(p[0] + n[0]*0.05, p[1] + n[1]*0.05) && !inK(p[0] - n[0]*0.05, p[1] - n[1]*0.05);
-        let ok = false; for(let d = 0; d <= 1.5 && !ok; d += 0.05) for(const sg of [1, -1]){ const G = [F[0] + t[0]*d*sg, F[1] + t[1]*d*sg];
+        let ok = false; for(let d = 0; d <= SLIDE && !ok; d += 0.05) for(const sg of [1, -1]){ const G = [F[0] + t[0]*d*sg, F[1] + t[1]*d*sg];
           if(onSide(G) && onSide([G[0] + t[0]*CORNER, G[1] + t[1]*CORNER]) && onSide([G[0] - t[0]*CORNER, G[1] - t[1]*CORNER])){ F = G; ok = true; break; } }
         if(!ok){ r.drop = true; break; }
         { const ax = alongV ? 1 : 0, d = F[ax] - Math.round(F[ax]); if(Math.abs(d) < 0.05) F[ax] = Math.round(F[ax]) + (d < 0 ? -0.05 : 0.05); }   // (never on a lattice point of the outline, where its rim pieces meet)

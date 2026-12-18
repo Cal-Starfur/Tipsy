@@ -205,7 +205,8 @@ The street plan and the curved river load in every game; `?streets=0` brings bac
 A landmark that stood on lattice blocks past the Flats keeps them: its cells go in `SP_KEEP` (i,j), and `spLatticeCell` counts them as
 lattice, so `spCarve` keeps their blocks, nodes and inner streets and the landmark is placed as before. The plan is TRACED without them
 (`_spKeepOff`), so the rest of the city is the same plan; only after its cleanup does `spKeepCut` cut the site in: every plan street within
-0.45 of the site is cut back and run straight onto its rim (ends kept 0.4 off its corners and 0.6 apart, the shorter dropped), the rim is
+0.45 of the site is cut back and run straight onto its rim (ends kept 0.4 off its corners and 0.6 apart, the shorter dropped; an end may be moved along the side at most 0.2 to
+keep off a corner -- further, the street is dropped back to its junction: slid far, it left slivers and pinched blocks), the rim is
 laid round the site (`kind "rim"`) split at those ends, stubs left hanging are pruned and a roundabout on it removed. A plan street's end on the rim (`keepT`) gets no junction disc or junction
 wear of the plan's: the kept site's own lattice street is painted whole across its mouth (the disc spilled over its kerbs): the street runs on from its cut to the
 rim in one smooth curve (a cubic: on along its own way, round to arrive square -- never a straight jog to where its end was slid,
