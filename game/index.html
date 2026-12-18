@@ -62769,7 +62769,7 @@ function clCar(){
   if(clCar.c) return clCar.c;
   const s = scn(), g = s && s.route && s.route.grid, blk = g && g.blockByIJ && g.blockByIJ.get(CL.blk[0] + "," + CL.blk[1]);
   if(!blk) return g && g.plan ? (clCar.c = clCarPlan(g)) : null;
-  return (clCar.c = { x: blk.x0 + 416, y: blk.y0 + 386, ga: 1.31, bt: 0.42 });   // (clCarKeep, clLawnKeep: the same spot)   // (north of the park's cross walk: the band stands before it, never behind it)
+  return (clCar.c = { x: blk.x0 + 416, y: blk.y0 + 386, ga: 1.31, bt: 0.95 });   // (clCarKeep, clLawnKeep: the same spot)   // (north of the park's cross walk: the band stands before it, never behind it)
 }
 /* the carousel's ground, kept clear of the park's furniture (a picnic table: parkPathsOf) */
 function clCarKeep(b, x, y){ return b.i === CL.blk[0] && b.j === CL.blk[1] && Math.hypot(x - (b.x0 + 416), y - (b.y0 + 386)) < CL_CAR.Rc + 240; }
@@ -62970,7 +62970,7 @@ function clCarSolid(x, y, R){ const C = clCar(); return C && Math.hypot(x - C.x,
    stone pillars with lamps, under an iron arch carrying the CAROUSEL board -- the leaves swung in while it turns, shut when it does not --
    and a ticket booth beside the gate. The fence is laid in short arcs, each its own item keyed at its own stretch (the far ones under the
    carousel, the near ones over it, Tipsey sorting between them); all of it cached, the lamps lit live */
-const CL_FEN = { R: 320, gw: 56, H: 50, kerb: 6, iron: 0x24302a, ironL: 0x41554a, gilt: 0xe8c96a, stone: 0xd9d0bf, booth: { r: 376, hw: 22, H: 64, apex: 96 } };
+const CL_FEN = { R: 320, gw: 56, H: 50, kerb: 6, iron: 0x24302a, ironL: 0x41554a, gilt: 0xe8c96a, stone: 0xd9d0bf, booth: { r: 384, hw: 42, H: 108, apex: 158 } };
 function clFenArcs(){
   const C = clCar(); if(!C) return [];
   if(clFenArcs.c && clFenArcs.ga === C.ga) return clFenArcs.c;
@@ -63067,18 +63067,22 @@ function clFenceQueue(scene, vq){
   } });
   /* the ticket booth beside the gate: red, a cream band, its window and counter to the walk, a striped roof and a gilt finial */
   const B = clBooth(), Bk = F.booth;
-  if(scene.visWorldPt(B.x, B.y, 80, 140)) vq.push({ depth: B.x + B.y, fn: (g) => scene.bcDraw(g, "cl|booth|" + C.x + "," + C.y, B.x, B.y, gb => {
+  if(scene.visWorldPt(B.x, B.y, 120, 220)) vq.push({ depth: B.x + B.y, fn: (g) => scene.bcDraw(g, "cl|booth|" + C.x + "," + C.y, B.x, B.y, gb => {
     const hw = Bk.hw, W = (a, b, h) => scene.W(B.x + a, B.y + b, h);
     clBox(scene, gb, B.x, B.y, hw, hw, 0, 8, F.stone);
     clBox(scene, gb, B.x, B.y, hw - 2, hw - 2, 8, Bk.H, 0xb8322a);
     const e = hw - 2 + 0.3;
     scene.quadOn(gb, [W(-e, e, Bk.H - 10), W(e, e, Bk.H - 10), W(e, e, Bk.H - 4), W(-e, e, Bk.H - 4)], hillShade(0xf4ead2, 0.86));
     scene.quadOn(gb, [W(e, -e, Bk.H - 10), W(e, e, Bk.H - 10), W(e, e, Bk.H - 4), W(e, -e, Bk.H - 4)], hillShade(0xf4ead2, 0.72));
-    /* the window on the south face (to the walk): dark glass with the seller's lamp, a gilt frame, a counter */
-    scene.quadOn(gb, [W(-12, e, 30), W(12, e, 30), W(12, e, 50), W(-12, e, 50)], 0xe8c96a);
-    scene.quadOn(gb, [W(-10, e, 32), W(10, e, 32), W(10, e, 48), W(-10, e, 48)], 0x3a2a24);
-    scene.quadOn(gb, [W(-10, e, 40), W(10, e, 40), W(10, e, 48), W(-10, e, 48)], 0x5a4434);
-    clBox(scene, gb, B.x, B.y + e + 3, 13, 3, 28, 31, 0xd9b45a);
+    /* the window on the south face (to the walk): dark glass with the seller's lamp, a gilt frame, a counter; a door on the east face */
+    scene.quadOn(gb, [W(-28, e, 42), W(28, e, 42), W(28, e, 86), W(-28, e, 86)], 0xe8c96a);
+    scene.quadOn(gb, [W(-25, e, 45), W(25, e, 45), W(25, e, 83), W(-25, e, 83)], 0x3a2a24);
+    scene.quadOn(gb, [W(-25, e, 64), W(25, e, 64), W(25, e, 83), W(-25, e, 83)], 0x5a4434);
+    scene.quadOn(gb, [W(-1, e, 45), W(1, e, 45), W(1, e, 83), W(-1, e, 83)], 0xe8c96a);
+    clBox(scene, gb, B.x, B.y + e + 5, 30, 5, 39, 43, 0xd9b45a);
+    scene.quadOn(gb, [W(e, -6, 8), W(e, 22, 8), W(e, 22, 82), W(e, -6, 82)], hillShade(0x7e1d20, 0.8));
+    scene.quadOn(gb, [W(e, -3, 11), W(e, 19, 11), W(e, 19, 79), W(e, -3, 79)], hillShade(0x9a2a26, 0.74));
+    { const k = W(e, 15, 44); gb.fillStyle(F.gilt, 1); gb.fillCircle(k.x, k.y, 1.6*scene.K); }
     /* the roof: an eave, a striped pyramid far faces first, the finial */
     clBox(scene, gb, B.x, B.y, hw + 4, hw + 4, Bk.H, Bk.H + 3, 0xf4ead2);
     const ap = W(0, 0, Bk.apex), r = hw + 4, cn = [[-r, -r], [r, -r], [r, r], [-r, r]], faces = [];
@@ -63088,7 +63092,7 @@ function clFenceQueue(scene, vq){
     faces.sort((x, y) => x.d - y.d);
     const lightK = [0.7, 0.8, 0.95, 0.75];
     for(const f of faces) scene.quadOn(gb, [W(f.a[0], f.a[1], Bk.H + 3), W(f.b[0], f.b[1], Bk.H + 3), ap], hillShade(f.s % 2 ? 0xf4ead2 : 0xc8342a, lightK[f.k]));
-    const fz = W(0, 0, Bk.apex + 5); gb.fillStyle(F.gilt, 1); gb.fillCircle(fz.x, fz.y, 3*scene.K); }) });
+    const fz = W(0, 0, Bk.apex + 7); gb.fillStyle(F.gilt, 1); gb.fillCircle(fz.x, fz.y, 4.5*scene.K); }) });
 }
 /* what stops him: the fence ring and its gate (all of it, gate shut or open: the turning floor is not his), and the booth */
 function clFenceSolid(x, y, R){
@@ -236296,7 +236300,16 @@ class WorldScene extends Phaser.Scene {
       b._walks = pick.map(q => q.e); }
     for(const e of b._walks){
       const mx = e.ox + e.dv.x*e.len/2, my = e.oy + e.dv.y*e.len/2, dx = b.cx - mx, dy = b.cy - my, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L;
-      for(const [w, c] of [[hw, M.edge], [hw - PARK_PATH.edge, M.top]]){ const Q = Wq([[mx + nx*w, my + ny*w], [b.cx + nx*w, b.cy + ny*w], [b.cx - nx*w, b.cy - ny*w], [mx - nx*w, my - ny*w]], 0.3);
+      /* (its end cut along the frontage, so it lands square on the sidewalk however the walk slants to it -- cut square to the walk, one
+         corner stopped short of the sidewalk on the grass and the other ran past it: Sir, 2026-12-18) */
+      /* (and out to where the sidewalk really starts: the frontage is simplified a little inside the block's own outline, which left a strip
+         of lawn between the walk's end and the sidewalk's paving: out to where the plan's sidewalk starts and 40 on, under the paving, which
+         is laid after the ground and covers the overreach) */
+      if(e._reach == null){ let d = 0; while(d < 80 && !/sidewalk|curb|road/.test(planSurface(grid.plan, mx + e.rv.x*(d + 1), my + e.rv.y*(d + 1)) || '')) d += 2; e._reach = d < 80 ? d + 2 + 40 : 0; }
+      const ox = mx + e.rv.x*e._reach, oy = my + e.rv.y*e._reach;
+      const ux = dx/L, uy = dy/L, cdf = ux*e.dv.y - uy*e.dv.x, cnf = nx*e.dv.y - ny*e.dv.x;
+      const end = w => { const t = Math.abs(cdf) > 0.2 ? -w*cnf/cdf : 0; return [ox + nx*w + ux*t, oy + ny*w + uy*t]; };   // (side line o + n w + u t meets the block's edge)
+      for(const [w, c] of [[hw, M.edge], [hw - PARK_PATH.edge, M.top]]){ const Q = Wq([end(w), [b.cx + nx*w, b.cy + ny*w], [b.cx - nx*w, b.cy - ny*w], end(-w)], 0.3);
         if(this.ptsOnScreen(Q)) this.quadOn(g, Q, c); } }
     for(const [r, c] of [[pr, M.edge], [pr - PARK_PATH.edge, M.top]]){ const Q = []; for(let k = 0; k < 32; k++){ const t = k/32*Math.PI*2; Q.push(this.W(b.cx + Math.cos(t)*r, b.cy + Math.sin(t)*r, 0.35)); }
       if(this.ptsOnScreen(Q)) this.quadOn(g, Q, c); }
