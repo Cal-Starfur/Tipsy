@@ -210288,11 +210288,13 @@ const SEC_CAST_DRAW = {
    seen from the side, the mask's edge at its cheek); false if the pictures aren't made yet (the stand-in draws) */
 function secPiratePic(x, cx, cy, s, o){
   const P0 = SEC_PIRATE_PIC[o.mask || 'grin']; if(!P0 || !P0.stand) return false;
-  if(o.iso && P0.iso && P0.iso.stand){ const P = P0.iso, runK = o.pose === 'run' && P.run.length, pic = runK ? P.run[Math.floor(((o.ph || 0)/(Math.PI*2)*4 % 4 + 4) % 4) % P.run.length] : P.stand;
-    /* (on a photographed feed: the town's own porch pirate, no rubber mask -- secPiratePic's iso set) */
-    const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, bw = pic.x1 - pic.x0, bh = pic.y1 - pic.y0, k = s*0.96/bh, dw = bw*k, dh = bh*k, f = runK && (o.f || 1) > 0 ? -1 : 1;
-    x.save(); x.translate(cx, cy); x.scale(f, 1); if(o.close) x.translate(0, -s*0.04);
-    x.drawImage(src, pic.x0, pic.y0, bw, bh, -dw/2, -dh, dw, dh); x.restore(); return true; }
+  if(o.iso && P0.iso && P0.iso.dirs){ const P = P0.iso;
+    /* (on a photographed feed: the town's own porch pirate, mask and hood drawn by the person drawer, turned his way (o.hd, 0-7: 45 degrees
+       a step from the world's +x; 1 toward the eye) and at his step of the walk (o.ph, the gait's phase) when o.mv) */
+    const hd = o.hd != null ? o.hd : o.pose === 'run' ? ((o.f || 1) > 0 ? 6 : 2) : 1, D = P.dirs[((hd % 8) + 8) % 8], mv = o.mv || o.pose === 'run';
+    const pic = mv ? D.walk[Math.floor(((o.ph || 0)/(Math.PI*2)*D.walk.length % D.walk.length + D.walk.length) % D.walk.length)] : D.stand;
+    const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, k = s*0.96/P.standH;
+    x.drawImage(src, cx - pic.ax*k, cy - pic.ay*k - (o.close ? s*0.04 : 0), pic.w*k, pic.h*k); return true; }
   const P = P0;
   const runK = o.pose === 'run' && P.run.length, pic = runK ? P.run[Math.floor(((o.ph || 0)/(Math.PI*2)*4 % 4 + 4) % 4) % P.run.length] : P.stand;
   const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, bw = pic.x1 - pic.x0, bh = pic.y1 - pic.y0, k = s*0.96/bh, dw = bw*k, dh = bh*k, f = runK && (o.f || 1) > 0 ? -1 : 1;   // (the run pictures face left: turned for the right)
@@ -210685,7 +210687,7 @@ function secShiftGame(cfg, onDone){
      each route weighted 1 + 2 a dead camera on it) */
   function castReset(c, wait){ const wt = c.routes.map(r => 1 + 2*r.filter(v => typeof v === 'number' && G.dead && G.dead[v]).length);
     let u = Math.random()*wt.reduce((a, b) => a + b, 0), k = 0; while(k < wt.length - 1 && (u -= wt[k]) > 0) k++;
-    c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; }
+    c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; c.from0 = null; }
   function newNight(fromHour, power){
     G.dead = CAMS.map(() => false); G.t = 0;   // (the clock first: the cast's first moves are timed from it -- a retry used to wait out the last attempt's time)
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
@@ -210708,8 +210710,41 @@ function secShiftGame(cfg, onDone){
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
-    return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
+    /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
+    for(const e of at) if(pirateIso(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
+      w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
+      Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
+    return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
+      if(pirateIso(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = c.spots[i % n], B = c.spots[(i + 1) % n], s = castPx(cam, f, q.kind), t = G.t - q.arr;
+        /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
+           popped from one to the other; walked off when he moves on: stepCast) */
+        const w1 = walkPts([streetIn(A, f, s, q), A], t, PIRATE_V, u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
+        if(!w1.done) return { q, sp: [w1.sp[0], w1.sp[1], A[2]], s, hd: w1.hd, ph: w1.ph, mv: true };
+        if(t < T1) return { q, sp: A, s, hd: lookRound(w1.hd, w1.over, q), mv: false };
+        const w2 = walkPts([A, B], t - T1, PIRATE_V, u, f);
+        return w2.done ? { q, sp: B, s, hd: lookRound(w2.hd, w2.over, q), mv: false } : { q, sp: [w2.sp[0], w2.sp[1], B[2]], s, hd: w2.hd, ph: w2.ph, mv: true }; }
+      const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
       return { q, sp, s: castPx(cam, f, q.kind) || f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
+  /* THE PIRATES WALK AS THE TOWN'S PEOPLE (Sir, 2026-12-18: "now they are our people they can move around like our people"): on a photographed
+     feed a pirate is turned each of the town's 8 ways (hd: 45 degrees a step from the world's +x, 1 toward the eye; the heading off his way on
+     the screen, isoHd) and steps with the person drawer's gait (ph: GAIT_PER_UNIT a world unit, so his feet keep to the ground); in along the
+     street (its line on every feed: up to the right, STREET), stood looking round, off at a walk or, scared, at a run */
+  const PIRATE_V = 115, PIRATE_RUN = 320, STREET = [1, -0.5];
+  const pirateIso = (cam, f, q) => q.kind === 'prank' && !!unitOf(cam, f) && !!(SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs);
+  const isoHd = (sx, sy) => { const dx = (sx + 2*sy)/2, dy = (2*sy - sx)/2; return ((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8; };
+  const isoV = hd => { const a = hd*Math.PI/4, c = Math.cos(a), sn = Math.sin(a); return [c - sn, (c + sn)/2]; };   // (px a world unit on the feed, over u)
+  /* where he comes in from: off the nearer side of the feed along the street's line through T (fractions) */
+  const streetIn = (T, f, s, q) => { const sd = T[0] < 0.5 ? -1 : 1, run = (sd < 0 ? T[0] : 1 - T[0])*f.w + (s || f.h*0.3)*0.5;
+    return [T[0] + sd*STREET[0]*run/f.w, T[1] + sd*STREET[1]*run/f.h]; };
+  /* along pts (fractions) from t = 0 at V world units a second: where he is, his heading and his step; done (and over: the seconds since) once there */
+  const walkPts = (pts, t, V, u, f) => { let d = Math.max(0, t)*V, tot = 0, hd = 1;
+    for(let i = 1; i < pts.length; i++){ const sx = (pts[i][0] - pts[i - 1][0])*f.w, sy = (pts[i][1] - pts[i - 1][1])*f.h, wx = (sx + 2*sy)/2/u, wy = (2*sy - sx)/2/u, L = Math.hypot(wx, wy);
+      hd = isoHd(sx, sy);
+      if(d < L){ const k = d/L; return { sp: [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0])*k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1])*k], hd, ph: (tot + d)*GAIT_PER_UNIT, mv: true }; }
+      d -= L; tot += L; }
+    return { sp: pts[pts.length - 1], hd, done: true, over: d/V }; };
+  /* stood, he looks round: the way he came, at the camera, back the other way, at the camera (each a beat, his own offset) */
+  const lookRound = (hd, t, q) => [hd, 1, (hd + 4) % 8, 1][Math.floor(t/1.4 + (q.mask === 'gull' ? 0.5 : 0)) % 4];
   /* ON A PHOTOGRAPHED FEED, TO THE TOWN'S OWN SCALE (Sir, 2026-12-17: "the scale of the pirate and the packages are still off ... lets try to
      calibrate"): cfg.unitPx(cam, w, h) the feed's px a world unit (the photo's zoom times its fill); each kind's real height (cfg.castH, world
      units: a person 140) over the share of s its drawer fills, measured once off screen (castFrac). No depth: the town
@@ -210757,7 +210792,12 @@ function secShiftGame(cfg, onDone){
       if(G.t < c.next) continue;
       c.next = G.t + rnd(c.step[0], c.step[1])*pace();
       if(!c.rush && Math.random() > keen(c)) continue;
-      const was = camOf(c); c.pos++; c.sub = 0; c.arr = G.t;
+      const was = camOf(c);
+      if(was != null && pirateIso(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
+        const onTo = c.route[c.pos + 1] === 'p' && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
+        if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
+        else if(me) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
+      c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(was != null && !G.dead[was]) G.ping[was] = G.t; if(now != null && !G.dead[now]) G.ping[now] = G.t;
       if(e2){ c.at = G.t; c.noise = G.t + 0.6; c.rush = false; }
@@ -210950,7 +210990,7 @@ function secShiftGame(cfg, onDone){
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
-    castHere().forEach(({ q, sp, s, lens }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens }));
+    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
     if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
@@ -210963,8 +211003,16 @@ function secShiftGame(cfg, onDone){
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
        dust kicked up behind, gone off the feed's edge */
-    G.runs = G.runs.filter(r => G.t - r.t0 < 3);
+    G.runs = G.runs.filter(r => G.t - r.t0 < (r.walk ? 9 : 3));
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
+      /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
+         the eye first if scared, then at a run; or at his walk when he's only moving on) */
+      if(r.kind === 'prank' && pirateIso(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
+        const st = r.walk ? 0 : 0.28, t = G.t - r.t0 - st, V = r.walk ? PIRATE_V : PIRATE_RUN;
+        if(t < 0){ SEC_CAST_DRAW.prank(x, f.x + f.w*r.x, f.y + f.h*r.y, s, { nv: true, lit, mask: r.mask, t: G.t, iso, hd: 1, close: true }); continue; }
+        const d = t*V*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), cx = f.x + f.w*r.x + v[0]*u*d, cy = f.y + f.h*r.y + v[1]*u*d;
+        if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
+        SEC_CAST_DRAW.prank(x, cx, cy, s, { nv: true, lit, mask: r.mask, t: G.t, iso, hd, mv: true, ph: d*GAIT_PER_UNIT*(r.walk ? 1 : 0.55) }); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
         x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
@@ -211243,11 +211291,11 @@ function nwDayGuardPrep(){
   const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
   const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
-  const shot = (ph, moving, done, paint, pitch) => {
+  const shot = (ph, moving, done, paint, pitch, kk) => {
     const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
     let g = null, rt = null;
     try { g = s.add.graphics().setVisible(false);
-      s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/(paint ? 230 : 150); s.cx = D.W/2; s.cy = D.H*(paint ? 0.85 : 0.95); s.drawClip = null;
+      s.camX = 0; s.camY = 0; s.camZ = 0; s.K = kk || D.H/(paint ? 230 : 150); s.cx = D.W/2; s.cy = D.H*(paint ? 0.85 : 0.95); s.drawClip = null;
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       const pt = pitch || D.pitch;   // (pitch 0.5: the town's own projection, for the photographed feeds)
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*pt - (z - this.camZ))*this.K + this.cy }; };
@@ -211277,12 +211325,15 @@ function nwDayGuardPrep(){
             else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); isoRun(0); }, man(-Math.PI*0.25, 0, false)); };
           /* AS THE TOWN DRAWS THEM, for the photographed feeds (Sir, 2026-12-17: "these should be built as our people in game"): the same
              porch pirate in the town's own projection (pitch 0.5) in his own clothes and pack, his rubber mask and the hood up drawn by the
-             person drawer itself (uniform.rubber, uniform.hoodUp): stood turned to the eye, and a run of 4 side on; kept as SEC_PIRATE_PIC[mk].iso */
+             person drawer itself (uniform.rubber, uniform.hoodUp). TO MOVE AS THE TOWN'S PEOPLE DO (Sir, 2026-12-18: "now they are our people they
+             can move around like our people"): turned each of the 8 ways a person in the town is drawn, stood and at each of the 8 steps of
+             the walk (the person drawer's own gait), kept as SEC_PIRATE_PIC[mk].iso (nwPirateIso) for the feeds to walk them about in */
           const UI = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = Object.assign({}, L.hair, { style: 'buzz' });   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
           const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
-          const irun = [];
-          const isoRun = k => { if(k < 4) shot(0, true, img => { if(img) irun.push(img); isoRun(k + 1); }, iman(Math.PI*0.25, k/4*Math.PI*2, true), 0.5);
-            else shot(0, false, st => { nwPiratePics(mk + '@iso', st, irun, L.build, D); if(SEC_PIRATE_PIC[mk] && SEC_PIRATE_PIC[mk + '@iso']) SEC_PIRATE_PIC[mk].iso = SEC_PIRATE_PIC[mk + '@iso']; one(i + 1, done3); }, iman(-Math.PI*0.25, 0, false), 0.5); };
+          const iso = [], ISO_K = 1.3;   // (heading h: the way he walks, h*45 degrees round from the world's +x; the hull's turn is that less 90)
+          const isoRun = n => { if(n < 72){ const h = Math.floor(n/9), k = n % 9, th = h*Math.PI/4 - Math.PI/2;
+              shot(0, k > 0, img => { iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
+            else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         one(0, () => { D.busy = false; }); })); }); };
   next(0);
@@ -211321,6 +211372,28 @@ function nwPiratePics(mk, stand, run, build, D){
   const K = D.H/230, cy = D.H*0.85, hz = build.legH + build.torsoH + build.headR + 3, bh = st.y1 - st.y0;
   st.head = { x: (D.W/2 - st.x0)/(st.x1 - st.x0), y: (cy - hz*K - st.y0)/bh, r: build.headR*K*1.12/bh };
   SEC_PIRATE_PIC[mk] = { stand: st, run: run.map(prep).filter(Boolean).map(q => Object.assign(q, { hx: (D.W/2 - q.x0)/(q.x1 - q.x0) })) };   // (hx: the head's middle across each run picture)
+}
+/* the porch pirates as the town's people, for the photographed feeds (nwDayGuardPrep's 72 shots a mask: 8 ways, each stood then its
+   8 steps): each cropped to its figure, with its night-vision and dark copies, and where its feet are in it (ax, ay); standH the stood
+   figure's height facing the eye, for sizing; dirs[h] = { stand, walk[8] } */
+function nwPirateIso(mk, shots, D, K){
+  if(!SEC_PIRATE_PIC[mk]) return;
+  const fx = D.W/2, fy = D.H*0.85;   // (the feet, in each shot: shot()'s cx, cy for a painted one)
+  const prep = img => { if(!img || !img.width) return null;
+    const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    let d; try { d = x.getImageData(0, 0, w, h); } catch(e){ return null; }
+    let x0 = w, x1 = -1, y0 = h, y1 = -1; const px = d.data;
+    for(let y = 0; y < h; y++) for(let i = 0; i < w; i++) if(px[(y*w + i)*4 + 3] >= 20){ if(i < x0) x0 = i; if(i > x1) x1 = i; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    if(x1 < 0) return null;
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, cut = x.getImageData(x0, y0, cw, ch), q = cut.data, nv = new Uint8ClampedArray(q.length), dk = new Uint8ClampedArray(q.length);
+    for(let k = 0; k < q.length; k += 4){ nv[k + 3] = dk[k + 3] = q[k + 3]; const L = (q[k]*0.3 + q[k + 1]*0.59 + q[k + 2]*0.11)/255;
+      nv[k] = 20 + L*120; nv[k + 1] = 40 + L*170; nv[k + 2] = 30 + L*130; dk[k] = 8 + L*14; dk[k + 1] = 10 + L*16; dk[k + 2] = 12 + L*16; }
+    const mk2 = data => { const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch; cc.getContext('2d').putImageData(data, 0, 0); return cc; };
+    return { img: mk2(cut), nv: mk2(new ImageData(nv, cw, ch)), dk: mk2(new ImageData(dk, cw, ch)), w: cw, h: ch, ax: fx - x0, ay: fy - y0 }; };
+  const dirs = [];
+  for(let hd = 0; hd < 8; hd++){ const st = prep(shots[hd*9]), walk = []; for(let k = 1; k < 9; k++){ const f = prep(shots[hd*9 + k]); if(f) walk.push(f); }
+    if(!st) return; dirs.push({ stand: st, walk: walk.length ? walk : [st] }); }
+  SEC_PIRATE_PIC[mk].iso = { dirs, standH: dirs[1].stand.ay, K };   // (heading 1: toward the eye; its height from the feet up)
 }
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
 function nwGuardAt(now){ const G = NW.guard; if(!G) return null; const p = walkPathAt(G, now); if(!p || (p.there && G.gone)){ NW.guard = null; return null; } return p; }
