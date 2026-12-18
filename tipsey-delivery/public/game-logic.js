@@ -208650,9 +208650,9 @@ function secPatrolBot(x, cx, cy, s, o){
   else { x.fillStyle = '#2a3242'; x.fillRect(...T(-0.09, 1.05), s*0.18, s*0.05); }
 }
 /* the parcels on a porch camera's step (cam.porch), n of them, in the feed's night vision (or lit) */
-function secParcels(x, cam, n, fx, fy, fw, fh, lit){
+function secParcels(x, cam, n, fx, fy, fw, fh, lit, sc){
   if(!cam || !cam.porch || !n) return;
-  const P = secPal({ lit }, ['#7a5a36', '#4e3a24', '#f2ecd8', '#000000']), bw = fh*0.11, bh = fh*0.085;
+  const P = secPal({ lit }, ['#7a5a36', '#4e3a24', '#f2ecd8', '#000000']), bw = fh*0.11*(sc || 1), bh = fh*0.085*(sc || 1);
   for(let k = 0; k < n; k++){ const bx = fx + fw*cam.porch[0] - bw*0.5 + (k ? bw*0.55 : -bw*0.35), by = fy + fh*cam.porch[1] - (k ? 0 : 0);
     const w2 = k ? bw*0.8 : bw, h2 = k ? bh*0.8 : bh;
     x.fillStyle = P[3]; x.fillRect(bx - 1.5, by - h2 - 1.5, w2 + 3, h2 + 3); x.fillStyle = P[0]; x.fillRect(bx, by - h2, w2, h2); x.fillStyle = P[1]; x.fillRect(bx + w2*0.75, by - h2, w2*0.25, h2);   // the box, its side in shade
@@ -208839,21 +208839,27 @@ function secShiftGame(cfg, onDone){
   }
   function feedFor(k){
     const f = L.feed, key = k + '|' + Math.round(f.w) + 'x' + Math.round(f.h);
-    if(feedKey === key && feedBg) return feedBg;
+    if(feedKey === key + photoKey(k) && feedBg) return feedBg;
     const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    SEC_CAM_SCENES[CAMS[k].scene](x, f.w, f.h, CAMS[k].opt || null);
+    camPaint(x, k, f.w, f.h);
     const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
-    feedBg = c; feedKey = key; return c;
+    feedBg = c; feedKey = key + photoKey(k); return c;
   }
   /* a camera's picture small, for the desk's monitor (its own cache, a picture a camera and size: feedFor keeps the big one) */
   const minis = new Map();
   function miniFor(k, w, h){
-    const key = k + '|' + Math.round(w) + 'x' + Math.round(h); let c = minis.get(key); if(c) return c;
+    const key = k + '|' + Math.round(w) + 'x' + Math.round(h) + photoKey(k); let c = minis.get(key); if(c) return c;
     c = document.createElement('canvas'); c.width = Math.ceil(w*dpr); c.height = Math.ceil(h*dpr);
-    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); SEC_CAM_SCENES[CAMS[k].scene](x, w, h, CAMS[k].opt || null);
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); camPaint(x, k, w, h);
     minis.set(key, c); return c;
   }
+  /* a camera's picture: the town's own (cfg.photo: the world photographed there, in night vision), cropped to fill; else its painted scene */
+  function photoKey(k){ return cfg.photo && cfg.photo(k) ? '|ph' : ''; }
+  function camPaint(x, k, w, h){ const ph = cfg.photo && cfg.photo(k);
+    if(!ph){ SEC_CAM_SCENES[CAMS[k].scene](x, w, h, CAMS[k].opt || null); return; }
+    const a = ph.width/ph.height, sc = Math.max(w/ph.width, h/ph.height), dw = ph.width*sc, dh = ph.height*sc;
+    x.drawImage(ph, (w - dw)/2, (h - dh)/2, dw, dh); }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
   /* (BLIND SPOTS -- Sir, 2026-12-17, "make this challenging": a way past a wrecked camera is one nobody sees them on, so they take it more:
@@ -208879,12 +208885,13 @@ function secShiftGame(cfg, onDone){
   /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
   const castHere = () => castOn(G.cam, L.feed);
   const castOn = (cam, f) => { const c = CAMS[cam];
-    const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: f.h*0.36*1.25, porch: true }));
+    const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: f.h*0.36*1.25*castK(cam), porch: true }));
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => { const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
-      return { q, sp, s: f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
+      return { q, sp, s: f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8)*castK(cam) }; })); };
+  const castK = cam => cfg.photo && cfg.photo(cam) ? cfg.castK || 1 : 1;   // (on a photographed feed, sized to the town's own people)
   function stepCast(dt){
     /* the patrol bot out at a camera: once there, anyone on that feed (a pirate at the parcels too) runs off it (G.runs) */
     for(const B of G.bots) if(G.t - B.t0 > B.arr){
@@ -208900,7 +208907,7 @@ function secShiftGame(cfg, onDone){
       if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
         if(G.t - c.at > (has ? (c.steal || 8)*(1 - 0.05*(G.hour - c.from)) : 2)){
           if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); }
-          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: 0.45, dir: 1, t0: G.t }); G.ping[pc] = G.t;
+          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: 0.45*castK(pc), dir: 1, t0: G.t }); G.ping[pc] = G.t;
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
         continue; }
@@ -209110,13 +209117,13 @@ function secShiftGame(cfg, onDone){
     const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from) && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
-    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0);
+    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, castK(G.cam));
     castHere().forEach(({ q, sp, s, lens }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens }));
     if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
     const BH = G.bots.find(B => B.cam === G.cam);
-    if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = f.h*0.26, ease = t => t*t*(3 - 2*t);
+    if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = f.h*0.26*castK(G.cam), ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
         patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
         if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
@@ -209285,19 +209292,20 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'MAIN GATE',     scene: 'gate',    map: [0.32, 0.93], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
-    { name: 'FRONT WALL W',  scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
-    { name: 'FRONT WALL',    scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
-    { name: 'FRONT WALL E',  scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
-    { name: 'SE CORNER',     scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
-    { name: 'EAST WALL S',   scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
-    { name: 'EAST WALL N',   scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
-    { name: 'FORECOURT',     scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
+    { name: 'MAIN GATE',     world: { x: 3128, y: -3700, K: 0.26 }, scene: 'gate',    map: [0.32, 0.93], spots: [[0.5, 0.52, 0.16], [0.42, 0.8, 0.3]] },
+    { name: 'FRONT WALL W',  world: { x: -500, y: -3400, K: 0.26 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL',    world: { x: 5600, y: -3400, K: 0.26 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
+    { name: 'FRONT WALL E',  world: { x: 7500, y: -3400, K: 0.26 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
+    { name: 'SE CORNER',     world: { x: 8400, y: -3380, K: 0.26 }, scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
+    { name: 'EAST WALL S',   world: { x: 8400, y: -4700, K: 0.26 }, scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
+    { name: 'EAST WALL N',   world: { x: 8400, y: -5800, K: 0.26 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
+    { name: 'FORECOURT',     world: { x: 9120, y: -5960, K: 0.32, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
-    { name: 'PORCH  ELM CT',    scene: 'porch', map: [0.16, 0.3],  porch: [0.5, 0.7],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
-    { name: 'PORCH  RIDGE LN',  scene: 'porch', map: [0.46, 0.16], porch: [0.38, 0.7], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
-    { name: 'PORCH  VISTA DR',  scene: 'porch', map: [0.52, 0.48], porch: [0.62, 0.7], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
+    { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.3 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.53, 0.47],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
+    { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.3 }, scene: 'porch', map: [0.46, 0.16], porch: [0.53, 0.47], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
+    { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.3 }, scene: 'porch', map: [0.52, 0.48], porch: [0.53, 0.47], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
+  photo: k => nwCamPhoto(k), castK: 0.55,   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 7,   // (six o'clock on the forecourt camera: drawCamsOff)
   porchMax: 3,
@@ -209363,6 +209371,39 @@ const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const
    as pictures for the shift's canvas: a walk of 8 (phases round the stride) and one stood. Made while the loop runs (nwAccept); NW_SHIFT.guard
    hands them to the kit (secShiftGame's dawn), or null and it draws its stand-in */
 const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: false };
+/* THE FEEDS ARE THE TOWN (Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art can we try to make it match"): each
+   camera's picture is the world itself, photographed by the game's own camera at the camera's spot (cfg.cams[k].world: x, y, its zoom K,
+   its ground z) with tpWorldPhoto, then turned to night vision -- its light levelled and laid on the feed's greens. Taken once a session,
+   as he sits the shift: he is in the post then and Ray gone, so neither stands in the forecourt's feed (the room set aside for the frame);
+   till they land, and wherever a photo fails, the painted scene */
+const NW_PHOTO = { W: 480, H: 400, shots: null, busy: null };
+function nwCamPhoto(k){ return NW_PHOTO.shots && NW_PHOTO.shots[k] || null; }
+function nwCamPhotos(scene){
+  if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
+  const cams = NW_SHIFT.cams, out = [];
+  NW_PHOTO.busy = (async () => {
+    for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
+      const inside = scene && scene._inside; if(inside) scene._inside = null;
+      let im = null; try { im = await tpWorldPhoto({ name: 'nwcam' + k, x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5 }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){}
+      if(inside) scene._inside = inside;
+      out[k] = im ? nwNightVision(im) : null; }
+    NW_PHOTO.shots = out; NW_PHOTO.busy = null;
+  })();
+  return NW_PHOTO.busy;
+}
+/* a photo in night vision: its brightness, levelled to its own darks and lights (the town at night is dim), on the feed's green ramp */
+function nwNightVision(src){
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data, n = d.length/4, Lm = new Float32Array(n), hist = new Uint32Array(256);
+  for(let i = 0; i < n; i++){ const l = 0.3*d[i*4] + 0.59*d[i*4 + 1] + 0.11*d[i*4 + 2]; Lm[i] = l; hist[Math.min(255, l | 0)]++; }
+  const pct = q => { let a = 0; for(let v = 0; v < 256; v++){ a += hist[v]; if(a >= n*q) return v; } return 255; };
+  const lo = pct(0.02), hi = Math.max(lo + 8, pct(0.98));
+  for(let i = 0; i < n; i++){ const t = Math.pow(Math.max(0, Math.min(1, (Lm[i] - lo)/(hi - lo))), 0.85), v = 0.05 + 0.62*t;
+    d[i*4] = Math.round(255*v*0.5); d[i*4 + 1] = Math.round(255*v*0.95); d[i*4 + 2] = Math.round(255*v*0.62); }
+  x.putImageData(im, 0, 0);
+  return c;
+}
 function nwDayGuardPrep(){
   const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
@@ -209494,8 +209535,8 @@ function nwSitShift(scene){
   if(ow){ ow.vel = 0; ow.yaw = -Math.PI/2; }                      // (turned to the screens)
   scene.throttle = 0;
   /* (Wendell's pictures, if Ray's ask did not make them -- a reload starts the run at the post: the loop runs till they are made, at most a second) */
-  nwDayGuardPrep(); const t0 = Date.now();
-  const sleep = () => { if(NW_DAYGUARD.busy && Date.now() - t0 < 1000){ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
+  nwDayGuardPrep(); nwCamPhotos(scene); const t0 = Date.now();
+  const sleep = () => { if((NW_DAYGUARD.busy && Date.now() - t0 < 1000) || (NW_PHOTO.busy && Date.now() - t0 < 6000)){ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
   sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
     R.game = null;
@@ -280133,7 +280174,7 @@ function tpShopPhoto(lib, w, h, zoom){
 const tpWorldPhotoCache = new Map();
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
-  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h;
+  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "");
   if(tpWorldPhotoCache.has(key)) return Promise.resolve(tpWorldPhotoCache.get(key));
   if(tpWorldPhotoBusy) return tpWorldPhotoBusy.then(() => tpWorldPhoto(pl, w, h));
   const run = new Promise(resolve => {
@@ -280166,7 +280207,8 @@ function tpWorldPhoto(pl, w, h){
       /* floored at 0.5, not VIEW 3's 0.3: measured, the world at 0.3
          costs twice the draw of 0.7 (76 vs 37 ms), for a phone photo
          that only needs a neighbour each side */
-      s.K = Math.max(0.5, Math.min(ZOOM_K[1], cw/1300));
+      s.K = pl.K ? pl.K*cw/w : Math.max(0.5, Math.min(ZOOM_K[1], cw/1300));   // (pl.K: a zoom of the photo's own (pl.K per photo px); Night Watch's camera feeds)
+      if(pl.z != null) s.camZ = pl.z;
     } catch(err){ restore(); return resolve(null); }
     /* THE CROP IS THE MIDDLE OF THE CANVAS AND THE CAMERA MOVES, not the
        other way round: the robot's anchor (cx, cy) is high on the screen,
@@ -280178,7 +280220,7 @@ function tpWorldPhoto(pl, w, h){
        (xr + yr)K/2 down, so moving the pin by (dx, dy) on screen is a
        camera shift of (-dx/K - 2dy/K)/2, (dx/K - 2dy/K)/2 in the world. */
     const x = Math.round((gw - cw)/2), y = Math.round((gh - ch)/2);
-    const dx = gw/2 - s.cx, dy = (y + ch*(pl.rear ? 0.4 : 0.74)) - s.cy, K = s.K;
+    const dx = gw/2 - s.cx, dy = (y + ch*(pl.pinY != null ? pl.pinY : pl.rear ? 0.4 : 0.74)) - s.cy, K = s.K;
     try {
       s.camX = pl.x + (-dx/K - 2*dy/K)/2;
       s.camY = pl.y + ( dx/K - 2*dy/K)/2;
