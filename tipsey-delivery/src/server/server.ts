@@ -705,6 +705,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'tide-pool-rescue': 'Tide Pool Rescue',
   'carousel-lights': 'Carousel Lights',
   'campus-radio': 'Campus Radio',
+  'teaching-hospital': 'Teaching Hospital',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

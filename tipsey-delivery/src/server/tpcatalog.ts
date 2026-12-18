@@ -238,6 +238,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'tide-pool-rescue': {bestMax: 1, completeAt: 1},
   'carousel-lights': {bestMax: 1, completeAt: 1},
   'campus-radio': {bestMax: 1, completeAt: 1},
+  'teaching-hospital': {bestMax: 1, completeAt: 1},
   'adoption-day': {bestMax: 1, completeAt: 1},
   'the-getaway': {bestMax: 1, completeAt: 1},
   'kart-winner': {bestMax: 1, completeAt: 1},

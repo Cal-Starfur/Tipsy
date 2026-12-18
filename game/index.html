@@ -7669,7 +7669,8 @@ const VAN_PAINT = {
   lamp:    [{ body: 0x283a5c, band: 0xf2c230, accent: 0xf4f2ec }],   // (the lamp crew's van: FOLLOW-UPS)
   band:    [{ body: 0xb8322a, band: 0xf4f2ec, accent: 0xe8c96a }],   // (the community band's van, its red jackets: FOLLOW-UPS, Carousel Lights)
   proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
-  radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
+  radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],
+  lab:     [{ body: 0xeef1f3, band: 0x2f6fb8, accent: 0x2f6fb8 }],   // (the campus lab's courier van, white with the medical school's blue: FOLLOW-UPS, Teaching Hospital)   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
@@ -7711,6 +7712,8 @@ const VAN_KINDS = {
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
   /* THE CAMPUS STATION's van (FOLLOW-UPS, University A: Campus Radio): the high-roof van in the University's green, RADIO on the band (BLOCK_GLYPHS has no K, Q or digits) */
   radiovan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "radio", word: "RADIO", add: ["band"] },
+  /* THE CAMPUS LAB's van (FOLLOW-UPS, University B: Teaching Hospital): the high-roof van in white, LAB on the blue band */
+  labvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lab", word: "LAB", add: ["band"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -63128,6 +63131,40 @@ MISSIONS['campus-radio'] = { name: 'Campus Radio', giver: 'Ollie, outside Tidewa
   item: () => FU.run && FU.run.id === 'campus-radio' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'record', name: 'the record', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'campus-radio' ? ({ ask: 'Hear Ollie out', run: 'KQAD 88.7, University', hand: 'The DJ' })[R.stage] || 'Campus Radio' : "Stop on the bay outside Tidewater & Co."; },
   start: () => { const K = crKid(); return K ? { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' } : null; } };
+/* ---- TEACHING HOSPITAL (after The Heart Run; opens University B): Dr. Okafor's samples to the campus lab's van ----
+   Dr. Okafor comes out of Marina General's main doors to him on a bay along the frontage (thBay; HOSP_DOC's door) with a cooler of
+   samples; the lab's courier van stands at a kerb in University B, its tech in scrubs coming round from behind it. */
+const TH = { blk: [3, 9], edge: 1 };
+/* (its own bay, along the frontage east of the Heart Run's: that one is the Heart Run's to replay) */
+function thBay(){ return thBay.c || (thBay.c = hospBay(HOSP.entrance[0] + 760, HOSP.podium.y1 + 150)); }
+function thSite(){ return fuKerbSite(TH.blk, TH.edge); }
+function thGiverAt(n){ const R = FU.run, M = R && R.id === 'teaching-hospital' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
+function thTechLook(){ return thTechLook.c || (thTechLook.c = streetLook(0x7e51, { adult: true, aid: 'none', type: 'scrubs', sex: 'm' })); }
+FU_DEFS['teaching-hospital'] = {
+  name: 'Teaching Hospital', icon: 'cross', giverName: "Dr. Okafor", takerName: "The lab tech", destName: "Campus lab van, University",
+  askLine: "These samples need the campus lab before they warm. Can you run them?", askBtn: "On it.",
+  goLine: "Keep the lid shut. Go.", goBtn: "Will do.",
+  doneLine: "Still cold. Nice driving.", doneBtn: "Anytime!",
+  spillToast: "The samples went over. Dr. Okafor has a fresh set.",
+  ready: () => storyDone('heart-run') && HOSP_RUN.stage === 'idle',
+  start: thBay,
+  dest: () => { const S = thSite(); return S && S.bay; },
+  giverAt: thGiverAt,
+  giverLook: okaforLook,
+  giverWalk: (scene, ow, now) => fmMeetWalk(ow, [HOSP_DOC.door], now, meetSide(ow, HOSP_DOC.door, scene) || 1),
+  giverLeave: now => { const R = FU.run; if(R && R.giver) R.giver.leave = now; },
+  takerLook: thTechLook,
+  takerWalk: (scene, ow, now) => { const S = thSite(); return fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, thSite(), "labvan", "th"),
+  solidAt: (x, y, R) => fuTruckSolid(thSite(), x, y, R),
+};
+MISSIONS['teaching-hospital'] = { name: 'Teaching Hospital', giver: 'Dr. Okafor, Marina General', window: 'day', needs: 'heart-run', places: ['Marina General', 'Campus lab van, University'],
+  steps: ["Stop on the bay outside Marina General's main doors", "Dr. Okafor's samples to the campus lab's van in the University", "The lab tech"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'teaching-hospital' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'teaching-hospital' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'samples', name: 'cooler of samples', tip: 'spill', drop: fuSpill } : null,
+  next: () => { const R = FU.run; return R && R.id === 'teaching-hospital' ? ({ ask: 'Hear Dr. Okafor out', run: 'Campus lab van, University', hand: 'The lab tech' })[R.stage] || 'Teaching Hospital' : "Stop on the bay outside Marina General's main doors"; },
+  start: () => { const B = thBay(); return { x: B.x, y: B.y, name: 'Marina General' }; } };
 /* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
 function sfxBandTune(){
   const c = SFX.ctx;
