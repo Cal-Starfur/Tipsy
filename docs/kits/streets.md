@@ -238,7 +238,7 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   running back on the longer side, behind the line, toward the yard (`indLeaf`), and its motor box there. It eases open when he is within
   640 or in the gap, never while he is airborne (`indTick`), and is solid while shut (`indSolidAt`, with the fence).
 - **Lots joined**: a site's `drop` names closed streets to take out (a point on each, block units), gone from the plan before its faces
-  are found, so the lots either side are one block (Kickstand Works: the east lots, for the fulfilment centre and its truck yard).
+  are found, so the lots either side are one block (Kickstand Works: the east lots, for the fulfilment centre and its truck yard; the two west triangles, Sir: "lets merge these lots too").
   A lot's fence asks which street it fronts from out where that street's middle is, so an inside corner goes by the street round it.
 - **The ground** of its blocks is concrete yard with joints along each block's longest frontage (`indYardPaint`, from `planBlockGround`):
   no lawn.
