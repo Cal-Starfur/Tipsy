@@ -251765,8 +251765,12 @@ class WorldScene extends Phaser.Scene {
         }
         else if(!tr.hit && moving && aSq < CAR_HIT_R*CAR_HIT_R){
           tr.hit = true; this.tipCause = "car";
-          this.tipUNext = this.tipPushU(ddx, ddy);           // (from behind: over his nose; from the side: a roll -- THE FOUR-WAY FALL)
-          this.tilt = 1.1 * (Math.sign(ddx || ddy) || 1);
+          /* the shove is from where it TOUCHED him (the car's nearest point, ap), not from its middle: a car coming past that clips
+             him has its middle level with him or ahead, and read from there a car from behind put him over his tail (SP17's night
+             ride). From behind: over his nose; head on: over his tail; along his side: a roll away from it (tipDir +1 falls to his -y) */
+          const hU = this.ow && this.ow.on ? this.ow.yaw : this.drawAngle;
+          this.tipUNext = this.tipPushU(adx0, ady0);
+          this.tilt = 1.1 * (this.tipUNext ? 1 : (-Math.sign(-Math.sin(hU)*adx0 + Math.cos(hU)*ady0) || 1));
           this.damage = Math.min(95, this.damage + 45);
           /* the driver: sorry if they were not looking (DRIVER), cross if he rolled out in front */
           this.npcSay(tr, () => { const a = trafficWorldAt(tr, this.time.now); return a.hidden ? null : { x: a.wp.x, y: a.wp.y, z: a.wp.z || 0, h: 135 }; },
