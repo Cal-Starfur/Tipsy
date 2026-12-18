@@ -210854,19 +210854,21 @@ function secShiftGame(cfg, onDone){
      the screen, isoHd) and steps with the person drawer's gait (ph: GAIT_PER_UNIT a world unit, so his feet keep to the ground); in along the
      street (its line on every feed: up to the right, STREET), stood looking round, off at a walk or, scared, at a run */
   const PIRATE_V = 115, PIRATE_RUN = 320, STREET = [1, -0.5];
-  /* (the critters the same way -- Sir, 2026-12-18, "lets redo the critters like the pirates": the dog hull's wild ones, SEC_ISO_PIC, each at
+  /* (the critters the same way -- Sir, 2026-12-18, "lets redo the critters like the pirates": each at
      its own pace, a walk and a run in world units a second, its trot's own stride: gait) */
   const ISO_V = { prank: [PIRATE_V, PIRATE_RUN], raccoon: [55, 260], possum: [40, 190], coyote: [110, 480], cat: [70, 400], deer: [80, 520] };
   const walkV = q => (ISO_V[q.kind] || ISO_V.prank)[0], runV = q => (ISO_V[q.kind] || ISO_V.prank)[1];
-  const isoPics = q => q.kind === 'prank' ? (SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs ? SEC_PIRATE_PIC[q.mask].iso : null) : SEC_ISO_PIC[q.kind] || null;
+  /* (the critters keep their own painted art -- Sir, 2026-12-18: "i want them to look more like the critters we had": walked about the
+     same way, drawn by SEC_CAST_DRAW side on at its gait the way they go, the lurk face on when they stop) */
+  const isoPics = q => q.kind === 'prank' ? (SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs ? SEC_PIRATE_PIC[q.mask].iso : null) : SEC_CAST_DRAW[q.kind] && SEC_FLEE[q.kind] ? { painted: true } : null;
   const isoOn = (cam, f, q) => !!unitOf(cam, f) && !!isoPics(q);
   /* one drawn: a pirate by secPiratePic (his size off castPx), a critter at the feed's own scale (u px a world unit over the picture's K);
      ph in the person's gait, turned to the critter's own stride */
   const isoDraw = (x, q, cx, cy, s, o, u) => {
     if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
-    const P = isoPics(q), D = P.dirs[((o.hd == null ? 1 : o.hd) % 8 + 8) % 8], mv = o.mv, k = u/P.K;
-    const pic = mv ? D.walk[Math.floor((((o.ph || 0)*P.gait/GAIT_PER_UNIT)/(Math.PI*2)*D.walk.length % D.walk.length + D.walk.length) % D.walk.length)] : D.stand;
-    x.drawImage(o.lit ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k - (o.close ? s*0.06 : 0), pic.w*k, pic.h*k); };
+    const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;
+    if(o.mv) SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, pose: 'run', ph: dist*u/(s*F.stride)*Math.PI*2, f: vx < 0 ? -1 : 1 });
+    else { if(o.close){ x.save(); x.translate(0, -s*0.06); } SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, close: o.close }); if(o.close) x.restore(); } };
   const isoHd = (sx, sy) => { const dx = (sx + 2*sy)/2, dy = (2*sy - sx)/2; return ((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8; };
   const isoV = hd => { const a = hd*Math.PI/4, c = Math.cos(a), sn = Math.sin(a); return [c - sn, (c + sn)/2]; };   // (px a world unit on the feed, over u)
   /* where he comes in from: off the nearer side of the feed along the street's line through T (fractions) */
@@ -211487,13 +211489,7 @@ function nwDayGuardPrep(){
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
-          else { nwPatrolIso(bshots, D); critIso(0); } };
-        /* THE CRITTERS AS THE TOWN DRAWS ITS ANIMALS (Sir, 2026-12-18: "lets redo the critters like the pirates"): each by the dog hull
-           (WILD_BREEDS, the cat its own), turned the 8 ways, stood and at the 8 steps of its trot, eyes lit (shine): SEC_ISO_PIC[kind] */
-        const CK = ['raccoon', 'possum', 'coyote', 'cat', 'deer'], cshots = [];
-        const critIso = n => { if(n >= CK.length*72){ CK.forEach((k, i) => nwCritIso(k, cshots.slice(i*72, i*72 + 72), D, 1.3)); D.busy = false; return; }
-          const kind = CK[Math.floor(n/72)], m = n % 72, h = Math.floor(m/9), k = m % 9, look = wildLookOf(kind);
-          shot(0, false, img => { cshots[n] = img; critIso(n + 1); }, g => s.drawDogHull(g, 0, 0, 0, h*Math.PI/4, look, { t: 0, walkPhase: k ? (k - 1)/8*Math.PI*2 : 0, walkAmt: k ? 1 : 0, sit: false, noCollar: true, shine: true }), 0.5, 1.3); };
+          else { nwPatrolIso(bshots, D); D.busy = false; } };
         one(0, () => botIso(0)); })); }); };
   next(0);
 }
@@ -211535,13 +211531,6 @@ function nwPiratePics(mk, stand, run, build, D){
 /* THE PATROL BOT AS THE TOWN DRAWS IT, for the photographed feeds (Sir, 2026-12-18: "redo it like the pirates"): the game's own patrolbot
    (drawProp, the post's Security skin) in the town's projection, turned each of the 8 ways (h*45 degrees from the world's +x; 1 toward
    the eye), cut and night-visioned as the pirates are: NW_PATROLPIC.iso = { dirs[h], standH } */
-const SEC_ISO_PIC = {};
-function nwCritIso(kind, shots, D, K){
-  const dirs = [], look = wildLookOf(kind);
-  for(let h = 0; h < 8; h++){ const st = nwIsoCut(shots[h*9], D), walk = []; for(let k = 1; k < 9; k++){ const f = nwIsoCut(shots[h*9 + k], D); if(f) walk.push(f); }
-    if(!st) return; dirs.push({ stand: st, walk: walk.length ? walk : [st] }); }
-  SEC_ISO_PIC[kind] = { dirs, K, gait: 0.75/look.L };   // (gait: the trot's radians a world unit, longer strides on a longer animal)
-}
 function nwPatrolIso(shots, D){
   const dirs = shots.map(img => nwIsoCut(img, D)); if(dirs.length < 8 || dirs.some(d => !d)) return;
   NW_PATROLPIC.iso = { dirs, standH: dirs[1].ay };
