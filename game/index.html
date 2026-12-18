@@ -62717,11 +62717,38 @@ MISSIONS['pier-light'] = { name: 'Pier Light', giver: 'the harbour master, Pelic
    Sunset Salute's does. */
 const CL = { blk: [16, 1], edge: 3, seeds: { lead: 0x7a35, band: [0x7a36, 0x7a37, 0x7a38] } };
 const CL_LIFE = { show: null, play: null, t: 0, tuneT: 0 };   // (null till the first look: set at once)
-function clSite(){ return fuKerbSite(CL.blk, CL.edge); }
+function clSite(){ const C = clCar(); return C && C.pave ? clPlanSite() : fuKerbSite(CL.blk, CL.edge); }
+/* ON THE STREET PLAN (Sir, 2026-12-18: "lets fix them yes" -- the van and the band were left where Salt Air Park's block stood, off
+   any block): with the carousel at Ferris Field (clCarPlan), the van stands at the kerb of the side its gate's walk comes out to, a
+   little past the walk's mouth; the band on the lawn inside the fence the other side of the walk, turned out to the street; the leader
+   comes out to him down the walk (clLeadWay) */
+function clPlanSite(){
+  if(clPlanSite.c !== undefined) return clPlanSite.c;
+  const C = clCar(), s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan; if(!C || !C.blk || !P) return null;
+  const ang = f => Math.atan2(f.oy + f.dv.y*f.len/2 - C.blk.cy, f.ox + f.dv.x*f.len/2 - C.blk.cx);
+  const gd = f => Math.abs(((ang(f) - C.ga + Math.PI*3) % (Math.PI*2)) - Math.PI);
+  const e = C.blk.fr.filter(f => f.len >= 700).sort((p, q) => gd(p) - gd(q))[0]; if(!e) return (clPlanSite.c = null);
+  /* the van past the walk's mouth, on the side away from the band, its kerb on the plan's road */
+  let al = e.len*0.5 + 320;
+  for(const d of [320, 420, 240, -320, -420]){ const T = edgePt(e, e.len*0.5 + d, KERB_CAR_OUT); if(planSurface(P, T.x, T.y) === 'road'){ al = e.len*0.5 + d; break; } }
+  const T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x), sd = Math.sign(al - e.len*0.5);
+  const bay = edgePt(e, al + 40, SIDEWALK_W*0.5), back = edgePt(e, al - 175*sd, KERB_CAR_OUT), gap = edgePt(e, al - 175*sd, SIDEWALK_W - 30);
+  return (clPlanSite.c = { e, al, sd, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap });
+}
+/* the leader's way out to him: from the band, up to the walk inside the gate in the fence, out along it to the sidewalk, to the van's gap */
+function clLeadWay(){
+  const S = clSite(), P = clBandSpots(); if(!S || !P) return null;
+  if(!S.sd) return [{ x: P[0].x, y: P[0].y }, S.gap];
+  const m = S.e.len*0.5, i = edgePt(S.e, m, -90), o = edgePt(S.e, m, 40);
+  return [{ x: P[0].x, y: P[0].y }, i, o, S.gap];
+}
 /* the band on the lawn south of the van: a row across the eye, turned out to the park, a touch to the eye (as the memorial's band); the leader first */
 function clBandSpots(){
   if(clBandSpots.c) return clBandSpots.c;
   const S = clSite(); if(!S) return null;
+  if(S.sd){ const m = S.e.len*0.5 - S.sd*230, th = Math.atan2(S.e.rv.y, S.e.rv.x);   // (on the plan: the lawn beyond the walk, a row along the side, turned out)
+    const row = [['trumpet', 0, 0], ['trombone', 1, 0], ['clarinet', 2, 0], ['snare', 1.5, 1]];
+    return (clBandSpots.c = row.map(([hold, k, back]) => { const q = edgePt(S.e, m - S.sd*k*80, -150 - back*70); return { x: q.x, y: q.y, hold, th }; })); }
   const A = edgePt(S.e, S.al - 360, -190);
   const row = [['trumpet', -1.5, 0], ['trombone', -0.5, 0], ['clarinet', 0.5, 0], ['snare', 1.5, -40]];
   return (clBandSpots.c = row.map(([hold, k, back]) => ({ x: A.x + k*80 + back, y: A.y - k*80 + back, hold })));
@@ -62766,7 +62793,7 @@ function clQueue(scene, t, queuePerson, keyQueue, layerFor){
     const pose = !play ? (drum ? { lift: [0.3, 0.3], bend: 1.3, hold: PARTY_HOLD.snare, holdRaised: true } : null)
       : drum ? { lift: [0.35 + 0.15*Math.max(0, Math.sin(bt*2)), 0.35 + 0.15*Math.max(0, Math.sin(bt*2 + Math.PI))], bend: 1.3, hold: PARTY_HOLD.snare, holdRaised: true }
              : { lift: [0.45, 0.4 + 0.04*sw], bend: [1.95, 2.05], hold: PARTY_HOLD[q.hold], holdRaised: true, armLate: true };
-    const th = play ? 0.3 + 0.1*sw : lhGlance(Math.PI*0.85, now, 41 + k), L = k === 0 ? clLeadLook() : staffLook(CL.seeds.band[k - 1]);
+    const th = q.th != null ? (play ? q.th + 0.1*sw : lhGlance(q.th, now, 41 + k)) : play ? 0.3 + 0.1*sw : lhGlance(Math.PI*0.85, now, 41 + k), L = k === 0 ? clLeadLook() : staffLook(CL.seeds.band[k - 1]);
     const z = play ? 0.8*Math.abs(Math.sin(bt)) : 0;
     queuePerson(q.x, q.y, (g, tt) => scene.drawPersonHull(layerFor(q.x, q.y), q.x, q.y, z, th - Math.PI/2, L.build, L.skin, U.shirt, U.pants, L.hair, U.shoe, 0, false, 0, 0, null, U, false, pose));
   });
@@ -63224,7 +63251,7 @@ FU_DEFS['carousel-lights'] = {
   navStart: (scene, R) => { if(ssInPark(scene.ow)){ R.via = true; fuNav(scene, ssCorner(), "Veterans Memorial Park's corner"); } else fuNav(scene, clSite().bay, "The band, Salt Air Park"); },
   navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
   takerLook: clLeadLook,
-  takerWalk: (scene, ow, now) => { const S = clSite(), P = clBandSpots(); return fmMeetWalk(ow, [{ x: P[0].x, y: P[0].y }, S.gap], now, meetSide(ow, S.gap, scene) || 1); },
+  takerWalk: (scene, ow, now) => { const S = clSite(); return fmMeetWalk(ow, clLeadWay(), now, meetSide(ow, S.gap, scene) || 1); },
   queue: (scene, vq) => { clCarQueue(scene, vq); clFenceQueue(scene, vq); clParkFenceQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
   solidAt: clSolid,
 };
