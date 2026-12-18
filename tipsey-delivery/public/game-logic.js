@@ -210980,7 +210980,7 @@ function secShiftGame(cfg, onDone){
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
     for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
-      w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
+      pp = pathOf(cam, f, E, T), w = walkPts(pp, G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
       Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
     const vd = G.cast.filter(q => vandOf(q) === cam && q.vjob != null && G.hour >= q.from).map(q => { const P = vandPose(q, f);
       return { q, sp: [P.sp[0], P.sp[1], 0.36], s: castPx(cam, f, q.kind) || f.h*0.36, hd: P.hd, ph: P.ph, mv: !!P.mv, work: P.work, job: P.job,
@@ -210991,11 +210991,12 @@ function secShiftGame(cfg, onDone){
       if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = sh(c.spots[i % n]), B = sh(c.spots[(i + 1) % n]), s = castPx(cam, f, q.kind), t = G.t - q.arr;
         /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
            popped from one to the other; walked off when he moves on: stepCast) */
-        const w1 = walkPts([streetIn(A, f, s, q), A], t, walkV(q), u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
+        const pa = pathOf(cam, f, streetIn(A, f, s, q), A), A2 = pa[pa.length - 1], pb = pathOf(cam, f, A2, B), B2 = pb[pb.length - 1];   // (round what's solid: pathOf)
+        const w1 = walkPts(pa, t, walkV(q), u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
         if(!w1.done) return { q, sp: [w1.sp[0], w1.sp[1], A[2]], s, hd: w1.hd, ph: w1.ph, mv: true };
-        if(t < T1) return { q, sp: A, s, hd: lookRound(w1.hd, w1.over, q), mv: false };
-        const w2 = walkPts([A, B], t - T1, walkV(q), u, f);
-        return w2.done ? { q, sp: B, s, hd: lookRound(w2.hd, w2.over, q), mv: false } : { q, sp: [w2.sp[0], w2.sp[1], B[2]], s, hd: w2.hd, ph: w2.ph, mv: true }; }
+        if(t < T1) return { q, sp: [A2[0], A2[1], A[2]], s, hd: lookRound(w1.hd, w1.over, q), mv: false };
+        const w2 = walkPts(pb, t - T1, walkV(q), u, f);
+        return w2.done ? { q, sp: [B2[0], B2[1], B[2]], s, hd: lookRound(w2.hd, w2.over, q), mv: false } : { q, sp: [w2.sp[0], w2.sp[1], B[2]], s, hd: w2.hd, ph: w2.ph, mv: true }; }
       const sp = sh(c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length]);
       return { q, sp, s: castPx(cam, f, q.kind) || f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
   /* THE PIRATES WALK AS THE TOWN'S PEOPLE (Sir, 2026-12-18: "now they are our people they can move around like our people"): on a photographed
@@ -211071,8 +211072,60 @@ function secShiftGame(cfg, onDone){
      at the mark, by where he stands) -- in along the street to by, turned to the mark, and at it: work the seconds he has been at it */
   const vandPose = (c, f) => { const cam = vandOf(c), job = CAMS[cam].vand[c.vjob], B = job.by, u = unitOf(cam, f), toA = isoHd((job.at[0] - B[0])*f.w, (job.at[1] - B[1])*f.h);
     if(!u || !isoPics(c)) return { sp: B, hd: toA, work: G.t - c.at - 2, job };
-    const E = c.from0 && c.from0.cam === cam ? c.from0.sp : streetIn(B, f, castPx(cam, f, c.kind), c), w = walkPts([E, B], G.t - c.at, PIRATE_V, u, f);
-    return w.done ? { sp: B, hd: toA, work: w.over, job } : { sp: w.sp, hd: w.hd, ph: w.ph, mv: true, work: -1, job }; };
+    const E = c.from0 && c.from0.cam === cam ? c.from0.sp : streetIn(B, f, castPx(cam, f, c.kind), c), pp = pathOf(cam, f, E, B), B2 = pp[pp.length - 1], w = walkPts(pp, G.t - c.at, PIRATE_V, u, f);
+    return w.done ? { sp: B2, hd: isoHd((job.at[0] - B2[0])*f.w, (job.at[1] - B2[1])*f.h), work: w.over, job } : { sp: w.sp, hd: w.hd, ph: w.ph, mv: true, work: -1, job }; };
+  /* THEY KNOW WHERE THEY ARE (Sir, 2026-12-18: "they are just walking through the underlying art. the porch pirate gang/vandals arent aware
+     of anything"): each photographed feed's ground, read back from the town itself -- a feed point is the world point the photo shows there
+     (on the camera's own ground, world.z), walkable as the town's people find it (nwWalkable) -- on a grid over the camera's whole swing;
+     and every walk on it is found round what's solid (pathOf: A* on that grid, then pulled straight where the way is clear), the long way
+     round rather than behind a building, where the photo would show him over it */
+  const walkGrid = new Map();
+  const gridOf = (cam, f) => { const key = cam + '|' + Math.round(f.w) + 'x' + Math.round(f.h); if(walkGrid.has(key)) return walkGrid.get(key);
+    const ph = lensOn(cam) && cfg.photo(cam), Wk = ph && ph.walk; if(!Wk) return null;
+    const sh = sheetOf(cam, f), { st, NU, NV, blk } = Wk, Du = st/sh.pu, Dv = st/sh.pv, U0 = 0.5 - sh.W/2/sh.pu, V0 = 0.5 - sh.H/2/sh.pv;
+    /* (behind something: a free cell with a solid one just below it on the screen -- it would be drawn over what stands in front of it) */
+    const hid = new Uint8Array(NU*NV), K = Math.round(80/st);
+    for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++) if(!blk[j*NU + i]) for(let k = 1; k <= K && j + k < NV; k++) if(blk[(j + k)*NU + i]){ hid[j*NU + i] = 1; break; }
+    /* (only the camera's own side: the ground joined to what's at the foot of its picture -- a perimeter camera's cast stays outside the wall,
+       never stood on its top, which the photo shows over the estate behind it) */
+    const own = new Uint8Array(NU*NV), q = []; let si = Math.round((0.5 - U0)/Du), sj = Math.round((0.95 - V0)/Dv), best = 1e9, sd = -1;
+    for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++) if(!blk[j*NU + i]){ const d = Math.hypot(i - si, (j - sj)*1.5); if(d < best){ best = d; sd = j*NU + i; } }
+    if(sd >= 0){ own[sd] = 1; q.push(sd); for(let h2 = 0; h2 < q.length; h2++){ const n = q[h2], i = n % NU, j = (n/NU) | 0;
+      for(const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]){ if(a < 0 || b < 0 || a >= NU || b >= NV) continue; const m = b*NU + a; if(!own[m] && !blk[m]){ own[m] = 1; q.push(m); } } } }
+    const shut = new Uint8Array(NU*NV); for(let n = 0; n < NU*NV; n++) shut[n] = blk[n] || !own[n] ? 1 : 0;
+    const g = { U0, V0, Du, Dv, NU, NV, blk: shut, hid }; walkGrid.set(key, g); return g; };
+  const paths = new Map();
+  function pathOf(cam, f, A, B){
+    const g = gridOf(cam, f); if(!g) return [A, B];
+    const key = cam + '|' + Math.round(f.w) + 'x' + Math.round(f.h) + '|' + A[0].toFixed(3) + ',' + A[1].toFixed(3) + '>' + B[0].toFixed(3) + ',' + B[1].toFixed(3);
+    if(paths.has(key)) return paths.get(key);
+    const { U0, V0, Du, Dv, NU, NV, blk, hid } = g, ci = p => [Math.round((p[0] - U0)/Du), Math.round((p[1] - V0)/Dv)], inG = (i, j) => i >= 0 && j >= 0 && i < NU && j < NV;
+    const free = (i, j) => inG(i, j) ? !blk[j*NU + i] : true;   // (off the sheet: the street beyond, open)
+    const open2 = (i, j) => free(i, j) && !(inG(i, j) && hid[j*NU + i]);   // (and not behind anything, where it can help it)
+    const snap = p => { const [i0, j0] = ci(p); if(open2(i0, j0)) return [i0, j0];   // (a spot on something solid, or behind it: the nearest open cell)
+      for(const ok of [open2, free]) for(let r = 1; r < 30; r++) for(let dj = -r; dj <= r; dj++) for(const di of Math.abs(dj) === r ? [...Array(2*r + 1).keys()].map(q => q - r) : [-r, r]) if(inG(i0 + di, j0 + dj) && ok(i0 + di, j0 + dj)) return [i0 + di, j0 + dj];
+      return [i0, j0]; };
+    const cl = (i, j) => [Math.max(0, Math.min(NU - 1, i)), Math.max(0, Math.min(NV - 1, j))];
+    const s0 = cl(...snap(A)), s1 = cl(...snap(B)), N = NU*NV, gs = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    const h = (i, j) => Math.hypot(i - s1[0], (j - s1[1])*2);
+    const open = [[h(...s0), s0[1]*NU + s0[0]]]; gs[s0[1]*NU + s0[0]] = 0; let found = false, it = 0;
+    while(open.length && it++ < 40000){ let bi = 0; for(let k = 1; k < open.length; k++) if(open[k][0] < open[bi][0]) bi = k;
+      const [, n] = open[bi]; open[bi] = open[open.length - 1]; open.pop(); if(done[n]) continue; done[n] = 1;
+      const i = n % NU, j = (n/NU) | 0; if(i === s1[0] && j === s1[1]){ found = true; break; }
+      for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++){ if(!di && !dj) continue; const a = i + di, b = j + dj; if(!inG(a, b) || blk[b*NU + a]) continue;
+        if(di && dj && (blk[j*NU + a] || blk[b*NU + i])) continue;   // (no cutting a corner)
+        const m = b*NU + a, c = gs[n] + Math.hypot(di, dj*2)*(hid[m] ? 4 : 1);   // (a step down the screen is twice the ground across it)
+        if(c < gs[m]){ gs[m] = c; from[m] = n; open.push([c + h(a, b), m]); } } }
+    if(!found){ const r = [A, B]; paths.set(key, r); return r; }
+    const cells = []; for(let n = s1[1]*NU + s1[0]; n >= 0; n = from[n]) cells.push(n); cells.reverse();
+    const P = n => [U0 + (n % NU)*Du, V0 + ((n/NU) | 0)*Dv];
+    const clear = (p, q) => { const L = Math.ceil(Math.hypot((q[0] - p[0])/Du, (q[1] - p[1])/Dv)*2) + 1;
+      for(let k = 0; k <= L; k++){ const t = k/L, [i, j] = ci([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); if(inG(i, j) && (blk[j*NU + i] || hid[j*NU + i] && !hid[cells[0]])) return false; } return true; };
+    const pts = [cells.length > 1 && free(...ci(A)) ? A : P(cells[0])]; let k = 0;   // (pulled straight: on from each point to the furthest it can see)
+    while(k < cells.length - 1){ let nx = k + 1; for(let m = cells.length - 1; m > k + 1; m--) if(clear(pts[pts.length - 1], P(cells[m]))){ nx = m; break; } pts.push(P(cells[nx])); k = nx; }
+    const end = open2(...ci(B)) ? B : P(cells[cells.length - 1]); pts[pts.length - 1] = end; if(pts.length === 1) pts.push(end);
+    paths.set(key, pts); return pts;
+  }
   const vandDur = (c, job) => ((cfg.vandSec || {})[job.act] || 8)*Math.max(0.6, 1 - 0.05*(G.hour - c.from));
   /* ON A PHOTOGRAPHED FEED, TO THE TOWN'S OWN SCALE (Sir, 2026-12-17: "the scale of the pirate and the packages are still off ... lets try to
      calibrate"): cfg.unitPx(cam, w, h) the feed's px a world unit (the photo's zoom times its fill); each kind's real height (cfg.castH, world
@@ -211470,9 +211523,12 @@ function secShiftGame(cfg, onDone){
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
         if(t < 0){ isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u); continue; }
-        const d = t*V*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), cx = f.x + f.w*r.x + v[0]*u*d, cy = f.y + f.h*r.y + v[1]*u*d;
+        /* (off round what's solid, to the street beyond the nearer side: pathOf) */
+        const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.path = pathOf(G.cam, f, [r.x, r.y], streetIn([r.x, r.y], f, s*1.6, r)); }
+        const w = walkPts(r.path, t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done) continue;
+        const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
-        isoDraw(x, r, cx, cy, s, { lit, hd, mv: true, run: !r.walk, ph: d*GAIT_PER_UNIT*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u); continue; }
+        isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
         x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
@@ -211660,7 +211716,7 @@ const NW_SHIFT = {
     { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 },
       vand: [{ act: 'tag', at: [0.42, 0.55], by: [0.34, 0.74], w: 170, sk: 0.5 }, { act: 'tag', at: [0.7, 0.66], by: [0.62, 0.84], w: 150, sk: 0.5 }] },
     { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 },
-      vand: [{ act: 'tag', at: [0.55, 0.66], by: [0.48, 0.84], w: 160, sk: 0.5 }, { act: 'tp', at: [0.12, 0.5], by: [0.26, 0.68], w: 150 }] },
+      vand: [{ act: 'tag', at: [0.5, 0.575], by: [0.45, 0.7], w: 90, sk: 0.5 }, { act: 'tp', at: [0.12, 0.5], by: [0.26, 0.68], w: 150 }] },
     { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
     { name: 'EAST WALL',     world: { x: 8053, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
     { name: 'EAST EDGE',     world: { x: 8316, y: -11520, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.62, 0.84, 0.3], [0.4, 0.44, 0.15]], opt: { n: true } },
@@ -211749,6 +211805,18 @@ const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: 
    till they land, and wherever a photo fails, the painted scene */
 const NW_PHOTO = { W: 720, H: 600, shots: null, busy: null };   // (K in the cams' world spots: photo px a world unit)
 function nwCamPhoto(k){ return NW_PHOTO.shots && NW_PHOTO.shots[k] || null; }
+const NW_WALK_STEP = 16;   // (photo px a cell of a feed's walk grid)
+/* where the night's cast can walk, at a world point (secShiftGame's walk grid): as the town's people find it (rescueWalkable's test), but up on the
+   gate round's island (which the town keeps whole: its kerb is a wall to the traffic) a person can step up and walk round the booth */
+function nwWalkable(sc, x, y){
+  if(WORLDGEN_COAST){ const S = sierraGeo(); if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.ri + 22) return !(Math.abs(x - S.round.x) < 112 && Math.abs(y - S.round.y) < 106); }
+  /* (rescueWalkable's own test, less its 'void': past the Flats the street plan's ground reads as void to the old surface map, and the
+     wall cameras look over it) */
+  const W = sc.ow.world, sf = W.surfaceAt(x, y), r = RESCUE_WALK.r;
+  if(sf === 'building' || W.solidAt(x, y, r)) return false;
+  if(WORLDGEN_COAST && (harborBlocks(x, y, r) || sierraBlocks(x, y, r) || nssBlocked(W.grid, x, y, r) || beachBlocks(sc.ow, W.grid, x, y, r))) return false;
+  return true;
+}
 function nwCamPhotos(scene){
   if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
   const cams = NW_SHIFT.cams, out = [];
@@ -211765,7 +211833,15 @@ function nwCamPhotos(scene){
         if(t1) ix.drawImage(t1, i*tw, j*th, tw, th); else im = null; }
       if(im){ im.baseW = NW_PHOTO.W; im.baseH = NW_PHOTO.H; }
       if(inside) scene._inside = inside;
-      out[k] = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null; }
+      out[k] = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null;
+      }
+    /* (and where each camera's cast can walk, read off the town at a cell every NW_WALK_STEP photo px: nwWalkable at the world point the
+       photo shows there, on the camera's own ground -- once all the photos are in, a fraction of a second a camera) */
+    for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!out[k] || !w || !scene) continue; await new Promise(r => setTimeout(r, 0));
+      const SW = out[k].width, SH = out[k].height, st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
+      for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const d = w.x - w.y + (i*st - SW/2)/w.K, sm = w.x + w.y + 2*(j*st - SH/2)/w.K;
+        let ok = false; try { ok = nwWalkable(scene, (sm + d)/2, (sm - d)/2); } catch(e){} blk[j*NU + i] = ok ? 0 : 1; }
+      out[k].walk = { st, NU, NV, blk }; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
   })();
   return NW_PHOTO.busy;
