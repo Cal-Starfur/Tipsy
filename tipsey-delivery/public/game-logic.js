@@ -252149,7 +252149,7 @@ class WorldScene extends Phaser.Scene {
       /* SIERRA VISTA ramps are a real grade (about 18%), not the 5%
          virtual one MAX_GRADE caps, so on a ramp the nose follows it */
       const _hd = this.ow && this.ow.on && BEND.on && BEND.lift;   // (THE HILLS DRAWN: W already lays each of his points on the rise, so the town's grade is in his drawing; pitching for it too tipped him twice over)
-      const _sv = (this.ow && this.ow.on) ? sierraSlope(this.botX, this.botY, this.ow.yaw) + coveSlope(this.botX, this.botY, this.ow.yaw) : 0;
+      const _sv = (this.ow && this.ow.on) ? sierraSlope(this.botX, this.botY, this.ow.yaw) + coveSlope(this.botX, this.botY, this.ow.yaw) + ovpSlope(this, this.ow) : 0;   // (and up an overpass's ramp: SP17)
       /* (the foothill trails climb at up to ~0.9: the old 0.2 cap -- Sierra Vista's 18% ramps -- held him near level up a steep climb; now
          the nose follows the real grade, eased so the foot of a climb rocks him rather than snaps -- RACE_PITCH, Sir, 2026-12-04) */
       if(_sv !== 0 || this._hillP){ const want = Math.atan(Phaser.Math.Clamp(_sv, -RACE_PITCH.max, RACE_PITCH.max));
@@ -252537,7 +252537,8 @@ class WorldScene extends Phaser.Scene {
         const gx = this.botX + fwd*hx2 + side*lx, gy = this.botY + fwd*hy2 + side*ly, sz = sierraZ(gx, gy);
         const hz = !sz && WORLDGEN_COAST && gy < -1500 ? miradorGroundZ(gx, gy) : 0;
         return sz + hz + beachZ(this.route.grid, this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly)
-             + coveZ(this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly) + owLiftZ(this.ow);
+             + coveZ(this.botX + fwd*hx2 + side*lx, this.botY + fwd*hy2 + side*ly) + owLiftZ(this.ow)
+             + (this.ow.ovp ? ovpGroundZ(this, this.ow.ovp, gx, gy) : 0);   // (up an overpass: the deck is his ground, its ramp's rise under the pool)
       };
       /* ground pool: three stacked world-space ellipses, long axis along
          travel, sampled and projected point-by-point */
@@ -271710,6 +271711,14 @@ function ovpRideDepth(o, s, d0){
 function ovpCarDepth(scene, x, y){ const P = ovpPlan(scene), h = P && spOverAt(P, x, y, 0); return h ? ovpRideDepth(h.o, h.s, x + y) : x + y; }
 /* one on an overpass's deck and the other not (under its span, or at its side): they never meet */
 function ovpApart(scene, ow, wp){ const P = ovpPlan(scene); if(!P || !ow) return false; const up = (wp.z || 0) > 0.5 && !!spOverAt(P, wp.x, wp.y, 0); return up !== !!ow.ovp; }
+/* the deck's grade along his heading (+ uphill ahead), for his nose: up a ramp he tips back, down one forward (0 off the deck) */
+function ovpSlope(scene, ow){
+  if(!ow || !ow.ovp) return 0; const o = ovpById(scene, ow.ovp); if(!o) return 0; const G = spOverGeo(o, ovpPlan(scene)), c = Math.cos(ow.yaw), sn = Math.sin(ow.yaw);
+  const za = spOverST(G, ow.px + c*24, ow.py + sn*24, 9e9), zb = spOverST(G, ow.px - c*24, ow.py - sn*24, 9e9);
+  return za && zb ? (G.z(za.s) - G.z(zb.s))/48 : 0;
+}
+/* the deck's road height at (x, y), for one on it: its height where (x, y) lies along it (past a foot: the ground's, 0) */
+function ovpGroundZ(scene, id, x, y){ const o = ovpById(scene, id); if(!o) return 0; const G = spOverGeo(o, ovpPlan(scene)), q = spOverST(G, x, y, 9e9); return q ? G.z(q.s) : 0; }
 function ovpById(scene, id){ const P = ovpPlan(scene); return P ? P.overs.find(o => o.id === id) : null; }
 /* the shadow, in the ground pass: the footprint swept away from the light by each edge's height -- one outline, so no overlap darkens */
 function spOverShadow(S, g, onScreen, P){
