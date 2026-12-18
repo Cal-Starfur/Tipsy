@@ -211553,7 +211553,7 @@ const NW_SHIFT = {
        the perimiter and not so fare inside": each one back from its stretch of wall, toward the town's eye, the wall high in the picture and
        the ground before it below -- what comes at the wall crosses it; and one at the big house. Placed on his map, sv_map) */
     { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.45, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]] },
-    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45 },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 } },
     { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 } },
     { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
     { name: 'EAST WALL',     world: { x: 8053, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
@@ -224119,6 +224119,7 @@ class WorldScene extends Phaser.Scene {
     const P = FM_PLAN, ent = LIB.get(P.name);
     if(ent) this.queueFmTruck(vq);                   // (its own sight test, not the market's)
     if(!ent || !this.visWorldPt((P.X0 + P.X1)/2, (P.Y0 + P.Y1)/2, 2400, 700)) return;
+    if(this._photoSkip && this._photoSkip.includes(P.name)) return;   // (left out of a photo: tpWorldPhoto's pl.skip -- Night Watch's front wall camera)
     const G = (a, b, h) => this.W(a, b, h), open = fmOpen();
     const item = (key, x, y, depth, fn) => vq.push({ depth, fn: (g) => this.bcDraw(g, "fm|" + key, x, y, gg => { LIB.setView(this.vpW(), this.vpH()); try { LIB.drawItem(P.name, gg, G, this.K, { draw: fn }, true); } finally { LIB.setView(0); } }) });
     const live = (x, y, depth, fn) => vq.push({ depth, fn: (g, t) => { LIB.setView(this.vpW(), this.vpH()); try { LIB.drawItem(P.name, g, G, this.K, { draw: () => fn(t || this.time.now) }, true); } finally { LIB.setView(0); } } });
