@@ -201,11 +201,19 @@ The street plan and the curved river load in every game; `?streets=0` brings bac
   A car on the deck and Tipsey under it (or the reverse) never meet (`ovpApart`).
 - **GPS** (gpsPlanNet): a walk along each deck's middle from the corners at one end to the other's.
 
+## SP18: kept sites (Sir, 2026-12-18: "lets go one at a time and place them")
+A landmark that stood on lattice blocks past the Flats keeps them: its cells go in `SP_KEEP` (i,j), and `spLatticeCell` counts them as
+lattice, so `spCarve` keeps their blocks, nodes and inner streets and the landmark is placed as before. The plan is TRACED without them
+(`_spKeepOff`), so the rest of the city is the same plan; only after its cleanup does `spKeepCut` cut the site in: every plan street within
+0.45 of the site is cut back and run straight onto its rim (ends kept 0.4 off its corners and 0.6 apart, the shorter dropped), the rim is
+laid round the site (`kind "rim"`) split at those ends, stubs left hanging are pruned and a roundabout on it removed. A border street a
+plan park had swallowed comes back in `spCarve`. Check: the plan's edges more than 2.5 blocks from the site unchanged (dump before and
+after), the follow-up van sites unchanged, each side's junctions screenshotted in game, and `?streets=0` boots.
+
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
 or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
-- **Kickstand Scooter Co.** (Cratewell Works) -- `HOOD_BLOCK_LANDMARKS` 13,11 / 14,11 / 13,12 / 14,12 (Warehouse Dist.): the hall,
-  Dispatch, Fulfilment and the Yard are gone, plan streets through the lots; its walk-in (`FAC_HALL_IN`) is still defined, its door on nothing.
+- ~~**Kickstand Scooter Co.**~~ (Cratewell Works, 13,11 / 14,11 / 13,12 / 14,12): **restored 2026-12-18** as a kept site (SP18).
 - **Sun Deck Airfield, east half** -- Cargo 9,6, East 10,6, Fire Station 10,5, Hangars 9,7 (Hangar 2), South Apron 9,8 (Boardwalk). The
   terminal side in the Flats (7,6, 8,6, 8,8) stands, its fence ending at bare paving. `AIR`'s runway, cargo, spur, tie-down, fire apron,
   radar, planes, tugs, windsocks and `AF_CREW` (baggage handler, cargo loader, ramp marshaller) are laid at world points past x 28152.

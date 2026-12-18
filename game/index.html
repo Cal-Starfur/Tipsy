@@ -273814,13 +273814,101 @@ const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") !==
    be a perfect grid") -- Boardwalk and University are laid from the plan with the rest, squared up beside the Flats (the field's
    lattice pull) and easing into the curves */
 const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2"]);
-function spLatticeCell(i, j){ return SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
+/* LANDMARK SITES KEPT ON THE LATTICE (Sir, 2026-12-18: "lets go one at a time and place them"): a landmark built on lattice blocks past
+   the Flats before the plan went on keeps its own blocks and the streets round them, as a small island the plan is laid round (as it
+   meets the Flats: SP10). "i,j" of each block. Kickstand Scooter Co.: the hall, Dispatch, Fulfilment and the Yard (13-14, 11-12). */
+const SP_KEEP = new Set(["13,11","14,11","13,12","14,12"]);
+let _spKeepOff = false;   // (true while streetPlan traces: the plan is laid as if the sites were not there, then cut into it -- spKeepCut)
+function spKeepCell(i, j){ return !_spKeepOff && SP_KEEP.has(i + "," + j); }
+function spLatticeCell(i, j){ return spKeepCell(i, j) || SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
+/* A KEPT SITE CUT INTO THE FINISHED PLAN (SP18). The plan is traced and cleaned up as if the site were not there -- every street of it
+   anywhere else stays exactly as it was (seen while tracing, the site moved 70% of the city's streets, roundabouts and all; cut in before
+   the cleanup, the blocks along the streets it shortened were cut again differently for 14 blocks) -- then, on its graph:
+   - every street within M of the site's blocks goes (one running close alongside would leave a sliver of paving);
+   - each street cut there runs on straight to the site's outline, ending ON its rim street's middle, as the Flats' carried-on streets do
+     (SP10), slid along the side off its corners (where the lattice's streets cross);
+   - of two ends closer than GAP on one side the shorter street goes, and a street left hanging is cleared back to its junction;
+   - the outline itself becomes the plan's rim, cut at every street that meets it; a roundabout over the site goes. World units in,
+     blocks inside. */
+function spKeepCut(nodes, edges, rings){
+  if(!SP_KEEP.size) return;
+  const B = BLOCK, cells = [...SP_KEEP].map(k => k.split(",").map(Number)), M = 0.45, CORNER = 0.4, GAP = 0.6;
+  const inK = (u, v) => spKeepCell(Math.floor(u), Math.floor(v));
+  const near = (u, v) => { let bd = 1e9, bp = null; for(const [i, j] of cells){ const x = Math.max(i, Math.min(i + 1, u)), y = Math.max(j, Math.min(j + 1, v)), d = Math.hypot(u - x, v - y); if(d < bd){ bd = d; bp = [x, y]; } } return { d: bd, p: bp }; };
+  const inX = (u, v) => near(u, v).d < M;
+  const edgeAt = (p, q) => { let a = p, b = q; for(let k = 0; k < 16; k++){ const m = [(a[0] + b[0])/2, (a[1] + b[1])/2]; if(inX(m[0], m[1]) === inX(p[0], p[1])) a = m; else b = m; } return a; };
+  const len = pts => { let L = 0; for(let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return L; };
+  const node = (u, v) => nodes.push({ x: u*B, y: v*B, deg: 0, ring: false }) - 1;
+  const touched = new Set(), att = [], ends = {};
+  for(let ei = edges.length - 1; ei >= 0; ei--){ const e = edges[ei]; if(e.kind === "river") continue;
+    const pts = e.pts.map(p => [p[0]/B, p[1]/B]);
+    if(!pts.some(p => near(p[0], p[1]).d < M + 1)) continue;
+    /* (its runs outside the margin, sampled finely: a short cut across a corner of it is caught) */
+    const runs = []; let cur = inX(pts[0][0], pts[0][1]) ? null : Object.assign([pts[0]], { a: e.a });
+    for(let k = 1; k < pts.length; k++){ const a = pts[k - 1], b = pts[k], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])/0.05)); let prev = a;
+      for(let st = 1; st <= n; st++){ const q = st === n ? b : [a[0] + (b[0] - a[0])*st/n, a[1] + (b[1] - a[1])*st/n], qi = inX(q[0], q[1]);
+        if(cur && qi){ cur.push(edgeAt(prev, q)); cur.cutB = true; runs.push(cur); cur = null; }
+        else if(!cur && !qi){ cur = [edgeAt(q, prev)]; cur.cutA = true; }
+        if(cur && st === n) cur.push(b);
+        prev = q; } }
+    if(cur){ cur.b = e.b; runs.push(cur); }
+    if(runs.length === 1 && !runs[0].cutA && !runs[0].cutB) continue;   // (never inside the margin after all)
+    edges.splice(ei, 1); touched.add(e.a); touched.add(e.b);
+    for(const r of runs){
+      for(const atEnd of [false, true]){ if(!(atEnd ? r.cutB : r.cutA)) continue;
+        const c = atEnd ? r[r.length - 1] : r[0], N = near(c[0], c[1]); let F = N.p.slice();
+        const offU = Math.abs(c[0] - F[0]), offV = Math.abs(c[1] - F[1]), alongV = offU >= offV;   // (the side it is off: at a corner, the one it is further off)
+        const n = alongV ? [Math.sign(F[0] - c[0]) || 1, 0] : [0, Math.sign(F[1] - c[1]) || 1], t = [-n[1], n[0]];
+        if(alongV) F[1] = c[1]; else F[0] = c[0];
+        const onSide = p => inK(p[0] + n[0]*0.05, p[1] + n[1]*0.05) && !inK(p[0] - n[0]*0.05, p[1] - n[1]*0.05);
+        let ok = false; for(let d = 0; d <= 1.5 && !ok; d += 0.05) for(const sg of [1, -1]){ const G = [F[0] + t[0]*d*sg, F[1] + t[1]*d*sg];
+          if(onSide(G) && onSide([G[0] + t[0]*CORNER, G[1] + t[1]*CORNER]) && onSide([G[0] - t[0]*CORNER, G[1] - t[1]*CORNER])){ F = G; ok = true; break; } }
+        if(!ok){ r.drop = true; break; }
+        { const ax = alongV ? 1 : 0, d = F[ax] - Math.round(F[ax]); if(Math.abs(d) < 0.05) F[ax] = Math.round(F[ax]) + (d < 0 ? -0.05 : 0.05); }   // (never on a lattice point of the outline, where its rim pieces meet)
+        if(atEnd) r.push(F); else r.unshift(F);
+        r[atEnd ? "fB" : "fA"] = { F, alongV, n };
+        const key = (alongV ? "u" : "v") + (alongV ? F[0] : F[1]) + ":" + n.join(",");
+        (ends[key] = ends[key] || []).push({ r, at: alongV ? F[1] : F[0] }); }
+      r.e = e; }
+    for(const r of runs) if(!r.drop && r.length >= 2 && len(r) > 0.25) att.push(r); }
+  /* (ends on one side spaced as streets are) */
+  const gone = new Set();
+  for(const k in ends){ const E = ends[k].filter(x => !x.r.drop).sort((a, b) => len(b.r) - len(a.r)), kept = [];
+    for(const x of E){ if(kept.some(y => Math.abs(y.at - x.at) < GAP)) gone.add(x.r); else kept.push(x); } }
+  /* (the runs laid back as edges, each new end a node on the rim) */
+  const rimPts = [];
+  for(const r of att){ if(gone.has(r)) continue;
+    const a = r.fA ? node(r[0][0], r[0][1]) : r.cutA ? node(r[0][0], r[0][1]) : r.a, b = r.fB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.cutB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.b;
+    if(a == null || b == null) continue;
+    if(r.fA) rimPts.push([r[0], a]); if(r.fB) rimPts.push([r[r.length - 1], b]);
+    edges.push(Object.assign({}, r.e, { a, b, pts: r.map(p => [p[0]*B, p[1]*B]) })); }
+  /* (the outline as the plan's rim: each unit side between a kept block and the plan, cut at the streets that meet it) */
+  const nodeAtP = new Map(), pn = (u, v) => { const k = Math.round(u*1000) + ":" + Math.round(v*1000); let n = nodeAtP.get(k); if(n == null){ n = node(u, v); nodeAtP.set(k, n); } return n; };
+  for(const [i, j] of cells) for(const [di, dj, x0, y0, x1, y1] of [[0, -1, i, j, i + 1, j], [0, 1, i, j + 1, i + 1, j + 1], [-1, 0, i, j, i, j + 1], [1, 0, i + 1, j, i + 1, j + 1]]){
+    if(spKeepCell(i + di, j + dj) || !spPlanCell(i + di, j + dj)) continue;
+    const on = rimPts.filter(([p]) => (x0 === x1 ? Math.abs(p[0] - x0) < 1e-6 && p[1] > y0 && p[1] < y1 : Math.abs(p[1] - y0) < 1e-6 && p[0] > x0 && p[0] < x1))
+      .sort((A, C) => (A[0][0] - C[0][0]) + (A[0][1] - C[0][1]));
+    const seq = [[x0, y0, pn(x0, y0)], ...on.map(([p, n]) => [p[0], p[1], n]), [x1, y1, pn(x1, y1)]];
+    for(let k = 1; k < seq.length; k++) edges.push({ a: seq[k - 1][2], b: seq[k][2], kind: "rim", pts: [[seq[k - 1][0]*B, seq[k - 1][1]*B], [seq[k][0]*B, seq[k][1]*B]], split: false, flats: false, li: -1 }); }
+  /* (a street left hanging where its far run went: cleared back to its junction) */
+  nodes.forEach(n => n.deg = 0); edges.forEach(e => { nodes[e.a].deg++; nodes[e.b].deg++; });
+  for(let pass = 0; pass < 6; pass++){ let cut = 0;
+    for(let i = edges.length - 1; i >= 0; i--){ const e = edges[i]; if(e.kind === "river" || e.kind === "rim") continue;
+      const da = nodes[e.a].deg, db = nodes[e.b].deg; if(!((da === 1 && touched.has(e.a)) || (db === 1 && touched.has(e.b)))) continue;
+      nodes[e.a].deg--; nodes[e.b].deg--; touched.add(e.a); touched.add(e.b); edges.splice(i, 1); cut++; }
+    if(!cut) break; }
+  for(let k = rings.length - 1; k >= 0; k--){ const [x, y] = rings[k]; if(near(x, y).d < STREETPLAN.ringR + M) rings.splice(k, 1); }
+}
 function spPlanCell(i, j){ return i >= 0 && j >= 0 && i < STREETPLAN.cols && j < STREETPLAN.rows && !spLatticeCell(i, j); }
 function spInPlan(u, v){ if(u < 0 || v < 0 || u > STREETPLAN.cols || v > STREETPLAN.rows) return false;
   return spPlanCell(Math.min(STREETPLAN.cols - 1, Math.floor(u)), Math.min(STREETPLAN.rows - 1, Math.floor(v))); }
 let _spPlan = null;
 function streetPlan(){
   if(_spPlan) return _spPlan;
+  _spKeepOff = true;
+  try { return streetPlanLay(); } finally { _spKeepOff = false; }
+}
+function streetPlanLay(){
   const P = STREETPLAN, B = BLOCK, st = P.st, i0 = -1, j0 = -1, C = Math.round((P.cols + 2)/st) + 1, R = Math.round((P.rows + 2)/st) + 1;
   /* the land, sampled, then smoothed twice over: lightly for the streets, broadly for the avenues (SP3) */
   const raw = new Float32Array(C*R);
@@ -274117,6 +274205,7 @@ function streetPlan(){
       stubs(); if(!cut) break; }
     if(round === 9 || !splitBig(nodes, edges)) break; }
   edges = edges.filter(e => !e.dead);
+  _spKeepOff = false; spKeepCut(nodes, edges, rings);   // (LANDMARK SITES KEPT: cut into the finished plan, so nothing else in it moves)
   /* (the curved river: a street that only reaches it -- its node on the river, no street on over it -- stops short, round ended at the quay) */
   if(RIVER_CURVED){ const onRv = new Set(); edges.forEach(e => { if(e.kind === "river"){ onRv.add(e.a); onRv.add(e.b); } });
     { /* (a stub left over the water -- a short street from a node on the river to nowhere -- is no crossing: gone first, so the street
@@ -274211,6 +274300,12 @@ function spCarve(grid, nodes){
   for(const e of gone){ if(e.f === 0){ e.a.conn[0] = false; e.b.conn[2] = false; } else { e.a.conn[1] = false; e.b.conn[3] = false; } }
   grid.edges = grid.edges.filter(e => !gone.has(e));
   if(grid._allEdges) grid._allEdges = grid._allEdges.filter(e => !gone.has(e));
+  /* (a kept site's border street comes back where a park the plan has since taken away had swallowed it: Kickstand's west side, by
+     the old 12,12 park -- the site is closed round by streets as the plan meets it) */
+  if(grid._allEdges && SP_KEEP.size){ const have = new Set(grid.edges), side = e => e.f === 0 ? [[e.a.i, e.a.j - 1], [e.a.i, e.a.j]] : [[e.a.i - 1, e.a.j], [e.a.i, e.a.j]];
+    for(const e of grid._allEdges){ if(have.has(e) || e.a.i == null) continue; const [p, q] = side(e);
+      if(!(spKeepCell(p[0], p[1]) && spPlanCell(q[0], q[1]) || spKeepCell(q[0], q[1]) && spPlanCell(p[0], p[1]))) continue;
+      grid.edges.push(e); if(e.f === 0){ e.a.conn[0] = true; e.b.conn[2] = true; } else { e.a.conn[1] = true; e.b.conn[3] = true; } } }
   grid.blocks = grid.blocks.filter(b => !spPlanCell(b.i, b.j));
   grid.blockByIJ = new Map(grid.blocks.map(b => [b.i + "," + b.j, b]));
   for(const n of nodes) n.shape = nodeShape(n);
