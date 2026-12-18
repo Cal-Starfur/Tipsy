@@ -241,7 +241,9 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   are found, so the lots either side are one block (Kickstand Works: the east lots, for the fulfilment centre and its truck yard; the two west triangles, Sir: "lets merge these lots too").
   A lot's fence asks which street it fronts from out where that street's middle is, so an inside corner goes by the street round it.
 - **The ground** of its blocks is concrete yard with joints along each block's longest frontage (`indYardPaint`, from `planBlockGround`):
-  no lawn.
+  no lawn. The yards swallow the sidewalks inside the complex (Sir, 2026-12-18): a lot's yard runs out to the road's edge along a closed
+  street and to its lot line along a public one (`indMark`'s `yards`, `indYardOf`); the closed streets keep no kerb, gutter or street
+  furniture (`indKerbGone`, asked by `plKit`'s kerb `mine`).
 - **Its buildings are cut from its lots** (Sir, 2026-12-18: "use its shape to make the building not just rectangles"; Kickstand Works:
   `KWB`, `kwbLayout`): each a band across a lot (`kwbBand`), square to that lot's own street, clipped to the lot's `b.poly` inset by
   `KWB.inset`, so its walls follow the fence. Logistics lead the layout: parts in at the Hall's end by the gate, a covered link to

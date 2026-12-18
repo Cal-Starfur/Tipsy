@@ -234875,7 +234875,7 @@ class WorldScene extends Phaser.Scene {
      same fills, clipped to the block's own outline (a triangle at a time: drawClip) */
   planBlockGround(g, b){
     const grid = this.route && this.route.grid, tris = plTriangles(b), clip0 = this.drawClip;
-    if(indAt(b.cx, b.cy)){ indYardPaint(this, g, b, tris); kwbGroundPaint(this, g, b); return; }   // (an industrial complex's block: a concrete yard -- IND_SITES)
+    { const IS = indAt(b.cx, b.cy); if(IS){ const Y = indYardOf(IS, b); indYardPaint(this, g, Y || b, Y ? plTriangles(Y) : tris); kwbGroundPaint(this, g, b); return; } }   // (an industrial complex's block: a concrete yard -- IND_SITES)
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
@@ -272980,8 +272980,36 @@ function indMark(P){
         site.gates.push({ k, atA, x, y, ux, uy, nx, ny, hw: w/sn, ta, tb, open: 0, key: S.name + "|" + k + (atA ? "a" : "b") }); } });
     /* the gates' fixed palisade over the sidewalks and its posts, solid */
     for(const G of site.gates) for(const sd of [-1, 1]){ const a = indGP(G, sd*G.hw, 0), b = indGP(G, sd < 0 ? G.ta : G.tb, 0); site.segs.push([a.x, a.y, b.x, b.y]); }
+    /* its yards swallow the sidewalks inside it (Sir, 2026-12-18: "lets let the industrial lots swallow up the sidewalk inside the
+       compound"): each lot's yard runs out to the road's edge along a closed street, to the lot line along a public one; the closed
+       streets keep no kerb, no gutter and no street furniture (indKerbGone, from plKit) */
+    { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const F of polys) for(const p of F){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+      site.bbK = [x0 - 900, y0 - 900, x1 + 900, y1 + 900];
+      site.segC = segIx.filter(g => Math.max(g[0], g[2]) > site.bbK[0] && Math.min(g[0], g[2]) < site.bbK[2] && Math.max(g[1], g[3]) > site.bbK[1] && Math.min(g[1], g[3]) < site.bbK[3])
+        .map(g => [g[0], g[1], g[2], g[3], P.edges[g[4]].indClosed === S.name]);
+      const SW = SIDEWALK_W;
+      site.yards = polys.flatMap(F => { const n = F.length;
+        const G = F.map((p, k) => { const q = F[(k + 1) % n], m = near((p[0] + q[0])/2, (p[1] + q[1])/2), shut = m && P.edges[m.k].indClosed === S.name;
+          return [p[0], p[1], (p[2] || 0) + (shut ? 0 : SW)]; });
+        return plKerbLoop(G).map(L => L.pts); }); }
     out.push(site); }
+  P._kit = null;   // (the kerbs are read again with the closed streets known: indKerbGone)
   return out;
+}
+/* a kerb point on a complex's closed street (the yard runs to the road there: no kerb, gutter or furniture) */
+function indKerbGone(P, x, y){
+  for(const S of (P._ind || [])){ const b = S.bbK; if(!b || x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+    let bd = Infinity, sh = false;
+    for(const g of S.segC){ const dx = g[2] - g[0], dy = g[3] - g[1], t = Math.max(0, Math.min(1, ((x - g[0])*dx + (y - g[1])*dy)/(dx*dx + dy*dy || 1))), d = Math.hypot(x - g[0] - dx*t, y - g[1] - dy*t);
+      if(d < bd){ bd = d; sh = g[4]; } }
+    if(sh) return true; }
+  return false;
+}
+/* the yard a complex's block is painted by: its lot run out over the closed streets' sidewalks (indMark's yards) */
+function indYardOf(S, b){
+  if(b._yard !== undefined) return b._yard;
+  const Y = (S.yards || []).find(Q => indIn(Q, b.cx, b.cy));
+  return (b._yard = Y ? { poly: Y, fr: b.fr } : null);
 }
 /* a point on a gate's line: t across the street (+ toward the side the leaf runs back to), v in from the line toward the yard */
 function indGP(G, t, v){ return { x: G.x + G.nx*t + G.ux*v, y: G.y + G.ny*t + G.uy*v }; }
@@ -273623,7 +273651,7 @@ function plKit(P){
   /* where a kerb runs: in the plan's cells (a point a little into the block from it); never along the river (its quay's edge is the
      channel's coping: riverPieces) */
   const rvD = RIVER_CURVED ? rcCourseDist : null;
-  for(const K of kerbs){ K.mine = K.pts.map((q, k) => spInPlan((q[0] + K.nx[k]*60)/BLOCK, (q[1] + K.ny[k]*60)/BLOCK) && !(rvD && rvD(q[0], q[1]) < RH + CURB_W + RIVER.coping + 10)); }
+  for(const K of kerbs){ K.mine = K.pts.map((q, k) => spInPlan((q[0] + K.nx[k]*60)/BLOCK, (q[1] + K.ny[k]*60)/BLOCK) && !(rvD && rvD(q[0], q[1]) < RH + CURB_W + RIVER.coping + 10) && !indKerbGone(P, q[0], q[1])); }
   /* each street's ends: the arms out of each node, in turn round it */
   const arms = P.nodes.map(() => []);
   P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
