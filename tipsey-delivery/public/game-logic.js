@@ -234708,12 +234708,16 @@ class WorldScene extends Phaser.Scene {
       const mx = e.ox + e.dv.x*e.len/2, my = e.oy + e.dv.y*e.len/2, dx = b.cx - mx, dy = b.cy - my, L = Math.hypot(dx, dy) || 1, nx = -dy/L, ny = dx/L;
       /* (its end cut along the frontage, so it lands square on the sidewalk however the walk slants to it -- cut square to the walk, one
          corner stopped short of the sidewalk on the grass and the other ran past it: Sir, 2026-12-18) */
-      /* (and out to where the sidewalk really starts: the frontage is simplified a little inside the block's own outline, which left a strip
-         of lawn between the walk's end and the sidewalk's paving: out to where the plan's sidewalk starts and 40 on, under the paving, which
-         is laid after the ground and covers the overreach) */
-      if(e._reach == null){ let d = 0; while(d < 80 && !/sidewalk|curb|road/.test(planSurface(grid.plan, mx + e.rv.x*(d + 1), my + e.rv.y*(d + 1)) || '')) d += 2; e._reach = d < 80 ? d + 2 + 40 : 0; }
-      const ox = mx + e.rv.x*e._reach, oy = my + e.rv.y*e._reach;
-      const ux = dx/L, uy = dy/L, cdf = ux*e.dv.y - uy*e.dv.x, cnf = nx*e.dv.y - ny*e.dv.x;
+      /* (and it stops at the lawn's edge -- the block's outline, where the lawn stops and the sidewalk shows: run on 40 past it, it was
+         laid over the paving, which is painted before the blocks: "our foot paths are drawing on to the sidewalk", Sir, 2026-12-18) */
+      if(e._end == null){ let best = null; const P = b.poly, rx = -dx/L, ry = -dy/L;
+        for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = rx*sy - ry*sx;
+          if(Math.abs(den) < 1e-9) continue;
+          const t = ((p[0] - b.cx)*sy - (p[1] - b.cy)*sx)/den, u = ((p[0] - b.cx)*ry - (p[1] - b.cy)*rx)/den;
+          if(t > 0 && u >= 0 && u <= 1 && (!best || t < best.t)){ const sl = Math.hypot(sx, sy) || 1; best = { t, x: b.cx + rx*t, y: b.cy + ry*t, dv: { x: sx/sl, y: sy/sl } }; } }
+        e._end = best || { x: mx, y: my, dv: e.dv }; }
+      const ox = e._end.x, oy = e._end.y, ed = e._end.dv;
+      const ux = dx/L, uy = dy/L, cdf = ux*ed.y - uy*ed.x, cnf = nx*ed.y - ny*ed.x;
       const end = w => { const t = Math.abs(cdf) > 0.2 ? -w*cnf/cdf : 0; return [ox + nx*w + ux*t, oy + ny*w + uy*t]; };   // (side line o + n w + u t meets the block's edge)
       for(const [w, c] of [[hw, M.edge], [hw - PARK_PATH.edge, M.top]]){ const Q = Wq([end(w), [b.cx + nx*w, b.cy + ny*w], [b.cx - nx*w, b.cy - ny*w], end(-w)], 0.3);
         if(this.ptsOnScreen(Q)) this.quadOn(g, Q, c); } }
