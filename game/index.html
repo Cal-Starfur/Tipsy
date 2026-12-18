@@ -210895,8 +210895,7 @@ function secShiftGame(cfg, onDone){
       w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
       Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
     return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
-      const SP = cfg.spotsOf ? cfg.spotsOf(cam, f.w, f.h) || c.spots : c.spots;   // (a camera's spots laid in the world: NW_SHIFT.spotsOf)
-      if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = SP.length, A = SP[i % n], B = SP[(i + 1) % n], s = castPx(cam, f, q.kind), t = G.t - q.arr;
+      if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = c.spots[i % n], B = c.spots[(i + 1) % n], s = castPx(cam, f, q.kind), t = G.t - q.arr;
         /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
            popped from one to the other; walked off when he moves on: stepCast) */
         const w1 = walkPts([streetIn(A, f, s, q), A], t, walkV(q), u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
@@ -210904,7 +210903,7 @@ function secShiftGame(cfg, onDone){
         if(t < T1) return { q, sp: A, s, hd: lookRound(w1.hd, w1.over, q), mv: false };
         const w2 = walkPts([A, B], t - T1, walkV(q), u, f);
         return w2.done ? { q, sp: B, s, hd: lookRound(w2.hd, w2.over, q), mv: false } : { q, sp: [w2.sp[0], w2.sp[1], B[2]], s, hd: w2.hd, ph: w2.ph, mv: true }; }
-      const sp = SP[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % SP.length];
+      const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
       return { q, sp, s: castPx(cam, f, q.kind) || f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
   /* THE PIRATES WALK AS THE TOWN'S PEOPLE (Sir, 2026-12-18: "now they are our people they can move around like our people"): on a photographed
      feed a pirate is turned each of the town's 8 ways (hd: 45 degrees a step from the world's +x, 1 toward the eye; the heading off his way on
@@ -211415,13 +211414,13 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'MAIN GATE',     world: { x: 3128, y: -2850, K: 0.6, turn: true }, spotsW: [[3260, -2560], [3250, -2950]],   /* (Sir, 2026-12-18: "we should be seeing out so see if anything is approaching the wall or gate": the perimeter's cameras turned to look out, THE TURNED VIEW) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
-    { name: 'FRONT WALL W',  world: { x: 100, y: -2850, K: 0.6, turn: true }, spotsW: [[-80, -2600], [170, -3010]], scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
-    { name: 'FRONT WALL',    world: { x: 5600, y: -2850, K: 0.6, turn: true }, spotsW: [[5780, -2600], [5520, -3010]], scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
-    { name: 'FRONT WALL E',  world: { x: 7500, y: -2850, K: 0.6, turn: true }, spotsW: [[7340, -2600], [7600, -3010]], scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
-    { name: 'SE CORNER',     world: { x: 8850, y: -2880, K: 0.6, turn: true }, spotsW: [[9080, -2640], [8700, -3010]], scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
-    { name: 'EAST WALL S',   world: { x: 8880, y: -4700, K: 0.6, turn: true }, spotsW: [[9130, -4520], [8720, -4780]], scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
-    { name: 'EAST WALL N',   world: { x: 8880, y: -5800, K: 0.6, turn: true }, spotsW: [[9130, -5640], [8720, -5880]], scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
+    { name: 'MAIN GATE',     world: { x: 3128, y: -3250, K: 0.6, skip: ['Palmline Tower'] },   /* (Sir, 2026-12-18, "this is a bad camera angle": Palmline Tower stands between the town's eye and the gate -- the gate's own camera sees past it) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
+    { name: 'FRONT WALL W',  world: { x: -500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL',    world: { x: 5600, y: -3400, K: 0.6 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
+    { name: 'FRONT WALL E',  world: { x: 7500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
+    { name: 'SE CORNER',     world: { x: 8400, y: -3380, K: 0.6 }, scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
+    { name: 'EAST WALL S',   world: { x: 8400, y: -4700, K: 0.6 }, scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
+    { name: 'EAST WALL N',   world: { x: 8400, y: -5800, K: 0.6 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
     { name: 'FORECOURT',     world: { x: 9120, y: -5960, K: 0.55, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
     { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.62 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
@@ -211429,12 +211428,6 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS,
-  /* (a turned camera's spots laid in the world, spotsW, and put on its feed as its photo puts them: about the photo's middle, half turned,
-     the photo filling the feed (camPaint's cover) -- outside the wall, walking in to it) */
-  spotsOf(k, fw, fh){ const c = NW_SHIFT.cams[k], w = c.world; if(!c.spotsW || !w || !nwCamPhoto(k)) return null;
-    const sc = Math.max(fw/NW_PHOTO.W, fh/NW_PHOTO.H), sg = w.turn ? -1 : 1, z0 = w.z || 0;
-    return c.spotsW.map((p, i) => { const dx = sg*((p[0] - p[1]) - (w.x - w.y))*w.K, dy = sg*((p[0] + p[1]) - (w.x + w.y))/2*w.K;
-      return [0.5 + dx*sc/fw, 0.5 + dy*sc/fh, c.spots[i % c.spots.length][2]]; }); },
   photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
@@ -211517,7 +211510,7 @@ function nwCamPhotos(scene){
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
       let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
-        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true, turn: w.turn }, NW_PHOTO.W*NW_LENS.P, NW_PHOTO.H*NW_LENS.P); } catch(e){} }   // (wider than the feed by the lens's pad: what it tilts and bows in from)
+        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true }, NW_PHOTO.W*NW_LENS.P, NW_PHOTO.H*NW_LENS.P); } catch(e){} }   // (wider than the feed by the lens's pad: what it tilts and bows in from)
       if(inside) scene._inside = inside;
       out[k] = im ? nwNightVision(im) : null; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
@@ -219111,34 +219104,12 @@ class WorldScene extends Phaser.Scene {
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
   W(x, y, z){
-    if(this._turn && !this._bcPainting) return this.Wturn(x, y, z);   // (a camera turned round: TURNED VIEW, Wturn)
     if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
     return { x:(xr - yr)*this.K + this.cx,
              y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy };
-  }
-  /* THE TURNED VIEW (Sir, 2026-12-18: Night Watch's cameras "should be seeing out", from the wall and the gate -- toward the eye, the way
-     the town is never drawn: "we need to build the view from the other directions"). The world turned half round about a point (_turn:
-     cx, cy), for a photo (tpWorldPhoto's pl.turn). Drawn twice: 'rec' finds each queued piece's footprint (the world points it lays, by
-     its place in the sorted queue), 'apply' draws them far to near of the turned eye (the queue backwards), each piece whole and upright,
-     moved so its footprint's middle lands where the turn puts it -- a half turn of a footprint about its own middle is the footprint, so
-     every piece stands where it should and covers what it should; what it shows is its own face (the game draws every piece from its one
-     side). Out of the flush (the queue being built, its culls; the live ground) a point is turned itself; the ground's tiles are turned
-     whole (groundLayer). A cache's paint is never turned (bcPaint draws in its own frame). */
-  Wturn(x, y, z){
-    const T = this._turn; this._turn = null;
-    try {
-      if(T.cur && T.mode === 'rec'){ const r = T.cur; if(x < r.x0) r.x0 = x; if(x > r.x1) r.x1 = x; if(y < r.y0) r.y0 = y; if(y > r.y1) r.y1 = y; r.n++; return this.W(x, y, z); }
-      if(T.cur){ const p = this.W(x, y, z); p.x += T.cur.dx; p.y += T.cur.dy; return p; }
-      return this.W(2*T.cx - x, 2*T.cy - y, z);
-    } finally { this._turn = T; }
-  }
-  turnDelta(r){   // (a piece's move: its footprint's middle to its turned place, on screen)
-    const T = this._turn; if(!r || !r.n) return { dx: 0, dy: 0 };
-    const mx = (r.x0 + r.x1)/2, my = (r.y0 + r.y1)/2; this._turn = null;
-    try { const a = this.W(mx, my, 0), b = this.W(2*T.cx - mx, 2*T.cy - my, 0); return { dx: b.x - a.x, dy: b.y - a.y }; } finally { this._turn = T; }
   }
   /* ================= SCREEN-SPACE REJECTS =================
      cullSpan is a Manhattan RADIUS sized for the worst case a tall body
@@ -220154,7 +220125,7 @@ class WorldScene extends Phaser.Scene {
      over it -- and props are numerous enough that three rays each is
      real frame time for an answer one ray already gives. */
   xrayCoverageAt(bx, by, zh, blocks, lots, wide, needOverride){
-    if(this._photoSkip || this._photoTurn) return 0;   // (a photo with a landmark left out (tpWorldPhoto's pl.skip): the camera sees past it, nothing ghosts)
+    if(this._photoSkip) return 0;   // (a photo with a landmark left out (tpWorldPhoto's pl.skip): the camera sees past it, nothing ghosts)
     const fan = wide ? XRAY.fan : [0];
     const needHits = wide ? (needOverride || XRAY.hits) : 1;
     let hits = 0;
@@ -230538,15 +230509,8 @@ class WorldScene extends Phaser.Scene {
     this.bcFrameBegin();
     this.personVisBegin();                 // who is hidden by what is drawn (PERSON_DRAW)
     this._inWorldFlush = true;             // glowInWorld places light in the order (see there)
-    const _T = this._turn;   // (THE TURNED VIEW: Wturn -- 'rec' measures each piece, 'apply' lays them backwards, each moved whole)
-    /* (a piece known by its depth, what draws it and which of its like it is: the queue is not always the same length draw to draw) */
-    const _tk = _T ? (() => { const seen = new Map(); return worldVQ.map(it => { const k = Math.round(it.depth*8) + '|' + String(it.fn).length; const n = seen.get(k) || 0; seen.set(k, n + 1); return k + '|' + n; }); })() : null;
-    if(_T && _T.mode === 'rec') _T.recs = new Map();
     try {
-    for(let _qi = 0; _qi < worldVQ.length; _qi++){
-      const _ix = _T && _T.mode === 'apply' ? worldVQ.length - 1 - _qi : _qi, item = worldVQ[_ix];
-      if(_T){ if(_T.mode === 'rec'){ _T.cur = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, n: 0 }; _T.recs.set(_tk[_ix], _T.cur); }
-              else { const r = _T.recs && _T.recs.get(_tk[_ix]); if(!r) _T.miss = (_T.miss || 0) + 1; _T.cur = this.turnDelta(r); } }
+    for(const item of worldVQ){
       g = this._segG; this.g = g;          // the segment on top here (see BUILDING CACHE)
       /* armed at his item, and only while his lights are on (night, or the
          garage's preview) -- by day there is no glow to cover */
@@ -230567,7 +230531,7 @@ class WorldScene extends Phaser.Scene {
         try { item.fn(g, t); } finally { this._occSkip = false; }
       } else item.fn(g, t); // layer per item — layerFor/propLayer already split g vs gFront
     }
-    } finally { if(_T) _T.cur = null; this._inWorldFlush = false; if(_occ) this.botOccluderCapture(false); this.personVisEnd(); this.bcFrameEnd(); g = this.gWorld; this.g = g; }
+    } finally { this._inWorldFlush = false; if(_occ) this.botOccluderCapture(false); this.personVisEnd(); this.bcFrameEnd(); g = this.gWorld; this.g = g; }
     /* no roofs pass any more -- they are in worldVQ above, so the sort
        that just ran placed them. Nothing draws after the world. */
 
@@ -254495,7 +254459,7 @@ class WorldScene extends Phaser.Scene {
         if(!_rp._coverAim) camTargetZ += (Math.min(_rp.h || 240, ROOM_FIT.hCap)*0.5)*(1 - f); } }   // (on as much of the walls as the fit counts: ROOM_FIT.hCap)
     /* (the room's own scale at view 2, fitted to the screen -- zoomK: taken up as he is taken in and given back as he comes out) */
     /* (never while the garage is open: its frame owns K -- at a saved view 3 this put the street's 0.30 back every frame, a tiny garage) */
-    if(!this._garage && !this._turn){ const _wk = zoomK(); if(Math.abs(this.K - _wk) > 1e-4) zoomApply(); }   // (not in a turned photo: its zoom is its own -- THE TURNED VIEW, Wturn)
+    if(!this._garage){ const _wk = zoomK(); if(Math.abs(this.K - _wk) > 1e-4) zoomApply(); }
     const camVmul = ((this._slAPI && this._slAPI.SL && this._slAPI.SL.vmul) || 1) * (this._botAboard ? 5 : 1);
     /* EASE PER MILLISECOND, NOT PER FRAME (Sir on-device, 2026-09-17:
        "everything moves while i move", screen recording). The recording
@@ -282646,7 +282610,7 @@ function tpShopPhoto(lib, w, h, zoom){
 const tpWorldPhotoCache = new Map();
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
-  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "") + (pl.turn ? "|turn" : "");
+  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "");
   if(tpWorldPhotoCache.has(key)) return Promise.resolve(tpWorldPhotoCache.get(key));
   if(tpWorldPhotoBusy) return tpWorldPhotoBusy.then(() => tpWorldPhoto(pl, w, h));
   const run = new Promise(resolve => {
@@ -282670,8 +282634,6 @@ function tpWorldPhoto(pl, w, h){
     const restore = () => {
       if(s._photoSkip){ s._photoSkip = null; s._xrayPropCache = xpc; }
       s._photoNoPeople = false;
-      if(s._photoTurn){ s._photoTurn = false; s._xrayPropCache = xpc; }
-      if(s._turn){ s._turn = null; if(s.groundLayer){ s.groundLayer.setRotation(0); s.groundLayer.setPosition(0, 0); } }
       s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K;
       s._frameDt = 0;
       try { s.drawWorld(t); } catch(err){}
@@ -282705,19 +282667,8 @@ function tpWorldPhoto(pl, w, h){
       s._photoNoPeople = !!pl.noPeople;   // (no one drawn: a camera feed's people are its own cast)
       s._photoSkip = pl.skip || null;   // (held till restore: a frame drawn again before the grab keeps it out too) (pl.skip: landmarks left out of the photo -- a camera's own view past a tower that would stand between it and what it watches: Night Watch's main gate)
       if(pl.skip) s._xrayPropCache = new Map();   // (what it sees past the landmark is not kept for the street's own frames: restore puts it back)
-      if(pl.turn){   // (the camera turned half round on its spot: THE TURNED VIEW, Wturn -- measured, then drawn backwards; the ground's tiles turned whole)
-        s._photoTurn = true; s._xrayPropCache = new Map(); s.xrayA = 0;   // (no x-ray: nothing of his stands in a turned camera's way)
-        s._turn = { mode: 'rec', cx: pl.x, cy: pl.y, cur: null, recs: null };
-        const K0 = s.K, X0 = s.camX, Y0 = s.camY, Z0 = s.camZ, again = () => { s.K = K0; s.camX = X0; s.camY = Y0; s.camZ = Z0; s._frameDt = 0; s.drawWorld(t); };   // (each draw from the photo's own camera: a draw eases the camera on)
-        for(let i = 0; i < 3; i++) again();   // (the first draws of a place paint its caches: what it queues settles after)
-        s._turn.mode = 'apply';
-        again();
-        if(s._turn.miss) console.warn('tpWorldPhoto turn: pieces not measured', s._turn.miss);
-        const T = s._turn; s._turn = null; const P = s.W(pl.x, pl.y, 0); s._turn = T;
-        if(s.groundLayer){ s.groundLayer.setRotation(Math.PI); s.groundLayer.setPosition(2*P.x, 2*P.y); }
-      } else
       s.drawWorld(t);
-    } catch(err){ if(pl.turn) console.warn('tpWorldPhoto turn', err); restore(); return resolve(null); }
+    } catch(err){ restore(); return resolve(null); }
     /* THE FRAME IS COPIED, NOT SNAPSHOTTED (Sir, 2026-09-30: "what did we
        do thats creating all of the lag?"). snapshotArea read the pixels
        back, encoded them as a PNG, and decoded that into an Image, all on
