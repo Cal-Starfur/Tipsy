@@ -273074,7 +273074,7 @@ function indYardPaint(S, g, b, tris){
    out. Trucks in at the north gate, back onto the docks from the avenue, out at the south-west gate.
    Drawn as near-square tiles in each building's own frame, each keyed at its own middle (facEntry's way: he sorts right against every
    face), walls only where they turn to the eye (asked of W), the roof after; all cached (bcDraw). */
-const KWB = { inset: 172, tile: 360,
+const KWB = { inset: 172, tile: 360, stall: 120, stallD: 240, aisle: 290,
   east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -860], fc: [-704, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
   west: { dispatch: [36209, 37030], canopy: [37163, 37475], park: [37616, 39727] },
   brick: 0x9a4e3a, brickD: 0x83412f, clad: 0xc9ced3, cladB: 0x7f9bb5, green: 0x7fa08c, roof: 0x9aa3aa, roofD: 0x80888f, trim: 0xd9d2c3,
@@ -273147,12 +273147,46 @@ function kwbLayout(){
     b.dockN = [nx*out, ny*out]; b.docksAt = [];
     for(let i = 0; i < b.docks.n; i++){ const sMid = l*(i + 0.5)/b.docks.n; b.docksAt.push(sMid);
       if(which.includes(i)) L.trailers.push({ x: p[0] + ex*sMid + nx*out*350, y: p[1] + ey*sMid + ny*out*350, ux: nx*out, uy: ny*out, hl: 330, hw: 58 }); } }
-  /* staff cars: nose in along the parking's avenue side */
-  if(park.length > 2){ const k = kwbEdgeNear(park, AV, 600), p = park[k], q = park[(k + 1) % park.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l; let nx = ey, ny = -ex; if(!kwbIn(park, (p[0] + q[0])/2 + nx*60, (p[1] + q[1])/2 + ny*60)){ nx = -nx; ny = -ny; }
-    L.parkRow = { p, ex, ey, nx, ny, l };
-    for(let s2 = 260, i = 0; s2 < l - 260; s2 += 150, i++){ if(i % 3 === 2) continue; const x = p[0] + ex*s2 + nx*260, y = p[1] + ey*s2 + ny*260;
-      if(kwbIn(park, x + nx*120, y + ny*120) && kwbIn(park, x - nx*120, y - ny*120)) L.cars.push({ x, y, fdir: Math.atan2(-ny, -nx)/(Math.PI/2), seed: 4100 + i }); } }
+  /* staff parking (Sir, 2026-12-18: "we need to improve the employe parking"): the lot is a long triangle, so its rows run along its
+     longest side (the avenue's), each shorter as they reach in toward the far corner -- a single row nose in at that side, an aisle, a
+     double row back to back, an aisle, a last row -- their aisles opening onto the drive under the charge canopy; stalls of KWB.stall x
+     KWB.stallD, nose in from their aisle; two accessible bays and their hatched aisle at the head of the double row, nearest Dispatch; lamps
+     on the double row's head line; about seven in ten taken */
+  if(park.length > 2){ const P2 = kwbInset(park, 15), yTop = Math.min(...park.map(p => p[1])) + 20;   /* (the aisles open straight onto the drive under the canopy) */
+    const a0 = park.reduce((m, p) => p[1] - p[0] < m[1] - m[0] ? p : m), a1 = park.reduce((m, p) => p[1] > m[1] ? p : m);   /* (its top-right corner, its foot) */
+    const el = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), e = [(a1[0] - a0[0])/el, (a1[1] - a0[1])/el]; let n = [e[1], -e[0]];
+    const cx = park.reduce((s2, p) => s2 + p[0], 0)/park.length, cy = park.reduce((s2, p) => s2 + p[1], 0)/park.length;
+    if((cx - a0[0])*n[0] + (cy - a0[1])*n[1] < 0) n = [-n[0], -n[1]];
+    const D = KWB.stallD, A = KWB.aisle, W2 = KWB.stall, at = (t, o) => [a0[0] + e[0]*t + n[0]*o, a0[1] + e[1]*t + n[1]*o];
+    /* [head's offset in from the side, s: +1 the body lies further in (nose toward the side), -1 the body lies back toward it] */
+    const rows = [[40, 1], [40 + D + A + D, -1], [40 + D + A + D, 1]];
+    L.pk = { a0, e, n }; L.stalls = []; L.lamps = [];
+    rows.forEach(([hO, sg], r) => { const oA = Math.min(hO, hO + sg*D), oB = Math.max(hO, hO + sg*D); let i = 0;
+      for(let t = 0; t + W2 < el + 400; t += W2){ const cs = [at(t, oA), at(t + W2, oA), at(t + W2, oB), at(t, oB)];
+        if(!cs.every(c => kwbIn(P2, c[0], c[1]) && c[1] > yTop)) continue;
+        L.stalls.push({ r, i: i++, t0: t, t1: t + W2, hO, sg, cs }); } });
+    const h = (i, k) => { const v = Math.sin(i*127.1 + k*311.7)*43758.5453; return v - Math.floor(v); };
+    const kinds = ['car', 'hatch', 'suvsmall', 'suv', 'wagon', 'minivan', 'evhatch', 'crewcab', 'coupe', 'car', 'hatch'];
+    L.stalls.forEach((st, k) => { if(st.r === 1 && st.i < 3) st.acc = st.i === 1 ? 'hatch' : 'bay';
+      const take = st.acc === 'hatch' ? false : st.acc ? st.i === 0 : h(k, 7) < 0.7;
+      const c = at((st.t0 + st.t1)/2, st.hO + st.sg*(D/2 + 4)), nx = -st.sg*n[0], ny = -st.sg*n[1];
+      if(take) L.cars.push({ x: c[0], y: c[1], ux: nx, uy: ny, fdir: Math.atan2(ny, nx)/(Math.PI/2), seed: 4100 + k, kind: kinds[Math.floor(h(k, 11)*kinds.length)] }); });
+    /* the staff's scooters (it is a scooter works): where a row's end is too short for a car, a corral of them nose in, a painted box round it */
+    L.scoots = []; L.corrals = [];
+    rows.forEach(([hO, sg], r) => { const mine = L.stalls.filter(st => st.r === r), oA = Math.min(hO, hO + sg*95), oB = Math.max(hO, hO + sg*95);
+      const tMin = mine.length ? Math.min(...mine.map(st => st.t0)) : el + 400, tMax = mine.length ? Math.max(...mine.map(st => st.t1)) : -1e9;
+      for(const [ta, tb] of [[0, tMin - 20], [tMax + 20, el + 400]]){ let run = null;
+        for(let t = ta; t + 42 <= tb; t += 42){ const cs = [at(t, oA), at(t + 42, oA), at(t + 42, oB), at(t, oB)];
+          if(!cs.every(c => kwbIn(P2, c[0], c[1]) && c[1] > yTop)){ if(run){ L.corrals.push(run); run = null; } continue; }
+          if(!run) run = { r, hO, sg, t0: t, t1: t + 42 }; else run.t1 = t + 42;
+          if(h(Math.round(t), 19 + r) < 0.8){ const c = at(t + 21, hO + sg*48), fx = -sg*n[0], fy = -sg*n[1];
+            L.scoots.push({ x: c[0], y: c[1], th: Math.atan2(fy, fx) - Math.PI/2, seed: 5200 + L.scoots.length }); } }
+        if(run) L.corrals.push(run); } });
+    L.corrals = L.corrals.filter(c => c.t1 - c.t0 >= 126);
+    L.scoots = L.scoots.filter(sc => L.corrals.some(c => { const d = (sc.x - a0[0])*e[0] + (sc.y - a0[1])*e[1]; return d > c.t0 && d < c.t1 && Math.abs(((sc.x - a0[0])*n[0] + (sc.y - a0[1])*n[1]) - (c.hO + c.sg*48)) < 5; }));
+    const mid = L.stalls.filter(st => st.r === 1);
+    for(let i = 4; i < mid.length; i += 5){ const p = at(mid[i].t0, mid[i].hO); L.lamps.push(p); }
+  }
   /* parked trailers in the drop lot, along its length */
   if(dropQ.length > 2){ const k = dropQ.reduce((bk, p, i) => { const q = dropQ[(i + 1) % dropQ.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l > bk[1] ? [i, l] : bk; }, [0, 0])[0];
     const p = dropQ[k], q = dropQ[(k + 1) % dropQ.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l;
@@ -273278,7 +273312,14 @@ function kwbQueue(scene, vq){
       kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl, t.hw, 40, 210, 0xeef0f2, 0xdfe3e6);
       kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl + 0.5, t.hw + 0.5, 150, 175, 0x2e5f9e, false); }) }); });
   L.cars.forEach((c, i) => { if(!scene.visWorldPt(c.x, c.y, 200, 160)) return;
-    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|car|" + i, c.x, c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawCar(gb, 'car', c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { scene._paintIdx = sv; } }) }); });
+    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|car|" + i, c.x, c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawCar(gb, c.kind || 'car', c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { scene._paintIdx = sv; } }) }); });
+  (L.scoots || []).forEach((c, i) => { if(!scene.visWorldPt(c.x, c.y, 80, 80)) return;
+    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|scoot|" + i, c.x, c.y, gb => scene.drawScooterRider(gb, c.x, c.y, 0, c.th, HUMANOID_BUILD, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_FOOT, BRANDS[c.seed % BRANDS.length], 0, 0, null, true, null)) }); });
+  /* the parking's lamps: a concrete base, the pole, a head over each side of the row */
+  (L.lamps || []).forEach(([x, y], i) => { if(!scene.visWorldPt(x, y, 120, 340)) return;
+    vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "kw|lamp|" + i, x, y, gb => { clBox(scene, gb, x, y, 11, 11, 0, 22, 0xb9b4a8);
+      clBox(scene, gb, x, y, 3.5, 3.5, 22, 300, KWB.frame); clBox(scene, gb, x, y, 46, 4, 294, 302, KWB.frame);
+      for(const sx of [-1, 1]){ clBox(scene, gb, x + sx*40, y, 14, 9, 286, 298, 0x3a3f45); const q = scene.W(x + sx*40, y + 9.5, 288); gb.fillStyle(0xfff2c4, 1); gb.fillRect(q.x - 4*scene.K, q.y - 1.2*scene.K, 8*scene.K, 2.4*scene.K); } }) }); });
 }
 SEASON_HOOKS.queue.push(kwbQueue);
 /* solid: the buildings, the link, the tower's legs, the canopy's posts, trailers and cars */
@@ -273290,7 +273331,9 @@ function kwbSolidAt(x, y, R){
   if(inPolyR(L.link.Q, R)) return FU_BLK;
   for(const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if(Math.hypot(x - L.tower[0] - a*90, y - L.tower[1] - b2*90) < R + 12) return FU_BLK;
   for(const t of L.trailers){ const dx = x - t.x, dy = y - t.y, a = dx*t.ux + dy*t.uy, b2 = -dx*t.uy + dy*t.ux; if(Math.abs(a) < t.hl + R && Math.abs(b2) < t.hw + R) return FU_BLK; }
-  for(const c of L.cars) if(Math.hypot(x - c.x, y - c.y) < R + 70) return FU_BLK;
+  for(const c of L.cars){ const dx = x - c.x, dy = y - c.y, ux = c.ux == null ? 1 : c.ux, uy = c.uy || 0;
+    if(Math.abs(dx*ux + dy*uy) < 112 + R && Math.abs(-dx*uy + dy*ux) < 45 + R) return FU_BLK; }
+  for(const [lx, ly] of L.lamps || []) if(Math.hypot(x - lx, y - ly) < R + 11) return FU_BLK;
   return null;
 }
 /* the ground: asphalt for the staff parking and the trailer drop lot, their stall lines; the dock aprons' guide lines */
@@ -273299,7 +273342,24 @@ function kwbGroundPaint(S, g, b){
   const fill = (Q, col) => { if(Q && Q.length > 2) S.quadOn(g, Q.map(p => S.W(p[0], p[1], 0.35)), col, 1); };
   const line = (p, q, col) => { const a = S.W(p[0], p[1], 0.5), c = S.W(q[0], q[1], 0.5); g.lineStyle(Math.max(1, 2*S.K), col, 0.95); g.lineBetween(a.x, a.y, c.x, c.y); };
   const mine = Q => Q && Q.length > 2 && indIn(b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), Q[0][0]*0.999 + Q[1][0]*0.001, Q[0][1]*0.999 + Q[1][1]*0.001);
-  if(mine(L.park)){ fill(L.park, KWB.asph); const R = L.parkRow; if(R) for(let s = 260 - 75; s < R.l - 180; s += 150){ const a = [R.p[0] + R.ex*s + R.nx*40, R.p[1] + R.ey*s + R.ny*40]; line(a, [a[0] + R.nx*440, a[1] + R.ny*440], KWB.paint); } }
+  if(mine(L.park)){ fill(L.park, KWB.asph);
+    const box = (xa, xb, ya, yb, col, a) => S.quadOn(g, [S.W(xa, ya, 0.45), S.W(xb, ya, 0.45), S.W(xb, yb, 0.45), S.W(xa, yb, 0.45)], col, a == null ? 1 : a);
+    const K0 = L.pk, at = K0 ? (t, o) => [K0.a0[0] + K0.e[0]*t + K0.n[0]*o, K0.a0[1] + K0.e[1]*t + K0.n[1]*o] : null;
+    const quad = (Q, col, a) => S.quadOn(g, Q.map(c => S.W(c[0], c[1], 0.45)), col, a == null ? 1 : a), D = KWB.stallD;
+    for(const st of L.stalls || []){
+      /* an accessible bay painted blue, its aisle hatched; the stall's lines at its sides; a wheel stop short of its head */
+      const oT = st.hO + st.sg*D;
+      if(st.acc === 'bay') quad([at(st.t0 + 4, st.hO + st.sg*4), at(st.t1 - 4, st.hO + st.sg*4), at(st.t1 - 4, oT - st.sg*4), at(st.t0 + 4, oT - st.sg*4)], 0x2f6fb5, 0.8);
+      if(st.acc === 'hatch') for(let k = 0; k < 7; k++){ const o = st.hO + st.sg*D*(k + 0.5)/7; line(at(st.t0 + 8, o - st.sg*24), at(st.t1 - 8, o + st.sg*24), KWB.paint); }
+      line(at(st.t0, st.hO), at(st.t0, oT), KWB.paint); line(at(st.t1, st.hO), at(st.t1, oT), KWB.paint);
+      const ow = st.hO + st.sg*28; quad([at(st.t0 + 30, ow - 6), at(st.t1 - 30, ow - 6), at(st.t1 - 30, ow + 6), at(st.t0 + 30, ow + 6)], 0xc9c6bd);
+      if(st.acc === 'bay'){ const c = at((st.t0 + st.t1)/2, st.hO + st.sg*D*0.6), d = S.W(c[0], c[1], 0.5); g.lineStyle(Math.max(1, 2.4*S.K), KWB.paint, 1); g.strokeCircle(d.x, d.y, 14*S.K); } }
+    for(const c of L.corrals || []){ const o1 = c.hO + c.sg*105; quad([at(c.t0, c.hO), at(c.t1, c.hO), at(c.t1, c.hO + c.sg*3), at(c.t0, c.hO + c.sg*3)], KWB.yel);
+      line(at(c.t0, c.hO), at(c.t0, o1), KWB.yel); line(at(c.t1, c.hO), at(c.t1, o1), KWB.yel); line(at(c.t0, o1), at(c.t1, o1), KWB.yel); }
+    /* the head lines down each row; the walk from the canopy to the double row, zebra-striped */
+    const heads = new Map(); for(const st of L.stalls || []){ const k = st.hO + ":" + st.sg, v = heads.get(k) || [st.hO, 1e9, -1e9]; v[1] = Math.min(v[1], st.t0); v[2] = Math.max(v[2], st.t1); heads.set(k, v); }
+    for(const [hO, t0, t1] of heads.values()) line(at(t0, hO), at(t1, hO), KWB.paint);
+    if(L.walk){ const [wx, wy] = L.walk, y0 = Math.min(...L.park.map(p => p[1])); for(let x = wx - 90; x < wx + 90; x += 36) quad([[x, y0 + 20], [x + 20, y0 + 20], [x + 20, wy], [x, wy]], KWB.paint, 0.9); } }
   if(mine(L.drop)) fill(L.drop, KWB.asph);
   if(mine(L.canopy)){ fill(L.canopy, 0xa6aaa9); }
 }

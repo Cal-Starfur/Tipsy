@@ -249,6 +249,11 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   the fleet's charge canopy, staff parking; trailers wait in the drop lot. A building is drawn as tiles of ~360 in its own frame, each
   keyed at its own middle and cached (`kw|<name>|i,j`), its walls only where they turn to the eye (asked of W), its roof a touch over its
   neighbours' (no seams); a sign goes on the longest wall that shows and is not looking at a neighbour, read left to right on screen.
+  Staff parking (Sir, 2026-12-18: "we need to improve the employe parking"): a lot that is a long triangle takes its rows along its
+  longest side, each row shorter toward the far corner, its aisles opening onto the drive under the canopy; stalls 120 x 240 with side
+  lines, head lines and wheel stops, two accessible bays and their hatched aisle at the head of the double row nearest the building, a
+  lamp on the double row's head line, about seven in ten taken (`drawCar`, mixed kinds); a row end too short for a car is a scooter
+  corral boxed in yellow (the game's own scooter, `drawScooterRider` with no rider).
   Solid via `kwbSolidAt`; the parking, drop lot and canopy paving via `kwbGroundPaint`. The Hall's walk-in is still to come: its end
   door faces away from the camera, on a turned frame, and walk-ins are axis-aligned.
 - Check: the plan dumped from above (faces, closed streets, fence, gates: every fence end meets a gate post, no gate on a public sidewalk),
