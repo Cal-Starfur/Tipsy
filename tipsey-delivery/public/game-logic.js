@@ -208752,7 +208752,7 @@ function secT(cx, cy, s, f){ return (u, v) => [cx + u*s*f, cy - v*s]; }
    wrapped below SEC_CAST_DRAW) each part is rounded by its own light -- lit along its top, falling to shade along its underside, the
    light from up and a touch left as the town's is -- over its own colour, clipped to it; a part under SEC_SHADE.min across (an eye, a
    nose, a claw) is left flat. The legs the same along their length (secLeg) */
-const SEC_SHADE = { on: false, min: 4 };
+const SEC_SHADE = { on: false, min: 4, big: 12 };
 function secBlob(x, pts, col){
   const n = pts.length, m = (a, b) => [(a[0] + b[0])/2, (a[1] + b[1])/2], p0 = m(pts[n - 1], pts[0]);
   x.fillStyle = col; x.beginPath(); x.moveTo(p0[0], p0[1]);
@@ -208761,9 +208761,15 @@ function secBlob(x, pts, col){
   if(SEC_SHADE.on){ let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for(const p of pts){ if(p[0] < x0) x0 = p[0]; if(p[0] > x1) x1 = p[0]; if(p[1] < y0) y0 = p[1]; if(p[1] > y1) y1 = p[1]; }
     const w = x1 - x0, h = y1 - y0;
     if(Math.min(w, h) > SEC_SHADE.min){ x.save(); x.clip();
-      const g = x.createLinearGradient(x0 + w*0.42, y0, x0 + w*0.58, y1);
-      g.addColorStop(0, 'rgba(255,255,255,.24)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)');
-      x.fillStyle = g; x.fillRect(x0 - 1, y0 - 1, w + 2, h + 2); x.restore(); } }
+      /* (Sir, 2026-12-18: "they still feel flat": modelled as a rounded form -- a soft light up and left on it, its core falling to shadow
+         round to the underside, its edges turning away from the eye darkened all round, a faint light bounced back up under it) */
+      const R = Math.max(w, h), g = x.createRadialGradient(x0 + w*0.36, y0 + h*0.26, 0, x0 + w*0.42, y0 + h*0.36, R*0.78);
+      g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(0.3, 'rgba(255,255,255,.08)'); g.addColorStop(0.55, 'rgba(0,0,0,0)'); g.addColorStop(0.85, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,.42)');
+      x.fillStyle = g; x.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+      if(Math.min(w, h) > SEC_SHADE.big){ x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = Math.min(w, h)*0.32; x.stroke(); }   // (the turned edge, inside the outline only: clipped; a big part's, not a patch's)
+      const b = x.createLinearGradient(0, y1 - h*0.16, 0, y1); b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(1, 'rgba(255,255,255,.1)');
+      x.fillStyle = b; x.fillRect(x0 - 1, y1 - h*0.16, w + 2, h*0.16 + 1);                          // (the bounce off the ground, along its underside)
+      x.restore(); } }
 }
 function secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, paw){
   const ku = hu + Math.sin(a1)*l1, kv = hv - Math.cos(a1)*l1, fu = ku + Math.sin(a2)*l2, fv = Math.max(0.015, kv - Math.cos(a2)*l2);
@@ -208772,8 +208778,8 @@ function secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, paw){
   x.lineWidth = w*s*1.35; x.beginPath(); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.stroke();      // (the upper bone the thicker)
   x.lineWidth = w*s; x.beginPath(); x.moveTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.stroke();
   if(SEC_SHADE.on && w*s > 2){ const lx = -w*s*0.22;   // (rounded: a lit edge down its front -- the light's side -- the rest falling away)
-    x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = w*s*0.4; x.beginPath(); x.moveTo(A[0] + lx, A[1]); x.lineTo(B[0] + lx, B[1]); x.lineTo(C[0] + lx, C[1]); x.stroke();
-    x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = w*s*0.35; x.beginPath(); x.moveTo(A[0] - lx*1.3, A[1]); x.lineTo(B[0] - lx*1.3, B[1]); x.lineTo(C[0] - lx*1.3, C[1]); x.stroke(); }
+    x.strokeStyle = 'rgba(255,255,255,.26)'; x.lineWidth = w*s*0.36; x.beginPath(); x.moveTo(A[0] + lx, A[1]); x.lineTo(B[0] + lx, B[1]); x.lineTo(C[0] + lx, C[1]); x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = w*s*0.4; x.beginPath(); x.moveTo(A[0] - lx*1.3, A[1]); x.lineTo(B[0] - lx*1.3, B[1]); x.lineTo(C[0] - lx*1.3, C[1]); x.stroke(); }
   if(paw){ const D = T(fu + 0.035, fv - 0.005); x.strokeStyle = paw; x.lineWidth = w*s*0.95; x.beginPath(); x.moveTo(C[0], C[1]); x.lineTo(D[0], D[1]); x.stroke(); }
 }
 /* THE GAIT (Sir, 2026-12-18: "move more like our animals"): a gallop by default -- the legs in their drawer's pairs; SEC_GAIT.mode 'walk'
@@ -208783,8 +208789,8 @@ const SEC_GAIT = { mode: 'gallop' };
 function secBob(){ return SEC_GAIT.mode === 'gallop' ? 1 : SEC_GAIT.mode === 'walk' ? 0.4 : 0; }      // (the body's rise and fall: a gallop's, a walk's small one)
 function secStretch(){ return SEC_GAIT.mode === 'gallop' ? 1 : 0; }                                             // (the gallop's reach and gather: none at a walk)
 for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer']){ const f0 = SEC_CAST_DRAW[k];
-  SEC_CAST_DRAW[k] = (x, cx, cy, s, o) => { const was = SEC_SHADE.on, mn = SEC_SHADE.min; SEC_SHADE.on = !o.dark; SEC_SHADE.min = Math.max(3, s*0.07);
-    try { f0(x, cx, cy, s, o); } finally { SEC_SHADE.on = was; SEC_SHADE.min = mn; } }; }
+  SEC_CAST_DRAW[k] = (x, cx, cy, s, o) => { const was = SEC_SHADE.on, mn = SEC_SHADE.min, bg = SEC_SHADE.big; SEC_SHADE.on = !o.dark; SEC_SHADE.min = Math.max(3, s*0.07); SEC_SHADE.big = s*0.16;
+    try { f0(x, cx, cy, s, o); } finally { SEC_SHADE.on = was; SEC_SHADE.min = mn; SEC_SHADE.big = bg; } }; }
 function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
 function secGait(ph, off, A){ if(SEC_GAIT.mode === 'stand') return 0; return A*(SEC_GAIT.mode === 'walk' ? 0.38 : 0.7)*Math.sin(ph + secGaitOff(off)*Math.PI*2); }
 function secLift(ph, off){ if(SEC_GAIT.mode === 'stand') return 0; return Math.max(0, Math.cos(ph + secGaitOff(off)*Math.PI*2))*(SEC_GAIT.mode === 'walk' ? 0.45 : 1); }
