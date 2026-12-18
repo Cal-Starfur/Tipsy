@@ -208357,7 +208357,7 @@ const SEC_CAST_DRAW = {
      the tail streaming; otherwise the lurk (sat up, crouched, stood), turned to the camera. Built from secBlob (a smooth closed outline),
      secLeg (a two-bone leg) and secFur (a few strokes of the coat), back to front: the far legs and tail, the body, the near legs, the head */
   raccoon(x, cx, cy, s, o){ const P = secPal(o, ['#7d7871', '#4c4844', '#e6e1d8', '#171513', '#a49f97', '#2d2a27']), f = o.f || 1, T = secT(cx, cy, s, f);
-    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.025, st = Math.sin(ph)*0.05;
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = secBob()*Math.sin(ph*2)*0.025, st = secStretch()*Math.sin(ph)*0.05;
       /* the tail out behind, ringed, bobbing */
       secRings(x, T, s, [[-0.36, 0.44 + b], [-0.6, 0.52 + b + Math.sin(ph)*0.05], [-0.8, 0.5 + b + Math.sin(ph - 1)*0.08]], 0.085, 0.06, 6, P[0], P[5], P[3]);
       /* the far legs */
@@ -208401,7 +208401,7 @@ const SEC_CAST_DRAW = {
     if(o.close) secMouth(x, ...T(0, hy - 0.13), s*0.07, s*0.045);
     secEyes(x, ...T(0, hy + 0.015), s*0.1, s*0.026, o, '#ffe9a8'); },
   possum(x, cx, cy, s, o){ const P = secPal(o, ['#9a9792', '#3a3836', '#f1eee8', '#e8a2a8', '#c8c5bf', '#1b1a19', '#75726d']), f = o.f || 1, T = secT(cx, cy, s, f);
-    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.02, st = Math.sin(ph)*0.04;
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = secBob()*Math.sin(ph*2)*0.02, st = secStretch()*Math.sin(ph)*0.04;
       /* the bare pink tail, whipping out behind */
       x.strokeStyle = P[3]; x.lineCap = 'round'; x.lineWidth = s*0.05; x.beginPath(); x.moveTo(...T(-0.4, 0.34 + b));
       x.quadraticCurveTo(...T(-0.7, 0.3 + b + Math.sin(ph)*0.08), ...T(-0.92, 0.38 + b + Math.sin(ph - 1.2)*0.1)); x.stroke();
@@ -208437,7 +208437,7 @@ const SEC_CAST_DRAW = {
     if(o.close) secMouth(x, ...T(0, hy - 0.14), s*0.09, s*0.06);
     secEyes(x, ...T(0, hy + 0.03), s*0.07, s*0.024, o, '#ffb0c0'); },
   coyote(x, cx, cy, s, o){ const P = secPal(o, ['#a08868', '#6a5a46', '#e0d3ba', '#221d17', '#a7825c', '#5a4c3c']), f = o.f || 1, T = secT(cx, cy, s, f);
-    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.03, st = Math.sin(ph)*0.07;
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = secBob()*Math.sin(ph*2)*0.03, st = secStretch()*Math.sin(ph)*0.07;
       /* the bushy tail straight out behind, the black tip */
       secBlob(x, [T(-0.42, 0.64 + b), T(-0.7, 0.66 + b + Math.sin(ph)*0.04), T(-0.98, 0.6 + b + Math.sin(ph - 1)*0.05), T(-0.72, 0.56 + b), T(-0.44, 0.56 + b)], P[0]);
       secBlob(x, [T(-0.86, 0.64 + b + Math.sin(ph - 1)*0.05), T(-0.98, 0.6 + b + Math.sin(ph - 1)*0.05), T(-0.86, 0.57 + b)], P[3]);
@@ -208488,7 +208488,7 @@ const SEC_CAST_DRAW = {
     const stroke = (pts, w, col) => { x.strokeStyle = col; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = Math.max(1, w*s); x.beginPath(); x.moveTo(...T(...pts[0]));
       if(pts.length === 2) x.lineTo(...T(...pts[1]));
       for(let k = 1; k < pts.length - 1; k++){ const a = pts[k], b = pts[k + 1], m = k === pts.length - 2 ? b : [(a[0] + b[0])/2, (a[1] + b[1])/2]; x.quadraticCurveTo(...T(...a), ...T(...m)); } x.stroke(); };
-    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.sin(ph*2)*0.03, st = Math.sin(ph)*0.06, sw = Math.sin(ph - 0.8)*0.06;
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = secBob()*Math.sin(ph*2)*0.03, st = secStretch()*Math.sin(ph)*0.06, sw = Math.sin(ph - 0.8)*0.06;
       /* the tail streaming out behind and up, banded, its tip dark */
       const tl = [[-0.34, 0.5 + b], [-0.52, 0.56 + b + sw*0.5], [-0.66, 0.66 + b + sw], [-0.72, 0.78 + b + sw*1.4]];
       stroke(tl, 0.075, P[0]); for(const k of [0.35, 0.6, 0.85]){ const a = tl[Math.floor(k*3)], c = tl[Math.min(3, Math.floor(k*3) + 1)], u = k*3 % 1, q = [a[0] + (c[0] - a[0])*u, a[1] + (c[1] - a[1])*u];
@@ -208538,11 +208538,13 @@ const SEC_CAST_DRAW = {
   /* THE DEER (Sir, 2026-12-17: "no polastic bag its not look good" -- "lets do deer"): a mule deer down off the hills, side on, stood with its
      head turned to the camera (the big ears out, the eyeshine), or off in long bounds at the floodlight, the white tail up */
   deer(x, cx, cy, s, o){ const P = secPal(o, ['#9a8064', '#6e5a46', '#efe6d6', '#1c1714', '#b89e80', '#5a4a3a', '#d9b8a8']), f = o.f || 1, T = secT(cx, cy, s, f);
-    const run = o.pose === 'run', ph = o.ph || 0, b = run ? Math.sin(ph*2)*0.04 : 0, st = run ? Math.sin(ph)*0.03 : 0;
+    const run = o.pose === 'run', ph = o.ph || 0, b = run ? secBob()*Math.sin(ph*2)*0.04 : 0, st = run ? secStretch()*Math.sin(ph)*0.03 : 0, wk = run && SEC_GAIT.mode !== 'gallop', wa = SEC_GAIT.mode === 'walk' ? 0.32 : 0;
     const leg = (hu, hv, a1, a2, l1, l2, w, col) => secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, null),
       hoof = (hu, hv, a1, a2, l1, l2) => { const ku = hu + Math.sin(a1)*l1, kv = hv - Math.cos(a1)*l1, fu = ku + Math.sin(a2)*l2, fv = Math.max(0.015, kv - Math.cos(a2)*l2); secEll(x, ...T(fu, fv), s*0.028, s*0.02, P[3]); };
     /* the legs' angles: stood, square; bounding, all four out together and gathered under (a mule deer's stot) */
-    const A = run ? [[0.7*Math.sin(ph), 0.4*Math.sin(ph) - 0.2], [0.7*Math.sin(ph + 0.4), 0.4*Math.sin(ph + 0.4) - 0.2], [-0.7*Math.sin(ph) + 0.1, 0.5*Math.sin(ph) + 0.2], [-0.7*Math.sin(ph + 0.4) + 0.1, 0.5*Math.sin(ph + 0.4) + 0.2]]
+    /* (at a walk -- SEC_GAIT -- the diagonal pairs: the near fore with the far hind, then the other two; stood still, square) */
+    const A = wk ? [[wa*Math.sin(ph), -wa*0.6*Math.max(0, Math.cos(ph))], [wa*Math.sin(ph + Math.PI), -wa*0.6*Math.max(0, Math.cos(ph + Math.PI))], [0.12 + wa*Math.sin(ph + Math.PI), -0.1 + wa*0.5*Math.max(0, Math.cos(ph + Math.PI))], [0.12 + wa*Math.sin(ph), -0.1 + wa*0.5*Math.max(0, Math.cos(ph))]]
+      : run ? [[0.7*Math.sin(ph), 0.4*Math.sin(ph) - 0.2], [0.7*Math.sin(ph + 0.4), 0.4*Math.sin(ph + 0.4) - 0.2], [-0.7*Math.sin(ph) + 0.1, 0.5*Math.sin(ph) + 0.2], [-0.7*Math.sin(ph + 0.4) + 0.1, 0.5*Math.sin(ph + 0.4) + 0.2]]
                    : [[0.02, -0.02], [-0.04, 0.0], [0.3, -0.28], [0.22, -0.2]];
     /* the far legs (front, hind), in the darker tone */
     leg(0.22 + st, 0.5 + b, A[1][0], A[1][1], 0.24, 0.25, 0.05, P[5]); hoof(0.22 + st, 0.5 + b, A[1][0], A[1][1], 0.24, 0.25);
@@ -208764,6 +208766,8 @@ function secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, paw){
    the town's dogs' walk -- the diagonal pairs together (each leg's offset taken to the near fore's 0 or the far fore's 0.5), shorter
    strides, the feet lifted less; 'stand' the legs still under it */
 const SEC_GAIT = { mode: 'gallop' };
+function secBob(){ return SEC_GAIT.mode === 'gallop' ? 1 : SEC_GAIT.mode === 'walk' ? 0.4 : 0; }      // (the body's rise and fall: a gallop's, a walk's small one)
+function secStretch(){ return SEC_GAIT.mode === 'gallop' ? 1 : 0; }                                             // (the gallop's reach and gather: none at a walk)
 function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
 function secGait(ph, off, A){ if(SEC_GAIT.mode === 'stand') return 0; return A*(SEC_GAIT.mode === 'walk' ? 0.38 : 0.7)*Math.sin(ph + secGaitOff(off)*Math.PI*2); }
 function secLift(ph, off){ if(SEC_GAIT.mode === 'stand') return 0; return Math.max(0, Math.cos(ph + secGaitOff(off)*Math.PI*2))*(SEC_GAIT.mode === 'walk' ? 0.45 : 1); }
@@ -209127,8 +209131,12 @@ function secShiftGame(cfg, onDone){
        comes round to it (hd 1), the lurk) */
     const way = vx < 0 ? -1 : vx > 0 ? 1 : (q.lastF || 1); if(vx) q.lastF = way;
     if(o.mv || hd !== 1){ SEC_GAIT.mode = o.mv ? (o.run ? 'gallop' : 'walk') : 'stand';
+      /* (side on in the town's projection: the body laid along the way it goes on the ground -- the street's line up the screen -- by a
+         shear about its feet, the legs kept upright, as the town's side views are drawn) */
+      const vv = isoV(hd), slope = vv[0] ? Math.max(-0.5, Math.min(0.5, vv[1]/vv[0])) : 0;
+      x.save(); x.translate(cx, cy); x.transform(1, slope, 0, 1, 0, 0); x.translate(-cx, -cy);
       try { SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, pose: 'run', ph: o.mv ? dist*u/(s*F.stride*(o.run ? 1 : 0.6))*Math.PI*2 : 0, f: way }); }
-      finally { SEC_GAIT.mode = 'gallop'; } }
+      finally { SEC_GAIT.mode = 'gallop'; x.restore(); } }
     else { if(o.close){ x.save(); x.translate(0, -s*0.06); } SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, close: o.close }); if(o.close) x.restore(); } };
   const isoHd = (sx, sy) => { const dx = (sx + 2*sy)/2, dy = (2*sy - sx)/2; return ((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8; };
   const isoV = hd => { const a = hd*Math.PI/4, c = Math.cos(a), sn = Math.sin(a); return [c - sn, (c + sn)/2]; };   // (px a world unit on the feed, over u)
