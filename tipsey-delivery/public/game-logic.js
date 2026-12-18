@@ -1772,6 +1772,25 @@ const CAT_BREEDS = [
   { n: 'kitten', cat: true, size: 0.95, body: 1.05, girth: 0.9, leg: 0.95, head: 0.95, muzzle: 0.2, ear: 'prick', earH: 1.0, tail: 'cat',
     eyeC: 0xd9b440, nose: 0xd98a8a, coats: CAT_COATS }
 ];
+/* THE WILD ONES (Sir, 2026-12-18: "lets redo the critters like the pirates ... i like the way they look but they need to be reworked to fit our
+   actual world"): the night's critters made as the dogs and cats are, by the dog hull, each to its real shoulder height on the breeds' scale
+   (170 cm a person's 110: shoulder = L*(6*leg + 8.6*girth)) -- a coyote (60 cm), a raccoon (30, low and stout, the bandit's mask, the ringed
+   tail), a possum (20, the white face, the bare pink tail), a mule deer (100, the long legs and neck, the big ears, the white tail).
+   Their own options on the hull (each off unless a breed sets it, so no dog or cat changes): neckA / neckH (the head out and up), legR
+   (thin legs), neckR (a slim neck), headC (the head another colour), bandit (the mask across the eyes), earOut / earUp (an ear's set), tail 'ring' (bushy,
+   banded in tailBand) and 'rat' (long, thin, bare, in tailC; tailC also a stub's colour); and P.shine, their eyes lit by the camera */
+const WILD_BREEDS = {
+  coyote: { n: 'coyote', size: 3.43, body: 1.05, girth: 0.85, leg: 1.15, head: 0.6, muzzle: 1.6, ear: 'prick', earH: 0.55, earUp: 0.95, tail: 'low', saddle: 0x6a5a48,
+    coats: [{ n: 'coyote', body: 0x9c8466, dk: 0x6e5c46, chest: 0xd8cbb4, ear: 0x4a3c30 }] },
+  raccoon: { n: 'raccoon', size: 1.6, body: 1.0, girth: 1.3, leg: 0.6, head: 0.95, muzzle: 0.7, ear: 'prick', earH: 0.55, earOut: 0.3, tail: 'ring', tailBand: 0x26262a,
+    bandit: 0x1c1c20, coats: [{ n: 'raccoon', body: 0x7d7f86, dk: 0x55575e, chest: 0xe6e4de, ear: 0xd8d6d0 }] },
+  possum: { n: 'possum', size: 1.3, body: 1.15, girth: 1.05, leg: 0.6, head: 0.85, muzzle: 1.6, ear: 'prick', earH: 0.5, earOut: 0.35, tail: 'rat', tailC: 0xe6b8b0,
+    headC: 0xf0eee8, nose: 0xe39a9a, coats: [{ n: 'possum', body: 0xa8a8ac, dk: 0x7a7a80, chest: 0xeceae4, ear: 0x2a2a2e }] },
+  deer: { n: 'mule deer', size: 4.8, body: 1.1, girth: 0.85, leg: 1.6, legR: 0.5, head: 0.42, muzzle: 1.7, neckA: 1.3, neckH: 1.45, neckR: 0.6, ear: 'prick', earH: 0.7, earOut: 0.75,
+    earUp: 0.35, tail: 'stub', tailC: 0xf2efe8, nose: 0x1c1c20, coats: [{ n: 'mule deer', body: 0x8c7a66, dk: 0x655646, chest: 0xe8e2d6, ear: 0x6e5e4e }] }
+};
+function wildLookOf(kind){ if(kind === 'cat') return catLookOf(24);   // (a grey one)
+  const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
 /* the collar, in the dog's own frame, standing (the leash's end: drawDogPair) */
 function dogCollarAt(look){ const L = look.L, B = look.B; return { a: 6*L*B.body + 1.6*L, h: DOG.legH*L*B.leg + 5*L*B.girth*0.72 + 2.8*L }; }
@@ -209042,17 +209061,17 @@ function secShiftGame(cfg, onDone){
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
-    for(const e of at) if(pirateIso(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
+    for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
       w = walkPts([E, T], G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
       Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
     return at.concat(lens, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
-      if(pirateIso(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = c.spots[i % n], B = c.spots[(i + 1) % n], s = castPx(cam, f, q.kind), t = G.t - q.arr;
+      if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = c.spots[i % n], B = c.spots[(i + 1) % n], s = castPx(cam, f, q.kind), t = G.t - q.arr;
         /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
            popped from one to the other; walked off when he moves on: stepCast) */
-        const w1 = walkPts([streetIn(A, f, s, q), A], t, PIRATE_V, u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
+        const w1 = walkPts([streetIn(A, f, s, q), A], t, walkV(q), u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
         if(!w1.done) return { q, sp: [w1.sp[0], w1.sp[1], A[2]], s, hd: w1.hd, ph: w1.ph, mv: true };
         if(t < T1) return { q, sp: A, s, hd: lookRound(w1.hd, w1.over, q), mv: false };
-        const w2 = walkPts([A, B], t - T1, PIRATE_V, u, f);
+        const w2 = walkPts([A, B], t - T1, walkV(q), u, f);
         return w2.done ? { q, sp: B, s, hd: lookRound(w2.hd, w2.over, q), mv: false } : { q, sp: [w2.sp[0], w2.sp[1], B[2]], s, hd: w2.hd, ph: w2.ph, mv: true }; }
       const sp = c.spots[(i + (G.t - q.arr > q.step[0]*0.6 ? 1 : 0)) % c.spots.length];
       return { q, sp, s: castPx(cam, f, q.kind) || f.h*sp[2]*(SEC_CAST_SIZE[q.kind] || 0.8) }; })); };
@@ -209061,7 +209080,19 @@ function secShiftGame(cfg, onDone){
      the screen, isoHd) and steps with the person drawer's gait (ph: GAIT_PER_UNIT a world unit, so his feet keep to the ground); in along the
      street (its line on every feed: up to the right, STREET), stood looking round, off at a walk or, scared, at a run */
   const PIRATE_V = 115, PIRATE_RUN = 320, STREET = [1, -0.5];
-  const pirateIso = (cam, f, q) => q.kind === 'prank' && !!unitOf(cam, f) && !!(SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs);
+  /* (the critters the same way -- Sir, 2026-12-18, "lets redo the critters like the pirates": the dog hull's wild ones, SEC_ISO_PIC, each at
+     its own pace, a walk and a run in world units a second, its trot's own stride: gait) */
+  const ISO_V = { prank: [PIRATE_V, PIRATE_RUN], raccoon: [55, 260], possum: [40, 190], coyote: [110, 480], cat: [70, 400], deer: [80, 520] };
+  const walkV = q => (ISO_V[q.kind] || ISO_V.prank)[0], runV = q => (ISO_V[q.kind] || ISO_V.prank)[1];
+  const isoPics = q => q.kind === 'prank' ? (SEC_PIRATE_PIC[q.mask] && SEC_PIRATE_PIC[q.mask].iso && SEC_PIRATE_PIC[q.mask].iso.dirs ? SEC_PIRATE_PIC[q.mask].iso : null) : SEC_ISO_PIC[q.kind] || null;
+  const isoOn = (cam, f, q) => !!unitOf(cam, f) && !!isoPics(q);
+  /* one drawn: a pirate by secPiratePic (his size off castPx), a critter at the feed's own scale (u px a world unit over the picture's K);
+     ph in the person's gait, turned to the critter's own stride */
+  const isoDraw = (x, q, cx, cy, s, o, u) => {
+    if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
+    const P = isoPics(q), D = P.dirs[((o.hd == null ? 1 : o.hd) % 8 + 8) % 8], mv = o.mv, k = u/P.K;
+    const pic = mv ? D.walk[Math.floor((((o.ph || 0)*P.gait/GAIT_PER_UNIT)/(Math.PI*2)*D.walk.length % D.walk.length + D.walk.length) % D.walk.length)] : D.stand;
+    x.drawImage(o.lit ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k - (o.close ? s*0.06 : 0), pic.w*k, pic.h*k); };
   const isoHd = (sx, sy) => { const dx = (sx + 2*sy)/2, dy = (2*sy - sx)/2; return ((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8; };
   const isoV = hd => { const a = hd*Math.PI/4, c = Math.cos(a), sn = Math.sin(a); return [c - sn, (c + sn)/2]; };   // (px a world unit on the feed, over u)
   /* where he comes in from: off the nearer side of the feed along the street's line through T (fractions) */
@@ -209124,10 +209155,10 @@ function secShiftGame(cfg, onDone){
       c.next = G.t + rnd(c.step[0], c.step[1])*pace();
       if(!c.rush && Math.random() > keen(c)) continue;
       const was = camOf(c);
-      if(was != null && pirateIso(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
+      if(was != null && isoOn(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
         const onTo = c.route[c.pos + 1] === 'p' && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
         if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
-        else if(me) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
+        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
       c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(was != null && !G.dead[was]) G.ping[was] = G.t; if(now != null && !G.dead[now]) G.ping[now] = G.t;
@@ -209321,7 +209352,8 @@ function secShiftGame(cfg, onDone){
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
-    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
+    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv }, unitOf(G.cam, f))
+      : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
     if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
@@ -209352,12 +209384,12 @@ function secShiftGame(cfg, onDone){
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
-      if(r.kind === 'prank' && pirateIso(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
-        const st = r.walk ? 0 : 0.28, t = G.t - r.t0 - st, V = r.walk ? PIRATE_V : PIRATE_RUN;
-        if(t < 0){ SEC_CAST_DRAW.prank(x, f.x + f.w*r.x, f.y + f.h*r.y, s, { nv: true, lit, mask: r.mask, t: G.t, iso, hd: 1, close: true }); continue; }
+      if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
+        const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
+        if(t < 0){ isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u); continue; }
         const d = t*V*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), cx = f.x + f.w*r.x + v[0]*u*d, cy = f.y + f.h*r.y + v[1]*u*d;
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
-        SEC_CAST_DRAW.prank(x, cx, cy, s, { nv: true, lit, mask: r.mask, t: G.t, iso, hd, mv: true, ph: d*GAIT_PER_UNIT*(r.walk ? 1 : 0.55) }); continue; }
+        isoDraw(x, r, cx, cy, s, { lit, hd, mv: true, ph: d*GAIT_PER_UNIT*(r.walk ? 1 : 0.55) }, u); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
         x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
@@ -209681,7 +209713,13 @@ function nwDayGuardPrep(){
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
-          else { nwPatrolIso(bshots, D); D.busy = false; } };
+          else { nwPatrolIso(bshots, D); critIso(0); } };
+        /* THE CRITTERS AS THE TOWN DRAWS ITS ANIMALS (Sir, 2026-12-18: "lets redo the critters like the pirates"): each by the dog hull
+           (WILD_BREEDS, the cat its own), turned the 8 ways, stood and at the 8 steps of its trot, eyes lit (shine): SEC_ISO_PIC[kind] */
+        const CK = ['raccoon', 'possum', 'coyote', 'cat', 'deer'], cshots = [];
+        const critIso = n => { if(n >= CK.length*72){ CK.forEach((k, i) => nwCritIso(k, cshots.slice(i*72, i*72 + 72), D, 1.3)); D.busy = false; return; }
+          const kind = CK[Math.floor(n/72)], m = n % 72, h = Math.floor(m/9), k = m % 9, look = wildLookOf(kind);
+          shot(0, false, img => { cshots[n] = img; critIso(n + 1); }, g => s.drawDogHull(g, 0, 0, 0, h*Math.PI/4, look, { t: 0, walkPhase: k ? (k - 1)/8*Math.PI*2 : 0, walkAmt: k ? 1 : 0, sit: false, noCollar: true, shine: true }), 0.5, 1.3); };
         one(0, () => botIso(0)); })); }); };
   next(0);
 }
@@ -209723,6 +209761,13 @@ function nwPiratePics(mk, stand, run, build, D){
 /* THE PATROL BOT AS THE TOWN DRAWS IT, for the photographed feeds (Sir, 2026-12-18: "redo it like the pirates"): the game's own patrolbot
    (drawProp, the post's Security skin) in the town's projection, turned each of the 8 ways (h*45 degrees from the world's +x; 1 toward
    the eye), cut and night-visioned as the pirates are: NW_PATROLPIC.iso = { dirs[h], standH } */
+const SEC_ISO_PIC = {};
+function nwCritIso(kind, shots, D, K){
+  const dirs = [], look = wildLookOf(kind);
+  for(let h = 0; h < 8; h++){ const st = nwIsoCut(shots[h*9], D), walk = []; for(let k = 1; k < 9; k++){ const f = nwIsoCut(shots[h*9 + k], D); if(f) walk.push(f); }
+    if(!st) return; dirs.push({ stand: st, walk: walk.length ? walk : [st] }); }
+  SEC_ISO_PIC[kind] = { dirs, K, gait: 0.75/look.L };   // (gait: the trot's radians a world unit, longer strides on a longer animal)
+}
 function nwPatrolIso(shots, D){
   const dirs = shots.map(img => nwIsoCut(img, D)); if(dirs.length < 8 || dirs.some(d => !d)) return;
   NW_PATROLPIC.iso = { dirs, standH: dirs[1].ay };
@@ -245990,10 +246035,10 @@ class WorldScene extends Phaser.Scene {
     const rearH  = sit ? bodyR*0.95 : legH + bodyR*0.72;
     const chestA = (sit ? 4.5*L : 6*L)*B.body;
     const chestH = sit ? legH + chestR*0.85 : legH + bodyR*0.72;
-    const headA  = chestA + (sit ? 3*L : 3.5*L) + jb*0.15;
-    const headH  = chestH + 6.2*L + headR*0.35 + jh;
+    const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
+    const headH  = chestH + 6.2*L*(B.neckH || 1) + headR*0.35 + jh;
     const px = r => r * this.K * 1.12;
-    const legSp = 2.9*L*B.girth, legR = L*(0.85 + 0.3*Math.max(0, B.size - 0.8));
+    const legSp = 2.9*L*B.girth, legR = L*(0.85 + 0.3*Math.max(0, B.size - 0.8))*(B.legR || 1);
 
     /* ---- shadow (scaled by K like every other part; anchored on VIEW 1) ---- */
     const shK = this.K / ZOOM_K[0];
@@ -246022,7 +246067,7 @@ class WorldScene extends Phaser.Scene {
       if(B.pom) sphere([bot[0], bot[1], bot[2] + 1.4*L], 1.75*L, BODY, { K: 5, n: 8 });                                 // the poodle's pom cuffs
       sphere([bot[0] + 0.6*L, bot[1], 0.9*L], 1.5*L, P3(coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });
     };
-    const neck = () => tube([chestA + 1*L, jb*0.3, chestH + 2*L], [headA - 1*L, jb*0.6, headH - headR*0.55], 2.6*L, 2.2*L, BODY);
+    const neck = () => tube([chestA + 1*L, jb*0.3, chestH + 2*L], [headA - 1*L, jb*0.6, headH - headR*0.55], 2.6*L*(B.neckR || 1), 2.2*L*(B.neckR || 1)*(B.neckR ? 0.8 : 1), BODY);   // (neckR: a deer's slim neck)
     const collar = () => {
       const p0 = [chestA + 1.2*L, jb*0.35, chestH + 2.3*L], p1 = [chestA + 2.2*L, jb*0.35, chestH + 3.5*L];
       tube(p0, p1, 2.8*L, 2.7*L, COLLAR, { ring: true, n: 10 });
@@ -246032,7 +246077,8 @@ class WorldScene extends Phaser.Scene {
       const over = [];
       if(B.mask) over.push({ ST: ramp(CHEST), test: n => n[0] > 0.3 && n[2] < 0.45 });                                 // the husky's mask: the face's lower front, white
       if(coat.patch) over.push({ ST: ramp(P3(coat.patch)), test: n => n[1]*blindPatch > 0.45 && n[0] > -0.1 && n[2] > -0.2 });   // the bulldog's eye patch
-      sphere([headA, jb, headH], headR, BODY, { K: 7, n: 12, over });
+      if(B.bandit) over.push({ ST: ramp(P3(B.bandit)), test: n => n[0] > 0.2 && n[2] > -0.2 && n[2] < 0.42 });            // the raccoon's mask, across the eyes
+      sphere([headA, jb, headH], headR, B.headC ? P3(B.headC) : BODY, { K: 7, n: 12, over });
       if(B.pom) sphere([headA - headR*0.2, jb, headH + headR*0.75], headR*0.72, BODY, { K: 5, n: 10 });                 // the poodle's topknot
     };
     const blindPatch = 1;
@@ -246045,7 +246091,7 @@ class WorldScene extends Phaser.Scene {
         sphere([headA - headR*0.45, jb + s*headR*0.95, headH - headR*(len*0.45 - 0.3)], headR*len*0.5, EAR, { ra: 0.5, rb: 0.3, K: 5, n: 8 });
         return;
       }
-      const up = E === 'prick' ? 1.15 : E === 'fold' ? 0.45 : 1, out = E === 'prick' ? 0.12 : E === 'fold' ? 0.25 : 0.32, back = E === 'prick' ? 0.3 : 0.5;
+      const up = B.earUp != null ? B.earUp : E === 'prick' ? 1.15 : E === 'fold' ? 0.45 : 1, out = B.earOut != null ? B.earOut : E === 'prick' ? 0.12 : E === 'fold' ? 0.25 : 0.32, back = E === 'prick' ? 0.3 : 0.5;
       const b1 = [headA - headR*0.15, jb + s*headR*0.35, headH + headR*0.6], b2 = [headA - headR*0.7, jb + s*headR*0.6, headH + headR*0.28];
       const tp = [headA - headR*back, jb + s*(headR*0.85 + earH*out), headH + headR*0.45 + earH*up];
       const th = 0.35*L, off = [0, s*th, 0], T = p => [p[0] + off[0], p[1] + off[1], p[2] + off[2]], U = p => [p[0] - off[0], p[1] - off[1], p[2] - off[2]];
@@ -246071,6 +246117,7 @@ class WorldScene extends Phaser.Scene {
     const eye = s => () => {                      // the eye and its glint
       if(!sees([0.5, s*0.75, 0.2])) return;
       const c = G(headA + headR*0.42, jb + s*headR*0.44, headH + headR*0.12);
+      if(P.shine){ g.fillStyle(0xf6ffe6, 1); g.fillCircle(c.x, c.y, px(headR*0.24)); return; }   // (caught by a camera's light at night: the eyes shine -- WILD_BREEDS)
       if(B.eyeC){ g.fillStyle(B.eyeC, 1); g.fillCircle(c.x, c.y, px(headR*0.22));                    // (a cat's: the iris in colour, a slit)
         g.fillStyle(D.eye, 1); g.fillEllipse(c.x, c.y, px(headR*0.09), px(headR*0.36)); }
       else { g.fillStyle(D.eye, 1); g.fillCircle(c.x, c.y, px(headR*0.21)); }
@@ -246093,7 +246140,16 @@ class WorldScene extends Phaser.Scene {
         const n = 9, len = 10*L;
         for(let i = 0; i <= n; i++){ const u = i/n, up = u < 0.6 ? u*0.8 : 0.48 + (u - 0.6)*2.2;
           pts.push([rearA - 0.4*L - len*(u < 0.75 ? u : 0.75 + (u - 0.75)*0.3), 0.6*L*u, rearH + bodyR*0.1 + up*5.5*L]); rads.push((0.95 - u*0.35)*L); }
-      } else if(T === 'stub'){ sphere([rearA - 1.2*L, 0, rearH + bodyR*0.55], 1.3*L, P3(coat.dk), { K: 4, n: 8 }); return; }
+      } else if(T === 'stub'){ sphere([rearA - 1.2*L, 0, rearH + bodyR*0.55], 1.3*L, P3(B.tailC || coat.dk), { K: 4, n: 8 }); return; }
+      else if(T === 'rat'){                       // a possum's: long, thin and bare, out low and trailing
+        const n = 8, len = 11*L, TC = P3(B.tailC);
+        for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.4*L - len*u, 0.9*L*u, rearH - bodyR*0.1 - u*(rearH - bodyR*0.1 - 1.2*L)*0.85]); rads.push((0.75 - u*0.5)*L); }
+        loft(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; return ring(p, norm(sub(q, o)), rads[i], rads[i], 6); }), TC, { cap1: true }); return; }
+      else if(T === 'ring'){                      // a raccoon's: bushy, out level and drooping, banded dark (its own faces in tailBand)
+        const n = 8, len = 8*L;
+        for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.4*L - len*u, 0.6*L*u, rearH + bodyR*0.1 - u*u*3*L]); rads.push((1.7 + 0.5*Math.sin(u*Math.PI) - u*0.6)*L); }
+        loft(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; return ring(p, norm(sub(q, o)), rads[i], rads[i], 8); }), BODY,
+          { cap1: true, over: [{ ST: ramp(P3(B.tailBand)), test: (nn, k) => k % 2 === 1 || k === n - 1 }] }); return; }
       else {                                      // straight (the lab), low (the shepherd), plume (the golden), pom (the poodle)
         const n = 7, len = T === 'pom' ? 4.5*L : 7*L, rise = T === 'low' ? -4.5*L : T === 'plume' ? 2.5*L : 1.5*L;
         for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.5*L - u*len, 0.8*L*u, rearH + bodyR*0.3 + rise*u]); rads.push(T === 'plume' ? (1.3 + 0.9*Math.sin(u*Math.PI))*L : (1.25 - u*0.6)*L); }
