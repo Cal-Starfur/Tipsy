@@ -162,6 +162,14 @@
   Every point through `W` (no hand projection; maps through `bendXY`); the bend fixed to the world, the camera on his bent place; every
   cull padded by the bend's reach; big pieces laid in small ones; cached pieces painted about their bent anchor; street props moved
   whole, never sheared; a multi-block landmark laid out from its real blocks. Check with no flag and with `?bend=0`.
+- The street plan (Sir, 2026-12-17: "ok lets get it in the game", on by default): the city is no longer one grid. Only the Flats
+  (`SP_LATTICE`: blocks 0-8 each way) keeps the lattice; everywhere else the streets are the plan's graph -- curves, roundabouts,
+  overpasses, blocks of any shape (`docs/kits/streets.md`, SP1-SP17). Past the Flats there are no lattice blocks, nodes or edges
+  (`spCarve`): `grid.blockByIJ`, `blockEdgesOf`, `grid.nodeAt`, an i,j in `HOOD_BLOCK_LANDMARKS` / `HOOD_SHOP_SITES`, and a world
+  point laid against the old grid find nothing or land on a street. Anything new past the Flats is sited on the plan: a block from
+  `plBlocks(P).list`, built along its own frontages (`fr`: `ox, oy, dv, rv, len`), square to its own street, never the world's axes,
+  and clear of road and kerb (`planSurface`). A mission place past the Flats asks the plan, as `fuPlanEdge` does. Check with no flag and with `?streets=0`, screenshotted in the game, not only the map.
+  What stood past the Flats before the plan is listed in streets.md's "Lost to the plan": re-site it there before building on it.
 - Delivery drops in shops (Sir, 2026-11-30: "make a rule not to place props too close to the drop off"; "out of the way and there is plenty
   of space"): a shop's deliveries are handed over on its most open floor, away from the till and its browsers and off the door's lane
   (`shopDropSpot`), the keyholder coming over to meet him side by side. Nothing stands within the mat and 24 more round it

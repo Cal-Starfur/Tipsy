@@ -200,3 +200,20 @@ The street plan and the curved river load in every game; `?streets=0` brings bac
   faces run over it; a seg up a deck carries `ovp` and the walk's `zAt(x, y, s)` gives the deck's height by where the car is along its walk.
   A car on the deck and Tipsey under it (or the reverse) never meet (`ovpApart`).
 - **GPS** (gpsPlanNet): a walk along each deck's middle from the corners at one end to the other's.
+
+## Lost to the plan (audit, 2026-12-18)
+With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
+or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
+- **Kickstand Scooter Co.** (Cratewell Works) -- `HOOD_BLOCK_LANDMARKS` 13,11 / 14,11 / 13,12 / 14,12 (Warehouse Dist.): the hall,
+  Dispatch, Fulfilment and the Yard are gone, plan streets through the lots; its walk-in (`FAC_HALL_IN`) is still defined, its door on nothing.
+- **Sun Deck Airfield, east half** -- Cargo 9,6, East 10,6, Fire Station 10,5, Hangars 9,7 (Hangar 2), South Apron 9,8 (Boardwalk). The
+  terminal side in the Flats (7,6, 8,6, 8,8) stands, its fence ending at bare paving. `AIR`'s runway, cargo, spur, tie-down, fire apron,
+  radar, planes, tugs, windsocks and `AF_CREW` (baggage handler, cargo loader, ramp marshaller) are laid at world points past x 28152.
+  Heart Run, The Getaway and Letters on the Hill use the airfield (Hangar 1 and the Fleet are in the Flats).
+- **Crate Yard Building Site** -- 8,10 (University), the off-road plant's home (`OFF_ROAD`): a plan park block now.
+- **Gantry Cemetery** (`PARK_LANDMARKS` "Gantry Commons", the Undertaker, at 13,14) and **Driftwood Elementary** ("Peddlers Square", the
+  School, at 10,18): the plan names its own parks, so these names are never found and the landmarks never placed (`parkLandmarkIndexOf`).
+- **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.
+- **Not built yet on the plan (stage 6):** its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
+  junctions have no signals or giving way yet.
+- **Tools:** the perf spots `otown` / `otriv` (`tools/perf_check.js`) now frame the plan's streets and park blocks, not the lattice they were set for (the baseline predates it).
