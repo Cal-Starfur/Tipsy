@@ -63134,21 +63134,14 @@ function clFenceSolid(x, y, R){
    missing grass") */
 /* (near: the sides facing the eye at the lawn's edge, a band there lies open to view and read as the fence off its line -- "the fence line is
    off on the near side"; far: the sides facing away set in, the band there half hid behind the pickets) */
-const CL_PFEN = { near: -6, far: -44, step: 10, piece: 64, gap: 76 };
+const CL_PFEN = { near: 5, far: -44, step: 10, piece: 64, gap: 76 };
 function clParkFence(){
   const C = clCar(); if(!C || !C.blk) return null;
   if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
   const b = C.blk, F = CL_PFEN;
-  /* its line: the lawn's real edge -- the sidewalk's inner edge, the kerb loop the plan lays the block from, before it is simplified to
-     the block's outline (up to 24 off it, a band that widened and narrowed along a side: "its still not hitting the edge") -- each point
-     moved in along its own normal, by little on the sides facing the eye and by a band on the far sides */
-  let L = null, bd = Infinity;
-  const SG = scn() && scn().route && scn().route.grid, PL = SG && SG.plan;
-  if(PL) for(const Fc of plFaces(PL).filter(Fc => Fc.length > 2)) for(const K of plKerbLoop(Fc.map(p => [p[0], p[1], p[2] + SIDEWALK_W]))){
-    const pts = K.pts || K; if(!pts || pts.length < 3) continue;
-    let cx = 0, cy = 0; for(const q of pts){ cx += q[0]/pts.length; cy += q[1]/pts.length; }
-    const d = Math.hypot(cx - b.cx, cy - b.cy); if(d < bd){ bd = d; L = pts; } }
-  if(!L || bd > 400) L = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
+  /* its line: the lawn's edge, the block's outline (as planBlockGround lays it), each point moved in along its own normal, by little on
+     the sides facing the eye and by a band on the far sides */
+  const L = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
   const P = L.filter((p, k) => Math.hypot(L[(k + 1) % L.length][0] - p[0], L[(k + 1) % L.length][1] - p[1]) > 0.5), n = P.length;
   let A2 = 0; for(let k = 0; k < n; k++){ const p = P[k], q = P[(k + 1) % n]; A2 += p[0]*q[1] - q[0]*p[1]; }
   const V = [], CN = [];
@@ -231061,7 +231054,7 @@ class WorldScene extends Phaser.Scene {
      daisies and clover, and last the trimmed edge along each side in `edges` (1 x0, 2 x1, 4 y0, 8 y1: a side that meets
      paving) -- a mown lawn's headland lap runs inside those same sides */
   turfFill(g, R, tone, edges = 0){
-    const T = TURF, K = this.K, det = this.grainOn(), hd = tone.mow && edges ? T.head*T2 : 0;
+    const T = TURF, K = this.K, det = this.grainOn() && !R.wclip, hd = tone.mow && edges ? T.head*T2 : 0;
     const i0 = Math.floor(R.x0/T2), i1 = Math.ceil(R.x1/T2) - 1;
     const j0 = Math.floor(R.y0/T2), j1 = Math.ceil(R.y1/T2) - 1;
     const vis = this._turfVis || (this._turfVis = []);
@@ -231077,6 +231070,9 @@ class WorldScene extends Phaser.Scene {
         this.turfPt(Q[0], tx0, ty0); this.turfPt(Q[1], tx1, ty0); this.turfPt(Q[2], tx1, ty1); this.turfPt(Q[3], tx0, ty1);
         if(!this.ptsOnScreen(Q)) continue;
         const wx = (bi + 0.5)*T2;
+        if(R.wclip){ const cp = turfClipTri(tx0, ty0, tx1, ty1, R.wclip); if(!cp) continue;   // (a lawn cut in the world: planBlockGround)
+          if(cp.length){ const head = hd > 0 && (((edges & 1) && wx - R.x0 < hd) || ((edges & 2) && R.x1 - wx < hd) || ((edges & 4) && wy - R.y0 < hd) || ((edges & 8) && R.y1 - wy < hd));
+            this.quadOn(g, cp.map(q => this.turfPt({ x: 0, y: 0 }, q[0], q[1])), this.turfTone(tone, bi, bj, wx, wy, head)); continue; } }
         const head = hd > 0 && (((edges & 1) && wx - R.x0 < hd) || ((edges & 2) && R.x1 - wx < hd) || ((edges & 4) && wy - R.y0 < hd) || ((edges & 8) && R.y1 - wy < hd));
         const col = this.turfTone(tone, bi, bj, wx, wy, head);
         this.quadOn(g, Q, col);
@@ -236456,9 +236452,14 @@ class WorldScene extends Phaser.Scene {
         m = Math.min(m, Math.hypot(dx - e.dv.x*t, dy - e.dv.y*t)); } return m; }; }
     try {
       for(const T of tris){ const Q = T.map(q => this.W(q[0], q[1], 0)); if(!this.ptsOnScreen(Q)) continue;
-        this.drawClip = Q;
+        /* (a lawn's triangle is cut in the WORLD, tile by tile (wclip: turfFill), not as a screen clip: a clip's sides are straight on
+           screen, and THE BEND curves the world, so a side 1300 long clipped as one chord bowed the lawn ~35 out over the sidewalk
+           mid-side -- Ferris Field's fence stood on the bent edge with a band of lawn outside it: "its still not hitting the line", Sir,
+           2026-12-18) */
+        const lawn = b.type === "park" || tone === GRASS;
+        this.drawClip = lawn ? null : Q;
         this.fillBlockInterior(g, { x0: Math.min(T[0][0], T[1][0], T[2][0]), x1: Math.max(T[0][0], T[1][0], T[2][0]),
-                                    y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD }, tone, 0); }
+                                    y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD, wclip: lawn ? T : null }, tone, 0); }
     } finally { this.drawClip = clip0; }
     if(b.type !== "park") return;
     /* its walks: from the middle of each side long enough to be entered, in to the plaza round its centre (if the centre is in it) */
@@ -274937,6 +274938,19 @@ function plTriangles(b){
     if(!cut){ P.splice(0, 1); } }
   if(P.length === 3 && cr(P[0], P[1], P[2]) > 0) out.push([P[0], P[1], P[2]]);
   return (b._tris = out);
+}
+/* a lawn tile x0..x1 by y0..y1 cut to a triangle T in the world (planBlockGround's lawns, turfFill's wclip): [] when the tile is wholly
+   inside (draw it whole), null when nothing of it is, else the piece's corners */
+function turfClipTri(x0, y0, x1, y1, T){
+  const cr = (a, b, p) => (b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0]);
+  const sg = cr(T[0], T[1], T[2]) < 0 ? -1 : 1;
+  let P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], all = true;
+  for(let k = 0; k < 3; k++){ const A = T[k], B = T[(k + 1) % 3], out = [];
+    for(let j = 0; j < P.length; j++){ const p = P[j], q = P[(j + 1) % P.length], sp = sg*cr(A, B, p), sq = sg*cr(A, B, q);
+      if(sp < 0) all = false;
+      if(sp >= 0) out.push(p); if((sp >= 0) !== (sq >= 0)){ const f = sp/(sp - sq); out.push([p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f]); } }
+    P = out; if(P.length < 3) return null; }
+  return all ? [] : P;
 }
 /* THE PLAN'S BUILDINGS, A FIRST TEST (Sir, 2026-12-16: "lets do a test shop and a test house on a curved spot"): a library building
    stands square to ONE frontage -- a straight run of a block's outline -- as a hood shop stands on a lattice edge (the same frame: lab a
