@@ -61355,15 +61355,18 @@ function clFenceSolid(x, y, R){
   return Math.abs(x - B.x) < hw && Math.abs(y - B.y) < hw ? FU_BLK : null;
 }
 /* THE CAROUSEL'S PARK FENCED (Sir, 2026-12-18: "lets fence this park"): on the street plan, Ferris Field ringed by the carousel's own iron
-   fence (clFenPanel, clFenPost) on its stone kerb, along the lawn's edge just in from the sidewalk, mitred round its corners (a post at
+   fence (clFenPanel, clFenPost) on its stone kerb, just inside the lawn's own edge, mitred round its corners (a post at
    each), open where each walk comes in between two stone pillars with gilt balls. Laid as short runs, each its own item keyed at its own
    stretch, cached; solid but for the openings */
-const CL_PFEN = { out: 24, step: 10, piece: 64, gap: 76 };
+/* (out: the fence's line off the park's outline -- a hair inside the lawn's own edge (its ground is clipped to the outline), never out
+   toward the paving: the outline is the kerb loop simplified, up to 24 off the sidewalk's real edge, so a line pushed out stood on the
+   paving along the far sides -- Sir, 2026-12-18: "why do we not have grass to the fence line here?") */
+const CL_PFEN = { out: -6, step: 10, piece: 64, gap: 76 };
 function clParkFence(){
   const C = clCar(); if(!C || !C.blk) return null;
   if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
   const b = C.blk, P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), n = P.length, F = CL_PFEN;
-  /* the outline pushed out to the lawn's real edge: each side along its outward normal, the corners where those lines meet */
+  /* the outline offset by F.out: each side along its outward normal, the corners where those lines meet */
   const side = i => { const a = P[i], q = P[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], l = Math.hypot(dx, dy) || 1; let nx = dy/l, ny = -dx/l;
     const mx = (a[0] + q[0])/2, my = (a[1] + q[1])/2; if((mx - b.cx)*nx + (my - b.cy)*ny < 0){ nx = -nx; ny = -ny; } return { a, dx: dx/l, dy: dy/l, nx, ny }; };
   const S = Array.from({ length: n }, (_, i) => side(i)), V = [];
