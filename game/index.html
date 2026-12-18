@@ -62893,13 +62893,17 @@ function clCar(){
 /* the carousel's ground, kept clear of the park's furniture (a picnic table: parkPathsOf) */
 function clCarKeep(b, x, y){ return b.i === CL.blk[0] && b.j === CL.blk[1] && Math.hypot(x - (b.x0 + 416), y - (b.y0 + 386)) < CL_CAR.Rc + 240; }
 /* ON THE STREET PLAN (on by default since 2026-12-17: Salt Air Park's lattice blocks are gone) -- Sir, 2026-12-18: "put it in the center
-   where the paths merge": Ferris Field, the plan's park nearest where Salt Air Park stood, on its plaza at the block's middle where its
+   where the paths merge": the plan park under CL_PLAN_AT (where it was first built, Ferris Field then), on its plaza at the block's middle where its
    walks meet; its gate to the walk that comes most toward the eye (south or east), its booth beside the gate clear of the other walks,
    and paved (`pave`) out to the fence: the walks run in to it */
+const CL_PLAN_AT = [53250, 4700];   // (the carousel's park on the plan: the block under this point, where its fence, concert and van were built)
 function clCarPlan(g){
   const L = typeof plBlocks === "function" ? plBlocks(g.plan).list : []; if(!L.length) return null;
-  const B0 = g.blocks[0], ox = CL.blk[0]*BLOCK + (B0.x0 - B0.i*BLOCK) + 1500, oy = CL.blk[1]*BLOCK + (B0.y0 - B0.j*BLOCK) + 1500;
-  const pk = L.filter(b => b.park), b = pk.find(q => q.park.name === "Ferris Field") || pk.sort((p, q) => Math.hypot(p.cx - ox, p.cy - oy) - Math.hypot(q.cx - ox, q.cy - oy))[0];
+  /* pinned to its PLACE, never a name: the plan deals its park names (and picks its parks) afresh whenever a kept site cuts in, and keeping the
+     airfield (SP_KEEP) slid the name "Ferris Field" onto a sliver of a park, the band on its sidewalk (Sir, 2026-12-18) */
+  const pk = L.filter(b => b.park), [px, py] = CL_PLAN_AT, in_ = (P, x, y) => { let c = false; for(let i = 0, j = P.length - 1; i < P.length; j = i++) if((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0])*(y - P[i][1])/(P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; },
+        at = pk.find(q => in_(q.poly, px, py));
+  const b = at || pk.sort((p, q) => Math.hypot(p.cx - px, p.cy - py) - Math.hypot(q.cx - px, q.cy - py))[0];
   if(!b) return null;
   /* its walks, picked as planBlockGround picks them (the longest sides first, each at least 1.1 apart round the plaza) */
   const pick = [], walks = [];
