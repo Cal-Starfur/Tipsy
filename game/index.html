@@ -63138,23 +63138,37 @@ const CL_PFEN = { near: -6, far: -44, step: 10, piece: 64, gap: 76 };
 function clParkFence(){
   const C = clCar(); if(!C || !C.blk) return null;
   if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
-  const b = C.blk, P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), n = P.length, F = CL_PFEN;
-  /* the outline offset by its side's out (near or far): each side along its outward normal, the corners where those lines meet */
-  const side = i => { const a = P[i], q = P[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], l = Math.hypot(dx, dy) || 1; let nx = dy/l, ny = -dx/l;
-    const mx = (a[0] + q[0])/2, my = (a[1] + q[1])/2; if((mx - b.cx)*nx + (my - b.cy)*ny < 0){ nx = -nx; ny = -ny; } return { a, dx: dx/l, dy: dy/l, nx, ny, out: nx + ny > 0 ? F.near : F.far }; };
-  const S = Array.from({ length: n }, (_, i) => side(i)), V = [];
-  for(let i = 0; i < n; i++){ const s0 = S[(i + n - 1) % n], s1 = S[i];
-    const p0 = [s0.a[0] + s0.nx*s0.out, s0.a[1] + s0.ny*s0.out], p1 = [s1.a[0] + s1.nx*s1.out, s1.a[1] + s1.ny*s1.out];
-    const den = s0.dx*s1.dy - s0.dy*s1.dx;
-    if(Math.abs(den) < 1e-6){ V.push(p1); continue; }
-    const t = ((p1[0] - p0[0])*s1.dy - (p1[1] - p0[1])*s1.dx)/den; V.push([p0[0] + s0.dx*t, p0[1] + s0.dy*t]); }
+  const b = C.blk, F = CL_PFEN;
+  /* its line: the lawn's real edge -- the sidewalk's inner edge, the kerb loop the plan lays the block from, before it is simplified to
+     the block's outline (up to 24 off it, a band that widened and narrowed along a side: "its still not hitting the edge") -- each point
+     moved in along its own normal, by little on the sides facing the eye and by a band on the far sides */
+  let L = null, bd = Infinity;
+  const SG = scn() && scn().route && scn().route.grid, PL = SG && SG.plan;
+  if(PL) for(const Fc of plFaces(PL).filter(Fc => Fc.length > 2)) for(const K of plKerbLoop(Fc.map(p => [p[0], p[1], p[2] + SIDEWALK_W]))){
+    const pts = K.pts || K; if(!pts || pts.length < 3) continue;
+    let cx = 0, cy = 0; for(const q of pts){ cx += q[0]/pts.length; cy += q[1]/pts.length; }
+    const d = Math.hypot(cx - b.cx, cy - b.cy); if(d < bd){ bd = d; L = pts; } }
+  if(!L || bd > 400) L = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
+  const P = L.filter((p, k) => Math.hypot(L[(k + 1) % L.length][0] - p[0], L[(k + 1) % L.length][1] - p[1]) > 0.5), n = P.length;
+  let A2 = 0; for(let k = 0; k < n; k++){ const p = P[k], q = P[(k + 1) % n]; A2 += p[0]*q[1] - q[0]*p[1]; }
+  const V = [], CN = [];
+  for(let k = 0; k < n; k++){ const a = P[(k - 1 + n) % n], p = P[k], q = P[(k + 1) % n];
+    const e0 = [p[0] - a[0], p[1] - a[1]], e1 = [q[0] - p[0], q[1] - p[1]], l0 = Math.hypot(...e0) || 1, l1 = Math.hypot(...e1) || 1;
+    const n0 = A2 > 0 ? [e0[1]/l0, -e0[0]/l0] : [-e0[1]/l0, e0[0]/l0], n1 = A2 > 0 ? [e1[1]/l1, -e1[0]/l1] : [-e1[1]/l1, e1[0]/l1];   // (outward)
+    let nx = n0[0] + n1[0], ny = n0[1] + n1[1]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const cosT = (e0[0]*e1[0] + e0[1]*e1[1])/(l0*l1), mit = 1/Math.max(0.5, Math.sqrt((1 + cosT)/2));
+    const fct = Math.max(0, Math.min(1, 0.5 + (nx + ny)*0.6)), out = (F.far + (F.near - F.far)*fct)*mit;
+    V.push([p[0] + nx*out, p[1] + ny*out]); CN.push(cosT < 0.94); }
+  { /* (the outward test: the loop's normals must point away from the park's middle) */
+    let s = 0; for(let k = 0; k < n; k++) s += (V[k][0] - P[k][0])*(P[k][0] - b.cx) + (V[k][1] - P[k][1])*(P[k][1] - b.cy);
+    if(s > 0) for(let k = 0; k < n; k++){ V[k] = [2*P[k][0] - V[k][0], 2*P[k][1] - V[k][1]]; } }
   /* the walks' centre lines (clCarPlan's), each an opening where it crosses */
   const open = (x, y) => C.walks.some(w => { const dx = b.cx - w[0], dy = b.cy - w[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - w[0])*dx + (y - w[1])*dy)/L2));
     return Math.hypot(x - w[0] - dx*t, y - w[1] - dy*t) < F.gap; });
   /* round the ring in steps, open or shut; the shut stretches cut into pieces of about F.piece, each a polyline (a corner kept in its piece) */
   const pts = [];
   for(let i = 0; i < n; i++){ const a = V[i], q = V[(i + 1) % n], L = Math.hypot(q[0] - a[0], q[1] - a[1]), m = Math.max(1, Math.round(L/F.step));
-    for(let k = 0; k < m; k++){ const u = k/m, x = a[0] + (q[0] - a[0])*u, y = a[1] + (q[1] - a[1])*u; pts.push({ x, y, corner: k === 0, op: open(x, y) }); } }
+    for(let k = 0; k < m; k++){ const u = k/m, x = a[0] + (q[0] - a[0])*u, y = a[1] + (q[1] - a[1])*u; pts.push({ x, y, corner: k === 0 && CN[i], op: open(x, y) }); } }
   const N = pts.length; let s0 = pts.findIndex(p => p.op); if(s0 < 0) s0 = 0;
   const pieces = [], pillars = [], segs = [];
   let cur = null, len = 0;
