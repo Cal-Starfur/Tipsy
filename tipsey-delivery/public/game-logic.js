@@ -273427,6 +273427,7 @@ function plBlocks(P){
    two landmark blocks counted as taken: the one on a roundabout with the most room and the biggest compact one), each named from the
    hood's own list (a name a lattice park outside the plan already holds is skipped). Only they are parks; every other block the roll
    made a park is housing. The site map (sites3) reads b.park. */
+const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){
   const D = HOUSE_DEPTH, B = BLOCK, RR = B*STREETPLAN.ringR, grid = P._grid;
@@ -273461,6 +273462,10 @@ function plParks(P, list){
     const hd = HOODS.find(q => q.n === h) || {}, names = (hd.parks || []).concat(PLAN_PARKS.extra[h] || []).filter(n => !held.has(n));
     pk.forEach((b, i) => { b.type = "park"; b.park = { name: names[i] || (h + " Park " + (i + 1)), hood: h, n: i + 1 }; });
     for(const b of lm) b.landmark = h; }
+  /* names pinned to a place (PLAN_PARK_PIN): the park under the point takes the name, and whichever park was dealt it takes that park's
+     own, so each stays one of a kind (Sir, 2026-12-18: keeping the airfield re-dealt the names; "name it Ferris Field again") */
+  for(const nm in PLAN_PARK_PIN){ const [x, y] = PLAN_PARK_PIN[nm], at = list.find(b => b.type === "park" && inPoly(b.poly, x, y)); if(!at || at.park.name === nm) continue;
+    const had = list.find(b => b.type === "park" && b.park.name === nm); if(had) had.park.name = at.park.name; at.park.name = nm; }
 }
 /* a block's outline in triangles (ear clipping, on its own winding): each one the convex clip its ground is laid through (planBlockGround) */
 function plTriangles(b){
