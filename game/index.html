@@ -211157,13 +211157,21 @@ function secShiftGame(cfg, onDone){
     const k = G.botCd.findIndex((c, i) => c <= 0 && !G.bots.some(B => B.k === i)); if(k < 0) return;
     G.bots.push({ cam, k, t0: G.t, sir: false, arr: cfg.bot.field }); G.botCd[k] = cfg.bot.cd; sfxSecRadio();
   }
+  /* THE FLOODLIGHT HELD (Sir, 2026-12-18: "when we hit flood light can we hold it on not just a flash?"): on while the button (or F) is
+     held, on the camera being watched -- a strobe as it catches, then steady; whatever comes into it while it's on is scared off too (scare) */
   function flood(){
-    if(G.flashCd > 0 || G.dark > 0 || !G.up || G.dead[G.cam]) return;
-    G.flash = 0.75; G.flashCd = 2.4; G.power -= PW.flash*(1 + (PW.climb || 0)*G.hour); sfxSecFlood();
+    if(G.flood || G.dark > 0 || !G.up || G.dead[G.cam]) return;
+    G.flood = true; G.floodT = G.t; G.floodCam = G.cam; G.flash = 0.75; if(PW) G.power -= PW.flash*(1 + (PW.climb || 0)*G.hour); sfxSecFlood();
+    scare();
+  }
+  function floodOff(){ G.flood = false; }
+  function onKeyUp(e){ if(e.key && e.key.toLowerCase() === 'f') floodOff(); }   // (F let go: the floodlight off)
+  function scare(){
     /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
        each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
     const here = castHere(), f = L.feed;
-    here.forEach(({ q, sp, s }) => { if(!q.flee || q.late) return;
+    const pn = G.pan[G.cam], seen = sp => !lensOn(G.cam) || (sp[0] - pn.x > -0.05 && sp[0] - pn.x < 1.05 && sp[1] - pn.y > -0.05 && sp[1] - pn.y < 1.1);   // (only what the camera's turned on: PANNING)
+    here.forEach(({ q, sp, s }) => { if(!q.flee || q.late || !seen(sp)) return;
       G.runs.push({ kind: q.kind, mask: q.mask, cam: G.cam, x: sp[0], y: sp[1], s: s/f.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
       castReset(q, rnd(q.step[0], q.step[1]) + 3); G.ping[G.cam] = G.t; });
   }
@@ -211242,7 +211250,7 @@ function secShiftGame(cfg, onDone){
   function close(ok){
     if(dead) return;
     dead = true; cancelAnimationFrame(raf); secHum(false);
-    window.removeEventListener('resize', resize); window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', resize); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true);
     wrap.remove(); onDone(!!ok);
   }
   /* ---- a frame ---- */
@@ -211252,7 +211260,8 @@ function secShiftGame(cfg, onDone){
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
-    G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt); G.flashCd = Math.max(0, G.flashCd - dt); for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
+    G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt);
+    if(G.flood){ if(G.cam !== G.floodCam || G.dead[G.cam]) G.flood = false; else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
     G.bots = G.bots.filter(B => G.t - B.t0 <= B.arr + 2.6);   // (a patrol bot back off round the site)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
@@ -211263,9 +211272,9 @@ function secShiftGame(cfg, onDone){
     for(const [i, tx] of (cfg.texts || []).entries()) if(!G.texted[i] && G.hour === tx.hour && G.hourT >= tx.at){ G.texted[i] = true; G.text = { tx, t0: G.t }; secTone('square', 180, 160, 0.09, 0.08); setTimeout(() => secTone('square', 180, 160, 0.09, 0.08), 160); }
     if(G.text && G.t - G.text.t0 > 6) G.text = null;
     if(G.dark <= 0){
-      const use = (PW.base + PW.cams)*(1 + (PW.climb || 0)*G.hour);   // (the generator thirstier by the hour: the drain and a flash dearer)
+      const use = PW ? (PW.base + PW.cams)*(1 + (PW.climb || 0)*G.hour) : 0;   // (the generator thirstier by the hour: the drain and a flash dearer; no cfg.power, no generator)
       G.power -= use*dt;
-      if(G.power <= 0){ G.power = 0; G.dark = 1; G.darkAt = G.t + rnd(5, 11); G.up = false; sfxSecDark(); secHum(false); }
+      if(PW && G.power <= 0){ G.power = 0; G.dark = 1; G.darkAt = G.t + rnd(5, 11); G.up = false; sfxSecDark(); secHum(false); }
       stepCast(dt);
     } else if(G.t > G.darkAt){
       /* dark: the nearest of them comes in */
@@ -211383,7 +211392,7 @@ function secShiftGame(cfg, onDone){
         secEll(x, px, cy - s*0.04*k, s*(0.06 + k*0.04), s*(0.03 + k*0.02), lit ? 'rgba(200,190,170,' + al + ')' : 'rgba(170,220,180,' + al + ')'); }
       SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir, iso }); }
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
-    if(G.flash > 0){ const k = G.flash/0.75, a = k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (the strobe, then the light held: the critters in their colours under it)
+    if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
     x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
@@ -211396,7 +211405,7 @@ function secShiftGame(cfg, onDone){
     x.fillText('CAM ' + (G.cam + 1) + '  ' + c.name, f.x + 14, f.y + 12);
     const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
     if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
-    if(G.st === 'play') btn(x, L.flood, G.flashCd > 0 ? 'FLOODLIGHT…' : 'FLOODLIGHT', G.flash > 0, '#fff3b0', G.flashCd > 0);
+    if(G.st === 'play') btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
     if(cfg.bot && G.st === 'play'){ const here = G.bots.some(B => B.cam === G.cam), ready = G.botCd.filter((c, i) => c <= 0 && !G.bots.some(B => B.k === i)).length,
         soon = Math.min(...G.botCd.filter((c, i) => !G.bots.some(B => B.k === i) || c > 0).map(c => c || cfg.bot.cd));
       btn(x, L.send, here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'BOTS CHARGING ' + Math.ceil(soon) + 's', here, '#7ad0ff', !here && !ready); }
@@ -211432,7 +211441,7 @@ function secShiftGame(cfg, onDone){
       x.globalAlpha = a; x.fillStyle = 'rgba(10,4,4,.78)'; x.fillRect(W*0.2, H*0.36, W*0.6, 96);
       x.textAlign = 'center'; x.fillStyle = '#ff5a3c'; x.font = '900 34px -apple-system,Arial'; x.fillText('CAM ' + (G.smash.cam + 1) + ' WRECKED', W/2, H*0.36 + 14);
       x.fillStyle = '#e8eaef'; x.font = '700 15px -apple-system,Arial'; x.fillText(G.smash.line || '', W/2, H*0.36 + 60); x.globalAlpha = 1; x.textAlign = 'left'; }
-    const p = Math.max(0, Math.ceil(G.power)), bx = W - (W < 560 ? 214 : 250),   // (a phone: in from the ✕, clear of the title and the place)
+    if(PW){ const p = Math.max(0, Math.ceil(G.power)), bx = W - (W < 560 ? 214 : 250),   // (a phone: in from the ✕, clear of the title and the place)
           col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
     /* THE GENERATOR (Sir, 2026-12-17: "get ride of the idea that we are running on tipseys battery that makes no sense"): the post's own
@@ -211440,7 +211449,7 @@ function secShiftGame(cfg, onDone){
     x.strokeStyle = '#9aa3b2'; x.lineWidth = 2; x.strokeRect(bx, 18, 90, 22); x.fillStyle = col; x.fillRect(bx + 3, 21, 84*p/100, 16);
     x.fillStyle = 'rgba(12,15,20,.6)'; for(const tk of [0.25, 0.5, 0.75]) x.fillRect(bx + 3 + 84*tk - 1, 21, 2, 16);
     x.font = '800 11px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText('GENERATOR', bx - 8, 24);
-    const u = usageBars(); for(let k = 0; k < 5; k++){ x.fillStyle = k < u ? (k < 2 ? '#7fe86a' : k < 3 ? '#ffd34a' : '#ff5a3c') : '#2a303b'; x.fillRect(bx + k*18, 46, 14, 8); }
+    const u = usageBars(); for(let k = 0; k < 5; k++){ x.fillStyle = k < u ? (k < 2 ? '#7fe86a' : k < 3 ? '#ffd34a' : '#ff5a3c') : '#2a303b'; x.fillRect(bx + k*18, 46, 14, 8); } }   // (no cfg.power: no generator, no gauge)
     if(G.text){ const u = G.t - G.text.t0, k = Math.min(1, u/0.3, (6 - u)/0.3), w = Math.min(W*0.8, 380), hx = W/2 - w/2, hy = -70 + k*(80 + 70);   // (the phone's message)
       x.globalAlpha = Math.max(0, k); x.fillStyle = 'rgba(30,34,42,.94)'; secRound(x, hx, hy, w, 62, 14); x.fill();
       x.fillStyle = '#5ad06a'; secRound(x, hx + 12, hy + 12, 38, 38, 9); x.fill(); x.fillStyle = '#fff'; x.font = '900 20px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('✉', hx + 31, hy + 32);
@@ -211494,10 +211503,10 @@ function secShiftGame(cfg, onDone){
   const dragMove = p => { if(!drag || drag.cam !== G.cam) return; panTo(G.cam, drag.px - (p.x - drag.x)/L.feed.w, drag.py - (p.y - drag.y)/L.feed.h); };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const p = at(e); if(!dragStart(p)) hit(p, e.pointerId); });
   cv.addEventListener('pointermove', e => { if(drag) dragMove(at(e)); });
-  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { drag = null; });
+  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { drag = null; floodOff(); });   // (the floodlight's off when he lets go)
   cv.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t){ const p = at(t); if(!dragStart(p)) hit(p, 't'); } }, { passive: false });
   cv.addEventListener('touchmove', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t && drag) dragMove(at(t)); }, { passive: false });
-  cv.addEventListener('touchend', () => { drag = null; });
+  cv.addEventListener('touchend', () => { drag = null; floodOff(); });
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
   for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
   /* keys: 1-9, 0, - the cameras, F the floodlight, P the patrol bot */
@@ -211516,6 +211525,7 @@ function secShiftGame(cfg, onDone){
   resize(); title();
   raf = requestAnimationFrame(frame);
   /* (for the checks: the state, and a way to jump the clock) */
+  window.addEventListener('keyup', onKeyUp, true);
   secShiftGame.cur = { G, start, jolt, close, tick, press, L: () => L };
   return wrap;
 }
@@ -211532,16 +211542,16 @@ const NW_PAN = { X: 0.58, Y: 0.2 };
 const NW_LENS = { P: 1.6, B: 0.35, A: 0.6, KX: 0.5, TOP: -0.2 };
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 26,   // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
-  intro: ["Ray's chair till 6 AM. The power's out: the post runs on its generator.",
+  intro: ["Ray's chair till 6 AM.",
           'Movement blinks a camera on the map. Red is trouble.',
           'Critters go for the cameras: FLOODLIGHT them off. Four wrecked and you\'re blind.',
           'The gang is after the porches\' parcels: SEND the PATROL BOT. Three porches hit and the night\'s lost.',
-          'Not every blink is trouble. Every flash burns fuel. Run dry and the post goes dark.'],
+          'Not every blink is trouble. Hold FLOODLIGHT to light a camera up.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
   botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
-  power: { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 },   // (the post's generator: its fuel, what the floodlight burns; climb: thirstier by the hour)
+  power: null,   // (no generator: Sir, 2026-12-18, "lets get rid of the charging idea from the generator we dont need that extra mechanic at all" -- it was { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 })
   rush: 0.05, dwellDrop: 0.08, minDwell: 2.5, botSpare: 2.5, pairFrom: 5,   /* (Sir, 2026-12-17, "make this challenging": the night speeds up; from 3 AM the pirates in pairs.
      Tuned by a simulated player (reacting 1 s / 1.8 s / 3 s late, flashing at some decoys): wins about 9, 4 and 2 nights in 10, lost to the
      battery, the porches and blindness alike) */
