@@ -211276,9 +211276,10 @@ function nwDayGuardPrep(){
           const stepRun = k => { if(k < 4) shot(0, true, img => { if(img) run.push(img); stepRun(k + 1); }, man(Math.PI*0.25, k/4*Math.PI*2, true, true));
             else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); isoRun(0); }, man(-Math.PI*0.25, 0, false)); };
           /* AS THE TOWN DRAWS THEM, for the photographed feeds (Sir, 2026-12-17: "these should be built as our people in game"): the same
-             porch pirate in the town's own projection (pitch 0.5) and in his own clothes -- the hood up, the gaiter, the pack -- no rubber
-             mask: stood turned to the eye, and a run of 4 side on, leftward; kept as SEC_PIRATE_PIC[mk].iso */
-          const UI = L.uniform, iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
+             porch pirate in the town's own projection (pitch 0.5) in his own clothes and pack, his rubber mask and the hood up drawn by the
+             person drawer itself (uniform.rubber, uniform.hoodUp): stood turned to the eye, and a run of 4 side on; kept as SEC_PIRATE_PIC[mk].iso */
+          const UI = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = Object.assign({}, L.hair, { style: 'buzz' });   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
+          const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
           const irun = [];
           const isoRun = k => { if(k < 4) shot(0, true, img => { if(img) irun.push(img); isoRun(k + 1); }, iman(Math.PI*0.25, k/4*Math.PI*2, true), 0.5);
             else shot(0, false, st => { nwPiratePics(mk + '@iso', st, irun, L.build, D); if(SEC_PIRATE_PIC[mk] && SEC_PIRATE_PIC[mk + '@iso']) SEC_PIRATE_PIC[mk].iso = SEC_PIRATE_PIC[mk + '@iso']; one(i + 1, done3); }, iman(-Math.PI*0.25, 0, false), 0.5); };
@@ -238974,6 +238975,26 @@ class WorldScene extends Phaser.Scene {
         wrap(-1.15, 1.15, fz - r*0.62, fz + r*0.06, mk, 0.55);
         wrap(-0.9, 0.9, fz - r*0.3, fz - r*0.25, mkD, 0.75); wrap(-0.9, 0.9, fz - r*0.1, fz - r*0.05, mkD, 0.75);
         for(const sd of [-1, 1]) wrap(sd*1.15, sd*1.55, fz - r*0.05, fz + r*0.02, 0xf2f4f6, 0.4); }
+      /* A RUBBER MASK AND THE HOOD UP (uniform.rubber 'grin' | 'gull', uniform.hoodUp {c, dk}: the Night Watch porch pirates -- Sir, 2026-12-17:
+         "these should be built as our people in game", and then "you lost the face masks and the hoods"). The mask wrapped over the whole face
+         on the head's own surface (wrap: each strip only while it faces the eye), its eye holes, the grin and its rouge, or the gull's grey
+         crown and its beak stood out from the face (only with the face toward the eye); then the hood over it: round the back and sides
+         clear of the head, its crown a dome as a beanie's, the rim over the brow and its shaded inside at the cheeks */
+      if(uniform && uniform.rubber && !RB){ const rk = uniform.rubber, gull = rk === 'gull', hz = z1 - z0, ink = 0x141414;
+        wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, gull ? 0xf4f4f0 : 0xece4d4, 0.7);
+        if(gull) wrap(-1.35, 1.35, z1 - hz*0.34, z1 - hz*0.1, 0xa3a9b2, 0.8);
+        for(const sd of [-1, 1]) wrap(sd*0.24, sd*0.64, fz + r*0.06, fz + r*0.3, ink, 0.85);                    // the eye holes
+        if(!gull){ for(const sd of [-1, 1]) wrap(sd*0.5, sd*0.86, fz - r*0.36, fz - r*0.14, 0xd98a86, 0.8);  // the rouge
+          wrap(-0.78, 0.78, fz - r*0.62, fz - r*0.4, ink, 0.85); wrap(-0.56, 0.56, fz - r*0.56, fz - r*0.47, 0xffffff, 0.9); }   // the grin, its teeth
+        else if(faceB > -0.15){ const hb = r*hy + 0.8, zt = fz + r*0.02, zb = fz - r*0.3, zp = fz - r*0.22, L = r*1.25, w = r*0.24;
+          this.quadOn(g, [G(-w, hb, zb), G(w, hb, zb), G(0, hb + L, zp - 1)], 0xc8961e);                       // the beak's underside
+          this.quadOn(g, [G(-w, hb, zt), G(w, hb, zt), G(w, hb, zb), G(0, hb + L, zp), G(-w, hb, zb)], 0xefbf38);   // its top and sides
+          this.quadOn(g, [G(-1.1, hb + L*0.7, zp + 0.4), G(1.1, hb + L*0.7, zp + 0.4), G(0, hb + L*0.86, zp - 0.6)], 0xc0392b); } }   // the red spot
+      if(uniform && uniform.hoodUp && !RB){ const hu = uniform.hoodUp, hz = z1 - z0, IN = _pdk(hu.c, 0.45);
+        wrap(1.2, Math.PI*2 - 1.2, z0 - r*0.3, z1 + 1.5, hu.c, r*0.2);                                         // its back and sides, close round the head
+        for(const sd of [-1, 1]) wrap(sd*1.02, sd*1.22, z0 - r*0.2, z1 - hz*0.15, IN, r*0.17);                  // its shaded inside, framing the cheeks
+        prism(0, -r*0.1, r*hx*1.12, r*hy*1.1, z0 + hz*0.5, z1 + 3.2, hu, { top: 0.72, n: 12 });              // its crown, round and close
+        wrap(-1.22, 1.22, z1 - hz*0.1, z1 + 0.8, hu.dk, r*0.14); }                                              // its edge, over the brow
       /* A BUCKET HAT (uniform.bucket: William's, clashing with his shirt): a brim sloping down all round, a crown on it with
          its print (bucket.p) patched on round the side toward the eye */
       if(uniform && uniform.bucket){
