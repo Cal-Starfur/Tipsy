@@ -274049,7 +274049,7 @@ const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2
 /* LANDMARK SITES KEPT ON THE LATTICE (Sir, 2026-12-18: "lets go one at a time and place them"): a landmark built on lattice blocks past
    the Flats before the plan went on keeps its own blocks and the streets round them, as a small island the plan is laid round (as it
    meets the Flats: SP10). "i,j" of each block. Kickstand Scooter Co.: the hall, Dispatch, Fulfilment and the Yard (13-14, 11-12). */
-const SP_KEEP = new Set(["13,11","14,11","13,12","14,12"]);
+const SP_KEEP = new Set(["13,11","14,11","13,12","14,12", "9,6","10,6","10,5","9,7","9,8", "8,10"]);
 let _spKeepOff = false;   // (true while streetPlan traces: the plan is laid as if the sites were not there, then cut into it -- spKeepCut)
 function spKeepCell(i, j){ return !_spKeepOff && SP_KEEP.has(i + "," + j); }
 function spLatticeCell(i, j){ return spKeepCell(i, j) || SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
@@ -274632,7 +274632,7 @@ function plCurveS(S, C){
    from that point on), a ring passed round its road's middle. The outer face too: its kerbs are the plan's edge streets' outer sides. */
 function plFaces(P){
   if(P._faces) return P._faces;
-  const E = P.rimGone && P.rimGone.length ? P.edges.concat(P.rimGone) : E, TAU = Math.PI*2, inc = P.nodes.map(() => []), RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR;
+  const E = P.rimGone && P.rimGone.length ? P.edges.concat(P.rimGone) : P.edges, TAU = Math.PI*2, inc = P.nodes.map(() => []), RH = ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR;
   E.forEach((e, k) => { const p = e.pts, m = p.length;
     inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
     inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
