@@ -272170,6 +272170,8 @@ function spKeepCut(nodes, edges, rings){
           if(onSide(G) && onSide([G[0] + t[0]*CORNER, G[1] + t[1]*CORNER]) && onSide([G[0] - t[0]*CORNER, G[1] - t[1]*CORNER])){ F = G; ok = true; break; } }
         if(!ok){ r.drop = true; break; }
         { const ax = alongV ? 1 : 0, d = F[ax] - Math.round(F[ax]); if(Math.abs(d) < 0.05) F[ax] = Math.round(F[ax]) + (d < 0 ? -0.05 : 0.05); }   // (never on a lattice point of the outline, where its rim pieces meet)
+        { const A = [F[0] - n[0]*0.32, F[1] - n[1]*0.32], c0 = atEnd ? r[r.length - 1] : r[0];   // (the last stretch square onto the rim, so its mouth is square on the kept site's street)
+          if(Math.hypot(c0[0] - A[0], c0[1] - A[1]) > 0.06){ if(atEnd) r.push(A); else r.unshift(A); } }
         if(atEnd) r.push(F); else r.unshift(F);
         r[atEnd ? "fB" : "fA"] = { F, alongV, n };
         const key = (alongV ? "u" : "v") + (alongV ? F[0] : F[1]) + ":" + n.join(",");
@@ -272186,7 +272188,7 @@ function spKeepCut(nodes, edges, rings){
     const a = r.fA ? node(r[0][0], r[0][1]) : r.cutA ? node(r[0][0], r[0][1]) : r.a, b = r.fB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.cutB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.b;
     if(a == null || b == null) continue;
     if(r.fA) rimPts.push([r[0], a]); if(r.fB) rimPts.push([r[r.length - 1], b]);
-    if(r.fA) nodes[a].keepT = true; if(r.fB) nodes[b].keepT = true;   // (a T onto the kept site's own street: the lattice paints that street whole -- no junction box or junction wear of the plan's over it)
+    if(r.fA) Object.assign(nodes[a], { keepT: true, keepN: r.fA.n }); if(r.fB) Object.assign(nodes[b], { keepT: true, keepN: r.fB.n });   // (a T onto the kept site's own street: the lattice paints that street whole -- no junction box or junction wear of the plan's over it)
     edges.push(Object.assign({}, r.e, { a, b, pts: r.map(p => [p[0]*B, p[1]*B]) })); }
   /* (the outline as the plan's rim: each unit side between a kept block and the plan, cut at the streets that meet it) */
   const nodeAtP = new Map(), pn = (u, v) => { const k = Math.round(u*1000) + ":" + Math.round(v*1000); let n = nodeAtP.get(k); if(n == null){ n = node(u, v); nodeAtP.set(k, n); } return n; };
@@ -273245,9 +273247,16 @@ function spGroundPaint(S, g, onScreen, cullSpan){
     if(onScreen(Q)) S.quadOn(g, Q, col); };
   const streets = KT.streets.filter(s => nearBB(s.bb)), rings = P.rings.filter(([x, y]) => nearP(x, y, r0));
   /* 1. THE ASPHALT: each street to its half width, a disc at each node (the junction's box), each ring's road */
-  for(const st of streets){ const L = st.C.len;
+  /* (a street onto a kept site's rim stops at that site's own street's edge: its asphalt is the lattice's, painted whole -- spKeepCut) */
+  const keepClip = st => { const e = P.edges[st.k]; return [P.nodes[e.a], P.nodes[e.b]].filter(n => n.keepT && n.keepN).map(n => [n.x, n.y, n.keepN[0], n.keepN[1]]); };
+  const clipHP = (pts, H) => { for(const [x, y, nx, ny] of H){ const f = p => (p[0] - x)*nx + (p[1] - y)*ny + RH - 2, out = [];
+      for(let k = 0; k < pts.length; k++){ const p = pts[k], q = pts[(k + 1) % pts.length], fp = f(p), fq = f(q);
+        if(fp <= 0) out.push(p); if((fp < 0) !== (fq < 0) && fp !== fq){ const t = fp/(fp - fq); out.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } }
+      pts = out; if(pts.length < 3) return null; } return pts; };
+  for(const st of streets){ const L = st.C.len, H = keepClip(st);
     for(let s = 0; s < L; s += 160){ const s1 = Math.min(L, s + 160), a = st.C.at(s, -st.w), b = st.C.at(s1, -st.w), c = st.C.at(s1, st.w), e = st.C.at(s, st.w);
-      quad([[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]], d.road); } }
+      const Q = H.length ? clipHP([[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]], H) : [[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]];
+      if(Q) quad(Q, d.road); } }
   P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && !n.keepT && w && nearP(n.x, n.y, 600)) disc(n.x, n.y, w, d.road); });
   for(const [x, y] of rings) disc(x, y, r0, d.road);
   /* 2. ITS WEAR, the Flats' (ROAD_ART): each street's run between its junction boxes, bent along it; each box; each ring */

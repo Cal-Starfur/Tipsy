@@ -207,7 +207,8 @@ lattice, so `spCarve` keeps their blocks, nodes and inner streets and the landma
 (`_spKeepOff`), so the rest of the city is the same plan; only after its cleanup does `spKeepCut` cut the site in: every plan street within
 0.45 of the site is cut back and run straight onto its rim (ends kept 0.4 off its corners and 0.6 apart, the shorter dropped), the rim is
 laid round the site (`kind "rim"`) split at those ends, stubs left hanging are pruned and a roundabout on it removed. A plan street's end on the rim (`keepT`) gets no junction disc or junction
-wear of the plan's: the kept site's own lattice street is painted whole across its mouth (the disc spilled over its kerbs). A border street a
+wear of the plan's: the kept site's own lattice street is painted whole across its mouth (the disc spilled over its kerbs): the street's last 0.32
+block runs square onto the rim and its asphalt is clipped at that street's edge (`ROAD_HALF` off the rim), never laid over it. A border street a
 plan park had swallowed comes back in `spCarve`. Check: the plan's edges more than 2.5 blocks from the site unchanged (dump before and
 after), the follow-up van sites unchanged, each side's junctions screenshotted in game, and `?streets=0` boots.
 
