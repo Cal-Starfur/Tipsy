@@ -210618,13 +210618,15 @@ function secPatrolBot(x, cx, cy, s, o){
   else { x.fillStyle = '#2a3242'; x.fillRect(...T(-0.09, 1.05), s*0.18, s*0.05); }
 }
 /* the parcels on a porch camera's step (cam.porch), n of them, in the feed's night vision (or lit) */
-function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit){
+function secParcels(x, cam, n, fx, fy, fw, fh, lit, unit, lp){
   if(!cam || !cam.porch || !n) return;
   /* (Sir, 2026-12-17: "those packages dont look good at all"): cardboard boxes in the town's own angle -- the top lit, the south face and
      the east face in shade (x runs right and down the screen, y left and down: W), the tape over the top and down the front, a label on
      the east face; a big one on the step, a smaller one stood beside it, drawn back to front */
-  const P = secPal({ lit }, ['#d2a86e', '#ac8150', '#83603a', '#ecdfc0', '#f4f1e6', '#3a2a18', '#c9b48c']), u = unit ? unit*15 : fh*0.05;   // (u: 15 world units on a photographed feed -- the big box 28 wide, 20 high)
-  const px = fx + fw*cam.porch[0], py = fy + fh*cam.porch[1];
+  const P = secPal({ lit }, ['#d2a86e', '#ac8150', '#83603a', '#ecdfc0', '#f4f1e6', '#3a2a18', '#c9b48c']);
+  let u = unit ? unit*15 : fh*0.05;   // (u: 15 world units on a photographed feed -- the big box 28 wide, 20 high)
+  let px = fx + fw*cam.porch[0], py = fy + fh*cam.porch[1];
+  if(lp){ const m = lp(px, py); px = m.x; py = m.y; u *= m.k; }   // (through a feed's lens: secShiftGame's lensMap)
   const box = (cx, cy, a, b, h) => {   // (cx, cy: the box's nearest bottom corner's ... its middle at the ground; a along x, b along y, h up, in u)
     const Q = (X, Y, Z) => [cx + (X - Y)*u, cy + (X + Y)*u*0.5 - Z*u];
     const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
@@ -210828,7 +210830,20 @@ function secShiftGame(cfg, onDone){
     if(feedKey === key + photoKey(k) && feedBg) return feedBg;
     const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    camPaint(x, k, f.w, f.h);
+    if(lensOn(k)){ const P = LZ.P, bw = f.w*P, bh = f.h*P, big = document.createElement('canvas'); big.width = Math.ceil(bw*dpr); big.height = Math.ceil(bh*dpr);
+      const bx = big.getContext('2d'); bx.setTransform(dpr, 0, 0, dpr, 0, 0); camPaint(bx, k, bw, bh);
+      /* (laid through the lens: a mesh, each triangle the big picture's own pixels under an affine map) */
+      const NX = 28, NY = 22, pad = (P - 1)/2, src = (u, v) => { const m = lensM(u, v); return [(m[0] + pad)*f.w*dpr, (m[1] + pad)*f.h*dpr]; };
+      x.fillStyle = '#050806'; x.fillRect(0, 0, f.w, f.h);
+      for(let j = 0; j < NY; j++) for(let i = 0; i < NX; i++){ const u0 = i/NX, u1 = (i + 1)/NX, v0 = j/NY, v1 = (j + 1)/NY;
+        for(const tri of [[[u0, v0], [u1, v0], [u1, v1]], [[u0, v0], [u1, v1], [u0, v1]]]){
+          const d = tri.map(([u, v]) => [u*f.w, v*f.h]), t = tri.map(([u, v]) => src(u, v));
+          const mx = (d[0][0] + d[1][0] + d[2][0])/3, my = (d[0][1] + d[1][1] + d[2][1])/3, g = d.map(q => { const dx = q[0] - mx, dy = q[1] - my, l = Math.hypot(dx, dy) || 1; return [q[0] + dx/l*0.6, q[1] + dy/l*0.6]; });
+          const [[a0, b0], [a1, b1], [a2, b2]] = t, [[x0, y0], [x1, y1], [x2, y2]] = d, den = (a1 - a0)*(b2 - b0) - (a2 - a0)*(b1 - b0); if(Math.abs(den) < 1e-9) continue;
+          const A = ((x1 - x0)*(b2 - b0) - (x2 - x0)*(b1 - b0))/den, C = ((x2 - x0)*(a1 - a0) - (x1 - x0)*(a2 - a0))/den, B = ((y1 - y0)*(b2 - b0) - (y2 - y0)*(b1 - b0))/den, D = ((y2 - y0)*(a1 - a0) - (y1 - y0)*(a2 - a0))/den;
+          x.save(); x.beginPath(); x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.lineTo(g[2][0], g[2][1]); x.closePath(); x.clip();
+          x.transform(A, B, C, D, x0 - A*a0 - C*b0, y0 - B*a0 - D*b0); x.drawImage(big, 0, 0); x.restore(); } } }
+    else camPaint(x, k, f.w, f.h);
     const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
     feedBg = c; feedKey = key + photoKey(k); return c;
   }
@@ -210905,7 +210920,21 @@ function secShiftGame(cfg, onDone){
   const isoOn = (cam, f, q) => !!unitOf(cam, f) && !!isoPics(q);
   /* one drawn: a pirate by secPiratePic (his size off castPx), a critter at the feed's own scale (u px a world unit over the picture's K);
      ph in the person's gait, turned to the critter's own stride */
+  /* THE LENS (cfg.lens): M(u, v) -- a feed point (0..1) to where it came from in the old frame (fractions, past 0..1 into the pad); lensFwd its
+     inverse (a few Newton steps), with how much the lens scales there */
+  const LZ = cfg.lens || null, lensOn = k => !!(LZ && cfg.photo && cfg.photo(k));
+  const lensM = (u, v) => { const ar = L.feed.h/L.feed.w, cu = u - 0.5, cv = (v - 0.5)*ar, sc = (1 + LZ.B*(cu*cu + cv*cv))/(1 + LZ.B*0.25);
+    const u1 = 0.5 + cu*sc, v1 = 0.5 + (v - 0.5)*sc;
+    return [0.5 + (u1 - 0.5)*(1 + LZ.KX*(1 - v1)), LZ.TOP + (1 - LZ.TOP)*(1 + LZ.A)*v1/(1 + LZ.A*v1)]; };
+  const lensFwd = (xo, yo) => { let u = Math.max(-0.2, Math.min(1.2, xo)), v = Math.max(-0.2, Math.min(1.2, yo)), J = [1, 0, 0, 1];
+    for(let it = 0; it < 7; it++){ const m = lensM(u, v), h = 1e-3, mu = lensM(u + h, v), mv = lensM(u, v + h);
+      J = [(mu[0] - m[0])/h, (mv[0] - m[0])/h, (mu[1] - m[1])/h, (mv[1] - m[1])/h];
+      const det = J[0]*J[3] - J[1]*J[2] || 1e-9, ex = m[0] - xo, ey = m[1] - yo;
+      u -= ( J[3]*ex - J[1]*ey)/det; v -= (-J[2]*ex + J[0]*ey)/det; }
+    return { u, v, k: 1/Math.sqrt(Math.abs(J[0]*J[3] - J[1]*J[2]) || 1) }; };
+  let lensMap = null;   // (set while a lensed feed is drawn: feed px -> where the lens shows it, and its scale)
   const isoDraw = (x, q, cx, cy, s, o, u) => {
+    if(lensMap){ const m = lensMap(cx, cy); cx = m.x; cy = m.y; s *= m.k; if(u) u *= m.k; }
     if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
     const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;
     /* (moving: side on the way it goes, at a walk (the dogs' diagonal pairs, its stride off the ground covered so the feet keep to it) or,
@@ -211145,7 +211174,7 @@ function secShiftGame(cfg, onDone){
      camera (cfg.dawnCam) the picture warms to day colour, the gang's two masks dropped by the post's step, and the day guard walks up the
      drive to the door (Sir, 2026-12-16, the day guard and the masks; moved here from the room, 2026-12-17) */
   function drawCamsOff(x){
-    const f = L.feed;
+    const f = L.feed; lensMap = null;
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
     if(G.dawn != null){
@@ -211173,12 +211202,13 @@ function secShiftGame(cfg, onDone){
   function drawCams(x){
     if(G.dawn != null || G.dark > 0){ drawCamsOff(x); return; }
     const f = L.feed, c = CAMS[G.cam];
+    lensMap = lensOn(G.cam) ? (px, py) => { const r = lensFwd((px - f.x)/f.w, (py - f.y)/f.h); return { x: f.x + r.u*f.w, y: f.y + r.v*f.h, k: r.k }; } : null;
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
     const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from) && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
-    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
+    secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
     castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv }, unitOf(G.cam, f))
       : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens, hd, ph, mv }));
@@ -211194,7 +211224,8 @@ function secShiftGame(cfg, onDone){
         const inK = Math.min(1, (u - (A - 1.6))/1.6), outK = Math.min(1, Math.max(0, (u - A - 1.8)/1.4));
         const P = outK > 0 ? [T[0] + (X[0] - T[0])*ease(outK), T[1] + (X[1] - T[1])*ease(outK)] : [E[0] + (T[0] - E[0])*ease(inK), E[1] + (T[1] - E[1])*ease(inK)];
         const hd = outK > 0 ? isoHd((X[0] - T[0])*f.w, (X[1] - T[1])*f.h) : inK < 1 ? isoHd((T[0] - E[0])*f.w, (T[1] - E[1])*f.h) : 1;
-        const pic = NW_PATROLPIC.iso.dirs[hd], k = sb/NW_PATROLPIC.iso.standH, cx = f.x + f.w*P[0], cy = f.y + f.h*P[1];
+        const lm = lensMap ? lensMap(f.x + f.w*P[0], f.y + f.h*P[1]) : { x: f.x + f.w*P[0], y: f.y + f.h*P[1], k: 1 }, sb2 = sb*lm.k;
+        const pic = NW_PATROLPIC.iso.dirs[hd], k = sb2/NW_PATROLPIC.iso.standH, cx = lm.x, cy = lm.y;
         x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
         if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
           const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
@@ -211358,6 +211389,12 @@ function secShiftGame(cfg, onDone){
 }
 /* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the porch pirates (the gang working Sierra Vista) from one
    and three; Ray's text at three (texts); at six the dawn (secShiftGame's won) */
+/* THE FEEDS' LENS (Sir, 2026-12-18: "the camera angles are to high there is no way these critters or people could get after the cameras
+   like this" -- no 3D: "is there any other way of using a new camera with out the 3d"): the town's own photo, taken wider (P), tilted as a
+   camera on a post sees the ground (the far edge narrower, the far rows closer together: A, KX, the top reaching TOP up the old frame) and
+   bowed out as a wide security lens (B); laid once per camera (secShiftGame's feedFor). The cast is not bent with it: each is drawn upright
+   where the lens puts its feet, sized by the lens there (lensMap) */
+const NW_LENS = { P: 1.6, B: 0.35, A: 0.6, KX: 0.5, TOP: -0.2 };
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 26,   // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ["Ray's chair till 6 AM. The power's out: the post runs on its generator.",
@@ -211390,6 +211427,7 @@ const NW_SHIFT = {
     { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.62 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
+  lens: NW_LENS,
   photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
@@ -211472,7 +211510,7 @@ function nwCamPhotos(scene){
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
       let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
-        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){} }
+        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip }, NW_PHOTO.W*NW_LENS.P, NW_PHOTO.H*NW_LENS.P); } catch(e){} }   // (wider than the feed by the lens's pad: what it tilts and bows in from)
       if(inside) scene._inside = inside;
       out[k] = im ? nwNightVision(im) : null; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
