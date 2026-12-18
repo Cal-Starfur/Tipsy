@@ -60981,7 +60981,8 @@ function clLeadWay(){
    quarter of the lawn between the gate's walk and the next one round (the one without the booth), out along its middle: the band in a
    shallow arc turned out to the lawn, the leader before them turned to them, conducting; the audience on picnic blankets further out,
    two rows, sat facing the band. Every place kept off the walks, the carousel's fence and the lawn's edge. */
-const CL_CON = { band: 600, arc: [-135, -45, 45, 135], cond: 120, rows: [[360, [-250, 0, 250]], [580, [-130, 130]]], blanket: [96, 110] };
+const CL_CON = { band: 600, arc: [-135, -45, 45, 135], cond: 120, rows: [[360, [-250, 0, 250]], [580, [-130, 130]]], blanket: [96, 110],
+                 more: { r: [380, 560, 740, 920, 1100, 1280], n: 12, step: 0.42, gap: 235, max: 20 } };
 function clConcert(){
   if(clConcert.c !== undefined) return clConcert.c;
   const C = clCar(), S = clPlanSite(); if(!C || !C.blk || !S) return (clConcert.c = null);
@@ -60999,13 +61000,23 @@ function clConcert(){
       t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/L2)); d = Math.min(d, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return d; };
   const walkD = (x, y) => Math.min(...C.walks.map(w => { const dx = w[0] - C.x, dy = w[1] - C.y, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - C.x)*dx + (y - C.y)*dy)/L2));
     return Math.hypot(x - C.x - dx*t, y - C.y - dy*t); }));
-  const ok = (q, r) => edgeD(q.x, q.y) > r + 40 && walkD(q.x, q.y) > r + PARK_PATH.hw + 20 && Math.hypot(q.x - C.x, q.y - C.y) > CL_FEN.R + r + 30;
+  const inB = (x, y) => { let c = false; for(let k = 0, j = P.length - 1; k < P.length; j = k++){ const p = P[k], q = P[j];
+      if((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0])*(y - p[1])/(q[1] - p[1]) + p[0]) c = !c; } return c; };
+  const ok = (q, r) => inB(q.x, q.y) && edgeD(q.x, q.y) > r + 40 && walkD(q.x, q.y) > r + PARK_PATH.hw + 20 && Math.hypot(q.x - C.x, q.y - C.y) > CL_FEN.R + r + 30;
   /* the band (the leader first, as the kit's taker), each a little forward toward the arc's ends */
   const holds = ['trumpet', 'trombone', 'clarinet', 'snare'];
   const band = [Object.assign(at(F.band + F.cond, 0), { hold: null, th: th + Math.PI, lead: true })]
     .concat(F.arc.map((l, k) => Object.assign(at(F.band + Math.abs(l)*0.22 - (holds[k] === 'snare' ? 0 : 0), l), { hold: holds[k], th })));
   const blankets = [];
   for(const [t, ls] of F.rows) for(const l of ls){ const q = at(F.band + t, l); if(ok(q, F.blanket[1])) blankets.push(Object.assign(q, { th: th + Math.PI, n: blankets.length, seed: (0x7a40 + blankets.length*977) >>> 0 })); }
+  /* and more round them, out on the lawn either side and across the walk (Sir, 2026-12-18: "lets add some more here"): rings about the
+     band, each blanket turned to the band, kept apart and off the walks */
+  const Bc = at(F.band, 0);
+  for(const R of F.more.r) for(let k = -F.more.n; k <= F.more.n; k++){ if(blankets.length >= F.more.max) break;
+    const a = th + k*F.more.step*500/R, q = { x: Bc.x + Math.cos(a)*R, y: Bc.y + Math.sin(a)*R };
+    const bo = { x: C.x + Math.cos(C.bt)*CL_FEN.booth.r, y: C.y + Math.sin(C.bt)*CL_FEN.booth.r };   // (and clear of the ticket booth)
+    if(!ok(q, F.blanket[1]) || Math.hypot(q.x - bo.x, q.y - bo.y) < 260 || blankets.some(B => Math.hypot(B.x - q.x, B.y - q.y) < F.more.gap)) continue;
+    blankets.push(Object.assign(q, { th: Math.atan2(Bc.y - q.y, Bc.x - q.x), n: blankets.length, seed: (0x7a40 + blankets.length*977) >>> 0 })); }
   /* where the leader joins the gate's walk on his way out to him (square across to it from where he stands) */
   const g = C.walks[C.walks.findIndex(w => wd(Math.atan2(w[1] - C.y, w[0] - C.x), C.ga) < 0.01)] || [S.gap.x, S.gap.y];
   const gx = g[0] - C.x, gy = g[1] - C.y, gl = Math.hypot(gx, gy) || 1, tt = ((band[0].x - C.x)*gx + (band[0].y - C.y)*gy)/gl;
