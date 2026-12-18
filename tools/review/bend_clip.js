@@ -6,7 +6,8 @@
    sidewalk mid-side, and the fence, laid along the real (bent) edge, looked off its line however it was moved.
    The game plays as usual (bend on, the default); every quadOn under a drawClip is watched, and a clip whose corners came from W
    (they carry _wx/_wy) with a side longer than BD4's 420 in the world is reported, per call site, with how long and where.
-   node tools/review/bend_clip.js [--step 3000] [--wait 400] [--area x0,y0,x1,y1] [--rev <git ref>]
+   node tools/review/bend_clip.js [--per 6] [--wait 400] [--area x0,y0,x1,y1 [--step 3000]] [--rev <git ref>]
+     default: --per blocks of each kind of the plan's blocks, spread across the city (a couple of minutes)
    Exit 1 on any finding. */
 const H = require('./harness.js');
 const args = process.argv.slice(2), arg = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d;
@@ -29,8 +30,13 @@ const STEP = +arg('--step', 3000), WAIT = +arg('--wait', 400), LIM = 420;
           e.n++; e.max = Math.max(e.max, Math.round(m)); } }
       return Q0.call(this, g, pts, ...a); };
   }, LIM);
-  const stops = [];
-  for(let y = area[1]; y <= area[3]; y += STEP) for(let x = area[0]; x <= area[2]; x += STEP) stops.push([x, y]);
+  /* where to stand: by default one stop per kind of plan block's ground (a park, a shops' yard, a housing block), the first few of
+     each across the city -- every outline is laid by the same code, so a handful of each finds a site; --area grids an area instead */
+  let stops = [];
+  if(arg('--area', null)) for(let y = area[1]; y <= area[3]; y += STEP) for(let x = area[0]; x <= area[2]; x += STEP) stops.push([x, y]);
+  else stops = await h.page.evaluate((n) => { const L = plBlocks(game.scene.getScene('world').route.grid.plan).list, by = {};
+    for(const b of L){ const k = b.type || 'other'; (by[k] = by[k] || []).push(b); }
+    return Object.values(by).flatMap(A => A.filter((b, i) => i % Math.max(1, Math.floor(A.length/n)) === 0).slice(0, n).map(b => [b.cx, b.cy])); }, +arg('--per', 6));
   await h.page.evaluate(() => zoomSet(3));
   for(let i = 0; i < stops.length; i++){
     await h.page.evaluate(([x, y]) => { try { owStandUpAt(game.scene.getScene('world'), x, y, Math.PI); } catch(e){} }, stops[i]);

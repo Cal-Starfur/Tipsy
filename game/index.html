@@ -62717,6 +62717,8 @@ MISSIONS['pier-light'] = { name: 'Pier Light', giver: 'the harbour master, Pelic
    Sunset Salute's does. */
 const CL = { blk: [16, 1], edge: 3, seeds: { lead: 0x7a35, band: [0x7a36, 0x7a37, 0x7a38, 0x7a39] } };
 const CL_LIFE = { show: null, play: null, t: 0, tuneT: 0 };   // (null till the first look: set at once)
+/* the park the band plays (Ferris Field on the street plan, Salt Air Park on the old grid) */
+function clPark(){ const C = clCar(); return C && C.blk && C.blk.park && C.blk.park.name || 'Salt Air Park'; }
 function clSite(){ const C = clCar(); return C && C.pave ? clPlanSite() : fuKerbSite(CL.blk, CL.edge); }
 /* ON THE STREET PLAN (Sir, 2026-12-18: "lets fix them yes" -- the van and the band were left where Salt Air Park's block stood, off
    any block): with the carousel at Ferris Field (clCarPlan), the van stands at the kerb of the side its gate's walk comes out to, a
@@ -63301,8 +63303,8 @@ function clParkFenceSolid(x, y, R){
   return null;
 }
 FU_DEFS['carousel-lights'] = {
-  name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", destName: "The band, Salt Air Park",
-  askLine: "The band's playing Salt Air Park at dusk. They left without their music.", askBtn: "I'll take it.",
+  name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", get destName(){ return "The band, " + clPark(); },
+  get askLine(){ return "The band's playing " + clPark() + " at dusk. They left without their music."; }, askBtn: "I'll take it.",
   goLine: "Mind the pages. They're in order.", goBtn: "Will do.",
   doneLine: "Our music! Places, everyone.", doneBtn: "Play on!",
   spillToast: "The music went over. Walt has the band's spare copies.",
@@ -63314,19 +63316,19 @@ FU_DEFS['carousel-lights'] = {
   giverPath: (M, n) => ({ there: M.leave == null && n - M.t0 >= M.walkMs }),
   giverWalk: (scene, ow, now) => { ssWaltUp(now, p => ssWaltMeet(scene, p)); return { walt: true }; },
   giverLeave: now => { if(SS.walt && SS.walt.M) SS.walt.M.leave = now; },
-  navStart: (scene, R) => { if(ssInPark(scene.ow)){ R.via = true; fuNav(scene, ssCorner(), "Veterans Memorial Park's corner"); } else fuNav(scene, clSite().bay, "The band, Salt Air Park"); },
-  navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, Salt Air Park"); } },
+  navStart: (scene, R) => { if(ssInPark(scene.ow)){ R.via = true; fuNav(scene, ssCorner(), "Veterans Memorial Park's corner"); } else fuNav(scene, clSite().bay, "The band, " + clPark()); },
+  navTick: (scene, ow, R) => { if(!R.via) return; const c = ssCorner(); if(c && (Math.hypot(ow.px - c.x, ow.py - c.y) < 650 || !ssInPark(ow))){ R.via = false; fuNav(scene, clSite().bay, "The band, " + clPark()); } },
   takerLook: clLeadLook,
   takerWalk: (scene, ow, now) => { const S = clSite(); return fmMeetWalk(ow, clLeadWay(), now, meetSide(ow, S.gap, scene) || 1); },
   queue: (scene, vq) => { clCarQueue(scene, vq); clFenceQueue(scene, vq); clParkFenceQueue(scene, vq); if(CL_LIFE.show) fuTruckQueue(scene, vq, clSite(), "bandvan", "cl"); },
   solidAt: clSolid,
 };
-MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', places: ['the Veterans Memorial', 'The band, Salt Air Park'],
-  steps: ["Stop on the bay by Walt's bench at dusk", "The band's music to Salt Air Park", "The bandleader"],
+MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Veterans Memorial', window: 'dusk', needs: 'sunset-salute', get places(){ return ['the Veterans Memorial', 'The band, ' + clPark()]; },
+  get steps(){ return ["Stop on the bay by Walt's bench at dusk", "The band's music to " + clPark(), "The bandleader"]; },
   reward: {},
   busy: () => !!(FU.run && FU.run.id === 'carousel-lights' && FU.run.stage !== 'gone'),
   item: () => FU.run && FU.run.id === 'carousel-lights' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'music', name: "the band's music", tip: 'spill', drop: fuSpill } : null,
-  next: () => { const R = FU.run; return R && R.id === 'carousel-lights' ? ({ ask: 'Hear Walt out', run: 'The band, Salt Air Park', hand: 'The bandleader' })[R.stage] || 'Carousel Lights' : "Stop on the bay by Walt's bench at dusk"; },
+  next: () => { const R = FU.run; return R && R.id === 'carousel-lights' ? ({ ask: 'Hear Walt out', run: 'The band, ' + clPark(), hand: 'The bandleader' })[R.stage] || 'Carousel Lights' : "Stop on the bay by Walt's bench at dusk"; },
   start: () => { const B = ssBay(); return B ? { x: B.x, y: B.y, name: 'the Veterans Memorial' } : null; } };
 SEASON_HOOKS.tick.push(scene => { clLatch(scene); clCarTick(scene); });
 SEASON_HOOKS.people.push(clQueue);
