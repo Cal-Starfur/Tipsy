@@ -210287,7 +210287,13 @@ const SEC_CAST_DRAW = {
    vision, or the dark's near-black -- stood (its mask drawn over its face) or at a run (o.pose 'run': o.ph its stride, o.f its way,
    seen from the side, the mask's edge at its cheek); false if the pictures aren't made yet (the stand-in draws) */
 function secPiratePic(x, cx, cy, s, o){
-  const P = SEC_PIRATE_PIC[o.mask || 'grin']; if(!P || !P.stand) return false;
+  const P0 = SEC_PIRATE_PIC[o.mask || 'grin']; if(!P0 || !P0.stand) return false;
+  if(o.iso && P0.iso && P0.iso.stand){ const P = P0.iso, runK = o.pose === 'run' && P.run.length, pic = runK ? P.run[Math.floor(((o.ph || 0)/(Math.PI*2)*4 % 4 + 4) % 4) % P.run.length] : P.stand;
+    /* (on a photographed feed: the town's own porch pirate, no rubber mask -- secPiratePic's iso set) */
+    const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, bw = pic.x1 - pic.x0, bh = pic.y1 - pic.y0, k = s*0.96/bh, dw = bw*k, dh = bh*k, f = runK && (o.f || 1) > 0 ? -1 : 1;
+    x.save(); x.translate(cx, cy); x.scale(f, 1); if(o.close) x.translate(0, -s*0.04);
+    x.drawImage(src, pic.x0, pic.y0, bw, bh, -dw/2, -dh, dw, dh); x.restore(); return true; }
+  const P = P0;
   const runK = o.pose === 'run' && P.run.length, pic = runK ? P.run[Math.floor(((o.ph || 0)/(Math.PI*2)*4 % 4 + 4) % 4) % P.run.length] : P.stand;
   const src = o.lit ? pic.img : o.dark ? pic.dk : pic.nv, bw = pic.x1 - pic.x0, bh = pic.y1 - pic.y0, k = s*0.96/bh, dw = bw*k, dh = bh*k, f = runK && (o.f || 1) > 0 ? -1 : 1;   // (the run pictures face left: turned for the right)
   x.save(); x.translate(cx, cy); x.scale(f, 1);
@@ -210709,7 +210715,7 @@ function secShiftGame(cfg, onDone){
      units: a person 140) over the share of s its drawer fills, measured once off screen (castFrac). No depth: the town
      is drawn without perspective, so near and far are the one size */
   const unitOf = (cam, f) => cfg.unitPx ? cfg.unitPx(cam, f.w, f.h) : null;
-  const castPx = (cam, f, kind) => { const u = unitOf(cam, f); return u ? u*((cfg.castH || {})[kind] || 40)/castFrac(kind) : null; };
+  const castPx = (cam, f, kind) => { const u = unitOf(cam, f); return u ? u*((cfg.castH || {})[kind] || 40)/((cfg.castFrac || {})[kind] || castFrac(kind)) : null; };
   const fracs = {};
   function castFrac(kind){ if(fracs[kind]) return fracs[kind];
     const c = document.createElement('canvas'); c.width = c.height = 400; const x = c.getContext('2d');
@@ -210943,7 +210949,8 @@ function secShiftGame(cfg, onDone){
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f));
-    castHere().forEach(({ q, sp, s, lens }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens }));
+    const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
+    castHere().forEach(({ q, sp, s, lens }) => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens, iso: iso && !lens }));
     if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
@@ -210961,14 +210968,14 @@ function secShiftGame(cfg, onDone){
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
         x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
-        SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit, mask: r.mask, t: G.t, close: true }); x.restore(); continue; }
+        SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit, mask: r.mask, t: G.t, close: true, iso }); x.restore(); continue; }
       const run = u - F.jump, acc = Math.min(1, run/0.25), d = F.v*(run - (1 - acc)*0.125)*s, cx = f.x + f.w*r.x + r.dir*d, cy = f.y + f.h*r.y;
       if(cx < f.x - s*1.4 || cx > f.x + f.w + s*1.4) continue;
       const ph = d/(s*F.stride)*Math.PI*2, bob = Math.abs(Math.sin(ph))*s*F.bob;
       for(let k = 1; k <= 3; k++){ const pu = run - k*0.09; if(pu < 0) continue;   // (the dust, where it was a beat ago)
         const px = f.x + f.w*r.x + r.dir*F.v*pu*s - r.dir*s*0.3, al = 0.22*(1 - k/4);
         secEll(x, px, cy - s*0.04*k, s*(0.06 + k*0.04), s*(0.03 + k*0.02), lit ? 'rgba(200,190,170,' + al + ')' : 'rgba(170,220,180,' + al + ')'); }
-      SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir }); }
+      SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir, iso }); }
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
     if(G.flash > 0){ const k = G.flash/0.75, a = k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
@@ -211131,6 +211138,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 7,   // (six o'clock on the forecourt camera: drawCamsOff)
@@ -211235,13 +211243,14 @@ function nwDayGuardPrep(){
   const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
   const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
-  const shot = (ph, moving, done, paint) => {
+  const shot = (ph, moving, done, paint, pitch) => {
     const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
     let g = null, rt = null;
     try { g = s.add.graphics().setVisible(false);
       s.camX = 0; s.camY = 0; s.camZ = 0; s.K = D.H/(paint ? 230 : 150); s.cx = D.W/2; s.cy = D.H*(paint ? 0.85 : 0.95); s.drawClip = null;
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
-      s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*D.pitch - (z - this.camZ))*this.K + this.cy }; };
+      const pt = pitch || D.pitch;   // (pitch 0.5: the town's own projection, for the photographed feeds)
+      s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*pt - (z - this.camZ))*this.K + this.cy }; };
       if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
@@ -211265,7 +211274,14 @@ function nwDayGuardPrep(){
           const man = (th, ph, mv, pk) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, U, false, pk ? Object.assign({}, pose) : {});   // (the pack only side on: face on, it read as a bib)
           const run = [];
           const stepRun = k => { if(k < 4) shot(0, true, img => { if(img) run.push(img); stepRun(k + 1); }, man(Math.PI*0.25, k/4*Math.PI*2, true, true));
-            else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); one(i + 1, done3); }, man(-Math.PI*0.25, 0, false)); };
+            else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); isoRun(0); }, man(-Math.PI*0.25, 0, false)); };
+          /* AS THE TOWN DRAWS THEM, for the photographed feeds (Sir, 2026-12-17: "these should be built as our people in game"): the same
+             porch pirate in the town's own projection (pitch 0.5) and in his own clothes -- the hood up, the gaiter, the pack -- no rubber
+             mask: stood turned to the eye, and a run of 4 side on, leftward; kept as SEC_PIRATE_PIC[mk].iso */
+          const UI = L.uniform, iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
+          const irun = [];
+          const isoRun = k => { if(k < 4) shot(0, true, img => { if(img) irun.push(img); isoRun(k + 1); }, iman(Math.PI*0.25, k/4*Math.PI*2, true), 0.5);
+            else shot(0, false, st => { nwPiratePics(mk + '@iso', st, irun, L.build, D); if(SEC_PIRATE_PIC[mk] && SEC_PIRATE_PIC[mk + '@iso']) SEC_PIRATE_PIC[mk].iso = SEC_PIRATE_PIC[mk + '@iso']; one(i + 1, done3); }, iman(-Math.PI*0.25, 0, false), 0.5); };
           stepRun(0); };
         one(0, () => { D.busy = false; }); })); }); };
   next(0);
