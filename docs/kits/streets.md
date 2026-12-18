@@ -242,6 +242,15 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   A lot's fence asks which street it fronts from out where that street's middle is, so an inside corner goes by the street round it.
 - **The ground** of its blocks is concrete yard with joints along each block's longest frontage (`indYardPaint`, from `planBlockGround`):
   no lawn.
+- **Its buildings are cut from its lots** (Sir, 2026-12-18: "use its shape to make the building not just rectangles"; Kickstand Works:
+  `KWB`, `kwbLayout`): each a band across a lot (`kwbBand`), square to that lot's own street, clipped to the lot's `b.poly` inset by
+  `KWB.inset`, so its walls follow the fence. Logistics lead the layout: parts in at the Hall's end by the gate, a covered link to
+  Fulfilment, its docks on the closed avenue (`kwbEdgeNear`: the wall nearest the complex's closed streets), across to Dispatch's docks,
+  the fleet's charge canopy, staff parking; trailers wait in the drop lot. A building is drawn as tiles of ~360 in its own frame, each
+  keyed at its own middle and cached (`kw|<name>|i,j`), its walls only where they turn to the eye (asked of W), its roof a touch over its
+  neighbours' (no seams); a sign goes on the longest wall that shows and is not looking at a neighbour, read left to right on screen.
+  Solid via `kwbSolidAt`; the parking, drop lot and canopy paving via `kwbGroundPaint`. The Hall's walk-in is still to come: its end
+  door faces away from the camera, on a turned frame, and walk-ins are axis-aligned.
 - Check: the plan dumped from above (faces, closed streets, fence, gates: every fence end meets a gate post, no gate on a public sidewalk),
   each gate screenshotted shut from outside, a clip of one opening as he drives up, no cars on the closed streets, `?streets=0` boots.
 
@@ -249,8 +258,9 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
 or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
 - **Kickstand Scooter Co.** (Cratewell Works, 13,11 / 14,11 / 13,12 / 14,12): its blocks are now **Kickstand Works** (SP20), the plan's blocks
-  over the old site gated as one complex; its buildings (the hall and `FAC_HALL_IN`, Fulfilment, Dispatch, the yard, water tower, canopy,
-  parking, booth) are still to be laid on those blocks, square to their own streets. (A kept square, SP18, was tried first and taken out:
+  over the old site gated as one complex; its buildings are laid (2026-12-18: the Hall, Fulfilment and its link, Dispatch, the water tower,
+  the charge canopy, staff parking, the trailer drop lot, `kwbLayout`); the Hall's walk-in (`FAC_HALL_IN`) is still to be re-sited, and
+  the old site's security dog (`cwDogQueue`) is held off while the plan is on. (A kept square, SP18, was tried first and taken out:
   Sir, "not sure if i like that we forced this shape into the map".)
 - ~~**Sun Deck Airfield, east half**~~ (**restored 2026-12-18** as a kept site, SP18) -- Cargo 9,6, East 10,6, Fire Station 10,5, Hangars 9,7 (Hangar 2), South Apron 9,8 (Boardwalk). The
   terminal side in the Flats (7,6, 8,6, 8,8) stands, its fence ending at bare paving. `AIR`'s runway, cargo, spur, tie-down, fire apron,

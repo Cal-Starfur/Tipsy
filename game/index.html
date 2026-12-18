@@ -9166,7 +9166,7 @@ function owBuildWorld(route){
     /* THE FOLLOW-UPS' set pieces (Pier Fry's truck) and their people (fuSolidAt) */
     { const fu = fuSolidAt(x, y, R); if(fu) return fu; }
     /* AN INDUSTRIAL COMPLEX's fence and its gates' palisade and shut leaves (IND_SITES) */
-    { const ind = indSolidAt(x, y, R); if(ind) return ind; }
+    { const ind = indSolidAt(x, y, R) || kwbSolidAt(x, y, R); if(ind) return ind; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -78053,6 +78053,7 @@ function blockGlyphRects(ch){
   _glyphRects.set(ch, out);
   return out;
 }
+globalThis.blockGlyphRects = blockGlyphRects;   // (Kickstand Works' signs, kwbWord, ask for it from outside this kit)
 /* a word on the front plane b = bb, centred on a = ac, its cap line at
    z = zTop; px is one pixel's width, and its height is px/ZSCALE so the
    pixels are square in the world. shadow, if given, is a darker copy set
@@ -211943,6 +211944,7 @@ function spTick(scene, ow){
    roller door, and back -- drawn as a room's crew member is (drawRoomBot: its skin and build put on for the draw) */
 const CW_DOGO = 100;   /* (how far out from the hall's walls the dog walks: the room's view and the street's the same -- Sir, 2026-11-24: "he's too close") */
 function cwDogQueue(scene, t, queuePerson){
+  if(indSites().some(S => S.name === "Kickstand Works")) return;   /* (the plan's Kickstand Works: the old hall's cells are streets now) */
   if(typeof FAC === 'undefined' || !FAC.hall || scene._inside) return;   /* (inside, the hall's room draws its own, outside its walls) */
   /* (the walls toward the eye: the larger x and the larger y -- the lab's b runs against the world's y) */
   const H = FAC.hall, xA = Math.min(H.x0, H.x1), xB = Math.max(H.x0, H.x1), yB = Math.max(H.y0, H.y1), d = H.edoor || [yB, yB];
@@ -236639,7 +236641,7 @@ class WorldScene extends Phaser.Scene {
      same fills, clipped to the block's own outline (a triangle at a time: drawClip) */
   planBlockGround(g, b){
     const grid = this.route && this.route.grid, tris = plTriangles(b), clip0 = this.drawClip;
-    if(indAt(b.cx, b.cy)){ indYardPaint(this, g, b, tris); return; }   // (an industrial complex's block: a concrete yard -- IND_SITES)
+    if(indAt(b.cx, b.cy)){ indYardPaint(this, g, b, tris); kwbGroundPaint(this, g, b); return; }   // (an industrial complex's block: a concrete yard -- IND_SITES)
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
@@ -274828,6 +274830,244 @@ function indYardPaint(S, g, b, tris){
     for(let c = lo; c < hi; c += step){ const X = [];
       for(let i = 0; i < 3; i++){ const j = (i + 1) % 3, d0 = d[i] - c, d1 = d[j] - c; if(d0*d1 > 0 || d0 === d1) continue; const t = d0/(d0 - d1); X.push([T[i][0] + (T[j][0] - T[i][0])*t, T[i][1] + (T[j][1] - T[i][1])*t]); }
       if(X.length < 2) continue; const p = S.W(X[0][0], X[0][1], 0.3), q = S.W(X[1][0], X[1][1], 0.3); if(!S.ptsOnScreen([p, q])) continue; g.lineBetween(p.x, p.y, q.x, q.y); } }
+}
+/* KICKSTAND WORKS' BUILDINGS (Sir, 2026-12-18: "lets try to fit the buildings to the lot use its shape to make the building not just
+   rectangles"; "lets redraw then build it"). Each is cut from its lot's own outline (`b.poly`, in KWB.inset from the fence): a band across the
+   lot square to its street, so its walls run along the fence and the avenue. The east lot: the Hall (the scooter line) and the Fulfilment
+   centre below it, a covered link between, its docks on the avenue; the water tower in the north corner; the trailer drop lot in the
+   south-west strip. The west lot: Dispatch along the north fence (its docks on the avenue, across from Fulfilment's), the charge canopy,
+   staff parking. Goods: parts in at the Hall's west end -> the link -> Fulfilment -> across the avenue -> Dispatch -> the fleet charges ->
+   out. Trucks in at the north gate, back onto the docks from the avenue, out at the south-west gate.
+   Drawn as near-square tiles in each building's own frame, each keyed at its own middle (facEntry's way: he sorts right against every
+   face), walls only where they turn to the eye (asked of W), the roof after; all cached (bcDraw). */
+const KWB = { inset: 172, tile: 360,
+  east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -860], fc: [-704, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
+  west: { dispatch: [36209, 37030], canopy: [37163, 37475], park: [37616, 39727] },
+  brick: 0x9a4e3a, brickD: 0x83412f, clad: 0xc9ced3, cladB: 0x7f9bb5, green: 0x7fa08c, roof: 0x9aa3aa, roofD: 0x80888f, trim: 0xd9d2c3,
+  steel: 0x8d959c, frame: 0x5a6068, glass: 0x3f5866, yel: 0xe8b54a, dark: 0x2b2f35, asph: 0x5a5d63, paint: 0xf2efe6 };
+/* (a polygon's part on n.p >= c: Sutherland-Hodgman against one line) */
+function kwbClip(Q, nx, ny, c){ const out = [];
+  for(let i = 0; i < Q.length; i++){ const p = Q[i], q = Q[(i + 1) % Q.length], dp = p[0]*nx + p[1]*ny - c, dq = q[0]*nx + q[1]*ny - c;
+    if(dp >= 0) out.push(p); if((dp >= 0) !== (dq >= 0)){ const t = dp/(dp - dq); out.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } }
+  return out; }
+function kwbArea(Q){ let A = 0; for(let i = 0; i < Q.length; i++){ const p = Q[i], q = Q[(i + 1) % Q.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; }
+/* (in by d, each corner along its mitred inward normal, as the park fence's line is) */
+function kwbInset(Q, d){ const A = kwbArea(Q), s = A > 0 ? 1 : -1, n = Q.length, out = [];
+  for(let k = 0; k < n; k++){ const a = Q[(k - 1 + n) % n], p = Q[k], q = Q[(k + 1) % n];
+    const e0 = [p[0] - a[0], p[1] - a[1]], e1 = [q[0] - p[0], q[1] - p[1]], l0 = Math.hypot(...e0) || 1, l1 = Math.hypot(...e1) || 1;
+    let nx = -s*(e0[1]/l0 + e1[1]/l1), ny = s*(e0[0]/l0 + e1[0]/l1); const nl = Math.hypot(nx, ny) || 1, cosT = (e0[0]*e1[0] + e0[1]*e1[1])/(l0*l1);
+    const m = d/Math.max(0.35, Math.sqrt((1 + cosT)/2)); out.push([p[0] + nx/nl*m, p[1] + ny/nl*m]); }
+  return out; }
+/* (drop corners closer than 30, and those in a straight line) */
+function kwbTidy(Q){ let R = Q.filter((p, k) => Math.hypot(Q[(k + 1) % Q.length][0] - p[0], Q[(k + 1) % Q.length][1] - p[1]) > 30);
+  R = R.filter((p, k) => { const a = R[(k - 1 + R.length) % R.length], q = R[(k + 1) % R.length]; return Math.abs((p[0] - a[0])*(q[1] - p[1]) - (p[1] - a[1])*(q[0] - p[0])) > 1e3; });
+  return kwbArea(R) < 0 ? R.slice().reverse() : R; }
+function kwbIn(Q, x, y){ return indIn(Q, x, y); }
+/* a band of a lot: v0 <= (p - o).u <= v1 */
+function kwbBand(L, o, u, v0, v1){ const c = o[0]*u[0] + o[1]*u[1]; return kwbTidy(kwbClip(kwbClip(L, u[0], u[1], c + v0), -u[0], -u[1], -(c + v1))); }
+/* the edge of Q, of at least mn long, whose middle is nearest the polylines (the complex's closed streets) */
+function kwbEdgeNear(Q, lines, mn){ let best = null;
+  for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < mn) continue;
+    const m = [(p[0] + q[0])/2, (p[1] + q[1])/2]; let d = Infinity;
+    for(const line of lines) for(let i = 1; i < line.length; i++){ const a = line[i - 1], b = line[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((m[0] - a[0])*dx + (m[1] - a[1])*dy)/(dx*dx + dy*dy || 1)));
+      d = Math.min(d, Math.hypot(m[0] - a[0] - dx*t, m[1] - a[1] - dy*t)); }
+    if(!best || d < best[0]) best = [d, k]; }
+  return best ? best[1] : 0; }
+function kwbLayout(){
+  const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan; if(!P) return null;
+  if(P._kw !== undefined) return P._kw;
+  const S = indSites().find(q => q.name === "Kickstand Works"); if(!S) return (P._kw = null);
+  const B = BLOCK, poly = b => b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
+  const lots = plBlocks(P).list.filter(b => b.poly && indAt(b.cx, b.cy) === S).sort((p, q) => p.cx - q.cx); if(lots.length < 2) return (P._kw = null);
+  const bW = lots[0], bE = lots[lots.length - 1], RE = kwbTidy(poly(bE)), LE = kwbInset(RE, KWB.inset), LW = kwbInset(kwbTidy(poly(bW)), KWB.inset);
+  /* the complex's closed streets (its avenue among them): the docks face them */
+  const AV = P.edges.filter(e => e.indClosed === S.name).map(e => e.pts);
+  /* the east lot's frame: square to its east street (4.3 degrees off the world's) */
+  const u = [-Math.sin(KWB.east.ang), Math.cos(KWB.east.ang)];
+  let cx = 0, cy = 0, A6 = 0; for(let i = 0; i < RE.length; i++){ const p = RE[i], q = RE[(i + 1) % RE.length], c = p[0]*q[1] - q[0]*p[1]; cx += (p[0] + q[0])*c; cy += (p[1] + q[1])*c; A6 += 3*c; }
+  const oE = [cx/A6, cy/A6];
+  const blds = [];
+  const add = (name, Q, H, wall, roof, docks, sign, sides) => { if(Q.length < 3) return null; const b = { name, Q, H, wall, roof, docks, sign, u, sides: sides || {} };
+    if(docks){ const k = kwbEdgeNear(Q, AV, docks.n*220); b.dockEdge = k; } blds.push(b); return b; };
+  const hall = add("Kickstand Scooter Co.", kwbBand(LE, oE, u, KWB.east.hall[0], KWB.east.hall[1]), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.");
+  if(hall) hall.endEdge = kwbEdgeNear(hall.Q, AV, 200);
+  /* (Fulfilment stops short of the lot's sharp west tip: a sliver of roof there reads as a spike) */
+  const wv = [u[1], -u[0]], wc = oE[0]*wv[0] + oE[1]*wv[1];
+  const fc = add("Kickstand Fulfilment", kwbTidy(kwbClip(kwbBand(LE, oE, u, KWB.east.fc[0], KWB.east.fc[1]), wv[0], wv[1], wc + KWB.east.fcW)), 280, KWB.clad, KWB.roof, { n: 5, w: 180, h: 190 }, "KICKSTAND FULFILMENT");
+  const uW = [0, 1], oW = [0, 0];
+  const dsp = add("Kickstand Dispatch", kwbBand(LW, oW, uW, KWB.west.dispatch[0], KWB.west.dispatch[1]), 230, KWB.green, KWB.roof, { n: 3, w: 200, h: 180 }, "DISPATCH");
+  /* the link: a covered way across the gap between the Hall and Fulfilment */
+  const lp = [KWB.east.link[0]*B, KWB.east.link[1]*B], lw = (lp[0] - oE[0])*u[1] - (lp[1] - oE[1])*u[0], w = [u[1], -u[0]];
+  const lv0 = KWB.east.hall[1] - 30, lv1 = KWB.east.fc[0] + 30, P0 = (v, ww) => [oE[0] + u[0]*v + w[0]*ww, oE[1] + u[1]*v + w[1]*ww];
+  const link = { Q: [P0(lv0, lw - 80), P0(lv0, lw + 80), P0(lv1, lw + 80), P0(lv1, lw - 80)], H: 190 };
+  if(kwbArea(link.Q) < 0) link.Q.reverse();
+  const canopy = kwbBand(LW, oW, uW, KWB.west.canopy[0], KWB.west.canopy[1]), park = kwbBand(LW, oW, uW, KWB.west.park[0], KWB.west.park[1]);
+  /* the trailer drop lot: the east lot south-west of Fulfilment (its strip) */
+  /* the trailer drop lot: the lot past Fulfilment (its south-west leg) */
+  const dropQ = kwbBand(LE, oE, u, KWB.east.fc[1] + 240, 1e6);
+  const L = { S, u, w, oE, AV, blds, hall, fc, dsp, link, canopy, park, drop: dropQ, tower: [KWB.east.tower[0]*B, KWB.east.tower[1]*B], trailers: [], cars: [] };
+  /* the trucks at the docks (two of five at Fulfilment, one at Dispatch), each square to its wall, out over the avenue */
+  for(const [b, which] of [[fc, [1, 3]], [dsp, [1]]]) if(b && b.docks){ const k = b.dockEdge, p = b.Q[k], q = b.Q[(k + 1) % b.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l, nx = ey, ny = -ex;   /* (outward: the polygon runs anticlockwise in x-right y-down... checked below) */
+    const out = kwbIn(b.Q, (p[0] + q[0])/2 + nx*20, (p[1] + q[1])/2 + ny*20) ? -1 : 1;
+    b.dockN = [nx*out, ny*out]; b.docksAt = [];
+    for(let i = 0; i < b.docks.n; i++){ const sMid = l*(i + 0.5)/b.docks.n; b.docksAt.push(sMid);
+      if(which.includes(i)) L.trailers.push({ x: p[0] + ex*sMid + nx*out*350, y: p[1] + ey*sMid + ny*out*350, ux: nx*out, uy: ny*out, hl: 330, hw: 58 }); } }
+  /* staff cars: nose in along the parking's avenue side */
+  if(park.length > 2){ const k = kwbEdgeNear(park, AV, 600), p = park[k], q = park[(k + 1) % park.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l; let nx = ey, ny = -ex; if(!kwbIn(park, (p[0] + q[0])/2 + nx*60, (p[1] + q[1])/2 + ny*60)){ nx = -nx; ny = -ny; }
+    L.parkRow = { p, ex, ey, nx, ny, l };
+    for(let s2 = 260, i = 0; s2 < l - 260; s2 += 150, i++){ if(i % 3 === 2) continue; const x = p[0] + ex*s2 + nx*260, y = p[1] + ey*s2 + ny*260;
+      if(kwbIn(park, x + nx*120, y + ny*120) && kwbIn(park, x - nx*120, y - ny*120)) L.cars.push({ x, y, fdir: Math.atan2(-ny, -nx)/(Math.PI/2), seed: 4100 + i }); } }
+  /* parked trailers in the drop lot, along its length */
+  if(dropQ.length > 2){ const k = dropQ.reduce((bk, p, i) => { const q = dropQ[(i + 1) % dropQ.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l > bk[1] ? [i, l] : bk; }, [0, 0])[0];
+    const p = dropQ[k], q = dropQ[(k + 1) % dropQ.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l;
+    let nx = ey, ny = -ex; if(!kwbIn(dropQ, (p[0] + q[0])/2 + nx*60, (p[1] + q[1])/2 + ny*60)){ nx = -nx; ny = -ny; }
+    for(let s2 = 420; s2 < l - 420; s2 += 760){ const x = p[0] + ex*s2 + nx*110, y = p[1] + ey*s2 + ny*110;
+      if(kwbIn(dropQ, x + ex*330, y + ey*330) && kwbIn(dropQ, x - ex*330, y - ey*330)) L.trailers.push({ x, y, ux: ex, uy: ey, hl: 330, hw: 58 }); } }
+  return (P._kw = L);
+}
+/* an oriented box's faces toward the eye, then its top (asked of W: a face is seen when a step out from it goes down the screen) */
+function kwbBox(scene, g, x, y, ux, uy, hl, hw, z0, z1, col, top){
+  const vx = -uy, vy = ux, C = (a, b) => [x + ux*a + vx*b, y + uy*a + vy*b];
+  const faces = [[C(hl, -hw), C(hl, hw), [ux, uy]], [C(hl, hw), C(-hl, hw), [vx, vy]], [C(-hl, hw), C(-hl, -hw), [-ux, -uy]], [C(-hl, -hw), C(hl, -hw), [-vx, -vy]]];
+  for(const [p, q, n] of faces){ const m0 = scene.W((p[0] + q[0])/2, (p[1] + q[1])/2, z0), m1 = scene.W((p[0] + q[0])/2 + n[0]*10, (p[1] + q[1])/2 + n[1]*10, z0); if(m1.y <= m0.y) continue;
+    scene.quadOn(g, [scene.W(p[0], p[1], z0), scene.W(q[0], q[1], z0), scene.W(q[0], q[1], z1), scene.W(p[0], p[1], z1)], shadeN(col, kwbLit(n)), 1); }
+  if(top !== false) scene.quadOn(g, [C(hl, -hw), C(hl, hw), C(-hl, hw), C(-hl, -hw)].map(c => scene.W(c[0], c[1], z1)), top == null ? col : top, 1);
+}
+/* a wall's light by which way it faces (the light from the south-east, a touch from above) */
+function kwbLit(n){ return 0.7 + 0.22*Math.max(0, n[0]*0.45 + n[1]*0.89) + 0.08*Math.max(0, n[0]); }
+/* text along a wall from s0 to s1 (block glyphs, as fword lays them) */
+function kwbWord(scene, g, p, e, n, s0, s1, z0, z1, txt, col, clipS){
+  txt = String(txt).toUpperCase(); const N = txt.length, px = Math.min((s1 - s0)/(N*6 - 1), (z1 - z0)/7); if(px*scene.K < 0.6) return;
+  const st = (s0 + s1)/2 - (N*6 - 1)*px/2, zTop = (z0 + z1)/2 + 3.5*px, o = 0.9;
+  /* (read left to right on the screen, whichever way the wall runs) */
+  const flip = scene.W(p[0] + e[0]*s1, p[1] + e[1]*s1, z0).x < scene.W(p[0] + e[0]*s0, p[1] + e[1]*s0, z0).x;
+  for(let i = 0; i < N; i++) for(const [c0, c1, r0, r1] of (globalThis.blockGlyphRects ? globalThis.blockGlyphRects(txt[i]) : [])){ let a = st + (i*6 + c0)*px, b = st + (i*6 + c1)*px;
+    if(flip){ const t = s0 + s1 - b; b = s0 + s1 - a; a = t; } a = Math.max(a, clipS[0]); b = Math.min(b, clipS[1]); if(b <= a) continue;
+    const A0 = [p[0] + e[0]*a + n[0]*o, p[1] + e[1]*a + n[1]*o], A1 = [p[0] + e[0]*b + n[0]*o, p[1] + e[1]*b + n[1]*o];
+    scene.quadOn(g, [scene.W(A0[0], A0[1], zTop - r1*px), scene.W(A1[0], A1[1], zTop - r1*px), scene.W(A1[0], A1[1], zTop - r0*px), scene.W(A0[0], A0[1], zTop - r0*px)], col, 1); }
+}
+/* a building's tiles: its outline cut by a grid in its own frame */
+function kwbTiles(b){
+  if(b._tiles) return b._tiles; const T = KWB.tile, u = b.u, w = [u[1], -u[0]], vs = b.Q.map(p => p[0]*u[0] + p[1]*u[1]), ws = b.Q.map(p => p[0]*w[0] + p[1]*w[1]);
+  const v0 = Math.min(...vs), v1 = Math.max(...vs), w0 = Math.min(...ws), w1 = Math.max(...ws), nv = Math.max(1, Math.round((v1 - v0)/T)), nw = Math.max(1, Math.round((w1 - w0)/T)), out = [];
+  for(let i = 0; i < nv; i++) for(let j = 0; j < nw; j++){ const a0 = v0 + (v1 - v0)*i/nv, a1 = v0 + (v1 - v0)*(i + 1)/nv, c0 = w0 + (w1 - w0)*j/nw, c1 = w0 + (w1 - w0)*(j + 1)/nw;
+    let q = kwbClip(b.Q, u[0], u[1], a0); q = kwbClip(q, -u[0], -u[1], -a1); q = kwbClip(q, w[0], w[1], c0); q = kwbClip(q, -w[0], -w[1], -c1);
+    if(q.length < 3 || Math.abs(kwbArea(q)) < 400) continue;
+    const d = q.map(p => p[0] + p[1]); out.push({ q, i, j, depth: (Math.min(...d) + Math.max(...d))/2, cx: q.reduce((s, p) => s + p[0], 0)/q.length, cy: q.reduce((s, p) => s + p[1], 0)/q.length }); }
+  return (b._tiles = out);
+}
+/* one tile: the building's walls along its stretch of outline where they turn to the eye, their doors, windows and sign, then the roof */
+function kwbTileDraw(scene, g, b, t){
+  const Q = b.Q, H = b.H;
+  for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0])/l, (q[1] - p[1])/l];
+    let n = [e[1], -e[0]]; if(kwbIn(Q, (p[0] + q[0])/2 + n[0]*15, (p[1] + q[1])/2 + n[1]*15)) n = [-n[0], -n[1]];
+    const m0 = scene.W((p[0] + q[0])/2, (p[1] + q[1])/2, 0), m1 = scene.W((p[0] + q[0])/2 + n[0]*10, (p[1] + q[1])/2 + n[1]*10, 0); if(m1.y <= m0.y) continue;
+    /* (this tile's stretch of the edge: its own corners lying on it) */
+    const on = t.q.map(c => { const dx = c[0] - p[0], dy = c[1] - p[1], s = dx*e[0] + dy*e[1], off = Math.abs(dx*n[0] + dy*n[1]); return off < 2 && s > -2 && s < l + 2 ? s : null; }).filter(s => s != null);
+    if(on.length < 2) continue; let sA = Math.max(0, Math.min(...on)), sB = Math.min(l, Math.max(...on)); if(sB - sA < 2) continue;
+    if(sA > 1) sA -= 1; if(sB < l - 1) sB += 1;   /* (over the next tile's edge by one: no seam between them) */
+    const at = (s, o) => [p[0] + e[0]*s + n[0]*o, p[1] + e[1]*s + n[1]*o], quad = (s0, s1, z0, z1, col, o) => { s0 = Math.max(s0, sA); s1 = Math.min(s1, sB); if(s1 <= s0) return;
+      const A0 = at(s0, o || 0), A1 = at(s1, o || 0); scene.quadOn(g, [scene.W(A0[0], A0[1], z0), scene.W(A1[0], A1[1], z0), scene.W(A1[0], A1[1], z1), scene.W(A0[0], A0[1], z1)], col, 1); };
+    const lit = kwbLit(n), wc = shadeN(b.wall, lit);
+    quad(0, l, 0, H, wc); quad(0, l, 0, 14, shadeN(b.wall, lit*0.82), 0.3);
+    if(b.wall === KWB.clad || b.wall === KWB.green){ for(let s = 40; s < l; s += 40) quad(s - 1.2, s + 1.2, 14, H - 10, shadeN(b.wall, lit*0.9), 0.4); }
+    else for(let s = 0; s <= l; s += 300) quad(s - 14, s + 14, 0, H, shadeN(KWB.brickD, lit*1.1), 0.3);
+    /* docks: a roller door in a yellow frame, its bumpers; or windows in a band */
+    const isDock = b.docks && k === b.dockEdge, dk = isDock ? b.docksAt : [];
+    if(isDock) for(const sm of dk){ const s0 = sm - b.docks.w/2, s1 = sm + b.docks.w/2; quad(s0 - 10, s1 + 10, 40, b.docks.h + 12, KWB.yel, 0.5);
+      quad(s0, s1, 40, b.docks.h, KWB.steel, 0.7); for(let z = 52; z < b.docks.h; z += 12) quad(s0, s1, z, z + 2, shadeN(KWB.steel, 0.82), 0.9);
+      quad(s0 - 6, s0 + 14, 30, 70, KWB.dark, 1.2); quad(s1 - 14, s1 + 6, 30, 70, KWB.dark, 1.2); }
+    else for(let s = 120; s < l - 160; s += 280) quad(s, s + 180, H - 120, H - 60, KWB.frame, 0.5), quad(s + 8, s + 172, H - 114, H - 66, KWB.glass, 0.7);
+    /* the Hall's west end, by the north gate: the parts-in door (a roller door at the ground in its yellow frame) and Tipsey's door */
+    if(k === b.endEdge){ const s0 = l*0.32 - 130, s1 = l*0.32 + 130; quad(s0 - 12, s1 + 12, 0, 182, KWB.yel, 0.5); quad(s0, s1, 0, 170, KWB.steel, 0.7);
+      for(let z = 12; z < 170; z += 12) quad(s0, s1, z, z + 2, shadeN(KWB.steel, 0.82), 0.9);
+      const d0 = l*0.7 - 34, d1 = l*0.7 + 34; quad(d0 - 6, d1 + 6, 0, 132, KWB.trim, 0.5); quad(d0, d1, 0, 126, 0x3c6e8f, 0.7); quad(d0 + 8, d1 - 8, 70, 118, KWB.glass, 0.9);
+      quad(d0 - 20, d1 + 20, 140, 150, KWB.dark, 1.4); }
+    /* the sign: on the longest wall it shows, high up */
+    if(b.sign && k === b.signEdge){ quad(l*0.18, l*0.82, H - 56, H - 14, KWB.dark, 1); kwbWord(scene, g, p, e, n, l*0.2, l*0.8, H - 52, H - 18, b.sign, KWB.paint, [sA, sB]); }
+    quad(0, l, H - 6, H + 6, KWB.trim, 0.6); }
+  /* the roof: flat, its parapet's top, the skylights and plant on it in this tile */
+  /* (each tile's roof a touch over its neighbours', so no seam shows; at the building's edge it stays on the parapet's line) */
+  scene.quadOn(g, t.q.map(c => { const dx = c[0] - t.cx, dy = c[1] - t.cy, d = Math.hypot(dx, dy) || 1, k = kwbIn(Q, c[0] + dx/d*3, c[1] + dy/d*3) ? 2 : 0;
+    return scene.W(c[0] + dx/d*k, c[1] + dy/d*k, H + 6); }), b.roof, 1);
+  if(t.i % 2 === 1 && t.j % 2 === 0) kwbBox(scene, g, t.cx, t.cy, b.u[0], b.u[1], 50, 40, H + 6, H + 40, KWB.steel, 0xc9cfd4);
+}
+function kwbQueue(scene, vq){
+  if(scene._inside) return; const L = kwbLayout(); if(!L) return;
+  for(const b of L.blds){
+    if(b.signEdge == null){ let best = -1; b.Q.forEach((p, k) => { const q = b.Q[(k + 1) % b.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0])/l, (q[1] - p[1])/l];
+        let n = [e[1], -e[0]]; if(kwbIn(b.Q, (p[0] + q[0])/2 + n[0]*15, (p[1] + q[1])/2 + n[1]*15)) n = [-n[0], -n[1]];
+        const mx = (p[0] + q[0])/2 + n[0]*400, my = (p[1] + q[1])/2 + n[1]*400, hid = L.blds.some(o => o !== b && kwbIn(o.Q, mx, my));   /* (not a wall that looks at its neighbour across the gap) */
+        const sc = hid ? -1 : l*Math.max(0, n[0]*0.4 + n[1]); if(k !== b.dockEdge && k !== b.endEdge && sc > best){ best = sc; b.signEdge = k; } }); }
+    for(const t of kwbTiles(b)){ if(!scene.visWorldPt(t.cx, t.cy, KWB.tile, b.H + 60)) continue;
+      vq.push({ depth: t.depth, fn: g => scene.bcDraw(g, "kw|" + b.name + "|" + t.i + "," + t.j, t.cx, t.cy, gb => kwbTileDraw(scene, gb, b, t)) }); } }
+  /* the link: a low covered way, its own piece */
+  { const Q = L.link.Q, c = Q.reduce((s, p) => [s[0] + p[0]/4, s[1] + p[1]/4], [0, 0]);
+    if(scene.visWorldPt(c[0], c[1], 300, 260)) vq.push({ depth: c[0] + c[1], fn: g => scene.bcDraw(g, "kw|link", c[0], c[1], gb => {
+      const ux = (Q[3][0] - Q[0][0]), uy = (Q[3][1] - Q[0][1]), ul = Math.hypot(ux, uy); kwbBox(scene, gb, c[0], c[1], ux/ul, uy/ul, ul/2, 80, 0, L.link.H, KWB.clad, KWB.roofD); }) }); }
+  /* the water tower: four legs, the tank, its cone */
+  { const [x, y] = L.tower;
+    if(scene.visWorldPt(x, y, 200, 700)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "kw|tower", x, y, gb => {
+      const K = scene.K;
+      for(const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const p = scene.W(x + a*90, y + b2*90, 0), q = scene.W(x + a*60, y + b2*60, 430); gb.lineStyle(Math.max(1, 7*K), KWB.frame, 1); gb.lineBetween(p.x, p.y, q.x, q.y); }
+      for(const z of [150, 300]){ const r = 82 - z*0.07; const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b2]) => scene.W(x + a*r, y + b2*r, z)); gb.lineStyle(Math.max(1, 2.5*K), KWB.frame, 1); gb.strokePoints(pts, false); }
+      const ring = (z, r) => Array.from({ length: 24 }, (_, i) => { const a = i/24*Math.PI*2; return scene.W(x + Math.cos(a)*r, y + Math.sin(a)*r, z); });
+      const lo = ring(430, 140), hi = ring(600, 140); const side = [];
+      for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2; if(Math.cos(a) + Math.sin(a) > -0.2) side.push(i); }
+      const band = lo.map((p, i) => [p, hi[i]]); const sideQ = [];
+      for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2, n = [Math.cos(a), Math.sin(a)]; const j = (i + 1) % 24;
+        if(n[0] + n[1] > -0.4) scene.quadOn(gb, [lo[i], lo[j], hi[j], hi[i]], shadeN(KWB.cladB, kwbLit(n)), 1); }
+      scene.quadOn(gb, hi, shadeN(KWB.cladB, 1.08), 1);
+      const tip = scene.W(x, y, 670); for(let i = 0; i < 24; i++){ const j = (i + 1) % 24, a = i/24*Math.PI*2; if(Math.cos(a) + Math.sin(a) > -0.6) scene.quadOn(gb, [hi[i], hi[j], tip], shadeN(KWB.roofD, kwbLit([Math.cos(a), Math.sin(a)])), 1); }
+      kwbWord(scene, gb, [x - 99, y + 99], [Math.SQRT1_2, -Math.SQRT1_2].map(v => v), [Math.SQRT1_2, Math.SQRT1_2], 20, 260, 470, 560, "KICKSTAND", KWB.paint, [0, 400]);
+    }) }); }
+  /* the charge canopy: posts, its roof slab, a charger at each bay (posts and chargers their own pieces; the roof keyed at its near side,
+     so what is under it goes under) */
+  if(L.canopy.length > 2){ const Q = L.canopy, c = Q.reduce((s, p) => [s[0] + p[0]/Q.length, s[1] + p[1]/Q.length], [0, 0]), d = Q.map(p => p[0] + p[1]);
+    if(scene.visWorldPt(c[0], c[1], 900, 260)){
+      vq.push({ depth: Math.max(...d) - 40, fn: g => scene.bcDraw(g, "kw|canopy", c[0], c[1], gb => {
+        const Ql = kwbInset(Q, 40);
+        for(let k = 0; k < Ql.length; k++){ const p = Ql[k], q = Ql[(k + 1) % Ql.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          for(let s = 0; s <= l; s += Math.max(260, l/Math.ceil(l/420))) { const x = p[0] + (q[0] - p[0])*s/l, y = p[1] + (q[1] - p[1])*s/l; clBox(scene, gb, x, y, 8, 8, 0, 170, KWB.frame); } }
+        for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], e = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...e); let n = [e[1]/l, -e[0]/l];
+          if(kwbIn(Q, (p[0] + q[0])/2 + n[0]*15, (p[1] + q[1])/2 + n[1]*15)) n = [-n[0], -n[1]];
+          const m0 = scene.W((p[0] + q[0])/2, (p[1] + q[1])/2, 0), m1 = scene.W((p[0] + q[0])/2 + n[0]*10, (p[1] + q[1])/2 + n[1]*10, 0); if(m1.y <= m0.y) continue;
+          scene.quadOn(gb, [scene.W(p[0], p[1], 170), scene.W(q[0], q[1], 170), scene.W(q[0], q[1], 196), scene.W(p[0], p[1], 196)], shadeN(KWB.yel, kwbLit(n)), 1); }
+        scene.quadOn(gb, Q.map(p => scene.W(p[0], p[1], 196)), KWB.roof, 1); }) }); } }
+  /* trailers and staff cars, each its own piece */
+  L.trailers.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 400, 260)) return;
+    vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kw|trl|" + i, t.x, t.y, gb => { /* (its running gear under the back, the landing legs under the front, then the box and its band, the band no lid of its own) */
+      kwbBox(scene, gb, t.x - t.ux*(t.hl - 90), t.y - t.uy*(t.hl - 90), t.ux, t.uy, 80, t.hw - 6, 0, 40, KWB.dark, false);
+      kwbBox(scene, gb, t.x + t.ux*(t.hl - 110), t.y + t.uy*(t.hl - 110), t.ux, t.uy, 6, t.hw - 12, 0, 40, KWB.frame, false);
+      kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl, t.hw, 40, 210, 0xeef0f2, 0xdfe3e6);
+      kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl + 0.5, t.hw + 0.5, 150, 175, 0x2e5f9e, false); }) }); });
+  L.cars.forEach((c, i) => { if(!scene.visWorldPt(c.x, c.y, 200, 160)) return;
+    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|car|" + i, c.x, c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawCar(gb, 'car', c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { scene._paintIdx = sv; } }) }); });
+}
+SEASON_HOOKS.queue.push(kwbQueue);
+/* solid: the buildings, the link, the tower's legs, the canopy's posts, trailers and cars */
+function kwbSolidAt(x, y, R){
+  const L = kwbLayout(); if(!L) return null;
+  const inPolyR = (Q, r) => { if(indIn(Q, x, y)) return true; for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1)));
+      if(Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t) < r) return true; } return false; };
+  for(const b of L.blds) if(inPolyR(b.Q, R)) return FU_BLK;
+  if(inPolyR(L.link.Q, R)) return FU_BLK;
+  for(const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if(Math.hypot(x - L.tower[0] - a*90, y - L.tower[1] - b2*90) < R + 12) return FU_BLK;
+  for(const t of L.trailers){ const dx = x - t.x, dy = y - t.y, a = dx*t.ux + dy*t.uy, b2 = -dx*t.uy + dy*t.ux; if(Math.abs(a) < t.hl + R && Math.abs(b2) < t.hw + R) return FU_BLK; }
+  for(const c of L.cars) if(Math.hypot(x - c.x, y - c.y) < R + 70) return FU_BLK;
+  return null;
+}
+/* the ground: asphalt for the staff parking and the trailer drop lot, their stall lines; the dock aprons' guide lines */
+function kwbGroundPaint(S, g, b){
+  const L = kwbLayout(); if(!L) return;
+  const fill = (Q, col) => { if(Q && Q.length > 2) S.quadOn(g, Q.map(p => S.W(p[0], p[1], 0.35)), col, 1); };
+  const line = (p, q, col) => { const a = S.W(p[0], p[1], 0.5), c = S.W(q[0], q[1], 0.5); g.lineStyle(Math.max(1, 2*S.K), col, 0.95); g.lineBetween(a.x, a.y, c.x, c.y); };
+  const mine = Q => Q && Q.length > 2 && indIn(b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), Q[0][0]*0.999 + Q[1][0]*0.001, Q[0][1]*0.999 + Q[1][1]*0.001);
+  if(mine(L.park)){ fill(L.park, KWB.asph); const R = L.parkRow; if(R) for(let s = 260 - 75; s < R.l - 180; s += 150){ const a = [R.p[0] + R.ex*s + R.nx*40, R.p[1] + R.ey*s + R.ny*40]; line(a, [a[0] + R.nx*440, a[1] + R.ny*440], KWB.paint); } }
+  if(mine(L.drop)) fill(L.drop, KWB.asph);
+  if(mine(L.canopy)){ fill(L.canopy, 0xa6aaa9); }
 }
 function spCarve(grid, nodes){
   const both = e => e.f === 0 ? spPlanCell(e.a.i, e.a.j - 1) && spPlanCell(e.a.i, e.a.j) : spPlanCell(e.a.i - 1, e.a.j) && spPlanCell(e.a.i, e.a.j);
