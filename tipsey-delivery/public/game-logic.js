@@ -7399,6 +7399,8 @@ function owBuildWorld(route){
     { const fm = fmSolidAt(x, y, R); if(fm) return fm; if(fm === false) return null; }
     /* THE FOLLOW-UPS' set pieces (Pier Fry's truck) and their people (fuSolidAt) */
     { const fu = fuSolidAt(x, y, R); if(fu) return fu; }
+    /* AN INDUSTRIAL COMPLEX's fence and its gates' palisade and shut leaves (IND_SITES) */
+    { const ind = indSolidAt(x, y, R); if(ind) return ind; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -69025,7 +69027,7 @@ function spTrafficWalks(grid){
   const C = TRAF_LANE, TAU = Math.PI*2, inc = P.nodes.map(() => []);
   /* (SP17 stage 3: each overpass's deck an edge of its own between the avenue's two ends under its ramps (ovEnd), along its curve: the
      faces run on over it as the avenue did, and the cars with them) */
-  const E = P.edges.slice(), PP = grid.plan;
+  const E = P.edges.filter(e => !e.indClosed), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
   for(const o of PP.overs || []){ const ends = P.nodes.map((n, ni) => ni).filter(ni => P.nodes[ni].ovEnd === o.id); if(ends.length !== 2) continue;
     const G = spOverGeo(o, PP), ss = ends.map(ni => spOverST(G, P.nodes[ni].x, P.nodes[ni].y, 9e9).s), [a, b] = ss[0] < ss[1] ? ends : ends.slice().reverse(), sa = Math.min(...ss), sb = Math.max(...ss);
     const pts = [[P.nodes[a].x, P.nodes[a].y]]; for(let u = Math.ceil((sa + 1)/150)*150; u < sb - 1; u += 150){ const q = G.C.at(u, 0); pts.push([q.x, q.y]); }
@@ -234774,6 +234776,7 @@ class WorldScene extends Phaser.Scene {
      same fills, clipped to the block's own outline (a triangle at a time: drawClip) */
   planBlockGround(g, b){
     const grid = this.route && this.route.grid, tris = plTriangles(b), clip0 = this.drawClip;
+    if(indAt(b.cx, b.cy)){ indYardPaint(this, g, b, tris); return; }   // (an industrial complex's block: a concrete yard -- IND_SITES)
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
@@ -272283,7 +272286,7 @@ const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2
 /* LANDMARK SITES KEPT ON THE LATTICE (Sir, 2026-12-18: "lets go one at a time and place them"): a landmark built on lattice blocks past
    the Flats before the plan went on keeps its own blocks and the streets round them, as a small island the plan is laid round (as it
    meets the Flats: SP10). "i,j" of each block. Kickstand Scooter Co.: the hall, Dispatch, Fulfilment and the Yard (13-14, 11-12). */
-const SP_KEEP = new Set(["13,11","14,11","13,12","14,12", "9,6","10,6","10,5","9,7","9,8", "8,10"]);
+const SP_KEEP = new Set(["9,6","10,6","10,5","9,7","9,8", "8,10"]);
 let _spKeepOff = false;   // (true while streetPlan traces: the plan is laid as if the sites were not there, then cut into it -- spKeepCut)
 function spKeepCell(i, j){ return !_spKeepOff && SP_KEEP.has(i + "," + j); }
 function spLatticeCell(i, j){ return spKeepCell(i, j) || SP_LATTICE.has(Math.floor(i/3) + "," + Math.floor(j/3)); }
@@ -272769,6 +272772,189 @@ function streetPlanLay(){
 }
 /* the lattice out of the plan's ground (buildGrid): an edge with plan cells both sides goes (conn cleared both ends, out of _allEdges
    too), the plan's blocks go; node shapes rebuilt */
+/* ==================== INDUSTRIAL COMPLEXES ON THE PLAN (Sir, 2026-12-18: "i think we want to take over all these blocks to create a large
+   industrial complex we can keep the roads but they should be closed to regular traffic and industrially gated") ====================
+   A complex takes the plan's own blocks whole -- every face whose middle lies in its outline (block units, drawn round them on the map) --
+   and leaves the plan's streets where they are. Its streets (a street with the complex on both sides) are closed (`indClosed`): no traffic
+   loop runs them (spTrafficWalks), no crossing is painted on them (plKit), no bike lane (SP11). Each is gated where it meets a public
+   street: a sliding palisade leaf over its road, fixed palisade over its two sidewalks, square posts at the kerbs and the gate's motor, the
+   leaf rolling open for him as he comes (indTick) and running back behind the fence into the yard. A palisade fence stands on the lot line
+   round the complex along the public streets, round its corners into its own streets as far as the gates. Its blocks' ground is a concrete
+   yard (planBlockGround). The street map, its kerbs and its sidewalks are the plan's: nothing in the plan moves for a complex. */
+const IND_SITES = [
+  /* Kickstand Scooter Co.'s works, in the Warehouse District, over the avenues' crossing (Sir's outline on the map, 2026-12-18) */
+  { name: "Kickstand Works", outline: [[12.52, 11.25], [12.73, 11.18], [14.00, 11.18], [14.75, 11.15], [14.78, 11.72], [14.71, 12.47], [14.75, 12.99], [14.00, 13.03], [13.25, 12.94], [12.97, 12.61], [12.73, 12.28], [12.54, 11.72]] }
+];
+const IND = { H: 150, pale: 0x7d858d, paleL: 0xaab1b8, rail: 0x5f666d, post: 0x4f565d, conc: 0xbcb7ac, joint: 0xa6a195, haz: 0xf2c230, hazD: 0x2a2d31,
+  near: 640, inGap: 160, step: 12, piece: 72, inset: 14, back: 26 };
+function indIn(poly, x, y){ let c = false; for(let i = 0, j = poly.length - 1; i < poly.length; j = i++){ const a = poly[i], b = poly[j];
+  if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0])*(y - a[1])/(b[1] - a[1]) + a[0]) c = !c; } return c; }
+/* the complexes laid on the plan: which faces, which streets closed, the gates, the fence (once, on P) */
+function indMark(P){
+  const B = BLOCK, out = [];
+  const faces = plFaces(P).filter(F => F.length > 2);
+  for(const S of IND_SITES){
+    const O = S.outline.map(p => [p[0]*B, p[1]*B]);
+    const polys = faces.filter(F => { let cx = 0, cy = 0, A = 0; for(let k = 0; k < F.length; k++){ const p = F[k], q = F[(k + 1) % F.length]; cx += p[0]/F.length; cy += p[1]/F.length; A += p[0]*q[1] - q[0]*p[1]; }
+      return Math.abs(A)/2 < 30*B*B && indIn(O, cx, cy); });
+    if(!polys.length) continue;
+    const inC = (x, y) => polys.some(F => indIn(F, x, y));
+    /* its streets: the complex on both sides (closed); on one side (its frontage on a public street) */
+    const site = { name: S.name, polys, gates: [], pieces: [], segs: [], posts: [] };
+    P.edges.forEach((e, k) => { if(e.kind === "river" || e.kind === "rim") return;
+      const C = plCurve(e.pts), m = C.at(C.len/2, 0), q = C.at(C.len/2 + 1, 0), ux = q.x - m.x, uy = q.y - m.y, ul = Math.hypot(ux, uy) || 1, nx = -uy/ul*40, ny = ux/ul*40;
+      const L = inC(m.x + nx, m.y + ny), R = inC(m.x - nx, m.y - ny);
+      if(L && R){ e.indClosed = S.name; e.indBike = e.bike; e.bike = false; } else if(L || R) e.indSide = S.name; });
+    const segIx = [];
+    P.edges.forEach((e, k) => { if(e.kind === "river" || e.kind === "rim") return; let s = 0;
+      for(let i = 1; i < e.pts.length; i++){ const a = e.pts[i - 1], b = e.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segIx.push([a[0], a[1], b[0], b[1], k, s, l]); s += l; } });
+    const near = (x, y) => { let bd = Infinity, best = null; for(const g of segIx){ if(Math.min(g[0], g[2]) - 900 > x || Math.max(g[0], g[2]) + 900 < x || Math.min(g[1], g[3]) - 900 > y || Math.max(g[1], g[3]) + 900 < y) continue;
+        const dx = g[2] - g[0], dy = g[3] - g[1], t = Math.max(0, Math.min(1, ((x - g[0])*dx + (y - g[1])*dy)/(dx*dx + dy*dy || 1))), d = Math.hypot(x - g[0] - dx*t, y - g[1] - dy*t);
+        if(d < bd){ bd = d; best = { k: g[4], s: g[5] + g[6]*t }; } } return best; };
+    /* the fence: each face's lot line, in a little, where its nearest street is public; each run's ends noted with the closed street
+       it stops at (the gates close the gap between) */
+    const ends = [];
+    /* its line is the block's own outline (`b.poly`, the edge its yard is drawn by: SP19), each point in along its inward normal */
+    const BL = plBlocks(P).list;
+    for(const F of polys){ const blk = BL.find(b => b.poly && indIn(F, b.cx, b.cy)); if(!blk) continue;
+      const Q0 = blk.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), Q = Q0.filter((p, k) => Math.hypot(Q0[(k + 1) % Q0.length][0] - p[0], Q0[(k + 1) % Q0.length][1] - p[1]) > 0.5);
+      let A2 = 0; for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length]; A2 += p[0]*q[1] - q[0]*p[1]; }
+      const best = { pts: Q, nx: [], ny: [] };
+      for(let k = 0; k < Q.length; k++){ const a = Q[(k - 1 + Q.length) % Q.length], p = Q[k], q = Q[(k + 1) % Q.length];
+        const e0 = [p[0] - a[0], p[1] - a[1]], e1 = [q[0] - p[0], q[1] - p[1]], l0 = Math.hypot(...e0) || 1, l1 = Math.hypot(...e1) || 1;
+        const sg = A2 > 0 ? -1 : 1; let nx = sg*(e0[1]/l0 + e1[1]/l1), ny = -sg*(e0[0]/l0 + e1[0]/l1); const nl = Math.hypot(nx, ny) || 1;
+        const cosT = (e0[0]*e1[0] + e0[1]*e1[1])/(l0*l1), mit = 1/Math.max(0.5, Math.sqrt((1 + cosT)/2));
+        best.nx.push(nx/nl*mit); best.ny.push(ny/nl*mit); }
+      { let sd = 0; for(let k = 0; k < Q.length; k++) sd += best.nx[k]*(blk.cx - Q[k][0]) + best.ny[k]*(blk.cy - Q[k][1]);
+        if(sd < 0){ best.nx = best.nx.map(v => -v); best.ny = best.ny.map(v => -v); } }
+      const L = best.pts, n = L.length, R = [];
+      for(let i = 0; i < n; i++){ const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l/IND.step));
+        const na = [best.nx[i], best.ny[i]], nb = [best.nx[(i + 1) % n], best.ny[(i + 1) % n]];
+        for(let s = 0; s < m; s++){ const u = s/m, x = a[0] + (b[0] - a[0])*u + (na[0]*(1 - u) + nb[0]*u)*IND.inset, y = a[1] + (b[1] - a[1])*u + (na[1]*(1 - u) + nb[1]*u)*IND.inset;
+          const r = near(a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u); R.push({ x, y, k: r ? r.k : -1, on: !!r && P.edges[r.k].indClosed !== S.name }); } }
+      const N = R.length; let s0 = R.findIndex(p => !p.on); if(s0 < 0) s0 = 0;
+      let cur = null, len = 0;
+      for(let k = 1; k <= N; k++){ const p = R[(s0 + k) % N], prev = R[(s0 + k - 1) % N];
+        if(!p.on){ if(cur){ if(cur.length > 1) site.pieces.push(cur); site.posts.push(prev); ends.push({ x: prev.x, y: prev.y, k: p.k }); cur = null; } continue; }
+        if(!cur){ cur = [p]; len = 0; site.posts.push(p); ends.push({ x: p.x, y: p.y, k: prev.k }); continue; }
+        cur.push(p); len += Math.hypot(p.x - prev.x, p.y - prev.y); site.segs.push([prev.x, prev.y, p.x, p.y]);
+        if(len >= IND.piece){ site.pieces.push(cur); cur = [p]; len = 0; } }
+      if(cur && cur.length > 1) site.pieces.push(cur); }
+    /* the gates: across each closed street where it meets a public one, run straight between the fence ends on either side (so it
+       never stands on a public sidewalk); its road crossing where the line cuts the street, the leaf to run back on the longer side */
+    const isMouth = ni => { const es = P.edges.filter(e => (e.a === ni || e.b === ni) && e.kind !== "river" && e.kind !== "rim");
+      return es.some(e => e.indClosed === S.name) && es.some(e => !e.indClosed); };
+    P.edges.forEach((e, k) => { if(e.indClosed !== S.name) return;
+      for(const atA of [true, false]){ const ni = atA ? e.a : e.b; if(!isMouth(ni)) continue;
+        const C = plCurve(atA ? e.pts : e.pts.slice().reverse()), w = plHalf(e), c0 = C.at(0, 0), c1 = C.at(Math.min(C.len, 400), 0);
+        const sl = Math.hypot(c1.x - c0.x, c1.y - c0.y) || 1, sx = (c1.x - c0.x)/sl, sy = (c1.y - c0.y)/sl;
+        /* a short street's fence may stop at the closed one beyond its far end (an acute mouth) */
+        const far = atA ? e.b : e.a, ks = new Set([k]); if(!isMouth(far)) P.edges.forEach((f, j) => { if(f.indClosed === S.name && (f.a === far || f.b === far)) ks.add(j); });
+        const pick = sd => { let best = null, bd = Infinity; for(const q of ends){ if(!ks.has(q.k)) continue; const dx = q.x - c0.x, dy = q.y - c0.y;
+            if(Math.sign(sx*dy - sy*dx) !== sd) continue; const along = dx*sx + dy*sy; if(along < -200 || along > Math.min(C.len*0.6, 900) + (ks.size > 1 ? C.len : 0)) continue;
+            const d = Math.hypot(dx, dy); if(d < bd){ bd = d; best = q; } } return best; };
+        let P1 = pick(1), P2 = pick(-1);
+        if(!P1 && !P2) continue;
+        const off = w + SIDEWALK_W - IND.inset;
+        if(!P1){ const D = Math.max(0, (P2.x - c0.x)*sx + (P2.y - c0.y)*sy); P1 = C.at(D, 0); P1 = { x: P1.x - sy*off, y: P1.y + sx*off }; }
+        if(!P2){ const D = Math.max(0, (P1.x - c0.x)*sx + (P1.y - c0.y)*sy); P2 = C.at(D, 0); P2 = { x: P2.x + sy*off, y: P2.y - sx*off }; }
+        const gl = Math.hypot(P1.x - P2.x, P1.y - P2.y) || 1; let nx = (P1.x - P2.x)/gl, ny = (P1.y - P2.y)/gl;
+        /* where the line cuts the street's centre */
+        let tc = gl/2, bd = Infinity; for(let t = 0; t <= gl; t += 6){ const x = P2.x + nx*t, y = P2.y + ny*t;
+          for(let i = 1; i < e.pts.length; i++){ const a = e.pts[i - 1], b = e.pts[i], dx = b[0] - a[0], dy = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))), d = Math.hypot(x - a[0] - dx*u, y - a[1] - dy*u);
+            if(d < bd){ bd = d; tc = t; } } }
+        const x = P2.x + nx*tc, y = P2.y + ny*tc; let ta = -tc, tb = gl - tc;
+        if(-ta > tb){ nx = -nx; ny = -ny; const t = ta; ta = -tb; tb = -t; }
+        let ux = -ny, uy = nx; if(ux*sx + uy*sy < 0){ ux = -ux; uy = -uy; }
+        const sn = Math.max(0.35, Math.abs(nx*sy - ny*sx));
+        site.gates.push({ k, atA, x, y, ux, uy, nx, ny, hw: w/sn, ta, tb, open: 0, key: S.name + "|" + k + (atA ? "a" : "b") }); } });
+    /* the gates' fixed palisade over the sidewalks and its posts, solid */
+    for(const G of site.gates) for(const sd of [-1, 1]){ const a = indGP(G, sd*G.hw, 0), b = indGP(G, sd < 0 ? G.ta : G.tb, 0); site.segs.push([a.x, a.y, b.x, b.y]); }
+    out.push(site); }
+  return out;
+}
+/* a point on a gate's line: t across the street (+ toward the side the leaf runs back to), v in from the line toward the yard */
+function indGP(G, t, v){ return { x: G.x + G.nx*t + G.ux*v, y: G.y + G.ny*t + G.uy*v }; }
+function indSites(){ const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan; return P ? (P._ind || (P._ind = indMark(P))) : []; }
+function indAt(x, y){ for(const S of indSites()) if(S.polys.some(F => indIn(F, x, y))) return S; return null; }
+/* the leaf: over the road when shut [-hw, hw], run back by `open` of its length toward +t, a little in toward the yard */
+function indLeaf(G){ const L = 2*G.hw, t0 = -G.hw + G.open*L; return { t0, t1: t0 + L, v: IND.back }; }
+function indTick(scene){
+  if(!scene || scene.state !== "play") return;
+  const ow = scene.ow, air = !!(ow && typeof flyAirborne === "function" && flyAirborne(ow)), dt = 16.7;
+  for(const S of indSites()) for(const G of S.gates){
+    const dx = scene.botX - G.x, dy = scene.botY - G.y, along = dx*G.ux + dy*G.uy, across = dx*G.nx + dy*G.ny;
+    const inGap = Math.abs(along) < IND.inGap && Math.abs(across) < G.hw + 40;
+    const want = !air && (inGap || Math.hypot(dx, dy) < IND.near) ? 1 : 0, k = 1 - Math.pow(0.93, dt/16.7);
+    let t = G.open + (want - G.open)*k; if(Math.abs(want - t) < 0.004) t = want; G.open = t; }
+}
+function indSolidAt(x, y, R){
+  for(const S of indSites()){
+    if(!S.bb){ const xs = S.segs.flatMap(q => [q[0], q[2]]), ys = S.segs.flatMap(q => [q[1], q[3]]); S.bb = [Math.min(...xs) - 900, Math.max(...xs) + 900, Math.min(...ys) - 900, Math.max(...ys) + 900]; }
+    if(x < S.bb[0] || x > S.bb[1] || y < S.bb[2] || y > S.bb[3]) continue;
+    for(const [ax, ay, bx, by] of S.segs){ const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/(dx*dx + dy*dy || 1)));
+      if(Math.hypot(x - ax - dx*t, y - ay - dy*t) < R + 5) return FU_BLK; }
+    for(const G of S.gates){ if(G.open > 0.97) continue; const L = indLeaf(G), a = indGP(G, L.t0, L.v), b = indGP(G, Math.min(L.t1, G.hw), L.v);
+      if(L.t0 >= G.hw) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/(dx*dx + dy*dy || 1)));
+      if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 6) return FU_BLK; } }
+  return null;
+}
+/* a run of palisade from p to q at the ground: galvanised pales every 11 with their three-point tops, two rails behind them */
+function indPales(scene, g, p, q, H, col, colL){
+  const K = scene.K, L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.round(L/11));
+  const at = (u, h) => scene.W(p.x + (q.x - p.x)*u, p.y + (q.y - p.y)*u, h);
+  for(const h of [26, H - 24]){ const a = at(0, h), b = at(1, h); g.lineStyle(Math.max(1, 2.2*K), IND.rail, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+  for(let k = 0; k <= n; k++){ const u = k/n, a = at(u, 0), b = at(u, H);
+    g.lineStyle(Math.max(1, 2.4*K), col, 1); g.lineBetween(a.x, a.y, b.x, b.y);
+    g.lineStyle(Math.max(1, 0.8*K), colL, 1); g.lineBetween(a.x + 0.9*K, a.y, b.x + 0.9*K, b.y);
+    const t = at(u, H + 9); g.fillStyle(col, 1); g.fillTriangle(b.x - 1.8*K, b.y, b.x + 1.8*K, b.y, t.x, t.y); }
+}
+function indPost(scene, g, x, y, H, r, col){ clBox(scene, g, x, y, r, r, 0, H, col); }
+function indQueue(scene, vq){
+  if(scene._inside) return;
+  const SS = indSites(); if(!SS.length) return;
+  for(const S of SS){
+    /* the fence: each piece cached about its middle */
+    S.pieces.forEach((pc, i) => { const m = pc[Math.floor(pc.length/2)]; if(!scene.visWorldPt(m.x, m.y, 140, 200)) return;
+      vq.push({ depth: m.x + m.y, fn: g => scene.bcDraw(g, "ind|f|" + S.name + "|" + i, m.x, m.y, gb => {
+        for(let k = 0; k < pc.length - 1; k++) indPales(scene, gb, pc[k], pc[k + 1], IND.H, IND.pale, IND.paleL);
+        for(let k = 0; k < pc.length; k++) if(k === 0 || k === pc.length - 1 || k % 8 === 0) indPost(scene, gb, pc[k].x, pc[k].y, IND.H + 12, 4, IND.post); }) }); });
+    for(const G of S.gates){ if(!scene.visWorldPt(G.x, G.y, 900, 400)) continue;
+      /* its fixed palisade over each sidewalk and its posts at the kerbs (the far side painted first) */
+      for(const sd of [-1, 1]){ const a = indGP(G, sd*G.hw, 0), b = indGP(G, sd < 0 ? G.ta : G.tb, 0), m = { x: (a.x + b.x)/2, y: (a.y + b.y)/2 };
+        vq.push({ depth: m.x + m.y, fn: g => scene.bcDraw(g, "ind|gf|" + G.key + "|" + sd, m.x, m.y, gb => {
+          indPales(scene, gb, a, b, IND.H, IND.pale, IND.paleL); indPost(scene, gb, b.x, b.y, IND.H + 12, 4, IND.post);
+          indPost(scene, gb, a.x, a.y, IND.H + 30, 9, 0x3d4349); }) });
+      }
+      /* the motor: a grey box on its plinth by the leaf's run, in the yard (+t side) */
+      { const p = indGP(G, G.hw + 46, IND.back + 34);
+        vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "ind|gm|" + G.key, p.x, p.y, gb => { clBox(scene, gb, p.x, p.y, 20, 20, 0, 10, 0x9b968c); clBox(scene, gb, p.x, p.y, 14, 12, 10, 60, 0x8a9199);
+          const t = scene.W(p.x, p.y, 66); gb.fillStyle(0xf29a1f, 1); gb.fillCircle(t.x, t.y, 4.5*scene.K); }) }); }
+      /* the leaf (live): in slices along its length, each at its own depth -- its frame, pales, a hazard band along its foot */
+      const Lf = indLeaf(G), n = Math.max(2, Math.ceil((Lf.t1 - Lf.t0)/70));
+      for(let i = 0; i < n; i++){ const ta = Lf.t0 + (Lf.t1 - Lf.t0)*i/n, tb = Lf.t0 + (Lf.t1 - Lf.t0)*(i + 1)/n, a = indGP(G, ta, Lf.v), b = indGP(G, tb, Lf.v);
+        vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: g => {
+          const W = (p, h) => scene.W(p.x, p.y, h), K = scene.K;
+          indPales(scene, g, a, b, IND.H - 14, 0x6e767e, 0x9aa2aa);
+          for(const h of [8, IND.H - 14]){ const p0 = W(a, h), p1 = W(b, h); g.lineStyle(Math.max(1.5, 4*K), 0x4a5056, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }
+          const m = 6, seg = (tb - ta)/m;
+          for(let s = 0; s < m; s++){ const c = indGP(G, ta + seg*s, Lf.v), d = indGP(G, ta + seg*(s + 1), Lf.v);
+            scene.quadOn(g, [W(c, 10), W(d, 10), W(d, 26), W(c, 26)], (Math.floor((ta + seg*s)/30) & 1) ? IND.haz : IND.hazD); }
+          if(i === 0){ const p0 = W(a, 0), p1 = W(a, IND.H - 6); g.lineStyle(Math.max(2, 5*K), 0x3d4349, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y); } } }); } } }
+}
+SEASON_HOOKS.tick.push(indTick);
+SEASON_HOOKS.queue.push(indQueue);
+/* a complex block's ground (planBlockGround): its concrete, the joints every 260 along its longest frontage and 220 across it, cut to it */
+function indYardPaint(S, g, b, tris){
+  for(const T of tris){ const Q = T.map(q => S.W(q[0], q[1], 0)); if(S.ptsOnScreen(Q)) S.quadOn(g, Q, IND.conc); }
+  const e = b.fr && b.fr.length ? b.fr.reduce((p, q) => q.len > p.len ? q : p) : { dv: { x: 1, y: 0 } }, ax = [[e.dv.x, e.dv.y, 260], [-e.dv.y, e.dv.x, 220]];
+  g.lineStyle(Math.max(1, 1.3*S.K), IND.joint, 0.7);
+  for(const T of tris) for(const [ux, uy, step] of ax){ const d = T.map(q => q[0]*ux + q[1]*uy), lo = Math.ceil(Math.min(...d)/step)*step, hi = Math.max(...d);
+    for(let c = lo; c < hi; c += step){ const X = [];
+      for(let i = 0; i < 3; i++){ const j = (i + 1) % 3, d0 = d[i] - c, d1 = d[j] - c; if(d0*d1 > 0 || d0 === d1) continue; const t = d0/(d0 - d1); X.push([T[i][0] + (T[j][0] - T[i][0])*t, T[i][1] + (T[j][1] - T[i][1])*t]); }
+      if(X.length < 2) continue; const p = S.W(X[0][0], X[0][1], 0.3), q = S.W(X[1][0], X[1][1], 0.3); if(!S.ptsOnScreen([p, q])) continue; g.lineBetween(p.x, p.y, q.x, q.y); } }
+}
 function spCarve(grid, nodes){
   const both = e => e.f === 0 ? spPlanCell(e.a.i, e.a.j - 1) && spPlanCell(e.a.i, e.a.j) : spPlanCell(e.a.i - 1, e.a.j) && spPlanCell(e.a.i, e.a.j);
   const gone = new Set((grid._allEdges || grid.edges).filter(e => !e.svGate && !e.harbor && e.a.i != null && both(e)));   // (all of them: a street a park swallowed first would come back at worldgenReconcile)
@@ -272796,6 +272982,7 @@ function spCarve(grid, nodes){
   P.rimGone = (P.rimGone || []).concat(rimGone); P._faces = null; P._blocks = null; P._kit = null;
   grid.plan = P;
   Object.defineProperty(P, "_grid", { value: grid, writable: true, configurable: true });   // (plBlocks: what lies under a block)
+  P._ind = indMark(P);   // (the industrial complexes: their streets closed before any traffic is laid -- IND_SITES)
 }
 /* WHAT IS AT A POINT ON THE PLAN (stage 4): its distance to the nearest street's middle line against the street's half width -- road,
    then the kerb's band ('curb'), then the walk; asked as the wall (kerb), the road ends at the stone's face and the stone is 'kerb'.
@@ -273049,7 +273236,7 @@ function plKit(P){
       ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
       if(m === 2 && !n.ring && !a.rim){ const b = A[1 - s]; if(!b.rim){ const eb = P.edges[b.k];   /* (a bend: the street it runs on into -- PL_BIKE_BEND) */
         ends[a.k][atA ? 0 : 1].bend = { k: b.k, at: eb.pts[0][0] === b.out[0][0] && eb.pts[0][1] === b.out[0][1] ? 0 : 1 }; } }
-      if(!junction || a.rim) continue;
+      if(!junction || a.rim || e.indClosed) continue;   // (no crossing on an industrial complex's own streets: IND_SITES)
       const C = plCurve(a.out); if(C.len < Dc + ZEBRA.half + 300) { ends[a.k][atA ? 0 : 1].Dc = 0; continue; }
       const c = C.at(Dc, 0), q = C.at(Dc + 1, 0), ux = q.x - c.x, uy = q.y - c.y, ul = Math.hypot(ux, uy) || 1;
       const X = { x: c.x, y: c.y, ux: ux/ul, uy: uy/ul, nx: -uy/ul, ny: ux/ul, w: a.w, ok: 0, _k: cross.length, ni, end: ends[a.k][atA ? 0 : 1] };

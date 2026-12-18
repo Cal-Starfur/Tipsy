@@ -171,7 +171,7 @@
   `plBlocks(P).list`, built along its own frontages (`fr`: `ox, oy, dv, rv, len`), square to its own street, never the world's axes,
   and clear of road and kerb (`planSurface`). Whatever meets a block's edge (a fence, a walk's end) takes its line from `b.poly`, the edge its ground is
   drawn by, never the kerb loop, `fr` or `planSurface`; measure with dots through `W` before moving an offset (SP19). A mission place past the Flats asks the plan, as `fuPlanEdge` does. Check with no flag and with `?streets=0`, screenshotted in the game, not only the map.
-  What stood past the Flats before the plan is listed in streets.md's "Lost to the plan": re-site it there before building on it A landmark kept on its old blocks goes in `SP_KEEP` (SP18), cut into the plan, never re-tracing it.
+  What stood past the Flats before the plan is listed in streets.md's "Lost to the plan": re-site it there before building on it. A landmark kept on its old blocks goes in `SP_KEEP` (SP18), cut into the plan, never re-tracing it. A works bigger than a block takes a group of plan blocks as a gated complex (`IND_SITES`, SP20): its streets kept but closed, gates at their mouths.
 - Delivery drops in shops (Sir, 2026-11-30: "make a rule not to place props too close to the drop off"; "out of the way and there is plenty
   of space"): a shop's deliveries are handed over on its most open floor, away from the till and its browsers and off the door's lane
   (`shopDropSpot`), the keyholder coming over to meet him side by side. Nothing stands within the mat and 24 more round it

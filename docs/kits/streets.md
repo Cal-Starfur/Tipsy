@@ -224,10 +224,31 @@ Before nudging an offset, measure: draw dots through `W` at the line in question
 screenshot them against the edge. The fence was moved four times (-6, -44, the kerb loop) before a measurement showed the lawn itself
 was off (BD9).
 
+## SP20: industrial complexes (Sir, 2026-12-18: "take over all these blocks to create a large industrial complex we can keep the roads but they should be closed to regular traffic and industrially gated")
+A works that needs more ground than one plan block takes over a group of them: `IND_SITES` lists each by name and an outline (block
+units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) takes every plan face whose middle is inside.
+- **Its streets stay**, as the plan drew them. A street with the complex on both sides is closed (`e.indClosed`): no traffic walks
+  (`spTrafficWalks`), no crossings or kerb ramps at its junctions (`plKit`), no bike lane. One with the complex on one side is its frontage
+  (`e.indSide`) and stays public.
+- **The fence** runs along each block's own outline (`b.poly`, the edge its yard is drawn by: SP19, in 14) wherever its nearest street is public; along a closed street
+  there is none (its sidewalks are the complex's). Its runs' ends are noted with the closed street they stop at.
+- **A gate** shuts each closed street where it meets a public one, run straight between the fence's two ends either side, so it never
+  stands on a public sidewalk. At a slanting mouth it is set skew, and on a short street its fence may stop past the street's far junction.
+  Its road crossing is where the line cuts the street, the fixed palisade over the closed sidewalks either side, the leaf over the road,
+  running back on the longer side, behind the line, toward the yard (`indLeaf`), and its motor box there. It eases open when he is within
+  640 or in the gap, never while he is airborne (`indTick`), and is solid while shut (`indSolidAt`, with the fence).
+- **The ground** of its blocks is concrete yard with joints along each block's longest frontage (`indYardPaint`, from `planBlockGround`):
+  no lawn.
+- Check: the plan dumped from above (faces, closed streets, fence, gates: every fence end meets a gate post, no gate on a public sidewalk),
+  each gate screenshotted shut from outside, a clip of one opening as he drives up, no cars on the closed streets, `?streets=0` boots.
+
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
 or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
-- ~~**Kickstand Scooter Co.**~~ (Cratewell Works, 13,11 / 14,11 / 13,12 / 14,12): **restored 2026-12-18** as a kept site (SP18).
+- **Kickstand Scooter Co.** (Cratewell Works, 13,11 / 14,11 / 13,12 / 14,12): its blocks are now **Kickstand Works** (SP20), the plan's blocks
+  over the old site gated as one complex; its buildings (the hall and `FAC_HALL_IN`, Fulfilment, Dispatch, the yard, water tower, canopy,
+  parking, booth) are still to be laid on those blocks, square to their own streets. (A kept square, SP18, was tried first and taken out:
+  Sir, "not sure if i like that we forced this shape into the map".)
 - ~~**Sun Deck Airfield, east half**~~ (**restored 2026-12-18** as a kept site, SP18) -- Cargo 9,6, East 10,6, Fire Station 10,5, Hangars 9,7 (Hangar 2), South Apron 9,8 (Boardwalk). The
   terminal side in the Flats (7,6, 8,6, 8,8) stands, its fence ending at bare paving. `AIR`'s runway, cargo, spur, tie-down, fire apron,
   radar, planes, tugs, windsocks and `AF_CREW` (baggage handler, cargo loader, ramp marshaller) are laid at world points past x 28152.
