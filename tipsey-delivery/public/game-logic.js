@@ -229437,11 +229437,13 @@ class WorldScene extends Phaser.Scene {
      The material by district (courtLookAt): concrete pavers in a running bond, a worn asphalt service yard with a concrete apron
      along the backs, or brick in a basket weave. */
   courtyardFill(g, blk){
-    const L = blk.look || courtLookAt((blk.x0 + blk.x1)/2, (blk.y0 + blk.y1)/2), T = T2, ap = 92;   // (look: one for a whole block laid in pieces -- the street plan's)
+    const L = blk.look || courtLookAt((blk.x0 + blk.x1)/2, (blk.y0 + blk.y1)/2), T = T2, ap = 92;
+    /* (a world polygon through W, cut first to the block's triangle in the world when it is laid in triangles: wclip, BD9) */
+    const QW = (P, c, al = 1) => { if(blk.wclip){ const cp = wClipTri(P, blk.wclip); if(!cp) return; if(cp.length) P = cp; }
+      const pts = P.map(q => this.W(q[0], q[1], 0)); if(this.ptsOnScreen(pts)) this.quadOn(g, pts, c, al); };   // (look: one for a whole block laid in pieces -- the street plan's)
     const i0 = Math.floor(blk.x0/T), i1 = Math.ceil(blk.x1/T) - 1, j0 = Math.floor(blk.y0/T), j1 = Math.ceil(blk.y1/T) - 1;
     const R = (x0, x1, y0, y1, c, al = 1) => { x0 = Math.max(x0, blk.x0); x1 = Math.min(x1, blk.x1); y0 = Math.max(y0, blk.y0); y1 = Math.min(y1, blk.y1);
-      if(x1 - x0 < 0.3 || y1 - y0 < 0.3) return; const pts = [this.W(x0, y0, 0), this.W(x1, y0, 0), this.W(x1, y1, 0), this.W(x0, y1, 0)];
-      if(this.ptsOnScreen(pts)) this.quadOn(g, pts, c, al); };
+      if(x1 - x0 < 0.3 || y1 - y0 < 0.3) return; QW([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c, al); };
     const h = (a, b, k) => natHash((Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(k, 83492791)) >>> 0);
     const tone = (c, f) => { const r = Math.min(255, ((c >> 16) & 255)*f)|0, gg = Math.min(255, ((c >> 8) & 255)*f)|0, b = Math.min(255, (c & 255)*f)|0; return (r << 16) | (gg << 8) | b; };
     const det = this.grainOn();
@@ -229476,8 +229478,8 @@ class WorldScene extends Phaser.Scene {
     const W = blk.x1 - blk.x0, D = blk.y1 - blk.y0, n = Math.max(2, Math.round(W*D/220000));
     const blot = (cx, cy, rx, ry, c, al) => { for(const q of [1, 0.7, 0.42]){ const pts = [];
       for(let k = 0; k < 14; k++){ const a = k/14*Math.PI*2, f = q*(1 + 0.12*Math.sin(3*a + cx));
-        pts.push(this.W(Math.max(blk.x0, Math.min(blk.x1, cx + rx*f*Math.cos(a))), Math.max(blk.y0, Math.min(blk.y1, cy + ry*f*Math.sin(a))), 0)); }
-      if(this.ptsOnScreen(pts)) this.quadOn(g, pts, c, al/2); } };
+        pts.push([Math.max(blk.x0, Math.min(blk.x1, cx + rx*f*Math.cos(a))), Math.max(blk.y0, Math.min(blk.y1, cy + ry*f*Math.sin(a)))]); }
+      QW(pts, c, al/2); } };
     for(let k = 0; k < n; k++) blot(blk.x0 + W*r(), blk.y0 + D*r(), 60 + r()*120, 40 + r()*90, r() < 0.6 ? 0x1a1b18 : 0xffffff, 0.06 + r()*0.04);
     if(L === 'B'){
       const in0x = blk.x0 + ap, in1x = blk.x1 - ap, in0y = blk.y0 + ap, in1y = blk.y1 - ap;
@@ -229487,7 +229489,7 @@ class WorldScene extends Phaser.Scene {
       if(det) for(let k = 0; k < n*2; k++){ let x = in0x + (in1x - in0x)*r(), y = in0y + (in1y - in0y)*r(); const along = r() < 0.5;
         for(let i = 0; i < 8 + r()*10; i++){ const x2 = along ? x + 16 + r()*16 : x + (r() - 0.5)*12, y2 = along ? y + (r() - 0.5)*12 : y + 16 + r()*16;
           const l = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y)/l*1.6, ny = (x2 - x)/l*1.6;
-          if(x2 > in0x && x2 < in1x && y2 > in0y && y2 < in1y){ const pts = [this.W(x + nx, y + ny, 0), this.W(x2 + nx, y2 + ny, 0), this.W(x2 - nx, y2 - ny, 0), this.W(x - nx, y - ny, 0)]; if(this.ptsOnScreen(pts)) this.quadOn(g, pts, 0x1f2024, 0.42); }
+          if(x2 > in0x && x2 < in1x && y2 > in0y && y2 < in1y){ QW([[x + nx, y + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x - nx, y - ny]], 0x1f2024, 0.42); }
           x = x2; y = y2; } }
       const cx = (blk.x0 + blk.x1)/2, cy = (blk.y0 + blk.y1)/2;                                                 // the drain in the middle
       R(cx - 22, cx + 22, cy - 22, cy + 22, 0x8b9096); R(cx - 18, cx + 18, cy - 18, cy + 18, 0x2c2e31);
@@ -234691,7 +234693,7 @@ class WorldScene extends Phaser.Scene {
            screen, and THE BEND curves the world, so a side 1300 long clipped as one chord bowed the lawn ~35 out over the sidewalk
            mid-side -- Ferris Field's fence stood on the bent edge with a band of lawn outside it: "its still not hitting the line", Sir,
            2026-12-18) */
-        const lawn = b.type === "park" || tone === GRASS;
+        const lawn = b.type === "park" || tone === GRASS || tone === PLAZA;
         this.drawClip = lawn ? null : Q;
         this.fillBlockInterior(g, { x0: Math.min(T[0][0], T[1][0], T[2][0]), x1: Math.max(T[0][0], T[1][0], T[2][0]),
                                     y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD, wclip: lawn ? T : null }, tone, 0); }
@@ -273179,12 +273181,13 @@ function plTriangles(b){
   if(P.length === 3 && cr(P[0], P[1], P[2]) > 0) out.push([P[0], P[1], P[2]]);
   return (b._tris = out);
 }
-/* a lawn tile x0..x1 by y0..y1 cut to a triangle T in the world (planBlockGround's lawns, turfFill's wclip): [] when the tile is wholly
-   inside (draw it whole), null when nothing of it is, else the piece's corners */
-function turfClipTri(x0, y0, x1, y1, T){
+/* a WORLD polygon P ([x, y] corners) cut to a triangle T in the world (bend kit BD9: a block on the plan is laid through its triangles
+   cut in the world, then each piece through W -- never a screen clip, whose straight sides cut across the bend): [] when P is wholly
+   inside (draw it as it is), null when nothing of it is, else the piece's corners */
+function wClipTri(P, T){
   const cr = (a, b, p) => (b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0]);
   const sg = cr(T[0], T[1], T[2]) < 0 ? -1 : 1;
-  let P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], all = true;
+  let all = true;
   for(let k = 0; k < 3; k++){ const A = T[k], B = T[(k + 1) % 3], out = [];
     for(let j = 0; j < P.length; j++){ const p = P[j], q = P[(j + 1) % P.length], sp = sg*cr(A, B, p), sq = sg*cr(A, B, q);
       if(sp < 0) all = false;
@@ -273192,6 +273195,7 @@ function turfClipTri(x0, y0, x1, y1, T){
     P = out; if(P.length < 3) return null; }
   return all ? [] : P;
 }
+function turfClipTri(x0, y0, x1, y1, T){ return wClipTri([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], T); }
 /* THE PLAN'S BUILDINGS, A FIRST TEST (Sir, 2026-12-16: "lets do a test shop and a test house on a curved spot"): a library building
    stands square to ONE frontage -- a straight run of a block's outline -- as a hood shop stands on a lattice edge (the same frame: lab a
    along dv, b 0 at the block line and negative into it; LIB.draw's flank and rear from which way the frame faces the eye, so a frame

@@ -214,6 +214,16 @@ which folded its paint into points) and its asphalt is clipped at that street's 
 plan park had swallowed comes back in `spCarve`. Check: the plan's edges more than 2.5 blocks from the site unchanged (dump before and
 after), the follow-up van sites unchanged, each side's junctions screenshotted in game, and `?streets=0` boots.
 
+## SP19: one edge -- the one that is drawn (Sir, 2026-12-18, Ferris Field: "can we study what was causing all of these issues")
+A plan block has several outlines a few dozen apart: its `poly` (the kerb loop simplified, up to 24 off it), the unsimplified kerb loop,
+its frontages `fr`, and what `planSurface` answers. Its ground (lawn, yard) is laid through `poly`'s triangles, so `poly` is the edge
+the eye sees. Anything that meets that edge -- a fence round a park, a walk running out to the sidewalk, a hedge, a kerb of its own --
+takes its line from `b.poly`, never a near relative. And nothing is "hidden under" a layer without checking the paint order: the
+plan's paving (`spGroundPaint`) is laid BEFORE the blocks' ground, so a walk run 40 past the edge lay on the sidewalk, not under it.
+Before nudging an offset, measure: draw dots through `W` at the line in question (a temporary world-queue item into `scene.g`) and
+screenshot them against the edge. The fence was moved four times (-6, -44, the kerb loop) before a measurement showed the lawn itself
+was off (BD9).
+
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
 or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
