@@ -210512,8 +210512,13 @@ function secLeg(x, T, s, hu, hv, l1, l2, a1, a2, w, col, paw){
   x.lineWidth = w*s; x.beginPath(); x.moveTo(B[0], B[1]); x.lineTo(C[0], C[1]); x.stroke();
   if(paw){ const D = T(fu + 0.035, fv - 0.005); x.strokeStyle = paw; x.lineWidth = w*s*0.95; x.beginPath(); x.moveTo(C[0], C[1]); x.lineTo(D[0], D[1]); x.stroke(); }
 }
-function secGait(ph, off, A){ return A*0.7*Math.sin(ph + off*Math.PI*2); }
-function secLift(ph, off){ return Math.max(0, Math.cos(ph + off*Math.PI*2)); }
+/* THE GAIT (Sir, 2026-12-18: "move more like our animals"): a gallop by default -- the legs in their drawer's pairs; SEC_GAIT.mode 'walk'
+   the town's dogs' walk -- the diagonal pairs together (each leg's offset taken to the near fore's 0 or the far fore's 0.5), shorter
+   strides, the feet lifted less; 'stand' the legs still under it */
+const SEC_GAIT = { mode: 'gallop' };
+function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
+function secGait(ph, off, A){ if(SEC_GAIT.mode === 'stand') return 0; return A*(SEC_GAIT.mode === 'walk' ? 0.38 : 0.7)*Math.sin(ph + secGaitOff(off)*Math.PI*2); }
+function secLift(ph, off){ if(SEC_GAIT.mode === 'stand') return 0; return Math.max(0, Math.cos(ph + secGaitOff(off)*Math.PI*2))*(SEC_GAIT.mode === 'walk' ? 0.45 : 1); }
 function secFur(x, T, s, pts, len, col){
   x.strokeStyle = col; x.lineWidth = Math.max(1, s*0.012); x.lineCap = 'round'; x.beginPath();
   for(let i = 0; i < pts.length; i++){ const [u, v] = pts[i];
@@ -210869,7 +210874,13 @@ function secShiftGame(cfg, onDone){
   const isoDraw = (x, q, cx, cy, s, o, u) => {
     if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
     const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;
-    if(o.mv) SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, pose: 'run', ph: dist*u/(s*F.stride)*Math.PI*2, f: vx < 0 ? -1 : 1 });
+    /* (moving: side on the way it goes, at a walk (the dogs' diagonal pairs, its stride off the ground covered so the feet keep to it) or,
+       scared, a gallop; stopped: stood side on, legs under it, looking one way then the other -- turned to the camera only when its look
+       comes round to it (hd 1), the lurk) */
+    const way = vx < 0 ? -1 : vx > 0 ? 1 : (q.lastF || 1); if(vx) q.lastF = way;
+    if(o.mv || hd !== 1){ SEC_GAIT.mode = o.mv ? (o.run ? 'gallop' : 'walk') : 'stand';
+      try { SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, pose: 'run', ph: o.mv ? dist*u/(s*F.stride*(o.run ? 1 : 0.6))*Math.PI*2 : 0, f: way }); }
+      finally { SEC_GAIT.mode = 'gallop'; } }
     else { if(o.close){ x.save(); x.translate(0, -s*0.06); } SEC_CAST_DRAW[q.kind](x, cx, cy, s, { nv: true, lit: o.lit, t: G.t, close: o.close }); if(o.close) x.restore(); } };
   const isoHd = (sx, sy) => { const dx = (sx + 2*sy)/2, dy = (2*sy - sx)/2; return ((Math.round(Math.atan2(dy, dx)/(Math.PI/4)) % 8) + 8) % 8; };
   const isoV = hd => { const a = hd*Math.PI/4, c = Math.cos(a), sn = Math.sin(a); return [c - sn, (c + sn)/2]; };   // (px a world unit on the feed, over u)
@@ -211167,7 +211178,7 @@ function secShiftGame(cfg, onDone){
         if(t < 0){ isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u); continue; }
         const d = t*V*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), cx = f.x + f.w*r.x + v[0]*u*d, cy = f.y + f.h*r.y + v[1]*u*d;
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
-        isoDraw(x, r, cx, cy, s, { lit, hd, mv: true, ph: d*GAIT_PER_UNIT*(r.walk ? 1 : 0.55) }, u); continue; }
+        isoDraw(x, r, cx, cy, s, { lit, hd, mv: true, run: !r.walk, ph: d*GAIT_PER_UNIT*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
         x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
