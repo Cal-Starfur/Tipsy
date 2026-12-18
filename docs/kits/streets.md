@@ -206,7 +206,8 @@ A landmark that stood on lattice blocks past the Flats keeps them: its cells go 
 lattice, so `spCarve` keeps their blocks, nodes and inner streets and the landmark is placed as before. The plan is TRACED without them
 (`_spKeepOff`), so the rest of the city is the same plan; only after its cleanup does `spKeepCut` cut the site in: every plan street within
 0.45 of the site is cut back and run straight onto its rim (ends kept 0.4 off its corners and 0.6 apart, the shorter dropped), the rim is
-laid round the site (`kind "rim"`) split at those ends, stubs left hanging are pruned and a roundabout on it removed. A border street a
+laid round the site (`kind "rim"`) split at those ends, stubs left hanging are pruned and a roundabout on it removed. A plan street's end on the rim (`keepT`) gets no junction disc or junction
+wear of the plan's: the kept site's own lattice street is painted whole across its mouth (the disc spilled over its kerbs). A border street a
 plan park had swallowed comes back in `spCarve`. Check: the plan's edges more than 2.5 blocks from the site unchanged (dump before and
 after), the follow-up van sites unchanged, each side's junctions screenshotted in game, and `?streets=0` boots.
 

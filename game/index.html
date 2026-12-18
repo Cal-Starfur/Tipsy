@@ -273961,6 +273961,7 @@ function spKeepCut(nodes, edges, rings){
     const a = r.fA ? node(r[0][0], r[0][1]) : r.cutA ? node(r[0][0], r[0][1]) : r.a, b = r.fB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.cutB ? node(r[r.length - 1][0], r[r.length - 1][1]) : r.b;
     if(a == null || b == null) continue;
     if(r.fA) rimPts.push([r[0], a]); if(r.fB) rimPts.push([r[r.length - 1], b]);
+    if(r.fA) nodes[a].keepT = true; if(r.fB) nodes[b].keepT = true;   // (a T onto the kept site's own street: the lattice paints that street whole -- no junction box or junction wear of the plan's over it)
     edges.push(Object.assign({}, r.e, { a, b, pts: r.map(p => [p[0]*B, p[1]*B]) })); }
   /* (the outline as the plan's rim: each unit side between a kept block and the plan, cut at the streets that meet it) */
   const nodeAtP = new Map(), pn = (u, v) => { const k = Math.round(u*1000) + ":" + Math.round(v*1000); let n = nodeAtP.get(k); if(n == null){ n = node(u, v); nodeAtP.set(k, n); } return n; };
@@ -275022,12 +275023,12 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   for(const st of streets){ const L = st.C.len;
     for(let s = 0; s < L; s += 160){ const s1 = Math.min(L, s + 160), a = st.C.at(s, -st.w), b = st.C.at(s1, -st.w), c = st.C.at(s1, st.w), e = st.C.at(s, st.w);
       quad([[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]], d.road); } }
-  P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && w && nearP(n.x, n.y, 600)) disc(n.x, n.y, w, d.road); });
+  P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && !n.keepT && w && nearP(n.x, n.y, 600)) disc(n.x, n.y, w, d.road); });
   for(const [x, y] of rings) disc(x, y, r0, d.road);
   /* 2. ITS WEAR, the Flats' (ROAD_ART): each street's run between its junction boxes, bent along it; each box; each ring */
   for(const st of streets){ const L = st.C.len, s0 = st.A.junction ? st.A.back : 0, s1 = L - (st.B.junction ? st.B.back : 0);
     if(s1 - s0 > 60) roadAsphaltPaint(plCurveS(S, st.C), g, { ax: 0, ay: 0, dv: { x: 1, y: 0 }, rv: { x: 0, y: 1 }, s0, s1, len: L, key: "sp" + st.k, vp: true }); }
-  P.nodes.forEach(n => { if(!n.ring && !n.over && n.deg >= 3 && nearP(n.x, n.y, 600)) roadJunctionPaint(S, g, n); });
+  P.nodes.forEach(n => { if(!n.ring && !n.over && !n.keepT && n.deg >= 3 && nearP(n.x, n.y, 600)) roadJunctionPaint(S, g, n); });
   for(const [x, y] of rings) roadRoundPaint(S, g, (u, v) => S.W(x + u, y + v, 0.45), r0 - 2*RH + KERB_STONE.w + 24, r0 - KERB_STONE.w - CURB_W - 14, r0 - ROAD_HALF + TRAF_LANE, "spr" + Math.round(x) + "," + Math.round(y));
   /* 3. THE GUTTER along every kerb line (and round each ring's island): the pan, its grime at the kerb's foot, the lip where it meets
      the asphalt, a joint across it every T2 */
