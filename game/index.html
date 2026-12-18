@@ -210447,11 +210447,29 @@ function secPatrolBot(x, cx, cy, s, o){
 /* the parcels on a porch camera's step (cam.porch), n of them, in the feed's night vision (or lit) */
 function secParcels(x, cam, n, fx, fy, fw, fh, lit, sc){
   if(!cam || !cam.porch || !n) return;
-  const P = secPal({ lit }, ['#7a5a36', '#4e3a24', '#f2ecd8', '#000000']), bw = fh*0.11*(sc || 1), bh = fh*0.085*(sc || 1);
-  for(let k = 0; k < n; k++){ const bx = fx + fw*cam.porch[0] - bw*0.5 + (k ? bw*0.55 : -bw*0.35), by = fy + fh*cam.porch[1] - (k ? 0 : 0);
-    const w2 = k ? bw*0.8 : bw, h2 = k ? bh*0.8 : bh;
-    x.fillStyle = P[3]; x.fillRect(bx - 1.5, by - h2 - 1.5, w2 + 3, h2 + 3); x.fillStyle = P[0]; x.fillRect(bx, by - h2, w2, h2); x.fillStyle = P[1]; x.fillRect(bx + w2*0.75, by - h2, w2*0.25, h2);   // the box, its side in shade
-    x.fillStyle = P[2]; x.fillRect(bx + w2*0.3, by - h2, w2*0.1, h2); }                                                         // its tape
+  /* (Sir, 2026-12-17: "those packages dont look good at all"): cardboard boxes in the town's own angle -- the top lit, the south face and
+     the east face in shade (x runs right and down the screen, y left and down: W), the tape over the top and down the front, a label on
+     the east face; a big one on the step, a smaller one stood beside it, drawn back to front */
+  const P = secPal({ lit }, ['#d2a86e', '#ac8150', '#83603a', '#ecdfc0', '#f4f1e6', '#3a2a18', '#c9b48c']), u = fh*0.05*(sc || 1);
+  const px = fx + fw*cam.porch[0], py = fy + fh*cam.porch[1];
+  const box = (cx, cy, a, b, h) => {   // (cx, cy: the box's nearest bottom corner's ... its middle at the ground; a along x, b along y, h up, in u)
+    const Q = (X, Y, Z) => [cx + (X - Y)*u, cy + (X + Y)*u*0.5 - Z*u];
+    const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
+    const A = a/2, B = b/2;
+    x.lineJoin = 'round'; x.strokeStyle = P[5]; x.lineWidth = Math.max(1, u*0.09);
+    const out = [Q(-A, -B, h), Q(A, -B, h), Q(A, -B, 0), Q(A, B, 0), Q(-A, B, 0), Q(-A, B, h)];
+    x.beginPath(); out.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.stroke();   // (its outline, under the faces)
+    poly([Q(-A, B, 0), Q(A, B, 0), Q(A, B, h), Q(-A, B, h)], P[1]);            // the south face
+    poly([Q(A, -B, 0), Q(A, B, 0), Q(A, B, h), Q(A, -B, h)], P[2]);            // the east face
+    poly([Q(-A, -B, h), Q(A, -B, h), Q(A, B, h), Q(-A, B, h)], P[0]);          // the top
+    const t = 0.13;                                                           // the tape: along the top's seam and down the south face
+    poly([Q(-A, -t, h), Q(A, -t, h), Q(A, t, h), Q(-A, t, h)], P[3]);
+    poly([Q(-t, B, h), Q(t, B, h), Q(t, B, h*0.55), Q(-t, B, h*0.55)], P[6]);
+    poly([Q(A, -B*0.6, h*0.72), Q(A, -B*0.1, h*0.72), Q(A, -B*0.1, h*0.38), Q(A, -B*0.6, h*0.38)], P[4]);   // the label
+    x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = Math.max(1, u*0.05); x.beginPath(); const e0 = Q(A, B, 0), e1 = Q(A, B, h); x.moveTo(e0[0], e0[1]); x.lineTo(e1[0], e1[1]); x.stroke(); };
+  secEll(x, px + u*0.3, py + u*0.25, u*2.4, u*0.9, 'rgba(0,0,0,.28)');       // their shadow on the step
+  if(n > 1) box(px - u*1.1, py - u*0.35, 1.4, 1.2, 1.0);                        // the smaller one, behind
+  box(px + u*0.35, py + u*0.2, 1.9, 1.6, 1.3);                                  // the big one
 }
 /* a wrecked camera's feed: snow and a NO SIGNAL card (grain: the kit's noise tiles) */
 function secNoSignal(x, fx, fy, fw, fh, t, grain){
@@ -211096,9 +211114,9 @@ const NW_SHIFT = {
     { name: 'EAST WALL N',   world: { x: 8400, y: -5800, K: 0.26 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
     { name: 'FORECOURT',     world: { x: 9120, y: -5960, K: 0.32, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
-    { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.3 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.53, 0.47],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
-    { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.3 }, scene: 'porch', map: [0.46, 0.16], porch: [0.53, 0.47], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
-    { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.3 }, scene: 'porch', map: [0.52, 0.48], porch: [0.53, 0.47], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
+    { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.3 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
+    { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.3 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
+    { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.3 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   photo: k => nwCamPhoto(k), castK: 0.55,   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -211179,7 +211197,8 @@ function nwCamPhotos(scene){
   NW_PHOTO.busy = (async () => {
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
-      let im = null; try { im = await tpWorldPhoto({ name: 'nwcam' + k, x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5 }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){}
+      let im = null; for(let tr = 0; tr < 2 && !im; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
+        try { im = await tpWorldPhoto({ name: 'nwcam' + k + (tr ? 'r' : ''), x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5 }, NW_PHOTO.W, NW_PHOTO.H); } catch(e){} }
       if(inside) scene._inside = inside;
       out[k] = im ? nwNightVision(im) : null; }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
