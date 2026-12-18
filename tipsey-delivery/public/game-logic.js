@@ -10834,6 +10834,8 @@ function owStep(scene, dt){
     }
   }
 
+  ovpRideTick(scene, ow);   // (on an overpass's deck, or off it: SP17 stage 3)
+
   /* THE GARAGE'S LIFT (see owLiftTick): while it has him, nothing else moves him */
   if(owLiftTick(scene, ow, dt)) return;
   /* A CLASS CONTROLLER (fleet P2-P5: FLEET_CTRL): the rotorcraft fly on their own; Tipsey and the rest go on below */
@@ -11032,12 +11034,14 @@ function owStep(scene, dt){
   }
   const blockAt0 = (x, y, ox, oy) => SAIL ? sailBlock(x, y) : ow.deck ? ((garageDeckBlocked(x, y, D.botR) || (ow.deck.name === HOSP_GARAGE_SITE && hospDoorBlocks(x, y, D.botR))) ? OW_DECK_BLOCK : null) :
                             pocketAt(x, y) ? (W.solidAt(x, y, D.botR) || CITY_PEOPLE.blockAt('pocket', x, y, D.botR) || (liftBankBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null)) :   // (the glass lift's doorways: HOSP_LIFTS)
+                            ow.ovp && !FP.fly ? (ovpBlocks(scene, ow, x, y, D.botR) ? OW_CURB_BLOCK : null) :   // UP AN OVERPASS's deck: its barriers alone -- the ground's people, poles and kerbs are under him (SP17)
                             W.solidAt(x, y, D.botR) ||
+                            (!FP.fly && ovpBlocks(scene, ow, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // an overpass: its ramps' embankment, off its deck (SP17)
                             walkinDoorBlock(x, y, D.botR) || walkinStreetBlock(x, y, D.botR) ||   // a walk-in's locked door, and its people out on the street (THE ROOM'S DAY)
                             (derbyKartBlocks(x, y, D.botR) || kwBlocks(x, y, D.botR) || rlBlocks(x, y, D.botR) || ssBlocks(x, y, D.botR) || surfBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // the soapbox karts, wherever they are in the race (and number 4's: NUMBER 4 BUILDS A WINNER)
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
-                            (!FP.fly && !FP.step && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
+                            (!FP.fly && !FP.step && !ow.ovp && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
                             (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||
                               // (and the Foothill Scramble's at its junctions: SCR_BALE)
                                // THE CONE SLALOM's hay bales (glanced off: csGlance)
@@ -11402,6 +11406,7 @@ function owStep(scene, dt){
       if(!carIsStopped(tr, tNow)) continue;
       const { wp, fc } = trafficWorldAt(tr, tNow);
       if(Math.abs(ow.px - wp.x) + Math.abs(ow.py - wp.y) > CARC.len + 200) continue;
+      if(ovpApart(scene, ow, wp)) continue;   // (one on an overpass's deck, the other under it: SP17)
       const ap = carAxisPoint(wp, fc, ow.px, ow.py, tr.len);
       /* DEGENERATE CASE: standing exactly on the car's axis. owContact
          resolves along the vector from the contact point to the robot,
@@ -15785,11 +15790,12 @@ function gpsPlanNet(grid){
     inc[e.a].push({ k, end: 0, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
     inc[e.b].push({ k, end: 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
   const side = new Map();                                // "k,end,+1|-1" -> corner: + the arm's counter-clockwise side, - its clockwise
+  const ovC = {};                                        // an overpass's two ends under its ramps (ovEnd): their corners (SP17)
   P.nodes.forEach((n, ni) => { const A = inc[ni].sort((p, q) => p.ang - q.ang), m = A.length; if(!m) return;
     const w = Math.max(...A.map(a => half(P.edges[a.k]))) + SW/2, cs = [];
     if(m === 1){ const t = A[0].ang;
       for(const s of [1, -1]){ const c = add(n.x + Math.cos(t + s*Math.PI/2)*w, n.y + Math.sin(t + s*Math.PI/2)*w); out.corners.push(c); side.set(A[0].k + "," + A[0].end + "," + s, c); cs.push(c); }
-      out.links.push([cs[0], cs[1], "cross"]); return; }
+      out.links.push([cs[0], cs[1], "cross"]); if(n.ovEnd != null) (ovC[n.ovEnd] = ovC[n.ovEnd] || []).push({ ni, cs }); return; }
     for(let s = 0; s < m; s++){ const t0 = A[s].ang, t1 = s + 1 < m ? A[s + 1].ang : A[0].ang + Math.PI*2, h = (t0 + t1)/2, D = t1 - t0;
       const r = n.ring ? ringR + SW/2 : Math.min(w*3, w/Math.max(0.2, Math.sin(D/2)));
       const c = add(n.x + Math.cos(h)*r, n.y + Math.sin(h)*r); out.corners.push(c); cs.push(c);
@@ -15806,6 +15812,12 @@ function gpsPlanNet(grid){
       for(let q = 1; q < m - 1; q++){ const u = p[q - 1], v = p[q + 1], dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1;
         const c = add(p[q][0] - dy/l*w*s, p[q][1] + dx/l*w*s); out.links.push([prev, c, "along"]); prev = c; }
       out.links.push([prev, b, "along"]); } });
+  /* (SP17 stage 3: over each overpass's deck, its road's middle along its curve, from the corners at one end under its ramp to the other's) */
+  for(const o of grid.plan.overs || []){ const E2 = ovC[o.id]; if(!E2 || E2.length !== 2) continue;
+    const G = spOverGeo(o, grid.plan), ss = E2.map(q => spOverST(G, P.nodes[q.ni].x, P.nodes[q.ni].y, 9e9).s), lo = ss[0] < ss[1] ? 0 : 1, sa = ss[lo], sb = ss[1 - lo];
+    let prev = null, first = null;
+    for(let u = sa; ; u = Math.min(sb, u + 300)){ const q = G.C.at(u, 0), c = add(q.x, q.y); if(prev != null) out.links.push([prev, c, "along"]); else first = c; prev = c; if(u >= sb) break; }
+    for(const c of E2[lo].cs) out.links.push([c, first, "along"]); for(const c of E2[1 - lo].cs) out.links.push([c, prev, "along"]); }
   return out;
 }
 function gpsTrailNet(grid){
@@ -68783,12 +68795,19 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
 function spTrafficWalks(grid){
   const P = grid && grid.plan && plStreetsOnly(grid.plan), out = []; if(!P) return out;
   const C = TRAF_LANE, TAU = Math.PI*2, inc = P.nodes.map(() => []);
-  P.edges.forEach((e, k) => { const p = e.pts, m = p.length;
+  /* (SP17 stage 3: each overpass's deck an edge of its own between the avenue's two ends under its ramps (ovEnd), along its curve: the
+     faces run on over it as the avenue did, and the cars with them) */
+  const E = P.edges.slice(), PP = grid.plan;
+  for(const o of PP.overs || []){ const ends = P.nodes.map((n, ni) => ni).filter(ni => P.nodes[ni].ovEnd === o.id); if(ends.length !== 2) continue;
+    const G = spOverGeo(o, PP), ss = ends.map(ni => spOverST(G, P.nodes[ni].x, P.nodes[ni].y, 9e9).s), [a, b] = ss[0] < ss[1] ? ends : ends.slice().reverse(), sa = Math.min(...ss), sb = Math.max(...ss);
+    const pts = [[P.nodes[a].x, P.nodes[a].y]]; for(let u = Math.ceil((sa + 1)/150)*150; u < sb - 1; u += 150){ const q = G.C.at(u, 0); pts.push([q.x, q.y]); }
+    pts.push([P.nodes[b].x, P.nodes[b].y]); E.push({ a, b, pts, kind: "deck", deck: o.id }); }
+  E.forEach((e, k) => { const p = e.pts, m = p.length;
     inc[e.a].push({ h: k*2, ang: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) });
     inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
-  const endOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.a : e.b; };
-  const ptsOf = h => { const e = P.edges[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
-  const seen = new Uint8Array(P.edges.length*2), faces = [];
+  const endOf = h => { const e = E[h >> 1]; return h & 1 ? e.a : e.b; };
+  const ptsOf = h => { const e = E[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
+  const seen = new Uint8Array(E.length*2), faces = [];
   for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0]) continue;
     const hs = []; let h = h0, guard = 0;
     while(!seen[h] && guard++ < 400){ seen[h] = 1; hs.push(h); const v = endOf(h), back = h ^ 1;
@@ -68830,7 +68849,17 @@ function spTrafficWalks(grid){
     for(let k = 0; k < pp.length; k++){ const a = pp[k], b = pp[(k + 1) % pp.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if(len < 1) continue;
       const ux = (b[0] - a[0])/len, uy = (b[1] - a[1])/len, hA = Math.atan2(uy, ux);
       segs.push({ type: "pline", s0: s, s1: s + len, start: { x: a[0], y: a[1] }, ux, uy, hA, f: gpsAxisF(ux, uy) }); s += len; }
-    if(segs.length > 3) out.push({ segs, totalLen: s, lane: true, plan: true, path: [] }); }
+    /* (a stretch up an overpass: its seg marked with it -- on a ramp anything on its road; over the open span only along it, the street
+       under it crossing -- and the walk's zAt reads the deck's height off it, the depth its riders' slot: ovpRideDepth) */
+    let deck = false;
+    for(const sg of segs){ const mx = sg.start.x + sg.ux*(sg.s1 - sg.s0)/2, my = sg.start.y + sg.uy*(sg.s1 - sg.s0)/2, h = spOverAt(PP, mx, my, 0);
+      if(!h || h.s < h.G.s0 || h.s > h.G.s1 || Math.abs(h.t) > h.G.Wr) continue;
+      const q = h.G.C.at(h.s, 0), al = Math.abs(sg.ux*q.ny - sg.uy*q.nx);
+      if(!h.G.open(h.s) || al > 0.85){ sg.ovp = h.o.id; deck = true; } }
+    const wk = { segs, totalLen: s, lane: true, plan: true, path: [] };
+    if(deck) wk.zAt = (x, y, sAt) => { const sg = sAt == null ? null : segsSegAt(segs, sAt); if(!sg || !sg.ovp) return 0;
+      const o = PP.overs.find(q => q.id === sg.ovp), G = spOverGeo(o, PP), q = spOverST(G, x, y, 9e9); return q ? G.z(q.s) : 0; };
+    if(segs.length > 3) out.push(wk); }
   return out;
 }
 function buildOuterTrafficWalks(grid){
@@ -69193,7 +69222,7 @@ function trafficWorldAt(tr, t){
     }
   }
   const wp = segsWorldOf(tr.walk.segs, trS, lane);
-  wp.z = tr.walk.zAt ? tr.walk.zAt(wp.x, wp.y) : 0;   // Sierra Vista's terraces (lane loops)
+  wp.z = tr.walk.zAt ? tr.walk.zAt(wp.x, wp.y, trS) : 0;   // Sierra Vista's terraces (lane loops); an overpass's deck (spTrafficWalks: by where it is along its walk)
   /* straddle is returned, not recomputed by the caller: the phase
      interlock has to ask "is this car still out of its lane" of the
      same call that decides where the car IS. */
@@ -226218,7 +226247,7 @@ class WorldScene extends Phaser.Scene {
          Only the few cars mid-corner pay for it. */
       const straight = Math.abs(pf - Math.round(pf)) < 1e-3 || !!p.still;   // (standing still at an angle: its sprite's 7.5-degree step never shows -- it only ticked through a turn)
       /* in a garage (an errand): its ground floor's order */
-      const gdep = p.parked ? null : groundGarageDepth(pwx, pwy), pdep = gdep !== null ? gdep : pwx + pwy;
+      const gdep = p.parked ? null : groundGarageDepth(pwx, pwy), pdep = gdep !== null ? gdep : pwz > 0.5 && ovpPlan(this) ? ovpCarDepth(this, pwx, pwy) : pwx + pwy;   // (up an overpass: its riders' slot, ovpRideDepth)
       /* (a food truck at its pitch with its hatch at rest, shut or open, is as still as any: a sprite too, the hatch and who is at the
          wheel in its key -- it drew live all day, ~4,300 commands, Sir's iPhone 2026-11-27. Only the hatch moving is live) */
       const vr = p.data && !p.doorAt ? trafficVendRest(p.data, pcs) : null;
@@ -228019,6 +228048,7 @@ class WorldScene extends Phaser.Scene {
                         : this.ow && this.ow.deck && this.ow.deck.mid ? garageMidDepth()      // on the mall garage's level 2: under its decks (the x-ray shows him)
                         : this.ow && this.ow.deck ? garageDeckDepth(this.botX, this.botY)      // up on the garage roof: its own order
                         : groundGarageDepth(this.botX, this.botY) !== null ? groundGarageDepth(this.botX, this.botY)   // on a garage's ground floor: under its decks
+                        : this.ow && this.ow.on && this.ow.ovp && ovpById(this, this.ow.ovp) ? ovpRideDepth(ovpById(this, this.ow.ovp), this.ow.ovpS, this.botX + this.botY)   // on an overpass's deck: between its road and its near barrier
                         : Math.max(this.botX + this.botY, this.ow && this.ow.on ? duneDepthAt(r.grid, this.botX, this.botY) : -Infinity,
                                    this.ow && this.ow.on && duneTyres() ? duneLiftKey(this, r.grid, this.botX, this.botY, beachZ(r.grid, this.botX, this.botY) + (this.ow.duneAirZ || 0)) : -Infinity)   // (over the dune in front, unless it really hides him: duneLiftKey)
                           + (this.ow && this.ow.on && flyAirborne(this.ow) ? this.flyDepthLift() : 0)
@@ -251644,6 +251674,7 @@ class WorldScene extends Phaser.Scene {
          him out onto the road mid-getaway) */
       if(!(this.ow && this.ow.on && fleetPhys().fly) && !(this.ow && (this.ow.deck || this.ow.lift)) && !this._botAboard) for(const tr of this.trafficActive(t)){
         const { wp, fc } = trafficWorldAt(tr, t);
+        if(ovpApart(this, this.ow, wp)) continue;   // (one on an overpass's deck, the other under it: they pass, SP17)
         /* a car that ran into a big fleet vehicle stands where it struck, a while */
         if(tr._crashT !== undefined && t - tr._crashT < 3500){ tr.hold = (tr.hold || 0) + (dt || 16); tr.holdFrame = t; }
         const bp = this.botAxisPt(wp.x, wp.y);              // the nearest of him (a long vehicle's whole length)
@@ -252043,7 +252074,8 @@ class WorldScene extends Phaser.Scene {
               + (this.ow && this.ow.on ? (this.ow.splashZ || 0) : 0)           // off the dock: into the harbor
               + (this.ow && this.ow.on ? owLiftZ(this.ow) : 0)                 // the garage lift, and its roof deck
               + (this.ow && this.ow.on ? vaultZ(this) : 0)                     // the sidewalk lift's ride (VAULT)
-              + (this.ow && this.ow.on ? (this.ow.climbZ || 0) : 0);           // up the roof ladder (msClimb)
+              + (this.ow && this.ow.on ? (this.ow.climbZ || 0) : 0)            // up the roof ladder (msClimb)
+              + (this.ow && this.ow.on ? (this.ow.ovpZ || 0) : 0);             // up an overpass's deck (ovpRideTick)
     /* A ROTORCRAFT'S REAL HEIGHT (FLEET_CTRL.rotor: ow.z, the world's z) */
     if(this.ow && this.ow.on && this.ow.fly && flyCtl()) this.botZ = Math.max(this.botZ, this.ow.z || 0);
     /* MAX_GRADE: hard ceiling at a real 5% grade (atan(0.05) ≈ 2.86°),
@@ -271574,10 +271606,63 @@ function spOverGeo(o, P){
 }
 /* is (x, y) under an overpass (its footprint, a little round)? -- the avenue's own ground paint keeps off it */
 function spOverIn(P, x, y, pad){
-  for(const o of (P && P.overs) || []){ const G = spOverGeo(o, P), dx = x - G.ax, dy = y - G.ay, s = dx*G.ux + dy*G.uy, t = -dx*G.uy + dy*G.ux;
-    if(s > G.s0 - (pad || 0) && s < G.s1 + (pad || 0) && Math.abs(t) < G.Wd + (pad || 0)) return true; }
+  for(const o of (P && P.overs) || []){ const G = spOverGeo(o, P), q = spOverST(G, x, y, G.Wd + (pad || 0)); if(!q) continue;
+    if(q.s > G.s0 - (pad || 0) && q.s < G.s1 + (pad || 0) && Math.abs(q.t) < G.Wd + (pad || 0)) return true; }
   return false;
 }
+/* (s, t) of a point in an overpass's own frame, along its CURVE (the lines bow up to ~700 off their chords: a straight frame put the
+   footprint in the wrong place) -- s run on straight past either end; null when it is more than reach off the line's box */
+function spOverST(G, x, y, reach){
+  if(!G.sm){ const sm = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for(let s = 0; ; s = Math.min(G.L, s + 60)){ const q = G.C.at(s, 0); sm.push([s, q.x, q.y]); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); if(s >= G.L) break; }
+    G.sm = sm; G.bb = [x0, y0, x1, y1]; }
+  const r = (reach || 0) + 60, B = G.bb; if(x < B[0] - r || x > B[2] + r || y < B[1] - r || y > B[3] + r) return null;
+  const sm = G.sm, n = sm.length; let best = Infinity, bs = 0, bt = 0;
+  for(let k = 0; k < n - 1; k++){ const [sa, xa, ya] = sm[k], [sb, xb, yb] = sm[k + 1], dx = xb - xa, dy = yb - ya, l2 = dx*dx + dy*dy || 1;
+    let u = ((x - xa)*dx + (y - ya)*dy)/l2; if(k > 0) u = Math.max(0, u); if(k < n - 2) u = Math.min(1, u);
+    const px = xa + dx*u, py = ya + dy*u, d2 = (x - px)**2 + (y - py)**2;
+    if(d2 < best){ best = d2; const l = Math.sqrt(l2); bs = sa + (sb - sa)*u; bt = (-(x - xa)*dy + (y - ya)*dx)/l; } }
+  return { s: bs, t: bt };
+}
+/* ---------- SP17 STAGE 3: ON THE DECK (Sir, 2026-12-17: "lets do stage 3 so we can drive on the overpass") ----------
+   Two levels share the open span's ground, so the deck is a STATE, not a height at a point: whoever comes up a ramp from its foot (its
+   road, |t| < Wr, where the ramp is still low) is on the deck (ow.ovp, a car's lane seg's ovp) until he leaves it by a foot; on it his
+   height is the deck's (spOverZ), the barriers stop him (|t| past Wr), the ground's kerbs and its walls below are not his. Off it the
+   ramps' embankment is solid to him (all but its foot's road) and the open span is open under its slab. */
+const OVP_RIDE = { footZ: 24 };   // how high up its ramp the road may still be taken from the ground (the foot's own road)
+function spOverAt(P, x, y, pad){
+  for(const o of (P && P.overs) || []){ const G = spOverGeo(o, P), q = spOverST(G, x, y, G.Wd + (pad || 0));
+    if(q && q.s > G.s0 - (pad || 0) && q.s < G.s1 + (pad || 0) && Math.abs(q.t) < G.Wd + (pad || 0)) return { o, G, s: q.s, t: q.t }; }
+  return null;
+}
+function ovpPlan(scene){ const P = scene && scene.route && scene.route.grid && scene.route.grid.plan; return P && P.overs && P.overs.length ? P : null; }
+/* each frame, before he moves: on or off the deck, and his height on it */
+function ovpRideTick(scene, ow){
+  const P = ovpPlan(scene); if(!P || ow.fly || ow.deck){ ow.ovp = null; ow.ovpZ = 0; return; }
+  const h = spOverAt(P, ow.px, ow.py, 0);
+  if(ow.ovp && (!h || h.o.id !== ow.ovp || h.s < h.G.s0 || h.s > h.G.s1)) ow.ovp = null;
+  if(!ow.ovp && h && h.s >= h.G.s0 && h.s <= h.G.s1 && Math.abs(h.t) < h.G.Wr && !h.G.open(h.s)) ow.ovp = h.o.id;   // (only by a ramp: the embankment's ground is the deck's alone)
+  ow.ovpZ = ow.ovp && h ? h.G.z(h.s) : 0; ow.ovpS = ow.ovp && h ? h.s : 0;
+}
+/* does the deck stop him at (x, y)? -- its barriers on it, its embankment off it */
+function ovpBlocks(scene, ow, x, y, R){
+  const P = ovpPlan(scene); if(!P) return false;
+  const h = spOverAt(P, x, y, R); if(!h || h.s < h.G.s0 || h.s > h.G.s1) return false;
+  const G = h.G, at = Math.abs(h.t);
+  if(ow.ovp === h.o.id) return at > G.Wr - R;
+  if(at > G.Wd + R || G.open(h.s)) return false;
+  return !(at < G.Wr - R && G.z(h.s) < OVP_RIDE.footZ);
+}
+/* the queue's depth for one on the deck at s: after its road (part 0) and before its near barrier (part 1) of every slice round him */
+function ovpRideDepth(o, s, d0){
+  const G = o._g; if(!G || !G.slices) return d0;
+  let d = -Infinity; for(const sl of G.slices) if(sl.s0 < s + 70 && sl.s1 > s - 70) d = Math.max(d, sl.kx + sl.ky - 0.5);
+  return d > -Infinity ? d : d0;
+}
+function ovpCarDepth(scene, x, y){ const P = ovpPlan(scene), h = P && spOverAt(P, x, y, 0); return h ? ovpRideDepth(h.o, h.s, x + y) : x + y; }
+/* one on an overpass's deck and the other not (under its span, or at its side): they never meet */
+function ovpApart(scene, ow, wp){ const P = ovpPlan(scene); if(!P || !ow) return false; const up = (wp.z || 0) > 0.5 && !!spOverAt(P, wp.x, wp.y, 0); return up !== !!ow.ovp; }
+function ovpById(scene, id){ const P = ovpPlan(scene); return P ? P.overs.find(o => o.id === id) : null; }
 /* the shadow, in the ground pass: the footprint swept away from the light by each edge's height -- one outline, so no overlap darkens */
 function spOverShadow(S, g, onScreen, P){
   const LK = OVP_LOOK, [kx, ky] = LK.shade;
@@ -271612,10 +271697,11 @@ function spOverQueue(scene, queuePerson){
         return { i, s0, s1, tb, cx: m.x, cy: m.y, kx: k.x, ky: k.y, rx: kr.x, ry: kr.y }; }); }
     for(const sl of G.slices){
       if(Math.abs(sl.cx - scene.camX) > span || Math.abs(sl.cy - scene.camY) > span) continue;
-      /* (two pieces: the far barrier and the road keyed at the road's far corner, so whoever stands on it (Tipsey at a ramp's foot) is
-         painted after it, never under it; the near barrier at its own far corner, so a tree at its foot sorts after the wall) */
+      /* (two pieces: the far barrier and the road -- on a ramp keyed at the road's far corner (nothing is under it), over the open span
+         a hair before the near barrier's (whoever is under the slab is painted before it); the near barrier at its own far corner, so a
+         tree at its foot sorts after the wall. Whoever is ON the deck sorts between the two: ovpRideDepth) */
       for(const part of [0, 1])
-      queuePerson(part ? sl.kx : sl.rx, part ? sl.ky : sl.ry, g => scene.bcDraw(g, "ovp|" + o.id + "|" + sl.i + "|" + part, sl.cx, sl.cy, gg => {
+      queuePerson(part ? sl.kx : G.open((sl.s0 + sl.s1)/2) ? sl.kx - 0.5 : sl.rx, part ? sl.ky : G.open((sl.s0 + sl.s1)/2) ? sl.ky - 0.5 : sl.ry, g => scene.bcDraw(g, "ovp|" + o.id + "|" + sl.i + "|" + part, sl.cx, sl.cy, gg => {
         const Wp = (s, t, zz) => { const q = G.C.at(s, t); return scene.W(q.x, q.y, zz); };
         const q0 = G.C.at(sl.s0, 0), q1 = G.C.at(sl.s1, 0), tx = q1.x - q0.x, ty = q1.y - q0.y, nx = (q0.nx + q1.nx)/2, ny = (q0.ny + q1.ny)/2;
         const col = (fx, fy) => Math.abs(fy) >= Math.abs(fx) ? CL.s : CL.e, sees = (fx, fy) => fx + fy > 0.001;

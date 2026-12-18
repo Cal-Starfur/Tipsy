@@ -185,3 +185,18 @@ Stage 3 (Tipsey, the cars and the GPS on and under it) is still to come; until t
 
 ## On by default (Sir, 2026-12-17: "ok lets get it in the game")
 The street plan and the curved river load in every game; `?streets=0` brings back the old grid. Overpasses are drawn but not yet driven (stage 3).
+
+## SP17 stage 3: on the deck (Sir, 2026-12-17: "lets do stage 3 so we can drive on the overpass")
+- **A state, not a height**: the open span's ground has two levels, so being on the deck is `ow.ovp` (ovpRideTick, each frame before he
+  moves): taken only up a ramp from its foot (|t| < Wr where the ramp is off the ground and not open), dropped at either foot. On it his
+  height is the deck's (`ow.ovpZ`, a term of botZ), its barriers stop him (|t| past Wr - R) and nothing on the ground below does
+  (blockAt0 asks ovpBlocks alone); off it the ramps' embankment is solid to him but for its foot's road, and the span is open under its slab.
+- **Its frame is the curve** (`spOverST`): the lines bow up to ~700 off their chords, so (s, t) is measured along the curve, run straight on
+  past its ends. spOverIn uses it too.
+- **Draw order**: a slice's road (part 0) over the open span is keyed a hair before its near barrier (part 1), so whoever is under the slab
+  is painted before it; on a ramp it keys at the road's far corner. A rider on the deck (Tipsey, a car) takes `ovpRideDepth`: after
+  part 0 and before part 1 of every slice round him.
+- **Cars** (spTrafficWalks): each deck is an edge of the traffic's graph between the avenue's two ends under its ramps (`ovEnd`), so the
+  faces run over it; a seg up a deck carries `ovp` and the walk's `zAt(x, y, s)` gives the deck's height by where the car is along its walk.
+  A car on the deck and Tipsey under it (or the reverse) never meet (`ovpApart`).
+- **GPS** (gpsPlanNet): a walk along each deck's middle from the corners at one end to the other's.
