@@ -211448,14 +211448,17 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
-    { name: 'MAIN GATE',     world: { x: 3128, y: -3250, K: 0.6, skip: ['Palmline Tower'] },   /* (Sir, 2026-12-18, "this is a bad camera angle": Palmline Tower stands between the town's eye and the gate -- the gate's own camera sees past it) */ scene: 'gate',    map: [0.32, 0.93], spots: [[0.76, 0.6, 0.16], [0.3, 0.84, 0.3]] },
-    { name: 'FRONT WALL W',  world: { x: -500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.14, 0.79], spots: [[0.72, 0.66, 0.16], [0.36, 0.9, 0.3]], opt: { pier: 0.9, lamp: 0.42 } },
-    { name: 'FRONT WALL',    world: { x: 5600, y: -3400, K: 0.6 }, scene: 'front',   map: [0.44, 0.79], spots: [[0.3, 0.66, 0.16], [0.62, 0.9, 0.3]], opt: { lamp: 0.7 } },
-    { name: 'FRONT WALL E',  world: { x: 7500, y: -3400, K: 0.6 }, scene: 'front',   map: [0.62, 0.93], spots: [[0.56, 0.66, 0.16], [0.3, 0.9, 0.3]], opt: { lamp: 0.2 } },
-    { name: 'SE CORNER',     world: { x: 8400, y: -3380, K: 0.6 }, scene: 'corner',  map: [0.86, 0.79], spots: [[0.7, 0.58, 0.14], [0.36, 0.86, 0.3]] },
-    { name: 'EAST WALL S',   world: { x: 8400, y: -4700, K: 0.6 }, scene: 'wall',    map: [0.86, 0.6],  spots: [[0.55, 0.48, 0.15], [0.62, 0.82, 0.32]] },
-    { name: 'EAST WALL N',   world: { x: 8400, y: -5800, K: 0.6 }, scene: 'wall',    map: [0.86, 0.42], spots: [[0.6, 0.46, 0.14], [0.5, 0.78, 0.3]], opt: { n: true } },
-    { name: 'FORECOURT',     world: { x: 9120, y: -5960, K: 0.55, z: 180 }, scene: 'fore',    map: [0.84, 0.25], spots: [[0.36, 0.42, 0.18], [0.6, 0.86, 0.36]] },
+    /* (Sir, 2026-12-18: "they need to be pulled back so we are looking at the wall and gate from the outside in so that we are monitoring
+       the perimiter and not so fare inside": each one back from its stretch of wall, toward the town's eye, the wall high in the picture and
+       the ground before it below -- what comes at the wall crosses it; and one at the big house. Placed on his map, sv_map) */
+    { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.45, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]] },
+    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45 },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 } },
+    { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 } },
+    { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
+    { name: 'EAST WALL',     world: { x: 8053, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
+    { name: 'EAST EDGE',     world: { x: 8316, y: -11520, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.62, 0.84, 0.3], [0.4, 0.44, 0.15]], opt: { n: true } },
+    { name: 'HILL SIDE',     world: { x: 8203, y: -15307, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.28], spots: [[0.6, 0.84, 0.3], [0.42, 0.44, 0.15]], opt: { n: true } },
+    { name: 'BIG HOUSE',     world: { x: -282, y: -13942, K: 0.45, z: 540 }, scene: 'fore', map: [0.4, 0.08], spots: [[0.36, 0.84, 0.3], [0.56, 0.5, 0.18]] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
     { name: 'PORCH  ELM CT',    world: { x: 1515, y: -5732, K: 0.62 }, scene: 'porch', map: [0.16, 0.3],  porch: [0.545, 0.455],  spots: [[0.86, 0.72, 0.3], [0.3, 0.96, 0.4]], opt: { door: 0.5 } },
     { name: 'PORCH  RIDGE LN',  world: { x: 3558, y: -5732, K: 0.62 }, scene: 'porch', map: [0.46, 0.16], porch: [0.545, 0.455], spots: [[0.12, 0.74, 0.3], [0.62, 0.96, 0.4]], opt: { door: 0.38, garage: 'r' } },
@@ -211466,7 +211469,7 @@ const NW_SHIFT = {
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
-  dawnCam: 7,   // (six o'clock on the forecourt camera: drawCamsOff)
+  dawnCam: 4,   // (six o'clock on the east wall's camera, the post's side: drawCamsOff)
   porchMax: 3,
   camsMax: 4,    // (cameras wrecked and he's blind: the night's lost)   // (porches hit and the night's lost)
   area: { at: [[0.03, 0.05], [0.7, 0.72]], name: 'SIERRA VISTA' },
