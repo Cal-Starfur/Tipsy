@@ -25,7 +25,7 @@
 **Approved values:**
 - **Lamp:** 315 high (2.54 × person), pole 12, arm 88.
 - **Signal mast:** 330, arm 120.
-- **Stop sign** (`STOP_SIGN`, Sir 2026-12-19): post 206, the octagon 56 across (30 in), its bottom 150 up (2.1 m). An all-way stop takes the place of the signal where only houses and parks are round the junction (`stopNodePick` reads its four corner blocks: shops on two or more, or on one at a crossroads, keep the light; a junction with a street leaving the lattice always keeps it); one sign an approach, at the corner on the right of the cars coming in, facing them. Cars stop at the line, wait `dwell`, go first come first served.
+- **Stop sign** (`STOP_SIGN`, Sir 2026-12-19): post 206, the octagon 56 across (30 in), its bottom 150 up (2.1 m). An all-way stop takes the place of the signal where only houses and parks are round the junction (`stopNodePick` reads its four corner blocks: shops on two or more, or on one at a crossroads, keep the light; a junction with a street leaving the lattice always keeps it); one sign an approach, at the corner on the right of the cars coming in, facing them. Cars stop at the line, wait `dwell`, go first come first served. Everything that obeyed the lights obeys it: cars, the street's riders and the convoy's rigs stop and take turns (`stopTurn`); walkers and crews cross when they reach it and write their crossing legs down (`STOP_XINGS`), and what is on wheels gives way to any walker on its way through, now or while it crosses (`_stopWalkerAhead`), and brakes for one stepping off in front of it inside the junction.
 - **Palm:** 297 (2.4 × person).
 - **Bin:** 68 (0.55 × person).
 - **Bench:** seat 0.35 × person (`BENCH_ART`).

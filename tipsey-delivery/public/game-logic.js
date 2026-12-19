@@ -15008,9 +15008,39 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
    1.75 m), 30 in across. The zebras and stop lines stay. Cars come to a full stop at the line, wait `dwell`, then go first come first
    served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
    fills STOP_NODES, so everything that reads a light's clock asks stopNodeIs first. */
-const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100 };
+const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100, walkR: 130, walkSoon: 1500, pull: 0.6, turnMs: 5000 };   // walkR: how near its way a walker stops it; walkSoon: one about to step off counts; pull: a car's mean speed pulling away, of its cruise; turnMs: a rider's or rig's turn through it
 const STOP_NODES = new Set();
 const stopNodeIs = node => !!node && STOP_NODES.has(node.i + "," + node.j);
+/* WHO IS ON AN ALL-WAY STOP'S ZEBRAS, AND WHERE (Sir, 2026-12-19: "is everything aware of stop signs like they were the lights?"). At a
+   light the clock kept walkers and wheels apart; at a stop nothing does, so the walkers -- a pure plan on the world clock (pedPlan), and
+   the crews' robots -- write down each crossing leg they will walk there: when, and from where to where. What is on wheels reads where
+   each one is now (or is about to step off), and does not go while one is on its own way through the junction: the walker has the right
+   of way. Key "i,j" -> [[t0, t1, ax, ay, bx, by], ...] on the world clock, the old ones let go as new ones come */
+const STOP_XINGS = new Map();
+const stopWc = t => t > 1e11 ? t : trClock(t);                        // (the world clock, asked in either: signalPhaseAt's rule)
+function stopXingAdd(node, t0, t1, ax, ay, bx, by){
+  const k = node.i + "," + node.j;
+  let L = STOP_XINGS.get(k); if(!L) STOP_XINGS.set(k, L = []);
+  for(const w of L) if(w[0] === t0 && w[1] === t1) return;           // (the same plan laid again)
+  L.push([t0, t1, ax, ay, bx, by]);
+  if(L.length > 40){ L.sort((a, b) => b[1] - a[1]); L.length = 28; }
+}
+/* the walkers at junction `key` at world time w -- on a crossing leg, or stepping off one within `soon` ms (where they stand) */
+function stopWalkersAt(key, w, soon){
+  const L = STOP_XINGS.get(key), out = [];
+  if(L) for(const e of L){
+    if(e[1] < w || e[0] > w + soon) continue;
+    const f = e[1] > e[0] ? Math.max(0, Math.min(1, (w - e[0])/(e[1] - e[0]))) : 0;
+    out.push({ x: e[2] + (e[4] - e[2])*f, y: e[3] + (e[5] - e[3])*f });
+  }
+  return out;
+}
+/* any walker within r of the points P (a way through the junction) */
+function stopWalkerOn(key, w, P, r, soon){
+  const Q = stopWalkersAt(key, w, soon === undefined ? STOP_SIGN.walkSoon : soon);
+  for(const q of Q) for(const p of P){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy < r*r) return true; }
+  return false;
+}
 /* WHICH JUNCTIONS, BY WHAT IS ROUND THEM (Sir, 2026-12-19: "it should be placed by whats around ... residential would be more stop signs
    and more comercial would have more red lights"): the four blocks at its corners. Shops on two or more corners, or on one at a full
    crossroads, keep the light -- the busy, commercial junctions; only houses and parks round it, it is an all-way stop, crossroads too.
@@ -21947,6 +21977,7 @@ function pedPlan(R, v, T0, rev){
     const sA = rev ? R.cum[i] : R.cum[i-1], sB = rev ? R.cum[i-1] : R.cum[i], dt = Math.abs(sB - sA)/v;
     const X = R.cross[i];
     if(X){ const go = pedCrossGo(X.node, X.axis, t, dt); if(go > t){ pieces.push({ t0: t, t1: go, s0: sA, s1: sA }); t = go; } }
+    if(X && stopNodeIs(X.node)){ const A = R.pts[rev ? i : i-1], B = R.pts[rev ? i-1 : i]; stopXingAdd(X.node, stopWc(t), stopWc(t + dt), A.x, A.y, B.x, B.y); }   // (on an all-way stop's zebra then: the wheels give way)
     pieces.push({ t0: t, t1: t + dt, s0: sA, s1: sB });
     t += dt;
   }
@@ -65650,12 +65681,12 @@ function crewNext(G, b){
 function crewLeg(G, b, e){
   const W = G.W, ax = W.vx[b.u], ay = W.vy[b.u], bx = W.vx[e.v], by = W.vy[e.v];
   const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax)/L, uy = (by - ay)/L, rx = -uy*CREW.keep, ry = ux*CREW.keep;
-  const cross = e.kind === "cross" ? { node: G.grid.nodes[b.u >> 2], axis: Math.abs(ux) >= Math.abs(uy) ? 0 : 1, ms: L/CREW.vCross } : null;
+  const cross = e.kind === "cross" ? { node: G.grid.nodes[b.u >> 2], axis: Math.abs(ux) >= Math.abs(uy) ? 0 : 1, ms: L/CREW.vCross, ax: ax + rx, ay: ay + ry, bx: bx + rx, by: by + ry } : null;   // (from, to: an all-way stop's wheels give way to it there)
   b.wp.push({ x: ax + rx, y: ay + ry, cross }, { x: bx + rx, y: by + ry, cross: null, over: !!cross, v: e.v, from: b.u });   // (v, from: the corner this leg ends on and the one it left -- crewFromHere)
   b.p = b.u; b.u = e.v;
 }
 function crewMayCross(X, t){
-  if(stopNodeIs(X.node)) return true;                              // (an all-way stop: STOP_SIGN)
+  if(stopNodeIs(X.node)){ const w = stopWc(t); if(X.ax !== undefined) stopXingAdd(X.node, w, w + X.ms, X.ax, X.ay, X.bx, X.by); return true; }   // (an all-way stop: on its zebra now, the wheels wait -- STOP_SIGN)
   const ph = signalPhaseAt(X.node, t);
   return ph.axis === X.axis && ph.state === "green" && ph.left - SIGNAL.amber - SIGNAL.allRed > X.ms + 500;
 }
@@ -202419,7 +202450,7 @@ function cplConvoyTraffic(scene, t){
     /* and the lights, as the street's riders and cars: short of a junction's stop line on red, it waits (signalStopsAhead) */
     let light = false;
     if(p){ const h = p.fdir*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), fr = RIGS.semiflat.len/2;
-      light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy); }
+      T.vMax = CPL_RUN.kerb.v; light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy, T); }
     /* (and the street's riders: trafficGiveWay above, with the cars) */
     T.stall = blocked ? (T.stall || 0) + dt : 0;
     if(T.stall > 30000) blocked = false;                    // (the crew van's: a wait that never clears is let go)
@@ -258501,6 +258532,47 @@ class WorldScene extends Phaser.Scene {
     }
     return (c.path = out);
   }
+  /* AN ALL-WAY STOP'S TURN, for what is on wheels but not a loop car (the street's riders, the convoy's rigs): `who` stopped at its line
+     (who.stopKey, who.stopT, kept by the caller), waited STOP_SIGN.dwell, nobody on the zebras, and no car has the junction (its claim) nor
+     anyone else on their turn -- then it is who's turn, for STOP_SIGN.turnMs, and the cars wait for it in their turn (stopOthersGoing) */
+  stopTurn(key, t, who){
+    if(!this._stopGo) this._stopGo = new Map();
+    const mine = this._stopGo.get(who);
+    if(mine && mine.key === key && t - mine.t < STOP_SIGN.turnMs) return true;
+    if(who.stopKey !== key || t - who.stopT < STOP_SIGN.dwell) return false;
+    /* (a walker on its zebras or in the box: the junction's and its four zebras' ground, none of the pavements) */
+    const [ki, kj] = key.split(",").map(Number), cx = ki*BLOCK, cy = kj*BLOCK, Z = STOP_LINE_AT;
+    const way = []; for(let u = -Z; u <= Z; u += 60) way.push({ x: cx + u, y: cy - 200 }, { x: cx + u, y: cy + 200 }, { x: cx - 200, y: cy + u }, { x: cx + 200, y: cy + u });
+    if(stopWalkerOn(key, stopWc(t), way, 190) || this.stopOthersGoing(key, t, who)) return false;
+    const fleet = this.trafficActive(t) || [];
+    for(const tr of fleet) if(tr.claim === key) return false;
+    this._stopGo.set(who, { key, t });
+    who.stopKey = null; who.stopFor = null;                             // (its stop used up: next time round it stops again)
+    return true;
+  }
+  /* A STOPPED CAR'S WAY THROUGH, AGAINST THE WALKERS IN TIME: the walkers never look (a plan on the clock), so the car looks for them --
+     pulling away from its line it is at about speed*pull*dt along its path dt from now; at each step, any walker then within walkR of
+     its body (nose to tail) there, now or later till it is over the zebra past the box, and it waits */
+  _stopWalkerAhead(c){
+    const w = stopWc(this.time.now), sp = c.tr.speed*STOP_SIGN.pull, end = c.d + 2*ROAD_HALF + 420 + c.half, H = c.half;
+    if(stopWalkerOn(c.key, w, [this._trafPathPt(c.tr, c.trS, H), this._trafPathPt(c.tr, c.trS, H + 60)], STOP_SIGN.walkR)) return true;   // (one stepping off right in front)
+    for(let dt = 0; dt <= 20000; dt += 400){
+      const s = sp*dt; if(s - 2*H > end) break;
+      const Q = stopWalkersAt(c.key, w + dt, 0);
+      if(!Q.length) continue;
+      const P = []; for(let a = s - H; a <= s + H + 60; a += 40) P.push(this._trafPathPt(c.tr, c.trS, a));
+      for(const q of Q) for(const p of P){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy < STOP_SIGN.walkR*STOP_SIGN.walkR) return true; }
+    }
+    return false;
+  }
+  stopOthersGoing(key, t, who){
+    if(!this._stopGo) return false;
+    for(const [o, g] of this._stopGo){
+      if(t - g.t >= STOP_SIGN.turnMs){ this._stopGo.delete(o); continue; }
+      if(o !== who && g.key === key) return true;
+    }
+    return false;
+  }
   updateSignalHolds(t){
     const CLAIM_GRACE = 8000;
     const traffic = this.trafficActive(t);
@@ -258560,6 +258632,19 @@ class WorldScene extends Phaser.Scene {
       if(tr.claim && tr.claim !== bodyKey) occupy(tr.claim, c, c.axis, c.f);
       cars.push(c);
     }
+    /* IN AN ALL-WAY STOP AND OVER ITS FAR ZEBRA (STOP_SIGN): a walker stepping off in front of it -- they never look -- and it brakes
+       for them where it is, as a driver does; the light's clock kept them apart before */
+    if(STOP_NODES.size){
+      const w = stopWc(t);
+      for(const c of cars){
+        const k = c.tr.jnKey || c.tr.claim;
+        if(!k || !STOP_NODES.has(k) || !STOP_XINGS.has(k)) continue;
+        const [ki, kj] = k.split(",").map(Number);
+        if(Math.abs(c.wp.x - ki*BLOCK) + Math.abs(c.wp.y - kj*BLOCK) > ROAD_HALF + STOP_LINE_AT + 400) continue;
+        const P = []; for(let a = c.half - 10; a <= c.half + 150; a += 40) P.push(this._trafPathPt(c.tr, c.trS, a));
+        if(stopWalkerOn(k, w, P, 95, 0)) c.tr.stopAt = t;
+      }
+    }
     /* nearest the line decides first, so the car that gets there first
        gets the box */
     /* (at an all-way stop a car that braked a little past its line on a long frame is still held there: STOP_SIGN) */
@@ -258580,7 +258665,9 @@ class WorldScene extends Phaser.Scene {
         while(dd > 0 && boxOf(this._trafPathPt(tr, c.trS, dd - 5)) === c.key) dd -= 5;
         const near = dd - c.half <= LINE + 44 + tr.speed*fdt*(tr.v === undefined ? 1 : tr.v);   // (plus a frame's travel: a slow frame never jumps the window)
         if(tr.stopKey !== c.key && near && (tr.v === undefined || tr.v < 0.08)){ tr.stopKey = c.key; tr.stopT = t; }
-        go = tr.stopKey === c.key && t - tr.stopT >= STOP_SIGN.dwell;
+        go = tr.stopKey === c.key && t - tr.stopT >= STOP_SIGN.dwell
+          && !this._stopWalkerAhead(c)                                                    // (a walker on its way through, now or while it crosses)
+          && !this.stopOthersGoing(c.key, t, tr);                                       // (a rider or a rig crossing it)
         if(!go && !near) continue;                     // still rolling up to the line
       }
       /* A car holding a claim was already checked against everyone who
@@ -260302,7 +260389,7 @@ class WorldScene extends Phaser.Scene {
      next junction box within its stop line and band; red, or green for the other axis, and it is short of the line -- it
      stops (so it never crosses a zebra while the walkers have it: they walk on the other axis's green). Past its line,
      committed, it goes on. LETTERS ON THE HILL's semis */
-  signalStopsAhead(t, x, y, hx, hy){
+  signalStopsAhead(t, x, y, hx, hy, who){
     if(!SIGNAL.aware) return false;
     const grid = this.route && this.route.grid, LINE = STOP_LINE_D, LOOK = LINE + SIGNAL.stopBand + 20;
     const boxOf = q => { const i = Math.round(q.x/BLOCK), j = Math.round(q.y/BLOCK);
@@ -260312,8 +260399,17 @@ class WorldScene extends Phaser.Scene {
     for(let a = 20; a <= LOOK; a += 20){
       const b = boxOf({ x: x + hx*a, y: y + hy*a });
       if(!b) continue;
+      /* an all-way stop (STOP_SIGN): stopped at the line, its wait, then its turn (stopTurn); with no `who` to keep its stop, through.
+         Asked from a little past the line too: a long frame can brake it there */
+      const sk = b[0] + "," + b[1];
+      if(STOP_NODES.has(sk) && (a >= LINE - 80 || (who && who.stopFor === sk))){
+        if(!who) return false;
+        if(who.stopKey !== sk && (who.v || 0)/(who.vMax || 1) < 0.08 && (a <= LINE + 120 || who.stopFor === sk)){ who.stopKey = sk; who.stopT = t; }
+        if(a > LINE + 80 && who.stopKey !== sk) return false;          // (still rolling up to the line)
+        if(this.stopTurn(sk, t, who)) return false;
+        who.stopFor = sk; return true;
+      }
       if(a < LINE) return false;
-      if(STOP_NODES.has(b[0] + "," + b[1])) return false;          // (an all-way stop: they roll through -- STOP_SIGN)
       const axis = Math.abs(hx) >= Math.abs(hy) ? 0 : 1, ph = signalPhaseAt({ i: b[0], j: b[1] }, t);
       return ph.axis !== axis || ph.state !== "green";
     }
@@ -260408,7 +260504,13 @@ class WorldScene extends Phaser.Scene {
           const tot = rd.walk.totalLen, s2 = ((trS + rd.dir*a) % tot + tot) % tot;
           const p = segsWorldOf(rd.walk.segs, s2, rd.laneOffset), bxy = boxOf(p);
           if(!bxy) continue;
-          if(a >= LINE && !STOP_NODES.has(bxy[0] + "," + bxy[1])){   // (an all-way stop: riders roll through -- STOP_SIGN)
+          const sk = bxy[0] + "," + bxy[1];
+          /* an all-way stop (STOP_SIGN): rolled up to its line and stopped, its wait, then its turn (stopTurn) */
+          if((a >= LINE - 80 || rd.stopFor === sk) && STOP_NODES.has(sk)){   // (past the line too once braking for it: a long frame can carry it there)
+            if(rd.stopKey !== sk && rd.v < 0.08 && (a <= LINE + 120 || rd.stopFor === sk)){ rd.stopKey = sk; rd.stopT = t; }
+            if((a <= LINE + 80 || rd.stopKey === sk || rd.stopFor === sk) && !this.stopTurn(sk, t, rd)){ stop = true; rd.stopFor = sk; }   // (rolling up to its line till then)
+          }
+          else if(a >= LINE){
             const q = segsWorldOf(rd.walk.segs, ((s2 + rd.dir*20) % tot + tot) % tot, rd.laneOffset);
             const axis = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? 0 : 1, ph = signalPhaseAt({ i: bxy[0], j: bxy[1] }, t);
             if(ph.axis !== axis || ph.state !== "green") stop = true;
