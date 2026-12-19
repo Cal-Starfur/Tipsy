@@ -15003,8 +15003,7 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
                                              return p.axis === axis ? p.state : "red"; };
 
 /* STOP SIGNS (Sir, 2026-12-19: "putting stop signs in and replacing some of the stop lights with them"): an all-way stop in place of the
-   signal at the Flats' quieter junctions -- a T, three streets meeting, never one with a street leaving the lattice (those keep the light
-   Sir asked for at Sierra Vista). One octagon a approach, on the kerb at the corner to the RIGHT of the cars coming in (the apex tile a
+   signal at the Flats' residential junctions (stopNodePick: what is round it). One octagon a approach, on the kerb at the corner to the RIGHT of the cars coming in (the apex tile a
    signal pole stood on), its face turned down that street at them; galvanised post, the sign's bottom 2.1 m up (150 of PERSON_H 124 =
    1.75 m), 30 in across. The zebras and stop lines stay. Cars come to a full stop at the line, wait `dwell`, then go first come first
    served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
@@ -15012,14 +15011,22 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
 const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100 };
 const STOP_NODES = new Set();
 const stopNodeIs = node => !!node && STOP_NODES.has(node.i + "," + node.j);
-/* which junctions: a T inside the lattice (the cross streets keep their lights) */
+/* WHICH JUNCTIONS, BY WHAT IS ROUND THEM (Sir, 2026-12-19: "it should be placed by whats around ... residential would be more stop signs
+   and more comercial would have more red lights"): the four blocks at its corners. Shops on two or more corners, or on one at a full
+   crossroads, keep the light -- the busy, commercial junctions; only houses and parks round it, it is an all-way stop, crossroads too.
+   A junction with a street leaving the lattice keeps its light whatever is round it (the one Sir asked for at Sierra Vista) */
 function stopNodePick(n, grid){
   if(!STOP_SIGN.on) return false;
-  const c = (n.conn[0] ? 1 : 0) + (n.conn[1] ? 1 : 0) + (n.conn[2] ? 1 : 0) + (n.conn[3] ? 1 : 0);
-  if(c !== 3) return false;
   const { cols, rows } = grid;
   if((n.j === 0 && n.conn[3]) || (n.j === rows-1 && n.conn[1]) || (n.i === 0 && n.conn[2]) || (n.i === cols-1 && n.conn[0])) return false;   // a street out of the lattice
-  return true;
+  let shops = 0;
+  for(const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]){
+    const bl = grid.blockByIJ && grid.blockByIJ.get((n.i + a) + "," + (n.j + b));
+    if(bl && bl.type === "commercial") shops++;
+  }
+  const arms = (n.conn[0] ? 1 : 0) + (n.conn[1] ? 1 : 0) + (n.conn[2] ? 1 : 0) + (n.conn[3] ? 1 : 0);
+  if(arms < 2) return false;                         // (no street through it: carved past the Flats)
+  return !(shops >= 2 || (shops === 1 && arms === 4));
 }
 
 /* One signal per corner, arm reaching ACROSS the road it serves. A pole at
