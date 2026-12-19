@@ -212765,7 +212765,8 @@ function secShiftGame(cfg, onDone){
   const vandOf = c => endOf(c) === 'v' ? c.route[c.route.length - 2] : null;     // (the camera whose stretch he's wrecking: VANDALS)
   /* who is on the camera being watched, and where each stands in its feed (sp: the spot, s its height in px) */
   const castHere = () => castOn(G.cam, L.feed);
-  const castOn = (cam, f) => { const c = CAMS[cam];
+  const castOn = (cam, f) => castOnAll(cam, f).filter(e => !e.q.held);   // (one the driven bot is fighting is its own: DRV)
+  const castOnAll = (cam, f) => { const c = CAMS[cam];
     const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: castPx(cam, f, q.kind) || f.h*0.36*1.25, porch: true }));
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from && !q.spray).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
@@ -212970,11 +212971,18 @@ function secShiftGame(cfg, onDone){
     for(const B of G.bots) if(G.t - B.t0 > B.arr){
       const here = castOn(B.cam, L.feed);
       if(here.length && !B.sir){ B.sir = true; sfxSecSiren(); }
+      /* (got to the camera he's watching, on a photographed feed: his to drive -- DRV) */
+      if(B.ctl === undefined) B.ctl = G.cam === B.cam && unitOf(B.cam, L.feed) && NW_PATROLPIC.iso ? { gang: [] } : null;
+      if(B.ctl){ if(B.ctl.p) ctlStep(B, dt);
+        here.forEach(({ q, sp, s, lens }) => { if(q.kind === 'prank' || lens || q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+          castReset(q, rnd(q.step[0], q.step[1]) + 6); });   // (a critter there: off at the siren)
+        continue; }
       here.forEach(({ q, sp, s }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
         castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[B.cam] = G.t; });
     }
     for(const c of G.cast){
       if(G.hour < c.from) continue;
+      if(c.held){ if(c.at != null) c.at += dt; if(c.next != null) c.next += dt; if(c.arr != null) c.arr += dt; continue; }   // (busy with the bot: his job waits -- DRV)
       const end = endOf(c);
       /* AT A PORCH: a pirate at the parcels; left long enough he's off with one (a porch hit), or off with nothing if there's none */
       if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
@@ -213052,7 +213060,7 @@ function secShiftGame(cfg, onDone){
        cfg.bot.cd seconds after it is sent; never two to one camera) */
     if(!cfg.bot || G.dead[cam] || G.bots.some(B => B.cam === cam)) return;
     const k = G.botCd.findIndex((c, i) => c <= 0 && !G.bots.some(B => B.k === i)); if(k < 0) return;
-    G.bots.push({ cam, k, t0: G.t, sir: false, arr: cfg.bot.field }); G.botCd[k] = cfg.bot.cd; sfxSecRadio();
+    G.bots.push({ cam, k, t0: G.t, sir: false, arr: cfg.bot.field, drive: G.cam === cam }); G.botCd[k] = cfg.bot.cd; sfxSecRadio();
   }
   /* THE FLOODLIGHT HELD (Sir, 2026-12-18: "when we hit flood light can we hold it on not just a flash?"): on while the button (or F) is
      held, on the camera being watched -- a strobe as it catches, then steady; whatever comes into it while it's on is scared off too (scare) */
@@ -213062,7 +213070,7 @@ function secShiftGame(cfg, onDone){
     scare();
   }
   function floodOff(){ G.flood = false; }
-  function onKeyUp(e){ if(e.key && e.key.toLowerCase() === 'f') floodOff(); }   // (F let go: the floodlight off)
+  function onKeyUp(e){ const k = e.key && e.key.toLowerCase(); if(k === 'f') floodOff(); const dk = ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]; if(dk) keysDown.delete(dk); }   // (F let go: the floodlight off)
   function scare(){
     /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
        each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
@@ -213164,7 +213172,7 @@ function secShiftGame(cfg, onDone){
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt);
     if(G.flood){ if(G.cam !== G.floodCam || G.dead[G.cam]) G.flood = false; else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
-    G.bots = G.bots.filter(B => G.t - B.t0 <= B.arr + 6);   // (a patrol bot back off round the site)
+    G.bots = G.bots.filter(B => B.ctl && B.ctl.p ? !B.ctl.end || G.t - B.ctl.end < 5 : G.t - B.t0 <= B.arr + 6);   // (a patrol bot back off round the site; one driven, once he's done with it)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
       if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
@@ -213303,7 +213311,100 @@ function secShiftGame(cfg, onDone){
       for(let d = 0; d < 3; d++){ const dx = bx + (rr() - 0.5)*r*1.2; x.lineWidth = f.h*0.012*(0.6 + rr()); x.beginPath(); x.moveTo(dx, by); x.lineTo(dx, by + r*0.6 + r*(0.4 + dr)*g); x.stroke(); } }
     x.restore(); }
   /* a scared one's way off the feed, round what's solid, to the street beyond the nearer side (kept a feed size) */
-  const runPath = (r, f) => { const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.pan = r.pan || Object.assign({}, G.pan[r.cam]); const B = !r.walk && G.bots.find(b => b.cam === r.cam && b.inP); r.path = pathOf(r.cam, f, [r.x, r.y], edgeOf(r.cam, f, [r.x, r.y], r.pan, B ? B.inP[0] : null)); } return r.path; };
+  /* THE BOT DRIVEN (Sir, 2026-12-19: "when we send a bot that the player can control it and chase the pirate out if its a single but its
+     multiple they try to disable it. but it has a defensive weapon"; "drag joystick"; "i like our electric shock that we have for tipsy already
+     and the net launcher would be awesome for when in pursuit"): a bot that gets to the camera he is watching is his -- the stick on the feed
+     drives it round what's solid. One of the gang there runs when it gets near (and is netted in the chase: the launcher, a shot a trip);
+     two or more go for it, round behind it, and the first to lay hands on it is zapped off its bumper (Tipsey's taser: the arc, the x-ray),
+     two charges a trip -- with none left they have it over, and it's out of the night a while. He looks away and it's the old way: the
+     siren, and all of them off */
+  const DRV = { v: 0.82, near: 120, grab: 40, zaps: 2, nets: 1, netR: 520, netT: 0.38, stun: 1.1, life: 30, idle: 3, gangV: 1.3 };
+  let stick = null; const keysDown = new Set();
+  const ctlLive = B => !!(B && B.ctl && B.ctl.p && !B.ctl.end && !B.ctl.down);
+  const driving = () => { const B = G.bots.find(b => b.cam === G.cam); return ctlLive(B) ? B : null; };
+  const openSp = (cam, f, sp) => { const g = gridOf(cam, f); if(!g) return true; const i = Math.round((sp[0] - g.U0)/g.Du), j = Math.round((sp[1] - g.V0)/g.Dv);
+    return i >= 0 && j >= 0 && i < g.NU && j < g.NV && !g.blk[j*g.NU + i]; };
+  const slide = (cam, f, p, dx, dy) => openSp(cam, f, [p[0] + dx, p[1] + dy]) ? [p[0] + dx, p[1] + dy] : dx && openSp(cam, f, [p[0] + dx, p[1]]) ? [p[0] + dx, p[1]] : dy && openSp(cam, f, [p[0], p[1] + dy]) ? [p[0], p[1] + dy] : p;
+  const pxD = (f, a, b) => Math.hypot((a[0] - b[0])*f.w, (a[1] - b[1])*f.h);
+  const sfxZap = () => { secNoise(0.35, 0.09, 3000, 9000); secTone('square', 140, 60, 0.3, 0.05); };
+  /* (one of them off it: at a run from where he is, out of the way of the bot -- the one it can chase) */
+  const ctlLoose = (B, q, sp, sc) => { delete q.held; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: sc, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t, q, chase: true });
+    castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[B.cam] = G.t; };
+  function ctlEnd(B, away){ const C = B.ctl, f = L.feed; if(C.end) return; C.end = G.t;
+    for(const a of C.gang) if(a.st !== 'gone'){ ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; }
+    if(away) for(const e of castOn(B.cam, f)){ if(e.lens || e.q.late) continue; ctlLoose(B, e.q, e.sp, e.s/f.h); } }
+  function ctlStep(B, dt){
+    const C = B.ctl, f = L.feed, cam = B.cam, un = unitOf(cam, f); if(!C.p || C.end || !un) return;
+    if(G.cam !== cam){ ctlEnd(B, true); return; }   // (looked away: the old way)
+    if(C.down){ if(G.t - C.down > 2.5) ctlEnd(B); return; }
+    /* (driven: the stick, or the arrows and WASD; slid along what's solid; the camera turned after it) */
+    let sx = stick ? stick.dx : (keysDown.has('r') ? 1 : 0) - (keysDown.has('l') ? 1 : 0), sy = stick ? stick.dy : (keysDown.has('d') ? 1 : 0) - (keysDown.has('u') ? 1 : 0);
+    const m = Math.hypot(sx, sy); if(m > 1){ sx /= m; sy /= m; }
+    C.moving = m > 0.12;
+    if(C.moving){ const V = PIRATE_RUN*DRV.v*un*dt*Math.min(1, m); C.p = slide(cam, f, C.p, sx*V/f.w, sy*V/f.h); C.hd = isoHd(sx, sy); }
+    if(lensOn(cam)){ const pn = G.pan[cam], xo = C.p[0] - pn.x, yo = C.p[1] - pn.y, k = Math.min(1, dt*4);
+      panTo(cam, pn.x + (xo < 0.28 ? xo - 0.28 : xo > 0.72 ? xo - 0.72 : 0)*k, pn.y + (yo < 0.32 ? yo - 0.32 : yo > 0.78 ? yo - 0.78 : 0)*k); }
+    /* (the gang there: one alone runs from it once it's near; two or more go for it) */
+    const here = castOn(cam, f).filter(e => e.q.kind === 'prank' && !e.lens && !e.q.late);
+    if(here.length >= 2 || (here.length && C.gang.some(a => a.st === 'go'))){
+      for(const e of here){ e.q.held = B; C.gang.push({ q: e.q, p: [e.sp[0], e.sp[1]], s: e.s, hd: e.hd || 1, st: 'go', i: C.gang.length, ph: 0 }); }
+      if(!C.ganged){ C.ganged = true; secTone('sawtooth', 220, 330, 0.25, 0.04); } }
+    else if(here.length === 1 && pxD(f, C.p, here[0].sp) < DRV.near*un){ const e = here[0]; ctlLoose(B, e.q, e.sp, e.s/f.h); }
+    const live = C.gang.filter(a => a.st === 'go');
+    if(live.length === 1 && !C.gang.some(a => a.st === 'zap') && C.gang.length > 1){ const a = live[0]; ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; }   // (the last of them on his own: he runs)
+    const hv = isoV(C.hd || 1), hl = Math.hypot(hv[0], hv[1]) || 1;
+    for(const a of C.gang){
+      if(a.st === 'zap'){ if(G.t - a.t > DRV.stun){ ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; } continue; }
+      if(a.st !== 'go') continue;
+      /* (round behind it, each to his own side of it, and in) */
+      const sd = a.i % 2 ? 1 : -1, close = pxD(f, a.p, C.p) < DRV.grab*un*2.2,
+        T = close ? C.p : [C.p[0] - hv[0]/hl*0.07 - hv[1]/hl*0.05*sd, C.p[1] - hv[1]/hl*0.07*f.w/f.h + hv[0]/hl*0.05*sd*f.w/f.h];
+      const dx = (T[0] - a.p[0])*f.w, dy = (T[1] - a.p[1])*f.h, d = Math.hypot(dx, dy), V = PIRATE_V*DRV.gangV*un*dt;
+      if(d > 1){ const k = Math.min(1, V/d); a.p = slide(cam, f, a.p, dx*k/f.w, dy*k/f.h); a.hd = isoHd(dx, dy); a.ph += V/un; }
+      if(pxD(f, a.p, C.p) < DRV.grab*un){
+        if(C.zaps > 0){ C.zaps--; a.st = 'zap'; a.t = G.t; sfxZap(); }   // (the bumper: zapped off it)
+        else { C.down = G.t; sfxSecKnock(); secTone('sawtooth', 300, 60, 0.5, 0.05);   // (none left: they have it over -- out a while)
+          G.botCd[B.k] = Math.max(G.botCd[B.k], cfg.bot.cd*1.5);
+          for(const b of C.gang) if(b.st === 'go'){ ctlLoose(B, b.q, b.p, b.s/f.h); b.st = 'gone'; }
+          return; } } }
+    /* (the net in the air: on him if he's still on the feed when it comes down) */
+    if(C.net && !C.net.done && G.t - C.net.t0 >= DRV.netT){ const r = C.net.r; C.net.done = G.t;
+      if(G.runs.includes(r) && r.sp){ r.netted = G.t; r.np = r.sp.slice(); C.net.to = r.sp.slice(); if(r.q) r.q.next = G.t + 40; G.caught = (G.caught || 0) + 1; sfxSecKnock(); } }
+    const busy = here.length || C.gang.some(a => a.st !== 'gone') || G.runs.some(r => r.cam === cam && r.chase && !r.netted && G.t - r.t0 < 5) || (C.net && !C.net.done);
+    if(busy) C.idle = G.t;
+    if(G.t - C.t0 > DRV.life || G.t - (C.idle || C.t0) > DRV.idle) ctlEnd(B);
+  }
+  /* (the launcher: at the nearest of them running, if he's in its reach) */
+  const netTarget = B => { const C = B.ctl, f = L.feed, un = unitOf(B.cam, f); if(!C || !C.nets || (C.net && !C.net.done) || !un) return null;
+    let best = null, bd = DRV.netR*un; for(const r of G.runs){ if(r.cam !== B.cam || !r.chase || r.netted || !r.sp) continue; const d = pxD(f, r.sp, C.p); if(d < bd){ bd = d; best = r; } } return best; };
+  function fireNet(){ const B = driving(); if(!B) return; const r = netTarget(B); if(!r){ secTone('square', 160, 140, 0.08, 0.03); return; }
+    const C = B.ctl; C.nets--; C.net = { t0: G.t, from: C.p.slice(), r }; secTone('triangle', 700, 220, 0.22, 0.06); }
+  /* the taser's hit on the feed (defDrawXray's, on the canvas): stood stiff, arms flung up, lit blue through -- his body dark in the glow,
+     his bones white in it; and the arc to his chest off the bot's bumper */
+  function zapXray(x, cx, cy, s, t){
+    const j = () => (Math.random() - 0.5)*s*0.02, hip = cy - s*0.45, sh = cy - s*0.78, hd = cy - s*0.9, hw = s*0.1, sw = s*0.15;
+    const g = x.createRadialGradient(cx, cy - s*0.5, 0, cx, cy - s*0.5, s*0.7); g.addColorStop(0, 'rgba(143,216,255,.5)'); g.addColorStop(1, 'rgba(143,216,255,0)');
+    x.fillStyle = g; x.fillRect(cx - s*0.7, cy - s*1.2, s*1.4, s*1.4);
+    const L2 = (pts, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a + j(), b + j()) : x.moveTo(a + j(), b + j())); x.stroke(); };
+    const limbs = [[[cx - hw, hip], [cx - hw*1.6, cy - s*0.22], [cx - hw*2, cy]], [[cx + hw, hip], [cx + hw*1.6, cy - s*0.22], [cx + hw*2, cy]],
+      [[cx - sw, sh], [cx - sw*2, sh - s*0.14], [cx - sw*2.4, sh - s*0.3]], [[cx + sw, sh], [cx + sw*2, sh - s*0.14], [cx + sw*2.4, sh - s*0.3]]];
+    for(const l of limbs) L2(l, s*0.09, 'rgba(16,38,94,.92)'); L2([[cx, hip], [cx, sh]], s*0.2, 'rgba(16,38,94,.92)');
+    x.fillStyle = 'rgba(16,38,94,.92)'; x.beginPath(); x.arc(cx, hd, s*0.1, 0, 7); x.fill();
+    for(const l of limbs) L2(l, Math.max(1.2, s*0.025), '#f2fbff'); L2([[cx - hw, hip], [cx + hw, hip]], Math.max(1.5, s*0.03), '#f2fbff'); L2([[cx, hip], [cx, sh]], Math.max(1.2, s*0.022), '#f2fbff');
+    for(let i = 0; i < 4; i++){ const y = sh + (hip - sh)*(0.15 + i*0.18), w = sw*(0.8 - i*0.08); L2([[cx - w, y + s*0.02], [cx, y], [cx + w, y + s*0.02]], Math.max(1, s*0.018), '#f2fbff'); }
+    L2([[cx - sw, sh], [cx + sw, sh]], Math.max(1.2, s*0.022), '#f2fbff');
+    x.fillStyle = '#f2fbff'; x.beginPath(); x.arc(cx, hd - s*0.01, s*0.075, 0, 7); x.fill();
+    x.fillStyle = '#10265e'; x.beginPath(); x.arc(cx - s*0.028, hd, s*0.02, 0, 7); x.arc(cx + s*0.028, hd, s*0.02, 0, 7); x.fill(); }
+  function zapArc(x, a, b, t){ const dx = b.x - a.x, dy = b.y - a.y, Lh = Math.hypot(dx, dy) || 1, nx = -dy/Lh, ny = dx/Lh, seed = Math.floor(t*25);
+    for(const [w, col] of [[5, 'rgba(95,232,255,.45)'], [2.2, '#fff8b0'], [1, '#ffffff']]){ let r = seed*9301 + 49297; const rr = () => ((r = (r*9301 + 49297) % 233280)/233280);
+      x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(a.x, a.y); for(let i = 1; i < 7; i++){ const u = i/7, o = (rr() - 0.5)*Math.min(26, Lh*0.25); x.lineTo(a.x + dx*u + nx*o, a.y + dy*u + ny*o); } x.lineTo(b.x, b.y); x.stroke(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(a.x, a.y, 4, 0, 7); x.fill(); }
+  /* the net: a square of mesh, cords and its weighted corners -- flying (k: open, 0 to 1), or down over him */
+  function netDraw(x, cx, cy, w, h, k, al){ x.save(); x.globalAlpha = al == null ? 1 : al; x.strokeStyle = 'rgba(225,245,228,.85)'; x.lineWidth = 1.2;
+    const n = 6; for(let i = 0; i <= n; i++){ const u = i/n - 0.5; x.beginPath(); x.moveTo(cx + u*w*k, cy - h/2*k); x.quadraticCurveTo(cx + u*w*k*1.1, cy, cx + u*w*k, cy + h/2*k); x.stroke();
+      x.beginPath(); x.moveTo(cx - w/2*k, cy + u*h*k); x.quadraticCurveTo(cx, cy + u*h*k*1.1, cx + w/2*k, cy + u*h*k); x.stroke(); }
+    x.fillStyle = '#c9ccd2'; for(const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ x.beginPath(); x.arc(cx + a*w/2*k, cy + b*h/2*k, Math.max(2, w*0.04), 0, 7); x.fill(); } x.restore(); }
+  const runPath = (r, f) => { const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.pan = r.pan || Object.assign({}, G.pan[r.cam]); const B = !r.walk && G.bots.find(b => b.cam === r.cam && (b.inP || (b.ctl && b.ctl.p))); r.path = pathOf(r.cam, f, [r.x, r.y], edgeOf(r.cam, f, [r.x, r.y], r.pan, B ? (B.ctl && B.ctl.p ? B.ctl.p : B.inP[0]) : null)); } return r.path; };
   /* k of the way along pts (by its length on the feed): the point and the heading there */
   const polyAt = (pts, k, f) => { const L = []; let tot = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot((pts[i][0] - pts[i - 1][0])*f.w, (pts[i][1] - pts[i - 1][1])*f.h); L.push(l); tot += l; }
     let d = Math.max(0, Math.min(1, k))*tot; for(let i = 1; i < pts.length; i++){ if(d <= L[i - 1] || i === pts.length - 1){ const t = L[i - 1] ? Math.min(1, d/L[i - 1]) : 1, a = pts[i - 1], b = pts[i];
@@ -213347,9 +213448,13 @@ function secShiftGame(cfg, onDone){
          and off the feed after him. Nobody there: on to the street again) */
       if(u > A - 1.6){ const pk = Math.round(f.w) + 'x' + Math.round(f.h);
         if(!BH.tg){ const here = castOn(G.cam, f).filter(e => !e.lens); BH.tg = here.length ? [here[0].sp[0] + 0.06, here[0].sp[1] + 0.05] : [0.6, 0.84]; }
-        if(BH.pk !== pk){ BH.pk = pk; BH.inP = pathOf(G.cam, f, edgeOf(G.cam, f, BH.tg, G.pan[G.cam]), BH.tg); BH.outP = null; }
-        const inP = BH.inP, T = inP[inP.length - 1]; let P, hd, outK = 0;
-        if(u < A){ const q = polyAt(inP, ease(Math.min(1, (u - (A - 1.6))/1.6)), f); P = q.p; hd = q.hd; }
+        if(BH.pk !== pk){ BH.pk = pk; BH.inP = pathOf(G.cam, f, edgeOf(G.cam, f, BH.tg, G.pan[G.cam]), BH.tg); BH.outP = null;
+          if(BH.drive){ const h = polyAt(BH.inP, 0.5, f).p; BH.inP = pathOf(G.cam, f, BH.inP[0], h); } }   // (his to drive: in only half way -- the rest is his)
+        const inP = BH.inP, T = inP[inP.length - 1], C = BH.ctl; let P, hd, outK = 0;
+        if(C && u >= A){ if(!C.p){ C.p = T.slice(); C.hd = 1; C.zaps = DRV.zaps; C.nets = DRV.nets; C.t0 = G.t; C.idle = G.t; }   // (his to drive from here: DRV)
+          if(!C.end || C.down){ P = C.p; hd = C.hd; }
+          else { if(!C.outP) C.outP = pathOf(G.cam, f, C.p, edgeOf(G.cam, f, C.p, G.pan[G.cam])); const w = walkPts(C.outP, G.t - C.end, 220, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0.5; } }
+        else if(u < A){ const q = polyAt(inP, ease(Math.min(1, (u - (A - 1.6))/1.6)), f); P = q.p; hd = q.hd; }
         else { if(BH.runR === undefined && u > A + 0.05) BH.runR = G.runs.find(r => r.cam === G.cam && !r.walk && r.t0 >= BH.t0 + A - 0.2) || null;
           const r = BH.runR, t = u - A - 0.45;
           if(r && t > 0){ const w = walkPts([T].concat(runPath(r, f)), t, PIRATE_RUN*0.92, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0; }
@@ -213358,11 +213463,28 @@ function secShiftGame(cfg, onDone){
         act(P, sb, () => {
         const lm = (lensMap ? lensMap(f.x + f.w*P[0], f.y + f.h*P[1]) : { x: f.x + f.w*P[0], y: f.y + f.h*P[1], k: 1 }) || { x: -1e4, y: -1e4, k: 1 }, sb2 = sb*lm.k;
         const pic = NW_PATROLPIC.iso.dirs[hd], k = sb2/NW_PATROLPIC.iso.standH, cx = lm.x, cy = lm.y;
+        if(C && C.down){ const fa = Math.max(0, Math.min(1, 1 - (G.t - C.down - 3)/1.5)), tip = Math.min(1, (G.t - C.down)/0.35)*1.35;   // (had over: on its side, sparking)
+          x.save(); x.globalAlpha = fa; x.translate(cx, cy); x.rotate(tip); x.drawImage(G.flash > 0 ? pic.img : pic.nv, -pic.ax*k, -pic.ay*k, pic.w*k, pic.h*k); x.restore();
+          if(Math.random() < 0.6){ x.strokeStyle = 'rgba(255,248,176,' + fa + ')'; x.lineWidth = 1.5; const sx0 = cx + sb2*0.3, sy0 = cy - sb2*0.25; x.beginPath(); for(let i = 0; i < 3; i++){ const a = Math.random()*6.3; x.moveTo(sx0, sy0); x.lineTo(sx0 + Math.cos(a)*sb2*0.2, sy0 + Math.sin(a)*sb2*0.2); } x.stroke(); }
+          return; }
         x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
+        if(C) C.scr = { x: cx, y: cy, h: sb2 };   // (where it is on the screen: the zap's arc, the net's launch)
         if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
           const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
           x.fillStyle = gg; x.fillRect(sx - sb*0.5, ty - sb*0.5, sb, sb);
-          if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }, true); } }
+          if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }, true);
+        /* (the gang on it: closing on it at a run; one zapped stood stiff and lit through, the arc to him off its bumper) */
+        if(C && C.gang) for(const a of C.gang){ if(a.st === 'gone') continue;
+          const zp = a.st === 'zap', toB = isoHd((C.p[0] - a.p[0])*f.w, (C.p[1] - a.p[1])*f.h);
+          act(a.p, a.s, () => { isoDraw(x, a.q, f.x + f.w*a.p[0], f.y + f.h*a.p[1], a.s, { lit: G.flash > 0, hd: zp ? toB : a.hd, mv: !zp, run: !zp, ph: a.ph }, un);
+            if(zp){ const m = lensMap ? lensMap(f.x + f.w*a.p[0], f.y + f.h*a.p[1]) : { x: f.x + f.w*a.p[0], y: f.y + f.h*a.p[1], k: 1 }; if(!m) return;
+              if(Math.floor(G.t*14) % 3) zapXray(x, m.x, m.y, a.s*m.k, G.t);
+              if(C.scr) zapArc(x, { x: C.scr.x + (m.x > C.scr.x ? 1 : -1)*C.scr.h*0.18, y: C.scr.y - C.scr.h*0.3 }, { x: m.x, y: m.y - a.s*m.k*0.6 }, G.t); } }, true); }
+        /* (the net: flown out off it, opening, and down over him) */
+        if(C && C.net && C.scr){ const N = C.net, r = N.r, to = r.sp || N.to || C.p, k = Math.min(1, (G.t - N.t0)/DRV.netT);
+          if(!N.done || G.t - N.done < 1.5){ const sc = to && (lensMap ? lensMap(f.x + f.w*to[0], f.y + f.h*to[1]) : { x: f.x + f.w*to[0], y: f.y + f.h*to[1], k: 1 });
+            if(sc && !N.done){ const s2 = (r.s || 0.3)*f.h*sc.k, ax = C.scr.x, ay = C.scr.y - C.scr.h*0.6, bx = sc.x, by = sc.y - s2*0.5, mx = ax + (bx - ax)*k, my = ay + (by - ay)*k - Math.sin(k*Math.PI)*s2*0.6;
+              act([to[0], to[1] + 0.001], 0, () => netDraw(x, mx, my, s2*0.8, s2*0.8, 0.25 + 0.75*k), false); } } } } }
     else if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
         act([1.15 - 0.4*ease(inK) + 0.5*ease(outK), 0.9], sb, () => { patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
@@ -213371,15 +213493,17 @@ function secShiftGame(cfg, onDone){
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
        dust kicked up behind, gone off the feed's edge */
-    G.runs = G.runs.filter(r => G.t - r.t0 < (r.walk ? 9 : 6));
+    G.runs = G.runs.filter(r => r.netted ? G.t - r.netted < 3.5 : G.t - r.t0 < (r.walk ? 9 : 6));
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
-        if(t < 0){ act([r.x, r.y], s, () => isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u), true); continue; }
+        if(r.netted){ const np = r.np, sc = () => lensMap ? lensMap(f.x + f.w*np[0], f.y + f.h*np[1]) : { x: f.x + f.w*np[0], y: f.y + f.h*np[1], k: 1 };   // (netted: down in it, struggling)
+          act(np, s, () => { const wg = Math.sin(G.t*18)*0.03; isoDraw(x, r, f.x + f.w*(np[0] + wg*0.02), f.y + f.h*np[1], s, { lit, hd: 1, close: true }, u); const m = sc(); if(m) netDraw(x, m.x, m.y - s*m.k*0.48, s*m.k*0.85, s*m.k*1.05, 1); }, true); continue; }
+        if(t < 0){ r.sp = [r.x, r.y]; act([r.x, r.y], s, () => isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u), true); continue; }
         /* (off round what's solid, to the street beyond the nearer side: pathOf) */
-        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done) continue;
+        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done){ r.sp = null; continue; } r.sp = w.sp;
         const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
         act(w.sp, s, () => isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u), true); continue; }
@@ -213428,9 +213552,19 @@ function secShiftGame(cfg, onDone){
     const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
     if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
     if(G.st === 'play') btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
-    if(cfg.bot && G.st === 'play'){ const here = G.bots.some(B => B.cam === G.cam), ready = G.botCd.filter((c, i) => c <= 0 && !G.bots.some(B => B.k === i)).length,
+    const DB = G.st === 'play' && driving();
+    if(DB){ const C = DB.ctl, tg = netTarget(DB);   // (driving it: the launcher's button where the bot's was, and the stick)
+      btn(x, L.send, C.nets ? 'NET  ' + '●'.repeat(C.nets) + (tg ? '' : '  (out of reach)') : 'NET  ○', !!tg, '#7ad0ff', !tg);
+      const R = Math.min(64, f.w*0.1), sc = { x: f.x + f.w - R - 26, y: f.y + f.h - R - 26, r: R }; L.stick = sc;
+      x.fillStyle = 'rgba(20,26,34,.55)'; x.strokeStyle = 'rgba(122,208,255,.7)'; x.lineWidth = 2; x.beginPath(); x.arc(sc.x, sc.y, R, 0, 7); x.fill(); x.stroke();
+      const kx = sc.x + (stick ? stick.dx : 0)*R*0.7, ky = sc.y + (stick ? stick.dy : 0)*R*0.7; x.fillStyle = stick ? '#7ad0ff' : 'rgba(122,208,255,.6)'; x.beginPath(); x.arc(kx, ky, R*0.42, 0, 7); x.fill();
+      x.font = '900 13px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillStyle = C.zaps ? '#bfeaff' : '#ff7a6a';
+      x.fillText('ZAP ' + (C.zaps ? '⚡'.repeat(C.zaps) : 'EMPTY'), sc.x, sc.y - R - 8); }
+    else L.stick = null;
+    if(cfg.bot && G.st === 'play' && !DB){ const here = G.bots.some(B => B.cam === G.cam), ready = G.botCd.filter((c, i) => c <= 0 && !G.bots.some(B => B.k === i)).length,
         soon = Math.min(...G.botCd.filter((c, i) => !G.bots.some(B => B.k === i) || c > 0).map(c => c || cfg.bot.cd));
-      btn(x, L.send, here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'BOTS CHARGING ' + Math.ceil(soon) + 's', here, '#7ad0ff', !here && !ready); }
+      const dn = G.bots.some(B => B.cam === G.cam && B.ctl && B.ctl.down);
+      btn(x, L.send, dn ? 'BOT DOWN' : here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'BOTS CHARGING ' + Math.ceil(soon) + 's', here, '#7ad0ff', !here && !ready); }
     drawMap(x);
   }
   function drawMap(x){
@@ -213511,7 +213645,7 @@ function secShiftGame(cfg, onDone){
   function press(p, id){
     if(G.st !== 'play' || G.dark > 0) return;
     if(inR(L.flood, p)){ flood(); return; }
-    if(cfg.bot && inR(L.send, p)){ sendBot(G.cam); return; }
+    if(cfg.bot && inR(L.send, p)){ if(driving()) fireNet(); else sendBot(G.cam); return; }
     const i = L.camBtn.findIndex(r => inR(r, p)); if(i >= 0 && i !== G.cam){ G.cam = i; G.camT = 0; sfxSecClick();
       const late = G.cast.find(q => q.late && endOf(q) === 'x' && q.lens === i); if(late) jolt(late); }
   }
@@ -213523,12 +213657,15 @@ function secShiftGame(cfg, onDone){
   const onFeed = p => G.st === 'play' && !(G.dark > 0) && lensOn(G.cam) && inR(L.feed, p) && !inR(L.flood, p) && !(cfg.bot && inR(L.send, p)) && !L.camBtn.some(r => inR(r, p));
   const dragStart = p => { if(onFeed(p)){ const pn = G.pan[G.cam]; drag = { x: p.x, y: p.y, px: pn.x, py: pn.y, cam: G.cam }; return true; } return false; };
   const dragMove = p => { if(!drag || drag.cam !== G.cam) return; panTo(G.cam, drag.px - (p.x - drag.x)/L.feed.w, drag.py - (p.y - drag.y)/L.feed.h); };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); const p = at(e); if(!dragStart(p)) hit(p, e.pointerId); });
-  cv.addEventListener('pointermove', e => { if(drag) dragMove(at(e)); });
-  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { drag = null; floodOff(); });   // (the floodlight's off when he lets go)
-  cv.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t){ const p = at(t); if(!dragStart(p)) hit(p, 't'); } }, { passive: false });
-  cv.addEventListener('touchmove', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t && drag) dragMove(at(t)); }, { passive: false });
-  cv.addEventListener('touchend', () => { drag = null; floodOff(); });
+  /* (THE STICK: a finger down on it drives the bot -- its own finger, so the other can fire the net) */
+  const onStick = p => L.stick && driving() && Math.hypot(p.x - L.stick.x, p.y - L.stick.y) < L.stick.r*1.4;
+  const stickTo = p => { const S = L.stick; if(!S || !stick) return; let dx = (p.x - S.x)/(S.r*0.7), dy = (p.y - S.y)/(S.r*0.7); const m = Math.hypot(dx, dy); if(m > 1){ dx /= m; dy /= m; } stick.dx = dx; stick.dy = dy; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); const p = at(e); if(onStick(p)){ stick = { id: e.pointerId, dx: 0, dy: 0 }; stickTo(p); return; } if(!dragStart(p)) hit(p, e.pointerId); });
+  cv.addEventListener('pointermove', e => { if(stick && e.pointerId === stick.id){ stickTo(at(e)); return; } if(drag) dragMove(at(e)); });
+  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, e => { if(stick && e.pointerId === stick.id){ stick = null; return; } drag = null; floodOff(); });   // (the floodlight's off when he lets go)
+  cv.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t){ const p = at(t); if(onStick(p) || stick) return; if(!dragStart(p)) hit(p, 't'); } }, { passive: false });
+  cv.addEventListener('touchmove', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t && drag && !stick) dragMove(at(t)); }, { passive: false });
+  cv.addEventListener('touchend', e => { if(stick && e.touches && e.touches.length) return; drag = null; floodOff(); });
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
   for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
   /* keys: 1-9, 0, - the cameras, F the floodlight, P the patrol bot */
@@ -213538,6 +213675,8 @@ function secShiftGame(cfg, onDone){
     if('1234567890-'.includes(k) && L.camBtn['1234567890-'.indexOf(k)]){ e.preventDefault(); press(C(L.camBtn['1234567890-'.indexOf(k)]), 'k'); }
     else if(k === 'p'){ e.preventDefault(); press(C(L.send), 'k'); }
     else if(k === 'f'){ e.preventDefault(); press(C(L.flood), 'k'); }
+    else if(driving() && ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]){ e.preventDefault(); keysDown.add(({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]); }   // (driving the bot: the arrows, WASD)
+    else if(driving() && (k === 'n' || k === ' ')){ e.preventDefault(); fireNet(); }
     else if(e.key.startsWith('Arrow')){ e.preventDefault(); const pn = G.pan[G.cam], d = 0.08;   // (the arrows turn the camera too)
       panTo(G.cam, pn.x + (e.key === 'ArrowRight' ? d : e.key === 'ArrowLeft' ? -d : 0), pn.y + (e.key === 'ArrowDown' ? d : e.key === 'ArrowUp' ? -d : 0)); }
     else if(e.key === 'Escape'){ e.preventDefault(); close(false); }
@@ -213548,7 +213687,7 @@ function secShiftGame(cfg, onDone){
   raf = requestAnimationFrame(frame);
   /* (for the checks: the state, and a way to jump the clock) */
   window.addEventListener('keyup', onKeyUp, true);
-  secShiftGame.cur = { G, start, jolt, close, tick, press, L: () => L };
+  secShiftGame.cur = { G, start, jolt, close, tick, press, L: () => L, stick: v => { stick = v; }, driving, fireNet };
   return wrap;
 }
 /* VISTA RIDGE'S NIGHT (Night Watch): eight cameras round the post, the critters early, the porch pirates (the gang working Sierra Vista) from one
