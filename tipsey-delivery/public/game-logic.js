@@ -61902,7 +61902,7 @@ walkinStaff(GCH_IN.name, [
   { id: 'guest-3', role: 'mourner', seed: 0x9c13, look: 'visitor', life: 'browse' },
 ]);
 walkinLife(GCH_IN.name, { keep: [[600, 2000, 270, 390]], looks: [
-  { id: 'casket', spots: [[226, 306, Math.PI], [226, 354, Math.PI]] },   // (paying respects at the casket, VIEWING)
+  { id: 'casket', spots: [[178, 306, Math.PI], [178, 354, Math.PI]] },   // (paying respects at the casket, VIEWING)
   { id: 'tablets', spots: [[470, 50, -Math.PI/2], [610, 50, -Math.PI/2]] },
   { id: 'window', spots: [[540, 612, Math.PI/2]] },
 ] });
@@ -140295,7 +140295,7 @@ function houseCanopy(fn){
        the north wall   lancets and memorial tablets; the harmonium by the sanctuary; the font in the south corner by the door */
   name:'Gantry Chapel Interior', xh: 160, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 840, dd: 660,
-  head:'Inside Gantry Cemetery\'s chapel: pews either side of the aisle, a casket laid out for a viewing below the altar, a harmonium and a font by the door',
+  head:'Inside Gantry Cemetery\'s chapel: pews either side of the aisle, a closed casket laid out for a viewing where the altar stood, a harmonium and a font by the door',
   tags:['interior','pocket','chapel','cemetery','pews','altar'],
   desc:'The cemetery\'s little stone chapel: grey flagstones and a wine runner up the aisle, ten oak pews facing a raised sanctuary, the altar in white linen with a brass cross and candles under a tall stained-glass window, lilies either side; lancets of coloured glass along the north wall; a harmonium and a stone font by the door.',
   draw(p){
@@ -140352,13 +140352,6 @@ function houseCanopy(fn){
     { const B0 = 80, B1 = D - 80, Z = 14;
       box(0, SA, B0, B1, 0, Z, stone, stoneF, stoneS);
       items.push({ a: 0, b: B0, z: 0, solids: [solid(0, SA, B0, B1, Z, 'sanctuary')], draw: () => {} });
-      /* THE ALTAR: stone, a linen cloth over it, a brass cross and two candles on it -- back to front: the cross behind the candles' line */
-      items.push({ a: 82, b: DA, z: Z, solids: [solid(38, 84, DA - 54, DA + 54, 66, 'altar')], draw: () => {
-        box(40, 82, DA - 52, DA + 52, Z, 62, stone, stoneF, stoneS);
-        box(38, 84, DA - 54, DA + 54, 62, 66, linen, shade(linen, 0.92), shade(linen, 0.84));
-        F(46, 76, 46, 62, linen, null, 0, DA + 52.4); F(59, 63, 46, 62, brass, null, 0, DA + 52.5);
-        box(52, 54, DA - 3, DA + 3, 66, 112, brass, brassD, brassD); box(52, 54, DA - 13, DA + 13, 94, 98, brass, brassD, brassD);
-        for(const cb of [DA - 40, DA + 40]){ cyl(64, cb, 66, 70, 3.4, brassD); cyl(64, cb, 70, 88, 2.2, '#f4efe2'); flame(64, cb, 88); } } });
       /* candle stands at the sanctuary's corners, urns of lilies by the window */
       for(const cb of [B0 + 30, B1 - 30]) items.push({ a: 124, b: cb, z: Z, solids: [{ name: 'candle stand', c: [124, cb], r: 8, h: 112 }], draw: () => {
         cyl(124, cb, Z, Z + 4, 8, brassD); cyl(124, cb, Z + 4, Z + 92, 1.8, brass); cyl(124, cb, Z + 92, Z + 96, 5, brassD); cyl(124, cb, Z + 96, Z + 112, 2.6, '#f4efe2'); flame(124, cb, Z + 112); } });
@@ -140368,29 +140361,25 @@ function houseCanopy(fn){
         for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2 + 0.4, la = 40 + Math.cos(t)*8, lb = cb + Math.sin(t)*8; cyl(la, lb, Z + 52 + (k % 3)*5, Z + 57 + (k % 3)*5, 3.4, '#f6f3ea', '#fffdf6'); } } });
     }
 
-    /* ---- THE VIEWING (Sir, 2026-12-19: "just use this chapel as a viewing room ... there doesn't need to be a body in the casket"): a
-       casket on a draped bier across the aisle below the step, its head half open on its satin lining and pillow (empty), its lid stood
-       up behind; the foot half shut under a spray of roses; a stand of flowers at each end. In two halves along b (north, south), each keyed
-       at its own middle: back to front, the lid up behind, the bier, the box, its top ---- */
-    { const A0 = 168, A1 = 200, Bn = DA - 44, Bs = DA + 44, ZB = 30, ZT = 56;
-      const mah = '#6b3226', mahF = '#57281f', mahS = '#46201a', drape = '#3d3647', drapeF = '#332d3c', drapeS = '#2a2532', satin = '#f2ece0', satinS = '#ddd4c4', gold = '#c9a24a';
-      items.push({ a: (A0 + A1)/2, b: (Bn + DA)/2, z: 0, solids: [solid(A0 - 4, A1 + 2, Bn - 2, Bs + 2, 62, 'casket')], draw: () => {
-        box(A0 - 5, A0 - 1, Bn, DA - 1, ZT, ZT + 36, mah, mahF, mahS); box(A0 - 4, A0 - 1.5, Bn + 3, DA - 4, ZT + 3, ZT + 33, satinS, satinS, satinS);   // (the head lid, stood up behind: its lining toward us)
-        box(A0 + 2, A1 - 2, Bn + 4, DA, 0, ZB, drape, drapeF, drapeS);
-        box(A0, A1, Bn, DA, ZB, ZT, mah, mahF, mahS); S(A1 + 0.2, Bn, DA, ZB + 6, ZB + 8, shade(gold, 0.85));   // (its brass band: only the faces we see)
-        T(A0 + 2.5, A1 - 2.5, Bn + 2.5, DA, ZT + 0.2, satin);
-        box(A0 + 6, A1 - 6, Bn + 4, Bn + 16, ZT, ZT + 4, satin, satinS, satinS); } });   // (the pillow at its head, empty)
-      items.push({ a: (A0 + A1)/2, b: (DA + Bs)/2, z: 0, solids: [], draw: () => {
-        box(A0 + 2, A1 - 2, DA, Bs - 4, 0, ZB, drape, drapeF, drapeS);
-        box(A0, A1, DA, Bs, ZB, ZT, mah, mahF, mahS); S(A1 + 0.2, DA, Bs, ZB + 6, ZB + 8, shade(gold, 0.85)); F(A0, A1, ZB + 6, ZB + 8, gold, null, 0, Bs + 0.2);
-        box(A0 - 1, A1 + 1, DA, Bs + 1, ZT, ZT + 6, mah, mahF, mahS);
-        /* the spray: leaves, then roses, red and white */
-        T(A0 + 6, A1 - 6, DA + 6, DA + 34, ZT + 6.3, '#3f6a3e');
-        for(let k = 0; k < 9; k++){ const ra = A0 + 10 + (k % 3)*6, rb = DA + 10 + Math.floor(k/3)*8; cyl(ra, rb, ZT + 6.5, ZT + 9.5, 3, k % 2 ? '#f6f3ea' : '#a3242f', k % 2 ? '#fffdf6' : '#c23440'); } } });
-      for(const fb of [Bn - 22, Bs + 22]) items.push({ a: 184, b: fb, z: 0, solids: [{ name: 'flower stand', c: [184, fb], r: 10, h: 80 }], draw: () => {
-        cyl(184, fb, 0, 3, 8, woodS); cyl(184, fb, 3, 58, 1.6, gold); cyl(184, fb, 58, 62, 7, '#3f6a3e');
-        for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2, la = 184 + Math.cos(t)*6, lb = fb + Math.sin(t)*6; cyl(la, lb, 62 + (k % 3)*4, 66 + (k % 3)*4, 3.2, k % 3 ? '#f6f3ea' : '#a3242f', k % 3 ? '#fffdf6' : '#c23440'); }
-        cyl(184, fb, 70, 75, 3.4, '#f6f3ea', '#fffdf6'); } });
+    /* ---- THE VIEWING (Sir, 2026-12-19: "just use this chapel as a viewing room"; "replace the altar with the casket setup ... close the
+       casket"): the casket, shut, on a draped bier up on the sanctuary's step where the altar stood, a spray of roses over its middle, a stand
+       of flowers at each end. In two halves along b (north, south), each keyed at its own middle: back to front, the bier, the box, its lid ---- */
+    { const Z = 14, A0 = 44, A1 = 76, Bn = DA - 44, Bs = DA + 44, ZB = Z + 30, ZT = Z + 56;
+      const mah = '#6b3226', mahF = '#57281f', mahS = '#46201a', drape = '#3d3647', drapeF = '#332d3c', drapeS = '#2a2532', gold = '#c9a24a';
+      const half = (b0, b1, last) => {
+        box(A0 + 2, A1 - 2, b0 + (last ? 0 : 4), b1 - (last ? 4 : 0), Z, ZB, drape, drapeF, drapeS);
+        box(A0, A1, b0, b1, ZB, ZT, mah, mahF, mahS); S(A1 + 0.2, b0, b1, ZB + 6, ZB + 8, shade(gold, 0.85)); if(last) F(A0, A1, ZB + 6, ZB + 8, gold, null, 0, b1 + 0.2);
+        box(A0 - 1, A1 + 1, b0 - (last ? 0 : 1), b1 + (last ? 1 : 0), ZT, ZT + 5, mah, mahF, mahS); box(A0 + 4, A1 - 4, b0 + (last ? 0 : 4), b1 - (last ? 4 : 0), ZT + 5, ZT + 8, mah, mahF, mahS); };
+      items.push({ a: (A0 + A1)/2, b: (Bn + DA)/2, z: Z, solids: [solid(A0 - 2, A1 + 2, Bn - 2, Bs + 2, ZT + 8, 'casket')], draw: () => half(Bn, DA, false) });
+      items.push({ a: (A0 + A1)/2, b: (DA + Bs)/2, z: Z, solids: [], draw: () => {
+        half(DA, Bs, true);
+        /* the spray over its middle: leaves, then roses, red and white */
+        T(A0 + 6, A1 - 6, DA - 16, DA + 16, ZT + 8.3, '#3f6a3e');
+        for(let k = 0; k < 12; k++){ const ra = A0 + 10 + (k % 3)*6, rb = DA - 12 + Math.floor(k/3)*8; cyl(ra, rb, ZT + 8.5, ZT + 11.5, 3, k % 2 ? '#f6f3ea' : '#a3242f', k % 2 ? '#fffdf6' : '#c23440'); } } });
+      for(const fb of [Bn - 24, Bs + 24]) items.push({ a: 60, b: fb, z: Z, solids: [{ name: 'flower stand', c: [60, fb], r: 10, h: Z + 80 }], draw: () => {
+        cyl(60, fb, Z, Z + 3, 8, woodS); cyl(60, fb, Z + 3, Z + 58, 1.6, gold); cyl(60, fb, Z + 58, Z + 62, 7, '#3f6a3e');
+        for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2, la = 60 + Math.cos(t)*6, lb = fb + Math.sin(t)*6; cyl(la, lb, Z + 62 + (k % 3)*4, Z + 66 + (k % 3)*4, 3.2, k % 3 ? '#f6f3ea' : '#a3242f', k % 3 ? '#fffdf6' : '#c23440'); }
+        cyl(60, fb, Z + 70, Z + 75, 3.4, '#f6f3ea', '#fffdf6'); } });
     }
 
     /* ---- THE LECTERN, south of the aisle at the sanctuary's step ---- */
