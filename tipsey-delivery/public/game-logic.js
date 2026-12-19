@@ -227888,6 +227888,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
   drawWorld(t){
+    this._drawN = (this._drawN || 0) + 1;   // (frames drawn: tpWorldPhoto checks no other frame was drawn over its own before the grab)
     /* IN THE MALL, the frame from the street's side (MALL_VIEW, above) */
     const pk = this.ow && this.ow.on ? this._inside : null, mall = !!pk && pk.name === 'Maritime Mall Interior';
     const sh = mall ? mallInShift() : pk && pk.view ? pk.view() : null;   // (any pocket with a view: POCKET_VIEW)
@@ -283942,6 +283943,12 @@ function tpWorldPhoto(pl, w, h){
       if(pl.skip) s._xrayPropCache = new Map();   // (what it sees past the landmark is not kept for the street's own frames: restore puts it back)
       s.drawWorld(t);
     } catch(err){ restore(); return resolve(null); }
+    /* ITS OWN FRAME OR NONE (Sir, 2026-12-19, a Night Watch feed with a quarter of it at the street's own zoom: "we have a bad pip whats
+       cuasing this?"): a photo asked for in the middle of a frame (the pause only queued) had the world's own update draw its usual view
+       over the photo's before the render, and that was grabbed. The photo's view is kept, and at the render, if any other frame was drawn
+       since, it is drawn again and the next render taken */
+    const aim = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K };
+    let seq = s._drawN, redo = 0;
     /* THE FRAME IS COPIED, NOT SNAPSHOTTED (Sir, 2026-09-30: "what did we
        do thats creating all of the lag?"). snapshotArea read the pixels
        back, encoded them as a PNG, and decoded that into an Image, all on
@@ -283964,6 +283971,9 @@ function tpWorldPhoto(pl, w, h){
       resolve(cv);
     };
     const grab = () => {
+      if(s._drawN !== seq && redo < 4){ redo++;
+        try { if(!game.scene.isPaused("world")) game.scene.pause("world"); Object.assign(s, aim); s._frameDt = 0; s.drawWorld(t); seq = s._drawN; } catch(err){ finish(false); }
+        return; }
       let ok = false;
       try { cv.getContext("2d").drawImage(gc, x*rx, y*ry, cw*rx, ch*ry, 0, 0, cv.width, cv.height); ok = true; } catch(err){}
       finish(ok);
