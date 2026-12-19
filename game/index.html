@@ -275002,7 +275002,11 @@ function kwbLayout(){
   const lv0 = KWB.east.hall[1] - 30, lv1 = KWB.east.fc[0] + 30, P0 = (v, ww) => [oE[0] + u[0]*v + w[0]*ww, oE[1] + u[1]*v + w[1]*ww];
   const link = { Q: [P0(lv0, lw - 80), P0(lv0, lw + 80), P0(lv1, lw + 80), P0(lv1, lw - 80)], H: 190 };
   if(kwbArea(link.Q) < 0) link.Q.reverse();
-  const canopy = kwbBand(LW, oW, uW, KWB.west.canopy[0], KWB.west.canopy[1]), park = kwbBand(LW, oW, uW, KWB.west.park[0], KWB.west.park[1]);
+  /* the canopy squared off in line with Dispatch's end, so its paving stops there and the truck court before the dock is plain yard
+     (Sir, 2026-12-19: "whats up with this shading") */
+  let canopy = kwbBand(LW, oW, uW, KWB.west.canopy[0], KWB.west.canopy[1]);
+  if(dsp && dsp.Q && canopy.length > 2) canopy = kwbTidy(kwbClip(canopy, -1, 0, -Math.max(...dsp.Q.map(p => p[0]))));
+  const park = kwbBand(LW, oW, uW, KWB.west.park[0], KWB.west.park[1]);
   /* the trailer drop lot: the east lot south-west of Fulfilment (its strip) */
   /* the trailer drop lot: the lot past Fulfilment (its south-west leg) */
   const dropQ = kwbBand(LE, oE, u, KWB.east.fc[1] + 240, 1e6);
