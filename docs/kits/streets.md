@@ -280,6 +280,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   radar, planes, tugs, windsocks and `AF_CREW` (baggage handler, cargo loader, ramp marshaller) are laid at world points past x 28152.
   Heart Run, The Getaway and Letters on the Hill use the airfield (Hangar 1 and the Fleet are in the Flats).
 - ~~**Crate Yard Building Site**~~ -- 8,10 (University), the off-road plant's home (`OFF_ROAD`): **restored 2026-12-18** as a kept site (SP18).
+- ~~**Gantry Cemetery**~~ **rebuilt on the plan 2026-12-19** (`PLAN_GROUNDS`: the plan block where it stood made its ground, named
+  for it; railing on `b.poly` open at the walks, a lych gate on the walk toward the eye, the chapel on the middle, Italian cypress and
+  rows of headstones square to the chapel: `gcPlan` / `gcQueue` / `gcSolidAt`). With `?streets=0` the Undertaker stands as before.
 - **Gantry Cemetery** (`PARK_LANDMARKS` "Gantry Commons", the Undertaker, at 13,14) and **Driftwood Elementary** ("Peddlers Square", the
   School, at 10,18): the plan names its own parks, so these names are never found and the landmarks never placed (`parkLandmarkIndexOf`).
 - **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.

@@ -9167,6 +9167,8 @@ function owBuildWorld(route){
     { const fu = fuSolidAt(x, y, R); if(fu) return fu; }
     /* AN INDUSTRIAL COMPLEX's fence and its gates' palisade and shut leaves (IND_SITES) */
     { const ind = indSolidAt(x, y, R) || kwbSolidAt(x, y, R); if(ind) return ind; }
+    /* GANTRY CEMETERY on the plan: its railing, lych gate, chapel and headstones (gcSolidAt) */
+    { const gc = gcSolidAt(x, y, R); if(gc) return gc; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -63236,9 +63238,11 @@ function clFenceSolid(x, y, R){
 /* (near: the sides facing the eye at the lawn's edge, a band there lies open to view and read as the fence off its line -- "the fence line is
    off on the near side"; far: the sides facing away set in, the band there half hid behind the pickets) */
 const CL_PFEN = { near: 5, far: -44, step: 10, piece: 64, gap: 76 };
-function clParkFence(){
-  const C = clCar(); if(!C || !C.blk) return null;
-  if(clParkFence.c && clParkFence.k === C.blk) return clParkFence.c;
+function clParkFence(){ const C = clCar(); return C && C.blk ? parkFenceOf(C) : null; }
+/* any plan park's railing (the carousel's Ferris Field, Gantry Cemetery): C = { blk, walks } -- its walks' mouths open */
+function parkFenceOf(C){
+  if(!parkFenceOf.m) parkFenceOf.m = new Map();
+  if(parkFenceOf.m.has(C.blk)) return parkFenceOf.m.get(C.blk);
   const b = C.blk, F = CL_PFEN;
   /* its line: the lawn's edge, the block's outline (as planBlockGround lays it), each point moved in along its own normal, by little on
      the sides facing the eye and by a band on the far sides */
@@ -63272,16 +63276,18 @@ function clParkFence(){
     cur.push(p); len += Math.hypot(p.x - prev.x, p.y - prev.y); segs.push([prev.x, prev.y, p.x, p.y]);
     if(len >= F.piece && !p.corner){ pieces.push(cur); cur = [p]; len = 0; } }
   if(cur && cur.length > 1) pieces.push(cur);
-  return (clParkFence.k = C.blk, clParkFence.c = { pieces: pieces.filter(q => q.length > 1), pillars, segs });
+  const PF = { pieces: pieces.filter(q => q.length > 1), pillars, segs }; parkFenceOf.m.set(C.blk, PF); return PF;
 }
 function clParkFenceQueue(scene, vq){
   const C = clCar(); if(!C || !C.pave || scene._inside) return;
-  const PF = clParkFence(); if(!PF) return;
+  const PF = clParkFence(); if(PF) parkFenceQueue(scene, vq, PF, "cl|pf" + Math.round(C.x) + "," + Math.round(C.y));
+}
+function parkFenceQueue(scene, vq, PF, tag){
   const F = CL_FEN;
   PF.pieces.forEach((pc, i) => {
     const m = pc[Math.floor(pc.length/2)];
     if(!scene.visWorldPt(m.x, m.y, 120, 120)) return;
-    vq.push({ depth: m.x + m.y, fn: (g) => scene.bcDraw(g, "cl|pfen|" + i + "|" + Math.round(C.x) + "," + Math.round(C.y), m.x, m.y, gb => {
+    vq.push({ depth: m.x + m.y, fn: (g) => scene.bcDraw(g, tag + "|en|" + i, m.x, m.y, gb => {
       for(let k = 0; k < pc.length - 1; k++){ const a = pc[k], q = pc[k + 1], L = Math.hypot(q.x - a.x, q.y - a.y) || 1, nx = -(q.y - a.y)/L*5, ny = (q.x - a.x)/L*5;
         const W0 = (p, s, h) => scene.W(p.x + nx*s, p.y + ny*s, h);
         scene.quadOn(gb, [W0(a, -1, F.kerb), W0(q, -1, F.kerb), W0(q, 1, F.kerb), W0(a, 1, F.kerb)], F.stone);
@@ -63293,20 +63299,152 @@ function clParkFenceQueue(scene, vq){
   /* the entrances' pillars: stone, a cap, a gilt ball */
   PF.pillars.forEach((p, i) => {
     if(!scene.visWorldPt(p.x, p.y, 60, 120)) return;
-    vq.push({ depth: p.x + p.y + 0.5, fn: (g) => scene.bcDraw(g, "cl|pfp|" + i + "|" + Math.round(C.x) + "," + Math.round(C.y), p.x, p.y, gb => {
+    if(PF.skipPillar && PF.skipPillar(p)) return;
+    vq.push({ depth: p.x + p.y + 0.5, fn: (g) => scene.bcDraw(g, tag + "|p|" + i, p.x, p.y, gb => {
       clBox(scene, gb, p.x, p.y, 10, 10, 0, 72, F.stone); clBox(scene, gb, p.x, p.y, 12, 12, 72, 78, hillShade(F.stone, 0.92));
       const t = scene.W(p.x, p.y, 84); gb.fillStyle(F.gilt, 1); gb.fillCircle(t.x, t.y, 5*scene.K); }) });
   });
 }
 function clParkFenceSolid(x, y, R){
   const C = clCar(); if(!C || !C.pave) return null;
-  const PF = clParkFence(); if(!PF) return null;
+  const PF = clParkFence(); return PF ? parkFenceSolid(PF, x, y, R) : null;
+}
+function parkFenceSolid(PF, x, y, R){
   if(!PF.bb){ const xs = PF.segs.map(q => q[0]), ys = PF.segs.map(q => q[1]); PF.bb = [Math.min(...xs) - 40, Math.max(...xs) + 40, Math.min(...ys) - 40, Math.max(...ys) + 40]; }
   if(x < PF.bb[0] - R || x > PF.bb[1] + R || y < PF.bb[2] - R || y > PF.bb[3] + R) return null;
   for(const [ax, ay, bx, by] of PF.segs){ const dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/L2));
     if(Math.hypot(x - ax - dx*t, y - ay - dy*t) < R + 5) return FU_BLK; }
   for(const p of PF.pillars) if(Math.abs(x - p.x) < 12 + R && Math.abs(y - p.y) < 12 + R) return FU_BLK;
   return null;
+}
+/* GANTRY CEMETERY ON THE PLAN (Sir, 2026-12-19: "rebuild it on the new streets"): the Undertaker's burial ground, lost to the plan, laid
+   on the plan block where it stood (PLAN_GROUNDS) and built as Ferris Field is -- its lawn and walks the park's (planBlockGround), the
+   iron railing on the block's outline open at the walks (parkFenceOf), a lych gate over the walk that comes most toward the eye, the
+   chapel of rest on the middle where the walks meet with its door to the gate, and rows of headstones square to the chapel, kept off
+   the walks, the railing and the chapel. Each piece cached (bcDraw); the chapel and the gate sorted round him (lmDepth). */
+const GC = { name: "Gantry Cemetery",
+  chapel: { hl: 230, hw: 140, wall: 150, ridge: 290, stone: 0xb8b1a3, trim: 0x8e877a, roof: 0x3a3f44, door: 0x4a3426, glass: 0x4f5f6b },
+  lych: { in: 76, hu: 46, hd: 92, post: 112, ridge: 196, wood: 0x5a4030, roof: 0x3a3f44 },
+  stones: { du: 132, dv: 92, edge: 100, walk: 44, chapel: 120, lych: 190, tree: 80, gap: 0.14, seed: 0x6a7c },
+  trees: { lych: [150, 120], chapel: [70, 50], n: 7 },
+  stoneA: 0x9a9a92, stoneB: 0x86867e };
+function gcPlan(){
+  if(gcPlan.c !== undefined) return gcPlan.c;
+  const s = scn(), g = s && s.route && s.route.grid; if(!g || !g.plan || typeof plBlocks !== "function") return null;
+  const b = plBlocks(g.plan).list.find(q => q.park && q.park.name === GC.name); if(!b) return (gcPlan.c = null);
+  /* its walks, picked as planBlockGround picks them (the longest sides first, each at least 1.1 apart round the plaza) */
+  const pick = [], walks = [];
+  for(const e of b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len)){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
+    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); walks.push([e.ox + e.dv.x*e.len/2, e.oy + e.dv.y*e.len/2]); } if(pick.length >= 4) break; }
+  const gi = pick.length ? pick.reduce((k, a, i) => (Math.cos(a) + Math.sin(a)) > (Math.cos(pick[k]) + Math.sin(pick[k])) ? i : k, 0) : -1;
+  const ga = gi >= 0 ? Math.atan2(walks[gi][1] - b.cy, walks[gi][0] - b.cx) : Math.PI/4, ux = Math.cos(ga), uy = Math.sin(ga);
+  const P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
+  /* the gate: where the gate's walk meets the block's outline, a little in */
+  let tg = 0; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = ux*sy - uy*sx; if(Math.abs(den) < 1e-9) continue;
+    const t = ((p[0] - b.cx)*sy - (p[1] - b.cy)*sx)/den, u = ((p[0] - b.cx)*uy - (p[1] - b.cy)*ux)/den; if(t > 0 && u >= 0 && u <= 1 && (!tg || t < tg)) tg = t; }
+  const lych = { x: b.cx + ux*(tg - GC.lych.in), y: b.cy + uy*(tg - GC.lych.in) };
+  const inB = (x, y) => { let c = false; for(let k = 0, j = P.length - 1; k < P.length; j = k++){ const p = P[k], q = P[j];
+      if((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0])*(y - p[1])/(q[1] - p[1]) + p[0]) c = !c; } return c; };
+  const edgeD = (x, y) => { let d = Infinity; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx*dx + dy*dy || 1,
+      t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/L2)); d = Math.min(d, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return d; };
+  const walkD = (x, y) => Math.min(...walks.map(w => { const dx = w[0] - b.cx, dy = w[1] - b.cy, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - b.cx)*dx + (y - b.cy)*dy)/L2));
+    return Math.hypot(x - b.cx - dx*t, y - b.cy - dy*t); }));
+  /* the stones: rows square to the chapel (u toward the gate, v along a row), a few left out for the lawn between */
+  const S = GC.stones, C = GC.chapel, r = mulberry32(S.seed), stones = [];
+  /* Italian cypress (drawItalianCypress): a pair inside the lych gate either side of the walk, a pair at the chapel's door, a few out among
+     the stones */
+  const T = GC.trees, uv = (a, b, o) => ({ x: (o ? o.x : b0x) + ux*a - uy*b, y: (o ? o.y : b0y) + uy*a + ux*b }), b0x = b.cx, b0y = b.cy;
+  const trees = [uv(-T.lych[0], -T.lych[1], lych), uv(-T.lych[0], T.lych[1], lych), uv(C.hl + T.chapel[0], -(C.hw + T.chapel[1])), uv(C.hl + T.chapel[0], C.hw + T.chapel[1])]
+    .filter(q => inB(q.x, q.y) && edgeD(q.x, q.y) > 60 && walkD(q.x, q.y) > PARK_PATH.hw + 30).map(q => Object.assign(q, { h: 0.85 }));
+  const R0 = Math.hypot(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1])/2 + 200;
+  for(let i = -Math.ceil(R0/S.du); i <= Math.ceil(R0/S.du); i++) for(let j = -Math.ceil(R0/S.dv); j <= Math.ceil(R0/S.dv); j++){
+    const ua = i*S.du, va = j*S.dv, x = b.cx + ux*ua - uy*va, y = b.cy + uy*ua + ux*va, k = r(), kd = Math.floor(r()*5), jt = r();
+    if(!inB(x, y) || edgeD(x, y) < S.edge || walkD(x, y) < PARK_PATH.hw + S.walk) continue;
+    if(Math.abs(ua) < C.hl + S.chapel && Math.abs(va) < C.hw + S.chapel) continue;
+    if(Math.hypot(x - lych.x, y - lych.y) < S.lych || k < S.gap || trees.some(q => Math.hypot(q.x - x, q.y - y) < S.tree)) continue;
+    if(k > 1 - 0.035 && trees.length < 4 + T.n){ trees.push({ x, y, h: 0.7 + jt*0.35 }); continue; }
+    stones.push({ x: x + (jt - 0.5)*14*ux, y: y + (jt - 0.5)*14*uy, kd, col: (i + j) & 1 ? GC.stoneA : GC.stoneB, n: stones.length }); }
+  const PF = parkFenceOf({ blk: b, walks });
+  PF.skipPillar = p => Math.hypot(p.x - lych.x, p.y - lych.y) < 160;   // (the lych gate's posts stand at the railing's ends there)
+  return (gcPlan.c = { b, walks, ux, uy, x: b.cx, y: b.cy, lych, stones, trees, PF, chIt: {}, lyIt: {} });
+}
+/* an oriented box: centre (cx, cy), u its long axis (ha along u, hb across), only the faces the eye sees, then its top */
+function gcBox(scene, g, cx, cy, ux, uy, ha, hb, z0, z1, col){
+  const c = (a, b, z) => scene.W(cx + ux*a - uy*b, cy + uy*a + ux*b, z);
+  for(const [nx, ny, A0, B0, A1, B1] of [[ux, uy, ha, -hb, ha, hb], [-ux, -uy, -ha, hb, -ha, -hb], [-uy, ux, ha, hb, -ha, hb], [uy, -ux, -ha, -hb, ha, -hb]]){
+    if(nx + ny <= 1e-6) continue;
+    scene.quadOn(g, [c(A0, B0, z0), c(A1, B1, z0), c(A1, B1, z1), c(A0, B0, z1)], hillShade(col, 0.79 + 0.07*(ny - nx))); }
+  scene.quadOn(g, [c(-ha, -hb, z1), c(ha, -hb, z1), c(ha, hb, z1), c(-ha, hb, z1)], col);
+}
+/* a gabled roof over (cx, cy): its ridge along u at zr, its eaves (ha by hb about the centre) at ze; the slope away, the gable end the eye
+   sees (in `gab`), the slope toward the eye */
+function gcRoof(scene, g, cx, cy, ux, uy, ha, hb, ze, zr, col, gab, gha, ghb){
+  const c = (a, b, z) => scene.W(cx + ux*a - uy*b, cy + uy*a + ux*b, z);
+  const sn = (-uy + ux) > 0 ? 1 : -1, se = (ux + uy) > 0 ? 1 : -1;   // (the side, and the end, toward the eye)
+  scene.quadOn(g, [c(-ha, -sn*hb, ze), c(ha, -sn*hb, ze), c(ha, 0, zr), c(-ha, 0, zr)], hillShade(col, 0.8));
+  if(gab != null) scene.quadOn(g, [c(se*gha, -ghb, ze), c(se*gha, ghb, ze), c(se*gha, 0, zr - 8)], hillShade(gab, 0.79 + 0.07*(se*uy - se*ux)));
+  scene.quadOn(g, [c(-ha, sn*hb, ze), c(ha, sn*hb, ze), c(ha, 0, zr), c(-ha, 0, zr)], hillShade(col, 1.05));
+}
+function gcChapelDraw(scene, gb, Q){
+  const C = GC.chapel, ux = Q.ux, uy = Q.uy, x = Q.x, y = Q.y, c = (a, b, z) => scene.W(x + ux*a - uy*b, y + uy*a + ux*b, z);
+  gcBox(scene, gb, x, y, ux, uy, C.hl + 8, C.hw + 8, 0, 12, C.trim);
+  gcBox(scene, gb, x, y, ux, uy, C.hl, C.hw, 12, C.wall, C.stone);
+  /* lancet windows on the long side the eye sees, the door in the gable to the gate (if it is seen) */
+  const sv = (-uy + ux) > 0 ? 1 : -1, lancet = (a0, a1, b0, b1, z0, z1, col) => scene.quadOn(gb, [c(a0, b0, z0), c(a1, b1, z0), c(a1, b1, z1), c((a0 + a1)/2, (b0 + b1)/2, z1 + 16), c(a0, b0, z1)], col);
+  for(const a of [-140, -50, 40, 130]) lancet(a - 13, a + 13, sv*(C.hw + 1), sv*(C.hw + 1), 52, 116, C.glass);
+  if(ux + uy > 0){ lancet(C.hl + 1, C.hl + 1, -30, 30, 12, 104, C.door); lancet(C.hl + 1, C.hl + 1, -36, -30, 12, 104, C.trim); lancet(C.hl + 1, C.hl + 1, 30, 36, 12, 104, C.trim);
+    const o = c(C.hl + 1, 0, 196); gb.fillStyle(C.glass, 1); gb.fillCircle(o.x, o.y, 15*scene.K); }
+  gcRoof(scene, gb, x, y, ux, uy, C.hl + 14, C.hw + 20, C.wall - 6, C.ridge, C.roof, C.stone, C.hl + 0.5, C.hw);
+  /* the bell-cote on the front gable, a cross on it */
+  const bx = x + ux*(C.hl - 16), by = y + uy*(C.hl - 16);
+  gcBox(scene, gb, bx, by, ux, uy, 14, 20, C.ridge - 30, C.ridge + 34, C.stone);
+  gcRoof(scene, gb, bx, by, -uy, ux, 26, 20, C.ridge + 34, C.ridge + 52, C.roof, null);
+  gcBox(scene, gb, bx, by, ux, uy, 2.5, 2.5, C.ridge + 50, C.ridge + 84, C.trim); gcBox(scene, gb, bx, by, ux, uy, 2.5, 11, C.ridge + 70, C.ridge + 76, C.trim);
+}
+function gcLychDraw(scene, gb, Q){
+  const L = GC.lych, ux = Q.ux, uy = Q.uy, x = Q.lych.x, y = Q.lych.y, at = (a, b) => [x + ux*a - uy*b, y + uy*a + ux*b];
+  const posts = [[-L.hu, -L.hd], [-L.hu, L.hd], [L.hu, -L.hd], [L.hu, L.hd]].map(([a, b]) => at(a, b)).sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+  for(const p of posts){ gcBox(scene, gb, p[0], p[1], ux, uy, 13, 13, 0, 14, GC.stoneB); gcBox(scene, gb, p[0], p[1], ux, uy, 7, 7, 14, L.post, L.wood); }
+  for(const a of [-L.hu, L.hu].sort((p, q) => (ux*p) + (uy*p) - (ux*q) - (uy*q))){ const m = at(a, 0); gcBox(scene, gb, m[0], m[1], ux, uy, 6, L.hd + 8, L.post - 10, L.post, L.wood); }
+  /* its roof: the ridge across the walk (along v), the gable ends over the posts at either side */
+  gcRoof(scene, gb, x, y, -uy, ux, L.hd + 16, L.hu + 20, L.post, L.ridge, L.roof, L.wood, L.hd + 8, L.hu + 4);
+}
+function gcStoneDraw(scene, gb, Q, o){
+  const ux = Q.ux, uy = Q.uy, c = o.col;
+  if(o.kd === 0){ gcBox(scene, gb, o.x, o.y, ux, uy, 6, 16, 0, 44, c); gcBox(scene, gb, o.x, o.y, ux, uy, 6, 11, 44, 50, c); }
+  else if(o.kd === 1){ gcBox(scene, gb, o.x, o.y, ux, uy, 12, 14, 0, 9, c); gcBox(scene, gb, o.x, o.y, ux, uy, 5, 5, 9, 66, c); gcBox(scene, gb, o.x, o.y, ux, uy, 5, 17, 44, 52, c); }
+  else if(o.kd === 2){ gcBox(scene, gb, o.x, o.y, ux, uy, 13, 13, 0, 14, c); gcBox(scene, gb, o.x, o.y, ux, uy, 8, 8, 14, 70, c);
+    const k = (a, b, z) => scene.W(o.x + ux*a - uy*b, o.y + uy*a + ux*b, z), tp = k(0, 0, 88);
+    for(const [a0, b0, a1, b1, nx, ny] of [[8, -8, 8, 8, ux, uy], [-8, 8, -8, -8, -ux, -uy], [8, 8, -8, 8, -uy, ux], [-8, -8, 8, -8, uy, -ux]])
+      if(nx + ny > 1e-6) scene.quadOn(gb, [k(a0, b0, 70), k(a1, b1, 70), tp], hillShade(c, 0.85 + 0.07*(ny - nx))); }
+  else if(o.kd === 3){ gcBox(scene, gb, o.x - ux*20, o.y - uy*20, ux, uy, 30, 17, 0, 11, c); gcBox(scene, gb, o.x + ux*14, o.y + uy*14, ux, uy, 5, 15, 11, 40, c); }
+  else gcBox(scene, gb, o.x, o.y, ux, uy, 7, 22, 0, 36, c);
+}
+function gcQueue(scene, vq){
+  if(scene._inside) return;
+  const Q = gcPlan(); if(!Q) return;
+  if(!scene.visWorldPt(Q.x, Q.y, 2400, 2400)) return;
+  parkFenceQueue(scene, vq, Q.PF, "gc|pf");
+  for(const o of Q.stones){ if(!scene.visWorldPt(o.x, o.y, 60, 120)) continue;
+    vq.push({ depth: o.x + o.y, fn: g => scene.bcDraw(g, "gc|st|" + o.n, o.x, o.y, gb => gcStoneDraw(scene, gb, Q, o)) }); }
+  Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 80, 340)) return;
+    vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "gc|cy|" + i, t.x, t.y, gb => scene.drawItalianCypress(gb, t)) }); });
+  if(scene.visWorldPt(Q.x, Q.y, 420, 420)){ const dr = gb => gcChapelDraw(scene, gb, Q);
+    vq.push({ depth: scene.lmDepth(Q.x + Q.y, Q.chIt, dr), fn: g => scene.bcDraw(g, "gc|chapel", Q.x, Q.y, dr) }); }
+  if(scene.visWorldPt(Q.lych.x, Q.lych.y, 220, 260)){ const dr = gb => gcLychDraw(scene, gb, Q);
+    vq.push({ depth: scene.lmDepth(Q.lych.x + Q.lych.y, Q.lyIt, dr), fn: g => scene.bcDraw(g, "gc|lych", Q.lych.x, Q.lych.y, dr) }); }
+}
+SEASON_HOOKS.queue.push(gcQueue);
+function gcSolidAt(x, y, R){
+  const Q = gcPlan.c; if(!Q) return null;
+  if(Math.abs(x - Q.x) > 1800 + R || Math.abs(y - Q.y) > 1800 + R) return null;
+  const C = GC.chapel, dx = x - Q.x, dy = y - Q.y, a = dx*Q.ux + dy*Q.uy, b = -dx*Q.uy + dy*Q.ux;
+  if(Math.abs(a) < C.hl + 8 + R && Math.abs(b) < C.hw + 8 + R) return FU_BLK;
+  const L = GC.lych; for(const [pa, pb] of [[-L.hu, -L.hd], [-L.hu, L.hd], [L.hu, -L.hd], [L.hu, L.hd]]){
+    const px = Q.lych.x + Q.ux*pa - Q.uy*pb, py = Q.lych.y + Q.uy*pa + Q.ux*pb; if(Math.hypot(x - px, y - py) < 13 + R) return FU_BLK; }
+  for(const t of Q.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
+  for(const o of Q.stones) if(Math.abs(x - o.x) < 34 + R && Math.abs(y - o.y) < 34 + R && Math.hypot(x - o.x, y - o.y) < 22 + R) return FU_BLK;
+  return parkFenceSolid(Q.PF, x, y, R);
 }
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", get destName(){ return "The band, " + clPark(); },
@@ -275694,6 +275832,8 @@ function plBlocks(P){
    two landmark blocks counted as taken: the one on a roundabout with the most room and the biggest compact one), each named from the
    hood's own list (a name a lattice park outside the plan already holds is skipped). Only they are parks; every other block the roll
    made a park is housing. The site map (sites3) reads b.park. */
+/* grounds the plan lays on its own blocks where a lattice landmark stood (streets.md "Lost to the plan"): the block under `at` */
+const PLAN_GROUNDS = { "Gantry Cemetery": { at: [42492, 46238], icon: "\u{1FAA6}", pin: "#6a6a64", kind: "cemetery" } };
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){
@@ -275733,6 +275873,9 @@ function plParks(P, list){
      own, so each stays one of a kind (Sir, 2026-12-18: keeping the airfield re-dealt the names; "name it Ferris Field again") */
   for(const nm in PLAN_PARK_PIN){ const [x, y] = PLAN_PARK_PIN[nm], at = list.find(b => b.type === "park" && inPoly(b.poly, x, y)); if(!at || at.park.name === nm) continue;
     const had = list.find(b => b.type === "park" && b.park.name === nm); if(had) had.park.name = at.park.name; at.park.name = nm; }
+  /* a ground made where a block stood (PLAN_GROUNDS: the cemetery), whatever the deal made of it: its lawn and walks are a park's */
+  for(const nm in PLAN_GROUNDS){ const G = PLAN_GROUNDS[nm], at = list.find(b => inPoly(b.poly, G.at[0], G.at[1])); if(!at) continue;
+    at.type = "park"; at.landmark = null; at.park = { name: nm, hood: at.park ? at.park.hood : null, n: 0, icon: G.icon, pin: G.pin, kind: G.kind }; }
 }
 /* a block's outline in triangles (ear clipping, on its own winding): each one the convex clip its ground is laid through (planBlockGround) */
 function plTriangles(b){
@@ -282680,7 +282823,7 @@ function tpMapIndex(route){
     else parkRows.set(nm, { sx:x, sy:y, n:1, kind:kd });
   };
   const planP = STREETPLAN.on && g2.plan;
-  if(planP) for(const b of plBlocks(g2.plan).list) if(b.park) addPark(b.park.name, "park", b.cx, b.cy);   // (SP14: the plan's named parks, the lattice's plain ones under it left out)
+  if(planP) for(const b of plBlocks(g2.plan).list) if(b.park) addPark(b.park.name, b.park.kind || "park", b.cx, b.cy);   // (SP14: the plan's named parks, the lattice's plain ones under it left out)
   for(const b2 of g2.blocks)
     if(b2.type === "park" && !(planP && spInPlan(b2.cx/BLOCK, b2.cy/BLOCK) && mapParkKind(b2.cx, b2.cy, route) === "park"))
       addPark(mapParkName(b2.cx, b2.cy, route), mapParkKind(b2.cx, b2.cy, route), b2.cx, b2.cy);
@@ -284631,10 +284774,10 @@ function drawRouteMap(route){
   if(STREETPLAN.on && bgRoute.grid.plan) for(const b of plBlocks(bgRoute.grid.plan).list){   // (SP14: the plan's named parks)
     if(!b.park || !inView(b.cx, b.cy)) continue;
     const p = toScreen({x:b.cx, y:b.cy});
-    ctx.fillStyle = "#3f7a4a"; ctx.beginPath(); ctx.arc(p.x, p.y-8, 7, 0, Math.PI*2); ctx.fill();
-    ctx.font = "9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("\u{1F333}", p.x, p.y-8);
+    ctx.fillStyle = b.park.pin || "#3f7a4a"; ctx.beginPath(); ctx.arc(p.x, p.y-8, 7, 0, Math.PI*2); ctx.fill();
+    ctx.font = "9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(b.park.icon || "\u{1F333}", p.x, p.y-8);
     tpMapLabel(ctx, b.park.name, p.x, p.y+10, 12, false);
-    placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "park", name: b.park.name, x: b.cx, y: b.cy } });
+    placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: b.park.kind || "park", name: b.park.name, x: b.cx, y: b.cy } });
   }
   for(const blk of extRects.concat(rimRects)){
     if(!(blk.type === "park" || blk.rim) || !inView(blk.cx, blk.cy)) continue;
