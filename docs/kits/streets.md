@@ -249,7 +249,8 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   `KWB.inset`, so its walls follow the fence; on a closed street the lot runs out over the swallowed sidewalk to `KWB.insetRoad` from
   the road (Sir, 2026-12-19: "lets take that space up for the buildings and the lots": `kwbInsetE`, an edge's own inset), a building's end toward the
   closed streets is squared to its own frame in steps (Sir, 2026-12-19: "these buildings are angled strange again lets square them off":
-  `kwbSquareSteps`, strips about `KWB.step` wide, each as far as all of it can come), a docked end stood back `KWB.dockClear` so the
+  `kwbSquareSteps`, strips about `KWB.step` wide, each as far as all of it can come), only its docked steps (the `docks.strips` with the most room) stood back `KWB.dockClear`, the rest `KWB.endClear` from the lot
+  (Sir: "i think we are wasting alot of space now"), so the
   trucks at its docks stand wholly in its yard, never in the road (Sir: "we dont want the trailers hanging into the road"); docks on each
   step face. Logistics lead the layout: parts in at the Hall's end by the gate, a covered link to
   Fulfilment, its docks on the closed avenue (`kwbEdgeNear`: the wall nearest the complex's closed streets), across to Dispatch's docks,
