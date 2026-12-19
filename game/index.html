@@ -32200,6 +32200,23 @@ function pkTurnNow(scene){
     if((POCKET_VIEW && POCKET_VIEW.pk === pk) || (!scene._inside && pocketShellK(scene, pk) < 1)) return v.turn; }
   return null;
 }
+/* SQUARE INSIDE (spec.square; Sir, 2026-12-19, the chapel: "the interior looks crooked" -- square inside only): a turned room swings
+   square to the screen once he is PK_SQ.in into it from its door, about the pivot as the camera holds him, and back to its true angle as
+   he comes within that of the door again, so the hand-off at the door still crosses by th (he swings with it, his heading kept in the
+   room's frame; the stick and the door follow the angle it has). While it swings the pieces in its box are drawn live (bcDraw), and cached at the angle they rest at */
+const PK_SQ = { in: 150, ms: 520 };
+function pkTurnEase(scene){
+  const now = scene.time ? scene.time.now : 0;
+  for(const pk of POCKETS){ if(!pk.turned) continue; const v = pk.view && pk.view(), T = v && v.turn; if(!T || !T.sq) continue;
+    let want = T.th0; const ow = scene.ow;
+    if(scene._inside === pk && ow && ow.on){ const d = pk.doors[0], sd = d.side;
+      const dist = sd === 'e' ? pk.x0 + pk.w - ow.px : sd === 'w' ? ow.px - pk.x0 : sd === 's' ? pk.y0 + pk.d - ow.py : ow.py - pk.y0;
+      if(dist > PK_SQ.in) want = 0; }
+    const dt = Math.max(0, Math.min(0.1, (now - (T._t || now))/1000)); T._t = now;
+    const st = Math.abs(T.th0)*dt*1000/PK_SQ.ms, prev = T.th;
+    T.th = Math.abs(want - T.th) <= st ? want : T.th + Math.sign(want - T.th)*st;
+    T.c = Math.cos(T.th); T.s = Math.sin(T.th); T.live = T.th !== want || T.th !== prev; }
+}
 /* the stick in a turned room: what it names on the screen, turned back into the room's frame */
 function pkTurnStick(scene, w){
   const pk = scene && scene._inside, v = pk && pk.turned && pk.view && pk.view(), T = v && v.turn;
@@ -34219,7 +34236,7 @@ function walkinDefine(spec){
        drawn, PK_TURN; box, round the pivot, what is turned with it: its floor, walls and doorway) */
     const T = spec.turn ? spec.turn() : null;
     if(spec.turn && !T) return null;
-    const turn = T ? { th: T.th, c: Math.cos(T.th), s: Math.sin(T.th), px: T.px, py: T.py, x0: T.px + T.box[0], x1: T.px + T.box[1], y0: T.py + T.box[2], y1: T.py + T.box[3] } : undefined;
+    const turn = T ? { th: T.th, th0: T.th, sq: !!spec.square, c: Math.cos(T.th), s: Math.sin(T.th), px: T.px, py: T.py, x0: T.px + T.box[0], x1: T.px + T.box[1], y0: T.py + T.box[2], y1: T.py + T.box[3] } : undefined;
     return (plan._view = { dx: x0 - spec.x0 - rz, dy: y0 - spec.y0 - rz, rise: rz, turn });
   };
   plan.view = meas;
@@ -63546,7 +63563,9 @@ function gcStoneDraw(scene, gb, Q, o){
 function gcUnderRoom(Q, x, y, r){
   r = (r || 0) + WALKIN_WALL + 14; const G = GCH_IN, C = GC.chapel, dx = x - Q.x, dy = y - Q.y, a = dx*Q.ux + dy*Q.uy, b = -dx*Q.uy + dy*Q.ux;
   const inn = (p, q) => p > G.A0 - r && p < C.hl + r && Math.abs(q) < G.B + r;
-  return inn(dx, dy) || inn(a, b);
+  /* (and, as the room swings square round him and back, PK_TURN's square, everything it sweeps: the circle round its far corner) */
+  const R = Math.hypot(Math.max(-G.A0, C.hl) + r, G.B + r);
+  return inn(dx, dy) || inn(a, b) || dx*dx + dy*dy < R*R;
 }
 function gcQueue(scene, vq){
   if(scene._inside && !POCKET_VIEW) return;                                     // (in a room off the map; in one on the street's lines, its chapel's own, the yard round it)
@@ -63597,7 +63616,8 @@ const GCH_PLAN = walkinDefine({ name: GCH_IN.name, from: 'Gantry Chapel', x0: GC
   frame: () => { const Q = gcPlan(); return Q ? (a, b) => ({ x: Q.x + a, y: Q.y + b }) : null; },
   turn: () => { const Q = gcPlan(), C = GC.chapel; return Q ? { th: Math.atan2(Q.uy, Q.ux), px: Q.x, py: Q.y, box: [GCH_IN.A0 - WALKIN_WALL - 12, C.hl + 14, -GCH_IN.B - WALKIN_WALL - 12, GCH_IN.B + WALKIN_WALL + 12] } : null; },
   lab: [GCH_IN.A0, GC.chapel.hl - WALKIN_WALL, -GCH_IN.B, GCH_IN.B],
-  door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14 });
+  door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14,
+  square: true });   // (square to the screen once he is in it, PK_SQ: Sir, 2026-12-19)
 POCKETS[POCKETS.length - 1].displace = true;   // (W31: bigger than the chapel -- the world round it dims, no one from outside over it)
 Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['sexton', 'organist'], banSay: { who: 'Ambrose', say: "Not in here. Out you go, and stay out." } });
 /* ITS PEOPLE: Ambrose, the sexton who keeps it (the keyholder: a black suit, grey at the temples), Verity at the harmonium (a plum dress),
@@ -223614,7 +223634,10 @@ class WorldScene extends Phaser.Scene {
        or empty, and the tree came and went as the cache evicted and repainted. Inside a paint, a piece is part of the image being made:
        drawn straight into it */
     if(this._bcPainting) return drawFn(g);
-    const ck = key + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    /* (A TURNED ROOM swinging square, PK_SQ: drawn live while it swings, cached at the angle it rests at) */
+    const PT = PK_TURN.on, inT = PT && ax > PT.x0 && ax < PT.x1 && ay > PT.y0 && ay < PT.y1;
+    if(inT && PT.live) return live(g);
+    const ck = key + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (inT ? "|t" + PT.th.toFixed(4) : "");
     let e = bc.cache.get(ck);
     /* OFF SCREEN, NOT PLACED (Sir, 2026-10-16: "we are getting a lag of fps
        on launch"). The world queue reaches thousands of units past the
@@ -228333,7 +228356,7 @@ class WorldScene extends Phaser.Scene {
     const d = this.d, r = this.route;
     this._wkFr = (this._wkFr || 0) + 1;                                         // (the walk-in kit's frame: walkinShellSeen, walkinThrough)
     let g = this.gWorld; g.clear();
-    PK_TURN.on = pkTurnNow(this);                                               // (a turned room, while it is drawn: PK_TURN)
+    pkTurnEase(this); PK_TURN.on = pkTurnNow(this);                                               // (a turned room, while it is drawn: PK_TURN)
     /* the frame clock, parked where drawHouseUnit's descendants can
        reach it: the house mat's highlight needs to breathe and nothing
        on that path is handed t. */
