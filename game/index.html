@@ -63331,8 +63331,8 @@ const GC = { name: "Gantry Cemetery",
   stoneA: 0x9a9a92, stoneB: 0x86867e };
 /* ITS FRAME AND WALKS (pure: the ground pass lays the walks from it, before any piece asks gcPlan): u out of the side it faces, square to
    that frontage (Sir, 2026-12-19: "squerd the building up with the side its facing"); the walks on the chapel's own axes (Sir, 2026-12-19:
-   "make the paths make sense now they dont lead to the front of the building") -- from the gate straight to the door, a cross walk before
-   the door out to either side -- each to the block's outline, cut along it */
+   "make the paths make sense now they dont lead to the front of the building") -- one walk, from the gate straight to the door, cut along
+   the block's outline */
 function gcFrame(b){
   if(b._gc) return b._gc;
   const pick = [], fe = [];
@@ -63350,7 +63350,7 @@ function gcFrame(b){
   const paths = [], add = (sx, sy, dx, dy) => { const E = ray(sx, sy, dx, dy); if(E.t > 60) paths.push({ sx, sy, dx, dy, ex: E.x, ey: E.y, ed: E.ed }); };
   const F = { x: b.cx + ux*(C.hl + GC.walk.front), y: b.cy + uy*(C.hl + GC.walk.front) };
   add(b.cx + ux*(C.hl - 10), b.cy + uy*(C.hl - 10), ux, uy);   // (the gate's: to the door -- first)
-  add(F.x, F.y, vx, vy); add(F.x, F.y, -vx, -vy);   // (none out of the back: Sir, 2026-12-19, "it dowsnt need a pathe out the back")
+  /* (that one only: Sir, 2026-12-19, "lets just go with a single path in that leads to the entrance" -- no cross walk, none out of the back) */
   const M = paths[0], lych = M ? { x: M.ex - ux*GC.lych.in, y: M.ey - uy*GC.lych.in } : { x: b.cx, y: b.cy };
   return (b._gc = { ux, uy, paths, lych, P });
 }
