@@ -63534,18 +63534,26 @@ function gcStoneDraw(scene, gb, Q, o){
   else if(o.kd === 3){ gcBox(scene, gb, o.x - ux*20, o.y - uy*20, ux, uy, 30, 17, 0, 11, c); gcBox(scene, gb, o.x + ux*14, o.y + uy*14, ux, uy, 5, 15, 11, 40, c); }
   else gcBox(scene, gb, o.x, o.y, ux, uy, 7, 22, 0, 36, c);
 }
+/* under the chapel's room while it is drawn (GCH_IN, bigger than the chapel): in its turn box (what W turns) or under the room where it stands
+   turned, its walls and r more -- not drawn then */
+function gcUnderRoom(Q, x, y, r){
+  r = (r || 0) + WALKIN_WALL + 14; const G = GCH_IN, C = GC.chapel, dx = x - Q.x, dy = y - Q.y, a = dx*Q.ux + dy*Q.uy, b = -dx*Q.uy + dy*Q.ux;
+  const inn = (p, q) => p > G.A0 - r && p < C.hl + r && Math.abs(q) < G.B + r;
+  return inn(dx, dy) || inn(a, b);
+}
 function gcQueue(scene, vq){
   if(scene._inside && !POCKET_VIEW) return;                                     // (in a room off the map; in one on the street's lines, its chapel's own, the yard round it)
   const Q = gcPlan(); if(!Q) return;
   if(!scene.visWorldPt(Q.x, Q.y, 2400, 2400)) return;
   parkFenceQueue(scene, vq, Q.PF, "gc|pf");
-  for(const o of Q.stones){ if(!scene.visWorldPt(o.x, o.y, 60, 120)) continue;
+  const pk = gchPocket(), tn = !!(PK_TURN.on && pk && pk.view() && PK_TURN.on === pk.view().turn);
+  for(const o of Q.stones){ if(!scene.visWorldPt(o.x, o.y, 60, 120) || (tn && gcUnderRoom(Q, o.x, o.y))) continue;
     vq.push({ depth: o.x + o.y, fn: g => scene.bcDraw(g, "gc|st|" + o.n, o.x, o.y, gb => gcStoneDraw(scene, gb, Q, o)) }); }
-  Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 380)) return;
+  Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 380) || (tn && gcUnderRoom(Q, t.x, t.y, 40))) return;
     vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "gc|cy|" + i, t.x, t.y, gb => t.shade ? scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null) : scene.drawItalianCypress(gb, t)) }); });
   /* THE CHAPEL: its shell fades round him going in (pocketShellK, as every walk-in's); while its room is turned into place (PK_TURN) it is
      drawn straight in the room's frame and turned with it */
-  const pk = gchPocket(), sk = pk ? pocketShellK(scene, pk) : 1, tn = !!(PK_TURN.on && pk && pk.view() && PK_TURN.on === pk.view().turn);
+  const sk = pk ? pocketShellK(scene, pk) : 1;
   if(sk > 0.002 && scene.visWorldPt(Q.x, Q.y, 420, 420)){ const Qd = tn ? { ux: 1, uy: 0, x: Q.x, y: Q.y } : Q, dr = gb => gcChapelDraw(scene, gb, Qd), key = tn ? "gc|chapel|t" : "gc|chapel";
     vq.push({ depth: scene.lmDepth(Q.x + Q.y, tn ? (Q.chItT || (Q.chItT = {})) : Q.chIt, dr), fn: g => { scene._bcAlpha = sk < 0.998 ? sk : null; try { scene.bcDraw(g, key, Q.x, Q.y, dr); } finally { scene._bcAlpha = null; } } }); }
   if(scene.visWorldPt(Q.lych.x, Q.lych.y, 220, 260)){ const dr = gb => gcLychDraw(scene, gb, Q);
@@ -63573,13 +63581,17 @@ function gcSolidAt(x, y, R){
      a 120..360      THE PEWS either side of the aisle, facing the altar
      b 92..168       the aisle, the door to the altar, kept clear
      by the door     the harmonium (north) and the font (south) */
-const GCH_IN = { name: 'Gantry Chapel Interior', x0: 4900000, y0: 400000, H: GC.chapel.wall, LH: 66 };
+/* BIGGER INSIDE THAN OUT (Sir, 2026-12-19: "make it like a house walk in so when we go in it increases in size"; W31, house recipe H2): the
+   room runs back into the cemetery from the chapel's front wall (A0, the frame's a: -u) and out to either side (B), short of the railing --
+   the stones and trees it covers are not drawn while it is (gcUnderRoom): turned with it they would stand in the wrong place */
+const GCH_IN = { name: 'Gantry Chapel Interior', x0: 4900000, y0: 400000, H: GC.chapel.wall, LH: 66, A0: -620, B: 330 };
 function gchPocket(){ return gchPocket.c || (gchPocket.c = POCKETS.find(q => q.name === GCH_IN.name) || null); }
 const GCH_PLAN = walkinDefine({ name: GCH_IN.name, from: 'Gantry Chapel', x0: GCH_IN.x0, y0: GCH_IN.y0,
   frame: () => { const Q = gcPlan(); return Q ? (a, b) => ({ x: Q.x + a, y: Q.y + b }) : null; },
-  turn: () => { const Q = gcPlan(), C = GC.chapel; return Q ? { th: Math.atan2(Q.uy, Q.ux), px: Q.x, py: Q.y, box: [-C.hl - 10, C.hl + 14, -C.hw - 10, C.hw + 10] } : null; },
-  lab: [-GC.chapel.hl + WALKIN_WALL, GC.chapel.hl - WALKIN_WALL, -GC.chapel.hw + WALKIN_WALL, GC.chapel.hw - WALKIN_WALL],
+  turn: () => { const Q = gcPlan(), C = GC.chapel; return Q ? { th: Math.atan2(Q.uy, Q.ux), px: Q.x, py: Q.y, box: [GCH_IN.A0 - WALKIN_WALL - 12, C.hl + 14, -GCH_IN.B - WALKIN_WALL - 12, GCH_IN.B + WALKIN_WALL + 12] } : null; },
+  lab: [GCH_IN.A0, GC.chapel.hl - WALKIN_WALL, -GCH_IN.B, GCH_IN.B],
   door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14 });
+POCKETS[POCKETS.length - 1].displace = true;   // (W31: bigger than the chapel -- the world round it dims, no one from outside over it)
 Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['sexton', 'organist'], banSay: { who: 'Ambrose', say: "Not in here. Out you go, and stay out." } });
 /* ITS PEOPLE: Ambrose, the sexton who keeps it (the keyholder: a black suit, grey at the temples), Verity at the harmonium (a plum dress),
    and whoever has come to sit a while (the street's own) */
@@ -63591,14 +63603,16 @@ const GCH_LOOKS = (() => {
   };
 })();
 walkinStaff(GCH_IN.name, [
-  { id: 'sexton', name: 'Ambrose', role: 'sexton', seed: 0x9c01, lookFn: () => GCH_LOOKS.ambrose, keys: true, posts: [[112, 56, Math.PI/2, 8000, true], [366, 204, Math.PI*0.75, 5000, true], [112, 178, -Math.PI/2, 4000, true]] },
-  { id: 'organist', name: 'Verity', role: 'organist', seed: 0x9c02, lookFn: () => GCH_LOOKS.verity, fixed: true, posts: [[402, 54, -Math.PI/2, 9000, true]] },
+  { id: 'sexton', name: 'Ambrose', role: 'sexton', seed: 0x9c01, lookFn: () => GCH_LOOKS.ambrose, keys: true, posts: [[205, 250, Math.PI/2, 8000, true], [740, 560, Math.PI*0.75, 5000, true], [205, 420, -Math.PI/2, 4000, true]] },
+  { id: 'organist', name: 'Verity', role: 'organist', seed: 0x9c02, lookFn: () => GCH_LOOKS.verity, fixed: true, posts: [[188, 54, -Math.PI/2, 9000, true]] },
   { id: 'guest-1', role: 'mourner', seed: 0x9c11, look: 'visitor', life: 'browse' },
   { id: 'guest-2', role: 'mourner', seed: 0x9c12, look: 'visitor', life: 'browse' },
+  { id: 'guest-3', role: 'mourner', seed: 0x9c13, look: 'visitor', life: 'browse' },
 ]);
-walkinLife(GCH_IN.name, { keep: [[300, 2000, 80, 180]], looks: [
-  { id: 'altar', spots: [[108, 112, Math.PI], [108, 150, Math.PI]] },
-  { id: 'window', spots: [[362, 40, -Math.PI/2]] },
+walkinLife(GCH_IN.name, { keep: [[600, 2000, 270, 390]], looks: [
+  { id: 'altar', spots: [[190, 310, Math.PI], [190, 350, Math.PI]] },
+  { id: 'tablets', spots: [[470, 50, -Math.PI/2], [610, 50, -Math.PI/2]] },
+  { id: 'window', spots: [[540, 612, Math.PI/2]] },
 ] });
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", get destName(){ return "The band, " + clPark(); },
@@ -141983,19 +141997,20 @@ function houseCanopy(fn){
 {
   /* INSIDE GANTRY CEMETERY'S CHAPEL (GCH_IN; the walk-in kit's walls, walkinRoom, its door in the east wall -- the front gable, toward the gate;
      the kit's first TURNED room, PK_TURN: drawn here straight, turned into place where it is drawn). Frame a east, b south, z up, world units:
-       a 0..84          THE SANCTUARY, a step up: the altar under the west window, candle stands, urns of lilies
-       a 124..342       THE PEWS, five a side, facing the altar, the aisle between (b 86..174) and its runner, clear
-       by the door      the harmonium against the north wall, the font in the south corner */
+     840 x 660, bigger than the chapel (GCH_IN.A0, B: W31) --
+       a 0..150         THE SANCTUARY, a step up: the altar under the west window, candle stands, urns of lilies
+       a 246..712       THE PEWS, nine rows a side, facing the altar, the aisle between (b 270..390) and its runner, clear; side aisles
+       the north wall   lancets and memorial tablets; the harmonium by the sanctuary; the font in the south corner by the door */
   name:'Gantry Chapel Interior', xh: 160, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
-  ww: 440, dd: 260,
+  ww: 840, dd: 660,
   head:'Inside Gantry Cemetery\'s chapel: pews either side of the aisle, the altar under the west window, a harmonium and a font by the door',
   tags:['interior','pocket','chapel','cemetery','pews','altar'],
   desc:'The cemetery\'s little stone chapel: grey flagstones and a wine runner up the aisle, ten oak pews facing a raised sanctuary, the altar in white linen with a brass cross and candles under a tall stained-glass window, lilies either side; lancets of coloured glass along the north wall; a harmonium and a stone font by the door.',
   draw(p){
     const pl = (typeof GCH_PLAN !== 'undefined' && GCH_PLAN) || null;
     if(pl) pl.view();
-    const W = (pl && pl.W) || 440, D = (pl && pl.D) || 260, H = GCH_IN.H, LH = GCH_IN.LH;
-    const door = (pl && pl.door) || { side: 'e', at: 130, half: 46 };
+    const W = (pl && pl.W) || 840, D = (pl && pl.D) || 660, H = GCH_IN.H, LH = GCH_IN.LH;
+    const door = (pl && pl.door) || { side: 'e', at: 330, half: 56 };
     const wall = '#d9d2c4', wallD = '#c7bfae', dado = '#8e877a', dadoD = '#7a7468', flag = '#a9a297', joint = '#958e83', runner = '#6e2430';
     const wood = '#6b4a30', woodF = '#5a3e28', woodS = '#4a3220', brass = '#c9a24a', brassD = '#a8862f', linen = '#efeadf', stone = '#bdb6a8', stoneF = '#aaa395', stoneS = '#979084';
     const GL = ['#3a5f8f', '#8f2f3a', '#c9a24a', '#3f7a52', '#6a4a8a'];
@@ -142010,11 +142025,12 @@ function houseCanopy(fn){
       F(a - 0.8, a + 0.8, z0, z1 + w, '#2a2622', null, 0, 0.6); };
 
     /* ---- THE FLOOR: grey flagstones, the runner up the aisle from the door to the sanctuary, the threshold ---- */
+    const DA = door.at, SA = 150;   // (the door's b, the aisle's middle; the sanctuary's edge)
     T(0, W, 0, D, 0, flag);
     for(let b = 40; b < D; b += 40) T(0, W, b - 0.6, b + 0.6, 0.2, joint);
     for(let r = 0; r * 40 < D; r++) for(let a = (r % 2) * 30 + 60; a < W; a += 60) T(a - 0.6, a + 0.6, r*40, Math.min(D, r*40 + 40), 0.2, joint);
-    T(84, W, door.at - 30, door.at + 30, 0.3, runner); T(84, W, door.at - 25, door.at + 25, 0.35, shade(runner, 1.12));
-    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, stone); } });
+    T(SA, W, DA - 34, DA + 34, 0.3, runner); T(SA, W, DA - 28, DA + 28, 0.35, shade(runner, 1.12));
+    items.push({ a: W - 6, b: DA, z: 0, solids: [], draw: () => { T(W - 10, W + 40, DA - door.half - 6, DA + door.half + 6, 0.55, stone); } });
 
     /* ---- THE WALLS (the kit's): dressed stone over a dark dado, coloured lancets along the north wall, the tall window over the altar ---- */
     walkinRoom(items, { W, D, H, LH, door, doorTop: GC.chapel.dz - 22,
@@ -142022,66 +142038,74 @@ function houseCanopy(fn){
         F(-30, W + 30, 0, H, wall, null, 0, 0);
         F(-30, W + 30, 0, 52, dado, null, 0, 0.1); F(-30, W + 30, 52, 55, dadoD, null, 0, 0.2);
         for(let a = 30; a < W; a += 44) F(a - 0.5, a + 0.5, 60, H - 8, wallD, null, 0, 0.15);
-        lancetN(150, 13, 66, 118, 0); lancetN(250, 13, 66, 118, 2); lancetN(350, 13, 66, 118, 4);
+        [260, 400, 540, 680].forEach((a, k) => lancetN(a, 14, 66, 122, k*2));
+        /* memorial tablets between them: white marble in a dark frame */
+        for(const a of [330, 470, 610]){ F(a - 16, a + 16, 78, 112, '#4a443c', null, 0, 0.3); F(a - 13, a + 13, 81, 109, '#efece4', null, 0, 0.4);
+          for(let k = 0; k < 3; k++) F(a - 8, a + 8, 100 - k*7, 101.2 - k*7, '#8e877a', null, 0, 0.5); }
       },
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(wall, 0.94));
         S(0.1, -30, D + 30, 0, 52, shade(dado, 0.92)); S(0.2, -30, D + 30, 52, 55, dadoD);
-        /* THE WEST WINDOW over the altar: three lights under a pointed head, the middle tallest */
+        /* THE WEST WINDOW over the altar: three lights under pointed heads, the middle tallest */
         const ww = (b0, b1, z0, z1, k) => { S(0.3, b0 - 3, b1 + 3, z0 - 3, z1, stoneS); poly([P(0.3, b0 - 3, z1), P(0.3, (b0 + b1)/2, z1 + (b1 - b0)/2 + 6), P(0.3, b1 + 3, z1)], stoneS);
           for(let r = 0, n = 5; r < n; r++){ const za = z0 + (z1 - z0)*r/n, zb = z0 + (z1 - z0)*(r + 1)/n; S(0.5, b0, (b0 + b1)/2, za, zb, GL[(k + r) % 5]); S(0.5, (b0 + b1)/2, b1, za, zb, GL[(k + r + 3) % 5]); }
           poly([P(0.5, b0, z1), P(0.5, (b0 + b1)/2, z1 + (b1 - b0)/2 + 2), P(0.5, b1, z1)], GL[(k + 2) % 5]); };
-        ww(96, 120, 72, 124, 1); ww(118, 142, 72, 136, 3); ww(140, 164, 72, 124, 0);
+        ww(DA - 50, DA - 20, 74, 126, 1); ww(DA - 15, DA + 15, 74, 140, 3); ww(DA + 20, DA + 50, 74, 126, 0);
+        /* and a lancet either side, over the candle stands */
+        ww(DA - 190, DA - 166, 74, 120, 2); ww(DA + 166, DA + 190, 74, 120, 4);
       },
       low: [wall, wall, shade(wall, 0.82)], cap: [wall, wall, wallD], ftop: shade(wall, 0.9) });
 
     /* ---- THE SANCTUARY: a stone step across the west end (drawn with the floor: under all that stands on it) ---- */
-    { const A1 = 84, B0 = 26, B1 = D - 26, Z = 12;
-      box(0, A1, B0, B1, 0, Z, stone, stoneF, stoneS);
-      items.push({ a: 0, b: B0, z: 0, solids: [solid(0, A1, B0, B1, Z, 'sanctuary')], draw: () => {} });
+    { const B0 = 80, B1 = D - 80, Z = 14;
+      box(0, SA, B0, B1, 0, Z, stone, stoneF, stoneS);
+      items.push({ a: 0, b: B0, z: 0, solids: [solid(0, SA, B0, B1, Z, 'sanctuary')], draw: () => {} });
       /* THE ALTAR: stone, a linen cloth over it, a brass cross and two candles on it -- back to front: the cross behind the candles' line */
-      items.push({ a: 58, b: 130, z: Z, solids: [solid(24, 60, 94, 166, 64, 'altar')], draw: () => {
-        box(26, 58, 96, 164, Z, 58, stone, stoneF, stoneS);
-        box(24, 60, 94, 166, 58, 62, linen, shade(linen, 0.92), shade(linen, 0.84));
-        F(30, 54, 44, 58, linen, null, 0, 164.4); F(40, 44, 44, 58, brass, null, 0, 164.5);
-        box(35, 37, 127, 133, 62, 104, brass, brassD, brassD); box(35, 37, 118, 142, 88, 92, brass, brassD, brassD);
-        for(const cb of [104, 156]){ cyl(46, cb, 62, 66, 3.4, brassD); cyl(46, cb, 66, 82, 2.2, '#f4efe2'); flame(46, cb, 82); } } });
-      /* candle stands at the sanctuary's corners, urns of lilies between */
-      for(const cb of [44, D - 44]) items.push({ a: 70, b: cb, z: Z, solids: [{ name: 'candle stand', c: [70, cb], r: 8, h: 110 }], draw: () => {
-        cyl(70, cb, Z, Z + 4, 8, brassD); cyl(70, cb, Z + 4, Z + 92, 1.8, brass); cyl(70, cb, Z + 92, Z + 96, 5, brassD); cyl(70, cb, Z + 96, Z + 112, 2.6, '#f4efe2'); flame(70, cb, Z + 112); } });
-      for(const cb of [62, D - 62]) items.push({ a: 34, b: cb, z: Z, solids: [{ name: 'urn', c: [34, cb], r: 12, h: 70 }], draw: () => {
-        cyl(34, cb, Z, Z + 6, 9, stoneS); cyl(34, cb, Z + 6, Z + 30, 11, stone, shade(stone, 1.08));
-        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2, la = 34 + Math.cos(t)*7, lb = cb + Math.sin(t)*7; tube(34, cb, Z + 30, la, lb, Z + 52 + (k % 3)*5, 1, '#4f7a4a'); }
-        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2 + 0.4, la = 34 + Math.cos(t)*8, lb = cb + Math.sin(t)*8; cyl(la, lb, Z + 52 + (k % 3)*5, Z + 57 + (k % 3)*5, 3.4, '#f6f3ea', '#fffdf6'); } } });
+      items.push({ a: 82, b: DA, z: Z, solids: [solid(38, 84, DA - 54, DA + 54, 66, 'altar')], draw: () => {
+        box(40, 82, DA - 52, DA + 52, Z, 62, stone, stoneF, stoneS);
+        box(38, 84, DA - 54, DA + 54, 62, 66, linen, shade(linen, 0.92), shade(linen, 0.84));
+        F(46, 76, 46, 62, linen, null, 0, DA + 52.4); F(59, 63, 46, 62, brass, null, 0, DA + 52.5);
+        box(52, 54, DA - 3, DA + 3, 66, 112, brass, brassD, brassD); box(52, 54, DA - 13, DA + 13, 94, 98, brass, brassD, brassD);
+        for(const cb of [DA - 40, DA + 40]){ cyl(64, cb, 66, 70, 3.4, brassD); cyl(64, cb, 70, 88, 2.2, '#f4efe2'); flame(64, cb, 88); } } });
+      /* candle stands at the sanctuary's corners, urns of lilies by the window */
+      for(const cb of [B0 + 30, B1 - 30]) items.push({ a: 124, b: cb, z: Z, solids: [{ name: 'candle stand', c: [124, cb], r: 8, h: 112 }], draw: () => {
+        cyl(124, cb, Z, Z + 4, 8, brassD); cyl(124, cb, Z + 4, Z + 92, 1.8, brass); cyl(124, cb, Z + 92, Z + 96, 5, brassD); cyl(124, cb, Z + 96, Z + 112, 2.6, '#f4efe2'); flame(124, cb, Z + 112); } });
+      for(const cb of [DA - 110, DA + 110]) items.push({ a: 40, b: cb, z: Z, solids: [{ name: 'urn', c: [40, cb], r: 12, h: 70 }], draw: () => {
+        cyl(40, cb, Z, Z + 6, 9, stoneS); cyl(40, cb, Z + 6, Z + 30, 11, stone, shade(stone, 1.08));
+        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2, la = 40 + Math.cos(t)*7, lb = cb + Math.sin(t)*7; tube(40, cb, Z + 30, la, lb, Z + 52 + (k % 3)*5, 1, '#4f7a4a'); }
+        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2 + 0.4, la = 40 + Math.cos(t)*8, lb = cb + Math.sin(t)*8; cyl(la, lb, Z + 52 + (k % 3)*5, Z + 57 + (k % 3)*5, 3.4, '#f6f3ea', '#fffdf6'); } } });
     }
 
     /* ---- THE LECTERN, south of the aisle at the sanctuary's step ---- */
-    items.push({ a: 100, b: 204, z: 0, solids: [{ name: 'lectern', c: [100, 204], r: 12, h: 96 }], draw: () => {
-      cyl(100, 204, 0, 5, 12, woodS); cyl(100, 204, 5, 78, 3, woodF);
-      poly([P(90, 192, 80), P(110, 192, 88), P(110, 216, 88), P(90, 216, 80)], wood); F(90, 110, 76, 80, woodF, null, 0, 216);
-      poly([P(94, 196, 81.5), P(106, 196, 86.5), P(106, 212, 86.5), P(94, 212, 81.5)], linen); } });
+    { const la = 180, lb = DA + 140;
+      items.push({ a: la, b: lb, z: 0, solids: [{ name: 'lectern', c: [la, lb], r: 12, h: 96 }], draw: () => {
+        cyl(la, lb, 0, 5, 12, woodS); cyl(la, lb, 5, 78, 3, woodF);
+        poly([P(la - 10, lb - 12, 80), P(la + 10, lb - 12, 88), P(la + 10, lb + 12, 88), P(la - 10, lb + 12, 80)], wood); F(la - 10, la + 10, 76, 80, woodF, null, 0, lb + 12);
+        poly([P(la - 6, lb - 8, 81.5), P(la + 6, lb - 8, 86.5), P(la + 6, lb + 8, 86.5), P(la - 6, lb + 8, 81.5)], linen); } }); }
 
-    /* ---- THE PEWS: oak, five a side facing west to the altar. Each runs north-south, built in runs (runPiece alongB, W28): back to front, its far
-       end, its back (west), the seat, its near end ---- */
-    for(const pa of [128, 176, 224, 272, 320]) for(const [B0, B1] of [[24, 86], [174, 236]]){
-      runPiece(items, pa - 4, pa + 22, B0, B1, 48, (s0, s1) => [solid(pa - 4, pa + 22, s0, s1, 46, 'pew')], () => {
-        box(pa - 4, pa + 22, B0, B0 + 3, 0, 48, wood, woodF, woodS);
-        box(pa - 4, pa, B0 + 3, B1 - 3, 8, 46, wood, woodF, woodS);
-        box(pa, pa + 20, B0 + 3, B1 - 3, 16, 20, wood, woodF, woodS); F(pa + 2, pa + 18, 4, 16, woodS, null, 0, B1 - 3.2);
-        box(pa - 4, pa + 22, B1 - 3, B1, 0, 48, wood, woodF, woodS);
-      }, { alongB: true });
-    }
+    /* ---- THE PEWS: oak, nine rows a side facing west to the altar, the aisle between, a side aisle along each wall. Each runs north-south,
+       built in runs (runPiece alongB, W28): back to front, its far end, its back (west), the seat, its near end ---- */
+    for(let r = 0; r < 9; r++){ const pa = 250 + r*55;
+      for(const [B0, B1] of [[90, DA - 60], [DA + 60, D - 90]]){
+        runPiece(items, pa - 4, pa + 22, B0, B1, 48, (s0, s1) => [solid(pa - 4, pa + 22, s0, s1, 46, 'pew')], () => {
+          box(pa - 4, pa + 22, B0, B0 + 3, 0, 48, wood, woodF, woodS);
+          box(pa - 4, pa, B0 + 3, B1 - 3, 8, 46, wood, woodF, woodS);
+          box(pa, pa + 20, B0 + 3, B1 - 3, 16, 20, wood, woodF, woodS); F(pa + 2, pa + 18, 4, 16, woodS, null, 0, B1 - 3.2);
+          box(pa - 4, pa + 22, B1 - 3, B1, 0, 48, wood, woodF, woodS);
+        }, { alongB: true }); } }
 
-    /* ---- THE HARMONIUM against the north wall by the door, Verity at it: its case, the stop board over it, the keys on its near side ---- */
-    items.push({ a: 384, b: 6, z: 0, solids: [solid(384, 420, 6, 34, 86, 'harmonium')], draw: () => {
-      box(384, 420, 6, 20, 52, 86, wood, woodF, woodS); for(let k = 0; k < 6; k++) F(388 + k*5.5, 390 + k*5.5, 74, 80, k % 2 ? linen : '#c9a24a', null, 0, 20.3);
-      box(384, 420, 6, 30, 0, 38, wood, woodF, woodS);
-      box(386, 418, 30, 40, 36, 40, linen, shade(linen, 0.9), shade(linen, 0.82)); for(let a = 389; a < 418; a += 4) F(a, a + 1.8, 37, 40, '#26221e', null, 0, 40.2);
-      box(384, 420, 20, 34, 38, 52, wood, woodF, woodS); } });
+    /* ---- THE HARMONIUM against the north wall by the sanctuary, Verity at it: its case, the stop board over it, the keys on its near side ---- */
+    { const A0 = 170, A1 = 206;
+      items.push({ a: A0, b: 6, z: 0, solids: [solid(A0, A1, 6, 34, 86, 'harmonium')], draw: () => {
+        box(A0, A1, 6, 20, 52, 86, wood, woodF, woodS); for(let k = 0; k < 6; k++) F(A0 + 4 + k*5.5, A0 + 6 + k*5.5, 74, 80, k % 2 ? linen : '#c9a24a', null, 0, 20.3);
+        box(A0, A1, 6, 30, 0, 38, wood, woodF, woodS);
+        box(A0 + 2, A1 - 2, 30, 40, 36, 40, linen, shade(linen, 0.9), shade(linen, 0.82)); for(let a = A0 + 5; a < A1 - 2; a += 4) F(a, a + 1.8, 37, 40, '#26221e', null, 0, 40.2);
+        box(A0, A1, 20, 34, 38, 52, wood, woodF, woodS); } }); }
 
     /* ---- THE FONT in the south corner by the door: a stone bowl on a pillar ---- */
-    items.push({ a: 396, b: 226, z: 0, solids: [{ name: 'font', c: [396, 226], r: 16, h: 60 }], draw: () => {
-      cyl(396, 226, 0, 6, 14, stoneS); cyl(396, 226, 6, 40, 7, stoneF); cyl(396, 226, 40, 56, 16, stone, shade(stone, 1.06)); cyl(396, 226, 55, 56.5, 12, '#8fa8b4'); } });
+    { const fa = W - 70, fb = D - 60;
+      items.push({ a: fa, b: fb, z: 0, solids: [{ name: 'font', c: [fa, fb], r: 16, h: 60 }], draw: () => {
+        cyl(fa, fb, 0, 6, 14, stoneS); cyl(fa, fb, 6, 40, 7, stoneF); cyl(fa, fb, 40, 56, 16, stone, shade(stone, 1.06)); cyl(fa, fb, 55, 56.5, 12, '#8fa8b4'); } }); }
 
     walkinStaffSolids(items, GCH_IN.name);
     depthSort(items);
