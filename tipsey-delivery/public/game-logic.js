@@ -140258,12 +140258,15 @@ function houseCanopy(fn){
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     const flame = (a, b, z) => { cyl(a, b, z, z + 5, 1.6, '#ffd877', '#fff2c0'); };
-    /* a lancet of coloured glass: its panes in rows, the leading between, the stone round it (on the north wall at b, or the west at a) */
-    const lancetN = (a, w, z0, z1, k) => { F(a - w - 3, a + w + 3, z0 - 3, z1, stoneS, null, 0, 0.3);
-      poly([P(a - w - 3, 0.3, z1), P(a, 0.3, z1 + w + 6), P(a + w + 3, 0.3, z1)], stoneS);
-      for(let r = 0, n = 4; r < n; r++){ const za = z0 + (z1 - z0)*r/n, zb = z0 + (z1 - z0)*(r + 1)/n; F(a - w, a, za, zb, GL[(k + r) % 5], null, 0, 0.5); F(a, a + w, za, zb, GL[(k + r + 2) % 5], null, 0, 0.5); }
-      poly([P(a - w, 0.5, z1), P(a, 0.5, z1 + w + 2), P(a + w, 0.5, z1)], GL[(k + 4) % 5]);
-      F(a - 0.8, a + 0.8, z0, z1 + w, '#2a2622', null, 0, 0.6); };
+    /* a tall window of coloured glass, right up the wall and cut off by its top (Sir, 2026-12-19: "all the way up to the top of the walls ...
+       big and nice"): the stone round it, two lights of panes in rows, the leading between and a transom bar every third row (on the north
+       wall at a, or the west at b: Fw is the wall's own face painter) */
+    const tallWin = (Fw, c, w, z0, k) => { Fw(c - w - 4, c + w + 4, z0 - 4, H, stoneS, 0.3);
+      for(let r = 0, n = 8; r < n; r++){ const za = z0 + (H - z0)*r/n, zb = z0 + (H - z0)*(r + 1)/n;
+        Fw(c - w, c - 1, za + 0.6, zb - 0.6, GL[(k + r) % 5], 0.5); Fw(c + 1, c + w, za + 0.6, zb - 0.6, GL[(k + r + 2) % 5], 0.5);
+        if(r % 3 === 2) Fw(c - w, c + w, zb - 1.6, zb + 1.6, stoneS, 0.6); }
+      Fw(c - 1, c + 1, z0, H, '#2a2622', 0.6); };
+    const FN = (a0, a1, z0, z1, col, d) => F(a0, a1, z0, z1, col, null, 0, d), FW = (b0, b1, z0, z1, col, d) => S(d, b0, b1, z0, z1, col);
 
     /* ---- THE FLOOR: grey flagstones, the runner up the aisle from the door to the sanctuary, the threshold ---- */
     const DA = door.at, SA = 150;   // (the door's b, the aisle's middle; the sanctuary's edge)
@@ -140279,21 +140282,18 @@ function houseCanopy(fn){
         F(-30, W + 30, 0, H, wall, null, 0, 0);
         F(-30, W + 30, 0, 52, dado, null, 0, 0.1); F(-30, W + 30, 52, 55, dadoD, null, 0, 0.2);
         for(let a = 30; a < W; a += 44) F(a - 0.5, a + 0.5, 60, H - 8, wallD, null, 0, 0.15);
-        [260, 400, 540, 680].forEach((a, k) => lancetN(a, 14, 66, 122, k*2));
+        [260, 400, 540, 680].forEach((a, k) => tallWin(FN, a, 24, 64, k*2));
         /* memorial tablets between them: white marble in a dark frame */
-        for(const a of [330, 470, 610]){ F(a - 16, a + 16, 78, 112, '#4a443c', null, 0, 0.3); F(a - 13, a + 13, 81, 109, '#efece4', null, 0, 0.4);
-          for(let k = 0; k < 3; k++) F(a - 8, a + 8, 100 - k*7, 101.2 - k*7, '#8e877a', null, 0, 0.5); }
+        for(const a of [330, 470, 610]){ F(a - 16, a + 16, 72, 104, '#4a443c', null, 0, 0.3); F(a - 13, a + 13, 75, 101, '#efece4', null, 0, 0.4);
+          for(let k = 0; k < 3; k++) F(a - 8, a + 8, 92 - k*7, 93.2 - k*7, '#8e877a', null, 0, 0.5); }
       },
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(wall, 0.94));
         S(0.1, -30, D + 30, 0, 52, shade(dado, 0.92)); S(0.2, -30, D + 30, 52, 55, dadoD);
-        /* THE WEST WINDOW over the altar: three lights under pointed heads, the middle tallest */
-        const ww = (b0, b1, z0, z1, k) => { S(0.3, b0 - 3, b1 + 3, z0 - 3, z1, stoneS); poly([P(0.3, b0 - 3, z1), P(0.3, (b0 + b1)/2, z1 + (b1 - b0)/2 + 6), P(0.3, b1 + 3, z1)], stoneS);
-          for(let r = 0, n = 5; r < n; r++){ const za = z0 + (z1 - z0)*r/n, zb = z0 + (z1 - z0)*(r + 1)/n; S(0.5, b0, (b0 + b1)/2, za, zb, GL[(k + r) % 5]); S(0.5, (b0 + b1)/2, b1, za, zb, GL[(k + r + 3) % 5]); }
-          poly([P(0.5, b0, z1), P(0.5, (b0 + b1)/2, z1 + (b1 - b0)/2 + 2), P(0.5, b1, z1)], GL[(k + 2) % 5]); };
-        ww(DA - 50, DA - 20, 74, 126, 1); ww(DA - 15, DA + 15, 74, 140, 3); ww(DA + 20, DA + 50, 74, 126, 0);
-        /* and a lancet either side, over the candle stands */
-        ww(DA - 190, DA - 166, 74, 120, 2); ww(DA + 166, DA + 190, 74, 120, 4);
+        /* THE WEST WINDOW over the altar: one great window of three lights up to the roof, and a tall one either side over the candle stands */
+        S(0.3, DA - 66, DA + 66, 60, H, stoneS);
+        tallWin(FW, DA - 42, 20, 64, 1); tallWin(FW, DA, 20, 64, 3); tallWin(FW, DA + 42, 20, 64, 0);
+        tallWin(FW, DA - 178, 20, 64, 2); tallWin(FW, DA + 178, 20, 64, 4);
       },
       low: [wall, wall, shade(wall, 0.82)], cap: [wall, wall, wallD], ftop: shade(wall, 0.9) });
 
