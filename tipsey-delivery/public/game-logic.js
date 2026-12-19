@@ -61567,16 +61567,21 @@ function gcPlan(){
   const s = scn(), g = s && s.route && s.route.grid; if(!g || !g.plan || typeof plBlocks !== "function") return null;
   const b = plBlocks(g.plan).list.find(q => q.park && q.park.name === GC.name); if(!b) return (gcPlan.c = null);
   /* its walks, picked as planBlockGround picks them (the longest sides first, each at least 1.1 apart round the plaza) */
-  const pick = [], walks = [];
+  const pick = [], walks = [], fe = [];
   for(const e of b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len)){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
-    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); walks.push([e.ox + e.dv.x*e.len/2, e.oy + e.dv.y*e.len/2]); } if(pick.length >= 4) break; }
+    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); fe.push(e); walks.push([e.ox + e.dv.x*e.len/2, e.oy + e.dv.y*e.len/2]); } if(pick.length >= 4) break; }
   const gi = pick.length ? pick.reduce((k, a, i) => (Math.cos(a) + Math.sin(a)) > (Math.cos(pick[k]) + Math.sin(pick[k])) ? i : k, 0) : -1;
-  const ga = gi >= 0 ? Math.atan2(walks[gi][1] - b.cy, walks[gi][0] - b.cx) : Math.PI/4, ux = Math.cos(ga), uy = Math.sin(ga);
+  /* square to the side it faces (Sir, 2026-12-19: "squerd the building up with the side its facing"): u is that frontage's own normal, out
+     to its street, never the slant of the walk from the middle */
+  let ux = Math.SQRT1_2, uy = Math.SQRT1_2;
+  if(gi >= 0){ const e = fe[gi]; ux = -e.dv.y; uy = e.dv.x; if(ux*(walks[gi][0] - b.cx) + uy*(walks[gi][1] - b.cy) < 0){ ux = -ux; uy = -uy; } }
   const P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
   /* the gate: where the gate's walk meets the block's outline, a little in */
-  let tg = 0; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = ux*sy - uy*sx; if(Math.abs(den) < 1e-9) continue;
-    const t = ((p[0] - b.cx)*sy - (p[1] - b.cy)*sx)/den, u = ((p[0] - b.cx)*uy - (p[1] - b.cy)*ux)/den; if(t > 0 && u >= 0 && u <= 1 && (!tg || t < tg)) tg = t; }
-  const lych = { x: b.cx + ux*(tg - GC.lych.in), y: b.cy + uy*(tg - GC.lych.in) };
+  /* (on the gate's walk, which runs from the middle to its side's midpoint: along it to the outline, then in square to the side) */
+  const wl = gi >= 0 ? Math.hypot(walks[gi][0] - b.cx, walks[gi][1] - b.cy) || 1 : 1, wx = gi >= 0 ? (walks[gi][0] - b.cx)/wl : ux, wy = gi >= 0 ? (walks[gi][1] - b.cy)/wl : uy;
+  let tg = 0; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = wx*sy - wy*sx; if(Math.abs(den) < 1e-9) continue;
+    const t = ((p[0] - b.cx)*sy - (p[1] - b.cy)*sx)/den, u = ((p[0] - b.cx)*wy - (p[1] - b.cy)*wx)/den; if(t > 0 && u >= 0 && u <= 1 && (!tg || t < tg)) tg = t; }
+  const lych = { x: b.cx + wx*tg - ux*GC.lych.in, y: b.cy + wy*tg - uy*GC.lych.in };
   const inB = (x, y) => { let c = false; for(let k = 0, j = P.length - 1; k < P.length; j = k++){ const p = P[k], q = P[j];
       if((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0])*(y - p[1])/(q[1] - p[1]) + p[0]) c = !c; } return c; };
   const edgeD = (x, y) => { let d = Infinity; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx*dx + dy*dy || 1,
