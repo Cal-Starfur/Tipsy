@@ -212057,7 +212057,8 @@ const NW_WALK_STEP = 16;   // (photo px a cell of a feed's walk grid)
 /* where the night's cast can walk, at a world point (secShiftGame's walk grid): as the town's people find it (rescueWalkable's test), but up on the
    gate round's island (which the town keeps whole: its kerb is a wall to the traffic) a person can step up and walk round the booth */
 function nwWalkable(sc, x, y){
-  if(WORLDGEN_COAST){ const S = sierraGeo(); if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.ri + 48) return !(Math.abs(x - S.round.x) < 112 && Math.abs(y - S.round.y) < 106); }   // (its kerb too: up onto it from the ring)
+  if(WORLDGEN_COAST){ const S = sierraGeo(); if(Math.hypot(x - S.round.x, y - S.round.y) < S.round.ri + 48){ const P = S.round.ri - 40;   // (its kerb too: up onto it from the ring)
+    return !(Math.abs(x - S.round.x) < 112 && Math.abs(y - S.round.y) < 106) && !(Math.abs(Math.abs(x - S.round.x) - P) < 34 && Math.abs(y - S.round.y) < 34); } }   // (nor the booms' two posts: Sir, 2026-12-19, "still drawing over the gate")
   /* (rescueWalkable's own test, less its 'void': past the Flats the street plan's ground reads as void to the old surface map, and the
      wall cameras look over it) */
   const W = sc.ow.world, sf = W.surfaceAt(x, y), r = RESCUE_WALK.r;
