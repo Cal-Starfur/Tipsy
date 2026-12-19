@@ -246,7 +246,9 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
   furniture (`indKerbGone`, asked by `plKit`'s kerb `mine`).
 - **Its buildings are cut from its lots** (Sir, 2026-12-18: "use its shape to make the building not just rectangles"; Kickstand Works:
   `KWB`, `kwbLayout`): each a band across a lot (`kwbBand`), square to that lot's own street, clipped to the lot's `b.poly` inset by
-  `KWB.inset`, so its walls follow the fence. Logistics lead the layout: parts in at the Hall's end by the gate, a covered link to
+  `KWB.inset`, so its walls follow the fence; on a closed street the lot runs out over the swallowed sidewalk to `KWB.insetRoad` from
+  the road (Sir, 2026-12-19: "lets take that space up for the buildings and the lots": `kwbInsetE`, an edge's own inset), a dock wall
+  stood back `KWB.apron` so a truck at it stands on its apron. Logistics lead the layout: parts in at the Hall's end by the gate, a covered link to
   Fulfilment, its docks on the closed avenue (`kwbEdgeNear`: the wall nearest the complex's closed streets), across to Dispatch's docks,
   the fleet's charge canopy, staff parking; trailers wait in the drop lot. A building is drawn as tiles of ~360 in its own frame, each
   keyed at its own middle and cached (`kw|<name>|i,j`), its walls only where they turn to the eye (asked of W), its roof a touch over its

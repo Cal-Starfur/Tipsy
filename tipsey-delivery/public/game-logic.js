@@ -273102,7 +273102,7 @@ function indYardPaint(S, g, b, tris){
    out. Trucks in at the north gate, back onto the docks from the avenue, out at the south-west gate.
    Drawn as near-square tiles in each building's own frame, each keyed at its own middle (facEntry's way: he sorts right against every
    face), walls only where they turn to the eye (asked of W), the roof after; all cached (bcDraw). */
-const KWB = { inset: 172, tile: 360, stall: 120, stallD: 240, aisle: 290,
+const KWB = { inset: 172, insetRoad: 60, apron: 320, tile: 360, stall: 120, stallD: 240, aisle: 290,
   east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -860], fc: [-704, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
   west: { dispatch: [36209, 37030], canopy: [37163, 37475], park: [37616, 39727] },
   brick: 0x9a4e3a, brickD: 0x83412f, clad: 0xc9ced3, cladB: 0x7f9bb5, green: 0x7fa08c, roof: 0x9aa3aa, roofD: 0x80888f, trim: 0xd9d2c3,
@@ -273120,6 +273120,17 @@ function kwbInset(Q, d){ const A = kwbArea(Q), s = A > 0 ? 1 : -1, n = Q.length,
     let nx = -s*(e0[1]/l0 + e1[1]/l1), ny = s*(e0[0]/l0 + e1[0]/l1); const nl = Math.hypot(nx, ny) || 1, cosT = (e0[0]*e1[0] + e0[1]*e1[1])/(l0*l1);
     const m = d/Math.max(0.35, Math.sqrt((1 + cosT)/2)); out.push([p[0] + nx/nl*m, p[1] + ny/nl*m]); }
   return out; }
+/* (in by a distance of each edge's own, dOf(p, q, inward normal): each corner where its two edges' lines meet, the mitre capped) */
+function kwbInsetE(Q, dOf){ const A = kwbArea(Q), s = A > 0 ? 1 : -1, n = Q.length, L = [];
+  for(let k = 0; k < n; k++){ const p = Q[k], q = Q[(k + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, e = [(q[0] - p[0])/l, (q[1] - p[1])/l], nv = [-s*e[1], s*e[0]], d = dOf(p, q, nv);
+    L.push({ p: [p[0] + nv[0]*d, p[1] + nv[1]*d], e, d }); }
+  const out = [];
+  for(let k = 0; k < n; k++){ const a = L[(k - 1 + n) % n], b = L[k], cr = a.e[0]*b.e[1] - a.e[1]*b.e[0];
+    if(Math.abs(cr) < 0.05){ out.push(b.p); continue; }
+    const t = ((b.p[0] - a.p[0])*b.e[1] - (b.p[1] - a.p[1])*b.e[0])/cr; let X = [a.p[0] + a.e[0]*t, a.p[1] + a.e[1]*t];
+    const c = Q[k], m = Math.hypot(X[0] - c[0], X[1] - c[1]), cap = 4*Math.max(Math.abs(a.d), Math.abs(b.d), 40); if(m > cap) X = [c[0] + (X[0] - c[0])*cap/m, c[1] + (X[1] - c[1])*cap/m];
+    out.push(X); }
+  return kwbTidy(out); }
 /* (drop corners closer than 30, and those in a straight line) */
 function kwbTidy(Q){ let R = Q.filter((p, k) => Math.hypot(Q[(k + 1) % Q.length][0] - p[0], Q[(k + 1) % Q.length][1] - p[1]) > 30);
   R = R.filter((p, k) => { const a = R[(k - 1 + R.length) % R.length], q = R[(k + 1) % R.length]; return Math.abs((p[0] - a[0])*(q[1] - p[1]) - (p[1] - a[1])*(q[0] - p[0])) > 1e3; });
@@ -273141,7 +273152,10 @@ function kwbLayout(){
   const S = indSites().find(q => q.name === "Kickstand Works"); if(!S) return (P._kw = null);
   const B = BLOCK, poly = b => b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
   const lots = plBlocks(P).list.filter(b => b.poly && indAt(b.cx, b.cy) === S).sort((p, q) => p.cx - q.cx); if(lots.length < 2) return (P._kw = null);
-  const bW = lots[0], bE = lots[lots.length - 1], RE = kwbTidy(poly(bE)), LE = kwbInset(RE, KWB.inset), LW = kwbInset(kwbTidy(poly(bW)), KWB.inset);
+  /* (each lot as its yard: out over the closed streets' sidewalks to the road -- Sir, 2026-12-19: "lets take that space up for the
+     buildings and the lots" -- in KWB.inset from the fence, KWB.insetRoad from a road's edge) */
+  const lotQ = b => kwbInsetE(kwbTidy(poly(b)).filter((p, k, Q) => Math.hypot(Q[(k + 1) % Q.length][0] - p[0], Q[(k + 1) % Q.length][1] - p[1]) > 90),   /* (a mouth's short fillet out: an outset mitres from it far) */ (p, q, n) => indKerbGone(P, (p[0] + q[0])/2 - n[0]*(SIDEWALK_W + 20), (p[1] + q[1])/2 - n[1]*(SIDEWALK_W + 20)) ? KWB.insetRoad - SIDEWALK_W : KWB.inset);
+  const bW = lots[0], bE = lots[lots.length - 1], RE = kwbTidy(poly(bE)), LE = lotQ(bE), LW = lotQ(bW);
   /* the complex's closed streets (its avenue among them): the docks face them */
   const AV = P.edges.filter(e => e.indClosed === S.name).map(e => e.pts);
   /* the east lot's frame: square to its east street (4.3 degrees off the world's) */
@@ -273150,7 +273164,12 @@ function kwbLayout(){
   const oE = [cx/A6, cy/A6];
   const blds = [];
   const add = (name, Q, H, wall, roof, docks, sign, sides) => { if(Q.length < 3) return null; const b = { name, Q, H, wall, roof, docks, sign, u, sides: sides || {} };
-    if(docks){ const k = kwbEdgeNear(Q, AV, docks.n*220); b.dockEdge = k; } blds.push(b); return b; };
+    if(docks){ let k = kwbEdgeNear(Q, AV, docks.n*220);
+      /* (its dock wall stood back KWB.apron from where the yard would let it: a truck at the dock stands on its apron, not across the road) */
+      const p = Q[k], q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let no = [(q[1] - p[1])/l, -(q[0] - p[0])/l];
+      if(kwbIn(Q, (p[0] + q[0])/2 + no[0]*20, (p[1] + q[1])/2 + no[1]*20)) no = [-no[0], -no[1]];
+      b.Q = Q = kwbTidy(kwbClip(Q, -no[0], -no[1], -(p[0]*no[0] + p[1]*no[1]) + KWB.apron)); if(Q.length < 3) return null;
+      b.dockEdge = kwbEdgeNear(Q, AV, docks.n*220); } blds.push(b); return b; };
   const hall = add("Kickstand Scooter Co.", kwbBand(LE, oE, u, KWB.east.hall[0], KWB.east.hall[1]), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.");
   if(hall) hall.endEdge = kwbEdgeNear(hall.Q, AV, 200);
   /* (Fulfilment stops short of the lot's sharp west tip: a sliver of roof there reads as a spike) */
@@ -273369,7 +273388,9 @@ function kwbGroundPaint(S, g, b){
   const L = kwbLayout(); if(!L) return;
   const fill = (Q, col) => { if(Q && Q.length > 2) S.quadOn(g, Q.map(p => S.W(p[0], p[1], 0.35)), col, 1); };
   const line = (p, q, col) => { const a = S.W(p[0], p[1], 0.5), c = S.W(q[0], q[1], 0.5); g.lineStyle(Math.max(1, 2*S.K), col, 0.95); g.lineBetween(a.x, a.y, c.x, c.y); };
-  const mine = Q => Q && Q.length > 2 && indIn(b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), Q[0][0]*0.999 + Q[1][0]*0.001, Q[0][1]*0.999 + Q[1][1]*0.001);
+  /* (a piece is this block's when its middle is in the block's yard -- the yard runs out over the closed streets' sidewalks) */
+  const IS = indAt(b.cx, b.cy), Yd = IS && indYardOf(IS, b), YP = Yd ? Yd.poly : b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
+  const mine = Q => { if(!Q || Q.length < 3) return false; let x = 0, y = 0; for(const p of Q){ x += p[0]/Q.length; y += p[1]/Q.length; } return indIn(YP, x, y); };
   if(mine(L.park)){ fill(L.park, KWB.asph);
     const box = (xa, xb, ya, yb, col, a) => S.quadOn(g, [S.W(xa, ya, 0.45), S.W(xb, ya, 0.45), S.W(xb, yb, 0.45), S.W(xa, yb, 0.45)], col, a == null ? 1 : a);
     const K0 = L.pk, at = K0 ? (t, o) => [K0.a0[0] + K0.e[0]*t + K0.n[0]*o, K0.a0[1] + K0.e[1]*t + K0.n[1]*o] : null;
