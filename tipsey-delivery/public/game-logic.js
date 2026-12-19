@@ -61495,7 +61495,8 @@ function parkFenceOf(C){
     let s = 0; for(let k = 0; k < n; k++) s += (V[k][0] - P[k][0])*(P[k][0] - b.cx) + (V[k][1] - P[k][1])*(P[k][1] - b.cy);
     if(s > 0) for(let k = 0; k < n; k++){ V[k] = [2*P[k][0] - V[k][0], 2*P[k][1] - V[k][1]]; } }
   /* the walks' centre lines (clCarPlan's), each an opening where it crosses */
-  const open = (x, y) => C.walks.some(w => { const dx = b.cx - w[0], dy = b.cy - w[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - w[0])*dx + (y - w[1])*dy)/L2));
+  const open = C.segs ? (x, y) => C.segs.some(([ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/L2));
+    return Math.hypot(x - ax - dx*t, y - ay - dy*t) < F.gap; }) : (x, y) => C.walks.some(w => { const dx = b.cx - w[0], dy = b.cy - w[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - w[0])*dx + (y - w[1])*dy)/L2));
     return Math.hypot(x - w[0] - dx*t, y - w[1] - dy*t) < F.gap; });
   /* round the ring in steps, open or shut; the shut stretches cut into pieces of about F.piece, each a polyline (a corner kept in its piece) */
   const pts = [];
@@ -61560,40 +61561,60 @@ const GC = { name: "Gantry Cemetery",
   chapel: { hl: 230, hw: 140, wall: 150, ridge: 290, stone: 0xb8b1a3, trim: 0x8e877a, roof: 0x3a3f44, door: 0x4a3426, glass: 0x4f5f6b },
   lych: { in: 76, hu: 46, hd: 92, post: 112, ridge: 196, wood: 0x5a4030, roof: 0x3a3f44 },
   stones: { du: 132, dv: 92, edge: 100, walk: 44, chapel: 120, lych: 190, tree: 80, gap: 0.14, seed: 0x6a7c },
-  trees: { lych: [150, 120], chapel: [70, 50], n: 7 },
+  trees: { lych: [150, 120], chapel: [230, 112], n: 7 }, walk: { front: 96 },
   stoneA: 0x9a9a92, stoneB: 0x86867e };
+/* ITS FRAME AND WALKS (pure: the ground pass lays the walks from it, before any piece asks gcPlan): u out of the side it faces, square to
+   that frontage (Sir, 2026-12-19: "squerd the building up with the side its facing"); the walks on the chapel's own axes (Sir, 2026-12-19:
+   "make the paths make sense now they dont lead to the front of the building") -- from the gate straight to the door, a cross walk before
+   the door out to either side, and one out from the back -- each to the block's outline, cut along it */
+function gcFrame(b){
+  if(b._gc) return b._gc;
+  const pick = [], fe = [];
+  for(const e of b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len)){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
+    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); fe.push(e); } if(pick.length >= 4) break; }
+  const gi = pick.length ? pick.reduce((k, a, i) => (Math.cos(a) + Math.sin(a)) > (Math.cos(pick[k]) + Math.sin(pick[k])) ? i : k, 0) : -1;
+  let ux = Math.SQRT1_2, uy = Math.SQRT1_2;
+  if(gi >= 0){ const e = fe[gi], mx = e.ox + e.dv.x*e.len/2, my = e.oy + e.dv.y*e.len/2; ux = -e.dv.y; uy = e.dv.x; if(ux*(mx - b.cx) + uy*(my - b.cy) < 0){ ux = -ux; uy = -uy; } }
+  const P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), vx = -uy, vy = ux, C = GC.chapel;
+  const ray = (x, y, dx, dy) => { let tg = 0, ed = null;
+    for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = dx*sy - dy*sx; if(Math.abs(den) < 1e-9) continue;
+      const t = ((p[0] - x)*sy - (p[1] - y)*sx)/den, u = ((p[0] - x)*dy - (p[1] - y)*dx)/den;
+      if(t > 0 && u >= 0 && u <= 1 && (!tg || t < tg)){ const sl = Math.hypot(sx, sy) || 1; tg = t; ed = { x: sx/sl, y: sy/sl }; } }
+    return { t: tg, x: x + dx*tg, y: y + dy*tg, ed }; };
+  const paths = [], add = (sx, sy, dx, dy) => { const E = ray(sx, sy, dx, dy); if(E.t > 60) paths.push({ sx, sy, dx, dy, ex: E.x, ey: E.y, ed: E.ed }); };
+  const F = { x: b.cx + ux*(C.hl + GC.walk.front), y: b.cy + uy*(C.hl + GC.walk.front) };
+  add(b.cx + ux*(C.hl - 10), b.cy + uy*(C.hl - 10), ux, uy);   // (the gate's: to the door -- first)
+  add(F.x, F.y, vx, vy); add(F.x, F.y, -vx, -vy);
+  add(b.cx - ux*(C.hl - 10), b.cy - uy*(C.hl - 10), -ux, -uy);
+  const M = paths[0], lych = M ? { x: M.ex - ux*GC.lych.in, y: M.ey - uy*GC.lych.in } : { x: b.cx, y: b.cy };
+  return (b._gc = { ux, uy, paths, lych, P });
+}
+/* its walks on the ground (planBlockGround): the edges of all first, then their tops, so the crossing reads as one paving */
+function gcWalksPaint(scene, g, b, M){
+  const Fm = gcFrame(b), hw = PARK_PATH.hw, Wq = (pts, z) => pts.map(p => scene.W(p[0], p[1], z));
+  for(const [w, c] of [[hw, M.edge], [hw - PARK_PATH.edge, M.top]]) for(const p of Fm.paths){
+    const ux = -p.dx, uy = -p.dy, nx = -uy, ny = ux, ed = p.ed || { x: nx, y: ny }, cdf = ux*ed.y - uy*ed.x, cnf = nx*ed.y - ny*ed.x;
+    const end = w => { const t = Math.abs(cdf) > 0.2 ? -w*cnf/cdf : 0; return [p.ex + nx*w + ux*t, p.ey + ny*w + uy*t]; };
+    const Q = Wq([end(w), [p.sx + nx*w, p.sy + ny*w], [p.sx - nx*w, p.sy - ny*w], end(-w)], 0.3);
+    if(scene.ptsOnScreen(Q)) scene.quadOn(g, Q, c); }
+}
 function gcPlan(){
   if(gcPlan.c !== undefined) return gcPlan.c;
   const s = scn(), g = s && s.route && s.route.grid; if(!g || !g.plan || typeof plBlocks !== "function") return null;
   const b = plBlocks(g.plan).list.find(q => q.park && q.park.name === GC.name); if(!b) return (gcPlan.c = null);
-  /* its walks, picked as planBlockGround picks them (the longest sides first, each at least 1.1 apart round the plaza) */
-  const pick = [], walks = [], fe = [];
-  for(const e of b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len)){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
-    if(pick.every(q => Math.abs(((q - a + Math.PI*3) % (Math.PI*2)) - Math.PI) > 1.1)){ pick.push(a); fe.push(e); walks.push([e.ox + e.dv.x*e.len/2, e.oy + e.dv.y*e.len/2]); } if(pick.length >= 4) break; }
-  const gi = pick.length ? pick.reduce((k, a, i) => (Math.cos(a) + Math.sin(a)) > (Math.cos(pick[k]) + Math.sin(pick[k])) ? i : k, 0) : -1;
-  /* square to the side it faces (Sir, 2026-12-19: "squerd the building up with the side its facing"): u is that frontage's own normal, out
-     to its street, never the slant of the walk from the middle */
-  let ux = Math.SQRT1_2, uy = Math.SQRT1_2;
-  if(gi >= 0){ const e = fe[gi]; ux = -e.dv.y; uy = e.dv.x; if(ux*(walks[gi][0] - b.cx) + uy*(walks[gi][1] - b.cy) < 0){ ux = -ux; uy = -uy; } }
-  const P = b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]);
-  /* the gate: where the gate's walk meets the block's outline, a little in */
-  /* (on the gate's walk, which runs from the middle to its side's midpoint: along it to the outline, then in square to the side) */
-  const wl = gi >= 0 ? Math.hypot(walks[gi][0] - b.cx, walks[gi][1] - b.cy) || 1 : 1, wx = gi >= 0 ? (walks[gi][0] - b.cx)/wl : ux, wy = gi >= 0 ? (walks[gi][1] - b.cy)/wl : uy;
-  let tg = 0; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], sx = q[0] - p[0], sy = q[1] - p[1], den = wx*sy - wy*sx; if(Math.abs(den) < 1e-9) continue;
-    const t = ((p[0] - b.cx)*sy - (p[1] - b.cy)*sx)/den, u = ((p[0] - b.cx)*wy - (p[1] - b.cy)*wx)/den; if(t > 0 && u >= 0 && u <= 1 && (!tg || t < tg)) tg = t; }
-  const lych = { x: b.cx + wx*tg - ux*GC.lych.in, y: b.cy + wy*tg - uy*GC.lych.in };
+  const Fm = gcFrame(b), ux = Fm.ux, uy = Fm.uy, P = Fm.P, lych = Fm.lych, segs = Fm.paths.map(p => [p.sx, p.sy, p.ex, p.ey]);
   const inB = (x, y) => { let c = false; for(let k = 0, j = P.length - 1; k < P.length; j = k++){ const p = P[k], q = P[j];
       if((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0])*(y - p[1])/(q[1] - p[1]) + p[0]) c = !c; } return c; };
   const edgeD = (x, y) => { let d = Infinity; for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx*dx + dy*dy || 1,
       t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/L2)); d = Math.min(d, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return d; };
-  const walkD = (x, y) => Math.min(...walks.map(w => { const dx = w[0] - b.cx, dy = w[1] - b.cy, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - b.cx)*dx + (y - b.cy)*dy)/L2));
-    return Math.hypot(x - b.cx - dx*t, y - b.cy - dy*t); }));
+  const walkD = (x, y) => Math.min(...segs.map(([ax, ay, bx, by]) => { const dx = bx - ax, dy = by - ay, L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/L2));
+    return Math.hypot(x - ax - dx*t, y - ay - dy*t); }));
   /* the stones: rows square to the chapel (u toward the gate, v along a row), a few left out for the lawn between */
   const S = GC.stones, C = GC.chapel, r = mulberry32(S.seed), stones = [];
   /* Italian cypress (drawItalianCypress): a pair inside the lych gate either side of the walk, a pair at the chapel's door, a few out among
      the stones */
   const T = GC.trees, uv = (a, b, o) => ({ x: (o ? o.x : b0x) + ux*a - uy*b, y: (o ? o.y : b0y) + uy*a + ux*b }), b0x = b.cx, b0y = b.cy;
-  const trees = [uv(-T.lych[0], -T.lych[1], lych), uv(-T.lych[0], T.lych[1], lych), uv(C.hl + T.chapel[0], -(C.hw + T.chapel[1])), uv(C.hl + T.chapel[0], C.hw + T.chapel[1])]
+  const trees = [uv(-T.lych[0], -T.lych[1], lych), uv(-T.lych[0], T.lych[1], lych), uv(C.hl + T.chapel[0], -T.chapel[1]), uv(C.hl + T.chapel[0], T.chapel[1])]
     .filter(q => inB(q.x, q.y) && edgeD(q.x, q.y) > 60 && walkD(q.x, q.y) > PARK_PATH.hw + 30).map(q => Object.assign(q, { h: 0.85 }));
   const R0 = Math.hypot(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1])/2 + 200;
   for(let i = -Math.ceil(R0/S.du); i <= Math.ceil(R0/S.du); i++) for(let j = -Math.ceil(R0/S.dv); j <= Math.ceil(R0/S.dv); j++){
@@ -61603,9 +61624,9 @@ function gcPlan(){
     if(Math.hypot(x - lych.x, y - lych.y) < S.lych || k < S.gap || trees.some(q => Math.hypot(q.x - x, q.y - y) < S.tree)) continue;
     if(k > 1 - 0.035 && trees.length < 4 + T.n){ trees.push({ x, y, h: 0.7 + jt*0.35 }); continue; }
     stones.push({ x: x + (jt - 0.5)*14*ux, y: y + (jt - 0.5)*14*uy, kd, col: (i + j) & 1 ? GC.stoneA : GC.stoneB, n: stones.length }); }
-  const PF = parkFenceOf({ blk: b, walks });
+  const PF = parkFenceOf({ blk: b, segs });
   PF.skipPillar = p => Math.hypot(p.x - lych.x, p.y - lych.y) < 160;   // (the lych gate's posts stand at the railing's ends there)
-  return (gcPlan.c = { b, walks, ux, uy, x: b.cx, y: b.cy, lych, stones, trees, PF, chIt: {}, lyIt: {} });
+  return (gcPlan.c = { b, segs, ux, uy, x: b.cx, y: b.cy, lych, stones, trees, PF, chIt: {}, lyIt: {} });
 }
 /* an oriented box: centre (cx, cy), u its long axis (ha along u, hb across), only the faces the eye sees, then its top */
 function gcBox(scene, g, cx, cy, ux, uy, ha, hb, z0, z1, col){
@@ -235042,6 +235063,7 @@ class WorldScene extends Phaser.Scene {
     /* its walks: from the middle of each side long enough to be entered, in to the plaza round its centre (if the centre is in it) */
     if(!plBlockAt(grid.plan, b.cx, b.cy)) return;
     const M = PARK_PATH.mats[tone.mat], hw = PARK_PATH.hw, pr = PARK_PATH.plaza[0];
+    if(b.park && b.park.kind === "cemetery"){ gcWalksPaint(this, g, b, M); return; }   // (a cemetery's walks on its chapel's axes: gcFrame)
     const Wq = (pts, z) => pts.map(p => this.W(p[0], p[1], z));
     if(!b._walks){ const by = b.fr.filter(e => e.len >= 700).sort((p, q) => q.len - p.len), pick = [];
       for(const e of by){ const a = Math.atan2(e.oy + e.dv.y*e.len/2 - b.cy, e.ox + e.dv.x*e.len/2 - b.cx);
