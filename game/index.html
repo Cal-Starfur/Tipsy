@@ -8495,7 +8495,7 @@ const PROP_EXT = {
   policecar:[158,158,153,59], robot:[50,50,129,22], scooter:[36,36,62,17],
   sidewalkbegin:[230,230,117,113], sidewalkbeginTurn:[414,414,209,205],
   sidewalkend:[230,230,117,113], signalhead:[60,60,400,40],
-  signalpost:[126,126,382,14], slab:[100,100,54,50], trash:[41,41,22,20],
+  signalpost:[126,126,382,14], stopsign:[44,44,250,14], slab:[100,100,54,50], trash:[41,41,22,20],
   truck:[158,158,168,59], van:[158,158,190,59], tipseyvan:[158,158,200,59], ambulance:[158,158,200,59], william:[79,79,160,31], bench:[82,82,122,39],
   chargestation:[90,90,190,50], officer:[83,83,166,37],
   _default:[420,420,420,220]
@@ -16768,6 +16768,26 @@ function signalPhaseAt(node, t){
 const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
                                              return p.axis === axis ? p.state : "red"; };
 
+/* STOP SIGNS (Sir, 2026-12-19: "putting stop signs in and replacing some of the stop lights with them"): an all-way stop in place of the
+   signal at the Flats' quieter junctions -- a T, three streets meeting, never one with a street leaving the lattice (those keep the light
+   Sir asked for at Sierra Vista). One octagon a approach, on the kerb at the corner to the RIGHT of the cars coming in (the apex tile a
+   signal pole stood on), its face turned down that street at them; galvanised post, the sign's bottom 2.1 m up (150 of PERSON_H 124 =
+   1.75 m), 30 in across. The zebras and stop lines stay. Cars come to a full stop at the line, wait `dwell`, then go first come first
+   served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
+   fills STOP_NODES, so everything that reads a light's clock asks stopNodeIs first. */
+const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100 };
+const STOP_NODES = new Set();
+const stopNodeIs = node => !!node && STOP_NODES.has(node.i + "," + node.j);
+/* which junctions: a T inside the lattice (the cross streets keep their lights) */
+function stopNodePick(n, grid){
+  if(!STOP_SIGN.on) return false;
+  const c = (n.conn[0] ? 1 : 0) + (n.conn[1] ? 1 : 0) + (n.conn[2] ? 1 : 0) + (n.conn[3] ? 1 : 0);
+  if(c !== 3) return false;
+  const { cols, rows } = grid;
+  if((n.j === 0 && n.conn[3]) || (n.j === rows-1 && n.conn[1]) || (n.i === 0 && n.conn[2]) || (n.i === cols-1 && n.conn[0])) return false;   // a street out of the lattice
+  return true;
+}
+
 /* One signal per corner, arm reaching ACROSS the road it serves. A pole at
    414/414 is outside the roadway (ROAD_HALF 368), so an arm parallel to a
    street would hang over pavement rather than tarmac -- it has to point at
@@ -16780,7 +16800,22 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
 const SIGNAL_APEX = 414;
 function buildWorldSignals(grid){
   const out = [];
+  STOP_NODES.clear();
   for(const n of grid.nodes){
+    /* an all-way stop (STOP_SIGN): a sign for each street coming in, at the corner on its right, facing it */
+    if(stopNodePick(n, grid)){
+      STOP_NODES.add(n.i + "," + n.j);
+      for(let k = 0; k < 4; k++){
+        if(!n.conn[k]) continue;
+        const inF = (k+2)%4, od = DIRV[k], right = DIRV[(inF+1)%4];
+        const x = n.x + od.x*SIGNAL_APEX + right.x*SIGNAL_APEX, y = n.y + od.y*SIGNAL_APEX + right.y*SIGNAL_APEX;
+        const bi = Math.floor(x/BLOCK), bj = Math.floor(y/BLOCK);
+        if(bi < 0 || bi > grid.cols-2 || bj < 0 || bj > grid.rows-2) continue;
+        if(typeof landmarkDrives === "function" && landmarkDrives().some(d => x > d.x0 - T2 - 40 && x < d.x1 + T2 + 40 && d.out*(y - d.y) > 0 && d.out*(y - d.y) < SIDEWALK_W + 40)) continue;
+        out.push({ x, y, node:{ i:n.i, j:n.j }, axis: k % 2, headF: k, armF: k, stop: true });
+      }
+      continue;
+    }
     for(const su of [-1, 1]) for(const sv of [-1, 1]){
       const x = n.x + su*SIGNAL_APEX, y = n.y + sv*SIGNAL_APEX;
       const bi = Math.floor(x/BLOCK), bj = Math.floor(y/BLOCK);
@@ -16826,7 +16861,7 @@ function buildWorldSignals(grid){
     else if(n.j === rows-1 && n.conn[1]) k = 1;
     else if(n.i === 0 && n.conn[2]) k = 2;
     else if(n.i === cols-1 && n.conn[0]) k = 0;
-    if(k < 0) continue;
+    if(k < 0 || STOP_NODES.has(n.i + "," + n.j)) continue;
     if(!n.conn[(k+1)%4] && !n.conn[(k+3)%4]) continue;   // nothing crosses it
     const inF = (k+2)%4;                                  // travel direction into the node
     const od = DIRV[k], right = DIRV[(inF+1)%4];
@@ -23651,6 +23686,7 @@ const PED_X = { margin: 1500, pad: ROAD_HALF + T2, townX: WORLD_RAMP.cross };
 /* when someone at a crossing at t may step off it: now, if their green has
    time left for them to get over, else when it next begins */
 function pedCrossGo(node, axis, t, crossMs){
+  if(stopNodeIs(node)) return t;                                   // (an all-way stop: the cars wait for them -- STOP_SIGN)
   const C = SIGNAL.cycle, half = C/2, g = half - SIGNAL.amber - SIGNAL.allRed;
   const off = (((node.i*73856093) ^ (node.j*19349663)) >>> 0) % C;
   const into = (((t + off) % C) - axis*half + 2*C) % C;           // ms into their green (or past it)
@@ -61694,6 +61730,7 @@ function meetAvoidNear(scene, ow){
   if(!g || scene._inside) return out;
   const sig = g.signals;
   if(sig) for(const q of sig) if(Math.abs(q.x - ow.px) + Math.abs(q.y - ow.py) < 900){
+    if(q.stop){ out.push({ x: q.x, y: q.y, z0: 0, z1: STOP_SIGN.poleH, w: 2*STOP_SIGN.R }); continue; }   // (a stop sign: its post and plate, no arm)
     out.push({ x: q.x, y: q.y, z0: 0, z1: 330, w: 14 });
     const d = DIRV[q.armF] || { x: 0, y: 0 };                 // SIGNAL.armLen out toward the junction
     for(let k = 1; k <= 3; k++) out.push({ x: q.x + d.x*k*SIGNAL.armLen/3, y: q.y + d.y*k*SIGNAL.armLen/3, z0: 250, z1: 340, w: 26 });
@@ -67343,6 +67380,7 @@ function crewLeg(G, b, e){
   b.p = b.u; b.u = e.v;
 }
 function crewMayCross(X, t){
+  if(stopNodeIs(X.node)) return true;                              // (an all-way stop: STOP_SIGN)
   const ph = signalPhaseAt(X.node, t);
   return ph.axis === X.axis && ph.state === "green" && ph.left - SIGNAL.amber - SIGNAL.allRed > X.ms + 500;
 }
@@ -229702,6 +229740,13 @@ class WorldScene extends Phaser.Scene {
        sorts on the spot it actually hangs over rather than on the pole's,
        a car's width back on the pavement. */
     for(const sg of this.nearItems(r.signals, this.camBox())){   // (the ones near the view: ~3k tested a frame for 5 on screen, 2026-12-01)
+      /* a stop sign (STOP_SIGN): post and plate never change -- one cached image, keyed what and where */
+      if(sg.stop){
+        if(!this.visProp("stopsign", sg.x, sg.y)) continue;
+        const sx = sg.x, sy = sg.y, sf = sg.headF;
+        hazVQ.push({ depth: sx+sy, fn:(gg)=> this.sigDraw(gg, "stopsign", sx, sy, 0, sf, sg, "stopsign|" + Math.round(sx) + "," + Math.round(sy) + "|" + sf) });
+        continue;
+      }
       if(!this.visProp("signalpost", sg.x, sg.y)) continue;
       const sx = sg.x, sy = sg.y, sPost = sg.armF;
       const ad = DIRV[sg.armF];
@@ -250139,6 +250184,39 @@ class WorldScene extends Phaser.Scene {
       this.drawDogHull(g, ax, ay, z, thW, look, { t, walkPhase, walkAmt, sit, tr, tailCurl: tailCurlNow, startle: flee && flee.u < 0.4 ? 1 - flee.u/0.4 : 0,
                                                   noCollar: !!data && data.type === "dog" && !dogHasOwner(data) });
 
+    } else if(kind === "stopsign"){
+      /* A STOP SIGN (STOP_SIGN): a square galvanised post, the octagon bolted to its face toward the cars it stops (+a, fdir = the street
+         it faces down). Which way it is seen is ASKED of W (SP13): its face seen, the post goes first and the plate over it; its back
+         seen, the plate first and the post over it, the post between the eye and the plate's back. The plate's two skins a hair apart,
+         its far one first, so its edge shows round the near one. */
+      const S = STOP_SIGN, R = S.R, zc = S.poleH - R - 3, o0 = W(0, 0, 0);
+      const sA = W(1, 0, 0).y > o0.y, sB = W(0, 1, 0).y > o0.y;
+      const post = () => {
+        const h = 2.4, z1 = S.poleH, a = sA ? h : -h, b = sB ? h : -h;
+        this.quadOn(g, [W(a, -h, z1), W(a, h, z1), W(a, h, 0), W(a, -h, 0)], 0x8f979c);
+        this.quadOn(g, [W(-h, b, z1), W(h, b, z1), W(h, b, 0), W(-h, b, 0)], 0x737a7f);
+        this.quadOn(g, [W(-h, -h, z1), W(h, -h, z1), W(h, h, z1), W(-h, h, z1)], 0xb7bec2);
+      };
+      const oct = (a, r) => { const P = []; for(let k = 0; k < 8; k++){ const th = Math.PI/8 + k*Math.PI/4; P.push(W(a, r*Math.cos(th), zc + r*Math.sin(th))); } return P; };
+      const aN = S.A + S.plate, aF = S.A;                     // the plate's face skin (toward the cars) and its back skin
+      if(sA){
+        post();
+        this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // its back skin: the edge round the face
+        this.quadOn(g, oct(aN, R), 0xf3f1ec);                 // the white border
+        this.quadOn(g, oct(aN, R*0.86), 0xc8202a);            // the red
+        /* STOP in white, the shops' block font, reading left to right on screen */
+        const word = "STOP", n = word.length, px = (R*1.34)/(n*6 - 1), L = (n*6 - 1)*px;
+        const dir = W(aN, 1, zc).x > W(aN, 0, zc).x ? 1 : -1, zT = zc + 3.5*px;
+        g.fillStyle(0xf6f4ef, 1);
+        for(let i = 0; i < n; i++) for(const [c0, c1, r0, r1] of LIB.glyphRects(word[i])){
+          const u0 = -dir*L/2 + dir*(i*6 + c0)*px, u1 = -dir*L/2 + dir*(i*6 + c1)*px;
+          g.fillPoints([W(aN, u0, zT - r0*px), W(aN, u1, zT - r0*px), W(aN, u1, zT - r1*px), W(aN, u0, zT - r1*px)], true);
+        }
+      } else {
+        this.quadOn(g, oct(aN, R), 0xb9bfc3);                 // the face skin, seen at its rim
+        this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // the back, bare aluminium
+        post();
+      }
     } else if(kind === "signalpost" || kind === "signalhead"){
       /* Box faces are picked by WORLD normal, never by fdir, which is what
          keeps these identical at f0..f3: under this fixed iso only a face
@@ -260178,6 +260256,7 @@ class WorldScene extends Phaser.Scene {
       }
       /* in the box = any part of the body past the line: nose (scan),
          centre, or tail still in it */
+      if(tr.stopKey && tr.stopKey !== c.key) tr.stopKey = null;   // (a stop made at a junction behind it: STOP_SIGN)
       const tailKey = boxOf(this._trafPathPt(tr, trS, -HALF));
       const bodyKey = (c.key && c.d - HALF < LINE) ? c.key : tailKey;
       if(bodyKey){
@@ -260195,13 +260274,27 @@ class WorldScene extends Phaser.Scene {
     }
     /* nearest the line decides first, so the car that gets there first
        gets the box */
-    const gate = cars.filter(c => c.key && c.d - c.half >= LINE && c.d - c.half <= LINE + SIGNAL.stopBand)
+    /* (at an all-way stop a car that braked a little past its line on a long frame is still held there: STOP_SIGN) */
+    const gate = cars.filter(c => c.key && c.d - c.half <= LINE + SIGNAL.stopBand
+                                  && (c.d - c.half >= LINE || (STOP_NODES.has(c.key) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
                      .sort((a, b) => a.d - b.d);
+    const fdt = this._shT !== undefined ? Math.min(400, Math.max(0, t - this._shT)) : 16; this._shT = t;
     for(const c of gate){
       const tr = c.tr;
       const [i, j] = c.key.split(",").map(Number);
-      const ph = signalPhaseAt({ i, j }, t);
+      const ph = signalPhaseAt({ i, j }, t), stopN = STOP_NODES.has(c.key);
       let go = !(SIGNAL.aware && (ph.axis !== c.axis || ph.state !== "green"));
+      /* AN ALL-WAY STOP (STOP_SIGN): roll up to the line, brake to a stand there, wait `dwell`, then the box goes to whoever stopped first
+         and has a clear way (the crossing test below). Braking starts 44 short (TRAF_BRAKE_MS at the fastest car's speed is ~32), so it
+         stands just behind the line, never past it -- past it a car would leave the gate without having stopped */
+      if(stopN && tr.claim !== c.key){
+        let dd = c.d;                                  // (c.d is found in STEP 40s: to the box's edge within 5, or the brake lands past the line)
+        while(dd > 0 && boxOf(this._trafPathPt(tr, c.trS, dd - 5)) === c.key) dd -= 5;
+        const near = dd - c.half <= LINE + 44 + tr.speed*fdt*(tr.v === undefined ? 1 : tr.v);   // (plus a frame's travel: a slow frame never jumps the window)
+        if(tr.stopKey !== c.key && near && (tr.v === undefined || tr.v < 0.08)){ tr.stopKey = c.key; tr.stopT = t; }
+        go = tr.stopKey === c.key && t - tr.stopT >= STOP_SIGN.dwell;
+        if(!go && !near) continue;                     // still rolling up to the line
+      }
       /* A car holding a claim was already checked against everyone who
          held one before it, and nobody after it could claim over it --
          so it doesn't re-check, or two claimants could each wait on the
@@ -260222,7 +260315,7 @@ class WorldScene extends Phaser.Scene {
         /* and time: no entering a box this car can't be out of within
            CLAIM_GRACE of the cross street's green, or the tail of one
            green eats the next one */
-        if(SIGNAL.aware && tr.claim !== c.key && (a + c.half) / tr.speed > ph.left + CLAIM_GRACE) go = false;
+        if(SIGNAL.aware && !stopN && tr.claim !== c.key && (a + c.half) / tr.speed > ph.left + CLAIM_GRACE) go = false;
         if(go){
           const E = this._trafPathPt(tr, c.trS, a + c.half + 20);
           const R2 = (CARC.len*0.7)*(CARC.len*0.7);
@@ -260234,7 +260327,7 @@ class WorldScene extends Phaser.Scene {
         }
       }
       if(go){
-        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); }
+        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); tr.stopKey = null; }   // (its stop used up: the next time round it stops again)
         continue;
       }
       if(tr.claim === c.key){
@@ -261932,6 +262025,7 @@ class WorldScene extends Phaser.Scene {
       const b = boxOf({ x: x + hx*a, y: y + hy*a });
       if(!b) continue;
       if(a < LINE) return false;
+      if(STOP_NODES.has(b[0] + "," + b[1])) return false;          // (an all-way stop: they roll through -- STOP_SIGN)
       const axis = Math.abs(hx) >= Math.abs(hy) ? 0 : 1, ph = signalPhaseAt({ i: b[0], j: b[1] }, t);
       return ph.axis !== axis || ph.state !== "green";
     }
@@ -262026,7 +262120,7 @@ class WorldScene extends Phaser.Scene {
           const tot = rd.walk.totalLen, s2 = ((trS + rd.dir*a) % tot + tot) % tot;
           const p = segsWorldOf(rd.walk.segs, s2, rd.laneOffset), bxy = boxOf(p);
           if(!bxy) continue;
-          if(a >= LINE){
+          if(a >= LINE && !STOP_NODES.has(bxy[0] + "," + bxy[1])){   // (an all-way stop: riders roll through -- STOP_SIGN)
             const q = segsWorldOf(rd.walk.segs, ((s2 + rd.dir*20) % tot + tot) % tot, rd.laneOffset);
             const axis = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? 0 : 1, ph = signalPhaseAt({ i: bxy[0], j: bxy[1] }, t);
             if(ph.axis !== axis || ph.state !== "green") stop = true;

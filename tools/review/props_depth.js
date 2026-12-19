@@ -16,7 +16,7 @@ const H = require('./harness.js'), fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), arg = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d;
 /* the street's props: the gate. The fleet (vehicles, robots on wheels): listed, advisory -- their wheel arches are a hole painted dark
    and the well's lip seen through it, which this test reads as paint over a nearer face (the vehicles kit has its own checker) */
-const STREET = ['lamp', 'signalpost', 'hydrant', 'bin', 'cone', 'planter', 'palm', 'palmDwarf', 'trash', 'can', 'paper', 'scooter',
+const STREET = ['lamp', 'signalpost', 'stopsign', 'hydrant', 'bin', 'cone', 'planter', 'palm', 'palmDwarf', 'trash', 'can', 'paper', 'scooter',
   'robot', 'courierbot', 'cargobot', 'patrolbot', 'amr'];
 const FLEET = ['humanoid', 'avpod', 'avshuttle', 'avsweeper', 'avgarbage', 'avdump', 'avforklift', 'avsemi', 'robotaxi', 'van', 'tipseyvan',
   'ambulance', 'firetruck', 'flatbed', 'fueltruck', 'beertruck', 'burrito'];

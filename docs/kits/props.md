@@ -25,6 +25,7 @@
 **Approved values:**
 - **Lamp:** 315 high (2.54 × person), pole 12, arm 88.
 - **Signal mast:** 330, arm 120.
+- **Stop sign** (`STOP_SIGN`, Sir 2026-12-19): post 206, the octagon 56 across (30 in), its bottom 150 up (2.1 m). An all-way stop takes the place of the signal at a T inside the Flats' lattice (`stopNodePick`; never a junction with a street leaving the lattice); one sign an approach, at the corner on the right of the cars coming in, facing them. Cars stop at the line, wait `dwell`, go first come first served.
 - **Palm:** 297 (2.4 × person).
 - **Bin:** 68 (0.55 × person).
 - **Bench:** seat 0.35 × person (`BENCH_ART`).
