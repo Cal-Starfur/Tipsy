@@ -212743,6 +212743,11 @@ function secShiftGame(cfg, onDone){
     const P = c.porch, at = G.cast.filter(q => porchOf(q) === cam && G.hour >= q.from).map(q => ({ q, sp: [P[0] + 0.08, P[1] + 0.02, 0.36], s: castPx(cam, f, q.kind) || f.h*0.36*1.25, porch: true }));
     /* (at the lens: a critter up at the camera itself, close and filling the bottom of the feed, clawing at it) */
     const lens = G.cast.filter(q => endOf(q) === 'x' && q.lens === cam && G.hour >= q.from && !q.spray).map((q, i) => { const pk = q.kind === 'prank';   // (a pirate right up at it: head and shoulders, the rest below the feed)
+      /* (NO BUILD-UP -- Sir, 2026-12-19: "just putting a jump scare without the build up": the grin isn't drawn up at the glass any more; on a
+         photographed feed he's one of the town's people, walked in to the foot of the camera's post and stood looking up at it; the scare
+         itself, when it comes, is the only close-up) */
+      if(pk && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, streetIn([0.5 + i*0.12, 0.93], f, s, q), [0.5 + i*0.12, 0.93]), T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, PIRATE_V, u, f);
+        return w.done ? { q, sp: [T[0], T[1], 0.36], s, hd: 1, mv: false } : { q, sp: [w.sp[0], w.sp[1], 0.36], s, hd: w.hd, ph: w.ph, mv: true }; }
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
     for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
@@ -213265,7 +213270,7 @@ function secShiftGame(cfg, onDone){
       const r = lensFwd(xo, yo); return { x: f.x + r.u*f.w, y: f.y + r.v*f.h, k: r.k }; } : null;
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
-    const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from && !q.spray) && !G.dead[G.cam];
+    const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from && q.kind !== 'prank') && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
