@@ -212684,10 +212684,37 @@ function secShiftGame(cfg, onDone){
     if(feedKey === key + photoKey(k) + pkey && feedBg) return feedBg;
     const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if(lensOn(k)){ const big = cfg.photo(k), sh = sheetOf(k, f);
+    sheetPaint(x, k, f, pn, moving, cfg.photo && cfg.photo(k));
+    const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
+    feedBg = c; feedKey = key + photoKey(k) + pkey; return c;
+  }
+  /* the feed's picture of what stands in front (nwCover), laid exactly as the feed is (the lens, the pan), unsmoothed: its red a depth */
+  let coverBg = null, coverKey = '';
+  function coverFor(k){ const ph = cfg.photo && cfg.photo(k); if(!ph || !ph.cover || !feedBg) return null; if(coverKey === feedKey && coverBg) return coverBg;
+    const f = L.feed, c = document.createElement('canvas'); c.width = feedBg.width; c.height = feedBg.height;
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.imageSmoothingEnabled = false;
+    sheetPaint(x, k, f, G.pan[k], feedKey.endsWith('c'), ph.cover, true);
+    coverBg = c; coverKey = feedKey; return c; }
+  /* (one of them at feet sp (the sheet's own, before the lens), drawn at screen cx, cy, s tall: what stands in front of his feet laid back
+     over him, the feed's own pixels where the cover's foot is nearer than his) */
+  let coverTmp = null;
+  function coverOver(x, k, f, sp, cx, cy, s){ const cv = coverFor(k); if(!cv) return;
+    const sh = sheetOf(k, f), dq = (sh.cy + (sp[1] - 0.5)*sh.pv)/sh.H*255 + 1.5;
+    const bx = Math.max(f.x, cx - s*0.75), by = Math.max(f.y, cy - s*1.3), ex = Math.min(f.x + f.w, cx + s*0.75), ey = Math.min(f.y + f.h, cy + s*0.2);
+    const px = Math.floor((bx - f.x)*dpr), py = Math.floor((by - f.y)*dpr), pw = Math.ceil((ex - bx)*dpr), ph = Math.ceil((ey - by)*dpr); if(pw < 1 || ph < 1) return;
+    const id = cv.getContext('2d').getImageData(px, py, pw, ph), d = id.data; let any = false;
+    for(let i = 0; i < d.length; i += 4){ const on = d[i + 3] > 0 && d[i] > dq; d[i + 3] = on ? 255 : 0; if(on) any = true; }
+    if(!any) return;
+    if(!coverTmp) coverTmp = document.createElement('canvas'); if(coverTmp.width < pw || coverTmp.height < ph){ coverTmp.width = Math.max(coverTmp.width, pw); coverTmp.height = Math.max(coverTmp.height, ph); }
+    const tx = coverTmp.getContext('2d'); tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, coverTmp.width, coverTmp.height); tx.putImageData(id, 0, 0);
+    tx.globalCompositeOperation = 'source-in'; tx.drawImage(feedBg, px, py, pw, ph, 0, 0, pw, ph); tx.globalCompositeOperation = 'source-over';
+    x.drawImage(coverTmp, 0, 0, pw, ph, f.x + px/dpr, f.y + py/dpr, pw/dpr, ph/dpr); }
+  /* a camera's sheet laid into the feed: through the lens and the pan where it has one, else cropped to fill (big: the photo, or its cover) */
+  function sheetPaint(x, k, f, pn, moving, big, flat){
+    if(lensOn(k)){ const sh = sheetOf(k, f);
       /* (laid through the lens: a mesh, each triangle the sheet's own pixels under an affine map, the window on it where he has panned) */
       const NX = moving ? 12 : 22, NY = moving ? 10 : 18, src = (u, v) => { const m = lensM(u, v); return [sh.cx + (m[0] - 0.5 + pn.x)*sh.pu, sh.cy + (m[1] - 0.5 + pn.y)*sh.pv]; };
-      x.fillStyle = '#050806'; x.fillRect(0, 0, f.w, f.h);
+      if(!flat){ x.fillStyle = '#050806'; x.fillRect(0, 0, f.w, f.h); }
       for(let j = 0; j < NY; j++) for(let i = 0; i < NX; i++){ const u0 = i/NX, u1 = (i + 1)/NX, v0 = j/NY, v1 = (j + 1)/NY;
         for(const tri of [[[u0, v0], [u1, v0], [u1, v1]], [[u0, v0], [u1, v1], [u0, v1]]]){
           const d = tri.map(([u, v]) => [u*f.w, v*f.h]), t = tri.map(([u, v]) => src(u, v));
@@ -212695,10 +212722,9 @@ function secShiftGame(cfg, onDone){
           const [[a0, b0], [a1, b1], [a2, b2]] = t, [[x0, y0], [x1, y1], [x2, y2]] = d, den = (a1 - a0)*(b2 - b0) - (a2 - a0)*(b1 - b0); if(Math.abs(den) < 1e-9) continue;
           const A = ((x1 - x0)*(b2 - b0) - (x2 - x0)*(b1 - b0))/den, C = ((x2 - x0)*(a1 - a0) - (x1 - x0)*(a2 - a0))/den, B = ((y1 - y0)*(b2 - b0) - (y2 - y0)*(b1 - b0))/den, D = ((y2 - y0)*(a1 - a0) - (y1 - y0)*(a2 - a0))/den;
           x.save(); x.beginPath(); x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.lineTo(g[2][0], g[2][1]); x.closePath(); x.clip();
-          x.transform(A, B, C, D, x0 - A*a0 - C*b0, y0 - B*a0 - D*b0); x.drawImage(big, 0, 0); x.restore(); } } }
+          x.transform(A, B, C, D, x0 - A*a0 - C*b0, y0 - B*a0 - D*b0); x.drawImage(big, 0, 0, sh.W, sh.H); x.restore(); } } }
+    else if(flat){ const ph = cfg.photo(k), sc = Math.max(f.w/(ph.baseW || ph.width), f.h/(ph.baseH || ph.height)), dw = ph.width*sc, dh = ph.height*sc; x.drawImage(big, (f.w - dw)/2, (f.h - dh)/2, dw, dh); }
     else camPaint(x, k, f.w, f.h);
-    const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
-    feedBg = c; feedKey = key + photoKey(k) + pkey; return c;
   }
   /* a camera's picture small, for the desk's monitor (its own cache, a picture a camera and size: feedFor keeps the big one) */
   const minis = new Map();
@@ -213296,9 +213322,12 @@ function secShiftGame(cfg, onDone){
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
     vandMarks(x, f);
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
-    castHere().sort((a, b) => a.sp[1] - b.sp[1]).forEach(({ q, sp, s, lens, hd, ph, mv, close }) => !lens && isoOn(G.cam, f, q) ? isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f))
-      : SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }));
-    vandFx(x, f);
+    /* (EVERYONE ON THE FEED IN ONE ORDER -- Sir, 2026-12-19: "still drawing over things includeingt the bot": the cast, the ones running
+       off and the patrol bot are gathered first and drawn back to front by their feet, each with what stands in front of him laid back
+       over him (coverOver: the town's own booth, wall, house)) */
+    const acts = [], act = (sp, s, fn, cov) => acts.push({ sp, s, fn, cov });
+    castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
+      : act(lens ? [sp[0], 9] : sp, s, () => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }), false));
     /* (something moving out past the window, where he hasn't turned the camera: a faint blip at the feed's edge on its side) */
     if(lensMap){ const pn = G.pan[G.cam];
       for(const { q, sp, mv, lens } of castHere()){ if(lens) continue; const xo = sp[0] - pn.x, yo = sp[1] - pn.y; if(xo > 0 && xo < 1 && yo > 0 && yo < 1) continue;
@@ -213306,8 +213335,6 @@ function secShiftGame(cfg, onDone){
         const ax = Math.max(0.04, Math.min(0.96, xo)), ay = Math.max(0.1, Math.min(0.9, yo)), bx = f.x + f.w*ax, by = f.y + f.h*ay, a = Math.atan2(yo - ay, xo - ax), r = f.h*0.022;
         x.save(); x.translate(bx, by); x.rotate(a); x.globalAlpha = 0.35 + 0.3*Math.sin(G.t*7); x.fillStyle = '#d8ffe0';
         x.beginPath(); x.moveTo(r, 0); x.lineTo(-r*0.6, -r*0.8); x.lineTo(-r*0.6, r*0.8); x.closePath(); x.fill(); x.restore(); } }
-    if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
-      for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
     /* the patrol bot out here: rolled in from the right, its siren going once it's there, then off again */
     const BH = G.bots.find(B => B.cam === G.cam);
     const BI = BH && unitOf(G.cam, f) && NW_PATROLPIC.iso;
@@ -213327,17 +213354,18 @@ function secShiftGame(cfg, onDone){
           if(r && t > 0){ const w = walkPts([T].concat(runPath(r, f)), t, PIRATE_RUN*0.92, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0; }
           else if(r === null && u > A + 1.8){ if(!BH.outP) BH.outP = pathOf(G.cam, f, T, edgeOf(G.cam, f, T, G.pan[G.cam])); const w = walkPts(BH.outP, u - A - 1.8, 220, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0.5; }
           else { P = T; hd = 1; } }
+        act(P, sb, () => {
         const lm = (lensMap ? lensMap(f.x + f.w*P[0], f.y + f.h*P[1]) : { x: f.x + f.w*P[0], y: f.y + f.h*P[1], k: 1 }) || { x: -1e4, y: -1e4, k: 1 }, sb2 = sb*lm.k;
         const pic = NW_PATROLPIC.iso.dirs[hd], k = sb2/NW_PATROLPIC.iso.standH, cx = lm.x, cy = lm.y;
         x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
         if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
           const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
           x.fillStyle = gg; x.fillRect(sx - sb*0.5, ty - sb*0.5, sb, sb);
-          if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } } }
+          if(Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }, true); } }
     else if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
-        patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
-        if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } } }
+        act([1.15 - 0.4*ease(inK) + 0.5*ease(outK), 0.9], sb, () => { patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
+        if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } }, false); } }
     /* THE SCARED ONES (Sir, 2026-12-16: "improve ... how they run away"): the start where they stood -- a jump straight up, crouched as it
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
@@ -213348,23 +213376,29 @@ function secShiftGame(cfg, onDone){
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
-        if(t < 0){ isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u); continue; }
+        if(t < 0){ act([r.x, r.y], s, () => isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u), true); continue; }
         /* (off round what's solid, to the street beyond the nearer side: pathOf) */
         const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done) continue;
         const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
-        isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u); continue; }
+        act(w.sp, s, () => isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u), true); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
-        x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
-        SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit, mask: r.mask, t: G.t, close: true, iso }); x.restore(); continue; }
+        act([r.x, r.y], s, () => { x.save(); x.translate(f.x + f.w*r.x, f.y + f.h*r.y - hop); x.scale(1, sq);
+        SEC_CAST_DRAW[r.kind](x, 0, 0, s, { nv: true, lit, mask: r.mask, t: G.t, close: true, iso }); x.restore(); }, false); continue; }
       const run = u - F.jump, acc = Math.min(1, run/0.25), d = F.v*(run - (1 - acc)*0.125)*s, cx = f.x + f.w*r.x + r.dir*d, cy = f.y + f.h*r.y;
       if(cx < f.x - s*1.4 || cx > f.x + f.w + s*1.4) continue;
       const ph = d/(s*F.stride)*Math.PI*2, bob = Math.abs(Math.sin(ph))*s*F.bob;
-      for(let k = 1; k <= 3; k++){ const pu = run - k*0.09; if(pu < 0) continue;   // (the dust, where it was a beat ago)
+      act([r.x, r.y], s, () => { for(let k = 1; k <= 3; k++){ const pu = run - k*0.09; if(pu < 0) continue;   // (the dust, where it was a beat ago)
         const px = f.x + f.w*r.x + r.dir*F.v*pu*s - r.dir*s*0.3, al = 0.22*(1 - k/4);
         secEll(x, px, cy - s*0.04*k, s*(0.06 + k*0.04), s*(0.03 + k*0.02), lit ? 'rgba(200,190,170,' + al + ')' : 'rgba(170,220,180,' + al + ')'); }
-      SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir, iso }); }
+      SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir, iso }); }, false); }
+    acts.sort((a, b) => a.sp[1] - b.sp[1]).forEach(a => { a.fn();
+      if(a.cov && iso){ const m = lensMap ? lensMap(f.x + f.w*a.sp[0], f.y + f.h*a.sp[1]) : { x: f.x + f.w*a.sp[0], y: f.y + f.h*a.sp[1], k: 1 }; if(m) coverOver(x, G.cam, f, a.sp, m.x, m.y, a.s*m.k); } });
+    vandFx(x, f);
+    if(claw){ x.strokeStyle = 'rgba(220,255,225,.5)'; x.lineWidth = 1.5; const cr = [[0.18, 0.2], [0.74, 0.3]];   // (scratches on the lens)
+      for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
+
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
     if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
@@ -213661,7 +213695,7 @@ function nwWalkable(sc, x, y){
 }
 function nwCamPhotos(scene){
   if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
-  const cams = NW_SHIFT.cams, out = [];
+  const cams = NW_SHIFT.cams, out = [], raws = [];
   NW_PHOTO.busy = (async () => {
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
@@ -213674,6 +213708,9 @@ function nwCamPhotos(scene){
           try { t1 = await tpWorldPhoto({ name: 'nwcam' + k + '.' + i + j + (tr ? 'r' : ''), x: (sm + d)/2, y: (sm - d)/2, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true }, tw, th); } catch(e){} }
         if(t1) ix.drawImage(t1, i*tw, j*th, tw, th); else im = null; }
       if(im){ im.baseW = NW_PHOTO.W; im.baseH = NW_PHOTO.H; }
+      /* (and the same view of the ground alone, at half the pixels in one shot: what differs from it stands up off the ground -- nwCover) */
+      if(im){ let gr = null; try { gr = await tpWorldPhoto({ name: 'nwcam' + k + '.g', x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K/2, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true, groundOnly: true }, Math.round(SW/2), Math.round(SH/2)); } catch(e){}
+        if(gr) raws[k] = { im, gr }; }
       if(inside) scene._inside = inside;
       out[k] = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null;
       }
@@ -213683,10 +213720,29 @@ function nwCamPhotos(scene){
       const SW = out[k].width, SH = out[k].height, st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
       for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const d = w.x - w.y + (i*st - SW/2)/w.K, sm = w.x + w.y + 2*(j*st - SH/2)/w.K;
         let ok = false; try { ok = nwWalkable(scene, (sm + d)/2, (sm - d)/2); } catch(e){} blk[j*NU + i] = ok ? 0 : 1; }
-      out[k].walk = { st, NU, NV, blk }; }
+      out[k].walk = { st, NU, NV, blk };
+      if(raws[k]) try { out[k].cover = nwCover(raws[k].im, raws[k].gr, out[k].walk); } catch(e){} }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
   })();
   return NW_PHOTO.busy;
+}
+/* WHAT STANDS IN FRONT (Sir, 2026-12-19: "still drawing over things includeingt the bot"): a feed is a flat photo, so its people were laid
+   over everything in it. The photo against the same view of the ground alone gives what stands up off the ground; each column read from
+   the bottom up, a run of it that starts on what's solid (the walk grid's blocked cells: a booth, a wall, a house -- never a shadow or a
+   glow on open ground) is that thing, at the depth of its foot, up the column as far as it goes. Kept at half the sheet's pixels: alpha
+   where something stands, red its foot's depth (0-255 down the sheet). drawCams lays it back over anyone whose feet are behind that foot */
+function nwCover(im, gr, Wk){
+  const w = gr.width ? Math.round(im.width/2) : 0, h = Math.round(im.height/2); if(!w || !h) return null;
+  const rd = (src) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
+  const A = rd(im), B = rd(gr), out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ox = out.getContext('2d'), od = ox.createImageData(w, h), D = od.data, st = Wk.st/2;
+  const blocked = (i, j) => { const u = Math.round(i/st), v = Math.round(j/st); return u < 0 || v < 0 || u >= Wk.NU || v >= Wk.NV ? false : !!Wk.blk[v*Wk.NU + u]; };
+  for(let i = 0; i < w; i++){ let d = -1, gap = 0;
+    for(let j = h - 1; j >= 0; j--){ const p = (j*w + i)*4, df = Math.abs(A[p] - B[p]) + Math.abs(A[p + 1] - B[p + 1]) + Math.abs(A[p + 2] - B[p + 2]);
+      if(df < 30){ if(d >= 0 && ++gap > 2) d = -1; continue; } gap = 0;   // (the ground: the run ends -- past a pixel or two of noise)
+      if(d < 0 && blocked(i, j)) d = j;
+      if(d >= 0){ D[p] = Math.round(d/h*255); D[p + 3] = 255; } } }
+  ox.putImageData(od, 0, 0); return out;
 }
 /* a photo in night vision: its brightness, levelled to its own darks and lights (the town at night is dim), on the feed's green ramp */
 function nwNightVision(src){
@@ -232738,6 +232794,7 @@ class WorldScene extends Phaser.Scene {
     try {
     for(const item of worldVQ){
       g = this._segG; this.g = g;          // the segment on top here (see BUILDING CACHE)
+      if(this._photoGround) continue;      // (a photo of the ground alone: tpWorldPhoto's pl.groundOnly)
       /* armed at his item, and only while his lights are on (night, or the
          garage's preview) -- by day there is no glow to cover */
       if(item.isRobot && !_occ && this.isNightLit()){ this.botOccluderCapture(true); _occ = true; }
@@ -285588,7 +285645,7 @@ function tpShopPhoto(lib, w, h, zoom){
 const tpWorldPhotoCache = new Map();
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
-  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "");
+  const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "") + (pl.groundOnly ? "|gr" : "");
   if(tpWorldPhotoCache.has(key)) return Promise.resolve(tpWorldPhotoCache.get(key));
   if(tpWorldPhotoBusy) return tpWorldPhotoBusy.then(() => tpWorldPhoto(pl, w, h));
   const run = new Promise(resolve => {
@@ -285611,7 +285668,7 @@ function tpWorldPhoto(pl, w, h){
     const xpc = s._xrayPropCache;
     const restore = () => {
       if(s._photoSkip){ s._photoSkip = null; s._xrayPropCache = xpc; }
-      s._photoNoPeople = false;
+      s._photoNoPeople = false; s._photoGround = false;
       s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K;
       s._frameDt = 0;
       try { s.drawWorld(t); } catch(err){}
@@ -285642,6 +285699,7 @@ function tpWorldPhoto(pl, w, h){
       s.camX = pl.x + (-dx/K - 2*dy/K)/2;
       s.camY = pl.y + ( dx/K - 2*dy/K)/2;
       s._frameDt = 0;
+      s._photoGround = !!pl.groundOnly;   // (the ground alone: nothing of the world's depth queue -- Night Watch's feeds read what stands up off it, nwCover)
       s._photoNoPeople = !!pl.noPeople;   // (no one drawn: a camera feed's people are its own cast)
       s._photoSkip = pl.skip || null;   // (held till restore: a frame drawn again before the grab keeps it out too) (pl.skip: landmarks left out of the photo -- a camera's own view past a tower that would stand between it and what it watches: Night Watch's main gate)
       if(pl.skip) s._xrayPropCache = new Map();   // (what it sees past the landmark is not kept for the street's own frames: restore puts it back)
