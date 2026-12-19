@@ -212879,7 +212879,8 @@ function secShiftGame(cfg, onDone){
       if(ok(j)){ const j0 = j; while(j > 0 && j0 - j < 0.3/Dv && ok(j - 1)) j--; if(j === 0 || j0 - j >= 0.3/Dv) j = j0; }   // (the mark on open ground: up to the foot of what stands behind it)
       else while(j < NV && !ok(j)) j++;                                                                                     // (on the thing: down to its foot)
       if(j < NV){ const by = [U0 + i*Du, V0 + (j + 1)*Dv], s = castPx(cam, f, 'prank') || f.h*0.3, low = by[1] - VAND_REACH*s/f.h, high = by[1] - 0.3*s/f.h;
-        r = { at: job.act === 'tag' || job.act === 'smash' ? [job.at[0], Math.min(high, Math.max(job.at[1], low))] : job.at, by: job.act === 'rock' ? [by[0], by[1] + 0.06] : by }; } }
+        r = { at: (job.act === 'tag' || job.act === 'smash') && !job.fix ? [job.at[0], Math.min(high, Math.max(job.at[1], low))] : job.at,   // (fix: placed by hand on its face -- the gate post's, low on a short post)
+           by: job.act === 'rock' ? [by[0], by[1] + 0.06] : by }; } }
     vSpots.set(key, r); return r; };
   const vandPose = (c, f) => { const cam = vandOf(c), job0 = CAMS[cam].vand[c.vjob], sp0 = vandSpot(cam, f, job0), job = Object.assign({}, job0, sp0), B = job.by, u = unitOf(cam, f), toA = isoHd((job.at[0] - B[0])*f.w, (job.at[1] - B[1])*f.h);
     if(!u || !isoPics(c)) return { sp: B, hd: toA, work: G.t - c.at - 2, job };
@@ -213585,7 +213586,7 @@ const NW_SHIFT = {
        the perimiter and not so fare inside": each one back from its stretch of wall, toward the town's eye, the wall high in the picture and
        the ground before it below -- what comes at the wall crosses it; and one at the big house. Placed on his map, sv_map) */
     { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.7, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]],
-      vand: [{ act: 'tag', at: [0.49, 0.41], by: [0.4, 0.66], w: 60, sk: 0.5 }, { act: 'smash', at: [0.69, 0.38], by: [0.75, 0.57], r: 30 }, { act: 'tag', at: [0.82, 0.44], by: [0.77, 0.58], w: 42, sk: -0.5 }] },
+      vand: [{ act: 'tag', at: [0.49, 0.41], by: [0.4, 0.66], w: 60, sk: 0.5 }, { act: 'smash', at: [0.69, 0.38], by: [0.75, 0.57], r: 30 }, { act: 'tag', at: [0.828, 0.472], by: [0.77, 0.58], w: 22, sk: 0.5, fix: true }] },
     { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 },
       vand: [{ act: 'tag', at: [0.42, 0.55], by: [0.34, 0.74], w: 170, sk: 0.5 }, { act: 'tag', at: [0.7, 0.66], by: [0.62, 0.84], w: 150, sk: 0.5 }] },
     { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.5, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 },
