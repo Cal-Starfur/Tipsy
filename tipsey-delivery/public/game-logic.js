@@ -211799,11 +211799,7 @@ const NW_LENS = { P: 1.6, B: 0.35, A: 0.6, KX: 0.5, TOP: -0.2 };
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 18,   // (Sir, 2026-12-19: "maybe the mission is still to long": 18 s an hour, the night 2.4 min)
     // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
-  intro: ["Ray's chair till 6 AM.",
-          'Movement blinks a camera on the map. Red is trouble.',
-          'Keep the porch pirates out of the Heights: SEND the PATROL BOT.',
-          'They steal parcels, wreck the place and take out cameras. Four cameras out and you\'re blind.',
-          'Critters are only critters. Hold FLOODLIGHT to see what blinked.'],
+  intro: ['Keep the porch pirates out of the Heights.'],   // (Sir, 2026-12-19: "is the only line that we need the rest is just repetative")
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
   botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
