@@ -211801,9 +211801,9 @@ const NW_SHIFT = {
     // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ["Ray's chair till 6 AM.",
           'Movement blinks a camera on the map. Red is trouble.',
-          'The gang wrecks cameras -- one smashes them, one spray-paints them -- and critters knock them about: FLOODLIGHT a critter off. Four out and you\'re blind.',
-          'The gang is after the porches\' parcels, and out to wreck the place: SEND the PATROL BOT.',
-          'Not every blink is trouble. Hold FLOODLIGHT to light a camera up.'],
+          'Keep the porch pirates out of the Heights: SEND the PATROL BOT.',
+          'They steal parcels, wreck the place and take out cameras. Four cameras out and you\'re blind.',
+          'Critters are only critters. Hold FLOODLIGHT to see what blinked.'],
   won: "Shift's over.",
   guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
   botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
@@ -211856,12 +211856,14 @@ const NW_SHIFT = {
     /* (THE CRITTERS DIALLED BACK -- Sir, 2026-12-19: "all the critter stuff needs to be dialed back i like them but its too much": the
        raccoon and the coyote the only ones at the cameras, later and slower to come; the possum only wanders, a decoy like the cat; the
        gang's own job now -- they spray-paint the lenses) */
-    { id: 'raccoon', kind: 'raccoon', from: 1, step: [11, 15], keen: [0.3, 0.05], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon tore it off the pole.',
-      routes: [[4, 5, 6, 'x'], [3, 4, 7, 'x']] },
+    /* (ONLY THE GANG AT THE CAMERAS -- Sir, 2026-12-19: "lets not have the critters go at the cameras they are basically just distractions i
+       only want porch pirates to be able to disable cameras": every critter a decoy now, wandering through and off) */
+    { id: 'raccoon', kind: 'raccoon', decoy: true, from: 1, step: [11, 15], keen: [0.3, 0.03], dwell: 0, flee: true,
+      routes: [[4, 'o'], [6, 'o'], [3, 7, 'o']] },
     { id: 'possum', kind: 'possum', decoy: true, from: 2, step: [9, 13], keen: [0.4, 0.03], dwell: 0, flee: true,
       routes: [[2, 'o'], [5, 'o'], [1, 'o']] },
-    { id: 'coyote', kind: 'coyote', from: 4, step: [8, 11], keen: [0.3, 0.05], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
-      routes: [[2, 3, 'x'], [4, 5, 6, 7, 'x']] },
+    { id: 'coyote', kind: 'coyote', decoy: true, from: 4, step: [8, 11], keen: [0.3, 0.03], dwell: 0, flee: true,
+      routes: [[2, 'o'], [5, 6, 'o'], [3, 'o']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
       steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [1, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
     { id: 'gull', kind: 'prank', mask: 'gull', spray: true, from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
