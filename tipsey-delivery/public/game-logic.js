@@ -273102,7 +273102,7 @@ function indYardPaint(S, g, b, tris){
    out. Trucks in at the north gate, back onto the docks from the avenue, out at the south-west gate.
    Drawn as near-square tiles in each building's own frame, each keyed at its own middle (facEntry's way: he sorts right against every
    face), walls only where they turn to the eye (asked of W), the roof after; all cached (bcDraw). */
-const KWB = { inset: 172, insetRoad: 60, apron: 320, tile: 360, stall: 120, stallD: 240, aisle: 290,
+const KWB = { inset: 172, insetRoad: 60, dockClear: 740, endClear: 240, step: 620, dockPitch: 300, tile: 360, stall: 120, stallD: 240, aisle: 290,
   east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -860], fc: [-704, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
   west: { dispatch: [36209, 37030], canopy: [37163, 37475], park: [37616, 39727] },
   brick: 0x9a4e3a, brickD: 0x83412f, clad: 0xc9ced3, cladB: 0x7f9bb5, green: 0x7fa08c, roof: 0x9aa3aa, roofD: 0x80888f, trim: 0xd9d2c3,
@@ -273130,6 +273130,40 @@ function kwbInsetE(Q, dOf){ const A = kwbArea(Q), s = A > 0 ? 1 : -1, n = Q.leng
     const t = ((b.p[0] - a.p[0])*b.e[1] - (b.p[1] - a.p[1])*b.e[0])/cr; let X = [a.p[0] + a.e[0]*t, a.p[1] + a.e[1]*t];
     const c = Q[k], m = Math.hypot(X[0] - c[0], X[1] - c[1]), cap = 4*Math.max(Math.abs(a.d), Math.abs(b.d), 40); if(m > cap) X = [c[0] + (X[0] - c[0])*cap/m, c[1] + (X[1] - c[1])*cap/m];
     out.push(X); }
+  return kwbTidy(out); }
+/* (Q cut square across a: as far along a as the whole of its width can come, less clear) */
+function kwbSquare(Q, a, clear){
+  const c = [-a[1], a[0]], cs = Q.map(p => p[0]*c[0] + p[1]*c[1]), c0 = Math.min(...cs) + 30, c1 = Math.max(...cs) - 30; let m = Infinity;
+  for(let i = 0; i <= 24; i++){ const cv = c0 + (c1 - c0)*i/24; let far = -Infinity;
+    for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], dp = p[0]*c[0] + p[1]*c[1] - cv, dq = q[0]*c[0] + q[1]*c[1] - cv;
+      if((dp >= 0) === (dq >= 0)) continue; const t = dp/(dp - dq), x = p[0] + (q[0] - p[0])*t, y = p[1] + (q[1] - p[1])*t; far = Math.max(far, x*a[0] + y*a[1]); }
+    if(far > -Infinity) m = Math.min(m, far); }
+  return m < Infinity ? kwbTidy(kwbClip(Q, -a[0], -a[1], -(m - clear))) : Q; }
+/* (Q's end toward a in square steps: Q cut across c in strips about `step` wide, each strip squared as far along a as all of it can
+   come, less clear; the strips joined again into one outline, the step faces left where neighbours' ends differ) */
+function kwbSquareSteps(Q, a, clear, step){
+  const c = [-a[1], a[0]], cs = Q.map(p => p[0]*c[0] + p[1]*c[1]), c0 = Math.min(...cs), c1 = Math.max(...cs), N = Math.max(1, Math.round((c1 - c0)/step));
+  const strips = [];
+  for(let i = 0; i < N; i++){ const lo = c0 + (c1 - c0)*i/N, hi = c0 + (c1 - c0)*(i + 1)/N;
+    let S = kwbClip(kwbClip(Q, c[0], c[1], lo), -c[0], -c[1], -hi); if(S.length < 3) continue; S = kwbSquare(S, a, clear); if(S.length >= 3 && Math.abs(kwbArea(S)) > 1e4) strips.push(kwbArea(S) > 0 ? S : S.slice().reverse()); }
+  if(strips.length < 2) return strips[0] || [];
+  /* (their edges, those on a cut line traded off against the neighbour's: what both have is inside) */
+  const C = p => p[0]*c[0] + p[1]*c[1], A = p => p[0]*a[0] + p[1]*a[1], P = (cv, av) => [c[0]*cv + a[0]*av, c[1]*cv + a[1]*av];
+  let edges = [];
+  for(const S of strips) for(let k = 0; k < S.length; k++) edges.push([S[k], S[(k + 1) % S.length]]);
+  const onCut = e => Math.abs(C(e[0]) - C(e[1])) < 0.5, cutKey = e => Math.round(C(e[0])*2)/2;
+  const keep = edges.filter(e => !onCut(e)), byCut = new Map();
+  for(const e of edges.filter(onCut)){ const kk = cutKey(e); if(!byCut.has(kk)) byCut.set(kk, []); byCut.get(kk).push(e); }
+  for(const [cv, L] of byCut){
+    if(L.length < 2){ keep.push(...L); continue; }
+    const cover = L.map(e => [Math.min(A(e[0]), A(e[1])), Math.max(A(e[0]), A(e[1]))]), lo = Math.max(cover[0][0], cover[1][0]), hi = Math.min(cover[0][1], cover[1][1]);
+    for(const e of L){ const a0 = A(e[0]), a1 = A(e[1]), up = a1 > a0, s0 = Math.min(a0, a1), s1 = Math.max(a0, a1);
+      for(const [u0, u1] of [[s0, Math.min(s1, lo)], [Math.max(s0, hi), s1]]) if(u1 - u0 > 1) keep.push(up ? [P(cv, u0), P(cv, u1)] : [P(cv, u1), P(cv, u0)]); } }
+  /* (chained head to tail) */
+  const out = [keep[0][0]]; let cur = keep[0], used = new Set([0]);
+  for(let g = 0; g < keep.length; g++){ const end = cur[1]; let bi = -1, bd = 3;
+    keep.forEach((e, i) => { if(used.has(i)) return; const d = Math.hypot(e[0][0] - end[0], e[0][1] - end[1]); if(d < bd){ bd = d; bi = i; } });
+    if(bi < 0) break; used.add(bi); cur = keep[bi]; out.push(cur[0]); }
   return kwbTidy(out); }
 /* (drop corners closer than 30, and those in a straight line) */
 function kwbTidy(Q){ let R = Q.filter((p, k) => Math.hypot(Q[(k + 1) % Q.length][0] - p[0], Q[(k + 1) % Q.length][1] - p[1]) > 30);
@@ -273163,20 +273197,25 @@ function kwbLayout(){
   let cx = 0, cy = 0, A6 = 0; for(let i = 0; i < RE.length; i++){ const p = RE[i], q = RE[(i + 1) % RE.length], c = p[0]*q[1] - q[0]*p[1]; cx += (p[0] + q[0])*c; cy += (p[1] + q[1])*c; A6 += 3*c; }
   const oE = [cx/A6, cy/A6];
   const blds = [];
-  const add = (name, Q, H, wall, roof, docks, sign, sides) => { if(Q.length < 3) return null; const b = { name, Q, H, wall, roof, docks, sign, u, sides: sides || {} };
-    if(docks){ let k = kwbEdgeNear(Q, AV, docks.n*220);
-      /* (its dock wall stood back KWB.apron from where the yard would let it: a truck at the dock stands on its apron, not across the road) */
-      const p = Q[k], q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let no = [(q[1] - p[1])/l, -(q[0] - p[0])/l];
-      if(kwbIn(Q, (p[0] + q[0])/2 + no[0]*20, (p[1] + q[1])/2 + no[1]*20)) no = [-no[0], -no[1]];
-      b.Q = Q = kwbTidy(kwbClip(Q, -no[0], -no[1], -(p[0]*no[0] + p[1]*no[1]) + KWB.apron)); if(Q.length < 3) return null;
-      b.dockEdge = kwbEdgeNear(Q, AV, docks.n*220); } blds.push(b); return b; };
-  const hall = add("Kickstand Scooter Co.", kwbBand(LE, oE, u, KWB.east.hall[0], KWB.east.hall[1]), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.");
-  if(hall) hall.endEdge = kwbEdgeNear(hall.Q, AV, 200);
+  /* each building's end toward the closed streets SQUARE to its own frame (Sir, 2026-12-19: "these buildings are angled strange again lets
+     square them off"; "we dont want the trailers hanging into the road"): cut across at the nearest the lot lets it come along `a`, less
+     `clear` -- for a docked one a truck's length and a margin, so the trailers at its docks stand in its own yard */
+  const add = (name, Q, H, wall, roof, docks, sign, a, clear) => { if(Q.length < 3) return null;
+    if(a){ Q = kwbSquareSteps(Q, a, clear, KWB.step); if(Q.length < 3) return null; }
+    const b = { name, Q, H, wall, roof, docks, sign, u, sides: {}, ends: [] };
+    if(a){ /* (its ends: the walls facing a, each step's, the longest first) */
+      Q.forEach((p, k) => { const q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 200) return; let no = [(q[1] - p[1])/l, -(q[0] - p[0])/l];
+        if(kwbIn(Q, (p[0] + q[0])/2 + no[0]*20, (p[1] + q[1])/2 + no[1]*20)) no = [-no[0], -no[1]];
+        if(no[0]*a[0] + no[1]*a[1] > 0.98) b.ends.push({ k, l, no }); });
+      b.ends.sort((p, q) => q.l - p.l); b.endK = b.ends.length ? b.ends[0].k : null; }
+    blds.push(b); return b; };
+  const wv = [u[1], -u[0]], wc = oE[0]*wv[0] + oE[1]*wv[1], West = [-wv[0], -wv[1]];
+  const hall = add("Kickstand Scooter Co.", kwbBand(LE, oE, u, KWB.east.hall[0], KWB.east.hall[1]), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.", West, KWB.endClear);
+  if(hall) hall.endEdge = hall.endK;
   /* (Fulfilment stops short of the lot's sharp west tip: a sliver of roof there reads as a spike) */
-  const wv = [u[1], -u[0]], wc = oE[0]*wv[0] + oE[1]*wv[1];
-  const fc = add("Kickstand Fulfilment", kwbTidy(kwbClip(kwbBand(LE, oE, u, KWB.east.fc[0], KWB.east.fc[1]), wv[0], wv[1], wc + KWB.east.fcW)), 280, KWB.clad, KWB.roof, { n: 5, w: 180, h: 190 }, "KICKSTAND FULFILMENT");
+  const fc = add("Kickstand Fulfilment", kwbTidy(kwbClip(kwbBand(LE, oE, u, KWB.east.fc[0], KWB.east.fc[1]), wv[0], wv[1], wc + KWB.east.fcW)), 280, KWB.clad, KWB.roof, { n: 5, w: 180, h: 190 }, "KICKSTAND FULFILMENT", West, KWB.dockClear);
   const uW = [0, 1], oW = [0, 0];
-  const dsp = add("Kickstand Dispatch", kwbBand(LW, oW, uW, KWB.west.dispatch[0], KWB.west.dispatch[1]), 230, KWB.green, KWB.roof, { n: 3, w: 200, h: 180 }, "DISPATCH");
+  const dsp = add("Kickstand Dispatch", kwbBand(LW, oW, uW, KWB.west.dispatch[0], KWB.west.dispatch[1]), 230, KWB.green, KWB.roof, { n: 3, w: 200, h: 180 }, "DISPATCH", [1, 0], KWB.dockClear);
   /* the link: a covered way across the gap between the Hall and Fulfilment */
   const lp = [KWB.east.link[0]*B, KWB.east.link[1]*B], lw = (lp[0] - oE[0])*u[1] - (lp[1] - oE[1])*u[0], w = [u[1], -u[0]];
   const lv0 = KWB.east.hall[1] - 30, lv1 = KWB.east.fc[0] + 30, P0 = (v, ww) => [oE[0] + u[0]*v + w[0]*ww, oE[1] + u[1]*v + w[1]*ww];
@@ -273187,13 +273226,13 @@ function kwbLayout(){
   /* the trailer drop lot: the lot past Fulfilment (its south-west leg) */
   const dropQ = kwbBand(LE, oE, u, KWB.east.fc[1] + 240, 1e6);
   const L = { S, u, w, oE, AV, blds, hall, fc, dsp, link, canopy, park, drop: dropQ, tower: [KWB.east.tower[0]*B, KWB.east.tower[1]*B], trailers: [], cars: [] };
-  /* the trucks at the docks (two of five at Fulfilment, one at Dispatch), each square to its wall, out over the avenue */
-  for(const [b, which] of [[fc, [1, 3]], [dsp, [1]]]) if(b && b.docks){ const k = b.dockEdge, p = b.Q[k], q = b.Q[(k + 1) % b.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const ex = (q[0] - p[0])/l, ey = (q[1] - p[1])/l, nx = ey, ny = -ex;   /* (outward: the polygon runs anticlockwise in x-right y-down... checked below) */
-    const out = kwbIn(b.Q, (p[0] + q[0])/2 + nx*20, (p[1] + q[1])/2 + ny*20) ? -1 : 1;
-    b.dockN = [nx*out, ny*out]; b.docksAt = [];
-    for(let i = 0; i < b.docks.n; i++){ const sMid = l*(i + 0.5)/b.docks.n; b.docksAt.push(sMid);
-      if(which.includes(i)) L.trailers.push({ x: p[0] + ex*sMid + nx*out*350, y: p[1] + ey*sMid + ny*out*350, ux: nx*out, uy: ny*out, hl: 330, hw: 58 }); } }
+  /* the docks: on each end face of a docked building, one every KWB.dockPitch or so; a truck backed up to about every other one, square to
+     its wall, wholly in the yard (the end stood back KWB.dockClear for it) */
+  for(const b of [fc, dsp]) if(b && b.docks){ b.docksBy = {}; let n = 0;
+    for(const E of b.ends){ const p = b.Q[E.k], q = b.Q[(E.k + 1) % b.Q.length], ex = (q[0] - p[0])/E.l, ey = (q[1] - p[1])/E.l, m = Math.max(1, Math.min(3, Math.floor(E.l/KWB.dockPitch)));
+      b.docksBy[E.k] = [];
+      for(let i = 0; i < m; i++){ const sMid = E.l*(i + 0.5)/m; b.docksBy[E.k].push(sMid);
+        if(n++ % 2 === 0) L.trailers.push({ x: p[0] + ex*sMid + E.no[0]*350, y: p[1] + ey*sMid + E.no[1]*350, ux: E.no[0], uy: E.no[1], hl: 330, hw: 58 }); } } }
   /* staff parking (Sir, 2026-12-18: "we need to improve the employe parking"): the lot is a long triangle, so its rows run along its
      longest side (the avenue's), each shorter as they reach in toward the far corner -- a single row nose in at that side, an aisle, a
      double row back to back, an aisle, a last row -- their aisles opening onto the drive under the charge canopy; stalls of KWB.stall x
@@ -273290,7 +273329,7 @@ function kwbTileDraw(scene, g, b, t){
     if(b.wall === KWB.clad || b.wall === KWB.green){ for(let s = 40; s < l; s += 40) quad(s - 1.2, s + 1.2, 14, H - 10, shadeN(b.wall, lit*0.9), 0.4); }
     else for(let s = 0; s <= l; s += 300) quad(s - 14, s + 14, 0, H, shadeN(KWB.brickD, lit*1.1), 0.3);
     /* docks: a roller door in a yellow frame, its bumpers; or windows in a band */
-    const isDock = b.docks && k === b.dockEdge, dk = isDock ? b.docksAt : [];
+    const dk = (b.docksBy && b.docksBy[k]) || [], isDock = dk.length > 0;
     if(isDock) for(const sm of dk){ const s0 = sm - b.docks.w/2, s1 = sm + b.docks.w/2; quad(s0 - 10, s1 + 10, 40, b.docks.h + 12, KWB.yel, 0.5);
       quad(s0, s1, 40, b.docks.h, KWB.steel, 0.7); for(let z = 52; z < b.docks.h; z += 12) quad(s0, s1, z, z + 2, shadeN(KWB.steel, 0.82), 0.9);
       quad(s0 - 6, s0 + 14, 30, 70, KWB.dark, 1.2); quad(s1 - 14, s1 + 6, 30, 70, KWB.dark, 1.2); }
@@ -273315,7 +273354,7 @@ function kwbQueue(scene, vq){
     if(b.signEdge == null){ let best = -1; b.Q.forEach((p, k) => { const q = b.Q[(k + 1) % b.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0])/l, (q[1] - p[1])/l];
         let n = [e[1], -e[0]]; if(kwbIn(b.Q, (p[0] + q[0])/2 + n[0]*15, (p[1] + q[1])/2 + n[1]*15)) n = [-n[0], -n[1]];
         const mx = (p[0] + q[0])/2 + n[0]*400, my = (p[1] + q[1])/2 + n[1]*400, hid = L.blds.some(o => o !== b && kwbIn(o.Q, mx, my));   /* (not a wall that looks at its neighbour across the gap) */
-        const sc = hid ? -1 : l*Math.max(0, n[0]*0.4 + n[1]); if(k !== b.dockEdge && k !== b.endEdge && sc > best){ best = sc; b.signEdge = k; } }); }
+        const sc = hid ? -1 : l*Math.max(0, n[0]*0.4 + n[1]); if(!(b.docksBy && b.docksBy[k]) && k !== b.endEdge && sc > best){ best = sc; b.signEdge = k; } }); }
     for(const t of kwbTiles(b)){ if(!scene.visWorldPt(t.cx, t.cy, KWB.tile, b.H + 60)) continue;
       vq.push({ depth: t.depth, fn: g => scene.bcDraw(g, "kw|" + b.name + "|" + t.i + "," + t.j, t.cx, t.cy, gb => kwbTileDraw(scene, gb, b, t)) }); } }
   /* the link: a low covered way, its own piece */
