@@ -212726,7 +212726,7 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0;
+    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {};
   }
   /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
      for a pirate (only the bot moves him), under the bot's trip and cfg.botSpare more */
@@ -212967,7 +212967,7 @@ function secShiftGame(cfg, onDone){
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
         if(c.late){ if(G.t - c.late > 10){ smash(c); return; } continue; }
         if(G.t - c.at > patience(c)){ c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
-        if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }
+        if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); if(c.kind === 'prank') secNoise(0.9, 0.07, 2500, 9000); else sfxSecScratch(); G.ping[c.lens] = G.t; }   // (a pirate: the can's long hiss)
         continue;
       }
       if(G.t < c.next) continue;
@@ -213061,7 +213061,7 @@ function secShiftGame(cfg, onDone){
     const way = c.route.filter(v => typeof v === 'number'), live = CAMS.map((_, i) => i).filter(i => !G.dead[i]);
     let k = c.lens != null && !G.dead[c.lens] ? c.lens : way.slice().reverse().find(i => !G.dead[i]); if(k == null) k = live[Math.floor(Math.random()*live.length)];
     if(k != null) G.dead[k] = true;
-    G.smash = { cam: k, t: G.t, line: c.line }; G.jolt = null; G.st = 'play'; G.up = true; G.upK = 1; G.camT = 0; G.shake = 0.5; castReset(c, rnd(c.step[0], c.step[1]) + 8);
+    G.smash = { cam: k, t: G.t, line: c.line }; if(k != null && c.kind === 'prank') G.paint[k] = { mask: c.mask, seed: k*7919 + 13 }; G.jolt = null; G.st = 'play'; G.up = true; G.upK = 1; G.camT = 0; G.shake = 0.5; castReset(c, rnd(c.step[0], c.step[1]) + 8);
     secHum(true); secNoise(0.6, 0.25, 300, 6000); secTone('sawtooth', 220, 40, 0.5, 0.12);
     if(G.dead.filter(Boolean).length >= (cfg.camsMax || 4)) blind();
   }
@@ -213245,6 +213245,17 @@ function secShiftGame(cfg, onDone){
           x.quadraticCurveTo((hx + rx)/2, Math.min(hy, ry) - s*0.1, rx, ry); x.stroke(); secEll(x, rx, ry, s*0.035, s*0.03, lit ? '#ffffff' : '#effff2'); } }
       x.restore(); }
   }
+  /* paint on a camera's glass, k of the way (0-1): soft black blobs, the first where the nozzle is, the rest spreading out, each run down
+     in drips; at 1 the whole glass is black but for a thin glow round where it's thinnest */
+  function lensPaint(x, f, k, seed){ const rr = vRand(seed), N = 14; x.save();
+    x.globalAlpha = Math.min(0.92, k*k*0.92); x.fillStyle = '#030504'; x.fillRect(f.x, f.y, f.w, f.h); x.globalAlpha = 1;
+    for(let i = 0; i < N; i++){ const t0 = i/N*0.8, g = Math.max(0, Math.min(1, (k - t0)/0.35)), bx = f.x + f.w*(i ? 0.05 + rr()*0.9 : 0.6), by = f.y + f.h*(i ? 0.05 + rr()*0.9 : 0.75), r = f.h*(0.12 + rr()*0.2)*g, dr = rr();
+      if(g <= 0) continue;
+      const gr = x.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, 'rgba(3,5,4,.97)'); gr.addColorStop(0.7, 'rgba(3,5,4,.9)'); gr.addColorStop(1, 'rgba(3,5,4,0)');
+      x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+      x.strokeStyle = 'rgba(3,5,4,.9)'; x.lineCap = 'round';
+      for(let d = 0; d < 3; d++){ const dx = bx + (rr() - 0.5)*r*1.2; x.lineWidth = f.h*0.012*(0.6 + rr()); x.beginPath(); x.moveTo(dx, by); x.lineTo(dx, by + r*0.6 + r*(0.4 + dr)*g); x.stroke(); } }
+    x.restore(); }
   function drawCams(x){
     if(G.dawn != null || G.dark > 0){ drawCamsOff(x); return; }
     const f = L.feed, c = CAMS[G.cam];
@@ -213253,7 +213264,7 @@ function secShiftGame(cfg, onDone){
       const r = lensFwd(xo, yo); return { x: f.x + r.u*f.w, y: f.y + r.v*f.h, k: r.k }; } : null;
     x.fillStyle = '#0c0f14'; x.fillRect(0, 0, W, H);
     x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
-    const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from) && !G.dead[G.cam];
+    const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from && q.kind !== 'prank') && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
@@ -213323,11 +213334,19 @@ function secShiftGame(cfg, onDone){
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
     if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
+    /* SPRAY-PAINTED (Sir, 2026-12-19: "i think they should spray paint them. thats part of their plan"): a pirate up at a camera sprays its
+       glass -- the can's mist at the bottom of the picture, the paint spreading over it as his patience runs out (a blob at a time, run
+       down in drips); the bot sent in time and the lens is wiped (the paint goes with him); too late and it stays, the camera blind */
+    if(!G.dead[G.cam]){ const pq = G.cast.find(q => endOf(q) === 'x' && q.lens === G.cam && q.kind === 'prank' && G.hour >= q.from);
+      if(pq){ const k = Math.min(1, (G.t - pq.at)/patience(pq)); lensPaint(x, f, k, G.cam*7919 + 13);
+        const nx = f.x + f.w*0.6, ny = f.y + f.h*0.8;   // (the mist off the nozzle)
+        for(let i = 0; i < 9; i++){ const a = -Math.PI/2 - 0.6 + Math.random()*1.2, d = Math.random()*f.h*0.25; secEll(x, nx + Math.cos(a)*d, ny + Math.sin(a)*d, f.h*(0.02 + 0.05*d/(f.h*0.25)), f.h*(0.02 + 0.05*d/(f.h*0.25)), 'rgba(200,240,205,' + (0.18*(1 - d/(f.h*0.25))).toFixed(3) + ')'); } } }
+    else if(G.paint && G.paint[G.cam]) lensPaint(x, f, 1, G.paint[G.cam].seed);
     x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
     x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
     const bar = (G.t*0.15 % 1)*f.h; x.fillStyle = 'rgba(200,255,210,.04)'; x.fillRect(f.x, f.y + bar, f.w, f.h*0.06);
     if(G.camT < 0.28){ x.globalAlpha = 1 - G.camT/0.28; x.fillStyle = '#9aa'; x.fillRect(f.x, f.y, f.w, f.h); for(let k = 0; k < 3; k++) x.drawImage(grain[k], f.x, f.y, f.w, f.h); x.globalAlpha = 1; }
-    if(G.dead[G.cam]) secNoSignal(x, f.x, f.y, f.w, f.h, G.t, grain);   // (wrecked: static over all of it)
+    if(G.dead[G.cam] && !(G.paint && G.paint[G.cam])) secNoSignal(x, f.x, f.y, f.w, f.h, G.t, grain);   // (wrecked: static over all of it; painted over, the paint)
     x.restore();
     x.strokeStyle = '#2c333f'; x.lineWidth = 8; x.strokeRect(f.x - 4, f.y - 4, f.w + 8, f.h + 8);
     x.font = '700 15px "Courier New",monospace'; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#d8f5de';
@@ -213470,10 +213489,11 @@ function secShiftGame(cfg, onDone){
 const NW_PAN = { X: 0.58, Y: 0.2 };
 const NW_LENS = { P: 1.6, B: 0.35, A: 0.6, KX: 0.5, TOP: -0.2 };
 const NW_SHIFT = {
-  title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 26,   // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
+  title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 18,   // (Sir, 2026-12-19: "maybe the mission is still to long": 18 s an hour, the night 2.4 min)
+    // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ["Ray's chair till 6 AM.",
           'Movement blinks a camera on the map. Red is trouble.',
-          'Critters go for the cameras: FLOODLIGHT them off. Four wrecked and you\'re blind.',
+          'The gang spray-paints cameras, critters knock them about: FLOODLIGHT a critter off. Four out and you\'re blind.',
           'The gang is after the porches\' parcels, and out to wreck the place: SEND the PATROL BOT.',
           'Not every blink is trouble. Hold FLOODLIGHT to light a camera up.'],
   won: "Shift's over.",
@@ -213525,22 +213545,25 @@ const NW_SHIFT = {
   /* routes: camera indices, then 'x' (a critter at the lens of the last camera on its way still working: clawing it) or 'p': the porch of
      the camera before it (a pirate at the parcels) */
   cast: [
-    { id: 'raccoon', kind: 'raccoon', from: 0, step: [7, 10], keen: [0.4, 0.07], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon tore it off the pole.',
+    /* (THE CRITTERS DIALLED BACK -- Sir, 2026-12-19: "all the critter stuff needs to be dialed back i like them but its too much": the
+       raccoon and the coyote the only ones at the cameras, later and slower to come; the possum only wanders, a decoy like the cat; the
+       gang's own job now -- they spray-paint the lenses) */
+    { id: 'raccoon', kind: 'raccoon', from: 1, step: [11, 15], keen: [0.3, 0.05], dwell: 7, giveUp: 2.2, flee: true, line: 'A raccoon tore it off the pole.',
       routes: [[4, 5, 6, 'x'], [3, 4, 7, 'x']] },
-    { id: 'possum', kind: 'possum', from: 1, step: [8, 11], keen: [0.35, 0.08], dwell: 7, giveUp: 2.2, flee: true, line: 'A possum chewed through the cable.',
-      routes: [[2, 3, 4, 'x'], [5, 6, 'x'], [1, 0, 'x']] },
-    { id: 'coyote', kind: 'coyote', from: 2, step: [4.5, 6.5], keen: [0.38, 0.06], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
+    { id: 'possum', kind: 'possum', decoy: true, from: 2, step: [9, 13], keen: [0.4, 0.03], dwell: 0, flee: true,
+      routes: [[2, 'o'], [5, 'o'], [1, 'o']] },
+    { id: 'coyote', kind: 'coyote', from: 4, step: [8, 11], keen: [0.3, 0.05], dwell: 5, giveUp: 2.5, flee: true, line: 'A coyote knocked it down.',
       routes: [[2, 3, 'x'], [4, 5, 6, 7, 'x']] },
-    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
-      steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask spray-painted it.',
+      steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [1, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
     { id: 'gull', kind: 'prank', mask: 'gull', from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
-      steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x'], [0, 'v'], [7, 'v'], [2, 'v']] }
+      steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x'], [0, 'x'], [4, 'x'], [0, 'v'], [7, 'v'], [2, 'v']] }
   ,
     /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat and a mule deer, both off at the floodlight
        (a flash spent: the deer was a bag on the wind until Sir, 2026-12-17, "no polastic bag"); never at a lens or a porch: 'o', off the feed */
-    { id: 'cat', kind: 'cat', decoy: true, from: 0, step: [5, 8], keen: [0.55, 0.03], dwell: 0, flee: true,
+    { id: 'cat', kind: 'cat', decoy: true, from: 0, step: [8, 12], keen: [0.45, 0.03], dwell: 0, flee: true,
       routes: [[1, 'o'], [3, 'o'], [6, 'o'], [8, 'o'], [9, 'o'], [2, 4, 'o'], [5, 7, 'o']] },
-    { id: 'deer', kind: 'deer', decoy: true, from: 2, step: [4, 7], keen: [0.5, 0.05], dwell: 0, flee: true,
+    { id: 'deer', kind: 'deer', decoy: true, from: 3, step: [8, 12], keen: [0.4, 0.04], dwell: 0, flee: true,
       routes: [[0, 'o'], [2, 'o'], [5, 'o'], [7, 'o'], [10, 'o'], [3, 4, 'o']] }
   ]
 };
