@@ -211069,7 +211069,7 @@ function secShiftGame(cfg, onDone){
   const panTo = (k, x, y) => { const Lm = panLim(k, L.feed), p = G.pan[k]; if(!Lm){ p.x = 0; p.y = 0; return; }
     p.x = Math.max(Math.min(Lm.x0, Lm.x1), Math.min(Math.max(Lm.x0, Lm.x1), x)); p.y = Math.max(Math.min(Lm.y0, Lm.y1), Math.min(Math.max(Lm.y0, Lm.y1), y)); };
   const isoDraw = (x, q, cx, cy, s, o, u) => {
-    if(lensMap){ const m = lensMap(cx, cy); if(!m) return; cx = m.x; cy = m.y; s *= m.k; if(u) u *= m.k; }   // (turned away from: not in the window)
+    if(lensMap && !o.mapped){ const m = lensMap(cx, cy); if(!m) return; cx = m.x; cy = m.y; s *= m.k; if(u) u *= m.k; }   // (turned away from: not in the window)
     if(q.kind === 'prank'){ SEC_CAST_DRAW.prank(x, cx, cy, s, Object.assign({ nv: true, mask: q.mask, t: G.t, iso: true }, o)); return; }
     const F = SEC_FLEE[q.kind], hd = ((o.hd == null ? 1 : o.hd) % 8 + 8) % 8, vx = isoV(hd)[0], dist = (o.ph || 0)/GAIT_PER_UNIT;
     /* (moving: side on the way it goes, at a walk (the dogs' diagonal pairs, its stride off the ground covered so the feet keep to it) or,
@@ -211634,10 +211634,26 @@ function secShiftGame(cfg, onDone){
       x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(a.x, a.y); for(let i = 1; i < 7; i++){ const u = i/7, o = (rr() - 0.5)*Math.min(26, Lh*0.25); x.lineTo(a.x + dx*u + nx*o, a.y + dy*u + ny*o); } x.lineTo(b.x, b.y); x.stroke(); }
     x.fillStyle = '#fff'; x.beginPath(); x.arc(a.x, a.y, 4, 0, 7); x.fill(); }
   /* the net: a square of mesh, cords and its weighted corners -- flying (k: open, 0 to 1), or down over him */
+  function netFly(x, cx, cy, R, k, t){ const rx = R*(0.3 + 0.7*k), ry = rx*0.55, sp = t*9;   // (in the air: opening as it flies, turning, its weights out at the rim)
+    x.save(); x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.clip(); x.strokeStyle = 'rgba(225,245,228,.85)'; x.lineWidth = 1.1;
+    for(let i = -6; i <= 6; i++){ const o = i/6; x.beginPath(); x.moveTo(cx - rx + o*rx*0.4, cy + o*ry*2 - ry); x.lineTo(cx + rx + o*rx*0.4, cy + o*ry*2 + ry*0.2); x.stroke();
+      x.beginPath(); x.moveTo(cx + o*rx*2 - rx*0.2, cy - ry); x.lineTo(cx + o*rx*2 + rx*0.2, cy + ry); x.stroke(); } x.restore();
+    x.strokeStyle = 'rgba(225,245,228,.9)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.stroke();
+    x.fillStyle = '#c9ccd2'; for(let q = 0; q < 4; q++){ const a = sp + q*Math.PI/2; x.beginPath(); x.arc(cx + Math.cos(a)*rx, cy + Math.sin(a)*ry, Math.max(2, R*0.07), 0, 7); x.fill(); } }
   function netDraw(x, cx, cy, w, h, k, al){ x.save(); x.globalAlpha = al == null ? 1 : al; x.strokeStyle = 'rgba(225,245,228,.85)'; x.lineWidth = 1.2;
     const n = 6; for(let i = 0; i <= n; i++){ const u = i/n - 0.5; x.beginPath(); x.moveTo(cx + u*w*k, cy - h/2*k); x.quadraticCurveTo(cx + u*w*k*1.1, cy, cx + u*w*k, cy + h/2*k); x.stroke();
       x.beginPath(); x.moveTo(cx - w/2*k, cy + u*h*k); x.quadraticCurveTo(cx, cy + u*h*k*1.1, cx + w/2*k, cy + u*h*k); x.stroke(); }
     x.fillStyle = '#c9ccd2'; for(const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ x.beginPath(); x.arc(cx + a*w/2*k, cy + b*h/2*k, Math.max(2, w*0.04), 0, 7); x.fill(); } x.restore(); }
+  /* the net down over him on the ground: a mound of mesh (two ways of cords, bulged over what's under it), its rim cord on the ground and the
+     weights round it; it heaves when he kicks */
+  function netBall(x, cx, cy, w, h, t){ const hv = Math.sin(t*3.1) > 0.7 ? Math.sin(t*40)*0.05 : 0, H = h*(1 + hv), my = cy - H*0.42;
+    x.save(); x.beginPath(); x.ellipse(cx, my, w/2, H*0.55, 0, 0, 7); x.clip();
+    x.strokeStyle = 'rgba(225,245,228,.6)'; x.lineWidth = Math.max(1, w*0.01); const n = 9, sp = Math.max(10, w/4.5);
+    for(let i = -n; i <= n; i++) for(const sg of [1, -1]){ x.beginPath(); for(let k = 0; k <= 12; k++){ const u = k/12 - 0.5, px = cx + i*sp*0.5 + sg*u*H*1.2, py = my + u*H*1.2;
+      const b = 1 - Math.pow((px - cx)/(w/2), 2); k ? x.lineTo(px, py - Math.max(0, b)*H*0.08) : x.moveTo(px, py); } x.stroke(); }
+    x.restore();
+    x.strokeStyle = 'rgba(225,245,228,.9)'; x.lineWidth = Math.max(1.4, w*0.02); x.beginPath(); x.ellipse(cx, cy - H*0.02, w*0.52, Math.max(3, w*0.12), 0, 0, Math.PI); x.stroke();   // (its rim cord, on the ground before him)
+    x.fillStyle = '#c9ccd2'; for(const a of [0.15, 0.85, 0.45]){ const ang = Math.PI*a; x.beginPath(); x.arc(cx + Math.cos(ang)*w*0.52, cy - H*0.02 + Math.sin(ang)*Math.max(3, w*0.12), Math.max(2, w*0.045), 0, 7); x.fill(); } }
   const runPath = (r, f) => { const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.pan = r.pan || Object.assign({}, G.pan[r.cam]); const B = !r.walk && G.bots.find(b => b.cam === r.cam && (b.inP || (b.ctl && b.ctl.p))); r.path = pathOf(r.cam, f, [r.x, r.y], edgeOf(r.cam, f, [r.x, r.y], r.pan, B ? (B.ctl && B.ctl.p ? B.ctl.p : B.inP[0]) : null)); } return r.path; };
   /* k of the way along pts (by its length on the feed): the point and the heading there */
   const polyAt = (pts, k, f) => { const L = []; let tot = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot((pts[i][0] - pts[i - 1][0])*f.w, (pts[i][1] - pts[i - 1][1])*f.h); L.push(l); tot += l; }
@@ -211702,7 +211718,7 @@ function secShiftGame(cfg, onDone){
           if(Math.random() < 0.6){ x.strokeStyle = 'rgba(255,248,176,' + fa + ')'; x.lineWidth = 1.5; const sx0 = cx + sb2*0.3, sy0 = cy - sb2*0.25; x.beginPath(); for(let i = 0; i < 3; i++){ const a = Math.random()*6.3; x.moveTo(sx0, sy0); x.lineTo(sx0 + Math.cos(a)*sb2*0.2, sy0 + Math.sin(a)*sb2*0.2); } x.stroke(); }
           return; }
         x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
-        if(C) C.scr = { x: cx, y: cy, h: sb2 };   // (where it is on the screen: the zap's arc, the net's launch)
+        if(C){ C.scr = { x: cx, y: cy, h: sb2 }; C.spNow = P; C.hdNow = hd; }   // (where it is on the screen: the zap's arc, the net's launch)
         if(u > A - 0.3 && outK < 1){ const on = Math.floor(G.t*6) % 2, ty = cy - pic.ay*k*1.02, sx = cx + (on ? 1 : -1)*pic.w*k*0.12;
           const gg = x.createRadialGradient(sx, ty, 0, sx, ty, sb*0.45); gg.addColorStop(0, 'rgba(225,255,230,.75)'); gg.addColorStop(0.15, 'rgba(225,255,230,.4)'); gg.addColorStop(1, 'rgba(225,255,230,0)');
           x.fillStyle = gg; x.fillRect(sx - sb*0.5, ty - sb*0.5, sb, sb);
@@ -211718,7 +211734,7 @@ function secShiftGame(cfg, onDone){
         if(C && C.net && C.scr){ const N = C.net, r = N.r, to = r.sp || N.to || C.p, k = Math.min(1, (G.t - N.t0)/DRV.netT);
           if(!N.done || G.t - N.done < 1.5){ const sc = to && (lensMap ? lensMap(f.x + f.w*to[0], f.y + f.h*to[1]) : { x: f.x + f.w*to[0], y: f.y + f.h*to[1], k: 1 });
             if(sc && !N.done){ const s2 = (r.s || 0.3)*f.h*sc.k, ax = C.scr.x, ay = C.scr.y - C.scr.h*0.6, bx = sc.x, by = sc.y - s2*0.5, mx = ax + (bx - ax)*k, my = ay + (by - ay)*k - Math.sin(k*Math.PI)*s2*0.6;
-              act([to[0], to[1] + 0.001], 0, () => netDraw(x, mx, my, s2*0.8, s2*0.8, 0.25 + 0.75*k), false); } } } } }
+              act([to[0], to[1] + 0.001], 0, () => netFly(x, mx, my, s2*0.5, k, G.t), false); } } } } }
     else if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
         act([1.15 - 0.4*ease(inK) + 0.5*ease(outK), 0.9], sb, () => { patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
@@ -211727,17 +211743,31 @@ function secShiftGame(cfg, onDone){
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
        dust kicked up behind, gone off the feed's edge */
-    G.runs = G.runs.filter(r => r.netted ? G.t - r.netted < 3.5 : G.t - r.t0 < (r.walk ? 9 : 6));
+    G.runs = G.runs.filter(r => r.netted ? G.bots.some(b => b.cam === r.cam && b.ctl && b.ctl.p) || G.t - r.netted < 3.5 : G.t - r.t0 < (r.walk ? 9 : 6));   // (netted: there till the bot takes him off)
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
-        if(r.netted){ const np = r.np, sc = () => lensMap ? lensMap(f.x + f.w*np[0], f.y + f.h*np[1]) : { x: f.x + f.w*np[0], y: f.y + f.h*np[1], k: 1 };   // (netted: down in it, struggling)
-          act(np, s, () => { const wg = Math.sin(G.t*18)*0.03; isoDraw(x, r, f.x + f.w*(np[0] + wg*0.02), f.y + f.h*np[1], s, { lit, hd: 1, close: true }, u); const m = sc(); if(m) netDraw(x, m.x, m.y - s*m.k*0.48, s*m.k*0.85, s*m.k*1.05, 1); }, true); continue; }
+        if(r.netted){ /* (NETTED -- Sir, 2026-12-19: "when we net them they should go down and be balled up on the ground"): a stagger as it
+             wraps him, down on his side, then curled up under it on the ground, kicking now and then; dragged off behind the bot when it goes */
+          const B = G.bots.find(b => b.cam === r.cam && b.ctl && b.ctl.p), C = B && B.ctl;
+          if(C && C.end && !C.down && C.spNow){ const hv = isoV(C.hdNow || 1), hl = Math.hypot(hv[0], hv[1]) || 1, tg = [C.spNow[0] - hv[0]/hl*0.075, C.spNow[1] - hv[1]/hl*0.075*f.w/f.h];
+            r.np = [r.np[0] + (tg[0] - r.np[0])*0.18, r.np[1] + (tg[1] - r.np[1])*0.18]; }
+          const np = r.np, k = G.t - r.netted, way = isoV(r.hd || 2)[0] < 0 ? -1 : 1;
+          act(np, s, () => { const m = lensMap ? lensMap(f.x + f.w*np[0], f.y + f.h*np[1]) : { x: f.x + f.w*np[0], y: f.y + f.h*np[1], k: 1 }; if(!m) return; const S = s*m.k;
+            const fall = k < 0.22 ? 0.25*k/0.22 : Math.min(1.5, 0.25 + 1.25*Math.pow(Math.min(1, (k - 0.22)/0.38), 2)), ball = Math.min(1, Math.max(0, (k - 0.5)/0.5)),
+              kick = k > 1 && Math.sin(k*3.1) > 0.7 ? Math.sin(k*40)*0.06 : 0;
+            secEll(x, m.x + way*S*0.22*ball, m.y, S*(0.18 + 0.32*ball), S*0.07, 'rgba(0,0,0,.3)');
+            x.save(); x.translate(m.x, m.y); x.rotate(way*(fall + kick)); x.scale(1 + 0.7*ball, 1 - 0.45*ball);   // (down on his side, curled: knees to his chest -- shorter and fuller)
+            isoDraw(x, r, 0, 0, S, { lit, hd: ball > 0.3 ? 1 : r.hd || 2, mv: false, mapped: true }, u ? u*m.k : u); x.restore();
+            /* (the net over him as he lies: round his body wherever it is in its fall -- its middle half way along him, as wide and tall as he is) */
+            const th = way*(fall + kick), Lb = S*(1 - 0.45*ball), Tb = S*0.3*(1 + 0.7*ball), mx = m.x + Math.sin(th)*Lb*0.5, wN = Tb + Lb*Math.abs(Math.sin(th)), hN = Tb + Lb*Math.abs(Math.cos(th));
+            if(k < 0.22) netDraw(x, m.x, m.y - S*0.5, S*0.9*(1.25 - k), S*1.05*(1.25 - k), 1, 1);   // (the net closing round him)
+            else netBall(x, mx, m.y, wN, hN, k); }, true); continue; }
         if(t < 0){ r.sp = [r.x, r.y]; act([r.x, r.y], s, () => isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u), true); continue; }
         /* (off round what's solid, to the street beyond the nearer side: pathOf) */
-        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done){ r.sp = null; continue; } r.sp = w.sp;
+        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done){ r.sp = null; continue; } r.sp = w.sp; r.hd = w.hd;
         const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
         act(w.sp, s, () => isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u), true); continue; }
