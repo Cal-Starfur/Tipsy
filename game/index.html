@@ -142084,13 +142084,13 @@ function houseCanopy(fn){
         poly([P(la - 6, lb - 8, 81.5), P(la + 6, lb - 8, 86.5), P(la + 6, lb + 8, 86.5), P(la - 6, lb + 8, 81.5)], linen); } }); }
 
     /* ---- THE PEWS: oak, nine rows a side facing west to the altar, the aisle between, a side aisle along each wall. Each runs north-south,
-       built in runs (runPiece alongB, W28): back to front, its far end, its back (west), the seat, its near end ---- */
+       built in runs (runPiece alongB, W28): back to front, its far end, the seat, its back (east, behind whoever sits facing the altar), its near end ---- */
     for(let r = 0; r < 9; r++){ const pa = 250 + r*55;
       for(const [B0, B1] of [[90, DA - 60], [DA + 60, D - 90]]){
         runPiece(items, pa - 4, pa + 22, B0, B1, 48, (s0, s1) => [solid(pa - 4, pa + 22, s0, s1, 46, 'pew')], () => {
           box(pa - 4, pa + 22, B0, B0 + 3, 0, 48, wood, woodF, woodS);
-          box(pa - 4, pa, B0 + 3, B1 - 3, 8, 46, wood, woodF, woodS);
-          box(pa, pa + 20, B0 + 3, B1 - 3, 16, 20, wood, woodF, woodS); F(pa + 2, pa + 18, 4, 16, woodS, null, 0, B1 - 3.2);
+          box(pa - 4, pa + 18, B0 + 3, B1 - 3, 16, 20, wood, woodF, woodS); F(pa - 2, pa + 16, 4, 16, woodS, null, 0, B1 - 3.2);
+          box(pa + 18, pa + 22, B0 + 3, B1 - 3, 8, 46, wood, woodF, woodS);
           box(pa - 4, pa + 22, B1 - 3, B1, 0, 48, wood, woodF, woodS);
         }, { alongB: true }); } }
 
