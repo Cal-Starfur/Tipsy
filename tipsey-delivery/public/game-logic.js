@@ -211903,8 +211903,9 @@ function nwDayGuardPrep(){
           const UI = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = Object.assign({}, L.hair, { style: 'buzz' });   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
           const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
           const iso = [], ISO_K = 1.3;   // (heading h: the way he walks, h*45 degrees round from the world's +x; the hull's turn is that less 90)
+          const tries = [];   // (a shot that came back empty is taken again, up to three times: one lost frame cost a mask all its turned pictures)
           const isoRun = n => { if(n < 72){ const h = Math.floor(n/9), k = n % 9, th = h*Math.PI/4 - Math.PI/2;
-              shot(0, k > 0, img => { iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
+              shot(0, k > 0, img => { if(!nwIsoCut(img, D) && (tries[n] = (tries[n] || 0) + 1) < 3){ isoRun(n); return; } iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
@@ -211975,7 +211976,11 @@ function nwPirateIso(mk, shots, D, K){
   if(!SEC_PIRATE_PIC[mk]) return;
   const prep = img => nwIsoCut(img, D), dirs = [];
   for(let hd = 0; hd < 8; hd++){ const st = prep(shots[hd*9]), walk = []; for(let k = 1; k < 9; k++){ const f = prep(shots[hd*9 + k]); if(f) walk.push(f); }
-    if(!st) return; dirs.push({ stand: st, walk: walk.length ? walk : [st] }); }
+    dirs.push(st || walk.length ? { stand: st || walk[0], walk: walk.length ? walk : [st] } : null); }
+  /* (a way still missing takes its nearest neighbour's pictures, never the old stand-in face on) */
+  if(!dirs.some(Boolean)) return;
+  for(let hd = 0; hd < 8; hd++) if(!dirs[hd]) for(let d = 1; d < 8; d++){ const n = dirs[(hd + d) % 8] || dirs[(hd + 8 - d) % 8]; if(n){ dirs[hd] = n; break; } }
+  if(!dirs[1]) return;
   SEC_PIRATE_PIC[mk].iso = { dirs, standH: dirs[1].stand.ay, K };   // (heading 1: toward the eye; its height from the feet up)
 }
 /* the night guard, while the story has him: where he is (world), and the same point in his room's frame for the kit */
