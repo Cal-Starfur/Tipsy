@@ -63326,7 +63326,8 @@ function parkFenceSolid(PF, x, y, R){
 const GC = { name: "Gantry Cemetery",
   chapel: { hl: 230, hw: 140, wall: 150, ridge: 290, stone: 0xb8b1a3, trim: 0x8e877a, roof: 0x3a3f44, door: 0x4a3426, glass: 0x4f5f6b },
   lych: { in: 76, hu: 46, hd: 92, post: 112, ridge: 196, wood: 0x5a4030, roof: 0x3a3f44 },
-  stones: { du: 132, dv: 92, edge: 100, walk: 44, chapel: 120, lych: 190, tree: 80, gap: 0.14, seed: 0x6a7c },
+  border: { in: 74, step: 250, end: 110, col: [0x4d6e3c, 0x587a40, 0x45663a] },
+  stones: { du: 132, dv: 92, edge: 160, walk: 44, chapel: 120, lych: 190, tree: 80, gap: 0.14, seed: 0x6a7c },
   trees: { lych: [150, 120], chapel: [230, 112], n: 7 }, walk: { front: 96 },
   stoneA: 0x9a9a92, stoneB: 0x86867e };
 /* ITS FRAME AND WALKS (pure: the ground pass lays the walks from it, before any piece asks gcPlan): u out of the side it faces, square to
@@ -63381,6 +63382,16 @@ function gcPlan(){
   const T = GC.trees, uv = (a, b, o) => ({ x: (o ? o.x : b0x) + ux*a - uy*b, y: (o ? o.y : b0y) + uy*a + ux*b }), b0x = b.cx, b0y = b.cy;
   const trees = [uv(-T.lych[0], -T.lych[1], lych), uv(-T.lych[0], T.lych[1], lych), uv(C.hl + T.chapel[0], -T.chapel[1]), uv(C.hl + T.chapel[0], T.chapel[1])]
     .filter(q => inB(q.x, q.y) && edgeD(q.x, q.y) > 60 && walkD(q.x, q.y) > PARK_PATH.hw + 30).map(q => Object.assign(q, { h: 0.85 }));
+  /* shade trees round the border, just inside the railing (Sir, 2026-12-19: "lets do treats around the boarder"): along each side, spaced
+     evenly, clear of the corners, the walk and the gate */
+  { const Bd = GC.border, rb = mulberry32(S.seed ^ 0x51ed);
+    for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if(L < 2*Bd.end) continue;
+      const dx = (q[0] - p[0])/L, dy = (q[1] - p[1])/L; let nx = -dy, ny = dx;
+      if(!inB((p[0] + q[0])/2 + nx*Bd.in, (p[1] + q[1])/2 + ny*Bd.in)){ nx = -nx; ny = -ny; }
+      const n = Math.max(1, Math.round((L - 2*Bd.end)/Bd.step));
+      for(let i = 0; i <= n; i++){ const t = Bd.end + (L - 2*Bd.end)*i/n, x = p[0] + dx*t + nx*Bd.in, y = p[1] + dy*t + ny*Bd.in;
+        if(!inB(x, y) || edgeD(x, y) < Bd.in - 6 || walkD(x, y) < PARK_PATH.hw + 70 || Math.hypot(x - lych.x, y - lych.y) < 220 || trees.some(o => Math.hypot(o.x - x, o.y - y) < 160)) continue;
+        trees.push({ x, y, h: 0.95 + rb()*0.25, shade: true, col: Bd.col[Math.floor(rb()*Bd.col.length)], seed: (S.seed*31 + trees.length*977) >>> 0 }); } } }
   const R0 = Math.hypot(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1])/2 + 200;
   for(let i = -Math.ceil(R0/S.du); i <= Math.ceil(R0/S.du); i++) for(let j = -Math.ceil(R0/S.dv); j <= Math.ceil(R0/S.dv); j++){
     const ua = i*S.du, va = j*S.dv, x = b.cx + ux*ua - uy*va, y = b.cy + uy*ua + ux*va, k = r(), kd = Math.floor(r()*5), jt = r();
@@ -63452,8 +63463,8 @@ function gcQueue(scene, vq){
   parkFenceQueue(scene, vq, Q.PF, "gc|pf");
   for(const o of Q.stones){ if(!scene.visWorldPt(o.x, o.y, 60, 120)) continue;
     vq.push({ depth: o.x + o.y, fn: g => scene.bcDraw(g, "gc|st|" + o.n, o.x, o.y, gb => gcStoneDraw(scene, gb, Q, o)) }); }
-  Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 80, 340)) return;
-    vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "gc|cy|" + i, t.x, t.y, gb => scene.drawItalianCypress(gb, t)) }); });
+  Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 380)) return;
+    vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "gc|cy|" + i, t.x, t.y, gb => t.shade ? scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null) : scene.drawItalianCypress(gb, t)) }); });
   if(scene.visWorldPt(Q.x, Q.y, 420, 420)){ const dr = gb => gcChapelDraw(scene, gb, Q);
     vq.push({ depth: scene.lmDepth(Q.x + Q.y, Q.chIt, dr), fn: g => scene.bcDraw(g, "gc|chapel", Q.x, Q.y, dr) }); }
   if(scene.visWorldPt(Q.lych.x, Q.lych.y, 220, 260)){ const dr = gb => gcLychDraw(scene, gb, Q);
