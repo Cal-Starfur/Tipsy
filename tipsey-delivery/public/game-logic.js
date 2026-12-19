@@ -5487,7 +5487,7 @@ const FLEET_CTRL = {
       else { const k = (mag - D.dead)/(1 - D.dead)/mag; sx *= k; sy *= k; mag = Math.min(1, Math.hypot(sx, sy)); }
       const _gf = owGeofenceTick(scene, ow, D, dt);
       if(_gf) mag = _gf.mag;
-      const w = _gf ? _gf.w : owScreenToWorld(sx, sy), wl = Math.hypot(w.x, w.y) || 1;
+      const w = _gf ? _gf.w : pkTurnStick(scene, owScreenToWorld(sx, sy)), wl = Math.hypot(w.x, w.y) || 1;
       /* the stick asks a velocity; it eases to it (a hover), and let go it comes to a stop and hangs there */
       const _lhB = typeof lhFlyBoost === "function" ? lhFlyBoost(scene, ow) : 1;         // (the Lighthouse Run's long legs: flown faster while far from where it is sent)
       let tvx = mag > 0 ? w.x/wl*mag*D.vMax*_lhB : 0, tvy = mag > 0 ? w.y/wl*mag*D.vMax*_lhB : 0;
@@ -5602,7 +5602,7 @@ const FLEET_CTRL = {
       else { const kk = (mag - D.dead)/(1 - D.dead)/mag; sx *= kk; sy *= kk; mag = Math.min(1, Math.hypot(sx, sy)); }
       const _gf = owGeofenceTick(scene, ow, D, dt);
       if(_gf) mag = _gf.mag;
-      const w = _gf ? _gf.w : owScreenToWorld(sx, sy);
+      const w = _gf ? _gf.w : pkTurnStick(scene, owScreenToWorld(sx, sy));
       const hx = Math.cos(ow.yaw), hy = Math.sin(ow.yaw), nx = -hy, ny = hx;
       let vf = bs.vx*hx + bs.vy*hy, vl = bs.vx*nx + bs.vy*ny;
       const vMax = D.vMax, err = mag > 0 ? owWrapAngle(Math.atan2(w.y, w.x) - ow.yaw) : 0, ae = Math.abs(err);
@@ -10887,7 +10887,7 @@ function owStep(scene, dt){
   derbyTick(scene, ow);                                                     // TIDEWATER GREEN: the soapbox race starts when he comes in (DERBY_RACE)
   const _gf = owGeofenceTick(scene, ow, D, dt) || gothAutoTick(scene, ow, dt);   // (and Luna's mission's autopilot: GOTH)
   if(_gf) mag = _gf.mag;
-  const w = _gf ? _gf.w : owScreenToWorld(sx, sy);
+  const w = _gf ? _gf.w : pkTurnStick(scene, owScreenToWorld(sx, sy));
   const wantYaw = mag > 0 ? Math.atan2(w.y, w.x) : ow.yaw;
 
   /* RAW error against the requested heading, measured nose-forward. This
@@ -23326,8 +23326,14 @@ function pocketHandOff(scene, pk, door, enter){
      south of the doorway -- the estate's hall, out past its own front wall) */
   const rz = (sh && sh.rise) || 0;
   let nx, ny;
+  /* (A TURNED ROOM, PK_TURN: the street's point turned back into the room's straight frame going in, and the room's turned out onto the
+     street coming out -- he, his heading and the camera with it, so nothing on the screen moves but him) */
+  const T = sh.turn || null;
+  let tx = 0, ty = 0;
   if(enter){
-    nx = ow.px - sh.dx - rz; ny = ow.py - sh.dy - rz;
+    const q = T ? pkTurnPt(T, ow.px, ow.py, true) : { x: ow.px, y: ow.py };
+    nx = q.x - sh.dx - rz; ny = q.y - sh.dy - rz; tx = nx; ty = ny;
+    if(T) ow.yaw -= T.th;
     /* just inside its wall -- unless the room runs on out past it (door.keep: the hospital's aprons): then where he is,
        so the street holds still round him as he crosses (Sir, 2026-10-26: "the outside world isn't kept from exterior
        to interior" -- held 70 in, he jumped and the street with him), the way out a step past the way in (its out) */
@@ -23349,6 +23355,8 @@ function pocketHandOff(scene, pk, door, enter){
     if(anch) MALL_SHELL.room = room;
     const d = pocketOutsideDoor(pk, door);
     nx = ow.px + sh.dx + rz; ny = ow.py + sh.dy + rz;
+    if(T){ const q = pkTurnPt(T, nx, ny); nx = q.x; ny = q.y; ow.yaw += T.th; }
+    tx = nx; ty = ny;
     if(d){ const pr = (nx - d.x)*d.ox + (ny - d.y)*d.oy, want = door.clear != null ? door.clear : -30;   // just clear of the glass (BF + 40), or of the ballroom's wall (door.clear)
            if(pr < want){ nx += d.ox*(want - pr); ny += d.oy*(want - pr); } }
     door._rest = true;
@@ -23356,7 +23364,11 @@ function pocketHandOff(scene, pk, door, enter){
   }
   /* the camera by the offset alone, not by his step through the doorway:
      the street holds still on the screen and he moves through the door */
-  const cx = enter ? -sh.dx - rz : sh.dx + rz, cy = enter ? -sh.dy - rz : sh.dy + rz;
+  /* (a turned room: the camera by his own step between the frames -- and the bend at his street place, which the room's frame takes in
+     drawWorld and the street's camera carries) */
+  let bx = 0, by = 0;
+  if(T && BEND.on){ const sx = enter ? ow.px : tx, sy = enter ? ow.py : ty, q = bendXY(sx, sy); bx = (q.x - sx)*(enter ? -1 : 1); by = (q.y - sy)*(enter ? -1 : 1); }
+  const cx = T ? tx - ow.px + bx : enter ? -sh.dx - rz : sh.dx + rz, cy = T ? ty - ow.py + by : enter ? -sh.dy - rz : sh.dy + rz;
   ow.px = nx; ow.py = ny;
   ow.sfcCommit = null; ow.solidOn = new Set(); ow.flatOn = new Set(); ow.inContact = false;
   scene.botX = nx; scene.botY = ny; scene.camX += cx; scene.camY += cy;
@@ -30366,6 +30378,24 @@ let MALL_VIEW = null, MALL_SHELL_CUT = false;
    pk.hides, the hood shop's LIB entry left out over it (the room stands
    there); pk.h its walls' height, for the night's cut */
 let POCKET_VIEW = null;
+/* A TURNED ROOM (Sir, 2026-12-19, Gantry Cemetery's chapel: "Teach kit turned rooms"): the room stays straight underneath -- its floor,
+   walls, people, his driving, all in its own square frame, as every walk-in's -- and is turned only where it is drawn, as the bend is:
+   while it is drawn (he is in it, or its shell is fading back round it) every point W projects inside its box round the pivot is turned
+   th about it first, and he is turned whole (_turnAll, drawRobot: about himself, drawn in the room's own frame, inRoomCoords); the camera follows his turned place, the stick is turned back (-th), the
+   hand-off at its door crosses by the turn as well as the offset. walkinDefine's spec.turn; the building's own exterior is drawn straight in
+   that box while the turn is on (so it is turned with the room), at its true angle otherwise. The ground pass is never turned */
+const PK_TURN = { on: null };
+function pkTurnPt(T, x, y, inv){ const rx = x - T.px, ry = y - T.py, s = inv ? -T.s : T.s; return { x: T.px + T.c*rx - s*ry, y: T.py + s*rx + T.c*ry }; }
+function pkTurnNow(scene){
+  for(const pk of POCKETS){ if(!pk.turned) continue; const v = pk.view && pk.view(); if(!v || !v.turn) continue;
+    if((POCKET_VIEW && POCKET_VIEW.pk === pk) || (!scene._inside && pocketShellK(scene, pk) < 1)) return v.turn; }
+  return null;
+}
+/* the stick in a turned room: what it names on the screen, turned back into the room's frame */
+function pkTurnStick(scene, w){
+  const pk = scene && scene._inside, v = pk && pk.turned && pk.view && pk.view(), T = v && v.turn;
+  return T ? { x: T.c*w.x + T.s*w.y, y: -T.s*w.x + T.c*w.y } : w;
+}
 /* ITS SHELL FADES, AS THE MALL'S (Sir, 2026-10-23, the ballroom's front:
    "we didnt get the fade that we have with the mall"): a building whose room
    stands in it (pk.hides) went in one frame. Now its shell pieces are eased
@@ -32344,7 +32374,9 @@ function walkinDefine(spec){
   plan.apron = spec.apron != null ? spec.apron : plan.out;
   const meas = () => {
     if(plan._view) return plan._view;
-    const L = landmarkLabWorld(spec.from);
+    /* (spec.frame: a building drawn by hand, not a LIB landmark -- Gantry Cemetery's chapel: L(a, b) to the world, its lab the room's
+       frame laid straight round the building's middle; with spec.turn the room is TURNED there, PK_TURN) */
+    const L = spec.frame ? spec.frame() : landmarkLabWorld(spec.from);
     if(!L) return null;
     const [a0, a1, b0, b1] = spec.lab, cs = [L(a0, b0), L(a1, b0), L(a1, b1), L(a0, b1)];
     const x0 = Math.min(...cs.map(q => q.x)), x1 = Math.max(...cs.map(q => q.x)), y0 = Math.min(...cs.map(q => q.y)), y1 = Math.max(...cs.map(q => q.y));
@@ -32374,12 +32406,18 @@ function walkinDefine(spec){
     /* (spec.rise: the building stands that high over z 0 -- the security post's graded lawn. The room is drawn at z 0, so it is
        moved up the screen by the same: a step of -rise on both axes lifts it rise*K and leaves x alone, the iso's own algebra) */
     const rz = spec.rise || 0;
-    return (plan._view = { dx: x0 - spec.x0 - rz, dy: y0 - spec.y0 - rz, rise: rz });
+    /* (spec.turn: A TURNED ROOM -- { th, px, py, box: [a0, a1, b0, b1] }: the room laid straight about (px, py), turned th there where it is
+       drawn, PK_TURN; box, round the pivot, what is turned with it: its floor, walls and doorway) */
+    const T = spec.turn ? spec.turn() : null;
+    if(spec.turn && !T) return null;
+    const turn = T ? { th: T.th, c: Math.cos(T.th), s: Math.sin(T.th), px: T.px, py: T.py, x0: T.px + T.box[0], x1: T.px + T.box[1], y0: T.py + T.box[2], y1: T.py + T.box[3] } : undefined;
+    return (plan._view = { dx: x0 - spec.x0 - rz, dy: y0 - spec.y0 - rz, rise: rz, turn });
   };
   plan.view = meas;
   const pk = { name: spec.name, from: spec.from, x0: spec.x0, y0: spec.y0, get w(){ meas(); return plan.W || 1; }, get d(){ meas(); return plan.D || 1; },
     h: plan.H, out: plan.out, view: meas, hides: spec.from, walkin: true, street: spec.street, openings: () => (meas(), plan.openings || null),
     late: spec.late,                                                             // (kept open for a story: walkinOpenNow)
+    turned: !!spec.turn,                                                         // (a turned room: PK_TURN)
     lowH: spec.LH || 66,                                                         // (its near walls' height: a sliding pair's half door from inside, slidePairQ)
     get notch(){ meas(); return plan.notch || null; },                              // (an L-shaped room's corner out, W27)
     get notchSE(){ meas(); return plan.notchSE || null; },                          // (its south-east corner out too: spec.notchSE)
@@ -32391,7 +32429,9 @@ function walkinDefine(spec){
       get half(){ meas(); return plan.door ? plan.door.half : 80; },
       get spawn(){ meas(); const d = plan.door; if(!d) return [0, 0]; return d.side === 's' ? [d.at, plan.D - 120] : d.side === 'n' ? [d.at, 120] : d.side === 'e' ? [plan.W - 120, d.at] : [120, d.at]; },
       get yaw(){ meas(); const d = plan.door; return !d || d.side === 's' ? -Math.PI/2 : d.side === 'n' ? Math.PI/2 : d.side === 'e' ? Math.PI : 0; },
-      world: () => { meas(); const d = plan.door; return d ? { x: d.x, y: d.y, ox: d.ox, oy: d.oy } : undefined; },
+      world: () => { const v = meas(), d = plan.door; if(!d) return undefined; const T = v && v.turn;   // (a turned room's: turned with it, PK_TURN)
+        if(T){ const q = pkTurnPt(T, d.x, d.y); return { x: q.x, y: q.y, ox: T.c*d.ox - T.s*d.oy, oy: T.s*d.ox + T.c*d.oy }; }
+        return { x: d.x, y: d.y, ox: d.ox, oy: d.oy }; },
       out: (a, b) => { meas(); const d = plan.door; if(!d) return false; const o = plan.out + 15, w = d.half + 40;
         return d.side === 's' ? b > plan.D + o && Math.abs(a - d.at) < w : d.side === 'n' ? b < -o && Math.abs(a - d.at) < w : d.side === 'e' ? a > plan.W + o && Math.abs(b - d.at) < w : a < -o && Math.abs(b - d.at) < w; } }] };
   POCKETS.push(pk);
@@ -61558,7 +61598,7 @@ function parkFenceSolid(PF, x, y, R){
    chapel of rest on the middle where the walks meet with its door to the gate, and rows of headstones square to the chapel, kept off
    the walks, the railing and the chapel. Each piece cached (bcDraw); the chapel and the gate sorted round him (lmDepth). */
 const GC = { name: "Gantry Cemetery",
-  chapel: { hl: 230, hw: 140, wall: 150, ridge: 290, stone: 0xb8b1a3, trim: 0x8e877a, roof: 0x3a3f44, door: 0x4a3426, glass: 0x4f5f6b },
+  chapel: { hl: 250, hw: 160, wall: 160, ridge: 310, dh: 56, dz: 140, stone: 0xb8b1a3, trim: 0x8e877a, roof: 0x3a3f44, door: 0x4a3426, glass: 0x4f5f6b },
   lych: { in: 76, hu: 46, hd: 92, post: 112, ridge: 196, wood: 0x5a4030, roof: 0x3a3f44 },
   border: { in: 74, step: 250, end: 110, col: [0x4d6e3c, 0x587a40, 0x45663a] },
   stones: { du: 132, dv: 92, edge: 160, walk: 44, chapel: 120, lych: 190, tree: 80, gap: 0.14, seed: 0x6a7c },
@@ -61662,8 +61702,9 @@ function gcChapelDraw(scene, gb, Q){
   /* lancet windows on the long side the eye sees, the door in the gable to the gate (if it is seen) */
   const sv = (-uy + ux) > 0 ? 1 : -1, lancet = (a0, a1, b0, b1, z0, z1, col) => scene.quadOn(gb, [c(a0, b0, z0), c(a1, b1, z0), c(a1, b1, z1), c((a0 + a1)/2, (b0 + b1)/2, z1 + 16), c(a0, b0, z1)], col);
   for(const a of [-140, -50, 40, 130]) lancet(a - 13, a + 13, sv*(C.hw + 1), sv*(C.hw + 1), 52, 116, C.glass);
-  if(ux + uy > 0){ lancet(C.hl + 1, C.hl + 1, -30, 30, 12, 104, C.door); lancet(C.hl + 1, C.hl + 1, -36, -30, 12, 104, C.trim); lancet(C.hl + 1, C.hl + 1, 30, 36, 12, 104, C.trim);
-    const o = c(C.hl + 1, 0, 196); gb.fillStyle(C.glass, 1); gb.fillCircle(o.x, o.y, 15*scene.K); }
+  /* (its doorway open, the doors stood back inside: dark in the arch, the way in -- GCH_IN) */
+  if(ux + uy > 0){ lancet(C.hl + 1, C.hl + 1, -C.dh, C.dh, 0, C.dz - 22, 0x1d1a17); lancet(C.hl + 1, C.hl + 1, -C.dh - 7, -C.dh, 0, C.dz - 22, C.trim); lancet(C.hl + 1, C.hl + 1, C.dh, C.dh + 7, 0, C.dz - 22, C.trim);
+    const o = c(C.hl + 1, 0, 214); gb.fillStyle(C.glass, 1); gb.fillCircle(o.x, o.y, 15*scene.K); }
   gcRoof(scene, gb, x, y, ux, uy, C.hl + 14, C.hw + 20, C.wall - 6, C.ridge, C.roof, C.stone, C.hl + 0.5, C.hw);
   /* the bell-cote on the front gable, a cross on it */
   const bx = x + ux*(C.hl - 16), by = y + uy*(C.hl - 16);
@@ -61691,7 +61732,7 @@ function gcStoneDraw(scene, gb, Q, o){
   else gcBox(scene, gb, o.x, o.y, ux, uy, 7, 22, 0, 36, c);
 }
 function gcQueue(scene, vq){
-  if(scene._inside) return;
+  if(scene._inside && !POCKET_VIEW) return;                                     // (in a room off the map; in one on the street's lines, its chapel's own, the yard round it)
   const Q = gcPlan(); if(!Q) return;
   if(!scene.visWorldPt(Q.x, Q.y, 2400, 2400)) return;
   parkFenceQueue(scene, vq, Q.PF, "gc|pf");
@@ -61699,8 +61740,11 @@ function gcQueue(scene, vq){
     vq.push({ depth: o.x + o.y, fn: g => scene.bcDraw(g, "gc|st|" + o.n, o.x, o.y, gb => gcStoneDraw(scene, gb, Q, o)) }); }
   Q.trees.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 380)) return;
     vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "gc|cy|" + i, t.x, t.y, gb => t.shade ? scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null) : scene.drawItalianCypress(gb, t)) }); });
-  if(scene.visWorldPt(Q.x, Q.y, 420, 420)){ const dr = gb => gcChapelDraw(scene, gb, Q);
-    vq.push({ depth: scene.lmDepth(Q.x + Q.y, Q.chIt, dr), fn: g => scene.bcDraw(g, "gc|chapel", Q.x, Q.y, dr) }); }
+  /* THE CHAPEL: its shell fades round him going in (pocketShellK, as every walk-in's); while its room is turned into place (PK_TURN) it is
+     drawn straight in the room's frame and turned with it */
+  const pk = gchPocket(), sk = pk ? pocketShellK(scene, pk) : 1, tn = !!(PK_TURN.on && pk && pk.view() && PK_TURN.on === pk.view().turn);
+  if(sk > 0.002 && scene.visWorldPt(Q.x, Q.y, 420, 420)){ const Qd = tn ? { ux: 1, uy: 0, x: Q.x, y: Q.y } : Q, dr = gb => gcChapelDraw(scene, gb, Qd), key = tn ? "gc|chapel|t" : "gc|chapel";
+    vq.push({ depth: scene.lmDepth(Q.x + Q.y, tn ? (Q.chItT || (Q.chItT = {})) : Q.chIt, dr), fn: g => { scene._bcAlpha = sk < 0.998 ? sk : null; try { scene.bcDraw(g, key, Q.x, Q.y, dr); } finally { scene._bcAlpha = null; } } }); }
   if(scene.visWorldPt(Q.lych.x, Q.lych.y, 220, 260)){ const dr = gb => gcLychDraw(scene, gb, Q);
     vq.push({ depth: scene.lmDepth(Q.lych.x + Q.lych.y, Q.lyIt, dr), fn: g => scene.bcDraw(g, "gc|lych", Q.lych.x, Q.lych.y, dr) }); }
 }
@@ -61709,13 +61753,50 @@ function gcSolidAt(x, y, R){
   const Q = gcPlan.c; if(!Q) return null;
   if(Math.abs(x - Q.x) > 1800 + R || Math.abs(y - Q.y) > 1800 + R) return null;
   const C = GC.chapel, dx = x - Q.x, dy = y - Q.y, a = dx*Q.ux + dy*Q.uy, b = -dx*Q.uy + dy*Q.ux;
-  if(Math.abs(a) < C.hl + 8 + R && Math.abs(b) < C.hw + 8 + R) return FU_BLK;
+  if(Math.abs(a) < C.hl + 8 + R && Math.abs(b) < C.hw + 8 + R && !(a > C.hl - 90 && Math.abs(b) + R*0.5 < C.dh)) return FU_BLK;   // (its doorway open: he drives into it and is taken in, W32)
   const L = GC.lych; for(const [pa, pb] of [[-L.hu, -L.hd], [-L.hu, L.hd], [L.hu, -L.hd], [L.hu, L.hd]]){
     const px = Q.lych.x + Q.ux*pa - Q.uy*pb, py = Q.lych.y + Q.uy*pa + Q.ux*pb; if(Math.hypot(x - px, y - py) < 13 + R) return FU_BLK; }
   for(const t of Q.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
   for(const o of Q.stones) if(Math.abs(x - o.x) < 34 + R && Math.abs(y - o.y) < 34 + R && Math.hypot(x - o.x, y - o.y) < 22 + R) return FU_BLK;
   return parkFenceSolid(Q.PF, x, y, R);
 }
+/* ==================== GANTRY CEMETERY'S CHAPEL, WALK-IN (the room: the LIB entry 'Gantry Chapel Interior') ====================
+   Sir, 2026-12-19: "ok now it neads interior" -- "Teach kit turned rooms". The chapel stands square to its own street, turned off the map's
+   axes (gcFrame's u), so its room is the walk-in kit's FIRST TURNED ROOM (PK_TURN): laid straight about the chapel's middle (spec.frame: lab
+   a east, b south, round it) and turned there by th, u's angle. The room is the chapel's own footprint less its walls (W22) -- nothing it
+   covers to ghost, so nothing outside it is turned. Its way in: the open doorway in the front gable, toward the gate (east in the frame), he
+   taken in once he is in it (glass -14, the doorway open through the wall: gcSolidAt). Room frame a east, b south, world units:
+     a 0..84         THE SANCTUARY: a step up, the altar on it under the west window, candles either side
+     a 120..360      THE PEWS either side of the aisle, facing the altar
+     b 92..168       the aisle, the door to the altar, kept clear
+     by the door     the harmonium (north) and the font (south) */
+const GCH_IN = { name: 'Gantry Chapel Interior', x0: 4900000, y0: 400000, H: GC.chapel.wall, LH: 66 };
+function gchPocket(){ return gchPocket.c || (gchPocket.c = POCKETS.find(q => q.name === GCH_IN.name) || null); }
+const GCH_PLAN = walkinDefine({ name: GCH_IN.name, from: 'Gantry Chapel', x0: GCH_IN.x0, y0: GCH_IN.y0,
+  frame: () => { const Q = gcPlan(); return Q ? (a, b) => ({ x: Q.x + a, y: Q.y + b }) : null; },
+  turn: () => { const Q = gcPlan(), C = GC.chapel; return Q ? { th: Math.atan2(Q.uy, Q.ux), px: Q.x, py: Q.y, box: [-C.hl - 10, C.hl + 14, -C.hw - 10, C.hw + 10] } : null; },
+  lab: [-GC.chapel.hl + WALKIN_WALL, GC.chapel.hl - WALKIN_WALL, -GC.chapel.hw + WALKIN_WALL, GC.chapel.hw - WALKIN_WALL],
+  door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14 });
+Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['sexton', 'organist'], banSay: { who: 'Ambrose', say: "Not in here. Out you go, and stay out." } });
+/* ITS PEOPLE: Ambrose, the sexton who keeps it (the keyholder: a black suit, grey at the temples), Verity at the harmonium (a plum dress),
+   and whoever has come to sit a while (the street's own) */
+const GCH_LOOKS = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), M = PEOPLE_BUILD[0], W = PEOPLE_BUILD[1];
+  return {
+    ambrose: { build: M, skin: { c: 0xe2b48f, dk: 0xbf916d }, hair: H(0x8a8580, 'crop'), shirt: C(0x26262b), pants: C(0x1f1f24), shoe: { c: 0x1a1816, dk: 0x0f0e0d }, uniform: { vest: C(0x1b1b20), shoeKind: 'flat' } },
+    verity:  { build: W, skin: { c: 0xc98f68, dk: 0xa67150 }, hair: H(0x2a1d16, 'bun'), shirt: C(0x5a2d4e), pants: C(0x5a2d4e), dress: { c: 0x5a2d4e, dk: _pdk(0x5a2d4e, 0.78), long: true }, shoe: { c: 0x2b2722, dk: 0x1c1915 }, uniform: { shoeKind: 'flat' } },
+  };
+})();
+walkinStaff(GCH_IN.name, [
+  { id: 'sexton', name: 'Ambrose', role: 'sexton', seed: 0x9c01, lookFn: () => GCH_LOOKS.ambrose, keys: true, posts: [[112, 56, Math.PI/2, 8000, true], [366, 204, Math.PI*0.75, 5000, true], [112, 178, -Math.PI/2, 4000, true]] },
+  { id: 'organist', name: 'Verity', role: 'organist', seed: 0x9c02, lookFn: () => GCH_LOOKS.verity, fixed: true, posts: [[402, 54, -Math.PI/2, 9000, true]] },
+  { id: 'guest-1', role: 'mourner', seed: 0x9c11, look: 'visitor', life: 'browse' },
+  { id: 'guest-2', role: 'mourner', seed: 0x9c12, look: 'visitor', life: 'browse' },
+]);
+walkinLife(GCH_IN.name, { keep: [[300, 2000, 80, 180]], looks: [
+  { id: 'altar', spots: [[108, 112, Math.PI], [108, 150, Math.PI]] },
+  { id: 'window', spots: [[362, 40, -Math.PI/2]] },
+] });
 FU_DEFS['carousel-lights'] = {
   name: 'Carousel Lights', icon: 'flag', giverName: "Walt", takerName: "The bandleader", get destName(){ return "The band, " + clPark(); },
   get askLine(){ return "The band's playing " + clPark() + " at dusk. They left without their music."; }, askBtn: "I'll take it.",
@@ -140096,6 +140177,113 @@ function houseCanopy(fn){
   }
 },
 {
+  /* INSIDE GANTRY CEMETERY'S CHAPEL (GCH_IN; the walk-in kit's walls, walkinRoom, its door in the east wall -- the front gable, toward the gate;
+     the kit's first TURNED room, PK_TURN: drawn here straight, turned into place where it is drawn). Frame a east, b south, z up, world units:
+       a 0..84          THE SANCTUARY, a step up: the altar under the west window, candle stands, urns of lilies
+       a 124..342       THE PEWS, five a side, facing the altar, the aisle between (b 86..174) and its runner, clear
+       by the door      the harmonium against the north wall, the font in the south corner */
+  name:'Gantry Chapel Interior', xh: 160, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 440, dd: 260,
+  head:'Inside Gantry Cemetery\'s chapel: pews either side of the aisle, the altar under the west window, a harmonium and a font by the door',
+  tags:['interior','pocket','chapel','cemetery','pews','altar'],
+  desc:'The cemetery\'s little stone chapel: grey flagstones and a wine runner up the aisle, ten oak pews facing a raised sanctuary, the altar in white linen with a brass cross and candles under a tall stained-glass window, lilies either side; lancets of coloured glass along the north wall; a harmonium and a stone font by the door.',
+  draw(p){
+    const pl = (typeof GCH_PLAN !== 'undefined' && GCH_PLAN) || null;
+    if(pl) pl.view();
+    const W = (pl && pl.W) || 440, D = (pl && pl.D) || 260, H = GCH_IN.H, LH = GCH_IN.LH;
+    const door = (pl && pl.door) || { side: 'e', at: 130, half: 46 };
+    const wall = '#d9d2c4', wallD = '#c7bfae', dado = '#8e877a', dadoD = '#7a7468', flag = '#a9a297', joint = '#958e83', runner = '#6e2430';
+    const wood = '#6b4a30', woodF = '#5a3e28', woodS = '#4a3220', brass = '#c9a24a', brassD = '#a8862f', linen = '#efeadf', stone = '#bdb6a8', stoneF = '#aaa395', stoneS = '#979084';
+    const GL = ['#3a5f8f', '#8f2f3a', '#c9a24a', '#3f7a52', '#6a4a8a'];
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const flame = (a, b, z) => { cyl(a, b, z, z + 5, 1.6, '#ffd877', '#fff2c0'); };
+    /* a lancet of coloured glass: its panes in rows, the leading between, the stone round it (on the north wall at b, or the west at a) */
+    const lancetN = (a, w, z0, z1, k) => { F(a - w - 3, a + w + 3, z0 - 3, z1, stoneS, null, 0, 0.3);
+      poly([P(a - w - 3, 0.3, z1), P(a, 0.3, z1 + w + 6), P(a + w + 3, 0.3, z1)], stoneS);
+      for(let r = 0, n = 4; r < n; r++){ const za = z0 + (z1 - z0)*r/n, zb = z0 + (z1 - z0)*(r + 1)/n; F(a - w, a, za, zb, GL[(k + r) % 5], null, 0, 0.5); F(a, a + w, za, zb, GL[(k + r + 2) % 5], null, 0, 0.5); }
+      poly([P(a - w, 0.5, z1), P(a, 0.5, z1 + w + 2), P(a + w, 0.5, z1)], GL[(k + 4) % 5]);
+      F(a - 0.8, a + 0.8, z0, z1 + w, '#2a2622', null, 0, 0.6); };
+
+    /* ---- THE FLOOR: grey flagstones, the runner up the aisle from the door to the sanctuary, the threshold ---- */
+    T(0, W, 0, D, 0, flag);
+    for(let b = 40; b < D; b += 40) T(0, W, b - 0.6, b + 0.6, 0.2, joint);
+    for(let r = 0; r * 40 < D; r++) for(let a = (r % 2) * 30 + 60; a < W; a += 60) T(a - 0.6, a + 0.6, r*40, Math.min(D, r*40 + 40), 0.2, joint);
+    T(84, W, door.at - 30, door.at + 30, 0.3, runner); T(84, W, door.at - 25, door.at + 25, 0.35, shade(runner, 1.12));
+    items.push({ a: W - 6, b: door.at, z: 0, solids: [], draw: () => { T(W - 10, W + 40, door.at - door.half - 6, door.at + door.half + 6, 0.55, stone); } });
+
+    /* ---- THE WALLS (the kit's): dressed stone over a dark dado, coloured lancets along the north wall, the tall window over the altar ---- */
+    walkinRoom(items, { W, D, H, LH, door, doorTop: GC.chapel.dz - 22,
+      paintN: () => {
+        F(-30, W + 30, 0, H, wall, null, 0, 0);
+        F(-30, W + 30, 0, 52, dado, null, 0, 0.1); F(-30, W + 30, 52, 55, dadoD, null, 0, 0.2);
+        for(let a = 30; a < W; a += 44) F(a - 0.5, a + 0.5, 60, H - 8, wallD, null, 0, 0.15);
+        lancetN(150, 13, 66, 118, 0); lancetN(250, 13, 66, 118, 2); lancetN(350, 13, 66, 118, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(wall, 0.94));
+        S(0.1, -30, D + 30, 0, 52, shade(dado, 0.92)); S(0.2, -30, D + 30, 52, 55, dadoD);
+        /* THE WEST WINDOW over the altar: three lights under a pointed head, the middle tallest */
+        const ww = (b0, b1, z0, z1, k) => { S(0.3, b0 - 3, b1 + 3, z0 - 3, z1, stoneS); poly([P(0.3, b0 - 3, z1), P(0.3, (b0 + b1)/2, z1 + (b1 - b0)/2 + 6), P(0.3, b1 + 3, z1)], stoneS);
+          for(let r = 0, n = 5; r < n; r++){ const za = z0 + (z1 - z0)*r/n, zb = z0 + (z1 - z0)*(r + 1)/n; S(0.5, b0, (b0 + b1)/2, za, zb, GL[(k + r) % 5]); S(0.5, (b0 + b1)/2, b1, za, zb, GL[(k + r + 3) % 5]); }
+          poly([P(0.5, b0, z1), P(0.5, (b0 + b1)/2, z1 + (b1 - b0)/2 + 2), P(0.5, b1, z1)], GL[(k + 2) % 5]); };
+        ww(96, 120, 72, 124, 1); ww(118, 142, 72, 136, 3); ww(140, 164, 72, 124, 0);
+      },
+      low: [wall, wall, shade(wall, 0.82)], cap: [wall, wall, wallD], ftop: shade(wall, 0.9) });
+
+    /* ---- THE SANCTUARY: a stone step across the west end (drawn with the floor: under all that stands on it) ---- */
+    { const A1 = 84, B0 = 26, B1 = D - 26, Z = 12;
+      box(0, A1, B0, B1, 0, Z, stone, stoneF, stoneS);
+      items.push({ a: 0, b: B0, z: 0, solids: [solid(0, A1, B0, B1, Z, 'sanctuary')], draw: () => {} });
+      /* THE ALTAR: stone, a linen cloth over it, a brass cross and two candles on it -- back to front: the cross behind the candles' line */
+      items.push({ a: 58, b: 130, z: Z, solids: [solid(24, 60, 94, 166, 64, 'altar')], draw: () => {
+        box(26, 58, 96, 164, Z, 58, stone, stoneF, stoneS);
+        box(24, 60, 94, 166, 58, 62, linen, shade(linen, 0.92), shade(linen, 0.84));
+        F(30, 54, 44, 58, linen, null, 0, 164.4); F(40, 44, 44, 58, brass, null, 0, 164.5);
+        box(35, 37, 127, 133, 62, 104, brass, brassD, brassD); box(35, 37, 118, 142, 88, 92, brass, brassD, brassD);
+        for(const cb of [104, 156]){ cyl(46, cb, 62, 66, 3.4, brassD); cyl(46, cb, 66, 82, 2.2, '#f4efe2'); flame(46, cb, 82); } } });
+      /* candle stands at the sanctuary's corners, urns of lilies between */
+      for(const cb of [44, D - 44]) items.push({ a: 70, b: cb, z: Z, solids: [{ name: 'candle stand', c: [70, cb], r: 8, h: 110 }], draw: () => {
+        cyl(70, cb, Z, Z + 4, 8, brassD); cyl(70, cb, Z + 4, Z + 92, 1.8, brass); cyl(70, cb, Z + 92, Z + 96, 5, brassD); cyl(70, cb, Z + 96, Z + 112, 2.6, '#f4efe2'); flame(70, cb, Z + 112); } });
+      for(const cb of [62, D - 62]) items.push({ a: 34, b: cb, z: Z, solids: [{ name: 'urn', c: [34, cb], r: 12, h: 70 }], draw: () => {
+        cyl(34, cb, Z, Z + 6, 9, stoneS); cyl(34, cb, Z + 6, Z + 30, 11, stone, shade(stone, 1.08));
+        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2, la = 34 + Math.cos(t)*7, lb = cb + Math.sin(t)*7; tube(34, cb, Z + 30, la, lb, Z + 52 + (k % 3)*5, 1, '#4f7a4a'); }
+        for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2 + 0.4, la = 34 + Math.cos(t)*8, lb = cb + Math.sin(t)*8; cyl(la, lb, Z + 52 + (k % 3)*5, Z + 57 + (k % 3)*5, 3.4, '#f6f3ea', '#fffdf6'); } } });
+    }
+
+    /* ---- THE LECTERN, south of the aisle at the sanctuary's step ---- */
+    items.push({ a: 100, b: 204, z: 0, solids: [{ name: 'lectern', c: [100, 204], r: 12, h: 96 }], draw: () => {
+      cyl(100, 204, 0, 5, 12, woodS); cyl(100, 204, 5, 78, 3, woodF);
+      poly([P(90, 192, 80), P(110, 192, 88), P(110, 216, 88), P(90, 216, 80)], wood); F(90, 110, 76, 80, woodF, null, 0, 216);
+      poly([P(94, 196, 81.5), P(106, 196, 86.5), P(106, 212, 86.5), P(94, 212, 81.5)], linen); } });
+
+    /* ---- THE PEWS: oak, five a side facing west to the altar. Each runs north-south, built in runs (runPiece alongB, W28): back to front, its far
+       end, its back (west), the seat, its near end ---- */
+    for(const pa of [128, 176, 224, 272, 320]) for(const [B0, B1] of [[24, 86], [174, 236]]){
+      runPiece(items, pa - 4, pa + 22, B0, B1, 48, (s0, s1) => [solid(pa - 4, pa + 22, s0, s1, 46, 'pew')], () => {
+        box(pa - 4, pa + 22, B0, B0 + 3, 0, 48, wood, woodF, woodS);
+        box(pa - 4, pa, B0 + 3, B1 - 3, 8, 46, wood, woodF, woodS);
+        box(pa, pa + 20, B0 + 3, B1 - 3, 16, 20, wood, woodF, woodS); F(pa + 2, pa + 18, 4, 16, woodS, null, 0, B1 - 3.2);
+        box(pa - 4, pa + 22, B1 - 3, B1, 0, 48, wood, woodF, woodS);
+      }, { alongB: true });
+    }
+
+    /* ---- THE HARMONIUM against the north wall by the door, Verity at it: its case, the stop board over it, the keys on its near side ---- */
+    items.push({ a: 384, b: 6, z: 0, solids: [solid(384, 420, 6, 34, 86, 'harmonium')], draw: () => {
+      box(384, 420, 6, 20, 52, 86, wood, woodF, woodS); for(let k = 0; k < 6; k++) F(388 + k*5.5, 390 + k*5.5, 74, 80, k % 2 ? linen : '#c9a24a', null, 0, 20.3);
+      box(384, 420, 6, 30, 0, 38, wood, woodF, woodS);
+      box(386, 418, 30, 40, 36, 40, linen, shade(linen, 0.9), shade(linen, 0.82)); for(let a = 389; a < 418; a += 4) F(a, a + 1.8, 37, 40, '#26221e', null, 0, 40.2);
+      box(384, 420, 20, 34, 38, 52, wood, woodF, woodS); } });
+
+    /* ---- THE FONT in the south corner by the door: a stone bowl on a pillar ---- */
+    items.push({ a: 396, b: 226, z: 0, solids: [{ name: 'font', c: [396, 226], r: 16, h: 60 }], draw: () => {
+      cyl(396, 226, 0, 6, 14, stoneS); cyl(396, 226, 6, 40, 7, stoneF); cyl(396, 226, 40, 56, 16, stone, shade(stone, 1.06)); cyl(396, 226, 55, 56.5, 12, '#8fa8b4'); } });
+
+    walkinStaffSolids(items, GCH_IN.name);
+    depthSort(items);
+  }
+},
+{
   /* INSIDE TIDEWATER TEA HOUSE (TH_IN; the walk-in kit's walls, walkinRoom, its door in the east wall; the room runs back under the
      buildings behind it, which are taken off while he is inside -- pk.displace). Frame a east, b south, z up, world units. Laid out
      for the room's size (Sir, 2026-11-17: "the interior needs a redesign to take advantage of this new room size"):
@@ -217668,10 +217856,18 @@ class WorldScene extends Phaser.Scene {
     this._camEx = { x: X, y: Y, qx: this.camX, qy: this.camY };
   }
   /* world-space projection (camera tracks the bot on both iso axes + height) */
+  /* a point as W turns it first (A TURNED ROOM, PK_TURN): the building cache paints a piece about its anchor turned the same */
+  turnAt(x, y){
+    const PT = this._turnAll || PK_TURN.on;
+    if(!(PT && this._sierraPart !== 'ground' && (this._turnAll || (x > PT.x0 && x < PT.x1 && y > PT.y0 && y < PT.y1)))) return { x, y };
+    return pkTurnPt(PT, x, y);
+  }
   W(x, y, z){
-    if(BEND.on){ const x0 = x, y0 = y; if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
+    const X0 = x, Y0 = y, PT = this._turnAll || PK_TURN.on;
+    if(PT && this._sierraPart !== 'ground' && (this._turnAll || (x > PT.x0 && x < PT.x1 && y > PT.y0 && y < PT.y1))){ const rx = x - PT.px, ry = y - PT.py; x = PT.px + PT.c*rx - PT.s*ry; y = PT.py + PT.s*rx + PT.c*ry; }   // (A TURNED ROOM: PK_TURN)
+    if(BEND.on){ if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
-      return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: x0, _wy: y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
+      return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: X0, _wy: Y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
     const xr = x - this.camX, yr = y - this.camY;
     return { x:(xr - yr)*this.K + this.cx,
              y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy };
@@ -221686,7 +221882,7 @@ class WorldScene extends Phaser.Scene {
     /* _inWorldFlush off: a lamp painted into an image has no place in the
        world's order to put its light (glowInWorld falls back to gGlow) */
     const sv = { camX: this.camX, camY: this.camY, camZ: this.camZ, cx: this.cx, cy: this.cy, _vp: this._vp, g: this.g, _inWorldFlush: this._inWorldFlush };
-    this.camX = ax; this.camY = ay; if(BEND.on){ const b = bendXY(ax, ay); this.camX = b.x; this.camY = b.y; }   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C; this.cy = C; this._vp = { w: 2*C, h: 2*C }; this.g = sc; this._inWorldFlush = false;
+    { const q = this.turnAt(ax, ay); this.camX = q.x; this.camY = q.y; } if(BEND.on){ const b = bendXY(this.camX, this.camY); this.camX = b.x; this.camY = b.y; }   /* (A TURNED ROOM: about its turned anchor too, PK_TURN) */   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C; this.cy = C; this._vp = { w: 2*C, h: 2*C }; this.g = sc; this._inWorldFlush = false;
     this._bcPainting = (this._bcPainting || 0) + 1;   // (ONE PIECE PAINTING ANOTHER: see bcDraw)
     try { drawFn(sc); } finally { Object.assign(this, sv); this._bcPainting--; }
     const [x0, y0, x1, y1] = sc.__b;
@@ -221756,7 +221952,7 @@ class WorldScene extends Phaser.Scene {
        are (see PADDED, SHOWN CROPPED): a full T x T tile is a power of two
        and on an Apple GPU its edge row would read the opposite edge */
     const GP = GROUND_CACHE.pad;
-    this.camX = ax; this.camY = ay; if(BEND.on){ const b = bendXY(ax, ay); this.camX = b.x; this.camY = b.y; }   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C - tx + GP; this.cy = C - ty + GP; this._vp = { w: tw + 2*GP, h: th + 2*GP }; this.g = sc; this._inWorldFlush = false;
+    { const q = this.turnAt(ax, ay); this.camX = q.x; this.camY = q.y; } if(BEND.on){ const b = bendXY(this.camX, this.camY); this.camX = b.x; this.camY = b.y; }   /* (A TURNED ROOM: about its turned anchor too, PK_TURN) */   /* (THE BEND: painted about its bent anchor, where bcDraw places it) */ this.camZ = 0; this.cx = C - tx + GP; this.cy = C - ty + GP; this._vp = { w: tw + 2*GP, h: th + 2*GP }; this.g = sc; this._inWorldFlush = false;
     this._bcPainting = (this._bcPainting || 0) + 1;   // (ONE PIECE PAINTING ANOTHER: see bcDraw)
     try { drawFn(sc); } finally { Object.assign(this, sv); this._bcPainting--; }
     const rt = this.make.renderTexture({ x: 0, y: 0, width: tw + 2*GP, height: th + 2*GP }, false);
@@ -225960,12 +226156,15 @@ class WorldScene extends Phaser.Scene {
     if(mall){ MALL_VIEW = sh; MALL_SHELL_CUT = true; }
     POCKET_VIEW = { pk, dx: sh.dx, dy: sh.dy, rise: sh.rise || 0 };   // (rise: a room up on a shelf -- walkinDefine's spec.rise)
     this.camX += sh.dx; this.camY += sh.dy; this.botX += sh.dx; this.botY += sh.dy;
+    /* (A TURNED ROOM, PK_TURN: the camera on his turned place) */
+    let tbx = this.botX, tby = this.botY;
+    if(sh.turn && this.ow && this.ow.on){ const q = pkTurnPt(sh.turn, this.botX, this.botY); tbx = q.x; tby = q.y; this.camX += tbx - this.botX; this.camY += tby - this.botY; }
     /* THE BEND WHERE THE ROOM IS DRAWN (Sir, 2026-11-30: "hes not lining up with hes display"): the room is drawn at its building's place on the
        street, where the bend (and the hills' rise) moves every point; the camera follows his bent place -- in the pocket, out of town, where the
        bend is nothing. Moved over by the view alone, the camera missed the bend there and the whole room stood ~100 off him (and off the mats,
        the beacons, all drawn at his own place): the camera takes the bend at the room's spot as well */
     if(BEND.on && this.ow && this.ow.on){ const q0 = bendXY(keep.botX, keep.botY), ox = q0.x - keep.botX, oy = q0.y - keep.botY;
-      const q1 = bendXY(this.botX, this.botY), vx = q1.x - this.botX, vy = q1.y - this.botY; this.camX += vx - ox; this.camY += vy - oy; }
+      const q1 = bendXY(tbx, tby), vx = q1.x - tbx, vy = q1.y - tby; this.camX += vx - ox; this.camY += vy - oy; }
     this._mallKeep = keep;
     try { return this.drawWorldIn(t); }
     finally { Object.assign(this, keep); this._mallKeep = null; MALL_VIEW = null; MALL_SHELL_CUT = false; POCKET_VIEW = null; }
@@ -226299,6 +226498,7 @@ class WorldScene extends Phaser.Scene {
     const d = this.d, r = this.route;
     this._wkFr = (this._wkFr || 0) + 1;                                         // (the walk-in kit's frame: walkinShellSeen, walkinThrough)
     let g = this.gWorld; g.clear();
+    PK_TURN.on = pkTurnNow(this);                                               // (a turned room, while it is drawn: PK_TURN)
     /* the frame clock, parked where drawHouseUnit's descendants can
        reach it: the house mat's highlight needs to breathe and nothing
        on that path is handed t. */
@@ -249913,6 +250113,16 @@ class WorldScene extends Phaser.Scene {
     try { return this.drawRobot(t, 0); } finally { this._drawAgain = false; }
   }
   drawRobot(t, dt){
+    /* (in a turned room he is turned whole, PK_TURN -- out in its doorway past the turned box as well) */
+    /* (drawn in the room's own frame, inRoomCoords -- the camera back in it, so his place on the screen is already his turned one: turned
+       about himself; on the street's lines, about the room's pivot as all of it is) */
+    const pk = this._inside, v = PK_TURN.on && pk && pk.turned && pk.view && pk.view(), T = v && v.turn;
+    if(!T || this._turnAll) return this.drawRobotIn(t, dt);
+    const onLines = Math.abs(this.botX - T.px) < 3000 && Math.abs(this.botY - T.py) < 3000;   // (inRoomCoords: his own draw in the room's frame)
+    this._turnAll = onLines ? T : { c: T.c, s: T.s, px: this.botX, py: this.botY };
+    try { return this.drawRobotIn(t, dt); } finally { this._turnAll = false; }
+  }
+  drawRobotIn(t, dt){
     /* DRAWS INTO THE WORLD LAYER, FROM INSIDE THE WORLD'S OWN DEPTH SORT
        (2026-08-28). He used to own this.g and clear it, drawing as a
        whole pass after drawWorld() had finished -- which is precisely
