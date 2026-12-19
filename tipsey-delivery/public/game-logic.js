@@ -210980,11 +210980,11 @@ function secShiftGame(cfg, onDone){
       /* (NO BUILD-UP -- Sir, 2026-12-19: "just putting a jump scare without the build up": the grin isn't drawn up at the glass any more; on a
          photographed feed he's one of the town's people, walked in to the foot of the camera's post and stood looking up at it; the scare
          itself, when it comes, is the only close-up) */
-      if(pk && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, streetIn([0.5 + i*0.12, 0.93], f, s, q), [0.5 + i*0.12, 0.93]), T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, PIRATE_V, u, f);
+      if(pk && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, edgeOf(cam, f, [0.5 + i*0.12, 0.93]), [0.5 + i*0.12, 0.93]), T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, PIRATE_V, u, f);
         return w.done ? { q, sp: [T[0], T[1], 0.36], s, hd: 1, mv: false } : { q, sp: [w.sp[0], w.sp[1], 0.36], s, hd: w.hd, ph: w.ph, mv: true }; }
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
-    for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : streetIn(T, f, e.s, e.q),
+    for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : edgeOf(cam, f, T),
       pp = pathOf(cam, f, E, T), w = walkPts(pp, G.t - e.q.at, PIRATE_V, u, f), toP = isoHd(-0.08*f.w, -0.02*f.h);
       Object.assign(e, w.done ? { sp: [T[0], T[1], 0.36], hd: lookRound(toP, w.over, e.q), mv: false } : { sp: [w.sp[0], w.sp[1], 0.36], hd: w.hd, ph: w.ph, mv: true }); }
     const vd = G.cast.filter(q => vandOf(q) === cam && q.vjob != null && G.hour >= q.from).map(q => { const P = vandPose(q, f);
@@ -210996,7 +210996,7 @@ function secShiftGame(cfg, onDone){
       if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = sh(c.spots[i % n]), B = sh(c.spots[(i + 1) % n]), s = castPx(cam, f, q.kind), t = G.t - q.arr;
         /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
            popped from one to the other; walked off when he moves on: stepCast) */
-        const pa = pathOf(cam, f, streetIn(A, f, s, q), A), A2 = pa[pa.length - 1], pb = pathOf(cam, f, A2, B), B2 = pb[pb.length - 1];   // (round what's solid: pathOf)
+        const pa = pathOf(cam, f, edgeOf(cam, f, A), A), A2 = pa[pa.length - 1], pb = pathOf(cam, f, A2, B), B2 = pb[pb.length - 1];   // (round what's solid: pathOf)
         const w1 = walkPts(pa, t, walkV(q), u, f), T1 = Math.max(q.step[0]*0.6, (w1.done ? t - w1.over : t) + 1.6);
         if(!w1.done) return { q, sp: [w1.sp[0], w1.sp[1], A[2]], s, hd: w1.hd, ph: w1.ph, mv: true };
         if(t < T1) return { q, sp: [A2[0], A2[1], A[2]], s, hd: lookRound(w1.hd, w1.over, q), mv: false };
@@ -211091,7 +211091,7 @@ function secShiftGame(cfg, onDone){
     vSpots.set(key, r); return r; };
   const vandPose = (c, f) => { const cam = vandOf(c), job0 = CAMS[cam].vand[c.vjob], sp0 = vandSpot(cam, f, job0), job = Object.assign({}, job0, sp0), B = job.by, u = unitOf(cam, f), toA = isoHd((job.at[0] - B[0])*f.w, (job.at[1] - B[1])*f.h);
     if(!u || !isoPics(c)) return { sp: B, hd: toA, work: G.t - c.at - 2, job };
-    const E = c.from0 && c.from0.cam === cam ? c.from0.sp : streetIn(B, f, castPx(cam, f, c.kind), c), pp = pathOf(cam, f, E, B), B2 = pp[pp.length - 1], w = walkPts(pp, G.t - c.at, PIRATE_V, u, f);
+    const E = c.from0 && c.from0.cam === cam ? c.from0.sp : edgeOf(cam, f, B), pp = pathOf(cam, f, E, B), B2 = pp[pp.length - 1], w = walkPts(pp, G.t - c.at, PIRATE_V, u, f);
     return w.done ? { sp: B2, hd: isoHd((job.at[0] - B2[0])*f.w, (job.at[1] - B2[1])*f.h), work: w.over, job } : { sp: w.sp, hd: w.hd, ph: w.ph, mv: true, work: -1, job }; };
   /* THEY KNOW WHERE THEY ARE (Sir, 2026-12-18: "they are just walking through the underlying art. the porch pirate gang/vandals arent aware
      of anything"): each photographed feed's ground, read back from the town itself -- a feed point is the world point the photo shows there
@@ -211145,6 +211145,19 @@ function secShiftGame(cfg, onDone){
     const end = open2(...ci(B)) ? B : P(cells[cells.length - 1]); pts[pts.length - 1] = end; if(pts.length === 1) pts.push(end);
     paths.set(key, pts); return pts;
   }
+  /* WHERE THEY COME IN AND GO OFF (Sir, 2026-12-19, they "run right through the house"): the open ground nearest T just past the picture's
+     left, right or near edge (the camera's window at pan, else unturned), on the feed's walk grid -- never a point along the street's line
+     that may lie in a house; no grid, that line (streetIn) */
+  const edges = new Map();
+  const edgeOf = (cam, f, T, pan, avoid) => { const g = gridOf(cam, f), px = pan ? pan.x : 0, py = pan ? pan.y : 0;
+    if(!g) return streetIn(T, f, f.h*0.3);
+    const key = cam + '|' + Math.round(f.w) + 'x' + Math.round(f.h) + '|' + T[0].toFixed(3) + ',' + T[1].toFixed(3) + '|' + px.toFixed(2) + ',' + py.toFixed(2) + (avoid ? '|' + avoid[0].toFixed(2) + ',' + avoid[1].toFixed(2) : ''); if(edges.has(key)) return edges.get(key);
+    const { U0, V0, Du, Dv, NU, NV, blk } = g; let best = null, bd = 1e9;
+    for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ if(blk[j*NU + i]) continue; const u = U0 + i*Du, v = V0 + j*Dv, xo = u - px, yo = v - py;
+      const out = (xo < -0.1 && xo > -0.3 && yo > 0 && yo < 1.2) || (xo > 1.1 && xo < 1.3 && yo > 0 && yo < 1.2) || (yo > 1.12 && yo < 1.35 && xo > -0.2 && xo < 1.2); if(!out) continue;
+      const d = Math.hypot((u - T[0])*f.w, (v - T[1])*f.h) + (avoid && (u - px - 0.5)*(avoid[0] - px - 0.5) > 0 && Math.abs(u - avoid[0]) < 0.5 ? 1.5*f.w : 0);   // (off the other side from where the bot came in)
+      if(d < bd){ bd = d; best = [u, v]; } }
+    const r = best || streetIn(T, f, f.h*0.3); edges.set(key, r); return r; };
   const vandDur = (c, job) => ((cfg.vandSec || {})[job.act] || 8)*Math.max(0.6, 1 - 0.05*(G.hour - c.from));
   /* ON A PHOTOGRAPHED FEED, TO THE TOWN'S OWN SCALE (Sir, 2026-12-17: "the scale of the pirate and the packages are still off ... lets try to
      calibrate"): cfg.unitPx(cam, w, h) the feed's px a world unit (the photo's zoom times its fill); each kind's real height (cfg.castH, world
@@ -211358,7 +211371,7 @@ function secShiftGame(cfg, onDone){
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt);
     if(G.flood){ if(G.cam !== G.floodCam || G.dead[G.cam]) G.flood = false; else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
-    G.bots = G.bots.filter(B => G.t - B.t0 <= B.arr + 2.6);   // (a patrol bot back off round the site)
+    G.bots = G.bots.filter(B => G.t - B.t0 <= B.arr + 6);   // (a patrol bot back off round the site)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
       if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
@@ -211496,6 +211509,13 @@ function secShiftGame(cfg, onDone){
       x.strokeStyle = 'rgba(3,5,4,.9)'; x.lineCap = 'round';
       for(let d = 0; d < 3; d++){ const dx = bx + (rr() - 0.5)*r*1.2; x.lineWidth = f.h*0.012*(0.6 + rr()); x.beginPath(); x.moveTo(dx, by); x.lineTo(dx, by + r*0.6 + r*(0.4 + dr)*g); x.stroke(); } }
     x.restore(); }
+  /* a scared one's way off the feed, round what's solid, to the street beyond the nearer side (kept a feed size) */
+  const runPath = (r, f) => { const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.pan = r.pan || Object.assign({}, G.pan[r.cam]); const B = !r.walk && G.bots.find(b => b.cam === r.cam && b.inP); r.path = pathOf(r.cam, f, [r.x, r.y], edgeOf(r.cam, f, [r.x, r.y], r.pan, B ? B.inP[0] : null)); } return r.path; };
+  /* k of the way along pts (by its length on the feed): the point and the heading there */
+  const polyAt = (pts, k, f) => { const L = []; let tot = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot((pts[i][0] - pts[i - 1][0])*f.w, (pts[i][1] - pts[i - 1][1])*f.h); L.push(l); tot += l; }
+    let d = Math.max(0, Math.min(1, k))*tot; for(let i = 1; i < pts.length; i++){ if(d <= L[i - 1] || i === pts.length - 1){ const t = L[i - 1] ? Math.min(1, d/L[i - 1]) : 1, a = pts[i - 1], b = pts[i];
+        return { p: [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], hd: k >= 1 ? 1 : isoHd((b[0] - a[0])*f.w, (b[1] - a[1])*f.h) }; } d -= L[i - 1]; }
+    return { p: pts[pts.length - 1], hd: 1 }; };
   function drawCams(x){
     if(G.dawn != null || G.dark > 0){ drawCamsOff(x); return; }
     const f = L.feed, c = CAMS[G.cam];
@@ -211528,10 +211548,19 @@ function secShiftGame(cfg, onDone){
     if(BI){ const u = G.t - BH.t0, A = BH.arr, un = unitOf(G.cam, f), sb = un*(cfg.botH || 100), ease = t => t*t*(3 - 2*t);
       /* (on a photographed feed: the town's own patrol bot, rolled in along the street from the far side to the middle of the feed,
          turned its way; there, turned to the camera, siren going; then on along the street and off the other side) */
-      if(u > A - 1.6){ const T = [0.6, 0.84], E = streetIn(T, f, sb, BH), X = [T[0] - (E[0] - T[0]), T[1] - (E[1] - T[1])];
-        const inK = Math.min(1, (u - (A - 1.6))/1.6), outK = Math.min(1, Math.max(0, (u - A - 1.8)/1.4));
-        const P = outK > 0 ? [T[0] + (X[0] - T[0])*ease(outK), T[1] + (X[1] - T[1])*ease(outK)] : [E[0] + (T[0] - E[0])*ease(inK), E[1] + (T[1] - E[1])*ease(inK)];
-        const hd = outK > 0 ? isoHd((X[0] - T[0])*f.w, (X[1] - T[1])*f.h) : inK < 1 ? isoHd((T[0] - E[0])*f.w, (T[1] - E[1])*f.h) : 1;
+      /* (IT CHASES THEM -- Sir, 2026-12-19: "the robot should chase them": in round what's solid (pathOf) to the first of them it can see,
+         stopped just short; the siren, they bolt; and it's straight after the first one off, on his own way out (runPath), a beat behind,
+         and off the feed after him. Nobody there: on to the street again) */
+      if(u > A - 1.6){ const pk = Math.round(f.w) + 'x' + Math.round(f.h);
+        if(!BH.tg){ const here = castOn(G.cam, f).filter(e => !e.lens); BH.tg = here.length ? [here[0].sp[0] + 0.06, here[0].sp[1] + 0.05] : [0.6, 0.84]; }
+        if(BH.pk !== pk){ BH.pk = pk; BH.inP = pathOf(G.cam, f, edgeOf(G.cam, f, BH.tg, G.pan[G.cam]), BH.tg); BH.outP = null; }
+        const inP = BH.inP, T = inP[inP.length - 1]; let P, hd, outK = 0;
+        if(u < A){ const q = polyAt(inP, ease(Math.min(1, (u - (A - 1.6))/1.6)), f); P = q.p; hd = q.hd; }
+        else { if(BH.runR === undefined && u > A + 0.05) BH.runR = G.runs.find(r => r.cam === G.cam && !r.walk && r.t0 >= BH.t0 + A - 0.2) || null;
+          const r = BH.runR, t = u - A - 0.45;
+          if(r && t > 0){ const w = walkPts([T].concat(runPath(r, f)), t, PIRATE_RUN*0.92, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0; }
+          else if(r === null && u > A + 1.8){ if(!BH.outP) BH.outP = pathOf(G.cam, f, T, edgeOf(G.cam, f, T, G.pan[G.cam])); const w = walkPts(BH.outP, u - A - 1.8, 220, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0.5; }
+          else { P = T; hd = 1; } }
         const lm = (lensMap ? lensMap(f.x + f.w*P[0], f.y + f.h*P[1]) : { x: f.x + f.w*P[0], y: f.y + f.h*P[1], k: 1 }) || { x: -1e4, y: -1e4, k: 1 }, sb2 = sb*lm.k;
         const pic = NW_PATROLPIC.iso.dirs[hd], k = sb2/NW_PATROLPIC.iso.standH, cx = lm.x, cy = lm.y;
         x.drawImage(G.flash > 0 ? pic.img : pic.nv, cx - pic.ax*k, cy - pic.ay*k, pic.w*k, pic.h*k);
@@ -211547,7 +211576,7 @@ function secShiftGame(cfg, onDone){
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
        dust kicked up behind, gone off the feed's edge */
-    G.runs = G.runs.filter(r => G.t - r.t0 < (r.walk ? 9 : 3));
+    G.runs = G.runs.filter(r => G.t - r.t0 < (r.walk ? 9 : 6));
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
@@ -211555,8 +211584,7 @@ function secShiftGame(cfg, onDone){
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
         if(t < 0){ isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u); continue; }
         /* (off round what's solid, to the street beyond the nearer side: pathOf) */
-        const pk = Math.round(f.w) + 'x' + Math.round(f.h); if(r.pk !== pk){ r.pk = pk; r.path = pathOf(G.cam, f, [r.x, r.y], streetIn([r.x, r.y], f, s*1.6, r)); }
-        const w = walkPts(r.path, t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done) continue;
+        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done) continue;
         const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
         if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
         isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u); continue; }
