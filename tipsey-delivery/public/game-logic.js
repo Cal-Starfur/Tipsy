@@ -221152,12 +221152,16 @@ class WorldScene extends Phaser.Scene {
     const gc = this._gc, c = this.groundCacheChunk(i, j);
     const gs = this._gcJobG || (this._gcJobG = this.make.graphics({}, false));
     gs.clear(); c.rt.clear(); c.ok = false;
-    gc.job = { k: i + "," + j, i, j, c, gs, it: this.groundPassSteps(gs), t0: performance.now() };
+    gc.job = { k: i + "," + j, i, j, c, gs, it: this.groundPassSteps(gs), t0: performance.now(), K: this.K };
   }
   /* true when it finished the tile */
   groundCacheJobRun(ms){
     const gc = this._gc, J = gc && gc.job;
     if(!J) return false;
+    /* A TILE BEGUN AT ANOTHER ZOOM (Sir, 2026-12-20, Gantry Cemetery from inside the chapel: "why are we missing grass here?"): its steps
+       left run at this one painted the rest of it at the wrong scale, somewhere else in the city, and the tile was kept: a column of the
+       street's paving where the cemetery's lawn should be. Dropped, its tile unpainted, to be painted again whole */
+    if(J.K !== this.K){ gc.job = null; J.gs.clear(); J.c.rt.clear(); J.c.ok = false; return false; }
     const sv = this.groundCacheStandIn(J.i, J.j), t0 = performance.now();
     let done = false;
     try { do { done = J.it.next().done; } while(!done && performance.now() - t0 < ms); }
