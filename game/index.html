@@ -32225,24 +32225,27 @@ let POCKET_VIEW = null;
    hand-off at its door crosses by the turn as well as the offset. walkinDefine's spec.turn; the building's own exterior is drawn straight in
    that box while the turn is on (so it is turned with the room), at its true angle otherwise. The ground pass is never turned */
 const PK_TURN = { on: null };
-function pkTurnPt(T, x, y, inv){ const rx = x - T.px, ry = y - T.py, s = inv ? -T.s : T.s; return { x: T.px + T.c*rx - s*ry, y: T.py + s*rx + T.c*ry }; }
+/* (from the room's straight frame about (px, py) to the world about (qx, qy) -- the same point unless the room swings about its door, PK_SQ) */
+function pkTurnPt(T, x, y, inv){ const qx = T.qx != null ? T.qx : T.px, qy = T.qy != null ? T.qy : T.py;
+  if(inv){ const rx = x - qx, ry = y - qy; return { x: T.px + T.c*rx + T.s*ry, y: T.py - T.s*rx + T.c*ry }; }
+  const rx = x - T.px, ry = y - T.py; return { x: qx + T.c*rx - T.s*ry, y: qy + T.s*rx + T.c*ry }; }
 function pkTurnNow(scene){
   for(const pk of POCKETS){ if(!pk.turned) continue; const v = pk.view && pk.view(); if(!v || !v.turn) continue;
     if((POCKET_VIEW && POCKET_VIEW.pk === pk) || (!scene._inside && pocketShellK(scene, pk) < 1)) return v.turn; }
   return null;
 }
 /* SQUARE INSIDE (spec.square; Sir, 2026-12-19, the chapel: "the interior looks crooked" -- square inside only): a turned room swings
-   square to the screen once he is PK_SQ.in into it from its door, about the pivot as the camera holds him, and back to its true angle as
-   he comes within that of the door again, so the hand-off at the door still crosses by th (he swings with it, his heading kept in the
-   room's frame; the stick and the door follow the angle it has). While it swings the pieces in its box are drawn live (bcDraw), and cached at the angle they rest at */
-const PK_SQ = { in: 150, ms: 520 };
+   square to the screen as soon as he is in it, and back to its true angle once he is out (Sir, 2026-12-20: "it looks way skewed" -- held
+   at its true angle by the door it was). It swings ABOUT ITS DOOR (qx, qy: the door's place on the street; px, py: the door in the room's
+   frame), so the doorway never moves: whatever angle it has when he crosses, the hand-off lands him in the same doorway (he swings with
+   the room, his heading kept in its frame; the stick follows the angle it has). While it swings the pieces in its box are drawn live
+   (bcDraw), and cached at the angle they rest at */
+const PK_SQ = { ms: 520 };
 function pkTurnEase(scene){
   const now = scene.time ? scene.time.now : 0;
   for(const pk of POCKETS){ if(!pk.turned) continue; const v = pk.view && pk.view(), T = v && v.turn; if(!T || !T.sq) continue;
     let want = T.th0; const ow = scene.ow;
-    if(scene._inside === pk && ow && ow.on){ const d = pk.doors[0], sd = d.side;
-      const dist = sd === 'e' ? pk.x0 + pk.w - ow.px : sd === 'w' ? ow.px - pk.x0 : sd === 's' ? pk.y0 + pk.d - ow.py : ow.py - pk.y0;
-      if(dist > PK_SQ.in) want = 0; }
+    if(scene._inside === pk && ow && ow.on) want = 0;
     const dt = Math.max(0, Math.min(0.1, (now - (T._t || now))/1000)); T._t = now;
     const st = Math.abs(T.th0)*dt*1000/PK_SQ.ms, prev = T.th;
     T.th = Math.abs(want - T.th) <= st ? want : T.th + Math.sign(want - T.th)*st;
@@ -34268,6 +34271,7 @@ function walkinDefine(spec){
     const T = spec.turn ? spec.turn() : null;
     if(spec.turn && !T) return null;
     const turn = T ? { th: T.th, th0: T.th, sq: !!spec.square, c: Math.cos(T.th), s: Math.sin(T.th), px: T.px, py: T.py, x0: T.px + T.box[0], x1: T.px + T.box[1], y0: T.py + T.box[2], y1: T.py + T.box[3] } : undefined;
+    if(turn && spec.square && plan.door){ const q = pkTurnPt(turn, plan.door.x, plan.door.y); turn.px = plan.door.x; turn.py = plan.door.y; turn.qx = q.x; turn.qy = q.y; }   // (swung about its door: PK_SQ)
     return (plan._view = { dx: x0 - spec.x0 - rz, dy: y0 - spec.y0 - rz, rise: rz, turn });
   };
   plan.view = meas;
@@ -63594,9 +63598,10 @@ function gcStoneDraw(scene, gb, Q, o){
 function gcUnderRoom(Q, x, y, r){
   r = (r || 0) + WALKIN_WALL + 14; const G = GCH_IN, C = GC.chapel, dx = x - Q.x, dy = y - Q.y, a = dx*Q.ux + dy*Q.uy, b = -dx*Q.uy + dy*Q.ux;
   const inn = (p, q) => p > G.A0 - r && p < C.hl + r && Math.abs(q) < G.B + r;
-  /* (and, as the room swings square round him and back, PK_TURN's square, everything it sweeps: the circle round its far corner) */
-  const R = Math.hypot(Math.max(-G.A0, C.hl) + r, G.B + r);
-  return inn(dx, dy) || inn(a, b) || dx*dx + dy*dy < R*R;
+  /* (square, PK_SQ: the room laid straight with its door on the chapel's doorway; and, as it swings about that doorway, all it sweeps) */
+  const ex = dx - Q.ux*C.hl, ey = dy - Q.uy*C.hl, R = Math.hypot(C.hl - G.A0 + r, G.B + r);
+  const T = PK_TURN.on, sw = !!T && T.th !== 0 && T.th !== T.th0;   // (the circle only while it swings)
+  return (T && T.th === 0 ? inn(ex + C.hl, ey) : inn(a, b)) || (sw && ex*ex + ey*ey < R*R);
 }
 function gcQueue(scene, vq){
   if(scene._inside && !POCKET_VIEW) return;                                     // (in a room off the map; in one on the street's lines, its chapel's own, the yard round it)
@@ -219764,7 +219769,7 @@ class WorldScene extends Phaser.Scene {
   }
   W(x, y, z){
     const X0 = x, Y0 = y, PT = this._turnAll || PK_TURN.on;
-    if(PT && this._sierraPart !== 'ground' && (this._turnAll || (x > PT.x0 && x < PT.x1 && y > PT.y0 && y < PT.y1))){ const rx = x - PT.px, ry = y - PT.py; x = PT.px + PT.c*rx - PT.s*ry; y = PT.py + PT.s*rx + PT.c*ry; }   // (A TURNED ROOM: PK_TURN)
+    if(PT && this._sierraPart !== 'ground' && (this._turnAll || (x > PT.x0 && x < PT.x1 && y > PT.y0 && y < PT.y1))){ const rx = x - PT.px, ry = y - PT.py; x = (PT.qx != null ? PT.qx : PT.px) + PT.c*rx - PT.s*ry; y = (PT.qy != null ? PT.qy : PT.py) + PT.s*rx + PT.c*ry; }   // (A TURNED ROOM: PK_TURN)
     if(BEND.on){ if(this._bendRigid){ const R = this._bendRigid, rx = x - R[4], ry = y - R[5]; x = R[4] + R[2]*rx - R[3]*ry; y = R[5] + R[3]*rx + R[2]*ry; const L = R.length > 6 ? R[6]*(x - R[4]) + R[7]*(y - R[5]) : hillLiftAt(x, y);   /* (a traffic sprite: its slope baked in as a plane, trafficSprite) */ x += R[0] - L; y += R[1] - L; }   /* (turned with the bend at its spot, whole; then the hills' rise point by point: a car on the bent road faces along it) */   /* (and the hills' rise point by point, so a car or a bench sits along the slope: THE HILLS DRAWN) */ else { const b = bendXY(x, y); x = b.x; y = b.y; }   // (a street prop: moved whole, drawProp)   // THE BEND (preview): each point at its bent place, fixed to the world
       const xr = x - this.camX, yr = y - this.camY;                         // (so the caches' painted chunks line up); the camera follows his bent place
       return { x:(xr - yr)*this.K + this.cx, y:((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy, _wx: X0, _wy: Y0, _wz: z || 0 }; }   // (its world point kept: quadOn lays a big piece in small ones)
