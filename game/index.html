@@ -63563,10 +63563,19 @@ function gcChapelDraw(scene, gb, Q){
   gcBox(scene, gb, x, y, ux, uy, C.hl, C.hw, 12, C.wall, C.stone);
   /* lancet windows on the long side the eye sees, the door in the gable to the gate (if it is seen) */
   const sv = (-uy + ux) > 0 ? 1 : -1, lancet = (a0, a1, b0, b1, z0, z1, col) => scene.quadOn(gb, [c(a0, b0, z0), c(a1, b1, z0), c(a1, b1, z1), c((a0 + a1)/2, (b0 + b1)/2, z1 + 16), c(a0, b0, z1)], col);
-  for(const a of [-140, -50, 40, 130]) lancet(a - 13, a + 13, sv*(C.hw + 1), sv*(C.hw + 1), 52, 116, C.glass);
+  /* (stained glass, as inside: Sir, 2026-12-20 -- a stone surround, two lights of coloured panes in rows, the leading between, a coloured head) */
+  const GLX = [0x3a5f8f, 0x8f2f3a, 0xc9a24a, 0x3f7a52, 0x6a4a8a], bw = sv*(C.hw + 1), quad = (pts, col) => scene.quadOn(gb, pts, col);
+  [-140, -50, 40, 130].forEach((a, k) => { const w = 13, z0 = 52, z1 = 116, n = 5;
+    lancet(a - w - 3, a + w + 3, bw, bw, z0 - 3, z1 + 1, C.trim);
+    for(let r = 0; r < n; r++){ const za = z0 + (z1 - z0)*r/n + 0.6, zb = z0 + (z1 - z0)*(r + 1)/n - 0.6;
+      quad([c(a - w, bw, za), c(a - 1, bw, za), c(a - 1, bw, zb), c(a - w, bw, zb)], GLX[(k*2 + r) % 5]);
+      quad([c(a + 1, bw, za), c(a + w, bw, za), c(a + w, bw, zb), c(a + 1, bw, zb)], GLX[(k*2 + r + 2) % 5]); }
+    quad([c(a - w, bw, z1 + 0.6), c(a + w, bw, z1 + 0.6), c(a, bw, z1 + 14)], GLX[(k*2 + 4) % 5]); });
   /* (its doorway open, the doors stood back inside: dark in the arch, the way in -- GCH_IN) */
   if(ux + uy > 0){ lancet(C.hl + 1, C.hl + 1, -C.dh, C.dh, 0, C.dz - 22, 0x1d1a17); lancet(C.hl + 1, C.hl + 1, -C.dh - 7, -C.dh, 0, C.dz - 22, C.trim); lancet(C.hl + 1, C.hl + 1, C.dh, C.dh + 7, 0, C.dz - 22, C.trim);
-    const o = c(C.hl + 1, 0, 214); gb.fillStyle(C.glass, 1); gb.fillCircle(o.x, o.y, 15*scene.K); }
+    const o = c(C.hl + 1, 0, 214), K = scene.K; gb.fillStyle(C.trim, 1); gb.fillCircle(o.x, o.y, 17*K); gb.fillStyle(0x2a2622, 1); gb.fillCircle(o.x, o.y, 15*K);   // (the rose window: coloured petals round a gold eye)
+    for(let k = 0; k < 6; k++){ const t = k/6*Math.PI*2, q = c(C.hl + 1, Math.cos(t)*8.5, 214 + Math.sin(t)*8.5); gb.fillStyle(GLX[k % 5], 1); gb.fillCircle(q.x, q.y, 5*K); }
+    gb.fillStyle(0xc9a24a, 1); gb.fillCircle(o.x, o.y, 4*K); }
   gcRoof(scene, gb, x, y, ux, uy, C.hl + 14, C.hw + 20, C.wall - 6, C.ridge, C.roof, C.stone, C.hl + 0.5, C.hw);
   /* the bell-cote on the front gable, a cross on it */
   const bx = x + ux*(C.hl - 16), by = y + uy*(C.hl - 16);
