@@ -192731,10 +192731,16 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        the leaf, its kick plate, its pull, its hinges; a caged bulkhead light over it. Shut -- from inside the same door, cut to the wall (SP_CELL) */
     { const CD = SP_PLAN.CELL_DOOR, ex = B.x1, y0 = CD.y0, y1 = CD.y1, h = CD.h;
       S(ex + 0.5, y0 - 6, y1 + 6, 0, h + 6, C.steelD);
+      if(typeof nwCellDoorOpen === 'function' && nwCellDoorOpen()){   /* (OPEN, while the police bring them out -- nwCopsAt: the doorway's dark, the leaf swung out
+           against the wall north of it, hinged at y0; its face to the eye is its south one) */
+        S(ex + 0.7, y0, y1, 0, h, '#15181b');
+        F(ex, ex + (y1 - y0), 0, h, C.steelD, null, 0, y0 - 1);
+        F(ex + 6, ex + (y1 - y0) - 6, 40, 52, '#2f3438', null, 0, y0 - 0.5); }
+      else {
       S(ex + 0.7, y0, y1, 0, h, C.steel);
       S(ex + 0.9, y0 + 4, y1 - 4, 4, 22, shade(C.steel, 0.9));
       S(ex + 1.0, y0 + 8, y0 + 14, 40, 52, '#2f3438');
-      for(const z of [8, 44, 96]) S(ex + 0.9, y1 - 6, y1 - 2, z, z + 12, C.steelD);
+      for(const z of [8, 44, 96]) S(ex + 0.9, y1 - 6, y1 - 2, z, z + 12, C.steelD); }
       const cy = (y0 + y1)/2;
       box(ex, ex + 10, cy - 9, cy + 9, h + 16, h + 30, '#2b2b2b', 'rgba(250,214,140,.9)', 'rgba(250,214,140,.9)');   // the light, then its cage and hood (W37)
       for(const y of [cy - 5, cy, cy + 5]) S(ex + 10.4, y - 0.8, y + 0.8, h + 16, h + 30, '#2b2b2b');
@@ -211682,7 +211688,8 @@ const SP_PLAN = {
   TRACK: { x0: 8602, x1: 8940, y0: -5644, y1: -4400 },        // the patrol track north up the east wall
   LANE: { x0: 9384, x1: 9544, y0: -2620, y1: -1066 },         // the mall's west-end service way (MALL_PLAN.WA[0] wide)
   DRIVE: { x0: 9392, x1: 9536, y0: -5910, y1: -2596 },        // the service drive, concrete, up from the service way
-  COURT: { x0: 8940, x1: 9860, y0: -6060, y1: -5910 },        // the forecourt
+  COURT: { x0: 8940, x1: 9860, y0: -6060, y1: -5910 },
+  PAD: { x0: 9536, x1: 9654, y0: -6720, y1: -6060 },          // the police pad, off the forecourt up beside the walk to the cell's steel door (the police back up it in the morning: nwCopsPlan)        // the forecourt
   /* (Sir, 2026-12-20: "maybe we need to make the guard shack bigger to allow for a holding cell": grown 300 north, back into the bench and away
      from the street -- its street face, door, parapet and south window as they were; one red tile hip over the whole of it now, its ridge
      running north-south) */
@@ -211820,7 +211827,7 @@ function spSurface(x, y){
   const P = SP_PLAN;
   if(x < P.AREA.x0 || x > P.AREA.x1 || y < P.AREA.y0 || y > P.AREA.y1) return null;
   if(spIn(P.POST, x, y)) return 'building';
-  if(spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) return 'sidewalk';
+  if(spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) return 'sidewalk';
   if((spIn(P.SITE, x, y) && x <= spEastEdge(y)) || spIn(P.TRACK, x, y)) return 'lot';
   return null;
 }
@@ -214491,18 +214498,34 @@ function cwDogQueue(scene, t, queuePerson){
 const NW_COPS = { x: 9464, yFar: -1700, yHead: -5900, yC: -5985, ySide: -5925, r: 85, park: 9250, past: 9600, gap: 1600, inside: 2600, revV: 0.35 };
 function nwArc(cx, cy, r, a0, a1, n){ const o = []; for(let i = 0; i <= n; i++){ const a = a0 + (a1 - a0)*i/n; o.push({ x: cx + Math.cos(a)*r, y: cy + Math.sin(a)*r }); } return o; }
 function nwCopsPlan(t0, held){
-  const K = NW_COPS, hl = TWK_COPS.wagonLen/2, cd = SP_PLAN.CELL_DOOR || { x: SP_PLAN.POST.x1, y: SP_PLAN.POST.y0 + 120 };
-  const inR = [{ x: K.x, y: K.yFar }, ...nwArc(K.x + K.r, K.yHead, K.r, Math.PI, Math.PI*1.5, 8), { x: K.past, y: K.yC }];   // (up the drive, round onto the forecourt)
-  const revR = [{ x: K.past, y: K.yC }, { x: K.park, y: K.yC }];                                                                // (backed along it to the post's front)
-  const outR = [{ x: K.park, y: K.yC }, ...nwArc(K.x - K.r, K.yHead, K.r, -Math.PI/2, 0, 8), { x: K.x, y: K.yFar }];              // (and off down the drive)
+  /* (Sir, 2026-12-20: "that police van is way too close to the guard is there a drive way": up the service drive, round onto the forecourt
+     heading east, then backed round and up the police pad (SP_PLAN.PAD) beside the walk till its back is at the cell's door; off forward down
+     the pad, across the forecourt and down the drive) */
+  const K = NW_COPS, PD = SP_PLAN.PAD, hl = TWK_COPS.wagonLen/2, cd = SP_PLAN.CELL_DOOR || { x: SP_PLAN.POST.x1, y: SP_PLAN.POST.y0 + 120 };
+  const px = (PD.x0 + PD.x1)/2, py = cd.y + hl + 30, R = 120, ex = px + R;
+  const bez = (a, b, c, d, n) => { const o = []; for(let i = 0; i <= n; i++){ const t = i/n, u = 1 - t; o.push({ x: u*u*u*a.x + 3*u*u*t*b.x + 3*u*t*t*c.x + t*t*t*d.x, y: u*u*u*a.y + 3*u*u*t*b.y + 3*u*t*t*c.y + t*t*t*d.y }); } return o; };
+  const inR = [{ x: K.x, y: K.yFar }, ...nwArc(K.x + K.r, K.yHead, K.r, Math.PI, Math.PI*1.5, 8), { x: ex, y: K.yC }];                // (up the drive, round onto the forecourt)
+  const revR = [...nwArc(ex, K.yC - R, R, Math.PI/2, Math.PI, 10), { x: px, y: py }];                                                // (backed round and up the pad)
+  const outR = [{ x: px, y: py }, ...bez({ x: px, y: K.yC - 30 }, { x: px, y: K.yC + 60 }, { x: K.x, y: K.yC + 20 }, { x: K.x, y: K.yHead + 40 }, 12), { x: K.x, y: K.yFar }];   // (and off down the drive)
   const DI = rescueVanDrive(polyLen(inR), true), DO = rescueVanDrive(polyLen(outR), false), revMs = polyLen(revR)/(RESCUE_VAN.v*K.revV) + 600;
-  const tP = DI.ms + 400 + revMs, tail = { x: K.park - hl - 30, y: K.yC }, door = { x: K.park + 40, y: K.ySide };
-  const cIn = { x: cd.x - 24, y: cd.y }, cOut = { x: cd.x + 36, y: cd.y }, lane = [{ x: K.x + 6, y: cd.y }, { x: K.x + 6, y: K.ySide }];
-  const o1 = { pts: [door, ...lane.slice().reverse(), cOut, cIn], t0: t0 + tP + 600 }, tA = o1.t0 + walkPathMs(o1) + K.inside;
-  const H = held.map((mk, k) => ({ mk, k, path: { pts: [cIn, cOut, ...lane, { x: tail.x - 20, y: K.ySide }, tail], t0: tA + k*K.gap } })); H.forEach(m => m.inAt = m.path.t0 + walkPathMs(m.path));
-  const o2 = { pts: [cIn, cOut, ...lane, { x: tail.x + 30, y: K.ySide }, door], t0: tA + (H.length - 1)*K.gap + 1300 }   // (a step behind the last, to the wagon's back, then round to his door), tBack = o2.t0 + walkPathMs(o2);
+  const tP = DI.ms + 400 + revMs, tail = { x: px, y: cd.y }, door = { x: PD.x0 - 4, y: py + 30 };
+  const cIn = { x: cd.x - 60, y: cd.y }, cOut = { x: cd.x + 36, y: cd.y }, to = { x: PD.x0 + 20, y: cd.y - 24 }, side = { x: PD.x0 - 4, y: cd.y + 50 };
+  const o1 = { pts: [door, side, cOut, cIn], t0: t0 + tP + 600 }, tA = o1.t0 + walkPathMs(o1) + K.inside;
+  const H = held.map((mk, k) => ({ mk, k, path: { pts: [cIn, cOut, to, { x: tail.x, y: tail.y - 26 }], t0: tA + k*K.gap } })); H.forEach(m => m.inAt = m.path.t0 + walkPathMs(m.path));
+  const o2 = { pts: [cIn, cOut, to, side, door], t0: tA + (H.length - 1)*K.gap + 1300 }, tBack = o2.t0 + walkPathMs(o2);   // (o2: a step behind the last, then round to his door)
   const tL = Math.max(tBack, Math.max(...H.map(m => m.inAt)) + 900) + 500;
-  return { t0, base: t0, inR, revR, outR, DI, DO, revMs, tP: t0 + tP, tail, o1, o2, tBack, tL, H, end: tL + DO.ms, seed: 0x5e2c };   // (every stamp from base: t0 can be moved, base never)
+  return { t0, base: t0, inR, revR, outR, park: { x: px, y: py, fdir: 1 }, DI, DO, revMs, tP: t0 + tP, tail, o1, o2, tBack, tL, H, end: tL + DO.ms, seed: 0x5e2c };   // (every stamp from base: t0 can be moved, base never)
+}
+/* the cell's steel door stands open from the officer's reaching it till he is out behind the last of them (the post's cache keyed by it) */
+function nwCellDoorOpen(){
+  const P = NW.cops, sc = typeof scn === 'function' ? scn() : null; if(!P || !sc || !sc.time) return false;
+  const now = P.base + (sc.time.now - P.t0); return now > P.o1.t0 + walkPathMs(P.o1) - 900 && now < P.o2.t0 + 2600;
+}
+/* the held in the cell (before the police are called, and till each is taken out), stood about its floor clear of the bars */
+function nwCellHeld(now){
+  const R = NW, C = R.cops ? nwCopsAt(now) : null, mks = C ? C.held.filter(m => m.cell).map(m => ({ L: m.L, k: m.k })) : (R.held || []).map((mk, k) => ({ L: nwPirateLook(mk), k }));
+  const Cl = SP_PLAN.CELL; if(!Cl) return [];
+  return mks.map(({ L, k }) => ({ L, x: Cl.x0 + 70 + (k % 3)*110 + (k > 2 ? 50 : 0), y: Cl.y0 + 60 + (k > 2 ? 60 : 0), th: Math.PI/2 + (k % 2 ? 0.4 : -0.3) }));
 }
 function nwPirateLook(mk){
   const C = nwPirateLook.c || (nwPirateLook.c = {}); if(C[mk]) return C[mk];
@@ -214517,8 +214540,8 @@ function nwCopsAt(now){
   let v = null;
   if(u >= 0){
     if(u < P.DI.ms){ const L = polyLen(P.inR), a = polyAt(P.inR, P.DI.at(u)/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: P.DI.at(u)*0.28 }; }
-    else if(now < P.tP){ const k = Math.max(0, Math.min(1, (u - P.DI.ms - 400)/(P.revMs - 600))), e = k*k*(3 - 2*k), a = polyAt(P.revR, e); v = { x: a.x, y: a.y, fdir: 0, wheel: -e*polyLen(P.revR)*0.28 }; }
-    else if(now < P.tL) v = { x: K.park, y: K.yC, fdir: 0, wheel: 0, parked: true };
+    else if(now < P.tP){ const k = Math.max(0, Math.min(1, (u - P.DI.ms - 400)/(P.revMs - 600))), e = k*k*(3 - 2*k), a = polyAt(P.revR, e); v = { x: a.x, y: a.y, fdir: (a.ang + Math.PI)/(Math.PI/2), wheel: -e*polyLen(P.revR)*0.28 }; }   // (backing: its nose the other way to its going)
+    else if(now < P.tL) v = { x: P.park.x, y: P.park.y, fdir: P.park.fdir, wheel: 0, parked: true };
     else { const L = polyLen(P.outR), d = P.DO.at(now - P.tL), a = polyAt(P.outR, d/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: d*0.28 }; }
     v.z = spZ(v.x, v.y); }
   /* the officer: out to the cell and in, then out behind the last of them and back in */
@@ -214543,9 +214566,10 @@ function nwCopsQueue(scene, now, queuePerson, layerFor){
     const c = { back: C.back }, cab = { rider: C.inCab ? trafficDriverLook('policewagon', P.seed) : null, passenger: null };
     const data = { strobe: 0, cabin: cab, rearOpen: C.rear, rearInside: C.rear > 0.001 ? (gc, b) => twkWagonIn(scene, gc, b, c, v) : null };
     queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), 'policewagon', v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, data)); }
-  if(C.off && scene.visProp("officer", C.off.x, C.off.y, 0)){ const o = C.off;
+  if(C.off && C.off.x > SP_PLAN.POST.x1 - 4 && !(scene._inside && scene._inside.name === SP_PLAN.cells) && scene.visProp("officer", C.off.x, C.off.y, 0)){ const o = C.off;
     queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, spZ(o.x, o.y), o.th - Math.PI/2, "post", P.seed + 7, tt || now, { liftT: 0, walk: o.moving })); }
-  for(const m of C.held){ if(!m.on || !scene.visProp("people", m.x, m.y)) continue; const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
+  const inCell = !!(scene._inside && scene._inside.name === SP_PLAN.cells), wallX = SP_PLAN.POST.x1 - 4;
+  for(const m of C.held){ if(!m.on || m.x < wallX || inCell || !scene.visProp("people", m.x, m.y)) continue;   /* (out of the door only: in the block they are its own -- nwCellHeld) */ const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
     queuePerson(x, y, (g, tt) => scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, CUFF)); }
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
@@ -214567,6 +214591,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
       if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
+  if(scene._inside && scene._inside.name === SP_PLAN.cells) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, null);   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
   if(!near) return;
   /* the loop's patrol robots */
   for(const b of SP_LIFE.bots || []){
@@ -227137,7 +227162,7 @@ class WorldScene extends Phaser.Scene {
     { const B = P.POST, xm = (B.x0 + B.x1)/2, ym = (B.y0 + B.y1)/2, sk = pk ? pocketShellK(this, pk) : 1;
       if(sk > 0.002 && vis(xm, ym, 480, B.ridge + 120)){
         const fp = P._fp || (P._fp = { _fp: { x0: B.x0, x1: B.x1, y0: B.y0, y1: B.y1, z1: B.ridge + P.Z } });
-        const e = { depth: this.lmDepth(SP_SHELL_D, fp, null), fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post", xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
+        const e = { depth: this.lmDepth(SP_SHELL_D, fp, null), fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post" + (nwCellDoorOpen() ? "|open" : ""), xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
         vq.push(e); if(pk) this.walkinShellSeen(pk, e); if(cpk) this.walkinShellSeen(cpk, e);
       }
       /* the door's leaves: a pair of glazed timber leaves sliding apart into the wall for whoever is at it -- each its own piece at its own
@@ -227238,13 +227263,15 @@ class WorldScene extends Phaser.Scene {
       P._specks = out; }
     const sp = P._specks;
     if(K > 0.2) for(let k = 0; k < sp.length; k += 3){ const x = sp[k], y = sp[k + 1];
-      if(spIn(P.POST, x, y) || spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) continue;
+      if(spIn(P.POST, x, y) || spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) continue;
       const p = this.W(x, y, Z + 0.7); if(p.x < -10 || p.y < -10 || p.x > this.vpW() + 10 || p.y > this.vpH() + 10) continue;
       g.fillStyle(sp[k + 2], 1); g.fillRect(p.x - 2*K, p.y - 0.8*K, 4*K, 1.6*K); }
     /* the drive on the flat below its climb, the forecourt on the platform: concrete in bays, a kerb-less joint line */
     quad([this.W(D.x0, D.y1, 0.8), this.W(D.x1, D.y1, 0.8), this.W(D.x1, R0.y0, 0.8), this.W(D.x0, R0.y0, 0.8)], 0xcfcac0);
     quad([this.W(D.x0, R0.y1, Z + 0.8), this.W(D.x1, R0.y1, Z + 0.8), this.W(D.x1, D.y0, Z + 0.8), this.W(D.x0, D.y0, Z + 0.8)], 0xcfcac0);
     rect(P.COURT, 0xcfcac0, Z + 0.8);
+    rect(P.PAD, 0xcfcac0, Z + 0.8);   /* the police pad: concrete, its bay painted yellow by the cell's door */
+    { const PD = P.PAD, yb = SP_PLAN.CELL_DOOR.y - 20, ye = yb + 300, lw = 4; for(const [a0, a1, b0, b1] of [[PD.x0 + 8, PD.x0 + 8 + lw, yb, ye], [PD.x1 - 8 - lw, PD.x1 - 8, yb, ye], [PD.x0 + 8, PD.x1 - 8, yb, yb + lw]]) quad([this.W(a0, b0, Z + 0.85), this.W(a1, b0, Z + 0.85), this.W(a1, b1, Z + 0.85), this.W(a0, b1, Z + 0.85)], 0xe0b83a); }
     g.lineStyle(Math.max(1, K), 0xb3aea2, 1);
     for(let y = D.y1 - 160; y > R0.y0; y -= 160){ const a = this.W(D.x0, y, 0.9), b = this.W(D.x1, y, 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     for(let y = R0.y1 - 160; y > D.y0; y -= 160){ const a = this.W(D.x0, y, Z + 0.9), b = this.W(D.x1, y, Z + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
