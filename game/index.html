@@ -212855,7 +212855,7 @@ function secShiftGame(cfg, onDone){
   function newNight(fromHour, power){
     G.dead = CAMS.map(() => false); G.t = 0;   // (the clock first: the cast's first moves are timed from it -- a retry used to wait out the last attempt's time)
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
-    G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power };
+    G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power }; G.allHeld = false;
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
     G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {};
   }
@@ -213261,7 +213261,8 @@ function secShiftGame(cfg, onDone){
     const img = walking && P.walk.length ? P.walk[Math.floor(G.dawn*8) % P.walk.length] : P.stand, h = s/0.87, w = h*P.W/P.H;   // (s: his height, cap to boots; cy: his boots)
     x.globalAlpha = Math.max(0, Math.min(1, a)); x.drawImage(img, cx - w/2, cy - h*0.95, w, h); x.globalAlpha = 1;
   }
-  function wonCard(){ G.st = 'won'; show('<h1>6 AM</h1><p>' + cfg.won + '</p>', [['DONE', 'brGo', () => close(true)]]); }
+  function wonCard(){ G.st = 'won'; const nH = G.cast.filter(c => c.jailed).length, nG = G.cast.filter(c => c.kind === 'prank').length;
+    show('<h1>' + (G.allHeld ? 'ALL ' + nG + ' CAUGHT' : '6 AM') + '</h1><p>' + cfg.won + '</p>' + (nH ? '<p>' + nH + ' of ' + nG + ' porch pirates handed to the police.</p>' : ''), [['DONE', 'brGo', () => close(true)]]); }
   function close(ok){
     if(dead) return;
     dead = true; cancelAnimationFrame(raf); secHum(false);
@@ -213279,6 +213280,7 @@ function secShiftGame(cfg, onDone){
     if(G.flood){ if(G.cam !== G.floodCam || G.dead[G.cam]) G.flood = false; else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
     G.bots = G.bots.filter(B => B.ctl && B.ctl.p ? !B.ctl.end || G.t - B.ctl.end < 5 : G.t - B.t0 <= B.arr + 6);   // (a patrol bot back off round the site; one driven, once he's done with it)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
+    { const gang = G.cast.filter(c => c.kind === 'prank'); if(gang.length && gang.every(c => c.jailed) && G.t - Math.max(...gang.map(c => c.jailed)) > 5){ G.allHeld = true; won(); return; } }   // (the whole gang in the cell: the night's done early)
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
       if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
       if(G.dark <= 0) G.snap = { hour: G.hour, power: G.power };
@@ -213474,7 +213476,7 @@ function secShiftGame(cfg, onDone){
           return; } } }
     /* (the net in the air: on him if he's still on the feed when it comes down) */
     if(C.net && !C.net.done && G.t - C.net.t0 >= DRV.netT){ const r = C.net.r; C.net.done = G.t;
-      if(G.runs.includes(r) && r.sp){ r.netted = G.t; r.np = r.sp.slice(); C.net.to = r.sp.slice(); if(r.q) r.q.next = G.t + 40; G.caught = (G.caught || 0) + 1; sfxSecKnock(); } }
+      if(G.runs.includes(r) && r.sp){ r.netted = G.t; r.np = r.sp.slice(); C.net.to = r.sp.slice(); if(r.q){ r.q.jailed = G.t; r.q.from = 1e9; r.q.next = 1e9; } G.caught = (G.caught || 0) + 1;   /* (HELD FOR THE NIGHT, Sir, 2026-12-20: "netted pirates will be presented to the police in the morning": the bot takes him to the post's holding cell -- out of the night for good) */ sfxSecKnock(); } }
     const busy = here.length || C.gang.some(a => a.st !== 'gone') || G.runs.some(r => r.cam === cam && r.chase && !r.netted && G.t - r.t0 < 5) || (C.net && !C.net.done);
     if(busy) C.idle = G.t;
     if(G.t - C.t0 > DRV.life || G.t - (C.idle || C.t0) > DRV.idle) ctlEnd(B);
@@ -213725,7 +213727,7 @@ function secShiftGame(cfg, onDone){
     x.font = '700 13px -apple-system,Arial'; x.fillStyle = '#9aa3b2'; x.fillText(cfg.place, 16, 44);
     if(G.st === 'play'){ /* one line under the title: the feed's own label sits just below it on the cams */
       const n = G.dead ? G.dead.filter(Boolean).length : 0;
-      const t = (cfg.porchMax ? 'PORCHES HIT ' + G.hits + '/' + cfg.porchMax + '   ' : '') + (cfg.vandMax ? 'VANDALISED ' + G.tagged + '/' + cfg.vandMax + '   ' : '') + 'CAMS OUT ' + n + '/' + (cfg.camsMax || 4);
+      const t = (cfg.porchMax ? 'PORCHES HIT ' + G.hits + '/' + cfg.porchMax + '   ' : '') + (cfg.vandMax ? 'VANDALISED ' + G.tagged + '/' + cfg.vandMax + '   ' : '') + 'CAMS OUT ' + n + '/' + (cfg.camsMax || 4) + (cfg.bot ? '   HELD ' + G.cast.filter(c => c.jailed).length + '/' + G.cast.filter(c => c.kind === 'prank').length : '');
       x.fillStyle = (G.hits || n || G.tagged) ? '#ff7a6a' : '#9aa3b2'; x.fillText(t, 16, 62); }
     /* (just wrecked: which camera, and who, across the middle a few seconds) */
     if(G.st === 'play' && G.smash && G.t - G.smash.t < 3.5 && G.smash.cam != null){ const a = Math.min(1, (3.5 - (G.t - G.smash.t))/0.6);
