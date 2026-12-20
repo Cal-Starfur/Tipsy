@@ -61886,8 +61886,7 @@ const GCH_PLAN = walkinDefine({ name: GCH_IN.name, from: 'Gantry Chapel', x0: GC
   frame: () => { const Q = gcPlan(); return Q ? (a, b) => ({ x: Q.x + a, y: Q.y + b }) : null; },
   turn: () => { const Q = gcPlan(), C = GC.chapel; return Q ? { th: Math.atan2(Q.uy, Q.ux), px: Q.x, py: Q.y, box: [GCH_IN.A0 - WALKIN_WALL - 12, C.hl + 14, -GCH_IN.B - WALKIN_WALL - 12, GCH_IN.B + WALKIN_WALL + 12] } : null; },
   lab: [GCH_IN.A0, GC.chapel.hl - WALKIN_WALL, -GCH_IN.B, GCH_IN.B],
-  door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14,
-  square: true });   // (square to the screen once he is in it, PK_SQ: Sir, 2026-12-19)
+  door: { a: GC.chapel.hl, b: 0, half: GC.chapel.dh }, H: GCH_IN.H, LH: GCH_IN.LH, out: 60, glass: -14 });   // (no swing square, PK_SQ: Sir, 2026-12-20, "no turn" -- the room keeps the chapel's own angle)
 POCKETS[POCKETS.length - 1].displace = true;   // (W31: bigger than the chapel -- the world round it dims, no one from outside over it)
 Object.assign(POCKETS[POCKETS.length - 1], { ban: true, banBy: ['sexton', 'organist'], banSay: { who: 'Ambrose', say: "Not in here. Out you go, and stay out." } });
 /* ITS PEOPLE: Ambrose, the sexton who keeps it (the keyholder: a black suit, grey at the temples), Verity at the harmonium (a plum dress),
