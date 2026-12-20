@@ -212295,7 +212295,7 @@ function secPiratePic(x, cx, cy, s, o){
   return true;
 }
 /* the six masks' rubber, lit (SEC_MASK_FACE), and the colour each one's tags are sprayed in (SEC_MASK_TAG) */
-const SEC_MASK_FACE = { grin: '#efede4', gull: '#efede4', pig: '#f0a4b2', skull: '#e6dfc8', clown: '#f6f5f0', frog: '#74b34c' };
+const SEC_MASK_FACE = { grin: '#efede4', gull: '#efede4', pig: '#c79a98', skull: '#e6dfc8', clown: '#f6f5f0', frog: '#5a7a38' };
 const SEC_MASK_TAG = { grin: '#ff3fa6', gull: '#2fd0ff', pig: '#ff7ad0', skull: '#f2f2f2', clown: '#ffd23f', frog: '#7dff4a' };
 /* a rubber mask on a face (r: the head's radius): 'grin' -- off-white, rouged, slanted black eye holes, a painted grin with teeth -- or 'gull'
    -- white, a grey crown, a long hooked yellow beak with its red spot; side (at a run): the mask turned with the head, the beak out ahead */
@@ -212360,9 +212360,11 @@ function secMaskFace(x, kind, hx, hy, r, o, side, hood){
   } else if(kind === 'frog'){
     x.save(); x.beginPath(); x.ellipse(0, r*0.08, r*0.98, r*1.08, 0, 0, 7); x.clip(); secEll(x, 0, -r*0.95, r*1.2, r*0.55, P[8]); secEll(x, 0, r*1.1, r*0.8, r*0.4, P[9]); x.restore();
     x.strokeStyle = '#1e3a14'; x.lineWidth = Math.max(1, r*0.08); x.beginPath(); x.moveTo(-r*0.85, r*0.4); x.quadraticCurveTo(0, r*0.62, r*0.85, r*0.4); x.stroke();
-    for(const sd of [-1, 1]){ secEll(x, sd*r*0.42, -r*0.7, r*0.34, r*0.3, P[8]); secEll(x, sd*r*0.42, -r*0.7, r*0.25, r*0.22, '#f4f2d8'); secEll(x, sd*r*0.42, -r*0.68, r*0.11, r*0.13, P[1]); }
+    for(const sd of [-1, 1]){ secEll(x, sd*r*0.42, -r*0.7, r*0.34, r*0.3, '#2a3a16'); secEll(x, sd*r*0.42, -r*0.7, r*0.25, r*0.22, '#f0c828'); secEll(x, sd*r*0.42, -r*0.7, r*0.05, r*0.2, P[1]); }
+    x.fillStyle = '#1a0306'; x.beginPath(); x.moveTo(-r*0.85, r*0.36); x.quadraticCurveTo(0, r*0.5, r*0.85, r*0.36); x.quadraticCurveTo(0, r*0.85, -r*0.85, r*0.36); x.fill(); secFangs(x, 0, r*0.42, r*1.4, r*0.1, 11, '#e8e4c8', false);
   } else if(kind === 'pig'){
-    for(const sd of [-1, 1]) secEll(x, sd*r*0.4, -r*0.18, r*0.1, r*0.08, P[1]);
+    for(const sd of [-1, 1]){ secEll(x, sd*r*0.38, -r*0.18, r*0.18, r*0.12, P[1]); secEll(x, sd*r*0.38, -r*0.18, r*0.05, r*0.05, '#c0281e'); }
+    x.fillStyle = '#120202'; x.beginPath(); x.ellipse(0, r*0.7, r*0.32, r*0.16, 0, 0, 7); x.fill(); for(const sd of [-1, 1]){ x.fillStyle = '#e8d690'; x.beginPath(); x.moveTo(sd*r*0.26, r*0.78); x.lineTo(sd*r*0.34, r*0.46); x.lineTo(sd*r*0.18, r*0.72); x.fill(); }
     secEll(x, 0, r*0.32, r*0.4, r*0.28, P[5]); secEll(x, 0, r*0.28, r*0.34, r*0.22, '#e8889a'); for(const sd of [-1, 1]) secEll(x, sd*r*0.13, r*0.3, r*0.06, r*0.09, '#3a1218');
     x.strokeStyle = P[1]; x.lineWidth = Math.max(1, r*0.05); x.beginPath(); x.arc(0, r*0.62, r*0.16, 0.2*Math.PI, 0.8*Math.PI); x.stroke();
   } else if(kind === 'skull'){
@@ -212617,7 +212619,56 @@ const SEC_JOLT_FACE = {
       secEll(x, cx + S*0.035, cy + S*(0.31 + gape), S*0.022, S*0.018, '#c0281e');                            // the red spot
       x.fillStyle = '#f0c034'; x.beginPath(); x.moveTo(cx - S*0.17, cy - S*0.03); x.lineTo(cx + S*0.17, cy - S*0.03); x.lineTo(cx + S*0.04, cy + S*0.15); x.quadraticCurveTo(cx, cy + S*0.24, cx - S*0.035, cy + S*0.17); x.closePath(); x.fill();
       x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.moveTo(cx - S*0.1, cy - S*0.02); x.lineTo(cx - S*0.02, cy - S*0.02); x.lineTo(cx - S*0.03, cy + S*0.1); x.fill();
-    } else if(o.mask === 'pig' || o.mask === 'skull' || o.mask === 'clown' || o.mask === 'frog'){
+    } else if(o.mask === 'pig'){
+      /* THE PIG, MADE SCARY (Sir, 2026-12-20: "make the pig and frog scary"): an old grimed rubber pig, stained and split at a stitched seam
+         over the brow, its eye holes deep and dark with bloodshot eyes far back in them, the snout wet and flared, the jaw dropped open on
+         broken teeth with yellow tusks up out of it, dark stains run down from the mouth */
+      const op = 0.12 + 0.04*Math.sin(u*30);
+      x.fillStyle = secShade(x, cx, cy + S*0.3, S*0.85, '#c99a96', '#4a2a2c'); x.beginPath(); x.ellipse(cx, cy, S*0.44, S*0.5, 0, 0, 7); x.fill();
+      x.save(); x.beginPath(); x.ellipse(cx, cy, S*0.44, S*0.5, 0, 0, 7); x.clip();
+      for(let k = 0; k < 14; k++) secEll(x, cx + Math.sin(k*5.3)*S*0.36, cy + Math.cos(k*2.9)*S*0.42, S*(0.04 + 0.03*Math.abs(Math.sin(k))), S*0.03, 'rgba(50,30,20,.22)');   // grime
+      x.strokeStyle = 'rgba(40,20,20,.6)'; x.lineWidth = S*0.008; x.beginPath(); x.moveTo(cx - S*0.3, cy - S*0.3); x.quadraticCurveTo(cx, cy - S*0.4, cx + S*0.28, cy - S*0.34); x.stroke();   // the seam
+      for(let k = 0; k < 7; k++){ const t = k/6, sx2 = cx - S*0.28 + t*S*0.56, sy2 = cy - S*0.33 - Math.sin(t*Math.PI)*S*0.05; x.beginPath(); x.moveTo(sx2 - S*0.01, sy2 - S*0.03); x.lineTo(sx2 + S*0.01, sy2 + S*0.03); x.stroke(); }   // its stitches
+      x.restore();
+      for(const sd of [-1, 1]){ const ex = cx + sd*S*0.17, ey = cy - S*0.15;
+        x.fillStyle = '#030202'; x.beginPath(); x.moveTo(ex - sd*S*0.1, ey - S*0.05); x.quadraticCurveTo(ex, ey - S*0.11, ex + sd*S*0.1, ey + S*0.01); x.quadraticCurveTo(ex, ey + S*0.07, ex - sd*S*0.1, ey - S*0.05); x.fill();   // the deep holes, slanted down to the middle
+        secRealEye(x, ex, ey - S*0.01, S*0.026, '#5a1a10', 'rgba(255,60,40,.35)');
+        x.strokeStyle = 'rgba(200,30,30,.7)'; x.lineWidth = S*0.004; for(let k = 0; k < 4; k++){ const a = k*1.6 + sd; x.beginPath(); x.moveTo(ex + Math.cos(a)*S*0.012, ey - S*0.01 + Math.sin(a)*S*0.012); x.lineTo(ex + Math.cos(a)*S*0.026, ey - S*0.01 + Math.sin(a)*S*0.02); x.stroke(); } }   // bloodshot
+      /* the jaw dropped: the dark of the mouth, broken teeth, the tusks up out of the lower jaw */
+      const my = cy + S*0.24, mh = S*(0.16 + op);
+      x.fillStyle = '#120202'; x.beginPath(); x.moveTo(cx - S*0.24, my); x.quadraticCurveTo(cx, my - S*0.05, cx + S*0.24, my); x.quadraticCurveTo(cx + S*0.18, my + mh, cx, my + mh); x.quadraticCurveTo(cx - S*0.18, my + mh, cx - S*0.24, my); x.fill();
+      secFangs(x, cx, my + S*0.005, S*0.4, S*0.045, 7, '#c8b88a', false); secFangs(x, cx, my + mh - S*0.01, S*0.3, S*0.035, 6, '#b0a070', true);
+      for(const sd of [-1, 1]){ x.fillStyle = '#e8d690'; x.beginPath(); x.moveTo(cx + sd*S*0.2, my + mh*0.7); x.quadraticCurveTo(cx + sd*S*0.3, my - S*0.02, cx + sd*S*0.25, my - S*0.12); x.quadraticCurveTo(cx + sd*S*0.24, my, cx + sd*S*0.15, my + mh*0.6); x.fill();
+        x.fillStyle = 'rgba(120,20,16,.55)'; x.fillRect(cx + sd*S*0.12 - S*0.012, my + mh*0.8, S*0.024, S*(0.08 + 0.02*sd)); secEll(x, cx + sd*S*0.12, my + mh*0.8 + S*(0.08 + 0.02*sd), S*0.014, S*0.018, 'rgba(120,20,16,.55)'); }   // the tusks, the stains run down
+      /* the snout over it all: flared, wet */
+      secEll(x, cx, cy + S*0.06, S*0.2, S*0.14, '#9a5a5e'); secEll(x, cx, cy + S*0.05, S*0.17, S*0.11, '#c47a80');
+      for(const sd of [-1, 1]){ secEll(x, cx + sd*S*0.065, cy + S*0.06, S*0.035, S*0.055, '#1a0406'); secEll(x, cx + sd*S*0.075, cy + S*0.04, S*0.01, S*0.012, 'rgba(255,255,255,.5)'); }
+    } else if(o.mask === 'frog'){
+      /* THE FROG, MADE SCARY: a swamp-dark rubber frog, warty, its eyes bulging up out of the head -- yellow with a black slit -- the mouth
+         split ear to ear and gaping on rows of needle teeth, slime strung across it */
+      const op = 0.14 + 0.05*Math.sin(u*30);
+      x.fillStyle = secShade(x, cx, cy + S*0.3, S*0.9, '#5e7a3a', '#141e0c'); x.beginPath(); x.ellipse(cx, cy + S*0.04, S*0.47, S*0.46, 0, 0, 7); x.fill();
+      x.save(); x.beginPath(); x.ellipse(cx, cy + S*0.04, S*0.47, S*0.46, 0, 0, 7); x.clip();
+      for(let k = 0; k < 22; k++){ const wx = cx + Math.sin(k*4.7)*S*0.4, wy = cy + Math.cos(k*3.1)*S*0.4, wr = S*(0.015 + 0.02*Math.abs(Math.sin(k*1.3)));
+        secEll(x, wx, wy + wr*0.4, wr, wr*0.8, 'rgba(10,16,6,.5)'); secEll(x, wx, wy, wr, wr*0.8, '#7a8e44'); secEll(x, wx - wr*0.3, wy - wr*0.3, wr*0.3, wr*0.25, 'rgba(230,240,180,.35)'); }   // warts
+      x.restore();
+      for(const sd of [-1, 1]){ const ex = cx + sd*S*0.24, ey = cy - S*0.36;
+        secEll(x, ex, ey + S*0.02, S*0.17, S*0.15, '#2a3a16'); secEll(x, ex, ey, S*0.15, S*0.13, '#4e6a2c');
+        x.fillStyle = secShade(x, ex, ey, S*0.12, '#ffe23a', '#7a5a08'); x.beginPath(); x.ellipse(ex, ey, S*0.115, S*0.1, 0, 0, 7); x.fill();
+        x.fillStyle = '#050505'; x.beginPath(); x.ellipse(ex + sd*S*0.005, ey, S*0.022 + S*0.01*Math.abs(Math.sin(u*6)), S*0.09, 0, 0, 7); x.fill();   // the slit, widening
+        secEll(x, ex - S*0.04, ey - S*0.04, S*0.025, S*0.018, 'rgba(255,255,255,.7)');
+        x.strokeStyle = '#2a3a16'; x.lineWidth = S*0.02; x.beginPath(); x.moveTo(ex - sd*S*0.16, ey - S*0.02); x.quadraticCurveTo(ex, ey - S*0.06, ex + sd*S*0.15, ey - S*0.14); x.stroke(); }   // the lid, low and mean
+      /* the mouth, split ear to ear, gaping: its dark, the needle teeth top and bottom, the strings of slime */
+      const my = cy + S*0.08, mh = S*(0.12 + op*1.4), mw = S*0.42;
+      const lip = () => { x.beginPath(); x.moveTo(cx - mw, my - S*0.04); x.quadraticCurveTo(cx, my + S*0.06, cx + mw, my - S*0.04); x.quadraticCurveTo(cx + mw*0.6, my + mh*1.2, cx, my + mh); x.quadraticCurveTo(cx - mw*0.6, my + mh*1.2, cx - mw, my - S*0.04); };
+      x.fillStyle = '#1a0306'; lip(); x.fill();
+      x.save(); lip(); x.clip(); secEll(x, cx, my + mh*0.8, S*0.12, S*0.05, '#6a1a24');
+      secFangs(x, cx, my + S*0.01, mw*1.8, S*0.07, 16, '#e8e4c8', false); secFangs(x, cx, my + mh - S*0.005, mw*1.4, S*0.06, 13, '#d4d0b0', true);
+      x.strokeStyle = 'rgba(200,230,150,.45)'; x.lineWidth = S*0.006; for(const sd of [-1, 0.4, 1]){ x.beginPath(); x.moveTo(cx + sd*S*0.2, my + S*0.03); x.quadraticCurveTo(cx + sd*S*0.22, my + mh*0.7, cx + sd*S*0.16, my + mh); x.stroke(); }
+      x.restore();
+      x.strokeStyle = '#141e0c'; x.lineWidth = S*0.014; x.beginPath(); x.moveTo(cx - mw, my - S*0.04); x.quadraticCurveTo(cx, my + S*0.06, cx + mw, my - S*0.04); x.stroke();
+      for(const sd of [-1, 1]) secEll(x, cx + sd*S*0.05, cy - S*0.06, S*0.016, S*0.01, '#0a1006');   // the nostrils
+    } else if(o.mask === 'skull' || o.mask === 'clown'){
       /* the four more (Sir, 2026-12-20): the pig, the skull, the clown, the frog -- each its rubber face, real eyes in its holes, its mouth open */
       const mk = o.mask, FC = { pig: ['#f6b4c0', '#a8606e'], skull: ['#efe8d2', '#857c66'], clown: ['#ffffff', '#9a9890'], frog: ['#86c45a', '#3d6e26'] }[mk], op = 0.12 + 0.04*Math.sin(u*30);
       x.fillStyle = secShade(x, cx, cy + S*0.35, S*0.85, FC[0], FC[1]); x.beginPath(); x.ellipse(cx, cy, S*0.42, S*0.5, 0, 0, 7); x.fill();
@@ -241860,13 +241911,14 @@ class WorldScene extends Phaser.Scene {
       if(uniform && uniform.rubber && !RB){ const rk = uniform.rubber, gull = rk === 'gull', hz = z1 - z0, ink = 0x141414;
         /* (the four more, Sir, 2026-12-20: "There should be six pirates can we make 4 more masks?" -- 'pig' its snout stood out, 'skull' its big
            sockets and teeth, 'clown' its red ball nose, smile and blue diamonds, 'frog' its eyes stood out over the brow (after the hood)) */
-        const RUBC = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xf0a4b2, skull: 0xe6dfc8, clown: 0xf6f5f0, frog: 0x74b34c }, fwd = faceB > -0.15, hb = r*hy + 0.8;
+        const RUBC = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xf6f5f0, frog: 0x5a7a38 }, fwd = faceB > -0.15, hb = r*hy + 0.8;
         const disc = (cx2, yy, cz, rw, rh, col) => { const pts = []; for(let i = 0; i < 10; i++){ const an = i/10*Math.PI*2; pts.push(G(cx2 + Math.cos(an)*rw, yy, cz + Math.sin(an)*rh)); } this.quadOn(g, pts, col); };
         wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, RUBC[rk] || 0xece4d4, 0.7);
-        if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x55903a, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0xd6e6a0, 0.8);
-          wrap(-1.0, 1.0, fz - r*0.44, fz - r*0.34, 0x1e3a14, 0.9); }                                            // the frog's green crown, pale chin, its wide mouth
-        else if(rk === 'pig'){ for(const sd of [-1, 1]) wrap(sd*0.3, sd*0.58, fz + r*0.12, fz + r*0.28, ink, 0.85);   // little eye holes
-          if(fwd){ disc(0, hb + 0.2, fz - r*0.2, r*0.42, r*0.3, 0xc9707f); disc(0, hb + 1.8, fz - r*0.2, r*0.4, r*0.28, 0xe8889a);   // the snout, stood out
+        if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
+          wrap(-1.05, 1.05, fz - r*0.52, fz - r*0.3, 0x1a0306, 0.9); for(let k = -4; k <= 4; k++) wrap(k*0.2 - 0.05, k*0.2 + 0.05, fz - r*0.4, fz - r*0.3, 0xe8e4c8, 0.95); }   // (made scary: swamp-dark, the mouth split wide on needle teeth)                                            // the frog's green crown, pale chin, its wide mouth
+        else if(rk === 'pig'){ for(const sd of [-1, 1]){ wrap(sd*0.22, sd*0.62, fz + r*0.08, fz + r*0.32, ink, 0.85); wrap(sd*0.36, sd*0.46, fz + r*0.16, fz + r*0.24, 0xc0281e, 0.9); }   // deep eye holes, a red eye far in (made scary)
+          wrap(-0.5, 0.5, fz - r*0.64, fz - r*0.4, 0x120202, 0.85); for(const sd of [-1, 1]) wrap(sd*0.34, sd*0.46, fz - r*0.5, fz - r*0.18, 0xe8d690, 0.95);   // the dropped jaw, its tusks
+          if(fwd){ disc(0, hb + 0.2, fz - r*0.2, r*0.42, r*0.3, 0x8a5054); disc(0, hb + 1.8, fz - r*0.2, r*0.4, r*0.28, 0xb87478);   // the snout, stood out
             for(const sd of [-1, 1]) disc(sd*r*0.15, hb + 1.9, fz - r*0.2, r*0.07, r*0.11, 0x3a1218); } }                  // its nostrils
         else if(rk === 'skull'){ for(const sd of [-1, 1]) wrap(sd*0.16, sd*0.74, fz - r*0.02, fz + r*0.4, ink, 0.85);   // the sockets
           if(fwd) this.quadOn(g, [G(-r*0.13, hb, fz - r*0.2), G(r*0.13, hb, fz - r*0.2), G(0, hb, fz + r*0.02)], ink);   // the nose
@@ -241890,7 +241942,7 @@ class WorldScene extends Phaser.Scene {
         wrap(-1.22, 1.22, z1 - hz*0.1, z1 + 0.8, hu.dk, r*0.14); }                                              // its edge, over the brow
       if(uniform && uniform.rubber === 'frog' && !RB && faceB > -0.15){ const hb = r*hy + 0.8;   // (the frog's eyes, stood out over the brow: after the hood, whose rim they sit on)
         for(const sd of [-1, 1]){ const e = G(sd*r*0.42, hb - 0.6, fz + r*0.62), pu = G(sd*r*0.42, hb + 1.4, fz + r*0.62);
-          g.fillStyle(0x4d8a34, 1); g.fillCircle(e.x, e.y, r*0.34*this.K); g.fillStyle(0xf4f2d8, 1); g.fillCircle(e.x, e.y, r*0.26*this.K); g.fillStyle(0x101010, 1); g.fillCircle(pu.x, pu.y, r*0.13*this.K); } }
+          g.fillStyle(0x2a3a16, 1); g.fillCircle(e.x, e.y, r*0.34*this.K); g.fillStyle(0xf0c828, 1); g.fillCircle(e.x, e.y, r*0.26*this.K); g.fillStyle(0x050505, 1); g.fillEllipse(pu.x, pu.y, r*0.1*this.K, r*0.42*this.K); } }   // (yellow, a black slit)
       /* A BUCKET HAT (uniform.bucket: William's, clashing with his shirt): a brim sloping down all round, a crown on it with
          its print (bucket.p) patched on round the side toward the eye */
       if(uniform && uniform.bucket){
