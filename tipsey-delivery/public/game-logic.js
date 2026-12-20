@@ -190961,22 +190961,44 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       box(lx - 7, lx + 7, B.y1 + 8, B.y1 + 22, lz, lz + 18, '#2b2b2b', 'rgba(250,214,140,.9)', 'rgba(230,190,120,.9)');   // the lantern before the bracket over it (W37)
       box(lx - 2, lx + 2, B.y1, B.y1 + 14, lz + 18, lz + 21, '#2b2b2b', '#2b2b2b', '#1f1f1f');
       box(lx - 9, lx + 9, B.y1 + 6, B.y1 + 24, lz + 18, lz + 22, '#2b2b2b', '#2b2b2b', '#1f1f1f'); }
-    /* THE ROOF: a red tile hip over the walls and its overhang, tiles in courses down each slope, a ridge cap */
-    { const o = B.oh, X0 = B.x0 - o, X1 = B.x1 + o, Y0 = B.y0 - o, Y1 = B.y1 + o, ym = (Y0 + Y1)/2, h = (Y1 - Y0)/2, ze = H, zr = B.ridge;
-      const r0 = X0 + h, r1 = X1 - h;
-      poly([P(X0, Y0, ze), P(X1, Y0, ze), P(r1, ym, zr), P(r0, ym, zr)], C.tileD);              // (the far slopes, under)
-      poly([P(X0, Y0, ze), P(X0, Y1, ze), P(r0, ym, zr)], C.tileD);
-      poly([P(X0, Y1, ze), P(X1, Y1, ze), P(r1, ym, zr), P(r0, ym, zr)], C.tile);              // south
-      for(let k = 1; k < 6; k++){ const u = k/6, yy = Y1 + (ym - Y1)*u, zz = ze + (zr - ze)*u, xa = X0 + h*u, xb = X1 - h*u;
-        tube(xa, yy, zz, xb, yy, zz, 1.1, C.tileLine); }
-      for(let x = X0 + 18; x < X1 - 4; x += 18){ const lim = Math.min(x - X0, X1 - x), u1 = Math.min(1, lim/h);
-        tube(x, Y1, ze, x, Y1 + (ym - Y1)*u1, ze + (zr - ze)*u1, 0.6, shade(C.tile, 0.88)); }
-      poly([P(X1, Y1, ze), P(X1, Y0, ze), P(r1, ym, zr)], shade(C.tile, 0.86));                // east
-      for(let k = 1; k < 6; k++){ const u = k/6, xx = X1 + (r1 - X1)*u, zz = ze + (zr - ze)*u, ya = Y1 - h*u, yb = Y0 + h*u;
-        tube(xx, ya, zz, xx, yb, zz, 1.1, C.tileLine); }
-      tube(r0, ym, zr + 2, r1, ym, zr + 2, 3.2, C.tileL);                                        // the ridge cap
-      tube(r1, ym, zr + 2, X1, Y1, ze + 2, 2.4, C.tileL); tube(r1, ym, zr + 2, X1, Y0, ze + 2, 2.4, C.tileL); tube(r0, ym, zr + 2, X0, Y1, ze + 2, 2.4, C.tileL);
-      F(X0, X1, ze - 7, ze, C.trimD, null, 0, Y1); S(X1, Y0, Y1, ze - 7, ze, shade(C.trimD, 0.9)); }   // the fascia
+    /* THE CELL'S STEEL DOOR on the east face (SP_PLAN.CELL_DOOR: the police take them out through it, onto the service walk): a steel frame,
+       the leaf, its kick plate, its pull, its hinges; a caged bulkhead light over it. Shut -- from inside the same door, cut to the wall (SP_CELL) */
+    { const CD = SP_PLAN.CELL_DOOR, ex = B.x1, y0 = CD.y0, y1 = CD.y1, h = CD.h;
+      S(ex + 0.5, y0 - 6, y1 + 6, 0, h + 6, C.steelD);
+      S(ex + 0.7, y0, y1, 0, h, C.steel);
+      S(ex + 0.9, y0 + 4, y1 - 4, 4, 22, shade(C.steel, 0.9));
+      S(ex + 1.0, y0 + 8, y0 + 14, 40, 52, '#2f3438');
+      for(const z of [8, 44, 96]) S(ex + 0.9, y1 - 6, y1 - 2, z, z + 12, C.steelD);
+      const cy = (y0 + y1)/2;
+      box(ex, ex + 10, cy - 9, cy + 9, h + 16, h + 30, '#2b2b2b', 'rgba(250,214,140,.9)', 'rgba(250,214,140,.9)');   // the light, then its cage and hood (W37)
+      for(const y of [cy - 5, cy, cy + 5]) S(ex + 10.4, y - 0.8, y + 0.8, h + 16, h + 30, '#2b2b2b');
+      box(ex, ex + 12, cy - 11, cy + 11, h + 30, h + 33, '#2b2b2b', '#2b2b2b', '#1f1f1f'); }
+    /* THE CELL'S HIGH BARRED WINDOW beside it (SP_PLAN.CELL_WIN): a steel frame, the glass a tint over the cell behind it (W11), the bars over
+       the glass, a stone sill */
+    { const Wn = SP_PLAN.CELL_WIN, ex = B.x1, y0 = Wn.y0, y1 = Wn.y1, z0 = Wn.z0, z1 = Wn.z1;
+      S(ex + 0.5, y0 - 6, y1 + 6, z0 - 6, z1 + 6, C.steelD);
+      const gl = [P(ex + 0.7, y0, z0), P(ex + 0.7, y1, z0), P(ex + 0.7, y1, z1), P(ex + 0.7, y0, z1)];
+      if(SEE) HOLE(gl); poly(gl, SEE ? C.glass : C.glassOp);
+      for(let y = y0 + 5; y < y1 - 1; y += 7.5) S(ex + 1.0, y - 1.2, y + 1.2, z0, z1, C.steelD);
+      S(ex + 1.1, y0, y1, (z0 + z1)/2 - 1.5, (z0 + z1)/2 + 1.5, C.steelD);
+      S(ex + 1.2, y0 - 10, y1 + 10, z0 - 12, z0 - 6, C.stoneD); }
+    /* THE ROOF: one red tile hip over the whole post and its overhang (its ridge north-south now, the post grown back for the cell block),
+       tiles in courses on each slope, the ridge and hip caps, the fascia round its two seen sides one piece (pathRun) */
+    { const o = B.oh, X0 = B.x0 - o, X1 = B.x1 + o, Y0 = B.y0 - o, Y1 = B.y1 + o, h = (X1 - X0)/2, xm = (X0 + X1)/2, ze = H, zr = B.ridge;
+      const r0 = Y0 + h, r1 = Y1 - h, Z = u => ze + (zr - ze)*u;
+      poly([P(X0, Y0, ze), P(X1, Y0, ze), P(xm, r0, zr)], C.tileD);                                  // (the far slopes, under)
+      poly([P(X0, Y0, ze), P(X0, Y1, ze), P(xm, r1, zr), P(xm, r0, zr)], C.tileD);
+      poly([P(X0, Y1, ze), P(X1, Y1, ze), P(xm, r1, zr)], C.tile);                                   // south, the hip's end over the street face
+      for(let k = 1; k < 6; k++){ const u = k/6; tube(X0 + h*u, Y1 - h*u, Z(u), X1 - h*u, Y1 - h*u, Z(u), 1.1, C.tileLine); }
+      for(let x = X0 + 18; x < X1 - 4; x += 18){ const u1 = Math.min(1, Math.min(x - X0, X1 - x)/h);
+        tube(x, Y1, ze, x, Y1 - h*u1, Z(u1), 0.6, shade(C.tile, 0.88)); }
+      poly([P(X1, Y1, ze), P(X1, Y0, ze), P(xm, r0, zr), P(xm, r1, zr)], shade(C.tile, 0.86));       // east
+      for(let k = 1; k < 6; k++){ const u = k/6; tube(X1 - h*u, Y1 - h*u, Z(u), X1 - h*u, Y0 + h*u, Z(u), 1.1, C.tileLine); }
+      for(let y = Y0 + 18; y < Y1 - 4; y += 18){ const u1 = Math.min(1, Math.min(y - Y0, Y1 - y)/h);
+        tube(X1, y, ze, X1 - h*u1, y, Z(u1), 0.6, shade(C.tile, 0.76)); }
+      tube(xm, r0, zr + 2, xm, r1, zr + 2, 3.2, C.tileL);                                            // the ridge cap
+      tube(xm, r1, zr + 2, X1, Y1, ze + 2, 2.4, C.tileL); tube(xm, r1, zr + 2, X0, Y1, ze + 2, 2.4, C.tileL); tube(xm, r0, zr + 2, X1, Y0, ze + 2, 2.4, C.tileL);
+      pathRun([[X0, Y1 - 3], [X1 - 3, Y1 - 3], [X1 - 3, Y0]], 3, ze - 7, ze, C.trimD, C.trimD, shade(C.trimD, 0.9)); }   // the fascia
     /* THE MISSION PARAPET over the door bay: a curved stucco gable standing up from the wall face, the post's name on
        it, a little niche with a bell at its crown */
     { const a0 = SP_PLAN.PARA[0], a1 = SP_PLAN.PARA[1], b = B.y1 + B.oh + 2, ze = H - 8, zt = H + 104, am = (a0 + a1)/2, w = (a1 - a0)/2;
@@ -191142,14 +191164,20 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         F(m0 - 8, m1 + 8, z0 - 8, z1 + 8, dark, null, 0, 0.35);
         for(let k = 0; k < 8; k++){ const s = spScreenBox(k); F(s.a0 - 2, s.a1 + 2, s.z0 - 2, s.z1 + 2, '#3a4048', null, 0, 0.45); this.screen(s, k, 0.55); }
         blockWordIn('VISTA RIDGE', m0, m0 + 120, z1 + 4, z1 + 14, 0.6, navy, null, 3);
-        /* a clock, a shift board */
-        F(40, 120, 96, 170, '#f6f4ee', null, 0, 0.4); F(40, 120, 160, 170, navy, null, 0, 0.5);
-        for(let k = 0; k < 4; k++) F(48, 112 - k*9, 146 - k*14, 150 - k*14, '#8a9096', null, 0, 0.6);
+        /* THE DOORWAY TO THE CELL BLOCK at the wall's west end (SP_CELL_IN, through it: gapsN): a steel frame round it, HOLDING over it
+           (the shift board that hung here is on the west wall now) */
+        { const d0 = SP_CELL.door - SP_CELL.half, d1 = SP_CELL.door + SP_CELL.half, tp = SP_CELL.top;
+          F(d0 - 6, d0, 0, tp + 6, '#6b7378', null, 0, 0.4); F(d1, d1 + 6, 0, tp + 6, '#6b7378', null, 0, 0.4); F(d0 - 6, d1 + 6, tp, tp + 6, '#6b7378', null, 0, 0.4);
+          F(d0 + 6, d1 - 6, tp + 14, tp + 32, navy, null, 0, 0.45);
+          blockWordIn('HOLDING', d0 + 12, d1 - 12, tp + 18, tp + 28, 0.55, '#f2ede1', null, 3); }
       },
+      gapsN: [[SP_CELL.door - SP_CELL.half, SP_CELL.door + SP_CELL.half, SP_CELL.top]], doorTop: SP_CELL.top,
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(white, 0.93));
         S(0.2, -30, D + 30, 0, 64, shade(wood, 0.9)); S(0.3, -30, D + 30, 62, 66, shade(woodD, 0.9));
         S(0.4, 90, 150, 110, 160, '#f6f1e3'); S(0.5, 94, 146, 114, 156, '#7fb7c4'); S(0.6, 94, 146, 114, 128, '#c9a24a');   // the estate's map, framed
+        S(0.4, 160, 222, 108, 172, '#f6f4ee'); S(0.5, 160, 222, 162, 172, navy);                                              // the shift board, over the batteries
+        for(let k = 0; k < 4; k++) S(0.6, 168, 214 - k*9, 146 - k*14, 150 - k*14, '#8a9096');
       },
       low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
     /* ---- THE CONSOLE DESK: facing the door in front of the screens, a dark top, two keyboards, a radio base, a mug ---- */
@@ -191182,6 +191210,92 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         box(a0, a1, b0, b1, 0, 84, '#efe8da', wood, woodD); box(a0 - 2, a1 + 2, b0 - 2, b1 + 2, 84, 88, '#d9cfbc', '#c9bfac', '#b8ae9a');
         box(a0 + 6, a0 + 30, b0 + 10, b0 + 34, 88, 120, dark, darkF, darkS); cyl(a0 + 22, b1 - 18, 88, 98, 5, '#f4f2ec', '#e2dfd6'); }}); }
     walkinStaffSolids(items, 'Vista Ridge Security Post Monitor Room');
+    depthSort(items);
+  }
+},
+/* ---- THE CELL BLOCK (the walk-in's second room: SP_CELL_IN, SP_CELL) ----
+   380 x 270, world units, a east, b south; the doorway from the monitor room in the south wall at a 82 (door.link). Sealed concrete wall
+   to wall, painted block walls over a grey dado; THE HALL along the south wall, a yellow keep-back line along the bars; THE CELL behind
+   a steel bar front (runs, each keyed at its own stretch, W28), its barred gate locked; a steel bench along the back wall, a steel
+   toilet with its basin in the north-west corner, clear floor for six; the steel door out in the east wall, a half door from inside (D13)
+   matching its face outside (the post's east face: post()), the high barred window over the cut */
+{
+  name:'Vista Ridge Security Post Holding Cell', xh: 200, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 380, dd: 270,
+  head:'Inside the Vista Ridge Security Post: the cell block, a hall along the steel bars of its holding cell',
+  tags:['interior','pocket','security post','holding cell','steel bars','cell bench','steel toilet'],
+  desc:'The security post\'s cell block behind the monitor room: a hall along a steel bar front, and behind it the holding cell where the patrol robots keep netted porch pirates overnight -- a steel bench, a steel toilet, a steel door out to the service walk for the police at dawn.',
+  draw(p){
+    const pl = SP_CELL_IN; pl.view();
+    const R = SP_CELL, W = R.W, D = R.D, H = pl.H || 200, AP = pl.apron || 30, LH = R.LH;
+    const door = pl.door || { side: 's', at: R.door, half: R.half };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half, [BF0, BF1] = R.bars, [G0, G1] = R.gate, [E0, E1] = R.east;
+    const conc = '#bcb8af', concD = '#aca89e', block = '#e7e4dc', blockL = '#d6d3ca', dado = '#7f8a92', dadoD = '#6a747b';
+    const steel = '#8c949a', steelD = '#6b7378', steelL = '#b6bdc2', steelS = '#7a8288', dark = '#2b3036', yel = '#e3b33c', navy = '#23405e';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* ---- THE FLOOR: sealed concrete in slabs, a drain in the cell, the keep-back line along the bars, the threshold at the doorway ---- */
+    T(0, W, 0, D, 0, conc);
+    for(let a = 95; a < W; a += 95) T(a - 0.6, a + 0.6, 0, D, 0.2, concD);
+    for(const b of [90, BF1 + 42]) T(0, W, b - 0.6, b + 0.6, 0.2, concD);
+    T(196, 214, 92, 110, 0.3, '#8f8b82'); for(let k = 0; k < 4; k++) T(199, 211, 95 + k*4, 96.4 + k*4, 0.4, dark);   // the drain
+    T(0, W, BF1 + 4, BF1 + 9, 0.3, yel);                                                                          // the keep-back line
+    T(DA0, DA1, D, D + AP, 0.3, '#cfcac0'); T(DA0, DA1, D - 3, D + 3, 0.7, '#a9aeb2');
+    /* ---- THE WALLS (the kit's): north and west full height, painted block over a grey dado; south and east cut low, the steel door's
+       gap in the east one ---- */
+    walkinRoom(items, { W, D, H, LH, door, gapsE: [[E0, E1]],
+      paintN: () => {
+        F(-30, W + 30, 0, H, block, null, 0, 0);
+        for(let z = 20; z < H; z += 20) F(-30, W + 30, z - 0.5, z + 0.5, blockL, null, 0, 0.1);
+        F(-30, W + 30, 0, 70, dado, null, 0, 0.2); F(-30, W + 30, 68, 72, dadoD, null, 0, 0.3);
+        F(120, 200, 150, 180, '#f6f4ee', null, 0, 0.4); F(120, 200, 172, 180, '#c0392b', null, 0, 0.5);         // the notice over the bench
+        for(let k = 0; k < 3; k++) F(128, 192 - k*14, 162 - k*6, 164 - k*6, '#8a9096', null, 0, 0.6);
+        blockWordIn('VISTA RIDGE', 230, 330, 150, 162, 0.5, navy, null, 3);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, shade(block, 0.93));
+        for(let z = 20; z < H; z += 20) S(0.1, -30, D + 30, z - 0.5, z + 0.5, shade(blockL, 0.93));
+        S(0.2, -30, D + 30, 0, 70, shade(dado, 0.9)); S(0.3, -30, D + 30, 68, 72, shade(dadoD, 0.9));
+        S(0.4, 206, 250, 96, 150, '#f6f4ee'); S(0.5, 206, 250, 140, 150, navy);                                    // the hall's rules, framed
+        for(let k = 0; k < 3; k++) S(0.6, 212, 244 - k*8, 126 - k*12, 129 - k*12, '#8a9096');
+      },
+      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: ['#7a5233', '#5e3e26', shade('#5e3e26', 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
+    /* ---- THE STEEL DOOR OUT, in the east wall's gap: shut, a half door cut to the wall (D13), its face the post's outside one ---- */
+    items.push({ a: W + 15, b: (E0 + E1)/2, z: 0, solids: [solid(W, W + 30, E0, E1, LH, 'door')], draw: () => {
+      T(W, W + 30, E0, E1, 0.4, '#a9aeb2');                                                                       // the sill, through the wall
+      box(W + 20, W + 26, E0, E1, 0, LH - 2, steelL, steelS, steelD);                                             // the leaf
+      S(W + 26.4, E0 + 4, E1 - 4, 4, 22, shade(steelS, 0.9));                                                     // its kick plate
+      S(W + 26.6, E0 + 8, E0 + 14, 40, 52, '#2f3438');                                                            // its pull, by the latch
+      S(W + 26.4, E1 - 6, E1 - 2, 8, 20, steelD); S(W + 26.4, E1 - 6, E1 - 2, 44, 56, steelD);                    // the hinges
+    } });
+    /* ---- THE BAR FRONT, wall to wall: a floor rail, round bars every 12, the gate's posts and its straps, the lock on the hall side, the
+       header over it all -- one fixture in runs (W28), the bars before what crosses them (W37) ---- */
+    { const bm = (BF0 + BF1)/2;
+      runPiece(items, 0, W, BF0, BF1, H, (s0, s1) => [solid(s0, s1, BF0, BF1, H, 'bars')], () => {
+        box(0, W, BF0, BF1, 0, 6, steelL, steel, steelD);                                                         // the floor rail
+        for(let a = 6; a < W; a += 12){ if(Math.abs(a - G0) < 5 || Math.abs(a - G1) < 5) continue; tube(a, bm, 6, a, bm, H - 12, 1.4, steelS); }
+        for(const g of [G0, G1]) box(g - 3, g + 3, BF0, BF1, 6, H - 12, steelL, steel, steelD);                   // the gate's posts
+        for(const z of [14, 82, 150]) box(G0 + 3, G1 - 3, BF1, BF1 + 2, z, z + 6, steelL, steel, steelD);          // the gate's straps, on its hall face
+        for(const z of [24, 140]) box(G0 + 3, G0 + 9, BF1, BF1 + 3, z, z + 10, steelL, steelD, steelD);            // its hinges
+        box(G1 - 18, G1 - 3, BF1, BF1 + 6, 86, 108, '#5d646b', '#4a5056', '#3b4045');                            // the lock box
+        box(G1 - 13, G1 - 8, BF1 + 6, BF1 + 7, 94, 100, '#c9a24a', '#c9a24a', '#a8862e');                        // its keyhole plate
+        box(0, W, BF0 - 2, BF1 + 2, H - 12, H, steelL, steel, steelD);                                           // the header
+      }, { pad: 8 }); }
+    /* ---- THE BENCH along the cell's back wall: a steel slab on its legs (runs, keyed at their starts: W38) ---- */
+    { const [a0, a1, b0, b1, h] = R.bench;
+      runPiece(items, a0, a1, b0, b1, h, (s0, s1) => [solid(s0, s1, b0, b1, h, 'bench')], () => {
+        for(const a of [a0 + 8, (a0 + a1)/2, a1 - 8]) box(a - 3, a + 3, b0 + 4, b1 - 6, 0, h - 4, steel, steelS, steelD);
+        box(a0, a1, b0, b1, h - 4, h, steelL, steel, steelD);
+      }, { keyStart: true, pad: 3 }); }
+    /* ---- THE TOILET in the north-west corner: the steel unit against the wall (its basin and tap on top), the bowl in front of it ---- */
+    { const [a0, a1, b0, b1] = R.wc;
+      items.push({ a: (a0 + a1)/2, b: (b0 + b1)/2, z: 0, solids: [solid(a0, a1, b0, b1, 74, 'toilet')], draw: () => {
+        box(a0, a1, b0, b0 + 16, 0, 74, steelL, steel, steelD);
+        T(a0 + 9, a1 - 9, b0 + 6, b0 + 14, 74.3, '#5a6268');
+        box(a0 + 18, a0 + 24, b0 + 1, b0 + 4, 74, 82, steelL, steel, steelD);
+        box(a0 + 5, a1 - 5, b0 + 16, b1, 0, 36, steelL, steel, steelD);
+        T(a0 + 11, a1 - 11, b0 + 20, b1 - 6, 36.3, '#4a5056');
+      } }); }
     depthSort(items);
   }
 },
@@ -209796,18 +209910,29 @@ MISSIONS['tweaker-snatch'] = { name: 'Tweaker Trouble', giver: "Tipsey's SOS", w
    the people are live, and each is culled off screen. The spare gate fob Night Watch gives (KEY_ITEMS 'vistafob') is
    meant to open Sierra Vista's side gate for later errands: the side gate is not built yet. */
 const SP_PLAN = {
-  name: 'Vista Ridge Security Post', room: 'Vista Ridge Security Post Monitor Room',
+  name: 'Vista Ridge Security Post', room: 'Vista Ridge Security Post Monitor Room', cells: 'Vista Ridge Security Post Holding Cell',
   SITE: { x0: 8596, x1: 10900, y0: -9660, y1: -5644 },        // (its south edge on the first ramp's block's south face, y = ramp.yF, so the two walls are one straight line)        // the lawn bench Sir marked (painted back under the wall line, so no grey seam; ground only from x0 of AREA), outside the east wall, back to the hill's foot
   AREA: { x0: 8596, x1: 10900, y0: -9700, y1: -2596 },        // everything of the post's: the bench and the service drive down to the service way        // the gravel round the post: his ground now ('lot')
   TRACK: { x0: 8602, x1: 8940, y0: -5644, y1: -4400 },        // the patrol track north up the east wall
   LANE: { x0: 9384, x1: 9544, y0: -2620, y1: -1066 },         // the mall's west-end service way (MALL_PLAN.WA[0] wide)
   DRIVE: { x0: 9392, x1: 9536, y0: -5910, y1: -2596 },        // the service drive, concrete, up from the service way
   COURT: { x0: 8940, x1: 9860, y0: -6060, y1: -5910 },        // the forecourt
-  POST: { x0: 8960, x1: 9400, y0: -6420, y1: -6060, eave: 205, ridge: 292, oh: 28 },
+  /* (Sir, 2026-12-20: "maybe we need to make the guard shack bigger to allow for a holding cell": grown 300 north, back into the bench and away
+     from the street -- its street face, door, parapet and south window as they were; one red tile hip over the whole of it now, its ridge
+     running north-south) */
+  POST: { x0: 8960, x1: 9400, y0: -6720, y1: -6060, eave: 205, ridge: 300, oh: 28 },
+  MID_Y: -6420,                                                // the old back wall's line: the monitor room's north wall, the cell block's south wall (one wall)
+  /* THE HOLDING CELL (the cell block, a room of its own behind the monitor room: SP_CELL_IN; netted porch pirates kept overnight by the patrol
+     bots, the police taking them away at dawn): world numbers, for the story */
+  BLOCK: { x0: 8990, x1: 9370, y0: -6690, y1: -6420 },         // the cell block's floor (its room: the hall along the bars and the cell behind them)
+  CELL: { x0: 8990, x1: 9370, y0: -6690, y1: -6510 },          // the cell's floor, behind the bars (a bench along its back wall, a steel toilet in its north-west corner)
+  BARS: { y0: -6510, y1: -6504, gate: [9140, 9210] },          // the steel bar front, wall to wall, its barred gate onto the hall
+  CELL_DOOR: { x: 9400, y: -6605, y0: -6640, y1: -6570, h: 118 },   // the cell's steel door out, on the east face (x: its outside face), onto the service walk (PATH, x 9392-9536)
+  CELL_WIN: { y0: -6558, y1: -6518, z0: 128, z1: 168 },        // the cell's high barred window on the east face
   DOOR: { x0: 9040, x1: 9140, h: 116 },                       // the door bay on the south face (the room's door: SP_IN)
   WIN_S: [9205, 9335], WIN_E: [-6360, -6170], SILL: 34, WIN_H: 104,
   PARA: [8995, 9185],                                          // the Mission parapet over the door bay
-  MAST: { x: 9300, y: -6456, h: 470, face: Math.PI*0.7, sweep: 0.55 },
+  MAST: { x: 9300, y: -6776, h: 470, face: Math.PI*0.7, sweep: 0.55 },   // (behind the post's back wall and its eave, as before: it stood at -6456 behind the old one)
   DOCK: { x0: 9660, x1: 10060, y0: -6420, y1: -6080 },
   PADS: [{ x: 9730, y: -6260 }, { x: 9860, y: -6260 }, { x: 9990, y: -6260 }],   // the charge pads (robots face south on them)
   BEDS: [{ x: 9100, y: -5330, r: 110 }, { x: 9760, y: -5280, r: 120 }, { x: 10120, y: -5050, r: 140 }, { x: 10420, y: -5420, r: 100 },
@@ -209837,7 +209962,7 @@ function spScreenBox(k){
 }
 const SP_IN = walkinDefine({ name: SP_PLAN.room, from: SP_PLAN.name, x0: 490000, y0: 430000,
   rise: SP_PLAN.Z,
-  lab: [8990, 9370, -6390, -6090], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.POST.y0, SP_PLAN.POST.y1]], door: { a: 9090, b: -6060, half: 50 }, H: 200, out: 40, apron: 30,
+  lab: [8990, 9370, -6390, -6090], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.MID_Y, SP_PLAN.POST.y1]], door: { a: 9090, b: -6060, half: 50 }, H: 200, out: 40, apron: 30,   // (its body the post's front part: the cell block behind it is SP_CELL_IN's)
   /* (glass -14, W32: taken in in the doorway, 14 past the door bay's face (the doorway open 60 deep: spSolids). It was 45, measured from the
      bay's face, which stands 30 out from the room's wall: he was set down 75 past the wall, out past the way out (out + 15 = 55), and let
      straight back out the frame he came in) */
@@ -209845,6 +209970,36 @@ const SP_IN = walkinDefine({ name: SP_PLAN.room, from: SP_PLAN.name, x0: 490000,
   /* (seen through, W11: the door bay, the arched window on the south face, the one on the east face) */
   openings: [{ lab: [[9040, -6059.4], [9140, -6059.4]], z: [0, 112] }, { lab: [[9205, -6059.4], [9335, -6059.4]], z: [34, 104], glass: true },
              { lab: [[9400.6, -6360], [9400.6, -6170]], z: [34, 104], glass: true }] });
+/* THE CELL BLOCK (Sir, 2026-12-20: netted porch pirates "should be kept by the security bots somewhere maybe we need to make the guard shack
+   bigger to allow for a holding cell"): the post's second room, behind the monitor room's north wall, through the doorway at that wall's free west
+   end (door.link, pocketLinkGo -- the Seabreeze Playhouse's foyer and auditorium are the kit's two rooms of one building). Its frame a east, b south,
+   380 x 270, (0, 0) at world 8990, -6690: THE HALL along its south wall (b 186..270), from the doorway (a 36..128); THE CELL behind a steel bar
+   front wall to wall (b 0..180), its barred gate onto the hall, a steel bench along its back wall, a steel toilet in its north-west corner, clear
+   floor for six; its steel door out in the east wall (onto the service walk, where the police car pulls up) and a high barred window beside it */
+const SP_CELL = { W: 380, D: 270, LH: 70, X0: SP_PLAN.BLOCK.x0, Y0: SP_PLAN.BLOCK.y0, door: 82, half: 46, top: 140,
+  bars: [SP_PLAN.BARS.y0 - SP_PLAN.BLOCK.y0, SP_PLAN.BARS.y1 - SP_PLAN.BLOCK.y0],                      // (b 180..186)
+  gate: [SP_PLAN.BARS.gate[0] - SP_PLAN.BLOCK.x0, SP_PLAN.BARS.gate[1] - SP_PLAN.BLOCK.x0],             // (a 150..220)
+  east: [SP_PLAN.CELL_DOOR.y0 - SP_PLAN.BLOCK.y0, SP_PLAN.CELL_DOOR.y1 - SP_PLAN.BLOCK.y0],             // (b 50..120: the steel door in the east wall)
+  bench: [80, 330, 0, 40, 44], wc: [12, 54, 4, 50] };
+const SP_CELL_IN = walkinDefine({ name: SP_PLAN.cells, from: SP_PLAN.name, x0: 490000, y0: 431000,
+  rise: SP_PLAN.Z,
+  lab: [SP_PLAN.BLOCK.x0, SP_PLAN.BLOCK.x1, SP_PLAN.BLOCK.y0, SP_PLAN.BLOCK.y1], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.POST.y0, SP_PLAN.MID_Y + 30]],
+  door: { a: SP_PLAN.BLOCK.x0 + SP_CELL.door, b: SP_PLAN.BLOCK.y1, half: SP_CELL.half }, H: 200, LH: SP_CELL.LH, out: 40, apron: 30, glass: -1e9,   // (never taken in from the street: its door is the doorway from the monitor room)
+  /* (seen through from the street, W11: the cell's high barred window on the east face) */
+  openings: [{ lab: [[SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y0], [SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y1]], z: [SP_PLAN.CELL_WIN.z0, SP_PLAN.CELL_WIN.z1], glass: true }] });
+(() => {
+  const pk = POCKETS[POCKETS.length - 1], mr = POCKETS.find(q => q.name === SP_PLAN.room);
+  /* its one door is the doorway into the monitor room: never the street's (asked for its way out, it answers with the post's front door) */
+  const dr = pk.doors[0]; delete dr.world; dr._out = undefined;
+  Object.assign(dr, { id: 'hall', link: SP_PLAN.room, out: (a, b) => b > SP_CELL.D + 18 && Math.abs(a - SP_CELL.door) < SP_CELL.half + 10 });
+  /* (one shell for the two: while he is in either the post's shell is off, and the other room is drawn under the one he is in, where the
+     building stands -- shellOf both ways, pocketLinkedView) */
+  Object.assign(pk, { hidesToo: true, shellOf: SP_PLAN.room });
+  if(mr){ mr.shellOf = SP_PLAN.cells;
+    /* ...and the monitor room's way in to it: past the doorway's plane in its north wall, in the monitor room's frame */
+    mr.doors.push({ id: 'cells', link: SP_PLAN.cells, side: 'n', seamless: true, half: SP_CELL.half, at: SP_CELL.door,
+      out: (a, b) => b < -18 && Math.abs(a - SP_CELL.door) < SP_CELL.half + 10 }); }
+})();
 const SP_GUARD_SEED = { night: 0x5e36, day: 0x5e47 };   // (Ray: 0x5e31 rolled a woman jogger's ponytail -- Sir, 2026-12-17: "is it a womans hair on him?"; 0x5e36 a man, dark short hair)
 /* who is on: the night guard after dark (the mission window's, 19 to 6), the day guard by day -- changed over only while
    nobody can see the room (the motel's way: never in front of him) */
@@ -209865,7 +210020,7 @@ walkinStaff(SP_PLAN.room, [
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
     away: () => spShiftNow() !== 'day' }
 ]);
-walkinLife(SP_PLAN.room, { keep: [[50, 150, 170, 300]], looks: [] });
+walkinLife(SP_PLAN.room, { keep: [[50, 150, 170, 300], [SP_CELL.door - SP_CELL.half, SP_CELL.door + SP_CELL.half, 0, 110]], looks: [] });   // (the door's lane, and the cell block's doorway's)
 /* WHAT HE STANDS ON (sierraSurface asks this first): the drive, the forecourt and the dock are paving ('sidewalk'), the
    gravel and the track are the site's ground ('lot'), the post is 'building'; null off the site (the bench beyond is the
    foothills' as before) */
@@ -225209,12 +225364,15 @@ class WorldScene extends Phaser.Scene {
     const item = (key, x, y, depth, fn) => vq.push({ depth, fn: (g) => this.bcDraw(g, "sp|" + key, x, y, gg => draw(gg, fn)) });
     const live = (depth, fn) => vq.push({ depth, fn: (g, t) => draw(g, () => fn(t || now)) });
     const vis = (x, y, r, h) => this.visWorldPt(x, y, r, h);
-    const pk = SP_IN.view() ? POCKETS.find(q => q.name === P.room) : null;
-    /* THE POST: one piece (a building is whole), keyed at its footprint's middle; its shell eased off while he is in */
+    const pk = SP_IN.view() ? POCKETS.find(q => q.name === P.room) : null, cpk = pk && SP_CELL_IN.view() ? POCKETS.find(q => q.name === P.cells) : null;
+    /* THE POST: one piece (a building is whole), keyed at its footprint's middle and moved round him by its walls' footprint (lmDepth: grown back
+       for the cell block, he stood on the service walk beside its back half nearer the back than its middle, and it painted over him); its shell
+       eased off while he is in either of its rooms (the monitor room's shellOf), and told to both (their openings show them: W11) */
     { const B = P.POST, xm = (B.x0 + B.x1)/2, ym = (B.y0 + B.y1)/2, sk = pk ? pocketShellK(this, pk) : 1;
-      if(sk > 0.002 && vis(xm, ym, 420, B.ridge + 120)){
-        const e = { depth: SP_SHELL_D, fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post", xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
-        vq.push(e); if(pk) this.walkinShellSeen(pk, e);
+      if(sk > 0.002 && vis(xm, ym, 480, B.ridge + 120)){
+        const fp = P._fp || (P._fp = { _fp: { x0: B.x0, x1: B.x1, y0: B.y0, y1: B.y1, z1: B.ridge + P.Z } });
+        const e = { depth: this.lmDepth(SP_SHELL_D, fp, null), fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post", xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
+        vq.push(e); if(pk) this.walkinShellSeen(pk, e); if(cpk) this.walkinShellSeen(cpk, e);
       }
       /* the door's leaves: a pair of glazed timber leaves sliding apart into the wall for whoever is at it -- each its own piece at its own
          side of the doorway (D12: the pair was one item at the door's middle), each clipped to its half of the opening (it is drawn only
@@ -225263,8 +225421,9 @@ class WorldScene extends Phaser.Scene {
       } });
     }
     /* the lamps at night (the lamp kit): the door's lantern, the dock's flood under the mast's crossarm */
-    if(!ent._lamps) ent._lamps = { lamps: [{ a: P.DOOR.x1 + 26, b: P.POST.y1 + 16, z: P.Z + 140, r: 200 }, { a: P.MAST.x, b: P.MAST.y + 10, z: P.Z + P.MAST.h - 48, r: 380 }] };
-    if(!(pk && this._inside === pk)) this.queueLandmarkLamps(vq, ent._lamps, (a, b) => ({ x: a, y: b }), 1);   // (not over the room while he is in it)
+    if(!ent._lamps) ent._lamps = { lamps: [{ a: P.DOOR.x1 + 26, b: P.POST.y1 + 16, z: P.Z + 140, r: 200 }, { a: P.MAST.x, b: P.MAST.y + 10, z: P.Z + P.MAST.h - 48, r: 380 },
+                                           { a: P.POST.x1 + 14, b: P.CELL_DOOR.y, z: P.Z + P.CELL_DOOR.h + 22, r: 170 }] };   // (and the bulkhead over the cell's steel door)
+    if(!((pk && this._inside === pk) || (cpk && this._inside === cpk))) this.queueLandmarkLamps(vq, ent._lamps, (a, b) => ({ x: a, y: b }), 1);   // (not over the rooms while he is in one)
   }
   /* the post's ground, in the ground pass: the gravel round it and up the track (edged, flecked), the service drive's
      and the forecourt's concrete, the dock's pad under its own art -- no grass anywhere (the beds are planting in it) */
