@@ -212192,6 +212192,9 @@ const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const
    SP_GUARD_SEED.day in SECURITY_UNIFORM) as the game draws him (drawPersonHull), turned to the eye, drawn off screen into a texture and read back
    as pictures for the shift's canvas: a walk of 8 (phases round the stride) and one stood. Made while the loop runs (nwAccept); NW_SHIFT.guard
    hands them to the kit (secShiftGame's dawn), or null and it draws its stand-in */
+/* the six porch pirates as the town's people (mask, look seed, pack colour, sex): their pictures for the feeds (nwDayGuardPrep) and the pirates
+   the police take away in the morning (nwCopsAt) */
+const NW_PIRATE_WHO = [['grin', 0x9a1e1, 0x2a5a8a, 'm'], ['gull', 0x9a1e7, 0xb8322a, 'f'], ['pig', 0x9a1e3, 0x5a7a2a, 'm'], ['frog', 0x9a1e5, 0x7a4a9a, 'f'], ['skull', 0x9a1e9, 0x3a3a3a, 'm'], ['clown', 0x9a1eb, 0xc88a2a, 'f']];
 const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: false };
 /* THE FEEDS ARE THE TOWN (Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art can we try to make it match"): each
    camera's picture is the world itself, photographed by the game's own camera at the camera's spot (cfg.cams[k].world: x, y, its zoom K,
@@ -212305,7 +212308,7 @@ function nwDayGuardPrep(){
         /* THE PORCH PIRATES, the same way (Sir, 2026-12-16: "keep there maks but look more like our people from the game"): two of the
            game's own porch pirates (streetLook 'porchPirate', the Porch Rats' hoodies and packs, their gaiters off), face on and at a run
            side on (4 strides), read back for SEC_PIRATE_PIC; the rubber masks are drawn over their faces live (secMaskFace) */
-        const who = [['grin', 0x9a1e1, 0x2a5a8a, 'm'], ['gull', 0x9a1e7, 0xb8322a, 'f'], ['pig', 0x9a1e3, 0x5a7a2a, 'm'], ['frog', 0x9a1e5, 0x7a4a9a, 'f'], ['skull', 0x9a1e9, 0x3a3a3a, 'm'], ['clown', 0x9a1eb, 0xc88a2a, 'f']];
+        const who = NW_PIRATE_WHO;
         const one = (i, done3) => { if(i >= who.length){ done3(); return; }
           const [mk, sd, pc, sx] = who[i], L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: sx, gang: 0 });
           const U = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null }), pose = pprPack(L.build, pc);   // (the hood drawn up, over the head, with the mask: secMaskFace)
@@ -212410,7 +212413,7 @@ function nwGuardRoomAt(now){
   return { x: p.x - v.dx - (v.rise || 0), y: p.y - v.dy - (v.rise || 0), th: p.th };
 }
 function nwRoomW(a, b){ return { x: 8990 + a, y: -6390 + b }; }
-function nwBodies(now){ const p = nwGuardAt(now); return p ? [p] : []; }
+function nwBodies(now){ const p = nwGuardAt(now), C = nwCopsAt(now), out = p ? [p] : []; if(C){ if(C.off) out.push(C.off); for(const m of C.held) if(m.on) out.push(m); } return out; }
 function nwPocket(){ return nwPocket.c || (nwPocket.c = POCKETS.find(p => p.name === SP_PLAN.room) || null); }
 /* the console's bay, in the room (pocket) frame */
 function nwConsoleBay(){ const pk = nwPocket(); return nwConsoleBay.c || (nwConsoleBay.c = pk ? hospBay(pk.x0 + NW_PLAN.console[0], pk.y0 + NW_PLAN.console[1]) : null); }
@@ -212463,6 +212466,7 @@ function nwSitShift(scene){
   const sleep = () => { if((NW_DAYGUARD.busy || NW_PHOTO.busy) && Date.now() - t0 < 30000){   /* (the six masks' pictures take a while: a snapshot needs the loop running, so it sleeps only once they are made) */ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
   sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
+    const heldNow = ((secShiftGame.cur && secShiftGame.cur.G && secShiftGame.cur.G.cast) || []).filter(c => c.jailed).map(c => c.mask);   // (the gang held in the cell: the police take them in the morning)
     R.game = null;
     if(scene.ow) scene.ow.vel = 0;
     scene.throttle = 0;
@@ -212470,8 +212474,9 @@ function nwSitShift(scene){
     if(!won){ R.stage = 'post'; R.snooze = nwConsoleBay(); return; }
     /* six o'clock: Ray on the phone */
     R.stage = 'done'; cineBars(true);
+    R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
     hospSayCard({ who: "Ray Dominguez · on the phone", btn: "Congratulations, Ray!", ok: nwThanks, at: () => null,
-      say: "It's a girl! And not one porch hit. Keep the spare fob, Tipsey, and the patrol robot." });
+      say: "It's a girl! " + (R.held.length ? "Police are on the way for your " + R.held.length + "." : "Quiet night?") + " Keep the spare fob, Tipsey, and the patrol robot." });
   });
 }
 function nwThanks(){
@@ -212482,6 +212487,7 @@ function nwThanks(){
   missionComplete('night-watch');
   nwFobMigrate();
   R.stage = 'idle';
+  if(R.held && R.held.length) R.cops = nwCopsPlan(scene.time.now + 1500, R.held); R.held = null;   // (the police for the held: nwCopsAt)
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   collectCard(['vistafob'], first ? "Night Watch: done! The post's paid you $" + (NW_PLAN.cents/100) + ", the spare gate fob is yours, and so is the patrol robot." : "Night Watch: done again!");
 }
@@ -212555,6 +212561,72 @@ function cwDogQueue(scene, t, queuePerson){
   const m = { kind: 'bot', botKind: 'patrolbot', bSkin: 'pdog:cratewell', build: 'pdog', fdir: th/(Math.PI/2), wheel: s*0.12 };
   queuePerson(x, y, (g, tt) => scene.drawRoomBot(g, m, x, y, 0, tt || t, null, null, null));
 }
+/* THE POLICE IN THE MORNING (Sir, 2026-12-20: "netted pirates will be presented to the police in the morning ... they should be kept by the
+   security bots somewhere"): the pirates the patrol bots netted are in the post's holding cell (SP_PLAN.CELL); after Ray's call a police
+   wagon comes up the service drive, swings onto the forecourt and backs along it to the post's front; its officer walks round to the cell's
+   own door (SP_PLAN.CELL_DOOR) and in, and out they come in a line, hands behind their backs, round to the wagon's open back and in (twkWagonIn's
+   benches), the officer behind the last; he gets back in and it drives off down the drive. All on the clock from its start (nwCopsPlan), so
+   nothing steps it: nwCopsAt(now) says where everyone is */
+const NW_COPS = { x: 9464, yFar: -1700, yHead: -5900, yC: -5985, ySide: -5925, r: 85, park: 9250, past: 9600, gap: 1600, inside: 2600, revV: 0.35 };
+function nwArc(cx, cy, r, a0, a1, n){ const o = []; for(let i = 0; i <= n; i++){ const a = a0 + (a1 - a0)*i/n; o.push({ x: cx + Math.cos(a)*r, y: cy + Math.sin(a)*r }); } return o; }
+function nwCopsPlan(t0, held){
+  const K = NW_COPS, hl = TWK_COPS.wagonLen/2, cd = SP_PLAN.CELL_DOOR || { x: SP_PLAN.POST.x1, y: SP_PLAN.POST.y0 + 120 };
+  const inR = [{ x: K.x, y: K.yFar }, ...nwArc(K.x + K.r, K.yHead, K.r, Math.PI, Math.PI*1.5, 8), { x: K.past, y: K.yC }];   // (up the drive, round onto the forecourt)
+  const revR = [{ x: K.past, y: K.yC }, { x: K.park, y: K.yC }];                                                                // (backed along it to the post's front)
+  const outR = [{ x: K.park, y: K.yC }, ...nwArc(K.x - K.r, K.yHead, K.r, -Math.PI/2, 0, 8), { x: K.x, y: K.yFar }];              // (and off down the drive)
+  const DI = rescueVanDrive(polyLen(inR), true), DO = rescueVanDrive(polyLen(outR), false), revMs = polyLen(revR)/(RESCUE_VAN.v*K.revV) + 600;
+  const tP = DI.ms + 400 + revMs, tail = { x: K.park - hl - 30, y: K.yC }, door = { x: K.park + 40, y: K.ySide };
+  const cIn = { x: cd.x - 24, y: cd.y }, cOut = { x: cd.x + 36, y: cd.y }, lane = [{ x: K.x + 6, y: cd.y }, { x: K.x + 6, y: K.ySide }];
+  const o1 = { pts: [door, ...lane.slice().reverse(), cOut, cIn], t0: t0 + tP + 600 }, tA = o1.t0 + walkPathMs(o1) + K.inside;
+  const H = held.map((mk, k) => ({ mk, k, path: { pts: [cIn, cOut, ...lane, { x: tail.x - 20, y: K.ySide }, tail], t0: tA + k*K.gap } })); H.forEach(m => m.inAt = m.path.t0 + walkPathMs(m.path));
+  const o2 = { pts: [cIn, cOut, ...lane, { x: tail.x + 30, y: K.ySide }, door], t0: tA + (H.length - 1)*K.gap + 1300 }   // (a step behind the last, to the wagon's back, then round to his door), tBack = o2.t0 + walkPathMs(o2);
+  const tL = Math.max(tBack, Math.max(...H.map(m => m.inAt)) + 900) + 500;
+  return { t0, base: t0, inR, revR, outR, DI, DO, revMs, tP: t0 + tP, tail, o1, o2, tBack, tL, H, end: tL + DO.ms, seed: 0x5e2c };   // (every stamp from base: t0 can be moved, base never)
+}
+function nwPirateLook(mk){
+  const C = nwPirateLook.c || (nwPirateLook.c = {}); if(C[mk]) return C[mk];
+  const w = NW_PIRATE_WHO.find(q => q[0] === mk) || NW_PIRATE_WHO[0], L = streetLook(w[1], { adult: true, aid: 'none', type: 'porchPirate', sex: w[3], gang: 0 });
+  return (C[mk] = Object.assign({}, L, { hair: Object.assign({}, L.hair, { style: 'buzz' }),
+    uniform: Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }) }));
+}
+/* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
+function nwCopsAt(now){
+  const P = NW.cops; if(!P) return null;
+  now = P.base + (now - P.t0); const u = now - P.base, K = NW_COPS; if(now > P.end){ NW.cops = null; return null; }
+  let v = null;
+  if(u >= 0){
+    if(u < P.DI.ms){ const L = polyLen(P.inR), a = polyAt(P.inR, P.DI.at(u)/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: P.DI.at(u)*0.28 }; }
+    else if(now < P.tP){ const k = Math.max(0, Math.min(1, (u - P.DI.ms - 400)/(P.revMs - 600))), e = k*k*(3 - 2*k), a = polyAt(P.revR, e); v = { x: a.x, y: a.y, fdir: 0, wheel: -e*polyLen(P.revR)*0.28 }; }
+    else if(now < P.tL) v = { x: K.park, y: K.yC, fdir: 0, wheel: 0, parked: true };
+    else { const L = polyLen(P.outR), d = P.DO.at(now - P.tL), a = polyAt(P.outR, d/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: d*0.28 }; }
+    v.z = spZ(v.x, v.y); }
+  /* the officer: out to the cell and in, then out behind the last of them and back in */
+  let off = null, inCab = true;
+  const p1 = walkPathAt(P.o1, now);
+  if(now >= P.o1.t0 && p1 && !p1.there){ off = p1; inCab = false; }
+  else if(now >= P.o1.t0 && now < P.o2.t0) inCab = false;   // (in the cell block, for them)
+  else if(now >= P.o2.t0 && now < P.tBack){ off = walkPathAt(P.o2, now); inCab = false; }
+  if(off) off = { x: off.x, y: off.y, th: off.th, moving: off.moving };
+  /* the held: in the cell till they come out, then in the wagon's back once they reach it */
+  const back = [], held = P.H.map(m => { const L = nwPirateLook(m.mk);
+    if(now >= m.inAt){ back.push(L); return { L, on: false, gone: true }; }
+    if(now < m.path.t0) return { L, on: false, cell: true, k: m.k };
+    const q = walkPathAt(m.path, now); return { L, on: true, x: q.x, y: q.y, th: q.th, moving: q.moving }; });
+  const lastIn = Math.max(...P.H.map(m => m.inAt)), rear = now < P.o2.t0 - 2500 ? 0 : now < lastIn + 400 ? Math.min(1, (now - P.o2.t0 + 2500)/700) : Math.max(0, 1 - (now - lastIn - 400)/700);
+  return { v, off, inCab, held, back, rear };
+}
+function nwCopsQueue(scene, now, queuePerson, layerFor){
+  const C = nwCopsAt(now); if(!C) return;
+  const P = NW.cops, v = C.v, CUFF = { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] };
+  if(v && scene.visProp("tipseyvan", v.x, v.y, v.z || 0)){
+    const c = { back: C.back }, cab = { rider: C.inCab ? trafficDriverLook('policewagon', P.seed) : null, passenger: null };
+    const data = { strobe: 0, cabin: cab, rearOpen: C.rear, rearInside: C.rear > 0.001 ? (gc, b) => twkWagonIn(scene, gc, b, c, v) : null };
+    queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), 'policewagon', v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, data)); }
+  if(C.off && scene.visProp("officer", C.off.x, C.off.y, 0)){ const o = C.off;
+    queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, spZ(o.x, o.y), o.th - Math.PI/2, "post", P.seed + 7, tt || now, { liftT: 0, walk: o.moving })); }
+  for(const m of C.held){ if(!m.on || !scene.visProp("people", m.x, m.y)) continue; const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
+    queuePerson(x, y, (g, tt) => scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, CUFF)); }
+}
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
   const near = scene.visWorldPt(9200, -6200, 2600, 500);
@@ -212573,6 +212645,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   { const g = nwGuardAt(now);
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
       if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
+  nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
   if(!near) return;
   /* the loop's patrol robots */
   for(const b of SP_LIFE.bots || []){
