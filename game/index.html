@@ -22491,6 +22491,8 @@ const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea H
   /* (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) */
   'Lagoon Baths', 'Saltwater Brewing', 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
   'Tidewater Kart Works', 'Seabreeze Trophies',
+  /* (Marina Parking, wk-marina-parking: its mat on the lift lobby's open floor east of the door's lane; Vern comes through from the booth) */
+  'Marina Parking',
   /* (Tide Pool Elementary, Sir 2026-12-16: a rim walk-in -- its mat in the entrance hall, SHOP_DROP_AREA; the secretary comes over from the office, SHOP_DROP_KEEPER) */
   'Tide Pool Elementary'];
 /* A BIG ROOM'S DROP IS NEAR ITS DOOR (Tide Pool Elementary, 2026-12-16: 6984 wide, its most open floor was across the building in the gym,
@@ -59378,6 +59380,63 @@ const MARINA_SHACK = { r: [850, 1226, 20906, 21062], h: 140 };
 const MARINA_ATTENDANT = { kind: 'parking attendant', seed: 0xa77d, sex: 'm', at: [1176, 20992], face: [1500, 20992],
   uniform: { shirt: { c:0xe8e6dc, dk:0xbdbaae }, pants: { c:0x2b3640, dk:0x1e262d }, shoe: { c:0x14161a, dk:0x0d0e11 },
              vest: { c:0x1f6f8b, dk:0x16526a }, cap: { c:0x1f6f8b, dk:0x16526a, top:0x2a87a8, badge:0xf2f3f1 }, shoeKind: 'boot' } };
+/* ==================== Marina Parking walk-in (wk-marina-parking; the room: the LIB entry 'Marina Parking Interior') ====================
+   Sir, 2026-12-11: "every building in play". Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), the hl landmark's way (Seaglass
+   Coffee's, CVC_IN): the attendant's shack on the forecourt is the way in -- its door the kit's sliding glass pair (80 across, x 890..970 on
+   its street face, y 21062), he taken in in the doorway (glass < 0, W32; the shack's solid left open there a body deep). BIGGER INSIDE THAN
+   OUT (W31): the room runs back north from the shack's front into the garage's ground floor, west of the ENTER lane (its west wall on the
+   garage's own, its east wall on the shack's east face): the booth in front, the deck's LIFT LOBBY behind it. What it covers -- the garage
+   itself -- is drawn under it while he is in (ghosts, displace); the shack's two pieces are its `shell` and fade round him. The exterior is
+   unchanged but for its door, now the kit's. Room frame a east, b south, world units (a = x - 806, b = y - 20330):
+     b 576..702      THE BOOTH (the shack inside): its back a half wall with a way through (a 64..184), Vern's desk, the window on the lane
+     a 74..174       the door's lane, door to the lift, kept clear
+     b 0..40         THE LIFT LOBBY's back wall: the lift (a 124), the pay stations and a drinks machine east of it, the level board west
+     a 0..40         the stairs' fire door on the west wall, a bench under the garage's map
+     a 220..340      open floor for the drop (6a) */
+const MPK_IN = (() => { const OY = MARINA.cell.j*BLOCK, S = MARINA_SHACK.r;
+  return { name: 'Marina Parking Interior', x0: 6100000, y0: 400000, OY, B: y => OY - y,
+    X0: 806, X1: S[1] - 30, Y0: 20330, Y1: S[3] - 30, H: 230, LH: 66,
+    DOOR: [890, 970], DZ: 120, SILL: 30, HEAD: MARINA_SHACK.h - 12,   // (the door, its height, the glass's sill and head: the shack's own, kit units)
+    BOOTH: S[2] - 20330, SX0: S[0] - 806 }; })();                     // (the shack's back and west walls in the room's frame: b 576, a 44)
+const MPK_PLAN = walkinDefine({ name: MPK_IN.name, from: MARINA_GARAGE_SITE, x0: MPK_IN.x0, y0: MPK_IN.y0,
+  lab: [MPK_IN.X0, MPK_IN.X1, MPK_IN.B(MPK_IN.Y1), MPK_IN.B(MPK_IN.Y0)],
+  /* (its body: the shack, and the garage's ground floor it runs back under -- W22) */
+  body: [[MARINA_SHACK.r[0], MARINA_SHACK.r[1], MPK_IN.B(MARINA_SHACK.r[3]), MPK_IN.B(MARINA_SHACK.r[2])],
+         [MARINA.garage.x0, MARINA.garage.x1, MPK_IN.B(MARINA.garage.y1), MPK_IN.B(MARINA.garage.y0)]],
+  door: { a: (MPK_IN.DOOR[0] + MPK_IN.DOOR[1])/2, b: MPK_IN.B(MARINA_SHACK.r[3]), half: (MPK_IN.DOOR[1] - MPK_IN.DOOR[0])/2 },
+  H: MPK_IN.H, LH: MPK_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
+  /* (its way to and from the street, THE ROOM'S DAY: out of the door, across the forecourt to the pavement and along it either way) */
+  street: { to: [0, 190], routes: [[[-1100, 190]], [[1500, 190]]] },
+  /* (seen through, W11: the doorway, the street face's glass and the lane face's -- the shell's z in the entry's units) */
+  openings: [{ lab: [[MPK_IN.DOOR[0], MPK_IN.B(MARINA_SHACK.r[3])], [MPK_IN.DOOR[1], MPK_IN.B(MARINA_SHACK.r[3])]], z: [0, MPK_IN.DZ] },
+             { lab: [[MPK_IN.DOOR[1] + 4, MPK_IN.B(MARINA_SHACK.r[3])], [MARINA_SHACK.r[1] - 8, MPK_IN.B(MARINA_SHACK.r[3])]], z: [MPK_IN.SILL, MPK_IN.HEAD], glass: true },
+             { lab: [[MARINA_SHACK.r[1], MPK_IN.B(MARINA_SHACK.r[3] - 8)], [MARINA_SHACK.r[1], MPK_IN.B(MARINA_SHACK.r[2] + 8)]], z: [MPK_IN.SILL, MPK_IN.HEAD], glass: true }] });
+(() => { const pk = POCKETS[POCKETS.length - 1];
+  /* (W31: the garage it runs back under is drawn under the room while he is in -- its pieces inside the room's outline not at all) */
+  pk.ghosts = [MARINA_GARAGE_SITE]; pk.displace = true;
+  /* (seen from the street only inside the shack: the garage is in its body for W22, but nothing of the room shows past the shack) */
+  pk.seenBody = [[MARINA_SHACK.r[0], MARINA_SHACK.r[1], MPK_IN.B(MARINA_SHACK.r[3]), MPK_IN.B(MARINA_SHACK.r[2])]];
+  /* (ONE KNOCK-DOWN AND HE IS OUT, W34: Vern sees him to the door) */
+  Object.assign(pk, { ban: true, banBy: ['attendant'], banSay: { who: 'Vern', say: "You've knocked someone flat in my lobby. Out you go, and don't come back in." } });
+})();
+/* ITS PEOPLE: Vern, the attendant (the shack's own, MARINA_ATTENDANT's look: the teal vest and cap), the keyholder -- at the lane window,
+   watching the ENTER lane, and now and then at his desk; and the drivers, walking through to the lift, paying at the stations, a drink
+   from the machine (look: 'visitor') */
+walkinStaff(MPK_IN.name, [
+  { id: 'attendant', name: 'Vern', role: 'parking attendant', seed: MARINA_ATTENDANT.seed, lookFn: () => marinaAttLook(), keys: true,
+    posts: [[350, 650, 0, 12000, true], [275, 610, Math.PI/2, 6000, true], [350, 620, -0.3, 4000, true]] },
+  { id: 'driver-1', role: 'driver', seed: 0x6a7001, look: 'visitor', life: 'browse' },
+  { id: 'driver-2', role: 'driver', seed: 0x6a7002, look: 'visitor', life: 'browse' },
+  { id: 'driver-3', role: 'driver', seed: 0x6a7003, look: 'visitor', life: 'browse' },
+]);
+walkinLife(MPK_IN.name, { keep: [[74, 174, 0, 760]], looks: [
+  { id: 'lift', spots: [[48, 96, -Math.PI/2 + 0.5], [200, 96, -Math.PI/2 - 0.5]] },
+  { id: 'pay', spots: [[262, 74, -Math.PI/2], [318, 74, -Math.PI/2]] },
+  { id: 'drinks', spots: [[362, 92, -Math.PI/2]] },
+  { id: 'map', spots: [[56, 330, Math.PI]] },
+] });
+/* (its drivers come from the city's cars, not the garage's bays west of the ENTER lane: the lobby stands there -- marinaErrandBay) */
+function marinaErrandBay(st){ return st.x > MARINA.garage.lanes[0]; }
 /* ==================== THE HEART RUN (Sir, 2026-10-09) ====================
    "lets make the sky way have an auto door that tipsey can drive into it
    and enter the hospital.. we will make the hospital an XRay mission where
@@ -72431,7 +72490,7 @@ function errandSitesOf(grid, route){
       } }
     /* ---- MARINA PARKING (marinaGarageGround, world units), as the hospital's ---- */
     { const MG = MARINA.garage, Y = MG.y1, IN = MG.lanes[0] + 120, OUTX = MG.lanes[1] - 120, GG = marinaGarageGround(), AY = GG.aisleY;
-      const bays = GG.stalls.filter(st => st.row === "B" && !st.car && st.x >= MG.x0 + 200 && st.x <= MG.x1 - 200 && Math.abs(st.x - IN) > 160);
+      const bays = GG.stalls.filter(st => st.row === "B" && !st.car && st.x >= MG.x0 + 200 && st.x <= MG.x1 - 200 && Math.abs(st.x - IN) > 160 && marinaErrandBay(st));
       /* its street is a quiet one: a car in the far lane turns in across the near one too (latMax) */
       site({ id: "marina-garage", cap: 2, p: 0.8, latMax: SIDEWALK_W + 2*ROAD_HALF,
         inM: unit(null, IN, MARINA.site[3]), inN: { x: 0, y: -1 }, outM: unit(null, OUTX, MARINA.site[3]), outN: { x: 0, y: 1 },
@@ -82448,7 +82507,9 @@ function houseCanopy(fn){
     for(const [a0, a1] of [[GP.CORE0, GP.CAR0], [GP.CAR1, GP.CORE1]]) solids.push({ name: 'lift tower', poly: rectLab([GP.X0 + a0, GP.X0 + a1, GP.Y0 + GP.cb0, GP.Y0 + GP.cb1]), h: GP.CH + 160 });
     solids.push({ name: 'lift tower', poly: rectLab([GP.X0 + GP.CAR0, GP.X0 + GP.CAR1, GP.Y0 + GP.cb0, GP.Y0 + GP.CARB]), h: GP.CH + 160 });   // the car's back wall at ground
     for(const x of [Ln[0] + 30, Ln[1] - 30]) solids.push({ name: 'ticket post', c: [A(x), B(G_.y1 + 60)], r: 14, h: 46 });
-    solids.push({ name: 'attendant shack', poly: rectLab(MARINA_SHACK.r), h: 96, prop: true });
+    /* (the shack: its doorway left open a body deep -- he is taken in in it, W32: Marina Parking's walk-in, MPK_IN) */
+    { const R = MARINA_SHACK.r, D = MPK_IN.DOOR;
+      for(const r of [[R[0], D[0], R[2], R[3]], [D[1], R[1], R[2], R[3]], [D[0], D[1], R[2], R[3] - 90]]) solids.push({ name: 'attendant shack', poly: rectLab(r), h: 96, prop: true }); }
     /* THE BARRIER ARMS, live (GATE_ARMS, eased by updateErrands) */
     const live = [];
     { const L0 = A(Ln[0]), L1 = A(Ln[1]), mid = (L0 + L1)/2, pb = B(G_.y1 + 60);
@@ -82465,6 +82526,11 @@ function houseCanopy(fn){
     return {
       name: MARINA_GARAGE_SITE, xh: 600, base: 'Car park', hood: 'The Flats', edited: true, tall: true, block: true,
       live, ww: 3128, dd: 3128,
+      /* ITS SHACK IS A WALK-IN (wk-marina-parking, MPK_IN): its door the kit's sliding glass pair, live, 80 across on its street face; the doorway
+         and the glass show the room (walkinThrough); the shack's two pieces are `shell` and fade round him */
+      see: true,
+      slideDoors: [{ a: MPK_IN.DOOR[0], w: MPK_IN.DOOR[1] - MPK_IN.DOOR[0], b: B(MARINA_SHACK.r[3]) - 1.6 + 0.2, z0: 0, z1: MPK_IN.DZ, sense: -60, glass: 'rgba(150,190,206,.38)' }],
+      doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, teal); },
       head: 'Marina Parking: three decks and a roof, a car lift to the top',
       tags: ['block landmark', 'parking garage', 'car lift', 'ENTER and EXIT lanes', 'barrier arms', 'drivable ground floor', 'the game’s own car'],
       desc: 'The marina’s multi-storey, built as Marina General’s garage is: three open decks and a roof deck, ENTER and EXIT lanes off a forecourt with barrier arms, a ground floor you can drive into, and a car lift on the forecourt that takes you up to the roof.',
@@ -82692,55 +82758,38 @@ function houseCanopy(fn){
         }
         /* ================= THE ATTENDANT'S SHACK (Sir, 2026-11-06: "put an attendant shack on this spot with an attendant", then "give it an interior ... see from the outside ... the attendant in there") =================
            On the pale paving west of the ENTER lane, glazed on the lane side (east) and the street (south) so the room
-           shows from outside: two pieces, the room (floor, the two back walls' inner faces, desk, monitor, chair, notice
-           board) keyed at the far corner, and the shell (sills, posts, door, glass, roof) at the near corner, so the
-           attendant (MARINA_ATTENDANT, inside at the east window) sorts between them and shows through the glass. */
+           shows from outside: two pieces, its slab keyed at the far corner, and the shell (sills, posts, door, glass, roof) at
+           the near corner. Inside is the walk-in's room (MPK_IN, wk-marina-parking): its booth and Vern, the attendant, seen
+           through the door and the glass (W11) -- the shell's holes -- and the shack's two pieces fade round him as he goes in. */
         { const R = MARINA_SHACK.r, a0 = A(R[0]), a1 = A(R[1]), b0 = B(R[3]), b1 = B(R[2]), H = MARINA_SHACK.h;
           const sS = { pl:'F', at: b0, out: -1 }, sE = { pl:'S', at: a1, out: 1 };
-          const nW = { pl:'F', at: b1 - 0.4, out: 1 }, wW = { pl:'S', at: a0 + 0.4, out: -1 };   // the back walls' inner faces
-          const wall = '#e6e2d6', wallD = '#d3cebf', wallL = '#bdb8a9', inner = '#d9d3c1', innerD = '#c9c2ae', lamp = 'rgba(244,206,120,.30)';
+          const wall = '#e6e2d6', wallD = '#d3cebf', wallL = '#bdb8a9';
           const mid = (u0, u1) => (u0 + u1)/2;
-          items.push({ a: a0, b: b1, z: 0, draw: () => {
+          items.push({ a: a0, b: b1, z: 0, shell: true, draw: () => {   // (shell: the walk-in's -- MPK_IN -- fades round him as he goes in)
             if(!inView(a0 - 8, a1 + 8, b0 - 8, b1 + 8, 0, H + 20)) return;
-            T(a0 - 10, a1 + 10, b0 - 10, b1 + 10, 0.6, '#b7b2a6');                          // its slab, a shade darker than the paving
-            T(a0, a1, b0, b1, 0.9, '#8f8676');                                                // the floor
-            T(a0 + 20, a1 - 20, b0 + 20, b1 - 20, 1.0, '#7d7566');                            // a mat
-            T(a1 - 140, a1 - 6, b0 + 6, b1 - 6, 1.1, lamp);                                   // the lamp's pool, at the window
-            fq(nW, a0, a1, 0, H, inner, 0); fq(nW, a0, a1, 0, 34, innerD, 0.2);               // north wall, with its dado
-            fq(wW, b0, b1, 0, H, inner, 0); fq(wW, b0, b1, 0, 34, innerD, 0.2);               // west wall
-            /* the notice board, the clock and the key rack on the north wall */
-            fq(nW, a0 + 40, a0 + 110, 56, 92, '#7a5d3e', 0.5); fq(nW, a0 + 44, a0 + 106, 60, 88, '#d8c79a', 0.7);
-            for(const [u, z, c] of [[52, 78, '#c2452e'], [70, 70, '#3f8a5a'], [86, 80, '#2f7f86']]) fq(nW, a0 + u, a0 + u + 12, z, z + 10, c, 0.9);
-            fq(nW, a0 + 150, a0 + 176, 70, 96, '#27313a', 0.5); fq(nW, a0 + 153, a0 + 173, 73, 93, '#f2ecd8', 0.7); fq(nW, a0 + 162, a0 + 164, 83, 91, '#27313a', 0.9); fq(nW, a0 + 162, a0 + 170, 83, 85, '#27313a', 0.9);
-            fq(nW, a1 - 110, a1 - 60, 60, 66, '#6d747c', 0.5); for(let k = 0; k < 4; k++) fq(nW, a1 - 106 + k*12, a1 - 102 + k*12, 48, 60, '#e8b54a', 0.7);   // key rack
-            /* the west wall's shelf with the ticket rolls */
-            fq(wW, mid(b0, b1) - 40, mid(b0, b1) + 40, 66, 70, '#8a6f4e', 0.5);
-            for(let k = 0; k < 4; k++) fq(wW, mid(b0, b1) - 34 + k*20, mid(b0, b1) - 20 + k*20, 70, 84, k % 2 ? '#f2ecd8' : '#c2452e', 0.8);
-            /* the desk along the north wall: top, drawers, the monitor, the ticket printer, a mug */
-            box(a0 + 60, a0 + 250, b1 - 40, b1 - 6, 0, 40, '#8a6f4e', '#6e573c', '#7d6345');
-            box(a0 + 56, a0 + 254, b1 - 44, b1 - 4, 38, 42, '#a58862', '#7d6345', '#8f7452');
-            box(a0 + 132, a0 + 172, b1 - 28, b1 - 20, 42, 46, '#3b4148', '#2b3036', '#33383e');
-            box(a0 + 118, a0 + 186, b1 - 26, b1 - 22, 46, 84, '#1d2226', '#15181b', '#101214');
-            fq({ pl:'F', at: b1 - 26.4, out: -1 }, a0 + 121, a0 + 183, 50, 81, '#7fd0e0', 0.3);
-            fq({ pl:'F', at: b1 - 26.4, out: -1 }, a0 + 127, a0 + 165, 66, 69, '#d6f1f6', 0.6);
-            box(a0 + 200, a0 + 232, b1 - 34, b1 - 12, 42, 54, '#d8d4cc', '#bdb8a9', '#c9c4ba');
-            fq({ pl:'F', at: b1 - 34.2, out: -1 }, a0 + 204, a0 + 228, 47, 51, '#1d2226', 0.3);
-            box(a0 + 80, a0 + 90, b1 - 28, b1 - 18, 42, 52, '#c2452e', '#9b3724', '#b03e2a');
-            /* the chair, pulled back from the desk */
-            box(a0 + 122, a0 + 156, b1 - 84, b1 - 52, 0, 28, '#2b3640', '#1f272e', '#252f38');
-            box(a0 + 122, a0 + 156, b1 - 54, b1 - 50, 28, 60, '#2b3640', '#1f272e', '#252f38');
-            /* a small fan heater and a bin by the door end */
-            box(a0 + 270, a0 + 296, b1 - 30, b1 - 10, 0, 24, '#8d959c', '#6f777e', '#7d858c');
+            /* its slab, a shade darker than the paving: the ring of it round the shack. Inside it is the walk-in's room (MPK_IN, wk-marina-parking),
+               seen through the door and the glass (W11) -- its floor, its booth, Vern -- so the old painted interior (floor, desk, chair, boards)
+               is gone: laid in this piece, keyed past the room, it painted over the room's own floor and fittings */
+            for(const [u0, u1, v0, v1] of [[a0 - 10, a1 + 10, b0 - 10, b0], [a0 - 10, a1 + 10, b1, b1 + 10], [a0 - 10, a0, b0, b1], [a1, a1 + 10, b0, b1]]) T(u0, u1, v0, v1, 0.6, '#b7b2a6');
           }});
-          items.push({ a: a1, b: b0, z: 0, draw: () => {
+          items.push({ a: a1, b: b0, z: 0, shell: true, draw: () => {   // (shell: the walk-in's -- MPK_IN -- fades round him as he goes in)
             if(!inView(a0 - 8, a1 + 8, b0 - 8, b1 + 8, 0, H + 20)) return;
             const SILL = 30, HEAD = H - 12, glass = 'rgba(150,190,210,.16)', glassE = 'rgba(244,206,120,.14)';
             /* STREET FACE (south): plinth and sill, corner posts, the door at the west end, glass, mullions */
-            fq(sS, a0, a1, 0, SILL, wall, 0.3); fq(sS, a0, a1, 0, 12, '#8d959c', 0.5); fq(sS, a0, a1, HEAD, H, wall, 0.3);
+            /* (the plinth either side of the doorway, never across it: across it, it stood in front of him in the doorway -- W32) */
+            const d0 = A(MPK_IN.DOOR[0]), d1 = A(MPK_IN.DOOR[1]);
+            for(const [u0, u1] of [[a0, d0], [d1, a1]]){ fq(sS, u0, u1, 0, SILL, wall, 0.3); fq(sS, u0, u1, 0, 12, '#8d959c', 0.5); }
+            fq(sS, a0, a1, HEAD, H, wall, 0.3);
             for(const [u0, u1] of [[a0, a0 + 8], [a1 - 8, a1]]) fq(sS, u0, u1, 0, H, wall, 0.4);
-            const d0 = a0 + 26, d1 = a0 + 86;
-            fq(sS, d0 - 4, d1 + 4, 0, HEAD, '#8d959c', 0.5); fq(sS, d0, d1, 0, HEAD - 4, '#1f6f8b', 0.8);
-            fq(sS, d0 + 8, d1 - 8, 52, HEAD - 14, 'rgba(244,206,120,.55)', 1.0); fq(sS, d1 - 12, d1 - 8, 34, 42, '#e8e2d0', 1.0);   // its window and handle
+            /* THE DOOR, THE KIT'S (wk-marina-parking: the walk-in's way in, MPK_IN -- doors D0, D13, D14): an 80 opening at the west end, a hole onto
+               the room (W11), its glass leaves the entry's live slideDoors on the same plane; the wall either side of it. Not recorded (DOOR_REC):
+               the slideDoors draw the leaves */
+            fq(sS, a0 + 8, d0 - 4, SILL, HEAD, wall, 0.3);
+            { const bo = BOFF, se = SEE, rc = DOOR_REC; BOFF = bo + sS.at + sS.out*1.6; DOOR_REC = null;
+              try { shopDoor((d0 + d1)/2, '#9aa2a9', teal, null, 1e9, 0, { w: d1 - d0, h: MPK_IN.DZ, pair: true }); } finally { BOFF = bo; SEE = se; DOOR_REC = rc; } }
+            /* (the glass a hole onto the room, W11: its tint over it) */
+            if(SEE){ HOLE([P(d1 + 4, sS.at + sS.out*0.6, HEAD), P(a1 - 8, sS.at + sS.out*0.6, HEAD), P(a1 - 8, sS.at + sS.out*0.6, SILL), P(d1 + 4, sS.at + sS.out*0.6, SILL)]);
+                     HOLE([P(a1 + 0.6, b0 + 8, HEAD), P(a1 + 0.6, b1 - 8, HEAD), P(a1 + 0.6, b1 - 8, SILL), P(a1 + 0.6, b0 + 8, SILL)]); }
             fq(sS, d1 + 4, a1 - 8, SILL, HEAD, glass, 0.6);
             for(let a = d1 + 4 + (a1 - 8 - d1 - 4)/4; a < a1 - 8; a += (a1 - 8 - d1 - 4)/4) fq(sS, a - 1.5, a + 1.5, SILL, HEAD, wall, 0.9);
             fq(sS, d1 + 4, a1 - 8, SILL, SILL + 3, '#aab2b9', 1.0);
@@ -82761,6 +82810,140 @@ function houseCanopy(fn){
         depthSort(items);
         kerb(p,'none');
       }
+    };
+  }
+  /* ==================== Marina Parking walk-in (wk-marina-parking): the LIB entry 'Marina Parking Interior' (MPK_IN, MPK_PLAN) ====================
+     390 x 702, a east, b south (a = x - 806, b = y - 20330): the garage's ground floor west of the ENTER lane, its front the shack's street face
+     (b 702..732, the kit's sliding pair at a 84..164), its east wall the shack's east face (glazed onto the lane), its west wall the garage's own.
+       b 576..702  the booth: Vern's ticket counter (a 230..320, b 628..660), its back a half wall with a way through (a 64..184)
+       b 0..44     the lift lobby's back wall: the lift (a 124), two pay stations (a 238..342) and the drinks machine (a 350..388)
+       a 0..44     the stairs' fire door (b 120..200) and the garage's map over a bench (b 250..410) on the west wall
+       a 74..174   the door's lane, kept clear to the lift; the open floor east of it the drop's (6a) */
+  function marinaParkingInteriorEntry(){
+    return {
+  name:'Marina Parking Interior', xh: 230, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 390, dd: 702,
+  head:'Inside Marina Parking: the attendant\'s booth and the deck\'s ground-floor lift lobby, with pay stations, a drinks machine and the stairs',
+  tags:['interior','pocket','parking garage','lift lobby','pay station','attendant booth','the flats'],
+  desc:'The marina car park\'s ground floor behind the attendant\'s shack: a sealed-concrete lobby with the garage\'s level-G red band, a steel lift, two pay stations and a drinks machine on the back wall, the stairs\' fire door and the deck map over a bench, and the attendant\'s booth at the front with his ticket counter by the lane window.',
+  draw(p){
+    const pl = (typeof MPK_PLAN !== 'undefined' && MPK_PLAN) || null;
+    if(pl) pl.view();
+    const W = 390, D = 702, H = MPK_IN.H, AP = pl ? pl.apron : 30, LH = MPK_IN.LH, BO = MPK_IN.BOOTH, SX = MPK_IN.SX0;
+    const door = (pl && pl.door) || { side: 's', at: 124, half: 40 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half;
+    /* (the exterior's own: the shack's wall '#e6e2d6' and teal '#1f6f8b'; the garage's concrete and its level-G red) */
+    const wall = '#e6e2d6', wallD = '#cfcabb', teal = '#1f6f8b', tealD = '#16526a', tealL = '#2a87a8', red = '#c2452e', redD = '#9a3524';
+    const conc = '#bdbcb4', concD = '#a9a89f', steel = '#c9ced2', steelD = '#a9b0b5', steelS = '#8f969b', dark = '#2b3138';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const thru = () => WALKIN_THRU;                                      // (from the street the booth's back stands whole, from inside cut low: D13's way)
+
+    /* ---- THE FLOOR: sealed concrete in 60 slabs, a yellow walk line down the door's lane; the booth's floor brown lino, a mat at the door (W13) ---- */
+    T(0, W, 0, D, 0, conc);
+    for(let a = 60; a < W; a += 60) T(a - 0.6, a + 0.6, 0, BO, 0.2, concD);
+    for(let b = 60; b < BO; b += 60) T(0, W, b - 0.6, b + 0.6, 0.2, concD);
+    T(70, 74, 40, BO, 0.4, '#e0b43a'); T(174, 178, 40, BO, 0.4, '#e0b43a');
+    T(SX, W, BO, D, 0.3, '#8f8676');
+    T(DA0, DA1, D, D + AP, 0.4, '#a9aeb2'); T(DA0, DA1, D - 3, D + 3, 0.7, '#8f969b');
+    T(DA0 + 8, DA1 - 8, D - 44, D - 8, 0.6, shade(teal, 0.8)); T(DA0 + 12, DA1 - 12, D - 40, D - 12, 0.7, teal);
+
+    /* ---- THE WALLS (the kit's): north and west the garage's concrete over its level-G red band; the south and east cut low, glazed as the shack ---- */
+    walkinRoom(items, { W, D, H, LH, door,
+      winS: [[DA1 + 8, W - 6, 45]], winE: [[BO + 10, D - 6, 45]],
+      paintN: () => {
+        F(-30, W + 30, 0, H, wall, null, 0, 0);
+        F(-30, W + 30, 0, 48, red, null, 0, 0.2); F(-30, W + 30, 48, 52, redD, null, 0, 0.3);           // the level's band, as on the deck's piers
+        F(-30, W + 30, 0, 6, shade(concD, 0.8), null, 0, 0.4);
+        F(-30, W + 30, H - 18, H - 12, '#8f969b', null, 0, 0.5); F(-30, W + 30, H - 10, H - 6, '#9aa1a6', null, 0, 0.5);   // two conduits under the slab
+        F(14, 60, 96, 176, dark, null, 0, 0.6); blockWordIn('G', 22, 52, 130, 168, 0.7, '#e8b54a', null, 6);   // the level board, G lit
+        for(let k = 0; k < 3; k++) F(22, 52, 102 + k*9, 106 + k*9, '#6b7680', null, 0, 0.7);
+        F(230, 350, 170, 202, red, null, 0, 0.6); blockWordIn('LEVEL G  PAY HERE', 238, 342, 176, 196, 0.7, '#fbf7ee', null, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, wall);
+        S(0.2, -30, D + 30, 0, 48, red); S(0.3, -30, D + 30, 48, 52, redD); S(0.4, -30, D + 30, 0, 6, shade(concD, 0.8));
+        S(0.5, -30, D + 30, H - 18, H - 12, '#8f969b');
+        /* the stairs' fire door, its push bar and its sign */
+        S(0.5, 116, 204, 0, 146, '#7d868b'); S(0.6, 120, 200, 0, 142, '#9aa3a9'); S(0.7, 126, 194, 70, 76, steelS);
+        S(0.7, 182, 190, 40, 120, 'rgba(205,230,240,.45)');
+        S(0.6, 124, 196, 156, 176, '#2e7d4f'); S(0.7, 132, 160, 163, 169, '#f2f3f1'); S(0.7, 166, 188, 160, 172, '#f2f3f1');   // the green exit sign over it
+        /* the deck's map over the bench */
+        S(0.5, 270, 390, 84, 160, teal); S(0.6, 276, 384, 90, 154, '#e9eef0');
+        for(let k = 0; k < 4; k++) S(0.7, 284 + k*24, 300 + k*24, 98, 146, k === 1 ? red : '#c3c9cc');
+        S(0.7, 282, 378, 120, 124, '#e0b43a');
+      },
+      low: [wall, '#ddd8ca', wallD], cap: [tealL, teal, tealD], ftop: '#3a93b0', frame: tealD, glass: 'rgba(150,190,206,.38)' });
+
+    /* ---- THE LIFT (a 70..178, b 0..14): a steel surround proud of the wall, its two leaves shut (the deck's lift: he never rides it), the floor it
+       is at over it; a call button by its east jamb ---- */
+    items.push({ a: 70, b: 7, z: 0, solids: [solid(70, 178, 0, 14, 196, 'lift')], draw: () => {
+      /* (its posts clear of the lift's own lintel, 84..164 -- they met it -- the east one after it, nearer the eye: W37) */
+      box(70, 84, 0, 14, 0, 196, steel, steelD, steelS);
+      F(84, 164, 0, 166, '#3a3f44', null, 0, 0.5);
+      liftFrontDraw(124, 36, 14, 'G', '#d6d9d6', '#e6e8e4', '#b9bec0');
+      liftLeavesDraw(124, 36, 14, 0, null);
+      box(164, 178, 0, 14, 0, 196, steel, steelD, steelS);
+      F(170, 176, 86, 104, dark, null, 0, 14.3); cyl(173, 14.6, 92, 94, 1.8, '#e8b54a');
+    }});
+
+    /* ---- THE PAY STATIONS (a 238..286, 294..342, b 4..32, 150 high): teal kiosks, the screen and the card slot on the south face, the drivers' ---- */
+    for(const [a0, a1] of [[238, 286], [294, 342]]) items.push({ a: a0, b: 18, z: 0, solids: [solid(a0, a1, 4, 32, 150, 'pay station')], draw: () => {
+      box(a0, a1, 4, 32, 0, 140, tealL, teal, tealD);
+      box(a0 - 2, a1 + 2, 2, 34, 140, 150, '#e9eef0', '#d8dde0', '#c3c9cc');
+      F(a0 + 8, a1 - 8, 90, 124, dark, null, 0, 32.2); F(a0 + 11, a1 - 11, 94, 120, '#6fb8d8', null, 0, 32.4);
+      F(a0 + 12, a1 - 12, 64, 72, '#1c2126', null, 0, 32.3); F(a0 + 14, a1 - 14, 40, 50, steelS, null, 0, 32.3);
+      blockWordIn('P', a0 + 16, a1 - 16, 126, 138, 32.4, '#fbf7ee', null, 3);
+    }});
+
+    /* ---- THE DRINKS MACHINE (a 350..388, b 4..44, 170 high): red, its lit front of cans to the south ---- */
+    items.push({ a: 350, b: 24, z: 0, solids: [solid(350, 388, 4, 44, 170, 'drinks machine')], draw: () => {
+      box(350, 388, 4, 44, 0, 170, redD, red, shade(red, 0.75));
+      F(354, 376, 60, 156, '#e9eef0', null, 0, 44.2);
+      for(let r = 0; r < 4; r++) for(let c = 0; c < 3; c++) F(357 + c*7, 362 + c*7, 66 + r*22, 80 + r*22, ['#c8352e', '#2f6f9a', '#e0b43a', '#3d8a4a'][(r + c) % 4], null, 0, 44.4);
+      F(378, 385, 100, 124, dark, null, 0, 44.3); F(356, 380, 18, 34, '#1c2126', null, 0, 44.3);
+    }});
+
+    /* ---- THE BENCH under the map (a 4..40, b 250..410, its seat 40 -- Sir, 2026-11-20, benches) ---- */
+    items.push({ a: 22, b: 330, z: 0, solids: [solid(4, 40, 250, 410, 40, 'bench')], draw: () => {
+      for(const b of [258, 402]) box(8, 36, b - 3, b + 3, 0, 32, steel, steelD, steelS);
+      box(4, 40, 250, 410, 32, 40, tealL, teal, tealD);
+    }});
+
+    /* ---- THE CORNER behind the shack's west wall (a 0..44, b 576..702): the garage's pier, cut low from inside ---- */
+    items.push({ a: 0, b: BO, z: 0, solids: [solid(0, SX, BO, D, LH, 'wall')], draw: () => {
+      const z = thru() ? H : LH;
+      box(0, SX, BO, D, 0, z, wallD, wall, '#d8d3c4');
+      F(0, SX, 0, 48, red, null, 0, BO + 0.2); S(SX + 0.2, BO, D, 0, 6, shade(concD, 0.8));
+    }});
+
+    /* ---- THE BOOTH'S BACK (b 576..590): a half wall from inside with the way through at a 64..184; from the street it stands whole, the shack's
+       back -- its notice board, the key rack and the clock on its south face, as the shack was seen before -- in pieces keyed at their starts ---- */
+    for(const [a0, a1] of [[SX, 64], [184, 288], [288, W]]) items.push({ a: a0, b: BO + 7, z: 0, solids: [solid(a0, a1, BO, BO + 14, LH, 'wall')], draw: () => {
+      const z = thru() ? H : LH;
+      box(a0, a1, BO, BO + 14, 0, z, thru() ? wallD : tealL, wall, '#d8d3c4');
+      F(a0, a1, 0, 6, shade(concD, 0.8), null, 0, BO + 14.2);
+      if(!thru()){ box(a0 - 1, a1 + 1, BO - 1, BO + 15, LH - 4, LH, tealL, teal, tealD); return; }
+      if(a0 === 184){ F(196, 236, 96, 144, '#8a6a46', null, 0, BO + 14.3); for(let k = 0; k < 4; k++){ F(202 + k*9, 205 + k*9, 128, 132, steelS, null, 0, BO + 14.4); F(201 + k*9, 206 + k*9, 112, 126, ['#e8b54a', '#c8352e', '#2f6f9a', '#3d8a4a'][k], null, 0, BO + 14.4); } }
+      if(a0 === 288){ F(296, 360, 100, 160, '#b49a6a', null, 0, BO + 14.3); for(let k = 0; k < 5; k++) F(302 + (k % 3)*18, 316 + (k % 3)*18, 108 + (k >> 1)*24, 126 + (k >> 1)*24, ['#f6f3ea', '#f3e6a8', '#e9eef0'][k % 3], null, 0, BO + 14.4);
+        F(364, 382, 166, 184, '#f6f3ea', dark, 1, BO + 14.3); F(372, 373.5, 174, 182, dark, null, 0, BO + 14.5); }
+      if(a0 === SX) F(SX, 64, 64, 66, teal, null, 0, BO + 14.3);
+    }});
+
+    /* ---- VERN'S TICKET COUNTER (a 230..320, b 628..660, 75 high -- COUNTER_FIT): teal front, a pale top; the till and the ticket printer on it
+       with their faces to him (north), the lane window behind his back; a little heater at its foot ---- */
+    items.push({ a: 230, b: 644, z: 0, solids: [solid(230, 320, 628, 660, 75, 'ticket counter')], draw: () => {
+      box(232, 318, 630, 658, 0, 70, tealL, teal, tealD);
+      F(240, 310, 30, 34, '#e9eef0', null, 0, 658.2);
+      box(228, 322, 626, 662, 70, 75, '#efe9dc', '#ddd6c6', '#c9c1ae');
+      box(244, 272, 634, 648, 75, 80, dark, dark, '#1c2126'); box(246, 270, 646, 650, 80, 98, '#3a3e46', '#2b3036', '#23292f');   // the till: its screen to him, we see its back
+      box(286, 306, 636, 652, 75, 88, steel, steelD, steelS); F(290, 302, 82, 86, '#1c2126', null, 0, 652.2);             // the ticket printer
+      cyl(312, 640, 75, 79, 4, '#e8b54a');                                                                                // a roll of tickets
+    }});
+
+    walkinStaffSolids(items, 'Marina Parking Interior');
+    depthSort(items);
+  }
     };
   }
   /* ==================== SUN DECK AIRFIELD'S ENTRIES (see AIR) ====================
@@ -185572,6 +185755,7 @@ function houseCanopy(fn){
 },
 /* ---- MARINA PARKING (see MARINA): built by marinaEntry() ---- */
 marinaEntry(),
+marinaParkingInteriorEntry(),
 {
   name:'Lagoon Market Hall', xh: 360, base:'Market hall', hood:'The Flats', edited:true, tall:true, ww: 2392, dd: 2392, sc: 0.6923,   /* fitted: 2392 x 0.6923 = 1656, the buildable square a park cell now has (roads 368 + pavement 368 a side) -- at 1x it stood on the pavement */
   wTodo:'a whole block edge, 2392 = BLOCK - 2*ROAD_HALF, of which the hall is 460 and the market yard is the rest; the packer emits no wide slot',
@@ -199765,9 +199949,10 @@ function marinaAttAt(now){
   const c = MARINA_ATTENDANT;
   return { x: c.at[0], y: c.at[1], th: lhGlance(Math.atan2(c.face[1] - c.at[1], c.face[0] - c.at[0]), now, c.seed & 7), moving: false };
 }
-CITY_PEOPLE.add({ name: "Marina Parking's attendant", where: "at his shack on the forecourt, west of the ENTER lane", solid: false,
-  each(scene, t, fn){ const p = marinaAttAt(scene.time.now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: MARINA_ATTENDANT.kind, look: marinaAttLook() })); } });
+/* (he is Vern now, the walk-in's attendant -- MPK_IN's staff, listed and drawn by the walk-in kit, in his shack and seen through its glass:
+   wk-marina-parking. Drawn here no more, or he stood twice) */
 function marinaAttQueue(scene, t, queuePerson, layerFor){
+  if(typeof MPK_PLAN !== 'undefined' && MPK_PLAN) return;
   const now = scene.time.now, p = marinaAttAt(now);
   if(!scene.visProp("people", p.x, p.y)) return;
   const L = marinaAttLook(), px = p.x, py = p.y, thW = p.th - Math.PI/2;
