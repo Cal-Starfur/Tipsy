@@ -2302,19 +2302,19 @@
 },
 {
 "id": "fleet-spots",
-"title": "Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates.",
+"title": "Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
 "spec": "found by test run",
 "deps": [],
-"status": "pending",
+"status": "dead",
 "group": "Parked (waiting on Sir)",
 "test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2"
 },
 {
 "id": "fleet-spots",
-"title": "Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out.",
+"title": "Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
 "spec": "found by test run",
 "deps": [],
-"status": "pending",
+"status": "dead",
 "group": "Parked (waiting on Sir)",
 "test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2"
 },
@@ -2323,9 +2323,9 @@
 "title": "Pelican Harbor trailer boats and trailers still not up to par: boat floats above the trailer and the hull reads see-through (the fill check found neither; the mid-air water shadow is fixed, red bottom paint and ground shadow added, but the hull is still pale and the flank hard to read, winch/bow end cluttered, near wheel heavy, motorboat trailer not re-checked). Needs a proper pass on drawHarborTrailer and the Harbor Boat when trailered.",
 "spec": "found by test run",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Fixes from testing",
-"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-2076,-1150,3.14&view=2"
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-1750,-4150,3.14&view=2"
 },
 {
 "id": "cove-flush-s",
@@ -3954,7 +3954,7 @@
 "spec": "tools/review/room_people.js",
 "group": "Older rooms to the walk-in standard",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "Ballroom, Basement, Brew & Bolt Roof clean"
 },
 {
@@ -3963,7 +3963,7 @@
 "spec": "docs/kits/library.md",
 "group": "Older rooms to the walk-in standard",
 "deps": [],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "dec-sleeves",
@@ -4003,7 +4003,7 @@
 "spec": "tools/review/w37.js",
 "group": "Fixes from testing",
 "deps": [],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "wk-marina-parking",
@@ -4011,8 +4011,9 @@
 "spec": "docs/kits/walkin-shop-recipe.md",
 "group": "Walk-in interiors: Flats landmarks",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2026-12-11: every building in play"
+"status": "built",
+"note": "Sir, 2026-12-11: every building in play",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=930,21000&view=2&hour=12"
 },
 {
 "id": "wk-cove-north",
@@ -4020,8 +4021,9 @@
 "spec": "docs/kits/walkin-shop-recipe.md",
 "group": "Walk-in interiors: Flats landmarks",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2026-12-11: every building in play"
+"status": "built",
+"note": "Sir, 2026-12-11: every building in play",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=door:Cove%20Grove%20North%20Tower&view=2&hour=12"
 },
 {
 "id": "wk-cove-plaza",
@@ -4029,16 +4031,17 @@
 "spec": "docs/kits/walkin-shop-recipe.md",
 "group": "Walk-in interiors: Flats landmarks",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2026-12-11: every building in play"
+"status": "built",
+"note": "Sir, 2026-12-11: every building in play",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=door:Grove%20Wine%20Bar%20Interior&view=2&hour=12"
 },
 {
 "id": "wk-fuel-farm",
-"title": "Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door)",
+"title": "Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (2026-12-21: no building with a door on the block -- the office was the F4 heavy hall, moved by Sir to the Warehouse District as Tipsey Fleet Heavy Yard)",
 "spec": "docs/kits/walkin-shop-recipe.md",
 "group": "Walk-in interiors: Flats landmarks",
 "deps": [],
-"status": "pending",
+"status": "dead",
 "note": "Sir, 2026-12-11: every building in play"
 },
 {
