@@ -60515,9 +60515,8 @@ function galaPassMigrate(){
   if(galaPassMigrate.done) return;
   if(typeof cakePassOwned !== "function" || !cakePassOwned()) return;
   galaPassMigrate.done = true;
-  /* (spent: shown at Sun Deck Motor Lodge's desk in THE GETAWAY -- never rebuilt once it is used, or once that story is the
-     server's: it was spent to finish it) */
-  if(tpCollect.used.includes('galapass') || (tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('the-getaway'))) return;
+  /* (THE GETAWAY once spent it at the motel's desk; it no longer asks for it, so a pass spent there comes back) */
+  const u = tpCollect.used.indexOf('galapass'); if(u >= 0){ tpCollect.used.splice(u, 1); collectSave(); }
   if(!keyItemHeld('galapass')){ tpCollect.stashed.push('galapass'); collectSave(); }
 }
 function collectItem(id){ return COLLECT_ALL.find(c => c.id === id) || giftWorldItem(id) || lostItemOf(id) || null; }   // (a world gift by its id: GIFT_WORLD; a lost thing: LOST_ITEMS)
@@ -61956,11 +61955,11 @@ const MISSIONS = {
                    adopt: 'Her family', toPav: 'In through the gates to the pavilion', thanks: 'Maeve', home: 'The humanoid back to Tipsey at the shelter' })[ADOPT.stage] || "Stop on the bay outside the animal shelter",
     start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: SHELTER.name }) },
   'the-getaway': { name: 'The Getaway', giver: 'the Holloway newlyweds, Sun Deck Airfield', window: 'day', needs: 'cake-run', places: ['Sun Deck Airfield', 'Sun Deck Motor Lodge'],
-    steps: ["Stop on the bay by the terminal's doors", "Sun Deck Motor Lodge's office: the desk", 'Show the Gala Pass', 'The passports back to the terminal before check-in closes'],
+    steps: ["Stop on the bay by the terminal's doors", "Sun Deck Motor Lodge's office: the desk", 'The passports back to the terminal before check-in closes'],
     reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skin: 'just-married' },   // (no robotaxi: a later season's, SEASON_ONE_FLEET)
     busy: () => gwBusy(),
     item: () => ['race', 'missed'].includes(GETAWAY.stage) ? { id: 'pouch', name: 'passport pouch', tip: 'crewReturns' } : null,
-    next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'Darlene, the desk clerk', pass: 'Darlene, the desk clerk', safe: 'Darlene is at the safe',
+    next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'Darlene, the desk clerk', safe: 'Darlene is at the safe',
                    hand: 'Darlene has the passports', race: "Back to the terminal's doors, before check-in closes", thanks: 'The Holloways', tip: 'The Holloways', card: 'The Holloways',
                    missed: "Back to the terminal's doors", sorry: 'Mrs. Holloway' })[GETAWAY.stage] || "Stop on the bay by Sun Deck Airfield's terminal doors",
     start: () => ({ x: GW_RUN.term.x, y: GW_RUN.term.y, name: 'Sun Deck Airfield' }) },
@@ -215548,8 +215547,7 @@ function phOfficerLook(){
               clock starts (GW_RUN.limitMs, the heart run's way: a time and a par on the card at the end)
      motel    over to the motor lodge (the GPS, the beacon over the office's door), in at its door (the walk-in) and onto
               the welcome rug in front of the desk (its ring, its beacon)
-     desk     the clerk, behind her desk: she won't open a guest's safe for a robot (Show the Gala Pass) -- the Cake
-              Run's keepsake, spent here: he's with the wedding (the pass leaves the bag and the shelf for good, R6)
+     desk     the clerk, behind her desk: Mrs. Holloway has rung ahead, so she knows why he's come (no item asked)
      safe     she goes to the room safes in the back office and comes round the desk with the passport pouch, face to
               face (its pouch in her hand), and hands it over (Got them!)
      race     back to the terminal's bay against the clock (the crew van pulls out of the lot as he goes)
@@ -215558,9 +215556,8 @@ function phOfficerLook(){
      board    they go back in, come out airside round the terminal's west end, cross the apron to their charter and
               climb aboard; it taxis out to the runway's end and takes off east, the camera easing toward it
    Missed (the clock runs out): the charter goes without them; back at the terminal the bride takes the pouch and asks
-   him to try again for the next flight (idle). The Gala Pass is spent once shown (tpCollect.used): a second try is
-   offered on that (the clerk remembers him). Gated on the Cake Run (MISSIONS needs 'cake-run') and the Gala Pass, held or
-   spent. Nothing of a run is saved: a reload starts it again at the terminal. The bride and groom wait inside the
+   him to try again for the next flight (idle). On a second try the clerk remembers him. Gated on the Cake Run
+   (MISSIONS needs 'cake-run'). Nothing of a run is saved: a reload starts it again at the terminal. The bride and groom wait inside the
    terminal (they are only ever seen coming out of its doors and going back in); the clerk is the lodge's own
    (walkinStaff 'clerk', borrowed: away / awayAt). */
 const GETAWAY = { stage: 'idle', t0: 0, ms: 0, bride: null, groom: null, clerk: null, M: null, snooze: null, failed: false, plane: null, look: null, pre: 0, vanGo: false, win: null };
@@ -215575,9 +215572,8 @@ const GW_RUN = {
   look: { bride: 502, groom: 501 }                       // (the ballroom's couple: partyLook's seeds, in their travelling clothes)
 };
 function gwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('the-getaway')); }
-/* offered: the Cake Run done, and the Gala Pass held (carried or on the shelf) or already shown at the desk */
-function gwHasPass(){ return keyItemHeld('galapass') || tpCollect.used.includes('galapass'); }
-function gwOffered(){ return cakePassOwned() && !gwDone() && gwHasPass(); }
+/* offered: the Cake Run done (no item asked: the bride rings the desk ahead of him) */
+function gwOffered(){ return cakePassOwned() && !gwDone(); }
 function gwBusy(){ return GETAWAY.stage !== 'idle' && GETAWAY.stage !== 'board'; }
 function gwLooks(){
   if(gwLooks.c) return gwLooks.c;
@@ -215615,7 +215611,7 @@ CITY_PEOPLE.add({ name: 'The Getaway', where: "Sun Deck Airfield's terminal and 
 function gwNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "getaway", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function gwNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "getaway"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the clock (the heart run's: from her ask; the pill is the Lighthouse Run's #lhTimer) */
-function gwClockOn(){ return GETAWAY.t0 !== 0 && ['motel', 'desk', 'pass', 'safe', 'hand', 'race'].includes(GETAWAY.stage); }
+function gwClockOn(){ return GETAWAY.t0 !== 0 && ['motel', 'desk', 'safe', 'hand', 'race'].includes(GETAWAY.stage); }
 function gwLeft(now){ return Math.max(0, GW_RUN.limitMs - (now - GETAWAY.t0)); }
 /* the bay or beacon it shows now (R7): the terminal's bay to start and back; the office's door, and inside the room
    the rug in front of the desk (its world on the street's lines: inPk) */
@@ -215644,23 +215640,10 @@ function gwDecline(){
   if(R.bride) R.bride.leave = scene.time.now;
   R.stage = 'idle'; R.snooze = GW_RUN.term;
 }
-/* THE GALA PASS, SHOWN AND SPENT (R6: gone from the bag and the shelf for good; the server's record of the Cake Run
-   no longer rebuilds it once spent -- galaPassMigrate asks tpCollect.used) */
-function gwShowPass(){
-  const scene = scn(), R = GETAWAY;
-  if(R.stage !== 'desk' || !scene) return;
-  hospSayCard(null);
-  R.again = !keyItemHeld('galapass') && tpCollect.used.includes('galapass');
-  for(const L of [tpCollect.carried, tpCollect.stashed]){ const i = L.indexOf('galapass'); if(i >= 0) L.splice(i, 1); }
-  if(!tpCollect.used.includes('galapass')) tpCollect.used.push('galapass');
-  collectSave(); collectItemsFresh = true;
-  R.stage = 'pass'; R.passT = scene.time.now;
-  if(typeof sfxThump === "function") sfxThump(0.2);
-}
-/* her word on it; then to the safes in the back office */
+/* her word on it (Mrs. Holloway rang the desk ahead of him): then to the safes in the back office */
 function gwToSafe(){
   const scene = scn(), R = GETAWAY;
-  if(R.stage !== 'pass' || !scene) return;
+  if(R.stage !== 'desk' || !scene) return;
   hospSayCard(null);
   const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), post = P.clerk;
   R.clerk = { P: { pts: [pt(post[0], post[1]), pt(300, 34), pt(275, 28), pt(P.safeAt[0], P.safeAt[1])], t0: scene.time.now, faceTh: P.safeAt[2], th0: R.clerk ? R.clerk.face : post[2] }, has: null };
@@ -215822,21 +215805,15 @@ function gwTick(scene, ow){
       const post = MOTEL_ROOM.clerk, q = gwRoomPt(post[0], post[1]);
       R.M = meetStand(ow, { x: q.x, y: q.y, th: post[2] }, now, post[2]);
       R.clerk = { face: R.M.faceTh, has: null };
+      R.again = !!R.metDesk; R.metDesk = true;             // (a second try: she remembers him)
       gwNavClear(scene);
       if(typeof sfxThump === "function") sfxThump(0.15);
       return;
     }
     case 'desk':
-      if(R.M) meet(R.M, () => { const again = !keyItemHeld('galapass') && tpCollect.used.includes('galapass');   // (shown before: she has it with their bill)
-        hospSayCard({ who: "Darlene, the desk clerk", btn: again ? "Thank you!" : "Show the Gala Pass", ok: gwShowPass, at: gwClerkSayAt,
-          say: again ? "You again! The Holloways' passports, for the next flight? I've still got Margot's pass with their bill. Just a moment."
-                     : "The Holloways' passports? Oh, honey, I'm sorry. I can't open a guest's safe for just anybody, and you're a robot. Unless you're with the wedding party?" }); });
-      return;
-    case 'pass':
-      if(R.passT && now - R.passT > 300 && !R.passCard){ R.passCard = true;
-        if(R.again){ R.passCard = false; gwToSafe(); return; }
-        hospSayCard({ who: "Darlene, the desk clerk", btn: "Thank you!", ok: () => { R.passCard = false; gwToSafe(); }, at: gwClerkSayAt,
-          say: "Well, would you look at that: Margot's Gala Pass, signed and all. You're with the Holloway wedding! I'll keep this with their bill. Their passports are in the safe in the back. One moment." }); }
+      if(R.M) meet(R.M, () => hospSayCard({ who: "Darlene, the desk clerk", btn: "Thank you!", ok: gwToSafe, at: gwClerkSayAt,
+        say: R.again ? "You again! The Holloways' passports, for the next flight? Just a moment."
+                     : "You're Tipsey? Mrs. Holloway just rang about their passports. One moment, they're in the safe." }));
       return;
     case 'safe': {
       const p = gwClerkAt(now);
