@@ -191068,21 +191068,21 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     if(c + s > 0) poly([Q(26.5, -5, z0 + 4), Q(26.5, 5, z0 + 4), Q(26.5, 5, z0 + 14), Q(26.5, -5, z0 + 14)], '#1d2126');   // the lens, when it looks our way
     ball(M.x + c*(-10) - s*6, M.y + s*(-10) + c*6, z0 + 14, 1.8, '#e03a2e');
   },
-  /* THE DOCK: the concrete pad, a painted bay in front of each charge post, the post's own lettering */
+  /* THE DOCK: a charging mat in each bay (the bays are painted on the yard: fillSecPostGround's YARD), the post's own lettering
+     (Sir, 2026-12-21: one asphalt yard -- its concrete slab is gone, the mats lie on the asphalt) */
   dock(){
-    const C = this.C, D = SP_PLAN.DOCK;
+    const D = SP_PLAN.DOCK;
     if(!inView(D.x0, D.x1, D.y0, D.y1, 0, 140)) return;
-    T(D.x0, D.x1, D.y0, D.y1, 3, C.conc); F(D.x0, D.x1, 0, 3, C.concD, null, 0, D.y1); S(D.x1, D.y0, D.y1, 0, 3, shade(C.concD, 0.9));
     for(const p of SP_PLAN.PADS){
-      T(p.x - 52, p.x + 52, p.y - 60, p.y + 60, 3.3, '#2f3a44'); T(p.x - 46, p.x + 46, p.y - 54, p.y + 54, 3.5, '#3a4752');
-      T(p.x - 52, p.x + 52, p.y + 56, p.y + 60, 3.6, '#e3b33c');
-      T(p.x - 12, p.x + 12, p.y - 12, p.y + 12, 3.7, '#566572'); }
+      T(p.x - 52, p.x + 52, p.y - 60, p.y + 60, 1.3, '#2f3a44'); T(p.x - 46, p.x + 46, p.y - 54, p.y + 54, 1.5, '#3a4752');
+      T(p.x - 52, p.x + 52, p.y + 56, p.y + 60, 1.6, '#e3b33c');
+      T(p.x - 12, p.x + 12, p.y - 12, p.y + 12, 1.7, '#566572'); }
   },
   /* a charge post at the pad's head: a white pedestal, a navy band, a dark hood; its light strip is live (the scene's) */
   chargePost(k){
     const C = this.C, p = SP_PLAN.PADS[k], x = p.x, y = p.y - 78;
     if(!inView(x - 30, x + 30, y - 20, y + 20, 0, 130)) return;
-    box(x - 22, x + 22, y - 12, y + 12, 3, 112, '#f2f0ea', '#e6e3da', '#cfcbc0');
+    box(x - 22, x + 22, y - 12, y + 12, 0, 112, '#f2f0ea', '#e6e3da', '#cfcbc0');
     box(x - 22, x + 22, y - 12, y + 12, 70, 80, C.navy, shade(C.navy, 0.9), shade(C.navy, 0.75));
     box(x - 26, x + 26, y - 16, y + 16, 112, 118, '#2f3438', '#2f3438', '#24282b');
     F(x - 12, x + 12, 86, 104, '#1d2126', null, 0, y + 12.4);
@@ -209923,7 +209923,7 @@ const SP_PLAN = {
   LANE: { x0: 9384, x1: 9544, y0: -2620, y1: -1066 },         // the mall's west-end service way (MALL_PLAN.WA[0] wide)
   DRIVE: { x0: 9392, x1: 9536, y0: -5910, y1: -2596 },        // the service drive, concrete, up from the service way
   COURT: { x0: 8940, x1: 9860, y0: -6060, y1: -5910 },
-  PAD: { x0: 9536, x1: 9654, y0: -7330, y1: -6060 },          // the police pad: the in-way's south leg, down beside the walk past the cell's steel door to the forecourt (the police stop on it with the wagon's back at the door: nwCopsPlan)
+  PAD: { x0: 9536, x1: 9654, y0: -7330, y1: -6800 },          // the police pad: the in-way's south leg, down beside the walk past the cell's steel door to the forecourt (the police stop on it with the wagon's back at the door: nwCopsPlan)
   /* (Sir, 2026-12-21: "There needs to be a driveway in": off the estate's street where it bends west, straight east across the lawn past the
      post's back to the pad, which turns down it; the police drive in this way and out by the forecourt and the service drive) */
   INWAY: { x0: 8372, x1: 9654, y0: -7330, y1: -7170 },        // the in-way's east leg, off the estate street's north-south leg (on its straight, clear of the bend), from its east sidewalk's back        // the forecourt
@@ -209943,7 +209943,11 @@ const SP_PLAN = {
   WIN_S: [9205, 9335], WIN_E: [-6360, -6170], SILL: 34, WIN_H: 104,
   PARA: [8995, 9185],                                          // the Mission parapet over the door bay
   MAST: { x: 9300, y: -6776, h: 470, face: Math.PI*0.7, sweep: 0.55 },   // (behind the post's back wall and its eave, as before: it stood at -6456 behind the old one)
-  DOCK: { x0: 9660, x1: 10060, y0: -6420, y1: -6080 },
+  DOCK: { x0: 9660, x1: 10060, y0: -6420, y1: -6080 },       // the robots' charging bays, painted on the yard (YARD)
+  /* THE YARD (Sir, 2026-12-21: "i dont like how all this area looks how can we unify everything" -- one asphalt yard): the post's east
+     side, the police bay and the robots' charging bays in one asphalt yard inside one kerb, the in-way's pad leg coming down into it, the
+     forecourt's concrete along its south */
+  YARD: { x0: 9400, x1: 10110, y0: -6800, y1: -6060, rNE: 130 },
   PADS: [{ x: 9730, y: -6260 }, { x: 9860, y: -6260 }, { x: 9990, y: -6260 }],   // the charge pads (robots face south on them)
   BEDS: [{ x: 9100, y: -5330, r: 110 }, { x: 9760, y: -5280, r: 120 }, { x: 10120, y: -5050, r: 140 }, { x: 10420, y: -5420, r: 100 },
          { x: 9240, y: -4780, r: 100 }, { x: 9820, y: -4640, r: 120 }, { x: 10320, y: -4420, r: 110 }, { x: 9170, y: -4120, r: 120 },
@@ -210081,7 +210085,7 @@ function spSurface(x, y){
   const P = SP_PLAN;
   if(x < P.AREA.x0 || x > P.AREA.x1 || y < P.AREA.y0 || y > P.AREA.y1) return null;
   if(spIn(P.POST, x, y)) return 'building';
-  if(spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.INWAY, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) return 'sidewalk';
+  if(spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.INWAY, x, y) || spIn(P.YARD, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) return 'sidewalk';
   if((spIn(P.SITE, x, y) && x <= spEastEdge(y)) || spIn(P.TRACK, x, y)) return 'lot';
   return null;
 }
@@ -225517,7 +225521,7 @@ class WorldScene extends Phaser.Scene {
       P._specks = out; }
     const sp = P._specks;
     if(K > 0.2) for(let k = 0; k < sp.length; k += 3){ const x = sp[k], y = sp[k + 1];
-      if(spIn(P.POST, x, y) || spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.INWAY, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) continue;
+      if(spIn(P.POST, x, y) || spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.INWAY, x, y) || spIn(P.YARD, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) continue;
       const p = this.W(x, y, Z + 0.7); if(p.x < -10 || p.y < -10 || p.x > this.vpW() + 10 || p.y > this.vpH() + 10) continue;
       g.fillStyle(sp[k + 2], 1); g.fillRect(p.x - 2*K, p.y - 0.8*K, 4*K, 1.6*K); }
     /* the drive on the flat below its climb, the forecourt on the platform: concrete in bays, a kerb-less joint line */
@@ -225528,7 +225532,6 @@ class WorldScene extends Phaser.Scene {
     for(let y = D.y1 - 160; y > R0.y0; y -= 160){ const a = this.W(D.x0, y, 0.9), b = this.W(D.x1, y, 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     for(let y = R0.y1 - 160; y > D.y0; y -= 160){ const a = this.W(D.x0, y, Z + 0.9), b = this.W(D.x1, y, Z + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     for(let x = P.COURT.x0 + 184; x < P.COURT.x1; x += 184){ const a = this.W(x, P.COURT.y0, Z + 0.9), b = this.W(x, P.COURT.y1, Z + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
-    rect(P.DOCK, 0xbdb8ad, Z + 0.8, 6);
     /* the walk: concrete, two straight legs, a joint every 184 along each */
     { const zz = Z + 1;
       for(const r of spPathRects()) rect(r, 0xcfcac0, zz);
@@ -225537,24 +225540,41 @@ class WorldScene extends Phaser.Scene {
       for(let x = A.x0 + 184; x < A.x1 - 70; x += 184){ const a = this.W(x, A.y0, zz + 0.05), b = this.W(x, A.y1, zz + 0.05); g.lineBetween(a.x, a.y, b.x, b.y); }
       for(let y = B.y0 + 184 + 144; y < B.y1; y += 184){ const a = this.W(B.x0, y, zz + 0.05), b = this.W(B.x1, y, zz + 0.05); g.lineBetween(a.x, a.y, b.x, b.y); }
     }
-    /* THE IN-WAY (Sir, 2026-12-21: "It doesn't feel like a car driveway"): asphalt, the street's own, one outline round its east leg and the
-       pad (its far corner swept round), a kerb stone's band along its open sides (the walk is its west side down the pad), open at the
-       street's sidewalk (its apron across that is the estate's: spInwayApron) and onto the forecourt; laid after the walk (Sir, 2026-12-21: "It's being overlapped by the Walkway"): the walk stops at its kerbs */
-    { const IW = P.INWAY, PD = P.PAD, KB = 12, RC = 130, arc = (cx, cy, r, a0, a1) => { const o = []; for(let i = 0; i <= 8; i++){ const a = a0 + (a1 - a0)*i/8; o.push(this.W(cx + Math.cos(a)*r, cy + Math.sin(a)*r, Z + 1.2)); } return o; };
-      const north = k => [this.W(IW.x0, IW.y0 - k, Z + 1.2), ...arc(PD.x1 - RC, IW.y0 + RC, RC + k, -Math.PI/2, 0), this.W(PD.x1 + k, PD.y1, Z + 1.2)];
-      const south = k => [this.W(PD.x0 - k, PD.y1, Z + 1.2), this.W(PD.x0 - k, IW.y1 + k, Z + 1.2), this.W(IW.x0, IW.y1 + k, Z + 1.2)];
-      /* (in convex pieces: the apron, the east leg, the corner's sweep, the pad -- one outline, filled piecewise) */
-      const lay = (k, col) => { const w = (x, y) => this.W(x, y, Z + 1.2), xc = PD.x1 - RC, yc = IW.y0 + RC;
-        quad([w(IW.x0 - 1, IW.y0 - k), w(xc + 1, IW.y0 - k), w(xc + 1, IW.y1 + k), w(IW.x0 - 1, IW.y1 + k)], col);
-        quad([w(xc, yc), ...arc(xc, yc, RC + k, -Math.PI/2, 0)], col);
+    /* THE IN-WAY AND THE YARD (Sir, 2026-12-21: "It doesn't feel like a car driveway"; "i dont like how all this area looks how can we
+       unify everything"): ONE asphalt surface, the street's own -- the in-way's east leg in off the estate street (its apron across the
+       street's sidewalk is the estate's: spInwayApron), its far corner swept round, its pad leg down into THE YARD (P.YARD) by the post's
+       east side, the inside corner filleted -- with one kerb stone's band along every side that meets the lawn, open at the street, onto
+       the forecourt and to the post's wall; laid after the walk ("It's being overlapped by the Walkway"): the walk stops at its edge.
+       On it, painted: the police bay at the cell's door (yellow) and the robots' charging bays (white) */
+    { const IW = P.INWAY, PD = P.PAD, YD = P.YARD, KB = 12, RC = 130, RF = 90, ZA = Z + 1.2, w = (x, y) => this.W(x, y, ZA);
+      const arc = (cx, cy, r, a0, a1, n) => { const o = []; for(let i = 0; i <= (n || 8); i++){ const a = a0 + (a1 - a0)*i/(n || 8); o.push(w(cx + Math.cos(a)*r, cy + Math.sin(a)*r)); } return o; };
+      const xc = PD.x1 - RC, yc = IW.y0 + RC, xy = YD.x1 - YD.rNE, yy = YD.y0 + YD.rNE;
+      /* (in convex pieces, each grown by k on its lawn sides: the kerb's band at k, the asphalt at 0) */
+      const lay = (k, col) => {
+        quad([w(IW.x0 - 1, IW.y0 - k), w(xc + 1, IW.y0 - k), w(xc + 1, IW.y1 + k), w(IW.x0 - 1, IW.y1 + k)], col);     // the east leg
+        quad([w(xc, yc), ...arc(xc, yc, RC + k, -Math.PI/2, 0)], col);                                                  // its far corner, swept
         quad([w(xc, IW.y1 + k), w(xc, yc), w(PD.x1 + k, yc), w(PD.x1 + k, IW.y1 + k)], col);
-        quad([w(PD.x0 - k, IW.y1 + k - 1), w(PD.x1 + k, IW.y1 + k - 1), w(PD.x1 + k, PD.y1), w(PD.x0 - k, PD.y1)], col); };
+        quad([w(PD.x0 - k, IW.y1 + k - 1), w(PD.x1 + k, IW.y1 + k - 1), w(PD.x1 + k, YD.y0 + 1), w(PD.x0 - k, YD.y0 + 1)], col);   // the pad leg
+        /* the yard: square to the post's wall and the forecourt, its far north corner swept as the in-way's */
+        quad([w(YD.x0, YD.y0), w(PD.x0 - k, YD.y0 - k), w(xy, YD.y0 - k), ...arc(xy, yy, YD.rNE + k, -Math.PI/2, 0), w(YD.x1 + k, YD.y1), w(YD.x0, YD.y1)], col);
+        if(k) quad([w(P.COURT.x1, YD.y1), w(YD.x1 + k, YD.y1), w(YD.x1 + k, YD.y1 + k), w(P.COURT.x1, YD.y1 + k)], col);   // (its kerb along the lawn past the forecourt)
+        /* the inside corner where the pad leg meets the yard, filleted (a fan from the corner: it is not convex) */
+        const fc = arc(PD.x1 + k + RF, YD.y0 - k - RF, RF, Math.PI, Math.PI/2, 6);
+        for(let i = 0; i < fc.length - 1; i++) quad([w(PD.x1 + k, YD.y0 - k), fc[i], fc[i + 1]], col);
+      };
       lay(KB, KERB_STONE.top); lay(0, (this.d && this.d.road) || 0x45484f);
       /* its kerb's inner line: the stone's road face, a shade under its top */
       g.lineStyle(Math.max(1, 1.4*K), KERB_STONE.dk, 0.55);
-      for(const L of [north(0), south(0)]) for(let i = 0; i < L.length - 1; i++) g.lineBetween(L[i].x, L[i].y, L[i + 1].x, L[i + 1].y); }
-    /* the police bay, painted yellow on the pad by the cell's door */
-    { const PD = P.PAD, yb = SP_PLAN.CELL_DOOR.y - 20, ye = yb + 300, lw = 4; for(const [a0, a1, b0, b1] of [[PD.x0 + 8, PD.x0 + 8 + lw, yb, ye], [PD.x1 - 8 - lw, PD.x1 - 8, yb, ye], [PD.x0 + 8, PD.x1 - 8, yb, yb + lw]]) quad([this.W(a0, b0, Z + 1.25), this.W(a1, b0, Z + 1.25), this.W(a1, b1, Z + 1.25), this.W(a0, b1, Z + 1.25)], 0xe0b83a); }
+      const run = L => { for(let i = 0; i < L.length - 1; i++) g.lineBetween(L[i].x, L[i].y, L[i + 1].x, L[i + 1].y); };
+      run([w(IW.x0, IW.y0), ...arc(xc, yc, RC, -Math.PI/2, 0), w(PD.x1, YD.y0 - RF), ...arc(PD.x1 + RF, YD.y0 - RF, RF, Math.PI, Math.PI/2, 6), w(xy, YD.y0), ...arc(xy, yy, YD.rNE, -Math.PI/2, 0), w(YD.x1, YD.y1), w(P.COURT.x1, YD.y1)]);
+      run([w(PD.x0, YD.y0), w(PD.x0, IW.y1), w(IW.x0, IW.y1)]);
+      /* the paint: the police bay at the cell's door (yellow), the robots' bays round their mats (white), worn a touch */
+      const paint = (a0, a1, b0, b1, col, al) => { const Q = [this.W(a0, b0, ZA + 0.05), this.W(a1, b0, ZA + 0.05), this.W(a1, b1, ZA + 0.05), this.W(a0, b1, ZA + 0.05)]; if(this.ptsOnScreen(Q)){ g.fillStyle(col, al); g.fillPoints(Q, true); } };
+      { const yb = SP_PLAN.CELL_DOOR.y - 20, ye = yb + 300, lw = 4;
+        for(const [a0, a1, b0, b1] of [[PD.x0 + 8, PD.x0 + 8 + lw, yb, ye], [PD.x1 - 8 - lw, PD.x1 - 8, yb, ye], [PD.x0 + 8, PD.x1 - 8, yb, yb + lw]]) paint(a0, a1, b0, b1, 0xe0b83a, 0.9); }
+      { const D = P.DOCK, xs = [D.x0 + 5, ...P.PADS.slice(1).map((q, i) => (P.PADS[i].x + q.x)/2), D.x1 - 5], b0 = D.y0 + 30, b1 = D.y1 - 6;
+        for(const x of xs) paint(x - 2, x + 2, b0, b1, 0xe8e4d8, 0.8);
+        paint(xs[0] - 2, xs[xs.length - 1] + 2, b0 - 4, b0, 0xe8e4d8, 0.8); } }
   }
   /* THE KART WORKS' YARD (KW_YARD): its pieces, each still one through the building cache at its own depth
      (queueFramePieces, as a landmark's: the test chute, the kart bays, the plywood store, the tables), its barn's lamp at
