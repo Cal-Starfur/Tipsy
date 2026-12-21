@@ -526,6 +526,12 @@ export const SURVEY_TIP_CENTS = 4000
  *  FEEDING_TIP_ID). Keep in step with its reward.cents. */
 export const FEEDING_TIP_ID = 'feeding'
 export const FEEDING_TIP_CENTS = 4000
+/** SILVERLINE RUN 1'S $20 (game/index.html SVR, MISSIONS 'svl-run1'):
+ *  Sandcastle Toys' tip for the party box brought past Silverline's robot,
+ *  once per user, ever (id SVLRUN1_TIP_ID). Keep in step with its
+ *  reward.cents (SVR_RUN.cents). */
+export const SVLRUN1_TIP_ID = 'svlrun1'
+export const SVLRUN1_TIP_CENTS = 2000
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -542,6 +548,7 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [SALUTE_TIP_ID]: SALUTE_TIP_CENTS,
   [SURVEY_TIP_ID]: SURVEY_TIP_CENTS,
   [FEEDING_TIP_ID]: FEEDING_TIP_CENTS,
+  [SVLRUN1_TIP_ID]: SVLRUN1_TIP_CENTS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -557,6 +564,7 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   SALUTE_TIP_ID,
   SURVEY_TIP_ID,
   FEEDING_TIP_ID,
+  SVLRUN1_TIP_ID,
   'g1tips',
   'g2tips',
   'g3tips',

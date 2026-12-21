@@ -8865,6 +8865,9 @@ const SHOP_ICONS = {
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
   plate:     { col: 0xb8902a, s: [["r",0x8a6a24,-12,-6,24,12],["r",0xd9b04a,-11,-5,22,10],["r",0x6a4e1a,-8,-2,16,1.4,"f"],["r",0x6a4e1a,-6,1.5,12,1.4,"f"]] },
+  /* SILVERLINE'S RUNS (SVR): a chrome badge -- a shield in Silverline silver (#b8c2cc), its polished face, a dark chevron, a glint */
+  svlbadge:  { col: 0xb8c2cc, s: [["p",0x8f99a4,[-10,-11,10,-11,10,1,0,12,-10,1]],["p",0xdfe5ea,[-7.6,-8.6,7.6,-8.6,7.6,0,0,9,-7.6,0],"f"],
+              ["p",0x5a6470,[-5,-3.5,0,0.8,5,-3.5,5,-0.5,0,3.8,-5,-0.5],"f"],["r","W",-5.6,-7.4,2.2,4.4,"f"]] },
   wreath:    { col: 0x3f7a3c, s: [["c",0x2f5a2e,0,-1,11],["c",0x3f7a3c,0,-1,8.5],["c","W",0,-1,4.5,"f"],["p",0xc8262c,[-4,6,0,3,4,6,4,11,0,8,-4,11]]] },
 };
 const ICON_BY_BASE = {
@@ -59142,6 +59145,7 @@ function giftWorldLive(){
   const T = hoodsTouched();
   for(const [hi, st] of GW.sets) if(T.has(hi)) for(const c of st.list) if(collectFree(c) && (HOOD_LOCK.owned.has(hi) || !Number.isFinite(c.x) || hoodLockAllows(c.x, c.y))) out.push(c);
   for(const c of gdwPorchGifts()) if(collectFree(c)) out.push(c);   // (a friend's thank-you at their gate: GOODWILL)
+  for(const c of SVR.gifts) if(collectFree(c)) out.push(c);         // (the defences on a Silverline run's way: SVR)
   return out;
 }
 /* is he out in the world, where they lie? */
@@ -207367,7 +207371,7 @@ const SVLH = { hunter: null, lastT: -1e9, crewT: -1e9, G: null };
 /* may one go after him now? */
 function svlHuntOk(scene){
   const ow = scene.ow;
-  return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy()
+  return !!(ow && ow.on && scene.state === "play" && !scene._inside && owTripMode(scene.mode) && !scene._slAPI && !missionBusy('svl-run1')   // (Silverline's own run wants one on him: SVR)
     && !fleetCur() && !fleetPhys().fly && !ow.lift && !ow.deck && !pocketAt(ow.px, ow.py) && (ow.jumpZ || 0) < 30 && svlOn() && svlStage() >= 1
     && !SVL_ARC.run && !(scene.time.now < (SVL_ARC.calmT || 0)));   // (never during one of their scenes, nor straight after it: SVL_ARC.calmT)
 }
@@ -207402,6 +207406,7 @@ function svlHuntLock(scene, b, t){
 }
 /* done with him: back to its rounds */
 function svlHuntOff(scene, b, t){
+  if(b.hunt && b.hunt.run) SVR.nextT = t + SVR_RUN.gapMs;                 // (a Silverline run's: back on him a while later, SVR)
   b.hunt = null; b.wait = 0; b.rest = 20000; b.coolT = t + SVL_HUNT.coolMs;
   const o = b.o; o.tipT = 0; o.knocked = false; o.pitch = 0; o.roll = 0; o.ku.a = 0; o.ku.b = 0;
   if(SVLH.hunter === b){ SVLH.hunter = null; SVLH.lastT = t; }
@@ -207431,7 +207436,7 @@ function svlHuntTick(scene, G, t, dt, free){
   for(const q of SVL_BOTS) if(q.hunt && q.hunt.crew && !q.svk) svlCrewRamRun(scene, q, t, dt);
   if(!ok || !free) return;
   const inTurf = svlTurfAt(scene.route && scene.route.grid, scene.ow.px, scene.ow.py);   // (on their turf they come sooner and from further: SVL_TURF)
-  if(!SVLH.hunter && t - SVLH.lastT > SVL_HUNT.gapMs*(inTurf ? SVL_TURF.gapK : 1)){
+  if(!SVLH.hunter && SVR.stage === 'idle' && t - SVLH.lastT > SVL_HUNT.gapMs*(inTurf ? SVL_TURF.gapK : 1)){
     const ow = scene.ow; let best = null, bd = SVL_HUNT.see*(inTurf ? SVL_TURF.seeK : 1);
     for(const q of SVL_BOTS){ if(q.hunt || q.blk || q.out || q.tow || t < (q.coolT || 0)) continue;
       const d = Math.hypot(q.ex - ow.px, q.ey - ow.py); if(d < bd && scene.visProp("robot", q.ex, q.ey)){ bd = d; best = q; } }
@@ -207456,7 +207461,7 @@ function svlHuntRun(scene, b, t, dt, ok){
     scene._huntedT = scene.time.now;   // (he runs for it: WILLIAM_HUNT.boost; the defence bar up: defChased)
   }
   if(h.st === "chase"){
-    if(d > H.lose || el > H.loseMs){ svlHuntSay(scene, b, SVL_HUNT_SAY.quit); svlHuntOff(scene, b, t); return; }
+    if(!h.run && (d > H.lose || el > H.loseMs)){ svlHuntSay(scene, b, SVL_HUNT_SAY.quit); svlHuntOff(scene, b, t); return; }   // (on a Silverline run it never lets go: SVR)
     const s = svlHuntStep(scene, b, bx + vx*250, by + vy*250, H.chaseV, dt);
     if(!s) svlHuntFace(b, bx, by, dt);
     svlHuntSync(b, s, dt); if(s) svlHuntKnock(scene, b, t);
@@ -207773,6 +207778,176 @@ function svlHuntNow(){
     if(u >= 0){ best.x = G.W.vx[u]; best.y = G.W.vy[u]; best.u = u; bd = Math.hypot(best.x - s.ow.px, best.y - s.ow.py); svlHuntSync(best, 0, 0); }
   }
   svlHuntLock(s, best, s.time.now); return "after him from " + Math.round(bd);
+}
+/* ==================== SILVERLINE RUN 1: FIRST BUMP (svl-run1; Sir, 2026-12-13 and 12-15, build_queue.json svl-run1) ====================
+   Silverline's own kind of mission (not a side mission, not a story): its colour Silverline silver (SVR_SILVER, #b8c2cc -- the chrome
+   badge on the mat and its beacon, 'svlbadge'; a silver map pin), never the side missions' gold nor the story violet. Out once Silverline
+   are in the Flats (svlStage 1: after Request Line), in shop hours with the bakery open:
+     ask     on the mat on Sandpiper Bakery's floor (SHOP_STEP.offers): Hugh over with a party box for Sandcastle Toys, and a smoke
+             puff for the way (defGive)
+     carry   the GPS to the toy shop's door. One of Silverline's robots rolls out to wait by the bakery (SVR.bot, held at a corner of
+             the walk) and, once he is out, shadows him: SILVERLINE HUNTS with h.run -- it never gives up on distance (brought round
+             out of sight when he has left it behind: svrCatchUp) and comes again SVR_RUN.gapMs after a defence sends it off. A marble
+             bag and a taser bumper lie on the pavement along the way (SVR.gifts, in giftWorldLive)
+     drop    in at Sandcastle Toys' door, onto the mat on its floor: its keeper over for the box (SHOP_STEP); the robot gives up
+     done    the tips (reward.cents, once: db.ts SVLRUN1_TIP_ID), the mat back to a plain one; The Flats Charging 4 up for lease
+             (SVL_LOT_RUN). No trophy.
+   A tip-over with the box aboard (no crew pass) fails it: once he is up, the card -- Try again (the GPS back to the bakery).
+   Console: tpProfile.missionsCompleted.add('request-line'); tpSaveProfile(); NIGHT_CLOCK.time = 11 */
+const SVR_SILVER = 0xb8c2cc, SVR_SILVER_CSS = "#b8c2cc";
+const SVR_RUN = { from: "Sandpiper Bakery", to: "Sandcastle Toys", cents: 2000, wait: [380, 560], gapMs: 6000, catchD: 1300, catchMs: 2500, catchR: [650, 950] };
+const SVR = { stage: 'idle', again: false, armed: true, bot: null, nextT: 0, catchT: 0, tries: 0, gifts: [], failT: 0, card: false };
+function svrOpen(scene){
+  return SVR.stage === 'idle' && svlStage() >= 1 && !storyDone('svl-run1') && !storiesHidden('svl-run1') && missionWindowOpen('svl-run1') && shopOpenForOrders(SVR_RUN.from, scene);
+}
+function svrOn(){ return SVR.stage === 'carry'; }
+SHOP_STEP.offers.push({ id: 'svl-run1', shop: SVR_RUN.from, icon: () => 'svlbadge', on: sc => svrOpen(sc) });
+MISSIONS['svl-run1'] = { name: 'First Bump', giver: 'Hugh, in Sandpiper Bakery', window: 'shops', places: [SVR_RUN.from, SVR_RUN.to], svl: true,
+  steps: ["Hugh, in Sandpiper Bakery: a party box", "Sandcastle Toys, past Silverline's robot"],
+  reward: { cents: SVR_RUN.cents, payId: 'svlrun1' },
+  hide: () => svlStage() < 1,                                                     // (not on the board till Silverline come: its chapter)
+  busy: () => SVR.stage === 'ask' || SVR.stage === 'carry' || SVR.stage === 'fail',
+  item: () => SVR.stage === 'carry' ? { id: 'cake', name: 'party box', tip: 'spill', drop: svrSpill } : null,
+  next: () => SVR.stage === 'carry' ? SVR_RUN.to : SVR.stage === 'fail' ? 'Back to ' + SVR_RUN.from : 'Hugh, in ' + SVR_RUN.from,
+  start: () => { const d = shopStepDoorOf(SVR_RUN.from); return d && { x: d.x, y: d.y, name: SVR_RUN.from }; } };
+/* its silver pin on the map: where it starts, while it is offered */
+function svrPin(scene){ if(!scene || SVR.stage !== 'idle' || svlStage() < 1 || storyDone('svl-run1') || storiesHidden('svl-run1')) return null; const d = shopStepDoorOf(SVR_RUN.from); return d && { x: d.x, y: d.y, name: MISSIONS['svl-run1'].name }; }
+function svrNav(scene, to, name){ if(typeof gpsNavTo !== "function" || scene.mode !== "freeroam") return; if(gpsNavTo(scene, "svlrun", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
+function svrNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "svlrun"){ gpsNavClear(); if(scene && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
+/* "Not now": Hugh takes it back; the mat asks again once he has left it */
+function svrDecline(){ if(SVR.stage === 'ask'){ SVR.stage = 'idle'; SVR.armed = false; } }
+/* the box aboard, the smoke in the bag, their robot out, the drop at the toy shop */
+function svrTake(scene){
+  if(SVR.stage !== 'ask') return;
+  SVR.stage = 'carry'; SVR.tries++; SVR.nextT = 0; SVR.catchT = 0;
+  defGive('smoke', 1);
+  const sm = defHeld('smoke'); if(sm.length) collectCard([sm[sm.length - 1]], "A smoke puff from Hugh. When one's on your tail, tap it.");
+  svrBotOut(scene);
+  svrLay(scene);
+  shopStepGo(scene, { shop: SVR_RUN.to, say: "Our party box! In one piece, too. Thanks, Tipsey.", btn: "Enjoy the party!",
+    live: () => SVR.stage === 'carry', done: svrWin, nav: svrNav, navClear: svrNavClear, icon: 'svlbadge' });
+}
+/* THEIR ROBOT ROLLS OUT: the one of theirs nearest the bakery, brought to a corner of the walk a short way off its door if it is far (he
+   is inside: unseen), held there facing the door till he comes out */
+function svrBotOut(scene){
+  const G = SVLH.G, d = shopStepDoorOf(SVR_RUN.from); if(!G || !d) return;
+  let b = null, bd = Infinity;
+  for(const q of SVL_BOTS){ if(q.blk || q.out || q.tow || q.svk || (q.hunt && q !== SVLH.hunter)) continue; const e = Math.hypot(q.ex - d.x, q.ey - d.y); if(e < bd){ bd = e; b = q; } }
+  if(!b) return;
+  if(SVLH.hunter) svlHuntOff(scene, SVLH.hunter, scene.time.now);
+  if(bd > SVR_RUN.wait[1]){
+    let u = -1, ud = Infinity;
+    for(let k = 0; k < G.W.NC; k++){ const e = Math.hypot(G.W.vx[k] - d.x, G.W.vy[k] - d.y); if(e < SVR_RUN.wait[0]) continue; const s = Math.abs(e - SVR_RUN.wait[1]); if(s < ud){ ud = s; u = k; } }
+    if(u >= 0){ b.x = G.W.vx[u]; b.y = G.W.vy[u]; b.u = u; }
+  }
+  crewGiveUp(b); b.chg = null; b.wp.length = 0; b.path = null; b.tail = null; b.goal = null; b.cross = null;
+  b.wait = 1e9; b.rest = 1e9; b.th = Math.atan2(d.y - b.y, d.x - b.x); svlHuntSync(b, 0, 0);
+  SVR.bot = b;
+}
+/* out of sight and left far behind: round a corner of the walk catchR off him, still out of sight (as svlHuntNow brings one) */
+function svrCatchUp(scene, b){
+  const G = SVLH.G, ow = scene.ow; if(!G) return false;
+  let u = -1, ud = Infinity;
+  for(let k = 0; k < G.W.NC; k++){ const x = G.W.vx[k], y = G.W.vy[k], e = Math.hypot(x - ow.px, y - ow.py);
+    if(e < SVR_RUN.catchR[0] || e > SVR_RUN.catchR[1] || scene.visProp("robot", x, y)) continue;
+    const s = Math.hypot(x - b.x, y - b.y); if(s < ud){ ud = s; u = k; } }
+  if(u < 0) return false;
+  b.x = G.W.vx[u]; b.y = G.W.vy[u]; b.u = u; svlHuntSync(b, 0, 0); return true;
+}
+/* THE DEFENCES ON THE WAY: a marble bag and a taser bumper on open pavement a third and two thirds of the way from the bakery's door to
+   the toy shop's (each try its own ids: one picked up on a try that failed is not laid again) */
+function svrLay(scene){
+  SVR.gifts = [];
+  const a = shopStepDoorOf(SVR_RUN.from), z = shopStepDoorOf(SVR_RUN.to), W = scene.ow && scene.ow.world; if(!a || !z || !W) return;
+  const day = GW.day || giftWorldDayKey(), slot = 80 + ((SVR.tries - 1) % 9)*2;
+  [['marbles', 0.34], ['taser', 0.66]].forEach(([kind, f], i) => {
+    const x0 = a.x + (z.x - a.x)*f, y0 = a.y + (z.y - a.y)*f;
+    let best = null;
+    for(let r = 0; r <= 600 && !best; r += 30) for(let k = 0; k < Math.max(1, Math.round(r/15)) && !best; k++){
+      const t = k/Math.max(1, Math.round(r/15))*Math.PI*2, x = x0 + Math.cos(t)*r, y = y0 + Math.sin(t)*r;
+      if(W.surfaceAt(x, y) !== 'sidewalk' || giftWorldBlocked(W, x, y, 40)) continue;
+      if(['road', 'curb'].includes(W.surfaceAt(x + 60, y)) && ['road', 'curb'].includes(W.surfaceAt(x - 60, y))) continue;
+      best = { x, y };
+    }
+    const it = best && giftWorldItem('w' + day + '.' + CREW.hood + '.' + kind + (slot + i));
+    if(it) SVR.gifts.push(Object.assign({ x: best.x, y: best.y, z: 0, run: true }, it));
+  });
+}
+/* a tip with the box aboard (R5 spill): squashed; the card once he is up */
+function svrSpill(scene){
+  if(SVR.stage !== 'carry') return;
+  SVR.stage = 'fail'; SVR.failT = scene ? scene.time.now : 0; SVR.card = false;
+  if(SHOP_STEP.cur && SHOP_STEP.cur.shop === SVR_RUN.to) shopStepDrop(scene);
+  svrNavClear(scene);
+  SVR.gifts = [];
+}
+/* the toy shop's keeper has it: the tips, the mat back to a plain one, the charging lot up for lease */
+function svrWin(scene){
+  if(SVR.stage !== 'carry') return;
+  SVR.stage = 'idle'; SVR.gifts = [];
+  const b = SVLH.hunter; if(b && b.hunt && b.hunt.run && scene) svlHuntOff(scene, b, scene.time.now);
+  if(SVR.bot){ SVR.bot.wait = 0; SVR.bot.rest = 0; SVR.bot = null; }
+  svrNavClear(scene);
+  missionComplete('svl-run1');
+  if(typeof tpToast === "function") tpToast("$" + (SVR_RUN.cents/100).toFixed(2) + " in tips. The Flats Charging 4 is up for lease.");
+}
+/* every frame (SEASON_HOOKS.tick) */
+function svrTick(scene, ow){
+  const now = scene.time.now;
+  if(SVR.stage === 'idle'){
+    if(SVR.again && ow && !ow.rescue && scene.state === "play"){ SVR.again = false; const d = shopStepDoorOf(SVR_RUN.from); if(d) svrNav(scene, d, SVR_RUN.from); }   // (Try again: the GPS back once he is up)
+    if(!ow || !ow.on || !svrOpen(scene) || !owTripMode(scene.mode) || scene.state !== "play") return;
+    const pk = shopStepPk(SVR_RUN.from), M = pk && shopStepMat(pk, true); if(!M) return;
+    if(!SVR.armed){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) SVR.armed = true; return; }
+    if(!shopStepOfferHit(scene, 'svl-run1')) return;
+    SVR.armed = false; SVR.stage = 'ask';
+    shopStepGo(scene, { shop: SVR_RUN.from, by: 'baker', here: true, offer: true, has: 'cake', icon: 'svlbadge', btn: "On my way!",
+      say: "Party box for Sandcastle Toys. Silverline's out, so take this smoke.",
+      no: { btn: "Not now", ok: svrDecline }, live: () => SVR.stage === 'ask', done: svrTake, nav: svrNav, navClear: svrNavClear });
+    return;
+  }
+  if(SVR.stage === 'fail'){
+    if(!SVR.card && now - SVR.failT > 1800){ SVR.card = true; svrFailCard(scene); }   // (once he is down: the crew or the tow carry on under it)
+    return;
+  }
+  if(SVR.stage !== 'carry' || !ow) return;
+  let b = SVR.bot;
+  if(b && SVL_BOTS.indexOf(b) < 0) b = SVR.bot = null;
+  if(!b){ if(!scene._inside) svrBotOut(scene); b = SVR.bot; if(!b) return; }
+  const h = b.hunt;
+  /* left behind out of sight: brought round (svrCatchUp), now and then */
+  if(h && h.run && h.st === "chase" && now >= SVR.catchT && Math.hypot(b.x - ow.px, b.y - ow.py) > SVR_RUN.catchD && !scene.visProp("robot", b.x, b.y)){
+    SVR.catchT = now + SVR_RUN.catchMs; svrCatchUp(scene, b); }
+  /* on him: once he is out of the bakery, and again a while after a defence sent it off */
+  if(!h && !SVLH.hunter && !b.svk && !b.tow && !b.out && now >= SVR.nextT && svlHuntOk(scene)){
+    if(Math.hypot(b.x - ow.px, b.y - ow.py) > SVR_RUN.catchD && !scene.visProp("robot", b.x, b.y)) svrCatchUp(scene, b);
+    svlHuntLock(scene, b, now); b.hunt.run = true;
+  }
+}
+SEASON_HOOKS.tick.push(svrTick);
+/* THE FAIL CARD (a race's: Try again only, a tap anywhere else puts it away) */
+function svrFailCard(scene){
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const card = document.createElement('div'); card.id = 'svrCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
+       <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),${SVR_SILVER_CSS};border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 15px/1 system-ui,sans-serif;color:#2e3138;letter-spacing:.5px">BUMPED</div>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #5a6470">Box squashed</h2>
+     </div>
+     <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="svrAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('First Bump')}
+       ${row('<span style="color:#6b6558;font-weight:600">Hugh will bake another</span>')}
+     </div>`;
+  document.body.appendChild(card); cardRetryDock(card);
+  document.body.classList.add('slFailUp');
+  let gone = false;
+  const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); SVR.stage = 'idle'; SVR.armed = true; };
+  card.addEventListener('pointerdown', e => { if(gone || (e.target && e.target.id === 'svrAgain')) return; close(); });
+  document.getElementById('svrAgain').onclick = () => { if(gone) return; close(); SVR.again = true; };
 }
 /* ==================== TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "they are picked up on the street and can be stashed. lets make fun ones like
    smoke puff, taser bump, marble bag. the smoke stops the pursuit, the marbles make the pursuer fall down. taser bump blocks a grab or a kick
@@ -283869,6 +284044,17 @@ function drawRouteMap(route){
     tpMapLabel(ctx, m.name, p.x, p.y+11, 12, true);
     tpMapMissionPins.push({ id: m.id, x: p.x, y: p.y-8, r: 16 });
   }
+  /* SILVERLINE'S RUNS: a silver pin where the one offered starts (SVR) */
+  { const sq = typeof svrPin === "function" ? svrPin(scn()) : null;
+    if(sq && !usingAtlas && inView(sq.x, sq.y)){
+      const p = toScreen(sq);
+      ctx.fillStyle = SVR_SILVER_CSS; ctx.beginPath(); ctx.arc(p.x, p.y - 8, 10, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#3a434c"; ctx.beginPath(); ctx.moveTo(p.x - 5, p.y - 12); ctx.lineTo(p.x, p.y - 8); ctx.lineTo(p.x + 5, p.y - 12); ctx.lineTo(p.x + 5, p.y - 9); ctx.lineTo(p.x, p.y - 4); ctx.lineTo(p.x - 5, p.y - 9); ctx.closePath(); ctx.fill();
+      tpMapLabel(ctx, sq.name, p.x, p.y + 12, 12, true);
+      tpMapMissionPins.push({ id: "story:svl-run1", x: p.x, y: p.y - 8, r: 16 });
+    }
+  }
 
   /* MAP JUMP PULSE MARKER REMOVED (2026-08-11, Sir's call). Used to draw
      a red ring/dot here whenever tpMapMark was set by tpMapJumpTo; that
@@ -285217,7 +285403,7 @@ function tpRenderMissions(){
     const _hold = storyFocus(), _next = storyNext();
     for(const id of storyIdsInOrder()){
       const M = MISSIONS[id], S = missionState(id);
-      if(!S || S.state === 'hidden') continue;   // (SEASON ONE: a story not come up yet is not listed)
+      if(!S || S.state === 'hidden' || (M.hide && M.hide())) continue;   // (SEASON ONE: a story not come up yet is not listed; a Silverline run before its chapter)
       /* one thing at a time (R17): the running story alone, or none while an order or a dog holds him */
       if(_hold ? id !== _hold.id : storiesHidden()) continue;
       const row = document.createElement("div");
@@ -285226,6 +285412,7 @@ function tpRenderMissions(){
       /* THE NEXT STORY in the Tipsy story violet (SEASON ONE), its chapter over its name */
       const _ch = S.state !== 'done' && S.state !== 'locked' ? storyChapterOf(id) : null;
       if(_ch) row.style.cssText = "box-shadow:inset 4px 0 0 " + STORY_VIOLET_CSS + ";background:rgba(138,79,224,.10);";
+      else if(M.svl && S.state !== 'done') row.style.cssText = "box-shadow:inset 4px 0 0 " + SVR_SILVER_CSS + ";background:rgba(184,194,204,.18);";   // (Silverline's runs in their silver: SVR)
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
         S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
