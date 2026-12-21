@@ -1,0 +1,10 @@
+const path=require('path'),fs=require('fs'),http=require('http');const ROOT=path.resolve(__dirname,'../../tipsey-delivery/public');
+const srv=http.createServer((req,res)=>{const f=path.join(ROOT,decodeURIComponent(req.url.split('?')[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);res.end();return}res.writeHead(200);fs.createReadStream(f).pipe(res)});
+(async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const {chromium}=require('playwright');const b=await chromium.launch({args:['--no-sandbox']});
+const p=await b.newPage({viewport:{width:1180,height:820}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.route(/fonts\.googleapis|fonts\.gstatic/,r=>r.abort());
+await p.goto(`http://127.0.0.1:${srv.address().port}/game.html?hour=12`);
+await p.waitForFunction(()=>typeof game!=='undefined'&&game.scene&&game.scene.getScene('world')&&game.scene.getScene('world').route,null,{timeout:180000});
+const r=JSON.parse(await p.evaluate(fs.readFileSync(process.argv[2]||path.join(__dirname,'render.js'),'utf8')));const OUT=path.resolve(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
+for(const k of Object.keys(r.png)) fs.writeFileSync(path.join(OUT,k),Buffer.from(r.png[k].split(',')[1],'base64'));
+console.log(JSON.stringify(r.summ,null,1));console.log(r.svc.join(' | '));await b.close();srv.close()})();

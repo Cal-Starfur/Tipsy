@@ -1,0 +1,53 @@
+# The city plan map: where everything is built
+
+Sir, 2026-12-21: "this map is going to be our source of building going forward."
+
+**`docs/city-plan/city-map.png` is the source for where things go.** Before you build anything that takes up ground, look it up on the map:
+a building, shop, house row, landmark, street, lot, park or plaza. Build it where the map puts it, at the size and kind the map shows.
+If a build needs the layout to change, change the map first (`docs/city-plan/render.js`), re-render it, show Sir, and commit the new map
+with the build.
+
+| File | What it shows |
+|---|---|
+| `docs/city-plan/city-map.png` | The whole city: the Flats as built, the planned hoods, the coast, Sierra Vista and Pelican Harbor |
+| `docs/city-plan/northwest.png` | The north-west corner close up: Pelican Harbor, Sierra Vista, the north row's landmarks |
+| `docs/city-plan/flats.png` | The Flats as built: every house, shop and landmark, with the named shops on their block edges |
+
+Re-render (several minutes; it boots the built game headless and draws from the game's own geometry):
+`node docs/city-plan/run.js`. Files are written to `docs/city-plan/out/`; copy the three above over the committed ones.
+The hood close-ups (`plan_<Hood>.png`) come out with them.
+
+## What the map settles (decisions made on it)
+
+- **The Flats as built**: the streets are drawn from the game's own `grid.edges`. Merged parks and landmarks swallow the streets between
+  them, so Veterans Memorial Park (with its trail), Marina General Hospital, Costa Palma Animal Shelter, Ferris Taylor Cottages,
+  Sun Deck Airfield and Cove Grove each read as one piece. The Flats' outer streets join the hoods' streets round it. The Flats' west
+  coast row of beach houses is a block with its sidewalk edge.
+- **The planned hoods** (University, Meridian Hts., Market Dist., Little Harbor, Palm Gardens, Warehouse Dist., Sunset Terrace,
+  Old Town, Scooter Row, The Bluffs, the north hood still to be named): their curved streets, roundabouts, blocks, house and shop rows,
+  services (fire, police, post), schools and landmarks, as drawn.
+- **The hoods' streets dead-end at the coast** (Sir: "that's kind of how it is" in the South Bay), with no edge road.
+- **The Strand**: rows of beach houses all down the west coast below the Flats and along the south coast. They back onto the sand and
+  front the boardwalk, each row a block with its sidewalk edge. Each hood's stretch has its own coastal look:
+  - University: surf shacks (small, bright)
+  - Meridian Hts.: glass beach houses (wide, modern)
+  - Market Dist.: boardwalk shop-houses (a tight terrace)
+  - Little Harbor: shingle cottages (grey, narrow)
+  - Palm Gardens: mission villas (pink stucco, red tile)
+
+  The hoods' dead-end streets run into a back alley on the street side of each row, and every house has a driveway from its garage to
+  that alley. There is a walkway gap to the sand at each street end, and open breaks at the pier, the river mouth and the harbour.
+- **Pier Plaza**: where the pier lands, the Strand gives way to a plaza at the pier's foot, lined with restaurants (patios on the
+  boardwalk) and shops, with two parking lots behind them reached from the hoods' street ends.
+- **High-end shops**: the block behind Pier Plaza on University's side. Its fronts are one continuous row of boutiques with gold
+  awnings, and a courtyard sits in the middle.
+- **Sierra Vista**: drawn from `sierraGeo()`: four grass shelves with retaining walls, the one switchback drive up them, the 15 homes
+  (stars), their garages, the Brenta Palladian Estate, the tennis court and the gate round. Its road runs down from the gate to the
+  Flats' top street. Map-only: the homes are drawn at the city's house size (1.3); in the game they stay at 1.6, fitted to their
+  walk-ins.
+- **Pelican Harbor**: drawn at 0.55 of its game size on the map only, so it sits in scale with the blocks. The basin is the sea's own
+  shallows colour, and Harbor Road runs into the Flats' top street at its corner.
+- **The north row** (Pelican Fish Market, Palmline Tower, Maritime Mall Parking, Maritime Mall, Tide Pool Elementary): lots drawn as
+  landmarks, the mall at 0.6 on the map.
+
+Still open: the north hood's name.

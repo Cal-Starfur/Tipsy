@@ -7,6 +7,10 @@ build_queue.json / .md conflicts: take main's and re-run `queue.py built <id>`; 
 rebuild, boot headless again, `git push origin HEAD:main` (refused: repeat from the fetch), then confirm the SHA-256 of
 game/index.html and tipsey-delivery/public/game-logic.js match origin/main. No side branches, no PRs.
 
+**Where to build: the city plan map** (Sir, 2026-12-21: "this map is going to be our source of building going forward"):
+`docs/city-plan.md` and `docs/city-plan/city-map.png`. Anything that takes ground (a building, shop, house row, landmark, street,
+lot, park, plaza) goes where the map puts it; a layout change is made on the map first.
+
 `[ ]` pending, `[?]` built, awaiting Sir's test, `[x]` signed off, `[!]` waiting on Sir, `[-]` dead (dropped).
 
 ## Dependencies

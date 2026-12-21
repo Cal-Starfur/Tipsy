@@ -19,6 +19,9 @@ def md():
          "build_queue.json / .md conflicts: take main's and re-run `queue.py built <id>`; a game/index.html conflict: stop and report it),",
          "rebuild, boot headless again, `git push origin HEAD:main` (refused: repeat from the fetch), then confirm the SHA-256 of",
          "game/index.html and tipsey-delivery/public/game-logic.js match origin/main. No side branches, no PRs.", "",
+         "**Where to build: the city plan map** (Sir, 2026-12-21: \"this map is going to be our source of building going forward\"):",
+         "`docs/city-plan.md` and `docs/city-plan/city-map.png`. Anything that takes ground (a building, shop, house row, landmark, street,",
+         "lot, park, plaza) goes where the map puts it; a layout change is made on the map first.", "",
          "`[ ]` pending, `[?]` built, awaiting Sir's test, `[x]` signed off, `[!]` waiting on Sir, `[-]` dead (dropped).", ""]
     deps = [n for n in q["nodes"] if n["deps"]]
     if deps:
@@ -41,7 +44,7 @@ if sys.argv[1:2] == ["next"]:
     r = ready(); r.sort(key=lambda n: (not n["group"].startswith("Season One"), not n["group"].startswith(("Walk-in interiors", "Palmline Tower interior")), n["group"] != "Fixes from testing"))   # Season One first (Sir, 2026-12-12), then walk-ins (Sir, 2026-11-17), then fixes
     if todo and (q["meta"]["last"] != "test" or not r):
         print(json.dumps({"kind": "test", "section": todo[0]["id"], "title": todo[0]["title"], "unreviewed": [x["id"] for x in todo]}))
-    else: print(json.dumps(r[0]) if r else "NONE READY")
+    else: print(json.dumps({**r[0], "map": "docs/city-plan.md: build where the city plan map puts it (docs/city-plan/city-map.png)"}) if r else "NONE READY")
 elif sys.argv[1:2] == ["reviewed"]:      # reviewed <section-id>: test run done for that section
     sh = sheet(); [x.update(reviewed=True) for x in sh["sections"] if x["id"] == sys.argv[2]]
     SH.write_text(json.dumps(sh, indent=1)); q["meta"]["last"] = "test"; J.write_text(json.dumps(q, indent=0)); md()
