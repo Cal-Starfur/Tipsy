@@ -34104,8 +34104,8 @@ function walkinBanEnd(scene, pk, s, t, mark){
 }
 /* the shop door of a library entry a locked walk-in hides (its leaves do not part for him: walkinLocked) -- except just
    after he has been let out of it */
-function walkinLibLocked(scene, lib){
-  const pk = typeof pocketHiding === 'function' ? pocketHiding(lib) : null;
+function walkinLibLocked(scene, lib, room){
+  const pk = room || (typeof pocketHiding === 'function' ? pocketHiding(lib) : null);   // (room: one of a building's rooms by name -- its own door's, wk-cove-plaza)
   if(!pk || !pk.walkin) return false;
   if(scene._wkLetOut && scene._wkLetOut.pk === pk && scene.time.now - scene._wkLetOut.t < 2500) return false;
   return walkinLocked(scene, pk);
@@ -34530,6 +34530,123 @@ walkinStaff(TW_IN.name, [
     posts: [[980, 342, -Math.PI/2, 9000, true], [940, 940, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(TW_IN.name, { keep: [[1105, 1197, 0, 1360]], looks: [] });
+
+/* ==================== Cove Grove Plaza walk-in (wk-cove-plaza): THE GROVE WINE BAR (the room: the LIB entry 'Grove Wine Bar Interior') ====================
+   Cove Grove Plaza (block 1,8) is the raised plaza between the towers: no building of its own, its shops the ones on the towers' faces that open
+   onto it (COVE_PLAZA_SHOPS). Its walk-in is the GROVE WINE BAR, the plaza shop on the west tower's east face (its span y 25978..26368, up on the
+   podium, COVE.H): its door the shop's own (94 across, in the middle, y 26126..26220), the kit's sliding pair on the face (the entry's slideDoors,
+   side 'e': a pair in an east face), its doorway and the glass over its bulkhead showing the room (walkinThrough). Built by the shop recipe
+   (docs/kits/walkin-shop-recipe.md, Tidewater Tea House the exemplar), walkinDefine as Seaglass Coffee's CVC_IN: the exterior unchanged; the
+   room runs back WEST into the tower from the shop's front (never toward the plaza), and south behind the lobby's hall, never under its glass
+   front: an L, 800 x 660 with its south-east corner out (notchSE: a > 480, b > 370 -- the lobby and the hall seen through its glass, 320 deep).
+   The tower is its shell (it fades round him, as for Seaglass: a second room of one building, hidesToo, pocketHidingNow). Up on the podium:
+   the room's floor is the deck's height (rise: 45, a room up on a shelf).
+   Lab: the West Tower's draw frame (a = x, b = 25024 - y). Room frame a east, b south, world units (0, 0 at x 1384, y 25968):
+     b 0..32      THE WINE WALL along the north wall: racks of bottles in their bins, floor to near the ceiling, the bar's name over it
+     b 60..130    two barrel tables before it (standing, a tasting, a 250 and 420) and two bistro tables east of them (a 600, 730);
+                  Odette, the sommelier, at the racks
+     b 150..260   the door's lane, door (east wall, b 158..252) to the west wall, kept clear
+     a 0..28      THE BACK BAR on the west wall (b 290..640): shelves of bottles and glasses, the bar's taps of wine
+     a 92..132    THE BAR (b 300..620), Rosalind behind it (the keyholder), four stools before it
+     b 290..350   two more bistro tables south of the lane (a 580, 720), before the low wall to the lobby's hall
+     a 200..470   the open floor (b 380..640): the delivery drop (shopDropSpot) */
+const GWB = (() => {
+  const T = COVE.towers.find(q => q.cvc), sh = COVE_PLAZA_SHOPS.find(q => q.sign === 'GROVE WINE BAR');
+  sh.wk = true; sh.name = 'Grove Wine Bar';                                     // (the walk-in's shop: the face draws its doorway and glass as holes, its awning its own piece)
+  const face = T.x1, door = (sh.span[0] + sh.span[1])/2, Y = 25024;
+  return { name: 'Grove Wine Bar Interior', place: 'Grove Wine Bar', x0: 6140000, y0: 400000, T, sh, face, door, half: 47, Y,
+    X0: face - 30 - 800, X1: face - 30, Y0: T.y0 + 30, Y1: T.y0 + 30 + 660, H: 280, LH: 66, rise: COVE.H*1.5, NA: 480, NB: 370,
+    /* (the shopfront's glass either side of the door, over its bulkhead (entry z 46..112 over the deck): y from the face's art -- shopfront's g0 + 8 ..
+       dm - 52 and dm + 52 .. g1 - 8) */
+    glassN: [sh.span[0] + 30, door - 52], glassS: [door + 52, sh.span[1] - 30] };
+})();
+const GWB_PLAN = walkinDefine({ name: GWB.name, from: 'Cove Grove West Tower', x0: GWB.x0, y0: GWB.y0, rise: GWB.rise,
+  night: P => walkinNightBoxesL(P.W, P.D, P.H, GWB.LH, P.door, P.notch, P.notchSE),   // (an L: its night boxes round the notch, as the Brenta estate's)
+  lab: [GWB.X0, GWB.X1, GWB.Y - GWB.Y1, GWB.Y - GWB.Y0], notchSE: [GWB.X0 + GWB.NA, GWB.X1 + 200, GWB.Y - GWB.Y1 - 200, GWB.Y - (GWB.Y0 + GWB.NB)], body: [[GWB.T.x0, GWB.T.x1, GWB.Y - GWB.T.y1, GWB.Y - GWB.T.y0]],
+  door: { a: GWB.face - 6, b: GWB.Y - GWB.door, half: GWB.half }, H: GWB.H, LH: GWB.LH, out: 60, apron: 30, glass: -14,   // (glass < 0: in the doorway, past the leaves, before he is taken in -- W32)
+  /* (its way to and from the plaza, THE ROOM'S DAY: out of the door onto the deck, along the walk east to the east ramp, or south down the south one) */
+  street: { to: [150, 0], routes: [[[150, 400], [3700, 300]], [[150, 400], [2350, 400], [2350, 1500]]] },
+  /* (seen through, W11: the doorway, and the glass over the bulkhead either side of it -- z over the deck, in the entry's units) */
+  openings: [{ lab: [[GWB.face, GWB.Y - (GWB.door - GWB.half)], [GWB.face, GWB.Y - (GWB.door + GWB.half)]], z: [0, 115] },
+             { lab: [[GWB.face, GWB.Y - GWB.glassN[0]], [GWB.face, GWB.Y - GWB.glassN[1]]], z: [46, 112], glass: true },
+             { lab: [[GWB.face, GWB.Y - GWB.glassS[0]], [GWB.face, GWB.Y - GWB.glassS[1]]], z: [46, 112], glass: true }] });
+/* (a second room of the west tower: its place is the wine bar, not the tower -- the drop's address, the ban's, the hours'; it hides the tower with
+   Seaglass's, hidesToo: the tower's first room is still Seaglass's to the street. ONE KNOCK-DOWN AND HE IS OUT, W34: Rosalind sees him out) */
+Object.assign(POCKETS[POCKETS.length - 1], { place: GWB.place, hidesToo: true,
+  late: () => { const h = walkinClockHour(); return h >= 18 && h < 23; },   // (a wine bar keeps the evening: open past the tower's hours to 11 -- walkinOpenNow)
+  ban: true, banBy: ['owner', 'server', 'sommelier'], banSay: { who: 'Rosalind', say: "You've knocked a guest over. I'll see you out, and please don't come back." } });
+/* (A DELIVERY TO A SHOP: it takes deliveries, its drop on the open floor before the tables -- SHOP_DROP_SHOPS) */
+SHOP_DROP_SHOPS.push(GWB.place);
+/* A BUILDING WITH TWO ROOMS (wk-cove-plaza: the west tower holds Seaglass Coffee and the Grove Wine Bar). pocketHiding(lib) names the building's
+   first room -- the street's; every walk-in that hides it (pocketsHidingAll), and the one he is in or easing out of (pocketHidingNow): its shell
+   is the one that fades, its door the one cut to a half door from inside */
+const _pkHidingAll = { n: -1, m: new Map() };
+function pocketsHidingAll(lib){
+  if(_pkHidingAll.n !== POCKETS.length){ _pkHidingAll.n = POCKETS.length; _pkHidingAll.m.clear(); }
+  let L = _pkHidingAll.m.get(lib);
+  if(!L){ L = POCKETS.filter(p => p.walkin && p.view && p.hides && [].concat(p.hides).includes(lib)); _pkHidingAll.m.set(lib, L); }
+  return L;
+}
+function pocketHidingNow(scene, lib){
+  const first = pocketHiding(lib), all = pocketsHidingAll(lib);
+  if(all.length > 1) for(const p of all) if(p !== first && pocketShellK(scene, p) < 1) return p;
+  return first;
+}
+/* THE VARGAS, WHO KEEP IT: their own looks, set by hand (lookFn) -- a wine bar's dress, black and the house's claret. Rosalind Varga, who owns it
+   and keeps the bar (the keyholder: her dark hair up, a cream blouse under a claret waistcoat); Lucien, who waits the tables (a white shirt, a black
+   waistcoat and long apron); Odette, the sommelier, at the wine wall (grey hair in a bob, a black dress, her tastevin's ribbon in claret). The
+   guests are the plaza's, the street's own looks (streetLook), sat with their glasses */
+const GWB_STAFF = (() => {
+  const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) });
+  const claret = 0x6a2f3f, black = { c: 0x232326, dk: 0x161618 };
+  return {
+    rosalind: { build: PEOPLE_BUILD[1], skin: { c: 0xe6bb91, dk: 0xc49a72 }, hair: H(0x3a2418, 'bun'), shirt: C(0xf2ead8), pants: C(0x2a2a30),
+                shoe: { c: 0x2b2722, dk: 0x1c1915, kind: 'flat' }, uniform: { vest: C(claret), shoeKind: 'flat' } },
+    lucien:   { build: PEOPLE_BUILD[0], skin: { c: 0xd8a882, dk: 0xb48662 }, hair: H(0x2a1c14, 'part'), shirt: C(0xf4f1ea), pants: C(0x202024),
+                shoe: black, uniform: { vest: C(0x202024), shoeKind: 'dress' } },
+    odette:   { build: PEOPLE_BUILD[1], skin: { c: 0xf2cfab, dk: 0xd0ac88 }, hair: H(0xa8a29a, 'bob'), shirt: C(0x2a2a2e), pants: C(0x2a2a2e),
+                dress: { c: 0x2a2a2e, dk: 0x1c1c20, long: true }, shoe: black, uniform: { band: C(claret), shoeKind: 'flat' } },
+  };
+})();
+/* the guests: where each sits (a, b), which way they face, the seat's height (a chair's 40, a bar stool's 54), their type (streetLook's) */
+const GWB_GUESTS = [
+  { id: 'guest-1', seed: 0x6b0101, type: 'woman',    a: 564, b: 95,  th: 0,       z: 40 },
+  { id: 'guest-2', seed: 0x6b0102, type: 'man',      a: 636, b: 95,  th: Math.PI, z: 40 },
+  { id: 'guest-3', seed: 0x6b0103, type: 'nightOut', a: 684, b: 318, th: 0,       z: 40 },
+  { id: 'guest-4', seed: 0x6b0104, type: 'man',      a: 756, b: 318, th: Math.PI, z: 40 },
+  { id: 'guest-5', seed: 0x6b0105, type: 'woman',    a: 154, b: 500, th: Math.PI, z: 54 },
+];
+/* their pose (walkinLife's pose hook): the guests sat, a glass of red, a sip now and then; Rosalind at the bar, a glass she polishes now and
+   then; Lucien with his tray up; Odette at the racks, a bottle turned to read its label */
+function gwbPose(s, m, now, P){
+  const q = GWB_GUESTS.find(o => o.id === s.id);
+  if(q){ const sd = s.seed & 63, w = Math.sin(now*0.0014 + sd), sip = Math.sin(now*0.0007 + sd*0.9) > 0.55;
+    P.sit = q.z; P.legs = null; P.headTurn = 0; P.headTilt = 0.12; P.hold = PARTY_HOLD.wine;
+    if(sip){ P.lift = [0.22, 0.42 + 0.06*w]; P.bend = [1.15, 1.3]; P.headTilt = 0.02; return; }
+    P.lift = [0.26 + 0.02*w, 0.3 - 0.02*w]; P.bend = [1.2, 1.25]; return; }
+  if(s.id === 'owner'){ P.lift = [0.28, 0.3]; P.bend = [1.0, 0.95]; P.headTurn = 0;
+    if(m.work && !m.path && Math.sin(now*0.0011 + 1.3) > 0.4){ const w = Math.sin(now*0.012); P.lift = [0.32, 0.5 + 0.06*w]; P.bend = [1.2, 0.9]; P.hold = PARTY_HOLD.wine; P.headTilt = 0.12; }
+    return; }
+  if(s.id === 'server'){ P.lift = [0.06, 0.9]; P.bend = [0.2, 0.55]; P.hold = PARTY_HOLD.tray; P.holdRaised = true; return; }
+  if(s.id === 'sommelier' && m.work && !m.path){ P.lift = [0.3, 0.34]; P.bend = [1.1, 1.0]; P.headTilt = 0.2; return; }
+  P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25];
+}
+function gwbDrawState(s, m, now, q){
+  const o = GWB_GUESTS.find(p => p.id === s.id); if(o){ q.z = 0; q.moving = false; q.th = o.th; return; }
+  if(s.id === 'server' && m.moving) q.pose = { lift: [0.06, 0.9], bend: [0.2, 0.55], hold: PARTY_HOLD.tray, holdRaised: true };
+}
+walkinStaff(GWB.name, [
+  { id: 'owner', name: 'Rosalind', role: 'owner, keeps the bar', seed: 0x6b0001, lookFn: () => GWB_STAFF.rosalind, fixed: true, keys: true,
+    posts: [[60, 460, 0, 9000, true], [60, 360, 0, 6000, true], [60, 570, 0, 6000, true]] },
+  { id: 'server', name: 'Lucien', role: 'waits the tables', seed: 0x6b0002, lookFn: () => GWB_STAFF.lucien, pace: 0.95,
+    posts: [[510, 128, 0, 4000, true], [650, 280, Math.PI/2, 3500, true], [200, 282, Math.PI, 3500, true]],
+    life: 'patrol', route: [[510, 128, 0, 3500], [650, 280, Math.PI/2, 3000], [200, 282, Math.PI, 3000]] },
+  { id: 'sommelier', name: 'Odette', role: 'sommelier', seed: 0x6b0003, lookFn: () => GWB_STAFF.odette,
+    posts: [[160, 56, -Math.PI/2, 8000, true], [335, 56, -Math.PI/2, 6000, true], [520, 56, -Math.PI/2, 6000, true]] },
+].concat(GWB_GUESTS.map(q => ({ id: q.id, role: 'guest', guest: true, fixed: true, seed: q.seed, lookFn: () => streetLook(q.seed, { type: q.type, adult: true }),
+  posts: [[q.a, q.b, q.th, 9000]], away: () => true, awayDrawn: true, awayAt: () => ({ x: GWB.x0 + q.a, y: GWB.y0 + q.b, th: q.th, moving: false }) }))));
+/* (kept: the door's lane, door to the west wall -- no one stops in it) */
+walkinLife(GWB.name, { keep: [[0, 800, 150, 260]], looks: [], pose: gwbPose, drawState: gwbDrawState });
 
 /* ==================== COVE GROVE, SEAGLASS COFFEE, WALK-IN (wk9; the room: the LIB entry 'Seaglass Coffee Interior') ====================
    The west tower's south-west shop on the street's lines (walkinDefine, an hl landmark, the cell 'Cove Grove West Tower': its draw frame is the cell's
@@ -56610,6 +56727,7 @@ function coveZ(x, y){
   }
   for(const r of COVE.podium) if(_inR(r, x, y)) return Hw;
   if(_inR(CGN.porch, x, y)) return Hw;                            // (the north tower lobby's doorways, 30 into its face: wk-cove-north)
+  if(x >= GWB.X1 - 2 && x <= GWB.face && Math.abs(y - GWB.door) <= GWB.half + 2) return Hw;   // (the Grove Wine Bar's doorway, cut into the tower at the deck's height: wk-cove-plaza)
   return 0;
 }
 function coveSlope(x, y, yaw){
@@ -79588,7 +79706,7 @@ function houseCanopy(fn){
         continue; }
       /* (wk9: Seaglass Coffee is a walk-in, CVC_IN: its door, 94 across, opens 30 deep into the face -- the room's own wall -- so he drives up to the glass where the room takes him) */
       const cf = C.coffee, d0 = cf.door - cf.half, d1 = cf.door + cf.half;
-      solids.push({ name: 'tower', poly: rectLab([T.x0, d0, T.y0, T.y1]), h: 600 }, { name: 'tower', poly: rectLab([d1, T.x1, T.y0, T.y1]), h: 600 },
+      solids.push({ name: 'tower', poly: rectLab([T.x0, d0, T.y0, T.y1]), h: 600 }, ...gwbTowerEast(rectLab, d1, T),   // (wk-cove-plaza: the Grove Wine Bar's doorway open 30 deep in its east face)
                   { name: 'tower', poly: rectLab([d0, d1, T.y0, T.y1 + cf.out - 30]), h: 600 },
                   { name: 'shop plinth', poly: rectLab([T.x0, d0, T.y1, T.y1 + cf.out]), h: 170 }, { name: 'shop plinth', poly: rectLab([d1, coveFlushEnd(T, 'S'), T.y1, T.y1 + cf.out]), h: 170 });   // (the south shops' plinth, out to the pavement: coveFlushE)
     }
@@ -79610,8 +79728,9 @@ function houseCanopy(fn){
          the glass over the bulkhead show the room (walkinThrough); the tower's nine tiles are `shell` and fade round him */
       ...(k === 2 ? {
         see: true,
-        slideDoors: [{ a: C.coffee.door - 48, w: 96, b: -(736 + 1656 - COVE_FLUSH) - 1.6 + 0.2, z0: 0, z1: 113, sense: -60, glass: 'rgba(150,190,206,.38)' }],   // (the kit door's leaves: its opening, on its plane -- the flush face's, B(PLY), out 1.6; shopDoor's 0.6 in)
-        doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2b3540'); } } : {}),
+        slideDoors: [{ a: C.coffee.door - 48, w: 96, b: -(736 + 1656 - COVE_FLUSH) - 1.6 + 0.2, z0: 0, z1: 113, sense: -60, glass: 'rgba(150,190,206,.38)' },
+                     gwbSlideDoor()],   // (wk-cove-plaza: the Grove Wine Bar's pair, in the tower's east face up on the podium)   // (the kit door's leaves: its opening, on its plane -- the flush face's, B(PLY), out 1.6; shopDoor's 0.6 in)
+        doorDraw(i, u){ const d = this.slideDoors[i]; d.side === 'e' ? gwbLeavesDraw(d, u) : slidePairDraw(d, u, '#2b3540'); } } : {}),
       /* THE NORTH TOWER'S LOBBY IS A WALK-IN (wk-cove-north, CGN_IN): its two pairs, 96 across, live sliding pairs set 6 back of the face (y 24106),
          on the podium (z0 H); the doorways and the glass beside them show the room (walkinThrough); the tower's nine tiles are `shell` and fade round him */
       ...(k === 0 ? {
@@ -79651,7 +79770,7 @@ function houseCanopy(fn){
           if(!faceView(f, u0, u1, zb, zb + 160, 40)) return;
           const col = st.col, g0 = u0 + 22, g1 = u1 - 22, dm = (u0 + u1)/2;
           faceQ(f, u0 - 8, u0 + 8, zb, GT, stoneD, 0.6); faceQ(f, u1 - 8, u1 + 8, zb, GT, stoneD, 0.6);
-          const wk = st.cvc && SEE;       // (a walk-in's, CVC_IN: the doorway and the glass over the bulkhead are holes, the room drawn under them -- W11)
+          const wk = (st.cvc || st.wk) && SEE;       // (a walk-in's, CVC_IN; st.wk the Grove Wine Bar's, GWB: the doorway and the glass over the bulkhead are holes, the room drawn under them -- W11)
           if(wk){                         // (round its doorway, never across it: D4 -- the kit's door below)
             const hq = (h0, h1, z0, z1, o) => HOLE([facePt(f, h0, o, z1), facePt(f, h1, o, z1), facePt(f, h1, o, z0), facePt(f, h0, o, z0)]);
             const by = (z0, z1, c) => { faceQ(f, g0, dm - 52, z0, z1, c, 0.8); faceQ(f, dm + 52, g1, z0, z1, c, 0.8); };
@@ -79680,6 +79799,7 @@ function houseCanopy(fn){
               const b0 = BOFF, s0 = SEE, r0 = DOOR_REC; BOFF = b0 + f.at + f.out*1.6; SEE = true; DOOR_REC = null;
               try { shopDoor(dm, '#2b3540', '#2b3540', null, 1e9, zb, { w: 96, h: 113, pair: true }); } finally { BOFF = b0; SEE = s0; DOOR_REC = r0; }
             }
+            if(f.pl === 'S' && inClip(f, dm)) gwbDoorFrame((u0_, u1_, z0, z1, c, o) => faceQ(f, u0_, u1_, z0, z1, c, o), HOLE, (u, o, z) => facePt(f, u, o, z), dm, zb);   // (an east face's: the kit's surround, by hand on its plane -- GWB)
           } else {
           faceQ(f, dm - 52, dm - 47, zb, zb + 120, '#2b3540', 1.4); faceQ(f, dm + 47, dm + 52, zb, zb + 120, '#2b3540', 1.4); faceQ(f, dm - 52, dm + 52, zb + 115, zb + 120, '#2b3540', 1.4);
           faceQ(f, dm - 47, dm - 2, zb + 3, zb + 115, 'rgba(170,206,220,.28)', 1.8);
@@ -79915,7 +80035,7 @@ function houseCanopy(fn){
               }
               if(c === n - 1){
                 for(const sh of (T.podium === 'E' ? COVE_PLAZA_SHOPS : COVE_STORES))
-                  if(C.towers[sh.tower] === T && !sh.lobby && (T.podium === 'E' || sh.face === 'E')) awning(coveFlushE(sh) ? eastP : eastF, B(sh.span[1]), B(sh.span[0]), zbE, sh);
+                  if(C.towers[sh.tower] === T && !sh.lobby && !sh.wk && (T.podium === 'E' || sh.face === 'E')) awning(coveFlushE(sh) ? eastP : eastF, B(sh.span[1]), B(sh.span[0]), zbE, sh);   // (not the wine bar's: its own piece, below)
               }
               CLIPA = CLIPB = null;
               /* the roof, its parapet and the crown */
@@ -79957,6 +80077,10 @@ function houseCanopy(fn){
               poly([facePt(f, c0, 46, zc + 8), facePt(f, c1, 46, zc + 8), facePt(f, c1, 46, zc), facePt(f, c0, 46, zc)], teal);
             }});
           }
+          /* (and the Grove Wine Bar's, out over its pair in the east face, wk-cove-plaza: keyed at its nearest corner -- out 40, its south end --
+             and overDoors, the pair's leaves just under it) */
+          if(T.podium === 'E') for(const sh of COVE_PLAZA_SHOPS) if(sh.wk && C.towers[sh.tower] === T)
+            items.push({ a: eastF.at + 40, b: B(sh.span[0]) - 28, z: 0, shell: true, overDoors: true, draw: () => awning(eastF, B(sh.span[1]), B(sh.span[0]), zbE, sh) });
         });
         /* the ramps' handrails, one down each side on posts, rising with
            the ramp; the blue access sign at the foot */
@@ -80085,6 +80209,36 @@ function houseCanopy(fn){
         function T_(x0, x1, y0, y1, z, fill){ T(A(x0), A(x1), B(y1), B(y0), z, fill); }
       }
     };
+  }
+  /* ==================== Cove Grove Plaza walk-in (wk-cove-plaza): the Grove Wine Bar's door in the West Tower's east face ====================
+     (coveEntry draws the plaza and both towers; the room is the LIB entry 'Grove Wine Bar Interior', its pocket GWB) */
+  /* the tower's east part, its solid, with the wine bar's doorway open 30 deep into the face (the room's own wall) so he drives up to the glass
+     where the room takes him -- as Seaglass's is (lab rects: rectLab takes world [x0, x1, y0, y1]) */
+  function gwbTowerEast(rectLab, xa, T){
+    const y0 = GWB.door - GWB.half, y1 = GWB.door + GWB.half, xd = GWB.face - 30;
+    return [{ name: 'tower', poly: rectLab([xa, T.x1, T.y0, y0]), h: 600 }, { name: 'tower', poly: rectLab([xa, T.x1, y1, T.y1]), h: 600 },
+            { name: 'tower', poly: rectLab([xa, xd, y0, y1]), h: 600 }];
+  }
+  /* its sliding pair (the entry's slideDoors, side 'e'): its opening 96 across along b from s0, on the plane a -- the face's, out 1.6 and the
+     kit's 0.2 in, as Seaglass's is on its front plane; up on the podium (z0, floor: COVE.H); the room it opens on named (room), its awning over
+     it (overDoors) */
+  function gwbSlideDoor(){
+    const H = COVE.H, ax = GWB.face + 1.6 - 0.2, bm = GWB.Y - GWB.door;
+    return { side: 'e', a: ax, s0: bm - 48, w: 96, z0: H, z1: H + 113, floor: H, sense: 60, room: GWB.name, overDoors: true, glass: 'rgba(150,190,206,.38)' };
+  }
+  /* the pair's leaves, the kit's (slideLeavesKit), on the east plane: in from the plane by the kit's steps, as slidePairDraw's go in from b */
+  function gwbLeavesDraw(d, u){
+    slideLeavesKit((b0, b1, za, zb, fill, off) => S(d.a - 0.4 - (off || 0), b0, b1, za, zb, fill), d.s0, d.s0 + d.w, d.z0, d.z1, '#2b3540', d.glass, u, SHOP_LEAF_PICK);
+  }
+  /* the doorway's surround, the kit's (shopDoor's walk-in pair, SEE): its jambs and head, the opening a hole onto the room, the transom's glass and
+     rail -- on an east face, where shopDoor (front planes only) cannot go. Q(u0, u1, z0, z1, fill, off) the face's own quad, off out from it;
+     the kit's plane out 1.6, its steps in from there */
+  function gwbDoorFrame(Q, hole, pt, dm, zb){
+    const a0 = dm - 48, a1 = dm + 48, dH = 113, wall = '#2b3540', o = k => 1.6 - k;
+    Q(a0 - 4, a0, zb, zb + dH + 7, shade(wall, .90), o(0.3)); Q(a1, a1 + 4, zb, zb + dH + 7, shade(wall, .90), o(0.3)); Q(a0, a1, zb + dH, zb + dH + 7, shade(wall, .90), o(0.3));
+    hole([pt(a0, o(0.4), zb + dH), pt(a1, o(0.4), zb + dH), pt(a1, o(0.4), zb), pt(a0, o(0.4), zb)]);
+    Q(a0 + 2, a1 - 2, zb + dH - 26, zb + dH - 4, 'rgba(120,156,176,.36)', o(0.45));
+    Q(a0 + 2, a1 - 2, zb + dH - 30, zb + dH - 26, shade(wall, .8), o(0.7));
   }
   /* ==================== MARINA GENERAL'S ENTRIES (see HOSP) ====================
      hospEntry(k) is the entry for HOSP.cells[k], in that cell's north-west
@@ -139930,6 +140084,170 @@ function houseCanopy(fn){
     items.push({ a: 256, b: 36, z: 0, solids: [{ name: 'palm tub', c: [256, 36], r: 15, h: 110 }], draw: () => palm(256, 36) });
 
     walkinStaffSolids(items, 'Palmline Nursery Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE THE GROVE WINE BAR (wk-cove-plaza: Cove Grove Plaza's walk-in, the walk-in kit, an hl landmark's second room) ====================
+     The wine bar on the West Tower's east face, up on the plaza: an L, 800 x 660 less its south-east corner (a > 480, b > 370: the lobby and its hall,
+     notchSE), its door in the east wall (the shop's front, b 158..252, the sliding pair 94 across; the lane runs from it to the west wall, kept
+     clear). The plan is GWB_PLAN (a east, b south, world units; the north wall is the tower's party wall, the west its core, both plaster over a
+     claret dado; the east and south cut low, the east with the shopfront's bulkhead):
+       b 0..32      THE WINE WALL (a 20..780): oak racks of bottles lying in their bins, floor to 226, GROVE WINE BAR over them
+       b 60..130    two barrel tables (a 250, 420: standing, a tasting), two bistro tables east of them (a 600, 730) with their iron chairs
+       b 150..260   the door's lane
+       a 0..28      THE BACK BAR on the west wall (b 290..640): an oak cabinet, its top, shelves of bottles and glasses over it
+       a 92..132    THE BAR (b 300..620), its till; Rosalind behind it, four stools before it (a 156)
+       b 290..350   two bistro tables south of the lane (a 580, 720), before the low wall to the lobby's hall
+       a 200..470   the open floor (b 380..640): the delivery drop */
+  name:'Grove Wine Bar Interior', xh: 280, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 800, dd: 660,
+  head:'Inside the Grove Wine Bar: a wall of wine racks, an oak bar with its stools, a back bar of bottles, barrel tables and bistro tables',
+  tags:['interior','pocket','wine bar','bar','wine racks','bottles','bar stools','back bar','barrel tables','bistro tables','cove grove'],
+  desc:'The plaza\'s wine bar, inside: cream plaster over a claret dado, an oak plank floor; the whole north wall racked in oak with bottles lying in their bins under GROVE WINE BAR; two barrel tables standing before it for a tasting; an oak bar down the west side with a claret front, a brass foot rail and four stools, its till and a bottle open on it; the back bar behind it, shelves of bottles and glasses; iron bistro tables with marble tops and their chairs, guests at their glasses.',
+  draw(p){
+    const pl = (typeof GWB_PLAN !== 'undefined' && GWB_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : 800, D = pl && pl.D > 1 ? pl.D : 660, H = pl ? pl.H : 280, AP = pl ? pl.apron : 30, LH = 66;
+    const door = (pl && pl.door) || { side: 'e', at: 205, half: 47 };
+    const NS = (pl && pl.notchSE) || { a: 480, b: 370 };
+    const DB0 = door.at - door.half, DB1 = door.at + door.half;
+    /* (the exterior's own: the shop's claret '#6a2f3f', the tower's stone '#e6d8bf' / '#c8b9a0') */
+    const claret = '#6a2f3f', claretD = shade(claret, 0.78), claretL = shade(claret, 1.25), plas = '#efe7d8', stone = '#e6d8bf', stoneD = '#c8b9a0';
+    const oak = '#7a5232', oakL = '#956a42', oakD = '#5e3e24', floorC = '#a8805a', floorD = '#8a6644';
+    const iron = '#2e3034', ironL = '#4a4c50', brass = '#c9a24a', brassD = '#a8862e', marble = '#ece8e0', marbleD = '#d4cec4';
+    const BOT = ['#2c3a22', '#4a1e26', '#1f2c22', '#5a2a1e', '#e2d6a8', '#33402a', '#3a1820', '#c8b070'];
+    const RACK = ['#2c3a22', '#4a1e26', '#3a2a1a', '#1f2c22', '#5a2a24', '#8a7a48', '#33402a', '#3a1820'];   // (the racks' bottle ends: the reds, greens and a white's gold)
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    /* a band round a round thing (a barrel's hoops): A RING -- only its front half, the arc the eye sees (plateSweep), never a disc (Bar Nikles') */
+    const band = (a, b, z0, z1, r, col) => { const { ts, dir } = plateSweep(a, b, z0), N = 14, lo = [], hi = [];
+      for(let i = 0; i <= N; i++){ const t = ts + dir*Math.PI*i/N; lo.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z0)); hi.push(P(a + Math.cos(t)*r, b + Math.sin(t)*r, z1)); }
+      poly(lo.concat(hi.reverse()), col); };
+    /* a glass of red on a table: its foot, the stem, the bowl with the wine in it */
+    const glassOf = (a, b, z) => { cyl(a, b, z, z + 0.6, 2.4, 'rgba(220,232,236,.6)'); tube(a, b, z + 0.6, a, b, z + 5, 0.4, 'rgba(220,232,236,.7)');
+      cyl(a, b, z + 5, z + 8, 2.4, '#8a2232', '#a8364a'); cyl(a, b, z + 8, z + 11, 2.8, 'rgba(226,236,240,.42)', 'rgba(240,246,248,.45)'); };
+    const bottle = (a, b, z, col) => { cyl(a, b, z, z + 16, 2.8, shade(col, 0.85), col); cyl(a, b, z + 16, z + 19, 1.6, shade(col, 0.85), col); cyl(a, b, z + 19, z + 24, 1.1, claretD, claret);
+      F(a - 2.2, a + 2.2, z + 5, z + 11, '#f2ead8', null, 0, b + 2.9); };
+    /* a bar stool: Bar Nikles' (the Hanger's, the library's Pelican Room stool), its seat in claret leather -- the seat kit (chairPieces, no back) */
+    const stool = (a, b, h) => chairPieces(items, a, b, 0, () => {
+      const hoop = near => { for(let k = 0; k < 16; k++){ const t0 = k/16*Math.PI*2, t1 = (k + 1)/16*Math.PI*2, m = (t0 + t1)/2;
+        if((Math.cos(m) + Math.sin(m) > 0) !== near) continue;
+        tube(a + Math.cos(t0)*9, b + Math.sin(t0)*9, h*0.4, a + Math.cos(t1)*9, b + Math.sin(t1)*9, h*0.4, 1.1, near ? brass : brassD); } };
+      const spoke = q => tube(a, b, h*0.4, a + Math.cos(q)*9, b + Math.sin(q)*9, h*0.4, 0.6, iron);
+      cyl(a, b, 0, 3, 10, iron, ironL); hoop(false); spoke(2.4); spoke(3.9); tube(a, b, 3, a, b, h - 6, 2, iron);
+      spoke(0.8); spoke(5.5); hoop(true); cyl(a, b, h - 7, h - 5, 10.5, iron, ironL); cyl(a, b, h - 5, h, 11, claretD, claretL); }, null, [{ name: 'stool', c: [a, b], r: 12, h }]);
+    /* a bistro chair (the seat kit, chairPieces): four iron legs, a round seat in claret, a hooped iron back on the side away from its table (th:
+       the way its sitter faces) -- the legs behind the seat's middle before its near ones (W37) */
+    const chair = (a, b, th) => { const ca = Math.cos(th), sb = Math.sin(th), legs = [[-8, -8], [8, -8], [-8, 8], [8, 8]].sort((m, n) => (m[0] + m[1]) - (n[0] + n[1]));
+      const ba = a - ca*10, bb = b - sb*10, pa = -sb, pb = ca;
+      chairPieces(items, a, b, th, () => {
+        for(const [da, db] of legs) tube(a + da, b + db, 0, a + da*0.8, b + db*0.8, 38, 0.9, iron);
+        cyl(a, b, 37, 39, 11, iron, ironL); cyl(a, b, 39, 41, 10.5, claretD, claretL); },
+      () => { for(const s of [-1, 1]) tube(ba + pa*8*s, bb + pb*8*s, 40, ba + pa*8*s - ca*3, bb + pb*8*s - sb*3, 72, 0.9, iron);
+        for(const z of [56, 70]) tube(ba + pa*8 - ca*(z - 40)/10.7, bb + pb*8 - sb*(z - 40)/10.7, z, ba - pa*8 - ca*(z - 40)/10.7, bb - pb*8 - sb*(z - 40)/10.7, z, 1, iron); },
+      [{ name: 'chair', c: [a, b], r: 11, h: 72 }]); };
+
+    /* ---- THE FLOOR: oak planks 18 wide running east-west, their seams and staggered butt joints, the L's two boxes; a stone threshold at the door ---- */
+    const floorR = (a0, a1, b0, b1) => { T(a0, a1, b0, b1, 0, floorC);
+      for(let b = b0 + 18, i = 0; b < b1; b += 18, i++){ T(a0, a1, b, b + 0.8, 0.1, floorD); for(let a = a0 + (i % 4)*70 + 30; a < a1; a += 280) T(a, a + 0.8, b - 18, b, 0.1, floorD); } };
+    floorR(0, W, 0, NS.b); floorR(0, NS.a, NS.b, D);
+    T(W, W + AP, DB0, DB1, 0.3, stone); T(W - 3, W + 3, DB0, DB1, 0.7, stoneD);
+    T(W - 46, W - 14, DB0 + 12, DB1 - 12, 0.5, claretD); T(W - 42, W - 18, DB0 + 16, DB1 - 16, 0.6, claret);   // (a mat just inside)
+
+    /* ---- THE WALLS (the kit's): plaster over a claret dado; the north wall the wine wall's backing, the bar's name over it; the west, a
+       mirror over the back bar. The near walls low (the shopfront's bulkhead outside: W4), their caps the shop's claret ---- */
+    walkinRoom(items, { W, D, H, LH, door, notchSE: NS,
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 64, claret, null, 0, 0.3); F(-30, W + 30, 64, 70, claretD, null, 0, 0.4);
+        F(-30, W + 30, 0, 8, shade(stoneD, 0.7), null, 0, 0.5); F(-30, W + 30, H - 14, H, shade(stoneD, 0.95), null, 0, 0.5);
+        F(250, 550, 236, 264, claretD, null, 0, 0.6); F(254, 546, 239, 261, claret, null, 0, 0.7);
+        blockWordIn('GROVE WINE BAR', 262, 538, 242, 258, 0.8, '#f3e6c8', null, 4);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, plas);
+        S(0.3, -30, D + 30, 0, 64, claret); S(0.4, -30, D + 30, 64, 70, claretD);
+        S(0.5, -30, D + 30, 0, 8, shade(stoneD, 0.6)); S(0.5, -30, D + 30, H - 14, H, shade(stoneD, 0.82));
+        S(0.6, 300, 630, 200, 250, oakD); S(0.7, 306, 624, 206, 244, '#b8c4c6'); S(0.8, 320, 420, 214, 236, 'rgba(255,255,255,.18)');   // a mirror over the back bar
+        S(0.6, 120, 230, 120, 210, oakD); S(0.7, 126, 224, 126, 204, '#d8c8a0'); S(0.8, 140, 210, 140, 190, '#7a8a5a'); S(0.85, 150, 200, 150, 172, '#5a6a3a');   // a framed print of a vineyard
+      },
+      low: ['#f3ecdc', '#e9e1d0', '#cfc6b4'], cap: [claretL, claret, claretD], ftop: shade(claret, 1.1), frame: claretD });
+
+    /* ---- THE WINE WALL (a 20..780, b 0..32, 226): oak uprights every 95 and an oak top; between them the bins, bottles lying with their ends to
+       the room (a foil cap on each, a few gone: a bin's dark). In runs of ~50 along a keyed at each stretch's start (against the far wall, Odette
+       before it: W38) ---- */
+    runPiece(items, 20, 780, 0, 32, 230, (s0, s1) => [solid(s0, s1, 0, 32, 230, 'wine racks')], () => {
+      box(20, 780, 0, 32, 0, 8, oakD, oakD, oakD);
+      F(20, 780, 8, 222, '#2a1c14', null, 0, 4);                                                                    // the bins' dark
+      for(let a = 20; a < 778; a += 95){ const u1 = Math.min(780, a + 95);
+        for(let z = 16, r = 0; z < 214; z += 12, r++) for(let u = a + 12, c = 0; u < u1 - 9; u += 10, c++){
+          const k = (Math.floor(u*7 + z*3)) % 23; if(k === 5) continue;
+          const col = RACK[(Math.floor(c/3) + Math.floor(r/4)) % RACK.length]; F(u - 4, u + 4, z - 4, z + 4, col, null, 0, 26); F(u - 1.4, u + 1.4, z - 1.4, z + 1.4, shade(col, 1.5), null, 0, 26.2); }   // (a bin of one wine: three bottles across, four high)
+        for(let z = 20; z < 214; z += 48) F(a + 4, u1 - 4, z, z + 1.6, oakD, null, 0, 28); }
+      for(let a = 20; a < 781; a += 95) box(Math.min(a, 774), Math.min(a, 774) + 6, 0, 32, 8, 222, oakL, oak, oakD);
+      box(18, 782, 0, 34, 222, 230, oakL, oak, oakD);
+    }, { keyStart: true, pad: 3 });
+
+    /* ---- TWO BARREL TABLES (a 250, 420; b 95): oak barrels on end, 96 high, standing; a round top, a bottle and two glasses on each ---- */
+    for(const [a, b] of [[250, 95], [420, 95]]) items.push({ a, b, z: 0, solids: [{ name: 'barrel table', c: [a, b], r: 24, h: 104 }], draw: () => {
+      cyl(a, b, 0, 92, 20, shade(oak, 0.86), oakL);
+      for(const z of [8, 30, 62, 84]) band(a, b, z - 1.8, z + 1.8, 20.5, iron);
+      cyl(a, b, 92, 96, 24, oakD, oakL); plateCircle(a, b, 96.1, 22, oakL, oak, 1);
+      bottle(a - 6, b - 4, 96, BOT[(a/10) % BOT.length]); glassOf(a + 8, b - 6, 96); glassOf(a + 4, b + 9, 96); } });
+
+    /* ---- THE BISTRO TABLES (a marble top on an iron pedestal, 60 high), two chairs each across them; a carafe and glasses ---- */
+    const table = (a, b) => {
+      items.push({ a, b, z: 0, solids: [{ name: 'bistro table', c: [a, b], r: 22, h: 62 }], draw: () => {
+        cyl(a, b, 0, 3, 12, iron, ironL); tube(a, b, 3, a, b, 57, 2.4, iron);
+        cyl(a, b, 57, 60, 22, marbleD, marble); plateCircle(a, b, 60.1, 21, marble, marbleD, 1);
+        glassOf(a - 9, b - 5, 60); glassOf(a + 9, b + 5, 60);
+        cyl(a + 2, b - 10, 60, 70, 3.4, 'rgba(120,30,44,.75)', 'rgba(150,50,60,.7)'); cyl(a + 2, b - 10, 70, 74, 1.6, 'rgba(200,214,220,.5)'); } });
+      chair(a - 36, b, 0); chair(a + 36, b, Math.PI); };
+    for(const [a, b] of [[600, 95], [730, 95], [580, 318], [720, 318]]) table(a, b);
+
+    /* ---- THE BACK BAR on the west wall (a 0..28, b 290..640, 188): an oak cabinet of doors to 84, its top; two shelves of bottles and glasses
+       over it on brackets. Along b (alongB), in runs keyed at each stretch's north end (keyStart: against the far wall), the clip to its lip ---- */
+    runPiece(items, 0, 28, 290, 640, 188, (s0, s1) => [solid(0, 28, s0, s1, 188, 'back bar')], () => {
+      box(0, 26, 290, 640, 0, 84, oakL, oak, oakD);
+      for(let b = 296; b < 636; b += 58){ S(26.2, b, b + 52, 8, 78, oakD); S(26.3, b + 3, b + 49, 11, 75, oakL); }
+      box(0, 28, 288, 642, 84, 88, oakL, oak, oakD);
+      for(let s = 0; s < 2; s++){ const z = 128 + s*36;
+        for(let b = 300; b < 640; b += 85) box(0, 14, b - 1, b + 1, z - 6, z, oakL, oak, oakD);
+        box(0, 16, 296, 634, z, z + 2, oakL, oak, oakD);
+        for(let b = 304, i = 0; b < 630; b += 11, i++){
+          if(s === 1 && i % 4 === 3){ cyl(8, b, z + 2, z + 3, 2.4, 'rgba(220,232,236,.6)'); tube(8, b, z + 3, 8, b, z + 8, 0.4, 'rgba(220,232,236,.7)'); cyl(8, b, z + 8, z + 14, 3, 'rgba(220,232,236,.35)', 'rgba(236,244,246,.4)'); continue; }   // glasses
+          const col = BOT[(i*3 + s*5) % BOT.length]; cyl(8, b, z + 2, z + 18, 3, shade(col, 0.85), col); cyl(8, b, z + 18, z + 24, 1.1, claretD, claret);
+          S(11.1, b - 2.2, b + 2.2, z + 6, z + 12, i % 2 ? '#f2ead8' : '#e8d090'); } }
+    }, { alongB: true, keyStart: true, padB: 3 });
+
+    /* ---- THE BAR (a 92..132, b 300..620, 84): a dark kick, its front panelled in claret under an oak rail, a thick oak top; the brass foot rail
+       on its brackets along its east face. Along b, in runs keyed at each stretch's north end (keyStart, the stools before it: W38), its clip
+       cut to what it really sticks out (padB: the foot rail's 8) ---- */
+    { const A0 = 92, A1 = 132, B0 = 300, B1 = 620, zT = 84;
+      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(A0, A1, s0, s1, zT, 'bar')], () => {
+        box(A0 + 2, A1 - 2, B0 + 2, B1 - 2, 0, 6, oakD, '#3a2818', '#3a2818');
+        box(A0 + 1, A1 - 1, B0 + 1, B1 - 1, 6, zT - 6, claretL, claret, claretD);
+        for(let b = B0 + 8; b < B1 - 40; b += 52){ S(A1 - 0.8, b, b + 44, 14, zT - 16, claretD); S(A1 - 0.6, b + 3, b + 41, 17, zT - 19, claret); }
+        F(A0 + 4, A1 - 4, 14, zT - 16, claretD, null, 0, B1 - 0.8);
+        S(A1 - 0.6, B0 + 1, B1 - 1, zT - 12, zT - 8, oakL);
+        box(A0 - 2, A1 + 4, B0 - 2, B1 + 2, zT - 6, zT, oakL, oak, oakD);
+        for(let b = B0 + 30; b < B1; b += 60) tube(A1 - 1, b, 8, A1 + 7, b, 11, 0.9, brassD);
+        tube(A1 + 7, B0 + 4, 11, A1 + 7, B1 - 2, 11, 1.6, brass);
+      }, { alongB: true, keyStart: true, padB: 9 });
+      /* on it, each its own piece keyed just past the bar's east face at its own b: the till (its screen to the west, Rosalind's -- we see its back),
+         an open bottle and two glasses, a bowl of olives */
+      items.push({ a: A1 + 1, b: 476, z: 0, fpLab: { a0: 100, a1: 124, b0: 452, b1: 476, z1: zT + 22 }, solids: [], draw: () => {
+        box(100, 124, 452, 476, zT, zT + 8, '#2b3138', '#23292f', '#1c2126'); box(100, 106, 454, 474, zT + 8, zT + 22, '#3a3e46', '#2b3036', '#23292f'); } });
+      items.push({ a: A1 + 1, b: 372, z: 0, fpLab: { a0: 100, a1: 126, b0: 350, b1: 372, z1: zT + 24 }, solids: [], draw: () => {
+        bottle(108, 358, zT, '#2c3a22'); glassOf(118, 352, zT); glassOf(120, 366, zT); } });
+      items.push({ a: A1 + 1, b: 566, z: 0, fpLab: { a0: 104, a1: 120, b0: 550, b1: 566, z1: zT + 8 }, solids: [], draw: () => {
+        cyl(112, 558, zT, zT + 5, 7, claret, claretL); for(const [a, b] of [[109, 556], [114, 559], [111, 561], [113, 555]]) ball(a, b, zT + 6, 1.8, '#6a7a2a', '#8a9a3a'); } });
+      /* ---- FOUR BAR STOOLS before it (54) ---- */
+      for(const b of [340, 420, 500, 580]) stool(156, b, 54);
+    }
+
+    walkinStaffSolids(items, 'Grove Wine Bar Interior');
     depthSort(items);
   }
 },
@@ -222359,7 +222677,7 @@ class WorldScene extends Phaser.Scene {
      doors' live leaves, the portico, him) is over it. Its cached pieces are their own images ("pkx|"), placed, never
      repainted; nothing here is keyed by time. At night, open, its light through the openings (a glow in the world's
      order, under the shell: what stands in front of it is not lit) */
-  walkinShellQ(vq, pk){ const sc = this; return { push(e){ vq.push(e); sc.walkinShellSeen(pk, e); return vq.length; } }; }
+  walkinShellQ(vq, pk, more){ const sc = this; return { push(e){ vq.push(e); sc.walkinShellSeen(pk, e); if(more) for(const q of more) sc.walkinShellSeen(q, e); return vq.length; } }; }   // (more: the building's other rooms, pocketsHidingAll)
   walkinShellSeen(pk, e){
     /* (its image is painted the frame it is first wanted, past the cache's budget: drawn live while the budget is spent it has no holes
        -- they are cut in the cached image -- and the room did not show through its glass till the shell's turn in the budget came) */
@@ -235731,7 +236049,8 @@ class WorldScene extends Phaser.Scene {
           const ow = this.ow, inside = !ow.deck.lvl && ow.px < E[1] && ow.py < E[3];
           _wardDep = inside ? Math.max(key, garageDeckDepth(this.botX, this.botY) + 0.0003) : key;
         }
-        const _hp = pocketHiding(_hl), _hsk = _hp ? pocketShellK(this, _hp) : 1;   // (its shell, fading as he goes in or out: pocketShellK)
+        const _hp = pocketHidingNow(this, _hl), _hsk = _hp ? pocketShellK(this, _hp) : 1;   // (its shell, fading as he goes in or out: pocketShellK -- the room he is in, of a landmark with two: pocketHidingNow)
+        const _hpx = _hp ? pocketsHidingAll(_hl).filter(q => q !== _hp) : null;   // (its other rooms: their openings are seen under its shell too -- walkinShellQ)
         /* CUT AT THE FLOOR (Sir, 2026-10-26, the hospital's fronts under an upper
            floor: "It should match the world"): in a room with a view on an upper
            floor (pk.cut, kit units), the shell is drawn whole below that height
@@ -235757,7 +236076,7 @@ class WorldScene extends Phaser.Scene {
              drawing over the hospital") */
           /* (...and never before the paving of their own cell: put before it, a cell's ground laid after them painted the
              street's paving over the podium's roof south of the tower -- Sir, 2026-10-28, from floor 3 up) */
-          (it.shell && _hp ? this.walkinShellQ(vq, _hp) : vq).push({ depth: _ct ? (it.wing ? Math.min(q.x + q.y, this.botX + this.botY - 1) : Math.max(_cutDep, blk.i*BLOCK + blk.j*BLOCK + 0.5)) : it.depth !== undefined ? it.depth : it.wardFront && _wardDep !== null ? _wardDep
+          (it.shell && _hp ? this.walkinShellQ(vq, _hp, _hpx) : vq).push({ depth: _ct ? (it.wing ? Math.min(q.x + q.y, this.botX + this.botY - 1) : Math.max(_cutDep, blk.i*BLOCK + blk.j*BLOCK + 0.5)) : it.depth !== undefined ? it.depth : it.wardFront && _wardDep !== null ? _wardDep
                          : _ls && it.deckAB ? garageDeckDepthLab(it.deckAB[0], it.deckAB[1], _ls)
                          : it.liftTower && _ltShell !== null ? (it.liftTower === 'car' ? _ltCar : _ltShell)
                          : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(_hl, gg, G, this.K, it, fr.flank)), fn: (g) => { if(_fa || _fu < 1) this._bcAlpha = (_fa ? _hsk : 1)*_fu; try { this.bcDraw(g, _lk + _dk + "|" + n + (_ct ? "|cut" + Math.round(_cut) : ""), q.x, q.y,
@@ -235773,10 +236092,13 @@ class WorldScene extends Phaser.Scene {
           /* (each leaf its own piece at its own side of the doorway, D12, and from inside the half door, D13: slidePairQ) */
           const _sc = _le && _le.slideDoors ? this.slidePairCut(_hp, _le) : null;
           if(_le && _le.slideDoors && (_hsk > 0.002 || _sc != null) && _cut <= 0) _le.slideDoors.forEach((d, i) => {
-            const qo = fr.toWorld(d.a + d.w/2, d.b + (d.sense || 0));
-            const u = this.shopDoorOpen(_lk + "|d" + i, qo.x, qo.y, null, !walkinLibLocked(this, _hl));   // (locked: not for him -- THE ROOM'S DAY)
-            const _sp = _hp ? this.slideDoorPlane(_hp) : null;
-            this.slidePairQ(vq, { key: _lk + "|door|" + i, d, u, hsk: _hsk, cut: _sc, toW: (a, b) => fr.toWorld(a, b), clipK: _sp ? _sp.k : 1,
+            /* (d.side 'e': a pair in an east face, its leaves along b on the plane a = d.a from d.s0; d.room: the room it is the door of, when the
+               building has two -- its lock and its plane; d.floor: the floor its room stands on (a podium's), the half door cut that much higher -- wk-cove-plaza) */
+            const qo = d.side === 'e' ? fr.toWorld(d.a + (d.sense || 0), d.s0 + d.w/2) : fr.toWorld(d.a + d.w/2, d.b + (d.sense || 0));
+            const _dp = d.room ? POCKETS.find(q => q.name === d.room) || null : pocketHiding(_hl);   // (its own room: the building's first, unless it names one)
+            const u = this.shopDoorOpen(_lk + "|d" + i, qo.x, qo.y, null, !walkinLibLocked(this, _hl, d.room ? _dp : null));   // (locked: not for him -- THE ROOM'S DAY)
+            const _sp = _dp ? this.slideDoorPlane(_dp) : null;
+            this.slidePairQ(vq, { key: _lk + "|door|" + i, d, u, hsk: _hsk, cut: _sc != null && _dp === _hp ? _sc + (d.floor || 0) : null, toW: (a, b) => fr.toWorld(a, b), clipK: _sp ? _sp.k : 1, cap: d.overDoors ? _hOverD : null,
               paint: gg => LIB.drawItem(_hl, gg, G, this.K, { draw: () => _le.doorDraw(i, u) }, fr.flank) });
           }); }
         /* ITS SWING DOORS, live (an entry's swingDoors, recorded by doorF: the Seabreeze Ballroom's front): the painted door is in the
@@ -241226,16 +241548,18 @@ class WorldScene extends Phaser.Scene {
      through LIB.drawItem, hsk, cut, cap (a canopy over them, overDoors: just under it; capForce, always there), live (never cached) } */
   slidePairQ(vq, o){
     const { d, u, hsk } = o, half = d.w/2, sh = (half - 3)*Math.max(0, Math.min(1, u)), still = !o.live && (u === 0 || u === 1);
+    /* (d.side 'e': a pair in an east face -- its leaves run along b from d.s0 on the plane a = d.a: the Grove Wine Bar's, wk-cove-plaza) */
+    const side = d.side === 'e', U0 = side ? d.s0 : d.a, at = side ? (t => o.toW(d.a, t)) : (t => o.toW(t, d.b));
     for(const pick of [0, 1]){
-      const s = pick ? 1 : -1, A0 = (pick ? d.a + half : d.a + 2) + s*sh, A1 = (pick ? d.a + d.w - 2 : d.a + half) + s*sh;   // (its place now: slideLeavesKit's)
-      const c0 = o.toW(A0, d.b), c1 = o.toW(A1, d.b), m = o.toW((A0 + A1)/2, d.b);
+      const s = pick ? 1 : -1, A0 = (pick ? U0 + half : U0 + 2) + s*sh, A1 = (pick ? U0 + d.w - 2 : U0 + half) + s*sh;   // (its place now: slideLeavesKit's)
+      const c0 = at(A0), c1 = at(A1), m = at((A0 + A1)/2);
       const it = { _fp: { x0: Math.min(c0.x, c1.x) - 1, x1: Math.max(c0.x, c1.x) + 1, y0: Math.min(c0.y, c1.y) - 3, y1: Math.max(c0.y, c1.y) + 3, z1: d.z1 } };
       let depth = this.lmDepth(m.x + m.y + 0.5, it, null);
       if(o.cap != null) depth = o.capForce ? o.cap - 1e-3*(pick + 1) : Math.min(depth, o.cap - 1e-3*(pick + 1));   // (capForce: always just under it)
       /* (from inside, held to the doorway as well: a leaf slid aside goes into the wall's thickness, never over its face -- unclipped, the Baths'
          west leaf was painted over the near wall beside the doorway and its east leaf under it. clipK: the entry's draw frame
          against its slideDoors' -- the Market Hall's are in its lot's world units, x 0.6923) */
-      const k = o.clipK || 1, clip = [d.a/k, (d.a + d.w)/k, d.b/k - 4, d.b/k + 4, d.z1 + 2];
+      const k = o.clipK || 1, clip = side ? [d.a/k - 4, d.a/k + 4, d.s0/k, (d.s0 + d.w)/k, d.z1 + 2] : [d.a/k, (d.a + d.w)/k, d.b/k - 4, d.b/k + 4, d.z1 + 2];
       const leaf = cut => gg => { LIB.setLeafPick(pick); if(cut != null){ LIB.setCut(cut); LIB.setItemClip(clip); }
         try { o.paint(gg); } finally { LIB.setLeafPick(null); if(cut != null){ LIB.setCut(null); LIB.setItemClip(null); } } };
       if(hsk > 0.002){ const fn = leaf(null), k2 = o.key + "|L" + pick + "|" + u;
@@ -241258,7 +241582,7 @@ class WorldScene extends Phaser.Scene {
     const q0 = L(0, 0), q1 = L(1, 0), s = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1;
     let best = null;
     for(const sd of ent.slideDoors) for(const k of s > 0.999 && s < 1.001 ? [1] : [1, s]){
-      const q = L((sd.a + sd.w/2)/k, sd.b/k), lat = (q.x - d.x)*d.ox + (q.y - d.y)*d.oy, along = (q.x - d.x)*-d.oy + (q.y - d.y)*d.ox;
+      const q = sd.side === 'e' ? L(sd.a/k, (sd.s0 + sd.w/2)/k) : L((sd.a + sd.w/2)/k, sd.b/k), lat = (q.x - d.x)*d.ox + (q.y - d.y)*d.oy, along = (q.x - d.x)*-d.oy + (q.y - d.y)*d.ox;   // (side 'e': a pair in an east face)
       if(!best || Math.abs(along) < Math.abs(best.along)) best = { lat, along, half: sd.w/2*(k === 1 ? s : 1), k };
     }
     return (pk._slp = best && Math.abs(best.along) < 60 && Math.abs(best.lat) < 80 ? Object.assign(best, { d }) : null);
