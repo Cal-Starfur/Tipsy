@@ -37087,7 +37087,7 @@ const MO_SEATS = [
   { id: 'fit-2', kind: 'fit', stand: [684, 586, -Math.PI/2], at: [684, 546], th: -Math.PI/2, z: 34 },
   { id: 'wait-1', kind: 'wait', stand: [744, 562, Math.PI], at: [791, 563], th: Math.PI, z: 34 },
   { id: 'wait-2', kind: 'wait', stand: [744, 642, Math.PI], at: [791, 643], th: Math.PI, z: 34 },
-  { id: 'exam', kind: 'exam', stand: [262, 612, Math.PI], at: [228, 601], th: Math.PI, z: 38 },
+  { id: 'exam', kind: 'exam', stand: [262, 612, Math.PI], at: [213, 600], th: Math.PI, z: 38 },   // (the hips over the test chair's seat, 10 in front of its back's face at 224 -- at 228 they sat in its back: or-seated)
 ];
 const MO_FRAME_COLS = [0x1e2024, 0x6a4024, 0x2f6f9b, 0xa8362b, 0xc9a24a, 0x3f6b4a, 0x6b3348, 0x9aa0a6];
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real pair's size against them:
@@ -189177,8 +189177,9 @@ marinaParkingInteriorEntry(),
         furn(720, 780, 604, 640, 100, 'podium', () => { box(722, 778, 606, 638, 34, 90, woodL, wood, woodD); box(718, 782, 604, 640, 90, 96, wood, woodD, woodD); F(730, 770, 44, 84, tealD, null, 0, 638.2); });
         for(const [b0] of r.blocks) for(const rb of r.rows) furn(b0, b0 + 540, rb - 14, rb + 14, 52, 'seats', () => {
           for(let j = 0; j < 9; j++){ const x = b0 + 540*(j + 0.5)/9, col = (j + (rb/70 | 0)) % 2 ? '#9a2f3c' : '#7f2430';
-            for(const ea of [x - 18, x + 18]) box(ea - 1.5, ea + 1.5, rb + 8, rb + 12, 0, 20, steel, steelD, steelD);   // (its legs, then the seat over them: W37)
-            box(x - 20, x + 20, rb - 10, rb + 12, 20, 26, shade(col, 1.12), col, shade(col, 0.8)); box(x - 19, x + 19, rb + 10, rb + 14, 26, 50, shade(col, 1.05), col, shade(col, 0.78)); } }, { solids: [solid(b0, b0 + 540, rb - 14, rb + 14, 50, 'seats', true)] });
+            /* (its seat's top a child's 28 -- at 26 the pupils sat at 30 floated over it: or-seated) */
+            for(const ea of [x - 18, x + 18]) box(ea - 1.5, ea + 1.5, rb + 8, rb + 12, 0, 22, steel, steelD, steelD);   // (its legs, then the seat over them: W37)
+            box(x - 20, x + 20, rb - 10, rb + 12, 22, 28, shade(col, 1.12), col, shade(col, 0.8)); box(x - 19, x + 19, rb + 10, rb + 14, 28, 50, shade(col, 1.05), col, shade(col, 0.78)); } }, { solids: [solid(b0, b0 + 540, rb - 14, rb + 14, 50, 'seats', true)] });
         for(const a of [90, 1410]) furn(a - 12, a + 12, 1488, 1512, 90, 'plant', () => kitPlanter(a - 12, a + 12, 1500 - 12, 1500 + 12, 0, 24, { kind: 'pot', mat: 'terracotta', col: '#c2452e', plant: 'leafy', top: 90, spread: 20, leafR: 7, n: 7, leaf: '#4a8a52' })); }   // (the shared planter: kitPlanter)
       /* ---------- THE COMPUTER LAB ---------- */
       { const r = R2.lab;
@@ -189201,7 +189202,10 @@ marinaParkingInteriorEntry(),
           /* (its keys on the far side, the player's (north): before its body -- W37 behind) */
           box(2388, 2512, 1478, 1492, 56, 62, '#f4f2ec', '#e4e0d6', '#d4d0c6');
           box(2380, 2520, 1492, 1534, 0, 108, '#2b2a30', '#222126', '#1a191d'); box(2378, 2522, 1490, 1534, 108, 114, '#3a3940', '#2b2a30', '#222126'); });
-        items.push({ a: 2450, b: 1458, z: 0, solids: [solid(2430, 2470, 1448, 1470, 30, 'stool', true)], draw: () => { cyl(2450, 1458, 0, 24, 14, '#6a4c30', '#8a6a46'); } });
+        /* (the piano stool and the drummer's throne at a child's 28, their sitters' 28: the stool stood at 24 and the drummer sat on nothing -- or-seated) */
+        items.push({ a: 2450, b: 1458, z: 0, solids: [solid(2430, 2470, 1448, 1470, 30, 'stool', true)], draw: () => { cyl(2450, 1458, 0, 28, 14, '#6a4c30', '#8a6a46'); } });
+        items.push({ a: 3050, b: 694, z: 0, solids: [solid(3038, 3062, 688, 712, 28, 'stool', true)], draw: () => {
+          cyl(3050, 700, 0, 3, 11, steelD, steel); cyl(3050, 700, 3, 22, 2.2, steel, steel); cyl(3050, 700, 22, 28, 12, '#2b2a30', '#3a3940'); } });
         furn(3000, 3110, 590, 660, 100, 'drums', () => { cyl(3050, 626, 0, 34, 24, '#c2452e', '#e8e4d6'); cyl(3010, 610, 40, 62, 12, '#2f7f86', '#e8e4d6'); cyl(3090, 610, 40, 62, 12, '#2f7f86', '#e8e4d6');
           tube(3050, 600, 34, 3050, 600, 80, 1.2, steel); cyl(3050, 600, 78, 80, 18, '#d9ad3c', '#f1d27a'); tube(3030, 650, 0, 3030, 650, 60, 1.2, steel); cyl(3030, 650, 58, 60, 14, '#d9ad3c', '#f1d27a'); });
         for(const [a, b] of [[2560, 760], [2680, 760], [2800 + 150, 760], [2600, 840], [2720, 840]]) items.push({ a, b, z: 0, draw: () => { cyl(a, b + 14, 0, 4, 8, steel); tube(a, b + 14, 4, a, b + 14, 66, 1, steel); box(a - 10, a + 10, b + 11, b + 14, 62, 76, '#30353b', '#262a2f', '#1f2226'); F(a - 8, a + 8, 64, 74, '#f7f4ea', null, 0, b + 14.2); } });

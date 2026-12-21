@@ -22,6 +22,7 @@ const H = require('./harness.js');
       let items = []; try { items = LIB.collect(name, G, 1) || []; } catch(e){ found.push({ room: name, kind: 'error', what: String(e).slice(0, 80) }); continue; }
       items = items.filter(it => typeof it.draw === 'function' && !it.ghost && !it.overRoof);   // (every piece, shown or not -- a floor of the tower's shown only when he is on it; a piece marked overRoof stands up through the roof by design: Brew & Bolt's hatch and its ladder)
       const recs = items.map(it => { cur = { pts: [], line: null }; try { LIB.drawItem(name, g, G, 1, it); } catch(e){} const r = cur; cur = null;
+        if(it.zfit){ const [t0, t1] = it.zfit; r.pts = r.pts.map(([a, b, z]) => [a, b, z <= t0 ? z*t1/t0 : z + (t1 - t0)]); }   // (COUNTER_FIT's zFit: the recorded points are before it)
         let z1 = -1e9, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for(const [a, b, z] of r.pts){ z1 = Math.max(z1, z); a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
         const wall = (it.solids || []).some(s => s && s.name === 'wall');
         return { it, wall, z1, a0, a1, b0, b1, line: r.line, n: r.pts.length }; }).filter(r => r.n);
