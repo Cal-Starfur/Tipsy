@@ -188597,6 +188597,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const bowSeen = P(1, 0, 0).y > P(0, 0, 0).y;
     const nearB = P(0, 1, 0).y > P(0, 0, 0).y ? 1 : -1;      // the flank toward the camera
     const afloat = !!bt.side;                                  // a trailer's boat has no dock and no water
+    const trailered = !!bt.trailer;                            // on its trailer (drawHarborTrailer): out of the water, on dry land
     const dockB = -(bt.side || -1);                            // the flank alongside the dock
     const gap = 22.5 + hb;                                     // centre line to the dock's edge (45 world off, see harborFleet)
     /* THE CABIN DOOR in the cabin's aft face (see harborBoatBoarding):
@@ -188613,8 +188614,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     };
     /* the shadow on the water, and the lap of lighter water round the hull */
     /* (the shadow on the water only afloat: on a trailer it hung in the air under the hull, and read as a see-through hull) */
-    if(afloat) poly(bot.map(([a, b]) => P(a + 18, b + 18, 0.3)), 'rgba(20,48,70,.28)');
-    if(afloat) poly(bot.map(([a, b]) => P(a*1.04 + (a > 0 ? 4 : -4), b*1.22, 0.4)), 'rgba(214,236,244,.55)');
+    /* (asked of `trailered`, not `afloat`: a boat under tow, the fleet's and the garage's have side 0 and are in the water too) */
+    if(!trailered) poly(bot.map(([a, b]) => P(a + 18, b + 18, 0.3)), 'rgba(20,48,70,.28)');
+    if(!trailered) poly(bot.map(([a, b]) => P(a*1.04 + (a > 0 ? 4 : -4), b*1.22, 0.4)), 'rgba(214,236,244,.55)');
     /* a side face is seen when its outward normal steps DOWN the screen */
     const seen = (q0, q1) => { const ma = (q0[0] + q1[0])/2, mb = (q0[1] + q1[1])/2;
       let na = q1[1] - q0[1], nb = -(q1[0] - q0[0]);
@@ -188660,9 +188662,18 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         poly([Pq(top[i], zt(top[i])), Pq(top[j], zt(top[j])), Pq(bot[j], 0), Pq(bot[i], 0)], shade(HULL, lit));
         /* the boot stripe at the waterline, a pinstripe above it, the rubbing strake at the deck */
         const z12 = 12/Hd;
-        poly([Pq(mix(bot[i], top[i], z12), 12), Pq(mix(bot[j], top[j], z12), 12), Pq(bot[j], 0), Pq(bot[i], 0)], !afloat ? '#7d2f2a' : dark ? '#e8e2d4' : TRIM);   // (the boot stripe; a trailered hull shows its red bottom paint)
+        /* ON ITS TRAILER (Sir's harbor-boats pass): the flank is the hull's own colour nearly to the chine -- a narrow band of
+           red bottom paint under a fine boot line, no pinstripe, a slim rubbing strake -- so the hull reads as a solid side and
+           not a stack of stripes (the skiff's is only 30 deep) */
+        if(trailered){
+          poly([Pq(mix(bot[i], top[i], 5/Hd), 5), Pq(mix(bot[j], top[j], 5/Hd), 5), Pq(bot[j], 0), Pq(bot[i], 0)], '#7d2f2a');
+          poly([Pq(mix(bot[i], top[i], 5/Hd), 5), Pq(mix(bot[j], top[j], 5/Hd), 5), Pq(mix(bot[j], top[j], 6.5/Hd), 6.5), Pq(mix(bot[i], top[i], 6.5/Hd), 6.5)], '#e8e2d4');
+          poly([Pq(top[i], zt(top[i])), Pq(top[j], zt(top[j])), Pq(mix(top[j], bot[j], 4/Hd), zt(top[j]) - 4), Pq(mix(top[i], bot[i], 4/Hd), zt(top[i]) - 4)], dark ? '#e8e2d4' : shade(TRIM, 1.1));
+        } else {
+        poly([Pq(mix(bot[i], top[i], z12), 12), Pq(mix(bot[j], top[j], z12), 12), Pq(bot[j], 0), Pq(bot[i], 0)], dark ? '#e8e2d4' : TRIM);   // (the boot stripe)
         poly([Pq(mix(bot[i], top[i], 16/Hd), 16), Pq(mix(bot[j], top[j], 16/Hd), 16), Pq(mix(bot[j], top[j], 18/Hd), 18), Pq(mix(bot[i], top[i], 18/Hd), 18)], dark ? '#e8e2d4' : shade(TRIM, 1.2));
         poly([Pq(top[i], zt(top[i])), Pq(top[j], zt(top[j])), Pq(mix(top[j], bot[j], 7/Hd), zt(top[j]) - 7), Pq(mix(top[i], bot[i], 7/Hd), zt(top[i]) - 7)], dark ? '#e8e2d4' : shade(TRIM, 1.1));
+        }
         /* portholes down the long flank of a cabin boat */
         if((kind === 'motor' || kind === 'yacht' || kind === 'trawler' || kind === 'tug' || kind === 'ferry') && (i === 0 || i === 3)){
           const b = (i === 0 ? -1 : 1)*(hb*0.93 + 0.5), zc = Hd*0.62;   // the flank slopes in: 0.93 of the beam at this height
@@ -188882,8 +188893,25 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     if(kind === 'skiff'){
       poly(top.map(([a, b]) => P(a*0.9, b*0.8, Hd - 14)), '#9a8f7c');                // the open well
       for(let a = -L*0.35; a < sh; a += 18) tube(a, -hb*0.75, Hd - 13, a, hb*0.75, Hd - 13, 0.8, '#8d826f');   // its floorboards
+      /* ON ITS TRAILER, A HULL WITH SIDES (Sir's harbor-boats pass: "the hull reads see-through"): the well's far walls, their
+         inner faces down from the gunwale to its floor in the hull's shade, and the near gunwale laid back over the well's
+         floor -- the floor had run out under both, so the far rim and the floor read as one plate. Back to front: the
+         floor, the far walls, the thwart and tank, the near gunwale. */
+      const wellIn = q => [q[0]*0.9, q[1]*0.8];
+      if(trailered) for(let i = 0; i < 5; i++){
+        const j = (i + 1) % 5;
+        if(seen(top[i], top[j])) continue;
+        const u = wellIn(top[i]), v = wellIn(top[j]);
+        poly([P(u[0], u[1], zt(top[i])), P(v[0], v[1], zt(top[j])), P(v[0], v[1], Hd - 14), P(u[0], u[1], Hd - 14)], shade('#e6e0d2', i === 4 ? 0.8 : 0.9));
+      }
       box(-20, 20, -hb*0.75, hb*0.75, Hd - 14, Hd - 2, TEAK, '#a8865a', '#8e7048');  // the thwart
       box(-L*0.4, -L*0.4 + 26, -hb*0.5, -hb*0.5 + 16, Hd - 14, Hd - 2, '#c8423a', '#a8352e', '#8f2d27');   // the fuel tank
+      if(trailered) for(let i = 0; i < 5; i++){                                      // the near gunwale, over the floor's near edge
+        const j = (i + 1) % 5;
+        if(!seen(top[i], top[j])) continue;
+        const u = wellIn(top[i]), v = wellIn(top[j]);
+        poly([P(top[i][0], top[i][1], zt(top[i])), P(top[j][0], top[j][1], zt(top[j])), P(v[0], v[1], zt(top[j])), P(u[0], u[1], zt(top[i]))], DECK);
+      }
       box(L/2 - 40, L/2 - 30, -4, 4, Hd, Hd + 4, '#d8dde2', '#aab2ba', '#959ea7');  // the bow cleat
       hullFaces();                                                                    // the hull's flanks again over the well, thwart and tank: the well sits below the deck line and its edge ran down over the near flank
       /* THE OUTBOARD, PASSED (Sir, 2026-11-09: "they suck"): a white cowl with a coloured stripe and a dark cap on the
@@ -224290,6 +224318,23 @@ class WorldScene extends Phaser.Scene {
        notch at the outer corner (Sir: "still haeing an issue in the outer corner") */
     Q([[x0, ya, zt],[x1, ya, zt],[x1, yb, zt],[x0, yb, zt]], CAP);
   }
+  /* HOW A TRAILER FITS ITS BOAT (Sir's harbor-boats pass: "the boat floats above the trailer"). Measured before the pass:
+     the keel did sit on the bunks (both 98 world up), but the bunks were one length for both boats, 140 forward of the hull's
+     chine where the bow tapers, so their tops showed beside the bow at the keel's height -- the hull read as hovering over
+     two beams; the winch post stood 30 short of the skiff's stem and inside the cruiser's bow. Now the trailer is laid
+     out from the hull it carries (the Harbor Boat's own numbers: L, its beam, the chine `bot` and the stem's rake): the
+     bunks end where the chine is still wider than they are, the bow roller is on the stem 12 over the keel with the
+     winch post just ahead of it, the wheels sit just outside the chine. All in the trailer's units (x BOAT_SC), a aft
+     from the boat's middle, b across. */
+  harborTrailerFit(kind){
+    const Lh = kind === 'skiff' ? 150 : 200, Hd = kind === 'skiff' ? 30 : 52;
+    const hb = harborBoatBeam(kind, Lh*2*BOAT_SC)/4, sh = Lh - hb*2*0.85, cb = hb*0.82;   // as the Harbor Boat's draw: half beam, the chine
+    const c0 = sh - 10, c1 = Lh - 34;                                                       // the chine's taper: full at c0, to the stem at c1
+    const eye = c1 + 34*12/(Hd + 16);                                                       // the stem 12 over the keel (it rakes to Lh at Hd + 16)
+    const bunkB = Math.round(cb*0.62);
+    return { Lh, Hd, hb, cb, Z0: 42, BA: -eye, bunkB, bunkF: -(c0 + (1 - (bunkB + 5)/cb)*(c1 - c0)), bunkA: Lh - 18,
+             SE: Lh - 8, WB0: Math.round(cb + 2), WB1: Math.round(cb + 9) };
+  }
   /* TWICE THE SIZE, LIKE THE FLEET (Sir, 2026-10-02: "thes dry docked
      boats should be twice as big like the rest"), and turned to lie along
      the apron: 800 long would not fit across its 672. The trailer is drawn
@@ -224303,81 +224348,105 @@ class WorldScene extends Phaser.Scene {
       q([P(a1, b0, z1), P(a1, b1, z1), P(a1, b1, z0), P(a1, b0, z0)], fx);
       q([P(a0, b0, z1), P(a1, b0, z1), P(a1, b1, z1), P(a0, b1, z1)], top);
     };
-    /* THE TRAILER, PASSED (Sir, 2026-11-09: "these boats and trailers need a pass ... they suck"): galvanised side rails
-       and cross members under carpeted bunks the hull lies on, a bow stop and winch post, a drawbar A-frame to a coupler
-       with a jack, round tyres on hubs under mudguards, tail lights. a runs along the boat (tongue and bow at -a). */
-    const GAL = [0xc4cbd0, 0xa9b1b7, 0x8f979e], DK = [0x6f777e, 0x5b6269, 0x4a5056], BUNK = [0x3f5f68, 0x32505a, 0x274047];
-    const TYRE = 0x1d2024, TYRE2 = 0x2a2e33, HUB = 0xaab2b8, HUB2 = 0x7d858c;
-    const wheel = (b0, b1, a0, zc, r, outer) => {       // a round tyre on its hub: ring segments, then the faces
-      const N = 14, ring = [];
-      for(let i = 0; i < N; i++){
-        const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2, tm = (t0 + t1)/2;
-        if(Math.cos(tm) + Math.sin(tm) < -0.35) continue;                                   // turned from the camera
-        q([P(a0 + r*Math.cos(t0), b0, zc + r*Math.sin(t0)), P(a0 + r*Math.cos(t1), b0, zc + r*Math.sin(t1)),
-           P(a0 + r*Math.cos(t1), b1, zc + r*Math.sin(t1)), P(a0 + r*Math.cos(t0), b1, zc + r*Math.sin(t0))], i % 2 ? TYRE : TYRE2);
-      }
-      const disc = (rr, col) => { const pts = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; pts.push(P(a0 + rr*Math.cos(t), b1, zc + rr*Math.sin(t))); } q(pts, col); };
-      disc(r, TYRE); disc(r*0.72, 0x2f3338); disc(r*0.5, HUB); disc(r*0.2, HUB2);
-      if(outer) for(let i = 0; i < 5; i++){                                               // the wheel nuts
-        const t = i/5*Math.PI*2 + 0.3;
-        q([P(a0 + r*0.36*Math.cos(t) - 1.2, b1 + 0.3, zc + r*0.36*Math.sin(t) - 1.2), P(a0 + r*0.36*Math.cos(t) + 1.2, b1 + 0.3, zc + r*0.36*Math.sin(t) - 1.2),
-           P(a0 + r*0.36*Math.cos(t) + 1.2, b1 + 0.3, zc + r*0.36*Math.sin(t) + 1.2), P(a0 + r*0.36*Math.cos(t) - 1.2, b1 + 0.3, zc + r*0.36*Math.sin(t) + 1.2)], HUB2);
-      }
-    };
+    /* THE TRAILER, PASSED (Sir, 2026-11-09: "these boats and trailers need a pass ... they suck"), AND AGAIN (the harbor-boats
+       pass): galvanised rails and cross members under carpeted bunks the hull lies on -- under the hull, in its shade -- a
+       drawbar A-frame to the coupler with a side jack, a winch post with its roller on the stem, small tyres on galvanised
+       rims under flat mudguards on their mounts, a light bar at the stern. a runs along the boat (tongue and bow at -a). */
+    const GAL = [0xc4cbd0, 0xa9b1b7, 0x8f979e], SHD = [0x969ea4, 0x80888e, 0x6c7379], DK = [0x5b6269, 0x4a5056, 0x3c4146];
+    const BUNK = [0x2e4a52, 0x263e45, 0x1f3439], TYRE = 0x1d2024, TYRE2 = 0x272b30;
     const rr = mulberry32(0x5eed + k*131);
     const kind = rr() < 0.55 ? 'skiff' : 'motor';
-    const SE = kind === 'skiff' ? 140 : 190;                                               // the frame's stern end: just past the transom
-    const WA = kind === 'skiff' ? 38 : 55, WR = 22;                                        // the axle: aft of the middle
-    const fender = (b0, b1) => {                                                           // an arched mudguard over the tyre
-      for(let i = 0; i < 6; i++){
-        const t0 = Math.PI*(0.08 + 0.84*i/6), t1 = Math.PI*(0.08 + 0.84*(i + 1)/6), r0 = WR + 3, r1 = WR + 6;
-        q([P(WA + r0*Math.cos(t0), b0, WR + r0*Math.sin(t0)), P(WA + r0*Math.cos(t1), b0, WR + r0*Math.sin(t1)),
-           P(WA + r1*Math.cos(t1), b0, WR + r1*Math.sin(t1)), P(WA + r1*Math.cos(t0), b0, WR + r1*Math.sin(t0))], GAL[1]);
-        q([P(WA + r1*Math.cos(t0), b0, WR + r1*Math.sin(t0)), P(WA + r1*Math.cos(t1), b0, WR + r1*Math.sin(t1)),
-           P(WA + r1*Math.cos(t1), b1, WR + r1*Math.sin(t1)), P(WA + r1*Math.cos(t0), b1, WR + r1*Math.sin(t0))], i % 2 ? GAL[0] : GAL[1]);
+    const F = this.harborTrailerFit(kind), Z0 = F.Z0, BA = F.BA, SE = F.SE;
+    const WR = 17, WA = kind === 'skiff' ? 34 : 50, WB0 = F.WB0, WB1 = F.WB1;               // the wheels: aft of the middle, just outside the chine
+    const FR = BA + 30, CA = BA - 62;                                                        // the rails' front, the coupler
+    const RZ0 = 27, RZ1 = 35;                                                                // the frame's depth
+    /* a wheel on the axle: the tread's seen segments, the sidewall, the galvanised rim and its hub (faces toward +b) */
+    const seenA = t => 0.61*Math.cos(t) + 0.5*Math.sin(t) > 0;                              // an (a, z) normal turned to the eye
+    const wheel = (b0, b1) => {
+      const N = 16;
+      for(let i = 0; i < N; i++){
+        const t0 = i/N*Math.PI*2, t1 = (i + 1)/N*Math.PI*2;
+        if(!seenA((t0 + t1)/2)) continue;
+        q([P(WA + WR*Math.cos(t0), b0, WR + WR*Math.sin(t0)), P(WA + WR*Math.cos(t1), b0, WR + WR*Math.sin(t1)),
+           P(WA + WR*Math.cos(t1), b1, WR + WR*Math.sin(t1)), P(WA + WR*Math.cos(t0), b1, WR + WR*Math.sin(t0))], i % 2 ? TYRE : TYRE2);
+      }
+      const disc = (r, col, bb) => { const pts = []; for(let i = 0; i < N; i++){ const t = i/N*Math.PI*2; pts.push(P(WA + r*Math.cos(t), bb, WR + r*Math.sin(t))); } q(pts, col); };
+      disc(WR, TYRE2, b1); disc(WR*0.64, GAL[1], b1 + 0.2); disc(WR*0.5, GAL[0], b1 + 0.4); disc(WR*0.2, GAL[2], b1 + 0.8);
+    };
+    /* the mudguard: a plate arched over the tyre, its seen segments, a lip down its outer edge; on a mount to the rail at each end */
+    const FA = [0.12, 0.88], FRR = WR + 3;
+    const mounts = (sb) => { for(const t of FA){ const a = WA + FRR*Math.cos(t*Math.PI), z = WR + FRR*Math.sin(t*Math.PI);
+      if(sb < 0) bx(a - 2, a + 2, -(WB0 - 3), -40, z - 2, z, SHD[0], SHD[1], SHD[2]);
+      else bx(a - 2, a + 2, 40, WB0 - 3, z - 2, z, GAL[0], GAL[1], GAL[2]); } };
+    const fender = (b0, b1) => {
+      const N = 8;
+      for(let i = 0; i < N; i++){
+        const t0 = Math.PI*(FA[0] + (FA[1] - FA[0])*i/N), t1 = Math.PI*(FA[0] + (FA[1] - FA[0])*(i + 1)/N), tm = (t0 + t1)/2;
+        if(seenA(tm)) q([P(WA + FRR*Math.cos(t0), b0, WR + FRR*Math.sin(t0)), P(WA + FRR*Math.cos(t1), b0, WR + FRR*Math.sin(t1)),
+                         P(WA + FRR*Math.cos(t1), b1, WR + FRR*Math.sin(t1)), P(WA + FRR*Math.cos(t0), b1, WR + FRR*Math.sin(t0))], Math.cos(tm) > 0.3 ? GAL[1] : GAL[0]);
+        q([P(WA + FRR*Math.cos(t0), b1, WR + FRR*Math.sin(t0)), P(WA + FRR*Math.cos(t1), b1, WR + FRR*Math.sin(t1)),
+           P(WA + (FRR - 2.5)*Math.cos(t1), b1, WR + (FRR - 2.5)*Math.sin(t1)), P(WA + (FRR - 2.5)*Math.cos(t0), b1, WR + (FRR - 2.5)*Math.sin(t0))], GAL[2]);
       }
     };
-    /* the shadow on the paving: under the trailer and the boat on it, a little toward the camera */
-    this.quadOn(g, [P(-270, -74, 0), P(SE + 14, -74, 0), P(SE + 14, 86, 0), P(-270, 86, 0)], 0x000000, 0.14);
-    this.quadOn(g, [P(-250, -50, 0), P(SE + 6, -50, 0), P(SE + 6, 50, 0), P(-250, 50, 0)], 0x000000, 0.16);   // its own darker footprint
-    /* ---- the back: far wheel, tongue, frame, bunks, bow post ---- */
-    wheel(-64, -54, WA, WR, WR, false);
-    fender(-68, -50);
-    const bar = (b0, b1, b2, b3) => {                                                       // a drawbar leg, rail to coupler
-      q([P(-190, b0, 40), P(-190, b1, 40), P(-252, b3, 40), P(-252, b2, 40)], GAL[0]);
-      q([P(-190, b1, 40), P(-190, b1, 34), P(-252, b3, 34), P(-252, b3, 40)], GAL[1]);
+    /* ---- the shadow on the paving: the hull's (the sun is north: it falls a little south and west of it), the trailer's
+       lighter round it ---- */
+    const sy = 22, sxx = -5, hbS = F.hb, sh0 = F.Lh - hbS*2*0.85;
+    this.quadOn(g, [P(CA - 16, -12, 0), P(FR, -46, 0), P(SE + 8, -F.cb - 14, 0), P(SE + 8, F.cb + 14, 0), P(FR, 46, 0), P(CA - 16, 12, 0)], 0x000000, 0.1);
+    this.quadOn(g, [[F.Lh, -hbS], [-sh0, -hbS], [-F.Lh, 0], [-sh0, hbS], [F.Lh, hbS]].map(([a, b]) => P(a + sy, b + sxx, 0)), 0x000000, 0.2);
+    /* ---- the tongue, farthest: coupler, A-frame, the winch post on its brace with the winch, strap and bow roller ---- */
+    const legB = a => 5 + 35*(a - CA)/(FR - CA);                                             // the A-frame legs' line, coupler to rail front
+    const leg = (sb) => {
+      const p0 = [CA + 4, sb*5], p1 = [FR, sb*40], w = 3;
+      q([P(p0[0], p0[1] + sb*-w, RZ1), P(p1[0], p1[1] + sb*-w, RZ1), P(p1[0], p1[1] + sb*w, RZ1), P(p0[0], p0[1] + sb*w, RZ1)], GAL[0]);
+      q([P(p0[0], p0[1] + w, RZ1), P(p1[0], p1[1] + w, RZ1), P(p1[0], p1[1] + w, RZ0 + 1), P(p0[0], p0[1] + w, RZ0 + 1)], GAL[1]);   // its +b face (the near one's outer, the far one's inner)
     };
-    bar(-42, -34, -9, -3); bar(34, 42, 3, 9);
-    bx(-268, -250, -6, 6, 32, 44, DK[0], DK[1], DK[2]);                                     // the coupler
-    bx(-236, -230, -3, 3, 2, 34, GAL[0], GAL[1], GAL[2]);                                   // the jack's leg...
-    bx(-242, -224, -9, 9, 0, 3, DK[0], DK[1], DK[2]);                                       // ...and its foot
-    bx(-205, -195, -44, 44, 34, 42, GAL[0], GAL[1], GAL[2]);                                // the front cross member
-    for(const sb of [-1, 1]) bx(-200, SE, sb*40 - 4, sb*40 + 4, 32, 42, GAL[0], GAL[1], GAL[2]);   // the side rails
-    for(const a of kind === 'skiff' ? [-120, -40, 30, 100] : [-120, -30, 40, 110]) bx(a - 4, a + 4, -40, 40, 33, 40, GAL[0], GAL[1], GAL[2]); // the cross members
-    bx(WA - 3, WA + 3, -64, 64, WR - 3, WR + 3, DK[0], DK[1], DK[2]);                       // the axle
-    for(const sb of [-1, 1]){                                                                // the bunks, on their posts
-      for(const a of [-140, -40, 60, SE - 50]) bx(a - 3, a + 3, sb*32 - 2, sb*32 + 2, 40, 44, DK[0], DK[1], DK[2]);
-      bx(-170, SE - 30, sb*32 - 8, sb*32 + 8, 44, 49, BUNK[0], BUNK[1], BUNK[2]);
-    }
-    bx(-176, -160, -22, 22, 42, 54, GAL[0], GAL[1], GAL[2]);                                // the bow stop's frame...
-    bx(-188, -172, -4, 4, 42, 78, GAL[0], GAL[1], GAL[2]);                                  // the winch post
-    bx(-190, -170, -10, 10, 70, 80, DK[0], DK[1], DK[2]);                                   // its winch
-    /* the tail lights stand behind the outboard (nearer the eye than the frame's end): before the boat, out past its chine so they still show */
+    bx(CA - 14, CA + 4, -5, 5, RZ0 + 1, RZ1 + 3, DK[0], DK[1], DK[2]);                       // the coupler
+    bx(CA - 11, CA - 3, -3.5, 3.5, RZ1 + 3, RZ1 + 6, DK[1], DK[2], DK[2]);                    // its latch
+    leg(-1);
+    const WP = BA - 11, wb = legB(WP);
+    bx(WP - 3, WP + 3, -wb, wb, RZ0 + 2, RZ1 - 1, GAL[0], GAL[1], GAL[2]);                   // the brace the winch post stands on
+    bx(BA - 22, BA - 15, -6, 6, Z0 + 13, Z0 + 21, DK[0], DK[1], DK[2]);                      // the winch, on the post's far side...
+    bx(BA - 20, BA - 17, 6, 9, Z0 + 15, Z0 + 18, DK[0], DK[1], DK[2]);                       // ...its crank
+    bx(WP - 3, WP + 3, -2.5, 2.5, RZ1 - 1, Z0 + 22, GAL[0], GAL[1], GAL[2]);                 // the winch post
+    q([P(BA - 15, -1.2, Z0 + 19), P(BA - 1, -1.2, Z0 + 13), P(BA - 1, 1.2, Z0 + 13), P(BA - 15, 1.2, Z0 + 19)], 0x2f5f8e);   // the strap to the bow eye
+    bx(WP + 3, BA - 3, -1.5, 1.5, Z0 + 10, Z0 + 12, GAL[1], GAL[1], GAL[2]);                // the roller's arm...
+    bx(BA - 4, BA, -6, 6, Z0 + 8, Z0 + 15, 0x2a2e33, 0x23272b, 0x1b1e21);                    // ...and the bow roller, on the stem
+    /* ---- the far wheel and its mudguard, the axle, the far rail ---- */
+    wheel(-WB1, -WB0);
+    mounts(-1);
+    fender(-(WB1 + 2), -(WB0 - 3));
+    bx(WA - 2.5, WA + 2.5, -WB1, WB1, WR - 2.5, WR + 2.5, DK[0], DK[1], DK[2]);              // the axle
+    bx(FR, SE, -44, -36, RZ0, RZ1, SHD[0], SHD[1], SHD[2]);                                   // the far rail (in the hull's shade aft of the bow)
+    /* ---- cross members, the bunks on their brackets, the near rail ---- */
+    bx(FR - 4, FR + 4, -44, 44, RZ0 + 1, RZ1 - 1, GAL[0], GAL[1], GAL[2]);                   // the front cross member
+    const xs = kind === 'skiff' ? [-60, 0, 60] : [-90, -20, 50, 120];
+    for(const a of xs) bx(a - 3, a + 3, -40, 40, RZ0 + 1, RZ1 - 1, SHD[0], SHD[1], SHD[2]);
+    bx(SE - 5, SE, -(F.cb + 12), F.cb + 12, RZ0 + 1, RZ1 - 1, SHD[0], SHD[1], SHD[2]);       // the light bar, under the transom
     for(const sb of [-1, 1]){
-      bx(SE - 2, SE + 3, sb*47 - 7, sb*47 + 7, 33, 41, 0xd8302f, 0xb42726, 0x8f1f1e);               // the tail lights
-      bx(SE - 2, SE + 3, sb*47 - 3, sb*47 + 3, 41, 44, 0xe8e2d4, 0xd0c9b8, 0xb8b1a0);               // ...and a reflector
+      for(const a of xs) bx(a - 2, a + 2, sb*F.bunkB - 2, sb*F.bunkB + 2, RZ1 - 1, Z0 - 5, DK[0], DK[1], DK[2]);   // the bunk brackets
+      bx(F.bunkF, F.bunkA, sb*F.bunkB - 4, sb*F.bunkB + 4, Z0 - 5, Z0, BUNK[0], BUNK[1], BUNK[2]);                // the bunk: its top is the keel's
     }
-    /* ---- the boat, bow north, lowered onto the bunks ---- */
-    /* at the fleet's size: L in world units, and no `side` -- not afloat */
-    const bt = { kind, L: (kind === 'skiff' ? 300 : 400)*BOAT_SC, hull: ['#3d6a4f', '#2f5f6e', '#7a2f2c', '#1f3a4d'][Math.floor(rr()*4)],
+    for(const sb of [-1, 1]) bx(F.bunkF - 4, F.bunkF + 4, sb*(F.bunkB - 2), sb*(F.bunkB + 2), RZ1 - 1, Z0 - 5, DK[0], DK[1], DK[2]);
+    bx(FR, SE, 36, 44, RZ0, RZ1, SHD[0], SHD[1], SHD[2]);                                     // the near rail
+    leg(1);
+    { const jb = legB(CA + 16) + 6;                                                          // the jack, on the near leg: a slim tube, its crank, a small foot
+      bx(CA + 12, CA + 20, jb - 4, jb + 4, 0, 2, DK[1], DK[1], DK[2]);
+      bx(CA + 14.5, CA + 17.5, jb - 1.5, jb + 1.5, 2, RZ1 + 9, GAL[0], GAL[1], GAL[2]);
+      bx(CA + 15.5, CA + 16.5, jb - 1, jb + 5, RZ1 + 8, RZ1 + 9.5, GAL[1], GAL[1], GAL[2]); }
+    mounts(1);
+    bx(SE - 5, SE + 1, -(F.cb + 12), -(F.cb + 3), RZ1 - 1, RZ1 + 5, 0xd8302f, 0xb42726, 0x8f1f1e);   // the far tail light
+    /* ---- the boat, bow north, its keel on the bunks and its stem on the roller ---- */
+    const bt = { kind, L: F.Lh*2*BOAT_SC, trailer: true, hull: ['#3d6a4f', '#2f5f6e', '#7a2f2c', '#1f3a4d'][Math.floor(rr()*4)],
                  trim: ['#1f3a4d', '#2f7f86', '#b8423a', '#c9a043'][Math.floor(rr()*4)] };
     const sh = LIB.get('Harbor Boat');
     if(sh) sh._boat = bt;
-    try { LIB.draw('Harbor Boat', g, (a, b, h) => this.W(x + b, y - a, h + 49*TS), null, this.K*BOAT_SC, null, true); }   // bow north, with the tongue
+    try { LIB.draw('Harbor Boat', g, (a, b, h) => this.W(x + b, y - a, h + Z0*TS), null, this.K*BOAT_SC, null, true); }   // bow north, with the tongue
     finally { if(sh) sh._boat = null; }
-    /* ---- the front: the camera-side wheel and mudguard, the tail lights ---- */
-    fender(50, 68);
-    wheel(54, 64, WA, WR, WR, true);
+    /* ---- the near side, over the hull's foot: the wheel, its mudguard, the tail light ---- */
+    wheel(WB0, WB1);
+    fender(WB0 - 3, WB1 + 2);
+    bx(SE - 5, SE + 1, F.cb + 3, F.cb + 12, RZ1 - 1, RZ1 + 5, 0xd8302f, 0xb42726, 0x8f1f1e);       // the near tail light
+    bx(SE - 5, SE + 1, F.cb + 3, F.cb + 6, RZ1 + 5, RZ1 + 7, 0xe8e2d4, 0xd0c9b8, 0xb8b1a0);       // ...and its plate lamp
   }
   /* the kayak rack: a timber frame and three tiers of kayaks */
   drawHarborRack(g, x, y){
