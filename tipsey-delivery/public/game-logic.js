@@ -84047,10 +84047,11 @@ function houseCanopy(fn){
 
     /* ---- THE WALL OF CUPS, down the west wall: glass shelves on a navy back, in runs ---- */
     { const A1 = 50, B0 = 110, B1 = 520, ZS = [12, 62, 112, 162], ROWS = ['gold', 'silver', 'bronze', 'gold'];
-      items.push({ a: A1/2, b: B0 - 4, z: 0, solids: [solid(0, A1, B0 - 8, B0, 214, 'trophy shelves')], draw: () => box(0, A1, B0 - 8, B0, 0, 210, woodD, shade(woodD, 0.9), shade(woodD, 0.8)) });
-      items.push({ a: A1/2, b: B1 + 4, z: 0, solids: [solid(0, A1, B1, B1 + 8, 214, 'trophy shelves')], draw: () => box(0, A1, B1, B1 + 8, 0, 210, woodD, shade(woodD, 0.9), shade(woodD, 0.8)) });
-      for(const [s0, s1, first, last] of runs(B0, B1)) items.push({ a: A1/2, b: (s0 + s1)/2, z: 0, solids: [solid(0, A1, s0, s1, 210, 'trophy shelves')], draw: () => {
-        S(0.4, s0, s1, 0, 210, shade(navyD, 1.05));                                       // its back, navy
+      /* (its top under the wall's, 208: at 214 it stood up over the west wall's cap -- Sir's queue, shelf-heights; node tools/review/shelf_heights.js) */
+      items.push({ a: A1/2, b: B0 - 4, z: 0, solids: [solid(0, A1, B0 - 8, B0, 206, 'trophy shelves')], draw: () => box(0, A1, B0 - 8, B0, 0, 202, woodD, shade(woodD, 0.9), shade(woodD, 0.8)) });
+      items.push({ a: A1/2, b: B1 + 4, z: 0, solids: [solid(0, A1, B1, B1 + 8, 206, 'trophy shelves')], draw: () => box(0, A1, B1, B1 + 8, 0, 202, woodD, shade(woodD, 0.9), shade(woodD, 0.8)) });
+      for(const [s0, s1, first, last] of runs(B0, B1)) items.push({ a: A1/2, b: (s0 + s1)/2, z: 0, solids: [solid(0, A1, s0, s1, 206, 'trophy shelves')], draw: () => {
+        S(0.4, s0, s1, 0, 202, shade(navyD, 1.05));                                       // its back, navy
         runBox(0, A1, s0, s1, 0, ZS[0] - 4, woodD, shade(woodD, 0.9), shade(woodD, 0.8), false, first, last);   // the plinth
         ZS.forEach((z, r) => {
           runBox(0, A1, s0, s1, z - 4, z, '#c9d6de', shade('#c9d6de', 0.92), shade('#c9d6de', 0.85), false, first, last);   // a glass shelf
@@ -84060,7 +84061,7 @@ function houseCanopy(fn){
             cup(24, b, z, r === 3 ? 1.25 : 1.05 + 0.1*((k + r) % 2), m);
           }
         });
-        runBox(0, A1 + 2, s0, s1, 206, 214, woodD, shade(woodD, 0.9), shade(woodD, 0.8), false, false, false);   // its top
+        runBox(0, A1 + 2, s0, s1, 198, 206, woodD, shade(woodD, 0.9), shade(woodD, 0.8), false, false, false);   // its top
       }}); }
 
     /* ---- THE WINDOWS' CUPS, inside the shop's two windows: stepped glass stands of cups, as the street sees them ---- */
@@ -84327,11 +84328,11 @@ function houseCanopy(fn){
          ladder is missing from the interior scene", "let's see the lid", "why don't the tops of the ladders match" */
       /* (shut: the ladder on up the shaft to it -- behind him -- and the curb with the lid down on it, which he climbs up under: hatchNear,
          drawn again over him (drawFleetAvatar) -- Sir, 2026-11-14, "Gideon shouldn't be painting over it") */
-      items.push({ a: (L0 + L1)/2, b: 55, z: 0, when: () => !(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {   // (b 55, its order key: after the north wall's piece east of it, whose cap had painted across the rails above it -- Sir, 2026-11-14 -- and still before him climbing it, b + 60)
+      items.push({ a: (L0 + L1)/2, b: 55, z: 0, overRoof: true, when: () => !(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {   // (b 55, its order key: after the north wall's piece east of it, whose cap had painted across the rails above it -- Sir, 2026-11-14 -- and still before him climbing it, b + 60)
         const ZR = BBR.Z;
         for(let z = 14 + 16*Math.ceil((H - 8 - 14)/16); z < ZR - 2; z += 16) tube(L0, 5, z, L1, 5, z, 1.5, railD);
         for(const x of [L0, L1]) box(x - 2.2, x + 2.2, 2, 8, H - 4, ZR, rail, rail, railD); } });
-      items.push({ a: (L0 + L1)/2, b: 58, z: 0, hatchNear: true, when: () => !(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {   /* (b 58: after the rails up the shaft, b 55, which end in it -- Sir, 2026-11-14, "now it's drawing over the hatch") */         // (shut: the curb, the lid down on it -- as the roof has it shut)
+      items.push({ a: (L0 + L1)/2, b: 58, z: 0, overRoof: true, hatchNear: true, when: () => !(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {   /* (b 58: after the rails up the shaft, b 55, which end in it -- Sir, 2026-11-14, "now it's drawing over the hatch") */         // (shut: the curb, the lid down on it -- as the roof has it shut)
         const ZR = BBR.Z, DB = -20 + BBR.HS, CH = 18, A0 = 96, A1 = 174, B0 = 14 + DB, B1 = 72 + DB, TH = 8, Z = ZR + CH, inA1 = A1 - TH, inB1 = B1 - TH, inB0 = B0 + TH, inA0 = A0 + TH;
         const q4 = (pts, c) => poly(pts.map(p => P(p[0], p[1], p[2])), c);
         q4([[A0, B0, Z], [A1, B0, Z], [A1, B1, Z], [A0, B1, Z]], '#c3c9cd');
@@ -84340,7 +84341,7 @@ function houseCanopy(fn){
         box(98, 172, B0 + 2, B1 - 2, Z, Z + 3, '#5f6b76', '#4d5862', '#3a434b');
         T(110, 160, B0 + 14, B1 - 14, Z + 3.1, '#6a7782');
         box(130, 140, B1 - 12, B1 - 9, Z + 3, Z + 5, steelD, steelS, steelS); } });
-      items.push({ a: (L0 + L1)/2, b: 10, z: 0, when: () => !!(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {
+      items.push({ a: (L0 + L1)/2, b: 10, z: 0, overRoof: true, when: () => !!(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {
         const ZR = BBR.Z, DB = -20 + BBR.HS, CH = 18, A0 = 96, A1 = 174, B0 = 14 + DB, B1 = 72 + DB, TH = 8, LB = 5, LT = ZR + 84;   // (ZR: the roof's true height, so the climb runs on without a jump into the roof's room)
         const inA0 = A0 + TH, inA1 = A1 - TH, inB0 = B0 + TH, inB1 = B1 - TH, Z = ZR + CH;
         const q4 = (pts, c) => poly(pts.map(p => P(p[0], p[1], p[2])), c);
@@ -84359,7 +84360,7 @@ function houseCanopy(fn){
         for(const x of [L0, L1]){ box(x - 2.2, x + 2.2, LB - 3, LB + 3, H - 4, LT, rail, rail, railD); box(x - 2.2, x + 2.2, LB - 3, LB + 9, LT - 5, LT, rail, rail, railD); }
       } });
       /* the near walls, their own piece sorted after him (b 60): he climbs up into the hatch behind them */
-      items.push({ a: (L0 + L1)/2, b: 60, z: 0, hatchNear: true, when: () => !!(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {
+      items.push({ a: (L0 + L1)/2, b: 60, z: 0, overRoof: true, hatchNear: true, when: () => !!(typeof MS !== 'undefined' && MS.hatchOpen), draw: () => {
         const ZR = BBR.Z, DB = -20 + BBR.HS, CH = 18, A0 = 96, A1 = 174, B0 = 14 + DB, B1 = 72 + DB, TH = 8, inA1 = A1 - TH, inB0 = B0 + TH, inB1 = B1 - TH, Z = ZR + CH;
         const q4 = (pts, c) => poly(pts.map(p => P(p[0], p[1], p[2])), c), cT = '#c3c9cd', cS = '#a3abb1', cE = '#7f878e';
         q4([[inA1, inB0, Z], [A1, inB0, Z], [A1, inB1, Z], [inA1, inB1, Z]], cT);
@@ -95429,12 +95430,13 @@ function houseCanopy(fn){
       box(602, 630, 986, 990, 0, 38, '#2e6a3a', '#2e6a3a', '#1e4a2a');
       tube(616, 990, 22, 616, 1010, 22, 11, '#3e8a4a'); for(let b = 992; b < 1010; b += 3) tube(616, b, 22, 616, b + 1.2, 22, 11.4, '#2e6a3a');
       box(602, 630, 1010, 1014, 0, 38, '#2e6a3a', '#2e6a3a', '#1e4a2a'); faceCircle(616, 1014.2, 22, 3, '#1e4a2a', null, 0); } });
-    items.push({ a: 545, b: 60, z: 0, solids: [solid(530, 560, 22, 42, 260, 'hoop')], draw: () => {
-      box(536, 554, 24, 40, 0, 4, '#3a3a3e', '#2a2a2e', '#222226'); box(542, 548, 28, 34, 4, 236, '#3a3a3e', '#2a2a2e', '#222226');
-      box(542, 548, 34, 50, 228, 234, '#3a3a3e', '#2a2a2e', '#222226');
-      box(511, 579, 50, 53, 214, 258, '#f4f4f2', '#f4f4f2', '#d8d8d4'); F(533, 557, 222, 238, null, '#c0303a', 1.4, 53.2); F(511, 579, 214, 258, null, '#c0303a', 1.4, 53.2);
-      for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; tube(545 + 9*Math.cos(t), 62 + 9*Math.sin(t), 224, 545 + 6*Math.cos(t), 62 + 6*Math.sin(t), 208, 0.4, '#f4f4f2'); }
-      const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(545 + 9*Math.cos(t), 62 + 9*Math.sin(t), 224)); } poly(q, null, '#e8742a', 1.6); } });
+    /* (the hoop 10 lower than it was: its board's top at 248, under the garage wall's 250 -- at 258 it stood up over the wall: shelf-heights) */
+    items.push({ a: 545, b: 60, z: 0, solids: [solid(530, 560, 22, 42, 250, 'hoop')], draw: () => {
+      box(536, 554, 24, 40, 0, 4, '#3a3a3e', '#2a2a2e', '#222226'); box(542, 548, 28, 34, 4, 226, '#3a3a3e', '#2a2a2e', '#222226');
+      box(542, 548, 34, 50, 218, 224, '#3a3a3e', '#2a2a2e', '#222226');
+      box(511, 579, 50, 53, 204, 248, '#f4f4f2', '#f4f4f2', '#d8d8d4'); F(533, 557, 212, 228, null, '#c0303a', 1.4, 53.2); F(511, 579, 204, 248, null, '#c0303a', 1.4, 53.2);
+      for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; tube(545 + 9*Math.cos(t), 62 + 9*Math.sin(t), 214, 545 + 6*Math.cos(t), 62 + 6*Math.sin(t), 198, 0.4, '#f4f4f2'); }
+      const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(545 + 9*Math.cos(t), 62 + 9*Math.sin(t), 214)); } poly(q, null, '#e8742a', 1.6); } });
     items.push({ a: 515, b: 176, z: 0, solids: [solid(470, 560, 130, 176, 64, 'bins')], draw: () => {
       for(const [a, c] of [[492, '#2e5a3a'], [538, '#2a4a7a']]){ box(a - 18, a + 18, 134, 174, 0, 56, shade(c, 1.08), c, shade(c, .78)); box(a - 20, a + 20, 132, 176, 56, 62, shade(c, 1.15), shade(c, .9), shade(c, .7)); } } });
 
@@ -137220,12 +137222,16 @@ function houseCanopy(fn){
        over it -- each tread west to east (back to front: each lower one east of the one before) on the black stringer painted on the wall; then the glass
        balustrade along its open south side (b 66..70), a pane a tread, the steel rail on their tops; the steel post at its foot, last ---- */
     { const SA0 = 1400, SA1 = 1660, GBK = 64, NS = 12, SW = (SA1 - SA0)/NS, SZ = 20, ZD = NS*SZ;
-      runPiece(items, SA0, SA1 + 10, 0, GBK + 8, ZD + 88, (s0, s1) => [solid(Math.max(SA0, s0), Math.min(SA1 + 10, s1), 0, GBK + 6, ZD, 'stair')], () => {
+      /* (the balustrade no higher than the wall it runs up to, H: at its top tread it reached 328, over the north wall's 300 -- shelf-heights.
+         The panes stop at the wall's top and the rail runs on level along it to the stairwell, RT) */
+      const RT = H - 1.4, rz = a => ZD + 88 + (108 - ZD - 88)*(a - SA0)/(SA1 - SA0), aT = ZD + 88 > RT ? SA0 + (SA1 - SA0)*(ZD + 88 - RT)/(ZD + 88 - 108) : SA0;
+      runPiece(items, SA0, SA1 + 10, 0, GBK + 8, Math.min(ZD + 88, H), (s0, s1) => [solid(Math.max(SA0, s0), Math.min(SA1 + 10, s1), 0, GBK + 6, ZD, 'stair')], () => {
         for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ;
           box(a0, a1 + 1, 0, GBK, zt - 7, zt, oakL, oak, oakD); }
         for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ;
-          F(a0, a1, zt + 2, zt + 88, 'rgba(190,220,226,.26)', null, 0, GBK + 4); poly([P(a0, GBK + 4, zt + 2), P(a0, GBK + 4, zt + 88)], null, 'rgba(160,190,196,.7)', 0.6); }
-        tube(SA0, GBK + 4, ZD + 88, SA1, GBK + 4, 20 + 88, 1.4, stl);
+          F(a0, a1, zt + 2, Math.min(zt + 88, H), 'rgba(190,220,226,.26)', null, 0, GBK + 4); poly([P(a0, GBK + 4, zt + 2), P(a0, GBK + 4, Math.min(zt + 88, H))], null, 'rgba(160,190,196,.7)', 0.6); }
+        if(aT > SA0) tube(SA0, GBK + 4, RT, aT, GBK + 4, RT, 1.4, stl);
+        tube(aT, GBK + 4, Math.min(rz(aT), RT), SA1, GBK + 4, 20 + 88, 1.4, stl);
         box(SA1 + 2, SA1 + 8, GBK + 1, GBK + 7, 0, 108, stlL, stl, stlD);
       }, { keyStart: true, pad: 3 });
     }
@@ -137793,16 +137799,18 @@ function houseCanopy(fn){
        step west to east (back to front: each lower one east of the one before), its block in tadelakt, its bejmat tread, its east riser in zellige; then the
        cedar lattice along its open south side (b 64..70), a panel a step, the cedar rail on their tops; the newel at its foot, last ---- */
     { const SA0 = 1190, SA1 = 1450, GBK = 64, NS = 12, SW = (SA1 - SA0)/NS, SZ = 20, ZD = NS*SZ;
-      runPiece(items, SA0, SA1 + 14, 0, GBK + 8, ZD + 84, (s0, s1) => [solid(Math.max(SA0, s0), Math.min(SA1 + 14, s1), 0, GBK + 7, ZD, 'stair')], () => {
+      /* (the lattice and its rail no higher than the wall they run up to, H: at the top step the rail reached 322, over the north wall's 300 --
+         shelf-heights. The lattice stops 6 under the wall's top and the rail on it, at the top) */
+      runPiece(items, SA0, SA1 + 14, 0, GBK + 8, Math.min(ZD + 84, H), (s0, s1) => [solid(Math.max(SA0, s0), Math.min(SA1 + 14, s1), 0, GBK + 7, ZD, 'stair')], () => {
         for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ, zl = k < NS - 1 ? zt - SZ : 0;
           box(a0, a1, 0, GBK, 0, zt - 3, '#f0d0b4', tad, tadD);
           box(a0, a1 + 1.5, 0, GBK, zt - 3, zt, bej[1], bej[0], bej[2]);
           for(let b = 0, j = 0; b < GBK; b += 8, j++) S(a1 + 0.05, b, b + 7.4, zl + 0.6, zt - 3.4, [zG, zW, zB, zW][(j + k) % 4]); }
-        for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ, zb = zt + 6, zh = zt + 76;
+        for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ, zb = zt + 6, zh = Math.min(zt + 76, H - 6);
           for(let a = a0 + 2; a < a1 - 1; a += 5.4) poly([P(a, GBK + 4, zb), P(a, GBK + 4, zh)], null, ced, 1.2);
           for(let z = zb + 6; z < zh; z += 10) poly([P(a0, GBK + 4, z), P(a1, GBK + 4, z)], null, ced, 1.2);
           F(a0, a1, zt, zb, cedL, null, 0, GBK + 4); }
-        for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ; box(a0, a1, GBK + 1, GBK + 7, zt + 76, zt + 82, cedL, ced, cedD); }
+        for(let k = 0; k < NS; k++){ const a0 = SA0 + k*SW, a1 = a0 + SW, zt = ZD - k*SZ, zr = Math.min(zt + 76, H - 6); box(a0, a1, GBK + 1, GBK + 7, zr, zr + 6, cedL, ced, cedD); }
         box(SA1, SA1 + 14, GBK - 2, GBK + 8, 0, 98, cedL, ced, cedD); ball(SA1 + 7, GBK + 3, 104, 6, brs, brsL);
       }, { keyStart: true, pad: 3 });
     }
@@ -164102,9 +164110,9 @@ function houseCanopy(fn){
       pc(270, 270, () => { T(90, 450, 130, 410, 1.2, C.rug[0]); T(102, 438, 142, 398, 1.3, C.rug[1]); T(130, 410, 170, 370, 1.35, C.rug[0]); });
       if(f === 11){
         /* the fireplace on the north wall, stone, its fire behind glass; a log basket */
-        runPiece(items, 196, 430, 0, 44, 200, (s0, s1) => [...sR(Math.max(s0, 196), Math.min(s1, 384), 0, 24, 128, 'fireplace'), ...(s0 <= 410 && s1 > 410 ? sC([410, 30], 14, 30, 'logs') : [])], () => { box(200, 380, 0, 18, 0, 120, stoneL, stone, stoneD); box(196, 384, 0, 24, 120, 128, stone, stoneD, shade(stoneD, 0.85));
+        runPiece(items, 196, 430, 0, 44, 196, (s0, s1) => [...sR(Math.max(s0, 196), Math.min(s1, 384), 0, 24, 128, 'fireplace'), ...(s0 <= 410 && s1 > 410 ? sC([410, 30], 14, 30, 'logs') : [])], () => { box(200, 380, 0, 18, 0, 120, stoneL, stone, stoneD); box(196, 384, 0, 24, 120, 128, stone, stoneD, shade(stoneD, 0.85));
           F(240, 340, 20, 80, '#2b2622', null, 0, 18.2); F(250, 330, 22, 46, '#e07a3a', null, 0, 18.3); F(268, 312, 24, 60, '#f2c14e', null, 0, 18.4); F(280, 300, 26, 70, '#fbe7a0', null, 0, 18.5);
-          artOn(232, 348, 150, 196, C.art, '#8f7048'); cyl(410, 30, 0, 26, 14, '#a69f91'); for(const k of [-6, 0, 6]) cyl(410 + k, 30, 26, 30, 4, '#8a6446'); }, { extra: { when: is } });
+          artOn(232, 348, 146, 192, C.art, '#8f7048'); cyl(410, 30, 0, 26, 14, '#a69f91'); for(const k of [-6, 0, 6]) cyl(410 + k, 30, 26, 30, 4, '#8a6446'); }, { extra: { when: is } });
         /* the TV on its credenza against the west wall */
         pc(22, 270, () => { box(4, 44, 200, 340, 0, 46, C.wood[0], C.wood[1], C.wood[2]); box(8, 14, 210, 330, 70, 140, '#1e2226', '#15181b', '#2b3036'); S(14.2, 214, 326, 74, 136, '#2f4a5c'); }, sR(4, 44, 200, 340, 140, 'tv'));
         /* (THE SOFA, sofaOf, at the top of the floors: built as the ballroom lounge's is (Sir, 2026-11-21: "these two sofas have alot more problems than height" -- the back hung
