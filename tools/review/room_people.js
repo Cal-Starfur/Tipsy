@@ -63,6 +63,9 @@ const FRAMES = +arg('--frames', 40), GAP = +arg('--gap', 400), AT = arg('--at', 
   const PER = +arg('--frames', spots.length > 1 ? 12 : 40);
   for(const sp of spots){
   await H.standAt(h.page, [sp.x, sp.y], Math.PI, 2);
+  /* (the garage shut: it can open over the first stand -- the robot taken off the street, ow.on false, and the room never drawn: every spot read
+     "0 people drawn", Marina General and Palmline Tower Floors) */
+  await h.page.evaluate(() => { try { if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose(); } catch(e){} });
   await h.page.waitForTimeout(2500);
   for(let f = 0; f < PER; f++){
     await h.page.waitForTimeout(GAP);
