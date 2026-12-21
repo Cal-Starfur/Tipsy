@@ -2157,6 +2157,7 @@ function shopTypeOf(name){
   /* a Maritime Mall label says what it makes itself (MALL_STORES), where
      its name would not ("Casa Marea" is the tacos) */
   try { const ms = mallStoreNamed(name); if(ms && ms.menu) return ms.menu; } catch(e){}
+  try { const lw = lmwPickupOf(name); if(lw && lw.menu) return lw.menu; } catch(e){}   // (a landmark walk-in's pickup: LMW_PICKUPS)
   const n = (name || "").toLowerCase();
   if(n.includes("taco")) return "tacos";
   if(n.includes("coffee") || n.includes("cafe")) return "coffee";
@@ -2218,6 +2219,10 @@ const SHOP_MENUS = {
   show:    [["tickets", 18, ["parcel"]], ["programmes", 12, ["book"]], ["flowers", 24, ["parcel"]]],
   garden:  [["potted palm", 26, ["parcel"]], ["seed trays", 14, ["parcel"]], ["bag of compost", 18, ["parcel"]]],
   brewery: [["growler of ale", 16, ["pint"]], ["case of cans", 30, ["parcel"]], ["four pints to go", 22, ["pint","pint"]]],
+  /* THE LANDMARK WALK-INS' PICKUPS (LMW_PICKUPS): a car park's office, a residents' lobby, a wine bar */
+  parking: [["spare key fob", 14, ["parcel"]], ["valet ticket book", 10, ["book"]], ["lost-and-found box", 16, ["parcel"]]],
+  lobby:   [["a resident's parcel", 20, ["parcel"]], ["signed lease", 18, ["parcel"]], ["building keys", 12, ["parcel"]]],
+  wine:    [["case of wine", 48, ["parcel"]], ["gift-wrapped bottle", 32, ["parcel"]], ["tasting box", 40, ["parcel"]]],
   /* TIDE POOL ELEMENTARY (its RIM_STORES line): what a school sends out */
   school:  [["art projects for the fair", 18, ["parcel"]], ["library books going back", 12, ["book","book","book"]], ["bake-sale tray", 14, ["donut","donut","croissant"]],
             ["science-fair volcano", 22, ["parcel"]], ["box of lost property", 10, ["parcel"]]],
@@ -11062,7 +11067,7 @@ function tpPickupOffers(scene){
        time something reads them (the place sheet), and the route itself
        when the rug is stopped on, as for any shop. */
     if(sh.mall || sh.extra){
-      const mat = sh.mall ? mallPickupMat(mallStoreNamed(sh.name)) : sh.house ? housePickupMat(sh) : realPickupMat(sh);   // (a home's: its mat inside)
+      const mat = sh.mall ? mallPickupMat(mallStoreNamed(sh.name)) : sh.house ? housePickupMat(sh) : sh.lmw ? lmwPickupMat(sh) : realPickupMat(sh);   // (a home's: its mat inside; a landmark walk-in's at its door: LMW_PICKUPS)
       if(!mat) continue;
       let r0;
       const built = () => {
@@ -20001,6 +20006,81 @@ const HOOD_PICKUP_MENU = {
   "Playhouse": "show", "Cinema": "show", "Chapel": "show", "Pigeon loft": "show",
   "Nursery": "garden", "Home store": "garden", "Brewery tap": "brewery", "Dispensary": "retail",
 };
+/* ==================== THE LANDMARK WALK-INS TAKE ORDERS TOO (LMW_PICKUPS) ====================
+   A walk-in built in a landmark (HOOD_BLOCK_LANDMARKS) -- not a hood shop on a block edge (hoodExtraPickups, realPickupOf), not one of the
+   rim's stores (mallPickupShops), not a home (housePickupShops) -- had no pickup at all: nothing walked its door. Once it has its room and a
+   keyholder it goes on this list, and it is a pickup like any shop: its rug straight out from its walk-in's own street door (pickupWalkinDoor),
+   on the pavement past its lot (the door's set-back to its block's edge, then T2*2.1 out, as realPickupOf's and the Cove stores'), or, for a
+   door up on a deck (Cove Grove's podium), on the deck before the door at the deck's height (`deck`: `out` from the door; the rug, the beacon
+   and the worker all at coveZ there). Its keyholder (pickupWorker: the walk-in's named crew, `keys` first) walks out of that door with the
+   order and sets it in his bin (drawPickupUnit, queued at the door: lmwPickupQueue), and back in; while they are out they are not in the room.
+   The order's route runs from a real street's frontage (`via`: the block and edge, N 0, E 1, S 2, W 3; by default the door's own block edge),
+   since a deck has no street of its own: the robot is placed by the rug and the GPS finds the way down. `icon` its beacon, `menu` what it
+   sends (SHOP_MENUS). Force one from the console:
+     PICKUP_SHOW_ALL = true; { const o = tpPickupOffers().find(o => o.shop === 'Marina Parking'); owStandUpAt(scn(), o.mat.mat.x, o.mat.mat.y, 0); }
+   (or 'Cove Grove North Tower', 'Grove Wine Bar'), and stop on the rug. */
+const LMW_PICKUPS = [
+  { place: 'Marina Parking', icon: 'key', menu: 'parking' },                                                      // Vern, out of the shack's glass pair
+  { place: 'Cove Grove North Tower', icon: 'envelope', menu: 'lobby', deck: true, out: 132, via: { i: 1, j: 7, edge: 3 } },   // Imogen, out of the west pair onto the podium (the west ramp's street)
+  { place: 'Grove Wine Bar', icon: 'bottle', menu: 'wine', deck: true, out: 132, via: { i: 0, j: 8, edge: 0 } },               // Rosalind, out onto the plaza deck (the north ramp's street)
+];
+for(const p of LMW_PICKUPS) _iconOf.set(p.place, p.icon);
+const _lmwPick = { have: new Map(), t: -1e9, done: false };
+function lmwPickupOf(name){ return name ? (LMW_PICKUPS.find(p => p.place === name) || null) : null; }
+/* how high its rug and worker stand (its deck), by name: 0 for any other shop */
+function lmwPickupZ(name){ const sh = name ? _lmwPick.have.get(name) : null; return sh ? sh.z || 0 : 0; }
+function lmwPickupShop(grid, p){
+  const d = pickupWalkinDoor(p.place); if(!d || !grid || !grid.blockByIJ) return null;
+  const k = DIRV.findIndex(v => Math.abs(v.x - (d.ox || 0)) < 0.01 && Math.abs(v.y - (d.oy || 0)) < 0.01); if(k < 0) return null;
+  const rv = DIRV[k], dv = DIRV[(k + 3) % 4], own = (k + 1) % 4;      // (out of the door, and along its face: the edge it faces is (k + 1) % 4)
+  let out = p.out || 0;
+  if(!p.deck){
+    const blk = grid.blockByIJ.get(Math.floor(d.x / BLOCK) + "," + Math.floor(d.y / BLOCK)), e = blk && blockEdgesOf(blk)[own];
+    if(!e || Math.abs(e.rv.x - rv.x) > 0.01 || Math.abs(e.rv.y - rv.y) > 0.01) return null;
+    out = Math.max(0, (e.ox - d.x)*rv.x + (e.oy - d.y)*rv.y) + T2*2.1;   // (its lot to the block's edge, then onto the pavement)
+  }
+  const x = d.x + rv.x*out, y = d.y + rv.y*out;
+  const via = p.via || { i: Math.floor(d.x / BLOCK), j: Math.floor(d.y / BLOCK), edge: own };
+  if(!grid.blockByIJ.get(via.i + "," + via.j)) return null;
+  const f = (via.edge + 2) % 4;
+  return { name: p.place, hoodIndex: Math.floor(via.i / DISTRICT_W) + Math.floor(via.j / DISTRICT_H) * DISTRICT_COLS,
+           blockI: via.i, blockJ: via.j, lmw: true, extra: true,
+           f, startNode: { i: via.i + PICKUP_START[f][0], j: via.j + PICKUP_START[f][1] },
+           pickupEdgeIdx: -1, pickupUnitIdx: -1, x, y, z: coveZ(x, y) + sierraZ(x, y),
+           door: { x: d.x, y: d.y }, dv, rv };
+}
+/* each joins the board once its door is measured (the walk-ins are laid out after the board's first build), asked at most once a second */
+function lmwPickupJoin(grid){
+  const L = _lmwPick, now = performance.now();
+  if(L.done || !grid || !_pickupShopsCache || now - L.t < 1000) return;
+  L.t = now;
+  const add = [];
+  for(const p of LMW_PICKUPS){
+    if(L.have.has(p.place)) continue;
+    let sh = null; try { sh = lmwPickupShop(grid, p); } catch(e){ sh = null; }
+    if(sh && !_pickupShopsCache.some(q => q.name === sh.name)){ L.have.set(p.place, sh); add.push(sh); }
+  }
+  if(add.length) _pickupShopsCache = _pickupShopsCache.concat(add);
+  if(L.have.size >= LMW_PICKUPS.length) L.done = true;
+}
+/* its rug, as generateRoute's for a route along its face (dv along the door's face, rv out of it), at its deck's height (z) */
+function lmwPickupMat(sh){
+  const ax = sh.x - sh.rv.x*(T2/2), ay = sh.y - sh.rv.y*(T2/2);
+  return { id: "pickup", name: "Pickup \u2014 " + sh.name, shop: sh.name, style: "rug", lane: null,
+           mat: owMatFrame(ax, ay, sh.dv, sh.rv), ax, ay, dv: sh.dv, rv: sh.rv, z: sh.z || 0 };
+}
+/* TODAY'S PICKUP IS A LANDMARK WALK-IN: its keyholder and the order, out of its own door to the bin -- the same drawPickupUnit every shop's
+   uses, at the door (its own live pair opens for them: shopDoorOpen), keyed a tile out from the door or where they are, whichever is nearer
+   the eye (as the mall's, the school's yard) */
+function lmwPickupQueue(scene, vq){
+  const r = scene.route, sh = r && r.pickupSpot && r.pickupShopName ? _lmwPick.have.get(r.pickupShopName) : null;
+  if(!sh || r.pickupHouse) return;
+  const d = sh.door, dv = sh.dv, rv = sh.rv;
+  if(Math.abs(d.x - scene.camX) + Math.abs(d.y - scene.camY) > 6000) return;
+  const qx = d.x + rv.x*T2, qy = d.y + rv.y*T2, seed = ((Math.round(qx)*7919) ^ (Math.round(qy)*104729)) >>> 0;
+  const wp = (scene.pickupWalk || 0) > 0.001 ? scene.pickupWorkerPos(d.x, d.y, dv, rv, 0) : null;
+  vq.push({ depth: wp ? Math.max(qx + qy, wp.x + wp.y) : qx + qy, fn: (g, t) => scene.drawPickupUnit(g, d.x, d.y, dv, rv, 0, seed, t, true) });
+}
 function hoodExtraPickups(grid, named){
   const have = new Set(named.map(sh => sh.name)), out = [];
   for(const h of hoodShopsOf(grid)){
@@ -20042,6 +20122,7 @@ function getPickupShops(grid){
     if(!HP.want) HP.want = HOUSE_WALKINS.filter(w => houseHome(w.name) && !HOUSE_NO_PICKUP.has(w.name)).length;
     if(HP.have.size >= HP.want) HP.done = true;
   }
+  lmwPickupJoin(grid);   // (the landmark walk-ins, each once its door is measured: LMW_PICKUPS)
   return _pickupShopsCache;
 }
 
@@ -75474,7 +75555,7 @@ function _generateRouteBody(dateStr, opts){
   /* A PICKUP FROM A HOUSE: its mat inside (housePickupMat), what the house sends, and the walk in on the par */
   const pickupHouse = todaysShop.house && !(opts && opts.challenge) ? housePickupRoute(todaysShop) : null;
   const _hpMat = pickupHouse ? housePickupMat(todaysShop) : null;
-  return stampWorldCoords({ addressMat, pickupMat: _hpMat || pickupMat, pickupHouse, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
+  return stampWorldCoords({ addressMat, pickupMat: _hpMat || (todaysShop.lmw && !(opts && opts.challenge) ? lmwPickupMat(todaysShop) : pickupMat), pickupHouse, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
            addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order: pickupHouse ? housePickupOrder(todaysShop.name, order) : order,
            parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
@@ -229889,6 +229970,7 @@ class WorldScene extends Phaser.Scene {
       }
     }
     for(const lot of visLots) this.queueExteriorLot(blockVQ, lot);
+    lmwPickupQueue(this, blockVQ);   // (today's pickup at a landmark walk-in: its keyholder out of its door -- LMW_PICKUPS)
     /* AN INTERIOR (see POCKETS), when the camera is in it */
     for(const pk of POCKETS){
       /* the mall, seen from the street's side: laid where the building stands */
@@ -231127,7 +231209,7 @@ class WorldScene extends Phaser.Scene {
     for(const mm of _liveMats){
       const _icon = mm.id === "pickup" && mm.shop ? beaconIconOf(mm.shop) : mm.id === "cone-slalom" ? "trafficcone" : mm.id === "jump-hydrant" ? "hydrant" : "flag";   // (as queueBeacon below)
       _live.set((mm.id || "") + "|" + Math.round(mm.mat.x) + "," + Math.round(mm.mat.y),
-        { mat: true, mm, x: mm.mat.x, y: mm.mat.y, icon: _icon });
+        { mat: true, mm, x: mm.mat.x, y: mm.mat.y, icon: _icon, z: mm.z || 0 });   // (z: a rug up on a deck leaves from there -- LMW_PICKUPS)
     }
     {
       const am = addrBeaconAt(this, r);   // (a flat in Palmline Tower: its lobby's doors, from the street; a shop's counter: its mat once he is in -- addrBeaconAt)
@@ -231204,16 +231286,16 @@ class WorldScene extends Phaser.Scene {
         const _mk = "mat|" + Math.round(_mm.mat.x) + "," + Math.round(_mm.mat.y);
         _mhid = this._xrayPropCache.get(_mk);
         if(_mhid === undefined){
-          _mhid = this.xrayCoverageAt(_mm.mat.x, _mm.mat.y, XRAY.propZ, this._visBlocks, this._visLots, false) > 0;
+          _mhid = this.xrayCoverageAt(_mm.mat.x, _mm.mat.y, XRAY.propZ + (_mm.z || 0), this._visBlocks, this._visLots, false) > 0;   // (up on its deck: LMW_PICKUPS)
           this._xrayPropCache.set(_mk, _mhid);
         }
       }
-      const _mz = _mm.id === "cone-slalom" ? csZ(_mm.mat.x, _mm.mat.y) : 0;   // (the Cone Slalom's rug is up on Sierra Vista's top shelf)
+      const _mz = _mm.id === "cone-slalom" ? csZ(_mm.mat.x, _mm.mat.y) : (_mm.z || 0);   // (the Cone Slalom's rug is up on Sierra Vista's top shelf; a landmark walk-in's on its deck: LMW_PICKUPS)
       hazVQ.push({ depth: _mdep,
                    fn:(gg,tt)=>{
                      const lg = layerFor(_mm.mat.x, _mm.mat.y);
                      const base = () => (_mm.id === "pickup" && _mm.shop && !_mm.house)
-                       ? this.drawPickupBay(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, _mm.shop)
+                       ? this.drawPickupBay(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, _mm.shop, false, _mz)
                        : this.drawMatAt(lg, _mm.ax, _mm.ay, _mm.dv, _mm.rv, 0, _mz, _mm.style);
                      if(!_mhid){
                        base();
@@ -231980,9 +232062,9 @@ class WorldScene extends Phaser.Scene {
             this.withAlpha(lg, k, () => {
               if(m.id === "heart") this.drawPickupBay(lg, m.ax, m.ay, m.dv, m.rv, null, true);
               else if(m.house) return;                                       // (a house's rug is its room's, gone with the pickup: queueHouseMat)
-              else if(m.id === "pickup" && m.shop) this.drawPickupBay(lg, m.ax, m.ay, m.dv, m.rv, m.shop);
+              else if(m.id === "pickup" && m.shop) this.drawPickupBay(lg, m.ax, m.ay, m.dv, m.rv, m.shop, false, m.z || 0);
               else this.drawMatAt(lg, m.ax, m.ay, m.dv, m.rv, 0, 0, m.style);
-              if(L.hl) this.drawMatHighlight(this.g, m.ax, m.ay, m.dv, m.rv, 0, 0, L.hl, tt);
+              if(L.hl) this.drawMatHighlight(this.g, m.ax, m.ay, m.dv, m.rv, 0, m.z || 0, L.hl, tt);
             });
           }});
         }
@@ -234121,7 +234203,7 @@ class WorldScene extends Phaser.Scene {
     this.pickupDoorDV = dv; this.pickupDoorRV = rv;
     this.pickupDoorUX = ox; this.pickupDoorUY = oy; this.pickupDoorCenterX = doorCenterX;
     const walkT = this.pickupWalk;
-    const dz = this.route.pickupHouse ? 0 : this.groundZ(this.route.pickupS);   // (a house's: on its room's floor)
+    const dz = this.route.pickupHouse ? 0 : this.groundZ(this.route.pickupS) + lmwPickupZ(this.route.pickupShopName);   // (a house's: on its room's floor; a landmark walk-in's: its deck, LMW_PICKUPS)
 
     /* door draws every frame regardless of worker visibility — it has
        its own idle-closed resting state (doorSwing eases back to 0
@@ -234188,10 +234270,10 @@ class WorldScene extends Phaser.Scene {
       if(!released){
         const hp = this.handWorldPos(workerX, workerY, thW, wBuild, liftT);
         const taper = 1 - liftT;
-        bagX = hp.x + rv.x*BAG_ART.holdFwd*taper; bagY = hp.y + rv.y*BAG_ART.holdFwd*taper; bagZ = hp.z - BAG_ART.holdDown*taper;
+        bagX = hp.x + rv.x*BAG_ART.holdFwd*taper; bagY = hp.y + rv.y*BAG_ART.holdFwd*taper; bagZ = hp.z + dz - BAG_ART.holdDown*taper;   // (+ dz: the ground they stand on -- a deck's, LMW_PICKUPS)
       } else {
         const hp = this.handWorldPos(workerX, workerY, thW, wBuild, 1);
-        const releasePt = { x: hp.x, y: hp.y, z: hp.z };   // full reach: zero taper — departs exactly from the hand
+        const releasePt = { x: hp.x, y: hp.y, z: hp.z + dz };   // full reach: zero taper — departs exactly from the hand (+ dz: their ground)
         const arcT = Phaser.Math.Clamp((loadFrac - LOAD_ART.holdEnd) / (LOAD_ART.dropFrac - LOAD_ART.holdEnd), 0, 1);
         const botX = this.botX, botY = this.botY;
         /* target the MOUTH, not the torso: the old endpoint (center,
@@ -253403,7 +253485,7 @@ class WorldScene extends Phaser.Scene {
       /* the worker's word as they come up to the bin with the bag, once a pickup (PICKUP_SAY): over them while they are drawn */
       if(outFrac >= 0.85 && (this.pickupWalk || 0) >= 0.5 && this._pickupSaid !== this.pickupOutAt && this.mode === "delivery" && this.route.pickupShopName && !this.route.pickupHouse){   // (a house's resident has had their word at the door)
         this._pickupSaid = this.pickupOutAt;
-        const dz = this.groundZ(this.route.pickupS);
+        const dz = this.groundZ(this.route.pickupS) + lmwPickupZ(this.route.pickupShopName);   // (up on its deck: LMW_PICKUPS)
         this.npcSay("pickupWorker", () => { const w = this._pickupWorkerAt; return w && this.time.now - w.t < 300 ? { x: w.x, y: w.y, z: dz, h: 150 } : null; },
           pickupSayLine(this.route.pickupShopName, this.route.order), 3400, pickupSayMood(this.route.pickupShopName) === 'ban' ? 'mad' : 'say');
       }
