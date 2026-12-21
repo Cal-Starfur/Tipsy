@@ -211721,7 +211721,7 @@ const SP_PLAN = {
   GATES: [{ x: 8790, y: -4700 }, { x: 8790, y: -5250 }, { x: 8790, y: -5800 }], GATE_W: 136,   // the east wall's camera points
   WALL_X: 8602,                                                 // the estate's east wall (sierraGeo().xe)
   LOOP: { x0: 4420, x1: 8740, yN: -3030, yS: -2934 },          // the patrol robots' loop along the front wall
-  PATH: { w: 144, z0: 180, legs: [[8300, -8190, 9464, -8190], [9464, -8190, 9464, -7402]] },   // (its south leg ends at the in-way's kerb, -7330: from there down it is the yard's asphalt -- Sir, 2026-12-21, "lets cover this piece")   // the concrete walk, two straight legs: out from the estate's first-terrace sidewalk (its north strip's middle) due east, then due south on the service drive's own line (x 9464) to the forecourt; level with the lawn
+  PATH: { w: 144, z0: 180, legs: [[8300, -8190, 9464, -8190], [9464, -8190, 9464, -5910]] },   // (Sir, 2026-12-21: "why did we draw over the walk way": it runs on down the post's side through the yard, laid over the asphalt, the in-way alone crossing it)   // the concrete walk, two straight legs: out from the estate's first-terrace sidewalk (its north strip's middle) due east, then due south on the service drive's own line (x 9464) to the forecourt; level with the lawn
   Z: 180,                                                     // the whole lawn (SITE) is graded to the first terrace's height, so it meets the estate's lawn level
   RAMP: { y0: -4700, y1: -5644 },                             // the service drive climbs 0 to Z between these (foot, head), so it rises onto the lawn
   HILL: { x: 10240, y: -9560, k: 5.55, gap: 230 },             // the foothill's foot east of the lawn (a slant: x grows 1 per 5.55 south); the lawn stops short of it
@@ -227265,7 +227265,9 @@ class WorldScene extends Phaser.Scene {
       /* the drive's climb: its two stone sides, the slope's concrete (joints every 160) */
       const zr = y => Z*(R0.y0 - y)/(R0.y0 - R0.y1);
       for(const x of [D.x0, D.x1]) quad([this.W(x, R0.y0, 0.9), this.W(x, R0.y1, Z), this.W(x, R0.y1, 0.9)], x === D.x0 ? STN : STE);
-      quad([this.W(D.x0, R0.y0, 0.8), this.W(D.x1, R0.y0, 0.8), this.W(D.x1, R0.y1, Z + 0.8), this.W(D.x0, R0.y1, Z + 0.8)], (this.d && this.d.road) || 0x45484f);   // (asphalt, as the yard and the in-way: Sir, 2026-12-21, one surface for the cars)
+      quad([this.W(D.x0, R0.y0, 0.8), this.W(D.x1, R0.y0, 0.8), this.W(D.x1, R0.y1, Z + 0.8), this.W(D.x0, R0.y1, Z + 0.8)], 0xcfcac0);
+      g.lineStyle(Math.max(1, K), 0xb3aea2, 1);
+      for(let y = R0.y0 - 160; y > R0.y1; y -= 160){ const a = this.W(D.x0, y, zr(y) + 0.9), b = this.W(D.x1, y, zr(y) + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     }
     /* the lawn: the estate's own green and its mown stripes (same lattice: every 520 from its west wall, 260 wide), up to the wall's
        foot, and stopping at the hill's foot (spEastEdge) */
@@ -227288,11 +227290,13 @@ class WorldScene extends Phaser.Scene {
       if(spIn(P.POST, x, y) || spIn(P.DRIVE, x, y) || spIn(P.COURT, x, y) || spIn(P.PAD, x, y) || spIn(P.INWAY, x, y) || spIn(P.YARD, x, y) || spIn(P.DOCK, x, y) || spOnPath(x, y)) continue;
       const p = this.W(x, y, Z + 0.7); if(p.x < -10 || p.y < -10 || p.x > this.vpW() + 10 || p.y > this.vpH() + 10) continue;
       g.fillStyle(sp[k + 2], 1); g.fillRect(p.x - 2*K, p.y - 0.8*K, 4*K, 1.6*K); }
-    /* the drive on the flat below its climb and atop it (asphalt, the cars' way: Sir, 2026-12-21, "this still looks dis jointed"), the forecourt on the platform: concrete in bays */
-    quad([this.W(D.x0, D.y1, 0.8), this.W(D.x1, D.y1, 0.8), this.W(D.x1, R0.y0, 0.8), this.W(D.x0, R0.y0, 0.8)], (this.d && this.d.road) || 0x45484f);
-    quad([this.W(D.x0, R0.y1, Z + 0.8), this.W(D.x1, R0.y1, Z + 0.8), this.W(D.x1, D.y0, Z + 0.8), this.W(D.x0, D.y0, Z + 0.8)], (this.d && this.d.road) || 0x45484f);
+    /* the drive on the flat below its climb, the forecourt on the platform: concrete in bays, a kerb-less joint line (the walk's own line: kept concrete -- Sir, 2026-12-21) */
+    quad([this.W(D.x0, D.y1, 0.8), this.W(D.x1, D.y1, 0.8), this.W(D.x1, R0.y0, 0.8), this.W(D.x0, R0.y0, 0.8)], 0xcfcac0);
+    quad([this.W(D.x0, R0.y1, Z + 0.8), this.W(D.x1, R0.y1, Z + 0.8), this.W(D.x1, D.y0, Z + 0.8), this.W(D.x0, D.y0, Z + 0.8)], 0xcfcac0);
     rect(P.COURT, 0xcfcac0, Z + 0.8);
     g.lineStyle(Math.max(1, K), 0xb3aea2, 1);
+    for(let y = D.y1 - 160; y > R0.y0; y -= 160){ const a = this.W(D.x0, y, 0.9), b = this.W(D.x1, y, 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
+    for(let y = R0.y1 - 160; y > D.y0; y -= 160){ const a = this.W(D.x0, y, Z + 0.9), b = this.W(D.x1, y, Z + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     for(let x = P.COURT.x0 + 184; x < P.COURT.x1; x += 184){ const a = this.W(x, P.COURT.y0, Z + 0.9), b = this.W(x, P.COURT.y1, Z + 0.9); g.lineBetween(a.x, a.y, b.x, b.y); }
     /* the walk: concrete, two straight legs, a joint every 184 along each */
     { const zz = Z + 1;
@@ -227338,6 +227342,13 @@ class WorldScene extends Phaser.Scene {
       { const D = P.DOCK, xs = [D.x0 + 5, ...P.PADS.slice(1).map((q, i) => (P.PADS[i].x + q.x)/2), D.x1 - 5], b0 = D.y0 + 30, b1 = D.y1 - 6;
         for(const x of xs) paint(x - 2, x + 2, b0, b1, 0xe8e4d8, 0.8);
         paint(xs[0] - 2, xs[xs.length - 1] + 2, b0 - 4, b0, 0xe8e4d8, 0.8); } }
+    /* THE WALK, ON OVER IT (Sir, 2026-12-21: "why did we draw over the walk way"): its south leg from the in-way's kerb down the post's side
+       to the forecourt and the drive, laid again over the yard's asphalt, joints on the walk's own 184 -- the in-way alone crosses it */
+    { const B = spPathRects()[1], IW = P.INWAY, zz = Z + 1.4, y0 = IW.y1 + 12;
+      rect({ x0: B.x0, x1: B.x1, y0, y1: B.y1 }, 0xcfcac0, zz);
+      g.lineStyle(Math.max(1, K), 0xb3aea2, 1);
+      { const a = this.W(B.x0, y0, zz + 0.05), b = this.W(B.x1, y0, zz + 0.05); g.lineBetween(a.x, a.y, b.x, b.y); }
+      for(let y = B.y0 + 184 + 144; y < B.y1; y += 184){ if(y <= y0) continue; const a = this.W(B.x0, y, zz + 0.05), b = this.W(B.x1, y, zz + 0.05); g.lineBetween(a.x, a.y, b.x, b.y); } }
   }
   /* THE KART WORKS' YARD (KW_YARD): its pieces, each still one through the building cache at its own depth
      (queueFramePieces, as a landmark's: the test chute, the kart bays, the plywood store, the tables), its barn's lamp at
