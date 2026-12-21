@@ -34432,6 +34432,100 @@ walkinStaff('Seaglass Coffee Interior', [
     posts: [[100, 66, Math.PI/2, 9000, true], [172, 66, Math.PI/2, 6000, true], [120, 48, -Math.PI/2, 4000, true]] },
 ]);
 walkinLife('Seaglass Coffee Interior', { keep: [[225, 325, 0, 330]], looks: [] });
+/* ==================== Cove Grove North Tower walk-in (wk-cove-north; the room: the LIB entry 'Cove Grove North Tower Lobby') ====================
+   The north tower's lobby (Sir, 2026-12-11: "every building in play"), on the podium's face of the tower (its south face, y 24112) between the
+   florist and the pharmacy (COVE_PLAZA_SHOPS' lobby span, x 4472..4912), up on the podium (COVE.H: 45 in the world -- a room up on a shelf, rise).
+   An hl landmark as Seaglass Coffee's (CVC_IN): the cell 'Cove Grove North Tower', its frame a = x - 3128, b = 21896 - y (north +). The room
+   is the lobby's span less the walls' 30 (W22), x 4502..4882, run back into the tower 740 (y 23342..24082): 380 x 740 in the world. Its two
+   glass pairs are the lobby's own, mid -+ 80 (x 4612, 4772), the kit's (96 across, a live sliding pair set 6 back of the face, each a doorway
+   30 deep in the tower: cgnTowerSolids); the glass either side and between them shows the room (walkinThrough). The tower's nine tiles are
+   `shell` and fade round him as he goes in; the canopy over the pairs is its own piece, after the leaves.
+   In the room's own frame (a east, b south):
+     b 0..110     THE LIFT BANK (CGN_BANK): three cars in the core (a 82, 190, 298), stone piers between, the tower's name over them
+     a 58..98     THE CONCIERGE DESK (b 250..430) down the west side, Imogen behind it (a 29) facing the room
+     a 0          the directory and the mail wall (b 470..630) on the west wall
+     a 270..318   an upholstered bench on the east side (b 470..600), a palm at each end
+     a 62..158    the west pair's lane, a 222..318 the east pair's, kept clear by the doors; the open floor east of the desk (the drop) */
+const CGN = (() => {
+  const T = COVE.towers[0], sh = COVE_PLAZA_SHOPS.find(q => q.tower === 0 && q.lobby), c = COVE.cells[T.cell];
+  const ox = c.i*BLOCK, oy = c.j*BLOCK, mid = (sh.span[0] + sh.span[1])/2;
+  const R = { T, ox, oy, u0: sh.span[0], u1: sh.span[1], mid, doors: [mid - 80, mid + 80], half: 48, set: 6, deep: 30,
+    x0: sh.span[0] + 30, x1: sh.span[1] - 30, y1: T.y1 - 30, y0: T.y1 - 30 - 740, rise: COVE.H*1.5,
+    name: 'Cove Grove North Tower Lobby', lifts: [82, 190, 298], liftHalf: 44, liftDeep: 110 };
+  R.A = x => x - ox; R.B = y => oy - y;
+  /* (the doorways' floor, at the podium's height: 30 into the tower's face -- coveZ) */
+  R.porch = [sh.span[0], sh.span[1], T.y1 - R.deep - 2, T.y1 + 1];
+  return R;
+})();
+/* the north tower's solids in its cell's lab: the tower whole but at its two pairs, each a doorway 30 deep (the room's own wall) so he drives up
+   to the glass where the room takes him -- as Seaglass Coffee's (CVC_IN) */
+function cgnTowerSolids(rectLab){
+  const T = CGN.T, h = CGN.half, [p0, p1] = CGN.doors, out = [];
+  for(const r of [[T.x0, p0 - h], [p0 + h, p1 - h], [p1 + h, T.x1]]) out.push({ name: 'tower', poly: rectLab([r[0], r[1], T.y0, T.y1]), h: 600 });
+  for(const p of [p0, p1]) out.push({ name: 'tower', poly: rectLab([p - h, p + h, T.y0, T.y1 - CGN.deep]), h: 600 });
+  return out;
+}
+const CGN_IN = walkinDefine({ name: CGN.name, from: 'Cove Grove North Tower', x0: 6120000, y0: 400000,
+  rise: CGN.rise,
+  lab: [CGN.A(CGN.x0), CGN.A(CGN.x1), CGN.B(CGN.y1), CGN.B(CGN.y0)], body: [[CGN.A(CGN.T.x0), CGN.A(CGN.T.x1), CGN.B(CGN.T.y1), CGN.B(CGN.T.y0)]],
+  door: { a: CGN.A(CGN.doors[0]), b: CGN.B(CGN.T.y1 - CGN.set), half: CGN.half },
+  H: 280, out: 36, apron: 30, glass: 4,
+  /* (its way to and from the street, THE ROOM'S DAY: out of the west pair onto the walk, down it across the podium to its corner, and off along
+     the walk's west arm to the west tower, or east across the deck and down the east ramp to the street) */
+  street: { to: [0, 260], routes: [[[0, 2480], [-2200, 2480]], [[0, 2360], [1100, 2360]]] },
+  /* (seen through, W11: the two doorways and the glass either side and between them -- the shell's z in the entry's units, up from the podium) */
+  openings: (() => { const b = CGN.B(CGN.T.y1), A = CGN.A, [p0, p1] = CGN.doors, g0 = CGN.u0 + 24, g1 = CGN.u1 - 24, o = [];
+    for(const p of [p0, p1]) o.push({ lab: [[A(p - 48), b], [A(p + 48), b]], z: [0, 115] });
+    for(const [s0, s1] of [[g0, p0 - 52], [p0 + 52, p1 - 52], [p1 + 52, g1]]) o.push({ lab: [[A(s0), b], [A(s1), b]], z: [0, 150], glass: true });
+    return o; })() });
+/* ITS SECOND DOOR, the east pair: the kit's door (walkinDefine's doors[0]) is the west pair; this one the same, 160 east along the glass (as
+   Palmline Tower's lobby: PT_IN) */
+(() => { const pk = POCKETS.find(q => q.name === CGN.name), d0 = pk.doors[0], sh = CGN.doors[1] - CGN.doors[0];
+  pk.doors.push({ id: 'front-e', seamless: true, nofade: true, keep: true, glass: d0.glass, clear: d0.clear, side: 's', half: CGN.half,
+    get at(){ return d0.at + sh; }, get spawn(){ const s = d0.spawn; return [s[0] + sh, s[1]]; }, yaw: -Math.PI/2,
+    world: () => { const w = d0.world(); return w ? { x: w.x + sh, y: w.y, ox: w.ox, oy: w.oy } : undefined; },
+    out: (a, b) => { CGN_IN.view(); return CGN_IN.door ? b > CGN_IN.D + CGN_IN.out + 15 && Math.abs(a - (CGN_IN.door.at + sh)) < CGN.half + 40 : false; } });
+  /* (one knock-down and he is out, W34: the concierge sees him out first) */
+  Object.assign(pk, { ban: true, banBy: ['concierge', 'porter'], banSay: { who: 'Imogen', say: "You've knocked a resident over. Out you go, and don't come back in." } }); })();
+/* IT TAKES DELIVERIES (A DELIVERY TO A SHOP, SHOP_DROP_SHOPS; Sir, 2026-12-11: "every building in play"): the mat on its open floor east of the
+   desk (shopDropSpot), Imogen coming over from the desk to meet him */
+SHOP_DROP_SHOPS.push('Cove Grove North Tower');
+/* its people (380 x 740: a residents' lobby -- the desk staffed, the porter about, a resident or two and a courier coming and going). The
+   concierge behind the desk facing the room (east: her screen's face turned to her, W19), now and then at the mail wall; the porter by the
+   lifts and at the doors */
+const CGN_DESK_UNIFORM = { shirt: { c:0xf4f2ec, dk:0xd6d3ca }, pants: { c:0x2a3038, dk:0x1c2128 }, shoe: { c:0x1a1a1c, dk:0x101012 },
+  vest: { c:0x2f5f6a, dk:0x234650 }, shoeKind: 'dress' };                                  // the tower's teal blazer over a white shirt
+const CGN_PORTER_UNIFORM = { shirt: { c:0xe9eef0, dk:0xcdd3d6 }, pants: { c:0x2f3a46, dk:0x222a33 }, shoe: { c:0x1a1a1c, dk:0x101012 },
+  vest: { c:0x3a4a5a, dk:0x2a3642 }, cap: { c:0x2f5f6a, dk:0x234650, top:0x3a7280, badge:0xe8b54a }, shoeKind: 'dress' };   // a slate waistcoat and the tower's teal cap
+const CGN_COURIER_UNIFORM = { shirt: { c:0xd9822b, dk:0xb36a22 }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2c30, dk:0x1a1c20 },
+  cap: { c:0x2a2c30, dk:0x1a1c20, top:0x3a3e46, badge:0xd9822b }, shoeKind: 'sneaker' };   // a courier's orange polo and a dark cap (Palmline Tower's courier's)
+walkinStaff(CGN.name, [
+  { id: 'concierge', name: 'Imogen', role: 'concierge', seed: 0xc6a701, U: CGN_DESK_UNIFORM, keys: true,
+    posts: [[29, 340, 0, 9000, true], [29, 290, 0, 6000, true], [40, 560, Math.PI, 4000, false]] },
+  { id: 'porter', name: 'Teodor', role: 'porter', seed: 0xc6a712, U: CGN_PORTER_UNIFORM,
+    posts: [[150, 200, Math.PI/2, 8000, true], [190, 640, -Math.PI/2, 6000, true], [340, 170, -Math.PI/2, 5000, true]] },
+  { id: 'resident-1', role: 'resident', seed: 0xc6a723, look: 'visitor', life: 'browse' },
+  { id: 'resident-2', role: 'resident', seed: 0xc6a734, look: 'visitor', life: 'browse' },
+  { id: 'courier', role: 'courier', guest: true, seed: 0xc6a745, U: CGN_COURIER_UNIFORM, life: 'browse' },
+]);
+walkinLife(CGN.name, { keep: [[62, 158, 620, 740], [222, 318, 620, 740]], looks: [
+  { id: 'lifts', spots: [[82, 170, -Math.PI/2], [190, 170, -Math.PI/2], [298, 170, -Math.PI/2]] },
+  { id: 'mail', spots: [[40, 500, Math.PI], [40, 600, Math.PI]] },
+  { id: 'desk', spots: [[128, 300, Math.PI], [128, 390, Math.PI]] },
+] });
+/* THE LIFTS (the lift bank's, as Palmline Tower's PT_BANK): three cars up the core, 14 floors of flats over the lobby; each keeps its own trip,
+   its indicator shows it, and its doors open when it is here and he lines up with it. The floors are the residents' (no floors room): he is
+   not let into a car (its doorway solid to him: the room's lift pieces, 'Cove Grove North Tower Lobby'), and there is no CALL LIFT here (callZone). Declared once the script has run
+   (LIFT_BANKS is laid down further on) */
+let CGN_BANK = null;
+setTimeout(() => { CGN_BANK = liftBankDefine({ name: 'Cove Grove North Tower', cars: [0, 6, 0],
+  floors: [...Array(15).keys()], carFloors: () => [...Array(15).keys()],
+  rooms: [{ pk: CGN.name, A: CGN.lifts, half: CGN.liftHalf, deep: CGN.liftDeep, callZone: () => false }],
+  floorOf: s => s._inside && s._inside.name === CGN.name ? 0 : null,
+  label: n => n === 0 ? 'G' : String(n), name_: n => n === 0 ? 'Lobby' : 'Flats ' + n + '01-' + n + '06',
+  say: n => n === 0 ? "Lobby." : "Floor " + n + ".",
+  T: { base: 1200, perFloor: 240, holdMs: 6000, idleMin: 18000, idleMax: 42000 },
+  set(){ this.doors.fill(0); } }); }, 0);
 /* PALMLINE SAVINGS' SIZE (Sir, 2026-11-17: "both the interior and exterior of the build should be expanded"): lab, x1.3 to the world --
    across the alley to the garage (592: the edge's spare taken up), 560 back into the block, its rear wing 250 high (the hall's block 460) */
 const PS_WW = 592, PS_DD = 560, PS_WH = 250;
@@ -56391,6 +56485,7 @@ function coveZ(x, y){
     return Hw * Math.max(0, Math.min(1, d / COVE.RL));
   }
   for(const r of COVE.podium) if(_inR(r, x, y)) return Hw;
+  if(_inR(CGN.porch, x, y)) return Hw;                            // (the north tower lobby's doorways, 30 into its face: wk-cove-north)
   return 0;
 }
 function coveSlope(x, y, yaw){
@@ -79307,7 +79402,7 @@ function houseCanopy(fn){
     /* the solids in this cell's share */
     const solids = [];
     for(const T of towers){
-      if(!T.cvc){ solids.push({ name: 'tower', poly: rectLab([T.x0, T.x1, T.y0, T.y1]), h: 600 });
+      if(!T.cvc){ solids.push(...(T === CGN.T ? cgnTowerSolids(rectLab) : [{ name: 'tower', poly: rectLab([T.x0, T.x1, T.y0, T.y1]), h: 600 }]));   // (the north tower's lobby pairs open 30 into it: wk-cove-north)
         if(T.podium !== 'E'){ const cc = C.cells[T.cell], px = cc.i*BLOCK + 736 + 1656 - COVE_FLUSH, pe = coveFlushEnd(T, 'E'); if(pe !== null) solids.push({ name: 'shop plinth', poly: rectLab([T.x1, px, T.y0, pe]), h: 170 }); }   // (its east shops' plinth, out to the pavement: coveFlushE)
         continue; }
       /* (wk9: Seaglass Coffee is a walk-in, CVC_IN: its door, 94 across, opens 30 deep into the face -- the room's own wall -- so he drives up to the glass where the room takes him) */
@@ -79335,6 +79430,12 @@ function houseCanopy(fn){
       ...(k === 2 ? {
         see: true,
         slideDoors: [{ a: C.coffee.door - 48, w: 96, b: -(736 + 1656 - COVE_FLUSH) - 1.6 + 0.2, z0: 0, z1: 113, sense: -60, glass: 'rgba(150,190,206,.38)' }],   // (the kit door's leaves: its opening, on its plane -- the flush face's, B(PLY), out 1.6; shopDoor's 0.6 in)
+        doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2b3540'); } } : {}),
+      /* THE NORTH TOWER'S LOBBY IS A WALK-IN (wk-cove-north, CGN_IN): its two pairs, 96 across, live sliding pairs set 6 back of the face (y 24106),
+         on the podium (z0 H); the doorways and the glass beside them show the room (walkinThrough); the tower's nine tiles are `shell` and fade round him */
+      ...(k === 0 ? {
+        see: true,
+        slideDoors: CGN.doors.map(x => ({ a: A(x) - 48, w: 96, b: B(CGN.T.y1) - 1.6 + 0.2, z0: C.H, z1: C.H + 113, sense: -60, glass: 'rgba(150,190,206,.38)' })),
         doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2b3540'); } } : {}),
       draw(p){
         const H = C.H, GT = 190, FH = 80;
@@ -79419,10 +79520,30 @@ function houseCanopy(fn){
           faceQ(f, c0, c1, zl - 8, zl, shade(col, .85), AO);
           if(st.goods) faceWord(f, st.goods, c0 + 60, c1 - 60, zl - 7, zl - 1, '#f3ecdc', AO + 0.3);
         };
-        const lobby = (f, u0, u1, zb, word) => {
+        const lobby = (f, u0, u1, zb, word, cgn) => {
           if(!faceView(f, u0, u1, zb, GT, 50)) return;
           const mid = (u0 + u1)/2, g0 = u0 + 24, g1 = u1 - 24, gt = zb + 150;
           faceQ(f, u0 - 8, g0, zb, GT, stoneD, 0.6); faceQ(f, g1, u1 + 8, zb, GT, stoneD, 0.6);
+          /* THE NORTH TOWER'S LOBBY, A WALK-IN (wk-cove-north, CGN_IN): the glass either side of the pairs and between them are holes onto the room
+             (W11), its tint over them; the pairs THE KIT'S DOOR (shopDoor's glazed pair, as Seaglass Coffee's: its frame round the opening, the
+             opening a hole, the leaves the live slideDoors on its plane); the transom bar, a mullion between the pairs, the name band. The canopy
+             over the pairs is its own piece (after the leaves) */
+          if(cgn && SEE && f.pl === 'F'){
+            const ps = CGN.doors.map(x => A(x)), panes = [[g0, ps[0] - 52], [ps[0] + 52, ps[1] - 52], [ps[1] + 52, g1]];
+            for(const [h0, h1] of panes){ const [r0, r1] = clip(f, h0, h1); if(r1 > r0) HOLE([facePt(f, r0, 0.8, gt), facePt(f, r1, 0.8, gt), facePt(f, r1, 0.8, zb), facePt(f, r0, 0.8, zb)]); }
+            for(const [h0, h1] of panes) faceQ(f, h0, h1, zb, gt, 'rgba(112,134,146,.30)', 0.8);
+            faceQ(f, ps[0] - 52, ps[1] + 52, zb + 113, gt, 'rgba(112,134,146,.30)', 0.8);
+            faceQ(f, g0, g1, zb + 117, zb + 123, mull, 1.2);
+            faceQ(f, mid - 3, mid + 3, zb, gt, mull, 1.2);
+            for(const u of [(g0 + ps[0] - 52)/2, (ps[1] + 52 + g1)/2]) faceQ(f, u - 3, u + 3, zb + 123, gt, mull, 1.2);
+            for(const dm of ps) if(inClip(f, dm)){
+              const b0 = BOFF, s0 = SEE, r0 = DOOR_REC; BOFF = b0 + f.at + f.out*1.6; SEE = true; DOOR_REC = null;
+              try { shopDoor(dm, '#2b3540', '#2b3540', null, 1e9, zb, { w: 96, h: 113, pair: true }); } finally { BOFF = b0; SEE = s0; DOOR_REC = r0; }
+            }
+            faceQ(f, u0 - 8, u1 + 8, gt, GT, teal, 1.6);
+            faceWord(f, word, u0 + 20, u1 - 20, gt + 6, GT - 6, '#fbf7ee', 1.8);
+            return;
+          }
           { const [r0, r1] = clip(f, g0, g1);                                          // (the hall behind the glass, lit, seen through it: lobbyRoomPaint)
             if(r1 > r0) lobbyRoomPaint((u, d, z) => facePt(f, u, -d, zb + z), r0, r1, gt - zb, mid); }
           faceQ(f, g0, g1, zb, gt, 'rgba(112,134,146,.26)', 0.8);
@@ -79436,7 +79557,7 @@ function houseCanopy(fn){
           faceQ(f, u0 - 8, u1 + 8, gt, GT, teal, 1.6);
           faceWord(f, word, u0 + 20, u1 - 20, gt + 6, GT - 6, '#fbf7ee', 1.8);
           const c0 = u0 + 30, c1 = u1 - 30, zc = zb + 126;
-          if(inClip(f, (c0 + c1)/2)){
+          if(!cgn && inClip(f, (c0 + c1)/2)){   // (the north tower's: its own piece, after its live leaves -- wk-cove-north)
             poly([facePt(f, c0, 0, zc + 8), facePt(f, c1, 0, zc + 8), facePt(f, c1, 46, zc + 8), facePt(f, c0, 46, zc + 8)], shade(teal, 1.25));
             poly([facePt(f, c0, 46, zc + 8), facePt(f, c1, 46, zc + 8), facePt(f, c1, 46, zc), facePt(f, c0, 46, zc)], teal);
           }
@@ -79568,7 +79689,7 @@ function houseCanopy(fn){
           const zbE = T.podium === 'E' ? H : 0, zbS = T.podium === 'S' ? H : 0, seed = T.cell*1000;
           for(let c = 0; c < n; c++) for(let r = 0; r < n; r++){
             const tx0 = T.x0 + c*tw, tx1 = tx0 + tw, ty0 = T.y0 + r*th, ty1 = ty0 + th;
-            items.push({ a: A(tx1), b: B(ty0), z: 0, ...(T.cvc ? { shell: true } : {}), draw: () => {      // (shell: a walk-in's -- the west tower, CVC_IN -- fades round him as he goes in)
+            items.push({ a: A(tx1), b: B(ty0), z: 0, ...(T.cvc || T === CGN.T ? { shell: true } : {}), draw: () => {   // (and the north tower's, round its lobby: CGN_IN)      // (shell: a walk-in's -- the west tower, CVC_IN -- fades round him as he goes in)
               if(!inView(A(tx0), A(tx1), B(ty1), B(ty0), 0, CROWN + 260)) return;
               CLIPA = [A(tx0), A(tx1)]; CLIPB = [B(ty1), B(ty0)];
               /* the south face, on the south row */
@@ -79584,7 +79705,7 @@ function houseCanopy(fn){
                   } }
                 if(T.podium === 'S'){
                   for(const sh of COVE_PLAZA_SHOPS) if(C.towers[sh.tower] === T)
-                    sh.lobby ? lobby(southF, A(sh.span[0]), A(sh.span[1]), H, sh.lobby) : shopfront(southF, A(sh.span[0]), A(sh.span[1]), H, sh);
+                    sh.lobby ? lobby(southF, A(sh.span[0]), A(sh.span[1]), H, sh.lobby, T === CGN.T) : shopfront(southF, A(sh.span[0]), A(sh.span[1]), H, sh);
                 } else for(const st of COVE_STORES) if(C.towers[st.tower] === T && st.face === 'S') shopfront(coveFlushE(st) ? southP : southF, A(st.span[0]), A(st.span[1]), 0, st);
                 curtain(southF, A(T.x0), A(T.x1), TOP, T, seed + 7);
               }
@@ -79645,6 +79766,15 @@ function houseCanopy(fn){
           for(const sh of COVE_STORES) if(sh.cvc && C.towers[sh.tower] === T && sh.face === 'S'){
             const f = coveFlushE(sh) ? southP : southF;
             items.push({ a: A(sh.span[1]) - 28, b: f.at - 40, z: 0, shell: true, draw: () => awning(f, A(sh.span[0]), A(sh.span[1]), zbS, sh) });
+          }
+          /* THE NORTH TOWER LOBBY'S CANOPY, ITS OWN PIECE (wk-cove-north, CGN_IN): out over its two live pairs, so it sorts after their leaves --
+             keyed at its nearest corner (its east end, out 46), as Seaglass Coffee's awning; drawn whole. Shell: it fades with the tower round him */
+          if(T === CGN.T){ const f = southF, u0 = A(CGN.u0), u1 = A(CGN.u1), c0 = u0 + 30, c1 = u1 - 30, zc = H + 126, teal = '#2f5f6a';
+            items.push({ a: c1, b: f.at - 46, z: 0, shell: true, overDoors: true, draw: () => {
+              if(!faceView(f, c0, c1, zc, zc + 8, 46)) return;
+              poly([facePt(f, c0, 0, zc + 8), facePt(f, c1, 0, zc + 8), facePt(f, c1, 46, zc + 8), facePt(f, c0, 46, zc + 8)], shade(teal, 1.25));
+              poly([facePt(f, c0, 46, zc + 8), facePt(f, c1, 46, zc + 8), facePt(f, c1, 46, zc), facePt(f, c0, 46, zc)], teal);
+            }});
           }
         });
         /* the ramps' handrails, one down each side on posts, rising with
@@ -139607,6 +139737,124 @@ function houseCanopy(fn){
     }
 
     walkinStaffSolids(items, 'Seaglass Coffee Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE COVE GROVE NORTH TOWER'S LOBBY (wk-cove-north: the walk-in kit, an hl landmark; the plan CGN_IN) ====================
+     The residents' lobby, 380 x 740 (the lobby's span less the walls' 30, run back into the tower), its front (south, room b 740..770) the lobby's
+     glass with the two sliding pairs at a 62..158 and 222..318 (the kit's door, the street's live leaves; their lanes kept clear). The north wall
+     is the tower's core, the west the florist's party wall, both the tower's stone to the lifts' heads under plaster; the south and east cut low:
+       b 0..110     the lift bank (CGN_BANK): three steel cars at a 82, 190, 298, stone piers between, COVE GROVE on a teal band over them
+       a 58..98     the concierge desk (b 250..430), its screen's face to Imogen behind it (a 29); a vase of flowers and the bell on it
+       a 0          a framed print over the desk, the brass mail wall (b 470..630) and the directory (b 650..710) on the west wall
+       a 270..318   an upholstered bench (b 470..600) facing the room, a potted palm at each end; another by the west pair */
+  name:'Cove Grove North Tower Lobby', xh: 280, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 380, dd: 740,
+  head:'Inside Cove Grove North Tower: a stone-and-teal residents\' lobby with three lifts, a concierge desk, a mail wall and a bench',
+  tags:['interior','pocket','residential lobby','lifts','concierge','mail wall','cove grove'],
+  desc:'The north tower\'s lobby up on the podium: the tower\'s cream stone to the lifts\' heads under plaster, a polished stone floor with a teal border and a round inlay, three steel lifts in the core under the tower\'s name, a walnut concierge desk down the west side with its screen and the bell, a wall of brass mailboxes and the residents\' directory, and an upholstered bench between two palms.',
+  draw(p){
+    const pl = (typeof CGN_IN !== 'undefined' && CGN_IN) || null;
+    if(pl) pl.view();
+    const W = 380, D = 740, H = pl ? pl.H : 280, AP = pl ? pl.apron : 30, LH = 66;
+    const door = (pl && pl.door) || { side: 's', at: 110, half: 48 };
+    const DH = door.half, DPS = [door.at, door.at + 160];
+    /* (the exterior's own: the tower's stone '#e6d8bf' / '#c8b9a0' / '#f1e8d8', the lobby's teal '#2f5f6a', the mullion white '#e9eef0') */
+    const stone = '#e6d8bf', stoneD = '#c8b9a0', stoneL = '#f1e8d8', teal = '#2f5f6a', tealL = '#4a7f8a', plas = '#f3ede1', mull = '#e9eef0';
+    const steel = '#c9ced2', steelD = '#a9b0b5', steelS = '#8f969b', brass = '#c9a24a', brassD = '#a8843a', dark = '#2b3138', walnut = '#6b4a32', walnutL = '#8a6446';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+
+    /* ---- THE FLOOR: big stone slabs, 92 square, cream and a paler course, a teal border 24 in; a round inlay in the middle; a threshold at each pair (W13) ---- */
+    T(0, W, 0, D, 0, '#e8e1d2');
+    for(let b = 0, r = 0; b < D; b += 92, r++) for(let a = (r % 2 ? 92 : 0); a < W; a += 184) T(a, Math.min(W, a + 92), b, Math.min(D, b + 92), 0.2, '#efe9dc');
+    for(const [a0, a1, b0, b1] of [[24, W - 24, 24, 30], [24, W - 24, D - 30, D - 24], [24, 30, 24, D - 24], [W - 30, W - 24, 24, D - 24]]) T(a0, a1, b0, b1, 0.4, tealL);
+    for(const c of DPS){ T(c - DH, c + DH, D, D + AP, 0.3, stoneD); T(c - DH, c + DH, D - 3, D + 3, 0.7, '#a9aeb2'); T(c - DH + 8, c + DH - 8, D - 40, D - 10, 0.5, shade(teal, 0.8)); }
+    plateCircle(210, 530, 0.5, 52, tealL, null, 0); plateCircle(210, 530, 0.6, 46, '#efe9dc', null, 0); plateCircle(210, 530, 0.7, 20, teal, null, 0);
+
+    /* ---- THE WALLS (the kit's): north and west the tower's stone to the lifts' heads under plaster; the south the lobby's glass cut low, the pairs' gaps
+       in it (their leaves the street's, live: a half door from inside); the east cut low ---- */
+    walkinRoom(items, { W, D, H, LH, door,
+      gapsS: DPS.map(c => [c - DH, c + DH]),
+      winS: [[-30, W + 30, 2]],
+      paintN: () => {
+        F(-30, W + 30, 0, H, plas, null, 0, 0);
+        F(-30, W + 30, 0, 196, stone, null, 0, 0.2);                                                                 // the stone, to the lifts' heads
+        F(-30, W + 30, 196, 202, stoneL, null, 0, 0.3);
+        F(-30, W + 30, 0, 10, stoneD, null, 0, 0.4);                                                                 // the skirting
+        F(-30, W + 30, H - 14, H, stoneL, null, 0, 0.4);                                                             // the cornice
+        /* the tower's name over the lifts, on a teal band */
+        F(36, W - 36, 220, 262, teal, null, 0, 0.6); F(36, W - 36, 220, 222, tealL, null, 0, 0.7);
+        blockWordIn('COVE GROVE', 56, W - 56, 226, 256, 0.8, '#fbf7ee', null, 6);
+      },
+      paintW: () => {
+        S(0, -30, D + 30, 0, H, plas);
+        S(0.2, -30, D + 30, 0, 196, stone); S(0.3, -30, D + 30, 196, 202, stoneL);
+        S(0.4, -30, D + 30, 0, 10, stoneD); S(0.4, -30, D + 30, H - 14, H, stoneL);
+        /* a framed print over the desk */
+        S(0.5, 290, 390, 124, 182, walnut); S(0.6, 294, 386, 128, 178, '#bcd3d6'); S(0.7, 304, 376, 136, 154, tealL); S(0.7, 304, 376, 154, 170, '#e6c78a');
+        /* the mail wall: a walnut frame round rows of brass boxes */
+        S(0.5, 470, 630, 26, 186, walnut); S(0.6, 476, 624, 32, 180, walnutL);
+        for(let r = 0; r < 6; r++) for(let c = 0; c < 6; c++){ const b0 = 480 + c*24, z0 = 36 + r*24;
+          S(0.7, b0, b0 + 20, z0, z0 + 20, brass); S(0.8, b0 + 3, b0 + 17, z0 + 13, z0 + 16, brassD); }
+        /* the directory: a dark board, the residents' names in white */
+        S(0.5, 650, 710, 60, 170, walnut); S(0.6, 654, 706, 64, 166, dark);
+        for(let k = 0; k < 8; k++) S(0.7, 660, 660 + 22 + (k*11) % 22, 76 + k*11, 80 + k*11, '#e9eef0');
+        S(0.7, 660, 700, 154, 160, '#e8b54a');
+      },
+      low: [stoneL, stone, stoneD], cap: [mull, '#d8dde0', '#c3c9cc'], ftop: stoneL, frame: '#2b3540', glass: 'rgba(150,190,206,.40)' });
+
+    /* ---- THE CONCIERGE DESK (a 58..98, b 250..430, 72 high), down the west side facing the room: a walnut front with a teal band, a stone top; the
+       screen on it with its face to Imogen (west: we see its back -- its foot, the screen, the neck in front of it, W37), the bell and a vase ---- */
+    /* (in runs of ~50 along b, each keyed at its stretch's east side: Imogen behind it, west -- the long-fixture rule, W28) */
+    runPiece(items, 58, 98, 250, 430, 108, (s0, s1) => [solid(58, 98, s0, s1, 76, 'concierge desk')], () => {
+      box(58, 98, 250, 430, 0, 66, walnutL, walnut, shade(walnut, 0.8));
+      S(98.2, 254, 426, 28, 38, teal);
+      box(55, 101, 247, 433, 66, 72, stoneL, stone, stoneD);
+      box(70, 84, 330, 350, 72, 74, steelD, steelD, steelS);                                                         // the screen's foot
+      box(66, 70, 322, 358, 84, 108, dark, dark, '#1c2126');                                                         // the screen (its face west, to her)
+      box(70, 74, 337, 343, 74, 96, steelS, steelS, steelS);                                                         // its neck, in front of it
+      cyl(84, 280, 72, 76, 5, brass); ball(84, 280, 78, 2.6, brassD, brass);                                       // the bell
+      cyl(80, 404, 72, 90, 5, 'rgba(205,230,240,.6)', '#bcd3d6');                                                  // a vase of flowers
+      for(const [da, db, c] of [[0, 0, '#e07a8a'], [-4, 3, '#f3ecdc'], [4, -3, '#e8b54a'], [2, 5, '#e07a8a']]) ball(80 + da, 404 + db, 96, 4, c, shade(c, 1.15));
+    }, { alongB: true });
+
+    /* ---- THE BENCH on the east side (a 270..318, b 470..600), clear of the low east wall so it shows over it: an upholstered seat in the tower's
+       teal, tufted, on brass legs, facing the room (backless: nothing stands up on its near side) ---- */
+    items.push({ a: 294, b: 535, z: 0, solids: [solid(270, 318, 470, 600, 40, 'bench')], draw: () => {
+      for(const [la, lb] of [[274, 474], [314, 474], [274, 596], [314, 596]]) box(la - 2, la + 2, lb - 2, lb + 2, 0, 16, brass, brassD, brassD);   // its legs
+      box(270, 318, 470, 600, 16, 24, walnutL, walnut, shade(walnut, 0.8));                                        // its frame
+      box(271, 317, 471, 599, 24, 40, tealL, teal, shade(teal, 0.8));                                               // the cushion
+      for(const b of [503, 535, 567]) T(271, 317, b - 0.6, b + 0.6, 40.2, shade(tealL, 0.86));                   // its tufted seams, across its top
+      for(const b of [487, 519, 551, 583]) for(const a of [283, 305]) plateCircle(a, b, 40.3, 1.6, shade(teal, 0.7), null, 0);   // the buttons
+    }});
+
+    /* ---- PALMS in stone pots: at the bench's ends, and by the west pair (a 12..48, b 672..708) ---- */
+    for(const [ca, cb] of [[294, 445], [294, 625], [30, 690]])
+      items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'palm', c: [ca, cb], r: 18, h: 60 }], draw: () => {
+        kitPlanter(ca - 18, ca + 18, cb - 18, cb + 18, 0, 54, { kind: 'pot', mat: 'stone', col: stoneD, plant: 'palm', trunk: 150, lean: 4, frond: 48, fronds: 8, trunkR: 2.6, trunkCol: '#7a5e3e', leaf: '#4f7a4a' });   // (the shared planter, a potted palm)
+      }});
+
+    /* ---- THE LIFT BANK (CGN_BANK): three cars in the north wall's depth, stone piers between, their doors and indicators live ---- */
+    /* the bank as pieces in the room (liftBankPieces' own, for this bank): each car or its empty shaft, the lintel and indicator, each leaf its own
+       piece at its own half of the doorway (doors D12), the live parts fx kits cached by their state; the piers between, stone and solid. The car's
+       doorway is solid to him (a resident's lift), people-only inside */
+    { const nm = 'Cove Grove North Tower', room = CGN.name, d = CGN.liftDeep, h = CGN.liftHalf, A = CGN.lifts;
+    A.forEach((c, i) => {
+      items.push({ a: c, b: 0.5, z: 0, solids: [{ name: 'lift car', peopleOnly: true, poly: volRect(c - h, c + h, 0, d - 8), h: 160 },
+        { name: 'lift door', poly: volRect(c - h, c + h, d - 8, d), h: 166 }], draw: () => {},
+        fx: { kit: () => liftCarDraw(c, h, d, liftBankIn(nm, room, i)), state: () => liftBankIn(nm, room, i) ? 'h' : 'g' } });
+      items.push({ a: c, b: d - 2, z: 0, draw: () => {},
+        fx: { kit: () => liftFrontDraw(c, h, d, CGN_BANK ? CGN_BANK.label(liftBankShowsNamed(nm, i)) : 'G', stone, stoneL, stoneD), state: () => 'i' + liftBankShowsNamed(nm, i) } });
+      for(const side of [0, 1]) items.push({ a: c + (side ? h/2 : -h/2), b: d - 1, z: 0, draw: () => {},
+        fx: { kit: () => liftLeavesDraw(c, h, d, liftBankU(nm, room, i), side), state: () => { const u = liftBankU(nm, room, i); return u <= 0 ? 's' : u >= 1 ? 'o' : null; } } });
+    });
+    const ps = [[0, A[0] - h]]; for(let i = 0; i < A.length - 1; i++) ps.push([A[i] + h, A[i + 1] - h]); ps.push([A[A.length - 1] + h, W]);
+    for(const [a0, a1] of ps){ if(a1 - a0 < 0.5) continue;
+      items.push({ a: (a0 + a1)/2, b: d/2, z: 0, solids: [{ name: 'lift pier', poly: volRect(a0, a1, 0, d), h: 200 }], draw: () => box(a0, a1, 0, d, 0, 196, stoneL, stone, stoneD) }); } }
+
+    walkinStaffSolids(items, 'Cove Grove North Tower Lobby');
     depthSort(items);
   }
 },
