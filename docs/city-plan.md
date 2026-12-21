@@ -49,5 +49,9 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   shallows colour, and Harbor Road runs into the Flats' top street at its corner.
 - **The north row** (Pelican Fish Market, Palmline Tower, Maritime Mall Parking, Maritime Mall, Tide Pool Elementary): lots drawn as
   landmarks, the mall at 0.6 on the map.
+- **Tipsey Fleet Heavy Yard** (Sir, 2026-12-21): the heavy fleet hall (`FLEET_HALL_F4`, 840 x 1656, drive-through, four heavy bays)
+  takes the whole Warehouse District block plb34512,32144, between the Crate Yard and Kickstand Works. It runs the block's long way
+  beside its east street, its doors at the south-west and north ends, a concrete yard from each door to its street. The map draws the
+  hall (blue) and its yards from the game's own frame (`fleetHalls()`). It replaces the old Fuel Farm site at 8,8, which has no hall.
 
 Still open: the north hood's name.

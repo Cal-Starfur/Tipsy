@@ -50,6 +50,13 @@ const why={};
 /* Warehouse District: its deep blocks are warehouses and yards, houses only on its thin blocks */
 BL.filter(b=>b.hood==='Warehouse Dist.'&&!b.use&&deep(b)&&b.area>1.2e6).forEach((b,i)=>{if(b.type==='commercial'||i%3!==2)b.use='warehouse'});
 why['Warehouse Dist.']='warehouses and loading yards on its deep blocks; houses only on the thin ones';
+/* TIPSEY FLEET HEAVY YARD (Sir, 2026-12-21): the drive-through heavy fleet hall (FLEET_HALL_F4) takes the whole Warehouse District block
+   between the Crate Yard and Kickstand Works, plb34512,32144, its yard driven through street to street. Drawn from the game's own frame. */
+const FY=(()=>{const d=typeof FLEET_HALL_F4!=='undefined'?FLEET_HALL_F4:null;if(!d)return null;const b=BL.find(q=>inPoly(q.poly,d.plan.at[0],d.plan.at[1]));if(!b)return null;
+  const was=b.use||b.type;b.use='fleet';const H=fleetHalls().find(h=>h.id==='F4'),F=d._frame;if(!H||!F)return {b,was};
+  const hall=[[0,0],[d.W,0],[d.W,d.D],[0,d.D]].map(([a,q])=>{const w=H.toWorld(a,q);return [w.x,w.y]});
+  const yards=F.ends.map(E=>{const r=Math.max(...E.s);return [[0,E.b0],[d.W,E.b0],[d.W,E.b0+E.dir*r],[0,E.b0+E.dir*r]].map(([a,q])=>{const w=H.toWorld(a,q);return [w.x,w.y]})});
+  return {b,was,hall,yards}})();
 /* Little Harbor: blocks on the water are the waterfront -- boathouses, the fish market, chandlers */
 BL.filter(b=>b.hood==='Little Harbor'&&!b.use&&(b.wd<=500||b.poly.some(p=>Math.abs(p[0]-rxAt(p[1]))<BAS.hw+700&&p[1]>BAS.y0-300&&p[1]<BAS.y1))).forEach(b=>b.use='dock');why['Little Harbor']='an inner basin up the river and a harbour at its mouth: quays, slips, boathouses, the fish market';
 /* University: a campus of the biggest blocks round its middle, halls on a green; dorms beside it */
@@ -91,7 +98,7 @@ const pack=(use,len,lk)=>{const U=[];if(use==='shop'){const avg=T2*2.2*(lk&&lk.s
   let w0,w1,g0,g1;if(use==='house'){const k=lk?lk.h:[1,1];w0=T2*2.4*k[0];w1=T2*4.2*k[0];g0=T2*0.5*k[1];g1=T2*1.1*k[1]}else{const K=UK[use];[w0,w1]=K.w;[g0,g1]=K.g}
   let c=rng()*(g1-g0)*0.5;while(true){const w=w0+rng()*(w1-w0);if(c+w>len)break;U.push([c,w]);c+=w+g0+rng()*(g1-g0)}
   const sl=(len-(U.length?U[U.length-1][0]+U[U.length-1][1]:0))/2;return U.map(([a,w])=>[a+sl,w])};
-const WHOLE=new Set(['tall','tower','cityhall','garage','hospital','school','market','campus','mid']);
+const WHOLE=new Set(['tall','tower','cityhall','garage','hospital','school','market','campus','mid','fleet']);
 for(const b of BL){const st=stat[b.hood];if(st)st.blocks++;
   if(WHOLE.has(b.use)&&b.use!=='campus')continue;
   const lk=LOOK[b.hood];const base=b.use==='warehouse'?'warehouse':b.use==='apts'?'apts':b.use==='dorm'?'dorm':b.use==='campus'?'hall':b.type==='commercial'?'shop':'house';
@@ -232,7 +239,7 @@ const overlay=(c,T,SC,focus)=>{if(focus&&focus!=='SEA'&&focus!=='Little Harbor')
 };
 /* ---------- DRAW ---------- */
 const COL={house:'#6a9e63',shop:'#c9864f',beach:'#e8b04a',warehouse:'#7d7f86',dock:'#2a8c9c',apts:'#b5739d',hall:'#a3485a',dorm:'#c98a9a',
-  tall:'#3b2a6b',tower:'#6a55b0',mid:'#9b8fd0',cityhall:'#d4a017',garage:'#55585e',hospital:'#e04848',school:'#f08c2e',market:'#b0472c',campus:'#e9d6d9',plaza:'#c9c3e6',greenway:'#8fd0b0',luxe:'#2f4b6e'};
+  tall:'#3b2a6b',tower:'#6a55b0',mid:'#9b8fd0',cityhall:'#d4a017',garage:'#55585e',hospital:'#e04848',school:'#f08c2e',market:'#b0472c',campus:'#e9d6d9',fleet:'#c8c6bf',plaza:'#c9c3e6',greenway:'#8fd0b0',luxe:'#2f4b6e'};
 const SVC={Fire:'#d32f2f',Police:'#1e4fd8',Post:'#1a8a3a'};
 /* HIGH-END SHOPS (Sir, 2026-12-21): the block behind Pier Plaza, University's side -- its fronts all boutiques, the block a shopping lot */
 const LUXE=[];{const px=0.91*B,py=13.26*B;let bb=null,bd=1e18;for(const b of L){if(b.gone)continue;const d=inPoly(b.poly,px,py)?-1:(b.cx-px)**2+(b.cy-py)**2;if(d<bd){bd=d;bb=b}}
@@ -388,6 +395,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   for(const o of (P.overs||[])){const G=spOverGeo(o,P);c.strokeStyle='#2c2e33';c.lineWidth=G.Wd*2*SC;c.lineCap='butt';c.beginPath();for(let u=G.s0;u<=G.s1;u+=60){const q=G.C.at(u,0);const [a,bq]=T(q.x,q.y);u>G.s0?c.lineTo(a,bq):c.moveTo(a,bq)}c.stroke();c.strokeStyle='#9aa0aa';c.lineWidth=G.Wr*2*SC;c.stroke();c.lineCap='round'}
   const lw=Math.max(0.5,SC*14);
   for(const p of parks){if(focus&&p.hood!==focus)continue;poly(p.path,null,'#e9dfc4',Math.max(1,SC*70));for(const t of p.trees){const [a,q]=T(t[0],t[1]);c.fillStyle='#3f7d3a';c.beginPath();c.arc(a,q,Math.max(1.2,SC*70),0,7);c.fill()}for(const t of p.benches){const [a,q]=T(t[0],t[1]);c.fillStyle='#7a4e2a';c.fillRect(a-Math.max(1.5,SC*50),q-Math.max(1,SC*20),Math.max(3,SC*100),Math.max(2,SC*40))}}
+  if(FY&&FY.hall&&!(focus&&FY.b.hood!==focus)){for(const y of FY.yards)poly(y,'#a9a7a0','#555',lw);poly(FY.hall,'#3d6fb0','#111',lw)}
   for(const l of lots){if(focus&&l.hood!==focus)continue;poly(l.Q,'#9da1a8','#555',lw);if(l.lane){c.strokeStyle='#9da1a8';c.lineWidth=Math.max(1.5,SC*90);c.lineCap='butt';c.beginPath();c.moveTo(...T(...l.lane[0]));c.lineTo(...T(...l.lane[1]));c.stroke();c.lineCap='round'}}
   for(const o of units){if(focus&&o.hood!==focus)continue;poly(o.Q,o.svc?SVC[o.svc]:COL[o.use],'#2b2b2b',lw)}
   for(const o of corners){if(focus&&o.hood!==focus)continue;poly(o.poly,o.shop?'#8a4a22':'#2f5f2a','#111',lw)}
@@ -395,6 +403,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   const fs=focus?14:10;
   for(const o of units){if(focus&&o.hood!==focus)continue;if(o.svc)lab(o.mid[0]+o.nx*200,o.mid[1]+o.ny*200,o.svc==='Fire'?'FIRE':o.svc==='Police'?'POLICE':'POST',SVC[o.svc],fs);
     else if(o.tag){const [a,q]=T(o.mid[0]+o.nx*140,o.mid[1]+o.ny*140);c.fillStyle=o.tag==='walk'?'#ffd400':'#00c2ff';c.strokeStyle='#111';c.lineWidth=1.5;c.beginPath();if(o.tag==='walk'){for(let k=0;k<10;k++){const r=k%2?(focus?6:3.5):(focus?13:8),t=-Math.PI/2+k*Math.PI/5;c.lineTo(a+r*Math.cos(t),q+r*Math.sin(t))}}else c.arc(a,q,focus?8:5,0,7);c.closePath();c.fill();c.stroke()}}
+  if(FY&&FY.hall&&!(focus&&FY.b.hood!==focus)){const c0=cen(FY.hall),U=FLEET_HALL_F4._frame.u;lab(c0[0]-U[0]*820,c0[1]-U[1]*820,'FLEET HEAVY','#24497a',focus?14:10)}
   for(const q of svc){if(!q.b||(focus&&q.b.hood!==focus))continue;lab(q.b.cx,q.b.cy,q.k.toUpperCase(),q.k==='School'?'#b85d10':q.k==='City Hall'?'#8a6a00':'#b02020',focus?16:11)}
   for(const b of L){if(focus&&b.hood!==focus)continue;const t={garage:'P',market:'MARKET',dorm:focus?'DORMS':''}[b.use];if(t)lab(b.cx,b.cy,t,b.use==='garage'?'#333':'#7a2a14',focus?14:10)}
   {const CB=L.filter(b=>b.use==='campus'&&(!focus||b.hood===focus));if(CB.length){const x=CB.reduce((a,b)=>a+b.cx,0)/CB.length,y=CB.reduce((a,b)=>a+b.cy,0)/CB.length;lab(x,y,'CAMPUS','#7a2a14',focus?18:11)}}
@@ -402,7 +411,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   overlay(c,T,SC,focus);
   if(title){c.fillStyle='#fff';c.fillRect(0,0,W,ty);c.fillStyle='#222';c.font='bold 26px sans-serif';c.fillText(title,16,38);if(sub){c.font='18px sans-serif';c.fillText(sub,16,74)}}
   const K=[[COL.house,'House'],['#2f5f2a','Corner house'],[COL.shop,'Shop'],['#8a4a22','Corner shop'],[COL.beach,'Beach shop'],[COL.warehouse,'Warehouse'],[COL.dock,'Waterfront'],[COL.apts,'Apartments'],[COL.hall,'Campus hall'],[COL.dorm,'Dorm'],
-    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
+    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
   /* THE STRAND (the plan, as the Flats' coast row and the South Bay's): beach houses all down the west coast and along the south,
      backs to the sand, on the boardwalk; the hoods' streets dead-end short of them, a walk-street gap at each end; gaps at the pier,
      the river mouth and the harbour. Each hood's stretch has its own coastal flavour. */
@@ -500,5 +509,6 @@ for(const h of hoods){const HB=L.filter(b=>b.hood===h);const x0=Math.min(...HB.m
   const S=stat[h];const u=units.filter(q=>q.hood===h);const cnt=k=>u.filter(q=>q.use===k).length;
   const parts=[['houses',cnt('house')+(S.corner&&0)],['shops',cnt('shop')+cnt('beach')],['warehouses',cnt('warehouse')],['waterfront',cnt('dock')],['apartment buildings',cnt('apts')],['dorms',cnt('dorm')],['corner buildings',corners.filter(q=>q.hood===h).length],['shop lots',lots.filter(q=>q.hood===h).length]].filter(q=>q[1]).map(q=>q[1]+' '+q[0]).join(', ');
   summ[h]={why:why[h]||'',parts};
+  if(FY&&FY.b.hood===h)summ[h].fleet={block:FY.b.key,was:FY.was,hall:!!FY.hall};
   png['plan_'+h.replace(/[^A-Za-z]/g,'')+'.png']=draw(x0,y0,x1,y1,1800,h+': '+(why[h]||''),h,parts)}
 return JSON.stringify({png,summ,svc:svc.map(q=>q.k+' '+(q.hood||q.b.hood))});})()

@@ -4626,7 +4626,7 @@ const FLEET_BASES = [
   { id: "F1", hood: "The Flats", name: "Tipsey's charging stations", where: "DEPOT_SITES", bays: ["station", "station", "station"] },
   { id: "F2", hood: "The Flats", name: "Tipsey Fleet Boathouse", where: "Pelican Harbor's basin, the plaza's west end", bays: ["boathouse"] },
   { id: "F3", hood: "The Flats", name: "Marina Parking", where: "on its forecourt", ij: [0, 6], bays: ["road", "road", "road"] },
-  { id: "F4", hood: "The Flats", name: "Sun Deck Airfield Fuel Farm", where: "a drive-through hall across the fuel farm", ij: [8, 8], bays: ["heavy", "heavy", "heavy", "heavy"] },
+  { id: "F4", hood: "Warehouse Dist.", name: "Tipsey Fleet Heavy Yard", where: "a drive-through hall on the street plan's block between the Crate Yard and Kickstand Works (plb34512,32144: FLEET_HALL_F4)", bays: ["heavy", "heavy", "heavy", "heavy"] },
   { id: "F5", hood: "The Flats", name: "Lagoon Market Hall", where: "the yard's street corner", ij: [3, 8], bays: ["shed"] },
   /* THE FLEET HANGAR AT THE AIRFIELD (Sir, 2026-10-31: "put it at the airfield"): the rotorcraft's hall east of the
      terminal, its own gate off the street (AIR.fleet); the plane hangar (wing, P9, last of all) is to join it here */
@@ -4729,7 +4729,11 @@ function fleetPhys(){
    u along that face, n INTO the hall; lab a 0..W along u, b 0..D along n
    (b 0 the door face). Every hall here has its door on a face the camera
    sees (-n is +x or +y) and u toward the camera, so its seen side wall is
-   a = W: one rule for the draw, the sort and the cutaway.
+   a = W: one rule for the draw, the sort and the cutaway. u and n are any
+   unit pair square to each other (a hall on the street plan takes its
+   street's: FLEET_HALL_F4), so long as -n and u both come toward the eye
+   (x + y rising along them); either hand is drawn the same (the kit's
+   box asks P which faces show; the sign reads by u's screen x).
 
    Where (FLEET_HALL_DEFS), each through the geometry that owns its ground:
      F2  Pelican Harbor (harborGeo): the boathouse on the basin's north
@@ -4741,9 +4745,11 @@ function fleetPhys(){
          forecourt: the shuttle's west of the ENTER lane, door east to it;
          the robotaxi's and the pod's east of the lift tower, doors south to
          a new drive (MARINA.drives)
-     F4  the airfield's fuel farm (AIR): a drive-through hall from the
-         north fence to the south one, a drive off each street; the tanks
-         and the truck moved east of it, the fence open where it stands
+     F4  (Sir, 2026-12-21) the street plan's block in the Warehouse District
+         between the Crate Yard and Kickstand Works (FLEET_HALL_F4, its
+         frame from the block's east frontage): a drive-through hall along
+         that street, an apron and a drive off each end to the street
+         there. (It stood across the airfield's fuel farm, FLEET_HALL_DEFS_ALL)
      F5  Lagoon Market Hall's yard, its north-east corner, door east to a
          drive off the street (the yard itself is not drivable)
      F7  Sun Deck Airfield (AIR.fleet), the rotorcraft's hangar hall east of
@@ -4785,7 +4791,19 @@ const FLEET_HALL_DEFS_ALL = [
    face the block's east edge, x 2392), the one lane the delivery drone's, the hall 700 along the street and 1100 deep (the empty lot behind the shop's
    old slot); the Chandlery 37 further along stays */
 const FLEET_HALL_F8 = { id: "F8h", base: "F8", kit: "hangar", name: "Tipsey Fleet Drone Hangar", sign: "TIPSEY FLEET", o: [2392, 22632], u: [0, 1], n: [-1, 0], W: 700, D: 1100, lanes: [["dronequad", 700]] };
-const FLEET_HALL_DEFS = FLEET_BAYS_BUILT ? FLEET_HALL_DEFS_ALL.concat([FLEET_HALL_F8]) : [FLEET_HALL_F8];     // (the other depots stay off)
+/* THE HEAVY HALL, BACK (Sir, 2026-12-21: "so the heavey fleet hall should be somwhere else in the city"; "lets find a new place to put it";
+   site A): not at the airfield's fuel farm any more but on the street plan, the commercial block in the Warehouse District between the
+   Crate Yard (8,10) and Kickstand Works (plan block plb34512,32144). Sited on the plan (streets.md: SP rules, SP19): `plan.at` a point in
+   its block (plBlockAt), `plan.face` a point on the frontage it stands along -- the block's long east street -- and `plan.inset` how far in
+   from that frontage (the block's own edge, b.poly) its side wall stands. Square to that street: u out to it (the side wall the camera
+   sees), n along it, north-east, so the door face is the south-west end, toward the eye; the back doors the north-east end. Drive-through:
+   each end's lanes run out over an apron of its own on the block and a drive across the sidewalk to its street (the south-west street,
+   the north one), the kerb dropped at each mouth (fleetPlanFrame's ends, fleetPlanKerbCuts, fleetPlanYardPaint). The frame is laid from
+   the plan once the city is up (fleetHalls); with ?streets=0 there is no such block and the hall is not built. Base F4 still (the fleet
+   cards, fleetBaseOf) */
+const FLEET_HALL_F4 = { id: "F4", base: "F4", kit: "heavy", name: "Tipsey Fleet Heavy Yard", sign: "TIPSEY FLEET HEAVY", plan: { at: [34512, 32144], face: [35121, 32635], inset: 140 }, W: 840, D: 1656, lanes: ["avsemi", "avgarbage", "avdump", "avsweeper"] };
+const FLEET_PLAN_CUT_X = { ok: true, fleet: true };   // (a drive mouth's kerb cut stands in plKit's cuts beside the crossings': their X, always kept)
+const FLEET_HALL_DEFS = FLEET_BAYS_BUILT ? FLEET_HALL_DEFS_ALL.filter(d => d.id !== "F4").concat([FLEET_HALL_F8, FLEET_HALL_F4]) : [FLEET_HALL_F8, FLEET_HALL_F4];     // (the other depots stay off)
 /* THE HANGAR'S NIGHT LIGHTS (Sir's open item, 2026-10-31: "the hangar has no night lamp"): a floodlight bar over each
    door, on the lintel (the Fleet Bay kit's 'front' paints it: half width w, out from the face, z over the door's head),
    and edge lights round each apron pad (painted with the pad in the ground pass, n of them at r - inset). At night the
@@ -4796,9 +4814,111 @@ const FLEET_BAY_LAMP = { w: 34, out: 18, z0: 8, z1: 13, r: 170, padN: 8, padInse
 const FLEET_DOOR_T = new Map();
 let _fleetHalls = null;
 const _fleetHalls_n = {};   // lanes numbered across a base's halls of one kit (Marina Parking's road bays 1-3)
+/* ---- A HALL ON THE STREET PLAN (FLEET_HALL_F4): its frame from its block's own frontage, its ends' drives, their kerb mouths ---- */
+function fleetPlanGrid(){
+  const s = typeof game !== "undefined" && game.scene && game.scene.getScene && game.scene.getScene("world");
+  return s && s.route && s.route.grid && s.route.grid.plan ? s.route.grid : null;
+}
+/* the frame of a hall sited on the plan (d.plan: at, face, inset), as a fixed hall's def has it: { o, u, n } and its two ends. undefined
+   while the plan is not up yet (ask again), null when there is none (?streets=0) or the hall does not fit (a page error says so).
+   o is the door face's far corner (a 0, b 0), u out to the frontage's street, n along it, the way that turns the door face to the eye
+   (-n toward +x+y). Each end: from the door face (b0 0, or D for the back) its lanes' lines (as: a at the hall's sides and the lane
+   lines) run out along the hall (dir) to the kerb of the street ahead (planSurface: where 'kerb' begins, found to a unit) -- s each
+   line's run, kerb each line's point on the kerb's paving face */
+function fleetPlanFrame(d, P){
+  if(d._frame !== undefined) return d._frame;
+  if(typeof STREETPLAN === "undefined" || !STREETPLAN.on) return (d._frame = null);
+  if(!P){ const g = fleetPlanGrid(); P = g && g.plan; }
+  if(!P || !P._grid || !("_ind" in P)) return undefined;      // (the plan carved and its complexes marked: spCarve)
+  const S = d.plan, b = plBlockAt(P, S.at[0], S.at[1]);
+  const fail = why => { console.error("FLEET_HALL " + d.id + ": " + why); return (d._frame = null); };
+  if(!b) return fail("no plan block at " + S.at);
+  let e = null, ed = Infinity;
+  for(const f of b.fr){ const dx = S.face[0] - f.ox, dy = S.face[1] - f.oy, t = Math.max(0, Math.min(f.len, dx*f.dv.x + dy*f.dv.y));
+    const dd = Math.hypot(dx - f.dv.x*t, dy - f.dv.y*t); if(dd < ed){ ed = dd; e = f; } }
+  const u = { x: e.rv.x, y: e.rv.y }, n = e.dv.x + e.dv.y < 0 ? { x: e.dv.x, y: e.dv.y } : { x: -e.dv.x, y: -e.dv.y };
+  if(u.x + u.y <= 0) return fail("its street's side faces away from the eye");
+  const t = (S.face[0] - e.ox)*e.dv.x + (S.face[1] - e.oy)*e.dv.y, fx = e.ox + e.dv.x*t, fy = e.oy + e.dv.y*t;
+  const o = [fx - u.x*(S.inset + d.W), fy - u.y*(S.inset + d.W)];
+  o[0] -= n.x*d.D/2; o[1] -= n.y*d.D/2;
+  const at = (a, bb) => [o[0] + u.x*a + n.x*bb, o[1] + u.y*a + n.y*bb];
+  /* (its footprint inside its block and clear of every street's road, kerb and walk) */
+  for(let i = 0; i <= 14; i++) for(let j = 0; j <= 28; j++){ const [x, y] = at(d.W*i/14, d.D*j/28);
+    if(!indIn(b.poly, x, y) || planSurface(P, x, y, true)) return fail("off its block at " + Math.round(x) + "," + Math.round(y)); }
+  const as = [0, d.W*0.25, d.W*0.5, d.W*0.75, d.W], kerbAt = k => k === "kerb" || k === "road";
+  const ends = [];
+  for(const [b0, dir] of [[0, -1], [d.D, 1]]){
+    const s = as.map(a => { let lo = 0;
+      for(let r = 8; r < 1800; r += 8){ const [x, y] = at(a, b0 + dir*r);
+        if(kerbAt(planSurface(P, x, y, true))){ let hi = r; while(hi - lo > 1){ const m = (lo + hi)/2, q = at(a, b0 + dir*m); if(kerbAt(planSurface(P, q[0], q[1], true))) hi = m; else lo = m; } return lo; }
+        lo = r; }
+      return null; });
+    if(s.some(v => v == null)) return fail("an end with no street ahead");
+    ends.push({ b0, dir, as, s, kerb: as.map((a, i) => at(a, b0 + dir*s[i])) });
+  }
+  return (d._frame = { o, u: [u.x, u.y], n: [n.x, n.y], planKey: b.key, ends, at });
+}
+/* each end's mouth on its kerb (plKit's kerb lines, after the crossings' cuts): the stone dropped from the one side line's kerb point to
+   the other's, as a crossing's pad is (the flares either side, the gutter's concrete across) */
+function fleetPlanKerbCuts(P, kerbs){
+  for(const d of FLEET_HALL_DEFS){ if(!d.plan) continue; const F = fleetPlanFrame(d, P); if(!F) continue;
+    for(const E of F.ends){ const pA = E.kerb[0], pB = E.kerb[E.kerb.length - 1];
+      for(const K of kerbs){ if(Math.min(pA[0], pB[0]) < K.bb[0] - 60 || Math.max(pA[0], pB[0]) > K.bb[2] + 60 || Math.min(pA[1], pB[1]) < K.bb[1] - 60 || Math.max(pA[1], pB[1]) > K.bb[3] + 60) continue;
+        const M = K.pts.length;
+        const near = p => { let bu = 0, bd = Infinity;
+          for(let k = 0; k < M; k++){ const q0 = K.pts[k], q1 = K.pts[(k + 1) % M], dx = q1[0] - q0[0], dy = q1[1] - q0[1], l2 = dx*dx + dy*dy || 1;
+            const tt = Math.max(0, Math.min(1, ((p[0] - q0[0])*dx + (p[1] - q0[1])*dy)/l2)), dd = Math.hypot(p[0] - q0[0] - dx*tt, p[1] - q0[1] - dy*tt);
+            if(dd < bd){ bd = dd; bu = K.s[k] + (K.s[k + 1] - K.s[k])*tt; } }
+          return [bu, bd]; };
+        const [uA, dA] = near(pA), [uB, dB] = near(pB);
+        if(dA > 40 || dB > 40) continue;
+        const c0 = Math.min(uA, uB), c1 = Math.max(uA, uB);
+        if(c0 - T2 <= 0 || c1 + T2 >= K.len || c1 - c0 > K.len/2) continue;
+        /* (a crossing's pad closer than its two flares: one dropped mouth across both, as paired drives share one -- driveJoin) */
+        const by = K.cuts.find(c => c0 - 2*T2 < c.c1 && c1 + 2*T2 > c.c0);
+        if(by){ by.c0 = Math.min(by.c0, c0); by.c1 = Math.max(by.c1, c1); continue; }
+        K.cuts.push({ c0, c1, X: FLEET_PLAN_CUT_X, side: 0 });
+        K.cuts.sort((p, q) => p.c0 - q.c0); } } }
+}
+/* is (x, y) on one of the plan halls' drives or their mouths' flares (plFurniture keeps its lamps, trees and bins off them) */
+function fleetPlanOnDrive(P, x, y){
+  for(const d of FLEET_HALL_DEFS){ if(!d.plan) continue; const F = fleetPlanFrame(d, P); if(!F) continue;
+    const dx = x - F.o[0], dy = y - F.o[1], a = dx*F.u[0] + dy*F.u[1], b = dx*F.n[0] + dy*F.n[1], m = T2 + 60;
+    if(a < -m || a > d.W + m) continue;
+    for(const E of F.ends){ const r = (b - E.b0)*E.dir; if(r > -20 && r < Math.max(...E.s) + SIDEWALK_W) return true; } }
+  return false;
+}
+/* THE YARD'S GROUND (the ground pass, after the plan's blocks): each end's apron from its doors to the kerb, the hall's own concrete,
+   in strips between its lane lines (each laid through quadOn: BD4), white edge lines down its sides and a yellow lead-in line out of
+   each door. It runs over the block's yard and the sidewalk to the kerb's paving face; the kerb's mouth is plKit's (fleetPlanKerbCuts) */
+function fleetPlanYardPaint(S, g, span){
+  const grid = S.route && S.route.grid, P = grid && grid.plan; if(!P) return;
+  for(const d of FLEET_HALL_DEFS){ if(!d.plan) continue; const F = fleetPlanFrame(d, P); if(!F) continue;
+    const c = F.at(d.W/2, d.D/2); if(Math.abs(c[0] - S.camX) > span + d.D + 1800 || Math.abs(c[1] - S.camY) > span + d.D + 1800) continue;
+    const Q = (pts, col, a, z) => { const W = pts.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(W)) S.quadOn(g, W, col, a); };
+    const L = FLEET_PLAN_YARD;
+    for(const E of F.ends){ const fb = r => E.b0 + E.dir*r;
+      for(let i = 0; i < E.as.length - 1; i++) Q([F.at(E.as[i], fb(0)), F.at(E.as[i + 1], fb(0)), F.at(E.as[i + 1], fb(E.s[i + 1])), F.at(E.as[i], fb(E.s[i]))], L.slab, 1, 0.4);
+      /* its joints, across it every 368 (four of the walk's T2 slabs) */
+      for(let r = L.joint; r < Math.max(...E.s) - 20; r += L.joint){ const sA = Math.min(r, E.s[0]), sB = Math.min(r, E.s[E.s.length - 1]);
+        if(r > E.s[0] || r > E.s[E.s.length - 1]) continue;
+        Q([F.at(0, fb(sA - 1)), F.at(d.W, fb(sB - 1)), F.at(d.W, fb(sB + 1)), F.at(0, fb(sA + 1))], L.jointCol, 0.8, 0.5); }
+      /* the edge lines down its sides, short of the kerb */
+      for(const [a0, i] of [[L.edgeIn, 0], [d.W - L.edgeIn - L.edgeW, E.as.length - 1]])
+        Q([F.at(a0, fb(L.doorOff)), F.at(a0 + L.edgeW, fb(L.doorOff)), F.at(a0 + L.edgeW, fb(E.s[i] - L.kerbOff)), F.at(a0, fb(E.s[i] - L.kerbOff))], L.white, 0.9, 0.6);
+      /* each door's lead-in line */
+      const ls = fleetHalls().find(H => H.id === d.id);
+      if(ls) for(const ln of ls.lanes) Q([F.at(ln.am - L.leadW/2, fb(L.doorOff)), F.at(ln.am + L.leadW/2, fb(L.doorOff)), F.at(ln.am + L.leadW/2, fb(L.lead)), F.at(ln.am - L.leadW/2, fb(L.lead))], L.yel, 0.9, 0.6); } }
+}
+const FLEET_PLAN_YARD = { slab: 0xa9a7a0, jointCol: 0x8f8d86, white: 0xeeeae0, yel: 0xe8c34a, joint: 368, edgeIn: 10, edgeW: 10, doorOff: 20, kerbOff: 60, leadW: 10, lead: 320 };
 function fleetHalls(){
   if(_fleetHalls) return _fleetHalls;
-  _fleetHalls = FLEET_HALL_DEFS.map(d => {
+  /* (a hall on the plan takes its frame from it: until the plan is up the halls are built without it and not kept) */
+  let wait = false;
+  const defs = FLEET_HALL_DEFS.map(d => { if(!d.plan) return d; const F = fleetPlanFrame(d); if(F === undefined){ wait = true; return null; }
+    return F ? Object.assign({}, d, { o: F.o, u: F.u, n: F.n, planKey: F.planKey }) : null; }).filter(Boolean);
+  for(const k in _fleetHalls_n) delete _fleetHalls_n[k];
+  const out = defs.map(d => {
     const S = BAY_SPEC[d.kit], u = { x: d.u[0], y: d.u[1] }, n = { x: d.n[0], y: d.n[1] };
     const H = Object.assign({}, d, { S, u, n, ox: d.o[0], oy: d.o[1], lanes: [] });
     H.toWorld = (a, b) => ({ x: H.ox + u.x*a + n.x*b, y: H.oy + u.y*a + n.y*b });
@@ -4830,7 +4950,8 @@ function fleetHalls(){
     _fleetHalls_n[d.base + d.kit] = (_fleetHalls_n[d.base + d.kit] || 0) + d.lanes.length;
     return H;
   });
-  return _fleetHalls;
+  if(!wait) _fleetHalls = out;
+  return out;
 }
 function fleetBayLanes(){ return fleetHalls().flatMap(H => H.lanes); }
 function fleetBayByKey(key){ return fleetBayLanes().find(L => L.key === key) || null; }
@@ -5109,6 +5230,7 @@ function flyApronPads(){
     const p = H.toWorld(L.am, -(r + 46));
     _flyPads.push({ x: p.x, y: p.y, r, lane: L, kind: L.kind, n: L.i + 1 });
   }
+  if(!_fleetHalls){ const r = _flyPads; _flyPads = null; return r; }   // (the halls not kept yet -- a plan hall waits for the plan: nor are their pads)
   return _flyPads;
 }
 /* a pad's edge lights, round its outer band (FLEET_BAY_LAMP) */
@@ -224285,7 +224407,7 @@ class WorldScene extends Phaser.Scene {
       const cut = !!gk && Hh.lanes.some(L => L.key === gk);
       const G = (a, b, h) => { const q = Hh.toWorld(a, b); return this.W(q.x, q.y, h); };
       /* the sign's frame: a' left to right on the face (u, or against it), b' outward */
-      const flip = Hh.u.x === 0;
+      const flip = Hh.u.x - Hh.u.y < 0;   // (u runs right to left on screen: screen x is x - y. A plan hall's u is its street's, at any angle)
       const GS = (a, b, h) => { const aa = flip ? -a : a, q = Hh.toWorld(aa, -b); return this.W(q.x, q.y, h); };
       const draw = (g, part) => {
         sh._H = Hh; sh._door = dt; sh._cut = cut; sh._flip = flip;
@@ -226905,7 +227027,8 @@ class WorldScene extends Phaser.Scene {
     for(const blk of visBlocks){ this.fillBlockGround(g, blk); yield; }
     if(r.grid.plan){ const cs = cullSpan;                 // THE STREET PLAN'S BLOCKS: their ground (planBlockGround)
       for(const b of plBlocks(r.grid.plan).list){ if(b.bb[2] < this.camX - cs || b.bb[0] > this.camX + cs || b.bb[3] < this.camY - cs || b.bb[1] > this.camY + cs) continue;
-        this.planBlockGround(g, b); yield; } }
+        this.planBlockGround(g, b); yield; }
+      fleetPlanYardPaint(this, g, cs); }                  // (the fleet's heavy yard's aprons and drives, over its block and the walk: FLEET_HALL_F4)
     yield;
     this.fillParkTrail(g);                  // Veterans Memorial Park's chips, over its grass (see vetTrailOf)
     yield;
@@ -275171,6 +275294,7 @@ function plKit(P){
     X.ok = sides.size === 2;
     if(X.ok) for(const sd of [-1, 1]) ramps.push({ x: X.x + X.nx*sd*(X.w + T2), y: X.y + X.ny*sd*(X.w + T2), fx: -X.nx*sd, fy: -X.ny*sd }); }
   for(const K of kerbs) K.cuts = K.cuts.filter(c => c.X.ok && c.c0 > 0 && c.c1 < K.len);
+  fleetPlanKerbCuts(P, kerbs);   // (the fleet's heavy yard: its drives' mouths -- FLEET_HALL_F4)
   /* each street's own frame and its mid run (the junction boxes, the ring, a dead end's round off it) */
   const streets = P.edges.map((e, k) => { if(e.kind === "rim" || e.kind === "river") return null;
     const C = plCurve(e.pts), [A, B] = ends[k], w = plHalf(e);
@@ -275217,7 +275341,7 @@ function plFurniture(grid){
     const R = mulberry32((0x51a3 ^ Math.imul(li + 1, 0x9e3779b1)) >>> 0), RT = mulberry32((0x7a3e ^ Math.imul(li + 7, 0x85ebca6b)) >>> 0);
     const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
       const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
-      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y) || fleetPlanOnDrive(P, x, y)) return null;
       if(spOverIn(P, x, y, OVP_LOOK.clearSide)) return null;   // (SP17: nothing at an overpass's walls -- a lamp's arm or a tree's crown would stand in them)
       /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
       let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
@@ -275457,7 +275581,7 @@ function plFurniture(grid){
     const R = mulberry32((0x51a3 ^ Math.imul(li + 1, 0x9e3779b1)) >>> 0), RT = mulberry32((0x7a3e ^ Math.imul(li + 7, 0x85ebca6b)) >>> 0);
     const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
       const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
-      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y)) return null;
+      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y) || fleetPlanOnDrive(P, x, y)) return null;
       if(spOverIn(P, x, y, OVP_LOOK.clearSide)) return null;   // (SP17: nothing at an overpass's walls -- a lamp's arm or a tree's crown would stand in them)
       /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
       let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
