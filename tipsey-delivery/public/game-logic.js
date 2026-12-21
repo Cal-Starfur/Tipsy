@@ -54812,24 +54812,31 @@ const MOTEL_DESK_UNIFORM = { shirt: { c:0xf4f1e8, dk:0xd8d3c4 }, pants: { c:0x2c
   vest: { c:0x2f9e9a, dk:0x237774 }, shoeKind: 'dress' };                                  // a turquoise blazer over a white shirt
 const MOTEL_MAID_UNIFORM = { shirt: { c:0xe8826e, dk:0xc4664f }, pants: { c:0xe8826e, dk:0xc4664f }, shoe: { c:0xf2f0ea, dk:0xd2cfc6 },
   vest: { c:0xf6f4ee, dk:0xd8d4ca }, shoeKind: 'sneaker' };                                // a coral dress, a white apron
-/* (its interior: the LIB entry 'Sun Deck Motor Lodge Office') -- the office pavilion's room, 420 x 340, its glass door on
-   the street front; the lobby to the front, the check-in desk in the north-east corner, the back office behind a half
-   wall to the north-west. Always open: a motor lodge's desk is staffed round the clock (the place card's 0-24) */
+/* (its interior: the LIB entry 'Sun Deck Motor Lodge Office') -- BIGGER INSIDE THAN OUT (walk-in kit W31, the shop recipe; Sir, 2026-12-21:
+   "this seems like an older interior"): the office pavilion's front -- its glass door and storefront on the street front -- with the room
+   running back from it into the block, 840 x 700, over the west wing's south end and the lot's corner (what it covers is gone while he is
+   in it, the world round it dimmed). The lobby to the front, the check-in desk to the north-east, the back office behind a half wall to the
+   north-west. Always open: a motor lodge's desk is staffed round the clock (the place card's 0-24) */
 const MOTEL_IN = walkinDefine({ name: 'Sun Deck Motor Lodge Office', from: 'Sun Deck Motor Lodge', x0: 460000, y0: 400000,
-  lab: [60, 480, -600, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -262, half: 55 }, H: 195, out: 40, apron: 40, glass: 45,
+  lab: [60, 900, -960, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -262, half: 55 }, H: 195, LH: 66, out: 40, apron: 40, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, down its path to the pavement, and along it) */
   street: { to: [0, 250], routes: [[[-460, 250], [-460, 1600]], [[1400, 250], [1400, 1600]]] },
-  /* (seen through, W11: the glass door, the storefront down the street front, the picture window onto the lot) */
+  /* (seen through, W11: the glass door, the storefront down the street front, the picture window onto the lot -- clipped to the pavilion's body) */
   openings: [{ lab: [[115, -229.4], [225, -229.4]], z: [0, 100] }, { lab: [[245, -229.4], [465, -229.4]], z: [16, 104], glass: true },
              { lab: [[511.4, -300], [511.4, -560]], z: [16, 104], glass: true }] });
-/* the room's plan, its own frame (a east, b south, 420 x 340): the desk, the back office, the lobby's things */
-const MOTEL_ROOM = { W: 420, D: 340, door: 110, LH: 66,
-  desk: { s: [262, 368, 124, 150], w: [262, 288, 56, 150] },     // the counter: its south run and its west run (an L round the clerk; a way out past each end)
-  part: [0, 262, 118, 136],                                       // the back office's half wall
-  safe: [10, 58, 22, 70], mgrDesk: [104, 214, 64, 94], keys: [322, 410],
-  rack: [34, 296], chairs: [[396, 214], [396, 290]], table: [396, 252], palm: [30, 160],
-  rug: [232, 238],                                                // the welcome rug in front of the desk (the story's mat)
-  clerk: [328, 76, 2.2], mgr: [160, 40, Math.PI/2], safeAt: [86, 46, Math.PI] };
+POCKETS[POCKETS.length - 1].displace = true;   // (W31: bigger than the pavilion -- the world round it dims, no one from outside over it)
+POCKETS[POCKETS.length - 1].ghosts = ['Sun Deck Motor Lodge'];
+/* the room's plan, its own frame (a east, b south, 840 x 700; the door on the south wall at a 110): the desk, the back office, the lobby's things */
+const MOTEL_ROOM = { W: 840, D: 700, door: 110, LH: 66,
+  desk: { s: [470, 720, 200, 226], w: [470, 496, 60, 200] },     // the counter: its south run and its west run (an L round the clerk; a way out past each end)
+  part: [0, 380, 230, 248],                                       // the back office's half wall
+  safe: [10, 58, 22, 70], mgrDesk: [160, 270, 90, 120], keys: [560, 690],
+  rack: [236, 566], chairs: [[796, 500], [796, 600]], table: [796, 550], palm: [28, 664], palm2: [440, 274],
+  sofa: [330, 470, 456, 494], coffee: [350, 450, 536, 566],      // the lobby's sofa (facing the storefront) and its low table
+  side: [0, 42, 300, 440],                                        // the coffee sideboard against the west wall
+  cart: [736, 410],                                               // the luggage cart, by the desk's east end
+  rug: [595, 300],                                                // the welcome rug in front of the desk (the story's mat)
+  clerk: [600, 110, 1.9], mgr: [215, 60, Math.PI/2], safeAt: [86, 46, Math.PI] };
 /* its people (W15: one to a station): the desk clerk at the till by day, the night manager at his desk in the back
    office by night -- a shift each (the desk is never left: motelShiftNow, changed only while nobody sees the room) */
 function motelShiftNow(){
@@ -54844,14 +54851,20 @@ function motelShiftNow(){
 }
 walkinStaff('Sun Deck Motor Lodge Office', [
   { id: 'clerk', name: 'Darlene', role: 'motel desk clerk', seed: MOTOR_LODGE.look.clerk, U: MOTEL_DESK_UNIFORM, fixed: true, keys: true,
-    posts: [[328, 76, 2.2, 7000, true], [366, 40, -Math.PI/2, 3600, true], [306, 92, 2.0, 4200, true]],
+    posts: [[600, 110, 1.9, 7000, true], [626, 40, -Math.PI/2, 3600, true], [548, 130, 1.8, 4200, true]],
     away: () => motelShiftNow() !== 'day' || (typeof GETAWAY !== 'undefined' && !!GETAWAY.clerk),
     awayAt: now => (typeof gwClerkAt === 'function' ? gwClerkAt(now) : null) },
   { id: 'night-manager', name: 'Earl', role: 'motel night manager', seed: MOTOR_LODGE.look.night, U: MOTEL_DESK_UNIFORM, fixed: true,
-    posts: [[160, 40, Math.PI/2, 9000, true], [150, 46, 1.2, 5000, true]],
+    posts: [[215, 60, Math.PI/2, 9000, true], [205, 66, 1.2, 5000, true]],
     away: () => motelShiftNow() !== 'night' },
+  { id: 'guest-1', role: 'guest', seed: 0x5d4f1, look: 'visitor', life: 'browse' },
+  { id: 'guest-2', role: 'guest', seed: 0x5d4f2, look: 'visitor', life: 'browse' },
 ]);
-walkinLife('Sun Deck Motor Lodge Office', { keep: [[55, 165, 140, 340]], looks: [] });
+walkinLife('Sun Deck Motor Lodge Office', { keep: [[55, 165, 250, 700], [533, 657, 254, 346]], looks: [
+  { id: 'postcards', spots: [[236, 524, Math.PI/2], [280, 566, Math.PI]] },
+  { id: 'coffee', spots: [[78, 340, Math.PI], [78, 400, Math.PI]] },
+  { id: 'window', spots: [[230, 640, Math.PI/2], [460, 640, Math.PI/2]] },
+] });
 /* ---- OUT IN THE COURT (W15/W16, kept light: two guests and a housekeeper, culled off screen) ----
    the housekeeper pushes her cart along the north wing's gallery, stopping at a door to make up the room, and back;
    two of the wedding's guests by the pool, talking. Drawn live by motelQueue; listed in CITY_PEOPLE ('Sun Deck Motor
@@ -165274,14 +165287,16 @@ function houseCanopy(fn){
 },
 {
   /* ==================== SUN DECK MOTOR LODGE, THE OFFICE (the walk-in: MOTEL_IN, MOTEL_ROOM) ====================
-     420 x 340, world units, a east, b south; the glass door on the south wall at a 110. A 1958 lobby: terrazzo with
-     brass strips, cream walls over a turquoise band; the check-in desk in the north-east corner, an L round the clerk
-     (a way out of it at each end: to the lobby past its east end, to the back office past its north end), the key board
-     on the wall behind her; the back office behind a half wall to the north-west -- the room safes in the wall, a floor
-     safe, the night manager's desk; a postcard rack and a palm by the door, two shell chairs under the picture window,
-     the welcome rug in front of the desk (THE GETAWAY's mat) */
+     840 x 700, world units, a east, b south (W31: bigger than the pavilion, back into the block); the glass door on the
+     south wall at a 110, its lane to the back clear. A 1958 lobby: terrazzo with brass strips, cream walls over a turquoise
+     band; the check-in desk to the north-east, an L round the clerk (a way out of it at each end: to the lobby past its
+     east end, to the back office behind its west run), the key board on the wall behind her; the back office behind a
+     half wall to the north-west -- the room safes in the wall, a floor safe, the night manager's desk; the lobby: a
+     postcard rack and a palm by the door, a coffee sideboard on the west wall, a sofa and its low table facing the
+     storefront, two shell chairs and a side table on the east wall, a luggage cart by the desk, the welcome rug in front
+     of the desk (THE GETAWAY's mat) */
   name:'Sun Deck Motor Lodge Office', xh: 200, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
-  ww: 420, dd: 340,
+  ww: 840, dd: 700,
   head:'Inside Sun Deck Motor Lodge\'s office: the check-in desk, the key board, a postcard rack, the back office with the room safes',
   tags:['interior','pocket','motel office','check-in desk','key board','postcards','back office'],
   desc:'The motor lodge\'s office: terrazzo and turquoise, the check-in desk in the corner with the key board behind it, the back office behind a half wall with the room safes, a postcard rack by the door and two shell chairs under the window onto the lot.',
@@ -165317,7 +165332,7 @@ function houseCanopy(fn){
 
     /* ---- THE WALLS (the kit's): back and west full height, cream over a turquoise band; south and east cut low, the
        storefront and the picture window in them ---- */
-    walkinRoom(items, { W, D, H, LH, door, winS: [[185, 405, 24]], winE: [[40, 300, 24]],
+    walkinRoom(items, { W, D, H, LH, door, winS: [[185, 405, 24]],
       paintN: () => {
         F(-30, W + 30, 0, H, cream, null, 0, 0);
         F(-30, W + 30, 0, 14, trimD, null, 0, 0.2);                                   // the skirting
@@ -165330,20 +165345,21 @@ function houseCanopy(fn){
         F(150, 186, 90, 132, '#f6f4ee', null, 0, 0.4); F(150, 186, 122, 132, coral, null, 0, 0.5);
         F(232, 252, 120, 140, '#f6f4ee', null, 0, 0.4); F(241, 243, 128, 136, dark, null, 0, 0.5);
         /* THE KEY BOARD behind the desk: a wood board, a row of hooks, a key and its red fob on each */
-        F(322, 410, 52, 124, wood, null, 0, 0.35); F(325, 407, 55, 121, shade(wood, 1.12), null, 0, 0.45);
-        for(let r = 0; r < 3; r++) for(let c = 0; c < 7; c++){ const a0 = 331 + c*11, z0 = 108 - r*22;
+        F(560, 690, 52, 124, wood, null, 0, 0.35); F(563, 687, 55, 121, shade(wood, 1.12), null, 0, 0.45);
+        for(let r = 0; r < 3; r++) for(let c = 0; c < 11; c++){ const a0 = 569 + c*11, z0 = 108 - r*22;
           F(a0, a0 + 3, z0, z0 + 3, '#c9a64a', null, 0, 0.6);
-          if((r*7 + c) % 5 !== 2){ F(a0, a0 + 2, z0 - 8, z0, '#d9c27a', null, 0, 0.7); poly([P(a0 - 2, 0.8, z0 - 8), P(a0 + 4, 0.8, z0 - 8), P(a0 + 1, 0.8, z0 - 16)], '#c8352e'); } }
-        blockWordIn('REGISTRATION', 316, 416, 168, 182, 0.6, trimD, null, 4);
+          if((r*11 + c) % 5 !== 2){ F(a0, a0 + 2, z0 - 8, z0, '#d9c27a', null, 0, 0.7); poly([P(a0 - 2, 0.8, z0 - 8), P(a0 + 4, 0.8, z0 - 8), P(a0 + 1, 0.8, z0 - 16)], '#c8352e'); } }
+        blockWordIn('REGISTRATION', 550, 700, 166, 182, 0.6, trimD, null, 4);
         /* an airline poster: a plane over a sunset */
-        F(236, 292, 40, 104, '#f6f1e3', null, 0, 0.4); F(240, 288, 44, 100, '#f2a65a', null, 0, 0.5); F(240, 288, 44, 64, '#2f9e9a', null, 0, 0.55);
-        F(254, 276, 78, 82, '#ffffff', null, 0, 0.6); F(262, 266, 72, 88, '#ffffff', null, 0, 0.6);
+        for(const pa of [740, 380]){ F(pa, pa + 56, 40, 104, '#f6f1e3', null, 0, 0.4); F(pa + 4, pa + 52, 44, 100, pa > 500 ? '#f2a65a' : '#a8d5c8', null, 0, 0.5); F(pa + 4, pa + 52, 44, 64, '#2f9e9a', null, 0, 0.55);
+          F(pa + 18, pa + 40, 78, 82, '#ffffff', null, 0, 0.6); F(pa + 26, pa + 30, 72, 88, '#ffffff', null, 0, 0.6); }
       },
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(cream, 0.93));
         S(0.2, -30, D + 30, 0, 14, shade(trimD, 0.9));
         S(0.3, -30, D + 30, 150, 164, shade(trim, 0.9));
-        S(0.4, 180, 260, 50, 110, '#f6f1e3'); S(0.5, 184, 256, 54, 106, '#7fb7c4'); S(0.6, 184, 256, 54, 74, '#e9c46a');   // a framed beach picture
+        S(0.4, 100, 180, 50, 110, '#f6f1e3'); S(0.5, 104, 176, 54, 106, '#7fb7c4'); S(0.6, 104, 176, 54, 74, '#e9c46a');   // a framed beach picture
+        S(0.4, 330, 410, 90, 150, '#f6f1e3'); S(0.5, 334, 406, 94, 146, '#f2a65a'); S(0.6, 334, 406, 94, 112, '#2f9e9a'); S(0.7, 362, 378, 120, 136, '#fbf8ef');   // the lodge's own postcard, blown up: the pool at sunset
       },
       low: ['#efe6d2', '#ddd1b6', '#c9bda2'], cap: [trim, trimD, shade(trimD, 0.85)], ftop: '#d8ccb0', frame: '#2f9e9a' });
 
@@ -165376,11 +165392,11 @@ function houseCanopy(fn){
           if(alongA) F(p0, p1, 0, 10, trimD, null, 0, q1 + 0.3); else S(p1 + 0.3, q0, q1, 0, 10, trimD);
           runBox(p0 - (alongA ? 0 : 3), p1 + (alongA ? 0 : 3), q0 - (alongA ? 3 : 0), q1 + (alongA ? 3 : 0), 66, 70, '#f8f4e8', '#e2dccb', '#cfc8b5', alongA, first, last);
           /* the starburst on the front, and what stands on the top */
-          if(alongA && s0 <= 315 && s1 > 315){ for(let k = 0; k < 8; k++){ const q = k/8*Math.PI*2; poly([P(315, q1 + 0.6, 34), P(315 + Math.cos(q)*14, q1 + 0.6, 34 + Math.sin(q)*9), P(315 + Math.cos(q + 0.2)*5, q1 + 0.6, 34 + Math.sin(q + 0.2)*3)], coral); } }
-          if(alongA && s0 <= 344 && s1 > 344){ box(334, 356, q0 + 4, q0 + 20, 70, 74, '#f4f2ec', '#e2dfd6', '#d0ccc2');   // the register, open
-            cyl(304 < s0 ? s0 + 4 : 360, q0 + 14, 70, 72, 4, '#c9a64a'); }
+          for(const sx of [530, 660]) if(alongA && s0 <= sx && s1 > sx){ for(let k = 0; k < 8; k++){ const q = k/8*Math.PI*2; poly([P(sx, q1 + 0.6, 34), P(sx + Math.cos(q)*14, q1 + 0.6, 34 + Math.sin(q)*9), P(sx + Math.cos(q + 0.2)*5, q1 + 0.6, 34 + Math.sin(q + 0.2)*3)], coral); } }
+          if(alongA && s0 <= 600 && s1 > 600){ box(590, 612, q0 + 4, q0 + 20, 70, 74, '#f4f2ec', '#e2dfd6', '#d0ccc2'); }   // the register, open
+          if(alongA && s0 <= 640 && s1 > 640){ cyl(640, q0 + 14, 70, 72, 4, '#c9a64a'); }                                   // the pen's stand
           if(!alongA && s0 <= 100 && s1 > 100){ box(a0 + 4, a1 - 4, 92, 104, 70, 88, coral, shade(coral, 0.9), shade(coral, 0.8)); }   // the brochures
-          if(!alongA && s0 <= 130 && s1 > 130){ cyl((a0 + a1)/2, 130, 70, 74, 5, '#c9a64a'); ball((a0 + a1)/2, 130, 76, 3, '#e0c88a'); }   // the bell
+          if(alongA && s0 <= 556 && s1 > 556){ cyl(556, q0 + 13, 70, 74, 5, '#c9a64a'); ball(556, q0 + 13, 76, 3, '#e0c88a'); }   // the bell
         }}); };
       const [sa0, sa1, sb0, sb1] = R.desk.s, [wa0, wa1, wb0, wb1] = R.desk.w;
       deskRun(sa0, sa1, sb0, sb1, true); deskRun(wa0, wa1, wb0, sb0, false); }
@@ -165405,6 +165421,59 @@ function houseCanopy(fn){
       const [ta, tb] = R.table;
       items.push({ a: ta, b: tb, z: 0, solids: [solid(ta - 12, ta + 12, tb - 12, tb + 12, 40, 'table')], draw: () => {
         cyl(ta, tb, 0, 36, 2, '#3b4248'); plateCircle(ta, tb, 38, 14, lam); box(ta - 7, ta + 7, tb - 5, tb + 5, 38, 42, '#e9c46a', '#d8b45a', '#c8a44a'); }}); }
+    /* a second palm, at the half wall's end by the desk */
+    { const [pa, pb] = R.palm2;
+      items.push({ a: pa, b: pb, z: 0, solids: [solid(pa - 16, pa + 16, pb - 16, pb + 16, 120, 'palm')], draw: () => {
+        kitPlanter(pa - 14, pa + 14, pb - 14, pb + 14, 0, 30, { kind: 'pot', mat: 'concrete', col: '#c8b48a', plant: 'palm', trunk: 84, lean: -3, frond: 30, fronds: 6, trunkCol: '#8a7258', leaf: '#4e8058' }); }}); }
+
+    /* ---- THE COFFEE SIDEBOARD against the west wall (in runs, keyed at their starts: W38): a walnut cabinet, a laminate top;
+       on it, their own pieces, the chrome urn, a stack of cups and a tray of doughnuts ---- */
+    { const [a0, a1, b0, b1] = R.side, SH = 40;
+      for(const [s0, s1, first, last] of runs(b0, b1, 48)) items.push({ a: a0, b: s0, z: 0, solids: [solid(a0, a1, s0, s1, SH, 'sideboard')], draw: () => {
+        runBox(a0, a1, s0, s1, 0, SH - 3, shade(wood, 1.05), wood, woodD, false, first, last);
+        if(seeA1) for(let b = s0 + 8; b < s1 - 6; b += 34) S(a1 + 0.4, b, Math.min(s1 - 6, b + 28), 8, SH - 9, shade(woodD, 1.1));   // the cupboard doors
+        runBox(a0, a1 + 2, s0, s1, SH - 3, SH, lam, '#e2dccb', '#cfc8b5', false, first, last); }});
+      const zt = SH;
+      items.push({ a: 21, b: 326, z: zt, solids: [], draw: () => {   // the urn
+        cyl(21, 326, zt, zt + 4, 9, '#3b4248'); cyl(21, 326, zt + 4, zt + 34, 8, steel); cyl(21, 326, zt + 34, zt + 38, 6, '#9aa0a4'); ball(21, 326, zt + 40, 3, '#3b4248');
+        box(28, 32, 324, 328, zt + 8, zt + 12, '#3b4248', '#30363b', '#2a2f33'); }});
+      items.push({ a: 21, b: 366, z: zt, solids: [], draw: () => {   // the cups
+        for(const [ca, cb] of [[15, 360], [27, 360], [21, 372]]) for(let k = 0; k < 3; k++) cyl(ca, cb, zt + k*5, zt + k*5 + 5, 4.5 - k*0.2, '#fbf8ef'); }});
+      items.push({ a: 21, b: 410, z: zt, solids: [], draw: () => {   // the doughnuts, on their tray
+        box(8, 34, 396, 426, zt, zt + 2, '#c9ced2', '#a9aeb2', '#999ea2');
+        for(const [da, db, c] of [[14, 402, '#c98a4a'], [27, 402, '#f4a6a0'], [14, 418, '#7a5233'], [27, 418, '#c98a4a']]){ cyl(da, db, zt + 2, zt + 5, 5, c); plateCircle(da, db, zt + 5.1, 1.6, '#e8dcc4'); } }}); }
+
+    /* ---- THE SOFA, facing the storefront (its back the far side: back, then seat and cushions, the arms last), and its low table ---- */
+    { const [a0, a1, b0, b1] = R.sofa;
+      items.push({ a: (a0 + a1)/2, b: b0, z: 0, solids: [solid(a0, a1, b0, b1, 34, 'sofa')], draw: () => {
+        for(const la of [a0 + 8, a1 - 8]) cyl(la, b1 - 6, 0, 6, 2, '#c9a64a');                   // its brass feet
+        box(a0, a0 + 10, b0, b1, 6, 44, shade(trim, 1.06), trimD, shade(trimD, 0.9));            // the west arm (west of all the rest: first)
+        box(a0 + 10, a1 - 10, b0, b0 + 12, 6, 64, shade(trim, 1.02), trim, trimD);               // the back, between the arms, the far side
+        box(a0 + 10, a1 - 10, b0 + 12, b1, 6, 22, shade(trim, 1.02), trimD, shade(trimD, 0.9));  // the base, in front of it
+        for(let k = 0; k < 3; k++){ const c0 = a0 + 10 + k*(a1 - a0 - 20)/3, c1 = c0 + (a1 - a0 - 20)/3 - 2;
+          box(c0, c1, b0 + 12, b1 - 2, 22, 32, shade(trim, 1.12), shade(trim, 0.95), trimD); }      // the seat cushions
+        box(a1 - 10, a1, b0, b1, 6, 44, shade(trim, 1.06), trimD, shade(trimD, 0.9)); }});         // the east arm, last
+      const [c0, c1, d0, d1] = R.coffee;
+      items.push({ a: (c0 + c1)/2, b: (d0 + d1)/2, z: 0, solids: [solid(c0, c1, d0, d1, 26, 'table')], draw: () => {
+        for(const [la, lb] of [[c0 + 6, d0 + 5], [c1 - 6, d0 + 5]]) tube(la, lb, 0, la, lb, 22, 1, '#3b4248');
+        box(c0, c1, d0, d1, 22, 26, '#a9784e', '#8a6040', '#7a5233');
+        for(const [la, lb] of [[c0 + 6, d1 - 5], [c1 - 6, d1 - 5]]) tube(la, lb, 0, la, lb, 22, 1, '#3b4248');
+        box(c0 + 14, c0 + 40, d0 + 8, d1 - 8, 26, 28, '#f2a65a', '#d88a40', '#c87a30');            // a magazine
+        cyl(c1 - 22, (d0 + d1)/2, 26, 34, 5, '#e0735a'); }}); }
+
+    /* ---- THE LUGGAGE CART, brass, by the desk's east end: its far posts, the deck and its wheels, a suitcase on it, the near posts,
+       the rail over the top ---- */
+    { const [ca, cb] = R.cart, a0 = ca - 26, a1 = ca + 26, b0 = cb - 16, b1 = cb + 16, brass = '#c9a64a';
+      items.push({ a: ca, b: cb, z: 0, solids: [solid(a0, a1, b0, b1, 90, 'cart')], draw: () => {
+        for(const pa of [a0 + 3, a1 - 3]) tube(pa, b0 + 3, 10, pa, b0 + 3, 88, 1.3, brass);
+        for(const [wa, wb] of [[a0 + 6, b0 + 4], [a1 - 6, b0 + 4]]) cyl(wa, wb, 0, 6, 3, '#3b4248');
+        box(a0, a1, b0, b1, 6, 10, '#7a2e2a', '#5d2320', '#4e1d1a');                              // the carpeted deck
+        for(const [wa, wb] of [[a0 + 6, b1 - 4], [a1 - 6, b1 - 4]]) cyl(wa, wb, 0, 6, 3, '#3b4248');
+        box(a0 + 6, a1 - 10, b0 + 6, b1 - 6, 10, 34, '#4e6f8a', '#3e5a72', '#334b60');               // a suitcase, on its side
+        box(a0 + 10, a0 + 26, b0 + 8, b1 - 8, 34, 48, '#c98a4a', '#a9703a', '#8a5a2e');              // a vanity case on it
+        for(const pa of [a0 + 3, a1 - 3]) tube(pa, b1 - 3, 10, pa, b1 - 3, 88, 1.3, brass);
+        for(const pa of [a0 + 3, a1 - 3]) tube(pa, b0 + 3, 88, pa, b1 - 3, 88, 1.3, brass);
+        tube(a0 + 3, cb, 90, a1 - 3, cb, 90, 1.5, brass); }}); }
 
     walkinStaffSolids(items, 'Sun Deck Motor Lodge Office');
     depthSort(items);
@@ -214055,7 +214124,7 @@ function gwToSafe(){
   if(R.stage !== 'desk' || !scene) return;
   hospSayCard(null);
   const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), post = P.clerk;
-  R.clerk = { P: { pts: [pt(post[0], post[1]), pt(300, 34), pt(275, 28), pt(P.safeAt[0], P.safeAt[1])], t0: scene.time.now, faceTh: P.safeAt[2], th0: R.clerk ? R.clerk.face : post[2] }, has: null };
+  R.clerk = { P: { pts: [pt(post[0], post[1]), pt(530, 36), pt(440, 36), pt(P.safeAt[0], P.safeAt[1])], t0: scene.time.now, faceTh: P.safeAt[2], th0: R.clerk ? R.clerk.face : post[2] }, has: null };
   R.stage = 'safe'; R.safeT = 0;
 }
 function gwGotPouch(){
@@ -214231,7 +214300,7 @@ function gwTick(scene, ow){
       if(now - R.safeT < 1600) return;                     // (at the safe: the dial, the door, the pouch)
       /* round the desk to him with the pouch: out by its east end, to beside him (his front-right, both faces) */
       const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), M = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene);
-      R.clerk = { P: { pts: [pt(P.safeAt[0], P.safeAt[1]), pt(275, 28), pt(330, 34), pt(394, 90), pt(394, 172), M.to], t0: now, faceTh: M.faceTh, th0: P.safeAt[2] }, has: 'pouch' };
+      R.clerk = { P: { pts: [pt(P.safeAt[0], P.safeAt[1]), pt(440, 36), pt(760, 36), pt(776, 150), pt(760, 260), M.to], t0: now, faceTh: M.faceTh, th0: P.safeAt[2] }, has: 'pouch' };
       R.M = Object.assign(M, { walkMs: walkPathMs(R.clerk.P) });
       R.stage = 'hand';
       return;
@@ -214393,7 +214462,7 @@ function motelQueue(scene, t, queuePerson, layerFor){
         scene.drawPersonHull(gg, q.x, q.y, 0, gp.th - Math.PI/2, Lg.build, Lg.skin, Lg.shirt, Lg.pants, Lg.hair, Lg.shoe, 0, false, 0, 0, null, Lg.uniform, false, { dress: Lg.dress }); }); }
     /* the crew van */
     const v = motelVanAt(now);
-    if(v && scene.visProp("chargestation", v.x, v.y)){
+    if(v && scene.visProp("chargestation", v.x, v.y) && !(inPk && displacedAt(scene, v.x, v.y, 140))){   // (under the office's room while he is in it: W31)
       const fd = v.th/(Math.PI/2);
       queuePerson(v.x, v.y, (g, tt) => { const gg = layerFor(v.x, v.y);
         if(v.moving) scene.drawProp(gg, MOTEL_VAN.kind, v.x, v.y, tt || now, fd, 0, (v.s || 0)*0.05, MOTEL_VAN.seed);
@@ -214401,7 +214470,7 @@ function motelQueue(scene, t, queuePerson, layerFor){
     }
     /* the robotaxi the lodge books for its airport runs, once the Holloways have flown (THE GETAWAY's epilogue) */
     if(gwDone()){ const q = motelW(620, -170);
-      if(scene.visProp("chargestation", q.x, q.y)) queuePerson(q.x, q.y, (g) => scene.bcDraw(g, "motel|robotaxi", q.x, q.y, g2 => scene.drawProp(g2, 'robotaxi', q.x, q.y, 0, 1, 0, 0, 7))); }
+      if(scene.visProp("chargestation", q.x, q.y) && !(inPk && displacedAt(scene, q.x, q.y, 140))) queuePerson(q.x, q.y, (g) => scene.bcDraw(g, "motel|robotaxi", q.x, q.y, g2 => scene.drawProp(g2, 'robotaxi', q.x, q.y, 0, 1, 0, 0, 7))); }
   }
   /* THE STORY'S PEOPLE */
   const G = gwLooks(), pouch = (gg, px, py, thW, build, lift) => () => { const hp = scene.handWorldPos(px, py, thW, build, lift), q = scene.W(hp.x, hp.y, hp.z - 4);
@@ -214419,8 +214488,9 @@ function motelQueue(scene, t, queuePerson, layerFor){
   if(inPk && GETAWAY.clerk && POCKET_VIEW){
     const c = gwClerkAt(now), s = gwClerkStaff();
     if(c && s){ const px = c.x + POCKET_VIEW.dx, py = c.y + POCKET_VIEW.dy, Lc = walkinStaffLook(s), mv = !!c.moving;
-      queuePerson(px, py, (g, tt) => { const gg = layerFor(px, py), thW = c.th - Math.PI/2, lift = c.has ? 0.45 : 0;
-        scene.drawPersonHull(gg, px, py, 0, thW, Lc.build, Lc.skin, Lc.shirt, Lc.pants, Lc.hair, Lc.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, c.has ? pouch(gg, px, py, thW, Lc.build, lift) : null, Lc.uniform || null, false, null); }); }
+      queuePerson(px, py, (g, tt) => { const gg = layerFor(px, py), thW = c.th - Math.PI/2, lift = c.has ? 0.45 : 0, rp0 = scene._roomPerson; scene._roomPerson = true;   // (the room's own: never dropped as an outsider over it, W31)
+        try { scene.drawPersonHull(gg, px, py, 0, thW, Lc.build, Lc.skin, Lc.shirt, Lc.pants, Lc.hair, Lc.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, c.has ? pouch(gg, px, py, thW, Lc.build, lift) : null, Lc.uniform || null, false, null); }
+        finally { scene._roomPerson = rp0; } }); }
   }
   /* THE CHARTER: at its stand (cached, its door open) or going (live), drawn over what it climbs past */
   {
