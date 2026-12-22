@@ -285075,13 +285075,13 @@ function fhMap(toScreen, ctx){
      BERM      only on its bends (MT_KIT.bermBase 0): a long hill trail, not a race track.
      BRIDGES   where it crosses a stream (Lake Palma's inflow, Mirador Creek; Sir, 2026-12-22: "this needs work and should have a bridge
                over it"): a timber trail bridge -- the bed ramped up off each bank onto a plank deck MT_KIT.deckH over the water (the
-               samples' z, so he drives over it), its seen side face, its shadow on the water, a light posted rail each side, each
+               samples' z, so he drives over it), its planks' thin edge, its shadow on the water, a light posted rail each side, each
                side's rail in short pieces keyed at its own stretch (mtBridges, mtBridgeGround, mtFurn 'brail'); no berm on it.
      TRAILHEAD a trail marker (eastDrawMarker) beside its start.
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, brFull: 3, brRamp: 6, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, brFull: 3, brRamp: 6, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -285135,7 +285135,8 @@ function mtBridgeGround(S, g, onScreen, runs){
     /* the side the eye sees: the one whose outward normal points toward it (+x+y) */
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
-      S.quadOn(g, [at(a, sd*hw, a.z0 ?? a.z), at(b, sd*hw, b.z0 ?? b.z), at(b, sd*hw, b.z), at(a, sd*hw, a.z)], a.deck && b.deck ? K.deckSide : K.fillSide); }
+      const dd = a.deck && b.deck;   // (on the deck only its planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
+      S.quadOn(g, [at(a, sd*hw, dd ? a.z - K.deckT : a.z0 ?? a.z), at(b, sd*hw, dd ? b.z - K.deckT : b.z0 ?? b.z), at(b, sd*hw, b.z), at(a, sd*hw, a.z)], dd ? K.deckSide : K.fillSide); }
     /* the deck: planks across, the joints between */
     if(dk.length > 1){
       mirRibbon(S, g, onScreen, dk, hw, K.plank, 0.9, 'level');
