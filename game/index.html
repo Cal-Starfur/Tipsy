@@ -31848,8 +31848,13 @@ function tpeVol(){
      the yard, the grass ends and the strip behind the range. */
   /* (the front doors' notch in the mass too, as in the main block's: the doorway he drives up into, to the glass) */
   const dm = (P.MA0 + P.MA1)/2, dh = TPE_IN.DOOR;
+  /* (each wing to what the art draws, see-only -- the x-ray and the drone read them, the walls stay the foot's: the west wing and the art
+     room to their eaves, the gym between them and the main block taller, to its eaves; the main block is its own solid above) */
+  solids.push({ name: 'west wing', poly: R(P.WA - W0, P.MA0, P.BB0 - W0, P.BB1 + W0), h: P.WH + 16, see: true },
+              { name: 'gym', poly: R(P.MA1, P.GYM1, P.BB0 - W0, P.BB1 + W0), h: P.WH + 72, see: true },
+              { name: 'art room', poly: R(P.GYM1, P.WB + W0, P.BB0 - W0, P.BB1 + W0), h: P.WH + 16, see: true });
   return { foot: [[P.WA - W0, P.BB0 - W0], [P.WB + W0, P.BB0 - W0], [P.WB + W0, P.BB1 + W0], [dm + dh, P.BB1 + W0], [dm + dh, P.BB1], [dm - dh, P.BB1], [dm - dh, P.BB1 + W0], [P.WA - W0, P.BB1 + W0]],
-           h: P.WH + 16, solids, marks: {} };
+           h: P.H + 130, solids, marks: {} };   // (h: the lot's top, the main block's -- each part is its own solid, the wings low)
 }
 /* THE GATES (the courtyard gates' rule, see CY_GATES): how open each one
    is, 0..1, stepped once a frame, read by the collision (rimGateBlocked)
@@ -34088,7 +34093,7 @@ const PALMLINE_DOOR_B = 1.1;
    carried back to the lot's far edge (nobody drives round behind it); its two 60-wide side strips stay open to the forecourt. */
 function palmlineVol(){
   const P = PALMLINE_PLAN, R = volRect;
-  return { foot: R(P.PA0, P.PA1, -P.DEP, P.PF), h: P.PH + 6, marks: {}, solids: [
+  return { foot: R(P.PA0, P.PA1, -P.DEP, P.PF), h: P.CROWN, marks: {}, solids: [   // (h: the lot's top, the tower's crown -- what the art draws; each mass is its own solid below, the podium low)
     { name: 'podium', poly: R(P.PA0, P.PA1, -P.DEP, P.PF), h: P.PH + 6 },
     { name: 'tower', poly: R(P.TA0, P.TA1, P.TB, P.TF), h: P.CROWN },
     ...[420, P.LOB0 - 60, P.LOB1 + 60, P.LEN - 400].map(a => ({ name: 'roof planter', poly: R(a - 60, a + 60, P.PF - 66, P.PF - 14), h: P.PH + 22 }))
@@ -36665,9 +36670,9 @@ const CGN = (() => {
 /* the north tower's solids in its cell's lab: the tower whole but at its two pairs, each a doorway 30 deep (the room's own wall) so he drives up
    to the glass where the room takes him -- as Seaglass Coffee's (CVC_IN) */
 function cgnTowerSolids(rectLab){
-  const T = CGN.T, h = CGN.half, [p0, p1] = CGN.doors, out = [];
-  for(const r of [[T.x0, p0 - h], [p0 + h, p1 - h], [p1 + h, T.x1]]) out.push({ name: 'tower', poly: rectLab([r[0], r[1], T.y0, T.y1]), h: 600 });
-  for(const p of [p0, p1]) out.push({ name: 'tower', poly: rectLab([p - h, p + h, T.y0, T.y1 - CGN.deep]), h: 600 });
+  const T = CGN.T, h = CGN.half, [p0, p1] = CGN.doors, out = [], TH = 190 + T.floors*80 + 22;   // (TH: its parapet as coveEntry draws it, GT + floors x FH + 22)
+  for(const r of [[T.x0, p0 - h], [p0 + h, p1 - h], [p1 + h, T.x1]]) out.push({ name: 'tower', poly: rectLab([r[0], r[1], T.y0, T.y1]), h: TH });
+  for(const p of [p0, p1]) out.push({ name: 'tower', poly: rectLab([p - h, p + h, T.y0, T.y1 - CGN.deep]), h: TH });
   return out;
 }
 const CGN_IN = walkinDefine({ name: CGN.name, from: 'Cove Grove North Tower', x0: 6120000, y0: 400000,
@@ -68182,6 +68187,9 @@ function mallVol(){
     { name: 'west anchor', poly: R(P.WA[0], P.WA[1], P.BBC, P.BF), h: 718 },
     { name: 'east anchor', poly: R(P.EA[0], P.EA[1], P.BBC, P.BF), h: 718 },
     { name: 'atrium',      poly: R(P.CW[1], P.CE[0], P.BBC, P.BF), h: 880 },
+    /* (the two shop runs between, to their coping as drawn: see-only, the x-ray and the drone read them; the walls are the foot's) */
+    { name: 'west run',    poly: R(P.CW[0], P.CW[1], P.BBC, P.CF), h: 682, see: true },
+    { name: 'east run',    poly: R(P.CE[0], P.CE[1], P.BBC, P.CF), h: 682, see: true },
     ...mp.cols.map(([a, b, r]) => ({ name: 'canopy column', c: [a, b], r, h: 150 })),
     ...mp.pylons.map(([a]) => ({ name: 'pylon', poly: R(a - 108, a + 108, -130, -50), h: 590 })),
     /* (a palm is its planter, 34 and its underplanting 14, and a trunk 9 round up to its crown -- not a 92 box as tall as the
@@ -68193,7 +68201,7 @@ function mallVol(){
     ...mp.flags.map(([a, b]) => ({ name: 'flagpole', c: [a, b], r: 5, h: 460, prop: true })),
     ...mp.bollards.map(a => ({ name: 'bollard', c: [a, -24], r: 7, h: 42, prop: true }))
   ];
-  return { foot, h: 648, solids, marks: {} };   // (the runs: 630 + their coping)
+  return { foot, h: 960, solids, marks: {} };   // (h: the lot's top, the atrium's ridge -- each part is its own solid, the runs lower)
 }
 
 /* THE NEAR CORNER, in the LAB'S OWN FRAME (Sir: "from this view i cant
@@ -82586,21 +82594,22 @@ function houseCanopy(fn){
     /* the solids in this cell's share */
     const solids = [];
     for(const T of towers){
-      if(!T.cvc){ solids.push(...(T === CGN.T ? cgnTowerSolids(rectLab) : [{ name: 'tower', poly: rectLab([T.x0, T.x1, T.y0, T.y1]), h: 600 }]));   // (the north tower's lobby pairs open 30 into it: wk-cove-north)
+      const TH = 190 + T.floors*80 + 22;   // (the tower as tall as it is drawn below: GT + floors x FH, and its parapet's 22)
+      if(!T.cvc){ solids.push(...(T === CGN.T ? cgnTowerSolids(rectLab) : [{ name: 'tower', poly: rectLab([T.x0, T.x1, T.y0, T.y1]), h: TH }]));   // (the north tower's lobby pairs open 30 into it: wk-cove-north)
         if(T.podium !== 'E'){ const cc = C.cells[T.cell], px = cc.i*BLOCK + 736 + 1656 - COVE_FLUSH, pe = coveFlushEnd(T, 'E'); if(pe !== null) solids.push({ name: 'shop plinth', poly: rectLab([T.x1, px, T.y0, pe]), h: 170 }); }   // (its east shops' plinth, out to the pavement: coveFlushE)
         continue; }
       /* (wk9: Seaglass Coffee is a walk-in, CVC_IN: its door, 94 across, opens 30 deep into the face -- the room's own wall -- so he drives up to the glass where the room takes him) */
       const cf = C.coffee, d0 = cf.door - cf.half, d1 = cf.door + cf.half;
-      solids.push({ name: 'tower', poly: rectLab([T.x0, d0, T.y0, T.y1]), h: 600 }, ...gwbTowerEast(rectLab, d1, T),   // (wk-cove-plaza: the Grove Wine Bar's doorway open 30 deep in its east face)
-                  { name: 'tower', poly: rectLab([d0, d1, T.y0, T.y1 + cf.out - 30]), h: 600 },
+      solids.push({ name: 'tower', poly: rectLab([T.x0, d0, T.y0, T.y1]), h: TH }, ...gwbTowerEast(rectLab, d1, T),   // (wk-cove-plaza: the Grove Wine Bar's doorway open 30 deep in its east face)
+                  { name: 'tower', poly: rectLab([d0, d1, T.y0, T.y1 + cf.out - 30]), h: TH },
                   { name: 'shop plinth', poly: rectLab([T.x0, d0, T.y1, T.y1 + cf.out]), h: 170 }, { name: 'shop plinth', poly: rectLab([d1, coveFlushEnd(T, 'S'), T.y1, T.y1 + cf.out]), h: 170 });   // (the south shops' plinth, out to the pavement: coveFlushE)
     }
     for(const w of C.walls) if(mine(...ctr(w))) solids.push({ name: 'podium edge', poly: rectLab(w), h: C.H + 10 });
     for(const w of C.access){
       for(const wr of w.walls) if(mine(...ctr(wr))) solids.push({ name: 'ramp wall', poly: rectLab(wr), h: C.H + 10 });
     }
-    for(const sc of C.sculptures) if(mine(sc.x, sc.y)) solids.push({ name: 'sculpture', c: [A(sc.x), B(sc.y)], r: sc.r, h: C.H + 200, prop: true });
-    if(mine(C.fountain.x, C.fountain.y)) solids.push({ name: 'fountain', c: [A(C.fountain.x), B(C.fountain.y)], r: C.fountain.r, h: C.H + 30 });
+    for(const sc of C.sculptures) if(mine(sc.x, sc.y)) solids.push({ name: 'sculpture', c: [A(sc.x), B(sc.y)], r: sc.r, h: C.H + (sc.kind === 'spire' ? 330 : 200), prop: true });   // (the spire as tall as it is drawn)
+    if(mine(C.fountain.x, C.fountain.y)) solids.push({ name: 'fountain', c: [A(C.fountain.x), B(C.fountain.y)], r: C.fountain.r, h: C.H + 80 });   // (to its bowl's rim, as drawn)
     for(const [px, py] of C.planters) if(mine(px, py)) solids.push({ name: 'planter', poly: rectLab([px - 70, px + 70, py - 40, py + 40]), h: C.H + 26, prop: true });
     return {
       name: cell.name, xh: 900, base: 'Office tower', hood: 'The Flats', edited: true, tall: true, block: true,
@@ -82608,7 +82617,7 @@ function houseCanopy(fn){
       head: cell.name + ', Cove Grove',
       tags: ['whole park', 'two towers', 'raised plaza and walk', 'ramps from four streets', 'twelve pickup shops'],
       desc: "Cove Grove: two glass towers at the ends of the park joined by a raised paved plaza and walk, with wide accessible ramps up from four streets and shops all round the towers' bases.",
-      vol: { foot: [[0,0],[0,0],[0,0]], h: 600, solids, opens: [], marks: {} },
+      vol: { foot: [[0,0],[0,0],[0,0]], h: towers.length ? Math.max(...towers.map(T => 190 + T.floors*80 + 22)) : 600, solids, opens: [], marks: {} },
       /* THE WEST TOWER'S SEAGLASS COFFEE IS A WALK-IN (wk9, CVC_IN): its door, 94 across, a live sliding pair set 6 back of the face (y 27232); the doorway and
          the glass over the bulkhead show the room (walkinThrough); the tower's nine tiles are `shell` and fade round him */
       ...(k === 2 ? {
@@ -83102,9 +83111,9 @@ function houseCanopy(fn){
   /* the tower's east part, its solid, with the wine bar's doorway open 30 deep into the face (the room's own wall) so he drives up to the glass
      where the room takes him -- as Seaglass's is (lab rects: rectLab takes world [x0, x1, y0, y1]) */
   function gwbTowerEast(rectLab, xa, T){
-    const y0 = GWB.door - GWB.half, y1 = GWB.door + GWB.half, xd = GWB.face - 30;
-    return [{ name: 'tower', poly: rectLab([xa, T.x1, T.y0, y0]), h: 600 }, { name: 'tower', poly: rectLab([xa, T.x1, y1, T.y1]), h: 600 },
-            { name: 'tower', poly: rectLab([xa, xd, y0, y1]), h: 600 }];
+    const y0 = GWB.door - GWB.half, y1 = GWB.door + GWB.half, xd = GWB.face - 30, TH = 190 + T.floors*80 + 22;   // (TH: as tall as it is drawn, coveEntry's)
+    return [{ name: 'tower', poly: rectLab([xa, T.x1, T.y0, y0]), h: TH }, { name: 'tower', poly: rectLab([xa, T.x1, y1, T.y1]), h: TH },
+            { name: 'tower', poly: rectLab([xa, xd, y0, y1]), h: TH }];
   }
   /* its sliding pair (the entry's slideDoors, side 'e'): its opening 96 across along b from s0, on the plane a -- the face's, out 1.6 and the
      kit's 0.2 in, as Seaglass's is on its front plane; up on the podium (z0, floor: COVE.H); the room it opens on named (room), its awning over
@@ -83169,7 +83178,7 @@ function houseCanopy(fn){
        tall as the tower, and it ghosted him across the street; the tower,
        to its crown, first (the first solid that holds a point answers),
        then the podium to its parapet */
-    { const x0 = Math.max(TW.x0, R[0]), x1 = Math.min(TW.x1, R[1]); if(x1 > x0) solids.push({ name: 'ward tower', poly: rectLab([x0, x1, TW.y0, TW.y1]), h: PD.top + TW.floors*TW.FH + 40 }); }
+    { const x0 = Math.max(TW.x0 - 4, R[0]), x1 = Math.min(TW.x1 + 4, R[1]); if(x1 > x0) solids.push({ name: 'ward tower', poly: rectLab([x0, x1, TW.y0 - 4, TW.y1 + 4]), h: PD.top + TW.floors*TW.FH + 40 }); }   // (4 round: its faces and the sign on the south one, drawn a hair out from the rect, in it -- all over the podium, which is solid there anyway)
     { const x0 = Math.max(PD.x0, R[0]), x1 = Math.min(PD.x1, R[1]); if(x1 > x0) solids.push({ name: 'hospital', poly: rectLab([x0, x1, PD.y0, PD.y1]), h: PD.top + 14 }); }
     /* the bay is a drive-through: only its posts and the parked ambulances stop him */
     { const cn = C.er.canopy;
@@ -172880,13 +172889,18 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Sandpiper Bakery', xh: 252, base:'Bakery', hood:'The Flats', edited:true, sc:1.3, head:'Curved gable, brick flue, bunting on the arch',
+  name:'Sandpiper Bakery', xh: 384, base:'Bakery', hood:'The Flats', edited:true, sc:1.3, head:'Curved gable, brick flue, bunting on the arch',
   cTodo:'1 pavement props need collision volumes',
   zs:1,                                   // already rebuilt on the game anchors
   see: true,   // (a walk-in: its doorway shows the bakery, SB_IN -- W11)
   /* ITS VOLUME: the building itself with THE DOORWAY OPEN through the wall's thickness -- he drives into it, and is taken into the room
      only once he is in it (SB_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: STORE_H,
+  vol: { foot: volRect(0, 230, -276, 0), h: 384,
+         /* (each mass to what the art draws, see-only -- the x-ray and the drone read them, the walls stay the foot's: the shop to its roof,
+            the curved gable along the front to its crown, the brick flue) */
+         solids: [{ name: 'shop', poly: volRect(0, 230, -276, 0), h: STORE_H, see: true },
+                  { name: 'gable', poly: volRect(0, 230, -30, 0), h: 384, see: true },
+                  { name: 'flue', poly: volRect(128.8, 188.6, -178, -122), h: 332, see: true }],
          opens: [{ name: 'doorway', poly: volRect(145, 225, -90, 2), walk: true }] },
   tags:['deep gable parapet','sign on the gable','bunting on the arch','brick stack','recessed door'],
   desc:'The gable is a real parapet with 30 units of depth and a capped coping, so it stands above the roofline instead of lying on it. Bunting is pinned around the arch rather than strung across the shopfront, and the flue is brick so it no longer disappears into a roof of its own colour.',
@@ -173249,11 +173263,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Cove Creamery', xh: 140, base:'Ice cream', hood:'The Flats', edited:true, sc:1.3, head:'Giant cone on the roof, hatch window, scallops',
+  name:'Cove Creamery', xh: 344, base:'Ice cream', hood:'The Flats', edited:true, sc:1.3, head:'Giant cone on the roof, hatch window, scallops',
   signOverDoor: { a0: 115, a1: 226, b: 32 },   // (the awning's stretch over the doorway queued on its own after the door's leaf: part 'sign')
   see: true,   // (a walk-in: its doorway and its hatch window show the parlour's room, CC_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CC_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: 140,
+  vol: { foot: volRect(0, 230, -276, 0), h: 344,
+         /* (each mass to what the art draws, see-only: the parlour to its parapet, the giant cone on the roof to its tip) */
+         solids: [{ name: 'parlour', poly: volRect(0, 230, -276, 0), h: 150, see: true },
+                  { name: 'cone', c: [105.8, -104], r: 34, h: 344, see: true }],
          opens: [{ name: 'doorway', poly: volRect(120, 200, -90, 2), walk: true }] },
   tags:['giant roof cone','pastel palette','serving hatch','scalloped awning','pavement seats'],
   desc:'The cone stands on a small plinth so it is planted on the roof rather than hovering, the scoops overlap as real balls, and the pavement seats are turned stools.',
@@ -174813,11 +174830,11 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Low Tide Records', xh: 164, base:'Record shop', hood:'The Flats', edited:true, sc:1.3, head:'Blacked-out front, marquee, poster wall',
+  name:'Low Tide Records', xh: 178, base:'Record shop', hood:'The Flats', edited:true, sc:1.3, head:'Blacked-out front, marquee, poster wall',
   signOverDoor: { a0: 118, a1: 226, b: 40 },   // (the marquee's stretch over the doorway queued on its own after the door's leaf: part 'sign')
   see: true,   // (a walk-in: its doorway and its window show the record shop's room, LR_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (LR_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: 164,
+  vol: { foot: volRect(0, 230, -276, 0), h: 178,   // (to its parapet, as drawn)
          opens: [{ name: 'doorway', poly: volRect(124, 204, -90, 2), walk: true }] },
   tags:['racks inside','angled marquee','poster grid','bulb row on the fascia'],
   desc:'Record racks stand in the window with sleeves in them, behind a dark tinted pane, so the blackness has something in it rather than being a hole.',
@@ -175351,10 +175368,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Sandpiper Suds', xh: 158, base:'Laundromat', hood:'The Flats', edited:true, sc:1.3, head:'Glass box, porthole drums, roof tank',
+  name:'Sandpiper Suds', xh: 258, base:'Laundromat', hood:'The Flats', edited:true, sc:1.3, head:'Glass box, porthole drums, roof tank',
   see: true,   // (a walk-in: its doorway and the glass either side show the laundromat's room, SU_IN -- W11)
   /* THE DOORWAY OPEN through the glass front: he drives into it, and is taken into the room only once he is in it (SU_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: 158,
+  vol: { foot: volRect(0, 230, -276, 0), h: 258,
+         /* (each mass to what the art draws, see-only: the glass box to its parapet, the roof sign and the water tank on its legs) */
+         solids: [{ name: 'laundromat', poly: volRect(0, 230, -276, 0), h: 170, see: true },
+                  { name: 'roof sign', poly: volRect(13.8, 55.2, -20, -2), h: 254, see: true },
+                  { name: 'water tank', c: [138, -110], r: 42, h: 258, see: true }],
          opens: [{ name: 'doorway', poly: volRect(77, 157, -90, 2), walk: true }] },
   tags:['machines inside','porthole drums','neon pylon','round water tank','bench'],
   desc:'The machines are a bank of boxes standing on the shop floor with the drums set into their fronts, and the whole frontage glazes over them, so the row reads as being inside the room.',
@@ -175990,12 +176011,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Surfside Diner', xh: 150, base:'Diner', hood:'The Flats', edited:true, sc:1.3, head:'Streamlined end, roof sign on legs, stools',
+  name:'Surfside Diner', xh: 236, base:'Diner', hood:'The Flats', edited:true, sc:1.3, head:'Streamlined end, roof sign on legs, stools',
   see: true,   // (a walk-in: its doorway shows the diner, SD_IN -- W11; its front faces away, north, so only from inside)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (SD_IN's glass < 0, W32). Its
      foot the building's own, the streamlined end rounded (the drum, centre a 188 b -42, r 42) */
-  vol: { foot: [[0, 0], ...Array.from({ length: 9 }, (_, k) => { const t = Math.PI/2 - k/8*Math.PI/2; return [188 + 42*Math.cos(t), -42 + 42*Math.sin(t)]; }), [230, -276], [0, -276]], h: 150,
-         opens: [{ name: 'doorway', poly: volRect(8, 88, -90, 2), walk: true }] },
+  vol: (() => { const foot = [[0, 0], ...Array.from({ length: 9 }, (_, k) => { const t = Math.PI/2 - k/8*Math.PI/2; return [188 + 42*Math.cos(t), -42 + 42*Math.sin(t)]; }), [230, -276], [0, -276]];
+    /* (each mass to what the art draws, see-only: the diner to its roof, the sign on its legs over it) */
+    return { foot, h: 236, solids: [{ name: 'diner', poly: foot, h: 150, see: true }, { name: 'roof sign', poly: volRect(30, 154, -42, -26), h: 236, see: true }],
+         opens: [{ name: 'doorway', poly: volRect(8, 88, -90, 2), walk: true }] }; })(),
   tags:['true curved corner','chrome bands','rooftop sign','counter stools','tiled base'],
   desc:'The rounded end is a real half-cylinder now, not a stack of narrowing rectangles, so the chrome bands wrap it and the wall runs into the curve properly. Stools shear with the glass.',
   draw(p){
@@ -177620,7 +177643,10 @@ function houseCanopy(fn){
     h:      152,
     solids: [{ name:'island', h: 9,
                poly: [[(180+T2*4.4)/2-26, -T2*3*0.76], [(180+T2*4.4)/2+26, -T2*3*0.76],
-                      [(180+T2*4.4)/2+26, -T2*3*0.24], [(180+T2*4.4)/2-26, -T2*3*0.24]] }]
+                      [(180+T2*4.4)/2+26, -T2*3*0.24], [(180+T2*4.4)/2-26, -T2*3*0.24]] },
+             /* (what stands on the island, each to its height as drawn: the two pumps, and the two posts up to the canopy) */
+             ...[0.41, 0.59].map(k => ({ name:'pump', poly: volRect((180+T2*4.4)/2-12, (180+T2*4.4)/2+12, -T2*3*k-17, -T2*3*k+17), h: 70 })),   // (2 round the drawn box: its faces in it)
+             ...[0.28, 0.72].map(k => ({ name:'canopy post', poly: volRect((180+T2*4.4)/2-15, (180+T2*4.4)/2+15, -T2*3*k-15, -T2*3*k+15), h: 190 }))]
   },
   draw(p){
     /* ============ THE FLATS PASS (2026-09-17) ============
@@ -177932,7 +177958,7 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Driftwood Chapel', xh: 300, base:'Chapel', hood:'The Flats', edited:true, tall:true, block:true, ground:'grass', ww: 1656, dd: 1656,
+  name:'Driftwood Chapel', xh: 710, base:'Chapel', hood:'The Flats', edited:true, tall:true, block:true, ground:'grass', ww: 1656, dd: 1656,
   /* nave and tower, for the x-ray (see hoodShopHeightAt) */
   /* THE GROUNDS ARE DRIVABLE (Sir, 2026-09-26: "is tipsey able to drive
      into the grounds?" -- he was not: an undeclared shop is its whole block
@@ -177954,7 +177980,11 @@ function houseCanopy(fn){
       solids.push({ c: [ya, yb], r: 30, h: 130, prop: true });
     /* (the great door opens across its 76 and 30 deep into the front wall -- the room's own wall: CHAPEL_IN -- so he drives up to the glass where the room takes him) */
     const DA0 = CA-38, DA1 = CA+38, DN = nB0-30;
-    return { foot: [[nA0,nB0],[DA0,nB0],[DA0,DN],[DA1,DN],[DA1,nB0],[tA1,nB0],[tA1,tB1],[nA1,tB1],[nA1,nB1],[nA0,nB1]], h: 300, solids };
+    /* (each mass to what the art draws, see-only -- the x-ray and the drone read them, the walls stay the foot's: the nave to its ridge,
+       the tower beside it to its spire's cross) */
+    solids.push({ name: 'nave', poly: [[nA0,nB0],[DA0,nB0],[DA0,DN],[DA1,DN],[DA1,nB0],[nA1,nB0],[nA1,nB1],[nA0,nB1]], h: 440, see: true },
+                { name: 'tower', poly: R(nA1, tA1, tB1, nB0), h: 710, see: true });
+    return { foot: [[nA0,nB0],[DA0,nB0],[DA0,DN],[DA1,DN],[DA1,nB0],[tA1,nB0],[tA1,tB1],[nA1,tB1],[nA1,nB1],[nA0,nB1]], h: 710, solids };
   })(),
   /* THE NAVE IS A WALK-IN (wk4, CHAPEL_IN): the great door, 76 across, the kit's door (shopDoor) on the west front, its live sliding pair; the doorway shows
      the nave (walkinThrough); a lantern either side of the door glows at night */
@@ -179242,7 +179272,7 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Lagoon Baths', xh: 336, base:'Bathhouse', hood:'The Flats', edited:true, tall:true, block:true, ground:'grass', ww: 1656, dd: 1656,
+  name:'Lagoon Baths', xh: 664, base:'Bathhouse', hood:'The Flats', edited:true, tall:true, block:true, ground:'grass', ww: 1656, dd: 1656,
   /* THE GROUNDS ARE DRIVABLE (Sir, 2026-09-26: "is tipsey able to drive
      into the grounds?" -- he was not: an undeclared shop is its whole block
      as one solid). Declared from the same numbers draw() uses: what stands
@@ -179264,7 +179294,10 @@ function houseCanopy(fn){
       solids.push({ c: [ta, tb], r: 14, h: 90, prop: true });
     /* (the hall's door opens across its 76 and 30 deep into the front wall -- the room's own wall: LAGOON_IN -- so he drives up to the glass where the room takes him) */
     const DA0 = CA-38, DA1 = CA+38, DN = bb0-30;
-    return { foot: [[bx0, bb1], [bx1, bb1], [bx1, bb0], [DA1, bb0], [DA1, DN], [DA0, DN], [DA0, bb0], [bx0, bb0]], h: 336, solids };
+    /* (each mass to what the art draws, see-only: the hall to its cornice, the dome over its middle to its finial) */
+    const foot = [[bx0, bb1], [bx1, bb1], [bx1, bb0], [DA1, bb0], [DA1, DN], [DA0, DN], [DA0, bb0], [bx0, bb0]];
+    solids.push({ name: 'hall', poly: foot, h: 350, see: true }, { name: 'dome', c: [CA, CB], r: 140, h: 664, see: true });
+    return { foot, h: 664, solids };
   })(),
   /* THE HALL IS A WALK-IN (wk3, LAGOON_IN): the front portal's door, 76 across, a live sliding pair; the doorway shows the hall
      (walkinThrough); a lantern either side of the portal glows at night */
@@ -179955,7 +179988,7 @@ function houseCanopy(fn){
     for(let r=0;r<3;r++) for(let c=0;c<20;c++){ const sa = 60 + c*78; if(!(sa > GAP0-30 && sa < GAP1+30)) solids.push({ c: [sa, -1600 + r*90], r: 12, h: 50, prop: true }); }
     /* (the doorway opens across its 76 and 30 deep into the front wall -- the room's own wall: NURSERY_IN -- so he drives up to the glass where the room takes him) */
     const DA0 = 490+OA, DA1 = 566+OA, DN = hB0-30;
-    return { foot: [[hA0,hB0],[DA0,hB0],[DA0,DN],[DA1,DN],[DA1,hB0],[hA1,hB0],[hA1,hB1],[hA0,hB1]], h: 150, solids };
+    return { foot: [[hA0,hB0],[DA0,hB0],[DA0,DN],[DA1,DN],[DA1,hB0],[hA1,hB0],[hA1,hB1],[hA0,hB1]], h: 164, solids };   // (the hut to its eaves' slab, as drawn)
   })(),
   /* THE SALES HUT IS A WALK-IN (wk5, NURSERY_IN): its doorway, 76 across on the gate's axis, a live sliding pair set 6 back of the front; the doorway
      and the two windows show the shop (walkinThrough); a lantern either side of the door glows at night */
@@ -180246,10 +180279,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Low Tide TV & Radio', xh: 158, base:'TV repair', hood:'The Flats', edited:true, sc:1.3, head:'Aerial forest, dish, a wall of screens behind the glass',
+  name:'Low Tide TV & Radio', xh: 314, base:'TV repair', hood:'The Flats', edited:true, sc:1.3, head:'Aerial forest, dish, a wall of screens behind the glass',
   see: true,   // (a walk-in: its doorway shows the shop, TV_IN -- W11; its front faces away, north, so only from inside)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (TV_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: 158,
+  vol: { foot: volRect(0, 230, -276, 0), h: 314,
+         /* (each mass to what the art draws, see-only: the shop to its parapet, the dish on its front edge; the aerials are masts, the top) */
+         solids: [{ name: 'shop', poly: volRect(0, 230, -276, 0), h: 168, see: true },
+                  { name: 'dish', c: [156.4, -20], r: 24, h: 248, see: true },
+                  ...[[0.14,-40,120],[0.30,-96,88],[0.46,-30,140],[0.62,-120,96],[0.80,-60,110]].map(([k, mb, mh]) => ({ name: 'aerial', c: [230*k, mb], r: 12, h: 174 + mh, see: true }))],   // (the masts as draw() sets them: on plates at H+16)
          opens: [{ name: 'doorway', poly: volRect(145, 225, -90, 2), walk: true }] },
   tags:['aerial forest','dish on a mount','stacked screens','test-card glow','cluttered roof'],
   desc:'Every aerial is a tube with real crossbars and each mast has a base plate on the roof; the dish sits on a bracket with an arm to the feed horn and is round in the world rather than stretched by ZSCALE. The screens are stacked inside a real recess, behind the pane, instead of standing out on the footway.',
@@ -180424,11 +180461,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Seabreeze Playhouse', xh: 420, base:'Playhouse', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
+  name:'Seabreeze Playhouse', xh: 674, base:'Playhouse', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
   see: true,   // (a walk-in: its second door shows the foyer, SPH_IN -- W11)
   signOverDoor: { a0: 286, a1: 762, b: 76 },   // (the marquee queued on its own after the walk-in pair's leaves: part 'sign', this.marquee())
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the foyer only once he is in it (SPH_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 1048.8, -620, 0), h: 420,
+  vol: { foot: volRect(0, 1048.8, -620, 0), h: 674,
+         /* (each mass to what the art draws, see-only: the house to its roof, the fly tower over the stage to its cap) */
+         solids: [{ name: 'theatre', poly: volRect(0, 1048.8, -620, 0), h: 460, see: true },
+                  { name: 'fly tower', poly: volRect(310, 738, -562, -298), h: 674, see: true }],
          opens: [{ name: 'doorway', poly: volRect(442.4, 522.4, -90, 2), walk: true }] },
   wTodo:'a whole block edge -- five packing slots, and the packer places none of them',
   head:'Whole-edge theatre: marquee over four doors, fly tower behind',
@@ -180765,13 +180805,17 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'The Flats Fire Station', xh: 336, base:'Fire station', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 420,
+  name:'The Flats Fire Station', xh: 692, base:'Fire station', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 420,
   see: true,   // (a walk-in: its crew door shows the apparatus floor, FS_IN -- W11)
   /* THE BAYS' DRIVE (Sir, 2026-12-15: "it doesnt look like the fire truck can even get out ... there is no drive way"): the drive kit's
      concrete apron across the footway from the three bays to the road, the kerb dropped across it (hoodDrivewaysOf) */
   drive: [{ side:'front', from: 24, to: 480, col:'#cfc9bb', arrows:'none' }],
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken onto the apparatus floor only once he is in it (FS_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, T2*6.6, -420, 0), h: 336,
+  vol: { foot: volRect(0, T2*6.6, -420, 0), h: 692,
+         /* (each mass to what the art draws, see-only: the x-ray and the drone read them, the walls stay the foot's. A low part stays low:
+            the station to its roof, the drill tower on its corner to its cap) */
+         solids: [{ name: 'station', poly: volRect(0, T2*6.6, -420, 0), h: 372, see: true },
+                  { name: 'drill tower', poly: volRect(490, T2*6.6, -90, 0), h: 692, see: true }],
          opens: [{ name: 'doorway', poly: volRect(496, 576, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the middle tier, between a double-wide and a whole edge',
   head:'Three appliance bays, drill tower, apron, bell',
@@ -182609,10 +182653,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Tidewater Press', xh: 336, base:'Print works', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
+  name:'Tidewater Press', xh: 532, base:'Print works', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
   see: true,   // (a walk-in: its office door and its three press windows show the pressroom, TWP_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the pressroom only once he is in it (TWP_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 1048.8, -620, 0), h: 336,
+  vol: { foot: volRect(0, 1048.8, -620, 0), h: 532,
+         /* (each mass to what the art draws, see-only: the front range to its vents, the sawtooth hall behind to its ridges, the stack) */
+         solids: [{ name: 'front range', poly: volRect(0, 1048.8, -232, 0), h: 374, see: true },
+                  { name: 'machine hall', poly: volRect(0, 1048.8, -620, -232), h: 418, see: true },
+                  { name: 'chimney', c: [86, -120], r: 27, h: 532, see: true }],
          opens: [{ name: 'doorway', poly: volRect(80, 160, -90, 2), walk: true }] },
   wTodo:'a whole block edge -- five packing slots, and the packer places none of them',
   head:'Whole-edge works: presses behind the glass, north-light hall behind',
@@ -183613,10 +183661,13 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Gull Loft', xh: 168, base:'Pigeon loft', hood:'The Flats', edited:true, sc:1.3,
+  name:'Gull Loft', xh: 279, base:'Pigeon loft', hood:'The Flats', edited:true, sc:1.3,
   see: true,   // (a walk-in: its doorway and its window show the feed merchant's room, GL_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (GL_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 230, -276, 0), h: 168,
+  vol: { foot: volRect(0, 230, -276, 0), h: 279,
+         /* (each mass to what the art draws, see-only: the shop to its cornice, the loft on its roof to its ridge) */
+         solids: [{ name: 'shop', poly: volRect(0, 230, -276, 0), h: 178, see: true },
+                  { name: 'loft', poly: volRect(36.8, 174.8, -150, -50), h: 279, see: true }],
          opens: [{ name: 'doorway', poly: volRect(138, 218, -90, 2), walk: true }] },
   gTodo:'spawn the game\'s own pigeons on this shop -- landing board at b -50..+16, z H+18..H+26, a W*0.19..W*0.73; ridge at z H+104; five pop-holes on the loft face at b -50',
   head:'Feed shop below, timber loft on the roof',
@@ -185679,6 +185730,8 @@ function houseCanopy(fn){
     const solids = [
       { name: 'radio station', poly: ktdeOutline(8), h: K.PZ },
       { name: 'stair tower', poly: R(S.a0, S.a1, K.B.b1 - 20, K.B.b1 + S.out), h: S.top },
+      /* (the lattice mast on the roof, to its top: see-only, the x-ray and the drone read it) */
+      { name: 'mast', poly: R(K.mast.a - K.mast.r0 - 12, K.mast.a + K.mast.r0 + 12, K.mast.b - K.mast.r0 - 12, K.mast.b + K.mast.r0 + 12), h: K.RZ + K.mast.H, see: true },
     ];
     return { foot: [[0,0],[0,0],[0,0]], h: 0, solids, opens: [], marks: { door: [(K.door[0] + K.door[1])/2, K.B.b1] } };
   })(),
@@ -186041,11 +186094,11 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Palmline Motors', xh: 350, base:'Car dealership', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
+  name:'Palmline Motors', xh: 364, base:'Car dealership', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
   see: true,   // (a walk-in: its door and its front glass show the showroom, PM_IN -- W11)
   signOverDoor: { a0: 448, a1: 606, b: 18 },   // (the sign fin over the door queued on its own after the walk-in pair's leaves: part 'sign')
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the showroom only once he is in it (PM_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 1048.8, -620, 0), h: 350,
+  vol: { foot: volRect(0, 1048.8, -620, 0), h: 364,   // (to its parapet, as drawn)
          opens: [{ name: 'doorway', poly: volRect(487, 567, -90, 2), walk: true }] },
   wTodo:'a whole block edge -- five packing slots, and the packer emits no wide slot yet',
   kTodo:'shares flatsWallFrames() with Apartments over shop; rev, glz and doorF belong in the kit',
@@ -186335,11 +186388,14 @@ function houseCanopy(fn){
   }
 },
 {
-  name:'Tidewater & Co.', xh: 490, base:'Department store', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
+  name:'Tidewater & Co.', xh: 734, base:'Department store', hood:'The Flats', edited:true, tall:true, ww: 1048.8, dd: 620,
   see: true,   // (a walk-in: its door and its two middle windows show the shop floor, TDC_IN -- W11)
   signOverDoor: { a0: 474.4, a1: 574.4, b: 28 },   // (the canopy's stretch over the door queued on its own after the walk-in pair's leaves: part 'sign')
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken onto the shop floor only once he is in it (TDC_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, 1048.8, -620, 0), h: 490,
+  vol: { foot: volRect(0, 1048.8, -620, 0), h: 734,
+         /* (each mass to what the art draws, see-only: the store to its roof plant, the four corner turrets to their caps) */
+         solids: [{ name: 'store', poly: volRect(0, 1048.8, -620, 0), h: 520, see: true },
+                  ...[[964.8, -84], [84, -84], [84, -536], [964, -536]].map(c => ({ name: 'turret', c, r: 53, h: 734, see: true }))],
          opens: [{ name: 'doorway', poly: volRect(484.4, 564.4, -90, 2), walk: true }] },
   wTodo:'a whole block edge -- five packing slots, and the packer emits no wide slot yet',
   kTodo:'shares flatsWallFrames() with Apartments over shop and Car dealership; rev, glz and doorF belong in the kit',
@@ -187392,7 +187448,7 @@ marinaParkingInteriorEntry(),
     const SC = 0.6923, MW = 2392, R = volRect;
     const hA0 = HALL_BODY[0]*SC, hA1 = HALL_BODY[1]*SC, hB0 = 0, hB1 = HALL_BODY[2]*SC, DM = (MW - 230)*SC, DHW = 55*SC, DN = -30;
     return { foot: [[hA0,hB0],[DM-DHW,hB0],[DM-DHW,DN],[DM+DHW,DN],[DM+DHW,hB0],[hA1,hB0],[hA1,hB1],[hA0,hB1]], h: 300,                       // (heights are in the entry's units, x its zs 1.5: the hall 360 + its vault)
-      solids: [{ poly: R(470*SC, 2380*SC, -2380*SC, -10*SC), h: 100 }] };
+      solids: [{ poly: R(470*SC, 2380*SC, -2380*SC, -10*SC), h: 150 }] };   // (to what stands on it as drawn)
   })(),
   /* THE HALL IS A WALK-IN (wk7, HALL_IN): its great door, 110 across on the gable's middle, a live sliding pair set 8 back of the
      front (a, b in the lot's frame, world units -- the live pair is drawn unmirrored, the hl queue's frame; z in the entry's);
@@ -188680,10 +188736,13 @@ marinaParkingInteriorEntry(),
   }
 },
 {
-  name:'Marina Office', xh: 420, base:'Harbour office', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
+  name:'Marina Office', xh: 568, base:'Harbour office', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
   see: true,   // (a walk-in: its doorway and its three ground-floor windows show the public office, MOF_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the office only once he is in it (MOF_IN's glass < 0, W32) */
-  vol: { foot: volRect(0, T2*6.6, -340, 0), h: 420,
+  vol: { foot: volRect(0, T2*6.6, -340, 0), h: 568,
+         /* (each mass to what the art draws, see-only: the office to its roof, the cupola on its ridge to its cap) */
+         solids: [{ name: 'office', poly: volRect(0, T2*6.6, -340, 0), h: 432, see: true },
+                  { name: 'cupola', poly: volRect(T2*3.3 - 50, T2*3.3 + 50, -160, -60), h: 568, see: true }],
          opens: [{ name: 'doorway', poly: volRect(165.12, 245.12, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the Fire station tier; the packer emits no wide slot yet',
   head:'Three slots of window and door, cupola lookout over, nothing on the footway',
@@ -199398,7 +199457,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   head:'Garage: a carriage house in its Maritime house\'s colours',
   desc:'A garage beside a Maritime house: clapboard walls, corner boards, a front gable and a panelled overhead door in the house\'s trim, a lantern beside it -- or, beside a modern house, a flat-roofed box with a ribbed door in the house\'s accent.',
   tags:['garage','outbuilding','coastal'],
-  vol:{ foot:[[10,-70],[165,-70],[165,-300],[10,-300]], h:96, solids:[], marks:{} },
+  vol:{ foot:[[10,-70],[165,-70],[165,-300],[10,-300]], h:149, solids:[], marks:{} },   // (h: the front gable's ridge, H 96 + its rise -- what the art draws, not the eaves: the x-ray and the drone read it)
   drive:[{ side:'front', from:26, to:149, col:'#c4bfb3', arrows:'none' }],
   style(){
     const host = BY_NAME.get(this._host) || BY_NAME.get('Seabreeze Bungalow');
@@ -199518,7 +199577,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       if(!sg || !h || !h.vol) continue;
       const bs = h.vol.foot.map(q => q[1]), BF = Math.max(...bs), BB = Math.min(...bs);
       SHOPS.push(Object.assign({}, sg, { name: 'Strand Garage ' + hn, strandGarage: true, hostName: hn, ww: 175,
-        vol: { foot: [[0, BF], [175, BF], [175, BB], [0, BB]], h: 96, solids: [], marks: {} },
+        vol: { foot: [[0, BF], [175, BF], [175, BB], [0, BB]], h: 156, solids: [], marks: {} },   // (h: the gable's ridge, 96 + 175 x .34)
         drive: [{ side:'front', from: 22, to: 153, col:'#cfc9bb', arrows:'none' }],
         frame(){ return { A0: 0, A1: 175, BF, BB, H: 96 }; } }));
     } }
@@ -199565,7 +199624,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       vol:Object.assign({}, lh.vol, { foot:[[580,-360],[700,-360],[700,-240],[580,-240]], solids:lh.vol.solids.filter(so => so.name === 'tower') }) })); }
   { const g0 = SHOPS.find(s => s.name === 'Street Garage');
     if(g0) SHOPS.push(Object.assign({}, g0, { name:'Street Double Garage', ww:300, bays:2,
-      vol:Object.assign({}, g0.vol, { foot:[[10,-70],[290,-70],[290,-300],[10,-300]] }),
+      vol:Object.assign({}, g0.vol, { foot:[[10,-70],[290,-70],[290,-300],[10,-300]], h:154 }),   // (its ridge, H + 58)
       drive:[{ side:'front', from:24, to:276, col:'#c4bfb3', arrows:'none' }] })); }
   /* THE HOUSE WALK-INS' OWN ENTRIES (HOUSE_WALKINS): each house a clone of its kit entry, so its room hides this one house and no other of its
      kind, and a WALK-IN (see: its front door stands open, a hole onto the room -- W11, houseDoorway draws it so for any walk-in house; vol.opens
