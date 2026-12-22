@@ -214803,6 +214803,9 @@ function secShiftGame(cfg, onDone){
     return at.concat(lens, vd, G.cast.filter(q => camOf(q) === cam && G.hour >= q.from).map((q, i) => {
       const off = lensOn(cam) ? ((((q.id || q.kind || '') + cam).split('').reduce((a, ch) => (a*31 + ch.charCodeAt(0)) >>> 0, 7) % 1000)/1000 - 0.5)*2*(cfg.panX || 0)*0.85 : 0;   // (anywhere across the camera's swing: he turns it to find them)
       const sh = p => [p[0] + off, p[1], p[2]];
+      /* (his own place on it, kept from when he came on it -- Sir, 2026-12-22, "right when the bot shows up its a glitch that moves the pirate back
+         to his starting position": by his place in this list, a critter sent off at the siren moved him up it, onto the other's spots) */
+      i = q.slot != null ? q.slot : i;
       if(isoOn(cam, f, q)){ const u = unitOf(cam, f), n = c.spots.length, A = sh(c.spots[i % n]), B = sh(c.spots[(i + 1) % n]), s = castPx(cam, f, q.kind), t = G.t - q.arr;
         /* (in along the street from the nearer edge to his first spot, a look round, then on to the next and another look round -- never
            popped from one to the other; walked off when he moves on: stepCast) */
@@ -215051,6 +215054,7 @@ function secShiftGame(cfg, onDone){
         else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
       c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
+      if(now != null){ const used = new Set(G.cast.filter(o => o !== c && camOf(o) === now).map(o => o.slot)); let sl = 0; while(used.has(sl)) sl++; c.slot = sl; }   // (his place on it: castOnAll)
       if(was != null && !G.dead[was]) G.ping[was] = G.t; if(now != null && !G.dead[now]) G.ping[now] = G.t;
       if(e2){ c.at = G.t; c.noise = G.t + 0.6; c.rush = false; }
       /* PAIRS (Sir, 2026-12-17): late in the night a pirate at work brings the other out at once on the other job (a porch for a lens, a lens
