@@ -33299,6 +33299,7 @@ function walkinGrid(R){
   const pk = R.pk, W = pk.w, D = pk.d, C = WALKIN_CELL, nx = Math.ceil(W/C), ny = Math.ceil(D/C), blk = new Uint8Array(nx*ny), sol = [];
   const items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || [];
   for(const it of items) for(const q of it.solids || []) if(q.name !== 'staff' && !q.prop) sol.push(q);
+  for(const q of (R.spec && R.spec.leaves) || []) sol.push(q);                     // (swing doors stood open, for the people's ways only: they go through between the leaves, never across one)
   const RR = WALKIN_CLEAR, NT = pk.notch, NS = pk.notchSE;
   for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){ const a = (i + 0.5)*C, b = (j + 0.5)*C; if(a < RR || b < RR || a > W - RR || b > D - RR) blk[j*nx + i] = 1;
     if(NT && a > NT.a - RR && b < NT.b + RR) blk[j*nx + i] = 1;                  // (an L-shaped room's notch is not its floor: W27)
@@ -55936,7 +55937,8 @@ walkinStaff(BB_IN.name, [
 ]);
 /* (W16: the guests go between the tables' look points; the door's lane, a 362..474 from the door to the partition (the planters stand either side), and the
    aisle to the back room's door, kept clear) */
-walkinLife(BB_IN.name, { keep: [[362, 474, 416, 836], [130, 506, 446, 500]], looks: [
+walkinLife(BB_IN.name, { keep: [[362, 474, 416, 836], [130, 506, 446, 500]],
+  leaves: [130, 250].map(a => ({ poly: [[a - 2, 354], [a + 2, 354], [a + 2, 478], [a - 2, 478]] })), looks: [
   { id: 'win-w', spots: [[110, 718, -Math.PI/2], [250, 718, -Math.PI/2]] },
   { id: 'win-e', spots: [[586, 718, -Math.PI/2], [726, 718, -Math.PI/2]] },
   { id: 'east-1', spots: [[738, 90, Math.PI]] },
@@ -232351,6 +232353,9 @@ class WorldScene extends Phaser.Scene {
       const nearDoor = (a, b) => a > 112 && a < 268 && Math.abs(b - 416) < 64;
       let push = 0;
       { const ow = this.ow; if(ow && ow.on){ const a = ow.px - pk.x0, b = ow.py - pk.y0; if(nearDoor(a, b)) push = b < 416 ? 1 : -1; } }
+      /* (and the room's own people, Gideon first: he walked through them shut, 2026-12-22) */
+      if(!push) for(const s of WALKIN_STAFF){ const m = s.room === BB_IN.name && s._m; if(!m || !m.moving || !walkinStaffHere(this, s, pk)) continue;
+        if(nearDoor(m.a, m.b)){ push = m.b < 416 ? 1 : -1; break; } }
       if(!push && typeof msTipAt === 'function' && typeof MS !== 'undefined' && MS.tip){ const T = msTipAt(this.time.now), V = pk.view ? pk.view() : { dx: 0, dy: 0 };
         if(T){ const a = T.x - pk.x0 - V.dx, b = T.y - pk.y0 - V.dy; if(nearDoor(a, b)) push = b < 416 ? 1 : -1; } }
       if(push && Math.abs(D.A || 0) < 0.25) D.side = push;                     // (which way they go is set as they start to open: away from who pushes)
