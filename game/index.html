@@ -57344,7 +57344,7 @@ const MOTOR_LODGE = {
   mouthF: [1320, 1540], mouthE: [-300, -560],           // the lot's drives: off the airfield's street, off the Boardwalk's
   island: [1556, 1641, -300, -40], pylon: { a: 1600, b: -170, H: 462, S: 1.4 },
   bedE: [1300, 1625, -600, -830],                       // a planted bed by the pool's fence, palms
-  van: { a: 640, b: -430 },                             // the flight crew's van, waiting at the office, nose east
+  van: { a: 740, b: -170, k: 1 },                       // the flight crew's van, in the street rank's second bay (Sir, 2026-12-22: "move it into a reg parking spot"), backed in, nose to the aisle
   look: { clerk: 0x5d1c1, night: 0x5d2a7, maid: 0x5d3b2, guestA: 0x5d4e1, guestB: 0x5d4e2 }
 };
 /* ITS PARKED CARS (as Pelican Drug's: one list for the draw, the volume): the street rank, noses to the hedge, and the
@@ -57355,8 +57355,8 @@ function motelLotCars(){
   if(_motelLot) return _motelLot;
   const M = MOTOR_LODGE, kinds = ["car", "wagon", "classic50", "suv", "minivan", "car", "convertible", "hatch", "coupe", "suvsmall"], out = [];
   for(const [rank, R, fd] of [[1, M.rankF, 1], [2, M.rankN, 3]]) for(let k = 0; k < R.n; k++){
-    const n = rank*41 + k*13, h = garageHash(n + 505), taxi = rank === 1 && k === 0;
-    out.push({ a: R.a0 + M.BW*(k + 0.5), b: rank === 1 ? R.b - M.BD/2 : R.b + M.BD/2, fd, k, rank, taxi, n, car: !taxi && h < 0.7, kind: kinds[Math.floor(garageHash(n + 606)*kinds.length)] });
+    const n = rank*41 + k*13, h = garageHash(n + 505), taxi = rank === 1 && k === 0, van = rank === 1 && k === M.van.k;
+    out.push({ a: R.a0 + M.BW*(k + 0.5), b: rank === 1 ? R.b - M.BD/2 : R.b + M.BD/2, fd, k, rank, taxi, n, car: !taxi && !van && h < 0.7, kind: kinds[Math.floor(garageHash(n + 606)*kinds.length)] });
   }
   return (_motelLot = out);
 }
@@ -185681,10 +185681,10 @@ function houseCanopy(fn){
       T(a0, e1, bBack - 3, bBack + 3, 0.6, line);
       for(let x = a0; x <= e1 + 0.1; x += M.BW) T(x - 3, x + 3, Math.min(bBack, bOpen), Math.max(bBack, bOpen), 0.6, line); };
     rank(M.rankF.b, -1, M.rankF.a0, M.rankF.n); rank(M.rankN.b, 1, M.rankN.a0, M.rankN.n);
-    /* the crew van's place at the office: a yellow box, hatched */
-    { const v = M.van, a0 = v.a - 128, a1 = v.a + 128, b0 = v.b - 56, b1 = v.b + 56;
+    /* the crew van's bay in the street rank: a yellow box inside its lines, hatched */
+    { const v = M.van, a0 = v.a - M.BW/2 + 8, a1 = v.a + M.BW/2 - 8, b0 = M.rankF.b - M.BD + 8, b1 = M.rankF.b - 8;
       for(const [p0, p1, q0, q1] of [[a0, a1, b0, b0 + 5], [a0, a1, b1 - 5, b1], [a0, a0 + 5, b0, b1], [a1 - 5, a1, b0, b1]]) T(p0, p1, q0, q1, 0.6, yel);
-      for(let x = a0 + 20; x < a1 - 20; x += 40) poly([P(x, b0 + 6, 0.6), P(x + 8, b0 + 6, 0.6), P(x + 26, b1 - 6, 0.6), P(x + 18, b1 - 6, 0.6)], yel); }
+      for(let y = b0 + 20; y < b1 - 30; y += 40) poly([P(a0 + 6, y, 0.6), P(a0 + 6, y + 8, 0.6), P(a1 - 6, y + 26, 0.6), P(a1 - 6, y + 18, 0.6)], yel); }
     /* in and out at the mouths */
     { const arrowB = (am, bb, k) => poly([P(am,bb-k*40,0.7),P(am-22,bb-k*6,0.7),P(am-8,bb-k*6,0.7),P(am-8,bb+k*34,0.7),P(am+8,bb+k*34,0.7),P(am+8,bb-k*6,0.7),P(am+22,bb-k*6,0.7)], line);
       const dm = (M.mouthF[0] + M.mouthF[1])/2; arrowB(dm - 55, -150, -1); arrowB(dm + 55, -150, 1);
@@ -185693,7 +185693,7 @@ function houseCanopy(fn){
     /* THE LOT WORN (LOTS, round two): the tyres' polish in off both streets and along the aisle, the paint scuffed at the
        stalls' mouths, oil under where the cars stand (never the robotaxi's bay), the arrows at the mouths worn */
     { const st = [], dm = (M.mouthF[0] + M.mouthF[1])/2, ab = (M.mouthE[0] + M.mouthE[1])/2;
-      for(let k = 0; k < M.rankF.n; k++) st.push({ u: M.rankF.a0 + (k + 0.5)*M.BW, v: M.rankF.b - M.BD/2, nu: 0, nv: 1, w: M.BW, l: M.BD, noOil: k === 0 });
+      for(let k = 0; k < M.rankF.n; k++) st.push({ u: M.rankF.a0 + (k + 0.5)*M.BW, v: M.rankF.b - M.BD/2, nu: 0, nv: 1, w: M.BW, l: M.BD, noOil: k === 0 || k === M.van.k });
       for(let k = 0; k < M.rankN.n; k++) st.push({ u: M.rankN.a0 + (k + 0.5)*M.BW, v: M.rankN.b + M.BD/2, nu: 0, nv: -1, w: M.BW, l: M.BD });
       lotParkPaint({ P, poly, shade }, [0, LOT, -LOT, 0], { phase: 'wear', col: asph, seed: 'Motor Lodge lot', pal: state.pal, z: 0.1, stalls: st,
         aisles: [{ u0: O.a1, u1: LOT, v0: M.aisle[0], v1: M.aisle[1], along: 'u', lanes: 2 }, { u0: M.mouthF[0], u1: M.mouthF[1], v0: M.aisle[1], v1: 0, along: 'v', lanes: 2 }],
@@ -219890,7 +219890,7 @@ const MOTEL_VAN = { mode: 'parked', t0: 0, since: 0, seed: 4, kind: 'van', v: 0.
 function motelVanPath(){
   if(motelVanPath.c) return motelVanPath.c;
   const M = MOTOR_LODGE, w = (a, b) => motelW(a, b), m = (M.mouthF[0] + M.mouthF[1])/2 + 40, q = w(m, 0);
-  const pts = [w(M.van.a, M.van.b), w(m - 160, M.van.b), w(m, M.van.b + 120), w(m, -60), { x: q.x, y: q.y + 420 }, { x: q.x + 260, y: q.y + 920 }, { x: q.x + 2600, y: q.y + 920 }];
+  const pts = [w(M.van.a, M.van.b), w(M.van.a, -400), w(m - 160, -430), w(m, -310), w(m, -60), { x: q.x, y: q.y + 420 }, { x: q.x + 260, y: q.y + 920 }, { x: q.x + 2600, y: q.y + 920 }];
   let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
   return (motelVanPath.c = { pts, L });
 }
@@ -219899,7 +219899,7 @@ function motelVanAt(now){
   if(V.mode === 'away') return null;
   const at = s => { let acc = 0; for(let i = 1; i < P.pts.length; i++){ const a = P.pts[i-1], b = P.pts[i], l = Math.hypot(b.x - a.x, b.y - a.y);
     if(s <= acc + l){ const k = (s - acc)/l; return { x: a.x + (b.x - a.x)*k, y: a.y + (b.y - a.y)*k }; } acc += l; } return P.pts[P.pts.length - 1]; };
-  if(V.mode === 'parked'){ const p = P.pts[0]; return { x: p.x, y: p.y, th: 0, moving: false }; }
+  if(V.mode === 'parked'){ const p = P.pts[0]; return { x: p.x, y: p.y, th: -Math.PI/2, moving: false }; }   // (backed into its bay, nose to the aisle)
   const u = now - V.t0, ramp = 2500, s = u < ramp ? 0.5*V.v*u*u/ramp : V.v*(u - ramp/2);
   if(s >= P.L){ V.mode = 'away'; return null; }
   const p = at(s), q0 = at(Math.max(0, s - 70)), q1 = at(Math.min(P.L, s + 70));
@@ -219969,7 +219969,7 @@ function motelQueue(scene, t, queuePerson, layerFor){
       const fd = v.th/(Math.PI/2);
       queuePerson(v.x, v.y, (g, tt) => { const gg = layerFor(v.x, v.y);
         if(v.moving) scene.drawProp(gg, MOTEL_VAN.kind, v.x, v.y, tt || now, fd, 0, (v.s || 0)*0.05, MOTEL_VAN.seed);
-        else scene.bcDraw(g, "motelvan|parked", v.x, v.y, g2 => scene.drawProp(g2, MOTEL_VAN.kind, v.x, v.y, 0, fd, 0, 0, MOTEL_VAN.seed)); });
+        else scene.bcDraw(g, "motelvan|bay", v.x, v.y, g2 => scene.drawProp(g2, MOTEL_VAN.kind, v.x, v.y, 0, 3, 0, 0, MOTEL_VAN.seed)); });
     }
     /* the robotaxi the lodge books for its airport runs, once the Holloways have flown (THE GETAWAY's epilogue) */
     if(gwDone()){ const q = motelW(620, -170);
