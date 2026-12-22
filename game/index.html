@@ -216108,6 +216108,9 @@ function nwAccept(){
   /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
      parked in the lot and he goes to his car at the launch of the mission and drives away not walks") */
   if(p){ const V = nwRayCarV(), pts = vanCabWay(NW_RAYCAR.kind, V, DRIVER_B, { x: p.x, y: p.y }).reverse(); pts[0] = { x: p.x, y: p.y };
+    /* (along the front and round the post's corner, never across it: inside its walls he is not drawn from outside -- Sir, 2026-12-22,
+       "When Ray was walking away he disappeared") */
+    { const B = SP_PLAN.POST, yF = Math.max(p.y, B.y1 + 40); pts.splice(1, 0, { x: p.x, y: yF }, { x: B.x1 + 50, y: yF }); }
     R.guard = { pts, t0: now + 300, th0: p.th, gone: true, v: PEOPLE_WALK_V*1.5 };
     const tIn = R.guard.t0 + walkPathMs(R.guard), path = nwRayCarPath();
     R.rayCar = { tIn, t0: tIn + 1300, path, L: polyLen(path), D: rescueVanDrive(polyLen(path), false) }; }
@@ -259569,7 +259572,9 @@ class WorldScene extends Phaser.Scene {
         if(!_rp._coverAim) camTargetZ += (Math.min(_rp.h || 240, ROOM_FIT.hCap)*0.5)*(1 - f); } }   // (on as much of the walls as the fit counts: ROOM_FIT.hCap)
     /* (the room's own scale at view 2, fitted to the screen -- zoomK: taken up as he is taken in and given back as he comes out) */
     /* (never while the garage is open: its frame owns K -- at a saved view 3 this put the street's 0.30 back every frame, a tiny garage) */
-    if(!this._garage){ const _wk = zoomK(); if(Math.abs(this.K - _wk) > 1e-4) zoomApply(); }
+    /* (nor while a photo is drawn: its own zoom, fitted to the canvas -- on a phone, narrower than the photo, it is not the player's: Sir, 2026-12-22,
+       the Night Watch feeds on the iPhone each four close-ups) */
+    if(!this._garage && !this._photoOn){ const _wk = zoomK(); if(Math.abs(this.K - _wk) > 1e-4) zoomApply(); }
     const camVmul = ((this._slAPI && this._slAPI.SL && this._slAPI.SL.vmul) || 1) * (this._botAboard ? 5 : 1);
     /* EASE PER MILLISECOND, NOT PER FRAME (Sir on-device, 2026-09-17:
        "everything moves while i move", screen recording). The recording
@@ -288469,7 +288474,7 @@ function tpWorldPhoto(pl, w, h){
     const xpc = s._xrayPropCache;
     const restore = () => {
       if(s._photoSkip){ s._photoSkip = null; s._xrayPropCache = xpc; }
-      s._photoNoPeople = false; s._photoGround = false;
+      s._photoNoPeople = false; s._photoGround = false; s._photoOn = false;
       s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K;
       s._frameDt = 0;
       try { s.drawWorld(t); } catch(err){}
@@ -288500,6 +288505,7 @@ function tpWorldPhoto(pl, w, h){
       s.camX = pl.x + (-dx/K - 2*dy/K)/2;
       s.camY = pl.y + ( dx/K - 2*dy/K)/2;
       s._frameDt = 0;
+      s._photoOn = true;
       s._photoGround = !!pl.groundOnly;   // (the ground alone: nothing of the world's depth queue -- Night Watch's feeds read what stands up off it, nwCover)
       s._photoNoPeople = !!pl.noPeople;   // (no one drawn: a camera feed's people are its own cast)
       s._photoSkip = pl.skip || null;   // (held till restore: a frame drawn again before the grab keeps it out too) (pl.skip: landmarks left out of the photo -- a camera's own view past a tower that would stand between it and what it watches: Night Watch's main gate)
