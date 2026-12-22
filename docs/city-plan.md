@@ -65,3 +65,13 @@ Still open: the north hood's name.
   Paw Point Dog Park and Community Garden; the Letters' Park and Vista Ridge Security Post; Kickstand Works (its yards, buildings and
   gates), Gantry Cemetery, Carousel Lights at Ferris Field, the plan's two test buildings, the four overpasses (deck dark, ramps grey),
   the Cone Slalom and Foothill Scramble courses (dashed), and on each hood's own map its parks by name. All read from the game's own plans.
+- **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
+  on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
+  - **Vista Summit Trail**: off Sierra Vista's turning circle up to a lookout over the estate.
+  - **High Plateau Traverse**: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore,
+    round the east tarn, to a lookout over Scooter Row.
+  - **Ferris Climb**: from the north hood's top street up to the west tarn (it meets the Traverse).
+  - **Palma Reservoir Loop**: from Old Town's top street up the river's east bank to the dam, round Lake Palma.
+  - **Mirador Lake Loop**: from Scooter Row's east edge out to Mirador Lake, round it.
+  - **Range Lakes Trail**: from The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens.
+  The whole-city map now runs to x 42.2 and y -8.4 blocks, so the range's lakes and the plateau show.

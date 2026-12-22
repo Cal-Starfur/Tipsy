@@ -448,10 +448,36 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
    /* the plan's parks by name, on a hood's own map */
    if(focus&&focus!=='The Flats'&&focus!=='SEA')for(const b of grid.plan?plBlocks(grid.plan).list:[]){if(!b.park||!cityOK(b.cx,b.cy))continue;c.font='bold 11px sans-serif';const [a,q]=T(b.cx,b.cy),t=b.park.name,w=c.measureText(t).width+6;c.fillStyle='rgba(255,255,255,0.85)';c.fillRect(a-w/2,q-10,w,14);c.fillStyle='#2f5f2a';c.fillText(t,a-w/2+3,q+1)}
   }
+  /* MOUNTAIN TRAILS (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"): the trails
+     already built solid brown (the foothills' benches and climbs: fhPlan; the east band's trail: eastGeo), the planned ones dashed green
+     with their trailheads (MTN_PLAN: control points in blocks, a loop where one rings a lake). Planned, not built: each is sited here first */
+  if(!focus||focus==='The Flats'||focus==='SEA'){
+   const line=(pts,col,w,dash)=>{c.save();c.setLineDash(dash||[]);c.strokeStyle=col;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.beginPath();pts.forEach((p,i)=>{const [a,q]=T(p[0],p[1]);i?c.lineTo(a,q):c.moveTo(a,q)});c.stroke();c.restore()};
+   const smooth=cp=>{const o=[];for(let i=0;i<cp.length-1;i++){const p0=cp[Math.max(0,i-1)],p1=cp[i],p2=cp[i+1],p3=cp[Math.min(cp.length-1,i+2)];for(let k=0;k<12;k++){const t=k/12,t2=t*t,t3=t2*t,f=(a,b,c2,d)=>0.5*(2*b+(c2-a)*t+(2*a-5*b+4*c2-d)*t2+(3*b-a-3*c2+d)*t3);o.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}o.push(cp[cp.length-1]);return o};
+   try{for(const t of fhPlan().trails)line(t.ss.map(q=>[q.x,q.y]),'#8b6a3e',Math.max(1.5,SC*200),[])}catch(e){}
+   try{const G=eastGeo(grid);line(G.tr.x.map((x,i)=>[x,G.tr.y[i]]),'#8b6a3e',Math.max(1.5,SC*200),[])}catch(e){}
+   const ringB=(cx,cy,rx,ry,rot,out)=>{const o=[],cs=Math.cos(rot),sn=Math.sin(rot);for(let k=0;k<=36;k++){const a=k/36*Math.PI*2,ex=Math.cos(a)*(rx*B+out),ey=Math.sin(a)*(ry*B+out);o.push([cx*B+ex*cs-ey*sn,cy*B+ex*sn+ey*cs])}return o};
+   let PAL=null;try{const r=ncPalmaRing(northHillsTopY(-WG_COAST.EXT*B-B*WG_HILLS.SV_TOE),0);PAL=[r.reduce((t,q)=>t+q.x,0)/r.length/B,r.reduce((t,q)=>t+q.y,0)/r.length/B]}catch(e){PAL=[NC_PALMA.x,NC_PALMA.y]}
+   const TW=NC_TARNS[0],TE=NC_TARNS[1],ML=NC_LAKES[0],L2=NC_LAKES[1],L3=NC_LAKES[2];
+   let RR=[10.2,-2.4];try{RR=[31900/B,fhShelfY(5,31900)/B]}catch(e){}
+   const MTN_PLAN=[
+     {name:'Vista Summit Trail',head:[0.53,-4.68],cp:[[0.53,-4.68],[1.1,-5.7],[2.2,-6.6],[3.6,-7.3]],end:'lookout'},
+     {name:'High Plateau Traverse',head:RR,cp:[RR,[11.6,-3.9],[TW[0]-0.9,TW[1]+0.2],[TW[0],TW[1]+TW[3]+0.35],[TW[0]+1.1,TW[1]+0.1],[17.5,-5.5],[PAL[0]-NC_PALMA.rx-0.45,PAL[1]-0.2],[PAL[0],PAL[1]-NC_PALMA.ry-0.4],[PAL[0]+NC_PALMA.rx+0.45,PAL[1]-0.2],[28.5,-5.7],[TE[0]-0.8,TE[1]+0.1],[TE[0],TE[1]+TE[3]+0.3],[TE[0]+0.9,TE[1]],[33.6,-4.9]],end:'lookout'},
+     {name:'Ferris Climb',head:[17,-0.45],cp:[[17,-0.45],[16.7,-1.8],[15.6,-3.4],[14.6,-4.7]]},
+     {name:'Palma Reservoir Loop',head:[24.75,-0.45],cp:[[24.75,-0.45],[24.85,-1.6],[24.8,-2.8],[PAL[0]+0.5,PAL[1]+NC_PALMA.ry+0.3]],loop:[PAL[0],PAL[1],NC_PALMA.rx,NC_PALMA.ry,0,350]},
+     {name:'Mirador Lake Loop',head:[35.3,6.1],cp:[[35.3,6.1],[36.6,6.0],[37.9,6.3],[ML[0]-ML[2]-0.3,ML[1]]],loop:[ML[0],ML[1],ML[2],ML[3],ML[4],320]},
+     {name:'Range Lakes Trail',head:[35.3,14.2],cp:[[35.3,14.2],[36.8,14.6],[38.4,15.4],[L2[0]-0.75,L2[1]],[L2[0]+0.1,L2[1]+0.75],[40.4,18.6],[40.2,20.6],[L3[0]+0.2,L3[1]-0.8],[L3[0]-0.9,L3[1]+0.1],[38.2,24.2]],loop2:[[L2[0],L2[1],L2[2],L2[3],L2[4],300],[L3[0],L3[1],L3[2],L3[3],L3[4],300]],end:'lookout'},
+   ];
+   for(const t of MTN_PLAN){const P2=smooth(t.cp.map(p=>[p[0]*B,p[1]*B]));line(P2,'#ffffff',Math.max(3,SC*320),[]);line(P2,'#19a35b',Math.max(2,SC*220),[7,4]);
+     for(const L of [t.loop,...(t.loop2||[])].filter(Boolean)){const R=ringB(...L);line(R,'#ffffff',Math.max(3,SC*320),[]);line(R,'#19a35b',Math.max(2,SC*220),[7,4])}
+     const [ha,hq]=T(t.head[0]*B,t.head[1]*B);c.fillStyle='#19a35b';c.strokeStyle='#fff';c.lineWidth=1.5;c.fillRect(ha-5,hq-5,10,10);c.strokeRect(ha-5,hq-5,10,10);
+     if(t.end){const e=t.cp[t.cp.length-1],[ea,eq]=T(e[0]*B,e[1]*B);c.beginPath();c.moveTo(ea,eq-8);c.lineTo(ea+7,eq+5);c.lineTo(ea-7,eq+5);c.closePath();c.fillStyle='#19a35b';c.fill();c.stroke()}
+     const m=t.cp[Math.floor(t.cp.length/2)];lab(m[0]*B,m[1]*B-420,t.name+' (planned)','#127a43',focus?13:10)}
+  }
   overlay(c,T,SC,focus);
   if(title){c.fillStyle='#fff';c.fillRect(0,0,W,ty);c.fillStyle='#222';c.font='bold 26px sans-serif';c.fillText(title,16,38);if(sub){c.font='18px sans-serif';c.fillText(sub,16,74)}}
   const K=[[COL.house,'House'],['#2f5f2a','Corner house'],[COL.shop,'Shop'],['#8a4a22','Corner shop'],[COL.beach,'Beach shop'],[COL.warehouse,'Warehouse'],[COL.dock,'Waterfront'],[COL.apts,'Apartments'],[COL.hall,'Campus hall'],[COL.dorm,'Dorm'],
-    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#d4a017','Depot: his'],['#c2185b','Depot: for lease'],['#3f4652','Overpass deck'],['#d8322e','Race course (dashed)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
+    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#d4a017','Depot: his'],['#c2185b','Depot: for lease'],['#3f4652','Overpass deck'],['#d8322e','Race course (dashed)'],['#8b6a3e','Trail (built)'],['#19a35b','Trail (planned, dashed)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
   /* THE STRAND (the plan, as the Flats' coast row and the South Bay's): beach houses all down the west coast and along the south,
      backs to the sand, on the boardwalk; the hoods' streets dead-end short of them, a walk-street gap at each end; gaps at the pier,
      the river mouth and the harbour. Each hood's stretch has its own coastal flavour. */
@@ -539,7 +565,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
 const png={};const all=L.map(b=>b.bb);const X0=Math.min(...all.map(q=>q[0]),...grid.blocks.map(b=>b.x0))-B*0.4,Y0=Math.min(...all.map(q=>q[1]),...grid.blocks.map(b=>b.y0))-B*0.4,X1=Math.max(...all.map(q=>q[2]))+B*0.4,Y1=Math.max(...all.map(q=>q[3]))+B*0.4;
 png['plan_TheFlats.png']=(()=>{const FB=grid.blocks.filter(b=>!spInPlan(b.cx/B,b.cy/B));return draw(Math.min(...FB.map(b=>b.x0))-B*0.4,Math.min(...FB.map(b=>b.y0))-B*0.4,Math.max(...FB.map(b=>b.x1))+B*0.4,Math.max(...FB.map(b=>b.y1))+B*0.4,2200,'The Flats, as built: every house, shop and landmark','The Flats','Houses green, shops brown, the landmarks in purple and named; the named shops on their block edges')})();
   png['plan_northwest.png']=draw(-4.2*B,-6.2*B,9.5*B,1.2*B,2200,'The north-west: Pelican Harbor, Sierra Vista, the top of the Flats',null,'');
-  png['plan_coast.png']=draw(-6.5*B,-6.3*B,38*B,32.5*B,2400,'The whole city, the Flats as built, the new seafront and harbour',null,'');
+  png['plan_coast.png']=draw(-6.5*B,-8.4*B,42.2*B,32.5*B,2400,'The whole city, the Flats as built, the new seafront and harbour',null,'');
   png['plan_seafront.png']=draw(-0.5*B,24.2*B,35.5*B,31.5*B,2600,'The new Boardwalk: the seafront along the south coast','SEA','Beach and boardwalk the length of the coast, the pier, Shore Road, hotels and beach shops facing the sea, the lagoon walk to the east');
   png['plan_harbour.png']=draw(rxAt(25*B)-4*B,21.5*B,rxAt(25*B)+4*B,30.5*B,1800,'Little Harbor: the inner basin and the harbour','Little Harbor','The river widened into a basin through the hood, a lift bridge at the south street, the harbour at the mouth');
   png['plan_city.png']=draw(X0,Y0,X1,Math.max(Y1,31.5*B),2800,'City plan: every hood',null,'Downtown round the north roundabout (Scooter Row); each hood with its own character, a school, fire, police and post office');
