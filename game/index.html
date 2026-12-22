@@ -82667,7 +82667,7 @@ function houseBirch(a, b, h, leaf){
   ball(a, b, h*0.72, h*0.2, leaf); ball(a-9, b+4, h*0.62, h*0.14, shade(leaf,1.1)); ball(a+8, b-3, h*0.84, h*0.13, shade(leaf,.92));
 }
 /* a railing round a rectangle at height z: far sides first, near last */
-function houseRailRing(a0, a1, b0, b1, z, h, col){
+function houseRailRing(a0, a1, b0, b1, z, h, col, o){
   const nearB = state.back ? b0 : b1, farB = state.back ? b1 : b0;
   const nearA = FLANK_RIGHT ? a1 : a0, farA = FLANK_RIGHT ? a0 : a1;
   const bars = (fn, from, to) => { for(let t = from; t < to; t += 9) fn(t); };
@@ -82675,8 +82675,11 @@ function houseRailRing(a0, a1, b0, b1, z, h, col){
   bars(t => F(t, t+1.4, z, z + h, col, null, 0, farB), a0, a1);
   S(farA, b0, b1, z + h - 2, z + h, col);
   bars(t => S(farA, t, t+1.4, z, z + h, col), b0, b1);
-  S(nearA, b0, b1, z + h - 2, z + h, col);
-  bars(t => S(nearA, t, t+1.4, z, z + h, col), b0, b1);
+  /* (o.gapNear [g0, g1]: the seen end open there -- a stair's landing: the container house's deck) */
+  const gn = o && o.gapNear, runs = gn ? [[b0, gn[0]], [gn[1], b1]] : [[b0, b1]];
+  for(const [q0, q1] of runs) if(q1 - q0 > 1){
+    S(nearA, q0, q1, z + h - 2, z + h, col);
+    bars(t => S(nearA, t, t+1.4, z, z + h, col), q0, q1); }
   F(a0, a1, z + h - 2, z + h, col, null, 0, nearB);
   bars(t => F(t, t+1.4, z, z + h, col, null, 0, nearB), a0, a1);
 }
@@ -199465,16 +199468,46 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(let b = b0 + 10; b < b1 - 4; b += 22){ S(aE + 0.4*t, b, b+2.4, z0 + 4, z0 + 116, shade(col,.62)); }
     S(aE + 0.4*t, b0 + 2, b1 - 2, z0 + 58, z0 + 62, shade(col,.62));
   },
+  /* THE STAIR UP THE SEEN END (Sir, 2026-12-22, from behind: "it looks like a stairway to nowhere"): a steel flight against the ground boxes'
+     east ends, b -166 at the grass up to a landing at the rear box's roof (b -300..-276, z 124), which is a deck -- timber on the rear box,
+     a rail round it open at the landing (deck) -- and from the deck a glazed door into the top box's back (topDoor, seen from behind).
+     Back to front (W37): the wall-side stringer, the landing's post, the treads (the far ones first: from the street the top of the flight,
+     from behind its foot), the landing, the outer stringer on the seen face, the handrail and its posts */
   stair(c){
-    for(const b of [-166, -294]) box(404, 444, b-3, b+3, 0, 4, '#3a3a3e', '#2a2a2e', '#1f1f22');
-    tube(424, -166, 0, 424, -290, 120, 2.6, '#2a2a2e');
-    tube(440, -166, 30, 440, -290, 150, 1.6, '#2a2a2e');
-    for(let t = 0.08; t < 1; t += 0.08) F(406, 442, 120*t - 1.5, 120*t + 1.5, '#4a4a50', null, 0, -166 - 124*t);
-    box(404, 444, -300, -276, 118, 124, '#3a3a3e', '#2a2a2e', '#1f1f22');
+    const K = '#2a2a2e', T0 = -166, T1 = -290, n = 12, zAt = b => 120*(T0 - b)/(T0 - T1);
+    const stringer = (a, col) => poly([P(a, T0 + 6, 0), P(a, T0 + 6, 12), P(a, T1 - 6, 124), P(a, T1 - 6, 112)], col, shade(col,.7), 1);
+    for(const b of [T0]) box(404, 444, b-3, b+3, 0, 4, '#3a3a3e', K, '#1f1f22');      // (the foot pad)
+    stringer(406, '#3a3a3e');
+    cyl(441, -296, 0, 118, 2.4, K);                                                  // the landing's post
+    const tread = k => { const b = T0 - (T0 - T1)*(k + 1)/(n + 1), z = zAt(b);
+      box(407, 441, b - 9, b, z - 2, z, '#5a5a60', '#4a4a50', '#3a3a40'); };
+    if(state.back){ for(let k = 0; k < n; k++) tread(k); } else { for(let k = n - 1; k >= 0; k--) tread(k); }
+    box(404, 444, -300, -276, 118, 124, '#3a3a3e', K, '#1f1f22');                   // the landing, at the deck
+    stringer(444, '#3a3a3e');
+    for(const b of [T0 - 4, (T0 + T1)/2, T1 - 2]) tube(442, b, zAt(b), 442, b, zAt(b) + 32, 1.3, K);
+    tube(442, T0 - 4, zAt(T0 - 4) + 32, 442, T1 - 2, zAt(T1 - 2) + 32, 1.6, K);   // the handrail
+    tube(442, -300, 124, 442, -300, 156, 1.3, K); tube(442, T1 - 2, zAt(T1 - 2) + 32, 442, -300, 156, 1.6, K);
+  },
+  /* the rear box's roof deck (b -380..-266, z 120) and its rail, open on the east at the landing (b -300..-276) */
+  deck(c){
+    T(62, 398, -378, -266, 120.6, '#9a7a56');
+    for(let b = -372; b < -266; b += 9) poly([P(62, b, 120.8), P(398, b, 120.8)], null, '#7a5c3e', 1);
+    houseRailRing(64, 396, -376, -268, 120.6, 30, '#2a2a2e', { gapNear: [-300, -276] });
+  },
+  /* the top box's back door onto the deck (seen from behind): a frame round its glass, the room's dark behind */
+  topDoor(c){
+    F(292, 336, 124, 212, shade(c.c,.62), null, 0, -240.5);
+    F(298, 330, 126, 206, '#1f262b', null, 0, -240.8);
+    F(298, 330, 126, 206, 'rgba(170,205,220,.3)', null, 0, -241);
+    F(313, 315, 126, 206, '#2a2a2e', null, 0, -241.2);
+  },
+  /* the top box's corner castings, on the orange box's roof: what it is seated on */
+  castings(c){
+    for(const b of state.back ? [-158, -240] : [-240, -158]) for(const a of [60, 372]) box(a, a + 8, b, b + 8, 120, 124, '#3a3a3e', '#2a2a2e', '#1f1f22');
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.container(40, 380, -240, -110, 124, c.c, c);
+    if(!state.back){ this.castings(c); this.container(40, 380, -240, -110, 124, c.c, c); }
     if(!state.back){
       F(80, 300, 140, 230, '#2c3a42', '#1f262b', 1.4, -109.4);
       F(82, 298, 190, 228, 'rgba(170,205,220,.28)', null, 0, -109.2);
@@ -199492,6 +199525,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const c = this.liv[state.pal % this.liv.length];
     this.yard(c);
     this.container(60, 400, -380, -270, 0, c.b, c);
+    this.deck(c);
     this.container(60, 400, -260, -150, 0, c.a, c);
     if(HOUSE_REC) HOUSE_REC.push({ kind:'win', a0:246, a1:384, z0:6, z1:112, b:-150 });
     F(250, 380, 10, 108, '#2c3a42', '#1f262b', 1.4, -149.4);
@@ -199506,9 +199540,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseProp('planter', () => kitPlanter(282, 318, -78, -42, 0, 36, { kind: 'tub', mat: 'concrete', col: '#d8d8d4', plant: 'grass', group: 'container house' }));
     houseProp('bench', () => box(230, 276, -80, -62, 0, 20, '#c9a878', '#b8966a', '#a0845a'));
     this.container(60, 400, -260, -150, 0, c.a, c);
+    this.castings(c);
     this.container(40, 380, -240, -110, 124, c.c, c);            // the top box: after the far one, before the near one
+    this.topDoor(c);
     this.container(60, 400, -380, -270, 0, c.b, c);
     F(120, 250, 10, 108, '#2c3a42', '#1f262b', 1.4, -380.6);
+    this.deck(c);
     this.stair(c);   // (#11: up the seen side -- the east side from behind too -- so after the boxes, as from the street; first, they hid it)
     houseProp('ac unit', () => acUnit(150, 0, 380));
   }
