@@ -64958,7 +64958,8 @@ let _marinaGarageRoof = null;
 function marinaGarageRoof(){
   if(_marinaGarageRoof) return _marinaGarageRoof;
   const G = MARINA_GARAGE_PLAN, RB0 = G.BB + 30, RB1 = G.BF - 30, cars = [], stalls = [];
-  const rows = [RB0 + 112, RB0 + 535, RB0 + 760, RB1 - 112];
+  /* (the middle two back to back a bay apart, PARK_LOT_BAY, about the middle they had: 225 apart, two pickups' tailgates ran 23 into each other) */
+  const mid = RB0 + 647.5, rows = [RB0 + 112, mid - PARK_LOT_BAY.d/2, mid + PARK_LOT_BAY.d/2, RB1 - 112];
   for(let a = 90; a < G.LEN - 70; a += 140) stalls.push(a);
   stalls.forEach((a, i) => rows.forEach((bc, row) => {
     if(row === 3 && a > G.CORE0 - 90 && a < G.CORE1 + 90) return;     // the way out of the lift
