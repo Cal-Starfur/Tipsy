@@ -56,6 +56,8 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
 
 Still open: the north hood's name.
 - **Fleet depots** (2026-12-22): the map marks every fleet site the game builds: the Drone Hangar (`FLEET_HALL_F8`, Flats block 0,7) and
-  the Heavy Yard in blue, and the seven Flats charging depots (`depotsOf`) as numbered green badges, the home depot (1) gold. The other
-  33 `DEPOT_SITES` lay on lattice blocks past the Flats, which the plan removed, so the game skips them; new ones past the Flats are
-  sited on the plan first.
+  the Heavy Yard in blue, and every charging depot (`depotsOf`) as a numbered green badge, the home depot (1) gold.
+- **Charging depots across the city** (Sir, 2026-12-22: "they need to all be in the city"; "i dont think 33 is enough"): past the
+  Flats the plan sites them itself (`depotPlanLots`): as thick on the ground as the Flats' seven to its blocks' area (`DEPOT_PLAN.dense`),
+  never under 3 a hood, on the corner of a shop block (a house block only once a hood's shop blocks are used), the near corner in street
+  view or the far one in rear view, as the lattice's. 54 on the plan, 61 in all. More or fewer: change `DEPOT_PLAN.dense`.

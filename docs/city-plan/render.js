@@ -405,10 +405,10 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
     else if(o.tag){const [a,q]=T(o.mid[0]+o.nx*140,o.mid[1]+o.ny*140);c.fillStyle=o.tag==='walk'?'#ffd400':'#00c2ff';c.strokeStyle='#111';c.lineWidth=1.5;c.beginPath();if(o.tag==='walk'){for(let k=0;k<10;k++){const r=k%2?(focus?6:3.5):(focus?13:8),t=-Math.PI/2+k*Math.PI/5;c.lineTo(a+r*Math.cos(t),q+r*Math.sin(t))}}else c.arc(a,q,focus?8:5,0,7);c.closePath();c.fill();c.stroke()}}
   if(FY&&FY.hall&&!(focus&&FY.b.hood!==focus)){const c0=cen(FY.hall),U=FLEET_HALL_F4._frame.u;lab(c0[0]-U[0]*820,c0[1]-U[1]*820,'FLEET HEAVY','#24497a',focus?14:10)}
   /* THE FLATS' FLEET (the game's own lists): the Drone Hangar (FLEET_HALL_F8) in blue, and every charging depot the game builds
-     (depotsOf: the seven in the Flats; DEPOT_SITES past the Flats are lost to the plan) as a numbered badge at its lot, the home depot gold */
-  if(!focus||focus==='The Flats'){const sz=focus?13:8;
-    for(const H of fleetHalls().filter(h=>h.id==='F8h')){const Q=[[0,0],[H.W,0],[H.W,H.D],[0,H.D]].map(([a,q])=>{const w=H.toWorld(a,q);return [w.x,w.y]});poly(Q,'#3d6fb0','#111',lw);const c0=cen(Q);lab(c0[0]+900,c0[1],'DRONE HANGAR','#24497a',focus?14:10)}
-    for(const d of depotsOf(grid)){if(!d.cu)continue;const [a,q]=T(d.cu.ux,d.cu.uy);c.beginPath();c.arc(a,q,sz,0,Math.PI*2);c.fillStyle=d.home?'#d4a017':'#1f8a5a';c.fill();c.lineWidth=1.5;c.strokeStyle='#111';c.stroke();
+     (depotsOf: the Flats' seven and the plan's, depotPlanLots) as a numbered badge at its lot, the home depot gold */
+  {const sz=focus?13:8;
+    if(!focus||focus==='The Flats')for(const H of fleetHalls().filter(h=>h.id==='F8h')){const Q=[[0,0],[H.W,0],[H.W,H.D],[0,H.D]].map(([a,q])=>{const w=H.toWorld(a,q);return [w.x,w.y]});poly(Q,'#3d6fb0','#111',lw);const c0=cen(Q);lab(c0[0]+900,c0[1],'DRONE HANGAR','#24497a',focus?14:10)}
+    for(const d of depotsOf(grid)){if(!d.cu||(focus&&HOODS[d.hoodIndex].n!==focus))continue;const [a,q]=T(d.cu.ux,d.cu.uy);c.beginPath();c.arc(a,q,sz,0,Math.PI*2);c.fillStyle=d.home?'#d4a017':'#1f8a5a';c.fill();c.lineWidth=1.5;c.strokeStyle='#111';c.stroke();
       c.fillStyle='#fff';c.font='bold '+(sz+2)+'px sans-serif';c.textAlign='center';c.fillText(d.name.replace(/.* /,''),a,q+sz*0.45);c.textAlign='left'}}
   for(const q of svc){if(!q.b||(focus&&q.b.hood!==focus))continue;lab(q.b.cx,q.b.cy,q.k.toUpperCase(),q.k==='School'?'#b85d10':q.k==='City Hall'?'#8a6a00':'#b02020',focus?16:11)}
   for(const b of L){if(focus&&b.hood!==focus)continue;const t={garage:'P',market:'MARKET',dorm:focus?'DORMS':''}[b.use];if(t)lab(b.cx,b.cy,t,b.use==='garage'?'#333':'#7a2a14',focus?14:10)}

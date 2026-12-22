@@ -7522,6 +7522,8 @@ function owBuildWorld(route){
     if(WorldScene.prototype.slideDoorwayOpen(x, y, R)) return null;
     /* the fleet's bays: their walls, doors and floors, over whatever ground they stand on (fleetBaySolidAt) */
     { const fb = fleetBaySolidAt(x, y, R); if(fb) return fb; if(fb === false) return null; }
+    /* a charge depot on the plan: its walls and room (planDepotSolidAt) */
+    { const pd = planDepotSolidAt(g2, x, y, R); if(pd) return pd; if(pd === false) return null; }
     /* THE PELICAN FISH MARKET: its posts, beds, counters, tables, store, truck and people; its open ground open */
     { const fm = fmSolidAt(x, y, R); if(fm) return fm; if(fm === false) return null; }
     /* THE FOLLOW-UPS' set pieces (Pier Fry's truck) and their people (fuSolidAt) */
@@ -18592,11 +18594,15 @@ const DEPOT_SITES = [
 let _depotsGrid = null, _depots = null, _depotByBlock = null;
 function depotsOf(grid){
   if(_depotsGrid === grid && _depots) return _depots;
-  _depotsGrid = grid; _depots = []; _depotByBlock = new Map();
+  /* (with the street plan on, its depots are sited once the plan is carved: until then the Flats' alone, not kept) */
+  const P = typeof STREETPLAN !== "undefined" && STREETPLAN.on ? grid.plan : null, planReady = !!(P && P._grid && ("_ind" in P));
+  const planOn = typeof STREETPLAN !== "undefined" && STREETPLAN.on;
+  _depotsGrid = (planOn && !planReady) ? null : grid; _depots = []; _depotByBlock = new Map();
   const byIJ = new Map(grid.blocks.map(b => [b.i + "," + b.j, b]));
   const taken = new Set(getGenericPickupShops(grid).map(sh => sh.blockI + "," + sh.blockJ));
   for(const [i, j, home, corner] of DEPOT_SITES){
     const key = i + "," + j, blk = byIJ.get(key);
+    if(planOn && spInPlan(i + 0.5, j + 0.5)) continue;   // (past the Flats the plan sites them: depotPlanLots)
     if(!blk || blk.type !== "commercial" || taken.has(key)){
       try { console.warn("depot site " + key + " is not a free commercial block; skipped"); } catch(e){}
       continue;
@@ -18612,7 +18618,102 @@ function depotsOf(grid){
     _depots.push(lot);
     _depotByBlock.set(blk, lot);
   }
+  if(planReady) for(const lot of depotPlanLots(P, _depots)){ _depots.push(lot); _depotByBlock.set(lot.blk, lot); }
+  if(!_depotsGrid){ const d = _depots; _depots = null; return d; }
   return _depots;
+}
+/* THE PLAN'S CHARGE DEPOTS (Sir, 2026-12-22: "they need to all be in the city"): the 33 DEPOT_SITES past the Flats stood on lattice
+   blocks the plan carved away, so each hood of the plan takes its three again on its own blocks (streets.md SP: a block from
+   plBlocks(P).list, square to its own streets). The lattice depot's lot is the near (south-east) corner of a commercial block, its
+   front on the south street and its flank on the east one, the door on the chamfer between: on the plan, a corner of a commercial
+   block's outline where a frontage facing the eye's south side (its outward normal within DEPOT_PLAN.tilt of +y... and at least 45
+   off it, so the lab's street view holds) meets one square to it (within DEPOT_PLAN.sq), both straight runs long enough for the lot.
+   The frame is the lattice's: rv the front's outward normal, dv along the front toward the corner, the origin WW back from it. Never on
+   a landmark's, a park's, a works' (IND_SITES) or a fleet hall's block, or one with a plan test lot; the lot inside the outline and off
+   every street. Three a hood, round-robin farthest-point from every depot already sited (the Flats' seven first), one a block. */
+const DEPOT_PLAN = { per: 3, dense: 1, tilt: 0.70, sq: 0.21, pad: 60 };   // (per: the least a hood has; dense: times the Flats' depots to its ground)
+function depotPlanLots(P, have){
+  if(P._depotLots) return P._depotLots;
+  const G = depotGeom(), WW = G.WW, DD = G.DD, CW = G.CW, out = [];
+  const lotsTaken = new Set((typeof plLots === "function" ? plLots(P) : []).map(L => L.blk));
+  const fleetKeys = new Set(FLEET_HALL_DEFS.filter(d => d.plan).map(d => { const F = fleetPlanFrame(d, P); return F && F.planKey; }).filter(Boolean));
+  const ind = P._ind || [];
+  const cands = new Map();
+  /* a corner: a frontage F (the front) and, back along the outline through at most two short runs (a rounded corner), a frontage S
+     square to it (the flank); the corner the two lines meet at. The lab's a runs back against F's own direction, so the corner is F's
+     start. South-facing fronts give the lattice's near corner (street view); north-facing its far one (the rear view, as 1,4's) */
+  const cornerOf = (b, k) => {
+    const n = b.fr.length, F = b.fr[k], rv = F.rv, north = rv.y <= -DEPOT_PLAN.tilt;
+    if(!(rv.y >= DEPOT_PLAN.tilt || north)) return null;
+    const dv = { x: rv.y, y: -rv.x };
+    let gap = 0;
+    for(let s = 1; s <= 3; s++){ const S = b.fr[(k - s + n) % n];
+      const dot = S.rv.x*dv.x + S.rv.y*dv.y;
+      if(dot >= Math.cos(DEPOT_PLAN.sq)){
+        if(F.len < WW + DEPOT_PLAN.pad || S.len < DD + DEPOT_PLAN.pad) return null;
+        /* where F's line meets S's: F's start back along dv by t, with (p - S.o).S.rv = 0 */
+        const t = ((F.ox - S.ox)*S.rv.x + (F.oy - S.oy)*S.rv.y)/(-(dv.x*S.rv.x + dv.y*S.rv.y) || 1);
+        const V = [F.ox - dv.x*t, F.oy - dv.y*t];
+        return { dv, rv: { x: rv.x, y: rv.y }, V, north, sq: dot }; }
+      gap += S.len; if(gap > 300) return null; }
+    return null; };
+  for(const b of plBlocks(P).list){
+    if((b.type !== "commercial" && b.type !== "housing") || b.landmark || b.park || lotsTaken.has(b) || fleetKeys.has(b.key)) continue;
+    if(ind.some(S => (S.yards || []).some(Q => indIn(Q, b.cx, b.cy)))) continue;
+    const h = (hoodAtWorld(b.cx, b.cy) || {}).n, hi = HOODS.findIndex(q => q.n === h); if(hi <= 0) continue;
+    let best = null;
+    for(let k = 0; k < b.fr.length; k++){
+      const C = cornerOf(b, k); if(!C) continue;
+      const { dv, rv } = C, ux = C.V[0] - dv.x*WW, uy = C.V[1] - dv.y*WW;
+      const cu = { e: { dv, rv }, ux, uy, w: WW, hx: ux + dv.x*WW/2, hy: uy + dv.y*WW/2, kind: "depot", plan: true };
+      /* the lot (less the chamfer's corner) inside the outline and off the streets; the mat and door approach on walk, not road */
+      let ok = true;
+      for(let i = 0; i <= 8 && ok; i++) for(let j = 0; j <= 8 && ok; j++){ const a = 4 + (WW - 8)*i/8, bb = -4 - (DD - 8)*j/8;
+        if(a + bb > WW - CW) continue; const q = depotWorld(cu, a, bb);
+        if(!indIn(b.poly, q.x, q.y) || planSurface(P, q.x, q.y, true)) ok = false; }
+      for(const [a, bb] of [[WW - CW/2 + 40, 40], [WW + 30, -CW/2 + 40], [WW - 20, 60]]){ const q = depotWorld(cu, a, bb), sf = planSurface(P, q.x, q.y, true);
+        if(sf === "road" || sf === "kerb" || sf === "water") ok = false; }
+      if(!ok) continue;
+      const sc = (C.north ? 0 : 2) + (b.type === "commercial" ? 4 : 0) + C.sq;   // (a shop block first, then the near corner, then the squarest)
+      if(!best || sc > best.sc) best = { sc, cu, corner: C.north ? "nw" : "se", shop: b.type === "commercial" };
+    }
+    if(best){ if(!cands.has(hi)) cands.set(hi, []); cands.get(hi).push({ b, hi, cu: best.cu, corner: best.corner, shop: best.shop }); }
+  }
+  /* HOW MANY (Sir, 2026-12-22: "i dont think 33 is enough"): as thick on the ground as the Flats -- its seven to its blocks' area --
+     times DEPOT_PLAN.dense, on each hood's own blocks' area; never under DEPOT_PLAN.per */
+  const g0 = P._grid, flatsA = g0.blocks.filter(b => !spInPlan(b.cx/BLOCK, b.cy/BLOCK)).reduce((t, b) => t + (b.x1 - b.x0)*(b.y1 - b.y0), 0);
+  const rate = have.length/(flatsA || 1)*DEPOT_PLAN.dense, hoodA = new Map();
+  for(const b of plBlocks(P).list){ const hi = HOODS.findIndex(q => q.n === (hoodAtWorld(b.cx, b.cy) || {}).n); hoodA.set(hi, (hoodA.get(hi) || 0) + b.area); }
+  const want = new Map([...cands.keys()].map(hi => [hi, Math.max(DEPOT_PLAN.per, Math.round((hoodA.get(hi) || 0)*rate))]));
+  const at = have.map(d => [d.cu.ux, d.cu.uy]), hoods = [...cands.keys()].sort((a, b) => a - b), used = new Set();
+  const rounds = Math.max(...want.values());
+  for(let r = 0; r < rounds; r++) for(const hi of hoods){
+    if(r >= want.get(hi)) continue;
+    let pick = null, pd = -1;
+    const shopsLeft = cands.get(hi).some(c => c.shop && !used.has(c.b));   // (a house block only once the hood's shop blocks are used)
+    for(const c of cands.get(hi)){ if(used.has(c.b) || (shopsLeft && !c.shop)) continue;
+      const d = at.length ? Math.min(...at.map(p => Math.hypot(p[0] - c.cu.ux, p[1] - c.cu.uy))) : 0;
+      if(d > pd){ pd = d; pick = c; } }
+    if(!pick){ try { console.warn("depot: " + HOODS[hi].n + " has no plan corner left for a depot"); } catch(e){} continue; }
+    used.add(pick.b); at.push([pick.cu.ux, pick.cu.uy]);
+    const nth = have.filter(x => x.hoodIndex === hi).length + out.filter(x => x.hoodIndex === hi).length + 1;
+    out.push({ key: "p" + Math.round(pick.cu.ux) + "," + Math.round(pick.cu.uy), blk: pick.b, corner: pick.corner, cu: pick.cu, hoodIndex: hi, home: false, plan: true,
+               name: HOODS[hi].n + " Charging " + nth });
+  }
+  for(const hi of hoods){ const c = out.filter(x => x.hoodIndex === hi).length; if(c < want.get(hi)) try { console.warn("depot: " + HOODS[hi].n + " has " + c + " of " + want.get(hi)); } catch(e){} }
+  return (P._depotLots = out);
+}
+/* a plan depot's walls and room (depotSolidAt), for solidAt: its block when blocked, false where its lot is open, null off every lot */
+function planDepotAt(grid, x, y, m){
+  if(!grid || !grid.plan || !grid.plan._depotLots) return null;
+  for(const d of grid.plan._depotLots){ const p = depotLabXY(d, x, y);
+    if(p.a > -m && p.a < d.cu.w + m && p.b > -depotGeom().DD - m && p.b < m) return d; }
+  return null;
+}
+function planDepotSolidAt(grid, x, y, R){
+  const d = planDepotAt(grid, x, y, R + CORNER_LOT_INSET + 40); if(!d) return null;
+  const r = depotSolidAt(d, x, y, R);
+  return r === true ? d.blk : r === false ? false : null;
 }
 function depotOnBlock(grid, blk){ depotsOf(grid); return _depotByBlock.get(blk) || null; }
 /* WHERE A KERB-PARKED CAR STANDS: off its block's building line by the
@@ -220235,6 +220336,7 @@ class WorldScene extends Phaser.Scene {
        for the mall's (its ground-level mass is under him) */
     if(this.ow && this.ow.deck && (this.ow.deck.name === HOSP_GARAGE_SITE || this.ow.deck.name === MARINA_GARAGE_SITE)){ const h = garageDeckHeightAt(x, y); if(h !== null) return h; }
     { const fh = fleetBayBuiltHeight(x, y, this._garage && this._garage.key); if(fh !== null) return fh; }   // a fleet hall (fleetBayBuiltHeight)
+    { const _pg = this.route && this.route.grid, pd = planDepotAt(_pg, x, y, 0); if(pd){ const dh = depotBuiltHeight(pd, x, y); if(dh !== null) return dh; } }   // a charge depot on the plan
     { const fm = fmHeightAt(x, y); if(fm !== null) return fm; }                                            // THE PELICAN FISH MARKET's roof (open while he is under it)
     { const pp = ppHeightAt(x, y); if(pp !== null) return pp; }
     { const fy = fyHeightAt(x, y); if(fy !== null) return fy; }
@@ -229333,6 +229435,7 @@ class WorldScene extends Phaser.Scene {
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
     this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
     this.queuePlanLots(blockVQ, cullSpan);        // THE STREET PLAN'S BUILDINGS (plLots: the first test)
+    this.queuePlanDepots(blockVQ, cullSpan);      // THE PLAN'S CHARGE DEPOTS (depotPlanLots)
     this.queueHillside(blockVQ);            // THE CITY CARRIED UP INTO THE NORTH HILLS: the hillside planting, the street up to Sierra Vista
     this.queueFlatsDriveCars(blockVQ);      // THE FLATS' DRIVEWAY CARS
     this.queueBeachVerge(blockVQ);          // THE BEACHFRONT VERGE: its lamps, benches, palms, shrubs and beach grass (queueBeachVerge)
@@ -234543,130 +234646,7 @@ class WorldScene extends Phaser.Scene {
        reads `this.route && this.route.grid` for exactly this reason, and
        this.grid is undefined. */
     const _dg = this.route && this.route.grid;
-    const _lot = _dg ? depotOnBlock(_dg, blk) : null;
-    const _dvq0 = vq.length;
-    if(_lot){
-      const cu = _lot.cu, map0 = depotMap.call(this, cu);
-      /* this depot's own door, set on the shared LIB state before every
-         part it draws */
-      const map = map0, doorOf = () => (this._doorTs && this._doorTs.has(_lot.key)) ? this._doorTs.get(_lot.key) : 0;
-      /* A WALL OR THE ROOF IS STILL (2026-10-14, perf: every depot on
-         screen drew its walls live each frame, ~3k commands a wall): an
-         image, keyed by the depot, the part and whether the garage has it
-         cut away. The room, its mat and the door stay live -- the door
-         rolls, the room has the pad and the trophy shelf in it. */
-      const wallImg = (g, part, extra) => {
-        const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
-        if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";
-        else if(chargeStationSvl(_lot)) extra = (extra ? extra + "|" : "") + "svl";
-        else if(chargeStationLeased(_lot)) extra = (extra ? extra + "|" : "") + "let";   // (Silverline's livery caches apart too)   // (his flag on the roof: owned stations cache apart -- so-charging)
-        /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
-           its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
-        if(part === 'room' && d !== 0 && d !== 1){
-          const dq = Math.round(d * 32) / 32;
-          this.bcDraw(g, "depot|" + _lot.key + "|room|" + (cut ? 1 : 0) + "|r" + dq + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }, dq));
-          return;
-        }
-        if(d !== 0 && d !== 1) return LIBDRAW(g, { part });           // the door rolling: live till it stops
-        this.bcDraw(g, "depot|" + _lot.key + "|" + part + "|" + (cut ? 1 : 0) + "|" + d + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }));
-      };
-      const LIBDRAW = (g, part, dAt) => {
-        LIB.setDoor(dAt !== undefined ? dAt : doorOf());
-        /* THE GARAGE (Sir, 2026-09-23): with the robot button tapped on
-           this depot's pad, its street walls, door and roof are lifted
-           away and the room is drawn whole, so we are standing in it */
-        const cut = !!(this._garage && this._garage.key === _lot.key);
-        LIB.setCutaway(cut);
-        LIB.setTrophies(tpTrophyShelfState());
-        LIB.setMural(LIB.depotMural(_lot.key));
-        LIB.setOwned(chargeStationOwned(_lot));   // (his flag on the roof: so-charging)
-        LIB.setSvl(chargeStationSvl(_lot));       // (Silverline's livery: a station they hold)
-        LIB.setLease(chargeStationLeased(_lot));  // (to let: no one holds it)
-        if(cut && part && GARAGE_HIDE.has(part.part)) return;
-        return LIB.draw('Charge depot', g, map, null, this.K, part);
-      };
-      /* nearer the camera is larger x + y, so a lab axis faces the eye
-         when a step along it grows x + y -- the entry asks P() the same */
-      const key = (a, b) => { const q = depotWorld(cu, a, b); return q.x + q.y; };
-      const k0 = key(0, 0), seeA = key(1, 0) > k0, seeB = key(0, 1) > k0;
-      const _G = depotGeom(), W0 = _G.WW, D0 = _G.DD, C0 = _G.CW;
-      /* ONE PIECE PER WALL (Sir, on-device: "its the slicing that moves
-         the buidling when i move" -- after the shops were made whole on
-         2026-08-31 and this was the building still doing it). The walls
-         used to queue as TILE strips, each with its own key, for the same
-         reason the shops once did: a thin wall has no single scalar key
-         that orders it against a robot both in front of it and inside the
-         room behind it. With only him moving, he crossed those keys one
-         strip at a time and the depot re-composited around him.
-
-         A wall is a PLANE, and a plane has an exact answer: which side of
-         it is he on. So each wall is one entry, keyed at its FARTHEST end
-         (every body out on the pavement in front of it overlaps it at a
-         larger key, so it always draws over the wall) and raised to just
-         past him only when he is on the INSIDE of that plane -- in the
-         room, or anywhere beyond the building from this view. It changes
-         only when he really crosses a wall line, going in or out of the
-         door, never while he drives past. */
-      /* ...and only when he is also IN FRONT OF IT ON SCREEN: raising a
-         wall past him also lifts it past anything keyed between, so a wall
-         he is not overlapping keeps its own key and the props on the
-         pavement around it never trade places with it as he moves. Screen
-         column is x - y; 40 either side covers his body. */
-      /* ...AND NOT ONLY HIM (Sir on-device, 2026-10-06: "im seeing the
-         tipsey workers through the wall of the shop when they put him on
-         the charger"). The crew carry him in and stand beside him in the
-         room, off his own screen column, so a wall raised past him alone
-         stayed under them. Every body in the room is asked the same
-         question; the wall rises past the nearest one it covers. */
-      const crewIn = this._rescueVan ? rescueCrewAt(this._rescueVan, this.time.now) : null;
-      const occ = [{ x: this.botX, y: this.botY }].concat(crewIn || []).map(o => ({
-        lab: depotLabXY(_lot, o.x, o.y), k: o.x + o.y, u: o.x - o.y }));
-      const RW = 40;
-      const col = (a, b) => { const q = depotWorld(cu, a, b); return q.x - q.y; };
-      const wall = (part, minK, inside, a0, b0, a1, b1) => {
-        const u0 = col(a0, b0), u1 = col(a1, b1), lo = Math.min(u0, u1), hi = Math.max(u0, u1);
-        let depth = minK;
-        for(const o of occ)
-          if(o.lab && inside(o.lab) && o.u + RW > lo && o.u - RW < hi) depth = Math.max(depth, o.k + 0.5);
-        vq.push({ depth, fn: (g) => wallImg(g, part) });
-      };
-      if(depotStreetView(cu)){
-        /* STREET VIEW, and he starts inside. The room keys behind
-           everything in it; the front (b = 0) and flank (a = WW) walls are
-           one piece each; the door sits on the chamfer line, where x + y
-           is constant along the 45 face, so one key orders it exactly. */
-        /* the room (the pad, the trophy shelf -- keyed by which are earned --
-           and the stash shelves, by what is on them: else a stash showed only
-           after a reload) and the door (shut or rolled up) are images too;
-           the mat is live */
-        const part = (p) => p === 'mat' ? (g) => LIBDRAW(g, { part: p })
-                                        : (g) => wallImg(g, p, p === 'room' ? JSON.stringify(tpTrophyShelfState() || []) + "|" + tpCollect.stashed.join(",") : '');
-        const frontK = key(0, 0), flankK = key(W0, -D0);
-        vq.push({ depth: Math.min(key(_G.ROOM.a0, _G.ROOM.b0), frontK, flankK) - 1, fn: part('room') });
-        /* the door mat is ground paint: same key as the room, under him
-           and his headlight pool wherever he is (see THE DOOR TRIGGER MAT) */
-        vq.push({ depth: Math.min(key(_G.ROOM.a0, _G.ROOM.b0), frontK, flankK) - 1, fn: part('mat') });
-        wall('front', frontK, L => L.b < 0,  0, 0, W0 - C0, 0);
-        wall('flank', flankK, L => L.a < W0, W0, -D0, W0, -C0);
-        vq.push({ depth: key(W0 - C0, 0) + 0.5, fn: part('door') });
-      } else {
-        /* FROM BEHIND, the building is two walls and a lid, and he can be
-           INSIDE it -- the pad is 78 off the back wall. The walls are the
-           two faces turned to the camera; inside is the side away from
-           it. The roof keys at the footprint's nearest corner: nothing on
-           the ground near it stands taller than the walls it sits on. */
-        const aw = seeA ? W0 : 0, bw = seeB ? 0 : -D0;
-        const bEnd = seeA ? -C0 : 0, aEnd = seeB ? W0 - C0 : W0;
-        wall('wallA', Math.min(key(aw, -D0), key(aw, bEnd)), L => seeA ? L.a < W0 : L.a > 0, aw, -D0, aw, bEnd);
-        wall('wallB', Math.min(key(0, bw), key(aEnd, bw)),  L => seeB ? L.b < 0 : L.b > -D0, 0, bw, aEnd, bw);
-        const roofK = Math.max(key(0,0), key(W0-C0,0), key(W0,-C0), key(W0,-D0), key(0,-D0)) + 1;
-        vq.push({ depth: roofK, fn: (g) => wallImg(g, 'roof') });
-      }
-    }
-    /* (under a room that displaces it -- pk.displace: off while he is in it, eased as a ghost is) */
-    if(_lot){ const dk = shellGhostK(this, 'Charge depot');
-      if(dk < 1) for(let k = _dvq0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = dk < 0.002 ? () => {} : (g, t) => this.withFade(g, dk, () => f(g, t)); }
-      if(displacedLib(this, 'Charge depot')) for(let k = _dvq0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3; }
+    this.queueDepotLot(vq, _dg ? depotOnBlock(_dg, blk) : null);
     /* Commercial interior fill (1-2 free-standing "plaza" buildings in
        the middle of every commercial block) is OFF citywide -- 2026-08-12,
        Sir's call, it didn't read well on-device. The generator it used
@@ -238168,6 +238148,139 @@ class WorldScene extends Phaser.Scene {
     const L = this._plFurnQ || (this._plFurnQ = []); L.length = 0;
     plFurnitureNear(grid, this.camX, this.camY, cullSpan, L);
     if(L.length) this.queueCityFurniture(vq, null, L);
+  }
+  /* ONE CHARGE DEPOT'S PIECES, off its lot's frame (a lattice block's corner, or a plan block's: depotPlanLots) */
+  queueDepotLot(vq, _lot){
+    const _dvq0 = vq.length;
+    if(_lot){
+      const cu = _lot.cu, map0 = depotMap.call(this, cu);
+      /* this depot's own door, set on the shared LIB state before every
+         part it draws */
+      const map = map0, doorOf = () => (this._doorTs && this._doorTs.has(_lot.key)) ? this._doorTs.get(_lot.key) : 0;
+      /* A WALL OR THE ROOF IS STILL (2026-10-14, perf: every depot on
+         screen drew its walls live each frame, ~3k commands a wall): an
+         image, keyed by the depot, the part and whether the garage has it
+         cut away. The room, its mat and the door stay live -- the door
+         rolls, the room has the pad and the trophy shelf in it. */
+      const wallImg = (g, part, extra) => {
+        const cut = !!(this._garage && this._garage.key === _lot.key), a = depotWorld(cu, 0, 0), d = doorOf();
+        if(chargeStationOwned(_lot)) extra = (extra ? extra + "|" : "") + "own";
+        else if(chargeStationSvl(_lot)) extra = (extra ? extra + "|" : "") + "svl";
+        else if(chargeStationLeased(_lot)) extra = (extra ? extra + "|" : "") + "let";   // (Silverline's livery caches apart too)   // (his flag on the roof: owned stations cache apart -- so-charging)
+        /* THE ROOM CACHES WHILE THE DOOR ROLLS, at 1/32 steps of its travel (the key carries the step, so it is stable): drawn live,
+           its shelves and floor sorted one way on one frame and another on the next, which flashed as the door went up */
+        if(part === 'room' && d !== 0 && d !== 1){
+          const dq = Math.round(d * 32) / 32;
+          this.bcDraw(g, "depot|" + _lot.key + "|room|" + (cut ? 1 : 0) + "|r" + dq + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }, dq));
+          return;
+        }
+        if(d !== 0 && d !== 1) return LIBDRAW(g, { part });           // the door rolling: live till it stops
+        this.bcDraw(g, "depot|" + _lot.key + "|" + part + "|" + (cut ? 1 : 0) + "|" + d + (extra ? "|" + extra : ""), a.x, a.y, gg => LIBDRAW(gg, { part }));
+      };
+      const LIBDRAW = (g, part, dAt) => {
+        LIB.setDoor(dAt !== undefined ? dAt : doorOf());
+        /* THE GARAGE (Sir, 2026-09-23): with the robot button tapped on
+           this depot's pad, its street walls, door and roof are lifted
+           away and the room is drawn whole, so we are standing in it */
+        const cut = !!(this._garage && this._garage.key === _lot.key);
+        LIB.setCutaway(cut);
+        LIB.setTrophies(tpTrophyShelfState());
+        LIB.setMural(LIB.depotMural(_lot.key));
+        LIB.setOwned(chargeStationOwned(_lot));   // (his flag on the roof: so-charging)
+        LIB.setSvl(chargeStationSvl(_lot));       // (Silverline's livery: a station they hold)
+        LIB.setLease(chargeStationLeased(_lot));  // (to let: no one holds it)
+        if(cut && part && GARAGE_HIDE.has(part.part)) return;
+        return LIB.draw('Charge depot', g, map, null, this.K, part);
+      };
+      /* nearer the camera is larger x + y, so a lab axis faces the eye
+         when a step along it grows x + y -- the entry asks P() the same */
+      const key = (a, b) => { const q = depotWorld(cu, a, b); return q.x + q.y; };
+      const k0 = key(0, 0), seeA = key(1, 0) > k0, seeB = key(0, 1) > k0;
+      const _G = depotGeom(), W0 = _G.WW, D0 = _G.DD, C0 = _G.CW;
+      /* ONE PIECE PER WALL (Sir, on-device: "its the slicing that moves
+         the buidling when i move" -- after the shops were made whole on
+         2026-08-31 and this was the building still doing it). The walls
+         used to queue as TILE strips, each with its own key, for the same
+         reason the shops once did: a thin wall has no single scalar key
+         that orders it against a robot both in front of it and inside the
+         room behind it. With only him moving, he crossed those keys one
+         strip at a time and the depot re-composited around him.
+
+         A wall is a PLANE, and a plane has an exact answer: which side of
+         it is he on. So each wall is one entry, keyed at its FARTHEST end
+         (every body out on the pavement in front of it overlaps it at a
+         larger key, so it always draws over the wall) and raised to just
+         past him only when he is on the INSIDE of that plane -- in the
+         room, or anywhere beyond the building from this view. It changes
+         only when he really crosses a wall line, going in or out of the
+         door, never while he drives past. */
+      /* ...and only when he is also IN FRONT OF IT ON SCREEN: raising a
+         wall past him also lifts it past anything keyed between, so a wall
+         he is not overlapping keeps its own key and the props on the
+         pavement around it never trade places with it as he moves. Screen
+         column is x - y; 40 either side covers his body. */
+      /* ...AND NOT ONLY HIM (Sir on-device, 2026-10-06: "im seeing the
+         tipsey workers through the wall of the shop when they put him on
+         the charger"). The crew carry him in and stand beside him in the
+         room, off his own screen column, so a wall raised past him alone
+         stayed under them. Every body in the room is asked the same
+         question; the wall rises past the nearest one it covers. */
+      const crewIn = this._rescueVan ? rescueCrewAt(this._rescueVan, this.time.now) : null;
+      const occ = [{ x: this.botX, y: this.botY }].concat(crewIn || []).map(o => ({
+        lab: depotLabXY(_lot, o.x, o.y), k: o.x + o.y, u: o.x - o.y }));
+      const RW = 40;
+      const col = (a, b) => { const q = depotWorld(cu, a, b); return q.x - q.y; };
+      const wall = (part, minK, inside, a0, b0, a1, b1) => {
+        const u0 = col(a0, b0), u1 = col(a1, b1), lo = Math.min(u0, u1), hi = Math.max(u0, u1);
+        let depth = minK;
+        for(const o of occ)
+          if(o.lab && inside(o.lab) && o.u + RW > lo && o.u - RW < hi) depth = Math.max(depth, o.k + 0.5);
+        vq.push({ depth, fn: (g) => wallImg(g, part) });
+      };
+      if(depotStreetView(cu)){
+        /* STREET VIEW, and he starts inside. The room keys behind
+           everything in it; the front (b = 0) and flank (a = WW) walls are
+           one piece each; the door sits on the chamfer line, where x + y
+           is constant along the 45 face, so one key orders it exactly. */
+        /* the room (the pad, the trophy shelf -- keyed by which are earned --
+           and the stash shelves, by what is on them: else a stash showed only
+           after a reload) and the door (shut or rolled up) are images too;
+           the mat is live */
+        const part = (p) => p === 'mat' ? (g) => LIBDRAW(g, { part: p })
+                                        : (g) => wallImg(g, p, p === 'room' ? JSON.stringify(tpTrophyShelfState() || []) + "|" + tpCollect.stashed.join(",") : '');
+        const frontK = key(0, 0), flankK = key(W0, -D0);
+        vq.push({ depth: Math.min(key(_G.ROOM.a0, _G.ROOM.b0), frontK, flankK) - 1, fn: part('room') });
+        /* the door mat is ground paint: same key as the room, under him
+           and his headlight pool wherever he is (see THE DOOR TRIGGER MAT) */
+        vq.push({ depth: Math.min(key(_G.ROOM.a0, _G.ROOM.b0), frontK, flankK) - 1, fn: part('mat') });
+        wall('front', frontK, L => L.b < 0,  0, 0, W0 - C0, 0);
+        wall('flank', flankK, L => L.a < W0, W0, -D0, W0, -C0);
+        vq.push({ depth: key(W0 - C0, 0) + 0.5, fn: part('door') });
+      } else {
+        /* FROM BEHIND, the building is two walls and a lid, and he can be
+           INSIDE it -- the pad is 78 off the back wall. The walls are the
+           two faces turned to the camera; inside is the side away from
+           it. The roof keys at the footprint's nearest corner: nothing on
+           the ground near it stands taller than the walls it sits on. */
+        const aw = seeA ? W0 : 0, bw = seeB ? 0 : -D0;
+        const bEnd = seeA ? -C0 : 0, aEnd = seeB ? W0 - C0 : W0;
+        wall('wallA', Math.min(key(aw, -D0), key(aw, bEnd)), L => seeA ? L.a < W0 : L.a > 0, aw, -D0, aw, bEnd);
+        wall('wallB', Math.min(key(0, bw), key(aEnd, bw)),  L => seeB ? L.b < 0 : L.b > -D0, 0, bw, aEnd, bw);
+        const roofK = Math.max(key(0,0), key(W0-C0,0), key(W0,-C0), key(W0,-D0), key(0,-D0)) + 1;
+        vq.push({ depth: roofK, fn: (g) => wallImg(g, 'roof') });
+      }
+    }
+    /* (under a room that displaces it -- pk.displace: off while he is in it, eased as a ghost is) */
+    if(_lot){ const dk = shellGhostK(this, 'Charge depot');
+      if(dk < 1) for(let k = _dvq0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = dk < 0.002 ? () => {} : (g, t) => this.withFade(g, dk, () => f(g, t)); }
+      if(displacedLib(this, 'Charge depot')) for(let k = _dvq0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3; }
+  }
+  /* THE PLAN'S CHARGE DEPOTS (depotPlanLots): the lattice's own pieces, culled to the view */
+  queuePlanDepots(vq, cullSpan){
+    const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
+    for(const d of depotsOf(grid)){ if(!d.plan) continue;
+      if(Math.abs(d.cu.ux - this.camX) > cullSpan + 1200 || Math.abs(d.cu.uy - this.camY) > cullSpan + 1200) continue;
+      this.queueDepotLot(vq, d); }
   }
   /* THE STREET PLAN'S BUILDINGS (plLots): each a library entry square to its own frontage, one whole unit in the sort
      (queueUnitStrips), its body cached (bcDraw, keyed by what it is and where) */
