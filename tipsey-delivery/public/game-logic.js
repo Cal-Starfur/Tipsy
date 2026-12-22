@@ -59403,7 +59403,8 @@ function collectCard(ids, text){
   if(!el) { if(typeof tpToast === "function") tpToast(text); return; }
   const row = el.querySelector(".ccItems"); row.innerHTML = "";
   for(const id of ids) row.appendChild(collectIcon(id, 64));
-  const tx = el.querySelector(".ccText"); tx.textContent = text || ""; tx.style.display = text ? "" : "none";   // (no words: the icon alone -- an extra life used)
+  const tx = el.querySelector(".ccText"); tx.textContent = text || ""; tx.style.display = text ? "" : "none"; el.classList.toggle("ccIconOnly", !text);   // (no words: the icon alone -- an extra life used)
+  if(!text){ el.classList.remove("show"); void el.offsetWidth; }   // (an icon alone: its pop from the start, every time)
   el.classList.add("show");
   clearTimeout(collectCard._t);
   collectCard._t = setTimeout(() => el.classList.remove("show"), 2800);
