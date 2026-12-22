@@ -232,6 +232,13 @@ graph LR
   hs-core --> hs-campus-grand-prix
   hs-core --> hs-the-fence
   hs-core --> hs-caldwells-yard
+  mt-kit --> mt-vista-summit
+  mt-kit --> mt-plateau
+  mt-kit --> mt-ferris-climb
+  mt-plateau --> mt-ferris-climb
+  mt-kit --> mt-palma-loop
+  mt-kit --> mt-mirador-loop
+  mt-kit --> mt-range-lakes
 ```
 
 ## Palmline Tower interior
@@ -727,3 +734,12 @@ graph LR
 - [?] `hs-campus-grand-prix` Campus Grand Prix (after Number 4 Builds a Winner): Number 4's kart against the engineering club's; finishing it opens University E for Tipsey and his crew (mission id campus-grand-prix (SLICES.by); its slice University E) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-the-fence` The Fence (after Tweaker Trouble): Brew & Bolt's stolen stock turns up at a campus pawn shop; finishing it opens University F for Tipsey and his crew (mission id the-fence (SLICES.by); its slice University F) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-caldwells-yard` The Caldwells' Yard (after Special Delivery): the ledger leads to their warehouse; the season's last beat and next season's door; finishing it opens Warehouse W for Tipsey and his crew (mission id caldwells-yard (SLICES.by); its slice Warehouse W) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
+
+## Mountain trails (city plan)
+- [ ] `mt-kit` Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces (one kit, every trail below built from it; the routes are MTN_PLAN's) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-ferris-climb` Ferris Climb: the north hood's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]

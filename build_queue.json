@@ -4633,6 +4633,82 @@
 ],
 "status": "built",
 "note": "mission id caldwells-yard (SLICES.by); its slice Warehouse W"
+},
+{
+"id": "mt-kit",
+"title": "Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [],
+"status": "pending",
+"note": "one kit, every trail below built from it; the routes are MTN_PLAN's"
+},
+{
+"id": "mt-vista-summit",
+"title": "Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "pending",
+"note": "trailhead at the turning circle, clear of the Cone Slalom's start"
+},
+{
+"id": "mt-plateau",
+"title": "High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "pending",
+"note": "joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA"
+},
+{
+"id": "mt-ferris-climb",
+"title": "Ferris Climb: the north hood's top street up to the west tarn, meeting the Traverse",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit",
+"mt-plateau"
+],
+"status": "pending",
+"note": "trailhead on the plan's top street (a plan kerb cut)"
+},
+{
+"id": "mt-palma-loop",
+"title": "Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "pending",
+"note": "meets the Traverse on the north shore; off the river's bank and the dam's embankment"
+},
+{
+"id": "mt-mirador-loop",
+"title": "Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "pending",
+"note": "lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)"
+},
+{
+"id": "mt-range-lakes",
+"title": "Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens",
+"spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "pending",
+"note": "lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)"
 }
 ],
 "meta": {
