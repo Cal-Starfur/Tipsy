@@ -16383,6 +16383,21 @@ function gpsHeadingOf(scene){
    affordable at THIS throttle and would not be every frame. */
 const GPS_REPLOT_MS = 400;
 /* the front door of the room he is in (pocketOutsideDoor), when the GPS is to count from it: null outside, or where a floor's own guide speaks */
+/* AN ERRAND TO A ROOM'S FRONT DOOR (Sir, 2026-12-22, The Getaway: "the gps issue is in this mission too ... i feel like this is going to
+   be in all the missions"): a mission that plots to a walk-in's door from outside (gwOfficeDoor) has no room leg, so at the door it read the
+   street's turns, and inside it read "Head outside". The room whose outside door the errand ends at (within 140), found once a plot */
+function gpsNavDoorPocket(){
+  if(!gpsNav || gpsNav.room) return null;
+  if(gpsNav._doorPk !== undefined) return gpsNav._doorPk;
+  let best = null, bd = 140;
+  if(typeof POCKETS !== 'undefined') for(const pk of POCKETS){
+    let o = null; try { o = pocketOutsideDoor(pk); } catch(e){ o = null; }
+    if(!o) continue;
+    const d = Math.hypot(o.x - gpsNav.tx, o.y - gpsNav.ty);
+    if(d < bd){ bd = d; best = pk; }
+  }
+  return (gpsNav._doorPk = best);
+}
 function gpsInsideDoor(scene){
   const pk = scene && scene._inside;
   if(!pk || typeof pocketOutsideDoor !== 'function') return null;
@@ -55595,7 +55610,7 @@ const MOTEL_MAID_UNIFORM = { shirt: { c:0xe8826e, dk:0xc4664f }, pants: { c:0xe8
    in it, the world round it dimmed). The lobby to the front, the check-in desk to the north-east, the back office behind a half wall to the
    north-west. Always open: a motor lodge's desk is staffed round the clock (the place card's 0-24) */
 const MOTEL_IN = walkinDefine({ name: 'Sun Deck Motor Lodge Office', from: 'Sun Deck Motor Lodge', x0: 460000, y0: 400000,
-  lab: [60, 900, -960, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -262, half: 55 }, H: 195, LH: 66, out: 40, apron: 40, glass: -14,
+  lab: [60, 900, -960, -260], body: [[MOTOR_LODGE.office.sh.a0, MOTOR_LODGE.office.sh.a1, MOTOR_LODGE.office.sh.b0, MOTOR_LODGE.office.sh.b1]], door: { a: 170, b: -231, half: 55 }, H: 195, LH: 66, out: 40, apron: 40, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, down its path to the pavement, and along it) */
   street: { to: [0, 250], routes: [[[-460, 250], [-460, 1600]], [[1400, 250], [1400, 1600]]] },
   /* (seen through, W11: the glass door, the storefront down the street front, the picture window onto the lot -- clipped to the pavilion's body) */
@@ -184124,6 +184139,12 @@ function houseCanopy(fn){
         if(SEE) HOLE([P(Os.a1 + 0.6, b0, 104), P(Os.a1 + 0.6, b1, 104), P(Os.a1 + 0.6, b1, 16), P(Os.a1 + 0.6, b0, 16)]);
         S(Os.a1 + 0.6, b0, b1, 16, 104, SEE ? glassSee : glass);
         for(let k = 1; k < 3; k++) S(Os.a1 + 0.8, b0 + (b1 - b0)*k/3 - 2, b0 + (b1 - b0)*k/3 + 2, 16, 104, shade(trim, 1.0)); }
+    }});
+    /* THE ROOF, A PIECE OF ITS OWN (Sir, 2026-12-22: "this building is drawing over tipsey"): with the walls in one piece, its
+       footprint ran out to the overhang's edge, and under the overhang, in front of the door, lmDepth sorted the walls after him.
+       The walls end at the front; the roof over him is painted after him, as it is above him */
+    items.push({ a: (O.sh.a0 + O.sh.a1)/2, b: (O.sh.b0 + O.sh.b1)/2 + 1, shell: true, draw: () => {
+      const H = O.H, Os = O.sh;
       /* THE ROOF: from the back at the walls' head up to the front's overhang (a plane through z = H at b0 - 20 and z =
          roof at b1 + 44), its underside seen from the street, a clerestory of glass between the walls' head and it */
       const RB0 = Os.b0 - 20, RB1 = Os.b1 + 74, RA0 = Os.a0 - 40, RA1 = Os.a1 + 50, rz = b => H + (O.roof - H)*(b - RB0)/(RB1 - RB0);
@@ -217774,12 +217795,13 @@ function gwDecline(){
   R.stage = 'idle'; R.snooze = GW_RUN.term;
 }
 /* her word on it (Mrs. Holloway rang the desk ahead of him): then to the safes in the back office */
+const GW_CLERK_V = PEOPLE_WALK_V*1.9;   // (Darlene hurries: the clock is running -- Sir, 2026-12-22: she was very slow to the safe)
 function gwToSafe(){
   const scene = scn(), R = GETAWAY;
   if(R.stage !== 'desk' || !scene) return;
   hospSayCard(null);
   const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), post = P.clerk;
-  R.clerk = { P: { pts: [pt(post[0], post[1]), pt(530, 36), pt(440, 36), pt(P.safeAt[0], P.safeAt[1])], t0: scene.time.now, faceTh: P.safeAt[2], th0: R.clerk ? R.clerk.face : post[2] }, has: null };
+  R.clerk = { P: { pts: [pt(post[0], post[1]), pt(530, 36), pt(440, 36), pt(P.safeAt[0], P.safeAt[1])], t0: scene.time.now, faceTh: P.safeAt[2], th0: R.clerk ? R.clerk.face : post[2], v: GW_CLERK_V }, has: null };
   R.stage = 'safe'; R.safeT = 0;
 }
 function gwGotPouch(){
@@ -217948,18 +217970,20 @@ function gwTick(scene, ow){
                      : "You're Tipsey? Mrs. Holloway just rang about their passports. One moment, they're in the safe." }));
       return;
     case 'safe': {
+      ow.vel = 0;                                          // (he waits on the rug while she fetches it -- Sir, 2026-12-22: he could drive off)
       const p = gwClerkAt(now);
       if(!p || !p.there) return;
       if(!R.safeT){ R.safeT = now; return; }
-      if(now - R.safeT < 1600) return;                     // (at the safe: the dial, the door, the pouch)
+      if(now - R.safeT < 900) return;                      // (at the safe: the dial, the door, the pouch)
       /* round the desk to him with the pouch: out by its east end, to beside him (his front-right, both faces) */
       const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), M = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene);
-      R.clerk = { P: { pts: [pt(P.safeAt[0], P.safeAt[1]), pt(440, 36), pt(760, 36), pt(776, 150), pt(760, 260), M.to], t0: now, faceTh: M.faceTh, th0: P.safeAt[2] }, has: 'pouch' };
+      R.clerk = { P: { pts: [pt(P.safeAt[0], P.safeAt[1]), pt(440, 36), pt(760, 36), pt(776, 150), pt(760, 260), M.to], t0: now, faceTh: M.faceTh, th0: P.safeAt[2], v: GW_CLERK_V }, has: 'pouch' };
       R.M = Object.assign(M, { walkMs: walkPathMs(R.clerk.P) });
       R.stage = 'hand';
       return;
     }
     case 'hand': {
+      ow.vel = 0;                                          // (held till she has handed it over)
       if(R.M && R.M.leave == null) meet(R.M, () => { const close = new Date(Date.now() + gwLeft(now)), hh = close.getHours(), mm = close.getMinutes();
         hospSayCard({ who: "Darlene, the desk clerk", btn: "Got them!", ok: gwGotPouch, at: gwClerkSayAt,
           say: "Here they are. Scoot!" }); });
@@ -266262,9 +266286,12 @@ class WorldScene extends Phaser.Scene {
     const _navIn = !!(gpsNav && gpsNav.path && gpsInsideDoor(this));
     /* (a leg into a room, and he is at its door outside: in, not the street's turns -- Sir, 2026-12-22, "it should say go inside"; the route
        ends at the door, so facing off it read "Wrong way") */
-    const _goIn = !_navIn && !!(gpsNav && gpsNav.room && !gpsNav.room._in && gpsNav.distU < 260);
+    const _doorPk = gpsNav && typeof gpsNavDoorPocket === "function" ? gpsNavDoorPocket() : null;
+    const _goIn = !_navIn && !!(gpsNav && ((gpsNav.room && !gpsNav.room._in && gpsNav.distU < 260) || (_doorPk && Math.hypot(this.botX - gpsNav.tx, this.botY - gpsNav.ty) < 320)));   // (to a door: as the crow flies -- the street's path round to it read 490 ft at the door)
     if(_goIn){ turnText = "Go inside"; navAlert = false; }
-    if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
+    /* (inside the very room the errand ends at the door of: he is there -- the way on is the mission's own mat, not out) */
+    if(_navIn && _doorPk && this._inside === _doorPk){ turnText = _doorPk.walkin && !houseHomeRoom(_doorPk) ? "To the counter" : "Straight ahead"; navAlert = false; }
+    else if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
     document.body.classList.toggle("tpNavIn", _navIn);
     { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
     if(!_freeRoam && gpsTx) gpsTx.textContent = `${timerText} · ${distText} · ${turnText}${_stops}`;
