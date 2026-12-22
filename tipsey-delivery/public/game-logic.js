@@ -214285,9 +214285,9 @@ function nwBayNow(scene){
   const R = NW, ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
-  if(R.stage === 'idle') return (nwDone() && !R.test) || !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
+  if(R.stage === 'idle') return (nwDone() && (!R.test || R.wonNow)) ||   /* (won, gone -- the test link's too, till it is reloaded: Sir, 2026-12-22, "even when i beat the mission its still out there") */ !nwUnlocked() || fleetCur() || storiesHidden('night-watch') ? null : ic(NW_PLAN.start, storyIcon('night-watch', 'flag'));
   if(R.stage === 'post'){ if(scene._inside && scene._inside === nwPocket()) return ic(nwConsoleBay(), 'flag', { inPk: true });
-    return { x: NW_PLAN.door.x, y: NW_PLAN.door.y, icon: 'flag', beaconOnly: true }; }
+    return null; }   // (no beacon over the door: by the start's it read as the trigger's flag left behind -- Sir, 2026-12-22, "the original flag doesn't go away"; the nav leads him in)
   return null;
 }
 function nwAccept(){
@@ -214349,7 +214349,7 @@ function nwThanks(){
   const first = !nwDone();
   missionComplete('night-watch');
   nwFobMigrate();
-  R.stage = 'idle';
+  R.stage = 'idle'; R.wonNow = true;
   if(R.held && R.held.length) R.cops = nwCopsPlan(scene.time.now + 1500, R.held); R.held = null;   // (the police for the held: nwCopsAt)
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   collectCard(['vistafob'], first ? "Night Watch: done! The post's paid you $" + (NW_PLAN.cents/100) + ", the spare gate fob is yours, and so is the patrol robot." : "Night Watch: done again!");
