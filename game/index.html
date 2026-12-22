@@ -213459,7 +213459,7 @@ function secShiftGame(cfg, onDone){
           if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); }
           G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t }); G.ping[pc] = G.t;
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
-          if(G.hits >= (cfg.porchMax || 3)){ robbed(); return; } }
+          if(G.hits >= (cfg.porchMax || 3)){ lostTo(c, robbed); return; } }
         continue; }
       if(end === 'o'){ castReset(c); continue; }   // (a decoy wandered off: SEC_CAST_DRAW cat, deer)
       /* AT HIS JOB (VANDALS): once there the mark grows with the work (G.marks, kept all night: a job the bot broke off stays half done and is
@@ -213479,7 +213479,7 @@ function secShiftGame(cfg, onDone){
         if(m.p >= 1){ G.tagged++; if(!G.dead[vc]) G.ping[vc] = G.t;
           const jb = vandSpot(vc, L.feed, job).by; G.runs.push({ kind: c.kind, mask: c.mask, cam: vc, x: jb[0], y: jb[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: jb[0] < 0.5 ? -1 : 1, t0: G.t, walk: true });
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
-          if(G.tagged >= (cfg.vandMax || 4)){ trashed(); return; } }
+          if(G.tagged >= (cfg.vandMax || 4)){ lostTo(c, trashed); return; } }
         continue; }
       if(end === 'x'){
         /* AT THE LENS (Sir, 2026-12-16: "keep the critters from destroying the cameras"): a critter up at a camera, clawing at it; the
@@ -213529,7 +213529,7 @@ function secShiftGame(cfg, onDone){
        cfg.bot.cd seconds after it is sent; never two to one camera) */
     if(!cfg.bot || G.dead[cam] || G.bots.some(B => B.cam === cam)) return;
     const k = G.botCd.findIndex((c, i) => c <= 0 && !G.bots.some(B => B.k === i)); if(k < 0) return;
-    G.bots.push({ cam, k, t0: G.t, sir: false, arr: cfg.bot.field, drive: G.cam === cam }); G.botCd[k] = cfg.bot.cd; sfxSecRadio();
+    G.bots.push({ cam, k, t0: G.t, sir: false, arr: cfg.bot.field, drive: G.cam === cam }); sfxSecRadio();   // (NO CHARGING -- Sir, 2026-12-22: "No more sending the robots to charge there game will be better if we don't need that": a bot back from a run is ready again at once)
   }
   /* THE FLOODLIGHT HELD (Sir, 2026-12-18: "when we hit flood light can we hold it on not just a flash?"): on while the button (or F) is
      held, on the camera being watched -- a strobe as it catches, then steady; whatever comes into it while it's on is scared off too (scare) */
@@ -213548,6 +213548,11 @@ function secShiftGame(cfg, onDone){
     here.forEach(({ q, sp, s }) => { if(!q.flee || q.late || !seen(sp)) return;
       G.runs.push({ kind: q.kind, mask: q.mask, cam: G.cam, x: sp[0], y: sp[1], s: s/f.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
       castReset(q, rnd(q.step[0], q.step[1]) + 3); G.ping[G.cam] = G.t; });
+  }
+  /* THE NIGHT LOST ENDS ON A SCARE (Sir, 2026-12-22: "It finished and said robbed but I don't like it. I thought we were going to get a jump
+     scare?"): robbed, trashed or blind, the one who did it comes up at the glass first (the jolt), then the card over the dark */
+  function lostTo(c, card){
+    G.jolt = null; jolt(c); if(G.jolt) G.jolt.end = card; else card();
   }
   function jolt(c){
     if(G.jolt) return;
@@ -213569,12 +213574,12 @@ function secShiftGame(cfg, onDone){
   function start(h, p){ newNight(h, p); G.st = 'play'; panel.classList.add('hidden'); secHum(true); sfxSecClick(); }
   function trashed(){
     G.st = 'caught'; G.up = false;
-    show('<h1>TRASHED</h1><p>' + hourName(G.hour) + '. The gang wrecked the place ' + (cfg.vandMax || 4) + ' times.</p>',
+    show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   function robbed(){
     G.st = 'caught'; G.up = false;
-    show('<h1>ROBBED</h1><p>' + hourName(G.hour) + '. ' + (cfg.porchMax || 3) + ' porches hit. The gang got away with the parcels.</p>',
+    show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   /* A JUMP SCARE ISN'T THE END (Sir, 2026-12-16: "on a jumpscare its not over that means one of our cameras is destroyed and the game goes
@@ -213586,16 +213591,16 @@ function secShiftGame(cfg, onDone){
     if(k != null) G.dead[k] = true;
     G.smash = { cam: k, t: G.t, line: c.line }; if(k != null && c.spray) G.paint[k] = { mask: c.mask, seed: k*7919 + 13 }; G.jolt = null; G.st = 'play'; G.up = true; G.upK = 1; G.camT = 0; G.shake = 0.5; castReset(c, rnd(c.step[0], c.step[1]) + 8);
     secHum(true); secNoise(0.6, 0.25, 300, 6000); secTone('sawtooth', 220, 40, 0.5, 0.12);
-    if(G.dead.filter(Boolean).length >= (cfg.camsMax || 4)) blind();
+    if(G.dead.filter(Boolean).length >= (cfg.camsMax || 4)) lostTo(c, blind);
   }
   function blind(){
     G.st = 'caught'; G.up = false;
-    show('<h1>BLIND</h1><p>' + hourName(G.hour) + '. ' + (cfg.camsMax || 4) + ' cameras out. You can\'t see what\'s coming.</p>',
+    show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   function caught(){
     G.st = 'caught';
-    show('<h1>CAUGHT</h1><p>' + hourName(G.hour) + '. ' + (G.jolt && G.jolt.c.line || 'Something got in.') + '</p>',
+    show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
@@ -213636,7 +213641,7 @@ function secShiftGame(cfg, onDone){
   /* ---- a frame ---- */
   function tick(dt){
     G.shake = Math.max(0, G.shake - dt*1.5);
-    if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.dark > 0) caught(); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
+    if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.jolt.end) G.jolt.end(); else if(G.dark > 0) caught(); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
@@ -213801,7 +213806,11 @@ function secShiftGame(cfg, onDone){
   /* (one of them off it: at a run from where he is, out of the way of the bot -- the one it can chase) */
   const ctlLoose = (B, q, sp, sc) => { delete q.held; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: sc, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t, q, chase: true });
     castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[B.cam] = G.t; };
+  function ctlCatch(B, a){ const q = a.q, f = L.feed; delete q.held;
+    G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: a.p[0], y: a.p[1], s: a.s/f.h, dir: a.p[0] < 0.5 ? -1 : 1, t0: G.t, q, chase: true, sp: a.p.slice(), hd: a.hd, netted: G.t, np: a.p.slice() });
+    q.jailed = G.t; q.from = 1e9; q.next = 1e9; G.caught = (G.caught || 0) + 1; sfxSecKnock(); a.st = 'gone'; }
   function ctlEnd(B, away){ const C = B.ctl, f = L.feed; if(C.end) return; C.end = G.t;
+    for(const a of C.gang) if(a.st === 'zap') ctlCatch(B, a);   // (zapped is caught, whenever the drive ends)
     for(const a of C.gang) if(a.st !== 'gone'){ ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; }
     if(away) for(const e of castOn(B.cam, f)){ if(e.lens || e.q.late) continue; ctlLoose(B, e.q, e.sp, e.s/f.h); } }
   function ctlStep(B, dt){
@@ -213825,7 +213834,9 @@ function secShiftGame(cfg, onDone){
     if(live.length === 1 && !C.gang.some(a => a.st === 'zap') && C.gang.length > 1){ const a = live[0]; ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; }   // (the last of them on his own: he runs)
     const hv = isoV(C.hd || 1), hl = Math.hypot(hv[0], hv[1]) || 1;
     for(const a of C.gang){
-      if(a.st === 'zap'){ if(G.t - a.t > DRV.stun){ ctlLoose(B, a.q, a.p, a.s/f.h); a.st = 'gone'; } continue; }
+      /* (ZAPPED IS CAUGHT -- Sir, 2026-12-22: "if we zap the pirate that's a capture": stunned, he goes down where he stood, held for the
+         night as a netted one is -- the bot takes him to the cell) */
+      if(a.st === 'zap'){ if(G.t - a.t > DRV.stun) ctlCatch(B, a); continue; }
       if(a.st !== 'go') continue;
       /* (round behind it, each to his own side of it, and in) */
       const sd = a.i % 2 ? 1 : -1, close = pxD(f, a.p, C.p) < DRV.grab*un*2.2,
@@ -213835,7 +213846,6 @@ function secShiftGame(cfg, onDone){
       if(pxD(f, a.p, C.p) < DRV.grab*un){
         if(C.zaps > 0){ C.zaps--; a.st = 'zap'; a.t = G.t; sfxZap(); }   // (the bumper: zapped off it)
         else { C.down = G.t; sfxSecKnock(); secTone('sawtooth', 300, 60, 0.5, 0.05);   // (none left: they have it over -- out a while)
-          G.botCd[B.k] = Math.max(G.botCd[B.k], cfg.bot.cd*1.5);
           for(const b of C.gang) if(b.st === 'go'){ ctlLoose(B, b.q, b.p, b.s/f.h); b.st = 'gone'; }
           return; } } }
     /* (the net in the air: on him if he's still on the feed when it comes down) */
@@ -214065,7 +214075,7 @@ function secShiftGame(cfg, onDone){
     if(cfg.bot && G.st === 'play' && !DB){ const here = G.bots.some(B => B.cam === G.cam), ready = G.botCd.filter((c, i) => c <= 0 && !G.bots.some(B => B.k === i)).length,
         soon = Math.min(...G.botCd.filter((c, i) => !G.bots.some(B => B.k === i) || c > 0).map(c => c || cfg.bot.cd));
       const dn = G.bots.some(B => B.cam === G.cam && B.ctl && B.ctl.down);
-      btn(x, L.send, dn ? 'BOT DOWN' : here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'BOTS CHARGING ' + Math.ceil(soon) + 's', here, '#7ad0ff', !here && !ready); }
+      btn(x, L.send, dn ? 'BOT DOWN' : here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'ALL BOTS OUT', here, '#7ad0ff', !here && !ready); }
     drawMap(x);
   }
   function drawMap(x){
