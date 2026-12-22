@@ -214342,6 +214342,7 @@ function nwAccept(){
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
+  nwCamPhotos(scene);   // (and the cameras' photos, while he goes in to the console: the feeds open on them, never the drawn stand-ins)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
   /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
@@ -214383,6 +214384,9 @@ function nwSitShift(scene){
   /* (Wendell's pictures, if Ray's ask did not make them -- a reload starts the run at the post: the loop runs till they are made, at most a second) */
   nwDayGuardPrep(); nwCamPhotos(scene); const t0 = Date.now();
   const sleep = () => { if((NW_DAYGUARD.busy || NW_PHOTO.busy) && Date.now() - t0 < 30000){   /* (the six masks' pictures take a while: a snapshot needs the loop running, so it sleeps only once they are made) */ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
+  /* (THE CONSOLE OPENS ON THE PHOTOS -- Sir, 2026-12-22, "When the game first loads it's giving the old art then switching": the feeds
+     opened before the cameras' photos were in and showed the drawn stand-ins till they were. Opened once they are, or after 30 s) */
+  const begin = () => { if(R.stage !== 'shift' || R.game) return; if(NW_PHOTO.busy && Date.now() - t0 < 30000){ setTimeout(begin, 50); return; }
   sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
     const heldNow = ((secShiftGame.cur && secShiftGame.cur.G && secShiftGame.cur.G.cast) || []).filter(c => c.jailed).map(c => c.mask);   // (the gang held in the cell: the police take them in the morning)
@@ -214396,7 +214400,8 @@ function nwSitShift(scene){
     R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
     hospSayCard({ who: "Ray Dominguez · on the phone", btn: "Congratulations, Ray!", ok: nwThanks, at: () => null,
       say: "It's a girl! " + (R.held.length ? "Police are on the way for your " + R.held.length + "." : "Quiet night?") + " Keep the spare fob, Tipsey, and the patrol robot." });
-  });
+  }); };
+  begin();
 }
 function nwThanks(){
   const scene = scn(), R = NW;
