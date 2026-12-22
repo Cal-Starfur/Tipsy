@@ -79235,7 +79235,7 @@ function rearDoor(aMid, wall, col, d, h, part){
     F(aMid-hw, aMid+hw, 0, hh, col, shade(col,.62), 1.5, b-0.4);
     F(aMid-hw+8, aMid+hw-8, hh*0.52, hh*0.56, shade(col,.72), null,0,b-0.8);
   }
-  if(part !== 'face') box(aMid-hw-10, aMid+hw+10, -dd-22, -dd, 0, 8, shade(wall,.86), shade(wall,.72), shade(wall,.62));
+  if(part !== 'face') yardPut([aMid-hw-10, aMid+hw+10, -dd-22, -dd, 0, 8], () => box(aMid-hw-10, aMid+hw+10, -dd-22, -dd, 0, 8, shade(wall,.86), shade(wall,.72), shade(wall,.62)), true);   // (the step: a yard piece, where the door is -- yardSort)
 }
 /* a back window: frame, dark glass with a sky band at the head, a sill. part: 'face' the frame and glass alone, 'sill' the
    sill alone (as rearDoor's) */
@@ -79276,24 +79276,27 @@ function extractor(a, z, s, d){
 /* a condenser unit bracketed off the wall, fan grille on its face */
 function acUnit(a, z, d){
   const dd = d===undefined ? D : d;
-  box(a-26, a+26, -dd-28, -dd, z, z+36, '#c3c8cc', '#a8aeb3', '#95999e');
-  faceCircle(a, -dd-28.6, z+18, 13, '#7d838a', '#5d646b', 1.5);
+  yardPut([a-26, a+26, -dd-28, -dd, z, z+36], s => {                                  // (a yard piece: yardSort)
+    box(a+s-26, a+s+26, -dd-28, -dd, z, z+36, '#c3c8cc', '#a8aeb3', '#95999e');
+    faceCircle(a+s, -dd-28.6, z+18, 13, '#7d838a', '#5d646b', 1.5); });
 }
 /* a wheelie bin in the yard, lid a shade darker */
 function wheelieBin(a, col, off, d){
   const dd = d===undefined ? D : d, o = off || 0, b0 = -dd-14-o, b1 = -dd-50-o;
-  box(a-17, a+17, b1, b0, 0, 50, shade(col,1.12), col, shade(col,.8));
-  T(a-18, a+18, b1-2, b0+1, 52, shade(col,.68));
+  yardPut([a-18, a+18, b1-2, b0+1, 0, 52], s => {                                     // (a yard piece: yardSort)
+    box(a+s-17, a+s+17, b1, b0, 0, 50, shade(col,1.12), col, shade(col,.8));
+    T(a+s-18, a+s+18, b1-2, b0+1, 52, shade(col,.68)); });
 }
 /* stacked crates or boxes against the wall */
 function crateStack(a, col, n, d, s){
-  const dd = d===undefined ? D : d, h = s || 22;
-  for(let i=0;i<(n||2);i++) box(a-19, a+19, -dd-52, -dd-14, i*(h+2), i*(h+2)+h, shade(col,1.15), col, shade(col,.8));
+  const dd = d===undefined ? D : d, h = s || 22, N = n || 2;
+  yardPut([a-19, a+19, -dd-52, -dd-14, 0, (N-1)*(h+2)+h], da => {                    // (a yard piece: yardSort)
+    for(let i=0;i<N;i++) box(a+da-19, a+da+19, -dd-52, -dd-14, i*(h+2), i*(h+2)+h, shade(col,1.15), col, shade(col,.8)); });
 }
 /* an upright drum or keg in the yard */
 function yardDrum(a, off, col, d){
   const dd = d===undefined ? D : d;
-  cyl(a, -dd-off, 0, 44, 14, col, shade(col,1.18));
+  yardPut([a-14, a+14, -dd-off-14, -dd-off+14, 0, 44], s => cyl(a+s, -dd-off, 0, 44, 14, col, shade(col,1.18)));   // (a yard piece: yardSort)
 }
 
 /* TURNED -- a building that stands in its own yard with a way in from
@@ -79987,6 +79990,43 @@ function houseWin(a0, a1, z0, z1, bf, frame, sill, dir, opts){
   }
 }
 
+/* #11 THE YARD BEHIND, IN ORDER (audit #11, Sir 2026-12-22: the orient tour taken over the whole Flats showed the back yards as the game
+   draws them, turned -- a wheelie bin painted over the crates in front of it, a bin standing in the back step, the step over the downpipe).
+   yardSort(fn): the yard pieces fn lays -- rearDoor's step, acUnit, wheelieBin, crateStack, yardDrum, and yardPut(q, draw) for an entry's
+   own (q its box [a0, a1, b0, b1, z0, z1]) -- are taken in the order laid, each slid along a, the shorter way, clear of any laid before it
+   that it runs into (the step, fixed, stays where its door is), then drawn back to front as the eye sees them (W37 sort: the turn read off
+   P, so a mirrored lot, a turned frame and the rear view all come out right). draw(s) is handed the slide. Outside yardSort a piece is
+   drawn at once, where it was laid, as before. */
+let YARD_Q = null;
+function yardPut(q, draw, fixed){ if(!YARD_Q){ draw(0); return; } YARD_Q.push({ q, draw, fixed: !!fixed }); }
+function yardSort(fn){
+  const prev = YARD_Q, Q = YARD_Q = [];
+  try { fn(); } finally { YARD_Q = prev; }
+  const hit = (m, n) => m[0] < n[1] - 0.01 && m[1] > n[0] + 0.01 && m[2] < n[3] - 0.01 && m[3] > n[2] + 0.01 && m[4] < n[5] - 0.01 && m[5] > n[4] + 0.01;
+  const laid = [], at = (q, s) => [q[0] + s, q[1] + s].concat(q.slice(2));
+  for(const it of Q){
+    it.s = 0;
+    /* (the nearest slide that runs into nothing laid: none, or just past either end of one laid before it) */
+    if(!it.fixed && laid.some(p => hit(it.q, p.box))){
+      const cand = [];
+      for(const p of laid) cand.push(p.box[1] + 2 - it.q[0], p.box[0] - 2 - it.q[1]);
+      cand.sort((m, n) => Math.abs(m) - Math.abs(n));
+      const s = cand.find(c => !laid.some(p => hit(at(it.q, c), p.box)));
+      if(s !== undefined) it.s = s;
+    }
+    it.box = at(it.q, it.s); laid.push(it);
+  }
+  /* (back to front: the eye's a and b off P; m goes before n when a plane between them along a, b or z has n on the eye's side) */
+  const o = P(0, 0, 0), pa = P(1, 0, 0), pb = P(0, 1, 0), sa = Math.sign(pa.y - o.y) || 1, sb = Math.sign(pb.y - o.y) || 1;
+  const eye = q => [sa > 0 ? q[0] : -q[1], sa > 0 ? q[1] : -q[0], sb > 0 ? q[2] : -q[3], sb > 0 ? q[3] : -q[2], q[4], q[5]];
+  const behind = (m, n) => { const A = eye(m.box), B = eye(n.box); return A[1] <= B[0] + 0.01 || A[3] <= B[2] + 0.01 || A[5] <= B[4] + 0.01; };
+  const left = laid.slice();
+  while(left.length){
+    let k = left.findIndex(m => !left.some(n => n !== m && behind(n, m) && !behind(m, n)));
+    if(k < 0) k = 0;
+    const it = left.splice(k, 1)[0]; it.draw(it.s);
+  }
+}
 /* the walls of a rectangular mass: the seen face, the seen end, a plinth.
    dir +1 draws the front face at bf, -1 the rear face at bb. */
 function houseMass(a0, a1, bf, bb, H, wall, dir, z0){
@@ -174111,9 +174151,10 @@ function houseCanopy(fn){
     rearWindow(26, 66, 88, 130, wall);
     F(30, 62, 92, 110, 'rgba(230,235,240,.4)', null,0,-D-1.2);   // frosted: it is the washroom
     extractor(104, 136, 12);
-    rearDoor(172, wall, '#3a3f44');
+    rearDoor(172, wall, '#3a3f44', undefined, undefined, 'face');
     downpipe(W-8, H, '#6d747c');
-    depthSort([ { a: 110, b: -D-32, z: 0, draw: () => wheelieBin(110, '#6d747c') } ]);
+    /* (#11: the step and the bin west of it in order -- the bin went after the step in front of it: yardSort) */
+    yardSort(() => { rearDoor(172, wall, '#3a3f44', undefined, undefined, 'step'); depthSort([ { a: 110, b: -D-32, z: 0, draw: () => wheelieBin(110, '#6d747c') } ]); });
     if(state.roof){
       box(W*0.20,W*0.44,-120,-80,H,H+26,'#8f969d','#787f86','#697077');
       cyl(W*0.62, -100, H, H+40, 5, '#6d747c');
@@ -177594,8 +177635,9 @@ function houseCanopy(fn){
     const WW = T2*4.4, wall = '#dfe4e2', trim = '#e2574c', H = 210;
     rearBody(wall, trim, H, WW, D, '#a9b1af');
     rearParapet(0, WW, H, 10, 12, trim);
-    for(const am of [60, 150, 255, 345]) rearWindow(am-30, am+30, 150, 176, wall);   // high clerestory
+    /* (#11: the fire door, flat on the wall, before the clerestory whose sill laps its frame -- W37) */
     rearDoor(202, wall, '#6d747c');
+    for(const am of [60, 150, 255, 345]) rearWindow(am-30, am+30, 150, 176, wall);   // high clerestory
     F(186, 218, 160, 172, '#3fae6a', null,0,-D-0.8);          // green exit sign over the fire door
     acUnit(84, 40); acUnit(320, 40);
     downpipe(8, H, '#8a9296'); downpipe(WW-8, H, '#8a9296');
@@ -195320,7 +195362,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              { name:'hedge R', poly:[[270,-18],[454,-18],[454,-6],[270,-6]], h:26 },
              { name:'rocker', c:[110,-130], r:14, h:48, prop:true },
              { name:'planter', c:[350,-130], r:12, h:34, prop:true },
-             { name:'ac unit', poly:[[94,-508],[146,-508],[146,-480],[94,-480]], h:36, prop:true } ],
+             { name:'ac unit', poly:[[74,-508],[126,-508],[126,-480],[74,-480]], h:36, prop:true } ],
     marks:{ door:[230,-160], mat:[230,-160+35.4] }
   },
   yard(c){
@@ -195338,11 +195380,22 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     F(60, 400, 114, 120, c.trim, null, 0, face + 0.4*d);
     houseSideWins(60, 400, -160, -480, [[36,96],[146,206]], c.trim);
   },
+  hedgeBalls(){
+    for(const [a0, a1] of [[6, 190], [270, 454]]){
+      // (the hedge itself: one piece with the yard hedge -- yardFence.join; its balls here)
+      for(let a = a0 + 8; a < a1; a += 16) ball(a, -12, 24, 7, '#5c8a4c');
+    }
+  },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    /* (the rocker and the planter stand behind the porch piers and rail: they first -- W37) */
-    houseProp('rocker', () => houseRocker(110, -130, '#8a5a3a'));
-    houseProp('planter', () => { kitPlanter(350 - 12, 350 + 12, -130 - 12, -130 + 12, 3, 21, { kind: 'pot', col: '#6b6660', group: 'house pots', mat: 'concrete' }); });
+    /* (the rocker and the planter stand behind the porch piers and rail: they first -- W37; from behind (#11) the piers and rail are the
+       far side, so they go first there and the rocker and planter after them) */
+    if(state.back) this.hedgeBalls();     // (from behind the street hedge is the far side: first -- #11)
+    const sit = () => {
+      houseProp('rocker', () => houseRocker(110, -130, '#8a5a3a'));
+      houseProp('planter', () => { kitPlanter(350 - 12, 350 + 12, -130 - 12, -130 + 12, 3, 21, { kind: 'pot', col: '#6b6660', group: 'house pots', mat: 'concrete' }); });
+    };
+    if(!state.back) sit();
     for(const aa of [70, 170, 290, 390]){
       box(aa-9, aa+9, -106, -92, 3, 38, shade(c.brick,1.06), c.brick, shade(c.brick,.8));
       box(aa-6, aa+6, -104, -94, 38, 106, c.trim, shade(c.trim,.92), shade(c.trim,.78));
@@ -195351,13 +195404,11 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       F(a0, a1, 30, 34, c.trim, null, 0, -97); F(a0, a1, 8, 11, c.trim, null, 0, -97);
       for(let a = a0 + 5; a < a1 - 2; a += 8) F(a, a+2, 11, 30, c.trim, null, 0, -97);
     }
+    if(state.back) sit();
     houseProfileRoof(60, 400, [[-96,106],[-160,128]], 8, c.roof, c.wall, { ext1:false, gable:shade(c.trim,.9) });
     /* (the near side of the yard fence before the front garden wall it ends against -- W37) */
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
-    for(const [a0, a1] of [[6, 190], [270, 454]]){
-      // (the hedge itself: one piece with the yard hedge -- yardFence.join; its balls here)
-      for(let a = a0 + 8; a < a1; a += 16) ball(a, -12, 24, 7, '#5c8a4c');
-    }
+    if(!state.back) this.hedgeBalls();
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
@@ -195376,9 +195427,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseWin(90, 150, 146, 206, -480, c.trim, c.trim, -1);
     houseWin(310, 370, 146, 206, -480, c.trim, c.trim, -1);
     houseWin(310, 370, 36, 96, -480, c.trim, c.trim, -1);
+    /* (#11: the unit west of the back door's step, clear of it -- it stood in it -- and so before the step, which is nearer the eye) */
+    houseProp('ac unit', () => acUnit(100, 0, 480));
     rearDoor(170, c.wall, c.leaf, 480, 92);
     houseHip(60, 400, -160, -480, 230, 300, 16, c.roof);
-    houseProp('ac unit', () => acUnit(120, 0, 480));
     houseYardFence(this, c, 'near');
   }
 },
@@ -195454,13 +195506,14 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   back(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.yard(c); houseYardFence(this, c, 'far'); this.fore(p); this.chimney(c);
+    this.yard(c); houseYardFence(this, c, 'far'); this.fore(p);
     houseMass(40, 420, -110, -500, 120, c.wall, -1);
     for(let z = 12; z < 118; z += 7) poly([P(40,-500.2,z), P(420,-500.2,z)], null, shade(c.wall,.82), 1);
     houseSideWins(40, 420, -110, -500, [[36,96]], c.trim);
     houseWin(80, 140, 34, 96, -500, c.trim, c.trim, -1);
     rearDoor(300, c.wall, c.leaf, 500, 92);
     houseProfileRoof(40, 420, this.prof, 12, c.roof, c.wall);
+    this.chimney(c);   // (#11: up the seen end -- the east end from behind too -- so after the wall and roof, as from the street; first, the wall hid it)
     houseProp('ac unit', () => acUnit(120, 0, 500));
     houseProp('bin', () => wheelieBin(400, '#3f6b4a', -12, 500));
     houseYardFence(this, c, 'near');
@@ -195511,11 +195564,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.porch(c); this.fence(c);
-    houseProp('lamp', () => {
+    const lamp = () => houseProp('lamp', () => {
       cyl(52, -24, 0, 84, 2.5, '#2a2a2e');
       box(46, 58, -30, -18, 84, 98, '#3a3a3e', 'rgba(250,230,160,.85)', 'rgba(230,205,140,.85)');
     });
+    /* (#11, W37: from behind the street fence is the far side -- it first, then the lamp, then the porch nearer the house) */
+    if(state.back){ this.fence(c); lamp(); this.porch(c); }
+    else { this.porch(c); this.fence(c); lamp(); }
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
   },
   draw(p){
@@ -195913,7 +195968,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              { name:'wall R', poly:[[450,-14],[802,-14],[802,-4],[450,-4]], h:26 },
              { name:'urn L', c:[300,-44], r:14, h:40, prop:true },
              { name:'urn R', c:[510,-44], r:14, h:40, prop:true },
-             { name:'ac unit', poly:[[94,-498],[146,-498],[146,-470],[94,-470]], h:36, prop:true },
+             { name:'ac unit', poly:[[254,-498],[306,-498],[306,-470],[254,-470]], h:36, prop:true },
              { name:'bin', poly:[[682,-520],[718,-520],[718,-484],[682,-484]], h:52, prop:true } ],
     marks:{ door:[405,-120], mat:[405,-120+35.4] }
   },
@@ -195970,7 +196025,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     this.yard(c); houseYardFence(this, c, 'far'); this.gwall(c); this.urns(c);
     this.lower(c, -1);
     this.roofs(c, -1);
-    houseProp('ac unit', () => acUnit(120, 0, 470));
+    houseProp('ac unit', () => acUnit(280, 0, 470));   // (#11: on the blank wall between the windows and the door -- it stood under a window, up into its sill)
     houseProp('bin', () => wheelieBin(700, '#3f6b4a', 0, 470));
     houseYardFence(this, c, 'near');
   }
@@ -196195,9 +196250,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   back(p){
     const c = this.liv[state.pal % this.liv.length];
     this.yard(c); this.fore(p);
-    /* the side-yard unit is on the far side from behind: before the walls */
-    houseProp('ac unit', () => { box(340, 368, -332, -280, 0, 36, '#c9ccce', '#b8bbbd', '#a4a7a9'); faceCircle(354, -280, 18, 12, '#8a8d90'); });
     this.walls(c, -1);
+    /* the side-yard unit, east of the house: from behind the seen end is the same east end (back() keeps a; only b turns), so the unit
+       stands in front of that wall and goes after it (#11, W37 -- it went first, "the far side from behind", and the wall hid it) */
+    houseProp('ac unit', () => { box(340, 368, -332, -280, 0, 36, '#c9ccce', '#b8bbbd', '#a4a7a9'); faceCircle(354, -332.6, 18, 12, '#8a8d90'); });   // (its grille on the face seen from behind, b -332)
   }
 },
 {
@@ -196323,19 +196379,22 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    /* (the rockers stand behind the porch posts and rail: they first -- W37) */
-    houseProp('rocker L', () => houseRocker(200, -118, '#8a5a3a'));
-    houseProp('rocker R', () => houseRocker(610, -118, '#8a5a3a'));
+    /* (the rockers stand behind the porch posts and rail: they first -- W37. From behind (#11) it all turns: the mailbox by the walk is
+       the far side, then the posts and rail, then the rockers by the wall) */
+    const rockers = () => { houseProp('rocker L', () => houseRocker(200, -118, '#8a5a3a')); houseProp('rocker R', () => houseRocker(610, -118, '#8a5a3a')); };
+    const mailbox = () => houseProp('mailbox', () => {
+      box(476, 480, -13, -9, 0, 40, '#6b5038', '#5a4230', '#4d3828');
+      box(470, 486, -18, -4, 40, 52, c.accent, shade(c.accent,.8), shade(c.accent,.65));
+    });
+    if(state.back) mailbox(); else rockers();
     for(const aa of [36, 150, 260, 370, 440, 550, 660, 774]) box(aa-4, aa+4, -88, -80, 0, 112, c.trim, shade(c.trim,.9), shade(c.trim,.76));
     for(const [a0, a1] of [[40, 366], [444, 770]]){
       F(a0, a1, 30, 34, c.trim, null, 0, -84); F(a0, a1, 6, 9, c.trim, null, 0, -84);
       for(let a = a0 + 5; a < a1 - 2; a += 8) F(a, a+2, 9, 30, c.trim, null, 0, -84);
     }
+    if(state.back) rockers();
     houseProfileRoof(30, 780, [[-80,112],[-150,136]], 8, c.roof, c.wall, { seams:14, ext1:false, gable:shade(c.trim,.9) });
-    houseProp('mailbox', () => {
-      box(476, 480, -13, -9, 0, 40, '#6b5038', '#5a4230', '#4d3828');
-      box(470, 486, -18, -4, 40, 52, c.accent, shade(c.accent,.8), shade(c.accent,.65));
-    });
+    if(!state.back) mailbox();
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
@@ -196905,17 +196964,18 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        saguaro painted over the wall): from the street the wall (the yard run's near part) goes last; from the back (the yard seen
        past the house, the front wall in the far part) first */
     if(state.back) this.lowwall(c);
-    /* the ladder leans on the wall (b -82..-100), behind the saguaro (b -40) from the street: it goes first there, last from the
-       back (Sir, 2026-12-02: "the ladder is out of order") */
-    const ladder = () => houseProp('ladder', () => {
+    /* the ladder leans on the wall (b -82..-100), behind the saguaro (b -40) from the street: it goes first there; from the back
+       (Sir, 2026-12-02: "the ladder is out of order") back() lays it itself, between the house and the wing it leans on (#11) */
+    if(!state.back) this.ladder(c);
+    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f', 0, { arms: 3 }));
+    houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
+    if(!state.back){ houseYardFence(this, c, 'near'); this.lowwall(c); }
+  },
+  ladder(c){
+    houseProp('ladder', () => {
       for(const aa of [345, 363]) tube(aa, -82, 0, aa, -100, 130, 2, c.viga);
       for(let t = 0.12; t < 1; t += 0.14) tube(345, -82 - 18*t, 130*t, 363, -82 - 18*t, 130*t, 1.5, c.viga);
     });
-    if(!state.back) ladder();
-    houseProp('saguaro', () => houseCactus(380, -40, 90, '#5f8a4f', 0, { arms: 3 }));
-    houseProp('olla', () => { ball(60, -40, 12, 11, '#b86a4a'); cyl(60, -40, 18, 24, 5, '#a55a3c'); });
-    if(state.back) ladder();
-    if(!state.back){ houseYardFence(this, c, 'near'); this.lowwall(c); }
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
@@ -196937,14 +196997,18 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   back(p){
     const c = this.liv[state.pal % this.liv.length];
     this.yard(c); houseYardFence(this, c, 'far'); this.fore(p);
-    houseMass(300, 428, -96, -512, 110, shade(c.wall,.97), -1);
-    houseParapetRoof(300, 428, -96, -512, 110, 10, 8, shade(c.wall,.97));
+    /* (#11: from behind the seen end is still the east one -- back() keeps a -- so the house before the low wing east of it, as from the
+       street, the ladder on the wing's far face between them; the wing went first, and the house's east wall was laid over it) */
     houseMass(32, 300, -76, -512, 150, c.wall, -1);
     houseSideWins(32, 300, -76, -512, [[40,96]], c.trim);
     houseParapetRoof(32, 300, -76, -512, 150, 12, 8, c.wall);
     this.vigas(c, 60, 280, 138, -512, -1);
     houseWin(80, 140, 60, 100, -512, c.trim, shade(c.wall,.86), -1);
     rearDoor(220, c.wall, c.leaf, 512, 92);
+    this.ladder(c);
+    houseMass(300, 428, -96, -512, 110, shade(c.wall,.97), -1);
+    houseSideWins(300, 428, -96, -512, [[36,84]], c.trim);
+    houseParapetRoof(300, 428, -96, -512, 110, 10, 8, shade(c.wall,.97));
     houseWin(340, 392, 40, 80, -512, c.trim, shade(c.wall,.86), -1);
     houseProp('horno', () => { ball(80, -527, 13, 13, shade(c.wall,.95)); faceCircle(80, -539.6, 8, 5, '#3a2a20'); });
     houseYardFence(this, c, 'near');
@@ -197018,10 +197082,11 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   back(p){
     const c = this.liv[state.pal % this.liv.length];
     this.yard(c);
-    this.balcony(c);
+    /* (#11, W37: from behind the pots and the bench out front are the far side: before the balcony nearer the house) */
     houseProp('pot L', () => ball(300, -60, 18, 16, '#b86a4a'));
     houseProp('pot R', () => ball(510, -60, 18, 16, '#b86a4a'));
     houseProp('bench', () => box(120, 180, -80, -64, 0, 20, c.wood, shade(c.wood,.88), shade(c.wood,.76)));
+    this.balcony(c);
     this.walls(c, -1);
     houseProfileRoof(60, 750, this.prof, 10, c.roof, c.wood, { noEnds:true });
     houseProp('ac unit', () => acUnit(120, 0, 480));
@@ -197117,7 +197182,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              { name:'pot L', c:[70,-100], r:11, h:30, prop:true },
              { name:'pot R', c:[240,-100], r:11, h:30, prop:true },
              { name:'bench', poly:[[330,-80],[400,-80],[400,-62],[330,-62]], h:22, prop:true },
-             { name:'ac unit', poly:[[174,-508],[226,-508],[226,-480],[174,-480]], h:36, prop:true } ],
+             { name:'ac unit', poly:[[334,-508],[386,-508],[386,-480],[334,-480]], h:36, prop:true } ],
     marks:{ door:[150,-130], mat:[150,-130+35.4] }
   },
   yard(c){
@@ -197127,11 +197192,13 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        fault NO HOUSE LAWNS names. The block's ground shows; the bench and
        the pots stand on it. */
   },
-  blocks(c, d){
+  /* (mid: what stands between the low block and the tall one -- from behind, the stair: east of the low block, behind the tall one) */
+  blocks(c, d, mid){
     houseMass(40, 300, -130, -480, 150, c.wall, d);
     houseSideWins(40, 300, -130, -480, [[40,96]], c.blue, { plain:true, w:26, pitch:120 });
     T(40, 300, -480, -130, 150, shade(c.wall,.9));
     houseRailRing(44, 296, -476, -134, 150, 16, c.wall);
+    if(mid) mid();
     houseMass(300, 420, -200, -480, 230, c.wall, d);
     houseSideWins(300, 420, -200, -480, [[160,206]], c.blue, { plain:true, w:26, pitch:120 });
     T(300, 420, -480, -200, 230, shade(c.wall,.92));
@@ -197151,7 +197218,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.stair(c);
+    if(!state.back) this.stair(c);       // (from behind back() lays it between the blocks: #11)
     for(const [nm, aa] of [['pot L', 70], ['pot R', 240]])
       houseProp(nm, () => { kitPlanter(aa - 11, aa + 11, -100 - 11, -100 + 11, 0, 20, { kind: 'pot', col: '#b86a4a', group: 'house pots', plant: 'flower' }); });
     houseProp('bench', () => box(330, 400, -80, -62, 0, 22, c.blue, shade(c.blue,.9), shade(c.blue,.75)));
@@ -197163,9 +197230,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   back(p){
     const c = this.liv[state.pal % this.liv.length];
+    /* (#11, W37: from behind, the front's pots and bench (the far side) first, then the low block, the stair on its east, the tall block
+       nearer; the stair went first and the low block's east wall was laid over it, the bench after the stair in front of it. The unit on the
+       tall block's back wall, clear of the back door's step -- it stood in it) */
     this.yard(c); this.fore(p);
-    this.blocks(c, -1);
-    houseProp('ac unit', () => acUnit(200, 0, 480));
+    this.blocks(c, -1, () => this.stair(c));
+    houseProp('ac unit', () => acUnit(360, 0, 480));
   }
 },
 {
@@ -197664,11 +197734,11 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     this.yard(c);
     houseProp('planter', () => kitPlanter(282, 318, -78, -42, 0, 36, { kind: 'tub', mat: 'concrete', col: '#d8d8d4', plant: 'grass', group: 'container house' }));
     houseProp('bench', () => box(230, 276, -80, -62, 0, 20, '#c9a878', '#b8966a', '#a0845a'));
-    this.stair(c);
     this.container(60, 400, -260, -150, 0, c.a, c);
     this.container(40, 380, -240, -110, 124, c.c, c);            // the top box: after the far one, before the near one
     this.container(60, 400, -380, -270, 0, c.b, c);
     F(120, 250, 10, 108, '#2c3a42', '#1f262b', 1.4, -380.6);
+    this.stair(c);   // (#11: up the seen side -- the east side from behind too -- so after the boxes, as from the street; first, they hid it)
     houseProp('ac unit', () => acUnit(150, 0, 380));
   }
 },
@@ -197687,7 +197757,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              { name:'bed R', poly:[[310,-80],[430,-80],[430,-40],[310,-40]], h:22 },
              { name:'barrel', c:[412,-140], r:12, h:40, prop:true },
              { name:'turbine', c:[410,-20], r:5, h:200, prop:true },
-             { name:'ac unit', poly:[[294,-508],[346,-508],[346,-480],[294,-480]], h:36, prop:true } ],
+             { name:'ac unit', poly:[[240,-508],[292,-508],[292,-480],[240,-480]], h:36, prop:true } ],
     marks:{ door:[230,-120], mat:[230,-120+35.4] }
   },
   teeth:[[-120,-240],[-240,-360],[-360,-480]],
@@ -197706,7 +197776,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       houseWin(290, 380, 30, 110, -120, c.frame, c.frame, 1, { plain:true });
     } else {
       F(100, 360, 20, 120, '#2c3a42', c.frame, 1.4, -480.4);
-      rearDoor(400 - 40, c.clad, c.leaf, 480, 92);
+      rearDoor(400 - 40, c.clad, c.leaf, 480, 92, 'face');   // (its step back() lays, after the unit beside it: #11)
     }
     /* teeth rise toward the back: the panelled slopes face the street, the
        tall glazed faces look back over the garden */
@@ -197740,7 +197810,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const c = this.liv[state.pal % this.liv.length];
     this.yard(c); this.fore(p);
     this.walls(c, -1);
-    houseProp('ac unit', () => acUnit(320, 0, 480));
+    /* (#11: the unit west of the back door's step, clear of it -- it stood in it -- and before the step, which is nearer the eye) */
+    houseProp('ac unit', () => acUnit(266, 0, 480));
+    rearDoor(400 - 40, c.clad, c.leaf, 480, 92, 'step');
   }
 },
 /* THE HANGER and BAR NIKLES (Sir, 2026-12-05: "build the Hanger first and do the exterior first ... then Bar Nikles, which is like a sea shanty ... both are dives").
@@ -198248,11 +198320,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       back(p){
         slab(0, WW, H, H+10, -12, -1, shade(wall,.7));                // the front parapet, from the roof side
         rearBody(wall, trim, H, WW, DD, roof);
-        rearDoor(WW*0.72, wall, o.door || shade(wall,.8));
+        rearDoor(WW*0.72, wall, o.door || shade(wall,.8), undefined, undefined, 'face');
         rearWindow(26, Math.min(96, WW*0.42), 84, 132, wall);
         downpipe(WW-10, H, shade(wall,.6));
         if(H > 175) rearWindow(26, Math.min(96, WW*0.42), 172, H-18, wall);
-        if(o.yard) o.yard(WW);
+        /* (#11: what is flat on the wall first, then the yard -- the door's step and what stands behind -- in order, clear of each other: yardSort) */
+        yardSort(() => { rearDoor(WW*0.72, wall, o.door || shade(wall,.8), undefined, undefined, 'step'); if(o.yard) o.yard(WW); });
         if(state.roof) box(WW*0.22, WW*0.48, -170, -120, H, H+18, '#9aa0a6', '#7d838a', '#6a7076');
       }
     };
@@ -198304,7 +198377,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         poly([P(mid+14,7,140),P(mid+22,7,147),P(mid+22,7,133)], '#d0d6da');
         ball(mid-10, 7.5, 141, 1.6, '#2a2a2a');
       },
-      yard(WW){ box(WW*0.18-28, WW*0.18+28, -D-46, -D-12, 0, 30, '#f2f2ee', '#d8dcdc', '#c2c6c8'); yardDrum(WW*0.42, 0, '#4a6d8c'); } }),
+      yard(WW){ yardPut([WW*0.18-28, WW*0.18+28, -D-46, -D-12, 0, 30], s => box(WW*0.18+s-28, WW*0.18+s+28, -D-46, -D-12, 0, 30, '#f2f2ee', '#d8dcdc', '#c2c6c8')); yardDrum(WW*0.42, 0, '#4a6d8c'); } }),
     flatsShop({ name:'Pelican Shoe Repair', base:'Cobbler', ww:180, head:'Narrow cobbler, a boot on a bracket, lasts and soles in the window',
       tags:['narrow unit','boot sign','shoe lasts'],
       wall:'#8a5a44', trim:'#ecdcc0', sign:'#4a2e24',
@@ -198369,7 +198442,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         }
       },
       mark(WW, mid){ for(let i=0;i<6;i++) ball(mid-6 + (i%3)*6 + (i>2?3:0), 7.5, 146 - (i>2?7:0) - (i>4?6:0), 3.4, '#7a3a6a'); },
-      yard(WW){ for(let i=0;i<2;i++) cyl(WW*0.2 + i*40, -D-34, 0, 34, 15, '#8a5a34'); wheelieBin(WW*0.5, '#2f5a3a', 0); } }),
+      yard(WW){ for(let i=0;i<2;i++) yardPut([WW*0.2 + i*40 - 15, WW*0.2 + i*40 + 15, -D-49, -D-19, 0, 34], s => cyl(WW*0.2 + i*40 + s, -D-34, 0, 34, 15, '#8a5a34')); wheelieBin(WW*0.5, '#2f5a3a', 0); } }),
     flatsShop({ name:'Sandpiper Frames', base:'Frame shop', ww:200, head:'Gilt and timber frames hung in the window, a frame on the fascia',
       tags:['framed pictures','gilt frame sign'],
       wall:'#d6cfc0', trim:'#3c4a56', sign:'#3c4a56', inner:'#3a3a3c',
@@ -198462,7 +198535,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         poly([P(mid-12,7,148),P(mid+12,7,148),P(mid+12,7,145),P(mid-12,7,145)], '#c98a4a');
         for(const [da, dz] of [[-4,142],[3,138],[0,133]]) ball(mid+da, 7.5, dz, 1.8, '#c2452e');
       },
-      yard(WW){ for(let i=0;i<4;i++) box(WW*0.2-22, WW*0.2+22, -D-50, -D-12, i*7, i*7+6, '#f4ead2', '#d8ccb2', '#c4b89c'); wheelieBin(WW*0.48, '#2f6b3a', 0); acUnit(WW*0.72, 120); } }),
+      yard(WW){ yardPut([WW*0.2-22, WW*0.2+22, -D-50, -D-12, 0, 27], s => { for(let i=0;i<4;i++) box(WW*0.2+s-22, WW*0.2+s+22, -D-50, -D-12, i*7, i*7+6, '#f4ead2', '#d8ccb2', '#c4b89c'); }); wheelieBin(WW*0.48, '#2f6b3a', 0); acUnit(WW*0.72, 120); } }),
     flatsShop({ name:'Palmline Dry Cleaners', base:'Dry cleaner', head:'Garments in plastic on a moving rail, a hanger on the fascia',
       tags:['garment rail','hanger sign'],
       wall:'#e6e8e4', trim:'#2f8a8a', sign:'#2f8a8a', glass:'rgba(140,170,180,.26)',

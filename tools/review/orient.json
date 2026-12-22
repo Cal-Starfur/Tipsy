@@ -1,4 +1,139 @@
 {
+ "Abara Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Abara House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Abbott Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Abbott House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Agarwal House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Agarwal House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Albescu Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Albescu House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Albescu House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Alvarez Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Alvarez House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Alvarez House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Amari Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Amari House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Amari House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Andersen Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Andersen House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Arslan Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Arslan House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Arslan House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Balogun House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Balogun House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Bar Nikles": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Bar Nikles Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Bauer Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bauer House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bauer House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
  "Beach Modern Cantilever": {
   "whole": [
    "1,1,1"
@@ -14,9 +149,64 @@
    "1,1,1"
   ]
  },
- "Belvedere Italianate": {
+ "Bianchi Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bianchi House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bianchi House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Bjornsen Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Bjornsen House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Bjornsen House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Blackwood House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Bondarenko Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bondarenko House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Bouchard House": {
   "whole": [
    "1,1,1"
+  ]
+ },
+ "Bouchard House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Breakwater Bait & Tackle": {
+  "whole": [
+   "1,1,-1"
   ]
  },
  "Breakwater Hardware": {
@@ -24,22 +214,158 @@
    "1,1,-1"
   ]
  },
+ "Breakwater Ironworks": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Brennan Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Brennan House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Brennan House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
  "Brenta Palladian Estate": {
   "whole": [
    "1,1,1"
   ]
  },
- "Charge depot": {
+ "Brew & Bolt": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Brew & Bolt East": {
   "whole": [
    "1,1,1"
   ]
  },
- "Coastline Modern": {
+ "Brew & Bolt Roof": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Byrne Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Byrne House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Byrne House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Calloway Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Calloway House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Carvalho Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Carvalho House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Carvalho House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Castillo Garage": {
   "whole": [
    "1,1,-1"
   ]
  },
+ "Castillo House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Castillo House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Charge depot": {
+  "whole": [
+   "-1,-1,-1",
+   "1,1,1"
+  ]
+ },
+ "Chaudhry House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Chaudhry House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Cho Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Cho House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ciftci Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Ciftci House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Ciftci House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
  "Coral Cafe Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Costa Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Costa House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Costa House Interior": {
   "pieces": [
    "1,1,1"
   ]
@@ -54,26 +380,42 @@
    "1,-1,-1"
   ]
  },
+ "Cove Butchers": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Cove Creamery": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Cove Fish Co.": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
  "Cove Grove North Tower": {
   "pieces": [
-   "1,1,-1"
-  ],
-  "whole": [
    "1,1,-1"
   ]
  },
  "Cove Grove Plaza": {
   "pieces": [
    "1,1,-1"
-  ],
-  "whole": [
-   "1,1,-1"
   ]
  },
  "Cove Grove West Tower": {
   "pieces": [
    "1,1,-1"
-  ],
+  ]
+ },
+ "Cove Locksmith": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Cove Pizza": {
   "whole": [
    "1,1,-1"
   ]
@@ -83,9 +425,44 @@
    "1,1,1"
   ]
  },
- "Cranberry Saltbox": {
+ "Cove Rugs": {
   "whole": [
    "1,1,-1"
+  ]
+ },
+ "Crate Yard Building Site": {
+  "pieces": [
+   "-1,-1,1"
+  ]
+ },
+ "Darko Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Darko House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Delgado Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Delgado House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Delgado House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Driftwood Antiques": {
+  "whole": [
+   "1,1,1"
   ]
  },
  "Driftwood Books": {
@@ -93,15 +470,19 @@
    "1,1,1"
   ]
  },
- "Driftwood Books Interior": {
+ "Driftwood Chapel": {
   "pieces": [
-   "1,1,1"
+   "1,-1,1"
+  ]
+ },
+ "Driftwood Comics": {
+  "whole": [
+   "1,1,-1"
   ]
  },
  "Driftwood Craftsman": {
   "whole": [
-   "1,-1,1",
-   "1,1,-1"
+   "1,1,1"
   ]
  },
  "Driftwood Home": {
@@ -109,14 +490,156 @@
    "1,1,-1"
   ]
  },
+ "Driftwood Lofts": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Driftwood Skate Park": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Dubois Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Dubois House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Dubois House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Dune Home & Garden": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
+ "Eklund Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Eklund House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Eklund House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Esposito Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Esposito House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Esposito House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
  "Estate Garage": {
   "whole": [
    "1,1,1"
   ]
  },
- "Flats Lifeguard Lookout": {
+ "Farouk House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Farouk House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ferris Taylor Cottages": {
+  "pieces": [
+   "-1,-1,1"
+  ]
+ },
+ "Fischer Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Fischer House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Flats Fire Training Yard": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Fleet Bay": {
+  "whole": [
+   "-1,-1,1",
+   "1,1,-1",
+   "1,1,1"
+  ]
+ },
+ "Fonseca Garage": {
   "whole": [
    "1,-1,1"
+  ]
+ },
+ "Fonseca House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Fonseca House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Garza Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Garza House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Grove Wine Bar Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Gull Loft": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Haddad Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Haddad House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Haddad House Interior": {
+  "pieces": [
+   "1,1,1"
   ]
  },
  "Harbor Boat": {
@@ -140,9 +663,184 @@
    "1,1,1"
   ]
  },
- "Kauai Plantation Cottage": {
+ "Hartley Garage": {
   "whole": [
    "1,1,-1"
+  ]
+ },
+ "Hartley House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Hartley House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Hashemi Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Hashemi House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Hayashi Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Hayashi House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Hayashi House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Hernandez Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Hernandez House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Hernandez House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ishikawa Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Ishikawa House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Ishikawa House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Iwu Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Iwu House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Iwu House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Juarez Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Juarez House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Juarez House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "KTDE 98.1 The Tide": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
+ "KTDE 98.1 The Tide Studios": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Kalani Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Kalani House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Kalani House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Kapoor Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Kapoor House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Kapoor House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Karimi Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Karimi House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Kaur Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Kaur House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Kaur House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Kelp & Ink": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Kenyatta Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Kenyatta House": {
+  "whole": [
+   "1,-1,1"
   ]
  },
  "Kickstand Scooter Co.": {
@@ -177,6 +875,21 @@
    "1,1,-1"
   ]
  },
+ "Kowalski Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Kowalski House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Kowalski House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
  "Lagoon Baths": {
   "pieces": [
    "1,-1,1"
@@ -192,9 +905,79 @@
    "1,1,1"
   ]
  },
+ "Lagoon Kite Co.": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Lagoon Market Hall": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
  "Lagoon Noodle Bar": {
   "whole": [
    "1,-1,-1"
+  ]
+ },
+ "Lagoon Thrift": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Larkin Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Larkin House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Larkin House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Leong Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Leong House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Leong House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Lindqvist House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Lindqvist House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Lopes Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Lopes House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Lopes House Interior": {
+  "pieces": [
+   "1,1,1"
   ]
  },
  "Lot For Sale": {
@@ -202,19 +985,74 @@
    "1,-1,1"
   ]
  },
+ "Low Tide Barbers": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
  "Low Tide Juice Bar": {
   "whole": [
    "1,-1,-1"
   ]
  },
- "Marina Chandlery Interior": {
+ "Low Tide Music": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Low Tide Records": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Low Tide TV & Radio": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Low Tide Tacos": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Mahoney Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Mahoney House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Mahoney House Interior": {
   "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Marchetti House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Marchetti House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Marina Chandlery": {
+  "whole": [
    "1,1,1"
   ]
  },
  "Marina Deli Interior": {
   "pieces": [
    "1,1,1"
+  ]
+ },
+ "Marina Flats": {
+  "whole": [
+   "1,-1,1"
   ]
  },
  "Marina General ER": {
@@ -242,25 +1080,32 @@
    "1,1,-1"
   ]
  },
- "Marina Optical": {
+ "Marina Office": {
   "whole": [
    "1,1,1"
   ]
  },
- "Marina Optical Interior": {
-  "pieces": [
+ "Marina Optical": {
+  "whole": [
    "1,1,1"
   ]
  },
  "Marina Parking": {
   "pieces": [
    "1,1,-1"
-  ],
-  "whole": [
-   "1,1,-1"
   ]
  },
  "Marina Pharmacy": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Marina Tailors": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Marina Travel": {
   "whole": [
    "1,-1,-1"
   ]
@@ -283,34 +1128,278 @@
    "1,1,1"
   ]
  },
- "Marrakech Riad": {
-  "whole": [
-   "1,1,1"
-  ]
- },
- "Miami Deco Tower House": {
-  "whole": [
-   "1,1,-1"
-  ]
- },
- "Montalcino Tuscan Villa": {
-  "whole": [
-   "1,1,1"
-  ]
- },
- "Nantucket Cape": {
-  "whole": [
-   "1,-1,1",
-   "1,1,-1"
-  ]
- },
- "Palm Springs Modern": {
+ "Marsh Garage": {
   "whole": [
    "1,-1,1"
   ]
  },
- "Palmline Casita": {
+ "Marsh House": {
   "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Marsh House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Medina Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Medina House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Medina House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Mendes Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Mendes House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Mensah Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Mensah House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Mensah House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Molina Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Molina House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Molina House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Moreau Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Moreau House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Moreau House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Moreno Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Moreno House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Moreno House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ndiaye Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Ndiaye House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Ndiaye House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Nguyen Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Nguyen House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Nguyen House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Nielsen Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Nielsen House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Nielsen House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Novak House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Novak House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Oduya Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Oduya House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Oduya House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ogawa Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ogawa House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ogawa House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Okafor Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Okafor House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Oliveira Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Oliveira House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Oliveira House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ortega Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ortega House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ortega House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Osei Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Osei House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Osei House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Ostrowski Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Ostrowski House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Pacheco House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Pacheco House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Palmline Bikes": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Palmline Dry Cleaners": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Palmline Dry Cleaners Interior": {
+  "pieces": [
    "1,1,1"
   ]
  },
@@ -319,14 +1408,29 @@
    "1,1,-1"
   ]
  },
+ "Palmline Motors": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Palmline Motors Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Palmline Nursery": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
  "Palmline Savings": {
   "whole": [
    "1,1,-1"
   ]
  },
- "Palmline Savings Interior": {
-  "pieces": [
-   "1,1,1"
+ "Palmline Surf Co.": {
+  "whole": [
+   "1,-1,1"
   ]
  },
  "Palmline Tower": {
@@ -335,6 +1439,46 @@
   ]
  },
  "Palmline Tower Lobby": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Papadakis Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Papadakis House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Papadakis House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Park House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Paw Point Dog Park": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Pelican Cantina": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Pelican Drug": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
+ "Pelican Drug Interior": {
   "pieces": [
    "1,1,1"
   ]
@@ -349,23 +1493,173 @@
    "1,1,1"
   ]
  },
- "Pelican Port Office Interior": {
+ "Pelican Pets": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Pelican Photo": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Pelican Shoe Repair": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Pereira Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Pereira House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Pereira House Interior": {
   "pieces": [
    "1,1,1"
   ]
  },
- "Pelican Stilt House": {
+ "Petrov House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Petrov House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Prakash Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Prakash House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Prakash House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Quinlan Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Quinlan House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Rahman Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Rahman House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Ramos Garage": {
   "whole": [
    "1,-1,1"
   ]
  },
- "Point Loma Keeper's Cottage": {
+ "Ramos House": {
   "whole": [
    "1,-1,1"
   ]
  },
- "Rancho Hacienda": {
+ "Rasmussen Garage": {
   "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Rasmussen House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Rasmussen House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Reddy Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Reddy House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Reddy House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Reyes Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Reyes House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Romero Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Romero House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Romero House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Saito Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Saito House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Saito House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Salazar Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Salazar House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Salazar House Interior": {
+  "pieces": [
    "1,1,1"
   ]
  },
@@ -374,13 +1668,23 @@
    "1,-1,1"
   ]
  },
- "San Gabriel Mission Revival": {
+ "Saltwater Sweets": {
   "whole": [
-   "1,1,1"
+   "1,1,-1"
+  ]
+ },
+ "Sandcastle Models": {
+  "whole": [
+   "1,-1,1"
   ]
  },
  "Sandcastle Toys": {
   "whole": [
+   "1,1,1"
+  ]
+ },
+ "Sandcastle Toys Interior": {
+  "pieces": [
    "1,1,1"
   ]
  },
@@ -389,9 +1693,14 @@
    "1,-1,1"
   ]
  },
- "Sandpiper Bakery Interior": {
-  "pieces": [
-   "1,1,1"
+ "Sandpiper Frames": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Sandpiper Guest House": {
+  "whole": [
+   "1,-1,-1"
   ]
  },
  "Sandpiper Shoes": {
@@ -402,6 +1711,46 @@
  "Sandpiper Suds": {
   "whole": [
    "1,-1,1"
+  ]
+ },
+ "Santos Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Santos House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Santos House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Schmidt Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Schmidt House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Schmidt House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Sea Glass Exchange": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Sea Glass Exchange Interior": {
+  "pieces": [
+   "1,1,1"
   ]
  },
  "Sea Lion Point Sign": {
@@ -421,9 +1770,17 @@
  },
  "Seabreeze Bungalow": {
   "whole": [
-   "1,-1,1",
-   "1,1,-1",
    "1,1,1"
+  ]
+ },
+ "Seabreeze Dance": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Seabreeze Fabrics": {
+  "whole": [
+   "1,1,-1"
   ]
  },
  "Seabreeze Florist": {
@@ -436,93 +1793,167 @@
    "1,1,-1"
   ]
  },
+ "Seabreeze Hats": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Seabreeze Library": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Seabreeze Picture House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
  "Seabreeze Playhouse": {
   "whole": [
    "1,-1,1"
   ]
  },
- "Sierra Garage": {
+ "Seabreeze Stationers": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Seabreeze Trophies": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Seawall Chambers": {
   "whole": [
    "1,1,1"
   ]
  },
- "Streamline Moderne": {
+ "Seawall Deli": {
   "whole": [
    "1,1,-1"
   ]
  },
- "Street Double Garage": {
+ "Soto Garage": {
   "whole": [
-   "1,-1,1",
+   "1,-1,1"
+  ]
+ },
+ "Soto House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Soto House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Stavros Garage": {
+  "whole": [
    "1,1,-1"
   ]
  },
- "Street Garage": {
+ "Stavros House": {
   "whole": [
-   "1,-1,1",
    "1,1,-1"
+  ]
+ },
+ "Stavros House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Strand Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Strand Garage Beach Modern Tower": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Strand House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Strand House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Sullivan Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Sullivan House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Sullivan House Interior": {
+  "pieces": [
+   "1,1,1"
   ]
  },
  "Sun Deck Airfield": {
   "pieces": [
-   "1,1,-1"
-  ],
-  "whole": [
    "1,1,-1"
   ]
  },
  "Sun Deck Airfield Cargo": {
   "pieces": [
    "1,1,-1"
-  ],
-  "whole": [
-   "1,1,-1"
   ]
  },
  "Sun Deck Airfield East": {
   "pieces": [
-   "1,1,-1"
-  ],
-  "whole": [
    "1,1,-1"
   ]
  },
  "Sun Deck Airfield Fire Station": {
   "pieces": [
    "1,1,-1"
-  ],
-  "whole": [
-   "1,1,-1"
   ]
  },
  "Sun Deck Airfield Fuel Farm": {
   "pieces": [
-   "1,1,-1"
-  ],
-  "whole": [
    "1,1,-1"
   ]
  },
  "Sun Deck Airfield Hangars": {
   "pieces": [
    "1,1,-1"
-  ],
-  "whole": [
-   "1,1,-1"
   ]
  },
  "Sun Deck Airfield South Apron": {
   "pieces": [
-   "1,1,-1"
-  ],
-  "whole": [
    "1,1,-1"
   ]
  },
  "Sun Deck Airfield Terminal": {
   "pieces": [
    "1,1,-1"
-  ],
+  ]
+ },
+ "Sun Deck Motor Lodge": {
+  "pieces": [
+   "1,-1,1"
+  ]
+ },
+ "Sun Deck Motor Lodge Office": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Sunfish Arcade": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Surfside Diner": {
   "whole": [
    "1,1,-1"
   ]
@@ -532,12 +1963,47 @@
    "1,-1,-1"
   ]
  },
- "Terrazza Garage": {
+ "Surfside Yoga": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Szabo Garage": {
   "whole": [
    "1,1,1"
   ]
  },
- "Terrazza Split-Level": {
+ "Szabo House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Szabo House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Tanaka Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tanaka House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tanaka House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "The Flats Fire Station": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "The Flats Police": {
   "whole": [
    "1,1,1"
   ]
@@ -547,8 +2013,48 @@
    "1,1,-1"
   ]
  },
+ "The Flats Post Office Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "The Grand Pelican": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "The Hanger": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "The Hanger Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "The Sandpiper Arms": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
  "The Tide Gazette": {
   "whole": [
+   "1,1,1"
+  ]
+ },
+ "Thorne Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Thorne House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Thorne House Interior": {
+  "pieces": [
    "1,1,1"
   ]
  },
@@ -557,17 +2063,34 @@
    "1,1,1"
   ]
  },
- "Tide Pool Elementary Interior": {
+ "Tidewater & Co.": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tidewater & Co. Interior": {
   "pieces": [
    "1,1,1"
+  ]
+ },
+ "Tidewater Clocks": {
+  "whole": [
+   "1,1,-1"
   ]
  },
  "Tidewater Green Park": {
   "pieces": [
    "1,1,-1"
-  ],
+  ]
+ },
+ "Tidewater Kart Works": {
   "whole": [
-   "1,1,-1"
+   "1,1,1"
+  ]
+ },
+ "Tidewater Kart Works Yard": {
+  "pieces": [
+   "1,1,1"
   ]
  },
  "Tidewater Museum": {
@@ -575,9 +2098,14 @@
    "-1,-1,1"
   ]
  },
- "Tidewater Museum Interior": {
-  "pieces": [
-   "1,1,1"
+ "Tidewater News": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Tidewater Press": {
+  "whole": [
+   "1,-1,1"
   ]
  },
  "Tidewater Tea House": {
@@ -585,7 +2113,82 @@
    "1,1,1"
   ]
  },
- "Tidewater Tea House Interior": {
+ "Tidewater Wine Merchant": {
+  "whole": [
+   "1,-1,-1"
+  ]
+ },
+ "Tran Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tran House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tran House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Tweakers Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tweakers House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Tweakers House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Usman Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Usman House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Usman House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Varga Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Varga House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Veterans Memorial": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Vidal Garage": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Vidal House": {
+  "whole": [
+   "1,1,1"
+  ]
+ },
+ "Vidal House Interior": {
   "pieces": [
    "1,1,1"
   ]
@@ -595,10 +2198,104 @@
    "1,1,1"
   ]
  },
- "Watch Hill Shingle Cottage": {
+ "Volkov Garage": {
   "whole": [
-   "1,-1,1",
    "1,1,-1"
+  ]
+ },
+ "Volkov House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Volkov House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Wainwright Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Wainwright House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Wainwright House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Weiss Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Weiss House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Weiss House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Whitlock Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Whitlock House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Wijaya Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Wijaya House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Wijaya House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Yamada Garage": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Yamada House": {
+  "whole": [
+   "1,-1,1"
+  ]
+ },
+ "Yamada House Interior": {
+  "pieces": [
+   "1,1,1"
+  ]
+ },
+ "Young Garage": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Young House": {
+  "whole": [
+   "1,1,-1"
+  ]
+ },
+ "Young House Interior": {
+  "pieces": [
+   "1,1,1"
   ]
  }
 }
