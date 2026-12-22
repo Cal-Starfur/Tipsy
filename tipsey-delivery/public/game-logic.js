@@ -226534,7 +226534,40 @@ class WorldScene extends Phaser.Scene {
         });
     });
   }
-  /* THE COMMUNITY GARDEN (GARDEN): each piece cached at its own depth, sorted against him by where it stands */
+  /* #10 (audit 2026-12-22, Ferris Field gardens) -- A GARDEN PIECE IN CELLS. Keyed at its middle a and its south edge b, a raised bed (the
+     sunflowers) or the shed painted over him stood in front of its west half; a fence run 180 long, or a row of sunflowers 380 long, keyed at
+     its middle, went over him in front of one end and under him behind the other. A footprint here is cut into cells no longer than `step`
+     each way, each cached and keyed at its own middle (a cell about square, keyed at its middle, sorts right against anyone round it), and
+     each cell draws only what stands in it, in the piece's own back-to-front order: boxes cut to it (box), flat plates cut to it (flat),
+     posts whose foot is in it (post), rails along a or b cut to it (rail); has(a, b) for anything else. A box cut at a cell's edge leaves
+     its cut face for the neighbour in front, keyed after it, to paint over (as the flower beds' quarters do) */
+  gdCells(vq, key, a0, a1, b0, b1, step, draw){
+    const G = GARDEN, ox = G.ox, oy = G.oy;
+    const na = Math.max(1, Math.ceil((a1 - a0)/step - 1e-6)), nb = Math.max(1, Math.ceil((b1 - b0)/step - 1e-6));
+    for(let i = 0; i < na; i++) for(let j = 0; j < nb; j++){
+      const ca0 = a0 + (a1 - a0)*i/na, ca1 = a0 + (a1 - a0)*(i + 1)/na, cb0 = b0 + (b1 - b0)*j/nb, cb1 = b0 + (b1 - b0)*(j + 1)/nb;
+      const ma = (ca0 + ca1)/2, mb = (cb0 + cb1)/2, k = "gd|" + key + (na*nb > 1 ? "|" + i + "," + j : "");
+      if(this.bcOffView(k, ox + ma, oy + mb)) continue;
+      /* (half open, but a footprint's own far edges belong to its last cells) */
+      const has = (a, b) => (a >= ca0 && (a < ca1 || (i === na - 1 && a <= ca1))) && (b >= cb0 && (b < cb1 || (j === nb - 1 && b <= cb1)));
+      vq.push({ depth: ox + ma + oy + mb, fn: g => this.bcDraw(g, k, ox + ma, oy + mb, gg => {
+        const K = this.lgKit(gg, { x: ox, y: oy }), { P, q } = K;
+        /* (a cell's boxes, plates and rails reach 1.5 back over its far neighbours, keyed before it: their seam would show the ground
+           through its anti-aliased edge) */
+        const ea = i > 0 ? 1.5 : 0, eb = j > 0 ? 1.5 : 0;
+        const cut = (x0, x1, y0, y1) => { const A0 = Math.max(x0, ca0 - ea), A1 = Math.min(x1, ca1), B0 = Math.max(y0, cb0 - eb), B1 = Math.min(y1, cb1); return (A1 > A0 && B1 > B0) ? [A0, A1, B0, B1] : null; };
+        draw(Object.assign({}, K, { has, cell: [ca0, ca1, cb0, cb1],
+          box: (x0, x1, y0, y1, z0, z1, top, fx, fy) => { const c = cut(x0, x1, y0, y1); if(c) K.box(c[0], c[1], c[2], c[3], z0, z1, top, fx, fy); },
+          flat: (x0, x1, y0, y1, z, col) => { const c = cut(x0, x1, y0, y1); if(c) q([P(c[0], c[2], z), P(c[1], c[2], z), P(c[1], c[3], z), P(c[0], c[3], z)], col); },
+          post: (a, b, hw, z0, z1, col) => { if(has(a, b)) K.post(a, b, hw, z0, z1, col); },
+          postAny: K.post,
+          rail: (alongA, x0, x1, at, z0, z1, col) => { const lo = Math.max(x0, alongA ? ca0 - ea : cb0 - eb), hi = Math.min(x1, alongA ? ca1 : cb1); if(hi <= lo) return;
+            q(alongA ? [P(lo, at, z1), P(hi, at, z1), P(hi, at, z0), P(lo, at, z0)] : [P(at, lo, z1), P(at, hi, z1), P(at, hi, z0), P(at, lo, z0)], col); } }));
+      }) });
+    }
+  }
+  /* THE COMMUNITY GARDEN (GARDEN): each piece cached at its own depth, sorted against him by where it stands -- a small piece keyed at its
+     footprint's middle, a bed, a fence or a row in cells (gdCells, #10) */
   queueGarden(vq){
     const G = GARDEN, ox = G.ox, oy = G.oy;
     if(!this.visWorldPt(ox, oy, 1200, 260)) return;
@@ -226548,14 +226581,17 @@ class WorldScene extends Phaser.Scene {
       for(let i = 0; i < 70; i++){ const u = ((i*37 + k*11) % 97)/97, v = ((i*61 + k*7) % 89)/89; T(pl.a0 + 20 + u*(pl.a1 - pl.a0 - 40), pl.a0 + 28 + u*(pl.a1 - pl.a0 - 40), pl.b0 + 14 + v*(pl.b1 - pl.b0 - 28), pl.b0 + 20 + v*(pl.b1 - pl.b0 - 28), 0.8, 0x5d4c32); }
       for(const r of pl.paths) T(r[0], r[1], r[2], r[3], 0.9, path);
     }) }));
-    /* the beds: a timber frame, the soil, and its crop */
-    G.beds.forEach((bd, k) => item("bed" + k, (bd.a0 + bd.a1)/2, bd.b1, ({ P, q, sh, box, post, bar }) => {
+    /* the beds: a timber frame, the soil, and its crop -- in cells (gdCells: #10), each keyed at its own middle; the scarecrow stands in
+       the cell its pole is in, after that cell's crop */
+    const SCARE = [-345, 642];
+    G.beds.forEach((bd, k) => this.gdCells(vq, "bed" + k, bd.a0, bd.a1, bd.b0, bd.b1, 80, ({ P, q, sh, box, flat, has, postAny: post }) => {
       box(bd.a0, bd.a1, bd.b0, bd.b1, 0, 30, sh(wood, 1.1), wood, woodD);
-      q([P(bd.a0 + 7, bd.b0 + 7, 30.4), P(bd.a1 - 7, bd.b0 + 7, 30.4), P(bd.a1 - 7, bd.b1 - 7, 30.4), P(bd.a0 + 7, bd.b1 - 7, 30.4)], soil);
+      flat(bd.a0 + 7, bd.a1 - 7, bd.b0 + 7, bd.b1 - 7, 30.4, soil);
       const rn = (n) => ((k*131 + n*53) % 97)/97;
       const rowsN = 3, colsN = Math.max(3, Math.round((bd.a1 - bd.a0)/34));
       for(let r = 0; r < rowsN; r++) for(let c = 0; c < colsN; c++){
         const a = bd.a0 + 16 + (bd.a1 - bd.a0 - 32)*(c + 0.5)/colsN, b = bd.b0 + 18 + (bd.b1 - bd.b0 - 36)*(r + 0.5)/rowsN, w = 0.8 + rn(r*9 + c)*0.4;
+        if(!has(a, b)) continue;
         switch(bd.crop){
           case 'lettuce': post(a, b, 9*w, 30, 42, 0x7fbf5a); post(a, b, 5*w, 42, 48, 0xa5d87a); break;
           case 'cabbage': post(a, b, 11*w, 30, 46, 0x6fa86a); post(a, b, 7*w, 46, 52, 0xa8cfa0); break;
@@ -226568,20 +226604,26 @@ class WorldScene extends Phaser.Scene {
           default: post(a, b, 7*w, 30, 40, 0xf2b8c6 + ((r + c) % 3)*0x0b0800); post(a, b, 4, 40, 44, [0xf2c82a, 0xe2483d, 0xf6f0e4][(r + c) % 3]);
         }
       }
+      if(has(SCARE[0], SCARE[1]) && SCARE[0] > bd.a0 && SCARE[0] < bd.a1 && SCARE[1] > bd.b0 && SCARE[1] < bd.b1){
+        const [sa, sb] = SCARE;
+        post(sa, sb, 2.4, 30, 120, wood); q([P(sa - 36, sb, 100), P(sa + 36, sb, 100), P(sa + 36, sb, 96), P(sa - 36, sb, 96)], wood);
+        post(sa, sb, 9, 94, 100, 0xc8a050); post(sa, sb, 8, 100, 118, 0xe6d3a0); post(sa, sb, 12, 118, 122, 0x6b4a34); post(sa, sb, 6, 122, 134, 0x6b4a34);
+        post(sa, sb, 12, 56, 94, 0x4a6c9c);
+      }
     }));
-    /* the fence: posts, two rails, pickets; the nearer runs (south and east) drawn after the beds */
-    const run = (key, a0, a1, b0, b1) => item(key, (a0 + a1)/2, (b0 + b1)/2, ({ P, q, sh, post }) => {
-      const along = (a1 - a0) > (b1 - b0), n = Math.max(1, Math.round((along ? a1 - a0 : b1 - b0)/14)), z1 = 46, cA = (a0 + a1)/2, cB = (b0 + b1)/2;
-      for(let i = 0; i <= n; i++){ const t = i/n, a = along ? a0 + (a1 - a0)*t : cA, b = along ? cB : b0 + (b1 - b0)*t;
-        post(a, b, 1.8, 0, z1 - (i % 2)*4, i % 5 === 0 ? sh(wood, 1.1) : 0xe6dcc4); if(i % 5 === 0) post(a, b, 3.2, 0, z1 + 6, wood); }
-      const rail = z => along ? q([P(a0, cB, z + 3), P(a1, cB, z + 3), P(a1, cB, z), P(a0, cB, z)], woodD) : q([P(cA, b0, z + 3), P(cA, b1, z + 3), P(cA, b1, z), P(cA, b0, z)], woodD);
-      rail(14); rail(34);
-    });
-    G.fence.forEach((f, k) => { const along = (f[1] - f[0]) > (f[3] - f[2]), len = along ? f[1] - f[0] : f[3] - f[2], n = Math.max(1, Math.ceil(len/180));
-      for(let i = 0; i < n; i++){ const t0 = i/n, t1 = (i + 1)/n; run("fence" + k + "_" + i, along ? f[0] + (f[1] - f[0])*t0 : f[0] + 3, along ? f[0] + (f[1] - f[0])*t1 : f[1] - 3, along ? f[2] + 3 : f[2] + (f[3] - f[2])*t0, along ? f[3] - 3 : f[2] + (f[3] - f[2])*t1); } });
+    /* the fence: posts, two rails, pickets -- in runs of about 45 (gdCells: #10), each keyed at its own middle */
+    G.fence.forEach((f, k) => { const along = (f[1] - f[0]) > (f[3] - f[2]), a0 = f[0], a1 = f[1], b0 = f[2], b1 = f[3], cA = (a0 + a1)/2, cB = (b0 + b1)/2;
+      const n = Math.max(1, Math.round((along ? a1 - a0 : b1 - b0)/14)), z1 = 46;
+      this.gdCells(vq, "fence" + k, a0, a1, b0, b1, 45, ({ sh, post, rail }) => {
+        for(let i = 0; i <= n; i++){ const t = i/n, a = along ? a0 + (a1 - a0)*t : cA, b = along ? cB : b0 + (b1 - b0)*t;
+          post(a, b, 1.8, 0, z1 - (i % 2)*4, i % 5 === 0 ? sh(wood, 1.1) : 0xe6dcc4); if(i % 5 === 0) post(a, b, 3.2, 0, z1 + 6, wood); }
+        for(const z of [14, 34]) rail(along, along ? a0 : b0, along ? a1 : b1, along ? cB : cA, z, z + 3, woodD);
+      }); });
     /* sunflowers along the west fence of the south and north plots, the entrance posts and its board on the back lane */
-    for(const [k, b0, b1] of [[0, 340, 720], [1, -720, -340]]) item("sun" + k, -690, (b0 + b1)/2, ({ post }) => { for(let b = b0 + 10; b < b1; b += 52){ post(-696, b, 2.4, 0, 120, greenD); post(-696, b + 1, 11, 128, 136, 0xf2c82a); post(-696, b + 2, 5, 136, 139, 0x6b4a2a); } });
-    item("sign", 0, G.B1 + 6, ({ P, q, sh, box, post }) => {
+    /* (each sunflower, and each stretch of the board, a cell of its own: gdCells, #10) */
+    for(const [k, b0, b1] of [[0, 340, 720], [1, -720, -340]]) this.gdCells(vq, "sun" + k, -700, -692, b0, b1, 52, ({ has, postAny: post }) => {
+      for(let b = b0 + 10; b < b1; b += 52){ if(!has(-696, b)) continue; post(-696, b, 2.4, 0, 120, greenD); post(-696, b + 1, 11, 128, 136, 0xf2c82a); post(-696, b + 2, 5, 136, 139, 0x6b4a2a); } });
+    this.gdCells(vq, "sign", -80, 80, G.B1 + 3, G.B1 + 11, 45, ({ box, post }) => {
       post(-74, G.B1 + 6, 5, 0, 130, wood); post(74, G.B1 + 6, 5, 0, 130, wood);
       box(-80, 80, G.B1 + 3, G.B1 + 9, 96, 124, 0xf3ecd8, 0xf3ecd8, 0xd8d0b8);
       for(let i = 0; i < 5; i++) post(-48 + i*24, G.B1 + 10, 6, 102, 118, [0x5f9a4c, 0xf2c82a, 0xe2483d, 0xf2c82a, 0x5f9a4c][i]);
@@ -226594,13 +226636,13 @@ class WorldScene extends Phaser.Scene {
       for(let b = -240; b < 240; b += 60) T(-326, 326, b, b + 2, 0.9, 0xaa9f86);
       T(-90, 90, -90, 90, 1.0, 0xaa9f86); T(-80, 80, -80, 80, 1.1, 0xc8bda0);
     }) });
-    item("well", 0, 36, ({ P, q, sh, box, post, bar }) => {
+    item("well", 0, 0, ({ P, q, sh, box, post, bar }) => {
       box(-34, 34, -34, 34, 0, 30, sh(0xb8ad98, 1.08), 0xb8ad98, 0x968b78);
       q([P(-22, -22, 30.4), P(22, -22, 30.4), P(22, 22, 30.4), P(-22, 22, 30.4)], 0x4f86a8);
       post(-30, 30, 3, 30, 80, wood); post(30, 30, 3, 30, 80, wood); post(-30, -30, 3, 30, 80, wood); post(30, -30, 3, 30, 80, wood);
       q([P(-40, 40, 80), P(40, 40, 80), P(40, 0, 104), P(-40, 0, 104)], 0x8c9aa0); q([P(40, -40, 80), P(40, 40, 80), P(40, 0, 104)], 0x6e7a80); q([P(-40, -40, 80), P(40, -40, 80), P(40, 0, 104), P(-40, 0, 104)], 0x7a878d);
     });
-    item("shed", 295, -180, ({ P, q, sh, box }) => {
+    item("shed", 295, -225, ({ P, q, sh, box }) => {
       const a0 = 250, a1 = 340, b0 = -270, b1 = -180;
       box(a0, a1, b0, b1, 0, 96, sh(0xb59468, 1.1), 0xb59468, 0x8c6f4a);
       for(let z = 14; z < 96; z += 14) q([P(a0, b1 + 0.4, z + 1), P(a1, b1 + 0.4, z + 1), P(a1, b1 + 0.4, z), P(a0, b1 + 0.4, z)], 0x8c6f4a);
@@ -226610,12 +226652,12 @@ class WorldScene extends Phaser.Scene {
       q([P(a1 + 8, b0 - 6, 94), P(a1 + 8, b1 + 6, 94), P(a1 + 8, (b0 + b1)/2, 140)], 0x6a766a);
       q([P(a0 - 8, b0 - 6, 94), P(a1 + 8, b0 - 6, 94), P(a1 + 8, (b0 + b1)/2, 140), P(a0 - 8, (b0 + b1)/2, 140)], 0x6e7a80);
     });
-    [[100, 160], [170, 230], [240, 290]].forEach(([b0, b1], k) => item("bin" + k, 300, b1, ({ P, q, sh, box }) => {
+    [[100, 160], [170, 230], [240, 290]].forEach(([b0, b1], k) => item("bin" + k, 300, (b0 + b1)/2, ({ P, q, sh, box }) => {
       box(270, 330, b0, b1, 0, 50, sh(wood, 1.05), wood, woodD);
       q([P(276, b0 + 6, 50.4), P(324, b0 + 6, 50.4), P(324, b1 - 6, 50.4), P(276, b1 - 6, 50.4)], [0x5a4430, 0x6b5a3a, 0x4a6a3a][k]);
       for(let z = 12; z < 50; z += 12) q([P(270, b1 + 0.4, z + 1.4), P(330, b1 + 0.4, z + 1.4), P(330, b1 + 0.4, z), P(270, b1 + 0.4, z)], woodD);
     }));
-    item("glass", -280, -180, ({ P, q, sh, box, post }) => {
+    item("glass", -280, -230, ({ P, q, sh, box, post }) => {
       const a0 = -340, a1 = -220, b0 = -280, b1 = -180;
       box(a0, a1, b0, b1, 0, 14, sh(0xb59468, 1.1), 0xb59468, 0x8c6f4a);
       for(let i = 0; i < 4; i++){ const a = a0 + (a1 - a0)*i/3; post(a, b1, 2.4, 14, 100, 0xdfe8ec); post(a, b0, 2.4, 14, 100, 0xdfe8ec); }
@@ -226625,30 +226667,25 @@ class WorldScene extends Phaser.Scene {
       q([P(a0, b0, 100), P(a1, b0, 100), P(a1, (b0 + b1)/2, 128), P(a0, (b0 + b1)/2, 128)], 0xb4d6de, 0.5);
       for(let i = 0; i < 6; i++) post(a0 + 14 + i*18, (b0 + b1)/2 + 18, 6, 14, 30 + (i % 2)*8, [0x5f9a4c, 0xe2483d, 0x7fbf5a][i % 3]);
     });
-    [160, 210, 260].forEach((b, k) => item("hive" + k, -320, b + 20, ({ P, q, sh, box }) => {
+    [160, 210, 260].forEach((b, k) => item("hive" + k, -320, b, ({ P, q, sh, box }) => {
       box(-340, -300, b - 20, b + 20, 12, 40, sh(0xf3efe2, 1.05), 0xf3efe2, 0xd8d2c0); box(-344, -296, b - 24, b + 24, 40, 46, 0x8a8f94, 0x7a8086, 0x6a7076);
       box(-336, -304, b - 6, b + 6, 14, 18, 0x3a3a3a, 0x2a2a2a, 0x2a2a2a); box(-338, -302, b - 18, b + 18, 0, 12, sh(wood, 1.0), wood, woodD);
     }));
-    item("table", -225, 190, ({ P, q, sh, box }) => {
+    item("table", -225, 150, ({ P, q, sh, box }) => {
       box(-260, -190, 110, 190, 30, 36, sh(wood, 1.15), wood, woodD);
       for(const [a, b] of [[-254, 116], [-196, 116], [-254, 184], [-196, 184]]) box(a - 3, a + 3, b - 3, b + 3, 0, 30, wood, wood, woodD);
       box(-264, -186, 102, 110, 14, 18, sh(wood, 1.05), wood, woodD); box(-264, -186, 190, 198, 14, 18, sh(wood, 1.05), wood, woodD);
     });
-    for(const [k, a0, a1, b0, b1] of [[0, 150, 200, -50, 40], [1, -200, -150, -50, 40]]) item("bench" + k, (a0 + a1)/2, b1, ({ P, q, sh, box }) => {
+    for(const [k, a0, a1, b0, b1] of [[0, 150, 200, -50, 40], [1, -200, -150, -50, 40]]) item("bench" + k, (a0 + a1)/2, (b0 + b1)/2, ({ P, q, sh, box }) => {
       box(a0, a1, b0, b1, 18, 24, sh(wood, 1.15), wood, woodD); box(k ? a0 : a1 - 6, k ? a0 + 6 : a1, b0, b1, 24, 52, sh(wood, 1.05), wood, woodD);
       for(const b of [b0 + 8, b1 - 14]) box(a0 + 3, a1 - 3, b, b + 6, 0, 18, 0x5d646b, 0x4f555b, 0x40454a);
     });
-    [215, 262].forEach((b, k) => item("barrel" + k, 170, b + 40, ({ post }) => { post(170, b + 20, 17, 0, 46, 0x3f6f9a); post(170, b + 20, 15, 46, 48, 0x7fb8e0); }));
-    item("barrow", -100, 290, ({ P, q, sh, box, post }) => {
+    [215, 262].forEach((b, k) => item("barrel" + k, 170, b + 20, ({ post }) => { post(170, b + 20, 17, 0, 46, 0x3f6f9a); post(170, b + 20, 15, 46, 48, 0x7fb8e0); }));
+    item("barrow", -100, 260, ({ P, q, sh, box, post }) => {
       box(-130, -70, 230, 290, 14, 30, 0x4f9a4f, 0x3f7a3f, 0x336633); post(-130, 260, 3, 0, 14, 0x40454a); post(-70, 260, 3, 0, 14, 0x40454a);
       post(-92, 240, 6, 0, 8, 0x2b3036); post(-92, 280, 6, 0, 8, 0x2b3036);
     });
-    /* the scarecrow in a south bed, and a bean teepee in the commons */
-    item("scare", -345, 642, ({ P, q, sh, box, post }) => {
-      post(-345, 642, 2.4, 30, 120, wood); q([P(-381, 642, 100), P(-309, 642, 100), P(-309, 642, 96), P(-381, 642, 96)], wood);
-      post(-345, 642, 9, 94, 100, 0xc8a050); post(-345, 642, 8, 100, 118, 0xe6d3a0); post(-345, 642, 12, 118, 122, 0x6b4a34); post(-345, 642, 6, 122, 134, 0x6b4a34);
-      post(-345, 642, 12, 56, 94, 0x4a6c9c);
-    });
+    /* a bean teepee in the commons (the scarecrow: in its bed, above) */
     item("teepee", 0, -190, ({ P, q, sh, bar, post }) => {
       const cx = 0, cy = -190;
       for(const [da, db] of [[-26, -26], [26, -26], [26, 26], [-26, 26]]) bar(cx + da, cy + db, 0, cx, cy, 126, 3, 0x8a6a40);
