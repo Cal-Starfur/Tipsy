@@ -56946,13 +56946,13 @@ const MOTOR_LODGE = {
   ice: [1406, 1454, -1388, -1352],                      // the ice machine, at the north walkway's east end
   stairE: { a0: 1470, a1: 1534, b0: -1320, b1: -1150 },  // its stair, down south off the walkway's end
   stairW: { a0: 350, a1: 520, b0: -764, b1: -700 },      // the west wing's, down east off its walkway's end
-  office: { a0: 60, a1: 480, b0: -600, b1: -260, sh: { a0: 30, a1: 510, b0: -630, b1: -230 }, H: 130, roof: 172, door: [115, 225], glassS: [245, 465], glassE: [-560, -300] },
+  office: { a0: 60, a1: 480, b0: -600, b1: -260, sh: { a0: 30, a1: 510, b0: -630, b1: -230 }, H: 130, roof: 214, door: [115, 225], glassS: [245, 465], glassE: [-560, -300] },
   pool: { a0: 700, a1: 1180, b0: -1180, b1: -960 },
   court: { a0: 280, a1: 1641, b0: -1390, b1: -850 },     // its paving, wall to fence
   fence: { b: -850, a0: 350, a1: 1641, gate: [560, 650] },
   aisle: [-560, -300], rankF: { b: -40, a0: 560, n: 6 }, rankN: { b: -820, a0: 680, n: 5 }, BW: 120, BD: 260,
   mouthF: [1320, 1540], mouthE: [-300, -560],           // the lot's drives: off the airfield's street, off the Boardwalk's
-  island: [1556, 1641, -300, -40], pylon: { a: 1600, b: -170, H: 330 },
+  island: [1556, 1641, -300, -40], pylon: { a: 1600, b: -170, H: 462, S: 1.4 },
   bedE: [1300, 1625, -600, -830],                       // a planted bed by the pool's fence, palms
   van: { a: 640, b: -430 },                             // the flight crew's van, waiting at the office, nose east
   look: { clerk: 0x5d1c1, night: 0x5d2a7, maid: 0x5d3b2, guestA: 0x5d4e1, guestB: 0x5d4e2 }
@@ -78259,39 +78259,41 @@ function glaze(a0, a1, z0, z1, frame, tint){
    of bulbs pointing in at the drive and the VACANCY sign on a bracket under that. The cached piece has the bulbs dark and
    the neon unlit; the live parts light them (the bulbs chase toward the drive; the neon holds, with a flicker now and
    then) */
+const PYS = 1.4;   // (the pylon 1.4 the size it was first drawn at, MOTOR_LODGE.pylon.S: Sir, 2026-12-22, the exterior pass -- a Googie pylon towers over its lot)
 const MOTEL_ARROW = [[-132, 168], [-96, 194], [-96, 180], [40, 180], [40, 156], [-96, 156], [-96, 142]];
 function motelPylonBulbs(){
   if(motelPylonBulbs.c) return motelPylonBulbs.c;
   const A = MOTOR_LODGE.pylon.a, out = [];
   /* along the arrow's shaft, top and bottom edges from the tail to the head, then round the head */
-  for(let a = 32; a > -92; a -= 12){ out.push([A + a, 176]); }
-  for(const [a, z] of [[-100, 188], [-112, 180], [-124, 172], [-128, 166], [-120, 160], [-108, 152], [-98, 146]]) out.push([A + a, z]);
-  for(let a = -84; a < 40; a += 12) out.push([A + a, 160]);
+  for(let a = 32; a > -92; a -= 12){ out.push([A + a*PYS, 176*PYS]); }
+  for(const [a, z] of [[-100, 188], [-112, 180], [-124, 172], [-128, 166], [-120, 160], [-108, 152], [-98, 146]]) out.push([A + a*PYS, z*PYS]);
+  for(let a = -84; a < 40; a += 12) out.push([A + a*PYS, 160*PYS]);
   return (motelPylonBulbs.c = out);
 }
 function motelPylonCached(){
-  const M = MOTOR_LODGE, A = M.pylon.a, B = M.pylon.b, H = M.pylon.H;
+  const M = MOTOR_LODGE, A = M.pylon.a, B = M.pylon.b, H = M.pylon.H, S = PYS, a = d => A + d*S, z = v => v*S;
   const trim = '#2f9e9a', trimD = '#237774', yel = '#f2c14e', coral = '#e0735a', cream = '#f6f1e3';
-  tube(A + 36, B, 0, A + 6, B, 214, 5.5, coral);                                   // the canted leg
-  box(A - 7, A + 7, B - 7, B + 7, 0, H, '#f2efe6', '#d8d3c4', '#c4beac');          // the mast
+  tube(a(36), B, 0, a(6), B, z(214), 5.5*S, coral);                                // the canted leg
+  box(A - 7*S, A + 7*S, B - 7*S, B + 7*S, 0, H, '#f2efe6', '#d8d3c4', '#c4beac');  // the mast
   /* the starburst: a ball and its rays, in the board's plane and across it */
-  for(let k = 0; k < 10; k++){ const q = k/10*Math.PI*2; tube(A, B, H + 16, A + Math.cos(q)*34, B, H + 16 + Math.sin(q)*22, 1.6, yel); }
-  for(const d of [-26, 26]) tube(A, B, H + 16, A, B + d, H + 16, 1.6, yel);
-  ball(A, B, H + 16, 8, yel, '#fff3c0');
+  const zs = H + 16*S;
+  for(let k = 0; k < 10; k++){ const q = k/10*Math.PI*2; tube(A, B, zs, A + Math.cos(q)*34*S, B, zs + Math.sin(q)*22*S, 1.6*S, yel); }
+  for(const d of [-26, 26]) tube(A, B, zs, A, B + d*S, zs, 1.6*S, yel);
+  ball(A, B, zs, 8*S, yel, '#fff3c0');
   /* SUN DECK, on a canted board; MOTOR LODGE under it */
-  prism([[A - 70, 236], [A + 42, 246], [A + 50, 308], [A - 62, 300]], B + 8, B - 8, trim, trimD, shade(trim, 1.15));
-  blockWordIn('SUN DECK', A - 56, A + 38, 254, 294, B + 8.6, cream, null, 9);
-  slab(A - 58, A + 52, 206, 230, B + 7, B - 7, cream, '#d8d3c4', '#fbf8ef');
-  blockWordIn('MOTOR LODGE', A - 50, A + 44, 210, 226, B + 7.5, coral, null, 5);
+  prism([[a(-70), z(236)], [a(42), z(246)], [a(50), z(308)], [a(-62), z(300)]], B + 8*S, B - 8*S, trim, trimD, shade(trim, 1.15));
+  blockWordIn('SUN DECK', a(-56), a(38), z(254), z(294), B + 8*S + 0.6, cream, null, 9*S);
+  slab(a(-58), a(52), z(206), z(230), B + 7*S, B - 7*S, cream, '#d8d3c4', '#fbf8ef');
+  blockWordIn('MOTOR LODGE', a(-50), a(44), z(210), z(226), B + 7*S + 0.5, coral, null, 5*S);
   /* the arrow, on brackets off the mast, its bulbs' sockets */
-  for(const z of [150, 186]) tube(A - 7, B, z, A + 40, B, z, 1.5, '#9aa0a2');
-  prism(MOTEL_ARROW.map(([a, z]) => [A + a, z]), B + 6, B - 6, yel, shade(yel, 0.8), shade(yel, 1.12));
-  for(const [a, z] of motelPylonBulbs()) ball(a, B + 6.8, z, 2.4, '#b89a4a', '#d8c07a');
+  for(const zz of [150, 186]) tube(A - 7*S, B, z(zz), a(40), B, z(zz), 1.5*S, '#9aa0a2');
+  prism(MOTEL_ARROW.map(([aa, zz]) => [a(aa), z(zz)]), B + 6*S, B - 6*S, yel, shade(yel, 0.8), shade(yel, 1.12));
+  for(const [ba, bz] of motelPylonBulbs()) ball(ba, B + 6*S + 0.8, bz, 2.4*S, '#b89a4a', '#d8c07a');
   /* the VACANCY sign on its bracket: a dark panel, NO (never lit) and VACANCY in neon (live) */
-  tube(A - 7, B, 136, A + 30, B, 136, 1.5, '#9aa0a2');
-  slab(A - 62, A + 40, 108, 134, B + 6, B - 6, '#2b2a30', '#1f1e23', '#3a3940');
-  blockWordIn('NO', A - 58, A - 44, 114, 128, B + 6.4, '#4a2a30', null, 3);
-  blockWordIn('VACANCY', A - 40, A + 34, 113, 129, B + 6.4, '#5a2430', null, 4);
+  tube(A - 7*S, B, z(136), a(30), B, z(136), 1.5*S, '#9aa0a2');
+  slab(a(-62), a(40), z(108), z(134), B + 6*S, B - 6*S, '#2b2a30', '#1f1e23', '#3a3940');
+  blockWordIn('NO', a(-58), a(-44), z(114), z(128), B + 6*S + 0.4, '#4a2a30', null, 3*S);
+  blockWordIn('VACANCY', a(-40), a(34), z(113), z(129), B + 6*S + 0.4, '#5a2430', null, 4*S);
 }
 function motelPylonLive(t, part){
   const M = MOTOR_LODGE, A = M.pylon.a, B = M.pylon.b;
@@ -78299,13 +78301,13 @@ function motelPylonLive(t, part){
     const L = motelPylonBulbs(), n = L.length, step = Math.floor(t/120);
     for(let k = 0; k < n; k++){ if(((k - step) % 3 + 3) % 3) continue;
       const [a, z] = L[n - 1 - k];                                                   // (toward the head: chasing in at the drive)
-      ball(a, B + 7.2, z, 4.2, '#ffe7a0'); ball(a, B + 7.4, z, 2.4, '#fffbe8'); }
+      ball(a, B + 6*PYS + 1.2, z, 4.2*PYS, '#ffe7a0'); ball(a, B + 6*PYS + 1.4, z, 2.4*PYS, '#fffbe8'); }
     return;
   }
   /* the neon: on, with a flicker now and then */
   const fl = Math.sin(t*0.0131)*Math.sin(t*0.0047) > 0.9;
-  F(A - 42, A + 36, 112, 130, fl ? 'rgba(255,80,110,.06)' : 'rgba(255,80,110,.20)', null, 0, B + 6.5);
-  blockWordIn('VACANCY', A - 40, A + 34, 113, 129, B + 6.8, fl ? '#8a3a48' : '#ff5a78', null, 4);
+  F(A - 42*PYS, A + 36*PYS, 112*PYS, 130*PYS, fl ? 'rgba(255,80,110,.06)' : 'rgba(255,80,110,.20)', null, 0, B + 6*PYS + 0.5);
+  blockWordIn('VACANCY', A - 40*PYS, A + 34*PYS, 113*PYS, 129*PYS, B + 6*PYS + 0.8, fl ? '#8a3a48' : '#ff5a78', null, 4*PYS);
 }
 /* KTDE 98.1 THE TIDE'S MAST (KTDE.mast; its entry's draw and `live`), lab units: a three-legged lattice tower in red and
    white bands on a pad on the roof, tapering to a platform, a whip antenna and the beacon's housing. The cached piece has
@@ -184227,13 +184229,13 @@ function houseCanopy(fn){
     for(let k = 1; k < M.bayW[2]; k += 2){ const u = M.bayW[0] + (M.bayW[1] - M.bayW[0])*(k + 0.5)/M.bayW[2]; L.push({ a: M.W.a1 + 4, b: u + 2, z: 104, r: 70, col: 0xffe2a8 }); }
     /* (not the office's canopy lights: they are on its shell, which fades round him in the lobby -- the room's own light shows through its glass) */
     L.push({ a: M.pylon.a, b: M.pylon.b, z: M.pylon.H + 14, r: 150, col: 0xffe9a0 });
-    L.push({ a: M.pylon.a - 4, b: M.pylon.b + 8, z: 121, r: 80, col: 0xff5a78, d: 2.2 });   // (the neon's own light)
+    L.push({ a: M.pylon.a - 4, b: M.pylon.b + 8, z: 121*MOTOR_LODGE.pylon.S, r: 80, col: 0xff5a78, d: 2.2 });   // (the neon's own light)
     L.push({ a: M.pool.a0 + 20, b: M.pool.b1 - 4, z: 4, r: 120, col: 0x9ff0ff }, { a: M.pool.a1 - 20, b: M.pool.b1 - 4, z: 4, r: 120, col: 0x9ff0ff });
     return L; },
   /* ITS MOVING PARTS, live (the hi queue's `live`, as the airfield's windsocks): the arrow's bulbs chasing toward the
      drive, and the VACANCY sign in neon -- each a small item a hair over the pylon's cached piece */
-  live: [{ a: 1600, b: -170, z: 160, r: 180, d: 1.5, draw: t => motelPylonLive(t, 'arrow') },
-         { a: 1600, b: -170, z: 120, r: 120, d: 1.6, draw: t => motelPylonLive(t, 'vacancy') }],
+  live: [{ a: 1600, b: -170, z: 160*MOTOR_LODGE.pylon.S, r: 180*MOTOR_LODGE.pylon.S, d: 1.5, draw: t => motelPylonLive(t, 'arrow') },
+         { a: 1600, b: -170, z: 120*MOTOR_LODGE.pylon.S, r: 120*MOTOR_LODGE.pylon.S, d: 1.6, draw: t => motelPylonLive(t, 'vacancy') }],
   /* THE GROUNDS ARE DRIVABLE (as Pelican Drug's): what stands up is solid, each mass its own height (the x-ray reads
      them per mass), the lot and the court are not; the hedges' and the fence's openings are the ways in */
   vol: (() => {
@@ -184502,18 +184504,20 @@ function houseCanopy(fn){
         for(let k = 1; k < 3; k++) S(Os.a1 + 0.8, b0 + (b1 - b0)*k/3 - 2, b0 + (b1 - b0)*k/3 + 2, 16, 104, shade(trim, 1.0)); }
       /* THE ROOF: from the back at the walls' head up to the front's overhang (a plane through z = H at b0 - 20 and z =
          roof at b1 + 44), its underside seen from the street, a clerestory of glass between the walls' head and it */
-      const RB0 = Os.b0 - 20, RB1 = Os.b1 + 44, RA0 = Os.a0 - 26, RA1 = Os.a1 + 34, rz = b => H + (O.roof - H)*(b - RB0)/(RB1 - RB0);
+      const RB0 = Os.b0 - 20, RB1 = Os.b1 + 74, RA0 = Os.a0 - 40, RA1 = Os.a1 + 50, rz = b => H + (O.roof - H)*(b - RB0)/(RB1 - RB0);
       F(Os.a0, Os.a1, H, rz(Os.b1), '#bcd6dc', null, 0, Os.b1 + 0.2);                                // the clerestory, south
       for(let x = Os.a0 + 40; x < Os.a1; x += 52) F(x - 2, x + 2, H, rz(Os.b1), shade(trim, 1.1), null, 0, Os.b1 + 0.4);
       poly([P(Os.a1 + 0.2, Os.b0, H), P(Os.a1 + 0.2, Os.b1, H), P(Os.a1 + 0.2, Os.b1, rz(Os.b1)), P(Os.a1 + 0.2, Os.b0, rz(Os.b0))], '#a9c7ce');   // ...and east
       { const q = [[RA0, RB1, O.roof + 5], [RA1, RB1, O.roof + 5], [RA1, RB0, H + 5], [RA0, RB0, H + 5]];
         poly(q.map(t => P(t[0], t[1], t[2])), roofLitOf(shade(roofc, 1.05), q));                // the top (its underside never faces the eye; lit as it turns, SP13)
         roofSlopeAge(q[3], q[0], q[2], q[1], { moss: 0.6 }); }   // (its eave the low back edge, the front swept up)
-      F(RA0, RA1, O.roof - 3, O.roof + 9, trim, null, 0, RB1);                                   // the fascia
-      poly([P(RA1, RB0, H - 3), P(RA1, RB1, O.roof - 3), P(RA1, RB1, O.roof + 9), P(RA1, RB0, H + 9)], trimD);
-      blockWordIn('OFFICE', 300, 470, O.roof - 2, O.roof + 8, RB1 + 0.5, '#ffffff', null, 6);
-      /* the canopy's two lights (the lamp kit glows them at night) */
-      for(const la of [140, 400]){ cyl(la, Os.b1 + 24, O.roof - 10, O.roof - 4, 8, '#f6f2e0'); }
+      F(RA0, RA1, O.roof - 8, O.roof + 12, trim, null, 0, RB1);                                  // the fascia, deep
+      F(RA0, RA1, O.roof - 8, O.roof - 5, '#f2c14e', null, 0, RB1 + 0.3);                         // its yellow lip
+      poly([P(RA1, RB0, H - 8), P(RA1, RB1, O.roof - 8), P(RA1, RB1, O.roof + 12), P(RA1, RB0, H + 12)], trimD);
+      blockWordIn('OFFICE', 250, 480, O.roof - 3, O.roof + 10, RB1 + 0.5, '#ffffff', null, 9);
+      /* a starburst on the fascia's west end (the pylon's, small) */
+      { const sa = RA0 + 70, sz = O.roof + 2; for(let k = 0; k < 8; k++){ const q = k/8*Math.PI*2; poly([P(sa, RB1 + 0.6, sz), P(sa + Math.cos(q)*16, RB1 + 0.6, sz + Math.sin(q)*9), P(sa + Math.cos(q + 0.25)*6, RB1 + 0.6, sz + Math.sin(q + 0.25)*3.5)], '#f2c14e'); } }
+      /* (the canopy's two lights hang under the overhang, out of the eye's sight from above: only their glow at night, the lamp kit's) */
     }});
 
     /* ---- THE COURT'S THINGS: loungers along the pool's north side, umbrellas, the ladder, the diving board ---- */
