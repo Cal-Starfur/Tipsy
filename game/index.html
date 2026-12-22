@@ -228306,17 +228306,27 @@ class WorldScene extends Phaser.Scene {
        the beam and what climbs over it in runs along it, each keyed at its run's near end (Sir, 2026-12-16: the arbor keyed at its near post,
        its far post was painted over him as he stood in it). The beam is overhead: a run keyed after whoever is under it is right */
     F.arbors.forEach(([a, b, w], k) => {
+      /* (each arbor's climbers: a climbing rose with a clematis or sweet peas through it, its own colours) */
+      const VC = { rose: [[0xd94a5a, 0xf08aa0], [0xf08aa0, 0xf6f0e4], [0xe2483d, 0xd94a5a], [0xf6f0e4, 0xf2b8c6]][k % 4], clematis: [0x8f6bd0, 0xa88de0, 0xf6f0e8], sweetpea: [0xf2b8c6, 0xc8a8e8, 0xf6f0e4, 0xe88aa8] };
+      const ks = [['rose', 'clematis'], ['clematis', 'sweetpea'], ['rose', 'sweetpea'], ['rose', 'clematis']][k % 4];
+      const AV = { kind: n => ks[(n*7 + 3) % 5 < 3 ? 0 : 1] };
+      AV.col = n => { const cs = VC[AV.kind(n)]; return cs[(n*11 + 1) % cs.length]; };
       const ab = w === 'b';   // (spans along a: the north and south arbors; else along b)
       for(const d of [-55, 55]){ const pa = a + (ab ? d : 0), pb = b + (ab ? 0 : d);
-        item("arbor" + k + "p" + d, pa + 6, pb + 6, ({ post }) => {
+        item("arbor" + k + "p" + d, pa + 6, pb + 6, ({ g, P, post }) => {
           post(pa, pb, 6, 0, 130, wood);
-          for(let z = 20; z < 130; z += 22) post(pa + (ab ? 0 : 4), pb + (ab ? 4 : 0), 5.4, z, z + 9, [0xe2486a, 0xf2b8c6, 0x5f9a4c][(z/22 | 0) % 3]);
+          /* (the climber wound up it, on the faces the eye sees, bottom to top: flVine -- #10 art pass) */
+          for(let z = 14, i = 0; z < 132; z += 8.5, i++){ const sp = (i % 3) - 1;
+            this.flVine(g, P, pa + 6 + (ab ? sp*4 : 0), pb + 6 + (ab ? 0 : sp*4), z, AV.kind(i), AV.col(i), ((k*37 + (d > 0 ? 17 : 0) + i*13) % 97)/97, sp > 0); }
         }); }
       for(const [s0, s1] of [[-66, -22], [-22, 22], [22, 66]])
-        item("arbor" + k + "b" + s0, a + (ab ? s1 : 12), b + (ab ? 12 : s1), ({ sh, box, post }) => {
+        item("arbor" + k + "b" + s0, a + (ab ? s1 : 12), b + (ab ? 12 : s1), ({ g, P, sh, box, post }) => {
           if(ab) box(a + s0, a + s1, b - 5, b + 5, 130, 142, sh(wood, 1.08), wood, woodD); else box(a - 5, a + 5, b + s0, b + s1, 130, 142, sh(wood, 1.08), wood, woodD);
           for(let i = -3; i <= 3; i++){ const o = i*18; if(o < s0 || o >= s1) continue; if(ab) box(a + o - 2, a + o + 2, b - 12, b + 12, 142, 148, wood, wood, woodD); else box(a - 12, a + 12, b + o - 2, b + o + 2, 142, 148, wood, wood, woodD); }
-          for(let i = -3; i <= 3; i++){ const o = i*17; if(o < s0 || o >= s1) continue; post(ab ? a + o : a, ab ? b : b + o, 6, 120 + (i & 1)*6, 142, [0x5f9a4c, 0xe2486a, 0x6fa85a][(i + 3) % 3]); }
+          /* (the climber over the top: its far side, along the beam, then its near side hanging over the edge -- far to near: flVine, #10) */
+          for(const side of [-1, 0, 1]) for(let o = s0 + 3, i = 0; o < s1; o += 7, i++){ const n = (o + 70)*3 + side + 1, sd = side*9;
+            const z = side > 0 ? 128 + ((n*7) % 5)*3 : 146 + ((n*5) % 3)*2;
+            this.flVine(g, P, ab ? a + o : a + sd, ab ? b + sd : b + o, z, AV.kind(n), AV.col(n), ((k*53 + n*29) % 101)/101, false); }
         });
     });
   }
@@ -228409,6 +228419,31 @@ class WorldScene extends Phaser.Scene {
         for(let z = 4; z < h; z += 6){ const p = T(z, (Math.floor(z/6) % 2 ? 2 : -2)); leaf(p.x, p.y, p.x + (Math.floor(z/6) % 2 ? 4 : -4)*K, p.y - 2*K, 1.4*K, 0x5f9a4c); }
         for(let z = h*0.45; z < h; z += 5){ const sd = Math.floor(z/5) % 2 ? 1 : -1, p = T(z, sd*2.6); head(p.x, p.y, 2.2, c, sd < 0); g.fillStyle(sh(c, 0.75), 1); g.fillCircle(p.x + sd*1.2*K, p.y + 0.8*K, 1.1*K); }
         break; }
+    }
+  }
+  /* #10 art pass, the arbors (Sir, 2026-12-22: "the only thing we missed was the flowers on the archway") -- A CLIMBER'S CLUMP on the flower
+     garden's arbors (queueFlowers), flPlant's moves: a puff of leaves in shade then its lit side (lit left, SP13), two or three leaves, and
+     its flowers -- kind rose (cups with a dark heart), clematis (a flat six-petal star, a pale eye) or sweetpea (pea flowers in pairs);
+     c its colour, u its seed (0..1). At a, b, z in the arbor's frame (P); cached in its arbor piece, never per frame */
+  flVine(g, P, a, b, z, kind, c, u, dk){
+    const K = this.K, sh = parkPlantShade, mix = parkPlantMix, ux = n => { const v = Math.sin((u*977 + n*131.7)*12.9898)*43758.5453; return v - Math.floor(v); };
+    const s = P(a, b, z), R = (4.6 + ux(1)*1.6)*K, lc = 0x4f7f40;
+    g.fillStyle(sh(lc, dk ? 0.56 : 0.68), 1); g.fillCircle(s.x, s.y, R);
+    g.fillStyle(sh(lc, dk ? 0.84 : 1.05), 1); g.fillCircle(s.x - R*0.25, s.y - R*0.28, R*0.72);
+    for(let k = 0; k < 3; k++){ const an = ux(k + 2)*6.28, tx = s.x + Math.cos(an)*R*1.5, ty = s.y + Math.sin(an)*R*0.9;
+      g.fillStyle(sh(0x5f9a4c, dk || Math.cos(an) > 0.3 ? 0.72 : 1.02), 1); g.fillTriangle(s.x - R*0.3, s.y, s.x + R*0.3, s.y - R*0.2, tx, ty); }
+    const n = ux(9) < 0.35 ? 1 : 2;
+    for(let k = 0; k < n; k++){ const fx = s.x + (ux(k + 11) - 0.5)*R*1.6, fy = s.y - (ux(k + 13)*0.8)*R, f = dk ? sh(c, 0.8) : c;
+      if(kind === 'clematis'){ const r = 3.4*K; g.fillStyle(sh(c, dk ? 0.62 : 0.78), 1);
+        for(let p = 0; p < 6; p++){ const t = p/6*Math.PI*2 + ux(k)*1.0; g.fillTriangle(fx, fy, fx + Math.cos(t - 0.35)*r, fy + Math.sin(t - 0.35)*r*0.7, fx + Math.cos(t + 0.35)*r, fy + Math.sin(t + 0.35)*r*0.7); }
+        g.fillStyle(f, 1); for(let p = 0; p < 6; p += 2){ const t = p/6*Math.PI*2 + ux(k)*1.0; g.fillTriangle(fx, fy, fx + Math.cos(t - 0.3)*r*0.92, fy + Math.sin(t - 0.3)*r*0.64, fx + Math.cos(t + 0.3)*r*0.92, fy + Math.sin(t + 0.3)*r*0.64); }
+        g.fillStyle(0xf2e6a8, 1); g.fillCircle(fx, fy, Math.max(0.8, 0.9*K)); }
+      else if(kind === 'sweetpea'){ const r = 2.6*K; for(const sd of [-1, 1]){ g.fillStyle(sd < 0 && !dk ? mix(c, 0xffffff, 0.3) : f, 1);
+          g.fillTriangle(fx + sd*0.4*r, fy - r, fx + sd*1.6*r, fy - 0.2*r, fx + sd*0.4*r, fy + 0.6*r); }
+        g.fillStyle(sh(c, 0.72), 1); g.fillCircle(fx, fy + 0.3*r, 0.7*r); }
+      else { const r = 3.8*K; g.fillStyle(f, 1); g.fillTriangle(fx - r, fy, fx, fy - r, fx + r, fy); g.fillTriangle(fx - r, fy, fx + r, fy, fx, fy + r*0.8);
+        if(!dk){ g.fillStyle(mix(c, 0xffffff, 0.3), 1); g.fillTriangle(fx - r, fy, fx - r*0.2, fy - r*0.8, fx - r*0.1, fy); }
+        g.fillStyle(sh(c, 0.55), 1); g.fillRect(fx - r*0.22, fy - r*0.3, r*0.42, r*0.42); }
     }
   }
   /* #10 (audit 2026-12-22, Ferris Field gardens) -- A GARDEN PIECE IN CELLS. Keyed at its middle a and its south edge b, a raised bed (the
