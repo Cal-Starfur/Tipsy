@@ -82859,7 +82859,9 @@ function houseCanopy(fn){
           try {
             faceQ(f, u0, u1, zb, GT, stone, 0); faceQ(f, u0, u1, GT - 10, GT, stoneL, 0.3);
             faceQ(f, u0, u0 + 22, zb, GT, stoneD, 0.6); faceQ(f, u1 - 22, u1, zb, GT, stoneD, 0.6);
-            shopRoomPaint((u, d, z) => facePt(f, u, -d, zb + z), u0 + 22, u1 - 22, 14, 112, col, (u0 + u1)/2 + 400, k);
+            /* (the window only, shopRoomIn: the end has no door -- shopRoomPaint's doorway pass, clipped to a doorway 400 off down the face, laid
+               pieces of the room on the pavement past the plinth's end, Tidepool Tacos' orange shapes; the lane's dm stays off the glass) */
+            shopRoomIn((u, d, z) => facePt(f, u, -d, zb + z), u0 + 22, u1 - 22, u0 + 22, u1 - 22, 14, 112, col, (u0 + u1)/2 + 400, k);
             faceQ(f, u0 + 22, u1 - 22, zb + 14, zb + 112, 'rgba(112,134,146,.30)', 0.8);
             faceQ(f, u0 + 22, u1 - 22, zb + 106, zb + 112, mull, 1.2);
             faceQ(f, (u0 + u1)/2 - 3, (u0 + u1)/2 + 3, zb + 14, zb + 106, mull, 1.2);
