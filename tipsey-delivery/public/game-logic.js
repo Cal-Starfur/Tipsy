@@ -222748,6 +222748,7 @@ class WorldScene extends Phaser.Scene {
       for(let ix = ix0; ix <= ix1; ix++){
         const cx = (ix + 0.5)*S;
         if(!reach[(iy - iy0)*nX + (ix - ix0)]) continue;   // not his side of anything
+        const gz = mode === 'street' ? fxGZ(cx, cy) : fz;   // (the ground's own height where it is lifted: see strip)
         for(let sd = 0; sd < 4; sd++){
           const ux = SIDES[sd][0], uy = SIDES[sd][1];
           if(!solidC(ix + ux, iy + uy)) continue;
@@ -222765,7 +222766,7 @@ class WorldScene extends Phaser.Scene {
             }
             if(e < 0){ face.set(fk, [0, false]); continue; }   // solid lies off this axis: the neighbouring cells draw it
             const fx = cx + ux*e, fy = cy + uy*e;
-            const hid = mode === 'car' || mode === 'wcar' || this.xrayCoverageAt(fx - ux*2, fy - uy*2, fz, this._visBlocks, this._visLots, false) > 0;
+            const hid = mode === 'car' || mode === 'wcar' || this.xrayCoverageAt(fx - ux*2, fy - uy*2, mode === 'street' ? fxGZ(fx, fy) : fz, this._visBlocks, this._visLots, false) > 0;
             f = [e, hid];
             face.set(fk, f);
           }
@@ -222775,6 +222776,9 @@ class WorldScene extends Phaser.Scene {
              the cell's width along the face */
           const strip = (a0, a1, c) => {
             let pts;
+            /* (on the street, on the ground's own height where it is lifted -- Sir, 2026-12-22, "what is this?": the lines of the post's walls
+               on its shelf fell 180 below them, three blue patches on the walk) */
+            const fz = gz;
             if(ux !== 0){
               const x0 = cx + ux*a0, x1 = cx + ux*a1, y0 = iy*S, y1 = y0 + S;
               pts = [this.W(x0, y0, fz), this.W(x1, y0, fz), this.W(x1, y1, fz), this.W(x0, y1, fz)];
