@@ -184587,6 +184587,15 @@ function houseCanopy(fn){
         if(last) S(s1, back, at, GZ, GZ + 8, shade(wall, 0.8));
         if(rail){ for(const z of [GZ + 22, GZ + 44]) tube(s0, at - 2, z, s1, at - 2, z, 1.6, trim);   // the rail's two bars
           for(let x = Math.ceil((s0 + 1)/24)*24; x < s1; x += 24) tube(x, at - 2, GZ + 8, x, at - 2, GZ + 44, 0.8, trim); }   // its pickets
+        /* (the stair's landing, past the wing's east end: railed round its open back and its end -- the back first, then the end --
+           and a post under its outer back corner. Sir, 2026-12-22: the deck stood out there open, on one post) */
+        if(last && s1 > M.N.a1 + 1){ const bb = back + 2, ea = s1 - 2;
+          for(const z of [GZ + 22, GZ + 44]) tube(M.N.a1, bb, z, ea, bb, z, 1.6, trim);
+          for(let x = M.N.a1 + 24; x < ea; x += 24) tube(x, bb, GZ + 8, x, bb, GZ + 44, 0.8, trim);
+          cyl(ea - 2, back + 4, 0, GZ + 8, 3.5, steel);
+          for(const z of [GZ + 22, GZ + 44]) tube(ea, bb, z, ea, at - 2, z, 1.6, trim);
+          for(let y = bb + 24; y < at - 2; y += 24) tube(ea, y, GZ + 8, ea, y, GZ + 44, 0.8, trim);
+          tube(ea, at - 2, GZ + 8, ea, at - 2, GZ + 44, 1.2, trim); }
       } else {
         T(back, at, s0 - 0.5, s1 + e1, GZ + 8, shade(conc, 1.1));
         S(at, s0 - 0.5, s1 + e1, GZ, GZ + 8, shade(wall, 0.84));
@@ -184598,7 +184607,10 @@ function houseCanopy(fn){
     };
     /* (the north one from the corner to its stair's head, the stair's head open; the west one likewise) */
     { const PN = motelPostsN(), n = PN.length;
-      for(let i = 0; i < n - 1; i++){ const s0 = PN[i], s1 = PN[i + 1], d0 = i ? s0 : M.W.a1;
+      /* (the corner square, its own piece keyed at the corner, painted before both runs: in the north's first run it was laid after
+         the west's rail and covered its end at the corner -- Sir, 2026-12-22) */
+      items.push({ a: M.W.a1 + DK - 4, b: M.N.b1 + DK + 20, draw: () => T(M.W.a1, M.W.a1 + DK, M.N.b1, M.N.b1 + DK, GZ + 8, shade(conc, 1.1)) });
+      for(let i = 0; i < n - 1; i++){ const s0 = PN[i], s1 = PN[i + 1], d0 = s0;
         items.push({ a: (s0 + s1)/2, b: M.N.b1 + DK - 4, draw: () => railRun(true, d0, s0, s1, s1 <= M.stairE.a0 + 1, i === n - 2, i ? [s1] : [s0, s1]) }); } }
     { const PW = motelPostsW(), n = PW.length;
       for(let i = 0; i < n - 1; i++){ const s0 = PW[i], s1 = PW[i + 1];
