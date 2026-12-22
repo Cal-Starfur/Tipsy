@@ -63412,6 +63412,16 @@ function cyLooks(){ return cyLooks.c || (cyLooks.c = {
   him: Object.assign({}, streetLook(0x7ca1, { adult: true, aid: 'none', type: 'business', sex: 'm', heavy: true }), { shirt: { c: 0x30343c, dk: 0x22252b }, pants: { c: 0x30343c, dk: 0x22252b }, hair: { c: 0xc9ced5, dk: 0x9ba0a8, style: 'part' }, uniform: { vest: { c: 0x3c414b, dk: 0x2a2e35 } } }),
   her: Object.assign({}, streetLook(0x7ca2, { adult: true, aid: 'none', type: 'business', sex: 'f', heavy: false }), { shirt: { c: 0xb9bec6, dk: 0x8e949d }, pants: { c: 0xb9bec6, dk: 0x8e949d }, hair: { c: 0xe4e2dc, dk: 0xb8b5ae, style: 'bun' }, uniform: { vest: { c: 0xcfd4db, dk: 0xa4aab3 } } }) }); }
 const CY_DRIVE = { board: 1500, ms: 5200 };
+/* back to their van and in: he takes the wheel, she the seat beside him, each by their own cab door (vanCabWay) */
+function cyBoard(scene, n){
+  const v = cySite().vans[0], V = { x: v.x, y: v.y, f: v.yaw/(Math.PI/2) }, go = {};
+  for(const [k, sg] of [['him', DRIVER_B], ['her', -DRIVER_B]]){ const p = walkPathAt(CY[k], n), w = vanCabWay("svlvan", V, sg, p).reverse();
+    const P = svlPoly(svlClearPath(scene, w.slice(0, 2), scene.ow, 16).concat(w.slice(2))); go[k] = { P, th0: p.th, t0: n + 350, in: n + 350 + P.len/PEOPLE_WALK_V }; CY[k] = null; }
+  CY.off = { t0: Math.max(go.him.in, go.her.in), go };
+}
+/* one of them on the way in (null: aboard) */
+function cyGoAt(G, now){ if(now >= G.in) return null; const p = svlPolyAt(G.P, Math.max(0, now - G.t0)*PEOPLE_WALK_V), u = Math.max(0, Math.min(1, (now - G.t0 + 350)/350));
+  return { x: p.x, y: p.y, th: G.th0 + walkinAng(p.th - G.th0)*u, moving: now >= G.t0 }; }
 /* where their van is, its drive begun at CY.off.t0 (null: gone round the corner) */
 function cyVanAt(now){
   const S = cySite(), V = S.vans[0]; if(!CY.off) return V;
@@ -63433,7 +63443,7 @@ function cyTick(scene, ow){
     const at = M => n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
     fbMeet(scene, ow, CY.him, walkPathAt, { who: "Mr. Caldwell", btn: "The Flats says no.", say: "So you're the robot. Keep the Flats. It was one page.",
       ok: () => hospSayCard({ who: "Mrs. Caldwell", btn: "I read fast.", at: at(CY.her), say: "The rest of the city is the book.",
-        ok: () => { const n = scn().time.now; hospSayCard(null); CY.him.leave = CY.her.leave = n; CY.off = { t0: n + Math.max(walkPathMs(CY.him), walkPathMs(CY.her)) }; FU.run.stage = 'fb:off'; } }) });
+        ok: () => { const n = scn().time.now; hospSayCard(null); cyBoard(scn(), n); FU.run.stage = 'fb:off'; } }) });
     return; }
   if(R.stage === 'fb:off'){ ow.vel = 0; const v = cyVanAt(now); if(v) ow.yaw = owWrapAngle(ow.yaw + walkinAng(Math.atan2(v.y - ow.py, v.x - ow.px) - ow.yaw)*0.06);   // (he watches them go)
     if(v || R.said) return; R.said = true; CY.gone = true;
@@ -63448,7 +63458,10 @@ function cyQueue(scene, vq){
   if(scene._inside || !CY.up) return; const S = cySite(), now = scene.time.now;
   const van = (q, k, live) => { if(!q || !scene.visProp("car", q.x, q.y)) return; const f = q.yaw/(Math.PI/2);
     vq.push({ depth: q.x + q.y, fn: (g, t) => live ? scene.drawProp(g, "svlvan", q.x, q.y, t || now, f, 0, q.wp || 0, 0x51e7, null) : scene.bcDraw(g, "cy|van|" + k, q.x, q.y, gg => scene.drawProp(gg, "svlvan", q.x, q.y, 0, f, 0, 0, 0x51e7, null)) }); };
-  if(!CY.gone){ const v = cyVanAt(now); van(v, 0, v && v.mv); }
+  if(!CY.gone){ const v = cyVanAt(now), G = CY.off && CY.off.go;
+    if(!G) van(v, 0); else if(v && scene.visProp("car", v.x, v.y)){ const L = cyLooks();   // (them in its cab, its doors)
+      vanCabQueue(scene, vq, "svlvan", { x: v.x, y: v.y, f: v.yaw/(Math.PI/2), wheel: v.wp || 0 }, { rider: now >= G.him.in ? L.him : null, passenger: now >= G.her.in ? L.her : null,
+        door: vanCabDoorK(now, null, G.him.in), doorP: vanCabDoorK(now, null, G.her.in) }, 0x51e7); } }
   van(S.vans[1], 1);
   for(const C of S.crates) if(scene.visProp("cone", C.x, C.y)) vq.push({ depth: C.x + C.y, fn: g => scene.bcDraw(g, "cy|crates|" + C.n, C.x, C.y, gg => cyDrawCrates(scene, gg, C)) });
 }
@@ -63478,7 +63491,7 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => {
   if(scene._inside) return; const now = scene.time.now, R = FU.run, ray = R && R.id === 'caldwells-yard' && R.stage === 'ask' ? R.giver : CY.ray;
   if(ray){ const p = hospWalkAt(ray, now); if(p) fbPerson(scene, keyQueue, layerFor, p, sdRayLook(), spZ(p.x, p.y)); else if(ray === CY.ray) CY.ray = null; }
   if(!CY.up) return; const S = cySite(), L = cyLooks(), th = Math.atan2(S.e.rv.y, S.e.rv.x);
-  for(const k of ['him', 'her']){ const M = CY[k], p = M ? walkPathAt(M, now) : CY.off ? null : { x: S[k].x, y: S[k].y, th: k === 'him' ? S.yaw + Math.PI : S.yaw, moving: false }; if(p) fbPerson(scene, keyQueue, layerFor, p, L[k]); else CY[k] = null; }   // (back at their van's door: in, and away)
+  for(const k of ['him', 'her']){ const M = CY[k], p = CY.off ? cyGoAt(CY.off.go[k], now) : M ? walkPathAt(M, now) : { x: S[k].x, y: S[k].y, th: k === 'him' ? S.yaw + Math.PI : S.yaw, moving: false }; if(p) fbPerson(scene, keyQueue, layerFor, p, L[k]); }
 });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('caldwells-yard'), S = R && R.stage === 'fb:go' && cySite(); return S ? Object.assign({}, S.bay, { icon: 'flag' }) : null; });
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
@@ -71650,6 +71663,37 @@ function rescueVanCab(v, t){
   const b = c.back1, oIn = Math.min(sm((u - (b - D.before - D.open))/D.open), 1 - sm((u - (b + 150))/D.shut));
   const inCab = u < c.exit || u > b, door = Math.max(0, oOut, oIn);
   return { rider: inCab ? L : null, passenger: inCab ? LP : null, door, doorP: door };
+}
+/* ANY CREW AND THEIR VAN'S CAB (Sir, 2026-12-22, of Silverline's: "they don't use the doors and we don't see them. Look at how tipseys crew
+   handles this"): the rescue van's way for any van -- each at the wheel or beside it through its glass, each out of and in by their own cab
+   door. V: the van { x, y, f (its heading in quarter turns), z, wheel }; sg: the door's side (DRIVER_B the driver's, the other the passenger's).
+   vanCabWay: the way on foot from that seat to a point: out round the open door, and round the van's tail (tail: by it anyway) when the point is
+   on the other side (pave: the side it is on). vanCabQueue: the van drawn live, cab { rider, passenger, door, doorP }, each open door at its own corner */
+function vanCabPt(V, sg, a, o){ const h = V.f*Math.PI/2, c = Math.cos(h), s = Math.sin(h); return { x: V.x + a*c - sg*o*s, y: V.y + a*s + sg*o*c }; }
+function vanCabSide(V, x, y){ const h = V.f*Math.PI/2; return -(x - V.x)*Math.sin(h) + (y - V.y)*Math.cos(h) >= 0 ? 1 : -1; }
+function vanCabWay(kind, V, sg, to, tail){
+  const DW = carDoorWay(kind, 1.05), pave = vanCabSide(V, to.x, to.y), end = -(DW.hl + 32), o = DW.hw + 26, pts = DW.path.map(q => vanCabPt(V, sg, q[0], q[1]));
+  if(tail || sg !== pave) pts.push(vanCabPt(V, sg, end, o));
+  if(!tail && sg !== pave) pts.push(vanCabPt(V, pave, end, o));
+  return pts.concat([to]);
+}
+/* (a door at now: open for getting out at tOut, for getting in at tIn -- CREW_DOOR's times, as the rescue van's) */
+function vanCabDoorK(now, tOut, tIn){
+  const D = CREW_DOOR, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  const a = tOut == null ? 0 : Math.min(sm((now - tOut + D.before)/D.open), 1 - sm((now - tOut - D.after)/D.shut));
+  const b = tIn == null ? 0 : Math.min(sm((now - tIn + D.before + D.open)/D.open), 1 - sm((now - tIn - 150)/D.shut));
+  return Math.max(0, a, b);
+}
+function vanCabQueue(scene, vq, kind, V, cab, seed){
+  const dat = { cabin: { rider: cab.rider || null, passenger: cab.passenger || null } }, dAts = [], h = V.f*Math.PI/2, eb = Math.cos(h) - Math.sin(h), DW = carDoorWay(kind, 1.05), z = V.z || 0, wp = V.wheel || 0;
+  for(const [amt, sg, key, okey] of [[cab.door, DRIVER_B, 'doorOpen', 'doorOut'], [cab.doorP, -DRIVER_B, 'doorOpenP', 'doorOutP']]){
+    if(!(amt > 0.001) || !DW || Math.abs(eb) <= 0.12) continue;
+    const hp = vanCabPt(V, sg, DW.hinge[0], DW.hinge[1]), tp = vanCabPt(V, sg, DW.tip[0], DW.tip[1]);
+    const near = (eb > 0 ? 1 : -1) === sg, hi = hp.x + hp.y >= tp.x + tp.y, m = near ? (hi ? hp : tp) : (hi ? tp : hp), e = near ? 0.5 : -0.5;
+    dat[key] = amt; dat[okey] = {}; dAts.push({ x: m.x + e, y: m.y + e, okey });
+  }
+  vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, kind, V.x, V.y, t || scene.time.now, V.f, z, wp, seed, dat) });
+  for(const dA of dAts) vq.push({ depth: dA.x + dA.y, fn: (g, t) => { if(!dat[dA.okey].fn) scene.vehDoorPrime(kind, V.x, V.y, z, t || scene.time.now, V.f, wp, seed, dat); if(dat[dA.okey].fn) dat[dA.okey].fn(g); } });
 }
 /* off the site and on to the loop it joins, its hold set so the loop has
    it exactly where the path left it at tEnd */
@@ -209631,14 +209675,27 @@ function svlHuntSync(b, moving, dt){
   const m = b.cm; m.x = b.x; m.y = b.y; m.fx = c; m.fy = s; m.moving = !!moving;
 }
 /* a step toward (tx, ty) at v: straight, else turned aside a little either way, else held (a wall, a parked car) -- the distance gone */
+/* the pavement's still things in its way (bins, lamps, planters: CREW_SEE, what the crew on their rounds step round): it goes round them on the
+   chase too -- it drove through them (Sir, 2026-12-22: "Sterling isn't aware of the world or its props is he?") */
+function svlPropBlocked(scene, b, x, y, r){
+  const S = CREW_SEE; if(S.n === 0 || scene.time.now - S.t > 250) return false;
+  const i = Math.floor((x - S.x0)/S.cell), j = Math.floor((y - S.y0)/S.cell);
+  for(let q = Math.max(0, j - 1); q <= Math.min(S.cols - 1, j + 1); q++) for(let p = Math.max(0, i - 1); p <= Math.min(S.cols - 1, i + 1); p++)
+    for(let k = S.head[q*S.cols + p]; k >= 0; k = S.next[k]){ if(S.kind[k]) continue;
+      const d = Math.hypot(x - S.x[k], y - S.y[k]); if(d < S.r[k] + r && d < Math.hypot(b.x - S.x[k], b.y - S.y[k])) return true; }   // (already up against one: any step off it is free)
+  return false;
+}
 function svlHuntStep(scene, b, tx, ty, v, dt){
   const ex = tx - b.x, ey = ty - b.y, L = Math.hypot(ex, ey); if(L < 0.5) return 0;
   const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L, W = scene.ow && scene.ow.world;
-  for(const r of [0, 0.45, -0.45, 1, -1, 1.5, -1.5]){ const c = Math.cos(r), sn = Math.sin(r), dx = (ux*c - uy*sn), dy = (ux*sn + uy*c), nx = b.x + dx*s, ny = b.y + dy*s;
-    if((W && W.solidAt && W.solidAt(nx, ny, SVL_HUNT.r)) || wmCarBlocked(scene, nx, ny, SVL_HUNT.r)) continue;
+  /* (going round something: it keeps to the side it took till it is by -- picking the least turn afresh each step it dithered in front of a bin) */
+  const now = scene.time.now, d = b._hsd && now - b._hsT < 500 ? b._hsd : 0;
+  for(const r of d ? [0, 0.45*d, d, 1.5*d, 1.9*d, -0.45*d, -d, -1.5*d, -1.9*d] : [0, 0.45, -0.45, 1, -1, 1.5, -1.5, 1.9, -1.9]){ const c = Math.cos(r), sn = Math.sin(r), dx = (ux*c - uy*sn), dy = (ux*sn + uy*c), nx = b.x + dx*s, ny = b.y + dy*s;
+    if((W && W.solidAt && W.solidAt(nx, ny, SVL_HUNT.r)) || wmCarBlocked(scene, nx, ny, SVL_HUNT.r) || svlPropBlocked(scene, b, nx, ny, SVL_HUNT.r)) continue;
     if(b.hunt && SVL_BOTS.some(q => q !== b && q.hunt && !q.tow && Math.hypot(nx - q.x, ny - q.y) < 64 && Math.hypot(nx - q.x, ny - q.y) < Math.hypot(b.x - q.x, b.y - q.y))) continue;   // (two after him: never through each other)
     const ow = scene.ow, od = ow ? Math.hypot(nx - ow.px, ny - ow.py) : 1e9;
     if(od < CREW.R && od < Math.hypot(b.x - ow.px, b.y - ow.py)) return 0;   // (body to body at his edge, never into him: crewPush's gap)
+    if(r){ b._hsd = Math.sign(r); b._hsT = now; }
     b.x = nx; b.y = ny; b.th = Math.atan2(dy, dx); return s; }
   return 0;
 }
@@ -209867,7 +209924,7 @@ function svlKickTick(scene, K, t){
    the nearest lot Silverline holds (SVL_STORY_LOTS, a showdown's: its door up for it, svlDoorWants), charged, to its rounds; with no lot
    of theirs, it is back on the pavement where it went down. Everything here moves: drawn live, culled to the screen. One tow per robot;
    its clock is the scene's, from the fall (svlTowDown, after fallMs). Console: svlTowNow() knocks the nearest of theirs over. */
-const SVL_TOW = { waitMs: 1500, driveMs: 3200, inD: 2400, exitMs: 300, liftMs: 750, setMs: 450, boardMs: 250, leaveMs: 3000, outD: 2800,
+const SVL_TOW = { waitMs: 1500, driveMs: 3200, inD: 2400, exitMs: 650, liftMs: 750, setMs: 450, boardMs: 800, leaveMs: 3000, outD: 2800,
                   carryZ: 30, flank: 42, backMs: 25000, maxGap: 900,
                   botChance: 0.3,   // (now and then one of the two is their humanoid robot -- svlframe -- as his own crew's Gideon: RESCUE_BOT; Sir, 2026-12-15)
                   call: ["Unit down! Calling the van.", "Help! Silverline unit down!", "Mayday! Send the tow!"],
@@ -209892,22 +209949,21 @@ function svlTowPlan(scene, b, side, t){
   const pl = rescueVanPlan(scene, b.x, b.y, true);
   if(!pl || Math.hypot(pl.P.x - b.x, pl.P.y - b.y) > SVL_TOW.maxGap) return null;
   const A = SVL_TOW, C = RESCUE_VAN.crew, Tv = pl.T, P = pl.P, ws = C.walkSpeed/1000, cs = RESCUE_TOW.carrySpeed/1000;
-  const sd = ((b.x - P.x)*pl.n.x + (b.y - P.y)*pl.n.y) >= 0 ? 1 : -1, n = { x: pl.n.x*sd, y: pl.n.y*sd }, out = CARC.wid/2 + C.doorOut;
-  const doors = [{ x: P.x + n.x*out + Tv.x*30, y: P.y + n.y*out + Tv.y*30 }, { x: P.x + n.x*out - Tv.x*40, y: P.y + n.y*out - Tv.y*40 }];
+  const sd = ((b.x - P.x)*pl.n.x + (b.y - P.y)*pl.n.y) >= 0 ? 1 : -1, n = { x: pl.n.x*sd, y: pl.n.y*sd };
   const rear = { x: P.x - Tv.x*(CARC.len/2 + 36) + n.x*10, y: P.y - Tv.y*(CARC.len/2 + 36) + n.y*10 };
   const bot = { x: b.x, y: b.y }, u0 = { x: bot.x - rear.x, y: bot.y - rear.y }, uL = Math.hypot(u0.x, u0.y) || 1, perp = { x: -u0.y/uL, y: u0.x/uL };
   const flank = i => ({ x: bot.x + perp.x*(i ? 1 : -1)*A.flank, y: bot.y + perp.y*(i ? 1 : -1)*A.flank });
-  /* the door nearer each side of it */
-  const pair = Math.hypot(doors[0].x - flank(0).x, doors[0].y - flank(0).y) + Math.hypot(doors[1].x - flank(1).x, doors[1].y - flank(1).y)
-            <= Math.hypot(doors[0].x - flank(1).x, doors[0].y - flank(1).y) + Math.hypot(doors[1].x - flank(0).x, doors[1].y - flank(0).y) ? [0, 1] : [1, 0];
-  const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const fdir = ((Math.round(Math.atan2(Tv.y, Tv.x)/(Math.PI/2)) % 4) + 4) % 4, V0 = { x: P.x, y: P.y, f: fdir };
+  /* each by their own cab door (vanCabWay): the driver's and the passenger's, to a side of it each -- and back from the van's tail -- the shorter way about */
+  const tailAt = i => ({ x: rear.x + perp.x*(i ? 1 : -1)*A.flank, y: rear.y + perp.y*(i ? 1 : -1)*A.flank }), seatB = k => k ? -DRIVER_B : DRIVER_B;
+  const ways = seat => [0, 1].map(i => ({ out: svlPoly(vanCabWay("svlvan", V0, seatB(seat[i]), flank(i))), back: svlPoly(vanCabWay("svlvan", V0, seatB(seat[i]), tailAt(i), true).reverse()) }));
+  const sum = w => w.reduce((q, m) => q + m.out.len + m.back.len, 0), wA = ways([0, 1]), wB = ways([1, 0]), seat = sum(wA) <= sum(wB) ? [0, 1] : [1, 0], way = seat[0] ? wB : wA;
   const park = t + A.waitMs + A.driveMs, exit = park + A.exitMs;
-  const walk1 = Math.max(...[0, 1].map(i => dist(doors[pair[i]], flank(i))))/ws;
+  const walk1 = Math.max(...way.map(w => w.out.len))/ws;
   const lift = exit + walk1, carry = lift + A.liftMs, carryMs = Math.max(900, uL/cs), load = carry + carryMs, loaded = load + A.setMs;
-  const walk2 = Math.max(...[0, 1].map(i => dist({ x: rear.x + perp.x*(i ? 1 : -1)*A.flank, y: rear.y + perp.y*(i ? 1 : -1)*A.flank }, doors[pair[i]])))/ws;
-  const board = loaded + walk2, leave = board + A.boardMs, gone = leave + A.leaveMs;
-  const fdir = ((Math.round(Math.atan2(Tv.y, Tv.x)/(Math.PI/2)) % 4) + 4) % 4;
-  return { b, side, t0: t, pl, P, Tv, L: pl.L, doors, pair, rear, bot, perp, park, exit, lift, carry, load, loaded, board, leave, gone, fdir,
+  const inAt = way.map(w => loaded + w.back.len/ws);
+  const board = Math.max(...inAt), leave = board + A.boardMs, gone = leave + A.leaveMs;
+  return { b, side, t0: t, pl, P, Tv, L: pl.L, seat, way, inAt, rear, bot, perp, park, exit, lift, carry, load, loaded, board, leave, gone, fdir,
            seed: (b.n*7919) ^ 0x51e7, said: false, hid: false, botI: Math.random() < A.botChance ? (Math.random() < 0.5 ? 0 : 1) : -1 };
 }
 /* the van at time t: where, and whether it rolls (null: not on the street) */
@@ -209923,23 +209979,34 @@ function svlTowVan(T, t){
 /* its two crew at time t (null while they are in the cab) */
 function svlTowCrew(T, t){
   if(t < T.exit || t >= T.board) return null;
-  const C = RESCUE_VAN.crew, ws = C.walkSpeed/1000;
-  const lerp = (p, q, k) => ({ x: p.x + (q.x - p.x)*k, y: p.y + (q.y - p.y)*k });
+  const ws = RESCUE_VAN.crew.walkSpeed/1000;
   const botAt = svlTowBot(T, t);
   return [0, 1].map(i => {
-    const sg = i ? 1 : -1, door = T.doors[T.pair[i]], fl = { x: T.bot.x + T.perp.x*sg*SVL_TOW.flank, y: T.bot.y + T.perp.y*sg*SVL_TOW.flank };
+    const sg = i ? 1 : -1, W = T.way[i], fl = { x: T.bot.x + T.perp.x*sg*SVL_TOW.flank, y: T.bot.y + T.perp.y*sg*SVL_TOW.flank };
     const m = { seed: T.seed + i*131, lift: 0, moving: false, z: 0 };
     if(i === T.botI) m.look = svlCrewLook(); else m.U = SVL_CREW_UNIFORM;   // (a person in their uniform; now and then their humanoid robot: svlframe)
-    if(t < T.lift){ const L = Math.hypot(fl.x - door.x, fl.y - door.y), k = Math.min(1, (t - T.exit)*ws/(L || 1));
-      Object.assign(m, lerp(door, fl, k)); m.moving = k < 1; m.th = k < 1 ? Math.atan2(fl.y - door.y, fl.x - door.x) : Math.atan2(T.bot.y - fl.y, T.bot.x - fl.x); return m; }
+    if(t < T.lift){ const d = (t - T.exit)*ws, q = svlPolyAt(W.out, d);
+      m.x = q.x; m.y = q.y; m.moving = d < W.out.len; m.th = m.moving ? q.th : Math.atan2(T.bot.y - fl.y, T.bot.x - fl.x); return m; }
     if(t < T.loaded){ const p = botAt; m.x = p.x + T.perp.x*sg*SVL_TOW.flank; m.y = p.y + T.perp.y*sg*SVL_TOW.flank;
       m.lift = t < T.carry ? Math.min(1, (t - T.lift)/(SVL_TOW.liftMs*0.4)) : 1;
       m.moving = t >= T.carry && t < T.load;
       m.th = Math.atan2(-T.perp.y*sg, -T.perp.x*sg); return m; }
-    const from = { x: T.rear.x + T.perp.x*sg*SVL_TOW.flank, y: T.rear.y + T.perp.y*sg*SVL_TOW.flank }, L = Math.hypot(door.x - from.x, door.y - from.y);
-    const k = Math.min(1, (t - T.loaded)*ws/(L || 1));
-    Object.assign(m, lerp(from, door, k)); m.moving = k < 1; m.th = Math.atan2(door.y - from.y, door.x - from.x); return m;
+    const q = svlPolyAt(W.back, (t - T.loaded)*ws);
+    m.x = q.x; m.y = q.y; m.th = q.th; m.moving = true; m.hide = t >= T.inAt[i]; return m;   // (hide: in the cab, waiting on the other)
   });
+}
+/* the van's cab at time t: who is in it (through its glass) and its two doors */
+function svlTowLook(T, i){
+  if(i === T.botI) return svlSterlingSeat();
+  const K = T.looks || (T.looks = []); if(K[i]) return K[i];
+  const b = rosterBody(T.seed + i*131), U = withAid(SVL_CREW_UNIFORM, b);   // (the one drawCrew walks)
+  return (K[i] = { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
+}
+function svlTowCab(T, t){
+  const out = {};
+  for(const i of [0, 1]){ const P = T.seat[i], k = vanCabDoorK(t, T.exit, T.inAt[i]);
+    out[P ? 'passenger' : 'rider'] = t < T.exit || t >= T.inAt[i] ? svlTowLook(T, i) : null; out[P ? 'doorP' : 'door'] = k; }
+  return out;
 }
 /* the robot: where it lies, lifted, carried, loaded */
 function svlTowBot(T, t){
@@ -209984,9 +210051,9 @@ function svlTowQueue(scene, vq){
   const now = scene.time.now;
   for(const T of SVL_TOWS){
     const V = svlTowVan(T, now);
-    if(V && scene.visProp("car", V.x, V.y)) vq.push({ depth: V.x + V.y, fn: (g, t) => scene.drawProp(g, "svlvan", V.x, V.y, t || now, T.fdir, 0, V.s*0.05, 0x51e7, null) });
+    if(V && scene.visProp("car", V.x, V.y)) vanCabQueue(scene, vq, "svlvan", { x: V.x, y: V.y, f: T.fdir, wheel: V.s*0.05 }, svlTowCab(T, now), 0x51e7);
     const C = svlTowCrew(T, now);
-    if(C) for(const m of C) if(scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, !!m.look) });
+    if(C) for(const m of C) if(!m.hide && scene.visProp("officer", m.x, m.y, 0)) vq.push({ depth: m.x + m.y, fn: (g, t) => scene.drawCrew(g, m, t || now, !!m.look) });
   }
 }
 SEASON_HOOKS.queue.push(svlTowQueue);
@@ -235529,6 +235596,7 @@ class WorldScene extends Phaser.Scene {
       if(hp) for(let k = n0; k < vq.length; k++) this.walkinShellSeen(hp, vq[k]);   // (the shell its room is seen under: walkinThrough)
       if(sk < 1) for(let k = n0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = (g, t) => this.withFade(g, sk, () => f(g, t)); }   // (its live parts too: the pickup's door and worker)
       if(u.shop && displacedLib(this, u.shop.lib)) for(let k = n0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3;   // (displaced: under all of it, the room over it)
+      else if(this._inside && hp !== this._inside) this.walkinBehind(vq, n0, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : HOUSE_DEPTH));
     });
     for(const gp of gapsFromUnits(units, e.len)){
       /* corner-lot trim: a corner unit now sits on this edge's own line
@@ -235860,7 +235928,20 @@ class WorldScene extends Phaser.Scene {
       if(hp) for(let k = n0; k < vq.length; k++) this.walkinShellSeen(hp, vq[k]);   // (the shell its room is seen under: walkinThrough)
       if(sk < 1) for(let k = n0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = (g, t) => this.withFade(g, sk, () => f(g, t)); }   // (its live parts too: the pickup's door and worker)
       if(u.shop && displacedLib(this, u.shop.lib)) for(let k = n0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3;   // (displaced: under all of it, the room over it)
+      else if(this._inside && hp !== this._inside) this.walkinBehind(vq, n0, unitExt(e, u, u.shop ? hoodShopD(u.shop.lib) : STORE_DEPTH));
     });
+  }
+  /* A BUILDING WHOLLY BEHIND THE ROOM HE IS IN, UNDER ITS FAR WALLS (Sir, 2026-12-22, Brew & Bolt: the trophy shop's blue side stood in the back
+     room's wall): the far walls are cut in runs, each keyed at its own start, and a next-door building west or north of them is one piece keyed at
+     its own middle -- between two of the runs, so it painted over the ones before it. Nothing west or north of a far wall can stand in front of it:
+     its pieces go just under the first run, in their own order. ext: its footprint [x0, x1, y0, y1] */
+  walkinBehind(vq, n0, ext){
+    const pk = this._inside; if(!pk || !pk.walkin || !ext) return;
+    const v = POCKET_VIEW && POCKET_VIEW.pk === pk ? POCKET_VIEW : { dx: 0, dy: 0 }, X0 = pk.x0 + v.dx, Y0 = pk.y0 + v.dy;
+    if(ext[1] > X0 + 31 && ext[3] > Y0 + 31) return;
+    if(ext[0] > X0 + pk.w + 600 || ext[1] < X0 - 2400 || ext[2] > Y0 + pk.d + 600 || ext[3] < Y0 - 2400) return;
+    const cap = X0 + Y0 - 61;                                                  // (the walls stand 30 out: the first run is keyed at -60)
+    for(let k = n0; k < vq.length; k++) if(vq[k].depth > cap) vq[k].depth = cap + Math.min(0.9, (vq[k].depth - cap)*1e-4);
   }
   queueCommercialBlock(vq, blk, excludeEdges=null, cornerSkip=null){
     const isPickupBlock = (blk === this.route.pickupBlock);
