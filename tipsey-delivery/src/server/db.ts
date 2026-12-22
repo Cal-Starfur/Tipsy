@@ -4,6 +4,7 @@ import {
   TS_ARCADE,
   TS_CREW,
   TS_STATIONS,
+  tsStationHood,
   TS_CLAIMABLE_TROPHIES,
   TS_TOW,
   TS_GOODWILL_TROPHIES,
@@ -886,7 +887,10 @@ export async function dbClaimCrewTip(
  *  dropped. A name not for sale, or one already owned, costs nothing. */
 const STATION_FIELD = 'station:'
 function stationsOf(profile: Record<string, string>): string[] {
-  return TS_STATIONS.forSale.filter(n => profile[STATION_FIELD + n] === '1')
+  return Object.keys(profile)
+    .filter(f => f.startsWith(STATION_FIELD) && profile[f] === '1')
+    .map(f => f.slice(STATION_FIELD.length))
+    .filter(n => tsStationHood(n) !== null)
 }
 export async function dbBuyStation(
   username: string,
@@ -895,7 +899,8 @@ export async function dbBuyStation(
   const pkey = tpProfileKey(username)
   const price = TS_STATIONS.priceCents
   let ok = false
-  if (TS_STATIONS.forSale.includes(name)) {
+  const hood = tsStationHood(name)
+  if (hood !== null && (await tsHoodOpen(username, hood))) {
     const f = STATION_FIELD + name
     if (await redis.hSetNX(pkey, f, '1')) {
       const w = await redis.hIncrBy(pkey, 'walletCents', -price)

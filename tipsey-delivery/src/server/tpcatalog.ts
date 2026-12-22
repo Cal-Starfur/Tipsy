@@ -451,6 +451,22 @@ export const TS_CREW = {
 export const TS_STATIONS = {
   priceCents: 8000,
   forSale: ['The Flats Charging 2', 'The Flats Charging 3', 'The Flats Charging 4', 'The Flats Charging 5', 'The Flats Charging 6', 'The Flats Charging 7'] as readonly string[],
+  /** EVERY DEPOT IN THE CITY (2026-12-22): past The Flats the street plan
+   *  sites each hood's own ("<hood> Charging <n>", game/index.html
+   *  depotPlanLots), all for lease, each only in a hood the player has open
+   *  (tsHoodOpen). The client knows how many a hood has; the server sells
+   *  any number up to this, a name with no depot never being offered. */
+  perHoodMax: 12,
+}
+/** The hood a station stands in (HOODS index), or null: not a station. */
+export function tsStationHood(name: string): number | null {
+  if (TS_STATIONS.forSale.includes(name)) return 0
+  const m = /^(.+) Charging (\d+)$/.exec(name)
+  if (!m) return null
+  const n = Number.parseInt(m[2] ?? '', 10)
+  if (!(n >= 1 && n <= TS_STATIONS.perHoodMax)) return null
+  for (const [i, h] of Object.entries(TS_HOODS)) if (h.name === m[1]) return Number(i)
+  return null
 }
 
 /** Server-side mirror of HOOD_TIERS / HOOD_TIER_OF in game/index.html

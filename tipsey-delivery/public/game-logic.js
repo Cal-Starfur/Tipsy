@@ -66092,8 +66092,9 @@ function svlTurfWarm(scene, offs){
   for(const o of todo.slice(0, 12)){ o._svlTried = true; o.svlTurfCalc(); }   // (~1 ms each, address only: a dozen a frame, nearest first)
   _svlTurfMats.n = (_svlTurfMats.n | 0) + 1;                                  // (next frame: the rest)
 }
-/* a Flats station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot */
-function chargeStationLeased(st){ return !!st && st.hoodIndex === CREW.hood && !chargeStationOwned(st) && !svlHolds(st.name); }
+/* a station no one holds: to let (its door down, no charging, no tow lands there) -- st a station or its depot. Every one in the city
+   he does not start with (Sir, 2026-12-22: "all of them that are not owned by tipsey at the start of the game should only be for lease") */
+function chargeStationLeased(st){ return !!st && !chargeStationOwned(st) && !svlHolds(st.name); }
 function chargeStationOwn(name){
   if(typeof tpProfile === "undefined" || !tpProfile) return;
   tpProfile.stationsOwned.add(name);
@@ -67721,12 +67722,36 @@ function crewSubmitBuild(){
    pieces keyed "|own"). The tow and his own charging still use every depot. On Reddit the server takes the tips and
    keeps what is bought (api/tipsy/station/buy: db.ts dbBuyStation, TS_STATIONS); its answer is merged in. Parking on
    a station's pad that is for sale says so, once a visit (chargeSaleNotice). */
+/* EVERY DEPOT IN THE CITY (Sir, 2026-12-22): all he does not start with are for lease, but one is listed only once the part of the
+   city it stands in is open to him (chargeAreaOpen: its slice cell, or its whole hood). names: every depot but CHARGE_OWNED_START,
+   read off the city (depotsOf), the Flats' first, then hood by hood in number order. tpcatalog.ts TS_STATIONS sells any
+   "<hood> Charging <n>" in a hood the player has open. */
 const CHARGE_FOR_SALE = {
   priceCents: 8000,          // each: keep in step with tpcatalog.ts TS_STATIONS
-  names: ["The Flats Charging 2", "The Flats Charging 3", "The Flats Charging 4", "The Flats Charging 5", "The Flats Charging 6", "The Flats Charging 7"]
+  flats: ["The Flats Charging 2", "The Flats Charging 3", "The Flats Charging 4", "The Flats Charging 5", "The Flats Charging 6", "The Flats Charging 7"],
+  get names(){ const L = chargeDepotList(); return L ? L.filter(n => !CHARGE_OWNED_START.includes(n)) : this.flats; }
 };
-/* the four Flats stations in the Store, in number order: the two he starts with, the two for sale */
-function chargeStoreNames(){ return [...new Set([...CHARGE_OWNED_START, ...CHARGE_FOR_SALE.names])].sort(); }
+let _chargeDepotList = null, _chargeDepotGrid = null;
+function chargeDepotList(){
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g || typeof depotsOf !== "function") return null;
+  if(_chargeDepotGrid === g && _chargeDepotList) return _chargeDepotList;
+  const D = depotsOf(g); if(!D || !D.length) return null;
+  const L = D.slice().sort((a, b) => a.hoodIndex - b.hoodIndex || (+a.name.replace(/.* /, "")) - (+b.name.replace(/.* /, ""))).map(d => d.name);
+  if(g.plan && !g.plan._depotLots && typeof STREETPLAN !== "undefined" && STREETPLAN.on) return L;   // (the plan's not sited yet: not kept)
+  _chargeDepotGrid = g; return (_chargeDepotList = L);
+}
+/* the depot of that name, or null */
+function chargeDepotNamed(name){ const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
+  return g && typeof depotsOf === "function" ? depotsOf(g).find(d => d.name === name) || null : null; }
+/* is the part of the city it stands in open to him: its slice cell, or its whole hood (the Flats always) */
+function chargeAreaOpen(name){
+  const d = chargeDepotNamed(name); if(!d) return false;
+  if(d.hoodIndex === 0 || !HOOD_LOCK.active || HOOD_LOCK.owned.has(d.hoodIndex)) return true;
+  const c = sliceCellAt(d.cu.ux, d.cu.uy); return sliceCellOpen(c.gc, c.gr);
+}
+/* the stations in the Store: the ones he owns or Silverline hold, and every one for lease in a part of the city open to him */
+function chargeStoreNames(){ const own = chargeStationsOwned();
+  return [...new Set([...CHARGE_OWNED_START, ...CHARGE_FOR_SALE.names])].filter(n => own.has(n) || svlHolds(n) || chargeAreaOpen(n)); }
 function chargeSwatch(size, owned){
   const f = owned ? "#ff5722" : "#8f8571";
   return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><rect x="6" y="15" width="28" height="19" rx="2" fill="#3d4653"/>`
@@ -67778,7 +67803,10 @@ function chargeDetail(id, btn, note){
 }
 /* the purchase itself, from the Store's card or from the station's pad (with Silverline about: a turf showdown first -- TURFS) */
 function chargeBuy(name){ if(!svlHolds(name) && chargeLotRun(name)) return false;
-  return (svlStage() >= 1 || svlHolds(name)) ? turfStart(name) : chargeBuyNow(name); }
+  if(!chargeAreaOpen(name) && !svlHolds(name)) return false;
+  return ((svlStage() >= 1 && chargeFlatsLot(name)) || svlHolds(name)) ? turfStart(name) : chargeBuyNow(name); }
+/* Silverline's turf is the Flats: a lot past it is a plain lease */
+function chargeFlatsLot(name){ return /^The Flats /.test(name); }
 function chargeBuyNow(name, msg){
   if(!CHARGE_FOR_SALE.names.includes(name) || chargeStationsOwned().has(name)) return false;
   if(tpProfile.walletCents < CHARGE_FOR_SALE.priceCents) return false;
@@ -67834,7 +67862,7 @@ function turfPill(){
 }
 /* the Store's card for a lot while Silverline is about: a challenge, not a sale (null: an ordinary sale) */
 function turfDetail(name, btn, note){
-  if(!(svlStage() >= 1) && !svlHolds(name)) return false;
+  if(!(svlStage() >= 1 && chargeFlatsLot(name)) && !svlHolds(name)) return false;
   const theirs = svlHolds(name), P = CHARGE_FOR_SALE.priceCents;
   document.getElementById("tpDetailDesc").textContent = (theirs ? "Silverline's garage now. Win it back: most" : "Silverline want this lot too. Most")
     + " Flats deliveries in " + Math.round(TURFS.ms/60000) + " minutes wins it, for " + tpMoney(P) + ". Lose, and you keep your tips"
@@ -67891,7 +67919,7 @@ SEASON_HOOKS.tick.push(turfTick);
 /* the server's list of bought stations, merged (never dropped: one bought a moment ago may predate its answer) */
 function chargeMergeServer(list){
   if(!Array.isArray(list) || !tpProfile || !tpProfile.stationsOwned) return;
-  for(const n of list) if(typeof n === "string" && CHARGE_FOR_SALE.names.includes(n)) tpProfile.stationsOwned.add(n);
+  for(const n of list) if(typeof n === "string" && / Charging \d+$/.test(n)) tpProfile.stationsOwned.add(n);   // (any depot: the city may not be up yet to name them)
 }
 /* AT THE STATION: on the pad of one for sale, a toast says so with its price, once a visit; the Store sells it */
 let _chargeSaleAt = null, _chargeSaleT = 0;
@@ -67902,7 +67930,7 @@ function chargeSaleNotice(scene, t){
   if(!g || typeof tpProfile === "undefined" || !tpProfile) return;
   const near = nearestChargeStation(g, scene.botX, scene.botY);
   const st = near && near.dist < 60 ? near.station : null;
-  const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) && !svlHolds(st.name) && !chargeLotRun(st.name) ? st.name : null;
+  const name = st && CHARGE_FOR_SALE.names.includes(st.name) && !chargeStationOwned(st) && !svlHolds(st.name) && !chargeLotRun(st.name) && chargeAreaOpen(st.name) ? st.name : null;
   if(name && name !== _chargeSaleAt)
     tpToast(name + " is for sale: " + tpMoney(CHARGE_FOR_SALE.priceCents) + " in tips, in the garage's Business tab.");
   _chargeSaleAt = name || (near && near.dist < 160 ? _chargeSaleAt : null);
