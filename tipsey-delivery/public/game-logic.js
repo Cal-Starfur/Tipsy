@@ -16446,10 +16446,13 @@ function gpsNavReplot(scene, force){
      depot's pad the east walk is 242 away and the south walk the door
      opens onto is 336 -- so from in there the route is found from the
      walk straight out of the door, and the door's mat leads it. */
-  const ex = gpsDepotExit(grid, scene.botX, scene.botY);
+  /* (Pelican Drug's drive-through order: in at the lane's mouth, out at its far end -- HWK_THRU) */
+  const th = hwkThruGps(scene, grid);
+  if(th && th.path){ gpsNav.path = th.path; gpsNav.etaMs = gpsEtaMs(th.path); gpsNav.distU = th.path.len; return; }
+  const ex = gpsDepotExit(grid, scene.botX, scene.botY) || (th && th.ex);
   const p = gpsFindPath(grid,
                         ex ? ex.walk : { x: scene.botX, y: scene.botY },
-                        { x: gpsNav.tx,  y: gpsNav.ty },
+                        (th && th.to) || { x: gpsNav.tx,  y: gpsNav.ty },
                         ex ? null : gpsHeadingOf(scene));
   if(!p) return;                       // keep the last good line
   if(ex && p.pts.length){
@@ -16460,7 +16463,8 @@ function gpsNavReplot(scene, force){
   /* AND ON PAST THE PAVEMENT, INTO A DOORWAY (gpsNav.tail, e.g. the hospital
      garage's lift: hospNav). The walk graph ends on the pavement; the line
      goes on, point by point, to where he has to drive */
-  if(gpsNav.tail && p.pts.length) for(const q of gpsNav.tail){
+  const tail = ((th && th.tail) || []).concat(gpsNav.tail || []);
+  if(tail.length && p.pts.length) for(const q of tail){
     const l = p.pts[p.pts.length - 1];
     p.len += Math.hypot(q.x - l.x, q.y - l.y);
     p.pts.push({ x: q.x, y: q.y });
@@ -18327,6 +18331,214 @@ function lmwPickupQueue(scene, vq){
   const wp = (scene.pickupWalk || 0) > 0.001 ? scene.pickupWorkerPos(d.x, d.y, dv, rv, 0) : null;
   vq.push({ depth: wp ? Math.max(qx + qy, wp.x + wp.y) : qx + qy, fn: (g, t) => scene.drawPickupUnit(g, d.x, d.y, dv, rv, 0, seed, t, true) });
 }
+/* ==================== THE WHOLE-BLOCK WALK-INS TAKE ORDERS (HWK_PICKUPS) ====================
+   A whole-block hood building with no door in its art (Dune Home & Garden, Saltwater Brewing, Lagoon Baths, Driftwood Chapel, Palmline
+   Nursery, Sun Deck Motor Lodge, KTDE 98.1, Tidewater Kart Works, Pelican Drug) takes orders at its walk-in's street door
+   (pickupWalkinDoor). The board is built once at boot, before those rooms' doors are measured, so none of them was ever offered (an audit,
+   2026-12-22: after boot hoodExtraPickups found all nine). Each joins here once its door is measured, as the homes and the landmark walk-ins
+   do (lmwPickupJoin): asked at most once a second, `extra`, so the day's own pick and the daily seeds do not move. Its pickup is a landmark
+   walk-in's in shape (`lmw`: lmwPickupMat's rug, the order's route off its own frontage), so its keyholder walks out of the walk-in's own
+   door -- not out of the block's edge, which for a building at the back of its car park was the middle of the drive -- to the rug, on the
+   pavement straight out from the door past its lot (T2*2.1 off the block's edge, as realPickupOf's), and back in (hwkPickupQueue).
+   HWK_PICKUP_AT moves one off a spot that is not clear: `al` along the block's edge from the door's line, `via` the points its keyholder
+   walks by on the way ([along from the door's line, out from the block's edge]): Dune Home & Garden's door looks straight down its car
+   park's drive, so its rug is on the pavement beside the drive's mouth and Deb walks down the drive to it.
+   PELICAN DRUG IS A DRIVE-THROUGH ORDER (Sir, 2026-12-22): its pickup is the stop at its pickup window in the drive-through lane (HWK_THRU),
+   Helen hands the bag out of the hatch, and he leaves out of the lane's far end. Force one from the console:
+     PICKUP_SHOW_ALL = true; { const o = tpPickupOffers().find(o => o.shop === 'Saltwater Brewing'); owStandUpAt(scn(), o.mat.mat.x, o.mat.mat.y, 0); }
+   (or any of the nine), and stop on the rug. */
+const HWK_PICKUP_AT = {
+  'Dune Home & Garden': { al: 150, via: [[0, 150]] },   // (the drive, 736..976 along: the rug past its east side, Deb down the drive and along)
+  'Driftwood Chapel': { al: 120 },                      // (off its kerb palm: it stood between the eye and the hand-over)
+  'Sun Deck Motor Lodge': { al: -300 },                 // (the same, its kerb palm; not the other way: the corner's crossing ramp is 308 off)
+  'KTDE 98.1 The Tide': { al: 150 },                    // (off the lamp post at the kerb in front of its door)
+  'Pelican Drug': { thru: true },                       // (its drive-through window: HWK_THRU)
+};
+const _hwkPick = { have: new Map(), t: -1e9, t0: -1, done: false };
+/* the shop of a whole-block hood walk-in, or null (no walk-in, or its door not measured yet) */
+function hwkPickupShop(grid, h){
+  const blk = grid.blockByIJ && grid.blockByIJ.get(h.blockKey); if(!blk) return null;
+  if(h.name === 'Pelican Drug' && HWK_PICKUP_AT[h.name].thru) return hwkThruShop(grid, h, blk);
+  const d = pickupWalkinDoor(h.name); if(!d) return null;
+  const E = blockEdgesOf(blk), own = E.findIndex(e => Math.abs(e.rv.x - (d.ox || 0)) < 0.01 && Math.abs(e.rv.y - (d.oy || 0)) < 0.01);
+  if(own < 0) return null;
+  const e = E[own], rv = e.rv, k = DIRV.findIndex(v => Math.abs(v.x - rv.x) < 0.01 && Math.abs(v.y - rv.y) < 0.01); if(k < 0) return null;
+  const dv = DIRV[(k + 3) % 4], at = HWK_PICKUP_AT[h.name] || {};
+  const dal = (d.x - e.ox)*e.dv.x + (d.y - e.oy)*e.dv.y, P = (al, lat) => ({ x: e.ox + e.dv.x*al + rv.x*lat, y: e.oy + e.dv.y*al + rv.y*lat });
+  const q = P(dal + (at.al || 0), T2*2.1);
+  const f = (own + 2) % 4, [bi, bj] = h.blockKey.split(',').map(Number);
+  return { name: h.name, hoodIndex: h.hoodIndex, blockI: bi, blockJ: bj, lmw: true, hwk: true, extra: true,
+           f, startNode: { i: bi + PICKUP_START[f][0], j: bj + PICKUP_START[f][1] }, pickupEdgeIdx: -1, pickupUnitIdx: -1,
+           x: q.x, y: q.y, z: 0, door: { x: d.x, y: d.y }, dv, rv, via: at.via ? at.via.map(([va, vl]) => P(dal + va, vl)) : null };
+}
+/* how many of them are still waiting on their walk-in's door */
+function hwkPickupWaiting(grid){
+  if(typeof POCKETS === "undefined") return 1;
+  let n = 0;
+  for(const h of hoodShopsOf(grid)){
+    if(h.mall || HOOD_SHOP_LEGS.has(h.name) || !LIB.get(h.lib) || (LIB.doorOf(h.lib) || []).length) continue;
+    if(!POCKETS.some(p => p.walkin && walkinPlaceName(p) === h.name)) continue;   // (no walk-in: nothing to wait for)
+    if(!_hwkPick.have.has(h.name)) n++;
+  }
+  return n;
+}
+function hoodPickupJoin(grid){
+  const L = _hwkPick, now = performance.now();
+  if(L.done || !grid || !_pickupShopsCache || now - L.t < 1000) return;
+  L.t = now; if(L.t0 < 0) L.t0 = now;
+  const add = [];
+  for(const h of hoodShopsOf(grid)){
+    if(h.mall || L.have.has(h.name) || HOOD_SHOP_LEGS.has(h.name) || !LIB.get(h.lib) || (LIB.doorOf(h.lib) || []).length) continue;
+    if(_pickupShopsCache.some(q => q.name === h.name)) continue;
+    let sh = null; try { sh = hwkPickupShop(grid, h); } catch(e){ sh = null; }
+    if(sh){ L.have.set(h.name, sh); add.push(sh); }
+  }
+  if(add.length){ _pickupShopsCache = _pickupShopsCache.concat(add);
+    if(L.have.has('Pelican Drug') && !PICKUP_STAFF_PICK['Pelican Drug']){ PICKUP_STAFF_PICK['Pelican Drug'] = 'Helen'; PICKUP_WORKERS.delete('Pelican Drug'); } }   // (the pharmacist at her hatch)
+  let wait = 1; try { wait = hwkPickupWaiting(grid); } catch(e){}
+  if(!wait || now - L.t0 > 60000) L.done = true;
+}
+/* the walk to the rug, for pickupWorkerPos: today's pickup's `via` points, or null */
+function hwkPickupVia(scene){
+  const r = scene.route, sh = r && r.pickupShopName && !r.pickupHouse ? _hwkPick.have.get(r.pickupShopName) : null;
+  return sh && sh.via && sh.via.length ? sh.via : null;
+}
+/* a point u (0..1) of the way along back -> via... -> meet, by length */
+function hwkPickupWalkAt(bx, by, via, mx, my, u){
+  const P = [{ x: bx, y: by }].concat(via, [{ x: mx, y: my }]), C = [0];
+  for(let k = 1; k < P.length; k++) C.push(C[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
+  const d = Math.max(0, Math.min(1, u))*C[C.length - 1];
+  let k = 1; while(k < P.length - 1 && C[k] < d) k++;
+  const f = C[k] > C[k - 1] ? (d - C[k - 1])/(C[k] - C[k - 1]) : 1;
+  return { x: P[k - 1].x + (P[k].x - P[k - 1].x)*f, y: P[k - 1].y + (P[k].y - P[k - 1].y)*f };
+}
+/* TODAY'S PICKUP IS ONE OF THEM: its keyholder and the order, out of the walk-in's own door to the bin (drawPickupUnit, as lmwPickupQueue) */
+function hwkPickupQueue(scene, vq){
+  const r = scene.route, sh = r && r.pickupSpot && r.pickupShopName && !r.pickupHouse ? _hwkPick.have.get(r.pickupShopName) : null;
+  if(!sh) return;
+  if(sh.thru){ hwkThruQueue(scene, vq, sh); return; }
+  const d = sh.door, dv = sh.dv, rv = sh.rv;
+  if(Math.abs(d.x - scene.camX) + Math.abs(d.y - scene.camY) > 6000) return;
+  const qx = d.x + rv.x*T2, qy = d.y + rv.y*T2, seed = ((Math.round(qx)*7919) ^ (Math.round(qy)*104729)) >>> 0;
+  const wp = (scene.pickupWalk || 0) > 0.001 ? scene.pickupWorkerPos(d.x, d.y, dv, rv, 0) : null;
+  vq.push({ depth: wp ? Math.max(qx + qy, wp.x + wp.y) : qx + qy, fn: (g, t) => scene.drawPickupUnit(g, d.x, d.y, dv, rv, 0, seed, t, true) });
+}
+/* ---------------- PELICAN DRUG'S DRIVE-THROUGH ORDER (HWK_THRU) ----------------
+   The drive-through (errandSitesOf's "drug-thru": lane LANE, front street b 0 to back street b -1656, its cars' stop at the window) is the
+   pickup: the rug is a stop in the lane at the pickup window (PELICAN_IN's third opening, a 1095.4, b -1030..-1112), marked as every rug is
+   (GPS, beacon, map pin). He comes in at the lane's mouth (the GPS leads him there: hwkThruGps), queues behind a car at the window -- the
+   lane is one way and theirs too: the cars wait for him (updateErrands' stopBot) and he is one of the lane's queue (hwkThruCounts: no car
+   turns in while he would make it more than its cap) -- stops at the window, and Helen, the pharmacist, at her hatch post inside (her post
+   facing the window), hands the bag out through it: no walk out, no rug at the door. She is drawn seen through the window (under the
+   shell, as walkinThrough draws the room), the bag over the wall once it is out of the window. Then the GPS takes him on out of the lane's
+   far end, onto the back street. */
+/* (post: her hatch post, stepped up to the hatch's cabinet (its front a 514) and to its north end, facing the window -- from the street only
+   what is near the glass shows through it, and only through the window's north part from that deep in: measured, at b 168 her hand passed
+   the bag out behind the wall south of the window. lift: her arm only so high: the window is low over the cabinet, z 40..124) */
+const HWK_THRU = { lane: 1178, stopB: -1071, half: 95, post: [500, 130], lift: 0.62, room: 'Pelican Drug Interior', who: 'pharmacist', winA: 1095.4 };
+function hwkThruGeo(grid){
+  if(!grid || !grid.blockByIJ) return null;
+  if(grid._hwkThru !== undefined) return grid._hwkThru;
+  let out = null;
+  const ent = LIB.get("Pelican Drug");
+  for(const h of hoodShopsOf(grid)){
+    if(h.lib !== "Pelican Drug" || !ent) continue;
+    const blk = grid.blockByIJ.get(h.blockKey), e = blk && blockEdgesOf(blk)[h.edge];
+    const u = blk && (hoodShopEdgeUnits(grid, blk, h.edge) || []).find(v => v.shop && v.shop.lib === h.lib);
+    if(!e || !u) continue;
+    const W = (a, b) => hoodShopWorld(e, u, ent, a, b), o = W(0, 0), pa = W(1, 0), pb = W(0, 1);
+    const ua = { x: pa.x - o.x, y: pa.y - o.y }, ub = { x: pb.x - o.x, y: pb.y - o.y }, la = Math.hypot(ua.x, ua.y), lb = Math.hypot(ub.x, ub.y);
+    const A = HWK_THRU, lab = (x, y) => ({ a: ((x - o.x)*ua.x + (y - o.y)*ua.y)/(la*la), b: ((x - o.x)*ub.x + (y - o.y)*ub.y)/(lb*lb) });
+    const fwd = { x: -ub.x/lb, y: -ub.y/lb }, side = { x: ua.x/la, y: ua.y/la };   // (down the lane, front to back; across it, out from the window)
+    out = { h, e, u, W, lab, fwd, side, stop: W(A.lane, A.stopB), mouth: W(A.lane, 0), walkIn: W(A.lane, SIDEWALK_W/2/(ent.sc || 1)),
+            end: W(A.lane, -1656), walkOut: W(A.lane, -1656 - SIDEWALK_W/2/(ent.sc || 1)) };
+    break;
+  }
+  return (grid._hwkThru = out);
+}
+function hwkThruShop(grid, h, blk){
+  const G = hwkThruGeo(grid); if(!G) return null;
+  const [bi, bj] = h.blockKey.split(',').map(Number);
+  /* (its route off the back street: it lets out there -- edge 0, the north) */
+  const back = (h.edge + 2) % 4, f = (back + 2) % 4;
+  return { name: h.name, hoodIndex: h.hoodIndex, blockI: bi, blockJ: bj, lmw: true, hwk: true, thru: true, extra: true,
+           f, startNode: { i: bi + PICKUP_START[f][0], j: bj + PICKUP_START[f][1] }, pickupEdgeIdx: -1, pickupUnitIdx: -1,
+           x: G.stop.x, y: G.stop.y, z: 0, door: { x: G.stop.x, y: G.stop.y }, dv: G.fwd, rv: G.side, via: null };
+}
+/* is (x, y) in the lane, mouth to far end (lab a within half of it) -- or, with toWin, from its mouth up to the window's stop */
+function hwkThruIn(G, x, y, toWin){
+  if(!G) return false;
+  const q = G.lab(x, y);
+  return Math.abs(q.a - HWK_THRU.lane) < HWK_THRU.half && q.b < 60 && q.b > (toWin ? HWK_THRU.stopB - 80 : -1656 - 40);
+}
+/* the errand site's plan asks this (errandSitesOf's "drug-thru"): he is in the lane on his way to the window, so he is one of its queue */
+function hwkThruCounts(si){
+  const sc = typeof scn === "function" ? scn() : null, grid = sc && sc.route && sc.route.grid;
+  if(!sc || !sc.ow || !sc.ow.on) return false;
+  return si.n + 1 >= si.cap && hwkThruIn(hwkThruGeo(grid), sc.botX, sc.botY, true);
+}
+/* THE GPS, for gpsNavReplot: to the window's stop by the lane's mouth ({ to, tail }), straight up the lane to it when he is in it ({ path }),
+   and out by the far end when he is in the lane going anywhere else ({ ex }: gpsDepotExit's shape) */
+function hwkThruGps(scene, grid){
+  if(typeof gpsNav === "undefined" || !gpsNav) return null;
+  const G = hwkThruGeo(grid); if(!G || !_hwkPick.have.has('Pelican Drug')) return null;
+  const toIt = Math.hypot(gpsNav.tx - G.stop.x, gpsNav.ty - G.stop.y) < 60, inIt = hwkThruIn(G, scene.botX, scene.botY, false);
+  if(toIt && inIt){ const len = Math.hypot(G.stop.x - scene.botX, G.stop.y - scene.botY);
+    return { path: { pts: [{ x: scene.botX, y: scene.botY }, { x: G.stop.x, y: G.stop.y }], len, turns: 0 } }; }
+  if(toIt) return { to: { x: G.walkIn.x, y: G.walkIn.y }, tail: [{ x: G.mouth.x, y: G.mouth.y }, { x: G.stop.x, y: G.stop.y }] };
+  if(inIt) return { ex: { mat: { x: G.end.x, y: G.end.y }, walk: { x: G.walkOut.x, y: G.walkOut.y } } };
+  return null;
+}
+/* Helen at her hatch: where she stands (world), and the hand-over's bag, this frame. She comes to the hatch from wherever she was in the
+   room as the order starts (pickupWalk 0 -> 1) and goes back after (1 -> 0), facing the bin while she is there */
+function hwkThruHelen(scene){
+  const pk = typeof POCKETS !== "undefined" ? POCKETS.find(p => p.name === HWK_THRU.room) : null; if(!pk) return null;
+  const s = WALKIN_STAFF.find(q => q.room === HWK_THRU.room && q.id === HWK_THRU.who); if(!s) return null;
+  const v = pk.view(), X0 = pk.x0 + v.dx, Y0 = pk.y0 + v.dy, post = { x: X0 + HWK_THRU.post[0], y: Y0 + HWK_THRU.post[1] };
+  const walk = scene.pickupWalk || 0;
+  /* (where she was in the room as the order came in: kept, the room's own walk of her is stopped while she is ours) */
+  if(walk < 0.001){ const q = walkinDrawState(s, scene.time.now, null); scene._hwkFrom = q ? { x: X0 + q.a, y: Y0 + q.b } : post; }
+  const from = scene._hwkFrom || post, wu = 1 - Math.pow(1 - walk, 2);
+  const x = from.x + (post.x - from.x)*wu, y = from.y + (post.y - from.y)*wu;
+  const atPost = Math.hypot(post.x - x, post.y - y) < 4, G = hwkThruGeo(scene.route.grid);
+  const mvx = atPost ? G.side.x : post.x - from.x, mvy = atPost ? G.side.y : post.y - from.y, ml = Math.hypot(mvx, mvy) || 1;   // (at the hatch: facing its window)
+  const th = Math.atan2(mvy/ml, mvx/ml) - Math.PI/2;
+  return { s, pk, x, y, th: scene.loadDone && !atPost ? th + Math.PI : th, moving: walk > 0.02 && walk < 0.98 && !atPost, post };
+}
+function hwkThruBag(scene, H, L){
+  if(scene.loadDone) return null;
+  const liftT = (scene.pickupLiftT || 0)*HWK_THRU.lift, released = !!scene.pickupReleased, loadFrac = scene.pickupLoadFrac || 0;
+  const G = hwkThruGeo(scene.route.grid), rv = G.side;
+  if(!released){ const hp = scene.handWorldPos(H.x, H.y, H.th, L.build, liftT), tp = 1 - liftT;
+    return { x: hp.x + rv.x*BAG_ART.holdFwd*tp, y: hp.y + rv.y*BAG_ART.holdFwd*tp, z: hp.z - BAG_ART.holdDown*tp, held: true }; }
+  const hp = scene.handWorldPos(H.x, H.y, H.th, L.build, HWK_THRU.lift);
+  const arcT = Phaser.Math.Clamp((loadFrac - LOAD_ART.holdEnd)/(LOAD_ART.dropFrac - LOAD_ART.holdEnd), 0, 1);
+  const tvx = hp.x - scene.botX, tvy = hp.y - scene.botY, td = Math.hypot(tvx, tvy) || 1;
+  const rimX = scene.botX + tvx/td*8, rimY = scene.botY + tvy/td*8, rimZ = scene.botZ + 50, arcH = Math.max(6, Math.min(LOAD_ART.arcH, td*0.3));
+  return { x: hp.x + (rimX - hp.x)*arcT, y: hp.y + (rimY - hp.y)*arcT, z: hp.z + (rimZ - hp.z)*arcT + Math.sin(arcT*Math.PI)*arcH, held: false };
+}
+/* queued with the world: Helen (and the bag while it is still inside) just under the shell's first piece, as the room seen through its
+   window is (walkinThrough); the bag out of the window over the wall, at its own place */
+function hwkThruQueue(scene, vq, sh){
+  const grid = scene.route.grid, G = hwkThruGeo(grid); if(!G) return;
+  if(Math.abs(G.stop.x - scene.camX) + Math.abs(G.stop.y - scene.camY) > 6000) return;
+  const H = hwkThruHelen(scene); if(!H) return;
+  /* the walk-out's numbers (the update's out and back timings read them): from her post to the bin */
+  scene.pickupDoorDV = G.fwd; scene.pickupDoorRV = G.side; scene.pickupDoorUX = H.post.x; scene.pickupDoorUY = H.post.y; scene.pickupDoorCenterX = 0;
+  if(!pickupWorkerOutNow(scene).on) return;
+  const L = walkinStaffLook(H.s), now = scene.time.now;
+  scene._pickupWorkerAt = { x: H.x, y: H.y, t: now, staff: H.s, th: H.th + Math.PI/2, moving: H.moving, look: L, name: H.s.name };
+  const bag = hwkThruBag(scene, H, L), out = bag && G.lab(bag.x, bag.y).a > HWK_THRU.winA;
+  const r = scene._wkShell && scene._wkShell.get(H.pk.name), top = r && r.fr === scene._wkFr ? r.e.depth : H.x + H.y;
+  vq.push({ depth: top - 2e-4, fn: (g, t) => { const st0 = scene._seenThrough; scene._seenThrough = true;
+    try {
+      const tcb = bag && !out ? () => scene.drawBagTop(g, bag.x, bag.y, bag.z, G.fwd, G.side) : null;
+      scene.drawPersonHull(g, H.x, H.y, 0, H.th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, H.moving ? walkSin((t || now)*PEOPLE_ART.walkSpeed) : 0,
+        H.moving, 0, (scene.pickupLiftT || 0)*HWK_THRU.lift, tcb, L.uniform);
+      if(bag && !out) scene.drawBagBody(g, bag.x, bag.y, bag.z, G.fwd, G.side);
+    } finally { scene._seenThrough = st0; } } });
+  if(bag && out) vq.push({ depth: Math.max(bag.x + bag.y, top + 1e-3), fn: g => { scene.drawBagBody(g, bag.x, bag.y, bag.z, G.fwd, G.side); scene.drawBagTop(g, bag.x, bag.y, bag.z, G.fwd, G.side); } });
+}
 function hoodExtraPickups(grid, named){
   const have = new Set(named.map(sh => sh.name)), out = [];
   for(const h of hoodShopsOf(grid)){
@@ -18336,7 +18548,7 @@ function hoodExtraPickups(grid, named){
     /* (no door the kit can open, no pickup: the worker walked out of the wall at the middle of the lot -- the census,
        Surfside Diner and Sandpiper Shoes; offered again once each has a kit door. A whole-block building or a barn with no
        door in its art uses its walk-in's street door: pickupWalkinDoor) */
-    if(!(LIB.doorOf(h.lib) || []).length && !pickupWalkinDoor(h.name)) continue;
+    if(!(LIB.doorOf(h.lib) || []).length) continue;   // (its walk-in's door: those join once it is measured, out of that door -- HWK_PICKUPS)
     const sh = realPickupOf(grid, h.hoodIndex, h.name, true);
     if(sh){ sh.extra = true; out.push(sh); have.add(h.name); }
   }
@@ -18369,6 +18581,7 @@ function getPickupShops(grid){
     if(HP.have.size >= HP.want) HP.done = true;
   }
   lmwPickupJoin(grid);   // (the landmark walk-ins, each once its door is measured: LMW_PICKUPS)
+  hoodPickupJoin(grid);   // (the whole-block hood walk-ins, each once its door is measured: HWK_PICKUPS)
   return _pickupShopsCache;
 }
 
@@ -71940,7 +72153,7 @@ function errandSitesOf(grid, route){
       const LANE = 1178;
       site({ id: "drug-thru", cap: 2, p: 0.8, maxLen: 275,                // a second car queues behind the first (updateErrands' wait)
         inM: W(LANE, 0), inN: dirW(LANE, 0, LANE, -1), outM: W(LANE, -1656), outN: dirW(LANE, -1656, LANE, -1657),
-        plan: () => ({ inner: [W(LANE, -1050, { stop: 4500 + ERR_RND()*3000 })] }) });
+        plan(){ return hwkThruCounts(this) ? null : { inner: [W(LANE, -1050, { stop: 4500 + ERR_RND()*3000 })] }; } });   // (Tipsey in the lane is one of its queue: HWK_THRU)
       const AISLE = -440, bays = pelicanLotCars().filter(q => !q.car && !q.access && !q.robot && q.k <= 5).map(q => ({ a: q.a, b: q.b, taken: false }));
       site({ id: "drug-lot", cap: 1, p: 0.8,
         inM: W(0, AISLE), inN: dirW(0, AISLE, 1, AISLE), outM: W(0, AISLE), outN: dirW(1, AISLE, 0, AISLE),
@@ -230630,6 +230843,7 @@ class WorldScene extends Phaser.Scene {
     }
     for(const lot of visLots) this.queueExteriorLot(blockVQ, lot);
     lmwPickupQueue(this, blockVQ);   // (today's pickup at a landmark walk-in: its keyholder out of its door -- LMW_PICKUPS)
+    hwkPickupQueue(this, blockVQ);   // (...or at a whole-block hood walk-in, or Pelican Drug's drive-through window -- HWK_PICKUPS)
     /* AN INTERIOR (see POCKETS), when the camera is in it */
     for(const pk of POCKETS){
       /* the mall, seen from the street's side: laid where the building stands */
@@ -234846,8 +235060,9 @@ class WorldScene extends Phaser.Scene {
        robot is teleported at route load, so the meet is static and
        exact; correct in all 4 headings since it's a world vector. */
     const doorPx = ox + dv.x*doorCenterX, doorPy = oy + dv.y*doorCenterX;
-    const spot = this.pickupMeetSpot();
-    let mvx = spot.x - doorPx, mvy = spot.y - doorPy;
+    const spot = this.pickupMeetSpot(), via = hwkPickupVia(this);   // (via: a walk round a car park's bays to the rug -- HWK_PICKUPS)
+    const lx = via ? via[via.length - 1].x : doorPx, ly = via ? via[via.length - 1].y : doorPy;
+    let mvx = spot.x - lx, mvy = spot.y - ly;
     const meetDist = Math.hypot(mvx, mvy) || 1; mvx /= meetDist; mvy /= meetDist;
     /* 12 from CENTER (walked in from 35 -> 20 -> 12 on-device): his hull
        overlaps the shell's footprint slightly in plan, which in iso is
@@ -234855,7 +235070,8 @@ class WorldScene extends Phaser.Scene {
        lands inside the mouth. */
     const meetX = spot.x - mvx*12, meetY = spot.y - mvy*12;
     const backX = doorPx - rv.x*30, backY = doorPy - rv.y*30;   // walk-back ends past the door plane
-    const workerX = Phaser.Math.Linear(backX, meetX, wu), workerY = Phaser.Math.Linear(backY, meetY, wu);
+    const vp = via ? hwkPickupWalkAt(backX, backY, via, meetX, meetY, wu) : null;
+    const workerX = vp ? vp.x : Phaser.Math.Linear(backX, meetX, wu), workerY = vp ? vp.y : Phaser.Math.Linear(backY, meetY, wu);
     const dy = (workerX - doorPx)*rv.x + (workerY - doorPy)*rv.y;  // signed door-plane side (draw order below)
     return { x: workerX, y: workerY, dy, mvx, mvy };
   }
