@@ -55,3 +55,7 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   hall (blue) and its yards from the game's own frame (`fleetHalls()`). It replaces the old Fuel Farm site at 8,8, which has no hall.
 
 Still open: the north hood's name.
+- **Fleet depots** (2026-12-22): the map marks every fleet site the game builds: the Drone Hangar (`FLEET_HALL_F8`, Flats block 0,7) and
+  the Heavy Yard in blue, and the seven Flats charging depots (`depotsOf`) as numbered green badges, the home depot (1) gold. The other
+  33 `DEPOT_SITES` lay on lattice blocks past the Flats, which the plan removed, so the game skips them; new ones past the Flats are
+  sited on the plan first.

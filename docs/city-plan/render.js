@@ -404,6 +404,12 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   for(const o of units){if(focus&&o.hood!==focus)continue;if(o.svc)lab(o.mid[0]+o.nx*200,o.mid[1]+o.ny*200,o.svc==='Fire'?'FIRE':o.svc==='Police'?'POLICE':'POST',SVC[o.svc],fs);
     else if(o.tag){const [a,q]=T(o.mid[0]+o.nx*140,o.mid[1]+o.ny*140);c.fillStyle=o.tag==='walk'?'#ffd400':'#00c2ff';c.strokeStyle='#111';c.lineWidth=1.5;c.beginPath();if(o.tag==='walk'){for(let k=0;k<10;k++){const r=k%2?(focus?6:3.5):(focus?13:8),t=-Math.PI/2+k*Math.PI/5;c.lineTo(a+r*Math.cos(t),q+r*Math.sin(t))}}else c.arc(a,q,focus?8:5,0,7);c.closePath();c.fill();c.stroke()}}
   if(FY&&FY.hall&&!(focus&&FY.b.hood!==focus)){const c0=cen(FY.hall),U=FLEET_HALL_F4._frame.u;lab(c0[0]-U[0]*820,c0[1]-U[1]*820,'FLEET HEAVY','#24497a',focus?14:10)}
+  /* THE FLATS' FLEET (the game's own lists): the Drone Hangar (FLEET_HALL_F8) in blue, and every charging depot the game builds
+     (depotsOf: the seven in the Flats; DEPOT_SITES past the Flats are lost to the plan) as a numbered badge at its lot, the home depot gold */
+  if(!focus||focus==='The Flats'){const sz=focus?13:8;
+    for(const H of fleetHalls().filter(h=>h.id==='F8h')){const Q=[[0,0],[H.W,0],[H.W,H.D],[0,H.D]].map(([a,q])=>{const w=H.toWorld(a,q);return [w.x,w.y]});poly(Q,'#3d6fb0','#111',lw);const c0=cen(Q);lab(c0[0]+900,c0[1],'DRONE HANGAR','#24497a',focus?14:10)}
+    for(const d of depotsOf(grid)){if(!d.cu)continue;const [a,q]=T(d.cu.ux,d.cu.uy);c.beginPath();c.arc(a,q,sz,0,Math.PI*2);c.fillStyle=d.home?'#d4a017':'#1f8a5a';c.fill();c.lineWidth=1.5;c.strokeStyle='#111';c.stroke();
+      c.fillStyle='#fff';c.font='bold '+(sz+2)+'px sans-serif';c.textAlign='center';c.fillText(d.name.replace(/.* /,''),a,q+sz*0.45);c.textAlign='left'}}
   for(const q of svc){if(!q.b||(focus&&q.b.hood!==focus))continue;lab(q.b.cx,q.b.cy,q.k.toUpperCase(),q.k==='School'?'#b85d10':q.k==='City Hall'?'#8a6a00':'#b02020',focus?16:11)}
   for(const b of L){if(focus&&b.hood!==focus)continue;const t={garage:'P',market:'MARKET',dorm:focus?'DORMS':''}[b.use];if(t)lab(b.cx,b.cy,t,b.use==='garage'?'#333':'#7a2a14',focus?14:10)}
   {const CB=L.filter(b=>b.use==='campus'&&(!focus||b.hood===focus));if(CB.length){const x=CB.reduce((a,b)=>a+b.cx,0)/CB.length,y=CB.reduce((a,b)=>a+b.cy,0)/CB.length;lab(x,y,'CAMPUS','#7a2a14',focus?18:11)}}
@@ -411,7 +417,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   overlay(c,T,SC,focus);
   if(title){c.fillStyle='#fff';c.fillRect(0,0,W,ty);c.fillStyle='#222';c.font='bold 26px sans-serif';c.fillText(title,16,38);if(sub){c.font='18px sans-serif';c.fillText(sub,16,74)}}
   const K=[[COL.house,'House'],['#2f5f2a','Corner house'],[COL.shop,'Shop'],['#8a4a22','Corner shop'],[COL.beach,'Beach shop'],[COL.warehouse,'Warehouse'],[COL.dock,'Waterfront'],[COL.apts,'Apartments'],[COL.hall,'Campus hall'],[COL.dorm,'Dorm'],
-    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
+    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#1f8a5a','Charging depot (home gold)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
   /* THE STRAND (the plan, as the Flats' coast row and the South Bay's): beach houses all down the west coast and along the south,
      backs to the sand, on the boardwalk; the hoods' streets dead-end short of them, a walk-street gap at each end; gaps at the pier,
      the river mouth and the harbour. Each hood's stretch has its own coastal flavour. */
