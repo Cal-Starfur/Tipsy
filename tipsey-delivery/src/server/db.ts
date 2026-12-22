@@ -533,6 +533,14 @@ export const FEEDING_TIP_CENTS = 4000
  *  reward.cents (SVR_RUN.cents). */
 export const SVLRUN1_TIP_ID = 'svlrun1'
 export const SVLRUN1_TIP_CENTS = 2000
+/** SILVERLINE RUNS 2 TO 5 (game/index.html SVR_RUNS): each run's tip, once
+ *  per user, ever, by its id. Keep in step with each row's cents. */
+export const SVLRUN_TIPS: Record<string, number> = {
+  svlrun2: 2500,
+  svlrun3: 3000,
+  svlrun4: 4000,
+  svlrun5: 6000,
+}
 /** what each once-ever claim pays: the story missions' by id, every
  *  other id in GIFT_TIP_IDS an envelope's GIFT_TIP_CENTS */
 const ONCE_TIP_CENTS: Record<string, number> = {
@@ -550,6 +558,7 @@ const ONCE_TIP_CENTS: Record<string, number> = {
   [SURVEY_TIP_ID]: SURVEY_TIP_CENTS,
   [FEEDING_TIP_ID]: FEEDING_TIP_CENTS,
   [SVLRUN1_TIP_ID]: SVLRUN1_TIP_CENTS,
+  ...SVLRUN_TIPS,
 }
 export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   HEART_TIP_ID,
@@ -566,6 +575,7 @@ export const GIFT_TIP_IDS: ReadonlySet<string> = new Set([
   SURVEY_TIP_ID,
   FEEDING_TIP_ID,
   SVLRUN1_TIP_ID,
+  ...Object.keys(SVLRUN_TIPS),
   'g1tips',
   'g2tips',
   'g3tips',
@@ -863,7 +873,15 @@ export async function dbClaimCrewTip(
     ? Math.min(TS_CREW.tipMaxCents, Math.max(0, raw))
     : 0
   const crew = Number.parseInt((await redis.hGet(pkey, 'crew')) ?? '0', 10) || 0
-  if (claim <= 0 || n < 1 || n > Math.min(crew, TS_CREW.max))
+  /* (Sterling: robot max + 1, once he has joined -- 'sterling-joins') */
+  const sterling =
+    n === TS_CREW.max + 1 &&
+    tsMissionComplete(await dbGetMissions(username), 'sterling-joins')
+  if (
+    claim <= 0 ||
+    n < 1 ||
+    (n > Math.min(crew, TS_CREW.max) && !sterling)
+  )
     return {credited: 0, walletCents: await wallet()}
   const key = tpCrewTipKey(username, hour)
   const total = await redis.hIncrBy(key, String(n), claim)

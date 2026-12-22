@@ -59,6 +59,8 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   atlas: {priceCents: 0, unlockType: 'achievement'},
   /* the Boardwalk Dash's reward (the Pier Pressure trophy, 'pier-pressure') and Dash's own ride */
   'surf-racer': {priceCents: 0, unlockType: 'achievement'},
+  /* The Flats' Own's reward (Special Delivery) */
+  sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
   /* the Stunt Jump Challenge's reward (the Stunt Jump Master trophy, 'stunt-jump') */
   daredevil: {priceCents: 0, unlockType: 'achievement'},
@@ -256,6 +258,13 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'volcano-day': {bestMax: 1, completeAt: 1},
   /* svl-run1: Silverline run 1, First Bump -- a party box from Sandpiper Bakery to Sandcastle Toys past Silverline's robot (game/index.html SVR). Tips once; The Flats Charging 4 up for lease */
   'svl-run1': {bestMax: 1, completeAt: 1},
+  /* svl-run2..5: Two on One, Ambush, Rush Hour, The Gauntlet (game/index.html SVR_RUNS). Tips once each */
+  'svl-run2': {bestMax: 1, completeAt: 1},
+  'svl-run3': {bestMax: 1, completeAt: 1},
+  'svl-run4': {bestMax: 1, completeAt: 1},
+  'svl-run5': {bestMax: 1, completeAt: 1},
+  /* sterling-joins: Sterling asked onto the Street Crew after Special Delivery (game/index.html STJ); his tips are robot TS_CREW.max + 1's (dbClaimCrewTip) */
+  'sterling-joins': {bestMax: 1, completeAt: 1},
 }
 
 /** missionId -> best count recorded for this player. */
@@ -375,6 +384,11 @@ export const TS_CLAIMABLE_TROPHIES: Record<
   'wheels-up': {
     rewardSkinId: 'just-married',
     check: (_h, _t, missions) => tsMissionComplete(missions, 'the-getaway'),
+  },
+  /* Special Delivery's trophy (The Flats' Own), the same way (the Sterling skin) */
+  'flats-own': {
+    rewardSkinId: 'sterling',
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'special-delivery'),
   },
   /* Number 4 Builds a Winner's trophy (Pit Crew), the same way */
   'pit-crew': {

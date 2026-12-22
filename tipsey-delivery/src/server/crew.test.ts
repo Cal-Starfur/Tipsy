@@ -107,3 +107,18 @@ test('one robot pays at most the hour cap; the next hour pays again', async () =
   )
   assert.equal(h(P).get('walletCents'), String(2 * TS_CREW.hourCapCents + 100))
 })
+
+test("Sterling's tips (robot max + 1) pay once he has joined, crew or none", async () => {
+  h(P).set('walletCents', '0')
+  const n = TS_CREW.max + 1
+  assert.equal((await dbClaimCrewTip('u', n, 100, '2026-12-22T10')).credited, 0)
+  h('tipsy:global:tpmissions:u').set('sterling-joins', '1')
+  assert.equal(
+    (await dbClaimCrewTip('u', n, 100, '2026-12-22T10')).credited,
+    100,
+  )
+  assert.equal(
+    (await dbClaimCrewTip('u', n + 1, 100, '2026-12-22T10')).credited,
+    0,
+  )
+})

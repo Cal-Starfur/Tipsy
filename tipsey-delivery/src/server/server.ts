@@ -680,6 +680,7 @@ const SKIN_LABELS: {[skinId: string]: string} = {
   'porch-pirate': 'Porch Pirate',
   medic: 'Medic',
   neighbourly: 'Neighbourly',
+  sterling: 'Sterling',
 }
 
 /** What the player actually DID to earn each trophy, in words. Keyed by
@@ -706,6 +707,12 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'carousel-lights': 'Carousel Lights',
   'campus-radio': 'Campus Radio',
   'teaching-hospital': 'Teaching Hospital',
+  'svl-run1': 'First Bump',
+  'svl-run2': 'Two on One',
+  'svl-run3': 'Ambush',
+  'svl-run4': 'Rush Hour',
+  'svl-run5': 'The Gauntlet',
+  'sterling-joins': 'Sterling joins the crew',
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {
