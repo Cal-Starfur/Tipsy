@@ -183904,7 +183904,6 @@ function houseCanopy(fn){
       for(let b = C.b1 - 90; b > C.b0; b -= 90) T(C.a0, C.a1, b - 1, b + 1, 0.45, concD); }
     T(M.W.a1, M.W.a1 + DK, M.court.b1, M.W.b1, 0.6, shade(conc, 1.06));                   // the west gallery past the fence
     T(O.door[0], O.door[1], O.sh.b1, -15, 0.8, conc);                                   // ...and its path out to the street
-    T(O.sh.a1, M.rankF.a0, O.sh.b0, -40, 0.8, conc);                                               // ...a walk round its east side, to the street rank
     /* the bays: the street rank (noses to the hedge) and the court rank (noses to the fence) */
     const rank = (bBack, dir, a0, n) => { const bOpen = bBack + dir*M.BD, e1 = a0 + n*M.BW;
       T(a0, e1, bBack - 3, bBack + 3, 0.6, line);
