@@ -228243,7 +228243,7 @@ class WorldScene extends Phaser.Scene {
     if(!this.visWorldPt(ox, oy, 1100, 200)) return;
     const hedge = 0x3f7a4a, hedgeL = 0x4e8d58, hedgeD = 0x356640, path = 0xcfc4a8, pathD = 0xb3a88c, wood = 0xe9e2d0, woodD = 0xb9b09a, green = 0x5f9a4c, greenD = 0x477a3a;
     const kit = g => this.lgKit(g, { x: ox, y: oy });
-    const item = (key, a, b, fn) => vq.push({ depth: ox + a + oy + b, fn: g => this.bcDraw(g, "fl|" + key, ox + a, oy + b, gg => fn(kit(gg))) });
+    const item = (key, a, b, fn) => vq.push({ depth: ox + a + oy + b, fn: g => this.bcDraw(g, "fl|" + key, ox + a, oy + b, gg => fn(Object.assign(kit(gg), { g: gg }))) });
     /* the ground: the ring walk, the four paths, a flagged apron at each arbor */
     vq.push({ depth: ox - 800 + oy - 800 + 2, fn: g => this.bcDraw(g, "fl|ground", ox - 800, oy - 800, gg => {
       const { P, q } = kit(gg), T = (a0, a1, b0, b1, z, c) => q([P(a0, b0, z), P(a1, b0, z), P(a1, b1, z), P(a0, b1, z)], c), r = F.ring;
@@ -228260,30 +228260,41 @@ class WorldScene extends Phaser.Scene {
        its far neighbour, paints over the seam the far one's hedge leaves */
     F.beds.forEach((bd, k) => {
       const t = 7, h = 20, am = Math.round((bd.a0 + bd.a1)/2), bm = Math.round((bd.b0 + bd.b1)/2);
-      const rn = m => ((k*131 + m*53) % 97)/97, nc = Math.max(3, Math.round((bd.a1 - bd.a0 - 2*t)/26)), nr = Math.max(3, Math.round((bd.b1 - bd.b0 - 2*t)/24));
+      const hr = n => { let x = Math.imul((k*7919 + n*104729) ^ 0x5bd1e995, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0)/4294967296; };
+      /* (the bed's mate and the kinds' heights and colours, the game's palette) */
+      const MATE = { tulip: 'daisy', daisy: 'cosmos', lavender: 'rose', rose: 'lavender', marigold: 'zinnia', delphinium: 'poppy', zinnia: 'marigold', poppy: 'cosmos', sweetpea: 'daisy' };
+      const HT = { tulip: 30, daisy: 18, lavender: 28, rose: 30, marigold: 13, delphinium: 70, zinnia: 32, poppy: 36, sweetpea: 54, cosmos: 46 };
+      const PAL = { tulip: [0xe2483d, 0xf2c82a, 0xf2b8c6, 0xc86ad8, 0xf4f0e6], daisy: [0xf8f6ee], lavender: [0x8f6bd0, 0xa88de0], rose: [0xd94a5a, 0xf08aa0, 0xf6f0e4],
+        marigold: [0xf0902a, 0xf2c82a, 0xe8742a], delphinium: [0x4a6fd0, 0x6a8ae0, 0x8f6bd0, 0xf4f0e6], zinnia: [0xe2486a, 0xf2b8c6, 0xf2c82a, 0xf08a3a, 0xd84a8a],
+        poppy: [0xe2332a, 0xe2332a, 0xf08a3a], sweetpea: [0xf2b8c6, 0xc8a8e8, 0xf6f0e4, 0xe88aa8], cosmos: [0xf08ab0, 0xf6f0e8, 0xd8508a] };
+      const mate = MATE[bd.kind] || 'daisy', tallA = HT[bd.kind] >= HT[mate];
+      const ia0 = bd.a0 + t + 5, ia1 = bd.a1 - t - 5, ib0 = bd.b0 + t + 5, ib1 = bd.b1 - t - 5;
+      const nc = Math.max(3, Math.round((ia1 - ia0)/11)), nr = Math.max(3, Math.round((ib1 - ib0)/12)), plants = [];
+      const rose2 = PAL.rose[Math.floor(hr(1)*3)], dph = Math.floor(hr(2)*5);
+      for(let r = 0; r < nr; r++) for(let c = 0; c < nc; c++){
+        const n = r*31 + c, u = hr(n + 7);
+        const a = ia0 + (ia1 - ia0)*(c + 0.5)/nc + (hr(n + 101) - 0.5)*7, b = ib0 + (ib1 - ib0)*(r + 0.5)/nr + (hr(n + 211) - 0.5)*6;
+        const back = r + 0.5 < nr*0.5 + Math.sin(c*0.9 + k*1.7)*0.9, kind = back === tallA ? bd.kind : mate, P0 = PAL[kind];
+        const blk = Math.floor(c/2) + Math.floor(r/3)*2 + dph;
+        const col = kind === 'tulip' || kind === 'delphinium' ? P0[blk % P0.length] : kind === 'rose' ? (hr(n + 5) < 0.7 ? rose2 : P0[(c + r) % 3]) : P0[Math.floor(hr(n + 3)*P0.length)];
+        plants.push({ a, b, kind, h: HT[kind]*(0.82 + hr(n + 17)*0.36), c: col, u, dk: (a - (bd.a0 + bd.a1)/2) - (b - (bd.b0 + bd.b1)/2) > (bd.a1 - bd.a0)*0.25 });
+      }
       for(const [qa0, qa1] of [[bd.a0, am], [am, bd.a1]]) for(const [qb0, qb1] of [[bd.b0, bm], [bm, bd.b1]])
-        item("bed" + k + "_" + qa0 + "_" + qb0, (qa0 + qa1)/2, (qb0 + qb1)/2, ({ P, q, sh, box, post }) => {
+        item("bed" + k + "_" + qa0 + "_" + qb0, (qa0 + qa1)/2, (qb0 + qb1)/2, ({ g, P, q, sh, box, post }) => {
           /* (a box cut to this quarter: null where it misses it) */
-          const cut = (a0, a1, b0, b1) => { const A0 = Math.max(a0, qa0), A1 = Math.min(a1, qa1), B0 = Math.max(b0, qb0), B1 = Math.min(b1, qb1); return (A1 > A0 && B1 > B0) ? [A0, A1, B0, B1] : null; };
+          /* (reaching 1.5 back over its far neighbour, keyed before it: their seam showed the ground through -- #10) */
+          const ea = qa0 > bd.a0 ? 1.5 : 0, eb = qb0 > bd.b0 ? 1.5 : 0;
+          const cut = (a0, a1, b0, b1) => { const A0 = Math.max(a0, qa0 - ea), A1 = Math.min(a1, qa1), B0 = Math.max(b0, qb0 - eb), B1 = Math.min(b1, qb1); return (A1 > A0 && B1 > B0) ? [A0, A1, B0, B1] : null; };
           const hedgeBox = (a0, a1, b0, b1) => { const c = cut(a0, a1, b0, b1); if(c) box(c[0], c[1], c[2], c[3], 0, h, sh(hedgeL, 1.26), hedgeD, hedgeL); };
           hedgeBox(bd.a0, bd.a1, bd.b0, bd.b0 + t); hedgeBox(bd.a0, bd.a0 + t, bd.b0, bd.b1);
           { const c = cut(bd.a0 + t, bd.a1 - t, bd.b0 + t, bd.b1 - t); if(c) q([P(c[0], c[2], 0.8), P(c[1], c[2], 0.8), P(c[1], c[3], 0.8), P(c[0], c[3], 0.8)], 0x4a3524); }
-          for(let r = 0; r < nr; r++) for(let c = 0; c < nc; c++){
-            const a = bd.a0 + t + (bd.a1 - bd.a0 - 2*t)*(c + 0.5)/nc + (rn(r*7 + c) - 0.5)*6, b = bd.b0 + t + (bd.b1 - bd.b0 - 2*t)*(r + 0.5)/nr + (rn(c*5 + r) - 0.5)*6, w = 0.85 + rn(r*9 + c)*0.3;
-            if(a < qa0 || a >= qa1 || b < qb0 || b >= qb1) continue;
-            const pick = (arr, m) => arr[Math.floor(rn(m)*arr.length)];
-            switch(bd.kind){
-              case 'tulip': post(a, b, 1.4, 0, 30, greenD); post(a, b, 5*w, 30, 40, pick([0xe2483d, 0xf2c82a, 0xf2b8c6, 0xc86ad8], r*3 + c)); break;
-              case 'daisy': post(a, b, 1.4, 0, 22, greenD); post(a, b, 7*w, 22, 25, 0xf6f2e4); post(a, b, 3, 25, 28, 0xf2c82a); break;
-              case 'lavender': post(a, b, 5*w, 0, 14, greenD); post(a, b, 2.6, 14, 38, 0x8f6bd0); post(a, b, 3.2, 28, 40, 0xa88de0); break;
-              case 'rose': post(a, b, 9*w, 0, 24, 0x3f7a3a); post(a + 3, b - 2, 4, 22, 30, pick([0xd94a5a, 0xf08aa0, 0xf6f0e4], r + c)); post(a - 3, b + 3, 3.4, 18, 25, 0xe2483d); break;
-              case 'marigold': post(a, b, 7*w, 0, 12, greenD); post(a, b, 7*w, 12, 22, 0xf0902a); post(a, b, 4, 22, 25, 0xf2c82a); break;
-              case 'delphinium': post(a, b, 1.8, 0, 62 + rn(c)*12, greenD); post(a, b, 4.6, 34, 72 + rn(c)*12, pick([0x4a6fd0, 0x6a8ae0, 0x8f6bd0], c)); break;
-              case 'zinnia': post(a, b, 1.4, 0, 28, greenD); post(a, b, 6.5*w, 28, 34, pick([0xe2486a, 0xf2b8c6, 0xf2c82a, 0xf08a3a], r*2 + c)); break;
-              case 'poppy': post(a, b, 1.2, 0, 34, greenD); post(a, b, 6*w, 34, 38, 0xe2332a); post(a, b, 2, 38, 39, 0x1a1a1e); break;
-              default: post(a, b, 1.4, 0, 26, greenD); post(a, b, 4.6*w, 26, 34, pick([0xf2b8c6, 0xf6f0e4, 0xc8a8e8], r + 2*c));
-            }
-          }
+          /* THE PLANTING (#10 art pass, Sir 2026-12-22): two kinds a bed -- the taller at its back, the other in front, the line between
+             them drifting -- in rows about 12 apart, jittered, each plant its own height and colour off its seed; real flowers (flPlant:
+             leaves, stems, heads), the plants in this quarter painted far to near */
+          const pl = [];
+          for(const p of plants){ if(p.a < qa0 || p.a >= qa1 || p.b < qb0 || p.b >= qb1) continue; pl.push(p); }
+          pl.sort((x, y) => (x.a + x.b) - (y.a + y.b));
+          for(const p of pl) this.flPlant(g, P, p.a, p.b, 0.8, p.kind, p.h, p.c, p.dk, p.u);
           hedgeBox(bd.a0, bd.a1, bd.b1 - t, bd.b1); hedgeBox(bd.a1 - t, bd.a1, bd.b0, bd.b1);
         });
     });
@@ -228304,6 +228315,97 @@ class WorldScene extends Phaser.Scene {
           for(let i = -3; i <= 3; i++){ const o = i*17; if(o < s0 || o >= s1) continue; post(ab ? a + o : a, ab ? b : b + o, 6, 120 + (i & 1)*6, 142, [0x5f9a4c, 0xe2486a, 0x6fa85a][(i + 3) % 3]); }
         });
     });
+  }
+  /* #10 art pass (Sir, 2026-12-22: "do an art pass on the ferris field gardens flowers they could use an upgrade") -- A GARDEN FLOWER for
+     the flower garden's beds (queueFlowers), off the park beds' planting (drawParkBed / drawParkBedSp: a clump's foliage in shade then its
+     lit side, the rosette head, the bulb scheme's tulip cup, the rose scheme's bush, the spire): stood at a, b on the soil at z0, its parts
+     back to front -- leaves at its foot, stem, then its head or heads; lit left, a shade darker on the bed's right (dk, SP13). kind: tulip,
+     daisy, lavender, rose, marigold, delphinium, zinnia, poppy, sweetpea, cosmos; h its height, c its colour, u a seeded 0..1 for its
+     own jitter. Drawn into a cached piece (bcDraw): never per frame. In the library: docs/kits/library.md, park planting. */
+  flPlant(g, P, a, b, z0, kind, h, c, dk, u){
+    const K = this.K, sh = parkPlantShade, mix = parkPlantMix, ux = (n) => { const v = Math.sin((u*977 + n*131.7)*12.9898)*43758.5453; return v - Math.floor(v); };
+    const B = P(a, b, z0);
+    const fol = (z, rad, col, own) => { const s = P(a, b, z0 + z), R = rad*K;
+      if(own){ g.fillStyle(sh(col, dk ? 0.56 : 0.68), 1); g.fillCircle(s.x, s.y, R); }
+      g.fillStyle(sh(col, dk ? 0.84 : 1), 1); g.fillCircle(s.x - R*0.22, s.y - R*0.26, R*0.76); return s; };
+    const head = (sx, sy, rad, col, lead) => { const r = rad*K*1.5, w = r*1.08; g.fillStyle(dk ? sh(col, 0.8) : lead ? mix(col, 0xffffff, 0.3) : col, 1);
+      g.fillTriangle(sx - w, sy, sx, sy - r, sx + w, sy); g.fillTriangle(sx - w, sy, sx + w, sy, sx, sy + r*0.8); };
+    const stem = (x0, y0, x1, y1, w, col) => { g.lineStyle(Math.max(1, w*K), col || (dk ? 0x3c6630 : 0x4a7a3a), 1); g.lineBetween(x0, y0, x1, y1); };
+    /* a leaf as a lens from its base to its tip, its left half lit and its right in shade (the tropical scheme's) */
+    const leaf = (bx, by, tx, ty, w, col) => { const mx = bx + (tx - bx)*0.45, my = by + (ty - by)*0.45, l = Math.hypot(tx - bx, ty - by) || 1, nx = -(ty - by)/l*w, ny = (tx - bx)/l*w;
+      const A = { x: mx - Math.abs(nx), y: my - (nx < 0 ? -ny : ny) }, C = { x: mx + Math.abs(nx), y: my + (nx < 0 ? -ny : ny) };
+      g.fillStyle(sh(col, dk ? 0.62 : 0.8), 1); g.fillTriangle(bx, by, C.x, C.y, tx, ty);
+      g.fillStyle(sh(col, dk ? 0.8 : 1.1), 1); g.fillTriangle(bx, by, A.x, A.y, tx, ty); };
+    /* an open flower seen from above and the side: a flat disc of petals, its near rim a shade darker, a centre */
+    const disc = (sx, sy, rad, col, mid) => { const R = rad*K*1.35;
+      g.fillStyle(sh(col, dk ? 0.62 : 0.78), 1); g.fillEllipse(sx, sy + R*0.18, R*2.1, R*1.05, 12);
+      g.fillStyle(dk ? sh(col, 0.86) : col, 1); g.fillEllipse(sx, sy, R*2, R*0.95, 12);
+      if(!dk){ g.fillStyle(mix(col, 0xffffff, 0.35), 1); g.fillEllipse(sx - R*0.35, sy - R*0.12, R*0.9, R*0.4, 8); }
+      if(mid != null){ g.fillStyle(mid, 1); g.fillCircle(sx, sy, Math.max(0.8, R*0.32)); } };
+    /* (a stemmed kind stands in a low leafy clump of its own: the bed reads planted, not bare soil between stalks) */
+    if(kind === 'tulip' || kind === 'zinnia' || kind === 'poppy' || kind === 'cosmos' || kind === 'sweetpea') fol(2.5, 4.6 + u*1.2, kind === 'poppy' ? 0x6f9462 : 0x548a44, true);
+    const T = (z, dx) => { const t = P(a, b, z0 + z); return { x: t.x + (dx || 0)*K, y: t.y }; };
+    switch(kind){
+      case 'tulip': {   // two strap leaves, the stem, the cup (the bulb scheme's)
+        const t = T(h, (ux(1) - 0.5)*3), lc = 0x5a8c44;
+        leaf(B.x, B.y, B.x - 4*K, B.y - 10*K, 1.6*K, lc); leaf(B.x, B.y, B.x + 3.5*K, B.y - 9*K, 1.5*K, lc);
+        stem(B.x, B.y, t.x, t.y, 1);
+        const w = 3.4*K, hh = 5.8*K; g.fillStyle(sh(c, dk ? 0.66 : 0.84), 1); g.fillRect(t.x - w, t.y - hh, w*2, hh); g.fillTriangle(t.x - w, t.y, t.x + w, t.y, t.x, t.y + w);
+        g.fillStyle(dk ? sh(c, 0.86) : mix(c, 0xffffff, 0.25), 1); g.fillRect(t.x - w, t.y - hh, w*0.9, hh);
+        g.fillStyle(sh(c, 0.6), 1); g.fillTriangle(t.x - w*0.3, t.y - hh, t.x + w*0.3, t.y - hh, t.x, t.y - hh*0.6);
+        break; }
+      case 'daisy': {   // a low clump, white rayed heads on short stems, a gold eye
+        const s = fol(4, 5.2, 0x5a8a48, true);
+        for(let k = 0; k < 3; k++){ const hx = s.x + (ux(k + 2) - 0.5)*9*K, t = T(h*(0.75 + ux(k + 5)*0.25)); stem(s.x + (hx - s.x)*0.3, s.y, hx, t.y, 0.8); disc(hx, t.y, 3, 0xf8f6ee, 0xe8b830); }
+        break; }
+      case 'marigold': {   // a dense low mound, ruffled heads, a darker heart
+        const s = fol(4, 6.4, 0x4f7f40, true);
+        for(let k = 0; k < 4; k++){ const hx = s.x + (ux(k + 2) - 0.5)*10*K, hy = s.y - (2 + ux(k + 6)*(h - 6))*K; head(hx, hy, 2.9 + ux(k)*0.6, c, k === 0); g.fillStyle(sh(c, 0.62), 1); g.fillRect(hx - 0.7*K, hy - 0.9*K, 1.4*K, 1.4*K); }
+        break; }
+      case 'lavender': {   // a grey-green cushion, fine stems fanned out of it, a purple spike on each
+        const s = fol(5, 6.6, 0x7e9c78, true);
+        for(let k = 0; k < 6; k++){ const ang = (k - 2.5)*0.22 + (ux(k) - 0.5)*0.12, hh = h*(0.8 + ux(k + 3)*0.2), tx = s.x + Math.sin(ang)*hh*0.5*K, ty = s.y - hh*Math.cos(ang)*K;
+          stem(s.x + Math.sin(ang)*3*K, s.y, tx, ty, 0.7, dk ? 0x5e7a5a : 0x7a9474);
+          for(let z = 0; z < 9; z += 2.2){ const f = z/9; head(s.x + (tx - s.x)*(1 - f*0.12), ty + z*K*0.9, 1.9 - f*0.5, c, f < 0.3); } }
+        break; }
+      case 'rose': {   // a bush: its mass in shade, its lit cap, roses with a dark heart (the rose scheme's)
+        const s = fol(h*0.55, 8.6, 0x3f6a36, true); g.fillStyle(sh(0x3f6a36, dk ? 1.0 : 1.2), 1); g.fillCircle(s.x - 3.4*K, s.y - 3.6*K, 2.8*K);
+        for(let k = 0; k < 5; k++){ const rx = s.x + (ux(k) - 0.55)*11*K, ry = s.y - (ux(k + 7)*0.9 + 0.05)*8*K, R = 4.3*K;
+          g.fillStyle(dk && k > 1 ? sh(c, 0.7) : c, 1); g.fillTriangle(rx - R, ry, rx, ry - R, rx + R, ry); g.fillTriangle(rx - R, ry, rx + R, ry, rx, ry + R*0.8);
+          if(!dk){ g.fillStyle(mix(c, 0xffffff, 0.3), 1); g.fillTriangle(rx - R, ry, rx - R*0.2, ry - R*0.8, rx - R*0.1, ry); }
+          g.fillStyle(sh(c, 0.55), 1); g.fillRect(rx - R*0.22, ry - R*0.3, R*0.42, R*0.42); }
+        break; }
+      case 'delphinium': {   // a leafy foot, a tall spire of florets, smaller to its tip
+        const s = fol(5, 6, 0x4f7f45, true), t = T(h, (ux(1) - 0.5)*2);
+        stem(s.x, s.y, t.x, t.y, 1.2);
+        for(let z = h*0.42; z < h; z += 4.4){ const p = T(z, Math.sin(z*1.3)*0.7), f = (z - h*0.42)/(h*0.58); head(p.x + (t.x - s.x)*f*0.1, p.y, 3.5 - f*1.6, c, f > 0.55); }
+        break; }
+      case 'zinnia': {   // paired leaves up a stiff stem, a flat head of one bright colour, a dark gold eye
+        const t = T(h, (ux(1) - 0.5)*3), lc = 0x558845;
+        stem(B.x, B.y, t.x, t.y, 1.1);
+        for(const f of [0.3, 0.6]){ const mx = B.x + (t.x - B.x)*f, my = B.y + (t.y - B.y)*f; leaf(mx, my, mx - 5*K, my - 2*K, 1.4*K, lc); leaf(mx, my, mx + 5*K, my - 2.4*K, 1.4*K, lc); }
+        disc(t.x, t.y, 3.6, c, 0xb07a20);
+        break; }
+      case 'poppy': {   // a rosette of grey-green leaves, a fine wavering stem, a red cup with a black heart; now and then a nodding bud
+        for(let k = 0; k < 3; k++){ const ang = -Math.PI*0.85 + k*0.85; leaf(B.x, B.y, B.x + Math.cos(ang)*6*K, B.y + Math.sin(ang)*3*K - 2*K, 1.3*K, 0x7a9a6a); }
+        const m = T(h*0.5, (ux(1) - 0.5)*3), t = T(h, (ux(2) - 0.5)*5); stem(B.x, B.y, m.x, m.y, 0.8); stem(m.x, m.y, t.x, t.y, 0.8);
+        if(ux(3) < 0.2){ g.fillStyle(dk ? 0x4a6a3a : 0x6a8f52, 1); g.fillEllipse(t.x + 1.2*K, t.y + 1.6*K, 2.4*K, 3.4*K, 8); break; }
+        const R = 4.6*K; g.fillStyle(sh(c, dk ? 0.62 : 0.8), 1); g.fillTriangle(t.x - R*1.1, t.y - R*0.6, t.x + R*1.1, t.y - R*0.6, t.x, t.y + R*0.7);
+        g.fillStyle(dk ? sh(c, 0.85) : c, 1); g.fillEllipse(t.x, t.y - R*0.6, R*2.2, R*0.9, 10);
+        g.fillStyle(0x1e1a1c, 1); g.fillCircle(t.x, t.y - R*0.6, R*0.3);
+        break; }
+      case 'cosmos': {   // fine branching stems, feathery leaves, open flat flowers nodding at different heights
+        for(let k = 0; k < 3; k++){ const hh = h*(0.7 + ux(k + 1)*0.3), t = T(hh, (k - 1)*5 + (ux(k + 4) - 0.5)*4);
+          stem(B.x, B.y, t.x, t.y, 0.7); const mx = B.x + (t.x - B.x)*0.5, my = B.y + (t.y - B.y)*0.5;
+          stem(mx, my, mx + (k - 1 || 1)*4*K, my - 3*K, 0.6, dk ? 0x4a7a3a : 0x6a9a4a);
+          disc(t.x, t.y, 3.4, k === 1 ? mix(c, 0xffffff, 0.15) : c, 0xe8b830); }
+        break; }
+      case 'sweetpea': {   // a cane, the vine wound up it, pea flowers in pairs of pastel petals up its top half
+        const t = T(h); g.lineStyle(Math.max(1, 1.1*K), 0x9a7a52, 1); g.lineBetween(B.x, B.y, t.x, t.y);
+        for(let z = 4; z < h; z += 6){ const p = T(z, (Math.floor(z/6) % 2 ? 2 : -2)); leaf(p.x, p.y, p.x + (Math.floor(z/6) % 2 ? 4 : -4)*K, p.y - 2*K, 1.4*K, 0x5f9a4c); }
+        for(let z = h*0.45; z < h; z += 5){ const sd = Math.floor(z/5) % 2 ? 1 : -1, p = T(z, sd*2.6); head(p.x, p.y, 2.2, c, sd < 0); g.fillStyle(sh(c, 0.75), 1); g.fillCircle(p.x + sd*1.2*K, p.y + 0.8*K, 1.1*K); }
+        break; }
+    }
   }
   /* #10 (audit 2026-12-22, Ferris Field gardens) -- A GARDEN PIECE IN CELLS. Keyed at its middle a and its south edge b, a raised bed (the
      sunflowers) or the shed painted over him stood in front of its west half; a fence run 180 long, or a row of sunflowers 380 long, keyed at
