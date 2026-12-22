@@ -229067,9 +229067,9 @@ class WorldScene extends Phaser.Scene {
       if(f.kind === 'lamp'){
         if(!this.visProp('lamp', x, y)) continue;
         const ld = { lampSeed: f.seed, armSign: -1, mal: f.mal };          // (fdir 1: +b toward the road, the arm reaching in over the walk)
-        /* (by day a still piece, cached as the harbor's and the mirador's are; at night live, for its own flicker and glow) */
-        vq.push({ depth: x + y, fn: (g, t) => isNightNow() ? this.drawProp(g, 'lamp', x, y, t, 1, 0, null, null, ld)
-                                               : this.bcDraw(g, "hb|seam|lamp|" + x + "," + y, x, y, gg => this.drawProp(gg, 'lamp', x, y, 0, 1, 0, null, null, ld)) });
+        /* (a still piece, cached as the harbor's and the mirador's are, its light live over it; a broken one at night live, for its flicker) */
+        vq.push({ depth: x + y, fn: (g, t) => ld.mal && isNightNow() ? this.drawProp(g, 'lamp', x, y, t, 1, 0, null, null, ld)
+                                               : this.lampCachedLit(g, "hb|seam|lamp|" + x + "," + y, x, y, t, 1, ld) });
       } else if(f.kind === 'palm' || f.kind === 'palmDwarf'){
         if(!this.visProp(f.kind, x, y)) continue;
         /* its grate (PALM_WELL), flat: keyed at its far corner so nothing standing on the walk is under it */
@@ -229256,7 +229256,8 @@ class WorldScene extends Phaser.Scene {
     for(const pr of hg.props){
       if(!near(pr.x, pr.y)) continue;
       const x = pr.x, y = pr.y;
-      if(pr.kind === 'lamp') vq.push({ depth: x + y, fn: (g, t2) => this.bcDraw(g, "hb|lamp|" + x + "," + y, x, y, gg => drawPierLamp(this, gg, frameAt(x, y), t2, {})) });
+      if(pr.kind === 'lamp'){ vq.push({ depth: x + y, fn: (g, t2) => this.bcDraw(g, "hb|lamp|" + x + "," + y, x, y, gg => drawPierLamp(this, gg, frameAt(x, y), t2, {})) });
+        if(nightLevel() > 0.02 && this.visProp('lamp', x, y)){ vq.push({ depth: x + y - 1, fn: () => pierLampLight(this, x, y, 'pool') }); vq.push({ depth: x + y + 2, fn: () => pierLampLight(this, x, y, 'globe') }); } }
       else if(pr.kind === 'bollard') vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hb|bollard|" + x + "," + y, x, y, gg => {
         post(gg, x, y, 34, 6, 12, 0x3b3f45, 0x2b2f36, 0x24272c);
         post(gg, x, y, 40, 30, 17, 0x3b3f45, 0x2b2f36, 0x24272c); }) });
@@ -232485,6 +232486,7 @@ class WorldScene extends Phaser.Scene {
           for(const L of _pf.lamps){
             const x = L.x, y = L.y;
             Q(x + y, (g, t2) => this.bcDraw(g, "pier|lamp|" + Math.round(x) + "," + Math.round(y), x, y, gg => drawPierLamp(this, gg, frameAt(x, y), t2, {})));
+            if(nightLevel() > 0.02 && this.visProp('lamp', x, y)){ Q(x + y - 1, () => pierLampLight(this, x, y, 'pool')); Q(x + y + 2, () => pierLampLight(this, x, y, 'globe')); }
           }
           for(const Bh of _pf.benches){
             const x = Bh.x, y = Bh.y, fc = Bh.facing;
@@ -241236,6 +241238,7 @@ class WorldScene extends Phaser.Scene {
                     const lg = this.propLayer(g, ltx, lty);
                     const dk = ct === "hydrant" && cp.burst ? "hydrantBody" : ct;
                     if(!pristine || this.xrayPropCut(ct, cx, cy) > 0) return this.drawProp(lg, dk, cx, cy, tt, cf, 0, null, null, cobj);
+                    if(ct === "lamp") return this.lampCachedLit(lg, "cf|" + cp.key, cx, cy, tt, cf, cobj);
                     this.bcDraw(lg, "cf|" + cp.key + (cp.phi ? "|" + Math.round(cp.phi*100) : "") + (dk !== ct ? "|b" : ""), cx, cy, gg => this.drawProp(gg, dk, cx, cy, 0, cf, 0, null, null, cobj));
                   } });
       }
@@ -241850,6 +241853,18 @@ class WorldScene extends Phaser.Scene {
     finally { this._personKick = 0; }
   }
 
+  /* A STILL STREET LAMP: its pole, arm and head an image (bcDraw, keyed by the lamp and -- bcDraw's own -- night or day), painted
+     with its light left out; then, from dusk, its light alone drawn live over it (the pool and cone in the world's order, the bloom
+     on gGlow, as drawLampHull draws them for a live lamp). The caller has culled it to the screen */
+  lampCachedLit(g, key, x, y, t, f, data){
+    this._lampGlowOff = true;
+    try { this.bcDraw(g, key, x, y, gg => this.drawProp(gg, "lamp", x, y, 0, f, 0, null, null, data)); }
+    finally { this._lampGlowOff = false; }
+    if(nightLevel() <= 0.02) return;
+    this._lampGlowOnly = true;
+    try { this.drawProp(g, "lamp", x, y, t, f, 0, null, null, data); }
+    finally { this._lampGlowOnly = false; }
+  }
   /* STREETLAMP (lamp lab v2, style ARM): cast base + slender pole in
      3 segments (a broken lamp's lean reads as progressive shear, not
      a parallelogram) + gooseneck arm reaching the road side (+b) +
@@ -241957,8 +241972,13 @@ class WorldScene extends Phaser.Scene {
       solid([plan(hBot, 0.8, 0.22), plan(bowlZ, 0.5, 0.62)], lit ? 0xfff3d6 : SH.glassL, lit ? 0xffd890 : SH.glassD, lit ? 0xffe9c0 : L.glassDay, false);
       solid([headRim, plan(hBelt, 1), plan(hTop, 0.6)], SH.headL, L.headDk, SH.headT);
     };
-    if(toEye){ pole(); arm(); head(); } else { head(); arm(); pole(); }
-    if(isNightNow()){
+    /* THE POLE CACHED, THE LIGHT LIVE (Sir, 2026-12-22: the Flats' lamps gave no light at night): a still lamp is an image (the
+       frontage pass, cf|...), and its glow went into the paint -- the image has no gGlow and no world segments, so the light was
+       lost and never drawn again. The cached call sets _lampGlowOff round its paint and queues the light on its own (_lampGlowOnly):
+       the pole, arm and head skipped, only the glow drawn, live, each frame the lamp is on screen */
+    if(!this._lampGlowOnly){ if(toEye){ pole(); arm(); head(); } else { head(); arm(); pole(); } }
+    const nlv = this._lampGlowOff || this._bcPainting ? 0 : nightLevel();   // (never into an image: a paint has no light layers)
+    if(nlv > 0.02){
       /* A HIDDEN LAMP'S LIGHT IS A GHOST TOO (Sir, on-device at the
          Seabreeze Ballroom, 2026-09-29: "the light from the street lamp
          ... isnt xray its regular"). gGlow composites above the whole
@@ -241966,7 +241986,8 @@ class WorldScene extends Phaser.Scene {
          to a ghost and its cone and pool still painted over the roof at
          full strength. drawProp has already decided this lamp is behind
          a building (_xrayInProp) -- the light takes the ghost's alpha. */
-      const lit = (hz.mal ? flickerAt(hz.lampSeed, t) : 1) * (this._xrayInProp ? XRAY.propMax : 1);
+      /* (fading with the dusk, as the shops' and the landmarks' lights do: the light is nightLevel's share, whole by full night) */
+      const lit = (hz.mal ? flickerAt(hz.lampSeed, t) : 1) * (this._xrayInProp ? XRAY.propMax : 1) * Math.min(1, nlv*1.25);
       if(lit > 0){
         /* REVERTED to unconditional gGlow (2026-08-14). The version in
             between picked the layer from (g === this.gFront), i.e. from the
@@ -285454,7 +285475,7 @@ const RH = {
   glass: 0x2f6f9e, glassHi: 0x74b9dd,
   rail: 0x5fa39f, railDk: 0x3a7370,
   lamp: 0xf6f2df, lampDk: 0xd9d3bd,
-  globe: 0xfffdf0, globeGlow: 0xffe9a8,
+  globe: 0xfffdf0, globeGlow: 0xffe9a8, globeDay: 0xd8d4c8,   // (globeDay: the globe unlit, milk glass in the daylight)
   /* sampled from the pier-bench reference, 2026-08-14 */
   bench: 0x96645e, benchDk: 0x764e4c, benchLt: 0xb57a73,
   gullBody: 0xf7f6f2, gullMantle: 0xb9c2c8, gullTip: 0x33383d,
@@ -285894,6 +285915,27 @@ function deckRailArc(scn, g, W, A, o) {
    posts are cream, not white, and the globe reads warm even by day.
    ======================================================================= */
 
+/* A PIER LAMP'S LIGHT (the column lamps on Pelican Harbor's quay and plaza, and the pier's): from dusk, a live item over its cached
+   post, in the world's order -- a pool on the deck and a glow round the globe, the lamp kit's (landmarkLampGlow), fading with the
+   night as the street lamps' do. Its caller has culled the lamp to the view */
+/* (part 'pool': the light on the deck, queued just before the post so the post stands in it, not washed by it; 'globe': the glow
+   round the globe, just after it) */
+function pierLampLight(scn, x, y, part) {
+  const nl = nightLevel();
+  if (nl <= 0.02 || !RH_D.lampGlow) return;
+  const K = scn.K, col = RH.globeGlow, r = 150;
+  scn.glowInWorld((gg, fill) => {
+    if (part === 'pool') {
+      const p = scn.W(x, y, 0);
+      for (const [k, a] of [[1, 0.07], [0.62, 0.09], [0.3, 0.12]]) { fill(gg, col, a * nl); gg.fillEllipse(p.x, p.y, 2.83 * r * k * K, 1.41 * r * k * K); }
+      return;
+    }
+    const c = scn.W(x, y, RH_D.lampH * 0.945);
+    fill(gg, col, 0.14 * nl); gg.fillCircle(c.x, c.y, 44 * K);
+    fill(gg, col, 0.24 * nl); gg.fillCircle(c.x, c.y, 28 * K);
+    fill(gg, 0xfff4da, 0.45 * nl); gg.fillCircle(c.x, c.y, 15 * K);
+  });
+}
 function drawPierLamp(scn, g, W, t, o) {
   const d = Object.assign({}, RH_D, o || {});
   const H = d.lampH, K = scn.K;
@@ -285940,15 +285982,11 @@ function drawPierLamp(scn, g, W, t, o) {
   col(19, H * 0.84, H * 0.90, RH.lamp, RH.lampDk);
   const globeZ = H * 0.945;
   col(9, H * 0.90, globeZ, RH.lamp, RH.lampDk);
-  /* the globe, plus a soft halo so it reads as a light source */
+  /* the globe: lit at night, milk glass by day. ITS LIGHT IS NOT IN HERE (Sir, 2026-12-22: Pelican Harbor's lamp glowed by day and
+     not at night): the halo was painted into the lamp, which is a cached image -- so it showed by day and sank under the night's
+     tint. The light is pierLampLight's, live over the image from dusk (bcDraw keys night and day, so the globe's tone follows) */
   const gp = W(0, 0, globeZ);
-  if (d.lampGlow) {
-    g.fillStyle(RH.globeGlow, 0.16);
-    g.fillCircle(gp.x, gp.y, 44 * K);
-    g.fillStyle(RH.globeGlow, 0.22);
-    g.fillCircle(gp.x, gp.y, 28 * K);
-  }
-  g.fillStyle(RH.globe, 1);
+  g.fillStyle(isNightNow() ? RH.globe : RH.globeDay, 1);
   g.fillCircle(gp.x, gp.y, 17 * K);
   g.fillStyle(0xffffff, 0.85);
   g.fillCircle(gp.x - 5 * K, gp.y - 6 * K, 6 * K);
