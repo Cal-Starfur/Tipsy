@@ -11250,6 +11250,7 @@ function owStep(scene, dt){
   const _full = blockAt(ow.px + stepX, ow.py + stepY, _ox, _oy);
   /* the harbor's edge is a kerb at a crawl, and over the side at speed */
   if(_full === OW_CURB_BLOCK && !FP.fly && !SAIL) owSplashCheck(scene, ow, D);
+  if(!FP.fly && !SAIL && !ow.splash && typeof motelPoolCheck === "function") motelPoolCheck(scene, ow, D);   // (Sun Deck Motor Lodge's pool: too close and he is in it)
   if(!_full){
     ow.px += stepX; ow.py += stepY;
   } else if(_full === OW_CURB_BLOCK && typeof csGlance === "function" && csGlance(ow, stepX, stepY, blockAt, _pR)){
@@ -182758,6 +182759,24 @@ function houseCanopy(fn){
       if(!last) box(a0 - e0, a1 + e1, M.N.b1 - 8, M.N.b1 + 2, RZ, PZ, shade(trim, 1.2), trim, trimD);
       if(state.roof && first) for(const [ra, rb] of [[200, -1520], [380, -1480]]) box(ra - 26, ra + 26, rb - 18, rb + 18, RZ, RZ + 22, shade(roofc, 1.3), shade(roofc, 1.08), shade(roofc, 0.9));
       if(state.roof && !first && !last) box(760 - 26, 760 + 26, -1520 - 18, -1520 + 18, RZ, RZ + 22, shade(roofc, 1.3), shade(roofc, 1.08), shade(roofc, 0.9));
+      /* THE BREEZE BLOCK on its east end (Sir, 2026-12-22, the motel's pass): a turquoise panel of pierced blocks, each a square
+         with its round hole, the end wall's cream showing round it */
+      if(last && (P(1, 0, 0).y - P(0, 0, 0).y) > 0){ const ea = a1 + 0.4, B0 = M.N.b0 + 30, B1 = M.N.b1 - 30, Z0 = 26, Z1 = RZ - 26, cs = 22;
+        S(ea, B0 - 6, B1 + 6, Z0 - 6, Z1 + 6, shade(wallS, 0.9));
+        for(let bb = B0; bb < B1 - 1; bb += cs) for(let zz = Z0; zz < Z1 - 1; zz += cs){
+          S(ea + 0.2, bb + 1, bb + cs - 1, zz + 1, zz + cs - 1, trim);
+          const pts = []; for(let i = 0; i < 10; i++){ const q = i/10*Math.PI*2; pts.push(P(ea + 0.4, bb + cs/2 + Math.cos(q)*7, zz + cs/2 + Math.sin(q)*7)); }
+          poly(pts, trimD); } }
+      /* THE ROOF LETTERS (the motel's pass): SUN DECK in boxed letters on the north wing's roof, behind the parapet, facing the court
+         and the street -- each a can in the doors' colours, its letter white on its face, two legs behind it down to the roof and the
+         catwalk rail between them; SUN over this middle tile, DECK over the east one (no letter across a tile's seam) */
+      if(state.roof){ const LB = M.N.b1 - 40, LZ0 = PZ + 8, LZ1 = PZ + 82, LW = 62, LG = 14;
+        const word = !first && !last ? ['SUN', 650] : last ? ['DECK', 1010] : null;
+        if(word) [...word[0]].forEach((ch, i) => { const la0 = word[1] + i*(LW + LG), la1 = la0 + LW, ac = (la0 + la1)/2, col = DOORC[(i + (last ? 1 : 0)) % 3];
+          for(const d of [-20, 20]) tube(ac + d, LB - 14, RZ, ac + d, LB - 14, LZ1 - 10, 2.2, '#9aa0a2');           // its legs, behind
+          tube(la0 - LG/2, LB - 14, LZ0 + 24, la1 + LG/2, LB - 14, LZ0 + 24, 1.6, '#9aa0a2');                       // the catwalk rail
+          box(la0, la1, LB - 10, LB, LZ0, LZ1, shade(col, 1.15), col, shade(col, 0.82));                            // the can
+          blockWordIn(ch, la0 + 8, la1 - 8, LZ0 + 8, LZ1 - 8, LB + 0.5, '#fbf8ef', null); }); }
     }});
     nTile(M.N.a0, 560, true, false); nTile(560, 980, false, false); nTile(980, M.N.a1, false, true);
     /* the ice machine and the vending machine, in their alcove at the north walkway's east end */
@@ -216457,6 +216476,29 @@ function motelVanBlocks(x, y, r){
   const v = motelVanAt(s.time.now); if(!v || Math.abs(x - v.x) > 400 || Math.abs(y - v.y) > 400) return false;
   const c = Math.cos(v.th), si = Math.sin(v.th), dx = x - v.x, dy = y - v.y, al = dx*c + dy*si, lat = -dx*si + dy*c;
   return Math.abs(al) < 112 + r && Math.abs(lat) < 46 + r;
+}
+/* INTO THE POOL (Sir, 2026-12-22: "i also want tipsy to fall into the pool water if he gets to close"): the harbour's splash
+   (owSplashStart) on the motor lodge's pool -- driving at its coping he goes over it, nose first, and the tip-over's card stands
+   him back up on the paving beside it. Its water is the drawn one: the rounded rect inside the coping (the court's draw, rr 60) */
+function motelPoolLab(x, y){
+  const o = motelW(0, 0), ea = motelW(1, 0), eb = motelW(0, 1), ax = ea.x - o.x, ay = ea.y - o.y, bx = eb.x - o.x, by = eb.y - o.y, det = ax*by - ay*bx;
+  const dx = x - o.x, dy = y - o.y; return { a: (dx*by - dy*bx)/det, b: (ax*dy - ay*dx)/det };
+}
+function motelPoolWaterAt(x, y){
+  const Pl = MOTOR_LODGE.pool, q = motelPoolLab(x, y), r = 56;
+  if(q.a < Pl.a0 + 4 || q.a > Pl.a1 - 4 || q.b < Pl.b0 + 4 || q.b > Pl.b1 - 4) return false;
+  const ca = Math.max(Pl.a0 + r, Math.min(Pl.a1 - r, q.a)), cb = Math.max(Pl.b0 + r, Math.min(Pl.b1 - r, q.b));
+  return Math.hypot(q.a - ca, q.b - cb) <= r - 4;
+}
+function motelPoolCheck(scene, ow, D){
+  if(scene.state !== "play" || scene._inside) return false;
+  const Pl = MOTOR_LODGE.pool, c = motelW((Pl.a0 + Pl.a1)/2, (Pl.b0 + Pl.b1)/2);
+  if(Math.abs(ow.px - c.x) > 500 || Math.abs(ow.py - c.y) > 400) return false;
+  const sp = Math.abs(ow.vel); if(sp < OW_SPLASH.minV) return false;
+  const dir = Math.sign(ow.vel) || 1, hx = Math.cos(ow.yaw)*dir, hy = Math.sin(ow.yaw)*dir, reach = D.botR + 26;
+  if(!motelPoolWaterAt(ow.px + hx*reach, ow.py + hy*reach)) return false;
+  owSplashStart(scene, ow, hx, hy, sp, { water: motelPoolWaterAt });
+  return true;
 }
 /* THE DRAW: the court's people (the housekeeper and her cart, the guests), the van, the robotaxi after the story; the
    story's people (the bride, the groom; the clerk while it has her, in the office), the charter */
