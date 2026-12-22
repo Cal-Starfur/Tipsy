@@ -4640,8 +4640,9 @@
 "spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
 "group": "Mountain trails (city plan)",
 "deps": [],
-"status": "pending",
-"note": "one kit, every trail below built from it; the routes are MTN_PLAN's"
+"status": "built",
+"note": "one kit, every trail below built from it; the routes are MTN_PLAN's",
+"test": "https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr"
 },
 {
 "id": "mt-vista-summit",
@@ -4662,8 +4663,9 @@
 "deps": [
 "mt-kit"
 ],
-"status": "pending",
-"note": "joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA"
+"status": "built",
+"note": "joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA",
+"test": "https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr"
 },
 {
 "id": "mt-ferris-climb",

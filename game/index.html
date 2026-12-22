@@ -9338,6 +9338,8 @@ function owBuildWorld(route){
     { const bv = WorldScene.prototype.beachVergeSolidAt(x, y, R); if(bv) return bv; }
     /* THE EAST EDGE: its trunks, boulders and the trail's furniture (eastSolidAt) */
     { const es = eastSolidAt(g2, x, y, R); if(es) return es; }
+    /* THE MOUNTAIN TRAILS: the lookouts' benches, rails and markers (mtSolidAt) */
+    { const ms = mtSolidAt(x, y, R); if(ms) return ms; }
     /* THE FLATS' DRIVEWAY CARS (flatsDriveCarSolidAt) */
     { const fc = WorldScene.prototype.flatsDriveCarSolidAt(g2, x, y, R); if(fc) return fc; }
     const i = Math.round(x / BLOCK), j = Math.round(y / BLOCK);
@@ -284024,6 +284026,7 @@ function eastDrawMarker(S, g, x, y){
 function eastQueue(S, vq){
   if(!WORLDGEN_COAST || !S.route || !S.route.grid) return;
   miradorQueue(S, vq);                                            // MIRADOR HEIGHTS: its houses, decks, guardrail and lamps
+  mtQueue(S, vq);                                                 // THE MOUNTAIN TRAILS: trailheads and lookouts
   const G = eastGeo(S.route.grid), E = EAST_EDGE;
   /* the view's reach on the ground, as queueHillPlanting's: the screen's corners carried down to the ground and up to a crown */
   const o = S.W(0, 0, 0), ex = S.W(1, 0, 0), ey = S.W(0, 1, 0), ez = S.W(0, 0, 1);
@@ -284537,6 +284540,8 @@ function fhPlan(){
   /* THE EAST DESCENT: off the Ridge Run's east end, switchbacking down the risers east of PALMA, west along the toe into the park */
   add('East Descent', [[31900, fhShelfY(5, 31900)], [32300, fhShelfY(4, 32300)], [31950, fhShelfY(3, 31950)], [32300, fhShelfY(2, 32300)],
                        [31950, fhShelfY(1, 31950)], [31650, y0(31650)], ...along(0, 31350, F.OUT_X + 150), [F.OUT_X, -1700], [F.OUT_X, F.park]], 'path');
+  /* THE MOUNTAIN TRAILS (MT_TRAILS): the same trail, laid out across the hills from the city plan map's routes */
+  for(const m of mtTrails()) add(m.name, m.pts, 'mtn');
   const bucket = new Map(); let x0 = Infinity, x1 = -Infinity, ya = Infinity, yb = -Infinity;
   const hw = F.hw + F.sh, BM = FH_BERM;
   for(const t of out) for(const q of t.ss){
@@ -284555,14 +284560,14 @@ function fhPlan(){
             if((x - E.x)*(E.x - nb.x) + (y - E.y)*(E.y - nb.y) > 0) continue; } }
         if(Math.hypot(e[0] - x, e[1] - y) < hw + 40) return true; } }
     return false; };
-  for(const t of out){ const ss = t.ss, n = ss.length;
+  for(const t of out){ const ss = t.ss, n = ss.length, base = t.kind === 'mtn' ? MT_KIT.bermBase : BM.base;
     ss.forEach((q, i) => {
       const a = ss[Math.max(0, i - 4)], b = ss[Math.min(n - 1, i + 4)], A = ss[Math.max(0, i - 3)], B2 = ss[Math.min(n - 1, i + 3)];
       const ax = q.x - a.x, ay = q.y - a.y, bx = b.x - q.x, by = b.y - q.y, la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1;
       const cr = (ax*by - ay*bx)/(la*lb), mag = Math.min(1, Math.abs(Math.asin(Math.max(-1, Math.min(1, cr))))/0.5);
       void A; void B2;
-      q.bL = nearOther(q.x + q.nx*BM.top, q.y + q.ny*BM.top, q) ? 0 : BM.base + (cr < 0 ? BM.bend*mag : 0);
-      q.bR = nearOther(q.x - q.nx*BM.top, q.y - q.ny*BM.top, q) ? 0 : BM.base + (cr > 0 ? BM.bend*mag : 0);
+      q.bL = nearOther(q.x + q.nx*BM.top, q.y + q.ny*BM.top, q) ? 0 : base + (cr < 0 ? BM.bend*mag : 0);
+      q.bR = nearOther(q.x - q.nx*BM.top, q.y - q.ny*BM.top, q) ? 0 : base + (cr > 0 ? BM.bend*mag : 0);
     });
     /* eased along, so a bend's bank builds and falls away over a few samples */
     for(const k of ['bL', 'bR']){ const v = ss.map(q => q[k]); ss.forEach((q, i) => { if(!v[i]) return; let sm = 0, w = 0;
@@ -284576,8 +284581,12 @@ function fhPlan(){
     /* (Sir, 2026-12-05: "get rid of the berm that goes over the path too so there will need to be a break in it on both sides"): where the
        letters' gravel path crosses (fhPathCross), no berm either side over it and a little past its edges */
     if(typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; for(const q of ss) if(q.x >= R.x0 - BM.top && q.x <= R.x1 + BM.top && q.y > R.y0 - FH_BERM.pathGap && q.y < R.y1 + FH_BERM.pathGap) q.bL = q.bR = 0; }
+    if(t.kind === 'mtn') mtFords(ss);                               // (THE FORDS: where it wades a stream, no berm and the water over the dirt)
   }
-  return (_fhPlan = { trails: out, bucket, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
+  /* the lookouts' pads (MT_TRAILS' look): open ground the trail ends on */
+  const pads = mtTrails().filter(m => m.look).map(m => m.look);
+  for(const d of pads){ x0 = Math.min(x0, d.x - d.r); x1 = Math.max(x1, d.x + d.r); ya = Math.min(ya, d.y - d.r); yb = Math.max(yb, d.y + d.r); }
+  return (_fhPlan = { trails: out, bucket, pads, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
 }
 /* is (x, y) on a trail: 'lot' (open ground, as a park's: no kerb where a trail meets the park's lawn), else null */
 function fhTrailSurface(x, y){
@@ -284589,6 +284598,7 @@ function fhTrailSurface(x, y){
     const l = P.bucket.get(i + "," + j);
     if(l) for(const s of l){ const dx = s[0] - x, dy = s[1] - y; if(dx*dx + dy*dy <= s[2]*s[2]) return 'lot'; }
   }
+  for(const d of P.pads) if(Math.hypot(x - d.x, y - d.y) <= d.r) return 'lot';   // (a lookout's pad)
   return null;
 }
 /* the nearest centreline sample to (x, y) on the trails: { q, d, side (+1 its left normal's side) }, or null off them */
@@ -284653,6 +284663,7 @@ function fhClaims(x, y, m){
     const l = P.bucket.get(i + "," + j);
     if(l) for(const s of l) if(Math.hypot(s[0] - x, s[1] - y) < s[2] + r) return true;
   }
+  for(const d of P.pads) if(Math.hypot(x - d.x, y - d.y) < d.r + FH_TRAIL.sh + r) return true;
   return false;
 }
 /* THE DIRT'S TEXTURE AND THE VERGE (Sir, 2026-12-03, off a dirt-track racer's track art: "don't copy but what inspiration can we use?" --
@@ -284924,10 +284935,13 @@ function fhGround(S, g, onScreen){
   const caps = []; for(const t of P.trails) for(const q of [t.ss[0], t.ss[t.ss.length - 1]]) if(near(q) && q.y < -1500) caps.push(q);
   const disc = (q, r, col, lift) => { const Q = Array.from({ length: 20 }, (_, k) => { const a = k/20*Math.PI*2, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r; return S.W(x, y, q.z + lift); });
     if(onScreen(Q)) S.quadOn(g, Q, col); };
+  const pads = P.pads.filter(near);
   for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw + F.sh, EDGE, 0.5, 'level');
   for(const q of caps) disc(q, F.hw + F.sh, EDGE, 0.5);
+  for(const d of pads) disc(d, d.r + F.sh, EDGE, 0.5);
   for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.7, 'level');
   for(const q of caps) disc(q, F.hw, DIRT, 0.7);
+  for(const d of pads) disc(d, d.r, DIRT, 0.7);
   fhTexGround(S, g, onScreen, runs);                              // (the dirt churned: FH_TEX)
   for(const r of runs) for(const side of [-1, 1]){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny, z: q.z }));
@@ -284937,6 +284951,7 @@ function fhGround(S, g, onScreen){
   fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
   fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
+  mtFordGround(S, g, onScreen, runs);                             // (THE MOUNTAIN TRAILS' FORDS: the stream over the dirt)
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
   const BM = FH_BERM, BACK = F.hw + F.sh + 6;
@@ -284973,6 +284988,114 @@ function fhMap(toScreen, ctx){
   const a = toScreen({ x: 0, y: 0 }), b = toScreen({ x: 2*FH_TRAIL.hw, y: 0 }); ctx.lineWidth = Math.max(1.5, Math.abs(b.x - a.x));
   for(const t of P.trails){ ctx.beginPath(); t.ss.forEach((q, i) => { if(i % 3 && i !== t.ss.length - 1) return; const p = toScreen(q); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke(); }
   ctx.restore();
+}
+/* ==================== THE MOUNTAIN TRAILS (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a
+   few key spots"; "build the trails one by one") ====================
+   The foothill trails' kit (fhPlan: the dirt, its shoulder and ruts, churned texture, verge, the berm, the bed level across, surface
+   and height, the planting kept off, the minimap) laid along any route across the hills: each trail in MT_TRAILS is added to fhPlan
+   as kind 'mtn' and is driven, drawn and mapped as the foothill trails are. Its routes are the city plan map's (docs/city-plan.md,
+   "Mountain trails, planned"). What a mountain trail adds:
+     BERM      only on its bends (MT_KIT.bermBase 0): a long hill trail, not a race track.
+     FORDS     where it wades a stream (Lake Palma's inflow, Mirador Creek): no berm, a gravel bed and the water over the dirt (mtFords).
+     TRAILHEAD a trail marker (eastDrawMarker) beside its start.
+     LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
+               (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
+   Fixed numbers and the ground: never time. */
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, fordPad: 5, fordW: 0.92, water: 0x86bfd3, waterLt: 0xc9e4ee, gravel: 0xa39b85, stone: 0x8f8b80, stoneLt: 0xb4b0a4 };
+let _mtTrails = null;
+/* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
+function mtTrails(){
+  if(_mtTrails) return _mtTrails;
+  const K = MT_KIT, out = [], lip = x => mirLip(flyHillsGeo().n - 1, x);
+  /* THE HIGH PLATEAU TRAVERSE: off the Ridge Run's east end out across the plateau (the top shelf runs back flat to the peaks), past
+     the west tarn's south shore, along Lake Palma's north shore (fording its inflow), past the east tarn, then south over Mirador Creek
+     (a second ford) to a lookout at the plateau's lip over Scooter Row, clear of Mirador Heights' road */
+  { const x0 = FH_TRAIL.SHELVES[4][3], lx = 94600, look = { x: lx, y: Math.round(lip(lx) - K.lipBack), r: K.padR };
+    const pts = [[x0, fhShelfY(5, x0)], [34200, -8700], [37600, -12300], [40800, -14700], [44000, -15200], [47600, -15700], [54000, -16400],
+                 [62000, -16700], [69000, -16500], [74500, -16200], [77300, -16150], [80500, -16300], [86500, -16900], [92500, -16900],
+                 [96200, -16600], [97700, -15200], [96800, -12400], [95400, -9600], [look.x, look.y - look.r + 40]];
+    out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, look }); }
+  for(const m of out){ m.head.z = miradorGroundZ(m.head.x, m.head.y); if(m.look) m.look.z = miradorGroundZ(m.look.x, m.look.y); }
+  return (_mtTrails = out);
+}
+/* is (x, y) in a stream's water (Lake Palma's inflow, Mirador Creek) */
+function mtWet(x, y){
+  if(!WORLDGEN_COAST) return false;
+  for(const p of miradorCreek().pts) if(Math.abs(x - p.x) < p.w/2 && Math.abs(y - p.y) < p.w/2 && Math.hypot(x - p.x, y - p.y) < p.w/2) return true;
+  const L = ncCreekLine(0), n = L.length, B = BLOCK;
+  for(let i = 0; i < n; i++){ const w = NC_PALMA.creekW*B*(0.6 + 0.6*i/n); if(Math.abs(x - L[i].x) < w && Math.abs(y - L[i].y) < w && Math.hypot(x - L[i].x, y - L[i].y) < w) return true; }
+  return false;
+}
+/* THE FORDS: each sample over water, and a few each side (the banks down to it), marked q.ford (1 in the water, 0.5 on its bank);
+   no berm there */
+function mtFords(ss){
+  const K = MT_KIT, wet = ss.map(q => mtWet(q.x, q.y) || mtWet(q.x + q.nx*FH_TRAIL.hw*0.6, q.y + q.ny*FH_TRAIL.hw*0.6) || mtWet(q.x - q.nx*FH_TRAIL.hw*0.6, q.y - q.ny*FH_TRAIL.hw*0.6));
+  ss.forEach((q, i) => { let f = wet[i] ? 1 : 0;
+    if(!f) for(let j = 1; j <= K.fordPad; j++) if(wet[i - j] || wet[i + j]){ f = 0.5; break; }
+    if(f){ q.ford = f; q.bL = q.bR = 0; } });
+  for(let i = 0; i < ss.length; i++) if(ss[i].ford) for(let j = Math.max(0, i - 8); j <= Math.min(ss.length - 1, i + 8); j++) ss[j].bL = ss[j].bR = 0;
+}
+/* the fords in the ground pass (fhGround, over the dirt): a gravel bed down each bank, the water across, a pale ripple, stepping stones */
+function mtFordGround(S, g, onScreen, runs){
+  const K = MT_KIT, hw = FH_TRAIL.hw;
+  for(const r of runs){
+    let i = 0;
+    while(i < r.length){
+      while(i < r.length && !r[i].ford) i++; if(i >= r.length) break;
+      const a = i; while(i < r.length && r[i].ford) i++;
+      const run = r.slice(Math.max(0, a - 1), Math.min(r.length, i + 1)), wetRun = run.filter(q => q.ford === 1);
+      mirRibbon(S, g, onScreen, run, hw*K.fordW, K.gravel, 0.8, 'level');
+      if(wetRun.length > 1){
+        mirRibbon(S, g, onScreen, wetRun, hw*K.fordW + 40, K.water, 0.9, 'level');
+        const mid = wetRun[Math.floor(wetRun.length/2)];
+        for(const o of [-0.55, 0, 0.55]){ const L = wetRun.map(q => ({ x: q.x + q.nx*o*hw, y: q.y + q.ny*o*hw, nx: q.nx, ny: q.ny, z: q.z })); mirRibbon(S, g, onScreen, L, 3, K.waterLt, 1.0, 'level'); }
+        /* stepping stones across, on the downstream side: flat slabs, each its seen faces (south, east) under its top */
+        for(let k = -3; k <= 3; k++){ const v = k*hw*0.27, x = mid.x + mid.nx*v, y = mid.y + mid.ny*v, rr = 15 + 5*fhHash(x, y, 31), z = mid.z + 1.0;
+          const ring = h => Array.from({ length: 12 }, (_, m) => { const t = m/12*Math.PI*2; return S.W(x + Math.cos(t)*rr, y + Math.sin(t)*rr*0.8, z + h); });
+          const top = ring(7), low = ring(0);
+          if(!onScreen(top)) continue;
+          S.quadOn(g, [...top.slice(0, 7), ...low.slice(0, 7).reverse()], K.stone);   // (its side: the south half's band, the face the eye sees)
+          S.quadOn(g, top, K.stoneLt); }
+      }
+    }
+  }
+}
+/* the trailheads' markers and the lookouts' rail, bench and marker (eastQueue, the world queue): cached, lifted to the hill */
+function mtFurn(){
+  if(mtFurn.c) return mtFurn.c;
+  const out = [];
+  for(const m of mtTrails()){
+    { const q = m.head; out.push({ k: 'marker', x: Math.round(q.x - 60), y: Math.round(q.y - FH_TRAIL.hw - FH_TRAIL.sh - 50), z: q.z }); }
+    const L = m.look; if(!L) continue;
+    /* the rail round the pad's front (its south half, toward the view), in three pieces each keyed at its own stretch */
+    const arc = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*(0.08 + 0.84*k/12); arc.push({ x: Math.round(L.x + Math.cos(t)*(L.r - 26)), y: Math.round(L.y + Math.sin(t)*(L.r - 26)), z: L.z }); }
+    for(const [a, b] of [[0, 4], [4, 8], [8, 12]]) out.push({ k: 'rail', ch: arc.slice(a, b + 1), x: arc[a].x, y: arc[a].y, z: L.z });
+    out.push({ k: 'bench', x: L.x - 40, y: L.y + 60, z: L.z }, { k: 'marker', x: L.x - L.r + 110, y: L.y - L.r + 120, z: L.z });
+  }
+  return (mtFurn.c = out);
+}
+function mtQueue(S, vq){
+  if(!WORLDGEN_COAST) return;
+  for(const f of mtFurn()){
+    if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z)])) continue;
+    const key = "mt|" + f.k + "|" + f.x + "," + f.y;
+    if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
+    else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, DIRV[0]))) });
+    else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
+  }
+}
+/* (solidAt) the benches, rails' posts and markers */
+const MT_BLK = { x0: 0, x1: 0, y0: 0, y1: 0, cx: 0, cy: 0, i: 0, j: 0, type: "park" };
+function mtSolidAt(x, y, R){
+  if(!WORLDGEN_COAST || y > -1500 || !_mtTrails) return null;
+  for(const f of mtFurn()){
+    if(Math.abs(x - f.x) > 500 || Math.abs(y - f.y) > 500) continue;
+    if(f.k === 'bench'){ const hw = BENCH_ART.w/2, hd = BENCH_ART.depth; if(x > f.x - hw - R && x < f.x + hw + R && y > f.y - R && y < f.y + hd + R) return MT_BLK; }
+    else if(f.k === 'rail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
+        t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
+    else if(Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
+  }
+  return null;
 }
 function northHillPolys(o){
   const B = BLOCK, H = WG_HILLS, out = [];
