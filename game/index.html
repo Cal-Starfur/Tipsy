@@ -8296,7 +8296,7 @@ const KERB_ARC_R = 24;
 const VEH_SOLID = { car: [48, 112], pickup: [48, 112] };
 function vehicleSolid(rect, a, b, kind, prop, arr, night){
   const v = VEH_SOLID[kind] || VEH_SOLID.car, box = [a - v[0], a + v[0], b - v[1], b + v[1]];
-  const o = { name: 'parked car', poly: arr ? rect(box) : rect(...box), h: 80 };
+  const o = { name: 'parked car', poly: arr ? rect(box) : rect(...box), h: 80, veh: true };   // (veh: a car is no cover for the x-ray -- volBuiltHeight)
   if(prop) o.prop = true;
   if(night) o.night = night;   // ([kind, n]: gone home at night when parkGone says so -- NIGHT PARKING)
   return o;
@@ -77184,7 +77184,7 @@ function volBuiltHeight(v, a, b, view, props){
      before the tower that stands on it, so the first hit answered the podium's 196 and the tower's 1240 never covered him */
   let top = null;
   for(const s of v.solids){
-    if((s.prop && !props) || s.thru || (s.night && volGone(s))) continue;   // (thru: a wall the eye sees through -- a chain-link railing -- never cover for the x-ray: Sir, 2026-12-14, ghosted in the school's yard)
+    if((s.prop && !props) || s.thru || s.veh || (s.night && volGone(s))) continue;   // (thru: a wall the eye sees through -- a chain-link railing -- never cover for the x-ray: Sir, 2026-12-14, ghosted in the school's yard)
     /* bounding box first (game-side, 2026-09-26): the x-ray asks this
        dozens of times a frame, and a whole-block landmark declares a
        hundred-odd solids */
@@ -223591,7 +223591,7 @@ class WorldScene extends Phaser.Scene {
   }
   xrayGhost(){
     if(this._xrayCap)   return this._xraySkip ? null : { g: this.gBotX,  a: 1 };   // (skip: he is unseen -- see drawRobotOrSunk)
-    if(this._xrayInProp) return { g: this.gXProp, a: XRAY.propMax };
+    if(this._xrayInProp) return { g: this.gXProp, a: this._xrayPropA != null ? this._xrayPropA : XRAY.propMax };   // (a prop's: at its xrayPropShow)
     return null;
   }
 
@@ -223694,15 +223694,15 @@ class WorldScene extends Phaser.Scene {
     if(zCut > 0 && (z || 0) >= zCut) zCut = 0;
     if(zCut > 0 && this._inside && this._inside.displace && this.behindRoomSet(x, y)) zCut = 0;
     if(!(zCut > 0)) return fn();
-    const qp = this.quadOn, yCut = this.W(x, y, Math.max(z || 0, zCut)).y, md = this._xrayMode;
+    const qp = this.quadOn, yCut = this.W(x, y, Math.max(z || 0, zCut)).y, md = this._xrayMode, pa = XRAY.propMax*this.xrayPropShow(x, y), pa0 = this._xrayPropA;
     const below = [{ x: -1e6, y: yCut }, { x: 1e6, y: yCut }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }];
     this.quadOn = (gg, pts, col, aa) => {
       qp.call(this, gg, pts, col, aa);
       const cp = clipConvex(pts, below);
-      if(cp) qp.call(this, this.gXProp, cp, XRAY.col, XRAY.propMax);
+      if(cp) qp.call(this, this.gXProp, cp, XRAY.col, pa);
     };
-    this._xrayInProp = true; this._xrayCutY = yCut; this._xrayMode = 'cut';
-    try { return fn(); } finally { delete this.quadOn; this._xrayInProp = false; this._xrayCutY = null; this._xrayMode = md; }
+    this._xrayInProp = true; this._xrayCutY = yCut; this._xrayMode = 'cut'; this._xrayPropA = pa;
+    try { return fn(); } finally { delete this.quadOn; this._xrayInProp = false; this._xrayCutY = null; this._xrayMode = md; this._xrayPropA = pa0; }
   }
   xrayMirror(fn){
     if(!(XRAY.propMax > 0) || this._xrayCap || this._xrayInProp) return fn();
@@ -231986,19 +231986,20 @@ class WorldScene extends Phaser.Scene {
       this.quadOn = (g0, pts) => {
         if(!clip){ const yc = this.W(px, py, zCut).y; clip = [{ x: -1e6, y: yc }, { x: 1e6, y: yc }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }]; }   // (asked inside drawProp: the bend's W, as its own)
         const cp = clipConvex(pts, clip);
-        if(cp) qp.call(this, gg, cp, XRAY.col, XRAY.propMax);
+        if(cp) qp.call(this, gg, cp, XRAY.col, gg === this.gXProp && this._xrayPropA != null ? this._xrayPropA : XRAY.propMax);
       };
       this._noXray = true;
       try { dr(sink, px, py); }
       finally { if(own) this.quadOn = own; else delete this.quadOn; this._noXray = nx; sink.clear(); }
     };
-    const bc = this._bc;
-    if(!this._bcActive || !bc || !this.gXPropImgs){ if(px === ax && py === ay) paint(this.gXProp); return false; }
+    const bc = this._bc, show = this.xrayPropShow(ax, ay);   // (its strength: his ghost's and how near him -- painted at full, laid at this)
+    const live = () => { const p0 = this._xrayPropA; this._xrayPropA = XRAY.propMax*show; try { paint(this.gXProp); } finally { this._xrayPropA = p0; } };
+    if(!this._bcActive || !bc || !this.gXPropImgs){ if(px === ax && py === ay) live(); return false; }
     const M = this._sigGhosts || (this._sigGhosts = new Map());
     gk += "|" + this.K + "|" + (isNightNow() ? 1 : 0);
     let e = M.get(gk);
     if(e === undefined){
-      if(bc.budget <= 0){ if(px === ax && py === ay) paint(this.gXProp); return false; }
+      if(bc.budget <= 0){ if(px === ax && py === ay) live(); return false; }
       const t0 = performance.now();
       e = this.bcPaint(px, py, paint) || null;
       const dt = performance.now() - t0;
@@ -232014,6 +232015,7 @@ class WorldScene extends Phaser.Scene {
     if(!e) return true;
     const A = this.W(ax, ay, 0);
     e.rt.setPosition(Math.round(A.x + 1e-3) - e.ox, Math.round(A.y + 1e-3) - e.oy);
+    e.rt.setAlpha(show);
     this.gXPropImgs.list.push(e.rt);
     e.used = bc.frame;
     return true;
@@ -252535,8 +252537,21 @@ class WorldScene extends Phaser.Scene {
      wall ghosts. A line across the prop rather than the wall's exact
      edge: right for anything thin, and close for the rest. Here on its
      own so the traffic sprites (trafficSprite) can ask it too. */
+  /* A PROP GHOSTS ONLY WHILE HE IS HIDDEN, AND NEAR HIM (Sir, 2026-12-22: benches, palms and parked cars behind a building showed as teal
+     ghosts over its roof while he was out in the open). Whether a prop is behind a building is the route's (xrayPropCut, cached); whether
+     its ghost SHOWS is his: the x-ray is how he sees what is hidden round him while he is hidden himself (xray.md X4, X9), so a prop's ghost
+     rides his own eased ghost (xrayA, X6: no pop) and stays inside the hidden kerb's circle round him (_xrR, the way up: what hides him hides
+     the ground out about that far), fading over its last XRAY.fadeW. 0..1; 0: drawn as itself, no ghost. Mats, beacons, a rear shop's
+     worker and the people he must see keep their own tests: they are what he is looking for */
+  xrayPropShow(x, y){
+    const k = Math.min(1, (this.xrayA || 0)/XRAY.max);
+    if(!(k > 0)) return 0;
+    const R = this._xrR || XRAY.xR, d = Math.hypot(x - this.botX, y - this.botY);
+    return k*Math.max(0, Math.min(1, (R - d)/XRAY.fadeW));
+  }
   xrayPropCut(kind, x, y){
     if(!(XRAY.propMax > 0) || !this._visBlocks || this._noXray) return 0;   // (_noXray: drawn through an opening -- a car in its garage)
+    if(!(this.xrayPropShow(x, y) > 0)) return 0;                                 // (he is in the open, or it is far from him: no ghost -- xrayPropShow)
     /* (by a 16-unit cell, asked at its middle: keyed by the exact spot, everything that moves -- traffic, walkers -- missed every frame,
        re-marched its bisection (~500 height samples) and left a new entry behind each time, so the map grew all day) */
     const Q = 16, qx = Math.round(x/Q), qy = Math.round(y/Q);
@@ -252689,14 +252704,15 @@ class WorldScene extends Phaser.Scene {
          walls hide it, as they hide a passer-by there (behindRoomSet); no teal ghost of it over them) */
       if(zCut > 0 && this._inside && this._inside.displace && this.behindRoomSet(x, y)) zCut = 0;
       if(zCut > 0){
-        const qp = this.quadOn;
+        const qp = this.quadOn, pa = XRAY.propMax*this.xrayPropShow(x, y), pa0 = this._xrayPropA;
         const yCut = this.W(x, y, Math.max(z || 0, zCut)).y;
         const below = [{ x: -1e6, y: yCut }, { x: 1e6, y: yCut }, { x: 1e6, y: 1e6 }, { x: -1e6, y: 1e6 }];
         this.quadOn = (gg, pts, col, aa) => {
           qp.call(this, gg, pts, col, aa);
           const cp = clipConvex(pts, below);
-          if(cp) qp.call(this, this.gXProp, cp, XRAY.col, XRAY.propMax);
+          if(cp) qp.call(this, this.gXProp, cp, XRAY.col, pa);
         };
+        this._xrayPropA = pa;
         /* re-entry guard: the recursive call must fall THROUGH this
            block to the real body, or it re-tests, re-wraps and never
            terminates. */
@@ -252705,7 +252721,7 @@ class WorldScene extends Phaser.Scene {
         const md = this._xrayMode; this._xrayMode = 'cut';
         try {
           return this.drawProp(g, kind, x, y, t, fdir, z, wheelPhase, colorSeed, data);
-        } finally { delete this.quadOn; this._xrayInProp = false; this._xrayCutY = null; this._xrayMode = md; }
+        } finally { delete this.quadOn; this._xrayInProp = false; this._xrayCutY = null; this._xrayMode = md; this._xrayPropA = pa0; }
       }
     }
     /* fdir may now be CONTINUOUS (a float, in quarter-turn units) --
