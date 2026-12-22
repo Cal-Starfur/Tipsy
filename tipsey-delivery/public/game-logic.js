@@ -232091,10 +232091,10 @@ class WorldScene extends Phaser.Scene {
     /* THE BEACONS (see BEACON): sorted in the world like any body, so a
        building in front covers one, and only then -- tested once per spot
        at the beacon's own height, cached like a prop's -- it ghosts. */
-    const queueBeacon = (bx, by, icon, ex, dep) => {
+    const queueBeacon = (bx, by, icon, ex, dep, noX) => {
       if(typeof hjwQuietAt === "function" && hjwQuietAt(bx, by)) return;                                // (put away while the Hydrant Jump's run is up)
       let hid = false;
-      if(XRAY.propMax > 0 && this._visBlocks && !ex){
+      if(XRAY.propMax > 0 && this._visBlocks && !ex && !noX){
         const k = "bcn|" + Math.round(bx) + "," + Math.round(by);
         hid = this._xrayPropCache.get(k);
         if(hid === undefined){
@@ -232352,10 +232352,13 @@ class WorldScene extends Phaser.Scene {
           hazVQ.push({ depth: bx + by - T2, fn: (gg, tt) => { const lg = layerFor(bx, by);
             const bz = B.inPk ? 0 : spZ(B.ax, B.ay);   // (up on the post's lawn, P.Z: at the ground it lay 180 below, out on the bench's grass)
             if(!B.inPk) this.drawPickupBayCached(lg, B.ax, B.ay, B.dv, B.rv, null, false, bz);
-            this.drawMatHighlight(this.g, B.ax + hv.dx, B.ay + hv.dy, B.dv, B.rv, 0, bz, hl, tt); } });
+            /* (in the room, its ring sorted with the room -- the console desk in front of it covers it: on this.g it lay over the desk, Sir, 2026-12-22,
+               "the shadow is visible through the desk") */
+            this.drawMatHighlight(B.inPk ? gg : this.g, B.ax + hv.dx, B.ay + hv.dy, B.dv, B.rv, 0, bz, hl, tt); } });
         } }
       if(B){ const bx = B.x + hv.dx, by = B.y + hv.dy, bz = B.inPk ? 0 : spZ(B.x, B.y);   // (on the post's lawn: lifted with it, its shadow on it)
-        if(this.visProp("chargestation", bx, by)) queueBeacon(bx, by, B.icon, bz ? { s: 1, a: 1, shA: 1, spin: 0, dz: bz, shX: bx, shY: by, sz: bz } : undefined); }
+        /* (in the room, never ghosted: the post's own walls, its shell off, counted as a building in front of it -- "this flag is xray") */
+        if(this.visProp("chargestation", bx, by)) queueBeacon(bx, by, B.icon, bz ? { s: 1, a: 1, shA: 1, spin: 0, dz: bz, shX: bx, shY: by, sz: bz } : undefined, undefined, B.inPk); }
     }
     /* THE GETAWAY's bay (gwBayNow): the terminal's, the beacon over the motor lodge's office door, and in the office the
        welcome rug's ring (the rug is the room's own, cached; its ring and beacon live, on the street's lines) */
