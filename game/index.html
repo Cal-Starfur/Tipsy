@@ -211713,7 +211713,7 @@ const SP_PLAN = {
   /* THE YARD (Sir, 2026-12-21: "i dont like how all this area looks how can we unify everything" -- one asphalt yard): the post's east
      side, the police bay and the robots' charging bays in one asphalt yard inside one kerb, the in-way's pad leg coming down into it, the
      forecourt's concrete along its south */
-  YARD: { x0: 9400, x1: 10110, y0: -6800, y1: -5910, rNE: 130 },   // (down to the forecourt's south line, the service drive coming up into it)
+  YARD: { x0: 9400, x1: 10110, y0: -6800, y1: -5910, rNE: 0 },   // (down to the forecourt's south line, the service drive coming up into it)
   PADS: [{ x: 9730, y: -6260 }, { x: 9860, y: -6260 }, { x: 9990, y: -6260 }],   // the charge pads (robots face south on them)
   BEDS: [{ x: 9100, y: -5330, r: 110 }, { x: 9760, y: -5280, r: 120 }, { x: 10120, y: -5050, r: 140 }, { x: 10420, y: -5420, r: 100 },
          { x: 9240, y: -4780, r: 100 }, { x: 9820, y: -4640, r: 120 }, { x: 10320, y: -4420, r: 110 }, { x: 9170, y: -4120, r: 120 },
@@ -227312,8 +227312,10 @@ class WorldScene extends Phaser.Scene {
        east side, the inside corner filleted -- with one kerb stone's band along every side that meets the lawn, open at the street, onto
        the forecourt and to the post's wall; laid after the walk ("It's being overlapped by the Walkway"): the walk stops at its edge.
        On it, painted: the police bay at the cell's door (yellow) and the robots' charging bays (white) */
-    { const IW = P.INWAY, PD = P.PAD, YD = P.YARD, KB = 12, RC = 130, RF = 90, ZA = Z + 1.2, w = (x, y) => this.W(x, y, ZA);
-      const arc = (cx, cy, r, a0, a1, n) => { const o = []; for(let i = 0; i <= (n || 8); i++){ const a = a0 + (a1 - a0)*i/(n || 8); o.push(w(cx + Math.cos(a)*r, cy + Math.sin(a)*r)); } return o; };
+    { const IW = P.INWAY, PD = P.PAD, YD = P.YARD, KB = 12, RC = 0, RF = 0,   // (square corners, every one: Sir, 2026-12-22, "why did we do curvy forms here?")
+      ZA = Z + 1.2, w = (x, y) => this.W(x, y, ZA);
+      const arc = (cx, cy, r, a0, a1, n) => { if(r <= KB + 0.5){ const m = (a0 + a1)/2, d = r*Math.SQRT2; return r < 0.5 ? [w(cx, cy)] : [w(cx + Math.cos(a0)*r, cy + Math.sin(a0)*r), w(cx + Math.cos(m)*d, cy + Math.sin(m)*d), w(cx + Math.cos(a1)*r, cy + Math.sin(a1)*r)]; }   // (a corner, square)
+        const o = []; for(let i = 0; i <= (n || 8); i++){ const a = a0 + (a1 - a0)*i/(n || 8); o.push(w(cx + Math.cos(a)*r, cy + Math.sin(a)*r)); } return o; };
       const xc = PD.x1 - RC, yc = IW.y0 + RC, xy = YD.x1 - YD.rNE, yy = YD.y0 + YD.rNE;
       /* (in convex pieces, each grown by k on its lawn sides: the kerb's band at k, the asphalt at 0) */
       const lay = (k, col) => {
