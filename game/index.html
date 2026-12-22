@@ -57448,7 +57448,7 @@ walkinStaff('Sun Deck Motor Lodge Office', [
 walkinLife('Sun Deck Motor Lodge Office', { keep: [[55, 165, 250, 700], [533, 657, 254, 346]], looks: [
   { id: 'postcards', spots: [[236, 524, Math.PI/2], [280, 566, Math.PI]] },
   { id: 'coffee', spots: [[78, 340, Math.PI], [78, 400, Math.PI]] },
-  { id: 'window', spots: [[230, 640, Math.PI/2], [460, 640, Math.PI/2]] },
+  { id: 'window', spots: [[230, 640, Math.PI/2], [380, 640, Math.PI/2]] },     // (at the storefront, inside the pavilion's walls: a 445 is its east wall)
 ] });
 /* ---- OUT IN THE COURT (W15/W16, kept light: two guests and a housekeeper, culled off screen) ----
    the housekeeper pushes her cart along the north wing's gallery, stopping at a door to make up the room, and back;
@@ -227372,6 +227372,9 @@ class WorldScene extends Phaser.Scene {
       if(!this._inside && typeof hjwQuietAt === "function" && hjwQuietAt(x, y)) continue;                // (none about the Hydrant Jump's pavement while the run is up)
       if(inWay(x, y)){ if(!dw.has(sd)) dw.set(sd, []); dw.get(sd).push((g, tt) => this.drawWalkinPerson(g, d, tt || now, s)); continue; }
       if(!vis(q.a, q.b, 24, 170)) continue;
+      /* (a room bigger than its building (W31): from the street only who stands inside the building's own walls -- one at the motel office's
+         lobby window stood out on the lot past its east wall, feet and all; Sir, 2026-12-22: "im seeing this persons feet") */
+      if(_bcs && !_bcs.some(c => q.a > c[0] + 12 && q.a < c[1] - 12 && q.b > c[2] + 12 && q.b < c[3] - 12)) continue;
       tmp.push({ depth: x + y, fn: (g, tt) => { const st0 = this._seenThrough; this._seenThrough = true; try { this.drawWalkinPerson(g, d, tt || now, s); } finally { this._seenThrough = st0; } } });
     }
     tmp.sort((p, q) => p.depth - q.depth);
