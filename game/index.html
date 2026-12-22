@@ -228317,19 +228317,33 @@ class WorldScene extends Phaser.Scene {
       const ab = w === 'b';   // (spans along a: the north and south arbors; else along b)
       for(const d of [-55, 55]){ const pa = a + (ab ? d : 0), pb = b + (ab ? 0 : d);
         item("arbor" + k + "p" + d, pa + 6, pb + 6, ({ g, P, post }) => {
+          /* (the climber wound right round it, its clumps just outside the post so they spill past its edges and break its outline (Sir,
+             2026-12-22: "it doesn't cover the white edge"): those round its far side (-a, -b) first, then the post, then the near ones far
+             to near; a gap here and there leaves the post showing -- flVine, #10 art pass) */
+          const sd = (k*37 + (d > 0 ? 17 : 0)) % 97, cl = [];
+          for(let z = 10, i = 0; z < 134; z += 4.2, i++){ const t = i*2.39996 + sd*0.07, ca = Math.cos(t), cb = Math.sin(t);
+            if((i*7 + sd) % 9 === 0 && ca + cb > 0.4) continue;
+            cl.push({ a: pa + ca*7.5, b: pb + cb*7.5, z: z + ((i*5) % 3), f: ca + cb, dk: ca - cb > 0.35, n: i }); }
+          /* (and across the two faces the eye sees, the vine climbing over them: most of each face covered, a little post between) */
+          for(let z = 13, i = 0; z < 132; z += 5.5, i++){ if((i*5 + sd) % 7 === 0) continue; const s = ((i*37 + sd*3) % 11)/11*10 - 5, east = i % 2 === 1;
+            cl.push({ a: pa + (east ? 6.8 : s), b: pb + (east ? s : 6.8), z: z + (i % 3), f: 1.2 + (east ? -s : s)*0.01, dk: east, n: i + 50 }); }
+          cl.sort((x, y) => x.f - y.f);
+          const vine = v => this.flVine(g, P, v.a, v.b, v.z, AV.kind(v.n), AV.col(v.n), ((sd + v.n*13) % 97)/97, v.dk);
+          cl.filter(v => v.f < -0.3).forEach(vine);
           post(pa, pb, 6, 0, 130, wood);
-          /* (the climber wound up it, on the faces the eye sees, bottom to top: flVine -- #10 art pass) */
-          for(let z = 14, i = 0; z < 132; z += 8.5, i++){ const sp = (i % 3) - 1;
-            this.flVine(g, P, pa + 6 + (ab ? sp*4 : 0), pb + 6 + (ab ? 0 : sp*4), z, AV.kind(i), AV.col(i), ((k*37 + (d > 0 ? 17 : 0) + i*13) % 97)/97, sp > 0); }
+          cl.filter(v => v.f >= -0.3).forEach(vine);
         }); }
       for(const [s0, s1] of [[-66, -22], [-22, 22], [22, 66]])
         item("arbor" + k + "b" + s0, a + (ab ? s1 : 12), b + (ab ? 12 : s1), ({ g, P, sh, box, post }) => {
+          /* (the climber along it: its far side first, behind the beam, poking up past its top edge) */
+          const bv = (o, side, z, n) => this.flVine(g, P, ab ? a + o : a + side, ab ? b + side : b + o, z, AV.kind(n), AV.col(n), ((k*53 + n*29) % 101)/101, !ab && side > 0);
+          for(let o = s0 + 2, i = 0; o < s1; o += 4.5, i++){ const n = Math.round((o + 70)*3); bv(o, -7, 138 + (n % 4)*2.5, n); }
           if(ab) box(a + s0, a + s1, b - 5, b + 5, 130, 142, sh(wood, 1.08), wood, woodD); else box(a - 5, a + 5, b + s0, b + s1, 130, 142, sh(wood, 1.08), wood, woodD);
           for(let i = -3; i <= 3; i++){ const o = i*18; if(o < s0 || o >= s1) continue; if(ab) box(a + o - 2, a + o + 2, b - 12, b + 12, 142, 148, wood, wood, woodD); else box(a - 12, a + 12, b + o - 2, b + o + 2, 142, 148, wood, wood, woodD); }
           /* (the climber over the top: its far side, along the beam, then its near side hanging over the edge -- far to near: flVine, #10) */
-          for(const side of [-1, 0, 1]) for(let o = s0 + 3, i = 0; o < s1; o += 7, i++){ const n = (o + 70)*3 + side + 1, sd = side*9;
-            const z = side > 0 ? 128 + ((n*7) % 5)*3 : 146 + ((n*5) % 3)*2;
-            this.flVine(g, P, ab ? a + o : a + sd, ab ? b + sd : b + o, z, AV.kind(n), AV.col(n), ((k*53 + n*29) % 101)/101, false); }
+          /* (then along its top over the slats, then its near side over the beam's near face and bottom edge, hanging a little) */
+          for(let o = s0 + 4, i = 0; o < s1; o += 5.5, i++){ const n = Math.round((o + 70)*3) + 1; bv(o, ((n*7) % 5) - 2, 148 + (n % 3)*1.5, n); }
+          for(let o = s0 + 1, i = 0; o < s1; o += 4.5, i++){ const n = Math.round((o + 70)*3) + 2; if(n % 7 === 0) continue; bv(o, 7, 131 + ((n*5) % 4)*3 - (n % 11 === 0 ? 8 : 0), n); }
         });
     });
   }
