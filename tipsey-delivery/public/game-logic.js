@@ -13190,6 +13190,14 @@ function tpLostCard(what, stand, more){
   const html = row(what, 'color:#c2452e') + (stand ? row(stand, 'color:#5b6170;font-size:13px') : '') + (more ? row(more, 'color:#8f95a1;font-size:13px') : '');
   if(typeof tdShowReceipt === "function") tdShowReceipt(html, 'Lost'); else tpToast([what, stand, more].filter(Boolean).join(" "));
 }
+/* A STORY'S END WITH NOTHING TO CLAIM (Sir, 2026-12-22: the follow-ups ended on a line of text at the top): the same sheet, its own heading,
+   what it was and what it opened */
+function tpDoneCard(head, title, what, opened){
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  tdShowReceipt('<div class="sheetRow"><b>' + esc(title) + '</b></div>'
+    + (what ? '<div class="sheetRow" style="color:#8f95a1;font-size:13px">' + esc(what) + '</div>' : '')
+    + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px">' + esc(opened) + '</div>' : ''), head, true);
+}
 /* A MISSION'S DELIVERY PAID (Sir, 2026-12-22, a Silverline run's win: "this should be a bottom card like a successful delivery ... not a small
    toast"): the DELIVERED receipt's own sheet and rows -- where it went, what it was, the tip, what it opened */
 function tpDeliveredCard(where, what, cents, opened){
@@ -61681,7 +61689,7 @@ function fuFinish(scene){
   missionComplete(R.id);
   sliceSync();
   const S = SLICES.find(q => q.by === R.id);
-  if(first && S && typeof collectCard === "function") collectCard([], D.name + ": done! " + S.name + " is open to you and your crew.");
+  tpDoneCard("Mission complete", D.name, null, first && S ? S.name + " is open to you and your crew" : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (the taker walks back meanwhile: fuQueue draws them)
 }
 function fuTick(scene, ow){
@@ -202021,7 +202029,7 @@ function sbFinish(){
   sliceSync();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   const S = SLICES.find(q => q.by === 'saltbox-soundings');
-  if(first && S) collectCard([], "Saltbox Soundings: done! " + S.name + " is open to you and your crew.");
+  if(first && S) tpDoneCard("Mission complete", "Saltbox Soundings", null, S.name + " is open to you and your crew");
 }
 function sbTick(scene, ow){
   const R = SB, now = scene.time.now;
@@ -202636,7 +202644,7 @@ function tprFinish(){
   missionComplete('tide-pool-rescue'); sliceSync();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
   const Sl = SLICES.find(q => q.by === 'tide-pool-rescue');
-  if(first && Sl) collectCard([], "Tide Pool Rescue: done! " + Sl.name + " is open to you and your crew.");
+  if(first && Sl) tpDoneCard("Mission complete", "Tide Pool Rescue", null, Sl.name + " is open to you and your crew");
 }
 function tprTick(scene, ow){
   const R = TPR, now = scene.time.now, S = tprSpots();
@@ -210827,7 +210835,7 @@ SEASON_HOOKS.tick.push((scene, ow) => {
     if(!q){ STJ.M = null; return; }
     if(!M.card && q.there){ M.card = true;
       hospSayCard({ who: "Sterling", btn: "Welcome to the crew!", at: sterlingAt, say: "Silverline's finished. I know every street here. Got room for one more?",
-        ok: () => { hospSayCard(null); cineBars(false); M.joined = true; missionComplete('sterling-joins');
+        ok: () => { hospSayCard(null); cineBars(false); M.joined = true; missionComplete('sterling-joins'); tpDoneCard("New crew member", "Sterling", null, "Sterling has joined your Street Crew");
           const s = scn(), g = s.route && s.route.grid, p = walkPathAt(M, s.time.now);
           STJ.M = null; if(g && p){ const b = crewMake(STERLING_N, p.x, p.y, p.th); svlOutOfDepot(crewGraph(g), b); CREW_STERLING = b; } } }); }
     return;
@@ -290032,10 +290040,10 @@ function tpToast(msg){
    build that has not picked up the markup should lose a receipt, not
    throw inside a win. */
 const TD_RECEIPT_MS = 4600;
-function tdShowReceipt(html, head){
+function tdShowReceipt(html, head, good){
   const el = document.getElementById("tdReceipt");
   if(!el) return;
-  el.innerHTML = '<div class="tdrHead' + (head ? ' tdrLost' : '') + '">' + (head || 'Delivered') + '</div>' + html;   // (head: the LOST card's, tpLostCard)
+  el.innerHTML = '<div class="tdrHead' + (head && !good ? ' tdrLost' : '') + '">' + (head || 'Delivered') + '</div>' + html;   // (head: the LOST card's, tpLostCard; good: a story's own, tpDoneCard)
   el.classList.add("show");
   el.onclick = tdHideReceipt;
   clearTimeout(tdShowReceipt._t);

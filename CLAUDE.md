@@ -81,6 +81,8 @@
   the reference.
 
 ## Other rules
+- A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --
+  `tpDeliveredCard` (a paid delivery), `tpDoneCard` (a story's end, what it opened), `#heartWin` (a trophy or skin to claim). No other card style.
 - Toasts (Sir, 2026-12-15: "i think we may be doing to much with toats"): a toast is for something that happened that the screen
   does not already show -- never a mission's step (no step is put on screen at all: Sir, 2026-12-15, the staging and the route lead him), never what someone says (a speech
   bubble, `npcSay`), never what is already in sight (arrived, charging, the strip's address). One event, one toast: the tip-over says

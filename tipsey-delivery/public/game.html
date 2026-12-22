@@ -1155,25 +1155,30 @@
   #cineFadeGone{display:none;
     display:flex;align-items:center;justify-content:center;color:#e8eaef;font:600 20px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.06em;}
 
-  #heartWin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:66;width:min(360px,90vw);
-    background:#1e2128;border:2px solid #d9a72c;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.6);
-    color:#e8eaef;padding:18px 18px 16px;text-align:center;font-size:14px;line-height:1.35;}
+  /* (Sir, 2026-12-22: "this looks very different from anything else in the game" -- the DELIVERED receipt's own cream sheet, #tdReceipt, its
+     palette and type, with the story's trophy, skin and tip side by side and its buttons) */
+  #heartWin{position:fixed;left:0;right:0;bottom:0;z-index:66;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;
+    max-height:80vh;overflow-y:auto;pointer-events:auto;animation:hwUp .28s ease both;}
+  @keyframes hwUp{from{transform:translateY(115%);}to{transform:none;}}
   #heartWin.hidden{display:none;}
-  #heartWin .hwKick{font-size:11px;font-weight:800;letter-spacing:.12em;color:#ff8a8a;}
-  #heartWin .hwTitle{font-size:24px;font-weight:900;letter-spacing:.02em;margin:2px 0 2px;color:#ffd15c;}
-  #heartWin .hwSub{color:#aab0bc;font-size:13px;margin-bottom:12px;}
-  #heartWin .hwRows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;text-align:left;}
-  #heartWin .hwRow{display:flex;align-items:center;gap:10px;background:#262a33;border:1px solid #31363f;border-radius:12px;padding:8px 10px;}
-  #heartWin .hwIcon{width:34px;display:flex;justify-content:center;flex:none;font-size:22px;}
-  #heartWin .hwName{font-weight:800;} #heartWin .hwNote{color:#aab0bc;font-size:12px;}
-  #heartWin .hwTip{color:#7fe08a;font-weight:900;font-size:18px;}
-  #heartWin .hwTime{color:#aab0bc;font-size:12px;margin-bottom:12px;}
-  #heartWin .hwTime b{color:#e8eaef;} #heartWin .hwTime .par{color:#7fe08a;font-weight:800;}
-  #heartWin .hwBtns{display:flex;gap:8px;}
-  #heartWin button{flex:1;padding:11px 8px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  #heartWin .hwKick{font-size:12px;font-weight:800;letter-spacing:1.4px;color:#ff7a1a;margin-bottom:5px;}
+  #heartWin .hwTitle{font-size:17px;font-weight:800;line-height:1.15;color:#b5540e;}
+  #heartWin .hwSub{color:#8f95a1;font-size:13px;font-weight:700;margin:2px 0 8px;}
+  #heartWin .hwRows{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 26px;margin-bottom:8px;text-align:left;}
+  #heartWin .hwRow{display:flex;align-items:center;gap:8px;max-width:280px;}
+  @media (max-width:640px){#heartWin .hwRow{width:280px;}}
+  #heartWin .hwIcon{width:30px;display:flex;justify-content:center;flex:none;font-size:22px;}
+  #heartWin .hwName{font-weight:800;font-size:14px;} #heartWin .hwNote{color:#8f95a1;font-size:12px;line-height:1.2;}
+  #heartWin .hwTip{color:#b5540e;font-weight:800;font-size:15px;}
+  #heartWin .hwTime{color:#5b6170;font-size:13px;font-weight:700;margin-bottom:9px;}
+  #heartWin .hwTime b{color:#b5540e;} #heartWin .hwTime .par{color:#3f7d43;font-weight:800;}
+  #heartWin .hwBtns{display:flex;gap:8px;justify-content:center;max-width:380px;margin:0 auto;}
+  #heartWin button{flex:1;max-width:220px;font-family:inherit;padding:10px 8px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
   #heartWin .hwWear{background:#ff7a1a;color:#fff;} #heartWin .hwWear:active{background:#e0650c;}
-  #heartWin .hwCash{font:900 22px/1 system-ui,-apple-system,sans-serif;color:#7ee08f;}
-  #heartWin .hwGo{background:#3a3f49;color:#fff;} #heartWin .hwGo:active{background:#2c3038;}
+  #heartWin .hwCash{font:900 22px/1 system-ui,-apple-system,sans-serif;color:#3f7d43;}
+  #heartWin .hwGo{background:#dcd6c5;color:#2e3138;} #heartWin .hwGo:active{background:#cdc6b2;}
+  #heartWin .hwGo:only-child{background:#ff7a1a;color:#fff;}
   /* THE AIRFIELD GATE'S KEYPAD (gateKeypadShow): a screen and twelve keys */
   #gateKeypad{position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:62;
     width:min(210px,60vw);background:#2a2d33;border:2px solid #4a505c;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);
@@ -1770,6 +1775,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=2b9505ca0563"></script>
+<script src="game-logic.js?v=6fdd349e7379"></script>
 </body>
 </html>
