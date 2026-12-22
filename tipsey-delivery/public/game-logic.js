@@ -191396,7 +191396,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
 },
 /* ---- THE CELL BLOCK (the walk-in's second room: SP_CELL_IN, SP_CELL) ----
    380 x 270, world units, a east, b south; the doorway from the monitor room in the south wall at a 82 (door.link). Sealed concrete wall
-   to wall, painted block walls over a grey dado; THE HALL along the south wall, a yellow keep-back line along the bars; THE CELL behind
+   to wall, white walls over a timber dado and the monitor room's tile, one interior with it (oneLit); THE CELL the whole block behind
    a steel bar front (runs, each keyed at its own stretch, W28), its barred gate locked; a steel bench along the back wall, a steel
    toilet with its basin in the north-west corner, clear floor for six; the steel door out in the east wall, a half door from inside (D13)
    matching its face outside (the post's east face: post()), the high barred window over the cut */
@@ -191411,14 +191411,15 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const R = SP_CELL, W = R.W, D = R.D, H = pl.H || 200, AP = pl.apron || 30, LH = R.LH;
     const door = pl.door || { side: 's', at: R.door, half: R.half };
     const DA0 = door.at - door.half, DA1 = door.at + door.half, [BF0, BF1] = R.bars, [G0, G1] = R.gate, [E0, E1] = R.east;
-    const conc = '#bcb8af', concD = '#aca89e', block = '#e7e4dc', blockL = '#d6d3ca', dado = '#7f8a92', dadoD = '#6a747b';
+    const tile = '#c98a62', tileD = '#b57650', white = '#f4efe4', wood = '#7a5233', woodD = '#5e3e26';
     const steel = '#8c949a', steelD = '#6b7378', steelL = '#b6bdc2', steelS = '#7a8288', dark = '#2b3036', yel = '#e3b33c', navy = '#23405e';
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     /* ---- THE FLOOR: sealed concrete in slabs, a drain in the cell, the keep-back line along the bars, the threshold at the doorway ---- */
-    T(0, W, 0, D, 0, conc);
-    for(let a = 95; a < W; a += 95) T(a - 0.6, a + 0.6, 0, D, 0.2, concD);
-    for(const b of [90, 180]) T(0, W, b - 0.6, b + 0.6, 0.2, concD);
+    /* (ONE INTERIOR with the monitor room -- Sir, 2026-12-22, "unify that build so it doesn't look so janky": its floor, walls and caps the
+       monitor room's: the same terracotta tile, white over a timber dado) */
+    T(0, W, 0, D, 0, tile);
+    for(let b = 0; b < D; b += 40) for(let a = (b/40) % 2 ? 40 : 0; a < W; a += 80) T(a, Math.min(W, a + 40), b, Math.min(D, b + 40), 0.2, tileD);
     T(196, 214, 92, 110, 0.3, '#8f8b82'); for(let k = 0; k < 4; k++) T(199, 211, 95 + k*4, 96.4 + k*4, 0.4, dark);   // the drain
     T(DA0, DA1, D, D + AP, 0.3, '#cfcac0'); T(DA0, DA1, D - 3, D + 3, 0.7, '#a9aeb2');
     /* ---- THE WALLS (the kit's): north and west full height, painted block over a grey dado; south and east cut low, the steel door's
@@ -191428,21 +191429,19 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     items.push({ a: -30, b: D + 15, z: 0, solids: [solid(-30, DA0, D, D + 30, H, 'wall'), solid(DA1, W + 30, D, D + 30, H, 'wall')], draw: () => {} });
     walkinRoom(items, { W, D, H, LH, door, gapsE: [[E0, E1]], gapsS: [[-30, W + 30]],
       paintN: () => {
-        F(-30, W + 30, 0, H, block, null, 0, 0);
-        for(let z = 20; z < H; z += 20) F(-30, W + 30, z - 0.5, z + 0.5, blockL, null, 0, 0.1);
-        F(-30, W + 30, 0, 70, dado, null, 0, 0.2); F(-30, W + 30, 68, 72, dadoD, null, 0, 0.3);
+        F(-30, W + 30, 0, H, white, null, 0, 0);
+        F(-30, W + 30, 0, 64, wood, null, 0, 0.2); F(-30, W + 30, 62, 66, woodD, null, 0, 0.3);
         F(120, 200, 150, 180, '#f6f4ee', null, 0, 0.4); F(120, 200, 172, 180, '#c0392b', null, 0, 0.5);         // the notice over the bench
         for(let k = 0; k < 3; k++) F(128, 192 - k*14, 162 - k*6, 164 - k*6, '#8a9096', null, 0, 0.6);
         blockWordIn('VISTA RIDGE', 230, 330, 150, 162, 0.5, navy, null, 3);
       },
       paintW: () => {
-        S(0, -30, D + 30, 0, H, shade(block, 0.93));
-        for(let z = 20; z < H; z += 20) S(0.1, -30, D + 30, z - 0.5, z + 0.5, shade(blockL, 0.93));
-        S(0.2, -30, D + 30, 0, 70, shade(dado, 0.9)); S(0.3, -30, D + 30, 68, 72, shade(dadoD, 0.9));
+        S(0, -30, D + 30, 0, H, shade(white, 0.93));
+        S(0.2, -30, D + 30, 0, 64, shade(wood, 0.9)); S(0.3, -30, D + 30, 62, 66, shade(woodD, 0.9));
         S(0.4, 206, 250, 96, 150, '#f6f4ee'); S(0.5, 206, 250, 140, 150, navy);                                    // the hall's rules, framed
         for(let k = 0; k < 3; k++) S(0.6, 212, 244 - k*8, 126 - k*12, 129 - k*12, '#8a9096');
       },
-      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: ['#7a5233', '#5e3e26', shade('#5e3e26', 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
+      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
     /* ---- THE STEEL DOOR OUT, in the east wall's gap: shut, a half door cut to the wall (D13), its face the post's outside one ---- */
     items.push({ a: W + 15, b: (E0 + E1)/2, z: 0, solids: [solid(W, W + 30, E0, E1, LH, 'door')], draw: () => {
       T(W, W + 30, E0, E1, 0.4, '#a9aeb2');                                                                       // the sill, through the wall
@@ -210186,8 +210185,8 @@ const SP_CELL_IN = walkinDefine({ name: SP_PLAN.cells, from: SP_PLAN.name, x0: 4
   Object.assign(dr, { id: 'hall', link: SP_PLAN.room, out: (a, b) => b > SP_CELL.D + 18 && Math.abs(a - SP_CELL.door) < SP_CELL.half + 10 });
   /* (one shell for the two: while he is in either the post's shell is off, and the other room is drawn under the one he is in, where the
      building stands -- shellOf both ways, pocketLinkedView) */
-  Object.assign(pk, { hidesToo: true, shellOf: SP_PLAN.room });
-  if(mr){ mr.shellOf = SP_PLAN.cells;
+  Object.assign(pk, { hidesToo: true, shellOf: SP_PLAN.room, oneLit: true });   // (oneLit: the two lit as one interior, roomDimDraw)
+  if(mr){ mr.shellOf = SP_PLAN.cells; mr.oneLit = true;
     /* ...and the monitor room's way in to it: past the doorway's plane in its north wall, in the monitor room's frame */
     mr.doors.push({ id: 'cells', link: SP_PLAN.cells, side: 'n', seamless: true, half: SP_CELL.half, at: SP_CELL.door,
       out: (a, b) => b < -18 && Math.abs(a - SP_CELL.door) < SP_CELL.half + 10 }); }
@@ -228816,6 +228815,16 @@ class WorldScene extends Phaser.Scene {
       lo.pop(); hi.pop();
       gm.fillPoints(lo.concat(hi), true);
     }
+    /* (pk.oneLit: the room next door lit with it, one interior -- its own night boxes where it is drawn, pocketLinkedView) */
+    if(pk.oneLit){ const lp = POCKETS.find(q => q.name === pk.shellOf), lv = lp && lp.view && lp.view();
+      if(lv) for(const [a0, a1, b0, b1, z1, z0 = 0] of (typeof lp.night === 'function' ? lp.night() : lp.night) || [[0, lp.w, 0, lp.d, lp.h || 240]]){
+        const pts = [];
+        for(const a of [a0, a1]) for(const b of [b0, b1]) for(const z of [z0, z1]) pts.push(this.W(lp.x0 + a + lv.dx, lp.y0 + b + lv.dy, z));
+        pts.sort((p, q) => p.x - q.x || p.y - q.y);
+        const lo = [], hi = [];
+        for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+        for(let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+        lo.pop(); hi.pop(); gm.fillPoints(lo.concat(hi), true); } }
   }
   /* run fn in the room's own coordinates: his own draw, which reads where he
      is in the room (ow.px), not the street's equivalent */
@@ -228940,6 +228949,18 @@ class WorldScene extends Phaser.Scene {
       lo.pop(); hi.pop(); return lo.concat(hi);
     };
     const hulls = parts.map(hullOf);
+    /* (ONE INTERIOR, pk.oneLit: two rooms of one building through a door between them (shellOf both ways) lit as one -- the room next door
+       snug in the light with the one he is in, never under the dark as the street is. Sir, 2026-12-22, the security post: "unify that build") */
+    if(pk.oneLit){ const lp = POCKETS.find(q => q.name === pk.shellOf), lv = lp && lp.view && lp.view();
+      if(lv){ const X2 = lp.x0 + lv.dx, Y2 = lp.y0 + lv.dy, Wl = lp.w, Dl = lp.d, LH2 = lp.LH || 66;
+        for(const [a0, a1, b0, b1, z0, z1] of [[-T, Wl + T, -T, Dl + T, 0, LH2], [-T, Wl + T, -T, 0, 0, H], [-T, 0, -T, Dl, 0, H]]){
+          const pts = [];
+          for(const a of [a0, a1]) for(const b of [b0, b1]) for(const z of [z0, z1]){ const q = this.W(X2 + a, Y2 + b, z); pts.push({ x: q.x, y: q.y }); }
+          pts.sort((p, q) => p.x - q.x || p.y - q.y);
+          const cr = (o, p, q) => (p.x - o.x)*(q.y - o.y) - (p.y - o.y)*(q.x - o.x), lo = [], hi = [];
+          for(const p of pts){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+          for(let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+          lo.pop(); hi.pop(); hulls.push(lo.concat(hi)); } } }
     const vw = this.scale.gameSize.width, vh = this.scale.gameSize.height, K = this.K;
     L.forEach(({ g, m }, i) => {
       const e = i*5*K;
