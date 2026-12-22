@@ -192356,7 +192356,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       S(ex + 0.5, y0 - 6, y1 + 6, 0, h + 6, C.steelD);
       if(typeof nwCellDoorOpen === 'function' && nwCellDoorOpen()){   /* (OPEN, while the police bring them out -- nwCopsAt: the doorway's dark, the leaf swung out
            against the wall north of it, hinged at y0; its face to the eye is its south one) */
-        S(ex + 0.7, y0, y1, 0, h, '#15181b');
+        /* (the cell seen through it, as through the window -- a hole, walkinThrough: Sir, 2026-12-22, "we're seing this dark squar where
+           the door is not the interoor") */
+        { const dp = [P(ex + 0.7, y0, 0), P(ex + 0.7, y1, 0), P(ex + 0.7, y1, h), P(ex + 0.7, y0, h)]; if(SEE) HOLE(dp); else poly(dp, '#15181b'); }
         F(ex, ex + (y1 - y0), 0, h, C.steelD, null, 0, y0 - 1);
         F(ex + 6, ex + (y1 - y0) - 6, 40, 52, '#2f3438', null, 0, y0 - 0.5); }
       else {
@@ -211664,7 +211666,8 @@ const SP_CELL_IN = walkinDefine({ name: SP_PLAN.cells, from: SP_PLAN.name, x0: 4
   lab: [SP_PLAN.BLOCK.x0, SP_PLAN.BLOCK.x1, SP_PLAN.BLOCK.y0, SP_PLAN.BLOCK.y1], body: [[SP_PLAN.POST.x0, SP_PLAN.POST.x1, SP_PLAN.POST.y0, SP_PLAN.MID_Y + 30]],
   door: { a: SP_PLAN.BLOCK.x0 + SP_CELL.door, b: SP_PLAN.BLOCK.y1, half: SP_CELL.half }, H: 200, LH: SP_CELL.LH, out: 40, apron: 30, glass: -1e9,   // (never taken in from the street: its door is the doorway from the monitor room)
   /* (seen through from the street, W11: the cell's high barred window on the east face) */
-  openings: [{ lab: [[SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y0], [SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y1]], z: [SP_PLAN.CELL_WIN.z0, SP_PLAN.CELL_WIN.z1], glass: true }] });
+  openings: [{ lab: [[SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y0], [SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_WIN.y1]], z: [SP_PLAN.CELL_WIN.z0, SP_PLAN.CELL_WIN.z1], glass: true },
+    { lab: [[SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_DOOR.y0], [SP_PLAN.POST.x1 + 0.6, SP_PLAN.CELL_DOOR.y1]], z: [0, SP_PLAN.CELL_DOOR.h] }] });   // (its steel door, open while the police bring them out)
 (() => {
   const pk = POCKETS[POCKETS.length - 1], mr = POCKETS.find(q => q.name === SP_PLAN.room);
   /* its one door is the doorway into the monitor room: never the street's (asked for its way out, it answers with the post's front door) */
@@ -231078,7 +231081,9 @@ class WorldScene extends Phaser.Scene {
     /* (its monitor room, seen through its door and two arched windows: the shell is queued just above, after the rooms' pass, whose
        walkinThrough found no shell yet this frame and drew nothing -- the glass showed the lawn under the post: Sir, 2026-12-16, "we arent
        seing the interior of the station through the winows". Drawn here, after it, as the chandlery's is) */
-    if(WORLDGEN_COAST && !POCKET_VIEW){ const spk = pocketHiding(SP_PLAN.name); if(spk && spk.walkin && spk.openings) this.walkinThrough(blockVQ, spk); }
+    if(WORLDGEN_COAST && !POCKET_VIEW){ const spk = pocketHiding(SP_PLAN.name); if(spk && spk.walkin && spk.openings) this.walkinThrough(blockVQ, spk);
+      /* (and the cell block, through its window and its open door: Sir, 2026-12-22, the door showed a dark square, then the lawn) */
+      const cpk = this._spCellPk || (this._spCellPk = POCKETS.find(q => q.name === SP_PLAN.cells)); if(cpk && cpk.walkin && cpk.openings) this.walkinThrough(blockVQ, cpk); }
     cplQueueStatic(this, blockVQ);          // THE COSTA PALMA LETTERS, the stair, the ranger's kiosk; the floods at night
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
