@@ -14155,6 +14155,11 @@ function rescueRoute(grid, p1, p2){
 }
 /* a point k of the way along a polyline by length, with its heading */
 function polyLen(pts){ let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); return L; }
+/* ALL THE GAME'S NIGHT LIGHT, ONE KNOB (Sir, 2026-12-22: "lets look at the all the light from all the lights we have in the game ... i think its
+   to much in most places"): every light's pool and glow goes through glowInWorld, its strength scaled by k (1: as drawn before). ?light=0.5 to try
+   another */
+const LIGHT_GLOW = { k: (() => { try { const v = parseFloat(new URLSearchParams(location.search).get('light')); if(v >= 0 && v <= 2) return v; } catch(e){} return 0.6; })(),
+  r: 0.7, pool: 0 };   // (r: the pools' reach on the ground -- landmark lamps and street lamps -- 1 as before)
 function polyAt(pts, k){
   if(pts.length === 1) return { x: pts[0].x, y: pts[0].y, ang: 0 };
   let want = Math.max(0, Math.min(1, k)) * polyLen(pts);
@@ -194247,7 +194252,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const C = this.C, p = SP_PLAN.PADS[k], x = p.x, y = p.y - 78;
     if(!inView(x - 30, x + 30, y - 20, y + 20, 0, 130)) return;
     box(x - 22, x + 22, y - 12, y + 12, 0, 112, '#f2f0ea', '#e6e3da', '#cfcbc0');
-    box(x - 22, x + 22, y - 12, y + 12, 70, 80, C.navy, shade(C.navy, 0.9), shade(C.navy, 0.75));
+    /* (the band a ring round the pedestal: its faces to the eye only, never a lid -- Sir, 2026-12-22, "we're seeing the top face of the blue stripe") */
+    F(x - 22, x + 22, 70, 80, shade(C.navy, 0.9), null, 0, y + 12.1); S(x + 22.1, y - 12, y + 12, 70, 80, shade(C.navy, 0.75));
     box(x - 26, x + 26, y - 16, y + 16, 112, 118, '#2f3438', '#2f3438', '#24282b');
     F(x - 12, x + 12, 86, 104, '#1d2126', null, 0, y + 12.4);
     blockWordIn(String(k + 1), x - 6, x + 6, 50, 64, y + 12.5, C.navy, null, 2);
@@ -213382,12 +213388,13 @@ const SP_PLAN = {
   WIN_S: [9205, 9335], WIN_E: [-6360, -6170], SILL: 34, WIN_H: 104,
   PARA: [8995, 9185],                                          // the Mission parapet over the door bay
   MAST: { x: 9300, y: -6776, h: 470, face: Math.PI*0.7, sweep: 0.55 },   // (behind the post's back wall and its eave, as before: it stood at -6456 behind the old one)
-  DOCK: { x0: 9660, x1: 10060, y0: -6420, y1: -6080 },       // the robots' charging bays, painted on the yard (YARD)
+  DOCK: { x0: 9660, x1: 10060, y0: -6160, y1: -5915 },       // the robots' charging bays, painted on the yard (YARD)
   /* THE YARD (Sir, 2026-12-21: "i dont like how all this area looks how can we unify everything" -- one asphalt yard): the post's east
      side, the police bay and the robots' charging bays in one asphalt yard inside one kerb, the in-way's pad leg coming down into it, the
      forecourt's concrete along its south */
   YARD: { x0: 9400, x1: 10110, y0: -6800, y1: -5910, rNE: 0 },   // (down to the forecourt's south line, the service drive coming up into it)
-  PADS: [{ x: 9730, y: -6260 }, { x: 9860, y: -6260 }, { x: 9990, y: -6260 }],   // the charge pads (robots face south on them)
+  PADS: [{ x: 9730, y: -6000 }, { x: 9860, y: -6000 }, { x: 9990, y: -6000 }],   // (at the yard's front edge, its stalls' feet on its south kerb: Sir, 2026-12-22, "move these to the front edge of the lot")
+    // the charge pads (robots face south on them)
   BEDS: [{ x: 9100, y: -5330, r: 110 }, { x: 9760, y: -5280, r: 120 }, { x: 10120, y: -5050, r: 140 }, { x: 10420, y: -5420, r: 100 },
          { x: 9240, y: -4780, r: 100 }, { x: 9820, y: -4640, r: 120 }, { x: 10320, y: -4420, r: 110 }, { x: 9170, y: -4120, r: 120 },
          { x: 9900, y: -3960, r: 100 }, { x: 10280, y: -3640, r: 130 }, { x: 9700, y: -3340, r: 110 }, { x: 9020, y: -3380, r: 90 }],   // the planted beds: down on the sand-coloured bench below the platform (not on the lawn)
@@ -216077,7 +216084,12 @@ function nwAccept(){
   nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
-  if(p) R.guard = { pts: [{ x: p.x, y: p.y }, ...NW_PLAN.away], t0: now + 300, th0: p.th, faceTh: Math.PI/2, gone: true, v: PEOPLE_WALK_V*1.6 };
+  /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
+     parked in the lot and he goes to his car at the launch of the mission and drives away not walks") */
+  if(p){ const V = nwRayCarV(), pts = vanCabWay(NW_RAYCAR.kind, V, DRIVER_B, { x: p.x, y: p.y }).reverse(); pts[0] = { x: p.x, y: p.y };
+    R.guard = { pts, t0: now + 300, th0: p.th, gone: true, v: PEOPLE_WALK_V*1.5 };
+    const tIn = R.guard.t0 + walkPathMs(R.guard), path = nwRayCarPath();
+    R.rayCar = { tIn, t0: tIn + 1300, path, L: polyLen(path), D: rescueVanDrive(polyLen(path), false) }; }
   R.guardM = null; R.rayOff = true;
   R.stage = 'post';
   { const C = nwConsoleBay(); nwNav(scene, C || NW_PLAN.door, "Vista Ridge Security Post: the console");   // (the console inside: a room leg, "Go inside" at the door)
@@ -216252,6 +216264,35 @@ function nwLinkD(scene, x, y){
   const v = pk ? pocketLinkedView(scene, pk) : null; if(!v || x > SP_PLAN.POST.x1 - 4) return null;
   return pocketLinkedDepth(x + y, pk.x0 + v.dx, pk.y0 + v.dy);
 }
+/* RAY'S CAR (NW_RAYCAR): parked in the yard south of the robots' stalls through his shift, nose west; at the mission's launch he walks to its
+   driver's door, gets in (vanCabWay / vanCabDoorK, as every crew), and it pulls out west across the yard and away down the service drive */
+const NW_RAYCAR = { kind: 'car', x: 9760, y: -6300, f: 3, seed: 0x7a11 };   // (in the yard below the pad, nose north: he leaves by the in-way)
+function nwRayCarZ(x, y){ const zg = spGroundZ(x, y); return zg !== null ? zg : sierraZ(x, y); }
+function nwRayCarV(){ const C = NW_RAYCAR; return { x: C.x, y: C.y, f: C.f, z: nwRayCarZ(C.x, C.y), wheel: 0 }; }
+function nwRayCarPath(){
+  const C = NW_RAYCAR, K = NW_COPS, bez = (a, b, c, d, n) => { const o = []; for(let i = 1; i <= n; i++){ const t = i/n, u = 1 - t; o.push({ x: u*u*u*a.x + 3*u*u*t*b.x + 3*u*t*t*c.x + t*t*t*d.x, y: u*u*u*a.y + 3*u*u*t*b.y + 3*u*t*t*c.y + t*t*t*d.y }); } return o; };
+  /* (the proper way out -- Sir, 2026-12-22, "ray should leave the proper way and go to the road not drive on the walk way": north up the pad,
+     west along the in-way and onto the estate's street, south down it: the police's way in, driven out) */
+  const IW = SP_PLAN.INWAY, yi = (IW.y0 + IW.y1)/2, xs = 7820, R1 = 184, R2 = 110, cx = C.x;
+  return [{ x: cx, y: C.y }, { x: cx, y: yi + R2 }, ...nwArc(cx - R2, yi + R2, R2, 0, -Math.PI/2, 8), ...nwArc(xs + R1, yi + R1, R1, Math.PI*1.5, Math.PI, 8), { x: xs, y: -4900 }, { x: xs, y: -3400 }];
+}
+/* where the car is now and who is at its wheel: parked (his shift, the night's, till he has driven off), or pulling away; null gone */
+function nwRayCarAt(now){
+  const R = NW, C = R.rayCar;
+  if(C){
+    const cab = { rider: now >= C.tIn ? nwGuardLook() : null, passenger: null, door: vanCabDoorK(now, null, C.tIn), doorP: 0 };
+    if(now < C.t0) return { V: nwRayCarV(), cab };
+    const d = C.D.at(now - C.t0); if(d >= C.L - 1){ R.rayCar = null; return null; }
+    const a = polyAt(C.path, d/C.L); return { V: { x: a.x, y: a.y, f: a.ang/(Math.PI/2), z: nwRayCarZ(a.x, a.y), wheel: d*0.28 }, cab: { rider: cab.rider, passenger: null, door: 0, doorP: 0 } };
+  }
+  if(R.rayOff || spShiftNow() !== 'night') return null;
+  return { V: nwRayCarV(), cab: { rider: null, passenger: null, door: 0, doorP: 0 } };
+}
+function nwRayCarQueue(scene, now, queuePerson, layerFor){
+  const A = nwRayCarAt(now); if(!A || !scene.visProp("tipseyvan", A.V.x, A.V.y, A.V.z || 0)) return;
+  const V = A.V, vq = { push: e => queuePerson(e.depth - V.y, V.y, (g, tt) => e.fn(layerFor(V.x, V.y), tt || now)) };
+  vanCabQueue(scene, vq, NW_RAYCAR.kind, V, A.cab, NW_RAYCAR.seed);
+}
 function nwPirateLook(mk){
   const C = nwPirateLook.c || (nwPirateLook.c = {}); if(C[mk]) return C[mk];
   const w = NW_PIRATE_WHO.find(q => q[0] === mk) || NW_PIRATE_WHO[0], L = streetLook(w[1], { adult: true, aid: 'none', type: 'porchPirate', sex: w[3], gang: 0 });
@@ -216321,6 +216362,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
       if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
+  nwRayCarQueue(scene, now, queuePerson, layerFor);   // (Ray's car in the yard, and away in it)
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
   if(!near) return;
   /* the loop's patrol robots */
@@ -226933,11 +226975,12 @@ class WorldScene extends Phaser.Scene {
      it comes back out the colour and strength it had over it on gGlow.
      Outside the flush (nothing to interleave with) it is plain gGlow. */
   glowInWorld(fn){
-    if(!this._inWorldFlush){ fn(this.gGlow, (gg, c, a) => gg.fillStyle(c, a)); return; }
+    const LK = LIGHT_GLOW.k;
+    if(!this._inWorldFlush){ fn(this.gGlow, (gg, c, a) => gg.fillStyle(c, a*LK)); return; }
     const nl = nightLevel();
     const m = sh => Math.max(0.05, (255 + (((NIGHT_MULT >> sh) & 255) - 255)*nl) / 255);
     const mR = m(16), mG = m(8), mB = m(0);
-    const fill = (gg, c, a) => {
+    const fill = (gg, c, a) => { a *= LK;
       const vR = ((c >> 16) & 255)*a/mR, vG = ((c >> 8) & 255)*a/mG, vB = (c & 255)*a/mB;
       /* colour x alpha = the target per channel; alpha as small as allows */
       const top = Math.max(vR, vG, vB, 1e-6), al = Math.min(1, top/255), k = 1/al;
@@ -226975,8 +227018,10 @@ class WorldScene extends Phaser.Scene {
   /* one lamp's light: its pool on the ground (three rings, the world's circle on the screen) and its glow round the
      lantern (a wash, a mid and a hot core) -- the street lamps' layering (drawStreetLamp) */
   landmarkLampGlow(gg, fill, x, y, z, r, col, nl){
-    const K = this.K, p = this.W(x, y, 0), c = this.W(x, y, z), E = (k, a) => { fill(gg, col, a*nl); gg.fillEllipse(p.x, p.y, 2.83*r*k*K, 1.41*r*k*K); };
-    E(1, 0.07); E(0.62, 0.09); E(0.3, 0.12);
+    const K = this.K, p = this.W(x, y, 0), c = this.W(x, y, z), rp = r*LIGHT_GLOW.r, E = (k, a) => { fill(gg, col, a*nl); gg.fillEllipse(p.x, p.y, 2.83*rp*k*K, 1.41*rp*k*K); };
+    /* (no pool cast on the ground from a building's own lamps: the glow round the lamp is enough -- Sir, 2026-12-22, "i think the light around the
+       source is enough we dont need cast light from the lights on the side of the building"; LIGHT_GLOW.pool 1 brings it back) */
+    if(LIGHT_GLOW.pool){ E(1, 0.07); E(0.62, 0.09); E(0.3, 0.12); }
     fill(gg, col, 0.12*nl); gg.fillCircle(c.x, c.y, r*0.32*K);
     fill(gg, col, 0.22*nl); gg.fillCircle(c.x, c.y, r*0.15*K);
     fill(gg, 0xfff4da, 0.5*nl); gg.fillCircle(c.x, c.y, r*0.06*K);
@@ -228995,8 +229040,9 @@ class WorldScene extends Phaser.Scene {
       } });
     }
     /* the lamps at night (the lamp kit): the door's lantern, the dock's flood under the mast's crossarm */
-    if(!ent._lamps) ent._lamps = { lamps: [{ a: P.DOOR.x1 + 26, b: P.POST.y1 + 16, z: P.Z + 140, r: 200 }, { a: P.MAST.x, b: P.MAST.y + 10, z: P.Z + P.MAST.h - 48, r: 380 },
-                                           { a: P.POST.x1 + 14, b: P.CELL_DOOR.y, z: P.Z + P.CELL_DOOR.h + 22, r: 170 }] };   // (and the bulkhead over the cell's steel door)
+    /* (pools cut down -- Sir, 2026-12-22, "the lights are giving off to much light": the mast's flood washed the whole yard) */
+    if(!ent._lamps) ent._lamps = { lamps: [{ a: P.DOOR.x1 + 26, b: P.POST.y1 + 16, z: P.Z + 140, r: 120 }, { a: P.MAST.x, b: P.MAST.y + 10, z: P.Z + P.MAST.h - 48, r: 200 },
+                                           { a: P.POST.x1 + 14, b: P.CELL_DOOR.y, z: P.Z + P.CELL_DOOR.h + 22, r: 95 }] };   // (and the bulkhead over the cell's steel door)
     if(!((pk && this._inside === pk) || (cpk && this._inside === cpk))) this.queueLandmarkLamps(vq, ent._lamps, (a, b) => ({ x: a, y: b }), 1);   // (not over the rooms while he is in one)
   }
   /* the post's ground, in the ground pass: the gravel round it and up the track (edged, flecked), the service drive's
@@ -229098,9 +229144,9 @@ class WorldScene extends Phaser.Scene {
       run([w(YD.x0, P.POST.y0), w(YD.x0, IW.y1), w(IW.x0, IW.y1)]);
       /* the paint: the police bay at the cell's door (yellow), the robots' bays round their mats (white), worn a touch */
       const paint = (a0, a1, b0, b1, col, al) => { const Q = [this.W(a0, b0, ZA + 0.05), this.W(a1, b0, ZA + 0.05), this.W(a1, b1, ZA + 0.05), this.W(a0, b1, ZA + 0.05)]; if(this.ptsOnScreen(Q)){ g.fillStyle(col, al); g.fillPoints(Q, true); } };
-      { const yb = SP_PLAN.CELL_DOOR.y - 20, ye = yb + 300, lw = 4;
-        const BY = P.BAY; for(const [a0, a1, b0, b1] of [[BY.x0 + 8, BY.x0 + 8 + lw, yb, ye], [BY.x1 - 8 - lw, BY.x1 - 8, yb, ye], [BY.x0 + 8, BY.x1 - 8, yb, yb + lw]]) paint(a0, a1, b0, b1, 0xe0b83a, 0.9); }
-      { const D = P.DOCK, xs = [D.x0 + 5, ...P.PADS.slice(1).map((q, i) => (P.PADS[i].x + q.x)/2), D.x1 - 5], b0 = D.y0 + 30, b1 = D.y1 - 6;
+      /* (no police bay painted: Sir, 2026-12-22, "lets get rid of the target for the police van"; the robots' stalls cut to their pads, the head
+         line behind the posts -- "shrink the stalls to fit": they ran on 120 past the pads, out over the yard) */
+      { const D = P.DOCK, py = P.PADS[0].y, xs = [D.x0 + 5, ...P.PADS.slice(1).map((q, i) => (P.PADS[i].x + q.x)/2), D.x1 - 5], b0 = py - 104, b1 = py + 72;
         for(const x of xs) paint(x - 2, x + 2, b0, b1, 0xe8e4d8, 0.8);
         paint(xs[0] - 2, xs[xs.length - 1] + 2, b0 - 4, b0, 0xe8e4d8, 0.8); } }
     /* THE WALK, ON OVER IT (Sir, 2026-12-21: "why did we draw over the walk way"): its south leg from the in-way's kerb down the post's side
@@ -242398,7 +242444,7 @@ class WorldScene extends Phaser.Scene {
             occlusion, split by PIECE instead -- pool always low, lens bloom
             always high -- so no single element ever swaps layers. */
         const gl = this.gGlow, gp = W(topA, armL, 0);
-        const pR = LAMP_ACT.poolR * pVar * K * 0.8;
+        const pR = LAMP_ACT.poolR * pVar * K * 0.8 * LIGHT_GLOW.r;
         /* SPLIT BY PIECE, as the note above asked for: the pool and the
            cone are in the world's order (glowInWorld), so a tree or a car
            nearer the camera covers them; the bloom and lens stay on gGlow,
