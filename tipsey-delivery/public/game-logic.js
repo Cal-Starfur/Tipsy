@@ -13172,8 +13172,8 @@ function owRescue(scene){
     tpLostCard((rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost."),
                stand, [rc.tow ? "Towed to a charger and charged." : "", drop || ""].filter(Boolean).join(" "));
   } else if(rc.saved){
-    const msg = "Crew pass used: the crew saved everything you were carrying.";
-    if(rc.passId) collectCard([rc.passId], msg); else tpToast(msg);   // the pass's own art, as a pickup card shows it
+    /* USED: its icon alone, no words (Sir, 2026-12-22: "it just shows the icon when it happens") -- an older save's armed pass shows the same art */
+    collectCard([rc.passId || 'gs0'], "");
   }
   else if(rc.tow || drop) tpToast((rc.tow ? "Towed to a charger and charged." : "") + (rc.tow && drop ? " " : "") + (drop || ""));
 }
@@ -59252,7 +59252,7 @@ const HOSP_ERRANDS = {
   scalpel:  { floor: 1, room: 'theatre',    role: 'surgeon',    kind: 'surgeon',    who: 'Surgeon',    to: 'the surgeon', gift: 'crew',
               label: "It's engraved: Operating Theatre, ground floor.",
               say: "There's my scalpel! It went walkabout after rounds on the ward, and I've been borrowing one all morning. Thank you, Tipsey.",
-              thanks: "Here's a crew pass. If you ever tip over, it's on us.", btn: "Glad I found it!" },
+              thanks: "Here's an extra life. If you ever tip over, it's on us.", btn: "Glad I found it!" },
   teddy:    { floor: 5, room: 'playroom',   role: 'child',      kind: 'kid',        who: 'Maya, age 6', to: 'Maya', gift: 'charge',
               label: "A tag on its paw says: Maya, Children's Ward, floor 5.",
               say: "Mr. Buttons! You found him! He fell out of my bag when they moved me up here. I couldn't sleep without him. Thank you, Tipsey!",
@@ -59279,7 +59279,7 @@ const GIFT_KINDS = {
   charge: { name: 'charge pack',  icon: 'giftCharge', does: '+25% battery' },
   tips:   { name: 'tip envelope', icon: 'giftTips',   does: '$2.50 in tips' },
   time:   { name: 'extra time',   icon: 'clock',      does: '15s back on the clock' },
-  crew:   { name: 'crew pass',    icon: 'giftCrew',   does: 'covers your next tip-over' },
+  crew:   { name: 'extra life',    icon: 'giftCrew',   does: 'covers your next tip-over' },
   /* TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "tipsey needs to pick up defensive weapons for when he is attacked by William or Tweekers"):
      picked up on the street as the rest are, and -- unlike them -- stashable (collectStashable). def: tapped while chased (the defence bar,
      defSyncUi); auto: fires itself (the taser, on a kick or a grab) */
@@ -59403,7 +59403,7 @@ function collectCard(ids, text){
   if(!el) { if(typeof tpToast === "function") tpToast(text); return; }
   const row = el.querySelector(".ccItems"); row.innerHTML = "";
   for(const id of ids) row.appendChild(collectIcon(id, 64));
-  el.querySelector(".ccText").textContent = text;
+  const tx = el.querySelector(".ccText"); tx.textContent = text || ""; tx.style.display = text ? "" : "none";   // (no words: the icon alone -- an extra life used)
   el.classList.add("show");
   clearTimeout(collectCard._t);
   collectCard._t = setTimeout(() => el.classList.remove("show"), 2800);
@@ -59412,9 +59412,11 @@ function collectSave(){ try { localStorage.setItem(COLLECT_KEY, JSON.stringify(t
 function collectFree(c){ return !tpCollect.carried.includes(c.id) && !tpCollect.stashed.includes(c.id) && !tpCollect.used.includes(c.id); }
 /* how many of the four collectibles are on his shelf (gifts aside) */
 function collectShelved(){ return COLLECT.filter(c => tpCollect.stashed.includes(c.id) || (c.errand && tpCollect.used.includes(c.id))).length; }   // (an errand counts once handed over)
+/* a name's plural ("extra lives", "boxes", "charge packs") */
+function collectPlural(nm){ return /life$/.test(nm) ? nm.replace(/life$/, 'lives') : nm + (/s$/.test(nm) ? "es" : "s"); }
 function collectNames(ids){
   const c = {}; for(const id of ids){ const nm = (collectItem(id) || { name: id }).name; c[nm] = (c[nm] || 0) + 1; }   // (alike ones counted: "3 crew passes", never "crew pass, crew pass and crew pass")
-  const n = Object.keys(c).map(nm => c[nm] > 1 ? c[nm] + " " + nm + (/s$/.test(nm) ? "es" : "s") : nm);
+  const n = Object.keys(c).map(nm => c[nm] > 1 ? c[nm] + " " + collectPlural(nm) : nm);
   return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
 }
 /* every frame he is on Marina General's floors (hospDeckTick): pick up */
@@ -59438,7 +59440,7 @@ function collectPick(c){
     /* full up on this kind: it stays where it is (told once a visit) */
     const cap = c.gift ? GIFT_HOLD[c.kind] : 0;
     if(cap && giftHeld(c.kind) >= cap){
-      if(collectTick._full !== c.id){ collectTick._full = c.id; collectCard([c.id], "You're carrying " + cap + " " + c.name + "s, the most you can hold. Leave this one for later."); }
+      if(collectTick._full !== c.id){ collectTick._full = c.id; collectCard([c.id], "You're carrying " + cap + " " + collectPlural(c.name) + ", the most you can hold. Leave this one for later."); }
       return;
     }
     if(collectTick._full === c.id) collectTick._full = null;
@@ -59448,7 +59450,7 @@ function collectPick(c){
     const nOf = cap ? " (" + giftHeld(c.kind) + " of " + cap + ")" : "";
     if(c.porch){ collectCard([c.id], "A thank-you from " + c.porch + ": " + c.name.replace(/^./, ch => ch.toUpperCase()) + nOf + "!"); return; }
     if(defKindOf(c)){ collectCard([c.id], "Found a " + c.name + nOf + "! " + (c.kind === 'taser' ? "It zaps the next kick or grab by itself." : "When someone's chasing you, tap it.")); return; }   // (DEF)
-    collectCard([c.id], c.gift && c.kind === 'crew' ? "Found a crew pass" + nOf + "! While you carry it, your next tip-over is on the crew: you keep everything."
+    collectCard([c.id], c.gift && c.kind === 'crew' ? "Found an extra life" + nOf + "! While you carry it, your next tip-over is on the crew: you keep everything."
                       : c.gift ? "Found a " + c.name + nOf + " (" + GIFT_KINDS[c.kind].does + ")! Tap STASH, top left, to use it."
                                : c.errand ? "Found a " + c.name + "! " + HOSP_ERRANDS[c.id].label + " Choose it in your bag to deliver it."
                                : "Found a " + c.name + "! Stash it in a charge depot before you tip.");
@@ -60355,7 +60357,7 @@ function collectUse(id){
     msg = "Extra time: " + sec + "s back on " + on.join(" and ") + ".";
   } else if(c.kind === 'crew'){
     tpCollect.crew += 1;
-    msg = "Crew pass ready: your next tip-over is on the crew.";
+    msg = "Extra life ready: your next tip-over is on the crew.";
   }
   collectSave();
   if(typeof sfxThump === "function") sfxThump(0.3);
@@ -267972,7 +267974,7 @@ function tpPerfPaint(){
         if(!tpCollect.carried.includes(id)) tpCollect.carried.push(id);
       }
       collectSave();
-      tpToast("Bag: teddy bear, pill bottle, charge pack, extra time, crew pass.");
+      tpToast("Bag: teddy bear, pill bottle, charge pack, extra time, extra life.");
     });
     mk("tpPerfCopy", () => {
       const t = "TIPSY PERF " + new Date().toISOString() + "\n" + navigator.userAgent + "\n" + tpPerfText().text;
