@@ -14961,6 +14961,15 @@ function tpLostCard(what, stand, more){
   const html = row(what, 'color:#c2452e') + (stand ? row(stand, 'color:#5b6170;font-size:13px') : '') + (more ? row(more, 'color:#8f95a1;font-size:13px') : '');
   if(typeof tdShowReceipt === "function") tdShowReceipt(html, 'Lost'); else tpToast([what, stand, more].filter(Boolean).join(" "));
 }
+/* A MISSION'S DELIVERY PAID (Sir, 2026-12-22, a Silverline run's win: "this should be a bottom card like a successful delivery ... not a small
+   toast"): the DELIVERED receipt's own sheet and rows -- where it went, what it was, the tip, what it opened */
+function tpDeliveredCard(where, what, cents, opened){
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  tdShowReceipt('<div class="sheetRow"><b>' + esc(where) + '</b></div>'
+    + '<div class="sheetRow" style="color:#8f95a1;font-size:13px">' + esc(what) + '</div>'
+    + '<div class="sheetRow">tip&nbsp;<b>$' + (cents/100).toFixed(2) + '</b></div>'
+    + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px;display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto">' + esc(opened) + '</div>' : ''));
+}
 /* THE LOSS TOAST'S STANDING (toast rule, Sir 2026-12-15: "it should tell us something about our approval and the rating that we have
    in the hood"): an order lost to a tip-over never says the shop "has it ready again" -- it says what the loss cost him: the shop's trust
    (SHOP GOODWILL, its tier), his delivery rating (tpSuccessPct) and, if it has now fallen under a hood's bar, that hood; the town's
@@ -212414,11 +212423,11 @@ function svrSpill(scene){
 /* the last keeper has it: the tips, the mat back to a plain one, what it opens */
 function svrWin(scene){
   if(SVR.stage !== 'carry') return;
-  const D = SVR.run;
+  const D = SVR.run, S = D.stops[D.stops.length - 1];
   svrStandDown(scene);
   SVR.stage = 'idle'; SVR.run = null; SVR.tries = 0;
   missionComplete(D.id);
-  tpToast("$" + (D.cents/100).toFixed(2) + " in tips." + (D.won ? " " + D.won : ""));
+  tpDeliveredCard(S.shop, D.name + " · " + D.itemName, D.cents, D.won);
 }
 /* RUSH HOUR'S CLOCK (the #lhTimer pill): it runs while he plays, not under a card */
 function svrClock(ms){
