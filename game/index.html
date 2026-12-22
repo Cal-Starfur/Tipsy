@@ -65681,7 +65681,7 @@ function hospSayCard(m){
    ("...") and the next line in its place. The gate code, once said, stays
    up under it. A tap: the line said at once, or on to the next. Wall
    clock (performance.now), so it reads the same at any frame rate. */
-const SAY_PACE = { cps: 30, holdMs: 900, perChar: 22, breathMs: 420 };
+const SAY_PACE = { cps: 38, holdMs: 450, perChar: 12, breathMs: 120 };   // (Sir, 2026-12-22: the bubbles hung around too long, and no "..." bubble between lines)
 function hospSayCardTick(el){
   const q = el._seq, now = performance.now();
   if(!q) return;
@@ -65729,7 +65729,6 @@ function hospSayCardTick(el){
       if(tap || now - q.t0 >= P.holdMs + it.text.length*P.perChar){
         tap = false;
         q.phase = "breath"; q.t0 = now;
-        if(q.line < q.items.length - 1 && q.items.slice(q.line + 1).some(x => !x.code)) { const b = lineEl(); b._tx.textContent = "\u2026"; b._rest.textContent = ""; }
         continue;
       }
       break;
@@ -219094,8 +219093,8 @@ function gwThanksHeard(){
   if(R.groom){ R.M = R.groom; }
   hospSayCard({ who: "Mr. Holloway", btn: "Bon voyage!", ok: gwTipped, at: () => { const p = gwGroomAt(scn().time.now); return p ? { x: p.x, y: p.y, z: 0 } : null; },
     say: R.first
-      ? "Tipsey, you're a legend. Here's a little something from the two of us. And the lodge says they'll book your company for all their airport runs from now on: tell them the Holloways sent you."
-      : "Twice now you've saved our skins! Here, for your trouble. We owe you a postcard." });
+      ? "You're a legend, Tipsey. And the lodge will book you for its airport runs now."
+      : "Twice now! Here, for your trouble." });
 }
 function gwTipped(){
   const scene = scn(), R = GETAWAY;
@@ -219217,9 +219216,8 @@ function gwTick(scene, ow){
       return;
     }
     case 'ask': {
-      const when = missionDayPart() === 'morning' ? "this morning" : "today";
       if(R.bride && R.bride.leave == null) meet(R.bride, () => hospSayCard({ who: "Mrs. Holloway", btn: "Don't worry, I know what to do.", ok: gwAccept, no: { btn: "Not now", ok: gwDecline }, at: brideSay,
-        say: "Tipsey? It is you, from the wedding! You saved our cake. Please, you have to help us. Our honeymoon flight leaves " + when + ", and our passports are still in the safe at Sun Deck Motor Lodge, across the airfield. Check-in closes in six minutes and we can't leave the bags!" }));
+        say: "Tipsey! Our passports are in the safe at Sun Deck Motor Lodge. Check-in closes in six minutes!" }));
       return;
     }
     case 'motel': {
@@ -219256,7 +219254,7 @@ function gwTick(scene, ow){
     case 'hand': {
       if(R.M && R.M.leave == null) meet(R.M, () => { const close = new Date(Date.now() + gwLeft(now)), hh = close.getHours(), mm = close.getMinutes();
         hospSayCard({ who: "Darlene, the desk clerk", btn: "Got them!", ok: gwGotPouch, at: gwClerkSayAt,
-          say: "Here they are: both passports, safe in their pouch. Check-in closes at " + ((hh + 11) % 12 + 1) + ":" + String(mm).padStart(2, "0") + ", so scoot! And give the newlyweds our love." }); });
+          say: "Here they are. Scoot!" }); });
       return;
     }
     case 'race': {
@@ -219277,7 +219275,7 @@ function gwTick(scene, ow){
     case 'thanks':
       if(R.bride && R.bride.leave == null) meet(R.bride, () => { R.bride.has = 'pouch';
         hospSayCard({ who: "Mrs. Holloway", btn: "Have a wonderful trip!", ok: gwThanksHeard, at: brideSay,
-          say: (R.win && R.win.under ? "With time to spare! " : "Just in time! ") + "Our passports! Tipsey, you're a lifesaver, twice over. Look, they're calling our flight. Darling, the tip!" }); });
+          say: (R.win && R.win.under ? "With time to spare! " : "Just in time! ") + "Darling, the tip!" }); });
       return;
     case 'tip':
       if(R.groom && R.groom.leave == null){ meetTick(scene, ow, R.groom); }
@@ -219291,7 +219289,7 @@ function gwTick(scene, ow){
     }
     case 'sorry':
       if(R.bride && R.bride.leave == null) meet(R.bride, () => hospSayCard({ who: "Mrs. Holloway", btn: "I'll be here!", ok: gwSorryHeard, at: brideSay,
-        say: "We watched it go. Oh well: at least we have our passports now, thanks to you. The desk is rebooking us on the next flight. Will you help us make that one?" }));
+        say: "We missed it. The desk is rebooking us. Help us make the next one?" }));
       return;
     case 'board': {
       /* they are back in (the doors): out airside round the terminal's west end, across the apron and up the step */
