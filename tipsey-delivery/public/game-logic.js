@@ -18981,8 +18981,31 @@ const KERB_PARK = {
   endPad: 70,                 // keep a car's bumper this far inside the block's corner line
   fill: 0.55,                 // THE DENSITY DIAL: share of slots with a car in
   kinds: [["car", 0.62], ["truck", 0.2], ["van", 0.18]],
-  drivePad: 40                // air either side of a driveway's dropped kerb
+  drivePad: 40,               // air either side of a driveway's dropped kerb
+  /* KEPT CLEAR (Sir, 2026-12-22, the audit: a car parked against a hydrant, over a tree grate): no slot beside the kerb row's
+     hydrants and tree grates -- its body this far clear of each, bumper to the thing's middle (a hydrant's fire-code gap; a
+     grate's own half: no body alongside its frame, the trunk never standing up out of a roof). Measured on the Flats: 639 kerb
+     cars before, 480 after, the same share of the slots left (fill) -- fill is the dial to put the street's count back */
+  clear: { hydrant: 90, palm: PALM_WELL.half, palmDwarf: PALM_WELL.half }
 };
+/* THE KERB ROW'S STILL THINGS A PARKED CAR KEEPS CLEAR OF (KERB_PARK.clear), on block blk's edge ei: each as [along, its clear]
+   along that edge. Read off the same frontage's city furniture the pavement draws (cityFurnitureForEdgeCached), the kerb row
+   only (lane 0: within T2 of the kerb) */
+function kerbClearOf(grid, blk, ei){
+  if(typeof cityFurnEdgeIndex !== "function") return [];
+  cityFurnEdgeIndex(grid);
+  const ent = grid._cfEdges.find(q => q.blk === blk && q.fi === ei);
+  if(!ent) return [];
+  const e = blockEdgesOf(blk)[ei], out = [];
+  for(const p of cityFurnitureForEdgeCached(grid, ent)){
+    const c = KERB_PARK.clear[p.type];
+    if(c === undefined || p.wx === undefined) continue;
+    const lat = (p.wx - e.ox)*e.rv.x + (p.wy - e.oy)*e.rv.y;
+    if(lat < SIDEWALK_W - T2) continue;
+    out.push([(p.wx - e.ox)*e.dv.x + (p.wy - e.oy)*e.dv.y, c]);
+  }
+  return out;
+}
 function kerbCarsOf(grid, W){
   if(grid._kerbCars) return grid._kerbCars;
   /* no world yet, no surface test: nothing, and nothing cached */
@@ -19020,11 +19043,13 @@ function kerbCarsOf(grid, W){
         if(m.some(q => Math.abs(q.lat - SIDEWALK_W) > T2) || Math.max(m[0].al, m[1].al) < 0 || Math.min(m[0].al, m[1].al) > e.len) continue;
         myDrives.push({ al0: Math.min(m[0].al, m[1].al), al1: Math.max(m[0].al, m[1].al) });
       }
+      const myClear = kerbClearOf(grid, blk, ei);
       for(let k = 0; k < n; k++){
         const rng = mulberry32(hashStr("kerb|" + key0 + "|" + ei + "|" + k));
         const filled = rng() < KERB_PARK.fill;          // (an empty slot is kept too: a car may pull into it -- KERB VISITS)
         const al = a0 + k*KERB_PARK.pitch;
         if(myDrives.some(d => al + half > d.al0 - KERB_PARK.drivePad && al - half < d.al1 + KERB_PARK.drivePad)) continue;
+        if(myClear.some(([ca, cl]) => Math.abs(ca - al) < half + cl)) continue;          // (beside a hydrant or a tree grate: KERB_PARK.clear)
         const x = e.ox + e.dv.x*al + e.rv.x*out, y = e.oy + e.dv.y*al + e.rv.y*out;
         if(Math.hypot(x - (16376 + KTDE_VAN.a), y - (27416 + out)) < KERB_PARK.pitch*0.9) continue;   // (KTDE's own van's place: no kerb car on it)
         let ok = road(x, y);
@@ -57217,8 +57242,9 @@ const HOSP = (() => {
      in its way goes (see DRIVEWAYS) */
   const drives = [{ x0: 21560, x1: 22150, y: 5520, out: 1 }, { x0: 21560, x1: 22150, y: 3864, out: -1 },
                   { x0: 13860, x1: 14340, y: 5520, out: 1, col: '#5d6066', lane: true }];   // in the forecourt lanes' tarmac (Sir: "they dont match the original color"); lane: one piece with them (see DRIVEWAY APRONS)
-  /* the car park's rows: each a line of stalls along x, noses north (1) or south (3) */
-  const lotRows = [{ y: 3990, fd: 3 }, { y: 4520, fd: 1 }, { y: 4760, fd: 3 }, { y: 5390, fd: 1 }];
+  /* the car park's rows: each a line of stalls along x, noses north (1) or south (3); bays PARK_LOT_BAY deep. The middle two
+     stand back to back a bay apart (they were 240: two pickups' tailgates, 124 behind their middles, ran into each other) */
+  const lotRows = [{ y: 3990, fd: 3 }, { y: 4510, fd: 1 }, { y: 4770, fd: 3 }, { y: 5390, fd: 1 }];
   const planters = [[13500, 5400], [13740, 5400]];          // on the garage forecourt, west of its lanes, as the mall garage has them
   return { cells, site, garage, podium, skybridge, tower, entrance, mainSets, er, lot, lotRows, planters, drives };
 })();
@@ -57342,7 +57368,9 @@ const AIR = (() => {
   /* (with the depots off the tanks stand back on the fuel pad itself, two rows of three with a pipe run between; the history
      before the F4 hall does not give their old spot) */
   const tanks = FLEET_BAYS_BUILT ? [[27080, 26000], [27080, 26440], [27080, 26880]] : [[26150, 26230], [26590, 26230], [27030, 26230], [26150, 26950], [26590, 26950], [27030, 26950]], TANK_R = 190, TANK_H = 150;
-  const fuelTruck = [27640, 26600];
+  /* (out on the apron between the stands, clear of the grass strip by the fuel pad -- 27330..27500, where it stood half over it, its
+     cab at a 172's tail -- and of every plane's wing: the stands' columns at x 28000 and 28900, the empty one at 28900, 26250) */
+  const fuelTruck = [28600, 26300];
   const fire = { x0: 32150, x1: 33200, y0: 18150, y1: 18900, top: 130, bays: 3 };
   const fireApron = [32100, 33250, 18100, 19560];               // its concrete, under it and out to the runway
   const radarPad = [32700, 33000, 17050, 17350];
@@ -59211,6 +59239,9 @@ function hospCastCarAt(C, tt, k){
   else if(tt > T.out[0]){ const u = (tt - T.out[0])/(T.out[1] - T.out[0]); x = c.x + (c.to - c.x)*u*u; moving = true; }
   return { x, y: c.y, fdir: c.fdir, moving, kind: c.kinds[k % c.kinds.length], seed: (0x7a11 + k*0x9e37) >>> 0 };
 }
+/* A CAR PARK'S BAY (V8, the approved 120 x 260): what a lot's stall pitch and row spacing are laid by -- the widest car body the
+   lots park (102 drawn, mirrors and tyres) with air, the longest pickup's (240 drawn, its tailgate 124 behind its middle) with air */
+const PARK_LOT_BAY = { w: 120, d: 260 };
 /* THE CAR PARK'S FREE STALLS (HOSP.lot: the stalls no parked car stands in, as the lot's own draw leaves them), each
    with its aisle and the emergency entrance its aisle walks to: { x, y (the stall's middle), fd, ay (its aisle), door
    (world y of the entrance's middle) } */
@@ -81758,7 +81789,7 @@ function houseCanopy(fn){
             Tw(lr, 0.5, '#6a6d72');
             lotParkPaint(KW, [LT.x0, LT.x1, LT.y0, LT.y1], { phase: 'base', col: '#6a6d72', seed: 'Marina General lot', z: 0.52, clip: CLW });
             for(const rw of C.lotRows){
-              const yb = rw.fd === 3 ? [rw.y - 120, rw.y + 120] : [rw.y - 120, rw.y + 120];
+              const yb = [Math.max(LT.y0, rw.y - PARK_LOT_BAY.d/2), Math.min(LT.y1, rw.y + PARK_LOT_BAY.d/2)];   // (a bay deep, held to the lot)
               for(let x = LT.s0 + 30; x <= LT.s1 - 30; x += 120) if(mine(x, rw.y)) T(A(x - 2), A(x + 2), B(yb[1]), B(yb[0]), 0.7, '#e8e2d0');
             }
             for(const x of [LT.s0 + 400, LT.s0 + 1300]) if(mine(x, 4300)){
@@ -81766,7 +81797,7 @@ function houseCanopy(fn){
               poly([P(A(x), B(4990), 0.8), P(A(x - 80), B(4980), 0.8), P(A(x), B(4970), 0.8)], '#e8e2d0'); }
             /* the tyres' polish in off the ER drive and down the two aisles, the stalls' mouths scuffed, oil under the cars */
             { const st = [];
-              for(const rw of C.lotRows) for(let x = LT.s0 + 90; x <= LT.s1 - 90; x += 120) st.push({ u: x, v: rw.y, nu: 0, nv: rw.fd === 1 ? -1 : 1, w: 120, l: 240 });
+              for(const rw of C.lotRows) for(let x = LT.s0 + 90; x <= LT.s1 - 90; x += 120) st.push({ u: x, v: rw.y, nu: 0, nv: rw.fd === 1 ? -1 : 1, w: PARK_LOT_BAY.w, l: PARK_LOT_BAY.d });
               lotParkPaint(KW, [LT.x0, LT.x1, LT.y0, LT.y1], { phase: 'wear', col: '#6a6d72', seed: 'Marina General lot', z: 0.2, clip: CLW, stalls: st,
                 aisles: [{ u0: LT.x0, u1: LT.s1, v0: 4110, v1: 4400, along: 'u', lanes: 2 }, { u0: LT.x0, u1: LT.s1, v0: 4880, v1: 5270, along: 'u', lanes: 2 }],
                 arrows: [[LT.s0 + 440, 4300], [LT.s0 + 1340, 4300], [LT.s0 + 360, 4980], [LT.s0 + 1260, 4980]] }); }
@@ -82843,7 +82874,7 @@ function houseCanopy(fn){
       for(const [ga, gb] of twin ? [[176, 0], [36, -92], [36, 92]] : [[176, 0], [-6, -62], [-6, 62]]) addC('wheel', x + ga, y + gb, 16, 40);
       if(pl.kind === 'twinopen') addR('door and step', [x - 82, x - 34, y + 24, y + 72], 110); }   // the leaf swung out aft of the wing, the step under it
     for(const [x, y] of C.tanks) addC('fuel tank', x, y, C.TANK_R, C.TANK_H);
-    addR('fuel truck', [C.fuelTruck[0] - 54, C.fuelTruck[0] + 54, C.fuelTruck[1] - 212, C.fuelTruck[1] + 212], 120);
+    addR('fuel truck', [C.fuelTruck[0] - 61, C.fuelTruck[0] + 61, C.fuelTruck[1] - 212, C.fuelTruck[1] + 212], 120);
     for(const tg of C.tugs) addR('baggage train', [tg.x - 52, tg.x + 52, tg.y - 232, tg.y + 232], 115);
     addR('forklift', [C.forklift.x - 114, C.forklift.x + 136, C.forklift.y - 50, C.forklift.y + 50], 165);
     addR('crates', [C.crates[0] - 50, C.crates[0] + 50, C.crates[1] - 50, C.crates[1] + 50], 90);
@@ -83291,7 +83322,7 @@ function houseCanopy(fn){
           }});
         }
         { const [fx, fy] = C.fuelTruck;                     // the fuel tanker, nose south (drawWorkTruck)
-          if(mine(fx, fy)) items.push({ a: A(fx + 54), b: B(fy - 212), z: 0, draw: () => {
+          if(mine(fx, fy)) items.push({ a: A(fx + 61), b: B(fy - 212), z: 0, draw: () => {
             if(!inView(A(fx) - 70, A(fx) + 70, B(fy) - 230, B(fy) + 230, 0, 190)) return;
             gameCar(A(fx), B(fy), 0, 3, 5, 'fueltruck');
           }});
@@ -200118,7 +200149,7 @@ const AIR_CREW_UNIFORM = {
 };
 const AF_CREW = [
   { kind: 'fuel hand',       seed: 0xaf01, sex: 'm', walk: [[26060, 26590], [27070, 26590]], dwell: 6000, off: 0 },
-  { kind: 'fuel truck hand', seed: 0xaf02, sex: 'f', at: [27520, 26430], face: [27640, 26600] },
+  { kind: 'fuel truck hand', seed: 0xaf02, sex: 'f', at: [AIR.fuelTruck[0] + 130, AIR.fuelTruck[1] - 120], face: AIR.fuelTruck },   // (at its near side by the tank's valves, wherever it stands)
   { kind: 'baggage handler', seed: 0xaf03, sex: 'm', walk: [[30090, 20330], [30090, 20700]], dwell: 5000, off: 2300 },
   { kind: 'cargo loader',    seed: 0xaf04, sex: 'm', at: [29330, 20990], face: [29400, 20860] },
   { kind: 'ramp marshaller', seed: 0xaf05, sex: 'f', walk: [[28400, 26560], [28400, 26860]], dwell: 7000, off: 4100 }
