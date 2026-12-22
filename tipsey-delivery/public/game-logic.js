@@ -214300,7 +214300,8 @@ function nwAccept(){
   if(p) R.guard = { pts: [{ x: p.x, y: p.y }, ...NW_PLAN.away], t0: now + 300, th0: p.th, faceTh: Math.PI/2, gone: true, v: PEOPLE_WALK_V*1.6 };
   R.guardM = null; R.rayOff = true;
   R.stage = 'post';
-  nwNav(scene, NW_PLAN.door, "Vista Ridge Security Post: the console");
+  { const C = nwConsoleBay(); nwNav(scene, C || NW_PLAN.door, "Vista Ridge Security Post: the console");   // (the console inside: a room leg, "Go inside" at the door)
+    if(C && typeof gpsNav !== "undefined" && gpsNav && gpsNav.room) gpsNav.room.say = "To the console"; }
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 function nwDecline(){
@@ -266155,6 +266156,10 @@ class WorldScene extends Phaser.Scene {
       ? ` · +${tpCarry.length} stop${tpCarry.length > 1 ? "s" : ""}` : "";
     /* inside, on an errand: counted from the door (gpsNavReplot), and the way on starts with going out of it -- no turns, no arrow, till he is out */
     const _navIn = !!(gpsNav && gpsNav.path && gpsInsideDoor(this));
+    /* (a leg into a room, and he is at its door outside: in, not the street's turns -- Sir, 2026-12-22, "it should say go inside"; the route
+       ends at the door, so facing off it read "Wrong way") */
+    const _goIn = !_navIn && !!(gpsNav && gpsNav.room && !gpsNav.room._in && gpsNav.distU < 260);
+    if(_goIn){ turnText = "Go inside"; navAlert = false; }
     if(_navIn){ turnText = gpsNav.room && gpsNav.room._in ? (gpsNav.room.sayNow || gpsNav.room.say || "Straight ahead") : "Head outside"; navAlert = false; }   // (a leg to a spot in this very room: what it is, not the way out)
     document.body.classList.toggle("tpNavIn", _navIn);
     { const tc = typeof twkClockText === "function" ? twkClockText(this) : null; if(tc) timerText = gpsNav && gpsNav.id && gpsNav.id !== 'twk' ? tc + " · " + timerText : tc; }   // (on another errand: his clock still shown, before its own)   // (THE TWEAKERS' CLOCK in the ETA's place: Gideon's time to reach Tipsey)
@@ -266167,7 +266172,7 @@ class WorldScene extends Phaser.Scene {
        120, red past it. */
     const chev = document.getElementById("gpsChev");
     if(chev){
-      const A = _freeRoam || _navIn ? null : _aimA;
+      const A = _freeRoam || _navIn || _goIn ? null : _aimA;
       if(A === null){ chev.classList.remove("on"); }
       else {
         chev.classList.add("on");
