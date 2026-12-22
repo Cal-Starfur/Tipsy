@@ -6055,6 +6055,8 @@ const VAN_PAINT = {
   radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],
   lab:     [{ body: 0xeef1f3, band: 0x2f6fb8, accent: 0x2f6fb8 }],   // (the campus lab's courier van, white with the medical school's blue: FOLLOW-UPS, Teaching Hospital)   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
   pawn:    [{ body: 0x4a3a5c, band: 0xe8c24a, accent: 0xe8c24a }],   // (the pawnbroker's van: FOLLOW-UPS, The Fence)
+  hotel:   [{ body: 0x23365a, band: 0xf4f2ec, accent: 0xd0a84a }],   // (the Boardwalk hotel's van, navy and cream: FOLLOW-UPS, Honeymoon Suite)
+  petvan:  [{ body: 0xf4f2ec, band: 0x2f8a8a, accent: 0xf2c14b }],   // (the campus pet clinic's van, cream and teal: FOLLOW-UPS, Vet School)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
@@ -6100,6 +6102,9 @@ const VAN_KINDS = {
   labvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lab", word: "LAB", add: ["band"] },
   /* THE PAWNBROKER's van (FOLLOW-UPS, University F: The Fence): the high-roof van in plum, PAWN on the gold band */
   pawnvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "pawn", word: "PAWN", add: ["band"] },
+  /* THE HOTEL's van (FOLLOW-UPS, Boardwalk 8: Honeymoon Suite) and THE CAMPUS PET CLINIC's (University D: Vet School): the high-roof van again */
+  hotelvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "hotel", word: "HOTEL", add: ["band"] },
+  vetvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "petvan", word: "PET CLINIC", add: ["band"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -61438,9 +61443,10 @@ function fuTick(scene, ow){
       if(M.leave == null) meetTick(scene, ow, M);
       const q = walkPathAt(M, now);
       if(!M.card && q && q.there){ M.card = true;
-        hospSayCard({ who: D.takerName, btn: D.doneBtn, ok: () => fuFinish(scene), at: n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, say: D.doneLine }); }
+        hospSayCard({ who: D.takerName, btn: D.doneBtn, ok: () => (D.handOk || fuFinish)(scene), at: n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, say: D.doneLine }); }
       return;
     }
+    default: if(D.stageTick) D.stageTick(scene, ow, R, now, armed);   // (a follow-up with more to it than one hand-over: its own stages)
   }
 }
 /* the bay the follow-ups show now: a start bay for each one offered (the first in view), or the run's destination */
@@ -61448,23 +61454,25 @@ function fuBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const R = FU.run;
-  if(R){ if(R.stage !== 'run') return null; const D = fuDef(R.id), B = D.dest(); return B && Object.assign({}, B, { icon: 'flag' }); }
+  if(R){ const D = fuDef(R.id); if(R.stage !== 'run') return D.bayNow ? D.bayNow(R) : null; const B = D.dest(); return B && Object.assign({}, B, { icon: 'flag' }); }
   for(const id in FU_DEFS){ if(!fuOffered(id)) continue; const B = FU_DEFS[id].start(); if(B) return Object.assign({}, B, { icon: storyIcon(id, FU_DEFS[id].icon || 'flag') }); }
   return null;
 }
 /* the follow-ups' people (the taker; a giver drawn by their own place, as Nell is) and set pieces (fuQueuePieces) */
 function fuQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(scene._inside) return;
-  const R = FU.run; if(!R) return;
-  const D = fuDef(R.id), now = scene.time.now;
-  const one = (M, L) => {
+  const R = FU.run, now = scene.time.now;
+  const one = (M, L, pose) => {
     const p = walkPathAt(M, now); if(!p) return false;
     if(!scene.visProp("people", p.x, p.y)) return true;
     const x = p.x, y = p.y, th = p.th, mv = !!p.moving;
     keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2;
-      scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+      scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, pose || null)); });
     return true;
   };
+  for(const id in FU_DEFS) if(FU_DEFS[id].people) FU_DEFS[id].people(scene, one, now);   // (a follow-up's others: the groom by the hotel's van, the drill's students)
+  if(!R) return;
+  const D = fuDef(R.id);
   /* (a giver with a look of its own is the kit's to draw -- Marisol out of the mall; one drawn by their own place, as Nell, has none) */
   if(R.giver && D.giverLook && !one(R.giver, D.giverLook())) R.giver = null;
   if(R.taker && !one(R.taker, D.takerLook())) R.taker = null;
@@ -62620,6 +62628,361 @@ MISSIONS['teaching-hospital'] = { name: 'Teaching Hospital', giver: 'Dr. Okafor,
   item: () => FU.run && FU.run.id === 'teaching-hospital' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'samples', name: 'cooler of samples', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'teaching-hospital' ? ({ ask: 'Hear Dr. Okafor out', run: 'Campus lab van, University', hand: 'The lab tech' })[R.stage] || 'Teaching Hospital' : "Stop on the bay outside Marina General's main doors"; },
   start: () => { const B = thBay(); return { x: B.x, y: B.y, name: 'Marina General' }; } };
+/* ---- A CART BEHIND HIM (three follow-ups: the Holloways' bell cart, the fire crew's hose cart, the shelter's wagon) ----
+   A def with `cart: { kind, spot }` has a cart standing at its spot while it is offered (latched: it comes and goes unseen); taken on,
+   the cart rolls round behind him and is towed on its drawbar (its middle L behind the hitch, dragged after it, never folded past
+   FU_TOW.fold); done or spilled, it is left where it stands till that is off the screen. One is towed at a time: FU_CART.
+     kind  'bell'  a hotel's brass luggage cart, the cases on it      'hose'  a two-wheeled hose reel (paid: how much is off it)
+           'wagon' a red wagon with a dog sat in it (dog: its look; no dog: empty) */
+const FU_TOW = { hitch: 52, L: 86, fold: 1.25, rollMs: 1100, jump: 260 };
+const FU_CART = { mode: null, id: null, kind: null, x: 0, y: 0, yaw: 0, roll: 0, t0: 0, from: null, dog: null, paid: 0, lx: 0, ly: 0 };
+const FU_PARKED = new Map();                                    // id -> is its cart at its spot (null till the first look)
+function fuCartOn(id){ return FU_CART.id === id && (FU_CART.mode === 'tow' || FU_CART.mode === 'roll'); }
+function fuCartBehind(ow){ const hx = ow.px - Math.cos(ow.yaw)*FU_TOW.hitch, hy = ow.py - Math.sin(ow.yaw)*FU_TOW.hitch; return { x: hx - Math.cos(ow.yaw)*FU_TOW.L, y: hy - Math.sin(ow.yaw)*FU_TOW.L, yaw: ow.yaw }; }
+function fuCartHitch(id){
+  const s = scn(), D = fuDef(id), ow = s && s.ow; if(!ow || !D || !D.cart) return;
+  const Q = D.cart.spot();
+  Object.assign(FU_CART, { mode: 'roll', id, kind: D.cart.kind, x: Q.x, y: Q.y, yaw: Q.yaw, from: { x: Q.x, y: Q.y, yaw: Q.yaw }, t0: s.time.now, roll: 0, paid: 0, empty: false, dog: D.cart.dog ? D.cart.dog() : null, lx: ow.px, ly: ow.py });
+  FU_PARKED.set(id, false);
+}
+function fuCartTick(scene, ow){
+  if(!ow || !ow.on) return;
+  const now = scene.time.now, C = FU_CART, R = FU.run;
+  for(const id in FU_DEFS){ const D = FU_DEFS[id]; if(!D.cart) continue;
+    const want = !fuCartOn(id) && (fuOffered(id) || !!(R && R.id === id && R.stage === 'ask')), was = FU_PARKED.get(id); if(want === was) continue;
+    const Q = D.cart.spot(); if(!Q) continue;
+    if(was == null || !scene.visWorldPt(Q.x, Q.y, 130, 160)) FU_PARKED.set(id, want); }
+  if(!C.mode) return;
+  if(C.mode === 'rest'){ if(scene._inside || !scene.visWorldPt(C.x, C.y, 130, 160)) C.mode = null; return; }
+  const spilt = !R || R.id !== C.id || R.stage === 'ask';                               // (his run gone from under it: the load is back where it came from)
+  if(spilt || R.stage === 'gone'){ C.mode = 'rest'; if(spilt){ C.dog = null; C.empty = true; C.paid = 1; } return; }
+  const x0 = C.x, y0 = C.y, B = fuCartBehind(ow);
+  if(C.mode === 'roll'){
+    const u = Math.min(1, (now - C.t0)/FU_TOW.rollMs), k = u*u*(3 - 2*u), d = owWrapAngle(B.yaw - C.from.yaw);
+    /* (round him, never through him: out along the arc about where he stands) */
+    const a0 = Math.atan2(C.from.y - ow.py, C.from.x - ow.px), a1 = Math.atan2(B.y - ow.py, B.x - ow.px), r0 = Math.hypot(C.from.x - ow.px, C.from.y - ow.py), r1 = Math.hypot(B.x - ow.px, B.y - ow.py), a = a0 + owWrapAngle(a1 - a0)*k, r = r0 + (r1 - r0)*k;
+    C.x = ow.px + Math.cos(a)*r; C.y = ow.py + Math.sin(a)*r; C.yaw = C.from.yaw + d*k;
+    if(u >= 1) C.mode = 'tow';
+  } else if(Math.hypot(ow.px - C.lx, ow.py - C.ly) > FU_TOW.jump) Object.assign(C, B);                                  // (set down somewhere else: straight behind him)
+  else {
+    const hx = ow.px - Math.cos(ow.yaw)*FU_TOW.hitch, hy = ow.py - Math.sin(ow.yaw)*FU_TOW.hitch;
+    let a = Math.atan2(hy - C.y, hx - C.x); const f = owWrapAngle(a - ow.yaw);
+    if(Math.abs(f) > FU_TOW.fold) a = ow.yaw + Math.sign(f)*FU_TOW.fold;
+    C.yaw = a; C.x = hx - Math.cos(a)*FU_TOW.L; C.y = hy - Math.sin(a)*FU_TOW.L;
+  }
+  C.lx = ow.px; C.ly = ow.py;
+  C.roll += (C.x - x0)*Math.cos(C.yaw) + (C.y - y0)*Math.sin(C.yaw);
+}
+/* the side of him his meeting comes to: meetSide's, unless his cart stands there */
+function fuCartSide(ow, from, scene){
+  const sd = meetSide(ow, from, scene) || 1, C = FU_CART, at = q => ({ x: ow.px + q*MEET.gap/Math.SQRT2, y: ow.py - q*MEET.gap/Math.SQRT2 });
+  if(C.mode !== 'tow') return sd;
+  const p = at(sd), q = at(-sd), dp = Math.hypot(p.x - C.x, p.y - C.y), dq = Math.hypot(q.x - C.x, q.y - C.y);
+  return dp < 95 && dq > dp ? -sd : sd;
+}
+/* THE CARTS, DRAWN on the vehicles' own kit (vehKit: only the faces the eye sees), each back to front */
+function fuCartDraw(scene, g, kind, x, y, yaw, roll, o){
+  const V = scene.vehKit(g, x, y, 0, yaw/(Math.PI/2)), { sees, solid, prismB, prismH, wheel, line } = V, now = scene.time.now;
+  const box = (a0, a1, b0, b1, h0, h1, col) => solid(prismH([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], h0, h1), col);
+  const hw = kind === 'hose' ? 38 : 30, hl = kind === 'hose' ? 34 : 46;
+  V.Q([[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([a, b]) => scene.W(x + a*Math.cos(yaw) - b*Math.sin(yaw) - 4, y + a*Math.sin(yaw) + b*Math.cos(yaw) + 10, 0.3)), 0x14161c, 0.22);   // (its shadow, away from the light)
+  const nb = sees(0, 1, 0) ? 1 : -1, na = sees(1, 0, 0) ? 1 : -1;   // (the side and the end toward the eye)
+  const bar = (a0, h0, h1, col) => { line([a0, 0, h0], [88, 0, h1], 0x1c1f24, 9); line([a0, 0, h0 + 1], [88, 0, h1 + 1], col, 5); };   // (the drawbar, up to his hitch)
+  if(kind === 'hose'){
+    const red = 0xc8231e, R = 26, hc = 40, full = 1 - 0.62*Math.min(1, o.paid || 0);
+    const circ = (r, n = 18) => { const P = []; for(let i = 0; i < n; i++){ const q = i/n*Math.PI*2; P.push([Math.cos(q)*r, hc + Math.sin(q)*r]); } return P; };
+    if(na < 0) bar(20, 26, 26, red);
+    wheel(0, -nb*34, R, 8, R, roll/R);
+    box(-26, 28, -nb*26 - 3, -nb*26 + 3, 22, 28, red);
+    solid(prismB(circ(30), -nb*21 - 1.5, -nb*21 + 1.5), red);
+    solid(prismB(circ(12 + 15*full), -19, 19), 0xe6d9b8);                                 // (the hose, wound on)
+    for(const b of [-12, -4, 4, 12]){ const r = 12 + 15*full + 0.4, P = []; for(let i = 0; i <= 24; i++){ const q = i/24*Math.PI*2, n1 = Math.cos(q), n2 = Math.sin(q); if(sees(n1, 0, n2)) P.push(V.P(n1*r, b, hc + n2*r)); else if(P.length > 1){ g.lineStyle(Math.max(1, 1.6*scene.K), 0xb7a67c, 1); g.strokePoints(P.splice(0), false); } else P.length = 0; }
+      if(P.length > 1){ g.lineStyle(Math.max(1, 1.6*scene.K), 0xb7a67c, 1); g.strokePoints(P, false); } }
+    solid(prismB(circ(30), nb*21 - 1.5, nb*21 + 1.5), red);
+    { const f = nb*22.8, P = (r, n = 14) => { const q = []; for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2; q.push(V.P(Math.cos(t)*r, f, hc + Math.sin(t)*r)); } return q; }; V.Q(P(22), 0xa81a16); V.Q(P(9), 0xf2c14b); }   // (the near plate's dish, its brass hub)
+    box(-26, 28, nb*26 - 3, nb*26 + 3, 22, 28, red);
+    wheel(0, nb*34, R, 8, R, roll/R);
+    if(na > 0) bar(20, 26, 26, red);
+    return;
+  }
+  if(kind === 'wagon'){
+    const red = 0xd23a2c, hold = [-44, 44, 27];
+    if(na < 0) bar(44, 24, 26, 0x2a2d33);
+    for(const a of [na*-28, na*28]) wheel(a, -nb*29, 14, 6, 14, roll/14);
+    box(hold[0], hold[1], -hold[2], hold[2], 19, 25, red);
+    const sideB = s => box(hold[0], hold[1], s*hold[2] - 1.5, s*hold[2] + 1.5, 25, 43, red), endA = s => box(s*44 - 1.5, s*44 + 1.5, -hold[2], hold[2], 25, 43, red);
+    sideB(-nb); endA(-na);
+    V.Q([[-42, -25], [42, -25], [42, 25], [-42, 25]].map(([a, b]) => V.P(a, b, 27)), 0x6a8fc4);   // (a blanket)
+    if(o.dog){ const D = o.dog, t = now + 777; scene.drawDogHull(g, x - Math.cos(yaw)*4, y - Math.sin(yaw)*4, 27, yaw + 0.16*Math.sin(t/1900), D, { t, walkPhase: 0, walkAmt: 0, sit: true, noCollar: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0 }); }
+    endA(na); sideB(nb);
+    { const f = nb*28.7; V.Q([[-34, 31], [34, 31], [34, 35], [-34, 35]].map(([a, h]) => V.P(a, f, h)), 0xf4f2ec); }                // (its white stripe)
+    for(const a of [na*-28, na*28]) wheel(a, nb*29, 14, 6, 14, roll/14);
+    if(na > 0) bar(44, 24, 26, 0x2a2d33);
+    return;
+  }
+  /* the bell cart */
+  const brass = 0xd0a84a, post = a => box(a - 2, a + 2, -2, 2, 20, 104, brass);
+  if(na < 0) bar(42, 16, 26, brass);
+  for(const a of [na*-32, na*32]) wheel(a, -nb*22, 9, 5, 9, roll/9);
+  box(-42, 42, -26, 26, 12, 20, 0x8e2f38);
+  post(-na*39);
+  const cs = (a0, a1, b0, b1, h0, h1, col) => { box(a0, a1, b0, b1, h0, h1, col); const f = nb > 0 ? b1 : b0, m = (a0 + a1)/2;
+    for(const q of [a0 + 7, a1 - 10]) V.Q([[q, h0], [q + 3, h0], [q + 3, h1], [q, h1]].map(([a, h]) => V.P(a, f + nb*0.2, h)), 0x3a2a1c);
+    V.Q([[m - 6, h1 - 7], [m + 6, h1 - 7], [m + 6, h1 - 4], [m - 6, h1 - 4]].map(([a, h]) => V.P(a, f + nb*0.3, h)), 0x2a2018); };
+  if(!o.empty){ cs(-34, 34, -20, 20, 20, 44, 0x4e6f8a); cs(-28, 22, -16, 16, 44, 64, 0xb5713a); cs(-12, 14, -11, 11, 64, 78, 0xf28c7a); }
+  post(na*39);
+  box(-41, 41, -2.5, 2.5, 104, 109, brass);
+  for(const a of [na*-32, na*32]) wheel(a, nb*22, 9, 5, 9, roll/9);
+  if(na > 0) bar(42, 16, 26, brass);
+}
+function fuCartQueue(scene, vq){
+  if(scene._inside) return;
+  const one = (kind, x, y, yaw, roll, o, key) => { if(!scene.visProp("car", x, y)) return;
+    vq.push({ depth: x + y, fn: g => { const d = gg => fuCartDraw(scene, gg, kind, x, y, yaw, roll, o); if(key && !o.dog) scene.bcDraw(g, key, x, y, d); else d(g); } }); };
+  for(const [id, on] of FU_PARKED){ if(!on) continue; const D = FU_DEFS[id], Q = D.cart.spot(); if(Q) one(D.cart.kind, Q.x, Q.y, Q.yaw, 0, { dog: D.cart.dog ? D.cart.dog() : null }, "fucart|" + id); }
+  const C = FU_CART; if(C.mode) one(C.kind, C.x, C.y, C.yaw, C.roll, C);
+}
+function fuCartSolid(x, y, R){
+  for(const [id, on] of FU_PARKED){ if(!on) continue; const Q = FU_DEFS[id].cart.spot(); if(Q && Math.hypot(x - Q.x, y - Q.y) < R + 38) return FU_BLK; }
+  return FU_CART.mode === 'rest' && Math.hypot(x - FU_CART.x, y - FU_CART.y) < R + 38 ? FU_BLK : null;
+}
+SEASON_HOOKS.tick.push(fuCartTick);
+SEASON_HOOKS.queue.push(fuCartQueue);
+/* ---- HONEYMOON SUITE (after The Getaway; opens Boardwalk 8): the Holloways' cases to their Boardwalk hotel's van ----
+   Back from the honeymoon, the Holloways are at a Boardwalk hotel for its last nights and their cases are still at the motor lodge. Darlene
+   comes out of the lodge's office to him with the cases ready on a bell cart, which he tows; the hotel's van stands at the kerb of Sun
+   Deck Terrace (Boardwalk 8's blocks have no hotel yet), Mr. Holloway beside it, Mrs. Holloway coming round from behind it. */
+const HM = { blk: [17, 4], edge: 1 };
+function hmSite(){ return fuKerbSite(HM.blk, HM.edge); }
+function hmBay(){ if(!hmBay.c){ const p = motelW(400, 100); hmBay.c = hospBay(p.x, p.y); } return hmBay.c; }
+function hmDoor(){ return motelW((MOTOR_LODGE.office.door[0] + MOTOR_LODGE.office.door[1])/2, MOTOR_LODGE.office.b1 + 34); }
+function hmGiverAt(n){ const R = FU.run, M = R && R.id === 'honeymoon-suite' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
+FU_DEFS['honeymoon-suite'] = {
+  name: 'Honeymoon Suite', icon: 'gift', giverName: "Darlene, Sun Deck Motor Lodge", takerName: "Mrs. Holloway", destName: "Hotel van, Boardwalk",
+  askLine: "The Holloways are at their Boardwalk hotel. Their luggage is still here.", askBtn: "I'll take it.",
+  goLine: "Easy on the corners. It rolls.", goBtn: "Will do.",
+  doneLine: "Our luggage! You've saved the honeymoon. Again.", doneBtn: "Enjoy it!",
+  spillToast: "The luggage went over. Darlene has the cases back on a cart.",
+  ready: () => gwDone() && GETAWAY.stage === 'idle',
+  cart: { kind: 'bell', spot: () => { if(!hmBay.s){ const p = motelW(215, 90); hmBay.s = { x: p.x, y: p.y, yaw: 0 }; } return hmBay.s; } },
+  start: hmBay,
+  dest: () => { const S = hmSite(); return S && S.bay; },
+  giverAt: hmGiverAt,
+  giverLook: () => walkinStaffLook(gwClerkStaff()),
+  giverWalk: (scene, ow, now) => { const d = hmDoor(), f = motelW(170, 24); return fmMeetWalk(ow, [d, f], now, meetSide(ow, f, scene) || 1); },
+  giverLeave: now => { const R = FU.run; if(R && R.giver) R.giver.leave = now; },
+  navStart: (scene, R) => { fuCartHitch('honeymoon-suite'); fuNav(scene, hmSite().bay, "Hotel van, Boardwalk"); },
+  takerLook: () => gwLooks().bride,
+  takerWalk: (scene, ow, now) => { const S = hmSite(); return fmMeetWalk(ow, [S.back, S.gap], now, fuCartSide(ow, S.gap, scene)); },
+  people: (scene, one) => { const R = FU.run, S = hmSite(); if(!S || !R || R.stage === 'ask') return;
+    const q = edgePt(S.e, S.al - 175, SIDEWALK_W - 96), t = R.taker && walkPathAt(R.taker, scene.time.now) || scene.ow; one({ pts: [q], t0: -1e6, faceTh: Math.atan2(t.py != null ? t.py - q.y : t.y - q.y, t.px != null ? t.px - q.x : t.x - q.x) }, gwLooks().groom); },
+  queue: (scene, vq) => fuTruckQueue(scene, vq, hmSite(), "hotelvan", "hm"),
+  solidAt: (x, y, R) => fuTruckSolid(hmSite(), x, y, R) || fuCartSolid(x, y, R),
+};
+MISSIONS['honeymoon-suite'] = { name: 'Honeymoon Suite', giver: 'Darlene, Sun Deck Motor Lodge', window: 'day', needs: 'the-getaway', places: ['Sun Deck Motor Lodge', 'Hotel van, Boardwalk'],
+  steps: ["Stop on the bay by the motor lodge's office", "The Holloways' luggage to their hotel's van on the Boardwalk", "Mrs. Holloway"],
+  reward: {},
+  busy: () => !!(FU.run && FU.run.id === 'honeymoon-suite' && FU.run.stage !== 'gone'),
+  item: () => FU.run && FU.run.id === 'honeymoon-suite' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'luggage', name: "the Holloways' luggage", tip: 'spill', drop: fuSpill, towed: true } : null,
+  next: () => { const R = FU.run; return R && R.id === 'honeymoon-suite' ? ({ ask: 'Hear Darlene out', run: 'Hotel van, Boardwalk', hand: 'Mrs. Holloway' })[R.stage] || 'Honeymoon Suite' : "Stop on the bay by the motor lodge's office"; },
+  start: () => { const B = hmBay(); return { x: B.x, y: B.y, name: 'Sun Deck Motor Lodge' }; } };
+/* ---- DORM DRILL (after Open House; opens University C): the fire crew's hose cart to the halls' ground, and the drill ----
+   Captain Brennan comes out of The Flats Fire Station (OPEN HOUSE's own walk: OH.capt) and sends him with the hose cart. The engine stands
+   at the halls' kerb, its lieutenant beside it, students watching. The cart handed over is the start of it: round three flags against
+   the clock (the pill, #lhTimer), the hose paid out on the ground behind him, to the burn barrel; stopped by it the hose puts it out,
+   and she comes over. Too slow and it is reeled in, from the engine again (Not a fail: the bay is his to go again). */
+const DD = { blk: [7, 11], edge: 1, limitMs: 60000, reach: 95, sprayMs: 3600, seeds: { lt: 0xd0c1, kids: [0xd0c2, 0xd0c9, 0xd0d4] } };
+const DD_SET = { on: null, wet: false };                        // the engine, the barrel and the watchers: latched, they come and go unseen
+function ddRun(){ return FU.run && FU.run.id === 'dorm-drill' ? FU.run : null; }
+function ddSite(){
+  if(ddSite.c) return ddSite.c;
+  const S = fuKerbSite(DD.blk, DD.edge); if(!S) return null;
+  const s = scn(), lot = !!(s.route.grid.plan), P = (al, lat) => edgePt(S.e, S.al + al, lat);
+  const back = P(-480, KERB_CAR_OUT), gap = P(-480, SIDEWALK_W - 30);
+  /* (she and the watchers stand clear of the straight lines he drives: engine, flags, barrel)
+     (off the plan the lattice's block is a park: the flags stand along its pavement, the barrel at its lawn's edge) */
+  const flags = lot ? [P(420, -330), P(140, -700), P(-330, -470)] : [P(380, SIDEWALK_W*0.35), P(620, SIDEWALK_W*0.35), P(300, SIDEWALK_W*0.35)];
+  const barrel = lot ? P(-40, -260) : P(-60, 0), stand = lot ? P(100, -330) : P(-190, 14);
+  const kids = [0, 1, 2].map(k => lot ? P(215 + k*62, 34 - (k % 2)*22) : P(130 + k*62, -170));
+  return (ddSite.c = Object.assign({}, S, { bay: (q => hospBay(q.x, q.y))(P(-330, SIDEWALK_W*0.4)), back, gap, flags, barrel, stand, kids, wait: P(-480, SIDEWALK_W*0.4) }));
+}
+function ddLtLook(){ if(!ddLtLook.c){ const L = streetLook(DD.seeds.lt, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), U = FIRE_TURNOUT_UNIFORM; ddLtLook.c = Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); } return ddLtLook.c; }
+function ddStart(scene){                                       // the drill, off the engine
+  const R = ddRun(), now = scene.time.now, S = ddSite(); if(!R) return;
+  const p = walkPathAt(R.taker, now) || S.gap;
+  hospSayCard(null); cineBars(false);
+  R.taker = { pts: [{ x: p.x, y: p.y }, S.stand], t0: now, th0: p.th, faceTh: Math.atan2(S.barrel.y - S.stand.y, S.barrel.x - S.stand.x) };
+  Object.assign(R, { stage: 'drill', flag: 0, ms: 0, hose: [edgePt(S.e, S.al, SIDEWALK_W - 6)], len: 0 });
+  DD_SET.wet = false; FU_CART.paid = 0;
+}
+function ddTimer(R, now){
+  const tm = document.getElementById("lhTimer"); if(!tm) return;
+  if(R && R.stage === 'drill'){ const s = Math.max(0, DD.limitMs - R.ms)/1000, txt = "Hose drill 0:" + String(Math.ceil(s)).padStart(2, "0") + "  ·  " + (R.flag < 3 ? "flag " + (R.flag + 1) + " of 3" : "the barrel");
+    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._dd = true; }
+  else if(tm._dd){ tm._dd = false; tm.classList.add("hidden"); }
+}
+SEASON_HOOKS.tick.push((scene, ow) => {
+  const now = scene.time.now, R = ddRun(), S = ddSite(); if(!S || !ow || !ow.on) return;
+  ddTimer(R, now);
+  const want = !!R && R.stage !== 'ask' && R.stage !== 'gone';
+  if(DD_SET.on !== want && (DD_SET.on == null || !(scene.visWorldPt(S.bay.x, S.bay.y, 900, 500) && !scene._inside))){ DD_SET.on = want; DD_SET.wet = false; DD_SET.hose = DD_SET.lt = null; }
+});
+FU_DEFS['dorm-drill'] = {
+  name: 'Dorm Drill', icon: 'flag', giverName: "Captain Dana Brennan", takerName: "Lieutenant Moss", destName: "Fire engine, University halls",
+  askLine: "Fire drill at the University halls, and they've no hose. Take them the cart?", askBtn: "On it.",
+  goLine: "It swings wide. So go wide.", goBtn: "Will do.",
+  doneLine: "Round the three flags, then the barrel. One minute.", doneBtn: "Ready!",
+  spillToast: "The hose cart went over. Captain Brennan has another reel.",
+  ready: () => ohDone() && OH.stage === 'idle',
+  cart: { kind: 'hose', spot: () => ({ x: OH_PLAN.start.x + 130, y: OH_PLAN.start.y - 130, yaw: Math.PI/2 }) },
+  start: () => OH_PLAN.start,
+  dest: () => { const S = ddSite(); return S && S.bay; },
+  giverAt: n => { const p = ohCaptAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+  giverM: () => OH.capt, giverPath: (M, n) => { const p = hospWalkAt(M, n); return p ? Object.assign(p, { there: M.leave == null && n - M.t0 >= M.walkMs }) : null; },
+  giverWalk: (scene, ow, now) => { const post = fyCaptAt(now), from = post ? { x: post.x, y: post.y, th: post.th } : Object.assign({}, OH_PLAN.inside, { th: 0 });
+    OH.captHas = null; OH.capt = Object.assign(meetWalk(ow, from, now, -1, scene), { th0: from.th, inAfter: !post }); return { capt: true }; },
+  giverLeave: now => { if(OH.capt) OH.capt.leave = now; },
+  navStart: scene => { fuCartHitch('dorm-drill'); fuNav(scene, ddSite().bay, "Fire engine, University halls"); },
+  takerLook: ddLtLook,
+  takerWalk: (scene, ow, now) => { const S = ddSite(); return fmMeetWalk(ow, [S.wait], now, fuCartSide(ow, S.wait, scene)); },
+  handOk: ddStart,
+  bayNow: R => { const S = ddSite(), q = R.stage === 'drill' ? (R.flag < 3 ? S.flags[R.flag] : S.barrel) : null; return q ? { x: q.x, y: q.y, icon: 'flag', beaconOnly: true } : null; },
+  stageTick: (scene, ow, R, now) => {
+    const S = ddSite();
+    if(R.stage === 'drill'){
+      R.ms += Math.min(50, scene._frameDt || 16);                                // (the clock runs as he does: a slow frame costs him no more than it moves him)
+      const C = FU_CART, e = R.hose[R.hose.length - 1];                          // (off the reel, along the ground behind the cart)
+      if(C.mode === 'tow' && Math.hypot(C.x - e.x, C.y - e.y) > 34){ R.len += Math.hypot(C.x - e.x, C.y - e.y); R.hose.push({ x: C.x, y: C.y }); C.paid = Math.min(1, R.len/2600); }
+      const q = R.flag < 3 ? S.flags[R.flag] : S.barrel;
+      if(Math.hypot(ow.px - q.x, ow.py - q.y) < (R.flag < 3 ? DD.reach : 150)){
+        if(R.flag < 3){ R.flag++; if(typeof sfxThump === "function") sfxThump(0.2); }
+        else { R.stage = 'spray'; R.s0 = now; ow.vel = 0; cineBars(true); }
+        return; }
+      if(R.ms > DD.limitMs){                                                // too slow: reeled in, and from the engine again
+        scene.npcSay("dd|lt", () => { const p = R.taker && walkPathAt(R.taker, scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, "Time! Reel it in. Again, from the engine.", 2600);
+        const p = walkPathAt(R.taker, now) || S.stand; R.back = { pts: [{ x: p.x, y: p.y }, S.wait], t0: now, th0: p.th, faceTh: Math.PI/4 };
+        R.stage = 'run'; R.hose = null; R.taker = null; FU_CART.paid = 0; fuNav(scene, S.bay, "Fire engine, University halls"); }
+      return;
+    }
+    if(R.stage === 'spray'){
+      ow.vel = 0; const d = owWrapAngle(Math.atan2(S.barrel.y - ow.py, S.barrel.x - ow.px) - ow.yaw); ow.yaw = owWrapAngle(ow.yaw + d*Math.min(1, (scene._frameDt || 16)/260));
+      if(now - R.s0 > DD.sprayMs*0.7) DD_SET.wet = true;
+      if(now - R.s0 > DD.sprayMs){ R.stage = 'thanks'; const p = walkPathAt(R.taker, now); R.taker = Object.assign(fmMeetWalk(ow, [{ x: p.x, y: p.y }], now, fuCartSide(ow, p, scene)), { th0: p.th }); }
+      return;
+    }
+    if(R.stage === 'thanks'){ const M = R.taker, p = M && walkPathAt(M, now); if(!M) return; ow.vel = 0;
+      if(M.leave == null) meetTick(scene, ow, M);
+      if(!M.card && p && p.there){ M.card = true;
+        hospSayCard({ who: "Lieutenant Moss", btn: "Stay safe!", ok: () => { DD_SET.hose = R.hose; DD_SET.lt = { pts: [M.pts[0]], t0: -1e6, faceTh: Math.PI/4 }; fuFinish(scene); }, at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Out in " + Math.round(R.ms/1000) + " seconds. Keep that up and you'll get a helmet." }); } }
+  },
+  people: (scene, one, now) => { const S = ddSite(), R = ddRun(); if(!S || !DD_SET.on) return;
+    if(!(R && R.taker)) one(R && R.back || DD_SET.lt || { pts: [S.wait], t0: -1e6, faceTh: Math.PI/4 }, ddLtLook());
+    S.kids.forEach((q, k) => { const up = DD_SET.wet || (R && R.stage === 'drill'), b = Math.abs(Math.sin(now/260 + k*1.3));
+      const L = ddSite.L || (ddSite.L = DD.seeds.kids.map(sd => streetLook(sd, { adult: true, aid: 'none' })));
+      one({ pts: [q], t0: -1e6, faceTh: Math.atan2(S.barrel.y - q.y, S.barrel.x - q.x) }, L[k], up ? { lift: [1.6 + 0.3*b, 1.6 + 0.3*(1 - b)], bend: [0.2, 0.2] } : null); }); },
+  queue: (scene, vq) => { if(DD_SET.on && !scene._inside) ddQueue(scene, vq); },
+  solidAt: (x, y, R) => { if(!DD_SET.on) return null; const S = ddSite(); if(Math.hypot(x - S.barrel.x, y - S.barrel.y) < R + 28) return FU_BLK;
+    for(const q of S.kids) if(Math.hypot(x - q.x, y - q.y) < R + 16) return FU_BLK;
+    const T = S.truck, ux = Math.cos(T.yaw), uy = Math.sin(T.yaw); for(let k = -170; k <= 170; k += 34) if(Math.hypot(x - T.x - ux*k, y - T.y - uy*k) < R + 52) return FU_BLK; return null; },
+};
+/* the drill's things: the engine (cached), the flags, the hose on the ground, the barrel and its fire, the water */
+function ddQueue(scene, vq){
+  const S = ddSite(), R = ddRun(), now = scene.time.now, K = scene.K, T = S.truck, B = S.barrel;
+  if(scene.visProp("car", T.x, T.y)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "dd|engine", T.x, T.y, gg => scene.drawProp(gg, "firetruck", T.x, T.y, 0, T.yaw/(Math.PI/2), 0, 0, 7, {})) });
+  S.flags.forEach((q, k) => { if(!scene.visWorldPt(q.x, q.y, 60, 140)) return;
+    vq.push({ depth: q.x + q.y, fn: g => scene.bcDraw(g, "dd|flag|" + k, q.x, q.y, gb => { clBox(scene, gb, q.x, q.y, 11, 11, 0, 6, 0x3a3f46); clBox(scene, gb, q.x, q.y, 2.5, 2.5, 6, 112, 0xf4f2ec);
+      scene.quadOn(gb, [scene.W(q.x + 2, q.y - 2, 110), scene.W(q.x + 40, q.y - 40, 96), scene.W(q.x + 2, q.y - 2, 82)], 0xef6a1a); }) }); });
+  const H = R && R.hose || DD_SET.hose;
+  if(H) for(let i = 0; i < H.length - 1; i += 6){ const c = H.slice(i, i + 7); if(!scene.visWorldPt(c[0].x, c[0].y, 260, 40)) continue;
+    vq.push({ depth: Math.min(...c.map(p => p.x + p.y)) - 90, fn: g => { const P = c.map(p => scene.W(p.x, p.y, 1.5)); g.lineStyle(Math.max(1, 7*K), 0x9a8a62, 1); g.strokePoints(P, false); g.lineStyle(Math.max(1, 4.6*K), 0xe6d9b8, 1); g.strokePoints(P, false); } }); }
+  if(!scene.visWorldPt(B.x, B.y, 160, 320)) return;
+  vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "dd|barrel", B.x, B.y, gb => { const V = scene.vehKit(gb, B.x, B.y, 0, 0), c = r => [...Array(18)].map((_, i) => [Math.cos(i/18*Math.PI*2)*r, Math.sin(i/18*Math.PI*2)*r]);
+    V.solid(V.prismH(c(25), 0, 22), 0x7a4a34); V.solid(V.prismH(c(26.5), 22, 26), 0x5c3726); V.solid(V.prismH(c(25), 26, 48), 0x7a4a34); V.solid(V.prismH(c(26.5), 48, 52), 0x5c3726); V.solid(V.prismH(c(25), 52, 70), 0x7a4a34); V.Q(c(21).map(([a, b]) => V.P(a, b, 70.3)), 0x1a1412); }) });
+  const sp = R && R.stage === 'spray' ? (now - R.s0)/DD.sprayMs : null, fire = DD_SET.wet ? 0 : sp == null ? 1 : Math.max(0.12, 1 - sp*1.25);
+  vq.push({ depth: B.x + B.y + 1, fn: g => {
+    for(let i = 0; i < 6; i++){ const ph = ((now/2500) + i/6) % 1, wet = DD_SET.wet || sp != null, c = scene.W(B.x + ph*34, B.y - ph*14, 84 + ph*190); g.fillStyle(wet ? 0xe8ecee : 0x4a4642, (DD_SET.wet ? 0.2 : 0.42)*(1 - ph)*Math.min(1, ph*5)); g.fillCircle(c.x, c.y, (11 + ph*30)*K); }
+    for(let i = 0; i < 5 && fire > 0; i++){ const bx = B.x + (i - 2)*8, fl = (0.6 + 0.4*Math.abs(Math.sin(now/(110 + 13*i) + i*1.9)))*fire, h0 = 58*fl, sw = Math.sin(now/170 + i*2.3)*7;
+      for(const [k, col] of [[1, 0xd9381c], [0.7, 0xf08a22], [0.4, 0xffe27a]]){ const w = 9*k, h = h0*k; g.fillStyle(col, 0.94);
+        g.fillPoints([scene.W(bx - w, B.y, 69), scene.W(bx - w*0.8, B.y, 69 + h*0.4), scene.W(bx + sw*k, B.y, 69 + h), scene.W(bx + w*0.8, B.y, 69 + h*0.4), scene.W(bx + w, B.y, 69)], true); } } } });
+  if(sp != null && scene.ow){ const ow = scene.ow, hx = ow.px + Math.cos(ow.yaw)*46, hy = ow.py + Math.sin(ow.yaw)*46;
+    vq.push({ depth: Math.max(B.x + B.y, ow.px + ow.py) + 2, fn: g => { const P = []; for(let i = 0; i <= 14; i++){ const u = i/14; P.push(scene.W(hx + (B.x - hx)*u, hy + (B.y - hy)*u, 58 + 14*u + 150*u*(1 - u))); }
+      g.lineStyle(Math.max(1, 6*K), 0xcfe6f4, 0.55); g.strokePoints(P, false); g.lineStyle(Math.max(1, 2.6*K), 0xf4fbff, 0.9); g.strokePoints(P, false);
+      for(let i = 0; i < 8; i++){ const ph = ((now/420) + i/8) % 1, a = i*2.3, c = scene.W(B.x + ph*34*Math.cos(a), B.y + ph*34*Math.sin(a), 74 + ph*36 - ph*ph*60); g.fillStyle(0xe6f3fb, 0.7*(1 - ph)); g.fillCircle(c.x, c.y, (2.5 + 3*ph)*K); } } }); }
+}
+MISSIONS['dorm-drill'] = { name: 'Dorm Drill', giver: 'Captain Dana Brennan, The Flats Fire Station', window: 'day', needs: 'open-house', places: ['The Flats Fire Station', 'Fire engine, University halls'],
+  steps: ["Stop on the bay outside The Flats Fire Station", "The hose cart to the fire engine at the University halls", "Round the three flags to the burn barrel", "Lieutenant Moss"],
+  reward: {},
+  busy: () => !!(ddRun() && ddRun().stage !== 'gone'),
+  item: () => ddRun() && ddRun().stage !== 'ask' && ddRun().stage !== 'gone' ? { id: 'hosecart', name: 'hose cart', tip: 'spill', drop: fuSpill, towed: true } : null,
+  next: () => { const R = ddRun(); return R ? ({ ask: 'Hear Captain Brennan out', run: 'Fire engine, University halls', hand: 'Lieutenant Moss', drill: R.flag < 3 ? 'The hose drill: flag ' + ((R.flag | 0) + 1) : 'The burn barrel', spray: 'The burn barrel', thanks: 'Lieutenant Moss' })[R.stage] || 'Dorm Drill' : "Stop on the bay outside The Flats Fire Station"; },
+  start: () => ({ x: OH_PLAN.start.x, y: OH_PLAN.start.y, name: 'The Flats Fire Station' }) };
+/* ---- VET SCHOOL (after Adoption Day; opens University D): Waffles the corgi to the campus pet clinic for her check-up, and home ----
+   Maeve comes down the shelter's path to him (ADOPTION DAY's own walk: ADOPT.mgr), Waffles sat in the shelter's wagon, which he tows. The
+   clinic's van stands at a kerb in University D; its vet comes round from behind it, goes over to the wagon and has a look at her
+   (exam), and he takes her home again: Maeve, at the shelter. */
+const VS = { blk: [0, 12], edge: 2, seed: 0x5a17, examMs: 2600 };
+function vsRun(){ return FU.run && FU.run.id === 'vet-school' ? FU.run : null; }
+function vsSite(){ return fuKerbSite(VS.blk, VS.edge); }
+function vsDog(){ return vsDog.c || (vsDog.c = dogLookOf(VS.seed & ~1, DOG_BREEDS[5])); }
+function vsVetLook(){ return vsVetLook.c || (vsVetLook.c = streetLook(0x7e63, { adult: true, aid: 'none', type: 'scrubs', sex: 'f' })); }
+function vsMeet(M, n){ const p = hospWalkAt(M, n); return p ? Object.assign(p, { there: M.leave == null && n - M.t0 >= M.walkMs }) : null; }
+/* home: Waffles hops down from the wagon and trots in at the shelter's door behind Maeve */
+function vsHome(n){ const C = FU_CART, q = C.yaw + Math.PI/2, up = AD_PLAN.path, a = (up.x - C.x)*Math.cos(q) + (up.y - C.y)*Math.sin(q) > 0 ? q : q - Math.PI; C.dog = null;   // (off the side the door is on)
+  vsHome.M = { pts: [{ x: C.x + Math.cos(a)*48, y: C.y + Math.sin(a)*48 }, { x: AD_PLAN.path.x, y: AD_PLAN.path.y }, { x: AD_PLAN.door.x, y: AD_PLAN.door.y }], t0: n + 350, th0: a }; }
+function vsHomeQueue(scene, vq){
+  const M = vsHome.M; if(!M) return; const n = scene.time.now, p = walkPathAt(M, n); if(!p || p.there || scene._inside){ vsHome.M = null; return; }
+  vq.push({ depth: p.x + p.y, fn: g => scene.drawDogHull(g, p.x, p.y, 0, p.th, vsDog(), { t: n, walkPhase: n/70, walkAmt: n < M.t0 ? 0 : 1, sit: false, noCollar: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0 }) });
+}
+/* the vet, by the wagon: the side of it she is on */
+function vsBeside(p){ const C = FU_CART, a = C.yaw + Math.PI/2, d = Math.sign((p.x - C.x)*Math.cos(a) + (p.y - C.y)*Math.sin(a)) || 1; return { x: C.x + Math.cos(a)*62*d, y: C.y + Math.sin(a)*62*d }; }
+FU_DEFS['vet-school'] = {
+  name: 'Vet School', icon: 'paw', giverName: "Maeve Ashby, shelter manager", takerName: "The campus vet", destName: "Pet clinic, University",
+  askLine: "Waffles is due her check-up at the campus clinic. Take her there and back?", askBtn: "Hop in, Waffles!",
+  goLine: "No sharp turns. She slides.", goBtn: "Will do.",
+  doneLine: "Hello, Waffles. Let's have a look at you.", doneBtn: "She's a good girl.",
+  spillToast: "The wagon went over. Waffles is fine: she's run home to Maeve.",
+  ready: () => adDone() && ADOPT.stage === 'idle' && !ADOPT.mgr,
+  cart: { kind: 'wagon', dog: vsDog, spot: () => ({ x: AD_PLAN.shelter.x - 200, y: AD_PLAN.shelter.y + 40, yaw: 0 }) },
+  start: () => AD_PLAN.shelter,
+  dest: () => { const S = vsSite(); return S && S.bay; },
+  giverAt: n => { const p = adMgrAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+  giverM: () => ADOPT.mgr, giverPath: vsMeet,
+  giverWalk: (scene, ow, now) => { ADOPT.mgr = adMgrMeet(scene, ow, now); return { mgr: true }; },
+  giverLeave: now => { if(ADOPT.mgr) ADOPT.mgr.leave = now; },
+  navStart: scene => { fuCartHitch('vet-school'); fuNav(scene, vsSite().bay, "Pet clinic, University"); },
+  takerLook: vsVetLook,
+  takerWalk: (scene, ow, now) => { const S = vsSite(); return fmMeetWalk(ow, [S.back, S.gap], now, fuCartSide(ow, S.gap, scene)); },
+  handOk: scene => { const R = vsRun(), now = scene.time.now, p = walkPathAt(R.taker, now), q = vsBeside(p); hospSayCard(null);
+    R.stage = 'exam'; R.x0 = 0; R.taker = { pts: [{ x: p.x, y: p.y }, q], t0: now, th0: p.th, faceTh: Math.atan2(FU_CART.y - q.y, FU_CART.x - q.x) }; },
+  bayNow: R => R.stage === 'home' ? Object.assign({}, AD_PLAN.shelter, { icon: 'paw' }) : null,
+  stageTick: (scene, ow, R, now, armed) => {
+    const S = vsSite();
+    if(R.stage === 'exam'){ ow.vel = 0; const p = walkPathAt(R.taker, now); if(!p || !p.there) return;
+      if(!R.x0){ R.x0 = now; scene.npcSay("waffles", () => ({ x: FU_CART.x, y: FU_CART.y, z: 27, h: 70 }), "Woof!", 1600); }
+      if(now - R.x0 > VS.examMs){ R.stage = 'well'; R.taker = Object.assign(fmMeetWalk(ow, [{ x: p.x, y: p.y }], now, fuCartSide(ow, p, scene)), { th0: p.th }); }
+      return; }
+    if(R.stage === 'well'){ const M = R.taker, p = walkPathAt(M, now); ow.vel = 0; meetTick(scene, ow, M);
+      if(!M.card && p && p.there){ M.card = true;
+        hospSayCard({ who: "The campus vet", btn: "Home we go!", at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Strong heart, clean teeth. Take her home.", ok: () => {
+          const n = scene.time.now, q = walkPathAt(M, n) || S.gap; hospSayCard(null); cineBars(false);
+          R.vet = { pts: [{ x: q.x, y: q.y }, S.gap, S.back], t0: n, th0: q.th }; R.taker = null; R.stage = 'home'; fuNav(scene, AD_PLAN.shelter, SHELTER.name); } }); }
+      return; }
+    if(R.stage === 'home'){ if(!armed(AD_PLAN.shelter) || ADOPT.mgr) return; R.stage = 'maeve'; ow.vel = 0; cineBars(true); fuNavClear(scene); ADOPT.mgr = adMgrMeet(scene, ow, now); return; }
+    if(R.stage === 'maeve'){ const M = ADOPT.mgr; if(!M) return; ow.vel = 0; if(M.leave == null) meetTick(scene, ow, M); const p = vsMeet(M, now);
+      if(!M.card && p && p.there){ M.card = true;
+        hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Good girl, Waffles!", at: n => { const q = adMgrAt(n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "All clear? Then she's ready for a family.", ok: () => { const n = scene.time.now; if(ADOPT.mgr) ADOPT.mgr.leave = n; vsHome(n); fuFinish(scene); } }); } }
+  },
+  people: (scene, one, now) => { const R = vsRun(); if(R && R.vet){ const p = walkPathAt(R.vet, now); if(!p || p.there) R.vet = null; else one(R.vet, vsVetLook()); } },
+  queue: (scene, vq) => { vsHomeQueue(scene, vq); fuTruckQueue(scene, vq, vsSite(), "vetvan", "vs"); },
+  solidAt: (x, y, R) => fuTruckSolid(vsSite(), x, y, R),
+};
+MISSIONS['vet-school'] = { name: 'Vet School', giver: 'Maeve Ashby, Costa Palma Animal Shelter', window: 'shops', needs: 'adoption-day', places: ['Costa Palma Animal Shelter', 'Pet clinic, University'],
+  steps: ["Stop on the bay outside the Costa Palma Animal Shelter", "Waffles to the pet clinic's van in the University", "Her check-up", "Waffles home to the shelter"],
+  reward: {},
+  busy: () => !!(vsRun() && vsRun().stage !== 'gone'),
+  item: () => vsRun() && vsRun().stage !== 'ask' && vsRun().stage !== 'gone' ? { id: 'waffles', name: 'Waffles', tip: 'spill', drop: fuSpill, towed: true } : null,
+  next: () => { const R = vsRun(); return R ? ({ ask: 'Hear Maeve out', run: 'Pet clinic, University', hand: 'The campus vet', exam: "Waffles' check-up", well: 'The campus vet', home: 'Waffles home to the shelter', maeve: 'Maeve' })[R.stage] || 'Vet School' : "Stop on the bay outside the Costa Palma Animal Shelter"; },
+  start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: 'Costa Palma Animal Shelter' }) };
 /* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
 function sfxBandTune(){
   const c = SFX.ctx;
@@ -63234,7 +63597,7 @@ const MISSION_CARRY_ART = {
 const MISSION_CARRY_PLAIN = [{ hx: 9, hy: 9, h: 7, c: [0xb88a55, 0x9a7144, 0x805c37] }];
 /* the item a mission has him carrying now ({ id, name, ... }), or null: the first mission that says so (one story at a time: missionBusy) */
 function missionCarriedNow(){
-  for(const id in MISSIONS){ let it = null; try { it = MISSIONS[id].item(); } catch(e){} if(it) return it; }
+  for(const id in MISSIONS){ let it = null; try { it = MISSIONS[id].item(); } catch(e){} if(it && !it.towed) return it; }   // (towed: on the cart behind him, not in his lid)
   return null;
 }
 /* A TIP-OVER WITH SOMETHING ABOARD (R5): each mission's item says what happens -- spill (its drop: the heart and the

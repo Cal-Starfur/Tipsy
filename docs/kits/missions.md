@@ -85,6 +85,9 @@
 | Campus Grand Prix (`campus-grand-prix`, after `kart-winner`) | shops (9-16) | opens University E. Number 4 asks by his bale at the derby; on campus his kart and the engineering club's are towed once round by Tipsey and the club's robot, Sigma (races kit: `gpPlan`, `rivalDrive`, `raceBump`; no skin or tips) | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
 | The Fence (`the-fence`, after `tweaker-snatch`) | day | opens University F. Gideon asks inside Brew & Bolt (R22, `SHOP_STEP.offers`); his stolen espresso machine is on a pawnbroker's table by campus; back to him inside with it (`crewReturns`) | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
 | The Caldwells' Yard (`caldwells-yard`, after `special-delivery`) | night (19-6) | opens Warehouse W: the season's last beat. Ray, at the Vista Ridge post, has the ledger's last address; the Caldwells are clearing the yard, have their say and are driven off | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
+| Honeymoon Suite (`honeymoon-suite`, after `the-getaway`) | day | opens Boardwalk 8 (no cash). The Holloways' luggage towed on a bell cart from Sun Deck Motor Lodge to their hotel's van at Sun Deck Terrace | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
+| Dorm Drill (`dorm-drill`, after `open-house`) | day | opens University C (no cash). The fire crew's hose cart towed to the engine at the halls, then the drill: three flags and the burn barrel in 60 s (`DD.limitMs`, the timer pill); too slow, again from the engine | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
+| Vet School (`vet-school`, after `adoption-day`) | shops | opens University D (no cash). Waffles the corgi in the shelter's wagon to the campus pet clinic's van, her check-up, and home to Maeve | `TS_MISSIONS`, `TS_SLICE_HOOD_OF` |
 | Lost dogs, the shelter (free roam) | any | $20 a dog (capped a day), the homed and sheltered lists | `api/tipsy/dog/rescue` `{key}`, `api/tipsy/dog/shelter` `{key}`; the profile's `dogsHomed`, `shelteredDogs` |
 
 **Console seed lines** (the artifact boots with empty storage):
@@ -123,12 +126,19 @@
 - `tpProfile.missionsCompleted.add('minding-the-shop'); tpSaveProfile(); twkSummon()` (Tweaker Trouble now: the nearest van's gang pop out; stay put and they grab him, drive off and they give up)
 - `NIGHT_CLOCK.time = 11` (Volcano Day offered: stop on the bay on Tide Pool Elementary's pavement east of its main gate, about x 23638, y -546; Bruce comes out through the gate; the baking soda is fetched INSIDE Seabreeze Grocer, on the mat on its open floor (its delivery drop), Samir bringing it round. Jump link `?go=school&vd=1`)
 - `tpProfile.missionsCompleted.add('volcano-day'); tpSaveProfile()` (done: Mia's drawing on the shelf, the bay gone)
+- `tpProfile.missionsCompleted.add('cake-run'); tpProfile.missionsCompleted.add('the-getaway'); tpSaveProfile(); NIGHT_CLOCK.time = 11` (Honeymoon Suite offered: the bay on the pavement before Sun Deck Motor Lodge's office, the bell cart by it)
+- `tpProfile.missionsCompleted.add('open-house'); tpSaveProfile(); NIGHT_CLOCK.time = 11` (Dorm Drill offered: the bay outside The Flats Fire Station, x 5650, y 20420)
+- `tpProfile.missionsCompleted.add('adoption-day'); tpSaveProfile(); NIGHT_CLOCK.time = 11` (Vet School offered: the bay outside the Costa Palma Animal Shelter, x 8010, y 8830)
 - `NIGHT_CLOCK.time = 18` (dusk: the Cake Run and Gus's favour are offered; the Cake Run's beacon is over Sandpiper Bakery's door and Hugh asks inside, on the mat on its floor), `NIGHT_CLOCK.time = null` (the real clock)
 - `['fourth-place','kart-winner'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); NIGHT_CLOCK.time = 11` (Campus Grand Prix offered: number 4 by his kart at the derby's course; the line is in the University, about x 13850, y 42660)
 - `['minding-the-shop','tweaker-snatch'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); NIGHT_CLOCK.time = 11` (The Fence offered: the mat inside Brew & Bolt; the pawn van in the University, about x 7950, y 52790)
 - `['goth-uniform','night-watch','special-delivery'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); NIGHT_CLOCK.time = 22` (The Caldwells' Yard offered: Ray, on the Vista Ridge post's forecourt; the yard in the Warehouse District, about x 35250, y 32780)
 - `['campus-grand-prix','the-fence','caldwells-yard'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); sliceSync()` (all three done: their slices open)
 - A shop step straight away (R22, SHOP_STEP), each from its story's accept: `ANNIV.stage='flowers'; annivShopStep(scn(),'flowers')` (Gus's roses), `ADOPT.stage='press'; adShopStep(scn(),'press')` (Adoption Day's banner), `RL.stage='ask'; rlAccept()` (Request Line's record), `NIGHT_CLOCK.time = 19; SS.stage='ask'; ssAccept()` (Sunset Salute's three shops), `KW.stage='nursery'; kwGotWheels()` (Number 4's racing red), `VD.stage='ask'; vdAccept()` (Volcano Day's baking soda); then the GPS to the shop's door
+
+## A cart behind him (the follow-ups' `cart`)
+- A follow-up that is towed, not carried: `cart: { kind: 'bell' | 'hose' | 'wagon', spot, dog }` on its def; `fuCartHitch(id)` in `navStart`, `fuCartSide` for the side his meeting comes to, and `towed: true` on its item (so it is not drawn in his lid).
+- A follow-up of more than one hand-over: `handOk` (in place of `fuFinish`), `stageTick` (its own stages), `bayNow` (their bays), `people` (others standing by).
 
 ## Checks (headless, `tools/review/harness.js`)
 - Play each mission start to finish; `h.errs` is `[]`.
