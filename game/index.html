@@ -193194,7 +193194,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* (its south wall is the monitor room's north wall, the post's own: the cell draws none of it, only its barred gate and a solid on its line --
        Sir, 2026-12-22, "the half wall is drawing over the original part of the building but it shouldnt") */
     items.push({ a: -30, b: D + 15, z: 0, solids: [solid(-30, DA0, D, D + 30, H, 'wall'), solid(DA1, W + 30, D, D + 30, H, 'wall')], draw: () => {} });
-    walkinRoom(items, { W, D, H, LH, door, gapsE: [[E0, E1]], gapsS: [[-30, W + 30]],
+    walkinRoom(items, { W, D, H, LH, door, gapsE: [[E0, E1]], gapsS: [[-30, W]],   // (its south wall only its east corner, low: where the east walls meet over the shared wall's end -- Sir, 2026-12-22, "there is a gap")
       paintN: () => {
         F(-30, W + 30, 0, H, white, null, 0, 0);
         F(-30, W + 30, 0, 64, wood, null, 0, 0.2); F(-30, W + 30, 62, 66, woodD, null, 0, 0.3);
