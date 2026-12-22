@@ -286727,8 +286727,12 @@ function tpWorldPhoto(pl, w, h){
       tpWorldPhotoCache.set(key, cv);
       resolve(cv);
     };
+    /* (AND ITS SECOND FRAME, NOT ITS FIRST -- Sir, 2026-12-22, a Night Watch feed with a quarter of it another shot of the gate at another zoom,
+       "im still having this double image for this camera": on the iPad the canvas read at a render can still hold the frame before it, the
+       last photo's. The view is drawn again and its next render taken: one frame later, and a frame behind is still its own) */
+    let held = 0;
     const grab = () => {
-      if(s._drawN !== seq && redo < 4){ redo++;
+      if((s._drawN !== seq || held < 1) && redo < 5){ redo++; if(s._drawN === seq) held++;
         try { if(!game.scene.isPaused("world")) game.scene.pause("world"); Object.assign(s, aim); s._frameDt = 0; s.drawWorld(t); seq = s._drawN; } catch(err){ finish(false); }
         return; }
       let ok = false;
