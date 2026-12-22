@@ -235477,7 +235477,7 @@ class WorldScene extends Phaser.Scene {
      drawFn receives (g, t, a0, a1) — the slice window in unit-local a.
      Stage 2 (queue unification) builds on these fine keys; until then
      the pass structure around this is unchanged. */
-  queueUnitStrips(vq, ux, uy, dv, rv, w, D, sliceW, drawFn, depthSliceW = 0){
+  queueUnitStrips(vq, ux, uy, dv, rv, w, D, sliceW, drawFn, depthSliceW = 0, keyFloor = -Infinity){
     /* WHOLE UNIT (sliceW <= 0), the default for every building
        (2026-08-31, Sir on-device: shops "move when tipsey moves").
 
@@ -235628,6 +235628,7 @@ class WorldScene extends Phaser.Scene {
          simply in front once it is past the box's far x or far y, and behind once it is short of its near x or near y -- so
          the key is moved across his (as lmDepth does a landmark's pieces) when he is on one side of it, and left alone otherwise */
       let dk = cx + cy;
+      if(whole && nb === 1) dk = Math.max(dk, keyFloor);   // (a shop wholly in front of the alley gate beside it: gateKeyFloor)
       if(whole && nb === 1 && D > 0 && this.ow && this.ow.on){
         const rx = this.botX, ry = this.botY, bd = rx + ry;
         if(Math.abs(dk - bd) < w + D){
@@ -235986,6 +235987,28 @@ class WorldScene extends Phaser.Scene {
     this.queueStreetFurniture(vq, blk, excludeEdges);
   }
 
+  /* gateKeyFloor (for queueCommercialEdgeAt): THE SHOP BESIDE AN ALLEY GATE THAT STANDS WHOLLY IN FRONT OF IT (Sir, 2026-12-22: Cove
+     Creamery's awning end painted over by the iron gate west of it). The gate is keyed at its mouth, b -6; a shop at its own middle, half
+     its depth back -- so where the shop is narrower than it is deep the gate sorted after it, and what the shop stands out over the
+     pavement (an awning, a sign, a cornice) lost to the gate. But of the two shops either side of a gate, the one whose end against the
+     alley faces away from the eye (the gate's +dv side while dv runs toward the eye, its -dv side otherwise) lies wholly on the near side
+     of that end's plane: all of it is in front of the gate. Its body is keyed no earlier than just past the gate. (The other shop shows
+     its end wall into the alley, behind the gate: untouched. Its key can only rise, to just past the gate's, so nothing in front of its
+     frontage falls behind it.) Returns that floor for unit u, or -Infinity. */
+  gateKeyFloor(e, u, gates){
+    const sd = e.dv.x + e.dv.y;
+    if(!gates || !gates.length || Math.abs(sd) < 1e-6) return -Infinity;
+    const wi = shopWallIn(u), s0 = u.start, s1 = u.start + u.w;
+    let f = -Infinity;
+    for(const [a0, a1] of gates){
+      const hit = sd > 0 ? (a1 >= s0 - 1 && a1 <= s0 + wi + 1) : (a0 <= s1 + 1 && a0 >= s1 - wi - 1);
+      if(!hit) continue;
+      const mid = (a0 + a1)/2, kx = e.ox + e.dv.x*mid + e.rv.x*-6, ky = e.oy + e.dv.y*mid + e.rv.y*-6;   // (the gate's own key, B -6: below)
+      f = Math.max(f, kx + ky + 0.01);
+    }
+    return f;
+  }
+
   queueCommercialEdgeAt(vq, e, isPickupEdge=false, cornerSkip=null, authored=null){
     /* an authored edge (HOOD_SHOP_SITES) packs to its shops; every other
        edge is the packer's, byte for byte as before (commercialEdgeUnitsOf,
@@ -236013,7 +236036,8 @@ class WorldScene extends Phaser.Scene {
     /* (every walk-in on the edge, not its first: on block 2,0's east edge the tea house came first and the gate by Driftwood Books stood
        full height over the bookshop's room) */
     let _gk0 = 1; for(const u of units || []){ const p = u.shop && pocketHiding(u.shop.lib); if(p) _gk0 = Math.min(_gk0, pocketShellK(this, p)); }
-    for(const [a0, a1] of commercialEdgeGatesOf(this.route && this.route.grid, e, units, authored)){
+    const _gates = commercialEdgeGatesOf(this.route && this.route.grid, e, units, authored);
+    for(const [a0, a1] of _gates){
       const B = -6, mid = (a0 + a1) / 2;
       const kx = e.ox + e.dv.x*mid + e.rv.x*B, ky = e.oy + e.dv.y*mid + e.rv.y*B;
       if(displacedAt(this, kx, ky, 10)) continue;   // (under a room that displaces it: not there at all)
@@ -236188,7 +236212,8 @@ class WorldScene extends Phaser.Scene {
         const _sg = _e && _e.signOverDoor && !rear ? _e.signOverDoor : null;
         const _bk = "hs|" + lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + (flank ? 1 : 0) + (rear ? 1 : 0) + (porchB === null ? "" : "b") + (_sg ? "s" : "");
         this.queueUnitStrips(vq, ux, uy, e.dv, e.rv, u.w, Math.max(STORE_DEPTH, hoodShopD(lib)), 0, (g) =>
-          this.bcDraw(g, _bk, ux, uy, gg => LIB.draw(lib, gg, G, null, this.K, porchB === null && !_sg ? null : { part:'body' }, flank, rear)));
+          this.bcDraw(g, _bk, ux, uy, gg => LIB.draw(lib, gg, G, null, this.K, porchB === null && !_sg ? null : { part:'body' }, flank, rear)), 0,
+          this.gateKeyFloor(e, u, _gates));   // (in front of the alley gate beside it: gateKeyFloor)
         if(_sg){ const c = [hoodShopWorld(e, u, _e, _sg.a0, _sg.b), hoodShopWorld(e, u, _e, _sg.a1, _sg.b)], w = c[0].x + c[0].y > c[1].x + c[1].y ? c[0] : c[1];
           vq.push({ depth: w.x + w.y + 0.5, fn: (g) => this.bcDraw(this.propLayer(g, w.x, w.y), _bk + "|sg", ux, uy,
             gg => LIB.draw(lib, gg, G, null, this.K, { part:'sign' }, flank, rear)) }); }
@@ -236236,7 +236261,7 @@ class WorldScene extends Phaser.Scene {
         this.queueUnitStrips(vq, ux, uy, e.dv, e.rv, u.w, STORE_DEPTH, 0, (g,t,a0,a1,b0,b1)=>{
           this.drawStoreUnit(g, ux, uy, e.dv, e.rv, u.w, hseed, isFirst, isLast, 'body', a0, a1, null, b0, b1);
           this.drawStoreUnit(g, ux, uy, e.dv, e.rv, u.w, hseed, isFirst, isLast, 'roof', a0, a1, null, b0, b1);
-        });
+        }, 0, this.gateKeyFloor(e, u, _gates));   // (gateKeyFloor)
       }
     };
     /* A SHOP WITH ITS ROOM IN IT (POCKET_VIEW's hides: Seabreeze Trophies) FADES as he goes in and back as he comes out
