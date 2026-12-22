@@ -183859,7 +183859,7 @@ function houseCanopy(fn){
      lamps (the lamp kit). Lab z x1.5 in the world. */
   name:'Sun Deck Motor Lodge', xh: 248, base:'Motor lodge', hood:'The Flats', edited:true, block:true, ww: 1656, dd: 1656,
   /* the office's glass pair, live (as Pelican Drug's): 110 across, the walk-in's door */
-  slideDoors: [{ a: 115, w: 110, b: -230 + 0.2, z0: 0, z1: 100, walk: -218, glass: 'rgba(150,190,206,.38)' }],   // (the kit door's opening, on its plane: the office's front, MOTEL_PLAN's sh.b1 -- shopDoor's leaves at + 0.6)
+  slideDoors: [{ a: 115, w: 110, b: MOTOR_LODGE.office.sh.b1 + 0.2, z0: 0, z1: 100, walk: MOTOR_LODGE.office.sh.b1 + 12, glass: 'rgba(150,190,206,.38)' }],   // (the kit door's opening, on its plane: the office's front, MOTEL_PLAN's sh.b1 -- shopDoor's leaves at + 0.6)
   doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2f9e9a'); },
   see: true,   // (the office's door, storefront and picture window show the lobby inside: MOTEL_IN's openings)
   /* ITS LAMPS AT NIGHT (the lamp kit): a sconce at every other door along both walkways, the pylon's starburst and
