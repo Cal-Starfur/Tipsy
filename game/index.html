@@ -216272,10 +216272,12 @@ function nwCopsQueue(scene, now, queuePerson, layerFor){
     const c = { back: C.back }, cab = { rider: C.inCab ? trafficDriverLook('policewagon', P.seed) : null, passenger: null };
     const data = { strobe: 0, cabin: cab, rearOpen: C.rear, rearInside: C.rear > 0.001 ? (gc, b) => twkWagonIn(scene, gc, b, c, v) : null };
     queuePerson(v.x, v.y, (g, tt) => scene.drawProp(layerFor(v.x, v.y), 'policewagon', v.x, v.y, tt || now, v.fdir, v.z || 0, v.wheel, null, data)); }
-  if(C.off && C.off.x > SP_PLAN.POST.x1 - 4 && !(scene._inside && scene._inside.name === SP_PLAN.cells) && scene.visProp("officer", C.off.x, C.off.y, 0)){ const o = C.off;
+  /* (in the post -- the monitor room or the cell block, one interior: the block's people seen in it; outside, only out of its door. Sir, 2026-12-22:
+     "the pirates arent in the holding cell they just apear as they go out the door") */
+  const inPost = !!(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)), wallX = SP_PLAN.POST.x1 - 4;
+  if(C.off && (C.off.x > wallX || inPost) && scene.visProp("officer", C.off.x, C.off.y, 0)){ const o = C.off;
     queuePerson(o.x, o.y, (g, tt) => scene.drawOfficer(layerFor(o.x, o.y), o.x, o.y, spZ(o.x, o.y), o.th - Math.PI/2, "post", P.seed + 7, tt || now, { liftT: 0, walk: o.moving })); }
-  const inCell = !!(scene._inside && scene._inside.name === SP_PLAN.cells), wallX = SP_PLAN.POST.x1 - 4;
-  for(const m of C.held){ if(!m.on || m.x < wallX || inCell || !scene.visProp("people", m.x, m.y)) continue;   /* (out of the door only: in the block they are its own -- nwCellHeld) */ const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
+  for(const m of C.held){ if(!m.on || (m.x < wallX && !inPost) || !scene.visProp("people", m.x, m.y)) continue;   /* (out of the door only: in the block they are its own -- nwCellHeld) */ const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
     queuePerson(x, y, (g, tt) => scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, CUFF)); }
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
@@ -216297,7 +216299,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
       if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
-  if(scene._inside && scene._inside.name === SP_PLAN.cells) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, null);   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
+  if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, null);   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
   if(!near) return;
   /* the loop's patrol robots */
   for(const b of SP_LIFE.bots || []){
