@@ -1155,7 +1155,7 @@
     display:flex;align-items:center;justify-content:center;color:#e8eaef;font:600 20px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.06em;}
 
   /* (Sir, 2026-12-22: "this looks very different from anything else in the game" -- the DELIVERED receipt's own cream sheet, #tdReceipt, its
-     palette and type, with the story's trophy, skin and tip side by side and its buttons) */
+     palette and type, with the story's trophy, skin and tip side by side; no buttons: a tap puts it away, or it goes by itself) */
   #heartWin{position:fixed;left:0;right:0;bottom:0;z-index:66;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
     padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;
     max-height:80vh;overflow-y:auto;pointer-events:auto;animation:hwUp .28s ease both;}
@@ -1172,12 +1172,7 @@
   #heartWin .hwTip{color:#b5540e;font-weight:800;font-size:15px;}
   #heartWin .hwTime{color:#5b6170;font-size:13px;font-weight:700;margin-bottom:9px;}
   #heartWin .hwTime b{color:#b5540e;} #heartWin .hwTime .par{color:#3f7d43;font-weight:800;}
-  #heartWin .hwBtns{display:flex;gap:8px;justify-content:center;max-width:380px;margin:0 auto;}
-  #heartWin button{flex:1;max-width:220px;font-family:inherit;padding:10px 8px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  #heartWin .hwWear{background:#ff7a1a;color:#fff;} #heartWin .hwWear:active{background:#e0650c;}
   #heartWin .hwCash{font:900 22px/1 system-ui,-apple-system,sans-serif;color:#3f7d43;}
-  #heartWin .hwGo{background:#dcd6c5;color:#2e3138;} #heartWin .hwGo:active{background:#cdc6b2;}
-  #heartWin .hwGo:only-child{background:#ff7a1a;color:#fff;}
   /* THE AIRFIELD GATE'S KEYPAD (gateKeypadShow): a screen and twelve keys */
   #gateKeypad{position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:62;
     width:min(210px,60vw);background:#2a2d33;border:2px solid #4a505c;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);
@@ -62797,7 +62792,7 @@ const missionSay = m => hospSayCard(m);
 const MISSIONS = {
   'heart-run': { name: 'The Heart Run', giver: 'Dr. Okafor, Marina General', window: 'any', places: ['Marina General', 'the airfield'],
     steps: ["Stop on the bay outside Marina General's main doors", 'The gate code to the airfield', "The heart from the flight medic", "To Dr. Okafor in the ER"],
-    reward: { cents: 10000, payId: 'heart', trophy: 'heart-hero', skin: 'medic' },
+    reward: { cents: 10000, payId: 'heart', trophy: 'heart-hero', skins: ['medic'] },
     busy: () => HOSP_RUN.stage !== 'idle',
     item: () => HOSP_RUN.live ? { id: 'heart', name: 'donor heart', tip: 'spill', drop: hospHeartDrop } : null,
     next: () => ({ brief: 'Hear Dr. Okafor out', airport: 'The airfield: the gate code, then the plane', handoff: 'The flight medic has the heart', carry: "The ER on the ground floor: Dr. Okafor's waiting", thanks: 'Dr. Okafor has it' })[HOSP_RUN.stage] || "Stop on the heart's bay outside Marina General",
@@ -62863,7 +62858,7 @@ const MISSIONS = {
     start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: SHELTER.name }) },
   'the-getaway': { name: 'The Getaway', giver: 'the Holloway newlyweds, Sun Deck Airfield', window: 'day', needs: 'cake-run', places: ['Sun Deck Airfield', 'Sun Deck Motor Lodge'],
     steps: ["Stop on the bay by the terminal's doors", "Sun Deck Motor Lodge's office: the desk", 'The passports back to the terminal before check-in closes'],
-    reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skin: 'just-married' },   // (no robotaxi: a later season's, SEASON_ONE_FLEET)
+    reward: { cents: 5000, payId: 'getaway', trophy: 'wheels-up', skins: ['just-married'] },   // (no robotaxi: a later season's, SEASON_ONE_FLEET)
     busy: () => gwBusy(),
     item: () => ['race', 'missed'].includes(GETAWAY.stage) ? { id: 'pouch', name: 'passport pouch', tip: 'crewReturns' } : null,
     next: () => ({ ask: 'Hear Mrs. Holloway out', motel: "Sun Deck Motor Lodge's office: the desk", desk: 'Darlene, the desk clerk', safe: 'Darlene is at the safe',
@@ -66618,11 +66613,11 @@ function hospThanksHeard(){
 function heartWinShow(T){
   const el = document.getElementById("heartWin");
   if(!el) return;
-  const skin = tpSkinById("medic"), owned = tpProfile.owned.has("medic"), worn = tpProfile.equipped === "medic";
+  const skin = tpSkinById("medic");
   const rows = [];
   if(T.first){
     rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("gold", 28)}</div><div><div class="hwName">Lifeline</div><div class="hwNote">Gold trophy \u00b7 the donor heart, delivered</div></div></div>`);
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "medic")}</div><div><div class="hwName">Medic skin</div><div class="hwNote">${owned ? "Yours to wear" : "Unlocked \u00b7 claim it now or in your Trophy Case"}</div></div></div>`);
+    rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "medic")}</div><div><div class="hwName">Medic skin</div><div class="hwNote">In your garage, with his other skins</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(T.tip)}</div><div class="hwNote">Tipped by a grateful hospital</div></div></div>`);
   }
   const best = HOSP_RUN.best;
@@ -66631,27 +66626,18 @@ function heartWinShow(T){
     <div class="hwTitle">${T.first ? "LIFESAVER" : "DELIVERED AGAIN"}</div>
     <div class="hwSub">${T.first ? "Marina General trusts Tipsey with its medical deliveries" : "Another heart, safe and sound"}</div>
     ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}
-    <div class="hwTime">Time <b>${(T.ms/1000).toFixed(1)}s</b>${T.nb ? " \u00b7 <b>new best!</b>" : best ? " \u00b7 best " + (best/1000).toFixed(1) + "s" : ""}${T.under ? ' \u00b7 <span class="par">under par</span>' : ""}</div>
-    <div class="hwBtns">${worn ? "" : `<button class="hwWear">${owned ? "Wear Medic" : "Claim &amp; wear"}</button>`}<button class="hwGo">${worn ? "Continue" : "Later"}</button></div>`;
-  const wear = el.querySelector(".hwWear");
-  if(wear) wear.addEventListener("click", () => { heartWearMedic(T); hospThanksDone(); });
-  el.querySelector(".hwGo").addEventListener("click", hospThanksDone);
-  el.classList.remove("hidden");
+    <div class="hwTime">Time <b>${(T.ms/1000).toFixed(1)}s</b>${T.nb ? " \u00b7 <b>new best!</b>" : best ? " \u00b7 best " + (best/1000).toFixed(1) + "s" : ""}${T.under ? ' \u00b7 <span class="par">under par</span>' : ""}</div>`;
+  winCardOpen(el, hospThanksDone);
   if(typeof sfxThump === "function") sfxThump(0.2);
 }
-/* claim the Medic (the Trophy Case's own claim) and put it on him. On
-   Devvit the claim waits for the mission's record, which the server's
-   eligibility check reads, and the equip waits for the claim */
-function heartWearMedic(T){
-  const had = tpProfile.owned.has("medic");
-  tpProfile.owned.add("medic");
-  tpProfile.equipped = "medic"; tpApplySkin("medic");
-  tpSaveProfile(); if(typeof tpRender === "function") tpRender();
-  if(IS_DEVVIT_BUILD){
-    Promise.resolve(T && T.missionP).catch(() => {})
-      .then(() => had ? null : tpSubmitClaim("heart-hero"))
-      .then(() => tpSubmitEquip("medic"));
-  }
+/* THE CARD UP (Sir, 2026-12-22: "no claim and wear or later buttons. that only happens in the garage"): it only says what he won; a tap puts it
+   away, or it goes by itself after a while, and then the story goes on (done, once) */
+const WIN_CARD_MS = 7000;
+function winCardOpen(el, done){
+  clearTimeout(winCardOpen._t);
+  const go = () => { clearTimeout(winCardOpen._t); el.onclick = null; el.classList.add("hidden"); done(); };
+  el.onclick = go; winCardOpen._t = setTimeout(go, WIN_CARD_MS);
+  el.classList.remove("hidden");
 }
 /* the card put away: the doctor goes back in, the bars go, he drives on */
 function hospThanksDone(){
@@ -205372,10 +205358,8 @@ function fmWinShow(T){
     <div class="hwTitle">CATCH OF THE DAY</div>
     <div class="hwSub">${T.first ? "Three kitchens served before service, and a bell rung for Tipsey" : "Three kitchens served again"}</div>
     ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}
-    <div class="hwTime">Ice to spare: delivered in <b>${mm(s)}</b> · <span class="par">par ${mm(par)}</span></div>
-    <div class="hwBtns"><button class="hwGo">Continue</button></div>`;
-  el.querySelector(".hwGo").addEventListener("click", fmWinDone);
-  el.classList.remove("hidden");
+    <div class="hwTime">Ice to spare: delivered in <b>${mm(s)}</b> · <span class="par">par ${mm(par)}</span></div>`;
+  winCardOpen(el, fmWinDone);
   if(typeof sfxThump === "function") sfxThump(0.2);
 }
 function fmWinDone(){
@@ -207115,10 +207099,8 @@ function cplWinShow(T){
     <div class="hwTitle">LETTERS ON THE HILL</div>
     <div class="hwSub">${T.first ? "COSTA PALMA, all ten letters lit for the town's birthday" : "The letters lit again"}</div>
     ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}
-    <div class="hwTime">Time <b>${mm(T.ms)}</b> · par ${mm(CPL_RUN.par)}${T.ms <= CPL_RUN.par ? ' · <span class="par">under par</span>' : ""}</div>
-    <div class="hwBtns"><button class="hwGo">Continue</button></div>`;
-  el.querySelector(".hwGo").addEventListener("click", cplCardDone);
-  el.classList.remove("hidden");
+    <div class="hwTime">Time <b>${mm(T.ms)}</b> · par ${mm(CPL_RUN.par)}${T.ms <= CPL_RUN.par ? ' · <span class="par">under par</span>' : ""}</div>`;
+  winCardOpen(el, cplCardDone);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
 }
 function cplCardDone(){
@@ -218510,10 +218492,8 @@ function surfWinShow(T){
     <div class="hwKick">MISSION COMPLETE</div>
     <div class="hwTitle">SUNSET SESSION</div>
     <div class="hwSub">${T.first ? "Six foam boards down the sand, and a class in the water as the sun went" : "Another class in the water at sundown"}</div>
-    ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}
-    <div class="hwBtns"><button class="hwGo">Continue</button></div>`;
-  el.querySelector(".hwGo").addEventListener("click", () => { el.classList.add("hidden"); cineBars(false); });
-  el.classList.remove("hidden");
+    ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}`;
+  winCardOpen(el, () => { el.classList.add("hidden"); cineBars(false); });
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
 }
 /* the place's own life each frame: latched open / shut / fire while unseen; R13 for what the story leaves */
@@ -219654,11 +219634,11 @@ function gwTipped(){
 function gwWinShow(T){
   const el = document.getElementById("heartWin");
   if(!el) return;
-  const skin = tpSkinById("just-married"), owned = tpProfile.owned.has("just-married"), worn = tpProfile.equipped === "just-married";
+  const skin = tpSkinById("just-married");
   const rows = [];
   if(T.first){
     rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("silver", 28)}</div><div><div class="hwName">Wheels Up</div><div class="hwNote">Silver trophy · the Holloways made their flight</div></div></div>`);
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "just-married")}</div><div><div class="hwName">Just Married skin</div><div class="hwNote">${owned ? "Yours to wear" : "Unlocked · claim it now or in your Trophy Case"}</div></div></div>`);
+    rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "just-married")}</div><div><div class="hwName">Just Married skin</div><div class="hwNote">In your garage, with his other skins</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(T.tip)}</div><div class="hwNote">Tipped by the happy couple</div></div></div>`);
   }
   el.innerHTML = `
@@ -219666,20 +219646,9 @@ function gwWinShow(T){
     <div class="hwTitle">${T.first ? "WHEELS UP" : "MADE IT AGAIN"}</div>
     <div class="hwSub">${T.first ? "The Holloways' honeymoon is back on" : "Passports delivered, flight caught"}</div>
     ${rows.length ? `<div class="hwRows">${rows.join("")}</div>` : ""}
-    <div class="hwTime">Time <b>${(T.ms/1000).toFixed(1)}s</b>${T.under ? ' · <span class="par">under par</span>' : ""}</div>
-    <div class="hwBtns">${worn ? "" : `<button class="hwWear">${owned ? "Wear Just Married" : "Claim &amp; wear"}</button>`}<button class="hwGo">${worn ? "Continue" : "Later"}</button></div>`;
-  const wear = el.querySelector(".hwWear");
-  if(wear) wear.addEventListener("click", () => { gwWear(T); gwCardDone(); });
-  el.querySelector(".hwGo").addEventListener("click", gwCardDone);
-  el.classList.remove("hidden");
+    <div class="hwTime">Time <b>${(T.ms/1000).toFixed(1)}s</b>${T.under ? ' · <span class="par">under par</span>' : ""}</div>`;
+  winCardOpen(el, gwCardDone);
   if(typeof sfxThump === "function") sfxThump(0.2);
-}
-/* claim the skin (the Trophy Case's own claim, after the mission's record on Devvit) and put it on him */
-function gwWear(T){
-  const had = tpProfile.owned.has("just-married");
-  tpProfile.owned.add("just-married"); tpProfile.equipped = "just-married"; tpApplySkin("just-married");
-  tpSaveProfile(); if(typeof tpRender === "function") tpRender();
-  if(IS_DEVVIT_BUILD) Promise.resolve(T && T.missionP).catch(() => {}).then(() => had ? null : tpSubmitClaim("wheels-up")).then(() => tpSubmitEquip("just-married"));
 }
 /* the card put away: they go back in through the doors, and out to their charter */
 function gwCardDone(){
@@ -291480,7 +291449,7 @@ function tpCompleteMission(id, best){
   tpProfile.missionsCompleted.add(id);
   tpSaveProfile();
   tpRender();
-  if(typeof best === "number") return tpSubmitMission(id, best);   // the server's record, for a claim to wait on (heartWearMedic)
+  if(typeof best === "number") return tpSubmitMission(id, best);   // the server's record, for a claim to wait on (tpSubmitClaim)
 }
 
 let tpActiveTab = "trophy";

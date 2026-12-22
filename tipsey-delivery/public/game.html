@@ -1156,7 +1156,7 @@
     display:flex;align-items:center;justify-content:center;color:#e8eaef;font:600 20px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.06em;}
 
   /* (Sir, 2026-12-22: "this looks very different from anything else in the game" -- the DELIVERED receipt's own cream sheet, #tdReceipt, its
-     palette and type, with the story's trophy, skin and tip side by side and its buttons) */
+     palette and type, with the story's trophy, skin and tip side by side; no buttons: a tap puts it away, or it goes by itself) */
   #heartWin{position:fixed;left:0;right:0;bottom:0;z-index:66;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
     padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;
     max-height:80vh;overflow-y:auto;pointer-events:auto;animation:hwUp .28s ease both;}
@@ -1173,12 +1173,7 @@
   #heartWin .hwTip{color:#b5540e;font-weight:800;font-size:15px;}
   #heartWin .hwTime{color:#5b6170;font-size:13px;font-weight:700;margin-bottom:9px;}
   #heartWin .hwTime b{color:#b5540e;} #heartWin .hwTime .par{color:#3f7d43;font-weight:800;}
-  #heartWin .hwBtns{display:flex;gap:8px;justify-content:center;max-width:380px;margin:0 auto;}
-  #heartWin button{flex:1;max-width:220px;font-family:inherit;padding:10px 8px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  #heartWin .hwWear{background:#ff7a1a;color:#fff;} #heartWin .hwWear:active{background:#e0650c;}
   #heartWin .hwCash{font:900 22px/1 system-ui,-apple-system,sans-serif;color:#3f7d43;}
-  #heartWin .hwGo{background:#dcd6c5;color:#2e3138;} #heartWin .hwGo:active{background:#cdc6b2;}
-  #heartWin .hwGo:only-child{background:#ff7a1a;color:#fff;}
   /* THE AIRFIELD GATE'S KEYPAD (gateKeypadShow): a screen and twelve keys */
   #gateKeypad{position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:62;
     width:min(210px,60vw);background:#2a2d33;border:2px solid #4a505c;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);
@@ -1775,6 +1770,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=51409e2e42ea"></script>
+<script src="game-logic.js?v=2ddf88188d74"></script>
 </body>
 </html>
