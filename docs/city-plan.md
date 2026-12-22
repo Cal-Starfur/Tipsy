@@ -61,3 +61,7 @@ Still open: the north hood's name.
   Flats the plan sites them itself (`depotPlanLots`): as thick on the ground as the Flats' seven to its blocks' area (`DEPOT_PLAN.dense`),
   never under 3 a hood, on the corner of a shop block (a house block only once a hood's shop blocks are used), the near corner in street
   view or the far one in rear view, as the lattice's. 54 on the plan, 61 in all. More or fewer: change `DEPOT_PLAN.dense`.
+- **Built, now on the map** (Sir, 2026-12-22: "lets get all of these on our map"): the Flats' Driftwood Skate Park, Fire Training Yard,
+  Paw Point Dog Park and Community Garden; the Letters' Park and Vista Ridge Security Post; Kickstand Works (its yards, buildings and
+  gates), Gantry Cemetery, Carousel Lights at Ferris Field, the plan's two test buildings, the four overpasses (deck dark, ramps grey),
+  the Cone Slalom and Foothill Scramble courses (dashed), and on each hood's own map its parks by name. All read from the game's own plans.

@@ -414,10 +414,44 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   for(const b of L){if(focus&&b.hood!==focus)continue;const t={garage:'P',market:'MARKET',dorm:focus?'DORMS':''}[b.use];if(t)lab(b.cx,b.cy,t,b.use==='garage'?'#333':'#7a2a14',focus?14:10)}
   {const CB=L.filter(b=>b.use==='campus'&&(!focus||b.hood===focus));if(CB.length){const x=CB.reduce((a,b)=>a+b.cx,0)/CB.length,y=CB.reduce((a,b)=>a+b.cy,0)/CB.length;lab(x,y,'CAMPUS','#7a2a14',focus?18:11)}}
   if(!focus)for(const h0 of hoods){const h=h0;const nm=h0==='Boardwalk'?'(north hood, to rename)':h0;const [a,q]=T(HC[h][0],HC[h][1]-B*0.9);c.font='bold 24px sans-serif';c.lineWidth=5;c.strokeStyle='rgba(255,255,255,0.92)';c.strokeText(nm,a-c.measureText(nm).width/2,q);c.fillStyle='#222';c.fillText(nm,a-c.measureText(nm).width/2,q)}
+  /* BUILT, BUT NOT ON THE MAP BEFORE (Sir, 2026-12-22: "lets get all of these on our map"): each from the game's own plan of it */
+  {const fs2=focus?12:9,R4=(x0,x1,y0,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+   const cityOK=(x,y)=>!focus||(focus==='The Flats'?!spInPlan(x/B,y/B):((hoodAtWorld(x,y)||{}).n===focus));
+   const site=(Q,fill,t,bg)=>{const [x,y]=cen(Q);if(!cityOK(x,y))return;poly(Q,fill,'#222',lw);if(t)lab(x,y,t,bg,fs2)};
+   const line=(pts,col,w,dash)=>{c.save();c.setLineDash(dash||[]);c.strokeStyle=col;c.lineWidth=w;c.lineJoin='round';c.beginPath();pts.forEach((p,i)=>{const [a,q]=T(p[0],p[1]);i?c.lineTo(a,q):c.moveTo(a,q)});c.stroke();c.restore()};
+   try{site(R4(SK_PLAN.X0,SK_PLAN.X1,SK_PLAN.Y0,SK_PLAN.Y1),'#b4bac0','SKATE PARK','#4d5560')}catch(e){}
+   try{site(R4(FY_PLAN.X0,FY_PLAN.X1,FY_PLAN.Y0,FY_PLAN.Y1),'#c97a6a','FIRE TRAINING YARD','#a02a1e')}catch(e){}
+   try{site(R4(PP_PLAN.X0,PP_PLAN.X1,PP_PLAN.Y0,PP_PLAN.Y1),'#cfe0a0','PAW POINT DOG PARK','#5f7d2a')}catch(e){}
+   try{site(R4(GARDEN.ox+GARDEN.A0,GARDEN.ox+GARDEN.A1,GARDEN.oy+GARDEN.B0,GARDEN.oy+GARDEN.B1),'#9c7a4f','COMMUNITY GARDEN','#5f7d2a')}catch(e){}
+   try{site(R4(CPL_PARK.X0,CPL_PARK.X1,CPL_PARK.Y0,CPL_PARK.Y1),'#a7d48e',"LETTERS' PARK",'#3f7d3a')}catch(e){}
+   try{const A=SP_PLAN.AREA,Q=SP_PLAN.POST;site(R4(A.x0,A.x1,A.y0,A.y1),'#c9ccd2',null);site(R4(Q.x0,Q.x1,Q.y0,Q.y1),'#24497a','SECURITY POST','#24497a')}catch(e){}
+   /* KICKSTAND WORKS: its yards, buildings and gates (kwbLayout, indSites) */
+   try{const S=indSites().find(q=>q.name==='Kickstand Works'),K=kwbLayout();if(S&&K&&cityOK(...cen(S.yards[0]))){
+     for(const Y of S.yards)poly(Y,'#a9a69c','#555',lw);
+     for(const b of [...(K.blds||[]),K.hall,K.fc,K.dsp,K.link].filter(Boolean))if(b.Q)poly(b.Q,'#6b5a48','#222',lw);
+     for(const G of S.gates||[]){const [a,q]=T(G.x,G.y);c.fillStyle='#f2c230';c.fillRect(a-3,q-3,6,6)}
+     const all=S.yards.flat();lab(all.reduce((t,p)=>t+p[0],0)/all.length,Math.max(...all.map(p=>p[1]))+450,'KICKSTAND WORKS','#6b3a12',focus?14:10)}}catch(e){}
+   /* GANTRY CEMETERY: its block, chapel and headstones (gcPlan) */
+   try{const G=gcPlan.c;if(G&&cityOK(G.x,G.y)){poly(G.b.poly,'#b9c7a8','#555',lw);c.fillStyle='#6a6a64';for(const st of G.stones){const [a,q]=T(st.x,st.y);c.fillRect(a-0.8,q-0.8,1.6,1.6)}
+     const [a,q]=T(G.x,G.y);c.fillStyle='#6a6a64';c.fillRect(a-4,q-4,8,8);lab(G.x,G.y-500,'GANTRY CEMETERY','#4d4d48',focus?13:10)}}catch(e){}
+   /* CAROUSEL LIGHTS at Ferris Field (clCarPlan) */
+   try{const C=clCarPlan(grid);if(C&&cityOK(C.x,C.y)){const [a,q]=T(C.x,C.y);c.beginPath();c.arc(a,q,Math.max(3,CL_CAR.R*SC),0,Math.PI*2);c.fillStyle='#c8322a';c.fill();c.strokeStyle='#f4f2ec';c.lineWidth=1.5;c.stroke();lab(C.x,C.y+520,'CAROUSEL LIGHTS','#8a2420',focus?13:10)}}catch(e){}
+   /* the plan's two test buildings (plLots) */
+   try{for(const L of plLots(grid.plan)){const e=L.e,W2=(a,b)=>[L.ux+e.dv.x*a+e.rv.x*b,L.uy+e.dv.y*a+e.rv.y*b];const Q=[W2(0,0),W2(L.u.w,0),W2(L.u.w,-L.D),W2(0,-L.D)];site(Q,L.lib==='Sandpiper Bakery'?'#c9864f':'#6fa36a',focus?L.lib:null,'#5a3a1a');if(!focus&&cityOK(...cen(Q)))lab(cen(Q)[0],cen(Q)[1]-380,L.lib==='Sandpiper Bakery'?'BAKERY':'BUNGALOW','#5a3a1a',9)}}catch(e){}
+   /* THE OVERPASSES: each deck over its span (spOverGeo: the curve, its open span fLo/fHi about the middle), the ramps lighter */
+   try{for(const o of grid.plan.overs||[]){const G=spOverGeo(o,grid.plan),C=G.C,n=48,pts=[],deck=[];for(let i=0;i<=n;i++){const s=C.len*i/n,p=C.at(s,0);pts.push([p.x,p.y]);if(s>=G.H-G.fLo&&s<=G.H+G.fHi)deck.push([p.x,p.y])}
+     if(!cityOK(pts[n>>1][0],pts[n>>1][1]))continue;line(pts,'#9aa0aa',Math.max(2,2*G.Wd*SC),[]);line(deck,'#3f4652',Math.max(2.5,2*G.Wd*SC),[]);line(deck,'#e8e6df',Math.max(0.8,G.Wd*SC*0.15),[]);
+     const m=deck[deck.length>>1]||pts[n>>1];lab(m[0]+500,m[1]-500,'OVERPASS','#3f4652',focus?12:8)}}catch(e){}
+   /* THE RACE COURSES: the Cone Slalom down Sierra Vista (CS_PLAN.path), the Foothill Scramble along the foothills (fsPlan) */
+   try{if(!focus||focus==='The Flats'){const P0=CS_PLAN.path.map(p=>[p.x,p.y]);line(P0,'#d8322e',Math.max(2,SC*120),[6,4]);lab(P0[0][0],P0[0][1]-500,'CONE SLALOM','#d8322e',focus?12:9)}}catch(e){}
+   try{if(!focus||focus==='The Flats'){const F=fsPlan().ss.filter((q,i)=>i%3===0).map(q=>[q.x,q.y]);line(F,'#e8742a',Math.max(2,SC*120),[6,4]);const m=F[F.length>>2];lab(m[0],m[1]-500,'FOOTHILL SCRAMBLE','#b3521a',focus?12:9)}}catch(e){}
+   /* the plan's parks by name, on a hood's own map */
+   if(focus&&focus!=='The Flats'&&focus!=='SEA')for(const b of grid.plan?plBlocks(grid.plan).list:[]){if(!b.park||!cityOK(b.cx,b.cy))continue;c.font='bold 11px sans-serif';const [a,q]=T(b.cx,b.cy),t=b.park.name,w=c.measureText(t).width+6;c.fillStyle='rgba(255,255,255,0.85)';c.fillRect(a-w/2,q-10,w,14);c.fillStyle='#2f5f2a';c.fillText(t,a-w/2+3,q+1)}
+  }
   overlay(c,T,SC,focus);
   if(title){c.fillStyle='#fff';c.fillRect(0,0,W,ty);c.fillStyle='#222';c.font='bold 26px sans-serif';c.fillText(title,16,38);if(sub){c.font='18px sans-serif';c.fillText(sub,16,74)}}
   const K=[[COL.house,'House'],['#2f5f2a','Corner house'],[COL.shop,'Shop'],['#8a4a22','Corner shop'],[COL.beach,'Beach shop'],[COL.warehouse,'Warehouse'],[COL.dock,'Waterfront'],[COL.apts,'Apartments'],[COL.hall,'Campus hall'],[COL.dorm,'Dorm'],
-    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#d4a017','Charging depot: his at the start'],['#c2185b','Charging depot: for lease'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
+    [COL.tall,'Downtown: tallest'],[COL.tower,'Downtown: towers'],[COL.mid,'Mid-rise'],[COL.cityhall,'City Hall'],[COL.hospital,'Hospital'],[COL.school,'School'],[COL.market,'Market hall'],[COL.garage,'Parking garage'],['#3d6fb0','Fleet hall (yard grey)'],['#d4a017','Depot: his'],['#c2185b','Depot: for lease'],['#3f4652','Overpass deck'],['#d8322e','Race course (dashed)'],['#9da1a8','Lot + service lane'],[SVC.Fire,'Fire station'],[SVC.Police,'Police'],[SVC.Post,'Post office'],['#ffd400','Walk-in shop (star)'],['#00c2ff','Pickup spot (dot)'],['#3f7d3a','Park: trees, path, benches'],[COL.plaza,'Plaza'],[COL.greenway,'Greenway']];
   /* THE STRAND (the plan, as the Flats' coast row and the South Bay's): beach houses all down the west coast and along the south,
      backs to the sand, on the boardwalk; the hoods' streets dead-end short of them, a walk-street gap at each end; gaps at the pier,
      the river mouth and the harbour. Each hood's stretch has its own coastal flavour. */
