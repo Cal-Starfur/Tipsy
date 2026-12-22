@@ -168044,10 +168044,10 @@ function houseCanopy(fn){
       if(!alongA || (seeA1 ? last : first)) S(ea, b0, b1, z0, z1, sd);
     };
 
-    /* ---- THE FLOOR: terrazzo, brass strips in a diamond; the threshold and a mat at the door, the apron out to the
+    /* ---- THE FLOOR: terrazzo, taupe divider strips in a diamond; the threshold and a mat at the door, the apron out to the
        glass pair (W13) ---- */
     T(0, W, 0, D, 0, '#efe5cf');
-    for(let k = -D; k < W; k += 70){ poly([P(Math.max(0, k), Math.max(0, -k), 0.2), P(Math.max(0, k) + 2, Math.max(0, -k), 0.2), P(Math.min(W, k + D) + 2, Math.min(D, W - k), 0.2), P(Math.min(W, k + D), Math.min(D, W - k), 0.2)].filter(Boolean), '#c9a64a'); }
+    for(let k = -D; k < W; k += 70){ poly([P(Math.max(0, k), Math.max(0, -k), 0.2), P(Math.max(0, k) + 2, Math.max(0, -k), 0.2), P(Math.min(W, k + D) + 2, Math.min(D, W - k), 0.2), P(Math.min(W, k + D), Math.min(D, W - k), 0.2)].filter(Boolean), '#ddd0b2'); }   // (soft taupe dividers, not brass: brass lines fought the luggage cart -- Sir, 2026-12-22)
     for(let b = 18; b < D; b += 36) for(let a = 12 + (b % 72 ? 18 : 0); a < W; a += 36) T(a, a + 3, b, b + 2, 0.25, '#d9ccb0');
     T(DA0, DA1, D, D + AP, 0.3, '#ddd3bd');
     T(DA0 + 8, DA1 - 8, D - 50, D + AP - 6, 0.5, '#3d4448'); T(DA0 + 13, DA1 - 13, D - 45, D + AP - 10, 0.6, '#48525a');
