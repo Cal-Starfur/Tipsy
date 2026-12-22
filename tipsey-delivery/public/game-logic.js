@@ -212444,20 +212444,25 @@ const SEC_JOLT_FACE = {
       for(const sd of [-1, 1]) secEll(x, cx + sd*S*0.05, cy - S*0.06, S*0.016, S*0.01, '#0a1006');   // the nostrils
     } else if(o.mask === 'skull' || o.mask === 'clown'){
       /* the four more (Sir, 2026-12-20): the pig, the skull, the clown, the frog -- each its rubber face, real eyes in its holes, its mouth open */
-      const mk = o.mask, FC = { pig: ['#f6b4c0', '#a8606e'], skull: ['#efe8d2', '#857c66'], clown: ['#ffffff', '#9a9890'], frog: ['#86c45a', '#3d6e26'] }[mk], op = 0.12 + 0.04*Math.sin(u*30);
+      const mk = o.mask, FC = { pig: ['#f6b4c0', '#a8606e'], skull: ['#efe8d2', '#857c66'], clown: ['#e2ded2', '#6e6a60'], frog: ['#86c45a', '#3d6e26'] }[mk], op = 0.12 + 0.04*Math.sin(u*30);
       x.fillStyle = secShade(x, cx, cy + S*0.35, S*0.85, FC[0], FC[1]); x.beginPath(); x.ellipse(cx, cy, S*0.42, S*0.5, 0, 0, 7); x.fill();
       const eyeY = mk === 'frog' ? cy - S*0.36 : cy - S*0.13, eyeX = mk === 'frog' ? S*0.24 : S*0.17;
       for(const sd of [-1, 1]){ const ex = cx + sd*eyeX;
         if(mk === 'frog'){ secEll(x, ex, eyeY, S*0.16, S*0.14, '#5c9a3a'); secEll(x, ex, eyeY, S*0.12, S*0.1, '#f2efcf'); }
-        if(mk === 'clown'){ x.fillStyle = '#2f6fd0'; x.beginPath(); x.moveTo(ex, eyeY - S*0.2); x.lineTo(ex + S*0.09, eyeY); x.lineTo(ex, eyeY + S*0.18); x.lineTo(ex - S*0.09, eyeY); x.fill(); }
+        /* (the clown made scary, Sir, 2026-12-22: the blue run down from its eyes in streaks, the holes deep, a red eye far in each) */
+        if(mk === 'clown'){ x.fillStyle = '#1d3f86'; x.beginPath(); x.moveTo(ex, eyeY - S*0.2); x.lineTo(ex + S*0.09, eyeY); x.lineTo(ex + S*0.03, eyeY + S*0.34); x.lineTo(ex - S*0.02, eyeY + S*0.12); x.lineTo(ex - S*0.05, eyeY + S*0.26); x.lineTo(ex - S*0.09, eyeY); x.fill(); }
         secEll(x, ex, eyeY, S*(mk === 'skull' ? 0.13 : 0.065), S*(mk === 'skull' ? 0.12 : 0.05), '#050505');
-        secRealEye(x, ex, eyeY, S*0.03, mk === 'frog' ? '#b08a1a' : '#4a3a2a', 'rgba(255,240,200,.3)'); }
+        secRealEye(x, ex, eyeY, S*0.03, mk === 'frog' ? '#b08a1a' : mk === 'clown' ? '#c0201a' : '#4a3a2a', mk === 'clown' ? 'rgba(255,60,40,.45)' : 'rgba(255,240,200,.3)'); }
       const mouth = (w, y0, dy) => { x.fillStyle = '#140303'; x.beginPath(); x.moveTo(cx - w, y0); x.quadraticCurveTo(cx, y0 + S*dy, cx + w, y0); x.quadraticCurveTo(cx, y0 + S*0.05, cx - w, y0); x.fill(); };
       if(mk === 'pig'){ mouth(S*0.2, cy + S*0.28, 0.12 + op); secEll(x, cx, cy + S*0.1, S*0.17, S*0.12, '#e48496'); for(const sd of [-1, 1]) secEll(x, cx + sd*S*0.06, cy + S*0.1, S*0.028, S*0.045, '#2a0a10'); }
       else if(mk === 'skull'){ x.fillStyle = '#050505'; x.beginPath(); x.moveTo(cx - S*0.06, cy + S*0.1); x.lineTo(cx + S*0.06, cy + S*0.1); x.lineTo(cx, cy - S*0.01); x.fill();
         x.fillRect(cx - S*0.24, cy + S*0.2, S*0.48, S*(0.1 + op)); secFangs(x, cx, cy + S*0.21, S*0.46, S*0.05, 8, '#e8e0c8', false); secFangs(x, cx, cy + S*(0.29 + op), S*0.42, S*0.04, 7, '#d4ccb2', true); }
-      else if(mk === 'clown'){ mouth(S*0.32, cy + S*0.16, 0.2 + op*1.6); x.strokeStyle = '#d02a2a'; x.lineWidth = S*0.04; x.beginPath(); x.moveTo(cx - S*0.34, cy + S*0.13); x.quadraticCurveTo(cx, cy + S*(0.38 + op*1.6), cx + S*0.34, cy + S*0.13); x.stroke();
-        secEll(x, cx, cy + S*0.04, S*0.1, S*0.1, '#e02222'); secEll(x, cx - S*0.03, cy + S*0.01, S*0.03, S*0.025, 'rgba(255,255,255,.6)'); }
+      else if(mk === 'clown'){ const w = S*0.4, y0 = cy + S*0.16, dp = S*(0.22 + op*1.6);   // (its smile slit wide past the cheeks, red-rimmed, a row of fangs above and below)
+        x.strokeStyle = '#8e1212'; x.lineWidth = S*0.05; x.beginPath(); x.moveTo(cx - w, y0 - S*0.08); x.quadraticCurveTo(cx, y0 + dp + S*0.03, cx + w, y0 - S*0.08); x.stroke();
+        x.fillStyle = '#140303'; x.beginPath(); x.moveTo(cx - w, y0 - S*0.08); x.quadraticCurveTo(cx, y0 + dp, cx + w, y0 - S*0.08); x.quadraticCurveTo(cx, y0 + S*0.02, cx - w, y0 - S*0.08); x.fill();
+        x.save(); x.beginPath(); x.moveTo(cx - w, y0 - S*0.08); x.quadraticCurveTo(cx, y0 + dp, cx + w, y0 - S*0.08); x.quadraticCurveTo(cx, y0 + S*0.02, cx - w, y0 - S*0.08); x.clip();
+        secFangs(x, cx, y0 + S*0.0, S*0.66, S*0.06, 11, '#e4dcc0', false); secFangs(x, cx, y0 + dp*0.62, S*0.5, S*0.05, 9, '#cfc6a8', true); x.restore();
+        secEll(x, cx, cy + S*0.04, S*0.08, S*0.08, '#8a1010'); secEll(x, cx - S*0.025, cy + S*0.015, S*0.022, S*0.018, 'rgba(255,255,255,.35)'); }
       else { mouth(S*0.36, cy + S*0.08, 0.16 + op*1.4); secEll(x, cx, cy + S*0.18, S*0.08, S*0.04, '#b8505c'); for(const sd of [-1, 1]) secEll(x, cx + sd*S*0.05, cy - S*0.04, S*0.015, S*0.01, '#1e3a14'); }
     } else {
       /* the grin: an off-white rubber face, stained, its eye holes black with real eyes in them, the painted grin cut open */
@@ -213744,6 +213749,8 @@ const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const
    hands them to the kit (secShiftGame's dawn), or null and it draws its stand-in */
 /* the six porch pirates as the town's people (mask, look seed, pack colour, sex): their pictures for the feeds (nwDayGuardPrep) and the pirates
    the police take away in the morning (nwCopsAt) */
+/* the rubber masks' crowns (no hoods: the hair under the mask laid close in its colour, as a pull-over mask's top) */
+const NW_RUB_TOP = { grin: 0xd8d0c0, gull: 0xa3a9b2, pig: 0xb58886, skull: 0xd4ccb4, clown: 0xc8c6bc, frog: 0x3a5424 };
 const NW_PIRATE_WHO = [['grin', 0x9a1e1, 0x2a5a8a, 'm'], ['gull', 0x9a1e7, 0xb8322a, 'f'], ['pig', 0x9a1e3, 0x5a7a2a, 'm'], ['frog', 0x9a1e5, 0x7a4a9a, 'f'], ['skull', 0x9a1e9, 0x3a3a3a, 'm'], ['clown', 0x9a1eb, 0xc88a2a, 'f']];
 const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: false };
 /* THE FEEDS ARE THE TOWN (Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art can we try to make it match"): each
@@ -213871,7 +213878,7 @@ function nwDayGuardPrep(){
              person drawer itself (uniform.rubber, uniform.hoodUp). TO MOVE AS THE TOWN'S PEOPLE DO (Sir, 2026-12-18: "now they are our people they
              can move around like our people"): turned each of the 8 ways a person in the town is drawn, stood and at each of the 8 steps of
              the walk (the person drawer's own gait), kept as SEC_PIRATE_PIC[mk].iso (nwPirateIso) for the feeds to walk them about in */
-          const UI = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = Object.assign({}, L.hair, { style: 'buzz' });   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
+          const UI = Object.assign({}, L.uniform, { shirt: Object.assign({}, L.shirt, { long: true }), mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = { c: NW_RUB_TOP[mk], dk: _pdk(NW_RUB_TOP[mk], 0.8), style: 'buzz' };   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
           const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
           const iso = [], ISO_K = 1.3;   // (heading h: the way he walks, h*45 degrees round from the world's +x; the hull's turn is that less 90)
           const tries = [];   // (a shot that came back empty is taken again, up to three times: one lost frame cost a mask all its turned pictures)
@@ -214151,7 +214158,7 @@ function nwCellHeld(now){
 function nwPirateLook(mk){
   const C = nwPirateLook.c || (nwPirateLook.c = {}); if(C[mk]) return C[mk];
   const w = NW_PIRATE_WHO.find(q => q[0] === mk) || NW_PIRATE_WHO[0], L = streetLook(w[1], { adult: true, aid: 'none', type: 'porchPirate', sex: w[3], gang: 0 });
-  return (C[mk] = Object.assign({}, L, { hair: Object.assign({}, L.hair, { style: 'buzz' }),
+  return (C[mk] = Object.assign({}, L, { shirt: Object.assign({}, L.shirt, { long: true }), hair: { c: NW_RUB_TOP[mk], dk: _pdk(NW_RUB_TOP[mk], 0.8), style: 'buzz' },
     uniform: Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }) }));
 }
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
@@ -241041,6 +241048,8 @@ class WorldScene extends Phaser.Scene {
        seam. (The sleeve ran down to the elbow, and the forearm came out of a cloth tube at the bend: two sticks jammed together.) The arm is the
        bare arm's width (a tank top's) under every sleeve; a robot keeps its jointed arm */
     const skinW = build.armW*0.46, SLE = RB ? sleeveLen : sleeveLen*0.55;
+    /* (LONG SLEEVES, pShirt.long: the arm the sleeve's colour down to the wrist, the hand bare -- the Night Watch pirates' hoodies: Sir, 2026-12-22) */
+    const pArm = !RB && pShirt.long && !pShirt.tank ? pShirt : pSkin;
     const elbowW = RB ? build.armW*sleeveW*0.86*(build.limbShape ? build.limbShape.fore : 1) : skinW*0.86, wristW = elbowW*0.82;   // (a maker's forearm: GD_BODY)
     /* A CLAMP HAND (Longstride, GD_MAKER clamp -- Sir, 2026-12-01, "lets give him clamp hands"): a wrist block off the forearm's end, two jaws out of it
        either side of the hand's line, the far jaw first */
@@ -241259,10 +241268,10 @@ class WorldScene extends Phaser.Scene {
        the part in the sleeve, the sleeve, then the bare part coming out of it (drawn whole first, the sleeve's end lay over it as a flat lid --
        Sir, 2026-11-20, "we see his face but we should not see it"); pointed away, the arm whole and the sleeve over it */
     const upperIn = (S, ang, s0, E) => {
-      if(pShirt.tank || !sees3(0, Math.sin(ang), -Math.cos(ang))){ limb(_armAC, s0, ext(E, S, ELB), skinW, skinW, pSkin.c, pSkin.dk, 0.9, 0); sleeveOn(s0, along(S, ang, SLE)); return; }
-      limb(_armAC, s0, along(S, ang, SLE), skinW, skinW, pSkin.c, pSkin.dk, 0.95, 0);
+      if(pShirt.tank || !sees3(0, Math.sin(ang), -Math.cos(ang))){ limb(_armAC, s0, ext(E, S, ELB), skinW, skinW, pArm.c, pArm.dk, 0.9, 0); sleeveOn(s0, along(S, ang, SLE)); return; }
+      limb(_armAC, s0, along(S, ang, SLE), skinW, skinW, pArm.c, pArm.dk, 0.95, 0);
       sleeveOn(s0, along(S, ang, SLE));
-      limb(_armAC, along(S, ang, SLE - 1), ext(E, S, ELB), skinW*0.95, skinW*0.95, pSkin.c, pSkin.dk, 0.9/0.95, 0); };   // (ELB: how far the sleeve and its hem run past the elbow -- 2 and 2.2 stuck out at the bend's outside, past the forearm)
+      limb(_armAC, along(S, ang, SLE - 1), ext(E, S, ELB), skinW*0.95, skinW*0.95, pArm.c, pArm.dk, 0.9/0.95, 0); };   // (ELB: how far the sleeve and its hem run past the elbow -- 2 and 2.2 stuck out at the bend's outside, past the forearm)
     /* THE SHOULDER CAP (Sir, 2026-11-24: "fix the cap first then apply to both"): round the arm's root, so a ring -- its sides only, no
        filled silhouette (it laid a flat lid over the arm it wraps, people_depth's 'lid under nearArm') -- closed only at its top, the end
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
@@ -241281,7 +241290,7 @@ class WorldScene extends Phaser.Scene {
         if(nearIn) this._limbIn = -side;
         limb(aC, along([0, shoulderZ], capAng, mid), along([0, shoulderZ], capAng, top), cw*0.86, cw*0.86, PP.c, PP.dk, 0.55, PERSON_SHOULDER.lid, false); } finally { this._limbIn = 0; } return; }
       limb(aC, along([0, shoulderZ], capAng, 3.5*pw), along([0, shoulderZ], capAng, -(RB ? 2 : PERSON_SHOULDER.past)*pw), cw, cw, PP.c, PP.dk, 0.8, 1, false); };
-    const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pSkin;   // (a robot's: dark hands, its joints)
+    const handP = RB ? { c: RB.hand, dk: _pdk(RB.hand, 0.8) } : pSkin, hingeP = RB ? jointP : pArm;   // (a robot's: dark hands, its joints)
     const elbowZ = shoulderZ - sleeveLen;
     /* ---- THE AID (uniform.aid) ----
        rod: a tube between two screen points, w wide; disc: a wheel's face in the b-h plane at a. The chair's parts
@@ -241475,9 +241484,9 @@ class WorldScene extends Phaser.Scene {
                              if(!handOut) hand();
                              if(cutF > 0){ const R0 = atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), db = Hd[0] - R0[0];   // (cut on the whole forearm's own axis and taper: no step where it comes out)
                                const t = db > 0.01 ? Math.min(0.97, Math.max(0, (bFront - R0[0])/db)) : 0, k = 1 - 0.18*t, w = elbowW*k;
-                               limb(shoulderAx, [R0[0] + db*t, R0[1] + (Hd[1] - R0[1])*t], Hd, w, w, pSkin.c, pSkin.dk, 0.82/k, 0); }
+                               limb(shoulderAx, [R0[0] + db*t, R0[1] + (Hd[1] - R0[1])*t], Hd, w, w, pArm.c, pArm.dk, 0.82/k, 0); }
                              else if(CAPA){ const fs = along(E, ang + bend, 3.4); limb(shoulderAx, fs, Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 1, 0); ball(shoulderAx, fs, elbowW*0.94, elbowW*0.94, pSkin.c, pSkin.dk); ball(shoulderAx, E, elbowW*1.02*(GD_MAKER[RB.frame].motor || 1), elbowW*1.02*(GD_MAKER[RB.frame].motor || 1), GD_MAKER[RB.frame].jointCol != null ? GD_MAKER[RB.frame].jointCol : hingeP.c, GD_MAKER[RB.frame].jointCol != null ? _pdk(GD_MAKER[RB.frame].jointCol, 0.75) : hingeP.dk); }
-                             else limb(shoulderAx, RB ? along(S, ang, sleeveLen - 0.3) : atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), Hd, elbowW, elbowW, pSkin.c, pSkin.dk, 0.82, RB ? 2 : 0);
+                             else limb(shoulderAx, RB ? along(S, ang, sleeveLen - 0.3) : atHead ? along(E, ang + bend, elbowW*0.7) : along(S, ang, sleeveLen - 0.3), Hd, elbowW, elbowW, pArm.c, pArm.dk, 0.82, RB ? 2 : 0);
                              if(handOut) hand(); };
         const raised = Math.abs(ang) > RAISED;
         const upper = () => { const s0 = raised ? ext(S, E, 3) : RB ? S : along(S, ang, SLV0);
@@ -241908,8 +241917,12 @@ class WorldScene extends Phaser.Scene {
       if(uniform && uniform.rubber && !RB){ const rk = uniform.rubber, gull = rk === 'gull', hz = z1 - z0, ink = 0x141414;
         /* (the four more, Sir, 2026-12-20: "There should be six pirates can we make 4 more masks?" -- 'pig' its snout stood out, 'skull' its big
            sockets and teeth, 'clown' its red ball nose, smile and blue diamonds, 'frog' its eyes stood out over the brow (after the hood)) */
-        const RUBC = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xf6f5f0, frog: 0x5a7a38 }, fwd = faceB > -0.15, hb = r*hy + 0.8;
+        const RUBC = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xd8d6cc, frog: 0x5a7a38 }, fwd = faceB > -0.15, hb = r*hy + 0.8;
         const disc = (cx2, yy, cz, rw, rh, col) => { const pts = []; for(let i = 0; i < 10; i++){ const an = i/10*Math.PI*2; pts.push(G(cx2 + Math.cos(an)*rw, yy, cz + Math.sin(an)*rh)); } this.quadOn(g, pts, col); };
+        /* (hoodless, the mask is the whole head, a rubber pull-over: round the back and over the crown in its own colour, then its face) */
+        if(!uniform.hoodUp){ const mc = RUBC[rk] || 0xece4d4, md = _pdk(mc, 0.78);
+          wrap(1.2, Math.PI*2 - 1.2, z0 - 0.6, z1 + 0.6, rk === 'frog' ? 0x3a5424 : rk === 'gull' ? 0xa3a9b2 : md, r*0.12);
+        }   // (its crown: the buzz cut under it laid in the mask's colour, close to the head -- nwPirateLook, NW_RUB_TOP)
         wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, RUBC[rk] || 0xece4d4, 0.7);
         if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
           wrap(-1.05, 1.05, fz - r*0.52, fz - r*0.3, 0x1a0306, 0.9); for(let k = -4; k <= 4; k++) wrap(k*0.2 - 0.05, k*0.2 + 0.05, fz - r*0.4, fz - r*0.3, 0xe8e4c8, 0.95); }   // (made scary: swamp-dark, the mouth split wide on needle teeth)                                            // the frog's green crown, pale chin, its wide mouth
@@ -241920,14 +241933,19 @@ class WorldScene extends Phaser.Scene {
         else if(rk === 'skull'){ for(const sd of [-1, 1]) wrap(sd*0.16, sd*0.74, fz - r*0.02, fz + r*0.4, ink, 0.85);   // the sockets
           if(fwd) this.quadOn(g, [G(-r*0.13, hb, fz - r*0.2), G(r*0.13, hb, fz - r*0.2), G(0, hb, fz + r*0.02)], ink);   // the nose
           wrap(-0.62, 0.62, fz - r*0.64, fz - r*0.36, ink, 0.85); for(let k = -2; k <= 2; k++) wrap(k*0.22 - 0.08, k*0.22 + 0.08, fz - r*0.6, fz - r*0.4, 0xf2ecd8, 0.9); }   // the teeth
-        else if(rk === 'clown'){ for(const sd of [-1, 1]){ wrap(sd*0.28, sd*0.62, fz - r*0.08, fz + r*0.52, 0x2f6fd0, 0.8); wrap(sd*0.32, sd*0.58, fz + r*0.1, fz + r*0.3, ink, 0.85); }   // blue diamonds, the eye holes
-          wrap(-0.78, 0.78, fz - r*0.62, fz - r*0.42, 0xd02a2a, 0.85); for(const sd of [-1, 1]) wrap(sd*0.68, sd*0.95, fz - r*0.48, fz - r*0.24, 0xd02a2a, 0.85);   // the red smile, up at its ends
-          if(fwd){ const np = G(0, hb + r*0.2, fz - r*0.1); g.fillStyle(0xe02222, 1); g.fillCircle(np.x, np.y, r*0.3*this.K); g.fillStyle(0xff8a80, 1); g.fillCircle(np.x - r*0.09*this.K, np.y - r*0.1*this.K, r*0.08*this.K); } }   // the ball nose
+        /* (made scary, Sir, 2026-12-22: "Make the clown face scary": the paint run down from deep black eyes, a red pin far in each, the smile slit
+           wide past the cheeks on a row of sharp teeth, the greasepaint gone grey) */
+        else if(rk === 'clown'){ for(const sd of [-1, 1]){ wrap(sd*0.34, sd*0.54, fz - r*0.5, fz + r*0.5, 0x1d3f86, 0.8);   // the blue run down from the eyes
+            wrap(sd*0.22, sd*0.66, fz + r*0.04, fz + r*0.36, ink, 0.85); wrap(sd*0.4, sd*0.48, fz + r*0.14, fz + r*0.24, 0xc0281e, 0.9); }   // deep eye holes, a red pin in each
+          wrap(-1.0, 1.0, fz - r*0.66, fz - r*0.36, 0x9a1414, 0.85); wrap(-0.86, 0.86, fz - r*0.6, fz - r*0.42, 0x120202, 0.88);   // the red slit, wide past the cheeks
+          for(let k = -4; k <= 4; k++) wrap(k*0.18 - 0.05, k*0.18 + 0.05, fz - r*0.52, fz - r*0.42, 0xefe8d0, 0.92);   // its teeth
+          if(fwd){ const np = G(0, hb + r*0.2, fz - r*0.1); g.fillStyle(0x8a1010, 1); g.fillCircle(np.x, np.y, r*0.24*this.K); g.fillStyle(0xc06060, 1); g.fillCircle(np.x - r*0.08*this.K, np.y - r*0.08*this.K, r*0.06*this.K); } }   // the ball nose
         else {
         if(gull) wrap(-1.35, 1.35, z1 - hz*0.34, z1 - hz*0.1, 0xa3a9b2, 0.8);
         for(const sd of [-1, 1]) wrap(sd*0.24, sd*0.64, fz + r*0.06, fz + r*0.3, ink, 0.85);                    // the eye holes
-        if(!gull){ for(const sd of [-1, 1]) wrap(sd*0.5, sd*0.86, fz - r*0.36, fz - r*0.14, 0xd98a86, 0.8);  // the rouge
-          wrap(-0.78, 0.78, fz - r*0.62, fz - r*0.4, ink, 0.85); wrap(-0.56, 0.56, fz - r*0.56, fz - r*0.47, 0xffffff, 0.9); }   // the grin, its teeth
+        /* (as its jump-scare face, Sir, 2026-12-22: no rouge -- the grin wide and black, a row of pointed teeth in it, curled up at its ends) */
+        if(!gull){ wrap(-0.9, 0.9, fz - r*0.62, fz - r*0.4, ink, 0.85); for(const sd of [-1, 1]) wrap(sd*0.82, sd*1.0, fz - r*0.5, fz - r*0.3, ink, 0.85);
+          for(let k = -3; k <= 3; k++) wrap(k*0.2 - 0.06, k*0.2 + 0.06, fz - r*0.5, fz - r*0.42, 0xe8e0c8, 0.9); }   // the grin, its teeth
         else if(faceB > -0.15){ const hb = r*hy + 0.8, zt = fz + r*0.02, zb = fz - r*0.3, zp = fz - r*0.22, L = r*1.25, w = r*0.24;
           this.quadOn(g, [G(-w, hb, zb), G(w, hb, zb), G(0, hb + L, zp - 1)], 0xc8961e);                       // the beak's underside
           this.quadOn(g, [G(-w, hb, zt), G(w, hb, zt), G(w, hb, zb), G(0, hb + L, zp), G(-w, hb, zb)], 0xefbf38);   // its top and sides
@@ -241935,8 +241953,9 @@ class WorldScene extends Phaser.Scene {
       if(uniform && uniform.hoodUp && !RB){ const hu = uniform.hoodUp, hz = z1 - z0, IN = _pdk(hu.c, 0.45);
         wrap(1.2, Math.PI*2 - 1.2, z0 - r*0.3, z1 + 1.5, hu.c, r*0.2);                                         // its back and sides, close round the head
         for(const sd of [-1, 1]) wrap(sd*1.02, sd*1.22, z0 - r*0.2, z1 - hz*0.15, IN, r*0.17);                  // its shaded inside, framing the cheeks
-        prism(0, -r*0.1, r*hx*1.12, r*hy*1.1, z0 + hz*0.5, z1 + 3.2, hu, { top: 0.72, n: 12 });              // its crown, round and close
-        wrap(-1.22, 1.22, z1 - hz*0.1, z1 + 0.8, hu.dk, r*0.14); }                                              // its edge, over the brow
+        /* (lifted off the face, Sir, 2026-12-22: "just the hats were too low it was covering their faces": the crown from the brow up, its rim over it) */
+        prism(0, -r*0.18, r*hx*1.12, r*hy*1.06, z1 - hz*0.12, z1 + 3.6, hu, { top: 0.72, n: 12 });              // its crown, round and close
+        wrap(-1.22, 1.22, z1 + 0.2, z1 + 1.8, hu.dk, r*0.14); }                                              // its edge, over the brow
       if(uniform && uniform.rubber === 'frog' && !RB && faceB > -0.15){ const hb = r*hy + 0.8;   // (the frog's eyes, stood out over the brow: after the hood, whose rim they sit on)
         for(const sd of [-1, 1]){ const e = G(sd*r*0.42, hb - 0.6, fz + r*0.62), pu = G(sd*r*0.42, hb + 1.4, fz + r*0.62);
           g.fillStyle(0x2a3a16, 1); g.fillCircle(e.x, e.y, r*0.34*this.K); g.fillStyle(0xf0c828, 1); g.fillCircle(e.x, e.y, r*0.26*this.K); g.fillStyle(0x050505, 1); g.fillEllipse(pu.x, pu.y, r*0.1*this.K, r*0.42*this.K); } }   // (yellow, a black slit)
