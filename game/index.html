@@ -57054,7 +57054,7 @@ const MOTOR_LODGE = {
   W: { a0: 60, a1: 280, b0: -1390, b1: -700 },          // the west wing (a1 its front)
   GZ: 118, RZ: 236, PZ: 248,                            // the walkway's deck (the upper floor), the roof, the parapet
   DECK: 70,                                             // the walkway's depth, over the ground floor's gallery
-  bayN: [280, 1400, 8], bayW: [-1390, -760, 5],         // the rooms along each front: from, to, how many
+  bayN: [280, 1400, 5], bayW: [-1390, -760, 3],         // the rooms along each front: from, to, how many
   ice: [1406, 1454, -1388, -1352],                      // the ice machine, at the north walkway's east end
   stairE: { a0: 1470, a1: 1534, b0: -1320, b1: -1150 },  // its stair, down south off the walkway's end
   stairW: { a0: 350, a1: 520, b0: -764, b1: -700 },      // the west wing's, down east off its walkway's end
@@ -57163,7 +57163,7 @@ walkinLife('Sun Deck Motor Lodge Office', { keep: [[55, 165, 250, 700], [533, 65
    the housekeeper pushes her cart along the north wing's gallery, stopping at a door to make up the room, and back;
    two of the wedding's guests by the pool, talking. Drawn live by motelQueue; listed in CITY_PEOPLE ('Sun Deck Motor
    Lodge'); they hold him (motelPeopleBlock) and stop for him */
-const MOTEL_MAID = { b: -1352, a0: 330, a1: 1360, stops: [420, 700, 980, 1260], dwell: 7000, v: PEOPLE_WALK_V };
+const MOTEL_MAID = { b: -1352, a0: 330, a1: 1360, stops: [546, 770, 994, 1218], dwell: 7000, v: PEOPLE_WALK_V };
 const MOTEL_GUESTS = [{ a: 945, b: -918, th: 0, seed: MOTOR_LODGE.look.guestA }, { a: 1005, b: -928, th: Math.PI, seed: MOTOR_LODGE.look.guestB }];
 /* where she is (lab), at time t: a loop, door to door along the gallery and back, eased at each stop; her cart ahead of her */
 function motelMaidAt(t){
@@ -185340,22 +185340,43 @@ function houseCanopy(fn){
     /* ---- THE WINGS, in tiles cut at their rooms' bays: roof, parapet, the front with its two floors of rooms, the end
        the eye sees. A room: its door (a colour each, its number over it), its picture window (curtains half drawn), a
        sconce between them; the upper floor's the same over the walkway's deck ---- */
-    const room = (alongA, s0, s1, k, z0) => {                // one room's front, s0..s1 along the face (N: b = N.b1; W: a = W.a1)
+    /* a room (Sir, 2026-12-22: "the doors and windows look too painted on and there are too many rooms" -- fewer, wider rooms,
+       each opening set back in the wall with a frame standing proud of it): the door in its recess behind a cased frame, its
+       number on the head; a picture window set back the same, its glass on the room and curtains, a mullion, a deep sill; a
+       sconce between; an air unit under the window downstairs. Back to front: what is in the recess, its inner side (the one
+       face of the reveal the eye sees), then the frame over the recess's edges */
+    const room = (alongA, s0, s1, k, z0) => {
+      const R0 = 7;                                                                               // the recess's depth
       const fz = (a0, a1, zz0, zz1, col, off) => alongA ? F(a0, a1, zz0, zz1, col, null, 0, M.N.b1 + (off || 0)) : S(M.W.a1 + (off || 0), a0, a1, zz0, zz1, col);
-      const d0 = s0 + 12, d1 = s0 + 62, w0 = s0 + 74, w1 = s1 - 12;
-      const dc = DOORC[(k + (z0 ? 1 : 0)) % 3];
-      fz(d0 - 4, d1 + 4, z0, z0 + 96, shade(wall, 0.84), 0.4);                                   // the door's frame
-      fz(d0, d1, z0, z0 + 92, dc, 0.7);                                                          // the door
-      fz(d0 + 6, d1 - 6, z0 + 50, z0 + 52, shade(dc, 0.8), 0.9); fz(d1 - 12, d1 - 8, z0 + 40, z0 + 46, '#d9c27a', 1.0);   // its panel line, its knob
-      fz((d0 + d1)/2 - 7, (d0 + d1)/2 + 7, z0 + 72, z0 + 82, '#f6f2e6', 1.0);                    // the number plaque
-      fz(w0 - 4, w1 + 4, z0 + 26, z0 + 90, shade(wall, 0.84), 0.4);                              // the window's surround
-      fz(w0, w1, z0 + 30, z0 + 86, '#4d6872', 0.6);                                              // the room behind (dark)
+      const side = (u, zz0, zz1, col) => alongA ? S(u, M.N.b1 - R0, M.N.b1, zz0, zz1, col) : F(M.W.a1 - R0, M.W.a1, zz0, zz1, col, null, 0, u);
+      const bx = (u0, u1, o0, o1, zz0, zz1, top, front, sd) => alongA ? box(u0, u1, M.N.b1 + o0, M.N.b1 + o1, zz0, zz1, top, front, sd)
+                                                                       : box(M.W.a1 + o0, M.W.a1 + o1, u0, u1, zz0, zz1, top, sd, front);
+      const d0 = s0 + 18, d1 = d0 + 52, w0 = d1 + 26, w1 = s1 - 18;
+      const dc = DOORC[(k + (z0 ? 1 : 0)) % 3], fr = '#fbf8ef', frS = '#ddd6c6';
+      /* the door: the recess's dark, the door set back in it, its inner side, then the case round it */
+      fz(d0, d1, z0, z0 + 94, shade(wallD, 0.8), 0.2);
+      fz(d0, d1, z0, z0 + 92, dc, -R0);
+      fz(d0 + 8, d1 - 8, z0 + 54, z0 + 84, shade(dc, 0.88), -R0 + 0.2); fz(d0 + 8, d1 - 8, z0 + 10, z0 + 46, shade(dc, 0.88), -R0 + 0.2);   // its two panels
+      fz(d1 - 12, d1 - 8, z0 + 42, z0 + 48, '#d9c27a', -R0 + 0.4);                                // its knob
+      side(d0, z0, z0 + 94, shade(wallS, 0.82));                                                  // the reveal's inner side
+      bx(d0 - 7, d0, 0, 3, z0, z0 + 101, fr, fr, frS); bx(d1, d1 + 7, 0, 3, z0, z0 + 101, fr, fr, frS);   // the case: its jambs,
+      bx(d0 - 7, d1 + 7, 0, 4, z0 + 94, z0 + 104, fr, fr, frS);                                   // its head
+      bx((d0 + d1)/2 - 9, (d0 + d1)/2 + 9, 4, 5, z0 + 96, z0 + 103, dc, shade(dc, 1.08), dc);     // the number plate on it
+      /* the window: the room behind, the curtains, the glass, set back; its inner side; a mullion; the frame and a deep sill */
+      fz(w0, w1, z0 + 28, z0 + 88, '#3f5961', -R0);
       const cc = ['#e9c46a', '#f4a6a0', '#a8d5c8'][k % 3];
-      fz(w0, w0 + (w1 - w0)*0.32, z0 + 30, z0 + 86, cc, 0.7); fz(w1 - (w1 - w0)*0.26, w1, z0 + 30, z0 + 86, cc, 0.7);   // the curtains, half drawn
-      fz(w0, w1, z0 + 30, z0 + 86, 'rgba(170,206,220,.35)', 0.8);                                // the glass
-      fz(w0 - 6, w1 + 6, z0 + 22, z0 + 26, shade(wall, 0.72), 1.0);                              // the sill
-      fz((d1 + w0)/2 - 3, (d1 + w0)/2 + 3, z0 + 80, z0 + 94, '#d8d2c0', 1.2);                     // the sconce
-      if(z0 === 0 && k % 2) fz(w0 + 8, w0 + 30, z0 + 8, z0 + 22, '#b8bcb6', 1.2);                  // an air unit under every other window
+      fz(w0, w0 + (w1 - w0)*0.26, z0 + 28, z0 + 88, cc, -R0 + 0.2); fz(w1 - (w1 - w0)*0.22, w1, z0 + 28, z0 + 88, cc, -R0 + 0.2);
+      fz(w0, w1, z0 + 28, z0 + 88, 'rgba(170,206,220,.35)', -R0 + 0.4);
+      fz(w0, w1, z0 + 76, z0 + 88, 'rgba(255,255,255,.18)', -R0 + 0.5);                           // the sky's sheen on the glass
+      side(w0, z0 + 28, z0 + 88, shade(wallS, 0.82));
+      bx((w0 + w1)/2 - 2, (w0 + w1)/2 + 2, -R0, -R0 + 2, z0 + 28, z0 + 88, fr, fr, frS);         // the mullion
+      if(z0 === 0) bx(w0 + 10, w0 + 40, 0, 12, z0 + 2, z0 + 18, '#d4d8d2', '#b8bcb6', '#a2a6a0');   // the air unit, downstairs (under the sill: first)
+      bx(w0 - 10, w1 + 10, 0, 9, z0 + 20, z0 + 27, '#fffdf6', frS, shade(frS, 0.9));              // the sill (the frame stands on it: before it)
+      bx(w0 - 6, w0, 0, 3, z0 + 27, z0 + 94, fr, fr, frS); bx(w1, w1 + 6, 0, 3, z0 + 27, z0 + 94, fr, fr, frS);
+      bx(w0 - 6, w1 + 6, 0, 3, z0 + 88, z0 + 94, fr, fr, frS);
+      /* the sconce: a back plate, its lamp */
+      const sc = (d1 + w0)/2;
+      bx(sc - 4, sc + 4, 0, 2, z0 + 78, z0 + 94, '#8c8f8a', '#9ea19b', '#7d807b'); bx(sc - 5, sc + 5, 2, 8, z0 + 82, z0 + 92, '#fff4d6', '#f6e7bd', '#e8d6a6');
     };
     const nTile = (a0, a1, first, last) => items.push({ a: (a0 + a1)/2, b: (M.N.b0 + M.N.b1)/2, draw: () => {
       const e0 = first ? 0 : 0.5, e1 = last ? 0 : 0.5;
@@ -185391,15 +185412,15 @@ function houseCanopy(fn){
       /* THE ROOF LETTERS (the motel's pass): SUN DECK in boxed letters on the north wing's roof, behind the parapet, facing the court
          and the street -- each a can in the doors' colours, its letter white on its face, two legs behind it down to the roof and the
          catwalk rail between them; SUN over this middle tile, DECK over the east one (no letter across a tile's seam) */
-      if(state.roof){ const LB = M.N.b1 - 40, LZ0 = PZ + 8, LZ1 = PZ + 82, LW = 62, LG = 14;
-        const word = !first && !last ? ['SUN', 650] : last ? ['DECK', 1010] : null;
+      if(state.roof){ const LB = M.N.b1 - 40, LZ0 = PZ + 8, LZ1 = PZ + 76, LW = 56, LG = 12;
+        const word = !first && !last ? ['SUN', 800] : last ? ['DECK', 1190] : null;
         if(word) [...word[0]].forEach((ch, i) => { const la0 = word[1] + i*(LW + LG), la1 = la0 + LW, ac = (la0 + la1)/2, col = DOORC[(i + (last ? 1 : 0)) % 3];
           for(const d of [-20, 20]) tube(ac + d, LB - 14, RZ, ac + d, LB - 14, LZ1 - 10, 2.2, '#9aa0a2');           // its legs, behind
           tube(la0 - LG/2, LB - 14, LZ0 + 24, la1 + LG/2, LB - 14, LZ0 + 24, 1.6, '#9aa0a2');                       // the catwalk rail
           box(la0, la1, LB - 10, LB, LZ0, LZ1, shade(col, 1.15), col, shade(col, 0.82));                            // the can
           blockWordIn(ch, la0 + 8, la1 - 8, LZ0 + 8, LZ1 - 8, LB + 0.5, '#fbf8ef', null); }); }
     }});
-    nTile(M.N.a0, 560, true, false); nTile(560, 980, false, false); nTile(980, M.N.a1, false, true);
+    nTile(M.N.a0, 728, true, false); nTile(728, 1176, false, false); nTile(1176, M.N.a1, false, true);   // (cut at the rooms' bays)
     /* the ice machine and the vending machine, in their alcove at the north walkway's east end */
     items.push({ a: (M.ice[0] + M.ice[1])/2, b: (M.ice[2] + M.ice[3])/2, draw: () => {
       const [a0, a1, b0, b1] = M.ice;
@@ -185427,7 +185448,7 @@ function houseCanopy(fn){
       if(last) pathRun([[M.W.a1 - 3, b0 - e0], [M.W.a1 - 3, b1 - 5], [M.W.a0, b1 - 5]], [[5, 5], [3, 5]], RZ, PZ, shade(trim, 1.2), trim, trim);   // (the band 10, the rim 8, as before)
       else box(M.W.a1 - 8, M.W.a1 + 2, b0 - e0, b1 + e1, RZ, PZ, shade(trim, 1.2), shade(trim, 0.9), trim);
     }});
-    wTile(M.W.b0, -1012, true, false); wTile(-1012, M.W.b1, false, true);
+    wTile(M.W.b0, -970, true, false); wTile(-970, M.W.b1, false, true);
 
     /* ---- THE WALKWAYS: the upper floor's deck over the gallery, its rail, its posts -- in runs keyed at the post line,
        so whoever walks the gallery (the housekeeper, him) sorts between the rooms and the posts ---- */
