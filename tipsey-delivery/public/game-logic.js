@@ -199539,6 +199539,16 @@ XRAY.reach = Math.max(XRAY.reach, XRAY.maxH - XRAY.zhead);
    items and obsticles"): full near him, fading out over the last XRAY.fadeW
    of the wall trace's circle (XRAY.wallR), gone past it. A person or thing
    by where it stands (x, y), a bed by its nearest edge (r: [x0, x1, y0, y1]) */
+/* IN A WALK-IN'S DOORWAY, NOTHING HIDES HIM (Sir, 2026-12-22: "shouldn't see this xray stuff", at the motel office's door): going in he
+   drives up to the front, and the fan's side rays find the wall beside the door -- his ghost and the line of the wall he is against came
+   up for the last steps before he was taken in. Within 70 of a room's outside door (and not inside one) the street x-ray stays off */
+let _xrDoors = null;
+function xrayAtRoomDoor(x, y){
+  if(!_xrDoors){ if(typeof POCKETS === 'undefined' || typeof pocketOutsideDoor !== 'function') return false;
+    _xrDoors = []; for(const pk of POCKETS){ let o = null; try { o = pocketOutsideDoor(pk); } catch(e){ o = null; } if(o && isFinite(o.x)) _xrDoors.push(o); } }
+  for(const o of _xrDoors) if(Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 70 && Math.hypot(o.x - x, o.y - y) < 70) return true;
+  return false;
+}
 function xrayNearK(x, y, r, bx, by){
   const R = XRAY.wallR, F = XRAY.fadeW;
   if(r){ x = Math.max(r[0], Math.min(r[1], bx)); y = Math.max(r[2], Math.min(r[3], by)); }
@@ -233668,7 +233678,9 @@ class WorldScene extends Phaser.Scene {
        out (view 3) his ghost at the street's XRAY.max was all but gone */
     const xrayWant = this._garage || hospInGlass(_ow) ? 0 : (_inHosp || _inLift || mallUnderSlab(this) || mallBehindEsc(this) || MALL_SEC) ? 0.85
                    : POCKET_VIEW ? 0                      // in the mall (or a shop on the street's lines): the building round him is the room, cut away
-                   : (_ow && _ow.carryZ !== undefined) ? 0 : XRAY.max * this.xrayCoverage(visBlocks, visLots);
+                   : (_ow && _ow.carryZ !== undefined) ? 0
+                   : xrayAtRoomDoor(this.botX, this.botY) ? 0     // (in a walk-in's doorway: its own front beside him, not over him -- Sir, 2026-12-22, the motel office)
+                   : XRAY.max * this.xrayCoverage(visBlocks, visLots);
     /* street x-ray: his ghost cut to where he is covered; anything else: whole */
     this.botXrayMask(xrayWant > 0 && this._xrayCols ? this._xrayCols : null);
     this.xrayA += (xrayWant - this.xrayA) *
