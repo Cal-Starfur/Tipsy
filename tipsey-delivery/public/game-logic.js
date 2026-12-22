@@ -217640,7 +217640,31 @@ const GW_RUN = {
 };
 function gwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('the-getaway')); }
 /* offered: the Cake Run done (no item asked: the bride rings the desk ahead of him) */
-function gwOffered(){ return cakePassOwned() && !gwDone(); }
+function gwOffered(){ return GETAWAY.test || (cakePassOwned() && !gwDone()); }
+/* A LINK STRAIGHT TO THE GETAWAY (Sir, 2026-12-22: "give me a play test link"): ?test=the-getaway, or #the-getaway (the artifact
+   preview takes a hash) -- the clock at 10 AM, the story open whatever is done or saved (GETAWAY.test), the airfield's and the
+   motel's districts open, Tipsey on the pavement just short of the terminal's bay: drive onto it and Mrs. Holloway comes out */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'the-getaway' || location.hash === '#the-getaway'; } catch(e){}
+  if(!on) return;
+  GETAWAY.test = true; NIGHT_CLOCK.time = 10;
+  const B = GW_RUN.term, at = { x: B.x - 240, y: B.y };   // (west of the bay: east of it, a street tree stood over him)
+  const open = () => { for(const q of [B, motelW(700, -400)]) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  window.TIPSEY_BOOT_LINK = (s) => { open(); if(s.ow) owStandUpAt(s, at.x, at.y, 0); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open();
+      if(GETAWAY.stage === 'idle' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 120) owStandUpAt(s, at.x, at.y, 0);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function gwBusy(){ return GETAWAY.stage !== 'idle' && GETAWAY.stage !== 'board'; }
 function gwLooks(){
   if(gwLooks.c) return gwLooks.c;
