@@ -87,6 +87,10 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 | AV fleet | `drawAvPod`, `drawProp('avpod' / 'avshuttle' / 'avsweeper' / ...)` | | |
 | Aircraft, boats, drones | `drawAircraft`, `drawPlane`, `drawJet`, `drawHeli`, `drawAutoBoat`, `drawDrone` | | |
 | Soapbox karts | `soapKartS`, `soapWheel` | | Tidewater Kart Works |
+| Soapbox karts at any heading, towed | `gpKartDraw(scene, g, k, C, driver, t)` (`k`: x, y, yaw; `GP_KART` liveries, its number 4 or 7 on a plate each side; the driver sat in it), `gpTow` (it follows a robot's tail on a rope) | `GP_KART` | Campus Grand Prix. Pan first, then each piece by how near it stands, its driver among them |
+| Pawnbroker's table | `pwDrawTable` (trestle table: TV, espresso machine, toaster, amp), `pwDrawMachine` | the van: `VAN_KINDS.pawnvan` | The Fence. Its front (+v) to the street |
+| Silverline's crates | `cyDrawCrates` (`n` 0 or 1: two and one across them; 2: one) | | The Caldwells' Yard |
+| A box in a frame of its own, at any heading | `fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, col)` | | only the faces the eye sees, lit by the way they face |
 | Scooters | `drawProp('scooter')`, `drawScooterRider` | part-built: `stage` 0..7, `'7h'` (head lamp on, no tail light); one piece alone: `'rear'`, `'p2'`..`'p7'`, `'p6s'` (one grip), `'p7t'` (the tail light) | Kickstand Scooter Co. (the line's pieces: `PIECE` / `PSETP`) |
 | Bike riders | `drawBikeRider` (a cruiser sized to its rider, them pedalling on it: `pose.pedal` + `pose.between`; `noRider` stood on its kickstand) | `BIKE_BRANDS` paints; `riderBrand(seed)` gives a rider a bike for `BIKE_RIDE.share` of seeds -- any rider's scooter call with a bike brand draws the bike | street riders, pavement riders |
 

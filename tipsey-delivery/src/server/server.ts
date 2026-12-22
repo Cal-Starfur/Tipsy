@@ -713,6 +713,9 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'svl-run4': 'Rush Hour',
   'svl-run5': 'The Gauntlet',
   'sterling-joins': 'Sterling joins the crew',
+  'campus-grand-prix': 'Campus Grand Prix',
+  'the-fence': 'The Fence',
+  'caldwells-yard': "The Caldwells' Yard",
 }
 
 const TROPHY_FEAT: {[trophyId: string]: string} = {

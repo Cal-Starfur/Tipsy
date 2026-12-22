@@ -7820,6 +7820,7 @@ const VAN_PAINT = {
   proam:   [{ body: 0x1fa3a8, band: 0xf4f2ec, accent: 0xff8a3a }],   // (the Pro-Am contest's van: FOLLOW-UPS)
   radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],
   lab:     [{ body: 0xeef1f3, band: 0x2f6fb8, accent: 0x2f6fb8 }],   // (the campus lab's courier van, white with the medical school's blue: FOLLOW-UPS, Teaching Hospital)   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
+  pawn:    [{ body: 0x4a3a5c, band: 0xe8c24a, accent: 0xe8c24a }],   // (the pawnbroker's van: FOLLOW-UPS, The Fence)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
             { body: 0xd8402f, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0xf2c230, band: 0xd8402f, accent: 0x3f9a5a },
@@ -7863,6 +7864,8 @@ const VAN_KINDS = {
   radiovan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "radio", word: "RADIO", add: ["band"] },
   /* THE CAMPUS LAB's van (FOLLOW-UPS, University B: Teaching Hospital): the high-roof van in white, LAB on the blue band */
   labvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lab", word: "LAB", add: ["band"] },
+  /* THE PAWNBROKER's van (FOLLOW-UPS, University F: The Fence): the high-roof van in plum, PAWN on the gold band */
+  pawnvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "pawn", word: "PAWN", add: ["band"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
                    word: "MAIL", add: ["mailBands", "eagle"] },
   campervan:     { len: 220, v: { roofH: 130, hoodLen: 12, rake: 16, hoodH: 66, hoodF: 64, pillar: 30 }, pal: "camper", rear: "camper",
@@ -12741,7 +12744,7 @@ function owTrailer(ow, SV){
 }
 function owStep(scene, dt){
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || OW_D), W = ow.world;   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D), W = ow.world;   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -14738,6 +14741,7 @@ function owDispatchTipFail(scene){
   if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }
   if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }
+  if(gpOwnsTip()){ if(scene.ow) scene.ow.failHold = true; gpEnd(scene, 'tipped over'); return; }   // (the Campus Grand Prix's: the same)
   if(typeof hjwOwnsTip === "function" && hjwOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; hjwEnd(scene, 'tipped'); return; }   // (the Hydrant Jump's: a burst, a short, an overshoot, its own card -- HJW.why)   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
   if(typeof sjOwnsTip === "function" && sjOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; sjEnd(scene, 'tipped over'); return; }   // (the Stunt Jump Challenge's run: its own fail card, no crew)
   /* knocked off a scooter: it stands where he went over, and he falls as he does on foot (the rider's draw has no fall: he had
@@ -64400,6 +64404,484 @@ function sfxBandTune(){
     for(let k = 0; k < 28; k++){ const s = c.createBufferSource(), g = c.createGain(); s.buffer = nb; g.gain.value = k % 2 ? 0.05 : 0.09; s.connect(g); g.connect(lp); s.start(t0 + k*B); }
   } catch(e){}
 }
+/* ==================== FOLLOW-UPS WITH MORE THAN ONE LEG (Campus Grand Prix, The Fence, The Caldwells' Yard) ====================
+   They start on the follow-ups' kit (FU: the bay, the giver, the ask) and then run stages of their own: navStart, the kit's hook as he
+   sets off, moves the run on to its first 'fb:' stage, which the kit's own tick leaves alone; each ends in the kit's fuFinish. */
+function fbRun(id){ const R = FU.run; return R && R.id === id && R.stage !== 'gone' ? R : null; }
+function fbArmed(scene, B){ return !!B && FU.snooze !== B && matHighlightState(scene, B.mat, scene.mode) === "armed"; }
+/* somebody met: Tipsey turned to them and held; their card once they are there (at: where they are, hospWalkAt's or walkPathAt's own way) */
+function fbMeet(scene, ow, M, at, card){
+  if(!M) return;
+  if(M.leave == null) meetTick(scene, ow, M);
+  const p = at(M, scene.time.now), there = p && (p.there || (M.walkMs != null && scene.time.now - M.t0 > M.walkMs));
+  if(!M.card && there){ M.card = true; hospSayCard(Object.assign({ at: n => { const q = at(M, n); return q ? { x: q.x, y: q.y, z: q.z || 0, h: 150 } : null; } }, card)); }
+}
+function fbPerson(scene, keyQueue, layerFor, p, L, z){
+  if(!p || !scene.visProp("people", p.x, p.y)) return;
+  const x = p.x, y = p.y, th = p.th, mv = !!p.moving;
+  keyQueue(x, y, () => scene.drawPersonHull(layerFor(x, y), x, y, z || 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }));
+}
+/* a box in a frame of its own (o: x, y, yaw; u along it, v across, to its right), only the faces the eye sees, lit as the street's props are */
+function fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, col){
+  const c = Math.cos(o.yaw), s = Math.sin(o.yaw), P = (u, v, z) => scene.W(o.x + c*u - s*v, o.y + s*u + c*v, (o.z || 0) + z);
+  const side = (nu, nv, a, b) => { const nx = c*nu - s*nv, ny = s*nu + c*nv; if(nx + ny < 0.02) return;
+    scene.quadOn(g, [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], _pdk(col, 0.8 + 0.1*(ny - nx))); };
+  side(-1, 0, [u0, v0], [u0, v1]); side(1, 0, [u1, v0], [u1, v1]); side(0, -1, [u0, v0], [u1, v0]); side(0, 1, [u0, v1], [u1, v1]);
+  scene.quadOn(g, [P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], col);
+}
+
+/* ---- CAMPUS GRAND PRIX (after Number 4 Builds a Winner; opens University E): number 4's kart against the engineering club's ----
+   The campus is flat and the karts have no engines, so each is towed by a robot: Tipsey has number 4 behind him, Sigma (the club's own,
+   RK1: a Tipsey-model robot in the University's green and gold) has the club's driver. Number 4 asks by his bale at the derby (his place
+   draws him: KW.kid) and is on the grid, in his kart, when Tipsey gets there. GP_RUN.laps laps round the blocks in the slice's north, street
+   all the way (gpPlan: its corners on the street plan's own middle lines), straw at the mouths of the streets that join, the traffic kept
+   off it (gpShut). Sigma drives as every rival does (rivalDrive, raceBump). A win: number 4 climbs out and comes to him, and the slice
+   opens; beaten, over or off the course: Try again (RK8). */
+const GP_RUN = { corners: [[13105, 42820], [15326, 43760], [16338, 41146], [15355, 40313], [14858, 39745], [14394, 39070], [12985, 39908], [12740, 40046], [11485, 40752], [11924, 41470], [12074, 41691]], startF: 0.42, laps: 1, lane: 92, half: 290, vMul: 1.5, away: 560,
+  countMs: 3200, R: 58, tow: 128, par: 120, runOut: 520, blk: [4, 13] };
+const SK_SIGMA = { bodyTop: 0x2f7a50, bodyRight: 0x286844, bodyLeft: 0x1d4d33, outline: 0x10291c, stripe: 0xe8c24a, stripeDk: 0xc09c30, lidInner: 0x1d4d33, belly: 0x10291c,
+  wheelHubFace: 0xe8c24a, wheelHub: 0xf4f2ec, eye: 0xfff2c4, flag: 0xe8c24a, flagPole: 0xf4f2ec };
+const GP_KART = { four: { col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 4 }, club: { col: 0x2f7a50, dk: 0x1d4d33, stripe: 0xe8c24a, no: 7 } };
+const GP = { stage: 'idle', hold: false, kartAway: false, me: null, rv: null, conf: null, walk: null, kidOut: false, fail: '', bayAt: null };
+function gpOn(){ return !!fbRun('campus-grand-prix') && FU.run.stage !== 'ask'; }
+function gpShown(){ return GP.stage !== 'idle'; }
+let _gpPlan = null;
+function gpPlan(){
+  if(_gpPlan) return _gpPlan;
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
+  const P = g.plan, bales = [];
+  let C = GP_RUN.corners.map(c => ({ x: c[0], y: c[1] })), loop = [];
+  if(P){
+    const ends = e => [e.pts[0], e.pts[e.pts.length - 1]], near = (q, c) => Math.hypot(q[0] - c.x, q[1] - c.y) < 60, used = new Set();
+    for(let i = 0; i < C.length; i++){ const a = C[i], b = C[(i + 1) % C.length];
+      const e = P.edges.find(q => { const [p0, p1] = ends(q); return (near(p0, a) && near(p1, b)) || (near(p0, b) && near(p1, a)); });
+      if(!e){ loop.push(a); continue; }
+      used.add(e); const pts = near(ends(e)[0], a) ? e.pts : e.pts.slice().reverse();
+      for(const p of pts.slice(0, -1)) loop.push({ x: p[0], y: p[1] }); }
+    /* the streets that join: a row of straw across each mouth, gaps between the bales he and the folk can pass (never a wall round him) */
+    P.edges.forEach((e, k) => { if(used.has(e) || e.kind === "river") return;
+      for(const c of C) for(const p of ends(e)){ if(!near(p, c)) continue;
+        const L = p === e.pts[0] ? e.pts : e.pts.slice().reverse(), q = L[1], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0])/d, uy = (q[1] - p[1])/d;
+        const clear = o => [-2, 0, 2].every(i => { const x = p[0] + ux*o - uy*i*150, y = p[1] + uy*o + ux*i*150; return used.size && [...used].every(u => gpPtsDist(u.pts, x, y) > 460); });
+        let o = 620; while(o < Math.min(1100, d + 700) && !clear(o)) o += 40;                                                        // (back off the racing where a street joins at a slant)
+        for(let i = -2; i <= 2; i++) bales.push({ key: "gp" + k + "|" + i, cx: Math.round(p[0] + ux*o - uy*i*150), cy: Math.round(p[1] + uy*o + ux*i*150), a0: Math.atan2(uy, ux) + Math.PI/2 + i*0.05, tone: (i & 1)*0.05, zAt: () => 0 }); } });
+  } else { const B = BLOCK, [i, j] = GP_RUN.blk; loop = C = [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]].map(q => ({ x: q[0]*B, y: q[1]*B })); }
+  /* the middle line, a point every 40, its corners rounded off (a running mean) */
+  const dense = [], n0 = loop.length;
+  for(let i = 0; i < n0; i++){ const a = loop[i], b = loop[(i + 1) % n0], d = Math.hypot(b.x - a.x, b.y - a.y), m = Math.max(1, Math.round(d/40)); for(let k = 0; k < m; k++) dense.push({ x: a.x + (b.x - a.x)*k/m, y: a.y + (b.y - a.y)*k/m }); }
+  const N = dense.length, w = 9, sm = dense.map((_, i) => { let x = 0, y = 0; for(let k = -w; k <= w; k++){ const q = dense[(i + k + N) % N]; x += q.x; y += q.y; } return { x: x/(2*w + 1), y: y/(2*w + 1) }; });
+  /* the line: on the south street, going east; the course laid out from 600 before it, round GP_RUN.laps times and on past it */
+  const leg = Math.hypot(C[1].x - C[0].x, C[1].y - C[0].y), i0 = Math.round(leg*GP_RUN.startF/40), back = 15;
+  const ss = []; let s0 = 0, fin = null, st = null;
+  for(let i = -back; i <= N*GP_RUN.laps + 32; i++){ const q = sm[((i0 + i) % N + N) % N], a = sm[((i0 + i - 3) % N + N) % N], b = sm[((i0 + i + 3) % N + N) % N], L = ss[ss.length - 1];
+    if(L) s0 += Math.hypot(q.x - L.x, q.y - L.y);
+    const th = Math.atan2(b.y - a.y, b.x - a.x), th0 = Math.atan2(q.y - a.y, q.x - a.x), th1 = Math.atan2(b.y - q.y, b.x - q.x), k = Math.abs(walkinAng(th1 - th0));
+    const p = { x: q.x, y: q.y, z: 0, s: s0, th, nx: -Math.sin(th), ny: Math.cos(th), v: 450*(1 - Math.min(0.3, k*1.1)), gr: 0, i: ss.length };
+    ss.push(p); if(i === 0) st = p; if(i === N*GP_RUN.laps) fin = p; }
+  /* his side is the block's (the bay's on its pavement); the grid 70 behind the line, a kart behind each robot */
+  const cx = C.reduce((a, c) => a + c.x, 0)/C.length, cy = C.reduce((a, c) => a + c.y, 0)/C.length, sd = Math.sign((cx - st.x)*st.nx + (cy - st.y)*st.ny) || 1;
+  const at = (u, v) => ({ x: st.x + Math.cos(st.th)*u + st.nx*v*sd, y: st.y + Math.sin(st.th)*u + st.ny*v*sd });
+  const t = Object.assign(at(-70, GP_RUN.lane), { yaw: st.th }), r = Object.assign(at(-70, -GP_RUN.lane), { yaw: st.th }), b = at(-420, ROAD_HALF + 190), bay = hospBay(b.x, b.y);
+  return (_gpPlan = { ss, st, fin, sd, at, t, r, bay, bales, bb: { x0: Math.min(...ss.map(q => q.x)), x1: Math.max(...ss.map(q => q.x)), y0: Math.min(...ss.map(q => q.y)), y1: Math.max(...ss.map(q => q.y)) } });
+}
+/* how far a point is from a street's middle line */
+function gpPtsDist(L, x, y){ let m = Infinity; for(let i = 1; i < L.length; i++){ const [ax, ay] = L[i - 1], bx = L[i][0] - ax, by = L[i][1] - ay, t = Math.max(0, Math.min(1, ((x - ax)*bx + (y - ay)*by)/(bx*bx + by*by || 1))); m = Math.min(m, Math.hypot(ax + bx*t - x, ay + by*t - y)); } return m; }
+function gpNearest(x, y, hint){
+  const ss = gpPlan().ss; let bi = 0, bd = Infinity;
+  for(let i = Math.max(0, hint - 30); i <= Math.min(ss.length - 1, hint + 60); i++){ const d = Math.hypot(ss[i].x - x, ss[i].y - y); if(d < bd){ bd = d; bi = i; } }
+  return { i: bi, s: ss[bi].s, d: bd };
+}
+/* the course's street kept clear of traffic while the race is on (trafficActive, ridersActive ask) */
+function gpShut(){ return (gpOn() || GP.hold) && !!gpPlan(); }
+function gpClear(list, t){
+  if(!gpShut()) return list;
+  const P = gpPlan(), B = P.bb; let out = null;
+  for(let i = 0; i < list.length; i++){ const tr = list[i], w = !tr.errand && trafficWorldAt(tr, t).wp, m = 780; let shut = !!w && w.x > B.x0 - m && w.x < B.x1 + m && w.y > B.y0 - m && w.y < B.y1 + m;
+    if(shut){ shut = false; for(let k = 0; k < P.ss.length && !shut; k += 6) shut = Math.hypot(P.ss[k].x - w.x, P.ss[k].y - w.y) < m; }
+    if(shut){ if(!out) out = list.slice(0, i); } else if(out) out.push(tr); }
+  return out || list;
+}
+let _gpD = null;
+function gpPhys(){ if(GP.stage !== 'live') return null; const D = _gpD || (_gpD = Object.assign({}, OW_D)), k = GP_RUN.vMul;
+  D.vMax = OW_D.vMax*k; D.accel = OW_D.accel*k; D.turnVPeak = OW_D.turnVPeak*k; D.leanGain = OW_D.leanGain*0.6; return D; }
+function gpOwnsTip(){ return GP.stage === 'live' || GP.stage === 'count' || GP.stage === 'lineup' || GP.stage === 'finish'; }
+/* a kart on its rope: its nose follows the robot's tail, no slip of its own */
+function gpTow(k, x, y, yaw){ const hx = x - Math.cos(yaw)*36, hy = y - Math.sin(yaw)*36, d = Math.hypot(hx - k.x, hy - k.y);
+  if(d > 0.01){ k.yaw = Math.atan2(hy - k.y, hx - k.x); const go = d - GP_RUN.tow; if(go > 0){ k.x += Math.cos(k.yaw)*go; k.y += Math.sin(k.yaw)*go; k.wp = (k.wp || 0) + go*0.06; } }
+  k.hx = hx; k.hy = hy; }
+function gpKartBehind(G){ return { x: G.x - Math.cos(G.yaw)*(36 + GP_RUN.tow), y: G.y - Math.sin(G.yaw)*(36 + GP_RUN.tow), yaw: G.yaw, wp: 0, hx: null }; }
+function gpGrid(){ const P = gpPlan(), rr = Math.random;
+  GP.me = gpKartBehind(P.t); GP.kidOut = false;
+  GP.rv = { s: P.st.s - 70, i: Math.max(0, P.st.i - 2), x: P.r.x, y: P.r.y, th: P.r.yaw, done: false, t: 0, kart: gpKartBehind(P.r), q: { pace: 0.93 + rr()*0.03, ph: [rr()*6.3, rr()*6.3, rr()*6.3] } };
+  gpTow(GP.rv.kart, P.r.x, P.r.y, P.r.yaw); }
+function gpStart(scene, drive){
+  const P = gpPlan(), ow = scene.ow, now = scene.time.now;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  gpGrid(); zoomDepth = 3; zoomApply(); hjChrome(true);
+  DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
+  GP.fail = ''; GP.el = 0; GP.ti = Math.max(0, P.st.i - 2); GP.myS = P.st.s - 70; GP.conf = null; GP.goT = 0;
+  FU.run.stage = 'fb:race';
+  if(drive){ GP.line = { k: 0, path: [P.at(-300, 262), P.at(-110, 250), { x: P.t.x, y: P.t.y }], t0: now }; GP.stage = 'lineup'; }
+  else { owStandUpAt(scene, P.t.x, P.t.y, P.t.yaw); GP.stage = 'count'; GP.countT0 = now; }
+}
+function gpLineup(scene, ow, now, dtS){
+  const P = gpPlan(), L = GP.line, last = L.k >= L.path.length - 1, q = L.path[L.k], dx = q.x - ow.px, dy = q.y - ow.py, d = Math.hypot(dx, dy);
+  ow.vel = 0;
+  if(d > (last ? 4 : 60)){ const st = Math.min(d, 260*dtS), want = Math.atan2(dy, dx); ow.yaw = owWrapAngle(ow.yaw + walkinAng(want - ow.yaw)*Math.min(1, dtS*7)); ow.px += dx/d*st; ow.py += dy/d*st; }
+  else if(!last) L.k++;
+  else { const e = walkinAng(P.t.yaw - ow.yaw); ow.yaw = owWrapAngle(ow.yaw + e*Math.min(1, dtS*6)); if(Math.abs(e) < 0.04){ GP.stage = 'count'; GP.countT0 = now; } }
+  scene.botX = ow.px; scene.botY = ow.py;
+}
+function gpRival(scene, ow, dt){
+  const P = gpPlan(), R = GP.rv, Q = R.q, end = P.ss[P.ss.length - 1].s - 260;
+  if(R.s >= end){ R.vel = 0; R.moving = false; return; }
+  const p0 = fsAtS(P.ss, R.s, R.i), gap = R.s - GP.myS;
+  let k = Q.pace*(1 + 0.05*Math.sin(R.s/1300 + Q.ph[0]) + 0.03*Math.sin(R.s/480 + Q.ph[1]));
+  k *= gap > 500 ? 0.86 : gap < -1100 ? 1.05 : 1; k *= raceBumpSlow(R, GP.el);
+  if(R.done) k *= Math.max(0.12, Math.min(1, (end - R.s)/500));
+  const atS = s2 => { const p = fsAtS(P.ss, s2, R.i), off = 16*Math.sin(s2/620 + Q.ph[2]) - GP_RUN.lane*P.sd; return { x: p.x + p.nx*off, y: p.y + p.ny*off }; };
+  rivalDrive(R, atS, (x, y) => { const n = gpNearest(x, y, R.i); R.i = n.i; return n.s; }, p0.v*k/1000, dt, R.D || (R.D = rivalPhys(GP_RUN.vMul)), false);
+  R.moving = true; rivalFx(R, dt, false, 0, R.D);
+  if(!R.done && R.s >= P.fin.s){ R.done = true; R.t = GP.el; }
+  raceBump(scene, ow, R, GP_RUN.R, GP.el, dt, "Sigma");
+  gpTow(R.kart, R.x, R.y, R.th);
+}
+function gpEnd(scene, fail){ GP.fail = fail; GP.stage = 'done'; csCountEl(false); gpCard(scene); }
+function gpCard(scene){
+  const gap = GP.rv && GP.rv.done ? Math.max(0.1, GP.el - GP.rv.t).toFixed(1) + "s" : "";
+  const [msg, sub] = GP.fail === 'beaten' ? ["Sigma wins.", GP.myS < gpPlan().fin.s ? "Home and parked. Again?" : "By " + gap + ". Again?"] : GP.fail === 'tipped over' ? ["Over you go.", "Number 4's all right. Ease off in the turns."]
+    : GP.fail === 'left the course' ? ["Off the course.", "Keep inside the straw."] : ["Out of time.", "They're packing up the straw."];
+  document.getElementById('gpCard')?.remove();
+  const card = document.createElement('div'); card.id = 'gpCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px";
+  card.innerHTML = `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${msg}</h2>
+    <p style="font-size:16px;line-height:1.5;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${sub}</p>
+    <div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="gpAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`;
+  document.body.appendChild(card); cardRetryDock(card); document.body.classList.add('slFailUp');
+  let gone = false;
+  const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); return sc; };
+  /* Try again: straight back on the grid; a tap anywhere else puts it away, and the bay asks again */
+  document.getElementById('gpAgain').onclick = () => { if(gone) return; battFresh(); const sc = close(); if(sc && fbRun('campus-grand-prix')) gpStart(sc, false); };
+  card.addEventListener('pointerdown', e => { if(gone || (e.target && e.target.id === 'gpAgain')) return; const sc = close(); GP.stage = 'idle'; hjChrome(false); gpGrid();
+    if(sc && fbRun('campus-grand-prix')){ FU.run.stage = 'fb:go'; FU.snooze = gpPlan().bay; fuNav(sc, gpPlan().bay, "The Grand Prix, University"); } });
+}
+function gpTick(scene, ow){
+  const R = fbRun('campus-grand-prix'), now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40), dtS = dt/1000;
+  /* number 4 and his kart off his place at the derby, and back to it: each only while nobody sees it (R13) */
+  if(typeof DERBY_O !== "undefined" && DERBY_O && KW.kartAt === 'home'){ const want = gpOn() || GP.hold, h = kwPW(KW_RUN.home[0], KW_RUN.home[1]);
+    if(GP.kartAway !== want && !scene.visWorldPt(h.x, h.y, 450, 300)) GP.kartAway = want; }
+  if(!R && GP.hold){ const q = GP.me; if(GP.walk && !walkPathAt(GP.walk, now)){ GP.walk = null; GP.kidOut = false; }
+    if(!q || !(scene.visWorldPt(q.x, q.y, 900, 400) || scene.visWorldPt(GP.rv.x, GP.rv.y, 900, 400))){ GP.hold = false; GP.me = GP.rv = null; GP.walk = null; } }
+  if(!R || !ow || !ow.on) return;
+  if(R.stage === 'fb:go'){
+    if(scene.state !== "play" || !owTripMode(scene.mode)) return;
+    const P = gpPlan(); if(!P) return;
+    if(!GP.me) gpGrid();
+    if(!fbArmed(scene, P.bay)) return;
+    R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    const from = P.at(-250, 40); GP.walk = fmMeetWalk(ow, [from, P.at(-330, ROAD_HALF + 40)], now, meetSide(ow, P.at(-330, ROAD_HALF + 40), scene) || 1);
+    return;
+  }
+  if(R.stage === 'fb:meet'){
+    fbMeet(scene, ow, GP.walk, walkPathAt, { who: "The engineering club", btn: "Hitch him up.", say: "No hill, no engines. So robots tow. Once round, first home.",
+      ok: () => { GP.walk.leave = scn().time.now; gpStart(scn(), true); } });
+    return;
+  }
+  if(GP.stage === 'lineup'){ gpLineup(scene, ow, now, dtS); return; }
+  if(GP.stage === 'count'){
+    const G = gpPlan().t; ow.px = G.x; ow.py = G.y; ow.yaw = G.yaw; ow.vel = 0; scene.botX = G.x; scene.botY = G.y; gpTow(GP.me, G.x, G.y, G.yaw);
+    const el = csCountEl(true), left = GP_RUN.countMs - (now - GP.countT0), n = Math.max(1, Math.ceil(left/1000));
+    el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(n);
+    if(left <= 0){ GP.stage = 'live'; GP.goT = now; el.textContent = "GO"; el.style.color = "#7fe37f"; sfxThump(0.35); } else if(n !== GP.lastN){ GP.lastN = n; sfxThump(0.12); }
+    return;
+  }
+  if(GP.goT && now - GP.goT > 700){ GP.goT = 0; csCountEl(false); }
+  if(GP.stage === 'live'){
+    GP.el += dtS; const P = gpPlan(), me = gpNearest(ow.px, ow.py, GP.ti); GP.ti = me.i; GP.myS = me.s;
+    gpRival(scene, ow, dt); gpTow(GP.me, ow.px, ow.py, ow.yaw);
+    if(scene.state === "tipped") return;                                       // (owDispatchTipFail: gpEnd)
+    if(me.d > GP_RUN.away){ gpEnd(scene, 'left the course'); return; }
+    if(GP.rv.done && me.s < P.fin.s && GP.el - GP.rv.t > 15){ gpEnd(scene, 'beaten'); return; }   // (Sigma long home: no driving round for nothing)
+    if(GP.el > GP_RUN.par){ gpEnd(scene, 'time'); return; }
+    if(me.s < P.fin.s) return;
+    if(GP.rv.done){ gpEnd(scene, 'beaten'); return; }
+    GP.stage = 'finish'; GP.total = GP.el; GP.finT = now; GP.gap = (P.fin.s - GP.rv.s)/400;
+    const q = P.fin, cols = [0xe03131, 0x2f7a50, 0xe8c24a, 0x2f6fd0, 0xf4f2ec, 0xff7a1a]; GP.conf = [];
+    for(let i = 0; i < 180; i++){ const v = (Math.random()*2 - 1)*(GP_RUN.half + 30), a = Math.random()*6.3, sp = 60 + Math.random()*170;
+      GP.conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: 200 + Math.random()*20, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, vz: 90 + Math.random()*190, c: cols[i % cols.length], a: Math.random()*6.3, w: 5 + Math.random()*4, life: 5 + Math.random()*2, d: (i % 3)*0.45 }); }
+    if(typeof sfxVanHorn === "function") sfxVanHorn(); sfxSkeeChime(true);
+    return;
+  }
+  if(GP.stage !== 'finish') return;
+  for(const c of GP.conf || []){ if(c.life <= 0) continue; if(c.d > 0){ c.d -= dtS; continue; } c.life -= dtS; c.vz = Math.max(c.vz - 220*dtS, -42); c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+  GP.el += dtS; gpRival(scene, ow, dt);
+  if(!GP.walk || GP.walk.leave != null){
+    /* THE RUN-OUT (RK14): on down his lane past the line, easing to a stop; then number 4 climbs out and comes to him */
+    const P = gpPlan(), n = gpNearest(ow.px, ow.py, GP.ti), to = fsAtS(P.ss, Math.min(n.s + 160, P.ss[P.ss.length - 1].s), n.i), left = P.fin.s + GP_RUN.runOut - n.s; GP.ti = n.i;
+    const e = walkinAng(Math.atan2(to.y + to.ny*GP_RUN.lane*P.sd - ow.py, to.x + to.nx*GP_RUN.lane*P.sd - ow.px) - ow.yaw);
+    if(left > 12 && now - GP.finT < 6000){ ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.003*dt)); ow.vel = Math.max(0.03, Math.min(ow.vel, left*0.0016)); gpTow(GP.me, ow.px, ow.py, ow.yaw); return; }
+    ow.vel = 0; gpTow(GP.me, ow.px, ow.py, ow.yaw);
+    const K = GP.me, off = { x: K.x + Math.cos(K.yaw)*20 - Math.sin(K.yaw)*62*P.sd, y: K.y + Math.sin(K.yaw)*20 + Math.cos(K.yaw)*62*P.sd };
+    GP.kidOut = true; GP.walk = fmMeetWalk(ow, [off], now, meetSide(ow, off, scene) || 1); cineBars(true);
+    return;
+  }
+  const by = Math.max(1, Math.round(GP.gap));
+  fbMeet(scene, ow, GP.walk, walkPathAt, { who: "Number 4", btn: "Good driving, 4.", say: "We beat a university! By " + (by === 1 ? "a second" : by + " seconds") + "!",
+    ok: () => { const sc = scn(); GP.walk.leave = sc.time.now; GP.stage = 'idle'; GP.hold = true; GP.me.hx = null; hjChrome(false); fuFinish(sc); } });
+}
+/* a kart at any heading, back to front: its pan, then each piece by how near it stands, its driver among them */
+function gpKartDraw(scene, g, k, C, driver, t){
+  const c = Math.cos(k.yaw), s = Math.sin(k.yaw), P = (u, v, z) => scene.W(k.x + c*u - s*v, k.y + s*u + c*v, z), bx = (u0, u1, v0, v1, z0, z1, col) => fbBox(scene, g, k, u0, u1, v0, v1, z0, z1, col);
+  const sees = (nu, nv) => c*nu - s*nv + s*nu + c*nv > 0.02, K = scene.K;
+  { const S = P(0, 0, 0); g.fillStyle(0x14161a, 0.2); g.fillPoints([P(-66, -34, 0), P(70, -20, 0), P(70, 20, 0), P(-66, 34, 0)], true); }
+  const wheel = (u, sd) => () => { const ring = (v, r) => { const o = []; for(let i = 0; i < 14; i++){ const a = i/14*Math.PI*2; o.push(P(u + Math.cos(a)*r, v, 16 + Math.sin(a)*r)); } return o; };
+    const near = sees(0, sd) ? sd*34 : sd*27, far = sees(0, sd) ? sd*27 : sd*34; g.fillStyle(0x15171b, 1); g.fillPoints(ring(far, 16), true); g.fillPoints(ring((near + far)/2, 16), true); g.fillStyle(0x24272d, 1); g.fillPoints(ring(near, 16), true);
+    g.fillStyle(0xd9dde2, 1); g.fillPoints(ring(near, 9), true); g.fillStyle(0x3a3e44, 1); g.fillPoints(ring(near, 3), true); };
+  const plate = v => { if(!sees(0, v)) return; const q = (u0, u1, z0, z1, col, o) => scene.quadOn(g, [P(u0, v + Math.sign(v)*o, z0), P(u1, v + Math.sign(v)*o, z0), P(u1, v + Math.sign(v)*o, z1), P(u0, v + Math.sign(v)*o, z1)], col), f = v > 0 ? 1 : -1;
+    q(-32, -8, 18, 38, 0xf6f3ec, 0.3); const b = (a0, a1, z0, z1) => q(-20 + f*a0, -20 + f*a1, z0, z1, 0x1e1e22, 0.6);   // (its number, read left to right on either side)
+    if(C.no === 4){ b(-6, -3, 26, 36); b(-6, 6, 25, 28); b(2, 5, 20, 36); } else { b(-6, 6, 33, 36); b(2, 5, 20, 34); } };
+  bx(-62, 40, -24, 24, 11, 15, C.dk);
+  const parts = [[-48, -30, wheel(-48, -1)], [-48, 30, wheel(-48, 1)], [46, -30, wheel(46, -1)], [46, 30, wheel(46, 1)],
+    [-56, 0, () => { bx(-62, -50, -24, 24, 15, 40, C.col); bx(-61, -54, -17, 17, 40, 70, C.col); bx(-61, -54, -4, 4, 70, 70.5, C.stripe); }],
+    [-10, -22, () => { bx(-50, 40, -24, -20, 15, 40, C.col); plate(-24); }], [-10, 22, () => { bx(-50, 40, 20, 24, 15, 40, C.col); plate(24); }],
+    [28, 0, () => { bx(16, 40, -20, 20, 15, 40, C.col); scene.quadOn(g, [P(16, -4, 40.4), P(40, -4, 40.4), P(40, 4, 40.4), P(16, 4, 40.4)], C.stripe);
+      const a = P(16, 0, 40), b = P(2, 0, 54); g.lineStyle(Math.max(1, 3*K), 0x2a2a2e, 1); g.lineBetween(a.x, a.y, b.x, b.y); const w0 = P(2, -9, 54), w1 = P(2, 9, 54); g.lineStyle(Math.max(1.5, 4*K), 0x2a2a2e, 1); g.lineBetween(w0.x, w0.y, w1.x, w1.y); }],
+    [56, 0, () => { const A = [[40, -24], [70, -11], [70, 11], [40, 24]], zt = u => u === 40 ? 40 : 28;
+      const f = (a, b, nu, nv, col) => { if(sees(nu, nv)) scene.quadOn(g, [P(a[0], a[1], 12), P(b[0], b[1], 12), P(b[0], b[1], zt(b[0])), P(a[0], a[1], zt(a[0]))], col); };
+      f(A[0], A[1], 0.4, -0.92, C.dk); f(A[3], A[2], 0.4, 0.92, C.dk); f(A[1], A[2], 1, 0, _pdk(C.dk, 0.85));
+      scene.quadOn(g, A.map(a => P(a[0], a[1], zt(a[0]))), C.col); scene.quadOn(g, [P(40, -4, 40.4), P(70, -3, 28.4), P(70, 3, 28.4), P(40, 4, 40.4)], C.stripe); }]];
+  if(driver) parts.push([-28, 0, () => { const L = driver, p = { x: k.x - c*34, y: k.y - s*34 };
+    scene.drawPersonHull(g, p.x, p.y, 12, k.yaw - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 12, lift: [0.75, 0.75], bend: 0.5, dress: null, noShadow: true }); }]);
+  parts.sort((a, b) => ((c + s)*a[0] + (c - s)*a[1]) - ((c + s)*b[0] + (c - s)*b[1]));
+  for(const p of parts) p[2]();
+}
+function gpLooks(){ return gpLooks.c || (gpLooks.c = { kid: partyLook(KW_RUN.look, 'kid'), driver: streetLook(0x6e91, { adult: true, aid: 'none', type: 'cyclist', sex: 'f' }),
+  cap: Object.assign({}, streetLook(0x6e94, { adult: true, aid: 'none', type: 'skater', sex: 'm' }), { shirt: { c: 0x2f7a50, dk: 0x1d4d33 }, uniform: { hood: { c: 0x2f7a50, dk: 0x1d4d33 } } }) }); }
+function gpQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside || !GP.walk) return;
+  const p = walkPathAt(GP.walk, scene.time.now); if(!p){ if(GP.walk.leave != null && !GP.kidOut) GP.walk = null; return; }
+  fbPerson(scene, keyQueue, layerFor, p, GP.kidOut ? gpLooks().kid : gpLooks().cap);
+}
+function gpQueue(scene, vq){
+  if(scene._inside || !(gpOn() || GP.hold) || !GP.me) return;
+  const P = gpPlan(), L = gpLooks(), now = scene.time.now;
+  for(const b of P.bales) if(scene.visProp("cone", b.cx, b.cy)) vq.push({ depth: b.cx + b.cy, fn: g => scene.bcDraw(g, "gp|bale|" + b.key, b.cx, b.cy, gg => csDrawBale(scene, gg, b)) });
+  const kart = (k, C, d) => { if(!scene.visProp("car", k.x, k.y)) return;
+    vq.push({ depth: k.x + k.y, fn: (g, tt) => { gpKartDraw(scene, g, k, C, d, tt || now); } });
+    if(k.hx != null){ const nx = k.x + Math.cos(k.yaw)*70, ny = k.y + Math.sin(k.yaw)*70;
+      vq.push({ depth: (nx + ny + k.hx + k.hy)/2, fn: g => { const a = scene.W(nx, ny, 22), b = scene.W(k.hx, k.hy, 26), m = scene.W((nx + k.hx)/2, (ny + k.hy)/2, 18); g.lineStyle(Math.max(1.2, 3*scene.K), 0xe8c24a, 1); g.lineBetween(a.x, a.y, m.x, m.y); g.lineBetween(m.x, m.y, b.x, b.y); } }); } };
+  kart(GP.me, GP_KART.four, GP.kidOut ? null : L.kid); kart(GP.rv.kart, GP_KART.club, L.driver);
+  const RV = GP.rv;
+  if(scene.visProp("cone", RV.x, RV.y, 0)){ const th = RV.th + (RV.thOff || 0), fwd = { x: Math.cos(th), y: Math.sin(th) };
+    vq.push({ depth: RV.x + RV.y, fn: (g, tt) => scene.drawNpcRobotBody(g, tt || now, { loadout: SK_SIGMA, x: RV.x, y: RV.y, z: RV.hopZ || 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0,
+      wheelPhase: RV.wp || 0, moving: GP.stage === 'live' || GP.stage === 'finish' ? !!RV.moving : false, roll: RV.roll || 0 }) }); }
+  /* the line, start and finish: checkers across the street, two posts and a banner over it in the University's green */
+  const q = P.st, H = GP_RUN.half, c = Math.cos(q.th), s = Math.sin(q.th), at = (u, v) => ({ x: q.x + c*u - s*v, y: q.y + s*u + c*v });
+  if(!scene.visProp("chargestation", q.x, q.y, 0)) return;
+  const cs = [at(0, -H), at(0, H), at(52, -H), at(52, H)];
+  vq.push({ depth: Math.min(...cs.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "gp|line", q.x, q.y, gg => { const n = 10, w = 2*H/n;
+    for(let i = 0; i < n; i++) for(let k = 0; k < 2; k++) scene.quadOn(gg, [at(k*26, -H + i*w), at(k*26 + 26, -H + i*w), at(k*26 + 26, -H + i*w + w), at(k*26, -H + i*w + w)].map(p => scene.W(p.x, p.y, 1.2)), (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2); }) });
+  for(const sd of [-1, 1]){ const p = at(26, sd*(H + 30)); vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "gp|post|" + sd, p.x, p.y, gg => fbBox(scene, gg, { x: p.x, y: p.y, yaw: q.th }, -5, 5, -5, 5, 0, 212, 0xf4f4f0)) }); }
+  const np = 4, V = H + 30;
+  for(let i = 0; i < np; i++){ const va = -V + i*2*V/np, vb = va + 2*V/np, m = at(26, (va + vb)/2);
+    vq.push({ depth: m.x + m.y + 1, fn: g => scene.bcDraw(g, "gp|ban|" + i, m.x, m.y, gg => { const Q = (v0, v1, h0, h1, col) => scene.quadOn(gg, [[v0, h0], [v1, h0], [v1, h1], [v0, h1]].map(a => { const p = at(26, a[0]); return scene.W(p.x, p.y, a[1]); }), col);
+      Q(va, vb, 200, 210, 0x2f7a50); for(let k = 0; k < 4; k++) for(let r = 0; r < 2; r++) Q(va + (vb - va)*k/4, va + (vb - va)*(k + 1)/4, 168 + r*16, 184 + r*16, (k + r) % 2 ? 0x1c1d22 : 0xf6f6f2); }) }); }
+  if(GP.conf && GP.conf.some(k => k.life > 0)) vq.push({ depth: q.x + q.y + 400, fn: g => { const K = scene.K;
+    for(const k of GP.conf){ if(k.life <= 0 || k.d > 0) continue; const p = scene.W(k.x, k.y, k.z), w = k.w*K, a = Math.abs(Math.cos(k.a)); g.fillStyle(k.c, Math.min(1, k.life)); g.fillRect(p.x - w/2, p.y - w*a/2, w, Math.max(1, w*a)); } } });
+}
+function gpSolid(x, y, R){
+  if(!(gpOn() || GP.hold) || !_gpPlan) return null;
+  for(const b of _gpPlan.bales) if(Math.hypot(x - b.cx, y - b.cy) < R + 24) return FU_BLK;
+  if(GP.stage === 'idle' && GP.me) for(const k of [GP.me, GP.rv.kart]) for(const u of [-45, 0, 45]) if(Math.hypot(x - k.x - Math.cos(k.yaw)*u, y - k.y - Math.sin(k.yaw)*u) < R + 28) return FU_BLK;
+  return null;
+}
+FU_DEFS['campus-grand-prix'] = {
+  name: 'Campus Grand Prix', icon: 'flag', giverName: "Number 4", destName: "The Grand Prix, University",
+  askLine: "The engineering club has a kart. I said mine's faster.", askBtn: "Is it?",
+  goLine: "With you in front? Yes. See you on campus!", goBtn: "On my way.",
+  ready: () => kwDone() && KW.stage === 'idle' && !!KW.kidHere && !KW.kid && !(SD.stage !== 'idle') && !GP.hold,
+  start: () => kwKidBay(), dest: () => { const P = gpPlan(); return P && P.bay; },
+  giverAt: n => { const p = kwKidAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 120 } : null; },
+  giverPath: (M, n) => ({ there: M.leave == null && n - M.t0 >= M.walkMs }),
+  giverWalk: (scene, ow, now) => { const p = kwKidAt(now); return (KW.kid = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, kwSide(ow, p), scene), { th0: p.th })); },
+  giverLeave: now => { if(KW.kid) KW.kid.leave = now; },
+  navStart: (scene, R) => { R.stage = 'fb:go'; GP.stage = 'idle'; GP.me = null; GP.walk = null; fuNav(scene, gpPlan().bay, "The Grand Prix, University"); },
+  queue: gpQueue, solidAt: gpSolid,
+};
+MISSIONS['campus-grand-prix'] = { name: 'Campus Grand Prix', giver: "Number 4, by the derby's course", window: 'shops', needs: 'kart-winner', places: ['Tidewater Green', 'The Grand Prix, University'],
+  steps: ["Stop on the bay by number 4's kart on Tidewater Green", "The engineering club, at the line in the University", "Tow number 4 home first, once round"],
+  reward: {}, busy: () => !!fbRun('campus-grand-prix'), item: () => null,
+  next: () => { const R = fbRun('campus-grand-prix'); return R ? ({ ask: 'Hear number 4 out', 'fb:go': 'The line, University', 'fb:meet': 'The engineering club', 'fb:race': 'Home before Sigma' })[R.stage] || 'Campus Grand Prix' : "Stop on the bay by number 4's kart"; },
+  start: () => { const B = kwKidBay(); return B ? { x: B.x, y: B.y, name: 'Tidewater Green' } : null; } };
+SEASON_HOOKS.tick.push(gpTick);
+SEASON_HOOKS.people.push(gpQueuePeople);
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('campus-grand-prix'), P = R && R.stage === 'fb:go' && gpPlan(); return P ? Object.assign({}, P.bay, { icon: 'flag' }) : null; });
+
+/* ---- THE FENCE (after Tweaker Trouble; opens University F): Brew & Bolt's espresso machine on a pawnbroker's table by campus ----
+   Gideon asks inside Brew & Bolt, on the mat on its floor (R22: SHOP_STEP.offers), and has it back there; the pawnbroker's van stands at a kerb in University F, the stolen stock on a trestle table by it. He gives the machine
+   up; Tipsey takes it home. Over with it aboard: the rescue crew keeps it with him ('crewReturns'). */
+const PW = { blk: [2, 16], blk0: [1, 16], edge: 2, walk: null, sold: false };
+/* (the bay past the van's nose, by the table: at the van's side it hid him) */
+let _pwSite = null;
+function pwSite(){ if(_pwSite) return _pwSite; const sc = scn(), g = sc && sc.route && sc.route.grid; if(!g) return null;
+  const S = fuKerbSite(g.plan ? PW.blk : PW.blk0, PW.edge); if(!S) return null; const b = edgePt(S.e, S.al + 225, SIDEWALK_W*0.5); return (_pwSite = Object.assign({}, S, { bay: hospBay(b.x, b.y) })); }
+function pwTable(){ const S = pwSite(); if(!S) return null; if(S.table) return S.table; const p = edgePt(S.e, S.al + 440, SIDEWALK_W*0.42); return (S.table = { x: p.x, y: p.y, yaw: Math.atan2(-S.e.dv.y, -S.e.dv.x) }); }
+function pwLook(){ return pwLook.c || (pwLook.c = Object.assign({}, streetLook(0x7b13, { adult: true, aid: 'none', type: 'man', sex: 'm', heavy: true }), { shirt: { c: 0x6a4a7a, dk: 0x4e365a }, pants: { c: 0x2f3238, dk: 0x212328 } })); }
+const PW_SHOP = 'Brew & Bolt', PW_NAV = { nav: (sc, to, name) => fuNav(sc, to, name), navClear: sc => fuNavClear(sc) };
+SHOP_STEP.offers.push({ id: 'the-fence', shop: PW_SHOP, icon: () => storyIcon('the-fence', 'robot'), on: sc => fuOffered('the-fence') && shopOpenForOrders(PW_SHOP, sc) });
+/* stopped on his mat: he comes over and asks */
+function pwAsk(scene){
+  const pk = shopStepPk(PW_SHOP), M = pk && shopStepMat(pk, true); if(!M) return;
+  if(PW.asked){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) PW.asked = false; return; }       // (a "Not now": off the mat and back on it)
+  if(FU.run || !shopStepOfferHit(scene, 'the-fence')) return;
+  PW.asked = true; const R = FU.run = { id: 'the-fence', stage: 'fb:ask', t0: scene.time.now, giver: null, taker: null };
+  shopStepGo(scene, { shop: PW_SHOP, by: 'gideon', here: true, offer: true, say: "My stolen espresso machine's for sale. A pawn van, by the University.", btn: "I'll get it.",
+    no: { btn: "Not now", ok: () => { if(FU.run === R) FU.run = null; } }, live: () => FU.run === R,
+    done: sc => { R.stage = 'fb:out'; PW.walk = null; PW.sold = false; fuNav(sc, pwSite().bay, "The pawn van, University"); }, ...PW_NAV });
+}
+/* home with it: in to Gideon's mat */
+function pwHome(scene){ const R = FU.run; R.stage = 'fb:home';
+  shopStepGo(scene, { shop: PW_SHOP, by: 'gideon', say: "There she is! First cup's yours.", btn: "One oat latte.", live: () => FU.run === R && R.stage === 'fb:home', done: sc => fuFinish(sc), ...PW_NAV }); }
+/* the table and what is on it, back to front along it: a guitar, an amp, Gideon's espresso machine (till Tipsey has it), a TV, a toaster */
+function pwDrawTable(scene, g, T, has){
+  const B = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, T, u0, u1, v0, v1, z0, z1, c), c = Math.cos(T.yaw), s = Math.sin(T.yaw), key = (u, v) => (c + s)*u + (c - s)*v;
+  const legs = [[-100, -26], [-100, 26], [100, -26], [100, 26]].sort((a, b) => key(...a) - key(...b));
+  for(const [u, v] of legs) B(u - 3, u + 3, v - 3, v + 3, 0, 52, 0x7a5a3a);
+  B(-112, 112, -32, 32, 52, 57, 0xa9824f);
+  const on = [[-84, () => { B(-104, -64, -14, 14, 57, 92, 0x2b2d33); }], [-36, () => { B(-52, -20, -12, 12, 57, 80, 0xc9ced5); }],
+    [86, () => { B(66, 106, -16, 16, 57, 88, 0x4a3a2c); const f = 16.4, P = (u, z) => scene.W(T.x + c*u - s*f, T.y + s*u + c*f, z); scene.quadOn(g, [P(70, 62), P(102, 62), P(102, 84), P(70, 84)], 0x9fb8bd); }]];
+  if(has) on.push([26, () => pwDrawMachine(scene, g, T, B)]);
+  on.sort((a, b) => key(a[0], 0) - key(b[0], 0)); for(const o of on) o[1]();
+}
+/* the machine, its front to the street: base and drip tray, the back with its two group heads, the head over them with Brew & Bolt's orange badge, a brass rail */
+function pwDrawMachine(scene, g, T, B){
+  const c = Math.cos(T.yaw), s = Math.sin(T.yaw), F = (u0, u1, z0, z1, v, col) => scene.quadOn(g, [[u0, z0], [u1, z0], [u1, z1], [u0, z1]].map(q => scene.W(T.x + c*q[0] - s*v, T.y + s*q[0] + c*v, q[1])), col);
+  B(-4, 56, -22, 22, 57, 66, 0x3a3e44); B(-4, 56, -22, 2, 66, 86, 0xc9ced5);
+  F(8, 14, 74, 86, 2.4, 0x2a2d32); F(38, 44, 74, 86, 2.4, 0x2a2d32);
+  B(-4, 56, -22, 18, 86, 106, 0xd9dde2); F(14, 38, 90, 102, 18.4, 0xff7a1a); B(0, 52, -18, -10, 106, 111, 0xd8a41a);
+}
+function pwTick(scene, ow){
+  const R = fbRun('the-fence'), now = scene.time.now; if(ow && ow.on && scene.state === "play" && !R) pwAsk(scene);
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fb:out'){ const S = pwSite(); if(!S || !fbArmed(scene, S.bay)) return;
+    R.stage = 'fb:deal'; ow.vel = 0; cineBars(true); fuNavClear(scene); PW.walk = fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); return; }
+  if(R.stage === 'fb:deal'){
+    fbMeet(scene, ow, PW.walk, walkPathAt, { who: "The pawnbroker", btn: "Brew & Bolt's name is on it.", say: "Finest espresso machine in town. No questions.",
+      ok: () => { const sc = scn(); hospSayCard({ who: "The pawnbroker", btn: "Thanks.", say: "...So it is. Take it. You never saw me.", at: n => { const p = walkPathAt(PW.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
+        ok: () => { hospSayCard(null); cineBars(false); PW.walk.leave = scn().time.now; PW.sold = true; sfxThump(0.3); pwHome(scn()); } }); } });
+  }
+}
+FU_DEFS['the-fence'] = {
+  name: 'The Fence', icon: 'robot', giverName: "Gideon", destName: "The pawn van, University",
+  ready: () => MS.stage === 'idle' && !MS.gid,
+  start: () => null, dest: () => { const S = pwSite(); return S && S.bay; },   // (asked inside the shop: SHOP_STEP.offers, pwAsk)
+  queue: (scene, vq) => { if(!PW.up) return; fuTruckQueue(scene, vq, pwSite(), "pawnvan", "pw");
+    const T = pwTable(); if(scene.visProp("cone", T.x, T.y)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "pw|table|" + (PW.sold ? 0 : 1), T.x, T.y, gg => pwDrawTable(scene, gg, T, !PW.sold)) }); },
+  solidAt: (x, y, R) => { if(!PW.up) return null; const T = pwTable(), c = Math.cos(T.yaw), s = Math.sin(T.yaw), dx = x - T.x, dy = y - T.y;
+    return Math.abs(dx*c + dy*s) < 112 + R && Math.abs(dy*c - dx*s) < 32 + R ? FU_BLK : fuTruckSolid(pwSite(), x, y, R); },
+};
+MISSIONS['the-fence'] = { name: 'The Fence', giver: 'Gideon, Brew & Bolt', window: 'day', needs: 'tweaker-snatch', places: ['Brew & Bolt', 'The pawn van, University'],
+  steps: ["Gideon, inside Brew & Bolt", "The pawn van in the University", "The espresso machine home to Gideon"],
+  reward: {}, busy: () => !!fbRun('the-fence'),
+  item: () => { const R = fbRun('the-fence'); return R && R.stage === 'fb:home' ? { id: 'espresso', name: 'espresso machine', tip: 'crewReturns' } : null; },
+  next: () => { const R = fbRun('the-fence'); return R ? ({ 'fb:ask': 'Hear Gideon out', 'fb:out': 'The pawn van, University', 'fb:deal': 'The pawnbroker', 'fb:home': 'Gideon, Brew & Bolt' })[R.stage] || 'The Fence' : "Gideon, inside Brew & Bolt"; },
+  start: scene => { const B = msBay(scene || scn()); return B ? { x: B.x, y: B.y, name: 'Brew & Bolt' } : null; } };
+SEASON_HOOKS.tick.push((scene, ow) => { const on = !!fbRun('the-fence') && FU.run.stage !== 'fb:ask', S = PW.up !== on && pwSite(); if(S && !(scene.visWorldPt && scene.visWorldPt(S.truck.x, S.truck.y, 500, 300))) PW.up = on; pwTick(scene, ow); });   // (the van goes, as it came, while nobody sees it)
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !PW.walk) return; const p = walkPathAt(PW.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, pwLook()); else PW.walk = null; });
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('the-fence'), B = !R ? null : R.stage === 'fb:out' ? pwSite() && pwSite().bay : null; return B ? Object.assign({}, B, { icon: 'flag' }) : null; });
+
+/* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
+   Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
+   stand at the kerb, their stock crated on the pavement, and the Caldwells themselves are seeing it off. They come over to him, say what
+   the Flats was to them, get in and are driven away down the street; the yard, and the slice, are left to him -- next season's door. */
+const CY = { corner: [35286, 32347], blk: [11, 10], edge: 1, him: null, her: null, off: null, gone: false, up: false };
+let _cySite = null;
+function cySite(){
+  if(_cySite) return _cySite;
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
+  let e = null, on = [];
+  if(g.plan){ let bd = Infinity; for(const b of plBlocks(g.plan).list) b.fr.forEach((f, i) => { const d = Math.hypot(f.ox - CY.corner[0], f.oy - CY.corner[1]); if(f.len > 900 && f.rv.x + f.rv.y > 0.5 && d < bd){ bd = d; e = f; const n = b.fr[(i + 1) % b.fr.length]; on = n && n.dv.x*f.dv.x + n.dv.y*f.dv.y > 0.8 ? [n] : []; } }); }
+  else { const S = fuKerbSite(CY.blk, CY.edge); e = S && S.e; }
+  if(!e) return null;
+  const al = e.len*0.4, yaw = Math.atan2(e.dv.y, e.dv.x), V = a => { const p = edgePt(e, a, KERB_CAR_OUT); return { x: p.x, y: p.y, yaw }; }, bay = edgePt(e, al - 40, SIDEWALK_W*0.5);
+  /* the way their van goes: out off the kerb into its lane, and on down the street */
+  const lane = SIDEWALK_W + ROAD_HALF*0.52, way = [edgePt(e, al + 230, KERB_CAR_OUT), edgePt(e, al + 520, lane), edgePt(e, e.len, lane)].concat(on.map(f => edgePt(f, f.len, lane)), on.length ? [] : [edgePt(e, e.len + 900, lane)]);
+  return (_cySite = { e, al, yaw, vans: [V(al + 230), V(al - 330)], way, bay: hospBay(bay.x, bay.y), him: edgePt(e, al + 235, SIDEWALK_W - 70), her: edgePt(e, al + 165, SIDEWALK_W - 60),
+    crates: [[al - 330, 0], [al - 250, 1], [al - 410, 2]].map(([a, i]) => Object.assign(edgePt(e, a, SIDEWALK_W - 78 - (i === 1 ? 14 : 0)), { yaw: yaw + (i - 1)*0.12, n: i })) });
+}
+function cyLooks(){ return cyLooks.c || (cyLooks.c = {
+  him: Object.assign({}, streetLook(0x7ca1, { adult: true, aid: 'none', type: 'business', sex: 'm', heavy: true }), { shirt: { c: 0x30343c, dk: 0x22252b }, pants: { c: 0x30343c, dk: 0x22252b }, hair: { c: 0xc9ced5, dk: 0x9ba0a8, style: 'part' }, uniform: { vest: { c: 0x3c414b, dk: 0x2a2e35 } } }),
+  her: Object.assign({}, streetLook(0x7ca2, { adult: true, aid: 'none', type: 'business', sex: 'f', heavy: false }), { shirt: { c: 0xb9bec6, dk: 0x8e949d }, pants: { c: 0xb9bec6, dk: 0x8e949d }, hair: { c: 0xe4e2dc, dk: 0xb8b5ae, style: 'bun' }, uniform: { vest: { c: 0xcfd4db, dk: 0xa4aab3 } } }) }); }
+const CY_DRIVE = { board: 1500, ms: 5200 };
+/* where their van is, its drive begun at CY.off.t0 (null: gone round the corner) */
+function cyVanAt(now){
+  const S = cySite(), V = S.vans[0]; if(!CY.off) return V;
+  const u = (now - CY.off.t0 - CY_DRIVE.board)/CY_DRIVE.ms; if(u <= 0) return V; if(u >= 1) return null;
+  const L = walkPathLen({ pts: S.way }), d = L*u*u*(1.6 - 0.6*u), p = walkPathPoint(S.way, d), q = walkPathPoint(S.way, Math.min(L, d + 70)), b = walkPathPoint(S.way, Math.max(0, d - 70));
+  return { x: p.x, y: p.y, yaw: Math.atan2(q.y - b.y, q.x - b.x), wp: d*0.05, mv: true };
+}
+function cyTick(scene, ow){
+  const S0 = CY.up && _cySite, run = !!fbRun('caldwells-yard') && FU.run.stage !== 'ask', now = scene.time.now;
+  if(CY.up !== run && cySite() && !scene.visWorldPt(cySite().bay.x, cySite().bay.y, 900, 400)) CY.up = run;
+  const R = fbRun('caldwells-yard'); if(!R || !ow || !ow.on) return;
+  if(R.stage === 'fb:go'){ const S = cySite(); if(scene.state !== "play" || !owTripMode(scene.mode) || !S || !fbArmed(scene, S.bay)) return;
+    R.stage = 'fb:them'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    const sd = meetSide(ow, S.him, scene) || 1; CY.him = fmMeetWalk(ow, [S.him], now, sd);
+    const h = CY.him.to, k = Math.hypot(h.x - ow.px, h.y - ow.py) || 1, to = { x: h.x + (h.x - ow.px)/k*46 + 20, y: h.y + (h.y - ow.py)/k*46 + 20 };   // (she stands at his shoulder, on the far side of him from Tipsey)
+    CY.her = { pts: [S.her, to], t0: now + 350, leave: null, faceTh: Math.atan2(ow.py - to.y, ow.px - to.x) };
+    return; }
+  if(R.stage === 'fb:them'){
+    const at = M => n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, CY.him, walkPathAt, { who: "Mr. Caldwell", btn: "The Flats says no.", say: "So you're the robot. Keep the Flats. It was one page.",
+      ok: () => hospSayCard({ who: "Mrs. Caldwell", btn: "I read fast.", at: at(CY.her), say: "The rest of the city is the book.",
+        ok: () => { const n = scn().time.now; hospSayCard(null); CY.him.leave = CY.her.leave = n; CY.off = { t0: n + Math.max(walkPathMs(CY.him), walkPathMs(CY.her)) }; FU.run.stage = 'fb:off'; } }) });
+    return; }
+  if(R.stage === 'fb:off'){ ow.vel = 0; const v = cyVanAt(now); if(v) ow.yaw = owWrapAngle(ow.yaw + walkinAng(Math.atan2(v.y - ow.py, v.x - ow.px) - ow.yaw)*0.06);   // (he watches them go)
+    if(v || R.said) return; R.said = true; CY.gone = true;
+    hospSayCard({ who: "Ray, on the radio", btn: "I'm staying.", say: "They ran? Then the yard's ours. The district won't be.", at: () => ({ x: ow.px, y: ow.py, z: 0, h: 110 }), ok: () => fuFinish(scn()) }); }
+}
+/* a stack of Silverline's crates: two below, one across them; silver boards, a black band */
+function cyDrawCrates(scene, g, C){
+  const c = Math.cos(C.yaw), s = Math.sin(C.yaw), B = (u, z, w) => { fbBox(scene, g, C, u - w, u + w, -26, 26, z, z + 16, 0xc9ced5); fbBox(scene, g, C, u - w, u + w, -26, 26, z + 16, z + 27, 0x1c1f25); fbBox(scene, g, C, u - w, u + w, -26, 26, z + 27, z + 44, 0xc9ced5); };
+  const L = C.n === 2 ? [0] : [-29, 29]; L.sort((a, b) => (c + s)*(a - b)); for(const u of L) B(u, 0, 28); if(C.n !== 2) B(C.n ? -6 : 6, 44, 28);
+}
+function cyQueue(scene, vq){
+  if(scene._inside || !CY.up) return; const S = cySite(), now = scene.time.now;
+  const van = (q, k, live) => { if(!q || !scene.visProp("car", q.x, q.y)) return; const f = q.yaw/(Math.PI/2);
+    vq.push({ depth: q.x + q.y, fn: (g, t) => live ? scene.drawProp(g, "svlvan", q.x, q.y, t || now, f, 0, q.wp || 0, 0x51e7, null) : scene.bcDraw(g, "cy|van|" + k, q.x, q.y, gg => scene.drawProp(gg, "svlvan", q.x, q.y, 0, f, 0, 0, 0x51e7, null)) }); };
+  if(!CY.gone){ const v = cyVanAt(now); van(v, 0, v && v.mv); }
+  van(S.vans[1], 1);
+  for(const C of S.crates) if(scene.visProp("cone", C.x, C.y)) vq.push({ depth: C.x + C.y, fn: g => scene.bcDraw(g, "cy|crates|" + C.n, C.x, C.y, gg => cyDrawCrates(scene, gg, C)) });
+}
+FU_DEFS['caldwells-yard'] = {
+  name: "The Caldwells' Yard", icon: 'flag', giverName: "Ray Dominguez", destName: "The Caldwells' yard, Warehouse District",
+  askLine: "The ledger's last page. A yard in the Warehouse District.", askBtn: "Show me.",
+  goLine: "They're clearing it out tonight. Go.", goBtn: "Going.",
+  ready: () => sdDone() && SD.stage === 'idle' && NW.stage === 'idle',
+  start: () => NW_PLAN.start, dest: () => { const S = cySite(); return S && S.bay; },
+  giverAt: n => { const R = fbRun('caldwells-yard'), p = R && R.giver && hospWalkAt(R.giver, n); return p ? { x: p.x, y: p.y, z: spZ(p.x, p.y), h: 150 } : null; },
+  giverPath: (M, n) => ({ there: M.leave == null && n - M.t0 >= M.walkMs }),
+  giverWalk: (scene, ow, now) => meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now, meetSide(ow, NW_PLAN.door, scene) || 1, scene),
+  giverLeave: now => { const R = FU.run; if(R && R.giver){ R.giver.leave = now; CY.ray = R.giver; } },
+  navStart: (scene, R) => { R.stage = 'fb:go'; CY.him = CY.her = CY.off = null; CY.gone = false; fuNav(scene, cySite().bay, "The Caldwells' yard, Warehouse District"); },
+  queue: cyQueue,
+  solidAt: (x, y, R) => { if(!CY.up || !_cySite) return null; const S = _cySite;
+    for(const C of S.crates) if(Math.hypot(x - C.x, y - C.y) < R + 48) return FU_BLK;
+    for(const v of CY.off ? [S.vans[1]] : S.vans){ const b = fuTruckSolid({ truck: v }, x, y, R); if(b) return b; } return null; },
+};
+MISSIONS['caldwells-yard'] = { name: "The Caldwells' Yard", giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night', needs: 'special-delivery', places: ['Vista Ridge Security Post', "The Caldwells' yard, Warehouse District"],
+  steps: ["Ray, on the security post's forecourt", "The yard in the Warehouse District", "The Caldwells"],
+  reward: {}, busy: () => !!fbRun('caldwells-yard'), item: () => null,
+  next: () => { const R = fbRun('caldwells-yard'); return R ? ({ ask: 'Hear Ray out', 'fb:go': "The Caldwells' yard, Warehouse District", 'fb:them': 'The Caldwells', 'fb:off': 'The Caldwells' })[R.stage] || "The Caldwells' Yard" : "Ray, at the Vista Ridge Security Post (at night)"; },
+  start: () => ({ x: NW_PLAN.start.x, y: NW_PLAN.start.y, name: 'Vista Ridge Security Post' }) };
+SEASON_HOOKS.tick.push(cyTick);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => {
+  if(scene._inside) return; const now = scene.time.now, R = FU.run, ray = R && R.id === 'caldwells-yard' && R.stage === 'ask' ? R.giver : CY.ray;
+  if(ray){ const p = hospWalkAt(ray, now); if(p) fbPerson(scene, keyQueue, layerFor, p, sdRayLook(), spZ(p.x, p.y)); else if(ray === CY.ray) CY.ray = null; }
+  if(!CY.up) return; const S = cySite(), L = cyLooks(), th = Math.atan2(S.e.rv.y, S.e.rv.x);
+  for(const k of ['him', 'her']){ const M = CY[k], p = M ? walkPathAt(M, now) : CY.off ? null : { x: S[k].x, y: S[k].y, th: k === 'him' ? S.yaw + Math.PI : S.yaw, moving: false }; if(p) fbPerson(scene, keyQueue, layerFor, p, L[k]); else CY[k] = null; }   // (back at their van's door: in, and away)
+});
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('caldwells-yard'), S = R && R.stage === 'fb:go' && cySite(); return S ? Object.assign({}, S.bay, { icon: 'flag' }) : null; });
 /* the stories' own GPS legs (cakeNav, annivNav, gothNav, tixNav, fourthNav, hospNav, the lost dog's) */
 const FOCUS_NAV_IDS = new Set(['special', 'heart', 'cake', 'anniv', 'goth', 'tix', 'fourth', 'lostdog', 'lighthouse', 'fishmkt', 'getaway', 'kart', 'adoption', 'salute', 'nightwatch', 'request', 'openhouse', 'letters', 'twk']);
 /* a way to take a delivery, tried while focused: refused, said once a moment */
@@ -203612,6 +204094,7 @@ function raceArrowTarget(){
   if(CS.stage === 'live'){ const g = (CS.gates || []).find(g => !g.done); return g ? csAt(g.leg, g.u, g.vc) : csAt(csLegs().length - 1, CS_PLAN.finishAlong, 0); }
   if(SCR.stage === 'live'){ const P = fsPlan(); return raceArrowAhead(P.ss, SCR.myS || 0, P.fin.s); }
   if(BD.stage === 'live'){ const P = bdPlan(); return raceArrowAhead(P.ss, BD.myS || 0, P.fin.s); }
+  if(GP.stage === 'live'){ const P = gpPlan(); return raceArrowAhead(P.ss, GP.myS || 0, P.fin.s); }
   return null;
 }
 function raceArrowTick(scene){
@@ -215256,7 +215739,7 @@ function kwDoorWalkers(now){
 function kwLatch(scene){
   const R = KW, now = scene.time.now, seen = (p, r) => !!(p && scene.visWorldPt && scene.visWorldPt(p.x, p.y, r || 260, 260));
   const bale = kwPW(KW_RUN.bale[0], KW_RUN.bale[1]); if(!bale) return;
-  const wantKid = fourthDone() && !FOURTH.hold && (missionInWindow('shops') || R.stage !== 'idle');
+  const wantKid = fourthDone() && !FOURTH.hold && !gpOn() && !GP.hold && (missionInWindow('shops') || R.stage !== 'idle');
   if(R.kidHere === null || (R.kidHere !== wantKid && R.stage === 'idle' && !seen(bale, 420))) R.kidHere = wantKid;
   const wantProps = fourthDone() && !FOURTH.hold;
   if(R.propsOn === null || (R.propsOn !== wantProps && !seen(bale, 420))) R.propsOn = wantProps;
@@ -215536,7 +216019,7 @@ function kwQueue(scene, t, queuePerson, layerFor){
     }
   }
   /* the new kart: at the top, on its run (him in it), in the run-out, by his bale */
-  if(!scene._inside && (R.kartAt === 'top' || R.kartAt === 'runout' || R.kartAt === 'home')){
+  if(!scene._inside && (R.kartAt === 'top' || R.kartAt === 'runout' || (R.kartAt === 'home' && !GP.kartAway))){
     const q = kwKartPos(now);
     if(scene.visProp("chargestation", q.x, q.y)){
       const kb = bN(q.n), zl = q.zl || 0, seated = R.kidIn;
@@ -215578,7 +216061,7 @@ function kwBlocks(x, y, r){
   const near = (p, ha, hb) => p && Math.abs(x - p.x) < r + ha && Math.abs(y - p.y) < r + hb;
   if(near(kwPW(KW_RUN.bale[0], KW_RUN.bale[1]), 30, 60)) return true;
   if(R.kartAt !== 'home' && !kwDone() && near(kwPW(KW_RUN.old[0], KW_RUN.old[1] - 4), 50, 68)) return true;
-  if(R.kartAt === 'runout' || R.kartAt === 'home'){ const q = kwKartPos(performance.now()); if(near(q, 50, 68)) return true; }
+  if(R.kartAt === 'runout' || (R.kartAt === 'home' && !GP.kartAway)){ const q = kwKartPos(performance.now()); if(near(q, 50, 68)) return true; }
   if(R.kidHere && !R.kidIn && !R.kid && !R.kidWalk){ const p = kwKidAt(performance.now()); if(p && Math.hypot(x - p.x, y - p.y) < r + 15) return true; }
   return false;
 }
@@ -263258,8 +263741,7 @@ class WorldScene extends Phaser.Scene {
         rd._at = at; out.push(rd);
       }
     }
-    this._ridActT = t; this._ridActArr = out;
-    return out;
+    this._ridActT = t; return (this._ridActArr = gpClear(out, t));
   }
   /* A KNOCKED-OFF RIDER HAVING WORDS (STREET_RIDER.confR), every frame from
      updateStreetRiders: walking over (he is held, face to face: meetTick),
@@ -265611,7 +266093,7 @@ class WorldScene extends Phaser.Scene {
   }
   trafficActive(t){
     if(this._trafActT === t && this._trafActArr) return this._trafActArr;
-    const sb = this.streetBot(), out = this.trafficNearPoint(t, sb.x, sb.y, CITY_TRAFFIC.activeR);
+    const sb = this.streetBot(), out = gpClear(this.trafficNearPoint(t, sb.x, sb.y, CITY_TRAFFIC.activeR), t);   // (the Campus Grand Prix's street shut: gpShut)
     this._trafActT = t; this._trafActArr = out;
     return out;
   }
@@ -272840,7 +273322,7 @@ function tpGrantUpgrade(id){
 /* DRIFTING: in a race always; anywhere else once the Race Slicks are on him -- Tipsey's own wheels only (a fleet vehicle, a steered
    one, a deck or a room keeps its own grip) */
 function driftAllowed(ow){
-  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live')) return true;
+  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || GP.stage === 'live') return true;
   if(!tpHasUpgrade('slicks')) return false;
   return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
 }
