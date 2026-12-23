@@ -10725,10 +10725,8 @@ const SHOP_ICONS = {
   robot:     { col: 0x3a4048, s: [["r",0xeef0f2,-9,6,18,6],["r",0xe79a35,-9,8.5,18,1.7],["r",0x3a4048,-3,3.5,6,3],["c",0xc9ced3,0,-4,9.4],["c",0xeef0f2,0,-1.5,9],["r",0x1d2228,-7,-4,14,6.8],["c",0x5fe8e0,-3,-0.6,1.7],["c",0x5fe8e0,3,-0.6,1.7],["r",0x3a4048,-11.2,-3.5,2.6,6.5],["r",0x3a4048,8.6,-3.5,2.6,6.5]] },
   bolt:      { col: 0x1f8aa0, s: [["p",0xffd34a,[2,-12,-8,2,-1,2,-3,12,8,-3,1,-3]]] },
   bag:       { col: 0x3a6fb0, s: [["r",0xc8a06a,-8,-4,16,14],["p",0x8a5a32,[-5,-4,-5,-9,5,-9,5,-4,3,-4,3,-7,-3,-7,-3,-4]]] },
-  /* the hospital's collectibles (COLLECT): the things themselves */
+  /* the hospital's collectible (COLLECT): the thing itself */
   scalpel:   { col: 0x5a6a7a, s: [["p",0xdfe6ea,[-11,9,-9,11,4,-2,2,-4]],["p",0xaab2bc,[2,-4,4,-2,11,-11,7,-11]],["r",0x5a6a7a,-6,3,2,2]] },
-  pills:     { col: 0xd2691e, s: [["r",0xf08a2a,-7,-5,14,16],["r","W",-7,-1,14,6],["r","W",-8,-10,16,5],["r",0xd8d8d4,-8,-6,16,1.5]] },
-  teddy:     { col: 0x8a5a32, s: [["c",0xa8703c,-7,-10,4],["c",0xa8703c,7,-10,4],["c",0xa8703c,0,-5,8],["c",0xa8703c,0,7,8],["c",0xe0b888,0,-2,3.5],["c",0x26262c,0,-3,1.2],["c",0x26262c,-3,-7,1.2],["c",0x26262c,3,-7,1.2]] },
   /* the hospital's gifts (HOSP_GIFTS); extra time is the clock */
   giftCharge:{ col: 0x2e8a4a, s: [["r",0x3a3d44,-11,-7,20,14],["r","W",-9,-5,16,10],["r",0x35b864,-9,-5,11,10],["r",0x3a3d44,9,-3,3,6],["p",0xffd34a,[1,-6,-5,1,-1,1,-3,6,3,-1,-1,-1],"f"]] },
   giftTips:  { col: 0x2f7f3e, s: [["r",0x3f8f4a,-9,-4,21,12],["r",0x6cc070,-12,-8,21,12],["r",0x8fd38f,-10.5,-6.5,18,9,"f"],["c",0x3f8f4a,-1.5,-2,3.8,"f"],["r","W",-3,-4.6,3,1.1,"f"],["r","W",-3,-4.6,1.1,2.6,"f"],["r","W",-3,-2.55,3,1.1,"f"],["r","W",-1.1,-2.55,1.1,2.6,"f"],["r","W",-3,-0.5,3,1.1,"f"],["r","W",-1.95,-5.6,0.9,6.2,"f"],["c",0x3f8f4a,-9.2,-5.2,1,"f"],["c",0x3f8f4a,6.2,1.2,1,"f"]] },
@@ -10798,7 +10796,7 @@ const SHOP_ICONS = {
   vistafob:  { col: 0x7a4ab8, s: [["r",0x7a4ab8,-2,-13,4,8],["c",0x7a4ab8,0,-12,4.5],["c",0x5a3a8a,0,-12,2.5,"f"],["r",0x23272c,-8,-5,16,17],["r",0x3a4048,-6,-3,12,4],["c",0x5fd27a,4,8,1.4],["c",0xd8dce0,-4,8,2.4]] },
   rescuetag: { col: 0xb8902a, s: [["c",0x9a7a2a,0,-11,3.2],["c",0xe8d8a0,0,-11,1.6],["c",0xc9a24a,0,1,10],["c",0xe8c870,0,1,8],["c",0x8c5a3a,0,4,3.4],["c",0x8c5a3a,-4.6,-0.6,1.5],["c",0x8c5a3a,-1.6,-2.8,1.5],["c",0x8c5a3a,1.6,-2.8,1.5],["c",0x8c5a3a,4.6,-0.6,1.5]] },
   galapass:  { col: 0xb8902a, s: [["r",0xc9a24a,-12,-8,24,16],["r",0xfbf6ee,-10,-6,20,12],["c",0xc9a24a,-5,0,3.6],["c",0xe0c88a,-5,0,2,"f"],["r",0xb8902a,0,-3,7,1.6,"f"],["r",0xb8902a,0,1,7,1.6,"f"]] },
-  testtube:  { col: 0x2f7f9e, s: [["r",0xd8eef5,-3,-12,6,20],["r",0xe2483d,-3,0,6,8],["c",0xe2483d,0,8,3],["r",0x8a5a32,-6,-12,12,2]] },
+
   house:     { col: 0xff7a1a, s: [["p",0xd8453a,[-12,-1,0,-11,12,-1]],["r",0xf2efe6,-8,-1,16,11],["r",0x7a4a2a,-2,3,4,7]] },
   /* THE STORY FLAG IS VIOLET (Sir, 2026-12-11, the Season One plan: "a map indicator showing the story missions thats a difernt color";
      the Tipsy story colour, #8a4fe0, the same as STORY_GIVER_PING -- it was red, 0xd8352a, all but the sos beacon's 0xd8302a) */
@@ -61336,10 +61334,7 @@ function hospPeopleOn(f){ return f === 4 ? HOSP_PEOPLE.ward : f === 1 ? HOSP_PEO
 /* (each in a room that suits it -- Sir, 2026-10-29: "the bear should be in a gift shop and the scalpel and test tube
    should be in supply areas" -- and set on that room's clear floor, off its furniture and its people: hospCollectPlace) */
 const COLLECT = [
-  { id: 'scalpel',  name: 'scalpel',     floor: 4, room: 'supply',      x: 19820, y: 4480, where: 'Marina General · ward · supply room' },
-  { id: 'teddy',    name: 'teddy bear',  floor: 1, room: 'gift shop',   x: 16150, y: 4330, where: 'Marina General · ground floor · gift shop' },
-  { id: 'pills',    name: 'pill bottle', floor: 6, room: 'clean store', x: 19326, y: 4904, where: 'Marina General · floor 6 · ICU clean store' },
-  { id: 'testtube', name: 'test tube',   floor: 2, room: 'supply B',    x: 21000, y: 4330, where: 'Marina General · floor 2 · supply room' }
+  { id: 'scalpel',  name: 'scalpel',     floor: 4, room: 'supply',      x: 19820, y: 4480, where: 'Marina General · ward · supply room' }   // (the teddy bear, the pill bottle and the test tube are out of the game: Sir, 2026-12-23)
 ].map(c => Object.assign(c, { x: HOSP_IN.x0 + hospInA(c.x), y: HOSP_IN.y0 + hospInB(c.y), errand: true }));
 /* the clear floor nearest its room's middle: off the furniture (and a hand round it), its people, its door's way in */
 function hospCollectPlace(plan){
@@ -61362,27 +61357,15 @@ function hospCollectPlace(plan){
    before, lost on a tip as before, but not for his shelf. Chosen in his bag (DELIVER: tpCollect.active), he is
    guided to who it belongs to -- the GPS to Marina General's doors from the street, inside the floor's own guide
    (HOSP_GUIDE) up or down in the lift and to their room -- and there they come out to meet him (HOSP_ERRAND) and take
-   it, and give him a gift for it; handed over, it counts as found (collectShelved).
+   it, and give him a gift for it; handed over, it is not found again.
    HOSP_ERRANDS: per item, who it goes to -- their floor and room (by its name in the plan), their role (the person the
    plan stands there: hospInPlan), how they look (partyLook kind), what they are called, what the label he finds
    says, what they say, and their gift (a GIFT_KINDS kind) */
 const HOSP_ERRANDS = {
-  pills:    { floor: 1, room: 'pharmacy',   role: 'pharmacist', kind: 'pharmacist', who: 'Pharmacist', to: 'the pharmacist', gift: 'charge',
-              label: "Its label says Marina General Pharmacy, ground floor.",
-              say: "Is that our pill bottle? It went up to the ICU with this morning's order and never came back down. Mrs. Reyes on the ward has been waiting on these all day. Thank you, Tipsey!",
-              thanks: "Here, take a charge pack for the road.", btn: "Happy to help!" },
   scalpel:  { floor: 1, room: 'theatre',    role: 'surgeon',    kind: 'surgeon',    who: 'Surgeon',    to: 'the surgeon', gift: 'crew',
               label: "It's engraved: Operating Theatre, ground floor.",
               say: "There's my scalpel! It went walkabout after rounds on the ward, and I've been borrowing one all morning. Thank you, Tipsey.",
-              thanks: "Here's an extra life. If you ever tip over, it's on us.", btn: "Glad I found it!" },
-  teddy:    { floor: 5, room: 'playroom',   role: 'child',      kind: 'kid',        who: 'Maya, age 6', to: 'Maya', gift: 'charge',
-              label: "A tag on its paw says: Maya, Children's Ward, floor 5.",
-              say: "Mr. Buttons! You found him! He fell out of my bag when they moved me up here. I couldn't sleep without him. Thank you, Tipsey!",
-              thanks: "Mum says robots need energy too, so here's a charge pack.", btn: "Night night, Mr. Buttons!" },
-  testtube: { floor: 7, room: 'samples in', role: 'labtech',    kind: 'labtech',    who: 'Lab technician', to: 'the lab technician', gift: 'charge',
-              label: "Its label reads: Samples In, Laboratories, floor 7.",
-              say: "That's the sample we've been hunting for! It never made it up from imaging. Now we can finish the results. Thanks, Tipsey.",
-              thanks: "Have a charge pack on the lab.", btn: "Anytime!" }
+              thanks: "Here's an extra life. If you ever tip over, it's on us.", btn: "Glad I found it!" }
 };
 function hospFloorName(n){ return n === 1 ? 'the ground floor' : 'floor ' + n; }
 /* THE GIFTS (Sir, 2026-10-09: "lets go through and do gifts"): on every
@@ -61565,6 +61548,9 @@ function storyEndCard(mid, what, opened){ tpDoneCard("Mission complete", MISSION
 /* each errand's thanks (HOSP_ERRAND): a gift as the gift rooms' are -- no floor, so never lying about to be found */
 const HOSP_ERRAND_GIFTS = Object.keys(HOSP_ERRANDS).map(id => { const E = HOSP_ERRANDS[id], K = GIFT_KINDS[E.gift];
   return { id: 'e' + id, kind: E.gift, gift: true, name: K.name, icon: K.icon, where: 'Marina General · from ' + E.to }; });
+/* the errands taken out of the game (Sir, 2026-12-23): the thing itself leaves an old save (tpCollect), a charge pack given for one stays good */
+const COLLECT_GONE = ['teddy', 'pills', 'testtube'];
+for(const id of COLLECT_GONE) HOSP_ERRAND_GIFTS.push({ id: 'e' + id, kind: 'charge', gift: true, name: GIFT_KINDS.charge.name, icon: GIFT_KINDS.charge.icon, where: 'Marina General' });
 const COLLECT_ALL = COLLECT.concat(HOSP_GIFTS, HOSP_ERRAND_GIFTS, KEY_ITEMS);
 /* what the shelves and the stash page show, in their order: the collectibles, then the key items */
 const COLLECT_SHELF = COLLECT.concat(KEY_ITEMS);
@@ -61595,7 +61581,8 @@ const tpCollect = (() => {
   try { const v = JSON.parse(localStorage.getItem(COLLECT_KEY) || 'null');
         if(v && Array.isArray(v.carried) && Array.isArray(v.stashed)) st = v; } catch(e){}
   if(!Array.isArray(st.used)) st.used = [];    // gifts used up (HOSP_GIFTS), errands done (HOSP_ERRANDS)
-  if(typeof st.active !== 'string') st.active = null;   // the errand he chose to deliver (HOSP_ERRANDS)
+  for(const k of ['carried', 'stashed', 'used']) st[k] = st[k].filter(id => !COLLECT_GONE.includes(id));
+  if(typeof st.active !== 'string' || COLLECT_GONE.includes(st.active)) st.active = null;   // the errand he chose to deliver (HOSP_ERRANDS)
   /* gifts are carry-only: any stashed by an older build go back in the bag */
   const gs = st.stashed.filter(id => /^g\d/.test(id));
   if(gs.length){ st.stashed = st.stashed.filter(id => !gs.includes(id)); for(const id of gs) if(!st.carried.includes(id)) st.carried.push(id); }
@@ -61641,7 +61628,7 @@ function collectCard(ids, text, D){   // (D: how big, a mission's item bigger th
 function collectSave(){ try { localStorage.setItem(COLLECT_KEY, JSON.stringify(tpCollect)); } catch(e){} }
 function collectFree(c){ return !tpCollect.carried.includes(c.id) && !tpCollect.stashed.includes(c.id) && !tpCollect.used.includes(c.id); }
 /* how many of the four collectibles are on his shelf (gifts aside) */
-function collectShelved(){ return COLLECT.filter(c => tpCollect.stashed.includes(c.id) || (c.errand && tpCollect.used.includes(c.id))).length; }   // (an errand counts once handed over)
+
 /* a name's plural ("extra lives", "boxes", "charge packs") */
 function collectPlural(nm){ return /life$/.test(nm) ? nm.replace(/life$/, 'lives') : nm + (/s$/.test(nm) ? "es" : "s"); }
 function collectNames(ids){
@@ -61724,8 +61711,7 @@ function collectStash(only){
   for(const id of ids) if(!tpCollect.stashed.includes(id)) tpCollect.stashed.push(id);
   tpCollect.carried = tpCollect.carried.filter(id => !ids.includes(id)); collectSave();
   if(typeof sfxThump === "function") sfxThump(0.3);
-  const found = ids.some(id => COLLECT.some(c => c.id === id));
-  collectCard(ids, "Stashed the " + n + " on your shelf." + (found ? " " + collectShelved() + " of " + COLLECT.length + " collectibles found." : ""));
+  collectCard(ids, "Stashed the " + n + " on your shelf.");
 }
 /* A TIP ENVELOPE PAYS ON THE SPOT (Sir: "tip envelop gets you tipped on
    the spot you dont carry that"): the wallet, at once. On Devvit the
@@ -62525,7 +62511,7 @@ function shopGwSet(name, p, banned){ const r = shopGwRec(name); r.p = p; r.ban =
    run(scene, ow) -> message, keep }). Away from all of them, USE says
    there is nothing to use it on, and the item stays in the bag. None are
    written yet. */
-const COLLECT_USES = { scalpel: [], teddy: [], pills: [], testtube: [] };
+const COLLECT_USES = { scalpel: [] };
 function collectApply(id){
   const c = collectItem(id);
   const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null, ow = s && s.ow;
@@ -66340,7 +66326,7 @@ function hospErrandHeard(){
   if(room){ tpCollect.carried.push(g.id); collectItemsFresh = true; }
   collectSave();
   if(typeof sfxThump === "function") sfxThump(0.25);
-  collectCard(room ? [id, g.id] : [id], c.name.charAt(0).toUpperCase() + c.name.slice(1) + " delivered! " + collectShelved() + " of " + COLLECT.length + " collectibles found."
+  collectCard(room ? [id, g.id] : [id], c.name.charAt(0).toUpperCase() + c.name.slice(1) + " delivered!"
     + (room ? " You got a " + g.name + " (" + GIFT_KINDS[g.kind].does + ")." : ""));
   R.phase = 'back'; R.W.leave = s.time.now;
 }
@@ -78923,10 +78909,10 @@ function plateCircle(a,b,z,r,fill,stroke,lw){ if(CUT !== null && z > CUT) return
    the flank. The hospital's collectibles (COLLECT) stand on them in their
    own colours as he stashes them, the top plank first (the lower two are
    behind him when he is on the pad). */
-const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82, 122, 162, 202],
+const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
-  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9].map(i => ({ z, a: 70 + 22.2*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[10, 42, 74].flatMap(z => [7,6,5,4,3,2,1,0].map(i => ({ z, b: -214 + 22.6*i })).filter(q => q.z !== 10 || q.b !== -214 + 22.6*3))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9].map(i => ({ z, a: 70 + 22.2*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[10, 42, 74].flatMap(z => [7,6,5,4,3,2,1,0].map(i => ({ z, b: -214 + 22.6*i })).filter(q => q.z !== 10 || q.b !== -214 + 22.6*3)), ...[213, 188, 163, 138, 113].map(a => ({ z: 74, a }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -78968,7 +78954,7 @@ function stashThing(c, a, b, zz){
   {
     const id = c.id;
     box(a - 9, a + 9, b - 8, b + 8, zz, zz + 3, '#4a3a2e', '#3b2e24', '#30251d');            // plinth
-    const Z = zz + 3, S = 1.3;   // 1.3x (was 1.5): the test tube's glass, the tallest, clears the plank over it at the shelves' 32 pitch
+    const Z = zz + 3, S = 1.3;   // 1.3x: it clears the plank over it at the shelves' 32 pitch
     /* the thing, 1.3x: (d0, d1) out from the wall, (w0, w1) along it, (z0, z1) up from its foot */
     const it = (d0, d1, w0, w1, z0, z1, c0, c1, c2) => box(a + w0*S, a + w1*S, b + d0*S, b + d1*S, Z + z0*S, Z + z1*S, c0, c1, c2);
     if(id === 'scalpel'){
@@ -78987,148 +78973,6 @@ function stashThing(c, a, b, zz){
       fl(blade, zt + 0.25*S, '#9aa3ad');                                   // the blade's edge, under it
       fl(blade, zt + 0.55*S, '#eef1f5');                                   // the blade
       fl([[6.2, -1.25], [9.6, -0.95], [12.2, -0.05], [10.0, -1.05], [7.6, -1.5]], zt + 0.57*S, '#ffffff');   // the shine along its belly
-    } else if(id === 'pills'){
-      /* ROUND, as a pill bottle is (Sir, 2026-10-20: "more round like a pill
-         bottle would be"): amber, a paper label round its middle (a strip,
-         not a box: Sir, 2026-10-20), a wider white child-proof cap with
-         ridges round its edge. Bottom up, each piece over the top of the
-         one under it. Smaller than the rest (Sir, 2026-10-20: "lets scale it
-         down its huge"): a pill bottle is a little thing */
-      const s2 = S*0.72;
-      const R = 4*s2, zz0 = Z, zl0 = Z + 4*s2, zl1 = Z + 8.5*s2, zt = Z + 12*s2, zc = Z + 15.5*s2;
-      cyl(a, b, zz0, zl0, R, '#d2691e');                                  // the bottle, under its label
-      cyl(a, b, zl0, zl1, R + 0.12*s2, '#eceae4');                         // the label
-      ctx.strokeStyle = '#7d848c'; ctx.lineWidth = 1.7;                   // the label's print, two lines round its front
-      for(const [zf, t0, t1] of [[0.68, 0.15, 1.35], [0.4, 0.15, 1.0]]){ ctx.beginPath();
-        for(let k = 0; k <= 8; k++){ const t = t0 + (t1 - t0)*k/8, q = P(a + (R + 0.15*s2)*Math.cos(t), b + (R + 0.15*s2)*Math.sin(t), zl0 + (zl1 - zl0)*zf);
-          k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
-        ctx.stroke(); }
-      cyl(a, b, zl1, zt, R, '#d2691e', '#e07a2e');                        // the bottle over it, its shoulder
-      cyl(a, b, zt, zc, R + 0.5*s2, '#f4f2ec', '#ffffff');                 // the cap
-      ctx.strokeStyle = '#cfccc4'; ctx.lineWidth = 1;                     // its ridges, round the side we see
-      for(let k = 0; k <= 12; k++){ const t = -Math.PI/4 + Math.PI*k/12, ra = R + 0.5*s2;
-        const q0 = P(a + ra*Math.cos(t), b + ra*Math.sin(t), zt + 0.6*s2), q1 = P(a + ra*Math.cos(t), b + ra*Math.sin(t), zc - 0.6*s2);
-        ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke(); }
-    } else if(id === 'teddy'){
-      /* A PLUSH TOY, SITTING UP (Sir, 2026-10-19: "fix the teddy bear to look
-         like a toy bear"): soft round parts, back to front -- its body and
-         tummy, its legs out before it with their paw pads, its arms, its
-         ears behind its head, the head, then the face: muzzle, nose, button
-         eyes. (w across it, d toward the eye,
-         z up from its foot) */
-      const F = '#b07a44', FL = '#c99360', TAN = '#e8c89a', TANL = '#f2dab4', DK = '#2a1d14';
-      /* turned to face the eye (a and b both toward it), as a toy is set on a shelf */
-      /* bigger than the shelf's other things, a toy's size (Sir, 2026-10-20: "the
-         teddy bear is to small"): it is on the top row, nothing over it */
-      const S3 = S*1.3, H = Math.SQRT1_2, bl = (w, d, z, r, c, l) => ball(a + (w + d)*H*S3, b + (d - w)*H*S3, Z + z*S3, r*S3, c, l);
-      /* (no shine on any circle: one on each read as segments -- Sir,
-         2026-10-19/20, "he looks to segmented") */
-      /* ITS OUTLINE WHERE IT DEFINES IT (Sir, 2026-10-20: "the shapes need
-         outline to show definition" -- then "just outline what i have in
-         red"): round the whole bear and where its head sits on its body --
-         not where its arms lie against it (Sir, 2026-10-20), across its lap where its legs meet
-         it, nor where its ears grow from its head. Every circle of it a
-         little larger in the outline's dark brown, the body, legs and ears
-         filled over that in one; then each arm outlined and filled over the
-         body, then the head's outline, the ears over it again (so no line
-         where they join), and the head */
-      const OUT = '#4a2f18', O = 0.34, OO = 0.2;   // (OO: the line round its outside, finer still -- Sir, 2026-10-20: "dial back the thick outline around the outside")   // (thin: Sir, 2026-10-20, "the out line in general is to heavy")
-      const limb = (f) => { const q = []; for(let k = 0; k <= 10; k++) q.push(f(k/10)); return q; };
-      /* its head tipped a touch, as if it is listening: head, ears and face
-         a little to one side, one ear higher (Sir, 2026-10-20: "get some life
-         into it") */
-      /* (its head straight and centred, and bigger -- Sir, 2026-10-20: "the
-         head needs to be sized up and recentered"): the head, its ears and its
-         face laid out round the head's old middle (0, 0.4, 14.2) and taken
-         out by HS from it to its middle now, HZ up */
-      const HS = 1.15, HZ = 14.9, hd = (w, d, z, r) => [w*HS, 0.4 + (d - 0.4)*HS, HZ + (z - 14.2)*HS, r*HS];
-      const ears = [hd(-2.85, -0.4, 18.1, 2.35), hd(2.85, -0.4, 18.1, 2.35)];   // apart enough that their lines never meet over the head
-      const body = [[0, 0, 7, 6], [0, 0.3, 10.2, 5.2]];                   // the body, its chest up under its chin
-      /* its legs, each one smooth limb from a big thigh at its hip out to the
-         foot (Sir, 2026-10-20: "the thigh shapes need to be bigger") */
-      const legs = [-1, 1].flatMap(sd => limb(t => [sd*(3 + 0.9*t), 1.2 + 3.8*t, 4.4 - 1.4*t, 4.4 - 1.1*t]));
-      /* its arms, each ONE smooth limb from the shoulder down to the paw
-         (Sir, 2026-10-20: "so it doesnt look like multiple shapes") */
-      const arms = [-1, 1].map(sd => limb(t => [sd*(4.2 + 1.9*t), 0.5 + 1.6*t, 10.4 - 3*t, 2.7 - 0.35*t]));
-      const head = [hd(0, 0.4, 14.2, 5.6)];                                // no neck: it rests on the body (Sir, 2026-10-20)
-      const line = q => { for(const [w, d, z, r] of q) bl(w, d, z, r + OO, OUT, OUT); };   // (fine and smooth: its fuzz, at this weight, stood off it as dots -- the fur strokes are its fluff)
-      const fill = q => { for(const [w, d, z, r] of q) bl(w, d, z, r, F, F); };
-      line([...body, ...legs, ...arms.flat()]);                           // round the whole of it
-      for(const [w, d, z, r] of head) bl(w, d, z, r + OO, OUT, OUT);       // the head's smooth (its fuzz showed between its ears)
-      for(const [w, d, z, r] of ears) bl(w, d, z, r + OO, OUT, OUT);       // the ears' lines smooth (fuzzed, they met over its head: a dark ring there)
-      fill([...ears, ...body, ...legs]);
-      for(const q of arms) fill(q);                                       // the arms (no line inside, against the body: Sir, 2026-10-20)
-      /* ITS BELLY (Sir, 2026-10-20: "lets add this belly that ive drawn" --
-         "you didn't match my shape" -- "the sides are to high ... it should
-         draw over the legs"): a soft mound in front of it, over its lap and
-         the insides of its arms -- filled with its fur, so it lies over the
-         tops of its legs, and outlined round its sides and under it, open at
-         the top (the line starts below its shoulders). Its outline a smooth
-         curve through these (w, z) on its front (d 3.2, the tummy's) */
-      { const Q = (w, d, z) => P(a + (w + d)*H*S3, b + (d - w)*H*S3, Z + z*S3);
-        const pts = [[-4.8, 10.4], [-5.4, 8.4], [-5.3, 6.2], [-4.0, 4.1], [-2.0, 2.9], [0, 2.6], [2.0, 2.9], [4.0, 4.1], [5.4, 6.2], [5.5, 8.4], [5.0, 10.4]].map(([w, z]) => Q(w, 3.2, z));
-        const curve = () => { ctx.moveTo(pts[0].x, pts[0].y);
-          for(let k = 1; k < pts.length - 1; k++){ const last = k === pts.length - 2;
-            ctx.quadraticCurveTo(pts[k].x, pts[k].y, last ? pts[k + 1].x : (pts[k].x + pts[k + 1].x)/2, last ? pts[k + 1].y : (pts[k].y + pts[k + 1].y)/2); } };
-        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, OO*1.6*S3*K); ctx.lineCap = 'round'; ctx.lineJoin = 'round';   // (fine as its outside line: Sir, 2026-10-20, "to thick")
-        /* its paws' ends, where they rest on its hips: a fine line round the
-         bottom of each (Sir, 2026-10-20: "the arms being hooked to the hips")
-         -- before the belly, which covers their inner ends ("i dont want this
-         drawing over the stomach") */
-        for(const sd of [-1, 1]){ const [w, d, z, r] = arms[sd < 0 ? 0 : 1][10], c = Q(w, d, z), R = (r + OO*0.5)*S3*K;
-          ctx.beginPath(); ctx.arc(c.x, c.y, R, 0.08*Math.PI, 0.92*Math.PI); ctx.stroke(); }
-        ctx.beginPath(); curve(); ctx.closePath(); ctx.fillStyle = F; ctx.fill();     // the mound, over its legs
-        ctx.beginPath(); curve(); ctx.stroke();                                        // its line, round its sides and under it
-        ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; }
-      for(const [w, d, z, r] of head) bl(w, d, z, r + OO, OUT, OUT);       // the head on the body and arms (its line thin: fuzzed, it lay heavy under the chin)
-      fill(ears); fill(head);
-      /* ITS FUR: short strokes a shade darker over every round of it, each a
-         little curve as a tuft of plush is (Sir, 2026-10-20: "not fluffy
-         enough") -- the same every time (no random), the face left clear */
-      { const Q = (w, d, z) => P(a + (w + d)*H*S3, b + (d - w)*H*S3, Z + z*S3);
-        ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = Math.max(1, 0.24*S3*K); ctx.lineCap = 'round';
-        const hash = n => { const x = Math.sin(n*127.1 + 311.7)*43758.5453; return x - Math.floor(x); };
-        const tufts = (w0, d0, z0, r, m, seed, clear) => {
-          for(let k = 0; k < m; k++){
-            const ang = hash(seed + k)*Math.PI*2, rad = Math.sqrt(hash(seed + k + 50))*r*0.78;
-            const w = w0 + rad*Math.cos(ang)/1.414, z = z0 + rad*Math.sin(ang), d = d0 + r*0.75;
-            if(clear && clear(w, z)) continue;
-            const tilt = (hash(seed + k + 99) - 0.5)*1.2, L = 0.55;
-            const p0 = Q(w - L*0.7, d, z + tilt*0.3), p1 = Q(w, d, z - 0.35), p2 = Q(w + L*0.7, d, z - tilt*0.3);
-            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y); ctx.stroke();
-          }
-        };
-        tufts(0, 0, 7, 6, 16, 1, (w, z) => Math.hypot(w*1.414, z - 6.6) < 4.2);   // the body, round its tummy
-        for(const sd of [-1, 1]){ tufts(sd*3.4, 2.6, 3.8, 3.8, 7, 20 + sd, (w, z) => z < 2.2);   // legs, not their soles
-                                  tufts(sd*5.1, 1.2, 9, 2.4, 6, 40 + sd); }                      // arms
-        tufts(0, 0.4, HZ + 0.4*HS, 5.6*HS, 30, 60, (w, z) => { w /= HS; z = 14.2 + (z - HZ)/HS; return Math.hypot(w*1.414, z - 13.1) < 3.3 || (z > 15.2 && z < 17.2 && Math.abs(Math.abs(w) - 2) < 1.2) || (z < 14.8 && Math.abs(Math.abs(w) - 3.4) < 1.4); });   // the head, its muzzle, eyes and cheeks left clear
-        ctx.lineCap = 'butt'; }
-      /* its tan: the tummy, paw pads, the insides of its ears, the muzzle */
-      bl(0, 3.2, 6.6, 3.6 + O, OUT, OUT); bl(0, 3.2, 6.6, 3.6, TAN, TAN);   // (the tummy outlined too)
-      for(const w of [-3.9, 3.9]) bl(w, 7.6, 3.0, 1.9, TAN, TAN);   // paw pads, on its feet's soles
-      const hb = (w, d, z, r, c, l) => bl(...hd(w, d, z, r), c, l);       // on its head
-      for(const w of [-2.85, 2.85]) hb(w, 0.3, 18.3, 1.2, TAN, TAN);      // the insides of its ears
-      hb(0, 4.8, 13.0, 2.4, TAN, TAN);                                    // muzzle
-      /* a stitched smile under its nose, and the stitch down to it */
-      { const Q = (w, d, z) => P(a + (w + d)*H*S3, b + (d - w)*H*S3, Z + z*S3);
-        ctx.strokeStyle = DK; ctx.lineWidth = Math.max(1, 0.32*S3*K); ctx.lineCap = 'round';
-        const QH = (w, d, z) => Q(...hd(w, d, z, 0));
-        ctx.beginPath(); { const q0 = QH(0, 7.2, 13.4), q1 = QH(0, 7.2, 12.5); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); } ctx.stroke();
-        ctx.beginPath(); for(let k = 0; k <= 8; k++){ const u = -1 + 2*k/8, q = QH(1.3*u, 7.1, 12.5 + 0.55*u*u); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.stroke();
-        ctx.lineCap = 'butt'; }
-      hb(0, 6.9, 13.8, 1.0, DK, '#4a382a');                               // nose
-      hb(-0.25, 7.3, 14.15, 0.32, '#8a7868', '#8a7868');                  // its shine
-      for(const w of [-2, 2]){ hb(w, 4.8, 16.2, 0.95, DK, DK); hb(w - 0.3, 5.2, 16.6, 0.32, '#ffffff', '#ffffff'); }   // button eyes, a glint in each
-    } else if(id === 'testtube'){
-      /* round glass, its bottom rounded, empty, a cork in its mouth (Sir,
-         2026-10-20: "i what it rounder and i dont want red liquid and it
-         needs a stopper on top") */
-      it(-5, 5, -6, 6, 0, 3, '#8a6446', '#6e4f38', '#5b412e');            // rack
-      cyl(a, b, Z + 3*S, Z + 3.15*S, 2.7*S, '#3b2a1e', '#2a1d14');        // its hole in the rack
-      ball(a, b, Z + 4.4*S, 2.1*S, '#c8e2ea', '#e6f4f8');                 // the rounded bottom, down in it
-      cyl(a, b, Z + 4.4*S, Z + 18*S, 2.1*S, '#d4eaf1', '#e6f4f8');        // the glass
-      cyl(a, b, Z + 17.4*S, Z + 18.4*S, 2.5*S, '#e6f4f8', '#f2fafc');     // its lip
-      cyl(a, b, Z + 18.4*S, Z + 21.6*S, 1.9*S, '#b07a4a', '#c99360');     // the cork
     }
   }
 }
@@ -271026,16 +270870,16 @@ function tpPerfPaint(){
     });
     /* TEST THE ITEMS (Sir, 2026-10-10: "i dont have any items"): a fresh
        game has none and an iPad has no console to seed them -- this puts
-       two collectibles and three gifts in the bag (COLLECT, HOSP_GIFTS),
+       a collectible and three gifts in the bag (COLLECT, HOSP_GIFTS),
        saved as if found */
     mk("tpPerfItems", () => {
-      for(const id of ['teddy', 'pills', 'g4charge', 'g4time', 'g4crew']){
+      for(const id of ['scalpel', 'g4charge', 'g4time', 'g4crew']){
         const u = tpCollect.used.indexOf(id); if(u >= 0) tpCollect.used.splice(u, 1);
         const k = tpCollect.stashed.indexOf(id); if(k >= 0) tpCollect.stashed.splice(k, 1);
         if(!tpCollect.carried.includes(id)) tpCollect.carried.push(id);
       }
       collectSave();
-      tpToast("Bag: teddy bear, pill bottle, charge pack, extra time, extra life.");
+      tpToast("Bag: scalpel, charge pack, extra time, extra life.");
     });
     mk("tpPerfCopy", () => {
       const t = "TIPSY PERF " + new Date().toISOString() + "\n" + navigator.userAgent + "\n" + tpPerfText().text;
