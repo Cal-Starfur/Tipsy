@@ -61225,7 +61225,7 @@ function storyNextId(){ for(const id of STORY_ORDER) if(MISSIONS[id] && !storyDo
 /* ALL OPEN BUT THE FINALE (Sir, 2026-12-15: "none of the story missions seem like they need to be in a specific order other then
    the last one so i think we should let them all show on the map and be playable"): every story of the order shows and plays at
    once; only the last (STORY_FINALE) waits till every other built one is done. The order stays the board's (and the GPS's
-   suggestion: storyNext, the first not done); what a story itself needs (Night Watch the goth uniform, Open House the helmet)
+   suggestion: storyNext, the first not done); what a story itself needs (The Getaway the cake run, Open House the helmet)
    still holds it as before. */
 const STORY_FINALE = 'special-delivery';
 function storyOrderHeld(id){
@@ -61366,7 +61366,7 @@ SEASON_HOOKS.tick.push(storyClockTick);
                what Silverline is (Request Line); Ray's cameras caught their vans at the shops that said no (Night Watch)
      tail      the Fleet's drone over Silverline's depot, where it tracked the van (Lighthouse Run): the old unit behind a Flats
                shop (sdDepot), their van at the kerb, their robots at the door
-     gate      Luna's fob opens the gate (Luna's Uniform); office: Gus's lost-property keys the office -- the Caldwells' ledger and
+     gate      Ray's spare fob opens the gate (Night Watch); office: Gus's lost-property keys the office -- the Caldwells' ledger and
                the shops' missing stock (Gus's Anniversary)
      cornered  Silverline's robots roll out round him; the robotaxi and the garbage truck block the street (The Getaway), Gideon and the
                patrol robot cover the back (Minding the Shop, Night Watch) -- lent for the night, not his
@@ -61503,7 +61503,7 @@ function sdTick(scene, ow){
       return;
     case 'tail':
       if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
-        hospSayCard({ who: "Silverline's gate", btn: "In.", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Luna's fob. The gate slides open." }); }
+        hospSayCard({ who: "Silverline's gate", btn: "In.", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Ray's spare fob. The gate slides open." }); }
       return;
     case 'gate': ow.vel = 0; return;
     case 'office':
@@ -214378,7 +214378,7 @@ const NW_SHIFT = {
 };
 /* ==================== NIGHT WATCH (the mission: MISSIONS 'night-watch', after dark; Sir, 2026-12-16, rebuilt: "tipsy is to stand in for
    the security guard himself" -- no patrol robot, no Luna: he sits the night guard's shift at the console, THE SECURITY SHIFT KIT) ====================
-   After Luna's Uniform, after dark (NIGHT_CLOCK, 19:00 to 06:00: MISSION_WINDOWS 'night'); by day the post says "after dark".
+   Open from the start, after dark (NIGHT_CLOCK, 19:00 to 06:00: MISSION_WINDOWS 'night'); by day the post says "after dark".
      idle     the bay on the post's forecourt (NW_PLAN.start): stopped on it, Ray comes out of the door to him, face to face (meetWalk +
               meetTick, on his left: the door's side, clear of the mast and the dock's posts): his wife's having the baby, will he sit
               the shift till six? (Accept / Not now)
@@ -214400,7 +214400,7 @@ const NW_PLAN = {
 const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
 function nwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('night-watch')); }
 function nwBusy(){ return NW.stage !== 'idle'; }
-function nwUnlocked(){ return !!NW.test || !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('goth-uniform')); }
+function nwUnlocked(){ return true; }   // (Ray's story starts on its own: Sir, 2026-12-23, it is not Luna's)
 function nwNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "nightwatch", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function nwNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "nightwatch"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 const nwGuardLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.night), U = withAid(SECURITY_UNIFORM, B);
@@ -214958,7 +214958,7 @@ CITY_PEOPLE.add({ name: 'Night Watch', where: 'Vista Ridge Security Post', solid
     const g = nwGuardAt(t); if(g) fn(cpEntry(this, { x: g.x, y: g.y, th: g.th, moving: !!g.moving, kind: 'security guard', ref: NW.guard }));
   } });
 /* NIGHT WATCH, IN THE REGISTRY (R9; MISSIONS is the kit's: its record kept here, beside the story) */
-MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night', needs: 'goth-uniform',
+MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ridge Security Post', window: 'night',
   places: ['Vista Ridge Security Post'],
   steps: ["Stop on the bay on the security post's forecourt", 'In to the console', 'Sit the night shift till 6 AM'],
   reward: { cents: NW_PLAN.cents, payId: 'nightwatch', item: 'vistafob', fleet: 'patrolbot', skins: ['police', 'sheriff', 'security'], trophy: 'night-watch' },
@@ -289396,11 +289396,11 @@ const TP_TROPHIES = [
   { id:"open-house", name:"Open House", desc:"Bring your Fire helmet to the training yard, run the hose drill against the clock, and see a junior firefighter crowned.", tier:"silver", reward:"engine-red",
     progress:(h,t,missions)=>({current: (missions && missions.has("open-house")) ? 1 : 0, target:1}) },
   /* NIGHT WATCH's three (the patrol robot's own skins, TP_SKINS' fleet): one mission, three trophies, so each skin is claimed as any other */
-  { id:"night-watch", name:"Night Watch", desc:"Walk the east wall with the patrol robot, and get Luna's fob back from the mall. The Police skin is the patrol robot's.", tier:"silver", reward:"police",
+  { id:"night-watch", name:"Night Watch", desc:"Sit Ray's night shift at the Vista Ridge Security Post. The Police skin is the patrol robot's.", tier:"silver", reward:"police",
     progress:(h,t,missions)=>({current: (missions && missions.has("night-watch")) ? 1 : 0, target:1}) },
-  { id:"night-watch-sheriff", name:"Night Watch: Sheriff", desc:"The same night's round, and the Sheriff skin for the patrol robot.", tier:"silver", reward:"sheriff",
+  { id:"night-watch-sheriff", name:"Night Watch: Sheriff", desc:"The same night's shift, and the Sheriff skin for the patrol robot.", tier:"silver", reward:"sheriff",
     progress:(h,t,missions)=>({current: (missions && missions.has("night-watch")) ? 1 : 0, target:1}) },
-  { id:"night-watch-security", name:"Night Watch: Security", desc:"The same night's round, and the Security skin for the patrol robot.", tier:"silver", reward:"security",
+  { id:"night-watch-security", name:"Night Watch: Security", desc:"The same night's shift, and the Security skin for the patrol robot.", tier:"silver", reward:"security",
     progress:(h,t,missions)=>({current: (missions && missions.has("night-watch")) ? 1 : 0, target:1}) },
   { id:"sunset-session", name:"Sunset Session", desc:"Bring the surf school's six foam boards down the sand in the cargo bot, and see the class paddle out at sundown.", tier:"silver", reward:"board-shorts",
     progress:(h,t,missions)=>({current: (missions && missions.has("sunset-session")) ? 1 : 0, target:1}) },

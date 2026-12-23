@@ -198,11 +198,10 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
                       kwBibMigrate) and the Pit Crew trophy, whose claim
                       grants the Racing Stripe skin
        night-watch    Night Watch at the Vista Ridge Security Post, after
-                      dark (after goth-uniform): the east wall walked in the
-                      post's patrol robot (lent, kept: FLEET unlock
-                      'patrolbot'), Luna's fob from the mall's lost property,
-                      $40 once (GIFT_TIP_IDS 'nightwatch') and her spare gate
-                      fob (a key item, rebuilt from this record: nwFobMigrate)
+                      dark: Ray's night shift sat at the console, the
+                      patrol robot kept (FLEET unlock 'patrolbot'), $40 once
+                      (GIFT_TIP_IDS 'nightwatch') and the spare gate fob (a
+                      key item, rebuilt from this record: nwFobMigrate)
        sunset-salute  Sunset Salute (at dusk, the Veterans Memorial): Walt's
                       challenge coin (a key item, rebuilt from this record:
                       ssCoinMigrate) and the autonomous shuttle (FLEET unlock)
