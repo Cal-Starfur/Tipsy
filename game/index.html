@@ -53496,57 +53496,139 @@ walkinLife(MNG_IN.name, { keep: [[142, 298, 0, 140], [0, 172, 140, 560]], looks:
    the frame is theirs (ACC_IN) with the A-frame's own front (lab b -70, the deck out to -22): the mass a 52..408 x b -522..-70, its door a 230, its
    garage lab a -175..0, WEST of the house (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the
    street). Its way in: the front door, standing open (a hole onto the room, W11), taken in once he is in the doorway (glass < 0: W32); open all hours (late).
-   A FRONT ON THE FAR SIDE (as the Alvarezes'): the door in the room's tall NORTH wall -- the A-frame's gable seen from inside, its rafters rising from the
-   knee walls, the glazed apex between them -- the garage's big door in its own tall north wall, whole from inside; the near walls low. SIDE BY SIDE (H5):
-   the garage a 0..480 x b 0..860 on the west (its walls to a 510); the A-frame a 730..1536 (its west wall 700..730) the room's WHOLE depth -- never the
-   house behind the garage: the spans across the front, garage -30..510 and house floor 730..1536, do not overlap; the yard open between them and behind
-   (south of) the garage; the hall of half walls across it.
-   BIGGER INSIDE THAN OUT (W31, H2): to the block's edge, 60 in from its east, west and south lines, never onto the pavement: lab a -765.8..415.8 x b
-   -1227.7..-93.1 -- 1536 x 1475 in the world, over the row's other house (Bridgetown Chattel House), both Street Garages and the south row's Ubud Bali
-   Villa and its Street Double Garage (ghosted, by whatever names their walk-ins give them). Room frame (a east, b south):
-     a 0..480, b 0..860      THE GARAGE, Taylor's sand-sculpting studio: their jeep nose in; a worktable of carving tools and a castle maquette on its
-                             banding wheel, a tub of damp sand, a stack of bottomless forms, buckets, a pegboard of loop tools
-     a 510..700, b 380..500  THE HALL of half walls, the garage's side door to the house's
-     the rest of a 0..700    THE YARD, open, of beach sand and dune grass: Taylor's sea turtle carved in sand, a sandcastle of stacked tiers, a
-                             striped beach umbrella over two low beach chairs, the hose bib
-     a 730..1536             THE A-FRAME: b 0..330 the front room (Quinn's sleeping loft over the bodyboards and a shelf of shells, Sage's vibraphone
-                             before it; Avery's daybed under the east window); a half wall; b 344..940 the living room (a red cone fireplace on its
-                             hearth, a linen sofa facing it, a fish-crate table, a sheepskin) and Avery's macrame frame; a half wall;
-                             b 954..1475 the kitchen against it, a turquoise plank table with benches, Sage and Taylor's bed
-   the door's lane (a 1244..1344) clear from the door to the back wall */
-const WAF_WING = { GA1: 480, GB1: 860, GW: 30, GDR: [380, 500], HA0: 700, PB: [[330, 344], [940, 954]], PG: [1244, 1344] };
-const WAF_IN = { name: 'Bauer House Interior', x0: 3460000, y0: 400000, A0: -765.8, A1: 415.8, B0: -1227.7, B1: -70 - 30/1.3, DOOR: 230, H: 250, LH: 78,
-  DZ: 184, D: 1475, dog: 465519005 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; dog: the household's, householdOf's seed)
+   HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"; Mensah House the exemplar): the A-frame and its
+   garage are two rooms, each the size it had in the one room before (W31) -- no yard, no hall between (the yard is the street's: its pieces moved out
+   first, HOUSE_YARD's 'Bauer House'). Every door is its street door (house recipe H5; houseApartDoor):
+     THE A-FRAME ('Bauer House Interior', WAF_IN): 806 x 1475 (the old room's a 730..1536, WAF_OX), lab a -204.3..415.8 x b -1227.7..-93.1 -- the street's
+       mass is 356 x 452 lab (463 x 588); it runs back into the block, over its own garage's lot (ghosted) and the row behind, never toward the street.
+       The front door in its tall NORTH wall (the A's gable from inside), on the street's; the side door in its west wall at b 380..500, where the hall
+       met it -- the A-frame's west face, which the camera never sees, so it is not drawn on the street: a walk-through, taken in at a 52, b -258;
+       the back door in the kitchen's south wall at a 564.5 (the door's lane's end) -- the street's rearDoor on the A's south face (a 230, b -522),
+       a half door from inside. Its lane (a 514..614) clear from the front door to the back.
+     THE GARAGE ('Bauer Garage Interior', WAG_IN): 480 x 860, Taylor's sand-sculpting studio and the jeep -- the Street Garage is 155 x 230 lab; the room
+       centred on its big door (a 28..147, 154.7 across: a 162.65..317.35 inside), in its tall north wall, whole, rolled up; the side door in its east
+       wall at b 380..500, the street garage's east face at b -258 (drawn shut there, a teal pair, solid, clear of its window), across the yard from
+       the A-frame's. */
+/* THE BAUERS' YARD, ON THE STREET (HOUSE APART, house recipe H1's order: Sir, 2026-12-23, "the step is to convert the art to the exterior yard first
+   then to do away with the interior yard"): every piece their room's yard had, moved out to the street yard kit -- the house yard kit's kinds
+   (HOUSE_YARD_KIND takes these, HOUSE_YARD's 'Bauer House' line places them), each drawn here once, in world units about its own middle, as the
+   room drew it: Taylor's sea turtle carved in sand (its head to the eye), the sandcastle of stacked tiers, the two low beach chairs and the striped
+   umbrella over them, the hose bib on the garage's back wall with its hose coiled under it. W37: back to front, only the faces the eye sees */
+function wafYardPiece(Y, k, a, b, o){
+  const { P, poly, F, box, cyl, ball, tube, shade } = Y; o = o || {};
+  const sand = '#e0cc9c', sandL = '#ecdcb2', sandD = '#c4ae7e', sandDD = '#a48e60', white = '#f4efe4', coral = '#e46a5a', chromeD = '#868c92', chrome = '#c4c8cc';
+  const oval = (ca, cb, z, ra, rb, fill, stroke, lw) => { const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(ca + ra*Math.cos(t), cb + rb*Math.sin(t), z)); } poly(q, fill, stroke || null, stroke ? (lw || 0.8) : 0); };
+  const dot = (ca, cb, z, r, fill) => { const q = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; q.push(P(ca + r*Math.cos(t), cb, z + r*Math.sin(t))); } poly(q, fill, null, 0); };   // (a disc on a south face)
+  if(k === 'turtle'){   // (the mound, the front flippers, the domed shell in stacked courses with its plates cut in, the rear flippers, the head; a spray bottle and a palette knife)
+    oval(a, b, 0.8, 128, 104, sandD);
+    for(const s of [-1, 1]) poly([P(a + s*50, b - 60, 6), P(a + s*96, b - 88, 6), P(a + s*104, b - 72, 6), P(a + s*70, b - 40, 8)], sandD, sandDD, 0.8);
+    for(let i = 0; i < 6; i++){ const z = i*7, ra = 92 - i*i*2.2, rb = 72 - i*i*1.7; oval(a, b - 10 + i*1.2, z, ra, rb, i % 2 ? sand : sandL, sandD, 0.6); }
+    for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; poly([P(a + 22*Math.cos(t), b - 8 + 17*Math.sin(t), 38.4), P(a + 52*Math.cos(t + 0.3), b - 8 + 40*Math.sin(t + 0.3), 30), P(a + 52*Math.cos(t - 0.3), b - 8 + 40*Math.sin(t - 0.3), 30)], null, sandDD, 0.8); }
+    oval(a, b - 8, 38.6, 22, 17, null, sandDD, 0.8);
+    for(const s of [-1, 1]) poly([P(a + s*60, b + 36, 12), P(a + s*128, b + 50, 8), P(a + s*132, b + 66, 6), P(a + s*70, b + 60, 10)], sandL, sandDD, 0.8);
+    oval(a, b + 76, 8, 22, 18, sandD); ball(a, b + 78, 18, 18, sandL); for(const s of [-1, 1]) dot(a + s*8, b + 95, 22, 2.4, sandDD);
+    poly([P(a - 10, b + 95, 14), P(a + 10, b + 95, 14), P(a, b + 96, 11)], null, sandDD, 0.8);
+    box(a + 120, a + 130, b + 80, b + 90, 0, 20, '#4ab0e0', '#3a90c0', '#2e78a0'); box(a + 122, a + 128, b + 82, b + 88, 20, 26, white, '#e0e0e0', '#c8c8c8');
+    tube(a - 116, b + 90, 1, a - 92, b + 98, 1, 1.2, chromeD);
+    return; }
+  if(k === 'sandcastle'){   // (its three courses, the crenels round each on the faces the eye sees, a spiral ramp cut down it, a paper flag on top)
+    box(a - 50, a + 50, b - 50, b + 50, 0, 30, sandL, sand, sandD); for(let x = a - 46; x < a + 46; x += 12) box(x, x + 6, b + 44, b + 50, 30, 36, sandL, sand, sandD);
+    for(let y = b - 46; y < b + 46; y += 12) box(a + 44, a + 50, y, y + 6, 30, 36, sandL, sand, sandD);
+    box(a - 33, a + 33, b - 33, b + 33, 30, 58, sandL, sand, sandD); for(let x = a - 29; x < a + 29; x += 12) box(x, x + 6, b + 27, b + 33, 58, 64, sandL, sand, sandD);
+    for(let y = b - 29; y < b + 29; y += 12) box(a + 27, a + 33, y, y + 6, 58, 64, sandL, sand, sandD);
+    cyl(a, b, 58, 92, 18, sand, sandL); for(let i = 0; i < 6; i++){ const t = i/6*Math.PI*2; box(a + 17*Math.cos(t) - 3, a + 17*Math.cos(t) + 3, b + 17*Math.sin(t) - 3, b + 17*Math.sin(t) + 3, 92, 98, sandL, sand, sandD); }
+    F(a - 25, a + 5, 6, 10, sandD, null, 0, b + 50.2); F(a - 5, a + 25, 14, 18, sandD, null, 0, b + 50.2); F(a - 15, a + 15, 36, 40, sandD, null, 0, b + 33.2);
+    dot(a, b + 18.2, 70, 6, sandDD);
+    tube(a, b, 98, a, b, 120, 0.5, '#8a6a42'); poly([P(a, b, 120), P(a + 17, b, 116), P(a, b, 111)], coral, null, 0);
+    return; }
+  if(k === 'beachchair'){   // (a low beach chair facing south: its frame, the striped seat sloping back, the foot of the seat; o.col its stripe)
+    const col = o.col || coral;
+    for(const s of [-1, 1]) tube(a + s*24, b - 18, 40, a + s*24, b + 20, 0, 1, chromeD);
+    for(const s of [-1, 1]) tube(a + s*24, b - 18, 0, a + s*24, b + 20, 20, 1, chromeD);
+    poly([P(a - 22, b - 16, 38), P(a + 22, b - 16, 38), P(a + 22, b + 4, 12), P(a - 22, b + 4, 12)], col, shade(col, .7), 0.8);
+    for(let x = a - 18; x < a + 20; x += 10) poly([P(x, b - 16, 38), P(x + 4, b - 16, 38), P(x + 4, b + 4, 12), P(x, b + 4, 12)], white, null, 0);
+    poly([P(a - 22, b + 4, 12), P(a + 22, b + 4, 12), P(a + 22, b + 18, 18), P(a - 22, b + 18, 18)], shade(col, .9), shade(col, .7), 0.8);
+    return; }
+  if(k === 'umbrella'){   // (the striped beach umbrella: its pole, the canopy's ten panels, the finial)
+    tube(a, b, 0, a, b, 156, 1.6, white);
+    for(let i = 0; i < 10; i++){ const t0 = i/10*Math.PI*2, t1 = (i + 1)/10*Math.PI*2; poly([P(a, b, 168), P(a + 74*Math.cos(t0), b + 62*Math.sin(t0), 138), P(a + 74*Math.cos(t1), b + 62*Math.sin(t1), 138)], i % 2 ? white : coral, shade(i % 2 ? white : coral, .8), 0.6); }
+    ball(a, b, 169, 2.4, white);
+    return; }
+  if(k === 'hosebib'){   // (the bib on the garage's back face at (a, b), the green hose coiled on the ground under it)
+    F(a - 4, a + 4, 26, 34, chromeD, null, 0, b + 0.2); tube(a, b + 1, 30, a, b + 6, 26, 1.4, chrome);
+    for(let i = 0; i < 4; i++) oval(a, b + 32, 1 + i*2, 22 - i*2, 14 - i*1.4, null, '#3a8a3a', 2.4); tube(a, b + 6, 26, a - 4, b + 20, 6, 1.4, '#3a8a3a');
+    return; }
+}
+const WAF_YARD_KIND = {
+  turtle: { h: 46, solid: [[-120, 120, -96, 92]], parts: [{ key: [0, 0], draw: Y => wafYardPiece(Y, 'turtle', 0, 0) }] },
+  sandcastle: { h: 120, solid: [[-50, 50, -50, 50]], parts: [{ key: [0, 0], draw: Y => wafYardPiece(Y, 'sandcastle', 0, 0) }] },
+  beachchair: { h: 40, solid: [[-26, 26, -20, 20]], parts: [{ key: [0, 0], draw: (Y, o) => wafYardPiece(Y, 'beachchair', 0, 0, { col: o.col }) }] },
+  umbrella: { h: 170, solid: [[0, 0, 6]], parts: [{ key: [0, 0], draw: Y => wafYardPiece(Y, 'umbrella', 0, 0) }] },
+  hosebib: { h: 34, solid: [], foot: [[-24, 24, 0, 48]], parts: [{ key: [0, 30], draw: Y => wafYardPiece(Y, 'hosebib', 0, 0) }] }
+};
+const WAF_WING = { GA1: 480, GB1: 860, GW: 30, GDR: [380, 500], HA0: 700, PB: [[330, 344], [940, 954]], PG: [1244, 1344] };   // (the old room's frame: the house's pieces stand in it, moved 730 west -- WAF_OX)
+/* HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"; house recipe H2, H5, H6; Mensah House the
+   exemplar): the street shows the A-frame and its Street Garage apart (the garage's east face at lab a -10, the A-frame's west at 52: 81 of yard
+   between) -- so two rooms. The house's room is the A-frame alone at the size it had in the old room, a 730..1536 x b 0..1475 there (806 x 1475;
+   WAF_OX) -- no yard, no hall, no garage -- grown back into the block and west over its garage's lot (W31), its front and front door the street's.
+   Every door it has is a street door: the front (on its line), the side door in its west wall where the hall met it (b 380..500: the A-frame's west
+   face, lab a 52 b -258, across the yard gap from the garage's -- a face turned from the eye, walked through and not drawn) and the back door in the
+   kitchen's south wall at the door's lane's end (the street's rearDoor, lab a 230 on its back face). The side and back doors stand elsewhere in the
+   bigger room than on the street, so each is MAPPED (houseApartDoor) */
+const WAF_OX = 730;
+const WAF_IN = { name: 'Bauer House Interior', x0: 3460000, y0: 400000, A0: -765.8 + WAF_OX/1.3, A1: 415.8, B0: -1227.7, B1: -70 - 30/1.3, DOOR: 230, BACK: 230, BACKAT: 564.5, H: 250, LH: 78,
+  DZ: 184, W: 806, D: 1475, SIDE: [380, 500], dog: 465519005 };   // (DZ: the front door's height, HOUSE_DOOR_OPEN's; dog: the household's, householdOf's seed)
 const WAF_PLAN = walkinDefine({ name: WAF_IN.name, from: 'Bauer House', x0: WAF_IN.x0, y0: WAF_IN.y0,
   lab: [WAF_IN.A0, WAF_IN.A1, WAF_IN.B0, WAF_IN.B1],
-  body: [[52, 408, -522, -70], [-165, -10, -300, -70]],                        // (the A-frame, and its garage: each its own clip from the street, walkinBodyClips)
+  body: [[52, 408, -522, -70]],                                                // (the A-frame: its clip from the street, walkinBodyClips)
   door: { a: WAF_IN.DOOR, b: -70, half: 46, side: 'n', top: WAF_IN.DZ }, H: WAF_IN.H, LH: WAF_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[WAF_IN.DOOR - 35.4, -70], [WAF_IN.DOOR + 35.4, -70]], z: [0, 94] }] });
-/* (it hides the A-frame and its garage; it displaces what it covers, W31 -- by their kit names, and the walk-in entries the table makes of them (the
-   Bridgetown Chattel House beside it is being given one too); its dim to the walls that stand: the house's north wall from its west wall, the garage's
-   north and west walls, nothing over the yard; one knock-down and Sage sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Bauer House', 'Bauer Garage'], displace: true,
-  n0: WAF_WING.HA0, w0: WAF_IN.D, tall: [[-30, WAF_WING.GA1 + WAF_WING.GW, -30, 0], [-30, 0, -30, WAF_WING.GB1 + WAF_WING.GW]],
-  ghosts: ['Bridgetown Chattel House', 'Street Garage', 'Ubud Bali Villa', 'Street Double Garage'].concat(...HOUSE_WALKINS.filter(w => (w.site === '1,5/0' || w.site === '1,5/2') && w.name !== 'Bauer House').map(w => [w.name, w.garage].filter(Boolean))),
-  ban: true, banBy: ['sage', 'taylor'], banSay: { who: 'Sage', say: "Whoa, not in the house. Out you go." } });
-/* ITS PEOPLE: the Bauers at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Sage at the vibraphone and the stove;
-   Taylor round the studio (the worktable, the sand tub) and out to the turtle in the yard; Quinn at the bodyboards, the fire and the table; Avery at the
-   macrame frame and the daybed; the dog lies on the sheepskin by the fire */
+/* (it hides the A-frame; it displaces what it covers, W31 -- its own garage's lot now, and its neighbours by their kit names or HOUSE_WALKINS names;
+   one knock-down and Sage sees him out, W34) */
+const WAF_GHOSTS = ['Bridgetown Chattel House', 'Street Garage', 'Ubud Bali Villa', 'Street Double Garage']
+  .concat(...HOUSE_WALKINS.filter(w => (w.site === '1,5/0' || w.site === '1,5/2') && w.name !== 'Bauer House').map(w => [w.name, w.garage].filter(Boolean)));
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Bauer House'], displace: true,
+  ghosts: WAF_GHOSTS.concat(['Bauer Garage']),
+  houseApart: { garage: 'Bauer Garage Interior' },
+  apart: [{ id: 'side', side: 'w', at: 440, half: 60, street: { from: 'Bauer House', a: 52, b: -258, face: 'w', half: 32*1.3 } },
+          { id: 'back', side: 's', at: WAF_IN.BACKAT, half: 41.6, street: { from: 'Bauer House', a: WAF_IN.BACK, b: -522, face: 's', half: 32*1.3 } }],
+  ban: true, banBy: ['sage', 'quinn'], banSay: { who: 'Sage', say: "Whoa, not in the house. Out you go." } });
+/* THE BAUERS' GARAGE, A ROOM OF ITS OWN (HOUSE APART): Taylor's sand-sculpting studio at the size it had in the house's room (480 x 860), centred on
+   the Street Garage's big door (lab a 28..147, its middle a 87.6: x 4805.75) and run back into the block (W31); its big door the street's (154.7
+   across, rolled up), its side door in its east wall (b 380..500) mapped to the street garage's east face (lab a 165, b -258: clear of its window,
+   drawn shut there) across the yard gap from the A-frame's. It keeps the home's lock (houseOf) */
+const WAG_IN = { name: 'Bauer Garage Interior', x0: 3474000, y0: 400000, A0: (4805.75 - 240 - 4692)/1.3, A1: (4805.75 + 240 - 4692)/1.3, B0: -70 - 30/1.3 - 860/1.3, B1: -70 - 30/1.3,
+  DOOR: 87.6, H: 220, LH: 78, DZ: 164, SZ: 176, SIDE: [380, 500], W: 480, D: 860 };
+const WAG_PLAN = walkinDefine({ name: WAG_IN.name, from: 'Bauer Garage', x0: WAG_IN.x0, y0: WAG_IN.y0,
+  lab: [WAG_IN.A0, WAG_IN.A1, WAG_IN.B0, WAG_IN.B1],
+  body: [[10, 165, -300, -70]],
+  door: { a: WAG_IN.DOOR, b: -70, half: 77.35, side: 'n', top: WAG_IN.DZ }, H: WAG_IN.H, LH: WAG_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[28, -70], [147, -70]], z: [0, 84] }] });
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Bauer Garage'], displace: true, houseOf: WAF_IN.name, place: "The Bauers' garage",
+  ghosts: WAF_GHOSTS.concat(['Bauer House']),
+  apart: [{ id: 'side', side: 'e', at: 440, half: 60, street: { from: 'Bauer Garage', a: 165, b: -258, face: 'e', half: 32*1.3, draw: { hw: 32, h: 80, leaf: '#2f6f7a', trim: '#efe6d6' } } }],
+  ban: true, banBy: ['taylor'], banSay: { who: 'Taylor', say: "Careful, that's wet sand! Out you go." } });
+/* ITS PEOPLE: the Bauers at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them) -- indoors, none in the yard: Sage at the
+   vibraphone and the stove; Quinn at the bodyboards, the fire and the table; Avery at the macrame frame and the daybed; Taylor in the garage room at the
+   worktable, the sand tub and the forms; the dog lies on the sheepskin by the fire */
 const WAF_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(WAF_IN.name, [
   { id: 'sage', name: 'Sage', role: 'resident (the vibraphone, cooking)', seed: 690885534, keys: true, lookFn: WAF_LOOK(690885534),
-    posts: [[880, 296, -Math.PI/2, 8000, true], [1000, 1040, -Math.PI/2, 7000, true]],
-    life: 'patrol', route: [[880, 296, -Math.PI/2, 7000], [1000, 1040, -Math.PI/2, 6000], [1120, 1040, -Math.PI/2, 4000]] },
+    posts: [[150, 296, -Math.PI/2, 8000, true], [270, 1040, -Math.PI/2, 7000, true]],
+    life: 'patrol', route: [[150, 296, -Math.PI/2, 7000], [270, 1040, -Math.PI/2, 6000], [390, 1040, -Math.PI/2, 4000]] },
+  { id: 'quinn', name: 'Quinn', role: 'resident (the surfer, the bodyboards)', seed: 496750772, lookFn: WAF_LOOK(496750772),
+    posts: [[710, 440, -Math.PI/2, 8000, true], [270, 860, -Math.PI/2, 6000, true]],
+    life: 'patrol', route: [[710, 440, -Math.PI/2, 6000], [270, 860, -Math.PI/2, 5000], [450, 1300, -Math.PI/2, 4000]] },
+  { id: 'avery', name: 'Avery', role: 'resident (knotting macrame)', seed: 2856010203, lookFn: WAF_LOOK(2856010203),
+    posts: [[720, 790, -Math.PI/2, 9000, true], [710, 200, -Math.PI/2, 6000, true]] },
+]);
+walkinStaff(WAG_IN.name, [
   { id: 'taylor', name: 'Taylor', role: 'resident (sculpting sand in the garage)', seed: 2675056632, lookFn: WAF_LOOK(2675056632),
     posts: [[96, 500, Math.PI, 8000, true]],
-    life: 'patrol', route: [[96, 500, Math.PI, 7000], [205, 755, Math.PI, 5000], [600, 640, Math.PI/2, 3000], [320, 1300, -Math.PI/2, 7000], [485, 1150, Math.PI, 4000]] },
-  { id: 'quinn', name: 'Quinn', role: 'resident (the surfer, the bodyboards)', seed: 496750772, lookFn: WAF_LOOK(496750772),
-    posts: [[1440, 440, -Math.PI/2, 8000, true], [1000, 860, -Math.PI/2, 6000, true]],
-    life: 'patrol', route: [[1440, 440, -Math.PI/2, 6000], [1000, 860, -Math.PI/2, 5000], [1180, 1300, -Math.PI/2, 4000]] },
-  { id: 'avery', name: 'Avery', role: 'resident (knotting macrame)', seed: 2856010203, lookFn: WAF_LOOK(2856010203),
-    posts: [[1450, 790, -Math.PI/2, 9000, true], [1440, 200, -Math.PI/2, 6000, true]] },
+    life: 'patrol', route: [[96, 500, Math.PI, 7000], [205, 755, Math.PI, 5000], [400, 620, 0, 3000]] },
 ]);
-walkinLife(WAF_IN.name, { keep: [[1244, 1344, 0, 1475], [730, 1244, 380, 500]], looks: [] });
+walkinLife(WAF_IN.name, { keep: [[514, 614, 0, 1475], [0, 514, 380, 500]], looks: [] });
+walkinLife(WAG_IN.name, { keep: [[162, 318, 0, 110], [380, 480, 380, 500]], looks: [] });
 /* -- slot wih-lanai-row-2-5-2-0 -- */
 /* ==================== THE NIELSENS' PLANTATION HOUSE, WALK-IN (wih-lanai-row-2-5-2-0, by the house recipe; the room: the LIB entry 'Nielsen House Interior') ====================
    Kauai Plantation Cottage on Lanai Row's block 2,5 (site 2,5/2: the east house of its pair, its Street Garage just west of it, then the Lanai Tiki
@@ -116444,32 +116526,39 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-lanai-row-1-5-0-1 -- */
 {
-  /* ==================== INSIDE THE BAUERS' A-FRAME (WAF_IN, WAF_PLAN, WAF_WING: the walk-in kit, the house recipe; wih-lanai-row-1-5-0-1) ====================
-     Sandpiper A-Frame, Lanai Row 1,5's north row: the Bauers' beach house, bigger inside than out (W31), 1536 x 1475 to the block's edge. Its front faces
-     north (away from the camera), so the wing is laid as the Alvarezes' on 4,4 (this unit's twin): the garage a 0..480 x b 0..860, its big door in its tall
-     north wall, its back and east walls low; the yard beside it and behind it; the hall of half walls; the A-frame from a 700, side by side with the garage,
-     the room's whole depth -- its front room, its living room and its kitchen and bed split by half walls, their doorways on the door's lane. Coastal, a
+  /* ==================== INSIDE THE BAUERS' A-FRAME (WAF_IN, WAF_PLAN, WAF_WING, WAF_OX: the walk-in kit, the house recipe; wih-lanai-row-1-5-0-1) ====================
+     HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"; "i didnt want you to shrink the house or the
+     garage interior"; Mensah House the exemplar): the A-frame alone at the size it had, 806 x 1475 -- no yard, no hall, no garage in it (the garage is a
+     room of its own, 'Bauer Garage Interior'; the yard is the street's, its pieces moved out to the street yard kit first: HOUSE_YARD's 'Bauer House').
+     Its pieces stand where they stood in the old room's frame (a 730..1536 there: WAF_OX), drawn in it and moved 730 west whole (roomMove; its floor and
+     its gable under AOFF). Three doors, each its street door (house recipe H5): the front (the street's, on its line), the side door in its west wall
+     where the hall met it (b 380..500: the A-frame's west face, across the yard from the garage's side door; a far wall's door, its two teal leaves
+     swung in, solid) and the back door in the kitchen's south wall at the door's lane's end (the street's rearDoor; a half door from inside). The west
+     wall stands full height now: the roof's planked underside over its knee wall, its rafters, as the gable's.
+     (as built before, kept:) Sandpiper A-Frame, Lanai Row 1,5's north row: the Bauers' beach house -- its front room, its living room and its kitchen
+     and bed split by half walls, their doorways on the door's lane. Coastal, a
      cabin by the surf: whitewashed pine boards, the north wall the A's gable seen from inside (two great rafters rising from the knee walls, the roof's
      planked underside outside them, the glazed apex between them over the door, the two low front windows onto the deck); Quinn's sleeping loft over
      the front room's west end on its posts, a rope rail, a ship's ladder up to it, a mattress under a striped blanket, the bodyboards leaning under it and
      a shelf of shells (conch, starfish, sand dollars); Sage's vibraphone; Avery's daybed under the east window;
      a red cone fireplace on a slate hearth, a basket of driftwood logs, a sheepskin, a slate-blue sofa facing the fire, a fish-crate table, a rope
      chair, a tripod lamp; the bodyboard rack, a backgammon table, Avery's macrame frame half knotted; the kitchen against the half wall (teal doors under a butcher-block
-     top, a sink, a range, the fridge), a turquoise plank table with benches, a jute rug; Sage and Taylor's bed under a blue striped coverlet, a sea chest;
-     the garage Taylor's sand-sculpting studio; the yard beach sand and dune grass. W37 in every piece: back to front, only the faces the eye sees. */
+     top, a sink, a range, the fridge), a turquoise plank table with benches, a jute rug; Sage and Taylor's bed under a blue striped coverlet, a sea chest.
+     W37 in every piece: back to front, only the faces the eye sees. */
   name:'Bauer House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
-  ww: 1536, dd: 1475,
-  head:'Inside the Bauers\' A-frame: a sleeping loft up a ship\'s ladder, a vibraphone, a red cone fireplace, a macrame frame; a sand-sculpting studio in the garage and a sea turtle carved in sand in the yard',
-  tags:['interior','pocket','house','a-frame','beach','loft','vibraphone','cone fireplace','macrame','bodyboard','shells','sand sculpture','sandcastle','beach umbrella','garage'],
-  desc:'The Bauers\' Sandpiper A-frame on Lanai Row\'s 1,5: whitewashed pine boards; the north wall the A\'s gable seen from inside -- two great timber rafters rising from the knee walls to the glazed apex over the open teal door, the roof\'s planked underside outside them, the two low front windows onto the deck and its rail; Quinn\'s sleeping loft over the front room\'s west end (a pine deck on posts, a rope rail, a ship\'s ladder up to it, a mattress under a striped blanket, a stack of paperbacks, a hurricane lantern), three bodyboards leaning under it and a shelf of shells (a conch, starfish, sand dollars, a whelk), swim fins and a surf-contest poster on the boards; Sage\'s vibraphone (its aluminium bars in two rows over gold resonator tubes, a red damper bar, the pedal, two blue-headed mallets); Avery\'s daybed under the east window, striped bolsters and a coil of cord; a red cone fireplace on a slate hearth, its black flue up the wall, a basket of driftwood logs, a sheepskin, a slate-blue linen sofa facing the fire with coral and teal cushions, a coffee table of two old fish crates under glass with a hurricane candle and a conch, a rope chair on a teak frame, a tripod lamp; a rack of bodyboards and fins against the half wall; a low backgammon table between two floor cushions, a game on; Avery\'s macrame frame, a hanging half knotted in diamonds, a plant hanger finished with its pot; the kitchen against the half wall (teal doors under a butcher-block top, a farmhouse sink, a white range, a bowl of limes, the fridge), a turquoise plank table with two benches, a jug of lemonade, a jute rug; Sage and Taylor\'s bed under a blue striped coverlet, a whitewashed headboard, a nightstand, a sea chest with rope handles; a blue cooler and a picnic hamper, a beach wagon on balloon tyres loaded with rolled towels and an umbrella -- and across the yard of beach sand and dune grass (Taylor\'s sea turtle carved in sand, a sandcastle of stacked tiers with a paper flag, a striped beach umbrella over two low beach chairs, a coiled hose) the garage, Taylor\'s sand-sculpting studio: their jeep nose in, a worktable of loop tools and palette knives with a castle maquette on its banding wheel, a tub of damp sand with a shovel in it, a stack of bottomless plywood forms, buckets, a pegboard of carving tools and a photo of a prize sculpture on the block wall.',
+  ww: 806, dd: 1475,
+  head:'Inside the Bauers\' A-frame: a sleeping loft up a ship\'s ladder, a vibraphone, a red cone fireplace, a macrame frame; the side door to the yard',
+  tags:['interior','pocket','house','a-frame','beach','loft','vibraphone','cone fireplace','macrame','bodyboard','shells'],
+  desc:'The Bauers\' Sandpiper A-frame on Lanai Row\'s 1,5: whitewashed pine boards; the north wall the A\'s gable seen from inside -- two great timber rafters rising from the knee walls to the glazed apex over the open teal door, the roof\'s planked underside outside them, the two low front windows onto the deck and its rail; Quinn\'s sleeping loft over the front room\'s west end (a pine deck on posts, a rope rail, a ship\'s ladder up to it, a mattress under a striped blanket, a stack of paperbacks, a hurricane lantern), three bodyboards leaning under it and a shelf of shells (a conch, starfish, sand dollars, a whelk), swim fins and a surf-contest poster on the boards; Sage\'s vibraphone (its aluminium bars in two rows over gold resonator tubes, a red damper bar, the pedal, two blue-headed mallets); Avery\'s daybed under the east window, striped bolsters and a coil of cord; a red cone fireplace on a slate hearth, its black flue up the wall, a basket of driftwood logs, a sheepskin, a slate-blue linen sofa facing the fire with coral and teal cushions, a coffee table of two old fish crates under glass with a hurricane candle and a conch, a rope chair on a teak frame, a tripod lamp; a rack of bodyboards and fins against the half wall; a low backgammon table between two floor cushions, a game on; Avery\'s macrame frame, a hanging half knotted in diamonds, a plant hanger finished with its pot; the kitchen against the half wall (teal doors under a butcher-block top, a farmhouse sink, a white range, a bowl of limes, the fridge), a turquoise plank table with two benches, a jug of lemonade, a jute rug; Sage and Taylor\'s bed under a blue striped coverlet, a whitewashed headboard, a nightstand, a sea chest with rope handles; a blue cooler and a picnic hamper, a beach wagon on balloon tyres loaded with rolled towels and an umbrella; a side door in the west wall to the yard, a back door from the kitchen.',
   draw(p){
-    const hallOn = houseWingLinked('Bauer House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
     const pl = (typeof WAF_PLAN !== 'undefined' && WAF_PLAN) || null;
     if(pl) pl.view();
-    const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1475, H = pl ? pl.H : 250, LH = WAF_IN.LH, DZ = WAF_IN.DZ;
-    const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
-    const DA0 = door.at - door.half, DA1 = door.at + door.half;
-    const { GA1, GB1, GW, GDR, HA0, PB, PG } = WAF_WING, HW = HA0 + GW, GN1 = GA1 + GW;
+    /* (the pieces in the old room's frame, a 730 on: W the old frame's width, NW the room's own; door's DA0 / DA1, the side and back doors in the old frame too) */
+    const OX = WAF_OX, NW = pl && pl.W > 1 ? pl.W : WAF_IN.W, W = NW + OX, D = pl && pl.D > 1 ? pl.D : WAF_IN.D, H = pl ? pl.H : 250, LH = WAF_IN.LH, DZ = WAF_IN.DZ;
+    const door = (pl && pl.door) || { side: 'n', at: 564.5, half: 46 };
+    const DA0 = door.at + OX - door.half, DA1 = door.at + OX + door.half;
+    const { HA0, PB, PG } = WAF_WING, HW = HA0 + 30, SD = WAF_IN.SIDE, SZ = DZ, KA = WAF_IN.BACKAT, KD0 = KA - 32*1.3, KD1 = KA + 32*1.3;
+    const inOld = f => { const a0 = AOFF; AOFF = a0 - OX; try { f(); } finally { AOFF = a0; } };   // (drawn in the old frame, laid 730 west)
     /* (the A-frame's own livery as its row deals it, its second: brown timber, a dark roof, cream trim, a teal door, a coral board -- the Sandpiper's liv[1]) */
     const timber = '#9c7250', timberL = '#ae8460', timberD = '#7a5638', trim = '#efe6d6', trimD = '#cfc6b6', teal = '#2f6f7a', tealL = '#3f8a96', tealD = '#1f5560';
     const coral = '#e46a5a', coralD = '#b84a3c', pine = '#d0a46e', pineL = '#dcb47e', pineD = '#ae8450', pineDD = '#86623a', wash = '#e6dcc8', washD = '#cdbfa6';
@@ -116487,25 +116576,19 @@ function houseCanopy(fn){
     const conch = (ca, cb, z, s) => { for(let k = 0; k < 4; k++) ball(ca - k*2*s, cb, z + 3*s + k*2.6*s, (5 - k)*s, k % 2 ? '#e8d4b8' : '#dcc4a4');
       poly([P(ca + 1*s, cb + 2*s, z + 1*s), P(ca + 7*s, cb + 3*s, z + 4*s), P(ca + 5*s, cb + 3*s, z + 9*s), P(ca + 1*s, cb + 2*s, z + 7*s)], '#f0a8a0', '#c87a70', 0.5); };
 
-    /* ---- THE FLOOR: the A-frame's whitewashed pine boards laid front to back (their joints along b, staggered butts); the garage's concrete; the yard's
-       beach sand and tufts of dune grass; the hall's boards through both doorways; the threshold; the rugs (flat, laid as the floor's) ---- */
-    T(0, W, 0, D, 0, wash);
+    /* ---- THE FLOOR: the A-frame's whitewashed pine boards laid front to back (their joints along b, staggered butts); the threshold; the side and back
+       doors' sills; the rugs (flat, laid as the floor's) ---- */
+    inOld(() => {
+    T(HW, W, 0, D, 0, wash);
     for(let a = HW + 22; a < W; a += 22) T(a, a + 0.8, 0, D, 0.2, washD);
     for(let a = HW, j = 0; a < W; a += 22, j++) for(let b = (j % 6)*90 + 40; b < D; b += 540) T(a, Math.min(W, a + 22), b, b + 0.8, 0.22, washD);
-    T(0, GA1, 0, GB1, 0.5, '#a39f95'); for(const b of [290, 580]) T(0, GA1, b, b + 0.8, 0.6, '#8b877e');
-    for(const [a, b, r] of [[96, 760, 44], [150, 620, 26], [420, 790, 30], [60, 470, 18]]) plateCircle(a, b, 0.7, r, '#c8b48a', null, 0);   // (sand tracked over the concrete)
-    T(0, HA0, GB1 + GW, D, 0.5, sand); T(GN1, HA0, 0, GB1 + GW, 0.5, sand);
-    for(let i = 0; i < 70; i++) T(10 + (i*53 % 680), 12 + (i*53 % 680), GB1 + 40 + (i*37 % 540), GB1 + 42 + (i*37 % 540), 0.55, sandD);
-    for(const [a0, a1, b0, b1] of [[530, 690, 60, 150], [20, 110, 1380, 1460], [440, 600, 1390, 1460], [560, 690, 880, 960], [600, 690, 1200, 1300], [20, 90, 1150, 1220]]){
-      T(a0, a1, b0, b1, 0.6, grass); for(let a = a0 + 6; a < a1 - 4; a += 9) tube(a, (b0 + b1)/2 + ((a*7) % 11) - 5, 0.6, a + 3, (b0 + b1)/2 + ((a*7) % 11) - 7, 9, 0.6, grassD); }
-    if(hallOn){ T(GA1 - 2, HW + 2, GDR[0], GDR[1], 0.7, wash); } else { T(GA1 - 2, GA1 + GW + 2, GDR[0], GDR[1], 0.7, wash); T(HW - GW - 2, HW + 2, GDR[0], GDR[1], 0.7, wash); }   // (apart: a sill through each side door, the yard between)
-    if(hallOn){ for(let a = GA1 + 14; a < HA0; a += 14) T(a, a + 0.8, GDR[0], GDR[1], 0.75, washD); }
-    T(DA0, DA1, -3, 3, 0.7, pineD);
+    T(DA0, DA1, -3, 3, 0.7, pineD); T(HW - 30, HW + 2, SD[0], SD[1], 0.7, wash); T(KD0 + OX, KD1 + OX, D - 3, D + 30, 0.7, pineD);
     /* (the sheepskin before the fire; a jute rug under the table; a blue-and-white flatweave by the bed; a striped mat by the daybed) */
     { const q = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2, r = 1 + 0.12*Math.sin(k*2.3); q.push(P(880 + 56*r*Math.cos(t), 610 + 44*r*Math.sin(t), 0.4)); } poly(q, '#f6f2ea', '#ddd6c8', 1); }
     T(840, 1170, 1076, 1262, 0.4, '#c8b07e'); for(let b = 1084; b < 1258; b += 8) T(846, 1164, b, b + 3, 0.42, '#b89c68'); T(840, 1170, 1076, 1080, 0.44, '#a88c5a'); T(840, 1170, 1258, 1262, 0.44, '#a88c5a');
     T(1380, 1530, 1230, 1300, 0.4, white); for(let a = 1388; a < 1526; a += 16) T(a, a + 8, 1232, 1298, 0.42, '#3a6a9a');
     T(1380, 1520, 96, 150, 0.4, coral); for(let a = 1386; a < 1516; a += 12) T(a, a + 5, 98, 148, 0.42, white);
+    });
 
     /* ======== THE A-FRAME ======== */
     /* ---- THE FRONT ROOM (b 0..330) ---- */
@@ -116736,136 +116819,31 @@ function houseCanopy(fn){
       for(const a of [1420, 1506]) F(a, a + 4, 0, 44, '#c8a04a', null, 0, 1272.2); F(1460, 1470, 26, 38, '#c8a04a', null, 0, 1272.3);
       tube(1521, 1240, 22, 1521, 1258, 22, 1.4, '#c8b088'); } });
 
-    /* ======== THE YARD (beach sand and dune grass, open to the sky) ======== */
-    /* (TAYLOR'S SEA TURTLE carved in sand (a 200..440, b 1060..1260), its head to the eye: the mound, the rear flippers, the domed shell in stacked courses
-       with its plates cut in, the front flippers, the head; a spray bottle and a palette knife by it) */
-    items.push({ a: 320, b: 1262, z: 0, solids: [solid(210, 430, 1070, 1250, 46, 'sand turtle')], draw: () => {
-      oval(320, 1160, 0.8, 128, 104, sandD, null);
-      for(const s of [-1, 1]) poly([P(320 + s*50, 1100, 6), P(320 + s*96, 1072, 6), P(320 + s*104, 1088, 6), P(320 + s*70, 1120, 8)], sandD, sandDD, 0.8);
-      for(let k = 0; k < 6; k++){ const z = k*7, ra = 92 - k*k*2.2, rb = 72 - k*k*1.7; oval(320, 1150 + k*1.2, z, ra, rb, k % 2 ? sand : sandL, sandD, 0.6); }
-      for(let j = 0; j < 8; j++){ const t = j/8*Math.PI*2; poly([P(320 + 22*Math.cos(t), 1152 + 17*Math.sin(t), 38.4), P(320 + 52*Math.cos(t + 0.3), 1152 + 40*Math.sin(t + 0.3), 30), P(320 + 52*Math.cos(t - 0.3), 1152 + 40*Math.sin(t - 0.3), 30)], null, sandDD, 0.8); }
-      oval(320, 1152, 38.6, 22, 17, null, sandDD, 0.8);
-      for(const s of [-1, 1]) poly([P(320 + s*60, 1196, 12), P(320 + s*128, 1210, 8), P(320 + s*132, 1226, 6), P(320 + s*70, 1220, 10)], sandL, sandDD, 0.8);
-      oval(320, 1236, 8, 22, 18, sandD, null); ball(320, 1238, 18, 18, sandL); for(const s of [-1, 1]) faceCircle(320 + s*8, 1255, 22, 2.4, sandDD, null, 0);
-      poly([P(310, 1255, 14), P(330, 1255, 14), P(320, 1256, 11)], null, sandDD, 0.8);
-      box(440, 450, 1240, 1250, 0, 20, '#4ab0e0', '#3a90c0', '#2e78a0'); box(442, 448, 1242, 1248, 20, 26, white, '#e0e0e0', '#c8c8c8');
-      tube(204, 1250, 1, 228, 1258, 1, 1.2, chromeD); } });
-    /* (a sandcastle of stacked tiers out of the forms: its three courses, the crenels round each, a spiral ramp cut down it, a paper flag on top) */
-    items.push({ a: 595, b: 1112, z: 0, solids: [solid(545, 645, 1000, 1100, 110, 'sandcastle')], draw: () => {
-      box(545, 645, 1000, 1100, 0, 30, sandL, sand, sandD); for(let a = 549; a < 641; a += 12){ box(a, a + 6, 1094, 1100, 30, 36, sandL, sand, sandD); }
-      for(let b = 1004; b < 1096; b += 12) box(639, 645, b, b + 6, 30, 36, sandL, sand, sandD);
-      box(562, 628, 1017, 1083, 30, 58, sandL, sand, sandD); for(let a = 566; a < 624; a += 12) box(a, a + 6, 1077, 1083, 58, 64, sandL, sand, sandD);
-      for(let b = 1021; b < 1079; b += 12) box(622, 628, b, b + 6, 58, 64, sandL, sand, sandD);
-      cyl(595, 1050, 58, 92, 18, sand, sandL); for(let k = 0; k < 6; k++){ const t = k/6*Math.PI*2; box(595 + 17*Math.cos(t) - 3, 595 + 17*Math.cos(t) + 3, 1050 + 17*Math.sin(t) - 3, 1050 + 17*Math.sin(t) + 3, 92, 98, sandL, sand, sandD); }
-      F(570, 600, 6, 10, sandD, null, 0, 1100.2); F(590, 620, 14, 18, sandD, null, 0, 1100.2); F(580, 610, 36, 40, sandD, null, 0, 1083.2);
-      faceCircle(595, 1068.2, 70, 6, sandDD, null, 0);
-      tube(595, 1050, 98, 595, 1050, 120, 0.5, '#8a6a42'); poly([P(595, 1050, 120), P(612, 1050, 116), P(595, 1050, 111)], coral, null, 0); } });
-    /* (the striped beach umbrella over two low beach chairs: the chairs first, each its frame and striped seat, then the umbrella's pole and canopy over them) */
-    for(const [ca, col] of [[66, coral], [164, teal]]) items.push({ a: ca, b: 1086, z: 0, solids: [solid(ca - 26, ca + 26, 1040, 1084, 40, 'beach chair')], draw: () => {
-      for(const s of [-1, 1]) tube(ca + s*24, 1044, 40, ca + s*24, 1082, 0, 1, chromeD);
-      for(const s of [-1, 1]) tube(ca + s*24, 1044, 0, ca + s*24, 1082, 20, 1, chromeD);
-      poly([P(ca - 22, 1046, 38), P(ca + 22, 1046, 38), P(ca + 22, 1066, 12), P(ca - 22, 1066, 12)], col, shade(col, .7), 0.8);
-      for(let a = ca - 18; a < ca + 20; a += 10) poly([P(a, 1046, 38), P(a + 4, 1046, 38), P(a + 4, 1066, 12), P(a, 1066, 12)], white, null, 0);
-      poly([P(ca - 22, 1066, 12), P(ca + 22, 1066, 12), P(ca + 22, 1080, 18), P(ca - 22, 1080, 18)], shade(col, .9), shade(col, .7), 0.8); } });
-    items.push({ a: 115, b: 1100, z: 0, dk: 12, solids: [solid(110, 120, 1025, 1035, 160, 'umbrella')], draw: () => {
-      tube(115, 1030, 0, 115, 1030, 156, 1.6, white);
-      for(let k = 0; k < 10; k++){ const t0 = k/10*Math.PI*2, t1 = (k + 1)/10*Math.PI*2; poly([P(115, 1030, 168), P(115 + 74*Math.cos(t0), 1030 + 62*Math.sin(t0), 138), P(115 + 74*Math.cos(t1), 1030 + 62*Math.sin(t1), 138)], k % 2 ? white : coral, shade(k % 2 ? white : coral, .8), 0.6); }
-      ball(115, 1030, 169, 2.4, white); } });
-    /* (the hose bib on the garage's back wall, outside, a green hose coiled on the sand under it) */
-    items.push({ a: 300, b: 940, z: 0, draw: () => {
-      F(296, 304, 26, 34, chromeD, null, 0, GB1 + GW + 0.2); tube(300, GB1 + GW + 1, 30, 300, GB1 + GW + 6, 26, 1.4, chrome);
-      for(let k = 0; k < 4; k++) oval(300, 922, 1 + k*2, 22 - k*2, 14 - k*1.4, null, '#3a8a3a', 2.4); tube(300, GB1 + GW + 6, 26, 296, 910, 6, 1.4, '#3a8a3a'); } });
-
-    /* ======== THE GARAGE (Taylor's sand-sculpting studio) ======== */
-    /* ---- its own walls (as the Alvarezes'): the north wall full height (its block face, the big roll-up door shut in its opening a 80..400 -- whole, a far
-       wall's), the west wall full height (a pegboard of loop tools, a photo of a prize sculpture), each in runs keyed at their starts, their tops, their ends
-       seen; the low east wall either side of the side door and the low back wall; the house's west wall low (b 0..D), the hall's half walls ---- */
-    const GZ = 204, ftopG = '#d6d2c6', fsideG = '#b8b4a8';
-    const paintGN = () => {
-      F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
-      F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(74, 406, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(80, 400, 0, GZ, '#e8e2d2', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(80, 400, z - 1, z + 1, '#c8c0ae', null, 0, 0.4);
-      for(let a = 96; a < 390; a += 74) F(a, a + 58, GZ - 28, GZ - 10, '#a8c4cc', '#c8c0ae', 1, 0.45);
-      F(80, 400, 0, 5, '#3a3a3e', null, 0, 0.5); F(230, 250, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(70, 410, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(68, 74, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(406, 412, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
-      /* (east of the door: the blue ribbon from the sand-sculpture contest, pinned up) */
-      faceCircle(450, 0.6, 170, 14, '#2e5ac8', '#1e3a8a', 1); faceCircle(450, 0.7, 170, 8, yel, null, 0);
-      for(const s of [-1, 1]) poly([P(450 + s*4, 0.65, 158), P(450 + s*12, 0.65, 126), P(450 + s*4, 0.65, 132)], '#2e5ac8', null, 0);
-    };
-    const paintGW = () => {
-      S(0, 0, GB1 + GW, 0, H, block); for(let z = 18; z < H; z += 18) S(0.1, 0, GB1 + GW, z, z + 0.8, blockD); S(0.15, 0, GB1 + GW, 0, 10, '#8f8676');
-      /* (the pegboard over the worktable, b 400..620: its board and holes, loop tools, palette knives and brushes on its hooks) */
-      S(0.3, 402, 622, 100, 194, 'rgba(0,0,0,.1)');   // (the pegboard's shadow; the board and its tools stand off the wall, a piece of their own)
-      /* (a photo of a prize sculpture in its frame, b 680..820: a castle in sand under a blue sky) */
-      S(0.3, 680, 820, 120, 200, pineDD); S(0.35, 686, 814, 126, 194, '#9ad0e8'); S(0.4, 686, 814, 126, 150, sand);
-      poly([P(0.45, 710, 150), P(0.45, 790, 150), P(0.45, 790, 166), P(0.45, 770, 166), P(0.45, 770, 184), P(0.45, 750, 192), P(0.45, 730, 184), P(0.45, 730, 166), P(0.45, 710, 166)], sandL, sandD, 0.6);
-    };
-    { const runs = 4; for(let k = 0; k < runs; k++){ const s0 = -30 + (GN1 + 30)*k/runs, s1 = -30 + (GN1 + 30)*(k + 1)/runs, last = k === runs - 1;
-      items.push({ a: s0, b: -30, z: 0, solids: [solid(s0, s1, -30, 0, H, 'wall')], draw: () => {
-        const f0 = Math.max(0, s0), c0 = k ? f0 - 0.6 : f0, e1 = last ? s1 : s1 + 0.6;
-        clipQ([P(c0, 0, -2), P(e1, 0, -2), P(e1, 0, H + 0.5), P(c0, 0, H + 0.5)], paintGN);
-        T(k ? s0 - 0.5 : s0, last ? s1 : s1 + 0.5, -30, 0, H, ftopG);
-        if(last) S(s1, -30, 0, 0, H, fsideG); } }); } }
-    { const L1 = GB1 + GW, runs = 7; for(let k = 0; k < runs; k++){ const s0 = L1*k/runs, s1 = L1*(k + 1)/runs, last = k === runs - 1;
-      items.push({ a: -30, b: s0, z: 0, solids: [solid(-30, 0, s0, s1, H, 'wall')], draw: () => {
-        const c0 = k ? s0 - 0.6 : s0, e1 = last ? s1 : s1 + 0.6;
-        clipQ([P(0, c0, -2), P(0, e1, -2), P(0, e1, H + 0.5), P(0, c0, H + 0.5)], paintGW);
-        T(-30, 0, k ? s0 - 0.5 : s0, last ? s1 : s1 + 0.5, H, ftopG);
-        if(last) F(-30, 0, 0, H, fsideG, null, 0, s1); } }); } }
     const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, pineL, pine, pineD); box(a0, a1, b0, b1, LH - 8, LH, trim, trim, trimD); };
-    const lowG = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, '#d0ccc0', block, blockD); box(a0, a1, b0, b1, LH - 8, LH, '#dedad0', '#cfcbbf', '#bab6aa'); };
-    runPiece(items, GA1, GN1, 0, GDR[0], LH, (s0, s1) => [solid(GA1, GN1, s0, s1, LH, 'wall')], () => lowG(GA1, GN1, 0, GDR[0]), { alongB: true, pad: 2 });
-    runPiece(items, GA1, GN1, GDR[1], GB1, LH, (s0, s1) => [solid(GA1, GN1, s0, s1, LH, 'wall')], () => lowG(GA1, GN1, GDR[1], GB1), { alongB: true, pad: 2 });
-    runPiece(items, 0, GN1, GB1, GB1 + GW, LH, (s0, s1) => [solid(s0, s1, GB1, GB1 + GW, LH, 'wall')], () => lowG(0, GN1, GB1, GB1 + GW), { pad: 2 });
-    runPiece(items, HA0, HW, 0, GDR[0], LH, (s0, s1) => [solid(HA0, HW, s0, s1, LH, 'wall')], () => low(HA0, HW, 0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
-    runPiece(items, HA0, HW, GDR[1], D, LH, (s0, s1) => [solid(HA0, HW, s0, s1, LH, 'wall')], () => low(HA0, HW, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
-    if(hallOn) for(const [b0, b1] of [[GDR[0] - GW, GDR[0]], [GDR[1], GDR[1] + GW]])
-      runPiece(items, GN1, HA0, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => low(GN1, HA0, b0, b1), { keyStart: true, pad: 2 });
     /* (the A-frame's half walls across it, front room from living room from the back, each a doorway on the door's lane) */
     for(const [b0, b1] of PB) for(const [a0, a1] of [[HW, PG[0]], [PG[1], W]])
       runPiece(items, a0, a1, b0, b1, LH, (s0, s1) => [solid(s0, s1, b0, b1, LH, 'wall')], () => { low(a0, a1, b0, b1); if(a1 === PG[0]) S(a1 + 0.2, b0, b1, 0, LH, trim); }, { pad: 2 });
-    /* (the yard's edges, open: no wall, nothing out past them -- its front between the garage and the house, its west, its back) */
-    items.push({ a: 0, b: GB1 + 40, z: 0, solids: [solid(GN1, HA0, -30, 0, 60, 'edge'), solid(-30, 0, GB1 + GW, D + 30, 60, 'edge'), solid(-30, HA0, D, D + 30, 60, 'edge')], draw: () => {} });
 
-    /* ---- their jeep nose in (the game's own, fx.car), clear of the door, the worktable and the side door ---- */
-    items.push({ a: 320, b: 260, z: 0, solids: [solid(272, 368, 110, 410, 140, 'car')], draw: () => {}, fx: { car: { kind: 'offroad', a: 320, b: 260, fdir: 1, seed: 0x2f6f7a } } });
-    /* ---- the worktable on the west wall (runs alongB): its legs, the lower shelf of buckets of tools, the plywood top ---- */
-    runPiece(items, 6, 66, 400, 620, 130, (s0, s1) => [solid(6, 66, s0, s1, 80, 'worktable')], () => {
-      for(const b of [404, 612]) box(8, 14, b, b + 6, 0, 74, pineL, pine, pineD);
-      box(14, 58, 410, 612, 18, 22, pineL, pine, pineD);
-      for(const [b, col] of [[430, white], [480, '#e8843a'], [530, '#3a6ac0'], [580, white]]) cyl(36, b, 22, 46, 13, col, shade(col, 1.08));
-      for(const b of [404, 612]) box(58, 64, b, b + 6, 0, 74, pineL, pine, pineD);
-      box(6, 66, 400, 620, 74, 80, '#d8b888', '#c8a070', '#a88450');
-      /* (on it: the banding wheel with a castle maquette, loop tools and palette knives laid out, a straw, a spray bottle) */
-      cyl(36, 470, 80, 86, 18, '#5a5e62', '#6a6e72'); cyl(36, 470, 86, 90, 20, '#8a8e94', '#9aa0a6');
-      box(22, 50, 456, 484, 90, 104, sandL, sand, sandD); for(const [a, b] of [[22, 478], [44, 478], [44, 456]]) box(a, a + 6, b, b + 6, 104, 110, sandL, sand, sandD);
-      cyl(36, 470, 104, 124, 7, sand, sandL); for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; box(36 + 6*Math.cos(t) - 1.5, 36 + 6*Math.cos(t) + 1.5, 470 + 6*Math.sin(t) - 1.5, 470 + 6*Math.sin(t) + 1.5, 124, 127, sandL, sand, sandD); }
-      for(let k = 0; k < 5; k++){ const b = 520 + k*14; tube(20, b, 81, 52, b + 2, 81, 1, pineD); faceCircle(54, b + 2, 82, 2.6, null, steelD, 0.8); }
-      tube(24, 600, 81, 50, 604, 81, 0.6, '#e8402a');
-      box(46, 56, 590, 600, 80, 100, '#4ab0e0', '#3a90c0', '#2e78a0'); box(48, 54, 592, 598, 100, 106, white, '#e0e0e0', '#c8c8c8');
-    }, { alongB: true, keyStart: true, pad: 3 });
-    /* ---- the tub of damp sand (a 30..160, b 690..820): its black body, the sand heaped in it, the shovel stood in it ---- */
-    items.push({ a: 95, b: 822, z: 0, solids: [solid(30, 160, 690, 820, 60, 'sand tub')], draw: () => {
-      box(30, 160, 690, 820, 0, 40, '#3a3a3e', '#2e2e32', '#222226');
-      T(36, 154, 696, 814, 38, '#b8a072'); oval(96, 754, 39, 50, 44, sandD, null); oval(96, 754, 44, 32, 28, '#bca476', null);
-      tube(120, 740, 44, 132, 728, 120, 1.6, pineD); poly([P(112, 748, 34), P(130, 748, 34), P(128, 744, 52), P(114, 744, 52)], steelD, '#5a5e62', 0.8); tube(132, 728, 120, 138, 722, 126, 2.4, blk); } });
-    /* ---- the stack of bottomless forms (a 380..460, b 740..830), each a plywood box smaller than the one under it; five-gallon buckets by them ---- */
-    items.push({ a: 420, b: 832, z: 0, solids: [solid(380, 460, 740, 830, 96, 'forms')], draw: () => {
-      for(const [ins, z0] of [[0, 0], [8, 30], [16, 58], [24, 82]]){ box(380 + ins, 460 - ins, 740 + ins, 830 - ins, z0, z0 + (z0 < 82 ? 28 : 14), pineL, pine, pineD); F(384 + ins, 456 - ins, z0 + 8, z0 + 10, pineDD, null, 0, 830 - ins + 0.1); }
-      T(406, 434, 766, 804, 96.2, sand); } });
-    items.push({ a: 316, b: 836, z: 0, solids: [solid(290, 344, 808, 834, 60, 'buckets')], draw: () => {
-      cyl(302, 820, 0, 38, 12, white, '#f2f2f2'); cyl(302, 820, 38, 48, 12, white, '#f2f2f2'); cyl(302, 820, 48, 58, 12, white, '#f2f2f2'); plateCircle(302, 820, 58.2, 10, '#e0e0e0', null, 0);
-      cyl(330, 822, 0, 38, 12, '#e8843a', '#f09a50'); plateCircle(330, 822, 38.2, 10, sand, null, 0); } });
-
+    /* ---- THE SIDE DOOR in the west wall (b 380..500, where the hall met it -- HOUSE APART: a door of its own onto the yard): a far wall's door, whole,
+       its two leaves swung in against their jambs, each its own piece, solid (no glass), the house's teal, their panels on the face the eye sees (south) ---- */
+    for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: HW + 30, b: (l0 + l1)/2, z: 0, solids: [solid(HW, HW + 58, l0, l1, SZ, 'door')], draw: () => {
+      box(HW, HW + 58, l0, l1, 0, SZ - 2, tealL, teal, tealD);
+      for(const [z0, z1] of [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]]) for(const [a0, a1] of [[HW + 4, HW + 27], [HW + 31, HW + 54]]) F(a0, a1, z0, z1, tealL, tealD, 1, l1 + 0.2);
+      F(HW + 48, HW + 52, SZ*0.46, SZ*0.5, '#d4aa48', null, 0, l1 + 0.4); } });
+    /* ---- THE BACK DOOR in the kitchen's south wall at the door's lane's end (mapped to the street's rearDoor): a half door from inside (D13), swung in
+       against its west jamb, cut to the wall's height; its panels on the face the eye sees (east) ---- */
+    items.push({ a: KD0 + OX + 5, b: D - 40, z: 0, solids: [solid(KD0 + OX, KD0 + OX + 5, D - 80, D, LH, 'door')], draw: () => {
+      box(KD0 + OX, KD0 + OX + 4, D - 80, D, 0, LH - 2, tealL, teal, tealD);
+      for(const [b0, b1] of [[D - 74, D - 44], [D - 38, D - 8]]) S(KD0 + OX + 4.2, b0, b1, 10, LH - 12, tealL, tealD, 1);
+      ball(KD0 + OX + 5, D - 74, 44, 2.4, '#d4aa48'); } });
     /* ---- THE WALLS (the kit's): the house's north wall full height from its west wall -- the A-frame's gable seen from inside: whitewashed pine boards, the
        knee walls, the two great rafters rising from them toward the apex, the roof's planked underside outside them, the glazed apex between them over the
        door (the sky through the glass), the collar beam under the glass, the two low front windows at their own places (lab a 108..140, 320..352, their
        sills 24 x1.95) with the deck and its rail seen through them, the doorway's surround in the trim, a pair of caged lights; swim fins and a surf-contest
-       poster under the loft; a garland of shells over the daybed. The room's south and east walls low (the south from the house's west wall: the yard has
-       none); no west wall (the garage's own stands, the yard is open) ---- */
-    const WR = { W, D, H, LH, door, doorTop: DZ, n0: HA0, w0: D, gapsS: [[-30, HA0]], low: [pineL, pine, pineD], cap: [trim, trim, trimD], ftop: '#ece4d4', frame: timberD };
-    WR.paintN = () => {
+       poster under the loft; a garland of shells over the daybed. The room's south and east walls low; the west wall full height now
+       (HOUSE APART: the house alone) -- the roof's planked underside over its knee wall, the side door in it ---- */
+    const WR = { W: NW, D, H, LH, door, doorTop: DZ, gapsW: [[SD[0], SD[1], SZ]], gapsS: [[KD0, KD1]], low: [pineL, pine, pineD], cap: [trim, trim, trimD], ftop: '#ece4d4', frame: timberD };
+    const paintN0 = () => {
       const ra = z => 1058 + (z - 40)*0.5667, rb = z => 1531 - (z - 40)*0.5667;   // (the rafters' inner lines)
       F(HA0, W + 30, 0, H, wash, null, 0, 0); for(let a = HA0 + 14; a < W + 30; a += 18) F(a, a + 0.8, 0, H, washD, null, 0, 0.1);
       F(HA0, W + 30, 0, 8, pineD, null, 0, 0.15);
@@ -116897,6 +116875,15 @@ function houseCanopy(fn){
       /* (a garland of shells strung over the daybed) */
       for(let k = 0; k <= 12; k++){ const a = 1366 + k*13, z = 150 - 16*Math.sin(Math.PI*k/12); if(k) poly([P(a - 13, 0.6, 150 - 16*Math.sin(Math.PI*(k - 1)/12)), P(a, 0.6, z)], null, '#c8b088', 0.8); if(k % 2) faceCircle(a, 0.65, z - 4, 3, k % 4 === 1 ? '#f0d4c0' : '#e8e0cc', '#b8a48c', 0.5); }
     };
+    WR.paintN = () => inOld(paintN0);
+    /* (the west wall, the A's other slope seen from inside: the knee wall's whitewashed boards, the roof's planked underside over it stained darker, its
+       rafters, the side door's casing in the trim) */
+    WR.paintW = () => {
+      S(0, -30, D, 0, H, '#b88a5a'); for(let z = 52; z < H; z += 22) S(0.1, -30, D, z, z + 0.8, '#9a7044');
+      S(0.15, -30, D, 0, 40, wash); for(let b = -30; b < D; b += 18) S(0.2, b, b + 0.8, 0, 40, washD); S(0.25, -30, D, 0, 8, pineD); S(0.25, -30, D, 34, 40, timberD);
+      for(let b = 100; b < D; b += 180) if(b + 16 < SD[0] - 10 || b > SD[1] + 10) S(0.3, b, b + 16, 40, H, timber, timberD, 1);
+      S(0.4, SD[0] - 10, SD[0], 0, SZ + 10, trim, trimD, 1); S(0.4, SD[1], SD[1] + 10, 0, SZ + 10, trim, trimD, 1); S(0.42, SD[0] - 14, SD[1] + 14, SZ, SZ + 10, trim, trimD, 1);
+    };
     /* ---- the swim fins under the loft (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): each hung by its
        heel off a peg out of the north wall, its foot pocket a real pocket, its blade hanging down to the wall ---- */
     items.push({ a: 1037, b: 7, z: 0, draw: () => {
@@ -116905,6 +116892,75 @@ function houseCanopy(fn){
         poly([P(a, 3.4, 104), P(a + 16, 3.4, 104), P(a + 20, 1.4, 80), P(a - 4, 1.4, 80)], '#2a2a2e', '#4a4a4e', 0.8);
         box(a, a + 16, 1.4, 6.4, 104, 117, '#4a4a4e', '#3a3a3e', '#2e2e32'); T(a + 2, a + 14, 2.6, 5.2, 117.05, '#1e1e22'); }
     } });
+    /* (every piece laid 730 west, from the old room's frame to the room's own) */
+    roomMove(items, [-1e5, 1e5, -1e5, 1e5], -OX, 0);
+    walkinRoom(items, WR);
+    walkinStaffSolids(items, 'Bauer House Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE THE BAUERS' GARAGE (WAG_IN, WAG_PLAN: the walk-in kit, the house recipe; wih-lanai-row-1-5-0-1) ====================
+     HOUSE APART (Sir, 2026-12-23): the Bauers' garage a room of its own at the size it had in their house's room (480 x 860: Taylor's sand-sculpting
+     studio and the jeep), bigger than the Street Garage it is (W31) -- run back into the block. Its big door in its tall north wall is the street garage's,
+     on its line (a 162.65..317.35, 154.7 across: the room centred on it), rolled up under its head; its side door in its east wall where the hall met it
+     (b 380..500) is the street garage's east face, across the yard from the A-frame's side door (mapped: house recipe H5) -- a near wall's, a half door
+     from inside. Concrete with sand tracked over it, block walls; the jeep nose in under the door, the worktable under its pegboard of loop tools with the
+     castle maquette on its banding wheel, the tub of damp sand, the stack of bottomless forms and the buckets, the photo of a prize sculpture -- as they
+     stood in the house's room (the same frame: the garage was its a 0..480). W37 in every piece. */
+  name:'Bauer Garage Interior', xh: 220, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 480, dd: 860,
+  head:'Inside the Bauers\' garage: Taylor\'s sand-sculpting studio -- the jeep, a worktable of loop tools and a castle maquette, a tub of damp sand, plywood forms',
+  tags:['interior','pocket','garage','beach','sand sculpture'],
+  desc:'The Bauers\' garage on Lanai Row\'s 1,5, Taylor\'s sand-sculpting studio: block walls, a concrete floor with sand tracked over it, the big door rolled up under its head onto the drive, a side door to the yard; their jeep nose in, a worktable of loop tools and palette knives with a castle maquette on its banding wheel, a tub of damp sand with a shovel in it, a stack of bottomless plywood forms, buckets, a pegboard of carving tools, the blue ribbon from the sand-sculpture contest and a photo of a prize sculpture on the block wall.',
+  draw(p){
+    const pl = (typeof WAG_PLAN !== 'undefined' && WAG_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : WAG_IN.W, D = pl && pl.D > 1 ? pl.D : WAG_IN.D, H = pl ? pl.H : WAG_IN.H, LH = WAG_IN.LH, DZ = WAG_IN.DZ;
+    const door = (pl && pl.door) || { side: 'n', at: 240, half: 77.35 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half, SD = WAG_IN.SIDE;
+    /* (the A-frame's own livery as its row deals it, its second: brown timber, a dark roof, cream trim, a teal door, a coral board -- the Sandpiper's liv[1]) */
+    const timber = '#9c7250', timberL = '#ae8460', timberD = '#7a5638', trim = '#efe6d6', trimD = '#cfc6b6', teal = '#2f6f7a', tealL = '#3f8a96', tealD = '#1f5560';
+    const coral = '#e46a5a', coralD = '#b84a3c', pine = '#d0a46e', pineL = '#dcb47e', pineD = '#ae8450', pineDD = '#86623a', wash = '#e6dcc8', washD = '#cdbfa6';
+    const sand = '#e0cc9c', sandL = '#ecdcb2', sandD = '#c4ae7e', sandDD = '#a48e60', white = '#f4efe4', canvas = '#9cb4c0', canvasD = '#7e96a4';
+    const chrome = '#c4c8cc', chromeL = '#e2e6ea', chromeD = '#868c92', blk = '#2a2a2e', red = '#c8362a', redL = '#dc4a3a', redD = '#962418', yel = '#f0c440';
+    const block = '#c6c2b6', blockD = '#aeaa9e', steel = '#b8bcc0', steelD = '#8a8e94', grass = '#a4aa64', grassD = '#7e8a48';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const oval = (ca, cb, z, ra, rb, fill, stroke, lw) => { const q = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; q.push(P(ca + ra*Math.cos(t), cb + rb*Math.sin(t), z)); } poly(q, fill, stroke || null, stroke ? (lw || 0.8) : 0); };
+    /* ---- THE FLOOR: the concrete, its seams, the sand tracked over it; the thresholds of both doors ---- */
+    T(0, W, 0, D, 0.5, '#a39f95'); for(const b of [290, 580]) T(0, W, b, b + 0.8, 0.6, '#8b877e');
+    for(const [a, b, r] of [[96, 760, 44], [150, 620, 26], [420, 790, 30], [60, 470, 18], [420, 450, 22]]) plateCircle(a, b, 0.7, r, '#c8b48a', null, 0);   // (sand tracked over the concrete)
+    T(DA0, DA1, -3, 3, 0.7, '#8b877e'); T(W - 3, W + 30, SD[0], SD[1], 0.7, '#8b877e');
+    /* ---- their jeep nose in (the game's own, fx.car), under the big door's middle, clear of the worktable, the forms and the side door ---- */
+    items.push({ a: 240, b: 260, z: 0, solids: [solid(192, 288, 110, 410, 140, 'car')], draw: () => {}, fx: { car: { kind: 'offroad', a: 240, b: 260, fdir: 1, seed: 0x2f6f7a } } });
+    /* ---- the worktable on the west wall (runs alongB): its legs, the lower shelf of buckets of tools, the plywood top ---- */
+    runPiece(items, 6, 66, 400, 620, 130, (s0, s1) => [solid(6, 66, s0, s1, 80, 'worktable')], () => {
+      for(const b of [404, 612]) box(8, 14, b, b + 6, 0, 74, pineL, pine, pineD);
+      box(14, 58, 410, 612, 18, 22, pineL, pine, pineD);
+      for(const [b, col] of [[430, white], [480, '#e8843a'], [530, '#3a6ac0'], [580, white]]) cyl(36, b, 22, 46, 13, col, shade(col, 1.08));
+      for(const b of [404, 612]) box(58, 64, b, b + 6, 0, 74, pineL, pine, pineD);
+      box(6, 66, 400, 620, 74, 80, '#d8b888', '#c8a070', '#a88450');
+      /* (on it: the banding wheel with a castle maquette, loop tools and palette knives laid out, a straw, a spray bottle) */
+      cyl(36, 470, 80, 86, 18, '#5a5e62', '#6a6e72'); cyl(36, 470, 86, 90, 20, '#8a8e94', '#9aa0a6');
+      box(22, 50, 456, 484, 90, 104, sandL, sand, sandD); for(const [a, b] of [[22, 478], [44, 478], [44, 456]]) box(a, a + 6, b, b + 6, 104, 110, sandL, sand, sandD);
+      cyl(36, 470, 104, 124, 7, sand, sandL); for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; box(36 + 6*Math.cos(t) - 1.5, 36 + 6*Math.cos(t) + 1.5, 470 + 6*Math.sin(t) - 1.5, 470 + 6*Math.sin(t) + 1.5, 124, 127, sandL, sand, sandD); }
+      for(let k = 0; k < 5; k++){ const b = 520 + k*14; tube(20, b, 81, 52, b + 2, 81, 1, pineD); faceCircle(54, b + 2, 82, 2.6, null, steelD, 0.8); }
+      tube(24, 600, 81, 50, 604, 81, 0.6, '#e8402a');
+      box(46, 56, 590, 600, 80, 100, '#4ab0e0', '#3a90c0', '#2e78a0'); box(48, 54, 592, 598, 100, 106, white, '#e0e0e0', '#c8c8c8');
+    }, { alongB: true, keyStart: true, pad: 3 });
+    /* ---- the tub of damp sand (a 30..160, b 690..820): its black body, the sand heaped in it, the shovel stood in it; keyed at its middle's line (95, 740), not its south edge: Taylor stands at its east side ---- */
+    items.push({ a: 95, b: 740, z: 0, solids: [solid(30, 160, 690, 820, 60, 'sand tub')], draw: () => {
+      box(30, 160, 690, 820, 0, 40, '#3a3a3e', '#2e2e32', '#222226');
+      T(36, 154, 696, 814, 38, '#b8a072'); oval(96, 754, 39, 50, 44, sandD, null); oval(96, 754, 44, 32, 28, '#bca476', null);
+      tube(120, 740, 44, 132, 728, 120, 1.6, pineD); poly([P(112, 748, 34), P(130, 748, 34), P(128, 744, 52), P(114, 744, 52)], steelD, '#5a5e62', 0.8); tube(132, 728, 120, 138, 722, 126, 2.4, blk); } });
+    /* ---- the stack of bottomless forms (a 380..460, b 740..830), each a plywood box smaller than the one under it; five-gallon buckets by them ---- */
+    items.push({ a: 420, b: 832, z: 0, solids: [solid(380, 460, 740, 830, 96, 'forms')], draw: () => {
+      for(const [ins, z0] of [[0, 0], [8, 30], [16, 58], [24, 82]]){ box(380 + ins, 460 - ins, 740 + ins, 830 - ins, z0, z0 + (z0 < 82 ? 28 : 14), pineL, pine, pineD); F(384 + ins, 456 - ins, z0 + 8, z0 + 10, pineDD, null, 0, 830 - ins + 0.1); }
+      T(406, 434, 766, 804, 96.2, sand); } });
+    items.push({ a: 316, b: 836, z: 0, solids: [solid(290, 344, 808, 834, 60, 'buckets')], draw: () => {
+      cyl(302, 820, 0, 38, 12, white, '#f2f2f2'); cyl(302, 820, 38, 48, 12, white, '#f2f2f2'); cyl(302, 820, 48, 58, 12, white, '#f2f2f2'); plateCircle(302, 820, 58.2, 10, '#e0e0e0', null, 0);
+      cyl(330, 822, 0, 38, 12, '#e8843a', '#f09a50'); plateCircle(330, 822, 38.2, 10, sand, null, 0); } });
     /* ---- the pegboard over the garage's worktable, standing off the west wall on its battens: the loop tools and the palette knives hung on its
        hooks -- runs along b keyed at their starts ---- */
     runPiece(items, 0.6, 8, 400, 620, 198, null, () => {
@@ -116915,8 +116971,40 @@ function houseCanopy(fn){
       for(let b = 540; b < 610; b += 14){ tube(3, b, 188, 6, b, 189, 0.5, steelD); box(3.4, 5.4, b - 1, b + 1, 150, 186, pineD, pineDD, pineDD);
         poly([P(4.4, b - 3, 150), P(4.4, b + 3, 150), P(4.4, b + 1, 124), P(4.4, b - 1, 124)], steel, steelD, 0.6); }
     }, { alongB: true, keyStart: true, padB: 3 });
+    /* ---- THE BIG DOOR from inside, rolled up under its head (its slats, the bottom rail first) -- a far wall's door, whole ---- */
+    items.push({ a: DA0, b: 2, z: 0, draw: () => {
+      box(DA0, DA1, 0, 12, DZ - 19, DZ - 16, '#6a6a6e', '#5a5a5e', '#4a4a4e');
+      box(DA0, DA1, 0, 10, DZ - 16, DZ, '#e8e2d2', '#f0eadc', '#c8c0ae'); for(let z = DZ - 13; z < DZ - 1; z += 4) F(DA0, DA1, z, z + 0.8, '#c8c0ae', null, 0, 10.1); } });
+    /* ---- THE SIDE DOOR in the east wall (b 380..500, where the hall met it): a near wall's door, from inside a half door (D13), its two leaves swung in
+       against their jambs, cut to the wall's height, each its own piece, solid -- the A-frame's teal, their panels on the face the eye sees (south) ---- */
+    for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: W - 30, b: (l0 + l1)/2, z: 0, solids: [solid(W - 58, W, l0, l1, LH, 'door')], draw: () => {
+      box(W - 58, W, l0, l1, 0, LH - 2, tealL, teal, tealD);
+      for(const [a0, a1] of [[W - 54, W - 31], [W - 27, W - 4]]) F(a0, a1, 10, LH - 12, tealL, tealD, 1, l1 + 0.2);
+      F(W - 52, W - 48, 40, 46, '#d4aa48', null, 0, l1 + 0.4); } });
+    /* ---- THE FAR WALLS (the kit's): the north wall its block face either side of the big door and over it, the door's casing and track ends, the blue
+       ribbon from the sand-sculpture contest east of it; the west wall the same block, the photo of a prize sculpture, the pegboard's shadow; a plain
+       backing behind each (H8); the east and south walls low in the block, the side door's gap in the east ---- */
+    const ftopG = '#d6d2c6';
+    const paintGN = () => {
+      F(-30, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
+      F(-30, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
+      F(DA0 - 6, DA0, 0, DZ + 8, '#7a7e84', null, 0, 0.5); F(DA1, DA1 + 6, 0, DZ + 8, '#7a7e84', null, 0, 0.5); F(DA0 - 6, DA1 + 6, DZ, DZ + 8, '#7a7e84', null, 0, 0.5);
+      /* (east of the door: the blue ribbon from the sand-sculpture contest, pinned up) */
+      faceCircle(400, 0.6, 150, 14, '#2e5ac8', '#1e3a8a', 1); faceCircle(400, 0.7, 150, 8, yel, null, 0);
+      for(const s of [-1, 1]) poly([P(400 + s*4, 0.65, 138), P(400 + s*12, 0.65, 106), P(400 + s*4, 0.65, 112)], '#2e5ac8', null, 0);
+    };
+    const paintGW = () => {
+      S(0, -30, D, 0, H, block); for(let z = 18; z < H; z += 18) S(0.1, -30, D, z, z + 0.8, blockD); S(0.15, -30, D, 0, 10, '#8f8676');
+      S(0.3, 402, 622, 100, 194, 'rgba(0,0,0,.1)');   // (the pegboard's shadow; the board and its tools stand off the wall, a piece of their own)
+      /* (a photo of a prize sculpture in its frame, b 680..820: a castle in sand under a blue sky) */
+      S(0.3, 680, 820, 120, 200, pineDD); S(0.35, 686, 814, 126, 194, '#9ad0e8'); S(0.4, 686, 814, 126, 150, sand);
+      poly([P(0.45, 710, 150), P(0.45, 790, 150), P(0.45, 790, 166), P(0.45, 770, 166), P(0.45, 770, 184), P(0.45, 750, 192), P(0.45, 730, 184), P(0.45, 730, 166), P(0.45, 710, 166)], sandL, sandD, 0.6);
+    };
+    items.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU) S(0, 0, D, 0, H, block); } });   // (not from the street: it would stand out past the shell)
+    items.push({ a: -32, b: -31, z: 0, draw: () => { F(0, DA0, 0, H, block, null, 0, 0); F(DA1, W, 0, H, block, null, 0, 0); F(DA0, DA1, DZ, H, block, null, 0, 0); } });
+    const WR = { W, D, H, LH, door, doorTop: DZ, gapsE: [[SD[0], SD[1]]], low: ['#d0ccc0', block, blockD], cap: ['#dedad0', '#cfcbbf', '#bab6aa'], ftop: ftopG, frame: blockD, paintN: paintGN, paintW: paintGW };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Bauer House Interior');
+    walkinStaffSolids(items, 'Bauer Garage Interior');
     depthSort(items);
   }
 },
@@ -213515,6 +213603,16 @@ const HOUSE_YARD = [
     ground: [['earth', 10, 200, -426, -522, 0x9a8a62], ['earth', 150, 456, -426, -612, 0x9a8a62], ['earth', 12, 150, -556, -628, 0x9a8a62],
              ['earth', 354, 466, -110, -440, 0x9a8a62]],   // (the gap between the house and the garage, earth wall to wall as the room's)
     gground: [['earth', 4, 171, -305, -420, 0x9a8a62], ['earth', 4, 118, -420, -578, 0x9a8a62], ['earth', 112, 171, -474, -578, 0x9a8a62], ['mat', 70, 106, -560, -352]] },   // (the earth first, the mat laid on it)
+  /* THE BAUERS (Sandpiper A-Frame, 1,5/0) -- HOUSE APART (Sir, 2026-12-23): their room's whole yard moved out here first, as close as the lots allow,
+     its arrangement kept: behind the garage (its lot) Taylor's sea turtle carved in sand, head to the eye, a step off the garage's back the two beach
+     chairs under the striped umbrella and the hose bib on the garage's back wall, its hose coiled under it; east of the turtle, behind the A-frame's
+     west end, the sandcastle (the room had it by the house's west wall); the yard worn to beach sand, the grass left in patches between. The way between
+     the side doors (lab b -258, in the gap) and the back door's step kept clear */
+  { house: 'Bauer House',
+    pieces: [{ k: 'turtle', a: 113.8, b: -507.7, g: 1 }, { k: 'beachchair', a: 36.9, b: -387.7, g: 1, o: { col: '#e46a5a' } }, { k: 'beachchair', a: 112.3, b: -387.7, g: 1, o: { col: '#2f6f7a' } },
+             { k: 'umbrella', a: 74.6, b: -363.1, g: 1 }, { k: 'hosebib', a: 136.9, b: -300, g: 1 }, { k: 'sandcastle', a: 85, b: -580 }],
+    ground: [['earth', 4, 46, -150, -630, 0xe0cc9c], ['earth', 46, 170, -528, -630, 0xe0cc9c]],
+    gground: [['earth', 4, 171, -304, -470, 0xe0cc9c], ['earth', 4, 118, -470, -630, 0xe0cc9c], ['earth', 140, 171, -470, -630, 0xe0cc9c]] },
   /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; the side alley to the garage worn to earth (too
      narrow, 27 inside the fence with the chimney in it, for a piece); behind the garage, as their room's yard has them: the
      compost bin of spent grain on the house's side, the rain barrel by the wall, Drew's quarter pipe out in the yard, the bins at its edge, the
@@ -213548,6 +213646,7 @@ const HOUSE_YARD_KIND = {
   breadfruit: { h: 220, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'breadfruit', 0, 0) }] },
   clothesline: { h: 150, solid: [[-100, 0, 5], [100, 0, 5]], parts: [{ key: [-50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'w' }) },
                                                                     { key: [50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'e' }) }] },
+  ...WAF_YARD_KIND,   // (the Bauers': the turtle, the sandcastle, the beach chairs and umbrella, the hose bib -- wafYardPiece, above their walk-in)
   stumps: { h: 72, solid: [[-4, 4, -12, 12]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'stumps', 0, 0) }] },
   hops: { h: 224, solid: [[-80, 0, 5], [80, 0, 5]], parts: [{ key: [-40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'w' }) },
                                                            { key: [40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'e' }) }] },
