@@ -9000,6 +9000,23 @@ const SHOP_ICONS = {
   harbourchart: { col: 0x24608a, s: [["r",0x9fd0e2,-11,-9,22,18],["p",0xf0e4bc,[-11,-9,-2,-9,-5,-3,-8,2,-11,3],"f"],["p",0xf0e4bc,[11,9,5,9,7,5,11,4],"f"],["r",0x24608a,3,-6.6,1.2,8,"f"],["r",0x24608a,-0.4,-3.2,8,1.2,"f"],["p",0xd23a2c,[3.6,-7.6,5.2,-2.6,2,-2.6],"f"],["c",0x24608a,-4,5,1,"f"],["c",0x24608a,-0.6,6,1,"f"],["c",0x24608a,2.8,5,1,"f"],["r",0xb88a4a,-12.6,-11,25.2,3],["r",0xb88a4a,-12.6,8.6,25.2,3]] },
   fishbucket: { col: 0x6a8fa8, s: [["p",0x7a9ab0,[-6,-3,-8,-9,-6,-12,-3,-10,-1,-3]],["p",0x5f86a0,[1,-3,2,-8,0,-13,4,-11,8,-13,6,-8,6,-3]],["c",0x26262c,-5.6,-8.8,0.9,"f"],["p",0xaab4bc,[-10,-3,10,-3,7.5,12,-7.5,12]],["r",0xd0d8de,-11,-4.5,22,3],["p",0x7a868f,[-9,3,9,3,8.7,5,-8.7,5],"f"],["r",0xe8772a,-3.4,6.4,6.8,3,"f"]] },
   firehelmet: { col: 0xc8231e, s: [["p",0xc8231e,[-9,4,-9,-1,-7,-6,-3,-9,3,-9,7,-6,9,-1,9,4]],["r",0x9e1a16,-1.4,-11,2.8,4],["p",0x9e1a16,[-14,4,14,4,12,8,-12,8]],["p",0xf2c14b,[-4,-6,0,-8,4,-6,4,1,0,4,-4,1]],["p",0xc8231e,[0,-4.6,2,-0.8,1.2,1.4,-1.2,1.4,-2,-0.8],"f"],["p",0xe86052,[-7,-1,-5.6,-5,-4.8,-4.6,-6,-0.6],"f"]] },
+  /* the follow-ups' (KEEPSAKES: Sir, 2026-12-23) */
+  fishchips: { col: 0xc8742a, s: [["p",0xe8b84a,[-6.5,-3,-8.5,-12,-5.8,-12.6,-4,-3]],["p",0xf4cc62,[-3.6,-3,-4.2,-14,-1.4,-14,-1,-3]],["p",0xe8b84a,[3,-3,4,-13,6.6,-12.4,5.8,-3]],["p",0xc8823a,[4.51,-5.66,3.3,-2.56,1.64,-0.49,-0.03,-0.01,-1.27,-1.23,-1.73,-3.85,-1.31,-7.14,-0.1,-10.24,1.56,-12.31,3.23,-12.79,4.47,-11.57,4.93,-8.95]],["p",0xe0a050,[2.56,-7.25,1.93,-5.56,1.11,-4.41,0.31,-4.11,-0.25,-4.75,-0.42,-6.16,-0.16,-7.95,0.47,-9.64,1.29,-10.79,2.09,-11.09,2.65,-10.45,2.82,-9.04],"f"],["p",0xf6f1e4,[-10.5,-4,10.5,-4,6.5,12.5,-6.5,12.5]],["p",0xd23a2c,[-10.5,-4,-6.6,-4,-3.9,12.5,-6.5,12.5],"f"],["p",0xd23a2c,[-2,-4,2,-4,1.3,12.5,-1.3,12.5],"f"],["p",0xd23a2c,[6.6,-4,10.5,-4,6.5,12.5,3.9,12.5],"f"]] },
+  plushoctopus: { col: 0x6a3aa8, s: [["p",0x9a62d8,[-6.72,8.85,-8.08,10.61,-9.69,11.57,-11.11,11.46,-11.97,10.32,-12.03,8.45,-11.28,6.35,-9.92,4.59,-8.31,3.63,-6.89,3.74,-6.03,4.88,-5.97,6.75]],["p",0x9a62d8,[-0.93,8.97,-1.59,11.1,-2.73,12.55,-4.06,12.95,-5.21,12.18,-5.87,10.45,-5.87,8.23,-5.21,6.1,-4.07,4.65,-2.74,4.25,-1.59,5.02,-0.93,6.75]],["p",0x9a62d8,[5.87,8.23,5.87,10.45,5.21,12.18,4.06,12.95,2.73,12.55,1.59,11.1,0.93,8.97,0.93,6.75,1.59,5.02,2.74,4.25,4.07,4.65,5.21,6.1]],["p",0x9a62d8,[11.28,6.35,12.03,8.45,11.97,10.32,11.11,11.46,9.69,11.57,8.08,10.61,6.72,8.85,5.97,6.75,6.03,4.88,6.89,3.74,8.31,3.63,9.92,4.59]],["c",0x9a62d8,0,-3,9.6],["r",0x9a62d8,-7.4,1,14.8,5.4,"f"],["c",0xffffff,-3.4,-2.6,2.3,"f"],["c",0xffffff,3.4,-2.6,2.3,"f"],["c",0x26262c,-3,-2.2,1.2,"f"],["c",0x26262c,3.8,-2.2,1.2,"f"],["p",0x4a2478,[2.67,2.23,2.21,3.12,1.45,3.79,0.51,4.15,-0.51,4.15,-1.45,3.79,-2.21,3.12,-2.67,2.23,-1.72,1.93,-1.42,2.51,-0.93,2.94,-0.32,3.17,0.32,3.17,0.93,2.94,1.42,2.51,1.72,1.93],"f"],["p",0xc8a0f0,[-2.47,-9.05,-2.44,-8.39,-2.94,-7.62,-3.82,-6.95,-4.87,-6.56,-5.78,-6.56,-6.33,-6.95,-6.36,-7.61,-5.86,-8.38,-4.98,-9.05,-3.93,-9.44,-3.02,-9.44],"f"],["c",0xf08ab8,-6.4,1,1.3,"f"],["c",0xf08ab8,6.4,1,1.3,"f"]] },
+  proamboard: { col: 0x1f8aa0, s: [["p",0xf8f2e0,[0,-14,2.8,-10.6,4.6,-5,5.2,1,4.6,7,3,12,0,13,-3,12,-4.6,7,-5.2,1,-4.6,-5,-2.8,-10.6]],["p",0x23a0b8,[-4.6,-5,4.6,-5,5.05,-1.4,-5.05,-1.4],"f"],["p",0xf2a03a,[-5.05,-1.4,5.05,-1.4,5.2,1.4,-5.2,1.4],"f"],["r",0xa8a090,-0.35,-12.4,0.7,7.4,"f"],["r",0xa8a090,-0.35,1.4,0.7,10.4,"f"],["c",0xffffff,0,6,2.7,"f"],["r",0x26303a,-0.55,4.3,1.2,3.4,"f"]] },
+  pierlantern: { col: 0x2f4a5a, s: [["p",0x3a5a6c,[-2,-14,2,-14,2,-11.6,-2,-11.6]],["p",0x3a5a6c,[-3.4,-11.6,3.4,-11.6,8.4,-6.6,-8.4,-6.6]],["r",0xffe9a0,-6.4,-6.6,12.8,13],["c",0xffc23a,0,0,4,"f"],["c",0xfff8dc,0,0,2,"f"],["r",0x3a5a6c,-7,-6.6,1.7,13],["r",0x3a5a6c,5.3,-6.6,1.7,13],["r",0x3a5a6c,-9,6.4,18,3],["r",0x2f4a5a,-7,9.4,14,3]] },
+  carouselhorse: { col: 0xb89a6a, s: [["r",0xf2c23a,-1,-14.5,2,28.5],["p",0xe8772a,[-8,-2.6,-12.6,0,-12.2,6.4,-9.8,3.6,-8,2.4]],["p",0xf4efe6,[-7.4,1.6,-4.4,2.4,-6,7,-3.6,10.6,-5.6,11.6,-9,7]],["p",0xf4efe6,[4,2,7.6,1,11,5.4,8.6,9.2,6.6,8,8,5.6]],["p",0xf4efe6,[7.8,0.0,6.67,2.3,3.6,3.98,-0.6,4.6,-4.8,3.98,-7.87,2.3,-9.0,0.0,-7.87,-2.3,-4.8,-3.98,-0.6,-4.6,3.6,-3.98,6.67,-2.3]],["p",0xf4efe6,[2.4,-1.4,5,-10.4,7.4,-12.8,8.2,-10.8,13,-6.2,11.6,-4,8.4,-5.4,8,1]],["p",0xe8772a,[2.6,-2.6,5,-10.6,7,-12.2,5.8,-6.6,4.6,-1.4],"f"],["p",0xc8303a,[-4,-4.4,2.4,-4.4,3,1.6,-4.6,1.6],"f"],["p",0xf2c23a,[-4.4,0.4,2.9,0.4,3,1.6,-4.6,1.6],"f"],["c",0x26262c,9,-8,0.8,"f"],["p",0x2f7fb8,[7.6,-5.8,9,-9.8,9.8,-9.2,8.6,-5.4],"f"]] },
+  campusrecord: { col: 0x3a3a48, s: [["c",0x26262e,4.4,-1,9.4],["c",0x44444e,4.4,-1,7.6,"f"],["c",0x26262e,4.4,-1,7,"f"],["c",0x44444e,4.4,-1,5.4,"f"],["c",0x26262e,4.4,-1,4.8,"f"],["r",0xe9b93a,-12.5,-11,16,21],["r",0x1f5f8a,-12.5,-11,16,5,"f"],["r",0xffffff,-10.6,-9.4,12,1.8,"f"],["c",0xd8432f,-4.5,2.6,5.2,"f"],["c",0xe9b93a,-4.5,2.6,3.5,"f"],["c",0xd8432f,-4.5,2.6,1.7,"f"]] },
+  microscope: { col: 0x3a5a7a, s: [["r",0x2f4456,-9.5,9,18,3.4],["p",0x3f6a8c,[-3.55,-7.92,-0.23,-8.6,3.13,-8.08,6.09,-6.42,8.29,-3.83,9.46,-0.65,9.44,2.75,8.24,5.93,6.01,8.49,3.03,10.11,2.08,7.26,4.13,6.15,5.66,4.39,6.49,2.2,6.5,-0.13,5.7,-2.32,4.19,-4.1,2.15,-5.24,-0.16,-5.6,-2.44,-5.13]],["r",0x26323c,-8.4,3.4,10.4,2],["p",0xe8edf0,[-7,-10.2,-2.6,-12,1.6,-1.4,-2.8,0.4]],["p",0x26323c,[-8.4,-12.6,-4.4,-14.2,-3,-10.8,-7,-9.2]],["p",0xb0bac2,[-2.2,0.2,0.8,-1,1.8,1.6,-1,2.8]],["c",0xd8a23a,7.6,3.4,2.2],["r",0x8ad0e8,-4,2.6,5,0.9,"f"],["p",0x3f6a8c,[-3,-8,-1.6,-8.6,-0.2,-5.2,-1.6,-4.6],"f"]] },
+  deskbell: { col: 0xa87c28, s: [["c",0xd9b24a,0,-7.6,1.9],["r",0xb88c30,-1,-6.6,2,3],["p",0xf0cc5a,[-10.4,5.6,-10,1.6,-8,-1.8,-4.6,-4,0,-4.8,4.6,-4,8,-1.8,10,1.6,10.4,5.6]],["p",0xfff0b0,[-7.6,2.6,-6.6,0.2,-4.6,-1.8,-3.4,-1.2,-5.2,0.8,-6,3],"f"],["r",0xd0a238,-11,4.4,22,1.8,"f"],["r",0x6a3a2a,-12,6,24,4.4],["r",0xd9b24a,-3.6,7.2,7.2,1.8,"f"]] },
+  extinguisher: { col: 0x9a2018, s: [["p",0x2a2f34,[-8.6,-9.4,-6.4,-9.8,-6.4,3,-8.6,3]],["p",0x2a2f34,[-9.6,2.6,-5.4,2.6,-4.8,7.4,-10.2,7.4]],["p",0x2a2f34,[-8.6,-10.4,1,-10.4,1,-8.2,-8.6,-8.2]],["r",0xb8c0c6,-1,-11,5.4,5],["p",0x2a2f34,[0,-14,8.4,-12.6,8.4,-10.6,0,-11.6]],["p",0xd8322a,[-3.6,-4,-1.6,-6.4,5,-6.4,7,-4,7,12.4,-3.6,12.4]],["r",0xfbf6e8,-3.6,-0.6,10.6,7,"f"],["p",0xf28a2a,[1.7,0.2,4,3.4,3,5.6,0.4,5.6,-0.6,3.4,0.8,3],"f"],["c",0xf6f6f0,1.7,-8.6,1.3,"f"]] },
+  wafflesbowl: { col: 0x2f6fa8, s: [["p",0xf6efdc,[-7,-8.6,7,-8.6,7,-5,-7,-5]],["c",0xf6efdc,-7.6,-9,2.7],["c",0xf6efdc,7.6,-9,2.7],["c",0xf6efdc,-7.6,-5,2.7],["c",0xf6efdc,7.6,-5,2.7],["r",0xf6efdc,-7,-8.4,14,3.2,"f"],["p",0x3f8ad0,[-9.6,-2,9.6,-2,12.6,10,-12.6,10]],["r",0x6fb0ea,-10.6,-3.4,21.2,2.8],["c",0xffffff,0,6.2,2.3,"f"],["c",0xffffff,-3.2,3.4,1.15,"f"],["c",0xffffff,-1.1,2,1.15,"f"],["c",0xffffff,1.1,2,1.15,"f"],["c",0xffffff,3.2,3.4,1.15,"f"]] },
+  chequeredflag: { col: 0x8a8f96, s: [["r",0xc89a5a,-9.6,-14,2.6,27.5],["r",0xfafaf6,-7,-12.6,17.5,14],["r",0x23262c,-7.0,-12.6,3.5,3.5,"f"],["r",0x23262c,0.0,-12.6,3.5,3.5,"f"],["r",0x23262c,7.0,-12.6,3.5,3.5,"f"],["r",0x23262c,-3.5,-9.1,3.5,3.5,"f"],["r",0x23262c,3.5,-9.1,3.5,3.5,"f"],["r",0x23262c,-7.0,-5.6,3.5,3.5,"f"],["r",0x23262c,0.0,-5.6,3.5,3.5,"f"],["r",0x23262c,7.0,-5.6,3.5,3.5,"f"],["r",0x23262c,-3.5,-2.0999999999999996,3.5,3.5,"f"],["r",0x23262c,3.5,-2.0999999999999996,3.5,3.5,"f"],["c",0xf2c23a,-8.3,-14,1.9]] },
+  espressocup: { col: 0xc8c0b0, s: [["r",0xe8772a,-1.2,3.2,1,1,"f"],["c",0xf0ece2,8,-1,4.6],["c",0x8a7a66,8,-1,2.4,"f"],["p",0xfbf8f0,[-9,-7,8,-7,6.6,3,3.6,7,-4.6,7,-7.6,3]],["p",0x6a3f22,[-8.8,-7,7.8,-7,7.6,-5.2,-8.6,-5.2],"f"],["p",0xffb02a,[0.8,-3.4,-3.6,1.6,-0.8,1.6,-2,5.4,2.8,0.2,0,0.2],"f"],["p",0xe8772a,[-12.4,7,11.4,7,8,10.4,-9,10.4]]] },
+  yardpadlock: { col: 0x8a6a2a, s: [["p",0x9aa4ae,[-8.4,-1,-8.4,-8,-6.6,-11.6,-3,-13.6,1,-13,3.8,-10.4,4.8,-7,2,-6.2,1.2,-8.6,-0.6,-10.2,-3,-10.6,-4.8,-9.2,-5.6,-7,-5.6,-1]],["r",0xd9ab3e,-10.5,-1.6,21,14],["r",0xf0cc6a,-10.5,-1.6,21,2.6,"f"],["c",0x3a2c14,0,4.6,2.3,"f"],["p",0x3a2c14,[-1.1,5,1.1,5,1.8,9.6,-1.8,9.6],"f"],["p",0x6a4c18,[6.4,-1.6,8,-1.6,6.6,2.4,8.6,3.4,5.8,8.6,6.6,4.4,4.8,3.6],"f"]] },
+  soundingbuoy: { col: 0xa82a20, s: [["c",0xffd24a,0,-12,2.2],["r",0x4a545c,-3,-10,6,1.8],["p",0xf8f6f0,[-2.8,-8.4,-1.2,-8.4,-4,3,-6,3]],["p",0xf8f6f0,[2.8,-8.4,1.2,-8.4,4,3,6,3]],["r",0xf8f6f0,-3.6,-4.4,7.2,1.6],["r",0xf8f6f0,-4.6,-0.4,9.2,1.6],["p",0xd8382c,[-9.6,2.6,9.6,2.6,10.6,5,8.6,9.6,-8.6,9.6,-10.6,5]],["p",0xffffff,[-10.3,4.4,10.3,4.4,10.6,5,9.9,6.6,-9.9,6.6,-10.6,5],"f"],["p",0x4f94b8,[-13,8.4,-9.6,9.6,-6,8.2,-2,9.6,2,8.2,6,9.6,9.6,8.2,13,9.4,11,13,-11,13]]] },
+  sealpup: { col: 0x5a6674, s: [["p",0x8a96a6,[-8,4,-13,1,-12.6,5,-13,8.6,-8,8]],["p",0x8a96a6,[-10,8.6,-6,2.4,-1,-1.6,0.4,-6,2,-10,5.4,-12,9,-11,11,-8,10.6,-4.6,8.6,-1,9,4,8,8.6]],["p",0xc8d0da,[3.4,-1,7,-2,8.4,1,8.4,4.6,7.6,8.6,2.6,8.6,2,3],"f"],["p",0x6a7686,[1,3,4,4,1.4,10,-3.4,9.6]],["c",0x1c2026,7,-8,1.3,"f"],["c",0xffffff,7.4,-8.5,0.45,"f"],["p",0xc8d0da,[11.5,-5.8,11.25,-5.1,10.55,-4.59,9.6,-4.4,8.65,-4.59,7.95,-5.1,7.7,-5.8,7.95,-6.5,8.65,-7.01,9.6,-7.2,10.55,-7.01,11.25,-6.5],"f"],["c",0x1c2026,10.8,-6.7,0.85,"f"],["p",0x4f94b8,[-12,8.6,11.6,8.6,9.6,12.6,-10,12.6]]] },
+  sterlingvisor: { col: 0x7a848e, s: [["r",0x9aa4ae,-13,-3.6,3,6.4],["r",0x9aa4ae,10,-3.6,3,6.4],["p",0xc8d0d8,[-9,-8.4,9,-8.4,11.4,-5,11.4,3.4,8.4,7.6,-8.4,7.6,-11.4,3.4,-11.4,-5]],["p",0x1a1e24,[-7.8,-5.6,7.8,-5.6,9.4,-3.4,9.4,1.6,7,4.2,-7,4.2,-9.4,1.6,-9.4,-3.4],"f"],["c",0xff3a30,-4.2,-0.8,2,"f"],["c",0xff3a30,4.2,-0.8,2,"f"],["c",0xffb0a8,-4.6,-1.3,0.7,"f"],["c",0xffb0a8,3.8,-1.3,0.7,"f"],["p",0xffffff,[-7.8,-7.6,-1,-7.6,-1.6,-6.6,-8.4,-6.6],"f"]] },
   /* what the races, the challenges and the counts give (AWARDS) */
   goldparcel: { col: 0xc8962a, s: [["r",0x5b412e,-9,8,18,4.5],["r",0xf2c23a,-8.5,-8,17,16],["r",0xffe07a,-8.5,-8,17,3.4,"f"],["r",0xc8962a,-1.7,-8,3.4,16,"f"],["r",0xfff2c4,3,1.6,4,4,"f"],["r",0xc8962a,3.6,2.6,2.8,0.8,"f"],["r",0xc8962a,3.6,4.1,2,0.8,"f"],["r",0xd9b24a,-3.5,9.2,7,2,"f"]] },
   fourthparcel: { col: 0xc8962a, s: [["r",0x5b412e,-9,8,18,4.5],["r",0xf2c23a,-8.5,-8,17,16],["r",0xffe07a,-8.5,-8,17,3.4,"f"],["r",0xc8962a,-1.7,-8,3.4,16,"f"],["r",0xfff2c4,3,1.6,4,4,"f"],["r",0xc8962a,3.6,2.6,2.8,0.8,"f"],["r",0xc8962a,3.6,4.1,2,0.8,"f"],["r",0x5aa05a,-5,9,10,2.5,"f"]] },
@@ -59684,6 +59701,22 @@ const KEY_ITEMS = [
   { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
   { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
   { id: 'fishbucket', name: "Fish bucket", icon: 'fishbucket', key: true, where: "Sunset Pier Aquarium · from Theo" },
+  { id: 'fishchips', name: "Fish and chips", icon: 'fishchips', key: true, where: "Pier Fry · Arcade Plaza" },
+  { id: 'plushoctopus', name: "Plush octopus", icon: 'plushoctopus', key: true, where: "The prize truck · from Marisol" },
+  { id: 'proamboard', name: "Pro-Am board", icon: 'proamboard', key: true, where: "Boardwalk Commons · from the Pro-Am" },
+  { id: 'pierlantern', name: "Pier lantern", icon: 'pierlantern', key: true, where: "Shoreline Esplanade · from the lamp crew" },
+  { id: 'carouselhorse', name: "Carousel horse", icon: 'carouselhorse', key: true, where: "The carousel · from the band" },
+  { id: 'campusrecord', name: "KQAD record", icon: 'campusrecord', key: true, where: "KQAD 88.7 · from the late-show DJ" },
+  { id: 'microscope', name: "Microscope", icon: 'microscope', key: true, where: "University · from the lab tech" },
+  { id: 'deskbell', name: "Front desk bell", icon: 'deskbell', key: true, where: "Sun Deck Terrace · from the Holloways' hotel" },
+  { id: 'extinguisher', name: "Fire extinguisher", icon: 'extinguisher', key: true, where: "University halls · from Captain Brennan" },
+  { id: 'wafflesbowl', name: "Waffles' bowl", icon: 'wafflesbowl', key: true, where: "Costa Palma Animal Shelter · from Maeve" },
+  { id: 'chequeredflag', name: "Chequered flag", icon: 'chequeredflag', key: true, where: "The Grand Prix · University" },
+  { id: 'espressocup', name: "Gideon's espresso cup", icon: 'espressocup', key: true, where: "Brew & Bolt · from Gideon" },
+  { id: 'yardpadlock', name: "Broken yard padlock", icon: 'yardpadlock', key: true, where: "The Caldwells' yard · Warehouse District" },
+  { id: 'soundingbuoy', name: "Sounding buoy", icon: 'soundingbuoy', key: true, where: "Pelican Harbor · from the harbour master" },
+  { id: 'sealpup', name: "Seal pup", icon: 'sealpup', key: true, where: "Seal Island · from Ana" },
+  { id: 'sterlingvisor', name: "Sterling's visor", icon: 'sterlingvisor', key: true, where: "The Gauntlet · off Sterling" },
   { id: 'goldparcel', name: "Gold parcel", icon: 'goldparcel', key: true, where: "His first delivery" },
   { id: 'punchcard', name: "Punch card", icon: 'punchcard', key: true, where: "Five days on the job" },
   { id: 'daycalendar', name: "Five-day calendar", icon: 'daycalendar', key: true, where: "Five days in a row" },
@@ -59720,7 +59753,13 @@ const KEEPSAKES = {
   'harbour-survey': { item: 'harbourchart', trophy: 'harbour-survey' }, 'feeding-time': { item: 'fishbucket', trophy: 'feeding-time' },
   'sunset-salute': { item: 'coin', trophy: 'sunset-salute' }, 'request-line': { item: 'ktdesticker', trophy: 'request-line' },
   'volcano-day': { item: 'vddrawing', trophy: null },
-  'goth-uniform': { item: 'batpin', trophy: 'luna-favour' }, 'letters-on-hill': { item: 'oldletter', trophy: 'letters-on-hill' }
+  'goth-uniform': { item: 'batpin', trophy: 'luna-favour' }, 'letters-on-hill': { item: 'oldletter', trophy: 'letters-on-hill' },
+  'pier-fry': { item: 'fishchips', trophy: null }, 'prize-counter': { item: 'plushoctopus', trophy: null }, 'pro-am': { item: 'proamboard', trophy: null },
+  'pier-light': { item: 'pierlantern', trophy: null }, 'carousel-lights': { item: 'carouselhorse', trophy: null }, 'campus-radio': { item: 'campusrecord', trophy: null },
+  'teaching-hospital': { item: 'microscope', trophy: null }, 'honeymoon-suite': { item: 'deskbell', trophy: null }, 'dorm-drill': { item: 'extinguisher', trophy: null },
+  'vet-school': { item: 'wafflesbowl', trophy: null }, 'campus-grand-prix': { item: 'chequeredflag', trophy: null }, 'the-fence': { item: 'espressocup', trophy: null },
+  'caldwells-yard': { item: 'yardpadlock', trophy: null }, 'saltbox-soundings': { item: 'soundingbuoy', trophy: null }, 'tide-pool-rescue': { item: 'sealpup', trophy: null },
+  'svl-run5': { item: 'sterlingvisor', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -66972,8 +67011,8 @@ const TROPHY_WALL = (() => {
      are drawn after these, and an overlap painted their front face across
      the start of these (Sir: "so they are together in the corner") */
   const GROUPS = [[-244, -44, [-216, -178, -140, -102, -64]]];
-  /* THE GOLD PARCEL'S PLACE (First Delivery's): the lower shelf at b -146, in the doorway's clear window from the street */
-  const first = { a: AC, b: -146.2, z: SHELF_Z[1] + 4 };
+  /* THE GOLD PARCEL'S PLACE (First Delivery's): the lower shelf at b -136, in the doorway's clear window from the street */
+  const first = { a: AC, b: -136.4, z: SHELF_Z[1] + 4 };
   /* TOP_Z: a third plank above the two, bare for now -- the stash shelves
      on the back wall (depotStashShelf) run round the corner at all three */
   return { A, AC, SHELF_Z, TOP_Z: 74, GROUPS, first, depth: 18, mid: { a: 48, b: -128, z: 40 } };
@@ -77140,7 +77179,8 @@ function plateCircle(a,b,z,r,fill,stroke,lw){ if(CUT !== null && z > CUT) return
 const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
-  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9].map(i => ({ z, a: 70 + 22.2*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[10, 42, 74].flatMap(z => [7,6,5,4,3,2,1,0].map(i => ({ z, b: -214 + 22.6*i })).filter(q => q.z !== 10 || q.b !== -214 + 22.6*3)), ...[213, 188, 163, 138, 113].map(a => ({ z: 74, a }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11].map(i => ({ z, a: 68 + 18.2*i }))), ...[250, 268].map(a => ({ z: 74, a })),
+    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 214, 196, 178, 160, 142, 124].map(a => ({ z: 74, a }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -77169,8 +77209,8 @@ function depotStashShelf(st){
 /* A MISSION'S ITEM ON THE SHELF: the floating icons' own solid (iconPolys), stood on a little plinth with its face to the room. along: on
    the trophy wall (it runs with b, faced to +a); else the back wall (with a, faced to +b) */
 function stashIcon(id, a, b, zz, along){
-  const ic = SHOP_ICONS[collectItem(id).icon], U = 0.82, T = 5, H = 1.1/ZSCALE;
-  box(a - (along ? 5 : 8), a + (along ? 5 : 8), b - (along ? 8 : 5), b + (along ? 8 : 5), zz, zz + 2, '#4a3a2e', '#3b2e24', '#30251d');
+  const ic = SHOP_ICONS[collectItem(id).icon], U = 0.7, T = 4.4, H = 1.1/ZSCALE;
+  box(a - (along ? 5 : 7), a + (along ? 5 : 7), b - (along ? 7 : 5), b + (along ? 7 : 5), zz, zz + 2, '#4a3a2e', '#3b2e24', '#30251d');
   let foot = -99; for(const h of ic.s) foot = Math.max(foot, h[0] === 'c' ? h[3] + h[4]*0.98 : h[0] === 'r' ? h[3] + h[5] : Math.max(...h[2].filter((v, i) => i & 1)));
   const at = (X, Y, d) => along ? P(a + T/2 + d, b + X*U, zz + 2 + (foot - Y)*U*H) : P(a + X*U, b + T/2 + d, zz + 2 + (foot - Y)*U*H);
   const f = at(1, 0, 0).x < at(0, 0, 0).x ? -1 : 1;                          // (read left to right, whichever way the wall runs on screen)
