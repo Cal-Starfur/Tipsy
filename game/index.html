@@ -10744,7 +10744,7 @@ const SHOP_ICONS = {
   /* THE CAKE RUN (CAKE_RUN): a three-tier wedding cake, white with pink bands and a cherry */
   cake:      { col: 0xe48aac, s: [["r",0xfbf6ee,-11,3,22,8],["r",0xf6a8c6,-11,6,22,2],["r",0xfbf6ee,-8,-3,16,6],["r",0xf6a8c6,-8,0,16,1.5],["r",0xfbf6ee,-5,-8,10,5],["c",0xd8282f,0,-10,2.2],["r",0xc9a24a,-13,11,26,2]] },
   /* THE GALA PASS (KEY_ITEMS): a cream card in a gold frame, its seal and two gold lines */
-  bib4:      { col: 0x5aa05a, s: [["r",0xf6f3ec,-10,-12,20,24],["r",0x5aa05a,-10,-12,20,5],["r",0x1e1e22,-2,-3,4,13],["r",0x1e1e22,-5,3,10,3],["r",0x1e1e22,-5,-3,3,7],["c",0xc9ccd2,-7,-9,1.4],["c",0xc9ccd2,7,-9,1.4]] },
+  bib4:      { col: 0x5aa05a, s: [["r",0xf6f3ec,-10,-12,20,24],["r",0x5aa05a,-10,-12,20,5],["r",0x1e1e22,-2,-3,4,13],["r",0x1e1e22,-5,3,10,3],["r",0x1e1e22,-5,-3,3,7],["c",0xc9ccd2,-7,-9,1.4,"f"],["c",0xc9ccd2,7,-9,1.4,"f"]] },
   brasskey:  { col: 0xa8842a, s: [["c",0xc9a24a,-6,0,6],["c",0x24476a,-6,0,2.6],["r",0xc9a24a,-1,-1.5,13,3],["r",0xc9a24a,7,1.5,2.5,4],["r",0xc9a24a,10,1.5,2,3],["c",0xe8c870,-8,-2,1.2,"f"]] },
   /* THE DOG RESCUER'S GOLD TAG (KEY_ITEMS, ADOPTION DAY): a round gold tag on its ring, a paw stamped on it */
   /* NIGHT WATCH's spare gate fob (KEY_ITEMS): a black fob on a purple lanyard, its green tell-tale */
@@ -10762,8 +10762,9 @@ const SHOP_ICONS = {
   /* THE CONE SLALOM'S OWN (Sir, 2026-12-11: "we want them to have the side missions to have their own icon"; "i liked the hydrant
      and the cone icones we had"): a traffic cone -- its base, the orange cone, two white bands, the tip. Side missions show their own
      object on the street, never a pennant or a checkered flag; their map pins are gold (#f5b400) */
-  trafficcone: { col: 0xe8693c, s: [["r",0x3a3d44,-11,9,22,3.5],["p",0xf07a2a,[-8,9,8,9,1.8,-12,-1.8,-12]],["p","W",[-5.2,0,5.2,0,4.3,-3,-4.3,-3]],
-              ["p","W",[-6.8,5.5,6.8,5.5,6.1,3,-6.1,3]],["p",0xd85a1a,[-8,9,-1.8,-12,-0.4,-12,-5,9]]] },
+  trafficcone: { col: 0xe8693c, s: [["r",0x3a3d44,-11,9,22,3.5],["p",0xf07a2a,[-1.8,-12,1.8,-12,4.46,-3,-4.46,-3]],
+              ["p","W",[-4.46,-3,4.46,-3,5.34,0,-5.34,0]], ["p",0xf07a2a,[-5.34,0,5.34,0,6.23,3,-6.23,3]],
+              ["p","W",[-6.23,3,6.23,3,6.97,5.5,-6.97,5.5]], ["p",0xf07a2a,[-6.97,5.5,6.97,5.5,8.0,9,-8.0,9]]] },   // (in stacked pieces, so the white bands go round its side; no shade strip on its face)
   /* THE HYDRANT JUMP'S RUG (HJW_PLAN): a red street hydrant -- its cap and nut, the bonnet, the barrel, the two hose outlets, the flange */
   hydrant:   { col: 0x24476a, s: [["r",0x5b5f67,-1.8,-13,3.6,3],["c",0xd8322a,0,-6,6],["r",0xb5342b,-7,-6.5,14,2.5],["r",0xd8322a,-5,-5,10,14],
               ["r",0xc8231e,-9.5,-1,19,4.4],["c",0xf0d24a,0,1.2,2.2,"f"],["r",0x8a2822,-7.5,8.5,15,3.5]] },
@@ -10805,8 +10806,8 @@ const _iconOf = new Map();
 /* THE BEACON AS A SOLID (Sir, 2026-10-05: "i want them to be fake 3d like
    the box was ... not the coin i want them to be the object"). Each icon's
    shapes are stood upright on a plane facing the camera and given depth:
-   a darker back, shaded sides between, the face on top -- every back and
-   side first, then every face, so the details paint onto one solid.
+   the shaded sides the eye sees, the face on top -- every side first,
+   then every face, so the details paint onto one solid.
    Returns screen-space polygons for zoom 1, centred on the object;
    drawBeacon scales them by K. phi turns the plane about its upright
    axis (0 faces the camera). Pure, so the icon sheet draws the same. */
@@ -10827,19 +10828,25 @@ function beaconPolys(icon, phi){
     else { pts = []; for(let i = 0; i < sh[2].length; i += 2) pts.push([sh[2][i], sh[2][i + 1]]); }
     return { pts, col: colOf(sh[1]), flat: sh[sh.length - 1] === "f" };
   });
-  const out = [];
+  /* ONLY THE SIDES THE EYE SEES (Sir, 2026-12-23: "were getting draw order issues that make them feel hollow"): every side used to be laid,
+     the far ones over the near, so the inside of the left and bottom sides showed at the corners as an open box's does. A side is seen
+     when its outward normal leans the way the depth runs on screen (ex, ey); of two seen, the one further along that way is the nearer,
+     so all the shapes' sides go down together in that order. The back is never seen. A side facing up is the lightest */
+  const o0 = P(0, 0, 0), o1 = P(0, 0, -T), dx = o1.x - o0.x, dy = o1.y - o0.y, sides = [];
   for(const s of shapes){
     if(s.flat) continue;                 // printed on a face: no depth of its own
-    out.push({ pts: s.pts.map(([X, Y]) => P(X, Y, -T)), col: shadeN(s.col, .5) });
-    const n = s.pts.length;
+    const n = s.pts.length, F = s.pts.map(([X, Y]) => P(X, Y, 0)), K = s.pts.map(([X, Y]) => P(X, Y, -T));
+    let ar = 0; for(let i = 0; i < n; i++){ const p = F[i], q = F[(i + 1) % n]; ar += p.x*q.y - q.x*p.y; }
+    const w = ar < 0 ? -1 : 1;
     for(let i = 0; i < n; i++){
-      const [x0, y0] = s.pts[i], [x1, y1] = s.pts[(i + 1) % n];
-      /* light from the upper left: a side facing up is lighter */
-      const ex = x1 - x0, ey = y1 - y0, L = Math.hypot(ex, ey) || 1;
-      const lit = 0.58 + 0.22*((-ey/L)*0.6 + (ex/L)*-0.4 + 0.4);
-      out.push({ pts: [P(x0, y0, 0), P(x1, y1, 0), P(x1, y1, -T), P(x0, y0, -T)], col: shadeN(s.col, Math.max(.45, Math.min(.9, lit))) });
+      const m = (i + 1) % n, p = F[i], q = F[m], nX = (q.y - p.y)*w, nY = -(q.x - p.x)*w;
+      if(nX*dx + nY*dy <= 1e-6) continue;
+      const ex = (s.pts[m][0] - s.pts[i][0])*w, ey = (s.pts[m][1] - s.pts[i][1])*w, L = Math.hypot(ex, ey) || 1;
+      sides.push({ k: (p.x + q.x)*dx + (p.y + q.y)*dy, pts: [p, q, K[m], K[i]], col: shadeN(s.col, 0.62 + 0.18*Math.max(-0.5, ex/L)) });
     }
   }
+  sides.sort((a, b) => a.k - b.k);
+  const out = sides.map(q => ({ pts: q.pts, col: q.col }));
   for(const s of shapes) out.push({ pts: s.pts.map(([X, Y]) => P(X, Y, 0)), col: s.col });
   return out;
 }
