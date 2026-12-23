@@ -283519,7 +283519,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundW: 280, moundEnd: 60, moundLt: 0xb2a487, moundDk: 0x978a70, moundBands: [[0, 0.34, 0.85], [0.34, 0.67, 0.5], [0.67, 1, 0.22]], brFull: 3, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 4.2, moundEase: 0.12, moundEnd: 70, moundLt: 0xb09672, moundDk: 0x8d7554, moundEndC: 0x7c6647, brFull: 3, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -283571,23 +283571,28 @@ function mtBridgeGround(S, g, onScreen, runs){
     for(let i = 0; i < dk.length - 1; i++){ if(!mtWet(dk[i].x, dk[i].y) && !mtWet(dk[i + 1].x, dk[i + 1].y)) continue;   // (over the water only: on the land the deck sits on its mound)
       const a = dk[i], b = dk[i + 1], sh = (q, v) => S.W(q.x + q.nx*v - 14, q.y + q.ny*v + 52, q.z0 + 0.5 - (mtWet(q.x, q.y) ? HILL_STREAM.depth : 0));
       S.quadOn(g, [sh(a, -hw), sh(b, -hw), sh(b, hw), sh(a, hw)], 0x2c3a40, 0.28); }
-    /* THE APPROACHES (Sir, 2026-12-23: "i want the runup ramp to be more integrated into the land slope, wider"): on the land the bed
-       is carried up on a broad earth mound that swells out of the ground either side -- wider the higher it stands (MT_KIT.moundW),
-       its two flanks in the ground's own toning (the one facing the light paler), its end down to the bank under the deck */
-    const land = run.filter(q => !mtWet(q.x, q.y)), MW = q => FH_TRAIL.hw + FH_TRAIL.sh + K.moundW*(q.br || 0);
-    const zz = (q, t) => q.z + ((q.z0 ?? q.z) - q.z)*t, ow = (q, t) => hw + (MW(q) - hw)*t;   // (t 0 at the bed's edge, 1 out at the land)
-    const flank = (a, b, sd, t0, t1) => [at(a, sd*ow(a, t0), zz(a, t0)), at(b, sd*ow(b, t0), zz(b, t0)), at(b, sd*ow(b, t1), zz(b, t1)), at(a, sd*ow(a, t1), zz(a, t1))];
-    for(let i = 0; i < land.length - 1; i++){ const a = land[i], b = land[i + 1];
-      if(Math.hypot(b.x - a.x, b.y - a.y) > 60) continue;                       // (the two banks' stretches are not one)
-      for(const sd of [1, -1]){ const lit = (a.ny*sd) < 0;                    // (the flank tilted north faces the light)
-        for(const [t0, t1, al] of K.moundBands){ const wet = [a, b].some(q => { const v = sd*(ow(q, t1) + 30); return mtWet(q.x + q.nx*v, q.y + q.ny*v); });
-          if(wet) break;                                                       // (it stops short of the stream: the water is never covered)
-          S.quadOn(g, flank(a, b, sd, t0, t1), lit ? K.moundLt : K.moundDk, al); } } }   // (feathered out to the land)
-    /* each mound's end at the water: from the last land sample's full width down to the bank */
+    /* THE APPROACHES (Sir, 2026-12-23: "i want the runup ramp to be more integrated into the land slope, wider"; "start with the run-up
+       mounds"): on the land the bed is carried up on an earthwork of the trail's own dirt, as its berms are (FH_BERM's toning) -- each
+       flank a solid slope from the bed's edge down to the ground, MT_KIT.moundRun out for each unit it stands (so it widens as it
+       rises and runs out to nothing where the ramp meets the land), the flank facing the light paler; drawn far flank first; it
+       stops short of the stream (its foot drawn in as far as the dry ground lets it); its end down into the stream's cut under the deck */
+    const land = run.filter(q => !mtWet(q.x, q.y));
+    const foot = q => { const h = (q.z - (q.z0 ?? q.z)); return h*K.moundRun; };        // (how far out its flank's foot lies past the bed's edge)
+    const reach = (q, sd) => { let f = 1; while(f > 0){ const v = sd*(hw + foot(q)*f + 24); if(!mtWet(q.x + q.nx*v, q.y + q.ny*v)) break; f -= 0.2; } return Math.max(0, f); };
+    /* (its foot eased in toward the stream over a few samples, never snapped in at one: Sir, 2026-12-23) */
+    const fOf = new Map(); for(const sd of [1, -1]){ const r = land.map(q => reach(q, sd));
+      land.forEach((q, i) => { let f = 1; for(let j = 0; j < land.length; j++) f = Math.min(f, r[j] + Math.abs(i - j)*K.moundEase); fOf.set(q.ii + ':' + sd, f); }); }
+    const fPt = (q, sd) => { const f = fOf.get(q.ii + ':' + sd) ?? reach(q, sd), z0 = q.z0 ?? q.z; return at(q, sd*(hw + foot(q)*f), q.z + (z0 - q.z)*f); };
+    const sides = [1, -1].sort((u, v) => ((land[0] ? land[0].nx + land[0].ny : 0)*u) - ((land[0] ? land[0].nx + land[0].ny : 0)*v));   // (the far flank, away from the eye, first)
+    for(const sd of sides) for(let i = 0; i < land.length - 1; i++){ const a = land[i], b = land[i + 1];
+      if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;   // (the two banks' stretches are not one; no slope where it is flat)
+      const lit = (a.ny*sd) < 0;                                               // (the flank tilted north faces the light)
+      S.quadOn(g, [at(a, sd*hw, a.z), at(b, sd*hw, b.z), fPt(b, sd), fPt(a, sd)], lit ? K.moundLt : K.moundDk); }
+    /* each earthwork's end at the water: its last stretch on the land, the bed's width and its flanks' feet, down into the cut */
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1], wa = mtWet(a.x, a.y), wb = mtWet(b.x, b.y);
-      if(wa === wb) continue; const e = wa ? b : a, w = wa ? a : b, tx = (w.x - e.x), ty = (w.y - e.y), l = Math.hypot(tx, ty) || 1, ux = tx/l*K.moundEnd, uy = ty/l*K.moundEnd;
-      const lo = (v) => S.W(e.x + e.nx*v + ux, e.y + e.ny*v + uy, (e.z0 ?? e.z) - HILL_STREAM.depth*0.5);
-      S.quadOn(g, [at(e, -hw*1.3, zz(e, 0.3)), at(e, -hw, e.z), at(e, hw, e.z), at(e, hw*1.3, zz(e, 0.3)), lo(hw*1.1), lo(-hw*1.1)], K.moundDk, 0.8); }
+      if(wa === wb) continue; const e = wa ? b : a, w = wa ? a : b, l = Math.hypot(w.x - e.x, w.y - e.y) || 1, ux = (w.x - e.x)/l*K.moundEnd, uy = (w.y - e.y)/l*K.moundEnd;
+      const lo = v => S.W(e.x + e.nx*v + ux, e.y + e.ny*v + uy, (e.z0 ?? e.z) - HILL_STREAM.depth);
+      S.quadOn(g, [fPt(e, -1), at(e, -hw, e.z), at(e, hw, e.z), fPt(e, 1), lo(hw*0.9), lo(-hw*0.9)], K.moundEndC); }
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
       if(!(a.deck && b.deck)) continue;   // (the deck's planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
