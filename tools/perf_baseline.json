@@ -123,50 +123,65 @@
    "upd": 4.7,
    "rend": 1.6
   },
-  "otriv@1": {
-   "cmds": 3068,
-   "upd": 21.7,
+  "round@1": {
+   "cmds": 2901,
+   "upd": 19.3,
    "rend": 0.5
   },
+  "round@2": {
+   "cmds": 2793,
+   "upd": 22.7,
+   "rend": 0.6
+  },
+  "round@3": {
+   "cmds": 20077,
+   "upd": 26.7,
+   "rend": 1.6
+  },
+  "otriv@1": {
+   "cmds": 3068,
+   "upd": 23.6,
+   "rend": 0.8
+  },
   "otriv@2": {
-   "cmds": 3185,
-   "upd": 18.8,
-   "rend": 0.7
+   "cmds": 8746,
+   "upd": 25.7,
+   "rend": 1
   },
   "otriv@3": {
-   "cmds": 14191,
-   "upd": 24.6,
-   "rend": 1.9
+   "cmds": 5187,
+   "upd": 22,
+   "rend": 0.8
   },
   "ovpass@1": {
-   "cmds": 12395,
-   "upd": 27.2,
-   "rend": 1.1
+   "cmds": 21424,
+   "upd": 26.9,
+   "rend": 1.6
   },
   "ovpass@2": {
-   "cmds": 43601,
-   "upd": 38.5,
-   "rend": 3.2
+   "cmds": 21117,
+   "upd": 29,
+   "rend": 1.7
   },
   "ovpass@3": {
-   "cmds": 25008,
-   "upd": 37.4,
-   "rend": 3.3
+   "cmds": 14984,
+   "upd": 28.2,
+   "rend": 1.5
   },
   "kworks@1": {
    "cmds": 2919,
-   "upd": 23.5,
-   "rend": 0.6
+   "upd": 21.1,
+   "rend": 0.7
   },
   "kworks@2": {
-   "cmds": 2748,
-   "upd": 20.3,
-   "rend": 0.6
+   "cmds": 19859,
+   "upd": 32.2,
+   "rend": 2.1
   },
   "kworks@3": {
-   "cmds": 7610,
-   "upd": 14.8,
-   "rend": 0.7
+   "cmds": 13846,
+   "upd": 25.3,
+   "rend": 1.2
   }
  }
 }

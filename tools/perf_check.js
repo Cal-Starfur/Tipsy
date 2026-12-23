@@ -56,10 +56,10 @@ const SPOTS = [                // [name, x, y] -- null x: where the game spawns 
   ['harbor', -3600, -9000],      // Pelican Harbor: the road, the quay, the docks and the fleet
   ['sealion', -6700, -14900],    // Sea Lion Point: the statue, the planting, the harbor house's flank
   /* past the Flats, on the street plan (2026-12-23: the lattice spots they replaced framed bare plan ground) */
-  // ['round', 67565, 17565],    // Old Town's roundabout -- HELD: 66-75 k at view 3, over BUDGET (cars on the ring draw live: mid-curve, no sprite); back in once that is fixed
-  ['otriv',  65748, 30387],      // the Palma River's quays and a street bridge over it, Old Town
-  ['ovpass', 84446, 42185],      // an overpass (SP17): deck, ramps, barriers over the street below
-  ['kworks', 44600, 38900],      // Kickstand Works (SP20): the fence, a gate, the Hall and staff parking
+  ['round',  67565, 16265],      // Old Town's roundabout, on its island (off the lane: a car tips him and the rescue measures the Flats): the ring, its cars, the bend at full strength
+  ['otriv',  65748, 30807],      // the Palma River's quays and a street bridge over it, Old Town (on the bridge's pavement)
+  ['ovpass', 84251, 41847],      // an overpass (SP17): deck, ramps, barriers over the street below (from the pavement beside it)
+  ['kworks', 44623, 38987],      // Kickstand Works (SP20): the fence, a gate, the Hall and staff parking (from the pavement outside)
 ];
 const VIEWS = [1, 2, 3];
 
@@ -139,6 +139,8 @@ function serve(){
       const r = await p.evaluate(async ([x, y, z, WHY]) => {
         const s = game.scene.getScene('world'), sleep = ms => new Promise(r => setTimeout(r, ms));
         if(document.body.classList.contains('tpGarage') && window.garageClose){ window.garageClose(); await sleep(1500); }   // (never measure the garage)
+        /* (a spot past the Flats: its slice opened for the run, or the lock turns him back and the Flats are measured -- HOOD SLICES) */
+        if(x !== null && typeof sliceCellAt === 'function'){ const c = sliceCellAt(x, y); if(!sliceCellOpen(c.gc, c.gr)){ HOOD_LOCK.session.add(c.id); sliceSync(); } }
         if(x !== null) owStandUpAt(s, x, y, Math.PI);
         zoomSet(z);
         /* settled: neither cache has painted anything, and no building has
