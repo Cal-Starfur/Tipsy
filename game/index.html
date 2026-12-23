@@ -10674,6 +10674,9 @@ const SHOP_ICONS = {
   bike:      { col: 0x2f5d4a, s: [["c",0x2b2b30,-6,4,6],["c",0xcfd3d8,-6,4,3.5],["c",0x2b2b30,6,4,6],["c",0xcfd3d8,6,4,3.5],["p",0xd8453a,[-6,4,-1,-4,6,4,4,4,-1,-1,-4,4]],["p",0xd8453a,[-1,-4,5,-4,6,-2,-1,-2]],["r",0x9aa1a8,4,-8,2,5],["r",0x2b2b30,3,-9,5,2],["r",0x9aa1a8,-2.2,-7,1.6,4],["p",0x2b2b30,[-6.5,-8.5,1,-8.5,0,-6.5,-5.5,-6.5]]] },
   camera:    { col: 0x2f4f3f, s: [["r",0x3a3d44,-11,-5,22,14],["r",0x3a3d44,-5,-9,9,4],["c",0x9aa1a8,0,2,5],["c",0x6fb6e0,0,2,2.8],["r",0xffd34a,6,-3,3,2]] },
   record:   { col: 0x4a3a6a, s: [["c",0x18181c,0,0,11],["c",0x2c2c33,0,0,8],["c",0xff7a1a,0,0,4],["c","W",0,0,1.2]] },
+  /* THE GETAWAY's motel leg (Sir, 2026-12-22: the lodge's own pickups wear its key, so the story's beacon was a second key): the
+     Holloways' passport -- a navy booklet, the gold crest (a ring round a globe) and the gold title bar */
+  passport:  { col: 0x1f3a5f, s: [["r",0x1f3a5f,-8,-11,16,22],["r",0x2a4a74,-7,-10,14,20,"f"],["c",0xd9b24a,0,-2,5,"f"],["c",0x2a4a74,0,-2,3.4,"f"],["r",0xd9b24a,-3.4,-2.6,6.8,1.2,"f"],["r",0xd9b24a,-0.6,-5.4,1.2,6.8,"f"],["r",0xd9b24a,-5,5,10,1.6,"f"]] },
   envelope: { col: 0xc0392b, s: [["r","W",-11,-7,22,15],["p","D",[-11,-7,11,-7,0,2]],["p","W",[-9,-7,9,-7,0,0]]] },
   apple:    { col: 0x4f9a3c, s: [["c",0xe2483d,-3,2,7],["c",0xe2483d,3,2,7],["r",0x6b3d22,-1,-9,2,5],["p",0x7fd36a,[1,-7,8,-10,6,-4]]] },
   sos:       { col: 0xd8302a, s: [["r","W",-11,-6,6,2],["r","W",-11,-6,2,6],["r","W",-11,-1,6,2],["r","W",-7,-1,2,7],["r","W",-11,4,6,2],["c","W",0,0,6],["c",0xd8302a,0,0,3.6],["r","W",5,-6,6,2],["r","W",5,-6,2,6],["r","W",5,-1,6,2],["r","W",9,-1,2,7],["r","W",5,4,6,2]] },   // (THE TWEAKERS: Tipsey's SOS)
@@ -219877,7 +219880,7 @@ function gwBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
   if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, storyIcon('the-getaway', 'plane'));
-  if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'key', { inPk: true }); const d = gwOfficeDoor(); return { x: d.x, y: d.y, icon: 'key', beaconOnly: true }; }
+  if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'passport', { inPk: true }); const d = gwOfficeDoor(); return { x: d.x, y: d.y, icon: 'passport', beaconOnly: true }; }
   if(GETAWAY.stage === 'race' || GETAWAY.stage === 'missed') return scene._inside ? null : ic(GW_RUN.term, 'plane');
   return null;
 }
