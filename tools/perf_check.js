@@ -55,8 +55,11 @@ const SPOTS = [                // [name, x, y] -- null x: where the game spawns 
   ['sierra', 3128,  -2400],
   ['harbor', -3600, -9000],      // Pelican Harbor: the road, the quay, the docks and the fleet
   ['sealion', -6700, -14900],    // Sea Lion Point: the statue, the planting, the harbor house's flank
-  ['otown',  67252, 14076],      // Old Town (the bend at full strength: ?bend=1 via PERF_QS)
-  ['otriv',  65688, 30029],      // the Palma River's quays and a bridge, Old Town
+  /* past the Flats, on the street plan (2026-12-23: the lattice spots they replaced framed bare plan ground) */
+  // ['round', 67565, 17565],    // Old Town's roundabout -- HELD: 66-75 k at view 3, over BUDGET (cars on the ring draw live: mid-curve, no sprite); back in once that is fixed
+  ['otriv',  65748, 30387],      // the Palma River's quays and a street bridge over it, Old Town
+  ['ovpass', 84446, 42185],      // an overpass (SP17): deck, ramps, barriers over the street below
+  ['kworks', 44600, 38900],      // Kickstand Works (SP20): the fence, a gate, the Hall and staff parking
 ];
 const VIEWS = [1, 2, 3];
 

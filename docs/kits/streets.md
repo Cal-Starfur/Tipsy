@@ -301,4 +301,5 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.
 - **Not built yet on the plan (stage 6):** its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
-- **Tools:** the perf spots `otown` / `otriv` (`tools/perf_check.js`) now frame the plan's streets and park blocks, not the lattice they were set for (the baseline predates it).
+- ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23: `otriv` (a bridge over the Palma River), `ovpass` (an overpass), `kworks`
+  (Kickstand Works), baselined. Old Town's roundabout (`round`) is held out: at view 3 the cars on its ring draw live (always mid-curve, never a sprite), 66-75 k, over the budget.

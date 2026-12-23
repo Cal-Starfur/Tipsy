@@ -122,6 +122,51 @@
    "cmds": 6771,
    "upd": 4.7,
    "rend": 1.6
+  },
+  "otriv@1": {
+   "cmds": 3068,
+   "upd": 21.7,
+   "rend": 0.5
+  },
+  "otriv@2": {
+   "cmds": 3185,
+   "upd": 18.8,
+   "rend": 0.7
+  },
+  "otriv@3": {
+   "cmds": 14191,
+   "upd": 24.6,
+   "rend": 1.9
+  },
+  "ovpass@1": {
+   "cmds": 12395,
+   "upd": 27.2,
+   "rend": 1.1
+  },
+  "ovpass@2": {
+   "cmds": 43601,
+   "upd": 38.5,
+   "rend": 3.2
+  },
+  "ovpass@3": {
+   "cmds": 25008,
+   "upd": 37.4,
+   "rend": 3.3
+  },
+  "kworks@1": {
+   "cmds": 2919,
+   "upd": 23.5,
+   "rend": 0.6
+  },
+  "kworks@2": {
+   "cmds": 2748,
+   "upd": 20.3,
+   "rend": 0.6
+  },
+  "kworks@3": {
+   "cmds": 7610,
+   "upd": 14.8,
+   "rend": 0.7
   }
  }
 }
