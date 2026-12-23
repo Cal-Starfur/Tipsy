@@ -283746,10 +283746,13 @@ function mtBridgeGround(S, g, onScreen, runs){
   for(const r of runs) for(const run of mtBridgeRuns(r)){
     const dk = run.filter(q => q.deck), at = (q, v, z) => S.W(q.x + q.nx*v, q.y + q.ny*v, z);
     if(!onScreen(run.map(q => at(q, 0, q.z)))) continue;
-    /* the shadow, away from the light (+y, a touch of -x), on the ground under the deck */
-    for(let i = 0; i < dk.length - 1; i++){ if(!mtWet(dk[i].x, dk[i].y) && !mtWet(dk[i + 1].x, dk[i + 1].y)) continue;   // (over the water only: on the land the deck sits on its mound)
-      const a = dk[i], b = dk[i + 1], sh = (q, v) => S.W(q.x + q.nx*v - 14, q.y + q.ny*v + 52, q.z0 + 0.5 - (mtWet(q.x, q.y) ? HILL_STREAM.depth : 0));
-      S.quadOn(g, [sh(a, -hw), sh(b, -hw), sh(b, hw), sh(a, hw)], 0x2c3a40, 0.28); }
+    /* the shadow on the water under the deck (Sir, 2026-12-23: "whats all this grey stuff?" -- cast off to one side it fell on the
+       banks and the dirt): straight down, on the water only -- laid in strips across, each only where all its corners are in the water */
+    for(let i = 0; i < dk.length - 1; i++){ const a = dk[i], b = dk[i + 1];
+      const w = (q, v) => ({ x: q.x + q.nx*v, y: q.y + q.ny*v }), zw = q => (q.z0 ?? q.z) - HILL_STREAM.depth + 0.5;
+      for(let k = 0; k < 6; k++){ const v0 = -hw + 2*hw*k/6, v1 = -hw + 2*hw*(k + 1)/6, c = [w(a, v0), w(b, v0), w(b, v1), w(a, v1)];
+        if(!c.every(p => mtWet(p.x, p.y))) continue;
+        S.quadOn(g, [S.W(c[0].x, c[0].y, zw(a)), S.W(c[1].x, c[1].y, zw(b)), S.W(c[2].x, c[2].y, zw(b)), S.W(c[3].x, c[3].y, zw(a))], 0x2c3a40, 0.25); } }
     /* THE APPROACHES (Sir, 2026-12-23: "i want the runup ramp to be more integrated into the land slope, wider"; "start with the run-up
        mounds"): on the land the bed is carried up on an earthwork of the trail's own dirt, as its berms are (FH_BERM's toning) -- each
        flank a solid slope from the bed's edge down to the ground, MT_KIT.moundRun out for each unit it stands (so it widens as it
@@ -283930,7 +283933,13 @@ function northHillPolys(o){
   const palma = () => {
     const Z = zTop, L = NC_PALMA, cx = L.x*B, cy = L.y*B;
     if(WORLDGEN_COAST && o.xe > cx - 8*B && o.xw < cx + 8*B){
-      /* the inflow cut in as Mirador Creek is (HILL_STREAM): its stony banks, the far one's slope down, the water under the ground, the near lip */
+      /* THE SHORE'S GRASS (Sir, 2026-11-28: "there should be some grass and stuff around the lake to help it blend"): the shelf's
+         rock greened round the lake, lush at the embankment's foot and fading out into the dry over a lake's width (its trees,
+         shrubs and grass grow thick there too: palmaShore in hillCell) */
+      for(const [ro, col, a] of Array.from({ length: 10 }, (_, i) => [1800 - i*160, [0x8a9e54, 0x7f9d50, 0x749c4e, 0x6a9b4d, 0x5f9a4c][Math.min(4, i >> 1)], 0.2 + 0.03*i])){
+        const ring = ncPalmaRing(yP, ro);
+        for(let k = 0; k < ring.length; k++){ const a0 = ring[k], b0 = ring[(k + 1) % ring.length]; out.push({ p: [[cx, cy, Z], [a0.x, a0.y, Z], [b0.x, b0.y, Z]], c: col, a }); } }
+      /* the inflow cut in as Mirador Creek is (HILL_STREAM), laid after the shore's grass so the water is never greened over: its stony banks, the far one's slope down, the water under the ground, the near lip */
       { const D = HILL_STREAM.depth, Q0 = ncCreekQuads(yP, 0), Q1 = ncCreekQuads(yP, 40);
         for(const q of Q1) P(q.map(p => [p.x, p.y, Z]), 0x9c9479);
         const sides = Q0.map((q, i) => { const o = Q1[i], mx = (q[0].x + q[3].x)/2, my = (q[0].y + q[3].y)/2, f = (q[0].x - mx) + (q[0].y - my) < 0 ? 0 : 1;   // (f 0: the 0,1 side is the far one)
@@ -283938,12 +283947,6 @@ function northHillPolys(o){
         for(const { far } of sides) P([[far[0].x, far[0].y, Z], [far[1].x, far[1].y, Z], [far[2].x, far[2].y, Z - D], [far[3].x, far[3].y, Z - D]], HILL_STREAM.slope);
         for(const { q } of sides) P(q.map(p => [p.x, p.y, Z - D]), 0x7fb6cf);
         for(const { near } of sides) P(near.map(p => [p.x, p.y, Z]), 0x9c9479); }
-      /* THE SHORE'S GRASS (Sir, 2026-11-28: "there should be some grass and stuff around the lake to help it blend"): the shelf's
-         rock greened round the lake, lush at the embankment's foot and fading out into the dry over a lake's width (its trees,
-         shrubs and grass grow thick there too: palmaShore in hillCell) */
-      for(const [ro, col, a] of Array.from({ length: 10 }, (_, i) => [1800 - i*160, [0x8a9e54, 0x7f9d50, 0x749c4e, 0x6a9b4d, 0x5f9a4c][Math.min(4, i >> 1)], 0.2 + 0.03*i])){
-        const ring = ncPalmaRing(yP, ro);
-        for(let k = 0; k < ring.length; k++){ const a0 = ring[k], b0 = ring[(k + 1) % ring.length]; out.push({ p: [[cx, cy, Z], [a0.x, a0.y, Z], [b0.x, b0.y, Z]], c: col, a }); } }
       /* the reservoir stands NC_PALMA.damH over the shelf on a stony embankment: its faces the eye sees, then the shore and the water on top */
       const ZL = Z + L.damH;
       palmaBank(-1);                                        // (the bank's faces west of the dam; the dam's span is its own face, the east after it: riverK)
