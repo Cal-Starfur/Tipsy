@@ -1796,10 +1796,13 @@ const WILD_BREEDS = {
     headC: 0xf2f0ea, nose: 0xe39a9a, hump: 1.2, legC: 0x2a2a2e, pawC: 0xeab4ae, coats: [{ n: 'possum', body: 0xa6a6aa, dk: 0x7a7a80, chest: 0xeceae4, ear: 0x1e1e22 }] },
   /* (Sir, 2026-12-23: "The deer seems wrong it should be thicker in the neck and taller and the tail is wrong": the neck thicker and longer, the
      legs longer, and a mule deer's own tail -- short, white, hung down over the rump patch, its tip black -- for the dark ball) */
-  deer: { n: 'mule deer', size: 4.8, body: 1.0, girth: 0.88, leg: 2.1, legR: 0.42, legTaper: 0.65, paw: 0.5, pawC: 0x1c1c20, head: 0.52, headLong: 1.2, headW: 0.8, muzzle: 1.5,
-    neckA: 0.95, neckH: 3.1, neckR: 0.85, ear: 'mule', earH: 1.0, earIn: 0xb8a490, tail: 'deer', tailC: 0x1e1e22, rump: 0xf0ece2, tuck: 0.85, deep: 1.3, belly: true, nose: 0x1c1c20,
+  deer: { n: 'mule deer', size: 4.8, body: 1.0, girth: 0.88, leg: 2.55, legR: 0.42, legTaper: 0.65, paw: 0.5, pawC: 0x1c1c20, head: 0.52, headLong: 1.2, headW: 0.8, muzzle: 1.5,
+    neckA: 0.95, neckH: 3.6, neckR: 0.85, ear: 'mule', earH: 1.0, earIn: 0xb8a490, tail: 'deer', tailC: 0x1e1e22, rump: 0xf0ece2, tuck: 0.85, deep: 1.3, belly: true, nose: 0x1c1c20,
     coats: [{ n: 'mule deer', body: 0x8a7864, dk: 0x63543f, chest: 0xece6da, ear: 0x7a6a58 }] }
 };
+/* (a buck -- Sir, 2026-12-23: "make the deer taller still and give it an antlered variation": the mule deer with its antlers, a touch bigger) */
+WILD_BREEDS.buck = Object.assign({}, WILD_BREEDS.deer, { n: 'mule deer buck', size: 5.1, girth: 0.95, antler: 0x8c7a60, antlerTip: 0xddd2bc,
+  coats: [{ n: 'mule deer buck', body: 0x7e6c58, dk: 0x58493a, chest: 0xece6da, ear: 0x6e5e4e }] });
 function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
   const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
@@ -214918,7 +214921,7 @@ function secShiftGame(cfg, onDone){
        they are. These animals don't work anymore": on a live feed the painted critters were specks; each is handed to the world
        (cfg.liveBeast) at its place on the sheet, and drawn there by the town's own dog drawer in its wild breed, sorted with the town) */
     const phL = cfg.photo && cfg.photo(G.cam), beasts = phL && phL.isLive && cfg.liveBeast ? [] : null, shL = beasts ? sheetOf(G.cam, f) : null;
-    castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => beasts && !lens && q.kind !== 'prank' ? beasts.push({ kind: q.kind, id: q.id, u: shL.cx + (sp[0] - 0.5)*shL.pu, v: shL.cy + (sp[1] - 0.5)*shL.pv, hd: hd == null ? 1 : hd, ph: ph || 0, mv: !!mv })
+    castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => beasts && !lens && q.kind !== 'prank' ? beasts.push({ kind: q.kind === 'deer' && (q._bk && q._bk.r === q.route ? q._bk.v : (q._bk = { r: q.route, v: Math.random() < 0.5 }).v) ? 'buck' : q.kind, id: q.id, u: shL.cx + (sp[0] - 0.5)*shL.pu, v: shL.cy + (sp[1] - 0.5)*shL.pv, hd: hd == null ? 1 : hd, ph: ph || 0, mv: !!mv })
       : !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
       : act(lens ? [sp[0], 9] : sp, s, () => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }), false));
     if(beasts) cfg.liveBeast(G.cam, beasts);
@@ -215944,7 +215947,7 @@ function nwCopsQueue(scene, now, queuePerson, layerFor){
    shows, on the camera's ground, turned the way it goes, walking or stood -- the town's dog drawer in its wild breed (WILD_BREEDS: the
    raccoon's mask and ringed tail, the possum's pale face and bare tail, the coyote, the mule deer; the cat a tabby), made larger than life
    by NW_BEAST_K so it reads on the camera's wide view */
-const NW_BEAST_K = { raccoon: 1.8, possum: 1.9, cat: 1.8, coyote: 1.35, deer: 1.0 };
+const NW_BEAST_K = { raccoon: 1.8, possum: 1.9, cat: 1.8, coyote: 1.35, deer: 1.0, buck: 1.0 };   // (buck: the deer's antlered coming, half of them)
 function nwBeastLook(kind){
   const C = nwBeastLook.c || (nwBeastLook.c = {}); if(C[kind]) return C[kind];
   const L0 = wildLookOf(kind); if(!L0) return null; const k = NW_BEAST_K[kind] || 1;
@@ -252826,6 +252829,15 @@ class WorldScene extends Phaser.Scene {
       if(T === 'pom'){ const e = pts[pts.length - 1]; sphere(e, 2.2*L, BODY, { K: 5, n: 8 }); }
     };
 
+    /* a buck's antlers (B.antler -- WILD_BREEDS' buck): a mule deer's, each beam up and out off the crown and forking, then each fork
+       forking again, a brow tine low at the front; bone brown, the tips pale; each side its own piece at its base */
+    const antler = s => () => {
+      const H = (a, b, h) => G(headA + a*headR, jb + s*b*headR, headH + h*headR), seg = (p, q, w, c) => { g.lineStyle(Math.max(1, px(headR*w)), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+      const C = B.antler, Ct = B.antlerTip || C, b0 = H(0.0, 0.3, 0.8), b1 = H(-0.3, 0.95, 2.1), fa = H(0.35, 1.25, 3.3), fb = H(-0.6, 1.65, 3.1);
+      seg(b0, H(0.45, 0.5, 1.6), 0.16, C);                                                              // the brow tine
+      seg(b0, b1, 0.3, C); seg(b1, fa, 0.24, C); seg(b1, fb, 0.24, C);                                   // the beam, its fork
+      for(const [f, t] of [[fa, [0.7, 1.1, 4.1]], [fa, [0.15, 1.55, 4.2]], [fb, [-0.35, 1.5, 4.2]], [fb, [-1.0, 2.05, 3.8]]]){ const q = H(...t), m = H(...t.map((v, i) => i === 2 ? v - 0.3 : v*0.92)); seg(f, q, 0.18, C); seg(m, q, 0.13, Ct); }
+    };
     /* ---- depth-sorted assembly ---- */
     const parts = [
       { d: depthAt(rearA - 2*L, 1*L, rearH + bodyR), fn: tail },
@@ -252841,6 +252853,7 @@ class WorldScene extends Phaser.Scene {
       { d: depthAt(headA + headR*0.52, -headR*0.36, headH), fn: (blindSide !== -1) ? eye(-1) : scarEye(-1) },
       { d: depthAt(headA + headR*0.8, 0, headH - headR*0.3), fn: muzzle }
     ];
+    if(B.antler && !P.eat) for(const sd of [1, -1]) parts.push({ d: depthAt(headA - headR*0.15, sd*headR*0.7, headH + headR*1.2) + (sees([0, 0, 1]) ? 0.6 : 0), fn: antler(sd) });
     /* legs: front pair always; rear pair standing, haunches sitting. Trot: diagonal pairs swing together, eased by walkAmt */
     const sw = ph => Math.sin(walkPhase + ph) * 1.5 * L * walkAmt;
     parts.push({ d: depthAt(chestA + 0.5*L,  legSp, legH*0.4), fn: leg(chestA + 0.5*L, 1, 0.4*L + sw(0)) });
