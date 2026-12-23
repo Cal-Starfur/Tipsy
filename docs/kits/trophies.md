@@ -1,0 +1,33 @@
+# Kit: Trophies (every trophy is an item)
+
+**What this covers:** what a mission, race, challenge or milestone gives Tipsey to keep. Sir, 2026-12-23: "maybe they need to be items ... not
+just a trophy"; "we want anything that we make to be like the floating icons we have"; "write this up as a rule ... so when we build a mission it
+knows to make this type of trophy".
+
+**In one line:** finish it, and a thing from that story pops in over the end card, then stands on the garage shelf. Never a cup.
+
+## The rules
+
+| ID | Rule |
+|---|---|
+| TR1 | **Every mission, race and challenge gives one item**, built with it, not later. Never a cup, medal, plaque or generic trophy. |
+| TR2 | **It comes from its own story:** something handled, handed over or won in it (Walt's coin, Waffles' bowl, Sprocket's gear, Sterling's visor). A stranger seeing it on the shelf should guess the mission. Not a thing already on the shelf. |
+| TR3 | **It is a keepsake, not a key.** Nothing asks for it: finishing a mission opens the next. Missions are only linked when they are one story in sequence; never link them through items. (Two older ones are handed on inside their stories: the gold parcel in Fourth Place, the fire helmet in Open House.) |
+| TR4 | **Drawn as the floating icons are:** one `SHOP_ICONS` entry, the same solid everywhere (pop, card, Trophy Case, shelf). No separate shelf model. |
+| TR5 | **Solid, never hollow:** built of stacked pieces with depth. `"f"` (flat) only for what is printed on a face: letters, eyes, stripes, a label. A band that wraps round is its own piece, not a flat stripe. Parts touch: nothing floats. |
+| TR6 | **Readable small:** 3 to 6 strong colours, a clear outline shape, no fine detail; not cream on the cream card. Check it at 34 px on the card. |
+| TR7 | **It pops in as the crew pass does,** over the end card, the first time only. The kit does this; never write a toast, a second card or a button for it. |
+| TR8 | **The end card names it** (the item's row on the cream sheet). Skins are still claimed and worn only in the garage. |
+| TR9 | **It is rebuilt from the record** (`missionsCompleted`, or the trophy's own progress), so it is right on every device. Never save it by itself, never write a migrate for it. |
+| TR10 | **The shelf must have room.** `STASH_SHELF.things` is FULL as of 2026-12-23 (61 items). One past the end is silently not drawn: make room in the same change (another plank or closer spacing), and keep the gold parcel's own place (`TROPHY_WALL.first`). |
+
+## How to add one
+
+1. **Draw it:** `SHOP_ICONS.<id>` in the 24 x 24 box (format in the comment over `SHOP_ICONS`); start from the nearest one there. Pieces back to front.
+2. **Name it:** a `KEY_ITEMS` row: `{ id, name, icon, key: true, where: "Place · from whoever" }`. Short, plain name.
+3. **Tie it to what gives it:**
+   - a story mission: `KEEPSAKES['<mission id>'] = { item, trophy }` (`trophy`: its `TP_TROPHIES` id if it also has one, for a skin; else `null`);
+   - a race, a challenge or a count: `AWARDS['<trophy id>'] = item`, with its `TP_TROPHIES` row's `progress`.
+4. **End it through the kit:** `missionComplete(id)`, then `storyEndCard` / `tpDoneCard` / `tpDeliveredCard` / `#heartWin`. The pop and the row come with them. A race or challenge records with `tpCompleteMission`; `awardSync` pops it.
+5. **Check:** `node tools/review/trophies.js --png <dir>` must PASS (no mission or trophy without an item, none without art, all fit on the shelf). Look at the sheet: each item at both ends of its sway, and at 34 px on the card's cream. Then screenshot the pop over the end card and the garage shelf.
+6. Add it to the mission's row in `missions.md` ("Gives").
