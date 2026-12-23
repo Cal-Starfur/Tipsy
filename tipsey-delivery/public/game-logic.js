@@ -21411,7 +21411,7 @@ const SHOP_DROP_KEEPER = { 'Tide Pool Elementary Interior': 'secretary' };
    the relationships with the shop owners"; the Volcano Day grocer the exemplar: docs/kits/missions.md R22) ====================
    A story's errand at a shop with a walk-in happens INSIDE, face to face with its keeper -- never a bay on its pavement or a clerk out of its
    door. One step at a time (SHOP_STEP.cur, a story's call to shopStepGo):
-     go     the GPS to the shop's door (nav), the beacon over it (shopStepBayNow: beaconOnly); he drives in through the walk-in, and the mat on
+     go     the GPS to the shop's door (nav), no flag over it; he drives in through the walk-in, and the mat on
             its open floor -- its delivery drop, shopDropSpot: away from the till and off the door's lane -- is his (inPk, its rug in the
             room's queue: shopStepRoomQueue)
      meet   stopped on it, the drop's keeper (the room's own: walked by the story through walkinStep, drawn by the room) comes over from where
@@ -21483,6 +21483,8 @@ function shopStepSide(pk, ta, tb, sd, gap){
   if(!shopStepSeen(pk, a, b, 16, 20)) return null;
   return [a, b];
 }
+/* a step's mat set by hand, room coords: before the clerk's counter (Sir, 2026-12-23, circling it: "The trigger should be here in front of the clerk") */
+const SHOP_STEP_AT = { 'Marina Office Interior': [405, 520] };
 function shopStepSpot(pk, offer){
   const key = offer ? '_stepAsk' : '_stepSpot';
   if(pk[key] !== undefined) return pk[key];
@@ -21499,6 +21501,8 @@ function shopStepSpot(pk, offer){
      by its east wall hid his wheels) */
   const serves = (ma, mb) => { if(ma > G.W - h - 80 || mb > G.D - h - 80 || !shopStepSeen(pk, ma, mb, h, 0)) return null; const S = sideOf(ma, mb); return S.length ? S : null; };
   const walk = (p, q) => { try { return !!walkinPath(R, p, q, []); } catch(e){ return false; } };
+  const AT = !offer && SHOP_STEP_AT[pk.name];
+  if(AT){ const S = sideOf(AT[0], AT[1]); if(S.some(q => walk(post, q))) return (pk[key] = { mat: AT.slice(), sides: S }); }
   /* (the drop's own mat first, for the step a delivery's mat is: the same rug) */
   if(!offer){ const S = serves(D.mat[0], D.mat[1]); if(S && S.some(q => walk(post, q))) return (pk[key] = { mat: D.mat.slice(), sides: S }); }
   /* (a room packed to its walls -- Tidewater & Co.: its only open floor behind the window's mannequins -- may come nearer the till, as the drop's
@@ -21622,14 +21626,13 @@ function shopStepSayAt(now){
   const hv = typeof POCKET_VIEW !== "undefined" && POCKET_VIEW && POCKET_VIEW.pk === C.pk ? POCKET_VIEW : { dx: 0, dy: 0 };
   return { x: p.x + hv.dx, y: p.y + hv.dy, z: 0 };
 }
-/* the bay the story shows (SEASON_HOOKS.bays): in the room, the mat; from the street, the beacon over its door */
+/* the bay the story shows (SEASON_HOOKS.bays): in the room, the mat; from the street, nothing (the GPS) */
 function shopStepBayNow(scene){
   const C = SHOP_STEP.cur, ow = scene.ow;
   if(!C || C.st !== 'go' || !ow || !ow.on || !owTripMode(scene.mode)) return null;
   const icon = C.icon || 'flag';
   if(scene._inside === C.pk){ const M = shopStepMat(C.pk, !!C.offer); return M ? Object.assign({}, M, { icon, inPk: true }) : null; }
-  if(scene._inside) return null;
-  const d = shopStepDoor(C.pk); return d ? { x: d.x, y: d.y, icon, beaconOnly: true } : null;
+  return null;   // (no flag at a door: the GPS leads him in -- Sir, 2026-12-23, "We don't want a flag at the door let's make sure we change that globally")
 }
 /* THE MAT ON THE SHOP'S FLOOR, in the room's queue (as a house's, queueHouseMat): the rug while the step waits on him and while they meet,
    keyed at its far corner under whoever stands by it; its ring and beacon are the bays' (shopStepBayNow, inPk) */
@@ -205195,7 +205198,7 @@ function ohBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => B && Object.assign({}, B, { icon }, extra || {});
   if(OH.stage === 'idle') return ohDone() || !ohHelmetOwned() || storiesHidden('open-house') ? null : ic(OH_PLAN.start, storyIcon('open-house', 'flag'), missionInWindow('day') ? null : { noBeacon: true });
-  if(OH.stage === 'depot'){ const D = ohDepot(scene); return D ? { x: D.p.x, y: D.p.y, icon: 'flag', beaconOnly: true } : null; }
+  if(OH.stage === 'depot') return null;   // (no flag at a door: the GPS leads him in -- Sir, 2026-12-23, "We don't want a flag at the door let's make sure we change that globally")
   if(OH.stage === 'yard') return ic(OH_PLAN.yard, 'flag');
   if(OH.stage === 'drill'){ const G = OH_PLAN.gates[OH.gate]; return G ? { x: G.x, y: G.y, icon: 'flag', beaconOnly: true } : null; }
   return null;
@@ -216078,7 +216081,7 @@ function kwBayNow(scene){
   if(R.stage === 'idle') return kwDone() || !kwOffered() || !missionWindowOpen('kart-winner') || storiesHidden('kart-winner') ? null : ic(kwKidBay(), storyIcon('kart-winner', 'flag'));
   if(R.stage === 'shop' || R.stage === 'back'){
     if(scene._inside === KW_PK) return Object.assign(ic(kwInBay(), 'wrench'), { pocket: KW_PK });   // (drawn on the street's lines: POCKET_VIEW)
-    const d = kwDoorNav(); return d ? { x: d.x, y: d.y, icon: 'wrench' } : null;   // (the beacon at the door; the bay is inside)
+    return null;   // (no flag at a door: the GPS leads him in -- Sir, 2026-12-23, "We don't want a flag at the door let's make sure we change that globally")
   }
   if(R.stage === 'wheels') return ic(kwPostBay('nur'), 'wrench');
   if(R.stage === 'ramp') return R.kartAt === 'top' ? ic(kwTopBay(), 'flag') : null;
@@ -216566,7 +216569,7 @@ function rlBayNow(scene){
   if(RL.stage === 'idle') return rlDone() || !RL.kidHere || !missionWindowOpen('request-line') || storiesHidden('request-line') || !K ? null : ic(K.bay, storyIcon('request-line', 'note'));
   if(RL.stage === 'station' || RL.stage === 'studio'){
     if(scene._inside === pk) return Object.assign(ic(RL.stage === 'station' ? rlLobbyBay() : rlStudioBay(), 'note'), { pocket: pk });
-    const d = rlStationDoor(); return { x: d.x, y: d.y, icon: 'note' };
+    return null;   // (no flag at a door: the GPS leads him in -- Sir, 2026-12-23, "We don't want a flag at the door let's make sure we change that globally")
   }
   if(RL.stage === 'song'){ const H = rlHome(scene); return H ? ic(H, 'note') : null; }
   if(RL.stage === 'back') return K ? ic(K.bay, 'note') : null;
@@ -233773,6 +233776,10 @@ class WorldScene extends Phaser.Scene {
     const queueBeacon = (bx, by, icon, ex, dep, noX) => {
       if(typeof hjwQuietAt === "function" && hjwQuietAt(bx, by)) return;                                // (put away while the Hydrant Jump's run is up)
       let hid = false;
+      /* (one in the room he is in is never behind the street's buildings, whose block the room is drawn over: it stood ghosted on the
+         Marina Office's floor -- Sir, 2026-12-23: "This flag is ghosted and should not be") */
+      const RV = POCKET_VIEW && this._inside && POCKET_VIEW.pk === this._inside ? POCKET_VIEW : null;
+      if(RV){ const a = bx - RV.dx - RV.pk.x0, b = by - RV.dy - RV.pk.y0; if(a > (RV.pk.ax0 || 0) - 20 && b > -20 && a < (RV.pk.ax1 != null ? RV.pk.ax1 : RV.pk.w) + 20 && b < RV.pk.d + 20) noX = true; }
       if(XRAY.propMax > 0 && this._visBlocks && !ex && !noX){
         const k = "bcn|" + Math.round(bx) + "," + Math.round(by);
         hid = this._xrayPropCache.get(k);
@@ -234055,7 +234062,7 @@ class WorldScene extends Phaser.Scene {
       if(B){ const bx = B.x + hv.dx, by = B.y + hv.dy; if(this.visProp("chargestation", bx, by)) queueBeacon(bx, by, B.icon); } }
     /* NUMBER 4 BUILDS A WINNER's bay (kwBayNow): by number 4's bale, inside the Kart Works, Palmline Nursery's
        pavement, Dune Home & Garden's forecourt, and up on the derby's start platform (its deck's height, B.z) -- cached, the ring and
-       beacon live; the Kart Works' roll-up from outside has the beacon alone (its bay is inside) */
+       beacon live; nothing at the Kart Works' roll-up from outside (its bay is inside) */
     { const B0 = kwBayNow(this), pv = B0 && B0.pocket && POCKET_VIEW && POCKET_VIEW.pk === B0.pocket ? POCKET_VIEW : null;
       const B = pv ? Object.assign({}, B0, { x: B0.x + pv.dx, y: B0.y + pv.dy, ax: B0.ax + pv.dx, ay: B0.ay + pv.dy, mat: owMatFrame(B0.ax + pv.dx, B0.ay + pv.dy, B0.dv, B0.rv) }) : B0;
       if(B && B.mat && this.visProp("chargestation", B.x, B.y, B.z || 0)){
@@ -234066,7 +234073,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* REQUEST LINE's bay (rlBayNow): by Ollie outside Tidewater & Co., the record clerk's corner, inside KTDE (the lobby,
        the studio: on the street's lines, POCKET_VIEW), Maya's gate -- cached, the ring and beacon live; the station's
-       doors from outside have the beacon alone (its bays are inside) */
+       doors have nothing from outside (its bays are inside) */
     { const B0 = rlBayNow(this), pv = B0 && B0.pocket && POCKET_VIEW && POCKET_VIEW.pk === B0.pocket ? POCKET_VIEW : null;
       const B = pv ? Object.assign({}, B0, { x: B0.x + pv.dx, y: B0.y + pv.dy, ax: B0.ax + pv.dx, ay: B0.ay + pv.dy, mat: owMatFrame(B0.ax + pv.dx, B0.ay + pv.dy, B0.dv, B0.rv) }) : B0;
       if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
@@ -234474,8 +234481,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* FOURTH PLACE (FOURTH): the judge out of his tent, the engraver out of
        Seabreeze Trophies. ONE MARKER RULE (R7, Sir 2026-10-30: "i think we need the beacons ... keeps it consistent with
-       the pick ups"): a beacon over where it goes next, as every mission's and every pickup's -- the depot's mat out front of its door (not
-       once he is on it or in the garage: the cup on the wall has its own marker), the shop's mat, the judge's tent.
+       the pick ups"): a beacon over the judge's tent; none at the depot's or the shop's door (Sir, 2026-12-23).
        (Sir's earlier "we dont need the red flag" was the GPS's flag on the pad: that one still goes.) The GPS takes him
        (Sir, 2026-10-17: "we dont need the red flag", "remove those flags too") */
     const inTrophy = !!(this._inside && this._inside.name === TROPHY_IN.name);
@@ -234488,9 +234494,7 @@ class WorldScene extends Phaser.Scene {
           hazVQ.push({ depth: p.x + p.y, fn: (gg, tt) => this.drawFourthPerson(layerFor(p.x, p.y), p, tt || now, who) });
       /* the beacon over where it goes next (R7) */
       if(!this._inside && !this._garage){
-        const st = FOURTH.stage, D = st === 'garage' ? fourthDepot(this) : null;
-        /* (the depot's: over its mat out front, not the pad -- the pad is in under the door, and a beacon there stood behind the facade) */
-        const bp = D ? (Math.hypot(this.botX - D.p.x, this.botY - D.p.y) > 140 ? depotDoorWorld(D.d) : null) : st === 'shop' ? trophyShopMat() : st === 'deliver' ? fourthW(2105, 3520) : null;
+        const bp = FOURTH.stage === 'deliver' ? fourthW(2105, 3520) : null;   // (the depot and the shop: no flag at a door: the GPS leads him in -- Sir, 2026-12-23, "We don't want a flag at the door let's make sure we change that globally")
         if(bp && this.visProp("chargestation", bp.x, bp.y)) queueBeacon(bp.x, bp.y, "trophy");
       }
     }
