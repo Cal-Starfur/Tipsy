@@ -213071,34 +213071,39 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    garage, the drive and the pavement (houseYardAudit lists any clash). Not drawn under a room (displacedAt) or over one (inFrontOverRoom). */
 const HOUSE_YARD = [
   /* THE MENSAHS (Bridgetown Chattel House, 1,5/0) -- their room's yard, as it lies in the room: by the house's back the hibiscus pots, the table and its
-     two chairs at the west end, the clothesline across the middle with the pigeon-pea bed under it, the coal pot and the oil-drum grill beside the
-     bed, the water tank on its blocks at the house's east corner and the bins by it; behind the garage the cricket strip, its stumps, the bench by it,
+     two chairs at the west end, the clothesline across the middle with the pigeon-pea bed under it; in the gap between the house and the
+     garage (Sir, 2026-12-23: "you didn't get in the gap"), earth wall to wall, hibiscus pots by the house's east wall, the oil-drum grill and
+     the coal pot by the garage's, the way between them open; the water tank on its blocks at the house's east corner, the bins and coconuts by it; behind the garage the cricket strip, its stumps, the bench by it,
      the bat laid down, the mango tree and the green coconuts; the breadfruit at the back; the yard worn to earth, the grass in patches */
   { house: 'Mensah House',
     pieces: [{ k: 'breadfruit', a: 76, b: -578 }, { k: 'clothesline', a: 232, b: -492 }, { k: 'hibiscus', a: 140, b: -446 }, { k: 'hibiscus', a: 338, b: -447 },
              { k: 'ptable', a: 95, b: -472 }, { k: 'chair', a: 57, b: -472, o: { th: 0 } }, { k: 'chair', a: 95, b: -510, o: { th: -Math.PI/2 } },
-             { k: 'vegbed', a: 234, b: -548 }, { k: 'coalpot', a: 335, b: -512 }, { k: 'grill', a: 370, b: -552 }, { k: 'tank', a: 420, b: -474 }, { k: 'binsM', a: 438, b: -528 },
+             { k: 'vegbed', a: 234, b: -548 }, { k: 'tank', a: 420, b: -474 }, { k: 'binsM', a: 438, b: -528 }, { k: 'coconuts', a: 372, b: -548 },
+             { k: 'hibiscus', a: 368, b: -300 }, { k: 'hibiscus', a: 368, b: -372 }, { k: 'grill', a: 434, b: -322 }, { k: 'coalpot', a: 438, b: -386 },
              { k: 'stumps', a: 88, b: -366, g: 1, rot: 1 }, { k: 'stumps', a: 88, b: -546, g: 1, rot: 1 }, { k: 'pbench', a: 140, b: -456, g: 1 },
-             { k: 'batball', a: 52, b: -470, g: 1 }, { k: 'mango', a: 150, b: -556, g: 1 }, { k: 'coconuts', a: 32, b: -500, g: 1 }],
-    ground: [['earth', 10, 200, -426, -522, 0x9a8a62], ['earth', 150, 456, -426, -612, 0x9a8a62], ['earth', 12, 150, -556, -628, 0x9a8a62]],
+             { k: 'batball', a: 52, b: -470, g: 1 }, { k: 'mango', a: 150, b: -556, g: 1 }],
+    ground: [['earth', 10, 200, -426, -522, 0x9a8a62], ['earth', 150, 456, -426, -612, 0x9a8a62], ['earth', 12, 150, -556, -628, 0x9a8a62],
+             ['earth', 354, 466, -110, -440, 0x9a8a62]],   // (the gap between the house and the garage, earth wall to wall as the room's)
     gground: [['earth', 4, 171, -305, -420, 0x9a8a62], ['earth', 4, 118, -420, -578, 0x9a8a62], ['earth', 112, 171, -474, -578, 0x9a8a62], ['mat', 70, 106, -560, -352]] },   // (the earth first, the mat laid on it)
-  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; behind the garage, as their room's yard has them: the
+  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; the side alley to the garage worn to earth (too
+     narrow, 27 inside the fence with the chimney in it, for a piece); behind the garage, as their room's yard has them: the
      compost bin of spent grain on the house's side, the rain barrel by the wall, Drew's quarter pipe out in the yard, the bins at its edge, the
      stepping stones down the side; the yard worn to earth */
   { house: 'Weiss House',
     pieces: [{ k: 'hops', a: 92, b: -600 }, { k: 'quarterpipe', a: 76, b: -430, g: 1 }, { k: 'rainbarrel', a: 148, b: -324, g: 1 }, { k: 'compost', a: 36, b: -340, g: 1 },
              { k: 'binsW', a: 149, b: -372, g: 1 }],
-    ground: [['earth', 8, 300, -556, -632, 0x9a8564]],
+    ground: [['earth', 8, 300, -556, -632, 0x9a8564], ['earth', 422, 446, -20, -540, 0x9a8564], ['earth', 460, 468, -20, -540, 0x9a8564]],   // (the side alley to the garage, worn)
     gground: [['earth', 4, 112, -304, -472, 0x9a8564], ['earth', 104, 171, -304, -398, 0x9a8564],
               ['stone', 12, -380, 9, 6], ['stone', 18, -400, 9, 6], ['stone', 10, -420, 9, 6], ['stone', 16, -440, 9, 6], ['stone', 10, -460, 9, 6]] },
-  /* THE MOREAUS (Hollyhock Storybook, 6,2/0) -- their room's yard: the hollyhocks along the cottage's back wall, the wishing well and Emery's
+  /* THE MOREAUS (Hollyhock Storybook, 6,2/0) -- their room's yard: the hollyhocks along the cottage's back wall and down its east wall (the
+     side alley to the garage, worn to earth), the wishing well and Emery's
      beehives (the bees about them) in the strip behind, a gnome and toadstools; behind the garage the rose arbour and its bench on the house's side,
      the bins, the gnomes and toadstools, the stepping stones to the arbour; the yard worn to earth */
   { house: 'Moreau House',
-    pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'hollyhocks', a: 102, b: -503 }, { k: 'gnome', a: 24, b: -572, o: { coat: '#5a8a4a' } },
+    pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'hollyhocks', a: 102, b: -503 }, { k: 'hollyhocksE', a: 423, b: -408 }, { k: 'gnome', a: 24, b: -572, o: { coat: '#5a8a4a' } },
              { k: 'toadstools', a: 30, b: -622 }, { k: 'arbour', a: 54, b: -420, g: 1 }, { k: 'gnomes', a: 135, b: -445, g: 1 }, { k: 'binsO', a: 140, b: -332, g: 1 },
              { k: 'toadstools', a: 150, b: -392, g: 1 }],
-    ground: [['earth', 6, 250, -556, -634, 0x9a8564], ['earth', 42, 166, -484, -536, 0x9a8564],
+    ground: [['earth', 6, 250, -556, -634, 0x9a8564], ['earth', 42, 166, -484, -536, 0x9a8564], ['earth', 402, 446, -20, -546, 0x9a8564], ['earth', 460, 468, -20, -546, 0x9a8564],
              ['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7]],
     gground: [['earth', 4, 171, -304, -380, 0x9a8564], ['earth', 4, 110, -380, -472, 0x9a8564], ['earth', 104, 171, -420, -472, 0x9a8564],
               ['stone', 22, -322, 9, 6], ['stone', 36, -342, 9, 6], ['stone', 28, -362, 9, 6], ['stone', 40, -380, 9, 6]] }
@@ -213141,6 +213146,8 @@ const HOUSE_YARD_KIND = {
   compost: { h: 60, solid: [[-40, 40, -35, 35]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'compost', -40, -35) }] },
   hollyhocks: { h: 130, solid: [[-75, 75, -22, 22]], parts: [{ key: [-37, 0], draw: Y => yardKitPiece(Y, 'hollyhocks', -75, -22, { len: 150, alongA: true, part: 'w' }) },
                                                             { key: [37, 0], draw: Y => yardKitPiece(Y, 'hollyhocks', -75, -22, { len: 150, alongA: true, part: 'e' }) }] },
+  hollyhocksE: { h: 130, solid: [[-22, 22, -75, 75]], parts: [{ key: [0, -37], draw: Y => yardKitPiece(Y, 'hollyhocks', -22, -75, { len: 150, part: 'w' }) },
+                                                             { key: [0, 37], draw: Y => yardKitPiece(Y, 'hollyhocks', -22, -75, { len: 150, part: 'e' }) }] },   // (down the cottage's east wall, as the room's first bed)
   arbour: { h: 180, solid: [[-64, 64, -27, 27]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'arbour', 0, 0) }] }
 };
 /* THE PIECES, one drawer each for the room and the street (the room's own code, moved here whole: its numbers taken off its origin) */
@@ -213290,7 +213297,7 @@ function yardKitPiece(Y, k, a, b, o){
                             //  the stalks back to front, each its leaves low and its flowers up the top half; o.part 'w' / 'e': the stalks of that half, the board under the first)
     const hcol = ['#e2748c', '#f2d36a', '#c4405a', '#f4efe2', '#a88ad6', '#f29a5a'], len = o.len, half = u => !o.part || (o.part === 'w' ? u < len/2 : u >= len/2);
     if(o.alongA){ if(o.part !== 'e') F(a, a + len, 0, 8, '#8a6a44', null, 0, b + 44); }
-    else S(a + 44, b, b + len, 0, 8, '#8a6a44');
+    else if(o.part !== 'e') S(a + 44, b, b + len, 0, 8, '#8a6a44');
     for(let u = 10, k2 = 0; u < len - 6; u += 18, k2++) for(const dv of [10, 30]){ if(!half(u)) continue;
       const h = 84 + ((k2*7 + dv + 596) % 5)*9, c = hcol[(k2 + (dv > 14 ? 3 : 0)) % hcol.length], x = o.alongA ? a + u : a + dv, y = o.alongA ? b + dv : b + u, lx = o.alongA ? 0 : 3, ly = o.alongA ? 3 : 0;
       tube(x, y, 4, x, y, h, 1.1, '#4f7a4a'); for(const z of [24, 40]) ball(x + lx, y + ly, z, 5, '#4f7a4a', '#6a9a5a');
