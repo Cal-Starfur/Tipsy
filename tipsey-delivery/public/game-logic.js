@@ -1794,8 +1794,10 @@ const WILD_BREEDS = {
     bandit: 0x1c1c20, hump: 1.6, rumpUp: 1.4, legC: 0x3a3a40, pawC: 0x2a2a2e, coats: [{ n: 'raccoon', body: 0x80828a, dk: 0x55575e, chest: 0xe6e4de, ear: 0xe2e0da }] },
   possum: { n: 'possum', size: 1.3, body: 1.05, girth: 1.05, leg: 0.6, head: 0.85, headLong: 1.15, headW: 0.85, muzzle: 1.7, ear: 'round', earH: 1.3, tail: 'rat', tailC: 0xeab4ae,
     headC: 0xf2f0ea, nose: 0xe39a9a, hump: 1.2, legC: 0x2a2a2e, pawC: 0xeab4ae, coats: [{ n: 'possum', body: 0xa6a6aa, dk: 0x7a7a80, chest: 0xeceae4, ear: 0x1e1e22 }] },
-  deer: { n: 'mule deer', size: 4.8, body: 1.0, girth: 0.82, leg: 1.75, legR: 0.42, legTaper: 0.65, paw: 0.5, pawC: 0x1c1c20, head: 0.52, headLong: 1.2, headW: 0.8, muzzle: 1.5,
-    neckA: 0.95, neckH: 2.7, neckR: 0.5, ear: 'mule', earH: 1.0, earIn: 0xb8a490, tail: 'stub', tailC: 0x1e1e22, rump: 0xf0ece2, tuck: 0.85, deep: 1.3, belly: true, nose: 0x1c1c20,
+  /* (Sir, 2026-12-23: "The deer seems wrong it should be thicker in the neck and taller and the tail is wrong": the neck thicker and longer, the
+     legs longer, and a mule deer's own tail -- short, white, hung down over the rump patch, its tip black -- for the dark ball) */
+  deer: { n: 'mule deer', size: 4.8, body: 1.0, girth: 0.88, leg: 2.1, legR: 0.42, legTaper: 0.65, paw: 0.5, pawC: 0x1c1c20, head: 0.52, headLong: 1.2, headW: 0.8, muzzle: 1.5,
+    neckA: 0.95, neckH: 3.1, neckR: 0.85, ear: 'mule', earH: 1.0, earIn: 0xb8a490, tail: 'deer', tailC: 0x1e1e22, rump: 0xf0ece2, tuck: 0.85, deep: 1.3, belly: true, nose: 0x1c1c20,
     coats: [{ n: 'mule deer', body: 0x8a7864, dk: 0x63543f, chest: 0xece6da, ear: 0x7a6a58 }] }
 };
 function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
@@ -252689,9 +252691,11 @@ class WorldScene extends Phaser.Scene {
       g.lineStyle(px(headR*0.05), coat.dk, 1); g.lineBetween(n0.x, n0.y, n1.x, n1.y);
       if(coat.n === "blk&tan"){ const eb = G(headA + headR*0.28, jb + s*headR*0.46, headH + headR*0.46); g.fillStyle(0xc98d4b, 1); g.fillCircle(eb.x, eb.y, px(headR*0.12)); }
     };
+    /* (set toward the front of the head, as a real dog's or cat's: on the side of it, the far one was hidden from three-quarters on -- Sir,
+       2026-12-23, the night's animals, "They all seem to be missing an eye") */
     const eye = s => () => {                      // the eye and its glint
-      if(!sees([0.5, s*0.75, 0.2])) return;
-      const c = G(headA + headR*0.42, jb + s*headR*0.44, headH + headR*0.12);
+      if(!sees([0.78, s*0.55, 0.2])) return;
+      const c = G(headA + headR*0.52, jb + s*headR*0.36, headH + headR*0.12);
       if(P.shine){ g.fillStyle(0xf6ffe6, 1); g.fillCircle(c.x, c.y, px(headR*0.24)); return; }   // (caught by a camera's light at night: the eyes shine -- WILD_BREEDS)
       if(B.eyeC){ g.fillStyle(B.eyeC, 1); g.fillCircle(c.x, c.y, px(headR*0.22));                    // (a cat's: the iris in colour, a slit)
         g.fillStyle(D.eye, 1); g.fillEllipse(c.x, c.y, px(headR*0.09), px(headR*0.36)); }
@@ -252715,7 +252719,12 @@ class WorldScene extends Phaser.Scene {
         const n = 9, len = 10*L;
         for(let i = 0; i <= n; i++){ const u = i/n, up = u < 0.6 ? u*0.8 : 0.48 + (u - 0.6)*2.2;
           pts.push([rearA - 0.4*L - len*(u < 0.75 ? u : 0.75 + (u - 0.75)*0.3), 0.6*L*u, rearH + bodyR*0.1 + up*5.5*L]); rads.push((0.95 - u*0.35)*L); }
-      } else if(T === 'stub'){ sphere([rearA - 1.2*L, 0, rearH + bodyR*0.55], 1.3*L, P3(B.tailC || coat.dk), { K: 4, n: 8 }); return; }
+      } else if(T === 'deer'){                    // a mule deer's: short and rope-thin, white, hung down over its rump patch, its tip black
+        const n = 5, len = 4.2*L, TW = P3(B.rump || coat.chest);
+        for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - bodyR*0.95 - u*0.9*L, 0, rearH + bodyR*0.38 - u*len]); rads.push((0.95 - u*0.25)*L); }
+        loft(pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)]; return ring(p, norm(sub(q, o)), rads[i], rads[i]*0.8, 8); }), TW, { cap1: true });
+        sphere(pts[n], rads[n]*1.15, P3(B.tailC || 0x1e1e22), { K: 4, n: 8 }); return; }
+      else if(T === 'stub'){ sphere([rearA - 1.2*L, 0, rearH + bodyR*0.55], 1.3*L, P3(B.tailC || coat.dk), { K: 4, n: 8 }); return; }
       else if(T === 'rat'){                       // a possum's: long, thin and bare, out low and trailing
         const n = 8, len = 11*L, TC = P3(B.tailC);
         for(let i = 0; i <= n; i++){ const u = i/n; pts.push([rearA - 0.4*L - len*u, 0.9*L*u, rearH - bodyR*0.1 - u*(rearH - bodyR*0.1 - 1.2*L)*0.85]); rads.push((0.75 - u*0.5)*L); }
@@ -252750,8 +252759,8 @@ class WorldScene extends Phaser.Scene {
       { d: depthAt(headA, 0, headH), fn: head },
       { d: depthAt(headA - headR*0.5, headR*0.85 + earH*0.3, headH + earH*0.6), fn: ear(1) },
       { d: depthAt(headA - headR*0.5, -(headR*0.85 + earH*0.3), headH + earH*0.6), fn: ear(-1) },
-      { d: depthAt(headA + headR*0.42, headR*0.44, headH), fn: (blindSide !== 1) ? eye(1) : scarEye(1) },
-      { d: depthAt(headA + headR*0.42, -headR*0.44, headH), fn: (blindSide !== -1) ? eye(-1) : scarEye(-1) },
+      { d: depthAt(headA + headR*0.52, headR*0.36, headH), fn: (blindSide !== 1) ? eye(1) : scarEye(1) },
+      { d: depthAt(headA + headR*0.52, -headR*0.36, headH), fn: (blindSide !== -1) ? eye(-1) : scarEye(-1) },
       { d: depthAt(headA + headR*0.8, 0, headH - headR*0.3), fn: muzzle }
     ];
     /* legs: front pair always; rear pair standing, haunches sitting. Trot: diagonal pairs swing together, eased by walkAmt */
