@@ -40,17 +40,18 @@ Sir, 2026-11-28: "the garage should be separate with a breeze way connecting the
 house"; "can we make both of them bigger with out haveing the house wrapp behind the garage?"
 - The garage on the room's west, the house east of it, **side by side** -- the house never wraps behind the garage.
 - The garage is longer than it is wide, its **big door at the front** (on the street side).
-- Between them and behind the garage: **the yard, open to the sky** -- dirt and dead grass (`grass` patches), no roof, no wall across it;
+- Between them and behind the garage: **the yard, open to the sky** (crossed by a hall only where the street shows them joined: H6) -- dirt and dead grass (`grass` patches), no roof, no wall across it;
   its front open between the garage and the house too ("lets put the gap back in here"), with an invisible edge so he cannot walk out.
 - The room's **tall far walls stand only over each building**: the north wall from the house's west wall (`n0`), the west wall from the
   garage's back (`w0`); the garage has its own full-height back wall. The room's dim follows them (`houseWingDim` on the pocket:
   `n0`, `w0`, `tall`).
 - The house's own west wall stands **full height** along the open yard behind the garage (`westTall`: to the garage's back line -- "this should be a
-  full wall"), low from there to the hall: a tall wall any nearer would stand in front of the garage.
+  full wall"), low from there to its side door (and the hall, where there is one): a tall wall any nearer would stand in front of the garage.
 - Built with the kit, never by hand: a spec `{ GA1, GB0, GW, GDR, HA0, westTall }` (garage a 0..GA1 x b GB0..D, walls GW, side doors b GDR, the house
   from HA0), then in the room's draw:
-  - `houseWingFloor(G)` with the room's floor (the garage's concrete, the yard, the hall's floor),
-  - `houseWingItems(items, G)` with its pieces (the walls, the hall, the big door, the yard's edges, the backing),
+  - `G.linked = houseWingLinked(room)` (H6: the hall only where the street shows them joined), then
+  - `houseWingFloor(G)` with the room's floor (the garage's concrete, the yard, the hall's floor or the two sills),
+  - `houseWingItems(items, G)` with its pieces (the walls, the hall where joined, the big door, the yard's edges, the backing),
   - `...houseWingWR(G, [DA0, DA1])` into walkinRoom's spec (the front's gaps, `n0`, `w0`);
   - and on the pocket `...houseWingDim(spec)`.
 - **Attached** (Sir, 2026-12-11, the Bouchards' Sierra Vista house: "the garge is attached to the house so this space should be part of the
@@ -63,10 +64,22 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
   (spec `front`: the lot past the room's front). They are the street's pieces, not the room's (a room's image stops at its walls): queued in
   the world through the room's view, cached, keyed at their far corners (`houseWalkinFrontQueue`, for any pocket with `houseWing`: its wing spec). Outside, the house's own front stands.
 
-## H6. The hall
-- The garage's side door and the house's face each other, **120 across** ("wident the entry ... by doube"), and a **hall of half walls**
-  joins them across the yard ("connect the walls with a hall way half wall"), its floor through both doorways. Half walls, like every
-  near wall: no posts, no roof over it.
+## H6. The way between them: a hall only where the street shows them joined
+Sir, 2026-12-23 (Mensah's yellow half walls ran from the house to the garage while the street shows a garage on its own): "we need to adjust
+the recipe so that it doesn't hook them all, unless they are from the exterior view". **Joined where the street shows them joined, apart where
+it shows them apart** -- as S7 says for an attached garage.
+- The garage's side door and the house's face each other, **120 across** ("wident the entry ... by doube").
+- **Apart** (the street shows a garage of its own with yard between -- every Flats house with a Street Garage beside it today): each building
+  keeps its own walls on its own footprint, the side doors open onto the yard, and the yard's earth runs on between them -- no hall, no hall
+  floor; only a sill through each side door. He and the residents cross the yard from door to door.
+- **Joined** (the street shows the garage in the house's own mass, under its roof or wing -- `ownGarage`: the Parks', Blackwoods', Novaks',
+  Marchettis', Agarwals', Lindqvists' -- or a Street Garage whose mass touches the house's): a **hall of half walls** joins the two side doors
+  across the yard ("connect the walls with a hall way half wall"), its floor through both doorways. Half walls, like every near wall: no posts,
+  no roof over it. Where the street shows the garage against the house wall to wall, it is `attached` (H5, S7): one shared wall, no hall.
+- **Never by hand, house by house**: the kit asks the street once a room (`houseWingLinked(room)`: its HOUSE_WALKINS line, the kit entry's
+  `ownGarage`, else the house's and the garage's masses in their row, `houseEdgeUnits`, 2 or less apart). A kit room hands it on
+  (`WG.linked = houseWingLinked(room)` before `houseWingFloor`); a room that lays its own wing lays its hall's walls and floor under
+  `if(hallOn)` (`const hallOn = houseWingLinked(room)` at the top of its draw), a sill through each side door otherwise.
 
 ## H7. The garage door kit: a roll-up from inside is a half door
 - The big door is `rollDoorHalf(items, a0, a1, b, h, col, solidsFor)` (doors kit D13): shut in the front's opening, cut to the near walls'
@@ -101,7 +114,8 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
 ## H12. The checks, every time
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).
 - Headless, inside at view 2 (a whole-room shot at a zoom that fits it): the garage beside the house with the yard open between and behind,
-  the hall, the half door, nothing tall on the near side, no seam up a wall (zoom a crop), no teal ghost, no street prop inside.
+  the hall only where the street shows them joined (else the yard open between the two side doors, a street shot beside it to compare),
+  the half door, nothing tall on the near side, no seam up a wall (zoom a crop), no teal ghost, no street prop inside.
 - The shop recipe's checks (8): drive in at views 2 and 1 (in the doorway the frame before the switch), a 40-frame run inside, the street at
   view 3, `walkinCoverage` / `walkinNightCheck`, the door frame-stepped, a knock-down inside.
 - Its neighbours displaced: nothing of a house it covers shows inside its outline.
