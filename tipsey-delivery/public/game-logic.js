@@ -6342,7 +6342,10 @@ function zoomK(){
   const ck = typeof twkCutK === "function" ? twkCutK() : 0; if(ck) return ck;
   if(zoomDepth !== 2) return k;
   const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null, pk = s && s._inside;
-  return pk && pk.displace ? (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
+  const rk = pk && pk.displace ? (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
+  /* (in the motel office with the clerk on the move: no closer than puts both of them on the screen -- gwCamFrame) */
+  const gk = typeof gwCamFitK === "function" ? gwCamFitK(s) : 0;
+  return gk ? Math.min(rk, gk) : rk;
 }
 const ROOM_FIT = { side: 14, top: 8, min: 0.42, max: 1.1, hCap: 300 };   // (hCap: the most of its walls' height the fit makes room for -- a taller hall's back walls run off the top, Sir 2026-11-20: "lets get the bank to take up the whole screen")   // (a hair clear of the screen's edges -- the room's corners may pass under the side rails; the least and most it scales)
 /* THE ROOM COVERS THE SCREEN (Sir, 2026-11-20: "still have some edges we want full covrage"): an iso room is a diamond on screen and can't
@@ -199894,6 +199897,14 @@ XRAY.reach = Math.max(XRAY.reach, XRAY.maxH - XRAY.zhead);
    drives up to the front, and the fan's side rays find the wall beside the door -- his ghost and the line of the wall he is against came
    up for the last steps before he was taken in. Within 70 of a room's outside door (and not inside one) the street x-ray stays off */
 let _xrDoors = null;
+/* in a walk-in's doorway from outside: within its opening's half width, from a little out in front of the door's line to well in past it
+   (the wall's thickness and his radius) */
+function walkinInDoorway(pk, x, y){
+  let d = null; try { d = pk && typeof pocketOutsideDoor === 'function' ? pocketOutsideDoor(pk) : null; } catch(e){ d = null; }
+  if(!d || !isFinite(d.x) || !isFinite(d.ox)) return false;
+  const dx = x - d.x, dy = y - d.y, out = dx*d.ox + dy*d.oy, lat = dx*d.oy - dy*d.ox;
+  return Math.abs(lat) < 55 && out < 40 && out > -70;
+}
 function xrayAtRoomDoor(x, y){
   if(!_xrDoors){ if(typeof POCKETS === 'undefined' || typeof pocketOutsideDoor !== 'function') return false;
     _xrDoors = []; for(const pk of POCKETS){ let o = null; try { o = pocketOutsideDoor(pk); } catch(e){ o = null; } if(o && isFinite(o.x)) _xrDoors.push(o); } }
@@ -218827,6 +218838,21 @@ function gwCamLook(scene){
   const q = gwPlaneAt(scene.time.now);
   return q ? { x: q.x, y: q.y, k: 0.75 } : null;
 }
+/* IN THE OFFICE, WITH THE CLERK (Sir, 2026-12-23, on a phone: "where it's snapping to doesn't let us see the clerk"): while she is his --
+   at the desk, off to the safe, back with the pouch -- the camera on the middle between them, so both stay on the screen (the room's own
+   framing, roomCover, has the last word otherwise). Eased by the follow, as every look is (R12) */
+function gwCamFrame(scene){
+  if(!['desk', 'safe', 'hand'].includes(GETAWAY.stage) || scene._inside !== gwPocket()) return null;
+  const c = gwClerkAt(scene.time.now); if(!c) return null;
+  return { x: (scene.botX + c.x)/2, y: (scene.botY + c.y)/2, final: true };
+}
+function gwCamFitK(scene){
+  const f = scene && gwCamFrame(scene); if(!f) return 0;
+  const c = gwClerkAt(scene.time.now), dx = c.x - scene.botX, dy = c.y - scene.botY;
+  const w = Math.abs(dx - dy) + 240, h = Math.abs(dx + dy)/2 + 380;          // (on screen at K 1: across, and down -- her height and his, and room for a bubble)
+  const vw = scene.vpW ? scene.vpW() : 800, vh = scene.vpH ? scene.vpH() : 600;
+  return Math.max(0.3, Math.min(vw/w, vh/h));
+}
 /* he is held by what stands: the van, the charter at its stand (the heart run takes him onto the apron), the robotaxi */
 function gwBlocks(x, y, r){
   if(motelVanBlocks(x, y, r)) return true;
@@ -218938,8 +218964,12 @@ function motelQueue(scene, t, queuePerson, layerFor){
     /* (in the terminal's doorway: from where the doors have opened for them; airside behind its west end, under it) */
     if(p.y < GW_RUN.door.y - 2 && p.x > 26000) return;
     const px = p.x, py = p.y, mv = !!p.moving;
+    /* (THROUGH THE DOORS, NOT POPPING -- Sir, 2026-12-23: "the couple just appears at the door and then disappears when they enter": in the
+       last 60 before the doorway's line they fade, coming out of the terminal's dark doorway or going into it) */
+    const fa = p.x > 26000 ? Math.max(0, Math.min(1, (py - GW_RUN.door.y)/60)) : 1; if(fa <= 0.02) return;
     queuePerson(px, py, (g, tt) => { const gg = layerFor(px, py), thW = p.th - Math.PI/2, lift = p.has ? 0.45 : 0;
-      scene.drawPersonHull(gg, px, py, 0, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, p.has ? pouch(gg, px, py, thW, Lk.build, lift) : null, Lk.uniform, false, Lk.dress ? { dress: Lk.dress } : null); });
+      const dr = () => scene.drawPersonHull(gg, px, py, 0, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, p.has ? pouch(gg, px, py, thW, Lk.build, lift) : null, Lk.uniform, false, Lk.dress ? { dress: Lk.dress } : null);
+      if(fa < 0.999) scene.withAlpha(gg, fa, dr); else dr(); });
   };
   one(gwBrideAt(now), G.bride); one(gwGroomAt(now), G.groom);
   /* the clerk, while the story has her (only drawn in the room: from the street she is behind its shell) */
@@ -237271,7 +237301,11 @@ class WorldScene extends Phaser.Scene {
               if(!it.shell && this.bcOffView("hi|" + _lk + "|" + n, q.x, q.y)) return;   // (off the view: bcOffView)
               const dr = gg => LIB.drawItem(lib, gg, G, this.K, it, flank, true);
               const fade = it.shell && _hsk < 1;
-              (it.shell && _hp ? this.walkinShellQ(vq, _hp) : vq).push({ depth: this.lmDepth(q.x + q.y + (it.z || 0), it, dr), fn: fade
+              /* (IN ITS DOORWAY, NOT YET TAKEN IN, he is in front of its shell -- W32: in the opening, past the wall's line, its walls stood round
+                 him in the footprint and were sorted after him: the motel office's front painted over all of him but his wheels, Sir, 2026-12-23,
+                 "Tipsy disappears for a second when crossing into the interior") */
+              const _sk = q.x + q.y + (it.z || 0), _inWay = it.shell && _hp && !this._inside && walkinInDoorway(_hp, this.botX, this.botY);
+              (it.shell && _hp ? this.walkinShellQ(vq, _hp) : vq).push({ depth: _inWay ? Math.min(_sk, this.botX + this.botY - 0.5) : this.lmDepth(_sk, it, dr), fn: fade
                 ? (g) => { const a0 = this._bcAlpha; this._bcAlpha = (a0 == null ? 1 : a0)*_hsk; try { this.bcDraw(g, "hi|" + _lk + "|" + n, q.x, q.y, dr); } finally { this._bcAlpha = a0; } }
                 : (g) => this.bcDraw(g, "hi|" + _lk + "|" + n, q.x, q.y, dr) });
             });
@@ -258625,7 +258659,7 @@ class WorldScene extends Phaser.Scene {
     const ce = this._camEx, cex = (ce && ce.qx === this.camX && ce.qy === this.camY) ? ce.x : this.camX,
           cey = (ce && ce.qx === this.camX && ce.qy === this.camY) ? ce.y : this.camY;
     /* (a cut scene's look marked final: over every framing above -- a room's own middle among them) */
-    { const _fl = this.ow && this.ow.on && typeof twkCamLook === 'function' ? twkCamLook(this) : null; if(_fl && _fl.final){ camTargetX = _fl.x; camTargetY = _fl.y; if(_fl.z != null) camTargetZ = _fl.z; } }
+    { const _fl = this.ow && this.ow.on ? ((typeof twkCamLook === 'function' ? twkCamLook(this) : null) || (typeof gwCamFrame === 'function' ? gwCamFrame(this) : null)) : null; if(_fl && _fl.final){ camTargetX = _fl.x; camTargetY = _fl.y; if(_fl.z != null) camTargetZ = _fl.z; } }
     if(BEND.on){ const b0 = { x: this.botX, y: this.botY }, b = bendXY(b0.x, b0.y); camTargetX += b.x - b0.x; camTargetY += b.y - b0.y; }   // (THE BEND: the camera on him where he is drawn)
     this._camNext = {
       x: Phaser.Math.Linear(cex, camTargetX, camA(0.08 * camVmul)),
