@@ -284659,8 +284659,8 @@ function mtStreamDir(x, y){
 function mtStreamSegs(x, y, R){
   const B = BLOCK, M = miradorCreek().pts.map(p => ({ x: p.x, y: p.y, h: p.w/2 })), L0 = ncCreekLine(0), L = L0.map((p, i) => ({ x: p.x, y: p.y, h: NC_PALMA.creekW*B*(0.6 + 0.6*i/L0.length) }));
   const near = Ls => Math.min(...Ls.map(p => Math.hypot(p.x - x, p.y - y)));
-  const Ls = near(M) < near(L) ? M : L, out = [];
-  for(let i = 0; i < Ls.length - 1; i++){ const a = Ls[i], b = Ls[i + 1]; if(Math.min(Math.hypot(a.x - x, a.y - y), Math.hypot(b.x - x, b.y - y)) < R) out.push({ a, b, h: Math.max(a.h, b.h) }); }
+  const palma = near(L) <= near(M), Ls = palma ? L : M, out = [];
+  for(let i = 0; i < Ls.length - 1; i++){ const a = Ls[i], b = Ls[i + 1]; if(Math.min(Math.hypot(a.x - x, a.y - y), Math.hypot(b.x - x, b.y - y)) < R) out.push({ a, b, h: Math.max(a.h, b.h), palma }); }
   return out;
 }
 /* is (x, y) in a stream's water (Lake Palma's inflow, Mirador Creek) */
@@ -284721,11 +284721,14 @@ function mtBridgeGround(S, g, onScreen, runs){
         return { P: { x: P.x - o.x*back, y: P.y - o.y*back }, Pw: P, far, o, q: dq, z: dq.z, z0: dq.z0 ?? dq.z }; });
       /* and the stream's own bank line either side, where it bends (a crossing is square only where the trail meets it): each segment
          nearby cuts off what lies past its lip, on this bank's side */
-      const lips = []; for(const b of banks){ const back = b.far ? SPILL : 45;
-        for(const sg of mtStreamSegs(b.Pw.x, b.Pw.y, hw + 4*K.deckH*K.moundRun + 300)){ const dx = sg.b.x - sg.a.x, dy = sg.b.y - sg.a.y, l = Math.hypot(dx, dy) || 1;
+      /* (Sir, 2026-12-23: "drop it and use the stream's own bank") cut ONLY at the bank the stream draws: its far slope's top
+         (HILL_STREAM.bank past the water) or its near lip (45 on Mirador Creek, a bank's width on Palma's inflow, as creekPolys and
+         palma() lay them), from the same line and widths -- no line of our own from the wet test, no slope of our own under the deck */
+      const lips = []; for(const b of banks){
+        for(const sg of mtStreamSegs(b.Pw.x, b.Pw.y, hw + 2*K.deckH*K.moundRun + 200)){ const back = b.far || sg.palma ? SPILL : 45; const dx = sg.b.x - sg.a.x, dy = sg.b.y - sg.a.y, l = Math.hypot(dx, dy) || 1;
           let n = { x: -dy/l, y: dx/l }; if((b.q.x - sg.a.x)*n.x + (b.q.y - sg.a.y)*n.y < 0) n = { x: -n.x, y: -n.y };   // (n toward this bank's land)
           lips.push({ P: { x: sg.a.x + n.x*(sg.h + back), y: sg.a.y + n.y*(sg.h + back) }, o: { x: -n.x, y: -n.y } }); } }
-      const cut = poly => banks.concat(lips).reduce((pl, b) => pl.length > 2 ? clip(pl, b.P, b.o) : pl, poly);
+      const cut = poly => lips.reduce((pl, b) => pl.length > 2 ? clip(pl, b.P, b.o) : pl, poly);
       const W3 = (q, v, z) => [q.x + q.nx*v, q.y + q.ny*v, z];
       for(const sd of sides) for(let k = 0; k < qs.length - 1; k++){ const a = qs[k], b = qs[k + 1];
         if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;
@@ -284748,14 +284751,6 @@ function mtBridgeGround(S, g, onScreen, runs){
         const ln = t => live.map(q => W3(q, sd*(hw + foot(q)*t), q.z + ((q.z0 ?? q.z) - q.z)*t));
         for(let n = 0; n < K.fadeN; n++){ const t0 = K.fadeFrom + (1 - K.fadeFrom)*n/K.fadeN, t1 = K.fadeFrom + (1 - K.fadeFrom)*(n + 1)/K.fadeN;
           const band = cut(ln(t0).concat(ln(t1).reverse())); if(band.length > 2) S.quadOn(g, scr(band), col, 1 - (n + 0.5)/K.fadeN); } }
-      /* the end the eye sees (it faces south or east): from the earthwork's cut down the stream's own bank slope into the water */
-      for(const B of banks){ if(!B.far) continue;
-        const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
-        const zt = B.z, zg = B.z0, zw = zg - D;
-        /* the stream's far slope carried on under the deck: its colour, its width, and its wet line at the water */
-        const face = [at2(-(hw + f), 0, zg), at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw + f, 0, zg), at2(hw + f, SPILL, zw), at2(-(hw + f), SPILL, zw)];
-        S.quadOn(g, scr(face), HILL_STREAM.slope);
-        S.quadOn(g, scr([at2(-(hw + f), SPILL, zw), at2(hw + f, SPILL, zw), at2(hw + f, SPILL + 14, zw), at2(-(hw + f), SPILL + 14, zw)]), HILL_STREAM.foot); }
       /* (the near bank's pale edge is not carried along the cut: with the flanks faded into the ground it was left as stray ticks) */
     }
     /* (no timber under the deck's ends: Sir, 2026-12-23 "i dont like seeing the wood under it" -- the earthwork and the stream's own bank meet it) */
