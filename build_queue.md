@@ -743,3 +743,6 @@ graph LR
 - [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+
+## Kickstand Works
+- [ ] `kw-doors` Kickstand Works doors rework: the Hall's roller door and the narrow way to it along the east end (~110 to the fence), the docks, the gates -- reworked together (Sir, 2026-12-23: "Everything as far as doors needs a rework ... it's good enough for now") (pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)) [docs/kits/streets.md (SP20, Kickstand Works)]

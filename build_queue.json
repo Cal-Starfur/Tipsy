@@ -4711,6 +4711,15 @@
 ],
 "status": "pending",
 "note": "lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)"
+},
+{
+"id": "kw-doors",
+"title": "Kickstand Works doors rework: the Hall's roller door and the narrow way to it along the east end (~110 to the fence), the docks, the gates -- reworked together (Sir, 2026-12-23: \"Everything as far as doors needs a rework ... it's good enough for now\")",
+"spec": "docs/kits/streets.md (SP20, Kickstand Works)",
+"group": "Kickstand Works",
+"deps": [],
+"status": "pending",
+"note": "pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)"
 }
 ],
 "meta": {
