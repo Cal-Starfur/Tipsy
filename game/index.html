@@ -215426,9 +215426,21 @@ function secShiftGame(cfg, onDone){
        ran out of the bot's button and the HUD's lines over the gauge on his phone) */
     if(land){ l.feed = R(W*0.03, top + 8, W*0.6, H - top - 24); l.map = R(W*0.65, top + 8, W*0.32, H - top - 24); }
     else { const t2 = top + 20; l.feed = R(W*0.04, t2, W*0.92, H*0.44); l.map = R(W*0.04, t2 + 8 + H*0.44, W*0.92, H - t2 - 32 - H*0.44); }
+    /* (THE BUTTONS, NOT THE MAP -- Sir, 2026-12-23: "reorganize the camera switcher so that the view gets more screen we don't need the whole map
+       of everything including where we are just the buttons are what's important": cfg.camGrid, a grid of the cameras' buttons under the feed
+       (beside it, landscape), the feed taking the rest) */
+    if(cfg.camGrid){ const n = CAMS.length, gp = 8, bh = 40;
+      if(land){ const cols = 2, rows = Math.ceil(n/cols), gw = Math.min(260, W*0.24); l.feed = R(W*0.02, top + 8, W*0.96 - gw - 12, H - top - 20);
+        l.map = R(l.feed.x + l.feed.w + 12, top + 8, gw, rows*(bh + gp) - gp); l.grid = { cols, rows, bh, gp }; }
+      else { const cols = 4, rows = Math.ceil(n/cols), gh = rows*(bh + gp) - gp, t2 = top + 20; l.feed = R(W*0.03, t2, W*0.94, H - t2 - gh - 28);
+        l.map = R(l.feed.x, l.feed.y + l.feed.h + 10, l.feed.w, gh); l.grid = { cols, rows, bh, gp }; } }
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, land ? l.feed.w*0.34 : (l.feed.w - 30)/2), 48);
-    l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);   // (the patrol bot, sent to the camera on the screen)
-    l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
+    l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);
+    /* (NO FLOODLIGHT -- Sir, 2026-12-23: "We need to get ride of the flood light it doesn't make a lot of since to scare of animals if they don't do
+       anything": its button gone (its rect off the screen), the patrol bot's where it was; F does nothing) */
+    if(cfg.noFlood) l.flood = R(-9999, -9999, 0, 0);   // (the patrol bot, sent to the camera on the screen)
+    if(l.grid){ const { cols, bh, gp } = l.grid, bw = (l.map.w - gp*(cols - 1))/cols; l.camBtn = CAMS.map((c, i) => R(l.map.x + (i % cols)*(bw + gp), l.map.y + Math.floor(i/cols)*(bh + gp), bw, bh)); }
+    else l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
   }
   function resize(){
@@ -216384,7 +216396,7 @@ function secShiftGame(cfg, onDone){
       x.globalAlpha = 0.3; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
       x.fillStyle = '#7fd69a'; x.font = '600 ' + Math.round(f.h*0.05) + 'px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText('CAM ' + (G.cam + 1) + '  CONNECTING\u2026', f.x + f.w/2, f.y + f.h/2); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.restore(); }
-    if(G.st === 'play') btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
+    if(G.st === 'play' && !cfg.noFlood) btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
     const DB = G.st === 'play' && driving();
     if(DB){ const C = DB.ctl, tg = netTarget(DB);   // (driving it: the launcher's button where the bot's was, and the stick)
       btn(x, L.send, C.nets ? 'NET  ' + '●'.repeat(C.nets) + (tg ? '' : '  (out of reach)') : 'NET  ○', !!tg, '#7ad0ff', !tg);
@@ -216402,8 +216414,10 @@ function secShiftGame(cfg, onDone){
   }
   function drawMap(x){
     /* the map: the site, its ways, the post, each camera's button (blinking amber a while after movement on it) */
-    const m = L.map; x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h);
+    const m = L.map;
+    if(!L.grid){ x.fillStyle = '#121821'; x.fillRect(m.x, m.y, m.w, m.h); x.strokeStyle = '#2c3746'; x.lineWidth = 2; x.strokeRect(m.x, m.y, m.w, m.h); }
     const P = p => [m.x + p[0]*m.w, m.y + p[1]*m.h];
+    if(!L.grid){
     if(cfg.area){ const [ax, ay] = P(cfg.area.at[0]), [bx, by] = P(cfg.area.at[1]); x.fillStyle = '#18222c'; x.fillRect(ax, ay, bx - ax, by - ay);
       x.fillStyle = '#3c4a5c'; x.font = '900 12px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(cfg.area.name, (ax + bx)/2, (ay + by)/2 - 20); }
     x.strokeStyle = '#6b7a8e'; x.lineWidth = 4; x.lineCap = 'butt';
@@ -216411,6 +216425,7 @@ function secShiftGame(cfg, onDone){
     x.strokeStyle = '#2f3d50'; x.lineWidth = 6; x.lineCap = 'round';
     for(const way of cfg.ways){ x.beginPath(); way.forEach((p, i) => { const [px, py] = P(p); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
     { const [px, py] = P(cfg.post[0]), [qx, qy] = P(cfg.post[1]); x.fillStyle = '#3a4a5e'; x.fillRect(px, py, qx - px, qy - py); x.fillStyle = '#d8e2ee'; x.font = '900 11px -apple-system,Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('YOU', (px + qx)/2, (py + qy)/2); }
+    }   // (the map: only without the grid)
     /* (trouble -- a critter at the lens, a pirate at the parcels -- blinks it red the whole time; movement amber a while) */
     const trouble = new Set(G.cast.filter(q => G.hour >= q.from).map(q => endOf(q) === 'x' ? q.lens : endOf(q) === 'v' ? (q.vjob != null ? vandOf(q) : null) : porchOf(q)).filter(v => v != null));
     CAMS.forEach((cm, i) => { const r = L.camBtn[i], bad = !G.dead[i] && trouble.has(i), blink = !G.dead[i] && (bad || G.t - G.ping[i] < 2.5) && Math.floor(G.t*6) % 2;
@@ -216507,7 +216522,7 @@ function secShiftGame(cfg, onDone){
     const k = e.key.toLowerCase(), C = r => r && { x: r.x + 1, y: r.y + 1 };
     if('1234567890-'.includes(k) && L.camBtn['1234567890-'.indexOf(k)]){ e.preventDefault(); press(C(L.camBtn['1234567890-'.indexOf(k)]), 'k'); }
     else if(k === 'p'){ e.preventDefault(); press(C(L.send), 'k'); }
-    else if(k === 'f'){ e.preventDefault(); press(C(L.flood), 'k'); }
+    else if(k === 'f' && !cfg.noFlood){ e.preventDefault(); press(C(L.flood), 'k'); }
     else if(driving() && ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]){ e.preventDefault(); keysDown.add(({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]); }   // (driving the bot: the arrows, WASD)
     else if(driving() && (k === 'n' || k === ' ')){ e.preventDefault(); fireNet(); }
     else if(e.key.startsWith('Arrow')){ e.preventDefault(); const pn = G.pan[G.cam], d = 0.08;   // (the arrows turn the camera too)
@@ -216571,7 +216586,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
-  photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  noFlood: true, camGrid: true, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -216686,7 +216701,7 @@ function nwWalkable(sc, x, y){
    lights are the town's. Each camera gets a stub (cfg.photo): the sheet's size, the walk grid read off the town (nwWalkable), and, taken behind
    the console once it is open, two small shots to find what stands up (nwCover: the ground alone against the whole) -- a still of the whole
    sheet from the second for the desk's monitors and the feed's edge till the live window is drawn */
-const NW_LIVE = { want: null, wantT: 0, frame: null, xpc: new Map() };
+const NW_LIVE = { want: null, wantT: 0, frame: null, xpc: new Map(), every: 4 };   // (every: a camera's frame each 4 of the game's: 15 a second)
 function nwCamPhotos(scene){
   if(NW_PHOTO.shots || NW_PHOTO.busy) return NW_PHOTO.busy;
   const cams = NW_SHIFT.cams, out = [];
@@ -216723,8 +216738,13 @@ function nwCamPhotos(scene){
 /* the world's frame on a camera (called by the world's update just before drawWorld): the camera put on the window asked for, no one but the
    cast's own in it, the street not the room he sits in; the frame copied off the canvas at its render into the camera's live picture. Returns
    what puts the street's camera back, or null when no feed is asking */
+/* (AT A CAMERA'S RATE, NOT THE GAME'S -- Sir, 2026-12-23, "The mini game is now laggy": measured, the town drawn at a feed's wide view was
+   the most of a frame, and the feed laid again through the lens every frame the rest. A camera's picture now comes NW_LIVE.every frames, and
+   between them the world is not drawn at all (the console covers it): NW_LIVE_SKIP) */
+const NW_LIVE_SKIP = () => {};
 function nwLiveFrame(s){
   const Wt = NW_LIVE.want; if(!Wt || Date.now() - NW_LIVE.wantT > 400 || !game || !game.canvas || !s.scale) { NW_LIVE.prev = false; return null; }
+  NW_LIVE.tick = ((NW_LIVE.tick || 0) + 1) % NW_LIVE.every; if(NW_LIVE.tick && NW_LIVE.prev && !tpWorldPhotoBusy) return NW_LIVE_SKIP;
   const cam = NW_SHIFT.cams[Wt.k], w = cam && cam.world, sh = nwCamPhoto(Wt.k); if(!w || !sh) return null;
   if(tpWorldPhotoBusy) return null;
   const gw = s.scale.gameSize.width, gh = s.scale.gameSize.height; if(!(gw > 0 && gh > 0)) return null;
@@ -217000,7 +217020,7 @@ function nwSitShift(scene){
     R.stage = 'done'; cineBars(true);
     R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
     /* (a text, as his one in the night -- Sir, 2026-12-23: "I don't like this call let's have it as a text like the previous message") */
-    nwText('RAY', "It's a girl! " + (R.held.length ? "Police are on the way for your " + R.held.length + "." : "Quiet night?") + " Keep the spare fob, Tipsey, and the patrol robot.", nwThanks);
+    nwText('RAY', "It's a girl! Thanks for covering my shift.", nwThanks);   // (just that -- Sir, 2026-12-23)
   }); };
   begin();
 }
@@ -268831,7 +268851,7 @@ class WorldScene extends Phaser.Scene {
        postupdate writes landing on a frame already drawn. */
     this._frameDt = dt;
     const _nwLive = typeof nwLiveFrame === "function" ? nwLiveFrame(this) : null;   // (a Night Watch feed asking: this frame is drawn at its camera)
-    this.drawWorld(t);
+    if(_nwLive !== NW_LIVE_SKIP) this.drawWorld(t);
     if(_nwLive){ _nwLive(); } else
     /* drawRobot is NOT called here any more -- he is queued into
        worldVQ at his own depth and drawn in sort order with every other
