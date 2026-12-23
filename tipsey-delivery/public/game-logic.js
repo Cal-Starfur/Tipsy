@@ -132,6 +132,7 @@ function requestTpProfile(){
           if(best >= (mid === "jump-hydrant" ? HJ_CHIEF_AT : 1)) tpProfile.missionsCompleted.add(mid);
         }
       }
+      awardSync.quiet = true; awardSync.sig = null;   // (what the server already had goes on the shelf without a pop)
       tpApplySkin(data.equipped);
       tpSaveProfile();
       tpRender();
@@ -9001,6 +9002,26 @@ const SHOP_ICONS = {
   harbourchart: { col: 0x24608a, s: [["r",0x9fd0e2,-11,-9,22,18],["p",0xf0e4bc,[-11,-9,-2,-9,-5,-3,-8,2,-11,3],"f"],["p",0xf0e4bc,[11,9,5,9,7,5,11,4],"f"],["r",0x24608a,3,-6.6,1.2,8,"f"],["r",0x24608a,-0.4,-3.2,8,1.2,"f"],["p",0xd23a2c,[3.6,-7.6,5.2,-2.6,2,-2.6],"f"],["c",0x24608a,-4,5,1,"f"],["c",0x24608a,-0.6,6,1,"f"],["c",0x24608a,2.8,5,1,"f"],["r",0xb88a4a,-12.6,-11,25.2,3],["r",0xb88a4a,-12.6,8.6,25.2,3]] },
   fishbucket: { col: 0x6a8fa8, s: [["p",0x7a9ab0,[-6,-3,-8,-9,-6,-12,-3,-10,-1,-3]],["p",0x5f86a0,[1,-3,2,-8,0,-13,4,-11,8,-13,6,-8,6,-3]],["c",0x26262c,-5.6,-8.8,0.9,"f"],["p",0xaab4bc,[-10,-3,10,-3,7.5,12,-7.5,12]],["r",0xd0d8de,-11,-4.5,22,3],["p",0x7a868f,[-9,3,9,3,8.7,5,-8.7,5],"f"],["r",0xe8772a,-3.4,6.4,6.8,3,"f"]] },
   firehelmet: { col: 0xc8231e, s: [["p",0xc8231e,[-9,4,-9,-1,-7,-6,-3,-9,3,-9,7,-6,9,-1,9,4]],["r",0x9e1a16,-1.4,-11,2.8,4],["p",0x9e1a16,[-14,4,14,4,12,8,-12,8]],["p",0xf2c14b,[-4,-6,0,-8,4,-6,4,1,0,4,-4,1]],["p",0xc8231e,[0,-4.6,2,-0.8,1.2,1.4,-1.2,1.4,-2,-0.8],"f"],["p",0xe86052,[-7,-1,-5.6,-5,-4.8,-4.6,-6,-0.6],"f"]] },
+  /* what the races, the challenges and the counts give (AWARDS) */
+  goldparcel: { col: 0xc8962a, s: [["r",0x5b412e,-9,8,18,4.5],["r",0xf2c23a,-8.5,-8,17,16],["r",0xffe07a,-8.5,-8,17,3.4,"f"],["r",0xc8962a,-1.7,-8,3.4,16,"f"],["r",0xfff2c4,3,1.6,4,4,"f"],["r",0xc8962a,3.6,2.6,2.8,0.8,"f"],["r",0xc8962a,3.6,4.1,2,0.8,"f"],["r",0xd9b24a,-3.5,9.2,7,2,"f"]] },
+  fourthparcel: { col: 0xc8962a, s: [["r",0x5b412e,-9,8,18,4.5],["r",0xf2c23a,-8.5,-8,17,16],["r",0xffe07a,-8.5,-8,17,3.4,"f"],["r",0xc8962a,-1.7,-8,3.4,16,"f"],["r",0xfff2c4,3,1.6,4,4,"f"],["r",0xc8962a,3.6,2.6,2.8,0.8,"f"],["r",0xc8962a,3.6,4.1,2,0.8,"f"],["r",0x5aa05a,-5,9,10,2.5,"f"]] },
+  punchcard: { col: 0x1f8a86, s: [["r",0xfbf6e8,-12.5,-8.5,25,17],["r",0x1f8a86,-12.5,-8.5,25,5,"f"],["c",0xe8772a,-9,2.4,2,"f"],["c",0xe8772a,-4.5,2.4,2,"f"],["c",0xe8772a,0,2.4,2,"f"],["c",0xe8772a,4.5,2.4,2,"f"],["c",0xe8772a,9,2.4,2,"f"],["r",0xfbf6e8,-9,-6.9,11,1.8,"f"]] },
+  daycalendar: { col: 0xd23a2c, s: [["r",0x8a929c,-6.5,-12.5,2.2,5],["r",0x8a929c,4.3,-12.5,2.2,5],["r",0xfbf8f0,-10.5,-9.5,21,21.5],["r",0xd23a2c,-10.5,-9.5,21,5.5,"f"],["p",0x4f9a52,[-7.9,-0.4,-6.6,1.0,-4,-2.3,-3.2,-1.4,-6.6,2.6,-8.8,0.5],"f"],["p",0x4f9a52,[-1.9,-0.4,-0.6,1.0,2,-2.3,2.8,-1.4,-0.6,2.6,-2.8,0.5],"f"],["p",0x4f9a52,[4.1,-0.4,5.4,1.0,8,-2.3,8.8,-1.4,5.4,2.6,3.2,0.5],"f"],["p",0x4f9a52,[-4.9,6,-3.6,7.4,-1,4.1,-0.2,5,-3.6,9,-5.8,6.9],"f"],["p",0x4f9a52,[1.1,6,2.4,7.4,5,4.1,5.8,5,2.4,9,0.2,6.9],"f"]] },
+  tipjar: { col: 0x6fa8b8, s: [["p",0x5fa85a,[-4.5,-14,2.5,-13,1.5,-7,-5,-7]],["r",0xa9cfdb,-8,-9.5,16,3.4],["p",0xc6e4ec,[-8,-6.2,8,-6.2,9.8,-3,9.8,9.5,8,12,-8,12,-9.8,9.5,-9.8,-3]],["p",0xd9b24a,[-8.4,5,-4,3.6,0,5,4,3.8,8.4,5,8.4,9,7.2,10.8,-7.2,10.8,-8.4,9],"f"],["c",0xf2d060,-4.6,7.4,2,"f"],["c",0xf2d060,1,8.2,2,"f"],["c",0xf2d060,5.6,7,1.8,"f"],["r",0xfbf6e8,-6.4,-4,12.8,6,"f"],["r",0xd23a2c,-5.2,-2.8,3,1,"f"],["r",0xd23a2c,-4.2,-2.8,1,3.8,"f"],["r",0xd23a2c,-1,-2.8,1.1,3.8,"f"],["r",0xd23a2c,1.6,-2.8,1,3.8,"f"],["r",0xd23a2c,1.6,-2.8,3.2,1,"f"],["r",0xd23a2c,3.8,-2.8,1,2.4,"f"],["r",0xd23a2c,1.6,-1.2,3.2,0.9,"f"]] },
+  stopwatch: { col: 0x8a929c, s: [["r",0x8a929c,-1.7,-14,3.4,5],["p",0xd23a2c,[6.2,-10.4,8.4,-8.6,6.8,-6.4,4.4,-8]],["c",0xc4ccd4,0,1.5,11],["c",0xfbf8f0,0,1.5,8.8,"f"],["p",0xf2b08a,[0,1.5,0,-6.2,3.9,-5.2,6.7,-2.4,7.7,1.5],"f"],["r",0x3a4048,-0.6,-6.6,1.2,2,"f"],["r",0x3a4048,-0.6,7.6,1.2,2,"f"],["r",0x3a4048,-8,0.9,2,1.2,"f"],["r",0x3a4048,6,0.9,2,1.2,"f"],["p",0xd23a2c,[-0.7,2.2,0.5,0.6,6.3,-3.9],"f"],["c",0x3a4048,0,1.5,1.4,"f"]] },
+  goldpiggy: { col: 0xc8962a, s: [["r",0xd9a52c,-13,-2.6,3.6,2],["r",0xd9a52c,-7.4,4,3.8,8],["r",0xd9a52c,3.2,4,3.8,8],["p",0xd9a52c,[1.6,-10.5,6.6,-9.4,5.6,-4.6,2,-5.4]],["p",0xf0c040,[10.0,0.0,8.58,4.0,4.7,6.93,-0.6,8.0,-5.9,6.93,-9.78,4.0,-11.2,0.0,-9.78,-4.0,-5.9,-6.93,-0.6,-8.0,4.7,-6.93,8.58,-4.0]],["r",0xe0ac30,8.4,-2.4,4.4,5.4],["c",0x7a5814,9.7,0.3,0.7,"f"],["c",0x7a5814,11.5,0.3,0.7,"f"],["c",0x4a3408,5.4,-2.4,1.1,"f"],["r",0x7a5814,-4.4,-6,6,1.3,"f"],["p",0xffe58a,[-2.89,-3.55,-2.84,-2.78,-3.37,-1.91,-4.33,-1.17,-5.47,-0.76,-6.49,-0.79,-7.11,-1.25,-7.16,-2.02,-6.63,-2.89,-5.67,-3.63,-4.53,-4.04,-3.51,-4.01],"f"]] },
+  tennisball: { col: 0xa8b832, s: [["c",0xd2e04a,0,0,11.5],["p",0xf8f8ee,[-6.98,-7.58,-5.33,-5.76,-4.17,-3.6,-3.58,-1.23,-3.58,1.23,-4.17,3.6,-5.33,5.76,-6.98,7.58,-8.02,6.37,-6.64,4.84,-5.66,3.03,-5.16,1.03,-5.16,-1.03,-5.66,-3.03,-6.64,-4.84,-8.02,-6.37],"f"],["p",0xf8f8ee,[6.98,7.58,5.33,5.76,4.17,3.6,3.58,1.23,3.58,-1.23,4.17,-3.6,5.33,-5.76,6.98,-7.58,8.02,-6.37,6.64,-4.84,5.66,-3.03,5.16,-1.03,5.16,1.03,5.66,3.03,6.64,4.84,8.02,6.37],"f"],["p",0x9aa830,[-1.4,6,0.4,5,1.8,6.4,0.6,7.6],"f"],["p",0x9aa830,[0.4,-7.6,2.2,-6.6,1.2,-5.4],"f"]] },
+  lostbox: { col: 0xa8743e, s: [["r",0x23272c,-8.5,-13,6,10],["r",0x7cc0e8,-7.6,-12,4.2,7,"f"],["c",0xd9b24a,5,-9.5,3.4],["c",0x7a5a1a,5,-9.5,1.5,"f"],["r",0xd9b24a,4,-7,2,5],["r",0xc08a52,-11,-4,22,15.5],["r",0xd8a468,-12,-5,24,3.6],["r",0xfbf6e8,-5.5,1,11,8.6,"f"],["r",0xd23a2c,-2.4,2,4.8,1.4,"f"],["r",0xd23a2c,1,2,1.4,3.2,"f"],["r",0xd23a2c,-0.7,4.2,3.1,1.3,"f"],["r",0xd23a2c,-0.7,4.2,1.4,2,"f"],["r",0xd23a2c,-0.7,7.1,1.4,1.4,"f"]] },
+  pie: { col: 0xb8743a, s: [["p",0xc4483a,[-10.5,2,10.5,2,7.5,9.5,-7.5,9.5]],["p",0xe0a050,[-11.5,1,-9.6,-4,-5,-7.4,0,-8.4,5,-7.4,9.6,-4,11.5,1]],["r",0xf0bc70,-13,-0.4,26,3.4],["p",0x9e2a24,[-0.9,-6.4,0.9,-6.4,0.7,-2.2,-0.7,-2.2],"f"],["p",0x9e2a24,[-5.8,-4.8,-4.4,-5.4,-2.8,-2.2,-4.4,-1.8],"f"],["p",0x9e2a24,[5.8,-4.8,4.4,-5.4,2.8,-2.2,4.4,-1.8],"f"],["r",0xd8984a,-9.5,-0.4,1,3.4,"f"],["r",0xd8984a,-5,-0.4,1,3.4,"f"],["r",0xd8984a,-0.5,-0.4,1,3.4,"f"],["r",0xd8984a,4,-0.4,1,3.4,"f"],["r",0xd8984a,8.5,-0.4,1,3.4,"f"]] },
+  stunthelmet: { col: 0x2f5fc0, s: [["p",0xf4f4f6,[-9,9.5,-11.5,1,-9.5,-6.5,-4.5,-11,3,-11.4,8.6,-8.4,11.5,-2.5,11.5,5,7.5,9.5]],["p",0xd23a2c,[-7.6,-8.6,-4.5,-11,-2.2,-11.1,-6.4,-1,-7.6,9.5,-9,9.5,-10.2,5,-8.6,-4],"f"],["p",0x23272c,[-0.6,-4.6,10.9,-4,11.5,-2.5,11.5,2.4,1,2.8],"f"],["p",0x6fa8d8,[2.4,-3.4,6.4,-3.2,4.4,1.4,3,1.5],"f"],["p",0x2f5fc0,[2.6,3.6,3.24,5.32,5.07,5.4,3.64,6.54,4.13,8.3,2.6,7.29,1.07,8.3,1.56,6.54,0.13,5.4,1.96,5.32],"f"],["r",0x2f5fc0,6,5.2,5,1.8,"f"]] },
+  balloondog: { col: 0x3a94e0, s: [["p",0x3a94e0,[-7.31,-4.62,-6.75,-2.37,-6.79,-0.57,-7.42,0.32,-8.48,0.05,-9.68,-1.3,-10.69,-3.38,-11.25,-5.63,-11.21,-7.43,-10.58,-8.32,-9.52,-8.05,-8.32,-6.7]],["p",0x3a94e0,[-3.1,7.4,-3.41,9.8,-4.25,11.56,-5.4,12.2,-6.55,11.56,-7.39,9.8,-7.7,7.4,-7.39,5.0,-6.55,3.24,-5.4,2.6,-4.25,3.24,-3.41,5.0]],["p",0x3a94e0,[6.9,7.4,6.59,9.8,5.75,11.56,4.6,12.2,3.45,11.56,2.61,9.8,2.3,7.4,2.61,5.0,3.45,3.24,4.6,2.6,5.75,3.24,6.59,5.0]],["p",0x3a94e0,[6.2,1.4,5.32,3.05,2.9,4.26,-0.4,4.7,-3.7,4.26,-6.12,3.05,-7.0,1.4,-6.12,-0.25,-3.7,-1.46,-0.4,-1.9,2.9,-1.46,5.32,-0.25]],["p",0x3a94e0,[7.8,-3.4,7.51,-1.5,6.7,-0.11,5.6,0.4,4.5,-0.11,3.69,-1.5,3.4,-3.4,3.69,-5.3,4.5,-6.69,5.6,-7.2,6.7,-6.69,7.51,-5.3]],["p",0x3a94e0,[5.62,-10.56,5.93,-8.67,5.68,-7.14,4.92,-6.37,3.86,-6.58,2.79,-7.7,1.98,-9.44,1.67,-11.33,1.92,-12.86,2.68,-13.63,3.74,-13.42,4.81,-12.3]],["p",0x3a94e0,[8.86,-10.02,8.24,-8.21,7.28,-6.99,6.25,-6.68,5.42,-7.36,5.01,-8.86,5.14,-10.78,5.76,-12.59,6.72,-13.81,7.75,-14.12,8.58,-13.44,8.99,-11.94]],["p",0x3a94e0,[13.6,-6.6,13.06,-5.35,11.6,-4.43,9.6,-4.1,7.6,-4.43,6.14,-5.35,5.6,-6.6,6.14,-7.85,7.6,-8.77,9.6,-9.1,11.6,-8.77,13.06,-7.85]],["c",0x1c5a94,13.2,-6.6,0.8,"f"],["p",0x9ed0f6,[0.4,0.2,0.05,0.6,-0.9,0.89,-2.2,1.0,-3.5,0.89,-4.45,0.6,-4.8,0.2,-4.45,-0.2,-3.5,-0.49,-2.2,-0.6,-0.9,-0.49,0.05,-0.2],"f"],["p",0x9ed0f6,[10.5,-7.6,10.27,-7.3,9.65,-7.08,8.8,-7.0,7.95,-7.08,7.33,-7.3,7.1,-7.6,7.33,-7.9,7.95,-8.12,8.8,-8.2,9.65,-8.12,10.27,-7.9],"f"]] },
+  trailmarker: { col: 0x3f7a4a, s: [["r",0x8a6446,-1.8,-13,3.6,26],["p",0x3f7a4a,[-10,-11,7,-11,12.5,-7.2,7,-3.4,-10,-3.4]],["p",0xd09a58,[10,-1.6,-7,-1.6,-12.5,2.2,-7,6,10,6]],["p",0xf4f4ee,[-6.6,-4.6,-3,-9.6,-0.8,-6.9,0.8,-8.6,4.4,-4.6],"f"],["r",0x6a4a2a,-5.6,0.2,12,1.4,"f"],["r",0x6a4a2a,-5.6,2.9,8,1.4,"f"]] },
+  seashell: { col: 0xd9806a, s: [["p",0xe89078,[-6,7,6,7,5,11.5,-5,11.5]],["p",0xf4ac92,[-3,9,-10.4,2,-11.5,-2,-9.6,-7,-5.4,-10.6,0,-12,5.4,-10.6,9.6,-7,11.5,-2,10.4,2,3,9]],["p",0xd9806a,[-0.3,8,0.3,8,-10.0,-1.8,-11.39,-1.8],"f"],["p",0xd9806a,[-0.3,8,0.3,8,-8.23,-6.3,-9.63,-6.3],"f"],["p",0xd9806a,[-0.3,8,0.3,8,-4.32,-9.54,-5.72,-9.54],"f"],["p",0xd9806a,[-0.3,8,0.3,8,0.7,-10.8,-0.7,-10.8],"f"],["p",0xd9806a,[-0.3,8,0.3,8,5.72,-9.54,4.32,-9.54],"f"],["p",0xd9806a,[-0.3,8,0.3,8,9.63,-6.3,8.23,-6.3],"f"],["p",0xd9806a,[-0.3,8,0.3,8,11.39,-1.8,10.0,-1.8],"f"],["p",0xfcd8c8,[-2.71,-7.55,-2.75,-7.15,-3.12,-6.71,-3.73,-6.36,-4.41,-6.17,-4.98,-6.21,-5.29,-6.45,-5.25,-6.85,-4.88,-7.29,-4.27,-7.64,-3.59,-7.83,-3.02,-7.79],"f"]] },
+  propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
+  oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
+  batpin: { col: 0x5a3a9a, s: [["c",0xc4ccd4,0,0,12],["c",0x7a4fd0,0,0,10.3,"f"],["c",0xf6e8a0,3.6,-4.6,3.4,"f"],["p",0x1a1622,[0,-1.6,1,-4.4,2.4,-1.8,5,-4.2,9.4,-3,7.8,-0.4,7.6,2.4,5.2,1.4,3.6,4,1.8,3,0,6,-1.8,3,-3.6,4,-5.2,1.4,-7.6,2.4,-7.8,-0.4,-9.4,-3,-5,-4.2,-2.4,-1.8,-1,-4.4],"f"],["c",0xff5a5a,-0.8,-1,0.45,"f"],["c",0xff5a5a,0.8,-1,0.45,"f"]] },
+  sprocketgear: { col: 0x7a848e, s: [["p",0xb0bac4,[8.74,-2.14,12.26,-1.85,12.26,1.85,8.74,2.14,8.33,3.41,11.01,5.71,8.83,8.71,5.81,6.87,4.74,7.65,5.55,11.09,2.03,12.23,0.67,8.98,-0.67,8.98,-2.03,12.23,-5.55,11.09,-4.74,7.65,-5.81,6.87,-8.83,8.71,-11.01,5.71,-8.33,3.41,-8.74,2.14,-12.26,1.85,-12.26,-1.85,-8.74,-2.14,-8.33,-3.41,-11.01,-5.71,-8.83,-8.71,-5.81,-6.87,-4.74,-7.65,-5.55,-11.09,-2.03,-12.23,-0.67,-8.98,0.67,-8.98,2.03,-12.23,5.55,-11.09,4.74,-7.65,5.81,-6.87,8.83,-8.71,11.01,-5.71,8.33,-3.41]],["c",0xe8772a,0,0,6.4,"f"],["c",0xb0bac4,0,0,4.6,"f"],["c",0x2b3038,0,0,2.6,"f"]] },
+  goldtipsey: { col: 0xc8962a, s: [["r",0x24385e,-10,8.6,20,4.2],["r",0xd9b24a,-4,9.7,8,1.9,"f"],["r",0xc8962a,6.8,-14,1.1,6],["p",0xd8322a,[7.9,-14,12.6,-12.2,7.9,-10.4]],["c",0xb07e22,-6,5.8,2.9],["c",0xb07e22,0,5.8,2.9],["c",0xb07e22,6,5.8,2.9],["r",0xf2c23a,-9,-5.4,18,10],["p",0xffdc70,[-8,-9,8,-9,9.4,-5,-9.4,-5]],["r",0x4a3408,-6,-3,12,4,"f"],["c",0xfff2b0,-2.8,-1,1.1,"f"],["c",0xfff2b0,2.8,-1,1.1,"f"],["r",0xd8322a,-9,2.4,18,1.4,"f"]] },
   ktdesticker: { col: 0x1f7a8c, s: [["c",0xf3eee2,0,0,12],["c",0x1f7a8c,0,0,10.4,"f"],["p",0xf3eee2,[-0.8,-4,0.8,-4,4,7,2.4,7,0,-1,-2.4,7,-4,7],"f"],["r",0xf3eee2,-2.4,2.6,4.8,1.3,"f"],["c",0xff4a34,0,-5,1.9,"f"],["p",0xf2c84a,[3.4,-7.6,5.6,-5,3.4,-2.4,2.6,-3.2,4,-5,2.6,-6.8],"f"],["p",0xf2c84a,[-3.4,-7.6,-5.6,-5,-3.4,-2.4,-2.6,-3.2,-4,-5,-2.6,-6.8],"f"],["p",0xf2c84a,[6,-9,8.4,-5,6,-1,5.2,-1.7,7,-5,5.2,-8.3],"f"],["p",0xf2c84a,[-6,-9,-8.4,-5,-6,-1,-5.2,-1.7,-7,-5,-5.2,-8.3],"f"]] },
   vistafob:  { col: 0x7a4ab8, s: [["r",0x7a4ab8,-2,-13,4,8],["c",0x7a4ab8,0,-12,4.5],["c",0x5a3a8a,0,-12,2.5,"f"],["r",0x23272c,-8,-5,16,17],["r",0x3a4048,-6,-3,12,4],["c",0x5fd27a,4,8,1.4],["c",0xd8dce0,-4,8,2.4]] },
   rescuetag: { col: 0xb8902a, s: [["c",0x9a7a2a,0,-11,3.2],["c",0xe8d8a0,0,-11,1.6],["c",0xc9a24a,0,1,10],["c",0xe8c870,0,1,8],["c",0x8c5a3a,0,4,3.4],["c",0x8c5a3a,-4.6,-0.6,1.5],["c",0x8c5a3a,-1.6,-2.8,1.5],["c",0x8c5a3a,1.6,-2.8,1.5],["c",0x8c5a3a,4.6,-0.6,1.5]] },
@@ -13238,7 +13259,7 @@ function tpDoneCard(head, title, what, opened){
     + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px">' + esc(opened) + '</div>' : ''), head, true);
 }
 /* the mission's item on its card (KEEPSAKES), the first time */
-function tpItemRow(id){ const c = id && collectItem(id); return c ? '<div class="sheetRow" style="gap:7px">' + keepsakeImg(id, 34) + '<span>' + c.name + '</span></div>' : ''; }
+function tpItemRow(ids){ return (ids || []).map(id => '<div class="sheetRow" style="gap:7px">' + keepsakeImg(id, 34) + '<span>' + collectItem(id).name + '</span></div>').join(""); }
 /* A MISSION'S DELIVERY PAID (Sir, 2026-12-22, a Silverline run's win: "this should be a bottom card like a successful delivery ... not a small
    toast"): the DELIVERED receipt's own sheet and rows -- where it went, what it was, the tip, what it opened */
 function tpDeliveredCard(where, what, cents, opened){
@@ -24709,7 +24730,7 @@ function vaultLiftTick(scene, ow){
 /* every frame */
 function cakeRunTick(scene, ow){
   const R = CAKE_RUN, now = scene.time.now;
-  keepsakeSync(); galaPassMigrate(); lhKeyMigrate();
+  keepsakeSync(); awardSync(); galaPassMigrate(); lhKeyMigrate();
   if(!ow || !ow.on) return;
   vaultLiftTick(scene, ow);
   svcLiftTick(scene, ow);
@@ -56999,7 +57020,7 @@ function fourthTakeTrophy(){
 }
 /* where it stands on the wall: its TROPHY_WALL slot (lab a, b, z), or null */
 function fourthTrophySlot(){
-  return TROPHY_WALL.slots[0];                                               // (tpTrophyShelfState: always the first)
+  return TROPHY_WALL.first;                                                  // (the gold parcel's own place: depotStashShelf)
 }
 /* the engraver: has it, in to engrave it */
 function fourthEngTake(){
@@ -59679,7 +59700,25 @@ const KEY_ITEMS = [
   { id: 'prizekey', name: "Prize truck key", icon: 'prizekey', key: true, where: "High Tide Arcade · from Marisol" },
   { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
   { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
-  { id: 'fishbucket', name: "Fish bucket", icon: 'fishbucket', key: true, where: "Sunset Pier Aquarium · from Theo" }
+  { id: 'fishbucket', name: "Fish bucket", icon: 'fishbucket', key: true, where: "Sunset Pier Aquarium · from Theo" },
+  { id: 'goldparcel', name: "Gold parcel", icon: 'goldparcel', key: true, where: "His first delivery" },
+  { id: 'punchcard', name: "Punch card", icon: 'punchcard', key: true, where: "Five days on the job" },
+  { id: 'daycalendar', name: "Five-day calendar", icon: 'daycalendar', key: true, where: "Five days in a row" },
+  { id: 'tipjar', name: "Tip jar", icon: 'tipjar', key: true, where: "$50 in one day" },
+  { id: 'stopwatch', name: "Stopwatch", icon: 'stopwatch', key: true, where: "A route in under 90 seconds" },
+  { id: 'goldpiggy', name: "Gold piggy bank", icon: 'goldpiggy', key: true, where: "$500 in tips" },
+  { id: 'tennisball', name: "Chewed tennis ball", icon: 'tennisball', key: true, where: "Five lost dogs brought home" },
+  { id: 'lostbox', name: "Lost and found box", icon: 'lostbox', key: true, where: "Lost things returned" },
+  { id: 'pie', name: "Neighbour's pie", icon: 'pie', key: true, where: "Six friends in town" },
+  { id: 'sprocketgear', name: "Sprocket's gear", icon: 'sprocketgear', key: true, where: "Cone Slalom · off Sprocket" },
+  { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
+  { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
+  { id: 'propeller', name: "Riptide's propeller", icon: 'propeller', key: true, where: "Lighthouse Key · off Riptide" },
+  { id: 'balloondog', name: "Balloon dog", icon: 'balloondog', key: true, where: "Balloon Pop · Pelican Harbor" },
+  { id: 'stunthelmet', name: "Stunt helmet", icon: 'stunthelmet', key: true, where: "Stunt Jump Challenge" },
+  { id: 'batpin', name: "Luna's bat pin", icon: 'batpin', key: true, where: "From Luna" },
+  { id: 'oldletter', name: "Old hillside A", icon: 'oldletter', key: true, where: "Letters on the Hill · from Hollis" },
+  { id: 'goldtipsey', name: "Gold Tipsey", icon: 'goldtipsey', key: true, where: "Tidewater Green · from number 4" }
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
    in for (null: that one keeps its cup). To keep, nothing asks for them: finishing a mission is what opens the next. The shelf is the
@@ -59697,10 +59736,18 @@ const KEEPSAKES = {
   'sunset-session': { item: 'boardstraps', trophy: 'sunset-session' }, 'lighthouse-run': { item: 'brasskey', trophy: 'lighthouse-run' },
   'harbour-survey': { item: 'harbourchart', trophy: 'harbour-survey' }, 'feeding-time': { item: 'fishbucket', trophy: 'feeding-time' },
   'sunset-salute': { item: 'coin', trophy: 'sunset-salute' }, 'request-line': { item: 'ktdesticker', trophy: 'request-line' },
-  'volcano-day': { item: 'vddrawing', trophy: null }
+  'volcano-day': { item: 'vddrawing', trophy: null },
+  'goth-uniform': { item: 'batpin', trophy: 'luna-favour' }, 'letters-on-hill': { item: 'oldletter', trophy: 'letters-on-hill' }
 };
-/* a trophy's item, or null where it is a cup (Night Watch's other two are the same night's) */
-const KEEPSAKE_OF = (() => { const m = { 'night-watch-sheriff': 'vistafob', 'night-watch-security': 'vistafob' }; for(const k in KEEPSAKES) if(KEEPSAKES[k].trophy) m[KEEPSAKES[k].trophy] = KEEPSAKES[k].item; return m; })();
+/* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
+   trophy; earned when the trophy's own progress says so (awardSync) */
+const AWARDS = {
+  'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
+  'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
+  'pier-pressure': 'seashell', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey'
+};
+/* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
+const KEEPSAKE_OF = (() => { const m = { 'night-watch-sheriff': 'vistafob', 'night-watch-security': 'vistafob', ...AWARDS }; for(const k in KEEPSAKES) if(KEEPSAKES[k].trophy) m[KEEPSAKES[k].trophy] = KEEPSAKES[k].item; return m; })();
 /* the shelf from the record: every mission done has its item on it, whichever device it was done on (every frame; it looks only when the record has grown) */
 function keepsakeSync(){
   const M = typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted; if(!M || keepsakeSync.n === M.size) return;
@@ -59708,10 +59755,29 @@ function keepsakeSync(){
   for(const k in KEEPSAKES){ const K = KEEPSAKES[k]; if(K.own || !M.has(k) || keyItemHeld(K.item) || tpCollect.used.includes(K.item)) continue; tpCollect.stashed.push(K.item); put = true; }
   if(put) collectSave();
 }
+/* the AWARDS from their trophies' progress: looked at again only when something they count has moved. The first look, and one after the server's
+   record came in (awardSync.quiet), shelves what he already had without a word; after that a new one pops in as a mission's does. The ones
+   new this time are returned; hold: the caller pops them. The gold parcel leaves for good with FOURTH PLACE */
+function awardSync(hold){
+  if(typeof tpProfile === "undefined" || !tpProfile || !tpProfile.missionsCompleted || !tpProfile.history) return [];
+  const H = tpProfile.history, sig = [tpProfile.missionsCompleted.size, H.length, H.length ? H[H.length - 1].tip + "/" + H[H.length - 1].ms : 0, tpProfile.allTimeTotal,
+    tpProfile.dogsRescued, tpCollect.returned, (tpCollect.friends || []).length].join("|");
+  if(sig === awardSync.sig) return [];
+  const quiet = awardSync.sig === undefined || awardSync.quiet, got = []; awardSync.sig = sig; awardSync.quiet = false;
+  let put = false;
+  if(fourthDone() && !tpCollect.used.includes('goldparcel')){ for(const L of [tpCollect.carried, tpCollect.stashed]){ const i = L.indexOf('goldparcel'); if(i >= 0) L.splice(i, 1); }
+    tpCollect.used.push('goldparcel'); put = true; }
+  for(const tr of TP_TROPHIES){ const it = AWARDS[tr.id]; if(!it || keyItemHeld(it) || tpCollect.used.includes(it)) continue;
+    const p = tr.progress(H, tpProfile.allTimeTotal, tpProfile.missionsCompleted);
+    if(p.current >= p.target){ tpCollect.stashed.push(it); put = true; if(!quiet) got.push(it); } }
+  if(put) collectSave();
+  if(got.length && !hold) collectCard(got, "", 104);
+  return got;
+}
 /* IT COMES IN AS THE CREW PASS DOES (Sir, 2026-12-23: "animate in like how the extra life/crew pass animates in when used"): a mission's
    first finish leaves its item due (missionComplete), and the end card, whichever it is, pops it (ccLifePop) as it comes up */
 let _keepsakeDue = null;
-function keepsakePop(){ const id = _keepsakeDue; _keepsakeDue = null; if(id) collectCard([id], "", 104); return id; }
+function keepsakePop(){ const ids = _keepsakeDue; _keepsakeDue = null; if(ids) collectCard(ids, "", 104); return ids; }
 /* its picture for a card or a list, D px */
 const _keepsakeImg = new Map();
 function keepsakeImg(id, D){
@@ -60832,7 +60898,7 @@ function collectPanelOpen(tab){
      on his shelf, a row each as the bag's -- the collectibles only: gifts
      are carry-only, used from the bag */
   const sh = el.querySelector(".ipShelf"); sh.innerHTML = "";
-  for(const c of COLLECT_SHELF) if(tpCollect.stashed.includes(c.id)) row(c.id, c.name, c.where, sh, inDepot ? "TAKE" : null, () => collectTake(c.id), "ipTake");
+  for(const c of COLLECT_SHELF) if(tpCollect.stashed.includes(c.id)) row(c.id, c.name, c.where, sh, inDepot && c.id !== 'goldparcel' ? "TAKE" : null, () => collectTake(c.id), "ipTake");
   /* (the defences on the shelf, a row a kind, TAKE one at a time -- DEF) */
   for(const k of DEF_KINDS){ const ids = tpCollect.stashed.filter(id => { const c = collectItem(id); return c && c.gift && c.kind === k; });
     if(ids.length) row(ids[0], GIFT_KINDS[k].name + (ids.length > 1 ? " \u00d7" + ids.length : ""), GIFT_KINDS[k].does, sh, inDepot ? "TAKE" : null, () => collectTake(ids[0]), "ipTake"); }
@@ -61563,7 +61629,7 @@ function sdFinish(){
   SD.stage = 'idle'; SD.after = true; NIGHT_HOLD.t = now;
   sdNavClear(scene);
   missionComplete('special-delivery');
-  storyEndCard('special-delivery', "The Flats' Own is on your garage wall", "Season One complete");
+  storyEndCard('special-delivery', null, "Season One complete");
   setTimeout(() => radioCard("A parcel's gone missing off a porch in Boardwalk. The first of the night."), 5400);
 }
 /* the midnight pill (#lhTimer), while the ledger is on its way */
@@ -61636,7 +61702,7 @@ function sdTick(scene, ow){
       if(!SD.party && B) sdPartyUp(B);
       if(armed(B)){
         SD.stage = 'kidMeet'; ow.vel = 0; cineBars(true);
-        SD.kid = Object.assign(meetWalk(ow, SD.party.kid, now, -1, scene), { has: 'trophy' });
+        SD.kid = Object.assign(meetWalk(ow, SD.party.kid, now, -1, scene), { has: 'flatsown' });
       }
       return;
     }
@@ -63957,7 +64023,7 @@ function missionComplete(id){
   if(typeof gscOnMissionDone === "function") gscOnMissionDone(id);   // (Gideon's scooter: earned on a Gideon mission ridden far enough -- GSC)
   const M = MISSIONS[id], r = (M && M.reward) || {}, first = !tpProfile.missionsCompleted.has(id);
   const rec = tpCompleteMission(id, 1);
-  if(first && KEEPSAKES[id]){ _keepsakeDue = KEEPSAKES[id].item; keepsakeSync(); }
+  if(first && KEEPSAKES[id]){ keepsakeSync(); _keepsakeDue = [KEEPSAKES[id].item, ...awardSync(true)]; }
   if(typeof svlOnMissionDone === "function") svlOnMissionDone(id, first);   // (Silverline's beats in the story: SVL_ARC)
   if(first && r.cents) missionPay(r.payId || id, r.cents);
   if(first && r.skins){ for(const k of r.skins) tpProfile.owned.add(k); tpSaveProfile(); if(typeof tpRender === "function") tpRender();   // (the vehicle's own skins, owned not worn)
@@ -66879,21 +66945,12 @@ function depotVol(){ return LIB.vol('Charge depot'); }
    every depot room asks every frame and progress only moves when a run
    ends. */
 let _tpShelf = null, _tpShelfAt = -1e9;
-/* THE GOLD FIRST DELIVERY TROPHY in a hand (FOURTH), its foot at the hand's
-   screen point: a cup on a stem on a wooden plinth, a little parcel on its
-   lid; fourth -- re-engraved -- a green plate on the plinth, number 4's colour */
-function fourthTrophyIcon(g, x, y, K, fourth){
-  const GOLD = 0xf2c23a, GDK = 0xc8962a, GLT = 0xffe58a;
-  g.fillStyle(0x5b412e, 1); g.fillRect(x - 5*K, y - 4*K, 10*K, 5*K);                     // plinth
-  if(fourth){ g.fillStyle(0x5aa05a, 1); g.fillRect(x - 3.4*K, y - 3*K, 6.8*K, 2.6*K); }
-  g.fillStyle(GDK, 1); g.fillRect(x - 1.2*K, y - 9*K, 2.4*K, 5*K);                        // stem
-  g.fillStyle(GOLD, 1); g.fillTriangle(x - 6*K, y - 19*K, x + 6*K, y - 19*K, x, y - 8*K);  // cup
-  g.fillRect(x - 6*K, y - 21*K, 12*K, 3*K);
-  g.lineStyle(Math.max(1, 1.5*K), GOLD, 1);                                               // handles
-  g.strokeCircle(x - 6.5*K, y - 16.5*K, 2.6*K); g.strokeCircle(x + 6.5*K, y - 16.5*K, 2.6*K);
-  g.fillStyle(GLT, 1); g.fillEllipse(x, y - 21*K, 12*K, 3*K);                             // the rim
-  g.fillStyle(0xc9a26e, 1); g.fillRect(x - 3*K, y - 26*K, 6*K, 4.5*K);                    // the parcel on top
-  g.fillStyle(0xa8854f, 1); g.fillRect(x - 0.6*K, y - 26*K, 1.2*K, 4.5*K);
+/* THE GOLD PARCEL in a hand (FOURTH), its foot at the hand's screen point: the shelf's own icon, a little turned; fourth -- re-engraved -- a
+   green plate on its plinth, number 4's colour */
+function fourthTrophyIcon(g, x, y, K, fourth){ awardInHand(g, x, y, K, fourth ? 'fourthparcel' : 'goldparcel'); }
+function awardInHand(g, x, y, K, icon){
+  const u = 0.95*K;
+  for(const q of iconPolys(SHOP_ICONS[icon], (X, Y, d) => ({ x: x + (X*0.94 - d*0.45)*u, y: y + (Y - 12.8 + X*0.16 + d*0.4)*u }), 6)){ g.fillStyle(q.col, 1); g.fillPoints(q.pts, true); }
 }
 /* the derby's cups (PARTY_HOLD cup1..3): gold, silver, bronze */
 function derbyCupIcon(g, x, y, K, c, dk, lt){
@@ -66908,12 +66965,8 @@ function tpTrophyShelfState(){
   if(_tpShelf && now - _tpShelfAt < 1000) return _tpShelf;
   _tpShelfAt = now;
   try {
-    /* THE CUPS LEFT ON THE WALL: the races', the challenges' and the counts'; a mission's is its item, on the stash shelves (KEEPSAKES). First
-       Delivery keeps the first slot, there or not (fourthTrophySlot), The Flats' Own the next once won, then the rest as they are won */
-    const st = tr => { const p = tr.progress(tpProfile.history, tpProfile.allTimeTotal, tpProfile.missionsCompleted);
-      return { id: tr.id, tier: tr.tier, earned: p.current >= p.target && !(tr.id === 'first-run' && fourthTrophyTaken()) }; };   // (off the wall: given away in FOURTH PLACE)
-    const cups = TP_TROPHIES.filter(tr => !KEEPSAKE_OF[tr.id]).map(st), at = c => c.id === 'first-run' ? 0 : c.id === 'flats-own' ? 1 : 2;
-    _tpShelf = cups.filter(c => c.earned || c.id === 'first-run').sort((p, q) => at(p) - at(q));
+    /* every trophy is an item on the shelves now (KEEPSAKE_OF); all the wall needs is whether the gold parcel is off it, in FOURTH PLACE */
+    _tpShelf = [fourthTrophyTaken() ? 0 : 1];
   } catch(e){ _tpShelf = null; }   // profile not loaded yet: bare shelves this second
   return _tpShelf;
 }
@@ -66933,19 +66986,11 @@ const TROPHY_WALL = (() => {
      are drawn after these, and an overlap painted their front face across
      the start of these (Sir: "so they are together in the corner") */
   const GROUPS = [[-244, -44, [-216, -178, -140, -102, -64]]];
-  const slots = [];
-  /* FILLED FROM WHERE YOU CAN SEE: the LOWER shelf first, then the top.
-     Through the open door from the street the jamb hides the front of the
-     wall, the header hides the top shelf and the very back of the lower
-     one (it rises on screen), so the first trophies a player earns go in
-     the doorway's clear window -- measured on screenshots: b -140 and
-     -178 whole, -216 partly, -102 and -64 behind the jamb (Sir: "my
-     trophy shelf is missing in the shop"). */
-  const ORDER = [-140, -178, -216, -102, -64];
-  for(const z of [SHELF_Z[1], SHELF_Z[0]]) for(const b of ORDER) slots.push({ a: AC, b, z: z + 4 });
+  /* THE GOLD PARCEL'S PLACE (First Delivery's): the lower shelf at b -146, in the doorway's clear window from the street */
+  const first = { a: AC, b: -146.2, z: SHELF_Z[1] + 4 };
   /* TOP_Z: a third plank above the two, bare for now -- the stash shelves
      on the back wall (depotStashShelf) run round the corner at all three */
-  return { A, AC, SHELF_Z, TOP_Z: 74, GROUPS, slots, depth: 18, mid: { a: 48, b: -128, z: 40 } };
+  return { A, AC, SHELF_Z, TOP_Z: 74, GROUPS, first, depth: 18, mid: { a: 48, b: -128, z: 40 } };
 })();
 function depotZS(){ return LIB.zs('Charge depot'); }
 /* ONE MAPPER, BOTH WAYS. The lot's rv points OUT of the block, so lab b
@@ -77099,11 +77144,6 @@ function plateCircle(a,b,z,r,fill,stroke,lw){ if(CUT !== null && z > CUT) return
 /* Drawn by the depot's room (lab primitives, lab units). st[i] is the
    slot's { tier, earned }: an earned trophy stands in the metal of its
    tier, and a slot not yet earned is simply empty shelf. */
-const TROPHY_METAL = {
-  gold:   ['#ffd766', '#e0b43c', '#b8902a'],
-  silver: ['#eef1f5', '#c3c9d1', '#9aa2ad'],
-  bronze: ['#eab07a', '#c07f48', '#9a6034']
-};
 /* THE STASH SHELVES (Sir, 2026-10-09: "lets make a stash shelf behind the
    charger" ... "adding 3 new ones on that wall"): three planks on the
    room's back wall (b = ROOM.b0, facing +b) at the trophy wall's own three
@@ -77114,7 +77154,7 @@ const TROPHY_METAL = {
 const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82, 122, 162, 202],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
-  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8].map(i => ({ z, a: 72 + 24.6*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[7,6,5,4,3,2,1,0].map(i => ({ z: 74, b: -214 + 22.6*i }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9].map(i => ({ z, a: 70 + 22.2*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[10, 42, 74].flatMap(z => [7,6,5,4,3,2,1,0].map(i => ({ z, b: -214 + 22.6*i })).filter(q => q.z !== 10 || q.b !== -214 + 22.6*3))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -77130,10 +77170,10 @@ function depotStashShelf(st){
     if(st) for(const [b0, b1] of TW.GROUPS) if(b0 !== B0) box(TW.A, TW.A + TW.depth, b0, b1, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     if(cg) pathRun([[TW.A + TW.depth/2, cg[1]], [TW.A + TW.depth/2, B0 + D/2], [SS.A1, B0 + D/2]], D/2, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     else box(SS.A0, SS.A1, B0, B0 + D, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
-    if(st) depotTrophyWall(st, z);
     COLLECT.forEach((c, i) => { if(SS.Z[0] === z && got.includes(c.id)) stashThing(c, SS.slots[i % SS.slots.length], B0 + D/2, z + 4); });
     let k = 0; const row = [];
     for(const id of got){ if(!KEY_ITEMS.some(c => c.id === id)) continue;
+      if(id === 'goldparcel'){ if(st && st[0] && TW.first.z === z + 4) row.push({ id, q: TW.first }); continue; }   // (its own place: FOURTH PLACE takes it from there)
       const q = SS.things[k++]; if(q && q.z === z && (q.b == null || st)) row.push({ id, q });
     }
     row.sort((m, n) => (m.q.b != null ? m.q.b : m.q.a) - (n.q.b != null ? n.q.b : n.q.a));   // (far to near along each wall)
@@ -77318,26 +77358,6 @@ function stashThing(c, a, b, zz){
       cyl(a, b, Z + 17.4*S, Z + 18.4*S, 2.5*S, '#e6f4f8', '#f2fafc');     // its lip
       cyl(a, b, Z + 18.4*S, Z + 21.6*S, 1.9*S, '#b07a4a', '#c99360');     // the cork
     }
-  }
-}
-/* the trophies on one row of the trophy wall, zp its plank's z. ROW BY ROW, FROM THE BOTTOM, as the stash shelves (Sir, 2026-10-10:
-   "i dont like how the trophys and items dont fit inbetween the shelves"): each plank, then the trophies on it, then the plank over
-   it, whose front edge covers their tops as a real shelf does -- all the planks first painted every cup over the plank above it. The
-   rows are depotStashShelf's: its planks run on round the corner into these, one piece (the corner rule, pathRun) */
-function depotTrophyWall(st, zp){
-  const TW = TROPHY_WALL;
-  {
-  TW.slots.forEach((q, i) => {
-    const t = st[i];
-    if(!t || !t.earned || q.z !== zp + 4) return;
-    const a = q.a, b = q.b, z = q.z;
-    const m = TROPHY_METAL[t.tier] || TROPHY_METAL.bronze;
-    box(a - 6, a + 6, b - 6, b + 6, z, z + 4, '#4a3a2e', '#3b2e24', '#30251d');   // plinth
-    box(a - 1.5, a + 1.5, b - 1.5, b + 1.5, z + 4, z + 11, m[0], m[1], m[2]);                            // stem
-    box(a - 6, a + 6, b - 6, b + 6, z + 11, z + 24, m[0], m[1], m[2]);                                  // cup
-    box(a - 1.2, a + 1.2, b - 10, b - 6, z + 15, z + 21, m[0], m[1], m[2]);                             // handles
-    box(a - 1.2, a + 1.2, b + 6, b + 10, z + 15, z + 21, m[0], m[1], m[2]);
-  });
   }
 }
 /* A BAND AROUND A SOLID IS NOT A RING. plateCircle draws the whole
@@ -199433,8 +199453,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     setDoor(v){ state.doorT = v; },
     /* the garage lifts the depot's street walls and roof away (see CUT) */
     setCutaway(v){ state.cutaway = !!v; },
-    /* the garage's trophy wall: an array of slot states (see
-       depotTrophyWall), or null for a bare wall */
+    /* the garage's trophy wall: [the gold parcel
+       on it] (depotStashShelf), or null for a bare wall */
     setTrophies(v){ state.trophies = v || null; },
     setMural(v){ state.mural = v || null; },
     setOwned(v){ state.owned = !!v; },
@@ -205397,7 +205417,7 @@ function cplWinShow(T){
   if(!el) return;
   const skin = tpSkinById("costa-palma"), rows = [], mm = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000) % 60).padStart(2, "0");
   if(T.first){
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("silver", 28)}</div><div><div class="hwName">Letters on the Hill</div><div class="hwNote">Silver trophy · three letters flown up and bolted on before the lights</div></div></div>`);
+    rows.push(keepsakeRow('letters-on-hill'));
     if(skin) rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "costa-palma")}</div><div><div class="hwName">Costa Palma skin</div><div class="hwNote">The hillside letters' own, white on the hills: he's wearing it now</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(CPL_RUN.cents)}</div><div class="hwNote">From the sign contractor, with Hollis's thanks</div></div></div>`);
   }
@@ -244903,6 +244923,7 @@ class WorldScene extends Phaser.Scene {
      'note' a little blush envelope, sealed with a heart */
   drawHandGift(g, hp, kind){
     const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), K = this.K;
+    if(kind === 'flatsown'){ const p = this.W(hp.x, hp.y, hp.z); awardInHand(g, p.x, p.y + 2*K, K, 'goldtipsey'); return; }   // (the town's thanks, from number 4: SPECIAL DELIVERY)
     if(kind === 'soda' || kind === 'drawing'){ vdDrawHeld(this, g, hp, kind); return; }   // (VOLCANO DAY's box of baking soda and Mia's drawing)
     /* REQUEST LINE: a seven-inch in its sleeve (the notes are Rosa's note's: 'note', below) */
     if(kind === 'record'){ const z = hp.z; this.quadOn(g, [P(-9, -1, z - 9), P(9, -1, z - 9), P(9, -1, z + 9), P(-9, -1, z + 9)], 0xe9c46a);
@@ -272572,7 +272593,7 @@ function hjwCleared(scene, now){
 function hjwSave(){
   tpSaveProfile();
   if((tpProfile.hjBest || 0) > 0 && typeof tpSubmitMission === "function") tpSubmitMission("jump-hydrant", tpProfile.hjBest);
-  if(!keyItemHeld('firehelmet')){ ohHelmetMigrate(); if(keyItemHeld('firehelmet')){ _keepsakeDue = 'firehelmet'; keepsakePop(); } }   // (his first cleared jump puts the Fire helmet on the shelf: OPEN HOUSE)
+  if(!keyItemHeld('firehelmet')){ ohHelmetMigrate(); if(keyItemHeld('firehelmet')){ _keepsakeDue = ['firehelmet']; keepsakePop(); } }   // (his first cleared jump puts the Fire helmet on the shelf: OPEN HOUSE)
   if(typeof tpRender === "function") tpRender();
 }
 /* ALL TEN: the Fire Chief (the old hjClear's reward: the mission complete, the skin shown on him, claimed in the Trophy Case) */
@@ -273565,7 +273586,7 @@ function sjCard(scene){
   if(!won && SJ.fail === 'tipped over'){ msg = "Bad landing."; sub = "Square to the ramp, and full speed off the lip."; }
   if(!won && SJ.fail === 'left the course'){ msg = "Off the course."; sub = "The jumps are back that way."; }
   if(!won && !SJ.fail){ msg = "Over par."; sub = "Landed, but the clock beat you. Again?"; }
-  if(won && first){ msg = "\u{1F3C6} STUNT JUMP MASTER"; sub = "Claim the Daredevil in your Trophy Case."; }
+  if(won && first){ msg = "\u{1F3C6} STUNT JUMP MASTER"; sub = "The Daredevil is in your garage to claim."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const card = document.createElement('div'); card.id = 'sjCard';
@@ -290341,7 +290362,7 @@ function tpRenderMissions(){
       else if(M.svl && S.state !== 'done') row.style.cssText = "box-shadow:inset 4px 0 0 " + SVR_SILVER_CSS + ";background:rgba(184,194,204,.18);";   // (Silverline's runs in their silver: SVR)
       row.innerHTML = `
       <div class="tpMedal ${S.state === 'done' ? "tpCompleted" : S.state === 'locked' ? "tpComingSoon" : "tpMission"}">${
-        S.state === 'locked' ? tpLockSvg("#8f8571", 20) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
+        S.state === 'locked' ? tpLockSvg("#8f8571", 20) : KEEPSAKES[id] ? keepsakeImg(KEEPSAKES[id].item, 30) : tpTrophySvg(S.state === 'done' ? "gold" : "silver", 20)}</div>
       <div class="tpTrInfo">
         ${_ch ? `<div class="tpTrDesc" style="color:${STORY_VIOLET_CSS};font-weight:800;">Chapter ${_ch.n}: ${_ch.name}</div>` : ""}<div class="tpTrName">${M.name}</div>
         <div class="tpTrDesc">${S.line}</div>
