@@ -213652,20 +213652,28 @@ function secShiftGame(cfg, onDone){
     const f = L.feed, key = k + '|' + Math.round(f.w) + 'x' + Math.round(f.h);
     const pn = G.pan[k], pk0 = '|' + k + ':' + Math.round(pn.x*f.w) + ',' + Math.round(pn.y*f.h), moving = pk0 !== lastPk, pkey = pk0 + (moving ? 'c' : '');   // (turning: meshed coarse, then fine once it stops)
     lastPk = pk0;
-    if(feedKey === key + photoKey(k) + pkey && feedBg) return feedBg;
+    const ph0 = cfg.photo && cfg.photo(k);
+    if(ph0 && ph0.isLive && cfg.liveWant){   // (the window of the sheet this feed shows, through the lens where it is turned: the town drawn there, live)
+      const sh = sheetOf(k, f); let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;
+      for(let i = 0; i <= 8; i++) for(const [u, v] of [[i/8, 0], [i/8, 1], [0, i/8], [1, i/8]]){ const m = lensOn(k) ? lensM(u, v) : [u, v];
+        const su = sh.cx + (m[0] - 0.5 + pn.x)*sh.pu, sv = sh.cy + (m[1] - 0.5 + pn.y)*sh.pv; u0 = Math.min(u0, su); u1 = Math.max(u1, su); v0 = Math.min(v0, sv); v1 = Math.max(v1, sv); }
+      const mu = (u1 - u0)*0.03, mv = (v1 - v0)*0.03; u0 = Math.max(0, u0 - mu); v0 = Math.max(0, v0 - mv); u1 = Math.min(sh.W, u1 + mu); v1 = Math.min(sh.H, v1 + mv);
+      cfg.liveWant(k, { u0, v0, uw: u1 - u0, vh: v1 - v0, fw: f.w*dpr*(u1 - u0)/sh.pu }); }
+    const lk = ph0 && ph0.live ? '#' + ph0.live.n : '';
+    if(feedKey === key + photoKey(k) + lk + pkey && feedBg) return feedBg;
     const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     sheetPaint(x, k, f, pn, moving, cfg.photo && cfg.photo(k));
     const v = x.createRadialGradient(f.w/2, f.h/2, f.h*0.3, f.w/2, f.h/2, f.w*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, f.w, f.h);
-    feedBg = c; feedKey = key + photoKey(k) + pkey; return c;
+    feedBg = c; feedKey = key + photoKey(k) + lk + pkey; return c;
   }
   /* the feed's picture of what stands in front (nwCover), laid exactly as the feed is (the lens, the pan), unsmoothed: its red a depth */
   let coverBg = null, coverKey = '';
-  function coverFor(k){ const ph = cfg.photo && cfg.photo(k); if(!ph || !ph.cover || !feedBg) return null; if(coverKey === feedKey && coverBg) return coverBg;
+  function coverFor(k){ const ph = cfg.photo && cfg.photo(k); if(!ph || !ph.cover || !feedBg) return null; const ck = feedKey.replace(/#\d+/, ''); if(coverKey === ck && coverBg) return coverBg;
     const f = L.feed, c = document.createElement('canvas'); c.width = feedBg.width; c.height = feedBg.height;
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.imageSmoothingEnabled = false;
-    sheetPaint(x, k, f, G.pan[k], feedKey.endsWith('c'), ph.cover, true);
-    coverBg = c; coverKey = feedKey; return c; }
+    sheetPaint(x, k, f, G.pan[k], feedKey.endsWith('c') || !!ph.live, ph.cover, true);
+    coverBg = c; coverKey = ck; return c; }
   /* (one of them at feet sp (the sheet's own, before the lens), drawn at screen cx, cy, s tall: what stands in front of his feet laid back
      over him, the feed's own pixels where the cover's foot is nearer than his) */
   let coverTmp = null;
@@ -213681,7 +213689,15 @@ function secShiftGame(cfg, onDone){
     tx.globalCompositeOperation = 'source-in'; tx.drawImage(feedBg, px, py, pw, ph, 0, 0, pw, ph); tx.globalCompositeOperation = 'source-over';
     x.drawImage(coverTmp, 0, 0, pw, ph, f.x + px/dpr, f.y + py/dpr, pw/dpr, ph/dpr); }
   /* a camera's sheet laid into the feed: through the lens and the pan where it has one, else cropped to fill (big: the photo, or its cover) */
+  /* (a sheet laid at dx, dy, dw x dh: a canvas as it is, or a camera's live picture -- cfg.photo's stub: its still (the whole sheet, small)
+     and over it the live window, where on the sheet it is) */
+  function sheetImg(x, big, dx, dy, dw, dh){
+    if(!big) return; if(!big.isLive){ x.drawImage(big, dx, dy, dw, dh); return; }
+    const sx = dw/big.width, sy = dh/big.height, Lv = big.live;
+    if(big.still) x.drawImage(big.still, dx, dy, dw, dh);
+    if(Lv && Lv.cv) x.drawImage(Lv.cv, dx + Lv.u0*sx, dy + Lv.v0*sy, Lv.uw*sx, Lv.vh*sy); }
   function sheetPaint(x, k, f, pn, moving, big, flat){
+    if(big && big.isLive && big.live) moving = true;   // (live: the coarse mesh every frame, and its cover with it)
     if(lensOn(k)){ const sh = sheetOf(k, f);
       /* (laid through the lens: a mesh, each triangle the sheet's own pixels under an affine map, the window on it where he has panned) */
       const NX = moving ? 12 : 22, NY = moving ? 10 : 18, src = (u, v) => { const m = lensM(u, v); return [sh.cx + (m[0] - 0.5 + pn.x)*sh.pu, sh.cy + (m[1] - 0.5 + pn.y)*sh.pv]; };
@@ -213693,8 +213709,8 @@ function secShiftGame(cfg, onDone){
           const [[a0, b0], [a1, b1], [a2, b2]] = t, [[x0, y0], [x1, y1], [x2, y2]] = d, den = (a1 - a0)*(b2 - b0) - (a2 - a0)*(b1 - b0); if(Math.abs(den) < 1e-9) continue;
           const A = ((x1 - x0)*(b2 - b0) - (x2 - x0)*(b1 - b0))/den, C = ((x2 - x0)*(a1 - a0) - (x1 - x0)*(a2 - a0))/den, B = ((y1 - y0)*(b2 - b0) - (y2 - y0)*(b1 - b0))/den, D = ((y2 - y0)*(a1 - a0) - (y1 - y0)*(a2 - a0))/den;
           x.save(); x.beginPath(); x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.lineTo(g[2][0], g[2][1]); x.closePath(); x.clip();
-          x.transform(A, B, C, D, x0 - A*a0 - C*b0, y0 - B*a0 - D*b0); x.drawImage(big, 0, 0, sh.W, sh.H); x.restore(); } } }
-    else if(flat){ const ph = cfg.photo(k), sc = Math.max(f.w/(ph.baseW || ph.width), f.h/(ph.baseH || ph.height)), dw = ph.width*sc, dh = ph.height*sc; x.drawImage(big, (f.w - dw)/2, (f.h - dh)/2, dw, dh); }
+          x.transform(A, B, C, D, x0 - A*a0 - C*b0, y0 - B*a0 - D*b0); sheetImg(x, big, 0, 0, sh.W, sh.H); x.restore(); } } }
+    else if(flat){ const ph = cfg.photo(k), sc = Math.max(f.w/(ph.baseW || ph.width), f.h/(ph.baseH || ph.height)), dw = ph.width*sc, dh = ph.height*sc; sheetImg(x, big, (f.w - dw)/2, (f.h - dh)/2, dw, dh); }
     else camPaint(x, k, f.w, f.h);
   }
   /* a camera's picture small, for the desk's monitor (its own cache, a picture a camera and size: feedFor keeps the big one) */
@@ -213706,11 +213722,11 @@ function secShiftGame(cfg, onDone){
     minis.set(key, c); return c;
   }
   /* a camera's picture: the town's own (cfg.photo: the world photographed there, in night vision), cropped to fill; else its painted scene */
-  function photoKey(k){ return cfg.photo && cfg.photo(k) ? '|ph' : ''; }
+  function photoKey(k){ const ph = cfg.photo && cfg.photo(k); return ph ? '|ph' + (ph.still ? 's' : '') : ''; }
   function camPaint(x, k, w, h){ const ph = cfg.photo && cfg.photo(k);
     if(!ph){ SEC_CAM_SCENES[CAMS[k].scene](x, w, h, CAMS[k].opt || null); return; }
     const sc = Math.max(w/(ph.baseW || ph.width), h/(ph.baseH || ph.height)), dw = ph.width*sc, dh = ph.height*sc;   // (a panning sheet: at the feed's own framing, its middle -- baseW, baseH)
-    x.drawImage(ph, (w - dw)/2, (h - dh)/2, dw, dh); }
+    sheetImg(x, ph, (w - dw)/2, (h - dh)/2, dw, dh); }
   /* ---- the cast ---- */
   const rnd = (a, b) => a + Math.random()*(b - a);
   /* (BLIND SPOTS -- Sir, 2026-12-17, "make this challenging": a way past a wrecked camera is one nobody sees them on, so they take it more:
@@ -214764,7 +214780,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
-  photo: k => nwCamPhoto(k), pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -214873,54 +214889,85 @@ function nwWalkable(sc, x, y){
   if(WORLDGEN_COAST && (harborBlocks(x, y, r) || sierraBlocks(x, y, r) || nssBlocked(W.grid, x, y, r) || beachBlocks(sc.ow, W.grid, x, y, r))) return false;
   return true;
 }
+/* THE FEEDS ARE THE TOWN, LIVE (Sir, 2026-12-23: "I don't want it to be 5 photos can we make it the real world on the cam?"): each camera's feed
+   is the world drawn there every frame -- the world's own frame, its camera put on the window of the camera's sheet the feed shows (NW_LIVE.want,
+   from secShiftGame's feedFor through cfg.liveWant), copied off the canvas at its render and turned to night vision. Its traffic moves, its
+   lights are the town's. Each camera gets a stub (cfg.photo): the sheet's size, the walk grid read off the town (nwWalkable), and, taken behind
+   the console once it is open, two small shots to find what stands up (nwCover: the ground alone against the whole) -- a still of the whole
+   sheet from the second for the desk's monitors and the feed's edge till the live window is drawn */
+const NW_LIVE = { want: null, wantT: 0, frame: null, xpc: new Map() };
 function nwCamPhotos(scene){
-  if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
-  const cams = NW_SHIFT.cams, out = [], raws = [];
+  if(NW_PHOTO.shots || NW_PHOTO.busy) return NW_PHOTO.busy;
+  const cams = NW_SHIFT.cams, out = [];
   NW_PHOTO.part = out;
+  const SW = Math.round(NW_PHOTO.W*(NW_LENS.P + 2*NW_PAN.X)), SH = Math.round(NW_PHOTO.H*(NW_LENS.P + 2*NW_PAN.Y));
   NW_PHOTO.busy = (async () => {
+    /* the stubs and their walk grids first: the console opens on them */
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
-      const inside = scene && scene._inside; if(inside) scene._inside = null;
-      /* (the sheet: wider than the feed by the lens's pad and the pan's swing, taken in 2 x 2 tiles -- a photo is at most the canvas's own
-         width -- each about its own middle, laid side by side at a pixel a photo px) */
-      const SW = Math.round(NW_PHOTO.W*(NW_LENS.P + 2*NW_PAN.X)), SH = Math.round(NW_PHOTO.H*(NW_LENS.P + 2*NW_PAN.Y)), tw = SW/2, th = SH/2;
-      let im = document.createElement('canvas'); im.width = SW; im.height = SH; const ix = im.getContext('2d');
-      for(let j = 0; j < 2 && im; j++) for(let i = 0; i < 2 && im; i++){ const ox = (i - 0.5)*tw, oy = (j - 0.5)*th, d = w.x - w.y + ox/w.K, sm = w.x + w.y + 2*oy/w.K;
-        let t1 = null; for(let tr = 0; tr < 2 && !t1; tr++){   // (a frame that never came, once more: the photo's 1.5 s wait can run out on a slow frame)
-          try { t1 = await tpWorldPhoto({ name: 'nwcam' + k + '.' + i + j + (tr ? 'r' : ''), x: (sm + d)/2, y: (sm - d)/2, z: w.z != null ? w.z : 0, K: w.K, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true }, tw, th); } catch(e){} }
-        if(t1) ix.drawImage(t1, i*tw, j*th, tw, th); else im = null; }
-      if(im){ im.baseW = NW_PHOTO.W; im.baseH = NW_PHOTO.H; }
-      /* (and the same view of the ground alone, at half the pixels in one shot: what differs from it stands up off the ground -- nwCover) */
-      if(im){ let gr = null; try { gr = await tpWorldPhoto({ name: 'nwcam' + k + '.g', x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K/2, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true, groundOnly: true }, Math.round(SW/2), Math.round(SH/2)); } catch(e){}
-        if(gr) raws[k] = { im, gr }; }
-      if(inside) scene._inside = inside;
-      const shot = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null;
-    /* (and where each camera's cast can walk, read off the town at a cell every NW_WALK_STEP photo px: nwWalkable at the world point the
-       photo shows there, on the camera's own ground -- each camera's as soon as its photos are in, so it is whole when it is shown) */
-    if(shot && scene){ await new Promise(r => setTimeout(r, 0));
-      const SW = shot.width, SH = shot.height, st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
-      for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const d = w.x - w.y + (i*st - SW/2)/w.K, sm = w.x + w.y + 2*(j*st - SH/2)/w.K;
+      await new Promise(r => setTimeout(r, 0));
+      const st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
+      if(scene) for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const d = w.x - w.y + (i*st - SW/2)/w.K, sm = w.x + w.y + 2*(j*st - SH/2)/w.K;
         let ok = false; try { ok = nwWalkable(scene, (sm + d)/2, (sm - d)/2); } catch(e){} blk[j*NU + i] = ok ? 0 : 1; }
-      shot.walk = { st, NU, NV, blk };
-      if(raws[k]) try { shot.cover = nwCover(raws[k].im, raws[k].gr, shot.walk); } catch(e){}
-      /* (and what stands up in the photo is no ground to cross -- Sir, 2026-12-23, the patrol bot on a roof: "Because it's not the actual game world
-         and just images the robot is drawing over rooftops?": a roof or a wall seen there hides open ground behind it, which the town's own test
-         passed. Where nwCover found something standing, the cell is solid too) */
-      if(shot.cover) try { const cv = shot.cover, cd = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, hx = cv.width/SW, hy = cv.height/SH;
-        for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const u = Math.min(cv.width - 1, Math.round(i*st*hx)), v = Math.min(cv.height - 1, Math.round(j*st*hy));
-          if(cd[(v*cv.width + u)*4 + 3] > 0) blk[j*NU + i] = 1; } } catch(e){} }
-      out[k] = shot;
-      }
+      out[k] = { isLive: true, k, width: SW, height: SH, baseW: NW_PHOTO.W, baseH: NW_PHOTO.H, walk: { st, NU, NV, blk }, cover: null, still: null, live: null }; }
+    /* then, behind the console, what stands up in each (the camera shown first) */
+    if(typeof tpWorldPhoto === 'function') for(let n = 0; n < cams.length; n++){
+      const C = secShiftGame.cur, cur = C && C.G ? C.G.cam : 0, k = out[cur] && !out[cur].coverDone ? cur : out.findIndex(o => o && !o.coverDone);
+      if(k < 0) break; const w = cams[k].world, sh = out[k]; sh.coverDone = true;
+      const inside = scene && scene._inside; if(inside) scene._inside = null;
+      const base = { x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K/2, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true };
+      let gr = null, im = null;
+      try { gr = await tpWorldPhoto(Object.assign({ name: 'nwcam' + k + '.g', groundOnly: true }, base), Math.round(SW/2), Math.round(SH/2)); } catch(e){}
+      try { im = await tpWorldPhoto(Object.assign({ name: 'nwcam' + k + '.f' }, base), Math.round(SW/2), Math.round(SH/2)); } catch(e){}
+      if(inside) scene._inside = inside;
+      if(im) try { sh.still = nwNightVision(im); } catch(e){}
+      if(im && gr) try { sh.cover = nwCover(im, gr, sh.walk);
+        /* (what stands up is no ground to cross -- Sir, 2026-12-23, the patrol bot on a roof: a roof seen there hides the open ground behind it) */
+        const cv = sh.cover, cd = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, hx = cv.width/SW, hy = cv.height/SH, Wk = sh.walk;
+        for(let j = 0; j < Wk.NV; j++) for(let i = 0; i < Wk.NU; i++){ const u = Math.min(cv.width - 1, Math.round(i*Wk.st*hx)), v = Math.min(cv.height - 1, Math.round(j*Wk.st*hy));
+          if(cd[(v*cv.width + u)*4 + 3] > 0) Wk.blk[j*Wk.NU + i] = 1; } } catch(e){} }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
   })();
   return NW_PHOTO.busy;
 }
+/* the world's frame on a camera (called by the world's update just before drawWorld): the camera put on the window asked for, no one but the
+   cast's own in it, the street not the room he sits in; the frame copied off the canvas at its render into the camera's live picture. Returns
+   what puts the street's camera back, or null when no feed is asking */
+function nwLiveFrame(s){
+  const Wt = NW_LIVE.want; if(!Wt || Date.now() - NW_LIVE.wantT > 400 || !game || !game.canvas || !s.scale) { NW_LIVE.prev = false; return null; }
+  const cam = NW_SHIFT.cams[Wt.k], w = cam && cam.world, sh = nwCamPhoto(Wt.k); if(!w || !sh) return null;
+  if(tpWorldPhotoBusy) return null;
+  const gw = s.scale.gameSize.width, gh = s.scale.gameSize.height; if(!(gw > 0 && gh > 0)) return null;
+  const asp = Wt.uw/Wt.vh; let cw = Math.min(gw, 1100, Math.max(200, Wt.fw || gw)), ch = cw/asp; if(ch > gh*0.95){ ch = gh*0.95; cw = ch*asp; }
+  const save = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, inside: s._inside, xpc: s._xrayPropCache };
+  const K = w.K*cw/Wt.uw, uc = Wt.u0 + Wt.uw/2, vc = Wt.v0 + Wt.vh/2, d = w.x - w.y + (uc - sh.width/2)/w.K, sm = w.x + w.y + 2*(vc - sh.height/2)/w.K;
+  const px = (sm + d)/2, py = (sm - d)/2, x = Math.round((gw - cw)/2), y = Math.round((gh - ch)/2), dx = gw/2 - s.cx, dy = (y + ch/2) - s.cy;
+  s.K = K; s.camZ = w.z != null ? w.z : 0; s.camX = px + (-dx/K - 2*dy/K)/2; s.camY = py + (dx/K - 2*dy/K)/2;
+  s._inside = null; s._photoOn = true; s._photoNoPeople = true;
+  if(w.skip){ s._photoSkip = w.skip; let m = NW_LIVE.xpc.get(Wt.k); if(!m){ m = new Map(); NW_LIVE.xpc.set(Wt.k, m); } s._xrayPropCache = m; }
+  const rect = { u0: Wt.u0, v0: Wt.v0, uw: Wt.uw, vh: Wt.vh }, first = !NW_LIVE.prev; NW_LIVE.prev = true;
+  if(!first) game.events.once('postrender', () => {   // (a frame behind can still be on the canvas at the first: that one is not taken)
+    const gc = game.canvas, rx = gc.width/gw, ry = gc.height/gh, W2 = Math.max(1, Math.round(cw*rx)), H2 = Math.max(1, Math.round(ch*ry));
+    const Lv = sh.live || (sh.live = { cv: document.createElement('canvas'), n: 0 }), c = Lv.cv; if(c.width !== W2 || c.height !== H2){ c.width = W2; c.height = H2; }
+    const X = c.getContext('2d'); X.globalCompositeOperation = 'copy'; X.drawImage(gc, x*rx, y*ry, cw*rx, ch*ry, 0, 0, W2, H2);
+    nwNightLive(X, W2, H2); Object.assign(Lv, rect); Lv.n++; });
+  return () => { s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K; s._inside = save.inside; s._photoOn = false; s._photoNoPeople = false;
+    if(w.skip){ s._photoSkip = null; s._xrayPropCache = save.xpc; } };
+}
+/* night vision on a live frame, on the GPU's own blends (no pixels read back a frame): its colour taken out, laid on the feed's green, lifted */
+function nwNightLive(X, w, h){
+  X.globalCompositeOperation = 'saturation'; X.fillStyle = '#808080'; X.fillRect(0, 0, w, h);
+  X.globalCompositeOperation = 'multiply'; X.fillStyle = 'rgb(128,242,158)'; X.fillRect(0, 0, w, h);
+  X.globalCompositeOperation = 'lighter'; X.globalAlpha = NW_NIGHT.lift; X.drawImage(X.canvas, 0, 0); X.globalAlpha = 1;
+  X.globalCompositeOperation = 'screen'; X.fillStyle = 'rgb(8,18,11)'; X.fillRect(0, 0, w, h);
+  X.globalCompositeOperation = 'source-over'; }
+const NW_NIGHT = { lift: 0.5 };
 /* WHAT STANDS IN FRONT (Sir, 2026-12-19: "still drawing over things includeingt the bot"): a feed is a flat photo, so its people were laid
    over everything in it. The photo against the same view of the ground alone gives what stands up off the ground; each column read from
    the bottom up, a run of it that starts on what's solid (the walk grid's blocked cells: a booth, a wall, a house -- never a shadow or a
    glow on open ground) is that thing, at the depth of its foot, up the column as far as it goes. Kept at half the sheet's pixels: alpha
    where something stands, red its foot's depth (0-255 down the sheet). drawCams lays it back over anyone whose feet are behind that foot */
 function nwCover(im, gr, Wk){
-  const w = gr.width ? Math.round(im.width/2) : 0, h = Math.round(im.height/2); if(!w || !h) return null;
+  const w = gr.width || 0, h = gr.height || 0; if(!w || !h) return null;   // (at the ground shot's size: the sheet's half)
   const rd = (src) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
   const A = rd(im), B = rd(gr), out = document.createElement('canvas'); out.width = w; out.height = h;
   const ox = out.getContext('2d'), od = ox.createImageData(w, h), D = od.data, st = Wk.st/2;
@@ -215137,7 +215184,7 @@ function nwSitShift(scene){
   scene.throttle = 0;
   /* (Wendell's pictures, if Ray's ask did not make them -- a reload starts the run at the post: the loop runs till they are made, at most a second) */
   nwDayGuardPrep(); nwCamPhotos(scene); const t0 = Date.now();
-  const sleep = () => { if((NW_DAYGUARD.busy || NW_PHOTO.busy) && Date.now() - t0 < 30000){   /* (the six masks' pictures take a while: a snapshot needs the loop running, so it sleeps only once they are made) */ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
+  const sleep = () => { if((NW_DAYGUARD.busy || NW_PHOTO.busy) && Date.now() - t0 < 30000){   /* (the six masks' pictures take a while: a snapshot needs the loop running, so it sleeps only once they are made) */ setTimeout(sleep, 50); return; } if(R.stage === 'shift' && !(nwCamPhoto(0) && nwCamPhoto(0).isLive)) try { game.loop.sleep(); } catch(e){} };   // (never under live feeds: the world draws them -- nwLiveFrame)
   /* (THE CONSOLE OPENS ON THE PHOTOS -- Sir, 2026-12-22, "When the game first loads it's giving the old art then switching": the feeds
      opened before the cameras' photos were in and showed the drawn stand-ins till they were. Opened once they are, or after 30 s) */
   /* (and the photos taken under a screen of their own, never on the street's view: on the iPhone each one's frame was shown as it was taken
@@ -266951,7 +266998,9 @@ class WorldScene extends Phaser.Scene {
        draw, for the same reason the note above this block gives about
        postupdate writes landing on a frame already drawn. */
     this._frameDt = dt;
+    const _nwLive = typeof nwLiveFrame === "function" ? nwLiveFrame(this) : null;   // (a Night Watch feed asking: this frame is drawn at its camera)
     this.drawWorld(t);
+    if(_nwLive){ _nwLive(); } else
     /* drawRobot is NOT called here any more -- he is queued into
        worldVQ at his own depth and drawn in sort order with every other
        body. Calling him here as well would draw him twice, the second
