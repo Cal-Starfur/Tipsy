@@ -214812,7 +214812,6 @@ function nwAccept(){
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
-  nwCamPhotos(scene);   // (and the cameras' photos, while he goes in to the console: the feeds open on them, never the drawn stand-ins)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
   /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
@@ -214856,7 +214855,14 @@ function nwSitShift(scene){
   const sleep = () => { if((NW_DAYGUARD.busy || NW_PHOTO.busy) && Date.now() - t0 < 30000){   /* (the six masks' pictures take a while: a snapshot needs the loop running, so it sleeps only once they are made) */ setTimeout(sleep, 50); return; } if(R.stage === 'shift') try { game.loop.sleep(); } catch(e){} };
   /* (THE CONSOLE OPENS ON THE PHOTOS -- Sir, 2026-12-22, "When the game first loads it's giving the old art then switching": the feeds
      opened before the cameras' photos were in and showed the drawn stand-ins till they were. Opened once they are, or after 30 s) */
-  const begin = () => { if(R.stage !== 'shift' || R.game) return; if(NW_PHOTO.busy && Date.now() - t0 < 30000){ setTimeout(begin, 50); return; }
+  /* (and the photos taken under a screen of their own, never on the street's view: on the iPhone each one's frame was shown as it was taken
+     -- Sir, 2026-12-23, a recording: the town flicking past after Ray's ask) */
+  let cover = null;
+  if(NW_PHOTO.busy && typeof document !== 'undefined'){ cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#0c0f14;display:flex;align-items:center;justify-content:center;font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#7fd69a';
+    cover.textContent = 'CONNECTING CAMERAS\u2026'; document.body.appendChild(cover); }
+  const begin = () => { if(R.stage !== 'shift' || R.game){ if(cover) cover.remove(); return; } if(NW_PHOTO.busy && Date.now() - t0 < 90000){ setTimeout(begin, 50); return; }
+  if(cover){ cover.remove(); cover = null; }
   sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
     const heldNow = ((secShiftGame.cur && secShiftGame.cur.G && secShiftGame.cur.G.cast) || []).filter(c => c.jailed).map(c => c.mask);   // (the gang held in the cell: the police take them in the morning)
