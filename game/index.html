@@ -220480,7 +220480,7 @@ function gwTick(scene, ow){
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
       /* she comes out of the doors (they part for her: CITY_PEOPLE), the short way round to beside him */
       const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 };
-      R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
+      R.bride = Object.assign(gwOutDoor(meetWalk(ow, from, now + 450, 1, scene), 30), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
       R.M = R.bride;
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
@@ -220539,8 +220539,8 @@ function gwTick(scene, ow){
       if(GETAWAY.test) GETAWAY.testWon = true;
       R.win = { ms: R.ms, under: R.ms <= GW_RUN.parMs, first, tip: first ? MISSIONS['the-getaway'].reward.cents : 0, missionP: missionComplete('the-getaway') };
       const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 };
-      R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
-      R.groom = Object.assign(gwBeside(ow, meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y - 80 }, now + 900, 1, scene)), { has: null, th0: Math.PI/2 });
+      R.bride = Object.assign(gwOutDoor(meetWalk(ow, from, now + 450, 1, scene), 30), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
+      R.groom = Object.assign(gwOutDoor(gwBeside(ow, meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y - 80 }, now + 900, 1, scene)), -30), { has: null, th0: Math.PI/2 });
       R.M = R.bride;
       if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
       return;
@@ -220556,7 +220556,7 @@ function gwTick(scene, ow){
     case 'missed': {
       if(scene._inside || !armed(GW_RUN.term)) return;
       R.stage = 'sorry'; ow.vel = 0; cineBars(true); gwNavClear(scene);
-      R.bride = Object.assign(meetWalk(ow, { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 }, now + 450, 1, scene), { has: null, th0: Math.PI/2 });
+      R.bride = Object.assign(gwOutDoor(meetWalk(ow, { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 }, now + 450, 1, scene), 30), { has: null, th0: Math.PI/2 });
       R.M = R.bride;
       return;
     }
@@ -220583,6 +220583,8 @@ function gwTick(scene, ow){
   }
 }
 /* the groom beside his bride: the same side of him (both faces to the eye), a step further along it, back toward the glass (clear of the pavement palm in front) -- 15 + 7 clear of her */
+/* out of the terminal's doorway square, then round to him: by way of its step (via), never through the glass beside it -- Sir, 2026-12-23 */
+function gwOutDoor(M, dx){ if(M) M.via = { x: GW_RUN.door.x + dx, y: GW_RUN.door.y + 45 }; return M; }
 function gwBeside(ow, M){
   const to = { x: M.to.x + 46, y: M.to.y - 34 }, walk = Math.hypot(to.x - M.from.x, to.y - M.from.y);
   return Object.assign(M, { to, walkMs: meetWalkMs(walk), faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)) });
@@ -267201,6 +267203,8 @@ class WorldScene extends Phaser.Scene {
     /* TIPSEY TAKING THE SHOP (MINDING THE SHOP: his scripted walk in at Brew & Bolt's door, not the bot's own position): the door opens for him as for anyone */
     if(typeof MS !== "undefined" && MS.tip){ const q = msTipAt(t); if(q && isFinite(q.x)) L.push({ x: q.x, y: q.y, th: q.th, moving: !!q.moving, kind: 'tipsey' }); }
     if(typeof MS !== "undefined" && MS.tip && this.ow && this.ow.on) L.push({ x: this.ow.px, y: this.ow.py, th: this.ow.yaw, moving: Math.abs(this.ow.vel || 0) > 0.01, kind: 'gideon' });   // (Gideon, the player's, in or out of his own door)
+    /* (THE GETAWAY's couple, in and out of the terminal's doors -- Sir, 2026-12-23: "she didn't go through the door") */
+    if(typeof GETAWAY !== "undefined") for(const q of [gwBrideAt(t), gwGroomAt(t)]) if(q && isFinite(q.x)) L.push({ x: q.x, y: q.y, th: q.th, moving: !!q.moving, kind: 'getaway' });
     this._dpC = { t, L };
     return L;
   }
