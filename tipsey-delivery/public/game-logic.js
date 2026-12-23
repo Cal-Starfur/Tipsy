@@ -281411,7 +281411,9 @@ function creekPolys(xw, xe){
   for(const { a, b, ha, hb } of segs) P([E(a, -ha - 80), E(b, -hb - 80), E(b, hb + 80), E(a, ha + 80)], 0x6d6650);                   // the wet banks
   const BK = HILL_STREAM.bank;
   for(const { a, b, ha, hb, f } of segs) P([E(a, f*(ha + BK)), E(b, f*(hb + BK)), Ew(b, f*hb), Ew(a, f*ha)], HILL_STREAM.slope);     // the far bank down to the water
-  for(const { a, b, ha, hb, steep } of segs) P([Ew(a, -ha), Ew(b, -hb), Ew(b, hb), Ew(a, ha)], steep ? 0xa9d3e4 : 0x6aa6c4);        // the water (pale where it runs fast)
+  /* the water: its far edge at the far slope's foot, its near edge up at the near bank's top -- the near bank's face is turned away, so
+     what shows of the water ends at that top (laid all at the water's level it ran out past the near lip: Sir, 2026-12-23) */
+  for(const { a, b, ha, hb, f, steep } of segs) P([Ew(a, f*ha), Ew(b, f*hb), E(b, -f*hb), E(a, -f*ha)], steep ? 0xa9d3e4 : 0x6aa6c4);        // the water (pale where it runs fast)
   for(const { a, b, ha, hb, steep } of segs) P([Ew(a, -ha*0.25), Ew(b, -hb*0.25), Ew(b, hb*0.15), Ew(a, ha*0.15)], steep ? 0xe8f4f8 : 0x84bad2, 0.8);   // the light down it / white water
   for(const { a, b, ha, hb, f } of segs) P([Ew(a, f*ha), Ew(b, f*hb), Ew(b, f*(hb - 14)), Ew(a, f*(ha - 14))], HILL_STREAM.foot);   // the wet line at the far bank's foot
   for(const { a, b, ha, hb, f } of segs) P([E(a, -f*ha), E(b, -f*hb), E(b, -f*(hb + 45)), E(a, -f*(ha + 45))], 0x6d6650);            // the near bank's lip
@@ -284246,7 +284248,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, bankBlend: 260, bankDk: 0x6d6650, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, bankBlend: 260, fadeFrom: 0.3, fadeN: 6, bankDk: 0x6d6650, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -284305,6 +284307,14 @@ function mtStreamDir(x, y){
   take(miradorCreek().pts); take(ncCreekLine(0));
   const dx = best[1].x - best[0].x, dy = best[1].y - best[0].y, l = Math.hypot(dx, dy) || 1; return { x: dx/l, y: dy/l };
 }
+/* the stream's line near (x, y) as segments with their water's half width (the nearer stream only: Mirador Creek or Palma's inflow) */
+function mtStreamSegs(x, y, R){
+  const B = BLOCK, M = miradorCreek().pts.map(p => ({ x: p.x, y: p.y, h: p.w/2 })), L0 = ncCreekLine(0), L = L0.map((p, i) => ({ x: p.x, y: p.y, h: NC_PALMA.creekW*B*(0.6 + 0.6*i/L0.length) }));
+  const near = Ls => Math.min(...Ls.map(p => Math.hypot(p.x - x, p.y - y)));
+  const Ls = near(M) < near(L) ? M : L, out = [];
+  for(let i = 0; i < Ls.length - 1; i++){ const a = Ls[i], b = Ls[i + 1]; if(Math.min(Math.hypot(a.x - x, a.y - y), Math.hypot(b.x - x, b.y - y)) < R) out.push({ a, b, h: Math.max(a.h, b.h) }); }
+  return out;
+}
 /* is (x, y) in a stream's water (Lake Palma's inflow, Mirador Creek) */
 function mtWet(x, y){
   if(!WORLDGEN_COAST) return false;
@@ -284361,17 +284371,35 @@ function mtBridgeGround(S, g, onScreen, runs){
         const P = { x: dq.x + (wq.x - dq.x)*lo, y: dq.y + (wq.y - dq.y)*lo }, L = Math.hypot(wq.x - dq.x, wq.y - dq.y) || 1;
         const o = { x: (wq.x - dq.x)/L, y: (wq.y - dq.y)/L }, far = o.x + o.y > 0, back = far ? SPILL : 45;   // (the far bank's slope faces the eye: cut at its lip)
         return { P: { x: P.x - o.x*back, y: P.y - o.y*back }, Pw: P, far, o, q: dq, z: dq.z, z0: dq.z0 ?? dq.z }; });
-      const cut = poly => banks.reduce((pl, b) => pl.length > 2 ? clip(pl, b.P, b.o) : pl, poly);
+      /* and the stream's own bank line either side, where it bends (a crossing is square only where the trail meets it): each segment
+         nearby cuts off what lies past its lip, on this bank's side */
+      const lips = []; for(const b of banks){ const back = b.far ? SPILL : 45;
+        for(const sg of mtStreamSegs(b.Pw.x, b.Pw.y, hw + 4*K.deckH*K.moundRun + 300)){ const dx = sg.b.x - sg.a.x, dy = sg.b.y - sg.a.y, l = Math.hypot(dx, dy) || 1;
+          let n = { x: -dy/l, y: dx/l }; if((b.q.x - sg.a.x)*n.x + (b.q.y - sg.a.y)*n.y < 0) n = { x: -n.x, y: -n.y };   // (n toward this bank's land)
+          lips.push({ P: { x: sg.a.x + n.x*(sg.h + back), y: sg.a.y + n.y*(sg.h + back) }, o: { x: -n.x, y: -n.y } }); } }
+      const cut = poly => banks.concat(lips).reduce((pl, b) => pl.length > 2 ? clip(pl, b.P, b.o) : pl, poly);
       const W3 = (q, v, z) => [q.x + q.nx*v, q.y + q.ny*v, z];
       for(const sd of sides) for(let k = 0; k < qs.length - 1; k++){ const a = qs[k], b = qs[k + 1];
         if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;
+        /* (Sir, 2026-12-23: "it's still very much not blending with the ground around it") the ground round it is never one colour
+           (the shelves' turf, Palma's grass, the range's rock), so the flank fades out into it: solid dirt from the bed's edge,
+           then over K.fadeFrom..1 of its run down to the foot, strip by strip, lighter, until at the foot it is the ground itself */
+        const sp = t => [W3(a, sd*(hw + foot(a)*t), a.z + ((a.z0 ?? a.z) - a.z)*t), W3(b, sd*(hw + foot(b)*t), b.z + ((b.z0 ?? b.z) - b.z)*t)];
         const pl = cut([W3(a, sd*hw, a.z), W3(b, sd*hw, b.z), W3(b, sd*(hw + foot(b)), b.z0 ?? b.z), W3(a, sd*(hw + foot(a)), a.z0 ?? a.z)]);
         if(pl.length < 3) continue;
         const lit = (a.ny*sd) < 0, gk = mtGrassK(a.x + a.nx*sd*hw*1.5, a.y + a.ny*sd*hw*1.5);
         /* (Sir, 2026-12-23: "do the colours and the bank wrap") toward the water it takes the stream bank's own colours, over BLEND */
         const dB = Math.min(...banks.map(B => -((a.x + b.x)/2 - B.P.x)*B.o.x - ((a.y + b.y)/2 - B.P.y)*B.o.y)), wk = banks.length ? Math.max(0, Math.min(1, 1 - dB/K.bankBlend)) : 0;
         const base = mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk);
-        S.quadOn(g, scr(pl), mtLerpCol(base, lit ? HILL_STREAM.slope : K.bankDk, wk*0.85)); }
+        const col = mtLerpCol(base, lit ? HILL_STREAM.slope : K.bankDk, wk*0.85);
+        { const [p0, q0] = sp(0), [p1, q1] = sp(K.fadeFrom), st = cut([p0, q0, q1, p1]); if(st.length > 2) S.quadOn(g, scr(st), col); } }   // (its solid top)
+      /* the fade, band by band, each ONE piece along the whole stretch (strips per sample overlap round a bend and streak) */
+      for(const sd of sides){ const m = qs[Math.floor(qs.length/2)], lit = (m.ny*sd) < 0, gk = mtGrassK(m.x + m.nx*sd*hw*1.5, m.y + m.ny*sd*hw*1.5);
+        const col = mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk);
+        const live = qs.filter(q => foot(q) >= 2); if(live.length < 2) continue;
+        const ln = t => live.map(q => W3(q, sd*(hw + foot(q)*t), q.z + ((q.z0 ?? q.z) - q.z)*t));
+        for(let n = 0; n < K.fadeN; n++){ const t0 = K.fadeFrom + (1 - K.fadeFrom)*n/K.fadeN, t1 = K.fadeFrom + (1 - K.fadeFrom)*(n + 1)/K.fadeN;
+          const band = cut(ln(t0).concat(ln(t1).reverse())); if(band.length > 2) S.quadOn(g, scr(band), col, 1 - (n + 0.5)/K.fadeN); } }
       /* the end the eye sees (it faces south or east): from the earthwork's cut down the stream's own bank slope into the water */
       for(const B of banks){ if(!B.far) continue;
         const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
@@ -284380,12 +284408,7 @@ function mtBridgeGround(S, g, onScreen, runs){
         const face = [at2(-(hw + f), 0, zg), at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw + f, 0, zg), at2(hw + f, SPILL, zw), at2(-(hw + f), SPILL, zw)];
         S.quadOn(g, scr(face), HILL_STREAM.slope);
         S.quadOn(g, scr([at2(-(hw + f), SPILL, zw), at2(hw + f, SPILL, zw), at2(hw + f, SPILL + 14, zw), at2(-(hw + f), SPILL + 14, zw)]), HILL_STREAM.foot); }
-      /* the near bank's pale edge carried along the earthwork's cut end (it faces away: only its rim, along the top of the cut) */
-      for(const B of banks){ if(B.far) continue;
-        const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
-        const zt = B.z, zg = B.z0, R = 7, rim = [[-(hw + f), zg], [-hw, zt], [hw, zt], [hw + f, zg]];
-        for(const k of [0, 2]){ const [u0, z0] = rim[k], [u1, z1] = rim[k + 1];   // (its flanks only: across the bed the trail covers it)
-          S.quadOn(g, scr([at2(u0, 0, z0), at2(u1, 0, z1), at2(u1, -R, z1), at2(u0, -R, z0)]), HILL_STREAM.rim); } }
+      /* (the near bank's pale edge is not carried along the cut: with the flanks faded into the ground it was left as stray ticks) */
     }
     /* (no timber under the deck's ends: Sir, 2026-12-23 "i dont like seeing the wood under it" -- the earthwork and the stream's own bank meet it) */
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
@@ -284560,7 +284583,8 @@ function northHillPolys(o){
         const sides = Q0.map((q, i) => { const o = Q1[i], mx = (q[0].x + q[3].x)/2, my = (q[0].y + q[3].y)/2, f = (q[0].x - mx) + (q[0].y - my) < 0 ? 0 : 1;   // (f 0: the 0,1 side is the far one)
           return { q, far: f === 0 ? [o[0], o[1], q[1], q[0]] : [o[3], o[2], q[2], q[3]], near: f === 0 ? [q[3], q[2], o[2], o[3]] : [q[0], q[1], o[1], o[0]] }; });
         for(const { far } of sides) P([[far[0].x, far[0].y, Z], [far[1].x, far[1].y, Z], [far[2].x, far[2].y, Z - D], [far[3].x, far[3].y, Z - D]], HILL_STREAM.slope);
-        for(const { q } of sides) P(q.map(p => [p.x, p.y, Z - D]), 0x7fb6cf);
+        for(const { q } of sides){ const f = (q[0].x - (q[0].x + q[3].x)/2) + (q[0].y - (q[0].y + q[3].y)/2) < 0 ? 0 : 1;   // (its near edge up at the near bank's top, as creekPolys')
+          P(q.map((p, k) => [p.x, p.y, (f === 0 ? k >= 2 : k <= 1) ? Z : Z - D]), 0x7fb6cf); }
         sides.forEach(({ q }, i) => { const w = Qf[i], f = (q[0].x - (q[0].x + q[3].x)/2) + (q[0].y - (q[0].y + q[3].y)/2) < 0 ? 0 : 1;   // the wet line at the far bank's foot
           P((f === 0 ? [q[0], q[1], w[1], w[0]] : [q[3], q[2], w[2], w[3]]).map(p => [p.x, p.y, Z - D]), HILL_STREAM.foot); });
         for(const { near } of sides) P(near.map(p => [p.x, p.y, Z]), 0x9c9479);
