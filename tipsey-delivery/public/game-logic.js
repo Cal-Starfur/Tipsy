@@ -25771,13 +25771,13 @@ function shelterSays(D){
 }
 /* every frame */
 /* ==================== DOG TREATS (TREAT; Sir, 2026-12-23: "i like dog treats") ====================
-   A gift (GIFT_KINDS 'treat'), found on the street and carried as the rest are. A loose dog within R -- a lost one with a collar, or a stray --
+   A gift (GIFT_KINDS 'treat'), found on the street and carried as the rest are. A loose dog on the screen, within R -- a lost one with a collar, or a stray --
    and the treats' button comes up where the defences' does (defSyncUi); it is in the bag's USE too. Tossed, a biscuit lands at Tipsey's side,
    the dog runs to it by the way round anything in between (dogPath), eats it and sits: then the tag, or the stray's card, as ever (LOST 'greet').
    No creeping up, no bolting. Never spent when no dog can come (treatToss says why).
    Console: defGive('treat', 3) puts some in the bag. */
 const TREAT = { R: 900, tossMs: 480, eatMs: 1300, v: 0.26, step: 50, pad: 450 };
-/* the loose dogs near enough to smell it, nearest first: { x, y, d } and the stray's hz */
+/* the loose dogs on the screen and near enough to smell it, nearest first: { x, y, d } and the stray's hz */
 function treatDogs(scene){
   const ow = scene && scene.ow, R = LOST;
   if(!LOST_DOG.on || !ow || !ow.on || scene.state !== "play" || scene._inside || scene._slAPI || !owTripMode(scene.mode)) return [];
@@ -25785,7 +25785,9 @@ function treatDogs(scene){
   const out = shelterLooseDogs(scene, scene.time.now, ow.px, ow.py, TREAT.R*1.5);
   if(R.st === 'lost' && R.dog) out.push({ x: R.dog.x, y: R.dog.y });
   for(const q of out) q.d = Math.hypot(q.x - ow.px, q.y - ow.py);
-  return out.filter(q => q.d < TREAT.R).sort((a, b) => a.d - b.d);
+  const vw = scene.vpW ? scene.vpW() : 1200, vh = scene.vpH ? scene.vpH() : 800;
+  const seen = q => { const w = scene.W(q.x, q.y, 0); return w.x > 10 && w.x < vw - 10 && w.y > 20 && w.y < vh; };   // (on the screen: Sir, 2026-12-23, "only when on screen please")
+  return out.filter(q => q.d < TREAT.R && seen(q)).sort((a, b) => a.d - b.d);
 }
 /* is there one, for the button (looked at a few times a second, and only with treats aboard) */
 function treatNear(scene){
@@ -25833,7 +25835,7 @@ function treatToss(scene){
   if(!scene || !defHeld('treat').length) return "No treats left.";
   if(dogsLocked() || missionBusy()) return "Finish this first. Save the treats for a lost dog.";
   const ow = scene.ow, now = scene.time.now, dogs = treatDogs(scene);
-  if(!dogs.length) return "No lost dog close enough to smell them. Save them for one.";
+  if(!dogs.length) return "No lost dog in sight. Save them for one.";
   let nx = -Math.sin(ow.yaw), ny = Math.cos(ow.yaw); if(nx + ny < 0){ nx = -nx; ny = -ny; }   // (his camera side, where a dog comes to sit: 'greet')
   if(giftWorldBlocked(ow.world, ow.px + nx*58, ow.py + ny*58, 14)){ nx = -nx; ny = -ny; }
   const at = { x: ow.px + nx*58, y: ow.py + ny*58 };

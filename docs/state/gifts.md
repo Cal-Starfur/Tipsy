@@ -19,7 +19,7 @@ in the items panel:
 | charge pack | +25% battery | up to 4 (`GIFT_HOLD`) | into the bag. USE in the items panel |
 | extra time | 15 s back on a running clock | up to 4 | into the bag. USE in the items panel |
 | crew pass | the next tip-over is free | up to 4 | into the bag, spent by the tip-over |
-| dog treats | a loose dog within 900 runs to him, eats it and shows its tag (`TREAT`, game/index.html above `lostDogTick`) | up to 3 | into the bag. A TREAT button comes up on the right when a loose dog is near (where the defences' buttons are), or USE in the items panel. Never spent if no dog can come. Pelican Pets' thank-you is a bag of them |
+| dog treats | a loose dog on the screen, within 900, runs to him, eats it and shows its tag (`TREAT`, game/index.html above `lostDogTick`) | up to 3 | into the bag. A TREAT button comes up on the right when a loose dog is on the screen (where the defences' buttons are), or USE in the items panel. Never spent if no dog can come. Pelican Pets' thank-you is a bag of them |
 
 When Tipsey already holds the cap of a kind, a gift of that kind stays where it lies. A genuine tip-over drops what
 he carries (`collectLose`), and each dropped world gift goes back to its spot for the rest of that day.
