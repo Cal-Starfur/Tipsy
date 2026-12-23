@@ -115940,9 +115940,10 @@ function houseCanopy(fn){
       for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]){ S(DA0 + 4.2, b0 + E, b1 + E, 10, LZ - 10, shade(leaf, 1.15), gold, 0.8); }
       S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 34, op ? LZ*0.48 + 4 : 38, gold); } });
 
+    houseWaysClear(items, 'Wijaya House Interior');   // (the side door's way in kept clear: HOUSE_WAYS_CLEAR, in the old frame -- before the doors' own leaves, which stand in its rectangle)
     /* ---- THE SIDE DOOR in the west wall (b 684..796, where the hall met it -- HOUSE APART: a door of its own onto the garden): a far wall's door,
-       whole, its two carved teak leaves swung in against their jambs, each its own piece, solid, their panels on the face the eye sees (south) ---- */
-    for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: HW + 30, b: (l0 + l1)/2, z: 0, solids: [solid(HW, HW + 58, l0, l1, SZ, 'door')], draw: () => {
+       whole, its two carved teak leaves swung in against their jambs, each its own piece, solid, their panels on the face the eye sees (south); keyed at their west ends, before the half wall at b 800 that the south leaf stands behind ---- */
+    for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: HW + 4, b: l1, z: 0, solids: [solid(HW, HW + 58, l0, l1, SZ, 'door')], draw: () => {
       box(HW, HW + 58, l0, l1, 0, SZ - 2, shade(leaf, 1.15), leaf, shade(leaf, .8));
       for(const [z0, z1] of [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]]) for(const [a0, a1] of [[HW + 4, HW + 27], [HW + 31, HW + 54]]) F(a0, a1, z0, z1, shade(leaf, 1.15), gold, 0.8, l1 + 0.2);
       F(HW + 48, HW + 52, SZ*0.46, SZ*0.5, gold, null, 0, l1 + 0.4); } });
@@ -115988,7 +115989,6 @@ function houseCanopy(fn){
       for(let a = 726, k = 0; a < 896; a += 13, k++){ const c = ['#c8a050', '#a8402a', '#e8d8a8', '#5a6a3a', '#d87a2a'][k % 5];
         cyl(a + 4.5, 6.5, 154, 168, 4.4, c, shade(c, 1.1)); cyl(a + 4.5, 6.5, 168, 171, 4.6, tkD, tk); }
     }, { keyStart: true, pad: 3 });
-    houseWaysClear(items, 'Wijaya House Interior');   // (the side door's way in kept clear: HOUSE_WAYS_CLEAR, in the old frame)
     /* (every piece laid 630 west, from the old room's frame to the room's own) */
     roomMove(items, [-1e5, 1e5, -1e5, 1e5], -OX, 0);
     walkinRoom(items, WR);
