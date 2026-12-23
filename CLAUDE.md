@@ -139,8 +139,12 @@
   attached on the street stays one room, the wall shared. Rebuilding a house: its room's yard art is never just deleted -- first every piece
   goes into the street yard kit (`HOUSE_YARD`, `yardKitPiece`), as close as the lot allows (as Mensah, Weiss, Moreau), then the room's yard goes. A street yard is never bare dirt (Sir, 2026-12-23): the block's own grass shows; a piece that stands on
   something gets a small surface sized to it (`slabs` under a grill, table or hive; `gravel` under bins or a tank; sand under beach things; stepping
-  stones along a path) -- never one big worn patch, never a lawn. From the street a house garage's big door is drawn shut, never `see` (Sir,
-  2026-12-23): its doorway stays open in the walkable volume, so he still goes in through it. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
+  stones along a path) -- never one big worn patch, never a lawn. From the street a house garage's big door is shut (Sir,
+  2026-12-23); open, it shows the garage's own room through the doorway, never ground behind it (Sir, 2026-12-23: "if the garage door is open we
+  should see its interior not grass"): it rolls up as he comes up to it (or the game holds it, `GARAGE_DOOR_OPEN`) and down once he is away or
+  in (`queueGarageDoor`); while up the building's image is its open one and the room is drawn clipped to the doorway (`walkinThrough`, with the
+  building's own walls inside, doors kit D17), and shut nothing of the room draws. Something of the room stands where the doorway shows it (only
+  some 160 in and as far west is seen). Its doorway stays open in the walkable volume, so he still goes in through it. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
   garage-wing text in the recipe. The shop recipe's rules hold where it is silent.
   A Sierra Vista home also follows the recipe's S1-S10 (Sir, 2026-12-11): up on its shelf, the room covering the hill, the garage full depth
   with nothing on its car, never the drive's car, attached where the street shows it attached, two storeys (a stair up, no bedrooms

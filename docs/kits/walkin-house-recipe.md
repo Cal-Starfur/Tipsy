@@ -73,9 +73,17 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   leaf its own piece -- mapped to street doors on the facing side walls of the house and the garage, across the yard gap (Sir approved adding both).
   `houseApartExteriors` opens each street doorway (`vol.opens`, walked into) and draws a new street door shut (`houseApartSideDoor`) on the face it is
   on -- **only a face the eye sees** (W37): one on a face turned away (Mensah's garage's west face) is there to walk through and not drawn.
-- **The garage's big door stays shut from the street, never `see`** (Sir, 2026-12-23: "looks like we lost the doors on the garage"): `houseApartExteriors` opens its
-  doorway in the volume (walked into, taken in there: W32) but does not set `see` -- a `see` garage cuts a hole for a room that is not drawn from
-  outside, and the bare ground shows through it.
+- **The garage's big door is shut from the street; open, the garage's own room shows through it** (Sir, 2026-12-23: "looks like we lost the doors on
+  the garage"; "if the garage door is open we should see its interior not grass"). `houseApartExteriors` opens its doorway in the volume (walked
+  into, taken in there: W32) and marks the entry `_apartBig`, never `see`. `queueGarageDoor` (just above `drawLibUnit`) rolls the door up
+  (`shopDoorOpen` at `GARAGE_DOOR_PACE`: from 230 off, 1.5 s up, 1.5 s down, never for passers-by) for him coming up to it, and while the game holds
+  it (`GARAGE_DOOR_OPEN.add(name)`: a resident, a mission); down once he is away or inside. Shut: the cached image as ever, and `walkinThrough`
+  draws nothing of the room. Not shut: the image is its open one (its own cache key `|open`: a hole at each bay, the door rolled up under the head),
+  the room is drawn through the holes (`walkinThrough`, the room's pieces in the body, plus the building's own walls from inside -- the west wall,
+  each doorway's west jamb -- so no lot shows: D17), and while it moves the door is one small live piece over the image (Street Garage's
+  `doorRoll`). Declare the room's `openings` one per bay (the pier between is wall). From the street the eye sees only some 160 in from the
+  doorway and as far west of it (it looks down and west): stand something of the room there to be seen (the Wijayas' hatchback, in from the west
+  bay). A door on a face turned away (the north row's, Mensah, Bauer) is never seen and stays shut.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
 - **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the
   double garage's east face -- no one can stand there -- so the garage's side door went on its back face, onto the garden behind it where its yard
@@ -175,8 +183,9 @@ it shows them apart** -- as S7 says for an attached garage.
   beside it); `room_people.js` for both rooms; `housePickCheck()` empty.
 - The street yard from the street at view 2: the block's grass between the pieces, no worn-earth patch; each surface (slabs, gravel, sand, stones)
   only under what stands on it (H1).
-- The garage from the street at view 2, him beside it: its big door drawn shut (not `see`, no hole onto bare ground); walk into the doorway and he
-  is taken in (H5).
+- The garage from the street at view 2, him away from it: its big door shut. Drive up to it: it rolls up, and through the doorway is the garage's
+  room -- floor, walls, what stands inside -- never grass or bare ground; a clip of it rolling. Walk into the doorway and he is taken in; back away
+  and it rolls down (H5).
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).
 - Headless, inside at view 2 (a whole-room shot at a zoom that fits it): the garage beside the house with the yard open between and behind,
   the hall only where the street shows them joined (else the yard open between the two side doors, a street shot beside it to compare),
