@@ -213658,15 +213658,18 @@ function secShiftGame(cfg, onDone){
        of everything including where we are just the buttons are what's important": cfg.camGrid, a grid of the cameras' buttons under the feed
        (beside it, landscape), the feed taking the rest) */
     if(cfg.camGrid){ const n = CAMS.length, gp = 8, bh = 40;
-      if(land){ const cols = 2, rows = Math.ceil(n/cols), gw = Math.min(260, W*0.24); l.feed = R(W*0.02, top + 8, W*0.96 - gw - 12, H - top - 20);
+      if(land){ const cols = 2, rows = Math.ceil(n/cols), gw = Math.min(260, W*0.24); l.feed = R(W*0.02, top + 8, W*0.96 - gw - 12, H - top - 20);   // (the patrol bot's row under them: l.send)
         l.map = R(l.feed.x + l.feed.w + 12, top + 8, gw, rows*(bh + gp) - gp); l.grid = { cols, rows, bh, gp }; }
-      else { const cols = 4, rows = Math.ceil(n/cols), gh = rows*(bh + gp) - gp, t2 = top + 20; l.feed = R(W*0.03, t2, W*0.94, H - t2 - gh - 28);
+      else { const cols = 4, rows = Math.ceil(n/cols), gh = rows*(bh + gp) - gp, t2 = top + 20; l.feed = R(W*0.03, t2, W*0.94, H - t2 - gh - 28 - (bh + 6 + gp));
         l.map = R(l.feed.x, l.feed.y + l.feed.h + 10, l.feed.w, gh); l.grid = { cols, rows, bh, gp }; } }
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, land ? l.feed.w*0.34 : (l.feed.w - 30)/2), 48);
     l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);
     /* (NO FLOODLIGHT -- Sir, 2026-12-23: "We need to get ride of the flood light it doesn't make a lot of since to scare of animals if they don't do
        anything": its button gone (its rect off the screen), the patrol bot's where it was; F does nothing) */
     if(cfg.noFlood) l.flood = R(-9999, -9999, 0, 0);   // (the patrol bot, sent to the camera on the screen)
+    /* (and the patrol bot's button off the feed, a row of its own under the cameras' -- Sir, 2026-12-23: "Get the send patrol bot off the camera
+       screen and in with the buttons") */
+    if(l.grid){ const { bh, gp } = l.grid; l.send = R(l.map.x, l.map.y + l.map.h + gp, l.map.w, bh + 6); }
     if(l.grid){ const { cols, bh, gp } = l.grid, bw = (l.map.w - gp*(cols - 1))/cols; l.camBtn = CAMS.map((c, i) => R(l.map.x + (i % cols)*(bw + gp), l.map.y + Math.floor(i/cols)*(bh + gp), bw, bh)); }
     else l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
@@ -214138,13 +214141,19 @@ function secShiftGame(cfg, onDone){
   /* A JUMP SCARE ISN'T THE END (Sir, 2026-12-16: "on a jumpscare its not over that means one of our cameras is destroyed and the game goes
      on until we are unable to monitor whats going on"): whoever got in wrecks a camera -- the last one on its way in, or another still
      working -- and is off; that feed is static from now on (G.dead: no picture, no blink, no alert from it). camsMax out and he's blind */
+  /* (A CAMERA WRECKED IS A SCARE -- Sir, 2026-12-23: "When a camera is destroyed it's giving a message for two long and I think that should be a
+     jump scare right?": whoever wrecks it comes up at the glass first (the jolt), then the camera is out; its line under it a beat, no more) */
   function smash(c){
+    if(G.st !== 'jolt' && SEC_JOLT_FACE[c.kind]){ jolt(c); if(G.jolt){ G.jolt.end = () => wreck(c); return; } }
+    wreck(c);
+  }
+  function wreck(c){
     const way = c.route.filter(v => typeof v === 'number'), live = CAMS.map((_, i) => i).filter(i => !G.dead[i]);
     let k = c.lens != null && !G.dead[c.lens] ? c.lens : way.slice().reverse().find(i => !G.dead[i]); if(k == null) k = live[Math.floor(Math.random()*live.length)];
     if(k != null) G.dead[k] = true;
     G.smash = { cam: k, t: G.t, line: c.line }; if(k != null && c.spray) G.paint[k] = { mask: c.mask, seed: k*7919 + 13 }; G.jolt = null; G.st = 'play'; G.up = true; G.upK = 1; G.camT = 0; G.shake = 0.5; castReset(c, rnd(c.step[0], c.step[1]) + 8);
     secHum(true); secNoise(0.6, 0.25, 300, 6000); secTone('sawtooth', 220, 40, 0.5, 0.12);
-    if(G.dead.filter(Boolean).length >= (cfg.camsMax || 4)) lostTo(c, blind);
+    if(G.dead.filter(Boolean).length >= (cfg.camsMax || 4)){ G.smash = null; blind(); }   // (the scare has just been: the card)
   }
   function blind(){
     G.st = 'caught'; G.up = false;
@@ -214478,8 +214487,14 @@ function secShiftGame(cfg, onDone){
        off and the patrol bot are gathered first and drawn back to front by their feet, each with what stands in front of him laid back
        over him (coverOver: the town's own booth, wall, house)) */
     const acts = [], act = (sp, s, fn, cov) => acts.push({ sp, s, fn, cov });
-    castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
+    /* (THE ANIMALS IN THE TOWN ITSELF -- Sir, 2026-12-23: "fix the animals to be like the dogs and cats but they need to be distinctly the animal
+       they are. These animals don't work anymore": on a live feed the painted critters were specks; each is handed to the world
+       (cfg.liveBeast) at its place on the sheet, and drawn there by the town's own dog drawer in its wild breed, sorted with the town) */
+    const phL = cfg.photo && cfg.photo(G.cam), beasts = phL && phL.isLive && cfg.liveBeast ? [] : null, shL = beasts ? sheetOf(G.cam, f) : null;
+    castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => beasts && !lens && q.kind !== 'prank' ? beasts.push({ kind: q.kind, id: q.id, u: shL.cx + (sp[0] - 0.5)*shL.pu, v: shL.cy + (sp[1] - 0.5)*shL.pv, hd: hd == null ? 1 : hd, ph: ph || 0, mv: !!mv })
+      : !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
       : act(lens ? [sp[0], 9] : sp, s, () => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }), false));
+    if(beasts) cfg.liveBeast(G.cam, beasts);
     /* (something moving out past the window, where he hasn't turned the camera: a faint blip at the feed's edge on its side) */
     if(lensMap){ const pn = G.pan[G.cam];
       for(const { q, sp, mv, lens } of castHere()){ if(lens) continue; const xo = sp[0] - pn.x, yo = sp[1] - pn.y; if(xo > 0 && xo < 1 && yo > 0 && yo < 1) continue;
@@ -214669,10 +214684,10 @@ function secShiftGame(cfg, onDone){
       const t = (cfg.porchMax ? 'PORCHES HIT ' + G.hits + '/' + cfg.porchMax + '   ' : '') + (cfg.vandMax ? 'VANDALISED ' + G.tagged + '/' + cfg.vandMax + '   ' : '') + 'CAMS OUT ' + n + '/' + (cfg.camsMax || 4) + (cfg.bot ? '   HELD ' + G.cast.filter(c => c.jailed).length + '/' + G.cast.filter(c => c.kind === 'prank').length : '');
       x.fillStyle = (G.hits || n || G.tagged) ? '#ff7a6a' : '#9aa3b2'; x.fillText(t, 16, 62); }
     /* (just wrecked: which camera, and who, across the middle a few seconds) */
-    if(G.st === 'play' && G.smash && G.t - G.smash.t < 3.5 && G.smash.cam != null){ const a = Math.min(1, (3.5 - (G.t - G.smash.t))/0.6);
-      x.globalAlpha = a; x.fillStyle = 'rgba(10,4,4,.78)'; x.fillRect(W*0.2, H*0.36, W*0.6, 96);
+    if(G.st === 'play' && G.smash && G.t - G.smash.t < 1.6 && G.smash.cam != null){ const a = Math.min(1, (1.6 - (G.t - G.smash.t))/0.4);
+      x.globalAlpha = a; x.fillStyle = 'rgba(10,4,4,.78)'; x.fillRect(W*0.2, H*0.36, W*0.6, 62);
       x.textAlign = 'center'; x.fillStyle = '#ff5a3c'; x.font = '900 34px -apple-system,Arial'; x.fillText('CAM ' + (G.smash.cam + 1) + ' WRECKED', W/2, H*0.36 + 14);
-      x.fillStyle = '#e8eaef'; x.font = '700 15px -apple-system,Arial'; x.fillText(G.smash.line || '', W/2, H*0.36 + 60); x.globalAlpha = 1; x.textAlign = 'left'; }
+      x.globalAlpha = 1; x.textAlign = 'left'; }   // (just the camera: its line was more than the moment needs)
     if(PW){ const p = Math.max(0, Math.ceil(G.power)), bx = W - (W < 560 ? 214 : 250),   // (a phone: in from the ✕, clear of the title and the place)
           col = p > 40 ? '#7fe86a' : p > 15 ? '#ffd34a' : '#ff5a3c';
     x.textAlign = 'right'; x.font = '900 20px -apple-system,Arial'; x.fillStyle = col; x.fillText(p + '%', bx + 150, 16);
@@ -214814,7 +214829,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
-  noFlood: true, camGrid: true, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  noFlood: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -215498,8 +215513,27 @@ function nwCopsQueue(scene, now, queuePerson, layerFor){
   for(const m of C.held){ if(!m.on || (m.x < wallX && !inPost) || !scene.visProp("people", m.x, m.y)) continue;   /* (out of the door only: in the block they are its own -- nwCellHeld) */ const L = m.L, x = m.x, y = m.y, th = m.th, mv = m.moving;
     const lD = nwLinkD(scene, x, y); queuePerson(lD != null ? lD - y : x, y, (g, tt) => scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, CUFF)); }
 }
+/* the night's animals on a live feed (NW_LIVE.beasts, from secShiftGame's drawCams): each at the world point its place on the camera's sheet
+   shows, on the camera's ground, turned the way it goes, walking or stood -- the town's dog drawer in its wild breed (WILD_BREEDS: the
+   raccoon's mask and ringed tail, the possum's pale face and bare tail, the coyote, the mule deer; the cat a tabby), made larger than life
+   by NW_BEAST_K so it reads on the camera's wide view */
+const NW_BEAST_K = { raccoon: 1.8, possum: 1.9, cat: 1.8, coyote: 1.35, deer: 1.0 };
+function nwBeastLook(kind){
+  const C = nwBeastLook.c || (nwBeastLook.c = {}); if(C[kind]) return C[kind];
+  const L0 = wildLookOf(kind); if(!L0) return null; const k = NW_BEAST_K[kind] || 1;
+  return (C[kind] = Object.assign({}, L0, { B: Object.assign({}, L0.B, { size: L0.B.size*k }), L: L0.L*k, wild: kind !== 'cat' }));
+}
+function nwBeastsQueue(scene, queuePerson, layerFor){
+  const Bs = NW_LIVE.beasts; if(!scene._photoOn || !Bs || Date.now() - Bs.t > 600 || !NW_LIVE.want || NW_LIVE.want.k !== Bs.k) return;
+  const cam = NW_SHIFT.cams[Bs.k], w = cam && cam.world, sh = nwCamPhoto(Bs.k); if(!w || !sh) return;
+  for(const b of Bs.list){ const look = nwBeastLook(b.kind); if(!look) continue;
+    const d = w.x - w.y + (b.u - sh.width/2)/w.K, sm = w.x + w.y + 2*(b.v - sh.height/2)/w.K, x = (sm + d)/2, y = (sm - d)/2, z = w.z != null ? w.z : 0;
+    const th = b.hd*Math.PI/4, dist = b.ph/(typeof GAIT_PER_UNIT !== 'undefined' ? GAIT_PER_UNIT : 1);
+    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? dist*0.03 : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
+}
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
+  nwBeastsQueue(scene, queuePerson, layerFor);   // (on a live camera feed: the night's animals, in the town)
   const near = scene.visWorldPt(9200, -6200, 2600, 500);
   const person = (p, L, q, extra, depth) => {
     if(!p || !scene.visProp("people", p.x, p.y)) return;
