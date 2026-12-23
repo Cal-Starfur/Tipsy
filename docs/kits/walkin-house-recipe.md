@@ -86,6 +86,15 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   bay). A door on a face turned away (the north row's, Mensah, Bauer) is never seen and stays shut. Locked to him (the house's lock, H13: not shown in, not let out into the yard, no story) it does not roll up for him and he is held
   outside its face (`walkinDoorBlock`), told it is a home; it opens for him only where it takes him in, in either bay, where he drives in (Sir,
   2026-12-23: he stood in its open doorway on the street's view -- "If tipsy is inside it should change to the interior view").
+- **The big door from inside is the street's own door** (Sir, 2026-12-23, the Wijayas' cream slats inside, brown panels with a row of windows outside:
+  "These are different doors -- let's make sure they match here and on all the garages"): same colour, same panels, same row of lites. Never give
+  `rollDoorHalf` a colour of the room's own: it reads the door from the street garage entry the street deals that house (`garageDoorLook(room)`:
+  the room's pocket `from` or HOUSE_WALKINS' `garage`, with the host and livery its row deals it -- `houseEdgeUnits`' unit, a Sierra lot's
+  `host`/`liv` -- and that entry's `doorLook()`): the Street Garage's panelled door (`doorPanel`: 34 a panel across, 4 rows to 84, the top row
+  lites; ribbed if modern) at the street's own size, its lite row at the cut; the Sierra Garage's carriage doors (`carriage`: boards, the meeting
+  stile, strap hinges, its lites). A rolled-up door on a far wall (Mensah, Bauer) takes its colour the same way (`garageDoorCol`). Glass in it
+  follows D17 (a light tint, .38, over the dark). A new garage entry gives itself a `doorLook()` with its door drawer; a room whose garage has none
+  (no street garage, or its own kit's wing) keeps the colour it passes.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
 - **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the
   double garage's east face -- no one can stand there -- so the garage's side door went on its back face, onto the garden behind it where its yard
@@ -150,7 +159,8 @@ it shows them apart** -- as S7 says for an attached garage.
 
 ## H7. The garage door kit: a roll-up from inside is a half door
 - The big door is `rollDoorHalf(items, a0, a1, b, h, col, solidsFor)` (doors kit D13): shut in the front's opening, cut to the near walls'
-  height, its slats on the face the eye sees, a bottom rail -- runs, never one piece.
+  height, the street door's own face (H5: `garageDoorLook`; `col` only where the street has no garage to read) on the face the eye sees --
+  runs, never one piece.
 - **Nothing tall at the near side**: no tracks up the front corners, no drum over the opening, no breezeway legs or beams above the cut
   ("we dont need to see the tops of the garage door or breezeway legs"). Whatever stands at or near the room's near edges is cut to the
   dado (`LH`) as the near walls are.

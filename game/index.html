@@ -78799,13 +78799,81 @@ function ptShopFront(items, W, D, LH, R){
 /* A ROLL-UP DOOR FROM INSIDE, THE HALF DOOR (doors kit D13, the roll-up's: the Tweakers' garage, 2026-11-28): shut in a south (near) wall's
    opening a0..a1, its face at b (the wall's inner line) + 10..16, cut to the near walls' height h: its slats on the face the eye sees (south),
    a bottom rail, its cut top in the door's own colour, a shade darker; runs of ~50 along it (runPiece). solidsFor(s0, s1): each run's solids */
+/* THE SAME DOOR BOTH WAYS (Sir, 2026-12-23, the Wijayas' garage: "These are different doors -- let's make sure they match here and on all the
+   garages"): a house garage room's big door from inside is its street garage's own door -- read, never restated, from the entry the street draws
+   for that house (its doorLook(): the Street Garage's panelled or ribbed door in its host's livery, the Sierra Garage's carriage doors), with the
+   host and livery the street deals it (houseEdgeUnits' unit: host, pal; a Sierra lot: host, liv). room: the room entry being collected (CUR_ROOM).
+   null where the room has no street garage with a doorLook (its own colour then) or the city is not laid yet (asked again) */
+let CUR_ROOM = null;
+const GARAGE_DOOR_LOOK = new Map();
+function garageDoorLook(room){
+  if(!room) return null;
+  if(GARAGE_DOOR_LOOK.has(room)) return GARAGE_DOOR_LOOK.get(room);
+  const pk = typeof POCKETS !== 'undefined' ? POCKETS.find(q => q.name === room) : null;
+  let gname = pk && pk.houseOf ? pk.from : null;
+  const w = typeof HOUSE_WALKINS !== 'undefined' ? HOUSE_WALKINS.find(q => q.room === room || (gname && q.garage === gname)) : null;
+  if(!gname && w) gname = w.garage || null;
+  const ent = gname && BY_NAME.get(gname);
+  if(!ent || !ent.doorLook){ GARAGE_DOOR_LOOK.set(room, null); return null; }
+  let host = null, liv = 0;
+  try {
+    if(w && w.sierra != null){ const SG = typeof sierraGeo === 'function' ? sierraGeo() : null, lt = SG && SG.lots.find(l => l.lib === gname); if(lt){ host = lt.host; liv = lt.liv || 0; } }
+    else if(w && w.site){ const sc = typeof scn === 'function' ? scn() : null, g = sc && sc.route && sc.route.grid, [ij, eis] = w.site.split('/'), blk = g && g.blockByIJ && g.blockByIJ.get(ij);
+      const u = blk && (houseEdgeUnits(g, blk, +eis) || []).find(v => v.shop && v.shop.lib === gname); if(u){ host = u.host || null; liv = u.pal || 0; } }
+  } catch(e){ host = null; }
+  if(host == null) return null;
+  const h0 = ent._host, p0 = state.pal; let L = null;
+  ent._host = host; state.pal = liv;
+  try { L = ent.doorLook(); } finally { ent._host = h0; state.pal = p0; }
+  GARAGE_DOOR_LOOK.set(room, L);
+  return L;
+}
+/* (the colour of the room's garage door, as its street door's: a far wall's door rolled up under its head -- Mensah's, Bauer's) */
+function garageDoorCol(fallback){ const L = garageDoorLook(CUR_ROOM); return L ? L.door : fallback; }
 function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
+  const L = garageDoorLook(CUR_ROOM); if(L) col = L.door;
   const B0 = b + 10, B1 = b + 16, dk = shade(col, 0.8), dd = shade(col, 0.64);
   runPiece(items, a0, a1, B0, B1, h, solidsFor, () => {
     box(a0, a1, B0, B1, 0, h, shade(col, 1.08), col, dk);
-    for(let z = 6; z < h - 2; z += 9) F(a0 + 1, a1 - 1, z, z + 1.2, dk, null, 0, B1 + 0.2);    // (its slats' joints)
-    F(a0, a1, 0, 4, dd, null, 0, B1 + 0.3);                                                       // (its bottom rail)
+    if(L && L.kind === 'panel') rollDoorFacePanel(L, a0, a1, B1, h, col);
+    else if(L && L.kind === 'carriage') rollDoorFaceCarriage(L, a0, a1, B1, h, col);
+    else {
+      for(let z = 6; z < h - 2; z += 9) F(a0 + 1, a1 - 1, z, z + 1.2, dk, null, 0, B1 + 0.2);    // (its slats' joints)
+      F(a0, a1, 0, 4, dd, null, 0, B1 + 0.3);                                                       // (its bottom rail)
+    }
   }, { pad: 2 });
+}
+/* the Street Garage's door (doorPanel) on the half door's face, at the street's own size (its sc, its z by zs*sc): its panels a row high, and
+   its row of lites -- the top row on the street -- at the cut, so the door from inside is the one from the street (ribbed, if modern) */
+function rollDoorFacePanel(L, a0, a1, B1, h, col){
+  const za = L.zk, rh = L.H0/L.rows*za, ia = 4*L.sc, iz = 4*za;
+  if(L.modern){ for(let z = 8*za; z < h - 2; z += 8*za) poly([P(a0 + 2*L.sc, B1 + 0.2, z), P(a1 - 2*L.sc, B1 + 0.2, z)], null, shade(col, .78), 1); return; }
+  const cols = Math.max(2, Math.round((a1 - a0)/(L.pw*L.sc))), cw = (a1 - a0)/cols, nP = Math.max(0, Math.floor(h/rh) - 1);
+  for(let r = 0; r <= nP; r++) for(let k = 0; k < cols; k++){
+    const x0 = a0 + k*cw + ia, x1 = a0 + (k + 1)*cw - ia, z0 = r*rh + iz, z1 = Math.min(h - 2, (r + 1)*rh - iz);
+    if(z1 - z0 < 3) continue;
+    if(r === nP){                                                                                // (its row of lites: glass, the dark behind it -- D17)
+      if(L.rundown && k % 2 === 0){ F(x0, x1, z0, z1, '#14181b', null, 0, B1 + 0.2); continue; }
+      F(x0, x1, z0, z1, '#34424b', null, 0, B1 + 0.2);
+      F(x0, x1, z0 + (z1 - z0)*0.5, z1, 'rgba(170,205,220,.38)', null, 0, B1 + 0.3);
+    } else F(x0, x1, z0, z1, shade(col, 1.04), shade(col, .72), 0.8, B1 + 0.2);
+  }
+}
+/* the Sierra Garage's carriage doors (carriage) on the half door's face: one door a bay (hw a side, its sc), its boards, the meeting stiles, its
+   strap hinges, and its row of lites (if it has them) at the cut */
+function rollDoorFaceCarriage(L, a0, a1, B1, h, col){
+  const hw = L.hw*L.sc, n = Math.max(1, Math.round((a1 - a0)/(2*hw + 40*L.sc))), span = (a1 - a0)/n;
+  for(let d = 0; d < n; d++){
+    const am = a0 + span*(d + 0.5), l0 = Math.max(a0, am - hw), l1 = Math.min(a1, am + hw);
+    if(n > 1) F(a0 + span*d, l0, 0, h, shade(col, .9), null, 0, B1 + 0.1);
+    for(let a = l0 + 9*L.sc; a < l1 - 5*L.sc; a += 8.5*L.sc) poly([P(a, B1 + 0.2, 1), P(a, B1 + 0.2, h - 3)], null, shade(col, .72), 0.8);
+    poly([P(am, B1 + 0.3, 0), P(am, B1 + 0.3, h - 2)], null, shade(col, .45), 1.6);
+    for(const z of [16*L.zk, 40*L.zk]) if(z < h - 4){ F(l0 + 2*L.sc, am - 10*L.sc, z, z + 3*L.zk, L.iron, null, 0, B1 + 0.4); F(am + 10*L.sc, l1 - 2*L.sc, z, z + 3*L.zk, L.iron, null, 0, B1 + 0.4); }
+    if(L.lites){ const z0 = h - 4 - 12*L.zk*0.7, z1 = h - 4;
+      for(const s0 of [l0 + 6*L.sc, am + 4*L.sc]) for(let k = 0; k < 3; k++){ const x0 = s0 + k*11.5*L.sc, x1 = x0 + 9*L.sc;
+        if(x1 > l1) continue; F(x0, x1, z0, z1, '#34424b', null, 0, B1 + 0.5); F(x0, x1, (z0 + z1)/2, z1, 'rgba(170,205,220,.38)', null, 0, B1 + 0.6); } }
+    if(n > 1 && d === n - 1) F(l1, a1, 0, h, shade(col, .9), null, 0, B1 + 0.1);
+  }
 }
 /* THE HOUSE WALK-IN'S GARAGE WING (docs/kits/walkin-house-recipe.md, H5-H9; the Tweakers' house, Sir 2026-11-28): a house's room with its garage
    beside it as a building of its own -- the garage on the room's west (a 0..GA1, b GB0..D, walls GW, its big door on the front), the house from
@@ -116705,7 +116773,8 @@ function houseCanopy(fn){
     /* ---- THE BIG DOOR from inside, rolled up under its head (its slats, the bottom rail first: the drum stands on it) -- a far wall's door, whole ---- */
     items.push({ a: DA0, b: 2, z: 0, draw: () => {
       box(DA0, DA1, 0, 12, DZ - 19, DZ - 16, '#6a6a6e', '#5a5a5e', '#4a4a4e');
-      box(DA0, DA1, 0, 10, DZ - 16, DZ, '#e8dcc0', '#f0e6cc', '#cfc2a6'); for(let z = DZ - 13; z < DZ - 1; z += 4) F(DA0, DA1, z, z + 0.8, '#cfc2a6', null, 0, 10.1); } });
+      const dc = garageDoorCol('#f0e6cc');   // (its street door's own colour: garageDoorLook)
+      box(DA0, DA1, 0, 10, DZ - 16, DZ, shade(dc, .97), dc, shade(dc, .84)); for(let z = DZ - 13; z < DZ - 1; z += 4) F(DA0, DA1, z, z + 0.8, shade(dc, .84), null, 0, 10.1); } });
     /* ---- THE SIDE DOOR in the west wall (b 400..520, where the hall met it): a far wall's door, whole, its two leaves swung in against their jambs,
        each its own piece -- the house's blue, their panels on the face the eye sees (south) ---- */
     for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: 30, b: (l0 + l1)/2, z: 0, solids: [solid(0, 58, l0, l1, SZ, 'door')], draw: () => {
@@ -117189,7 +117258,8 @@ function houseCanopy(fn){
     /* ---- THE BIG DOOR from inside, rolled up under its head (its slats, the bottom rail first) -- a far wall's door, whole ---- */
     items.push({ a: DA0, b: 2, z: 0, draw: () => {
       box(DA0, DA1, 0, 12, DZ - 19, DZ - 16, '#6a6a6e', '#5a5a5e', '#4a4a4e');
-      box(DA0, DA1, 0, 10, DZ - 16, DZ, '#e8e2d2', '#f0eadc', '#c8c0ae'); for(let z = DZ - 13; z < DZ - 1; z += 4) F(DA0, DA1, z, z + 0.8, '#c8c0ae', null, 0, 10.1); } });
+      const dc = garageDoorCol('#f0eadc');   // (its street door's own colour: garageDoorLook)
+      box(DA0, DA1, 0, 10, DZ - 16, DZ, shade(dc, .97), dc, shade(dc, .84)); for(let z = DZ - 13; z < DZ - 1; z += 4) F(DA0, DA1, z, z + 0.8, shade(dc, .84), null, 0, 10.1); } });
     /* ---- THE SIDE DOOR in the east wall (b 380..500, where the hall met it): a near wall's door, from inside a half door (D13), its two leaves swung in
        against their jambs, cut to the wall's height, each its own piece, solid -- the A-frame's teal, their panels on the face the eye sees (south) ---- */
     for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: W - 30, b: (l0 + l1)/2, z: 0, solids: [solid(W - 58, W, l0, l1, LH, 'door')], draw: () => {
@@ -195639,6 +195709,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     else if(n.startsWith('Brenta Palladian')){ st.wood = L.leaf; st.sur = L.trim; st.win = L.trim; st.rise = 30; }
     return st;
   },
+  /* ITS CARRIAGE DOORS' LOOK, for its room's half door from inside (garageDoorLook) -- as carriage() draws them */
+  doorLook(){ const c = this.style(), sc = this.sc || 1; return { kind: 'carriage', door: c.wood, iron: c.iron, lites: !!c.lites, sc, zk: (this.zs === undefined ? 1.5 : this.zs)*sc, hw: 42 }; },
   carriage(am, c){                            // one carriage door, centred on a = am, on the front face
     const hw = 42, b = 0, horse = c.arch === 'horseshoe';
     /* a round head: a low segmental arch of rise 16 over H0 70. A
@@ -200418,6 +200490,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              modern, rundown: !!L.rundown };   // (the Tweakers' garage: its host's run-down livery -- aged in draw and door)
   },
   frame(){ return { A0: 10, A1: this.ww - 10, BF: -70, BB: -300, H: 96 }; },
+  /* ITS BIG DOOR'S LOOK, for its room's half door from inside (garageDoorLook: the same door both ways) -- as door() and doorPanel() draw it */
+  doorLook(){ const c = this.style(), sc = this.sc || 1; return { kind: 'panel', door: c.door, modern: !!c.modern, rundown: !!c.rundown, sc, zk: (this.zs === undefined ? 1.5 : this.zs)*sc, H0: 84, pw: 34, rows: 4 }; },
   door(a0, a1, c, BF){
     const H0 = 84;
     F(a0 - 6, a1 + 6, 0, H0 + 6, c.modern ? shade(c.wall,.9) : c.trim, shade(c.wall,.6), 1, BF + 0.3);   // the casing
@@ -201885,6 +201959,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     },
     /* (the clip drawItem lays round each piece: ITEM_CLIP; null lets go) */
     setItemClip(c){ ITEM_CLIP = c || null; },
+    /* (a house garage room's big door as its street door: garageDoorLook -- for checks) */
+    garageDoorLook(room){ return garageDoorLook(room); },
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
     yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade }); },
@@ -201910,6 +201986,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       return true;
     },
     _enter(shop, G, k, flank, edge){
+      CUR_ROOM = shop.name;                                                               // (the entry being drawn or collected: rollDoorHalf's garageDoorLook)
       SEE = !!shop.see;
       K = k || 1;
       SC = shop.sc || 1;
@@ -201939,6 +202016,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       MIRROR = mirrored ? (shop.ww || W) : 0;
       BOFF = shop.boff || 0; AOFF = shop.aoff || 0;
       SEE = !!shop.see && !rear;
+      CUR_ROOM = shop.name;
       FLANK_RIGHT = mirrored ? true : (flank === undefined ? true : !!flank);
       SHOP_SLOT = { G };
       state.part = part ? part.part : null;
