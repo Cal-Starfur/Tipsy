@@ -18154,7 +18154,7 @@ const SHOP_TALK_OF = {
   "Thrift shop": "clothes", "Fabric shop": "clothes", "Cobbler": "clothes", "Dry cleaner": "clothes",
   "Diner": "food", "Deli": "food", "Noodle bar": "food", "Pizzeria": "food", "Taqueria": "food", "Cantina": "food",
   "Public house": "food", "Brewery tap": "food", "Grocer": "food", "Butcher": "food", "Fishmonger": "food", "Wine shop": "food",
-  "Surf shop": "surf", "Chandlery": "surf", "Bike shop": "surf", "Harbour office": "surf",
+  "Surf shop": "surf", "Chandlery": "surf", "Bike shop": "surf", "Harbour office": "surf", "Veterans hall": "office",
   "Pottery": "home", "Antiques": "home", "Furniture showroom": "home", "Home store": "home", "Carpet shop": "home",
   "Frame shop": "home", "Trophy shop": "home", "Kart workshop": "toys", "Florist": "home", "Nursery": "home", "Hardware": "home", "Forge": "home",
   "Laundromat": "errand", "Optician": "errand", "Pharmacy": "errand", "Drugstore": "errand", "Post office": "errand",
@@ -18373,7 +18373,7 @@ const HOOD_PICKUP_MENU = {
   "Locksmith": "retail", "Cobbler": "retail", "TV repair": "retail", "Post office": "retail",
   /* EVERY PLACE HANDS SOMETHING OVER (Sir, 2026-12-11: "lets let everyone have pick ups and drop offs"): the places that are not
      counters send out what such a place would -- papers from an office, a guest's bag from a hotel, kit from a studio, parts from a works */
-  "Bank": "office", "Chambers": "office", "Harbour office": "office", "Travel agent": "office", "Police station": "office",
+  "Bank": "office", "Chambers": "office", "Harbour office": "office", "Veterans hall": "office", "Travel agent": "office", "Police station": "office",
   "Fire station": "office", "Library": "office", "Newspaper HQ": "press", "Print works": "press", "Radio station": "press",
   "Motor lodge": "hotel", "Grand hotel": "hotel", "Rooming house": "hotel", "Apartments over shop": "hotel", "Warehouse loft": "hotel",
   "Gym": "studio", "Yoga studio": "studio", "Dance studio": "studio", "Bathhouse": "studio", "Barber": "studio", "Tattoo parlour": "studio",
@@ -19282,7 +19282,7 @@ const HOOD_SHOP_SITES = [
   [7,5, 2, ["Palmline Motors"]],
   [7,5, 3, ["Low Tide Tacos", "Tidewater Wine Merchant", "Sandpiper Frames", "Marina Travel"]],
   [4,7, 0, ["Low Tide Music"]],
-  [4,7, 1, ["Marina Office", "Cove Locksmith"]],
+  [4,7, 1, ["Veterans Hall", "Cove Locksmith"]],
   [4,7, 2, ["Tidewater & Co."]],
   [0,7, 0, ["Cove Rugs"]],
   /* (Sir, 2026-11-12: "put the surfshop in the empty lot and where the surf shop is we can put the drone hanger": Palmline Surf Co. moves to the
@@ -19449,7 +19449,7 @@ const HOOD_SHOP_ICON = {
   "Museum":"\u{1F3DB}",
   "Textile mill":"\u{1F3ED}",
   "Ballroom":"\u{1F483}",
-  "Harbour office":"\u2693",
+  "Harbour office":"\u2693", "Veterans hall":"\u2605",
   "Cold store":"\u{1F9CA}",
   "Almshouses":"\u{1F3D8}"
 };
@@ -21398,7 +21398,7 @@ function shopDropSpotBy(pk, keeper, house){
    loses it (a prop set down in its way) is the page error. A new shop walk-in joins this list */
 const SHOP_DROP_SHOPS = ['Palmline Garage', 'Palmline Savings', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Lagoon Coffee Roasters', 'Sandpiper Bakery',
   'Seabreeze Florist', 'Low Tide Juice Bar', 'Surfside Fitness', 'Driftwood Home', 'Sandpiper Shoes', 'Sandcastle Toys', 'Cove Pottery', 'Pelican Pets', 'Cove Creamery',
-  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga',
+  'Palmline Bikes', 'Pelican Photo', 'Low Tide Records', 'Sandpiper Suds', 'The Flats Post Office', 'Seabreeze Grocer', 'Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Low Tide Barbers', 'Cove Apothecary', 'Marina Pharmacy', 'Lagoon Noodle Bar', 'Low Tide TV & Radio', 'Surfside Diner', 'Seabreeze Picture House', 'The Flats Fire Station', 'Seabreeze Hats', 'Tidewater Press', 'Sandpiper Guest House', 'Cove Fish Co.', 'Pelican Cantina', 'Tidewater News', 'The Sandpiper Arms', 'Saltwater Sweets', 'Tidewater Clocks', 'Breakwater Ironworks', 'Sea Glass Exchange', 'Marina Flats', 'Sunfish Arcade', 'Cove Butchers', 'Seabreeze Fabrics', 'Lagoon Kite Co.', 'Breakwater Bait & Tackle', 'Pelican Shoe Repair', 'Driftwood Antiques', 'Marina Tailors', 'Palmline Motors', 'Low Tide Tacos', 'Tidewater Wine Merchant', 'Sandpiper Frames', 'Brew & Bolt', 'Marina Chandlery', 'Marina Travel', 'Low Tide Music', 'Veterans Hall', 'Cove Locksmith', 'Tidewater & Co.', 'Cove Rugs', 'Palmline Surf Co.', 'The Grand Pelican', 'Driftwood Comics', 'Cove Pizza', 'Palmline Dry Cleaners', 'Seawall Deli', 'Seawall Chambers', 'Driftwood Lofts', 'Seabreeze Library', 'The Flats Police', 'Gull Loft', 'Seabreeze Dance', 'Kelp & Ink', 'Sandcastle Models', 'Seabreeze Stationers', 'Lagoon Thrift', 'Surfside Yoga',
   /* (EVERY PLACE TAKES DELIVERIES, Sir 2026-12-11: the whole-block buildings and the rest of the Flats' walk-ins) */
   /* (not yet Driftwood Chapel or Palmline Nursery: no floor 140 across off the aisle for the mat and its clear) */
   'Lagoon Baths', 'Saltwater Brewing', 'Dune Home & Garden', 'Pelican Drug', 'Sun Deck Motor Lodge', 'KTDE 98.1 The Tide',
@@ -21460,7 +21460,7 @@ function shopStepPk(shop){
    delivery drop, so a delivery and the ask never share a rug): the drop's own mat if it serves, else the nearest open floor that does, held
    to the drop's rules (its keep-clear zone free of fixtures, off the door's lane, away from the till and from where customers look). It serves
    when the mat is SEEN (no fixture in front of it toward the eye, as tall as it stands: Tidewater & Co.'s window mannequins hid it) and there is
-   a spot beside it ACROSS THE SCREEN, clear and seen, for the keeper (Marina Office: none, and Isla stood over him) that the keeper can walk to.
+   a spot beside it ACROSS THE SCREEN, clear and seen, for the keeper (Veterans Hall: none, and Isla stood over him) that the keeper can walk to.
    { mat: [a, b], sides: [[a, b], ...] } in room coords, or null */
 function shopStepSolids(pk){
   if(pk._stepSol) return pk._stepSol;
@@ -21489,7 +21489,7 @@ function shopStepSide(pk, ta, tb, sd, gap){
   return [a, b];
 }
 /* a step's mat set by hand, room coords: before the clerk's counter (Sir, 2026-12-23, circling it: "The trigger should be here in front of the clerk") */
-const SHOP_STEP_AT = { 'Marina Office Interior': [405, 458] };   // ("We can put him even closer to the desk")
+const SHOP_STEP_AT = { 'Veterans Hall Interior': [405, 458] };   // ("We can put him even closer to the desk")
 function shopStepSpot(pk, offer){
   const key = offer ? '_stepAsk' : '_stepSpot';
   if(pk[key] !== undefined) return pk[key];
@@ -24414,7 +24414,7 @@ function shopDoorWalkers(now){
   const ad = typeof adGiverAt === "function" ? adGiverAt(now) : null;
   if(ad && ADOPT.giver){ ad.has = ADOPT.giver.has; out.push({ p: ad, U: ADOPT.giver.look, seed: ADOPT.giver.seed, kind: ADOPT.giver.kind }); }
   if(typeof KW !== "undefined") for(const w of kwDoorWalkers(now)) out.push(w);   // (Palmline Nursery's and Dune Home & Garden's clerks: NUMBER 4 BUILDS A WINNER)
-  if(typeof SS !== "undefined") for(const w of ssDoorWalkers(now)) out.push(w);   // (the Marina Office's, Cove Locksmith's, Tidewater & Co.'s: SUNSET SALUTE)
+  if(typeof SS !== "undefined") for(const w of ssDoorWalkers(now)) out.push(w);   // (the Veterans Hall's, Cove Locksmith's, Tidewater & Co.'s: SUNSET SALUTE)
   if(typeof RL !== "undefined") for(const w of rlDoorWalkers(now)) out.push(w);   // (Low Tide Music's clerk: REQUEST LINE)
   if(typeof OH !== "undefined") for(const w of ohDoorWalkers(now)) out.push(w);   // (Captain Brennan, out of The Flats Fire Station: OPEN HOUSE)
   if(typeof MS !== "undefined") for(const w of msDoorWalkers(now)) out.push(w);   // (Gideon, out of Brew & Bolt's door: MINDING THE SHOP)
@@ -34638,7 +34638,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Sandpiper Frames Interior':    { by: ['till', 'framer', 'fitter'], who: 'Ingrid', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Marina Travel Interior':       { by: ['owner', 'agent-1', 'agent-2'], who: 'Graça', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Low Tide Music Interior':      { by: ['till', 'luthier', 'piano'], who: 'Fiona', say: "You've knocked a customer over. Out you go, and don't come back in." },
-    'Marina Office Interior':       { by: ['counter', 'master', 'runner'], who: 'Isla', say: "You've knocked someone over. Out you go, and don't come back in." },
+    'Veterans Hall Interior':       { by: ['counter', 'master', 'runner'], who: 'Isla', say: "You've knocked someone over. Out you go, and don't come back in." },
     'Cove Locksmith Interior':      { by: ['counter', 'bench', 'fitter'], who: 'Marek', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Tidewater & Co. Interior':     { by: ['till', 'perfume', 'jewels'], who: 'Eleanor', say: "You've knocked a customer over. Out you go, and don't come back in." },
     'Cove Rugs Interior':           { by: ['till', 'piles', 'loom'], who: 'Parisa', say: "You've knocked a customer over. Out you go, and don't come back in." },
@@ -45094,7 +45094,7 @@ const LTM_PLAN = walkinDefine({ name: LTM_IN.name, from: 'Low Tide Music', x0: L
   /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
   openings: [{ lab: [[LTM_IN.DOOR[0], 0], [LTM_IN.DOOR[1], 0]], z: [0, LTM_IN.DZ] }] });
 /* (W31: what it covers -- the block's yard, Tidewater & Co.'s back -- and what stands over it on screen: the block's other fronts) */
-POCKETS[POCKETS.length - 1].ghosts = ['Tidewater & Co.', 'Marina Office', 'Cove Locksmith', 'Charge depot'];
+POCKETS[POCKETS.length - 1].ghosts = ['Tidewater & Co.', 'Veterans Hall', 'Cove Locksmith', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE BRENNANS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's sea teal and brass. Fiona, who keeps the keys and the till (red
    hair in a bun, a cream blouse under a sea-teal cardigan, gold-rimmed glasses); her son Rory, the luthier, at his bench restringing and setting
@@ -45239,9 +45239,10 @@ walkinLife(LTM_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
   { id: 'grand', spots: [[640, 494, -Math.PI/2], [776, 420, Math.PI]] },
   { id: 'till', spots: [[440, 318, -Math.PI/2], [500, 318, -Math.PI/2]] },
 ], browseNext: ltmBrowseNext, pose: ltmPose, drawState: ltmDrawState });
-/* ==================== MARINA OFFICE, WALK-IN (wi-marina-office; the room: the LIB entry 'Marina Office Interior') ====================
+/* ==================== VETERANS HALL, WALK-IN (wi-marina-office; the room: the LIB entry 'Veterans Hall Interior') ====================
    The Flats' harbour office on block 4,7's EAST edge, its north end on the street corner (its front faces east, to the camera): three slots of
-   window and door under two floors of office glazing and the cupola lookout, the harbour's records kept here (Sunset Salute's 1952 roll). A tall
+   window and door under two floors of office glazing and the cupola lookout, the crew rolls kept here (Sunset Salute's 1952 roll). THE VETERANS HALL since 2026-12-23 (Sir: "This isn't a marina office
+   this should be something else", then "Yea veterans hall"): it was the Marina Office, whose MOF_ names its code keeps. A tall
    civic building's walk-in is its ground-floor public room. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), The Tide Gazette's
    way (the same tier, an east-edge front): the exterior unchanged but for its door -- its volume with the doorway open through its front wall
    (vol.opens), the door kit's pair 80 across ('lite', in the harbour teal) on the old door's own middle (a 165.12..245.12); its three ground-floor
@@ -45252,10 +45253,10 @@ walkinLife(LTM_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
    corner (cornerLow); what stands over it on screen is ghosted while he is in (displace).
    Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east,
    b south, world units: the front (east) wall a 642; the door b 185..289 in it; the windows b 0..165, 308..516, 539..729 */
-const MOF_IN = { name: 'Marina Office Interior', x0: 1960000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -540, H: 300, LH: 66,
+const MOF_IN = { name: 'Veterans Hall Interior', x0: 1960000, y0: 400000, WALL: 30/1.3, ROOM_A0: 0, ROOM_A1: T2*6.6, ROOM_BACK: -540, H: 300, LH: 66,
   DOOR: [165.12, 245.12], DZ: 107.95, DOORZ: 107.95*1.95, WINS: [[14, 150], [260, 420], [438, 594]], WZ: [32, 128] };   // (the door and the windows, lab a; the windows' sill and head, lab z)
 MOF_IN.ra = la => (la - MOF_IN.ROOM_A0 - MOF_IN.WALL)*1.3;                    // a lab a (along the frontage) as the room's b
-const MOF_PLAN = walkinDefine({ name: MOF_IN.name, from: 'Marina Office', x0: MOF_IN.x0, y0: MOF_IN.y0,
+const MOF_PLAN = walkinDefine({ name: MOF_IN.name, from: 'Veterans Hall', x0: MOF_IN.x0, y0: MOF_IN.y0,
   lab: [MOF_IN.ROOM_A0 + MOF_IN.WALL, MOF_IN.ROOM_A1 - MOF_IN.WALL, MOF_IN.ROOM_BACK + MOF_IN.WALL, -MOF_IN.WALL], body: [[0, T2*6.6, -340, 0]],
   door: { a: (MOF_IN.DOOR[0] + MOF_IN.DOOR[1])/2, b: 0, half: (MOF_IN.DOOR[1] - MOF_IN.DOOR[0])/2*1.3 }, H: MOF_IN.H, LH: MOF_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
   /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, along it either way) */
@@ -45267,8 +45268,8 @@ POCKETS[POCKETS.length - 1].ghosts = ['Cove Locksmith', 'Tidewater & Co.', 'Char
 POCKETS[POCKETS.length - 1].displace = true;
 POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
 /* THE MACLEODS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the harbour's navy and brass. Isla, the records clerk, who keeps the keys
-   and the public counter (her fair hair in a pony, the harbour clerk's navy blazer over a white shirt -- the Sunset Salute clerk's dress); her
-   father Captain Douglas MacLeod, the harbourmaster, at the chart table and the tide board (a grey crop and a white beard, a navy reefer jacket,
+   and the public counter (her fair hair in a pony, the hall's navy blazer over a white shirt -- the Sunset Salute clerk's dress); her
+   father Captain Douglas MacLeod, the hall's commander, at the chart table and the photographs (a grey crop and a white beard, a navy reefer jacket,
    the white-topped cap with its gold badge); her cousin Callum, who runs the deed boxes and the charts (a dark crop, a cable-knit fisherman's
    sweater in oatmeal under a navy work vest). The visitors are the street's own skippers (look: 'visitor') */
 const MOF_FAMILY = (() => {
@@ -45280,7 +45281,7 @@ const MOF_FAMILY = (() => {
   };
 })();
 /* A SKIPPER'S CALL (the grocer's way: reach, then do something with it): one or two stops -- the chart table, the tide board, the telescope at the
-   north window, the old anchor -- then the public counter to pay the mooring, and out with what they came for: the mooring permit, or a chart
+   north window, the old anchor -- then the public counter, and out with what they came for: a copy of a service record, or a chart
    of the bay rolled under the arm when they looked one over */
 const MOF_SHOW = ['charts', 'tides', 'scope', 'anchor'];
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: the permit folded at their side;
@@ -45293,7 +45294,7 @@ function mofHold(s){
     lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
   const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
   return (s._mofH = { v: s.visit,
-    /* the mooring permit folded in the hand at their side: the paper, the harbour's blue band across its head */
+    /* the service record folded in the hand at their side: the paper, the hall's blue band across its head */
     permit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
       hull(g, at, box(x - 1.1, x + 1.1, f - 5, f + 5, h - 12, h + 3), 0xf4f0e4); hull(g, at, box(x - 1.2, x + 1.2, f - 5, f + 5, h - 1, h + 3), 0x2f5a6b); },
     /* a chart rolled at their side, held at its middle: the cream roll, a blue end and a ribbon round it */
@@ -45313,7 +45314,7 @@ function mofBrowseNext(R, s, m, now, bot){
     const i = T ? T.spots.findIndex((p, k) => !taken.has(id + '#' + k)) : -1;
     if(i >= 0 && walkinGo(R, s, m, T.spots[i], T.spots[i][2], avoid)){ m.spot = id + '#' + i; m.look = id; return true; }
     return false; };
-  /* (at the counter: the mooring paid -- out with the permit, or the chart they looked over) */
+  /* (at the counter: asked for -- out with the record, or the chart they looked over) */
   if(m.atTill){ m.atTill = false; m.paid = true; m.item = m.want || 'permit'; m.got = true; return leave(); }
   m.n = (m.n || 0) + 1;
   if(m.n === 1) m.stops = 1 + Math.floor(rnd()*2);
@@ -45355,12 +45356,12 @@ function mofDrawState(s, m, now, q){
     else if(s.id === 'runner') q.pose = { lift: [0.26, 0.26], bend: [1.2, 1.2], hold: H.deed }; }
 }
 walkinStaff(MOF_IN.name, [
-  { id: 'counter', name: 'Isla', role: 'records clerk', seed: 0x3c001, lookFn: () => MOF_FAMILY.isla, fixed: true, keys: true, posts: [[300, 326, Math.PI/2, 9000, true], [210, 326, Math.PI/2, 6000, true]] },
-  { id: 'master', name: 'Douglas', role: 'harbourmaster', seed: 0x3c002, lookFn: () => MOF_FAMILY.douglas, posts: [[240, 70, Math.PI/2, 11000, true], [500, 62, -Math.PI/2, 7000, true]] },
+  { id: 'counter', name: 'Isla', role: 'records keeper', seed: 0x3c001, lookFn: () => MOF_FAMILY.isla, fixed: true, keys: true, posts: [[300, 326, Math.PI/2, 9000, true], [210, 326, Math.PI/2, 6000, true]] },
+  { id: 'master', name: 'Douglas', role: 'hall commander', seed: 0x3c002, lookFn: () => MOF_FAMILY.douglas, posts: [[240, 70, Math.PI/2, 11000, true], [500, 62, -Math.PI/2, 7000, true]] },
   { id: 'runner', name: 'Callum', role: 'records runner', seed: 0x3c003, lookFn: () => MOF_FAMILY.callum, posts: [[84, 400, Math.PI, 8000, true], [84, 540, Math.PI, 7000, true], [110, 66, -Math.PI/2, 6000, true]] },
   /* (TWO visitors at most: a working office, not a shop -- the brief's rule for a civic place, the fire station's) */
-  { id: 'skipper-1', role: 'skipper', seed: 0x3c011, look: 'visitor', life: 'browse', only: MOF_SHOW },
-  { id: 'skipper-2', role: 'skipper', seed: 0x3c012, look: 'visitor', life: 'browse', only: MOF_SHOW },
+  { id: 'skipper-1', role: 'visitor', seed: 0x3c011, look: 'visitor', life: 'browse', only: MOF_SHOW },
+  { id: 'skipper-2', role: 'visitor', seed: 0x3c012, look: 'visitor', life: 'browse', only: MOF_SHOW },
 ]);
 /* (kept: the door's lane, door to west wall -- no one stops in it, nor on the drop's mat) */
 walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
@@ -45371,35 +45372,35 @@ walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
   { id: 'anchor', spots: [[150, 568, Math.PI/2], [272, 652, Math.PI]] },
 ], browseNext: mofBrowseNext, pose: mofPose, drawState: mofDrawState });
 /* ==================== COVE LOCKSMITH, WALK-IN (wi-cove-locksmith; the room: the LIB entry 'Cove Locksmith Interior') ====================
-   The Flats' locksmith on block 4,7's EAST edge, south of the Marina Office with Tidewater & Co. against its south end (its front faces east, to the
+   The Flats' locksmith on block 4,7's EAST edge, south of the Veterans Hall with Tidewater & Co. against its south end (its front faces east, to the
    camera): a narrow unit in weathered driftwood with brass trim, a barred window, the giant brass key on its bracket over the footway. Built by the
    shop recipe (docs/kits/walkin-shop-recipe.md, W33), Marina Tailors' way (the same narrow east-edge front between two buildings): the exterior
    unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across
    ('french', in the shop's dark ironmonger green) at a 60..140, in from the shop's south end so the room's south wall stands clear of it, the
    barred window drawn in to 10..50 for it (three bars); the key on its bracket its own piece after the leaf (signOverDoor); he is taken in in the
    doorway (glass < 0). The Sunset Salute locksmith still comes out of the same door (shopDoorOf reads the kit's door).
-   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between the Marina Office and Tidewater & Co., so its room is the shop's own
+   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between the Veterans Hall and Tidewater & Co., so its room is the shop's own
    front -- a passage in from the door the length of the office's depth -- opening at its back into the locksmith's room proper, which runs north
-   behind the Marina Office's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
+   behind the Veterans Hall's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
    room's north-east, a > 458 and b < 582); what it covers is drawn under it while he is inside.
    Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east, b south,
    world units: the front (east) wall a 900; the door b 630..734 in it; the window b 582..617 (the passage's part of it) */
 const CL_IN = { name: 'Cove Locksmith Interior', x0: 1980000, y0: 400000, WALL: 30/1.3, H: 300, LH: 66,
   DOOR: [60, 140], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [10, 50], WZ: [24, 100] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
 CL_IN.A1 = 168 - CL_IN.WALL; CL_IN.A0 = CL_IN.A1 - 740/1.3; CL_IN.BACK = -CL_IN.WALL - 900/1.3;
-CL_IN.NB = -340 - CL_IN.WALL;                                                 // (the notch's edge: the Marina Office's back wall, lab b -340, less the room's wall)
+CL_IN.NB = -340 - CL_IN.WALL;                                                 // (the notch's edge: the Veterans Hall's back wall, lab b -340, less the room's wall)
 CL_IN.ra = la => (la - CL_IN.A0)*1.3;                                         // a lab a (along the frontage) as the room's b
 const CL_PLAN = walkinDefine({ name: CL_IN.name, from: 'Cove Locksmith', x0: CL_IN.x0, y0: CL_IN.y0,
   lab: [CL_IN.A0, CL_IN.A1, CL_IN.BACK, -CL_IN.WALL], notch: [CL_IN.A0 - 200, CL_IN.WALL, CL_IN.NB, 100], body: [[0, 168, -276, 0]],
   door: { a: (CL_IN.DOOR[0] + CL_IN.DOOR[1])/2, b: 0, half: (CL_IN.DOOR[1] - CL_IN.DOOR[0])/2*1.3 }, H: CL_IN.H, LH: CL_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
   night: P => walkinNightBoxesL(P.W, P.D, P.H, CL_IN.LH, P.door, P.notch),
-  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past the Marina Office or south past Tidewater & Co.) */
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past the Veterans Hall or south past Tidewater & Co.) */
   street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
   /* (seen through, W11: the open doorway) */
   openings: [{ lab: [[CL_IN.DOOR[0], 0], [CL_IN.DOOR[1], 0]], z: [0, CL_IN.DZ] }] });
-/* (W31: what it covers -- the block's open middle behind the Marina Office -- and what stands over it on screen: the Marina Office east of its
+/* (W31: what it covers -- the block's open middle behind the Veterans Hall -- and what stands over it on screen: the Veterans Hall east of its
    north part, Tidewater & Co. south of it) */
-POCKETS[POCKETS.length - 1].ghosts = ['Marina Office', 'Tidewater & Co.', 'Charge depot'];
+POCKETS[POCKETS.length - 1].ghosts = ['Veterans Hall', 'Tidewater & Co.', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE NOVAKS, WHO KEEP IT: their own looks, set by hand (lookFn) -- an ironmonger's greys and a leather apron. Marek, the locksmith, who keeps the
    keys, the counter and the key machine (a grey crop and a grey moustache, the grey work shirt under the leather apron and the boots he wears out
@@ -61077,7 +61078,9 @@ const SHOP_GW = {
   food: ['coffee', 'bakery', 'tacos', 'pizza', 'juice', 'icecream', 'deli', 'noodles', 'diner', 'sweets', 'tea', 'cantina', 'fish', 'butcher', 'grocer'],
   repair: /bike|garage|hardware|motors|repair|ironworks|tyre|scooter/i
 };
-function shopGwAll(){ return tpCollect.shops || (tpCollect.shops = {}); }
+function shopGwAll(){ const A = tpCollect.shops || (tpCollect.shops = {});
+  if(A['Marina Office']){ if(!A['Veterans Hall']) A['Veterans Hall'] = A['Marina Office']; delete A['Marina Office']; }   // (renamed 2026-12-23: its trust kept)
+  return A; }
 function shopGwOf(name){ return name ? (shopGwAll()[name] || null) : null; }
 function shopGwRec(name){ const A = shopGwAll(); return A[name] || (A[name] = { p: 0, ban: null }); }
 function shopGwPts(name){ const r = shopGwOf(name); return r ? r.p : 0; }
@@ -61683,14 +61686,14 @@ const MISSIONS = {
                    back: 'Back to Ollie outside Tidewater & Co.', thanks: 'Ollie' })[RL.stage] || 'Ollie, outside Tidewater & Co.',
     start: () => { const s = scn(), K = s && rlKidSpot(s); return K && { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' }; } },
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
-  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Marina Office', 'Cove Locksmith', 'Tidewater & Co.'],
-    steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Marina Office", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
+  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Veterans Hall', 'Cove Locksmith', 'Tidewater & Co.'],
+    steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Veterans Hall", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
     reward: { cents: 4000, payId: 'salute', item: 'coin', trophy: 'sunset-salute' },   // (the shuttle and sweeper wait for a later season: SEASON ONE)
     busy: () => SS.stage !== 'idle',
     item: () => ['lock', 'lockMeet', 'engrave'].includes(SS.stage) ? { id: 'roll', name: '1952 roll', tip: 'crewReturns' }
               : SS.stage === 'store' || SS.stage === 'storeMeet' ? { id: 'plate', name: 'roll and brass plate', tip: 'crewReturns' }
               : SS.stage === 'back' || SS.stage === 'home' ? { id: 'wreath', name: 'roll, plate and wreath', tip: 'crewReturns' } : null,
-    next: () => ({ ask: 'Hear Walt out', office: 'The Marina Office: the 1952 roll', officeMeet: 'The Marina Office has it', lock: 'Cove Locksmith: the brass plate', lockMeet: 'The locksmith',
+    next: () => ({ ask: 'Hear Walt out', office: 'The Veterans Hall: the 1952 roll', officeMeet: 'The Veterans Hall has it', lock: 'Cove Locksmith: the brass plate', lockMeet: 'The locksmith',
                    engrave: 'The locksmith is cutting it', store: "Tidewater & Co.'s flower counter: a wreath", storeMeet: 'The wreath', back: 'Back to Walt at the Veterans Memorial',
                    home: 'Walt', salute: 'The salute', thanks: 'Walt' })[SS.stage] || "Walt, on his bench at the Veterans Memorial (at dusk)",
     start: () => { const B = ssCorner(); return B && { x: B.x, y: B.y, name: 'Veterans Memorial Park' }; } },   // (the GPS to the park's corner, the beacon over the lawn: ssNavTo)
@@ -159251,37 +159254,37 @@ function houseCanopy(fn){
 },
 
 {
-  /* INSIDE THE MARINA OFFICE: THE PUBLIC OFFICE (MOF_IN; the walk-in kit's walls, walkinRoom, its door in the east wall; the room runs back west
+  /* INSIDE THE VETERANS HALL: THE PUBLIC OFFICE (MOF_IN; the walk-in kit's walls, walkinRoom, its door in the east wall; the room runs back west
      past the building's back into the block's open middle). Frame a east, b south, z up, world units. Built by the shop recipe (W33), in zones
      for its size:
        the north wall   THE CHART RACK (a 24..300): a plan chest of wide drawers under a case of cubbies, the bay's charts rolled in them
-                        end-on; a framed chart of the bay over it; THE TIDE BOARD (a 380..560), the day's tides chalked up, the ship's clock
-                        and the barometer over it
+                        end-on; a framed chart of the bay over it; THOSE WHO SERVED (a 376..564), a board of service photographs, a brass star and
+                        the ship's clock over it; THE COLOURS on their stand (a 336)
        the north-east   THE TELESCOPE on its tripod at the north window, looking out over the harbour
        the middle north THE CHART TABLE (a 150..330, b 100..158): a chart of the bay spread on it, parallel rulers; a brass lamp its own piece
        b 181..293       the door's lane, door to west wall, clear
-       the west wall    THE DEED BOXES (b 320..580): the harbour's records in black japanned boxes, numbered, on five shelves; an old photograph
+       the west wall    THE DEED BOXES (b 320..580): the service records in black japanned boxes, numbered, on five shelves; an old photograph
                         of the harbour and a life ring on the wall
        the middle       THE PUBLIC COUNTER (a 160..440, b 350..392, 80), Isla behind it: a brass bell, a rack of rubber stamps, the
-                        mooring ledger open and an inkstand each their own piece on it
+                        crew roll open and an inkstand each their own piece on it
        the south-west   THE OLD ANCHOR on its stone plinth, its brass plate
        the east         a coat stand by the front wall, an oilskin and a sou'wester on it; the open floor south-east (the delivery drop's, 6a)
      Every long fixture a run of pieces (runPiece, W28); what stands on them its own piece. Heights: the counter 80, the chart table 84, the rack
      196, the deed boxes 214 */
-  name:'Marina Office Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  name:'Veterans Hall Interior', xh: 300, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 642, dd: 729,
-  head:'Inside the Marina Office: the harbour\'s public office -- a chart rack, the tide board, a telescope at the window, a chart table, deed boxes of the harbour\'s records, the public counter, an old anchor',
-  tags:['interior','pocket','harbour office','charts','tide board','telescope','deed boxes','counter','anchor'],
-  desc:'The Flats\' harbour office\'s public room: sea-grey walls over a harbour-teal dado under a brass rail, honey pine boards; a chart rack of rolled charts over a plan chest under a framed chart of the bay, the tide board chalked up under a ship\'s clock and a barometer, a brass telescope on its tripod at the north window, the chart table with the bay spread on it, black deed boxes of the harbour\'s records on the west wall, the public counter with its bell, stamps, the mooring ledger and an inkstand, and an old anchor on a stone plinth.',
+  head:'Inside the Veterans Hall: the town\'s veterans hall -- the wall of those who served, their ships\' charts, the colours on their stand, a telescope, a map table, the record boxes, the counter with the crew roll, an old anchor',
+  tags:['interior','pocket','veterans hall','charts','service photographs','flag','telescope','deed boxes','counter','anchor'],
+  desc:'The Flats\' veterans hall: sea-grey walls over a navy dado under a brass rail, honey pine boards; a chart rack of rolled charts over a plan chest under a framed chart of the bay, the wall of service photographs under a ship\'s clock and a brass star, the flag on its stand, a brass telescope on its tripod at the north window, the chart table with the bay spread on it, black boxes of service records on the west wall, the public counter with its bell, stamps, the crew roll and an inkstand, and an old anchor on a stone plinth.',
   draw(p){
     const pl = (typeof MOF_PLAN !== 'undefined' && MOF_PLAN) || null;
     if(pl) pl.view();
     const W = (pl && pl.W) || 642, D = (pl && pl.D) || 729, H = MOF_IN.H, LH = MOF_IN.LH, DZ = MOF_IN.DOORZ;
     const door = (pl && pl.door) || { side: 'e', at: 237, half: 52 };
-    const plas = '#e2e6e0', teal = '#2f5a6b', tealD = '#234656', tealL = '#43758a', navy = '#26355a', brass = '#c9a24a', brassL = '#e0c060', brassD = '#a8862e';
+    const plas = '#e2e6e0', teal = '#2c3f6b', tealD = '#1f2d50', tealL = '#3f558a', navy = '#8a2f34', brass = '#c9a24a', brassL = '#e0c060', brassD = '#a8862e';
     const oak = '#9a7048', oakT = '#b8895a', oakS = '#7e5a38', pine = '#c8a070', pineJ = '#b08a5c', ink = '#1e2024', japan = '#1e2024', japanT = '#2e3236', japanS = '#16181a';
     const chartP = '#ece2c8', chartS = '#d8ccb0', sea = '#cfe0e6', land = '#e6d8b4', stone = '#c8c2b4', stoneS = '#aca596', stoneT = '#d6d0c2';
-    const extW = '#d8d2c0', extT = '#2f5a6b';                                                              // (the building's own walls, outside: W4)
+    const extW = '#d8d2c0', extT = '#26355a';                                                              // (the building's own walls, outside: W4)
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     const discN = (a, b, z, r, c) => { const pts = []; for(let k = 0; k < 20; k++){ const t = k/20*Math.PI*2; pts.push(P(a + Math.cos(t)*r, b, z + Math.sin(t)*r)); } poly(pts, c); };
@@ -159310,12 +159313,20 @@ function houseCanopy(fn){
         F(150, 210, 238, 241, '#8a8478', null, 0, 0.5);
         for(let k = 0; k < 14; k++){ const x = 70 + (k*37) % 190, z = 218 + (k*13) % 26; F(x, x + 3, z, z + 2, '#7a98a8', null, 0, 0.5); }
         discN(246, 0.5, 226, 10, '#f4efe2'); poly([P(246, 0.55, 237), P(248, 0.55, 226), P(246, 0.55, 215), P(244, 0.55, 226)], '#a8322a');
-        /* THE TIDE BOARD: a black board in an oak frame, TIDES across its head, the day's high and low waters chalked under it */
-        F(376, 564, 106, 244, oakS, null, 0, 0.4); F(380, 560, 110, 240, '#22282a', null, 0, 0.45);
-        blockWordIn('TIDES', 420, 520, 214, 234, 0.6, '#f0ece0', null, 4);
-        for(let r = 0; r < 5; r++){ const z = 192 - r*18; F(392, 440, z, z + 3, '#d8d4c8', null, 0, 0.55); F(464, 500, z, z + 3, '#d8d4c8', null, 0, 0.55); F(516, 548, z, z + 3, r % 2 ? '#9ac4d8' : '#d8d4c8', null, 0, 0.55); }
-        /* THE SHIP'S CLOCK and THE BAROMETER over it: brass rims, white faces, their hands */
-        for(const [x, k] of [[440, 0], [500, 1]]){ discN(x, 0.4, 270, 17, brassD); discN(x, 0.45, 270, 14.5, brass); discN(x, 0.5, 270, 12, '#f8f4ea');
+        /* THOSE WHO SERVED: a navy board in an oak frame, its name in brass, three rows of six photographs, each its white mount, the sepia
+           ground, the shoulders, the face, the white cap; one mount empty, for Eddie */
+        F(372, 568, 104, 246, oakS, null, 0, 0.4); F(376, 564, 108, 242, '#1f2a44', null, 0, 0.45);
+        blockWordIn('THEY SERVED', 392, 548, 222, 237, 0.6, brassL, null, 3);
+        for(let r = 0; r < 3; r++) for(let c = 0; c < 6; c++){ const x = 384 + c*29.6, z = 184 - r*36, gone = r === 1 && c === 3;
+          F(x, x + 24, z, z + 32, '#f0ead8', null, 0, 0.55); F(x + 2.5, x + 21.5, z + 5, z + 29.5, gone ? '#d8ccb0' : (r + c) % 2 ? '#b8a684' : '#a8977a', null, 0, 0.6);
+          F(x + 7, x + 17, z + 1.6, z + 3.4, brassD, null, 0, 0.6);
+          if(gone) continue;
+          const m = x + 12, sk = ['#e8b898', '#8a5a3c', '#d8a680', '#c08a62'][(r*5 + c*3) % 4], cl = (r + c*2) % 3 ? '#26355a' : '#f0ece2';
+          F(m - 7.5, m + 7.5, z + 5, z + 13, cl, null, 0, 0.65); F(m - 3.6, m + 3.6, z + 12, z + 21, sk, null, 0, 0.7);
+          F(m - 5, m + 5, z + 20, z + 23.5, (r*2 + c) % 3 ? '#f8f6f0' : '#26355a', null, 0, 0.75); }
+        /* A BRASS STAR and THE SHIP'S CLOCK over it: its brass rim, white face, its hands */
+        { const pts = []; for(let k = 0; k < 10; k++){ const t = Math.PI/2 + k*Math.PI/5, q = k % 2 ? 7 : 17; pts.push(P(500 + Math.cos(t)*q, 0.5, 270 + Math.sin(t)*q)); } poly(pts, brassL); }
+        for(const [x, k] of [[440, 0]]){ discN(x, 0.4, 270, 17, brassD); discN(x, 0.45, 270, 14.5, brass); discN(x, 0.5, 270, 12, '#f8f4ea');
           for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; discN(x + Math.cos(t)*9.5, 0.55, 270 + Math.sin(t)*9.5, 0.9, ink); }
           if(k) poly([P(x - 0.8, 0.6, 270), P(x + 0.8, 0.6, 270), P(x + 7, 0.6, 276), P(x + 6, 0.6, 277)], ink);
           else { poly([P(x - 0.8, 0.6, 270), P(x + 0.8, 0.6, 270), P(x + 0.8, 0.6, 280), P(x - 0.8, 0.6, 280)], ink); poly([P(x, 0.6, 269), P(x, 0.6, 271), P(x + 7, 0.6, 266), P(x + 7, 0.6, 264)], ink); } }
@@ -159329,7 +159340,7 @@ function houseCanopy(fn){
         S(0.55, 76, 244, 176, 180, '#8a7c60'); S(0.55, 150, 154, 176, 236, '#5a4c38'); S(0.55, 180, 183, 176, 226, '#5a4c38');
         poly([P(0.55, 130, 178), P(0.55, 210, 178), P(0.55, 202, 168), P(0.55, 136, 168)], '#5a4c38');
         S(0.4, 120, 200, 112, 122, brass);                                                                  // (its brass label)
-        /* A LIFE RING over the anchor, its red and white quarters, MARINA OFFICE's line round it */
+        /* A LIFE RING over the anchor, its red and white quarters, VETERANS HALL's line round it */
         for(let q = 0; q < 4; q++){ const pts = []; for(let k = 0; k <= 6; k++){ const t = (q + k/6)*Math.PI/2; pts.push(P(0.5, 650 + Math.cos(t)*30, 200 + Math.sin(t)*30)); }
           for(let k = 6; k >= 0; k--){ const t = (q + k/6)*Math.PI/2; pts.push(P(0.5, 650 + Math.cos(t)*17, 200 + Math.sin(t)*17)); }
           poly(pts, q % 2 ? '#f4f0e6' : '#c8382c'); }
@@ -159361,6 +159372,18 @@ function houseCanopy(fn){
         box(A0 - 3, A1 + 3, B0, CB + 3, zT - 6, zT, oakT, oak, oakS);                                    // (the cornice)
       }, { pad: 3, keyStart: true, run: 45 });
     }
+
+    /* ---- THE COLOURS on their stand between the rack and the photographs: the weighted brass foot, the oak staff, the flag hung in folds down it
+       (its canton, the stripes), the brass ball ---- */
+    items.push({ a: 336, b: 24, z: 0, solids: [solid(320, 352, 10, 38, 210, 'flag stand')], draw: () => {
+      cyl(336, 24, 0, 4, 13, brassD, brass); cyl(336, 24, 4, 9, 6, brassD, brass);
+      tube(336, 24, 9, 336, 24, 200, 1.9, oakS);
+      const FW = [0, 5, 10, 15, 20, 25], fz = k => 190 - k*5;                                              // (the folds, west to east, each hung a little lower)
+      FW.forEach((x, k) => { if(k > 4) return; const z1 = fz(k), z0 = 84 + k*3, a0 = 337 + x*0.72, a1 = a0 + 3.8, d = k % 2 ? 0.86 : 1;
+        for(let i = 0; i < 9; i++){ const u0 = z0 + (z1 - z0)*i/9, u1 = z0 + (z1 - z0)*(i + 1)/9; F(a0, a1, u0, u1, shade(i % 2 ? '#f4f0e8' : '#b8322a', d), null, 0, 26 + (k % 2)*1.4); }
+        if(k < 4){ F(a0, a1, z0 + (z1 - z0)*0.62, z1, shade('#26355a', d), null, 0, 26.2 + (k % 2)*1.4);
+          for(const u of [0.7, 0.8, 0.9]) F(a0 + 1.2, a0 + 2.6, z0 + (z1 - z0)*u, z0 + (z1 - z0)*u + 1.8, '#f4f0e8', null, 0, 26.4 + (k % 2)*1.4); } });
+      ball(336, 24, 203, 4, brass, brassL); } });
 
     /* ---- THE TELESCOPE on its tripod at the north window, looking out east-north-east over the harbour. Back to front: the two far legs, the
        head, the barrel (the eyepiece, the brass tube, its dew shield), the near leg last ---- */
@@ -159418,18 +159441,18 @@ function houseCanopy(fn){
       }, { alongB: true, keyStart: true, run: 45 });
     }
 
-    /* ---- THE PUBLIC COUNTER (80): harbour-teal fielded panels to the room, a brass plate MOORINGS, an oak top; in runs of 40 keyed down its
+    /* ---- THE PUBLIC COUNTER (80): harbour-teal fielded panels to the room, a brass plate RECORDS, an oak top; in runs of 40 keyed down its
        middle; what stands on it its own piece ---- */
     { const A0 = 160, A1 = 440, B0 = 350, B1 = 392, zT = 80;
       runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'public counter')], () => {
         box(A0, A1, B0, B1, 0, zT - 4, tealL, teal, tealD);
         F(A0, A1, 0, 6, tealD, null, 0, B1 + 0.2);
         for(let k = 0; k < 6; k++){ const d0 = A0 + 8 + k*(A1 - A0 - 16)/6, d1 = d0 + (A1 - A0 - 16)/6 - 8; F(d0, d1, 12, 60, tealD, null, 0, B1 + 0.3); F(d0 + 3, d1 - 3, 15, 57, tealL, null, 0, B1 + 0.4); }
-        F((A0 + A1)/2 - 40, (A0 + A1)/2 + 40, 34, 48, brassD, null, 0, B1 + 0.5); blockWordIn('MOORINGS', (A0 + A1)/2 - 36, (A0 + A1)/2 + 36, 36, 46, B1 + 0.6, '#2a2418', null, 4);
+        F((A0 + A1)/2 - 40, (A0 + A1)/2 + 40, 34, 48, brassD, null, 0, B1 + 0.5); blockWordIn('RECORDS', (A0 + A1)/2 - 36, (A0 + A1)/2 + 36, 36, 46, B1 + 0.6, '#2a2418', null, 4);
         box(A0 - 3, A1 + 3, B0 - 3, B1 + 3, zT - 4, zT, oakT, oak, oakS);
       }, { pad: 5, run: 40, extra: { b: (B0 + B1)/2 } });
       const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 40, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
-      /* the mooring ledger open, its two pages ruled, a ribbon */
+      /* the crew roll open, its two pages ruled, a ribbon */
       on(300, [276, 324, 358, 386, 86], () => { box(276, 324, 360, 384, zT, zT + 3, '#5a2a22', '#4a2018', '#3a180e');
         T(278, 299, 361, 383, zT + 3.2, '#f4eedc'); T(301, 322, 361, 383, zT + 3.2, '#f0e8d4'); T(299, 301, 361, 383, zT + 3.3, '#d8ccb0');
         for(let y = 364; y < 382; y += 3){ T(280, 297, y, y + 0.6, zT + 3.4, '#9aa8b8'); T(303, 320, y, y + 0.6, zT + 3.4, '#9aa8b8'); }
@@ -159489,7 +159512,7 @@ function houseCanopy(fn){
 
 {
   /* INSIDE COVE LOCKSMITH (CL_IN; the walk-in kit's walls, walkinRoom, an L -- W27: its door in the east wall at the end of the passage in from the
-     shop's front, the locksmith's room proper west of it running north behind the Marina Office's back; the notch, a > 458 and b < 582, is the
+     shop's front, the locksmith's room proper west of it running north behind the Veterans Hall's back; the notch, a > 458 and b < 582, is the
      office. The front faces east, to the camera; what it covers is taken off while he is inside -- pk.displace). Frame a east, b south, z up,
      world units. Built by the shop recipe (W33), Marina Tailors' L, in zones for its size:
        the passage      (a 458..900, b 582..740) the door's lane in from the street: a runner to the room, nothing standing in it
@@ -159509,7 +159532,7 @@ function houseCanopy(fn){
   ww: 900, dd: 740,
   head:'Inside Cove Locksmith: a wall of key blanks, the key bench with its cutter and engraver, a show door hung with locks, an old safe, safes for sale, a lock bench',
   tags:['interior','pocket','locksmith','key wall','key blanks','key cutter','engraver','show door','safe','safes','lock bench','counter'],
-  desc:'The Flats\' locksmith, inside: a passage from the door opening into the locksmith\'s room behind the Marina Office -- slate and stone tiles under a red runner, stone walls over an ironmonger-green dado under a brass rail; a wall of key blanks on their hooks over a cabinet of blank drawers; a show door in its frame hung with a lever lock, a deadbolt, a chain and a spy hole; an old maroon safe with gold lines under a board of antique keys; the key bench with the key cutter, a code machine and an engraver under a shelf of blank boxes; the counter with a spinner of key rings, a bell, a tray of keys and the till; three safes for sale on a plinth; a lock bench with a lock in the vice, a tray of pins and an angled lamp.',
+  desc:'The Flats\' locksmith, inside: a passage from the door opening into the locksmith\'s room behind the Veterans Hall -- slate and stone tiles under a red runner, stone walls over an ironmonger-green dado under a brass rail; a wall of key blanks on their hooks over a cabinet of blank drawers; a show door in its frame hung with a lever lock, a deadbolt, a chain and a spy hole; an old maroon safe with gold lines under a board of antique keys; the key bench with the key cutter, a code machine and an engraver under a shelf of blank boxes; the counter with a spinner of key rings, a bell, a tray of keys and the till; three safes for sale on a plinth; a lock bench with a lock in the vice, a tray of pins and an angled lamp.',
   draw(p){
     const pl = (typeof CL_PLAN !== 'undefined' && CL_PLAN) || null;
     if(pl) pl.view();
@@ -187912,7 +187935,7 @@ marinaParkingInteriorEntry(),
   }
 },
 {
-  name:'Marina Office', xh: 568, base:'Harbour office', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
+  name:'Veterans Hall', xh: 568, base:'Veterans hall', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
   see: true,   // (a walk-in: its doorway and its three ground-floor windows show the public office, MOF_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the office only once he is in it (MOF_IN's glass < 0, W32) */
   vol: { foot: volRect(0, T2*6.6, -340, 0), h: 568,
@@ -187921,12 +187944,12 @@ marinaParkingInteriorEntry(),
                   { name: 'cupola', poly: volRect(T2*3.3 - 50, T2*3.3 + 50, -160, -60), h: 568, see: true }],
          opens: [{ name: 'doorway', poly: volRect(165.12, 245.12, -90, 2), walk: true }] },
   wTodo:'three packing slots -- the Fire station tier; the packer emits no wide slot yet',
-  head:'Three slots of window and door, cupola lookout over, nothing on the footway',
-  tags:['3 slots','glazed cupola','weathervane','harbour board','nothing on the footway'],
-  desc:'A harbour office on three slots: window, door and two more windows under nine bays of office glazing, with a glazed cupola lookout and a weathervane over.',
+  head:'The town\'s veterans hall: three slots of window and door in navy, its name over the south windows, a cupola lookout over',
+  tags:['3 slots','glazed cupola','weathervane','veterans hall','nothing on the footway'],
+  desc:'The veterans hall (the Marina Office till 2026-12-23: Sir, "This isn\'t a marina office this should be something else") on three slots: window, door and two more windows under nine bays of office glazing, with a glazed cupola lookout and a weathervane over.',
   draw(p){
     /* ============ THE FLATS PASS (2026-09-17) ============
-       Marina Office. Already harbour colours; a lighter roof to
+       Veterans Hall. Already harbour colours; a lighter roof to
        sit with the hood.
        Geometry untouched: every edit is a colour. */
     /* ============ THE STAIR HUNG OFF THE FOOTWAY ============
@@ -187965,7 +187988,7 @@ marinaParkingInteriorEntry(),
        noticeboard 11.82 inside. Plus side windows at b +2 with their
        glass proud of their own wall, the fTodo's three bands past the
        return, and zTodo 1.63. 160 + 2 x 130 = 420. */
-    const wall = '#d8d2c0', trim = '#2f5a6b', H = 420;
+    const wall = '#d8d2c0', trim = '#26355a', H = 420;
     const WW = T2*6.6, DD = 340, glassT = 'rgba(106,138,152,.88)';
     const DMID = 205.12, WIN = [14, 150], ST = [250, 560];
 
@@ -188006,7 +188029,9 @@ marinaParkingInteriorEntry(),
        sign behind a staircase. */
     for(const [u0,u1] of [[6, DMID-42], [DMID+42, WW-6]])
       slab(u0, u1, 124, 140, 5, -1, trim, null, shade(trim,1.3));
-    for(let k=0;k<5;k++) F(26+k*26, 44+k*26, 128, 137, shade(wall,1.2), null, 0, 5.5);
+    /* three brass stars over the north window (its name is over the south ones, on its own board after them) */
+    const star = (sa, sz, rr, bb) => { const pts = []; for(let k = 0; k < 10; k++){ const t = Math.PI/2 + k*Math.PI/5, q = k % 2 ? rr*0.42 : rr; pts.push(P(sa + Math.cos(t)*q, bb || 5.6, sz + Math.sin(t)*q/ZSCALE)); } poly(pts, '#e0c060'); };
+    for(const x of [50, 82, 114]) star(x, 132, 7);
     /* the harbour board stood in front of the south window's north end, drawn here before the window -- whose glass paints over it, so it was
        never seen. As a walk-in (wi-marina-office) the window is a hole onto the room, which would leave a sliver of it at the window's edge:
        left off, so the street sees the shop exactly as before */
@@ -188032,6 +188057,13 @@ marinaParkingInteriorEntry(),
         F(x0+(x1-x0)*k/4-2, x0+(x1-x0)*k/4+2, 32, 128, shade(wall,1.08), null,0,1);
       slab(x0-5, x1+5, 128, 136, 4, -1, shade(wall,1.02));
     }
+
+    /* ITS NAME, after the windows it stands over: a navy board on the wall between their heads and the offices' sills, brass-edged */
+    slab(262, 592, 142, 172, 7, 0, trim, null, shade(trim, 1.3));
+    F(266, 588, 144, 145.6, '#c9a24a', null, 0, 7.3); F(266, 588, 168.4, 170, '#c9a24a', null, 0, 7.3);
+    { const rev = P(1, 0, 0).x < P(0, 0, 0).x, m0 = MIRROR; if(rev) MIRROR = m0 ? 0 : 854;                       // (read left to right whichever way the shop is laid, as the ballroom's)
+      try { blockWordIn('VETERANS HALL', 296, 558, 147, 167, 7.2, '#e0c060', null); } finally { MIRROR = m0; } }
+    star(281, 157, 9, 7.6); star(573, 157, 9, 7.6);
 
     if(state.roof){
       /* THE PLANT GOES FIRST. It sits at b -300..-240, further out than
@@ -188061,7 +188093,7 @@ marinaParkingInteriorEntry(),
   back(p){
     /* REAR ELEVATION (2026-09-17): what the camera sees when this shop
        stands on an away edge. See THE REAR KIT in shopfront-kit.js. */
-    const wall = '#d8d2c0', trim = '#2f5a6b', H = 420;
+    const wall = '#d8d2c0', trim = '#26355a', H = 420;
     const WW = T2*6.6, DD = 340, glassT = 'rgba(106,138,152,.88)';
     slab(0, WW, H, H+12, -14, -1, trim);                 // the front parapet, from the roof side
     rearBody(wall, trim, H, WW, DD, '#9aa6a8');
@@ -216983,7 +217015,7 @@ CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; 
    on the story's own clock, not the sky). Walt's best friend's name, Eddie Navarro, was left off when the wall was recut.
      ask       Tipsey stops on the bay by Walt's bench; Walt gets up off it (the seated pose easing to standing), steps
                round its end and tells him face to face (Accept / Not now); he sits back down
-     office    the Marina Office (4,7, the harbour's records): its clerk out of the door to a post on the pavement, the
+     office    the Veterans Hall (4,7, the harbour's records): its clerk out of the door to a post on the pavement, the
                1952 roll in hand
      lock      Cove Locksmith next door: the locksmith reads the name, goes back in to cut it (SS_RUN.engraveMs, the
                engraver heard), and comes out again with the brass plate
@@ -217005,7 +217037,7 @@ const SS_RUN = {
   vis: [[0x7a21, 0x7a22], [0x7a23, 0x7a24]],
   band: [{ o: [-30, 70], hold: 'trumpet', seed: 0x7a31 }, { o: [40, 30], hold: 'trombone', seed: 0x7a32 }, { o: [90, -30], hold: 'clarinet', seed: 0x7a33 }, { o: [70, 100], hold: 'snare', seed: 0x7a34 }],
   pals: [{ seed: 0x7a51, at: [-320, 260] }, { seed: 0x7a52, at: [-250, 190] }, { seed: 0x7a53, at: [-180, 120] }],   // (a row across the eye: x + y the same)
-  shops: { office: 'Marina Office', lock: 'Cove Locksmith', store: 'Tidewater & Co.' },
+  shops: { office: 'Veterans Hall', lock: 'Cove Locksmith', store: 'Tidewater & Co.' },
   wallSpot: [-262, -386, -2.16],                     // where Walt stands to set the plate (facing the wall)
   bugSpot: [-540, 540],                              // the bugler's place on the deck, by the steps
   engraveMs: 7000, riseMs: 900,
@@ -217324,7 +217356,7 @@ function ssAccept(){
   ssShopStep(scene, 'office');
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-/* THE THREE SHOPS, INSIDE (SHOP_STEP): the Marina Office's records clerk with the roll; Cove Locksmith's keeper, who cuts the plate while he
+/* THE THREE SHOPS, INSIDE (SHOP_STEP): the Veterans Hall's records clerk with the roll; Cove Locksmith's keeper, who cuts the plate while he
    waits on the mat (here: he is already on it the second time); Tidewater & Co.'s florist with the wreath */
 function ssShopStep(scene, k, here){
   const shop = SS_RUN.shops[k];
@@ -217436,9 +217468,9 @@ function ssTick(scene, ow){
     case 'ask':
       ow.vel = 0;
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "I'll get it, Walt.", ok: ssAccept, no: { btn: "Not now", ok: ssDecline }, at: ssWaltAt,
-        say: "Evening, son. Every name on this wall, I knew the face that went with it. But when they recut the wall last spring, they left one off: Eddie Navarro, my best friend. We shipped out of Pelican Harbor together in '52, and Eddie never came home. The Marina Office still keeps the old 1952 roll. Cove Locksmith next door could cut his name in brass, and Tidewater & Co. does a little wreath. Bring them by sundown, and we'll give Eddie his salute." }));
+        say: "Evening, son. Every name on this wall, I knew the face that went with it. But when they recut the wall last spring, they left one off: Eddie Navarro, my best friend. We shipped out of Pelican Harbor together in '52, and Eddie never came home. The Veterans Hall keeps the old 1952 roll. Cove Locksmith next door could cut his name in brass, and Tidewater & Co. does a little wreath. Bring them by sundown, and we'll give Eddie his salute." }));
       return;
-    case 'office': case 'lock': case 'store': return;                // (inside the Marina Office, Cove Locksmith and Tidewater & Co.: SHOP_STEP)
+    case 'office': case 'lock': case 'store': return;                // (inside the Veterans Hall, Cove Locksmith and Tidewater & Co.: SHOP_STEP)
     case 'engrave': {
       ow.vel = 0;
       /* he goes back to his counter; once he is there, the engraver is heard; then over again with the plate */
@@ -220078,7 +220110,7 @@ CITY_PEOPLE.add({ name: 'drop-off customer', where: 'the address door', solid: t
     fn(cpEntry(this, { x: c.x, y: c.y, th: c.th, moving: !!c.moving, kind: 'customer', look: c.look, ref: c }));
   } });
 /* the baker and the florist out of their own shops' doors for a mission (CAKE_RUN, ANNIV) */
-CITY_PEOPLE.add({ name: 'shop door walkers', where: 'the bakery, the florist, Palmline Nursery, Dune Home & Garden, the Marina Office, Cove Locksmith, Tidewater & Co.', solid: true,
+CITY_PEOPLE.add({ name: 'shop door walkers', where: 'the bakery, the florist, Palmline Nursery, Dune Home & Garden, the Veterans Hall, Cove Locksmith, Tidewater & Co.', solid: true,
   each(scene, t, fn){
     for(const w of shopDoorWalkers(t)){
       const p = w.p;
@@ -233860,7 +233892,7 @@ class WorldScene extends Phaser.Scene {
       if(typeof hjwQuietAt === "function" && hjwQuietAt(bx, by)) return;                                // (put away while the Hydrant Jump's run is up)
       let hid = false;
       /* (one in the room he is in is never behind the street's buildings, whose block the room is drawn over: it stood ghosted on the
-         Marina Office's floor -- Sir, 2026-12-23: "This flag is ghosted and should not be") */
+         Veterans Hall's floor -- Sir, 2026-12-23: "This flag is ghosted and should not be") */
       const RV = POCKET_VIEW && this._inside && POCKET_VIEW.pk === this._inside ? POCKET_VIEW : null;
       if(RV){ const a = bx - RV.dx - RV.pk.x0, b = by - RV.dy - RV.pk.y0; if(a > (RV.pk.ax0 || 0) - 20 && b > -20 && a < (RV.pk.ax1 != null ? RV.pk.ax1 : RV.pk.w) + 20 && b < RV.pk.d + 20) noX = true; }
       if(XRAY.propMax > 0 && this._visBlocks && !ex && !noX){
@@ -288488,6 +288520,7 @@ const TP_PLACE_COPY = {
   "Police station": { price:"", hours:[0,24], blurb:"Friendly neighbourhood police station with a helpful front desk, lost property shelf and officers on bicycles.", tip:"Visitors say lost property is well organised and worth checking first.", reviews:["Handed in my lost wallet and it came back the next day. Very grateful.","Officers were friendly and gave my kids stickers. Lovely community feel.","Tipsey stopped at every crossing outside like a model citizen. Officers approved."] },
   "Museum": { price:"$", hours:[10,17], blurb:"Charming maritime museum with ship models, old diving helmets, harbour history and a hands-on room for kids.", tip:"Families say the hands-on room is perfect on a rainy afternoon.", reviews:["The diving helmets and ship models were fascinating. My kids loved the knot-tying table.","Small but full of stories. The volunteers know so much about the harbour.","Spent ages trying to tie a sailor's knot. Ended up with a very firm tangle."] },
   "Ballroom": { price:"$$", hours:[17,24], blurb:"Glittering seafront ballroom with a sprung floor, live band nights and tea dances on Sunday afternoons.", tip:"Dancers say the Sunday tea dance is welcoming for all ages.", reviews:["Went to the tea dance with my nan and we both had an absolutely wonderful time.","The chandeliers and band made us feel like film stars for the evening.","I trod on my partner's toes eleven times. He still smiled throughout."] },
+  "Veterans hall": { price:"", hours:[8,18], blurb:"The hall for everyone who served from this bay: their photographs, their ships' charts and the crew rolls, two blocks from the memorial.", tip:"Ask at the counter to see the crew rolls.", reviews:["Found my grandfather's ship and his name in ten minutes.","Tipsey brought the coffee for our breakfast. We saluted him.","Quiet, well kept, and they remember everybody."] },
   "Harbour office": { price:"", hours:[8,18], blurb:"Whitewashed harbour office handling moorings, tide tables and boat permits, with a lookout window over the quay.", tip:"Sailors say the staff keep helpful tide tables at the front desk.", reviews:["Sorted our mooring permit quickly and gave us great tips for the bay.","Tipsey delivered a parcel to the harbour master, who gave it a friendly pat.","The lookout window is great, though the gulls on the roof are very noisy."] },
   "Almshouses": { price:"", hours:[0,24], blurb:"Pretty row of historic cottages around a tidy garden courtyard, home to a close-knit community of older residents.", tip:"Visitors say residents love a friendly wave and a chat by the gate.", reviews:["Beautiful flower beds out front. The residents clearly take great pride in them.","Tipsey brings groceries here every week and the residents save it a sunny spot.","Such a peaceful place. I stopped to admire the roses and got a history lesson."] },
   "School": { price:"", hours:[8,16], blurb:"Cheerful primary school with colourful murals, a playground by the palms and a garden where pupils grow vegetables.", tip:"Parents say the summer fair is the highlight of the school year.", reviews:["Wonderful teachers and my son loves the vegetable garden. Great community spirit.","The summer fair was so much fun, with cake stalls and a very competitive egg race.","Drop-off traffic is chaotic, but the lollipop lady keeps everyone smiling."] }

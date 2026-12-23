@@ -217,7 +217,7 @@ kept off it (`vmReserved` in `vetTrailOf`'s `put`); live only the three cloths (
 bandstand's). People (`VM_LIFE`, latched while unseen): Walt (91, a Navy veteran of '52) on his bench every day 8-21, the
 caretaker at his post by the flags and over to the flame, two pairs of visitors (W16 looks), the Costa Palma Community Band
 on Friday and Saturday evenings 6-9 (`VM_CONCERT`). SUNSET SALUTE (`sunset-salute`, window `dusk`, 18:30-19:30): Walt gets
-up off his bench to ask; the 1952 roll from the Marina Office, the brass plate cut by Cove Locksmith (he goes in to the
+up off his bench to ask; the 1952 roll from the Veterans Hall, the brass plate cut by Cove Locksmith (he goes in to the
 engraver, 7 s, and comes out with it), a wreath from Tidewater & Co.'s flower counter (all three on block 4,7, their clerks
 out of their doors to camera-facing posts, open late for Walt), the autonomous shuttle bringing his old crew and a bugler
 to the park's south-west corner; back at the bench, Walt sets the plate and the wreath, Taps (`sfxTaps`) from the bandstand
