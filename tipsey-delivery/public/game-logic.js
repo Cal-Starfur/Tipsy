@@ -283764,23 +283764,7 @@ function mtBridgeGround(S, g, onScreen, runs){
       if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;   // (the two banks' stretches are not one; no slope where it is flat)
       const lit = (a.ny*sd) < 0;                                               // (the flank tilted north faces the light)
       S.quadOn(g, [at(a, sd*hw, a.z), at(b, sd*hw, b.z), fPt(b, sd), fPt(a, sd)], lit ? K.moundLt : K.moundDk); }
-    /* THE ABUTMENTS (Sir, 2026-12-23: "they have issues aligning with the river bank"): each earthwork ends AT the bank, on the
-       stream's own line -- a timber crib laid along the bank (the stream's heading there, mtStreamDir), from the deck down to the
-       water, under the deck's end; only the bank whose face looks toward the eye shows it (the other's is turned away) */
-    for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1], wa = mtWet(a.x, a.y), wb = mtWet(b.x, b.y);
-      if(wa === wb) continue;
-      let lo = 0, hi = 1; for(let k = 0; k < 8; k++){ const m = (lo + hi)/2, x = a.x + (b.x - a.x)*m, y = a.y + (b.y - a.y)*m; if(mtWet(x, y) === wa) lo = m; else hi = m; }
-      const m = (lo + hi)/2, Bx = a.x + (b.x - a.x)*m, By = a.y + (b.y - a.y)*m, e = wa ? b : a;
-      const ox = (wa ? a.x - b.x : b.x - a.x), oy = (wa ? a.y - b.y : b.y - a.y);             // (from the land out over the water)
-      if(ox + oy <= 0) continue;                                                             // (its face turned from the eye)
-      const D = mtStreamDir(Bx, By), lx = (b.x - a.x), ly = (b.y - a.y), ll = Math.hypot(lx, ly) || 1, sn = Math.abs((lx*D.y - ly*D.x)/ll);
-      const L = Math.min(hw*1.9, (hw + 14)/Math.max(0.35, sn)), zt = e.z, zb = (e.z0 ?? e.z) - HILL_STREAM.depth;
-      const P = (u, z) => S.W(Bx + D.x*u, By + D.y*u, z);
-      S.quadOn(g, [P(-L, zt), P(L, zt), P(L, zb), P(-L, zb)], K.rail);
-      g.lineStyle(Math.max(1, 1.1*S.K), K.railDk, 0.8);
-      for(let z = zt - 12; z > zb + 4; z -= 13){ const p0 = P(-L, z), p1 = P(L, z); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }   // (its timbers, laid along)
-      for(const u of [-L, 0, L]){ const p0 = P(u, zt), p1 = P(u, zb); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }               // (its posts)
-    }
+    /* (no timber under the deck's ends: Sir, 2026-12-23 "i dont like seeing the wood under it" -- the earthwork and the stream's own bank meet it) */
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
       if(!(a.deck && b.deck)) continue;   // (the deck's planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
