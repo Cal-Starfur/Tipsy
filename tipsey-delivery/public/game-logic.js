@@ -21484,7 +21484,7 @@ function shopStepSide(pk, ta, tb, sd, gap){
   return [a, b];
 }
 /* a step's mat set by hand, room coords: before the clerk's counter (Sir, 2026-12-23, circling it: "The trigger should be here in front of the clerk") */
-const SHOP_STEP_AT = { 'Marina Office Interior': [405, 520] };
+const SHOP_STEP_AT = { 'Marina Office Interior': [405, 458] };   // ("We can put him even closer to the desk")
 function shopStepSpot(pk, offer){
   const key = offer ? '_stepAsk' : '_stepSpot';
   if(pk[key] !== undefined) return pk[key];
