@@ -16,6 +16,11 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
 ## H1. The exterior keeps its face; its yard carries the family's signature pieces -- the yard lives OUTSIDE only
 - **The yard lives outside only** (Sir, 2026-12-23): no room has a yard in it. The yard kit's pieces are the family's yard, on the street; they keep
   the way open from the house's side and back doors to the garage's (he walks it).
+- **Rolling a house over to HOUSE APART, in this order** (Sir, 2026-12-23: the interior yard art is never just deleted):
+  1. Every yard piece in the room goes into the street yard kit first -- its kind in `HOUSE_YARD_KIND` / `yardKitPiece` if new, its line in
+     `HOUSE_YARD` -- as close to the room's arrangement as the real lot allows (Mensah, Weiss and Moreau are done this way). Screenshot it outside.
+  2. Only once it stands outside, the room's yard comes out (H2), the house and garage made rooms apart (H5), their doors mapped (H5), the way
+     between them the street's (H6).
 - The house's street face, roof, colours and kit props stay as the house kit draws them (shop recipe 1). Its lot may carry the family's
   yard (Sir, 2026-12-22, the house yard kit, replacing "the exterior never changes"; 2026-12-23, "let's make it as close as we can"): as
   many of the pieces its own room's yard has as the lot holds, taken from the yard kit (`HOUSE_YARD`, one table line a household,
@@ -24,14 +29,21 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   a mat or stepping stones, all in the ground pass (never a grass plate: NO HOUSE LAWNS). **The room's layout is never copied outside at
   its size** -- the room is bigger than the lot (H2) and its yard stands over the neighbours' lots -- but its ARRANGEMENT is kept: each
   piece on the same side of the house, garage and its neighbours as the room has it, closed up to fit the lot. `houseYardAudit(scene)` lists a
-  piece that clashes with its kit. Its own entry (a clone of its house
+  piece that clashes with its kit. (A room apart has no yard to copy: its family's yard is chosen for the lot alone, Mensah's the exemplar.) Its own entry (a clone of its house
   kit entry, `see: true`, its doorway a `HOLE` with `vol.opens`) so the room hides this one house and no other of its kind.
-- Its garage is its own entry too (`hides` lists both), so the room can hide it.
+- Its garage is its own entry too, so a room can hide it: a room apart hides its own building only (the house room the house, the garage room the
+  garage); an old-model room `hides` both.
 
 ## H2. Bigger inside -- each room on its own building, never a yard (W31)
 - The house's room keeps its size: it runs back into the block (and sideways along the lot where it must), never toward the street, never onto the
   pavement; its front wall and front door are the street's (H3, H4). The garage's room the same from its own building: its big door on the street's line.
 - **No yard inside.** A room is the inside of its building; what it covers of the lot and the neighbours is drawn under it, faint (`ghosts`), as W31.
+- **No yard past the walls.** While he is in a room apart no house's yard is drawn round it -- not its earth, mat or stones (`houseYardGround`, the
+  ground cache keyed for it) nor its pieces (`houseYardQueue`): `houseYardHidden`. Round the room only the plain dimmed world (Sir, 2026-12-23, "I don't
+  love the way this looks": the Mensahs' yard read as a smudge past the east wall). From the street the yard is as ever.
+- **In, view 1** (Sir, 2026-12-23: "Don't lock it just jump to it for all houses"): going into any house's room or its garage's the view jumps to 1;
+  inside he may change it (1 and 2, as any displacing room); out again the view he had before he went in comes back, whatever he chose inside
+  (`roomDimDraw`, `_zoomHouse`). Shops and other rooms as before (3 steps to 2).
 - **Each door maps to its street door** (H5): one inside may stand far from its street door (the room is bigger) -- out of it he is at the street door.
 - Past the screen is fine: at view 2 the camera fits it (`roomFitK`; `roomCover` stops at 1200 deep) and follows him.
 - Resizing an existing room: move what is in it with the frame -- `roomMove(items, region, oa, ob)` (AOFF/BOFF on its draw, its `a`, `b`, `solids`,
@@ -142,7 +154,8 @@ it shows them apart** -- as S7 says for an attached garage.
   without one is a page error at boot (`WALKIN_NAMES`).
 
 ## H12. The checks, every time
-- HOUSE APART: print each room door's `world()` beside the street's door; walk in the front, out a side door into the yard, in at the garage's
+- HOUSE APART: every yard piece the room had stands in the street yard first (H1's order, a screenshot); no yard ground or piece past the walls from inside (screenshot at each door at view 2); in from views 2 and 3 is view 1, out puts the
+  view back; print each room door's `world()` beside the street's door; walk in the front, out a side door into the yard, in at the garage's
   side door, out its big door (an MP4), and the back door both ways; screenshots inside each room and at each street door (a new one shut, him
   beside it); `room_people.js` for both rooms; `housePickCheck()` empty.
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).

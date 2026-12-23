@@ -131,9 +131,14 @@
   and run its checks -- in particular, while he is inside no one from outside (passers-by, another walk-in's staff walking to work) may be
   drawn over the room, and nothing in it paints over its own people.
 - Every house walk-in is built by `docs/kits/walkin-house-recipe.md` (H1-H12; Sir, 2026-11-28): bigger than a shop's, to its block's edge
-  and never onto the pavement; its garage a building of its own beside the house with the yard open between (the garage wing kit:
-  `houseWingFloor`, `houseWingItems`, `houseWingWR`, `houseWingDim`), a hall of half walls between their side doors, the big door a half door
-  from inside (`rollDoorHalf`), nothing tall on the near side. The Tweakers' house is the exemplar; the shop recipe's rules hold where it is silent.
+  and never onto the pavement. HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"): the room is
+  the inside only, no yard (the yard is the street's, the yard kit); the house and its garage are rooms apart, each kept big (W31), no hall between;
+  every door maps to its street door (`apart`, `houseApartDoor`) and out of it he is outside at it; side doors face each other where the hall was
+  (solid, no glass); from inside nothing of the yard shows past the walls (`houseYardHidden`); going in jumps the view to 1 (not a lock) and his
+  view comes back on the way out (`_zoomHouse`); the big door a half door from inside (`rollDoorHalf`), nothing tall on the near side; a home
+  attached on the street stays one room, the wall shared. Rebuilding a house: its room's yard art is never just deleted -- first every piece
+  goes into the street yard kit (`HOUSE_YARD`, `yardKitPiece`), as close as the lot allows (as Mensah, Weiss, Moreau), then the room's yard goes. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
+  garage-wing text in the recipe. The shop recipe's rules hold where it is silent.
   A Sierra Vista home also follows the recipe's S1-S10 (Sir, 2026-12-11): up on its shelf, the room covering the hill, the garage full depth
   with nothing on its car, never the drive's car, attached where the street shows it attached, two storeys (a stair up, no bedrooms
   downstairs). The Bouchard House is its exemplar.

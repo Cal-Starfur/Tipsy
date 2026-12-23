@@ -1,7 +1,9 @@
 # The house walk-in builder brief (one sub-agent per house; Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them")
 
 Every placed house in the city (HOUSE_SITES: Maritime, Ferris Taylor, Lanai Row, Las Palmas, Sunset Terrace) gets a walk-in by
-`docs/kits/walkin-house-recipe.md`, the Tweakers' house its exemplar. The queue items are the `wih-*` nodes in `build_queue.json`
+`docs/kits/walkin-house-recipe.md`. **The model changed (Sir, 2026-12-23, HOUSE APART): the house and its garage are rooms apart, no yard or hall inside,
+every door mapped to its street door -- Mensah House is the exemplar (recipe H2, H5, H6); the garage wing, the yard in the room and the hall of half
+walls below are the OLD model, kept for rooms not yet rebuilt.** (Old model: the Tweakers' house its exemplar.) The queue items are the `wih-*` nodes in `build_queue.json`
 (group "House walk-ins"); each carries its `site` (`i,j/edge`), `idx` (which house of that row's list, 0 or 1), `lib` (the house kit
 entry it is), `hood`, and its room's square `x0` (y0 400000), assigned up front so no two agents take one square.
 
@@ -41,7 +43,7 @@ house only adds a line to, so agents working side by side never touch the same c
 ## 3. Build your house
 - The street face never changes (H1). Its own LIB entries from the table (house and garage), `see: true`, the doorway a hole, `vol.opens`.
 - The room to its block's edge, never onto the pavement (H2), back into the block and along it; `displace: true`, `ghosts` every house and
-  garage it covers (a neighbour in its row included). The garage a building of its own on the side its street garage stands, the yard open
+  garage it covers (a neighbour in its row included). (OLD MODEL -- new builds go by HOUSE APART, recipe H5:) The garage a building of its own on the side its street garage stands, the yard open
   between and behind, the hall of half walls, the big door a half door (H5-H8); mirror the Tweakers' layout when the garage is on the east.
 - NEVER THE HOUSE BEHIND THE GARAGE (H5; Okafor and Cho got it wrong, Reyes and Romero are right): the house's room is one strip
   beside the garage's strip, both running from the front to the back of the room; the line between them runs straight front to back, the

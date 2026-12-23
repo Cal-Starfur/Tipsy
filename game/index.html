@@ -213744,8 +213744,13 @@ function houseYardSpots(scene){
   return list;
 }
 /* the yard's ground in the ground pass (flat, cached with it): worn dirt in patches (seeded off the house), the cricket mat with its creases, stepping stones */
+/* (HOUSE APART -- houseYardHidden: Sir, 2026-12-23, "I don't love the way this looks": from inside the Mensahs' house the street's yard showed
+   outside the room's east wall, its earth a murky patch on the dimmed grass and its pieces faint in it, a smudge. A room apart has no yard, so while
+   he is in one no house's yard is drawn -- its ground (houseYardGround: the ground cache keys it, groundCacheFrame) nor its pieces (houseYardQueue);
+   round the room only the plain dimmed world, as round any walk-in. From the street, all as before) */
+function houseYardHidden(scene){ const p = scene && scene._inside; return !!(p && (p.houseApart || p.houseOf)); }
 function houseYardGround(scene, g){
-  const grid = scene && scene.route && scene.route.grid; if(!grid) return;
+  const grid = scene && scene.route && scene.route.grid; if(!grid || houseYardHidden(scene)) return;
   const span = (scene.vpW() + scene.vpH())/scene.K + 1500;
   for(const L of HOUSE_YARD) for(const gar of [0, 1]){
     const lot = houseYardLot(grid, L.house, !!gar), GL = gar ? L.gground : L.ground; if(!lot || !GL) continue;
@@ -213770,7 +213775,7 @@ function houseYardGround(scene, g){
    the world queue -- a piece sorts by its own key, or across his when he stands at it (lmDepth: its footprint measured, before him when he is past
    its east or south side, after him behind it), so a piece as long as the quarter pipe never paints over him in front of its far end */
 function houseYardQueue(scene, queuePerson, vqAt){
-  const L = houseYardSpots(scene); if(!L || !L.length) return;
+  const L = houseYardSpots(scene); if(!L || !L.length || houseYardHidden(scene)) return;   // (in a room apart: no yard round it, houseYardHidden)
   for(const S of L){
     if(!scene.visWorldPt(S.x, S.y, 200, (S.K.h || 100) + 80)) continue;
     if(scene._inside && (displacedAt(scene, S.x, S.y, 40) || scene.inFrontOverRoom(S.ext, 0, S.K.h || 100))) continue;   // (nothing from outside under or over the room, W31)
@@ -227522,7 +227527,9 @@ class WorldScene extends Phaser.Scene {
       gc.rObj = r; gc.dObj = this.d;
       gc.rdKey = r.dateStr + "|" + r.grid.cols + "x" + r.grid.rows + "|" + JSON.stringify(r.pal) + "|" + JSON.stringify(this.d);
     }
-    const key = K + "|" + gc.rdKey;
+    /* (in a house room apart the yards are not drawn, houseYardHidden: its own key in the zoom's part, so the street's tiles are kept aside and
+       taken back on the way out, as a zoom change's) */
+    const key = K + (typeof houseYardHidden === 'function' && houseYardHidden(this) ? "h" : "") + "|" + gc.rdKey;
     /* a zoom change keeps the last view's tiles aside (gc.stash) and takes them back on the way out again -- the garage's
        close-up and the street he drives out onto (Play used to repaint the street from nothing: ~4 s of live ground) */
     if(gc.key !== key){
@@ -233261,7 +233268,15 @@ class WorldScene extends Phaser.Scene {
   roomDimDraw(){
     /* (INDOORS, VIEW 2 OR NEARER: Sir, 2026-11-17 -- in a displacing room view 3 steps to 2 for the visit, and back as he leaves, unless he
        changed it himself while inside. EVERY walk-in, the older landmarks' too -- the museum, the mall, the hospital, the tower: Sir, 2026-12-13) */
-    { const _in = !!this._inside;
+    /* (A HOUSE ROOM JUMPS TO VIEW 1: Sir, 2026-12-23, "Don't lock it just jump to it for all houses" -- going into any house's room or its garage's
+       (houseWalkinRoom, or a garage room apart: houseOf) the view jumps to 1; inside he may still change it (zoomCycle); out again, the view he had
+       before he went in is put back, whatever he chose inside: _zoomHouse. Every other room as before) */
+    { const pk = this._inside || null, house = !!(pk && (houseWalkinRoom(pk) || pk.houseOf));
+      if(pk !== this._zoomRoom){
+        if(house && !this._zoomHouse){ this._zoomHouse = zoomDepth; if(zoomDepth !== 1){ zoomDepth = 1; zoomApply(); } }
+        this._zoomRoom = pk; }
+      if(!house && this._zoomHouse){ zoomDepth = this._zoomHouse; this._zoomHouse = 0; zoomApply(); }
+      const _in = !!pk && !house;
       if(_in && zoomDepth === 3){ this._zoomBack = 3; zoomDepth = 2; zoomApply(); }
       else if(!_in && this._zoomBack){ zoomDepth = this._zoomBack; this._zoomBack = 0; zoomApply(); } }
     const L = this.gRoomDim; if(!L) return;
