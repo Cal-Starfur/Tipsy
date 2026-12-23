@@ -218368,7 +218368,32 @@ const VET_CAP = { c:0x1f2a44, dk:0x141c30, top:0x2a375a, badge:0xe8c96a };      
 const SS = { stage: 'idle', walt: null, care: null, office: null, officeWalk: null, lock: null, lockWalk: null, store: null, storeWalk: null,
              engT: 0, engSaid: 0, snooze: null, plate: false, wreath: false, shut: null, pals: null, bug: null, salT: 0, salSaid: 0, said: 0, after: false, tapsT: 0 };
 /* the sky keeps its dusk while the story runs (R4: a started story keeps its time) -- nightLevel reads it */
-function ssDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('sunset-salute')); }
+function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open whatever is saved, once won done for the visit)
+  return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('sunset-salute')); }
+/* A LINK STRAIGHT TO SUNSET SALUTE (Sir, 2026-12-23: "i want to play test it"): ?test=sunset-salute, or #sunset-salute (the artifact
+   preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (SS.test), the memorial's and the three
+   shops' districts open, Tipsey on the plaza just short of the bay by Walt's bench: drive onto it and Walt gets up */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'sunset-salute' || location.hash === '#sunset-salute'; } catch(e){}
+  if(!on) return;
+  SS.test = true; NIGHT_CLOCK.time = 19;
+  const at = () => ssPW(VET_MEMORIAL.bay[0], VET_MEMORIAL.bay[1] + 260);
+  const open = () => { const s = scn(); for(const q of [at()].concat(Object.values(SS_RUN.shops).map(n => shopDoorOf(s, n)))) if(q) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow && q) owStandUpAt(s, q.x, q.y, -Math.PI/2); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const q = at();
+      if(q && SS.stage === 'idle' && Math.hypot(s.ow.px - q.x, s.ow.py - q.y) > 320) owStandUpAt(s, q.x, q.y, -Math.PI/2);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssWreathOn(){ return SS.wreath || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
@@ -218705,6 +218730,7 @@ function ssFinish(){
   SS.stage = 'idle'; SS.after = true;
   NIGHT_HOLD.t = now;                                                        // (the sky eases back to the clock)
   ssNavClear(scene);
+  if(SS.test) SS.testWon = true;
   missionComplete('sunset-salute');
   ssCoinMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
