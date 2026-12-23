@@ -280471,18 +280471,24 @@ function creekClaims(x, y, m){
 function creekClash(x0, x1, y0, y1){ for(const p of miradorCreek().pts) if(p.x > x0 - 300 && p.x < x1 + 300 && p.y > y0 - 300 && p.y < y1 + 300) return true; return false; }
 /* the creek's pieces for the hills' paint (northHillPolys): banks, water, a light down its middle, white where it drops; its fall
    into the river's channel at the end. Only the stretch in [xw, xe] */
+const HILL_STREAM = { depth: 70, slope: 0x857a5c };
 function creekPolys(xw, xe){
   const C = miradorCreek(), pts = C.pts, out = [], P = (p, c, a) => out.push(a != null ? { p, c, a } : { p, c });
   const zAt = (x, y) => flyHillsZ(x, y) + 2, E = (p, d) => [p.x + p.nx*d, p.y + p.ny*d, zAt(p.x + p.nx*d, p.y + p.ny*d)];
+  /* CUT IN (Sir, 2026-12-22: "the water should be cut in like the rest of the river"): the water HILL_STREAM.depth under the ground,
+     the far bank's slope down to it (the face the eye sees), the near bank's lip laid back over the water's edge -- each a pass of
+     its own down the whole creek, so no stretch's water lays over the stretch before's lip */
+  const D = HILL_STREAM.depth, Ew = (p, d) => { const e = E(p, d); e[2] -= D; return e; }, segs = [];
   for(let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1];
     if(Math.max(a.x, b.x) < xw - 400 || Math.min(a.x, b.x) > xe + 400) continue;
-    const ha = a.w/2, hb = b.w/2, steep = Math.abs(zAt(b.x, b.y) - zAt(a.x, a.y))/(Math.hypot(b.x - a.x, b.y - a.y) || 1);
-    P([E(a, -ha - 45), E(b, -hb - 45), E(b, hb + 45), E(a, ha + 45)], 0x6d6650);                        // the wet banks
-    P([E(a, -ha), E(b, -hb), E(b, hb), E(a, ha)], steep > 0.25 ? 0xa9d3e4 : 0x6aa6c4);                // the water (pale where it runs fast)
-    P([E(a, -ha*0.25), E(b, -hb*0.25), E(b, hb*0.15), E(a, ha*0.15)], steep > 0.25 ? 0xe8f4f8 : 0x84bad2, 0.8);   // the light down it / white water
-  }
+    segs.push({ a, b, ha: a.w/2, hb: b.w/2, f: (a.nx + a.ny) < 0 ? 1 : -1, steep: Math.abs(zAt(b.x, b.y) - zAt(a.x, a.y))/(Math.hypot(b.x - a.x, b.y - a.y) || 1) > 0.25 }); }
+  for(const { a, b, ha, hb } of segs) P([E(a, -ha - 45), E(b, -hb - 45), E(b, hb + 45), E(a, ha + 45)], 0x6d6650);                   // the wet banks
+  for(const { a, b, ha, hb, f } of segs) P([E(a, f*(ha + 45)), E(b, f*(hb + 45)), Ew(b, f*hb), Ew(a, f*ha)], HILL_STREAM.slope);     // the far bank down to the water
+  for(const { a, b, ha, hb, steep } of segs) P([Ew(a, -ha), Ew(b, -hb), Ew(b, hb), Ew(a, ha)], steep ? 0xa9d3e4 : 0x6aa6c4);        // the water (pale where it runs fast)
+  for(const { a, b, ha, hb, steep } of segs) P([Ew(a, -ha*0.25), Ew(b, -hb*0.25), Ew(b, hb*0.15), Ew(a, ha*0.15)], steep ? 0xe8f4f8 : 0x84bad2, 0.8);   // the light down it / white water
+  for(const { a, b, ha, hb, f } of segs) P([E(a, -f*ha), E(b, -f*hb), E(b, -f*(hb + 45)), E(a, -f*(ha + 45))], 0x6d6650);            // the near bank's lip
   /* the fall into the river: from the bank's top down its slope to the water */
-  { const e = pts[pts.length - 1], zt = zAt(e.x, e.y), zw = zt - 2 - RIVER.depth, xw2 = C.rvX + C.rvW + 30, h = e.w/2;
+  { const e = pts[pts.length - 1], zt = zAt(e.x, e.y) - HILL_STREAM.depth, zw = zt - 2 - RIVER.depth, xw2 = C.rvX + C.rvW + 30, h = e.w/2;
     if(e.x > xw - 400 && e.x < xe + 400){
       P([[e.x, e.y - h, zt], [e.x, e.y + h, zt], [xw2, e.y + h, zw], [xw2, e.y - h, zw]], 0xa9d3e4);
       P([[e.x, e.y - h*0.6, zt], [e.x, e.y + h*0.5, zt], [xw2, e.y + h*0.5, zw], [xw2, e.y - h*0.6, zw]], 0xe8f4f8, 0.85); } }
@@ -283310,7 +283316,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, brFull: 3, brRamp: 6, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundW: 280, moundEnd: 60, moundLt: 0xb2a487, moundDk: 0x978a70, moundBands: [[0, 0.34, 0.85], [0.34, 0.67, 0.5], [0.67, 1, 0.22]], brFull: 3, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -283359,13 +283365,30 @@ function mtBridgeGround(S, g, onScreen, runs){
     const dk = run.filter(q => q.deck), at = (q, v, z) => S.W(q.x + q.nx*v, q.y + q.ny*v, z);
     if(!onScreen(run.map(q => at(q, 0, q.z)))) continue;
     /* the shadow, away from the light (+y, a touch of -x), on the ground under the deck */
-    for(let i = 0; i < dk.length - 1; i++){ const a = dk[i], b = dk[i + 1], sh = (q, v) => S.W(q.x + q.nx*v - 14, q.y + q.ny*v + 52, q.z0 + 0.5);
+    for(let i = 0; i < dk.length - 1; i++){ if(!mtWet(dk[i].x, dk[i].y) && !mtWet(dk[i + 1].x, dk[i + 1].y)) continue;   // (over the water only: on the land the deck sits on its mound)
+      const a = dk[i], b = dk[i + 1], sh = (q, v) => S.W(q.x + q.nx*v - 14, q.y + q.ny*v + 52, q.z0 + 0.5 - (mtWet(q.x, q.y) ? HILL_STREAM.depth : 0));
       S.quadOn(g, [sh(a, -hw), sh(b, -hw), sh(b, hw), sh(a, hw)], 0x2c3a40, 0.28); }
-    /* the side the eye sees: the one whose outward normal points toward it (+x+y) */
+    /* THE APPROACHES (Sir, 2026-12-23: "i want the runup ramp to be more integrated into the land slope, wider"): on the land the bed
+       is carried up on a broad earth mound that swells out of the ground either side -- wider the higher it stands (MT_KIT.moundW),
+       its two flanks in the ground's own toning (the one facing the light paler), its end down to the bank under the deck */
+    const land = run.filter(q => !mtWet(q.x, q.y)), MW = q => FH_TRAIL.hw + FH_TRAIL.sh + K.moundW*(q.br || 0);
+    const zz = (q, t) => q.z + ((q.z0 ?? q.z) - q.z)*t, ow = (q, t) => hw + (MW(q) - hw)*t;   // (t 0 at the bed's edge, 1 out at the land)
+    const flank = (a, b, sd, t0, t1) => [at(a, sd*ow(a, t0), zz(a, t0)), at(b, sd*ow(b, t0), zz(b, t0)), at(b, sd*ow(b, t1), zz(b, t1)), at(a, sd*ow(a, t1), zz(a, t1))];
+    for(let i = 0; i < land.length - 1; i++){ const a = land[i], b = land[i + 1];
+      if(Math.hypot(b.x - a.x, b.y - a.y) > 60) continue;                       // (the two banks' stretches are not one)
+      for(const sd of [1, -1]){ const lit = (a.ny*sd) < 0;                    // (the flank tilted north faces the light)
+        for(const [t0, t1, al] of K.moundBands){ const wet = [a, b].some(q => { const v = sd*(ow(q, t1) + 30); return mtWet(q.x + q.nx*v, q.y + q.ny*v); });
+          if(wet) break;                                                       // (it stops short of the stream: the water is never covered)
+          S.quadOn(g, flank(a, b, sd, t0, t1), lit ? K.moundLt : K.moundDk, al); } } }   // (feathered out to the land)
+    /* each mound's end at the water: from the last land sample's full width down to the bank */
+    for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1], wa = mtWet(a.x, a.y), wb = mtWet(b.x, b.y);
+      if(wa === wb) continue; const e = wa ? b : a, w = wa ? a : b, tx = (w.x - e.x), ty = (w.y - e.y), l = Math.hypot(tx, ty) || 1, ux = tx/l*K.moundEnd, uy = ty/l*K.moundEnd;
+      const lo = (v) => S.W(e.x + e.nx*v + ux, e.y + e.ny*v + uy, (e.z0 ?? e.z) - HILL_STREAM.depth*0.5);
+      S.quadOn(g, [at(e, -hw*1.3, zz(e, 0.3)), at(e, -hw, e.z), at(e, hw, e.z), at(e, hw*1.3, zz(e, 0.3)), lo(hw*1.1), lo(-hw*1.1)], K.moundDk, 0.8); }
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
-      const dd = a.deck && b.deck;   // (on the deck only its planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
-      S.quadOn(g, [at(a, sd*hw, dd ? a.z - K.deckT : a.z0 ?? a.z), at(b, sd*hw, dd ? b.z - K.deckT : b.z0 ?? b.z), at(b, sd*hw, b.z), at(a, sd*hw, a.z)], dd ? K.deckSide : K.fillSide); }
+      if(!(a.deck && b.deck)) continue;   // (the deck's planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
+      S.quadOn(g, [at(a, sd*hw, a.z - K.deckT), at(b, sd*hw, b.z - K.deckT), at(b, sd*hw, b.z), at(a, sd*hw, a.z)], K.deckSide); }
     /* the deck: planks across, the joints between */
     if(dk.length > 1){
       mirRibbon(S, g, onScreen, dk, hw, K.plank, 0.9, 'level');
@@ -283508,7 +283531,14 @@ function northHillPolys(o){
   const palma = () => {
     const Z = zTop, L = NC_PALMA, cx = L.x*B, cy = L.y*B;
     if(WORLDGEN_COAST && o.xe > cx - 8*B && o.xw < cx + 8*B){
-      for(const [out, col] of [[40, 0x9c9479], [0, 0x7fb6cf]]) for(const q of ncCreekQuads(yP, out)) P(q.map(p => [p.x, p.y, Z]), col);
+      /* the inflow cut in as Mirador Creek is (HILL_STREAM): its stony banks, the far one's slope down, the water under the ground, the near lip */
+      { const D = HILL_STREAM.depth, Q0 = ncCreekQuads(yP, 0), Q1 = ncCreekQuads(yP, 40);
+        for(const q of Q1) P(q.map(p => [p.x, p.y, Z]), 0x9c9479);
+        const sides = Q0.map((q, i) => { const o = Q1[i], mx = (q[0].x + q[3].x)/2, my = (q[0].y + q[3].y)/2, f = (q[0].x - mx) + (q[0].y - my) < 0 ? 0 : 1;   // (f 0: the 0,1 side is the far one)
+          return { q, far: f === 0 ? [o[0], o[1], q[1], q[0]] : [o[3], o[2], q[2], q[3]], near: f === 0 ? [q[3], q[2], o[2], o[3]] : [q[0], q[1], o[1], o[0]] }; });
+        for(const { far } of sides) P([[far[0].x, far[0].y, Z], [far[1].x, far[1].y, Z], [far[2].x, far[2].y, Z - D], [far[3].x, far[3].y, Z - D]], HILL_STREAM.slope);
+        for(const { q } of sides) P(q.map(p => [p.x, p.y, Z - D]), 0x7fb6cf);
+        for(const { near } of sides) P(near.map(p => [p.x, p.y, Z]), 0x9c9479); }
       /* THE SHORE'S GRASS (Sir, 2026-11-28: "there should be some grass and stuff around the lake to help it blend"): the shelf's
          rock greened round the lake, lush at the embankment's foot and fading out into the dry over a lake's width (its trees,
          shrubs and grass grow thick there too: palmaShore in hillCell) */
