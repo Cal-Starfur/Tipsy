@@ -10731,6 +10731,8 @@ const SHOP_ICONS = {
   giftCharge:{ col: 0x2e8a4a, s: [["r",0x3a3d44,-11,-7,20,14],["r","W",-9,-5,16,10],["r",0x35b864,-9,-5,11,10],["r",0x3a3d44,9,-3,3,6],["p",0xffd34a,[1,-6,-5,1,-1,1,-3,6,3,-1,-1,-1],"f"]] },
   giftTips:  { col: 0x2f7f3e, s: [["r",0x3f8f4a,-9,-4,21,12],["r",0x6cc070,-12,-8,21,12],["r",0x8fd38f,-10.5,-6.5,18,9,"f"],["c",0x3f8f4a,-1.5,-2,3.8,"f"],["r","W",-3,-4.6,3,1.1,"f"],["r","W",-3,-4.6,1.1,2.6,"f"],["r","W",-3,-2.55,3,1.1,"f"],["r","W",-1.1,-2.55,1.1,2.6,"f"],["r","W",-3,-0.5,3,1.1,"f"],["r","W",-1.95,-5.6,0.9,6.2,"f"],["c",0x3f8f4a,-9.2,-5.2,1,"f"],["c",0x3f8f4a,6.2,1.2,1,"f"]] },
   giftCrew:  { col: 0xd8453a, s: [["r","W",-11,-8,22,17],["r",0xe2483d,-11,-8,22,4],["r",0xe2483d,-1.9,-1.5,3.8,10],["r",0xe2483d,-5,1.6,10,3.8]] },
+  /* DOG TREATS (TREAT): a paper treat bag, its top rolled down, a bone on its front, two biscuits standing out of it */
+  giftTreat: { col: 0xb8763a, s: [["r",0xe8c088,-6.5,-13,3.4,8],["c",0xe8c088,-6.6,-13,2.3],["c",0xe8c088,-3,-13,2.3],["r",0xd9a866,1.8,-11.5,3.4,7],["c",0xd9a866,1.8,-11.5,2.3],["c",0xd9a866,5.4,-11.5,2.3],["p",0xb8763a,[-9,-5,9,-5,10.5,12.5,-10.5,12.5]],["r",0x2f8a8a,-10,-7.4,20,4.6],["r",0xfff6e2,-4.6,2.7,9.2,3,"f"],["c",0xfff6e2,-5,2.4,2.1,"f"],["c",0xfff6e2,-5,6,2.1,"f"],["c",0xfff6e2,5,2.4,2.1,"f"],["c",0xfff6e2,5,6,2.1,"f"]] },
   /* TIPSEY'S DEFENCES (DEF): a smoke canister puffing, a string bag of marbles, a taser bumper's prongs and its bolt */
   giftSmoke: { col: 0x3a4048, s: [["c",0xe8ebef,-8,-8,3.6],["c",0xd8dce2,-11,-4,2.8],["c",0x2b2f36,-1,3,8.8],["c",0x4a525e,-4,-0.5,3,"f"],["c","W",-5,-1.5,1.1,"f"],["r",0x5a626e,-3.5,-7.5,7,3.2],["p",0xc9a06a,[1,-7.5,2.6,-7.5,5,-10.5,7.5,-11.2,7.5,-9.8,5.6,-9.2,2.6,-7.5]],["c",0xff7a1a,8.4,-10.8,2.8],["c",0xffd34a,8.4,-10.8,1.6,"f"]] },
   giftMarbles:{ col: 0x3a3226, s: [["p",0x3a3226,[10,3.5,9.24,7.25,7.07,10.43,3.83,12.55,0,13.3,-3.83,12.55,-7.07,10.43,-9.24,7.25,-10,3.5,-9.24,-0.25,-7.07,-3.43,-3.83,-5.55,-0,-6.3,3.83,-5.55,7.07,-3.43,9.24,-0.25]],["p",0x3a3226,[-3,-5.5,3,-5.5,1.6,-9,-1.6,-9]],["c",0x3fa6d8,-4.3,-0.6,3.8,"f"],["c","W",-5.63,-2.12,1.14,"f"],["c",0xe2483d,3.6,-0.4,3.8,"f"],["c","W",2.27,-1.92,1.14,"f"],["c",0x7fd36a,-0.4,6,4,"f"],["c","W",-1.8,4.4,1.2,"f"],["c",0xffd34a,6,6.4,3.2,"f"],["c","W",4.88,5.12,0.96,"f"],["c",0xb070e0,-6.4,6.8,3,"f"],["c","W",-7.45,5.6,0.9,"f"],["c",0xff8a3d,1.4,11.2,2.2,"f"],["c","W",0.63,10.32,0.66,"f"],["p",0xffa54d,[-2.37,-5.63,9.13,5.87,9.72,5.28,-1.78,-6.22],"f"],["p",0xffa54d,[-7.12,-3.03,6.53,10.62,7.12,10.03,-6.53,-3.62],"f"],["p",0xffa54d,[-9.72,1.72,1.78,13.22,2.37,12.63,-9.13,1.13],"f"],["p",0xffa54d,[-9.13,5.87,2.37,-5.63,1.78,-6.22,-9.72,5.28],"f"],["p",0xffa54d,[-6.53,10.62,7.12,-3.03,6.53,-3.62,-7.12,10.03],"f"],["p",0xffa54d,[-1.78,13.22,9.72,1.72,9.13,1.13,-2.37,12.63],"f"],["r",0xd8453a,-4,-6.6,8,2.2],["p",0xd8453a,[-1,-8.6,1,-8.6,4,-12.5,2.4,-13,0,-10]]] },
@@ -27373,6 +27375,9 @@ function lostDogHomeMat(D){
 function lostDogNotNow(){
   const R = LOST, D = R.dog; if(!D || R.st !== 'tag') return;
   hospSayCard(null);
+  if(D.shelter){   // (a stray: back to its own walk on the street, and it will not come again for a minute)
+    const s0 = scn(); if(D.hz) D.hz.noT = s0.time.now + 60000;
+    lostDogReset(s0); return; }
   R.st = 'lost'; D.sit = false; D.tagMeet = null; D.slowT = 0; D.shy = true;
   const p = edgePt(D.e, D.al, D.lat); D.run = { x0: D.x, y0: D.y, x1: p.x, y1: p.y, t0: performance.now(), ms: 900 };
   const sc = typeof scn === "function" ? scn() : null;
@@ -27450,7 +27455,7 @@ function shelterAddr(){ const d = shelterW(SHELTER.door[0], SHELTER.door[1]), h 
 function shelterLooseDogs(scene, t, x, y, R){
   const out = [], grid = scene.route && scene.route.grid;
   const seen = new Set();
-  const take = hz => { if(!hz || hz.type !== "dog" || hz.taken || seen.has(hz) || dogHasOwner(hz)) return; seen.add(hz);
+  const take = hz => { if(!hz || hz.type !== "dog" || hz.taken || t < hz.noT || seen.has(hz) || dogHasOwner(hz)) return; seen.add(hz);
     if(hz.hitT !== undefined){ const fl = dogFleeAt(t, hz); if(fl && !fl.gone) return; }
     const w = hazWorldAt(t, hz); if(w && Math.abs(w.x - x) + Math.abs(w.y - y) < R) out.push({ hz, x: w.x, y: w.y }); };
   for(const hz of (scene.route && scene.route.hazards) || []) take(hz);
@@ -27487,16 +27492,20 @@ function shelterPickup(scene, ow, now, dt){
   if(!R.shelterSlow || R.shelterSlow.hz !== near.hz) R.shelterSlow = { hz: near.hz, t: 0 };
   R.shelterSlow.t += dt;
   if(R.shelterSlow.t < P.holdMs) return false;
-  const hz = near.hz, seed = (hz.dogSeed || 0) >>> 0;
+  shelterTake(scene, ow, now, near);
+  scene.npcSay("lostdog", () => (R.dog && !R.dog.hidden) ? { x: R.dog.x, y: R.dog.y, z: 0, h: 26 + 18*R.dog.look.L } : null, "Woof!", 1600);
+  if(typeof sfxThump === "function") sfxThump(0.15);
+  return true;
+}
+/* a stray off the street and into LOST as his: near a shelterLooseDogs row */
+function shelterTake(scene, ow, now, near){
+  const R = LOST, hz = near.hz, seed = (hz.dogSeed || 0) >>> 0;
   if(R.st !== 'idle') lostDogReset(scene);                                    // (a collared stray still out pacing, not yet his: it goes, this one is his)
   hz.taken = true;                                                            // (off the street: he has it now)
   LOST.dog = { seed, look: dogLookOf(seed), name: LOST_DOG_NAMES[(seed >>> 3) % LOST_DOG_NAMES.length], he: !!(seed & 8), shelter: true, hz,
                x: near.x, y: near.y, th: Math.atan2(ow.py - near.y, ow.px - near.x), walk: 0, sit: false, hidden: false, scramble: false,
                paceT0: now, run: null, home: null, addr: shelterAddr(), t0: now, t1: now, bolts: 0, slowT: 0 };
   R.st = 'greet'; R.said = true; R.shelterSlow = null;
-  scene.npcSay("lostdog", () => (R.dog && !R.dog.hidden) ? { x: R.dog.x, y: R.dog.y, z: 0, h: 26 + 18*R.dog.look.L } : null, "Woof!", 1600);
-  if(typeof sfxThump === "function") sfxThump(0.15);
-  return true;
 }
 /* the stray's card read: off to the shelter, the dog behind him, the GPS to its path */
 function shelterTagRead(){
@@ -27521,6 +27530,115 @@ function shelterSays(D){
   return lines[(D.seed >>> 5) % lines.length];
 }
 /* every frame */
+/* ==================== DOG TREATS (TREAT; Sir, 2026-12-23: "i like dog treats") ====================
+   A gift (GIFT_KINDS 'treat'), found on the street and carried as the rest are. A loose dog within R -- a lost one with a collar, or a stray --
+   and the treats' button comes up where the defences' does (defSyncUi); it is in the bag's USE too. Tossed, a biscuit lands at Tipsey's side,
+   the dog runs to it by the way round anything in between (dogPath), eats it and sits: then the tag, or the stray's card, as ever (LOST 'greet').
+   No creeping up, no bolting. Never spent when no dog can come (treatToss says why).
+   Console: defGive('treat', 3) puts some in the bag. */
+const TREAT = { R: 900, tossMs: 480, eatMs: 1300, v: 0.26, step: 50, pad: 450 };
+/* the loose dogs near enough to smell it, nearest first: { x, y, d } and the stray's hz */
+function treatDogs(scene){
+  const ow = scene && scene.ow, R = LOST;
+  if(!LOST_DOG.on || !ow || !ow.on || scene.state !== "play" || scene._inside || scene._slAPI || !owTripMode(scene.mode)) return [];
+  if((R.st !== 'idle' && R.st !== 'lost') || dogsLocked() || missionBusy()) return [];
+  const out = shelterLooseDogs(scene, scene.time.now, ow.px, ow.py, TREAT.R*1.5);
+  if(R.st === 'lost' && R.dog) out.push({ x: R.dog.x, y: R.dog.y });
+  for(const q of out) q.d = Math.hypot(q.x - ow.px, q.y - ow.py);
+  return out.filter(q => q.d < TREAT.R).sort((a, b) => a.d - b.d);
+}
+/* is there one, for the button (looked at a few times a second, and only with treats aboard) */
+function treatNear(scene){
+  if(!scene || !scene.time || !defHeld('treat').length) return false;
+  const now = scene.time.now;
+  if(!(now < treatNear.t)){ treatNear.t = now + 350; treatNear.v = treatDogs(scene).length > 0; }
+  return treatNear.v && (LOST.st === 'idle' || LOST.st === 'lost');
+}
+/* a way for a dog from one point to another round what stands between (his walls: giftWorldBlocked): [{ x, y }], null if there is none.
+   Once a toss, over a small grid */
+function dogPath(scene, x0, y0, x1, y1){
+  const W = scene.ow.world, S = TREAT.step, bx = Math.min(x0, x1) - TREAT.pad, by = Math.min(y0, y1) - TREAT.pad;
+  const nx = Math.ceil((Math.abs(x1 - x0) + 2*TREAT.pad)/S) + 1, ny = Math.ceil((Math.abs(y1 - y0) + 2*TREAT.pad)/S) + 1;
+  const free = (x, y) => Math.hypot(x - x0, y - y0) < S || Math.hypot(x - x1, y - y1) < S || !giftWorldBlocked(W, x, y, 20);
+  const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)/20); for(let i = 1; i < n; i++) if(!free(a.x + (b.x - a.x)*i/n, a.y + (b.y - a.y)*i/n)) return false; return true; };
+  const A = { x: x0, y: y0 }, B = { x: x1, y: y1 };
+  if(clear(A, B)) return [B];
+  const at = k => ({ x: bx + (k % nx)*S, y: by + Math.floor(k/nx)*S }), of = (x, y) => Math.round((y - by)/S)*nx + Math.round((x - bx)/S);
+  const s = of(x0, y0), e = of(x1, y1), cost = new Float64Array(nx*ny).fill(Infinity), prev = new Int32Array(nx*ny).fill(-1), ok = new Int8Array(nx*ny), done = new Uint8Array(nx*ny);
+  const h = k => { const p = at(k), q = at(e); return Math.hypot(p.x - q.x, p.y - q.y); };
+  cost[s] = 0; const open = new Set([s]);
+  while(open.size){
+    let k = -1, f = Infinity; for(const o of open){ const v = cost[o] + h(o); if(v < f){ f = v; k = o; } }
+    if(k === e) break;
+    open.delete(k); done[k] = 1;
+    const i = k % nx, j = (k - i)/nx;
+    for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++){
+      const a = i + di, b = j + dj; if((!di && !dj) || a < 0 || b < 0 || a >= nx || b >= ny) continue;
+      const m = b*nx + a; if(done[m]) continue;
+      if(!ok[m]){ const p = at(m); ok[m] = free(p.x, p.y) ? 1 : -1; }
+      if(ok[m] < 0) continue;
+      const c = cost[k] + S*Math.hypot(di, dj); if(c >= cost[m] || !clear(at(k), at(m))) continue;
+      cost[m] = c; prev[m] = k; open.add(m);
+    }
+  }
+  if(prev[e] < 0) return null;
+  const raw = [B]; for(let k = prev[e]; k >= 0 && k !== s; k = prev[k]) raw.unshift(at(k));
+  /* pulled tight: each leg as far on as it can see */
+  const out = []; let from = A, i = 0;
+  while(i < raw.length){ let j = raw.length - 1; while(j > i && !clear(from, raw[j])) j--; out.push(raw[j]); from = raw[j]; i = j + 1; }
+  return out;
+}
+/* toss one: null once it is away, else why not (nothing spent) */
+function treatToss(scene){
+  if(!scene || !defHeld('treat').length) return "No treats left.";
+  if(dogsLocked() || missionBusy()) return "Finish this first. Save the treats for a lost dog.";
+  const ow = scene.ow, now = scene.time.now, dogs = treatDogs(scene);
+  if(!dogs.length) return "No lost dog close enough to smell them. Save them for one.";
+  let nx = -Math.sin(ow.yaw), ny = Math.cos(ow.yaw); if(nx + ny < 0){ nx = -nx; ny = -ny; }   // (his camera side, where a dog comes to sit: 'greet')
+  if(giftWorldBlocked(ow.world, ow.px + nx*58, ow.py + ny*58, 14)){ nx = -nx; ny = -ny; }
+  const at = { x: ow.px + nx*58, y: ow.py + ny*58 };
+  let q = null, way = null;
+  for(const d of dogs){ way = dogPath(scene, d.x, d.y, at.x, at.y); if(way){ q = d; break; } }
+  if(!q) return "There's no way through to you from there. Get a little closer.";
+  if(!defSpend('treat')) return "No treats left.";
+  if(q.hz) shelterTake(scene, ow, now, q);
+  const D = LOST.dog;
+  D.run = null; D.shy = false; D.slowT = 0; D.scramble = false; D.sit = false; LOST.said = true;
+  D.treat = { x: at.x, y: at.y, x0: ow.px, y0: ow.py, t0: now, way, eatT: 0 };
+  LOST.st = 'treat';
+  scene.npcSay("lostdog", lostDogHeadAt, "*sniff sniff*", 1100);
+  if(typeof sfxThump === "function") sfxThump(0.15);
+  defSyncUi(scene, true);
+  return null;
+}
+/* the dog on its way to it, then at it */
+function treatTick(scene, ow, now, dt, D){
+  const T = D.treat;
+  if(!T){ LOST.st = 'greet'; D.t1 = now; return; }
+  if(now - T.t0 < TREAT.tossMs){ D.th = Math.atan2(ow.py - D.y, ow.px - D.x); D.walk = 0; return; }   // (its head round to him as it lands)
+  if(!T.eatT){
+    D.eager = true;
+    const p = T.way[0], last = T.way.length === 1, dx = p.x - D.x, dy = p.y - D.y, L = Math.hypot(dx, dy) || 1, off = last ? 15*D.look.L : 0;   // (its nose to it, not its feet)
+    if(L - off < 4 || lostDogMoveTo(D, p.x - dx/L*off, p.y - dy/L*off, TREAT.v, dt) < 5){
+      if(!last) T.way.shift();
+      else { T.eatT = now; D.eager = false; D.walk = 0; scene.npcSay("lostdog", lostDogHeadAt, "*crunch crunch*", TREAT.eatMs); } }
+    return;
+  }
+  D.walk = 0;
+  if(now - T.eatT >= TREAT.eatMs){ D.treat = null; LOST.st = 'greet'; D.t1 = now - LOST_DOG.greetMs; scene.npcSay("lostdog", lostDogHeadAt, "Woof!", 1400); }
+}
+/* the biscuit: a bone, over from Tipsey's lid in an arc, on the ground till it is eaten (half way through) */
+function treatDraw(scene, g, T, now){
+  const u = Math.min(1, (now - T.t0)/TREAT.tossMs), k = T.eatT ? Math.max(0, 1 - (now - T.eatT)/(TREAT.eatMs*0.6)) : 1;
+  if(k <= 0) return;
+  const x = T.x0 + (T.x - T.x0)*u, y = T.y0 + (T.y - T.y0)*u, z = 46*(1 - u) + 60*4*u*(1 - u), th = u*7, c = Math.cos(th), s = Math.sin(th), q = 0.5 + 0.5*k;
+  if(u >= 1) scene.quadOn(g, circPts(12).map(p => scene.W(x + p.x*12*q, y + p.y*9*q, 0)), 0x000000, 0.14);
+  const P = (a, b, h) => scene.W(x + (a*c - b*s)*q, y + (a*s + b*c)*q, z + h);
+  for(const [h, col] of [[0, 0x9a6a30], [1.2, 0x9a6a30], [2.6, 0xe8b878]]){
+    scene.quadOn(g, [P(-7, -2.4, h), P(7, -2.4, h), P(7, 2.4, h), P(-7, 2.4, h)], col);
+    for(const [a, b] of [[-8, -2.8], [-8, 2.8], [8, -2.8], [8, 2.8]]) scene.quadOn(g, circPts(10).map(p => P(a + p.x*3.4, b + p.y*3.4, h)), col); }
+}
+function circPts(n){ const C = circPts.c || (circPts.c = {}); return C[n] || (C[n] = Array.from({ length: n }, (_, i) => ({ x: Math.cos(i/n*Math.PI*2), y: Math.sin(i/n*Math.PI*2) }))); }
 function lostDogTick(scene, ow){
   const P = LOST_DOG, R = LOST, now = scene.time.now;
   const dt = Math.min(120, Math.max(0, now - (R.lastT || now))); R.lastT = now;
@@ -27582,6 +27700,7 @@ function lostDogTick(scene, ow){
     } else D.slowT = 0;
     return;
   }
+  if(R.st === 'treat'){ treatTick(scene, ow, now, dt, D); return; }
   if(R.st === 'greet' || R.st === 'tag'){
     /* to his side, the camera's side (so it is not hidden by him), and sits; he turns to it and holds while he reads the tag */
     let nx = -Math.sin(ow.yaw), ny = Math.cos(ow.yaw); if(nx + ny < 0){ nx = -nx; ny = -ny; }
@@ -27679,12 +27798,15 @@ function lostDogQueue(scene, t, queuePerson, layerFor){
   const R = LOST, D = R.dog;
   if(R.st === 'idle' || !D || scene._inside) return;
   const M = R.owner, op = M ? hospWalkAt(M, scene.time.now) : null, owned = !!(M && M.leave != null);
+  if(D.treat && scene.visProp("dog", D.treat.x, D.treat.y)){ const T = D.treat, bx = T.x - 12, by = T.y - 12;   // (flat on the ground: under the dog's nose)
+    queuePerson(bx, by, (g, tt) => treatDraw(scene, layerFor(bx, by), T, tt)); }
   if(!D.hidden && scene.visProp("dog", D.x, D.y)){
+    const eatT = D.treat && D.treat.eatT, eat = eatT ? Math.min(1, (scene.time.now - eatT)/180, Math.max(0, (eatT + TREAT.eatMs - scene.time.now)/180))*(0.93 + 0.07*Math.sin(scene.time.now*0.022)) : 0, eager = D.eager;
     const dx = D.x, dy = D.y, th = D.th, walk = D.walk, sit = D.sit, scramble = D.scramble, look = D.look, lost = R.st === 'lost', seed = D.seed, stray = !!D.shelter;
     queuePerson(dx, dy, (g, tt) => {
       const gg = layerFor(dx, dy);
       if(!owned && !stray) lostLeashDraw(scene, gg, dx, dy, th, look, seed);        // (a stray: no lead, no collar -- SHELTER)
-      scene.drawDogHull(gg, dx, dy, 0, th, look, { t: tt, walkPhase: tt*(scramble ? 0.038 : 0.014), walkAmt: walk, sit, noCollar: stray,
+      scene.drawDogHull(gg, dx, dy, 0, th, look, { t: tt, walkPhase: tt*(scramble ? 0.038 : eager ? 0.03 : 0.014), walkAmt: walk, sit, noCollar: stray, eat,
         tr: lost && walk < 0.25 ? 1 : 0, tailCurl: lost ? 0 : DOG.tailCurl, startle: scramble ? 1 : 0 });   // (lost: tail tucked)
     });
   }
@@ -61403,6 +61525,7 @@ const GIFT_KINDS = {
   tips:   { name: 'tip envelope', icon: 'giftTips',   does: '$2.50 in tips' },
   time:   { name: 'extra time',   icon: 'clock',      does: '15s back on the clock' },
   crew:   { name: 'extra life',    icon: 'giftCrew',   does: 'covers your next tip-over' },
+  treat:  { name: 'bag of dog treats', icon: 'giftTreat', does: 'a lost dog runs straight to you' },   // (TREAT, by lostDogTick)
   /* TIPSEY'S DEFENCES (DEF; Sir, 2026-12-01: "tipsey needs to pick up defensive weapons for when he is attacked by William or Tweekers"):
      picked up on the street as the rest are, and -- unlike them -- stashable (collectStashable). def: tapped while chased (the defence bar,
      defSyncUi); auto: fires itself (the taser, on a kick or a grab) */
@@ -61417,7 +61540,7 @@ const GIFT = { chargePct: 25, tipCents: 250, timeMs: 15000 };
    tip-overs, four extra times a minute (Sir: "we need it to be used when we
    need it and hold up to 4 of them"). At the cap the next one stays in its
    room till he has room */
-const GIFT_HOLD = { charge: 4, crew: 4, time: 4, smoke: 3, marbles: 3, taser: 3 };
+const GIFT_HOLD = { charge: 4, crew: 4, time: 4, treat: 3, smoke: 3, marbles: 3, taser: 3 };
 /* is anything on the clock (a delivery being driven, the heart run)? -- extra time's use */
 function giftClockRunning(){
   const s = (typeof scn === "function") ? scn() : null;
@@ -61798,7 +61921,7 @@ const GIFT_WORLD = {
   on: true,
   perBlocks: 1.25,    // one gift for every this many blocks of ground he can reach in a hood (doubled from 2.5 -- Sir, 2026-12-04: "Let's double all of them")
   apart: 1.05,        // never two closer than this many blocks (1.5 / sqrt 2: room for twice as many)
-  mix: { tips: 36, charge: 30, time: 20, crew: 14, smoke: 10, marbles: 10, taser: 8 },   // how the kinds are drawn (weights): tips commonest; the defences (DEF) about one in five
+  mix: { tips: 36, charge: 30, time: 20, crew: 14, smoke: 10, marbles: 10, taser: 8, treat: 14 },   // how the kinds are drawn (weights): tips commonest; the defences (DEF) about one in five
   tipMax: 28,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
   seed: 0x9f17,       // with the day: the day's scatter
   /* how much a spot is worth, by what it is: alleys and car parks behind the shops, the parks and their trails,
@@ -62521,7 +62644,7 @@ function shopGwDelivered(name, how){
   /* the thank-you: one a day from each shop, after its trade */
   const fav = t1 === 'Favourite', reg = t1 === 'Regular' || fav, day = giftWorldDayKey();
   if(reg && r.gift !== day && (fav || Math.random() < SHOP_GW.regPerkP)){
-    const ty = (typeof shopTypeOf === "function" ? shopTypeOf(name) : '') || '', kind = SHOP_GW.repair.test(name) ? 'crew' : SHOP_GW.food.includes(ty) ? 'charge' : 'time';
+    const ty = (typeof shopTypeOf === "function" ? shopTypeOf(name) : '') || '', kind = /\bpets?\b/i.test(name) ? 'treat' : SHOP_GW.repair.test(name) ? 'crew' : SHOP_GW.food.includes(ty) ? 'charge' : 'time';
     const id = 'w' + day + '.0.' + kind + (20 + (hashStr(name) >>> 0) % 20), it = giftWorldItem(id);
     if(it && !tpCollect.carried.includes(id) && !tpCollect.used.includes(id)){ r.gift = day; tpCollect.carried.push(id); collectSave();
       msg = (msg ? msg + " They" : name) + " threw in a " + it.name + " (" + GIFT_KINDS[kind].does + ")."; }
@@ -62584,6 +62707,7 @@ function collectUse(id){
   collectPanelAside();
   if(c.kind === 'charge' && tpBatt.pct >= 99.5){ collectCard([id], "Battery's already full. Keep the charge pack for later."); return; }   // not spent on nothing
   if(c.kind === 'time' && !giftClockRunning()){ collectCard([id], "No clock running. Keep the extra time for a delivery or the heart run."); return; }
+  if(c.kind === 'treat'){ const no = treatToss(scn()); if(no) collectCard([id], no); return; }   // (tossed: the dog coming is the answer -- TREAT)
   if(defKindOf(c)){ defUseFromBag(id, c); return; }   // (a defence: only while someone is after him -- DEF)
   const from = tpCollect.carried.includes(id) ? tpCollect.carried : tpCollect.stashed.includes(id) ? tpCollect.stashed : null;
   if(!from) return;
@@ -212758,7 +212882,7 @@ function defSpend(kind){
   collectSave(); return true;
 }
 function defGive(kind, n){
-  if(!GIFT_KINDS[kind] || !GIFT_KINDS[kind].def) return false;
+  if(!GIFT_KINDS[kind] || !(GIFT_KINDS[kind].def || kind === 'treat')) return false;
   const day = giftWorldDayKey();
   for(let i = 0; i < (n || 1) && defHeld(kind).length < GIFT_HOLD[kind]; i++){
     let k = 90; while(k < 99 && (tpCollect.carried.includes('w' + day + '.0.' + kind + k) || tpCollect.used.includes('w' + day + '.0.' + kind + k) || tpCollect.stashed.includes('w' + day + '.0.' + kind + k))) k++;
@@ -212951,7 +213075,8 @@ function defTick(scene){
    the marbles -- with how many; the taser a badge (it fires itself). Gone the moment no one is after him */
 function defSyncUi(scene, force){
   const on = defChased(scene), n = {}; for(const k of DEF_KINDS) n[k] = on ? defHeld(k).length : 0;
-  const key = on ? DEF_KINDS.map(k => n[k]).join(',') : '';
+  n.treat = !on && treatNear(scene) ? defHeld('treat').length : 0;   // (nobody after him, a loose dog about: his treats -- TREAT)
+  const key = on ? DEF_KINDS.map(k => n[k]).join(',') : n.treat ? 't' + n.treat : '';
   if(!force && key === DEF_RT.shown) return;
   DEF_RT.shown = key;
   let el = DEF_RT.el;
@@ -212961,7 +213086,7 @@ function defSyncUi(scene, force){
     css.textContent = "#defBar{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:14px;align-items:center;}"
       + "#defBar.hidden{display:none;}"
       + "#defBar.brawl{top:max(236px,calc(env(safe-area-inset-top) + 226px));transform:none;}"
-      + "#defBar button{position:relative;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(28,32,40,.82);box-shadow:0 4px 12px rgba(0,0,0,.45);"
+      + "#defBar button{position:relative;flex:none;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.92);background:rgba(28,32,40,.82);box-shadow:0 4px 12px rgba(0,0,0,.45);"
       + "display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;animation:defPulse 1s ease-in-out infinite alternate;}"
       + "#defBar button span{font:900 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#fff;margin-top:-2px;}"
       + "#defBar button b{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;border-radius:13px;background:#ff7a1a;color:#fff;font:900 15px/26px system-ui,-apple-system,sans-serif;border:2px solid #fff;}"
@@ -212975,13 +213100,13 @@ function defSyncUi(scene, force){
     document.body.appendChild(el);
   }
   el.innerHTML = "";
-  if(!on || !DEF_KINDS.some(k => n[k])){ el.classList.add("hidden"); return; }
-  for(const k of ['smoke', 'marbles']){ if(!n[k]) continue;
+  if(!n.treat && (!on || !DEF_KINDS.some(k => n[k]))){ el.classList.add("hidden"); return; }
+  for(const k of ['smoke', 'marbles', 'treat']){ if(!n[k]) continue;
     const b = document.createElement("button"), ids = defHeld(k); b.dataset.k = k;
     b.appendChild(collectIcon(ids[0], 52));
-    const sp = document.createElement("span"); sp.textContent = k === 'smoke' ? "SMOKE" : "MARBLES"; b.appendChild(sp);
+    const sp = document.createElement("span"); sp.textContent = k === 'smoke' ? "SMOKE" : k === 'treat' ? "TREAT" : "MARBLES"; b.appendChild(sp);
     const c = document.createElement("b"); c.textContent = n[k]; b.appendChild(c);
-    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); defFire(scn(), k); });
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(k === 'treat'){ const no = treatToss(scn()); if(no && typeof tpToast === "function") tpToast(no); } else defFire(scn(), k); });
     el.appendChild(b); }
   if(n.taser){ const a = document.createElement("div"); a.className = "defAuto"; a.appendChild(collectIcon(defHeld('taser')[0], 40));
     const sp = document.createElement("span"); sp.textContent = "AUTO"; a.appendChild(sp);
@@ -253460,8 +253585,9 @@ class WorldScene extends Phaser.Scene {
     const rearH  = sit ? bodyR*0.95 : legH + bodyR*0.72 + (B.rumpUp || 0)*L;   // (rumpUp: a raccoon's high hindquarters -- WILD_BREEDS)
     const chestA = (sit ? 4.5*L : 6*L)*B.body;
     const chestH = sit ? legH + chestR*0.85 : legH + bodyR*0.72;
-    const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
-    const headH  = chestH + 6.2*L*(B.neckH || 1) + headR*0.35 + jh;
+    const eat = P.eat || 0;   // (its head down at a treat on the ground: TREAT)
+    const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15 + eat*3.5*L;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
+    const headH  = (chestH + 6.2*L*(B.neckH || 1) + headR*0.35)*(1 - eat) + headR*1.15*eat + jh;
     const px = r => r * this.K * 1.12;
     const legSp = 2.9*L*B.girth, legR = L*(0.85 + 0.3*Math.max(0, B.size - 0.8))*(B.legR || 1);
 
