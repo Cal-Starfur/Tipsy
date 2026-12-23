@@ -5,8 +5,14 @@ and adds our garage door kit to it"). A house is not a shop: it has a garage, a 
 shop's and grows **to its block's edge**. Everything the shop recipe (`docs/kits/walkin-shop-recipe.md`) says still holds unless a rule
 here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`, `TW_PLAN`, the LIB entry 'Tweakers House Interior').
 
-## H1. The exterior never changes
-- The house's street face, roof, colours and lot stay as the house kit draws them (shop recipe 1). Its own entry (a clone of its house
+## H1. The exterior keeps its face; its yard carries the family's signature pieces
+- The house's street face, roof, colours and kit props stay as the house kit draws them (shop recipe 1). Its lot may carry the family's
+  yard (Sir, 2026-12-22, the house yard kit, replacing "the exterior never changes"): 2-4 of the pieces its own room's yard has, taken from
+  the yard kit (`HOUSE_YARD`, one table line a household, `yardKitPiece` the drawer the room and the street share), each cached at its own
+  place, on the side the street sees, clear of the house, its fence, back gate, steps, drive and the pavement, with dirt, a mat or stepping
+  stones in the ground pass (never a grass plate: NO HOUSE LAWNS). **The room's layout itself is never copied outside** -- the room is
+  bigger than the lot (H2) and its yard stands over the neighbours' lots; only the pieces are shared. `houseYardAudit(scene)` lists a
+  piece that clashes with its kit. Its own entry (a clone of its house
   kit entry, `see: true`, its doorway a `HOLE` with `vol.opens`) so the room hides this one house and no other of its kind.
 - Its garage is its own entry too (`hides` lists both), so the room can hide it.
 

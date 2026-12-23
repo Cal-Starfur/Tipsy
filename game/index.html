@@ -9323,6 +9323,8 @@ function owBuildWorld(route){
     { const sp = spSolidAt(x, y, R); if(sp) return sp; }
     /* THE TWEAKERS' VAN while it stands (twkSolidAt) */
     { const tw = typeof twkSolidAt === "function" ? twkSolidAt(x, y, R) : null; if(tw) return tw; }
+    /* THE HOUSE YARD KIT's pieces (houseYardSolidAt) */
+    { const hy = typeof houseYardSolidAt === "function" ? houseYardSolidAt(x, y, R) : null; if(hy) return hy; }
     /* THE LETTERS' PARK: the ranger's kiosk, the trees' trunks, the lamps */
     { const cp = cplSolidAt(x, y, R); if(cp) return cp; }
     /* THE STREET UP TO SIERRA VISTA: its lamp posts and palm trunks (hillRoadSolidAt) */
@@ -103010,17 +103012,7 @@ function houseCanopy(fn){
     }, { alongB: true, pad: 3 });
     /* ---- THE WISHING WELL (a 760, b 720): the stone ring and its courses, the dark water, the two posts on its rim, the crank and its rope, the
        bucket, the shingled roof over it ---- */
-    items.push({ a: 760, b: 720, z: 0, solids: [solid(722, 798, 682, 758, 180, 'well')], draw: () => {
-      cyl(760, 720, 0, 42, 36, stone); for(const z of [12, 26]) { const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(760 + 36*Math.cos(t), 720 + 36*Math.sin(t), z)); } poly(q, null, stoneD, 0.8); }
-      plateCircle(760, 720, 42.1, 36, stoneL, null, 0); plateCircle(760, 720, 42.2, 28, '#1e2a2e', null, 0);
-      box(726, 734, 716, 724, 42, 150, oakL, oak, oakD);
-      tube(734, 720, 128, 786, 720, 128, 2.6, oakD); tube(760, 720, 128, 760, 720, 92, 0.6, '#c8b894');
-      box(752, 768, 712, 728, 76, 92, oak, oakD, '#5a4030'); tube(752, 720, 92, 768, 720, 92, 0.8, iron);
-      box(786, 794, 716, 724, 42, 150, oakL, oak, oakD); tube(794, 720, 128, 806, 720, 128, 1.6, iron); tube(806, 720, 128, 806, 728, 120, 1.4, iron);
-      poly([P(716, 700, 146), P(804, 700, 146), P(804, 720, 178), P(716, 720, 178)], '#6a5a6a', '#4a3e4a', 1);
-      poly([P(716, 720, 178), P(804, 720, 178), P(804, 740, 146), P(716, 740, 146)], '#5a4e5e', '#3a3040', 1);
-      for(let k = 1; k < 4; k++){ const z = 178 - k*8, b = 720 + k*5; poly([P(716, b, z), P(804, b, z)], null, '#3a3040', 0.8); }
-      poly([P(804, 700, 146), P(804, 720, 178), P(804, 740, 146)], '#4a3e4a', '#3a3040', 1); } });
+    items.push({ a: 760, b: 720, z: 0, solids: [solid(722, 798, 682, 758, 180, 'well')], draw: () => yardKitPiece(LIB.yardPrims(), 'well', 760, 720) });   // (the house yard kit's)
     /* ---- THE ROSE ARBOUR and its bench (a 640..760, b 1090..1140): the far posts, the bench (its legs, the seat, its back), the near posts, the
        arch over them and the roses climbing it ---- */
     items.push({ a: 700, b: 1115, z: 0, solids: [solid(636, 764, 1088, 1142, 176, 'arbour')], draw: () => {
@@ -103035,22 +103027,10 @@ function houseCanopy(fn){
       for(const [a, b, z] of [[642, 1138, 60], [644, 1140, 96], [758, 1138, 74], [756, 1140, 120], [660, 1130, 166], [700, 1120, 178], [740, 1130, 166], [680, 1138, 172], [722, 1138, 172], [758, 1140, 140], [642, 1140, 130]]){ ball(a, b, z, 6, '#4f7a4a', '#6a9a5a'); ball(a + 2, b + 2, z + 2, 3, '#e2748c'); } } });
     /* ---- EMERY'S THREE BEEHIVES on their stand (a 1120..1290, b 1000..1050): the stand's far rail, its near rail, then each hive west to east --
        its boxes, the lid and the landing board; a few bees ---- */
-    runPiece(items, 1120, 1290, 1000, 1050, 84, (s0, s1) => [solid(s0, s1, 1000, 1050, 80, 'beehives')], () => {
-      for(const a of [1124, 1282]) box(a, a + 4, 1004, 1008, 0, 16, oakD, oakD, oakD);
-      box(1120, 1290, 1006, 1012, 14, 18, oak, oak, oakD); box(1120, 1290, 1038, 1044, 14, 18, oak, oak, oakD);
-      for(const a of [1124, 1282]) box(a, a + 4, 1042, 1046, 0, 16, oak, oakD, oakD);
-      for(const [a, cs] of [[1150, ['#f4f1ea', '#f2e6b8', '#f4f1ea']], [1205, ['#d8e8d8', '#f4f1ea', '#d8e8d8']], [1260, ['#f2e6b8', '#f4f1ea', '#e8d0b0']]]){
-        let z = 18; for(const c of cs){ box(a - 20, a + 20, 1005, 1045, z, z + 20, shade(c, 1.04), c, shade(c, .84)); z += 20; }
-        box(a - 23, a + 23, 1002, 1048, z, z + 6, '#7a8a94', '#6a7a84', '#5a6a74'); box(a - 14, a + 14, 1045, 1052, 18, 20, '#c8b894', '#b8a884', '#a09070');
-        F(a - 8, a + 8, 20, 23, '#2a2a2e', null, 0, 1045.2); }
-      for(const [a, b, z] of [[1150, 1060, 40], [1170, 1066, 56], [1214, 1058, 32], [1236, 1070, 64], [1270, 1062, 46], [1196, 1064, 74]]) ball(a, b, z, 1.4, '#2a2a2e');
-    }, { pad: 3 });
+    runPiece(items, 1120, 1290, 1000, 1050, 84, (s0, s1) => [solid(s0, s1, 1000, 1050, 80, 'beehives')], () => yardKitPiece(LIB.yardPrims(), 'hives', 1120, 1000, { n: 3 }), { pad: 3 });   // (the house yard kit's)
     /* ---- the garden gnomes and the toadstools about the yard (each its own piece: its stem or body, its cap or hat) ---- */
-    for(const [a, b, coat] of [[700, 270, '#3e5a8a'], [860, 990, '#5a8a4a'], [1010, 1330, '#c43a2a']]) items.push({ a, b, z: 0, solids: [solid(a - 8, a + 8, b - 8, b + 8, 30, 'gnome')], draw: () => {
-      cyl(a, b, 0, 4, 7, '#5a4030'); cyl(a, b, 4, 16, 6, coat); ball(a, b, 18, 4.5, '#f0c8a0'); poly([P(a - 4, b + 3, 14), P(a + 4, b + 3, 14), P(a, b + 5, 9)], cream);
-      poly([P(a - 5, b, 20), P(a + 5, b, 20), P(a + 1, b, 34)], red, redD, 0.6); } });
-    for(const [a, b, r] of [[652, 300, 7], [664, 312, 5], [900, 1250, 8], [914, 1262, 5], [1250, 1400, 7], [1238, 1410, 5]]) items.push({ a, b, z: 0, draw: () => {
-      cyl(a, b, 0, r*1.4, r*0.35, '#f0e8d4'); cyl(a, b, r*1.4, r*1.4 + 2, r, red); plateCircle(a, b, r*1.4 + 2.1, r*0.8, redL, null, 0); plateCircle(a - r*0.3, b - r*0.2, r*1.4 + 2.2, r*0.22, cream, null, 0); plateCircle(a + r*0.35, b + r*0.25, r*1.4 + 2.2, r*0.18, cream, null, 0); } });
+    for(const [a, b, coat] of [[700, 270, '#3e5a8a'], [860, 990, '#5a8a4a'], [1010, 1330, '#c43a2a']]) items.push({ a, b, z: 0, solids: [solid(a - 8, a + 8, b - 8, b + 8, 30, 'gnome')], draw: () => yardKitPiece(LIB.yardPrims(), 'gnome', a, b, { coat }) });   // (the house yard kit's)
+    for(const [a, b, r] of [[652, 300, 7], [664, 312, 5], [900, 1250, 8], [914, 1262, 5], [1250, 1400, 7], [1238, 1410, 5]]) items.push({ a, b, z: 0, draw: () => yardKitPiece(LIB.yardPrims(), 'toadstool', a, b, { r }) });
     items.push({ a: 670, b: 1410, z: 0, solids: [solid(640, 700, 1390, 1430, 60, 'bins')], draw: () => {
       for(const [a, c] of [[652, '#3a5a3a'], [688, '#7a7e84']]){ box(a - 12, a + 12, 1392, 1428, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(a - 13, a + 13, 1390, 1430, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); } } });
 
@@ -107739,26 +107719,11 @@ function houseCanopy(fn){
     /* ======== THE YARD (open to the sky): the hop trellis, the quarter pipe, the compost bin, the rain barrel, the bins ======== */
     /* (the HOP TRELLIS between the front and the hall, in two halves each its own piece: a pole, the top wire, two strings down to their pegs, the
        bines wound up them with their leaves and pale cones) */
-    const hops = (a, b) => { tube(a, b, 0, a, b, 214, 0.6, '#c8b48a'); box(a - 1.4, a + 1.4, b - 1.4, b + 1.4, 0, 6, pineD, pineD, pineDD);
-      for(let z = 10, k = 0; z < 206; z += 12, k++){ const da = (k % 2 ? 5 : -5); ball(a + da, b + (k % 3 - 1)*2, z, 6 + (k % 3), k % 2 ? '#4f8a3e' : '#3e7a34', '#5a9a48');
-        if(z > 60 && k % 2) for(const dz of [-4, 4]) ball(a - da*0.6, b + 4, z + dz, 3.2, '#c8dc8a', '#a8bc6a'); } };
-    items.push({ a: 720, b: 200, z: 0, solids: [solid(676, 684, 196, 204, 224, 'pole')], draw: () => {
-      box(677, 683, 197, 203, 0, 224, pineL, pine, pineD); tube(680, 200, 220, 760, 200, 216, 0.9, '#5a5e64'); hops(702, 200); hops(740, 200);
-    } });
-    items.push({ a: 800, b: 200, z: 0, solids: [solid(836, 844, 196, 204, 224, 'pole')], draw: () => {
-      tube(760, 200, 216, 840, 200, 220, 0.9, '#5a5e64'); hops(780, 200); hops(818, 200); box(837, 843, 197, 203, 0, 224, pineL, pine, pineD);
-    } });
+    items.push({ a: 720, b: 200, z: 0, solids: [solid(676, 684, 196, 204, 224, 'pole')], draw: () => yardKitPiece(LIB.yardPrims(), 'hops', 680, 200, { part: 'w' }) });   // (the house yard kit's)
+    items.push({ a: 800, b: 200, z: 0, solids: [solid(836, 844, 196, 204, 224, 'pole')], draw: () => yardKitPiece(LIB.yardPrims(), 'hops', 680, 200, { part: 'e' }) });
     /* (DREW'S QUARTER PIPE behind the garage, its deck north and its ramp curving down toward the eye: the deck's top, the transition in plywood
        strips, his board on the deck, the steel coping, the east side's profile last) */
-    items.push({ a: 1110, b: 1125, z: 0, solids: [solid(980, 1240, 1060, 1190, 100, 'quarter pipe')], draw: () => {
-      const zq = b => 100 - Math.sqrt(Math.max(0, 100*100 - (1190 - b)*(1190 - b)));
-      T(980, 1240, 1060, 1090, 100, pineL); for(let a = 1020; a < 1240; a += 48) T(a, a + 0.8, 1060, 1090, 100.1, pineD);
-      for(let k = 0; k < 12; k++){ const b0 = 1090 + k*100/12, b1 = 1090 + (k + 1)*100/12; poly([P(980, b0, zq(b0)), P(1240, b0, zq(b0)), P(1240, b1, zq(b1)), P(980, b1, zq(b1))], k % 2 ? '#c8a472' : '#d0ac7a', '#b08a58', 0.4); }
-      for(const b of [1066, 1078]) for(const a of [1104, 1150]) cyl(a, b, 100, 104, 2.6, '#f4f1ea');
-      poly([P(1096, 1068, 106), P(1158, 1068, 106), P(1162, 1072, 107), P(1158, 1076, 106), P(1096, 1076, 106), P(1092, 1072, 107)], '#2e2e32', '#3a8a4a', 1);
-      tube(980, 1090, 101, 1240, 1090, 101, 2.4, steel[0]);
-      { const q = [P(1240, 1060, 0), P(1240, 1060, 100), P(1240, 1090, 100)]; for(let k = 1; k <= 12; k++){ const b = 1090 + k*100/12; q.push(P(1240, b, zq(b))); } poly(q, '#a8844e', '#8a6a3a', 1); }
-    } });
+    items.push({ a: 1110, b: 1125, z: 0, solids: [solid(980, 1240, 1060, 1190, 100, 'quarter pipe')], draw: () => yardKitPiece(LIB.yardPrims(), 'quarterpipe', 980, 1060, { w: 260 }) });   // (the house yard kit's)
     /* (the spent-grain compost bin by the house: its slatted sides on the faces the eye sees, the heap of spent malt in it) */
     items.push({ a: 740, b: 1335, z: 0, solids: [solid(700, 780, 1300, 1370, 50, 'compost')], draw: () => {
       box(700, 780, 1300, 1370, 0, 48, pineL, pine, pineD);
@@ -107766,10 +107731,7 @@ function houseCanopy(fn){
       for(const a of [702, 778]) F(a - 2, a + 2, 0, 48, pineD, null, 0, 1370.2); S(780.2, 1302, 1306, 0, 48, pineD);
       T(704, 776, 1304, 1366, 48.1, '#6a5030'); for(const [z, r, c] of [[48.2, 30, '#7a5a30'], [52, 24, '#8a6a3a'], [56, 16, '#9a7a46'], [59, 8, '#a0804a']]) plateCircle(740, 1335, z, r, c, null, 0);
     } });
-    items.push({ a: 682, b: 990, z: 0, solids: [solid(662, 702, 970, 1010, 74, 'rain barrel')], draw: () => {
-      cyl(682, 990, 0, 70, 19, '#3f5f86'); for(const z of [16, 54]) cyl(682, 990, z, z + 2, 19.3, '#2f4a6a'); plateCircle(682, 990, 70, 19, '#4c6a8e', '#2f4a6a', 1); plateCircle(682, 990, 70.2, 8, '#2e2e32', null, 0);
-      tube(698, 1000, 12, 704, 1004, 12, 1.4, '#c9a24a');
-    } });
+    items.push({ a: 682, b: 990, z: 0, solids: [solid(662, 702, 970, 1010, 74, 'rain barrel')], draw: () => yardKitPiece(LIB.yardPrims(), 'rainbarrel', 682, 990) });   // (the house yard kit's)
     items.push({ a: 1285, b: 1400, z: 0, solids: [solid(1250, 1320, 1380, 1408, 58, 'bins')], draw: () => {
       for(const [a, c] of [[1268, '#3a5a3a'], [1302, '#7a7e84']]){ box(a - 14, a + 14, 1382, 1406, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(a - 15, a + 15, 1380, 1408, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); } } });
 
@@ -116034,20 +115996,9 @@ function houseCanopy(fn){
 
     /* ======== THE YARD (open to the sky) ======== */
     /* ---- THE BREADFRUIT TREE by the front (a 690, b 180): its trunk, the broad head of big lobed leaves far to near, the green fruit ---- */
-    items.push({ a: 690, b: 180, z: 0, solids: [solid(676, 704, 166, 194, 220, 'tree')], draw: () => {
-      labTree(690, 180, { zt: 110, tr: 8, R: 40, zr: 150, br: 50, zc: 180, cr: 46, n: 6, leaf: '#3f7a3e', bark: '#6b5038' });
-      for(const [da, db, dz] of [[-24, 30, 140], [20, 36, 150], [36, 10, 130], [-36, 6, 156], [4, 44, 170]]) ball(690 + da, 180 + db, dz, 7, '#9ac05a', '#b0d070');
-    } });
+    items.push({ a: 690, b: 180, z: 0, solids: [solid(676, 704, 166, 194, 220, 'tree')], draw: () => yardKitPiece(LIB.yardPrims(), 'breadfruit', 690, 180) });   // (the house yard kit's: the street's has it too)
     /* ---- THE CLOTHESLINE across the yard (two T-posts at a 600 and a 800, b 640): the far post, the lines and the washing pegged on them, the near post ---- */
-    items.push({ a: 800, b: 646, z: 0, solids: [solid(596, 604, 636, 644, 150, 'post'), solid(796, 804, 636, 644, 150, 'post')], draw: () => {
-      const sag = t => 146 - 10*Math.sin(((t - 600)/200)*Math.PI);
-      const line = b => { const q = []; for(let i = 0; i <= 10; i++){ const t = i/10; q.push(P(600 + 200*t, b, 146 - 10*Math.sin(t*Math.PI))); } poly(q, null, '#e8e4da', 0.8); };
-      const wash = b => { for(const [a0, a1, bb, c] of [[620, 660, 650, '#e8406a'], [670, 700, 650, '#fbfaf5'], [712, 760, 650, gold], [630, 670, 630, '#3f6bd6'], [690, 740, 630, '#2aa0a0'], [750, 780, 630, orng]])
-        if(bb === b) F(a0, a1, sag((a0 + a1)/2) - 50, sag((a0 + a1)/2) - 1, c, shade(c, .8), 0.6, bb + 0.2); };
-      line(630); wash(630);
-      for(const a of [600, 800]){ box(a - 3, a + 3, 637, 643, 0, 150, '#c8c4b8', '#b8b4a8', '#a09c90'); box(a - 3, a + 3, 626, 654, 144, 150, '#c8c4b8', '#b8b4a8', '#a09c90'); }
-      line(650); wash(650);
-    } });
+    items.push({ a: 800, b: 646, z: 0, solids: [solid(596, 604, 636, 644, 150, 'post'), solid(796, 804, 636, 644, 150, 'post')], draw: () => yardKitPiece(LIB.yardPrims(), 'clothesline', 600, 640) });   // (the house yard kit's)
     /* ---- THE WATER TANK on its stand of blocks by the house at the back (a 620, b 1300): the blocks, the black tank, its lid, the pipe ---- */
     items.push({ a: 620, b: 1300, z: 0, solids: [solid(586, 654, 1266, 1334, 160, 'tank')], draw: () => {
       box(588, 652, 1268, 1332, 0, 40, '#d0ccc0', block, blockD); for(const z of [14, 28]) F(588, 652, z, z + 0.8, blockD, null, 0, 1332.1);
@@ -116067,9 +116018,7 @@ function houseCanopy(fn){
       for(const [da, db, dz] of [[-10, 4, 52], [8, 6, 58], [2, 10, 66], [10, -2, 44]]){ ball(580 + da, b + db, dz, 4.4, '#e8202a'); ball(580 + da, b + db + 1.6, dz + 1, 1.4, gold); }
     } });
     /* ---- THE STUMPS at either end of the cricket strip, each its own piece: three stumps and their two bails; the bat and the tennis ball ---- */
-    for(const a of [940, 1230]) items.push({ a: a + 2, b: 1222, z: 0, solids: [solid(a - 3, a + 3, 1198, 1222, 72, 'stumps')], draw: () => {
-      for(const b of [1201, 1210, 1219]) cyl(a, b, 0, 70, 1.6, '#f0dcae');
-      for(const b of [1205.5, 1214.5]) tube(a, b - 4, 71, a, b + 4, 71, 1, '#e0c890'); } });
+    for(const a of [940, 1230]) items.push({ a: a + 2, b: 1222, z: 0, solids: [solid(a - 3, a + 3, 1198, 1222, 72, 'stumps')], draw: () => yardKitPiece(LIB.yardPrims(), 'stumps', a, 1210) });   // (the house yard kit's)
     items.push({ a: 1100, b: 1262, z: 0, solids: [], draw: () => {
       poly([P(1080, 1258, 0.8), P(1124, 1252, 0.8), P(1126, 1260, 0.8), P(1082, 1266, 0.8)], '#f0dcae', '#c8b480', 0.8); poly([P(1124, 1255, 0.9), P(1148, 1252, 0.9)], null, '#2a2a2e', 2.4);
       ball(1060, 1200, 3.4, 3.4, '#d8f04a');
@@ -201319,6 +201268,15 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     },
     /* (the clip drawItem lays round each piece: ITEM_CLIP; null lets go) */
     setItemClip(c){ ITEM_CLIP = c || null; },
+    /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
+       G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
+    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade }); },
+    yardKit(g, G, k, fn){
+      if(!ctx) ctx = makeCtx2Phaser();
+      K = k || 1; SC = 1; ZSCALE = 1; MIRROR = 0; BOFF = 0; AOFF = 0; SEE = false; FLANK_RIGHT = true; SHOP_SLOT = { G };
+      ctx.__bind(g);
+      try { fn(this.yardPrims()); } finally { SHOP_SLOT = null; }
+    },
     /* clip: [a0, a1, b0, b1] in the entry's frame -- only the ground inside it (a walk-in's floor seen from the
        street, inside its walls: its apron out past them is the street's own paving, walkinThrough) */
     ground(name, g, G, k, flank, edge, clip){
@@ -213217,6 +213175,239 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
       for(let i = 0; i < 28; i++){ const a = i/28*Math.PI*2; pts.push(scene.W(cx + Math.cos(a)*r, cy + Math.sin(a)*r, z)); }
       scene.edgeOn(lg, pts, 0xff3b30, (3.2 - 2.2*w)*scene.K); } });
   if((R.stage === 'rescue' || R.stage === 'sos' || R.stage === 'sosCut' || R.stage === 'garage') && R.house) ring(R.house.step.x, R.house.step.y, 4, 0);
+}
+/* ==================== HOUSE YARD KIT (pilot) ====================
+   (Sir, 2026-12-22: "when we have an interior of a house we see a lot of detail in the yards but the exterior didnt get that same treatment";
+   the pilot on the Mensahs', the Weisses' and the Moreaus' houses -- house recipe H1 as reworded that day: the exterior's yard carries the family's
+   signature pieces, the room's layout itself never copied outside.) Built the Tweakers' way (THE TWEAKERS' YARD, below): one table line a household
+   (HOUSE_YARD) holding 2-4 of the pieces its own room's yard has, each still piece through the building cache at its own place (houseYardQueue),
+   what moves a small live item of its own (the Moreaus' bees), the worn ground, a cricket mat and stepping stones flat in the ground pass
+   (houseYardGround: never a grass plate -- NO HOUSE LAWNS), each piece solid where it stands (houseYardSolidAt).
+   ONE DRAWER, TWO PLACES: yardKitPiece(Y, kind, a, b, o) is the piece, drawn with the shop library's primitives Y (LIB.yardPrims) about its own
+   origin (a, b): the room's yard calls it at its own place in its own frame (its items unchanged), the street through LIB.yardKit in world units.
+   WHERE: a table line's pieces stand in the house's OWN lab frame (a along its lot, b out from its building line, negative into the lot -- the
+   house kit entry's vol.foot and solids are in it), so a lot drawn mirrored (flank false) or on a turned edge takes them with it, mapped as the
+   house is (houseYardLot). The pieces themselves are never mirrored: each stands square to the world, faced as its room has it (rot: quarter
+   turns), so its faces stay the ones the eye sees (W37). On the side the street sees: a house whose front faces away (edge 0) shows its back yard
+   and its half of the strip between the rows (b down to -637). Clear of the house, its fence, back gate, steps, AC unit, bin and kit props, the
+   garage, the drive and the pavement (houseYardAudit lists any clash). Not drawn under a room (displacedAt) or over one (inFrontOverRoom). */
+const HOUSE_YARD = [
+  /* THE MENSAHS (Bridgetown Chattel House, 1,5/0): the breadfruit tree, the clothesline of washing, and behind the garage the cricket strip, its stumps */
+  { house: 'Mensah House',
+    pieces: [{ k: 'breadfruit', a: 76, b: -578 }, { k: 'clothesline', a: 232, b: -492 },
+             { k: 'stumps', a: 88, b: -366, g: 1, rot: 1 }, { k: 'stumps', a: 88, b: -546, g: 1, rot: 1 }],
+    ground: [['dirt', 232, -492, 96, 22, 0x9a8a5e], ['dirt', 76, -580, 46, 30, 0x8b7b55], ['dirt', 400, -470, 36, 22, 0xa89a5a]],
+    gground: [['dirt', 88, -456, 50, 124, 0xa89a5a], ['mat', 70, 106, -560, -352]] },   // (the worn ground first, the mat laid on it)
+  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0): Ines's hop trellis in the strip behind, Drew's quarter pipe and the rain barrel behind the garage */
+  { house: 'Weiss House',
+    pieces: [{ k: 'hops', a: 92, b: -600 }, { k: 'quarterpipe', a: 84, b: -420, g: 1 }, { k: 'rainbarrel', a: 148, b: -324, g: 1 }],
+    ground: [['dirt', 92, -598, 72, 12, 0x8b7b55], ['dirt', 230, -575, 40, 16, 0x97875f]],
+    gground: [['dirt', 84, -428, 66, 52, 0xa89a5a], ['dirt', 140, -330, 26, 16, 0x8b7b55]] },
+  /* THE MOREAUS (Hollyhock Storybook, 6,2/0): Emery's beehives (the bees about them) and the wishing well in the strip behind, stepping stones out
+     of the back gate; the gnomes and their toadstools behind the garage */
+  { house: 'Moreau House',
+    pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'gnomes', a: 80, b: -400, g: 1 }],
+    ground: [['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7], ['dirt', 80, -600, 58, 26, 0x8b7b55],
+             ['dirt', 160, -600, 46, 32, 0x97875f]],
+    gground: [['dirt', 80, -402, 34, 22, 0x7a6a48]] }
+];
+/* each kind as the street has it, about its own centre: its parts (each its own cached piece, keyed at key -- a long piece in halves, as the
+   room's hop trellis is), its solids ([a, b, r] round, or [a0, a1, b0, b1]), its height; live: a moving part drawn every frame */
+const HOUSE_YARD_KIND = {
+  breadfruit: { h: 220, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'breadfruit', 0, 0) }] },
+  clothesline: { h: 150, solid: [[-100, 0, 5], [100, 0, 5]], parts: [{ key: [-50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'w' }) },
+                                                                    { key: [50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'e' }) }] },
+  stumps: { h: 72, solid: [[-4, 4, -12, 12]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'stumps', 0, 0) }] },
+  hops: { h: 224, solid: [[-80, 0, 5], [80, 0, 5]], parts: [{ key: [-40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'w' }) },
+                                                           { key: [40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'e' }) }] },
+  quarterpipe: { h: 76, solid: [[-65, 65, -50, 50]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'quarterpipe', -65, -50, { w: 130, r: 70 }) }] },
+  rainbarrel: { h: 74, solid: [[0, 0, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'rainbarrel', 0, 0) }] },
+  well: { h: 180, solid: [[0, 0, 38]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'well', 0, 0) }] },
+  hives: { h: 84, solid: [[-58, 58, -26, 26]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'hives', -57.5, -26, { n: 2, bees: false }) }], live: 'bees' },
+  gnomes: { h: 34, solid: [[2, -2, 18]], parts: [{ key: [0, 0], draw: Y => { for(const [a, b, c, r] of [[-14, -10, 0, 7], [0, -4, '#3e5a8a'], [-6, 8, 0, 5], [16, 6, '#c43a2a']])
+    if(c) yardKitPiece(Y, 'gnome', a, b, { coat: c }); else yardKitPiece(Y, 'toadstool', a, b, { r }); } }] }
+};
+/* THE PIECES, one drawer each for the room and the street (the room's own code, moved here whole: its numbers taken off its origin) */
+function yardKitPiece(Y, k, a, b, o){
+  const { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade } = Y; o = o || {};
+  if(k === 'breadfruit'){   // (the Mensahs': its trunk, the broad head of big lobed leaves far to near, the green fruit)
+    labTree(a, b, { zt: 110, tr: 8, R: 40, zr: 150, br: 50, zc: 180, cr: 46, n: 6, leaf: '#3f7a3e', bark: '#6b5038' });
+    for(const [da, db, dz] of [[-24, 30, 140], [20, 36, 150], [36, 10, 130], [-36, 6, 156], [4, 44, 170]]) ball(a + da, b + db, dz, 7, '#9ac05a', '#b0d070');
+    return; }
+  if(k === 'clothesline'){   // (two T-posts 200 apart at a and a + 200: the far line and its washing, the posts, the near line and its washing; o.part 'w' or 'e': that half)
+    const pt = o.part, inH = m => !pt || (pt === 'w' ? m < a + 100 : m >= a + 100), sag = t => 146 - 10*Math.sin(((t - a)/200)*Math.PI);
+    const line = bb => { const q = []; for(let i = pt === 'e' ? 5 : 0; i <= (pt === 'w' ? 5 : 10); i++){ const t = i/10; q.push(P(a + 200*t, bb, 146 - 10*Math.sin(t*Math.PI))); } poly(q, null, '#e8e4da', 0.8); };
+    const wash = db => { for(const [a0, a1, dbb, c] of [[20, 60, 10, '#e8406a'], [70, 100, 10, '#fbfaf5'], [112, 160, 10, '#f2c94a'], [30, 70, -10, '#3f6bd6'], [90, 140, -10, '#2aa0a0'], [150, 180, -10, '#f08a2a']])
+      if(dbb === db && inH(a + (a0 + a1)/2)) F(a + a0, a + a1, sag(a + (a0 + a1)/2) - 50, sag(a + (a0 + a1)/2) - 1, c, shade(c, .8), 0.6, b + dbb + 0.2); };
+    line(b - 10); wash(-10);
+    for(const p of [a, a + 200]) if(inH(p)){ box(p - 3, p + 3, b - 3, b + 3, 0, 150, '#c8c4b8', '#b8b4a8', '#a09c90'); box(p - 3, p + 3, b - 14, b + 14, 144, 150, '#c8c4b8', '#b8b4a8', '#a09c90'); }
+    line(b + 10); wash(10);
+    return; }
+  if(k === 'stumps'){   // (three stumps across b and their two bails)
+    for(const db of [-9, 0, 9]) cyl(a, b + db, 0, 70, 1.6, '#f0dcae');
+    for(const db of [-4.5, 4.5]) tube(a, b + db - 4, 71, a, b + db + 4, 71, 1, '#e0c890');
+    return; }
+  if(k === 'hops'){   // (the Weisses' hop trellis from its west pole at a: o.part 'w' -- the pole, the wire to a + 80, two strings of bines; 'e' -- the wire on, two more, the east pole at a + 160)
+    const pine = '#c99a5e', pineL = '#dab077', pineD = '#a87a44', pineDD = '#8a6236';
+    const hops = (a, b) => { tube(a, b, 0, a, b, 214, 0.6, '#c8b48a'); box(a - 1.4, a + 1.4, b - 1.4, b + 1.4, 0, 6, pineD, pineD, pineDD);
+      for(let z = 10, k = 0; z < 206; z += 12, k++){ const da = (k % 2 ? 5 : -5); ball(a + da, b + (k % 3 - 1)*2, z, 6 + (k % 3), k % 2 ? '#4f8a3e' : '#3e7a34', '#5a9a48');
+        if(z > 60 && k % 2) for(const dz of [-4, 4]) ball(a - da*0.6, b + 4, z + dz, 3.2, '#c8dc8a', '#a8bc6a'); } };
+    if(o.part !== 'e'){ box(a - 3, a + 3, b - 3, b + 3, 0, 224, pineL, pine, pineD); tube(a, b, 220, a + 80, b, 216, 0.9, '#5a5e64'); hops(a + 22, b); hops(a + 60, b); }
+    if(o.part !== 'w'){ tube(a + 80, b, 216, a + 160, b, 220, 0.9, '#5a5e64'); hops(a + 100, b); hops(a + 138, b); box(a + 157, a + 163, b - 3, b + 3, 0, 224, pineL, pine, pineD); }
+    return; }
+  if(k === 'quarterpipe'){   // (Drew's: its deck along the far side (b .. b + 30), the ramp curving down toward the eye to b + 30 + o.r (its height, 100), o.w wide
+                             //  from a: the deck's top, the transition in plywood strips, his board on the deck, the steel coping, the east side's profile last)
+    const w = o.w || 260, R = o.r || 100, a1 = a + w, m = a + w/2, pineL = '#dab077', pineD = '#a87a44';
+    const zq = bb => R - Math.sqrt(Math.max(0, R*R - (b + 30 + R - bb)*(b + 30 + R - bb)));
+    T(a, a1, b, b + 30, R, pineL); for(let x = a + 40; x < a1; x += 48) T(x, x + 0.8, b, b + 30, R + 0.1, pineD);
+    for(let k = 0; k < 12; k++){ const b0 = b + 30 + k*R/12, b1 = b + 30 + (k + 1)*R/12; poly([P(a, b0, zq(b0)), P(a1, b0, zq(b0)), P(a1, b1, zq(b1)), P(a, b1, zq(b1))], k % 2 ? '#c8a472' : '#d0ac7a', '#b08a58', 0.4); }
+    for(const bb of [b + 6, b + 18]) for(const x of [m - 6, m + 40]) cyl(x, bb, R, R + 4, 2.6, '#f4f1ea');
+    poly([P(m - 14, b + 8, R + 6), P(m + 48, b + 8, R + 6), P(m + 52, b + 12, R + 7), P(m + 48, b + 16, R + 6), P(m - 14, b + 16, R + 6), P(m - 18, b + 12, R + 7)], '#2e2e32', '#3a8a4a', 1);
+    tube(a, b + 30, R + 1, a1, b + 30, R + 1, 2.4, '#c8ccd0');
+    { const q = [P(a1, b, 0), P(a1, b, R), P(a1, b + 30, R)]; for(let k = 1; k <= 12; k++){ const bb = b + 30 + k*R/12; q.push(P(a1, bb, zq(bb))); } poly(q, '#a8844e', '#8a6a3a', 1); }
+    return; }
+  if(k === 'rainbarrel'){   // (a blue drum on the ground: its body, its two hoops -- rings round it, never lids -- the lid with its dark mesh, the brass tap)
+    cyl(a, b, 0, 70, 19, '#3f5f86'); for(const z of [16, 54]) cylBand(a, b, z, z + 2, 19.3, '#2f4a6a'); plateCircle(a, b, 70, 19, '#4c6a8e', '#2f4a6a', 1); plateCircle(a, b, 70.2, 8, '#2e2e32', null, 0);
+    tube(a + 16, b + 10, 12, a + 22, b + 14, 12, 1.4, '#c9a24a');
+    return; }
+  if(k === 'well'){   // (the Moreaus' wishing well: the stone ring and its courses, the dark water, the two posts on its rim, the crank and its rope, the bucket, the shingled roof)
+    const stone = '#a8a296', stoneL = '#bcb6aa', stoneD = '#8a8478', oak = '#9a7048', oakL = '#b08458', oakD = '#7a5636', iron = '#2e2e32';
+    cyl(a, b, 0, 42, 36, stone); for(const z of [12, 26]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(a + 36*Math.cos(t), b + 36*Math.sin(t), z)); } poly(q, null, stoneD, 0.8); }
+    plateCircle(a, b, 42.1, 36, stoneL, null, 0); plateCircle(a, b, 42.2, 28, '#1e2a2e', null, 0);
+    box(a - 34, a - 26, b - 4, b + 4, 42, 150, oakL, oak, oakD);
+    tube(a - 26, b, 128, a + 26, b, 128, 2.6, oakD); tube(a, b, 128, a, b, 92, 0.6, '#c8b894');
+    box(a - 8, a + 8, b - 8, b + 8, 76, 92, oak, oakD, '#5a4030'); tube(a - 8, b, 92, a + 8, b, 92, 0.8, iron);
+    box(a + 26, a + 34, b - 4, b + 4, 42, 150, oakL, oak, oakD); tube(a + 34, b, 128, a + 46, b, 128, 1.6, iron); tube(a + 46, b, 128, a + 46, b + 8, 120, 1.4, iron);
+    poly([P(a - 44, b - 20, 146), P(a + 44, b - 20, 146), P(a + 44, b, 178), P(a - 44, b, 178)], '#6a5a6a', '#4a3e4a', 1);
+    poly([P(a - 44, b, 178), P(a + 44, b, 178), P(a + 44, b + 20, 146), P(a - 44, b + 20, 146)], '#5a4e5e', '#3a3040', 1);
+    for(let i = 1; i < 4; i++){ const z = 178 - i*8, bb = b + i*5; poly([P(a - 44, bb, z), P(a + 44, bb, z)], null, '#3a3040', 0.8); }
+    poly([P(a + 44, b - 20, 146), P(a + 44, b, 178), P(a + 44, b + 20, 146)], '#4a3e4a', '#3a3040', 1);
+    return; }
+  if(k === 'hives'){   // (Emery's beehives on their stand from (a, b), o.n of them 55 apart: the stand's far legs and rails, its near legs, each hive west to east --
+                       //  its boxes, the lid and the landing board; a few bees, unless o.bees is false (the street's fly, live: houseYardBees))
+    const n = o.n || 3, a1 = a + 60 + 55*(n - 1), oak = '#9a7048', oakD = '#7a5636';
+    for(const x of [a + 4, a1 - 8]) box(x, x + 4, b + 4, b + 8, 0, 16, oakD, oakD, oakD);
+    box(a, a1, b + 6, b + 12, 14, 18, oak, oak, oakD); box(a, a1, b + 38, b + 44, 14, 18, oak, oak, oakD);
+    for(const x of [a + 4, a1 - 8]) box(x, x + 4, b + 42, b + 46, 0, 16, oak, oakD, oakD);
+    const CS = [['#f4f1ea', '#f2e6b8', '#f4f1ea'], ['#d8e8d8', '#f4f1ea', '#d8e8d8'], ['#f2e6b8', '#f4f1ea', '#e8d0b0']];
+    for(let i = 0; i < n; i++){ const x = a + 30 + 55*i, cs = CS[i % 3];
+      let z = 18; for(const c of cs){ box(x - 20, x + 20, b + 5, b + 45, z, z + 20, shade(c, 1.04), c, shade(c, .84)); z += 20; }
+      box(x - 23, x + 23, b + 2, b + 48, z, z + 6, '#7a8a94', '#6a7a84', '#5a6a74'); box(x - 14, x + 14, b + 45, b + 52, 18, 20, '#c8b894', '#b8a884', '#a09070');
+      F(x - 8, x + 8, 20, 23, '#2a2a2e', null, 0, b + 45.2); }
+    if(o.bees !== false) for(const [da, db, z] of [[30, 60, 40], [50, 66, 56], [94, 58, 32], [116, 70, 64], [150, 62, 46], [76, 64, 74]]) ball(a + da, b + db, z, 1.4, '#2a2a2e');
+    return; }
+  if(k === 'gnome'){   // (a garden gnome: its base, its coat, the face, the beard, the red hat)
+    cyl(a, b, 0, 4, 7, '#5a4030'); cyl(a, b, 4, 16, 6, o.coat || '#3e5a8a'); ball(a, b, 18, 4.5, '#f0c8a0'); poly([P(a - 4, b + 3, 14), P(a + 4, b + 3, 14), P(a, b + 5, 9)], '#f4efe2');
+    poly([P(a - 5, b, 20), P(a + 5, b, 20), P(a + 1, b, 34)], '#c43a2a', '#9a2a1e', 0.6);
+    return; }
+  if(k === 'toadstool'){   // (a toadstool o.r across: its stem, the red cap and its white spots)
+    const r = o.r || 6, cream = '#f4efe2';
+    cyl(a, b, 0, r*1.4, r*0.35, '#f0e8d4'); cyl(a, b, r*1.4, r*1.4 + 2, r, '#c43a2a'); plateCircle(a, b, r*1.4 + 2.1, r*0.8, '#d85040', null, 0);
+    plateCircle(a - r*0.3, b - r*0.2, r*1.4 + 2.2, r*0.22, cream, null, 0); plateCircle(a + r*0.35, b + r*0.25, r*1.4 + 2.2, r*0.18, cream, null, 0);
+    return; }
+}
+/* the house's lot, or (garage) its garage's -- the unit beside it in its row, hosted by it: its row's unit and the mapping its kit entry is drawn
+   by (lab a, b -> the world: SC, the mirror on a flank-false edge) */
+function houseYardLot(grid, name, garage){
+  const w = HOUSE_WALKINS.find(q => q.name === name); if(!w || !w.site || !grid.blockByIJ) return null;
+  const lib = garage ? w.garage : name; if(!lib) return null;
+  const [ij, eis] = w.site.split('/'), blk = grid.blockByIJ.get(ij), ei = +eis; if(!blk) return null;
+  const e = blockEdgesOf(blk)[ei], u = e && (houseEdgeUnits(grid, blk, ei) || []).find(q => q.shop && q.shop.lib === lib), ent = LIB.get(lib);
+  if(!u || !ent) return null;
+  const SC = ent.sc || 1, mir = (e.dv.x + e.dv.y) <= 0 && ent.mirror !== false ? (ent.ww || 230) : 0, ux = e.ox + e.dv.x*u.start, uy = e.oy + e.dv.y*u.start;
+  return { w, e, u, ent, lib, at: (a, b) => { if(mir) a = mir - a; return { x: ux + e.dv.x*a*SC + e.rv.x*b*SC, y: uy + e.dv.y*a*SC + e.rv.y*b*SC }; } };
+}
+/* every piece's place, built once a grid: [{ L, J, K, x, y, rot, parts: [{ x, y, draw }], solids }] */
+function houseYardSpots(scene){
+  const grid = scene && scene.route && scene.route.grid; if(!grid) return null;
+  const C = houseYardSpots; if(C._grid === grid) return C._list;
+  const list = [];
+  for(const L of HOUSE_YARD){ const lots = [houseYardLot(grid, L.house), houseYardLot(grid, L.house, true)];
+    for(const J of L.pieces){ const K = HOUSE_YARD_KIND[J.k], lot = lots[J.g ? 1 : 0]; if(!K || !lot) continue;
+      const q = lot.at(J.a, J.b), r = ((J.rot || 0) % 4 + 4) % 4, c = [1, 0, -1, 0][r], s = [0, 1, 0, -1][r];
+      const T = (u, v) => ({ x: q.x + c*u - s*v, y: q.y + s*u + c*v });
+      const solids = K.solid.map(d => d.length === 3 ? Object.assign(T(d[0], d[1]), { r: d[2] })
+        : (() => { const p0 = T(d[0], d[2]), p1 = T(d[1], d[3]); return { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), y0: Math.min(p0.y, p1.y), y1: Math.max(p0.y, p1.y) }; })());
+      const ext = solids.reduce((m, d) => d.r != null ? [Math.min(m[0], d.x - d.r), Math.max(m[1], d.x + d.r), Math.min(m[2], d.y - d.r), Math.max(m[3], d.y + d.r)]
+                                                       : [Math.min(m[0], d.x0), Math.max(m[1], d.x1), Math.min(m[2], d.y0), Math.max(m[3], d.y1)], [Infinity, -Infinity, Infinity, -Infinity]);
+      list.push({ L, J, K, lot, x: q.x, y: q.y, c, s, ext, solids, parts: K.parts.map(p => Object.assign(T(p.key[0], p.key[1]), { draw: p.draw })) }); } }
+  C._grid = grid; C._list = list;
+  return list;
+}
+/* the yard's ground in the ground pass (flat, cached with it): worn dirt in patches (seeded off the house), the cricket mat with its creases, stepping stones */
+function houseYardGround(scene, g){
+  const grid = scene && scene.route && scene.route.grid; if(!grid) return;
+  const span = (scene.vpW() + scene.vpH())/scene.K + 1500;
+  for(const L of HOUSE_YARD) for(const gar of [0, 1]){
+    const lot = houseYardLot(grid, L.house, !!gar), GL = gar ? L.gground : L.ground; if(!lot || !GL) continue;
+    const c = lot.at(100, -400); if(Math.abs(scene.camX - c.x) + Math.abs(scene.camY - c.y) > span) continue;
+    const rnd = mulberry32((L.house.length*7919 + L.house.charCodeAt(0)*104729 + gar*31) >>> 0), W = (a, b) => { const q = lot.at(a, b); return scene.W(q.x, q.y, 0.35); };
+    const fill = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
+    for(const G of GL){
+      if(G[0] === 'dirt'){ const [, a, b, ra, rb, col] = G, pts = []; for(let i = 0; i < 11; i++){ const t = i/11*Math.PI*2, k = 0.72 + 0.5*rnd(); pts.push(W(a + Math.cos(t)*ra*k, b + Math.sin(t)*rb*k)); } fill(pts, col); }
+      else if(G[0] === 'stone'){ const [, a, b, ra, rb] = G, pts = []; for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; pts.push(W(a + Math.cos(t)*ra, b + Math.sin(t)*rb)); } fill(pts, 0xb8b2a4);
+        const top = []; for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; top.push(W(a - 1 + Math.cos(t)*ra*0.7, b - 1 + Math.sin(t)*rb*0.7)); } fill(top, 0xc8c2b4); }
+      else if(G[0] === 'mat'){ const [, a0, a1, b0, b1] = G, R = (x0, x1, y0, y1, col) => fill([W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col), alongB = (b1 - b0) > (a1 - a0);
+        R(a0, a1, b0, b1, 0xc8a870);                                                                  // (coconut matting pegged out, its weave across it, the popping creases chalked at either end)
+        if(alongB){ for(let b = b0 + 5; b < b1; b += 6) R(a0 + 1, a1 - 1, b, b + 0.8, 0xa8884e); for(const b of [b0 + 30, b1 - 31.6]) R(a0 - 3, a1 + 3, b, b + 1.6, 0xf4f2ea); }
+        else { for(let a = a0 + 5; a < a1; a += 6) R(a, a + 0.8, b0 + 1, b1 - 1, 0xa8884e); for(const a of [a0 + 30, a1 - 31.6]) R(a, a + 1.6, b0 - 3, b1 + 3, 0xf4f2ea); } }
+    }
+  }
+}
+/* the queue: each piece on screen at its own place through the building cache (keyed by house, kind and part), the bees live. vqAt(depth, fn):
+   the world queue -- a piece sorts by its own key, or across his when he stands at it (lmDepth: its footprint measured, before him when he is past
+   its east or south side, after him behind it), so a piece as long as the quarter pipe never paints over him in front of its far end */
+function houseYardQueue(scene, queuePerson, vqAt){
+  const L = houseYardSpots(scene); if(!L || !L.length) return;
+  for(const S of L){
+    if(!scene.visWorldPt(S.x, S.y, 200, (S.K.h || 100) + 80)) continue;
+    if(scene._inside && (displacedAt(scene, S.x, S.y, 40) || scene.inFrontOverRoom(S.ext, 0, S.K.h || 100))) continue;   // (nothing from outside under or over the room, W31)
+    S.parts.forEach((p, i) => {
+      if(!scene.visWorldPt(p.x, p.y, 160, (S.K.h || 100) + 60)) return;
+      const dr = gg => houseYardDraw(scene, gg, S, p), fn = g => scene.bcDraw(g, "hyard|" + S.L.house + "|" + S.J.k + "|" + i + "|" + Math.round(S.x) + "," + Math.round(S.y), p.x, p.y, dr);
+      if(vqAt) vqAt(scene.lmDepth(p.x + p.y, p, dr), fn); else queuePerson(p.x, p.y, fn);
+    });
+    if(S.K.live === 'bees') queuePerson(S.x, S.y + 34, (g, tt) => houseYardBees(scene, g, S, tt || scene.time.now));
+  }
+}
+/* one part, in the world's own units about the piece's place (turned by its rot), moved whole with the bend (a street prop, BD6) */
+function houseYardDraw(scene, g, S, p){
+  const rb = scene._bendRigid;
+  if(BEND.on && rb == null){ const q = bendXY(S.x, S.y), La = hillLiftAt(S.x, S.y), qx = q.x, qy = q.y, r = bendTurn(S.x, S.y, null); scene._bendRigid = [qx - S.x + La, qy - S.y + La, r.c, r.s, S.x, S.y]; }
+  try { LIB.yardKit(g, (a, b, h) => scene.W(S.x + S.c*a - S.s*b, S.y + S.s*a + S.c*b, h), scene.K, Y => p.draw(Y)); }
+  finally { scene._bendRigid = rb; }
+}
+/* THE MOREAUS' BEES, live: a dozen specks looping over the hives and out to the flowers, each on its own slow figure (seeded, never random a frame) */
+function houseYardBees(scene, g, S, t){
+  const K = scene.K;
+  for(let i = 0; i < 12; i++){ const ph = i*2.399, sp = 0.0011 + (i % 5)*0.00023, u = t*sp + ph;
+    const a = -50 + (i % 4)*33 + Math.sin(u)*26, b = 20 + Math.sin(u*1.7 + i)*22, z = 70 + 22*Math.sin(u*0.9 + i*1.3) + (i % 3)*8;
+    const p = scene.W(S.x + S.c*a - S.s*b, S.y + S.s*a + S.c*b, z);
+    g.fillStyle(0x2a2a2e, 1); g.fillCircle(p.x, p.y, Math.max(1.2, 2*K));
+    g.fillStyle(0xf2c94a, 1); g.fillCircle(p.x - 0.5*K, p.y - 0.3*K, Math.max(0.7, 1.1*K)); }
+}
+/* solid where each piece stands (the bot goes round, not through) */
+function houseYardSolidAt(x, y, r){
+  const L = houseYardSpots._list; if(!L) return null;
+  for(const S of L){ const E = S.ext; if(x < E[0] - r || x > E[1] + r || y < E[2] - r || y > E[3] + r) continue;
+    for(const d of S.solids){
+      const hit = d.r != null ? Math.hypot(x - d.x, y - d.y) < d.r + r : x > d.x0 - r && x < d.x1 + r && y > d.y0 - r && y < d.y1 + r;
+      if(hit) return { x0: E[0], x1: E[1], y0: E[2], y1: E[3], cx: (E[0] + E[1])/2, cy: (E[2] + E[3])/2, type: 'commercial', yard: true }; } }
+  return null;
+}
+/* the table checked against each house's own kit (houseYardAudit(scene) in the console): a piece within 6 of the house's foot or a solid of its
+   kit (fence, gate, steps, AC unit, bin, props), past its lot's ends, or into the next row's half of the strip between the rows -- [house, kind, what] */
+function houseYardAudit(scene){
+  const out = [], grid = scene.route.grid, spots = houseYardSpots(scene) || [];
+  for(const L of HOUSE_YARD) for(const gar of [0, 1]){ const lot = houseYardLot(grid, L.house, !!gar); if(!lot){ if(!gar) out.push([L.house, '-', 'no lot']); continue; }
+    const vol = LIB.vol(lot.lib) || {}, ww = lot.ent.ww || 230, bx = pts => { const q = pts.map(p => lot.at(p[0], p[1])), xs = q.map(p => p.x), ys = q.map(p => p.y);
+      return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
+    const rects = [[gar ? 'garage' : 'house', vol.foot]].concat((vol.solids || []).map(q => [q.name, q.poly || (q.c ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : null)])).filter(q => q[1]).map(([n, p]) => [n, bx(p)]);
+    const lotR = bx([[0, 0], [ww, -637]]);
+    for(const S of spots){ if(S.L !== L || S.lot.lib !== lot.lib) continue; const E = S.ext, pad = 6;
+      if(E[0] < lotR[0] || E[1] > lotR[1] || E[2] < lotR[2] || E[3] > lotR[3]) out.push([L.house, S.J.k, 'past its lot']);
+      for(const [nm, R] of rects) if(E[1] + pad > R[0] && E[0] - pad < R[1] && E[3] + pad > R[2] && E[2] - pad < R[3]) out.push([L.house, S.J.k, nm]); } }
+  return out;
 }
 /* THE TWEAKERS' YARD (Sir, 2026-11-28: "the house looks to nice because its not run down at all and there isnt trash and rubish in the
    yard ect. lets update the build to reflect its current occpants"): 962 Marina Way's front yard as they keep it -- the lawn worn to dirt
@@ -232316,6 +232507,7 @@ class WorldScene extends Phaser.Scene {
     this.fillSecPostGround(g);              // VISTA RIDGE SECURITY POST's gravel, drive, forecourt and dock (SP_PLAN)
     yield;
     twkFillGround(this, g);                 // THE TWEAKERS' YARD: its lawn worn to dirt and dead grass in patches
+    houseYardGround(this, g);               // THE HOUSE YARD KIT: a family's worn ground, cricket mat, stepping stones (HOUSE_YARD)
     for(const lot of visLots){ this.fillExteriorLot(g, lot); yield; }
     yield;
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
@@ -233558,6 +233750,7 @@ class WorldScene extends Phaser.Scene {
     riverQueue(this, queuePerson);                       // THE PALMA RIVER's bridges' parapets (THE CHANNEL AND ITS BRIDGES)
     spOverQueue(this, queuePerson);                      // THE PLAN'S OVERPASSES: ramps, deck, barriers (SP17)
     twkQueue(this, t, queuePerson, keyQueue, layerFor);  // THE TWEAKERS: their van, the gang, Tipsey out of it, Gideon walking home, the SOS
+    houseYardQueue(this, queuePerson, (depth, fn) => blockVQ.push({ depth, fn }));   // THE HOUSE YARD KIT: the families' yard pieces on the street (HOUSE_YARD)
     pprQueue(this, t, queuePerson, layerFor);            // THE PORCH PIRATES: the gang by their house, after him, off with his parcel (PPR)
     houseWalkinFrontQueue(this, queuePerson);            // A HOUSE WALK-IN'S front path and drive, as its room has them, while he is in it (HOUSE_WALKINS)
     defQueue(this, t, queuePerson, layerFor);            // TIPSEY'S DEFENCES: the smoke cloud, the spilled marbles
