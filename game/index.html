@@ -285444,7 +285444,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 4.2, moundEase: 0.12, moundEnd: 70, moundLt: 0xb09672, moundDk: 0x8d7554, moundEndC: 0x7c6647, brFull: 3, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 4.2, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, brFull: 1, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -285460,6 +285460,12 @@ function mtTrails(){
     out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, look }); }
   for(const m of out){ m.head.z = miradorGroundZ(m.head.x, m.head.y); if(m.look) m.look.z = miradorGroundZ(m.look.x, m.look.y); }
   return (_mtTrails = out);
+}
+/* the stream's heading (a unit vector) at the water nearest (x, y): Mirador Creek's or Lake Palma's inflow's line */
+function mtStreamDir(x, y){
+  let best = null, bd = Infinity; const take = (L) => { for(let i = 0; i < L.length - 1; i++){ const d = Math.hypot(L[i].x - x, L[i].y - y); if(d < bd){ bd = d; best = [L[i], L[i + 1]]; } } };
+  take(miradorCreek().pts); take(ncCreekLine(0));
+  const dx = best[1].x - best[0].x, dy = best[1].y - best[0].y, l = Math.hypot(dx, dy) || 1; return { x: dx/l, y: dy/l };
 }
 /* is (x, y) in a stream's water (Lake Palma's inflow, Mirador Creek) */
 function mtWet(x, y){
@@ -285513,11 +285519,23 @@ function mtBridgeGround(S, g, onScreen, runs){
       if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;   // (the two banks' stretches are not one; no slope where it is flat)
       const lit = (a.ny*sd) < 0;                                               // (the flank tilted north faces the light)
       S.quadOn(g, [at(a, sd*hw, a.z), at(b, sd*hw, b.z), fPt(b, sd), fPt(a, sd)], lit ? K.moundLt : K.moundDk); }
-    /* each earthwork's end at the water: its last stretch on the land, the bed's width and its flanks' feet, down into the cut */
+    /* THE ABUTMENTS (Sir, 2026-12-23: "they have issues aligning with the river bank"): each earthwork ends AT the bank, on the
+       stream's own line -- a timber crib laid along the bank (the stream's heading there, mtStreamDir), from the deck down to the
+       water, under the deck's end; only the bank whose face looks toward the eye shows it (the other's is turned away) */
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1], wa = mtWet(a.x, a.y), wb = mtWet(b.x, b.y);
-      if(wa === wb) continue; const e = wa ? b : a, w = wa ? a : b, l = Math.hypot(w.x - e.x, w.y - e.y) || 1, ux = (w.x - e.x)/l*K.moundEnd, uy = (w.y - e.y)/l*K.moundEnd;
-      const lo = v => S.W(e.x + e.nx*v + ux, e.y + e.ny*v + uy, (e.z0 ?? e.z) - HILL_STREAM.depth);
-      S.quadOn(g, [fPt(e, -1), at(e, -hw, e.z), at(e, hw, e.z), fPt(e, 1), lo(hw*0.9), lo(-hw*0.9)], K.moundEndC); }
+      if(wa === wb) continue;
+      let lo = 0, hi = 1; for(let k = 0; k < 8; k++){ const m = (lo + hi)/2, x = a.x + (b.x - a.x)*m, y = a.y + (b.y - a.y)*m; if(mtWet(x, y) === wa) lo = m; else hi = m; }
+      const m = (lo + hi)/2, Bx = a.x + (b.x - a.x)*m, By = a.y + (b.y - a.y)*m, e = wa ? b : a;
+      const ox = (wa ? a.x - b.x : b.x - a.x), oy = (wa ? a.y - b.y : b.y - a.y);             // (from the land out over the water)
+      if(ox + oy <= 0) continue;                                                             // (its face turned from the eye)
+      const D = mtStreamDir(Bx, By), lx = (b.x - a.x), ly = (b.y - a.y), ll = Math.hypot(lx, ly) || 1, sn = Math.abs((lx*D.y - ly*D.x)/ll);
+      const L = Math.min(hw*1.9, (hw + 14)/Math.max(0.35, sn)), zt = e.z, zb = (e.z0 ?? e.z) - HILL_STREAM.depth;
+      const P = (u, z) => S.W(Bx + D.x*u, By + D.y*u, z);
+      S.quadOn(g, [P(-L, zt), P(L, zt), P(L, zb), P(-L, zb)], K.rail);
+      g.lineStyle(Math.max(1, 1.1*S.K), K.railDk, 0.8);
+      for(let z = zt - 12; z > zb + 4; z -= 13){ const p0 = P(-L, z), p1 = P(L, z); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }   // (its timbers, laid along)
+      for(const u of [-L, 0, L]){ const p0 = P(u, zt), p1 = P(u, zb); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }               // (its posts)
+    }
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
       if(!(a.deck && b.deck)) continue;   // (the deck's planks' edge: Sir, 2026-12-22 "too beefy, it doesnt need that lower piece")
