@@ -284696,10 +284696,16 @@ function mtTrails(){
   { const x0 = FH_TRAIL.SHELVES[4][3], lx = 94600, look = { x: lx, y: Math.round(lip(lx) - K.lipBack), r: K.padR };
     const pts = [[x0, fhShelfY(5, x0)], [34200, -8700], [37600, -12300], [40800, -14700], [44000, -15200], [47600, -15700], [54000, -16400],
                  [62000, -16700], [69000, -16500], [74500, -16200], [77300, -16150], [80500, -16300], [86500, -16900], [92500, -16900],
-                 [96200, -16600], [97700, -15200], [96800, -12400], [95400, -9600], [look.x, look.y - look.r + 40]];
-    out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, look }); }
+                 [96200, -16600], [97700, -15200], [96800, -12400], [95400, -9600], [95900, -7800],
+    /* DOWN THE TERRACES (Sir, 2026-12-23: "route it up the terraces with switchbacks"): off the plateau east of the lookout and down the
+       five risers in switchbacks (each leg slanting across a riser from one shelf's middle to the next, as the foothill climbs do), to
+       the toe and out onto the block behind Scooter Row -- the climb the plateau itself never gives */
+                 ...[[96000, 5], [96700, 4], [95300, 3], [96700, 2], [95300, 1], [96000, 0]].map(([x, k]) => [x, fhShelfY(k, x)]), [96000, -1640]];
+    out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, foot: { x: 96000, y: -1640 } });
+    /* the lookout on the lip, a short spur off it just before the descent */
+    out.push({ name: 'Traverse Lookout', pts: [[95800, -8000], [95100, -7700], [look.x, look.y - look.r + 40]], look }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts);              // (every stream crossed straight across: Sir, 2026-12-23)
-  for(const m of out){ m.head.z = miradorGroundZ(m.head.x, m.head.y); if(m.look) m.look.z = miradorGroundZ(m.look.x, m.look.y); }
+  for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
 }
 /* SQUARE CROSSINGS (Sir, 2026-12-23: "the bridge should go straight across the water, not on an angle"): wherever the route meets a
@@ -284897,7 +284903,8 @@ function mtFurn(){
         if(a) ch[0] = { ...ch[0], post: false };
         out.push({ k: 'brail', ch, x: ch[0].x, y: ch[0].y, z: ch[0].z }); } } }
   for(const m of mtTrails()){
-    { const q = m.head; out.push({ k: 'marker', x: Math.round(q.x - 60), y: Math.round(q.y - FH_TRAIL.hw - FH_TRAIL.sh - 50), z: q.z }); }
+    if(m.head){ const q = m.head; out.push({ k: 'marker', x: Math.round(q.x - 60), y: Math.round(q.y - FH_TRAIL.hw - FH_TRAIL.sh - 50), z: q.z }); }
+    if(m.foot){ const q = m.foot; out.push({ k: 'marker', x: Math.round(q.x + FH_TRAIL.hw + FH_TRAIL.sh + 60), y: Math.round(q.y - 120), z: q.z }); }   // (its foot, by the block)
     const L = m.look; if(!L) continue;
     /* the rail round the pad's front (its south half, toward the view), in three pieces each keyed at its own stretch */
     const arc = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*(0.08 + 0.84*k/12); arc.push({ x: Math.round(L.x + Math.cos(t)*(L.r - 26)), y: Math.round(L.y + Math.sin(t)*(L.r - 26)), z: L.z }); }
