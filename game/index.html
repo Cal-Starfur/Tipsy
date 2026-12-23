@@ -78779,7 +78779,7 @@ function houseWingLinked(room){
    room than on the street, so it is MAPPED (door.remap, pocketHandOff): out of it he is set down outside its street door facing out, in at the street
    door he is set down inside the room's door facing in, the camera with him under the crossfade. Let out into the yard he may go back in by any of the
    home's doors while he is in it (scene._homeYard, houseLockedTo). houseApartExteriors gives the street's entries (HOUSE_WALKINS' clones) each such
-   doorway's `opens` (walked into), the garage's big door rolled up (`see`), and draws each new street door shut on the face it is on
+   doorway's `opens` (walked into), the garage's big doorway walked into (its door drawn shut from the street: not `see`), and draws each new street door shut on the face it is on
    (houseApartSideDoor -- a face the eye sees only, W37: a door on a face turned away is there to walk through and not drawn) */
 function houseApartDoor(pk, o){
   const st = o.street, FV = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }, [ox, oy] = FV[st.face], [ix, iy] = FV[o.side];
@@ -78815,7 +78815,7 @@ function houseApartExteriors(){
       if(st.draw && st.face === 'e'){ const sd = st.draw, wrap = fn => fn && function(...x){ const v = fn.apply(this, x); houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim); return v; };
         if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); } }
     if(pk.houseOf){ const g = SHOPS.find(q => q.name === pk.from); if(g && !g._apartBig){ const fr = g.frame && g.frame();
-      g._apartBig = true; g.see = true;
+      g._apartBig = true;   // (its big door drawn SHUT from the street, as the Street Garage draws it -- not see, whose hole showed the bare ground behind it, the room not being drawn from outside (Sir, 2026-12-23: "looks like we lost the doors on the garage"); walked into all the same, its doorway open in the volume, and taken in there, W32)
       if(fr) g.vol = Object.assign({}, g.vol, { opens: (g.vol.opens || []).concat([{ name: 'garage doorway', poly: volRect(fr.A0 + 18, fr.A1 - 18, fr.BF - 90, fr.BF + 4), walk: true }]) }); } }
   }
 }

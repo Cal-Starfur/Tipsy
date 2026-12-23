@@ -69,6 +69,9 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   leaf its own piece -- mapped to street doors on the facing side walls of the house and the garage, across the yard gap (Sir approved adding both).
   `houseApartExteriors` opens each street doorway (`vol.opens`, walked into) and draws a new street door shut (`houseApartSideDoor`) on the face it is
   on -- **only a face the eye sees** (W37): one on a face turned away (Mensah's garage's west face) is there to walk through and not drawn.
+- **The garage's big door stays shut from the street** (Sir, 2026-12-23: "looks like we lost the doors on the garage"): `houseApartExteriors` opens its
+  doorway in the volume (walked into, taken in there: W32) but does not set `see` -- a `see` garage cuts a hole for a room that is not drawn from
+  outside, and the bare ground shows through it.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
 - **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the
   double garage's east face -- no one can stand there -- so the garage's side door went on its back face, onto the garden behind it where its yard
