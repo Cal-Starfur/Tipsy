@@ -211956,18 +211956,18 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
 const HOUSE_YARD = [
   /* THE WIJAYAS (Ubud Bali Villa, 1,5/2) -- their room's yard (HOUSE APART: moved out first, H1), behind the Street Double Garage as it lay behind the
      garage in the room: the family shrine on its plinth at the east, the stone bath in the middle, the frangipani at the west, the stepping stones from
-     the garage's back door up to the shrine and across to the bath's steps; dirt and dead grass. (Not in the villa's own lot: that is its walled
+     the garage's back door up to the shrine and across to the bath's steps, in the block's own grass (no worn earth). (Not in the villa's own lot: that is its walled
      garden, the bale and the pond in it; the shrine kept 60 in from the garden wall on the lot line) */
   { house: 'Wijaya House',
     pieces: [{ k: 'shrine', a: 247, b: -531, g: 1 }, { k: 'stonebath', a: 154, b: -418.5, g: 1 }, { k: 'frangipani', a: 50, b: -469, g: 1 }],
-    gground: [['earth', 6, 294, -304, -470, 0x9a8a62], ['earth', 6, 108, -470, -630, 0x9a8a62], ['earth', 140, 294, -470, -630, 0x9a8a62],
-              ...[[242, -318], [244, -336], [246, -354], [248, -372], [250, -390], [251, -408], [252, -426], [252, -444], [251, -462], [249, -480], [234, -396]]
+    gground: [...[[242, -318], [244, -336], [246, -354], [248, -372], [250, -390], [251, -408], [252, -426], [252, -444], [251, -462], [249, -480], [234, -396]]
                 .map(([a, b]) => ['stone', a, b, 10, 9])] },
   /* THE MENSAHS (Bridgetown Chattel House, 1,5/0) -- their room's yard, as it lies in the room: by the house's back the hibiscus pots, the table and its
      two chairs at the west end, the clothesline across the middle with the pigeon-pea bed under it; in the gap between the house and the
-     garage (Sir, 2026-12-23: "you didn't get in the gap"), earth wall to wall, hibiscus pots by the house's east wall, the oil-drum grill and
+     garage (Sir, 2026-12-23: "you didn't get in the gap"), hibiscus pots by the house's east wall, the oil-drum grill and
      the coal pot by the garage's, the way between them open; the water tank on its blocks at the house's east corner, the bins and coconuts by it; behind the garage the cricket strip, its stumps, the bench by it,
-     the bat laid down, the mango tree and the green coconuts; the breadfruit at the back; the yard worn to earth, the grass in patches */
+     the bat laid down, the mango tree and the green coconuts; the breadfruit at the back; the block's own grass between (Sir, 2026-12-23: no bare dirt), only what stands on something on a surface
+     of its own: the table on a patio, the grill and the coal pot on slabs, the tank and the bins on gravel */
   { house: 'Mensah House',
     pieces: [{ k: 'breadfruit', a: 76, b: -578 }, { k: 'clothesline', a: 232, b: -492 }, { k: 'hibiscus', a: 140, b: -446 }, { k: 'hibiscus', a: 338, b: -447 },
              { k: 'ptable', a: 95, b: -472 }, { k: 'chair', a: 57, b: -472, o: { th: 0 } }, { k: 'chair', a: 95, b: -510, o: { th: -Math.PI/2 } },
@@ -211975,40 +211975,39 @@ const HOUSE_YARD = [
              { k: 'hibiscus', a: 368, b: -300 }, { k: 'hibiscus', a: 368, b: -372 }, { k: 'grill', a: 434, b: -322 }, { k: 'coalpot', a: 438, b: -386 },
              { k: 'stumps', a: 88, b: -366, g: 1, rot: 1 }, { k: 'stumps', a: 88, b: -546, g: 1, rot: 1 }, { k: 'pbench', a: 140, b: -456, g: 1 },
              { k: 'batball', a: 52, b: -470, g: 1 }, { k: 'mango', a: 150, b: -556, g: 1 }],
-    ground: [['earth', 10, 200, -426, -522, 0x9a8a62], ['earth', 150, 456, -426, -612, 0x9a8a62], ['earth', 12, 150, -556, -628, 0x9a8a62],
-             ['earth', 354, 466, -110, -440, 0x9a8a62]],   // (the gap between the house and the garage, earth wall to wall as the room's)
-    gground: [['earth', 4, 171, -305, -420, 0x9a8a62], ['earth', 4, 118, -420, -578, 0x9a8a62], ['earth', 112, 171, -474, -578, 0x9a8a62], ['mat', 70, 106, -560, -352]] },   // (the earth first, the mat laid on it)
+    ground: [['slabs', 36, 126, -446, -532], ['slabs', 412, 460, -298, -410], ['gravel', 392, 464, -446, -550]],   // (a patio under the table and chairs, slabs under the grill and the coal pot, gravel under the tank and the bins)
+    gground: [['mat', 70, 106, -560, -352]] },   // (the cricket strip's coconut matting, on the grass)
   /* THE BAUERS (Sandpiper A-Frame, 1,5/0) -- HOUSE APART (Sir, 2026-12-23): their room's whole yard moved out here first, as close as the lots allow,
      its arrangement kept: behind the garage (its lot) Taylor's sea turtle carved in sand, head to the eye, a step off the garage's back the two beach
      chairs under the striped umbrella and the hose bib on the garage's back wall, its hose coiled under it; east of the turtle, behind the A-frame's
-     west end, the sandcastle (the room had it by the house's west wall); the yard worn to beach sand, the grass left in patches between. The way between
+     west end, the sandcastle (the room had it by the house's west wall); beach sand only where they stand, the block's grass between. The way between
      the side doors (lab b -258, in the gap) and the back door's step kept clear */
   { house: 'Bauer House',
     pieces: [{ k: 'turtle', a: 113.8, b: -507.7, g: 1 }, { k: 'beachchair', a: 36.9, b: -387.7, g: 1, o: { col: '#e46a5a' } }, { k: 'beachchair', a: 112.3, b: -387.7, g: 1, o: { col: '#2f6f7a' } },
              { k: 'umbrella', a: 74.6, b: -363.1, g: 1 }, { k: 'hosebib', a: 136.9, b: -300, g: 1 }, { k: 'sandcastle', a: 85, b: -580 }],
-    ground: [['earth', 4, 46, -150, -630, 0xe0cc9c], ['earth', 46, 170, -528, -630, 0xe0cc9c]],
-    gground: [['earth', 4, 171, -304, -470, 0xe0cc9c], ['earth', 4, 118, -470, -630, 0xe0cc9c], ['earth', 140, 171, -470, -630, 0xe0cc9c]] },
-  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; the side alley to the garage worn to earth (too
+    ground: [['dirt', 85, -580, 48, 46, 0xe0cc9c]],                                                       // (beach sand under the sandcastle)
+    gground: [['dirt', 113.8, -507.7, 106, 86, 0xe0cc9c], ['dirt', 74.6, -380, 70, 36, 0xe0cc9c]] },   // (under the turtle; under the chairs and the umbrella)
+  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; stepping stones down the side alley to the garage (too
      narrow, 27 inside the fence with the chimney in it, for a piece); behind the garage, as their room's yard has them: the
      compost bin of spent grain on the house's side, the rain barrel by the wall, Drew's quarter pipe out in the yard, the bins at its edge, the
-     stepping stones down the side; the yard worn to earth */
+     stepping stones down the side; the block's grass between (no worn earth) */
   { house: 'Weiss House',
     pieces: [{ k: 'hops', a: 92, b: -600 }, { k: 'quarterpipe', a: 76, b: -430, g: 1 }, { k: 'rainbarrel', a: 148, b: -324, g: 1 }, { k: 'compost', a: 36, b: -340, g: 1 },
              { k: 'binsW', a: 149, b: -372, g: 1 }],
-    ground: [['earth', 8, 300, -556, -632, 0x9a8564], ['earth', 422, 446, -20, -540, 0x9a8564], ['earth', 460, 468, -20, -540, 0x9a8564]],   // (the side alley to the garage, worn)
-    gground: [['earth', 4, 112, -304, -472, 0x9a8564], ['earth', 104, 171, -304, -398, 0x9a8564],
+    ground: [-60, -110, -160, -210, -260, -310, -360, -410, -460, -510].map(b => ['stone', 434, b, 9, 6]),   // (stepping stones down the side alley to the garage)
+    gground: [['slabs', 22, 130, -390, -470, 20], ['gravel', 116, 174, -304, -394],   // (a slab pad under the quarter pipe; gravel under the rain barrel and the bins)
               ['stone', 12, -380, 9, 6], ['stone', 18, -400, 9, 6], ['stone', 10, -420, 9, 6], ['stone', 16, -440, 9, 6], ['stone', 10, -460, 9, 6]] },
   /* THE MOREAUS (Hollyhock Storybook, 6,2/0) -- their room's yard: the hollyhocks along the cottage's back wall and down its east wall (the
-     side alley to the garage, worn to earth), the wishing well and Emery's
+     side alley to the garage, its stepping stones), the wishing well and Emery's
      beehives (the bees about them) in the strip behind, a gnome and toadstools; behind the garage the rose arbour and its bench on the house's side,
-     the bins, the gnomes and toadstools, the stepping stones to the arbour; the yard worn to earth */
+     the bins, the gnomes and toadstools, the stepping stones to the arbour; the block's grass between (no worn earth) */
   { house: 'Moreau House',
     pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'hollyhocks', a: 102, b: -503 }, { k: 'hollyhocksE', a: 423, b: -408 }, { k: 'gnome', a: 24, b: -572, o: { coat: '#5a8a4a' } },
              { k: 'toadstools', a: 30, b: -622 }, { k: 'arbour', a: 54, b: -420, g: 1 }, { k: 'gnomes', a: 135, b: -445, g: 1 }, { k: 'binsO', a: 140, b: -332, g: 1 },
              { k: 'toadstools', a: 150, b: -392, g: 1 }],
-    ground: [['earth', 6, 250, -556, -634, 0x9a8564], ['earth', 42, 166, -484, -536, 0x9a8564], ['earth', 402, 446, -20, -546, 0x9a8564], ['earth', 460, 468, -20, -546, 0x9a8564],
+    ground: [['slabs', 32, 128, -576, -620, 16], ...[-60, -110, -160, -210, -260, -310, -360, -410, -460, -510].map(b => ['stone', 424, b, 9, 6]),   // (slabs under the hives' stand; stepping stones down the side alley)
              ['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7]],
-    gground: [['earth', 4, 171, -304, -380, 0x9a8564], ['earth', 4, 110, -380, -472, 0x9a8564], ['earth', 104, 171, -420, -472, 0x9a8564],
+    gground: [['gravel', 112, 168, -312, -352],   // (gravel under the bins)
               ['stone', 22, -322, 9, 6], ['stone', 36, -342, 9, 6], ['stone', 28, -362, 9, 6], ['stone', 40, -380, 9, 6]] }
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
@@ -212271,6 +212270,16 @@ function houseYardGround(scene, g){
       else if(G[0] === 'earth'){ const [, a0, a1, b0, b1, col] = G, pts = [], st = 22, j = () => (rnd() - 0.5)*7;   // (a yard worn to earth: its edge ragged, a few in)
         for(let a = a0; a < a1; a += st) pts.push(W(a, b0 + j())); for(let b = b0; b > b1; b -= st) pts.push(W(a1 + j(), b));
         for(let a = a1; a > a0; a -= st) pts.push(W(a, b1 + j())); for(let b = b1; b < b0; b += st) pts.push(W(a0 + j(), b)); fill(pts, col); }
+      /* (a piece's own surface, sized to it -- Sir, 2026-12-23, "I just don't like that the yards are all looking like bare dirt": no yard is worn to
+         earth any more, the block's grass shows between, and only what really stands on something has it) -- 'slabs': a small patio of paving slabs
+         in a grid, their joints, under a table, a grill, a hive stand; 'gravel': a strip of grey gravel, speckled, under the bins or a water tank */
+      else if(G[0] === 'slabs'){ const [, a0, a1, b0, b1] = G, st = G[5] || 18, R = (x0, x1, y0, y1, col) => fill([W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col);
+        R(a0, a1, b0, b1, 0xc9c3b6); R(a0, a1, b1, b1 + 1.4, 0xa29c90);
+        for(let a = a0 + st; a < a1 - 2; a += st) R(a, a + 0.9, b0, b1, 0xa8a296);
+        for(let b = b0 - st, k = 0; b > b1 + 2; b -= st, k++) R(a0, a1, b, b - 0.9, 0xa8a296); }
+      else if(G[0] === 'gravel'){ const [, a0, a1, b0, b1] = G, R = (x0, x1, y0, y1, col) => fill([W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col);
+        R(a0, a1, b0, b1, 0xb2ada2); R(a0, a1, b1, b1 + 1.2, 0x8e897e);
+        const n = Math.round((a1 - a0)*(b0 - b1)/60); for(let i = 0; i < n; i++){ const a = a0 + 1 + rnd()*(a1 - a0 - 3), b = b1 + 1 + rnd()*(b0 - b1 - 3); R(a, a + 1.6, b, b + 1.4, rnd() < 0.5 ? 0x948f84 : 0xc8c3b8); } }
       else if(G[0] === 'mat'){ const [, a0, a1, b0, b1] = G, R = (x0, x1, y0, y1, col) => fill([W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col), alongB = (b1 - b0) > (a1 - a0);
         R(a0, a1, b0, b1, 0xc8a870);                                                                  // (coconut matting pegged out, its weave across it, the popping creases chalked at either end)
         if(alongB){ for(let b = b0 + 5; b < b1; b += 6) R(a0 + 1, a1 - 1, b, b + 0.8, 0xa8884e); for(const b of [b0 + 30, b1 - 31.6]) R(a0 - 3, a1 + 3, b, b + 1.6, 0xf4f2ea); }
