@@ -137,7 +137,10 @@
   (solid, no glass); from inside nothing of the yard shows past the walls (`houseYardHidden`); going in jumps the view to 1 (not a lock) and his
   view comes back on the way out (`_zoomHouse`); the big door a half door from inside (`rollDoorHalf`), nothing tall on the near side; a home
   attached on the street stays one room, the wall shared. Rebuilding a house: its room's yard art is never just deleted -- first every piece
-  goes into the street yard kit (`HOUSE_YARD`, `yardKitPiece`), as close as the lot allows (as Mensah, Weiss, Moreau), then the room's yard goes. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
+  goes into the street yard kit (`HOUSE_YARD`, `yardKitPiece`), as close as the lot allows (as Mensah, Weiss, Moreau), then the room's yard goes. A street yard is never bare dirt (Sir, 2026-12-23): the block's own grass shows; a piece that stands on
+  something gets a small surface sized to it (`slabs` under a grill, table or hive; `gravel` under bins or a tank; sand under beach things; stepping
+  stones along a path) -- never one big worn patch, never a lawn. From the street a house garage's big door is drawn shut, never `see` (Sir,
+  2026-12-23): its doorway stays open in the walkable volume, so he still goes in through it. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
   garage-wing text in the recipe. The shop recipe's rules hold where it is silent.
   A Sierra Vista home also follows the recipe's S1-S10 (Sir, 2026-12-11): up on its shelf, the room covering the hill, the garage full depth
   with nothing on its car, never the drive's car, attached where the street shows it attached, two storeys (a stair up, no bedrooms

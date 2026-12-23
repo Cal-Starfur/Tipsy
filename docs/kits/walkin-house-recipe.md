@@ -21,12 +21,16 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
      `HOUSE_YARD` -- as close to the room's arrangement as the real lot allows (Mensah, Weiss and Moreau are done this way). Screenshot it outside.
   2. Only once it stands outside, the room's yard comes out (H2), the house and garage made rooms apart (H5), their doors mapped (H5), the way
      between them the street's (H6).
+- **A street yard is never bare dirt** (Sir, 2026-12-23: "I just don't like that the yards are all looking like bare dirt"): the block's own grass
+  shows between the pieces. A piece that stands on something gets a small surface sized to it, in the ground pass (`houseYardGround`): `slabs`
+  (`[a0, a1, b0, b1, size]`) under a grill, a table, a hive stand or a pad; `gravel` under bins or a water tank; sand (`dirt` in its tone) under
+  beach things, only where they stand; stepping `stone`s along a path; a bed stays its own bed. Never one big worn patch (`earth`), never a lawn.
 - The house's street face, roof, colours and kit props stay as the house kit draws them (shop recipe 1). Its lot may carry the family's
   yard (Sir, 2026-12-22, the house yard kit, replacing "the exterior never changes"; 2026-12-23, "let's make it as close as we can"): as
   many of the pieces its own room's yard has as the lot holds, taken from the yard kit (`HOUSE_YARD`, one table line a household,
   `yardKitPiece` the drawer the room and the street share), each cached at its own place, on the side the street sees, clear of the house,
-  its fence, back gate, steps, drive and the pavement, the ground worn to earth in the room's own tone with the block's grass left between,
-  a mat or stepping stones, all in the ground pass (never a grass plate: NO HOUSE LAWNS). **The room's layout is never copied outside at
+  its fence, back gate, steps, drive and the pavement, the block's own grass round it (below: never bare dirt), a mat or stepping stones,
+  all in the ground pass (never a grass plate: NO HOUSE LAWNS). **The room's layout is never copied outside at
   its size** -- the room is bigger than the lot (H2) and its yard stands over the neighbours' lots -- but its ARRANGEMENT is kept: each
   piece on the same side of the house, garage and its neighbours as the room has it, closed up to fit the lot. `houseYardAudit(scene)` lists a
   piece that clashes with its kit. (A room apart has no yard to copy: its family's yard is chosen for the lot alone, Mensah's the exemplar.) Its own entry (a clone of its house
@@ -69,7 +73,7 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   leaf its own piece -- mapped to street doors on the facing side walls of the house and the garage, across the yard gap (Sir approved adding both).
   `houseApartExteriors` opens each street doorway (`vol.opens`, walked into) and draws a new street door shut (`houseApartSideDoor`) on the face it is
   on -- **only a face the eye sees** (W37): one on a face turned away (Mensah's garage's west face) is there to walk through and not drawn.
-- **The garage's big door stays shut from the street** (Sir, 2026-12-23: "looks like we lost the doors on the garage"): `houseApartExteriors` opens its
+- **The garage's big door stays shut from the street, never `see`** (Sir, 2026-12-23: "looks like we lost the doors on the garage"): `houseApartExteriors` opens its
   doorway in the volume (walked into, taken in there: W32) but does not set `see` -- a `see` garage cuts a hole for a room that is not drawn from
   outside, and the bare ground shows through it.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
@@ -169,6 +173,10 @@ it shows them apart** -- as S7 says for an attached garage.
   view back; print each room door's `world()` beside the street's door; walk in the front, out a side door into the yard, in at the garage's
   side door, out its big door (an MP4), and the back door both ways; screenshots inside each room and at each street door (a new one shut, him
   beside it); `room_people.js` for both rooms; `housePickCheck()` empty.
+- The street yard from the street at view 2: the block's grass between the pieces, no worn-earth patch; each surface (slabs, gravel, sand, stones)
+  only under what stands on it (H1).
+- The garage from the street at view 2, him beside it: its big door drawn shut (not `see`, no hole onto bare ground); walk into the doorway and he
+  is taken in (H5).
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).
 - Headless, inside at view 2 (a whole-room shot at a zoom that fits it): the garage beside the house with the yard open between and behind,
   the hall only where the street shows them joined (else the yard open between the two side doors, a street shot beside it to compare),
