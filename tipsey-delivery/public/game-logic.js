@@ -64502,10 +64502,65 @@ function meetWalkFrac(ms, walkMs){
   if(ms > T - r){ const u = T - ms; return 1 - 0.5*v*u*u/r; }
   return v*(ms - r/2);
 }
+/* ROUND WHAT STANDS THERE (Sir, 2026-12-23: "Walt walked right through the Bench. Why are my characters not aware of the environment?":
+   a walk up to him was one straight line, whatever lay across it). The way from a to b out on the street: null if the straight line is clear
+   (or there is no way round: the straight line then), else its points -- A* over the built world (owSpotClear at a body's width; and round
+   Tipsey himself, bot), pulled straight by sight lines. An end that stands in something (a doorway, a seat) is let out of it, WAY.out */
+const WAY = { cell: 10, r: 20, bot: 62, margin: 320, out: 60, max: 2400 };
+function streetWay(scene, a, b, bot){
+  if(!scene || scene._inside || !scene.ow || !scene.ow.world) return null;
+  const D = Math.hypot(b.x - a.x, b.y - a.y); if(D < 30 || D > WAY.max) return null;
+  const spot = (x, y) => (!bot || Math.hypot(x - bot.px, y - bot.py) >= WAY.bot) && owSpotClear(scene, x, y, WAY.r);
+  const ends = [a, b].filter(q => !spot(q.x, q.y)), clear = (x, y) => ends.some(q => Math.hypot(x - q.x, y - q.y) < WAY.out) || spot(x, y);
+  const sight = (p, q) => { const L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L/9));
+    for(let k = 0; k <= n; k++) if(!clear(p.x + (q.x - p.x)*k/n, p.y + (q.y - p.y)*k/n)) return false; return true; };
+  if(sight(a, b)) return null;
+  const C = Math.max(WAY.cell, D/50), x0 = Math.min(a.x, b.x) - WAY.margin, y0 = Math.min(a.y, b.y) - WAY.margin;
+  const nx = Math.ceil((Math.max(a.x, b.x) + WAY.margin - x0)/C), ny = Math.ceil((Math.max(a.y, b.y) + WAY.margin - y0)/C), N = nx*ny;
+  const at = k => ({ x: x0 + (k % nx + 0.5)*C, y: y0 + (((k/nx)|0) + 0.5)*C }), ci = q => Math.floor((q.x - x0)/C) + nx*Math.floor((q.y - y0)/C);
+  const memo = new Int8Array(N), ok = k => { if(!memo[k]){ const q = at(k); memo[k] = clear(q.x, q.y) ? 1 : -1; } return memo[k] > 0; };
+  const s0 = ci(a), g0 = ci(b), gx = g0 % nx, gy = (g0/nx)|0; memo[s0] = memo[g0] = 1;
+  const gS = new Float32Array(N).fill(Infinity), fS = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const hh = k => { const dx = Math.abs(k % nx - gx), dy = Math.abs(((k/nx)|0) - gy); return (dx + dy + (Math.SQRT2 - 2)*Math.min(dx, dy))*C; };
+  const open = [s0]; gS[s0] = 0; fS[s0] = hh(s0);
+  let found = false, guard = 0;
+  while(open.length && guard++ < 24000){
+    let bi = 0; for(let k = 1; k < open.length; k++) if(fS[open[k]] < fS[open[bi]]) bi = k;
+    const c = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+    if(c === g0){ found = true; break; }
+    if(done[c]) continue; done[c] = 1;
+    const x = c % nx, y = (c/nx)|0;
+    for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
+      const X = x + dx, Y = y + dy, k = Y*nx + X;
+      if((!dx && !dy) || X < 0 || Y < 0 || X >= nx || Y >= ny || done[k] || !ok(k)) continue;
+      if(dx && dy && (!ok(y*nx + X) || !ok(Y*nx + x))) continue;                 // (no corner cut through a solid)
+      const g = gS[c] + (dx && dy ? Math.SQRT2 : 1)*C;
+      if(g < gS[k]){ gS[k] = g; fS[k] = g + hh(k); from[k] = c; open.push(k); }
+    }
+  }
+  if(!found) return null;
+  const cells = []; for(let k = g0; k !== -1 && k !== s0; k = from[k]) cells.push(at(k));
+  cells.reverse(); cells[cells.length - 1] = { x: b.x, y: b.y };
+  const out = [{ x: a.x, y: a.y }];
+  for(let i = 0; i < cells.length;){ let j = cells.length - 1; while(j > i && !sight(out[out.length - 1], cells[j])) j--; out.push(cells[j]); i = j + 1; }
+  return out;
+}
+/* a walk's points, each leg of it round what stands there (walkPathAt's pts) */
+function streetWalkPts(scene, pts, bot){
+  const out = [pts[0]];
+  for(let i = 1; i < pts.length; i++){ const w = streetWay(scene, pts[i - 1], pts[i], bot); if(w) out.push(...w.slice(1, -1)); out.push(pts[i]); }
+  return out;
+}
+/* the way a meeting's walk takes (meetWalk's way), while its ends are still the ones it was found for (a caller may move them) */
+function meetWayOf(W){
+  const w = W.way; if(!w || W.via) return null;
+  const a = w[0], b = w[w.length - 1];
+  return Math.abs(a.x - W.from.x) + Math.abs(a.y - W.from.y) + Math.abs(b.x - W.to.x) + Math.abs(b.y - W.to.y) < 1 ? w : null;
+}
 function meetWalk(ow, from, t0, side, scene, avoid){
   const to = side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
-  const walk = Math.hypot(to.x - from.x, to.y - from.y);
-  return { from, to, t0, walkMs: meetWalkMs(walk), leave: null, card: false,
+  const way = streetWay(scene, from, to, ow), walk = way ? walkPathLen({ pts: way }) : Math.hypot(to.x - from.x, to.y - from.y);
+  return { from, to, way, t0, walkMs: meetWalkMs(walk), leave: null, card: false,
            faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)),           // theirs: to him
            botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)),            // his: to them
            botTh0: ow.yaw };
@@ -64536,6 +64591,13 @@ function hospWalkAt(W, now){
     const l1 = Math.hypot(v.x - a.x, v.y - a.y), l2 = Math.hypot(b.x - v.x, b.y - v.y), d = e*(l1 + l2);
     const c = d < l1 ? natLeg(NaN, NaN, a.x, a.y, v.x, v.y, b.x, b.y, l1 ? d/l1 : 1) : natLeg(a.x, a.y, v.x, v.y, b.x, b.y, NaN, NaN, l2 ? (d - l1)/l2 : 1);   // (the turn at v rounded: NAT_WALK)
     x = c.x; y = c.y; dir = c.th;
+  }
+  /* round what stands between (meetWalk's way): the heading the chord across each corner, as walkPathAt's */
+  const way = meetWayOf(W);
+  if(way){
+    const L = walkPathLen(W._wp && W._wp.pts === way ? W._wp : (W._wp = { pts: way })), d = e*L;
+    const c = walkPathPoint(way, d), p = walkPathPoint(way, Math.max(0, d - 34)), q = walkPathPoint(way, Math.min(L, d + 34));
+    x = c.x; y = c.y; dir = Math.atan2(q.y - p.y, q.x - p.x);
   }
   const moving = back || k < 1;
   let th = moving ? (back ? dir + Math.PI : dir)
@@ -216994,14 +217056,14 @@ function ssWaltUp(now, then){
 /* back round the bench's end and down onto it */
 function ssWaltSit(now, from){
   const V = VET_MEMORIAL, a = ssPW(V.seat[0], V.seat[1] - 44), b = ssPW(-262, -236);
-  SS.walt = { st: 'walk', P: { pts: [from, b, a], t0: now, leave: null, faceTh: -Math.PI/2, th0: from.th }, then: 'sit' };
+  SS.walt = { st: 'walk', P: { pts: streetWalkPts(scn(), [from, b, a]), t0: now, leave: null, faceTh: -Math.PI/2, th0: from.th }, then: 'sit' };
 }
 /* every frame: his rise, walk, sit, and the hand-ons between them */
 function ssWaltTick(scene, now){
   const W = SS.walt;
   if(!W) return;
   if(W.st === 'rise' && now - W.t0 >= SS_RUN.riseMs){
-    SS.walt = { st: 'walk', P: { pts: W.pts, t0: now, leave: null, faceTh: Math.atan2(W.pts[1].y - W.pts[0].y, W.pts[1].x - W.pts[0].x), th0: -Math.PI/2 }, then: W.then };
+    SS.walt = { st: 'walk', P: { pts: streetWalkPts(scene, W.pts), t0: now, leave: null, faceTh: Math.atan2(W.pts[1].y - W.pts[0].y, W.pts[1].x - W.pts[0].x), th0: -Math.PI/2 }, then: W.then };
     return;
   }
   if(W.st === 'sitdown' && now - W.t0 >= SS_RUN.riseMs){ SS.walt = { st: 'seat' }; return; }
@@ -217012,9 +217074,9 @@ function ssWaltTick(scene, now){
     } }
   if(W.st === 'meet' && W.M && W.M.leave != null && !hospWalkAt(W.M, now)){ const f = W.M.from; ssWaltSit(now, { x: f.x, y: f.y, th: W.M.faceTh + Math.PI }); }
 }
-/* Walt's meeting with him: from the bench's end, at his left (the open plaza; the flags and the wall are on his right) */
+/* Walt's meeting with him: out between the two benches to his right, by the flame (Sir, 2026-12-23: "go around and land where I circled") */
 function ssWaltMeet(scene, p){
-  const now = scene.time.now, M = Object.assign(meetWalk(scene.ow, { x: p.x, y: p.y }, now, -1, scene), { th0: p.th });
+  const now = scene.time.now, M = Object.assign(meetWalk(scene.ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });
   SS.walt = { st: 'meet', M, has: SS.walt && SS.walt.has };
   return M;
 }
@@ -217212,7 +217274,7 @@ function ssSaluteStart(){
   hospSayCard(null);
   const now = scene.time.now, W = SS.walt, from = W && W.M ? hospWalkAt(W.M, now) : null, ws = SS_RUN.wallSpot;
   const a = from || ssPW(-230, 20), spot = ssPW(ws[0], ws[1]);
-  SS.walt = { st: 'walk', has: 'plate', P: { pts: [{ x: a.x, y: a.y }, ssPW(-240, -236), spot], t0: now, leave: null, faceTh: ws[2], th0: a.th }, then: () => {
+  SS.walt = { st: 'walk', has: 'plate', P: { pts: streetWalkPts(scene, [{ x: a.x, y: a.y }, ssPW(-240, -236), spot], scene.ow), t0: now, leave: null, faceTh: ws[2], th0: a.th }, then: () => {
     const t = scene.time.now;
     SS.walt = { st: 'wall', has: 'plate', at: { x: spot.x, y: spot.y, th: ws[2] }, pose: n => {
       const u = n - t;
@@ -217328,7 +217390,7 @@ function ssTick(scene, ow){
       if(u > SS_TAPS.ms + 1800){
         SS.stage = 'thanks'; cineBars(true);
         const at = SS.walt && SS.walt.at ? SS.walt.at : ssPW(SS_RUN.wallSpot[0], SS_RUN.wallSpot[1]);
-        SS.walt = { st: 'meet', M: Object.assign(meetWalk(ow, { x: at.x, y: at.y }, now, -1, scene), { th0: 0.05, has: 'coin' }), has: 'coin' };
+        SS.walt = { st: 'meet', M: Object.assign(meetWalk(ow, { x: at.x, y: at.y }, now, 1, scene), { th0: 0.05, has: 'coin' }), has: 'coin' };
       }
       return;
     }
@@ -217385,6 +217447,13 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
     const L = streetLook(SS_RUN.pals[k].seed, { type: k === 1 ? 'elderWoman' : 'elderMan', heavy: false }), U = Object.assign({}, L.uniform || {}, { cap: VET_CAP, shirt: L.shirt, pants: L.pants, shoe: L.shoe });
     person(keyQueue, Object.assign({}, p, p.there && !sal ? { th: lhGlance(p.th, now, 31 + k) } : null), L, U, sal ? { lift: [0.1, 2.25], bend: [0, 2.3], dress: L.dress } : L.dress ? { dress: L.dress } : null, 0.8); });
 }
+/* THE PARK'S WALKERS STEP ROUND THEM (updateCrowd's SEASON_HOOKS.crowd): Walt, and where he is coming to stand; his crew */
+SEASON_HOOKS.crowd.push((scene, t, out) => {
+  if(scene._inside || SS.stage === 'idle' && !(SS.walt && SS.walt.st !== 'seat') || !ssC()) return;
+  const now = scene.time.now, put = p => { if(p) out.push({ x: p.x, y: p.y, r: 24 }); }, W = SS.walt;
+  put(ssWaltAt(now)); if(W && W.M && W.M.leave == null) put(W.M.to);
+  if(SS.pals) SS.pals.forEach((P, k) => { if(now >= P.t0) put(ssPalAt(k, now)); });
+});
 /* HELD BY THEM (owStep's blockAt): Walt, the caretaker, the crew where they stand */
 function ssBlocks(x, y, r){
   if(!ssC()) return false;

@@ -42,7 +42,7 @@
 | R11 | The giver is the place's own person, out of a door that opens. | C | eye; `householdOf` |
 | R12 | No fade, cut, zoom snap or teleport; the autopilot never sets his place. | K (autopilot) / C | frame-to-frame jump < 40 |
 | R13 | What it leaves behind holds till out of sight (`hospCrashUp`, `FOURTH.hold`). | C | tip beside the crash |
-| R14 | Every speaker through the meet kit; every walk through `hospWalkAt` / `walkPathAt`. | K | pace ≤ 0.075, turn ≤ π per 450 ms |
+| R14 | Every speaker through the meet kit; every walk through `hospWalkAt` / `walkPathAt`. Nobody walks through anything: `meetWalk` finds its way round what stands there (`streetWay`); a walk with its own points goes through `streetWalkPts`. | K | pace ≤ 0.075, turn ≤ π per 450 ms |
 | R15 | Orange answers, no emoji, no loop. | K (CSS) | eye |
 | R16 | Still props cached; ring, lights, people live. | C | building cache `live` steady |
 | R17 | Focus: one thing at a time; only deliveries stack. A story hides deliveries, other stories, challenges and dog rescues; an order aboard or a dog under way hides stories and challenges; deliveries and one dog mix. Back quietly. | K (`deliveryHidden`, `storiesHidden`, `dogsLocked`) | heart run: no rugs, pins, pickup GPS, other stories' bays or board rows, challenge pins; a lost dog stays put. Order aboard: no story shows, a dog can be rescued. After: all back, no toast |
