@@ -284004,7 +284004,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, bankBlend: 260, bankDk: 0x6d6650, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -284126,14 +284126,24 @@ function mtBridgeGround(S, g, onScreen, runs){
         const pl = cut([W3(a, sd*hw, a.z), W3(b, sd*hw, b.z), W3(b, sd*(hw + foot(b)), b.z0 ?? b.z), W3(a, sd*(hw + foot(a)), a.z0 ?? a.z)]);
         if(pl.length < 3) continue;
         const lit = (a.ny*sd) < 0, gk = mtGrassK(a.x + a.nx*sd*hw*1.5, a.y + a.ny*sd*hw*1.5);
-        S.quadOn(g, scr(pl), mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk)); }
+        /* (Sir, 2026-12-23: "do the colours and the bank wrap") toward the water it takes the stream bank's own colours, over BLEND */
+        const dB = Math.min(...banks.map(B => -((a.x + b.x)/2 - B.P.x)*B.o.x - ((a.y + b.y)/2 - B.P.y)*B.o.y)), wk = banks.length ? Math.max(0, Math.min(1, 1 - dB/K.bankBlend)) : 0;
+        const base = mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk);
+        S.quadOn(g, scr(pl), mtLerpCol(base, lit ? HILL_STREAM.slope : K.bankDk, wk*0.85)); }
       /* the end the eye sees (it faces south or east): from the earthwork's cut down the stream's own bank slope into the water */
       for(const B of banks){ if(!B.far) continue;
         const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
         const zt = B.z, zg = B.z0, zw = zg - D;
-        const face = [at2(-(hw + f), 0, zg), at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw + f, 0, zg), at2(hw, SPILL, zw), at2(-hw, SPILL, zw)];
-        S.quadOn(g, scr(face), mtLerpCol(HILL_STREAM.slope, K.moundDk, 0.35));
-        S.quadOn(g, scr([at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw, 0, zt - 6), at2(-hw, 0, zt - 6)]), K.moundLt); }   // (the bed's lip)
+        /* the stream's far slope carried on under the deck: its colour, its width, and its wet line at the water */
+        const face = [at2(-(hw + f), 0, zg), at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw + f, 0, zg), at2(hw + f, SPILL, zw), at2(-(hw + f), SPILL, zw)];
+        S.quadOn(g, scr(face), HILL_STREAM.slope);
+        S.quadOn(g, scr([at2(-(hw + f), SPILL, zw), at2(hw + f, SPILL, zw), at2(hw + f, SPILL + 14, zw), at2(-(hw + f), SPILL + 14, zw)]), HILL_STREAM.foot); }
+      /* the near bank's pale edge carried along the earthwork's cut end (it faces away: only its rim, along the top of the cut) */
+      for(const B of banks){ if(B.far) continue;
+        const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
+        const zt = B.z, zg = B.z0, R = 7, rim = [[-(hw + f), zg], [-hw, zt], [hw, zt], [hw + f, zg]];
+        for(const k of [0, 2]){ const [u0, z0] = rim[k], [u1, z1] = rim[k + 1];   // (its flanks only: across the bed the trail covers it)
+          S.quadOn(g, scr([at2(u0, 0, z0), at2(u1, 0, z1), at2(u1, -R, z1), at2(u0, -R, z0)]), HILL_STREAM.rim); } }
     }
     /* (no timber under the deck's ends: Sir, 2026-12-23 "i dont like seeing the wood under it" -- the earthwork and the stream's own bank meet it) */
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
