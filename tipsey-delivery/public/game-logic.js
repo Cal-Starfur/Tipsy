@@ -218707,7 +218707,7 @@ function gwTick(scene, ow){
       if(!missionWindowOpen('the-getaway')){ missionWindowSay('the-getaway', scene); R.snooze = GW_RUN.term; return; }
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
       /* she comes out of the doors (they part for her: CITY_PEOPLE), the short way round to beside him */
-      const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y };
+      const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 };
       R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
       R.M = R.bride;
       if(typeof sfxThump === "function") sfxThump(0.2);
@@ -218766,9 +218766,9 @@ function gwTick(scene, ow){
       R.first = first;
       if(GETAWAY.test) GETAWAY.testWon = true;
       R.win = { ms: R.ms, under: R.ms <= GW_RUN.parMs, first, tip: first ? MISSIONS['the-getaway'].reward.cents : 0, missionP: missionComplete('the-getaway') };
-      const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y };
+      const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 };
       R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
-      R.groom = Object.assign(gwBeside(ow, meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y }, now + 900, 1, scene)), { has: null, th0: Math.PI/2 });
+      R.groom = Object.assign(gwBeside(ow, meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y - 80 }, now + 900, 1, scene)), { has: null, th0: Math.PI/2 });
       R.M = R.bride;
       if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
       return;
@@ -218784,7 +218784,7 @@ function gwTick(scene, ow){
     case 'missed': {
       if(scene._inside || !armed(GW_RUN.term)) return;
       R.stage = 'sorry'; ow.vel = 0; cineBars(true); gwNavClear(scene);
-      R.bride = Object.assign(meetWalk(ow, { x: GW_RUN.door.x + 30, y: GW_RUN.door.y }, now + 450, 1, scene), { has: null, th0: Math.PI/2 });
+      R.bride = Object.assign(meetWalk(ow, { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 }, now + 450, 1, scene), { has: null, th0: Math.PI/2 });
       R.M = R.bride;
       return;
     }
@@ -218963,14 +218963,15 @@ function motelQueue(scene, t, queuePerson, layerFor){
   const one = (p, Lk) => {
     if(!p || !scene.visProp("people", p.x, p.y)) return;
     /* (in the terminal's doorway: from where the doors have opened for them; airside behind its west end, under it) */
-    if(p.y < GW_RUN.door.y - 2 && p.x > 26000) return;
-    const px = p.x, py = p.y, mv = !!p.moving;
-    /* (THROUGH THE DOORS, NOT POPPING -- Sir, 2026-12-23: "the couple just appears at the door and then disappears when they enter": in the
-       last 60 before the doorway's line they fade, coming out of the terminal's dark doorway or going into it) */
-    const fa = p.x > 26000 ? Math.max(0, Math.min(1, (py - GW_RUN.door.y)/60)) : 1; if(fa <= 0.02) return;
+    /* (THROUGH THE DOORS, NOT POPPING -- Sir, 2026-12-23: "they should be 100% visibility until out of sight": drawn on in past the doorway's
+       line, the terminal's front standing over them as they go in) */
+    if(p.y < GW_RUN.door.y - 90 && p.x > 26000) return;
+    const px = p.x, py = p.y, mv = !!p.moving, fa = 1;
     queuePerson(px, py, (g, tt) => { const gg = layerFor(px, py), thW = p.th - Math.PI/2, lift = p.has ? 0.45 : 0;
       const dr = () => scene.drawPersonHull(gg, px, py, 0, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, p.has ? pouch(gg, px, py, thW, Lk.build, lift) : null, Lk.uniform, false, Lk.dress ? { dress: Lk.dress } : null);
-      if(fa < 0.999) scene.withAlpha(gg, fa, dr); else dr(); });
+      /* (in through the doorway, behind its front: hidden by it, never the x-ray's ghost -- _seenThrough, as people seen through glass) */
+      const inWay = p.x > 26000 && py < GW_RUN.door.y + 6, st0 = scene._seenThrough; if(inWay) scene._seenThrough = true;
+      try { if(fa < 0.999) scene.withAlpha(gg, fa, dr); else dr(); } finally { scene._seenThrough = st0; } });
   };
   one(gwBrideAt(now), G.bride); one(gwGroomAt(now), G.groom);
   /* the clerk, while the story has her (only drawn in the room: from the street she is behind its shell) */
