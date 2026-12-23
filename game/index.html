@@ -216999,10 +216999,25 @@ function nwSitShift(scene){
     /* six o'clock: Ray on the phone */
     R.stage = 'done'; cineBars(true);
     R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
-    hospSayCard({ who: "Ray Dominguez · on the phone", btn: "Congratulations, Ray!", ok: nwThanks, at: () => null,
-      say: "It's a girl! " + (R.held.length ? "Police are on the way for your " + R.held.length + "." : "Quiet night?") + " Keep the spare fob, Tipsey, and the patrol robot." });
+    /* (a text, as his one in the night -- Sir, 2026-12-23: "I don't like this call let's have it as a text like the previous message") */
+    nwText('RAY', "It's a girl! " + (R.held.length ? "Police are on the way for your " + R.held.length + "." : "Quiet night?") + " Keep the spare fob, Tipsey, and the patrol robot.", nwThanks);
   }); };
   begin();
+}
+/* a text on his phone, over the street: the console's message (secShiftGame's G.text) as a banner sliding down from the top; a tap or 7 s puts
+   it away, then done() */
+function nwText(from, say, done){
+  if(typeof document === 'undefined'){ if(done) done(); return; }
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:50%;top:-140px;transform:translateX(-50%);width:min(80vw,380px);z-index:99980;box-sizing:border-box;padding:12px 14px 12px 62px;min-height:62px;'
+    + 'background:rgba(30,34,42,.94);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:top .3s ease;cursor:pointer;font-family:-apple-system,Arial,sans-serif';
+  el.innerHTML = '<div style="position:absolute;left:12px;top:12px;width:38px;height:38px;border-radius:9px;background:#5ad06a;color:#fff;font:900 20px -apple-system,Arial;display:flex;align-items:center;justify-content:center">\u2709</div>'
+    + '<div style="color:#e8eaef;font-weight:800;font-size:14px"></div><div style="color:#c9cfd8;font-weight:600;font-size:15px;margin-top:3px;line-height:1.3"></div>';
+  el.children[1].textContent = from; el.children[2].textContent = say;
+  document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.top = 'calc(env(safe-area-inset-top, 0px) + 80px)'; }));
+  if(typeof sfxSecText === 'function') try { sfxSecText(); } catch(e){}
+  let gone = false; const away = () => { if(gone) return; gone = true; el.style.top = '-140px'; setTimeout(() => el.remove(), 320); if(done) done(); };
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); away(); }); setTimeout(away, 7000);
 }
 function nwThanks(){
   const scene = scn(), R = NW;
@@ -217120,8 +217135,12 @@ function nwCopsPlan(t0, held){
   const bez = (a, b, c, d, n) => { const o = []; for(let i = 0; i <= n; i++){ const t = i/n, u = 1 - t; o.push({ x: u*u*u*a.x + 3*u*u*t*b.x + 3*u*t*t*c.x + t*t*t*d.x, y: u*u*u*a.y + 3*u*u*t*b.y + 3*u*t*t*c.y + t*t*t*d.y }); } return o; };
   const inR = [{ x: xs, y: -4900 }, ...nwArc(xs + R1, yi + R1, R1, Math.PI, Math.PI*1.5, 8), ...nwArc(px - R2, yi + R2, R2, -Math.PI/2, 0, 8), { x: px, y: py }];   // (the street's right lane north, into the in-way, down the pad)
   const revR = null;
-  const outR = [{ x: px, y: py }, ...bez({ x: px, y: K.yC - 30 }, { x: px, y: K.yC + 60 }, { x: K.x, y: K.yC + 20 }, { x: K.x, y: K.yHead + 40 }, 12), { x: K.x, y: K.yFar }];   // (and off down the drive)
-  const DI = rescueVanDrive(polyLen(inR), true), DO = rescueVanDrive(polyLen(outR), false), revMs = 0;
+  /* (and out by the driveway it came in by -- Sir, 2026-12-23, "The police car is driving down the walk way let's have him go out the drive way":
+     the service drive down the forecourt is the walk's line. Backed up the pad and round into the in-way's east end, nose west, then off west
+     along it and south down the estate's street, as Ray leaves) */
+  const backR = [{ x: px, y: py }, { x: px, y: yi + R2 }, ...nwArc(px + R2, yi + R2, R2, Math.PI, Math.PI*1.5, 8)];
+  const outR = [{ x: px + R2, y: yi }, { x: xs + R1, y: yi }, ...nwArc(xs + R1, yi + R1, R1, Math.PI*1.5, Math.PI, 8), { x: xs, y: -4900 }, { x: xs, y: -3400 }];
+  const DI = rescueVanDrive(polyLen(inR), true), DO = rescueVanDrive(polyLen(outR), false), revMs = 0, backMs = polyLen(backR)/K.revV;
   const tP = DI.ms + 400 + revMs, tail = { x: px, y: cd.y }, door = { x: PD.x0 - 4, y: py + 30 };
   const cIn = { x: cd.x - 60, y: cd.y }, cOut = { x: cd.x + 36, y: cd.y }, to = { x: PD.x0 + 20, y: cd.y - 24 }, side = { x: PD.x0 - 4, y: cd.y + 50 };
   /* (out of the wagon by its driver's cab door and back in by it, the door swung open for him -- vanCabWay / vanCabDoorK, as every van's crew;
@@ -217131,7 +217150,7 @@ function nwCopsPlan(t0, held){
   const H = held.map((mk, k) => ({ mk, k, path: { pts: [cIn, cOut, to, { x: tail.x, y: tail.y - 26 }], t0: tA + k*K.gap } })); H.forEach(m => m.inAt = m.path.t0 + walkPathMs(m.path));
   const o2 = { pts: [cIn, cOut, to, side, ...cabW.slice(0, -1).reverse()], t0: tA + (H.length - 1)*K.gap + 1300 }, tBack = o2.t0 + walkPathMs(o2);   // (o2: a step behind the last, then round to his door)
   const tL = Math.max(tBack, Math.max(...H.map(m => m.inAt)) + 900) + 500;
-  return { t0, base: t0, Vp, inR, revR, outR, park: { x: px, y: py, fdir: 1 }, DI, DO, revMs, tP: t0 + tP, tail, o1, o2, tBack, tL, H, end: tL + DO.ms, seed: 0x5e2c };   // (every stamp from base: t0 can be moved, base never)
+  return { t0, base: t0, Vp, inR, revR, backR, backMs, outR, park: { x: px, y: py, fdir: 1 }, DI, DO, revMs, tP: t0 + tP, tail, o1, o2, tBack, tL, H, end: tL + backMs + 500 + DO.ms, seed: 0x5e2c };   // (every stamp from base: t0 can be moved, base never)
 }
 /* the cell's steel door stands open from the officer's reaching it till he is out behind the last of them (the post's cache keyed by it) */
 function nwCellDoorOpen(){
@@ -217195,7 +217214,8 @@ function nwCopsAt(now){
     if(u < P.DI.ms){ const L = polyLen(P.inR), a = polyAt(P.inR, P.DI.at(u)/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: P.DI.at(u)*0.28 }; }
     else if(P.revR && now < P.tP){ const k = Math.max(0, Math.min(1, (u - P.DI.ms - 400)/(P.revMs - 600))), e = k*k*(3 - 2*k), a = polyAt(P.revR, e); v = { x: a.x, y: a.y, fdir: (a.ang + Math.PI)/(Math.PI/2), wheel: -e*polyLen(P.revR)*0.28 }; }   // (backing: its nose the other way to its going)
     else if(now < P.tL) v = { x: P.park.x, y: P.park.y, fdir: P.park.fdir, wheel: 0, parked: true };
-    else { const L = polyLen(P.outR), d = P.DO.at(now - P.tL), a = polyAt(P.outR, d/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: d*0.28 }; }
+    else if(P.backR && now < P.tL + P.backMs + 500){ const k = Math.max(0, Math.min(1, (now - P.tL)/P.backMs)), e = k*k*(3 - 2*k), a = polyAt(P.backR, e); v = { x: a.x, y: a.y, fdir: (a.ang + Math.PI)/(Math.PI/2), wheel: -e*polyLen(P.backR)*0.28 }; }   // (backing up the pad into the in-way)
+    else { const L = polyLen(P.outR), d = P.DO.at(now - P.tL - (P.backMs ? P.backMs + 500 : 0)), a = polyAt(P.outR, d/L); v = { x: a.x, y: a.y, fdir: a.ang/(Math.PI/2), wheel: d*0.28 }; }
     { const zg = spGroundZ(v.x, v.y); v.z = zg !== null ? zg : sierraZ(v.x, v.y); } }   // (in on the estate's street: its own height)
   /* the officer: out to the cell and in, then out behind the last of them and back in */
   let off = null, inCab = true;
@@ -230082,7 +230102,10 @@ class WorldScene extends Phaser.Scene {
     { const B = P.POST, xm = (B.x0 + B.x1)/2, ym = (B.y0 + B.y1)/2, sk = pk ? pocketShellK(this, pk) : 1;
       if(sk > 0.002 && vis(xm, ym, 480, B.ridge + 120)){
         const fp = P._fp || (P._fp = { _fp: { x0: B.x0, x1: B.x1, y0: B.y0, y1: B.y1, z1: B.ridge + P.Z } });
-        const e = { depth: this.lmDepth(SP_SHELL_D, fp, null), fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post" + (nwCellDoorOpen() ? "|open" : ""), xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
+        /* (in its doorway from the street, not yet taken in: in front of the post -- W32, as the motel office (walkinInDoorway); Sir, 2026-12-23,
+           "Having an issue with tipsey dissapearing in the door way when going in") */
+        const rpk = P._rpk || (P._rpk = POCKETS.find(q => q.name === P.room)), inWay = !this._inside && rpk && typeof walkinInDoorway === 'function' && walkinInDoorway(rpk, this.botX, this.botY);
+        const e = { depth: inWay ? Math.min(this.lmDepth(SP_SHELL_D, fp, null), this.botX + this.botY - 0.5) : this.lmDepth(SP_SHELL_D, fp, null), fn: (g) => { if(sk < 1) this._bcAlpha = sk; try { this.bcDraw(g, "sp|post" + (nwCellDoorOpen() ? "|open" : ""), xm, ym, gg => draw(gg, () => ent.post())); } finally { if(sk < 1) this._bcAlpha = null; } } };
         vq.push(e); if(pk) this.walkinShellSeen(pk, e); if(cpk) this.walkinShellSeen(cpk, e);
       }
       /* the door's leaves: a pair of glazed timber leaves sliding apart into the wall for whoever is at it -- each its own piece at its own
