@@ -216125,7 +216125,9 @@ function secShiftGame(cfg, onDone){
        lands -- then turned side on and away to the nearer edge at a gallop (the run pose, its stride's phase from the ground covered, so the
        feet do not skate), each at its own pace (SEC_FLEE): the coyote low and fast, the raccoon at a humping trot, the possum scuttling;
        dust kicked up behind, gone off the feed's edge */
-    G.runs = G.runs.filter(r => r.netted ? G.bots.some(b => b.cam === r.cam && b.ctl && b.ctl.p) || G.t - r.netted < 3.5 : G.t - r.t0 < (r.walk ? 9 : 6));   // (netted: there till the bot takes him off)
+    /* (one running is kept till he is off the feed's edge -- Sir, 2026-12-23: "the porch pirates just disappear from view when being chased they
+       should not do that while on camera": cut at 6 s wherever he was; the time now only a backstop) */
+    G.runs = G.runs.filter(r => r.netted ? G.bots.some(b => b.cam === r.cam && b.ctl && b.ctl.p) || G.t - r.netted < 3.5 : !r.off && G.t - r.t0 < (r.walk ? 20 : 15));   // (netted: there till the bot takes him off)
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
@@ -216149,9 +216151,11 @@ function secShiftGame(cfg, onDone){
             else netBall(x, mx, m.y, wN, hN, k); }, true); continue; }
         if(t < 0){ r.sp = [r.x, r.y]; act([r.x, r.y], s, () => isoDraw(x, r, f.x + f.w*r.x, f.y + f.h*r.y, s, { lit, hd: 1, close: true }, u), true); continue; }
         /* (off round what's solid, to the street beyond the nearer side: pathOf) */
-        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done){ r.sp = null; continue; } r.sp = w.sp; r.hd = w.hd;
+        const w = walkPts(runPath(r, f), t*(r.walk ? 1 : Math.min(1, 0.4 + t*3)), V, u, f); if(w.done){ r.sp = null; r.off = true; continue; } r.sp = w.sp; r.hd = w.hd;
         const cx = f.x + f.w*w.sp[0], cy = f.y + f.h*w.sp[1];
-        if(cx < f.x - s || cx > f.x + f.w + s || cy < f.y - s*0.2 || cy > f.y + f.h + s*1.2) continue;
+        /* (out of sight by where the camera is turned: the lens's window, not the unturned frame -- it dropped him in plain view on a turned camera) */
+        { const ox = lensOn(G.cam) ? pn.x : 0, oy = lensOn(G.cam) ? pn.y : 0, vx = f.x + f.w*(w.sp[0] - ox), vy = f.y + f.h*(w.sp[1] - oy);
+          if(vx < f.x - s || vx > f.x + f.w + s || vy < f.y - s*0.2 || vy > f.y + f.h + s*1.2) continue; }
         act(w.sp, s, () => isoDraw(x, r, cx, cy, s, { lit, hd: w.hd, mv: true, run: !r.walk, ph: w.ph*(r.kind === 'prank' && !r.walk ? 0.55 : 1) }, u), true); continue; }
       const F = SEC_FLEE[r.kind] || SEC_FLEE.raccoon, u = G.t - r.t0, s = f.h*r.s, lit = G.flash > 0;
       if(u < F.jump){ const k = u/F.jump, hop = Math.sin(k*Math.PI)*s*F.hop, sq = k > 0.75 ? 1 - (k - 0.75)*0.6 : 1;
@@ -216197,6 +216201,11 @@ function secShiftGame(cfg, onDone){
     x.fillText('CAM ' + (G.cam + 1) + '  ' + c.name, f.x + 14, f.y + 12);
     const mm = Math.floor(G.hourT/HS*60); x.textAlign = 'right'; x.fillText(hourName(G.hour).replace(' ', ':' + String(mm).padStart(2, '0') + ' '), f.x + f.w - 14, f.y + 12);
     if(Math.floor(G.t*2) % 2){ x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(f.x + f.w - 30, f.y + 44, 6, 0, 7); x.fill(); x.fillStyle = '#d8f5de'; x.fillText('REC', f.x + f.w - 42, f.y + 37); }
+    if(cfg.pending && cfg.pending(G.cam)){   // (its photo not in yet: CONNECTING over the feed, never the drawn stand-in)
+      x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip(); x.fillStyle = '#0c0f14'; x.fillRect(f.x, f.y, f.w, f.h);
+      x.globalAlpha = 0.3; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
+      x.fillStyle = '#7fd69a'; x.font = '600 ' + Math.round(f.h*0.05) + 'px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('CAM ' + (G.cam + 1) + '  CONNECTING\u2026', f.x + f.w/2, f.y + f.h/2); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.restore(); }
     if(G.st === 'play') btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
     const DB = G.st === 'play' && driving();
     if(DB){ const C = DB.ctl, tg = netTarget(DB);   // (driving it: the launcher's button where the bot's was, and the stick)
@@ -216384,7 +216393,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
-  photo: k => nwCamPhoto(k), unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  photo: k => nwCamPhoto(k), pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -216479,7 +216488,7 @@ const NW_DAYGUARD = { W: 300, H: 450, pitch: 0.28, walk: [], stand: null, busy: 
    as he sits the shift: he is in the post then and Ray gone, so neither stands in the forecourt's feed (the room set aside for the frame);
    till they land, and wherever a photo fails, the painted scene */
 const NW_PHOTO = { W: 720, H: 600, shots: null, busy: null };   // (K in the cams' world spots: photo px a world unit)
-function nwCamPhoto(k){ return NW_PHOTO.shots && NW_PHOTO.shots[k] || null; }
+function nwCamPhoto(k){ const S = NW_PHOTO.shots || NW_PHOTO.part; return S && S[k] || null; }   // (part: each camera's as it is ready, the console open on the first)
 const NW_WALK_STEP = 16;   // (photo px a cell of a feed's walk grid)
 /* where the night's cast can walk, at a world point (secShiftGame's walk grid): as the town's people find it (rescueWalkable's test), but up on the
    gate round's island (which the town keeps whole: its kerb is a wall to the traffic) a person can step up and walk round the booth */
@@ -216496,6 +216505,7 @@ function nwWalkable(sc, x, y){
 function nwCamPhotos(scene){
   if(NW_PHOTO.shots || NW_PHOTO.busy || typeof tpWorldPhoto !== 'function') return NW_PHOTO.busy;
   const cams = NW_SHIFT.cams, out = [], raws = [];
+  NW_PHOTO.part = out;
   NW_PHOTO.busy = (async () => {
     for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!w){ out[k] = null; continue; }
       const inside = scene && scene._inside; if(inside) scene._inside = null;
@@ -216512,16 +216522,23 @@ function nwCamPhotos(scene){
       if(im){ let gr = null; try { gr = await tpWorldPhoto({ name: 'nwcam' + k + '.g', x: w.x, y: w.y, z: w.z != null ? w.z : 0, K: w.K/2, pinY: 0.5, wait: 4000, skip: w.skip, noPeople: true, groundOnly: true }, Math.round(SW/2), Math.round(SH/2)); } catch(e){}
         if(gr) raws[k] = { im, gr }; }
       if(inside) scene._inside = inside;
-      out[k] = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null;
-      }
+      const shot = im ? Object.assign(nwNightVision(im), { baseW: NW_PHOTO.W, baseH: NW_PHOTO.H }) : null;
     /* (and where each camera's cast can walk, read off the town at a cell every NW_WALK_STEP photo px: nwWalkable at the world point the
-       photo shows there, on the camera's own ground -- once all the photos are in, a fraction of a second a camera) */
-    for(let k = 0; k < cams.length; k++){ const w = cams[k].world; if(!out[k] || !w || !scene) continue; await new Promise(r => setTimeout(r, 0));
-      const SW = out[k].width, SH = out[k].height, st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
+       photo shows there, on the camera's own ground -- each camera's as soon as its photos are in, so it is whole when it is shown) */
+    if(shot && scene){ await new Promise(r => setTimeout(r, 0));
+      const SW = shot.width, SH = shot.height, st = NW_WALK_STEP, NU = Math.ceil(SW/st) + 1, NV = Math.ceil(SH/st) + 1, blk = new Uint8Array(NU*NV);
       for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const d = w.x - w.y + (i*st - SW/2)/w.K, sm = w.x + w.y + 2*(j*st - SH/2)/w.K;
         let ok = false; try { ok = nwWalkable(scene, (sm + d)/2, (sm - d)/2); } catch(e){} blk[j*NU + i] = ok ? 0 : 1; }
-      out[k].walk = { st, NU, NV, blk };
-      if(raws[k]) try { out[k].cover = nwCover(raws[k].im, raws[k].gr, out[k].walk); } catch(e){} }
+      shot.walk = { st, NU, NV, blk };
+      if(raws[k]) try { shot.cover = nwCover(raws[k].im, raws[k].gr, shot.walk); } catch(e){}
+      /* (and what stands up in the photo is no ground to cross -- Sir, 2026-12-23, the patrol bot on a roof: "Because it's not the actual game world
+         and just images the robot is drawing over rooftops?": a roof or a wall seen there hides open ground behind it, which the town's own test
+         passed. Where nwCover found something standing, the cell is solid too) */
+      if(shot.cover) try { const cv = shot.cover, cd = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, hx = cv.width/SW, hy = cv.height/SH;
+        for(let j = 0; j < NV; j++) for(let i = 0; i < NU; i++){ const u = Math.min(cv.width - 1, Math.round(i*st*hx)), v = Math.min(cv.height - 1, Math.round(j*st*hy));
+          if(cd[(v*cv.width + u)*4 + 3] > 0) blk[j*NU + i] = 1; } } catch(e){} }
+      out[k] = shot;
+      }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
   })();
   return NW_PHOTO.busy;
@@ -216758,7 +216775,9 @@ function nwSitShift(scene){
   if(NW_PHOTO.busy && typeof document !== 'undefined'){ cover = document.createElement('div');
     cover.style.cssText = 'position:fixed;inset:0;z-index:99990;background:#0c0f14;display:flex;align-items:center;justify-content:center;font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#7fd69a';
     cover.textContent = 'CONNECTING CAMERAS\u2026'; document.body.appendChild(cover); }
-  const begin = () => { if(R.stage !== 'shift' || R.game){ if(cover) cover.remove(); return; } if(NW_PHOTO.busy && Date.now() - t0 < 90000){ setTimeout(begin, 50); return; }
+  /* (open as soon as the first camera's are in -- Sir, 2026-12-23, "Why is it taking so long to connect the cameras?": all eleven took a while;
+     the rest are taken behind the console, each feed CONNECTING till its own is in) */
+  const begin = () => { if(R.stage !== 'shift' || R.game){ if(cover) cover.remove(); return; } if(NW_PHOTO.busy && !nwCamPhoto(0) && Date.now() - t0 < 90000){ setTimeout(begin, 50); return; }
   if(cover){ cover.remove(); cover = null; }
   sleep();
   R.game = secShiftGame(NW_SHIFT, won => {
