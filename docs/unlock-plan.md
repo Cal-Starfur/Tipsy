@@ -1,7 +1,7 @@
-# How the city unlocks, and the build order that follows it (draft, 2026-12-23)
+# How the city unlocks, and the build order that follows it (2026-12-23)
 
 Sir, 2026-12-23: "Let's put together a game plan for how this map will unlock and based on that that's how we will organize building it out."
-DRAFT: the decisions at the bottom are Sir's to make; nothing in the game changes until they are made.
+Decided by Sir 2026-12-23 (below). The build queue is organised by it: one group per season, built in unlock order.
 
 Maps: `docs/city-plan/unlock-now.png` (what unlocks today, drawn over the street plan) and `docs/city-plan/unlock-plan.png` (the proposal).
 
@@ -43,10 +43,11 @@ except what Sir asks for by name.
 
 The build queue gets one group per season ("Season 2: Warehouse Dist. and Old Town"), its items in that order.
 
-## Decisions for Sir
-1. **The unit that unlocks.** (a) Keep the squares (works today; edges cut through blocks), (b) **snap each slice to whole plan blocks**: a
-   block is in the slice its middle is in, so the lock line runs along streets *(recommended: small change, every edge reads as a street)*,
-   or (c) whole hoods, one at a time.
-2. **The Boardwalk name.** The Boardwalk stories are seaside, their slices inland. Rename the north hood and move the Boardwalk follow-ups'
-   slices to a coastal hood, or keep them where they are.
-3. **The season order** in the table above, or another.
+## Decided (Sir, 2026-12-23)
+1. **Slices snapped to whole plan blocks**: a block belongs to the slice its middle is in, so every lock line runs along a street
+   (queue `ul-snap`).
+2. **The Boardwalk follow-ups move to the coast**: the inland hood east of the Flats is renamed, and the seaside follow-ups (Pier Fry,
+   Prize Counter, Pro-Am, Pier Light, Saltbox Soundings, Tide Pool Rescue, Carousel Lights, Honeymoon Suite) open slices on the coast
+   that borders open ground: the Strand down the west coast below the Flats (University's coastal column) and on toward Pier Plaza
+   (queue `ul-boardwalk`; which slice each takes is settled on the city map first).
+3. **The season order** as in the table above.

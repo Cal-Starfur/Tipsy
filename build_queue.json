@@ -4726,9 +4726,115 @@
 "title": "Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18",
 "spec": "docs/kits/streets.md (Lost to the plan)",
 "group": "Lost to the plan",
-"deps": [],
+"deps": [
+"ul-s2"
+],
 "status": "blocked",
 "note": "Sir, 2026-12-23: sited on the map, not to be built yet"
+},
+{
+"id": "ul-snap",
+"title": "Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "ul-boardwalk",
+"title": "Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-snap"
+],
+"status": "pending"
+},
+{
+"id": "ul-s1-blocks",
+"title": "Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-snap",
+"ul-boardwalk"
+],
+"status": "pending"
+},
+{
+"id": "ul-s1-junctions",
+"title": "Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-s1-blocks"
+],
+"status": "pending"
+},
+{
+"id": "ul-s1-civic",
+"title": "Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms)",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-s1-blocks"
+],
+"status": "pending"
+},
+{
+"id": "ul-s1-rest",
+"title": "Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-s1-junctions",
+"ul-s1-civic"
+],
+"status": "pending"
+},
+{
+"id": "ul-s2",
+"title": "Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there)",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 2",
+"deps": [
+"ul-s1-rest"
+],
+"status": "blocked",
+"note": "waits for the season before it"
+},
+{
+"id": "ul-s3",
+"title": "Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here)",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 3",
+"deps": [
+"ul-s2"
+],
+"status": "blocked",
+"note": "waits for the season before it"
+},
+{
+"id": "ul-s4",
+"title": "Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 4",
+"deps": [
+"ul-s3"
+],
+"status": "blocked",
+"note": "waits for the season before it"
+},
+{
+"id": "ul-s5",
+"title": "Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order",
+"spec": "docs/unlock-plan.md",
+"group": "Unlock: Season 5",
+"deps": [
+"ul-s4"
+],
+"status": "blocked",
+"note": "waits for the season before it"
 }
 ],
 "meta": {

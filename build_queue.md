@@ -239,6 +239,18 @@ graph LR
   mt-kit --> mt-palma-loop
   mt-kit --> mt-mirador-loop
   mt-kit --> mt-range-lakes
+  ul-s2 --> driftwood-school
+  ul-snap --> ul-boardwalk
+  ul-snap --> ul-s1-blocks
+  ul-boardwalk --> ul-s1-blocks
+  ul-s1-blocks --> ul-s1-junctions
+  ul-s1-blocks --> ul-s1-civic
+  ul-s1-junctions --> ul-s1-rest
+  ul-s1-civic --> ul-s1-rest
+  ul-s1-rest --> ul-s2
+  ul-s2 --> ul-s3
+  ul-s3 --> ul-s4
+  ul-s4 --> ul-s5
 ```
 
 ## Palmline Tower interior
@@ -749,3 +761,23 @@ graph LR
 
 ## Lost to the plan
 - [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]
+
+## Unlock: Season 1 build-out (in unlock order)
+- [ ] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
+- [ ] `ul-boardwalk` Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved [docs/unlock-plan.md]
+- [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout [docs/unlock-plan.md]
+- [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
+- [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms) [docs/unlock-plan.md]
+- [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
+
+## Unlock: Season 2
+- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) (waits for the season before it) [docs/unlock-plan.md]
+
+## Unlock: Season 3
+- [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) (waits for the season before it) [docs/unlock-plan.md]
+
+## Unlock: Season 4
+- [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (waits for the season before it) [docs/unlock-plan.md]
+
+## Unlock: Season 5
+- [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (waits for the season before it) [docs/unlock-plan.md]
