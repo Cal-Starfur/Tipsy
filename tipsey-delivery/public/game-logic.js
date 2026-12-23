@@ -8981,8 +8981,27 @@ const SHOP_ICONS = {
   /* THE DOG RESCUER'S GOLD TAG (KEY_ITEMS, ADOPTION DAY): a round gold tag on its ring, a paw stamped on it */
   /* NIGHT WATCH's spare gate fob (KEY_ITEMS): a black fob on a purple lanyard, its green tell-tale */
   /* OPEN HOUSE: Tipsey's Fire helmet keepsake -- fire red, its brim, a gold shield */
-  firehelmet: { col: 0xc8231e, s: [["c",0xc8231e,0,0,10],["r",0xc8231e,-10,0,20,4],["r",0x9e1a16,-14,3,28,4],["r",0xf2c14b,-3,-7,6,7],["c",0xe24a3a,-4,-4,2.4,"f"]] },
-  ktdesticker: { col: 0x1f7a8c, s: [["r",0xf3eee2,-12,-8,24,16],["r",0x1f7a8c,-12,-8,24,4],["r",0x1f7a8c,-12,4,24,4],["r",0xcf3a2c,-1,-6,2,10],["c",0xff3b2a,0,-7,1.6],["r",0x24405e,-9,-2,6,3],["r",0x24405e,3,-2,6,3]] },
+  /* THE MISSIONS' ITEMS (KEEPSAKES): what a story gives him, in his hand's end-card pop and on his shelf */
+  mallpass: { col: 0xc2452e, s: [["p",0xf8f5ec,[-11,-11,11,-11,11,6,6,11,-11,11]],["p",0xd2cab4,[11,6,6,11,6,6],"f"],["r",0xc2452e,-11,-11,22,2.6,"f"],["c",0x2a3550,0,-2.6,4.2,"f"],["c",0xf8f5ec,0,-2.6,2.5,"f"],["r",0xe0a82a,-5,-2,10,7,"f"],["c",0x2a3550,0,0.6,1.4,"f"],["r",0x2a3550,-0.6,0.8,1.2,2.6,"f"],["r",0x2a3550,-7,7,2,2,"f"],["r",0x2a3550,-3.6,7,2,2,"f"],["r",0x2a3550,-0.2,7,2,2,"f"],["r",0x2a3550,3.2,7,2,2,"f"]] },
+  ledgerpage: { col: 0x4a6a4a, s: [["p",0xf3ecd6,[-9,-12,9,-12,9,9,6,12,3,9,0,12,-3,9,-6,12,-9,9]],["r",0x3f6a48,-9,-12,18,4,"f"],["r",0xc8362c,-5.5,-8,1.2,17,"f"],["r",0x5a6470,-3,-5,10,1.4,"f"],["r",0x5a6470,-3,-1.5,8,1.4,"f"],["r",0x5a6470,-3,2,10,1.4,"f"],["r",0xc8362c,-3,5.5,6,1.8,"f"]] },
+  weddingphoto: { col: 0xb8902a, s: [["r",0xc9a24a,-11,-12,22,24],["r",0x9fcbe0,-8.5,-9.5,17,19,"f"],["r",0xe8d2a0,-8.5,5,17,4.5,"f"],["p",0xffffff,[-3.5,-2,-7.5,8,0.5,8],"f"],["c",0x8a5a3a,-3.5,-4,2.4,"f"],["p",0xffffff,[-3.5,-7.4,-7,-3,-5.5,-3,-3.5,-5.2],"f"],["r",0x23262e,1.2,-2,5,10,"f"],["p",0xffffff,[2.7,-2,4.7,-2,3.7,1.5],"f"],["c",0xd9a06a,3.7,-4,2.4,"f"],["r",0x23262e,1.4,-6.6,4.6,1.8,"f"]] },
+  luggagetag: { col: 0xa8643a, s: [["p",0xe8e0cc,[-1,-13,1,-13,2.4,-8,0.6,-8]],["p",0xb06a3a,[-4,-10,4,-10,8,-5,8,12,-8,12,-8,-5]],["c",0x3a2418,0,-6.4,1.9,"f"],["r",0xfbf6ea,-5.5,-2,11,11,"f"],["c",0xd8303c,-1.7,1.4,2.1,"f"],["c",0xd8303c,1.7,1.4,2.1,"f"],["p",0xd8303c,[-3.6,2.3,3.6,2.3,0,6.2],"f"]] },
+  kartdrawing: { col: 0xd23a2c, s: [["r",0xfbf8f0,-12,-10,24,20],["p",0xd23a2c,[-9,2,-7,-2,-1,-2,1,-5,3,-5,4,-1,9,1,9,4,-9,4],"f"],["c",0x26262c,-5,5,2.8,"f"],["c",0x26262c,5.5,5,2.8,"f"],["c",0xf2c230,-8,-6,2.2,"f"],["r",0x26262c,-2.6,-1,1.4,4,"f"],["r",0xf6d23c,2,-9.6,5,2.4,"f"]] },
+  tracker: { col: 0x2f8f6a, s: [["r",0x8a9099,4,-14,2,7],["c",0xe8433a,5,-14,1.7],["r",0x2b3038,-8,-9,16,21],["r",0x123a2c,-6,-7,12,11,"f"],["c",0x2f8f6a,0,-1.5,4.6,"f"],["c",0x123a2c,0,-1.5,3.3,"f"],["c",0x7af0a8,0,-1.5,1.6,"f"],["c",0xf2a03a,-3.4,8,1.8,"f"],["c",0xd8dce0,3.4,8,1.8,"f"]] },
+  pawnticket: { col: 0xd8a01e, s: [["p",0xf2c84a,[-13,-7,13,-7,13,-2.5,11,0,13,2.5,13,7,-13,7,-13,2.5,-11,0,-13,-2.5]],["c",0x8a5a14,-6,-2.6,2,"f"],["c",0x8a5a14,-8.2,1.6,2,"f"],["c",0x8a5a14,-3.8,1.6,2,"f"],["r",0x8a5a14,-0.6,-7,0.9,14,"f"],["r",0x3a2a14,2,-3.6,8,1.8,"f"],["r",0x3a2a14,2,0,6,1.8,"f"],["r",0xc8362c,2,3.4,8,1.6,"f"]] },
+  hosenozzle: { col: 0xc8231e, s: [["p",0xd9b04a,[-3,-13,3,-13,5,-1,-5,-1]],["r",0xf0d070,-4,-13.5,8,2.6],["r",0xc8231e,-5.5,-1,11,6],["r",0x8a1a16,-5.5,1.2,11,1.3,"f"],["r",0xb8902a,-7,5,14,3.4],["r",0xe8e0cc,-4.5,8.4,9,4.6],["r",0x2b3038,5.5,-6,5,2.4],["r",0x2b3038,8.5,-6,2.4,9]] },
+  bumper: { col: 0xb8c2cc, s: [["p",0xc4ccd4,[-14,-4,-10,-6,10,-6,14,-4,14,3,10,5,-10,5,-14,3]],["p",0xffffff,[-12.5,-3.4,-10,-4.6,10,-4.6,12.5,-3.4,10,-2.8,-10,-2.8],"f"],["p",0x7f8a95,[-14,1.4,-10,3,10,3,14,1.4,14,3,10,5,-10,5,-14,3],"f"],["r",0xe4eaee,-7.4,-8.5,3.4,16],["r",0xe4eaee,4,-8.5,3.4,16],["r",0x23272c,-3,-1.6,6,3.6,"f"],["r",0xf4f4f0,-2.4,-1,4.8,2.4,"f"]] },
+  svlradio: { col: 0xb8c2cc, s: [["r",0x3a4048,-6,-14,2.6,8],["r",0xb8c2cc,-7,-7,14,19],["r",0x23272c,-5,-5,10,5,"f"],["r",0xe8433a,-4,-3.4,5,1.8,"f"],["r",0x5a6470,-5,2.6,10,1.3,"f"],["r",0x5a6470,-5,5.2,10,1.3,"f"],["r",0x5a6470,-5,7.8,10,1.3,"f"],["r",0x23272c,7,-3,1.8,6]] },
+  routemap: { col: 0x4f8f5a, s: [["p",0xe8e2c4,[-13,-7,-5,-10,-5,8,-13,11]],["p",0xcfe0b0,[-5,-10,4,-7,4,11,-5,8]],["p",0xe8e2c4,[4,-7,12,-10,12,8,4,11]],["p",0x7ab8d8,[-13,4,-5,1,-5,5,-13,8],"f"],["p",0xd23a2c,[-10,-3,-8.6,-3.6,-1,1,6,-3,6.8,-1.8,-1,3],"f"],["c",0xd23a2c,7.4,-5.4,2.6,"f"],["p",0xd23a2c,[5.2,-4.2,9.6,-4.2,7.4,0],"f"],["c",0xffffff,7.4,-5.4,1,"f"]] },
+  jammer: { col: 0x2e3138, s: [["r",0x6a727c,-8,-13,2.2,11],["r",0x6a727c,-1.1,-14,2.2,12],["r",0x6a727c,5.8,-13,2.2,11],["r",0x2e3138,-11,-3,22,14],["r",0xf2c230,-11,-3,22,3,"f"],["p",0x26262c,[-9,0,-6,-3,-4,-3,-7,0],"f"],["p",0x26262c,[-3,0,0,-3,2,-3,-1,0],"f"],["p",0x26262c,[3,0,6,-3,8,-3,5,0],"f"],["c",0xe8433a,-6,5.6,2.6,"f"],["r",0x8a929c,-1,3,9,1.4,"f"],["r",0x8a929c,-1,6,9,1.4,"f"]] },
+  heartcooler: { col: 0xc8202e, s: [["r",0x8a929c,-6,-11,12,2],["r",0x8a929c,-7,-11,2,5],["r",0x8a929c,5,-11,2,5],["r",0xf4f4f0,-11,-7,22,5],["r",0xd23440,-10,-2,20,13],["r",0xf4f4f0,-5.6,0,11.2,9.6,"f"],["c",0xe0303c,-1.8,3.2,2.2,"f"],["c",0xe0303c,1.8,3.2,2.2,"f"],["p",0xe0303c,[-3.8,4.1,3.8,4.1,0,8.2],"f"]] },
+  icebox: { col: 0x3a86b8, s: [["r",0xf4f6f6,-12,-6,24,5],["r",0x4a9ac8,-11,-1,22,12],["r",0x2f6f98,-11,8.5,22,2.5,"f"],["p",0xe6eef2,[-7,-6,-4,-11,0,-9,-1,-6]],["p",0xcfe6f0,[0,-6,2,-10,6,-11,7,-6]],["r",0xffffff,-0.8,0.4,1.6,7.4,"f"],["p",0xffffff,[-3.4,1.6,-2.6,0.8,3.4,6.6,2.6,7.4],"f"],["p",0xffffff,[3.4,1.6,2.6,0.8,-3.4,6.6,-2.6,7.4],"f"]] },
+  prizekey: { col: 0xd84a8c, s: [["r",0xc4ccd4,-1.5,0,3,13],["r",0xc4ccd4,1.5,6,3.5,2.2],["r",0xc4ccd4,1.5,10,3.5,2.2],["c",0xd84a8c,0,-5,7.6],["p",0xffe08a,[0,-11,1.6,-7,5.8,-6.8,2.6,-4.2,3.7,0,0,-2.4,-3.7,0,-2.6,-4.2,-5.8,-6.8,-1.6,-7],"f"]] },
+  boardstraps: { col: 0xe8772a, s: [["p",0xe8772a,[4,6,13,8,13,12,2,11]],["c",0xe8772a,-1,-1,10.5],["c",0xb8541a,-1,-1,7.4,"f"],["c",0xf09a4a,-1,-1,5.8,"f"],["c",0xb8541a,-1,-1,3.2,"f"],["c",0x2e3138,-1,-1,1.6,"f"],["r",0xc4ccd4,5.5,6.4,5,6],["r",0x2e3138,7,8,2,2.6,"f"]] },
+  harbourchart: { col: 0x24608a, s: [["r",0x9fd0e2,-11,-9,22,18],["p",0xf0e4bc,[-11,-9,-2,-9,-5,-3,-8,2,-11,3],"f"],["p",0xf0e4bc,[11,9,5,9,7,5,11,4],"f"],["r",0x24608a,3,-6.6,1.2,8,"f"],["r",0x24608a,-0.4,-3.2,8,1.2,"f"],["p",0xd23a2c,[3.6,-7.6,5.2,-2.6,2,-2.6],"f"],["c",0x24608a,-4,5,1,"f"],["c",0x24608a,-0.6,6,1,"f"],["c",0x24608a,2.8,5,1,"f"],["r",0xb88a4a,-12.6,-11,25.2,3],["r",0xb88a4a,-12.6,8.6,25.2,3]] },
+  fishbucket: { col: 0x6a8fa8, s: [["p",0x7a9ab0,[-6,-3,-8,-9,-6,-12,-3,-10,-1,-3]],["p",0x5f86a0,[1,-3,2,-8,0,-13,4,-11,8,-13,6,-8,6,-3]],["c",0x26262c,-5.6,-8.8,0.9,"f"],["p",0xaab4bc,[-10,-3,10,-3,7.5,12,-7.5,12]],["r",0xd0d8de,-11,-4.5,22,3],["p",0x7a868f,[-9,3,9,3,8.7,5,-8.7,5],"f"],["r",0xe8772a,-3.4,6.4,6.8,3,"f"]] },
+  firehelmet: { col: 0xc8231e, s: [["p",0xc8231e,[-9,4,-9,-1,-7,-6,-3,-9,3,-9,7,-6,9,-1,9,4]],["r",0x9e1a16,-1.4,-11,2.8,4],["p",0x9e1a16,[-14,4,14,4,12,8,-12,8]],["p",0xf2c14b,[-4,-6,0,-8,4,-6,4,1,0,4,-4,1]],["p",0xc8231e,[0,-4.6,2,-0.8,1.2,1.4,-1.2,1.4,-2,-0.8],"f"],["p",0xe86052,[-7,-1,-5.6,-5,-4.8,-4.6,-6,-0.6],"f"]] },
+  ktdesticker: { col: 0x1f7a8c, s: [["c",0xf3eee2,0,0,12],["c",0x1f7a8c,0,0,10.4,"f"],["p",0xf3eee2,[-0.8,-4,0.8,-4,4,7,2.4,7,0,-1,-2.4,7,-4,7],"f"],["r",0xf3eee2,-2.4,2.6,4.8,1.3,"f"],["c",0xff4a34,0,-5,1.9,"f"],["p",0xf2c84a,[3.4,-7.6,5.6,-5,3.4,-2.4,2.6,-3.2,4,-5,2.6,-6.8],"f"],["p",0xf2c84a,[-3.4,-7.6,-5.6,-5,-3.4,-2.4,-2.6,-3.2,-4,-5,-2.6,-6.8],"f"],["p",0xf2c84a,[6,-9,8.4,-5,6,-1,5.2,-1.7,7,-5,5.2,-8.3],"f"],["p",0xf2c84a,[-6,-9,-8.4,-5,-6,-1,-5.2,-1.7,-7,-5,-5.2,-8.3],"f"]] },
   vistafob:  { col: 0x7a4ab8, s: [["r",0x7a4ab8,-2,-13,4,8],["c",0x7a4ab8,0,-12,4.5],["c",0x5a3a8a,0,-12,2.5,"f"],["r",0x23272c,-8,-5,16,17],["r",0x3a4048,-6,-3,12,4],["c",0x5fd27a,4,8,1.4],["c",0xd8dce0,-4,8,2.4]] },
   rescuetag: { col: 0xb8902a, s: [["c",0x9a7a2a,0,-11,3.2],["c",0xe8d8a0,0,-11,1.6],["c",0xc9a24a,0,1,10],["c",0xe8c870,0,1,8],["c",0x8c5a3a,0,4,3.4],["c",0x8c5a3a,-4.6,-0.6,1.5],["c",0x8c5a3a,-1.6,-2.8,1.5],["c",0x8c5a3a,1.6,-2.8,1.5],["c",0x8c5a3a,4.6,-0.6,1.5]] },
   galapass:  { col: 0xb8902a, s: [["r",0xc9a24a,-12,-8,24,16],["r",0xfbf6ee,-10,-6,20,12],["c",0xc9a24a,-5,0,3.6],["c",0xe0c88a,-5,0,2,"f"],["r",0xb8902a,0,-3,7,1.6,"f"],["r",0xb8902a,0,1,7,1.6,"f"]] },
@@ -9051,6 +9070,11 @@ function beaconPolys(icon, phi){
   const nx = -Math.sin(a), ny = Math.cos(a);                        // toward the camera
   const P = (X, Y, d) => { const wx = hx*X*U + nx*d, wy = hy*X*U + ny*d;
     return { x: wx - wy, y: (wx + wy)/2 + Y*U }; };
+  return iconPolys(ic, P, T);
+}
+/* an icon's solid on any plane: P(X, Y, d) is where a point of its 24 x 24 box (Y down) is on screen, d back from its face, T how deep it is.
+   The floating icons' (beaconPolys) and the shelf's (stashThing), so a thing is the same thing in both */
+function iconPolys(ic, P, T){
   const dark = shadeN(ic.col, .62);
   const colOf = c => c === "W" ? 0xffffff : c === "D" ? 0x26262c : c === "T" ? dark : c;
   const shapes = ic.s.map(sh => {
@@ -13207,16 +13231,20 @@ function tpLostCard(what, stand, more){
 /* A STORY'S END WITH NOTHING TO CLAIM (Sir, 2026-12-22: the follow-ups ended on a line of text at the top): the same sheet, its own heading,
    what it was and what it opened */
 function tpDoneCard(head, title, what, opened){
+  const got = keepsakePop();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  tdShowReceipt('<div class="sheetRow"><b>' + esc(title) + '</b></div>'
+  tdShowReceipt('<div class="sheetRow"><b>' + esc(title) + '</b></div>' + tpItemRow(got)
     + (what ? '<div class="sheetRow" style="color:#8f95a1;font-size:13px">' + esc(what) + '</div>' : '')
     + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px">' + esc(opened) + '</div>' : ''), head, true);
 }
+/* the mission's item on its card (KEEPSAKES), the first time */
+function tpItemRow(id){ const c = id && collectItem(id); return c ? '<div class="sheetRow" style="gap:7px">' + keepsakeImg(id, 34) + '<span>' + c.name + '</span></div>' : ''; }
 /* A MISSION'S DELIVERY PAID (Sir, 2026-12-22, a Silverline run's win: "this should be a bottom card like a successful delivery ... not a small
    toast"): the DELIVERED receipt's own sheet and rows -- where it went, what it was, the tip, what it opened */
 function tpDeliveredCard(where, what, cents, opened){
+  const got = keepsakePop();
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  tdShowReceipt('<div class="sheetRow"><b>' + esc(where) + '</b></div>'
+  tdShowReceipt('<div class="sheetRow"><b>' + esc(where) + '</b></div>' + tpItemRow(got)
     + '<div class="sheetRow" style="color:#8f95a1;font-size:13px">' + esc(what) + '</div>'
     + '<div class="sheetRow">tip&nbsp;<b>$' + (cents/100).toFixed(2) + '</b></div>'
     + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px;display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto">' + esc(opened) + '</div>' : ''));
@@ -24681,7 +24709,7 @@ function vaultLiftTick(scene, ow){
 /* every frame */
 function cakeRunTick(scene, ow){
   const R = CAKE_RUN, now = scene.time.now;
-  galaPassMigrate(); lhKeyMigrate();
+  keepsakeSync(); galaPassMigrate(); lhKeyMigrate();
   if(!ow || !ow.on) return;
   vaultLiftTick(scene, ow);
   svcLiftTick(scene, ow);
@@ -24790,7 +24818,7 @@ function cakeDone(){
   if(scene) cakeNavClear(scene);
   if(typeof sfxThump === "function") sfxThump(0.3);
   galaPassGive();                                                              // into the bag (KEY_ITEMS)
-  collectCard(['galapass'], "Gala Pass! Walter will let you in the Seabreeze Ballroom's front door. And Sandpiper Bakery counts you a friend now: its orders are yours to deliver.");
+  storyEndCard('cake-run', "The Gala Pass is in your bag: Walter lets you in the Ballroom's front door", "Sandpiper Bakery's orders are yours to deliver");
 }
 /* a tip with the cake aboard: it's ruined, and it's back to the bakery */
 const CAKE_SPILL = { ms: 700, keepMs: 25000 };
@@ -24934,7 +24962,7 @@ function annivDone(){
   missionComplete('mall-password');                                            // the server's record (R10): the doors read it
   if(scene) annivNavClear(scene);
   if(typeof sfxThump === "function") sfxThump(0.35);
-  collectCard([], "Gus's Anniversary: done! You and Gus are friends now, and Maritime Mall's front doors are open to you any time.");   // the one completion card (R8)
+  storyEndCard('mall-password', null, "Maritime Mall's front doors are open to you");
 }
 /* a bay to stop on (the florist's, the bakery's, Rosa's mat): a giver
    comes out of door with `has` and says `say` */
@@ -25266,7 +25294,7 @@ function gothFinish(){
   missionComplete('goth-uniform');
   if(scene) gothNavClear(scene);
   if(typeof sfxThump === "function") sfxThump(0.35);
-  collectCard([], "Luna's Uniform: done! Luna paid you $100, and the Goth skin is yours (One of Us).");   // the one completion card (R8)
+  storyEndCard('goth-uniform', "Luna paid you $100", "The Goth skin is in your garage");
 }
 /* every frame */
 function gothTick(scene, ow){
@@ -26097,7 +26125,7 @@ function tixFinish(){
   Promise.resolve(missionComplete('arcade-card')).catch(() => {}).then(() => tixArcadeOp('grant'));
   tixNavClear(scene);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard([], "High Tide's Door: done! Marisol put " + TIX_CREDITS + " credits on a High Tide game card. You're in.");   // the one completion card (R8)
+  storyEndCard('arcade-card', TIX_CREDITS + " credits on your High Tide game card", "High Tide Arcade is open to you");
 }
 function tixReset(scene){
   if(TIX.stage === 'stop' || TIX.stage === 'thanks') { hospSayCard(null); cineBars(false); }
@@ -56971,8 +56999,7 @@ function fourthTakeTrophy(){
 }
 /* where it stands on the wall: its TROPHY_WALL slot (lab a, b, z), or null */
 function fourthTrophySlot(){
-  const i = TP_TROPHIES.findIndex(t => t.id === 'first-run');
-  return i >= 0 ? TROPHY_WALL.slots[i] || null : null;
+  return TROPHY_WALL.slots[0];                                               // (tpTrophyShelfState: always the first)
 }
 /* the engraver: has it, in to engrave it */
 function fourthEngTake(){
@@ -57030,7 +57057,7 @@ function fourthFinish(scene){
   missionComplete('fourth-place');                                             // the server's record (R10): the derby stays gone
   fourthNavClear(scene);
   if(typeof sfxThump === "function") sfxThump(0.35);
-  collectCard([], "Fourth Place: done! Number 4 has a trophy of his own, and it was yours.");   // the one completion card (R8)
+  storyEndCard('fourth-place', "Number 4 has a trophy of his own, and it was yours");
 }
 /* every frame (the scene's update, beside gothTick) */
 function fourthTick(scene, ow){
@@ -59633,8 +59660,70 @@ const KEY_ITEMS = [
   /* REQUEST LINE: KTDE's sticker, teal and cream, the mast and its beacon (rlStickerMigrate) */
   { id: 'ktdesticker', name: "KTDE 98.1 sticker", icon: 'ktdesticker', key: true, where: "KTDE 98.1 The Tide · from Ollie, after Maya's song" },
   /* OPEN HOUSE: Tipsey's Fire helmet, his keepsake from Hydrant Jump (ohHelmetMigrate); spent on Junior Firefighter Day */
-  { id: 'firehelmet', name: "Fire helmet", icon: 'firehelmet', key: true, where: "Hydrant Jump · The Flats Fire Station" }
+  { id: 'firehelmet', name: "Fire helmet", icon: 'firehelmet', key: true, where: "Hydrant Jump · The Flats Fire Station" },
+  /* THE REST OF THE MISSIONS' ITEMS (KEEPSAKES) */
+  { id: 'mallpass', name: "The mall's password", icon: 'mallpass', key: true, where: "Maritime Mall · from Gus, on his anniversary" },
+  { id: 'ledgerpage', name: "Ledger page", icon: 'ledgerpage', key: true, where: "Silverline's own book · from Special Delivery" },
+  { id: 'weddingphoto', name: "Wedding photo", icon: 'weddingphoto', key: true, where: "Seabreeze Ballroom · from the Holloways' wedding" },
+  { id: 'luggagetag', name: "Luggage tag", icon: 'luggagetag', key: true, where: "Sun Deck Airfield · from the Holloways" },
+  { id: 'kartdrawing', name: "Number 4's kart drawing", icon: 'kartdrawing', key: true, where: "The soapbox derby · from number 4" },
+  { id: 'tracker', name: "Gideon's tracker", icon: 'tracker', key: true, where: "Brew & Bolt · from Gideon" },
+  { id: 'pawnticket', name: "Pawn ticket", icon: 'pawnticket', key: true, where: "The Tweakers' house · from Tweaker Trouble" },
+  { id: 'hosenozzle', name: "Hose nozzle", icon: 'hosenozzle', key: true, where: "The Flats Fire Station · from Captain Brennan" },
+  { id: 'bumper', name: "Chrome bumper", icon: 'bumper', key: true, where: "Off a Silverline robot · First Bump" },
+  { id: 'svlradio', name: "Silverline radio", icon: 'svlradio', key: true, where: "Off a Silverline robot · Two on One" },
+  { id: 'routemap', name: "Silverline route map", icon: 'routemap', key: true, where: "Off a Silverline robot · Ambush" },
+  { id: 'jammer', name: "Signal jammer", icon: 'jammer', key: true, where: "Off a Silverline robot · Rush Hour" },
+  { id: 'heartcooler', name: "Heart cooler", icon: 'heartcooler', key: true, where: "Marina General · from Dr. Okafor" },
+  { id: 'icebox', name: "Ice box", icon: 'icebox', key: true, where: "Pelican Fish Market · from Nell" },
+  { id: 'prizekey', name: "Prize truck key", icon: 'prizekey', key: true, where: "High Tide Arcade · from Marisol" },
+  { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
+  { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
+  { id: 'fishbucket', name: "Fish bucket", icon: 'fishbucket', key: true, where: "Sunset Pier Aquarium · from Theo" }
 ];
+/* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
+   in for (null: that one keeps its cup). To keep, nothing asks for them: finishing a mission is what opens the next. The shelf is the
+   record's (keepsakeSync). The Fire helmet is Hydrant Jump's own (ohHelmetMigrate), given on at Open House */
+const KEEPSAKES = {
+  'mall-password': { item: 'mallpass', trophy: 'gus-anniversary' }, 'night-watch': { item: 'vistafob', trophy: 'night-watch' },
+  'special-delivery': { item: 'ledgerpage', trophy: null }, 'cake-run': { item: 'weddingphoto', trophy: 'cake-run' },
+  'the-getaway': { item: 'luggagetag', trophy: 'wheels-up' }, 'fourth-place': { item: 'kartdrawing', trophy: 'fourth-place' },
+  'kart-winner': { item: 'bib4', trophy: 'pit-crew' }, 'minding-the-shop': { item: 'tracker', trophy: 'minding-the-shop' },
+  'tweaker-snatch': { item: 'pawnticket', trophy: 'tweaker-trouble' }, 'jump-hydrant': { item: 'firehelmet', trophy: 'hydrant-hop', own: true },
+  'open-house': { item: 'hosenozzle', trophy: 'open-house' }, 'svl-run1': { item: 'bumper', trophy: null },
+  'svl-run2': { item: 'svlradio', trophy: null }, 'svl-run3': { item: 'routemap', trophy: null }, 'svl-run4': { item: 'jammer', trophy: null },
+  'heart-run': { item: 'heartcooler', trophy: 'heart-hero' }, 'adoption-day': { item: 'rescuetag', trophy: 'adoption-day' },
+  'catch-of-the-day': { item: 'icebox', trophy: 'catch-of-the-day' }, 'arcade-card': { item: 'prizekey', trophy: 'high-tide-door' },
+  'sunset-session': { item: 'boardstraps', trophy: 'sunset-session' }, 'lighthouse-run': { item: 'brasskey', trophy: 'lighthouse-run' },
+  'harbour-survey': { item: 'harbourchart', trophy: 'harbour-survey' }, 'feeding-time': { item: 'fishbucket', trophy: 'feeding-time' },
+  'sunset-salute': { item: 'coin', trophy: 'sunset-salute' }, 'request-line': { item: 'ktdesticker', trophy: 'request-line' },
+  'volcano-day': { item: 'vddrawing', trophy: null }
+};
+/* a trophy's item, or null where it is a cup (Night Watch's other two are the same night's) */
+const KEEPSAKE_OF = (() => { const m = { 'night-watch-sheriff': 'vistafob', 'night-watch-security': 'vistafob' }; for(const k in KEEPSAKES) if(KEEPSAKES[k].trophy) m[KEEPSAKES[k].trophy] = KEEPSAKES[k].item; return m; })();
+/* the shelf from the record: every mission done has its item on it, whichever device it was done on (every frame; it looks only when the record has grown) */
+function keepsakeSync(){
+  const M = typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted; if(!M || keepsakeSync.n === M.size) return;
+  keepsakeSync.n = M.size; let put = false;
+  for(const k in KEEPSAKES){ const K = KEEPSAKES[k]; if(K.own || !M.has(k) || keyItemHeld(K.item) || tpCollect.used.includes(K.item)) continue; tpCollect.stashed.push(K.item); put = true; }
+  if(put) collectSave();
+}
+/* IT COMES IN AS THE CREW PASS DOES (Sir, 2026-12-23: "animate in like how the extra life/crew pass animates in when used"): a mission's
+   first finish leaves its item due (missionComplete), and the end card, whichever it is, pops it (ccLifePop) as it comes up */
+let _keepsakeDue = null;
+function keepsakePop(){ const id = _keepsakeDue; _keepsakeDue = null; if(id) collectCard([id], "", 104); return id; }
+/* its picture for a card or a list, D px */
+const _keepsakeImg = new Map();
+function keepsakeImg(id, D){
+  const k = id + D; let h = _keepsakeImg.get(k);
+  if(!h){ h = '<img alt="" width="' + D + '" height="' + D + '" style="display:block" src="' + collectIcon(id, D).toDataURL() + '">'; _keepsakeImg.set(k, h); }
+  return h;
+}
+/* a win card's row for it (#heartWin) */
+function keepsakeRow(mid){ const c = collectItem(KEEPSAKES[mid].item);
+  return '<div class="hwRow"><div class="hwIcon">' + keepsakeImg(c.id, 36) + '</div><div><div class="hwName">' + c.name + '</div><div class="hwNote">On your shelf in the garage</div></div></div>'; }
+/* A STORY'S END: its item in with a pop, and the cream card -- its name, the item, what it paid, what it opened */
+function storyEndCard(mid, what, opened){ tpDoneCard("Mission complete", MISSIONS[mid].name, what, opened); }
 /* each errand's thanks (HOSP_ERRAND): a gift as the gift rooms' are -- no floor, so never lying about to be found */
 const HOSP_ERRAND_GIFTS = Object.keys(HOSP_ERRANDS).map(id => { const E = HOSP_ERRANDS[id], K = GIFT_KINDS[E.gift];
   return { id: 'e' + id, kind: E.gift, gift: true, name: K.name, icon: K.icon, where: 'Marina General · from ' + E.to }; });
@@ -59700,12 +59789,12 @@ function collectIcon(id, D, ghost){
   }
   return cv;
 }
-function collectCard(ids, text){
+function collectCard(ids, text, D){   // (D: how big, a mission's item bigger than a crew pass and over its end card)
   const el = document.getElementById("collectCard");
   if(!el) { if(typeof tpToast === "function") tpToast(text); return; }
   const row = el.querySelector(".ccItems"); row.innerHTML = "";
-  for(const id of ids) row.appendChild(collectIcon(id, 64));
-  const tx = el.querySelector(".ccText"); tx.textContent = text || ""; tx.style.display = text ? "" : "none"; el.classList.toggle("ccIconOnly", !text);   // (no words: the icon alone -- an extra life used)
+  for(const id of ids) row.appendChild(collectIcon(id, D || 64));
+  const tx = el.querySelector(".ccText"); tx.textContent = text || ""; tx.style.display = text ? "" : "none"; el.classList.toggle("ccIconOnly", !text); el.classList.toggle("ccGift", !!D);   // (no words: the icon alone -- an extra life used)
   if(!text){ el.classList.remove("show"); void el.offsetWidth; }   // (an icon alone: its pop from the start, every time)
   el.classList.add("show");
   clearTimeout(collectCard._t);
@@ -61474,8 +61563,8 @@ function sdFinish(){
   SD.stage = 'idle'; SD.after = true; NIGHT_HOLD.t = now;
   sdNavClear(scene);
   missionComplete('special-delivery');
-  collectCard([], "Special Delivery: done! The Flats' Own is on your garage wall. Season One complete.");
-  setTimeout(() => radioCard("A parcel's gone missing off a porch in Boardwalk. The first of the night."), 4200);
+  storyEndCard('special-delivery', "The Flats' Own is on your garage wall", "Season One complete");
+  setTimeout(() => radioCard("A parcel's gone missing off a porch in Boardwalk. The first of the night."), 5400);
 }
 /* the midnight pill (#lhTimer), while the ledger is on its way */
 function sdClockTick(now){
@@ -63868,6 +63957,7 @@ function missionComplete(id){
   if(typeof gscOnMissionDone === "function") gscOnMissionDone(id);   // (Gideon's scooter: earned on a Gideon mission ridden far enough -- GSC)
   const M = MISSIONS[id], r = (M && M.reward) || {}, first = !tpProfile.missionsCompleted.has(id);
   const rec = tpCompleteMission(id, 1);
+  if(first && KEEPSAKES[id]){ _keepsakeDue = KEEPSAKES[id].item; keepsakeSync(); }
   if(typeof svlOnMissionDone === "function") svlOnMissionDone(id, first);   // (Silverline's beats in the story: SVL_ARC)
   if(first && r.cents) missionPay(r.payId || id, r.cents);
   if(first && r.skins){ for(const k of r.skins) tpProfile.owned.add(k); tpSaveProfile(); if(typeof tpRender === "function") tpRender();   // (the vehicle's own skins, owned not worn)
@@ -64857,7 +64947,7 @@ function heartWinShow(T){
   const skin = tpSkinById("medic");
   const rows = [];
   if(T.first){
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("gold", 28)}</div><div><div class="hwName">Lifeline</div><div class="hwNote">Gold trophy \u00b7 the donor heart, delivered</div></div></div>`);
+    rows.push(keepsakeRow('heart-run'));
     rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "medic")}</div><div><div class="hwName">Medic skin</div><div class="hwNote">In your garage, with his other skins</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(T.tip)}</div><div class="hwNote">Tipped by a grateful hospital</div></div></div>`);
   }
@@ -64875,7 +64965,7 @@ function heartWinShow(T){
    away, or it goes by itself after a while, and then the story goes on (done, once) */
 const WIN_CARD_MS = 7000;
 function winCardOpen(el, done){
-  clearTimeout(winCardOpen._t);
+  clearTimeout(winCardOpen._t); keepsakePop();
   const go = () => { clearTimeout(winCardOpen._t); el.onclick = null; el.classList.add("hidden"); done(); };
   el.onclick = go; winCardOpen._t = setTimeout(go, WIN_CARD_MS);
   el.classList.remove("hidden");
@@ -66818,10 +66908,12 @@ function tpTrophyShelfState(){
   if(_tpShelf && now - _tpShelfAt < 1000) return _tpShelf;
   _tpShelfAt = now;
   try {
-    _tpShelf = TP_TROPHIES.map(tr => {
-      const p = tr.progress(tpProfile.history, tpProfile.allTimeTotal, tpProfile.missionsCompleted);
-      return { tier: tr.tier, earned: p.current >= p.target && !(tr.id === 'first-run' && fourthTrophyTaken()) };   // (off the wall: given away in FOURTH PLACE)
-    });
+    /* THE CUPS LEFT ON THE WALL: the races', the challenges' and the counts'; a mission's is its item, on the stash shelves (KEEPSAKES). First
+       Delivery keeps the first slot, there or not (fourthTrophySlot), The Flats' Own the next once won, then the rest as they are won */
+    const st = tr => { const p = tr.progress(tpProfile.history, tpProfile.allTimeTotal, tpProfile.missionsCompleted);
+      return { id: tr.id, tier: tr.tier, earned: p.current >= p.target && !(tr.id === 'first-run' && fourthTrophyTaken()) }; };   // (off the wall: given away in FOURTH PLACE)
+    const cups = TP_TROPHIES.filter(tr => !KEEPSAKE_OF[tr.id]).map(st), at = c => c.id === 'first-run' ? 0 : c.id === 'flats-own' ? 1 : 2;
+    _tpShelf = cups.filter(c => c.earned || c.id === 'first-run').sort((p, q) => at(p) - at(q));
   } catch(e){ _tpShelf = null; }   // profile not loaded yet: bare shelves this second
   return _tpShelf;
 }
@@ -77019,7 +77111,10 @@ const TROPHY_METAL = {
    the flank. The hospital's collectibles (COLLECT) stand on them in their
    own colours as he stashes them, the top plank first (the lower two are
    behind him when he is on the pad). */
-const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82, 122, 162, 202] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82, 122, 162, 202],
+  /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
+     the corner over the trophies (its far end is under the garage's buttons) */
+  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8].map(i => ({ z, a: 72 + 24.6*i }))), ...[238, 264].map(a => ({ z: 74, a })), ...[7,6,5,4,3,2,1,0].map(i => ({ z: 74, b: -214 + 22.6*i }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -77036,13 +77131,24 @@ function depotStashShelf(st){
     if(cg) pathRun([[TW.A + TW.depth/2, cg[1]], [TW.A + TW.depth/2, B0 + D/2], [SS.A1, B0 + D/2]], D/2, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     else box(SS.A0, SS.A1, B0, B0 + D, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     if(st) depotTrophyWall(st, z);
-    COLLECT_SHELF.forEach((c, i) => {
-      if(!got.includes(c.id)) return;
-      const per = SS.slots.length;
-      if(SS.Z[Math.floor(i/per) % SS.Z.length] !== z) return;
-      stashThing(c, SS.slots[i % per], B0 + D/2, z + 4);
-    });
+    COLLECT.forEach((c, i) => { if(SS.Z[0] === z && got.includes(c.id)) stashThing(c, SS.slots[i % SS.slots.length], B0 + D/2, z + 4); });
+    let k = 0; const row = [];
+    for(const id of got){ if(!KEY_ITEMS.some(c => c.id === id)) continue;
+      const q = SS.things[k++]; if(q && q.z === z && (q.b == null || st)) row.push({ id, q });
+    }
+    row.sort((m, n) => (m.q.b != null ? m.q.b : m.q.a) - (n.q.b != null ? n.q.b : n.q.a));   // (far to near along each wall)
+    for(const { id, q } of row) stashIcon(id, q.b != null ? TW.AC + 1 : q.a, q.b != null ? q.b : B0 + D/2, z + 4, q.b != null);
   }
+}
+/* A MISSION'S ITEM ON THE SHELF: the floating icons' own solid (iconPolys), stood on a little plinth with its face to the room. along: on
+   the trophy wall (it runs with b, faced to +a); else the back wall (with a, faced to +b) */
+function stashIcon(id, a, b, zz, along){
+  const ic = SHOP_ICONS[collectItem(id).icon], U = 0.82, T = 5, H = 1.1/ZSCALE;
+  box(a - (along ? 5 : 8), a + (along ? 5 : 8), b - (along ? 8 : 5), b + (along ? 8 : 5), zz, zz + 2, '#4a3a2e', '#3b2e24', '#30251d');
+  let foot = -99; for(const h of ic.s) foot = Math.max(foot, h[0] === 'c' ? h[3] + h[4]*0.98 : h[0] === 'r' ? h[3] + h[5] : Math.max(...h[2].filter((v, i) => i & 1)));
+  const at = (X, Y, d) => along ? P(a + T/2 + d, b + X*U, zz + 2 + (foot - Y)*U*H) : P(a + X*U, b + T/2 + d, zz + 2 + (foot - Y)*U*H);
+  const f = at(1, 0, 0).x < at(0, 0, 0).x ? -1 : 1;                          // (read left to right, whichever way the wall runs on screen)
+  for(const q of iconPolys(ic, (X, Y, d) => at(X*f, Y, d), T)) poly(q.pts, '#' + q.col.toString(16).padStart(6, '0'));
 }
 /* one stashed thing on its plinth on a stash shelf (depotStashShelf): a, b its
    place, zz the plank's top */
@@ -77201,49 +77307,6 @@ function stashThing(c, a, b, zz){
       hb(0, 6.9, 13.8, 1.0, DK, '#4a382a');                               // nose
       hb(-0.25, 7.3, 14.15, 0.32, '#8a7868', '#8a7868');                  // its shine
       for(const w of [-2, 2]){ hb(w, 4.8, 16.2, 0.95, DK, DK); hb(w - 0.3, 5.2, 16.6, 0.32, '#ffffff', '#ffffff'); }   // button eyes, a glint in each
-    } else if(id === 'galapass'){
-      /* THE GALA PASS (KEY_ITEMS): a card in a gold frame stood on a little
-         easel, its face to the room -- a gold seal, two gold lines, a red ribbon */
-      it(-4, -1, -1.2, 1.2, 0, 9, '#5b412e', '#4a3526', '#3b2a1e');       // the easel's leg, behind it
-      it(-1, 1, -8, 8, 0, 1.2, '#5b412e', '#4a3526', '#3b2a1e');          // its ledge
-      it(-0.7, 0.3, -7.6, 7.6, 1.2, 13.4, '#e0c88a', '#c9a24a', '#a8843a');   // the frame
-      it(0.3, 0.6, -6.6, 6.6, 2.2, 12.4, '#fbf6ee', '#f6efe0', '#e6dcc8');    // the card
-      it(0.6, 0.9, -5.2, -1.6, 5.6, 9.2, '#e0c88a', '#c9a24a', '#a8843a');    // its seal
-      it(0.6, 0.8, 0.4, 5.2, 9, 9.8, '#c9a24a', '#b8902a', '#a8843a');        // two gold lines
-      it(0.6, 0.8, 0.4, 5.2, 6.4, 7.2, '#c9a24a', '#b8902a', '#a8843a');
-      it(0.6, 0.9, -6.6, 6.6, 3.2, 4.2, '#c0392b', '#a83226', '#8f2a20');      // the ribbon
-    } else if(id === 'ktdesticker'){
-      /* REQUEST LINE's KTDE sticker, stood on a little easel: cream with teal bands, the mast and its red beacon */
-      it(-4, -1, -1.2, 1.2, 0, 8, '#5b412e', '#4a3526', '#3b2a1e');
-      it(-1, 1, -7, 7, 0, 1.2, '#5b412e', '#4a3526', '#3b2a1e');
-      it(-0.4, 0.4, -7.4, 7.4, 1.2, 10.8, '#f3eee2', '#e3ddcf', '#d3cdbf');
-      it(0.4, 0.6, -7.4, 7.4, 1.2, 3.2, '#1f7a8c', '#1f7a8c', '#175e6c'); it(0.4, 0.6, -7.4, 7.4, 8.8, 10.8, '#1f7a8c', '#1f7a8c', '#175e6c');
-      it(0.4, 0.7, -0.6, 0.6, 3.2, 8.2, '#cf3a2c', '#cf3a2c', '#a82e22'); it(0.4, 0.8, -1.1, 1.1, 8.2, 9.2, '#ff3b2a', '#ff3b2a', '#cf3a2c');
-    } else if(id === 'firehelmet'){
-      /* OPEN HOUSE's Fire helmet, on the shelf: its brim, the red dome, the gold shield to the room */
-      it(-6, 6, -8, 8, 0, 1.6, '#9e1a16', '#8a1612', '#7a1410');
-      it(-4, 4, -5.6, 5.6, 1.6, 8.2, '#d8322a', '#c8231e', '#a81d18');
-      it(-2.6, 2.6, -3.6, 3.6, 8.2, 9.6, '#e24a3a', '#d8322a', '#b8261e');
-      it(4, 4.4, -1.8, 1.8, 3, 7.4, '#f2c14b', '#e0b03a', '#c99a2a');
-    } else if(id === 'vistafob'){
-      /* NIGHT WATCH's spare gate fob: a black fob stood on a little stand, its face to the room, its green tell-tale, the
-         purple lanyard looped over the top */
-      it(-4, -1, -1.2, 1.2, 0, 8, '#5b412e', '#4a3526', '#3b2a1e');       // the stand's leg
-      it(-1, 1, -6, 6, 0, 1.2, '#5b412e', '#4a3526', '#3b2a1e');          // its foot
-      it(-0.8, 0.8, -4.2, 4.2, 1.2, 11.5, '#2f3438', '#23272c', '#1b1f23');   // the fob
-      it(0.8, 1.0, -2.6, 2.6, 7, 9.6, '#3a4048', '#3a4048', '#30353b');      // its button
-      it(0.8, 1.0, 1.6, 2.6, 2.6, 3.6, '#5fd27a', '#5fd27a', '#4fb86a');      // the tell-tale
-      it(-0.4, 0.4, -0.6, 0.6, 11.5, 17, '#7a4ab8', '#6a3aa8', '#5a3a8a');    // the lanyard
-      it(-0.4, 0.4, -3.4, 3.4, 16.2, 17.4, '#7a4ab8', '#6a3aa8', '#5a3a8a');
-    } else if(id === 'rescuetag'){
-      /* THE DOG RESCUER'S GOLD TAG (KEY_ITEMS, ADOPTION DAY): a round gold tag on a little stand, its face to the room, a
-         paw stamped on it, its split ring over the top */
-      it(-4, -1, -1.2, 1.2, 0, 8, '#5b412e', '#4a3526', '#3b2a1e');       // the stand's leg, behind it
-      it(-1, 1, -7, 7, 0, 1.2, '#5b412e', '#4a3526', '#3b2a1e');          // its foot
-      const Q = (w, d, z) => P(a + w*S, b + d*S, Z + z*S), disc = (r, z0, d, c) => poly(Array.from({ length: 18 }, (_, k) => { const t = k/18*Math.PI*2; return Q(Math.cos(t)*r, d, z0 + Math.sin(t)*r/ZSCALE*1.1); }), c);
-      disc(6.4, 8, 0.3, '#a8843a'); disc(6, 8, 0.6, '#e0c060'); disc(4.8, 8, 0.8, '#f2d47a');
-      disc(1.7, 7, 1, '#8c5a3a'); for(const [w, dz] of [[-2.4, 9.2], [-0.8, 10.2], [0.8, 10.2], [2.4, 9.2]]) disc(0.8, dz, 1, '#8c5a3a');
-      disc(1.6, 14.4, 0.4, '#c9a24a'); disc(1, 14.4, 0.6, '#5b412e');      // the ring
     } else if(id === 'testtube'){
       /* round glass, its bottom rounded, empty, a cork in its mouth (Sir,
          2026-10-20: "i what it rounder and i dont want red liquid and it
@@ -199905,7 +199968,7 @@ function vdFinish(){
   VD.stage = 'after'; VD.hold = true;
   vdNavClear(scene);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(first ? ['vddrawing'] : [], first ? "Volcano Day: done! Mia's drawing is on your shelf." : "Volcano Day: done again!");
+  storyEndCard('volcano-day');
 }
 /* Tipsey turns to watch the table from where he stands */
 function vdFace(scene, ow){
@@ -200868,7 +200931,7 @@ function lhHandLamp(){
   missionComplete('lighthouse-run');
   lhKeyMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['brasskey'], "The Lighthouse Run: done! $50 from the harbour office, and Ines's brass key to the light. The delivery drone is yours to fly: it's in its hangar at Sun Deck Airfield. No road leaves the island: the drone's coming back for Tipsey.");
+  storyEndCard('lighthouse-run', "$50 from the harbour office", "The delivery drone is yours, at Sun Deck Airfield");
   R.leg = 'back'; lhLoan(scene);                                           // (the way home: the same hook, lift and set-down)
 }
 /* Tipsey carried NESTED under the drone (x, y, z its own), as it lies when it has landed on him: its body over his lid, its skids at his
@@ -201895,7 +201958,7 @@ function hsFinish(){
   R.M = null; R.stage = 'idle'; R.snooze = HS_RUN.quay;
   missionComplete('harbour-survey');
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard([], "Harbour Survey: done! $40 from the harbour office, and the survey boat is yours: it's in the garage.");
+  storyEndCard('harbour-survey', "$40 from the harbour office", "The survey boat is in your garage");
 }
 function hsTick(scene, ow){
   const R = HS, now = scene.time.now;
@@ -202242,7 +202305,7 @@ function ftFinish(){
   R.M = null; R.stage = 'idle'; R.snooze = S && S.bay;
   missionComplete('feeding-time');
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard([], "Feeding Time: done! The seals are fed, and the aquarium paid you $40.");
+  storyEndCard('feeding-time', "$40 from the aquarium");
 }
 /* THE LONG LEG FASTER (as the Lighthouse Run's drone, lhFlyBoost): the taxi up to three times its own top speed while far from where
    it is sent, easing back to its own over the last 800..2300 */
@@ -203592,7 +203655,7 @@ function fmWinShow(T){
   if(!el){ fmWinDone(); return; }
   const skin = tpSkinById("fishmonger"), rows = [];
   if(T.first){
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("silver", 28)}</div><div><div class="hwName">Catch of the Day</div><div class="hwNote">Silver trophy · three kitchens, before service</div></div></div>`);
+    rows.push(keepsakeRow('catch-of-the-day'));
     if(skin) rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "fishmonger")}</div><div><div class="hwName">Fishmonger skin</div><div class="hwNote">Nell's apron, yours to wear: he's wearing it now</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(MISSIONS['catch-of-the-day'].reward.cents)}</div><div class="hwNote">From the market, with Nell's thanks</div></div></div>`);
   }
@@ -204585,7 +204648,7 @@ function ohFinish(){
   OH.stage = 'after'; OH.hold = true;
   ohNavClear(scene);
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard([], first ? "Open House: done! A junior firefighter has the helmet. The station paid you $" + (OH_PLAN.cents/100) + ", and the Engine Red skin is yours: you're wearing it." : "Open House: done again!");
+  storyEndCard('open-house', first ? "$" + (OH_PLAN.cents/100) + " from the station" : null, first ? "The Engine Red skin is yours: he's wearing it" : null);
 }
 /* every frame (fyTick, after owStep) */
 function ohTimerTick(now){
@@ -206206,8 +206269,7 @@ function adThanks(){
   R.stage = 'home';
   adNav(scene, R.home, "Tipsey, at the shelter");
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['rescuetag'], (first ? "Adoption Day: done! Biscuit has a family, and the shelter's given you the Dog Rescuer's gold tag. The Paw Print skin is yours. " : "Adoption Day: done again! ")
-    + "Walk the humanoid back to Tipsey at the shelter.");
+  storyEndCard('adoption-day', null, first ? "The Paw Print skin is yours: he's wearing it" : null);
 }
 /* the loan ends beside Tipsey: he is himself again where he parked, the humanoid walks off past the view's edge */
 function adLoanEnd(scene){
@@ -206887,9 +206949,9 @@ function msFinish(){
   /* BACK TO TIPSEY, THERE AND THEN (Sir, 2026-11-15: "on Got it we should no longer be Gideon, he should stay in the shop and we are back
      to being Tipsey"): the loan ends where they stand -- the player is Tipsey on the spot he met Gideon on, and Gideon stays in his shop */
   MS.stage = 'finCard'; MS.fin = false;
-  const back = () => msBackToTipsey(scn());
+  const back = () => { msBackToTipsey(scn()); storyEndCard('minding-the-shop', null, first ? "Gideon is yours to play" : null); };
   if(first) msUnlockCard(() => gscCardIfDue(back));   // (and, if he rode for it, his own scooter's card next: GSC)
-  else { collectCard([], "Minding the Shop: done again!"); gscCardIfDue(back); }
+  else gscCardIfDue(back);
 }
 function msBackToTipsey(scene){
   if(!scene || MS.stage !== 'finCard') return;
@@ -209460,7 +209522,7 @@ function twkFinish(as){
   const now = scene.time.now, ow = scene.ow, T = twkTipAt(now) || { x: ow.px + 80, y: ow.py, th: 0 }, first = !tpProfile.missionsCompleted.has('tweaker-snatch');
   missionComplete('tweaker-snatch');
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard([], "Tweaker Trouble: Tipsey's free! " + (first ? "The Tweaker skins for Tipsey and Gideon are yours: coming soon." : "Gideon found him by his SOS again."));
+  storyEndCard('tweaker-snatch', "Tipsey's free");
   const G = { x: ow.px, y: ow.py, th: ow.yaw }, Hs = R.house;
   /* (won: the three pick themselves up and limp back into the house, through its door) */
   /* (won: they stay down where they lie, and the police come for them -- twkCops) */
@@ -214802,7 +214864,7 @@ function nwThanks(){
   R.stage = 'idle'; R.wonNow = true;
   if(R.held && R.held.length) R.cops = nwCopsPlan(scene.time.now + 1500, R.held); R.held = null;   // (the police for the held: nwCopsAt)
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['vistafob'], first ? "Night Watch: done! The post's paid you $" + (NW_PLAN.cents/100) + ", the spare gate fob is yours, and so is the patrol robot." : "Night Watch: done again!");
+  storyEndCard('night-watch', first ? "$" + (NW_PLAN.cents/100) + " from the post" : null, first ? "The patrol robot is in your garage" : null);
 }
 /* THE SPARE FOB (KEY_ITEMS 'vistafob'), the server's (R10): rebuilt from the record, as the brass key is. Meant to open
    Sierra Vista's side gate for later errands (the side gate is not built yet) */
@@ -215360,7 +215422,7 @@ function kwFinish(){
   missionComplete('kart-winner');
   kwBibMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['bib4'], "Number 4 Builds a Winner: done! Number 4's race bib is yours, and the Kart Works painted you its Racing Stripe. The Pit Crew trophy is in your case.");
+  storyEndCard('kart-winner', null, "The Racing Stripe skin is yours: he's wearing it");
 }
 /* THE BIB, the server's (R10): rebuilt from the record, as the brass key is (lhKeyMigrate) */
 function kwBibMigrate(){
@@ -215751,7 +215813,7 @@ function rlFinish(){
   missionComplete('request-line');
   rlStickerMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['ktdesticker'], (first ? "Request Line: done! Maya heard her song. KTDE paid you $" + (MISSIONS['request-line'].reward.cents/100) + " for the record run, and " : "Request Line: done! ") + "the station's sticker is yours.");
+  storyEndCard('request-line', first ? "$" + (MISSIONS['request-line'].reward.cents/100) + " from KTDE for the record run" : null);
 }
 /* THE SONG RAN OUT before the note got there: it starts over at Ollie (nothing kept, the record stays at the station) */
 function rlMissed(scene){
@@ -216404,7 +216466,7 @@ function ssFinish(){
   missionComplete('sunset-salute');
   ssCoinMigrate();
   if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
-  collectCard(['coin'], "Sunset Salute: done! Walt's challenge coin is yours.");
+  storyEndCard('sunset-salute');
 }
 /* THE COIN, the server's (R10): rebuilt from the record */
 function ssCoinMigrate(){
@@ -216521,7 +216583,7 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
   };
   const poseOf = p => (p.sit != null || p.lift || p.drop || p.hold) ? { sit: p.sit != null ? p.sit : undefined, lift: p.lift || null, bend: p.bend || 0, drop: p.drop || 0, hold: p.hold || null, armLate: p.armLate } : null;
   /* Walt */
-  if((VM_LIFE.walt || busy) && !VM_KO.walt.knock){                               // (down: queueKnocks draws them -- VM_KO)
+  if((VM_LIFE.walt || busy || SS.after) && !VM_KO.walt.knock){                   // (down: queueKnocks draws them -- VM_KO; after: his thanks said, he walks back, whatever the hour, till the memorial is off screen)
     const p = ssWaltAt(now), L = ssWaltLook();
     if(p){ const U = Object.assign({}, L.uniform || {}, ssWaltUniform(p.sit == null && !p.drop));
       const pz = poseOf(p); if(pz && pz.sit === undefined) delete pz.sit;
@@ -217092,7 +217154,7 @@ function surfWinShow(T){
   if(!el) return;
   const skin = tpSkinById("board-shorts"), rows = [];
   if(T.first){
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("silver", 28)}</div><div><div class="hwName">Sunset Session</div><div class="hwNote">Silver trophy · six boards, six kids, one sunset</div></div></div>`);
+    rows.push(keepsakeRow('sunset-session'));
     if(skin) rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "board-shorts")}</div><div><div class="hwName">Board Shorts skin</div><div class="hwNote">The surf school's own, yours to wear: he's wearing it now</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(MISSIONS['sunset-session'].reward.cents)}</div><div class="hwNote">The class's whip-round, with Mele's thanks</div></div></div>`);
   }
@@ -218245,7 +218307,7 @@ function gwWinShow(T){
   const skin = tpSkinById("just-married");
   const rows = [];
   if(T.first){
-    rows.push(`<div class="hwRow"><div class="hwIcon">${tpTrophySvg("silver", 28)}</div><div><div class="hwName">Wheels Up</div><div class="hwNote">Silver trophy · the Holloways made their flight</div></div></div>`);
+    rows.push(keepsakeRow('the-getaway'));
     rows.push(`<div class="hwRow"><div class="hwIcon">${tpRobotSvg(skin.filter, 28, "just-married")}</div><div><div class="hwName">Just Married skin</div><div class="hwNote">In your garage, with his other skins</div></div></div>`);
     rows.push(`<div class="hwRow"><div class="hwIcon hwCash">$</div><div><div class="hwTip">+${tpMoney(T.tip)}</div><div class="hwNote">Tipped by the happy couple</div></div></div>`);
   }
@@ -272510,7 +272572,7 @@ function hjwCleared(scene, now){
 function hjwSave(){
   tpSaveProfile();
   if((tpProfile.hjBest || 0) > 0 && typeof tpSubmitMission === "function") tpSubmitMission("jump-hydrant", tpProfile.hjBest);
-  if(typeof ohHelmetMigrate === "function") ohHelmetMigrate();               // (his first cleared jump puts the Fire helmet on the shelf: OPEN HOUSE)
+  if(!keyItemHeld('firehelmet')){ ohHelmetMigrate(); if(keyItemHeld('firehelmet')){ _keepsakeDue = 'firehelmet'; keepsakePop(); } }   // (his first cleared jump puts the Fire helmet on the shelf: OPEN HOUSE)
   if(typeof tpRender === "function") tpRender();
 }
 /* ALL TEN: the Fire Chief (the old hjClear's reward: the mission complete, the skin shown on him, claimed in the Trophy Case) */
@@ -290160,7 +290222,7 @@ function tpRenderTrophies(){
       : "";
 
     row.innerHTML = `
-      <div class="tpMedal ${tr.tier}">${unlocked ? tpTrophySvg(tr.tier, 22) : tpLockSvg("#6b6455", 20)}</div>
+      <div class="tpMedal ${tr.tier}">${unlocked ? (KEEPSAKE_OF[tr.id] ? keepsakeImg(KEEPSAKE_OF[tr.id], 30) : tpTrophySvg(tr.tier, 22)) : tpLockSvg("#6b6455", 20)}</div>
       <div class="tpTrInfo">
         <div class="tpTrName">${tr.name}</div>
         <div class="tpTrDesc">${tr.desc}</div>
@@ -290396,7 +290458,7 @@ function tpOpenDetail(kind, id){
     const rewardSkin = tr.reward ? tpSkinById(tr.reward) : null;
     const rewardOwned = rewardSkin ? tpProfile.owned.has(rewardSkin.skinId) : false;
 
-    document.getElementById("tpDetailSwatch").innerHTML = unlocked ? tpTrophySvg(tr.tier,42) : tpLockSvg("#6b6455", 36);
+    document.getElementById("tpDetailSwatch").innerHTML = unlocked ? (KEEPSAKE_OF[tr.id] ? keepsakeImg(KEEPSAKE_OF[tr.id], 54) : tpTrophySvg(tr.tier,42)) : tpLockSvg("#6b6455", 36);
     document.getElementById("tpDetailName").textContent = tr.name;
     document.getElementById("tpDetailDesc").textContent = tr.desc;
 

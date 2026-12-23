@@ -1,5 +1,9 @@
 # Keepsakes: items that unlock the story
 
+**Superseded, 2026-12-23.** What was built (`KEEPSAKES` in `game/index.html`): a story mission gives an item in place of a cup, to keep on
+the garage's shelves. Nothing asks for it: finishing a mission is what opens the next. The races and challenges keep their cups. The plan below
+is the October one, kept for reference.
+
 Design note, agreed 2026-10-16. Nothing here is built yet. This is the plan
 other sessions should build to.
 

@@ -36,7 +36,7 @@
 | R5 | `item()` names the carried thing and its `tip`. | K | tip at each carried step |
 | R6 | One item per step, shown in the giver's hand. | C | eye |
 | R7 | A beacon over where it sends him, as a pickup's; the GPS into the place. | C | eye |
-| R8 | Ask (Accept / Not now), thanks face to face, one completion card (`collectCard`, `#heartWin`). | C | eye |
+| R8 | Ask (Accept / Not now), thanks face to face, one completion card (`storyEndCard`, `#heartWin`: the cream sheet), its item popping in over it the first time (`KEEPSAKES`: mission -> item, a `KEY_ITEMS` row and a `SHOP_ICONS` icon; `missionComplete` leaves it due, the card pops it; the shelf draws the same icon, `stashIcon`). | C | eye |
 | R9 | A `MISSIONS` record. | K | the board |
 | R10 | `missionComplete(id)`; the id in `TS_MISSIONS`; money, skins, trophies, key items, lists and credits on the server. | K | Devvit: reload with cleared storage |
 | R11 | The giver is the place's own person, out of a door that opens. | C | eye; `householdOf` |
