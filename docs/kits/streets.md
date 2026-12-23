@@ -281,7 +281,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Kickstand Scooter Co.** (Cratewell Works, 13,11 / 14,11 / 13,12 / 14,12): its blocks are now **Kickstand Works** (SP20), the plan's blocks
   over the old site gated as one complex; its buildings are laid (2026-12-18: the Hall, Fulfilment and its link, Dispatch, the water tower,
   the charge canopy, staff parking, the trailer drop lot, `kwbLayout`); the Hall's walk-in (`FAC_HALL_IN`) and the security dog
-  re-sited 2026-12-23 (the Hall deepened for the room, Fulfilment shallower: SP20). (A kept square, SP18, was tried first and taken out:
+  re-sited 2026-12-23 (the Hall deepened for the room, Fulfilment shallower: SP20).
+  PINNED (Sir, 2026-12-23: "Everything as far as doors needs a rework ... it's good enough for now"): Kickstand Works' doors (the Hall's
+  roller door and its narrow way along the east end, the docks, the gates) are to be reworked together later. (A kept square, SP18, was tried first and taken out:
   Sir, "not sure if i like that we forced this shape into the map".)
 - ~~**Sun Deck Airfield, east half**~~ (**restored 2026-12-18** as a kept site, SP18) -- Cargo 9,6, East 10,6, Fire Station 10,5, Hangars 9,7 (Hangar 2), South Apron 9,8 (Boardwalk). The
   terminal side in the Flats (7,6, 8,6, 8,8) stands, its fence ending at bare paving. `AIR`'s runway, cargo, spur, tie-down, fire apron,
