@@ -36274,7 +36274,10 @@ function walkinDoorBlock(x, y, r){
     if(dr !== pk.doors[0] && !dr.apart) continue;                                // (the front door, and a house apart's mapped doors: HOUSE APART)
     const d = dr && dr.world ? dr.world() : null;
     if(!d || Math.abs(x - d.x) > 400 || Math.abs(y - d.y) > 400 || !walkinLocked(sc, pk)) continue;
-    const lat = (x - d.x)*d.ox + (y - d.y)*d.oy, acr = Math.abs((x - d.x)*-d.oy + (y - d.y)*d.ox), stop = Math.min(dr.glass != null ? dr.glass : 60, 46) + 2;
+    /* (a house garage's big door, locked, is shut: held outside it, his body short of its face -- not in under its head, where its doorway's
+       walkable cut let him stand (Sir, 2026-12-23, the Wijayas' east bay: "If tipsy is inside it should change to the interior view") -- queueGarageDoor) */
+    const big = dr === pk.doors[0] && pk.houseOf && LIB.get(pk.from) && LIB.get(pk.from)._apartBig;
+    const lat = (x - d.x)*d.ox + (y - d.y)*d.oy, acr = Math.abs((x - d.x)*-d.oy + (y - d.y)*d.ox), stop = big ? (r || 0) + 4 : Math.min(dr.glass != null ? dr.glass : 60, 46) + 2;
     if(lat < stop && lat > -200 && acr < (dr.half || 60) + 14) return OW_DECK_BLOCK;
   }
   return null;
@@ -239114,7 +239117,10 @@ class WorldScene extends Phaser.Scene {
     if((e.rv.x + e.rv.y) < 0){ sh._gdU = 0; return; }
     const pk = pocketHiding(lib), d = pk && pk.doors && pk.doors[0].world && pk.doors[0].world();
     if(!d){ sh._gdU = 0; return; }
-    const k = sh._gdU = this.shopDoorOpen("gd|" + lib, d.x, d.y, () => GARAGE_DOOR_OPEN.has(lib), true, false, GARAGE_DOOR_PACE);
+    /* (LOCKED TO HIM -- a home's garage keeps the house's lock, houseLockedTo, H13 -- it does not roll up for him: he is held at it, outside, and
+       told it is a home, walkinDoorBlock. Up for him, it opens only where the door takes him in: Sir, 2026-12-23, he stood in the open doorway,
+       under the roof, on the street's view -- "If tipsy is inside it should change to the interior view") */
+    const k = sh._gdU = this.shopDoorOpen("gd|" + lib, d.x, d.y, () => GARAGE_DOOR_OPEN.has(lib), !walkinLocked(this, pk), false, GARAGE_DOOR_PACE);
     if(!(k > 0 && k < 1) || !vq.length) return;
     const ux = e.ox + e.dv.x*u.start, uy = e.oy + e.dv.y*u.start, flank = (e.dv.x + e.dv.y) > 0;
     const G = (a, b, h) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, h);

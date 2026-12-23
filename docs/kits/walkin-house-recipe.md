@@ -83,7 +83,9 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   each doorway's west jamb -- so no lot shows: D17), and while it moves the door is one small live piece over the image (Street Garage's
   `doorRoll`). Declare the room's `openings` one per bay (the pier between is wall). From the street the eye sees only some 160 in from the
   doorway and as far west of it (it looks down and west): stand something of the room there to be seen (the Wijayas' hatchback, in from the west
-  bay). A door on a face turned away (the north row's, Mensah, Bauer) is never seen and stays shut.
+  bay). A door on a face turned away (the north row's, Mensah, Bauer) is never seen and stays shut. Locked to him (the house's lock, H13: not shown in, not let out into the yard, no story) it does not roll up for him and he is held
+  outside its face (`walkinDoorBlock`), told it is a home; it opens for him only where it takes him in, in either bay, where he drives in (Sir,
+  2026-12-23: he stood in its open doorway on the street's view -- "If tipsy is inside it should change to the interior view").
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
 - **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the
   double garage's east face -- no one can stand there -- so the garage's side door went on its back face, onto the garden behind it where its yard

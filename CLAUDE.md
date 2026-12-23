@@ -141,7 +141,7 @@
   something gets a small surface sized to it (`slabs` under a grill, table or hive; `gravel` under bins or a tank; sand under beach things; stepping
   stones along a path) -- never one big worn patch, never a lawn. From the street a house garage's big door is shut (Sir,
   2026-12-23); open, it shows the garage's own room through the doorway, never ground behind it (Sir, 2026-12-23: "if the garage door is open we
-  should see its interior not grass"): it rolls up as he comes up to it (or the game holds it, `GARAGE_DOOR_OPEN`) and down once he is away or
+  should see its interior not grass"): it rolls up as he comes up to it when it will take him in -- locked to him (H13) it stays shut and holds him outside, never in its doorway on the street's view -- (or the game holds it, `GARAGE_DOOR_OPEN`) and down once he is away or
   in (`queueGarageDoor`); while up the building's image is its open one and the room is drawn clipped to the doorway (`walkinThrough`, with the
   building's own walls inside, doors kit D17), and shut nothing of the room draws. Something of the room stands where the doorway shows it (only
   some 160 in and as far west is seen). Its doorway stays open in the walkable volume, so he still goes in through it. Mensah House is the exemplar of the new model; rooms not yet rebuilt keep the old
