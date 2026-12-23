@@ -46,7 +46,7 @@ const nameOf = m => (m.key || m.build || m.kind) + '@' + Math.round(m.a) + ',' +
   await p.waitForFunction(() => window.game && game.scene.getScene('world') && game.scene.getScene('world').route, null, { timeout: 90000 });
   await p.evaluate(() => { FLEET_TESTING = true; tpProfile.fleetKind = 'amr'; garageClose(); HOOD_LOCK.active = false; });
   await p.waitForTimeout(800);
-  await p.evaluate(() => { const s = game.scene.getScene('world'), d = FAC.hall.edoor; owStandUpAt(s, FAC.hall.x1 + 90, (d[0] + d[1])/2, Math.PI); zoomSet(3); });
+  await p.evaluate(() => { const s = game.scene.getScene('world'), d = FAC.hall.edoor, pk = typeof kwbHallPk === 'function' && RIVER_CURVED ? kwbHallPk() : null, w = pk && pk.doors[0].world(); if(w) owStandUpAt(s, w.x + w.ox*55, w.y + w.oy*55, Math.atan2(w.oy, w.ox) + Math.PI); else owStandUpAt(s, FAC.hall.x1 + 90, (d[0] + d[1])/2, Math.PI);   /* (on the street plan the Hall's door is Kickstand Works': kwbHallPk) */ zoomSet(3); });
   await p.waitForTimeout(2500);
   await p.keyboard.down('ArrowUp'); await p.keyboard.down('ArrowLeft'); for(let k = 0; k < 60; k++){ await p.waitForTimeout(100); if(await p.evaluate(() => !!game.scene.getScene('world')._inside)) break; } await p.keyboard.up('ArrowUp'); await p.keyboard.up('ArrowLeft');
   await p.evaluate(() => { const s = game.scene.getScene('world'), pk = s._inside; s.ow.px = pk.x0 + 1160; s.ow.py = pk.y0 + 935; s.botX = s.ow.px; s.botY = s.ow.py; game.loop.sleep(); window._T = game.loop.now; });

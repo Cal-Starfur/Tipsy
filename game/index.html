@@ -33119,6 +33119,7 @@ const SHELL_GHOST = 0.14, GHOST_K = {};
    clip, so the street sees the room only where a building of it stands. walkinBodyClips: the list (null when none is declared);
    walkinBodyClip: their bounding box, for whoever needs one rect) */
 function walkinBodyClips(pk, X0, Y0){
+  if(pk.bodyClips) return pk.bodyClips(X0, Y0);   /* (a room whose building is drawn by hand, turned: its own clips, in its own terms -- Kickstand's Hall on the plan) */
   const list = pk.seenBody || pk.body, one = pts => { if(!pts || !pts.length) return null;
     const xs = pts.map(q => q.x - X0), ys = pts.map(q => q.y - Y0);
     return [Math.max(0, Math.min(...xs)), Math.max(...xs), Math.max(0, Math.min(...ys)), Math.max(...ys)]; };
@@ -59384,7 +59385,25 @@ const FAC = (() => {
    2320 x 1870, as big to the warehouse robot as a shop is to Tipsey ("no its just a narrow run now i want something that feels large to the
    robots scale"). While he is in it what stands under it is not drawn (displace, ghosts: queueParkBlock's hl branch), the world outside
    dims, and the camera follows him round it (a room bigger than the screen) */
-const FAC_HALL_IN = (() => { const H = FAC.hall, ox = 13*BLOCK, oy = 11*BLOCK, d = H.edoor;
+/* ON THE STREET PLAN (Kickstand Works, SP20): the same room in the plan's Hall (kwbLayout), square to that Hall -- turned off the map's axes,
+   so a TURNED ROOM (PK_TURN, as Gantry Chapel's): laid straight about the Hall's north-east corner (kwbHallFrame) and turned there. Its door the
+   open roller door in the Hall's east end (KWB.hallIn); the room runs back west and south over the link and Fulfilment's north end, short of the
+   closed street (W31). ?streets=0 keeps the old hall's */
+function kwbHallFrame(){ const L = typeof kwbLayout === 'function' ? kwbLayout() : null; return L && L.hall && L.hall.hf || null; }
+const FAC_HALL_IN = RIVER_CURVED ? (() => { const HI = { N: 848, at: 455, half: 150, W: 2320, D: 1870 };   /* (KWB.hallIn's: KWB stands later in the file) */
+  const pl = walkinDefine({ name: 'Kickstand Scooter Co. Hall Interior', from: 'Kickstand Scooter Co.', x0: 900000, y0: 400000,
+    /* (its frame about the doorway, so what is seen through it from the street, the room laid straight, stands where the turned room will) */
+    frame: () => { const F = kwbHallFrame(), d = F && F.fr(0, F.door); return d ? (a, b) => ({ x: d[0] + a, y: d[1] + b }) : null; },
+    turn: () => { const F = kwbHallFrame(), d = F && F.fr(0, F.door); return d ? { th: F.th, px: d[0], py: d[1], box: [-HI.W - 30 - WALKIN_WALL - 12, 14 + 36, -HI.at - WALKIN_WALL - 12, HI.D - HI.at + WALKIN_WALL + 12] } : null; },
+    lab: [-HI.W - 30, -30, -HI.at, HI.D - HI.at],
+    door: { a: 0, b: 0, half: HI.half }, H: 240, out: 36, apron: 30, glass: -14, LH: 66,
+    street: { to: [0, 260], routes: [[[-900, 260]], [[900, 260]]] },
+    get openings(){ const e = LIB.get('Kickstand Scooter Co.'), zk = (e && e.zs !== undefined ? e.zs : 1.5)*(e && e.sc || 1);   /* (its z in the old exterior's units: the door 170 high) */
+      return [{ lab: [[0, -HI.half], [0, HI.half]], z: [0, 170/zk] }]; } });
+  /* (seen from the street, the room is clipped to the Hall's own body -- its front strip, the room's north 0..D - N in its own terms -- not
+     the old exterior's foot, walkinBodyClips) */
+  POCKETS[POCKETS.length - 1].bodyClips = () => { const F = kwbHallFrame(); return F ? [[0, HI.W + 30, 0, Math.max(0, F.D - HI.N)]] : null; };
+  return pl; })() : (() => { const H = FAC.hall, ox = 13*BLOCK, oy = 11*BLOCK, d = H.edoor;
   return walkinDefine({ name: 'Kickstand Scooter Co. Hall Interior', from: 'Kickstand Scooter Co.', x0: 900000, y0: 400000,
     lab: [FAC.X0 + 30 - ox, H.x1 - 30 - ox, oy - (FAC.Y0 + 1900), oy - (FAC.Y0 + 30)], body: [[H.x0 - ox, H.x1 - ox, oy - H.y1, oy - H.y0]],
     door: { a: H.x1 - ox, b: oy - (d[0] + d[1])/2, half: (d[1] - d[0])/2 }, H: H.wall, out: 36, apron: 30, glass: -14, LH: 66,
@@ -169243,7 +169262,7 @@ function houseCanopy(fn){
        from inside, walking just outside the hall's south wall and up its east wall short of the roller door, and back (outside, the street's
        own: cwDogQueue) ---- */
     const DOGO = CW_DOGO;   /* (far enough out that the wall's top never crosses him -- Sir, 2026-11-24: "the dog outside the building is being cut by the building, he's too close") */
-    { const DP = [[-40, D + DOGO], [W + DOGO, D + DOGO], [W + DOGO, door.at + door.half + 160]],   /* (short of the patrol bot by the door, now that he walks further out) */ DL = DP.slice(1).map((q, i) => Math.hypot(q[0] - DP[i][0], q[1] - DP[i][1])), DT = DL.reduce((x, y) => x + y, 0);
+    if(!RIVER_CURVED){ const DP = [[-40, D + DOGO], [W + DOGO, D + DOGO], [W + DOGO, door.at + door.half + 160]],   /* (on the plan the hall's south wall is under the room: kwbDogQueue's dog is not seen from in here) */   /* (short of the patrol bot by the door, now that he walks further out) */ DL = DP.slice(1).map((q, i) => Math.hypot(q[0] - DP[i][0], q[1] - DP[i][1])), DT = DL.reduce((x, y) => x + y, 0);
       items.push({ a: W/2, b: D + DOGO, z: 0, solids: [], draw: () => {}, fx: { crew: t => { const ph = ((t*0.075) % (2*DT) + 2*DT) % (2*DT), fwd = ph < DT; let r = fwd ? ph : 2*DT - ph, P = null;
         for(let i = 1; i < DP.length; i++){ if(r <= DL[i - 1] || i === DP.length - 1){ const k = Math.min(1, r/DL[i - 1]), A = DP[i - 1], B = DP[i]; P = { a: A[0] + (B[0] - A[0])*k, b: A[1] + (B[1] - A[1])*k, f: Math.atan2(B[1] - A[1], B[0] - A[0])/(Math.PI/2) + (fwd ? 0 : 2) }; break; } r -= DL[i - 1]; }
         return [{ kind: 'bot', botKind: 'patrolbot', bSkin: 'pdog:cratewell', build: 'pdog', a: P.a, b: P.b, fdir: P.f, wheel: ph*0.12 }]; } } }); }
@@ -217053,7 +217072,7 @@ function spTick(scene, ow){
    roller door, and back -- drawn as a room's crew member is (drawRoomBot: its skin and build put on for the draw) */
 const CW_DOGO = 100;   /* (how far out from the hall's walls the dog walks: the room's view and the street's the same -- Sir, 2026-11-24: "he's too close") */
 function cwDogQueue(scene, t, queuePerson){
-  if(indSites().some(S => S.name === "Kickstand Works")) return;   /* (the plan's Kickstand Works: the old hall's cells are streets now) */
+  if(indSites().some(S => S.name === "Kickstand Works")){ kwbDogQueue(scene, t, queuePerson); return; }   /* (the plan's Kickstand Works: the old hall's cells are streets now) */
   if(typeof FAC === 'undefined' || !FAC.hall || scene._inside) return;   /* (inside, the hall's room draws its own, outside its walls) */
   /* (the walls toward the eye: the larger x and the larger y -- the lab's b runs against the world's y) */
   const H = FAC.hall, xA = Math.min(H.x0, H.x1), xB = Math.max(H.x0, H.x1), yB = Math.max(H.y0, H.y1), d = H.edoor || [yB, yB];
@@ -217063,6 +217082,24 @@ function cwDogQueue(scene, t, queuePerson){
   const v = 0.045, ph = ((scene.time.now*v) % (2*T) + 2*T) % (2*T), fwd = ph < T, s = fwd ? ph : 2*T - ph;
   let r = s, x = pts[0][0], y = pts[0][1], th = 0;
   for(let i = 1; i < pts.length; i++){ if(r <= L[i - 1] || i === pts.length - 1){ const k = Math.min(1, r/L[i - 1]), A = pts[i - 1], B = pts[i]; x = A[0] + (B[0] - A[0])*k; y = A[1] + (B[1] - A[1])*k; th = Math.atan2(B[1] - A[1], B[0] - A[0]) + (fwd ? 0 : Math.PI); break; } r -= L[i - 1]; }
+  if(!scene.visProp("people", x, y)) return;
+  const m = { kind: 'bot', botKind: 'patrolbot', bSkin: 'pdog:cratewell', build: 'pdog', fdir: th/(Math.PI/2), wheel: s*0.12 };
+  queuePerson(x, y, (g, tt) => scene.drawRoomBot(g, m, x, y, 0, tt || t, null, null, null));
+}
+/* ON THE PLAN (Sir, 2026-12-23: "the security dog is switched off"): the same dog round the plan's Hall (kwbLayout), CW_DOGO out from its
+   walls toward the eye -- along its south wall from the link to the south-east corner and a step round it, short of the roller door
+   (the door stands near that corner), and back. In the Hall's frame (kwbHallFrame), so square to it. Not while he is in a room: the Hall's
+   room covers its south wall */
+function kwbDogQueue(scene, t, queuePerson){
+  if(scene._inside) return; const L = kwbLayout(), b = L && L.hall, F = b && b.hf; if(!F) return;
+  const fa = p => (p[0] - F.O[0])*F.wv[0] + (p[1] - F.O[1])*F.wv[1], fb = p => (p[0] - F.O[0])*F.u[0] + (p[1] - F.O[1])*F.u[1];
+  /* (from the link's east side -- the covered way to Fulfilment crosses the gap south of the Hall -- or the Hall's south-west corner) */
+  const aL = L.link ? Math.max(...L.link.Q.map(fa)) + 70 : -1e9, aW = Math.max(aL, Math.min(...b.Q.filter(p => fb(p) > F.D - 2).map(fa)) + 40), yS = F.D + CW_DOGO, dS = F.door + KWB.hallIn.half + 40;
+  const pts = [[aW, yS], [CW_DOGO, yS], [CW_DOGO, Math.max(dS, F.D - 10)]].map(([a, bb]) => F.fr(a, bb)), Ls = [];
+  let T = 0; for(let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); Ls.push(l); T += l; }
+  const v = 0.045, ph = ((scene.time.now*v) % (2*T) + 2*T) % (2*T), fwd = ph < T, s = fwd ? ph : 2*T - ph;
+  let r = s, x = pts[0][0], y = pts[0][1], th = 0;
+  for(let i = 1; i < pts.length; i++){ if(r <= Ls[i - 1] || i === pts.length - 1){ const k = Ls[i - 1] ? Math.min(1, r/Ls[i - 1]) : 1, A = pts[i - 1], B = pts[i]; x = A[0] + (B[0] - A[0])*k; y = A[1] + (B[1] - A[1])*k; th = Math.atan2(B[1] - A[1], B[0] - A[0]) + (fwd ? 0 : Math.PI); break; } r -= Ls[i - 1]; }
   if(!scene.visProp("people", x, y)) return;
   const m = { kind: 'bot', botKind: 'patrolbot', bSkin: 'pdog:cratewell', build: 'pdog', fdir: th/(Math.PI/2), wheel: s*0.12 };
   queuePerson(x, y, (g, tt) => scene.drawRoomBot(g, m, x, y, 0, tt || t, null, null, null));
@@ -280796,8 +280833,13 @@ function indYardPaint(S, g, b, tris){
    Drawn as near-square tiles in each building's own frame, each keyed at its own middle (facEntry's way: he sorts right against every
    face), walls only where they turn to the eye (asked of W), the roof after; all cached (bcDraw). */
 const KWB = { inset: 172, insetRoad: 60, dockClear: 740, endClear: 40, step: 420, dockPitch: 300, tile: 360, stall: 120, stallD: 240, aisle: 290,
-  east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -860], fc: [-704, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
+  east: { ang: 4.3*Math.PI/180, fcW: -1150, hall: [-1877, -357], fc: [-201, 1173], tower: [14.857, 11.5], link: [14.66, 11.97] },
   west: { dispatch: [36209, 37030], canopy: [37163, 37475], park: [37616, 39727] },
+  /* THE HALL'S WALK-IN (Sir, 2026-12-23: "the Hall walk-in still needs a new spot" -- "Deepen the Hall"): the factory room, whole (2320 x 1870),
+     its door the open roller door in the Hall's east end; laid in the Hall's own frame (a along its length, east; b across it, south, from
+     its north wall): the room's north wall N in from the Hall's north wall, so its north-west corner stays in the yard (the closed street's
+     edge runs in toward it); the Hall deep enough that the door, at N + 455, is in its east end */
+  hallIn: { N: 848, at: 455, half: 150, W: 2320, D: 1870, east: 60 },
   brick: 0x9a4e3a, brickD: 0x83412f, clad: 0xc9ced3, cladB: 0x7f9bb5, green: 0x7fa08c, roof: 0x9aa3aa, roofD: 0x80888f, trim: 0xd9d2c3,
   steel: 0x8d959c, frame: 0x5a6068, glass: 0x3f5866, yel: 0xe8b54a, dark: 0x2b2f35, asph: 0x5a5d63, paint: 0xf2efe6 };
 /* (a polygon's part on n.p >= c: Sutherland-Hodgman against one line) */
@@ -280918,8 +280960,23 @@ function kwbLayout(){
       b.ends.sort((p, q) => q.l - p.l); b.endK = b.ends.length ? b.ends[0].k : null; }
     blds.push(b); return b; };
   const wv = [u[1], -u[0]], wc = oE[0]*wv[0] + oE[1]*wv[1], West = [-wv[0], -wv[1]];
-  const hall = add("Kickstand Scooter Co.", kwbBand(LE, oE, u, KWB.east.hall[0], KWB.east.hall[1]), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.", West, KWB.endClear);
-  if(hall) hall.endEdge = hall.endK;
+  /* (the Hall's east end, the roller door's, square to its frame: the lot's line there runs a touch off it) */
+  /* (and its east end a little nearer the fence than the lot's line, KWB.hallIn.east: the room, whole, then fits the yard between the closed
+     street's edge behind it and the south road; the way to the door along that end still wide enough for the biggest model) */
+  const LEh = kwbInsetE(kwbTidy(poly(bE)).filter((p, k, Q) => Math.hypot(Q[(k + 1) % Q.length][0] - p[0], Q[(k + 1) % Q.length][1] - p[1]) > 90), (p, q, n) => indKerbGone(P, (p[0] + q[0])/2 - n[0]*(SIDEWALK_W + 20), (p[1] + q[1])/2 - n[1]*(SIDEWALK_W + 20)) ? KWB.insetRoad - SIDEWALK_W : n[0]*wv[0] + n[1]*wv[1] < -0.95 ? KWB.inset - KWB.hallIn.east : KWB.inset);
+  const hallB = kwbBand(LEh, oE, u, KWB.east.hall[0], KWB.east.hall[1]), aeOf = p => p[0]*wv[0] + p[1]*wv[1];
+  const aeMax = Math.max(...hallB.map(aeOf)), aeCut = Math.min(...hallB.filter(p => aeOf(p) > aeMax - 150).map(aeOf));
+  const hall = add("Kickstand Scooter Co.", kwbTidy(kwbClip(hallB, -wv[0], -wv[1], -aeCut)), 300, KWB.brick, KWB.roof, null, "KICKSTAND SCOOTER CO.", West, KWB.endClear);
+  if(hall){ hall.endEdge = hall.endK;
+    /* its frame for the walk-in (kwbHallFrame): O the north-east corner, a along wv (east), b along u (south); the door's edge and where on it */
+    const bn = Math.min(...hall.Q.map(p => p[0]*u[0] + p[1]*u[1])), bs = Math.max(...hall.Q.map(p => p[0]*u[0] + p[1]*u[1])), HI = KWB.hallIn;
+    const O = [wv[0]*aeCut + u[0]*bn, wv[1]*aeCut + u[1]*bn], fr = (a, b) => [O[0] + wv[0]*a + u[0]*b, O[1] + wv[1]*a + u[1]*b];
+    hall.hf = { O, th: Math.atan2(wv[1], wv[0]), wv, u, D: bs - bn, door: HI.N + HI.at, fr };
+    const dw = fr(0, HI.N + HI.at);
+    hall.Q.forEach((p, k) => { const q = hall.Q[(k + 1) % hall.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0])/l, (q[1] - p[1])/l];
+      if(Math.abs(e[0]*u[0] + e[1]*u[1]) > 0.99 && Math.abs(aeOf(p) - aeCut) < 2 && Math.abs(aeOf(q) - aeCut) < 2){ hall.doorEdge = k; hall.doorS = (dw[0] - p[0])*e[0] + (dw[1] - p[1])*e[1]; } });
+    /* the room's outline on the ground, walls and all: what it covers while he is in it */
+    hall.roomQ = [fr(-HI.W - 60, HI.N - 30), fr(20, HI.N - 30), fr(20, HI.N + HI.D + 30), fr(-HI.W - 60, HI.N + HI.D + 30)]; }
   /* (Fulfilment stops short of the lot's sharp west tip: a sliver of roof there reads as a spike) */
   const fc = add("Kickstand Fulfilment", kwbTidy(kwbClip(kwbBand(LE, oE, u, KWB.east.fc[0], KWB.east.fc[1]), wv[0], wv[1], wc + KWB.east.fcW)), 280, KWB.clad, KWB.roof, { n: 5, w: 180, h: 190, strips: 2 }, "KICKSTAND FULFILMENT", West, KWB.dockClear);
   const uW = [0, 1], oW = [0, 0];
@@ -281037,9 +281094,15 @@ function kwbTileDraw(scene, g, b, t){
     const at = (s, o) => [p[0] + e[0]*s + n[0]*o, p[1] + e[1]*s + n[1]*o], quad = (s0, s1, z0, z1, col, o) => { s0 = Math.max(s0, sA); s1 = Math.min(s1, sB); if(s1 <= s0) return;
       const A0 = at(s0, o || 0), A1 = at(s1, o || 0); scene.quadOn(g, [scene.W(A0[0], A0[1], z0), scene.W(A1[0], A1[1], z0), scene.W(A1[0], A1[1], z1), scene.W(A0[0], A0[1], z1)], col, 1); };
     const lit = kwbLit(n), wc = shadeN(b.wall, lit);
-    quad(0, l, 0, H, wc); quad(0, l, 0, 14, shadeN(b.wall, lit*0.82), 0.3);
-    if(b.wall === KWB.clad || b.wall === KWB.green){ for(let s = 40; s < l; s += 40) quad(s - 1.2, s + 1.2, 14, H - 10, shadeN(b.wall, lit*0.9), 0.4); }
-    else for(let s = 0; s <= l; s += 300) quad(s - 14, s + 14, 0, H, shadeN(KWB.brickD, lit*1.1), 0.3);
+    /* (the Hall's roller door, open: its opening left out of the wall, so the room shows through it -- walkinThrough) */
+    const dH = 170, ds0 = k === b.doorEdge ? b.doorS - KWB.hallIn.half : null, ds1 = ds0 == null ? null : ds0 + 2*KWB.hallIn.half;
+    const wq = (s0, s1, z0, z1, col, o) => { if(ds0 == null || z0 >= dH + 6 || s1 <= ds0 || s0 >= ds1) return quad(s0, s1, z0, z1, col, o);
+      quad(s0, ds0, z0, z1, col, o); quad(ds1, s1, z0, z1, col, o); if(z1 > dH + 6) quad(Math.max(s0, ds0), Math.min(s1, ds1), dH + 6, z1, col, o); };
+    wq(0, l, 0, H, wc); wq(0, l, 0, 14, shadeN(b.wall, lit*0.82), 0.3);
+    if(b.wall === KWB.clad || b.wall === KWB.green){ for(let s = 40; s < l; s += 40) wq(s - 1.2, s + 1.2, 14, H - 10, shadeN(b.wall, lit*0.9), 0.4); }
+    else for(let s = 0; s <= l; s += 300) wq(s - 14, s + 14, 0, H, shadeN(KWB.brickD, lit*1.1), 0.3);
+    if(ds0 != null){ quad(ds0 - 12, ds0, 0, dH + 12, KWB.yel, 0.5); quad(ds1, ds1 + 12, 0, dH + 12, KWB.yel, 0.5); quad(ds0 - 12, ds1 + 12, dH, dH + 12, KWB.yel, 0.5);
+      quad(ds0, ds1, dH - 22, dH, KWB.steel, -8); quad(ds0, ds1, dH - 22, dH - 20, shadeN(KWB.steel, 0.7), -7.6); }   /* (the door rolled up on its drum, inside the head) */
     /* docks: a roller door in a yellow frame, its bumpers; or windows in a band */
     const dk = (b.docksBy && b.docksBy[k]) || [], isDock = dk.length > 0;
     if(isDock) for(const sm of dk){ const s0 = sm - b.docks.w/2, s1 = sm + b.docks.w/2; quad(s0 - 10, s1 + 10, 40, b.docks.h + 12, KWB.yel, 0.5);
@@ -281060,22 +281123,68 @@ function kwbTileDraw(scene, g, b, t){
     return scene.W(c[0] + dx/d*k, c[1] + dy/d*k, H + 6); }), b.roof, 1);
   if(t.i % 2 === 1 && t.j % 2 === 0) kwbBox(scene, g, t.cx, t.cy, b.u[0], b.u[1], 50, 40, H + 6, H + 40, KWB.steel, 0xc9cfd4);
 }
+/* the Hall's walk-in (FAC_HALL_IN on the plan) */
+function kwbHallPk(){ return kwbHallPk.c || (kwbHallPk.c = POCKETS.find(q => q.name === 'Kickstand Scooter Co. Hall Interior') || null); }
+/* (does a footprint [x0, x1, y0, y1] overlap the Hall room's outline (convex): no axis of either separates them) */
+function kwbUnderRoom(Q, e){
+  const B = [[e[0], e[2]], [e[1], e[2]], [e[1], e[3]], [e[0], e[3]]], axes = [[1, 0], [0, 1]];
+  for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length]; axes.push([q[1] - p[1], p[0] - q[0]]); }
+  for(const [ax, ay] of axes){ let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for(const p of Q){ const v = p[0]*ax + p[1]*ay; a0 = Math.min(a0, v); a1 = Math.max(a1, v); }
+    for(const p of B){ const v = p[0]*ax + p[1]*ay; b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
+    if(b1 <= a0 || b0 >= a1) return false; }
+  return true;
+}
+function kwbExt(Q, pad){ const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), d = pad || 0; return [Math.min(...xs) - d, Math.max(...xs) + d, Math.min(...ys) - d, Math.max(...ys) + d]; }
 function kwbQueue(scene, vq){
-  if(scene._inside) return; const L = kwbLayout(); if(!L) return;
-  for(const b of L.blds){
+  /* (in the Hall's room -- on the street's lines, turned (PK_TURN): the Hall's shell fades round him, drawn straight in the room's frame
+     while the room is turned into place; whatever the room covers, or stands in front over it on screen, goes right off -- W31, S11; what the
+     turn's box takes in would be turned with it) */
+  const hpk = RIVER_CURVED ? kwbHallPk() : null, inHall = !!(hpk && scene._inside === hpk);
+  if(scene._inside && !(inHall && POCKET_VIEW)) return; const L = kwbLayout(); if(!L) return;
+  const hv = hpk && hpk.view(), T = hv && hv.turn, tn = !!(T && PK_TURN.on === T), hide = inHall || tn, RQ = L.hall && L.hall.roomQ;
+  const off = (e, h) => hide && RQ && (kwbUnderRoom(RQ, e) || (T && e[1] > T.x0 && e[0] < T.x1 && e[3] > T.y0 && e[2] < T.y1) || (inHall && scene.inFrontOverRoom(e, 0, h || 300)));
+  const vq0 = vq; vq = { push: it => { if(it.ext && off(it.ext, it.h)) return; vq0.push(it); } };
+  for(const b0 of L.blds){
+    if(b0 === L.hall && hpk){ kwbHallShell(scene, vq0, L, b0, hpk, T, tn); continue; }
+    if(hide && kwbTiles(b0).some(t => off(kwbExt(t.q), b0.H))) continue;   /* (a building the room covers in part goes whole: never cut at the room's edge) */
+    const b = b0; kwbSignEdge(L, b);
+    for(const t of kwbTiles(b)){ if(!scene.visWorldPt(t.cx, t.cy, KWB.tile, b.H + 60)) continue;
+      vq.push({ depth: t.depth, fn: g => scene.bcDraw(g, "kw|" + b.name + "|" + t.i + "," + t.j, t.cx, t.cy, gb => kwbTileDraw(scene, gb, b, t)) }); } }
+  KWB_REST(scene, vq, L);
+}
+/* the sign's wall: the longest that shows, not one looking at its neighbour, nor a dock's, nor the parts-in end */
+function kwbSignEdge(L, b){
     if(b.signEdge == null){ let best = -1; b.Q.forEach((p, k) => { const q = b.Q[(k + 1) % b.Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0])/l, (q[1] - p[1])/l];
         let n = [e[1], -e[0]]; if(kwbIn(b.Q, (p[0] + q[0])/2 + n[0]*15, (p[1] + q[1])/2 + n[1]*15)) n = [-n[0], -n[1]];
         const mx = (p[0] + q[0])/2 + n[0]*400, my = (p[1] + q[1])/2 + n[1]*400, hid = L.blds.some(o => o !== b && kwbIn(o.Q, mx, my));   /* (not a wall that looks at its neighbour across the gap) */
-        const sc = hid ? -1 : l*Math.max(0, n[0]*0.4 + n[1]); if(!(b.docksBy && b.docksBy[k]) && k !== b.endEdge && sc > best){ best = sc; b.signEdge = k; } }); }
-    for(const t of kwbTiles(b)){ if(!scene.visWorldPt(t.cx, t.cy, KWB.tile, b.H + 60)) continue;
-      vq.push({ depth: t.depth, fn: g => scene.bcDraw(g, "kw|" + b.name + "|" + t.i + "," + t.j, t.cx, t.cy, gb => kwbTileDraw(scene, gb, b, t)) }); } }
+        const sc = hid ? -1 : l*Math.max(0, n[0]*0.4 + n[1]); if(!(b.docksBy && b.docksBy[k]) && k !== b.endEdge && k !== b.doorEdge && sc > best){ best = sc; b.signEdge = k; } }); }
+}
+/* THE HALL, ITS SHELL: fading round him going in and out of its room (pocketShellK); while the room is turned into place (PK_TURN) drawn
+   straight in the room's frame (the Hall turned back about the frame's corner) and turned with it, keyed apart */
+function kwbHallShell(scene, vq, L, b, pk, T, tn){
+  kwbSignEdge(L, b);
+  const sk = pocketShellK(scene, pk); if(sk <= 0.002) return;
+  let B = b, key = "kw|" + b.name + "|";
+  if(tn){ const F = b.hf, c = Math.cos(-F.th), s = Math.sin(-F.th), R = p => { const dx = p[0] - F.O[0], dy = p[1] - F.O[1]; return [F.O[0] + c*dx - s*dy, F.O[1] + s*dx + c*dy]; };
+    B = b._straight || (b._straight = Object.assign({}, b, { Q: b.Q.map(R), u: [0, 1], _tiles: null, _straight: null })); key = "kw|" + b.name + "|t|"; }
+  const Qs = scene.walkinShellQ(vq, pk);   /* (its first piece this frame: the room seen through the door goes just under it, walkinThrough) */
+  for(const t of kwbTiles(B)){ if(!scene.visWorldPt(t.cx, t.cy, KWB.tile, B.H + 60)) continue;
+    Qs.push({ depth: t.depth, fn: g => { scene._bcAlpha = sk < 0.998 ? sk : null; try { scene.bcDraw(g, key + t.i + "," + t.j, t.cx, t.cy, gb => kwbTileDraw(scene, gb, B, t)); } finally { scene._bcAlpha = null; } } }); }
+  /* (the room through the open roller door: drawn here, after its shell is queued -- the rooms' pass found none yet this frame, as the
+     security post's monitor room) */
+  if(!scene._inside && pk._thru !== scene._wkFr && pk.openings) scene.walkinThrough(vq, pk);
+}
+/* the rest of the works: the link, the water tower, the charge canopy, trailers, cars, scooters, lamps (each with its footprint, ext:
+   what the Hall's room asks of it) */
+function KWB_REST(scene, vq, L){
   /* the link: a low covered way, its own piece */
   { const Q = L.link.Q, c = Q.reduce((s, p) => [s[0] + p[0]/4, s[1] + p[1]/4], [0, 0]);
-    if(scene.visWorldPt(c[0], c[1], 300, 260)) vq.push({ depth: c[0] + c[1], fn: g => scene.bcDraw(g, "kw|link", c[0], c[1], gb => {
+    if(scene.visWorldPt(c[0], c[1], 300, 260)) vq.push({ depth: c[0] + c[1], ext: kwbExt(Q), h: L.link.H, fn: g => scene.bcDraw(g, "kw|link", c[0], c[1], gb => {
       const ux = (Q[3][0] - Q[0][0]), uy = (Q[3][1] - Q[0][1]), ul = Math.hypot(ux, uy); kwbBox(scene, gb, c[0], c[1], ux/ul, uy/ul, ul/2, 80, 0, L.link.H, KWB.clad, KWB.roofD); }) }); }
   /* the water tower: four legs, the tank, its cone */
   { const [x, y] = L.tower;
-    if(scene.visWorldPt(x, y, 200, 700)) vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "kw|tower", x, y, gb => {
+    if(scene.visWorldPt(x, y, 200, 700)) vq.push({ depth: x + y, ext: [x - 150, x + 150, y - 150, y + 150], h: 670, fn: g => scene.bcDraw(g, "kw|tower", x, y, gb => {
       const K = scene.K;
       for(const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const p = scene.W(x + a*90, y + b2*90, 0), q = scene.W(x + a*60, y + b2*60, 430); gb.lineStyle(Math.max(1, 7*K), KWB.frame, 1); gb.lineBetween(p.x, p.y, q.x, q.y); }
       for(const z of [150, 300]){ const r = 82 - z*0.07; const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b2]) => scene.W(x + a*r, y + b2*r, z)); gb.lineStyle(Math.max(1, 2.5*K), KWB.frame, 1); gb.strokePoints(pts, false); }
@@ -281093,7 +281202,7 @@ function kwbQueue(scene, vq){
      so what is under it goes under) */
   if(L.canopy.length > 2){ const Q = L.canopy, c = Q.reduce((s, p) => [s[0] + p[0]/Q.length, s[1] + p[1]/Q.length], [0, 0]), d = Q.map(p => p[0] + p[1]);
     if(scene.visWorldPt(c[0], c[1], 900, 260)){
-      vq.push({ depth: Math.max(...d) - 40, fn: g => scene.bcDraw(g, "kw|canopy", c[0], c[1], gb => {
+      vq.push({ depth: Math.max(...d) - 40, ext: kwbExt(Q), h: 200, fn: g => scene.bcDraw(g, "kw|canopy", c[0], c[1], gb => {
         const Ql = kwbInset(Q, 40);
         for(let k = 0; k < Ql.length; k++){ const p = Ql[k], q = Ql[(k + 1) % Ql.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
           for(let s = 0; s <= l; s += Math.max(260, l/Math.ceil(l/420))) { const x = p[0] + (q[0] - p[0])*s/l, y = p[1] + (q[1] - p[1])*s/l; clBox(scene, gb, x, y, 8, 8, 0, 170, KWB.frame); } }
@@ -281104,18 +281213,18 @@ function kwbQueue(scene, vq){
         scene.quadOn(gb, Q.map(p => scene.W(p[0], p[1], 196)), KWB.roof, 1); }) }); } }
   /* trailers and staff cars, each its own piece */
   L.trailers.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 400, 260)) return;
-    vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kw|trl|" + i, t.x, t.y, gb => { /* (its running gear under the back, the landing legs under the front, then the box and its band, the band no lid of its own) */
+    vq.push({ depth: t.x + t.y, ext: [t.x - t.hl, t.x + t.hl, t.y - t.hl, t.y + t.hl], h: 210, fn: g => scene.bcDraw(g, "kw|trl|" + i, t.x, t.y, gb => { /* (its running gear under the back, the landing legs under the front, then the box and its band, the band no lid of its own) */
       kwbBox(scene, gb, t.x - t.ux*(t.hl - 90), t.y - t.uy*(t.hl - 90), t.ux, t.uy, 80, t.hw - 6, 0, 40, KWB.dark, false);
       kwbBox(scene, gb, t.x + t.ux*(t.hl - 110), t.y + t.uy*(t.hl - 110), t.ux, t.uy, 6, t.hw - 12, 0, 40, KWB.frame, false);
       kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl, t.hw, 40, 210, 0xeef0f2, 0xdfe3e6);
       kwbBox(scene, gb, t.x, t.y, t.ux, t.uy, t.hl + 0.5, t.hw + 0.5, 150, 175, 0x2e5f9e, false); }) }); });
   L.cars.forEach((c, i) => { if(!scene.visWorldPt(c.x, c.y, 200, 160)) return;
-    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|car|" + i, c.x, c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawCar(gb, c.kind || 'car', c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { scene._paintIdx = sv; } }) }); });
+    vq.push({ depth: c.x + c.y, ext: [c.x - 115, c.x + 115, c.y - 115, c.y + 115], h: 90, fn: g => scene.bcDraw(g, "kw|car|" + i, c.x, c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawCar(gb, c.kind || 'car', c.x, c.y, 0, 0, c.fdir, null, c.seed, null); } finally { scene._paintIdx = sv; } }) }); });
   (L.scoots || []).forEach((c, i) => { if(!scene.visWorldPt(c.x, c.y, 80, 80)) return;
-    vq.push({ depth: c.x + c.y, fn: g => scene.bcDraw(g, "kw|scoot|" + i, c.x, c.y, gb => scene.drawScooterRider(gb, c.x, c.y, 0, c.th, HUMANOID_BUILD, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_FOOT, BRANDS[c.seed % BRANDS.length], 0, 0, null, true, null)) }); });
+    vq.push({ depth: c.x + c.y, ext: [c.x - 40, c.x + 40, c.y - 40, c.y + 40], h: 60, fn: g => scene.bcDraw(g, "kw|scoot|" + i, c.x, c.y, gb => scene.drawScooterRider(gb, c.x, c.y, 0, c.th, HUMANOID_BUILD, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_WHITE, HUMANOID_FOOT, BRANDS[c.seed % BRANDS.length], 0, 0, null, true, null)) }); });
   /* the parking's lamps: a concrete base, the pole, a head over each side of the row */
   (L.lamps || []).forEach(([x, y], i) => { if(!scene.visWorldPt(x, y, 120, 340)) return;
-    vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "kw|lamp|" + i, x, y, gb => { clBox(scene, gb, x, y, 11, 11, 0, 22, 0xb9b4a8);
+    vq.push({ depth: x + y, ext: [x - 50, x + 50, y - 50, y + 50], h: 300, fn: g => scene.bcDraw(g, "kw|lamp|" + i, x, y, gb => { clBox(scene, gb, x, y, 11, 11, 0, 22, 0xb9b4a8);
       clBox(scene, gb, x, y, 3.5, 3.5, 22, 300, KWB.frame); clBox(scene, gb, x, y, 46, 4, 294, 302, KWB.frame);
       for(const sx of [-1, 1]){ clBox(scene, gb, x + sx*40, y, 14, 9, 286, 298, 0x3a3f45); const q = scene.W(x + sx*40, y + 9.5, 288); gb.fillStyle(0xfff2c4, 1); gb.fillRect(q.x - 4*scene.K, q.y - 1.2*scene.K, 8*scene.K, 2.4*scene.K); } }) }); });
 }
@@ -281125,7 +281234,10 @@ function kwbSolidAt(x, y, R){
   const L = kwbLayout(); if(!L) return null;
   const inPolyR = (Q, r) => { if(indIn(Q, x, y)) return true; for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1)));
       if(Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t) < r) return true; } return false; };
-  for(const b of L.blds) if(inPolyR(b.Q, R)) return FU_BLK;
+  for(const b of L.blds){ if(!inPolyR(b.Q, R)) continue;
+    if(b.hf && b.doorEdge != null){ const F = b.hf, dx = x - F.O[0], dy = y - F.O[1], a = dx*F.wv[0] + dy*F.wv[1], bb = dx*F.u[0] + dy*F.u[1];
+      if(a > -90 && Math.abs(bb - F.door) + R*0.5 < KWB.hallIn.half) continue; }   /* (the roller door open: he drives into it and is taken in, W32) */
+    return FU_BLK; }
   if(inPolyR(L.link.Q, R)) return FU_BLK;
   for(const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if(Math.hypot(x - L.tower[0] - a*90, y - L.tower[1] - b2*90) < R + 12) return FU_BLK;
   for(const t of L.trailers){ const dx = x - t.x, dy = y - t.y, a = dx*t.ux + dy*t.uy, b2 = -dx*t.uy + dy*t.ux; if(Math.abs(a) < t.hl + R && Math.abs(b2) < t.hw + R) return FU_BLK; }

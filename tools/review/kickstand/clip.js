@@ -8,7 +8,7 @@ const [OUTD, PER, PH, NF, CA, CB, ZM] = process.argv.slice(2);
   await p.waitForFunction(() => window.game && game.scene.getScene('world') && game.scene.getScene('world').route, null, { timeout: 90000 });
   await p.evaluate(() => { FLEET_TESTING = true; tpProfile.fleetKind = 'amr'; garageClose(); HOOD_LOCK.active = false; BUILDING_CACHE.budgetMs = 400; });
   await p.waitForTimeout(800);
-  await p.evaluate((ZMV) => { const s = game.scene.getScene('world'), d = FAC.hall.edoor; owStandUpAt(s, FAC.hall.x1 + 90, (d[0] + d[1])/2, Math.PI); zoomSet(+ZMV); }, ZM);
+  await p.evaluate((ZMV) => { const s = game.scene.getScene('world'), d = FAC.hall.edoor, pk = typeof kwbHallPk === 'function' && RIVER_CURVED ? kwbHallPk() : null, w = pk && pk.doors[0].world(); if(w) owStandUpAt(s, w.x + w.ox*55, w.y + w.oy*55, Math.atan2(w.oy, w.ox) + Math.PI); else owStandUpAt(s, FAC.hall.x1 + 90, (d[0] + d[1])/2, Math.PI);   /* (on the street plan the Hall's door is Kickstand Works': kwbHallPk) */ zoomSet(+ZMV); }, ZM);
   await p.waitForTimeout(2500);
   await p.keyboard.down('ArrowUp'); await p.keyboard.down('ArrowLeft'); for(let k = 0; k < 60; k++){ await p.waitForTimeout(100); if(await p.evaluate(() => !!game.scene.getScene('world')._inside)) break; } await p.keyboard.up('ArrowUp'); await p.keyboard.up('ArrowLeft');
   await p.addStyleTag({ content: 'button, #miniMap, #miniBtn, #gpsHud, .iconBtn, #globalSearch, #globalAvatar, #zoomBtn, #dbgBtn, #itemsBtn, #battBtn { display: none !important; }' });
