@@ -218241,7 +218241,7 @@ function gwBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
   if(GETAWAY.stage === 'idle') return !gwOffered() || fleetCur() || storiesHidden('the-getaway') || !missionWindowOpen('the-getaway') ? null : ic(GW_RUN.term, storyIcon('the-getaway', 'plane'));
-  if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'passport', { inPk: true }); const d = gwOfficeDoor(); return { x: d.x, y: d.y, icon: 'passport', beaconOnly: true }; }
+  if(GETAWAY.stage === 'motel'){ const pk = gwPocket(); if(scene._inside === pk) return ic(gwRug(), 'passport', { inPk: true }); return null; }   // (no beacon on the door: the GPS takes him there -- Sir, 2026-12-23)
   if(GETAWAY.stage === 'race' || GETAWAY.stage === 'missed') return scene._inside ? null : ic(GW_RUN.term, 'plane');
   return null;
 }
