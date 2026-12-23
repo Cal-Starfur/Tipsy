@@ -251,6 +251,33 @@ graph LR
   ul-s2 --> ul-s3
   ul-s3 --> ul-s4
   ul-s4 --> ul-s5
+  ha-7-7 --> ha-4-0
+  ha-4-0 --> ha-5-0
+  ha-5-0 --> ha-6-0
+  ha-6-0 --> ha-7-0
+  ha-7-0 --> ha-2-1
+  ha-2-1 --> ha-0-1
+  ha-0-1 --> ha-4-2
+  ha-4-2 --> ha-6-2
+  ha-6-2 --> ha-7-2
+  ha-7-2 --> ha-4-3
+  ha-4-3 --> ha-5-3
+  ha-5-3 --> ha-6-3
+  ha-6-3 --> ha-7-3
+  ha-7-3 --> ha-4-4
+  ha-4-4 --> ha-8-4
+  ha-8-4 --> ha-5-7
+  ha-5-7 --> ha-6-7
+  ha-6-7 --> ha-2-5
+  ha-2-5 --> ha-4-6
+  ha-4-6 --> ha-2-7
+  ha-2-7 --> ha-3-7
+  ha-3-7 --> ha-4-8
+  ha-4-8 --> ha-6-6
+  ha-6-6 --> ha-8-7
+  ha-8-7 --> ha-6-8
+  ha-6-8 --> ha-7-8
+  ha-7-8 --> ha-sierra
 ```
 
 ## Palmline Tower interior
@@ -781,3 +808,33 @@ graph LR
 
 ## Unlock: Season 5
 - [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (waits for the season before it) [docs/unlock-plan.md]
+
+## House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)
+- [ ] `ha-7-7` Block 7,7: Tweakers, Kapoor, Pereira, Salazar -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-0` Block 4,0: Romero, Quinlan, Okafor -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-0` Block 5,0: Varga, Reyes, Cho, Mendes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-0` Block 6,0: Haddad, Fischer, Whitlock -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-0` Block 7,0: Andersen, Park, Nguyen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-1` Block 2,1: Marsh, Tanaka, Castillo, Volkov -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-0-1` Block 0,1: Osei, Juarez, Leong -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-2` Block 4,2: Kenyatta, Kowalski, Stavros, Usman -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-2` Block 6,2: Thorne, Moreau, Alvarez -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-2` Block 7,2: Oduya, Ndiaye, Albescu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-3` Block 4,3: Sullivan, Rahman, Amari -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-3` Block 5,3: Byrne, Weiss, Saito -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-3` Block 6,3: Schmidt, Rasmussen, Mahoney -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-3` Block 7,3: Calloway, Delgado, Dubois -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-4` Block 4,4: Brennan, Strand, Hashemi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-8-4` Block 8,4: Medina, Young, Hartley -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-7` Block 5,7: Abbott, Karimi, Agarwal -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-7` Block 6,7: Moreno, Molina, Blackwood -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-5` Block 2,5: Nielsen, Carvalho, Costa, Iwu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-6` Block 4,6: Larkin, Bondarenko, Santos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-7` Block 2,7: Esposito, Prakash, Ogawa, Bjornsen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-3-7` Block 3,7: Ostrowski, Tran, Bianchi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-8` Block 4,8: Soto, Papadakis, Yamada, Lopes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-6` Block 6,6: Novak, Abara, Ortega -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-8-7` Block 8,7: Garza, Marchetti, Hayashi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-8` Block 6,8: Lindqvist, Wainwright, Arslan -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-8` Block 7,8: Fonseca, Oliveira, Eklund, Ramos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-sierra` Sierra Vista homes -- house apart, keeping S1-S10 (Bouchard House exemplar for Sierra) [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
