@@ -91,9 +91,10 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   `rollDoorHalf` a colour of the room's own: it reads the door from the street garage entry the street deals that house (`garageDoorLook(room)`:
   the room's pocket `from` or HOUSE_WALKINS' `garage`, with the host and livery its row deals it -- `houseEdgeUnits`' unit, a Sierra lot's
   `host`/`liv` -- and that entry's `doorLook()`): the Street Garage's panelled door (`doorPanel`: 34 a panel across, 4 rows to 84, the top row
-  lites; ribbed if modern) at the street's own size, its lite row at the cut; the Sierra Garage's carriage doors (`carriage`: boards, the meeting
-  stile, strap hinges, its lites). A rolled-up door on a far wall (Mensah, Bauer) takes its colour the same way (`garageDoorCol`). Glass in it
-  follows D17 (a light tint, .38, over the dark). A new garage entry gives itself a `doorLook()` with its door drawer; a room whose garage has none
+  lites; ribbed if modern) at the street's own size; the Sierra Garage's carriage doors (`carriage`: boards, the meeting stile, strap hinges).
+  **The half shows the door's lower panels only, no windows** (Sir, 2026-12-23: "We should not be seeing its windows in the half wall cutaway
+  version"): the street door's bottom part at its real panel size, laid up from the ground and cut where the half wall is cut (a panel the cut
+  crosses is cut with it); no row above the cut, so never the lite row, nor a carriage door's lites. A rolled-up door on a far wall (Mensah, Bauer) takes its colour the same way (`garageDoorCol`). A new garage entry gives itself a `doorLook()` with its door drawer; a room whose garage has none
   (no street garage, or its own kit's wing) keeps the colour it passes.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
 - **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the

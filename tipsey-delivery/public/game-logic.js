@@ -77077,24 +77077,24 @@ function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
     }
   }, { pad: 2 });
 }
-/* the Street Garage's door (doorPanel) on the half door's face, at the street's own size (its sc, its z by zs*sc): its panels a row high, and
-   its row of lites -- the top row on the street -- at the cut, so the door from inside is the one from the street (ribbed, if modern) */
+/* the Street Garage's door (doorPanel) on the half door's face, at the street's own size (its sc, its z by zs*sc): its bottom rows of panels as
+   the street lays them from the ground, cut where the half wall is cut (a row the cut crosses is cut with it) -- never the rows above the cut,
+   so never its top row of lites (Sir, 2026-12-23: "We should not be seeing its windows in the half wall cutaway version"); ribbed, if modern */
 function rollDoorFacePanel(L, a0, a1, B1, h, col){
-  const za = L.zk, rh = L.H0/L.rows*za, ia = 4*L.sc, iz = 4*za;
-  if(L.modern){ for(let z = 8*za; z < h - 2; z += 8*za) poly([P(a0 + 2*L.sc, B1 + 0.2, z), P(a1 - 2*L.sc, B1 + 0.2, z)], null, shade(col, .78), 1); return; }
-  const cols = Math.max(2, Math.round((a1 - a0)/(L.pw*L.sc))), cw = (a1 - a0)/cols, nP = Math.max(0, Math.floor(h/rh) - 1);
-  for(let r = 0; r <= nP; r++) for(let k = 0; k < cols; k++){
-    const x0 = a0 + k*cw + ia, x1 = a0 + (k + 1)*cw - ia, z0 = r*rh + iz, z1 = Math.min(h - 2, (r + 1)*rh - iz);
-    if(z1 - z0 < 3) continue;
-    if(r === nP){                                                                                // (its row of lites: glass, the dark behind it -- D17)
-      if(L.rundown && k % 2 === 0){ F(x0, x1, z0, z1, '#14181b', null, 0, B1 + 0.2); continue; }
-      F(x0, x1, z0, z1, '#34424b', null, 0, B1 + 0.2);
-      F(x0, x1, z0 + (z1 - z0)*0.5, z1, 'rgba(170,205,220,.38)', null, 0, B1 + 0.3);
-    } else F(x0, x1, z0, z1, shade(col, 1.04), shade(col, .72), 0.8, B1 + 0.2);
+  const za = L.zk, rh = L.H0/L.rows*za, ia = 4*L.sc, iz = 4*za, zc = h - 1;
+  if(L.modern){ for(let z = 8*za; z < zc; z += 8*za) poly([P(a0 + 2*L.sc, B1 + 0.2, z), P(a1 - 2*L.sc, B1 + 0.2, z)], null, shade(col, .78), 1); return; }
+  const cols = Math.max(2, Math.round((a1 - a0)/(L.pw*L.sc))), cw = (a1 - a0)/cols;
+  for(let r = 0; r < L.rows - 1; r++){                                                          // (the top row, the lites, is never on the half)
+    const z0 = r*rh + iz; if(z0 > zc - 3) break;
+    const z1 = Math.min(zc, (r + 1)*rh - iz), cut = z1 < (r + 1)*rh - iz;
+    for(let k = 0; k < cols; k++){ const x0 = a0 + k*cw + ia, x1 = a0 + (k + 1)*cw - ia;
+      F(x0, x1, z0, z1, shade(col, 1.04), null, 0, B1 + 0.2);
+      const ln = (p, q) => poly([P(p[0], B1 + 0.25, p[1]), P(q[0], B1 + 0.25, q[1])], null, shade(col, .72), 0.8);   // (its edges; a cut one open at the cut)
+      ln([x0, z0], [x1, z0]); ln([x0, z0], [x0, z1]); ln([x1, z0], [x1, z1]); if(!cut) ln([x0, z1], [x1, z1]); }
   }
 }
-/* the Sierra Garage's carriage doors (carriage) on the half door's face: one door a bay (hw a side, its sc), its boards, the meeting stiles, its
-   strap hinges, and its row of lites (if it has them) at the cut */
+/* the Sierra Garage's carriage doors (carriage) on the half door's face: one door a bay (hw a side, its sc), its boards, the meeting stiles and
+   its strap hinges below the cut -- never its row of lites, which stands above the half wall's cut */
 function rollDoorFaceCarriage(L, a0, a1, B1, h, col){
   const hw = L.hw*L.sc, n = Math.max(1, Math.round((a1 - a0)/(2*hw + 40*L.sc))), span = (a1 - a0)/n;
   for(let d = 0; d < n; d++){
@@ -77103,9 +77103,6 @@ function rollDoorFaceCarriage(L, a0, a1, B1, h, col){
     for(let a = l0 + 9*L.sc; a < l1 - 5*L.sc; a += 8.5*L.sc) poly([P(a, B1 + 0.2, 1), P(a, B1 + 0.2, h - 3)], null, shade(col, .72), 0.8);
     poly([P(am, B1 + 0.3, 0), P(am, B1 + 0.3, h - 2)], null, shade(col, .45), 1.6);
     for(const z of [16*L.zk, 40*L.zk]) if(z < h - 4){ F(l0 + 2*L.sc, am - 10*L.sc, z, z + 3*L.zk, L.iron, null, 0, B1 + 0.4); F(am + 10*L.sc, l1 - 2*L.sc, z, z + 3*L.zk, L.iron, null, 0, B1 + 0.4); }
-    if(L.lites){ const z0 = h - 4 - 12*L.zk*0.7, z1 = h - 4;
-      for(const s0 of [l0 + 6*L.sc, am + 4*L.sc]) for(let k = 0; k < 3; k++){ const x0 = s0 + k*11.5*L.sc, x1 = x0 + 9*L.sc;
-        if(x1 > l1) continue; F(x0, x1, z0, z1, '#34424b', null, 0, B1 + 0.5); F(x0, x1, (z0 + z1)/2, z1, 'rgba(170,205,220,.38)', null, 0, B1 + 0.6); } }
     if(n > 1 && d === n - 1) F(l1, a1, 0, h, shade(col, .9), null, 0, B1 + 0.1);
   }
 }
