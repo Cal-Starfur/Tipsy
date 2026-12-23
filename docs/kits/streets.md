@@ -295,6 +295,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   rows of headstones square to the chapel: `gcPlan` / `gcQueue` / `gcSolidAt`). With `?streets=0` the Undertaker stands as before.
 - **Gantry Cemetery** (`PARK_LANDMARKS` "Gantry Commons", the Undertaker, at 13,14) and **Driftwood Elementary** ("Peddlers Square", the
   School, at 10,18): the plan names its own parks, so these names are never found and the landmarks never placed (`parkLandmarkIndexOf`).
+  Driftwood Elementary RE-SITED, NOT BUILT (Sir, 2026-12-23: "re site it on the new map for now but not build it"): Market Dist.'s school
+  block on the city plan map (about 37434, 70583; labelled on the map). Build it there later (queue `driftwood-school`), square to its own
+  streets from `plBlocks(P).list`, not from the old 10,18 footprint.
 - **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.
 - **Not built yet on the plan (stage 6):** its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.

@@ -47,6 +47,7 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   walk-ins.
 - **Pelican Harbor**: drawn at 0.55 of its game size on the map only, so it sits in scale with the blocks. The basin is the sea's own
   shallows colour, and Harbor Road runs into the Flats' top street at its corner.
+- **Driftwood Elementary** (Sir, 2026-12-23): re-sited to Market Dist.'s school block (labelled), not built yet.
 - **The north row** (Pelican Fish Market, Palmline Tower, Maritime Mall Parking, Maritime Mall, Tide Pool Elementary): lots drawn as
   landmarks, the mall at 0.6 on the map.
 - **Tipsey Fleet Heavy Yard** (Sir, 2026-12-21): the heavy fleet hall (`FLEET_HALL_F4`, 840 x 1656, drive-through, four heavy bays)

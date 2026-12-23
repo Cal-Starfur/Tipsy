@@ -746,3 +746,6 @@ graph LR
 
 ## Kickstand Works
 - [ ] `kw-doors` Kickstand Works doors rework: the Hall's roller door and the narrow way to it along the east end (~110 to the fence), the docks, the gates -- reworked together (Sir, 2026-12-23: "Everything as far as doors needs a rework ... it's good enough for now") (pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)) [docs/kits/streets.md (SP20, Kickstand Works)]
+
+## Lost to the plan
+- [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]
