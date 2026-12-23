@@ -285440,7 +285440,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 4.2, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, brFull: 1, brRamp: 12, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -285454,8 +285454,32 @@ function mtTrails(){
                  [62000, -16700], [69000, -16500], [74500, -16200], [77300, -16150], [80500, -16300], [86500, -16900], [92500, -16900],
                  [96200, -16600], [97700, -15200], [96800, -12400], [95400, -9600], [look.x, look.y - look.r + 40]];
     out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, look }); }
+  for(const m of out) m.pts = mtSquareCrossings(m.pts);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out){ m.head.z = miradorGroundZ(m.head.x, m.head.y); if(m.look) m.look.z = miradorGroundZ(m.look.x, m.look.y); }
   return (_mtTrails = out);
+}
+/* SQUARE CROSSINGS (Sir, 2026-12-23: "the bridge should go straight across the water, not on an angle"): wherever the route meets a
+   stream, the control points within MT_KIT.sqR*1.5 of the crossing give way to two set square to the stream there, sqR either side,
+   so the trail comes round onto a straight run across the water and away (the fillet rounds the bends either side) */
+function mtSquareCrossings(pts){
+  const K = MT_KIT, dense = [];
+  for(let i = 0; i < pts.length - 1; i++){ const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)/20));
+    for(let k = 0; k < n; k++) dense.push({ x: x0 + (x1 - x0)*k/n, y: y0 + (y1 - y0)*k/n, seg: i }); }
+  const cross = []; let i = 0;
+  while(i < dense.length){ while(i < dense.length && !mtWet(dense[i].x, dense[i].y)) i++; if(i >= dense.length) break;
+    const a = i; while(i < dense.length && mtWet(dense[i].x, dense[i].y)) i++; const c = dense[Math.floor((a + i - 1)/2)];
+    const h = dense[Math.min(dense.length - 1, i)], hx = h.x - dense[Math.max(0, a - 1)].x, hy = h.y - dense[Math.max(0, a - 1)].y;
+    const D = mtStreamDir(c.x, c.y); let nx = -D.y, ny = D.x; if(nx*hx + ny*hy < 0){ nx = -nx; ny = -ny; }
+    cross.push({ x: c.x, y: c.y, nx, ny }); }
+  let out = pts.slice();
+  for(const c of cross){
+    const keep = out.filter(([x, y], k) => k === 0 || k === out.length - 1 || Math.hypot(x - c.x, y - c.y) > K.sqR*1.5);
+    /* where the pair goes: after the last kept point before the crossing (by its order along the route) */
+    let at = 0, best = Infinity; for(let k = 0; k < keep.length - 1; k++){ const [ax, ay] = keep[k], [bx, by] = keep[k + 1], dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy || 1,
+      t = Math.max(0, Math.min(1, ((c.x - ax)*dx + (c.y - ay)*dy)/l2)), d = Math.hypot(ax + dx*t - c.x, ay + dy*t - c.y); if(d < best){ best = d; at = k; } }
+    keep.splice(at + 1, 0, [c.x - c.nx*K.sqR, c.y - c.ny*K.sqR], [c.x + c.nx*K.sqR, c.y + c.ny*K.sqR]);
+    out = keep; }
+  return out;
 }
 /* the stream's heading (a unit vector) at the water nearest (x, y): Mirador Creek's or Lake Palma's inflow's line */
 function mtStreamDir(x, y){
