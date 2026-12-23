@@ -63255,8 +63255,22 @@ function seasonSideOpen(key){
   const a = SEASON_ONE.sideAfter[key];
   return !a || storyDone(a);
 }
-/* the beacon over a story's start: the story violet (the one story it can be is the next) */
-function storyIcon(id, icon){ return storyOrderHides(id) ? icon : 'story'; }
+/* the beacon over a story's start: what it gives (KEEPSAKES), with a flag up behind it in the story violet, so it never
+   reads as a shop's pickup (Sir, 2026-12-23: "change the mission flag to these icons too"). A story with no item yet: the flag alone */
+function storyIcon(id, icon){ return storyOrderHides(id) ? icon : startIcon(id, 'story'); }
+const START_FLAG = { story: [0x8a4fe0, 0xf1e8ff], svlbadge: [0xc4ccd4, 0x2b333b] };   // (the pennant and its dot: a Silverline run's in their silver)
+function startIcon(id, base){
+  const k = KEEPSAKES[id]; if(!k) return base;
+  const key = base + ':' + k.item; if(SHOP_ICONS[key]) return key;
+  const ic = SHOP_ICONS[collectItem(k.item).icon], [c, dot] = START_FLAG[base], Z = 0.86, X = x => x*Z - 1.5, Y = y => y*Z + 3.5, dk = shadeN(ic.col, .62);
+  const own = ic.s.map(h => { const q = h.slice(); if(q[1] === 'T') q[1] = dk;            // (its dark is its own, not the flag's)
+    if(q[0] === 'p') q[2] = q[2].map((v, i) => i & 1 ? Y(v) : X(v)); else { q[2] = X(q[2]); q[3] = Y(q[3]); q[4] *= Z; if(q[0] === 'r') q[5] *= Z; }
+    return q; });
+  let R = 0; for(const h of own) R = Math.max(R, h[0] === 'p' ? Math.max(...h[2].filter((v, i) => !(i & 1))) : h[2] + h[4]);   // (its right side: the pole stands behind it, a narrow one's nearer in)
+  const x = Math.min(4, R - 3);
+  SHOP_ICONS[key] = { col: SHOP_ICONS[base].col, s: [['r', 0x9aa1a8, x, -21, 2, 27], ['p', c, [x + 2, -21, x + 13, -17, x + 2, -13]], ['c', dot, x + 5.6, -17, 1.4, 'f'], ...own] };
+  return key;
+}
 /* WHERE THE NEXT STORY IS (its map pin and the board's GPS): its own start, or -- before it can be offered -- where the
    player must go first: the Hydrant Jump for Open House (it wants his Fire helmet), a lost dog for Adoption Day; the
    derby's judges' tent for Fourth Place (overheard, no bay), the nearest Tweakers' van in the Flats for Tweaker Trouble */
@@ -212289,7 +212303,7 @@ function svrSeed(n){
   tpSaveProfile(); return SVR_RUNS[n - 1].giverAt;
 }
 for(const D of SVR_RUNS){
-  if(D.from) SHOP_STEP.offers.push({ id: D.id, shop: D.from, icon: () => 'svlbadge', on: sc => svrOpen(sc, D) });
+  if(D.from) SHOP_STEP.offers.push({ id: D.id, shop: D.from, icon: () => startIcon(D.id, 'svlbadge'), on: sc => svrOpen(sc, D) });
   MISSIONS[D.id] = { name: D.name, giver: D.giverAt, window: D.window, places: [svrPlace(D)].concat(D.stops.map(S => S.shop)), svl: true, steps: D.steps,
     reward: { cents: D.cents, payId: 'svlrun' + D.n },
     hide: () => !storyDone(D.id) && svrNext() !== D,                                // (not on the board till it is up: its chapter, the one before it won)
@@ -212429,7 +212443,7 @@ function svrTick(scene, ow){
       if(!SVR.armed){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) SVR.armed = true; return; }
       if(!shopStepOfferHit(scene, D.id)) return;
       SVR.armed = false; SVR.run = D; SVR.stage = 'ask';
-      shopStepGo(scene, { shop: D.from, by: D.by, here: true, offer: true, has: D.has, icon: 'svlbadge', btn: D.btn, say: D.ask,
+      shopStepGo(scene, { shop: D.from, by: D.by, here: true, offer: true, has: D.has, icon: startIcon(D.id, 'svlbadge'), btn: D.btn, say: D.ask,
         no: { btn: "Not now", ok: svrDecline }, live: () => SVR.stage === 'ask', done: svrTake, nav: svrNav, navClear: svrNavClear });
       return;
     }
@@ -212514,7 +212528,7 @@ const SVR_STERLING = { lock: ["Sterling. Hand over the box.", "End of the line, 
 SEASON_HOOKS.tick.push(svrTick);
 /* the giver's bay before the mall or the ballroom, while its run is up */
 SEASON_HOOKS.bays.push(scene => { const ow = scene.ow, D = ow && ow.on && owTripMode(scene.mode) && !scene._inside ? svrNext() : null;
-  if(!D || D.from || !svrOpen(scene, D)) return null; const B = D.bay(); return B && Object.assign({}, B, { icon: 'svlbadge' }); });
+  if(!D || D.from || !svrOpen(scene, D)) return null; const B = D.bay(); return B && Object.assign({}, B, { icon: startIcon(D.id, 'svlbadge') }); });
 /* ...and the giver, out to him and back in */
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => {
   const M = SVR.giver; if(!M) return;
