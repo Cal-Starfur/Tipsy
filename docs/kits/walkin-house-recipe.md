@@ -6,14 +6,16 @@ shop's and grows **to its block's edge**. Everything the shop recipe (`docs/kits
 here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`, `TW_PLAN`, the LIB entry 'Tweakers House Interior').
 
 > **NO EXTERIOR IN THE INTERIOR (Sir, 2026-12-23: "get rid of the interior from having an exterior, so if you go out of either the house or the
-> garage you are back outside").** A house walk-in is the inside of the house and the inside of its garage, **two rooms, nothing between them**:
-> no room yard, no hall across one, no neighbours' lots ghosted under it. Every door either building has on the street is a real way out
-> (and in), at the very place the street draws it; out of any of them he is in the street's yard (H1's yard kit), and crosses it to the
-> other building. H2, H5 and H6 below are written for this ("HOUSE APART"). **The Mensahs' chattel house is its exemplar** (`MNS_IN`,
-> `MNG_IN`, the LIB entries 'Mensah House Interior' and 'Mensah Garage Interior'). The rooms not yet rebuilt this way still carry the old
-> wing (H5-old, H6-old at the end): rebuild them by this one, house by house, never by adding a yard back.
+> garage you are back outside"; "i didnt want you to shrink the house or the garage interior"; "we need to put in side doors where the garage hall
+> was").** A house walk-in is two rooms -- the house, and its garage a room of its own -- each kept big (W31), with no yard, hall or neighbours' lots
+> in either. Every door either room has is a street door: out of it he is outside at that street door, in the street's yard; in at a street door he
+> is at its door inside. **The Mensahs' chattel house is the exemplar** (`MNS_IN`, `MNG_IN`, `apart` on their pockets, the LIB entries 'Mensah House
+> Interior' and 'Mensah Garage Interior'; the helpers `houseApartDoor`, `houseApartExteriors`). Rooms not yet rebuilt this way still carry the
+> garage wing and its yard (H5's last part, H6's last part): rebuild them by this, house by house.
 
 ## H1. The exterior keeps its face; its yard carries the family's signature pieces -- the yard lives OUTSIDE only
+- **The yard lives outside only** (Sir, 2026-12-23): no room has a yard in it. The yard kit's pieces are the family's yard, on the street; they keep
+  the way open from the house's side and back doors to the garage's (he walks it).
 - The house's street face, roof, colours and kit props stay as the house kit draws them (shop recipe 1). Its lot may carry the family's
   yard (Sir, 2026-12-22, the house yard kit, replacing "the exterior never changes"; 2026-12-23, "let's make it as close as we can"): as
   many of the pieces its own room's yard has as the lot holds, taken from the yard kit (`HOUSE_YARD`, one table line a household,
@@ -22,32 +24,18 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   a mat or stepping stones, all in the ground pass (never a grass plate: NO HOUSE LAWNS). **The room's layout is never copied outside at
   its size** -- the room is bigger than the lot (H2) and its yard stands over the neighbours' lots -- but its ARRANGEMENT is kept: each
   piece on the same side of the house, garage and its neighbours as the room has it, closed up to fit the lot. `houseYardAudit(scene)` lists a
-  piece that clashes with its kit. **The yard lives outside only** (Sir, 2026-12-23): a HOUSE APART room has no yard; the yard kit's pieces
-  are the family's yard, and they keep the way open from each back or side door to the other building's (he walks it). Its own entry (a clone of its house
+  piece that clashes with its kit. Its own entry (a clone of its house
   kit entry, `see: true`, its doorway a `HOLE` with `vol.opens`) so the room hides this one house and no other of its kind.
 - Its garage is its own entry too (`hides` lists both), so the room can hide it.
 
-## H2. Its own footprint (HOUSE APART; Sir, 2026-12-23)
-- Each room stands **on its own building's footprint**: its walls over the street's walls, so every door inside sits where the street draws
-  it (the walls a wall's width, 30, inside the street's faces; a garage's side walls may stand a hair outside them to keep its big door whole).
-  Measure the footprint through the lab frame (`landmarkLabWorld`) and the street's doors before drawing anything; put the numbers in the
-  room's header comment.
-- **Too small for its furniture**: a footprint inset by its walls is small (the Mensahs' chattel house: 252 x 317, the lane from front to
-  back door alone 104 across). Then it grows **back or sideways into its own lot only** (W31), every wall that carries a door kept on the
-  street's -- the Mensahs' grows 85 west (367.5 x 317), its front, back and east walls the street's. Never toward the street, never over a
-  neighbour's lot, never under the garage, and the doors never move. Say so with the numbers.
-- `displace: true`, `ghosts: []` (it covers nothing but its own building), `hides` its own entry.
-- Cut what does not fit rather than squeeze it: a house keeps its front room and kitchen; beds and a second room only if the floor is there.
-
-## H2-old. Bigger inside: to the block's edge (the rooms not yet rebuilt HOUSE APART)
-- A house's room runs **back into the block and sideways along it**, never toward the street (W31) -- as far as the block's edge: the
-  street furniture's line on the pavement (planters, robots, lamps -- measure it: they stand about 25 in from the kerb) plus a wall's
-  width. **Never onto the pavement**: a room there draws the street's props inside it. The Tweakers' house, on a corner, is 1460 x 1360.
+## H2. Bigger inside -- each room on its own building, never a yard (W31)
+- The house's room keeps its size: it runs back into the block (and sideways along the lot where it must), never toward the street, never onto the
+  pavement; its front wall and front door are the street's (H3, H4). The garage's room the same from its own building: its big door on the street's line.
+- **No yard inside.** A room is the inside of its building; what it covers of the lot and the neighbours is drawn under it, faint (`ghosts`), as W31.
+- **Each door maps to its street door** (H5): one inside may stand far from its street door (the room is bigger) -- out of it he is at the street door.
 - Past the screen is fine: at view 2 the camera fits it (`roomFitK`; `roomCover` stops at 1200 deep) and follows him.
-- `displace: true`; `ghosts` lists every house and garage it covers.
-- Resizing an existing room: move what is in it with the frame -- the `moved(it, oa, ob)` pattern (AOFF/BOFF on its draw, its `a`, `b`,
-  `solids` and a run's `fpLab` shifted), so the numbers stay as drawn. Keep each group against its own wall (the west group with the west
-  wall, the rest with the door's lane, the front room with the front).
+- Resizing an existing room: move what is in it with the frame -- `roomMove(items, region, oa, ob)` (AOFF/BOFF on its draw, its `a`, `b`, `solids`,
+  a run's `fpLab`, its `fx`), so the numbers stay as drawn.
 
 ## H3. The front door is the door kit's (D0, D12, D13)
 - Shop recipe 2: `shopDoor` / `houseDoorway`, each leaf its own piece, from inside a **half door** cut to the front wall's height.
@@ -56,27 +44,25 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
 ## H4. The front wall inside matches the outside (W4)
 - The low front wall in the house's own colours; its windows cut in at their real sill (`winS`), boarded where the outside is boarded.
 
-## H5. The garage is a room of its own (HOUSE APART; Sir, 2026-12-23)
-- The garage is a **walk-in of its own** (`walkinDefine`, its own pocket a block of pocket space from the house's), on its own footprint (H2),
-  its big door at the street's (`door` side 'n', `half` the opening's), a far wall's door from inside (rolled up under its head, the drive
-  beyond) -- or, when the big door faces the near side, `rollDoorHalf` (H7).
-- On the pocket: `houseOf: <the house's room>` (the garage keeps the home's lock: `houseLockedTo` asks the house), `place` its name for the
-  toasts; on the house's pocket `houseApart: { garage: <the garage's room> }`. Its own people (`walkinStaff`, `walkinLife`).
-- **Every door is a real door** (W32): a back or side door on either building is `apartBack: { a, b, half }` on its pocket, in its exterior's
-  lab frame (the street's `rearDoor`, 32 half-width kit), and `houseApartDoors` makes it a door of the room: taken in once he is in the
-  doorway (glass -14), let out over its sill facing out, at the street's door. Where the garage's street entry has no such door (a Street
-  Garage has none), `houseApartExteriors` gives it one on its back face, the house's `rearDoor` -- **an exterior addition: say so**.
-- From the street the doorways stand open, a hole onto the room (W11): `houseApartExteriors` (called once after the HOUSE_WALKINS clones)
-  opens the clones' walls (`vol.opens`), sets the garage's `see` (the big door rolled up) and `rearOpen` (rearDoor lays its frame and the hole,
-  its leaf the room's, swung in).
-- **Out of either into the yard, back in by either**: let out of a home's back door or its garage (`scene._homeYard`), he may go back in by
-  any of its doors while he is within 900 of where he came out; otherwise the home's lock holds (front door shows in, H13; the back doors
-  and the garage's only say "Only by invitation").
-- Residents keep to their own building: their posts inside, none in a yard (the yard is the street's).
-- Attached (S7) is still one room: where the street shows the garage against the house wall to wall, the room's garage shares the house's
-  wall and its side door opens into the house.
-
-## H5-old. The garage is a building of its own (the garage wing; the rooms not yet rebuilt HOUSE APART)
+## H5. The garage is a room of its own; every door maps to its street door (HOUSE APART)
+- The garage is a **walk-in of its own** (`walkinDefine` from its street entry, its own pocket space), at the size it had (Mensah's: 440 x 880, Parker's
+  pan yard and the SUV), centred on the street garage's big door so the big door is on the street's line (seamless by the view). On its pocket
+  `houseOf: <the house's room>` (it keeps the home's lock: `houseLockedTo` asks the house) and `place`; on the house's `houseApart: { garage }`.
+- **Every other door is MAPPED** -- `apart: [{ id, side, at, half, street: { from, a, b, face, half, draw? } }]` on the pocket: the room's door (its
+  side, along its wall at `at`) and the street door it is (in that building's lab frame, the face it is on). `houseApartDoor` makes each a door of the
+  room (`door.remap`, `pocketHandOff`): out of it he is set down outside its street door facing out, in at the street door he is set down inside the
+  room's door facing in, the camera with him under the crossfade. Taken in at the street door (glass 8: it is drawn shut), out over the room's sill.
+- **Side doors where the hall met** (Sir, 2026-12-23: "we need to put in side doors where the garage hall was"): the house's side door and the garage's,
+  where the old hall's two ends were, are real doors -- a half door from inside in a near wall, the leaves of a whole door in a far wall (D13), each
+  leaf its own piece -- mapped to street doors on the facing side walls of the house and the garage, across the yard gap (Sir approved adding both).
+  `houseApartExteriors` opens each street doorway (`vol.opens`, walked into) and draws a new street door shut (`houseApartSideDoor`) on the face it is
+  on -- **only a face the eye sees** (W37): one on a face turned away (Mensah's garage's west face) is there to walk through and not drawn.
+- A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
+- **Out into the yard, back in by any door**: let out of a mapped door or the garage (`scene._homeYard`), he may go back in by any of the home's doors
+  within 900 of where he came out; otherwise the home's lock holds (the front door shows in, H13; the others only say "Only by invitation").
+- Residents keep indoors (their posts and routes inside); none are posted in a yard, none knocked down by his coming and going.
+- **Attached** (S7): where the street shows the garage against the house wall to wall, one room, the side door straight into the garage.
+- (Rooms not yet rebuilt -- the garage wing, as built before:)
 Sir, 2026-11-28: "the garage should be separate with a breeze way connecting them"; "you still have the garage nested in the layout of the
 house"; "can we make both of them bigger with out haveing the house wrapp behind the garage?"
 - The garage on the room's west, the house east of it, **side by side** -- the house never wraps behind the garage.
@@ -105,14 +91,10 @@ house"; "can we make both of them bigger with out haveing the house wrapp behind
   (spec `front`: the lot past the room's front). They are the street's pieces, not the room's (a room's image stops at its walls): queued in
   the world through the room's view, cached, keyed at their far corners (`houseWalkinFrontQueue`, for any pocket with `houseWing`: its wing spec). Outside, the house's own front stands.
 
-## H6. The way between them: the street's yard (HOUSE APART)
-- Apart, there is no way between them inside: he goes out one building's door and in at the other's, across the street's yard. The yard
-  kit's line for the family (`HOUSE_YARD`) keeps that way open (no piece on it; the Mensahs' tank, bins, coconuts and second hibiscus moved
-  off it). Check it by walking it.
-- Joined (`ownGarage`, or masses touching) or attached: as H5's last point -- one room, the side door straight into the garage; no hall
-  across a yard (there is no yard in a room).
-
-## H6-old. The way between them: a hall only where the street shows them joined (the rooms not yet rebuilt HOUSE APART)
+## H6. The way between them: the street's yard
+- Between a house and a garage that are rooms apart there is no way inside: out one's side door, across the street's yard gap, in at the other's.
+  The yard kit's line for the family (`HOUSE_YARD`) keeps that way open; walk it.
+- (Rooms not yet rebuilt -- the hall, as built before:)
 Sir, 2026-12-23 (Mensah's yellow half walls ran from the house to the garage while the street shows a garage on its own): "we need to adjust
 the recipe so that it doesn't hook them all, unless they are from the exterior view". **Joined where the street shows them joined, apart where
 it shows them apart** -- as S7 says for an attached garage.
@@ -160,9 +142,9 @@ it shows them apart** -- as S7 says for an attached garage.
   without one is a page error at boot (`WALKIN_NAMES`).
 
 ## H12. The checks, every time
-- HOUSE APART: a walk in at the front door, out the back door into the yard, across it to the garage, in, out by the big door (an MP4);
-  screenshots inside the house, inside the garage, and outside at each door; every door's spot inside against the street's (print each
-  door's `world()` beside the street's door); `room_people.js` for both rooms; the house pickup mat clear (`housePickSpot`).
+- HOUSE APART: print each room door's `world()` beside the street's door; walk in the front, out a side door into the yard, in at the garage's
+  side door, out its big door (an MP4), and the back door both ways; screenshots inside each room and at each street door (a new one shut, him
+  beside it); `room_people.js` for both rooms; `housePickCheck()` empty.
 - `node tools/review/w37.js '<room>'` exits 0; then the gates: `w37.js --every --gate`, `props_depth.js`, `stale_seg.js --rooms` (0 sites).
 - Headless, inside at view 2 (a whole-room shot at a zoom that fits it): the garage beside the house with the yard open between and behind,
   the hall only where the street shows them joined (else the yard open between the two side doors, a street shot beside it to compare),
