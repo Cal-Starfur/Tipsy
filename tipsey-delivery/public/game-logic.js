@@ -283921,18 +283921,42 @@ function mtBridgeGround(S, g, onScreen, runs){
        flank a solid slope from the bed's edge down to the ground, MT_KIT.moundRun out for each unit it stands (so it widens as it
        rises and runs out to nothing where the ramp meets the land), the flank facing the light paler; drawn far flank first; it
        stops short of the stream (its foot drawn in as far as the dry ground lets it); its end down into the stream's cut under the deck */
-    const land = run.filter(q => !mtWet(q.x, q.y));
-    const foot = q => { const h = (q.z - (q.z0 ?? q.z)); return h*K.moundRun; };        // (how far out its flank's foot lies past the bed's edge)
-    const reach = (q, sd) => { let f = 1; while(f > 0){ const v = sd*(hw + foot(q)*f + 24); if(!mtWet(q.x + q.nx*v, q.y + q.ny*v)) break; f -= 0.2; } return Math.max(0, f); };
-    /* (its foot eased in toward the stream over a few samples, never snapped in at one: Sir, 2026-12-23) */
-    const fOf = new Map(); for(const sd of [1, -1]){ const r = land.map(q => reach(q, sd));
-      land.forEach((q, i) => { let f = 1; for(let j = 0; j < land.length; j++) f = Math.min(f, r[j] + Math.abs(i - j)*K.moundEase); fOf.set(q.ii + ':' + sd, f); }); }
-    const fPt = (q, sd) => { const f = fOf.get(q.ii + ':' + sd) ?? reach(q, sd), z0 = q.z0 ?? q.z; return at(q, sd*(hw + foot(q)*f), q.z + (z0 - q.z)*f); };
-    const sides = [1, -1].sort((u, v) => ((land[0] ? land[0].nx + land[0].ny : 0)*u) - ((land[0] ? land[0].nx + land[0].ny : 0)*v));   // (the far flank, away from the eye, first)
-    for(const sd of sides) for(let i = 0; i < land.length - 1; i++){ const a = land[i], b = land[i + 1];
-      if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;   // (the two banks' stretches are not one; no slope where it is flat)
-      const lit = (a.ny*sd) < 0, gk = mtGrassK(a.x + a.nx*sd*hw*1.5, a.y + a.ny*sd*hw*1.5);   // (the flank tilted north faces the light; grassed where the ground is, round the lake)
-      S.quadOn(g, [at(a, sd*hw, a.z), at(b, sd*hw, b.z), fPt(b, sd), fPt(a, sd)], mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk)); }
+    /* (Sir, 2026-12-23: "the banks still look a bit wonky here" -- the flanks' feet were pulled in round the water in lobes): each bank's
+       earthwork now runs at its full width right up to the stream's bank line (straight, along the stream: the crossing is square)
+       and is cut off there, square; the end the eye sees is a spill slope down the cut into the water under the deck's end */
+    const foot = q => Math.max(0, q.z - (q.z0 ?? q.z))*K.moundRun;                         // (its flank's foot out past the bed's edge)
+    const D = HILL_STREAM.depth, SPILL = HILL_STREAM.bank;
+    const stretches = []; { let cur = null;
+      run.forEach((q, k) => { if(mtWet(q.x, q.y)){ cur = null; return; } if(!cur){ cur = { qs: [], k0: k }; stretches.push(cur); } cur.qs.push(q); cur.k1 = k; }); }
+    const clip = (poly, P, o) => { const out = [], d = v => (v[0] - P.x)*o.x + (v[1] - P.y)*o.y;   // (keep the land side of the bank line)
+      for(let k = 0; k < poly.length; k++){ const a = poly[k], b = poly[(k + 1) % poly.length], da = d(a), db = d(b);
+        if(da <= 0) out.push(a); if((da < 0) !== (db < 0) && da !== db){ const t = da/(da - db); out.push([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, a[2] + (b[2] - a[2])*t]); } }
+      return out; };
+    const scr = poly => poly.map(v => S.W(v[0], v[1], v[2]));
+    const sides = [1, -1].sort((u, v) => ((run[0].nx + run[0].ny)*u) - ((run[0].nx + run[0].ny)*v));   // (the far flank, away from the eye, first)
+    for(const st of stretches){ const qs = st.qs;
+      /* its bank: the end of the stretch that meets the water, found between its last dry sample and the first wet one */
+      const ends = []; if(st.k0 > 0) ends.push([qs[0], run[st.k0 - 1]]); if(st.k1 < run.length - 1) ends.push([qs[qs.length - 1], run[st.k1 + 1]]);
+      const banks = ends.map(([dq, wq]) => { let lo = 0, hi = 1; for(let n = 0; n < 14; n++){ const m = (lo + hi)/2; if(mtWet(dq.x + (wq.x - dq.x)*m, dq.y + (wq.y - dq.y)*m)) hi = m; else lo = m; }
+        const P = { x: dq.x + (wq.x - dq.x)*lo, y: dq.y + (wq.y - dq.y)*lo }, L = Math.hypot(wq.x - dq.x, wq.y - dq.y) || 1;
+        const o = { x: (wq.x - dq.x)/L, y: (wq.y - dq.y)/L }, far = o.x + o.y > 0, back = far ? SPILL : 45;   // (the far bank's slope faces the eye: cut at its lip)
+        return { P: { x: P.x - o.x*back, y: P.y - o.y*back }, Pw: P, far, o, q: dq, z: dq.z, z0: dq.z0 ?? dq.z }; });
+      const cut = poly => banks.reduce((pl, b) => pl.length > 2 ? clip(pl, b.P, b.o) : pl, poly);
+      const W3 = (q, v, z) => [q.x + q.nx*v, q.y + q.ny*v, z];
+      for(const sd of sides) for(let k = 0; k < qs.length - 1; k++){ const a = qs[k], b = qs[k + 1];
+        if(Math.hypot(b.x - a.x, b.y - a.y) > 60 || (foot(a) < 2 && foot(b) < 2)) continue;
+        const pl = cut([W3(a, sd*hw, a.z), W3(b, sd*hw, b.z), W3(b, sd*(hw + foot(b)), b.z0 ?? b.z), W3(a, sd*(hw + foot(a)), a.z0 ?? a.z)]);
+        if(pl.length < 3) continue;
+        const lit = (a.ny*sd) < 0, gk = mtGrassK(a.x + a.nx*sd*hw*1.5, a.y + a.ny*sd*hw*1.5);
+        S.quadOn(g, scr(pl), mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk)); }
+      /* the end the eye sees (it faces south or east): from the earthwork's cut down the stream's own bank slope into the water */
+      for(const B of banks){ if(!B.far) continue;
+        const t = { x: -B.o.y, y: B.o.x }, f = foot(B.q), at2 = (u, fwd, z) => [B.P.x + t.x*u + B.o.x*fwd, B.P.y + t.y*u + B.o.y*fwd, z];
+        const zt = B.z, zg = B.z0, zw = zg - D;
+        const face = [at2(-(hw + f), 0, zg), at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw + f, 0, zg), at2(hw, SPILL, zw), at2(-hw, SPILL, zw)];
+        S.quadOn(g, scr(face), mtLerpCol(HILL_STREAM.slope, K.moundDk, 0.35));
+        S.quadOn(g, scr([at2(-hw, 0, zt), at2(hw, 0, zt), at2(hw, 0, zt - 6), at2(-hw, 0, zt - 6)]), K.moundLt); }   // (the bed's lip)
+    }
     /* (no timber under the deck's ends: Sir, 2026-12-23 "i dont like seeing the wood under it" -- the earthwork and the stream's own bank meet it) */
     const sd = (run[Math.floor(run.length/2)].nx + run[Math.floor(run.length/2)].ny) >= 0 ? 1 : -1;
     for(let i = 0; i < run.length - 1; i++){ const a = run[i], b = run[i + 1];
