@@ -70,6 +70,14 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   `houseApartExteriors` opens each street doorway (`vol.opens`, walked into) and draws a new street door shut (`houseApartSideDoor`) on the face it is
   on -- **only a face the eye sees** (W37): one on a face turned away (Mensah's garage's west face) is there to walk through and not drawn.
 - A door the room needs that the street does not show: report it; add it outside only when Sir agrees. A street door with nothing inside: leave it.
+- **Where the facing walls cannot take the side doors** (2026-12-23, the Wijayas'): their villa's walled garden runs down the lot line 18 off the
+  double garage's east face -- no one can stand there -- so the garage's side door went on its back face, onto the garden behind it where its yard
+  pieces now stand, and the villa's on its west face inside its own garden; reported to Sir. A mapped door's `face` is the WORLD's way out (`e`, `w`,
+  `s`, `n`), whichever row the house is on: a lab's b runs south on a north row and north on a south row, so `houseApartExteriors` opens 90 either side
+  of the face. A back door the street draws on a face turned away (the villa's north face) is mapped and walked through, not drawn, as a side door.
+- A room bigger than its building may keep its pieces where they stood in the old room's frame: draw them there and lay them over whole
+  (`roomMove(items, R, -OX, 0)`; the floor and a far wall's paint under `AOFF`/`BOFF` shifted the same way), as the Bauers' (`WAF_OX`) and the Wijayas'
+  (`NBV_OX`, their garage 360 north) are -- no piece re-numbered by hand.
 - **Out into the yard, back in by any door**: let out of a mapped door or the garage (`scene._homeYard`), he may go back in by any of the home's doors
   within 900 of where he came out; otherwise the home's lock holds (the front door shows in, H13; the others only say "Only by invitation").
 - Residents keep indoors (their posts and routes inside); none are posted in a yard, none knocked down by his coming and going.

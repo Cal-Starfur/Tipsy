@@ -53336,61 +53336,139 @@ walkinStaff(RHH_IN.name, [
 ]);
 walkinLife(RHH_IN.name, { keep: [[1221, 1329, 0, 1449]], looks: [] });
 /* -- slot wih-lanai-row-1-5-2-0 -- */
-/* ==================== THE WIJAYAS' BALI VILLA, WALK-IN (wih-lanai-row-1-5-2-0, by the house recipe; the room: the LIB entry 'Wijaya House Interior') ====================
+/* ==================== THE WIJAYAS' BALI VILLA, WALK-IN (wih-lanai-row-1-5-2-0, by the house recipe; the rooms: the LIB entries 'Wijaya House Interior', 'Wijaya Garage Interior') ====================
    Ubud Bali Villa on Lanai Row's block 1,5 (site 1,5/2: alone in its row, its Street Double Garage just west of it -- the same unit and frame as
    the Brennans' Prairie house on 4,4/2, so laid out as it is), its own entry 'Wijaya House' (HOUSE_WALKINS; its family
    HOUSE_FAMILY's) -- Ari, Shay and Jordan Wijaya at home (householdOf / residentName of its door, 'home 1,5/2 610') and their dog. The first house of
    Lanai Row, kept Balinese: carved teak, an open bale, the family shrine, frangipani and a stone bath.
    Its lab is its unit's frame (landmarkLabWorld's house branch: a along the lot, mirrored, x1.3 to the world, a east; b out to the street): the
    villa a 120..560 x b -440..-170, its door a 340 on b -170, its bale a 596..764 x b -284..-116, its garage lab a -293.1..-13.1 x b -300..-70 (WEST
-   of it). Its way in: the front door, standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open all
-   hours, a home (late).
-   BIGGER INSIDE THAN OUT (W31, H2): to the block's edge, 60 in from its lot lines on the east, the north and the west, never onto the pavement:
-   lab a -418..763 x b -1228..-193 -- 1535 x 1345 in the world, over the yard, the double garage and the north row's Bridgetown Chattel House and
-   Sandpiper A-Frame and their garages (ghosted). The garage wing the kit's (H5-H8), the garage on the west as the street's stands, SIDE BY SIDE with
-   the house: across the front the garage a 0..510 (its east wall's outer face) and the house's floor a 630..1535 -- they do not overlap; the yard
-   open between them and behind the garage, the hall of half walls across it, nothing of the house past the garage's back wall.
-   Room frame (a east, b south):
-     a 0..480, b 360..1345   THE GARAGE, Jordan's kite shop: their hatchback nose in, a great bebean fish kite on its trestles, a bamboo rack, the
-                             line reel on its stand, bolts of cloth
-     a 0..600, b 0..330      THE YARD behind it, and a 510..600 down beside it: dirt and dead grass, the family shrine on its stepped plinth, a
-                             frangipani, the stone bath under its carved spout, stepping stones
-     a 510..600, b 720..840  THE HALL of half walls, the garage's side door to the house's
-     a 630..1535             THE VILLA: b 0..390 the kitchen (a 640..930: a teak run under black stone, the fridge, the rice steamer, the stone
-                             mortar) and a low dining table on mats; Ari's gamelan (a 1060..1520: two gangsa on carved red-and-gold frames, the
-                             gong in its stand, a kendang); b 404..800 Shay's batik corner (the cloth on its frame, the wax pot, dye vats) and bed,
-                             the main bedroom (a carved teak bed under a mosquito net, the lemari); b 814..1345 the living room (a rattan settee
-                             and chairs round a carved table, a Garuda, a lotus jar) and the open bale in the front east corner (cushions, offerings)
-   the door's lane (a 932..1040) clear from the door to the back wall */
-const NBV_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 170*1.3 + 30 };   // (front: the lot on past the room's front to the pavement, the villa's lab b -170 to 0 and the wall)
-const NBV_IN = { name: 'Wijaya House Interior', x0: 3420000, y0: 400000, A0: -418, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 340, H: 250, LH: 84,
-  dog: 3335347614 };   // (LH: the front wall cut at 84, over the carved teak panels of the villa's front; dog: the household's own, householdOf)
+   of it), the villa's walled garden round it (its stone wall down the lot's west line, 18 off the garage's east face). Its way in: the front door,
+   standing open (a hole onto the room: W11), taken in once he is in the doorway (glass < 0: W32); open all hours, a home (late).
+   HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"; Mensah House the exemplar): the villa and its
+   double garage are two rooms, each the size it had in the one room before (W31) -- no yard, no hall (the yard is the street's: its shrine, frangipani,
+   stone bath and stepping stones moved out first, behind the garage, HOUSE_YARD's 'Wijaya House'). Every door is its street door (H5, houseApartDoor):
+     THE VILLA ('Wijaya House Interior', NBV_IN): 905 x 1345 (the old room's a 630..1535, NBV_OX), lab a 66.6..763 x b -1228..-193 -- the street's
+       villa is 440 x 270 lab (572 x 351); it runs back into the block over the north row (ghosted), never toward the street. The front door in its
+       near south wall, on the street's; the side door in its west wall at b 684..796, where the hall met it -- the villa's west face (a 120, b -250),
+       inside its walled garden, a face the camera never sees: walked through, not drawn; the back door in its north wall at a 355.4, the door's lane's
+       end -- the street's rearDoor on the villa's north face (a 340, b -440), not seen either. Its lane (a 302..410) clear front to back.
+     THE GARAGE ('Wijaya Garage Interior', NBG_IN): 480 x 985, Jordan's kite shop -- the Street Double Garage is 280 x 230 lab; the room centred on its
+       two bays (a 28..272, their middle a 150), its big doors in its near south wall (half doors from inside: rollDoorHalf); its side door in its north
+       wall at a 357, mapped to the street garage's back face (a 240, b -300) onto the garden behind it, the shrine's stepping stones -- not its east
+       face, where the garden wall stands 18 off it: no way through there */
+/* THE WIJAYAS' YARD, ON THE STREET (HOUSE APART, house recipe H1's order: Sir, 2026-12-23, "the step is to convert the art to the exterior yard first
+   then to do away with the interior yard"): every piece their room's yard had, moved out to the street yard kit -- the house yard kit's kinds
+   (HOUSE_YARD_KIND takes these, HOUSE_YARD's 'Wijaya House' line places them, behind the double garage: the villa's own lot is its walled garden),
+   each drawn here once as the room drew it, in the room's numbers laid about the piece's own middle (O: that middle in the room's old frame): the
+   family shrine on its stepped stone plinth (its gate to the eye), the frangipani, the stone bath under its carved spout. W37: back to front, only
+   the faces the eye sees */
+function nbvYardPiece(Y, k, a, b){
+  const O = { shrine: [425, 60], frangipani: [110, 140], stonebath: [265, 206] }[k]; if(!O) return;
+  const dx = a - O[0], dy = b - O[1], Q = Y.P;
+  const P = (x, y, z) => Q(x + dx, y + dy, z);
+  const T = (a0, a1, b0, b1, z, c) => Y.T(a0 + dx, a1 + dx, b0 + dy, b1 + dy, z, c);
+  const F = (a0, a1, z0, z1, f, s, lw, bb) => Y.F(a0 + dx, a1 + dx, z0, z1, f, s, lw, bb + dy);
+  const S = (aa, b0, b1, z0, z1, f, s, lw) => Y.S(aa + dx, b0 + dy, b1 + dy, z0, z1, f, s, lw);
+  const box = (a0, a1, b0, b1, z0, z1, t, s, e) => Y.box(a0 + dx, a1 + dx, b0 + dy, b1 + dy, z0, z1, t, s, e);
+  const cyl = (x, y, z0, z1, r, s, t) => Y.cyl(x + dx, y + dy, z0, z1, r, s, t);
+  const ball = (x, y, z, r, c) => Y.ball(x + dx, y + dy, z, r, c);
+  const tube = (a0, b0, z0, a1, b1, z1, r, c) => Y.tube(a0 + dx, b0 + dy, z0, a1 + dx, b1 + dy, z1, r, c);
+  const plateCircle = (x, y, z, r, f, s, lw) => Y.plateCircle(x + dx, y + dy, z, r, f, s, lw);
+  const poly = Y.poly;
+  const dotS = (x, y, z, r, f, s, lw) => { const q = []; for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2; q.push(P(x + r*Math.cos(t), y, z + r*Math.sin(t))); } poly(q, f, s || null, s ? (lw || 0.8) : 0); };   // (a disc on a south face)
+  const tk = '#a06a3e', tkL = '#b27a4a', tkD = '#7e5230', gold = '#d4b060', red = '#9a2a1e';
+  const stone = '#9c968a', stoneL = '#aca69a', stoneD = '#7e786c', paras = '#c8c0aa', parasD = '#a8a08a';
+  const canang = (a, b, z) => { T(a - 5, a + 5, b - 5, b + 5, z, '#9ab05a'); F(a - 5, a + 5, z - 2, z, '#7a9040', null, 0, b + 5); S(a + 5, b - 5, b + 5, z - 2, z, '#6a8030');
+    for(const [da, db, col] of [[-2, -2, '#f2f0e8'], [2, -2, '#e8402a'], [-2, 2, '#f0c030'], [2, 2, '#c04aa0']]) ball(a + da, b + db, z + 1.6, 1.8, col);
+    tube(a, b, z + 1, a + 1, b, z + 12, 0.4, '#8a5a3a'); ball(a + 1, b, z + 12.4, 0.7, '#e8602a'); };
+  if(k === 'shrine'){   // (its stepped plinth, the carved shrine house in its poleng cloth, its black roof, the offerings, a pennant)
+        for(const [ins, z0, z1] of [[0, 0, 22], [8, 22, 40], [16, 40, 56]]) box(370 + ins, 480 - ins, 20 + ins*0.6, 100 - ins*0.6, z0, z1, paras, stone, stoneD);
+        for(let a = 376; a < 474; a += 14) F(a, a + 8, 4, 18, parasD, null, 0, 100.2);
+        box(406, 444, 46, 80, 56, 110, tkL, tk, tkD); F(410, 440, 60, 100, red, null, 0, 80.2);
+        F(406, 444, 56, 72, '#f4f2ec', null, 0, 80.4); for(let a = 406; a < 444; a += 6) for(let z = 56; z < 72; z += 6) if(((a - 406)/6 + (z - 56)/6) % 2 < 1) F(a, a + 6, z, z + 6, '#1a1a1a', null, 0, 80.5);
+        F(406, 444, 72, 76, gold, null, 0, 80.6);
+        box(400, 450, 40, 86, 110, 116, tkL, tk, tkD);
+        { const ap = P(425, 63, 168); poly([P(396, 90, 116), P(454, 90, 116), ap], '#2a2624', '#1a1614', 0.8); poly([P(454, 90, 116), P(454, 36, 116), ap], '#1e1a18', '#141210', 0.8);
+          for(let k = 1; k < 6; k++){ const f = k/6; tube(396 + 29*f, 90 - 27*f, 116 + 52*f, 454 - 29*f, 90 - 27*f, 116 + 52*f, 0.4, '#3a3634'); } }
+        cyl(425, 63, 168, 176, 2, gold); ball(425, 63, 178, 3, gold);
+        canang(390, 96, 22.5); canang(456, 96, 22.5); canang(418, 84, 56.5); canang(434, 84, 56.5);
+        tube(374, 96, 0, 374, 96, 150, 1, '#8a6a42'); poly([P(374, 96, 150), P(380, 96, 146), P(386, 96, 120), P(380, 96, 104), P(374, 96, 110)], '#f0e8c8', '#c8b890', 0.5);
+    return; }
+  if(k === 'frangipani'){   // (its pale trunk and limbs, the leaf clumps and their flowers, flowers fallen on the ground)
+        tube(110, 140, 0, 98, 136, 100, 5, '#8a7a68'); tube(110, 140, 70, 132, 132, 124, 4, '#8a7a68'); tube(104, 138, 90, 88, 150, 132, 3, '#8a7a68');
+        for(const [x, b, z, r] of [[96, 136, 112, 26], [134, 130, 132, 22], [88, 150, 140, 18], [114, 140, 150, 20]]){ ball(x, b, z, r, '#5f8f4a');
+          for(let k = 0; k < 5; k++){ const t = k*1.3; ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55, 3, '#f7f2e4'); ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55 + 1, 1.2, '#f0c040'); } }
+        for(const [a, b] of [[150, 178], [172, 166], [80, 190]]){ plateCircle(a, b, 0.9, 3, '#f7f2e4', null, 0); plateCircle(a, b, 1, 1.2, '#f0c040', null, 0); }
+    return; }
+  if(k === 'stonebath'){   // (the carved back and its spout, the stone basin, the water, frangipani floating, the two steps)
+        box(244, 290, 150, 164, 0, 96, stoneL, stone, stoneD); F(250, 284, 60, 90, stoneD, null, 0, 164.2);
+        dotS(267, 164.4, 76, 10, stoneL, stoneD, 0.8); dotS(267, 164.6, 74, 3, '#3a3632', null, 0);
+        tube(267, 164, 72, 267, 178, 70, 2.6, stoneD);
+        box(200, 330, 170, 262, 0, 30, paras, stone, stoneD); for(let a = 206; a < 326; a += 20) F(a, a + 12, 6, 24, parasD, null, 0, 262.2);
+        T(208, 322, 178, 254, 30.1, '#4a7a8a'); T(214, 316, 184, 248, 30.2, '#5a8a9a');
+        for(const [a, b, r] of [[230, 230, 4], [296, 200, 3.4], [250, 196, 3]]){ plateCircle(a, b, 30.3, r, '#f7f2e4', null, 0); plateCircle(a, b, 30.4, r*0.4, '#f0c040', null, 0); }
+        tube(267, 178, 70, 267, 182, 31, 1.4, 'rgba(200,230,240,.6)'); plateCircle(267, 184, 30.4, 6, 'rgba(230,246,250,.5)', null, 0);
+        for(const a of [338, 352]) box(a - 6, a + 6, 236, 248, 0, 10 + (a - 338), paras, stone, stoneD);
+  }
+}
+const NBV_YARD_KIND = {
+  shrine: { h: 180, solid: [[-55, 55, -40, 40]], parts: [{ key: [0, 0], draw: Y => nbvYardPiece(Y, 'shrine', 0, 0) }] },
+  frangipani: { h: 170, solid: [[0, 0, 12]], parts: [{ key: [0, 0], draw: Y => nbvYardPiece(Y, 'frangipani', 0, 0) }] },
+  stonebath: { h: 96, solid: [[-65, 65, -56, 56]], foot: [[-65, 93, -56, 56]], parts: [{ key: [0, 0], draw: Y => nbvYardPiece(Y, 'stonebath', 0, 0) }] }
+};
+const NBV_WING = { GA1: 480, GB0: 360, GW: 30, GDR: [720, 840], HA0: 600, westTall: 360, front: 170*1.3 + 30 };   // (the old room's frame: the villa's pieces stand in it, moved 630 west -- NBV_OX)
+const NBV_OX = 630;
+const NBV_IN = { name: 'Wijaya House Interior', x0: 3420000, y0: 400000, A0: -418 + NBV_OX/1.3, A1: 763, B0: -1228, B1: -170 - 30/1.3, DOOR: 340, H: 250, LH: 84,
+  W: 905, D: 1345, SIDE: [684, 796], SZ: 184, BACK: 340, BACKAT: (340 + 418)*1.3 - NBV_OX, dog: 3335347614 };   // (LH: the front wall cut at 84, over the carved teak panels of the villa's front; SIDE: clear of the half wall at 800; dog: the household's own, householdOf)
 const NBV_PLAN = walkinDefine({ name: NBV_IN.name, from: 'Wijaya House', x0: NBV_IN.x0, y0: NBV_IN.y0,
   lab: [NBV_IN.A0, NBV_IN.A1, NBV_IN.B0, NBV_IN.B1],
-  body: [[120, 560, -440, -170], [-293.1, -13.1, -300, -70]],                 // (the villa, and its garage: one clip each from the street)
+  body: [[120, 560, -440, -170]],                                               // (the villa: its clip from the street)
   door: { a: NBV_IN.DOOR, b: -170, half: 46 }, H: NBV_IN.H, LH: NBV_IN.LH, out: 60, glass: -14, late: () => true,
   openings: [{ lab: [[NBV_IN.DOOR - 35.4, -170], [NBV_IN.DOOR + 35.4, -170]], z: [0, 94] }] });
-/* (it hides the villa and its garage; it displaces what it covers -- the north row's Bridgetown Chattel House and Sandpiper A-Frame and their
-   garages, by their own names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Ari sees him out, W34) */
-Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Wijaya House', 'Wijaya Garage'], displace: true, ...houseWingDim(NBV_WING), houseWing: NBV_WING,
+/* (it hides the villa; it displaces what it covers -- the north row's Bridgetown Chattel House and Sandpiper A-Frame and their garages, by their own
+   names or the walk-in entries the table makes of them (ghostListed) -- W31; one knock-down and Ari sees him out, W34) */
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Wijaya House'], displace: true,
   ghosts: ['Bridgetown Chattel House', 'Sandpiper A-Frame', 'Street Garage']
     .concat(...HOUSE_WALKINS.filter(w => w.site === '1,5/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),
-  ban: true, banBy: ['ari', 'shay', 'jordan'], banSay: { who: 'Ari', say: "Mind the offerings! Out you go." } });
-/* ITS PEOPLE: the Wijayas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Ari at the gamelan and the stove
-   (life 'patrol': the rounds of them); Shay at the batik frame, the wax pot and the settee; Jordan at the kite in the garage and the shrine */
+  houseApart: { garage: 'Wijaya Garage Interior' },
+  apart: [{ id: 'side', side: 'w', at: (NBV_IN.SIDE[0] + NBV_IN.SIDE[1])/2, half: 56, street: { from: 'Wijaya House', a: 120, b: -250, face: 'w', half: 32*1.3 } },
+          { id: 'back', side: 'n', at: NBV_IN.BACKAT, half: 41.6, street: { from: 'Wijaya House', a: NBV_IN.BACK, b: -440, face: 'n', half: 32*1.3 } }],
+  ban: true, banBy: ['ari', 'shay'], banSay: { who: 'Ari', say: "Mind the offerings! Out you go." } });
+/* THE WIJAYAS' GARAGE, A ROOM OF ITS OWN (HOUSE APART): Jordan's kite shop at the size it had in the villa's room (480 x 985, its old a 0..480 x
+   b 360..1345), centred on the Street Double Garage's two bays (lab a 28..272, middle a 150: x 4268.5) and run back into the block (W31); its big
+   doors the street's (rolled up there; from inside two half doors), its side door in its north wall mapped to the street garage's back face. It keeps
+   the home's lock (houseOf) */
+const NBG_IN = { name: 'Wijaya Garage Interior', x0: 3434000, y0: 400000, A0: 150 - 240/1.3, A1: 150 + 240/1.3, B0: -70 - 30/1.3 - 985/1.3, B1: -70 - 30/1.3,
+  DOOR: 150, H: 220, LH: 84, SZ: 176, SIDE: 357, W: 480, D: 985 };
+const NBG_PLAN = walkinDefine({ name: NBG_IN.name, from: 'Wijaya Garage', x0: NBG_IN.x0, y0: NBG_IN.y0,
+  lab: [NBG_IN.A0, NBG_IN.A1, NBG_IN.B0, NBG_IN.B1],
+  body: [[10, 290, -300, -70]],
+  door: { a: NBG_IN.DOOR, b: -70, half: 122*1.3 }, H: NBG_IN.H, LH: NBG_IN.LH, out: 60, glass: -14, late: () => true,
+  openings: [{ lab: [[28, -70], [272, -70]], z: [0, 84] }] });
+Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Wijaya Garage'], displace: true, houseOf: NBV_IN.name, place: "The Wijayas' garage",
+  ghosts: ['Wijaya House', 'Bridgetown Chattel House'].concat(...HOUSE_WALKINS.filter(w => w.site === '1,5/0').map(w => [w.name].concat(w.garage ? [w.garage] : []))),   // (the villa, whose roof stands over it on the screen; the north row's backs)
+  apart: [{ id: 'side', side: 'n', at: NBG_IN.SIDE, half: 60, street: { from: 'Wijaya Garage', a: 240, b: -300, face: 'n', half: 32*1.3 } }],
+  ban: true, banBy: ['jordan'], banSay: { who: 'Jordan', say: "Mind the kite! Out you go." } });
+/* ITS PEOPLE: the Wijayas at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them) -- indoors, none in the yard: Ari at the
+   gamelan and the stove (life 'patrol': the rounds of them); Shay at the batik frame, the wax pot and the settee; Jordan in the garage room at the
+   kite, the bench and the reel */
 const NBV_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(NBV_IN.name, [
   { id: 'ari', name: 'Ari', role: 'resident (playing the gamelan, cooking)', seed: 3193133430, keys: true, lookFn: NBV_LOOK(3193133430),
-    posts: [[1180, 150, -Math.PI/2, 7000, true], [820, 96, -Math.PI/2, 6000, true], [1420, 160, -Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[1180, 150, -Math.PI/2, 6000], [820, 96, -Math.PI/2, 5000], [1420, 160, -Math.PI/2, 4500]] },
+    posts: [[550, 150, -Math.PI/2, 7000, true], [190, 96, -Math.PI/2, 6000, true], [790, 160, -Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[550, 150, -Math.PI/2, 6000], [190, 96, -Math.PI/2, 5000], [790, 160, -Math.PI/2, 4500]] },
   { id: 'shay', name: 'Shay', role: 'resident (waxing batik)', seed: 197594814, lookFn: NBV_LOOK(197594814),
-    posts: [[780, 556, -Math.PI/2, 7000, true], [700, 620, Math.PI, 5000, true], [880, 1080, Math.PI/2, 6000, true]],
-    life: 'patrol', route: [[780, 556, -Math.PI/2, 6000], [700, 620, Math.PI, 4500], [880, 1080, Math.PI/2, 5000]] },
-  { id: 'jordan', name: 'Jordan', role: 'resident (building a kite in the garage)', seed: 3366495186, lookFn: NBV_LOOK(3366495186),
-    posts: [[270, 660, Math.PI, 7000, true], [140, 450, -Math.PI/2, 5000, true], [425, 135, -Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[270, 660, Math.PI, 6000], [140, 450, -Math.PI/2, 4500], [425, 135, -Math.PI/2, 4500]] },
+    posts: [[150, 556, -Math.PI/2, 7000, true], [70, 620, Math.PI, 5000, true], [250, 1080, Math.PI/2, 6000, true]],
+    life: 'patrol', route: [[150, 556, -Math.PI/2, 6000], [70, 620, Math.PI, 4500], [250, 1080, Math.PI/2, 5000]] },
 ]);
-walkinLife(NBV_IN.name, { keep: [[932, 1040, 0, 1345]], looks: [] });
+walkinStaff(NBG_IN.name, [
+  { id: 'jordan', name: 'Jordan', role: 'resident (building a kite in the garage)', seed: 3366495186, lookFn: NBV_LOOK(3366495186),
+    posts: [[270, 300, Math.PI, 7000, true], [140, 90, -Math.PI/2, 5000, true], [150, 790, Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[270, 300, Math.PI, 6000], [140, 90, -Math.PI/2, 4500], [150, 790, Math.PI/2, 4500]] },
+]);
+walkinLife(NBV_IN.name, { keep: [[302, 410, 0, 1345], [0, 302, 684, 796], [302, 410, 0, 100]], looks: [] });
+walkinLife(NBG_IN.name, { keep: [[200, 340, 700, 985], [315, 399, 0, 100]], looks: [] });
 /* -- slot wih-lanai-row-1-5-0-0 -- */
 /* ==================== THE MENSAHS' CHATTEL HOUSE, WALK-IN (wih-lanai-row-1-5-0-0, by the house recipe; the room: the LIB entry 'Mensah House Interior') ====================
    Bridgetown Chattel House on Lanai Row's block 1,5, the NORTH row (site 1,5/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -78730,8 +78808,9 @@ function houseApartExteriors(){
   for(const pk of POCKETS){ if(!pk.apart && !pk.houseOf) continue;
     for(const o of pk.apart || []){ const st = o.street, e = SHOPS.find(q => q.name === st.from); if(!e) continue;
       const k = 'apart:' + st.a + ',' + st.b; if((e._apart || (e._apart = new Set())).has(k)) continue; e._apart.add(k);
-      const r = st.face === 'e' ? volRect(st.a - 90, st.a + 4, st.b - 36, st.b + 36) : st.face === 'w' ? volRect(st.a - 4, st.a + 90, st.b - 36, st.b + 36)
-        : st.face === 's' ? volRect(st.a - 36, st.a + 36, st.b - 4, st.b + 90) : volRect(st.a - 36, st.a + 36, st.b - 90, st.b + 4);
+      /* (the doorway's way through, 90 each side of the face: face is the world's way out, and a lab's b runs north on a south row, south on a
+         north row -- the Wijayas' back door on their villa's north face, 2026-12-23 -- so it is not told which side the mass is on) */
+      const r = st.face === 'e' || st.face === 'w' ? volRect(st.a - 90, st.a + 90, st.b - 36, st.b + 36) : volRect(st.a - 36, st.a + 36, st.b - 90, st.b + 90);
       e.vol = Object.assign({}, e.vol, { opens: (e.vol.opens || []).concat([{ name: o.id + ' doorway', poly: r, walk: true }]) });
       if(st.draw && st.face === 'e'){ const sd = st.draw, wrap = fn => fn && function(...x){ const v = fn.apply(this, x); houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim); return v; };
         if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); } }
@@ -115553,30 +115632,35 @@ function houseCanopy(fn){
 },
 /* -- lib slot wih-lanai-row-1-5-2-0 -- */
 {
-  /* ==================== INSIDE THE WIJAYAS' BALI VILLA (NBV_IN, NBV_PLAN, NBV_WING: the walk-in kit, the house recipe; wih-lanai-row-1-5-2-0) ====================
-     Ubud Bali Villa, Lanai Row 1,5: the Wijayas' home, bigger inside than out (W31) -- 1535 x 1345 to the block's edge. The garage wing the kit's
-     (H5-H8), SIDE BY SIDE: the double garage a 0..480 x b 360..1345 on the west, Jordan's kite shop (their hatchback nose in, a great bebean fish
-     kite on two trestles, a bench of split bamboo, a rack of bamboo poles, the line reel on its stand); the yard of dirt and dead grass behind it
-     and down beside it (the family shrine on its stepped stone plinth, a frangipani, the stone bath under its carved spout, stepping stones); the
-     hall of half walls across it; the villa a 630..1535 kept Balinese: pale stone tiles, lime plaster over a red brick dado under a carved stone
-     frieze, teak beams; a teak kitchen run under black stone, a rice steamer, a stone mortar; a low dining table on pandan mats with cushions round
-     it; Ari's gamelan (two gangsa on carved red-and-gold frames, a gong in its stand, a kendang); Shay's batik (the cloth on its frame, the wax pot
-     on its little stove, indigo and soga vats) and bed; a carved teak bed under a mosquito net; a rattan settee and chairs round a carved table, a
-     Garuda, a lotus jar; the open bale in the front east corner with its cushions and the day's offerings. W37 in every piece: back to front,
-     only the faces the eye sees. */
+  /* ==================== INSIDE THE WIJAYAS' BALI VILLA (NBV_IN, NBV_PLAN, NBV_WING, NBV_OX: the walk-in kit, the house recipe; wih-lanai-row-1-5-2-0) ====================
+     HOUSE APART (Sir, 2026-12-23: "if you go out of either the house or the garage you are back outside"; "i didnt want you to shrink the house or the
+     garage interior"; Mensah House the exemplar): the villa alone at the size it had, 905 x 1345 -- no yard, no hall, no garage in it (the garage is a
+     room of its own, 'Wijaya Garage Interior'; the yard is the street's, its pieces moved out first to the street yard kit: HOUSE_YARD's 'Wijaya House').
+     Its pieces stand where they stood in the old room's frame (a 630..1535 there: NBV_OX), drawn in it and moved 630 west whole (roomMove; its floor and
+     north wall under AOFF). Three doors, each its street door (house recipe H5): the front (the street's, on its line), the side door in its west
+     wall where the hall met it (b 684..796, clear of the half wall at 800; a far wall's door, its two carved teak leaves swung in, solid) and the back
+     door in its north wall at the door's lane's end (a 355.4: the street's rearDoor on the villa's north face; the same, whole). The west wall stands
+     full height now: lime plaster over the red brick dado, the carved frieze, the teak beam, as the north's.
+     (as built before, kept:) the villa kept Balinese: pale stone tiles, lime plaster over a red brick dado under a carved stone frieze, teak beams; a
+     teak kitchen run under black stone, a rice steamer, a stone mortar; a low dining table on pandan mats with cushions round it; Ari's gamelan (two
+     gangsa on carved red-and-gold frames, a gong in its stand, a kendang); Shay's batik (the cloth on its frame, the wax pot on its little stove,
+     indigo and soga vats) and bed; a carved teak bed under a mosquito net; a rattan settee and chairs round a carved table, a Garuda, a lotus jar;
+     the open bale in the front east corner with its cushions and the day's offerings. W37 in every piece: back to front, only the faces the eye
+     sees. */
   name:'Wijaya House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
-  ww: 1535, dd: 1345,
-  head:'Inside the Wijayas\' Bali villa: a gamelan, a batik frame, an open bale with offerings; a kite shop in the garage, a family shrine and a stone bath in the yard',
-  tags:['interior','pocket','house','balinese','bali','teak','gamelan','gong','batik','bale','shrine','offerings','frangipani','stone bath','kite','mosquito net','garage'],
-  desc:'The Wijayas\' Ubud Bali Villa on Lanai Row\'s 1,5: pale sandstone tiles, lime plaster over a red brick dado under a carved stone frieze, teak beams; a kitchen of carved teak cupboards under a black stone top, a two-ring burner with a rice steamer\'s woven cone on its pot, a stone mortar and pestle with chillies, a rice cooker, a steel fridge, a shelf of spice jars; a low teak dining table on pandan mats, cushions round it, a bowl of rice and a plate of fruit; Ari\'s gamelan: two gangsa on carved red-and-gold frames, their bronze keys in a row, a great bronze gong hung in its carved stand, a kendang drum on its side, mallets on a rack; Shay\'s batik: a cloth half waxed on its gawangan frame, the wax pot on a little clay stove, a tjanting by it, vats of indigo and soga brown, finished cloths hung on the wall; Shay\'s bed under an ikat throw; a carved teak bed under a white mosquito net, a carved chest at its foot, a chest of drawers with a little carved Ganesha; a rattan settee and two rattan chairs round a carved teak table, a Garuda carved in wood on its plinth, a glazed jar of lotus; the open bale in the front east corner, four carved posts and a beam ring over a raised platform of cushions, a low table, the day\'s canang offerings and incense; the dog on its mat -- and across the yard (the family shrine on a stepped stone plinth under its black thatch, wrapped in a checked poleng cloth, offerings on its ledge; a frangipani in flower; the stone bath under a carved spout, stepping stones through the dirt) the double garage, Jordan\'s kite shop: their hatchback nose in, a great bebean fish kite on two trestles, a bench of split bamboo, string and glue, a rack of bamboo poles, the line reel on its stand, bolts of cloth and a kite tail on the block wall.',
+  ww: 905, dd: 1345,
+  head:'Inside the Wijayas\' Bali villa: a gamelan, a batik frame, an open bale with offerings; a side door to the garden, a back door',
+  tags:['interior','pocket','house','balinese','bali','teak','gamelan','gong','batik','bale','offerings','mosquito net'],
+  desc:'The Wijayas\' Ubud Bali Villa on Lanai Row\'s 1,5: pale sandstone tiles, lime plaster over a red brick dado under a carved stone frieze, teak beams; a kitchen of carved teak cupboards under a black stone top, a two-ring burner with a rice steamer\'s woven cone on its pot, a stone mortar and pestle with chillies, a rice cooker, a steel fridge, a shelf of spice jars; a low teak dining table on pandan mats, cushions round it, a bowl of rice and a plate of fruit; Ari\'s gamelan: two gangsa on carved red-and-gold frames, their bronze keys in a row, a great bronze gong hung in its carved stand, a kendang drum on its side, mallets on a rack; Shay\'s batik: a cloth half waxed on its gawangan frame, the wax pot on a little clay stove, a tjanting by it, vats of indigo and soga brown, finished cloths hung on the wall; Shay\'s bed under an ikat throw; a carved teak bed under a white mosquito net, a carved chest at its foot, a chest of drawers with a little carved Ganesha; a rattan settee and two rattan chairs round a carved teak table, a Garuda carved in wood on its plinth, a glazed jar of lotus; the open bale in the front east corner, four carved posts and a beam ring over a raised platform of cushions, a low table, the day\'s canang offerings and incense; the dog on its mat; a side door in the west wall, a back door at the end of the lane.',
   draw(p){
     const pl = (typeof NBV_PLAN !== 'undefined' && NBV_PLAN) || null;
     if(pl) pl.view();
-    const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1345, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = NBV_IN.LH;
-    const door = (pl && pl.door) || { side: 's', at: 985, half: 46 };
-    const DA0 = door.at - door.half, DA1 = door.at + door.half;
-    const { GA1, GB0, GW, GDR, HA0 } = NBV_WING;
-    const HW = HA0 + GW;                                                                    // (the villa's floor from its west wall's inner face)
+    /* (the pieces in the old room's frame, a 630 on: W the old frame's width, NW the room's own; the door's DA0 / DA1 in the old frame too) */
+    const OX = NBV_OX, NW = pl && pl.W > 1 ? pl.W : NBV_IN.W, W = NW + OX, D = pl && pl.D > 1 ? pl.D : NBV_IN.D, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = NBV_IN.LH;
+    const door = (pl && pl.door) || { side: 's', at: 355.4, half: 46 };
+    const DA0 = door.at + OX - door.half, DA1 = door.at + OX + door.half;
+    const HW = NBV_WING.HA0 + NBV_WING.GW, SD = NBV_IN.SIDE, SZ = NBV_IN.SZ, KD0 = NBV_IN.BACKAT - 41.6, KD1 = NBV_IN.BACKAT + 41.6;   // (HW: the villa's floor from the old west wall's inner face, now a 0)
+    const inOld = f => { const a0 = AOFF; AOFF = a0 - OX; try { f(); } finally { AOFF = a0; } };   // (drawn in the old frame, laid 630 west)
     /* (the villa's own livery as its row deals it, its second: teak, a dark roof, grey stone, gold) */
     const tk = '#a06a3e', tkL = '#b27a4a', tkD = '#7e5230', tkDD = '#5e3c22', gold = '#d4b060', goldD = '#a8883e', leaf = '#4a2e1a';
     const stone = '#9c968a', stoneL = '#aca69a', stoneD = '#7e786c', paras = '#c8c0aa', parasD = '#a8a08a', brick = '#a0503a', brickD = '#7e3a28';
@@ -115597,19 +115681,14 @@ function houseCanopy(fn){
       for(const [da, db, col] of [[-2, -2, '#f2f0e8'], [2, -2, '#e8402a'], [-2, 2, '#f0c030'], [2, 2, '#c04aa0']]) ball(a + da, b + db, z + 1.6, 1.8, col);
       tube(a, b, z + 1, a + 1, b, z + 12, 0.4, '#8a5a3a'); ball(a + 1, b, z + 12.4, 0.7, '#e8602a'); };
     const cushion = (a0, a1, b0, b1, z, h, col) => box(a0, a1, b0, b1, z, z + h, shade(col, 1.08), col, shade(col, .8));
-
-    /* ---- THE FLOOR: the villa's pale sandstone tiles in a staggered course (their joints along a, ends staggered); the garage's concrete, the
-       yard's dirt and dead grass, the hall's floor (the kit) ---- */
-    T(0, W, 0, D, 0, tile);
-    for(let b = 60, k = 0; b < D; b += 60, k++){ T(HW, W, b, b + 0.8, 0.2, tileD); for(let a = HW + (k % 2 ? 45 : 0); a < W; a += 90) T(a, a + 0.8, b - 60, b, 0.25, tileD); }
+    /* ---- THE FLOOR: the villa's pale sandstone tiles in a staggered course (their joints along a, ends staggered); the threshold and its apron; the
+       side and back doors' sills; the mats ---- */
     const low = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, tkL, tk, tkD); box(a0, a1, b0, b1, LH - 8, LH, gold, goldD, shade(goldD, .85)); };
-    const WG = Object.assign({ W, D, H, LH, low, solid, wallN: lime, door: '#d8ccb0', block: '#c4beb0', yard: '#9a8a62', hall: tile, ftop: '#e8dcc4', concrete: '#a39e94',
-      grass: [[30, 120, 260, 320], [440, 500, 220, 300], [GA1 + GW + 6, HA0 - 6, 420, 540], [GA1 + GW + 6, HA0 - 6, 980, 1120], [200, 290, 30, 70]] }, NBV_WING);
-    WG.linked = houseWingLinked('Wijaya House Interior'); houseWingFloor(WG);
-    for(const b of [640, 900, 1160]) T(0, GA1, b, b + 0.8, 0.7, '#8c877c');
+    inOld(() => {
+    T(HW, W, 0, D, 0, tile);
+    for(let b = 60, k = 0; b < D; b += 60, k++){ T(HW, W, b, b + 0.8, 0.2, tileD); for(let a = HW + (k % 2 ? 45 : 0); a < W; a += 90) T(a, a + 0.8, b - 60, b, 0.25, tileD); }
     T(DA0, DA1, D, D + AP, 0.3, '#c8bea8'); T(DA0, DA1, D - 3, D + 3, 0.7, tkD);
-    /* (the yard's stepping stones from the hall's end round to the bath and the shrine; bamboo shavings under the kite) */
-    for(const [a, b] of [[560, 700], [560, 640], [556, 580], [552, 520], [548, 460], [540, 400], [520, 344], [470, 300], [420, 270], [360, 290], [300, 300]]) plateCircle(a, b, 0.6, 13, paras, parasD, 0.8);
+    T(HW - 30, HW + 2, SD[0], SD[1], 0.7, tkD); T(KD0 + OX, KD1 + OX, -30, 3, 0.7, tkD);
     plateCircle(150, 660, 0.8, 50, '#b8a888', null, 0);
     /* (the mats: pandan under the dining table, a woven one before the gamelan, an ikat runner by the net bed, a pandan mat in the living room) */
     const mat = (a0, a1, b0, b1, c0, c1) => { T(a0, a1, b0, b1, 0.4, c0); for(let a = a0 + 6; a < a1; a += 12) T(a, a + 6, b0 + 3, b1 - 3, 0.45, c1); T(a0, a1, b0, b0 + 3, 0.5, shade(c0, .8)); T(a0, a1, b1 - 3, b1, 0.5, shade(c0, .8)); };
@@ -115617,6 +115696,8 @@ function houseCanopy(fn){
     mat(1080, 1500, 170, 330, '#c8b07a', '#b89a62');
     T(1190, 1230, 430, 620, 0.4, red); for(let b = 440; b < 615; b += 18) T(1194, 1226, b, b + 8, 0.45, indigo);
     mat(720, 900, 960, 1160, '#d8c08a', '#c8ae76');
+
+    });
 
     /* ======== THE VILLA ======== */
     /* ---- THE KITCHEN on the back wall: the steel fridge in the west corner; the run (a 706..930, b 4..44, its top 74: runs) -- its toe, its carved
@@ -115859,9 +115940,101 @@ function houseCanopy(fn){
       for(const [b0, b1] of [[D - 84, D - 50], [D - 42, D - 8]]){ S(DA0 + 4.2, b0 + E, b1 + E, 10, LZ - 10, shade(leaf, 1.15), gold, 0.8); }
       S(DA0 + 4.4, D - 86 + E, D - 84 + E, op ? LZ*0.48 : 34, op ? LZ*0.48 + 4 : 38, gold); } });
 
-    /* ======== THE GARAGE, JORDAN'S KITE SHOP ======== */
-    /* (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit) */
-    houseWingItems(items, WG);
+    /* ---- THE SIDE DOOR in the west wall (b 684..796, where the hall met it -- HOUSE APART: a door of its own onto the garden): a far wall's door,
+       whole, its two carved teak leaves swung in against their jambs, each its own piece, solid, their panels on the face the eye sees (south) ---- */
+    for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) items.push({ a: HW + 30, b: (l0 + l1)/2, z: 0, solids: [solid(HW, HW + 58, l0, l1, SZ, 'door')], draw: () => {
+      box(HW, HW + 58, l0, l1, 0, SZ - 2, shade(leaf, 1.15), leaf, shade(leaf, .8));
+      for(const [z0, z1] of [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]]) for(const [a0, a1] of [[HW + 4, HW + 27], [HW + 31, HW + 54]]) F(a0, a1, z0, z1, shade(leaf, 1.15), gold, 0.8, l1 + 0.2);
+      F(HW + 48, HW + 52, SZ*0.46, SZ*0.5, gold, null, 0, l1 + 0.4); } });
+    /* ---- THE BACK DOOR in the north wall at the door's lane's end (a 355.4: the street's rearDoor on the villa's north face): a far wall's door, whole,
+       its two leaves swung in, each its own piece, solid, their panels on the face the eye sees (east) ---- */
+    for(const [l0, l1] of [[KD0 + OX, KD0 + OX + 4], [KD1 + OX - 4, KD1 + OX]]) items.push({ a: (l0 + l1)/2, b: 30, z: 0, solids: [solid(l0, l1, 0, 58, SZ, 'door')], draw: () => {
+      box(l0, l1, 0, 58, 0, SZ - 2, shade(leaf, 1.15), leaf, shade(leaf, .8));
+      for(const [z0, z1] of [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]]) for(const [b0, b1] of [[4, 27], [31, 54]]) S(l1 + 0.2, b0, b1, z0, z1, shade(leaf, 1.15), gold, 0.8);
+      S(l1 + 0.4, 48, 52, SZ*0.46, SZ*0.5, gold); } });
+    /* ---- THE WALLS: the north wall lime plaster over a red brick dado, a carved paras frieze, a teak beam at the ceiling; the kitchen's stone splash
+       and a shelf of spice jars; two batiks hung over the gamelan; the west wall the same, full height (HOUSE APART: the villa alone), the side
+       door's carved casing in it; the south and east low, teak with a gold cap ---- */
+    const WR = { W: NW, D, H, LH, door, low: [tkL, tk, tkD], cap: [gold, goldD, shade(goldD, .85)], ftop: '#e8dcc4', frame: tkD,
+      gapsW: [[SD[0], SD[1], SZ]], gapsN: [[KD0, KD1, SZ]], winS: [] };
+    const paintN0 = () => {
+      F(HW - 30, W + 30, 0, H, lime, null, 0, 0);
+      F(HW, W + 30, 0, 72, brick, null, 0, 0.3); for(let z = 8; z < 72; z += 8){ F(HW, W + 30, z, z + 0.8, '#d8ccb0', null, 0, 0.35); for(let a = HW + ((z/8) % 2 ? 0 : 12); a < W; a += 24) F(a, a + 0.8, z - 8, z, '#d8ccb0', null, 0, 0.35); }
+      F(HW, W + 30, 186, 200, paras, null, 0, 0.4); for(let a = HW + 8; a < W; a += 22){ F(a, a + 14, 189, 197, parasD, null, 0, 0.45); }
+      F(HW, W + 30, H - 14, H, tkD, null, 0, 0.4);
+      /* (the kitchen's black stone splash over the run; an open teak shelf of spice jars) */
+      F(KA0, KA1, KZ, 130, '#4a4644', null, 0, 0.5); for(let a = KA0 + 30; a < KA1; a += 30) F(a, a + 0.7, KZ, 130, '#3a3634', null, 0, 0.55);
+      F(722, 898, 144, 150, 'rgba(0,0,0,.1)', null, 0, 0.6);   // (the spice shelf's shadow; the shelf and its jars stand off the wall, a piece of their own)
+      /* (two batiks hung over the gamelan's gangsa, each on its rod) */
+      F(1076, 1250, 120, 178, '#f0e6cc', '#8a5a2e', 0.8, 0.5); for(let a = 1086; a < 1244; a += 20) for(let z = 128; z < 172; z += 16){ F(a, a + 10, z, z + 8, soga, null, 0, 0.55); F(a + 3, a + 7, z + 2, z + 6, indigo, null, 0, 0.6); }
+      F(1072, 1254, 178, 181, tkD, null, 0, 0.62);
+      F(1394, 1504, 128, 176, '#f0e6cc', '#2e3a6a', 0.8, 0.5); for(let a = 1400; a < 1500; a += 14) for(let z = 134; z < 172; z += 12) F(a, a + 8, z, z + 6, (a + z) % 28 < 14 ? indigo : soga, null, 0, 0.55);
+      F(1390, 1508, 176, 179, tkD, null, 0, 0.62);
+    };
+    WR.paintN = () => inOld(paintN0);
+    /* (the west wall, as the north: lime plaster, the red brick dado, the carved paras frieze, the teak beam; the side door's carved teak casing) */
+    WR.paintW = () => {
+      S(0, -30, D + 30, 0, H, lime);
+      S(0.3, -30, D, 0, 72, brick); for(let z = 8; z < 72; z += 8){ S(0.35, -30, D, z, z + 0.8, '#d8ccb0'); for(let b = (z/8) % 2 ? 0 : 12; b < D; b += 24) S(0.35, b, b + 0.8, z - 8, z, '#d8ccb0'); }
+      S(0.4, -30, D, 186, 200, paras); for(let b = 8; b < D; b += 22) S(0.45, b, b + 14, 189, 197, parasD);
+      S(0.4, -30, D, H - 14, H, tkD);
+      S(0.5, SD[0] - 10, SD[0], 0, SZ + 10, tkD); S(0.5, SD[1], SD[1] + 10, 0, SZ + 10, tkD); S(0.52, SD[0] - 14, SD[1] + 14, SZ, SZ + 10, tk, tkD, 0.8);
+    };
+    /* ---- THE SPICE SHELF over the kitchen run (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): a teak board
+       12 off the wall on two brackets, its jars of spice standing on it with their teak lids -- runs along a keyed at their starts ---- */
+    runPiece(items, 720, 900, 0.6, 12, 174, null, () => {
+      for(const a of [734, 886]){ box(a - 1.4, a + 1.4, 0.6, 3, 138, 150, tkL, tk, tkD); box(a - 1.4, a + 1.4, 3, 10, 147.5, 150, tkL, tk, tkD); }
+      box(720, 900, 0.6, 12, 150, 154, tkL, tk, tkD);
+      for(let a = 726, k = 0; a < 896; a += 13, k++){ const c = ['#c8a050', '#a8402a', '#e8d8a8', '#5a6a3a', '#d87a2a'][k % 5];
+        cyl(a + 4.5, 6.5, 154, 168, 4.4, c, shade(c, 1.1)); cyl(a + 4.5, 6.5, 168, 171, 4.6, tkD, tk); }
+    }, { keyStart: true, pad: 3 });
+    houseWaysClear(items, 'Wijaya House Interior');   // (the side door's way in kept clear: HOUSE_WAYS_CLEAR, in the old frame)
+    /* (every piece laid 630 west, from the old room's frame to the room's own) */
+    roomMove(items, [-1e5, 1e5, -1e5, 1e5], -OX, 0);
+    walkinRoom(items, WR);
+    walkinStaffSolids(items, 'Wijaya House Interior');
+    depthSort(items);
+  }
+},
+{
+  /* ==================== INSIDE THE WIJAYAS' GARAGE (NBG_IN, NBG_PLAN: the walk-in kit, the house recipe; wih-lanai-row-1-5-2-0) ====================
+     HOUSE APART (Sir, 2026-12-23): the Wijayas' double garage a room of its own at the size it had in their villa's room (480 x 985: Jordan's kite
+     shop), bigger than the Street Double Garage it is (W31) -- run back into the block. Its big doors in its near south wall are the street garage's
+     two bays, on their line (a 81.4..229.6 and 250.4..398.6: the room centred on them), from inside two half doors (D13, rollDoorHalf); its side door
+     in its north wall at a 357 is the street garage's back face (mapped: house recipe H5), onto the garden behind it, the shrine's stepping stones --
+     a far wall's, its two leaves whole, swung in. Concrete, block walls; their hatchback nose in, the great bebean fish kite on its trestles, the
+     bench of split bamboo, string and glue against the back wall, the rack of bamboo poles, the line reel on its stand, bolts of cloth on a shelf and a
+     kite tail on the wall -- as they stood in the villa's room (drawn in its frame, a 0..480 x b 360..1345 there, and moved 360 north: roomMove).
+     W37 in every piece. */
+  name:'Wijaya Garage Interior', xh: 220, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
+  ww: 480, dd: 985,
+  head:'Inside the Wijayas\' garage: Jordan\'s kite shop -- a great bebean fish kite on its trestles, a bench of split bamboo, a rack of poles, the line reel',
+  tags:['interior','pocket','garage','balinese','kite','bebean','bamboo'],
+  desc:'The Wijayas\' double garage on Lanai Row\'s 1,5: block walls, a concrete floor, its two roll-ups up onto the drive, a side door at the back to the garden; Jordan\'s kite shop: their hatchback nose in, a great bebean fish kite on two trestles, a bench of split bamboo, string and glue, a rack of bamboo poles, the line reel on its stand, bolts of cloth and a kite tail on the block wall.',
+  draw(p){
+    const pl = (typeof NBG_PLAN !== 'undefined' && NBG_PLAN) || null;
+    if(pl) pl.view();
+    const W = pl && pl.W > 1 ? pl.W : NBG_IN.W, D = pl && pl.D > 1 ? pl.D : NBG_IN.D, H = pl ? pl.H : NBG_IN.H, AP = pl ? pl.apron : 60, LH = NBG_IN.LH, SZ = NBG_IN.SZ;
+    const door = (pl && pl.door) || { side: 's', at: 240, half: 158.6 };
+    const DA0 = door.at - door.half, DA1 = door.at + door.half, SA = NBG_IN.SIDE, SA0 = SA - 41.6, SA1 = SA + 41.6;
+    const OB = NBV_WING.GB0, OD = D + OB;   // (the old room's frame: the garage's pieces stand in it, b 360 on -- moved 360 north whole)
+    const BAYS = [[DA0, DA0 + 148.2], [DA1 - 148.2, DA1]];   // (the street's two bays, 114 lab each, the 16 of pier between them)
+    const inOld = f => { const b0 = BOFF; BOFF = b0 - OB; try { f(); } finally { BOFF = b0; } };
+    /* (the villa's own livery as its row deals it, its second: teak, a dark roof, grey stone, gold) */
+    const tk = '#a06a3e', tkL = '#b27a4a', tkD = '#7e5230', tkDD = '#5e3c22', gold = '#d4b060', goldD = '#a8883e', leaf = '#4a2e1a';
+    const stone = '#9c968a', stoneL = '#aca69a', stoneD = '#7e786c', paras = '#c8c0aa', parasD = '#a8a08a', brick = '#a0503a', brickD = '#7e3a28';
+    const lime = '#e8dcc4', tile = '#d4cab2', tileD = '#b8ae96', red = '#9a2a1e', redL = '#b03a2a', redD = '#701c14';
+    const bronze = '#c89a4a', bronzeL = '#dab060', bronzeD = '#9a7232', rat = '#c8a46a', ratL = '#d8b47a', ratD = '#a8844e';
+    const indigo = '#2e3a6a', soga = '#8a5a2e', iron = '#2e3034', ironD = '#1e2024', steel = '#b8bcc2', steelD = '#8a9098';
+    const items = [];
+    const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
+    const discA = (a, b, z, r, fill, stroke) => { const q = []; for(let i = 0; i < 18; i++){ const t = i/18*Math.PI*2; q.push(P(a, b + r*Math.cos(t), z + r*Math.sin(t))); } poly(q, fill, stroke || null, stroke ? 0.8 : 0); };
+    /* ---- THE FLOOR: the concrete, its seams; the bamboo shavings under the kite; the thresholds of the big doors and the side door ---- */
+    T(0, W, 0, D, 0.5, '#a39e94');
+    inOld(() => { for(const b of [640, 900, 1160]) T(0, W, b, b + 0.8, 0.7, '#8c877c'); plateCircle(150, 660, 0.8, 50, '#b8a888', null, 0); });
+    for(const [a0, a1] of BAYS){ T(a0, a1, D, D + AP, 0.3, '#c8bea8'); T(a0, a1, D - 3, D + 3, 0.7, '#8c877c'); }
+    T(SA0, SA1, -30, 3, 0.7, '#8c877c');
+    const n0 = items.length;
     /* ---- the hatchback nose in (the game's own, fx.car), clear of the door, the kite and the reel ---- */
     items.push({ a: 380, b: 1000, z: 0, solids: [solid(340, 420, 880, 1120, 120, 'car')], draw: () => {}, fx: { car: { kind: 'hatch', a: 380, b: 1000, fdir: 3, seed: 0x4e8b01 } } });
     /* ---- the back bench (a 30..300, b 364..410: runs) -- its legs, its shelf of cloth and paper, its top; on it, its own piece: split bamboo
@@ -115904,70 +116077,6 @@ function houseCanopy(fn){
       discA(188, 1215, 60, 30, tkL, tkDD); discA(188.4, 1215, 60, 6, tkDD);
       for(const t of [0.4, 2.5, 4.6]) tube(189, 1215 + 24*Math.cos(t), 60 + 24*Math.sin(t), 198, 1215 + 24*Math.cos(t), 60 + 24*Math.sin(t), 1.6, tkDD);
       tube(198, 1215, 60, 200, 1215, 60, 1, tkDD); } });
-
-    /* ======== THE YARD (open to the sky: dirt and dead grass, the family shrine, a frangipani, the stone bath, stepping stones) ========
-       (what stands behind the garage keyed before its back wall, dk: the wall is one piece keyed at its west end, b 330) */
-    items.push({ a: 425, b: 92, z: 0, dk: 90, solids: [solid(370, 480, 20, 100, 200, 'shrine')], draw: () => {
-      for(const [ins, z0, z1] of [[0, 0, 22], [8, 22, 40], [16, 40, 56]]) box(370 + ins, 480 - ins, 20 + ins*0.6, 100 - ins*0.6, z0, z1, paras, stone, stoneD);
-      for(let a = 376; a < 474; a += 14) F(a, a + 8, 4, 18, parasD, null, 0, 100.2);
-      box(406, 444, 46, 80, 56, 110, tkL, tk, tkD); F(410, 440, 60, 100, red, null, 0, 80.2);
-      F(406, 444, 56, 72, '#f4f2ec', null, 0, 80.4); for(let a = 406; a < 444; a += 6) for(let z = 56; z < 72; z += 6) if(((a - 406)/6 + (z - 56)/6) % 2 < 1) F(a, a + 6, z, z + 6, '#1a1a1a', null, 0, 80.5);
-      F(406, 444, 72, 76, gold, null, 0, 80.6);
-      box(400, 450, 40, 86, 110, 116, tkL, tk, tkD);
-      { const ap = P(425, 63, 168); poly([P(396, 90, 116), P(454, 90, 116), ap], '#2a2624', '#1a1614', 0.8); poly([P(454, 90, 116), P(454, 36, 116), ap], '#1e1a18', '#141210', 0.8);
-        for(let k = 1; k < 6; k++){ const f = k/6; tube(396 + 29*f, 90 - 27*f, 116 + 52*f, 454 - 29*f, 90 - 27*f, 116 + 52*f, 0.4, '#3a3634'); } }
-      cyl(425, 63, 168, 176, 2, gold); ball(425, 63, 178, 3, gold);
-      canang(390, 96, 22.5); canang(456, 96, 22.5); canang(418, 84, 56.5); canang(434, 84, 56.5);
-      tube(374, 96, 0, 374, 96, 150, 1, '#8a6a42'); poly([P(374, 96, 150), P(380, 96, 146), P(386, 96, 120), P(380, 96, 104), P(374, 96, 110)], '#f0e8c8', '#c8b890', 0.5); } });
-    items.push({ a: 110, b: 140, z: 0, dk: 80, solids: [solid(98, 122, 128, 152, 170, 'frangipani')], draw: () => {
-      tube(110, 140, 0, 98, 136, 100, 5, '#8a7a68'); tube(110, 140, 70, 132, 132, 124, 4, '#8a7a68'); tube(104, 138, 90, 88, 150, 132, 3, '#8a7a68');
-      for(const [x, b, z, r] of [[96, 136, 112, 26], [134, 130, 132, 22], [88, 150, 140, 18], [114, 140, 150, 20]]){ ball(x, b, z, r, '#5f8f4a');
-        for(let k = 0; k < 5; k++){ const t = k*1.3; ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55, 3, '#f7f2e4'); ball(x + r*0.6*Math.cos(t), b + 4 + r*0.3*Math.sin(t), z + r*0.55 + 1, 1.2, '#f0c040'); } }
-      for(const [a, b] of [[150, 178], [172, 166], [80, 190]]){ plateCircle(a, b, 0.9, 3, '#f7f2e4', null, 0); plateCircle(a, b, 1, 1.2, '#f0c040', null, 0); } } });
-    items.push({ a: 270, b: 262, z: 0, dk: 70, solids: [solid(200, 330, 150, 262, 60, 'stone bath')], draw: () => {
-      box(244, 290, 150, 164, 0, 96, stoneL, stone, stoneD); F(250, 284, 60, 90, stoneD, null, 0, 164.2);
-      faceCircle(267, 164.4, 76, 10, stoneL, stoneD, 0.8); faceCircle(267, 164.6, 74, 3, '#3a3632', null, 0);
-      tube(267, 164, 72, 267, 178, 70, 2.6, stoneD);
-      box(200, 330, 170, 262, 0, 30, paras, stone, stoneD); for(let a = 206; a < 326; a += 20) F(a, a + 12, 6, 24, parasD, null, 0, 262.2);
-      T(208, 322, 178, 254, 30.1, '#4a7a8a'); T(214, 316, 184, 248, 30.2, '#5a8a9a');
-      for(const [a, b, r] of [[230, 230, 4], [296, 200, 3.4], [250, 196, 3]]){ plateCircle(a, b, 30.3, r, '#f7f2e4', null, 0); plateCircle(a, b, 30.4, r*0.4, '#f0c040', null, 0); }
-      tube(267, 178, 70, 267, 182, 31, 1.4, 'rgba(200,230,240,.6)'); plateCircle(267, 184, 30.4, 6, 'rgba(230,246,250,.5)', null, 0);
-      for(const a of [338, 352]) box(a - 6, a + 6, 236, 248, 0, 10 + (a - 338), paras, stone, stoneD); } });
-
-    /* ---- THE WALLS (the kit's): the north wall lime plaster over a red brick dado from the villa's west wall, a carved paras frieze, a teak
-       beam at the ceiling; the kitchen's stone splash and a shelf of spice jars; two batiks hung over the gamelan; the west the garage's block, bolts of cloth on a shelf, a long kite tail and frames hung; the south and east low, teak with a
-       gold cap ---- */
-    const WR = { W, D, H, LH, door, low: [tkL, tk, tkD], cap: [gold, goldD, shade(goldD, .85)], ftop: '#e8dcc4', frame: tkD,
-      ...houseWingWR(WG, [DA0, DA1]), winS: [] };
-    WR.paintN = () => {
-      F(-30, W + 30, 0, H, lime, null, 0, 0);
-      F(HW, W + 30, 0, 72, brick, null, 0, 0.3); for(let z = 8; z < 72; z += 8){ F(HW, W + 30, z, z + 0.8, '#d8ccb0', null, 0, 0.35); for(let a = HW + ((z/8) % 2 ? 0 : 12); a < W; a += 24) F(a, a + 0.8, z - 8, z, '#d8ccb0', null, 0, 0.35); }
-      F(HW, W + 30, 186, 200, paras, null, 0, 0.4); for(let a = HW + 8; a < W; a += 22){ F(a, a + 14, 189, 197, parasD, null, 0, 0.45); }
-      F(HW, W + 30, H - 14, H, tkD, null, 0, 0.4);
-      /* (the kitchen's black stone splash over the run; an open teak shelf of spice jars) */
-      F(KA0, KA1, KZ, 130, '#4a4644', null, 0, 0.5); for(let a = KA0 + 30; a < KA1; a += 30) F(a, a + 0.7, KZ, 130, '#3a3634', null, 0, 0.55);
-      F(722, 898, 144, 150, 'rgba(0,0,0,.1)', null, 0, 0.6);   // (the spice shelf's shadow; the shelf and its jars stand off the wall, a piece of their own)
-      /* (two batiks hung over the gamelan's gangsa, each on its rod) */
-      F(1076, 1250, 120, 178, '#f0e6cc', '#8a5a2e', 0.8, 0.5); for(let a = 1086; a < 1244; a += 20) for(let z = 128; z < 172; z += 16){ F(a, a + 10, z, z + 8, soga, null, 0, 0.55); F(a + 3, a + 7, z + 2, z + 6, indigo, null, 0, 0.6); }
-      F(1072, 1254, 178, 181, tkD, null, 0, 0.62);
-      F(1394, 1504, 128, 176, '#f0e6cc', '#2e3a6a', 0.8, 0.5); for(let a = 1400; a < 1500; a += 14) for(let z = 134; z < 172; z += 12) F(a, a + 8, z, z + 6, (a + z) % 28 < 14 ? indigo : soga, null, 0, 0.55);
-      F(1390, 1508, 176, 179, tkD, null, 0, 0.62);
-    };
-    WR.paintW = () => {
-      S(0, -30, D + 30, 0, H, lime); S(0.5, GB0 - GW, D, 0, H, '#c4beb0'); for(let z = 18; z < H; z += 18) S(0.55, GB0 - GW, D, z, z + 0.8, '#aaa498');   // (the garage's block wall)
-      /* (bolts of cloth on a shelf over the bench end; a long kite tail hung down the wall; two small kite frames) */
-      S(0.6, 442, 702, 144, 150, 'rgba(0,0,0,.1)');   // (the cloth shelf's shadow; the shelf and its bolts a piece of their own)
-      for(let k = 0; k < 9; k++){ const b = 1080 + k*24; S(0.6, b, b + 18, 214 - k*14, 222 - k*14, k % 2 ? '#e8402a' : '#f0c030'); }
-      for(const [b, col] of [[1110, '#c8302a'], [1220, '#2e3a6a']]){ const q = [[b, 140], [b + 30, 175], [b, 210], [b - 30, 175]]; poly(q.map(([bb, z]) => P(0.7, bb, z)), col, '#d8c08a', 1); }
-    };
-    /* ---- THE SPICE SHELF over the kitchen run (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): a teak board
-       12 off the wall on two brackets, its jars of spice standing on it with their teak lids -- runs along a keyed at their starts ---- */
-    runPiece(items, 720, 900, 0.6, 12, 174, null, () => {
-      for(const a of [734, 886]){ box(a - 1.4, a + 1.4, 0.6, 3, 138, 150, tkL, tk, tkD); box(a - 1.4, a + 1.4, 3, 10, 147.5, 150, tkL, tk, tkD); }
-      box(720, 900, 0.6, 12, 150, 154, tkL, tk, tkD);
-      for(let a = 726, k = 0; a < 896; a += 13, k++){ const c = ['#c8a050', '#a8402a', '#e8d8a8', '#5a6a3a', '#d87a2a'][k % 5];
-        cyl(a + 4.5, 6.5, 154, 168, 4.4, c, shade(c, 1.1)); cyl(a + 4.5, 6.5, 168, 171, 4.6, tkD, tk); }
-    }, { keyStart: true, pad: 3 });
     /* ---- THE CLOTH SHELF over the bench end on the garage's west wall: a board 16 off the wall on brackets, the bolts of cloth standing on it
        -- runs along b keyed at their starts ---- */
     runPiece(items, 0.6, 16, 440, 700, 178, null, () => {
@@ -115976,9 +116085,38 @@ function houseCanopy(fn){
       for(let b = 448, k = 0; b < 680; b += 30, k++){ const c = ['#e8402a', '#f0c030', '#f4f2ec', '#2e3a6a', '#c04aa0', '#3a8a5a', '#e8402a', '#f0c030'][k];
         box(1.5, 14.5, b, b + 24, 154, 176, shade(c, 1.1), shade(c, .82), c); for(const z of [160, 168]) S(14.6, b, b + 24, z, z + 0.6, shade(c, .85)); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    houseWaysClear(items, 'Wijaya House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
+    { const old = items.splice(n0); roomMove(old, [-1e5, 1e5, -1e5, 1e5], 0, -OB); items.push(...old); }
+    /* ---- THE BIG DOORS from inside (doors D13): the two bays' roll-ups, half doors cut to the near wall's height; the pier between them, the near
+       wall's own, low ---- */
+    for(const [a0, a1] of BAYS) rollDoorHalf(items, a0, a1, D, LH, '#d8ccb0', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
+    items.push({ a: (BAYS[0][1] + BAYS[1][0])/2, b: D + 15, z: 0, solids: [solid(BAYS[0][1], BAYS[1][0], D, D + 30, LH, 'wall')], draw: () => {
+      box(BAYS[0][1], BAYS[1][0], D, D + 30, 0, LH, '#d0ccc0', '#c4beb0', '#aaa498'); } });
+    /* ---- THE SIDE DOOR in the north wall (a 315..399: the street garage's back face, onto the garden): a far wall's door, whole, its two teak leaves
+       swung in against their jambs, each its own piece, solid, their panels on the face the eye sees (east) ---- */
+    for(const [l0, l1] of [[SA0, SA0 + 4], [SA1 - 4, SA1]]) items.push({ a: (l0 + l1)/2, b: 30, z: 0, solids: [solid(l0, l1, 0, 58, SZ, 'door')], draw: () => {
+      box(l0, l1, 0, 58, 0, SZ - 2, tkL, tk, tkD);
+      for(const [z0, z1] of [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]]) for(const [b0, b1] of [[4, 27], [31, 54]]) S(l1 + 0.2, b0, b1, z0, z1, tkL, tkDD, 1);
+      S(l1 + 0.4, 48, 52, SZ*0.46, SZ*0.5, gold); } });
+    /* ---- THE FAR WALLS: block, a plain backing behind each (H8); the north wall's side door casing in teak; the west wall's bolts of cloth on their
+       shelf (a piece of its own), a long kite tail hung down it and two small kite frames ---- */
+    const blk = '#c4beb0', blkD = '#aaa498';
+    const paintGN = () => {
+      F(-30, W + 30, 0, H, blk, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, W + 30, z, z + 0.8, blkD, null, 0, 0.1); F(-30, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
+      F(SA0 - 10, SA0, 0, SZ + 10, tkD, null, 0, 0.4); F(SA1, SA1 + 10, 0, SZ + 10, tkD, null, 0, 0.4); F(SA0 - 14, SA1 + 14, SZ, SZ + 10, tk, tkD, 0.8, 0.42);
+    };
+    const paintGW = () => {
+      S(0, -30, D, 0, H, blk); for(let z = 18; z < H; z += 18) S(0.1, -30, D, z, z + 0.8, blkD); S(0.15, -30, D, 0, 10, '#8f8676');
+      inOld(() => {
+        S(0.6, 442, 702, 144, 150, 'rgba(0,0,0,.1)');   // (the cloth shelf's shadow; the shelf and its bolts a piece of their own)
+        for(let k = 0; k < 9; k++){ const b = 1080 + k*24; S(0.6, b, b + 18, 214 - k*14, 222 - k*14, k % 2 ? '#e8402a' : '#f0c030'); }
+        for(const [b, col] of [[1110, '#c8302a'], [1220, '#2e3a6a']]){ const q = [[b, 140], [b + 30, 175], [b, 210], [b - 30, 175]]; poly(q.map(([bb, z]) => P(0.7, bb, z)), col, '#d8c08a', 1); } });
+    };
+    items.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU) S(0, 0, D, 0, H, blk); } });   // (not from the street: it would stand out past the shell)
+    items.push({ a: -32, b: -31, z: 0, draw: () => { F(0, SA0, 0, H, blk, null, 0, 0); F(SA1, W, 0, H, blk, null, 0, 0); F(SA0, SA1, SZ, H, blk, null, 0, 0); } });
+    const WR = { W, D, H, LH, door, doorTop: LH, gapsN: [[SA0, SA1, SZ]], low: ['#d0ccc0', blk, blkD], cap: ['#dedad0', '#cfcbbf', '#bab6aa'], ftop: '#d6d2c6', frame: blkD,
+      paintN: paintGN, paintW: paintGW, winS: [] };
     walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Wijaya House Interior');
+    walkinStaffSolids(items, 'Wijaya Garage Interior');
     depthSort(items);
   }
 },
@@ -213588,6 +213726,15 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    and its half of the strip between the rows (b down to -637). Clear of the house, its fence, back gate, steps, AC unit, bin and kit props, the
    garage, the drive and the pavement (houseYardAudit lists any clash). Not drawn under a room (displacedAt) or over one (inFrontOverRoom). */
 const HOUSE_YARD = [
+  /* THE WIJAYAS (Ubud Bali Villa, 1,5/2) -- their room's yard (HOUSE APART: moved out first, H1), behind the Street Double Garage as it lay behind the
+     garage in the room: the family shrine on its plinth at the east, the stone bath in the middle, the frangipani at the west, the stepping stones from
+     the garage's back door up to the shrine and across to the bath's steps; dirt and dead grass. (Not in the villa's own lot: that is its walled
+     garden, the bale and the pond in it; the shrine kept 60 in from the garden wall on the lot line) */
+  { house: 'Wijaya House',
+    pieces: [{ k: 'shrine', a: 247, b: -531, g: 1 }, { k: 'stonebath', a: 154, b: -418.5, g: 1 }, { k: 'frangipani', a: 50, b: -469, g: 1 }],
+    gground: [['earth', 6, 294, -304, -470, 0x9a8a62], ['earth', 6, 108, -470, -630, 0x9a8a62], ['earth', 140, 294, -470, -630, 0x9a8a62],
+              ...[[242, -318], [244, -336], [246, -354], [248, -372], [250, -390], [251, -408], [252, -426], [252, -444], [251, -462], [249, -480], [234, -396]]
+                .map(([a, b]) => ['stone', a, b, 10, 9])] },
   /* THE MENSAHS (Bridgetown Chattel House, 1,5/0) -- their room's yard, as it lies in the room: by the house's back the hibiscus pots, the table and its
      two chairs at the west end, the clothesline across the middle with the pigeon-pea bed under it; in the gap between the house and the
      garage (Sir, 2026-12-23: "you didn't get in the gap"), earth wall to wall, hibiscus pots by the house's east wall, the oil-drum grill and
@@ -213643,6 +213790,7 @@ const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12
    room's hop trellis is), its solids ([a, b, r] round, or [a0, a1, b0, b1]), its height; foot: what it covers when it stands nothing in the way
    (a flat bat, toadstools); live: a moving part drawn every frame. draw(Y, o): o the table line's own (a chair's facing, a gnome's coat) */
 const HOUSE_YARD_KIND = {
+  ...NBV_YARD_KIND,   // (the Wijayas': the shrine, the frangipani, the stone bath -- nbvYardPiece, above their walk-in)
   breadfruit: { h: 220, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'breadfruit', 0, 0) }] },
   clothesline: { h: 150, solid: [[-100, 0, 5], [100, 0, 5]], parts: [{ key: [-50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'w' }) },
                                                                     { key: [50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'e' }) }] },
