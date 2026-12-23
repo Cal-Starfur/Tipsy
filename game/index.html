@@ -103014,35 +103014,20 @@ function houseCanopy(fn){
     /* ---- THE HOLLYHOCKS in their beds (a 596..640: runs along b, b 24..356 and 530..946): the bed's edging board, then the stalks back to front,
        each its leaves low and its flowers up the top half ---- */
     const hcol = ['#e2748c', '#f2d36a', '#c4405a', '#f4efe2', '#a88ad6', '#f29a5a'];
-    for(const [b0, b1] of [[24, 356], [530, 946]]) runPiece(items, 596, 640, b0, b1, 124, (s0, s1) => [solid(596, 640, s0, s1, 40, 'flower bed')], () => {
-      S(640, b0, b1, 0, 8, '#8a6a44');
-      for(let b = b0 + 10, k = 0; b < b1 - 6; b += 18, k++) for(const a of [606, 626]){ const h = 84 + ((k*7 + a) % 5)*9, c = hcol[(k + (a > 610 ? 3 : 0)) % hcol.length];
-        tube(a, b, 4, a, b, h, 1.1, '#4f7a4a'); for(const z of [24, 40]) ball(a + 3, b, z, 5, '#4f7a4a', '#6a9a5a');
-        for(let z = h*0.5; z < h; z += 9) ball(a, b, z, 4.2 - (z - h*0.5)/h*3, c); ball(a, b, h + 2, 2, '#7aaa5a'); }
-    }, { alongB: true, pad: 3 });
+    for(const [b0, b1] of [[24, 356], [530, 946]]) runPiece(items, 596, 640, b0, b1, 124, (s0, s1) => [solid(596, 640, s0, s1, 40, 'flower bed')], () => yardKitPiece(LIB.yardPrims(), 'hollyhocks', 596, b0, { len: b1 - b0 }), { alongB: true, pad: 3 });   // (the house yard kit's)
     /* ---- THE WISHING WELL (a 760, b 720): the stone ring and its courses, the dark water, the two posts on its rim, the crank and its rope, the
        bucket, the shingled roof over it ---- */
     items.push({ a: 760, b: 720, z: 0, solids: [solid(722, 798, 682, 758, 180, 'well')], draw: () => yardKitPiece(LIB.yardPrims(), 'well', 760, 720) });   // (the house yard kit's)
     /* ---- THE ROSE ARBOUR and its bench (a 640..760, b 1090..1140): the far posts, the bench (its legs, the seat, its back), the near posts, the
        arch over them and the roses climbing it ---- */
-    items.push({ a: 700, b: 1115, z: 0, solids: [solid(636, 764, 1088, 1142, 176, 'arbour')], draw: () => {
-      for(const a of [640, 756]) box(a, a + 4, 1090, 1094, 0, 150, '#f4f1ea', '#e6e2d8', '#d4d0c4');
-      for(const a of [652, 748]) box(a - 2, a + 2, 1102, 1106, 0, 30, oakD, oakD, oakD);
-      box(648, 752, 1094, 1100, 30, 70, oakL, oak, oakD);
-      for(const a of [652, 748]) box(a - 2, a + 2, 1120, 1124, 0, 30, oak, oakD, oakD);
-      box(648, 752, 1100, 1126, 30, 34, oakL, oak, oakD);
-      for(const a of [640, 756]) box(a, a + 4, 1136, 1140, 0, 150, '#f4f1ea', '#e6e2d8', '#d4d0c4');
-      for(const b of [1092, 1138]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(700 - 58*Math.cos(t), b, 150 + 26*Math.sin(t))); } poly(q, null, '#f4f1ea', 3); }
-      for(let i = 1; i < 12; i += 2){ const t = Math.PI*i/12; tube(700 - 58*Math.cos(t), 1092, 150 + 26*Math.sin(t), 700 - 58*Math.cos(t), 1138, 150 + 26*Math.sin(t), 1, '#e6e2d8'); }
-      for(const [a, b, z] of [[642, 1138, 60], [644, 1140, 96], [758, 1138, 74], [756, 1140, 120], [660, 1130, 166], [700, 1120, 178], [740, 1130, 166], [680, 1138, 172], [722, 1138, 172], [758, 1140, 140], [642, 1140, 130]]){ ball(a, b, z, 6, '#4f7a4a', '#6a9a5a'); ball(a + 2, b + 2, z + 2, 3, '#e2748c'); } } });
+    items.push({ a: 700, b: 1115, z: 0, solids: [solid(636, 764, 1088, 1142, 176, 'arbour')], draw: () => yardKitPiece(LIB.yardPrims(), 'arbour', 700, 1115) });   // (the house yard kit's)
     /* ---- EMERY'S THREE BEEHIVES on their stand (a 1120..1290, b 1000..1050): the stand's far rail, its near rail, then each hive west to east --
        its boxes, the lid and the landing board; a few bees ---- */
     runPiece(items, 1120, 1290, 1000, 1050, 84, (s0, s1) => [solid(s0, s1, 1000, 1050, 80, 'beehives')], () => yardKitPiece(LIB.yardPrims(), 'hives', 1120, 1000, { n: 3 }), { pad: 3 });   // (the house yard kit's)
     /* ---- the garden gnomes and the toadstools about the yard (each its own piece: its stem or body, its cap or hat) ---- */
     for(const [a, b, coat] of [[700, 270, '#3e5a8a'], [860, 990, '#5a8a4a'], [1010, 1330, '#c43a2a']]) items.push({ a, b, z: 0, solids: [solid(a - 8, a + 8, b - 8, b + 8, 30, 'gnome')], draw: () => yardKitPiece(LIB.yardPrims(), 'gnome', a, b, { coat }) });   // (the house yard kit's)
     for(const [a, b, r] of [[652, 300, 7], [664, 312, 5], [900, 1250, 8], [914, 1262, 5], [1250, 1400, 7], [1238, 1410, 5]]) items.push({ a, b, z: 0, draw: () => yardKitPiece(LIB.yardPrims(), 'toadstool', a, b, { r }) });
-    items.push({ a: 670, b: 1410, z: 0, solids: [solid(640, 700, 1390, 1430, 60, 'bins')], draw: () => {
-      for(const [a, c] of [[652, '#3a5a3a'], [688, '#7a7e84']]){ box(a - 12, a + 12, 1392, 1428, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(a - 13, a + 13, 1390, 1430, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); } } });
+    items.push({ a: 670, b: 1410, z: 0, solids: [solid(640, 700, 1390, 1430, 60, 'bins')], draw: () => yardKitPiece(LIB.yardPrims(), 'bins', 670, 1410, HOUSE_YARD_BINS.Moreau) });   // (the house yard kit's)
 
     /* ---- THE FAR WALLS: the cottage's north wall full height from the corner to its east end (limewash between dark oak posts on an oak sill and
        under an oak beam, its two leaded front windows at their own places -- lab a 60..96 and 320..370, sill 30 x1.95 -- the arched door's stone
@@ -107735,15 +107720,9 @@ function houseCanopy(fn){
        strips, his board on the deck, the steel coping, the east side's profile last) */
     items.push({ a: 1110, b: 1125, z: 0, solids: [solid(980, 1240, 1060, 1190, 100, 'quarter pipe')], draw: () => yardKitPiece(LIB.yardPrims(), 'quarterpipe', 980, 1060, { w: 260 }) });   // (the house yard kit's)
     /* (the spent-grain compost bin by the house: its slatted sides on the faces the eye sees, the heap of spent malt in it) */
-    items.push({ a: 740, b: 1335, z: 0, solids: [solid(700, 780, 1300, 1370, 50, 'compost')], draw: () => {
-      box(700, 780, 1300, 1370, 0, 48, pineL, pine, pineD);
-      for(let z = 11; z < 48; z += 12){ F(700, 780, z, z + 2.4, '#4a3a2a', null, 0, 1370.1); S(780.1, 1300, 1370, z, z + 2.4, '#4a3a2a'); }
-      for(const a of [702, 778]) F(a - 2, a + 2, 0, 48, pineD, null, 0, 1370.2); S(780.2, 1302, 1306, 0, 48, pineD);
-      T(704, 776, 1304, 1366, 48.1, '#6a5030'); for(const [z, r, c] of [[48.2, 30, '#7a5a30'], [52, 24, '#8a6a3a'], [56, 16, '#9a7a46'], [59, 8, '#a0804a']]) plateCircle(740, 1335, z, r, c, null, 0);
-    } });
+    items.push({ a: 740, b: 1335, z: 0, solids: [solid(700, 780, 1300, 1370, 50, 'compost')], draw: () => yardKitPiece(LIB.yardPrims(), 'compost', 700, 1300) });   // (the house yard kit's)
     items.push({ a: 682, b: 990, z: 0, solids: [solid(662, 702, 970, 1010, 74, 'rain barrel')], draw: () => yardKitPiece(LIB.yardPrims(), 'rainbarrel', 682, 990) });   // (the house yard kit's)
-    items.push({ a: 1285, b: 1400, z: 0, solids: [solid(1250, 1320, 1380, 1408, 58, 'bins')], draw: () => {
-      for(const [a, c] of [[1268, '#3a5a3a'], [1302, '#7a7e84']]){ box(a - 14, a + 14, 1382, 1406, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(a - 15, a + 15, 1380, 1408, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); } } });
+    items.push({ a: 1285, b: 1400, z: 0, solids: [solid(1250, 1320, 1380, 1408, 58, 'bins')], draw: () => yardKitPiece(LIB.yardPrims(), 'bins', 1285, 1394, HOUSE_YARD_BINS.Weiss) });   // (the house yard kit's)
 
     /* ---- THE FAR WALLS: the house's north wall full height from the corner to its east end (cream plaster over a slate-blue beadboard wainscot under
        a white chair rail, a white cornice, its two six-over-six windows at their own places -- lab a 80..140 and 320..380, their sills 30 x1.95 -- the
@@ -115677,10 +115656,8 @@ function houseCanopy(fn){
       for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; ellT(a + (r - 6)*Math.cos(t), b + (r - 6)*Math.sin(t), z + sk + 0.2, 3.6, 3.6, null, chromeD, 0.7); }
       for(let k = 0; k < 4; k++){ const t = k/4*Math.PI*2 + 0.4; ellT(a + r*0.32*Math.cos(t), b + r*0.32*Math.sin(t), z + sk + 0.2, 2.6, 2.6, null, chromeD, 0.7); } };
     /* (a chair facing th (0 east, PI west, -PI/2 north, PI/2 south): legs, the seat, its back -- the seat kit's pieces; painted) */
-    const chair = (a, b, th, c, cL, cD) => { const ca = Math.cos(th), sb = Math.sin(th), ba = a - ca*13, bb = b - sb*13;
-      const under = () => { for(const [da, db] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(a + da - 1.5, a + da + 1.5, b + db - 1.5, b + db + 1.5, 0, 40, cL, c, cD); box(a - 13, a + 13, b - 13, b + 13, 40, 44, cL, c, cD); };
-      const back = () => { if(Math.abs(ca) > 0.5){ box(ba - 2, ba + 2, b - 13, b + 13, 44, 92, cL, c, cD); for(const z of [60, 76]) S(ba + 2.1, b - 11, b + 11, z, z + 4, cD); }
-        else { box(a - 13, a + 13, bb - 2, bb + 2, 44, 92, cL, c, cD); for(const z of [60, 76]) F(a - 11, a + 11, z, z + 4, cD, null, 0, bb + 2.1); } };
+    const chair = (a, b, th, c, cL, cD) => {   // (the house yard kit's drawer, in its two pieces)
+      const under = () => yardKitPiece(LIB.yardPrims(), 'chair', a, b, { th, c, cL, cD, part: 'under' }), back = () => yardKitPiece(LIB.yardPrims(), 'chair', a, b, { th, c, cL, cD, part: 'back' });
       chairPieces(items, a, b, th, () => {}, back, [solid(a - 13, a + 13, b - 13, b + 13, 44, 'chair')], { off: 13, under }); };
     /* (a Morris chair facing th: its legs and the frame, the green seat cushion, the arms, the slatted back with its cushion) */
     const morris = (a, b, th) => { const ca = Math.cos(th), sb = Math.sin(th), ba = a - ca*16, bb = b - sb*16;
@@ -116010,29 +115987,14 @@ function houseCanopy(fn){
     /* ---- THE CLOTHESLINE across the yard (two T-posts at a 600 and a 800, b 640): the far post, the lines and the washing pegged on them, the near post ---- */
     items.push({ a: 800, b: 646, z: 0, solids: [solid(596, 604, 636, 644, 150, 'post'), solid(796, 804, 636, 644, 150, 'post')], draw: () => yardKitPiece(LIB.yardPrims(), 'clothesline', 600, 640) });   // (the house yard kit's)
     /* ---- THE WATER TANK on its stand of blocks by the house at the back (a 620, b 1300): the blocks, the black tank, its lid, the pipe ---- */
-    items.push({ a: 620, b: 1300, z: 0, solids: [solid(586, 654, 1266, 1334, 160, 'tank')], draw: () => {
-      box(588, 652, 1268, 1332, 0, 40, '#d0ccc0', block, blockD); for(const z of [14, 28]) F(588, 652, z, z + 0.8, blockD, null, 0, 1332.1);
-      cyl(620, 1300, 40, 150, 30, '#2a2a2e', '#3a3a3e'); for(const z of [70, 100, 130]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(620 + 30*Math.cos(t), 1300 + 30*Math.sin(t), z)); } poly(q, null, '#1a1a1e', 1.2); }
-      cyl(620, 1300, 150, 156, 12, '#3a3a3e', '#4a4a4e'); tube(590, 1310, 50, 560, 1310, 50, 2, '#3a3a3e');
-    } });
+    items.push({ a: 620, b: 1300, z: 0, solids: [solid(586, 654, 1266, 1334, 160, 'tank')], draw: () => yardKitPiece(LIB.yardPrims(), 'tank', 620, 1300) });   // (the house yard kit's)
     /* ---- THE COAL POT by the back door's yard (a 720, b 920): its iron bowl on three legs, the coals' glow, a pot of pigeon peas on it ---- */
-    items.push({ a: 720, b: 922, z: 0, solids: [solid(704, 736, 904, 936, 48, 'coal pot')], draw: () => {
-      for(const t of [-2.4, -0.7, 1.57]) tube(720 + 12*Math.cos(t), 920 + 12*Math.sin(t), 0, 720 + 8*Math.cos(t), 920 + 8*Math.sin(t), 16, 1.6, '#2a2a2e');
-      cyl(720, 920, 16, 28, 14, '#3a3a3e', '#4a4a4e'); plateCircle(720, 920, 28.1, 11, '#e8602a', null, 0);
-      cyl(720, 920, 28.2, 44, 11, '#8a8e94', '#9aa0a6'); plateCircle(720, 920, 44.1, 9, '#6a8a3a', null, 0);
-    } });
+    items.push({ a: 720, b: 922, z: 0, solids: [solid(704, 736, 904, 936, 48, 'coal pot')], draw: () => yardKitPiece(LIB.yardPrims(), 'coalpot', 720, 920) });   // (the house yard kit's)
     /* ---- red hibiscus in pots along the house's east wall in the yard ---- */
-    for(const b of [120, 260, 900, 1060]) items.push({ a: 580, b: b + 4, z: 0, solids: [solid(566, 594, b - 14, b + 14, 70, 'pot')], draw: () => {
-      cyl(580, b, 0, 22, 13, '#c8704a', '#b8603a'); plateCircle(580, b, 22.1, 11, '#4a3424', null, 0);
-      for(const [da, db, dz, r] of [[-6, -4, 40, 12], [6, -2, 46, 12], [0, 6, 52, 12], [-4, 4, 62, 9]]) ball(580 + da, b + db, dz, r, '#3f8a3e', '#56a04e');
-      for(const [da, db, dz] of [[-10, 4, 52], [8, 6, 58], [2, 10, 66], [10, -2, 44]]){ ball(580 + da, b + db, dz, 4.4, '#e8202a'); ball(580 + da, b + db + 1.6, dz + 1, 1.4, gold); }
-    } });
+    for(const b of [120, 260, 900, 1060]) items.push({ a: 580, b: b + 4, z: 0, solids: [solid(566, 594, b - 14, b + 14, 70, 'pot')], draw: () => yardKitPiece(LIB.yardPrims(), 'hibiscus', 580, b) });   // (the house yard kit's)
     /* ---- THE STUMPS at either end of the cricket strip, each its own piece: three stumps and their two bails; the bat and the tennis ball ---- */
     for(const a of [940, 1230]) items.push({ a: a + 2, b: 1222, z: 0, solids: [solid(a - 3, a + 3, 1198, 1222, 72, 'stumps')], draw: () => yardKitPiece(LIB.yardPrims(), 'stumps', a, 1210) });   // (the house yard kit's)
-    items.push({ a: 1100, b: 1262, z: 0, solids: [], draw: () => {
-      poly([P(1080, 1258, 0.8), P(1124, 1252, 0.8), P(1126, 1260, 0.8), P(1082, 1266, 0.8)], '#f0dcae', '#c8b480', 0.8); poly([P(1124, 1255, 0.9), P(1148, 1252, 0.9)], null, '#2a2a2e', 2.4);
-      ball(1060, 1200, 3.4, 3.4, '#d8f04a');
-    } });
+    items.push({ a: 1100, b: 1262, z: 0, solids: [], draw: () => yardKitPiece(LIB.yardPrims(), 'batball', 1100, 1260) });   // (the house yard kit's)
     /* ---- MORE OF WHAT THEY LEAVE ABOUT (H10: the middle filled) ---- */
     /* (the kitchen's work table west of the lane (a 90..170, b 610..680): its legs, the top; on it, its own piece, a breadfruit on its board, a bowl of
        seasoned flying fish, a lime) */
@@ -116057,43 +116019,20 @@ function houseCanopy(fn){
       cyl(90, 1010, 52, 56, 18, caneD, cane);
     } });
     /* (the pigeon-pea and sweet-potato bed in the yard: its board sides on the faces the eye sees, the earth, the bushes far to near) */
-    items.push({ a: 690, b: 860, z: 0, solids: [solid(600, 780, 750, 860, 60, 'bed')], draw: () => {
-      box(600, 780, 750, 860, 0, 16, '#9a7a52', '#8a6a42', '#6a4e30'); T(604, 776, 754, 856, 16.1, '#5a4030');
-      for(let b = 770; b < 850; b += 26) for(let a = 616; a < 700; a += 26){ tube(a, b, 16, a, b, 34, 1, '#5a7a3a'); ball(a, b, 40, 10, '#5a8a3a', '#6aa04a'); for(const [da, dz] of [[-4, 36], [5, 42]]) ball(a + da, b + 6, dz, 1.8, '#8a6a3a'); }
-      for(let b = 772; b < 850; b += 22) for(let a = 716; a < 772; a += 22){ ball(a, b, 22, 7, '#4a7a3a', '#5e9048'); ball(a + 3, b + 4, 26, 5, '#7a4a7a'); }
-    } });
+    items.push({ a: 690, b: 860, z: 0, solids: [solid(600, 780, 750, 860, 60, 'bed')], draw: () => yardKitPiece(LIB.yardPrims(), 'vegbed', 600, 750) });   // (the house yard kit's)
     /* (the oil-drum grill by the coal pot: the half drum on its stand of welded legs, its lid propped open behind, the grate) */
-    items.push({ a: 790, b: 1010, z: 0, solids: [solid(756, 824, 990, 1030, 90, 'grill')], draw: () => {
-      for(const [a, b] of [[762, 994], [818, 994], [762, 1026], [818, 1026]]) box(a - 1.5, a + 1.5, b - 1.5, b + 1.5, 0, 44, '#3a3a3e', '#2e2e32', '#242428');
-      poly((() => { const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(760 + 60*i/12, 990, 60 + 26*Math.sin(t))); } return q; })(), '#2a2a2e', '#1a1a1e', 1);
-      box(760, 820, 994, 1026, 44, 60, '#3a3a3e', '#3a3a3e', '#2a2a2e'); T(762, 818, 996, 1024, 60.1, '#4a4a4e'); for(let a = 766; a < 818; a += 6) T(a, a + 1.4, 996, 1024, 60.3, '#8a8e94');
-    } });
+    items.push({ a: 790, b: 1010, z: 0, solids: [solid(756, 824, 990, 1030, 90, 'grill')], draw: () => yardKitPiece(LIB.yardPrims(), 'grill', 760, 990) });   // (the house yard kit's)
     /* (a plastic table and two chairs at the back of the yard, a jug of mauby and two glasses on it) */
-    items.push({ a: 720, b: 1150, z: 0, solids: [solid(696, 744, 1126, 1174, 74, 'table')], draw: () => {
-      for(const [a, b] of [[700, 1130], [740, 1130], [700, 1170], [740, 1170]]) box(a - 2, a + 2, b - 2, b + 2, 0, 70, '#f4f2ec', '#e8e6e0', '#c8c6be');
-      box(696, 744, 1126, 1174, 70, 74, '#fbfaf5', '#f4f2ec', '#d8d6ce');
-      cyl(712, 1144, 74, 94, 6, 'rgba(230,240,245,.5)'); cyl(712, 1144, 74.2, 88, 5.4, '#6a2a1a'); for(const [a, b] of [[728, 1140], [726, 1160]]){ cyl(a, b, 74, 84, 3.4, 'rgba(230,240,245,.55)'); cyl(a, b, 74.2, 80, 3, '#6a2a1a'); }
-    } });
+    items.push({ a: 720, b: 1150, z: 0, solids: [solid(696, 744, 1126, 1174, 74, 'table')], draw: () => yardKitPiece(LIB.yardPrims(), 'ptable', 720, 1150) });   // (the house yard kit's)
     chair(670, 1150, 0, '#f4f2ec', '#fbfaf5', '#d8d6ce'); chair(720, 1200, -Math.PI/2, '#f4f2ec', '#fbfaf5', '#d8d6ce');
     /* (a heap of green coconuts by the water tank, a cutlass laid by them) */
-    items.push({ a: 680, b: 1250, z: 0, solids: [solid(660, 700, 1230, 1270, 24, 'coconuts')], draw: () => {
-      for(const [da, db, dz] of [[-10, -8, 8], [8, -10, 8], [-12, 8, 8], [10, 6, 8], [0, -2, 20], [-2, 12, 8]]) ball(680 + da, 1250 + db, dz, 9, '#6a9a3a', '#82b04a');
-      poly([P(694, 1272, 0.8), P(720, 1266, 0.8)], null, '#9aa0a6', 2.4); poly([P(690, 1273, 0.9), P(696, 1272, 0.9)], null, '#3a2a1a', 3);
-    } });
+    items.push({ a: 680, b: 1250, z: 0, solids: [solid(660, 700, 1230, 1270, 24, 'coconuts')], draw: () => yardKitPiece(LIB.yardPrims(), 'coconuts', 680, 1250) });   // (the house yard kit's)
     /* (the mango tree at the back behind the garage, west of the strip, its fruit) */
-    items.push({ a: 900, b: 1340, z: 0, solids: [solid(886, 914, 1326, 1354, 200, 'tree')], draw: () => {
-      labTree(900, 1340, { zt: 90, tr: 7, R: 36, zr: 130, br: 44, zc: 158, cr: 40, n: 6, leaf: '#2f6a32', bark: '#5a4030' });
-      for(const [da, db, dz] of [[-20, 26, 124], [18, 30, 132], [30, 6, 118], [-30, 4, 138]]) ball(900 + da, 1340 + db, dz, 5, '#f0a020', '#f8c040');
-    } });
+    items.push({ a: 900, b: 1340, z: 0, solids: [solid(886, 914, 1326, 1354, 200, 'tree')], draw: () => yardKitPiece(LIB.yardPrims(), 'mango', 900, 1340) });   // (the house yard kit's)
     /* (a bench by the cricket strip for whoever is waiting to bat: its legs, the seat; a pair of pads on it) */
-    runPiece(items, 980, 1120, 1040, 1070, 52, (s0, s1) => [solid(s0, s1, 1040, 1070, 44, 'bench')], () => {
-      for(const [a, b] of [[986, 1044], [1114, 1044], [986, 1066], [1114, 1066]]) box(a - 2, a + 2, b - 2, b + 2, 0, 40, '#b88a54', '#a87a44', '#8a6234');
-      box(980, 1120, 1040, 1070, 40, 44, '#c89a62', '#b88a54', '#8a6234');
-      for(const a0 of [1020, 1046]) box(a0, a0 + 20, 1044, 1066, 44, 52, '#fbfaf5', '#f4f2ec', '#d8d6ce');
-    }, { pad: 5 });
+    runPiece(items, 980, 1120, 1040, 1070, 52, (s0, s1) => [solid(s0, s1, 1040, 1070, 44, 'bench')], () => yardKitPiece(LIB.yardPrims(), 'pbench', 980, 1040), { pad: 5 });   // (the house yard kit's)
     /* (the bins by the house's east wall at the back) */
-    items.push({ a: 720, b: 1365, z: 0, solids: [solid(696, 744, 1345, 1385, 60, 'bins')], draw: () => {
-      for(const [a, c] of [[708, '#3a5a3a'], [732, '#4a3e3a']]){ box(a - 11, a + 11, 1347, 1383, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(a - 12, a + 12, 1345, 1385, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); } } });
+    items.push({ a: 720, b: 1365, z: 0, solids: [solid(696, 744, 1345, 1385, 60, 'bins')], draw: () => yardKitPiece(LIB.yardPrims(), 'bins', 720, 1365, HOUSE_YARD_BINS.Mensah) });   // (the house yard kit's)
 
     /* ---- THE FAR WALLS: the house's north wall full height from the corner to its east end (the outside's yellow boards, single-skin, their white
        framing showing; the two blue jalousies at their own places -- lab a 140..180 and 280..320, sill 36 -- with the day between their louvres; the
@@ -213189,9 +213128,11 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
 /* ==================== HOUSE YARD KIT (pilot) ====================
    (Sir, 2026-12-22: "when we have an interior of a house we see a lot of detail in the yards but the exterior didnt get that same treatment";
    the pilot on the Mensahs', the Weisses' and the Moreaus' houses -- house recipe H1 as reworded that day: the exterior's yard carries the family's
-   signature pieces, the room's layout itself never copied outside.) Built the Tweakers' way (THE TWEAKERS' YARD, below): one table line a household
-   (HOUSE_YARD) holding 2-4 of the pieces its own room's yard has, each still piece through the building cache at its own place (houseYardQueue),
-   what moves a small live item of its own (the Moreaus' bees), the worn ground, a cricket mat and stepping stones flat in the ground pass
+   signature pieces, the room's layout itself never copied outside; Sir, 2026-12-23, the street beside the room: "let's make it as close as we can":
+   every piece of the room's yard the street's lot can hold, laid as the room lays them, the yard worn to earth as the room's is). Built the
+   Tweakers' way (THE TWEAKERS' YARD, below): one table line a household (HOUSE_YARD) holding the pieces its own room's yard has, each still piece through the building cache at its own place (houseYardQueue),
+   what moves a small live item of its own (the Moreaus' bees), the earth (the room's own tone, the block's grass left in patches between), a
+   cricket mat and stepping stones flat in the ground pass
    (houseYardGround: never a grass plate -- NO HOUSE LAWNS), each piece solid where it stands (houseYardSolidAt).
    ONE DRAWER, TWO PLACES: yardKitPiece(Y, kind, a, b, o) is the piece, drawn with the shop library's primitives Y (LIB.yardPrims) about its own
    origin (a, b): the room's yard calls it at its own place in its own frame (its items unchanged), the street through LIB.yardKit in world units.
@@ -213202,27 +213143,45 @@ function twkQueue(scene, t, queuePerson, keyQueue, layerFor){
    and its half of the strip between the rows (b down to -637). Clear of the house, its fence, back gate, steps, AC unit, bin and kit props, the
    garage, the drive and the pavement (houseYardAudit lists any clash). Not drawn under a room (displacedAt) or over one (inFrontOverRoom). */
 const HOUSE_YARD = [
-  /* THE MENSAHS (Bridgetown Chattel House, 1,5/0): the breadfruit tree, the clothesline of washing, and behind the garage the cricket strip, its stumps */
+  /* THE MENSAHS (Bridgetown Chattel House, 1,5/0) -- their room's yard, as it lies in the room: by the house's back the hibiscus pots, the table and its
+     two chairs at the west end, the clothesline across the middle with the pigeon-pea bed under it, the coal pot and the oil-drum grill beside the
+     bed, the water tank on its blocks at the house's east corner and the bins by it; behind the garage the cricket strip, its stumps, the bench by it,
+     the bat laid down, the mango tree and the green coconuts; the breadfruit at the back; the yard worn to earth, the grass in patches */
   { house: 'Mensah House',
-    pieces: [{ k: 'breadfruit', a: 76, b: -578 }, { k: 'clothesline', a: 232, b: -492 },
-             { k: 'stumps', a: 88, b: -366, g: 1, rot: 1 }, { k: 'stumps', a: 88, b: -546, g: 1, rot: 1 }],
-    ground: [['dirt', 232, -492, 96, 22, 0x9a8a5e], ['dirt', 76, -580, 46, 30, 0x8b7b55], ['dirt', 400, -470, 36, 22, 0xa89a5a]],
-    gground: [['dirt', 88, -456, 50, 124, 0xa89a5a], ['mat', 70, 106, -560, -352]] },   // (the worn ground first, the mat laid on it)
-  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0): Ines's hop trellis in the strip behind, Drew's quarter pipe and the rain barrel behind the garage */
+    pieces: [{ k: 'breadfruit', a: 76, b: -578 }, { k: 'clothesline', a: 232, b: -492 }, { k: 'hibiscus', a: 140, b: -446 }, { k: 'hibiscus', a: 338, b: -447 },
+             { k: 'ptable', a: 95, b: -472 }, { k: 'chair', a: 57, b: -472, o: { th: 0 } }, { k: 'chair', a: 95, b: -510, o: { th: -Math.PI/2 } },
+             { k: 'vegbed', a: 234, b: -548 }, { k: 'coalpot', a: 335, b: -512 }, { k: 'grill', a: 370, b: -552 }, { k: 'tank', a: 420, b: -474 }, { k: 'binsM', a: 438, b: -528 },
+             { k: 'stumps', a: 88, b: -366, g: 1, rot: 1 }, { k: 'stumps', a: 88, b: -546, g: 1, rot: 1 }, { k: 'pbench', a: 140, b: -456, g: 1 },
+             { k: 'batball', a: 52, b: -470, g: 1 }, { k: 'mango', a: 150, b: -556, g: 1 }, { k: 'coconuts', a: 32, b: -500, g: 1 }],
+    ground: [['earth', 10, 200, -426, -522, 0x9a8a62], ['earth', 150, 456, -426, -612, 0x9a8a62], ['earth', 12, 150, -556, -628, 0x9a8a62]],
+    gground: [['earth', 4, 171, -305, -420, 0x9a8a62], ['earth', 4, 118, -420, -578, 0x9a8a62], ['earth', 112, 171, -474, -578, 0x9a8a62], ['mat', 70, 106, -560, -352]] },   // (the earth first, the mat laid on it)
+  /* THE WEISSES (Gambrel Dutch Colonial, 5,3/0) -- Ines's hop trellis in the strip behind; behind the garage, as their room's yard has them: the
+     compost bin of spent grain on the house's side, the rain barrel by the wall, Drew's quarter pipe out in the yard, the bins at its edge, the
+     stepping stones down the side; the yard worn to earth */
   { house: 'Weiss House',
-    pieces: [{ k: 'hops', a: 92, b: -600 }, { k: 'quarterpipe', a: 84, b: -420, g: 1 }, { k: 'rainbarrel', a: 148, b: -324, g: 1 }],
-    ground: [['dirt', 92, -598, 72, 12, 0x8b7b55], ['dirt', 230, -575, 40, 16, 0x97875f]],
-    gground: [['dirt', 84, -428, 66, 52, 0xa89a5a], ['dirt', 140, -330, 26, 16, 0x8b7b55]] },
-  /* THE MOREAUS (Hollyhock Storybook, 6,2/0): Emery's beehives (the bees about them) and the wishing well in the strip behind, stepping stones out
-     of the back gate; the gnomes and their toadstools behind the garage */
+    pieces: [{ k: 'hops', a: 92, b: -600 }, { k: 'quarterpipe', a: 76, b: -430, g: 1 }, { k: 'rainbarrel', a: 148, b: -324, g: 1 }, { k: 'compost', a: 36, b: -340, g: 1 },
+             { k: 'binsW', a: 149, b: -372, g: 1 }],
+    ground: [['earth', 8, 300, -556, -632, 0x9a8564]],
+    gground: [['earth', 4, 112, -304, -472, 0x9a8564], ['earth', 104, 171, -304, -398, 0x9a8564],
+              ['stone', 12, -380, 9, 6], ['stone', 18, -400, 9, 6], ['stone', 10, -420, 9, 6], ['stone', 16, -440, 9, 6], ['stone', 10, -460, 9, 6]] },
+  /* THE MOREAUS (Hollyhock Storybook, 6,2/0) -- their room's yard: the hollyhocks along the cottage's back wall, the wishing well and Emery's
+     beehives (the bees about them) in the strip behind, a gnome and toadstools; behind the garage the rose arbour and its bench on the house's side,
+     the bins, the gnomes and toadstools, the stepping stones to the arbour; the yard worn to earth */
   { house: 'Moreau House',
-    pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'gnomes', a: 80, b: -400, g: 1 }],
-    ground: [['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7], ['dirt', 80, -600, 58, 26, 0x8b7b55],
-             ['dirt', 160, -600, 46, 32, 0x97875f]],
-    gground: [['dirt', 80, -402, 34, 22, 0x7a6a48]] }
+    pieces: [{ k: 'hives', a: 80, b: -598 }, { k: 'well', a: 160, b: -600 }, { k: 'hollyhocks', a: 102, b: -503 }, { k: 'gnome', a: 24, b: -572, o: { coat: '#5a8a4a' } },
+             { k: 'toadstools', a: 30, b: -622 }, { k: 'arbour', a: 54, b: -420, g: 1 }, { k: 'gnomes', a: 135, b: -445, g: 1 }, { k: 'binsO', a: 140, b: -332, g: 1 },
+             { k: 'toadstools', a: 150, b: -392, g: 1 }],
+    ground: [['earth', 6, 250, -556, -634, 0x9a8564], ['earth', 42, 166, -484, -536, 0x9a8564],
+             ['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7]],
+    gground: [['earth', 4, 171, -304, -380, 0x9a8564], ['earth', 4, 110, -380, -472, 0x9a8564], ['earth', 104, 171, -420, -472, 0x9a8564],
+              ['stone', 22, -322, 9, 6], ['stone', 36, -342, 9, 6], ['stone', 28, -362, 9, 6], ['stone', 40, -380, 9, 6]] }
 ];
+/* the bins as each household's room has them (the room and the street draw them alike) */
+const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
+                          Moreau: { hw: 12, hd: 18, list: [[-18, '#3a5a3a'], [18, '#7a7e84']] } };
 /* each kind as the street has it, about its own centre: its parts (each its own cached piece, keyed at key -- a long piece in halves, as the
-   room's hop trellis is), its solids ([a, b, r] round, or [a0, a1, b0, b1]), its height; live: a moving part drawn every frame */
+   room's hop trellis is), its solids ([a, b, r] round, or [a0, a1, b0, b1]), its height; foot: what it covers when it stands nothing in the way
+   (a flat bat, toadstools); live: a moving part drawn every frame. draw(Y, o): o the table line's own (a chair's facing, a gnome's coat) */
 const HOUSE_YARD_KIND = {
   breadfruit: { h: 220, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'breadfruit', 0, 0) }] },
   clothesline: { h: 150, solid: [[-100, 0, 5], [100, 0, 5]], parts: [{ key: [-50, 12], draw: Y => yardKitPiece(Y, 'clothesline', -100, 0, { part: 'w' }) },
@@ -213235,7 +213194,27 @@ const HOUSE_YARD_KIND = {
   well: { h: 180, solid: [[0, 0, 38]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'well', 0, 0) }] },
   hives: { h: 84, solid: [[-58, 58, -26, 26]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'hives', -57.5, -26, { n: 2, bees: false }) }], live: 'bees' },
   gnomes: { h: 34, solid: [[2, -2, 18]], parts: [{ key: [0, 0], draw: Y => { for(const [a, b, c, r] of [[-14, -10, 0, 7], [0, -4, '#3e5a8a'], [-6, 8, 0, 5], [16, 6, '#c43a2a']])
-    if(c) yardKitPiece(Y, 'gnome', a, b, { coat: c }); else yardKitPiece(Y, 'toadstool', a, b, { r }); } }] }
+    if(c) yardKitPiece(Y, 'gnome', a, b, { coat: c }); else yardKitPiece(Y, 'toadstool', a, b, { r }); } }] },
+  gnome: { h: 34, solid: [[0, 0, 8]], parts: [{ key: [0, 0], draw: (Y, o) => yardKitPiece(Y, 'gnome', 0, 0, { coat: o.coat }) }] },
+  toadstools: { h: 14, solid: [], foot: [[-10, 10, -8, 10]], parts: [{ key: [0, 0], draw: Y => { yardKitPiece(Y, 'toadstool', -6, -6, { r: 7 }); yardKitPiece(Y, 'toadstool', 6, 6, { r: 5 }); } }] },
+  hibiscus: { h: 70, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'hibiscus', 0, 0) }] },
+  ptable: { h: 94, solid: [[-24, 24, -24, 24]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'ptable', 0, 0) }] },
+  chair: { h: 92, solid: [[-13, 13, -13, 13]], parts: [{ key: [0, 0], draw: (Y, o) => yardKitPiece(Y, 'chair', 0, 0, { th: o.th, c: '#f4f2ec', cL: '#fbfaf5', cD: '#d8d6ce' }) }] },
+  vegbed: { h: 60, solid: [[-90, 90, -55, 55]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'vegbed', -90, -55) }] },
+  coalpot: { h: 48, solid: [[0, 0, 16]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'coalpot', 0, 0) }] },
+  grill: { h: 90, solid: [[-30, 30, -20, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'grill', -30, -20) }] },
+  tank: { h: 160, solid: [[-33, 33, -33, 33]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'tank', 0, 0) }] },
+  binsM: { h: 58, solid: [[-24, 24, -20, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'bins', 0, 0, HOUSE_YARD_BINS.Mensah) }] },
+  binsW: { h: 58, solid: [[-32, 32, -14, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'bins', 0, 0, HOUSE_YARD_BINS.Weiss) }] },
+  binsO: { h: 58, solid: [[-32, 32, -20, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'bins', 0, 0, HOUSE_YARD_BINS.Moreau) }] },
+  pbench: { h: 52, solid: [[-15, 15, -70, 70]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'pbench', -15, -70, { alongB: true }) }] },
+  batball: { h: 6, solid: [], foot: [[-44, 50, -64, 8]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'batball', 0, 0) }] },
+  mango: { h: 200, solid: [[0, 0, 14]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'mango', 0, 0) }] },
+  coconuts: { h: 30, solid: [[-20, 20, -20, 20]], foot: [[-22, 42, -20, 26]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'coconuts', 0, 0) }] },
+  compost: { h: 60, solid: [[-40, 40, -35, 35]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'compost', -40, -35) }] },
+  hollyhocks: { h: 130, solid: [[-75, 75, -22, 22]], parts: [{ key: [-37, 0], draw: Y => yardKitPiece(Y, 'hollyhocks', -75, -22, { len: 150, alongA: true, part: 'w' }) },
+                                                            { key: [37, 0], draw: Y => yardKitPiece(Y, 'hollyhocks', -75, -22, { len: 150, alongA: true, part: 'e' }) }] },
+  arbour: { h: 180, solid: [[-64, 64, -27, 27]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'arbour', 0, 0) }] }
 };
 /* THE PIECES, one drawer each for the room and the street (the room's own code, moved here whole: its numbers taken off its origin) */
 function yardKitPiece(Y, k, a, b, o){
@@ -213315,6 +213294,93 @@ function yardKitPiece(Y, k, a, b, o){
     cyl(a, b, 0, r*1.4, r*0.35, '#f0e8d4'); cyl(a, b, r*1.4, r*1.4 + 2, r, '#c43a2a'); plateCircle(a, b, r*1.4 + 2.1, r*0.8, '#d85040', null, 0);
     plateCircle(a - r*0.3, b - r*0.2, r*1.4 + 2.2, r*0.22, cream, null, 0); plateCircle(a + r*0.35, b + r*0.25, r*1.4 + 2.2, r*0.18, cream, null, 0);
     return; }
+  /* (2026-12-23: the rest of each room's yard, so the street's lot carries it as the room has it) */
+  if(k === 'tank'){   // (the Mensahs' black water tank on its stand of blocks, centred at (a, b): the blocks and their courses, the tank and its ribs, its lid, the pipe west to the house)
+    box(a - 32, a + 32, b - 32, b + 32, 0, 40, '#d0ccc0', '#c9c4b8', '#b0ab9f'); for(const z of [14, 28]) F(a - 32, a + 32, z, z + 0.8, '#b0ab9f', null, 0, b + 32.1);
+    cyl(a, b, 40, 150, 30, '#2a2a2e', '#3a3a3e'); for(const z of [70, 100, 130]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(a + 30*Math.cos(t), b + 30*Math.sin(t), z)); } poly(q, null, '#1a1a1e', 1.2); }
+    cyl(a, b, 150, 156, 12, '#3a3a3e', '#4a4a4e'); tube(a - 30, b + 10, 50, a - 60, b + 10, 50, 2, '#3a3a3e');
+    return; }
+  if(k === 'coalpot'){   // (the Mensahs' coal pot centred at (a, b): its iron bowl on three legs, the coals' glow, a pot of pigeon peas on it)
+    for(const t of [-2.4, -0.7, 1.57]) tube(a + 12*Math.cos(t), b + 12*Math.sin(t), 0, a + 8*Math.cos(t), b + 8*Math.sin(t), 16, 1.6, '#2a2a2e');
+    cyl(a, b, 16, 28, 14, '#3a3a3e', '#4a4a4e'); plateCircle(a, b, 28.1, 11, '#e8602a', null, 0);
+    cyl(a, b, 28.2, 44, 11, '#8a8e94', '#9aa0a6'); plateCircle(a, b, 44.1, 9, '#6a8a3a', null, 0);
+    return; }
+  if(k === 'hibiscus'){   // (red hibiscus in a terracotta pot centred at (a, b): the pot, its earth, the bush far to near, the flowers and their gold stamens)
+    cyl(a, b, 0, 22, 13, '#c8704a', '#b8603a'); plateCircle(a, b, 22.1, 11, '#4a3424', null, 0);
+    for(const [da, db, dz, r] of [[-6, -4, 40, 12], [6, -2, 46, 12], [0, 6, 52, 12], [-4, 4, 62, 9]]) ball(a + da, b + db, dz, r, '#3f8a3e', '#56a04e');
+    for(const [da, db, dz] of [[-10, 4, 52], [8, 6, 58], [2, 10, 66], [10, -2, 44]]){ ball(a + da, b + db, dz, 4.4, '#e8202a'); ball(a + da, b + db + 1.6, dz + 1, 1.4, '#f2c94a'); }
+    return; }
+  if(k === 'batball'){   // (the cricket bat laid down about (a, b), its handle; the tennis ball off by the stumps)
+    poly([P(a - 20, b - 2, 0.8), P(a + 24, b - 8, 0.8), P(a + 26, b, 0.8), P(a - 18, b + 6, 0.8)], '#f0dcae', '#c8b480', 0.8); poly([P(a + 24, b - 5, 0.9), P(a + 48, b - 8, 0.9)], null, '#2a2a2e', 2.4);
+    ball(a - 40, b - 60, 3.4, 3.4, '#d8f04a');
+    return; }
+  if(k === 'vegbed'){   // (the Mensahs' pigeon-pea and sweet-potato bed from (a, b), 180 x 110: its board sides on the faces the eye sees, the earth, the bushes far to near)
+    box(a, a + 180, b, b + 110, 0, 16, '#9a7a52', '#8a6a42', '#6a4e30'); T(a + 4, a + 176, b + 4, b + 106, 16.1, '#5a4030');
+    for(let bb = b + 20; bb < b + 100; bb += 26) for(let aa = a + 16; aa < a + 100; aa += 26){ tube(aa, bb, 16, aa, bb, 34, 1, '#5a7a3a'); ball(aa, bb, 40, 10, '#5a8a3a', '#6aa04a'); for(const [da, dz] of [[-4, 36], [5, 42]]) ball(aa + da, bb + 6, dz, 1.8, '#8a6a3a'); }
+    for(let bb = b + 22; bb < b + 100; bb += 22) for(let aa = a + 116; aa < a + 172; aa += 22){ ball(aa, bb, 22, 7, '#4a7a3a', '#5e9048'); ball(aa + 3, bb + 4, 26, 5, '#7a4a7a'); }
+    return; }
+  if(k === 'grill'){   // (the Mensahs' oil-drum grill from (a, b), 60 x 40: its welded legs, the lid propped open behind, the half drum, the grate)
+    for(const [da, db] of [[2, 4], [58, 4], [2, 36], [58, 36]]) box(a + da - 1.5, a + da + 1.5, b + db - 1.5, b + db + 1.5, 0, 44, '#3a3a3e', '#2e2e32', '#242428');
+    poly((() => { const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(a + 60*i/12, b, 60 + 26*Math.sin(t))); } return q; })(), '#2a2a2e', '#1a1a1e', 1);
+    box(a, a + 60, b + 4, b + 36, 44, 60, '#3a3a3e', '#3a3a3e', '#2a2a2e'); T(a + 2, a + 58, b + 6, b + 34, 60.1, '#4a4a4e'); for(let x = a + 6; x < a + 58; x += 6) T(x, x + 1.4, b + 6, b + 34, 60.3, '#8a8e94');
+    return; }
+  if(k === 'ptable'){   // (the Mensahs' white plastic table centred at (a, b): its legs, the top, a jug of mauby and two glasses on it)
+    for(const [da, db] of [[-20, -20], [20, -20], [-20, 20], [20, 20]]) box(a + da - 2, a + da + 2, b + db - 2, b + db + 2, 0, 70, '#f4f2ec', '#e8e6e0', '#c8c6be');
+    box(a - 24, a + 24, b - 24, b + 24, 70, 74, '#fbfaf5', '#f4f2ec', '#d8d6ce');
+    cyl(a - 8, b - 6, 74, 94, 6, 'rgba(230,240,245,.5)'); cyl(a - 8, b - 6, 74.2, 88, 5.4, '#6a2a1a'); for(const [da, db] of [[8, -10], [6, 10]]){ cyl(a + da, b + db, 74, 84, 3.4, 'rgba(230,240,245,.55)'); cyl(a + da, b + db, 74.2, 80, 3, '#6a2a1a'); }
+    return; }
+  if(k === 'chair'){   // (the Mensahs' plain chair centred at (a, b) facing o.th: o.part 'under' -- the legs and the seat; 'back' -- its back and two rails; neither: both)
+    const th = o.th || 0, ca = Math.cos(th), sb = Math.sin(th), ba = a - ca*13, bb = b - sb*13, c = o.c, cL = o.cL, cD = o.cD;
+    if(o.part !== 'back'){ for(const [da, db] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) box(a + da - 1.5, a + da + 1.5, b + db - 1.5, b + db + 1.5, 0, 40, cL, c, cD); box(a - 13, a + 13, b - 13, b + 13, 40, 44, cL, c, cD); }
+    if(o.part !== 'under'){ if(Math.abs(ca) > 0.5){ box(ba - 2, ba + 2, b - 13, b + 13, 44, 92, cL, c, cD); for(const z of [60, 76]) S(ba + 2.1, b - 11, b + 11, z, z + 4, cD); }
+      else { box(a - 13, a + 13, bb - 2, bb + 2, 44, 92, cL, c, cD); for(const z of [60, 76]) F(a - 11, a + 11, z, z + 4, cD, null, 0, bb + 2.1); } }
+    return; }
+  if(k === 'coconuts'){   // (a heap of green coconuts centred at (a, b), a cutlass laid by them)
+    for(const [da, db, dz] of [[-10, -8, 8], [8, -10, 8], [-12, 8, 8], [10, 6, 8], [0, -2, 20], [-2, 12, 8]]) ball(a + da, b + db, dz, 9, '#6a9a3a', '#82b04a');
+    poly([P(a + 14, b + 22, 0.8), P(a + 40, b + 16, 0.8)], null, '#9aa0a6', 2.4); poly([P(a + 10, b + 23, 0.9), P(a + 16, b + 22, 0.9)], null, '#3a2a1a', 3);
+    return; }
+  if(k === 'mango'){   // (the Mensahs' mango tree at (a, b), its fruit)
+    labTree(a, b, { zt: 90, tr: 7, R: 36, zr: 130, br: 44, zc: 158, cr: 40, n: 6, leaf: '#2f6a32', bark: '#5a4030' });
+    for(const [da, db, dz] of [[-20, 26, 124], [18, 30, 132], [30, 6, 118], [-30, 4, 138]]) ball(a + da, b + db, dz, 5, '#f0a020', '#f8c040');
+    return; }
+  if(k === 'pbench'){   // (the bench by the cricket strip from (a, b), 140 long along a (o.alongB: along b), 30 deep: its legs, the seat, a pair of pads on it)
+    const L = (u0, u1, v0, v1, z0, z1, t, s, d) => o.alongB ? box(a + v0, a + v1, b + u0, b + u1, z0, z1, t, s, d) : box(a + u0, a + u1, b + v0, b + v1, z0, z1, t, s, d);
+    for(const [u, v] of [[6, 4], [134, 4], [6, 26], [134, 26]]) L(u - 2, u + 2, v - 2, v + 2, 0, 40, '#b88a54', '#a87a44', '#8a6234');
+    L(0, 140, 0, 30, 40, 44, '#c89a62', '#b88a54', '#8a6234');
+    for(const u0 of [40, 66]) L(u0, u0 + 20, 4, 26, 44, 52, '#fbfaf5', '#f4f2ec', '#d8d6ce');
+    return; }
+  if(k === 'bins'){   // (wheelie bins side by side centred at (a, b): o.list [[da, colour]], each o.hw half wide and o.hd half deep, its lid one and two over)
+    for(const [da, c] of o.list){ const x = a + da; box(x - o.hw, x + o.hw, b - o.hd, b + o.hd, 0, 54, shade(c, 1.1), c, shade(c, .8)); box(x - o.hw - 1, x + o.hw + 1, b - o.hd - 2, b + o.hd + 2, 54, 58, shade(c, 1.2), shade(c, 1.05), shade(c, .85)); }
+    return; }
+  if(k === 'compost'){   // (the Weisses' spent-grain compost bin from (a, b), 80 x 70: its slatted sides on the faces the eye sees, the heap of spent malt in it)
+    const pine = '#c99a5e', pineL = '#dab077', pineD = '#a87a44';
+    box(a, a + 80, b, b + 70, 0, 48, pineL, pine, pineD);
+    for(let z = 11; z < 48; z += 12){ F(a, a + 80, z, z + 2.4, '#4a3a2a', null, 0, b + 70.1); S(a + 80.1, b, b + 70, z, z + 2.4, '#4a3a2a'); }
+    for(const x of [a + 2, a + 78]) F(x - 2, x + 2, 0, 48, pineD, null, 0, b + 70.2); S(a + 80.2, b + 2, b + 6, 0, 48, pineD);
+    T(a + 4, a + 76, b + 4, b + 66, 48.1, '#6a5030'); for(const [z, r, c] of [[48.2, 30, '#7a5a30'], [52, 24, '#8a6a3a'], [56, 16, '#9a7a46'], [59, 8, '#a0804a']]) plateCircle(a + 40, b + 35, z, r, c, null, 0);
+    return; }
+  if(k === 'hollyhocks'){   // (the Moreaus' hollyhock bed from (a, b), 44 deep, o.len long down b (o.alongA: along a, its face to the eye south): the edging board,
+                            //  the stalks back to front, each its leaves low and its flowers up the top half; o.part 'w' / 'e': the stalks of that half, the board under the first)
+    const hcol = ['#e2748c', '#f2d36a', '#c4405a', '#f4efe2', '#a88ad6', '#f29a5a'], len = o.len, half = u => !o.part || (o.part === 'w' ? u < len/2 : u >= len/2);
+    if(o.alongA){ if(o.part !== 'e') F(a, a + len, 0, 8, '#8a6a44', null, 0, b + 44); }
+    else S(a + 44, b, b + len, 0, 8, '#8a6a44');
+    for(let u = 10, k2 = 0; u < len - 6; u += 18, k2++) for(const dv of [10, 30]){ if(!half(u)) continue;
+      const h = 84 + ((k2*7 + dv + 596) % 5)*9, c = hcol[(k2 + (dv > 14 ? 3 : 0)) % hcol.length], x = o.alongA ? a + u : a + dv, y = o.alongA ? b + dv : b + u, lx = o.alongA ? 0 : 3, ly = o.alongA ? 3 : 0;
+      tube(x, y, 4, x, y, h, 1.1, '#4f7a4a'); for(const z of [24, 40]) ball(x + lx, y + ly, z, 5, '#4f7a4a', '#6a9a5a');
+      for(let z = h*0.5; z < h; z += 9) ball(x, y, z, 4.2 - (z - h*0.5)/h*3, c); ball(x, y, h + 2, 2, '#7aaa5a'); }
+    return; }
+  if(k === 'arbour'){   // (the Moreaus' rose arbour and its bench centred at (a, b): the far posts, the bench (its legs, the seat, its back), the near posts, the arch over them and the roses climbing it)
+    const oak = '#9a7048', oakL = '#b08458', oakD = '#7a5636';
+    for(const x of [a - 60, a + 56]) box(x, x + 4, b - 25, b - 21, 0, 150, '#f4f1ea', '#e6e2d8', '#d4d0c4');
+    for(const x of [a - 48, a + 48]) box(x - 2, x + 2, b - 13, b - 9, 0, 30, oakD, oakD, oakD);
+    box(a - 52, a + 52, b - 21, b - 15, 30, 70, oakL, oak, oakD);
+    for(const x of [a - 48, a + 48]) box(x - 2, x + 2, b + 5, b + 9, 0, 30, oak, oakD, oakD);
+    box(a - 52, a + 52, b - 15, b + 11, 30, 34, oakL, oak, oakD);
+    for(const x of [a - 60, a + 56]) box(x, x + 4, b + 21, b + 25, 0, 150, '#f4f1ea', '#e6e2d8', '#d4d0c4');
+    for(const y of [b - 23, b + 23]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(a - 58*Math.cos(t), y, 150 + 26*Math.sin(t))); } poly(q, null, '#f4f1ea', 3); }
+    for(let i = 1; i < 12; i += 2){ const t = Math.PI*i/12; tube(a - 58*Math.cos(t), b - 23, 150 + 26*Math.sin(t), a - 58*Math.cos(t), b + 23, 150 + 26*Math.sin(t), 1, '#e6e2d8'); }
+    for(const [da, db, z] of [[-58, 23, 60], [-56, 25, 96], [58, 23, 74], [56, 25, 120], [-40, 15, 166], [0, 5, 178], [40, 15, 166], [-20, 23, 172], [22, 23, 172], [58, 25, 140], [-58, 25, 130]]){ ball(a + da, b + db, z, 6, '#4f7a4a', '#6a9a5a'); ball(a + da + 2, b + db + 2, z + 2, 3, '#e2748c'); }
+    return; }
 }
 /* the house's lot, or (garage) its garage's -- the unit beside it in its row, hosted by it: its row's unit and the mapping its kit entry is drawn
    by (lab a, b -> the world: SC, the mirror on a flank-false edge) */
@@ -213336,11 +213402,12 @@ function houseYardSpots(scene){
     for(const J of L.pieces){ const K = HOUSE_YARD_KIND[J.k], lot = lots[J.g ? 1 : 0]; if(!K || !lot) continue;
       const q = lot.at(J.a, J.b), r = ((J.rot || 0) % 4 + 4) % 4, c = [1, 0, -1, 0][r], s = [0, 1, 0, -1][r];
       const T = (u, v) => ({ x: q.x + c*u - s*v, y: q.y + s*u + c*v });
-      const solids = K.solid.map(d => d.length === 3 ? Object.assign(T(d[0], d[1]), { r: d[2] })
-        : (() => { const p0 = T(d[0], d[2]), p1 = T(d[1], d[3]); return { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), y0: Math.min(p0.y, p1.y), y1: Math.max(p0.y, p1.y) }; })());
-      const ext = solids.reduce((m, d) => d.r != null ? [Math.min(m[0], d.x - d.r), Math.max(m[1], d.x + d.r), Math.min(m[2], d.y - d.r), Math.max(m[3], d.y + d.r)]
+      const sol = d => d.length === 3 ? Object.assign(T(d[0], d[1]), { r: d[2] })
+        : (() => { const p0 = T(d[0], d[2]), p1 = T(d[1], d[3]); return { x0: Math.min(p0.x, p1.x), x1: Math.max(p0.x, p1.x), y0: Math.min(p0.y, p1.y), y1: Math.max(p0.y, p1.y) }; })();
+      const solids = K.solid.map(sol), o = J.o || {};
+      const ext = (K.foot ? K.foot.map(sol) : solids).reduce((m, d) => d.r != null ? [Math.min(m[0], d.x - d.r), Math.max(m[1], d.x + d.r), Math.min(m[2], d.y - d.r), Math.max(m[3], d.y + d.r)]
                                                        : [Math.min(m[0], d.x0), Math.max(m[1], d.x1), Math.min(m[2], d.y0), Math.max(m[3], d.y1)], [Infinity, -Infinity, Infinity, -Infinity]);
-      list.push({ L, J, K, lot, x: q.x, y: q.y, c, s, ext, solids, parts: K.parts.map(p => Object.assign(T(p.key[0], p.key[1]), { draw: p.draw })) }); } }
+      list.push({ L, J, K, lot, x: q.x, y: q.y, c, s, ext, solids, parts: K.parts.map(p => Object.assign(T(p.key[0], p.key[1]), { draw: Y => p.draw(Y, o) })) }); } }
   C._grid = grid; C._list = list;
   return list;
 }
@@ -213357,6 +213424,9 @@ function houseYardGround(scene, g){
       if(G[0] === 'dirt'){ const [, a, b, ra, rb, col] = G, pts = []; for(let i = 0; i < 11; i++){ const t = i/11*Math.PI*2, k = 0.72 + 0.5*rnd(); pts.push(W(a + Math.cos(t)*ra*k, b + Math.sin(t)*rb*k)); } fill(pts, col); }
       else if(G[0] === 'stone'){ const [, a, b, ra, rb] = G, pts = []; for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; pts.push(W(a + Math.cos(t)*ra, b + Math.sin(t)*rb)); } fill(pts, 0xb8b2a4);
         const top = []; for(let i = 0; i < 10; i++){ const t = i/10*Math.PI*2; top.push(W(a - 1 + Math.cos(t)*ra*0.7, b - 1 + Math.sin(t)*rb*0.7)); } fill(top, 0xc8c2b4); }
+      else if(G[0] === 'earth'){ const [, a0, a1, b0, b1, col] = G, pts = [], st = 22, j = () => (rnd() - 0.5)*7;   // (a yard worn to earth: its edge ragged, a few in)
+        for(let a = a0; a < a1; a += st) pts.push(W(a, b0 + j())); for(let b = b0; b > b1; b -= st) pts.push(W(a1 + j(), b));
+        for(let a = a1; a > a0; a -= st) pts.push(W(a, b1 + j())); for(let b = b1; b < b0; b += st) pts.push(W(a0 + j(), b)); fill(pts, col); }
       else if(G[0] === 'mat'){ const [, a0, a1, b0, b1] = G, R = (x0, x1, y0, y1, col) => fill([W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col), alongB = (b1 - b0) > (a1 - a0);
         R(a0, a1, b0, b1, 0xc8a870);                                                                  // (coconut matting pegged out, its weave across it, the popping creases chalked at either end)
         if(alongB){ for(let b = b0 + 5; b < b1; b += 6) R(a0 + 1, a1 - 1, b, b + 0.8, 0xa8884e); for(const b of [b0 + 30, b1 - 31.6]) R(a0 - 3, a1 + 3, b, b + 1.6, 0xf4f2ea); }
