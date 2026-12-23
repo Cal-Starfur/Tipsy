@@ -20,7 +20,8 @@ knows to make this type of trophy".
 | TR8 | **The end card names it** (the item's row on the cream sheet). Skins are still claimed and worn only in the garage. |
 | TR9 | **It is rebuilt from the record** (`missionsCompleted`, or the trophy's own progress), so it is right on every device. Never save it by itself, never write a migrate for it. |
 | TR10 | **The shelf must have room.** `STASH_SHELF.things` is FULL as of 2026-12-23 (61 items). One past the end is silently not drawn: make room in the same change (another plank or closer spacing), and keep the gold parcel's own place (`TROPHY_WALL.first`). |
-| TR11 | **It floats over the mission's start** (Sir, 2026-12-23), in place of the plain flag, with a small flag behind it: violet for a story, silver for a Silverline run. `storyIcon(id, fallback)` / `startIcon(id, 'svlbadge')` build it from the `KEEPSAKES` row, so a new mission gets it for free: never pass `'flag'` or `'story'` for a start. Steps inside a mission keep their own icons. |
+| TR11 | **It floats over the mission's start** (Sir, 2026-12-23), in place of the plain flag, on its own; a Silverline run's has a small silver flag behind it. `storyIcon(id, fallback)` / `startIcon(id, 'svlbadge')` build it from the `KEEPSAKES` row, so a new mission gets it for free: never pass `'flag'` or `'story'` for a start. Steps inside a mission keep their own icons. |
+| TR12 | **An item can wait for its mission:** a `KEY_ITEMS` row with `later: true` is drawn and named but given by nothing. Look there first for a new mission or award (the Purple Flag, the missions' old start flag, is waiting); drop `later` when you tie it, and make its room on the shelf (TR10). |
 
 ## How to add one
 

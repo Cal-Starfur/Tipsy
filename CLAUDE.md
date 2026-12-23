@@ -85,9 +85,9 @@
   `tpDeliveredCard` (a paid delivery), `tpDoneCard` (a story's end, what it opened), `#heartWin` (a trophy, skin and tip won). No other card style, and no buttons on it: a tap or a few seconds puts it away;
   claiming and wearing a skin happens only in the garage.
 - Every trophy is an item (Sir, 2026-12-23: "write this up as a rule ... so when we build a mission it knows to make this type of trophy"):
-  `docs/kits/trophies.md` (TR1-TR11). Every new mission, race or challenge is built with its own item, a thing from its story, never a cup:
+  `docs/kits/trophies.md` (TR1-TR12). Every new mission, race or challenge is built with its own item, a thing from its story, never a cup:
   drawn once as a solid floating icon (`SHOP_ICONS`), named in `KEY_ITEMS`, tied in `KEEPSAKES` (a mission) or `AWARDS` (a race, challenge
-  or count). It pops in over the end card as the crew pass does, then stands on the garage shelf; it also floats over the mission's start, a small flag behind it (`storyIcon`). It is a keepsake: nothing asks for it,
+  or count). It pops in over the end card as the crew pass does, then stands on the garage shelf; it also floats over the mission's start (`storyIcon`). It is a keepsake: nothing asks for it,
   and finishing a mission is what opens the next. `node tools/review/trophies.js` must PASS.
 - Toasts (Sir, 2026-12-15: "i think we may be doing to much with toats"): a toast is for something that happened that the screen
   does not already show -- never a mission's step (no step is put on screen at all: Sir, 2026-12-15, the staging and the route lead him), never what someone says (a speech

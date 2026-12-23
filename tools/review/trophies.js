@@ -25,7 +25,7 @@ const i = process.argv.indexOf('--png'), PNG = i > 0 ? process.argv[i + 1] : nul
       if(!SHOP_ICONS[c.icon]) bad.push(k + ': ' + it + ' has no art (SHOP_ICONS.' + c.icon + ')');
       if(used.has(it)) bad.push(k + ': ' + it + ' is already ' + used.get(it) + "'s"); used.set(it, k); }
     /* on the shelf at once: all but the gold parcel (its own place) and one of the fire helmet and the hose nozzle (Open House swaps them) */
-    const need = KEY_ITEMS.length - 2;
+    const need = KEY_ITEMS.filter(c => !c.later).length - 2;   // (later: drawn and named, given by nothing yet)
     if(need > slots) bad.push('the shelves hold ' + slots + ' and there are ' + need + ': make room (STASH_SHELF.things)');
     return { bad, n: KEY_ITEMS.length, need, slots };
   }, slots);
