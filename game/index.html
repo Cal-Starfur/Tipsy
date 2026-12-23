@@ -220254,7 +220254,7 @@ const GW_RUN = {
 };
 function gwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('the-getaway')); }
 /* offered: the Cake Run done (no item asked: the bride rings the desk ahead of him) */
-function gwOffered(){ return GETAWAY.test || (cakePassOwned() && !gwDone()); }
+function gwOffered(){ return GETAWAY.test ? !GETAWAY.testWon : (cakePassOwned() && !gwDone()); }   // (the test link: open whatever is saved, but once won it is done for the visit -- Sir, 2026-12-23: "the mission runs again")
 /* A LINK STRAIGHT TO THE GETAWAY (Sir, 2026-12-22: "give me a play test link"): ?test=the-getaway, or #the-getaway (the artifact
    preview takes a hash) -- the clock at 10 AM, the story open whatever is done or saved (GETAWAY.test), the airfield's and the
    motel's districts open, Tipsey on the pavement just short of the terminal's bay: drive onto it and Mrs. Holloway comes out */
@@ -220536,6 +220536,7 @@ function gwTick(scene, ow){
       gwNavClear(scene);
       const first = !gwDone();
       R.first = first;
+      if(GETAWAY.test) GETAWAY.testWon = true;
       R.win = { ms: R.ms, under: R.ms <= GW_RUN.parMs, first, tip: first ? MISSIONS['the-getaway'].reward.cents : 0, missionP: missionComplete('the-getaway') };
       const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y };
       R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
