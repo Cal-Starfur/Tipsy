@@ -175,7 +175,7 @@ the bay is drawn without its beacon and the giver says when to come back. Once a
 (`NIGHT_HOLD.v` held, eased back over 2.5 s at the end) and a set piece waits on the story's own clock (`SS.salT`,
 `SS.tapsT`), never on the sky. Shops a story needs after their hours stay open for it (`missionLatePlace`: the place card
 reads "Open late tonight"). Keep its shops near: the brief's Seabreeze Library / Trophies / Florist were 33k-38k of road
-from the memorial each; the Veterans Hall, Cove Locksmith and Tidewater & Co. on block 4,7 make the whole run about 17k (GPS legs 4.6k + 0.7k + 1.5k + 7.0k, and 1.6k of lawn each way between the park's corner and the bench).
+from the memorial each; Cove Locksmith and Tidewater & Co. are near, on block 4,7; the Veterans Hall, its last stop, is far on purpose (block 8,1, swapped with The Tide Gazette: Sir, 2026-12-24, to make the drive back racing the sunset more interesting -- about 26k, two minutes).
 **A giver who sits** (Walt): seated on the city's bench (`pose.sit`), he rises over `SS_RUN.riseMs` (sitting, leaning
 forward, then standing with `pose.drop` easing out), walks round the bench's end (`walkPathAt`), and only then the meet kit
 takes him (`meetWalk` from the bench's end; `meetTick` waits for `M.t0`); afterwards back round the end and down again.

@@ -19262,7 +19262,7 @@ const HOOD_SHOP_SITES = [
   [8,5, 2, ["Sun Deck Motor Lodge"]],   // the Flats build order, area 1: Airfield Corner (MOTOR_LODGE)
   [5,8, 2, ["KTDE 98.1 The Tide"]],     // the Flats build order, area 2: South Plaza (KTDE)
   [8,1, 0, ["The Flats Post Office", "Seabreeze Grocer", "Breakwater Hardware"]],
-  [8,1, 1, ["The Tide Gazette"]],
+  [8,1, 1, ["Veterans Hall"]],   // (swapped with The Tide Gazette, both 607 wide: Sir, 2026-12-24, "swap the veterans building on the map for something that is further away")
   [8,1, 2, ["Seabreeze Playhouse"]],
   [8,1, 3, ["Low Tide Barbers", "Cove Apothecary", "Marina Pharmacy", "Lagoon Noodle Bar"]],
   [1,6, 0, ["Low Tide TV & Radio", "Surfside Diner", "Seabreeze Picture House"]],
@@ -19282,7 +19282,7 @@ const HOOD_SHOP_SITES = [
   [7,5, 2, ["Palmline Motors"]],
   [7,5, 3, ["Low Tide Tacos", "Tidewater Wine Merchant", "Sandpiper Frames", "Marina Travel"]],
   [4,7, 0, ["Low Tide Music"]],
-  [4,7, 1, ["Veterans Hall", "Cove Locksmith"]],
+  [4,7, 1, ["The Tide Gazette", "Cove Locksmith"]],
   [4,7, 2, ["Tidewater & Co."]],
   [0,7, 0, ["Cove Rugs"]],
   /* (Sir, 2026-11-12: "put the surfshop in the empty lot and where the surf shop is we can put the drone hanger": Palmline Surf Co. moves to the
@@ -38898,9 +38898,9 @@ const FO_PLAN = walkinDefine({ name: FO_IN.name, from: 'The Flats Post Office', 
   /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
   openings: [{ lab: [[FO_IN.DOOR[0], 0], [FO_IN.DOOR[1], 0]], z: [0, FO_IN.DZ] }] });
 /* (W31: what it covers -- Seabreeze Grocer and Breakwater Hardware east of it, the backs of Lagoon Noodle Bar and Marina Pharmacy south of it --
-   and what stands over it on screen: Cove Apothecary south of those, and the block's two tall ones, The Tide Gazette on its east edge and the
+   and what stands over it on screen: Cove Apothecary south of those, and the block's two tall ones, the Veterans Hall on its east edge and the
    Seabreeze Playhouse on its south, their upper floors up over the room's middle) */
-POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'Breakwater Hardware', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary', 'The Tide Gazette', 'Seabreeze Playhouse'];
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'Breakwater Hardware', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary', 'Veterans Hall', 'Seabreeze Playhouse'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE DELGADOS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the post office's pale blue shirts over navy trousers. Rosa, the
    postmistress and keyholder, at the first counter position (her hair up in a bun, gold glasses); her son Tomas at the second, weighing the
@@ -39041,8 +39041,8 @@ const GR_PLAN = walkinDefine({ name: GR_IN.name, from: 'Seabreeze Grocer', x0: G
   /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
   openings: [{ lab: [[GR_IN.DOOR[0], 0], [GR_IN.DOOR[1], 0]], z: [0, GR_IN.DZ] }] });
 /* (W31: what it covers -- Breakwater Hardware east of it, the block's yard behind -- and what stands over it on screen: the block's two tall
-   ones, The Tide Gazette on its east edge and the Seabreeze Playhouse on its south, their upper floors up over the room) */
-POCKETS[POCKETS.length - 1].ghosts = ['Breakwater Hardware', 'The Tide Gazette', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary'];
+   ones, the Veterans Hall on its east edge and the Seabreeze Playhouse on its south, their upper floors up over the room) */
+POCKETS[POCKETS.length - 1].ghosts = ['Breakwater Hardware', 'Veterans Hall', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE HADDADS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the grocer's green work shirts over brown trousers. Samir, the
    grocer and keyholder, at the till (grey at the temples, a moustache); his wife Leila on the produce, setting the crates out (her hair in a
@@ -39151,7 +39151,7 @@ walkinLife(GR_IN.name, { keep: [[170, 250, 0, 2000]], looks: [
    A DOOR IN THE FAR WALL: the room's door is in its NORTH wall, full height (walkinRoom's gapsN); from inside the door is the away door's
    (walkinAwayDoor), whole. The shutter faces away too: seen from inside only, on the north wall at its own place.
    BIGGER INSIDE THAN OUT (W31): the room runs back south from the front into the block and WEST over Seabreeze Grocer (its door is at the
-   shop's east end, and the Tide Gazette stands at its east wall) -- 820 x 700, what it covers drawn under it while he is inside; its west wall
+   shop's east end, and the Veterans Hall stands at its east wall) -- 820 x 700, what it covers drawn under it while he is inside; its west wall
    stops short of the post office.
    Lab frame (the shop's, a north-edge shop's: a along the frontage east, b north, 0 the wall, negative into the block south). Its lab z is x1.95
    in the world. Room frame a east, b south, world units: the north (front) wall b 0; the door a 611..715 in it; the shutter a 445..599 */
@@ -39166,9 +39166,9 @@ const BH_PLAN = walkinDefine({ name: BH_IN.name, from: 'Breakwater Hardware', x0
   street: { to: [0, -184], routes: [[[-1500, -184], [-3600, -184]], [[1500, -184], [3600, -184]]] },
   /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
   openings: [{ lab: [[BH_IN.DOOR[0], 0], [BH_IN.DOOR[1], 0]], z: [0, BH_IN.DZ] }] });
-/* (W31: what it covers -- Seabreeze Grocer west of it, the Tide Gazette's west end east of it, the backs of Lagoon Noodle Bar and Marina
+/* (W31: what it covers -- Seabreeze Grocer west of it, the Veterans Hall's west end east of it, the backs of Lagoon Noodle Bar and Marina
    Pharmacy south-west -- and what stands over it on screen: the block's two tall ones, the Gazette and the Seabreeze Playhouse) */
-POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'The Tide Gazette', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary'];
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Grocer', 'Veterans Hall', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Marina Pharmacy', 'Cove Apothecary'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE LINDQVISTS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's harbour-blue work coats over khaki trousers and boots. Nils,
    the ironmonger and keyholder, at the counter and the key machine (white hair, a full beard); his wife Astrid at the paint wall and the
@@ -39271,7 +39271,7 @@ walkinLife(BH_IN.name, { keep: [[623, 703, 0, 2000]], looks: [
   { id: 'aisle', spots: [[190, 372, -Math.PI/2], [400, 372, -Math.PI/2], [190, 512, -Math.PI/2], [400, 512, -Math.PI/2]] },
 ], browseNext: bhBrowseNext, pose: bhPose, drawState: bhDrawState });
 /* ==================== THE TIDE GAZETTE, WALK-IN (wi-the-tide-gazette; the room: the LIB entry 'The Tide Gazette Interior') ====================
-   The Flats' newspaper on block 8,1's EAST edge, a whole edge to itself (its front faces east, to the camera): three storeys of press
+   The Flats' newspaper on block 4,7's EAST edge, its north end on the corner, Cove Locksmith south of it (its front faces east, to the camera): three storeys of press
    building, and its walk-in is its ground-floor public room, the front office. Built by the shop recipe (docs/kits/walkin-shop-recipe.md,
    W33), the tea house's way (an east-edge front): the exterior unchanged but for its door -- its volume with the doorway open through its
    front wall (vol.opens), the door kit's single leaf 80 across ('six', in the bays' red) on the old door's own middle; the public counter
@@ -39291,8 +39291,8 @@ const TG_PLAN = walkinDefine({ name: TG_IN.name, from: 'The Tide Gazette', x0: T
   street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
   /* (seen through, W11: the open doorway and the counter window) */
   openings: [{ lab: [[TG_IN.DOOR[0], 0], [TG_IN.DOOR[1], 0]], z: [0, TG_IN.DZ] }, { lab: [[TG_IN.WIN[0], 0], [TG_IN.WIN[1], 0]], z: TG_IN.WZ, glass: true }] });
-/* (W31: what stands over it on screen -- the Seabreeze Playhouse, the block's other tall one, south of it) */
-POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Playhouse', 'Breakwater Hardware', 'Seabreeze Grocer'];
+/* (W31: what stands over it on screen -- Cove Locksmith and Tidewater & Co. south of it) */
+POCKETS[POCKETS.length - 1].ghosts = ['Cove Locksmith', 'Tidewater & Co.', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
 /* THE OKAFORS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the paper's people in shirtsleeves. Ngozi, the publisher and keyholder,
@@ -39588,7 +39588,7 @@ function sphStallsU(){
   Object.assign(dr, { id: 'stalls', link: SPH_IN.name, out: (a, b) => b > SPA_PLAN.D + 18 && Math.abs(a - SPA_PLAN.door.at) < SPH_STALLS.half + 10 });
   Object.assign(pk, { hidesToo: true, shellOf: SPH_IN.name, displace: true, place: 'Seabreeze Playhouse',
     /* (W31: what it covers -- the yard, the Gazette's, the Hardware's and the Grocer's backs -- and the pharmacy at its south-west corner) */
-    ghosts: ['The Tide Gazette', 'Breakwater Hardware', 'Seabreeze Grocer', 'Marina Pharmacy'],
+    ghosts: ['Veterans Hall', 'Breakwater Hardware', 'Seabreeze Grocer', 'Marina Pharmacy'],
     /* (never shut on him: it keeps the playhouse's hours, and the rehearsal runs on while he is in it) */
     late: () => { const sc = typeof scn === 'function' ? scn() : null; return !!(sc && sc._inside === pk); } });
   /* ...and the foyer's way in to it: past the stalls doors' plane, in the foyer's frame */
@@ -45094,7 +45094,7 @@ const LTM_PLAN = walkinDefine({ name: LTM_IN.name, from: 'Low Tide Music', x0: L
   /* (the open doorway: W11 -- seen through from the far side only, the street's own side faces away) */
   openings: [{ lab: [[LTM_IN.DOOR[0], 0], [LTM_IN.DOOR[1], 0]], z: [0, LTM_IN.DZ] }] });
 /* (W31: what it covers -- the block's yard, Tidewater & Co.'s back -- and what stands over it on screen: the block's other fronts) */
-POCKETS[POCKETS.length - 1].ghosts = ['Tidewater & Co.', 'Veterans Hall', 'Cove Locksmith', 'Charge depot'];
+POCKETS[POCKETS.length - 1].ghosts = ['Tidewater & Co.', 'The Tide Gazette', 'Cove Locksmith', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE BRENNANS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the shop's sea teal and brass. Fiona, who keeps the keys and the till (red
    hair in a bun, a cream blouse under a sea-teal cardigan, gold-rimmed glasses); her son Rory, the luthier, at his bench restringing and setting
@@ -45240,7 +45240,7 @@ walkinLife(LTM_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
   { id: 'till', spots: [[440, 318, -Math.PI/2], [500, 318, -Math.PI/2]] },
 ], browseNext: ltmBrowseNext, pose: ltmPose, drawState: ltmDrawState });
 /* ==================== VETERANS HALL, WALK-IN (wi-marina-office; the room: the LIB entry 'Veterans Hall Interior') ====================
-   The Flats' harbour office on block 4,7's EAST edge, its north end on the street corner (its front faces east, to the camera): three slots of
+   The Flats' veterans hall on block 8,1's EAST edge (on 4,7 till 2026-12-24), its north end on the street corner (its front faces east, to the camera): three slots of
    window and door under two floors of office glazing and the cupola lookout, the crew rolls kept here (Sunset Salute's 1952 roll). THE VETERANS HALL since 2026-12-23 (Sir: "This isn't a marina office
    this should be something else", then "Yea veterans hall"): it was the Marina Office, whose MOF_ names its code keeps. A tall
    civic building's walk-in is its ground-floor public room. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), The Tide Gazette's
@@ -45263,8 +45263,8 @@ const MOF_PLAN = walkinDefine({ name: MOF_IN.name, from: 'Veterans Hall', x0: MO
   street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
   /* (seen through, W11: the open doorway and the three windows) */
   openings: [{ lab: [[MOF_IN.DOOR[0], 0], [MOF_IN.DOOR[1], 0]], z: [0, MOF_IN.DZ] }].concat(MOF_IN.WINS.map(w => ({ lab: [[w[0], 0], [w[1], 0]], z: MOF_IN.WZ, glass: true }))) });
-/* (W31: what stands over it on screen -- Cove Locksmith south of it on the same edge, Tidewater & Co. along the block's south edge) */
-POCKETS[POCKETS.length - 1].ghosts = ['Cove Locksmith', 'Tidewater & Co.', 'Charge depot'];
+/* (W31: what stands over it on screen -- the Seabreeze Playhouse south of it, the hardware shop and the grocer behind it) */
+POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Playhouse', 'Breakwater Hardware', 'Seabreeze Grocer', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
 /* THE MACLEODS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the harbour's navy and brass. Isla, the records clerk, who keeps the keys
@@ -45372,35 +45372,35 @@ walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
   { id: 'anchor', spots: [[150, 568, Math.PI/2], [272, 652, Math.PI]] },
 ], browseNext: mofBrowseNext, pose: mofPose, drawState: mofDrawState });
 /* ==================== COVE LOCKSMITH, WALK-IN (wi-cove-locksmith; the room: the LIB entry 'Cove Locksmith Interior') ====================
-   The Flats' locksmith on block 4,7's EAST edge, south of the Veterans Hall with Tidewater & Co. against its south end (its front faces east, to the
+   The Flats' locksmith on block 4,7's EAST edge, south of The Tide Gazette with Tidewater & Co. against its south end (its front faces east, to the
    camera): a narrow unit in weathered driftwood with brass trim, a barred window, the giant brass key on its bracket over the footway. Built by the
    shop recipe (docs/kits/walkin-shop-recipe.md, W33), Marina Tailors' way (the same narrow east-edge front between two buildings): the exterior
    unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across
    ('french', in the shop's dark ironmonger green) at a 60..140, in from the shop's south end so the room's south wall stands clear of it, the
    barred window drawn in to 10..50 for it (three bars); the key on its bracket its own piece after the leaf (signOverDoor); he is taken in in the
    doorway (glass < 0). The Sunset Salute locksmith still comes out of the same door (shopDoorOf reads the kit's door).
-   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between the Veterans Hall and Tidewater & Co., so its room is the shop's own
+   BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between The Tide Gazette and Tidewater & Co., so its room is the shop's own
    front -- a passage in from the door the length of the office's depth -- opening at its back into the locksmith's room proper, which runs north
-   behind the Veterans Hall's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
+   behind The Tide Gazette's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
    room's north-east, a > 458 and b < 582); what it covers is drawn under it while he is inside.
    Lab frame (the shop's): a south along the frontage from its north end, b east (0 the wall, negative into the block). Room frame a east, b south,
    world units: the front (east) wall a 900; the door b 630..734 in it; the window b 582..617 (the passage's part of it) */
 const CL_IN = { name: 'Cove Locksmith Interior', x0: 1980000, y0: 400000, WALL: 30/1.3, H: 300, LH: 66,
   DOOR: [60, 140], DZ: 107.95, DOORZ: 107.95*1.95, WIN: [10, 50], WZ: [24, 100] };   // (the door and the window, lab a; the window's sill and head, lab z -- x1.95)
 CL_IN.A1 = 168 - CL_IN.WALL; CL_IN.A0 = CL_IN.A1 - 740/1.3; CL_IN.BACK = -CL_IN.WALL - 900/1.3;
-CL_IN.NB = -340 - CL_IN.WALL;                                                 // (the notch's edge: the Veterans Hall's back wall, lab b -340, less the room's wall)
+CL_IN.NB = -340 - CL_IN.WALL;                                                 // (the notch's edge: the back wall of the Marina Office that stood there, lab b -340; the Gazette's is 120 further back, ghosted over the room, less the room's wall)
 CL_IN.ra = la => (la - CL_IN.A0)*1.3;                                         // a lab a (along the frontage) as the room's b
 const CL_PLAN = walkinDefine({ name: CL_IN.name, from: 'Cove Locksmith', x0: CL_IN.x0, y0: CL_IN.y0,
   lab: [CL_IN.A0, CL_IN.A1, CL_IN.BACK, -CL_IN.WALL], notch: [CL_IN.A0 - 200, CL_IN.WALL, CL_IN.NB, 100], body: [[0, 168, -276, 0]],
   door: { a: (CL_IN.DOOR[0] + CL_IN.DOOR[1])/2, b: 0, half: (CL_IN.DOOR[1] - CL_IN.DOOR[0])/2*1.3 }, H: CL_IN.H, LH: CL_IN.LH, out: 60, glass: -14,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32)
   night: P => walkinNightBoxesL(P.W, P.D, P.H, CL_IN.LH, P.door, P.notch),
-  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past the Veterans Hall or south past Tidewater & Co.) */
+  /* (its way to and from the street, THE ROOM'S DAY: out onto the east pavement, north past The Tide Gazette or south past Tidewater & Co.) */
   street: { to: [200, 0], routes: [[[200, -1500], [200, -3600]], [[200, 1500], [200, 3600]]] },
   /* (seen through, W11: the open doorway) */
   openings: [{ lab: [[CL_IN.DOOR[0], 0], [CL_IN.DOOR[1], 0]], z: [0, CL_IN.DZ] }] });
-/* (W31: what it covers -- the block's open middle behind the Veterans Hall -- and what stands over it on screen: the Veterans Hall east of its
+/* (W31: what it covers -- the block's open middle behind The Tide Gazette -- and what stands over it on screen: The Tide Gazette east of its
    north part, Tidewater & Co. south of it) */
-POCKETS[POCKETS.length - 1].ghosts = ['Veterans Hall', 'Tidewater & Co.', 'Charge depot'];
+POCKETS[POCKETS.length - 1].ghosts = ['The Tide Gazette', 'Tidewater & Co.', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE NOVAKS, WHO KEEP IT: their own looks, set by hand (lookFn) -- an ironmonger's greys and a leather apron. Marek, the locksmith, who keeps the
    keys, the counter and the key machine (a grey crop and a grey moustache, the grey work shirt under the leather apron and the boots he wears out
@@ -61686,13 +61686,13 @@ const MISSIONS = {
                    back: 'Back to Ollie outside Tidewater & Co.', thanks: 'Ollie' })[RL.stage] || 'Ollie, outside Tidewater & Co.',
     start: () => { const s = scn(), K = s && rlKidSpot(s); return K && { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' }; } },
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
-  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Veterans Hall', 'Cove Locksmith', 'Tidewater & Co.'],
-    steps: ["Walt, on his bench by the memorial's wall", "The 1952 roll from the Veterans Hall", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "Back to Walt: the salute at sundown"],
+  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Cove Locksmith', 'Tidewater & Co.', 'Veterans Hall'],
+    steps: ["Walt, on his bench by the memorial's wall", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "The 1952 roll from the Veterans Hall, across town", "Back to Walt before the sun is gone"],
     reward: { cents: 4000, payId: 'salute', item: 'coin', trophy: 'sunset-salute' },   // (the shuttle and sweeper wait for a later season: SEASON ONE)
     busy: () => SS.stage !== 'idle',
-    item: () => ['lock', 'lockMeet', 'engrave'].includes(SS.stage) ? { id: 'roll', name: '1952 roll', tip: 'crewReturns' }
-              : SS.stage === 'store' || SS.stage === 'storeMeet' ? { id: 'plate', name: 'roll and brass plate', tip: 'crewReturns' }
-              : SS.stage === 'back' || SS.stage === 'home' ? { id: 'wreath', name: 'roll, plate and wreath', tip: 'crewReturns' } : null,
+    item: () => SS.stage === 'store' ? { id: 'plate', name: 'brass plate', tip: 'crewReturns' }
+              : SS.stage === 'office' ? { id: 'wreath', name: 'plate and wreath', tip: 'crewReturns' }
+              : SS.stage === 'back' || SS.stage === 'home' ? { id: 'wreath', name: 'plate, wreath and roll', tip: 'crewReturns' } : null,
     next: () => ({ ask: 'Hear Walt out', office: 'The Veterans Hall: the 1952 roll', officeMeet: 'The Veterans Hall has it', lock: 'Cove Locksmith: the brass plate', lockMeet: 'The locksmith',
                    engrave: 'The locksmith is cutting it', store: "Tidewater & Co.'s flower counter: a wreath", storeMeet: 'The wreath', back: 'Back to Walt at the Veterans Memorial',
                    home: 'Walt', salute: 'The salute', thanks: 'Walt' })[SS.stage] || "Walt, on his bench at the Veterans Memorial (at dusk)",
@@ -217012,12 +217012,10 @@ CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; 
    on the story's own clock, not the sky). Walt's best friend's name, Eddie Navarro, was left off when the wall was recut.
      ask       Tipsey stops on the bay by Walt's bench; Walt gets up off it (the seated pose easing to standing), steps
                round its end and tells him face to face (Accept / Not now); he sits back down
-     office    the Veterans Hall (4,7, the harbour's records): its clerk out of the door to a post on the pavement, the
-               1952 roll in hand
-     lock      Cove Locksmith next door: the locksmith reads the name, goes back in to cut it (SS_RUN.engraveMs, the
-               engraver heard), and comes out again with the brass plate
-     store     Tidewater & Co. round the corner, its flower counter: a small wreath. The autonomous shuttle sets off
-               now with Walt's old crew and the bugler; they get out at the corner and walk up to the plaza
+     lock      Cove Locksmith: the locksmith cuts the name (SS_RUN.engraveMs, the engraver heard) and hands him the brass plate
+     store     Tidewater & Co. round the corner, its flower counter: a small wreath
+     office    LAST, the Veterans Hall across town (8,1): the 1952 roll. The autonomous shuttle sets off now with Walt's old crew and the
+               bugler; they get out at the corner and walk up to the plaza. Then the long drive back (some 26k: about two minutes)
      back      back to the bay by Walt's bench; Walt takes the plate and the wreath face to face (For Eddie.)
      salute    the story's own clock: Walt sets the plate on the wall and lays the wreath; the bugler plays Taps on the
                bandstand (sfxTaps) while the caretaker lowers the national flag and everyone salutes
@@ -217348,16 +217346,16 @@ function ssAccept(){
   if(SS.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   if(SS.walt && SS.walt.M) SS.walt.M.leave = scene.time.now;
-  SS.stage = 'office';
+  SS.stage = 'lock';                                                  // (the hall last, across town: the long drive back to Walt)
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;                     // (the sky keeps its dusk to the end: R4)
-  ssShopStep(scene, 'office');
+  ssShopStep(scene, 'lock');
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
 /* THE THREE SHOPS, INSIDE (SHOP_STEP): the Veterans Hall's records clerk with the roll; Cove Locksmith's keeper, who cuts the plate while he
    waits on the mat (here: he is already on it the second time); Tidewater & Co.'s florist with the wreath */
 function ssShopStep(scene, k, here){
   const shop = SS_RUN.shops[k];
-  const S = k === 'office' ? { has: 'roll', btn: "I'll guard it.", say: "Walt's 1952 roll. Page four: Navarro, Eduardo. It's the only copy, so mind it." }
+  const S = k === 'office' ? { has: 'roll', btn: "I'll guard it.", say: "Walt's 1952 roll. Page four: Navarro, Eduardo. It's the only copy. Hurry, the sun's going." }
           : k === 'lock' ? (SS.plateCut ? { has: 'plate', btn: "Thank you, " + shopStepName(shop) + "!", say: "There he is, in brass. On the house. Tell Walt I'll be there on Memorial Day." }
                                         : { has: null, btn: "I'll wait.", say: "Eddie Navarro, Seaman, 1952. I'll cut it in brass right now. Two minutes." })
           : { by: 'florist', has: 'wreath', btn: "It's perfect.", say: "A wreath for Walt's friend. Bay laurel and a red ribbon. Give him our love." };
@@ -217375,12 +217373,12 @@ function ssGot(k){
   const scene = scn();
   if(!scene || SS.stage !== k) return;
   const now = scene.time.now;
-  if(k === 'office'){ SS.stage = 'lock'; ssShopStep(scene, 'lock'); }
-  else if(k === 'lock'){
+  if(k === 'lock'){
     if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0; }
     else { SS.stage = 'store'; ssShopStep(scene, 'store'); }
   }
-  else if(k === 'store'){
+  else if(k === 'store'){ SS.stage = 'office'; ssShopStep(scene, 'office'); }
+  else if(k === 'office'){
     SS.stage = 'back'; ssNavTo(scene, 'memorial');
     SS.shut = { t0: now, out: false };                                       // (Walt's crew set off in the shuttle)
   }
@@ -217465,7 +217463,7 @@ function ssTick(scene, ow){
     case 'ask':
       ow.vel = 0;
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "I'll get it, Walt.", ok: ssAccept, no: { btn: "Not now", ok: ssDecline }, at: ssWaltAt,
-        say: "Evening, son. Every name on this wall, I knew the face that went with it. But when they recut the wall last spring, they left one off: Eddie Navarro, my best friend. We shipped out of Pelican Harbor together in '52, and Eddie never came home. The Veterans Hall keeps the old 1952 roll. Cove Locksmith next door could cut his name in brass, and Tidewater & Co. does a little wreath. Bring them by sundown, and we'll give Eddie his salute." }));
+        say: "Evening, son. They left one name off this wall: Eddie Navarro, my best friend. Cove Locksmith can cut it, Tidewater & Co. has a wreath, and the Veterans Hall across town keeps our 1952 roll. Get back before the sun's gone, and we'll give Eddie his salute." }));
       return;
     case 'office': case 'lock': case 'store': return;                // (inside the Veterans Hall, Cove Locksmith and Tidewater & Co.: SHOP_STEP)
     case 'engrave': {
