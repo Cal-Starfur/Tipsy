@@ -217,13 +217,12 @@ kept off it (`vmReserved` in `vetTrailOf`'s `put`); live only the three cloths (
 bandstand's). People (`VM_LIFE`, latched while unseen): Walt (91, a Navy veteran of '52) on his bench every day 8-21, the
 caretaker at his post by the flags and over to the flame, two pairs of visitors (W16 looks), the Costa Palma Community Band
 on Friday and Saturday evenings 6-9 (`VM_CONCERT`). SUNSET SALUTE (`sunset-salute`, window `dusk`, 18:30-19:30): Walt gets
-up off his bench to ask; the 1952 roll from the Veterans Hall, the brass plate cut by Cove Locksmith (he goes in to the
-engraver, 7 s, and comes out with it), a wreath from Tidewater & Co.'s flower counter (all three on block 4,7, their clerks
-out of their doors to camera-facing posts, open late for Walt), the autonomous shuttle bringing his old crew and a bugler
-to the park's south-west corner; back at the bench, Walt sets the plate and the wreath, Taps (`sfxTaps`) from the bandstand
-while the caretaker lowers the national flag and everyone salutes; Walt's challenge coin (key item `coin`) and the shuttle
-(fleet unlock), server `TS_MISSIONS`. The brief's Seabreeze Library / Trophies / Florist were 33k-38k of road each from the
-memorial and shut at dusk (but the florist): swapped for the nearest of each kind (docs/kits/missions.md). Paw Point (cell
+up off his bench to ask; one pickup since 2026-12-24, Eddie's brass plate from the Veterans Hall across town (8,1), the
+autonomous shuttle bringing his old crew and a bugler to the park's south-west corner; the long drive back with the sky
+going dark (`ssSkyTick`) and Vernon, a homeless veteran fed up with robots, after him (`VRN`: a chase, his camp, cut off
+again); back at the bench, Walt sets the plate on the wall and waves Vernon in from the back of the plaza, Taps (`sfxTaps`)
+from the bandstand while the caretaker lowers the national flag and everyone salutes; Walt's challenge coin (key item
+`coin`) and the shuttle (fleet unlock), server `TS_MISSIONS`. (Cove Locksmith, the wreath and the 1952 roll are gone.) Paw Point (cell
 1,2) untouched.
 
 **Sunset Shore Surf School + Sunset Session (2026-11-01, Flats build order area 16, "Sunset Shore sand"):** the Flats' stretch

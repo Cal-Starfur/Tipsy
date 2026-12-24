@@ -134,7 +134,7 @@
 - `['minding-the-shop','tweaker-snatch'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); NIGHT_CLOCK.time = 11` (The Fence offered: the mat inside Brew & Bolt; the pawn van in the University, about x 7950, y 52790)
 - `['goth-uniform','night-watch','special-delivery'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); NIGHT_CLOCK.time = 22` (The Caldwells' Yard offered: Ray, on the Vista Ridge post's forecourt; the yard in the Warehouse District, about x 35250, y 32780)
 - `['campus-grand-prix','the-fence','caldwells-yard'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); sliceSync()` (all three done: their slices open)
-- A shop step straight away (R22, SHOP_STEP), each from its story's accept: `ANNIV.stage='flowers'; annivShopStep(scn(),'flowers')` (Gus's roses), `ADOPT.stage='press'; adShopStep(scn(),'press')` (Adoption Day's banner), `RL.stage='ask'; rlAccept()` (Request Line's record), `NIGHT_CLOCK.time = 19; SS.stage='ask'; ssAccept()` (Sunset Salute's three shops), `KW.stage='nursery'; kwGotWheels()` (Number 4's racing red), `VD.stage='ask'; vdAccept()` (Volcano Day's baking soda); then the GPS to the shop's door
+- A shop step straight away (R22, SHOP_STEP), each from its story's accept: `ANNIV.stage='flowers'; annivShopStep(scn(),'flowers')` (Gus's roses), `ADOPT.stage='press'; adShopStep(scn(),'press')` (Adoption Day's banner), `RL.stage='ask'; rlAccept()` (Request Line's record), `NIGHT_CLOCK.time = 19; SS.stage='ask'; ssAccept()` (Sunset Salute's brass plate at the Veterans Hall), `KW.stage='nursery'; kwGotWheels()` (Number 4's racing red), `VD.stage='ask'; vdAccept()` (Volcano Day's baking soda); then the GPS to the shop's door
 
 ## A cart behind him (the follow-ups' `cart`)
 - A follow-up that is towed, not carried: `cart: { kind: 'bell' | 'hose' | 'wagon', spot, dog }` on its def; `fuCartHitch(id)` in `navStart`, `fuCartSide` for the side his meeting comes to, and `towed: true` on its item (so it is not drawn in his lid).
@@ -174,8 +174,16 @@ Number 4 Builds a Winner went from about 112k units of road (Palmline Bikes, Bre
 the bay is drawn without its beacon and the giver says when to come back. Once accepted the sky keeps its dusk to the end
 (`NIGHT_HOLD.v` held, eased back over 2.5 s at the end) and a set piece waits on the story's own clock (`SS.salT`,
 `SS.tapsT`), never on the sky. Shops a story needs after their hours stay open for it (`missionLatePlace`: the place card
-reads "Open late tonight"). Keep its shops near: the brief's Seabreeze Library / Trophies / Florist were 33k-38k of road
-from the memorial each; Cove Locksmith and Tidewater & Co. are near, on block 4,7; the Veterans Hall, its last stop, is far on purpose (block 8,1, swapped with The Tide Gazette: Sir, 2026-12-24, to make the drive back racing the sunset more interesting -- about 26k, two minutes).
+reads "Open late tonight"). One pickup (Sir, 2026-12-24: "just want
+the run to the veterans center to get the brass plate all the other stuff can go"), far on purpose: the Veterans Hall, block 8,1, about 26k,
+two minutes flat out, so the drive back is the mission.
+**Adversity on the drive back** (Sunset Salute's VERNON, `VRN` in `game/index.html`): the sky really goes dark as he drives (`ssSkyTick`: the
+held dusk raised over `SS_RUN.sky.ms`; light only, nothing is lost by coming late), and a man of the story's own hunts him as a William does. He is
+laid out at fractions of the way (`VRN_RUN.at`: first on the pavement, then his camp, then cut off near the park), each time just ahead of
+Tipsey and out of sight on the route he is really on (`vrnPlace`), so a detour still meets him. Hooks to copy: `vrnHot` in `defChased`, `vrnDef` /
+`vrnMarbles` in `defFire` / `defTick`, `defTaserFire` at the boot, `scene._huntedT` for the running-for-it boost, `vrnTick` beside
+`updateWilliamIdle` (it must run while Tipsey is over). He is never after the parcel, and the story ends it kindly: Walt waves him in to salute with
+the crew. Console: `vrnNow()`.
 **A giver who sits** (Walt): seated on the city's bench (`pose.sit`), he rises over `SS_RUN.riseMs` (sitting, leaning
 forward, then standing with `pose.drop` easing out), walks round the bench's end (`walkPathAt`), and only then the meet kit
 takes him (`meetWalk` from the bench's end; `meetTick` waits for `M.t0`); afterwards back round the end and down again.

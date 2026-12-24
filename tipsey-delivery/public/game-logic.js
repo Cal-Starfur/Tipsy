@@ -11289,7 +11289,7 @@ function owStep(scene, dt){
                             W.solidAt(x, y, D.botR) ||
                             (!FP.fly && ovpBlocks(scene, ow, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // an overpass: its ramps' embankment, off its deck (SP17)
                             walkinDoorBlock(x, y, D.botR) || walkinStreetBlock(x, y, D.botR) ||   // a walk-in's locked door, and its people out on the street (THE ROOM'S DAY)
-                            (derbyKartBlocks(x, y, D.botR) || kwBlocks(x, y, D.botR) || rlBlocks(x, y, D.botR) || ssBlocks(x, y, D.botR) || surfBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // the soapbox karts, wherever they are in the race (and number 4's: NUMBER 4 BUILDS A WINNER)
+                            (derbyKartBlocks(x, y, D.botR) || kwBlocks(x, y, D.botR) || rlBlocks(x, y, D.botR) || ssBlocks(x, y, D.botR) || vrnBlocks(x, y, D.botR) || surfBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // the soapbox karts, wherever they are in the race (and number 4's: NUMBER 4 BUILDS A WINNER)
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
                             (!FP.fly && !FP.step && !ow.ovp && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
@@ -24414,7 +24414,6 @@ function shopDoorWalkers(now){
   const ad = typeof adGiverAt === "function" ? adGiverAt(now) : null;
   if(ad && ADOPT.giver){ ad.has = ADOPT.giver.has; out.push({ p: ad, U: ADOPT.giver.look, seed: ADOPT.giver.seed, kind: ADOPT.giver.kind }); }
   if(typeof KW !== "undefined") for(const w of kwDoorWalkers(now)) out.push(w);   // (Palmline Nursery's and Dune Home & Garden's clerks: NUMBER 4 BUILDS A WINNER)
-  if(typeof SS !== "undefined") for(const w of ssDoorWalkers(now)) out.push(w);   // (the Veterans Hall's, Cove Locksmith's, Tidewater & Co.'s: SUNSET SALUTE)
   if(typeof RL !== "undefined") for(const w of rlDoorWalkers(now)) out.push(w);   // (Low Tide Music's clerk: REQUEST LINE)
   if(typeof OH !== "undefined") for(const w of ohDoorWalkers(now)) out.push(w);   // (Captain Brennan, out of The Flats Fire Station: OPEN HOUSE)
   if(typeof MS !== "undefined") for(const w of msDoorWalkers(now)) out.push(w);   // (Gideon, out of Brew & Bolt's door: MINDING THE SHOP)
@@ -45241,13 +45240,13 @@ walkinLife(LTM_IN.name, { keep: [[143, 259, 0, 2000]], looks: [
 ], browseNext: ltmBrowseNext, pose: ltmPose, drawState: ltmDrawState });
 /* ==================== VETERANS HALL, WALK-IN (wi-marina-office; the room: the LIB entry 'Veterans Hall Interior') ====================
    The Flats' veterans hall on block 8,1's EAST edge (on 4,7 till 2026-12-24), its north end on the street corner (its front faces east, to the camera): three slots of
-   window and door under two floors of office glazing and the cupola lookout, the crew rolls kept here (Sunset Salute's 1952 roll). THE VETERANS HALL since 2026-12-23 (Sir: "This isn't a marina office
+   window and door under two floors of office glazing and the cupola lookout, the crew rolls kept here (Sunset Salute's brass plate is picked up here). THE VETERANS HALL since 2026-12-23 (Sir: "This isn't a marina office
    this should be something else", then "Yea veterans hall"): it was the Marina Office, whose MOF_ names its code keeps. A tall
    civic building's walk-in is its ground-floor public room. Built by the shop recipe (docs/kits/walkin-shop-recipe.md, W33), The Tide Gazette's
    way (the same tier, an east-edge front): the exterior unchanged but for its door -- its volume with the doorway open through its front wall
    (vol.opens), the door kit's pair 80 across ('lite', in the harbour teal) on the old door's own middle (a 165.12..245.12); its three ground-floor
    windows holes onto the room (revealOpen) -- the harbour board behind the south one's glass, never seen, left off; he is taken in in the
-   doorway (glass < 0). The Sunset Salute clerk still comes out of the same door (its middle unchanged).
+   doorway (glass < 0).
    BIGGER INSIDE THAN OUT (W31): the room runs back west from the front past the building's 340 into the block's open middle -- 642 x 729 on its
    own square at x0 1960000, its north wall on the north pavement's line (the building's own north end), its north-east corner on the street
    corner (cornerLow); what stands over it on screen is ghosted while he is in (displace).
@@ -45268,7 +45267,7 @@ POCKETS[POCKETS.length - 1].ghosts = ['Seabreeze Playhouse', 'Breakwater Hardwar
 POCKETS[POCKETS.length - 1].displace = true;
 POCKETS[POCKETS.length - 1].cornerLow = true;   // (its north-east corner on the street corner: walkinRoom's cornerLow, and the dim's outline)
 /* THE MACLEODS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the harbour's navy and brass. Isla, the records clerk, who keeps the keys
-   and the public counter (her fair hair in a pony, the hall's navy blazer over a white shirt -- the Sunset Salute clerk's dress); her
+   and the public counter (her fair hair in a pony, the hall's navy blazer over a white shirt); her
    father Captain Douglas MacLeod, the hall's commander, at the chart table and the photographs (a grey crop and a white beard, a navy reefer jacket,
    the white-topped cap with its gold badge); her cousin Callum, who runs the deed boxes and the charts (a dark crop, a cable-knit fisherman's
    sweater in oatmeal under a navy work vest). The visitors are the street's own skippers (look: 'visitor') */
@@ -45378,7 +45377,7 @@ walkinLife(MOF_IN.name, { keep: [[0, 2000, 181, 293]], looks: [
    unchanged but for its door -- its volume with the doorway open through its front wall (vol.opens), the door kit's single leaf 80 across
    ('french', in the shop's dark ironmonger green) at a 60..140, in from the shop's south end so the room's south wall stands clear of it, the
    barred window drawn in to 10..50 for it (three bars); the key on its bracket its own piece after the leaf (signOverDoor); he is taken in in the
-   doorway (glass < 0). The Sunset Salute locksmith still comes out of the same door (shopDoorOf reads the kit's door).
+   doorway (glass < 0).
    BIGGER INSIDE THAN OUT, AN L (W31, W27): the shop is 218 across between The Tide Gazette and Tidewater & Co., so its room is the shop's own
    front -- a passage in from the door the length of the office's depth -- opening at its back into the locksmith's room proper, which runs north
    behind The Tide Gazette's back and west into the block: 900 x 740 on its own square at x0 1980000, less the notch (the office's back, the
@@ -45403,8 +45402,8 @@ const CL_PLAN = walkinDefine({ name: CL_IN.name, from: 'Cove Locksmith', x0: CL_
 POCKETS[POCKETS.length - 1].ghosts = ['The Tide Gazette', 'Tidewater & Co.', 'Charge depot'];
 POCKETS[POCKETS.length - 1].displace = true;
 /* THE NOVAKS, WHO KEEP IT: their own looks, set by hand (lookFn) -- an ironmonger's greys and a leather apron. Marek, the locksmith, who keeps the
-   keys, the counter and the key machine (a grey crop and a grey moustache, the grey work shirt under the leather apron and the boots he wears out
-   to the Sunset Salute -- SS_LOCK_UNIFORM); his daughter Petra, at the lock bench re-pinning cylinders and at the engraver (dark hair in a bun, a
+   keys, the counter and the key machine (a grey crop and a grey moustache, the grey work shirt under the leather apron and
+   boots); his daughter Petra, at the lock bench re-pinning cylinders and at the engraver (dark hair in a bun, a
    denim shirt under a brown canvas apron, her glasses); his son Tomas, the call-out fitter, at the key wall and fitting locks to the show door
    (fair crop, a navy work jacket, a toolbox in his hand as he walks). The customers are the street's own (look: 'visitor') */
 const CL_FAMILY = (() => {
@@ -45556,8 +45555,7 @@ POCKETS[POCKETS.length - 1].displace = true;   // (the camera holds the room's m
 /* THE WHITLOCKS, WHO KEEP IT: their own looks, set by hand (lookFn) -- the store's navy, cream and gold. Eleanor, who owns it and keeps the keys,
    at the wrapping desk and dressing the window (silver hair in a bun, a cream blouse under a navy jacket, her gold-rimmed glasses); her son Hugo at
    the perfumery (a dark crop, a white shirt under a black waistcoat); her daughter Clara at the jewellery case (chestnut hair in a pony, a lavender
-   blouse under a navy jacket); and Rosa at the flower counter in its green apron over black (the Sunset Salute's wreath is made there --
-   SS_STORE_UNIFORM). The customers are the street's own (look: 'visitor') */
+   blouse under a navy jacket); and Rosa at the flower counter in its green apron over black. The customers are the street's own (look: 'visitor') */
 const TDC_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x1a1a1e, dk: 0x101012 };
   return {
@@ -61686,15 +61684,12 @@ const MISSIONS = {
                    back: 'Back to Ollie outside Tidewater & Co.', thanks: 'Ollie' })[RL.stage] || 'Ollie, outside Tidewater & Co.',
     start: () => { const s = scn(), K = s && rlKidSpot(s); return K && { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' }; } },
   /* SUNSET SALUTE (THE VETERANS MEMORIAL): Walt's friend's name back on the wall, at sundown */
-  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Cove Locksmith', 'Tidewater & Co.', 'Veterans Hall'],
-    steps: ["Walt, on his bench by the memorial's wall", "Cove Locksmith cuts Eddie's name in brass", "A wreath from Tidewater & Co.", "The 1952 roll from the Veterans Hall, across town", "Back to Walt before the sun is gone"],
+  'sunset-salute': { name: 'Sunset Salute', giver: 'Walt, at the Veterans Memorial', window: 'dusk', places: ['the Veterans Memorial', 'Veterans Hall'],
+    steps: ["Walt, on his bench by the memorial's wall", "Eddie's brass plate from the Veterans Hall, across town", "Back to Walt before the sun is gone"],
     reward: { cents: 4000, payId: 'salute', item: 'coin', trophy: 'sunset-salute' },   // (the shuttle and sweeper wait for a later season: SEASON ONE)
     busy: () => SS.stage !== 'idle',
-    item: () => SS.stage === 'store' ? { id: 'plate', name: 'brass plate', tip: 'crewReturns' }
-              : SS.stage === 'office' ? { id: 'wreath', name: 'plate and wreath', tip: 'crewReturns' }
-              : SS.stage === 'back' || SS.stage === 'home' ? { id: 'wreath', name: 'plate, wreath and roll', tip: 'crewReturns' } : null,
-    next: () => ({ ask: 'Hear Walt out', office: 'The Veterans Hall: the 1952 roll', officeMeet: 'The Veterans Hall has it', lock: 'Cove Locksmith: the brass plate', lockMeet: 'The locksmith',
-                   engrave: 'The locksmith is cutting it', store: "Tidewater & Co.'s flower counter: a wreath", storeMeet: 'The wreath', back: 'Back to Walt at the Veterans Memorial',
+    item: () => SS.stage === 'back' || SS.stage === 'home' ? { id: 'plate', name: 'brass plate', tip: 'crewReturns' } : null,
+    next: () => ({ ask: 'Hear Walt out', office: "The Veterans Hall: Eddie's brass plate", back: 'Back to Walt at the Veterans Memorial',
                    home: 'Walt', salute: 'The salute', thanks: 'Walt' })[SS.stage] || "Walt, on his bench at the Veterans Memorial (at dusk)",
     start: () => { const B = ssCorner(); return B && { x: B.x, y: B.y, name: 'Veterans Memorial Park' }; } },   // (the GPS to the park's corner, the beacon over the lawn: ssNavTo)
   /* SUNSET SESSION (SUNSET SHORE SURF SCHOOL): Mele's six foam boards down the sand in the cargo bot, at sundown */
@@ -87262,15 +87257,6 @@ function houseCanopy(fn){
         const r0 = W0.ri - 1.2;
         poly([pt(PL.ang - half, r0, PL.z1), pt(PL.ang + half, r0, PL.z1), pt(PL.ang + half, r0, PL.z0), pt(PL.ang - half, r0, PL.z0)], '#d9b04a', '#8a6a24', lw(0.8));
         for(const z of [52, 47]) poly([pt(PL.ang - half*0.7, r0 - 0.4, z), pt(PL.ang + half*(z > 50 ? 0.7 : 0.45), r0 - 0.4, z)], null, '#6a4e1a', lw(0.7));
-      }}); }
-    /* THE WREATH Walt lays at the wall's foot (SUNSET SALUTE): a ring of green on a little easel, a red bow */
-    { const [wa, wb] = vmPolar(V.plate.ang + 4, W0.ri - 26);
-      items.push({ a: wa, b: wb, z: 0, when: () => typeof ssWreathOn === 'function' && ssWreathOn(), solids: [{ name: 'wreath', c: [wa, wb], r: 14, h: 46 }], draw: () => {
-        tube(wa - 6, wb - 6, 0, wa + 3, wb + 3, 40, 1.2, '#6b4a2a'); tube(wa + 6, wb - 2, 0, wa, wb + 2, 40, 1.2, '#6b4a2a');
-        const ring = (rr, col) => { const pts = []; for(let i = 0; i < 18; i++){ const th = i/18*Math.PI*2; pts.push(P(wa + 2 + Math.cos(th)*rr*0.7, wb + 2 - Math.cos(th)*rr*0.7, 30 + Math.sin(th)*rr)); } poly(pts, col); };
-        ring(16, '#2f5a2e'); ring(13, '#3f7a3c'); ring(7, null);
-        ball(wa + 2, wb + 2, 30, 6.5, '#3f7a3c', '#5a9a50');
-        ball(wa + 3, wb + 3, 17, 3.4, '#c8262c', '#e8464a');
       }}); }
     /* ---- THE ETERNAL FLAME's drum and bowl: granite, a bronze band, the bowl (its flame is live: the scene's) ---- */
     { const F0 = V.flame;
@@ -159516,7 +159502,7 @@ function houseCanopy(fn){
        the north wall   THE KEY WALL (a 20..210): blanks on their hooks row over row above a cabinet of blank drawers, the shop's name over
                         it; THE SHOW DOOR in its frame (a 222..292) hung with every lock the shop fits; THE OLD SAFE (a 302..384), a framed
                         board of antique keys over it
-       the west wall    THE KEY BENCH (b 100..310): the key cutter, the code machine, the engraver (the Sunset Salute's brass plate cut here)
+       the west wall    THE KEY BENCH (b 100..310): the key cutter, the code machine, the engraver 
                         and a tray of cut keys, each its own piece, a shelf of blank boxes over them; THE LOCK BENCH (b 360..560): a lock
                         in the vice, a tray of pins, a cylinder taken down, an angled lamp, each its own piece
        the middle       THE COUNTER (a 102..146, b 100..310), Marek west of it: a spinner of key rings, a bell, a tray of keys, the till;
@@ -159819,7 +159805,7 @@ function houseCanopy(fn){
        the north-west   THE PERFUMERY: a mirrored case of glass shelves of scent bottles against the north wall (a 30..300), the perfume
                         counter before it (a 40..290, b 110..150) -- a vitrine of lipsticks and compacts under its glass; on it, each its
                         own piece, a tray of testers, a round mirror on its stand, a stack of gift boxes
-       the north-east   THE FLOWER COUNTER (the Sunset Salute's wreath is made here): a two-tier stand of buckets against the north wall
+       the north-east   THE FLOWER COUNTER: a two-tier stand of buckets against the north wall
                         (a 540..830) under two wreaths hung on the wall; the counter (a 560..780, b 110..150), oak under a zinc top; on it,
                         each its own piece, a wreath being made, a roll of kraft paper on its holder, a vase of lilies
        the west wall    COATS AND HATS (b 200..460): coats hung on a brass rail, a shelf of hats over them
@@ -211679,6 +211665,7 @@ function defChased(scene){
   if(TWK.stage === 'chase' && !TWK.quitT) return true;
   if(TWK.stage === 'brawl' && TWK.brawl && TWK.brawl.hp > 0) return true;   // (Gideon in the Tweakers' brawl: DEF_BRAWL)
   if(svlHunted()) return true;   // (one of Silverline's after him: SILVERLINE HUNTS)
+  if(vrnHot()) return true;   // (Vernon, on Sunset Salute's drive back)
   if(pprChased()) return true;   // (the porch pirates after him: PPR)
   return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
 }
@@ -211801,6 +211788,7 @@ function defFire(scene, kind){
   if(kind === 'smoke'){
     DEF_RT.smokes.push({ x: ow.px, y: ow.py, t0: now, seed: (now*7919) >>> 0 });
     for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
+    vrnDef(scene, 'smoke');       // (Vernon: VRN)
     svlHuntDef(scene, 'smoke');   // (Silverline's: lost in it)
     pprDef(scene, 'smoke');       // (the porch pirates: stood staring, then off -- PPR)
     if(TWK.stage === 'chase' && !TWK.quitT){ TWK.quitT = now; const m = TWK.gang.find(q => q.on); if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800); }
@@ -211882,6 +211870,7 @@ function defTick(scene){
   if(DEF_RT.marbles.length){ DEF_RT.marbles = DEF_RT.marbles.filter(M => now - M.t0 < DEF.marbleMs);
     for(const hz of defHunters(scene)){ if(hz.kst === "kick") continue; const w = hazWorldAt(now, hz);
       if(w && defMarbleHit(w.x, w.y, now, hz)) defWilliam(scene, hz, 'slip'); }
+    vrnMarbles(scene, now);
     svlHuntMarbles(scene, now); }   // (Silverline's: over in them)
   defSyncUi(scene);
 }
@@ -212580,6 +212569,21 @@ function twkFillGround(scene, g){
                                        [30, -260, 26, 90, 0x8b7b55], [32, -450, 28, 110, 0xa89a5a], [30, -580, 26, 50, 0x8b7b55],
                                        [120, -670, 90, 36, 0x8b7b55], [300, -672, 120, 38, 0x97875f], [500, -668, 90, 40, 0xa89a5a]]) blob(al, lat, ra, rl, col);
 }
+/* A SHOPPING CART in the vehicle kit's solids: its wheels, the legs, the wire basket's far edges then its near ones, the red handle (the yard's; Vernon's by his tent) */
+function kitShopCart(kit){
+  const { solid, prismH, line } = kit, octP = (r, cu = 0, cv = 0) => { const o = []; for(let i = 0; i < 8; i++){ const t = (i + 0.5)/8*Math.PI*2; o.push([cu + Math.cos(t)*r, cv + Math.sin(t)*r]); } return o; };
+  const S = 0x9aa1a8, Sd = 0x6c7278, B = (u, v, z) => [u, v, z];
+  for(const [u, v] of [[-14, -10], [14, -10], [-14, 10], [14, 10]]) solid(prismH(octP(3, u, v), 0, 5), 0x1c1d20);
+  for(const [u, v] of [[-14, -10], [14, -10], [-14, 10], [14, 10]]) line(B(u, v, 5), B(u*1.1, v*1.05, 24), Sd, 1.6);
+  const bot = [[-16, -11], [18, -11], [18, 11], [-16, 11]], tp = [[-22, -14], [22, -14], [22, 14], [-22, 14]];
+  for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; line([...bot[i], 24], [...bot[j], 24], Sd, 1.3); }
+  for(let i = 0; i < 4; i++) line([...bot[i], 24], [...tp[i], 50], S, 1.3);
+  for(const k of [0.33, 0.66]) for(const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 0]]){ const a = [bot[i][0] + (tp[i][0] - bot[i][0])*k, bot[i][1] + (tp[i][1] - bot[i][1])*k], c = [bot[j][0] + (tp[j][0] - bot[j][0])*k, bot[j][1] + (tp[j][1] - bot[j][1])*k];
+    line([...a, 24 + 26*k], [...c, 24 + 26*k], S, 0.9); }
+  for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; line([...tp[i], 50], [...tp[j], 50], S, 1.5); }
+  line([-26, -15, 54], [-26, 15, 54], 0xc8352e, 3);   // (the handle)
+  line([-22, -14, 50], [-26, -15, 54], S, 1.3); line([-22, 14, 50], [-26, 15, 54], S, 1.3);
+}
 /* one piece, drawn in the yard's frame (u east along the street, v toward it: the kit's a, b), at its own place */
 function twkJunkDraw(scene, g, J, x, y){
   if(J.k === 'bin' || J.k === 'trash' || J.k === 'can' || J.k === 'paper'){ scene.drawProp(g, J.k, x, y, 0, 0, 0, 0, (J.al*31 + J.lat*7) >>> 0); return; }
@@ -212668,19 +212672,7 @@ function twkJunkDraw(scene, g, J, x, y){
       solid(prismH(octP(4, u, v), h, h + 5), 0x2a2d33);
       line([u - 4, v, h + 2], [u + 4, v, h + 2], 0xc8352e, 1.4); }   // (a red drawstring: yellow read as the battery packs inside)
     return; }
-  if(J.k === 'cart'){   // (a shopping cart: its wheels, the legs, the wire basket's far edges then its near ones, the red handle)
-    const S = 0x9aa1a8, Sd = 0x6c7278, B = (u, v, z) => [u, v, z];
-    for(const [u, v] of [[-14, -10], [14, -10], [-14, 10], [14, 10]]) solid(prismH(octP(3, u, v), 0, 5), 0x1c1d20);
-    for(const [u, v] of [[-14, -10], [14, -10], [-14, 10], [14, 10]]) line(B(u, v, 5), B(u*1.1, v*1.05, 24), Sd, 1.6);
-    const bot = [[-16, -11], [18, -11], [18, 11], [-16, 11]], tp = [[-22, -14], [22, -14], [22, 14], [-22, 14]];
-    for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; line([...bot[i], 24], [...bot[j], 24], Sd, 1.3); }
-    for(let i = 0; i < 4; i++) line([...bot[i], 24], [...tp[i], 50], S, 1.3);
-    for(const k of [0.33, 0.66]) for(const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 0]]){ const a = [bot[i][0] + (tp[i][0] - bot[i][0])*k, bot[i][1] + (tp[i][1] - bot[i][1])*k], c = [bot[j][0] + (tp[j][0] - bot[j][0])*k, bot[j][1] + (tp[j][1] - bot[j][1])*k];
-      line([...a, 24 + 26*k], [...c, 24 + 26*k], S, 0.9); }
-    for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; line([...tp[i], 50], [...tp[j], 50], S, 1.5); }
-    line([-26, -15, 54], [-26, 15, 54], 0xc8352e, 3);   // (the handle)
-    line([-22, -14, 50], [-26, -15, 54], S, 1.3); line([-22, 14, 50], [-26, 15, 54], S, 1.3);
-    return; }
+  if(J.k === 'cart'){ kitShopCart(K); return; }
 }
 /* WHILE HE IS IN THE ROOM, THE YARD IS THE ROOM'S (Sir, 2026-11-29: "i want all the trash props in the front of the new house and the garage's
    yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
@@ -217012,52 +217004,49 @@ CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; 
    on the story's own clock, not the sky). Walt's best friend's name, Eddie Navarro, was left off when the wall was recut.
      ask       Tipsey stops on the bay by Walt's bench; Walt gets up off it (the seated pose easing to standing), steps
                round its end and tells him face to face (Accept / Not now); he sits back down
-     lock      Cove Locksmith: the locksmith cuts the name (SS_RUN.engraveMs, the engraver heard) and hands him the brass plate
-     store     Tidewater & Co. round the corner, its flower counter: a small wreath
-     office    LAST, the Veterans Hall across town (8,1): the 1952 roll. The autonomous shuttle sets off now with Walt's old crew and the
-               bugler; they get out at the corner and walk up to the plaza. Then the long drive back (some 26k: about two minutes)
-     back      back to the bay by Walt's bench; Walt takes the plate and the wreath face to face (For Eddie.)
-     salute    the story's own clock: Walt sets the plate on the wall and lays the wreath; the bugler plays Taps on the
+     office    the Veterans Hall across town (8,1): Isla has the plate ready, Eddie's name in brass (SHOP_STEP). The one pickup (Sir,
+               2026-12-24: "just want the run to the veterans center to get the brass plate all the other stuff can go"). The
+               autonomous shuttle sets off as he takes it, with Walt's old crew and the bugler; they walk up to the plaza
+     back      the long drive back (some 28k: two minutes flat out), the sky really going dark as he drives (ssSkyTick), and
+               VERNON in the way (below); then the bay by Walt's bench, Walt taking the plate face to face (For Eddie.)
+     salute    the story's own clock: Walt sets the plate on the wall, sees Vernon at the back of the plaza and waves him
+               over to stand with the crew; the bugler plays Taps on the
                bandstand (sfxTaps) while the caretaker lowers the national flag and everyone salutes
      thanks    Walt back to him face to face: his challenge coin (KEY_ITEMS 'coin'). The shuttle only brings the crew: it is a later season's (SEASON_ONE_FLEET)
-   The shops are the Flats' own, the nearest of each kind (the Seabreeze Library, Trophies and Florist were 34k-38k of
-   road away): every handover face to face, each clerk out of a door that opens to a camera-facing post (kwPostAt's
-   pattern). They stay open late for Walt (missionLatePlace: the place card says so). What it gives is the server's
+   The hall stays open late for Walt (missionLatePlace: the place card says so). What it gives is the server's
    (missionComplete: 'sunset-salute' in TS_MISSIONS; the coin rebuilt from the record, ssCoinMigrate; the shuttle is
-   FLEET's unlock). Nothing of a run is saved: a reload starts it again at Walt's bench. Carried (R5): the roll, then the
-   plate, then the wreath -- crewReturns. */
+   FLEET's unlock). Nothing of a run is saved: a reload starts it again at Walt's bench. Carried (R5): the plate --
+   crewReturns. */
 const SS_RUN = {
   friend: 'Eddie Navarro',
-  seeds: { walt: 0x7a1b, care: 0x7a12, office: 0x7a61, lock: 0x7a62, store: 0x7a63, bugler: 0x7a40 },
+  seeds: { walt: 0x7a1b, care: 0x7a12, bugler: 0x7a40 },
   vis: [[0x7a21, 0x7a22], [0x7a23, 0x7a24]],
   band: [{ o: [-30, 70], hold: 'trumpet', seed: 0x7a31 }, { o: [40, 30], hold: 'trombone', seed: 0x7a32 }, { o: [90, -30], hold: 'clarinet', seed: 0x7a33 }, { o: [70, 100], hold: 'snare', seed: 0x7a34 }],
-  pals: [{ seed: 0x7a51, at: [-320, 260] }, { seed: 0x7a52, at: [-250, 190] }, { seed: 0x7a53, at: [-180, 120] }],   // (a row across the eye: x + y the same)
-  shops: { office: 'Veterans Hall', lock: 'Cove Locksmith', store: 'Tidewater & Co.' },
+  pals: [{ seed: 0x7a51, at: [0, 330] }, { seed: 0x7a52, at: [70, 260] }, { seed: 0x7a53, at: [140, 190] }],   // (a row across the eye, x + y the same, on the plaza's near side: off to the west they were out of the picture at the salute; Vernon falls in at its end)
+  shops: { office: 'Veterans Hall' },
   wallSpot: [-262, -386, -2.16],                     // where Walt stands to set the plate (facing the wall)
   bugSpot: [-540, 540],                              // the bugler's place on the deck, by the steps
-  engraveMs: 7000, riseMs: 900,
+  riseMs: 900,
+  sky: { from: 0.5, to: 0.88, ms: 150000, tipMs: 25000 },   // (the drive back's dusk: ssSkyTick)
   /* THE SHUTTLE (the fleet's autonomous shuttle, AV_PODS 'avshuttle'): up the street from the south to the corner
      past the park's south-west, a stop, then off west (hub frame: the corner's road is 1564 out, its lanes 184) */
   shut: { from: [-1380, 5600], stop: [-1380, 1700], out: [[-1380, 1700], [-1380, 1480], [-1480, 1380], [-1700, 1380], [-6400, 1380]], v: 0.32, dwell: 4200 }
 };
 const VM_CARETAKER_UNIFORM = { shirt: { c:0x5f7a4a, dk:0x4a6038 }, pants: { c:0x4a4a3e, dk:0x38382e }, shoe: { c:0x3a2c1e, dk:0x2a1f14 },
   cap: { c:0x3f5a34, dk:0x2f4427, top:0x4a6a3e, badge:0xe8c96a }, shoeKind: 'boot' };            // the park's green work shirt and cap
-const SS_OFFICE_UNIFORM = { shirt: { c:0xf2f0ea, dk:0xd6d3ca }, pants: { c:0x26355a, dk:0x1b2742 }, shoe: { c:0x1a1a1e, dk:0x101012 }, vest: { c:0x26355a, dk:0x1b2742 } };   // the harbour clerk's navy blazer
-const SS_LOCK_UNIFORM = { shirt: { c:0x8d949b, dk:0x6e757c }, pants: { c:0x3a3f46, dk:0x2a2e34 }, shoe: { c:0x3a2c1e, dk:0x2a1f14 }, vest: { c:0x6b4a2a, dk:0x523820 }, shoeKind: 'boot' };   // a leather apron
-const SS_STORE_UNIFORM = { shirt: { c:0x1f2026, dk:0x141418 }, pants: { c:0x1f2026, dk:0x141418 }, shoe: { c:0x1a1a1e, dk:0x101012 }, vest: { c:0x3f7a46, dk:0x2f5c35 } };   // the flower counter's green apron
 const SS_BAND_UNIFORM = { shirt: { c:0xb8322a, dk:0x8e2620 }, pants: { c:0xf2f0ea, dk:0xd6d3ca }, shoe: { c:0x1a1a1e, dk:0x101012 },
   cap: { c:0xf4f2ec, dk:0xd6d3ca, top:0xffffff, badge:0xe8c96a } };                                // the community band's red jackets, white caps
 const SS_BUGLER_UNIFORM = { shirt: { c:0xf6f4ee, dk:0xd8d5cc }, pants: { c:0xf2f0e8, dk:0xd2cfc6 }, shoe: { c:0x1a1a1e, dk:0x101012 },
   cap: { c:0xf6f6f2, dk:0xd6d3ca, top:0xffffff, badge:0x1b2742 } };                                // Navy whites
 const VET_CAP = { c:0x1f2a44, dk:0x141c30, top:0x2a375a, badge:0xe8c96a };                         // a veteran's navy cap, its gold badge
-const SS = { stage: 'idle', walt: null, care: null, office: null, officeWalk: null, lock: null, lockWalk: null, store: null, storeWalk: null,
-             engT: 0, engSaid: 0, snooze: null, plate: false, wreath: false, shut: null, pals: null, bug: null, salT: 0, salSaid: 0, said: 0, after: false, tapsT: 0 };
+const SS = { stage: 'idle', walt: null, care: null, snooze: null, plate: false, shut: null, pals: null, bug: null, salT: 0, said: 0, after: false, tapsT: 0,
+             skyV0: 0, skyMs: 0, skyT: 0 };
 /* the sky keeps its dusk while the story runs (R4: a started story keeps its time) -- nightLevel reads it */
 function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open whatever is saved, once won done for the visit)
   return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('sunset-salute')); }
 /* A LINK STRAIGHT TO SUNSET SALUTE (Sir, 2026-12-23: "i want to play test it"): ?test=sunset-salute, or #sunset-salute (the artifact
-   preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (SS.test), the memorial's and the three
-   shops' districts open, Tipsey on the plaza just short of the bay by Walt's bench: drive onto it and Walt gets up */
+   preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (SS.test), the memorial's and the
+   hall's districts open, Tipsey on the plaza just short of the bay by Walt's bench: drive onto it and Walt gets up */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'sunset-salute' || location.hash === '#sunset-salute'; } catch(e){}
   if(!on) return;
@@ -217080,7 +217069,6 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   setTimeout(tick, 250);
 })();
 function ssPlateOn(){ return SS.plate || ssDone(); }
-function ssWreathOn(){ return SS.wreath || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
 function ssBay(){ const p = ssPW(VET_MEMORIAL.bay[0], VET_MEMORIAL.bay[1]); return p ? (SS._bay || (SS._bay = hospBay(p.x, p.y))) : null; }
@@ -217108,34 +217096,6 @@ function ssNavTick(scene, ow){
 function ssNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "salute"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* the places it goes to stay open late for Walt (the place card: missionLatePlace) */
 function ssLate(name){ return SS.stage !== 'idle' && Object.values(SS_RUN.shops).includes(name); }
-/* A CLERK'S POST (k: 'office', 'lock', 'store'): out of the shop's own door (shopDoorsOf, it opens for them) along the
-   pavement to a post where both faces show; Tipsey's bay beside it, along the frontage */
-function ssPost(k){
-  const c = SS._posts || (SS._posts = {});
-  if(c[k]) return c[k];
-  const s = (typeof scn === "function") ? scn() : null, S = s && shopDoorOf(s, SS_RUN.shops[k]);
-  if(!S) return null;
-  const rv = S.e.rv, dv = S.e.dv, at = (o, d) => ({ x: S.x + rv.x*o + dv.x*d, y: S.y + rv.y*o + dv.y*d });
-  const post = at(150, 0), bay = at(176, 128);
-  return (c[k] = { name: SS_RUN.shops[k], path: [at(-30, 0), at(70, 0), post], post, face: Math.atan2(bay.y - post.y, bay.x - post.x), bay: hospBay(bay.x, bay.y) });
-}
-function ssPostPath(k){ return ssPost(k).path.map(q => ({ x: q.x, y: q.y })); }
-/* a clerk now: walking out to his post (SS[k + 'Walk']), waiting there, meeting him (SS[k]), or back along his path */
-function ssClerkAt(k, now){
-  const wk = k + 'Walk', has = { office: 'roll', lock: 'plate', store: 'wreath' }[k];
-  if(SS[k]){ const p = hospWalkAt(SS[k], now); if(p) return Object.assign(p, { has: SS[k].has });
-    const f = SS[k].from; SS[k] = null; SS[wk] = { pts: [{ x: f.x, y: f.y }].concat(ssPostPath(k).slice(0, -1).reverse()), t0: now, leave: null, home: true, th0: f.th }; }
-  if(SS[wk]){ const p = walkPathAt(SS[wk], now);
-    if(p && p.there && SS[wk].home){ SS[wk] = null; return null; }
-    if(p){ if(p.there) p.th = lhGlance(ssPost(k).face, now, 9); return Object.assign(p, { has: SS[wk].home ? null : (k === 'lock' && !SS[wk].plate ? null : has) }); }
-    SS[wk] = null; }
-  return null;
-}
-function ssDoorWalkers(now){
-  const out = [], U = { office: SS_OFFICE_UNIFORM, lock: SS_LOCK_UNIFORM, store: SS_STORE_UNIFORM };
-  for(const k of ['office', 'lock', 'store']){ const p = ssClerkAt(k, now); if(p) out.push({ p, U: U[k], seed: SS_RUN.seeds[k] }); }
-  return out;
-}
 /* ---------- WALT ---------- */
 function ssWaltLook(){ return SS._wl || (SS._wl = Object.assign({}, streetLook(SS_RUN.seeds.walt, { type: 'elderMan', sex: 'm', heavy: false }))); }
 /* his standing uniform (the cap, and his cane), and seated (the cap only: the cane leans on the bench) */
@@ -217317,17 +217277,6 @@ function sfxTaps(){
     }
   } catch(e){}
 }
-/* the engraver at work: a burr's whine in short passes */
-function sfxEngrave(){
-  const c = SFX.ctx;
-  if(!c || c.state !== "running") return;
-  try {
-    const t = c.currentTime, n = c.createBufferSource(), buf = c.createBuffer(1, Math.floor(c.sampleRate*0.7), c.sampleRate), d = buf.getChannelData(0);
-    for(let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*Math.min(1, i/600, (d.length - i)/2000);
-    const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3400; f.Q.value = 6;
-    const g = c.createGain(); g.gain.value = 0.08; n.buffer = buf; n.connect(f).connect(g).connect(c.destination); n.start(t);
-  } catch(e){}
-}
 /* ---------- THE STORY ---------- */
 function ssBayNow(scene){
   const ow = scene.ow;
@@ -217346,20 +217295,15 @@ function ssAccept(){
   if(SS.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   if(SS.walt && SS.walt.M) SS.walt.M.leave = scene.time.now;
-  SS.stage = 'lock';                                                  // (the hall last, across town: the long drive back to Walt)
+  SS.stage = 'office';
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0;                     // (the sky keeps its dusk to the end: R4)
-  ssShopStep(scene, 'lock');
+  ssHallStep(scene);
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-/* THE THREE SHOPS, INSIDE (SHOP_STEP): the Veterans Hall's records clerk with the roll; Cove Locksmith's keeper, who cuts the plate while he
-   waits on the mat (here: he is already on it the second time); Tidewater & Co.'s florist with the wreath */
-function ssShopStep(scene, k, here){
-  const shop = SS_RUN.shops[k];
-  const S = k === 'office' ? { has: 'roll', btn: "I'll guard it.", say: "Walt's 1952 roll. Page four: Navarro, Eduardo. It's the only copy. Hurry, the sun's going." }
-          : k === 'lock' ? (SS.plateCut ? { has: 'plate', btn: "Thank you, " + shopStepName(shop) + "!", say: "There he is, in brass. On the house. Tell Walt I'll be there on Memorial Day." }
-                                        : { has: null, btn: "I'll wait.", say: "Eddie Navarro, Seaman, 1952. I'll cut it in brass right now. Two minutes." })
-          : { by: 'florist', has: 'wreath', btn: "It's perfect.", say: "A wreath for Walt's friend. Bay laurel and a red ribbon. Give him our love." };
-  shopStepGo(scene, Object.assign({ shop, here: !!here, live: () => SS.stage === k, done: sc => ssGot(k), nav: ssNavTo, navClear: ssNavClear }, S));
+/* THE VETERANS HALL, INSIDE (SHOP_STEP): Isla, its records keeper, with the plate */
+function ssHallStep(scene){
+  shopStepGo(scene, { shop: SS_RUN.shops.office, has: 'plate', btn: "I'll get him there.", say: "Eddie Navarro, in brass. Hurry, the sun's going.",
+    live: () => SS.stage === 'office', done: () => ssGotPlate(), nav: ssNavTo, navClear: ssNavClear });
 }
 function ssDecline(){
   const scene = scn();
@@ -217368,22 +217312,24 @@ function ssDecline(){
   if(SS.walt && SS.walt.M) SS.walt.M.leave = scene.time.now;
   SS.stage = 'idle'; SS.snooze = ssBay();
 }
-/* a clerk's handover done: the next shop, or back to Walt */
-function ssGot(k){
+/* the plate aboard: back to Walt, the light going, Vernon out there somewhere on the way */
+function ssGotPlate(){
   const scene = scn();
-  if(!scene || SS.stage !== k) return;
+  if(!scene || SS.stage !== 'office') return;
   const now = scene.time.now;
-  if(k === 'lock'){
-    if(!SS.plateCut){ SS.stage = 'engrave'; SS.engT = 0; SS.engSaid = 0; }
-    else { SS.stage = 'store'; ssShopStep(scene, 'store'); }
-  }
-  else if(k === 'store'){ SS.stage = 'office'; ssShopStep(scene, 'office'); }
-  else if(k === 'office'){
-    SS.stage = 'back'; ssNavTo(scene, 'memorial');
-    SS.shut = { t0: now, out: false };                                       // (Walt's crew set off in the shuttle)
-  }
+  SS.stage = 'back'; ssNavTo(scene, 'memorial');
+  SS.skyV0 = Math.min(SS_RUN.sky.from, NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel()); SS.skyMs = 0; SS.skyT = now;   // (never dark already as he sets off: he is in the hall, no sky in sight)
+  SS.shut = { t0: now, out: false };                                         // (Walt's crew set off in the shuttle)
+  vrnBegin(scene);
 }
-/* back with it all: Walt takes the plate and the wreath, and the salute begins (the story's own clock) */
+/* RACING THE SUNSET: the drive back's sky goes from its dusk to nearly night over SS_RUN.sky.ms, and going over costs him tipMs of it at once.
+   In steps of a hundredth, as the clock's own dusk moves. It is only the light: nothing is lost by coming late */
+function ssSkyTick(now){
+  const K = SS_RUN.sky, dt = Math.max(0, Math.min(100, now - SS.skyT)); SS.skyT = now; SS.skyMs += dt;
+  const v = Math.round((SS.skyV0 + (K.to - SS.skyV0)*Math.min(1, SS.skyMs/K.ms))*100)/100;
+  if(NIGHT_HOLD.v !== v) NIGHT_HOLD.v = v;
+}
+/* back with it: Walt takes the plate, and the salute begins (the story's own clock) */
 function ssSaluteStart(){
   const scene = scn();
   if(!scene || SS.stage !== 'home') return;
@@ -217395,15 +217341,16 @@ function ssSaluteStart(){
     SS.walt = { st: 'wall', has: 'plate', at: { x: spot.x, y: spot.y, th: ws[2] }, pose: n => {
       const u = n - t;
       if(u < 1600) return { lift: [0.2, 0.95 + 0.1*Math.sin(u*0.01)], bend: 0.3, has: 'plate' };                     // the plate up to the wall
-      if(u < 3400) return { lift: [0.25, 0.4], bend: 0.3, drop: Math.sin(Math.PI*(u - 1600)/1800)*0.5, has: u < 2500 ? 'wreath' : null };   // down for the wreath
+      if(u < 1900) return { lift: [0.1, 0.3], bend: 0.2, has: null };
+      /* (he sees Vernon at the back of the plaza, turns to him and beckons him over: VERNON's salute) */
+      const v = vrnWaved(n); if(v){ const b = Math.sin(v.u*0.011); return { th: Math.atan2(v.y - spot.y, v.x - spot.x), lift: [0.1, 1.75 + 0.12*b], bend: [0.1, 0.5 + 0.55*b], has: null }; }
       const sal = SS.tapsT && n > SS.tapsT && n < SS.tapsT + SS_TAPS.ms - 600;
       return { th: sal ? 0.05 : ws[2], lift: sal ? [0.1, 2.25] : null, bend: sal ? [0, 2.3] : 0, has: null };
     } };
     SS.plate = true; if(typeof sfxThump === "function") sfxThump(0.15);
-    setTimeout(() => { SS.wreath = true; }, 2500);
     SS.salT = t;
   } };
-  SS.stage = 'salute'; SS.tapsT = 0; SS.salSaid = 0;
+  SS.stage = 'salute'; SS.tapsT = 0;
   ssNavClear(scene);
 }
 function ssFinish(){
@@ -217437,7 +217384,7 @@ function ssTick(scene, ow){
   ssShutTick(scene, now);
   ssWaveTick(scene, ow, now);
   /* the crew and the bugler go home once the plaza is out of sight (R13) */
-  if(SS.after && SS.stage === 'idle' && !scene.visWorldPt(ssC().x, ssC().y + 200, 1300, 1300)){ SS.after = false; SS.pals = null; SS.bug = null; }
+  if(SS.after && SS.stage === 'idle' && !scene.visWorldPt(ssC().x, ssC().y + 200, 1300, 1300)){ SS.after = false; SS.pals = null; SS.bug = null; vrnEnd(); }
   if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(SS.stage !== 'idle') ssNavTick(scene, ow);
   if(SS.snooze && !owMatContains(scene, SS.snooze.mat)) SS.snooze = null;
@@ -217463,42 +217410,29 @@ function ssTick(scene, ow){
     case 'ask':
       ow.vel = 0;
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "I'll get it, Walt.", ok: ssAccept, no: { btn: "Not now", ok: ssDecline }, at: ssWaltAt,
-        say: "Evening, son. They left one name off this wall: Eddie Navarro, my best friend. Cove Locksmith can cut it, Tidewater & Co. has a wreath, and the Veterans Hall across town keeps our 1952 roll. Get back before the sun's gone, and we'll give Eddie his salute." }));
+        say: "Evening, son. They left my best friend off this wall. The Veterans Hall has his plate, across town. Get it here before the sun's gone?" }));
       return;
-    case 'office': case 'lock': case 'store': return;                // (inside the Veterans Hall, Cove Locksmith and Tidewater & Co.: SHOP_STEP)
-    case 'engrave': {
-      ow.vel = 0;
-      /* he goes back to his counter; once he is there, the engraver is heard; then over again with the plate */
-      const K = shopStepKeeper(SS_RUN.shops.lock);
-      if(K && shopStepWalkOf(K)) return;
-      if(!SS.engT){ SS.engT = now; }
-      const u = now - SS.engT;
-      if(u > SS.engSaid*1600 && SS.engSaid < 5){ SS.engSaid++; if(typeof sfxEngrave === "function") sfxEngrave(); }
-      if(u > SS_RUN.engraveMs){ SS.plateCut = true; SS.stage = 'lock'; ssShopStep(scene, 'lock', true); }
-      return;
-    }
+    case 'office': return;                                          // (inside the Veterans Hall: SHOP_STEP)
     case 'back':
+      ssSkyTick(now);
       if(!armed(ssBay()) || !W || W.st !== 'seat') return;
-      SS.stage = 'home'; ow.vel = 0; cineBars(true);
+      SS.stage = 'home'; ow.vel = 0; cineBars(true); vrnToPlaza(scene, now);
       ssWaltUp(now, p => ssWaltMeet(scene, p));
       return;
     case 'home': {
       ow.vel = 0;
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => {
-        const here = SS.pals && SS.pals.every(P => { const p = walkPathAt(P, now); return p && p.there; });
-        hospSayCard({ who: "Walt", btn: "For Eddie.", ok: ssSaluteStart, at: ssWaltAt,
-          say: "You found him. Eddie Navarro, in brass, and a wreath besides. " + (here ? "And look who came on the shuttle: the last of the old crew. " : "That'll be the shuttle with the last of the old crew. ") + "Help me set it on the wall, son. Then we'll stand for the flag." }); });
+        hospSayCard({ who: "Walt", btn: "For Eddie.", ok: ssSaluteStart, at: ssWaltAt, say: "You made it, son. Let's put Eddie on that wall." }); });
       return;
     }
     case 'salute': {
       ow.vel = 0;
-      /* THE STORY'S OWN CLOCK: the plate and the wreath set (SS.salT), the crew and the bugler in their places, then
+      /* THE STORY'S OWN CLOCK: the plate set (SS.salT), Vernon waved over, the crew and the bugler in their places, then
          Taps and the flag down with it, every hand up; then Walt comes back to him */
-      const ready = SS.salT && now - SS.salT > 3600 && (!SS.pals || SS.pals.every(P => { const p = walkPathAt(P, now); return p && p.there; }));
+      const ready = SS.salT && now - SS.salT > 3600 && vrnFellIn(scene, now) && (!SS.pals || SS.pals.every(P => { const p = walkPathAt(P, now); return p && p.there; }));
       const bugIn = !SS.bug || !SS.bug.P || !!(walkPathAt(SS.bug.P, now) || {}).there;
       if(!SS.tapsT){
-        if(ready && bugIn){ SS.tapsT = now + 800; setTimeout(() => sfxTaps(), 800);  }
-        else if(SS.salT && now - SS.salT > 4000 && !SS.salSaid){ SS.salSaid = 1;  }
+        if(ready && bugIn){ SS.tapsT = now + 800; setTimeout(() => sfxTaps(), 800); }
         return;
       }
       const u = now - SS.tapsT;
@@ -217512,13 +217446,13 @@ function ssTick(scene, ow){
     }
     case 'thanks':
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "Thank you, Walt.", ok: ssFinish, at: ssWaltAt,
-        say: "Seventy-four years I waited to hear Taps for Eddie with his name up on that wall. Here: my challenge coin, from the old ship. A sailor gives it to someone he'd stand a watch with. You keep it, son." }));
+        say: "Seventy-four years I waited to hear that for Eddie. My challenge coin, from the old ship. It's yours, son." }));
       return;
   }
 }
 /* THE PEOPLE, DRAWN (ssQueue, beside kwQueue): Walt (seated, rising, walking, saluting, waving), the caretaker, the
    visitors, the band and the bugler, Walt's crew -- each where they are now, on screen only, in the world's order; the
-   story's people through keyQueue while it has them (their ghost when hidden). The clerks are the shops' door walkers */
+   story's people through keyQueue while it has them (their ghost when hidden). */
 function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
   const C = ssC();
   if(!C || scene._inside) return;
@@ -217538,7 +217472,7 @@ function ssQueue(scene, t, queuePerson, keyQueue, layerFor){
   /* Walt */
   if((VM_LIFE.walt || busy || SS.after) && !VM_KO.walt.knock){                   // (down: queueKnocks draws them -- VM_KO; after: his thanks said, he walks back, whatever the hour, till the memorial is off screen)
     const p = ssWaltAt(now), L = ssWaltLook();
-    if(p){ const U = Object.assign({}, L.uniform || {}, ssWaltUniform(p.sit == null && !p.drop));
+    if(p){ const U = Object.assign({}, L.uniform || {}, ssWaltUniform(p.sit == null && !p.drop && !(SS.walt && SS.walt.st === 'wall')));   // (at the wall his cane is leaned by the bench: both hands for the plate, one to wave Vernon over and to salute -- the cane's arm never lifted)
       const pz = poseOf(p); if(pz && pz.sit === undefined) delete pz.sit;
       person(busy ? keyQueue : queuePerson, p, L, Object.assign({ shirt: L.shirt, pants: L.pants, shoe: L.shoe }, U), pz, 0.8); }
   }
@@ -217681,6 +217615,258 @@ CITY_PEOPLE.add({ name: 'Veterans Memorial', where: "Veterans Memorial Park's pl
     if(SS.pals) SS.pals.forEach((P, k) => { const p = ssPalAt(k, now); if(p && now >= P.t0 && !VM_KO.pals[k].knock) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: "Walt's crew", n: k,
       ref: idle ? VM_KO.pals[k] : null, hold: dt => { P.t0 += dt; } })); });
   } });
+/* ==================== VERNON (SUNSET SALUTE's drive back; Sir, 2026-12-24: "some sort of random attacker like William but something
+   specific to this trip" ... "he's not after the pick up. But I like where your head is at possibly a homeless encounter") ====================
+   A homeless veteran camped on the pavement somewhere along the way back to Walt: every robot in town buzzes past his tent day and night, and
+   he has had enough of it. He is after Tipsey, never the plate.
+     first      VRN_RUN.at[0] of the way: out on the pavement, no tent in sight
+     the camp   at[1], where he finds out why: a tent, his cart and a crate by the building line of a frontage near the route, on a side the eye
+                sees, a different place each run (vrnPlace). It is set down just ahead of him, out of sight, on whatever way he is really
+                going (his route from where he is now), so a short cut of his own still meets it; passed by without a meeting, laid again
+     the hunt   as a William's (WILLIAM_HUNT's shape, its own paces: VRN_RUN): Tipsey within see, he storms out to where Tipsey is going, a
+                cocked leg, the boot (tipCause 'vernon'); over he goes. A miss: straight back after him. Past lose, or after maxMs, he gives
+                up and walks off
+     cut off    he knows the back alleys: at VRN_RUN.at[2] he is out in front again, waiting on the pavement by the park's street
+     defences   smoke, marbles and the taser stop him as they stop a William (defPose); run into at speed he goes down like anyone, and is up
+                after him again (VRN.ko)
+     the salute (vrnToPlaza, vrnFellIn) while Walt takes the plate he comes up to the back of the plaza and stands there. The plate on the
+                wall, Walt sees his cap and waves him over; he falls in at the end of the crew's row and salutes with them. Gone with the crew
+   Every tip costs daylight (SS_RUN.sky.tipMs). The camp's pieces are still (bcDraw); he is live. Console: vrnNow() puts him in front of him. */
+const VRN_RUN = { seed: 0x7a71, at: [[0.16, 0.3], [0.46, 0.58], [0.77, 0.82]], campK: 1, ahead: [1500, 2600], far: 9000, stretch: 6000, see: 760, lose: 1050, maxMs: 24000,
+  walkV: 0.075, jogV: 0.165, jogD: 200, near: 52, kickR: 100, lungeV: 0.22, reach: 84, tauntMs: [4000, 7000], r: 14, leaveMs: 9000,
+  back: [160, 440], from: [60, 1000], line: [210, 120], callMs: 2600 };
+const VRN_SAY = {
+  first: ["You! Robot! Slow down!", "Another one! I've had it with you things!", "Hey! Quit your beeping!"],
+  lock:  ["That's IT! Come here, robot!", "Right past my tent! Again!", "People are sleeping here!"],
+  cut:   ["Thought you'd lost me?", "I know every alley in this town!", "Not this way, robot!"],
+  dig:   ["All day! All night! Beep beep beep!", "Go round the other way!", "Come back here!", "Nobody asked for you things!"],
+  gloat: ["THERE. Peace and quiet.", "Try sleeping with THAT noise.", "Now you know how it feels."],
+  whiff: ["Hold still!", "Slippery thing!"],
+  down:  ["Oof! Man down!", "Hey! HEY!", "Why, you--!"],
+  quit:  ["Yeah, keep rolling!", "And stay off my corner!"]
+};
+const VRN = { st: 'off', k: 0, x: 0, y: 0, th: 0, t0: 0, mv: false, jog: false, def: null, ko: {}, camp: null, spot: null, L0: 0, nextT: 0, lastT: 0, tauntT: 0, side: 0, callT: 0, P: null, W: {} };
+/* his look: the street's own roll (streetLook 'homeless'), a grey beard, an old olive field jacket, his Navy veteran's cap; the scowl only while he is after him */
+function vrnLook(mad){
+  const k = mad ? '_l1' : '_l0'; if(VRN[k]) return VRN[k];
+  const L = streetLook(VRN_RUN.seed, { type: 'homeless', sex: 'm', heavy: false, adult: true }), grey = { c: 0xa8a49a, dk: 0x7e7a72 };
+  return (VRN[k] = Object.assign({}, L, { shirt: { c: 0x5f6646, dk: 0x474d34 }, pants: { c: 0x54504a, dk: 0x3e3b36 }, hair: Object.assign({}, L.hair, grey),
+    uniform: Object.assign({ cap: VET_CAP, beard: grey.c, shoeKind: 'boot' }, mad ? { mood: 'mad' } : null) }));
+}
+function vrnAt(){ return { x: VRN.x, y: VRN.y, z: 0, h: 175 }; }
+function vrnSay(scene, L, ms){ if(typeof scene.npcSay === "function") scene.npcSay(VRN, vrnAt, sayPick(L), ms || 2000, "mad"); }
+function vrnSet(st, now){ VRN.st = st; VRN.t0 = now; VRN.mv = false; VRN.jog = false; }
+/* the plate aboard: the run laid out by how far it is */
+function vrnBegin(scene){
+  const d = shopDoorOf(scene, SS_RUN.shops.office), p = d && vrnWay(scene, d);
+  Object.assign(VRN, { k: 0, camp: null, spot: null, def: null, callT: 0, P: null, L0: p ? p.len : 0, nextT: 0,
+    rems: VRN_RUN.at.map(([a, b]) => 1 - (a + Math.random()*(b - a))) });
+  vrnSet('wait', scene.time.now);
+}
+function vrnEnd(){ VRN.camp = null; VRN.spot = null; VRN.P = null; VRN.st = 'off'; }
+function vrnWay(scene, from){ const c = ssCorner(), g = scene.route && scene.route.grid; return c && g ? gpsFindPath(g, { x: from.x, y: from.y }, c, null) : null; }
+/* A PLACE FOR HIM about D along his way: the camp by a building line the eye sees (an east or a south front), clear of doors and of what
+   stands on the pavement, near the way; without a camp, a clear bit of pavement beside it */
+function vrnPlace(scene, way, D, camp){
+  const g = scene.route.grid, q = walkPathPoint(way.pts, D), out = [], hid = p => !scene.visWorldPt(p.x, p.y, 260, 200) && Math.hypot(p.x - scene.ow.px, p.y - scene.ow.py) > VRN_RUN.see + 200;
+  const pave = (x, y) => g.classify(x, y) === "sidewalk";
+  if(camp && g.blocks) for(const b of g.blocks){
+    if(Math.abs(b.cx - q.x) > 2200 || Math.abs(b.cy - q.y) > 2200) continue;
+    const E = blockEdgesOf(b);
+    for(const fi of [1, 2]){ const e = E[fi], doors = shopDoorsOf(g).filter(d => d.edge === fi && d.blockKey === b.i + "," + b.j).map(d => d.along);
+      for(const u of (typeof houseEdgeUnits === "function" ? houseEdgeUnits(g, b, fi) : null) || []) if(u.house) doors.push(u.start + houseDoorOf(e, u).al);
+      for(let al = 200; al < e.len - 200; al += 45){
+        const c = edgePt(e, al, 44); if(Math.hypot(c.x - q.x, c.y - q.y) > 620 || !hid(c) || doors.some(d => Math.abs(d - al) < 200)) continue;
+        if(![[-130, 8], [130, 8], [-130, 90], [130, 90]].every(([a, l]) => { const p = edgePt(e, al + a, l); return pave(p.x, p.y); })) continue;
+        if(![-80, 0, 80].every(a => { const p = edgePt(e, al + a, 44); return owSpotClear(scene, p.x, p.y, 34); })) continue;
+        const s = edgePt(e, al, 118); if(!owSpotClear(scene, s.x, s.y, 16)) continue;
+        out.push({ x: s.x, y: s.y, th: Math.atan2(e.rv.y, e.rv.x), camp: { x: c.x, y: c.y, dv: { x: e.rv.y, y: -e.rv.x }, rv: e.rv, e: fi === 2 ? 1 : -1 } }); } } }
+  if(camp) return out.length ? out[Math.floor(Math.random()*out.length)] : null;
+  for(let i = 0; i < 60; i++){ const a = Math.random()*Math.PI*2, r = 60 + i*7, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r;
+    if(pave(x, y) && hid({ x, y }) && owSpotClear(scene, x, y, 20)) return { x, y, th: Math.atan2(q.y - y, q.x - x), camp: null }; }
+  return null;
+}
+function vrnCampPick(scene, way, D1){
+  const L = []; for(let e = 0; e <= VRN_RUN.stretch; e += 600) if(D1 + e < way.len - 3600){ const S = vrnPlace(scene, way, D1 + e, true); if(S && !L.some(q => Math.hypot(q.x - S.x, q.y - S.y) < 60)) L.push(S); }
+  return L.length ? L[Math.floor(Math.random()*L.length)] : null;
+}
+/* the camp's pieces, in its own frame: u along the building line (+ the end the eye sees, C.e: the tent's door and his seat), v out to the street */
+function vrnCampPt(C, u, v){ u *= C.e; return { x: C.x + C.dv.x*u + C.rv.x*v, y: C.y + C.dv.y*u + C.rv.y*v }; }
+const VRN_CAMP = [{ k: 'tent', u: 0, v: -2, r: [62, 40] }, { k: 'cart', u: -108, v: 4, r: [26, 16] }, { k: 'crate', u: 92, v: 16, r: [13, 13] }];
+function vrnCampDraw(scene, g, C, k, x, y){
+  const f = Math.atan2(-C.rv.x, C.rv.y)/(Math.PI/2), kit = scene.vehKit(g, x, y, 0, f), { solid, prismH, line, Q, P, sees } = kit;   // (v is the street's way: u = v turned back a quarter)
+  if(k === 'cart'){ kitShopCart(kit); return; }
+  if(k === 'crate'){   // (a milk crate to sit on, his blanket folded over it)
+    solid(prismH([[-11, -11], [11, -11], [11, 11], [-11, 11]], 0, 22), 0x3f5f8a);
+    for(const z of [7, 14]){ line([-11, 11.1, z], [11, 11.1, z], 0x2c4566, 1.4); const s = sees(1, 0, 0) ? 11.1 : -11.1; line([s, -11, z], [s, 11, z], 0x2c4566, 1.4); }
+    solid(prismH([[-12, -12], [12, -12], [12, 12], [-12, 12]], 22, 27), 0x8a5a4a);
+    return; }
+  /* THE TENT: a two-man ridge tent, its ridge along the building line, a blue tarp over the ridge, the door at the end the eye sees; a small
+     flag on a stick by it. Convex: only the faces toward the eye, each toned by which way it faces */
+  const L = 60, H = 76, B = 38, e = sees(1, 0, 0) ? 1 : -1, C0 = 0x66714f, face = (f0, c) => Q(f0.map(q => P(q[0], q[1], q[2])), c);
+  const end = [[e*L, -B, 0], [e*L, B, 0], [e*L, 0, H]], side = [[-L, B, 0], [L, B, 0], [L, 0, H], [-L, 0, H]];
+  face(end, shadeN(C0, e > 0 ? 0.8 : 0.72));
+  face([[e*(L + 0.3), -B*0.5, 0], [e*(L + 0.3), B*0.5, 0], [e*(L + 0.3), 0, H*0.78]], 0x1d2018);                      // (its door, open on the dark)
+  face([[e*(L + 0.5), B*0.5, 0], [e*(L + 0.5), B*0.86, 0], [e*(L + 0.5), B*0.2, H*0.7], [e*(L + 0.5), 0, H*0.78]], shadeN(C0, 1.12));   // (the flap, tied back)
+  face(side, shadeN(C0, 1.02));
+  const T = 0.46, tb = B*T, tz = H*(1 - T); face([[-L + 7, tb + 0.4, tz], [L - 9, tb + 0.4, tz + 2], [L - 6, 0.2, H + 0.6], [-L + 5, 0.2, H + 0.6]], 0x3f6f9f);   // (the tarp)
+  line([-L + 7, tb + 0.6, tz], [L - 9, tb + 0.6, tz + 2], 0x2d5276, 1.4);
+  for(const u of [-L + 18, 2, L - 20]) line([u, B, 1], [u, B + 9, 0], 0xcfc6ae, 1);                                   // (its guys)
+  line([-L, B + 0.2, 0.6], [L, B + 0.2, 0.6], shadeN(C0, 0.6), 1.6);
+  const fu = e*(L + 5), fv = B + 2; line([fu, fv, 0], [fu, fv, 62], 0x8a6a42, 1.8);                                  // (the flag: stripes, its blue corner by the stick)
+  for(let i = 0; i < 5; i++) face([[fu, fv, 62 - i*3], [fu - e*20, fv, 62 - i*3], [fu - e*20, fv, 59 - i*3], [fu, fv, 59 - i*3]], i % 2 ? 0xf4f0e6 : 0xb8322a);
+  face([[fu, fv + 0.3, 62], [fu - e*8, fv + 0.3, 62], [fu - e*8, fv + 0.3, 54], [fu, fv + 0.3, 54]], 0x26355a);
+}
+/* solid to Tipsey (owStep's blockAt), each piece its own box */
+function vrnBlocks(x, y, r){
+  const C = VRN.camp; if(!C || Math.abs(x - C.x) + Math.abs(y - C.y) > 400) return false;
+  const u = (x - C.x)*C.dv.x + (y - C.y)*C.dv.y, v = (x - C.x)*C.rv.x + (y - C.y)*C.rv.y;
+  return VRN_CAMP.some(p => { const a = Math.max(0, Math.abs(u - p.u*C.e) - p.r[0]), b = Math.max(0, Math.abs(v - p.v) - p.r[1]); return a*a + b*b < r*r; });
+}
+/* a step toward (tx, ty): straight, else turned aside, the side it last went first (twkStep's way; the parked cars and the traffic too) */
+function vrnStep(scene, tx, ty, v, dt){
+  const V = VRN, R = VRN_RUN, ex = tx - V.x, ey = ty - V.y, L = Math.hypot(ex, ey); if(L < 1){ V.mv = false; return true; }
+  const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L, sd = V.side || 1;
+  for(const r of [0, 0.45*sd, -0.45*sd, 0.9*sd, -0.9*sd, 1.4*sd, -1.4*sd, 2*sd, -2*sd]){ const c = Math.cos(r), sn = Math.sin(r), dx = ux*c - uy*sn, dy = ux*sn + uy*c, nx = V.x + dx*s, ny = V.y + dy*s;
+    if(twkBlocked(scene, nx, ny, R.r) || wmCarBlocked(scene, nx, ny, R.r) || vrnBlocks(nx, ny, R.r)) continue;
+    V.x = nx; V.y = ny; V.mv = true; if(r) V.side = Math.sign(r); return L <= s + 0.5; }
+  V.mv = false; return false;
+}
+function vrnHot(){ return VRN.st === 'chase' || VRN.st === 'windup' || VRN.st === 'kick'; }
+/* a defence on him (defFire, defTick, his own boot on the taser) */
+function vrnDef(scene, kind){ if(!vrnHot()) return; const now = scene.time.now; vrnSet('def', now); VRN.def = { kind, t0: now }; vrnSay(scene, DEF_SAY[kind], 1700); }
+function vrnMarbles(scene, now){ if(VRN.st === 'chase' && defMarbleHit(VRN.x, VRN.y, now, VRN)) vrnDef(scene, 'slip'); }
+/* EVERY FRAME, Tipsey up or over (updateWilliamIdle's side of the loop): placed, waiting, after him, done with him */
+function vrnTick(scene, now){
+  const V = VRN, R = VRN_RUN, KA = WILLIAM_ACT, ow = scene.ow;
+  const dt = Math.min(50, Math.max(0, now - (V.lastT || now))); V.lastT = now;
+  if(V.st === 'off' || V.st === 'plaza' || !ow) return;
+  const up = scene.state === "play" && ow.on, busy = SS.stage === 'back';
+  if(!busy && !['leave', 'wait', 'gone'].includes(V.st) && !vrnHot()) { vrnSet('leave', now); }
+  const bx = ow.px, by = ow.py, d = Math.hypot(bx - V.x, by - V.y), el = now - V.t0;
+  const can = up && busy && !scene._inside && !scene._garage && !scene._doorShut && !ow.lift && !ow.deck && !fleetPhys().fly && !wmGarageAt(scene, bx, by);
+  const face = (x, y) => { V.th += owWrapAngle(Math.atan2(y - V.y, x - V.x) - V.th)*Math.min(1, dt*0.012); };
+  const bvx = V.pbx === undefined || !dt ? 0 : (bx - V.pbx)/dt, bvy = V.pbx === undefined || !dt ? 0 : (by - V.pby)/dt; V.pbx = bx; V.pby = by;
+  /* down: his fall is the knocks' (queueKnocks), he is up where he lay and after him again */
+  if(V.ko.knock){ if(vrnHot() || V.st === 'camp') vrnSet('chase', now); V.wasKo = true; return; }
+  if(V.wasKo){ V.wasKo = false; V.tauntT = now + 400; }
+  if(V.st === 'wait'){
+    if(!can || V.k >= R.at.length || now < V.nextT) return;
+    V.nextT = now + 500;
+    const way = vrnWay(scene, { x: bx, y: by }); if(!way) return;
+    const D = way.len - V.rems[V.k]*V.L0;
+    if(D < 0 - R.ahead[1]){ V.k++; return; }                                   // (towed on past it)
+    if(D > R.ahead[1]) return;
+    const D1 = Math.max(R.ahead[0], D); if(D1 > way.len - 1800){ V.k++; return; }   // (never on the park's own corner)
+    /* (the camp: any of the places on the stretch ahead, one for each bit of it, picked at random -- a different place each run) */
+    const S = V.k === R.campK ? vrnCampPick(scene, way, D1) : [0, 400, 800, 1200, 1600, 2000].reduce((q, e) => q || (D1 + e < way.len - 1800 ? vrnPlace(scene, way, D1 + e, false) : null), null);
+    if(!S) return;
+    V.x = S.x; V.y = S.y; V.th = S.th; V.spot = { x: S.x, y: S.y, th: S.th }; V.camp = S.camp; vrnSet('camp', now);
+    return;
+  }
+  if(V.st === 'camp'){
+    if(d > R.far){ V.camp = null; vrnSet('wait', now); return; }              // (he went another way: laid again, further on)
+    V.th = lhGlance(V.spot.th, now, 17);
+    if(can && d < R.see && scene.visWorldPt(V.x, V.y, 40, 170)){ vrnSet('chase', now); V.huntT = now; V.tauntT = now + 2600; vrnSay(scene, VRN_SAY[V.camp ? 'lock' : V.k ? 'cut' : 'first'], 2200); }
+    return;
+  }
+  if(vrnHot()){
+    if(!can && !(V.hit && V.st === 'kick')){ if(V.st === 'chase' || !up) vrnSet('leave', now); else V.t0 += dt; return; }
+    scene._huntedT = now;                                                      // (he runs for it: WILLIAM_HUNT.boost)
+    if(scene.speed > STREET_RIDER.knockV && d < 46 && !(ow.jump && ow.jump.z > 40)){   // (run into, he goes down as anyone does, and is up again after him)
+      const L = vrnLook(true);
+      if(scene.knockDown({ kind: "vernon", ref: V.ko, x: V.x, y: V.y, thW: V.th - Math.PI/2, noConf: true, sayDown: VRN_SAY.down, look: cpLookArr(L) })){ vrnSet('chase', now); return; } }
+    const lead = KA.windup + KA.swing*KA.contactU, px = bx + bvx*lead, py = by + bvy*lead;
+    if(V.st === 'chase'){
+      if(d > R.lose || now - V.huntT > R.maxMs){ vrnSay(scene, VRN_SAY.quit); vrnSet('leave', now); return; }
+      /* out to where he will be, not where he is: far off, further ahead */
+      const T = Math.min(1500, Math.max(0, d - R.near)/(R.jogV + Math.hypot(bvx, bvy) + 0.01)), qx = bx + bvx*T, qy = by + bvy*T;
+      const sd = Math.sign((V.x - bx) - (V.y - by)) || 1;                      // (in from the side across the screen, so the boot is seen: WILLIAM's)
+      V.jog = d > R.jogD || Math.hypot(bvx, bvy) > 0.09;
+      vrnStep(scene, qx + sd*R.near*Math.SQRT1_2, qy - sd*R.near*Math.SQRT1_2, V.jog ? R.jogV : R.walkV, dt); face(bx, by);
+      if(d < R.kickR || Math.hypot(px - V.x, py - V.y) < R.kickR*0.85){ vrnSet('windup', now); V.hit = false; V.kicked = false; return; }
+      if(now > V.tauntT){ V.tauntT = now + R.tauntMs[0] + Math.random()*(R.tauntMs[1] - R.tauntMs[0]); vrnSay(scene, VRN_SAY.dig); }
+      return;
+    }
+    if(!V.kicked){ if(d > R.near*0.7){ vrnStep(scene, px, py, R.lungeV, dt); } V.th = Math.atan2(py - V.y, px - V.x); }
+    if(V.st === 'windup'){ if(el >= KA.windup) vrnSet('kick', now); return; }
+    if(!V.kicked && el >= KA.swing*KA.contactU){
+      V.kicked = true;
+      if(d < R.reach){
+        if(defTaserFire(scene, null)){ vrnDef(scene, 'zap'); return; }
+        V.hit = true;
+        scene._kickTip = Math.sign(Math.cos(V.th)*(by - V.y) - Math.sin(V.th)*(bx - V.x)) || 1;
+        scene._kickU = scene.tipPushU(bx - V.x, by - V.y); scene._kickCause = "vernon";
+        scene.damage = Math.min(95, scene.damage + KA.power*14*CARGO_DAMAGE_SENS); scene.speed *= 0.6;
+        SS.skyMs += SS_RUN.sky.tipMs;                                          // (the daylight it costs him)
+        if(typeof sfxThump === "function") sfxThump(0.7);
+      } }
+    if(el >= KA.swing){ if(V.hit) vrnSay(scene, VRN_SAY.gloat, 2200); else if(Math.random() < 0.6) vrnSay(scene, VRN_SAY.whiff, 1500); vrnSet(V.hit ? 'gloat' : 'whiff', now); }
+    return;
+  }
+  if(V.st === 'gloat'){ face(bx, by); if(el > KA.gloat + 1200) vrnSet('leave', now); return; }
+  if(V.st === 'whiff'){ if(el > KA.whiffBeat) vrnSet('chase', now); return; }
+  if(V.st === 'def'){ if(el >= defLen(V.def)){ V.def = null; vrnSet('leave', now); } return; }
+  if(V.st === 'leave'){
+    /* off he walks, away from him; once out of sight he takes his short cut, and is laid out ahead again */
+    if(el > 700){ const a = Math.atan2(V.y - by, V.x - bx); vrnStep(scene, V.x + Math.cos(a)*200, V.y + Math.sin(a)*200, R.walkV, dt); if(V.mv) face(V.x + Math.cos(a)*200, V.y + Math.sin(a)*200); }
+    if(!scene.visWorldPt(V.x, V.y, 120, 200) || (d > R.lose && el > R.leaveMs)){ V.k++; vrnSet(busy ? 'wait' : 'gone', now); }
+  }
+}
+/* ---------- AT THE SALUTE ---------- */
+/* Walt up off his bench for the plate: he comes up from the park's south side and stops at the back */
+function vrnToPlaza(scene, now){
+  const a = ssPW(VRN_RUN.from[0], VRN_RUN.from[1]), b = ssPW(VRN_RUN.back[0], VRN_RUN.back[1]);
+  VRN.callT = 0; VRN.def = null; VRN.P = { pts: [a, b], t0: now + 1500, leave: null, v: 0.06, faceTh: -0.82, th0: -Math.PI/2 }; vrnSet('plaza', now);
+}
+function vrnPlazaAt(now){ return VRN.st === 'plaza' && VRN.P && now >= VRN.P.t0 ? walkPathAt(VRN.P, now) : null; }
+/* the plate set: Walt waves him over; true once he has fallen in beside the crew */
+function vrnFellIn(scene, now){
+  if(VRN.st !== 'plaza') return true;
+  const p = vrnPlazaAt(now); if(!p) return false;
+  if(!VRN.callT){
+    if(!p.there || now - SS.salT < 1900) return false;
+    VRN.callT = now; scene.npcSay(SS, () => { const w = ssWaltAt(scene.time.now); return { x: w.x, y: w.y, z: 0, h: 175 }; }, "You at the back, sailor. Fall in with us.", 2600);
+    const c = ssPW(VRN_RUN.line[0], VRN_RUN.line[1]);
+    setTimeout(() => { if(VRN.st !== 'plaza') return; const n = scene.time.now;
+      VRN.P = { pts: [{ x: p.x, y: p.y }, c], t0: n, leave: null, v: 0.06, faceTh: Math.atan2(-332 - VRN_RUN.line[1], 332 - VRN_RUN.line[0]), th0: -0.82 }; VRN.fell = true;
+      scene.npcSay(VRN, () => vrnPlazaAt(scene.time.now) || vrnAt(), "...Aye, sir.", 1900); }, VRN_RUN.callMs);
+    VRN.fell = false; return false;
+  }
+  return !!VRN.fell && !!p.there;
+}
+/* while Walt beckons him: how long, and where he is (Walt's pose at the wall) */
+function vrnWaved(now){ const u = VRN.callT ? now - VRN.callT : -1, p = u >= 0 && u < VRN_RUN.callMs + 700 ? vrnPlazaAt(now) : null; return p ? { u, x: p.x, y: p.y } : null; }
+/* ---------- DRAWN ---------- */
+function vrnQueue(scene, t, queuePerson, keyQueue, layerFor){
+  const V = VRN; if(V.st === 'off' || scene._inside) return;
+  const C = V.camp;
+  if(C) for(const p of VRN_CAMP){ const q = vrnCampPt(C, p.u, p.v); if(!scene.visProp("people", q.x, q.y, 0)) continue;
+    queuePerson(q.x, q.y, g => scene.bcDraw(g, "vrncamp|" + p.k + "|" + Math.round(q.x) + "," + Math.round(q.y), q.x, q.y, gg => vrnCampDraw(scene, gg, C, p.k, q.x, q.y))); }
+  const now = scene.time.now, pl = V.st === 'plaza', s = pl ? vrnPlazaAt(now) : V;
+  if(!s || V.st === 'wait' || V.st === 'gone' || V.ko.knock || !scene.visProp("people", s.x, s.y, 0)) return;
+  const KA = WILLIAM_ACT, x = s.x, y = s.y, el = now - V.t0, D = V.st === 'def' ? V.def : null, L = vrnLook(!pl), mv = pl ? !!s.moving : V.mv && !D;
+  let th = s.th, kick = 0, pose = null;
+  if(pl){ const sal = SS.tapsT && now > SS.tapsT && now < SS.tapsT + SS_TAPS.ms - 600; if(!mv && !sal) th = lhGlance(th, now, 23); if(sal && !mv) pose = { lift: [0.1, 2.25], bend: [0, 2.3] }; }
+  else if(D) pose = defPose(D, now);
+  else if(V.st === 'windup'){ const u = Math.min(1, el/KA.windup); kick = KA.cock*u*u*(3 - 2*u); }
+  else if(V.st === 'kick'){ const u = Math.min(1, el/KA.swing), e = u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2; kick = KA.cock + (KA.extend - KA.cock)*e; }
+  else if(V.st === 'whiff') kick = KA.extend*Math.max(0, 1 - el/300);
+  else if(V.st === 'gloat'){ const b = Math.sin(el*0.016)*0.12, u = Math.min(1, el/280); pose = { lift: [0.1, (1.25 + b)*u], bend: [0.1, 0.15] }; }   // (a finger at him)
+  keyQueue(x, y, (g, tt) => { const G = layerFor(x, y), T = tt || now;
+    if(D && defXrayFrame(D, T)){ defDrawXray(scene, G, x, y, th, L.build, T, D); return; }
+    scene._personKick = Math.abs(kick) > 0.02 ? kick : 0;
+    try { scene.drawPersonHull(G, x, y, D ? defLiftZ(D, T) : 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y, V.jog && !pl ? 1.5 : 1) : 0, mv && !kick, 0, 0, null, L.uniform, false, pose); }
+    finally { scene._personKick = 0; }
+    if(D && defZapping(D, T)) defDrawArc(scene, G, scene.W(x, y, L.build.legH + L.build.torsoH*0.6), T);
+    if(D && D.kind === 'slip') defDrawDaze(scene, G, x, y, th, T, D); });
+}
+/* the pavement's walkers step round his camp, and round him in the crew's row */
+SEASON_HOOKS.crowd.push((scene, t, out) => { const C = VRN.camp, p = vrnPlazaAt(scene.time.now); if(p) out.push({ x: p.x, y: p.y, r: 24 });
+  if(C) for(const q of VRN_CAMP){ const w = vrnCampPt(C, q.u, q.v); out.push({ x: w.x, y: w.y, r: q.r[0] }); } });
+/* console: out in front of him now */
+function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 'off' || !VRN.rems) vrnBegin(s); VRN.k = Math.min(VRN.k, VRN_RUN.at.length - 1);
+  const w = vrnWay(s, { x: s.ow.px, y: s.ow.py }); if(w){ VRN.rems[VRN.k] = (w.len - 1600)/(VRN.L0 || w.len); VRN.camp = null; vrnSet('wait', s.time.now); } return !!w; }
 /* ==================== SUNSET SHORE SURF SCHOOL, AND SUNSET SESSION (the Flats build order, area 16: "Sunset Shore sand") ====================
    THE PLACE (SURF, world units; the Flats' stretch of Sunset Shore, between Lifeguard Tower 1, y 6256, and Tower 2, y 18768,
    across Palmline from Tidewater Green and the derby). Built from the shore lattice's own pieces:
@@ -233146,6 +233332,7 @@ class WorldScene extends Phaser.Scene {
     rlQueue(this, t, queuePerson, layerFor);           // REQUEST LINE: Ollie, Maya; the station's receptionist and DJ while the story has them
     kwQueue(this, t, queuePerson, layerFor);           // NUMBER 4 BUILDS A WINNER: number 4, his bale and karts at the course, the mechanic while the story has him
     for(const f of SEASON_HOOKS.people) f(this, t, queuePerson, keyQueue, layerFor);   // SEASON ONE's own (SEASON_HOOKS: Special Delivery's people and machines)
+    vrnQueue(this, t, queuePerson, keyQueue, layerFor); // VERNON, on Sunset Salute's drive back: his camp, him after Tipsey, him at the salute
     ssQueue(this, t, queuePerson, keyQueue, layerFor); // THE VETERANS MEMORIAL's people (Walt, the caretaker, visitors, the band) and SUNSET SALUTE's
     ssnQueue(this, t, queuePerson, keyQueue, layerFor); // SUNSET SHORE SURF SCHOOL's people (Mele, the class, the lifeguard, surfers, sunbathers, Kai), the cargo bot, and Tipsey parked
     tpeQueue(this, t, queuePerson, layerFor);          // TIDE POOL ELEMENTARY's yard: the crossing guard, the teacher on duty, the pupils at play (while the school is open)
@@ -245980,7 +246167,7 @@ class WorldScene extends Phaser.Scene {
       for(const [a, dz] of [[-2.6, 2.4], [-0.9, 3.4], [0.9, 3.4], [2.6, 2.4]]){ const q = P(ox + a, 5.5, (z0 + z1)/2 + dz); g.fillCircle(q.x, q.y, 0.9*K); }
       return;
     }
-    /* SUNSET SALUTE: 'roll' the 1952 roll, a paper scroll tied with red; 'plate' the brass plate; 'wreath' a small
+    /* 'roll' a paper roll, a paper scroll tied with red; 'plate' the brass plate; 'wreath' a small
        laurel wreath and its red bow; 'coin' Walt's challenge coin */
     if(kind === 'roll'){ const a = this.W(hp.x - 10, hp.y + 4, hp.z - 4), b = this.W(hp.x + 10, hp.y - 4, hp.z - 4);
       g.lineStyle(7*K, 0xe8dcb8, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.fillStyle(0xd2c294, 1); g.fillEllipse(b.x, b.y, 5*K, 7*K);
@@ -267657,6 +267844,7 @@ class WorldScene extends Phaser.Scene {
     this.updateRiderTraffic(t);         // riders and cars give way to each other (before either moves)
     this.updateSignalHolds(t);
     this.updateWilliamIdle(t);
+    vrnTick(this, this.time.now);        // VERNON (SUNSET SALUTE's drive back): run on while Tipsey is over, as William is
     this.updateCrimeTraffic(t, dt);
     this.updateTrafficMotion(t);
     this.updateStreetRiders(t);
@@ -290829,7 +291017,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("lighthouse-run")) ? 1 : 0, target:1}) },
   { id:"request-line", name:"Request Line", desc:"Get Ollie's song for Maya onto KTDE 98.1's request show.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("request-line")) ? 1 : 0, target:1}) },
-  { id:"sunset-salute", name:"Sunset Salute", desc:"Help Walt get everything to the Veterans Memorial before the sun goes down.", tier:"silver", reward:null,
+  { id:"sunset-salute", name:"Sunset Salute", desc:"Get Eddie's brass plate back to Walt at the Veterans Memorial before the sun goes down.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("sunset-salute")) ? 1 : 0, target:1}) },
   { id:"fourth-place", name:"Fourth Place", desc:"Give your First Delivery trophy to number 4 at the soapbox derby.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("fourth-place")) ? 1 : 0, target:1}) },
