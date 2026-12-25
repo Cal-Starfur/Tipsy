@@ -88,6 +88,9 @@
 - The idea is Tipsey's (Sir, 2026-12-25: "This idea should come from tipsey not from the person if at all"): a person says only what is
   wrong, never what he could do about it. Captain Brennan: "The prize helmet never came."; Tipsey's answer button: "They can have
   mine!". It comes from him (his answer, or his idea over his head as in Fourth Place), or it goes unsaid and the route shows it.
+- Who Tipsey is (Sir, 2026-12-25: "we want tipsy to be really friendly and nice and somewhat naive"): his answers and ideas are warm,
+  eager and kind, and he takes people at their word. He never sees trouble coming, is never sarcastic, tough or suspicious, and
+  helps because someone needs it, not for the reward. "They can have mine!" is the reference.
 
 ## Other rules
 - A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --
