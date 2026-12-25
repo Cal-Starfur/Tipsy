@@ -213567,7 +213567,7 @@ function defFire(scene, kind){
     if(typeof sfxThump === "function") sfxThump(0.35);
   } else if(kind === 'marbles'){
     /* (spilled behind him: a little back along his way, where they come from) */
-    const sg = Math.sign(ow.vel) || 1, bx = ow.px - Math.cos(ow.yaw)*sg*45, by = ow.py - Math.sin(ow.yaw)*sg*45;
+    const vs = vrnSpill(ow), sg = Math.sign(ow.vel) || 1, bx = vs ? vs.x : ow.px - Math.cos(ow.yaw)*sg*45, by = vs ? vs.y : ow.py - Math.sin(ow.yaw)*sg*45;   // (at Vernon, who comes from in front: vrnSpill)
     DEF_RT.marbles.push({ x: bx, y: by, t0: now, seed: (now*104729) >>> 0 });
     if(typeof sfxThump === "function") sfxThump(0.2);
   }
@@ -219074,7 +219074,7 @@ function ssAccept(){
 }
 /* THE VETERANS HALL, INSIDE (SHOP_STEP): Isla, its records keeper, with the plate */
 function ssHallStep(scene){
-  shopStepGo(scene, { shop: SS_RUN.shops.office, has: 'plate', btn: "I'll get him there.", say: "Eddie Navarro, in brass. Hurry, the sun's going.",
+  shopStepGo(scene, { shop: SS_RUN.shops.office, has: 'plate', btn: "I'll get him there.", say: "Here's Eddie. Watch for Vernon, he hates robots. Smoke and marbles, just in case.",
     live: () => SS.stage === 'office', done: () => ssGotPlate(), nav: ssNavTo, navClear: ssNavClear });
 }
 function ssDecline(){
@@ -219092,7 +219092,7 @@ function ssGotPlate(){
   SS.stage = 'back'; ssNavTo(scene, 'memorial');
   SS.skyV0 = Math.min(SS_RUN.sky.from, NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel()); SS.skyMs = 0; SS.skyT = now;   // (never dark already as he sets off: he is in the hall, no sky in sight)
   SS.shut = { t0: now, out: false };                                         // (Walt's crew set off in the shuttle)
-  vrnBegin(scene);
+  vrnArm(); vrnBegin(scene);
 }
 /* RACING THE SUNSET: the drive back's sky goes from its dusk to nearly night over SS_RUN.sky.ms, and going over costs him tipMs of it at once.
    In steps of a hundredth, as the clock's own dusk moves. It is only the light: nothing is lost by coming late */
@@ -219395,19 +219395,31 @@ CITY_PEOPLE.add({ name: 'Veterans Memorial', where: "Veterans Memorial Park's pl
      the camp   at[1], where he finds out why: a tent, his cart and a crate by the building line of a frontage near the route, on a side the eye
                 sees, a different place each run (vrnPlace). It is set down just ahead of him, out of sight, on whatever way he is really
                 going (his route from where he is now), so a short cut of his own still meets it; passed by without a meeting, laid again
-     the hunt   as a William's (WILLIAM_HUNT's shape, its own paces: VRN_RUN): Tipsey within see, he storms out to where Tipsey is going, a
-                cocked leg, the boot (tipCause 'vernon'); over he goes. A miss: straight back after him. Past lose, or after maxMs, he gives
-                up and walks off
+     the hunt   as a William's (WILLIAM_HUNT's shape, its own paces: VRN_RUN): Tipsey within see, he pulls up and points at him (spot), then
+                storms out to where Tipsey is going. Past lose, or after maxMs, he gives up and walks off
+     the tip    (VRN_HEAVE; Sir, 2026-12-24: "it needs to be a bit more detail it's not feeling natural") no boot: he gets both hands on the
+                hull and is dragged along a step or two as Tipsey stops, working round to his side; bends, takes the bottom edge, and heaves:
+                up on three wheels and down with a thump; again, higher; the third goes over, away from him (tipCause 'vernon'). Then he
+                steps back, dusts his hands off and tells him so. Some three seconds, the defence buttons up all the way through it. As
+                Gideon (fleetCur 'humanoid': nothing to lift) it is still the boot
      cut off    he knows the back alleys: at VRN_RUN.at[2] he is out in front again, waiting on the pavement by the park's street
-     defences   smoke, marbles and the taser stop him as they stop a William (defPose); run into at speed he goes down like anyone, and is up
-                after him again (VRN.ko)
+     defences   smoke, marbles and the taser stop him as they stop a William (defPose), running or with his hands on him: he lets go and
+                Tipsey drops back on his wheels. He comes from in front, so the marbles are thrown at him, not dropped behind (vrnSpill).
+                Isla gives him some at the hall (vrnArm: Sir, 2026-12-24, "i want tipsy to be able to use his defensive weapons agains
+                this guy"). Run straight into at speed he goes down like anyone, and is up after him again (VRN.ko)
      the salute (vrnToPlaza, vrnFellIn) while Walt takes the plate he comes up to the back of the plaza and stands there. The plate on the
                 wall, Walt sees his cap and waves him over; he falls in at the end of the crew's row and salutes with them. Gone with the crew
    Every tip costs daylight (SS_RUN.sky.tipMs). The camp's pieces are still (bcDraw); he is live. Console: vrnNow() puts him in front of him. */
 const VRN_RUN = { seed: 0x7a71, at: [[0.16, 0.3], [0.46, 0.58], [0.77, 0.82]], campK: 1, ahead: [1500, 2600], far: 9000, stretch: 6000, see: 760, lose: 1050, maxMs: 24000,
   walkV: 0.075, jogV: 0.165, jogD: 200, near: 52, kickR: 100, lungeV: 0.22, reach: 84, tauntMs: [4000, 7000], r: 14, leaveMs: 9000,
   back: [160, 440], from: [60, 1000], line: [210, 120], callMs: 2600 };
+/* THE HEAVE: grabMs both hands on and the drag to a stop; then each go -- [ms, how far up (tilt: 1 is over)]; overMs his follow-through,
+   backMs a step back, dustMs his hands dusted off. stand: his feet from Tipsey's middle; ram: straight at him inside this, he is run down */
+const VRN_HEAVE = { grabMs: 700, bendMs: 260, go: [[850, 0.46], [950, 0.78], [620, 1]], up: 0.6, fall: 0.17, overMs: 380, backMs: 520, back: 34, dustMs: 1300, stand: 54, grabR: 66, ram: 24, spotMs: 650, arm: 2 };
 const VRN_SAY = {
+  spot:  ["You! Robot!", "There you are!", "Oh no you don't!"],
+  grab:  ["Gotcha!", "Hold it right there!", "Quit your squirming!"],
+  heave: ["One... two...", "Over... you... GO!", "Hnnngh!"],
   first: ["You! Robot! Slow down!", "Another one! I've had it with you things!", "Hey! Quit your beeping!"],
   lock:  ["That's IT! Come here, robot!", "Right past my tent! Again!", "People are sleeping here!"],
   cut:   ["Thought you'd lost me?", "I know every alley in this town!", "Not this way, robot!"],
@@ -219504,10 +219516,36 @@ function vrnStep(scene, tx, ty, v, dt){
     V.x = nx; V.y = ny; V.mv = true; if(r) V.side = Math.sign(r); return L <= s + 0.5; }
   V.mv = false; return false;
 }
-function vrnHot(){ return VRN.st === 'chase' || VRN.st === 'windup' || VRN.st === 'kick'; }
+function vrnHot(){ return VRN.st === 'spot' || VRN.st === 'chase' || VRN.st === 'windup' || VRN.st === 'kick' || vrnHolds(); }
+function vrnHolds(){ return VRN.st === 'grab' || VRN.st === 'heave'; }
+/* something to stop him with: his bag made up to VRN_HEAVE.arm smoke and marbles (Isla's, with the plate) */
+function vrnArm(){ for(const k of ['smoke', 'marbles']) if(defHeld(k).length < VRN_HEAVE.arm) defGive(k, VRN_HEAVE.arm - defHeld(k).length); }
+/* where the marbles go for him: at his feet if he has hold of Tipsey, else thrown out into his path (null: nobody, or behind as ever) */
+function vrnSpill(ow){
+  if(!vrnHot()) return null; if(vrnHolds()) return { x: VRN.x, y: VRN.y };
+  const dx = VRN.x - ow.px, dy = VRN.y - ow.py, d = Math.hypot(dx, dy) || 1, r = Math.min(150, d*0.55); return { x: ow.px + dx/d*r, y: ow.py + dy/d*r };
+}
+/* bent to the hull's bottom edge as the crew bend to it (drawCrew's THE BEND): w the bend, the hands db ahead of his feet, dh up */
+function vrnBend(w, db, dh){
+  const B = vrnLook(true).build, sw = Math.sin(w), cw = Math.cos(w), drop = B.legH*0.22*sw, sb = (B.torsoH + B.headR)*0.5*sw*1.6, hh = B.legH - drop, vb = db + sb, vh = dh - hh;
+  return { sb, pose: { waist: w, drop, reach: [vb*cw - vh*sw, hh + vb*sw + vh*cw + drop] } };
+}
+/* how far up Tipsey is u of the way through a go that peaks at p: strained up, slow to start; then let slip, and down with a small bounce */
+function vrnRock(u, p){
+  const H = VRN_HEAVE; if(p >= 1) return Math.min(1, u*u*(1.6 - 0.6*u));
+  if(u < H.up){ const k = u/H.up; return p*k*k*(3 - 2*k); }
+  const k = (u - H.up)/H.fall; if(k < 1) return p*(1 - k*k);
+  const b = Math.min(1, (u - H.up - H.fall)/(1 - H.up - H.fall)); return -p*0.16*Math.sin(b*Math.PI)*(1 - b);
+}
+/* his grip: Tipsey stopped, turned the little way square to the street as he is wrestled round, and leant (the impact channel) */
+function vrnHold(scene, dt, tilt){
+  const ow = scene.ow, V = VRN, q = Math.round(ow.yaw/(Math.PI/2))*(Math.PI/2);
+  ow.yaw += owWrapAngle(q - ow.yaw)*Math.min(1, dt*0.006); ow.leanS = 0; ow.leanI = tilt*V.hs; owLeanCompose(scene, ow);
+}
+
 /* a defence on him (defFire, defTick, his own boot on the taser) */
 function vrnDef(scene, kind){ if(!vrnHot()) return; const now = scene.time.now; vrnSet('def', now); VRN.def = { kind, t0: now }; vrnSay(scene, DEF_SAY[kind], 1700); }
-function vrnMarbles(scene, now){ if(VRN.st === 'chase' && defMarbleHit(VRN.x, VRN.y, now, VRN)) vrnDef(scene, 'slip'); }
+function vrnMarbles(scene, now){ if((VRN.st === 'chase' || vrnHolds()) && defMarbleHit(VRN.x, VRN.y, now, VRN)) vrnDef(scene, 'slip'); }
 /* EVERY FRAME, Tipsey up or over (updateWilliamIdle's side of the loop): placed, waiting, after him, done with him */
 function vrnTick(scene, now){
   const V = VRN, R = VRN_RUN, KA = WILLIAM_ACT, ow = scene.ow;
@@ -219539,13 +219577,16 @@ function vrnTick(scene, now){
   if(V.st === 'camp'){
     if(d > R.far){ V.camp = null; vrnSet('wait', now); return; }              // (he went another way: laid again, further on)
     V.th = lhGlance(V.spot.th, now, 17);
-    if(can && d < R.see && scene.visWorldPt(V.x, V.y, 40, 170)){ vrnSet('chase', now); V.huntT = now; V.tauntT = now + 2600; vrnSay(scene, VRN_SAY[V.camp ? 'lock' : V.k ? 'cut' : 'first'], 2200); }
+    if(can && d < R.see && scene.visWorldPt(V.x, V.y, 40, 170)){ vrnSet('spot', now); V.huntT = now; V.tauntT = now + 3200; vrnSay(scene, VRN_SAY[V.camp ? 'lock' : V.k ? 'cut' : 'first'], 2200); }
     return;
   }
   if(vrnHot()){
     if(!can && !(V.hit && V.st === 'kick')){ if(V.st === 'chase' || !up) vrnSet('leave', now); else V.t0 += dt; return; }
     scene._huntedT = now;                                                      // (he runs for it: WILLIAM_HUNT.boost)
-    if(scene.speed > STREET_RIDER.knockV && d < 46 && !(ow.jump && ow.jump.z > 40)){   // (run into, he goes down as anyone does, and is up again after him)
+    const fx = Math.cos(ow.yaw), fy = Math.sin(ow.yaw), al = (V.x - bx)*fx + (V.y - by)*fy, ac = -(V.x - bx)*fy + (V.y - by)*fx, man = fleetCur() === 'humanoid', H = VRN_HEAVE;
+    if(V.st === 'spot'){ face(bx, by); if(el > H.spotMs) vrnSet('chase', now); return; }
+    if(vrnHolds()){ vrnHeaveTick(scene, now, dt); return; }
+    if(scene.speed > STREET_RIDER.knockV && d < 46 && (man || (al*(ow.vel < 0 ? -1 : 1) > 0 && Math.abs(ac) < H.ram)) && !(ow.jump && ow.jump.z > 40)){   // (run into, he goes down as anyone does, and is up again after him)
       const L = vrnLook(true);
       if(scene.knockDown({ kind: "vernon", ref: V.ko, x: V.x, y: V.y, thW: V.th - Math.PI/2, noConf: true, sayDown: VRN_SAY.down, look: cpLookArr(L) })){ vrnSet('chase', now); return; } }
     const lead = KA.windup + KA.swing*KA.contactU, px = bx + bvx*lead, py = by + bvy*lead;
@@ -219555,6 +219596,11 @@ function vrnTick(scene, now){
       const T = Math.min(1500, Math.max(0, d - R.near)/(R.jogV + Math.hypot(bvx, bvy) + 0.01)), qx = bx + bvx*T, qy = by + bvy*T;
       const sd = Math.sign((V.x - bx) - (V.y - by)) || 1;                      // (in from the side across the screen, so the boot is seen: WILLIAM's)
       V.jog = d > R.jogD || Math.hypot(bvx, bvy) > 0.09;
+      if(!man){   // (at his side, not his nose: out of his way, and where he can get hold of him)
+        const w = Math.sign(ac) || 1, k = H.stand - 6; vrnStep(scene, qx - fy*w*k, qy + fx*w*k, V.jog ? R.jogV : R.walkV, dt); face(bx, by);
+        if(d < H.grabR && !(ow.jump && ow.jump.z > 40)){ vrnGrab(scene, now); return; }
+        if(now > V.tauntT){ V.tauntT = now + R.tauntMs[0] + Math.random()*(R.tauntMs[1] - R.tauntMs[0]); vrnSay(scene, VRN_SAY.dig); }
+        return; }
       vrnStep(scene, qx + sd*R.near*Math.SQRT1_2, qy - sd*R.near*Math.SQRT1_2, V.jog ? R.jogV : R.walkV, dt); face(bx, by);
       if(d < R.kickR || Math.hypot(px - V.x, py - V.y) < R.kickR*0.85){ vrnSet('windup', now); V.hit = false; V.kicked = false; return; }
       if(now > V.tauntT){ V.tauntT = now + R.tauntMs[0] + Math.random()*(R.tauntMs[1] - R.tauntMs[0]); vrnSay(scene, VRN_SAY.dig); }
@@ -219576,6 +219622,11 @@ function vrnTick(scene, now){
     if(el >= KA.swing){ if(V.hit) vrnSay(scene, VRN_SAY.gloat, 2200); else if(Math.random() < 0.6) vrnSay(scene, VRN_SAY.whiff, 1500); vrnSet(V.hit ? 'gloat' : 'whiff', now); }
     return;
   }
+  if(V.st === 'over'){                                                         // (gone over: the push followed through, a step back from him, his hands dusted off)
+    const H = VRN_HEAVE, k = Math.max(0, Math.min(1, (el - H.overMs)/H.backMs)); V.mv = k > 0 && k < 1;
+    if(V.mv && V.bk){ const st = H.back*dt/H.backMs, nx = V.x + V.bk.x*st, ny = V.y + V.bk.y*st; if(!twkBlocked(scene, nx, ny, R.r) && !vrnBlocks(nx, ny, R.r)){ V.x = nx; V.y = ny; } }
+    if(el > H.overMs + H.backMs + H.dustMs){ vrnSay(scene, VRN_SAY.gloat, 2200); vrnSet('gloat', now); }
+    return; }
   if(V.st === 'gloat'){ face(bx, by); if(el > KA.gloat + 1200) vrnSet('leave', now); return; }
   if(V.st === 'whiff'){ if(el > KA.whiffBeat) vrnSet('chase', now); return; }
   if(V.st === 'def'){ if(el >= defLen(V.def)){ V.def = null; vrnSet('leave', now); } return; }
@@ -219584,6 +219635,51 @@ function vrnTick(scene, now){
     if(el > 700){ const a = Math.atan2(V.y - by, V.x - bx); vrnStep(scene, V.x + Math.cos(a)*200, V.y + Math.sin(a)*200, R.walkV, dt); if(V.mv) face(V.x + Math.cos(a)*200, V.y + Math.sin(a)*200); }
     if(!scene.visWorldPt(V.x, V.y, 120, 200) || (d > R.lose && el > R.leaveMs)){ V.k++; vrnSet(busy ? 'wait' : 'gone', now); }
   }
+}
+/* HANDS ON HIM: from wherever he caught him, round to the nearer of his sides with room to stand (level: the far one, so the heave is seen
+   over him and he goes over toward the eye) */
+function vrnGrab(scene, now){
+  const V = VRN, H = VRN_HEAVE, ow = scene.ow, q = Math.round(ow.yaw/(Math.PI/2))*(Math.PI/2), a0 = Math.atan2(V.y - ow.py, V.x - ow.px);
+  const c = [1, -1].map(w => { const a = q + w*Math.PI/2, x = ow.px + Math.cos(a)*H.stand, y = ow.py + Math.sin(a)*H.stand;
+    return { w, a, bad: twkBlocked(scene, x, y, 10) || vrnBlocks(x, y, 10), c: Math.abs(owWrapAngle(a - a0)) + (Math.cos(a) + Math.sin(a) > 0 ? 0.7 : 0) }; }).sort((m, n) => (m.bad - n.bad) || m.c - n.c)[0];
+  V.hs = c.w; V.a0 = a0; V.da = owWrapAngle(c.a - a0); V.r0 = Math.hypot(V.x - ow.px, V.y - ow.py); V.v0 = ow.vel; V.go = 0; V.land = false; V.hit = false; V.zapT = false; V.hx = ow.px; V.hy = ow.py;
+  vrnSet('grab', now); vrnSay(scene, VRN_SAY.grab, 1500); if(typeof sfxThump === "function") sfxThump(0.25); if(typeof sfxBeep === "function") sfxBeep();
+}
+function vrnHeaveTick(scene, now, dt){
+  const V = VRN, H = VRN_HEAVE, ow = scene.ow, el = now - V.t0;
+  if(V.st === 'grab'){
+    const u = Math.min(1, el/H.grabMs), k = u*u*(3 - 2*u), a = V.a0 + V.da*k, r = V.r0 + (H.stand - V.r0)*k;
+    ow.vel = V.v0*Math.max(0, 1 - u*1.5); if(u > 0.67) ow.vel = 0;             // (dragged a step or two, his heels dug in)
+    vrnHold(scene, dt, 0.07*Math.sin(el*0.03)*(1 - u));
+    V.x = ow.px + Math.cos(a)*r; V.y = ow.py + Math.sin(a)*r; V.th = Math.atan2(ow.py - V.y, ow.px - V.x); V.mv = u < 0.95; V.jog = false;
+    if(u > 0.6 && !V.zapT){ V.zapT = true; if(defTaserFire(scene, null)){ vrnDef(scene, 'zap'); return; } }
+    if(u >= 1){ V.hx = ow.px; V.hy = ow.py; vrnSet('heave', now); }
+    return; }
+  /* the goes, one after another */
+  ow.px = V.hx; ow.py = V.hy; ow.vel = 0; scene.botX = V.hx; scene.botY = V.hy; V.mv = false;
+  const G = H.go[V.go], u = Math.min(1, Math.max(0, el - (V.go ? 0 : H.bendMs))/G[0]), tl = vrnRock(u, G[1]);
+  V.tl = tl; vrnHold(scene, dt, Math.min(0.96, tl)); scene.speed = 0;
+  if(G[1] < 1 && !V.land && u > H.up + H.fall){ V.land = true; if(typeof sfxThump === "function") sfxThump(0.3 + 0.3*G[1]); }
+  if(u < 1) return;
+  if(G[1] < 1){
+    if(V.go === 1 && (fleetPhys().big || fleetPhys().noTip)){ vrnSay(scene, VRN_SAY.quit); vrnSet('leave', now); return; }   // (too much for him)
+    V.go++; V.land = false; V.t0 = now; if(V.go === 2) vrnSay(scene, VRN_SAY.heave, 1200); return; }
+  V.hit = true; V.bk = { x: -Math.cos(V.th), y: -Math.sin(V.th) };
+  scene._kickTip = V.hs; scene._kickU = null; scene._kickCause = "vernon";    // (over, away from him: the roll goes on from where he has him)
+  scene.damage = Math.min(95, scene.damage + WILLIAM_ACT.power*14*CARGO_DAMAGE_SENS);
+  SS.skyMs += SS_RUN.sky.tipMs;                                                // (the daylight it costs him)
+  if(typeof sfxThump === "function") sfxThump(0.7);
+  vrnSet('over', now);
+}
+/* his body through it: { pose, sb } -- hands on the lid as he is dragged; bent to the bottom edge, up with it; the push; the hands dusted */
+function vrnHeavePose(el){
+  const V = VRN, H = VRN_HEAVE, ez = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  if(V.st === 'grab') return vrnBend(0.4*ez(el/200), 34, 62);
+  if(V.st === 'heave'){ const k = V.go ? 1 : ez(el/H.bendMs), t = Math.max(0, V.tl || 0); return vrnBend(0.4 + 0.65*k - 0.55*t, 34 + 4*t, 62 - 38*k + 34*t); }
+  if(el < H.overMs){ const k = ez(el/H.overMs); return vrnBend(0.5*(1 - k*0.6), 40 + 8*k, 58 + 18*k); }
+  const d = el - H.overMs - H.backMs; if(d < 0) return { sb: 0, pose: null };
+  const c = Math.sin(d*0.021), e = Math.min(1, d/160, Math.max(0, (H.dustMs - d)/160));
+  return { sb: 0, pose: { lift: [(0.42 + 0.1*c)*e, (0.42 - 0.1*c)*e], bend: [(1.25 - 0.12*c)*e, (1.25 + 0.12*c)*e] } };
 }
 /* ---------- AT THE SALUTE ---------- */
 /* Walt up off his bench for the plate: he comes up from the park's south side and stops at the back */
@@ -219617,14 +219713,17 @@ function vrnQueue(scene, t, queuePerson, keyQueue, layerFor){
     queuePerson(q.x, q.y, g => scene.bcDraw(g, "vrncamp|" + p.k + "|" + Math.round(q.x) + "," + Math.round(q.y), q.x, q.y, gg => vrnCampDraw(scene, gg, C, p.k, q.x, q.y))); }
   const now = scene.time.now, pl = V.st === 'plaza', s = pl ? vrnPlazaAt(now) : V;
   if(!s || V.st === 'wait' || V.st === 'gone' || V.ko.knock || !scene.visProp("people", s.x, s.y, 0)) return;
-  const KA = WILLIAM_ACT, x = s.x, y = s.y, el = now - V.t0, D = V.st === 'def' ? V.def : null, L = vrnLook(!pl), mv = pl ? !!s.moving : V.mv && !D;
-  let th = s.th, kick = 0, pose = null;
+  const KA = WILLIAM_ACT, el = now - V.t0, D = V.st === 'def' ? V.def : null, L = vrnLook(!pl), mv = pl ? !!s.moving : V.mv && !D;
+  let th = s.th, kick = 0, pose = null, sb = 0;
   if(pl){ const sal = SS.tapsT && now > SS.tapsT && now < SS.tapsT + SS_TAPS.ms - 600; if(!mv && !sal) th = lhGlance(th, now, 23); if(sal && !mv) pose = { lift: [0.1, 2.25], bend: [0, 2.3] }; }
   else if(D) pose = defPose(D, now);
+  else if(vrnHolds() || V.st === 'over'){ const q = vrnHeavePose(el); pose = q.pose; sb = q.sb; }
+  else if(V.st === 'spot'){ const u = Math.min(1, el/180); pose = { lift: [0.05, 1.3*u], bend: [0.1, 0.1] }; }                  // (a finger at him: there he is)
   else if(V.st === 'windup'){ const u = Math.min(1, el/KA.windup); kick = KA.cock*u*u*(3 - 2*u); }
   else if(V.st === 'kick'){ const u = Math.min(1, el/KA.swing), e = u < 0.5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2)/2; kick = KA.cock + (KA.extend - KA.cock)*e; }
   else if(V.st === 'whiff') kick = KA.extend*Math.max(0, 1 - el/300);
   else if(V.st === 'gloat'){ const b = Math.sin(el*0.016)*0.12, u = Math.min(1, el/280); pose = { lift: [0.1, (1.25 + b)*u], bend: [0.1, 0.15] }; }   // (a finger at him)
+  const x = s.x - Math.cos(th)*sb, y = s.y - Math.sin(th)*sb;                  // (his feet stood back by how far the bend carries him)
   keyQueue(x, y, (g, tt) => { const G = layerFor(x, y), T = tt || now;
     if(D && defXrayFrame(D, T)){ defDrawXray(scene, G, x, y, th, L.build, T, D); return; }
     scene._personKick = Math.abs(kick) > 0.02 ? kick : 0;

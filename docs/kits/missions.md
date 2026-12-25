@@ -182,7 +182,10 @@ held dusk raised over `SS_RUN.sky.ms`; light only, nothing is lost by coming lat
 laid out at fractions of the way (`VRN_RUN.at`: first on the pavement, then his camp, then cut off near the park), each time just ahead of
 Tipsey and out of sight on the route he is really on (`vrnPlace`), so a detour still meets him. Hooks to copy: `vrnHot` in `defChased`, `vrnDef` /
 `vrnMarbles` in `defFire` / `defTick`, `defTaserFire` at the boot, `scene._huntedT` for the running-for-it boost, `vrnTick` beside
-`updateWilliamIdle` (it must run while Tipsey is over). He is never after the parcel, and the story ends it kindly: Walt waves him in to salute with
+`updateWilliamIdle` (it must run while Tipsey is over). His tip is a
+struggle, not a kick (`VRN_HEAVE`, `vrnGrab` / `vrnHeaveTick`): hands on, dragged to a stop, two heaves that rock Tipsey up and drop him, the third
+over (about three seconds, the defence buttons up all through it, the roll handed on to the fall by `tipStartRoll`). Whoever comes from in front needs
+his marbles thrown at him (`vrnSpill`), and a mission that sends a hunter hands over something to stop him with (`vrnArm`, at the hall). He is never after the parcel, and the story ends it kindly: Walt waves him in to salute with
 the crew. Console: `vrnNow()`.
 **A giver who sits** (Walt): seated on the city's bench (`pose.sit`), he rises over `SS_RUN.riseMs` (sitting, leaning
 forward, then standing with `pose.drop` easing out), walks round the bench's end (`walkPathAt`), and only then the meet kit
