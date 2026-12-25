@@ -79,6 +79,12 @@
   staging tell the rest: she fetches it, walks off with it, goes inside. Cut dialogue first
   when a mission drags. Applies to every mission's cards (`hospSayCard`); Lighthouse Run is
   the reference.
+- Never give the plot away (Sir, 2026-12-25: "You have a way of putting in parts of the narrative in text that is always giving away
+  the plot"): no line, button, toast, mission description or trophy text names, warns of or hints at anything that has not happened
+  yet -- who will turn up, what will go wrong, why he is being handed something. A person says only what is in front of them now.
+  At the Veterans Hall: "Here's Eddie's name plate.", never "Watch for Vernon, he hates robots. Smoke and marbles, just in case."
+  He meets a surprise by meeting it; what he needs for it goes in his bag without a word. Before landing a mission, read every
+  line in order and cut any that tells what comes later.
 
 ## Other rules
 - A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --
