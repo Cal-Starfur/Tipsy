@@ -85,6 +85,9 @@
   At the Veterans Hall: "Here's Eddie's name plate.", never "Watch for Vernon, he hates robots. Smoke and marbles, just in case."
   He meets a surprise by meeting it; what he needs for it goes in his bag without a word. Before landing a mission, read every
   line in order and cut any that tells what comes later.
+- The idea is Tipsey's (Sir, 2026-12-25: "This idea should come from tipsey not from the person if at all"): a person says only what is
+  wrong, never what he could do about it. Captain Brennan: "The prize helmet never came."; Tipsey's answer button: "They can have
+  mine!". It comes from him (his answer, or his idea over his head as in Fourth Place), or it goes unsaid and the route shows it.
 
 ## Other rules
 - A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --

@@ -207253,8 +207253,8 @@ function ohTick(scene, ow){
       return;
     }
     case 'ask':
-      if(R.capt && R.capt.leave == null) meet(R.capt, () => hospSayCard({ who: "Captain Dana Brennan · The Flats Fire Station", btn: "I'll get my helmet!", ok: ohAccept, no: { btn: "Not now", ok: ohDecline }, at: ohCaptAt,
-        say: "Tipsey! Just who I wanted. It's Junior Firefighter Day across at the training yard, the kids are lining the fence, and the prize helmet never came. You've got a fire helmet of your own, haven't you? Up on your depot's shelf? Fetch it over, then run my hose drill for them, one lap against the clock. Show them how it's done, and the helmet goes to one of our juniors." }));
+      if(R.capt && R.capt.leave == null) meet(R.capt, () => hospSayCard({ who: "Captain Dana Brennan · The Flats Fire Station", btn: "They can have mine!", ok: ohAccept, no: { btn: "Not now", ok: ohDecline }, at: ohCaptAt,
+        say: "Tipsey! It's Junior Firefighter Day, and the prize helmet never came." }));
       return;
     case 'depot':
       if(ohHelmetAboard()){ R.stage = 'yard'; ohNav(scene, OH_PLAN.yard, "Flats Fire Training Yard");
@@ -208901,7 +208901,7 @@ function ppTick(scene, ow){
       return;
     case 'backTalk':
       if(R.mgr && R.mgr.leave == null) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "I know someone with hands.", ok: adCallHum, at: adMgrAt,
-        say: "The banner, and the treats! Thank you. Now Biscuit. She's hidden at the back of her kennel all morning, and she shakes when any of us comes near. But she watched you through the fence the whole time you were gone. I think she'd follow a robot. She needs a lead, though, and you haven't any hands..." }));
+        say: "The banner, and the treats! Thank you. Biscuit still won't come out for any of us." }));
       return;
     case 'call': {
       ow.vel = 0;
@@ -208920,7 +208920,7 @@ function ppTick(scene, ow){
     }
     case 'biscuit':
       if(R.mgr && R.mgr.leave == null && R.dog && R.dog.P && walkPathAt(R.dog.P, now).there) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Nice and slow.", ok: adLoan, at: adMgrAt,
-        say: "Would you look at that. She walked straight to it. Here's her lead. There's a family coming to the gate at Paw Point, a kid who's been asking about her every day. Walk her over, slowly now. If you rush her she'll slip the lead and bolt, and then you'll have to win her back. I'll meet you under the banner." }));
+        say: "She walked straight to it. Here's her lead. Paw Point's next door. Slowly, now." }));
       else if(R.mgr) meetTick(scene, ow, R.mgr);
       return;
     case 'escort':
@@ -213140,7 +213140,7 @@ const SVR_RUNS = [
     gift: 'marbles', giftSay: "Marbles from Gideon. Tap them and whoever's behind you goes down.", lay: [['smoke', 0, 0.55], ['marbles', 1, 0.3], ['smoke', 1, 0.7]],
     bots: 2, active: 2, strike: 1, gapMs: 7000, box: true, fail: "Parcels squashed", failNote: "Gideon has spares", won: "The Flats Charging 5 is up for lease." },
   { id: 'svl-run3', n: 3, name: 'Ambush', stage: 3, window: 'shops', cents: 3000, bay: svrMallBay, way: svrMallWay, look: () => tixLooks().her, giver: 'Marisol, High Tide Arcade', giverAt: 'Marisol, outside Maritime Mall',
-    place: 'Maritime Mall', ask: "This screen's for Nils at Breakwater Hardware. They're hiding round the corners. Wear this.", btn: "Let them try!", item: 'parts', itemName: 'arcade screen',
+    place: 'Maritime Mall', ask: "This screen's for Nils at Breakwater Hardware.", btn: "I'll get it there!", item: 'parts', itemName: 'arcade screen',
     stops: [{ shop: "Breakwater Hardware", say: "Marisol's screen! Not a scratch. I'll have it glowing.", btn: "High score!" }],
     steps: ["Marisol, outside Maritime Mall: a broken screen", "Breakwater Hardware, past every corner"],
     gift: 'taser', giftSay: "A taser bumper from Marisol. The next one that rams you gets zapped.", lay: [['smoke', 0, 0.25], ['taser', 0, 0.45], ['marbles', 0, 0.65], ['taser', 0, 0.82]],
@@ -213154,10 +213154,10 @@ const SVR_RUNS = [
     gift: 'smoke', giftSay: "A smoke puff from Joss. Save it for when you need it.", lay: [['taser', 1, 0.3], ['marbles', 1, 0.7], ['smoke', 2, 0.3], ['taser', 2, 0.65]],
     bots: 5, active: 2, strike: 1, gapMs: 9000, clockMs: 270000, fail: "Orders squashed", lateHead: "Too late", failNote: "Joss will pack them again", won: "You can challenge for The Flats Charging 7." },
   { id: 'svl-run5', n: 5, name: 'The Gauntlet', stage: 3, window: 'night', cents: 6000, bay: svrBallBay, way: svrBallWay, look: svrPlannerLook, giver: 'Margot, Seabreeze Ballroom', giverAt: 'Margot, outside the Seabreeze Ballroom',
-    place: 'Seabreeze Ballroom', ask: "The gala's money for the fire station. Sterling knows. He'll be out there himself.", btn: "Let him come.", item: 'parts', itemName: "the gala's cash box",
+    place: 'Seabreeze Ballroom', ask: "The gala's money, for the fire station.", btn: "It's safe with me.", item: 'parts', itemName: "the gala's cash box",
     stops: [{ shop: "The Flats Fire Station", say: "All of it? You came through all of them? Good robot.", btn: "Goodnight!" }],
     steps: ["Margot, outside the Seabreeze Ballroom, after dark: the gala's money", "The Flats Fire Station, past Sterling and his crew"],
-    gift: 'taser', giftSay: "A taser bumper from Margot. For Sterling.", lay: [['marbles', 0, 0.15], ['smoke', 0, 0.28], ['taser', 0, 0.42], ['marbles', 0, 0.56], ['smoke', 0, 0.7], ['taser', 0, 0.84]],
+    gift: 'taser', giftSay: "A taser bumper from Margot. It zaps whoever rams you.", lay: [['marbles', 0, 0.15], ['smoke', 0, 0.28], ['taser', 0, 0.42], ['marbles', 0, 0.56], ['smoke', 0, 0.7], ['taser', 0, 0.84]],
     bots: 5, active: 3, strike: 1, gapMs: 9000, box: true, boss: true, fail: "Sterling got you", failNote: "Margot has the box. Try again tonight", won: null }
 ];
 function svrDef(id){ return SVR_RUNS.find(D => D.id === id) || null; }
@@ -292766,7 +292766,7 @@ const TP_SKINS = [
   { skinId:"neighbourly",    displayName:"Neighbourly",    unlockType:"achievement",  trophyId:"good-neighbour",
     filter:"none", desc:"Porch-light cream and a friendly blue with hearts on the band, for making six friends in town." },
   { skinId:"pawprint",       displayName:"Paw Print",      unlockType:"achievement",  trophyId:"adoption-day",
-    filter:"none", desc:"Shelter teal and a trail of paw prints, for walking Biscuit home to her family on adoption day." },
+    filter:"none", desc:"Shelter teal and a trail of paw prints, for lending a hand on adoption day." },
   { skinId:"trailblazer",    displayName:"Trailblazer",    unlockType:"achievement",  trophyId:"trail-boss",
     filter:"sepia(0.5) saturate(1.3) hue-rotate(20deg)", desc:"Beat Atlas over the foothill trails. Trail olive, an orange band and the dust still on it." },
   { skinId:"sprocket",       displayName:"Sprocket",       unlockType:"achievement",  trophyId:"slalom-master",
@@ -292880,7 +292880,7 @@ const TP_TROPHIES = [
     get tier(){ return typeof adDone === "function" && adDone() ? "gold" : "silver"; }, reward:null,
     progress:()=>({current: Math.min(5, tpProfile.dogsRescued || 0), target:5}) },
   /* ADOPTION DAY (PAW POINT DOG PARK): its trophy and the Paw Print skin */
-  { id:"adoption-day", name:"Adoption Day", desc:"Get Paw Point ready for adoption day and walk shy Biscuit to her new family.", tier:"silver", reward:"pawprint",
+  { id:"adoption-day", name:"Adoption Day", desc:"Help the shelter get ready for adoption day.", tier:"silver", reward:"pawprint",
     progress:(h,t,missions)=>({current: (missions && missions.has("adoption-day")) ? 1 : 0, target:1}) },
   /* LOST ITEMS: the wallets, phones and keys taken home to their owners (tpCollect.returned, the collect save's count) */
   /* ...in three tiers (GOODWILL): bronze at 5, silver at 10, gold at 25; the bar runs to the next */
@@ -292968,7 +292968,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("boardwalk-dash")) ? 1 : 0, target:1}) },
   { id:"letters-on-hill", name:"Letters on the Hill", desc:"Fly the new A up the hill on the Fleet's heavy-lift drone and see COSTA PALMA lit for the town's birthday.", tier:"silver", reward:"costa-palma",
     progress:(h,t,missions)=>({current: (missions && missions.has("letters-on-hill")) ? 1 : 0, target:1}) },
-  { id:"open-house", name:"Open House", desc:"Bring your Fire helmet to the training yard, run the hose drill against the clock, and see a junior firefighter crowned.", tier:"silver", reward:"engine-red",
+  { id:"open-house", name:"Open House", desc:"Run the fire station's hose drill against the clock.", tier:"silver", reward:"engine-red",
     progress:(h,t,missions)=>({current: (missions && missions.has("open-house")) ? 1 : 0, target:1}) },
   /* NIGHT WATCH's three (the patrol robot's own skins, TP_SKINS' fleet): one mission, three trophies, so each skin is claimed as any other */
   { id:"night-watch", name:"Night Watch", desc:"Sit Ray's night shift at the Vista Ridge Security Post. The Police skin is the patrol robot's.", tier:"silver", reward:"police",
@@ -292997,11 +292997,11 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("request-line")) ? 1 : 0, target:1}) },
   { id:"sunset-salute", name:"Sunset Salute", desc:"Get Eddie's brass plate back to Walt at the Veterans Memorial before the sun goes down.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("sunset-salute")) ? 1 : 0, target:1}) },
-  { id:"fourth-place", name:"Fourth Place", desc:"Give your First Delivery trophy to number 4 at the soapbox derby.", tier:"silver", reward:null,
+  { id:"fourth-place", name:"Fourth Place", desc:"Do something kind at the soapbox derby.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("fourth-place")) ? 1 : 0, target:1}) },
-  { id:"minding-the-shop", name:"Minding the Shop", desc:"Mind Brew & Bolt while Gideon fetches the parts and mends the mast.", tier:"silver", reward:null,
+  { id:"minding-the-shop", name:"Minding the Shop", desc:"Look after Brew & Bolt for Gideon.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("minding-the-shop")) ? 1 : 0, target:1}) },
-  { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get snatched by the Tweakers and brought home by Gideon.", tier:"silver", reward:null,
+  { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get home from 962 Marina Way.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("tweaker-snatch")) ? 1 : 0, target:1}) },
   { id:"harbour-survey", name:"Soundings", desc:"Sound the four marks round Pelican Harbor's basin in the survey boat for the harbour master.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("harbour-survey")) ? 1 : 0, target:1}) },
