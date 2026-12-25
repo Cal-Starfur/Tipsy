@@ -217322,7 +217322,7 @@ function ssAccept(){
 }
 /* THE VETERANS HALL, INSIDE (SHOP_STEP): Isla, its records keeper, with the plate */
 function ssHallStep(scene){
-  shopStepGo(scene, { shop: SS_RUN.shops.office, has: 'plate', btn: "I'll get him there.", say: "Here's Eddie. Watch for Vernon, he hates robots. Smoke and marbles, just in case.",
+  shopStepGo(scene, { shop: SS_RUN.shops.office, has: 'plate', btn: "I'll get him there.", say: "Here's Eddie's name plate.",
     live: () => SS.stage === 'office', done: () => ssGotPlate(), nav: ssNavTo, navClear: ssNavClear });
 }
 function ssDecline(){
