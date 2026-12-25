@@ -215974,13 +215974,33 @@ function nwBeastLook(kind){
   const L0 = wildLookOf(kind); if(!L0) return null; const k = NW_BEAST_K[kind] || 1;
   return (C[kind] = Object.assign({}, L0, { B: Object.assign({}, L0.B, { size: L0.B.size*k }), L: L0.L*k, wild: kind !== 'cat' }));
 }
+/* THEY SEE WHAT'S THERE (Sir, 2026-12-25: "Are they aware of the world and what's in it? I don't want them going through walls or going through
+   people"): their walks are already found round what's solid on the camera's own ground (secShiftGame's walk grid, read from nwWalkable);
+   in the live town each also steps aside, eased, from a car going by and from another animal, never onto what isn't walkable */
+const NW_BEAST_CLEAR = { car: 46, beast: 30, max: 110, ease: 0.12 };
+function nwBeastClear(scene, b, x, y, list){
+  const st = NW_LIVE.dodge || (NW_LIVE.dodge = new Map()), k = b.id || b.kind, o = st.get(k) || { ox: 0, oy: 0 }, C = NW_BEAST_CLEAR, t = scene.time.now;
+  let px = 0, py = 0;
+  const away = (ax, ay, r) => { const dx = x + o.ox - ax, dy = y + o.oy - ay, d = Math.hypot(dx, dy) || 1; if(d < r){ px += dx/d*(r - d); py += dy/d*(r - d); } };
+  if(scene.trafficNearPoint && typeof trafficWorldAt === 'function') for(const tr of scene.trafficNearPoint(t, x, y, 500) || []){
+    if(tr.knock) continue; const a = trafficWorldAt(tr, t); if(!a || a.hidden || Math.abs(a.wp.x - x) + Math.abs(a.wp.y - y) > CARC.len + 200) continue;
+    const ap = carAxisPoint(a.wp, a.fc, x + o.ox, y + o.oy, tr.len); away(ap.x, ap.y, CARC.wid/2 + C.car); }
+  for(const q of list) if(q !== b){ const so = st.get(q.id || q.kind); const w = NW_LIVE._wp && NW_LIVE._wp.get(q.id || q.kind); if(w) away(w.x + (so ? so.ox : 0), w.y + (so ? so.oy : 0), C.beast); }
+  let tx = o.ox + px, ty = o.oy + py; if(!px && !py){ tx = o.ox*0.9; ty = o.oy*0.9; }   // (nothing near: back onto its own path)
+  const m = Math.hypot(tx, ty); if(m > C.max){ tx *= C.max/m; ty *= C.max/m; }
+  const nx = o.ox + (tx - o.ox)*C.ease, ny = o.oy + (ty - o.oy)*C.ease;
+  if(nwWalkable(scene, x + nx, y + ny)){ o.ox = nx; o.oy = ny; }
+  st.set(k, o); (NW_LIVE._wp || (NW_LIVE._wp = new Map())).set(k, { x, y });
+  return [x + o.ox, y + o.oy];
+}
 function nwBeastsQueue(scene, queuePerson, layerFor){
   const Bs = NW_LIVE.beasts; if(!scene._photoOn || !Bs || Date.now() - Bs.t > 600 || !NW_LIVE.want || NW_LIVE.want.k !== Bs.k) return;
   const cam = NW_SHIFT.cams[Bs.k], w = cam && cam.world, sh = nwCamPhoto(Bs.k); if(!w || !sh) return;
   for(const b of Bs.list){ const look = nwBeastLook(b.kind); if(!look) continue;
-    const d = w.x - w.y + (b.u - sh.width/2)/w.K, sm = w.x + w.y + 2*(b.v - sh.height/2)/w.K, x = (sm + d)/2, y = (sm - d)/2, z = w.z != null ? w.z : 0;
+    const d = w.x - w.y + (b.u - sh.width/2)/w.K, sm = w.x + w.y + 2*(b.v - sh.height/2)/w.K, x0 = (sm + d)/2, y0 = (sm - d)/2, z = w.z != null ? w.z : 0;
     const th = b.hd*Math.PI/4, dist = b.ph/(typeof GAIT_PER_UNIT !== 'undefined' ? GAIT_PER_UNIT : 1);
-    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? dist*0.03 : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
+    const [x, y] = nwBeastClear(scene, b, x0, y0, Bs.list);
+    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
@@ -253027,11 +253047,11 @@ class WorldScene extends Phaser.Scene {
       sphere([rearA + 0.5*L, s*bodyR*0.72, bodyR*1.0], bodyR*0.9, BODY, { rb: 0.55, K: 5, n: 8 });
       sphere([rearA + 3*L, s*bodyR*0.8, 0.9*L], 1.7*L, P3(coat.dk), { rh: 0.45, K: 4, n: 8 });
     };
-    const leg = (a0, s, foot) => () => {         // a tube, in to the paw; a paw under it
-      const top = [a0, s*legSp, chestH - 1*L], bot = [a0 + foot, s*legSp, 1.2*L];
+    const leg = (a0, s, foot, lift = 0) => () => {   // a tube, in to the paw; a paw under it (lift: the foot up as it swings forward)
+      const top = [a0, s*legSp, chestH - 1*L], bot = [a0 + foot, s*legSp, 1.2*L + lift];
       tube(top, bot, legR, legR*(B.legTaper || 0.85), B.legC ? P3(B.legC) : BODY);   // (legC: a raccoon's dark legs; legTaper: a deer's fine shins)
       if(B.pom) sphere([bot[0], bot[1], bot[2] + 1.4*L], 1.75*L, BODY, { K: 5, n: 8 });                                 // the poodle's pom cuffs
-      const pw = B.paw || 1; sphere([bot[0] + 0.6*L*pw, bot[1], 0.9*L*pw], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
+      const pw = B.paw || 1; sphere([bot[0] + 0.6*L*pw, bot[1], 0.9*L*pw + lift], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
     };
     const neck = () => tube([chestA + 1*L, jb*0.3, chestH + 2*L], [headA - 1*L, jb*0.6, headH - headR*0.55], 2.6*L*(B.neckR || 1), 2.2*L*(B.neckR || 1)*(B.neckR ? 0.8 : 1), BODY);   // (neckR: a deer's slim neck)
     const collar = () => {
@@ -253168,15 +253188,18 @@ class WorldScene extends Phaser.Scene {
     ];
     if(B.antler && !P.eat) for(const sd of [1, -1]) parts.push({ d: depthAt(headA - headR*0.15, sd*headR*0.7, headH + headR*1.2) + (sees([0, 0, 1]) ? 0.6 : 0), fn: antler(sd) });
     /* legs: front pair always; rear pair standing, haunches sitting. Trot: diagonal pairs swing together, eased by walkAmt */
-    const sw = ph => Math.sin(walkPhase + ph) * 1.5 * L * walkAmt;
-    parts.push({ d: depthAt(chestA + 0.5*L,  legSp, legH*0.4), fn: leg(chestA + 0.5*L, 1, 0.4*L + sw(0)) });
-    parts.push({ d: depthAt(chestA + 0.5*L, -legSp, legH*0.4), fn: leg(chestA + 0.5*L, -1, 0.4*L + sw(Math.PI)) });
+    /* (the stride and the lift to the leg's length: a deer's long legs swept 1.5 of a dog's and looked still -- Sir, 2026-12-25, the night's
+       animals, "Do there legs not move?") */
+    const strideK = Math.max(1, B.leg || 1), sw = ph => Math.sin(walkPhase + ph) * 1.5 * L * strideK * walkAmt,
+      lf = ph => Math.max(0, Math.cos(walkPhase + ph)) * 0.9 * L * strideK * walkAmt;
+    parts.push({ d: depthAt(chestA + 0.5*L,  legSp, legH*0.4), fn: leg(chestA + 0.5*L, 1, 0.4*L + sw(0), lf(0)) });
+    parts.push({ d: depthAt(chestA + 0.5*L, -legSp, legH*0.4), fn: leg(chestA + 0.5*L, -1, 0.4*L + sw(Math.PI), lf(Math.PI)) });
     if(sit){
       parts.push({ d: depthAt(rearA + 0.5*L,  bodyR*0.72, bodyR), fn: haunch(1) });
       parts.push({ d: depthAt(rearA + 0.5*L, -bodyR*0.72, bodyR), fn: haunch(-1) });
     } else {
-      parts.push({ d: depthAt(rearA + 1*L,  legSp, legH*0.4), fn: leg(rearA + 1*L, 1, -0.4*L + sw(Math.PI)) });
-      parts.push({ d: depthAt(rearA + 1*L, -legSp, legH*0.4), fn: leg(rearA + 1*L, -1, -0.4*L + sw(0)) });
+      parts.push({ d: depthAt(rearA + 1*L,  legSp, legH*0.4), fn: leg(rearA + 1*L, 1, -0.4*L + sw(Math.PI), lf(Math.PI)) });
+      parts.push({ d: depthAt(rearA + 1*L, -legSp, legH*0.4), fn: leg(rearA + 1*L, -1, -0.4*L + sw(0), lf(0)) });
     }
     parts.sort((x, y) => x.d - y.d);
     for(const pt of parts) pt.fn();
