@@ -7563,6 +7563,8 @@ function owBuildWorld(route){
     { const tw = typeof twkSolidAt === "function" ? twkSolidAt(x, y, R) : null; if(tw) return tw; }
     /* THE HOUSE YARD KIT's pieces (houseYardSolidAt) */
     { const hy = typeof houseYardSolidAt === "function" ? houseYardSolidAt(x, y, R) : null; if(hy) return hy; }
+    /* A SHOP'S YARD BEHIND IT on an away edge: its step, bins, crates, drums and AC units (hoodShopYardSolidAt) */
+    { const sy = hoodShopYardSolidAt(g2, x, y, R); if(sy) return sy; }
     /* THE LETTERS' PARK: the ranger's kiosk, the trees' trunks, the lamps */
     { const cp = cplSolidAt(x, y, R); if(cp) return cp; }
     /* THE STREET UP TO SIERRA VISTA: its lamp posts and palm trunks (hillRoadSolidAt) */
@@ -7855,6 +7857,8 @@ const OW_HZ_R = {
   /* a shop's post out on the pavement (hoodShopPostsOf): the tea house
      colonnade's plinth, r 12 x sc 1.3 = 15.6, rounded out like the pole */
   column: 16,
+  /* a florist's bucket on the pavement (hoodShopPostsOf: Seabreeze Florist's, r 10 x sc 1.3 = 13) */
+  bucket: 14,
   /* a stopped car's body. The capsule axis from carAxisPoint already
      covers the length, so this is the half-WIDTH only: 45 plus a little
      slack so he stops against the panel rather than inside it. */
@@ -23056,6 +23060,51 @@ function hoodShopPostsOf(grid){
     }
   }
   return _hoodPosts;
+}
+/* #12 A SHOP'S YARD BEHIND IT, SOLID (audit #12, Sir 2026-12-25): on an away edge back() stands the rear kit's pieces in the yard behind the
+   wall -- the door's step, wheelie bins, crate stacks, drums, AC units and an entry's own yardPut pieces -- and the shop collided only as its
+   building (commercialFootprintsOf), so he drove through all of them. Each is placed once per grid from what back() draws (LIB.yardOf: its
+   box after its slide), into the world along the unit's own dv and rv as drawStoreUnit's G puts it, filed by cell. A piece lower than the
+   kerb (KERB_STONE.h, the game's rule for what stops him) stays open. solidAt asks hoodShopYardSolidAt. */
+let _hyGrid = null, _hoodYards = null;
+function hoodShopYardsOf(grid){
+  if(_hyGrid === grid && _hoodYards) return _hoodYards;
+  _hyGrid = grid; _hoodYards = { list: [], idx: new Map() };
+  if(!grid || !grid.blocks) return _hoodYards;
+  hoodShopsOf(grid);
+  for(const blk of grid.blocks){
+    if(blk.type !== "commercial" || blk.i === undefined) continue;
+    const es = blockEdgesOf(blk);
+    for(let ei = 0; ei < es.length; ei++){
+      const units = hoodShopEdgeUnits(grid, blk, ei), e = es[ei];
+      if(!units || (e.rv.x + e.rv.y) >= 0) continue;                       // (back() is drawn only on an away edge)
+      for(const u of units){
+        const boxes = u.shop && LIB.yardOf(u.shop.lib, (e.dv.x + e.dv.y) > 0);
+        if(!boxes) continue;
+        const ux = e.ox + e.dv.x*u.start, uy = e.oy + e.dv.y*u.start;
+        for(const q of boxes){
+          if(q[5] < KERB_STONE.h) continue;
+          const xs = [], ys = [];
+          for(const A of [q[0], q[1]]) for(const B of [q[2], q[3]]){ xs.push(ux + e.dv.x*A + e.rv.x*B); ys.push(uy + e.dv.y*A + e.rv.y*B); }
+          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          const r = { x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, type: 'commercial', yard: true, lib: u.shop.lib, h: q[5] };
+          _hoodYards.list.push(r);
+          for(let i = Math.floor(x0/BLOCK); i <= Math.floor(x1/BLOCK); i++) for(let j = Math.floor(y0/BLOCK); j <= Math.floor(y1/BLOCK); j++){
+            const k = i + "," + j; if(!_hoodYards.idx.has(k)) _hoodYards.idx.set(k, []); _hoodYards.idx.get(k).push(r); }
+        }
+      }
+    }
+  }
+  return _hoodYards;
+}
+function hoodShopYardSolidAt(grid, x, y, R){
+  const Y = hoodShopYardsOf(grid); if(!Y.list.length) return null;
+  const i0 = Math.floor((x - R)/BLOCK), i1 = Math.floor((x + R)/BLOCK), j0 = Math.floor((y - R)/BLOCK), j1 = Math.floor((y + R)/BLOCK);
+  for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){
+    const L = Y.idx.get(i + "," + j); if(!L) continue;
+    for(const r of L) if(x > r.x0 - R && x < r.x1 + R && y > r.y0 - R && y < r.y1 + R) return r;
+  }
+  return null;
 }
 function hoodShopVolBlocked(grid, blk, x, y, R){
   if(!grid || !blk || blk.type !== "commercial" || blk.i === undefined) return undefined;
@@ -80564,7 +80613,22 @@ function houseWin(a0, a1, z0, z1, bf, frame, sill, dir, opts){
    P, so a mirrored lot, a turned frame and the rear view all come out right). draw(s) is handed the slide. Outside yardSort a piece is
    drawn at once, where it was laid, as before. */
 let YARD_Q = null;
-function yardPut(q, draw, fixed){ if(!YARD_Q){ draw(0); return; } YARD_Q.push({ q, draw, fixed: !!fixed }); }
+/* #12 THE YARD IS SOLID (audit #12, Sir 2026-12-25): YARD_REC, while LIB.yardOf collects an entry's back(), takes each yard piece's box as it is
+   drawn -- after its slide, through the same frame P() puts it in (the turn, aoff, the mirror, boff, sc and zs) -- as [A0, A1, B0, B1, Z0, Z1]
+   in the units G is handed: world along dv and out along rv from the unit's start, and world height. hoodShopYardsOf places them; solidAt
+   collides them (hoodShopYardSolidAt) */
+let YARD_REC = null;
+function yardRec(q){
+  const as = [], bs = [];
+  for(const a of [q[0], q[1]]) for(const b of [q[2], q[3]]){
+    let A = a, B = b;
+    if(TURN){ A = TURN.w - A; B = -TURN.d - B; }
+    A += AOFF; if(MIRROR) A = MIRROR - A; B += BOFF;
+    as.push(A*SC); bs.push(B*SC);
+  }
+  YARD_REC.push([Math.min(...as), Math.max(...as), Math.min(...bs), Math.max(...bs), q[4]*SC*ZSCALE, q[5]*SC*ZSCALE]);
+}
+function yardPut(q, draw, fixed){ if(!YARD_Q){ if(YARD_REC) yardRec(q); draw(0); return; } YARD_Q.push({ q, draw, fixed: !!fixed }); }
 function yardSort(fn){
   const prev = YARD_Q, Q = YARD_Q = [];
   try { fn(); } finally { YARD_Q = prev; }
@@ -80590,7 +80654,7 @@ function yardSort(fn){
   while(left.length){
     let k = left.findIndex(m => !left.some(n => n !== m && behind(n, m) && !behind(m, n)));
     if(k < 0) k = 0;
-    const it = left.splice(k, 1)[0]; it.draw(it.s);
+    const it = left.splice(k, 1)[0]; if(YARD_REC) yardRec(it.box); it.draw(it.s);
   }
 }
 /* the walls of a rectangular mass: the seen face, the seen end, a plinth.
@@ -172316,12 +172380,14 @@ function houseCanopy(fn){
 },
 {
   name:'Seabreeze Florist', xh: 156, base:'Florist', hood:'The Flats', edited:true, sc:1.3, head:'Scalloped canopy, bucket rows, trellis',
-  cTodo:'5 pavement props need collision volumes',
   see: true,   // (a walk-in: its doorway shows the florist's, FL_IN -- W11)
   /* ITS VOLUME: the building itself with THE DOORWAY OPEN through the wall's thickness -- he drives into it, and is taken into the room
      only once he is in it (FL_IN's glass < 0, W32) */
   vol: { foot: volRect(0, 230, -276, 0), h: 156,
          opens: [{ name: 'doorway', poly: volRect(140, 220, -90, 2), walk: true }] },
+  /* THE BUCKETS ARE SOLID (audit #12, Sir 2026-12-25): draw()'s five on the pavement, a 34..130 at a step of 24, b 22, r 10 -- placed by the
+     game (hoodShopPostsOf) and collided as posts, as the tea house's columns */
+  posts: [0,1,2,3,4].map(i => ({ a: 34 + i*24, b: 22, r: 10, kind: 'bucket' })),
   tags:['blooms inside and out','round buckets','trellis','glazed over','soft palette'],
   desc:'There are flowers inside the window as well as out on the pavement, and the pane glazes over the inside ones so the two sets sit at different depths instead of on the same plane.',
   draw(p){
@@ -200057,6 +200123,24 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       catch(e){ rec.length = 0; }
       finally { DOOR_REC = null; SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; }
       return (shop._doorRec = rec);
+    },
+    /* the entry's yard pieces seen from behind (YARD_REC: rearDoor's step, the bins, crates, drums, AC units and its own yardPut
+       pieces, each after its slide), recorded once per flank from a back() drawn into a graphics that swallows everything. Null for
+       an entry with no back(). Boxes in G's units: [along, along, out, out, z0, z1] */
+    yardOf(name, flank){
+      const shop = BY_NAME.get(name);
+      if(!shop || !shop.back) return null;
+      const c = shop._yardRec || (shop._yardRec = {}), k = flank === false ? 0 : 1;
+      if(c[k]) return c[k];
+      if(!ctx) ctx = makeCtx2Phaser();
+      const rec = [];
+      this._enter(shop, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1, flank, true);
+      ctx.__bind(NULL_GFX);
+      state.back = true; SEE = false; YARD_REC = rec;
+      try { shop.back.call(shop, PAL[0]); }
+      catch(e){ rec.length = 0; }
+      finally { YARD_REC = null; state.back = false; SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; }
+      return (c[k] = rec);
     },
     /* the door nearest lab `a` along its frontage, or null */
     doorNear(name, a){
