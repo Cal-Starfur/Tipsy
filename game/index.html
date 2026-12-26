@@ -214884,6 +214884,11 @@ const SP_CELL_IN = walkinDefine({ name: SP_PLAN.cells, from: SP_PLAN.name, x0: 4
     /* ...and the monitor room's way in to it: past the doorway's plane in its north wall, in the monitor room's frame */
     mr.doors.push({ id: 'cells', link: SP_PLAN.cells, side: 'n', seamless: true, half: SP_CELL.half, at: SP_CELL.door,
       out: (a, b) => b < -18 && Math.abs(a - SP_CELL.door) < SP_CELL.half + 10 }); }
+  /* (THE SHARED WALL'S CORNER IN THE NIGHT'S LIGHT -- Sir, 2026-12-26, "You missed a spot", over the HOLDING doorway: a far wall's top stays
+     the street's night (W25), but the shared wall's is under the cell's floor box, lit, all but its west end over the west wall -- the cell's
+     box stops short of it -- and its west end stood dark on the lit wall, a notch. The shared wall's whole top lit, flat at its height) */
+  if(mr){ const nd = Object.getOwnPropertyDescriptor(mr, 'night'), get = nd && nd.get, h = mr.h || 200;
+    if(get) Object.defineProperty(mr, 'night', { configurable: true, get(){ return get.call(mr).concat([[-30, mr.w + 30, -30, 0, h, h]]); } }); }
 })();
 const SP_GUARD_SEED = { night: 0x5e36, day: 0x5e47 };   // (Ray: 0x5e31 rolled a woman jogger's ponytail -- Sir, 2026-12-17: "is it a womans hair on him?"; 0x5e36 a man, dark short hair)
 /* who is on: the night guard after dark (the mission window's, 19 to 6), the day guard by day -- changed over only while
