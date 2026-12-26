@@ -40,6 +40,11 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
     const POSES = [['stand', {}], ['walk', { walk: 1.1, moving: true }], ['table', { pose: { lift: [0.28, 0.28], bend: [1.1, 1.1] } }],
       ['raised', { lift: 0.6 }], ['sit', { pose: { sit: 35 } }]];
     const W0 = sc.W, Q0 = sc.quadOn, CH0 = window.convexHull;
+    /* the clock stopped (2026-12-26): what blinks or flickers on a person (Gideon's jet pack, his lights) is drawn at the same moment
+       every run, or the gate passed and failed on nothing */
+    const T0 = 100000, tNow = sc.time.now, pNow = performance.now, dNow = Date.now, rnd = Math.random;
+    const still = f => { sc.time.now = T0; performance.now = () => T0; Date.now = () => 1.7e12; Math.random = () => 0.5;
+      try { return f(); } finally { sc.time.now = tNow; performance.now = pNow; Date.now = dNow; Math.random = rnd; } };
     /* a piece's filled silhouette is laid through convexHull: marked, so it is told from a face */
     window.convexHull = function(pts){ const r = CH0(pts); try { r.__hull = true; } catch(e){} return r; };
     let rec = null, tag = 'body';
@@ -74,7 +79,7 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
       POSES.forEach(([pn, P], r) => FACES.forEach((th, c) => {
         rec = []; recent.clear(); tag = 'body';
         sc.cx = CW*c + CW/2; sc.cy = CH*r + CH - 20*S;
-        try { sc.drawPersonHullBody(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, P.walk ? walkSin(P.walk) : 0, !!P.moving, 0, P.lift || 0, null, L.uniform, false, Object.assign({ dress: L.dress }, P.pose || {})); }
+        try { still(() => sc.drawPersonHullBody(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, P.walk ? walkSin(P.walk) : 0, !!P.moving, 0, P.lift || 0, null, L.uniform, false, Object.assign({ dress: L.dress }, P.pose || {}))); }
         finally { const R = rec; rec = null;
           /* the z-buffer: this cell's own */
           const x0 = CW*c, y0 = CH*r, Z = new Float32Array(CW*CH).fill(-1e9), O = new Int32Array(CW*CH).fill(-1), F = new Int32Array(CW*CH).fill(-1), pairs = new Map();
