@@ -5343,7 +5343,7 @@
 },
 {
 "id": "edge-homes",
-"title": "Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on the lawn in the north-east corner and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: \"Lets make this homes\"); the house kit, its own yards (HOUSE_YARD)",
+"title": "Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: \"Lets make this homes\"); the house kit, its own yards (HOUSE_YARD)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
