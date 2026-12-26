@@ -193451,7 +193451,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         S(0.4, 160, 222, 108, 172, '#f6f4ee'); S(0.5, 160, 222, 162, 172, navy);                                              // the shift board, over the batteries
         for(let k = 0; k < 4; k++) S(0.6, 168, 214 - k*9, 146 - k*14, 150 - k*14, '#8a9096');
       },
-      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
+      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: SP_WALL_TOP, frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
     /* ---- THE CELL GATE (Sir, 2026-12-22: "put a bars door there in the door way"): a barred steel door shut in the doorway to the cell, in
        the wall's own line -- its frame of flat steel, round bars every 10 the cell seen between them (bars, never a solid leaf: D17), a
        cross strap, the lock box on this side; locked, he cannot pass ---- */
@@ -193544,10 +193544,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       paintW: () => {
         S(0, -30, D + 30, 0, H, shade(white, 0.93));
         S(0.2, -30, D + 30, 0, 64, shade(wood, 0.9)); S(0.3, -30, D + 30, 62, 66, shade(woodD, 0.9));
-        S(0.4, 206, 250, 96, 150, '#f6f4ee'); S(0.5, 206, 250, 140, 150, navy);                                    // the hall's rules, framed
-        for(let k = 0; k < 3; k++) S(0.6, 212, 244 - k*8, 126 - k*12, 129 - k*12, '#8a9096');
+        /* (the hall's rules, framed -- along the wall from the shared wall, where the whole frame stands clear of it: by the shared wall its navy
+           head peeked over the wall's top from the monitor room, a dark triangle on it -- Sir, 2026-12-26, "the hollow wall above the HOLDING doorway") */
+        S(0.4, 120, 164, 96, 150, '#f6f4ee'); S(0.5, 120, 164, 140, 150, navy);
+        for(let k = 0; k < 3; k++) S(0.6, 126, 158 - k*8, 126 - k*12, 129 - k*12, '#8a9096');
       },
-      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: '#d9cfbc', frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
+      low: ['#ece5d6', '#ddd5c4', '#c9c0ae'], cap: [wood, woodD, shade(woodD, 0.85)], ftop: SP_WALL_TOP, frame: '#5b3b2a', glass: 'rgba(140,180,198,.5)' });
     /* ---- THE STEEL DOOR OUT, in the east wall's gap: shut, a half door cut to the wall (D13), its face the post's outside one ---- */
     /* (open while the police bring them out, as the post's own outside -- nwCellDoorOpen: the leaf a live part, fx.kit, cached by its state; open,
        the doorway clear, the leaf swung out against the outside wall. Sir, 2026-12-22, "the door isnt responding to them properly") */
@@ -213048,6 +213050,9 @@ const SP_PLAN = {
 };
 const SP_SHELL_D = (SP_PLAN.POST.x0 + SP_PLAN.POST.x1)/2 + (SP_PLAN.POST.y0 + SP_PLAN.POST.y1)/2;   // the post's depth key
 /* THE MONITOR ROOM's plan (its own frame: a east, b south, 380 x 300; (0, 0) at world 8990, -6390) */
+/* (the post's wall tops, both rooms: the shared wall's top read as nothing against the cell block's white wall seen past it -- the same pale
+   cream -- and the wall looked hollow over the HOLDING doorway, Sir, 2026-12-26; a shade down, the timber dado's tone, its thickness shows) */
+const SP_WALL_TOP = '#b9a688';
 const SP_ROOM = { W: 380, D: 300, door: 100, LH: 70, sill: 30,
   winS: [215, 345], winE: [30, 220],                            // the windows' spans along the south and east walls
   screens: [140, 372], cams: ['gate', 'dock', 'wall', 'wall', 'wall', 'pads', 'gate', 'wall'],
