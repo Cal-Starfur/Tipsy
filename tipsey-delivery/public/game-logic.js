@@ -286570,13 +286570,21 @@ function northHillPolys(o){
        water by its west wall (the part of the water the eye sees, B7), foam where it lands. Laid after the bank and the water. (It
        was a sheet down the bank's inner slope, which faces away: the bank's top covered all but a sliver of it) */
     if(WORLDGEN_COAST){ const e = miradorCreek().pts[miradorCreek().pts.length - 1];
-      if(e.y >= yFar && e.y <= yLip){ const zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, xL = xa + 70, xm = e.x, zs = zw + 1;
-        P([[xm, e.y - h, zt], [xm, e.y + h, zt], [xL, e.y + h*1.35, zs], [xL, e.y - h*1.35, zs]], 0xa9d3e4);
-        P([[xm, e.y - h*0.55, zt], [xm, e.y + h*0.45, zt], [xL, e.y + h*0.7, zs], [xL, e.y - h*0.8, zs]], 0xe8f4f8);
+      if(e.y >= yFar && e.y <= yLip){ const zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, xL = xa + 70, zs = zw + 1;
+        const ep = miradorCreek().pts, e2 = ep[ep.length - 3], xm = e2.x;   // (from a little back up the creek: it runs on out of the creek's own water, no seam)
+        P([[e2.x, e2.y - e2.w/2, zt], [e2.x, e2.y + e2.w/2, zt], [e.x, e.y + h, zt], [e.x, e.y - h, zt]], 0x6aa6c4);
+        /* (Sir, 2026-12-26: "feels a bit disconnected here") it leaves the creek in the creek's own water colour and whitens as it
+           drops: three lengths, deep to pale; the white core only once it is falling */
+        const L3 = (u0, u1, col) => { const X = u => xm + (xL - xm)*u, Z = u => zt + (zs - zt)*u, Hh = u => h*(1 + 0.35*u);
+          P([[X(u0), e.y - Hh(u0), Z(u0)], [X(u0), e.y + Hh(u0), Z(u0)], [X(u1), e.y + Hh(u1), Z(u1)], [X(u1), e.y - Hh(u1), Z(u1)]], col); };
+        L3(0, 0.1, 0x6aa6c4); L3(0.1, 0.22, 0x84bad2); L3(0.22, 1, 0xa9d3e4);
+        { const X = u => xm + (xL - xm)*u, Z = u => zt + (zs - zt)*u; P([[X(0.25), e.y - h*0.4, Z(0.25)], [X(0.25), e.y + h*0.35, Z(0.25)], [xL, e.y + h*0.7, zs], [xL, e.y - h*0.8, zs]], 0xe8f4f8); }
         for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2, b = (i + 1)/10*Math.PI*2, cx = xL + 40, rx = h*1.2, ry = h*1.6;   // the foam where it lands
           P([[cx, e.y, zs + 0.5], [cx + Math.cos(a)*rx, e.y + Math.sin(a)*ry, zs + 0.5], [cx + Math.cos(b)*rx, e.y + Math.sin(b)*ry, zs + 0.5]], 0xf2f9fb); } } }
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
+    const _cm = WORLDGEN_COAST ? miradorCreek().pts[miradorCreek().pts.length - 1] : null;
     for(const side of [-1, 1]) for(const [bx, by, bw, bd, bh] of hillRiverRocks(yLip, yFar, side)){
+      if(_cm && side > 0 && Math.abs(by - _cm.y) < _cm.w/2 + bd/2 + 60) continue;   // (none in Mirador Creek's mouth: the spill runs through there)
       const xa = bx - bw/2, xb = bx + bw/2, ya = by - bd/2, yb = by + bd/2;
       P([[xa, yb, z1], [xb, yb, z1], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xa + bw*0.15, yb - bd*0.15, z1 + bh]], 0x8a857a);
       P([[xb, ya, z1], [xb, yb, z1], [xb - bw*0.12, yb - bd*0.15, z1 + bh], [xb - bw*0.12, ya + bd*0.15, z1 + bh]], 0x726e65);
