@@ -4181,7 +4181,7 @@
 },
 {
 "id": "so-kerb-climb",
-"title": "Kerb Climb (Sir, 2026-12-26): a Season One side mission, open from the start -- Dario at Palmline Bikes sends Tipsey with a wheel to Jules at Driftwood Skate Park, who teaches him to climb a step (keepsake: Jules's old wheel). Until he has it a shop's front step is solid (fsteps: Sandpiper Bakery): drops there are handed over outside the door, and the missions that start inside wait (Cake Run, Gus's Anniversary, First Bump); the story points at Kerb Climb when Cake Run is next",
+"title": "Kerb Climb (Sir, 2026-12-26): a Season One side mission, open from the start -- Dario at Palmline Bikes sends Tipsey with a wheel to Jules at Driftwood Skate Park, who teaches him to climb a step (keepsake: Jules's old wheel). Until he has it the front steps of 11 Flats shops are solid (fsteps; the kit lays a stone tread across the doorway: shopDoorStep): Sandpiper Bakery, Brew & Bolt, Cove Pottery, Veterans Hall, Sea Glass Exchange, Driftwood Antiques, Marina Tailors, Seabreeze Hats, Cove Locksmith, Seawall Chambers, Seabreeze Library. Drops there are handed over outside the door, and the stories that start inside wait (Cake Run, Gus's Anniversary, First Bump, The Fence, Minding the Shop); the story points at Kerb Climb when Cake Run is next",
 "group": "Season One: The Flats (build in order)",
 "deps": [
 "so-story-order"

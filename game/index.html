@@ -15168,7 +15168,7 @@ function tpDoneCard(head, title, what, opened){
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   tdShowReceipt('<div class="sheetRow"><b>' + esc(title) + '</b></div>' + tpItemRow(got)
     + (what ? '<div class="sheetRow" style="color:#8f95a1;font-size:13px">' + esc(what) + '</div>' : '')
-    + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px">' + esc(opened) + '</div>' : ''), head, true);
+    + (opened ? '<div class="sheetRow" style="color:#3f7d43;font-size:13px;display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto">' + esc(opened) + '</div>' : ''), head, true);   // (a long one wraps, as the DELIVERED card's)
 }
 /* the mission's item on its card (KEEPSAKES), the first time */
 function tpItemRow(ids){ return (ids || []).map(id => '<div class="sheetRow" style="gap:7px">' + keepsakeImg(id, 34) + '<span>' + collectItem(id).name + '</span></div>').join(""); }
@@ -25067,7 +25067,7 @@ function hoodShopStepsOf(grid){
         if(!shop || !shop.fsteps) continue;
         const ZS = (shop.sc || 1)*(shop.zs === undefined ? 1.5 : shop.zs);
         for(const q of shop.fsteps){
-          const c = [hoodShopWorld(e, u, shop, q.a0, q.b0), hoodShopWorld(e, u, shop, q.a1, q.b1)];
+          const ao = shop.aoff || 0, c = [hoodShopWorld(e, u, shop, q.a0 + ao, q.b0), hoodShopWorld(e, u, shop, q.a1 + ao, q.b1)];   // (in draw()'s frame: its aoff, as the kit's P lays it)
           const x0 = Math.min(c[0].x, c[1].x), x1 = Math.max(c[0].x, c[1].x), y0 = Math.min(c[0].y, c[1].y), y1 = Math.max(c[0].y, c[1].y);
           const r = { x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, type: 'commercial', step: true, lib: u.shop.lib, h: q.z*ZS, out: e.rv };
           _hoodSteps.list.push(r);
@@ -25118,7 +25118,7 @@ function kerbStepOpen(name){
   return false;
 }
 /* the stories that start (or have a scene) inside a shop behind a step: they wait for Kerb Climb */
-const KERB_GATED = ['cake-run', 'mall-password', 'svl-run1'];
+const KERB_GATED = ['cake-run', 'mall-password', 'svl-run1', 'the-fence', 'minding-the-shop'];
 /* every frame: up onto the step and down as his wheels cross it (ow.stepZ, eased), with the skill; 0 inside a room */
 function kerbStepTick(scene, ow){
   if(!ow) return;
@@ -66290,7 +66290,7 @@ function pwSite(){ if(_pwSite) return _pwSite; const sc = scn(), g = sc && sc.ro
 function pwTable(){ const S = pwSite(); if(!S) return null; if(S.table) return S.table; const p = edgePt(S.e, S.al + 440, SIDEWALK_W*0.42); return (S.table = { x: p.x, y: p.y, yaw: Math.atan2(-S.e.dv.y, -S.e.dv.x) }); }
 function pwLook(){ return pwLook.c || (pwLook.c = Object.assign({}, streetLook(0x7b13, { adult: true, aid: 'none', type: 'man', sex: 'm', heavy: true }), { shirt: { c: 0x6a4a7a, dk: 0x4e365a }, pants: { c: 0x2f3238, dk: 0x212328 } })); }
 const PW_SHOP = 'Brew & Bolt', PW_NAV = { nav: (sc, to, name) => fuNav(sc, to, name), navClear: sc => fuNavClear(sc) };
-SHOP_STEP.offers.push({ id: 'the-fence', shop: PW_SHOP, icon: () => storyIcon('the-fence', 'robot'), on: sc => fuOffered('the-fence') && shopOpenForOrders(PW_SHOP, sc) });
+SHOP_STEP.offers.push({ id: 'the-fence', shop: PW_SHOP, icon: () => storyIcon('the-fence', 'robot'), on: sc => fuOffered('the-fence') && shopOpenForOrders(PW_SHOP, sc) && kerbClimbHas() });   // (inside, behind Brew & Bolt's step: after Kerb Climb)
 /* stopped on his mat: he comes over and asks */
 function pwAsk(scene){
   const pk = shopStepPk(PW_SHOP), M = pk && shopStepMat(pk, true); if(!M) return;
@@ -66388,7 +66388,10 @@ function kcFinish(scene){
   R.stage = 'gone';
   missionComplete('kerb-climb');
   const shops = kerbStepShops();
-  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a shop's step now", first && shops.length ? "Open to you: " + shops.join(" and ") : null);
+  /* what it opened: the shops behind a step (their doors), and the stories that start inside them */
+  const stories = KERB_GATED.filter(id => MISSIONS[id] && !storyDone(id)).map(id => MISSIONS[id].name);
+  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a shop's step now",
+    first && shops.length ? "Open to you: " + shops.join(", ") + (stories.length ? ". Stories inside: " + stories.join(", ") : "") : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
 }
 function kcTick(scene, ow){
@@ -66416,7 +66419,7 @@ MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', w
   next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, inside Palmline Bikes"; },
   start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
 /* the stories behind a shop's step wait for it (the board's "After ..."; their offers ask kerbClimbHas / kerbStepOpen) */
-for(const id of ['cake-run', 'mall-password']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
+for(const id of ['cake-run', 'mall-password', 'the-fence']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
 SEASON_HOOKS.tick.push(kcTick);
 SEASON_HOOKS.tick.push(kerbStepTick);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else KC.walk = null; });
@@ -81677,7 +81680,20 @@ function body(wall, trim, H, wid, dep){
    the cached shop while the worker uses it (shopDoorOpen). */
 let DOOR_REC = null;
 const SHOP_GLAZED = 'rgba(130,170,186,.88)';   // the glass of a glazed leaf (shopDoor's glazed, shopDoorOpen)
-function shopDoor(aMid, wall, trim, glass, wid, base, opts){
+/* KERB CLIMB: A SHOP'S FRONT STEP, DRAWN WITH ITS DOOR (Sir, 2026-12-26: "Add steps to ~10 shops"). An entry's `fsteps` marked `art` are laid
+   by the kit: one stone tread across the doorway, the Sandpiper Bakery's (its box, 9 high, out 2..20 onto the pavement, its stone), straight
+   after the entry's first door -- the door's wall before it, what stands out on the pavement after it; a whole box, only the faces the eye
+   sees (box), in the shop's cached image like the rest of its front. The leaves are live and swing over it. Not on a rear elevation (an away
+   edge places no step: hoodShopStepsOf), nor while the doors are only being recorded (DOOR_REC). */
+const KERB_STEP_ART = { top: '#c3c8be', face: '#adb2a4', side: '#999e91' };
+function shopDoorStep(){
+  if(DOOR_REC || !state.props || state.kerbDone || state.rearNow) return;
+  const e = CUR_ROOM && BY_NAME.get(CUR_ROOM); if(!e || !e.fsteps) return;
+  state.kerbDone = true;
+  for(const q of e.fsteps) if(q.art) box(q.a0, q.a1, q.b0, q.b1, 0, q.z, KERB_STEP_ART.top, KERB_STEP_ART.face, KERB_STEP_ART.side);
+}
+function shopDoor(aMid, wall, trim, glass, wid, base, opts){ const r = shopDoorKit(aMid, wall, trim, glass, wid, base, opts); shopDoorStep(); return r; }
+function shopDoorKit(aMid, wall, trim, glass, wid, base, opts){
   /* wid: some shops are drawn on a narrower unit (Tailor WW=170,
      Newsstand WW=150), so the clamp has to be against THEIR frontage,
      not the default W, or the door slides off the end of the wall. */
@@ -176565,6 +176581,7 @@ function houseCanopy(fn){
 },
 {
   name:'Cove Pottery', xh: 200, base:'Pottery', hood:'The Flats', edited:true, sc:1.3, tall:true,
+  fsteps: [{ a0: 136, a1: 224, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   see: true,   // (a walk-in: its doorway and its tall window show the pottery's room, CP_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CP_IN's glass < 0, W32) */
   vol: { foot: volRect(0, 230, -276, 0), h: 200,
@@ -178508,6 +178525,7 @@ function houseCanopy(fn){
 },
 {
   name:'Marina Tailors', xh: 172, base:'Tailor', hood:'The Flats', edited:true, sc:1.3, ww:170, head:'Narrow bay, bracket clock, mannequins',
+  fsteps: [{ a0: 58, a1: 146, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   signOverDoor: { a0: 72, a1: 104, b: 4 },   // (the fascia's clock over the doorway queued on its own after the door's leaf: part 'sign')
   see: true,   // (a walk-in: its door's lights show the tailor's, MT_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (MT_IN's glass < 0, W32) */
@@ -180038,6 +180056,7 @@ function houseCanopy(fn){
 },
 {
   name:'Sea Glass Exchange', xh: 176, base:'Pawn shop', hood:'The Flats', edited:true, sc:1.3, ww:178, head:'Three balls, barred glass, narrow front',
+  fsteps: [{ a0: 89, a1: 177, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   signOverDoor: { a0: 91, a1: 139, b: 37 },   // (the three balls on their bracket queued on their own after the door's leaves: part 'sign', their reach along the frontage and out)
   see: true,   // (a walk-in: its doorway and its barred window show the pawnbroker's room, SG_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (SG_IN's glass < 0, W32) */
@@ -180587,6 +180606,7 @@ function houseCanopy(fn){
 },
 {
   name:'Seabreeze Hats', xh: 176, base:'Milliner', hood:'The Flats', edited:true, sc:1.3, ww:190, head:'Hat sign on a bracket, hats and boxes in one deep window',
+  fsteps: [{ a0: 100, a1: 188, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   signOverDoor: { a0: 146, a1: 174, b: 40 },   // (the top hat on its bracket queued on its own after the door's leaf: part 'sign', its reach along the frontage and out)
   see: true,   // (a walk-in: its doorway shows the milliner's, HT_IN -- W11)
   /* ITS VOLUME: the building itself with THE DOORWAY OPEN through the wall -- he drives into it, and is taken into the room only once he is
@@ -181085,6 +181105,7 @@ function houseCanopy(fn){
 },
 {
   name:'Cove Locksmith', xh: 166, base:'Locksmith', hood:'The Flats', edited:true, sc:1.3, ww:168, head:'Giant brass key on a bracket, barred window, narrow',
+  fsteps: [{ a0: 56, a1: 144, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   signOverDoor: { a0: 58, a1: 110, b: 28 },   // (the key on its bracket queued on its own after the door's leaf: part 'sign', its reach along the frontage and out)
   see: true,   // (a walk-in: its door's lights show the locksmith's, CL_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (CL_IN's glass < 0, W32) */
@@ -182696,6 +182717,7 @@ function houseCanopy(fn){
 },
 {
   name:'Driftwood Antiques', xh: 336, base:'Antiques', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
+  fsteps: [{ a0: 345, a1: 433, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   signOverDoor: { a0: 326, a1: 439, b: 52 },   // (the awning's stretch over the doorway queued on its own after the door's leaf: part 'sign')
   see: true,   // (a walk-in: its door's lights show the dealer's room, DA_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the room only once he is in it (DA_IN's glass < 0, W32) */
@@ -188219,6 +188241,7 @@ function houseCanopy(fn){
 },
 {
   name:'Seawall Chambers', xh: 450, base:'Chambers', hood:'The Flats', edited:true, sc:1.3, tall:true,
+  fsteps: [{ a0: 132, a1: 220, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   see: true,   // (a walk-in: its doorway and its two ground windows show the clerks' room, SWC_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the clerks' room only once he is in it (SWC_IN's glass < 0, W32) */
   vol: { foot: volRect(0, 230, -276, 0), h: 450,
@@ -188785,6 +188808,7 @@ function houseCanopy(fn){
 },
 {
   name:'Seabreeze Library', xh: 360, base:'Library', hood:'The Flats', edited:true, sc:1.3, tall:true,
+  fsteps: [{ a0: 71, a1: 159, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   see: true,   // (a walk-in: its doorway and its two ground windows show the lending library, SBL_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the library only once he is in it (SBL_IN's glass < 0, W32) */
   vol: { foot: volRect(0, 230, -276, 0), h: 360,
@@ -190228,6 +190252,7 @@ marinaParkingInteriorEntry(),
 },
 {
   name:'Veterans Hall', xh: 568, base:'Veterans hall', hood:'The Flats', edited:true, sc:1.3, tall:true, ww: T2*6.6, dd: 340,
+  fsteps: [{ a0: 161, a1: 249, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: the Bakery's stone tread across the doorway, laid by the kit -- shopDoorStep; solid to him till he has it)
   see: true,   // (a walk-in: its doorway and its three ground-floor windows show the public office, MOF_IN -- W11)
   /* THE DOORWAY OPEN through the front wall: he drives into it, and is taken into the office only once he is in it (MOF_IN's glass < 0, W32) */
   vol: { foot: volRect(0, T2*6.6, -340, 0), h: 568,
@@ -201273,7 +201298,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const winA1 = Math.round(WW*0.56), mid0 = WW/2;
     const WINS = o.wins ? o.wins.map(w => [w[0] + GR, w[1] + GR]) : (o.doorMid ? [[14 + GR, mid0 - 62], [mid0 + 62, WW - 14 - GR]] : [[14, winA1]]);   // (windows stay where the room's glass is; the grown ends are plain wall)
     return {
-      name:o.name, xh:H, base:o.base, hood:'The Flats', edited:true, sc:1.3, ww:WW0, ...(o.dd ? { dd: o.dd } : {}), ...(GR ? { aoff: -GR, boff: GR } : {}), ...(o.see ? { see: true } : {}), ...(o.vol ? { vol: o.vol } : {}),   // (vol: a walk-in's body with its doorway open through the front -- Lagoon Kite Co.)
+      name:o.name, xh:H, base:o.base, hood:'The Flats', edited:true, sc:1.3, ww:WW0, ...(o.dd ? { dd: o.dd } : {}), ...(GR ? { aoff: -GR, boff: GR } : {}), ...(o.see ? { see: true } : {}), ...(o.fsteps ? { fsteps: o.fsteps } : {}), ...(o.vol ? { vol: o.vol } : {}),   // (vol: a walk-in's body with its doorway open through the front -- Lagoon Kite Co.)
       head:o.head, tags:o.tags || [], desc:o.desc || o.head, ...(o.lamps ? { lamps: o.lamps } : {}),
       draw(p){
         body(wall, trim, H, WW, DD);
@@ -201828,6 +201853,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
             blockWordIn('BREW & BOLT', 54, WW - 54, 136, 144, 7.3, '#f1e6cf', null, 5.2);
           } finally { MIRROR = m0; } } };
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
+        fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
         lamps:[64, 836/1.3 - 64].map(a => ({ a, b:15, z:158, r:110 })) }, BB)));
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt East', grow:30, ww:416/1.3, dd:836/1.3, noDoor:true, wins:[[14, 416/1.3 - 14]], see:true, lamps:[{ a:416/2.6, b:15, z:158, r:110 }] }, BB, { head:'Brew & Bolt, the east leg: the coffee bar window on the Kart Works street' }))); }
     /* THE TIDEWATER KART WORKS (the Flats build order, area 3; Sir's plan, 2026-11-01): the soapbox club's garage on
@@ -202561,6 +202587,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       return true;
     },
     _enter(shop, G, k, flank, edge){
+      state.kerbDone = false;
       CUR_ROOM = shop.name;                                                               // (the entry being drawn or collected: rollDoorHalf's garageDoorLook)
       SEE = !!shop.see;
       K = k || 1;
@@ -202605,6 +202632,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
          on it drew its FRONT fins, windows and porthole onto the hidden face and
          they showed through its walls. Set it whenever back() is the elevation. */
       state.back = !!(rear && shop.back);
+      state.kerbDone = false; state.rearNow = !!rear;          // (KERB CLIMB: its step once a draw, never on a rear elevation -- shopDoorStep)
       ctx.__bind(g);
       try {
         /* A HOUSE'S fore() IS PART OF THE HOUSE (Sir, on-device at Sierra
@@ -202618,7 +202646,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         if(layer !== 'fore') (rear && shop.back ? shop.back : shop.draw).call(shop, pal || PAL[0]);
         if(layer !== 'body' && !(rear && shop.back) && shop.fore) shop.fore.call(shop, pal || PAL[0]);
       }
-      finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; state.part = null; state.partW = null; state.partCol = null; state.back = false; }
+      finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; state.part = null; state.partW = null; state.partCol = null; state.back = false; state.rearNow = false; }
       return true;
     }
   };
@@ -209950,7 +209978,7 @@ function msBayNow(scene){
   const ow = scene.ow;
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon) => B && Object.assign({}, B, { icon });
-  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') ? null : ic(msBay(scene), storyIcon('minding-the-shop', 'robot'));
+  if(MS.stage === 'idle') return msDone() || fleetCur() || storiesHidden('minding-the-shop') || missionBusy('minding-the-shop') || !kerbClimbHas() ? null : ic(msBay(scene), storyIcon('minding-the-shop', 'robot'));
   if(MS.stage === 'shift') return null;                                       // (no flag at the ladder: he climbs it himself, msLadTick)
   if(MS.stage === 'roof') return MS.seen && !MS.carry ? null : ic(msMastBay(), 'wrench');   // (the parts in hand: the mast again; down the hatch is his own to do)
   if(MS.stage === 'out') return Object.assign(ic(MS.home, 'flag'), { noBeacon: true });   // (back to Tipsey: the bay's mat and the GPS, no flag over it -- Sir, 2026-11-14, "we don't need this flag on the return")
@@ -210434,7 +210462,7 @@ function msTick(scene, ow){
   switch(R.stage){
     case 'idle': {
       const B = msBay(scene);
-      if(msDone() || fleetCur() || missionBusy('minding-the-shop') || storiesHidden('minding-the-shop') || !armed(B)) return;
+      if(msDone() || fleetCur() || missionBusy('minding-the-shop') || storiesHidden('minding-the-shop') || !kerbClimbHas() || !armed(B)) return;   // (after Kerb Climb: its shift is behind Brew & Bolt's step)
       if(!missionWindowOpen('minding-the-shop')){ missionWindowSay('minding-the-shop', scene); R.snooze = B; return; }
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
       /* out of the shop's own door to him (the door opens for him: shopDoorWalkers) */
@@ -210571,6 +210599,7 @@ function msQueue(scene, t, queuePerson, keyQueue, layerFor){
 MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew & Bolt', window: 'day', places: ['Brew & Bolt', 'Breakwater Hardware'],
   steps: ["Stop on the robot-head mat outside Brew & Bolt", "Gideon's antenna: up the ladder and onto the roof", "Back to the shop: ask Tipsey for the parts", "Tipsey fetches the parts from Breakwater Hardware", "Gideon fixes the mast"],
   reward: { fleet: 'humanoid', trophy: 'minding-the-shop' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
+  lock: () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)",   // (its shift is inside, behind Brew & Bolt's step: KERB CLIMB)
   busy: () => msBusy(),
   item: () => MS.carry === 'parts' ? { id: 'parts', name: 'mast bracket and coax connector', tip: 'crewReturns' } : null,
   next: () => ({ ask: 'Hear Gideon out', shift: MS.carry ? 'The ladder in the back room: the parts to the mast' : 'The ladder in the back room, up to the roof', roof: 'The antenna mast', roofAsk: 'The antenna mast', parts: 'Breakwater Hardware: the parts (hop on a scooter)', partsGive: 'The clerk has the parts', 'return': 'Back to Brew & Bolt with the parts', roofFix: 'The antenna mast', fin: 'Gideon', finCard: 'Gideon', out: 'Out to Tipsey, at his bay' })[MS.stage] || "Stop on the robot-head mat outside Brew & Bolt",
