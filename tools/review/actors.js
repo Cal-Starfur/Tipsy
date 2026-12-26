@@ -108,6 +108,12 @@ function install(){
         if(!d.mv && step > 0.4) tr.moveNoLegs++;
         if(isFinite(d.z1) && !d.pose) tr.hs.push(d.z1 - d.z);
         if(d.pose) tr.posed++;
+        /* IN SOMETHING SOLID (Sir, 2026-12-26: "if they are going through walls or planters that's a big" fault): standing or walking where
+           Tipsey could not go -- a wall, a planter, a bench -- other than a doorway (any street door, MEET_DOOR's list) or a room's own floor */
+        if(!d.pose && Math.abs(d.x) < 100000 && Math.abs(d.y) < 100000 && R.frame % 2 === 0 && typeof owSpotClear === 'function' && !owSpotClear(s, d.x, d.y, 5)){
+          let door = false; try { for(const e of meetDoors(s)) if(Math.abs(d.x - e.x) + Math.abs(d.y - e.y) < 90){ door = true; break; } } catch(e){}
+          if(door) tr.solidDoor++; else { tr.solid++; if(!tr.solidAt){ const b = s.ow.world.solidAt(d.x, d.y, 5); tr.solidAt = [Math.round(d.x), Math.round(d.y), b ? (b.type || b.kind || 'solid') : 'prop']; } }
+        }
         if(R.frame % 6 === 0 && !tr.listedSeen){ for(const [lx, ly] of R.listed) if(Math.abs(lx - d.x) + Math.abs(ly - d.y) < 40){ tr.listedSeen = true; break; } }
       } else {
         if(isFinite(d.x1)) tr.fp.push([Math.round(d.x1 - d.x0), Math.round(d.y1 - d.y0), Math.round(d.z1)]);
@@ -127,7 +133,7 @@ function install(){
       if(used.has(i)) continue; const d = D[i], q = scr(d.x, d.y, d.z);
       R.tracks.push({ id: R.next++, cls: d.cls, site: d.site, kind: d.kind || null, x: d.x, y: d.y, th: d.th, w: d.w ?? null, t, t0: t, n: 1, miss: 0,
         dist: 0, mvT: 0, cross: 0, snaps: 0, legsNoMove: 0, moveNoLegs: 0, hs: [], posed: 0, fp: [], sprite: 0, liveDraw: 0, stillLive: 0,
-        amin: d.a, listedSeen: false, startInner: R.frame > 30 && inner(q), startAt: [Math.round(d.x), Math.round(d.y)], last: { x: d.x, y: d.y, q } });
+        amin: d.a, listedSeen: false, solid: 0, solidDoor: 0, solidAt: null, startInner: R.frame > 30 && inner(q), startAt: [Math.round(d.x), Math.round(d.y)], last: { x: d.x, y: d.y, q } });
     }
   };
   game.events.on('postrender', onFrame);
@@ -147,7 +153,7 @@ function collect(){
     fp: tr.cls === 'vehicle' && tr.fp.length ? (() => { const L = tr.fp.map(f => Math.max(f[0], f[1])), Wd = tr.fp.map(f => Math.min(f[0], f[1])); return [Math.round(med(L)), Math.round(med(Wd)), Math.round(med(tr.fp.map(f => f[2])))]; })() : null,
     snaps: tr.snaps, legsNoMove: tr.legsNoMove, moveNoLegs: tr.moveNoLegs, posed: tr.posed,
     amin: +tr.amin.toFixed(2), listed: tr.listedSeen, sprite: tr.sprite, liveDraw: tr.liveDraw, stillLive: tr.stillLive,
-    startInner: tr.startInner, endInner: tr.endInner, startAt: tr.startAt, endAt: tr.endAt || null
+    startInner: tr.startInner, endInner: tr.endInner, startAt: tr.startAt, endAt: tr.endAt || null, solid: tr.solid || 0, solidDoor: tr.solidDoor || 0, solidAt: tr.solidAt || null
   }));
   return { tracks: out, cached: R.cached, frames: R.frame };
 }
@@ -195,7 +201,7 @@ function judge(res){
       speed: med(mv.map(t => t.speed)), stride: med(T.map(t => t.stride)), h: med(T.map(t => t.h)), fp: e.cls === 'vehicle' ? (() => { const f = T.filter(t => t.fp).map(t => t.fp); return f.length ? [med(f.map(x => x[0])), med(f.map(x => x[1])), med(f.map(x => x[2]))] : null; })() : null,
       fades: T.filter(t => t.amin < 0.98).length, pops: T.filter(t => t.startInner).length + T.filter(t => t.endInner).length,
       popAt: T.filter(t => t.startInner || t.endInner).slice(0, 3).map(t => t.startInner ? 'in@' + t.startAt : 'out@' + t.endAt),
-      snaps: T.reduce((a, t) => a + t.snaps, 0), listed: T.filter(t => t.listed).length,
+      snaps: T.reduce((a, t) => a + t.snaps, 0), listed: T.filter(t => t.listed).length, solid: T.filter(t => t.solid > 2).length, solidAt: T.filter(t => t.solid > 2).slice(0, 3).map(t => t.solidAt),
       legsNoMove: T.reduce((a, t) => a + (t.legsNoMove || 0), 0), moveNoLegs: T.reduce((a, t) => a + (t.moveNoLegs || 0), 0),
       stillLive: T.reduce((a, t) => a + (t.stillLive || 0), 0), sprite: T.reduce((a, t) => a + (t.sprite || 0), 0), live: T.reduce((a, t) => a + (t.liveDraw || 0), 0) });
   }
@@ -218,6 +224,7 @@ function judge(res){
     if(r.h != null && norm.person.h && (r.h > norm.person.h*1.15 || r.h < norm.person.h*0.6)) F.push({ kit: 'people', rule: 'P3 size', sys: r.site, n: r.n, note: `drawn ${r.h} tall (norm ${norm.person.h})` });
     if(r.snaps > r.n) F.push({ kit: 'people', rule: 'P12 heading', sys: r.site, n: r.snaps, note: `${r.snaps} heading snaps (over 1 rad in one frame) across ${r.n} people` });
     if(r.n >= 3 && r.listed === 0) F.push({ kit: 'people', rule: 'P5 unlisted', sys: r.site, n: r.n, note: `none of the ${r.n} is in CITY_PEOPLE: doors, knockdowns, avoidance and the crowd can't see them` });
+    if(r.solid) F.push({ kit: 'people', rule: 'P23 in a solid', sys: r.site, n: r.solid, note: `${r.solid} of ${r.n} walk or stand in a wall, planter or bench (not a doorway): ${JSON.stringify(r.solidAt)}` });
     if(r.moveNoLegs > 20) F.push({ kit: 'people', rule: 'P10 glide', sys: r.site, n: r.moveNoLegs, note: `moving with the legs still (${r.moveNoLegs} frames)` });
   }
   for(const r of V){
