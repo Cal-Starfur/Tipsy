@@ -5212,7 +5212,7 @@
 },
 {
 "id": "edge-ferris-trailhead",
-"title": "Ferris Climb trailhead (north edge, Sugar Hill, Season 1; on the street, lawn x 52300-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176)",
+"title": "Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
@@ -5263,16 +5263,6 @@
 "ul-s4"
 ],
 "status": "blocked"
-},
-{
-"id": "edge-gas-diner",
-"title": "Gas station and diner (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49300-52100, y -2060--760): the town's first gas station and a roadside diner on the top street (moved here for the golf course)",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground"
-],
-"status": "pending"
 },
 {
 "id": "edge-homes",
@@ -5440,22 +5430,24 @@
 "status": "blocked"
 },
 {
-"id": "edge-bike-park",
-"title": "Mountain bike park: pump track, jumps and berms; a race on it -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26)",
-"spec": "docs/city-plan.md (The edge lands)",
+"id": "edge-solar-farm",
+"title": "Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: \"Solar farm here\")",
+"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
 "status": "blocked"
 },
 {
-"id": "edge-solar-farm",
-"title": "Solar farm: panel rows on a slope, an inverter shed -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26)",
-"spec": "docs/city-plan.md (The edge lands)",
+"id": "edge-bike-park",
+"title": "Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: \"Mountain bike park here\")",
+"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
 "status": "blocked"
 },
@@ -5467,6 +5459,14 @@
 "deps": [
 "edge-ground"
 ],
+"status": "blocked"
+},
+{
+"id": "gas-diner",
+"title": "Gas station and diner: the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner, on a corner lot in the city -- NEEDS A SITE (Sir, 2026-12-26: \"Gas station diner can be placed in the city somewhere\")",
+"spec": "docs/kits/streets.md, docs/kits/library.md",
+"group": "Edge lands",
+"deps": [],
 "status": "blocked"
 }
 ],

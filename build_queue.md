@@ -295,7 +295,6 @@ graph LR
   ul-s2 --> edge-amphitheatre
   edge-ground --> edge-golf-course
   ul-s4 --> edge-golf-course
-  edge-ground --> edge-gas-diner
   edge-ground --> edge-homes
   ul-s4 --> edge-homes
   edge-ground --> edge-orchard
@@ -326,8 +325,10 @@ graph LR
   ul-s5 --> edge-storage
   edge-ground --> edge-radio-mast
   ul-s5 --> edge-radio-mast
-  edge-ground --> edge-bike-park
   edge-ground --> edge-solar-farm
+  ul-s4 --> edge-solar-farm
+  edge-ground --> edge-bike-park
+  ul-s4 --> edge-bike-park
   edge-ground --> edge-works-yard
 ```
 
@@ -903,12 +904,11 @@ graph LR
 - [ ] `edge-water-tower` Water tower and reservoir (north edge, Sugar Hill, Season 1; on the street, lawn x 38200-41400, y -3360--760): the town's tank on legs and a fenced reservoir with a pump house [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [ ] `edge-observatory` Observatory (north edge, Sugar Hill, Season 1; on the street, lawn x 41800-44000, y -3360--760): a white dome on the slope, a small car park; night visits [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [ ] `edge-scout-camp` Scout camp (north edge, Sugar Hill, Season 1; plan blocks 402, 223 + lawn x 44381-48400, y -3560--760): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; on the street, lawn x 52300-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-stables` Riding stables (north edge, Old Town, Season 2; plan block 228 + lawn x 54461-60400, y -3760--760): barn, paddocks and horses, a riding ring; rides onto the trail [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-vineyard` Vineyard and winery (north edge, Old Town, Season 2; plan block 232 + lawn x 60800-64100, y -4160--760): vine rows on the slope, a tasting room and crush shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-golf-course` Golf course (north edge, Scooter Row, Season 4; plan blocks 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 + lawn x 68642-107000, y -4160--760): an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: "Lets merge all of these to make a golf course": the range, lookout, campground, storage and works yard lots; "Add these in too": the bike park, solar farm and gas station lots, out to x 107000 beside the homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-gas-diner` Gas station and diner (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49300-52100, y -2060--760): the town's first gas station and a roadside diner on the top street (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-homes` Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
@@ -924,6 +924,7 @@ graph LR
 - [!] `edge-campground` Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-storage` Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-bike-park` Mountain bike park: pump track, jumps and berms; a race on it -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
-- [!] `edge-solar-farm` Solar farm: panel rows on a slope, an inverter shed -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
+- [!] `edge-solar-farm` Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: "Solar farm here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-works-yard` City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
+- [!] `gas-diner` Gas station and diner: the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner, on a corner lot in the city -- NEEDS A SITE (Sir, 2026-12-26: "Gas station diner can be placed in the city somewhere") [docs/kits/streets.md, docs/kits/library.md]
