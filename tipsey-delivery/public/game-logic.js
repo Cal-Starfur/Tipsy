@@ -25412,7 +25412,7 @@ function gothTauntDone(){
   if(GOTH.stage !== 'taunt' || !scene) return;
   hospSayCard(null);
   GOTH.stage = 'friend';
-  hospSayCard({ who: "Raven", btn: "Rolling on.", ok: gothFriendDone, at: gothFriendAt,
+  hospSayCard({ who: "Raven", btn: "Okay! Have a nice day!", ok: gothFriendDone, at: gothFriendAt,
     say: "Ha! Look, it's buffering. Roll along, little robot. Shoo." });
 }
 function gothFriendDone(){
@@ -25491,7 +25491,7 @@ function gothTick(scene, ow){
       meetTick(scene, ow, M);
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
-        if(R.stage === 'taunt') hospSayCard({ who: "Luna", btn: "Excuse me?", ok: gothTauntDone, at: gothLunaAt,
+        if(R.stage === 'taunt') hospSayCard({ who: "Luna", btn: "Nice to meet you!", ok: gothTauntDone, at: gothLunaAt,
           say: "Ugh. Look, a delivery robot. Great, now even the mall's run by AI. Bet it's recording us right now. Go take somebody else's job, toaster." });
         else if(R.stage === 'ask') hospSayCard({ who: "Luna", btn: "I'll get it.", ok: gothAccept, at: gothLunaAt,
           say: "Hey. Robot. Wait up. ...Okay, sorry about back there. They can't know I'm talking to you. I need a favour. I left my work uniform at home and my shift starts soon. My mom has it, at our place, " + ((gothHome(scene) || {}).addr || "on the edge of the Flats") + ". Bring it to High Tide, the arcade upstairs. My friends would never be caught dead in there. And don't let anyone see it." });
@@ -32802,7 +32802,7 @@ const STORE_REPS = {
        lines: ["Excuse me! Oh, no, no, no. Not in here, sweetie. These are hand-finished walnut pieces.",
                "Sorry, little guy -- no robots on the showroom floor. One bump and that's a four-thousand-dollar sofa. Out you go.",
                "Oh! Hi. No. Absolutely not. Not near the linen. Let's get you back outside, shall we?"],
-       btn: ["Sorry!", "Okay, okay...", "Leaving!"] },
+       btn: ["Sorry!", "Oh! My mistake!", "Leaving!"] },
   T: { who: "Tidewater & Co. · Sales", door: 'Tdoor0', home: { a: -160, b: 2250 }, seed: 0x71de, her: false, shirt: 0x23405e, pants: 0x2b2d33,
        lines: ["Good afternoon -- ah. I'm terribly sorry, but we can't have deliveries on the shop floor. The fall collection is dry-clean only.",
                "Oh dear. No, no -- not near the cashmere, please. Let me show you to the door.",
@@ -62212,12 +62212,12 @@ function sdTick(scene, ow){
       return;
     case 'tail':
       if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
-        hospSayCard({ who: "Silverline's gate", btn: "In.", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Ray's spare fob. The gate slides open." }); }
+        hospSayCard({ who: "Silverline's gate", btn: "Thanks, Ray!", ok: sdGate, at: () => ({ x: d.gate.x, y: d.gate.y, z: 0, h: 120 }), say: "Ray's spare fob. The gate slides open." }); }
       return;
     case 'gate': ow.vel = 0; return;
     case 'office':
       if(d && armed(d.office)){ SD.stage = 'officeIn'; ow.vel = 0; cineBars(true);
-        hospSayCard({ who: "Silverline's office", btn: "Take the ledger.", ok: sdLedger, at: () => ({ x: d.door.x, y: d.door.y, z: 0, h: 140 }),
+        hospSayCard({ who: "Silverline's office", btn: "This belongs to the shops!", ok: sdLedger, at: () => ({ x: d.door.x, y: d.door.y, z: 0, h: 140 }),
           say: "Gus's lost-property keys. The third one fits. Their \"insurance\" ledger, and every shop's missing stock." }); }
       return;
     case 'officeIn': ow.vel = 0; return;
@@ -64184,7 +64184,7 @@ function gpTick(scene, ow){
     return;
   }
   if(R.stage === 'fb:meet'){
-    fbMeet(scene, ow, GP.walk, walkPathAt, { who: "The engineering club", btn: "Hitch him up.", say: "No hill, no engines. So robots tow. Once round, first home.",
+    fbMeet(scene, ow, GP.walk, walkPathAt, { who: "The engineering club", btn: "Good luck, everyone!", say: "No hill, no engines. So robots tow. Once round, first home.",
       ok: () => { GP.walk.leave = scn().time.now; gpStart(scn(), true); } });
     return;
   }
@@ -64298,7 +64298,7 @@ function gpSolid(x, y, R){
 }
 FU_DEFS['campus-grand-prix'] = {
   name: 'Campus Grand Prix', icon: 'flag', giverName: "Number 4", destName: "The Grand Prix, University",
-  askLine: "The engineering club has a kart. I said mine's faster.", askBtn: "Is it?",
+  askLine: "The engineering club has a kart. I said mine's faster.", askBtn: "It's so fast!",
   goLine: "With you in front? Yes. See you on campus!", goBtn: "On my way.",
   ready: () => kwDone() && KW.stage === 'idle' && !!KW.kidHere && !KW.kid && !(SD.stage !== 'idle') && !GP.hold,
   start: () => kwKidBay(), dest: () => { const P = gpPlan(); return P && P.bay; },
@@ -64367,7 +64367,7 @@ function pwTick(scene, ow){
   if(R.stage === 'fb:out'){ const S = pwSite(); if(!S || !fbArmed(scene, S.bay)) return;
     R.stage = 'fb:deal'; ow.vel = 0; cineBars(true); fuNavClear(scene); PW.walk = fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); return; }
   if(R.stage === 'fb:deal'){
-    fbMeet(scene, ow, PW.walk, walkPathAt, { who: "The pawnbroker", btn: "Brew & Bolt's name is on it.", say: "Finest espresso machine in town. No questions.",
+    fbMeet(scene, ow, PW.walk, walkPathAt, { who: "The pawnbroker", btn: "That's my friend Gideon's!", say: "Finest espresso machine in town. No questions.",
       ok: () => { const sc = scn(); hospSayCard({ who: "The pawnbroker", btn: "Thanks.", say: "...So it is. Take it. You never saw me.", at: n => { const p = walkPathAt(PW.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
         ok: () => { hospSayCard(null); cineBars(false); PW.walk.leave = scn().time.now; PW.sold = true; sfxThump(0.3); pwHome(scn()); } }); } });
   }
@@ -64443,13 +64443,13 @@ function cyTick(scene, ow){
     return; }
   if(R.stage === 'fb:them'){
     const at = M => n => { const p = walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
-    fbMeet(scene, ow, CY.him, walkPathAt, { who: "Mr. Caldwell", btn: "The Flats says no.", say: "So you're the robot. Keep the Flats. It was one page.",
-      ok: () => hospSayCard({ who: "Mrs. Caldwell", btn: "I read fast.", at: at(CY.her), say: "The rest of the city is the book.",
+    fbMeet(scene, ow, CY.him, walkPathAt, { who: "Mr. Caldwell", btn: "Thank you! We love it here.", say: "So you're the robot. Keep the Flats. It was one page.",
+      ok: () => hospSayCard({ who: "Mrs. Caldwell", btn: "Ooh, I love books!", at: at(CY.her), say: "The rest of the city is the book.",
         ok: () => { const n = scn().time.now; hospSayCard(null); cyBoard(scn(), n); FU.run.stage = 'fb:off'; } }) });
     return; }
   if(R.stage === 'fb:off'){ ow.vel = 0; const v = cyVanAt(now); if(v) ow.yaw = owWrapAngle(ow.yaw + walkinAng(Math.atan2(v.y - ow.py, v.x - ow.px) - ow.yaw)*0.06);   // (he watches them go)
     if(v || R.said) return; R.said = true; CY.gone = true;
-    hospSayCard({ who: "Ray, on the radio", btn: "I'm staying.", say: "They ran? Then the yard's ours. The district won't be.", at: () => ({ x: ow.px, y: ow.py, z: 0, h: 110 }), ok: () => fuFinish(scn()) }); }
+    hospSayCard({ who: "Ray, on the radio", btn: "I can help them too!", say: "They ran? Then the yard's ours. The district won't be.", at: () => ({ x: ow.px, y: ow.py, z: 0, h: 110 }), ok: () => fuFinish(scn()) }); }
 }
 /* a stack of Silverline's crates: two below, one across them; silver boards, a black band */
 function cyDrawCrates(scene, g, C){
@@ -211590,7 +211590,7 @@ const SVR_RUNS = [
     bots: 1, active: 1, strike: 1, gapMs: 6000, waits: true, fail: "Box squashed", failNote: "Hugh will bake another", won: "The Flats Charging 4 is up for lease." },
   { id: 'svl-run2', n: 2, name: 'Two on One', stage: 2, window: 'shops', cents: 2500, from: "Brew & Bolt", by: 'gideon', giver: 'Gideon', giverAt: 'Gideon, in Brew & Bolt', has: 'parts',
     ask: "Bolts for Dune, coffee for the diner. There's two of them out. Take my marbles.", btn: "Got it!", item: 'parts', itemName: "Gideon's parcels",
-    stops: [{ shop: "Dune Home & Garden", say: "Gideon's bolts! Was that a robot in my hedge?", btn: "Could be!" },
+    stops: [{ shop: "Dune Home & Garden", say: "Gideon's bolts! Was that a robot in my hedge?", btn: "I hope your hedge is okay!" },
             { shop: "Surfside Diner", say: "Coffee! You just saved the lunch rush.", btn: "Pour one out!" }],
     steps: ["Gideon, in Brew & Bolt: two parcels", "Dune Home & Garden", "Surfside Diner"],
     gift: 'marbles', giftSay: "Marbles from Gideon. Tap them and whoever's behind you goes down.", lay: [['smoke', 0, 0.55], ['marbles', 1, 0.3], ['smoke', 1, 0.7]],
@@ -211602,10 +211602,10 @@ const SVR_RUNS = [
     gift: 'taser', giftSay: "A taser bumper from Marisol. The next one that rams you gets zapped.", lay: [['smoke', 0, 0.25], ['taser', 0, 0.45], ['marbles', 0, 0.65], ['taser', 0, 0.82]],
     bots: 3, active: 1, strike: 1, gapMs: 5000, trapMs: 11000, fail: "Screen smashed", failNote: "Marisol has another on the bench", won: "You can challenge for The Flats Charging 6." },
   { id: 'svl-run4', n: 4, name: 'Rush Hour', stage: 3, window: 'shops', cents: 4000, bay: svrMallBay, way: svrMallWay, look: svrDeskLook, giver: 'Joss, Maritime Mall pickups', giverAt: 'Joss, outside Maritime Mall',
-    place: 'Maritime Mall', ask: "Three orders, all late, and their whole crew's out. Can you make it?", btn: "Watch me!", item: 'parts', itemName: 'three orders',
+    place: 'Maritime Mall', ask: "Three orders, all late, and their whole crew's out. Can you make it?", btn: "I'll do my best!", item: 'parts', itemName: 'three orders',
     stops: [{ shop: "Lagoon Coffee Roasters", say: "Right on time! Go, go!", btn: "One down!" },
             { shop: "Pelican Pets", say: "The birds were getting loud. Thank you!", btn: "Two down!" },
-            { shop: "Saltwater Brewing", say: "Made it! I had you down as late.", btn: "Never late!" }],
+            { shop: "Saltwater Brewing", say: "Made it! I had you down as late.", btn: "Happy to help!" }],
     steps: ["Joss, outside Maritime Mall: three orders", "Lagoon Coffee Roasters", "Pelican Pets", "Saltwater Brewing, before the clock runs out"],
     gift: 'smoke', giftSay: "A smoke puff from Joss. Save it for when you need it.", lay: [['taser', 1, 0.3], ['marbles', 1, 0.7], ['smoke', 2, 0.3], ['taser', 2, 0.65]],
     bots: 5, active: 2, strike: 1, gapMs: 9000, clockMs: 270000, fail: "Orders squashed", lateHead: "Too late", failNote: "Joss will pack them again", won: "You can challenge for The Flats Charging 7." },
