@@ -65668,7 +65668,7 @@ FU_DEFS['dorm-drill'] = {
     if(R.stage === 'thanks'){ const M = R.taker, p = M && walkPathAt(M, now); if(!M) return; ow.vel = 0;
       if(M.leave == null) meetTick(scene, ow, M);
       if(!M.card && p && p.there){ M.card = true;
-        hospSayCard({ who: "Lieutenant Moss", btn: "Stay safe!", ok: () => { DD_SET.hose = R.hose; DD_SET.lt = { pts: [M.pts[0]], t0: -1e6, faceTh: Math.PI/4 }; fuFinish(scene); }, at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Out in " + Math.round(R.ms/1000) + " seconds. Keep that up and you'll get a helmet." }); } }
+        hospSayCard({ who: "Lieutenant Moss", btn: "Stay safe!", ok: () => { DD_SET.hose = R.hose; DD_SET.lt = { pts: [M.pts[0]], t0: -1e6, faceTh: Math.PI/4 }; fuFinish(scene); }, at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Out in " + Math.round(R.ms/1000) + " seconds. Nice driving, Tipsey!" }); } }
   },
   people: (scene, one, now) => { const S = ddSite(), R = ddRun(); if(!S || !DD_SET.on) return;
     if(!(R && R.taker)) one(R && R.back || DD_SET.lt || { pts: [S.wait], t0: -1e6, faceTh: Math.PI/4 }, ddLtLook());
@@ -66240,7 +66240,7 @@ function cyTick(scene, ow){
     return; }
   if(R.stage === 'fb:off'){ ow.vel = 0; const v = cyVanAt(now); if(v) ow.yaw = owWrapAngle(ow.yaw + walkinAng(Math.atan2(v.y - ow.py, v.x - ow.px) - ow.yaw)*0.06);   // (he watches them go)
     if(v || R.said) return; R.said = true; CY.gone = true;
-    hospSayCard({ who: "Ray, on the radio", btn: "I can help them too!", say: "They ran? Then the yard's ours. The district won't be.", at: () => ({ x: ow.px, y: ow.py, z: 0, h: 110 }), ok: () => fuFinish(scn()) }); }
+    hospSayCard({ who: "Ray, on the radio", btn: "I can help them too!", say: "They ran? Then the yard's ours. There's still the rest of the district.", at: () => ({ x: ow.px, y: ow.py, z: 0, h: 110 }), ok: () => fuFinish(scn()) }); }
 }
 /* a stack of Silverline's crates: two below, one across them; silver boards, a black band */
 function cyDrawCrates(scene, g, C){
@@ -204652,11 +204652,11 @@ const FM_BAYS = { kerb: hospBay(FM_PLAN.KERB.x, FM_PLAN.KERB.y), park: hospBay(F
    its chef; in the run's order */
 const FM_STOPS = [
   { id: 'brew', name: 'Saltwater Brewing', bay: hospBay(16900, 8780), door: { x: 17140, y: 8640 }, out: { x: 17140, y: 8700 }, chef: "Dani, Saltwater Brewing's cook", what: 'the snapper',
-    say: () => "Right on time, Tipsey! That's the snapper for tonight's fish and chips. Pop my locker and I'll grab it.", btn: "Here you go!" },
+    say: () => "Right on time, Tipsey! That's tonight's snapper.", btn: "Here you go!" },
   { id: 'lagoon', name: 'Lagoon Market Hall', bay: hospBay(10830, 27500), door: { x: 10890, y: 27330 }, out: { x: 10890, y: 27430 }, chef: "Amara, the Market Hall's chowder stall", what: 'the mussels',
-    say: () => "Mussels! And still cold. The chowder pot's already on. Thank you, Tipsey, you've saved " + missionMeal() + ".", btn: "Enjoy!" },
+    say: () => "Mussels! And still cold. You've saved " + missionMeal() + ".", btn: "Enjoy!" },
   { id: 'pelican', name: 'The Grand Pelican', bay: hospBay(1650, 24400), door: { x: 1868, y: 24250 }, out: { x: 1868, y: 24330 }, chef: "Chef Marco, the Grand Pelican", what: 'the halibut',
-    say: () => "The halibut, and the ice still holding! Wonderful. Wait, take this back for Nell, would you? A plate of what she just made possible. Tell her it's from Marco.", btn: "I'll take it to her!", plate: true }
+    say: () => "The halibut, and the ice still holding! Wait, take this back for Nell. Tell her it's from Marco.", btn: "I'll take it to her!", plate: true }
 ];
 /* the bay (and beacon) the run shows now (R7), or null */
 /* ==================== SEASON ONE: THE BOATS -- HARBOUR SURVEY, FEEDING TIME, THE BOAT RACE (their own section: their code goes here) ==================== */
@@ -206552,7 +206552,7 @@ function fmTick(scene, ow){
         const q = walkPathAt(R.nell, now);
         if(!R.nell.card && q && q.there){ R.nell.card = true;
           hospSayCard({ who: "Nell, Pelican Fish Market", btn: "Don't worry, I know what to do.", ok: fmAccept, no: { btn: "Not now", ok: fmDecline }, at: fmNellAt,
-            say: "Tipsey! The trawler came in late, and three kitchens need their fish before " + missionMeal() + " service: Saltwater Brewing, the Lagoon Market Hall and the Grand Pelican. My driver's off sick and this ice won't hold. Could you run them over in the market's delivery pod?" }); } }
+            say: "Tipsey! The trawler came in late, three kitchens are waiting on their fish, and my driver's off sick." }); } }
       return;
     case 'bay':
       if(fleetCur()) return;
@@ -206560,7 +206560,7 @@ function fmTick(scene, ow){
       return;
     case 'load':
       if(R.nell) meetPod(R.nell, () => hospSayCard({ who: "Nell, Pelican Fish Market", btn: "Load them up!", ok: fmLoaded, at: fmNellAt,
-        say: "Three orders, one in each locker, packed in ice: the snapper for Saltwater Brewing, the mussels for the Market Hall, the big halibut for the Grand Pelican. The ice won't last in this, so straight there. And easy over the bumps!" }));
+        say: "Snapper, mussels and the big halibut, all on ice. Straight there, it won't last!" }));
       return;
     case 'loading': ow.vel = 0; return;
     case 'run': {
@@ -206589,11 +206589,11 @@ function fmTick(scene, ow){
       return;
     case 'plate':
       if(R.nell) meetPod(R.nell, () => hospSayCard({ who: "Nell, Pelican Fish Market", btn: "He insisted!", ok: fmPlateTaken, at: fmNellAt,
-        say: "All three, and before the ice gave out! And what's this in the locker? A plate from Marco? 'Best catch on the coast. Lunch is on me.' Oh, he shouldn't have. This calls for the bell!" }));
+        say: "All three, and still on ice! And a plate from Marco? Oh, he shouldn't have." }));
       return;
     case 'sorry':
       if(R.nell) meetPod(R.nell, () => hospSayCard({ who: "Nell, Pelican Fish Market", btn: "Next time!", ok: fmSorry, at: fmNellAt,
-        say: R.failed === 'spill' ? "Oh, Tipsey, the order's all over the road! Never mind: fish can be caught again, and nobody's hurt. Leave the pod with me, and we'll try again." : "The ice gave out before we got there. It happens on a hot day. Leave the pod with me, and come back when the next boat's in. We'll try again." }));
+        say: R.failed === 'spill' ? "Oh, Tipsey, the order's all over the road! Never mind, nobody's hurt. We'll try again." : "The ice gave out before we got there. Come back when the next boat's in." }));
       return;
     case 'toBell': {
       ow.vel = 0;
@@ -208982,7 +208982,7 @@ function adShopStep(scene, st){
   const press = st === 'press', shop = press ? AD_PRINT_SHOP : 'Pelican Pets', who = shopStepName(shop);
   shopStepGo(scene, Object.assign({ shop, live: () => ADOPT.stage === st, done: sc => adShopDone(sc, st), nav: adNav, navClear: adNavClear }, press
     ? { has: 'banner', btn: "I'll tell her!", say: "Maeve's banner, still warm off the printer. Give her a hug from me." }
-    : { has: 'treats', btn: "Thanks, " + who + "!", say: "Adoption day treats, on the house. I hope Biscuit finds her people today." }));
+    : { has: 'treats', btn: "Thanks, " + who + "!", say: "Adoption day treats, on the house. Give Biscuit one from me." }));
 }
 function adShopDone(scene, st){
   const R = ADOPT;
@@ -209137,7 +209137,7 @@ function ppTick(scene, ow){
     }
     case 'ask':
       if(R.mgr && R.mgr.leave == null) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Don't worry, I know what to do.", ok: adAccept, no: { btn: "Not now", ok: adDecline }, at: adMgrAt,
-        say: "Tipsey! Five strays you've brought us, and every one of them's found a home or is about to. It's adoption day at Paw Point, right next door, and nothing's ready. The banner's still at Pelican Photo, the treats never came from Pelican Pets, and Biscuit, the shy one nobody ever picks, won't even come out of her kennel. Could you help?" }));
+        say: "Tipsey! It's adoption day, and nothing's ready. The banner's at Pelican Photo, the treats are at Pelican Pets, and Biscuit won't come out of her kennel." }));
       return;
     case 'press': case 'pets': return;                                 // (inside Pelican Photo and Pelican Pets: SHOP_STEP)
     case 'back':
@@ -209185,7 +209185,7 @@ function ppTick(scene, ow){
       if(M && !M.card && R.dog && R.dog.P && walkPathAt(R.dog.P, now).there && pa && pa.there && now - M.t0 > 1800){
         M.card = true;
         hospSayCard({ who: "The Delgado family", btn: "She's all yours.", ok: adAdopted, at: adParentAt,
-          say: "Oh! She came straight to Mia. Every week Mia's asked about the shy golden one at the back, and every week she wouldn't come out. And now look at her. We'd love to take her home, if she'll have us. Biscuit, do you want to come home with us?" });
+          say: "Oh! She came straight to Mia. Biscuit, do you want to come home with us?" });
       }
       return;
     }
@@ -209199,7 +209199,7 @@ function ppTick(scene, ow){
       const M = R.mgrMeet;
       if(M){ meetTick(scene, ow, M); if(!M.card && now - M.t0 > 900){ M.card = true;
         hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Happy adoption day!", ok: adThanks, at: adMgrAt,
-          say: "Look at that banner! And Biscuit going home with Mia, I never thought I'd see it. You did all of it, you and your tall friend. This is for you: the shelter's gold tag, engraved DOG RESCUER. You've more than earned it. Come back any time; the dogs here know your wheels now." }); } }
+          say: "Look at that banner! And Biscuit, going home. This is for you: the shelter's gold tag, DOG RESCUER." }); } }
       return;
     }
     case 'home':
@@ -218637,7 +218637,7 @@ function kwTick(scene, ow){
     }
     case 'ask':
       if(R.kid && R.kid.leave == null) meet(R.kid, () => hospSayCard({ who: "Number 4", btn: "Leave it to me!", ok: kwAccept, no: { btn: "Not now", ok: kwDecline }, at: kwKidAt,
-        say: "Tipsey! I still have the trophy you gave me, it's on my shelf. But look at my kart: the front axle bent clean through in the run-out, and Dad's tried everything. I want to race again next year, and win this time. The Kart Works across the street builds karts... could you ask them?" }));
+        say: "Tipsey! I still have the trophy you gave me. But look at my kart: the front axle's bent clean through, and Dad's tried everything." }));
       return;
     case 'shop': case 'back':
       if(inRoom && armed(kwInBay())){
@@ -218648,8 +218648,8 @@ function kwTick(scene, ow){
       }
       return;
     case 'mech':
-      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "On it!", ok: kwMechOk, at: kwMechAt,
-        say: "Number 4's kart? I watched that run-out. A bent axle is the end of that old tub, but we'll build him a new one: I've a chassis on the stand right there. What I haven't got is a wheel set, Palmline Nursery up the street sells good stout barrow wheels, or paint: he'll want racing red, and Dune Home & Garden mixes it. Bring me both and we'll build it." }));
+      if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "I'll find some!", ok: kwMechOk, at: kwMechAt,
+        say: "Number 4's kart? That old tub's done, but I've a new chassis on the stand. No wheels for it, though, and no red paint." }));
       return;
     case 'paint': return;                                             // (inside Dune Home & Garden: SHOP_STEP)
     case 'wheels': {
@@ -218669,11 +218669,11 @@ function kwTick(scene, ow){
     }
     case 'nursery':
       if(R.nur && R.nur.leave == null) meet(R.nur, () => hospSayCard({ who: "Palmline Nursery", btn: "Got them!", ok: kwGotWheels, at: n => kwPostAt('nur', n),
-        say: "Wheels for the Kart Works? For number 4! Here: four of our barrow wheels, the stout ones with the good bearings, greased this morning. Tell him they're from the nursery, and we'll be cheering at the bales next year." }));
+        say: "Wheels for number 4? Here, our four best, greased this morning." }));
       return;
     case 'mech2':
       if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "Let's build!", ok: kwBuildStart, at: kwMechAt,
-        say: "Wheels and racing red! Right then. Kids, give me a hand with the axle. Tipsey, stand back by the door and watch how a winner gets built." }));
+        say: "Wheels and racing red! Kids, give me a hand with the axle." }));
       return;
     case 'build':
       ow.vel = 0;
@@ -218681,7 +218681,7 @@ function kwTick(scene, ow){
       return;
     case 'built':
       if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "To the ramp!", ok: kwBuilt, at: kwMechAt,
-        say: "There she is: racing red, a white stripe, number 4 on her side. We'll roll her over to the derby's course for him. Go and find number 4 at the top of the ramp, and ride down beside him on her first run." }));
+        say: "There she is: racing red, number 4 on her side. We'll roll her over to the ramp for him." }));
       return;
     case 'ramp':
       if(R.kartAt === 'top' && R.kidIn && armed(kwTopBay())){
@@ -218692,7 +218692,7 @@ function kwTick(scene, ow){
       return;
     case 'ready':
       if(R.kid) meet(R.kid, () => hospSayCard({ who: "Number 4", btn: "Let's go!", ok: kwGo, at: kwKidAt,
-        say: "Tipsey! Look at her! Red like a winner. Will you ride down beside me on her first run? The derby's best time was " + kwSecs(kwBest()) + " seconds. Watch this!" }));
+        say: "Tipsey! Look at her! Will you ride down beside me? The best time's " + kwSecs(kwBest()) + " seconds." }));
       return;
     case 'count': {
       ow.vel = 0;
@@ -218726,7 +218726,7 @@ function kwTick(scene, ow){
     }
     case 'thanks':
       if(R.kid && R.kid.leave == null) meet(R.kid, () => hospSayCard({ who: "Number 4", btn: "Thanks, champ!", ok: kwFinish, at: kwKidAt,
-        say: "Did you SEE that?! " + (R.run ? kwSecs(R.run.fin) : '') + " seconds, faster than the winner! Next year that cup's mine. Here, my race bib, number 4: it's yours. And the Kart Works said to tell you: you're pit crew now. They've painted you a racing stripe!" }));
+        say: "Did you SEE that?! " + (R.run ? kwSecs(R.run.fin) : '') + " seconds, faster than the winner! Here, my race bib. It's yours." }));
       return;
   }
 }
@@ -219105,7 +219105,7 @@ function rlTick(scene, ow){
     }
     case 'ask':
       if(RL.kid && RL.kid.leave == null) meet(RL.kid, () => hospSayCard({ who: RL_RUN.kidName, btn: "I'll take it!", ok: rlAccept, no: { btn: "Not now", ok: rlDecline }, at: rlKidAt,
-        say: "Um. Hi. My best friend Maya moves away tomorrow. KTDE does requests, and I want them to play our song for her, \"" + RL_RUN.song + "\", but I can't call. I just can't. And the DJ only plays records, and he hasn't got it. Low Tide Music might. Could you... and could you take her this note while it plays?" }));
+        say: "Um. Hi. My best friend Maya moves away tomorrow. I want KTDE to play our song for her, but the DJ hasn't got the record. And I wrote her a note." }));
       return;
     case 'music': return;                                             // (inside Low Tide Music: SHOP_STEP)
     case 'station':
@@ -219118,7 +219118,7 @@ function rlTick(scene, ow){
       return;
     case 'recep':
       if(RL.recep) meet(RL.recep, () => hospSayCard({ who: "Tina, KTDE's receptionist", btn: "Going through!", ok: rlBuzzed, at: rlRecepAt,
-        say: "A request in person? With the record? Oh, he'll love that. Go on through, I'll buzz you in: the studio's round the back of the glass. Quietly, he's on the air." }));
+        say: "A request, with the record? Oh, he'll love that. Go on through. Quietly, he's on the air." }));
       return;
     case 'studio':
       if(inRoom && armed(rlStudioBay())){
@@ -219130,7 +219130,7 @@ function rlTick(scene, ow){
       return;
     case 'dj':
       if(RL.dj) meet(RL.dj, () => hospSayCard({ who: "Roxy, KTDE's DJ", btn: "Play it!", ok: rlOnAir, at: rlDjAt,
-        say: "Well look at this: \"" + RL_RUN.song + "\" on a '59 seven-inch. A request from Ollie, for Maya, who moves away tomorrow? Kid, that's what this show is for. It goes on right after this one. Better get his note over to her before it ends." }));
+        say: "Well look at this: \"" + RL_RUN.song + "\" from Ollie, for Maya? Kid, that's what this show is for. It goes on right after this one." }));
       return;
     case 'song': {
       if(rlLeft(now) <= 0){ rlMissed(scene); return; }
@@ -219144,7 +219144,7 @@ function rlTick(scene, ow){
     }
     case 'maya':
       if(RL.maya && RL.maya.leave == null) meet(RL.maya, () => hospSayCard({ who: RL_RUN.friend, btn: "I'll take it to him", ok: rlMayaDone, at: rlMayaAt,
-        say: "It's on, right now, on the porch radio! \"This one goes out to Maya, from Ollie.\" He never said anything! Is that from him? ...Oh. I wrote him one too, I was too shy to give it. Here: give him this. Tell him I'll write. Every week." }));
+        say: "It's on, on the porch radio! Is that from him? ...Oh. I wrote him one too. Tell him I'll write. Every week." }));
       return;
     case 'back':
       if(K && armed(K.bay) && !RL_KO.ollie.knock){
@@ -219156,7 +219156,7 @@ function rlTick(scene, ow){
       return;
     case 'thanks':
       if(RL.kid && RL.kid.leave == null) meet(RL.kid, () => hospSayCard({ who: RL_RUN.kidName, btn: "Anytime, Ollie", ok: rlFinish, at: rlKidAt,
-        say: "I heard it! On the radio in Tidewater & Co., the whole shop heard it. She wrote back? \"Every week.\" ...Okay. Okay, that's good. The station said to give you this, their sticker. Thanks, Tipsey." }));
+        say: "I heard it! And she wrote back? \"Every week.\" ...Okay. That's good. Here, a sticker from the station. Thanks, Tipsey." }));
       return;
   }
 }
