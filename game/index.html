@@ -36353,13 +36353,26 @@ function walkinLockedToast(scene, pk, door){
 }
 /* HELD AT A LOCKED DOOR (the street's movement, his world point): its doorway, out to where he would be taken in */
 let _walkinPks = null;
-function walkinDoorBlock(x, y, r){
-  const sc = typeof scn === 'function' ? scn() : null;
-  if(!sc || sc._inside) return null;
+/* WHERE THE STREET DOORS STAND, found once and kept a quarter second (2026-12-26): the gift survey and owStep ask at thousands of points,
+   and each asked every walk-in's doors for their world place again (landmarkLabWorld: some 235 doors a point) -- most of the survey's time */
+let _wkDoorSpots = null;
+function walkinDoorSpots(sc){
+  const now = performance.now(), g = sc.route && sc.route.grid, S = _wkDoorSpots;
+  if(S && S.g === g && now - S.t < 250) return S.list;
+  const list = [];
   for(const pk of _walkinPks || (_walkinPks = POCKETS.filter(q => q.walkin))) for(const dr of pk.doors){
     if(dr !== pk.doors[0] && !dr.apart) continue;                                // (the front door, and a house apart's mapped doors: HOUSE APART)
     const d = dr && dr.world ? dr.world() : null;
-    if(!d || Math.abs(x - d.x) > 400 || Math.abs(y - d.y) > 400 || !walkinLocked(sc, pk)) continue;
+    if(d) list.push({ pk, dr, d });
+  }
+  _wkDoorSpots = { g, t: now, list };
+  return list;
+}
+function walkinDoorBlock(x, y, r){
+  const sc = typeof scn === 'function' ? scn() : null;
+  if(!sc || sc._inside) return null;
+  for(const { pk, dr, d } of walkinDoorSpots(sc)){
+    if(Math.abs(x - d.x) > 400 || Math.abs(y - d.y) > 400 || !walkinLocked(sc, pk)) continue;
     /* (a house garage's big door, locked, is shut: held outside it, his body short of its face -- not in under its head, where its doorway's
        walkable cut let him stand (Sir, 2026-12-23, the Wijayas' east bay: "If tipsy is inside it should change to the interior view") -- queueGarageDoor) */
     const big = dr === pk.doors[0] && pk.houseOf && LIB.get(pk.from) && LIB.get(pk.from)._apartBig;
