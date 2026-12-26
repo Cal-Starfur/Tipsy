@@ -217705,6 +217705,92 @@ function spTick(scene, ow){
       return;
   }
 }
+/* THE TOWN'S WILD ANIMALS (Sir, 2026-12-25: "We should add these animals to the game in other places" -- "Yes"): the night feeds' animals
+   (WILD_BREEDS, by the dog drawer) out in the town where they would really be, at their own hours: raccoons and possums round the houses' yards
+   at night, coyotes on the town's edge and the high shelves at night, deer on the foothill benches and Sierra Vista's grounds from dusk to dawn
+   (a buck among them). Each has a patch of its own -- points found once on walkable ground (rescueWalkable, off the road) round its home --
+   and wanders it: walks to a point, stops, looks about, on to the next. Tipsey coming close puts it to flight, away from him round what's
+   solid, and it wanders back once he's gone; it steps aside from a car going by. It comes and goes only off screen. Not in a room, nor in a
+   camera's feed (Night Watch draws its own) */
+const WILD_TOWN = {
+  v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
+  run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360 }, calm: 750, near: 3200, car: 46, pts: 9
+};
+let _wildTown = null;
+function wildTownHourIn(kind){
+  const L = nightLevel(); if(kind !== 'deer' && kind !== 'buck') return L >= 0.5;
+  if(L > 0) return true;   // (deer: the night, and two hours either side of it)
+  const d = new Date(), h = NIGHT_CLOCK.time != null ? +NIGHT_CLOCK.time : d.getHours() + d.getMinutes()/60;
+  const off = c => { let x = h - c; x -= 24*Math.round(x/24); return Math.abs(x); };
+  return off(NIGHT_CLOCK.from) < 2 || off(NIGHT_CLOCK.to) < 2;
+}
+function wildTownPlan(scene){
+  if(_wildTown) return _wildTown;
+  const W = scene.ow && scene.ow.world; if(!W || !W.grid) return null;
+  const out = []; let seed = 0x51d7;
+  const rnd = () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 >>> 0; return (seed >>> 8)/16777216; };
+  const ok = (x, y) => rescueWalkable(scene, x, y) && W.surfaceAt(x, y) !== 'road';
+  const patch = (kind, cx, cy, R) => { const P = [];
+    for(let n = 0; n < 80 && P.length < WILD_TOWN.pts; n++){ const a = rnd()*Math.PI*2, r = R*Math.sqrt(rnd()), x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
+      if(ok(x, y) && !P.some(q => Math.hypot(q.x - x, q.y - y) < R*0.25)) P.push({ x, y }); }
+    if(P.length >= 3) out.push({ kind, home: { x: cx, y: cy }, pts: P, x: P[0].x, y: P[0].y, th: rnd()*Math.PI*2, at: 0, wait: rnd()*3000, flee: false, mv: false, ph: 0, on: false }); };
+  /* deer on the benches (a buck with each pair) and coyotes on the top shelf and the toe strip */
+  if(WORLDGEN_COAST && typeof FH_TRAIL !== 'undefined' && typeof fhShelfY === 'function'){
+    for(const [, k, x0, x1] of FH_TRAIL.SHELVES){
+      if(k >= 3) for(const f of [0.3, 0.7]){ const x = x0 + (x1 - x0)*f, y = fhShelfY(k, x); patch('deer', x, y, 420); patch(f < 0.5 ? 'buck' : 'deer', x + 160, y, 420); }
+      if(k === 2 || k === 4) patch('coyote', x0 + (x1 - x0)*0.85, fhShelfY(k, x0 + (x1 - x0)*0.85), 500);
+      if(k === 5) patch('coyote', x0 + (x1 - x0)*0.5, fhShelfY(k, x0 + (x1 - x0)*0.5), 600); }
+    for(const f of [0.25, 0.75]){ const [, , x0, x1] = FH_TRAIL.SHELVES[0], x = x0 + (x1 - x0)*f; patch('coyote', x, fhShelfY(0, x), 500); }
+  }
+  /* deer in Sierra Vista's grounds */
+  if(WORLDGEN_COAST && typeof sierraGeo === 'function'){ const S = sierraGeo();
+    for(const f of [0.2, 0.55, 0.85]){ const x = S.xw + (S.xe - S.xw)*f; patch(f > 0.5 ? 'buck' : 'deer', x, S.wallY - 900, 700); patch('deer', x + 200, S.wallY - 1000, 700); } }
+  /* raccoons and possums round a share of the houses: their yards behind, the side and the street before */
+  for(let i = 0; i < HOUSE_WALKINS.length; i += 7){ const h = HOUSE_WALKINS[i], L = landmarkLabWorld(h.name), ent = LIB.get(h.name); if(!L || !ent) continue;
+    const c = L(220, -300); if(!c || !isFinite(c.x)) continue;   // (round the house: its yard behind, as HOUSE_YARD's pieces are, its sides, the walk before it)
+    patch((i/7) % 2 ? 'possum' : 'raccoon', c.x, c.y, 600); }
+  return (_wildTown = out);
+}
+function wildTownStep(scene, A, dt, t){
+  const ow = scene.ow, bx = ow.px, by = ow.py, dB = Math.hypot(A.x - bx, A.y - by), C = WILD_TOWN;
+  const ok = (x, y) => rescueWalkable(scene, x, y);
+  if(dB < C.shy[A.kind]) A.flee = true; else if(A.flee && dB > C.calm){ A.flee = false; A.tgt = null; A.wait = 800; }
+  let vx = 0, vy = 0, sp = C.v[A.kind];
+  if(A.flee){ vx = (A.x - bx)/(dB || 1); vy = (A.y - by)/(dB || 1); sp *= C.run; }
+  else { if(A.wait > 0){ A.wait -= dt; A.mv = false; return; }
+    if(!A.tgt){ A.tgt = A.pts[(Math.random()*A.pts.length) | 0]; }
+    const dx = A.tgt.x - A.x, dy = A.tgt.y - A.y, d = Math.hypot(dx, dy);
+    if(d < 12){ A.tgt = null; A.wait = 1500 + Math.random()*4500; A.mv = false; return; }
+    vx = dx/d; vy = dy/d; }
+  /* a car going by: away from its line */
+  if(scene.trafficNearPoint && typeof trafficWorldAt === 'function') for(const tr of scene.trafficNearPoint(t, A.x, A.y, 400) || []){
+    if(tr.knock) continue; const a = trafficWorldAt(tr, t); if(!a || a.hidden || Math.abs(a.wp.x - A.x) + Math.abs(a.wp.y - A.y) > CARC.len + 160) continue;
+    const ap = carAxisPoint(a.wp, a.fc, A.x, A.y, tr.len), ex = A.x - ap.x, ey = A.y - ap.y, e = Math.hypot(ex, ey) || 1;
+    if(e < CARC.wid/2 + C.car + 30){ vx = ex/e; vy = ey/e; sp = Math.max(sp, C.v[A.kind]*2); } }
+  /* round what's solid: the way it wants, or turned a little each side, or it gives up that point */
+  const step = sp*Math.min(dt, 80), base = Math.atan2(vy, vx);
+  for(const da of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]){ const a = base + da, nx = A.x + Math.cos(a)*step, ny = A.y + Math.sin(a)*step;
+    if(ok(nx, ny)){ A.x = nx; A.y = ny; A.th = a; A.mv = true; A.ph += step; return; } }
+  A.mv = false; A.tgt = null; A.wait = 600;
+}
+function wildTownQueue(scene, t, queuePerson, layerFor){
+  if(scene._inside || scene._photoOn || !scene.ow) return;
+  const P = wildTownPlan(scene); if(!P) return;
+  const now = scene.time.now, dt = Math.max(0, Math.min(100, now - (scene._wildT || now))); scene._wildT = now;
+  const bx = scene.ow.px, by = scene.ow.py;
+  for(const A of P){
+    if(Math.abs(A.x - bx) + Math.abs(A.y - by) > WILD_TOWN.near){ A.on = false; continue; }
+    const z = fxGZ(A.x, A.y), seen = scene.visProp("people", A.x, A.y, z);
+    if(!seen){ A.on = wildTownHourIn(A.kind); if(!A.on){ A.flee = false; A.x = A.pts[0].x; A.y = A.pts[0].y; } }   // (it comes and goes off screen only)
+    if(!A.on) continue;
+    wildTownStep(scene, A, dt, now);
+    if(!seen) continue;
+    const LC = WILD_TOWN.looks || (WILD_TOWN.looks = {}), look = LC[A.kind] || (LC[A.kind] = wildLookOf(A.kind)); if(!look) continue;   // (true to size: the feeds' are scaled up to read on a camera)
+    const x = A.x, y = A.y, th = A.th, legK = Math.sqrt(Math.max(1, look.B.leg || 1)), ph = now*(A.flee ? 0.03 : 0.012)/legK;
+    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || now, walkPhase: A.mv ? ph : 0, walkAmt: A.mv ? 1 : 0,
+      sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: A.flee ? 1 : 0 }));
+  }
+}
 /* KICKSTAND SCOOTER CO.' SECURITY DOG (Sir, 2026-11-20: "let's get the dog bot outside of the building doing a patrol along the building, along
    these walls"): the patrol bot's dog build in Kickstand's colours, walking the hall's south wall and up its east wall as far as short of the
    roller door, and back -- drawn as a room's crew member is (drawRoomBot: its skin and build put on for the draw) */
@@ -235356,6 +235442,7 @@ class WorldScene extends Phaser.Scene {
     msQueue(this, t, queuePerson, keyQueue, layerFor);   // MINDING THE SHOP: Gideon on the street, Tipsey parked while the humanoid has his shop
     ppQueue(this, t, queuePerson, keyQueue, layerFor);   // PAW POINT's people and dogs, ADOPTION DAY's, and Tipsey parked while the humanoid walks Biscuit
     cwDogQueue(this, t, queuePerson);                    // KICKSTAND SCOOTER CO.' security dog round the hall's south and east walls
+    wildTownQueue(this, t, queuePerson, layerFor);       // THE TOWN'S WILD ANIMALS: raccoons, possums, coyotes, deer, at their hours (WILD_TOWN)
     if(WORLDGEN_COAST) nwQueue(this, t, queuePerson, keyQueue, layerFor);   // VISTA RIDGE SECURITY POST's patrol robots, NIGHT WATCH's people, its torch, Tipsey parked
     motelQueue(this, t, queuePerson, layerFor);        // SUN DECK MOTOR LODGE's court and van; THE GETAWAY's people and charter
     rlQueue(this, t, queuePerson, layerFor);           // REQUEST LINE: Ollie, Maya; the station's receptionist and DJ while the story has them
