@@ -225688,12 +225688,15 @@ class WorldScene extends Phaser.Scene {
       /* pitchPivot is 0 for every normal pitch, reproducing the original
          origin rotation exactly. The face plant sets it to the body's
          front face so he goes over his NOSE and lands on it. */
-      const PX = this.pitchPivot || 0;
+      const PX = this.pitchPivot || 0, PZ = this.tumbleZ || 0;   // (tumbleZ: OVER THE EDGE turns him end over end about his middle, owCliffTick)
       const c = Math.cos(this.pitch), s = Math.sin(this.pitch);
-      const x0 = x - PX;
-      const x2 = x0*c - z*s; z = x0*s + z*c; x = PX + x2;
+      const x0 = x - PX, z0 = z - PZ;
+      const x2 = x0*c - z0*s; z = PZ + x0*s + z0*c; x = PX + x2;
     }
-    if(this.roll !== 0){
+    if(this.roll !== 0 && this.tumbleZ){   // (rolled over and over about his middle off the edge: owCliffTick)
+      const PZ = this.tumbleZ, c = Math.cos(this.roll), s = Math.sin(this.roll), z0 = z - PZ;
+      const y2 = y*c - z0*s; z = PZ + y*s + z0*c; y = y2;
+    } else if(this.roll !== 0){
       const PIV = this.roll >= 0 ? 22 : -22;               // pivot on the grounded edge
       const y0 = y + PIV, c = Math.cos(this.roll), s = Math.sin(this.roll);
       y = -PIV + y0*c - z*s; z = y0*s + z*c;
@@ -261507,6 +261510,8 @@ class WorldScene extends Phaser.Scene {
     } else {
       this.roll = Phaser.Math.Clamp(this.tilt, -1, 1) * 0.5 + this.cornerLean + (this.slabRoll || 0) + (this.crossJitter || 0)
                 + (this.ow && this.ow.on ? (this.ow.padJitter || 0) : 0);   // the dome rumble, free roam
+      { const C = this.ow && this.ow.on && this.ow.cliff;   // OVER THE EDGE: the tumble owns his pose (owCliffTick)
+        if(C){ this.roll = C.roll || 0; this.pitch = C.pitch || 0; this.pitchPivot = 0; this.tumbleZ = CLIFF_HIT.pivZ; } else this.tumbleZ = 0; }
     }
     this.simItems(dt);
 
@@ -261617,6 +261622,7 @@ class WorldScene extends Phaser.Scene {
         this.pitch += (S.p || 0)*susEx(this); }
       else this._sus = null;
     }
+    if(this.ow && this.ow.on && this.ow.cliff){ this.pitch = this.ow.cliff.pitch || 0; this.pitchPivot = 0; }   // (OVER THE EDGE: end over end, owCliffTick -- over the hills' own nod)
 
     /* camera reframe: at f=3 the worker/customer's walk-out direction
        pushes them far enough sideways on screen that tracking only the
@@ -286840,13 +286846,16 @@ function owCliffCheck(scene, ow, sx, sy){
     for(let k = n; k >= 0; k--) if(y > mirLip(k, x) - 10 && y <= mirEdge(k, x)){ yF = mirEdge(k, x) + 60; break; }
   }
   if(yF === null) return false;
-  ow.cliff = { t: 0, x0: ow.px, y0: ow.py, x1: ow.px + hx*80, y1: Math.max(yF, ow.py + 80), zs: sierraZ(ow.px, ow.py), yaw0: ow.yaw, spin: (Math.cos(ow.yaw) >= 0 ? 1 : -1)*(2.5 + Math.abs(ow.vel)*6) };
+  /* which way he goes over: the slope falls to +y; ahead of or behind him (his nose's axis) he goes end over end, to a side he rolls */
+  const fa = Math.sin(ow.yaw), sa = Math.cos(ow.yaw), nose = Math.abs(fa) > Math.abs(sa);
+  ow.cliff = { t: 0, x0: ow.px, y0: ow.py, x1: ow.px + hx*80, y1: Math.max(yF, ow.py + 80), zs: sierraZ(ow.px, ow.py), nose,
+               sgn: nose ? Math.sign(fa) || 1 : -(Math.sign(sa) || 1), total: CLIFF_HIT.turns*2*Math.PI };
   PLATEAU_EDGE.on = true; PLATEAU_EDGE.box = [Math.min(ow.px, ow.cliff.x1) - 200, Math.max(ow.px, ow.cliff.x1) + 200, ow.py - 200, ow.cliff.y1 + 200];
   ow.vel = 0; scene.throttle = 0; scene.speed = 0;
   if(typeof sfxThump === "function") sfxThump(0.3);
   return true;
 }
-const CLIFF_HIT = { hits: 4, up: 46, decay: 0.62, slam: 0.85, dust: 14, bits: 8, sparks: 10, shakeMs: 220, shake: 0.012 };
+const CLIFF_HIT = { turns: 1.25, pivZ: 34, topZ: 27, halfW: 22, halfL: 30, dust: 8, bits: 8, sparks: 10, shakeMs: 220, shake: 0.012 };
 function cliffHit(scene, ow, k){
   const H = CLIFF_HIT, R = Math.random;
   if(typeof sfxThump === "function") sfxThump(0.35 + 0.4*k);
@@ -286868,22 +286877,22 @@ function owCliffTick(scene, ow, dt){
   const C = ow.cliff; C.t += dt;
   const H = CLIFF_HIT, u = Math.min(1, C.t/PLATEAU.fallMs), e = u*u;     // (gathering pace down the slope)
   ow.px = C.x0 + (C.x1 - C.x0)*e; ow.py = C.y0 + (C.y1 - C.y0)*e;
-  ow.yaw = owWrapAngle(C.yaw0 + C.spin*u);
-  /* HE TAKES A BEATING (Sir, 2026-12-26: "the fall is too gentle, it needs to look like Tipsey is taking some damage"): H.hits hard
-     bounces, each lower, each landing a slam -- thrown on to a side (the sides take turns), his nose knocked up, the camera jolted, dust
-     and broken bits and sparks off him */
-  const ph = u*H.hits, hit = Math.floor(ph), f = ph - hit, side = hit % 2 ? -1 : 1;
-  ow.jumpZ = Math.sin(f*Math.PI)*H.up*Math.pow(H.decay, hit) + Math.max(0, (C.zs - sierraZ(ow.px, ow.py))*(1 - Math.min(1, u*3)));   // (off a trail's fill, eased down off its bed's height, never dropped through it)
-  scene.tilt = side*H.slam*Math.sin(f*Math.PI)*(C.spin > 0 ? 1 : -1);
-  scene.pitch = -0.6*Math.sin(f*Math.PI*2)*Math.pow(H.decay, hit);
-  if(hit > (C.hit ?? -1) && hit < H.hits){ C.hit = hit; if(hit > 0) cliffHit(scene, ow, 1 - hit/H.hits); }
+  /* HE ROLLS (Sir, 2026-12-26: "depending on how he goes down he should be rolling over, either his side roll or nose roll"): over and
+     over the way the slope falls under him -- end over end when it falls ahead of or behind him, over a side when it falls to his side --
+     about his middle (tumbleZ), lifted so no corner goes into the ground, a slam and a burst of dust and bits every time a face comes
+     down (the hits of HE TAKES A BEATING); he comes to rest on that side, or on his nose or tail */
+  const th = C.total*e, q = Math.floor(th/(Math.PI/2) + 0.15);
+  if(C.nose){ C.pitch = -C.sgn*th; C.roll = 0; } else { C.roll = C.sgn*th; C.pitch = 0; }
+  { const c = Math.cos(th), sn = Math.abs(Math.sin(th)), half = C.nose ? H.halfL : H.halfW;
+    ow.jumpZ = half*sn + (c > 0 ? H.pivZ*c : -H.topZ*c) - H.pivZ + Math.max(0, (C.zs - sierraZ(ow.px, ow.py))*(1 - Math.min(1, u*4))); }   // (his lowest corner on the ground; off a trail's fill, eased down off its bed's height)
+  if(q > (C.hit || 0)){ C.hit = q; cliffHit(scene, ow, Math.max(0.3, 1 - u*0.6)); }
   ow.vel = 0;
   if(u < 1) return;
-  ow.cliff = null; ow.jumpZ = 0; scene.pitch = 0; scene.tilt = 0;
-  cliffHit(scene, ow, 1);
+  ow.cliff = null; ow.jumpZ = 0; scene.pitch = 0; scene.tilt = 0; scene.tumbleZ = 0;
   ow.cliffSmoke = { next: 0 };   // (smoke off him while he lies there: owCliffSmoke)
   scene.tipCause = 'cliff'; scene.spilled = true;
-  owTip(scene, C.spin > 0 ? 1 : -1);   // (PLATEAU_EDGE.on holds his height on the slope till the crew have him: owRescue clears it)
+  owTip(scene, C.nose ? 1 : C.sgn, C.nose ? { a: C.sgn } : { b: C.sgn });   // (PLATEAU_EDGE.on holds his height on the slope till the crew have him: owRescue clears it)
+  scene.tipT = 1; scene.tipStartRoll = C.nose ? 0 : C.sgn*Math.PI/2;      // (he is already down: no fall again from upright)
 }
 function fhTrailSurface(x, y){
   if(!WORLDGEN_COAST) return null;
