@@ -288380,6 +288380,7 @@ function northHillPolys(o){
      whole hill as it is through the town: on each shelf its west wall (the face the eye sees), its water, its foot of white water
      at the far end (the fall above, coming down into it); down each riser the cut's west wall and the fall. Only what the eye sees
      of the water: the east bank hides it but for a strip by the west wall (the town's B7), so nothing is laid over the bank. */
+  const _mouth = [];                          // (Mirador Creek's mouth and fall: laid after the creek's own paint, creekPolys, so its end is under them)
   const riverK = k => {
     if(!WORLDGEN_COAST || o.xe < rvX - 2*B || o.xw > rvX + 2*B) return;
     const DG = palmaDamGeo(), HD = RIVER.depth, xa = rvX - rvW, xb = rvX + rvW;
@@ -288403,23 +288404,29 @@ function northHillPolys(o){
        the shelf, to its foot at the water) -- the sheet lying on the bank, white, in strips; foam on the river where it comes in. Laid
        after the bank and the water (drawn in the creek's paint, the bank covered all but a sliver of it) */
     if(WORLDGEN_COAST){ const ep = miradorCreek().pts, e = ep[ep.length - 1];
-      if(e.y >= yFar && e.y <= yLip){ const zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, E = hillBankE(e.y);
+      if(e.y >= yFar && e.y <= yLip){ const P = (pts, c) => _mouth.push({ p: pts, c }), zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, E = hillBankE(e.y);
         const at = (t, v) => { const zb = zw + (z1 - zw)*t; return [xb + E*t, e.y + v, Math.min(zb, zt) + 1.5]; };   // (t 1 at the bank's top, 0 at the water; on the bank's face, below the creek's level)
         const sheet = (t0, t1, w0, w1, col) => P([at(t0, -w0), at(t0, w0), at(t1, w1), at(t1, -w1)], col);
         /* (Sir, 2026-12-26: "just the waterway needs to make it to the falls now") the creek's last stretch laid again over its cut's
            end, at its water's level right up to the brink: the water, the far bank's slope above it, the near bank's lip and pale edge */
-        { const e2 = ep[ep.length - 4], f = -1, BK = HILL_STREAM.bank, h2 = e2.w/2, X1 = xb + E, zg = z1 + 1.5;
-          P([[e2.x, e2.y + f*(h2 + BK), zg], [X1, e.y + f*(h + BK), zg], [X1, e.y + f*h, zt], [e2.x, e2.y + f*h2, zt]], HILL_STREAM.slope);
-          P([[e2.x, e2.y - h2, zt], [X1, e.y - h, zt], [X1, e.y + h, zt], [e2.x, e2.y + h2, zt]], 0x6aa6c4);
-          P([[e2.x, e2.y - h2*0.25, zt + 0.3], [X1, e.y - h*0.25, zt + 0.3], [X1, e.y + h*0.15, zt + 0.3], [e2.x, e2.y + h2*0.15, zt + 0.3]], 0x84bad2);
-          P([[e2.x, e2.y - f*h2, zg], [X1, e.y - f*h, zg], [X1, e.y - f*(h + 45), zg], [e2.x, e2.y - f*(h2 + 45), zg]], 0x6d6650);
-          P([[e2.x, e2.y - f*h2, zg + 0.2], [X1, e.y - f*h, zg + 0.2], [X1, e.y - f*(h + 7), zg + 0.2], [e2.x, e2.y - f*(h2 + 7), zg + 0.2]], HILL_STREAM.rim); }
+        { const BK = HILL_STREAM.bank, zg = z1 + 1.5, pt = (p, d, z) => [p.x + p.nx*d, p.y + p.ny*d, z];
+          for(let m = ep.length - 4; m < ep.length - 1; m++){ const a = ep[m], b = ep[m + 1], ha = a.w/2, hb = b.w/2, f = (a.nx + a.ny) < 0 ? 1 : -1;   // (as creekPolys lays each stretch)
+            P([pt(a, f*(ha + BK), zg), pt(b, f*(hb + BK), zg), pt(b, f*hb, zt), pt(a, f*ha, zt)], HILL_STREAM.slope);
+            P([pt(a, -ha, zt), pt(b, -hb, zt), pt(b, hb, zt), pt(a, ha, zt)], 0x6aa6c4);
+            P([pt(a, -ha*0.25, zt + 0.3), pt(b, -hb*0.25, zt + 0.3), pt(b, hb*0.15, zt + 0.3), pt(a, ha*0.15, zt + 0.3)], 0x84bad2);
+            P([pt(a, f*ha, zt + 0.3), pt(b, f*hb, zt + 0.3), pt(b, f*(hb - 14), zt + 0.3), pt(a, f*(ha - 14), zt + 0.3)], HILL_STREAM.foot);
+            P([pt(a, -f*ha, zg), pt(b, -f*hb, zg), pt(b, -f*(hb + 45), zg), pt(a, -f*(ha + 45), zg)], 0x6d6650);
+            P([pt(a, -f*ha, zg + 0.2), pt(b, -f*hb, zg + 0.2), pt(b, -f*(hb + 7), zg + 0.2), pt(a, -f*(ha + 7), zg + 0.2)], HILL_STREAM.rim); } }
+        /* (Sir, 2026-12-26: "make the areas I pointed out water") the lip: the water spreads over the whole notch at the brink -- out
+           over the far bank's slope and the near lip's width -- and narrows into the sheet as it goes over */
+        { const BK = HILL_STREAM.bank, X1 = xb + E, a = at(0.8, 0);
+          P([[X1, e.y - h, zt], [X1, e.y + h, zt], [a[0], e.y + h*1.04, a[2]], [a[0], e.y - h*1.04, a[2]]], 0x84bad2); void BK; }
         sheet(1, 0.88, h, h*1.02, 0x84bad2);                                             // (going over: still the creek's water)
         sheet(0.88, 0, h*1.02, h*1.25, 0xa9d3e4);                                        // the fall down the bank
         const rr = mulberry32(0xc5ee7a);
         for(let i = 0; i < 5; i++){ const s0 = -0.85 + i*0.36 + rr()*0.06, s1 = Math.min(0.95, s0 + 0.12 + rr()*0.1), t0 = 0.86 - rr()*0.15, t1 = rr()*0.2;   // its white water in strips
           P([at(t0, h*s0), at(t0, h*s1), at(t1, h*1.2*s1), at(t1, h*1.2*s0)], i % 2 ? 0xe8f4f8 : 0xd2eaf2); }
-        for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2, b = (i + 1)/10*Math.PI*2, cx = xb - 30, rx = h*0.55, ry = h*1.3, z = zw + 1;   // the foam where it comes in
+        for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2, b = (i + 1)/10*Math.PI*2, cx = xb - 20, rx = h*0.4, ry = h*1.0, z = zw + 1;   // the foam where it comes in
           P([[cx, e.y, z], [cx + Math.cos(a)*rx, e.y + Math.sin(a)*ry, z], [cx + Math.cos(b)*rx, e.y + Math.sin(b)*ry, z]], 0xf2f9fb); } } }
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
     const _cm = WORLDGEN_COAST ? miradorCreek().pts[miradorCreek().pts.length - 1] : null;
@@ -288508,6 +288515,7 @@ function northHillPolys(o){
   }
   riverK(0);                                   // (the river's run on the lowest shelf and its last fall, onto the bench)
   if(WORLDGEN_COAST) for(const q of creekPolys(o.xw, o.xe)) out.push(q);   // MIRADOR CREEK, over the shelves it runs across
+  for(const q of _mouth) out.push(q);                                      // (its mouth and fall over the end of it)
   return out;
 }
 
