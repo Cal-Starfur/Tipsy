@@ -215,7 +215,7 @@ graph LR
   svl-run5 --> svl-sterling
   so-finale --> svl-sterling
   svl-run5 --> so-timed
-  hb-chief --> hb1
+  ul-s1-rest --> hb1
   so-story-order --> so-all-open
   hs-core --> hs-pier-fry
   hs-core --> hs-prize-counter
@@ -483,8 +483,6 @@ graph LR
 - [?] `m3` KTDE: DJ side missions over the air; station van drives off [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17776,27858&view=2) [docs/state/HANDOFF.md]
 - [?] `m4` Letters on the Hill: face wash under roof edges; ranger inside her kiosk [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=29330,-800&view=2) [docs/state/HANDOFF.md]
 - [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
-- [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
-- [ ] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock) [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
 - [ ] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
 
 ## Needs Sir
@@ -759,6 +757,11 @@ graph LR
 - [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)
 - [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)
 
+## Unlock: Season 2
+- [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
+- [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; "it will be in season 2") [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
+- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) (waits for the season before it) [docs/unlock-plan.md]
+
 ## Season One: follow-ups (hood slices)
 - [?] `hs-core` Hood slices: hoods off the store; the city opens 3x3-block slices through follow-up missions (SLICES, sliceSync, sliceCellOpen); lock, routing, roadblocks, map wash and box, gifts by open cell; server refuses hood purchases, pays tips in a sliced hood (TS_SLICE_HOOD_OF) (Sir, 2026-12-16: "let's remove hoods from store". sliceDev(true) opens them all for a session) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-pier-fry` Pier Fry (after Catch of the Day): Nell's catch to the fry shack at the foot of the Boardwalk pier; finishing it opens Boardwalk 1 for Tipsey and his crew (mission id pier-fry; Boardwalk 1. FOLLOW-UPS kit (FU, FU_DEFS, fuTick) -- the others copy it. Pier Fry's truck (frytruck) at Arcade Plaza's west kerb, its cook (TACO_UNIFORM)) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
@@ -799,9 +802,6 @@ graph LR
 - [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
 - [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms) [docs/unlock-plan.md]
 - [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
-
-## Unlock: Season 2
-- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) (waits for the season before it) [docs/unlock-plan.md]
 
 ## Unlock: Season 3
 - [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) (waits for the season before it) [docs/unlock-plan.md]

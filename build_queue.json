@@ -4428,18 +4428,18 @@
 "spec": "Sir, 2026-12-15: \"lets make a simila chief but a diffent color maybe yellow for that mission\"; \"add the yellow chief to the queue too\".",
 "deps": [],
 "status": "pending",
-"group": "Fleet and missions"
+"group": "Unlock: Season 2"
 },
 {
 "id": "hb1",
 "title": "Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards",
 "spec": "Sir, 2026-12-15: \"a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins\". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; \"a simila chief but a diffent color maybe yellow for that mission\".",
 "deps": [
-"hb-chief"
+"ul-s1-rest"
 ],
-"status": "pending",
-"group": "Fleet and missions",
-"note": "waits on University hood lock | Sir, 2026-12-26: \"Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins\" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock"
+"status": "blocked",
+"group": "Unlock: Season 2",
+"note": "waits on University hood lock | Sir, 2026-12-26: \"Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins\" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; \"it will be in season 2\""
 },
 {
 "id": "fs-job",
