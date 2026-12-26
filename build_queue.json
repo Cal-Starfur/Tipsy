@@ -5342,8 +5342,8 @@
 "status": "blocked"
 },
 {
-"id": "edge-radio-mast",
-"title": "Radio mast (east edge, Scooter Row, Season 4; plan block 365 + lawn x 110260-112060, y 1887-4715): KTDE's transmitter mast and relay hut",
+"id": "edge-homes",
+"title": "Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on the lawn in the north-east corner and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: \"Lets make this homes\"); the house kit, its own yards (HOUSE_YARD)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
@@ -5465,6 +5465,17 @@
 {
 "id": "edge-spa-hotel",
 "title": "Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens",
+"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
+"group": "Edge lands",
+"deps": [
+"edge-ground",
+"ul-s5"
+],
+"status": "blocked"
+},
+{
+"id": "edge-radio-mast",
+"title": "Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [

@@ -309,8 +309,8 @@ graph LR
   ul-s4 --> edge-solar-farm
   edge-ground --> edge-gas-diner
   ul-s4 --> edge-gas-diner
-  edge-ground --> edge-radio-mast
-  ul-s4 --> edge-radio-mast
+  edge-ground --> edge-homes
+  ul-s4 --> edge-homes
   edge-ground --> edge-orchard
   ul-s4 --> edge-orchard
   edge-ground --> edge-quarry
@@ -333,6 +333,8 @@ graph LR
   ul-s5 --> edge-sports-park
   edge-ground --> edge-spa-hotel
   ul-s5 --> edge-spa-hotel
+  edge-ground --> edge-radio-mast
+  ul-s5 --> edge-radio-mast
 ```
 
 ## Palmline Tower interior
@@ -919,7 +921,7 @@ graph LR
 - [!] `edge-bike-park` Mountain bike park (north edge, Scooter Row, Season 4; plan block 658 + lawn x 91800-95000, y -4160--760): pump track, jumps and berms; a race on it [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-solar-farm` Solar farm (north edge, Scooter Row, Season 4; plan blocks 655, 654 + lawn x 98659-103000, y -4160--760): panel rows on the slope, an inverter shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-gas-diner` Gas station and diner (north edge, Scooter Row, Season 4; plan blocks 711, 681 + lawn x 103353-107000, y -2060--760): the town's first gas station and a roadside diner where the road leaves town [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-radio-mast` Radio mast (east edge, Scooter Row, Season 4; plan block 365 + lawn x 110260-112060, y 1887-4715): KTDE's transmitter mast and relay hut [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-homes` Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on the lawn in the north-east corner and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-mirador-trailhead` Mirador Lake trailhead (east edge, Scooter Row, Season 4; on the street, lawn x 110260-111560, y 18800-20400): car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) [docs/city-plan.md (The edge lands), docs/kits/library.md]
@@ -931,3 +933,4 @@ graph LR
 - [!] `edge-apiary` Wildflower meadow and apiary (east edge, The Bluffs, Season 4; plan blocks 109, 111 + lawn x 110260-112860, y 45800-53765): meadow paths and hive rows, a honey shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-sports-park` Sports park (east edge, Palm Gardens, Season 5; plan blocks 112, 705, 557 + lawn x 110260-113660, y 55669-64536): ball fields, tennis courts and a clubhouse [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-spa-hotel` Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]

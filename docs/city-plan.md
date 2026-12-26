@@ -90,8 +90,8 @@ Each site is built INTO the city's edge, not as a box beside it:
   hills (`hillNotchToe`, as Tide Pool Elementary), never past y -5160; east from x 110260 into the foothill band (to 114640).
 - The trailheads sit where the trails leave the street (Ferris Climb x 53176, Palma Reservoir x 77418, Mirador y 19081, Range Lakes y 44418);
   the water tower, observatory and the two east trailheads take lawn only (no edge block in front of them). Nothing on the stream (x 74700-75400).
-- Gaps stay grass and trees. Open for more: north x 95000-98600 behind park 657, 107000-110000; east y 4715-10943 behind park 366, 72000-83000
-  (block 616 free).
+- Gaps stay grass and trees. Open for more: north x 95000-98600 behind park 657; east y 77050-83000. The north-east corner and the east edge down to the orchard are
+  homes (Sir, 2026-12-26: "Lets make this homes"), the radio mast moved to block 616.
 
 | Place | Hood | Edge | Season | Blocks | Lawn | What |
 |---|---|---|---|---|---|---|
@@ -112,7 +112,7 @@ Each site is built INTO the city's edge, not as a box beside it:
 | Mountain bike park | Scooter Row | north | 4 | 658 | x 91800-95000, y -4160--760 | pump track, jumps and berms; a race on it |
 | Solar farm | Scooter Row | north | 4 | 655, 654 | x 98659-103000, y -4160--760 | panel rows on the slope, an inverter shed |
 | Gas station and diner | Scooter Row | north | 4 | 711, 681 | x 103353-107000, y -2060--760 | the town's first gas station and a roadside diner where the road leaves town |
-| Radio mast | Scooter Row | east | 4 | 365 | x 110260-112060, y 1887-4715 | KTDE's transmitter mast and relay hut |
+| Edge homes | Scooter Row | east | 4 | - | x 110260-113260, y -760-10600 + north lawn x 107200-110260, y -3760--760 | hillside houses on the lawn in the north-east corner and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) |
 | Orchard and farm stand | Scooter Row | east | 4 | 652 | x 110260-113060, y 10943-14400 | fruit tree rows and a roadside stand |
 | Old quarry swimming hole | Scooter Row | east | 4 | 650 | x 110260-113460, y 15637-18600 | a flooded quarry, rope swing, rocks to sit on |
 | Mirador Lake trailhead | Scooter Row | east | 4 | - | x 110260-111560, y 18800-20400 | car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) |
@@ -124,3 +124,4 @@ Each site is built INTO the city's edge, not as a box beside it:
 | Wildflower meadow and apiary | The Bluffs | east | 4 | 109, 111 | x 110260-112860, y 45800-53765 | meadow paths and hive rows, a honey shed |
 | Sports park | Palm Gardens | east | 5 | 112, 705, 557 | x 110260-113660, y 55669-64536 | ball fields, tennis courts and a clubhouse |
 | Hilltop spa hotel | Palm Gardens | east | 5 | 615, 430 | x 110260-113660, y 65569-70339 | a resort hotel with pools on the hill above Palm Gardens |
+| Radio mast | Palm Gardens | east | 5 | 616 | x 110260-112060, y 73645-77050 | KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) |
