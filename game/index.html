@@ -217546,7 +217546,13 @@ function nwCamPhotos(scene){
         /* (what stands up is no ground to cross -- Sir, 2026-12-23, the patrol bot on a roof: a roof seen there hides the open ground behind it) */
         const cv = sh.cover, cd = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, hx = cv.width/SW, hy = cv.height/SH, Wk = sh.walk;
         for(let j = 0; j < Wk.NV; j++) for(let i = 0; i < Wk.NU; i++){ const u = Math.min(cv.width - 1, Math.round(i*Wk.st*hx)), v = Math.min(cv.height - 1, Math.round(j*Wk.st*hy));
-          if(cd[(v*cv.width + u)*4 + 3] > 0) Wk.blk[j*Wk.NU + i] = 1; } } catch(e){} }
+          if(cd[(v*cv.width + u)*4 + 3] > 0) Wk.blk[j*Wk.NU + i] = 1; } } catch(e){}
+      /* (THE IPAD'S CANVAS CAP -- Sir, 2026-12-26: "The game is forcing a reload": measured, the shift held ~400 MB of full-size canvases, the
+         two raw shots of each of the 11 cameras in tpWorldPhoto's cache and its still and cover; Safari reloads a page past its canvas memory.
+         The raw shots go once used, and the still and cover are kept as images, which the browser may drop and decode again; a canvas it may not) */
+      tpWorldPhotoForget('nwcam' + k + '.');
+      for(const c of [gr, im]) if(c && c.getContext){ c.width = 0; c.height = 0; }
+      nwKeepAsImage(sh, 'still'); nwKeepAsImage(sh, 'cover'); }
     NW_PHOTO.shots = out; NW_PHOTO.busy = null;
   })();
   return NW_PHOTO.busy;
@@ -217593,6 +217599,10 @@ const NW_NIGHT = { lift: 0.5 };
    the bottom up, a run of it that starts on what's solid (the walk grid's blocked cells: a booth, a wall, a house -- never a shadow or a
    glow on open ground) is that thing, at the depth of its foot, up the column as far as it goes. Kept at half the sheet's pixels: alpha
    where something stands, red its foot's depth (0-255 down the sheet). drawCams lays it back over anyone whose feet are behind that foot */
+function nwKeepAsImage(sh, k){ const c = sh[k]; if(!c || !c.toBlob) return;
+  try { c.toBlob(b => { if(!b) return; const img = new Image(), url = URL.createObjectURL(b);
+    img.onload = () => { if(sh[k] === c){ sh[k] = img; c.width = 0; c.height = 0; } };   // (swapped in only once decoded, never a blank frame)
+    img.src = url; }, 'image/png'); } catch(e){} }
 function nwCover(im, gr, Wk){
   const w = gr.width || 0, h = gr.height || 0; if(!w || !h) return null;   // (at the ground shot's size: the sheet's half)
   const rd = (src) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
@@ -291507,6 +291517,8 @@ function tpShopPhoto(lib, w, h, zoom){
    sheet shows a developing card and swaps the photo in when it lands.
    One capture at a time; cached per place for the session. */
 const tpWorldPhotoCache = new Map();
+/* drop the cached shots whose name starts so (their canvases emptied): a caller done with its shots, as the Night Watch cameras (nwCamPhotos) */
+function tpWorldPhotoForget(pre){ for(const [k, v] of tpWorldPhotoCache) if(k.startsWith(pre)){ if(v && v.getContext){ v.width = 0; v.height = 0; } tpWorldPhotoCache.delete(k); } }
 let tpWorldPhotoBusy = null;
 function tpWorldPhoto(pl, w, h){
   const key = pl.name + "|" + Math.round(pl.x) + "," + Math.round(pl.y) + "|" + w + "x" + h + (pl.K ? "|" + pl.K : "") + (pl.skip ? "|-" + pl.skip.join(",") : "") + (pl.noPeople ? "|np" : "") + (pl.groundOnly ? "|gr" : "");
