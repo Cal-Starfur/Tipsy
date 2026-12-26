@@ -109,6 +109,10 @@
   him (`tpLossStanding`): that shop's trust (its SHOP GOODWILL tier), his rating (`tpSuccessPct`), a hood whose bar it has now dropped
   under, and the town's Goodwill if it slipped a level. A delivery made says the same in a row of its own on the receipt (a toast
   would sit under it) (`tpWinStanding`): the shops' trust (`shopGwDelivered`'s line), his rating, a hood it opened, Goodwill if it rose.
+- Action buttons (Sir, 2026-12-26: "they are this shape and text they can be different colors"): a button that comes up when Tipsey is at
+  something he can use (Hop on, Take off, Drop trailer, Pick up, Use keypad) is always the same pill, `#scootBtn`'s: 52 high, at least 112
+  wide, 22 padding each side, radius 26, white `800 17px/1 system-ui` text, the same shadow and press (`scale(0.96)`), on the right edge.
+  Only its color may differ. Its text is a short verb in sentence case.
 - Reference the object library first: `docs/kits/library.md` lists what the game already draws (people, dogs, cats, cars, vans,
   robots, doors, street props, room kit). Drawing new things and variations is welcome -- build them from their nearest library relative
   (its drawer, proportions, toning, part order), which has already been through the draw fixes, so they come out right the first time;
