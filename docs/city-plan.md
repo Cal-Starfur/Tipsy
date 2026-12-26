@@ -90,6 +90,9 @@ Each site is built INTO the city's edge, not as a box beside it:
   hills (`hillNotchToe`, as Tide Pool Elementary), never past y -5160; east from x 110260 into the foothill band (to 114640).
 - The trailheads sit where the trails leave the street (Ferris Climb x 53176, Palma Reservoir x 77418, Mirador y 19081, Range Lakes y 44418);
   the water tower, observatory and the two east trailheads take lawn only (no edge block in front of them). Nothing on the stream (x 74700-75400).
+- Every site takes ALL the open land in its stretch out to the street pavements (Sir, 2026-12-26: "Why are you not including the land that
+  is part of the map ?"; "So the same for all the edge builds"): its lot is its blocks, the lawn and the verges between, traced from the plan
+  (streets and their pavements, blocks); the outlines are in docs/city-plan/render.js (EDGE_LANDS).
 - Gaps stay grass and trees. Open for more: north x 95000-98600 behind park 657; east y 77050-83000. The north-east corner and the east edge down to the orchard are
   homes (Sir, 2026-12-26: "Lets make this homes"), the radio mast moved to block 616.
 
