@@ -292289,6 +292289,15 @@ function drawRouteMap(route){
     tpMapLabel(ctx, b.park.name, p.x, p.y+10, 12, false);
     placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: b.park.kind || "park", name: b.park.name, x: b.cx, y: b.cy } });
   }
+  if(STREETPLAN.on && bgRoute.grid.plan) for(const S of IND_SITES){   // (an industrial complex's name: Sir, 2026-12-26, "add the Kickstand Works label")
+    const n = S.outline.length, cx = S.outline.reduce((a, q) => a + q[0], 0)/n*BLOCK, cy = S.outline.reduce((a, q) => a + q[1], 0)/n*BLOCK;
+    if(!inView(cx, cy)) continue;
+    const p = toScreen({x:cx, y:cy});
+    ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.arc(p.x, p.y-8, 8, 0, Math.PI*2); ctx.fill();
+    ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("\u{1F3ED}", p.x, p.y-8);
+    tpMapLabel(ctx, S.name, p.x, p.y+10, 12, true);
+    placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "landmark", name: S.name, x: cx, y: cy } });
+  }
   for(const blk of extRects.concat(rimRects)){
     if(!(blk.type === "park" || blk.rim) || !inView(blk.cx, blk.cy)) continue;
     const p = toScreen({x:blk.cx, y:blk.cy});
