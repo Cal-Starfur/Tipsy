@@ -217834,6 +217834,31 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO KERB CLIMB (Sir, 2026-12-26: "i want to play that mission"): ?test=kerb-climb, or #kerb-climb (the artifact
+   preview takes a hash) -- the bike shop's and the skate park's districts open, Tipsey on the pavement at Palmline Bikes' door: drive
+   onto its mat and Dario comes over. Nothing saved; the skill itself is saved once won (clear: tpProfile.missionsCompleted.delete('kerb-climb'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'kerb-climb' || location.hash === '#kerb-climb'; } catch(e){}
+  if(!on) return;
+  const door = () => { try { return kerbClimbStart(); } catch(e){ return null; } };
+  const open = () => { for(const q of [door(), (typeof SK_PLAN !== 'undefined') ? { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.Y1 } : null]) if(q && Number.isFinite(q.x)) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  const at = () => { let d = null; try { const pk = shopStepPk(KC_SHOP); d = pk && pocketOutsideDoor(pk); } catch(e){} if(!d) return null;
+    const ox = d.ox || 0, oy = d.oy || 1; return { x: d.x + ox*200, y: d.y + oy*200, yaw: Math.atan2(-oy, -ox) }; };
+  window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow && q) owStandUpAt(s, q.x, q.y, q.yaw); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const q = at();
+      if(q && !FU.run && Math.hypot(s.ow.px - q.x, s.ow.py - q.y) > 320) owStandUpAt(s, q.x, q.y, q.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
