@@ -15005,7 +15005,7 @@ function owSendCrew(scene, tow){
    win, no reload and no pad. */
 function owRescue(scene){
   const ow = scene.ow, rc = ow.rescue;
-  PLATEAU_EDGE.on = false;   // (off the plateau's edge: he is off its slope now)
+  PLATEAU_EDGE.on = false; ow.cliffSmoke = null;   // (off the plateau's edge: he is off its slope now, and stops smoking)
   ow.rescue = null; ow.getUp = null;
   const delivery = scene.mode === "delivery" && !rc.saved;   // a crew pass (rc.saved): the delivery goes on
   let stand = null;   // (what the loss costs him, for the toast: tpLossStanding)
@@ -265907,8 +265907,9 @@ class WorldScene extends Phaser.Scene {
     const k = dt/16.7;
     for(const p of this.peel.smoke){
       p.x += p.vx*k; p.y += p.vy*k; p.z += p.vz*k;
-      p.size += 0.03*k;
-      p.life -= PEEL.smokeFade*k;
+      if(p.g){ p.vz -= p.g*k; if(p.z < 0){ p.z = 0; p.vz *= -0.3; p.vx *= 0.6; p.vy *= 0.6; } }   // (a bit knocked off him: it falls and skips -- CLIFF_HIT)
+      else p.size += 0.03*k;
+      p.life -= (p.fade || PEEL.smokeFade)*k;
     }
     this.peel.smoke = this.peel.smoke.filter(p => p.life > 0);
   }
@@ -265973,6 +265974,7 @@ class WorldScene extends Phaser.Scene {
       if(life <= 0) continue;
       const s = this.P(p.x, p.y, p.z);
       const r = p.size * this.K;
+      if(p.col !== undefined){ g.fillStyle(p.col, Math.min(1, (p.a || 1)*life*1.5)); if(p.g) g.fillRect(s.x - r, s.y - r*0.6, r*2, r*1.2); else g.fillCircle(s.x, s.y, r); continue; }   // (CLIFF_HIT: dust, bits and sparks, smoke off him)
       g.fillStyle(0xd8d5d2, 0.30*life);
       g.fillCircle(s.x, s.y, r*1.6);
       g.fillStyle(0x908c88, 0.48*life);
@@ -269996,7 +269998,7 @@ class WorldScene extends Phaser.Scene {
       if(HJW.skidV) hjwSkidTick(this, this.ow);
       if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); streetPudTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
-        this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owRespawnTick(this, t);
+        this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owCliffSmoke(this, this.ow); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
         if(this._rescueVan) courtyardGateStep(this, Math.min(dt, 40));
       }
@@ -286795,7 +286797,7 @@ function fhPlan(){
    ground he may drive anywhere on, off the trails, back to where the peaks rise; never into the water (Lake Palma and the river off it, the
    Palma inflow, Mirador Creek, the tarns: their own claims, with their banks) or a peak. Its height is the plateau's own (miradorGroundZ).
    Fixed ground: each 16-unit cell is asked once (PLATEAU.cell) */
-const PLATEAU = { cell: 16, edge: 30, peakPad: 0.85, tarnPad: 160, fallMs: 1400, minV: 0.006, trailDrop: 30 };
+const PLATEAU = { cell: 16, edge: 30, peakPad: 0.85, tarnPad: 160, fallMs: 1800, minV: 0.006, trailDrop: 30 };
 const _plCells = new Map();
 function plateauOpen(x, y){
   if(!WORLDGEN_COAST || y > -5000) return false;
@@ -286844,17 +286846,42 @@ function owCliffCheck(scene, ow, sx, sy){
   if(typeof sfxThump === "function") sfxThump(0.3);
   return true;
 }
+const CLIFF_HIT = { hits: 4, up: 46, decay: 0.62, slam: 0.85, dust: 14, bits: 8, sparks: 10, shakeMs: 220, shake: 0.012 };
+function cliffHit(scene, ow, k){
+  const H = CLIFF_HIT, R = Math.random;
+  if(typeof sfxThump === "function") sfxThump(0.35 + 0.4*k);
+  try { scene.cameras.main.shake(H.shakeMs*(0.5 + k), H.shake*(0.4 + k)); } catch(e){}
+  if(!scene.peel) scene.peelReset();
+  const S = scene.peel.smoke;
+  for(let i = 0; i < H.dust; i++){ const a = R()*Math.PI*2; S.push({ x: Math.cos(a)*20, y: Math.sin(a)*24, z: 2, vx: Math.cos(a)*0.12, vy: Math.sin(a)*0.12, vz: 0.03 + R()*0.04, size: 9 + R()*8, life: 1, col: R() < 0.5 ? 0xb9a37e : 0x8d7554, a: 0.7, fade: 0.022 }); }
+  for(let i = 0; i < Math.round(H.bits*k) + 2; i++){ const a = R()*Math.PI*2, v = 0.25 + R()*0.35; S.push({ x: (R() - 0.5)*30, y: (R() - 0.5)*36, z: 20, vx: Math.cos(a)*v, vy: Math.sin(a)*v, vz: 0.6 + R()*0.6, g: 0.06, size: 3 + R()*2.5, life: 1, col: [0xf2f2f0, 0xd2402e, 0x2a2c30, 0x9aa0a6][i % 4], fade: 0.012 }); }   // (bits of his shell, his band, a wheel's rubber, a bolt)
+  for(let i = 0; i < H.sparks; i++){ const a = R()*Math.PI*2, v = 0.4 + R()*0.5; S.push({ x: (R() - 0.5)*20, y: (R() - 0.5)*20, z: 8, vx: Math.cos(a)*v, vy: Math.sin(a)*v, vz: 0.3 + R()*0.5, g: 0.04, size: 2, life: 0.7, col: R() < 0.5 ? 0xffd66b : 0xfff3c4, fade: 0.05 }); }
+}
+/* smoke off him while he lies there hurt (the tipped pass calls it), dark wisps out of his lid, till the crew have him (owRescue clears it) */
+function owCliffSmoke(scene, ow){
+  const C = ow && ow.cliffSmoke; if(!C) return;
+  const t = scene.time.now; if(t < C.next) return; C.next = t + 140;
+  if(!scene.peel) scene.peelReset();
+  scene.peel.smoke.push({ x: (Math.random() - 0.5)*10, y: (Math.random() - 0.5)*10, z: 30, vx: 0.01, vy: 0.005, vz: 0.05 + Math.random()*0.03, size: 6 + Math.random()*4, life: 1, col: Math.random() < 0.6 ? 0x4a4a4c : 0x6e6e70, a: 0.6, fade: 0.012 });
+}
 function owCliffTick(scene, ow, dt){
   const C = ow.cliff; C.t += dt;
-  const u = Math.min(1, C.t/PLATEAU.fallMs), e = u*u;                      // (gathering pace down the slope)
+  const H = CLIFF_HIT, u = Math.min(1, C.t/PLATEAU.fallMs), e = u*u;     // (gathering pace down the slope)
   ow.px = C.x0 + (C.x1 - C.x0)*e; ow.py = C.y0 + (C.y1 - C.y0)*e;
   ow.yaw = owWrapAngle(C.yaw0 + C.spin*u);
-  ow.jumpZ = Math.abs(Math.sin(u*Math.PI*3))*28*(1 - u) + Math.max(0, (C.zs - sierraZ(ow.px, ow.py))*(1 - Math.min(1, u*3)));   // (bouncing as he goes; off a trail's fill, eased down off its bed's height, never dropped through it)
-  scene.pitch = 0.5*Math.sin(u*Math.PI*5);
+  /* HE TAKES A BEATING (Sir, 2026-12-26: "the fall is too gentle, it needs to look like Tipsey is taking some damage"): H.hits hard
+     bounces, each lower, each landing a slam -- thrown on to a side (the sides take turns), his nose knocked up, the camera jolted, dust
+     and broken bits and sparks off him */
+  const ph = u*H.hits, hit = Math.floor(ph), f = ph - hit, side = hit % 2 ? -1 : 1;
+  ow.jumpZ = Math.sin(f*Math.PI)*H.up*Math.pow(H.decay, hit) + Math.max(0, (C.zs - sierraZ(ow.px, ow.py))*(1 - Math.min(1, u*3)));   // (off a trail's fill, eased down off its bed's height, never dropped through it)
+  scene.tilt = side*H.slam*Math.sin(f*Math.PI)*(C.spin > 0 ? 1 : -1);
+  scene.pitch = -0.6*Math.sin(f*Math.PI*2)*Math.pow(H.decay, hit);
+  if(hit > (C.hit ?? -1) && hit < H.hits){ C.hit = hit; if(hit > 0) cliffHit(scene, ow, 1 - hit/H.hits); }
   ow.vel = 0;
   if(u < 1) return;
-  ow.cliff = null; ow.jumpZ = 0; scene.pitch = 0;
-  if(typeof sfxThump === "function") sfxThump(0.5);
+  ow.cliff = null; ow.jumpZ = 0; scene.pitch = 0; scene.tilt = 0;
+  cliffHit(scene, ow, 1);
+  ow.cliffSmoke = { next: 0 };   // (smoke off him while he lies there: owCliffSmoke)
   scene.tipCause = 'cliff'; scene.spilled = true;
   owTip(scene, C.spin > 0 ? 1 : -1);   // (PLATEAU_EDGE.on holds his height on the slope till the crew have him: owRescue clears it)
 }
