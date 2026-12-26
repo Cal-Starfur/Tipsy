@@ -240465,6 +240465,7 @@ class WorldScene extends Phaser.Scene {
     const lotBox = S.lots.map(l => ({ l, x0: l.x0, x1: l.x1, y0: l.yB, y1: l.yF, d: (l.x0 + l.x1)/2 + (l.yF + l.yB)/2 }));
     /* is (x, y) free for a plant of reach r? */
     const ok = (x, y, r, kind, own) => {
+      if(fhClaims(x, y, r + 40)) return false;                                  // (THE VISTA SUMMIT TRAIL across the top terrace)
       if(x < S.xw + SIDE || x > S.xe - SIDE || y > S.wallY - SIDE || y < S.e[4] + 80) return false;
       const z0 = sierraZ(x, y);
       for(let i = 0; i < 9; i++){
@@ -285453,7 +285454,7 @@ function fhPlan(){
     /* (Sir, 2026-12-05: "get rid of the berm that goes over the path too so there will need to be a break in it on both sides"): where the
        letters' gravel path crosses (fhPathCross), no berm either side over it and a little past its edges */
     if(typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; for(const q of ss) if(q.x >= R.x0 - BM.top && q.x <= R.x1 + BM.top && q.y > R.y0 - FH_BERM.pathGap && q.y < R.y1 + FH_BERM.pathGap) q.bL = q.bR = 0; }
-    if(t.kind === 'mtn'){ mtDamLift(ss); mtBridges(ss); for(const q of ss) q.mt = 1; }   // (THE BRIDGES: where it crosses a stream, the bed up onto a deck; q.mt: its fill carries the bed, mtFillGround)
+    if(t.kind === 'mtn'){ mtDamLift(ss); const m = mtTrails().find(m => m.name === t.name); if(m && m.trestle) mtTrestleLift(ss, m.trestle); mtBridges(ss); for(const q of ss) q.mt = 1; }   // (THE BRIDGES: where it crosses a stream, the bed up onto a deck; q.mt: its fill carries the bed, mtFillGround)
   }
   /* the lookouts' pads (MT_TRAILS' look): open ground the trail ends on */
   const pads = mtTrails().filter(m => m.look).map(m => m.look);
@@ -285502,7 +285503,7 @@ function owCliffCheck(scene, ow, sx, sy){
     /* OFF A TRAIL'S EDGE (Sir, 2026-12-26: "I want that if he goes off a trail's edge too, when they are on an edge"): a mountain trail
        built out over a slope (its fill, mtFillGround) drops away past its downhill edge -- over it he goes, down the slope to the riser's
        foot (or a short way, on a shelf), as off the plateau. Its uphill edge, cut into the hill, still holds him */
-    const N = fhNearest(ow.px, ow.py); if(!N || !N.q.mt) return false;
+    const N = fhNearest(ow.px, ow.py); if(!N || !N.q.mt || N.q.est || N.q.tr) return false;   // (the estate's terrace is its own ground; the trestle is railed)
     const drop = N.q.z - miradorGroundZ(x, y); if(drop < PLATEAU.trailDrop) return false;
     yF = y + 120;
     for(let k = n; k >= 0; k--) if(y > mirLip(k, x) - 10 && y <= mirEdge(k, x)){ yF = mirEdge(k, x) + 60; break; }
@@ -285891,7 +285892,7 @@ function fhGround(S, g, onScreen){
   if(!WORLDGEN_COAST) return;
   const P = fhPlan(), F = FH_TRAIL, span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1600, bx = P.box;
   if(Math.abs(Math.max(bx.x0, Math.min(bx.x1, S.camX)) - S.camX) + Math.abs(Math.max(bx.y0, Math.min(bx.y1, S.camY)) - S.camY) > span) return;
-  const near = q => Math.abs(q.x - S.camX) + Math.abs(q.y - S.camY) < span;
+  const near = q => !q.tr && Math.abs(q.x - S.camX) + Math.abs(q.y - S.camY) < span;   // (the trestle's deck is its own: mtFurn 'tspan')
   const vis = ss => { const out = []; let i = 0;
     while(i < ss.length){ while(i < ss.length && !near(ss[i])) i++; if(i >= ss.length) break;
       const a = Math.max(0, i - 1); while(i < ss.length && near(ss[i])) i++; out.push(ss.slice(a, Math.min(ss.length, i + 1))); }
@@ -285988,6 +285989,21 @@ function mtDamLift(ss){
     const u = dx <= 0 ? 1 : 1 - dx/D.ramp, f = u*u*(3 - 2*u); q.z = Math.max(q.z, miradorGroundZ(q.x, q.y) + H*f); q.dam = f; if(dx <= 0) q.damSpan = 1; }
   ss.forEach((q, i) => { if(q.dam) for(let j = Math.max(0, i - 6); j <= Math.min(ss.length - 1, i + 6); j++) ss[j].bL = ss[j].bR = 0; });
 }
+/* THE TRESTLE (Sir, 2026-12-26): the Vista Summit Trail out over the hills' lower shelves from Sierra Vista's top terrace -- x its line,
+   from the terrace's back edge (sierraGeo().e[4], at the terrace's height z0) north to yLand(), where the hill's ground has come up to
+   z1 (the third riser's crest); a plank deck dw half wide on a timber bent every `bent` along (two battered posts, a cap, cross-braced
+   every `brace` of height), railed both sides ('brail', solid). Fixed numbers and the hill's own lines: never time */
+const MT_TRESTLE = { x: 1300, lookX: 1500, z0: 540, z1: 580, bent: 240, brace: 150, batter: 0.12, post: 7, deckT: 14,
+  plank: 0x9b7a55, plankDk: 0x84663f, face: 0x6e5236, post0: 0x7a5a3a, postLt: 0x957049, postDk: 0x5c4128, brc: 0x684c31,
+  yLand(){ return Math.round(mirLip(2, this.x) - 60); } };
+/* the trail's samples on the estate's terrace (q.est: its height, no fill) and on the trestle (q.tr: its deck, level-ish, no berm) */
+function mtTrestleLift(ss, T){
+  const S = sierraGeo(), y0 = S.e[4], y1 = T.yLand();
+  for(const q of ss){
+    if(q.y > y0 && q.y < S.e[3]){ q.z = S.z[3]; q.est = 1; q.bL = q.bR = 0; }
+    else if(q.y <= y0 && q.y >= y1){ const u = (y0 - q.y)/(y0 - y1); q.z = T.z0 + (T.z1 - T.z0)*u; q.tr = 1; q.bL = q.bR = 0; }
+  }
+}
 function mtTrails(){
   if(_mtTrails) return _mtTrails;
   const K = MT_KIT, out = [], lip = x => mirLip(flyHillsGeo().n - 1, x);
@@ -286023,8 +286039,17 @@ function mtTrails(){
                  [D.x + D.hw + D.ramp + 200, D.y], [D.x - D.hw - D.ramp - 200, D.y], ...arc, [78900, D.y - 420], J];
     out.push({ name: 'Palma Reservoir Loop', pts, head: { x: 77418, y: -1408 }, sqAt: c => c.y > -6000 ? D.sqCreek : MT_KIT.sqR });
     out.push({ name: 'Palma Connector', pts: [[Math.round(north.x), Math.round(north.y)], [Math.round(north.x), Math.round(north.y) - 500], [Math.round(cx), -16170]] }); void cy; }
+  /* THE VISTA SUMMIT TRAIL (Sir, 2026-12-26: "back gate, then a trestle"; docs/city-plan.md: "off Sierra Vista's turning circle up to a
+     lookout over the estate"): off the turning circle's north kerb across the top terrace's garden (the estate's height, S.z[3]) to its
+     back edge, then out over the hills' lower shelves on a timber trestle (MT_TRESTLE), level with the terrace and rising a little, to
+     the third riser's crest where the hill comes up to meet it; then in switchbacks up the top two risers to a lookout on the plateau's
+     lip straight above the estate */
+  { const T = MT_TRESTLE, S = sierraGeo(), C = S.circle, xt = T.x, yL = T.yLand();
+    const sb = mtSwitchbacks(T.lookX, T.lookX + 3000, 4, 3, true).reverse(), lx = T.lookX, look = { x: lx, y: Math.round(lip(lx) - K.lipBack - 320), r: K.padR };   // (back off the top riser's crest, clear of where the climb comes up)
+    const pts = [[C.x, C.y - C.r - 30], [C.x, C.y - C.r - 400], [xt, S.e[4] + 900], [xt, S.e[4] + 200], [xt, S.e[4]], [xt, yL], [xt, yL - 160], ...sb.slice(1), [lx - 460, lip(lx) - 260], [lx - 460, look.y - look.r - 120], [look.x, look.y - look.r + 40]];   // (round the pad's west side and in from behind: its rail and bench face the view, south)
+    out.push({ name: 'Vista Summit Trail', pts, head: { x: C.x, y: C.y - C.r - 30, z: S.z[3], side: 1 }, look, trestle: T }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
-  for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e) e.z = miradorGroundZ(e.x, e.y);
+  for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
 }
 /* SWITCHBACKS DOWN THE TERRACES (Sir, 2026-12-23: "this looks unrealistically steep especially for tipsy"): each riser is crossed on one
@@ -286225,7 +286250,7 @@ function mtFillGround(S, g, onScreen){
   const K = MT_KIT, hw = FH_TRAIL.hw + FH_TRAIL.sh;
   for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue;
     for(const sd of [1, -1]){
-      const hOf = q => { if(q.br || q.damSpan) return 0; const x = q.x + q.nx*hw*sd, y = q.y + q.ny*hw*sd; return q.z - miradorGroundZ(x, y); };
+      const hOf = q => { if(q.br || q.damSpan || q.tr || q.est) return 0; const x = q.x + q.nx*hw*sd, y = q.y + q.ny*hw*sd; return q.z - miradorGroundZ(x, y); };
       const st = []; let cur = null;
       for(const q of t.ss){ const h = hOf(q); if(h > 3){ if(!cur){ cur = []; st.push(cur); } cur.push({ q, h }); } else cur = null; }
       for(const run of st){ if(run.length < 2) continue;
@@ -286262,6 +286287,40 @@ function mtDamWalk(S, g, onScreen){
         S.quadOn(g, [at(a, -hw, a.z + 0.9), at(a, hw, a.z + 0.9), at(c, hw, cz + 0.9), at(c, -hw, cz + 0.9)], D.walkDk); } }
   }
 }
+/* a span of the trestle (mtFurn 'tspan', MT_TRESTLE): back to front -- the bent at its far end (and at its near end on the first span):
+   its far post, the X braces between, the near post, the cap under the deck; then the deck's seen side face and its planks across */
+function mtDrawTrestleSpan(S, g, f){
+  const T = MT_TRESTLE, hw = FH_TRAIL.hw + FH_TRAIL.sh, W = (x, y, z) => S.W(x, y, z), Q = (pts, c) => S.quadOn(g, pts.map(p => W(p[0], p[1], p[2])), c);
+  const A = f.A, B = f.B, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, tx = dx/L, ty = dy/L;
+  let nx = -ty, ny = tx; if(nx + ny < 0){ nx = -nx; ny = -ny; }              // (n: toward the eye)
+  const bent = P => {
+    /* (where a post goes down behind the estate's top terrace, its foot is where it passes under the terrace's back edge on the screen:
+       the terrace's top hides the rest) */
+    const E = S.W(0, sierraGeo().e[4], T.z0), O = S.W(0, 0, 0), ex = S.W(1, 0, 0), ez = S.W(0, 0, 1), dX = ex.x - O.x, dY = ex.y - O.y, cr = (p, q) => p.x*q.y - p.y*q.x;
+    const zHid = q => { const p0 = S.W(q[0], q[1], 0), v = { x: p0.x - E.x, y: p0.y - E.y }, d = { x: dX, y: dY }, k = cr({ x: ez.x - O.x, y: ez.y - O.y }, d); return k ? -cr(v, d)/k : -1e9; };
+    const zt = P.z - T.deckT, gz = q => Math.max(miradorGroundZ(q[0], q[1]), zHid(q)), w = T.post;
+    const top = sd => [P.x + nx*(hw - 14)*sd, P.y + ny*(hw - 14)*sd], foot = sd => { const t0 = top(sd), z0 = gz(t0), o = (zt - z0)*T.batter; return [t0[0] + nx*o*sd, t0[1] + ny*o*sd, z0]; };
+    const post = sd => { const t0 = top(sd), f0 = foot(sd);
+      Q([[t0[0] - tx*w + nx*w, t0[1] - ty*w + ny*w, zt], [t0[0] + tx*w + nx*w, t0[1] + ty*w + ny*w, zt], [f0[0] + tx*w + nx*w, f0[1] + ty*w + ny*w, f0[2]], [f0[0] - tx*w + nx*w, f0[1] - ty*w + ny*w, f0[2]]], sd > 0 ? T.postLt : T.post0);
+      const e = (tx + ty) > 0 ? 1 : -1;                                       // (its end face toward the eye)
+      Q([[t0[0] + tx*w*e - nx*w, t0[1] + ty*w*e - ny*w, zt], [t0[0] + tx*w*e + nx*w, t0[1] + ty*w*e + ny*w, zt], [f0[0] + tx*w*e + nx*w, f0[1] + ty*w*e + ny*w, f0[2]], [f0[0] + tx*w*e - nx*w, f0[1] + ty*w*e - ny*w, f0[2]]], T.postDk); };
+    const fF = foot(-1), fN = foot(1), lo = Math.max(fF[2], fN[2]) + 20;
+    post(-1);
+    const along = (sd, z) => { const t0 = top(sd), f0 = foot(sd), u = (zt - z)/Math.max(1, zt - f0[2]); return [t0[0] + (f0[0] - t0[0])*u, t0[1] + (f0[1] - t0[1])*u, z]; };
+    const bar = (p, q, c) => { const h = 4; Q([[p[0], p[1], p[2] - h], [q[0], q[1], q[2] - h], [q[0], q[1], q[2] + h], [p[0], p[1], p[2] + h]], c); };
+    for(let z = zt - 20; z > lo + 30; z -= T.brace){ const z2 = Math.max(lo, z - T.brace);
+      bar(along(-1, z), along(1, z2), T.brc); bar(along(1, z), along(-1, z2), T.brc); bar(along(-1, z2), along(1, z2), T.postDk); }
+    post(1);
+    const c0 = top(-1), c1 = top(1);                                          // (the cap under the deck)
+    Q([[c0[0] - nx*12, c0[1] - ny*12, zt], [c1[0] + nx*12, c1[1] + ny*12, zt], [c1[0] + nx*12, c1[1] + ny*12, zt - 14], [c0[0] - nx*12, c0[1] - ny*12, zt - 14]], T.postDk);
+  };
+  bent(B); if(f.first) bent(A);
+  const at = (P, v, z) => [P.x + nx*v, P.y + ny*v, z];
+  Q([at(A, hw, A.z), at(B, hw, B.z), at(B, hw, B.z - T.deckT), at(A, hw, A.z - T.deckT)], T.face);                   // (its near side face)
+  Q([at(A, -hw, A.z), at(B, -hw, B.z), at(B, hw, B.z), at(A, hw, A.z)], T.plank);
+  for(let k = 1; k < 12; k++){ const u = k/12, P = { x: A.x + dx*u, y: A.y + dy*u }, z = A.z + (B.z - A.z)*u, P2 = { x: P.x + tx*2.5, y: P.y + ty*2.5 };   // (the planks' joints)
+    Q([at(P, -hw, z + 0.3), at(P, hw, z + 0.3), at(P2, hw, z + 0.3), at(P2, -hw, z + 0.3)], T.plankDk); }
+}
 /* a bridge rail's piece (mtFurn 'brail'): its posts every postStep and a top and mid rail between, at the deck's height; the rail
    first, the posts over it (the posts stand on its outer face) */
 function mtDrawBridgeRail(S, g, ch, C){
@@ -286293,8 +286352,16 @@ function mtFurn(){
       for(let a = 0; a < pts.length - 1; a += K.railChunk){ const ch = pts.slice(a, Math.min(pts.length, a + K.railChunk + 1)); ch[ch.length - 1] = { ...ch[ch.length - 1], post: ch[ch.length - 1].post || a + K.railChunk >= pts.length - 1 };
         if(a) ch[0] = { ...ch[0], post: false };
         out.push({ k: 'drail', ch, x: ch[0].x, y: ch[0].y, z: ch[0].z }); } } }
+  /* THE TRESTLE (MT_TRESTLE): a span from bent to bent, each its own piece; its rails as the bridges' */
+  for(const t of fhPlan().trails) if(t.kind === 'mtn'){ const tr = t.ss.filter(q => q.tr); if(tr.length < 2) continue;
+    const T = MT_TRESTLE, a0 = tr[0], a1 = tr[tr.length - 1], L = Math.hypot(a1.x - a0.x, a1.y - a0.y), n = Math.max(1, Math.round(L/T.bent));
+    const at = u => ({ x: Math.round(a0.x + (a1.x - a0.x)*u), y: Math.round(a0.y + (a1.y - a0.y)*u), z: a0.z + (a1.z - a0.z)*u });
+    for(let i = 0; i < n; i++){ const A = at(i/n), Bp = at((i + 1)/n); out.push({ k: 'tspan', A, B: Bp, first: i === 0, x: A.x, y: A.y, z: A.z }); }
+    for(const sd of [-1, 1]){ const pts = []; for(let i = 0; i <= n*2; i++){ const p = at(i/(n*2)); pts.push({ x: p.x + Math.round(a0.nx*hw*sd), y: p.y + Math.round(a0.ny*hw*sd), z: p.z, post: i % 2 === 0 }); }
+      for(let a = 0; a < pts.length - 1; a += K.railChunk){ const ch = pts.slice(a, Math.min(pts.length, a + K.railChunk + 1)); out.push({ k: 'brail', ch, x: ch[0].x, y: ch[0].y, z: ch[0].z }); } } }
   for(const m of mtTrails()){
-    if(m.head){ const q = m.head; out.push({ k: 'marker', x: Math.round(q.x - 60), y: Math.round(q.y - FH_TRAIL.hw - FH_TRAIL.sh - 50), z: q.z }); }
+    if(m.head){ const q = m.head; out.push(q.side ? { k: 'marker', x: Math.round(q.x + FH_TRAIL.hw + FH_TRAIL.sh + 60), y: Math.round(q.y - 140), z: q.z }   // (beside a trail that sets off north)
+      : { k: 'marker', x: Math.round(q.x - 60), y: Math.round(q.y - FH_TRAIL.hw - FH_TRAIL.sh - 50), z: q.z }); }
     if(m.foot){ const q = m.foot; out.push({ k: 'marker', x: Math.round(q.x + FH_TRAIL.hw + FH_TRAIL.sh + 60), y: Math.round(q.y - 120), z: q.z }); }   // (its foot, by the block)
     const L = m.look; if(!L) continue;
     /* the rail round the pad's front (its south half, toward the view), in three pieces each keyed at its own stretch */
@@ -286307,9 +286374,10 @@ function mtFurn(){
 function mtQueue(S, vq){
   if(!WORLDGEN_COAST) return;
   for(const f of mtFurn()){
-    if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z)])) continue;
+    if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
     const key = "mt|" + f.k + "|" + f.x + "," + f.y;
-    if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
+    if(f.k === 'tspan'){ const d = Math.min(f.A.x + f.A.y, f.B.x + f.B.y) - FH_TRAIL.hw - 40; vq.push({ depth: d, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawTrestleSpan(S, gg, f)) }); }   // (before him on the deck, after what stands behind it)
+    else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
     else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, DIRV[0]))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
@@ -286324,7 +286392,7 @@ function mtSolidAt(x, y, R){
     if(f.k === 'bench'){ const hw = BENCH_ART.w/2, hd = BENCH_ART.depth; if(x > f.x - hw - R && x < f.x + hw + R && y > f.y - R && y < f.y + hd + R) return MT_BLK; }
     else if(f.k === 'rail' || f.k === 'brail' || f.k === 'drail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
         t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
-    else if(Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
+    else if(f.k !== 'tspan' && Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
   }
   return null;
 }

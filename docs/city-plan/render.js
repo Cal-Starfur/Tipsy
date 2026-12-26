@@ -463,7 +463,6 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
    const TW=NC_TARNS[0],TE=NC_TARNS[1],ML=NC_LAKES[0],L2=NC_LAKES[1],L3=NC_LAKES[2];
    let RR=[10.2,-2.4];try{RR=[31900/B,fhShelfY(5,31900)/B]}catch(e){}
    const MTN_PLAN=[
-     {name:'Vista Summit Trail',head:[0.53,-4.68],cp:[[0.53,-4.68],[1.1,-5.7],[2.2,-6.6],[3.6,-7.3]],end:'lookout'},
      {name:'High Plateau Traverse',head:RR,cp:[RR,[11.6,-3.9],[TW[0]-0.9,TW[1]+0.2],[TW[0],TW[1]+TW[3]+0.35],[TW[0]+1.1,TW[1]+0.1],[17.5,-5.5],[PAL[0]-NC_PALMA.rx-0.45,PAL[1]-0.2],[PAL[0],PAL[1]-NC_PALMA.ry-0.4],[PAL[0]+NC_PALMA.rx+0.45,PAL[1]-0.2],[28.5,-5.7],[TE[0]-0.8,TE[1]+0.1],[TE[0],TE[1]+TE[3]+0.3],[TE[0]+0.9,TE[1]],[33.6,-4.9]],end:'lookout'},
      {name:'Ferris Climb',head:[17,-0.45],cp:[[17,-0.45],[16.7,-1.8],[15.6,-3.4],[14.6,-4.7]]},
      {name:'Mirador Lake Loop',head:[35.3,6.1],cp:[[35.3,6.1],[36.6,6.0],[37.9,6.3],[ML[0]-ML[2]-0.3,ML[1]]],loop:[ML[0],ML[1],ML[2],ML[3],ML[4],320]},
