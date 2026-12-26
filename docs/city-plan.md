@@ -24,7 +24,7 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   Sun Deck Airfield and Cove Grove each read as one piece. The Flats' outer streets join the hoods' streets round it. The Flats' west
   coast row of beach houses is a block with its sidewalk edge.
 - **The planned hoods** (University, Meridian Hts., Market Dist., Little Harbor, Palm Gardens, Warehouse Dist., Sunset Terrace,
-  Old Town, Scooter Row, The Bluffs, the north hood still to be named): their curved streets, roundabouts, blocks, house and shop rows,
+  Old Town, Scooter Row, The Bluffs, Sugar Hill (the north hood)): their curved streets, roundabouts, blocks, house and shop rows,
   services (fire, police, post), schools and landmarks, as drawn.
 - **The hoods' streets dead-end at the coast** (Sir: "that's kind of how it is" in the South Bay), with no edge road.
 - **The Strand**: rows of beach houses all down the west coast below the Flats and along the south coast. They back onto the sand and
@@ -55,7 +55,7 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   beside its east street, its doors at the south-west and north ends, a concrete yard from each door to its street. The map draws the
   hall (blue) and its yards from the game's own frame (`fleetHalls()`). It replaces the old Fuel Farm site at 8,8, which has no hall.
 
-Still open: the north hood's name.
+The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk name goes to the coast strip.
 - **Fleet depots** (2026-12-22): the map marks every fleet site the game builds: the Drone Hangar (`FLEET_HALL_F8`, Flats block 0,7) and
   the Heavy Yard in blue, and every charging depot (`depotsOf`) as a numbered badge: gold the one he starts with (The Flats Charging 1), magenta every one for lease.
 - **Charging depots across the city** (Sir, 2026-12-22: "they need to all be in the city"; "i dont think 33 is enough"): past the
@@ -71,7 +71,7 @@ Still open: the north hood's name.
   - **Vista Summit Trail**: off Sierra Vista's turning circle up to a lookout over the estate.
   - **High Plateau Traverse**: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore,
     round the east tarn, to a lookout over Scooter Row.
-  - **Ferris Climb**: from the north hood's top street up to the west tarn (it meets the Traverse).
+  - **Ferris Climb**: from Sugar Hill's top street up to the west tarn (it meets the Traverse).
   - **Palma Reservoir Loop**: from Old Town's top street up the river's east bank to the dam, round Lake Palma.
   - **Mirador Lake Loop**: from Scooter Row's east edge out to Mirador Lake, round it.
   - **Range Lakes Trail**: from The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens.

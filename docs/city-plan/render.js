@@ -67,7 +67,7 @@ BL.filter(b=>b.hood==='Market Dist.'&&!b.use&&b.type==='commercial'&&deep(b)).so
 /* Meridian Heights: apartment blocks, mid-rise round a court */
 BL.filter(b=>b.hood==='Meridian Hts.'&&!b.use&&b.type==='housing'&&deep(b)).sort((a,c)=>c.area-a.area).slice(0,8).forEach(b=>b.use='apts');why['Meridian Hts.']='eight blocks of mid-rise apartments round a court; houses elsewhere';
 /* Boardwalk: beach shops on the blocks nearest the water */
-BL.filter(b=>b.hood==='Boardwalk'&&!b.use&&b.wd<=600).forEach(b=>{b.beach=true});why['Boardwalk']='(the north hood: to be renamed -- Boardwalk moves to the coast)';
+BL.filter(b=>b.hood==='Boardwalk'&&!b.use&&b.wd<=600).forEach(b=>{b.beach=true});why['Boardwalk']='Sugar Hill (Sir, 2026-12-26; was Boardwalk, which moves to the coast)';
 why['Old Town']='narrow old shopfronts and cottages, packed closer';why['Palm Gardens']='villas: wide houses with big gaps between';why['The Bluffs']='big hillside houses, spaced out';
 why['Sunset Terrace']='plain houses and corner shops';why['Scooter Row']='downtown: the towers round the north roundabout';
 /* mid-rise pair in each hood away from downtown */
@@ -414,7 +414,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   for(const q of svc){if(!q.b||(focus&&q.b.hood!==focus))continue;lab(q.b.cx,q.b.cy,q.k==='School'&&q.b.hood==='Market Dist.'?'DRIFTWOOD ELEMENTARY':q.k.toUpperCase(),q.k==='School'?'#b85d10':q.k==='City Hall'?'#8a6a00':'#b02020',focus?16:11)}
   for(const b of L){if(focus&&b.hood!==focus)continue;const t={garage:'P',market:'MARKET',dorm:focus?'DORMS':''}[b.use];if(t)lab(b.cx,b.cy,t,b.use==='garage'?'#333':'#7a2a14',focus?14:10)}
   {const CB=L.filter(b=>b.use==='campus'&&(!focus||b.hood===focus));if(CB.length){const x=CB.reduce((a,b)=>a+b.cx,0)/CB.length,y=CB.reduce((a,b)=>a+b.cy,0)/CB.length;lab(x,y,'CAMPUS','#7a2a14',focus?18:11)}}
-  if(!focus)for(const h0 of hoods){const h=h0;const nm=h0==='Boardwalk'?'(north hood, to rename)':h0;const [a,q]=T(HC[h][0],HC[h][1]-B*0.9);c.font='bold 24px sans-serif';c.lineWidth=5;c.strokeStyle='rgba(255,255,255,0.92)';c.strokeText(nm,a-c.measureText(nm).width/2,q);c.fillStyle='#222';c.fillText(nm,a-c.measureText(nm).width/2,q)}
+  if(!focus)for(const h0 of hoods){const h=h0;const nm=h0==='Boardwalk'?'Sugar Hill':h0;const [a,q]=T(HC[h][0],HC[h][1]-B*0.9);c.font='bold 24px sans-serif';c.lineWidth=5;c.strokeStyle='rgba(255,255,255,0.92)';c.strokeText(nm,a-c.measureText(nm).width/2,q);c.fillStyle='#222';c.fillText(nm,a-c.measureText(nm).width/2,q)}
   /* BUILT, BUT NOT ON THE MAP BEFORE (Sir, 2026-12-22: "lets get all of these on our map"): each from the game's own plan of it */
   {const fs2=focus?12:9,R4=(x0,x1,y0,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
    const cityOK=(x,y)=>!focus||(focus==='The Flats'?!spInPlan(x/B,y/B):((hoodAtWorld(x,y)||{}).n===focus));

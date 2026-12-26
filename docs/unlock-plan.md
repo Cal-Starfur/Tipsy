@@ -22,7 +22,7 @@ Maps: `docs/city-plan/unlock-now.png` (what unlocks today, drawn over the street
 - Past the Flats the plan's blocks are **bare ground**: no houses, shops, porches or lots, and junctions have no signals or giving way.
   Opening a slice today opens empty blocks.
 - The **Boardwalk** follow-ups (Pier Fry, Pier Light, Tide Pool Rescue, Carousel Lights...) are seaside stories, but their slices are
-  in the hood east of the Flats, which the city plan calls "the north hood, to be renamed -- Boardwalk moves to the coast".
+  in the hood east of the Flats, now named **Sugar Hill** (Sir, 2026-12-26); the Boardwalk name moves to the coast.
 
 ## The proposal: seasons open outward from the Flats, and building follows the seasons
 | Season | Hoods it opens | What already stands there |

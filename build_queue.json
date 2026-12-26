@@ -4669,7 +4669,7 @@
 },
 {
 "id": "mt-ferris-climb",
-"title": "Ferris Climb: the north hood's top street up to the west tarn, meeting the Traverse",
+"title": "Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse",
 "spec": "docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN",
 "group": "Mountain trails (city plan)",
 "deps": [
@@ -4742,7 +4742,7 @@
 },
 {
 "id": "ul-boardwalk",
-"title": "Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved",
+"title": "Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: \"Sugar hill\"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 1 build-out (in unlock order)",
 "deps": [
