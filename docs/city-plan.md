@@ -76,3 +76,41 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Mirador Lake Loop**: from Scooter Row's east edge out to Mirador Lake, round it.
   - **Range Lakes Trail**: from The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens.
   The whole-city map now runs to x 42.2 and y -8.4 blocks, so the range's lakes and the plateau show.
+
+## The edge lands (Sir, 2026-12-26)
+
+The grass between the city's outer streets and the hills is not park (it was the map's default edge fill). Sir: "this is an opportunity for us to
+add things that are missing and would be in these spaces"; "we need more add those and plan for more". The north lawn under the hills
+(x 28000-111000, about 4400 deep) and the east foothill band (y 0-83000) take the town's missing out-of-town places, grass and trees left between
+them. Each opens with its hood's season (queue group "Edge lands"; `edge-ground` first). Kept to add to: anything else the town lacks that sits at a
+town's edge.
+
+| Place | Hood | Where | Season | What |
+|---|---|---|---|---|
+| Drive-in cinema | Sugar Hill | north x 31000 | 1 | a big screen, cars in rows facing it, a projection hut and snack bar; alive at night |
+| Plant nursery and tree farm | Sugar Hill | north x 36000 | 1 | rows of potted trees and shrubs, poly tunnels, a sales shed |
+| Water tower and reservoir | Sugar Hill | north x 41000 | 1 | the town's tank on legs and a fenced reservoir with a pump house |
+| Observatory | Sugar Hill | north x 46000 | 1 | a white dome on the slope, a small car park; night visits |
+| Scout camp | Sugar Hill | north x 50000 | 1 | cabins, a campfire ring, a flagpole and a canoe rack |
+| Ferris Climb trailhead | Sugar Hill | north x 53500 | 1 | car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street |
+| Riding stables | Old Town | north x 58000 | 2 | barn, paddocks and horses, a riding ring; rides onto the trail |
+| Vineyard and winery | Old Town | north x 63000 | 2 | vine rows on the slope, a tasting room and crush shed |
+| Amphitheatre | Old Town | north x 68000 | 2 | a bandshell and grass terraces cut into the hill; concerts |
+| Driving range and mini golf | Old Town | north x 73000 | 2 | range nets, a tee shed, a little course |
+| Lookout and picnic grounds | Old Town | north x 80500 (east of the stream) | 2 | coin telescopes over the town, picnic tables and grills |
+| Campground and RV park | Scooter Row | north x 84000 | 4 | campers and tents on pitches, a camp store and wash house |
+| Self-storage | Scooter Row | north x 89000 | 4 | rows of roll-up units behind a gate and keypad |
+| City works yard and recycling centre | Scooter Row | north x 94000 | 4 | street sweepers, salt and gravel heaps, drop-off skips |
+| Mountain bike park | Scooter Row | north x 99000 | 4 | pump track, jumps and berms; a race on it |
+| Solar farm | Scooter Row | north x 104500 | 4 | panel rows on the slope, an inverter shed |
+| Gas station and diner | Scooter Row | north x 109000 | 4 | the town's first gas station and a roadside diner where the road leaves town |
+| Radio mast | Scooter Row | east y 8000 | 4 | KTDE's transmitter mast and relay hut |
+| Orchard and farm stand | Scooter Row | east y 15000 | 4 | fruit tree rows and a roadside stand |
+| Old quarry swimming hole | Scooter Row | east y 22000 | 4 | a flooded quarry, rope swing, rocks to sit on |
+| Hang-glider launch | The Bluffs | east y 30000 | 4 | a launch ramp off the bluff and a windsock |
+| Petting farm | The Bluffs | east y 37000 | 4 | goats, sheep and a barn; school trips |
+| Water treatment works | The Bluffs | east y 44000 | 4 | settling tanks and a pump house, fenced |
+| Wind turbines | The Bluffs | east y 52000 | 4 | a row of turbines turning on the ridge |
+| Wildflower meadow and apiary | Palm Gardens | east y 60000 | 5 | meadow paths and hive rows, a honey shed |
+| Sports park | Palm Gardens | east y 68000 | 5 | ball fields, tennis courts and a clubhouse |
+| Hilltop spa hotel | Palm Gardens | east y 76000 | 5 | a resort hotel with pools on the hill above Palm Gardens |

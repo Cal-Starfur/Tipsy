@@ -281,6 +281,54 @@ graph LR
   gap-ground --> gap-karts
   gap-karts --> gap-kart-race
   gap-ground --> gap-carwash
+  edge-ground --> edge-drive-in
+  edge-ground --> edge-nursery
+  edge-ground --> edge-water-tower
+  edge-ground --> edge-observatory
+  edge-ground --> edge-scout-camp
+  edge-ground --> edge-trailhead
+  edge-ground --> edge-stables
+  ul-s2 --> edge-stables
+  edge-ground --> edge-vineyard
+  ul-s2 --> edge-vineyard
+  edge-ground --> edge-amphitheatre
+  ul-s2 --> edge-amphitheatre
+  edge-ground --> edge-golf
+  ul-s2 --> edge-golf
+  edge-ground --> edge-lookout
+  ul-s2 --> edge-lookout
+  edge-ground --> edge-campground
+  ul-s4 --> edge-campground
+  edge-ground --> edge-storage
+  ul-s4 --> edge-storage
+  edge-ground --> edge-works-yard
+  ul-s4 --> edge-works-yard
+  edge-ground --> edge-bike-park
+  ul-s4 --> edge-bike-park
+  edge-ground --> edge-solar-farm
+  ul-s4 --> edge-solar-farm
+  edge-ground --> edge-gas-diner
+  ul-s4 --> edge-gas-diner
+  edge-ground --> edge-radio-mast
+  ul-s4 --> edge-radio-mast
+  edge-ground --> edge-orchard
+  ul-s4 --> edge-orchard
+  edge-ground --> edge-quarry
+  ul-s4 --> edge-quarry
+  edge-ground --> edge-hang-gliding
+  ul-s4 --> edge-hang-gliding
+  edge-ground --> edge-petting-farm
+  ul-s4 --> edge-petting-farm
+  edge-ground --> edge-water-works
+  ul-s4 --> edge-water-works
+  edge-ground --> edge-wind-farm
+  ul-s4 --> edge-wind-farm
+  edge-ground --> edge-apiary
+  ul-s5 --> edge-apiary
+  edge-ground --> edge-sports-park
+  ul-s5 --> edge-sports-park
+  edge-ground --> edge-spa-hotel
+  ul-s5 --> edge-spa-hotel
 ```
 
 ## Palmline Tower interior
@@ -847,3 +895,33 @@ graph LR
 - [ ] `gap-karts` Go-kart track in the top gap (east of the airfield, slice Boardwalk 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street [docs/kits/races.md, docs/kits/library.md]
 - [ ] `gap-kart-race` Kart race at the go-kart track by the races kit (RK0-RK23): a rival Tipsey-model robot in a kart livery, two lanes, bumping, rivalDrive; its own trophy item (TR1-TR12, a thing from the race, never a cup) [docs/kits/races.md, docs/kits/trophies.md]
 - [ ] `gap-carwash` Car wash in the bottom gap (by Fleet Heavy and Crate Yard, slice University C): a drive-through tunnel with brushes and spray arches, vacuum bays, a pay kiosk and queue lane; cars going through it (moving parts live, the rest cached) [docs/kits/library.md, docs/kits/vehicles.md]
+
+## Edge lands
+- [ ] `edge-ground` The edge lands made into sites: the north lawn under the hills (x 28000-111000, y -5160 to -720 beside Sugar Hill, Old Town, Scooter Row) and the east foothill band (x 110200-114640, y 0-83000 beside Scooter Row, The Bluffs, Palm Gardens) cut into lots with lanes in from the top/edge streets; grass and trees left between them (no bare paving) [docs/city-plan.md (The edge lands), docs/kits/streets.md]
+- [ ] `edge-drive-in` Drive-in cinema (north, x 31000 edge, Sugar Hill, Season 1): a big screen, cars in rows facing it, a projection hut and snack bar; alive at night [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-nursery` Plant nursery and tree farm (north, x 36000 edge, Sugar Hill, Season 1): rows of potted trees and shrubs, poly tunnels, a sales shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-water-tower` Water tower and reservoir (north, x 41000 edge, Sugar Hill, Season 1): the town's tank on legs and a fenced reservoir with a pump house [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-observatory` Observatory (north, x 46000 edge, Sugar Hill, Season 1): a white dome on the slope, a small car park; night visits [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-scout-camp` Scout camp (north, x 50000 edge, Sugar Hill, Season 1): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-trailhead` Ferris Climb trailhead (north, x 53500 edge, Sugar Hill, Season 1): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-stables` Riding stables (north, x 58000 edge, Old Town, Season 2): barn, paddocks and horses, a riding ring; rides onto the trail [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-vineyard` Vineyard and winery (north, x 63000 edge, Old Town, Season 2): vine rows on the slope, a tasting room and crush shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-amphitheatre` Amphitheatre (north, x 68000 edge, Old Town, Season 2): a bandshell and grass terraces cut into the hill; concerts [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-golf` Driving range and mini golf (north, x 73000 edge, Old Town, Season 2): range nets, a tee shed, a little course [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-lookout` Lookout and picnic grounds (north, x 80500, east of the stream edge, Old Town, Season 2): coin telescopes over the town, picnic tables and grills [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-campground` Campground and RV park (north, x 84000 edge, Scooter Row, Season 4): campers and tents on pitches, a camp store and wash house [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-storage` Self-storage (north, x 89000 edge, Scooter Row, Season 4): rows of roll-up units behind a gate and keypad [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-works-yard` City works yard and recycling centre (north, x 94000 edge, Scooter Row, Season 4): street sweepers, salt and gravel heaps, drop-off skips [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-bike-park` Mountain bike park (north, x 99000 edge, Scooter Row, Season 4): pump track, jumps and berms; a race on it [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-solar-farm` Solar farm (north, x 104500 edge, Scooter Row, Season 4): panel rows on the slope, an inverter shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-gas-diner` Gas station and diner (north, x 109000 edge, Scooter Row, Season 4): the town's first gas station and a roadside diner where the road leaves town [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-radio-mast` Radio mast (east, y 8000 edge, Scooter Row, Season 4): KTDE's transmitter mast and relay hut [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-orchard` Orchard and farm stand (east, y 15000 edge, Scooter Row, Season 4): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-quarry` Old quarry swimming hole (east, y 22000 edge, Scooter Row, Season 4): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-hang-gliding` Hang-glider launch (east, y 30000 edge, The Bluffs, Season 4): a launch ramp off the bluff and a windsock [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-petting-farm` Petting farm (east, y 37000 edge, The Bluffs, Season 4): goats, sheep and a barn; school trips [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-water-works` Water treatment works (east, y 44000 edge, The Bluffs, Season 4): settling tanks and a pump house, fenced [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-wind-farm` Wind turbines (east, y 52000 edge, The Bluffs, Season 4): a row of turbines turning on the ridge [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-apiary` Wildflower meadow and apiary (east, y 60000 edge, Palm Gardens, Season 5): meadow paths and hive rows, a honey shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-sports-park` Sports park (east, y 68000 edge, Palm Gardens, Season 5): ball fields, tennis courts and a clubhouse [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-spa-hotel` Hilltop spa hotel (east, y 76000 edge, Palm Gardens, Season 5): a resort hotel with pools on the hill above Palm Gardens [docs/city-plan.md (The edge lands), docs/kits/library.md]
