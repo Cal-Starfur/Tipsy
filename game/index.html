@@ -23610,8 +23610,12 @@ function shopDropClearCheck(){
 }
 /* (under automation only -- the headless boot: a player's load does not pay its ~13 s of search, which froze the loader's video; a
    shop's drop is still found when a delivery needs it, shopDropAddress) */
-if(navigator.webdriver) setTimeout(() => { let v = []; try { v = shopDropClearCheck(); } catch(e){}
-  if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: " + v.join('; ')); }, 0); }, 7000);
+/* (once the loader has gone: run under it, its 13 s froze the loader's warm-up and the headless loader sat out its whole hold -- 2026-12-26) */
+if(navigator.webdriver){ const _sdGo = () => { const bl = document.getElementById("bootLoader");
+    if(!(bl && bl.classList.contains("done")) && performance.now() < 60000){ setTimeout(_sdGo, 500); return; }
+    let v = []; try { v = shopDropClearCheck(); } catch(e){}
+    if(v.length) setTimeout(() => { throw new Error("SHOP_DROP: " + v.join('; ')); }, 0); };
+  setTimeout(_sdGo, 7000); }
 function shopDropAddress(dateStr, runIndex, shop, from){
   if(!from || typeof POCKETS === 'undefined' || typeof WALKIN_STAFF === 'undefined') return null;
   const rr = mulberry32(hashStr((dateStr || "") + "|shopdrop|" + runIndex + "|" + (shop || "")));
@@ -23779,11 +23783,16 @@ function housePickCheckOne(w){
   return null;
 }
 function housePickCheck(){ return HOUSE_WALKINS.map(housePickCheckOne).filter(Boolean); }
-/* (a home at a time, so the boot is never held: each finds its mat once, kept on its room for when it is wanted) */
-if(navigator.webdriver) setTimeout(() => { const v = [], L = HOUSE_WALKINS.slice(); let i = 0;
-  const step = () => { if(i < L.length){ try { const m = housePickCheckOne(L[i]); if(m) v.push(m); } catch(e){ v.push(L[i].name + ': check failed: ' + e.message); } i++; setTimeout(step, 30); return; }
-    if(v.length) throw new Error("HOUSE_PICKUP: " + v.join('; ')); };
-  step(); }, 7500);
+/* (a home at a time, so the boot is never held: each finds its mat once, kept on its room for when it is wanted. Started once the loader
+   has gone (2026-12-26, "fix the loading screen getting stuck"): at 7.5 s it ran through the loader's warm-up, a fifth of every warm-up
+   frame under automation, and the headless loader sat out its whole hold) */
+if(navigator.webdriver){ const _hpGo = () => { const bl = document.getElementById("bootLoader");
+    if(!(bl && bl.classList.contains("done")) && performance.now() < 60000){ setTimeout(_hpGo, 500); return; }
+    const v = [], L = HOUSE_WALKINS.slice(); let i = 0;
+    const step = () => { if(i < L.length){ try { const m = housePickCheckOne(L[i]); if(m) v.push(m); } catch(e){ v.push(L[i].name + ': check failed: ' + e.message); } i++; setTimeout(step, 30); return; }
+      if(v.length) throw new Error("HOUSE_PICKUP: " + v.join('; ')); };
+    step(); };
+  setTimeout(_hpGo, 7500); }
 /* THE HOUSES ON THE BOARD: each home's pickup, in the board's shape (realPickupOf's fields): its block, its edge (the one its door faces out
    of) and its unit in its row, the corner its frontage starts from, and the street point before its door */
 function housePickupShops(grid){
