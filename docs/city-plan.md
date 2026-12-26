@@ -93,7 +93,9 @@ Each site is built INTO the city's edge, not as a box beside it:
 - Every site takes ALL the open land in its stretch out to the street pavements (Sir, 2026-12-26: "Why are you not including the land that
   is part of the map ?"; "So the same for all the edge builds"): its lot is its blocks, the lawn and the verges between, traced from the plan
   (streets and their pavements, blocks); the outlines are in docs/city-plan/render.js (EDGE_LANDS).
-- Gaps stay grass and trees. Open for more: north x 95000-98600 behind park 657; east y 77050-83000. The north-east corner and the east edge down to the orchard are
+- Gaps stay grass and trees. The golf course takes the old range, lookout, campground, storage and works yard lots (Sir, 2026-12-26); then the bike park, solar farm and gas station lots too;
+  the gas station moved beside the Ferris trailhead (block 224), the campground and storage to the east edge's south end; the bike park, solar
+  farm and works yard wait for new sites. The north-east corner and the east edge down to the orchard are
   homes (Sir, 2026-12-26: "Lets make this homes"), the radio mast moved to block 616.
 
 | Place | Hood | Edge | Season | Blocks | Lawn | What |
@@ -103,18 +105,12 @@ Each site is built INTO the city's edge, not as a box beside it:
 | Water tower and reservoir | Sugar Hill | north | 1 | - | x 38200-41400, y -3360--760 | the town's tank on legs and a fenced reservoir with a pump house |
 | Observatory | Sugar Hill | north | 1 | - | x 41800-44000, y -3360--760 | a white dome on the slope, a small car park; night visits |
 | Scout camp | Sugar Hill | north | 1 | 402, 223 | x 44381-48400, y -3560--760 | cabins, a campfire ring, a flagpole and a canoe rack |
-| Ferris Climb trailhead | Sugar Hill | north | 1 | 224 | x 49398-54200, y -2060--760 | car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) |
+| Ferris Climb trailhead | Sugar Hill | north | 1 | - | x 52300-54200, y -2060--760 | car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) |
 | Riding stables | Old Town | north | 2 | 228 | x 54461-60400, y -3760--760 | barn, paddocks and horses, a riding ring; rides onto the trail |
 | Vineyard and winery | Old Town | north | 2 | 232 | x 60800-64100, y -4160--760 | vine rows on the slope, a tasting room and crush shed |
 | Amphitheatre | Old Town | north | 2 | 233 | x 64448-68300, y -3760--760 | a bandshell and grass terraces cut into the hill; concerts |
-| Driving range and mini golf | Old Town | north | 2 | 518, 30 | x 68642-74500, y -3560--760 | range nets up the slope, a tee shed, a little course |
-| Lookout and Palma Reservoir trailhead | Old Town | north | 2 | 37 | x 75808-78600, y -2760--760 | coin telescopes over the town, picnic tables and grills, where the Palma Reservoir Loop leaves the top street (x 77418); east of the stream (74700-75400) |
-| Campground and RV park | Old Town | north | 2 | 162 | x 78894-83400, y -3960--760 | campers and tents on pitches, a camp store and wash house |
-| Self-storage | Scooter Row | north | 4 | 416 | x 84000-86800, y -2060--760 | rows of roll-up units behind a gate and keypad |
-| City works yard and recycling centre | Scooter Row | north | 4 | 417 | x 87600-91000, y -3360--760 | street sweepers, salt and gravel heaps, drop-off skips |
-| Mountain bike park | Scooter Row | north | 4 | 658 | x 91800-95000, y -4160--760 | pump track, jumps and berms; a race on it |
-| Solar farm | Scooter Row | north | 4 | 655, 654 | x 98659-103000, y -4160--760 | panel rows on the slope, an inverter shed |
-| Gas station and diner | Scooter Row | north | 4 | 711, 681 | x 103353-107000, y -2060--760 | the town's first gas station and a roadside diner where the road leaves town |
+| Golf course | Scooter Row | north | 4 | 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 | x 68642-107000, y -4160--760 | an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: "Lets merge all of these to make a golf course": the range, lookout, campground, storage and works yard lots; "Add these in too": the bike park, solar farm and gas station lots, out to x 107000 beside the homes) |
+| Gas station and diner | Sugar Hill | north | 1 | 224 | x 49300-52100, y -2060--760 | the town's first gas station and a roadside diner on the top street (moved here for the golf course) |
 | Edge homes | Scooter Row | east | 4 | - | x 110260-113260, y -760-10600 and the corner, out to the streets (outline: [[113260, 10600], [109400, 10600], [110100, 10100], [110300, 9500], [109800, 8900], [108800, 8800], [108800, 5000], [110200, 2900], [110300, 2400], [110100, 2000], [109700, 1800], [108700, 1700], [108600, 1300], [107900, 500], [108100, 0], [107900, -500], [107000, -800], [107000, -3700], [113260, -3760]]) | hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) |
 | Orchard and farm stand | Scooter Row | east | 4 | 652 | x 110260-113060, y 10943-14400 | fruit tree rows and a roadside stand |
 | Old quarry swimming hole | Scooter Row | east | 4 | 650 | x 110260-113460, y 15637-18600 | a flooded quarry, rope swing, rocks to sit on |
@@ -127,4 +123,6 @@ Each site is built INTO the city's edge, not as a box beside it:
 | Wildflower meadow and apiary | The Bluffs | east | 4 | 109, 111 | x 110260-112860, y 45800-53765 | meadow paths and hive rows, a honey shed |
 | Sports park | Palm Gardens | east | 5 | 112, 705, 557 | x 110260-113660, y 55669-64536 | ball fields, tennis courts and a clubhouse |
 | Hilltop spa hotel | Palm Gardens | east | 5 | 615, 430 | x 110260-113660, y 65569-70339 | a resort hotel with pools on the hill above Palm Gardens |
+| Campground and RV park | Palm Gardens | east | 5 | - | x 110260-113460, y 77300-81000 | campers and tents on pitches, a camp store and wash house (moved here for the golf course) |
+| Self-storage | Palm Gardens | east | 5 | - | x 110260-111560, y 81200-83000 | rows of roll-up units behind a gate and keypad (moved here for the golf course) |
 | Radio mast | Palm Gardens | east | 5 | 616 | x 110260-112060, y 73645-77050 | KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) |

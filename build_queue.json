@@ -5212,7 +5212,7 @@
 },
 {
 "id": "edge-ferris-trailhead",
-"title": "Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176)",
+"title": "Ferris Climb trailhead (north edge, Sugar Hill, Season 1; on the street, lawn x 52300-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
@@ -5254,74 +5254,8 @@
 "status": "blocked"
 },
 {
-"id": "edge-golf",
-"title": "Driving range and mini golf (north edge, Old Town, Season 2; plan blocks 518, 30 + lawn x 68642-74500, y -3560--760): range nets up the slope, a tee shed, a little course",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s2"
-],
-"status": "blocked"
-},
-{
-"id": "edge-lookout",
-"title": "Lookout and Palma Reservoir trailhead (north edge, Old Town, Season 2; plan block 37 + lawn x 75808-78600, y -2760--760): coin telescopes over the town, picnic tables and grills, where the Palma Reservoir Loop leaves the top street (x 77418); east of the stream (74700-75400)",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s2"
-],
-"status": "blocked"
-},
-{
-"id": "edge-campground",
-"title": "Campground and RV park (north edge, Old Town, Season 2; plan block 162 + lawn x 78894-83400, y -3960--760): campers and tents on pitches, a camp store and wash house",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s2"
-],
-"status": "blocked"
-},
-{
-"id": "edge-storage",
-"title": "Self-storage (north edge, Scooter Row, Season 4; plan block 416 + lawn x 84000-86800, y -2060--760): rows of roll-up units behind a gate and keypad",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s4"
-],
-"status": "blocked"
-},
-{
-"id": "edge-works-yard",
-"title": "City works yard and recycling centre (north edge, Scooter Row, Season 4; plan block 417 + lawn x 87600-91000, y -3360--760): street sweepers, salt and gravel heaps, drop-off skips",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s4"
-],
-"status": "blocked"
-},
-{
-"id": "edge-bike-park",
-"title": "Mountain bike park (north edge, Scooter Row, Season 4; plan block 658 + lawn x 91800-95000, y -4160--760): pump track, jumps and berms; a race on it",
-"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
-"group": "Edge lands",
-"deps": [
-"edge-ground",
-"ul-s4"
-],
-"status": "blocked"
-},
-{
-"id": "edge-solar-farm",
-"title": "Solar farm (north edge, Scooter Row, Season 4; plan blocks 655, 654 + lawn x 98659-103000, y -4160--760): panel rows on the slope, an inverter shed",
+"id": "edge-golf-course",
+"title": "Golf course (north edge, Scooter Row, Season 4; plan blocks 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 + lawn x 68642-107000, y -4160--760): an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: \"Lets merge all of these to make a golf course\": the range, lookout, campground, storage and works yard lots; \"Add these in too\": the bike park, solar farm and gas station lots, out to x 107000 beside the homes)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
@@ -5332,14 +5266,13 @@
 },
 {
 "id": "edge-gas-diner",
-"title": "Gas station and diner (north edge, Scooter Row, Season 4; plan blocks 711, 681 + lawn x 103353-107000, y -2060--760): the town's first gas station and a roadside diner where the road leaves town",
+"title": "Gas station and diner (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49300-52100, y -2060--760): the town's first gas station and a roadside diner on the top street (moved here for the golf course)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked"
+"status": "pending"
 },
 {
 "id": "edge-homes",
@@ -5474,6 +5407,28 @@
 "status": "blocked"
 },
 {
+"id": "edge-campground",
+"title": "Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course)",
+"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
+"group": "Edge lands",
+"deps": [
+"edge-ground",
+"ul-s5"
+],
+"status": "blocked"
+},
+{
+"id": "edge-storage",
+"title": "Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course)",
+"spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
+"group": "Edge lands",
+"deps": [
+"edge-ground",
+"ul-s5"
+],
+"status": "blocked"
+},
+{
 "id": "edge-radio-mast",
 "title": "Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes)",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
@@ -5481,6 +5436,36 @@
 "deps": [
 "edge-ground",
 "ul-s5"
+],
+"status": "blocked"
+},
+{
+"id": "edge-bike-park",
+"title": "Mountain bike park: pump track, jumps and berms; a race on it -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26)",
+"spec": "docs/city-plan.md (The edge lands)",
+"group": "Edge lands",
+"deps": [
+"edge-ground"
+],
+"status": "blocked"
+},
+{
+"id": "edge-solar-farm",
+"title": "Solar farm: panel rows on a slope, an inverter shed -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26)",
+"spec": "docs/city-plan.md (The edge lands)",
+"group": "Edge lands",
+"deps": [
+"edge-ground"
+],
+"status": "blocked"
+},
+{
+"id": "edge-works-yard",
+"title": "City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26)",
+"spec": "docs/city-plan.md (The edge lands)",
+"group": "Edge lands",
+"deps": [
+"edge-ground"
 ],
 "status": "blocked"
 }
