@@ -218312,7 +218312,7 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
   NW.test = true; NIGHT_CLOCK.time = 22;
   const B = NW_PLAN.start, at = { x: B.x, y: B.y + 250 };   // (up on the bench, past the service way's ramp: at its foot he stuck -- Sir, 2026-12-16)
   window.TIPSEY_BOOT_LINK = (s) => { HOOD_LOCK.owned.add(hoodCellAt(B.x, B.y).idx); if(s.ow) owStandUpAt(s, at.x, at.y, -Math.PI/2); };
-  const t0 = Date.now(); let n = 0;
+  const t0 = Date.now(); let n = 0, placed = false;
   const tick = () => {
     if(Date.now() - t0 > 120000) return;
     try {
@@ -218320,7 +218320,10 @@ MISSIONS['night-watch'] = { name: 'Night Watch', giver: 'Ray Dominguez, Vista Ri
       if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
       HOOD_LOCK.owned.add(hoodCellAt(B.x, B.y).idx);
-      if(Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 120) owStandUpAt(s, at.x, at.y, -Math.PI/2);
+      /* (once he is there, only a spawn elsewhere puts him back, never his own driving -- Sir, 2026-12-26: "when I first approach ... it jumps
+         me back to the starting point": past 120 he was set back on the drive every half second for the first four, as he drove to the bay) */
+      const far = Math.hypot(s.ow.px - at.x, s.ow.py - at.y);
+      if(far > (placed ? 900 : 120)){ owStandUpAt(s, at.x, at.y, -Math.PI/2); placed = true; } else if(far <= 120) placed = true;
       if(++n < 8){ setTimeout(tick, 500); return; }
     } catch(e){ setTimeout(tick, 250); }
   };
