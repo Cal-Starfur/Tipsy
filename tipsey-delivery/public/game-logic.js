@@ -7634,6 +7634,8 @@ function owBuildWorld(route){
     { const hy = typeof houseYardSolidAt === "function" ? houseYardSolidAt(x, y, R) : null; if(hy) return hy; }
     /* A SHOP'S YARD BEHIND IT on an away edge: its step, bins, crates, drums and AC units (hoodShopYardSolidAt) */
     { const sy = hoodShopYardSolidAt(g2, x, y, R); if(sy) return sy; }
+    /* A SHOP'S FRONT STEP across its doorway, till he has Kerb Climb (hoodShopStepSolidAt) */
+    { const st = hoodShopStepSolidAt(g2, x, y, R); if(st) return st; }
     /* THE LETTERS' PARK: the ranger's kiosk, the trees' trunks, the lamps */
     { const cp = cplSolidAt(x, y, R); if(cp) return cp; }
     /* THE STREET UP TO SIERRA VISTA: its lamp posts and palm trunks (hillRoadSolidAt) */
@@ -9147,6 +9149,8 @@ const SHOP_ICONS = {
               ["r",0x1c1d22,-5.5,-12,4,3.67],["r",0x1c1d22,2.5,-12,4,3.67],["r",0x1c1d22,-1.5,-8.33,4,3.67],["r",0x1c1d22,6.5,-8.33,4,3.67],
               ["r",0x1c1d22,-5.5,-4.67,4,3.67],["r",0x1c1d22,2.5,-4.67,4,3.67]] },
   /* SUNSET SALUTE: Walt's lucky coin (a bronze disc, an anchor on it), the 1952 roll, the brass plate, the wreath */
+  /* KERB CLIMB: Jules's old skate wheel -- teal urethane round a dark core, its bearing in the middle, the maker's mark on its face */
+  skatewheel: { col: 0x2a9aaa, s: [["c",0x3cc0cf,0,0,11],["c",0x3a3f46,0,0,5.8],["c",0xc9ced4,0,0,3.4,"f"],["c",0x2b2b30,0,0,1.3,"f"],["r",0xffffff,-3,-9.6,6,2,"f"]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
   plate:     { col: 0xb8902a, s: [["r",0x8a6a24,-12,-6,24,12],["r",0xd9b04a,-11,-5,22,10],["r",0x6a4e1a,-8,-2,16,1.4,"f"],["r",0x6a4e1a,-6,1.5,12,1.4,"f"]] },
@@ -21890,6 +21894,8 @@ function shopDropAddress(dateStr, runIndex, shop, from){
   }
   if(!cand.length) return null;
   const c = cand[Math.floor(rr()*cand.length)], pk = c.pk, X = a => pk.x0 + a, Y = b => pk.y0 + b, dv = { x: 1, y: 0 }, rv = { x: 0, y: 1 };
+  /* (behind a front step and no Kerb Climb: handed over outside its door, on the pavement -- KERB CLIMB, kerbDropOutside) */
+  if(!kerbStepOpen(walkinPlaceName(pk))){ const o = kerbDropOutside(c); if(o) return o; }
   /* (owMatFrame centres the mat half its size along rv: set that much short) */
   const sp = c.spot, matAt = { x: X(sp.mat[0]), y: Y(sp.mat[1]) - T2/2 }, way = sp.path.map(q => ({ x: X(q[0]), y: Y(q[1]), z: 0 })), start = way[0];
   const mat = owMatFrame(matAt.x, matAt.y, dv, rv); mat.room = pk.name;
@@ -21901,6 +21907,42 @@ function shopDropAddress(dateStr, runIndex, shop, from){
            look: () => walkinStaffLook(c.keeper),   // (a keyholder in the place's uniform, or one with a look of their own: lookFn)
            path: meet => way.slice(0, -1).concat([{ x: meet.x, y: meet.y, z: 0 }]),
            view() { const v = this._v; return { dx: v ? v.dx || 0 : 0, dy: v ? v.dy || 0 : 0, z: 0 }; } };   // (the room's shift exactly as its mat was last drawn with: queueTowerDrop keeps it, _v)
+}
+/* A SHOP'S DELIVERY HANDED OVER OUTSIDE (KERB CLIMB, Sir 2026-12-26: "he can still get pick ups but he can't go inside"): a shop behind a front
+   step still takes deliveries before he has Kerb Climb, but he can't get in -- so its mat is on the pavement before its door, clear of the step
+   (the step's own reach out from the door, kerbStepOut, and a little more), and its keyholder walks out of the door, over the step, to stand
+   beside him across the screen (the won timeline's meet, kerbDropMeet), the two turned to each other; then back in. With the skill it is the
+   floor inside, as before (shopDropAddress). c: shopDropAddress's chosen { pk, spot, keeper, d } */
+function kerbStepOut(d, name){
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; let m = 0;
+  if(g) for(const r of hoodShopStepsNear(g, d.x, d.y, 420)) if(r.lib === name)
+    for(const x of [r.x0, r.x1]) for(const y of [r.y0, r.y1]) m = Math.max(m, (x - d.x)*d.ox + (y - d.y)*d.oy);
+  return m;
+}
+function kerbDropOutside(c){
+  const pk = c.pk, d = c.d; if(!d || d.ox == null) return null;
+  const name = walkinPlaceName(pk), o = { x: d.ox, y: d.oy }, dv = { x: -o.y, y: o.x }, rv = o;
+  const out = kerbStepOut(d, name) + 18, ax = d.x + o.x*out, ay = d.y + o.y*out;
+  const mat = owMatFrame(ax, ay, dv, rv), mid = { x: ax + o.x*T2/2, y: ay + o.y*T2/2 };
+  const door = { x: d.x - o.x*24, y: d.y - o.y*24, z: 0 }, sill = { x: d.x + o.x*(out - 6), y: d.y + o.y*(out - 6), z: 0 };
+  const address = name + ", deliveries";
+  return { id: 500 + (hashStr(pk.name) % 400), shopDrop: true, outside: true, room: pk.name, shopName: name, area: name, keeper: c.keeper,
+           address, name: address, mat, matAt: { x: ax, y: ay }, dv, rv, z: 0, street: mid, door, side: 1, doorway: null,
+           look: () => walkinStaffLook(c.keeper),
+           /* (out over the step, then along the front to his side before out to him: never through him on the mat) */
+           path: meet => { const sg = Math.sign((meet.x - mid.x)*dv.x + (meet.y - mid.y)*dv.y) || 1;
+             return [door, { x: d.x + o.x*8, y: d.y + o.y*8, z: 0 }, sill, { x: sill.x + dv.x*sg*80, y: sill.y + dv.y*sg*80, z: 0 }, { x: meet.x, y: meet.y, z: 0 }]; },
+           view(){ return { dx: 0, dy: 0, z: 0 }; } };
+}
+/* where the keyholder stands to hand it over outside: beside him across the screen (the meet kit's gap), on the side clear of the step, the door's
+   jambs, a pole or a person (meetSide's own test, and off the step); the side toward the door first */
+function kerbDropMeet(scene, tw, bx, by){
+  const g = scene.route && scene.route.grid, gap = MEET.gap/Math.SQRT2;
+  const at = sd => ({ x: bx + sd*gap, y: by - sd*gap });
+  const ok = sd => { const p = at(sd); return owSpotClear(scene, p.x, p.y, 16) && !meetCoverAt(scene, p.x, p.y, 0) && !(g && hoodShopStepsNear(g, p.x, p.y, 14).length); };
+  let sd = (tw.door.x - tw.door.y) > (bx - by) ? 1 : -1;
+  if(!ok(sd) && ok(-sd)) sd = -sd;
+  return at(sd);
 }
 /* ==================== HOUSES ARE LOCKED; A PICKUP FROM A HOUSE (Sir, 2026-12-11: "the houses will have pick ups and he can be shown inside for
    pick ups. other than that for now these houses should be locked so players cant just go in"; "lets make sure deliveries to houses still work
@@ -23223,6 +23265,88 @@ function hoodShopYardSolidAt(grid, x, y, R){
   }
   return null;
 }
+/* ==================== KERB CLIMB: A SHOP'S FRONT STEP (Sir, 2026-12-26: "make the steps on the shops solid so he has to have that skill") ====================
+   A step across a walk-in's doorway (an entry's `fsteps`: lab a0..a1 along the frontage, b0..b1 out onto the pavement, z its top, in draw()'s
+   own frame -- the box draw() stands there) was open: he drove through it flat. Placed once per grid (hoodShopWorld, as the posts are), filed by
+   cell. Till he has Kerb Climb (kerbClimbHas, the side mission's record) it is solid (hoodShopStepSolidAt, in solidAt) -- the road kerbs never
+   are; with it he rides up onto it and down (hoodShopStepZAt -> ow.stepZ, kerbStepTick, in botZ's stack). */
+let _hstGrid = null, _hoodSteps = null;
+function hoodShopStepsOf(grid){
+  if(_hstGrid === grid && _hoodSteps) return _hoodSteps;
+  _hstGrid = grid; _hoodSteps = { list: [], idx: new Map() };
+  if(!grid || !grid.blocks) return _hoodSteps;
+  hoodShopsOf(grid);
+  for(const blk of grid.blocks){
+    if(blk.type !== "commercial" || blk.i === undefined) continue;
+    const es = blockEdgesOf(blk);
+    for(let ei = 0; ei < es.length; ei++){
+      const units = hoodShopEdgeUnits(grid, blk, ei), e = es[ei];
+      if(!units || (e.rv.x + e.rv.y) < 0) continue;                        // (a front's: an away edge draws back(), no front step)
+      for(const u of units){
+        const shop = u.shop && LIB.get(u.shop.lib);
+        if(!shop || !shop.fsteps) continue;
+        const ZS = (shop.sc || 1)*(shop.zs === undefined ? 1.5 : shop.zs);
+        for(const q of shop.fsteps){
+          const c = [hoodShopWorld(e, u, shop, q.a0, q.b0), hoodShopWorld(e, u, shop, q.a1, q.b1)];
+          const x0 = Math.min(c[0].x, c[1].x), x1 = Math.max(c[0].x, c[1].x), y0 = Math.min(c[0].y, c[1].y), y1 = Math.max(c[0].y, c[1].y);
+          const r = { x0, x1, y0, y1, cx: (x0 + x1)/2, cy: (y0 + y1)/2, type: 'commercial', step: true, lib: u.shop.lib, h: q.z*ZS, out: e.rv };
+          _hoodSteps.list.push(r);
+          for(let i = Math.floor(x0/BLOCK); i <= Math.floor(x1/BLOCK); i++) for(let j = Math.floor(y0/BLOCK); j <= Math.floor(y1/BLOCK); j++){
+            const k = i + "," + j; if(!_hoodSteps.idx.has(k)) _hoodSteps.idx.set(k, []); _hoodSteps.idx.get(k).push(r); }
+        }
+      }
+    }
+  }
+  return _hoodSteps;
+}
+function hoodShopStepsNear(grid, x, y, R){
+  const S = hoodShopStepsOf(grid), out = []; if(!S.list.length) return out;
+  const i0 = Math.floor((x - R)/BLOCK), i1 = Math.floor((x + R)/BLOCK), j0 = Math.floor((y - R)/BLOCK), j1 = Math.floor((y + R)/BLOCK);
+  for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){
+    const L = S.idx.get(i + "," + j); if(!L) continue;
+    for(const r of L) if(x > r.x0 - R && x < r.x1 + R && y > r.y0 - R && y < r.y1 + R && !out.includes(r)) out.push(r);
+  }
+  return out;
+}
+/* solid to him till he has Kerb Climb (or a story under way takes him in there: kerbStepOpen) */
+function hoodShopStepSolidAt(grid, x, y, R){
+  for(const r of hoodShopStepsNear(grid, x, y, R)) if(!kerbStepOpen(r.lib)) return r;
+  return null;
+}
+/* the step's height under his wheels (the highest tread they are on), 0 off them */
+function hoodShopStepZAt(grid, x, y, r){
+  let z = 0;
+  for(const s of hoodShopStepsNear(grid, x, y, r)) if(s.h > z) z = s.h;
+  return z;
+}
+/* the shops behind a front step (the entries with fsteps) */
+/* (only where the step is placed: an entry on an away edge draws its back, and has none -- Palmline Savings' steps face away from the street
+   the camera sees; and Kerb Climb's end card names them) */
+function kerbStepShops(){ const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return [];
+  const S = hoodShopStepsOf(g); return S.libs || (S.libs = [...new Set(S.list.map(r => r.lib))]); }
+function kerbStepShop(name){ return !!name && kerbStepShops().includes(name); }
+/* HE HAS KERB CLIMB: the side mission done (its record: missionsCompleted 'kerb-climb', saved and on Devvit the server's) */
+function kerbClimbHas(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('kerb-climb')); }
+/* the step lets him over: he has the skill, or something already under way takes him in there -- a story's step inside it (SHOP_STEP.cur), a
+   delivery to its floor built before the skill was taken off, or one of the stories that waits for the skill started before it did (no run in
+   progress is ever stranded at a step) */
+function kerbStepOpen(name){
+  if(kerbClimbHas() || !kerbStepShop(name)) return true;
+  if(typeof SHOP_STEP !== "undefined" && SHOP_STEP.cur && SHOP_STEP.cur.shop === name) return true;
+  { const s = typeof scn === "function" ? scn() : null, tw = s && s.route && s.route.addressTower; if(tw && tw.shopDrop && !tw.outside && tw.shopName === name) return true; }
+  for(const id of KERB_GATED){ try { if(MISSIONS[id] && MISSIONS[id].busy()) return true; } catch(e){} }
+  return false;
+}
+/* the stories that start (or have a scene) inside a shop behind a step: they wait for Kerb Climb */
+const KERB_GATED = ['cake-run', 'mall-password', 'svl-run1'];
+/* every frame: up onto the step and down as his wheels cross it (ow.stepZ, eased), with the skill; 0 inside a room */
+function kerbStepTick(scene, ow){
+  if(!ow) return;
+  const g = scene.route && scene.route.grid, now = scene.time.now, dt = Math.min(0.1, Math.max(0, now - (ow._stepT == null ? now : ow._stepT))/1000); ow._stepT = now;
+  const want = !ow.on || scene._inside || !g ? 0 : hoodShopStepZAt(g, ow.px, ow.py, 12);
+  const z = ow.stepZ || 0;
+  ow.stepZ = Math.abs(want - z) < 0.3 ? want : z + (want - z)*Math.min(1, dt*22);   // (a wheel's lift: up in about a tenth of a second)
+}
 function hoodShopVolBlocked(grid, blk, x, y, R){
   if(!grid || !blk || blk.type !== "commercial" || blk.i === undefined) return undefined;
   const es = blockEdgesOf(blk);
@@ -24403,7 +24527,7 @@ function pocketGo(scene, pk, door, enter){
 const CAKE_RUN = { stage: 'idle', armed: true, baker: null, door: null, doorArmed: true, planner: null, spill: null };
 /* (offered INSIDE the bakery: Hugh asks at the mat on its floor -- A STORY OFFERED INSIDE ITS SHOP, SHOP_STEP.offers) */
 SHOP_STEP.offers.push({ id: 'cake-run', shop: "Sandpiper Bakery", icon: () => storyIcon('cake-run', 'cake'),
-  on: sc => CAKE_RUN.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && cakeBayOut(sc) });
+  on: sc => CAKE_RUN.stage === 'idle' && !cakePassOwned() && !storiesHidden('cake-run') && cakeBayOut(sc) && kerbClimbHas() });   // (behind the bakery's step: KERB CLIMB first)
 const CAKE_SHOP = "Sandpiper Bakery";
 /* THE CAKE'S BAY IS OUT ONLY WHILE IT CAN START (Sir, 2026-12-05, at the shut bakery: "im still seing a pick up"): in its window (dusk) and with
    the bakery open (shopOpenForOrders) -- otherwise no bay, no beacon */
@@ -24662,7 +24786,7 @@ const MALL_GUARD = { meet: null, told: false, armed: true };
    comes over; nothing else brings him. Off the mats again before they do again */
 function annivRugOn(){ return !mallPasswordOwned() && ((ANNIV.stage === 'idle' && !storiesHidden('mall-password')) || ANNIV.stage === 'note'); }
 /* the favour can be asked now: the evening (R4, "tonight's ten years") and no other story under way (R3) */
-function annivCanAsk(){ return ANNIV.stage === 'idle' && missionWindowOpen('mall-password') && !storiesHidden('mall-password'); }
+function annivCanAsk(){ return ANNIV.stage === 'idle' && missionWindowOpen('mall-password') && !storiesHidden('mall-password') && kerbClimbHas(); }   // (its cake is in the bakery, behind its step: KERB CLIMB first)
 function annivOnDoorMat(scene, ow){
   const pk = POCKETS.find(q => q.name === 'Maritime Mall Interior');
   if(!pk) return false;
@@ -34655,8 +34779,9 @@ function walkinHourText(h){ const H = Math.floor(h), M = Math.round((h - H)*60),
 /* LOCKED (decision 1, "Lock when shut"): the door of a walk-in he would go in by, shut for the night -- held at it, and
    told when it opens. The door always lets him out */
 /* (shut to him from the moment it closes -- its people still going out through it -- till the keyholder has unlocked it) */
-function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || (!GO_LINK_PASS && (walkinShut(scene, pk) || !walkinOpenNow(pk))) || houseLockedTo(scene, pk))); }   // (a ?go=door: test link: its hours too, GO_LINK_PASS -- Sir, 2026-12-15)   // (a home: by invitation -- HOUSES ARE LOCKED)
+function walkinLocked(scene, pk){ return !!(pk && pk.walkin && scene && scene._inside !== pk && (((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk)) || (!GO_LINK_PASS && (walkinShut(scene, pk) || !walkinOpenNow(pk))) || houseLockedTo(scene, pk) || !kerbStepOpen(walkinPlaceName(pk)))); }   // (behind a front step he can't climb yet: KERB CLIMB)   // (a ?go=door: test link: its hours too, GO_LINK_PASS -- Sir, 2026-12-15)   // (a home: by invitation -- HOUSES ARE LOCKED)
 function walkinLockedToast(scene, pk, door){
+  if(!kerbStepOpen(walkinPlaceName(pk)) && !pk._banned && walkinOpenNow(pk)) return;   // (a step he can't climb yet says nothing: KERB CLIMB -- no toast for a step)
   /* (HOUSE APART: at a home's mapped door or its garage's -- by invitation, at the front door only: no showing in from here) */
   if((pk.houseOf || (door && door.apart)) && !((pk._banned || shopGwLockedOut(walkinPlaceName(pk))) && !walkinBanStory(pk))){
     const hp = pk.houseOf ? POCKETS.find(q => q.name === pk.houseOf) : pk, now = performance.now(); if(pk._lockSaid && now - pk._lockSaid < 5000) return; pk._lockSaid = now;
@@ -60290,6 +60415,7 @@ const KEY_ITEMS = [
   { id: 'batpin', name: "Luna's bat pin", icon: 'batpin', key: true, where: "From Luna" },
   { id: 'oldletter', name: "Old hillside A", icon: 'oldletter', key: true, where: "Letters on the Hill · from Hollis" },
   { id: 'goldtipsey', name: "Gold Tipsey", icon: 'goldtipsey', key: true, where: "Tidewater Green · from number 4" },
+  { id: 'skatewheel', name: "Jules's old wheel", icon: 'skatewheel', key: true, where: "Driftwood Skate Park · from Jules, after Kerb Climb" },
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -60315,7 +60441,8 @@ const KEEPSAKES = {
   'teaching-hospital': { item: 'microscope', trophy: null }, 'honeymoon-suite': { item: 'deskbell', trophy: null }, 'dorm-drill': { item: 'extinguisher', trophy: null },
   'vet-school': { item: 'wafflesbowl', trophy: null }, 'campus-grand-prix': { item: 'chequeredflag', trophy: null }, 'the-fence': { item: 'espressocup', trophy: null },
   'caldwells-yard': { item: 'yardpadlock', trophy: null }, 'saltbox-soundings': { item: 'soundingbuoy', trophy: null }, 'tide-pool-rescue': { item: 'sealpup', trophy: null },
-  'svl-run5': { item: 'sterlingvisor', trophy: null }
+  'svl-run5': { item: 'sterlingvisor', trophy: null },
+  'kerb-climb': { item: 'skatewheel', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -62079,6 +62206,8 @@ function storyPoint(scene, id){
     const D = typeof LOST !== "undefined" && LOST.dog;
     return D && LOST.st === 'lost' ? { id, x: D.x, y: D.y, name: 'A lost dog', pre: true } : null;
   }
+  /* (a story that waits for Kerb Climb -- its start or a scene inside a shop behind a step: the side mission's start, at Palmline Bikes) */
+  if(KERB_GATED.includes(id) && !kerbClimbHas()){ const p = kerbClimbStart(); return p && { id, x: p.x, y: p.y, name: 'Kerb Climb, Palmline Bikes', pre: true }; }
   if(id === 'fourth-place'){
     if(typeof DERBY_O === "undefined" || !DERBY_O) return null;
     return { id, x: DERBY_O.x0 + 2106, y: DERBY_O.y0 + 736 + 3370, name: "The derby's judges' tent" };
@@ -64442,6 +64571,76 @@ MISSIONS['the-fence'] = { name: 'The Fence', giver: 'Gideon, Brew & Bolt', windo
 SEASON_HOOKS.tick.push((scene, ow) => { const on = !!fbRun('the-fence') && FU.run.stage !== 'fb:ask', S = PW.up !== on && pwSite(); if(S && !(scene.visWorldPt && scene.visWorldPt(S.truck.x, S.truck.y, 500, 300))) PW.up = on; pwTick(scene, ow); });   // (the van goes, as it came, while nobody sees it)
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !PW.walk) return; const p = walkPathAt(PW.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, pwLook()); else PW.walk = null; });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('the-fence'), B = !R ? null : R.stage === 'fb:out' ? pwSite() && pwSite().bay : null; return B ? Object.assign({}, B, { icon: 'flag' }) : null; });
+
+/* ---- KERB CLIMB (Season One side mission, The Flats; Sir, 2026-12-26: "make Kerb climb a skill tipsy can earn in season 1 ... make the steps on
+   the shops solid so he has to have that skill to access those missions") ----
+   Dario asks inside Palmline Bikes, on the mat on its floor (R22: SHOP_STEP.offers): Jules broke a wheel at Driftwood Skate Park. Tipsey takes the
+   new one there; Jules walks out of the park's street gate to meet him (fmMeetWalk / meetTick), takes it, and shows him how to get up a step: nose
+   up, then the back. That is Kerb Climb (its record, missionsCompleted 'kerb-climb': kerbClimbHas) -- the shops' front steps are his from then on
+   (hoodShopStepsOf), and the stories behind them (KERB_GATED) open. Open from the start of the season (no sideAfter), so it is never a wall.
+   Jules keeps the old wheel for nothing; he gives it to Tipsey: the keepsake (KEEPSAKES 'kerb-climb': 'skatewheel'). */
+const KC = { walk: null };
+const KC_SHOP = 'Palmline Bikes';
+/* the bay on the skate park's street pavement, a little west of its gate (SK_PLAN.GX0..GX1 on the south fence), facing south as both stand */
+function kcBay(){ return kcBay.c || (kcBay.c = hospBay((SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 150, SK_PLAN.Y1 + SIDEWALK_W*0.5)); }
+/* Jules: a skater off the people's roll (streetLook's skater kind, a seed of their own) */
+function kcJulesLook(){ return kcJulesLook.c || (kcJulesLook.c = streetLook(0x5a8c3, { type: 'skater' })); }
+/* where the story starts, for the map and for the stories that wait for it (storyPoint): the bike shop's door */
+function kerbClimbStart(){ return shopStepDoorOf(KC_SHOP); }
+const KC_NAV = { nav: (sc, to, name) => fuNav(sc, to, name), navClear: sc => fuNavClear(sc) };
+SHOP_STEP.offers.push({ id: 'kerb-climb', shop: KC_SHOP, icon: () => storyIcon('kerb-climb', 'skatewheel'), on: sc => fuOffered('kerb-climb') && shopOpenForOrders(KC_SHOP, sc) });
+/* stopped on his mat: Dario comes over and asks */
+function kcAsk(scene){
+  const pk = shopStepPk(KC_SHOP), M = pk && shopStepMat(pk, true); if(!M) return;
+  if(KC.asked){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) KC.asked = false; return; }       // (a "Not now": off the mat and back on it)
+  if(FU.run || !shopStepOfferHit(scene, 'kerb-climb')) return;
+  KC.asked = true; const R = FU.run = { id: 'kerb-climb', stage: 'fb:ask', t0: scene.time.now, giver: null, taker: null };
+  shopStepGo(scene, { shop: KC_SHOP, by: 'mechanic', here: true, offer: true, has: 'wheels', say: "Jules broke a wheel at the skate park. Run him this one?", btn: "On it!",
+    no: { btn: "Not now", ok: () => { if(FU.run === R) FU.run = null; } }, live: () => FU.run === R,
+    done: sc => { R.stage = 'fb:out'; KC.walk = null; fuNav(sc, kcBay(), "Driftwood Skate Park"); }, ...KC_NAV });
+}
+/* Kerb Climb is his: the end card says what it opened */
+function kcFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'kerb-climb') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(KC.walk && KC.walk.leave == null) KC.walk.leave = scene.time.now;
+  const first = !kerbClimbHas();
+  R.stage = 'gone';
+  missionComplete('kerb-climb');
+  const shops = kerbStepShops();
+  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a shop's step now", first && shops.length ? "Open to you: " + shops.join(" and ") : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
+}
+function kcTick(scene, ow){
+  const R = fbRun('kerb-climb'), now = scene.time.now; if(ow && ow.on && scene.state === "play" && !R) kcAsk(scene);
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fb:out'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
+    const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
+    R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    KC.walk = fmMeetWalk(ow, [{ x: gate.x, y: gate.y - 170 }, gate, { x: gate.x - 60, y: gate.y + 60 }], now, meetSide(ow, gate, scene) || 1); return; }
+  if(R.stage === 'fb:meet'){
+    const at = n => { const p = walkPathAt(KC.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, KC.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My wheel! Thanks, Tipsey.",
+      ok: () => hospSayCard({ who: "Jules", btn: "Like this?", at, say: "Now you. Nose up, then the back. Steps are easy.",
+        ok: () => kcFinish(scn()) }) });
+  }
+}
+FU_DEFS['kerb-climb'] = {
+  name: 'Kerb Climb', icon: 'skatewheel', giverName: "Dario", destName: "Driftwood Skate Park",
+  start: () => null, dest: () => kcBay(),   // (asked inside the shop: SHOP_STEP.offers, kcAsk)
+};
+MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', window: 'any', places: ['Palmline Bikes', 'Driftwood Skate Park'],
+  steps: ["Dario, inside Palmline Bikes", "The wheel to Jules at Driftwood Skate Park"],
+  reward: {}, busy: () => !!fbRun('kerb-climb'),
+  item: () => { const R = fbRun('kerb-climb'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'wheels', name: 'skate wheel', tip: 'crewReturns' } : null; },
+  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, inside Palmline Bikes"; },
+  start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
+/* the stories behind a shop's step wait for it (the board's "After ..."; their offers ask kerbClimbHas / kerbStepOpen) */
+for(const id of ['cake-run', 'mall-password']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
+SEASON_HOOKS.tick.push(kcTick);
+SEASON_HOOKS.tick.push(kerbStepTick);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else KC.walk = null; });
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); return R && R.stage === 'fb:out' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -78064,7 +78263,7 @@ const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
   things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11].map(i => ({ z, a: 68 + 18.2*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 214, 196, 178, 160, 142, 124].map(a => ({ z: 74, a }))] };   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 214, 196, 178, 160, 142, 124, 106].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -172390,7 +172589,9 @@ function houseCanopy(fn){
 },
 {
   name:'Sandpiper Bakery', xh: 384, base:'Bakery', hood:'The Flats', edited:true, sc:1.3, head:'Curved gable, brick flue, bunting on the arch',
-  cTodo:'1 pavement props need collision volumes',
+  /* ITS DOOR STEP (KERB CLIMB, Sir 2026-12-26): draw()'s low step across the doorway, a 141..229, b 2..20, 9 high -- solid to him till he has
+     Kerb Climb, then ridden up and over (hoodShopStepsOf) */
+  fsteps: [{ a0: 141, a1: 229, b0: 2, b1: 20, z: 9 }],
   zs:1,                                   // already rebuilt on the game anchors
   see: true,   // (a walk-in: its doorway shows the bakery, SB_IN -- W11)
   /* ITS VOLUME: the building itself with THE DOORWAY OPEN through the wall's thickness -- he drives into it, and is taken into the room
@@ -176961,7 +177162,9 @@ function houseCanopy(fn){
   vol: { opens: [{ name: 'portico', poly: volRect(16, PS_WW - 16, -66, 2), walk: true },
                   { name: 'doorway', poly: volRect(PS_WW/2 - 40, PS_WW/2 + 40, -66 - 90, -64), walk: true }] },   // (the hall's door open through its wall: he is taken in IN the doorway, PS_IN's glass < 0 -- W32)
   wTodo:'two packing slots',
-  cTodo:'3 pavement props need collision volumes',   // the entrance steps
+  /* THE ENTRANCE STEPS (KERB CLIMB, Sir 2026-12-26): draw()'s three treads onto the pavement across the portico (b 0..30, 0..22, 0..14; 16, 32
+     and 48 high) -- solid to him till he has Kerb Climb, then climbed tread by tread (hoodShopStepsOf) */
+  fsteps: [{ a0: 40, a1: PS_WW - 40, b0: 0, b1: 30, z: 16 }, { a0: 46, a1: PS_WW - 46, b0: 0, b1: 22, z: 32 }, { a0: 52, a1: PS_WW - 52, b0: 0, b1: 14, z: 48 }],
   head:'Hexastyle giant order, deep portico, pediment, stone steps',
   tags:['giant order','six columns','double-width unit','deep portico','swept pediment','tallest in the library'],
   desc:'A bank is a monument, so it is sized as one in both directions: a giant order spanning the banking hall in a single storey, two packing slots wide, with the columns standing forward of a recessed portico rather than behind it.',
@@ -211673,7 +211876,7 @@ function svrPlace(D){ return D.from || D.place; }
 /* the one of the five that is up now: the first not won, once Silverline are that far into the Flats (null: none) */
 function svrNext(){ const D = SVR_RUNS.find(q => !storyDone(q.id)); return D && svlStage() >= D.stage ? D : null; }
 function svrOpen(scene, D){
-  return SVR.stage === 'idle' && svrNext() === D && !storiesHidden(D.id) && missionWindowOpen(D.id) && (!D.from || shopOpenForOrders(D.from, scene));
+  return SVR.stage === 'idle' && svrNext() === D && !storiesHidden(D.id) && missionWindowOpen(D.id) && (!D.from || (shopOpenForOrders(D.from, scene) && kerbStepOpen(D.from)));   // (a giver inside a shop behind a step: KERB CLIMB first)
 }
 function svrOn(){ return SVR.stage === 'carry'; }
 /* where it starts: the shop's door, or its bay */
@@ -211689,6 +211892,7 @@ for(const D of SVR_RUNS){
   MISSIONS[D.id] = { name: D.name, giver: D.giverAt, window: D.window, places: [svrPlace(D)].concat(D.stops.map(S => S.shop)), svl: true, steps: D.steps,
     reward: { cents: D.cents, payId: 'svlrun' + D.n },
     hide: () => !storyDone(D.id) && svrNext() !== D,                                // (not on the board till it is up: its chapter, the one before it won)
+    lock: () => D.from && kerbStepShop(D.from) && !kerbClimbHas() ? "After Kerb Climb (Dario, Palmline Bikes)" : null,   // (a giver inside a shop behind a step: KERB CLIMB)
     busy: () => SVR.run === D && (SVR.stage === 'ask' || SVR.stage === 'carry' || SVR.stage === 'fail'),
     item: () => SVR.run === D && SVR.stage === 'carry' ? { id: D.item, name: D.itemName, tip: 'spill', drop: svrSpill } : null,
     next: () => SVR.run === D && SVR.stage === 'carry' ? D.stops[SVR.leg].shop : SVR.run === D && SVR.stage === 'fail' ? 'Back to ' + svrPlace(D) : D.giverAt,
@@ -229234,6 +229438,13 @@ class WorldScene extends Phaser.Scene {
       }
     }
   }
+  /* (A SHOP'S DELIVERY HANDED OVER OUTSIDE, behind a step he can't climb yet: its mat and its keyholder on the street -- kerbDropOutside) */
+  queueKerbDrop(vq, span){
+    const tw = this.route && this.route.addressTower;
+    if(!tw || !tw.outside || this._inside) return;
+    if(Math.abs(tw.street.x - this.camX) + Math.abs(tw.street.y - this.camY) > span + 600) return;
+    this.queueTowerDrop(vq, tw, { dx: 0, dy: 0 });
+  }
   /* TODAY'S DOOR IN PALMLINE TOWER (towerAddress), on its floor: the door frame the handoff reads (the room's own coordinates, as the won
      timeline's), the mat at the floor's height with its highlight, and the resident coming to him (drawBoatCustomer, hb.view) */
   queueTowerDrop(vq, tw, v){
@@ -233587,9 +233798,9 @@ class WorldScene extends Phaser.Scene {
            of its origin, their keys below it) */
         const n0 = blockVQ.length;
         this.queueFramePieces(blockVQ, pk.name, x0, y0, 1, (v ? "pkv|" : "pk|") + pk.name, x0 + y0 + Math.min(0, pk.ax0 || 0) - 200, null, pk.z ? pk.z() : 0, pk.zDepth && pk.z ? 2*pk.z() : 0);
-        if(v && this.route && this.route.addressTower && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
+        if(v && this.route && this.route.addressTower && !this.route.addressTower.outside && (this.route.addressTower.shopDrop ? pk.name === this.route.addressTower.room : pk.name === PT_FLOORS.name)) this.queueTowerDrop(blockVQ, this.route.addressTower, v);
         /* (a shop's drop, from inside the shop: no shift -- its keyholder's walk out to him; the mat is the address's own, drawn as any) */
-        else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
+        else if(!v && this.route && this.route.addressTower && this.route.addressTower.shopDrop && !this.route.addressTower.outside && pk.name === this.route.addressTower.room) this.queueTowerDrop(blockVQ, this.route.addressTower, { dx: 0, dy: 0, inside: true });   // (a flat, or a shop's counter: A DELIVERY TO A SHOP)
         if(this._inside === pk) shopStepRoomQueue(this, blockVQ, pk, v);   // (a story's mat on a shop's floor: SHOP_STEP -- Volcano Day's at Seabreeze Grocer)
         if(this._inside === pk && houseHomeRoom(pk)){ this.queueHouseMat(blockVQ, pk, v); if(this.route && this.route.pickupHouse) this.queueHousePickup(blockVQ, pk, v); }   // (v: the room drawn at its building's place -- POCKET_VIEW)   // (a house's pickup, its resident loading him: A PICKUP FROM A HOUSE)
         /* THE ROOM COMES IN UNDER ITS SHELL, NOT OVER IT (the review, 2026-10-30: through the shell's fade, the room's
@@ -233768,6 +233979,7 @@ class WorldScene extends Phaser.Scene {
     this.queueAlmsFolk(blockVQ, t);
     this.queueGarden(blockVQ);
     this.queueFlowers(blockVQ);
+    this.queueKerbDrop(blockVQ, (this.vpW() + this.vpH())/this.K + 400);   // (a shop's delivery handed over outside its step: KERB CLIMB)
     if(WORLDGEN_COAST){ this.queueLifeguards(blockVQ, r.grid); this.queueDunes(blockVQ, r.grid); this.queueBoardwalkStrollers(blockVQ, r.grid, t); surfQueueStatic(this, blockVQ, r.grid); }
 
     /* CRIME SCENE bodies. Each cruiser and each officer is queued into
@@ -257558,7 +257770,9 @@ class WorldScene extends Phaser.Scene {
         const twM = this.route && this.route.addressTower, esL = this.route && this.route.addressLifeguard, esM = esL && esL.sierra;
         if(esM){ const sd = esL.side || -1; this.wonMeet = { x: this.botX + 50*sd, y: this.botY - 50*sd };          // (Vittoria Brenta, or a Sierra home's own, beside him across the screen, at his depth, both faces showing)
           this.wonMeetTh = meetCheat(Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x)) - Math.PI/2; }   // (turned to him, cheated to the eye: meetCheat)
-        if(twM){ const sd = twM.side || 1;
+        if(twM && twM.outside){ this.wonMeet = kerbDropMeet(this, twM, this.botX, this.botY);   // (a shop behind a step, handed over outside: KERB CLIMB)
+          this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
+        else if(twM){ const sd = twM.side || 1;
           this.wonMeet = twM.doorway ? { x: twM.doorway.x, y: twM.doorway.y } : { x: this.botX + 66*sd, y: this.botY - 4 };
           this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
       }
@@ -260278,7 +260492,8 @@ class WorldScene extends Phaser.Scene {
               + (this.ow && this.ow.on ? owLiftZ(this.ow) : 0)                 // the garage lift, and its roof deck
               + (this.ow && this.ow.on ? vaultZ(this) : 0)                     // the sidewalk lift's ride (VAULT)
               + (this.ow && this.ow.on ? (this.ow.climbZ || 0) : 0)            // up the roof ladder (msClimb)
-              + (this.ow && this.ow.on ? (this.ow.ovpZ || 0) : 0);             // up an overpass's deck (ovpRideTick)
+              + (this.ow && this.ow.on ? (this.ow.ovpZ || 0) : 0)              // up an overpass's deck (ovpRideTick)
+              + (this.ow && this.ow.on ? (this.ow.stepZ || 0) : 0);            // up onto a shop's front step and down (KERB CLIMB: kerbStepTick)
     /* A ROTORCRAFT'S REAL HEIGHT (FLEET_CTRL.rotor: ow.z, the world's z) */
     if(this.ow && this.ow.on && this.ow.fly && flyCtl()) this.botZ = Math.max(this.botZ, this.ow.z || 0);
     /* MAX_GRADE: hard ceiling at a real 5% grade (atan(0.05) ≈ 2.86°),

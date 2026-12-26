@@ -193,6 +193,7 @@ graph LR
   wih-maritime-4-0-2-0 --> wih-sunset-terrace-7-8-0-0
   wih-maritime-4-0-2-0 --> wih-sunset-terrace-7-8-0-1
   so-hoodlock --> so-story-order
+  so-story-order --> so-kerb-climb
   so-story-order --> so-trophies
   so-trophies --> so-crew1
   so-crew1 --> so-charging
@@ -778,6 +779,7 @@ graph LR
 ## Season One: The Flats (build in order)
 - [?] `so-hoodlock` Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock; vehicle unlocks cut to Season One's four (SEASON_HOOD_OF / seasonHeld, SEASON_ONE_FLEET / F.later) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-story-order` One fixed order of 21 stories in 5 chapters; only the next shows, violet #8a4fe0 (STORY_ORDER / storyOrderHeld; board in order, next edged violet). Open House points at a Hydrant Jump run first, Adoption Day at the lost dogs [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [?] `so-kerb-climb` Kerb Climb (Sir, 2026-12-26): a Season One side mission, open from the start -- Dario at Palmline Bikes sends Tipsey with a wheel to Jules at Driftwood Skate Park, who teaches him to climb a step (keepsake: Jules's old wheel). Until he has it a shop's front step is solid (fsteps: Sandpiper Bakery): drops there are handed over outside the door, and the missions that start inside wait (Cake Run, Gus's Anniversary, First Bump); the story points at Kerb Climb when Cake Run is next
 - [?] `so-trophies` Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-crew1` Street Crew step 1: build a Tipsey-model robot for tips from the menu (no crew bay, one price, tips only); it rolls out of the nearest owned charging station, fleet number (#01..) and a name on its side, roams the Flats in his red stripe [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-charging` Buy The Flats Charging 2 and 3 with tips (Season One starts owning 1 and 4) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]

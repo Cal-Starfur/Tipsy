@@ -4180,6 +4180,15 @@
 "status": "built"
 },
 {
+"id": "so-kerb-climb",
+"title": "Kerb Climb (Sir, 2026-12-26): a Season One side mission, open from the start -- Dario at Palmline Bikes sends Tipsey with a wheel to Jules at Driftwood Skate Park, who teaches him to climb a step (keepsake: Jules's old wheel). Until he has it a shop's front step is solid (fsteps: Sandpiper Bakery): drops there are handed over outside the door, and the missions that start inside wait (Cake Run, Gus's Anniversary, First Bump); the story points at Kerb Climb when Cake Run is next",
+"group": "Season One: The Flats (build in order)",
+"deps": [
+"so-story-order"
+],
+"status": "built"
+},
+{
 "id": "so-trophies",
 "title": "Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward)",
 "spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
