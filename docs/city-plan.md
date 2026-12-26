@@ -80,37 +80,44 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
 ## The edge lands (Sir, 2026-12-26)
 
 The grass between the city's outer streets and the hills is not park (it was the map's default edge fill). Sir: "this is an opportunity for us to
-add things that are missing and would be in these spaces"; "we need more add those and plan for more". The north lawn under the hills
-(x 28000-111000, about 4400 deep) and the east foothill band (y 0-83000) take the town's missing out-of-town places, grass and trees left between
-them. Each opens with its hood's season (queue group "Edge lands"; `edge-ground` first). Kept to add to: anything else the town lacks that sits at a
-town's edge.
+add things that are missing and would be in these spaces"; "we need more add those and plan for more"; "give them boundaries not just names".
+Each site is a lot of its own (world units, the rectangles drawn on the city plan map):
+- North: from the top street's pavement (back at y -700; lots start at -760) up toward the hills. The flat lawn reaches the hills' toe at about
+  y -2100; a lot deeper than ~1300 notches the hills behind it as Tide Pool Elementary's back field does (`hillNotchToe`), never past the
+  foothill band (y -5160). The stream crosses at x 74700-75400: nothing on it.
+- East: from the east edge street (x 110200; lots start at 110260) out into the foothill band (to 114640).
+- The trailheads sit where the trails already leave the street (Ferris Climb x 53176, Palma Reservoir x 77418, Mirador y 19081, Range Lakes y 44418).
+- Gaps between lots stay grass and trees. Open for more: north x 49200-52200; east y 72000-83000.
+Each opens with its hood's season (queue group "Edge lands"; `edge-ground` first).
 
-| Place | Hood | Where | Season | What |
-|---|---|---|---|---|
-| Drive-in cinema | Sugar Hill | north x 31000 | 1 | a big screen, cars in rows facing it, a projection hut and snack bar; alive at night |
-| Plant nursery and tree farm | Sugar Hill | north x 36000 | 1 | rows of potted trees and shrubs, poly tunnels, a sales shed |
-| Water tower and reservoir | Sugar Hill | north x 41000 | 1 | the town's tank on legs and a fenced reservoir with a pump house |
-| Observatory | Sugar Hill | north x 46000 | 1 | a white dome on the slope, a small car park; night visits |
-| Scout camp | Sugar Hill | north x 50000 | 1 | cabins, a campfire ring, a flagpole and a canoe rack |
-| Ferris Climb trailhead | Sugar Hill | north x 53500 | 1 | car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street |
-| Riding stables | Old Town | north x 58000 | 2 | barn, paddocks and horses, a riding ring; rides onto the trail |
-| Vineyard and winery | Old Town | north x 63000 | 2 | vine rows on the slope, a tasting room and crush shed |
-| Amphitheatre | Old Town | north x 68000 | 2 | a bandshell and grass terraces cut into the hill; concerts |
-| Driving range and mini golf | Old Town | north x 73000 | 2 | range nets, a tee shed, a little course |
-| Lookout and picnic grounds | Old Town | north x 80500 (east of the stream) | 2 | coin telescopes over the town, picnic tables and grills |
-| Campground and RV park | Scooter Row | north x 84000 | 4 | campers and tents on pitches, a camp store and wash house |
-| Self-storage | Scooter Row | north x 89000 | 4 | rows of roll-up units behind a gate and keypad |
-| City works yard and recycling centre | Scooter Row | north x 94000 | 4 | street sweepers, salt and gravel heaps, drop-off skips |
-| Mountain bike park | Scooter Row | north x 99000 | 4 | pump track, jumps and berms; a race on it |
-| Solar farm | Scooter Row | north x 104500 | 4 | panel rows on the slope, an inverter shed |
-| Gas station and diner | Scooter Row | north x 109000 | 4 | the town's first gas station and a roadside diner where the road leaves town |
-| Radio mast | Scooter Row | east y 8000 | 4 | KTDE's transmitter mast and relay hut |
-| Orchard and farm stand | Scooter Row | east y 15000 | 4 | fruit tree rows and a roadside stand |
-| Old quarry swimming hole | Scooter Row | east y 22000 | 4 | a flooded quarry, rope swing, rocks to sit on |
-| Hang-glider launch | The Bluffs | east y 30000 | 4 | a launch ramp off the bluff and a windsock |
-| Petting farm | The Bluffs | east y 37000 | 4 | goats, sheep and a barn; school trips |
-| Water treatment works | The Bluffs | east y 44000 | 4 | settling tanks and a pump house, fenced |
-| Wind turbines | The Bluffs | east y 52000 | 4 | a row of turbines turning on the ridge |
-| Wildflower meadow and apiary | Palm Gardens | east y 60000 | 5 | meadow paths and hive rows, a honey shed |
-| Sports park | Palm Gardens | east y 68000 | 5 | ball fields, tennis courts and a clubhouse |
-| Hilltop spa hotel | Palm Gardens | east y 76000 | 5 | a resort hotel with pools on the hill above Palm Gardens |
+| Place | Hood | Edge | Season | Lot | What |
+|---|---|---|---|---|---|
+| Drive-in cinema | Sugar Hill | north | 1 | x 28400-33600, y -4160--760 (3400 deep) | a big screen, cars in rows facing it, a projection hut and snack bar; alive at night |
+| Plant nursery and tree farm | Sugar Hill | north | 1 | x 34000-37800, y -2760--760 (2000 deep) | rows of potted trees and shrubs, poly tunnels, a sales shed |
+| Water tower and reservoir | Sugar Hill | north | 1 | x 38200-41400, y -3360--760 (2600 deep) | the town's tank on legs and a fenced reservoir with a pump house |
+| Observatory | Sugar Hill | north | 1 | x 41800-44600, y -3360--760 (2600 deep) | a white dome on the slope, a small car park; night visits |
+| Scout camp | Sugar Hill | north | 1 | x 45000-49200, y -3560--760 (2800 deep) | cabins, a campfire ring, a flagpole and a canoe rack |
+| Ferris Climb trailhead | Sugar Hill | north | 1 | x 52200-54400, y -2060--760 (1300 deep) | car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) |
+| Riding stables | Old Town | north | 2 | x 54800-59600, y -3760--760 (3000 deep) | barn, paddocks and horses, a riding ring; rides onto the trail |
+| Vineyard and winery | Old Town | north | 2 | x 60000-65400, y -4160--760 (3400 deep) | vine rows on the slope, a tasting room and crush shed |
+| Amphitheatre | Old Town | north | 2 | x 65800-70000, y -3760--760 (3000 deep) | a bandshell and grass terraces cut into the hill; concerts |
+| Driving range and mini golf | Old Town | north | 2 | x 70400-74200, y -3560--760 (2800 deep) | range nets up the slope, a tee shed, a little course |
+| Lookout and Palma Reservoir trailhead | Old Town | north | 2 | x 75900-78900, y -2760--760 (2000 deep) | coin telescopes over the town, picnic tables and grills, where the Palma Reservoir Loop leaves the top street (x 77418); east of the stream (74700-75400) |
+| Campground and RV park | Old Town | north | 2 | x 79300-85300, y -3960--760 (3200 deep) | campers and tents on pitches, a camp store and wash house |
+| Self-storage | Scooter Row | north | 4 | x 85700-88900, y -2060--760 (1300 deep) | rows of roll-up units behind a gate and keypad |
+| City works yard and recycling centre | Scooter Row | north | 4 | x 89300-94300, y -3360--760 (2600 deep) | street sweepers, salt and gravel heaps, drop-off skips |
+| Mountain bike park | Scooter Row | north | 4 | x 94700-100100, y -4160--760 (3400 deep) | pump track, jumps and berms; a race on it |
+| Solar farm | Scooter Row | north | 4 | x 100500-105700, y -4160--760 (3400 deep) | panel rows on the slope, an inverter shed |
+| Gas station and diner | Scooter Row | north | 4 | x 106100-110000, y -2060--760 (1300 deep) | the town's first gas station and a roadside diner where the road leaves town |
+| Radio mast | Scooter Row | east | 4 | x 110260-112060, y 1000-4400 (1800 deep) | KTDE's transmitter mast and relay hut |
+| Orchard and farm stand | Scooter Row | east | 4 | x 110260-113060, y 4800-12000 (2800 deep) | fruit tree rows and a roadside stand |
+| Old quarry swimming hole | Scooter Row | east | 4 | x 110260-113460, y 12400-17600 (3200 deep) | a flooded quarry, rope swing, rocks to sit on |
+| Mirador Lake trailhead | Scooter Row | east | 4 | x 110260-111560, y 18000-20200 (1300 deep) | car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) |
+| Petting farm | Scooter Row | east | 4 | x 110260-113060, y 20600-26600 (2800 deep) | goats, sheep and a barn; school trips |
+| Hang-glider launch | The Bluffs | east | 4 | x 110260-112460, y 27000-31400 (2200 deep) | a launch ramp off the bluff and a windsock |
+| Water treatment works | The Bluffs | east | 4 | x 110260-113260, y 31800-38000 (3000 deep) | settling tanks and a pump house, fenced |
+| Wind turbines | The Bluffs | east | 4 | x 110260-113460, y 38400-43000 (3200 deep) | a row of turbines turning on the ridge |
+| Range Lakes trailhead | The Bluffs | east | 4 | x 110260-111560, y 43400-45400 (1300 deep) | car park and map board where the Range Lakes Trail leaves the edge street (y 44418) |
+| Wildflower meadow and apiary | The Bluffs | east | 4 | x 110260-112860, y 45800-53000 (2600 deep) | meadow paths and hive rows, a honey shed |
+| Sports park | Palm Gardens | east | 5 | x 110260-113660, y 53400-63400 (3400 deep) | ball fields, tennis courts and a clubhouse |
+| Hilltop spa hotel | Palm Gardens | east | 5 | x 110260-113660, y 63800-72000 (3400 deep) | a resort hotel with pools on the hill above Palm Gardens |
