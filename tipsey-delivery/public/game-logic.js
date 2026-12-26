@@ -64604,6 +64604,28 @@ function wayPosts(scene, a, b){
   for(const q of sig) if(q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) out.push(q);
   return out;
 }
+/* ROUND THE POSTS ON A LAID WALK (Sir, 2026-12-26: errand drivers and the like walk ways laid by hand, which knew nothing of the signals'
+   and stop signs' posts): each leg from the from-th point on that passes a post nearer than WAY.post bends out round it, a point beside
+   it on the leg's own side; the corner is rounded where it is walked (NAT_WALK) */
+function wayRoundPosts(pts, from = 1){
+  const sc = typeof game !== 'undefined' && game.scene ? game.scene.getScene("world") : null;
+  if(!sc || !pts || pts.length < 2) return pts;
+  const out = pts.slice(0, from);
+  for(let i = Math.max(1, from); i < pts.length; i++){
+    const a = out[out.length - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.y - a.y);
+    if(L > 1) for(const q of wayPosts(sc, a, b)){
+      const ux = (b.x - a.x)/L, uy = (b.y - a.y)/L, t = (q.x - a.x)*ux + (q.y - a.y)*uy;
+      if(t < 8 || t > L - 8) continue;
+      const cx = a.x + ux*t, cy = a.y + uy*t, d = Math.hypot(cx - q.x, cy - q.y);
+      if(d >= WAY.post) continue;
+      const nx = d > 0.5 ? (cx - q.x)/d : -uy, ny = d > 0.5 ? (cy - q.y)/d : ux;
+      out.push({ x: q.x + nx*(WAY.post + 8), y: q.y + ny*(WAY.post + 8) });
+      break;                                                       // (one post a leg: the next leg is tested from the bend)
+    }
+    out.push(b);
+  }
+  return out;
+}
 function streetWay(scene, a, b, bot){
   if(!scene || scene._inside || !scene.ow || !scene.ow.world) return null;
   const D = Math.hypot(b.x - a.x, b.y - a.y); if(D < 30 || D > WAY.max) return null;
@@ -72860,6 +72882,10 @@ function errandStart(tr, lp, site, J, t, at, plan){
          before the car and whoever stands at it) */
       { const h = Wp(DWY.hinge), tp = Wp(DWY.tip), hi = h.x + h.y >= tp.x + tp.y, m = dNear ? (hi ? h : tp) : (hi ? tp : h), e = dNear ? 0.5 : -0.5; dmid = { x: m.x + e, y: m.y + e }; }
     }
+    /* NO DOOR, NO WALK (Sir, 2026-12-26: "check the errand drivers ... and fix them"): a vehicle with no door drawCar opens (the rigs, a
+       convertible's tub) had its driver pop out beside it from nowhere; they stay at the wheel through the stop instead */
+    if(!DWY && vehHasDriver(tr.kind)) continue;
+    pts = wayRoundPosts(pts, DWY ? DWY.path.length : 1);   // (round the street's posts: a stop sign by the bay -- wayRoundPosts)
     const cum = [0];
     for(let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y));
     const T = cum[cum.length - 1]/ERRAND.walkV;
@@ -221264,6 +221290,42 @@ CITY_PEOPLE.add({ name: 'heart run', where: 'Marina General', solid: true,
   } });
 
 /* ---------------- THE POLICE ---------------- */
+/* OUT OF THE DRIVER'S DOOR (Sir, 2026-12-26: "check the errand drivers and police too"): the officer came over from a point beside the
+   cruiser with no door opened and the seat emptied -- now the driver's door (DRIVER_B, carDoorWay as an errand's) opens, they step out
+   of the seat round it and on by the meeting's way, and the door shuts behind them; back, it opens as they come up and shuts once
+   they are in. POLICE_DOOR: open before the walk, open and shut times, how near the seat counts as at the door */
+const POLICE_DOOR = { lead: 700, open: 500, shut: 450, near: 20 };
+function policeOutOfDoor(scene, P, t){
+  const M = P.M, v = rescueVanAt(P, t); if(!M || !v || M.live) return;
+  const DW = carDoorWay("policecar", ERRAND_DOOR.ang); if(!DW) return;
+  const h = v.fdir*Math.PI/2, ch = Math.cos(h), sh = Math.sin(h), nb = DRIVER_B;
+  const Wp = ([a, o]) => ({ x: v.x + a*ch - nb*o*sh, y: v.y + a*sh + nb*o*ch });
+  const door = DW.path.map(Wp);
+  /* (him on the far side from the door: round the cruiser's nose, never across its hood -- the car is not in streetWay's world) */
+  const far = (-(M.to.x - v.x)*sh + (M.to.y - v.y)*ch)*nb < 0;
+  if(far){ const na = DW.hl + 36, no = DW.hw + 26; door.push(Wp([na, no]), Wp([na, -no])); }
+  const end = door[door.length - 1];
+  const rest = streetWay(scene, end, M.to, scene.ow) || [end, M.to];
+  M.way = door.concat(rest.slice(1)); M.from = M.way[0]; M.via = null; M.doorStep = null;
+  M.walkMs = meetWalkMs(walkPathLen({ pts: M.way })); M.t0 = t + POLICE_DOOR.lead; M._wp = null;
+  let dc = 0; for(let k = 1; k < DW.path.length; k++) dc += Math.hypot(door[k].x - door[k - 1].x, door[k].y - door[k - 1].y);
+  const hp = Wp(DW.hinge), tp = Wp(DW.tip), eb = ch - sh, near = (eb > 0 ? 1 : -1) === DRIVER_B, hi = hp.x + hp.y >= tp.x + tp.y;
+  const m = near ? (hi ? hp : tp) : (hi ? tp : hp), ee = near ? 0.5 : -0.5;
+  P.door = { seat: door[0], dc, t0: t, at: { x: m.x + ee, y: m.y + ee } };
+}
+/* the door at t: { amt 0..1, at (where it is queued) } or null shut -- by the clock before the walk and after they are in, else by how
+   far along the door's way out they are */
+function policeDoorAt(P, t, m){
+  const D = P.door, PD = POLICE_DOOR; if(!D || !P.M) return null;
+  const sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  let amt = 0;
+  const M = P.M, td = Math.min(1, (D.dc + PD.near)/Math.max(1, walkPathLen({ pts: M.way })))*M.walkMs;   // (how long their door's way takes)
+  if(t < M.t0) amt = sm((t - D.t0 - (PD.lead - PD.open))/PD.open);
+  else if(M.leave == null) amt = 1 - sm((t - M.t0 - td)/PD.shut);
+  else if(m) amt = sm((t - M.leave - (M.walkMs - td - PD.open))/PD.open);
+  else { if(D.inT == null) D.inT = t; amt = 1 - sm((t - D.inT)/PD.shut); }
+  return amt > 0.01 ? { amt, at: D.at } : null;
+}
 /* the weekly crime scene's officers, and the one who comes over from a crash (POLICE_CALL) */
 CITY_PEOPLE.add({ name: 'police', where: 'the crime scene, a crash', solid: true,
   each(scene, t, fn){
@@ -233619,11 +233681,14 @@ class WorldScene extends Phaser.Scene {
     /* THE POLICE at a crash (POLICE_CALL): the cruiser, and its officer while out of it */
     if(this._police && this._police.route === r){
       const P = this._police, v = rescueVanAt(P, this.time.now);
-      const m = P.M && hospWalkAt(P.M, this.time.now);
-      /* (the officer at the wheel while not out on foot: WHO DRIVES) */
-      const pcab = { rider: m ? null : trafficDriverLook("policecar", P.seed || 0) };
-      if(v && this.visProp("tipseyvan", v.x, v.y, v.z || 0))
-        blockVQ.push({ depth: v.x + v.y, fn: (g, tt) => this.drawProp(layerFor(v.x, v.y), "policecar", v.x, v.y, tt, v.fdir, v.z || 0, v.wheel, null, { strobe: 0, cabin: pcab }) });
+      const now = this.time.now, m = P.M && now >= P.M.t0 && hospWalkAt(P.M, now);
+      /* (the officer at the wheel while not out on foot: WHO DRIVES; out of and back in by the driver's door, policeOutOfDoor) */
+      const pcab = { strobe: 0, cabin: { rider: m ? null : trafficDriverLook("policecar", P.seed || 0) } }, pd = v ? policeDoorAt(P, now, m) : null;
+      if(pd){ pcab.doorOpen = pd.amt; pcab.doorOut = {}; }
+      if(v && this.visProp("tipseyvan", v.x, v.y, v.z || 0)){
+        blockVQ.push({ depth: v.x + v.y, fn: (g, tt) => this.drawProp(layerFor(v.x, v.y), "policecar", v.x, v.y, tt, v.fdir, v.z || 0, v.wheel, null, pcab) });
+        if(pd) blockVQ.push({ depth: pd.at.x + pd.at.y, fn: (g, tt) => { if(!pcab.doorOut.fn) this.vehDoorPrime("policecar", v.x, v.y, v.z || 0, tt || now, v.fdir, v.wheel, null, pcab); if(pcab.doorOut.fn) pcab.doorOut.fn(g); } });
+      }
       if(m && this.visProp("officer", m.x, m.y, 0))
         blockVQ.push({ depth: m.x + m.y, fn: (g, tt) => this.drawOfficer(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, "post", P.seed, tt, { liftT: 0, walk: m.moving }) });
     }
@@ -266169,6 +266234,7 @@ class WorldScene extends Phaser.Scene {
       if(this.state !== "play"){ P.crew.leaveMs = u + 200; P.gone = true; }
       else {
         P.M = fleetPhys().big ? this.policeMeet(ow, rescueDoorPt(P.plan), t) : meetWalk(ow, rescueDoorPt(P.plan), t, 0, this);
+        policeOutOfDoor(this, P, t);
         if(P.why === "pile" && !fleetPhys().big){ P.hc = { M: P.M, W: COP_HUNT }; this.confChase(P.hc, t); }   // (out of the cruiser after him)
       }
     }
@@ -266185,7 +266251,7 @@ class WorldScene extends Phaser.Scene {
       }
     }
     /* back in the cruiser: away it goes */
-    if(P.M && P.M.leave && !P.gone && !hospWalkAt(P.M, t)){ P.crew.leaveMs = u + 300; P.gone = true; }
+    if(P.M && P.M.leave && !P.gone && !hospWalkAt(P.M, t)){ P.crew.leaveMs = u + 300 + (P.door ? POLICE_DOOR.shut : 0); P.gone = true; }
     if(P.gone && !rescueVanAt(P, t)){
       this._police = null; this._policeCoolT = t;
       if(P.impound){ this.state = "play"; this.policeImpound(); }   // (the cruiser has gone: now the crew)
