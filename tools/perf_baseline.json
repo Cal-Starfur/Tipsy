@@ -79,19 +79,19 @@
    "rend": 6
   },
   "sierra@1": {
-   "cmds": 2888,
-   "upd": 3.8,
-   "rend": 0.4
+   "cmds": 4025,
+   "upd": 18.8,
+   "rend": 0.6
   },
   "sierra@2": {
-   "cmds": 3200,
-   "upd": 4.2,
-   "rend": 0.4
+   "cmds": 5506,
+   "upd": 21.1,
+   "rend": 0.8
   },
   "sierra@3": {
-   "cmds": 9224,
-   "upd": 5.5,
-   "rend": 0.8
+   "cmds": 22857,
+   "upd": 22.6,
+   "rend": 1.6
   },
   "harbor@1": {
    "cmds": 6018,

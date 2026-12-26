@@ -52,7 +52,7 @@ const SPOTS = [                // [name, x, y] -- null x: where the game spawns 
   ['garage', 7800,  -560],
   ['shops',  9179,  2493],
   ['gate',   8100,  560],
-  ['sierra', 3128,  -2400],
+  ['sierra', 2400,  -4150],      // on the pavement up the estate's road, in the open (2026-12-26: 3128,-2400 is behind the gate building now, his x-ray ghost in every count)
   ['harbor', -3600, -9000],      // Pelican Harbor: the road, the quay, the docks and the fleet
   ['sealion', -6700, -14900],    // Sea Lion Point: the statue, the planting, the harbor house's flank
   /* past the Flats, on the street plan (2026-12-23: the lattice spots they replaced framed bare plan ground) */
