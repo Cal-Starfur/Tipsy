@@ -288353,6 +288353,14 @@ function northHillPolys(o){
       if(e.y >= yFar && e.y <= yLip){ const zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, E = hillBankE(e.y);
         const at = (t, v) => { const zb = zw + (z1 - zw)*t; return [xb + E*t, e.y + v, Math.min(zb, zt) + 1.5]; };   // (t 1 at the bank's top, 0 at the water; on the bank's face, below the creek's level)
         const sheet = (t0, t1, w0, w1, col) => P([at(t0, -w0), at(t0, w0), at(t1, w1), at(t1, -w1)], col);
+        /* (Sir, 2026-12-26: "just the waterway needs to make it to the falls now") the creek's last stretch laid again over its cut's
+           end, at its water's level right up to the brink: the water, the far bank's slope above it, the near bank's lip and pale edge */
+        { const e2 = ep[ep.length - 4], f = -1, BK = HILL_STREAM.bank, h2 = e2.w/2, X1 = xb + E, zg = z1 + 1.5;
+          P([[e2.x, e2.y + f*(h2 + BK), zg], [X1, e.y + f*(h + BK), zg], [X1, e.y + f*h, zt], [e2.x, e2.y + f*h2, zt]], HILL_STREAM.slope);
+          P([[e2.x, e2.y - h2, zt], [X1, e.y - h, zt], [X1, e.y + h, zt], [e2.x, e2.y + h2, zt]], 0x6aa6c4);
+          P([[e2.x, e2.y - h2*0.25, zt + 0.3], [X1, e.y - h*0.25, zt + 0.3], [X1, e.y + h*0.15, zt + 0.3], [e2.x, e2.y + h2*0.15, zt + 0.3]], 0x84bad2);
+          P([[e2.x, e2.y - f*h2, zg], [X1, e.y - f*h, zg], [X1, e.y - f*(h + 45), zg], [e2.x, e2.y - f*(h2 + 45), zg]], 0x6d6650);
+          P([[e2.x, e2.y - f*h2, zg + 0.2], [X1, e.y - f*h, zg + 0.2], [X1, e.y - f*(h + 7), zg + 0.2], [e2.x, e2.y - f*(h2 + 7), zg + 0.2]], HILL_STREAM.rim); }
         sheet(1, 0.88, h, h*1.02, 0x84bad2);                                             // (going over: still the creek's water)
         sheet(0.88, 0, h*1.02, h*1.25, 0xa9d3e4);                                        // the fall down the bank
         const rr = mulberry32(0xc5ee7a);
