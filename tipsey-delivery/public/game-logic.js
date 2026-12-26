@@ -24558,7 +24558,7 @@ function shopHoursOpen(name){
   const [o, cl] = c.hours, h = walkinClockHour();
   return (o === 0 && cl >= 24) || (h >= o && h < cl);
 }
-function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); if(name === 'Palmline Bikes' && kcHoldsOrders()) return false; return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
+function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
 /* THE BAKER (Sir, 2026-10-18: "is this mission baker the same as a general
    delivery worker from that shop? If not it should be"): one man, in his
    whites, whether he brings out the cake, Gus's cake or an order
@@ -64574,7 +64574,7 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('the-fence'), B = !R ? null : 
 
 /* ---- KERB CLIMB (Season One side mission, The Flats; Sir, 2026-12-26: "make Kerb climb a skill tipsy can earn in season 1 ... make the steps on
    the shops solid so he has to have that skill to access those missions") ----
-   Dario asks inside Palmline Bikes, on the mat on its floor (R22: SHOP_STEP.offers): Jules broke a wheel at Driftwood Skate Park. Tipsey takes the
+   Dario comes out of Palmline Bikes as Tipsey drives by and calls him over (kcCallTick): Jules broke a wheel at Driftwood Skate Park. Tipsey takes the
    new one there; Jules walks out of the park's street gate to meet him (fmMeetWalk / meetTick), takes it, and shows him how to get up a step: nose
    up, then the back. That is Kerb Climb (its record, missionsCompleted 'kerb-climb': kerbClimbHas) -- the shops' front steps are his from then on
    (hoodShopStepsOf), and the stories behind them (KERB_GATED) open. Open from the start of the season (no sideAfter), so it is never a wall.
@@ -64588,20 +64588,80 @@ function kcJulesLook(){ return kcJulesLook.c || (kcJulesLook.c = streetLook(0x5a
 /* where the story starts, for the map and for the stories that wait for it (storyPoint): the bike shop's door */
 function kerbClimbStart(){ return shopStepDoorOf(KC_SHOP); }
 const KC_NAV = { nav: (sc, to, name) => fuNav(sc, to, name), navClear: sc => fuNavClear(sc) };
-/* THE SHOP'S ORDERS WAIT FOR DARIO'S ASK (Sir's play-test, 2026-12-26: its pickup mat started an order, not the story), as the bakery's do for
-   the Cake Run (shopTakesOrders): while Kerb Climb is his to start and he has not said "Not now", Palmline Bikes gives no orders -- no rug at its
-   door, only the story's beacon over it, and in he goes to its mat. Once he is on it, done with it, or has said "Not now", its orders come back */
-function kcHoldsOrders(){ try { return !KC.declined && fuOffered('kerb-climb'); } catch(e){ return false; } }
-SHOP_STEP.offers.push({ id: 'kerb-climb', shop: KC_SHOP, icon: () => storyIcon('kerb-climb', 'skatewheel'), on: sc => fuOffered('kerb-climb') && shopOpenForOrders(KC_SHOP, sc) });
-/* stopped on his mat: Dario comes over and asks */
-function kcAsk(scene){
-  const pk = shopStepPk(KC_SHOP), M = pk && shopStepMat(pk, true); if(!M) return;
-  if(KC.asked){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) KC.asked = false; return; }       // (a "Not now": off the mat and back on it)
-  if(FU.run || !shopStepOfferHit(scene, 'kerb-climb')) return;
-  KC.asked = true; const R = FU.run = { id: 'kerb-climb', stage: 'fb:ask', t0: scene.time.now, giver: null, taker: null };
-  shopStepGo(scene, { shop: KC_SHOP, by: 'mechanic', here: true, offer: true, has: 'wheels', say: "Jules broke a wheel at the skate park.", btn: "I'll take him one!",
-    no: { btn: "Not now", ok: () => { if(FU.run === R) FU.run = null; KC.declined = true; } }, live: () => FU.run === R,   // ("Not now": the shop's orders are back -- kcHoldsOrders)
-    done: sc => { R.stage = 'fb:out'; KC.walk = null; fuNav(sc, kcBay(), "Driftwood Skate Park"); }, ...KC_NAV });
+/* DARIO CALLS HIM OVER (Sir, 2026-12-26: "We drive by and the guy comes out and approaches us like a Vernon or a William only he has a job
+   for us ... He can call out to us so it's more passive"). The shop's mat does not start it: while Kerb Climb is his to start, nothing else
+   running and no order aboard, Tipsey driving past Palmline Bikes on its street brings Dario out of the door onto the pavement, and he calls
+   out (a bubble, npcSay), as Vernon calls on seeing him. Tipsey stops near him and Dario walks up to meet him face to face (meetWalk /
+   meetTick) and says what is wrong; the help is Tipsey's answer. Driven on past, Dario waits a little, then goes back in -- and not again
+   till Tipsey has been away and a while has passed (KC_CALL.againMs), so a pass does not nag. Phases: KC.d.st 'in' | 'call' | 'meet' | 'back' */
+const KC_CALL = { see: 760, lose: 1250, waitMs: 7000, stopV: 0.03, away: 1500, againMs: 75000, callAt: 0.55 };
+KC.d = { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true };
+/* the doorway's line: d (the door), o (out, to the street) */
+function kcDoor(){ const pk = shopStepPk(KC_SHOP), d = pk && pocketOutsideDoor(pk); if(!d) return null; const n = Math.hypot(d.ox || 0, d.oy || 0) || 1; return { x: d.x, y: d.y, ox: (d.ox || 0)/n, oy: (d.oy || 1)/n }; }
+function kcDarioLook(){ if(kcDarioLook.c) return kcDarioLook.c; const pk = shopStepPk(KC_SHOP), st = pk && WALKIN_STAFF.find(q => q.room === pk.name && q.id === 'mechanic'); return st ? (kcDarioLook.c = walkinStaffLook(st)) : null; }
+/* where Dario is now (on his way out, standing at the door, walking up to Tipsey or back), or null while he is inside */
+function kcDarioAt(now){
+  const D = KC.d; if(D.st === 'in') return null;
+  if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
+  return D.W1 ? hospWalkAt(D.W1, now) : null;
+}
+function kcCallAbort(now, why){ const D = KC.d; D.why = why || ''; if(D.W2 && D.W2.leave == null) D.W2.leave = now; if(D.st !== 'back'){ D.st = 'back'; D.backT = now; } D.nextT = now + KC_CALL.againMs; D.armed = false; }
+function kcAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'kerb-climb') return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:out'; KC.walk = null; KC.d.W2.leave = sc.time.now; KC.d.st = 'back'; KC.d.backT = sc.time.now;
+  fuNav(sc, kcBay(), "Driftwood Skate Park");
+}
+function kcDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'kerb-climb') FU.run = null;
+  kcCallAbort(sc.time.now);
+}
+function kcCallTick(scene, ow, now){
+  const D = KC.d, dr = kcDoor(); if(!dr || !ow) return;
+  const bd = Math.hypot(ow.px - dr.x, ow.py - dr.y);
+  if(!D.armed && bd > KC_CALL.away) D.armed = true;                           // (he has been away: Dario may call again, once the while is up)
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('kerb-climb')) return;
+    if(bd > KC_CALL.see || (ow.px - dr.x)*dr.ox + (ow.py - dr.y)*dr.oy < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
+    /* out of the door onto the pavement, a pace clear of its leaves, turned to him */
+    const from = { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };
+    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(160), leave: null, card: false, face: { x: ow.px, y: ow.py } };
+    MEET_DOOR.live.push(D.W1);                                                 // (the door parts for him: doorPeople)
+    D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    D.W1.face = { x: ow.px, y: ow.py };
+    if(!D.called && now - D.t0 > D.W1.walkMs*KC_CALL.callAt){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = kcDarioAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey! Robot!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam"){ kcCallAbort(now, 'busy'); return; }
+    const p = kcDarioAt(now), dd = p ? Math.hypot(ow.px - p.x, ow.py - p.y) : Infinity;
+    if(D.called && dd > KC_CALL.lose){ kcCallAbort(now, 'far'); return; }
+    if(D.called && now - D.callT > KC_CALL.waitMs){ kcCallAbort(now, 'wait'); return; }   // (he drove on: back in)
+    /* he stopped near: Dario walks up to him, side by side across the screen */
+    if(D.called && p && Math.abs(ow.vel) < KC_CALL.stopV && dd < KC_CALL.see){
+      const at = { x: p.x, y: p.y };
+      ow.vel = 0; cineBars(true);
+      D.W2 = meetWalk(ow, at, now, meetSide(ow, at, scene) || 1, scene);
+      FU.run = { id: 'kerb-climb', stage: 'fb:ask', t0: now, giver: D.W2, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('kerb-climb'); if(!R || R.stage !== 'fb:ask'){ kcCallAbort(now); return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; kcCallAbort(now); return; }   // (knocked over, or gone in: he calls again another time)
+    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Dario · Palmline Bikes", say: "Jules broke a wheel at the skate park.", btn: "I'll take him one!",
+      ok: kcAccept, no: { btn: "Not now", ok: kcDecline } });
+    return;
+  }
+  if(D.st === 'back'){
+    /* up to him and back to the door's step first, then in */
+    if(D.W2 && hospWalkAt(D.W2, now)) return;
+    if(D.W1 && D.W1.leave == null) D.W1.leave = now;
+    if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = 'in'; D.W1 = D.W2 = null; }
+  }
 }
 /* Kerb Climb is his: the end card says what it opened */
 function kcFinish(scene){
@@ -64619,7 +64679,7 @@ function kcFinish(scene){
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
 }
 function kcTick(scene, ow){
-  const R = fbRun('kerb-climb'), now = scene.time.now; if(ow && ow.on && scene.state === "play" && !R) kcAsk(scene);
+  const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now);
   if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.stage === 'fb:out'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
     const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
@@ -64634,20 +64694,24 @@ function kcTick(scene, ow){
 }
 FU_DEFS['kerb-climb'] = {
   name: 'Kerb Climb', icon: 'skatewheel', giverName: "Dario", destName: "Driftwood Skate Park",
-  start: () => null, dest: () => kcBay(),   // (asked inside the shop: SHOP_STEP.offers, kcAsk)
+  start: () => null, dest: () => kcBay(),   // (Dario calls him over from the shop's door: kcCallTick)
 };
 MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', window: 'any', places: ['Palmline Bikes', 'Driftwood Skate Park'],
-  steps: ["Dario, inside Palmline Bikes", "Driftwood Skate Park"],
+  steps: ["Dario, at Palmline Bikes", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('kerb-climb'),
   item: () => { const R = fbRun('kerb-climb'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'wheels', name: 'skate wheel', tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, inside Palmline Bikes"; },
+  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, at Palmline Bikes"; },
   start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
 /* the stories behind a shop's step wait for it (the board's "After ..."; their offers ask kerbClimbHas / kerbStepOpen) */
 for(const id of ['cake-run', 'mall-password', 'the-fence']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
 SEASON_HOOKS.tick.push(kcTick);
 SEASON_HOOKS.tick.push(kerbStepTick);
-SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else KC.walk = null; });
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
+  { const p = kcDarioAt(scene.time.now), L = p && kcDarioLook(); if(L) fbPerson(scene, keyQueue, layerFor, p, L); }   // (Dario, out of his door: DARIO CALLS HIM OVER)
+  if(!KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else KC.walk = null; });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); return R && R.stage === 'fb:out' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
+/* its beacon over the bike shop's door while it is his to start (found on the map and the street; Dario's call starts it) */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || KC.d.st !== 'in' || !fuOffered('kerb-climb')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('kerb-climb', 'skatewheel'), beaconOnly: true } : null; });
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -217839,15 +217903,15 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   setTimeout(tick, 250);
 })();
 /* A LINK STRAIGHT TO KERB CLIMB (Sir, 2026-12-26: "i want to play that mission"): ?test=kerb-climb, or #kerb-climb (the artifact
-   preview takes a hash) -- the bike shop's and the skate park's districts open, Tipsey on the pavement at Palmline Bikes' door: drive
-   in onto the story's mat (its beacon over the door: the shop gives no orders till then, kcHoldsOrders) and Dario comes over. Nothing saved; the skill itself is saved once won (clear: tpProfile.missionsCompleted.delete('kerb-climb'); tpSaveProfile()) */
+   preview takes a hash) -- the bike shop's and the skate park's districts open, Tipsey in the street a little way short of Palmline Bikes, facing
+   along it: drive on past the shop and Dario comes out and calls him over (kcCallTick). Nothing saved; the skill itself is saved once won (clear: tpProfile.missionsCompleted.delete('kerb-climb'); tpSaveProfile()) */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'kerb-climb' || location.hash === '#kerb-climb'; } catch(e){}
   if(!on) return;
   const door = () => { try { return kerbClimbStart(); } catch(e){ return null; } };
   const open = () => { for(const q of [door(), (typeof SK_PLAN !== 'undefined') ? { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.Y1 } : null]) if(q && Number.isFinite(q.x)) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
   const at = () => { let d = null; try { const pk = shopStepPk(KC_SHOP); d = pk && pocketOutsideDoor(pk); } catch(e){} if(!d) return null;
-    const ox = d.ox || 0, oy = d.oy || 1; return { x: d.x + ox*200, y: d.y + oy*200, yaw: Math.atan2(-oy, -ox) }; };
+    const ox = d.ox || 0, oy = d.oy || 1, ax = oy, ay = -ox; return { x: d.x + ox*190 - ax*900, y: d.y + oy*190 - ay*900, yaw: Math.atan2(ay, ax) }; };   // (on its pavement, 900 short of the door, facing along the street to it)
   window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow && q) owStandUpAt(s, q.x, q.y, q.yaw); };
   const t0 = Date.now(); let n = 0;
   const tick = () => {
