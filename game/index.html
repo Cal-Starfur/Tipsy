@@ -26338,7 +26338,7 @@ function shopHoursOpen(name){
   const [o, cl] = c.hours, h = walkinClockHour();
   return (o === 0 && cl >= 24) || (h >= o && h < cl);
 }
-function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
+function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); if(name === 'Palmline Bikes' && kcHoldsOrders()) return false; return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
 /* THE BAKER (Sir, 2026-10-18: "is this mission baker the same as a general
    delivery worker from that shop? If not it should be"): one man, in his
    whites, whether he brings out the cake, Gus's cake or an order
@@ -62195,7 +62195,7 @@ const KEY_ITEMS = [
   { id: 'batpin', name: "Luna's bat pin", icon: 'batpin', key: true, where: "From Luna" },
   { id: 'oldletter', name: "Old hillside A", icon: 'oldletter', key: true, where: "Letters on the Hill · from Hollis" },
   { id: 'goldtipsey', name: "Gold Tipsey", icon: 'goldtipsey', key: true, where: "Tidewater Green · from number 4" },
-  { id: 'skatewheel', name: "Jules's old wheel", icon: 'skatewheel', key: true, where: "Driftwood Skate Park · from Jules, after Kerb Climb" },
+  { id: 'skatewheel', name: "Jules's old wheel", icon: 'skatewheel', key: true, where: "Kerb Climb · from Jules" },
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -66359,7 +66359,7 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('the-fence'), B = !R ? null : 
    up, then the back. That is Kerb Climb (its record, missionsCompleted 'kerb-climb': kerbClimbHas) -- the shops' front steps are his from then on
    (hoodShopStepsOf), and the stories behind them (KERB_GATED) open. Open from the start of the season (no sideAfter), so it is never a wall.
    Jules keeps the old wheel for nothing; he gives it to Tipsey: the keepsake (KEEPSAKES 'kerb-climb': 'skatewheel'). */
-const KC = { walk: null };
+const KC = { walk: null, declined: false };
 const KC_SHOP = 'Palmline Bikes';
 /* the bay on the skate park's street pavement, a little west of its gate (SK_PLAN.GX0..GX1 on the south fence), facing south as both stand */
 function kcBay(){ return kcBay.c || (kcBay.c = hospBay((SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 150, SK_PLAN.Y1 + SIDEWALK_W*0.5)); }
@@ -66368,6 +66368,10 @@ function kcJulesLook(){ return kcJulesLook.c || (kcJulesLook.c = streetLook(0x5a
 /* where the story starts, for the map and for the stories that wait for it (storyPoint): the bike shop's door */
 function kerbClimbStart(){ return shopStepDoorOf(KC_SHOP); }
 const KC_NAV = { nav: (sc, to, name) => fuNav(sc, to, name), navClear: sc => fuNavClear(sc) };
+/* THE SHOP'S ORDERS WAIT FOR DARIO'S ASK (Sir's play-test, 2026-12-26: its pickup mat started an order, not the story), as the bakery's do for
+   the Cake Run (shopTakesOrders): while Kerb Climb is his to start and he has not said "Not now", Palmline Bikes gives no orders -- no rug at its
+   door, only the story's beacon over it, and in he goes to its mat. Once he is on it, done with it, or has said "Not now", its orders come back */
+function kcHoldsOrders(){ try { return !KC.declined && fuOffered('kerb-climb'); } catch(e){ return false; } }
 SHOP_STEP.offers.push({ id: 'kerb-climb', shop: KC_SHOP, icon: () => storyIcon('kerb-climb', 'skatewheel'), on: sc => fuOffered('kerb-climb') && shopOpenForOrders(KC_SHOP, sc) });
 /* stopped on his mat: Dario comes over and asks */
 function kcAsk(scene){
@@ -66375,8 +66379,8 @@ function kcAsk(scene){
   if(KC.asked){ if(scene._inside !== pk || !owMatContains(scene, M.mat)) KC.asked = false; return; }       // (a "Not now": off the mat and back on it)
   if(FU.run || !shopStepOfferHit(scene, 'kerb-climb')) return;
   KC.asked = true; const R = FU.run = { id: 'kerb-climb', stage: 'fb:ask', t0: scene.time.now, giver: null, taker: null };
-  shopStepGo(scene, { shop: KC_SHOP, by: 'mechanic', here: true, offer: true, has: 'wheels', say: "Jules broke a wheel at the skate park. Run him this one?", btn: "On it!",
-    no: { btn: "Not now", ok: () => { if(FU.run === R) FU.run = null; } }, live: () => FU.run === R,
+  shopStepGo(scene, { shop: KC_SHOP, by: 'mechanic', here: true, offer: true, has: 'wheels', say: "Jules broke a wheel at the skate park.", btn: "I'll take him one!",
+    no: { btn: "Not now", ok: () => { if(FU.run === R) FU.run = null; KC.declined = true; } }, live: () => FU.run === R,   // ("Not now": the shop's orders are back -- kcHoldsOrders)
     done: sc => { R.stage = 'fb:out'; KC.walk = null; fuNav(sc, kcBay(), "Driftwood Skate Park"); }, ...KC_NAV });
 }
 /* Kerb Climb is his: the end card says what it opened */
@@ -66404,7 +66408,7 @@ function kcTick(scene, ow){
   if(R.stage === 'fb:meet'){
     const at = n => { const p = walkPathAt(KC.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
     fbMeet(scene, ow, KC.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My wheel! Thanks, Tipsey.",
-      ok: () => hospSayCard({ who: "Jules", btn: "Like this?", at, say: "Now you. Nose up, then the back. Steps are easy.",
+      ok: () => hospSayCard({ who: "Jules", btn: "Ooh, can I try?", at, say: "Nose up, then the back. That's how I get up steps.",
         ok: () => kcFinish(scn()) }) });
   }
 }
@@ -66413,7 +66417,7 @@ FU_DEFS['kerb-climb'] = {
   start: () => null, dest: () => kcBay(),   // (asked inside the shop: SHOP_STEP.offers, kcAsk)
 };
 MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', window: 'any', places: ['Palmline Bikes', 'Driftwood Skate Park'],
-  steps: ["Dario, inside Palmline Bikes", "The wheel to Jules at Driftwood Skate Park"],
+  steps: ["Dario, inside Palmline Bikes", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('kerb-climb'),
   item: () => { const R = fbRun('kerb-climb'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'wheels', name: 'skate wheel', tip: 'crewReturns' } : null; },
   next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, inside Palmline Bikes"; },
@@ -219616,7 +219620,7 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
 })();
 /* A LINK STRAIGHT TO KERB CLIMB (Sir, 2026-12-26: "i want to play that mission"): ?test=kerb-climb, or #kerb-climb (the artifact
    preview takes a hash) -- the bike shop's and the skate park's districts open, Tipsey on the pavement at Palmline Bikes' door: drive
-   onto its mat and Dario comes over. Nothing saved; the skill itself is saved once won (clear: tpProfile.missionsCompleted.delete('kerb-climb'); tpSaveProfile()) */
+   in onto the story's mat (its beacon over the door: the shop gives no orders till then, kcHoldsOrders) and Dario comes over. Nothing saved; the skill itself is saved once won (clear: tpProfile.missionsCompleted.delete('kerb-climb'); tpSaveProfile()) */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'kerb-climb' || location.hash === '#kerb-climb'; } catch(e){}
   if(!on) return;
