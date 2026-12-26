@@ -14262,6 +14262,7 @@ function polyLen(pts){ let L = 0; for(let i = 1; i < pts.length; i++) L += Math.
    another */
 const LIGHT_GLOW = { k: (() => { try { const v = parseFloat(new URLSearchParams(location.search).get('light')); if(v >= 0 && v <= 2) return v; } catch(e){} return 0.6; })(),
   r: 0.7, pool: 0 };   // (r: the pools' reach on the ground -- landmark lamps and street lamps -- 1 as before)
+const POLY_TURN = 26;
 function polyAt(pts, k){
   if(pts.length === 1) return { x: pts[0].x, y: pts[0].y, ang: 0 };
   let want = Math.max(0, Math.min(1, k)) * polyLen(pts);
@@ -14269,7 +14270,13 @@ function polyAt(pts, k){
     const a = pts[i-1], b = pts[i], d = Math.hypot(b.x - a.x, b.y - a.y);
     if(want <= d || i === pts.length - 1){
       const u = d > 0 ? Math.min(1, want / d) : 0;
-      return { x: a.x + (b.x - a.x)*u, y: a.y + (b.y - a.y)*u, ang: Math.atan2(b.y - a.y, b.x - a.x) };
+      /* (the heading turned through each corner over POLY_TURN either side of it, never snapped in a frame -- Sir, 2026-12-26: the crew's
+         driver "gets confused allot and can look funny") */
+      let ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const R = Math.min(POLY_TURN, d/2), turn = (h0, h1, f) => h0 + Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))*f;
+      if(i > 1 && want < R){ const p0 = pts[i-2], hin = Math.atan2(a.y - p0.y, a.x - p0.x); if(Math.hypot(a.x - p0.x, a.y - p0.y) > 1) ang = turn(hin, ang, 0.5 + 0.5*want/R); }
+      else if(i < pts.length - 1 && d - want < R){ const n = pts[i+1], hout = Math.atan2(n.y - b.y, n.x - b.x); if(Math.hypot(n.x - b.x, n.y - b.y) > 1) ang = turn(ang, hout, 0.5 - 0.5*(d - want)/R); }
+      return { x: a.x + (b.x - a.x)*u, y: a.y + (b.y - a.y)*u, ang };
     }
     want -= d;
   }
@@ -14361,9 +14368,14 @@ function rescueCrewPlan(plan, fx, fy, yaw, tow, via = null, wet = null){
   const inVan = q => Math.abs((q.x - P.x)*T.x + (q.y - P.y)*T.y) < hl && Math.abs((q.x - P.x)*n.x + (q.y - P.y)*n.y) < hw;
   const crossesVan = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), k = Math.max(1, Math.ceil(L / 10));
     for(let j = 1; j < k; j++) if(inVan({ x: a.x + (b.x - a.x)*j/k, y: a.y + (b.y - a.y)*j/k })) return true; return false; };
+  /* ROUND WHAT STANDS THERE (Sir, 2026-12-26: the crew walked through a sign pole by the van's side door): on open ground each leg of a
+     walk goes round the street's furniture as a meeting's walk does (streetWalkPts); an alley or a found walk is already a way round */
+  const crewScene = typeof game !== 'undefined' && game.scene ? game.scene.getScene("world") : null;
+  const crewRound = q => { if(via || mid || !crewScene || !crewScene.ow) return q; try { return streetWalkPts(crewScene, q, null); } catch(e){ return q; } };
   const pathOut = [0, 1].map(i => { const l = lane(i); let q = l ? [doors[i], l[0], l[1], spots[i]] : mid ? [doors[i], ...mid, spots[i]] : [doors[i], spots[i]];
-    if(!l && !mid && crossesVan(doors[i], spots[i])) q = roundNose(q);
-    return farDoor(i) ? roundNose(q) : q; });
+    /* (round the nose once: the far door's walk that also crossed the van went round it twice -- out, back and out again, Sir 2026-12-26) */
+    if(farDoor(i) || (!l && !mid && crossesVan(doors[i], spots[i]))) q = roundNose(q);
+    return crewRound(q); });
   const far = Math.max(polyLen(pathOut[0]), polyLen(pathOut[1]));
   /* the cap is for open ground; the walk round through an alley, or a
      found one, is paced to its real length -- jogged when it is long */
@@ -14381,7 +14393,7 @@ function rescueCrewPlan(plan, fx, fy, yaw, tow, via = null, wet = null){
   }
   const wayBack = mid ? mid.slice().reverse() : null;
   const pathBack = [0, 1].map(i => { const l = lane(i); const q = l ? [spots[i], l[1], l[0], ends[i]] : wayBack ? [spots[i], ...wayBack, ends[i]] : [spots[i], ends[i]];
-    return loads || !farDoor(i) ? q : [...q.slice(0, -1), nose(1), nose(-1), q[q.length - 1]]; });   // (a tow: the rear doors, not his door)
+    return crewRound(loads || !farDoor(i) ? q : [...q.slice(0, -1), nose(1), nose(-1), q[q.length - 1]]); });   // (a tow: the rear doors, not his door)
   /* a tow carried out through the alley (or along a found walk): him down
      its middle, one of them ahead and one behind -- three abreast does not
      fit an alley, nor a dock */
@@ -14652,6 +14664,11 @@ function rescueCrewAt(v, t){
       moving = true;
       if(c.tow) lift = 0.8;
     }
+    /* (arriving they turn from the way they walked to him, and setting off back from facing him to the way back, over MEET.turnMs --
+       never in a frame: the census's X1 for the crew, Sir 2026-12-26) */
+    { const TM = MEET.turnMs, turn = (h0, h1, f) => h0 + Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))*ez(Math.max(0, Math.min(1, f)));
+      if(!c.fish && u >= c.at && u < c.at + TM && c.pathOut && th != null){ const w = polyAt(c.pathOut[i], 1).ang; th = turn(w, th, (u - c.at)/TM); }
+      else if(u >= c.back0 && u < c.back0 + TM && !c.tow && th != null){ const st = Math.atan2(c.fy - sp.y, c.fx - sp.x); th = turn(st, th, (u - c.back0)/TM); } }
     return { x, y, z: WORLDGEN_COAST ? sierraZ(x, y) : 0, th, moving, lift, rod, reach, waist, want, pace: moving ? c.pace || 1 : 1, seed: 0x7c0e + i*977 };
   });
 }
@@ -66357,11 +66374,21 @@ function meetWalkFrac(ms, walkMs){
    a walk up to him was one straight line, whatever lay across it). The way from a to b out on the street: null if the straight line is clear
    (or there is no way round: the straight line then), else its points -- A* over the built world (owSpotClear at a body's width; and round
    Tipsey himself, bot), pulled straight by sight lines. An end that stands in something (a doorway, a seat) is let out of it, WAY.out */
-const WAY = { cell: 10, r: 20, bot: 62, margin: 320, out: 60, max: 2400 };
+const WAY = { cell: 10, r: 20, bot: 62, margin: 320, out: 60, max: 2400, post: 46 };
+/* the street's posts by the way (Sir, 2026-12-26: the crew walked through a stop sign's post): the signals' and stop signs' poles
+   (grid.signals), which owSpotClear does not count -- a body's half width and the post's round them (WAY.post) */
+function wayPosts(scene, a, b){
+  const g = scene && scene.route && scene.route.grid, sig = g && g.signals, out = [];
+  if(!sig) return out;
+  const x0 = Math.min(a.x, b.x) - WAY.margin, x1 = Math.max(a.x, b.x) + WAY.margin, y0 = Math.min(a.y, b.y) - WAY.margin, y1 = Math.max(a.y, b.y) + WAY.margin;
+  for(const q of sig) if(q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) out.push(q);
+  return out;
+}
 function streetWay(scene, a, b, bot){
   if(!scene || scene._inside || !scene.ow || !scene.ow.world) return null;
   const D = Math.hypot(b.x - a.x, b.y - a.y); if(D < 30 || D > WAY.max) return null;
-  const spot = (x, y) => (!bot || Math.hypot(x - bot.px, y - bot.py) >= WAY.bot) && owSpotClear(scene, x, y, WAY.r);
+  const posts = wayPosts(scene, a, b);
+  const spot = (x, y) => (!bot || Math.hypot(x - bot.px, y - bot.py) >= WAY.bot) && !posts.some(q => Math.abs(x - q.x) < WAY.post && Math.abs(y - q.y) < WAY.post && Math.hypot(x - q.x, y - q.y) < WAY.post) && owSpotClear(scene, x, y, WAY.r);
   const ends = [a, b].filter(q => !spot(q.x, q.y)), clear = (x, y) => ends.some(q => Math.hypot(x - q.x, y - q.y) < WAY.out) || spot(x, y);
   const sight = (p, q) => { const L = Math.hypot(q.x - p.x, q.y - p.y), n = Math.max(1, Math.ceil(L/9));
     for(let k = 0; k <= n; k++) if(!clear(p.x + (q.x - p.x)*k/n, p.y + (q.y - p.y)*k/n)) return false; return true; };
