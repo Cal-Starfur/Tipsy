@@ -2504,6 +2504,7 @@ function hoodLockAllows(x, y){
      it stand past the Flats' line, x 28560, and are played from the Flats */
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
+  if(y < -1500 && WORLDGEN_COAST && plateauOpen(x, y)) return true;      // THE HIGH PLATEAU off the trails (plateauOpen)
   if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
   if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;
   /* THE WATER IS OPEN TO A BOAT (Sir, 2026-12-17: "the water needs to be open for the water based missions"): in a boat (the sail class),
@@ -9422,6 +9423,7 @@ function owBuildWorld(route){
     if(pocketAt(x, y)) return 'sidewalk';                        // an interior's floor (see POCKETS)
     { const ms = miradorSurface(g2, x, y); if(ms) return ms; }   // MIRADOR HEIGHTS' road up the hills, its drives and pads (miradorSurface)
     if(y < -1500){ const ft = fhTrailSurface(x, y); if(ft) return ft; }   // THE FOOTHILL TRAILS, behind the mall and the school (fhTrailSurface)
+    if(y < -1500 && plateauOpen(x, y)) return 'lot';                 // THE HIGH PLATEAU, open ground off the trails (plateauOpen)
     /* (asked as the wall, these three answer as the city's street does: their stone 'kerb', their road ending at its face) */
     { const sr = sierraRoundSurface(x, y, kerb); if(sr) return sr; }   // the estate's gate round, which straddles the wall
     { const hr = harborRoundSurface(x, y, kerb); if(hr) return hr; }   // PELICAN HARBOR's turning circle, at the road's end
@@ -12851,6 +12853,7 @@ function owTrailer(ow, SV){
   return T;
 }
 function owStep(scene, dt){
+  if(scene.ow && scene.ow.cliff){ owCliffTick(scene, scene.ow, dt); return; }   // (tumbling down off the high plateau: PLATEAU_EDGE)
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
   const ow = scene.ow, FP = fleetPhys(), D = FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D), W = ow.world;   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
@@ -13124,6 +13127,7 @@ function owStep(scene, dt){
     if(_pv){ ow.px -= _pv[0]; ow.py -= _pv[1]; }
     stepX = Math.cos(ow.yaw) * ow.vel * dt; stepY = Math.sin(ow.yaw) * ow.vel * dt;
   }
+  if(!FP.fly && !SAIL && owCliffCheck(scene, ow, stepX, stepY)) return;   // (off the high plateau's edge: over he goes -- PLATEAU_EDGE)
   const _full = blockAt(ow.px + stepX, ow.py + stepY, _ox, _oy);
   /* the harbor's edge is a kerb at a crawl, and over the side at speed */
   if(_full === OW_CURB_BLOCK && !FP.fly && !SAIL) owSplashCheck(scene, ow, D);
@@ -14866,7 +14870,7 @@ function owDispatchTipFail(scene){
      2026-10-10: "yes make it automatic"): carrying one is enough, and this
      tip spends it; an older save's armed pass (tpCollect.crew, from the
      USE button there was) still counts, and goes first */
-  const saved = !scene._pprTook && scene.tipCause !== 'pirate' && (tpCollect.crew > 0 || !!collectCrewPass());   // (no crew pass for what the porch pirates took: PPR)
+  const saved = !scene._pprTook && scene.tipCause !== 'pirate' && scene.tipCause !== 'cliff' && (tpCollect.crew > 0 || !!collectCrewPass());   // (no crew pass for what the porch pirates took: PPR)
   let spentId = null;   // the pass that was spent (its art shows in the card, owRescue)
   if(saved){
     if(tpCollect.crew > 0) tpCollect.crew -= 1;
@@ -14881,7 +14885,7 @@ function owDispatchTipFail(scene){
      lost. Two cases keep the old set-back: a dock tip (he is fished out,
      see FISHED OUT) and the humanoid, who gets up himself (owSelfUp). */
   const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
-  owSendCrew(scene, !saved && !humanoid && !(scene.ow && scene.ow.splash));
+  owSendCrew(scene, scene.tipCause === 'cliff' || (!saved && !humanoid && !(scene.ow && scene.ow.splash)));   // (off the plateau's edge: hurt, towed in for repairs whatever he carries -- PLATEAU_EDGE)
   if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; }
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
 }
@@ -14984,6 +14988,7 @@ function owSendCrew(scene, tow){
    win, no reload and no pad. */
 function owRescue(scene){
   const ow = scene.ow, rc = ow.rescue;
+  PLATEAU_EDGE.on = false;   // (off the plateau's edge: he is off its slope now)
   ow.rescue = null; ow.getUp = null;
   const delivery = scene.mode === "delivery" && !rc.saved;   // a crew pass (rc.saved): the delivery goes on
   let stand = null;   // (what the loss costs him, for the toast: tpLossStanding)
@@ -285480,6 +285485,7 @@ function sierraZ(x, y){
   if(!WORLDGEN_COAST) return 0;
   { const mz = miradorZ(x, y); if(mz !== null) return mz; }      // (MIRADOR HEIGHTS' road up the hills: the hill's own height under it)
   { const fz = fhTrailZ(x, y); if(fz !== null) return fz; }       // (THE FOOTHILL TRAILS: the hill's own height under them)
+  { const pz = plateauZ(x, y); if(pz !== null) return pz; }       // (THE HIGH PLATEAU, and the top riser he tumbles down off its edge)
   { const pz = spGroundZ(x, y); if(pz !== null) return pz; }      // (the security post's lawn, level with the first terrace, and its drive's climb)
   const S = sierraGeo();
   if(x > S.xe + 12 && y < S.e[1] && y > S.e[4]) return 0;   // (outside the east wall past the lawn it is the bench, at the ground, not the terrace's height)
@@ -286752,6 +286758,63 @@ function fhPlan(){
   return (_fhPlan = { trails: out, bucket, pads, box: { x0: x0 - hw, x1: x1 + hw, y0: ya - hw, y1: yb + hw } });
 }
 /* is (x, y) on a trail: 'lot' (open ground, as a park's: no kerb where a trail meets the park's lawn), else null */
+/* THE HIGH PLATEAU, OPEN (Sir, 2026-12-26: "yes let him drive off the trail on the plateau"): the flat top past the top riser's crest is
+   ground he may drive anywhere on, off the trails, back to where the peaks rise; never into the water (Lake Palma and the river off it, the
+   Palma inflow, Mirador Creek, the tarns: their own claims, with their banks) or a peak. Its height is the plateau's own (miradorGroundZ).
+   Fixed ground: each 16-unit cell is asked once (PLATEAU.cell) */
+const PLATEAU = { cell: 16, edge: 30, peakPad: 0.85, tarnPad: 160, fallMs: 1400, minV: 0.006 };
+const _plCells = new Map();
+function plateauOpen(x, y){
+  if(!WORLDGEN_COAST || y > -5000) return false;
+  const P = PLATEAU, ci = Math.floor(x/P.cell), cj = Math.floor(y/P.cell), k = ci + "," + cj;
+  let v = _plCells.get(k);
+  if(v === undefined){
+    const cx = (ci + 0.5)*P.cell, cy = (cj + 0.5)*P.cell, G = flyHillsGeo(), B = BLOCK;
+    v = cy < mirLip(G.n - 1, cx) + P.edge && cy > G.topY - (G.H.peaksBack - P.peakPad)*B && cx > G.xW + 600
+      && !riverHillClaims(cx, cy, 0) && !creekClaims(cx, cy, 0)
+      && !NC_TARNS.some(T => { const c = Math.cos(T[4]), sn = Math.sin(T[4]), dx = cx - T[0]*B, dy = cy - T[1]*B, u = (dx*c + dy*sn)/(T[2]*B*1.22 + P.tarnPad), w = (-dx*sn + dy*c)/(T[3]*B*1.22 + P.tarnPad); return u*u + w*w < 1; });
+    _plCells.set(k, v);
+  }
+  return v;
+}
+/* the plateau's height under him, and the top riser's slope below its edge while he tumbles down it (owCliffTick); else null */
+function plateauZ(x, y){
+  if(!WORLDGEN_COAST || y > -5000) return null;
+  if(plateauOpen(x, y)) return miradorGroundZ(x, y);
+  return PLATEAU_EDGE.on && y > mirLip(flyHillsGeo().n - 1, x) && y < mirEdge(flyHillsGeo().n - 1, x) + 200 ? miradorGroundZ(x, y) : null;
+}
+/* OVER THE EDGE (Sir, 2026-12-26: "if he goes off the plateau he falls over the edge and gets injured, has to be recovered to the depot for
+   repairs"): driven off the plateau's crest anywhere but down a trail, he goes over -- tumbling down the top riser's slope to its foot, then
+   down on his side (owTip, tipCause 'cliff'): hurt, so no crew pass will do; he is towed in for repairs, whatever he was carrying lost */
+const PLATEAU_EDGE = { on: false };
+function owCliffCheck(scene, ow, sx, sy){
+  if(!WORLDGEN_COAST || ow.cliff || scene.state !== "play" || ow.py > -5000 || Math.abs(ow.vel) < PLATEAU.minV) return false;
+  const dir = Math.sign(ow.vel) || 1, hx = Math.cos(ow.yaw)*dir, hy = Math.sin(ow.yaw)*dir, reach = 40;   // (his leading edge: the splash's reach)
+  const x = ow.px + sx + hx*reach, y = ow.py + sy + hy*reach, n = flyHillsGeo().n - 1;
+  if(!(plateauOpen(ow.px, ow.py) || fhTrailSurface(ow.px, ow.py))) return false;
+  if(fhTrailSurface(x, y) || y <= mirLip(n, x) + PLATEAU.edge) return false;
+  if(y > mirEdge(n, x)) return false;                                   // (not the plateau's edge: below it)
+  const yF = mirEdge(n, x) + 60;
+  ow.cliff = { t: 0, x0: ow.px, y0: ow.py, x1: ow.px + hx*80, y1: yF, yaw0: ow.yaw, spin: (Math.cos(ow.yaw) >= 0 ? 1 : -1)*(2.5 + Math.abs(ow.vel)*6) };
+  PLATEAU_EDGE.on = true;
+  ow.vel = 0; scene.throttle = 0; scene.speed = 0;
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  return true;
+}
+function owCliffTick(scene, ow, dt){
+  const C = ow.cliff; C.t += dt;
+  const u = Math.min(1, C.t/PLATEAU.fallMs), e = u*u;                      // (gathering pace down the slope)
+  ow.px = C.x0 + (C.x1 - C.x0)*e; ow.py = C.y0 + (C.y1 - C.y0)*e;
+  ow.yaw = owWrapAngle(C.yaw0 + C.spin*u);
+  ow.jumpZ = Math.abs(Math.sin(u*Math.PI*3))*28*(1 - u);                  // (bouncing as he goes)
+  scene.pitch = 0.5*Math.sin(u*Math.PI*5);
+  ow.vel = 0;
+  if(u < 1) return;
+  ow.cliff = null; ow.jumpZ = 0; scene.pitch = 0;
+  if(typeof sfxThump === "function") sfxThump(0.5);
+  scene.tipCause = 'cliff'; scene.spilled = true;
+  owTip(scene, C.spin > 0 ? 1 : -1);   // (PLATEAU_EDGE.on holds his height on the slope till the crew have him: owRescue clears it)
+}
 function fhTrailSurface(x, y){
   if(!WORLDGEN_COAST) return null;
   const P = fhPlan(), B = P.box;
