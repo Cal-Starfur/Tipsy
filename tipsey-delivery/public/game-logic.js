@@ -1703,6 +1703,8 @@ const BIKE_RIDE = { share: 0.5, lift: 0.48,
   paints: [[0x7fc8b4, 0x4f9480], [0xe8715f, 0xa94436], [0x5f9ed6, 0x3a6c9e], [0xf0cc5a, 0xb08a2a], [0x33373e, 0x1f2227], [0xc9413a, 0x8a2622], [0xe9dfc8, 0xb3a78c]] };
 const BIKE_BRANDS = BIKE_RIDE.paints.map(([c, cDk], i) => ({ name: 'bike', bike: true, c, cDk, i }));
 /* the rider's ride for a seed: a bike for BIKE_RIDE.share of them, else their scooter brand as before (BRANDS[seed % n]) */
+/* one turn of a bike's cranks, ms (drawBikeRider's cAng: its wheels' 21*s radius, the cranks .42 of their turn) */
+function bikeCrankMs(B){ const s = Math.max(0.55, Math.min(1.1, B.legH/52)); return Math.PI*2/(0.02*(RIDER.wheelR/(21*s))*0.42); }
 function riderBrand(seed){
   seed = seed >>> 0;
   const r = (Math.imul(seed ^ 0xb1c7, 2246822519) >>> 0) / 4294967296;
@@ -227621,8 +227623,18 @@ class WorldScene extends Phaser.Scene {
       const L = m.look, mv = q.moving && !m.held;
       const body = (g, tt) => { this._seenThrough = !out; try { this.drawPersonHull(g, wx, wy, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
         mv ? walkAt(wx, wy, 1, m.ph) : 0, mv, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null); } finally { this._seenThrough = false; } };   // (seen through the glass: not x-rayed)
-      /* (standing still -- at a window, waiting on a friend: an image, stillPerson; only those walking are drawn live -- Sir, 2026-12-04) */
-      const draw = mv ? body : g => this.stillPerson(g, "mallp|" + m.seed + "|" + Math.round(wx) + "," + Math.round(wy) + "|" + Math.round(q.th*40) + "|" + (out ? 1 : 0), wx, wy, !out, gg => body(gg));
+      /* (walking: a stride in steps, an image each (moverSprite), while they hold a heading and nothing hides them -- turning, or half behind
+         something, live) */
+      const turned = Math.abs(q.th - (m._thL ?? q.th)) > 0.02; m._thL = q.th;
+      const walk = (g, tt) => {
+        if(turned || (out && this.personVis(wx, wy, 0, null) !== 0)) return body(g, tt);
+        const A = Math.PI*2, th = Math.round(q.th/A*120)/120*A; walkAt(wx, wy, 1, m.ph);
+        const N = this.K >= PERSON_DRAW.lodK1 ? 24 : 16, i = ((Math.round(_gaitAng/A*N) % N) + N) % N;
+        if(!this.moverSprite("mall|" + m.seed + "|" + G.kind + "|" + Math.round(th*100) + "|" + i, wx, wy, 0, th, gg =>
+          this.drawPersonHull(gg, wx, wy, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walkSin(i/N*A), true, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null))) body(g, tt);
+      };
+      /* (standing still -- at a window, waiting on a friend: an image, stillPerson -- Sir, 2026-12-04) */
+      const draw = mv ? walk : g => this.stillPerson(g, "mallp|" + m.seed + "|" + Math.round(wx) + "," + Math.round(wy) + "|" + Math.round(q.th*40) + "|" + (out ? 1 : 0), wx, wy, !out, gg => body(gg));
       const fd = mallFrontDk(a, b);                                             // (before a front, or in its doorway: over its piece)
       (out || fd !== null ? vq : tmp).push({ depth: fd !== null ? Math.max(wx + wy, X0 + Y0 + fd) : wx + wy, fn: draw });
     }
@@ -234212,6 +234224,15 @@ class WorldScene extends Phaser.Scene {
         /* KNOCKED OFF (STREET_RIDER.fallMs..): rider and scooter rolled over
            together about the ground line, onto the side away from him --
            drawn through a stand-in whose W rolls every point */
+        /* (riding along, holding their heading, in plain sight: an image for each step of the wheels, moverSprite) */
+        const fcL = rd._fcL; rd._fcL = at.fc;
+        if(!roll && !body && !lifter && !noRider && !startle && !at.wp.z && fcL !== undefined && Math.abs(at.fc - fcL) < 1e-4 && this.personVis(rx, ry, 0, null) === 0){
+          const br = riderBrand(rd.seed), A = Math.PI*2, NW = br.bike ? 24 : 8,
+            TC = br.bike ? bikeCrankMs(build) : 0,                                            // (a bike's legs and wheels go by the clock: one turn of its cranks)
+            i = !moving ? -1 : br.bike ? Math.floor((tt % TC)/TC*NW) : ((Math.floor(at.trS*0.28/A*NW) % NW) + NW) % NW;
+          if(this.moverSprite("rider|" + rd.seed + "|" + Math.round((((at.fc % 4) + 4) % 4)*90) + "|" + i, rx, ry, 0, thW + Math.PI/2, gg =>
+            this.drawScooterRider(gg, rx, ry, 0, thW, build, sk, sh, pa, ha, so, br, i < 0 ? 0 : i/NW*TC, 0, i < 0 ? null : i/NW*A))) return;
+        }
         let me = this;
         if(roll > 0){
           const W0 = this.W, side = rd.fallSide || 1, f = at.fc*Math.PI/2, nx = -Math.sin(f)*side, ny = Math.cos(f)*side;
@@ -253895,17 +253916,49 @@ class WorldScene extends Phaser.Scene {
       const dt = performance.now() - t0;
       bc.budget -= dt; bc.painted++; bc.paintMs += dt;
       if(!p || !p.rt) return false;
-      const tk = "__tsp" + (ts.n++);
-      p.rt.saveTexture(tk);
-      e = { tk, rt: p.rt, ox: p.ox, oy: p.oy, C: p.C, occ: p.occ, used: bc.frame };   // (this frame's, so the cap below can never evict the sprite it was just painted for: its texture gone, the car drew as Phaser's missing-texture box, black with a green line)
-      ts.map.set(key, e);
-      /* past the cap, the least recently used go (never one placed this frame) */
-      if(ts.map.size > TS.max){
-        let ok = null, ov = null;
-        for(const [k2, v] of ts.map) if(v.used !== bc.frame && (!ov || v.used < ov.used)){ ok = k2; ov = v; }
-        if(ov){ ov.rt.destroy(); if(this.textures.exists(ov.tk)) this.textures.remove(ov.tk); ts.map.delete(ok); }
-      }
+      e = this.spriteKeep(ts, key, p);
     }
+    this.spriteLay(ts, e, x, y, z);
+    return true;
+  }
+  /* SOMEONE ON THE MOVE, FROM AN IMAGE (2026-12-26, the mall: a walker drew live, 2-6k commands a frame each): as a car's sprite, in the
+     same store -- one image for each step of what repeats (a stride, a wheel's turn), painted where they are the first time it is needed and
+     laid wherever they have got to. key: who, their heading's step and the step -- never where; th: the heading, for the bend and the hill
+     under them. paint(g) draws them at (x, y), on the ground. false: not this time (the caller draws them live) */
+  moverSprite(key, x, y, z, th, paint){
+    const bc = this._bc;
+    if(!this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._bcPainting || this._bcLiveIn) return false;
+    const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
+    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
+    if(BEND.on){ const r = bendTurn(x, y, th), h = 60, sl = (a, b) => Math.round((a - b)/(2*h)*50);
+      key += "|b" + Math.round(Math.atan2(r.s, r.c)*180/Math.PI) + (BEND.lift ? "," + sl(hillLiftAt(x + h, y), hillLiftAt(x - h, y)) + "," + sl(hillLiftAt(x, y + h), hillLiftAt(x, y - h)) : ""); }
+    key = "mv|" + key + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    let e = ts.map.get(key);
+    if(!e){
+      const t0 = performance.now(), p = this.bcPaint(x, y, paint), dt = performance.now() - t0;
+      bc.budget -= dt; bc.painted++; bc.paintMs += dt;
+      if(!p || !p.rt) return false;
+      e = this.spriteKeep(ts, key, p);
+    }
+    this.spriteLay(ts, e, x, y, z);
+    return true;
+  }
+  /* a painted sprite into the store (p: bcPaint's), and one laid at (x, y, z) in the world's order */
+  spriteKeep(ts, key, p){
+    const bc = this._bc, tk = "__tsp" + (ts.n++);
+    p.rt.saveTexture(tk);
+    const e = { tk, rt: p.rt, ox: p.ox, oy: p.oy, C: p.C, occ: p.occ, used: bc.frame };   // (this frame's, so the cap below can never evict the sprite it was just painted for: its texture gone, the car drew as Phaser's missing-texture box, black with a green line)
+    ts.map.set(key, e);
+    /* past the cap, the least recently used go (never one placed this frame) */
+    if(ts.map.size > TRAFFIC_SPRITE.max){
+      let ok = null, ov = null;
+      for(const [k2, v] of ts.map) if(v.used !== bc.frame && (!ov || v.used < ov.used)){ ok = k2; ov = v; }
+      if(ov){ ov.rt.destroy(); if(this.textures.exists(ov.tk)) this.textures.remove(ov.tk); ts.map.delete(ok); }
+    }
+    return e;
+  }
+  spriteLay(ts, e, x, y, z){
+    const bc = this._bc;
     e.used = bc.frame;
     const A = this.W(x, y, z || 0), X = Math.round(A.x + 1e-3), Y = Math.round(A.y + 1e-3);
     let im = ts.pool[ts.used];
@@ -253918,7 +253971,6 @@ class WorldScene extends Phaser.Scene {
     bc.placed++;
     this.bcNextSeg();
     this.g = this._segG;
-    return true;
   }
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* BEHIND THE ROOM HE IS IN, past its far walls (Kelp & Ink, 2026-12-02: a route's traffic cone on the west pavement, just past the parlour's
