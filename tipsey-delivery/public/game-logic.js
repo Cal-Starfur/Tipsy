@@ -241779,7 +241779,12 @@ class WorldScene extends Phaser.Scene {
     for(const d of drops){
       if(Math.abs(d.yA - this.camY) > span + 1500) continue;
       const lipOf = x => d.k < 9 ? hillFallLip(d.k, x, x0, rvW) : 0;
-      const pt = (u, s) => { const x = d.xc + s*d.w, yA = d.yA + lipOf(x); return this.W(x, yA + (d.yB - yA)*u, d.zA + (d.zB - d.zA)*u); };
+      /* (Sir, 2026-12-26: "seeing some water through the deck on the dam") the spillway passes under the trail's walk on the dam's top
+         (MT_DAM): its sheet shows only from the walk's near edge down, its lip's curl there */
+      /* (where it comes out from under the walk on the screen: the walk's near edge, less its face, against the sheet's y - z) */
+      const eY = MT_DAM.y + FH_TRAIL.hw + FH_TRAIL.sh, eZ = hg[T.n] + NC_PALMA.damH - 16,
+            u0w = d.k === 9 && WORLDGEN_COAST ? Math.max(0, Math.min(0.9, ((eY - eZ) - (d.yA - d.zA))/((d.yB - d.zB) - (d.yA - d.zA)))) : 0;
+      const pt = (u, s) => { u = u0w + (1 - u0w)*u; const x = d.xc + s*d.w, yA = d.yA + lipOf(x); return this.W(x, yA + (d.yB - yA)*u, d.zA + (d.zB - d.zA)*u); };
       /* (where the last fall comes down into the town's channel, its stone east wall and the quay over it stand in front of the
          water: nothing of it drawn there) */
       const toeY = riverToeY(x0), hid = (x, y, z) => z < 0 && y - z > toeY && x - z > x0 + rvW,
