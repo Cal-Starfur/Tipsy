@@ -283063,11 +283063,7 @@ function creekPolys(xw, xe){
   for(const { a, b, ha, hb, f } of segs) P([Ew(a, f*ha), Ew(b, f*hb), Ew(b, f*(hb - 14)), Ew(a, f*(ha - 14))], HILL_STREAM.foot);   // the wet line at the far bank's foot
   for(const { a, b, ha, hb, f } of segs) P([E(a, -f*ha), E(b, -f*hb), E(b, -f*(hb + 45)), E(a, -f*(ha + 45))], 0x6d6650);            // the near bank's lip
   for(const { a, b, ha, hb, f } of segs) P([E(a, -f*ha), E(b, -f*hb), E(b, -f*(hb + 7)), E(a, -f*(ha + 7))], HILL_STREAM.rim);       // its pale edge
-  /* the fall into the river: from the bank's top down its slope to the water */
-  { const e = pts[pts.length - 1], zt = zAt(e.x, e.y) - HILL_STREAM.depth, zw = zt - 2 - RIVER.depth, xw2 = C.rvX + C.rvW + 30, h = e.w/2;
-    if(e.x > xw - 400 && e.x < xe + 400){
-      P([[e.x, e.y - h, zt], [e.x, e.y + h, zt], [xw2, e.y + h, zw], [xw2, e.y - h, zw]], 0xa9d3e4);
-      P([[e.x, e.y - h*0.6, zt], [e.x, e.y + h*0.5, zt], [xw2, e.y + h*0.5, zw], [xw2, e.y - h*0.6, zw]], 0xe8f4f8, 0.85); } }
+  /* (the fall into the river is the river's own: creekSpill in riverK, laid over its east bank and water) */
   return out;
 }
 /* THE HIGH TARNS (the natural survey's LAKES, two small ones in the north range either side of Lake Palma; Sir, 2026-11-30 "lets
@@ -286569,6 +286565,16 @@ function northHillPolys(o){
     for(let i = 0; i < 12; i++){ const a = xa + (xb - xa)*i/12, b = xa + (xb - xa)*(i + 1)/12;
       P([[a, yFar, zw], [b, yFar, zw], [b, yLip + hillFallLip(k, b, rvX, rvW), zw], [a, yLip + hillFallLip(k, a, rvX, rvW), zw]], 0x6aa6c4); }   // the water, out to the fall's ragged lip
     if(k === 0) fall(0);                                                                                               // (the last, into the town's channel)
+    /* MIRADOR CREEK'S SPILL (Sir, 2026-12-26: "this water doesn't seem like it's making it into the main water"): where the creek meets
+       the river's east bank on this shelf, a white cascade from its mouth at the bank's top over the bank and down onto the river's
+       water by its west wall (the part of the water the eye sees, B7), foam where it lands. Laid after the bank and the water. (It
+       was a sheet down the bank's inner slope, which faces away: the bank's top covered all but a sliver of it) */
+    if(WORLDGEN_COAST){ const e = miradorCreek().pts[miradorCreek().pts.length - 1];
+      if(e.y >= yFar && e.y <= yLip){ const zt = z1 - HILL_STREAM.depth + 2, h = e.w/2, xL = xa + 70, xm = e.x, zs = zw + 1;
+        P([[xm, e.y - h, zt], [xm, e.y + h, zt], [xL, e.y + h*1.35, zs], [xL, e.y - h*1.35, zs]], 0xa9d3e4);
+        P([[xm, e.y - h*0.55, zt], [xm, e.y + h*0.45, zt], [xL, e.y + h*0.7, zs], [xL, e.y - h*0.8, zs]], 0xe8f4f8);
+        for(let i = 0; i < 10; i++){ const a = i/10*Math.PI*2, b = (i + 1)/10*Math.PI*2, cx = xL + 40, rx = h*1.2, ry = h*1.6;   // the foam where it lands
+          P([[cx, e.y, zs + 0.5], [cx + Math.cos(a)*rx, e.y + Math.sin(a)*ry, zs + 0.5], [cx + Math.cos(b)*rx, e.y + Math.sin(b)*ry, zs + 0.5]], 0xf2f9fb); } } }
     /* the boulders: at the lip either side and along the banks (a top, a south face, an east face) */
     for(const side of [-1, 1]) for(const [bx, by, bw, bd, bh] of hillRiverRocks(yLip, yFar, side)){
       const xa = bx - bw/2, xb = bx + bw/2, ya = by - bd/2, yb = by + bd/2;
