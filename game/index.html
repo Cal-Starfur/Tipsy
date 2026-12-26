@@ -217369,7 +217369,7 @@ function secShiftGame(cfg, onDone){
   let lastHit = -1e9;
   const hit = (p, id) => { const n = performance.now(); if(n - lastHit < 150) return; lastHit = n; press(p, id); };
   /* (PANNING: a drag on the feed turns the camera, the picture following the finger -- not over its buttons) */
-  const onFeed = p => G.st === 'play' && !(G.dark > 0) && lensOn(G.cam) && inR(L.feed, p) && !inR(L.flood, p) && !(cfg.bot && inR(L.send, p)) && !L.camBtn.some(r => inR(r, p));
+  const onFeed = p => !!(cfg.panX || cfg.panY) && G.st === 'play' && !(G.dark > 0) && lensOn(G.cam) && inR(L.feed, p) && !inR(L.flood, p) && !(cfg.bot && inR(L.send, p)) && !L.camBtn.some(r => inR(r, p));
   const dragStart = p => { if(onFeed(p)){ const pn = G.pan[G.cam]; drag = { x: p.x, y: p.y, px: pn.x, py: pn.y, cam: G.cam }; return true; } return false; };
   const dragMove = p => { if(!drag || drag.cam !== G.cam) return; panTo(G.cam, drag.px - (p.x - drag.x)/L.feed.w, drag.py - (p.y - drag.y)/L.feed.h); };
   /* (THE STICK: a finger down on it drives the bot -- its own finger, so the other can fire the net) */
@@ -217392,7 +217392,7 @@ function secShiftGame(cfg, onDone){
     else if(k === 'f' && !cfg.noFlood){ e.preventDefault(); press(C(L.flood), 'k'); }
     else if(driving() && ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]){ e.preventDefault(); keysDown.add(({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]); }   // (driving the bot: the arrows, WASD)
     else if(driving() && (k === 'n' || k === ' ')){ e.preventDefault(); fireNet(); }
-    else if(e.key.startsWith('Arrow')){ e.preventDefault(); const pn = G.pan[G.cam], d = 0.08;   // (the arrows turn the camera too)
+    else if(e.key.startsWith('Arrow') && (cfg.panX || cfg.panY)){ e.preventDefault(); const pn = G.pan[G.cam], d = 0.08;   // (the arrows turn the camera too)
       panTo(G.cam, pn.x + (e.key === 'ArrowRight' ? d : e.key === 'ArrowLeft' ? -d : 0), pn.y + (e.key === 'ArrowDown' ? d : e.key === 'ArrowUp' ? -d : 0)); }
     else if(e.key === 'Escape'){ e.preventDefault(); close(false); }
   }
@@ -217414,7 +217414,9 @@ function secShiftGame(cfg, onDone){
    where the lens puts its feet, sized by the lens there (lensMap) */
 /* THE CAMERAS PAN (Sir, 2026-12-18: "it would be nice if we had to look around with the camera to find whats moving around"): each camera's
    photo is a wide sheet, the feed a window on it that he drags about (secShiftGame's pan); X, Y how far it swings each way, in feeds */
-const NW_PAN = { X: 0.58, Y: 0.2 };
+/* FIXED CAMERAS (Sir, 2026-12-26: "fix the cameras on the best spot they could be in"): none turns any more -- each holds on what it was aimed at,
+   its picture no wider than the feed (no swing to photograph, the lighter for it); drags and the arrows turn nothing (secShiftGame's onFeed) */
+const NW_PAN = { X: 0, Y: 0 };
 const NW_LENS = { P: 1.6, B: 0.35, A: 0.6, KX: 0.5, TOP: -0.2 };
 const NW_SHIFT = {
   title: 'NIGHT WATCH', place: 'VISTA RIDGE SECURITY', hours: [22, 23, 0, 1, 2, 3, 4, 5, 6], end: 6, hourSec: 18,   // (Sir, 2026-12-19: "maybe the mission is still to long": 18 s an hour, the night 2.4 min)
@@ -235590,12 +235592,15 @@ class WorldScene extends Phaser.Scene {
        one already queued this frame -- independent traffic routes can
        overlap with zero mutual awareness) is unchanged from before. */
     const trafficPts = [];
+    /* (NO CARS ON A NIGHT WATCH CAMERA -- Sir, 2026-12-26: "Let's not have cars at all for this part of the game": none driving, parked or at the
+       kerb in a feed's picture (_photoOn), and the feed is the lighter for it) */
+    const _noCars = !!this._photoOn;
     for(const pr of r.props){
-      if(pr.kind !== "car" && pr.kind !== "truck") continue;
+      if(_noCars || (pr.kind !== "car" && pr.kind !== "truck")) continue;
       const wp = worldOf(pr.s, pr.roadOffset);
       trafficPts.push({ kind: pr.kind, wp, f: pr.f, wheelPhase: null, colorSeed: null, parked: true });
     }
-    for(const tr of this.trafficActive(t)){
+    for(const tr of _noCars ? [] : this.trafficActive(t)){
       const at = trafficWorldAt(tr, t);
       if(at.hidden) continue;                       // inside a garage on an errand
       const { wp, fc, trS } = at;
@@ -244011,6 +244016,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
   queueKerbCars(vq, blk){
+    if(this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
     const g0 = this.route && this.route.grid;
     if(!g0 || blk.i === undefined) return;
     const list = kerbCarsOf(g0, this.ow && this.ow.world).byCell.get(blk.i + "," + blk.j);
