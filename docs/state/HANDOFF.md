@@ -221,7 +221,7 @@ up off his bench to ask; one pickup since 2026-12-24, Eddie's brass plate from t
 autonomous shuttle bringing his old crew and a bugler to the park's south-west corner; the long drive back with the sky
 going dark (`ssSkyTick`) and Vernon, a homeless veteran fed up with robots, after him (`VRN`: a chase, his camp, cut off
 again); back at the bench, Walt sets the plate on the wall and waves Vernon in from the back of the plaza, Taps (`sfxTaps`)
-from the bandstand while the caretaker lowers the national flag and everyone salutes; Walt's challenge coin (key item
+from the bandstand while the caretaker lowers the national flag and everyone salutes; Walt's lucky coin (key item
 `coin`) and the shuttle (fleet unlock), server `TS_MISSIONS`. (Cove Locksmith, the wreath and the 1952 roll are gone.) Paw Point (cell
 1,2) untouched.
 

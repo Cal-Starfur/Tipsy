@@ -10903,7 +10903,7 @@ const SHOP_ICONS = {
   racing:    { col: 0x2e3138, s: [["r",0x9aa1a8,-8,-12,2.5,24],["r",0xf6f6f2,-5.5,-12,16,11],
               ["r",0x1c1d22,-5.5,-12,4,3.67],["r",0x1c1d22,2.5,-12,4,3.67],["r",0x1c1d22,-1.5,-8.33,4,3.67],["r",0x1c1d22,6.5,-8.33,4,3.67],
               ["r",0x1c1d22,-5.5,-4.67,4,3.67],["r",0x1c1d22,2.5,-4.67,4,3.67]] },
-  /* SUNSET SALUTE: Walt's challenge coin (a bronze disc, an anchor on it), the 1952 roll, the brass plate, the wreath */
+  /* SUNSET SALUTE: Walt's lucky coin (a bronze disc, an anchor on it), the 1952 roll, the brass plate, the wreath */
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
   plate:     { col: 0xb8902a, s: [["r",0x8a6a24,-12,-6,24,12],["r",0xd9b04a,-11,-5,22,10],["r",0x6a4e1a,-8,-2,16,1.4,"f"],["r",0x6a4e1a,-6,1.5,12,1.4,"f"]] },
@@ -61971,7 +61971,7 @@ const KEY_ITEMS = [
   { id: 'bib4', name: "Number 4's race bib", icon: 'bib4', key: true, where: "Tidewater Green · from number 4, after his kart's first run" },
   /* NIGHT WATCH: the post's spare gate fob -- meant to open Sierra Vista's side gate for later errands (not built yet) (nwFobMigrate) */
   { id: 'vistafob', name: "Sierra Vista spare gate fob", icon: 'vistafob', key: true, where: "Vista Ridge Security Post · from Ray, after Night Watch" },
-  { id: 'coin', name: "Walt's challenge coin", icon: 'coin', key: true, where: "The Veterans Memorial · from Walt, after the sunset salute" },
+  { id: 'coin', name: "Walt's lucky coin", icon: 'coin', key: true, where: "The Veterans Memorial · from Walt, after the sunset salute" },
   /* REQUEST LINE: KTDE's sticker, teal and cream, the mast and its beacon (rlStickerMigrate) */
   { id: 'ktdesticker', name: "KTDE 98.1 sticker", icon: 'ktdesticker', key: true, where: "KTDE 98.1 The Tide · from Ollie, after Maya's song" },
   /* OPEN HOUSE: Tipsey's Fire helmet, his keepsake from Hydrant Jump (ohHelmetMigrate); spent on Junior Firefighter Day */
@@ -219253,7 +219253,7 @@ CITY_PEOPLE.add({ name: 'Request Line', where: "outside Tidewater & Co.: Ollie; 
      salute    the story's own clock: Walt sets the plate on the wall, sees Vernon at the back of the plaza and waves him
                over to stand with the crew; the bugler plays Taps on the
                bandstand (sfxTaps) while the caretaker lowers the national flag and everyone salutes
-     thanks    Walt back to him face to face: his challenge coin (KEY_ITEMS 'coin'). The shuttle only brings the crew: it is a later season's (SEASON_ONE_FLEET)
+     thanks    Walt back to him face to face: his lucky coin (KEY_ITEMS 'coin'). The shuttle only brings the crew: it is a later season's (SEASON_ONE_FLEET)
    The hall stays open late for Walt (missionLatePlace: the place card says so). What it gives is the server's
    (missionComplete: 'sunset-salute' in TS_MISSIONS; the coin rebuilt from the record, ssCoinMigrate; the shuttle is
    FLEET's unlock). Nothing of a run is saved: a reload starts it again at Walt's bench. Carried (R5): the plate --
@@ -219687,7 +219687,7 @@ function ssTick(scene, ow){
     }
     case 'thanks':
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "Thank you, Walt.", ok: ssFinish, at: ssWaltAt,
-        say: "Seventy-four years I waited to hear that for Eddie. My challenge coin, from the old ship. It's yours, son." }));
+        say: "Seventy-four years I waited to hear that for Eddie. My lucky coin, from the old ship. It's yours, son." }));
       return;
   }
 }
@@ -248602,7 +248602,7 @@ class WorldScene extends Phaser.Scene {
       return;
     }
     /* 'roll' a paper roll, a paper scroll tied with red; 'plate' the brass plate; 'wreath' a small
-       laurel wreath and its red bow; 'coin' Walt's challenge coin */
+       laurel wreath and its red bow; 'coin' Walt's lucky coin */
     if(kind === 'roll'){ const a = this.W(hp.x - 10, hp.y + 4, hp.z - 4), b = this.W(hp.x + 10, hp.y - 4, hp.z - 4);
       g.lineStyle(7*K, 0xe8dcb8, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.fillStyle(0xd2c294, 1); g.fillEllipse(b.x, b.y, 5*K, 7*K);
       const m = this.W(hp.x, hp.y, hp.z - 4); g.fillStyle(0xb8322a, 1); g.fillRect(m.x - 1*K, m.y - 3.6*K, 2*K, 7.2*K); return; }
