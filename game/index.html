@@ -217721,9 +217721,13 @@ function spTick(scene, ow){
    camera's feed (Night Watch draws its own) */
 const WILD_TOWN = {
   v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
+  r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10 },   // (body radius, for what's solid: twkBlocked)
   run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360 }, calm: 750, near: 3200, car: 46, pts: 9
 };
 let _wildTown = null;
+/* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
+   the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
+function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
 function wildTownHourIn(kind){
   const L = nightLevel(); if(kind !== 'deer' && kind !== 'buck') return L >= 0.5;
   if(L > 0) return true;   // (deer: the night, and two hours either side of it)
@@ -217736,8 +217740,7 @@ function wildTownPlan(scene){
   const W = scene.ow && scene.ow.world; if(!W || !W.grid) return null;
   const out = []; let seed = 0x51d7;
   const rnd = () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 >>> 0; return (seed >>> 8)/16777216; };
-  const ok = (x, y) => rescueWalkable(scene, x, y) && W.surfaceAt(x, y) !== 'road';
-  const patch = (kind, cx, cy, R) => { const P = [];
+  const patch = (kind, cx, cy, R) => { const P = [], ok = (x, y) => wildCanStand(scene, x, y, kind) && W.surfaceAt(x, y) !== 'road';
     for(let n = 0; n < 80 && P.length < WILD_TOWN.pts; n++){ const a = rnd()*Math.PI*2, r = R*Math.sqrt(rnd()), x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
       if(ok(x, y) && !P.some(q => Math.hypot(q.x - x, q.y - y) < R*0.25)) P.push({ x, y }); }
     if(P.length >= 3) out.push({ kind, home: { x: cx, y: cy }, pts: P, x: P[0].x, y: P[0].y, th: rnd()*Math.PI*2, at: 0, wait: rnd()*3000, flee: false, mv: false, ph: 0, on: false }); };
@@ -217760,7 +217763,7 @@ function wildTownPlan(scene){
 }
 function wildTownStep(scene, A, dt, t){
   const ow = scene.ow, bx = ow.px, by = ow.py, dB = Math.hypot(A.x - bx, A.y - by), C = WILD_TOWN;
-  const ok = (x, y) => rescueWalkable(scene, x, y);
+  const ok = (x, y) => wildCanStand(scene, x, y, A.kind);
   if(dB < C.shy[A.kind]) A.flee = true; else if(A.flee && dB > C.calm){ A.flee = false; A.tgt = null; A.wait = 800; }
   let vx = 0, vy = 0, sp = C.v[A.kind];
   if(A.flee){ vx = (A.x - bx)/(dB || 1); vy = (A.y - by)/(dB || 1); sp *= C.run; }
@@ -217991,7 +217994,7 @@ function nwBeastClear(scene, b, x, y, list){
   let tx = o.ox + px, ty = o.oy + py; if(!px && !py){ tx = o.ox*0.9; ty = o.oy*0.9; }   // (nothing near: back onto its own path)
   const m = Math.hypot(tx, ty); if(m > C.max){ tx *= C.max/m; ty *= C.max/m; }
   const nx = o.ox + (tx - o.ox)*C.ease, ny = o.oy + (ty - o.oy)*C.ease;
-  if(nwWalkable(scene, x + nx, y + ny)){ o.ox = nx; o.oy = ny; }
+  if(nwWalkable(scene, x + nx, y + ny) && !twkBlocked(scene, x + nx, y + ny, WILD_TOWN.r[b.kind] || 14)){ o.ox = nx; o.oy = ny; }
   st.set(k, o); (NW_LIVE._wp || (NW_LIVE._wp = new Map())).set(k, { x, y });
   return [x + o.ox, y + o.oy];
 }
