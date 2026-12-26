@@ -4437,9 +4437,9 @@
 "deps": [
 "hb-chief"
 ],
-"status": "blocked",
+"status": "pending",
 "group": "Fleet and missions",
-"note": "waits on University hood lock"
+"note": "waits on University hood lock | Sir, 2026-12-26: \"Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins\" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock"
 },
 {
 "id": "fs-job",
@@ -5111,6 +5111,44 @@
 "group": "House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)",
 "deps": [
 "ha-7-8"
+],
+"status": "pending"
+},
+{
+"id": "gap-ground",
+"title": "The two leftover gaps (no plan block, no lattice block: bare paving since the airfield east half and Crate Yard were cut into the plan as kept sites) made into sites of their own: top ~3.7M east of the airfield (bb 28200,9800-36800,18000), bottom ~3.0M between Crate Yard and Fleet Heavy (bb 22700,27300-36500,32400); their own ground, kerbs and edges from the plan streets round them; on the city plan map first",
+"spec": "docs/kits/streets.md (SP18 kept sites)",
+"group": "Leftover gaps by the airfield and Crate Yard",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "gap-karts",
+"title": "Go-kart track in the top gap (east of the airfield, slice Boardwalk 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street",
+"spec": "docs/kits/races.md, docs/kits/library.md",
+"group": "Leftover gaps by the airfield and Crate Yard",
+"deps": [
+"gap-ground"
+],
+"status": "pending"
+},
+{
+"id": "gap-kart-race",
+"title": "Kart race at the go-kart track by the races kit (RK0-RK23): a rival Tipsey-model robot in a kart livery, two lanes, bumping, rivalDrive; its own trophy item (TR1-TR12, a thing from the race, never a cup)",
+"spec": "docs/kits/races.md, docs/kits/trophies.md",
+"group": "Leftover gaps by the airfield and Crate Yard",
+"deps": [
+"gap-karts"
+],
+"status": "pending"
+},
+{
+"id": "gap-carwash",
+"title": "Car wash in the bottom gap (by Fleet Heavy and Crate Yard, slice University C): a drive-through tunnel with brushes and spray arches, vacuum bays, a pay kiosk and queue lane; cars going through it (moving parts live, the rest cached)",
+"spec": "docs/kits/library.md, docs/kits/vehicles.md",
+"group": "Leftover gaps by the airfield and Crate Yard",
+"deps": [
+"gap-ground"
 ],
 "status": "pending"
 }

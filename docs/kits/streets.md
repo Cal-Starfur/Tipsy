@@ -298,6 +298,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   Driftwood Elementary RE-SITED, NOT BUILT (Sir, 2026-12-23: "re site it on the new map for now but not build it"): Market Dist.'s school
   block on the city plan map (about 37434, 70583; labelled on the map). Build it there later (queue `driftwood-school`), square to its own
   streets from `plBlocks(P).list`, not from the old 10,18 footprint.
+- **The two leftover gaps** (found 2026-12-26): cutting the airfield's east half and Crate Yard into the plan (SP18) left two areas with no
+  plan block and no lattice block -- bare paving: ~3.7M east of the airfield, ~3.0M between Crate Yard and Fleet Heavy. Sir, 2026-12-26:
+  a go-kart track (and a kart race) in the top one, a car wash in the bottom one (queue `gap-ground`, `gap-karts`, `gap-kart-race`, `gap-carwash`).
 - **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.
 - **Not built yet on the plan (stage 6):** its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
