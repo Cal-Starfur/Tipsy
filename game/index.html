@@ -5852,9 +5852,10 @@ const WHEEL_POLISH = { wall: _pmix(CARC.wheel, CARC.hubFace, 0.3), lip: _pmix(CA
    (an obtuse bend, a raked screen's foot) is left */
 const CHAMFER = { min: 18, k: 0.11, max: 10, bev: 0.85, straight: -0.82 };
 const FLEET_OUTLINE = 0x30343d;   // Tipsey's stock outline, round the autonomous fleet's bodies (vehKit's outline)
-const TRAFFIC_SPRITE = { headings: 48, fine: 360, gentle: 0.0005, max: 480, spin: 5 };
+const TRAFFIC_SPRITE = { headings: 48, fine: 360, gentle: 0.0005, max: 480, spin: 5, turn: 96 };
 /* the steps a heading is taken in: the coarse ones where it falls on one (the lattice's quarter turns), else a degree each (a plan street's
    own angle: 7.5 degrees off would sit a car askew in its lane) */
+let _strideIds = 0;   // (whose stride images: strideDraw's keys)
 function trafficHeadN(fdir){ const N = TRAFFIC_SPRITE.headings, q = fdir*N/4; return Math.abs(q - Math.round(q)) < 0.01 ? N : TRAFFIC_SPRITE.fine; }
 /* a turning car's front wheels (see ITS FRONT WHEELS INTO A TURN): how far ahead its turn is read (ms), its wheelbase, gain (the
    true angle on the town's wide corners is ~7 degrees, unseen at its size: shown 2.5x), the most they steer (radians), and which way
@@ -6165,6 +6166,11 @@ function trafficVendRest(d, colorSeed){
 function trafficStopRest(d, colorSeed){
   for(const k in d) if(k !== 'steer' && k !== 'cabin') return null;
   return "s" + Math.round((d.steer || 0)*20) + (d.cabin && d.cabin.rider ? "d" + driverVariant(colorSeed) : "");
+}
+/* ...and one going round a corner: its steer in eighths, a food truck's hatch at rest, who is at the wheel -- else null (a door open: live) */
+function trafficTurnRest(d, colorSeed){
+  for(const k in d) if(k !== 'steer' && k !== 'cabin' && !(k === 'vend' && (d.vend === 0 || d.vend === 1))) return null;
+  return "t" + Math.round((d.steer || 0)*8) + (d.vend != null ? "v" + d.vend : "") + (d.cabin && d.cabin.rider ? "d" + driverVariant(colorSeed) : "");
 }
 function trafficSpriteKind(k){
   if(k === "car" || k === "truck" || k === "van" || k === "tipseyvan" || k === "ambulance") return true;
@@ -9660,7 +9666,7 @@ function owBuildWorld(route){
   return { surfaceAt, kerbSurfaceAt, solidAt, hzNear, sgNear, poNear, HZ, SG, PO, waterfrontAt, grid: g2 };
 }
 
-const XR_RAMP_CELL = 24, XR_RAMP_HALF = 216;   // (a curb ramp's x-ray: the ground under it asked in squares this size, this far out from its middle -- xrayRamps)
+const XR_RAMP_CELL = 24, XR_RAMP_HALF = 216, XR_RAMP_MS = 1.5;   // (a curb ramp's x-ray: the ground under it asked in squares this size, this far out from its middle -- xrayRamps)
 const OW_HZ_R = {
   lamp: OW_D.hzLamp, palm: OW_D.hzPalm, palmDwarf: OW_D.hzPalm * 0.8,
   hydrant: OW_D.hzHydrant, bin: OW_D.hzBin, planter: OW_D.hzPlanter,
@@ -11406,7 +11412,15 @@ if(typeof window !== "undefined"){
   window.tpCarryAdd = tpCarryAdd; window.tpCarryActivate = tpCarryActivate; window.tpCarryDrop = tpCarryDrop;
   window.tpStopLoading = () => !!tpStopLoad;
 }
+/* (once a frame: the x-ray, the draw and the drive each ask; the shops' offers behind it are worked out from the whole board) */
+let _mmF = { f: -1 };
 function getMissionMats(scene){
+  if(!scene || typeof game === 'undefined' || !game.loop) return getMissionMats0(scene);
+  const f = game.loop.frame, r = scene.route, m = scene.mode, C = _missionMatsCache, st = r && r.pickupMat;
+  if(!C || _mmF.f !== f || _mmF.s !== scene || _mmF.r !== r || _mmF.m !== m || _mmF.C !== C || _mmF.st !== st) _mmF = { f, s: scene, r, m, st, L: getMissionMats0(scene), C: _missionMatsCache };
+  return _mmF.L;
+}
+function getMissionMats0(scene){
   if(!_missionMatsCache) _missionMatsCache = buildMissionMats();
   const r = scene && scene.route;
   /* the challenges' mats, unless something else holds him (R17) -- asked for a scene, i.e. by the world; the
@@ -20906,7 +20920,10 @@ function depotPlanLots(P, have){
 /* a plan depot's walls and room (depotSolidAt), for solidAt: its block when blocked, false where its lot is open, null off every lot */
 function planDepotAt(grid, x, y, m){
   if(!grid || !grid.plan || !grid.plan._depotLots) return null;
-  for(const d of grid.plan._depotLots){ const p = depotLabXY(d, x, y);
+  for(const d of grid.plan._depotLots){
+    /* (too far off to be on it: the builtHeightAt marches ask this of every depot, thousands of points a frame) */
+    const r = d._reach || (d._reach = d.cu.w + depotGeom().DD); if(Math.abs(x - d.cu.ux) > r + m*2 || Math.abs(y - d.cu.uy) > r + m*2) continue;
+    const p = depotLabXY(d, x, y);
     if(p.a > -m && p.a < d.cu.w + m && p.b > -depotGeom().DD - m && p.b < m) return d; }
   return null;
 }
@@ -24451,6 +24468,13 @@ function bwLane(path, o){
   return { pts, l1, L: l1 + l2 };
 }
 function bwLook(p){ return p.look || (p.look = streetLook(p.seed, p.kind === 'walker' ? { jobs: ['lifeguard'] } : { type: p.kind })); }
+/* is he too far inland for any of them to be near him? (500 of them, each worked out several times a frame wherever he was in the city, 2026-12-26):
+   past the furthest any of their ways goes, by the widest reach anyone asks with (doorPeople's 4200) and a sidestep's room */
+function bwFarFrom(grid, x){
+  const L = boardwalkStrollers(grid);
+  if(L._mx === undefined){ let m = -Infinity; for(const p of L) for(const q of (p.R ? p.R.pts : p.lane.pts)) if(q.x > m) m = q.x; L._mx = m; }
+  return x > L._mx + 4600;
+}
 function boardwalkStrollers(grid){
   if(_bwGrid === grid && _bwList) return _bwList;
   _bwGrid = grid; _bwList = [];
@@ -223299,9 +223323,9 @@ CITY_PEOPLE.add({ name: 'strand residents', where: 'North Sunset Shore', solid: 
 CITY_PEOPLE.add({ name: 'boardwalk strollers', where: 'Sunset Shore and Driftwood Beach boardwalks', solid: false,
   knock: { kind: 'stroller', when: () => !!WORLDGEN_COAST,
     make(p){ return { look: cpLookArr(cpLook(p)), mood: p.ref.kind === 'tourist' && ((p.ref.seed >>> 3) & 1) ? 'polite' : undefined }; } },
-  each(scene, t, fn){
+  each(scene, t, fn, opts){
     const grid = scene.route && scene.route.grid;
-    if(!grid) return;
+    if(!grid || (opts && opts.near && bwFarFrom(grid, scene.botX))) return;
     for(const p of boardwalkStrollers(grid)){
       if(p.knock) continue;
       const q = bwAt(p, t, scene.botX, scene.botY); if(!q) continue;
@@ -223690,7 +223714,15 @@ function parkWalkWay(w){
   return (w.way = { pts, cum, L, v: w.jog ? 0.15 : PEOPLE_WALK_V*(0.85 + r()*0.3), lane: PARK_WALK.lane*(0.7 + r()*0.6), off: r()*L,
     look: streetLook((w.seed*31) >>> 0, { adult: w.jog || r() < 0.85, aid: w.jog ? 'none' : undefined }) });
 }
+/* (once a frame each: the doors, the crowd, the knocks and the draw all ask where they are at the same t; their own copy, parkWalkAt moves it) */
 function parkWalkRaw(w, t){
+  const M = w._rawM, dl = w._dly || 0;
+  if(M && M.t === t && M.dl === dl && M.C === w.G._clear) return M.p && { ...M.p };
+  const p = parkWalkRaw0(w, t);
+  w._rawM = { t, dl, C: w.G._clear, p };
+  return p && { ...p };
+}
+function parkWalkRaw0(w, t){
   const h = typeof walkinClockHour === "function" ? walkinClockHour() : 12;
   if(h < PARK_WALK.hours[0] || h >= PARK_WALK.hours[1]) return null;
   const C = parkTrailClear(w.G);
@@ -226927,7 +226959,7 @@ class WorldScene extends Phaser.Scene {
        edge. Now any ramp reaching the circle is drawn, cut to that same
        circle (the ground ellipse, through drawClip), so it sweeps in from
        both axes as the kerb does. RAMP_R: the art's own reach (PROP_EXT). */
-    const XR = this._xrR || XRAY.xR, RAMP_R = 240, RG2 = (XR + RAMP_R)*(XR + RAMP_R), NC = 48, clip = [];
+    const XR = this._xrR || XRAY.xR, RAMP_R = 240, RG2 = (XR + RAMP_R)*(XR + RAMP_R), NC = 48, clip = [], rT0 = performance.now();
     for(let i = 0; i < NC; i++){ const a = i/NC*Math.PI*2; clip.push(this.W(bx + Math.cos(a)*XR, by + Math.sin(a)*XR, 4)); }
     for(const cr of r.curbRamps){
       const dx = cr.x - bx, dy = cr.y - by;
@@ -226939,11 +226971,24 @@ class WorldScene extends Phaser.Scene {
          squares only -- each row's run of them, rows alike merged into one block */
       let blocks = cache.get(key);
       if(blocks === undefined){
-        const C = XR_RAMP_CELL, N = Math.ceil(XR_RAMP_HALF/C), rows = [];
-        for(let j = -N; j < N; j++){ const runs = []; let i0 = null;
-          for(let i = -N; i <= N; i++){ const h = i < N && this.xrayCoverageAt(cr.x + (i + 0.5)*C, cr.y + (j + 0.5)*C, 0, this._visBlocks, this._visLots, false) > 0;
+        /* A FEW ROWS A FRAME (2026-12-26, "the game still seems laggy": a new ramp's 324 squares marched in one frame froze it, 60-270 ms each
+           time a corner came near): XR_RAMP_MS a frame between all of them, the ghost from the frame it is done. The squares on one diagonal
+           march over the same points (the step divides the square), so each height is asked once a ramp (hs) -- the answers xrayCoverageAt's */
+        const C = XR_RAMP_CELL, N = Math.ceil(XR_RAMP_HALF/C), jobs = this._xrayRampJobs || (this._xrayRampJobs = new Map());
+        let J = jobs.get(key); if(!J || J.cache !== cache) jobs.set(key, J = { cache, rows: [], hs: new Map() });
+        const rows = J.rows, hs = J.hs, ST = XRAY.step, hit = (i, j) => {
+          if(this._photoSkip) return false;
+          for(let s = XRAY.probe; s <= XRAY.reach && s <= XRAY.maxH; s += ST){
+            const x = (i + 0.5)*C + s, y = (j + 0.5)*C + s, k = (x + 4096)*16384 + y; let h = hs.get(k);
+            if(h === undefined) hs.set(k, h = this.builtHeightAt(cr.x + x, cr.y + y, this._visBlocks, this._visLots));
+            if(h >= s) return true; }
+          return false; };
+        while(rows.length < 2*N && performance.now() - rT0 < XR_RAMP_MS){ const j = rows.length - N, runs = []; let i0 = null;
+          for(let i = -N; i <= N; i++){ const h = i < N && hit(i, j);
             if(h && i0 === null) i0 = i; else if(!h && i0 !== null){ runs.push([i0, i]); i0 = null; } }
           rows.push(runs.map(r => r.join(':')).join('|') + '#' + JSON.stringify(runs)); }
+        if(rows.length < 2*N) continue;
+        jobs.delete(key);
         blocks = []; let j0 = 0;
         for(let j = 1; j <= rows.length; j++){ if(j < rows.length && rows[j].split('#')[0] === rows[j0].split('#')[0]) continue;
           for(const [a, b] of JSON.parse(rows[j0].split('#')[1])) blocks.push([cr.x + a*C, cr.x + b*C, cr.y + (j0 - N)*C, cr.y + (j - N)*C]);
@@ -229415,14 +229460,8 @@ class WorldScene extends Phaser.Scene {
         mv ? walkAt(wx, wy, 1, m.ph) : 0, mv, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null); } finally { this._seenThrough = false; } };   // (seen through the glass: not x-rayed)
       /* (walking: a stride in steps, an image each (moverSprite), while they hold a heading and nothing hides them -- turning, or half behind
          something, live) */
-      const turned = Math.abs(q.th - (m._thL ?? q.th)) > 0.02; m._thL = q.th;
-      const walk = (g, tt) => {
-        if(turned || (out && this.personVis(wx, wy, 0, null) !== 0)) return body(g, tt);
-        const A = Math.PI*2, th = Math.round(q.th/A*120)/120*A; walkAt(wx, wy, 1, m.ph);
-        const N = this.K >= PERSON_DRAW.lodK1 ? 24 : 16, i = ((Math.round(_gaitAng/A*N) % N) + N) % N;
-        if(!this.moverSprite("mall|" + m.seed + "|" + G.kind + "|" + Math.round(th*100) + "|" + i, wx, wy, 0, th, gg =>
-          this.drawPersonHull(gg, wx, wy, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walkSin(i/N*A), true, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null))) body(g, tt);
-      };
+      const walk = (g, tt) => this.strideDraw("mall|" + m.seed + "|" + G.kind, m, wx, wy, q.th, 1, m.ph, out, () => body(g, tt), (gg, th, wp) => {
+        this._seenThrough = !out; try { this.drawPersonHull(gg, wx, wy, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, true, 0, 0, null, L.uni, false, L.dress ? { dress: L.dress } : null); } finally { this._seenThrough = false; } });
       /* (standing still -- at a window, waiting on a friend: an image, stillPerson -- Sir, 2026-12-04) */
       const draw = mv ? walk : g => this.stillPerson(g, "mallp|" + m.seed + "|" + Math.round(wx) + "," + Math.round(wy) + "|" + Math.round(q.th*40) + "|" + (out ? 1 : 0), wx, wy, !out, gg => body(gg));
       const fd = mallFrontDk(a, b);                                             // (before a front, or in its doorway: over its piece)
@@ -229480,7 +229519,14 @@ class WorldScene extends Phaser.Scene {
       const q = hospWalkerAt(w, now); if(q.hidden) continue;
       const x = q.x + v.dx, y = q.y + v.dy, qq = Object.assign({}, q, { x, y });
       if(q.push) qq.push = Object.assign({}, q.push, { x: q.push.x + v.dx, y: q.push.y + v.dy });
-      const parts = [[q.x, q.y, x, y, g => this.drawHospWalker(g, qq, this.time.now, w.seed, 0)]];
+      /* (from their stride's images walking, one standing: those behind the glass and out at the doors drew live, every one -- 2026-12-26) */
+      const plain = !(q.alpha != null && q.alpha < 0.999) && !(q.cast && q.cast.gurney) && !q.push;
+      const parts = [[q.x, q.y, x, y, g => {
+        const live = gg => this.drawHospWalker(gg, qq, this.time.now, w.seed, 0);
+        if(!plain) return live(g);
+        const key = "hsp|" + w.seed + "|" + (q.cast ? q.cast.id : '') + "|" + JSON.stringify([q.k, q.hold, q.lift, q.bend]);
+        if(q.moving !== false) this.strideDraw(key, w, x, y, q.th, q.stride || 1, q.ph || 0, false, () => live(g), (gg, th, wp) => this.drawHospWalker(gg, Object.assign({}, qq, { th, walkP: wp }), 0, w.seed, 0));
+        else this.stoodDraw(g, key + "|" + Math.round(x) + "," + Math.round(y) + "|" + Math.round(q.th*40), w, x, y, true, live); }]];
       if(q.push && !(w._pushRef && w._pushRef.knock)) parts.push([q.push.x, q.push.y, qq.push.x, qq.push.y, g => this.drawHospPushed(g, qq, 0)]);
       for(const [px, py, wx, wy, dr] of parts){
         const a = px - pk.x0, b = py - pk.y0, fn = (g) => { this._seenThrough = true; try { dr(g); } finally { this._seenThrough = false; } };
@@ -234485,6 +234531,8 @@ class WorldScene extends Phaser.Scene {
     yield;
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
     yield;
+    if(WORLDGEN_COAST){ miradorGround(this, g, onScreen); yield;   // MIRADOR HEIGHTS' road up the hills, its drives and pads (each a step of its own: together one tile's step held a frame 50 ms)
+      fhGround(this, g, onScreen); yield; }                        // THE FOOTHILL TRAILS
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
     yield;
     this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
@@ -235659,7 +235707,10 @@ class WorldScene extends Phaser.Scene {
         continue;
       }
       const pdat = p.data || (p.parked ? null : trafficDriverData(pk, pcs));   // (at the wheel: WHO DRIVES)
-      blockVQ.push({ depth: pdep, fn:(g,t)=>this.drawProp(layerFor(pwx,pwy), pk, pwx, pwy, t, pf, pwz, pwp2, pcs, pdat) });
+      const tk = !p.doorAt && trafficSpriteKind(pk) ? trafficTurnRest(pdat || {}, pcs) : null;   // (through a corner: trafficSprite's turn)
+      blockVQ.push({ depth: pdep, fn:(g,t)=>{
+        if(tk !== null && !(this.ghostCutAt(pk, pwx, pwy) > 0) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, pdat, tk, false, true)) return;
+        this.drawProp(layerFor(pwx,pwy), pk, pwx, pwy, t, pf, pwz, pwp2, pcs, pdat); } });
       /* (its open door: after the car, at the door's middle -- the driver in the wedge behind it) */
       if(p.doorAt && pdat && pdat.doorOut){ const dx = p.doorAt.x, dy = p.doorAt.y;
         blockVQ.push({ depth: dx + dy, fn: (g, t) => { if(!pdat.doorOut.fn) this.vehDoorPrime(pk, pwx, pwy, pwz, t, pf, pwp2, pcs, pdat);   // (the far door: before its car)
@@ -235721,6 +235772,12 @@ class WorldScene extends Phaser.Scene {
       }
       queuePerson(m.x, m.y, (g, tt) => {
         const L = crowdLook(sp, 0x5b0b, sp.dog ? { adult: true, aid: 'dog' } : null);   // (by whether they have a dog, not whether it is on screen: the look must not change)
+        if(!dogOn && !sp.carry){                                                         // (from images: strideDraw, stoodDraw -- not with a lead or something in their hands)
+          const key = "shp|" + (sp._sid || (sp._sid = ++_strideIds)), ds = L.dress ? { dress: L.dress } : null, lg = layerFor(m.x, m.y);
+          const at = (gg, th, wp, mv) => this.drawPersonHull(gg, m.x, m.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, mv, 0, 0, null, L.uniform, false, ds);
+          if(m.moving) this.strideDraw(key, sp, m.x, m.y, m.th, 1, 0, true, () => at(lg, m.th, walkAt(m.x, m.y), true), (gg, th, wp) => at(gg, th, wp, true));
+          else this.stoodDraw(lg, key + "|" + Math.round(m.x) + "," + Math.round(m.y) + "|" + Math.round(m.th*40), sp, m.x, m.y, false, gg => at(gg, m.th, 0, false));
+          return; }
         this.drawPersonHull(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, m.moving ? walkAt(m.x, m.y) : 0, m.moving,
           0, dogOn ? DOG_PAIR.liftT : 0, leash, L.uniform, false, sp.carry ? Object.assign({ dress: L.dress }, sp.carry) : L.dress ? { dress: L.dress } : null);   // (sp.carry: what they came out of a shop's room holding -- WALKIN_STREET)
       });
@@ -237142,7 +237199,9 @@ class WorldScene extends Phaser.Scene {
     /* THE AMBULANCES (HOSP_AMB_RUN): in and out of the ER's bay -- from the street, and from the ground floor */
     if(this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1)))
       for(let i = 0; i < 2; i++){ const V = hospAmbVanAt(i, this.time.now); if(!V || !this.visProp("ambulance", V.x, V.y)) continue;
-        hazVQ.push({ depth: V.x + V.y, fn: (gg, tt) => { const lg = layerFor(V.x, V.y); this.withAlpha(lg, V.alpha, () => this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null)); } }); }
+        hazVQ.push({ depth: V.x + V.y, fn: (gg, tt) => { const lg = layerFor(V.x, V.y);
+          if(V.alpha >= 0.999 && !(this.ghostCutAt("ambulance", V.x, V.y) > 0) && this.trafficSprite("ambulance", V.x, V.y, 0, V.th/(Math.PI/2), null, V.s*0.28, null, "nd", false, V.moving)) return;   // (an image, as the street's traffic: parked in its bay too)
+          this.withAlpha(lg, V.alpha, () => this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null)); } }); }
     /* THE CREW'S VAN AT MARINA GENERAL (HOSP_RESCUE): up the ER's drive and parked by the glass, the two of them out and in,
        and back -- from the street, and from the ground floor */
     if(HOSP_RESCUE && this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1))){
@@ -242916,13 +242975,14 @@ class WorldScene extends Phaser.Scene {
   queueFerrisMonument(vq, m){
     const FM = FERRIS_MONUMENT, R = FM.plaza, N = 48, x = m.x, y = m.y, h = m.h, sv = m.s;
     const ring = (r, z) => Array.from({ length: N }, (_, k) => { const t = k/N*Math.PI*2; return this.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z); });
-    vq.push({ depth: x + y - R*2, fn: (g) => {
+    /* (an image each, as any building: the bronze drew 15,000 commands every frame it was in sight -- 2026-12-26, by Marina General's car park) */
+    const cached = (k, body) => g => this.bcDraw(g, "ferris|" + k, x, y, body);
+    vq.push({ depth: x + y - R*2, fn: cached('plaza', (g) => {
       this.quadOn(g, ring(R, 0.4), 0xb9ae98);                     // the kerb of the plaza
       this.quadOn(g, ring(R - 22, 0.5), 0xd3cab8);                // its paving
       this.quadOn(g, ring(R*0.62, 0.6), 0xc4b9a4);                // the inner circle, round the plinth
-    }});
-    vq.push({ depth: x + y, fn: (g0) => {
-      const g = this.propLayer(g0, x, y);
+    }) });
+    vq.push({ depth: x + y, fn: cached('bronze', (g) => {
       const Wp = (a, b, z) => this.W(x + h.x*a + sv.x*b, y + h.y*a + sv.y*b, z);
       const parts = [];
       /* one block: centre (a, b, z), half sizes, tipped by `pitch` in the
@@ -242982,13 +243042,13 @@ class WorldScene extends Phaser.Scene {
         const skin = bz(0xa88458), shirt = bz(0x9c7a4c), pants = bz(0x8f6e40), hair = bz(0x6b5030, { style: 'part' }), shoe = bz(0x5f482a, { kind: 'dress' });
         const uniform = null;
         const pose = { sit: sitH, astride: true, lift: [0.6, 0.6], bend: [0.95, 0.95] };
-        const W0 = this.W;
+        const W0 = this.W, ownW = Object.prototype.hasOwnProperty.call(this, 'W');
         this.W = (px, py, pz) => W0.call(this, rx + (px - rx)*S2, ry + (py - ry)*S2, z0 + (pz - z0)*S2);
         try { this.drawPersonHullBody(g, rx, ry, z0, -Math.PI/2, PEOPLE_BUILD[0], skin, shirt, pants, hair, shoe, 0, false, 0, 0, null, uniform, false, pose); }
-        finally { delete this.W; }
+        finally { if(ownW) this.W = W0; else delete this.W; }
       }
       this.drawHorseHull(g, x, y, Z, M, 'hat');
-    }});
+    }) });
   }
   /* THE HORSE, FRESH (Sir, 2026-11-05: "get rid of the whole statue and build it fresh ... I meant the horse too"): built the way the
      dogs are (drawDogHull) and the people -- lofted rings along a path (a body from rump to chest, the neck, the head, each
@@ -249974,7 +250034,7 @@ class WorldScene extends Phaser.Scene {
     const L = hospWalkerLook({ seed }, q), mv = q.moving !== false;
     const pose = { dress: L.dress, hold: q.hold ? PARTY_HOLD[q.hold] : null, lift: q.lift || null, bend: q.bend || 0 };
     this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawPersonHull(g, q.x, q.y, z0 || 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0)) : 0, mv, 0, 0, null, L.uniform, false, pose));
+      mv ? (q.walkP != null ? q.walkP : walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0))) : 0, mv, 0, 0, null, L.uniform, false, pose));   // (walkP: a point of the stride given, strideDraw)
   }
   /* THE AMBULANCE'S GURNEY (HOSP_AMB_RUN): its wheels and legs, its frame and mattress, the pillow at the end it is
      pushed from, and the patient on it on their back in their own clothes (brought in off the street), the head propped
@@ -255672,22 +255732,28 @@ class WorldScene extends Phaser.Scene {
      spent, or the paint came back empty. The wheels' turning bar is not
      drawn on a sprite (a still image); the hubs are. */
   /* (and see trafficSpriteKind: which kinds may be a sprite) */
-  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey, curve){   // (curve: round a gentle curve each heading lasts a few frames -- two of the wheels' phases, not five)
+  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey, curve, turn){   // (curve: round a gentle curve each heading lasts a few frames -- two of the wheels' phases, not five)
     // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
     const bc = this._bc, TS = TRAFFIC_SPRITE;
     if(!this._bcActive || !bc || this._bcPainting || this._bcLiveIn) return false;   // (inside another piece's paint: drawn live into it -- ONE PIECE PAINTING ANOTHER, bcDraw)
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
-    const N = trafficHeadN(fdir), bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
+    /* (turn: through a corner -- TRAFFIC_SPRITE.turn headings, each image turned on screen by what is left between it and its true heading, so
+       it swings round without a tick (Sir, 2026-10-12) and still paints a dozen or two images a corner, kept for the next, where it drew all
+       5-8k commands of itself live every frame: "large amounts of vehicles are causing serious lag", Sir 2026-12-26) */
+    let rot = 0, fq = fdir;
+    if(turn){ let a = fdir*Math.PI/2; if(BEND.on){ const r = bendTurn(x, y, a); a += Math.atan2(r.s, r.c); } fq = a/(Math.PI/2); }
+    const N = turn ? TS.turn : trafficHeadN(fdir), bq = (((fq % 4) + 4) % 4)*N/4, bi = Math.round(bq) % N;
+    if(turn) rot = (bq - Math.round(bq))*2*Math.PI/N*1.25;   // (1.25: a turn on the ground as a turn on the 2:1 screen, the mean of its axes)
     const PAL = carPalette(kind), ci = PAL ? Math.floor(mulberry32(((colorSeed || 0) ^ 0x9c31) >>> 0)()*PAL.length) : 0;
     /* the wheels turn: the spokes repeat every fifth of a turn, so a few phases of it are baked into the sprite (a still car, 0) */
-    const NP = curve ? 2 : TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
+    const NP = turn ? TS.spin : curve ? 2 : TS.spin, pi = turn ? (bi*2) % TS.spin : (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
     const drv = data !== undefined ? data : trafficDriverData(kind, colorSeed);   // (its driver, one of VEH_DRIVER.variants: WHO DRIVES)
     /* THE BEND AND THE HILLS at its spot, baked in (Sir, 2026-11-29: "the car is still not square its rotated"): the turn that lays its
        heading on the bent road, in whole degrees, and the ground's slope under it, in 2% steps -- in its key, so a car down a straight
        reuses a handful of sprites */
     let bt = 0, bgx = 0, bgy = 0;
-    if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
+    if(BEND.on){ const r = turn ? { c: 1, s: 0 } : bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
       if(BEND.lift){ const h = 60; bgx = Math.round((hillLiftAt(x + h, y) - hillLiftAt(x - h, y))/(2*h)*50); bgy = Math.round((hillLiftAt(x, y + h) - hillLiftAt(x, y - h))/(2*h)*50); } }
     const key = kind + "|" + ci + "|" + bi + "/" + N + "|" + pi + (curve ? "c" : "") + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
     let e = ts.map.get(key);
@@ -255708,7 +255774,7 @@ class WorldScene extends Phaser.Scene {
       if(!p || !p.rt) return false;
       e = this.spriteKeep(ts, key, p);
     }
-    this.spriteLay(ts, e, x, y, z);
+    this.spriteLay(ts, e, x, y, z, rot);
     return true;
   }
   /* SOMEONE ON THE MOVE, FROM AN IMAGE (2026-12-26, the mall: a walker drew live, 2-6k commands a frame each): as a car's sprite, in the
@@ -255747,7 +255813,7 @@ class WorldScene extends Phaser.Scene {
     }
     return e;
   }
-  spriteLay(ts, e, x, y, z){
+  spriteLay(ts, e, x, y, z, rot){   // (rot: turned about its anchor)
     const bc = this._bc;
     e.used = bc.frame;
     const A = this.W(x, y, z || 0), X = Math.round(A.x + 1e-3), Y = Math.round(A.y + 1e-3);
@@ -255755,12 +255821,28 @@ class WorldScene extends Phaser.Scene {
     if(!im){ im = this.make.image({ x: 0, y: 0, key: e.tk }, false).setOrigin(0, 0); ts.pool.push(im); }
     ts.used++;
     if(im.texture.key !== e.tk) im.setTexture(e.tk);
-    im.setPosition(X - e.ox, Y - e.oy);
+    if(rot){ im.setOrigin(e.ox/im.width, e.oy/im.height).setRotation(rot).setPosition(A.x, A.y); im._rot = 1; }
+    else { if(im._rot){ im.setOrigin(0, 0).setRotation(0); im._rot = 0; } im.setPosition(X - e.ox, Y - e.oy); }
     this.worldSegs.list.push(im);
     if(this._occBox) this.botOccluderImage(e.occ, X - e.C, Y - e.C);   // in front of him (night)
     bc.placed++;
     this.bcNextSeg();
     this.g = this._segG;
+  }
+  /* SOMEONE WALKING, by their stride's images (moverSprite): M their own record (their last heading is kept on it), mult and ph as walkAt's;
+     vis: ask whether a building hides them. live() draws them as ever -- while they turn, or are half behind something -- and
+     paint(g, th, walk) draws them at that heading and that point of the stride */
+  strideDraw(key, M, x, y, th, mult, ph, vis, live, paint){
+    const turned = Math.abs(th - (M._thL ?? th)) > 0.02; M._thL = th;
+    if(turned || (vis && this.personVis(x, y, 0, null) !== 0)) return live();
+    const A = Math.PI*2, tq = Math.round(th/A*120)/120*A; walkAt(x, y, mult, ph);
+    const N = this.K >= PERSON_DRAW.lodK1 ? 24 : 16, i = ((Math.round(_gaitAng/A*N) % N) + N) % N;
+    if(!this.moverSprite(key + "|" + Math.round(tq*100) + "|" + i, x, y, 0, tq, gg => paint(gg, tq, walkSin(i/N*A)))) live();
+  }
+  /* ...and standing: an image once they have stood the same for a frame (their arms still moving, live) */
+  stoodDraw(g, key, M, x, y, seen, draw){
+    const same = M._stK === key; M._stK = key;
+    if(same) this.stillPerson(g, key, x, y, seen, draw); else draw(g);
   }
   drawProp(g, kind, x, y, t, fdir = 0, z = 0, wheelPhase = null, colorSeed = null, data = null){
     /* BEHIND THE ROOM HE IS IN, past its far walls (Kelp & Ink, 2026-12-02: a route's traffic cone on the west pavement, just past the parlour's
@@ -267519,7 +267601,7 @@ class WorldScene extends Phaser.Scene {
       /* reach: 'hit' the street's; 'seat' a chair, met before it stops him; 'play' up against a game; 'hosp' the wards (the staff stand in the floor's volume as solids) */
       const C = { inMallK, mLvl: inMallK ? MALL_LVL : 0,
                   reach: { hit: circle(34, 40), seat: circle(60, 64), play: circle(52, 60), hosp: (x, y) => Math.hypot(x - this.botX, y - this.botY) < 52 } };
-      CITY_PEOPLE.each(this, t, p => this.knockFrom(p, t, C), { knock: true });
+      CITY_PEOPLE.each(this, t, p => this.knockFrom(p, t, C), { knock: true, near: true });
     }
     for(let i = list.length - 1; i >= 0; i--){
       const K = list[i], dt = Math.max(0, t - K.lastT); K.lastT = t;
@@ -267919,7 +268001,10 @@ class WorldScene extends Phaser.Scene {
          (they only stepped round him: two joggers passed straight through each other) */
       if(WORLDGEN_COAST){
         const quit = o => { if(o._avX){ o._avX = o._avY = 0; o._avS = 0; o._avVX = o._avVY = 0; } o._spd = 1; o._cw = false; };
-        for(const p of boardwalkStrollers(grid)){
+        const bwOff = bwFarFrom(grid, bx);
+        if(bwOff && this._bwWas) for(const p of boardwalkStrollers(grid)) quit(p);
+        this._bwWas = !bwOff;
+        if(!bwOff) for(const p of boardwalkStrollers(grid)){
           if(p.knock){ quit(p); continue; }
           const q0 = bwAt(p, t);
           if(!q0 || !near(q0.x, q0.y)){ if(p._cw) quit(p); continue; }
@@ -268853,7 +268938,7 @@ class WorldScene extends Phaser.Scene {
     const C = this._dpC;
     if(C && C.t === t) return C.L;
     const L = [], bx = this.botX, by = this.botY;
-    CITY_PEOPLE.each(this, t, p => { if(!p.hidden && !p.noDoor && isFinite(p.x) && Math.abs(p.x - bx) + Math.abs(p.y - by) < 4200) L.push(p); });   // (noDoor: at a locked door -- THE ROOM'S DAY)
+    CITY_PEOPLE.each(this, t, p => { if(!p.hidden && !p.noDoor && isFinite(p.x) && Math.abs(p.x - bx) + Math.abs(p.y - by) < 4200) L.push(p); }, { near: true });   // (near: bwFarFrom; noDoor: at a locked door -- THE ROOM'S DAY)
     /* TIPSEY TAKING THE SHOP (MINDING THE SHOP: his scripted walk in at Brew & Bolt's door, not the bot's own position): the door opens for him as for anyone */
     if(typeof MS !== "undefined" && MS.tip){ const q = msTipAt(t); if(q && isFinite(q.x)) L.push({ x: q.x, y: q.y, th: q.th, moving: !!q.moving, kind: 'tipsey' }); }
     if(typeof MS !== "undefined" && MS.tip && this.ow && this.ow.on) L.push({ x: this.ow.px, y: this.ow.py, th: this.ow.yaw, moving: Math.abs(this.ow.vel || 0) > 0.01, kind: 'gideon' });   // (Gideon, the player's, in or out of his own door)
@@ -281043,6 +281128,7 @@ function blBusy(s){
 function blWarmThen(done){
   const s = (typeof scn === "function") ? scn() : null;
   if(!s || ATTRACT_BARE){ done(); return; }
+  if(WORLDGEN_COAST && !_fhVerge){ try { fhVerge(); } catch(e){ console.warn('fhVerge', e); } }   // (built behind the loader, not in the first frame that nears the trails)
   const t0 = performance.now(), gc0 = GROUND_CACHE.budgetMs, bc0 = BUILDING_CACHE.budgetMs, st0 = GROUND_CACHE.stepMs, gf0 = GIFT_WORLD.budgetMs;
   GROUND_CACHE.budgetMs = BL_WARM.gcMs; BUILDING_CACHE.budgetMs = BL_WARM.bcMs; GROUND_CACHE.stepMs = BL_WARM.stepMs; GIFT_WORLD.budgetMs = BL_WARM.giftMs; const mr0 = MAP_RASTER.ms; MAP_RASTER.ms = BL_WARM.mapMs;
   let last = null, quiet = 0;
@@ -284669,7 +284755,9 @@ function creekClash(x0, x1, y0, y1){ for(const p of miradorCreek().pts) if(p.x >
 const HILL_STREAM = { depth: 70, bank: 80, slope: 0x857a5c, foot: 0x56523f, rim: 0xc9bb9c };
 function creekPolys(xw, xe){
   const C = miradorCreek(), pts = C.pts, out = [], P = (p, c, a) => out.push(a != null ? { p, c, a } : { p, c });
-  const zAt = (x, y) => flyHillsZ(x, y) + 2, E = (p, d) => [p.x + p.nx*d, p.y + p.ny*d, zAt(p.x + p.nx*d, p.y + p.ny*d)];
+  const zAt = (x, y) => flyHillsZ(x, y) + 2,
+    /* (the hill's height at a point of it, worked out once: the hills do not move, and every ground tile up here asked all of them again) */
+    E = (p, d) => { const M = p._z || (p._z = new Map()); let z = M.get(d); if(z === undefined) M.set(d, z = zAt(p.x + p.nx*d, p.y + p.ny*d)); return [p.x + p.nx*d, p.y + p.ny*d, z]; };
   /* CUT IN (Sir, 2026-12-22: "the water should be cut in like the rest of the river"): the water HILL_STREAM.depth under the ground,
      the far bank's slope down to it (the face the eye sees), the near bank's lip laid back over the water's edge -- each a pass of
      its own down the whole creek, so no stretch's water lays over the stretch before's lip */
@@ -286416,8 +286504,6 @@ function eastTrailGround(S, g, onScreen, G){
    rim's lawn, and the pad at the band's edge (square on the city's side, its far corners rounded), each over its edging */
 function eastGroundLate(S, g, onScreen){
   if(!WORLDGEN_COAST || !S.route || !S.route.grid) return;
-  miradorGround(S, g, onScreen);                                  // MIRADOR HEIGHTS' road up the hills, its drives and pads
-  fhGround(S, g, onScreen);                                       // THE FOOTHILL TRAILS
   const G = eastGeo(S.route.grid), H = G.head, span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 800;
   if(Math.abs(H.x0 - S.camX) + Math.abs(G.ty - S.camY) > span) return;
   const GRAV = 0xc9b994, GRAV_E = 0x9a8866, xs = (S.route.grid.cols - 1)*G.B + ROAD_HALF + SIDEWALK_W - 2;   // (the pavement's outer edge)
