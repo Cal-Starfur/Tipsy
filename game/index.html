@@ -286762,7 +286762,7 @@ function fhPlan(){
    ground he may drive anywhere on, off the trails, back to where the peaks rise; never into the water (Lake Palma and the river off it, the
    Palma inflow, Mirador Creek, the tarns: their own claims, with their banks) or a peak. Its height is the plateau's own (miradorGroundZ).
    Fixed ground: each 16-unit cell is asked once (PLATEAU.cell) */
-const PLATEAU = { cell: 16, edge: 30, peakPad: 0.85, tarnPad: 160, fallMs: 1400, minV: 0.006 };
+const PLATEAU = { cell: 16, edge: 30, peakPad: 0.85, tarnPad: 160, fallMs: 1400, minV: 0.006, trailDrop: 30 };
 const _plCells = new Map();
 function plateauOpen(x, y){
   if(!WORLDGEN_COAST || y > -5000) return false;
@@ -286779,24 +286779,34 @@ function plateauOpen(x, y){
 }
 /* the plateau's height under him, and the top riser's slope below its edge while he tumbles down it (owCliffTick); else null */
 function plateauZ(x, y){
-  if(!WORLDGEN_COAST || y > -5000) return null;
+  if(!WORLDGEN_COAST || y > -1500) return null;
   if(plateauOpen(x, y)) return miradorGroundZ(x, y);
-  return PLATEAU_EDGE.on && y > mirLip(flyHillsGeo().n - 1, x) && y < mirEdge(flyHillsGeo().n - 1, x) + 200 ? miradorGroundZ(x, y) : null;
+  const b = PLATEAU_EDGE.box;   // (while he goes over and lies there: the hill's own ground along his fall)
+  return PLATEAU_EDGE.on && b && x > b[0] && x < b[1] && y > b[2] && y < b[3] && !fhTrailSurface(x, y) ? miradorGroundZ(x, y) : null;
 }
 /* OVER THE EDGE (Sir, 2026-12-26: "if he goes off the plateau he falls over the edge and gets injured, has to be recovered to the depot for
    repairs"): driven off the plateau's crest anywhere but down a trail, he goes over -- tumbling down the top riser's slope to its foot, then
    down on his side (owTip, tipCause 'cliff'): hurt, so no crew pass will do; he is towed in for repairs, whatever he was carrying lost */
-const PLATEAU_EDGE = { on: false };
+const PLATEAU_EDGE = { on: false, box: null };
 function owCliffCheck(scene, ow, sx, sy){
   if(!WORLDGEN_COAST || ow.cliff || scene.state !== "play" || ow.py > -5000 || Math.abs(ow.vel) < PLATEAU.minV) return false;
   const dir = Math.sign(ow.vel) || 1, hx = Math.cos(ow.yaw)*dir, hy = Math.sin(ow.yaw)*dir, reach = 40;   // (his leading edge: the splash's reach)
   const x = ow.px + sx + hx*reach, y = ow.py + sy + hy*reach, n = flyHillsGeo().n - 1;
-  if(!(plateauOpen(ow.px, ow.py) || fhTrailSurface(ow.px, ow.py))) return false;
-  if(fhTrailSurface(x, y) || y <= mirLip(n, x) + PLATEAU.edge) return false;
-  if(y > mirEdge(n, x)) return false;                                   // (not the plateau's edge: below it)
-  const yF = mirEdge(n, x) + 60;
-  ow.cliff = { t: 0, x0: ow.px, y0: ow.py, x1: ow.px + hx*80, y1: yF, yaw0: ow.yaw, spin: (Math.cos(ow.yaw) >= 0 ? 1 : -1)*(2.5 + Math.abs(ow.vel)*6) };
-  PLATEAU_EDGE.on = true;
+  if(!(plateauOpen(ow.px, ow.py) || fhTrailSurface(ow.px, ow.py)) || fhTrailSurface(x, y)) return false;
+  let yF = null;
+  if(y > mirLip(n, x) + PLATEAU.edge && y <= mirEdge(n, x)) yF = mirEdge(n, x) + 60;   // (off the plateau's crest: down the top riser)
+  else if(!plateauOpen(x, y)){
+    /* OFF A TRAIL'S EDGE (Sir, 2026-12-26: "I want that if he goes off a trail's edge too, when they are on an edge"): a mountain trail
+       built out over a slope (its fill, mtFillGround) drops away past its downhill edge -- over it he goes, down the slope to the riser's
+       foot (or a short way, on a shelf), as off the plateau. Its uphill edge, cut into the hill, still holds him */
+    const N = fhNearest(ow.px, ow.py); if(!N || !N.q.mt) return false;
+    const drop = N.q.z - miradorGroundZ(x, y); if(drop < PLATEAU.trailDrop) return false;
+    yF = y + 120;
+    for(let k = n; k >= 0; k--) if(y > mirLip(k, x) - 10 && y <= mirEdge(k, x)){ yF = mirEdge(k, x) + 60; break; }
+  }
+  if(yF === null) return false;
+  ow.cliff = { t: 0, x0: ow.px, y0: ow.py, x1: ow.px + hx*80, y1: Math.max(yF, ow.py + 80), zs: sierraZ(ow.px, ow.py), yaw0: ow.yaw, spin: (Math.cos(ow.yaw) >= 0 ? 1 : -1)*(2.5 + Math.abs(ow.vel)*6) };
+  PLATEAU_EDGE.on = true; PLATEAU_EDGE.box = [Math.min(ow.px, ow.cliff.x1) - 200, Math.max(ow.px, ow.cliff.x1) + 200, ow.py - 200, ow.cliff.y1 + 200];
   ow.vel = 0; scene.throttle = 0; scene.speed = 0;
   if(typeof sfxThump === "function") sfxThump(0.3);
   return true;
@@ -286806,7 +286816,7 @@ function owCliffTick(scene, ow, dt){
   const u = Math.min(1, C.t/PLATEAU.fallMs), e = u*u;                      // (gathering pace down the slope)
   ow.px = C.x0 + (C.x1 - C.x0)*e; ow.py = C.y0 + (C.y1 - C.y0)*e;
   ow.yaw = owWrapAngle(C.yaw0 + C.spin*u);
-  ow.jumpZ = Math.abs(Math.sin(u*Math.PI*3))*28*(1 - u);                  // (bouncing as he goes)
+  ow.jumpZ = Math.abs(Math.sin(u*Math.PI*3))*28*(1 - u) + Math.max(0, (C.zs - sierraZ(ow.px, ow.py))*(1 - Math.min(1, u*3)));   // (bouncing as he goes; off a trail's fill, eased down off its bed's height, never dropped through it)
   scene.pitch = 0.5*Math.sin(u*Math.PI*5);
   ow.vel = 0;
   if(u < 1) return;
