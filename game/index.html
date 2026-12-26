@@ -218312,7 +218312,9 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
   if(!near) return;
   /* the loop's patrol robots */
-  for(const b of SP_LIFE.bots || []){
+  /* (never on a camera's feed -- Sir, 2026-12-26: "It seems like I'm always seeing a bot in camera 4": the loop's round passes in front of it,
+     and on the feed it looked like the patrol bot he sends) */
+  if(!scene._photoOn) for(const b of SP_LIFE.bots || []){
     const q = spLoopAt(b.s); if(!scene.visProp("people", q.x, q.y)) continue;
     const th = b.th, wp = b.dist*0.05;
     queuePerson(q.x, q.y, (g, tt) => scene.drawProp(layerFor(q.x, q.y), "patrolbot", q.x, q.y, tt || now, th/(Math.PI/2), 0, wp, 7, { skin: "police" }));   // (the east wall's round: in the Police skin, its lights flashing)
@@ -229641,7 +229643,9 @@ class WorldScene extends Phaser.Scene {
        opaque glass"): locked (THE ROOM'S DAY), none of the room is drawn through its openings -- dark glass with a pale sheen in each, under the
        shell, its door's live leaves over it. Its day still goes on (walkinLifeTick), so the keyholder comes and unlocks it; whoever is in its
        doorway is drawn with the door as when open */
-    const shut = walkinShut(this, pk);
+    /* (a house seen on a Night Watch camera: its glass dark, as a shut shop's -- Sir, 2026-12-26, "the doors of the houses appearing to be open
+       when seen from a certain angle from the camera": its lit room through clear glass read as an open doorway in the night vision) */
+    const shut = walkinShut(this, pk) || !!(this._photoOn && typeof houseWalkinRoom === 'function' && houseWalkinRoom(pk));
     const vis = shut ? () => false : (a, b, R, h) => walkinSeenThrough(pk, a, b, R, h, seen);
     const G = (a, b, h) => this.W(X0 + a, Y0 + b, h), tmp = [];
     const _rz = v.rise || 0, _bcs = pk.displace ? walkinBodyClips(pk, X0 + _rz, Y0 + _rz) : null;   // (the body where the building stands: a room up on a shelf is drawn -rise from it)
@@ -229700,7 +229704,7 @@ class WorldScene extends Phaser.Scene {
     }
     /* its light through them at night, open: a glow in the world's order (glowInWorld), over the room, under the shell */
     const nl = nightLevel();
-    if(nl > 0.02 && !walkinShut(this, pk)) tmp.push({ fn: () => this.glowInWorld((gl, fill) => {
+    if(nl > 0.02 && !shut) tmp.push({ fn: () => this.glowInWorld((gl, fill) => {
       for(const B of seen){ fill(gl, 0xffb45a, 0.22*nl);   // (the room's warm light over the night's navy: WALKIN_NIGHT.lit's, near enough)
         gl.fillPoints(B.pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true); } }) });
     /* ...and shut (locked: THE ROOM'S DAY), its lights off: dark behind the glass, day or night */
