@@ -1174,6 +1174,13 @@
   #heartWin .hwTime{color:#5b6170;font-size:13px;font-weight:700;margin-bottom:9px;}
   #heartWin .hwTime b{color:#b5540e;} #heartWin .hwTime .par{color:#3f7d43;font-weight:800;}
   #heartWin .hwCash{font:900 22px/1 system-ui,-apple-system,sans-serif;color:#3f7d43;}
+  /* the button that opens it, at the pad on the wall (gatePadBtnShow): above the trailer's and the loads' */
+  #gatePadBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(224px + env(safe-area-inset-bottom));z-index:61;
+    min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#2e5f9e;color:#fff;
+    font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:none;}
+  #gatePadBtn:active{transform:scale(0.96);}
+  #gatePadBtn.hidden, body.tpPanelOpen #gatePadBtn, body.tpGarage #gatePadBtn, body.attractBare #gatePadBtn{display:none;}
   /* THE AIRFIELD GATE'S KEYPAD (gateKeypadShow): a screen and twelve keys */
   #gateKeypad{position:fixed;right:calc(14px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:62;
     width:min(210px,60vw);background:#2a2d33;border:2px solid #4a505c;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);
@@ -1716,6 +1723,7 @@
 <!-- FLYING (fleet P2): the context button (Take off / Land), the UP / DOWN buttons and the height bar -->
 <button id="flyBtn" class="hidden">Take off</button>
 <button id="scootBtn" class="hidden">Hop on</button>
+<button id="gatePadBtn" class="hidden">Use keypad</button>
 <button id="trailerBtn" class="hidden">Drop trailer</button>
 <button id="amrPickBtn" class="hidden">Pick up</button>
 <button id="amrLoadBtn" class="hidden">Set down</button>
@@ -59814,7 +59822,10 @@ walkinLife('Sun Deck Airfield Terminal Interior', { keep: [[400, 620, 0, 680]], 
 /* LOCKED (Sir, 2026-10-10: the doctor "gives tipsy the code to the airport
    gate"): from the street it opens only once the heart run's code is in
    (unlocked, gateKeypadPress); from inside it always lets him out */
-const AIR_GATE = { open: 0, near: 520, track: 20, unlocked: false, pad: 380 };
+/* ITS KEYPAD is on the wall east of the gateway (pad: its middle on the wall's street face; drawn with that run of the
+   wall, airEntry). Sir, 2026-12-26: "that should only come up if I go to the key pad and interact with it": pulled up
+   to it (reach) he gets a button (#gatePadBtn), and only the button opens the pad; driving off (reach + 40) puts it away */
+const AIR_GATE = { open: 0, near: 520, track: 20, unlocked: false, pad: { x: AIR.drives[0].x1 + 56, y: AIR.drives[0].y, reach: 130, on: false } };
 function airGateLeaf(){
   const D = AIR.drives[0], W = D.x1 - D.x0, x0 = D.x0 + AIR_GATE.open*W;
   return { x0, x1: x0 + W, y: AIR.fenceY - AIR_GATE.track };
@@ -59826,7 +59837,12 @@ function airGateStep(scene, dt){
   const d = Math.hypot(scene.botX - cx, scene.botY - cy), inside = scene.botY < cy;
   const ok = AIR_GATE.unlocked || inside || AIR_GATE.open > 0.5;   // never shuts on him half way
   const want = ok && (inGap || d < AIR_GATE.near) ? 1 : 0;
-  gateKeypadShow(!ok && d < AIR_GATE.pad && !!(scene.ow && scene.ow.on) && scene.state === "play" && !tpMapUp());
+  const P = AIR_GATE.pad, pd = Math.hypot(scene.botX - P.x, scene.botY - P.y), ow = scene.ow;
+  const can = !ok && pd < P.reach + (P.on ? 40 : 0) && !!(ow && ow.on) && scene.state === "play" && !tpMapUp()
+    && !(typeof flyAirborne === "function" && flyAirborne(ow));
+  if(!can) P.on = false;
+  gatePadBtnShow(can && !P.on);
+  gateKeypadShow(P.on);
   const k = 1 - Math.pow(0.93, dt / 16.7);
   let t = AIR_GATE.open + (want - AIR_GATE.open)*k;
   if(Math.abs(want - t) < 0.004) t = want;
@@ -63205,7 +63221,7 @@ const HOSP_MEDIC = { door: { x: AIR.heartPlane.x - 58, y: AIR.heartPlane.y + 60 
    in front of the lift tower and on through its doors (tail: the doorway,
    then the middle of the car -- HOSP_GARAGE_PLAN's CAR0..CAR1, cb1), and
    named for it; near the doors he is told to drive in (hospLiftPrompt) */
-const HOSP_NAV = { gate: { x: (AIR.drives[0].x0 + AIR.drives[0].x1)/2, y: AIR.drives[0].y + 200 },
+const HOSP_NAV = { gate: { x: AIR_GATE.pad.x, y: AIR.drives[0].y + 200, tail: [{ x: AIR_GATE.pad.x, y: AIR_GATE.pad.y + 70 }] },   // (to its keypad)
                    garage: { x: (HOSP.garage.core[0] + HOSP.garage.core[1])/2, y: HOSP.podium.y1 + 150,
                              tail: [{ x: (HOSP.garage.core[0] + HOSP.garage.core[1])/2, y: HOSP.garage.core[3] + 20 },
                                     { x: (HOSP.garage.core[0] + HOSP.garage.core[1])/2, y: HOSP.garage.core[3] - 74 }] } };
@@ -67135,8 +67151,19 @@ function hospHeartDrop(scene){
   if(typeof sfxThump === "function") sfxThump(0.35);   // no card (Sir: "dont need this toast"): the spill says it
 }
 /* THE GATE'S KEYPAD (Sir: "he gives tipsy the code to the airport gate"):
-   up while he is at the gate from the street and it is locked; four digits,
-   checked as the fourth goes in (airGateStep shows it) */
+   up once he has pulled up to it and pressed its button, while the gate is
+   locked; four digits, checked as the fourth goes in (airGateStep shows it) */
+function gatePadBtnShow(on){
+  const b = document.getElementById("gatePadBtn");
+  if(!b) return;
+  if(!b._wired){
+    b._wired = true;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); AIR_GATE.pad.on = true; b.classList.add("hidden"); });
+    for(const ev of ["touchstart", "mousedown"]) b.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    b.addEventListener("contextmenu", e => e.preventDefault());
+  }
+  if(b.classList.contains("hidden") === on) b.classList.toggle("hidden", !on);
+}
 function gateKeypadShow(on){
   const el = document.getElementById("gateKeypad");
   if(!el) return;
@@ -67189,7 +67216,7 @@ function gateKeypadPress(k, his){
     AIR_GATE.unlocked = true;
     if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "heart") gpsNavClear();   // arrived: the plane is in sight
     gateKeypadPaint("OPEN", "ok");
-    setTimeout(() => gateKeypadShow(false), 600);
+    setTimeout(() => { AIR_GATE.pad.on = false; gateKeypadShow(false); }, 600);
   } else {
     gateKeypadPaint("DENIED", "bad");
     setTimeout(() => { gateKeypadShow._v = ""; gateKeypadPaint(); }, 900);
@@ -85420,6 +85447,7 @@ function houseCanopy(fn){
     addC('radar', C.radar[0], C.radar[1], 70, 200);
     for(const f of wallRuns) addR('wall', runRect(f), C.FH);
     for(const D of C.drives) for(const x of [D.x0, D.x1]) addC('gate post', x, C.fenceY, 12, C.FH + 20);   // (the main gate's and the fleet's)
+    addR('gate keypad', [AIR_GATE.pad.x - 19, AIR_GATE.pad.x + 19, AIR_GATE.pad.y, AIR_GATE.pad.y + 14], 87);
     for(const [x, y] of C.windsocks) addC('windsock', x, y, 8, 170);
     /* ---- the live parts: the windsocks, the beacon, the radar, a hair over their own pieces ---- */
     const live = [];
@@ -85926,6 +85954,17 @@ function houseCanopy(fn){
                 fq(sf, A(C.sign[0]), A(C.sign[1]), 26, 80, blue, 0.2);
                 fword(sf, 'SUN DECK AIRFIELD', A(C.sign[0]) + 40, A(C.sign[1]) - 40, 32, 74, '#ffffff', 0.4);
                 CLIPA = null;
+              }
+              /* the main gate's KEYPAD on this run's street face (AIR_GATE.pad): a blue plate on the wall, the steel box
+                 proud of it, its lit screen and twelve keys, a yellow hood over them */
+              const KP = AIR_GATE.pad;
+              if(Math.abs(y1 - KP.y) < 1 && KP.x > x0 && KP.x < x1){
+                const a = A(KP.x), b0 = B(y1) - 9, fb = b0 - 0.2;
+                F(a - 23, a + 23, 30, 92, blue, null, 0, bb - 0.4);
+                box(a - 16, a + 16, b0, bb - 0.5, 36, 82, '#5a606b', '#3a3f49', '#2a2d33');
+                F(a - 12, a + 12, 68, 78, '#7ee081', null, 0, fb);
+                for(let r = 0; r < 4; r++) for(let c = 0; c < 3; c++) F(a - 12 + c*8.8, a - 5.6 + c*8.8, 59 - r*7, 64 - r*7, '#e8eaef', null, 0, fb);
+                box(a - 19, a + 19, b0 - 5, bb - 0.5, 82, 87, '#e8b54a', '#c99a3a', '#b38730');
               }
             } else {
               const aa = A(x1) + 0.3;
