@@ -216446,10 +216446,10 @@ function secShiftGame(cfg, onDone){
       /* (got to the camera he's watching, on a photographed feed: his to drive -- DRV) */
       if(B.ctl === undefined) B.ctl = G.cam === B.cam && unitOf(B.cam, L.feed) && NW_PATROLPIC.iso ? { gang: [] } : null;
       if(B.ctl){ if(B.ctl.p) ctlStep(B, dt);
-        here.forEach(({ q, sp, s, lens }) => { if(q.kind === 'prank' || lens || q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+        here.forEach(({ q, sp, s, lens }) => { if(q.kind === 'prank' || lens || q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, id: q.id, _bk: !!(q._bk && q._bk.v), cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
           castReset(q, rnd(q.step[0], q.step[1]) + 6); });   // (a critter there: off at the siren)
         continue; }
-      here.forEach(({ q, sp, s }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
+      here.forEach(({ q, sp, s }) => { if(q.late) return; G.runs.push({ kind: q.kind, mask: q.mask, id: q.id, _bk: !!(q._bk && q._bk.v), cam: B.cam, x: sp[0], y: sp[1], s: s/L.feed.h, dir: sp[0] < 0.5 ? -1 : 1, t0: G.t });
         castReset(q, rnd(q.step[0], q.step[1]) + 6); G.ping[B.cam] = G.t; });
     }
     for(const c of G.cast){
@@ -216460,7 +216460,7 @@ function secShiftGame(cfg, onDone){
       if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
         if(G.t - c.at > (has ? (c.steal || 8)*(1 - 0.05*(G.hour - c.from)) : 2)){
           if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); }
-          G.runs.push({ kind: c.kind, mask: c.mask, cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t }); G.ping[pc] = G.t;
+          G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t }); G.ping[pc] = G.t;
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ lostTo(c, robbed); return; } }
         continue; }
@@ -216480,7 +216480,7 @@ function secShiftGame(cfg, onDone){
           else { secNoise(0.25, 0.03, 600, 2400); c.noise = G.t + 1.3; }
           if(!G.dead[vc]) G.ping[vc] = G.t; }
         if(m.p >= 1){ G.tagged++; if(!G.dead[vc]) G.ping[vc] = G.t;
-          const jb = vandSpot(vc, L.feed, job).by; G.runs.push({ kind: c.kind, mask: c.mask, cam: vc, x: jb[0], y: jb[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: jb[0] < 0.5 ? -1 : 1, t0: G.t, walk: true });
+          const jb = vandSpot(vc, L.feed, job).by; G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: vc, x: jb[0], y: jb[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: jb[0] < 0.5 ? -1 : 1, t0: G.t, walk: true });
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.tagged >= (cfg.vandMax || 4)){ lostTo(c, trashed); return; } }
         continue; }
@@ -216503,7 +216503,7 @@ function secShiftGame(cfg, onDone){
       if(was != null && isoOn(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
         const onTo = (c.route[c.pos + 1] === 'p' || c.route[c.pos + 1] === 'v') && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
         if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
-        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
+        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
       c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(now != null){ const used = new Set(G.cast.filter(o => o !== c && camOf(o) === now).map(o => o.slot)); let sl = 0; while(used.has(sl)) sl++; c.slot = sl; }   // (his place on it: castOnAll)
@@ -216942,7 +216942,6 @@ function secShiftGame(cfg, onDone){
     castHere().forEach(({ q, sp, s, lens, hd, ph, mv, close }) => beasts && !lens && q.kind !== 'prank' ? beasts.push({ kind: q.kind === 'deer' && (q._bk && q._bk.r === q.route ? q._bk.v : (q._bk = { r: q.route, v: Math.random() < 0.5 }).v) ? 'buck' : q.kind, id: q.id, u: shL.cx + (sp[0] - 0.5)*shL.pu, v: shL.cy + (sp[1] - 0.5)*shL.pv, hd: hd == null ? 1 : hd, ph: ph || 0, mv: !!mv })
       : !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
       : act(lens ? [sp[0], 9] : sp, s, () => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }), false));
-    if(beasts) cfg.liveBeast(G.cam, beasts);
     /* (something moving out past the window, where he hasn't turned the camera: a faint blip at the feed's edge on its side) */
     if(lensMap){ const pn = G.pan[G.cam];
       for(const { q, sp, mv, lens } of castHere()){ if(lens) continue; const xo = sp[0] - pn.x, yo = sp[1] - pn.y; if(xo > 0 && xo < 1 && yo > 0 && yo < 1) continue;
@@ -217012,6 +217011,14 @@ function secShiftGame(cfg, onDone){
     for(const r of G.runs){ if(r.cam !== G.cam) continue;
       /* (a pirate on a photographed feed: off along the street to the nearer side, the way the town's people go -- startled a beat facing
          the eye first if scared, then at a run; or at his walk when he's only moving on) */
+      /* (AN ANIMAL BOLTING ON A LIVE FEED -- Sir, 2026-12-26, "That's the old animal": shooed by the bot it was the old painted one, hopping
+         across the screen; in the town it is the town's own, startled a beat, then off at a run round what's solid (runPath), as the pirates go) */
+      if(beasts && r.kind !== 'prank' && unitOf(G.cam, f)){ const st = 0.3, t = G.t - r.t0 - st, V = NW_BEAST_RUN[r.kind] || 200;
+        const w = t < 0 ? { sp: [r.x, r.y], hd: r.dir > 0 ? 7 : 3, ph: 0, mv: false } : walkPts(runPath(r, f), t, V, unitOf(G.cam, f), f);
+        if(w.done){ r.off = true; continue; }
+        for(let i = beasts.length - 1; i >= 0; i--) if(r.id && beasts[i].id === r.id) beasts.splice(i, 1);   // (the one it was, still on its walk this frame: the one bolting only)
+        beasts.push({ kind: r.kind === 'deer' && r._bk ? 'buck' : r.kind, id: 'run|' + (r.id || r.kind), u: shL.cx + (w.sp[0] - 0.5)*shL.pu, v: shL.cy + (w.sp[1] - 0.5)*shL.pv, hd: w.hd, ph: w.ph || 0, mv: !!w.mv, run: t >= 0 });
+        continue; }
       if(isoOn(G.cam, f, r)){ const u = unitOf(G.cam, f), s = f.h*r.s, hd = r.dir > 0 ? 6 : 2, v = isoV(hd), lit = G.flash > 0;
         const st = r.walk ? 0 : r.kind === 'prank' ? 0.28 : 0.2, t = G.t - r.t0 - st, V = r.walk ? walkV(r) : runV(r);
         if(r.netted){ /* (NETTED -- Sir, 2026-12-19: "when we net them they should go down and be balled up on the ground"): a stagger as it
@@ -217049,6 +217056,10 @@ function secShiftGame(cfg, onDone){
         const px = f.x + f.w*r.x + r.dir*F.v*pu*s - r.dir*s*0.3, al = 0.22*(1 - k/4);
         secEll(x, px, cy - s*0.04*k, s*(0.06 + k*0.04), s*(0.03 + k*0.02), lit ? 'rgba(200,190,170,' + al + ')' : 'rgba(170,220,180,' + al + ')'); }
       SEC_CAST_DRAW[r.kind](x, cx, cy - bob, s, { nv: true, lit, mask: r.mask, t: G.t, pose: 'run', ph, f: r.dir, iso }); }, false); }
+    /* (the animals in the town see who else is on the feed -- Sir, 2026-12-26: the pirates, the gang and the patrol bot are drawn on the feed,
+       not in the town, so each one's place on the sheet goes with the animals, who step aside from them as from a car: nwBeastClear) */
+    if(beasts){ beasts.others = acts.filter(a => a.sp && a.sp[1] < 2 && isFinite(a.sp[0])).map(a => ({ u: shL.cx + (a.sp[0] - 0.5)*shL.pu, v: shL.cy + (a.sp[1] - 0.5)*shL.pv }));
+      cfg.liveBeast(G.cam, beasts); }
     acts.sort((a, b) => a.sp[1] - b.sp[1]).forEach(a => { a.fn();
       if(a.cov && iso){ const m = lensMap ? lensMap(f.x + f.w*a.sp[0], f.y + f.h*a.sp[1]) : { x: f.x + f.w*a.sp[0], y: f.y + f.h*a.sp[1], k: 1 }; if(m) coverOver(x, G.cam, f, a.sp, m.x, m.y, a.s*m.k); } });
     vandFx(x, f);
@@ -218063,8 +218074,9 @@ function nwBeastLook(kind){
 /* THEY SEE WHAT'S THERE (Sir, 2026-12-25: "Are they aware of the world and what's in it? I don't want them going through walls or going through
    people"): their walks are already found round what's solid on the camera's own ground (secShiftGame's walk grid, read from nwWalkable);
    in the live town each also steps aside, eased, from a car going by and from another animal, never onto what isn't walkable */
-const NW_BEAST_CLEAR = { car: 46, beast: 30, max: 110, ease: 0.12 };
-function nwBeastClear(scene, b, x, y, list){
+const NW_BEAST_RUN = { raccoon: 140, possum: 110, coyote: 220, cat: 200, deer: 240 };   // (world units a second, bolting on a live feed)
+const NW_BEAST_CLEAR = { car: 46, beast: 30, other: 70, max: 190, tau: 260 };   // (tau: ms to close most of the way -- by the clock, as the feed's town is drawn only a few times a second)
+function nwBeastClear(scene, b, x, y, list, others){
   const st = NW_LIVE.dodge || (NW_LIVE.dodge = new Map()), k = b.id || b.kind, o = st.get(k) || { ox: 0, oy: 0 }, C = NW_BEAST_CLEAR, t = scene.time.now;
   let px = 0, py = 0;
   const away = (ax, ay, r) => { const dx = x + o.ox - ax, dy = y + o.oy - ay, d = Math.hypot(dx, dy) || 1; if(d < r){ px += dx/d*(r - d); py += dy/d*(r - d); } };
@@ -218072,21 +218084,30 @@ function nwBeastClear(scene, b, x, y, list){
     if(tr.knock) continue; const a = trafficWorldAt(tr, t); if(!a || a.hidden || Math.abs(a.wp.x - x) + Math.abs(a.wp.y - y) > CARC.len + 200) continue;
     const ap = carAxisPoint(a.wp, a.fc, x + o.ox, y + o.oy, tr.len); away(ap.x, ap.y, CARC.wid/2 + C.car); }
   for(const q of list) if(q !== b){ const so = st.get(q.id || q.kind); const w = NW_LIVE._wp && NW_LIVE._wp.get(q.id || q.kind); if(w) away(w.x + (so ? so.ox : 0), w.y + (so ? so.oy : 0), C.beast); }
+  for(const w of others || []) away(w.x, w.y, C.other + 2*(WILD_TOWN.r[b.kind] || 14));   // (a pirate, one of the gang or the patrol bot, drawn on the feed: nwBeastsQueue)
   let tx = o.ox + px, ty = o.oy + py; if(!px && !py){ tx = o.ox*0.9; ty = o.oy*0.9; }   // (nothing near: back onto its own path)
   const m = Math.hypot(tx, ty); if(m > C.max){ tx *= C.max/m; ty *= C.max/m; }
-  const nx = o.ox + (tx - o.ox)*C.ease, ny = o.oy + (ty - o.oy)*C.ease;
-  if(nwWalkable(scene, x + nx, y + ny) && !twkBlocked(scene, x + nx, y + ny, WILD_TOWN.r[b.kind] || 14)){ o.ox = nx; o.oy = ny; }
+  const ek = 1 - Math.exp(-Math.min(500, Math.max(0, t - (o.t || t - 16)))/C.tau); o.t = t;
+  const nx = o.ox + (tx - o.ox)*ek, ny = o.oy + (ty - o.oy)*ek;
+  /* (blocked straight out -- a wall, the kerb behind it -- it slides round: the step turned either way, then shorter) */
+  const okAt = (ax, ay) => nwWalkable(scene, x + ax, y + ay) && !twkBlocked(scene, x + ax, y + ay, WILD_TOWN.r[b.kind] || 14);
+  const sx = nx - o.ox, sy = ny - o.oy;
+  for(const [ang, f] of [[0, 1], [0.6, 1], [-0.6, 1], [1.2, 1], [-1.2, 1], [1.6, 1], [-1.6, 1], [0, 0.5], [0.8, 0.5], [-0.8, 0.5]]){
+    const c = Math.cos(ang), sn = Math.sin(ang), ax = o.ox + (sx*c - sy*sn)*f, ay = o.oy + (sx*sn + sy*c)*f;
+    if(okAt(ax, ay)){ o.ox = ax; o.oy = ay; break; } }
   st.set(k, o); (NW_LIVE._wp || (NW_LIVE._wp = new Map())).set(k, { x, y });
   return [x + o.ox, y + o.oy];
 }
 function nwBeastsQueue(scene, queuePerson, layerFor){
   const Bs = NW_LIVE.beasts; if(!scene._photoOn || !Bs || Date.now() - Bs.t > 600 || !NW_LIVE.want || NW_LIVE.want.k !== Bs.k) return;
   const cam = NW_SHIFT.cams[Bs.k], w = cam && cam.world, sh = nwCamPhoto(Bs.k); if(!w || !sh) return;
+  const toW = (u, v) => { const d = w.x - w.y + (u - sh.width/2)/w.K, sm = w.x + w.y + 2*(v - sh.height/2)/w.K; return { x: (sm + d)/2, y: (sm - d)/2 }; };
+  const others = (Bs.list.others || []).map(o => toW(o.u, o.v));
   for(const b of Bs.list){ const look = nwBeastLook(b.kind); if(!look) continue;
     const d = w.x - w.y + (b.u - sh.width/2)/w.K, sm = w.x + w.y + 2*(b.v - sh.height/2)/w.K, x0 = (sm + d)/2, y0 = (sm - d)/2, z = w.z != null ? w.z : 0;
     const th = b.hd*Math.PI/4, dist = b.ph/(typeof GAIT_PER_UNIT !== 'undefined' ? GAIT_PER_UNIT : 1);
-    const [x, y] = nwBeastClear(scene, b, x0, y0, Bs.list);
-    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
+    const [x, y] = nwBeastClear(scene, b, x0, y0, Bs.list, others);
+    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012*(b.run ? 2 : 1)/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
