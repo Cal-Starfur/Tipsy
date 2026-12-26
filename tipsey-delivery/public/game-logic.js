@@ -4396,6 +4396,41 @@ function rigDeck(kind){
   const RG = RIGS[kind], hl = RG.len/2, aC = hl - 116, aBk = aC - 88, aSl = RG.sleeper ? aBk - 62 : aBk;
   return { a0: -hl + 2, a1: aSl - 18, h: 64 };
 }
+/* A TRUCK'S CAB DOOR (Sir, 2026-12-26: "all vehicles need proper doors"): the driver's door on each of drawRig's and drawWorkTruck's cabs,
+   in the truck's own frame -- hinged at its front edge aH, back to aR, from the sill hS; the window from h0 up to its frame's top hT, its
+   front edge front(h) (the A-pillar's rake), the glass gi inside it; cab: rigCabin's K for the cab seen in the opening (no far windows).
+   null: no door (a driverless pod). The same numbers the cab is drawn by */
+function vanCabDoorSpec(cz, hw, hR, hH, aC, aW, aBk){
+  const aRake = h => aC - (h - hH)/(hR - hH)*(aC - aW), h0 = hH + 6, h1 = hR - 12;
+  return { aH: aC, aR: aBk + 4, hS: cz + VANC.sill, h0: h0 - 3, hT: hR - 6, front: h => Math.min(aC, aRake(h) - 1),
+    gi: [[aBk + 8, h0], [aRake(h0) - 5, h0], [aRake(h1) - 5, h1], [aBk + 8, h1]],
+    cab: { a0: aBk + 3, a1: aC - 2, aT: aW - 2, hT: hR - 4, fl: hR - 114, Zc: hR - 102, foot: hH, back: 28, wb: hw - 7, win: [] } };
+}
+function boxCabDoorSpec(hl, cz, hw, aBk, H, foot, rk, seam){
+  const aRk = h => hl - (h - foot)/(H - foot)*rk;
+  return { aH: hl - 2, aR: aBk + seam, hS: cz + 18, h0: foot - 10, hT: H - 6, front: h => Math.min(hl - 2, aRk(h) - 1),
+    gi: [[aBk + seam + 4, foot - 6], [aRk(foot - 6) - 6, foot - 6], [aRk(H - 12) - 6, H - 12], [aBk + seam + 4, H - 12]],
+    cab: { a0: aBk + 4, a1: hl - 4, aT: hl - rk - 4, hT: H - 4, fl: H - 128, Zc: H - 114, foot, back: 24, wb: hw - 7, win: [] } };
+}
+function cabDoorSpec(kind){
+  const RG = RIGS[kind];
+  if(RG){
+    if(RG.cab === "pod") return null;
+    const hl = RG.len/2, cz = 27, hw = 52;
+    if(RG.cab === "van"){ const hR = VANC.roofH + 6, hH = VANC.hoodH + 6, aC = hl - VANC.hoodLen - 6, aW = aC - VANC.rake; return vanCabDoorSpec(cz, hw, hR, hH, aC, aW, aW - VANC.pillar - 16); }
+    if(RG.cab === "cabover") return boxCabDoorSpec(hl, cz, hw, hl - 128, RG.body === "aerial" ? 176 : 164, 110, 16, 60);
+    const aC = hl - 116, aBk = RG.podLen ? hl - RG.podLen : aC - 88, roof = 196, bH = 112, aRk = h => aC - (h - bH)/(roof - bH)*22;
+    return { aH: aC - 4, aR: aBk + 4, hS: cz + 30, h0: bH + 4, hT: roof - 6, front: h => Math.min(aC - 4, aRk(h) - 1),
+      gi: [[aBk + 10, bH + 8], [aRk(bH + 8) - 6, bH + 8], [aRk(roof - 14) - 6, roof - 14], [aBk + 10, roof - 14]],
+      cab: { a0: aBk + 4, a1: aC - 2, aT: aC - 22, hT: roof - 4, fl: roof - 126, Zc: roof - 112, foot: bH, wb: hw - 7, win: [] } };
+  }
+  /* drawWorkTruck's: the fire engine's cab-over, the dray's and the tanker's van cabs */
+  if(kind === "firetruck") return boxCabDoorSpec(200, 28, 52, 200 - 128, 182, 118, 18, 62);
+  if(kind === "flatbed" || kind === "beertruck"){ const hl = 140, aC = hl - VANC.hoodLen, aW = aC - VANC.rake; return vanCabDoorSpec(24, 50, VANC.roofH, VANC.hoodH, aC, aW, aW - VANC.pillar - 10); }
+  if(kind === "fueltruck"){ const hl = 210, aC = hl - VANC.hoodLen - 6, aW = aC - VANC.rake; return vanCabDoorSpec(28, 50, VANC.roofH + 6, VANC.hoodH + 6, aC, aW, aW - VANC.pillar - 16); }
+  return null;
+}
+const CAB_DOOR_LEN = { firetruck: 400, flatbed: 280, beertruck: 280, fueltruck: 420 };
 const RIGS = {
   boxtruck:    { cab: "van",     len: 400, body: "box",     pal: "fleet" },
   movingtruck: { cab: "van",     len: 392, body: "box",     pal: "rental", loft: true, swoosh: true },
@@ -72722,10 +72757,11 @@ function carDoorWay(kind, ang){
     const aH = hl - V.hoodLen, aT = aH - V.rake - V.pillar - 2;
     return doorWayAt(aH, aH - aT, hl, hw, ang);
   }
+  if(!CK && (RIGS[kind] || CAB_DOOR_LEN[kind])){ const D = cabDoorSpec(kind); return D ? doorWayAt(D.aH, D.aH - D.aR, (RIGS[kind] ? RIGS[kind].len : CAB_DOOR_LEN[kind])/2, D.cab.wb + 7, ang) : null; }   // (a truck's cab door: cabDoorSpec)
   if(!CK || !CAR_BODIES[CK.body]) return null;
   const CR = CARC, hw = CR.wid/2, B0 = CAR_BODIES[CK.body](CR.len/2, hw, 114), len = B0.len || CR.len;
   const B = len === CR.len ? B0 : CAR_BODIES[CK.body](len/2, hw, 114), GH = B.gh;
-  if(!GH || GH.open || B.door0 === undefined) return null;
+  if(!GH || B.door0 === undefined) return null;   // (the convertible's too: its door to the belt, no window -- drawCar)
   const aH = Math.min(Math.max(B.door0, B.door1), GH.f0), aT = Math.max(Math.min(B.door0, B.door1), GH.r0 + 4), dw = aH - aT;
   return doorWayAt(aH, dw, len/2, hw, ang);
 }
@@ -249068,7 +249104,7 @@ class WorldScene extends Phaser.Scene {
       const SP = SIDE[B.side || (twoDoor ? "one" : "two")], pn = SP ? SP[0] : [0.07, 0.47, 0.87];
       const uD = (GH.f0 - aT)/(GH.f0 - GH.r0), u0 = pn[0], u1 = Math.min(pn[1], uD - 0.02), v1 = pn[2] || 0.87;
       const W3 = [on(fq, u0, 0), on(fq, u1, 0), on(fq, u1, v1), on(fq, u0, v1)];        // (the window's hole: [a, b, h] on the face)
-      const pieces = [[P(aT, fb, H(30)), P(aH, fb, H(30)), P(aH, fb, deck), P(aT, fb, deck)], W3.map(p => P(p[0], p[1], p[2]))];
+      const pieces = [[P(aT, fb, H(30)), P(aH, fb, H(30)), P(aH, fb, deck), P(aT, fb, deck)]].concat(GH.open ? [] : [W3.map(p => P(p[0], p[1], p[2]))]);   // (an open car's door stops at the belt)
       /* THE DRIVER'S DOOR (DRIVER_B: Sir, 2026-11-26, "keep the driver on the American driver side"): on the near flank the opening and
          the cab in it, as before; on the far flank only the door, swung out behind the car -- drawn before it, through data.doorOut */
       const dNear = DRIVER_B === nearB, sD = DRIVER_B, fbD = sD*(hw + 0.4);
@@ -249101,6 +249137,8 @@ class WorldScene extends Phaser.Scene {
       Q([D(0, H(29)), D(dw, H(29)), D(dw, deck), D(0, deck)], pan);                                // the panel, sill to belt
       /* the window's frame, a ring round the glass; the glass SEE-THROUGH as the car's own (Sir, 2026-11-20: "when the door closes it
          doesnt look like it has a see through window"), the opening and the cab behind it showing through */
+      if(GH.open){ if(outer) Q([D(dw - 12, H(51.5), 0.4), D(dw - 4, H(51.5), 0.4), D(dw - 4, H(54), 0.4), D(dw - 12, H(54), 0.4)], CHROME);
+        Q([D(dw, H(29)), D(dw, deck), D(dw, deck, -2.5), D(dw, H(29), -2.5)], col.bodyDk); return; }   // (an open car's: the panel alone, its handle and edge)
       const fo = [D(0, deck), D(dw, deck), DW(W3[2], 3, 3), DW(W3[3], -3, 3)], fi = [DW(W3[0], 0, 2), DW(W3[1], 0, 2), DW(W3[2]), DW(W3[3])];
       for(let k = 0; k < 4; k++){ const k1 = (k + 1) % 4; Q([fo[k], fo[k1], fi[k1], fi[k]], pan); }
       this.quadOn(gg, fi, CR.glass, 0.38);                                                        // its glass
@@ -251571,6 +251609,7 @@ class WorldScene extends Phaser.Scene {
       }});
       parts.push({ d: -7000, draw: flaps });
       stepPart(aCab + 66, aCab + 110, hw - 2, hw + 5, cz + 2, cz + 7, CHROME);   // the near step
+      this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, RED);
       paint(parts);
       return;
     }
@@ -251630,6 +251669,7 @@ class WorldScene extends Phaser.Scene {
           solid(prismH(ring.map(([x, y]) => [ka + (x - ka)*0.4, kb + (y - kb)*0.4]), TOP + 40, TOP + 43), 0x8d959c);
         } });
       }
+      this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, SLATE);
       paint(parts);
       return;
     }
@@ -251686,7 +251726,40 @@ class WorldScene extends Phaser.Scene {
         for(const sb of [-1, 1]) solid(prismH([[b0 + 2, sb*bb*0.45], [b1 - 2, sb*bb*0.45], [b1 - 2, sb*bb*0.96], [b0 + 2, sb*bb*0.96]], hR + 11, hR + 17), 0xffb23a);
         solid(prismH([[b0 + 3, -bb*0.38], [b1 - 3, -bb*0.38], [b1 - 3, bb*0.38], [b0 + 3, bb*0.38]], hR + 11, hR + 13), 0x3b4148); }
     }});
+    this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, WHITE);
     paint(parts);
+  }
+  /* THE CAB DOORS OF A TRUCK (cabDoorSpec; drawVan's vanDoorOpen, the trucks' way): data.doorOpen the driver's (DRIVER_B), data.doorOpenP the
+     passenger's. On the near flank its opening shows the cab inside (rigCabin, no glass), after the cab; the door swung out on its front
+     hinge after the near wheels it stands over. On the far flank the door alone, behind the truck, through data.doorOut(P).fn (drawn before
+     it by the caller, at its farthest corner), or not at all. Pushed into the truck's own parts (paint's order) */
+  cabDoorParts(g, V, x, y, z, fdir, data, parts, DS, hw, body){
+    if(!DS || !data) return;
+    const { P, sees, shadeC } = V, nearB = sees(0, 1, 0) ? 1 : -1;
+    for(const pass of [false, true]){
+      const amt = pass ? data.doorOpenP : data.doorOpen; if(!(amt > 0.001)) continue;
+      const sD = pass ? -DRIVER_B : DRIVER_B, dNear = sD === nearB, dOut = pass ? data.doorOutP : data.doorOut;
+      if(!dNear && !dOut) continue;
+      const { aH, aR, hS, h0, hT, front, gi } = DS, fbD = sD*(hw + 0.6);
+      const outline = [[aR, hS], [aH, hS], [aH, h0], [front(h0), h0], [front(hT), hT], [aR, hT]];
+      const frame = [[aR, h0], [front(h0), h0], [front(hT), hT], [aR, hT]];
+      if(dNear){
+        const cgD = this.rigCabin(g, V, x, y, z, fdir, data, DS.cab), hole = outline.map(([a, h]) => P(a, nearB*(hw + 0.7), h));
+        parts.push({ d: V.depth((aR + aH)/2, nearB*hw, 80) + 4000, draw: () => { if(cgD) cgD(hole, 0, 0); else this.quadOn(g, hole, 0x4a443e); } });
+      }
+      const ang = Math.min(1, amt)*1.05, ca = Math.cos(ang), sa = Math.sin(ang);
+      const D = (a, h, o) => { const u = aH - a; return P(aH - u*ca, fbD + sD*(u*sa + (o || 0)), h); };
+      const outer = sees(sa, sD*ca, 0), face = outer ? body : 0x6a625a, DK = shadeC(body, 0.8);
+      const drawDoor = gg => { const Qd = (pts, c, aa) => this.quadOn(gg, pts, c, aa);
+        Qd([D(aR, hS), D(aH, hS), D(aH, h0), D(aR, h0)], face);                                                 // the panel, sill to the window
+        for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; Qd([D(...frame[i]), D(...frame[j]), D(...gi[j]), D(...gi[i])], face); }   // the window's frame
+        Qd(gi.map(([a, h]) => D(a, h)), CARC.glass, 0.38);                                                      // its glass, see-through
+        if(outer) Qd([D(aR + 10, h0 - 10, 0.4), D(aR + 22, h0 - 10, 0.4), D(aR + 22, h0 - 7, 0.4), D(aR + 10, h0 - 7, 0.4)], 0x8d959c);   // the handle
+        Qd([D(aR, hS), D(aR, hT), D(aR, hT, -3), D(aR, hS, -3)], DK);                                             // its rear edge, its thickness
+      };
+      if(dOut) dOut.fn = drawDoor;
+      else parts.push({ d: 20000, draw: () => drawDoor(g) });
+    }
   }
   /* A TRUCK'S CAB SEEN THROUGH ITS GLASS (data.cabin { rider: a look | null } -- Sir, 2026-11-26: a driver in every vehicle): drawCar's
      cabinIn for a box cab -- drawRig's van cab, cab-over and tractor, drawWorkTruck's fire engine, tanker and flatbed. K, in the truck's
@@ -251708,7 +251781,7 @@ class WorldScene extends Phaser.Scene {
     const dashF = () => solid(prismH([[a1 - 8, -wb], [a1, -wb], [a1, wb], [a1 - 8, wb]], hW - 14, hW + 2), 0x3c3f45);
     const wheel = () => { for(let k = 0; k < 12; k++){ const p0 = k/12*Math.PI*2, p1 = (k + 1)/12*Math.PI*2, r0 = 9, r1 = 7;
       Q([P(aWh, bc + Math.cos(p0)*r0, hW + Math.sin(p0)*r0), P(aWh, bc + Math.cos(p1)*r0, hW + Math.sin(p1)*r0), P(aWh, bc + Math.cos(p1)*r1, hW + Math.sin(p1)*r1), P(aWh, bc + Math.cos(p0)*r1, hW + Math.sin(p0)*r1)], 0x232528); } };
-    return (pts, colr) => {
+    return (pts, colr, alpha = 0.38) => {
       const own = Object.prototype.hasOwnProperty.call(this, "quadOn"), prevQ = this.quadOn;
       this.quadOn = (gg, p, cl, aa) => { const cp = clipConvex(p, pts); if(cp) prevQ.call(this, gg, cp, cl, aa); };
       try {
@@ -251727,7 +251800,7 @@ class WorldScene extends Phaser.Scene {
           else { if(d) wheel(); base(fs, sg); if(d) driver(); back(fs, sg); } }
         if(nose) dashF();
       } finally { if(own) this.quadOn = prevQ; else delete this.quadOn; }
-      this.quadOn(g, pts, colr, 0.38);
+      if(alpha > 0) this.quadOn(g, pts, colr, alpha);
     };
   }
   /* ---- THE TRUCK KIT (batch 3, 2026-10-11): see RIGS. Built the work
@@ -252029,6 +252102,9 @@ class WorldScene extends Phaser.Scene {
         solid(loftSeg(aSl - 9, oct(3.4, roof - 40, roof + 6, sb*(hw - 4)), aSl - 2, oct(3.4, roof - 40, roof + 6, sb*(hw - 4)), 3), 0x3b4148);
       } });
     }
+
+    /* ===== THE CAB DOORS (cabDoorParts) ===== */
+    if(only !== "trailer") this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, col.body);
 
     /* ===== THE BODIES ===== */
     if(tAny){ /* (a tractor carries no body) */ }
