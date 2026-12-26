@@ -5850,7 +5850,10 @@ const WHEEL_POLISH = { wall: _pmix(CARC.wheel, CARC.hubFace, 0.3), lip: _pmix(CA
    (an obtuse bend, a raked screen's foot) is left */
 const CHAMFER = { min: 18, k: 0.11, max: 10, bev: 0.85, straight: -0.82 };
 const FLEET_OUTLINE = 0x30343d;   // Tipsey's stock outline, round the autonomous fleet's bodies (vehKit's outline)
-const TRAFFIC_SPRITE = { headings: 48, max: 480, spin: 5 };
+const TRAFFIC_SPRITE = { headings: 48, fine: 360, gentle: 0.0005, max: 480, spin: 5 };
+/* the steps a heading is taken in: the coarse ones where it falls on one (the lattice's quarter turns), else a degree each (a plan street's
+   own angle: 7.5 degrees off would sit a car askew in its lane) */
+function trafficHeadN(fdir){ const N = TRAFFIC_SPRITE.headings, q = fdir*N/4; return Math.abs(q - Math.round(q)) < 0.01 ? N : TRAFFIC_SPRITE.fine; }
 /* a turning car's front wheels (see ITS FRONT WHEELS INTO A TURN): how far ahead its turn is read (ms), its wheelbase, gain (the
    true angle on the town's wide corners is ~7 degrees, unseen at its size: shown 2.5x), the most they steer (radians), and which way
    + is in the drawer's frame (+ turns them as the heading turns: checked drawn still, the wheels into the turn) */
@@ -6155,6 +6158,11 @@ function trafficVendRest(d, colorSeed){
   for(const k in d) if(k !== 'vend' && k !== 'cabin') return null;
   const r = d.cabin && d.cabin.rider;
   return "v" + d.vend + (r ? "d" + driverVariant(colorSeed) : "");
+}
+/* a car stood still mid-corner, its front wheels turned: a sprite key for its steer, in twentieths, and who is at the wheel -- else null */
+function trafficStopRest(d, colorSeed){
+  for(const k in d) if(k !== 'steer' && k !== 'cabin') return null;
+  return "s" + Math.round((d.steer || 0)*20) + (d.cabin && d.cabin.rider ? "d" + driverVariant(colorSeed) : "");
 }
 function trafficSpriteKind(k){
   if(k === "car" || k === "truck" || k === "van" || k === "tipseyvan" || k === "ambulance") return true;
@@ -33408,7 +33416,8 @@ function mallEscStep(scene, dt){
    side (MALL_VIEW). */
 /* (outMax: THE CROWD'S CEILING out front -- Sir, 2026-12-04, "dial in the passers-by": at view 3 the plaza and pavement had 17 walking
    at once, ~37 k commands; a party sets off from the street only while those out front, and it, stay within outMax) */
-const MALL_CROWD = { S: 30, R: 15, walkV: 0.07, shopMax: 6, spawnMs: 4200, outMax: 8, chatMs: 2300, chatGap: [10000, 24000],
+const MALL_CROWD = { S: 30, R: 15, walkV: 0.07, shopMax: 4, spawnMs: 4200, outMax: 4,   /* (were 6 and 8: fewer, for the frame rate -- Sir, 2026-12-26) */
+                     chatMs: 2300, chatGap: [10000, 24000],
                      walkChatP: 0.15, botR: 260, stopR: 62,
                      /* the crowd's awareness (mallCrowdStep): pass behind someone within passR,
                         passW either side of the line; give way at most giveMs; a sidestep of up
@@ -33829,8 +33838,8 @@ function mallPlanAct(G, sp, t, dwell){
    about this many browsing. Short of it, a party sets off for it -- in off the street, by its own street door or
    the mall's front doors, so never out of thin air -- browses a while, maybe another shop, and goes, out to the
    street the same way; another comes. More than one party may be in a shop at once */
-const MALL_QUOTA = { OBSCURA: 3, 'AMERICAN GOTHIC': 3, SWELL: 3, ONDA: 3, MAREA: 3, RIVA: 3, 'TIDEWATER DOWN': 4, 'DUNE DOWN': 4 };
-const MALL_QUOTA_GAP = 2600, MALL_QUOTA_DWELL = [14000, 26000];
+const MALL_QUOTA = { OBSCURA: 2, 'AMERICAN GOTHIC': 2, SWELL: 2, ONDA: 2, MAREA: 2, RIVA: 2, 'TIDEWATER DOWN': 3, 'DUNE DOWN': 3 };   // (one fewer each, for the frame rate -- Sir, 2026-12-26)
+const MALL_QUOTA_GAP = 2600, MALL_QUOTA_DWELL = [40000, 75000];   // (was 14-26 s: someone was always walking in or out; stood browsing they are an image)
 function mallQuotaGate(id, rng){ const sp = mallSpotsIn(), own = sp.STREET[id], main = sp.IN.filter(g => g.pave);
   return own && own.length && rng() < 0.6 ? own[Math.floor(rng()*own.length)] : main[Math.floor(rng()*main.length)]; }
 /* who is in it, or on the way there to browse */
@@ -73344,7 +73353,8 @@ const CITY_TRAFFIC = {
      49k, one per screen-and-a-half of road at best, so the hill and the
      harbor read empty (Sir, 2026-10-12: "traffic using the marina road and
      the sierra vista would be good"). 3600: ~27 and ~14, still lighter. */
-  outerSpacing: 3600,
+  /* (5000 since 2026-12-26, for the frame rate -- Sir: fewer; ~19 and ~10) */
+  outerSpacing: 5000,
   seedGap: 900,                  // no two cars seeded closer than this, on any loop (buildCityTraffic)
   /* Loop size in BLOCKS of tour. A district is 9x9 blocks, so these are
      sized to fit inside one with room to wander and still close. */
@@ -204434,12 +204444,14 @@ function btQueue(scene, t, queuePerson, layerFor){
     const atCounter = !keeper && Math.abs(px - K.x) < 260 && py > K.y + 150 && py < K.y + 280;
     const dx = keeper ? K.x + K.y - 140 - (px + py) : atCounter ? Math.max(0, K.x + K.y + 170 - (px + py)) : 0;
     queuePerson(px + dx/2, py + dx/2, (g) => {
-      const gg = layerFor(px, py), thW = th - Math.PI/2, K2 = scene.K, rod = p.has === 'rod', lift = rod ? (p.fish ? 0.62 : 0.4) : p.give ? 0.55 : 0;
+     const wk = Math.round(Math.abs(Math.sin(now*0.005 + ph))*8)/8;   // (at work: the hands in eighths)
+     const paint = gg => {
+      const thW = th - Math.PI/2, K2 = scene.K, rod = p.has === 'rod', lift = rod ? (p.fish ? 0.62 : 0.4) : p.give ? 0.55 : 0;
       const bag = rod ? () => {
         const hp = scene.handWorldPos(px, py, thW, Lk.build, lift), hx = Math.cos(th), hy = Math.sin(th);
         const A = scene.W(hp.x, hp.y, hp.z + z);
         if(p.fish){
-          const bob = 5*Math.sin(now/650 + ph), tip = scene.W(hp.x + hx*150, hp.y + hy*150, hp.z + z + 95 + bob), wet = scene.W(hp.x + hx*200, hp.y + hy*200, -14);
+          const bob = Math.round(5*Math.sin(now/650 + ph)), tip = scene.W(hp.x + hx*150, hp.y + hy*150, hp.z + z + 95 + bob), wet = scene.W(hp.x + hx*200, hp.y + hy*200, -14);
           gg.lineStyle(Math.max(1, 2.2*K2), 0x2b2f33, 1); gg.lineBetween(A.x, A.y, tip.x, tip.y);
           gg.lineStyle(1, 0xf2f2ee, 0.85); gg.lineBetween(tip.x, tip.y, wet.x, wet.y);
           gg.fillStyle(0xe2493a, 1); gg.fillCircle(wet.x, wet.y, Math.max(1.5, 3*K2));        // the float
@@ -204448,9 +204460,15 @@ function btQueue(scene, t, queuePerson, layerFor){
           gg.lineStyle(Math.max(1, 2.2*K2), 0x2b2f33, 1); gg.lineBetween(A.x, A.y, tip.x, tip.y);
         }
       } : null;
-      const pose = !rod && !p.give && p.work && !mv ? (() => { const w = Math.abs(Math.sin(now*0.005 + ph)); return { lift: [0.5, 0.6 + 0.2*w], bend: [0.9, 0.7 + 0.3*w] }; })() : null;
+      const pose = !rod && !p.give && p.work && !mv ? { lift: [0.5, 0.6 + 0.2*wk], bend: [0.9, 0.7 + 0.3*wk] } : null;
       scene.drawPersonHull(gg, px, py, z, thW, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(px, py) : 0, mv, 0, lift, bag, Lk.uniform, false,
         Object.assign({ dress: Lk.dress }, pose));
+     };
+     /* (stood fishing: only the rod's tip moves, a unit at a time -- an image for each of its eleven places) */
+     if(p.fish && !mv && !p.give && scene._bcActive) return scene.stillPerson(layerFor(px, py), "bt|fish|" + ph + "|" + Math.round(px) + "," + Math.round(py) + "," + th.toFixed(2) + "|" + Math.round(5*Math.sin(now/650 + ph)), px, py, false, paint);
+     /* (stood, at work or with nothing in hand: an image too, one for each step of the hands) */
+     if(!mv && !p.has && scene._bcActive) return scene.stillPerson(layerFor(px, py), "bt|at|" + ph + "|" + Math.round(px) + "," + Math.round(py) + "," + th.toFixed(2) + "|" + (p.give ? "g" : p.work ? wk : "-"), px, py, false, paint);
+     paint(layerFor(px, py));
     });
   };
   one(btKeeperAt(now), L.keeper, 0, true);
@@ -204517,7 +204535,10 @@ function anglersQueue(scene, t, queuePerson, layerFor){
     }));
     const ph = anglerPhase(a, now), seat = a.seat;
     queuePerson(a.x, a.y, (g) => {
-      const gg = layerFor(a.x, a.y), thW = a.th - Math.PI/2, lift = ph.k === 'cast' ? 0.9 : ph.k === 'reel' ? 0.7 : 0.6;
+     /* (the wait: the rod's tip and the float ride one slow swell, in twelve steps -- an image each; a bite, a cast, a reel, live) */
+     const sw = Math.floor((now/620 % (Math.PI*2))/(Math.PI*2)*12), swA = sw*Math.PI/6 + a.seed;
+     const paint = gg => {
+      const thW = a.th - Math.PI/2, lift = ph.k === 'cast' ? 0.9 : ph.k === 'reel' ? 0.7 : 0.6;
       const zP = seat ? a.z - 40 : a.z;
       const bag = () => {
         const hp = scene.handWorldPos(a.x, a.y, thW, L.build, lift), hz = hp.z + zP, A = scene.W(hp.x, hp.y, hz);
@@ -204529,12 +204550,12 @@ function anglersQueue(scene, t, queuePerson, layerFor){
         const bite = caught && ph.k === 'fish' && ph.u > 19500 ? (ph.u - 19500)/2000 : 0;
         if(ph.k === 'cast'){ const q = ph.f < 0.5 ? -1 + 4*ph.f : 1; tx = hp.x + hx*a.rod*0.6*q; ty = hp.y + hy*a.rod*0.6*q; tz = hz + a.rod*(ph.f < 0.5 ? 0.9 : 0.75); }
         else { const up = ph.k === 'reel' ? (caught ? 0.25 + 0.5*ph.f : 0.45 + 0.25*ph.f) : 0.55 - (bite ? 0.18*Math.abs(Math.sin(now/90)) : 0);
-          tx = hp.x + hx*a.rod*0.85; ty = hp.y + hy*a.rod*0.85; tz = hz + a.rod*up + (ph.k === 'fish' ? 4*Math.sin(now/700 + a.seed) : 0); }
+          tx = hp.x + hx*a.rod*0.85; ty = hp.y + hy*a.rod*0.85; tz = hz + a.rod*up + (ph.k === 'fish' ? 4*Math.sin(swA) : 0); }
         const T = scene.W(tx, ty, tz);
         gg.lineStyle(Math.max(1, 2.2*K), 0x2b2f33, 1); gg.lineBetween(A.x, A.y, T.x, T.y);
         if(!(ph.k === 'cast' && ph.f < 0.6)){
           const out = ph.k === 'reel' ? 1 - ph.f*0.85 : ph.k === 'cast' ? (ph.f - 0.6)/0.4 : 1, far = a.rod*(a.surf ? 1.3 : 0.55)*out + 30;
-          const bob = ph.k === 'fish' ? 2.5*Math.sin(now/520 + a.seed) - (bite ? 10*Math.abs(Math.sin(now/110)) : 0) : 0, wx = tx + hx*far, wy = ty + hy*far;
+          const bob = ph.k === 'fish' ? 2.5*Math.sin(swA) - (bite ? 10*Math.abs(Math.sin(now/110)) : 0) : 0, wx = tx + hx*far, wy = ty + hy*far;
           const reeled = caught && ph.k === 'reel', fz = reeled ? a.lineZ + (tz - 40 - a.lineZ)*Math.min(1, ph.f*1.25) : a.lineZ + bob, Wt = scene.W(wx, wy, fz);
           gg.lineStyle(1, 0xf2f2ee, 0.85); gg.lineBetween(T.x, T.y, Wt.x, Wt.y);
           if(reeled){ const fl = Math.sin(now/60 + a.seed), s = K*3.3, L2 = 16*s, W2 = 5.5*s, fy = Wt.y + L2*0.9;   // the fish, hanging off the line and flapping
@@ -204547,6 +204568,10 @@ function anglersQueue(scene, t, queuePerson, layerFor){
       };
       scene.drawPersonHull(gg, a.x, a.y, zP, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, lift, bag, L.uniform, false,
         Object.assign({ dress: L.dress }, seat ? { sit: 44 } : null));
+     };
+     const bite = ph.k === 'fish' && ph.u > 19500;
+     if(ph.k === 'fish' && !bite && scene._bcActive) return scene.stillPerson(layerFor(a.x, a.y), "ang|fish|" + a.seed + "|" + sw, a.x, a.y, false, paint);
+     paint(layerFor(a.x, a.y));
     });
   }
 }
@@ -206607,11 +206632,14 @@ function fmQueue(scene, t, queuePerson, keyQueue, layerFor){
       if(d.knock || !scene.visProp("people", d.x, d.y)) continue;
       const L = partyLook(d.seed, d.kind), ph = d.seed & 15, eat = fed.has(d.table);
       queuePerson(d.x, d.y, (g) => {
-        const u = Math.sin(now*0.0021 + ph), talk = Math.sin(now*0.0009 + ph) > 0.3;
+        const u = Math.round(Math.sin(now*0.0021 + ph)*4)/4, talk = Math.sin(now*0.0009 + ph) > 0.3;
         let th = d.th, lift = !eat ? [0.42, 0.42] : talk ? [0.3, 0.7 + 0.15*u] : [0.55 + 0.1*u, 0.55 - 0.1*u], bend = !eat ? 1.2 : talk ? [0.8, 0.9] : 1.3;
         if(clap && nell){ th = Math.atan2(nell.y - d.y, nell.x - d.x); lift = [0.62, 0.62]; bend = 1.45 + 0.3*Math.sin(now*0.022 + ph); }
-        scene.drawPersonHull(layerFor(d.x, d.y), d.x, d.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false,
+        const body = gg => scene.drawPersonHull(gg, d.x, d.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false,
           { sit: 44, dress: L.dress, lift, bend });
+        /* (seated: an image for each step of the fork and the talk, u in quarters -- a unit or so of the hand; clapping, live) */
+        if(clap && nell) return body(layerFor(d.x, d.y));
+        scene.stillPerson(layerFor(d.x, d.y), "fm|diner|" + d.seed + "|" + (!eat ? "w" : (talk ? "t" : "e") + u), d.x, d.y, false, body);
       });
     }
   }
@@ -228170,9 +228198,12 @@ class WorldScene extends Phaser.Scene {
         const tt = t || this.time.now;
         const gb = rosterBody(0x5e7a), { build, skin, hair } = gb, GU = withAid(SECURITY_UNIFORM, gb);   // (off the roster)
         const walk = mv ? walkAt(px, py) : 0;   // (legs at his pace)
-        this.keyPerson(() => this.drawPersonHull(gg, px, py, gz, pth, build, skin,   // (he keeps his ghost when a building hides him, as the gate does)
-          SECURITY_UNIFORM.shirt, SECURITY_UNIFORM.pants, hair, SECURITY_UNIFORM.shoe,
-          walk, mv, 0, !bth && gd.posted ? 0.92 : 0, null, GU));
+        const up = !bth && gd.posted ? 0.92 : 0, body = g2 => this.drawPersonHull(g2, px, py, gz, pth, build, skin,
+          SECURITY_UNIFORM.shirt, SECURITY_UNIFORM.pants, hair, SECURITY_UNIFORM.shoe, walk, mv, 0, up, null, GU);
+        /* (stood at his post in plain sight: an image) */
+        if(!mv && this._bcActive && !this._xrayMode && this.personVis(px, py, gz, null) === 0)
+          return this.bcDraw(gg, "sv|guard|" + Math.round(px) + "," + Math.round(py) + "|" + pth.toFixed(2) + "|" + up + "|" + gz, px, py, body);
+        this.keyPerson(() => body(gg));   // (he keeps his ghost when a building hides him, as the gate does)
       }});
     }
   }
@@ -232470,13 +232501,15 @@ class WorldScene extends Phaser.Scene {
       const between = clip => () => { this.drawClip = clip; const st0 = this._seenThrough; this._seenThrough = true;
         try { for(const fn of who) fn(g, tt); } finally { this.drawClip = null; this._seenThrough = st0; } };
       const clip = who.length && LIB.doorOpening('Pelican Harbor', G, this.K, true, P.DOOR_A);
+      if(D.k === 0 && !clip) return this.bcDraw(g, "hb|door|chandlery", B.x0 + P.DOOR_A, B.y1 + P.PB, gg => LIB.drawDoorOpen('Pelican Harbor', gg, G, this.K, true, P.DOOR_A, 0, null));   // (shut and no one in it: an image)
       LIB.drawDoorOpen('Pelican Harbor', g, G, this.K, true, P.DOOR_A, D.k, clip ? between(clip) : null);
     } });
     /* THE PORT OFFICE'S PAIR, in the pavilion's face: its glazed leaves live, sliding apart for whoever comes up to it (Tipsey; the room's people as they
        come and go) and shut after -- the kit's, as the chandlery's, nothing of the leaves in the cache */
     if(kRest > 0.002){
       const ac = (P.PA0 + P.PA1)/2, u = this.shopDoorOpen('ph|port', B.x0 + ac, B.y1 + P.PB + 40, null, !this._inside && !(hpk && walkinShut(this, hpk)));
-      vq.push({ depth: hd + 0.25, fn: (g) => { const f = () => LIB.drawDoorOpen('Pelican Harbor', g, G, this.K, true, ac, u, null); if(kRest < 0.999) this.withAlpha(g, kRest, f); else f(); } });
+      vq.push({ depth: hd + 0.25, fn: (g) => { if(u === 0 && kRest >= 0.999) return this.bcDraw(g, "hb|door|port", B.x0 + ac, B.y1 + P.PB, gg => LIB.drawDoorOpen('Pelican Harbor', gg, G, this.K, true, ac, 0, null));   // (shut: an image)
+        const f = () => LIB.drawDoorOpen('Pelican Harbor', g, G, this.K, true, ac, u, null); if(kRest < 0.999) this.withAlpha(g, kRest, f); else f(); } });
     }
     /* the visitors */
     for(const w of PH_LIFE.walkers || []){
@@ -234843,10 +234876,10 @@ class WorldScene extends Phaser.Scene {
      where it is -- so a car moving behind a building reuses a handful. false: draw it live (on a ramp, or the cache is busy) */
   carGhost(kind, x, y, z, fdir, seed, data, zCut){
     if(z) return false;
-    const N = TRAFFIC_SPRITE.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N, zq = Math.round(zCut/8)*8;
+    const N = trafficHeadN(fdir), bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N, zq = Math.round(zCut/8)*8;
     let bt = 0;
     if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI); }
-    const gk = "cg|" + kind + "|" + (seed || 0) + "|" + bi + "|" + bt + "|x" + zq + (data && data.vend != null ? "|v" + data.vend : "");
+    const gk = "cg|" + kind + "|" + (seed || 0) + "|" + bi + "/" + N + "|" + bt + "|x" + zq + (data && data.vend != null ? "|v" + data.vend : "");
     return this.ghostImage(gk, x, y, zq, (sink, px, py) => {
       const rb = this._bendRigid;
       if(BEND.on){ const a = bt*Math.PI/180; this._bendRigid = [0, 0, Math.cos(a), Math.sin(a), 0, 0, 0, 0]; }
@@ -235427,7 +235460,20 @@ class WorldScene extends Phaser.Scene {
       /* (an errand's car is read off its own state -- its speed, at.v -- never a moment ahead: trafficWorldAt on an errand past its end
          finishes it, errandFinish) */
       let still = !!tr.errand && at.v === 0;
-      if(!tr.errand && Math.abs(fc - Math.round(fc)) > 1e-3){
+      /* HOLDING ITS HEADING (2026-12-26): the plan's streets run at any angle, so past the Flats a car was never "a whole quarter turn" and
+         drew live, 5-7k commands each. held: 2 on a straight whatever its angle (its heading unchanged over 150 of ground), 1 round a gentle
+         curve (the plan's are laid in facets of a degree or so: under TRAFFIC_SPRITE.gentle a unit), 0 in a corner: live, at its true heading.
+         stop: stood where it was, a few frames running */
+      let held = 0, stop = false;
+      if(!tr.errand){
+        const H = tr._hd || (tr._hd = { f: fc, s: trS, s1: trS, r: 1, n: 0 });
+        let df = fc - H.f; df -= 4*Math.round(df/4);
+        H.n = Math.abs(trS - H.s1) < 1e-3 && Math.abs(df) < 1e-4 ? Math.min(9, H.n + 1) : 0; H.s1 = trS;
+        if(Math.abs(df) > 2e-3){ H.r = Math.abs(df)/Math.max(1, Math.abs(trS - H.s)); H.f = fc; H.s = trS; }
+        const run = Math.abs(trS - H.s);
+        held = run > 150 ? 2 : H.r < TRAFFIC_SPRITE.gentle ? 1 : 0; stop = H.n > 3;
+      }
+      if(!tr.errand && !held && Math.abs(fc - Math.round(fc)) > 1e-3){
         const a2 = trafficWorldAt(tr, t + TRAFFIC_STEER.dt), ds = a2.trS - trS;
         still = !a2.hidden && Math.abs(ds) < 1e-6 && Math.abs(a2.fc - fc) < 1e-6;   // (stood at an angle -- a food truck at its pitch: a sprite does, below)
         if(!a2.hidden && ds > 0.5){
@@ -235436,7 +235482,7 @@ class WorldScene extends Phaser.Scene {
           if(Math.abs(st) > 0.01) data = Object.assign(data || Object.assign({}, trafficDriverData(tr.kind, tr.colorSeed) || {}), { steer: st });
         }
       }
-      trafficPts.push({ kind: tr.kind, wp, f: fc, wheelPhase: trS*0.28, colorSeed: tr.colorSeed, parked: false, data, doorAt, still });
+      trafficPts.push({ kind: tr.kind, wp, f: fc, wheelPhase: trS*0.28, colorSeed: tr.colorSeed, parked: false, data, doorAt, still, held, stop });
     }
     /* the Tipsy Crew's van (see RESCUE_VAN): moving, so live, and only
        while it is out */
@@ -235531,17 +235577,17 @@ class WorldScene extends Phaser.Scene {
          heading is a whole quarter turn, exactly a sprite; through an arc
          it draws live at its true heading, as every other kind always does.
          Only the few cars mid-corner pay for it. */
-      const straight = Math.abs(pf - Math.round(pf)) < 1e-3 || !!p.still;   // (standing still at an angle: its sprite's 7.5-degree step never shows -- it only ticked through a turn)
+      const straight = Math.abs(pf - Math.round(pf)) < 1e-3 || !!p.still || !!p.held || !!p.stop;   // (standing still at an angle: its sprite's 7.5-degree step never shows -- it only ticked through a turn)
       /* in a garage (an errand): its ground floor's order */
       const gdep = p.parked ? null : groundGarageDepth(pwx, pwy), pdep = gdep !== null ? gdep : pwz > 0.5 && ovpPlan(this) ? ovpCarDepth(this, pwx, pwy) : pwx + pwy;   // (up an overpass: its riders' slot, ovpRideDepth)
       /* (a food truck at its pitch with its hatch at rest, shut or open, is as still as any: a sprite too, the hatch and who is at the
          wheel in its key -- it drew live all day, ~4,300 commands, Sir's iPhone 2026-11-27. Only the hatch moving is live) */
-      const vr = p.data && !p.doorAt ? trafficVendRest(p.data, pcs) : null;
+      const vr = p.data && !p.doorAt ? trafficVendRest(p.data, pcs) || (p.stop ? trafficStopRest(p.data, pcs) : null) : null;
       if(!p.parked && straight && trafficSpriteKind(pk) && (!p.data || vr)){
         const sd = vr ? p.data : undefined, sk = vr ? vr : null;
         blockVQ.push({ depth: pdep, fn:(g,t)=>{
           { const zc = this.ghostCutAt(pk, pwx, pwy);   // (behind a building: its sprite and its ghost an image each, carGhost -- Sir 2026-12-01)
-            if((zc > 0 ? !pwz : true) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk)){ if(zc > 0) this.carGhost(pk, pwx, pwy, pwz, pf, pcs, sd, zc); return; } }
+            if((zc > 0 ? !pwz : true) && this.trafficSprite(pk, pwx, pwy, pwz, pf, pcs, pwp2, sd, sk, p.held === 1)){ if(zc > 0) this.carGhost(pk, pwx, pwy, pwz, pf, pcs, sd, zc); return; } }
           this.drawProp(layerFor(pwx,pwy), pk, pwx, pwy, t, pf, pwz, pwp2, pcs, sd || trafficDriverData(pk, pcs)); } });
         continue;
       }
@@ -236372,7 +236418,9 @@ class WorldScene extends Phaser.Scene {
       if(!this.visProp(fp.kind, fp.x, fp.y)) continue;
       if(this.ow && this.ow.on) this._owFurn.push({ kind: fp.kind, x: fp.x, y: fp.y });
       const fx = fp.x, fy = fp.y, fk = fp.kind, ff = fp.f;
-      hazVQ.push({ depth: fx+fy, fn:(gg,tt)=>this.drawProp(layerFor(fx, fy), fk, fx, fy, tt, ff) });
+      hazVQ.push({ depth: fx+fy, fn:(gg,tt)=>{
+        if(fk === "hydrant" && !(this.xrayPropCut(fk, fx, fy) > 0)) return this.bcDraw(layerFor(fx, fy), "ofurn|" + fk + "|" + Math.round(fx) + "," + Math.round(fy) + "|" + ff, fx, fy, g2 => this.drawProp(g2, fk, fx, fy, 0, ff));   // (a hydrant is still: an image)
+        this.drawProp(layerFor(fx, fy), fk, fx, fy, tt, ff); } });
     }
 
 
@@ -255503,15 +255551,16 @@ class WorldScene extends Phaser.Scene {
      spent, or the paint came back empty. The wheels' turning bar is not
      drawn on a sprite (a still image); the hubs are. */
   /* (and see trafficSpriteKind: which kinds may be a sprite) */
-  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey){   // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
+  trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey, curve){   // (curve: round a gentle curve each heading lasts a few frames -- two of the wheels' phases, not five)
+    // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
     const bc = this._bc, TS = TRAFFIC_SPRITE;
     if(!this._bcActive || !bc || this._bcPainting || this._bcLiveIn) return false;   // (inside another piece's paint: drawn live into it -- ONE PIECE PAINTING ANOTHER, bcDraw)
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
-    const N = TS.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
+    const N = trafficHeadN(fdir), bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
     const PAL = carPalette(kind), ci = PAL ? Math.floor(mulberry32(((colorSeed || 0) ^ 0x9c31) >>> 0)()*PAL.length) : 0;
     /* the wheels turn: the spokes repeat every fifth of a turn, so a few phases of it are baked into the sprite (a still car, 0) */
-    const NP = TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
+    const NP = curve ? 2 : TS.spin, pi = (wheelPhase === null || wheelPhase === undefined) ? 0 : Math.floor((((wheelPhase % (Math.PI*2/5)) + Math.PI*2/5) % (Math.PI*2/5))/(Math.PI*2/5)*NP) % NP;
     const drv = data !== undefined ? data : trafficDriverData(kind, colorSeed);   // (its driver, one of VEH_DRIVER.variants: WHO DRIVES)
     /* THE BEND AND THE HILLS at its spot, baked in (Sir, 2026-11-29: "the car is still not square its rotated"): the turn that lays its
        heading on the bent road, in whole degrees, and the ground's slope under it, in 2% steps -- in its key, so a car down a straight
@@ -255519,7 +255568,7 @@ class WorldScene extends Phaser.Scene {
     let bt = 0, bgx = 0, bgy = 0;
     if(BEND.on){ const r = bendTurn(x, y, bi*2*Math.PI/N); bt = Math.round(Math.atan2(r.s, r.c)*180/Math.PI);
       if(BEND.lift){ const h = 60; bgx = Math.round((hillLiftAt(x + h, y) - hillLiftAt(x - h, y))/(2*h)*50); bgy = Math.round((hillLiftAt(x, y + h) - hillLiftAt(x, y - h))/(2*h)*50); } }
-    const key = kind + "|" + ci + "|" + bi + "|" + pi + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
+    const key = kind + "|" + ci + "|" + bi + "/" + N + "|" + pi + (curve ? "c" : "") + "|" + this.K + "|" + (isNightNow() ? 1 : 0) + (dkey ? "|" + dkey : drv ? "|d" + driverVariant(colorSeed) : "") + (bt || bgx || bgy ? "|b" + bt + "," + bgx + "," + bgy : "");
     let e = ts.map.get(key);
     if(!e){
       /* (past the budget a car on or near the view is painted all the same -- drawn live instead it cost as much every frame until a
@@ -282173,14 +282222,16 @@ function indQueue(scene, vq){
       /* the leaf (live): in slices along its length, each at its own depth -- its frame, pales, a hazard band along its foot */
       const Lf = indLeaf(G), n = Math.max(2, Math.ceil((Lf.t1 - Lf.t0)/70));
       for(let i = 0; i < n; i++){ const ta = Lf.t0 + (Lf.t1 - Lf.t0)*i/n, tb = Lf.t0 + (Lf.t1 - Lf.t0)*(i + 1)/n, a = indGP(G, ta, Lf.v), b = indGP(G, tb, Lf.v);
-        vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: g => {
+        const leaf = g => {
           const W = (p, h) => scene.W(p.x, p.y, h), K = scene.K;
           indPales(scene, g, a, b, IND.H - 14, 0x6e767e, 0x9aa2aa);
           for(const h of [8, IND.H - 14]){ const p0 = W(a, h), p1 = W(b, h); g.lineStyle(Math.max(1.5, 4*K), 0x4a5056, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y); }
           const m = 6, seg = (tb - ta)/m;
           for(let s = 0; s < m; s++){ const c = indGP(G, ta + seg*s, Lf.v), d = indGP(G, ta + seg*(s + 1), Lf.v);
             scene.quadOn(g, [W(c, 10), W(d, 10), W(d, 26), W(c, 26)], (Math.floor((ta + seg*s)/30) & 1) ? IND.haz : IND.hazD); }
-          if(i === 0){ const p0 = W(a, 0), p1 = W(a, IND.H - 6); g.lineStyle(Math.max(2, 5*K), 0x3d4349, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y); } } }); } } }
+          if(i === 0){ const p0 = W(a, 0), p1 = W(a, IND.H - 6); g.lineStyle(Math.max(2, 5*K), 0x3d4349, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y); } };
+        /* (at rest, shut or open, an image; live only while it slides) */
+        vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: g => G.open === 0 || G.open === 1 ? scene.bcDraw(g, "ind|leaf|" + G.key + "|" + i + "|" + G.open, a.x, a.y, leaf) : leaf(g) }); } } }
 }
 SEASON_HOOKS.tick.push(indTick);
 SEASON_HOOKS.queue.push(indQueue);
@@ -284195,7 +284246,7 @@ function riverQueue(scene, queuePerson){
   for(const it of F.items){
     if(Math.abs(it.x - scene.camX) > span || Math.abs(it.y - scene.camY) > span || !scene.visProp(it.kind, it.x, it.y)) continue;
     const x = it.x, y = it.y;
-    if(it.kind === 'lamp') queuePerson(x, y, (g, t) => scene.drawProp(g, 'lamp', x, y, t, it.f, 0, null, null, { lampSeed: it.seed, armSign: -1 }));
+    if(it.kind === 'lamp') queuePerson(x, y, (g, t) => scene.lampCachedLit(g, "rvfurn|lamp|" + x + "," + y, x, y, t, it.f, { lampSeed: it.seed, armSign: -1 }));
     else if(it.kind === 'bench') queuePerson(x, y, g => scene.bcDraw(g, "rvfurn|bench|" + x + "," + y, x, y, gg => scene.drawBenchProp(gg, x, y, DIRV[it.f])));
     else if(it.kind === 'bin') queuePerson(x, y, g => scene.bcDraw(g, "rvfurn|bin|" + x + "," + y, x, y, gg => scene.drawProp(gg, 'bin', x, y, 0, it.f, 0)));
   }
