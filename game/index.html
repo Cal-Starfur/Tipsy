@@ -287612,7 +287612,7 @@ let _mtTrails = null;
    lake's stony waterline and the face, palmaDamGeo's sY 60..150), x/hw the dam's span; up onto it (NC_PALMA.damH over the plateau) on a
    ramp `ramp` long each end, the bed carried on fill (mtFillGround); on the span a concrete walk, railed both sides (mtDamWalk, 'drail').
    ringOut: the loop's line out from the lake's ring, clear of the embankment's foot (ring 150) by the bed and a verge */
-const MT_DAM = { x: 75072, hw: 864, y: -11625, ramp: 1000, band: 320, ringOut: 470, walk: 0xbdb8ab, walkDk: 0x9e998d, edge: 0x8f8a7e, railLt: 0xc4c8cc, rail: 0x9aa0a6, railDk: 0x6a7076 };
+const MT_DAM = { sqCreek: 200, x: 75072, hw: 864, y: -11625, ramp: 1000, band: 320, ringOut: 470, walk: 0xbdb8ab, walkDk: 0x9e998d, edge: 0x8f8a7e, railLt: 0xc4c8cc, rail: 0x9aa0a6, railDk: 0x6a7076 };
 function mtDamLift(ss){
   const D = MT_DAM, H = NC_PALMA.damH;
   for(const q of ss){ if(Math.abs(q.y - D.y) > D.band) continue; const dx = Math.abs(q.x - D.x) - D.hw; if(dx > D.ramp) continue;
@@ -287641,15 +287641,20 @@ function mtTrails(){
      Traverse's, MT_KIT.sbGrade), north up the plateau beside the river to the dam; then the loop -- west up a ramp onto the dam and across
      its top (Sir, 2026-12-26: "over the dam's top": MT_DAM), down off its west end, round the lake's west, north and east shores clear of
      its embankment, and back to the dam's approach. A spur off its north shore meets the Traverse */
-  { const D = MT_DAM, sb = mtSwitchbacks(80200, 77000, 4).reverse(), xb = mtSwitchbacks.endX, J = [77700, D.y - 20];
+  /* (Sir, 2026-12-26: "yes" -- ease it: Mirador Creek runs along the third riser's foot here, and crossing it there took the riser
+     straight up) the climb in two flights: the first three risers, then across the creek on the shelf below the fourth, square and
+     short (MT_KIT.sqR is too long there: the riser's foot is some 330 past the water, MT_DAM.sqCreek), at x 76700 where the gap is
+     widest, then up the top two risers eastward to 82200 and onto the plateau */
+  { const D = MT_DAM, xc = 76700, lo = mtSwitchbacks(xc, 78700, 2).reverse(), xb = mtSwitchbacks.endX,
+          hi = [...mtSwitchbacks(82200, 79200, 4, 4), ...mtSwitchbacks(79200, xc, 3, 3)].reverse(), sb = [...lo, ...hi], J = [77700, D.y - 20];   // (the top two both east-going: a long rising traverse)
     const ring = ncPalmaRing(0, D.ringOut, 48), cx = NC_PALMA.x*BLOCK, cy = NC_PALMA.y*BLOCK, at = a => ring[((Math.round(a/360*48) % 48) + 48) % 48];
     const arc = []; for(let a = 112; a <= 400; a += 7.5) { const p = at(a); arc.push([Math.round(p.x), Math.round(p.y)]); }
     const north = at(270);
-    const pts = [[77418, -1408], [(77418 + xb)/2, -1800], ...sb, [80000, -7500], [79100, -9000], [78300, -10500], J,
+    const pts = [[77418, -1408], [(77418 + xb)/2, -1800], ...sb, [81300, -7700], [79800, -9000], [78400, -10500], J,
                  [D.x + D.hw + D.ramp + 200, D.y], [D.x - D.hw - D.ramp - 200, D.y], ...arc, [78900, D.y - 420], J];
-    out.push({ name: 'Palma Reservoir Loop', pts, head: { x: 77418, y: -1408 } });
+    out.push({ name: 'Palma Reservoir Loop', pts, head: { x: 77418, y: -1408 }, sqAt: c => c.y > -6000 ? D.sqCreek : MT_KIT.sqR });
     out.push({ name: 'Palma Connector', pts: [[Math.round(north.x), Math.round(north.y)], [Math.round(north.x), Math.round(north.y) - 500], [Math.round(cx), -16170]] }); void cy; }
-  for(const m of out) m.pts = mtSquareCrossings(m.pts);              // (every stream crossed straight across: Sir, 2026-12-23)
+  for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
 }
@@ -287658,15 +287663,15 @@ function mtTrails(){
    climb is a gentle ramp across the slope, never straight up it; the hairpins turn on the shelves between. From riser kTop down to the
    first, starting at xA on the top riser's crest and swinging back and forth between xA and xB; mtSwitchbacks.endX is where it reaches
    the toe */
-function mtSwitchbacks(xA, xB, kTop){
+function mtSwitchbacks(xA, xB, kTop, kBot = 0, noMid = false){
   const K = MT_KIT, hg = mirT().G.hgt, pts = [], dir = Math.sign(xB - xA), mid = (xA + xB)/2;
   let x = xA, d = dir;
-  for(let k = kTop; k >= 0; k--){
+  for(let k = kTop; k >= kBot; k--){
     const rise = hg[k + 1] - hg[k], L = Math.min(Math.abs(xB - xA), rise/K.sbGrade), x1 = x + d*L, n = Math.max(2, Math.round(L/150));
     /* (the riser wanders along x: the leg keeps the same share of the way across it at each x, so its grade is even all along) */
     for(let i = 0; i <= n; i++){ const t = i/n, xi = x + (x1 - x)*t; pts.push([xi, mirLip(k, xi) - K.sbIn + (mirEdge(k, xi) + 2*K.sbIn - mirLip(k, xi))*t]); }
     x = x1; d = -d;
-    if(k > 0 && Math.abs(x - mid) < Math.abs(xB - xA)*0.2) d = x > mid ? -1 : 1;   // (a short leg ends mid-way: turn back toward the far end)
+    if(!noMid && k > 0 && Math.abs(x - mid) < Math.abs(xB - xA)*0.2) d = x > mid ? -1 : 1;   // (a short leg ends mid-way: turn back toward the far end)
   }
   mtSwitchbacks.endX = x;
   return pts;
@@ -287674,7 +287679,7 @@ function mtSwitchbacks(xA, xB, kTop){
 /* SQUARE CROSSINGS (Sir, 2026-12-23: "the bridge should go straight across the water, not on an angle"): wherever the route meets a
    stream, the control points within MT_KIT.sqR*1.5 of the crossing give way to two set square to the stream there, sqR either side,
    so the trail comes round onto a straight run across the water and away (the fillet rounds the bends either side) */
-function mtSquareCrossings(pts){
+function mtSquareCrossings(pts, sqAt){
   const K = MT_KIT, dense = [];
   for(let i = 0; i < pts.length - 1; i++){ const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)/20));
     for(let k = 0; k < n; k++) dense.push({ x: x0 + (x1 - x0)*k/n, y: y0 + (y1 - y0)*k/n, seg: i }); }
@@ -287686,11 +287691,12 @@ function mtSquareCrossings(pts){
     cross.push({ x: c.x, y: c.y, nx, ny }); }
   let out = pts.slice();
   for(const c of cross){
-    const keep = out.filter(([x, y], k) => k === 0 || k === out.length - 1 || Math.hypot(x - c.x, y - c.y) > K.sqR*1.5);
+    const R = sqAt ? sqAt(c) : K.sqR;
+    const keep = out.filter(([x, y], k) => k === 0 || k === out.length - 1 || Math.hypot(x - c.x, y - c.y) > R*1.5);
     /* where the pair goes: after the last kept point before the crossing (by its order along the route) */
     let at = 0, best = Infinity; for(let k = 0; k < keep.length - 1; k++){ const [ax, ay] = keep[k], [bx, by] = keep[k + 1], dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy || 1,
       t = Math.max(0, Math.min(1, ((c.x - ax)*dx + (c.y - ay)*dy)/l2)), d = Math.hypot(ax + dx*t - c.x, ay + dy*t - c.y); if(d < best){ best = d; at = k; } }
-    keep.splice(at + 1, 0, [c.x - c.nx*K.sqR, c.y - c.ny*K.sqR], [c.x + c.nx*K.sqR, c.y + c.ny*K.sqR]);
+    keep.splice(at + 1, 0, [c.x - c.nx*R, c.y - c.ny*R], [c.x + c.nx*R, c.y + c.ny*R]);
     out = keep; }
   return out;
 }
