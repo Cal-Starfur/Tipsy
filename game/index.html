@@ -66388,7 +66388,7 @@ function meetWayOf(W){
   if(Math.abs(a.x - W.from.x) + Math.abs(a.y - W.from.y) + Math.abs(b.x - W.to.x) + Math.abs(b.y - W.to.y) < 1) return w;
   /* (moved after: still out by its door's step, if it set off inside -- MEET_DOOR) */
   const d = W.doorStep; if(!d || Math.abs(a.x - W.from.x) + Math.abs(a.y - W.from.y) > 1) return null;
-  if(!W._dw || W._dw[2] !== W.to) W._dw = [W.from, d, W.to];
+  if(!W._dw || W._dw[W._dw.length - 1] !== W.to) W._dw = [W.from, d].concat(W.doorOut ? [W.doorOut] : [], [W.to]);
   return W._dw;
 }
 /* OUT BY THE DOOR, NEVER THROUGH THE WALL (Sir, 2026-12-23: "make the general fix for all mission walks" -- the Getaway's couple walked
@@ -66408,19 +66408,26 @@ function meetDoors(scene){
   return (MEET_DOOR.list = L);
 }
 function meetDoorVia(from, to, scene){
-  let best = null, bd = Infinity;
-  for(const d of meetDoors(scene)){
-    const fx = from.x - d.x, fy = from.y - d.y, fo = fx*d.ox + fy*d.oy, fl = fx*d.oy - fy*d.ox;
-    if(fo > -2 || fo < -MEET_DOOR.depth || Math.abs(fl) > MEET_DOOR.lat) continue;        // (not inside behind this door)
-    const tx = to.x - d.x, ty = to.y - d.y, to_ = tx*d.ox + ty*d.oy, tl = tx*d.oy - ty*d.ox;
-    if(to_ < 0) continue;                                                                  // (going somewhere inside too: no door to cross)
-    const dist = Math.hypot(fx, fy); if(dist >= bd) continue;
-    const u = fo/(fo - to_), cl = fl + (tl - fl)*u, room = Math.max(8, d.half - 14);
-    if(Math.abs(cl) <= room){ best = null; bd = dist; continue; }                          // (straight through the doorway already)
-    const l = Math.max(-room, Math.min(room, fl));
-    best = { x: d.x + d.ox*MEET_DOOR.step + d.oy*l, y: d.y + d.oy*MEET_DOOR.step - d.ox*l }; bd = dist;
+  /* (the door they are inside behind and that is on their way -- a back door away from him is the long way round; then, if their straight
+     way already goes out through it, no step) */
+  let d = null, bd = Infinity, fo = 0, fl = 0;
+  for(const e of meetDoors(scene)){
+    const fx = from.x - e.x, fy = from.y - e.y, o = fx*e.ox + fy*e.oy, l = fx*e.oy - fy*e.ox;
+    if(o > -2 || o < -MEET_DOOR.depth || Math.abs(l) > MEET_DOOR.lat) continue;            // (not inside behind this door)
+    if((to.x - e.x)*e.ox + (to.y - e.y)*e.oy < 0) continue;                                // (going somewhere inside too: no door to cross)
+    const dist = Math.hypot(fx, fy) + Math.hypot(to.x - e.x, to.y - e.y); if(dist >= bd) continue;
+    d = e; bd = dist; fo = o; fl = l;
   }
-  return best;
+  if(!d) return null;
+  const tx = to.x - d.x, ty = to.y - d.y, to_ = tx*d.ox + ty*d.oy, tl = tx*d.oy - ty*d.ox;
+  const u = fo/(fo - to_), cl = fl + (tl - fl)*u, room = Math.max(8, d.half - 14);
+  if(Math.abs(cl) <= room) return null;                                                  // (straight through the doorway already)
+  const l = Math.max(-room, Math.min(room, fl)), ins = Math.min(MEET_DOOR.step, -fo/2);
+  /* (the step out on open ground: past a planter, a post or a bench just outside the door, straight out till clear -- the audit, 2026-12-26) */
+  let out = MEET_DOOR.step;
+  if(scene && scene.ow && scene.ow.world) for(let o = MEET_DOOR.step; o <= 160; o += 15){ out = o; if(owSpotClear(scene, d.x + d.ox*o + d.oy*l, d.y + d.oy*o - d.ox*l, 20)) break; }
+  /* (lined up with the doorway on both sides of it -- just inside, then the step -- so neither leg cuts the wall beside it) */
+  return { x: d.x + d.ox*out + d.oy*l, y: d.y + d.oy*out - d.ox*l, inX: d.x - d.ox*ins + d.oy*l, inY: d.y - d.oy*ins - d.ox*l, door: d };
 }
 function meetDoorWalkers(scene, t){
   const out = [], L = MEET_DOOR.live;
@@ -66438,10 +66445,10 @@ function meetWalk(ow, from, t0, side, scene, avoid){
   /* out by the door's step first if it sets off inside (meetDoorVia), then round what stands in the way from there (streetWay) */
   const step = from && to ? meetDoorVia(from, to, _sc) : null;
   let way;
-  if(step){ const rest = streetWay(_sc, step, to, ow); way = [from].concat(rest || [step, to]); }
+  if(step){ const st = { x: step.x, y: step.y }, rest = streetWay(_sc, st, to, ow); way = [from, { x: step.inX, y: step.inY }].concat(rest || [st, to]); }
   else way = streetWay(_sc, from, to, ow);
   const walk = way ? walkPathLen({ pts: way }) : Math.hypot(to.x - from.x, to.y - from.y);
-  const W = { from, to, way, t0, walkMs: meetWalkMs(walk), leave: null, card: false, ...(step ? { doorStep: step } : {}),
+  const W = { from, to, way, t0, walkMs: meetWalkMs(walk), leave: null, card: false, ...(step ? { doorStep: way[1], doorOut: way[2] } : {}),
            faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)),           // theirs: to him
            botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)),            // his: to them
            botTh0: ow.yaw };
