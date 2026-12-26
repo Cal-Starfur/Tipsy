@@ -444,6 +444,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
    try{for(const o of grid.plan.overs||[]){const G=spOverGeo(o,grid.plan),C=G.C,n=48,pts=[],deck=[];for(let i=0;i<=n;i++){const s=C.len*i/n,p=C.at(s,0);pts.push([p.x,p.y]);if(s>=G.H-G.fLo&&s<=G.H+G.fHi)deck.push([p.x,p.y])}
      if(!cityOK(pts[n>>1][0],pts[n>>1][1]))continue;line(pts,'#9aa0aa',Math.max(2,2*G.Wd*SC),[]);line(deck,'#3f4652',Math.max(2.5,2*G.Wd*SC),[]);line(deck,'#e8e6df',Math.max(0.8,G.Wd*SC*0.15),[]);
      const m=deck[deck.length>>1]||pts[n>>1];lab(m[0]+500,m[1]-500,'OVERPASS','#3f4652',focus?12:8)}}catch(e){}
+  if(!focus){const b=L[171];if(b&&!b.gone){poly(b.poly,'rgba(242,201,76,0.55)','#8a6d12',Math.max(1,SC*40));lab(b.cx,b.cy,'GAS + DINER','#b5651d',9)}}   /* the town's gas station and diner, Scooter Row's avenue crossing by the overpass (Sir, 2026-12-26) */
    /* THE RACE COURSES: the Cone Slalom down Sierra Vista (CS_PLAN.path), the Foothill Scramble along the foothills (fsPlan) */
    try{if(!focus||focus==='The Flats'){const P0=CS_PLAN.path.map(p=>[p.x,p.y]);line(P0,'#d8322e',Math.max(2,SC*120),[6,4]);lab(P0[0][0],P0[0][1]-500,'CONE SLALOM','#d8322e',focus?12:9)}}catch(e){}
    try{if(!focus||focus==='The Flats'){const F=fsPlan().ss.filter((q,i)=>i%3===0).map(q=>[q.x,q.y]);line(F,'#e8742a',Math.max(2,SC*120),[6,4]);const m=F[F.length>>2];lab(m[0],m[1]-500,'FOOTHILL SCRAMBLE','#b3521a',focus?12:9)}}catch(e){}

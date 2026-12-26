@@ -330,6 +330,7 @@ graph LR
   edge-ground --> edge-bike-park
   ul-s4 --> edge-bike-park
   edge-ground --> edge-works-yard
+  ul-s4 --> gas-diner
 ```
 
 ## Palmline Tower interior
@@ -831,7 +832,7 @@ graph LR
 
 ## Mountain trails (city plan)
 - [?] `mt-kit` Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces (one kit, every trail below built from it; the routes are MTN_PLAN's) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [x] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
@@ -927,4 +928,4 @@ graph LR
 - [!] `edge-solar-farm` Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: "Solar farm here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-works-yard` City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
-- [!] `gas-diner` Gas station and diner: the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner, on a corner lot in the city -- NEEDS A SITE (Sir, 2026-12-26: "Gas station diner can be placed in the city somewhere") [docs/kits/streets.md, docs/kits/library.md]
+- [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]

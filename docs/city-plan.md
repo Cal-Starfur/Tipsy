@@ -97,6 +97,8 @@ Each site is built INTO the city's edge, not as a box beside it:
   the gas station and diner go into the city (site to choose), the campground and storage to the east edge's south end; the bike park and solar
   farm go up in the east hills (Sir's sites), the works yard waits for a new site. The north-east corner and the east edge down to the orchard are
   homes (Sir, 2026-12-26: "Lets make this homes"), the radio mast moved to block 616.
+- The gas station and diner went into the city (Sir, 2026-12-26): Scooter Row's plan block 171, its corner on the main avenue between the
+  crossing (94166,11927) and the overpass's west end (block 170 opposite holds the police station).
 
 | Place | Hood | Edge | Season | Blocks | Lawn | What |
 |---|---|---|---|---|---|---|

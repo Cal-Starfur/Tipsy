@@ -5463,10 +5463,12 @@
 },
 {
 "id": "gas-diner",
-"title": "Gas station and diner: the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner, on a corner lot in the city -- NEEDS A SITE (Sir, 2026-12-26: \"Gas station diner can be placed in the city somewhere\")",
+"title": "Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: \"Scooter Row, on the main avenue crossing by the overpass ... lets do this\")",
 "spec": "docs/kits/streets.md, docs/kits/library.md",
 "group": "Edge lands",
-"deps": [],
+"deps": [
+"ul-s4"
+],
 "status": "blocked"
 }
 ],
