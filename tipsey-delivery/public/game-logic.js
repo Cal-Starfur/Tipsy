@@ -1865,6 +1865,13 @@ function robotSpotAt(tms, hz){
 }
 function dogSpotAt(tms, hz){
   if(hz && hz.pin) return hz.pin;                       // a resident's dog, placed by its walker (SHOPPERS' dog)
+  /* (stepping round what is in its way, and waiting, as the walkers do -- the crowd, updateCrowd: peopleSpotAt's own _avA/_avB, _dly, _spd) */
+  const sp = dogSpotAtRaw(tms - ((hz && hz._dly) || 0), hz);
+  if(!CROWD_RAW && hz && (hz._avA || hz._avB)){ sp.a += hz._avA || 0; sp.b = (sp.b || 0) + (hz._avB || 0); }
+  if(hz && hz._spd !== undefined && hz._spd < CROWD.still && hz.hitT === undefined) sp.walk = 0;
+  return sp;
+}
+function dogSpotAtRaw(tms, hz){
   const seed = (hz && hz.dogSeed) || 0;
   const sit = hz ? !!hz.sit : false;
   /* sidewalk walk (requested 2026-07-24, same system as prop.people):
@@ -1991,6 +1998,13 @@ function dogHasOwner(hz){
 }
 function dogOwnerAt(tms, hz){
   if(!dogHasOwner(hz)) return null;
+  if(hz.hitT !== undefined) return dogOwnerAtRaw(tms, hz);   // (where they stood: asked again of this, below)
+  const o = dogOwnerAtRaw(tms - (hz._dly || 0), hz);          // (the pair steps aside and waits as one: dogSpotAt)
+  if(!CROWD_RAW && o && (hz._avA || hz._avB)){ o.a += hz._avA || 0; o.b += hz._avB || 0; }
+  if(o && hz._spd !== undefined && hz._spd < CROWD.still) o.walk = 0;
+  return o;
+}
+function dogOwnerAtRaw(tms, hz){
   const LEAD = DOG_PAIR.lead;
   const fq = ((Math.round(hz.f || 0) % 4) + 4) % 4, dv = DIRV[fq], rv = DIRV[(fq+1)%4];
   const sideOf = d => (Math.sign(-d*(dv.x - dv.y)*(rv.x - rv.y)) || 1) * DOG_PAIR.side;
@@ -2013,8 +2027,11 @@ function dogOwnerAt(tms, hz){
       const lag = LEAD / DOG_WALK_V, ph = (hz.dogSeed || 0) % 100000;
       const q = walkPlanAt(pl, tms + ph - lag), dq = walkPlanAt(pl, tms + ph);
       if(q.hidden) return { a: q.a, b: q.b, th: 0, walk: 0, leash: false, startle: 0, hidden: true };
-      const dir = Math.cos(q.ang) >= 0 ? 1 : -1, onPave = Math.abs(q.b) < 1 && Math.abs(dq.b) < 1;
-      return { a: q.a, b: q.b + detourBAt(hz, q.a) + (onPave ? sideOf(dir) : 0), th: q.ang - Math.PI/2,
+      /* (their side of the dog, taken over the second or so round now: turning back, or in at a path, they cross behind it at a walk --
+         it was the one side or the other, and they jumped 68 across) */
+      let side = 0; for(let i = -4; i <= 4; i++){ const u = tms + ph + i*150, g = i ? walkPlanAt(pl, u - lag) : q, h = i ? walkPlanAt(pl, u) : dq;
+        if(Math.abs(g.b) < 1 && Math.abs(h.b) < 1) side += sideOf(Math.cos(g.ang) >= 0 ? 1 : -1)/9; }
+      return { a: q.a, b: q.b + detourBAt(hz, q.a) + side, th: q.ang - Math.PI/2,
                walk: q.walk, leash: !dq.hidden, startle: 0 };
     } }
   /* the same cycle dogSpotAt walks -- its SPEED/PAUSE/phase, read back */
@@ -266333,12 +266350,35 @@ class WorldScene extends Phaser.Scene {
                   ox: (h._avA || 0)*dv.x + (h._avB || 0)*rv.x, oy: (h._avA || 0)*dv.y + (h._avB || 0)*rv.y,
                   set: (ox, oy) => { h._avA = ox*dv.x + oy*dv.y; h._avB = ox*rv.x + oy*rv.y; } });
       }
-      /* and what else walks the pavement without stepping aside: dogs, roving robots */
+      /* THE DOGS TOO, AND WHO WALKS THEM (Sir, 2026-12-26: "Are dog walkers going through this hydrant and other things?" ... "things and
+         other people and anything they should be aware of"): a dog went straight along its line, through whatever stood on it, and no one
+         stepped round its owner. It walks here as the rest do; its owner is a second body of its own (bods, off the dog's place), so the
+         two go round a thing together, on one side of it, the lead never across it. */
       this._crowdMovers = [];
       for(const h of (this.route.hazards || []).concat(this._crowdCity || [])){
-        if((h.type !== "dog" && h.type !== "robot") || h.wx === undefined || !near(h.wx, h.wy)) continue;
-        const p0 = hazWorldAt(t, h); if(p0) this._crowdMovers.push({ x: p0.x, y: p0.y, r: OW_HZ_R[h.type], mover: true });
+        if((h.type !== "dog" && h.type !== "robot") || h.wx === undefined) continue;
+        const p0 = hazWorldAt(t, h); if(!p0 || !near(p0.x, p0.y)) continue;
+        if(h.type === "robot" || h.hitT !== undefined || h.taken){ this._crowdMovers.push({ x: p0.x, y: p0.y, r: OW_HZ_R[h.type], mover: true });
+          if(h.type === "dog" && h.hitT !== undefined && dogHasOwner(h) && !(h._ownRef && h._ownRef.knock)){ const o = dogOwnerWorldAt(t, h); if(o) this._crowdMovers.push({ x: o.x, y: o.y, r: C.bodyR, mover: true }); }
+          continue; }
+        const p1 = hazWorldAt(t + 80, h), fq = ((Math.round(h.f || 0) % 4) + 4) % 4, dv = DIRV[fq], rv = DIRV[(fq + 1) % 4];
+        const ow0 = h._ownRef && h._ownRef.knock ? null : dogOwnerWorldAt(t, h);
+        if(p0.b <= WALK_PLAN.hideB + 1) continue;   // (indoors)
+        ws.push({ obj: h, slows: true, r: 11, bods: ow0 && !ow0.o.hidden ? [{ x: ow0.x - p0.x, y: ow0.y - p0.y, r: C.bodyR }] : null,
+                  pos: ow0 ? tt => dogOwnerWorldAt(tt, h) : null, x: p0.x, y: p0.y, dx: p1 ? p1.x - p0.x : 0, dy: p1 ? p1.y - p0.y : 0,
+                  ox: (h._avA || 0)*dv.x + (h._avB || 0)*rv.x, oy: (h._avA || 0)*dv.y + (h._avB || 0)*rv.y,
+                  set: (ox, oy) => { h._avA = ox*dv.x + oy*dv.y; h._avB = ox*rv.x + oy*rv.y; } });
       }
+      /* a resident's own dog, a little behind them on its lead: in everyone else's way (own: not in theirs) */
+      for(const sp of (this._shoppers || [])) if(sp.dog && !sp.knock){ const d = shopperAt(sp, t - RESIDENT.dogLag); if(d && !d.hidden && near(d.x, d.y)) this._crowdMovers.push({ x: d.x + (sp._avX || 0), y: d.y + (sp._avY || 0), r: 12, mover: true, own: sp }); }
+      /* the town's wild animals and a lost dog, and everyone else out near him who does not walk here themselves -- someone waiting,
+         working, talking, on a mission or down on the pavement (CITY_PEOPLE, as the doors were last asked: doorPeople) */
+      for(const A of _wildTown || []) if(A.on && near(A.x, A.y)) this._crowdMovers.push({ x: A.x, y: A.y, r: WILD_TOWN.r[A.kind] || 14, mover: true });
+      if(typeof LOST !== "undefined" && LOST.st !== 'idle' && LOST.dog && !LOST.dog.hidden && near(LOST.dog.x, LOST.dog.y)) this._crowdMovers.push({ x: LOST.dog.x, y: LOST.dog.y, r: 14, mover: true });
+      { const DP = this._dpC, inC = new Set(ws.map(w => w.obj));
+        if(DP && t - DP.t < 600 && !this._inside) for(const tr of (this.trafficActive(t) || [])) if(tr.errand) inC.add(tr);
+        if(DP && t - DP.t < 600 && !this._inside) for(const p of DP.L)
+          if(p.ref && !inC.has(p.ref) && p.group !== 'street riders' && !((p.z || 0) > 30) && near(p.x, p.y)) this._crowdMovers.push({ x: p.x, y: p.y, r: C.bodyR, mover: true, folk: true }); }
       /* and Tipsey himself, standing or creeping (Sir, 2026-10-20: "street
          shoppers walking through tipsy on the sidewalk not going around
          him"): too slow to knock anyone down (knockV), he is in their way
@@ -266363,11 +266403,12 @@ class WorldScene extends Phaser.Scene {
         buf.length = 0;
         statNear(w.x, w.y, buf);
         for(const m of this._crowdMovers){
-          if(!m.bot){ buf.push(m); continue; }
+          if(!m.bot){ if(!(m.own && m.own === w.obj) && !(m.folk && Math.abs(m.x - w.x - w.ox) + Math.abs(m.y - w.y - w.oy) < 8)) buf.push(m); continue; }
           const a = this.botAxisPt(w.x, w.y);                 // a long fleet vehicle: the nearest of him, his width on
           buf.push({ x: a.x, y: a.y, r: m.r + a.pad, mover: true, bot: true });
         }
-        for(const o of ws) if(o !== w) buf.push({ x: o.x + o.ox, y: o.y + o.oy, r: C.bodyR, who: o });   // where they are now, sidestep and all
+        for(const o of ws) if(o !== w){ buf.push({ x: o.x + o.ox, y: o.y + o.oy, r: o.r || C.bodyR, who: o });
+          if(o.bods) for(const b of o.bods) buf.push({ x: o.x + o.ox + b.x, y: o.y + o.oy + b.y, r: b.r, who: o }); }   // where they are now, sidestep and all
         /* EACH THING IN THE WAY RULES OUT A BAND of sidesteps: anything
            within reach ahead (or just passed, so they don't cut back in
            too soon) whose centre is l across from their way rules out
@@ -266376,11 +266417,14 @@ class WorldScene extends Phaser.Scene {
            little for every unit off their way, and someone coming the
            other way is passed on their right */
         const bands = [], cur = w.obj._avS || 0;
+        let backW = C.back; if(w.bods) for(const b of w.bods) backW = Math.max(backW, C.back - (b.x*hx + b.y*hy));   // (till the one behind is by it too)
         let boxed = false, MX = C.max;                       // (wider round him: he is wider than `max` clears)
         for(const o of buf){
           const rx = o.x - w.x, ry = o.y - w.y, f = rx*hx + ry*hy;
-          if(f < -C.back || f > (o.bot || o.crew || (!o.who && !o.mover) ? LK*1.8 : LK)) continue;   // (him, his crew, and a bin or post, seen sooner: the step round is wider, and is all made by the time they reach it)
-          const l = rx*nx + ry*ny, clear = o.r + C.bodyR + C.pad;
+          if(f < -backW || f > (o.bot || o.crew || (!o.who && !o.mover) ? LK*1.8 : LK)) continue;   // (him, his crew, and a bin or post, seen sooner: the step round is wider, and is all made by the time they reach it)
+          let l = rx*nx + ry*ny, clear = o.r + (w.r || C.bodyR) + C.pad;
+          /* (a second body: what its own way across rules out too, and all between the two) */
+          if(w.bods) for(const b of w.bods){ const m = b.x*nx + b.y*ny, c2 = o.r + b.r + C.pad, lo = Math.min(l - clear, l - m - c2), hi = Math.max(l + clear, l - m + c2); l = (lo + hi)/2; clear = (hi - lo)/2; if(Math.abs(l) < clear) MX = Math.max(MX, Math.abs(l) + clear + C.pad); }   // (wide enough for the two of them)
           if(o.bot || o.crew) MX = Math.max(MX, clear + C.pad);
           /* AND ROUND WHAT STANDS STILL, ALL THE WAY (Sir, 2026-11-16: "people are still walking through trash cans on the
              sidewalk"): a bin's clear (28 + body + pad = 50) is just past `max`, so neither side of it was a step they
@@ -266392,7 +266436,8 @@ class WorldScene extends Phaser.Scene {
         for(let i = bands.length - 1; i >= 0; i--) if(Math.abs(bands[i].l) >= bands[i].clear + MX) bands.splice(i, 1);   // too far across to matter
         let best = 0;
         const pushing0 = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot || bd.crew);
-        const okAt = s2 => { if(!s2) return true; const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
+        const okBods = s2 => !w.bods || w.bods.every(b => { const x = w.x + nx*s2 + b.x, y = w.y + ny*s2 + b.y; return W.surfaceAt(x, y) !== "road" && !W.solidAt(x, y, b.r); });
+        const okAt = s2 => { if(!s2) return true; if(!okBods(s2)) return false; const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
           return (pushing0 || sf !== "road") && !W.solidAt(x, y, C.bodyR) && !(typeof bbRackBlocks === "function" && bbRackBlocks(x, y, C.bodyR)); };
         if(bands.length){
           const free = s2 => bands.every(bd => s2 <= bd.lo || s2 >= bd.hi);
@@ -266407,6 +266452,10 @@ class WorldScene extends Phaser.Scene {
             if(cur*c < 0 && Math.abs(cur) > 4) cost += C.switchSide;                     // and not across to the other side
             if(cost < bc){ bc = cost; best = c; }
           }
+          /* (no way clear of everyone: at least never through a thing that stands there -- they wait for the people) */
+          if(best === null){ const st = bands.filter(bd => !bd.who); bc = Infinity;
+            if(st.length) for(const c of cands){ if(c < -MX || c > MX || !st.every(bd => c <= bd.lo || c >= bd.hi) || !okAt(c)) continue; const cost = Math.abs(c - cur)*0.6 + Math.abs(c)*0.4; if(cost < bc){ bc = cost; best = c; } }
+            if(best !== null) boxed = bands.some(bd => bd.who && bd.f > 0 && best > bd.lo && best < bd.hi); }
           if(best === null){ best = cur; boxed = bands.some(bd => bd.who && bd.f > 0); }   // boxed in: hold the line they have (and wait, if it is people)
           /* someone close ahead in the lane they are in now: ease off */
           /* (him: stopped short of touching him -- yieldNear is two people's, and he is wider: met at that they were
@@ -266423,7 +266472,7 @@ class WorldScene extends Phaser.Scene {
            and the road out of bounds the only "way" left was straight through him, and they vanished behind him and came out
            the far side) */
         const pushing = !!(w.obj._pushTill && t < w.obj._pushTill) && bands.some(bd => bd.bot || bd.crew);
-        const ok = s2 => { const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
+        const ok = s2 => { if(!okBods(s2)) return false; const x = w.x + nx*s2, y = w.y + ny*s2, sf = W.surfaceAt(x, y);
           return (pushing || sf !== "road") && !W.solidAt(x, y, C.bodyR) && !(typeof bbRackBlocks === "function" && bbRackBlocks(x, y, C.bodyR)); };   // (nor into the scooter rack: BB_RACK)
         if(target && !ok(target)) target = ok(-target*0.6) ? -target*0.6 : 0;
         /* (and no way round left that is clear of everyone -- the fallback above can step into his very path, Sir
@@ -266466,7 +266515,7 @@ class WorldScene extends Phaser.Scene {
        the dogs and roving robots; the still furniture -- laid in its grid once a frame, only while he has a crew out */
     if(CREW_ALL.length && grid === _crewGrid){
       crewSeeReset(t, bx, by);
-      for(const w of ws) crewSeeAdd(w.x + w.ox, w.y + w.oy, w.dx/80, w.dy/80, C.bodyR, 1);
+      for(const w of ws){ crewSeeAdd(w.x + w.ox, w.y + w.oy, w.dx/80, w.dy/80, w.r || C.bodyR, 1); if(w.bods) for(const b of w.bods) crewSeeAdd(w.x + w.ox + b.x, w.y + w.oy + b.y, w.dx/80, w.dy/80, b.r, 1); }
       for(const m of this._crowdMovers) if(!m.bot && !m.crew) crewSeeAdd(m.x, m.y, 0, 0, m.r, 2);
       for(const l of S.bk.values()) for(const o of l) crewSeeAdd(o.x, o.y, 0, 0, o.r, 0);
     }
