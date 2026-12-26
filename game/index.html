@@ -245919,8 +245919,8 @@ class WorldScene extends Phaser.Scene {
       }
       /* (a heavy build facing the eye: the thigh starts out toward the belly's front, not at the body's middle -- laid after the body, its root
          lay over the belly's side and stood up in slivers over the hem: Sir, 2026-12-26) */
-      const hf = build.heavy && faceB > 0 && !pose.astride && !RB ? 0.92*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf];
-      if(pose.part !== 'shins') limb(aC, ext(Kp, [0, hC], 2.5), H0, legW, legD, thC.c, thC.dk, 1.18, hC < hipH ? 3 : 2);   // (the knee end capped, as the shin's -- and the hip end, let down under the body: from the side or behind it shows under the hips, open)
+      const hf = build.heavy && faceB > 0 && !pose.astride && !RB ? 1.02*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf];
+      if(pose.part !== 'shins') limb(aC, ext(Kp, [0, hC], 2.5), H0, legW, legD, thC.c, thC.dk, 1 + 0.18*(1 - hf), hC < hipH ? 3 : 2);   // (the knee end capped, as the shin's -- and the hip end, let down under the body: from the side or behind it shows under the hips, open)
     };
     /* A DRESS (pose.dress), standing: a skirt flared from the waist, to the
        floor or the knee, its two faces to the eye as the torso's are */
