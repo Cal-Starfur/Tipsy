@@ -227899,8 +227899,13 @@ class WorldScene extends Phaser.Scene {
        the caller around one call; the image itself is never repainted. */
     const al = this._bcAlpha == null ? 1 : this._bcAlpha;
     const la = al/(this._waK || 1);                    // (less what a withAlpha round it already applies to live drawing)
-    const live = la < 0.999 ? gg => this.withAlpha(gg, la, () => drawFn(gg)) : drawFn;   // drawn live this frame: faded the same; painted (bcPaint): whole
-    if(!this._bcActive || !bc) return live(g);
+    const live0 = la < 0.999 ? gg => this.withAlpha(gg, la, () => drawFn(gg)) : drawFn;   // drawn live this frame: faded the same; painted (bcPaint): whole
+    if(!this._bcActive || !bc) return live0(g);
+    /* DRAWN LIVE IN ITS IMAGE'S PLACE, IT IS STILL ONE PIECE (2026-12-26, the hillside clumps): a piece of its own that it asks
+       the cache for (a palm in a clump) laid its image in the middle of it, and the rest of it, drawn into the g it was handed,
+       went under that image. As in a paint, the inner piece is drawn straight into it (ONE PIECE PAINTING ANOTHER, below); a
+       flag of its own, since a paint also puts out the lamps' glow and a live draw keeps it */
+    const live = gg => { this._bcLiveIn = (this._bcLiveIn || 0) + 1; try { return live0(gg); } finally { this._bcLiveIn--; } };
     /* ONE PIECE PAINTING ANOTHER (Sir, 2026-12-14: the olive at the kerb outside the Seabreeze Playhouse "is there then its not"): a
        cached piece whose drawer asks the cache for a piece of its own -- a street tree in a palm's grate, cached at view 3 as the frontage's
        palm, whose drawProp sends the tree to bcDraw again -- was painted into the SAME scratch the outer paint was drawing into (cleared
@@ -227908,6 +227913,7 @@ class WorldScene extends Phaser.Scene {
        or empty, and the tree came and went as the cache evicted and repainted. Inside a paint, a piece is part of the image being made:
        drawn straight into it */
     if(this._bcPainting) return drawFn(g);
+    if(this._bcLiveIn) return live0(g);
     /* (A TURNED ROOM swinging square, PK_SQ: drawn live while it swings, cached at the angle it rests at) */
     const PT = PK_TURN.on, inT = PT && ax > PT.x0 && ax < PT.x1 && ay > PT.y0 && ay < PT.y1;
     if(inT && PT.live) return live(g);
@@ -253590,7 +253596,7 @@ class WorldScene extends Phaser.Scene {
   /* (and see trafficSpriteKind: which kinds may be a sprite) */
   trafficSprite(kind, x, y, z, fdir, colorSeed, wheelPhase, data, dkey){   // (data, dkey: a still state of its own baked in -- a food truck's hatch at rest, VEND_TRUCK)
     const bc = this._bc, TS = TRAFFIC_SPRITE;
-    if(!this._bcActive || !bc || this._bcPainting) return false;   // (inside another piece's paint: drawn live into it -- ONE PIECE PAINTING ANOTHER, bcDraw)
+    if(!this._bcActive || !bc || this._bcPainting || this._bcLiveIn) return false;   // (inside another piece's paint: drawn live into it -- ONE PIECE PAINTING ANOTHER, bcDraw)
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
     const N = TS.headings, bi = Math.round((((fdir % 4) + 4) % 4)*N/4) % N;
