@@ -287348,11 +287348,20 @@ function mtFillGround(S, g, onScreen){
         const pt = ({ q, h }, f) => { const o = hw + h*K.fillRun*f, x = q.x + q.nx*o*sd, y = q.y + q.ny*o*sd; return S.W(x, y, q.z + (miradorGroundZ(x, y) - q.z)*f); };
         const ln = f => run.map(e => pt(e, f));
         if(!onScreen(ln(0).concat(ln(1)))) continue;
-        const m = run[run.length >> 1].q, lit = (m.ny*sd) < 0, gk = mtGrassK(m.x, m.y);
-        const col = mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk);
+        /* (Sir, 2026-12-26: "it should be that of the mountain it's drawing over, not the trail colour") the riser's own paint under it:
+           its shelf's colour, dried past the city's east edge as the terraces are (eastTone), in the riser's lit or shaded tone */
+        const m = run[run.length >> 1].q, col = mtHillCol(S, m.x + m.nx*hw*1.6*sd, m.y + m.ny*hw*1.6*sd, m.z, (m.ny*sd) < 0 ? 0.65 : 0.56);
         S.quadOn(g, ln(0).concat(ln(K.fadeFrom).reverse()), col);
         for(let n = 0; n < K.fadeN; n++){ const f0 = K.fadeFrom + (1 - K.fadeFrom)*n/K.fadeN, f1 = K.fadeFrom + (1 - K.fadeFrom)*(n + 1)/K.fadeN;
           S.quadOn(g, ln(f0).concat(ln(f1).reverse()), col, 1 - (n + 0.5)/K.fadeN); } } } }
+}
+/* the terraces' paint at (x, y) for a face standing at height z: the riser it is on (z between two shelves' heights) in its shelf's
+   colour, dried past the city's east edge as northHillPolys dries them (eastDryAt, eastTone), shaded by k (hillShade, as the risers) */
+function mtHillCol(S, x, y, z, k){
+  const H = WG_HILLS, hg = mirT().G.hgt; let i = 0; while(i < H.steps.length - 1 && z >= hg[i + 1]) i++;
+  let c = H.steps[i][2];
+  const grid = S.route && S.route.grid; if(grid){ const G = eastGeo(grid); if(x > G.X1){ const d = eastDryAt(G, x, y); if(d > EAST_EDGE.gold[0]) c = eastTone(c, d); } }
+  return hillShade(c, k);
 }
 /* a bridge rail's piece (mtFurn 'brail'): its posts every postStep and a top and mid rail between, at the deck's height; the rail
    first, the posts over it (the posts stand on its outer face) */
