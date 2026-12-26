@@ -284913,7 +284913,7 @@ function fhPlan(){
     /* (Sir, 2026-12-05: "get rid of the berm that goes over the path too so there will need to be a break in it on both sides"): where the
        letters' gravel path crosses (fhPathCross), no berm either side over it and a little past its edges */
     if(typeof CPL_PLAN !== "undefined"){ const R = CPL_PLAN.PATH; for(const q of ss) if(q.x >= R.x0 - BM.top && q.x <= R.x1 + BM.top && q.y > R.y0 - FH_BERM.pathGap && q.y < R.y1 + FH_BERM.pathGap) q.bL = q.bR = 0; }
-    if(t.kind === 'mtn') mtBridges(ss);                             // (THE BRIDGES: where it crosses a stream, the bed up onto a deck)
+    if(t.kind === 'mtn'){ mtBridges(ss); for(const q of ss) q.mt = 1; }   // (THE BRIDGES: where it crosses a stream, the bed up onto a deck; q.mt: its fill carries the bed, mtFillGround)
   }
   /* the lookouts' pads (MT_TRAILS' look): open ground the trail ends on */
   const pads = mtTrails().filter(m => m.look).map(m => m.look);
@@ -285284,11 +285284,12 @@ function fhGround(S, g, onScreen){
   fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
   fhMudGround(S, g, onScreen, near);                              // (the mud patches: FH_DIRT)
+  mtFillGround(S, g, onScreen);                                   // (THE MOUNTAIN TRAILS' FILL: earth under the bed where it is carried out over a slope)
   mtBridgeGround(S, g, onScreen, runs);                           // (THE MOUNTAIN TRAILS' BRIDGES: shadow, side, deck)
   /* THE BERM, each side, a segment at a time: its bank up from the dirt to the crest, and its back down to the hill past the edge --
      the face turned from the eye first (on the far side the back, on the near side the bank), so the one he sees is laid over it */
   const BM = FH_BERM, BACK = F.hw + F.sh + 6;
-  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, (Math.abs(o) >= BACK ? Math.min(miradorGroundZ(x, y), q.z) : q.z) + h + 0.8); };   // (the back down to the hill where the bed is built out over it -- the fill; never up a cut, whose wall stood as a slab at every berm's end)   // (the back's foot on the hill's own ground: the cut, or the fill)
+  const P3 = (q, o, h) => { const x = q.x + q.nx*o, y = q.y + q.ny*o; return S.W(x, y, (Math.abs(o) >= BACK && !q.mt ? Math.min(miradorGroundZ(x, y), q.z) : q.z) + h + 0.8); };   // (a mountain trail's back stops at the bed: its fill, mtFillGround, carries it on down)   // (the back down to the hill where the bed is built out over it -- the fill; never up a cut, whose wall stood as a slab at every berm's end)   // (the back's foot on the hill's own ground: the cut, or the fill)
   for(const r of runs) for(const side of [1, -1]){
     const hk = side > 0 ? 'bL' : 'bR';
     for(let i = 0; i < r.length - 1; i++){
@@ -285337,7 +285338,7 @@ function fhMap(toScreen, ctx){
      LOOKOUT   at its end: a dirt pad (fhPlan.pads), a timber-posted rail round its front (miradorDrawRail), a bench facing the view
                (drawBenchProp), a marker at its back; all cached (bcDraw), lifted to the hill's height; solid (mtSolidAt).
    Fixed numbers and the ground: never time. */
-const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, bankBlend: 260, fadeFrom: 0.3, fadeN: 6, bankDk: 0x6d6650, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
+const MT_KIT = { bermBase: 0, padR: 330, lipBack: 470, deckH: 46, deckT: 8, sbGrade: 0.12, sbIn: 60, fillRun: 1.8, moundRun: 3.4, moundEase: 0.12, moundLt: 0xb09672, moundDk: 0x8d7554, grassLt: 0x86a052, grassDk: 0x6b8743, bankBlend: 260, fadeFrom: 0.3, fadeN: 6, bankDk: 0x6d6650, brFull: 1, brRamp: 8, sqR: 460, deckW: 1.0, plank: 0xa98458, plankLn: 0x7d5c3d, deckSide: 0x6e5038, fillSide: 0x8f7856, railLt: 0xc19a6b, rail: 0x9c7650, railDk: 0x6f5034, postStep: 90, railChunk: 4 };
 let _mtTrails = null;
 /* the trails, built once: { name, pts (world, for fhPlan's add), head: {x, y, z}, look: {x, y, r, z} | null } */
 function mtTrails(){
@@ -285353,13 +285354,31 @@ function mtTrails(){
     /* DOWN THE TERRACES (Sir, 2026-12-23: "route it up the terraces with switchbacks"): off the plateau east of the lookout and down the
        five risers in switchbacks (each leg slanting across a riser from one shelf's middle to the next, as the foothill climbs do), to
        the toe and out onto the block behind Scooter Row -- the climb the plateau itself never gives */
-                 ...[[96000, 5], [96700, 4], [95300, 3], [96700, 2], [95300, 1], [96000, 0]].map(([x, k]) => [x, fhShelfY(k, x)]), [96000, -1640]];
-    out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, foot: { x: 96000, y: -1640 } });
+                 ...mtSwitchbacks(97600, 94400, 4), [mtSwitchbacks.endX, -1640]];
+    out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, foot: { x: mtSwitchbacks.endX, y: -1640 } });
     /* the lookout on the lip, a short spur off it just before the descent */
     out.push({ name: 'Traverse Lookout', pts: [[95800, -8000], [95100, -7700], [look.x, look.y - look.r + 40]], look }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
+}
+/* SWITCHBACKS DOWN THE TERRACES (Sir, 2026-12-23: "this looks unrealistically steep especially for tipsy"): each riser is crossed on one
+   long slant, crest to foot, as long along the riser as MT_KIT.sbGrade needs for its rise (the top riser's 360 wants some 3000), so the
+   climb is a gentle ramp across the slope, never straight up it; the hairpins turn on the shelves between. From riser kTop down to the
+   first, starting at xA on the top riser's crest and swinging back and forth between xA and xB; mtSwitchbacks.endX is where it reaches
+   the toe */
+function mtSwitchbacks(xA, xB, kTop){
+  const K = MT_KIT, hg = mirT().G.hgt, pts = [], dir = Math.sign(xB - xA), mid = (xA + xB)/2;
+  let x = xA, d = dir;
+  for(let k = kTop; k >= 0; k--){
+    const rise = hg[k + 1] - hg[k], L = Math.min(Math.abs(xB - xA), rise/K.sbGrade), x1 = x + d*L, n = Math.max(2, Math.round(L/150));
+    /* (the riser wanders along x: the leg keeps the same share of the way across it at each x, so its grade is even all along) */
+    for(let i = 0; i <= n; i++){ const t = i/n, xi = x + (x1 - x)*t; pts.push([xi, mirLip(k, xi) - K.sbIn + (mirEdge(k, xi) + 2*K.sbIn - mirLip(k, xi))*t]); }
+    x = x1; d = -d;
+    if(k > 0 && Math.abs(x - mid) < Math.abs(xB - xA)*0.2) d = x > mid ? -1 : 1;   // (a short leg ends mid-way: turn back toward the far end)
+  }
+  mtSwitchbacks.endX = x;
+  return pts;
 }
 /* SQUARE CROSSINGS (Sir, 2026-12-23: "the bridge should go straight across the water, not on an angle"): wherever the route meets a
    stream, the control points within MT_KIT.sqR*1.5 of the crossing give way to two set square to the stream there, sqR either side,
@@ -285531,6 +285550,27 @@ function mtBridgeShadow(S, g, onScreen, runs){
         if(!c.every(p => mtWet(p.x, p.y))) continue;
         S.quadOn(g, [S.W(c[0].x, c[0].y, zw(a)), S.W(c[1].x, c[1].y, zw(b)), S.W(c[2].x, c[2].y, zw(b)), S.W(c[3].x, c[3].y, zw(a))], 0x2c3a40, 0.25); } }
   }
+}
+/* THE FILL (Sir, 2026-12-26: "can we get some blending so the trail doesn't look suspended? like the earthy color supporting it"): where
+   the bed, cut level across, is carried out over a slope (a switchback slanting down a riser), its downhill edge stands over the hill --
+   under it a bank of the trail's own earth from the bed's edge down to the ground, MT_KIT.fillRun out for each unit it stands, solid at
+   the bed and fading out into the hill's ground (as the bridges' earthworks do); one piece per band along each stretch */
+function mtFillGround(S, g, onScreen){
+  const K = MT_KIT, hw = FH_TRAIL.hw + FH_TRAIL.sh;
+  for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue;
+    for(const sd of [1, -1]){
+      const hOf = q => { if(q.br) return 0; const x = q.x + q.nx*hw*sd, y = q.y + q.ny*hw*sd; return q.z - miradorGroundZ(x, y); };
+      const st = []; let cur = null;
+      for(const q of t.ss){ const h = hOf(q); if(h > 3){ if(!cur){ cur = []; st.push(cur); } cur.push({ q, h }); } else cur = null; }
+      for(const run of st){ if(run.length < 2) continue;
+        const pt = ({ q, h }, f) => { const o = hw + h*K.fillRun*f, x = q.x + q.nx*o*sd, y = q.y + q.ny*o*sd; return S.W(x, y, q.z + (miradorGroundZ(x, y) - q.z)*f); };
+        const ln = f => run.map(e => pt(e, f));
+        if(!onScreen(ln(0).concat(ln(1)))) continue;
+        const m = run[run.length >> 1].q, lit = (m.ny*sd) < 0, gk = mtGrassK(m.x, m.y);
+        const col = mtLerpCol(lit ? K.moundLt : K.moundDk, lit ? K.grassLt : K.grassDk, gk);
+        S.quadOn(g, ln(0).concat(ln(K.fadeFrom).reverse()), col);
+        for(let n = 0; n < K.fadeN; n++){ const f0 = K.fadeFrom + (1 - K.fadeFrom)*n/K.fadeN, f1 = K.fadeFrom + (1 - K.fadeFrom)*(n + 1)/K.fadeN;
+          S.quadOn(g, ln(f0).concat(ln(f1).reverse()), col, 1 - (n + 0.5)/K.fadeN); } } } }
 }
 /* a bridge rail's piece (mtFurn 'brail'): its posts every postStep and a top and mid rail between, at the deck's height; the rail
    first, the posts over it (the posts stand on its outer face) */
