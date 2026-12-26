@@ -63752,7 +63752,7 @@ function fuCartDraw(scene, g, kind, x, y, yaw, roll, o){
     const sideB = s => box(hold[0], hold[1], s*hold[2] - 1.5, s*hold[2] + 1.5, 25, 43, red), endA = s => box(s*44 - 1.5, s*44 + 1.5, -hold[2], hold[2], 25, 43, red);
     sideB(-nb); endA(-na);
     V.Q([[-42, -25], [42, -25], [42, 25], [-42, 25]].map(([a, b]) => V.P(a, b, 27)), 0x6a8fc4);   // (a blanket)
-    if(o.dog){ const D = o.dog, t = now + 777; scene.drawDogHull(g, x - Math.cos(yaw)*4, y - Math.sin(yaw)*4, 27, yaw + 0.16*Math.sin(t/1900), D, { t, walkPhase: 0, walkAmt: 0, sit: true, noCollar: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0 }); }
+    if(o.dog){ const D = o.dog, t = now + 777; scene.drawDogHull(g, x - Math.cos(yaw)*4, y - Math.sin(yaw)*4, 27, yaw + 0.16*Math.sin(t/1900), D, { t, walkPhase: 0, walkAmt: 0, sit: true, noCollar: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0, live: true }); }
     endA(na); sideB(nb);
     { const f = nb*28.7; V.Q([[-34, 31], [34, 31], [34, 35], [-34, 35]].map(([a, h]) => V.P(a, f, h)), 0xf4f2ec); }                // (its white stripe)
     for(const a of [na*-28, na*28]) wheel(a, nb*29, 14, 6, 14, roll/14);
@@ -207542,7 +207542,7 @@ function adQueue(scene, t, queuePerson, keyQueue, layerFor, dogQ){
       keyQueue(x, y, (g, tt) => {
         const gg = layerFor(x, y);
         ppDrawDog(scene, gg, D, tt || now, { startle: D.st === 'bolt' && D.run ? 1 : 0, tail: D.st === 'bolt' || D.st === 'out' ? 0 : DOG.tailCurl });
-        if(D.st === 'lead' && R.loan && scene.ow){ const ow = scene.ow; ppLeash(scene, gg, scene.handWorldPos(ow.px, ow.py, ow.yaw - Math.PI/2, HUMANOID_BUILD, 0), D); }
+        if(D.st === 'lead' && R.loan && scene.ow){ const ow = scene.ow; ppLeash(scene, layerFor(x, y), scene.handWorldPos(ow.px, ow.py, ow.yaw - Math.PI/2, HUMANOID_BUILD, 0), D); }
       });
     } }
   /* the family: the parent and the kid (the kid crouched to Biscuit, then her lead in hand home) */
@@ -253608,7 +253608,50 @@ class WorldScene extends Phaser.Scene {
      ramp (hullSteps: tops light, flanks mid, undersides dark), the silhouette filled first so no seam shows. The
      shepherd's saddle, the husky's mask and the bulldog's patch are the body's own faces in another tone, so they follow
      the form. drawProp's dog works the pose out and calls this; the people gallery calls it straight */
-  drawDogHull(g, ax, ay, z, thW, look, P){
+  drawDogHull(g, ax, ay, z, thW, look, P){ if(!this.dogSprite(ax, ay, z, thW, look, P)) this.drawDogLive(g, ax, ay, z, thW, look, P); }
+  /* AN ANIMAL FROM AN IMAGE (Sir, 2026-12-26: "Yes switch the dogs and wild animals to stored images"): every dog, cat and wild one drawn in the
+     street came to 5-7k commands of itself a frame. In the walkers' store (moverSprite): one image for each step of its trot at each heading as
+     it falls on screen (the bend and any turned block in it), whoever and wherever it is -- two dogs of a breed and coat share theirs. A new
+     heading is painted only once it has held a few frames, so one swinging round draws live and no image is made for a single frame.
+     After it (it opens a segment), draw into this.g. P.live: always live (one with more drawn over it in the same item: the wagon's dog) */
+  dogSprite(x, y, z, th, look, P){
+    const bc = this._bc;
+    if(P.live || P.eat > 0 || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
+       || (this._waK && this._waK < 0.999) || this._turnAll || Object.prototype.hasOwnProperty.call(this, 'W') || Object.prototype.hasOwnProperty.call(this, 'quadOn')) return false;
+    const A2 = Math.PI*2, q = this.turnAt(x, y), qx = q.x, qy = q.y;
+    let a = th, sl = "", gx = 0, gy = 0;
+    if(qx !== x || qy !== y) a += Math.atan2(PK_TURN.on.s, PK_TURN.on.c);
+    if(BEND.on){ const r = bendTurn(qx, qy, a); a += Math.atan2(r.s, r.c);
+      if(BEND.lift){ const h = 60; gx = Math.round((hillLiftAt(qx + h, qy) - hillLiftAt(qx - h, qy))/(2*h)*50); gy = Math.round((hillLiftAt(qx, qy + h) - hillLiftAt(qx, qy - h))/(2*h)*50); sl = gx || gy ? "|s" + gx + "," + gy : ""; } }
+    const near = this.K >= PERSON_DRAW.lodK1, NH = 96, hi = ((Math.round(a/A2*NH) % NH) + NH) % NH, B = look.B;
+    /* its pose in steps: how far into its stride it is (walkAmt, quarters), the trot, a chihuahua's tremble (near only: under half a pixel further out) */
+    const wa = Math.round((P.walkAmt || 0)*4)/4, N = near ? 16 : 12, wi = wa ? ((Math.round(P.walkPhase/A2*N) % N) + N) % N : 0;
+    const tr = near && B.tremble && P.tr ? 1 : 0, ti = tr ? Math.floor((P.t || 0)/30) % 6 : 0, tail = P.tailCurl == null ? DOG.tailCurl : Math.round(P.tailCurl*20)/20, st = Math.round((P.startle || 0)*4)/4;
+    const id = o => o._sid || (o._sid = ++_strideIds);
+    const base = "dog|" + id(B) + "," + id(look.coat) + "," + look.blindSide + "," + look.L + "|" + hi + sl + "|" + (P.sit ? 1 : 0) + (P.noCollar ? 1 : 0) + (P.shine ? 1 : 0) + "|" + tail + "|" + st + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    const key = base + "|" + wa + "," + wi + "|" + tr + "," + ti;
+    const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
+    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
+    /* how many frames running it has been asked for at this heading */
+    const HD = this._dogHeld || (this._dogHeld = new Map()); let h = HD.get(base);
+    if(!h){ if(HD.size > 400) HD.clear(); HD.set(base, h = { f: -9, n: 0 }); }
+    if(h.f !== bc.frame){ h.n = bc.frame - h.f <= 2 ? h.n + 1 : 1; h.f = bc.frame; }
+    let e = ts.map.get(key);
+    if(!e){
+      if(h.n < 5) return false;
+      const t0 = performance.now(), rb = this._bendRigid; let p;
+      if(BEND.on) this._bendRigid = [0, 0, 1, 0, 0, 0, gx/50, gy/50];   // (its turn is in the heading; the ground's slope as it lies)
+      try { p = this.bcPaint(0, 0, gg => this.drawDogLive(gg, 0, 0, 0, hi/NH*A2, look, { t: ti*30, walkPhase: wi/N*A2, walkAmt: wa, sit: P.sit, tr, tailCurl: tail, startle: st, noCollar: P.noCollar, shine: P.shine })); }
+      finally { this._bendRigid = rb; }
+      const dt = performance.now() - t0;
+      bc.budget -= dt; bc.painted++; bc.paintMs += dt;
+      if(!p || !p.rt) return false;
+      e = this.spriteKeep(ts, key, p);
+    }
+    this.spriteLay(ts, e, x, y, z);
+    return true;
+  }
+  drawDogLive(g, ax, ay, z, thW, look, P){
     const D = DOG, B = look.B, coat = look.coat, blindSide = look.blindSide, L = look.L;
     const { walkPhase, walkAmt, sit, t } = P, tr = B.tremble ? (P.tr || 0) : 0, tailCurlNow = P.tailCurl == null ? D.tailCurl : P.tailCurl, startle = P.startle || 0;
     const cs = Math.cos(thW), sn = Math.sin(thW);
@@ -253898,7 +253941,8 @@ class WorldScene extends Phaser.Scene {
     const owner = () => this.drawPersonHull(g, ow.x, ow.y, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe,
       o.walk ? walkAt(ow.x, ow.y) : 0, !!o.walk, o.startle, liftT, leash, L.uniform, false, L.dress ? { dress: L.dress } : null);
     /* (the walked dog goes with its walker, PERSON_DRAW: no ghost of its own -- a teal dog on a lead to nobody) */
-    const dog = () => { const nx = this._noXray; this._noXray = true; try { this.drawProp(g, "dog", x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._noXray = nx; } };
+    const seg0 = this._segG;
+    const dog = () => { const nx = this._noXray; this._noXray = true; try { this.drawProp(g, "dog", x, y, t, fdir, z, wheelPhase, colorSeed, data); } finally { this._noXray = nx; } if(this._segG !== seg0) g = this._segG; };   // (laid as an image: the owner after it goes on top of it)
     if(data._ownRef && data._ownRef.knock){ dog(); return; }                       // (the owner knocked down: drawn as they fall, updateKnocks)
     if(ow.x + ow.y < dx + dy){ owner(); dog(); } else { dog(); owner(); }
   }
