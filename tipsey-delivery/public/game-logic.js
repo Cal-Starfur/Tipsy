@@ -214475,7 +214475,9 @@ function secShiftGame(cfg, onDone){
     if(cfg.noFlood) l.flood = R(-9999, -9999, 0, 0);   // (the patrol bot, sent to the camera on the screen)
     /* (and the patrol bot's button off the feed, a row of its own under the cameras' -- Sir, 2026-12-23: "Get the send patrol bot off the camera
        screen and in with the buttons") */
-    if(l.grid){ const { bh, gp } = l.grid; l.send = R(l.map.x, l.map.y + l.map.h + gp, l.map.w, bh + 6); }
+    if(l.grid){ const { bh, gp } = l.grid; l.send = R(l.map.x, l.map.y + l.map.h + gp, l.map.w, bh + 6);
+      /* (THE FLOODLIGHT BACK, beside the bot's button -- Sir, 2026-12-26: "we need our flood light back put it next to the send bot button") */
+      if(!cfg.noFlood){ const fw = Math.round((l.map.w - gp)*0.4); l.flood = R(l.map.x, l.send.y, fw, l.send.h); l.send = R(l.map.x + fw + gp, l.send.y, l.map.w - fw - gp, l.send.h); } }
     if(l.grid){ const { cols, bh, gp } = l.grid, bw = (l.map.w - gp*(cols - 1))/cols; l.camBtn = CAMS.map((c, i) => R(l.map.x + (i % cols)*(bw + gp), l.map.y + Math.floor(i/cols)*(bh + gp), bw, bh)); }
     else l.camBtn = CAMS.map(c => { const bw2 = Math.max(54, Math.min(84, l.map.w*0.26)), bh2 = 34; return R(l.map.x + c.map[0]*l.map.w - bw2/2, l.map.y + c.map[1]*l.map.h - bh2/2, bw2, bh2); });
     L = l;
@@ -214600,7 +214602,9 @@ function secShiftGame(cfg, onDone){
       /* (NO BUILD-UP -- Sir, 2026-12-19: "just putting a jump scare without the build up": the grin isn't drawn up at the glass any more; on a
          photographed feed he's one of the town's people, walked in to the foot of the camera's post and stood looking up at it; the scare
          itself, when it comes, is the only close-up) */
-      if(pk && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, edgeOf(cam, f, [0.5 + i*0.12, 0.93]), [0.5 + i*0.12, 0.93]), T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, PIRATE_V, u, f);
+      /* (an animal: to a spot in the camera's view as it is turned when it comes, low in the picture, not the post's foot under the wall) */
+      const pn0 = G.pan[cam] || { x: 0, y: 0 }, ft = pk ? [0.5 + i*0.12, 0.93] : (q._ft && q._ft.at === q.at ? q._ft.p : (q._ft = { at: q.at, p: [pn0.x + 0.42 + i*0.16, pn0.y + 0.72] }).p);
+      if((pk || cfg.beastScare) && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, pk ? edgeOf(cam, f, ft) : [pn0.x + (ft[0] - pn0.x < 0.5 ? -0.04 : 1.04), ft[1] + 0.06], ft),   /* (an animal in from just past the view's nearer side) */ T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, pk ? PIRATE_V : PIRATE_V*0.8, u, f);   // (an animal too, in the town's own drawing: cfg.beastScare)
         return w.done ? { q, sp: [T[0], T[1], 0.36], s, hd: 1, mv: false } : { q, sp: [w.sp[0], w.sp[1], 0.36], s, hd: w.hd, ph: w.ph, mv: true }; }
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
@@ -214848,7 +214852,7 @@ function secShiftGame(cfg, onDone){
         if(G.dead[c.lens]){ castReset(c); continue; }
         /* TOO LATE (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"): past its patience the camera is
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
-        if(c.late){ if(G.t - c.late > 10){ smash(c); return; } continue; }
+        if(c.late){ if(G.t - c.late > 10){ if(scareOnly(c)){ castReset(c, rnd(c.step[0], c.step[1]) + 8); continue; } smash(c); return; } continue; }   // (an animal never looked at: off on its own)
         if(G.t - c.at > patience(c)){ if(c.spray){ smash(c); return; }   // (THE SPRAYER: no scare -- the glass is painted over, the camera out)
           c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); if(c.spray) secNoise(0.9, 0.07, 2500, 9000); else (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }   // (the sprayer: the can's long hiss)
@@ -214953,6 +214957,12 @@ function secShiftGame(cfg, onDone){
     if(G.st !== 'jolt' && SEC_JOLT_FACE[c.kind]){ jolt(c); if(G.jolt){ G.jolt.end = () => wreck(c); return; } }
     wreck(c);
   }
+  /* (AN ANIMAL ONLY SCARES -- Sir, 2026-12-26: "They don't break the camera they just jump scare the player if they don't run them off": left at
+     the lens past its patience it comes up at the glass (the jolt) and is gone, the camera still working; cfg.beastScare) */
+  function scareOnly(c){ return !!(cfg.beastScare && c && c.kind !== 'prank' && !c.spray); }
+  function spooked(c){
+    G.jolt = null; G.st = 'play'; G.up = true; G.upK = 1; G.camT = 0; G.shake = 0.5; castReset(c, rnd(c.step[0], c.step[1]) + 8); secHum(true);
+  }
   function wreck(c){
     const way = c.route.filter(v => typeof v === 'number'), live = CAMS.map((_, i) => i).filter(i => !G.dead[i]);
     let k = c.lens != null && !G.dead[c.lens] ? c.lens : way.slice().reverse().find(i => !G.dead[i]); if(k == null) k = live[Math.floor(Math.random()*live.length)];
@@ -215009,7 +215019,7 @@ function secShiftGame(cfg, onDone){
   /* ---- a frame ---- */
   function tick(dt){
     G.shake = Math.max(0, G.shake - dt*1.5);
-    if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.jolt.end) G.jolt.end(); else if(G.dark > 0) caught(); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
+    if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.jolt.end) G.jolt.end(); else if(G.dark > 0) caught(); else if(scareOnly(G.jolt.c)) spooked(G.jolt.c); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
@@ -215646,7 +215656,7 @@ const NW_SHIFT = {
     { name: 'PORCH  VISTA DR',  world: { x: 5303, y: -5732, K: 0.62 }, scene: 'porch', map: [0.52, 0.48], porch: [0.545, 0.455], spots: [[0.88, 0.74, 0.3], [0.36, 0.96, 0.4]], opt: { door: 0.62, garage: 'l' } }
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
-  noFlood: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
+  beastScare: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -215667,12 +215677,15 @@ const NW_SHIFT = {
        gang's own job now -- they spray-paint the lenses) */
     /* (ONLY THE GANG AT THE CAMERAS -- Sir, 2026-12-19: "lets not have the critters go at the cameras they are basically just distractions i
        only want porch pirates to be able to disable cameras": every critter a decoy now, wandering through and off) */
-    { id: 'raccoon', kind: 'raccoon', decoy: true, from: 1, step: [11, 15], keen: [0.3, 0.03], dwell: 0, flee: true,
-      routes: [[4, 'o'], [6, 'o'], [3, 7, 'o']] },
-    { id: 'possum', kind: 'possum', decoy: true, from: 2, step: [9, 13], keen: [0.4, 0.03], dwell: 0, flee: true,
-      routes: [[2, 'o'], [5, 'o'], [1, 'o']] },
-    { id: 'coyote', kind: 'coyote', decoy: true, from: 4, step: [8, 11], keen: [0.3, 0.03], dwell: 0, flee: true,
-      routes: [[2, 'o'], [5, 6, 'o'], [3, 'o']] },
+    /* (UP TO THE CAMERA, A SCARE -- Sir, 2026-12-26: "we need animals to jump scare if we don't scare them off. They don't break the camera":
+       the raccoon, the possum and the coyote now and then come up to the foot of a camera; the floodlight or the bot sends them off, and left
+       there they come up at the glass, the camera unharmed -- cfg.beastScare) */
+    { id: 'raccoon', kind: 'raccoon', decoy: true, from: 1, step: [11, 15], keen: [0.3, 0.03], dwell: 10, flee: true,
+      routes: [[4, 'x'], [6, 'o'], [3, 7, 'x']] },
+    { id: 'possum', kind: 'possum', decoy: true, from: 2, step: [9, 13], keen: [0.4, 0.03], dwell: 11, flee: true,
+      routes: [[2, 'o'], [5, 'x'], [1, 'o']] },
+    { id: 'coyote', kind: 'coyote', decoy: true, from: 4, step: [8, 11], keen: [0.3, 0.03], dwell: 9, flee: true,
+      routes: [[2, 'x'], [5, 6, 'o'], [3, 'x']] },
     { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
       steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [1, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
     { id: 'gull', kind: 'prank', mask: 'gull', spray: true, from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
@@ -216475,7 +216488,8 @@ function nwBeastsQueue(scene, queuePerson, layerFor){
     const d = w.x - w.y + (b.u - sh.width/2)/w.K, sm = w.x + w.y + 2*(b.v - sh.height/2)/w.K, x0 = (sm + d)/2, y0 = (sm - d)/2, z = w.z != null ? w.z : 0;
     const th = b.hd*Math.PI/4, dist = b.ph/(typeof GAIT_PER_UNIT !== 'undefined' ? GAIT_PER_UNIT : 1);
     const [x, y] = nwBeastClear(scene, b, x0, y0, Bs.list, others);
-    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012*(b.run ? 2 : 1)/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
+    const zg = Math.max(spZ(x, y), fxGZ(x, y) || 0);   // (on the ground where it stands, the hills' and the post's lawn's -- at z 0 it was under them)
+    queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, zg, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012*(b.run ? 2 : 1)/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
 }
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
