@@ -245877,8 +245877,11 @@ class WorldScene extends Phaser.Scene {
       if(dress || RB || pose.astride) return;   // (a robot's shell has no shirt to fall)
       /* (up to under a vest's hem, where one is worn: the vest is nearer, drawn before; draped: its bottom edge lying on the thighs' tops, a unit over hipH, and flared out from the body to there -- cloth falling onto the
          lap, nearer than the thighs' roots it covers; a band stood straight down the body's own face was behind them, and painted over them) */
-      const hv = build.heavy, zm = hipH + build.torsoH*0.42, zb = hipH - 1.5, z0 = hipH + 0.5, z1 = uniform && uniform.vest ? hipH + 5 : hipH + 9, b0 = hv ? 0.93 : 0.9, bt = hv ? 1.1 : 0.86, kz = z => b0 + (bt - b0)*(z - zb)/(zm + 1 - zb);
+      const hv = build.heavy, zm = hipH + build.torsoH*0.42, zb = hipH - 1.5, z0 = hipH + 0.5, vest = uniform && uniform.vest, deep = hipH + 0.5 + 8.5*Math.max(1, build.torsoD/19), z1 = vest ? hipH + (hv ? build.torsoH*0.16 + 0.3 : 5) : Math.min(zm + 1, deep), b0 = hv ? 0.93 : 0.9, bt = hv ? 1.1 : 0.86, kz = z => b0 + (bt - b0)*(z - zb)/(zm + 1 - zb);
       prism(0, 0, build.torsoW/2*1.02, build.torsoD/2*1.02, z0, z1, pShirt, { bot: kz(z0), top: kz(z1), botB: 1.22, noTop: true, ring: true, n: 12 });   // (its front arc only, over the thighs)
+      /* (as tall as the body is deep -- deep: the thighs' roots run back to its middle, and on a heavy build, half as deep again, they stood up over
+         a band of the slim one's height, dark slivers in the shirt: Sir, 2026-12-26, "fix the shirt". Under a vest the rest of it is the vest's) */
+      if(vest && hv){ const za = hipH + build.torsoH*0.16, zt = Math.min(zm, deep); prism(0, 0, build.torsoW/2*1.03, build.torsoD/2*1.13, za, zt, uniform.vest, { bot: kz(za), top: kz(zt), noTop: true, ring: true, n: 12 }); }
     };
     const seatLeg = side => {
       const legW = build.legW*0.55, legD = build.legW*0.6; let aC = side*build.hipW*0.3;
@@ -245911,7 +245914,10 @@ class WorldScene extends Phaser.Scene {
         if(pose.pedal) shoeOf(aC, A, legW, legD, 2);   // (its knee end capped: open, its filled silhouette showed there as a flat lid -- people_depth.js)
         }
       }
-      if(pose.part !== 'shins') limb(aC, ext(Kp, [0, hC], 2.5), [0, hC], legW, legD, thC.c, thC.dk, 1.18, hC < hipH ? 3 : 2);   // (the knee end capped, as the shin's -- and the hip end, let down under the body: from the side or behind it shows under the hips, open)
+      /* (a heavy build facing the eye: the thigh starts out toward the belly's front, not at the body's middle -- laid after the body, its root
+         lay over the belly's side and stood up in slivers over the hem: Sir, 2026-12-26) */
+      const hf = build.heavy && faceB > 0 && !pose.astride && !RB ? 0.92*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf];
+      if(pose.part !== 'shins') limb(aC, ext(Kp, [0, hC], 2.5), H0, legW, legD, thC.c, thC.dk, 1.18, hC < hipH ? 3 : 2);   // (the knee end capped, as the shin's -- and the hip end, let down under the body: from the side or behind it shows under the hips, open)
     };
     /* A DRESS (pose.dress), standing: a skirt flared from the waist, to the
        floor or the knee, its two faces to the eye as the torso's are */
