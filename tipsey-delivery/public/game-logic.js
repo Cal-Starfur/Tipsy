@@ -24911,10 +24911,10 @@ function cakeRunTick(scene, ow){
       meetTick(scene, ow, D);
       if(!D.card && now - D.t0 > D.walkMs){
         D.card = true;
-        if(D.why === 'cake') hospSayCard({ who: "Walter · Seabreeze Ballroom", btn: "Round the back!", ok: cakeDoorDone, at: cakeDoormanAt,
-          say: "Whoa, easy there! Is that the new top tier for the Holloway cake? It can't come through the front, the guests are arriving. Deliveries go down the sidewalk lift: it's in the pavement round the east side of the building. The kitchen's downstairs, and the wedding planner is waiting for it there." });
+        if(D.why === 'cake') hospSayCard({ who: "Walter · Seabreeze Ballroom", btn: "Round the side!", ok: cakeDoorDone, at: cakeDoormanAt,
+          say: "The new top tier! The guests are coming in this way. Deliveries go down the lift, round the side." });
         else hospSayCard({ who: "Walter · Seabreeze Ballroom", btn: "OK", ok: cakeDoorDone, at: cakeDoormanAt,
-          say: "Good evening. I'm afraid it's a private event tonight, guests with a Gala Pass only." });
+          say: "Good evening. Gala Pass only tonight, I'm afraid." });
       }
       return;
     }
@@ -24940,7 +24940,7 @@ function cakeRunTick(scene, ow){
       if(!P.card && now - P.t0 > P.walkMs){
         P.card = true;
         hospSayCard({ who: "Margot · Wedding Planner", btn: "Thank you!", ok: cakeDone, at: cakePlannerAt,
-          say: "The top tier! Oh, thank goodness. Our caterer tripped on the steps and the first one went everywhere, bride and groom included. And not a rose out of place on this one. On top it goes. You've saved the reception, Tipsey. Here, take this Gala Pass: Walter will let you in the front door any night you like. Come and see the dancing!" });
+          say: "The top tier! And not a rose out of place. Here, a Gala Pass. Come and see the dancing!" });
       }
       return;
     }
@@ -25181,16 +25181,16 @@ function annivTick(scene, ow){
   if(!owTripMode(scene.mode)) return;
   /* (the florist's and the bakery's are inside: SHOP_STEP) */
   if(R.stage === 'deliver')
-    annivBay(scene, ow, now, annivHome(scene), "Rosa", "Roses? And lemon cake... Oh, he remembered. Ten years. He's stuck at that door again, isn't he? Of course he is. Silly man. Wait right there, Tipsey. Give him this for me, and tell him I'll save him the biggest slice.", "I'll bring it to him!", annivRosaDone, 'rosa', 'note', 'rosa');
+    annivBay(scene, ow, now, annivHome(scene), "Rosa", "Roses? And lemon cake... Oh, he remembered. Wait right there. Give him this for me.", "I'll bring it to him!", annivRosaDone, 'rosa', 'note', 'rosa');
 }
 /* the guard's turn (mallGuardTick): Gus asks the favour, or reads the note */
 function annivGuardSays(){
   if(ANNIV.stage === 'note') return { who: "Gus · Mall Security", btn: "Happy anniversary!", ok: annivDone,
-    say: "Is that from Rosa? Let me see... \"Ten years, and you still remember the lavender. Come home safe. I love you. R.\" ...Sorry. Something in my eye. You did that for me, little fella. You're a friend of mine now, and my friends don't need a pass. Front doors are yours, any time you like. Just roll on in." };
+    say: "\"Ten years. Come home safe. I love you. R.\" ...Something in my eye. You're a friend of mine now, little fella. Front doors are yours." };
   if(!annivCanAsk()) return { who: "Gus · Mall Security", btn: "OK", ok: mallGuardDone,
-    say: "Whoa, hold it right there, little fella. Delivery bots aren't allowed in through the front, I'm afraid. Rules are rules. If you've got business inside, the skybridge from the parking garage is the way for you." };
-  return { who: "Gus · Mall Security", btn: "I'll do it!", ok: annivAccept, no: { btn: "Not now", ok: annivDecline },
-    say: "Hey! Where do you think you're going, little fella? Delivery bots aren't allowed in the mall. Say... maybe you could help me out. Tonight's ten years for me and my Rosa, and I'm stuck on this door till close. I ordered roses at Seabreeze Florist and a little cake at Sandpiper Bakery. Could you get them to her on Hollyhock Lane? Do that, and I'll owe you big time." };
+    say: "Sorry, little fella, no robots through the front. The skybridge from the garage is your way in." };
+  return { who: "Gus · Mall Security", btn: "I can bring them to her!", ok: annivAccept, no: { btn: "Not now", ok: annivDecline },
+    say: "Sorry, little fella, no robots in the mall. Ten years tonight for me and my Rosa, and I'm stuck on this door. Her roses and cake are still at the shops." };
 }
 /* ==================== LUNA'S UNIFORM (Sir, 2026-10-15: the goth mission --
    "she left her uniform at home we have to go get it from her mom at her
@@ -25503,11 +25503,11 @@ function gothTick(scene, ow){
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
         if(R.stage === 'taunt') hospSayCard({ who: "Luna", btn: "Nice to meet you!", ok: gothTauntDone, at: gothLunaAt,
-          say: "Ugh. Look, a delivery robot. Great, now even the mall's run by AI. Bet it's recording us right now. Go take somebody else's job, toaster." });
+          say: "Ugh, a delivery robot. Go take somebody else's job, toaster." });
         else if(R.stage === 'ask') hospSayCard({ who: "Luna", btn: "I'll get it.", ok: gothAccept, at: gothLunaAt,
-          say: "Hey. Robot. Wait up. ...Okay, sorry about back there. They can't know I'm talking to you. I need a favour. I left my work uniform at home and my shift starts soon. My mom has it, at our place, " + ((gothHome(scene) || {}).addr || "on the edge of the Flats") + ". Bring it to High Tide, the arcade upstairs. My friends would never be caught dead in there. And don't let anyone see it." });
+          say: "Hey. Robot. Sorry about back there. My work uniform's still at my mom's, " + ((gothHome(scene) || {}).addr || "on the edge of the Flats") + ", and my shift's about to start. They can't know." });
         else if(R.stage === 'meet') hospSayCard({ who: "Luna", btn: "Deal, friend.", ok: gothFinish, at: gothLunaAt,
-          say: "You got it! Did anyone follow you? Good. Nobody we know comes in here. Give it here. ...Yes, it's pink. Yes, it's Gelateria Onda. Not one word to anybody. Here, a hundred bucks, and you're officially one of us now, so dress like it. And hey... I owe you one. Seriously. Come see me at Onda any time. We're friends now, okay? Don't make it weird." });
+          say: "You got it! Yes, it's pink. Not one word to anybody. We're friends now, okay? Don't make it weird." });
       }
     }
     if(R.stage !== 'ask' || (M && M.leave == null)) return;
@@ -25519,7 +25519,7 @@ function gothTick(scene, ow){
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
         hospSayCard({ who: "Luna's mom", btn: "I'll take it to her.", ok: gothMomDone, at: gothMomAt,
-          say: "Oh! You must be Luna's robot friend, she called ahead! Here's her uniform, all washed and ironed. Pink, can you believe it? She looks adorable in it. Don't tell her I said that. And tell her I love her!" });
+          say: "You must be Luna's robot friend! Here's her uniform, all ironed. Tell her I love her!" });
       }
       return;
     }
@@ -26462,10 +26462,10 @@ function tixTick(scene, ow){
     meetTick(scene, ow, M);
     if(!M.card && now - M.t0 > M.walkMs){
       M.card = true;
-      if(R.stage === 'stop') hospSayCard({ who: "Marisol", btn: "Deal!", ok: tixAccept, at: tixHerAt,
-        say: "Hi sweetie! Oh no, wait, hold on. You're one of those delivery robots, aren't you? I'm so sorry, I'm not allowed to let robots on the floor. Manager's rules, not mine. Buuut... I'm starving and I can't leave the desk. If you grab my " + missionMeal() + " from Forno Marino down in the food court, I'll sneak you in and put some credit on a game card for you. Deal?" });
+      if(R.stage === 'stop') hospSayCard({ who: "Marisol", btn: "I'll get it for you!", ok: tixAccept, at: tixHerAt,
+        say: "Sorry, sweetie, no robots on the floor. Manager's rules. And I'm starving: my pizza's down at Forno Marino, and I can't leave the desk." });
       else hospSayCard({ who: "Marisol", btn: "Thanks, Marisol!", ok: tixFinish, at: tixHerAt,
-        say: "Is that my pizza? You're an angel! Okay, come on in. Here's a High Tide game card, thirty credits on it, one a game. Have fun, and if my manager asks, you're a very short customer." });
+        say: "My pizza! You're an angel. Come on in. Here's a game card, have fun!" });
     }
     return;
   }
@@ -206484,8 +206484,8 @@ function cplTick(scene, ow){
       return;
     }
     case 'ask':
-      if(R.M && R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Hollis Vance, sign contractor", btn: "Accept the job", ok: cplAccept, no: { btn: "Not now", ok: cplDecline }, at: cplBossAt,
-        say: "Tipsey! We're in a bind. The Santa Ana blew three letters off the hill last night: COSTA's S and both A's in PALMA. New ones are on the trucks, my crew's up top with the bolts, and the air-lift outfit that was meant to fly them up has stood us up. Not answering the phone. The birthday lights go on at dusk. Can your Fleet's heavy-lift drone get them up there, fast?" }));
+      if(R.M && R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Hollis Vance, sign contractor", btn: "Our big drone can lift them!", ok: cplAccept, no: { btn: "Not now", ok: cplDecline }, at: cplBossAt,
+        say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
     case 'hangar':
       if(ow.fly && ow.fly.ph === 'air'){ R.stage = 'site'; R.flyT0 = now;
@@ -206508,7 +206508,7 @@ function cplTick(scene, ow){
       if(R.rig && R.rig.leave == null) meet(R.rig, () => {
         const T = R.trucks[R.cur], left = R.trucks.length - R.cur;
         hospSayCard({ who: "Wren Ochoa, rigger", btn: "Hooked!", ok: cplHooked, at: cplRiggerAt,
-          say: left === 3 ? "Right over it, perfect! Four shackles, one each corner... that " + T.ch + " is on your sling. She'll swing in this wind: keep moving and she settles. The crew's waiting up top!"
+          say: left === 3 ? "Right over it! The " + T.ch + " is on your sling. Easy, she swings in this wind."
              : left === 2 ? "Next truck, next letter! The " + T.ch + " is on. Off you go." : "Last one! The " + T.ch + ". Bring it home." });
       });
       return;
@@ -218934,7 +218934,7 @@ function ssnTick(scene, ow){
       if(M && M.M) meetTick(scene, ow, M.M);
       if(p && p.there && M && !M.card){ M.card = true;
         hospSayCard({ who: "Mele, Sunset Shore Surf School", btn: "Six boards, coming up!", ok: ssnAccept, no: { btn: "Not now", ok: ssnDecline }, at: surfMeleAt,
-          say: "Tipsey! Aloha. I'm Mele, I run the surf school down on the sand. Six kids signed up for tonight's sunset session, and they've been popping up on boards drawn in the sand all week. But their foam boards are still on the rack at Palmline Surf Co.'s beach stand, up the sand, and the sun won't wait. Could you bring them down in your cargo bot? Three fit a trip." }); }
+          say: "Aloha, Tipsey! Six kids are waiting to paddle out, and their boards are still up at Palmline's stand." }); }
       return;
     }
     case 'shack':
@@ -218958,7 +218958,7 @@ function ssnTick(scene, ow){
     case 'kai':
       ow.vel = 0;
       surfMeetBot(S.kai, now, () => hospSayCard({ who: "Kai, Palmline Surf Co.", btn: S.trip ? "Thanks, Kai!" : "Load them in!", ok: ssnKaiLoad, at: surfKaiAt,
-        say: S.trip ? "The last three. Tell Mele the wax is on the house, and that I'll be down for the first wave." : "Mele's six? They're ready. Three fit your hold a trip: soft-tops, so they bounce, but don't go ramming anything on the way down. Pop the lid!" }));
+        say: S.trip ? "The last three. Tell Mele the wax is on the house." : "Mele's six? Three fit a trip. Pop the lid!" }));
       return;
     case 'load': case 'unload': ow.vel = 0; return;
     case 'carry':
@@ -218971,7 +218971,7 @@ function ssnTick(scene, ow){
     case 'mele':
       ow.vel = 0;
       surfMeetBot(S.mele && S.mele.P, now, () => hospSayCard({ who: "Mele, Sunset Shore Surf School", btn: S.trip ? "On my way!" : "Back for the rest!", ok: ssnMeleUnload, at: surfMeleAt,
-        say: S.trip ? "That's all six! Thank you, Tipsey. Boards by your drawings, kids, nose to the sea. Come down to the water's edge with us: you'll want to see this." : "Three down! Lay them by the drawings, kids, nose to the sea. Three more and we're in the water." }));
+        say: S.trip ? "That's all six! Thank you, Tipsey. Come down to the water with us." : "Three down! Three more and we're in the water." }));
       return;
     case 'sorryBack':
       if(armed(SURF_BAYS.unload)){
@@ -218983,7 +218983,7 @@ function ssnTick(scene, ow){
     case 'sorry':
       ow.vel = 0;
       surfMeetBot(S.mele && S.mele.P, now, () => hospSayCard({ who: "Mele, Sunset Shore Surf School", btn: "Next time!", ok: ssnSorry, at: surfMeleAt,
-        say: "Oh, Tipsey, a board's come off in the sand. Soft-tops ding, and I can't send a kid out on a dinged board. Never mind: nobody's hurt. Leave the bot with me, and come back at dusk. We'll try again." }));
+        say: "Oh, Tipsey, a board's come off in the sand. Never mind, nobody's hurt. Come back at dusk." }));
       return;
     case 'toWater':
       if(armed(SURF_BAYS.water)){
@@ -219012,7 +219012,7 @@ function ssnTick(scene, ow){
       if(M && M.M) meetTick(scene, ow, M.M);
       if(p && p.there && M && !M.card){ M.card = true;
         hospSayCard({ who: "Mele, Sunset Shore Surf School", btn: "Mahalo, Mele!", ok: ssnFinish, at: surfMeleAt,
-          say: "Look at them out there, sitting on their boards in the gold. Every one of them popped up on the sand, and every one of them is out past the break tonight. Here: the school's board shorts, and the class's whip-round. You're an honorary instructor now." }); }
+          say: "Look at them out there! Here, the school's board shorts. You're an instructor now." }); }
       return;
     }
   }
