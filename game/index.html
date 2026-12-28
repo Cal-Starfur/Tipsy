@@ -217409,7 +217409,7 @@ function secShiftGame(cfg, onDone){
       : !lens && isoOn(G.cam, f, q) ? act(sp, s, () => isoDraw(x, q, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { lit: G.flash > 0, hd, ph, mv, close }, unitOf(G.cam, f)), true)
       : act(lens ? [sp[0], 9] : sp, s, () => SEC_CAST_DRAW[q.kind](x, f.x + f.w*sp[0], f.y + f.h*sp[1], s, { nv: true, lit: G.flash > 0, mask: q.mask, t: G.t, close: lens || close, iso: iso && !lens, hd, ph, mv }), false));
     /* (something moving out past the window, where he hasn't turned the camera: a faint blip at the feed's edge on its side) */
-    if(lensMap){ const pn = G.pan[G.cam];
+    if(lensMap && (cfg.panX || cfg.panY)){ const pn = G.pan[G.cam];   // (none on a fixed camera: nothing to turn to -- Sir, 2026-12-28)
       for(const { q, sp, mv, lens } of castHere()){ if(lens) continue; const xo = sp[0] - pn.x, yo = sp[1] - pn.y; if(xo > 0 && xo < 1 && yo > 0 && yo < 1) continue;
         if(!mv && Math.floor(G.t*2 + (q.id || '').length) % 3) continue;   // (stood still: only now and then)
         const ax = Math.max(0.04, Math.min(0.96, xo)), ay = Math.max(0.1, Math.min(0.9, yo)), bx = f.x + f.w*ax, by = f.y + f.h*ay, a = Math.atan2(yo - ay, xo - ax), r = f.h*0.022;
@@ -242568,7 +242568,9 @@ class WorldScene extends Phaser.Scene {
       if(p.kind === "lamp"){
         const ld = { lampSeed: p.seed, armSign: -1, mal: false };   // (its arm in over the pavement, as the city's kerb row's)
         vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hill|rl|" + x + "," + y, x, y, gg => this.drawProp(gg, "lamp", x, y, 0, p.f, z, null, null, ld)) });
-        if(nl > 0.02) vq.push({ depth: x + y + 2, fn: () => this.glowInWorld((gg, fill) => this.hillLift(z, () => this.landmarkLampGlow(gg, fill, x, y, 300, 260, LANDMARK_LAMP_COL, nl))) });
+        /* (its light the street lamp's own -- the pool under its head, the bloom under the lens -- never a glow round the pole's top: Sir,
+           2026-12-28, "This street lamps light is in the wrong place") */
+        if(nl > 0.02) vq.push({ depth: x + y + 2, fn: (g) => { this._lampGlowOnly = true; try { this.drawProp(g, "lamp", x, y, this.time.now, p.f, z, null, null, ld); } finally { this._lampGlowOnly = false; } } });
       } else vq.push({ depth: x + y, fn: (g) => this.bcDraw(g, "hill|rp|" + x + "," + y, x, y, gg => this.drawProp(gg, p.kind, x, y, 0, p.f, z)) });
     }
   }
