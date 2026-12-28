@@ -186,8 +186,9 @@
 "deps": [
 "gap-ground"
 ],
-"status": "pending",
-"orig_group": "Leftover gaps by the airfield and Crate Yard"
+"status": "built",
+"orig_group": "Leftover gaps by the airfield and Crate Yard",
+"note": "A glass-fronted tunnel (rinse, foam, brushes, roller, dryers), pay post and barrier, six vacuum bays; six cars going round; Tipsey can drive through it too."
 },
 {
 "id": "edge-ground",

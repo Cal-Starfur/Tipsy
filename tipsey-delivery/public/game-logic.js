@@ -7670,6 +7670,8 @@ function owBuildWorld(route){
     { const gc = gcSolidAt(x, y, R); if(gc) return gc; }
     /* THE GO-KART TRACK: its fence, tyre walls, pit wall, kiosk, tower and karts (kgSolidAt) */
     { const kg = kgSolidAt(x, y, R); if(kg) return kg; }
+    /* THE CAR WASH: its tunnel's walls, posts, barrier and cars (the tunnel open through: cwSolidAt) */
+    { const cw = cwSolidAt(x, y, R); if(cw) return cw; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -243598,7 +243600,6 @@ class WorldScene extends Phaser.Scene {
   planBlockGround(g, b){
     const grid = this.route && this.route.grid, tris = plTriangles(b), clip0 = this.drawClip;
     { const IS = indAt(b.cx, b.cy); if(IS){ const Y = indYardOf(IS, b); indYardPaint(this, g, Y || b, Y ? plTriangles(Y) : tris); kwbGroundPaint(this, g, b); return; } }   // (an industrial complex's block: a concrete yard -- IND_SITES)
-    if(b.gap && b.gap.ground === "yard"){ indYardPaint(this, g, b, tris); return; }   // (the car wash's site: concrete -- PLAN_GAPS)
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
@@ -243618,7 +243619,7 @@ class WorldScene extends Phaser.Scene {
         this.fillBlockInterior(g, { x0: Math.min(T[0][0], T[1][0], T[2][0]), x1: Math.max(T[0][0], T[1][0], T[2][0]),
                                     y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD, wclip: lawn ? T : null }, tone, 0); }
     } finally { this.drawClip = clip0; }
-    if(b.gap && b.gap.name === "karts") kgGroundPaint(this, g);   // (the go-kart track, on its turf)
+    if(b.gap && b.gap.name === "karts") kgGroundPaint(this, g); else if(b.gap && b.gap.name === "carwash") cwGroundPaint(this, g);   // (the go-kart track and the car wash, on their turf)
     if(b.type !== "park") return;
     /* its walks: from the middle of each side long enough to be entered, in to the plaza round its centre (if the centre is in it) */
     if(!plBlockAt(grid.plan, b.cx, b.cy)) return;
@@ -283724,8 +283725,8 @@ function plBlocks(P){
 /* grounds the plan lays on its own blocks where a lattice landmark stood (streets.md "Lost to the plan"): the block under `at` */
 const PLAN_GROUNDS = { "Gantry Cemetery": { at: [42492, 46238], icon: "\u{1FAA6}", pin: "#6a6a64", kind: "cemetery" } };
 /* THE GAPS (Sir, 2026-12-26): the two blocks the kept airfield and Crate Yard left between themselves and the plan, each a site of its own: the
-   go-kart track east of the airfield, the car wash between Crate Yard and Fleet Heavy. `at`: a point in it; `ground`: how it is laid */
-const PLAN_GAPS = [{ name: "karts", at: [31841, 13173], ground: "turf" }, { name: "carwash", at: [28592, 29940], ground: "yard" }];
+   go-kart track east of the airfield, the car wash between Crate Yard and Fleet Heavy. `at`: a point in it. Turf, what is built on it laid over (kgGroundPaint, cwGroundPaint) */
+const PLAN_GAPS = [{ name: "karts", at: [31841, 13173] }, { name: "carwash", at: [28592, 29940] }];
 function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).list.find(b => b.gap && b.gap.name === name) || null : null; }
 /* ==================== THE GO-KART TRACK (queue gap-karts; Sir, 2026-12-26: "a go-kart track" in the top gap) ====================
    East of the airfield, on the gap's own block (PLAN_GAPS 'karts'), square to the lattice street it fronts (28512): in at the gate to the
@@ -283909,6 +283910,159 @@ function kgSolidAt(x, y, R){
   return null;
 }
 /* (end: the go-kart track) */
+/* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
+   Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east
+   drive, round the queue lane to the pay post and its barrier, west through the tunnel (rinse, foam, side brushes, the roller, rinse,
+   dryers), out past the west drive and back along the vacuum bays. The tunnel's street wall is glass (D17): the far wall and what goes on
+   in it are really there behind it. The ground is laid by the block's ground pass (cwGroundPaint); the building, posts and parked cars are
+   cached (bcDraw); live: the cars going round (one at a time at the barrier, `CW.gap` apart, stopping for Tipsey), and each machine while a
+   car is under it (else its image). */
+const CW = { x0: 28200, x1: 29300, y0: 29370, y1: 29630, cy: 29500, H: 250, gap: 310, pay: 29985, arm: 29800, vac: { x0: 29050, w: 250, n: 6, y0: 30330, y1: 30600 },
+  loop: [30900, 27620, 29500, 30180, 230], site: [27350, 29200, 31150, 30470], drives: [27620, 30900],
+  gear: [{ k: 'rinse', x: 29190 }, { k: 'foam', x: 29030 }, { k: 'side', x: 28860 }, { k: 'top', x: 28680 }, { k: 'rinse', x: 28500 }, { k: 'dry', x: 28320 }],
+  wall: 0xf2f0ea, trim: 0x2f7fc4, trimD: 0x235f94, tile: 0xb9dbe8, tileD: 0x8fbfd4, steel: 0x9aa3aa, asph: 0x5a5d63, paint: 0xf2efe6, yel: 0xf2c230, brush: [0x2f7fc4, 0xf4f1e8] };
+let _cwPlan;
+function cwPlan(){
+  if(_cwPlan !== undefined) return _cwPlan;
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
+  const b = planGap(g, 'carwash'); if(!b) return (_cwPlan = null);
+  /* the way round: west along the tunnel, south, east by the vacuums, north again, its corners rounded */
+  const [xe, xw, yn, ys, r] = CW.loop, pts = [], arc = (cx, cy, a0) => { for(let k = 1; k <= 10; k++){ const a = a0 - k/10*Math.PI/2; pts.push([cx + Math.cos(a)*r, cy + Math.sin(a)*r]); } };
+  const run = (p, q) => { const n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1])/60)); for(let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0])*(k + 1)/n, p[1] + (q[1] - p[1])*(k + 1)/n]); };
+  pts.push([xe - r, yn]); run([xe - r, yn], [xw + r, yn]); arc(xw + r, yn + r, -Math.PI/2); run([xw, yn + r], [xw, ys - r]); arc(xw + r, ys - r, Math.PI); run([xw + r, ys], [xe - r, ys]); arc(xe - r, ys - r, Math.PI/2); run([xe, ys - r], [xe, yn + r]); arc(xe - r, yn + r, 0); pts.pop();
+  let L = 0; const ss = pts.map((p, i) => { const q = pts[(i + 1) % pts.length], o = { x: p[0], y: p[1], s: L, th: Math.atan2(q[1] - p[1], q[0] - p[0]) }; L += Math.hypot(q[0] - p[0], q[1] - p[1]); return o; });
+  const K = ['car', 'suv', 'taxi', 'hatch', 'minivan', 'sportscar'], cars = K.map((kind, i) => ({ i, kind, seed: 0x3a1 + i*977, s: L*(0.02 + i/6.4), v: 0, paid: false, hold: 0, wheel: 0 }));
+  const V = CW.vac, parked = [[0, 'wagon'], [2, 'coupe'], [3, 'suvsmall'], [5, 'truck']].map(([n, kind]) => ({ n, kind, x: V.x0 + V.w*(n + 0.5), y: V.y0 + 130, seed: 0x71 + n*313 }));
+  const trees = [[27900, 29030, 1.05], [28450, 29060, 0.95], [29100, 29020, 1.1], [29750, 29060, 1], [30350, 29050, 0.95], [27180, 29500, 1.1], [27150, 30100, 1], [31330, 29500, 1], [31300, 30250, 1.1], [26300, 29500, 1.1], [25300, 29900, 1], [24500, 29400, 1.05], [23600, 29800, 1.1], [23300, 31000, 1], [23900, 31500, 0.95], [29300, 31200, 1.1], [30100, 31500, 1], [30900, 31000, 1.05], [31700, 30700, 0.95], [32600, 29800, 1]]
+    .filter(t => indIn(b.poly, t[0], t[1])).map(([x, y, h], i) => ({ x, y, h, col: i % 2 ? 0x4f8f3f : 0x5c9a48, seed: 0x9a1 + i*1231 }));
+  const xs = b.poly.map(p => p[0]), ys2 = b.poly.map(p => p[1]);
+  return (_cwPlan = { b, ss, L, cars, parked, trees, arm: 0, bb: [Math.min(...xs), Math.min(...ys2), Math.max(...xs), Math.max(...ys2)] });
+}
+function cwAt(P, s){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.ss.length - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
+  const a = P.ss[lo], c = P.ss[(lo + 1) % P.ss.length], d = (lo + 1 < P.ss.length ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let t = c.th - a.th; t = Math.atan2(Math.sin(t), Math.cos(t));
+  return { x: a.x + (c.x - a.x)*f, y: a.y + (c.y - a.y)*f, th: a.th + t*f }; }
+function cwNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 3600 && s.botX < P.bb[2] + 3600 && s.botY > P.bb[1] - 3600 && s.botY < P.bb[3] + 3600; }
+function cwTick(scene, ow){
+  if(!scene || scene.state !== "play") return; const P = cwPlan(); if(!P || !cwNear(P)) return;
+  const dt = Math.min(scene._frameDt || 16, 40), sees = ow && !scene._inside && !(typeof flyAirborne === "function" && flyAirborne(ow)), sP = CW.loop[0] - CW.loop[4] - CW.pay; let lift = false;   // (sP: the pay post's stop, along the way round from its start)
+  for(const k of P.cars){
+    const q = k.at = cwAt(P, k.s), lane = Math.abs(q.y - CW.cy) < 3, tun = lane && q.x < CW.x1 + 60 && q.x > CW.x0 - 40;
+    let want = tun ? 0.055 : lane ? 0.11 : 0.15;
+    for(const o of P.cars) if(o !== k){ const g = (((o.s - k.s) % P.L) + P.L) % P.L; if(g < CW.gap + 160) want = Math.min(want, Math.max(0, (g - CW.gap)/160)*0.15); }
+    if(!k.paid && lane){ const g = sP - k.s; if(g > -40 && g < 260){ want = Math.min(want, Math.max(0, g - 2)/260*0.15); if(g < 8){ want = 0; k.hold += dt; if(k.hold > 3200) k.paid = true; } } }
+    if(k.paid && lane && q.x > CW.arm - 170){ lift = true; if(P.arm < 0.9) want = 0; }
+    if(k.paid && !lane){ k.paid = false; k.hold = 0; }
+    if(sees){ const dx = ow.px - q.x, dy = ow.py - q.y, u = dx*Math.cos(q.th) + dy*Math.sin(q.th), v = -dx*Math.sin(q.th) + dy*Math.cos(q.th); if(u > -60 && u < 360 && Math.abs(v) < 105) want = Math.min(want, Math.max(0, (u - 200)/160)*0.15); }
+    k.v += Math.max(-0.0006*dt, Math.min(0.00012*dt, want - k.v)); if(k.v < 0.003 && want < 0.003) k.v = 0;
+    k.s = (k.s + k.v*dt) % P.L; k.wheel += k.v*dt*0.05; }
+  P.arm += Math.max(-dt/900, Math.min(dt/900, (lift ? 1 : 0) - P.arm));
+}
+SEASON_HOOKS.tick.push(cwTick);
+/* THE GROUND (planBlockGround, on the block's lawn) */
+function cwGroundPaint(S, g){
+  const P = cwPlan(); if(!P) return; const [X0, Y0, X1, Y1] = CW.site, V = CW.vac;
+  const q4 = (Q, col, z, a) => { const R = Q.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(R)) S.quadOn(g, R, col, a == null ? 1 : a); };
+  const rect = (x0, y0, x1, y1, col, z, st = 240) => { const nx = Math.max(1, Math.round((x1 - x0)/st)), ny = Math.max(1, Math.round((y1 - y0)/st)); for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++) q4([[x0 + (x1 - x0)*i/nx, y0 + (y1 - y0)*j/ny], [x0 + (x1 - x0)*(i + 1)/nx, y0 + (y1 - y0)*j/ny], [x0 + (x1 - x0)*(i + 1)/nx, y0 + (y1 - y0)*(j + 1)/ny], [x0 + (x1 - x0)*i/nx, y0 + (y1 - y0)*(j + 1)/ny]], col, z); };
+  const line = (p, q, w, col, z) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; q4([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], col, z); };
+  const top = P.bb[1] + 2;
+  rect(X0, Y0, X1, Y1, IND.conc, 0.3); rect(V.x0 - 60, Y1, V.x0 + V.w*V.n + 60, V.y1 + 70, IND.conc, 0.3); for(const x of CW.drives) rect(x - 150, top + 28886 - Math.round(top) + 2, x + 150, Y0, IND.conc, 0.3);
+  for(let x = X0 + 260; x < X1; x += 260) for(let y = Y0; y < Y1; y += 254) line([x, y], [x, Math.min(Y1, y + 254)], 1.2, IND.joint, 0.4);
+  for(let y = Y0 + 254; y < Y1 - 20; y += 254) for(let x = X0; x < X1; x += 260) line([x, y], [Math.min(X1, x + 260), y], 1.2, IND.joint, 0.4);
+  /* the lane round it, its edges and arrows */
+  const ss = P.ss, N = ss.length, e = (q, v) => [q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v];
+  for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N]; if(a.x < CW.x1 && a.x > CW.x0 && a.y < CW.y1) continue;
+    q4([e(a, -104), e(c, -104), e(c, 104), e(a, 104)], CW.asph, 0.5); for(const sd of [-1, 1]) q4([e(a, sd*92), e(c, sd*92), e(c, sd*97), e(a, sd*97)], CW.paint, 0.6); }
+  for(const s of [560, 2900, 3500, 4300, 4900, 5500, 6100, 6900]){ const q = cwAt(P, s); if(q.x < CW.x1 + 80 && q.x > CW.x0 - 80 && q.y < CW.y1) continue; const c = Math.cos(q.th), n = Math.sin(q.th), at = (u, v) => [q.x + c*u - n*v, q.y + n*u + c*v];
+    q4([at(-60, -6), at(10, -6), at(10, 6), at(-60, 6)], CW.paint, 0.7); q4([at(10, -24), at(56, 0), at(56, 0), at(10, 24)], CW.paint, 0.7); }
+  /* the tunnel's wet floor, its two guide rails and the drain down the middle */
+  rect(CW.x0, CW.y0, CW.x1, CW.y1, 0x6d7a82, 0.5, 130); for(const y of [CW.cy - 58, CW.cy + 58]) rect(CW.x0, y - 4, CW.x1, y + 4, CW.yel, 0.7, 130); rect(CW.x0, CW.cy - 9, CW.x1, CW.cy + 9, 0x3b444a, 0.7, 130);
+  for(let n = 0; n <= V.n; n++) line([V.x0 + n*V.w, V.y0], [V.x0 + n*V.w, V.y1], 3, CW.paint, 0.6);
+}
+/* a stretch of the tunnel, x a..b: `far` its far wall from inside, else its street wall (sill, glass, head, name band) and its roof */
+function cwRun(scene, g, a, b, far){
+  const q = (Q, col, al) => scene.quadOn(g, Q.map(p => scene.W(p[0], p[1], p[2])), col, al == null ? 1 : al), H = CW.H, y0 = CW.y0, y1 = CW.y1;
+  if(far){ q([[a, y0, 0], [b, y0, 0], [b, y0, H], [a, y0, H]], CW.wall); q([[a, y0 + .3, 30], [b, y0 + .3, 30], [b, y0 + .3, 150], [a, y0 + .3, 150]], CW.tile);
+    for(const z of [60, 90, 120]) q([[a, y0 + .5, z], [b, y0 + .5, z], [b, y0 + .5, z + 1.5], [a, y0 + .5, z + 1.5]], CW.tileD); for(let x = a + 25; x < b; x += 25) q([[x, y0 + .5, 30], [x + 1.5, y0 + .5, 30], [x + 1.5, y0 + .5, 150], [x, y0 + .5, 150]], CW.tileD); return; }
+  q([[a, y1, 42], [b, y1, 42], [b, y1, 206], [a, y1, 206]], 0xa9d8ea, 0.22); q([[a + 14, y1, 42], [a + 34, y1, 42], [a + 74, y1, 206], [a + 54, y1, 206]], 0xffffff, 0.12);
+  q([[a, y1, 0], [b, y1, 0], [b, y1, 42], [a, y1, 42]], CW.trimD); q([[a, y1, 38], [b, y1, 38], [b, y1, 44], [a, y1, 44]], CW.wall);
+  q([[a, y1, 206], [b, y1, 206], [b, y1, H], [a, y1, H]], CW.trim); q([[a, y1, 206], [b, y1, 206], [b, y1, 211], [a, y1, 211]], CW.wall);
+  q([[a, y1, 42], [a + 7, y1, 42], [a + 7, y1, 206], [a, y1, 206]], CW.wall); q([[b - 1, y1, 42], [b, y1, 42], [b, y1, 206], [b - 1, y1, 206]], CW.wall);
+  q([[a, y0, H], [b, y0, H], [b, y1, H], [a, y1, H]], 0xdfe3e6); q([[a, y1 - 10, H + .5], [b, y1 - 10, H + .5], [b, y1, H + .5], [a, y1, H + .5]], CW.wall);
+}
+/* one machine across the tunnel, a side at a time (sd -1 the far, 1 the near one and what is overhead). on: a car is under it (t: live) */
+function cwGear(scene, g, G, sd, on, t){
+  const K = scene.K, y = CW.cy + sd*108, x = G.x, W = (a, b, z) => scene.W(a, b, z), bx = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, { x, y: CW.cy, yaw: 0 }, u0, u1, v0, v1, z0, z1, c), ph = on ? t : 0;
+  const col = { rinse: CW.steel, foam: 0xd86fa8, side: CW.steel, top: CW.steel, dry: 0xf0a33a }[G.k];
+  if(G.k === 'side'){ /* a standing brush, its bristle in stripes that run round */
+    const yb = CW.cy + sd*84, r = 32, n = 16, rot = ph*0.009*sd; if(sd > 0) bx(-6, 6, -114, 114, 188, 200, col);
+    const c0 = W(x, yb, 12), c1 = W(x, yb, 182), w = r*Math.SQRT2*K, h = w/2;
+    for(let k = 0; k < n; k++){ const a0 = k/n*Math.PI*2 + rot, a1 = (k + 1)/n*Math.PI*2 + rot, p = a => ({ x: Math.cos(a)*w, y: Math.sin(a)*h }), m = (a0 + a1)/2; if(Math.sin(m) < -0.05) continue; const A = p(a0), B = p(a1);
+      g.fillStyle(_pdk(CW.brush[k % 2], 0.8 + 0.2*Math.max(0, Math.cos(m - 2.4))), 1); g.fillPoints([{ x: c0.x + A.x, y: c0.y + A.y }, { x: c0.x + B.x, y: c0.y + B.y }, { x: c1.x + B.x, y: c1.y + B.y }, { x: c1.x + A.x, y: c1.y + A.y }], true); }
+    g.fillStyle(CW.brush[0], 1); g.fillEllipse(c1.x, c1.y, 2*w, 2*h); g.fillStyle(0x3d4349, 1); g.fillEllipse(c1.x, c1.y, 9*K, 4.5*K); return; }
+  bx(-7, 7, sd*108 - 6, sd*108 + 6, 0, 192, col); if(sd < 0) return;
+  bx(-7, 7, -114, 114, 186, 200, col);
+  if(G.k === 'top'){ const r = 30, z = 146, n = 14, rot = ph*0.008, pt = (a, v) => W(x + Math.cos(a)*r, CW.cy + v, z + Math.sin(a)*r);
+    for(const v of [-90, 90]) { const p = W(x, CW.cy + v, 188), q = W(x, CW.cy + v, z); g.lineStyle(Math.max(1.5, 5*K), 0x3d4349, 1); g.lineBetween(p.x, p.y, q.x, q.y); }
+    for(let k = 0; k < n; k++){ const a0 = k/n*Math.PI*2 + rot, a1 = (k + 1)/n*Math.PI*2 + rot, m = (a0 + a1)/2; if(Math.cos(m)*0.5 + Math.sin(m) < -0.12) continue; const Q = [pt(a0, -84), pt(a1, -84), pt(a1, 84), pt(a0, 84)]; g.fillStyle(_pdk(CW.brush[k % 2], 0.84 + 0.16*Math.sin(m)), 1); g.fillPoints(Q, true); }
+    const E = []; for(let k = 0; k < 16; k++) E.push(pt(k/8*Math.PI, 84)); g.fillStyle(CW.trimD, 1); g.fillPoints(E, true); return; }
+  if(G.k === 'dry') for(const v of [-60, 0, 60]) { bx(-20, 20, v - 20, v + 20, 156, 186, 0xf0a33a); bx(-14, 14, v - 14, v + 14, 148, 156, 0x3d4349); }
+  if(!on) return;
+  for(let k = 0; k < 26; k++){ const h = paveRoll(k, G.x, 61), v = -96 + 192*paveRoll(k, G.x, 63), u = (h - 0.5)*70, f = ((ph*(G.k === 'foam' ? 0.0007 : 0.0024) + h*7) % 1);
+    if(G.k === 'foam'){ const p = W(x + u, CW.cy + v, 184 - f*110); g.fillStyle([0xffffff, 0xf6c4de, 0xc7e6f6][k % 3], 0.85*(1 - f*0.5)); g.fillCircle(p.x, p.y, (4 + 6*h)*K); }
+    else if(G.k === 'rinse'){ const p = W(x + u*(0.3 + f), CW.cy + v, 184 - f*120), q = W(x + u*(0.4 + f), CW.cy + v, 184 - f*120 - 22); g.lineStyle(Math.max(1, 1.8*K), 0xd8f1fb, 0.75); g.lineBetween(p.x, p.y, q.x, q.y); }
+    else if(k < 12){ const p = W(x + u*0.6, CW.cy + v*0.7, 146 - f*50), q = W(x + u*0.7, CW.cy + v*0.7, 146 - f*50 - 16); g.lineStyle(Math.max(1, 1.4*K), 0xffffff, 0.35*(1 - f)); g.lineBetween(p.x, p.y, q.x, q.y); } }
+}
+/* a vacuum post between two bays: its can, the boom over, the hose hung in a loop */
+function cwVac(scene, g, x, y){
+  const K = scene.K, o = { x, y, yaw: 0 }; fbBox(scene, g, o, -26, 26, -20, 20, 0, 8, 0x9b968c); fbBox(scene, g, o, -5, 5, -16, -6, 8, 176, CW.trimD); fbBox(scene, g, o, -17, 17, -8, 16, 8, 74, CW.yel); fbBox(scene, g, o, -17, 17, -8, 16, 74, 80, 0x3d4349);
+  fbBox(scene, g, o, -4, 4, -70, -6, 172, 178, CW.trimD);
+  const P = []; for(let k = 0; k <= 14; k++){ const f = k/14; P.push(scene.W(x + 6 + 8*f, y - 68 + 80*f, 172 - 132*Math.sin(f*Math.PI)*0.86 - 100*f*f)); }
+  g.lineStyle(Math.max(1.5, 5*K), 0x24282e, 1); for(let k = 0; k < 14; k++) g.lineBetween(P[k].x, P[k].y, P[k + 1].x, P[k + 1].y);
+}
+function cwLooks(){ return cwLooks.c || (cwLooks.c = [0x6111, 0x6127].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i ? 'woman' : 'man', sex: i ? 'f' : 'm' }))); }
+function cwQueue(scene, vq){
+  if(scene._inside) return; const P = cwPlan(); if(!P || !cwNear(P)) return;
+  const bc = (key, x, y, depth, fn) => vq.push({ depth, fn: g => scene.bcDraw(g, "cw|" + key, x, y, gb => fn(gb)) });
+  P.trees.forEach((t, i) => { if(scene.visWorldPt(t.x, t.y, 200, 380)) bc("tr|" + i, t.x, t.y, t.x + t.y, gb => scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null)); });
+  /* the tunnel: far wall, the machines, the cars among them, then the street wall and roof over them, run by run */
+  const n = 11, w = (CW.x1 - CW.x0)/n;
+  if(scene.visWorldPt((CW.x0 + CW.x1)/2, CW.cy, 800, 420)){
+    for(let i = 0; i < n; i++){ const a = CW.x0 + i*w, b = a + w, m = (a + b)/2; bc("b|" + i, m, CW.y0, m + CW.y0, gb => cwRun(scene, gb, a, b, true)); bc("f|" + i, m, CW.y1, m + CW.y1, gb => cwRun(scene, gb, a, b, false)); }
+    CW.gear.forEach((G, i) => { const on = P.cars.some(k => k.at && Math.abs(k.at.y - CW.cy) < 40 && Math.abs(k.at.x - G.x) < 150); for(const sd of [-1, 1]) vq.push({ depth: G.x + CW.cy + sd*(G.k === 'side' ? 84 : 108), fn: (g, t) => on ? cwGear(scene, g, G, sd, true, t) : scene.bcDraw(g, "cw|g|" + i + "|" + sd, G.x, CW.cy, gb => cwGear(scene, gb, G, sd, false, 0)) }); });
+    /* its way in: the two jambs and the head over it, striped; the name on the roof's edge */
+    const o = { x: CW.x1, y: CW.cy, yaw: 0 }; bc("j0", CW.x1, CW.y0, CW.x1 + CW.y0 + 6, gb => fbBox(scene, gb, o, -10, 4, -130, -112, 0, 206, CW.wall));
+    bc("j1", CW.x1, CW.y1, CW.x1 + CW.y1 + 2, gb => { fbBox(scene, gb, o, -10, 4, 112, 131, 0, 206, CW.wall); fbBox(scene, gb, o, -10, 6, -131, 131, 206, CW.H + 14, CW.trim);
+      for(let k = 0; k < 7; k += 2) scene.quadOn(gb, [[-131 + k*37.4, 214], [-131 + (k + 1)*37.4, 214], [-131 + (k + 1)*37.4, 240], [-131 + k*37.4, 240]].map(p => scene.W(CW.x1 + 6.4, CW.cy + p[0], p[1])), CW.wall); });
+    const S0 = 28460, S1 = 29040; bc("name", 28750, CW.y1, S1 + CW.y1 + 3, gb => { const q = { x: 0, y: CW.y1 - 8, yaw: 0 }; for(const u of [S0 + 40, S1 - 50]) fbBox(scene, gb, q, u, u + 10, -4, 4, CW.H, CW.H + 14, 0x3d4349); fbBox(scene, gb, q, S0, S1, -6, 6, CW.H + 14, CW.H + 100, CW.wall); fbBox(scene, gb, q, S0, S1, -6.5, 6.5, CW.H + 14, CW.H + 22, CW.trim); kwbWord(scene, gb, [S0, CW.y1 - 2], [1, 0], [0, 1], 24, S1 - S0 - 24, CW.H + 30, CW.H + 92, "CAR WASH", CW.trim, [0, S1 - S0]); }); }
+  /* the pay post, its barrier, the board by the drive */
+  if(scene.visWorldPt(29870, CW.cy, 260, 300)){ const p = { x: 29930, y: CW.cy + 138, yaw: 0 }; bc("pay", p.x, p.y, p.x + p.y, gb => { fbBox(scene, gb, p, -32, 32, -22, 22, 0, 10, 0x9b968c); fbBox(scene, gb, p, -16, 16, -12, 12, 10, 112, CW.trim); fbBox(scene, gb, p, -30, 30, -34, 18, 112, 120, CW.wall); const q = (a, b, z0, z1, c) => scene.quadOn(gb, [[16.4, a, z0], [16.4, b, z0], [16.4, b, z1], [16.4, a, z1]].map(v => scene.W(p.x + v[0], p.y + v[1], v[2])), c); q(-9, 9, 76, 100, 0x9fe0c8); q(-9, 9, 58, 68, 0x23262b); });
+    const m = { x: CW.arm, y: CW.cy + 134, yaw: 0 }; bc("armpost", m.x, m.y, m.x + m.y, gb => { fbBox(scene, gb, m, -14, 14, -14, 14, 0, 78, CW.yel); fbBox(scene, gb, m, -14, 14, -14, 14, 78, 84, 0x3d4349); });
+    const L = 236, arm = g => { const a = P.arm*1.38; for(let k = 0; k < 8; k++){ const at = f => scene.W(m.x, m.y - 14 - Math.cos(a)*L*f, 66 + Math.sin(a)*L*f), u = at(k/8), v = at((k + 1)/8); g.lineStyle(Math.max(2, 8*scene.K), k % 2 ? 0xf4f1e8 : 0xd23b30, 1); g.lineBetween(u.x, u.y, v.x, v.y); } };
+    vq.push({ depth: m.x + m.y - 134, fn: g => P.arm === 0 || P.arm === 1 ? scene.bcDraw(g, "cw|arm|" + P.arm, m.x, m.y, arm) : arm(g) }); }
+  { const x = 30560, y = 29040; if(scene.visWorldPt(x, y, 260, 460)) bc("board", x, y, x + y + 60, gb => { const o = { x, y, yaw: 0 }; for(const u of [-100, 92]) fbBox(scene, gb, o, u, u + 10, -5, 5, 0, 230, 0x3d4349); fbBox(scene, gb, o, -140, 140, -9, 9, 230, 360, CW.trim); kwbWord(scene, gb, [x - 140, y + 9.3], [1, 0], [0, 1], 14, 266, 290, 350, "CAR WASH", CW.wall, [0, 280]); fbBox(scene, gb, o, -128, 128, 9, 9.4, 242, 280, CW.yel); kwbWord(scene, gb, [x - 140, y + 9.8], [1, 0], [0, 1], 60, 220, 247, 275, "OPEN", 0x23262b, [0, 280]); }); }
+  /* the vacuum bays: a post at each line, cars nosed in */
+  const V = CW.vac; if(scene.visWorldPt(V.x0 + V.w*V.n/2, V.y1, 1000, 300)){
+    for(let k = 0; k <= V.n; k++){ const x = V.x0 + k*V.w, y = V.y1 + 22; if(scene.visWorldPt(x, y, 100, 200)) bc("v|" + k, x, y, x + y, gb => cwVac(scene, gb, x, y)); }
+    P.parked.forEach(c => { if(scene.visProp("car", c.x, c.y)) bc("pk|" + c.n, c.x, c.y, c.x + c.y, gb => { const sv = scene._paintIdx; scene._paintIdx = null; try { scene.drawProp(gb, c.kind, c.x, c.y, 0, 1, 0, null, c.seed, null); } finally { scene._paintIdx = sv; } }); }); }
+  for(const k of P.cars){ const q = cwAt(P, k.s); if(scene.visProp("car", q.x, q.y)) vq.push({ depth: q.x + q.y, fn: (g, t) => scene.drawProp(g, k.kind, q.x, q.y, t, q.th/(Math.PI/2), 0, k.v > 0 ? k.wheel : null, k.seed, { cabin: { rider: trafficDriverLook(k.kind, k.seed) } }) }); }
+}
+SEASON_HOOKS.queue.push(cwQueue);
+/* its people: one with a cloth by the way out, one by a car at the vacuums */
+const CW_FOLK = [[28080, 29720, -2.2], [29422, 30430, 0]];
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const P = cwPlan(); if(!P || !cwNear(P)) return; const L = cwLooks(); CW_FOLK.forEach(([x, y, th], i) => fbPerson(scene, keyQueue, layerFor, { x, y, th }, L[i])); });
+function cwSolidAt(x, y, R){
+  const P = _cwPlan; if(!P) return null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
+  const c = (a, b, r) => Math.hypot(x - a, y - b) < R + r;
+  if(x > CW.x0 - R && x < CW.x1 + R) for(const wy of [CW.y0, CW.y1]) if(Math.abs(y - wy) < R + 6) return FU_BLK;
+  if(c(29930, CW.cy + 138, 22) || c(CW.arm, CW.cy + 134, 15) || c(30465, 29040, 8) || c(30657, 29040, 8)) return FU_BLK;
+  if(P.arm < 0.5 && Math.abs(x - CW.arm) < R + 4 && y > CW.cy - 116 - R && y < CW.cy + 130) return FU_BLK;
+  const V = CW.vac; for(let k = 0; k <= V.n; k++) if(c(V.x0 + k*V.w, V.y1 + 22, 20)) return FU_BLK;
+  for(const q of P.parked) if(Math.abs(x - q.x) < 48 + R && Math.abs(y - q.y) < 114 + R) return FU_BLK;
+  for(const t of P.trees) if(c(t.x, t.y, 24)) return FU_BLK; for(const [a, b] of CW_FOLK) if(c(a, b, 16)) return FU_BLK;
+  for(const k of P.cars){ const q = k.at; if(!q) continue; const dx = x - q.x, dy = y - q.y, u = dx*Math.cos(q.th) + dy*Math.sin(q.th), v = -dx*Math.sin(q.th) + dy*Math.cos(q.th); if(Math.abs(u) < 112 + R && Math.abs(v) < 46 + R) return FU_BLK; }
+  return null;
+}
+/* (end: the car wash) */
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){
