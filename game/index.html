@@ -54039,6 +54039,9 @@ walkinStaff(VTD_IN.name, [
     posts: [[226, 760, Math.PI, 8000, true], [160, 446, -Math.PI/2, 7000, true], [226, 1080, Math.PI, 6000, true]] },
 ]);
 walkinLife(VTD_IN.name, { keep: [[853, 961, 0, 1462]], looks: [] });
+houseSplit({ IN: VTD_IN, sideAt: 740, WING: VTD_WING, south: true, bays: 2, side: [28, 290], back: [1075, 400, -512], leaf: ['#714e3a', '#5a3a28', '#462d1f'], trim: ['#e8dfce', '#ccc4b5'],
+  head: 'Inside the Medinas\' garage: a cedar-strip racing single on two sling stands down its length with its sliding seat, foot stretcher and riggers out, a pair of oars on the block wall', tags: ['garage', 'rowing', 'single scull', 'oars', 'hatchback'],
+  desc: 'The Medinas\' garage on Maritime\'s 8,4: a cedar-strip racing single on two sling stands down its length with its sliding seat, foot stretcher and riggers out, a pair of oars on the block wall, a rigging bench with a spare slide seat, spanners, a pitch gauge and a tin of hull wax, a rowing club\'s pennant and a crew photograph, their hatchback nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-8-4-0-0 -- */
 /* ==================== THE YOUNGS' DUTCH COLONIAL, WALK-IN (wih-ferris-taylor-8-4-0-0, by the house recipe; the room: the LIB entry 'Young House Interior') ====================
    Gambrel Dutch Colonial on Ferris Taylor's block 8,4, the NORTH row (site 8,4/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -54103,6 +54106,9 @@ walkinStaff(SDC_IN.name, [
     life: 'patrol', route: [[1050, 700, -Math.PI/2, 6000], [1000, 320, Math.PI, 5000], [992, 760, Math.PI, 5000]] },
 ]);
 walkinLife(SDC_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
+houseSplit({ IN: SDC_IN, WING: SDC_WING, side: [420, 10], back: [424, 300, -500], leaf: ['#a64242', '#8a2f2f', '#6c2525'], trim: ['#f4efe2', '#d7d2c7'],
+  head: 'Inside the Youngs\' garage: a bicycle frame shop, a raw frame in the jig, a finished teal bike in the stand', tags: ['garage', 'bicycles', 'frame shop', 'brazing', 'suv'],
+  desc: 'The Youngs\' garage on Maritime\'s 8,4: Reese\'s frame shop -- a rack of steel tubing, a frame jig with a raw frame clamped in it, a brazing cart, a workbench with a vise, a truing stand with a wheel in it, a finished teal bike up in a repair stand, wheels hung on the wall, and their compact SUV nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-8-4-0-1 -- */
 /* ==================== THE HARTLEYS' STORYBOOK COTTAGE, WALK-IN (wih-ferris-taylor-8-4-0-1, by the house recipe; the room: the LIB entry 'Hartley House Interior') ====================
    Hollyhock Storybook on Ferris Taylor's block 8,4, the NORTH row (site 8,4/0, house #1: the row's east end, its Street Garage just west of it, then
@@ -54176,6 +54182,9 @@ walkinStaff(RHH_IN.name, [
     life: 'patrol', route: [[128, 300, Math.PI, 6500], [120, 690, Math.PI, 6000], [200, 560, Math.PI/2, 4500]] },
 ]);
 walkinLife(RHH_IN.name, { keep: [[1221, 1329, 0, 1449]], looks: [] });
+houseSplit({ IN: RHH_IN, WING: RHH_WING, side: [40, 165], back: [1098, 200, -480], leaf: ['#845f49', '#6b4a36', '#533a2a'], trim: ['#82603f', '#725437'],
+  head: 'Inside the Hartleys\' garage: their small SUV nose in, the whittling bench with a sailor half carved and his propeller beside him, a rack of dowels and lath', tags: ['garage', 'whirligigs', 'whittling', 'suv'],
+  desc: 'The Hartleys\' garage on Maritime\'s 8,4: their small SUV nose in, the whittling bench with a sailor half carved and his propeller beside him, a rack of dowels and lath, a scroll saw, a big woodcutter whirligig on its stand, a crate of paint tins, a pegboard of knives and gouges, a rooster whirligig and a board of painted propellers on the block walls; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-lanai-row-1-5-2-0 -- */
 /* ==================== THE WIJAYAS' BALI VILLA, WALK-IN (wih-lanai-row-1-5-2-0, by the house recipe; the rooms: the LIB entries 'Wijaya House Interior', 'Wijaya Garage Interior') ====================
    Ubud Bali Villa on Lanai Row's block 1,5 (site 1,5/2: alone in its row, its Street Double Garage just west of it -- the same unit and frame as
@@ -116344,11 +116353,11 @@ function houseCanopy(fn){
      faces the eye sees (box() does it). */
   name:'Medina House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1462,
-  head:'Inside the Medinas\' Tudor: a harpsichord with its painted lid up, a handbell table, a cheese press and a cheese safe of ripening wheels, a suit of armour; a racing scull rigged in the garage',
-  tags:['interior','pocket','house','tudor','half-timber','harpsichord','handbells','cheesemaking','rowing','scull','armour','garage'],
-  desc:'The Medinas\' Heron Tudor on Ferris Taylor\'s 8,4: wide oak boards, limewashed plaster between dark oak close studding over linenfold oak panelling under a moulded rail; a flagstoned kitchen -- a tall oak larder, an oak run with a slate top and a black iron stove set under a brick arch and its oak beam, a copper stockpot on the hob, a stone sink on the west wall with a brass tap, Ari\'s cheese safe of mesh-fronted shelves of ripening wheels, and an oak prep table with a screw cheese press, a cut wheel, a crock of milk and a cheese wire; the dining room\'s oval gateleg table on turned legs with four barley-twist chairs, a carved court cupboard with a row of lustre jugs on its top under a hunting tapestry of a stag in a green wood; Remy\'s narrow oak bed under a red tartan rug, a shelf of silver rowing cups, a model rowing eight in a glass case on a chest of drawers; the main bedroom\'s oak bed with a linenfold headboard under a cream crewelwork spread of red and green vines, an oak blanket chest at its foot, a dressing table with a swing glass; Shay\'s handbell table in its middle, a navy padded cover to the floor and eight bronze handbells in a row by size with their leather handles, a music folder open; the snug\'s Knole sofa in crimson velvet, its drop arms tied with gold tassels, facing the TV on an oak cabinet, a joint stool with the tea tray, a bookcase of cloth spines; the great hall\'s harpsichord, its case green with a gilt band, its lid up and painted inside with a landscape, its soundboard painted with flowers and a gilt rose, on six turned legs; a recorder on a music stand, an oak lectern with a choir book open on it, two carved wainscot chairs at a round tea table with a brown teapot and cups, a suit of armour on its plinth, a tea trolley with a cake under a dome, a Jacobean chest under the front window, an umbrella stand by the door with a cricket bat and two umbrellas, a pair of wellingtons -- and across the yard (a cold frame of lettuces under its glass lid, runner beans on cane wigwams, two bell cloches, a bird table with a robin, a teak bench, the dog) the double garage, Remy\'s rowing shed: a cedar-strip racing single on two sling stands down its length with its sliding seat, foot stretcher and riggers out, a pair of oars on the block wall, a rigging bench with a spare slide seat, spanners, a pitch gauge and a tin of hull wax, a rowing club\'s pennant and a crew photograph, their hatchback nose in.',
+  head:'Inside the Medinas\' Tudor: a harpsichord with its painted lid up, a handbell table, a cheese press and a cheese safe of ripening wheels, a suit of armour',
+  tags:['interior','pocket','house','tudor','half-timber','harpsichord','handbells','cheesemaking','rowing','scull','armour'],
+  desc:'The Medinas\' Heron Tudor on Ferris Taylor\'s 8,4: wide oak boards, limewashed plaster between dark oak close studding over linenfold oak panelling under a moulded rail; a flagstoned kitchen -- a tall oak larder, an oak run with a slate top and a black iron stove set under a brick arch and its oak beam, a copper stockpot on the hob, a stone sink on the west wall with a brass tap, Ari\'s cheese safe of mesh-fronted shelves of ripening wheels, and an oak prep table with a screw cheese press, a cut wheel, a crock of milk and a cheese wire; the dining room\'s oval gateleg table on turned legs with four barley-twist chairs, a carved court cupboard with a row of lustre jugs on its top under a hunting tapestry of a stag in a green wood; Remy\'s narrow oak bed under a red tartan rug, a shelf of silver rowing cups, a model rowing eight in a glass case on a chest of drawers; the main bedroom\'s oak bed with a linenfold headboard under a cream crewelwork spread of red and green vines, an oak blanket chest at its foot, a dressing table with a swing glass; Shay\'s handbell table in its middle, a navy padded cover to the floor and eight bronze handbells in a row by size with their leather handles, a music folder open; the snug\'s Knole sofa in crimson velvet, its drop arms tied with gold tassels, facing the TV on an oak cabinet, a joint stool with the tea tray, a bookcase of cloth spines; the great hall\'s harpsichord, its case green with a gilt band, its lid up and painted inside with a landscape, its soundboard painted with flowers and a gilt rose, on six turned legs; a recorder on a music stand, an oak lectern with a choir book open on it, two carved wainscot chairs at a round tea table with a brown teapot and cups, a suit of armour on its plinth, a tea trolley with a cake under a dome, a Jacobean chest under the front window, an umbrella stand by the door with a cricket bat and two umbrellas, a pair of wellingtons.',
   draw(p){
-    const pl = (typeof VTD_PLAN !== 'undefined' && VTD_PLAN) || null;
+    const pl = houseSplitPlan((typeof VTD_PLAN !== 'undefined' && VTD_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1436, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = VTD_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 907, half: 46 };
@@ -116824,9 +116833,13 @@ function houseCanopy(fn){
       S(0.6, 700, 790, 150, 204, '#3a2a1e'); S(0.7, 706, 784, 156, 198, '#a8b0b8'); for(let b = 712; b < 780; b += 9){ S(0.8, b, b + 6, 160, 176, '#2a3a5a'); S(0.8, b + 1.5, b + 4.5, 177, 182, '#d8b898'); }
     };
     houseWaysClear(items, 'Medina House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Medina House Interior');
-    depthSort(items);
+    roomMove(items, [625, 740, 440, 730], 0, -42);   // (the bed by the side door north of its leaf)
+    houseSplitEnd(items, { WR, block: '#c6c0b0', gW: WR.paintW, gLow: [brickL, brick, brickD], gCap: [stone, stone, stoneD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, plaster, null, 0, 0);
+      Fw(-30, D + 30, 0, 100, panel, null, 0, 0.3); for(let a = -30; a + 30 < D; a += 36){ Fw(a, a + 30, 10, 90, null, panelD, 0.8, 0.35); for(const da of [8, 15, 22]) Fw(a + da, a + da + 0.8, 14, 86, panelD, null, 0, 0.36); }
+      Fw(-30, D + 30, 0, 8, panelD, null, 0, 0.4); Fw(-30, D + 30, 98, 104, panelL, panelD, 0.6, 0.4);
+      for(let a = -30; a < D; a += 34) Fw(a, a + 7, 104, H - 14, timber, null, 0, 0.45); Fw(-30, D + 30, 104, 110, timber, null, 0, 0.45); Fw(-30, D + 30, H - 14, H, timber, null, 0, 0.45); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-8-4-0-0 -- */
@@ -116847,12 +116860,12 @@ function houseCanopy(fn){
      SAUNA, woodpile and picnic table. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Young House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1423,
-  head:'Inside the Youngs\' Dutch Colonial: a sourdough kitchen by the front door, a marimba, a canopy bed and a yoga room; a bicycle frame shop in the garage, a pizza oven and a barrel sauna in the yard',
-  tags:['interior','pocket','house','dutch colonial','gambrel','sourdough','marimba','yoga','bicycle','frame building','pizza oven','sauna','garage'],
-  desc:'The Youngs\' Gambrel Dutch Colonial on Ferris Taylor\'s 8,4: honey oak boards, ivory plaster over a sage raised-panel wainscot under a cream chair rail, two six-over-six windows and the fanlit front door at their real places; the KITCHEN by the front door on a floor of old brick -- a black cast-iron range under a hammered COPPER HOOD, a cream run under a black soapstone top with a deep sink and a brass tap, a beadboard splash and a shelf of stoneware crocks, copper pans on a rail, a cream fridge hung with a bread schedule; Robin\'s SOURDOUGH: a crock of starter with its cloth, a bag of flour, a baker\'s bench on turned legs with four cane PROOFING BASKETS of rising dough, a bench scraper and a wire COOLING RACK of scored loaves; the dining end -- a tall pine DRESSER of pewter plates and jugs, a round pedestal table with a jug of tulips and a loaf on a board, four black WINDSOR chairs; Robin\'s MARIMBA by the west wall (rosewood bars on a walnut frame over graduated brass resonator tubes, mallets on it, a music stand); the living room round a free-standing pine TV CABINET (the TV, a basket of throws), a rust CAMEL-BACK SOFA facing it, a black Windsor ROCKER, a painted BLANKET CHEST for a coffee table with a tray, a hooked RUG of roses; a half wall; Robin and Reese\'s CANOPY BED (turned posts, a white tester, a white coverlet and a red-and-white quilt), a cherry HIGHBOY on its cabriole legs with a china lamp on it, a cedar chest, a basket of laundry; Jamie\'s room -- two YOGA MATS rolled out, cork BLOCKS and a striped BOLSTER, a strap, a round MEDITATION CUSHION by a low table with a pot of succulents, a low FUTON under a grey throw, a FIDDLE-LEAF FIG and a monstera; across the yard (dirt and dead grass, raised beds of herbs and kale, Jamie\'s cedar YOGA DECK, a WOOD-FIRED PIZZA OVEN -- its block stand, a brick arch and a dome, the chimney, a peel -- a stacked WOODPILE, a cedar BARREL SAUNA on its cradle with a little glazed door and its stovepipe, a picnic table, the bins) the garage, Reese\'s FRAME SHOP: a cantilever RACK of steel tubing, a FRAME JIG on its pillar with a raw steel frame clamped in it, a BRAZING CART (green oxygen, red acetylene, the hoses and the torch), a WORKBENCH with a vise, a TRUING STAND with a wheel in it and a tool cart, a finished teal bike up in a REPAIR STAND, wheels hung on the wall and a frame drawing pinned by the roll-up, their compact SUV nose in.',
+  head:'Inside the Youngs\' Dutch Colonial: a sourdough kitchen by the front door, a marimba, a canopy bed and a yoga room',
+  tags:['interior','pocket','house','dutch colonial','gambrel','sourdough','marimba','yoga','bicycle','frame building','pizza oven','sauna'],
+  desc:'The Youngs\' Gambrel Dutch Colonial on Ferris Taylor\'s 8,4: honey oak boards, ivory plaster over a sage raised-panel wainscot under a cream chair rail, two six-over-six windows and the fanlit front door at their real places; the KITCHEN by the front door on a floor of old brick -- a black cast-iron range under a hammered COPPER HOOD, a cream run under a black soapstone top with a deep sink and a brass tap, a beadboard splash and a shelf of stoneware crocks, copper pans on a rail, a cream fridge hung with a bread schedule; Robin\'s SOURDOUGH: a crock of starter with its cloth, a bag of flour, a baker\'s bench on turned legs with four cane PROOFING BASKETS of rising dough, a bench scraper and a wire COOLING RACK of scored loaves; the dining end -- a tall pine DRESSER of pewter plates and jugs, a round pedestal table with a jug of tulips and a loaf on a board, four black WINDSOR chairs; Robin\'s MARIMBA by the west wall (rosewood bars on a walnut frame over graduated brass resonator tubes, mallets on it, a music stand); the living room round a free-standing pine TV CABINET (the TV, a basket of throws), a rust CAMEL-BACK SOFA facing it, a black Windsor ROCKER, a painted BLANKET CHEST for a coffee table with a tray, a hooked RUG of roses; a half wall; Robin and Reese\'s CANOPY BED (turned posts, a white tester, a white coverlet and a red-and-white quilt), a cherry HIGHBOY on its cabriole legs with a china lamp on it, a cedar chest, a basket of laundry; Jamie\'s room -- two YOGA MATS rolled out, cork BLOCKS and a striped BOLSTER, a strap, a round MEDITATION CUSHION by a low table with a pot of succulents, a low FUTON under a grey throw, a FIDDLE-LEAF FIG and a monstera.',
   draw(p){
     const hallOn = houseWingLinked('Young House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof SDC_PLAN !== 'undefined' && SDC_PLAN) || null;
+    const pl = houseSplitPlan((typeof SDC_PLAN !== 'undefined' && SDC_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : SDC_IN.W, D = pl && pl.D > 1 ? pl.D : SDC_IN.D, H = pl ? pl.H : 250, LH = SDC_IN.LH, DZ = SDC_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -116880,7 +116893,7 @@ function houseCanopy(fn){
        the threshold; the rugs ---- */
     /* (seen from the street -- through the front door, walkinThrough -- only the house's own floor: the yard, the hall and the garage's would show in
        the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === SDC_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, oak);
     for(let a = 26; a < HE1; a += 26) T(a, a + 0.9, 0, D, 0.35, oakD);
@@ -117374,11 +117387,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(974, 1276, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(980, 1270, 0, GZ, '#e8e4dc', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(980, 1270, z - 1, z + 1, '#cfcac0', null, 0, 0.4);
-      for(let a = 994; a < 1256; a += 66) F(a, a + 52, GZ - 28, GZ - 10, '#a8c4cc', '#cfcac0', 1, 0.45);
-      F(980, 1270, 0, 5, '#3a3a3e', null, 0, 0.5); F(1115, 1135, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(970, 1280, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(968, 974, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1276, 1282, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (the frame drawing pinned west of the door: blue paper, the frame's lines in white, its angles) */
       F(906, 966, 104, 166, '#2a4a7a', '#1a3a6a', 1, 0.6);
       for(const [x0, z0, x1, z1] of [[916, 116, 932, 150], [932, 150, 956, 150], [916, 116, 954, 140], [954, 150, 956, 136], [916, 116, 910, 118]]) poly([P(x0, 0.7, z0), P(x1, 0.7, z1)], null, '#e8eef4', 0.8);
@@ -117456,9 +117464,7 @@ function houseCanopy(fn){
       for(const [b, r] of [[392, 8], [412, 10], [432, 7]]){ fwPan(true, b, 182 - r, r, copper[0], copper[2], 196); tube(5.6, b, 196, 6, b, 201, 0.5, '#5a5e64'); }
       tube(6, 380, 201.5, 6, 440, 201.5, 1, copper[1]);
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Young House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [wainL, wain, wainD], gCap: [trim, trimS, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-8-4-0-1 -- */
@@ -117473,12 +117479,12 @@ function houseCanopy(fn){
      whirligigs in the garage, Jordan's ships in bottles, Pebble the tortoise in the yard. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Hartley House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1449,
-  head:'Inside the Hartleys\' storybook cottage: a milliner\'s blocking table of felt and straw hats in the middle of the floor, shelves of wooden hat blocks, a hat steamer and millinery stands; a whirligig maker\'s shop in the garage, ships in bottles on a desk, a tortoise in the yard',
-  tags:['interior','pocket','house','storybook','cottage','milliner','millinery','hats','hat blocks','hatbox','whirligigs','whittling','scroll saw','ships in bottles','tortoise','garage'],
-  desc:'Taylor, Ari and Jordan Hartley\'s Hollyhock Storybook in Ferris Taylor: herringbone oak floors, a blue-and-white checked kitchen floor, buttercup plaster over a lavender beadboard dado under a painted frieze of hollyhocks, the two casement windows of small square panes at their real sill and the arched front door in its stone ring; a cream round-shouldered fridge, a sage kitchen run under butcher block with a green enamel range, a copper kettle, a white sink, a bread crock and a jar of wooden spoons, a plate rack over it; a hall stand by the door with a coat and a cloche on its pegs; a round pedestal table and four chairs under a jug of hollyhocks; Taylor\'s millinery in the middle of the cottage: shelves of wooden hat blocks down the west wall (domes, cloches and brims), the long blocking table with a felt fedora and a cloche drying on their blocks, a straw boater, a pincushion, shears, a spool of petersham ribbon and a bolt of felt, rolls of felt on its shelf; a wheeled hat steamer, a flange table with a straw brim pressed on its wooden flange, the hat iron on its trivet and a coil of straw braid, and its chair, three millinery stands of finished hats (a navy cloche, a wide straw with a red band, a green felt with a feather), a carved milliner\'s head form in a veiled pillbox, a ribbon tree of spools; the TV on a walnut radio cabinet, a plum velvet sofa, a mustard armchair, a coffee table with a teapot and a stack of magazines, a braided rag rug and the dog on it, a fringed floor lamp; Taylor and Ari\'s bed under a scalloped lavender headboard and a crocheted granny-square blanket, a nightstand and its lamp, a wardrobe painted with hollyhocks, a steamer trunk, towers of striped hatboxes, a low bookcase, a sewing basket on a little round table and a pouffe; east of the lane a tall ribbon cabinet, a low bookcase under the east window with ships in bottles along its top, Jordan\'s desk with a ship half-built in its bottle, long tweezers, thread and a magnifier lamp, a shelf of finished ships in bottles, a cheval mirror, Jordan\'s bed under a navy blanket and a cedar footlocker -- and across the yard (a whirligig sailor on his pole, Pebble the tortoise in a low pen with a little hutch, lettuce and a water dish, a rain barrel, a wheelbarrow, hollyhocks along the west edge, a raised strawberry bed, a garden bench, the bins) the garage, Ari\'s whirligig shop: their small SUV nose in, the whittling bench with a sailor half carved and his propeller beside him, a rack of dowels and lath, a scroll saw, a big woodcutter whirligig on its stand, a crate of paint tins, a pegboard of knives and gouges, a rooster whirligig and a board of painted propellers on the block walls.',
+  head:'Inside the Hartleys\' cottage: hat blocks, a hat steamer and millinery stands, ships in bottles on a desk',
+  tags:['interior','pocket','house','storybook','cottage','milliner','millinery','hats','hat blocks','hatbox','whirligigs','whittling','scroll saw','ships in bottles','tortoise'],
+  desc:'Taylor, Ari and Jordan Hartley\'s Hollyhock Storybook in Ferris Taylor: herringbone oak floors, a blue-and-white checked kitchen floor, buttercup plaster over a lavender beadboard dado under a painted frieze of hollyhocks, the two casement windows of small square panes at their real sill and the arched front door in its stone ring; a cream round-shouldered fridge, a sage kitchen run under butcher block with a green enamel range, a copper kettle, a white sink, a bread crock and a jar of wooden spoons, a plate rack over it; a hall stand by the door with a coat and a cloche on its pegs; a round pedestal table and four chairs under a jug of hollyhocks; Taylor\'s millinery in the middle of the cottage: shelves of wooden hat blocks down the west wall (domes, cloches and brims), the long blocking table with a felt fedora and a cloche drying on their blocks, a straw boater, a pincushion, shears, a spool of petersham ribbon and a bolt of felt, rolls of felt on its shelf; a wheeled hat steamer, a flange table with a straw brim pressed on its wooden flange, the hat iron on its trivet and a coil of straw braid, and its chair, three millinery stands of finished hats (a navy cloche, a wide straw with a red band, a green felt with a feather), a carved milliner\'s head form in a veiled pillbox, a ribbon tree of spools; the TV on a walnut radio cabinet, a plum velvet sofa, a mustard armchair, a coffee table with a teapot and a stack of magazines, a braided rag rug and the dog on it, a fringed floor lamp; Taylor and Ari\'s bed under a scalloped lavender headboard and a crocheted granny-square blanket, a nightstand and its lamp, a wardrobe painted with hollyhocks, a steamer trunk, towers of striped hatboxes, a low bookcase, a sewing basket on a little round table and a pouffe; east of the lane a tall ribbon cabinet, a low bookcase under the east window with ships in bottles along its top, Jordan\'s desk with a ship half-built in its bottle, long tweezers, thread and a magnifier lamp, a shelf of finished ships in bottles, a cheval mirror, Jordan\'s bed under a navy blanket and a cedar footlocker.',
   draw(p){
     const hallOn = houseWingLinked('Hartley House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof RHH_PLAN !== 'undefined' && RHH_PLAN) || null;
+    const pl = houseSplitPlan((typeof RHH_PLAN !== 'undefined' && RHH_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : RHH_IN.W, D = pl && pl.D > 1 ? pl.D : RHH_IN.D, H = pl ? pl.H : 250, LH = RHH_IN.LH, DZ = RHH_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1275, half: 46 };
@@ -117527,7 +117533,7 @@ function houseCanopy(fn){
     /* ---- THE FLOOR: the yard's earth under all (not from the street: through the front door only the cottage's own floor shows), its grass; the
        cottage's herringbone oak, the kitchen's blue-and-white check by the run; the garage's concrete; the hall's flags through both doorways, the door's
        threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === RHH_IN.name);
+    const fromStreet = false;
     if(!fromStreet){
       T(0, W, 0, D, 0, '#8a7a58');
       for(const [a0, a1, b0, b1] of [[480, 600, 60, 180], [500, 640, 700, 800], [60, 200, 1240, 1300], [380, 520, 1100, 1160], [540, 650, 1380, 1440], [200, 300, 1380, 1430], [520, 600, 960, 1020]]) T(a0, a1, b0, b1, 0.3, '#7a8a4a');
@@ -117873,10 +117879,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#f0e6d0', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 370, z - 1, z + 1, '#d0c6b0', null, 0, 0.4);
-      for(let a = 84; a < 360; a += 68) F(a, a + 54, GZ - 28, GZ - 10, 'rgba(176,206,216,.45)', '#d0c6b0', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
       whirl('n', 410, 100, 1.1, [blue, red]);
     };
     const paintGW = () => {
@@ -118096,14 +118098,16 @@ function houseCanopy(fn){
         sCircle(6.1, b, 120, 1.6, '#5a4a3a', null, 0); }
     }, { alongB: true, keyStart: true, padB: 3 });
     houseWaysClear(items, 'Hartley House Interior');
-    walkinRoom(items, WR);
     /* (the arch of the doorway: its two spandrels in the wall's plaster and its stone ring over the opening, just after the wall's run) */
-    items.push({ a: DA1 + 0.5, b: -29, z: 0, draw: () => {
+    items.push({ a: DA1 + 0.5, b: -0.5, z: 0, draw: () => {
       const R = (DA1 - DA0)/2, c = (DA0 + DA1)/2, zs = DZ - R*0.55, arc = []; for(let i = 0; i <= 14; i++){ const t = Math.PI*i/14; arc.push([c - R*Math.cos(t), zs + R*0.55*Math.sin(t)]); }
       poly([P(DA0, 0, DZ + 0.5)].concat(arc.map(([a, z]) => P(a, 0, z)), [P(DA1, 0, DZ + 0.5)]), plas, null, 0);
       poly(arc.map(([a, z]) => P(a, 0.1, z)), null, stone, 5); for(let i = 1; i < 14; i += 2){ const [a, z] = arc[i]; poly([P(a, 0.2, z - 2.5), P(a, 0.2, z + 2.5)], null, stoneD, 0.8); } } });
-    walkinStaffSolids(items, 'Hartley House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [lavL, lav, lavD], gCap: [trimL, trim, trimD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, plas, null, 0, 0);
+      Fw(-30, D + 30, 0, 96, lav, null, 0, 0.2); for(let a = -30; a < D; a += 10) Fw(a - 0.5, a + 0.5, 4, 92, lavD, null, 0, 0.25);
+      Fw(-30, D + 30, 92, 98, trim, trimD, 0.6, 0.3); Fw(-30, D + 30, 0, 6, trimD, null, 0, 0.3); Fw(-30, D + 30, H - 12, H, trim, trimD, 0.6, 0.3); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-lanai-row-1-5-2-0 -- */
@@ -216561,6 +216565,24 @@ const HOUSE_YARD = [
              { r: [280, 380, 1265, 1315], a: 130, b: -597, g: 1 }, { r: [513, 607, 1227, 1275], a: 42, b: -582 }, { r: [533, 547, 73, 307], a: 9, b: -410, g: 1 }, { r: [35, 85, 1337, 1383], a: 27, b: -615, g: 1 },
              { r: [87, 137, 1337, 1383], a: 67, b: -615, g: 1 }, { r: [647, 693, 37, 83], a: 49, b: -339, g: 1 }, { r: [590, 620, 165, 195], a: 41, b: -383, g: 1 }],
     gground: [['slabs', 23, 169, -535, -569, 16], ['slabs', 87, 169, -573, -621, 16], ['gravel', 6, 48, -595, -634], ['gravel', 46, 88, -595, -634], ['gravel', 30, 69, -319, -358]] },
+  { house: 'Medina House',
+    pieces: [{ r: [57, 203, 47, 113], a: 104, b: -607, g: 1 }, { r: [417, 523, 33, 79], a: 46, b: -615 }, { r: [71, 109, 193, 229], a: 70, b: -566, g: 1 }, { r: [141, 179, 193, 229], a: 126, b: -566, g: 1 },
+             { r: [211, 249, 193, 229], a: 182, b: -566, g: 1 }, { r: [253, 287, 53, 87], a: 213, b: -611, g: 1 }, { r: [303, 337, 79, 113], a: 253, b: -603, g: 1 }, { r: [363, 397, 141, 175], a: 281, b: -583, g: 1 },
+             { r: [538, 572, 503, 537], a: 43, b: -571 }],
+    ground: [['slabs', 6, 92, -592, -634, 16]],
+    gground: [['slabs', 263, 294, -565, -601, 16]] },
+  { house: 'Young House',
+    pieces: [{ r: [677, 843, 137, 283], a: 80, b: -376, g: 1 }, { r: [677, 843, 1077, 1223], a: 68, b: -532, g: 1 }, { r: [1137, 1303, 997, 1123], a: 404, b: -597, s: 0.72 }, { r: [967, 1093, 1087, 1213], a: 225, b: -597, s: 0.8 },
+             { r: [1097, 1233, 1255, 1345], a: 132, b: -610, s: 0.68 }, { r: [897, 1083, 932, 988], a: 61, b: -455, g: 1, s: 0.8 }, { r: [1247, 1323, 1377, 1411], a: 141, b: -619, g: 1 }],
+    ground: [['slabs', 181, 269, -553, -641, 16], ['slabs', 85, 179, -561, -627, 16]],
+    gground: [['gravel', 110, 169, -604, -634]] },
+  { house: 'Hartley House',
+    pieces: [{ r: [117, 363, 977, 1183], a: 92, b: -504, g: 1, s: 0.8 }, { r: [297, 463, 1287, 1353], a: 104, b: -595, g: 1 }, { r: [417, 543, 1057, 1093], a: 70, b: -522 }, { r: [567, 655, 1399, 1443], a: 48, b: -615 },
+             { r: [483, 559, 1243, 1293], a: 115, b: -581 }, { r: [609, 651, 419, 461], a: 144, b: -336, g: 1 }, { r: [9, 31, 999, 1021], a: 12, b: -428, g: 1 }, { r: [9, 31, 1047, 1069], a: 32, b: -428, g: 1 },
+             { r: [9, 31, 1095, 1117], a: 12, b: -580, g: 1 }, { r: [9, 31, 1143, 1165], a: 12, b: -600, g: 1 }, { r: [9, 31, 1191, 1213], a: 12, b: -620, g: 1 }, { r: [9, 31, 1239, 1261], a: 52, b: -428, g: 1 },
+             { r: [9, 31, 1287, 1309], a: 72, b: -428, g: 1 }, { r: [9, 31, 1335, 1357], a: 92, b: -428, g: 1 }, { r: [9, 31, 1383, 1405], a: 12, b: -408, g: 1 }, { r: [556, 574, 251, 269], a: 105, b: -343, g: 1 }],
+    ground: [['slabs', 17, 123, -504, -541, 16], ['gravel', 12, 83, -597, -634]],
+    gground: [['gravel', 126, 162, -318, -354]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
