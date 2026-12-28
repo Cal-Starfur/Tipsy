@@ -285957,13 +285957,76 @@ function kgvMesh(){ const a = [], tri = (p, q, r, n, c, al) => { for(const v of 
   return M; }
 /* the track kit's ground painter, its polygons caught in the order it lays them */
 function kgvCatch(M, id){ const S = { W: (x, y) => [x, y], ptsOnScreen: () => true, quadOn: (g, Q, c, a) => M.fan(Q, c, a == null ? 1 : a) }; kgGroundPaint(S, null, id); }
+/* THE GAME'S OWN BUILDINGS, IN THE ROUND (Sir, 2026-12-28: "the building ... for the first course should look like the buildings from the game").
+   The shop kit paints flat pictures of the one view it knows, so its depth is worked out: a shop is drawn twice into a catcher (kgvRec), the second
+   time with every point slid across a hair by its height, and what a corner slid by IS its height; the view's two numbers give the rest. Every wall,
+   sash, sign and awning comes out where the kit put it, in the color it painted it (its shading with it: drawn unlit). Its frame: x along the
+   front, y out to the street, z up. Its near end is laid again on its far end, which the kit never draws. */
+function kgvRec(){ const L = []; let f = [0, 1], s = [1, 0, 1]; const pts = P => P.map(p => [p.x, p.y]);
+  const g = { L, commandBuffer: [], fillStyle(c, a){ f = [c, a == null ? 1 : a]; return g; }, lineStyle(w, c, a){ s = [w, c, a == null ? 1 : a]; return g; }, fillPoints(P){ L.push({ P: pts(P), c: f[0], a: f[1] }); return g; },
+    strokePoints(P, cl){ const Q = pts(P); for(let i = 0; i < Q.length - (cl ? 0 : 1); i++) L.push({ P: [Q[i], Q[(i + 1) % Q.length]], c: s[1], a: s[2], w: s[0] }); return g; }, lineBetween(a, b, c, d){ L.push({ P: [[a, b], [c, d]], c: s[1], a: s[2], w: s[0] }); return g; } };
+  return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
+/* a shop's faces as triangles (minA: the smallest face kept -- a far row does without its small ones) */
+function kgvShop(M, lib, minA){
+  const E = LIB.get(lib), run = d => { const g = kgvRec(), G = (a, b, z) => ({ x: a - b + d*z, y: (a + b)/2 - z });
+    if(E.block){ LIB.ground(lib, g, G, 1, true, true); for(const it of LIB.collect(lib, G, 1, true, true) || []) LIB.drawItem(lib, g, G, 1, it, true, true); } else LIB.draw(lib, g, G, null, 1, null, true, false);
+    return g.L; }, W = (E.ww || 230)*(E.sc || 1); return kgvFaces(M, run, minA, W); }
+/* anything the city draws itself, about its own place (cx, cy); its far sides its near ones again (all round) */
+function kgvOwn(M, cx, cy, draw){ const s = scn(), T = kgvMesh(); kgvFaces(T, d => { const g = kgvRec(), S = Object.create(s); S.K = 1; S.W = (x, y, z) => { const X = x - cx, Y = y - cy; return { x: X - Y + d*z, y: (X + Y)/2 - z }; }; S.ptsOnScreen = () => true; S.quadOn = (q, Q, c, a) => { g.fillStyle(c, a); g.fillPoints(Q); }; draw(S, g); return g.L; }, 0, null);
+  for(let i = 0; i < T.a.length; i += 10){ M.a.push(T.a[i] + cx, T.a[i + 1] + cy, ...T.a.slice(i + 2, i + 10)); } }
+function kgvFaces(M, run, minA, W){
+  const D = 0.001, A = run(0), B = run(D);
+  if(A.length !== B.length) return null;
+  /* PAINTED OVER IS IN FRONT: the kit sinks a window by painting it, further back, over the wall. Behind the wall it would be lost, so a face painted
+     over a nearer one is slid along the view onto that one (its picture the same) */
+  const faces = [], inP = (P, x, y) => { let c = false; for(let i = 0, j = P.length - 1; i < P.length; j = i++) if((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0])*(y - P[i][1])/(P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  const onto = (V, n0) => { const m = V.reduce((a, v) => [a[0] + v[0]/V.length, a[1] + v[1]/V.length, a[2] + v[2]/V.length], [0, 0, 0]), T = [m, ...(V.length > 8 ? V.filter((v, j) => j % (V.length >> 2) === 0) : V).map(v => v.map((c, k) => m[k] + (c - m[k])*0.9))]; let best = null, bt = 0.4, bs = false;
+    for(const f of faces){ if(m[0] - m[1] < f.x0 || m[0] - m[1] > f.x1 || (m[0] + m[1])/2 - m[2] < f.y0 || (m[0] + m[1])/2 - m[2] > f.y1) continue; const sl = f.n[0] + f.n[1] + f.n[2]; if(sl < 0.2) continue; let n = 0, t = -1e9; for(const v of T){ if(inP(f.P, v[0] - v[1], (v[0] + v[1])/2 - v[2])) n++; t = Math.max(t, (f.o - f.n[0]*v[0] - f.n[1]*v[1] - f.n[2]*v[2])/sl); } const same = !!n0 && f.n[0]*n0[0] + f.n[1]*n0[1] + f.n[2]*n0[2] > 0.9; if(n >= T.length*0.7 && t > 0.4 && (same && !bs || same === bs && t > bt)){ bt = t; best = f; bs = same; } }
+    if(!best) return null; const n = best.n, sl = n[0] + n[1] + n[2]; return { n, V: V.map(v => { const t = (best.o - n[0]*v[0] - n[1]*v[1] - n[2]*v[2])/sl; return [v[0] + t, v[1] + t, v[2] + t]; }) }; };
+  const planes = new Map(), ends = []; let N0 = [0, 1, 0], top = 0, h0 = 0;
+  A.forEach((q, i) => { const r = B[i]; if(q.P.length !== r.P.length || q.a < 0.04) return;
+    let V = q.P.map(([x, y], j) => { const z = (r.P[j][0] - x)/D, s = 2*(y + z); return [(s + x)/2, (s - x)/2, z]; }); if(V.some(v => !isFinite(v[0] + v[1] + v[2]))) return;
+    let n, w = q.w;
+    if(w){ const [p, e] = V, d = [e[0] - p[0], e[1] - p[1], e[2] - p[2]], l = Math.hypot(...d); if(l < 0.5 || l*w < minA) return; const O = onto(V); if(O) V = O.V; n = O ? O.n : N0; p.splice(0, 3, ...V[0]); e.splice(0, 3, ...V[1]); d.splice(0, 3, e[0] - p[0], e[1] - p[1], e[2] - p[2]); let k = [d[1]*n[2] - d[2]*n[1], d[2]*n[0] - d[0]*n[2], d[0]*n[1] - d[1]*n[0]]; const m = Math.hypot(...k); if(m < 1e-6) return; k = k.map(v => v/m*w/2);
+      V = [[p[0] + k[0], p[1] + k[1], p[2] + k[2]], [e[0] + k[0], e[1] + k[1], e[2] + k[2]], [e[0] - k[0], e[1] - k[1], e[2] - k[2]], [p[0] - k[0], p[1] - k[1], p[2] - k[2]]]; }
+    else { const xs = q.P.map(p => p[0]), ys = q.P.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys), zs = V.map(v => v[2]), flat = Math.max(...zs) - Math.min(...zs) < 0.05;
+      if(q.P.length >= 9 && flat && bw < bh*1.5){ const cx = (Math.max(...xs) + Math.min(...xs))/2, cy = (Math.max(...ys) + Math.min(...ys))/2, z = zs[0], s = 2*(cy + z), X = (s + cx)/2, Y = (s - cx)/2; V = q.P.map(([x, y]) => [X + (x - cx)*0.5, Y - (x - cx)*0.5, z - (y - cy)]); }   // (a ball, painted round on the screen: stood up facing the view)
+      n = [0, 0, 0]; for(let j = 0; j < V.length; j++){ const a = V[j], b = V[(j + 1) % V.length]; n[0] += (a[1] - b[1])*(a[2] + b[2]); n[1] += (a[2] - b[2])*(a[0] + b[0]); n[2] += (a[0] - b[0])*(a[1] + b[1]); } const m = Math.hypot(...n); if(m/2 < minA) return; n = n.map(v => v/m); if(n[0] + n[1] + n[2]*0.8 < 0) n = n.map(v => -v); const O = onto(V, n); if(O){ V = O.V; n = O.n; } N0 = n; if(m > 60 && q.a > 0.3) faces.push({ P: q.P, n, o: V[0][0]*n[0] + V[0][1]*n[1] + V[0][2]*n[2], x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }); }
+    /* what is painted over a face lies on it: each layer a hair out from the one under */
+    for(let k = 0; k < 3; k++) if(n[k] > 0.985){ n = [0, 0, 0]; n[k] = 1; }   // (a wall is a wall: square to its axis)
+    const o = V.reduce((a, v) => a + v[0]*n[0] + v[1]*n[1] + v[2]*n[2], 0)/V.length, key = n.map(v => Math.round(v*20)).join(), u0 = [1e9, 1e9, 1e9], u1 = [-1e9, -1e9, -1e9]; for(const v of V) for(let k = 0; k < 3; k++){ u0[k] = Math.min(u0[k], v[k]); u1[k] = Math.max(u1[k], v[k]); }
+    const pl = planes.get(key) || planes.set(key, []).get(key), ax = [0, 1, 2].sort((a, b) => Math.abs(n[a]) - Math.abs(n[b])).slice(0, 2); let at = o;
+    for(const e of pl) if(e[2] < o + 6 && e[3] + 0.4 > at && ax.every(k => u0[k] < e[1][k] - 0.05 && u1[k] > e[0][k] + 0.05)) at = e[3] + 0.4; pl.push([u0, u1, o, at]);
+    const dv = V.map(v => v[0]*n[0] + v[1]*n[1] + v[2]*n[2]), fl = Math.max(...dv) - Math.min(...dv) < 4; V = V.map((v, k) => { const h = fl ? at - dv[k] : at - o; return [v[0] + n[0]*h, v[1] + n[1]*h, v[2] + n[2]*h]; }); top = Math.max(top, u1[2]); if(u0[0] < 40) h0 = Math.max(h0, u1[2]);
+    const put = (V, n) => { if(V.length < 5){ for(let j = 1; j < V.length - 1; j++) M.tri(V[0], V[j], V[j + 1], n, q.c, q.a); return; }
+      const ax = Math.abs(n[2]) > 0.6 ? [0, 1] : Math.abs(n[0]) > Math.abs(n[1]) ? [1, 2] : [0, 2], F = []; for(const v of V) F.push(v[ax[0]], v[ax[1]]); const I = Phaser.Geom.Polygon.Earcut(F); for(let j = 0; j < I.length; j += 3) M.tri(V[I[j]], V[I[j + 1]], V[I[j + 2]], n, q.c, q.a); };
+    put(V, n); if(W === null){ if(n[0] > 0.9 && u0[0] > 0) put(V.map(v => [-v[0], v[1], v[2]]), [-n[0], n[1], n[2]]); if(n[1] > 0.9 && u0[1] > 0) put(V.map(v => [v[0], -v[1], v[2]]), [n[0], -n[1], n[2]]); } else if(n[0] > 0.9 && u0[0] > W - 34 && u1[1] < 4) ends.push(() => u0[2] < h0*0.75 && put(V.map(v => [W - v[0], v[1], Math.min(v[2], h0)]), [-n[0], n[1], n[2]])); });
+  for(const f of ends) f();   // (no higher than the front is at that end: a tower stands at one end only)
+  return { h: top }; }
+/* the streets round the track: the Flats' shops shoulder to shoulder along its far pavement, facing it; the tall ones in a row behind; more roofs past them */
+const KGV_TOWN = {
+  front: ['Palmline Garage', 'Lagoon Coffee Roasters', 'Seabreeze Grocer', 'Gull Loft', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Cove Creamery', 'Sandcastle Toys', 'Palmline Bikes', 'Sandpiper Bakery', 'Pelican Cantina', 'Palmline Savings',
+    'Low Tide Records', 'Seabreeze Florist', 'Surfside Fitness', 'Cove Pizza', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Breakwater Hardware', 'Sandpiper Shoes', 'Tidewater News', 'Marina Chandlery', 'Pelican Pets', 'Driftwood Antiques', 'Sunfish Arcade', 'Cove Pottery',
+    'The Flats Fire Station', 'Seabreeze Picture House', 'Cove Fish Co.', 'Low Tide Barbers', 'Palmline Surf Co.', 'Tidewater Wine Merchant', 'Seabreeze Library', 'Low Tide Music', 'Breakwater Ironworks', 'Seawall Deli', 'Lagoon Kite Co.', 'The Flats Post Office', 'Cove Apothecary', 'Marina Flats', 'Driftwood Home'],
+  back: ['The Grand Pelican', 'The Flats Police', 'The Tide Gazette', 'Seawall Chambers', 'Veterans Hall', 'The Sandpiper Arms', 'Palmline Savings', 'Sandpiper Guest House', 'Tidewater & Co.', 'The Flats Fire Station', 'Tidewater Tea House', 'Seabreeze Playhouse', 'Tidewater Press'] };
+function kgvTown(F, far, G){
+  const out = [], laid = [], ar = F.reduce((a, p, i) => { const q = F[(i + 1) % F.length]; return a + p[0]*q[1] - q[0]*p[1]; }, 0), sg = ar > 0 ? 1 : -1, dims = n => { const e = LIB.get(n); return e ? { w: (e.ww || 230)*(e.sc || 1), d: (e.dd || 276)*(e.sc || 1) } : null; };
+  const hit = (A, B) => { for(const [P, Q] of [[A, B], [B, A]]) for(let i = 0; i < 4; i++){ const a = P[i], b = P[(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0], f = R => { const v = R.map(p => p[0]*nx + p[1]*ny); return [Math.min(...v), Math.max(...v)]; }, u = f(P), w = f(Q); if(u[1] <= w[0] + 1 || w[1] <= u[0] + 1) return false; } return true; };
+  const row = (list, off, gap, near, lod, k0) => { let k = k0; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 500) continue; const ux = (q[0] - p[0])/l, uy = (q[1] - p[1])/l, ox = uy*sg, oy = -ux*sg;   // (o: out, away from the track)
+      const at = (u, v) => [p[0] + ux*u + ox*(off + v), p[1] + uy*u + oy*(off + v)];
+      for(let u = -off*0.9, n = 0; u < l + off*0.9; ){ const nm = list[k % list.length], d = dims(nm); if(!d){ k++; continue; }
+        const c = [at(u, 0), at(u + d.w, 0), at(u + d.w, d.d), at(u, d.d)]; if(c.some(r => indIn(F, r[0], r[1]) || far(r[0], r[1]) < near) || laid.some(r => hit(r, c))){ u += 60; continue; }
+        laid.push(c); k++; n++; const yaw = Math.atan2(ox, -oy), e = [Math.cos(yaw), Math.sin(yaw)], o = e[0]*ux + e[1]*uy > 0 ? c[0] : c[1];   // (its frame: x along its front, y to the track)
+        out.push({ n: nm, lod, x: o[0], y: o[1], yaw, cx: (c[0][0] + c[2][0])/2, cy: (c[0][1] + c[2][1])/2, r: Math.hypot(d.w, d.d)/2 }); u += d.w + (n % 5 ? gap : 420); } } };
+  row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
+  return out; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
   if(KGV.scenes[id]) return KGV.scenes[id];
-  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
-  G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0x8a9a86);
-  for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; for(const [w, c] of [[900, 0x5b5f68]]){ const nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); } }
+  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
+  G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
+  for(const [w, c] of [[1500, 0xcfcabd], [900, 0x5b5f68]]) for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); }
   for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = 210, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], 0xcfcabd); dot(p[0], p[1], w, w, 0xcfcabd, 1); }
   const E = Phaser.Geom.Polygon.Earcut(F.flat()); for(let i = 0; i < E.length; i += 3) G.fan([F[E[i]], F[E[i + 1]], F[E[i + 2]]], T.lawn);
   kgvCatch(G, id);
@@ -285975,19 +286038,17 @@ function kgvScene(id){
     V = KG.half + 28, o = { x: 30300, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + 34 + i*41, -V + 52 + i*41, 7, 9, 362, 380, 0x3fd07a);
     for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
   /* the paddock's: the timing tower, the kiosk, the karts in their bays */
-  { const o = KG.tower; M.box(o, -46, 46, -46, 46, 0, 290, 0xf1eee6); for(const z of [70, 130, 190]) M.box(o, -47, 47, -47, 47, z, z + 12, KG.red); M.box(o, -74, 74, -74, 74, 290, 318, 0xf1eee6); M.box(o, -70, 70, -70, 70, 318, 376, 0x9fd0e0); M.box(o, -84, 84, -84, 84, 376, 390, KG.post); }
-  { const o = KG.kiosk; M.box(o, -70, 70, -110, 110, 0, 44, KG.post); M.box(o, 50, 82, -112, 112, 44, 49, 0x8a6446); M.box(o, -70, -64, -110, 110, 44, 186, 0xe9dfc8); for(const sd of [-1, 1]) M.box(o, -64, 70, sd*107 - 3, sd*107 + 3, 44, 186, KG.post); M.box(o, -78, 78, -118, 118, 186, 196, 0xf1eee6); for(let i = 0; i < 10; i++) M.box(o, 78, 94, -110 + i*22, -88 + i*22, 176, 190, i % 2 ? KG.white : KG.red); }
+  { const o = KG.tower; kgvOwn(U, o.x, o.y, (S, g) => kgTower(S, g, kgOrder(P))); }
+  kgvOwn(U, KG.kiosk.x, KG.kiosk.y, (S, g) => { kgKiosk(S, g, true); kgKiosk(S, g, false); });
   KG.bays.forEach((y, i) => { if(i !== 1) kgvKart(M, { x: 29752, y, yaw: 0 }, KG.liv[(i + 3) % 5], null); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
   if(T.stand) T.stand(M, P, dot);
   /* the city round it, the hills behind, clouds */
   const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
-  const cols = [0xe8c9a0, 0xd98f73, 0xf0e6d2, 0x9fc4c0, 0xc7b1d6, 0xe3a857, 0xb7c9a3, 0xd6d2c8];
-  for(let X = 20800; X < 45000; X += 1050) for(let Y = 3200; Y < 25500; Y += 1050){ const x = X + (rr() - 0.5)*240, y = Y + (rr() - 0.5)*240, w = 230 + rr()*190, d = 230 + rr()*190, h = rr() < 0.22 ? 700 + rr()*900 : 190 + rr()*330, c = cols[(rr()*8) | 0]; if(indIn(F, x, y) || far(x, y) < 1330) continue;
-    const o = { x, y, yaw: 0 }; M.box(o, -w, w, -d, d, 0, h, c); M.box(o, -w - 14, w + 14, -d - 14, d + 14, h, h + 26, _pdk(c, 0.82)); for(let z = 70; z < h - 60; z += 120) M.box(o, -w - 2, w + 2, -d - 2, d + 2, z, z + 46, _pdk(0x7fa6bd, 0.9 + rr()*0.2)); }
+  const town = kgvTown(F, far, G);
   for(let i = 0; i < 15; i++){ const x = 14000 + i*2700, r = 2300 + rr()*1500; M.cyl(O, x, -6200 - rr()*2500, -10, 1700 + rr()*1700, r, r*0.16, 9, i % 2 ? 0x5f8f62 : 0x6f9b69); }
   for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) M.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xffffff, 330, 8); }
-  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), trees: P.trees, id }); }
+  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), trees: P.trees, town, id }); }
 /* A KART of the public's, its driver in a helmet (gpKartDraw's, in the round) */
 function kgvKart(M, o, C, drv){
   M.box(o, -62, 40, -24, 24, 9, 16, C.dk); for(const [u, w] of [[-48, 32], [46, 31]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, 16, 16, 15, 0x17191d, 0xd9dde2);
@@ -286025,12 +286086,16 @@ function kgvDrive(ow, sx, sy){ if(!KGV.on || RK.stage !== 'live') return null; c
   const a = f + Math.sign(sx)*Math.pow(Math.min(1, Math.abs(sx)), 1.25)*KGV_CAM.steer; return { mag: 1, w: { x: Math.cos(a), y: Math.sin(a) } }; }
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
+  if(KGL.on && RK.stage === 'lineup' && kgvInit()) kgvWarm();
   if(!kgvWant()){ if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
   if(!KGV.on){ KGV.on = true; KGV.t0 = now; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
   kgvDraw(scene, ow, Math.min(dt, 50), now); return now - KGV.t0 > 400; }
+/* made ready while they drive to the grid: the scene, then a shop a frame */
+function kgvWarm(){ const S = KGV.scenes[KGL.on]; if(!S){ kgvScene(KGL.on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
+function kgvTownMesh(b){ return kgvMover('shop|' + b.n + '|' + b.lod, M => kgvShop(M, b.n, b.lod)); }
 function kgvDraw(scene, ow, dt, now){
   const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H);
@@ -286040,12 +286105,12 @@ function kgvDraw(scene, ow, dt, now){
   const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), a = KGV.yaw + ce*2.4, back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + (ow.jumpZ || 0)*0.6;
   const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, up], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), C.lookZ + ce*30 + (ow.jumpZ || 0)*0.6];
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
-  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 12, z = C.far, D = (q, w) => -(q[0]*w[0] + q[1]*w[1] + q[2]*w[2]);
-  const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], kx*D(r, E), k*D(u, E), A*D(f, E) + B, D(f, E)];
+  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
+  const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
   const sky = [0.76, 0.89, 0.96]; gl.clearColor(0.42, 0.72, 0.93, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
-  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); gl.uniformMatrix4fv(U.M, false, m || I); gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0);
   const cars = [], RV = RK.rival, D0 = rkD();
@@ -286054,7 +286119,9 @@ function kgvDraw(scene, ow, dt, now){
   for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: kgvMover('k|' + q.i, (M, o) => kgvKart(M, o, KG.liv[q.i], { top: [0x3a4a6a, 0x7a3a4a, 0x3a6a52][q.i] })) });
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, Math.max(0.5, 1 - q.z/400)), 0);
-  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  /* the town: the game's own shops, one mesh each */
+  for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
   /* the trees, one mesh each color: one that comes between him and the camera goes faint, the last drawn */
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, tm = t => kgvMover('tree|' + t.col, (M, o) => { const g = i => _pdk(t.col, 0.94 + i*0.05); M.cyl(o, 0, 0, 0, 96, 12, 9, 7, 0x7a5636); M.ball(o, 0, 0, 158, 82, g(1), 66); M.ball(o, 34, 18, 124, 56, g(0), 44); M.ball(o, -36, -14, 130, 58, g(2), 46); M.ball(o, 6, -30, 200, 52, g(3), 40); }), faint = [];
   for(const t of S.trees){ const dx = t.x - E[0], dy = t.y - E[1]; if(dx*fx + dy*fy < -140) continue; const v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else put(tm(t), mat(t.x, t.y, 0, 0, 0, 0, t.h), 1); }
