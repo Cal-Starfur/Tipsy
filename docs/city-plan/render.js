@@ -465,7 +465,6 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
    let RR=[10.2,-2.4];try{RR=[31900/B,fhShelfY(5,31900)/B]}catch(e){}
    const MTN_PLAN=[
      {name:'High Plateau Traverse',head:RR,cp:[RR,[11.6,-3.9],[TW[0]-0.9,TW[1]+0.2],[TW[0],TW[1]+TW[3]+0.35],[TW[0]+1.1,TW[1]+0.1],[17.5,-5.5],[PAL[0]-NC_PALMA.rx-0.45,PAL[1]-0.2],[PAL[0],PAL[1]-NC_PALMA.ry-0.4],[PAL[0]+NC_PALMA.rx+0.45,PAL[1]-0.2],[28.5,-5.7],[TE[0]-0.8,TE[1]+0.1],[TE[0],TE[1]+TE[3]+0.3],[TE[0]+0.9,TE[1]],[33.6,-4.9]],end:'lookout'},
-     {name:'Mirador Lake Loop',head:[35.3,6.1],cp:[[35.3,6.1],[36.6,6.0],[37.9,6.3],[ML[0]-ML[2]-0.3,ML[1]]],loop:[ML[0],ML[1],ML[2],ML[3],ML[4],320]},
      {name:'Range Lakes Trail',head:[35.3,14.2],cp:[[35.3,14.2],[36.8,14.6],[38.4,15.4],[L2[0]-0.75,L2[1]],[L2[0]+0.1,L2[1]+0.75],[40.4,18.6],[40.2,20.6],[L3[0]+0.2,L3[1]-0.8],[L3[0]-0.9,L3[1]+0.1],[38.2,24.2]],loop2:[[L2[0],L2[1],L2[2],L2[3],L2[4],300],[L3[0],L3[1],L3[2],L3[3],L3[4],300]],end:'lookout'},
    ];
    for(const t of MTN_PLAN){const P2=smooth(t.cp.map(p=>[p[0]*B,p[1]*B]));line(P2,'#ffffff',Math.max(3,SC*320),[]);line(P2,'#19a35b',Math.max(2,SC*220),[7,4]);

@@ -288529,6 +288529,13 @@ function mtTrails(){
   { const sb = mtSwitchbacks(50200, 53400, 4, 0, false, 200).reverse(), xb = mtSwitchbacks.endX, yT = x => -15200 - 500*(x - 44000)/3600;   // (the Traverse's leg 44000 -> 47600)
     const pts = [[53176, -730], [53176, -1300], [(53176 + xb)/2, -1800], ...sb, [50000, -7300], [49200, -9600], [48200, -12200], [47000, -14500], [46400, Math.round(yT(46400))]];
     out.push({ name: 'Ferris Climb', pts, head: { x: 53176, y: -900, side: 1 } }); }
+  /* THE MIRADOR LAKE LOOP (Sir, 2026-12-28: "yes"; docs/city-plan.md: "from Scooter Row's east edge out to Mirador Lake, round it"): off
+     the east edge street at y 19081, east across the foothill band (north of the east band's trail, which sets off at y 31280) and the
+     flat rock to the lake's west shore, then all the way round it clear of its stony shore (ncLakeRing out MT_DAM.ringOut) */
+  { const L = NC_LAKES[0], ring = ncLakeRing(L, MT_DAM.ringOut, 48), w = ring[24];   // (index 24: half way round from local angle 0 -- its west)
+    const loop = []; for(let k = 0; k <= 48; k++){ const p = ring[(24 + k) % 48]; loop.push([Math.round(p.x), Math.round(p.y)]); }
+    const pts = [[110230, 19081], [111600, 19081], [114485, 18768], [117200, 19400], [Math.round(w.x) - 900, Math.round(w.y)], ...loop];
+    out.push({ name: 'Mirador Lake Loop', pts, head: { x: 110560, y: 19081 } }); }   // (its marker on the grass, past the pavement)
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);

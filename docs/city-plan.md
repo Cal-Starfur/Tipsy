@@ -73,7 +73,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     round the east tarn, to a lookout over Scooter Row.
   - **Ferris Climb** (built 2026-12-28): from Sugar Hill's top street (x 53176) up the five risers in switchbacks between x 50200 and 53400, then north across the plateau to meet the Traverse short of the west tarn.
   - **Palma Reservoir Loop** (built 2026-12-26): from Old Town's top street (x 77418) up the river's east bank in switchbacks, north to the dam, over the dam's top on a railed walk, round Lake Palma; a spur north to the Traverse.
-  - **Mirador Lake Loop**: from Scooter Row's east edge out to Mirador Lake, round it.
+  - **Mirador Lake Loop** (built 2026-12-28): from Scooter Row's east edge street (y 19081) east across the foothill band to Mirador Lake's west shore, then all the way round it clear of the stony shore.
   - **Range Lakes Trail**: from The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens.
   The whole-city map now runs to x 42.2 and y -8.4 blocks, so the range's lakes and the plateau show.
 
