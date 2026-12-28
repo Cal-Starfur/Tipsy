@@ -7668,6 +7668,8 @@ function owBuildWorld(route){
     { const ind = indSolidAt(x, y, R) || kwbSolidAt(x, y, R); if(ind) return ind; }
     /* GANTRY CEMETERY on the plan: its railing, lych gate, chapel and headstones (gcSolidAt) */
     { const gc = gcSolidAt(x, y, R); if(gc) return gc; }
+    /* THE GO-KART TRACK: its fence, tyre walls, pit wall, kiosk, tower and karts (kgSolidAt) */
+    { const kg = kgSolidAt(x, y, R); if(kg) return kg; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -243616,6 +243618,7 @@ class WorldScene extends Phaser.Scene {
         this.fillBlockInterior(g, { x0: Math.min(T[0][0], T[1][0], T[2][0]), x1: Math.max(T[0][0], T[1][0], T[2][0]),
                                     y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD, wclip: lawn ? T : null }, tone, 0); }
     } finally { this.drawClip = clip0; }
+    if(b.gap && b.gap.name === "karts") kgGroundPaint(this, g);   // (the go-kart track, on its turf)
     if(b.type !== "park") return;
     /* its walks: from the middle of each side long enough to be entered, in to the plaza round its centre (if the centre is in it) */
     if(!plBlockAt(grid.plan, b.cx, b.cy)) return;
@@ -283724,6 +283727,188 @@ const PLAN_GROUNDS = { "Gantry Cemetery": { at: [42492, 46238], icon: "\u{1FAA6}
    go-kart track east of the airfield, the car wash between Crate Yard and Fleet Heavy. `at`: a point in it; `ground`: how it is laid */
 const PLAN_GAPS = [{ name: "karts", at: [31841, 13173], ground: "turf" }, { name: "carwash", at: [28592, 29940], ground: "yard" }];
 function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).list.find(b => b.gap && b.gap.name === name) || null : null; }
+/* ==================== THE GO-KART TRACK (queue gap-karts; Sir, 2026-12-26: "a go-kart track" in the top gap) ====================
+   East of the airfield, on the gap's own block (PLAN_GAPS 'karts'), square to the lattice street it fronts (28512): in at the gate to the
+   paddock, the kiosk by it, the pit bays and the timing tower between the paddock and the pit lane; the pit wall, then the start straight,
+   the circuit running on east round eleven corners and back. KG.pts is its middle line, closed; everything else is asked of it (kgPlan): the
+   asphalt, the kerbs at its corners, the tyre walls outside them. The ground is laid by the block's ground pass (kgGroundPaint), what
+   stands is cached (bcDraw), and only the karts and the people draw live. The karts run round at their own pace, ease for the corners and
+   for the one in front, and stop for Tipsey. The kart race (gap-kart-race) runs on this same line. */
+const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13500 },
+  pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
+    [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
+  tower: { x: 29580, y: 11760 }, kiosk: { x: 29330, y: 13560, hw: 110, hd: 70 }, bays: [12050, 12330, 12610, 12890],
+  liv: [{ col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 7 }, { col: 0x2f6fd0, dk: 0x22529c, stripe: 0xf4f2ec, no: 4 }, { col: 0xe8b32a, dk: 0xb88a1c, stripe: 0x1e1e22, no: 7 }, { col: 0x2f9a6a, dk: 0x21704c, stripe: 0xf4f2ec, no: 4 }, { col: 0xf4f2ec, dk: 0xc9c4b8, stripe: 0xd8352a, no: 7 }],
+  asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
+let _kgPlan;
+function kgPlan(){
+  if(_kgPlan !== undefined) return _kgPlan;
+  const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
+  const b = planGap(g, 'karts'); if(!b) return (_kgPlan = null);
+  /* the line: a closed Catmull-Rom through KG.pts, a sample about every 40, how far along and how hard it turns (+ to its right) */
+  const P = KG.pts, n = P.length, ss = []; let L = 0;
+  for(let i = 0; i < n; i++){ const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n], m = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])/40));
+    for(let k = 0; k < m; k++){ const t = k/m, c = j => 0.5*(2*p1[j] + (p2[j] - p0[j])*t + (2*p0[j] - 5*p1[j] + 4*p2[j] - p3[j])*t*t + (3*p1[j] - p0[j] - 3*p2[j] + p3[j])*t*t*t); ss.push({ x: c(0), y: c(1) }); } }
+  const N = ss.length;
+  ss.forEach((q, i) => { const a = ss[(i + N - 1) % N], c = ss[(i + 1) % N]; q.th = Math.atan2(c.y - a.y, c.x - a.x); q.nx = -Math.sin(q.th); q.ny = Math.cos(q.th); q.s = L; L += Math.hypot(c.x - q.x, c.y - q.y); });
+  ss.forEach((q, i) => { const a = ss[(i + N - 4) % N], c = ss[(i + 4) % N]; let d = c.th - a.th; d = Math.atan2(Math.sin(d), Math.cos(d)); q.k = d/(((c.s - a.s) % L + L) % L); });
+  /* the tyre walls: outside each corner, and on a little either side of it, clear of the pit lane's two ends */
+  const at = (q, v) => ({ x: q.x + q.nx*v, y: q.y + q.ny*v }), tyres = [], F = kwbInset(b.poly, KG.inset);
+  const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y)); return m; };
+  for(let i = 0; i < N; i++){ let k = 0; for(let j = -3; j <= 3; j++){ const v = ss[(i + j + N) % N].k; if(Math.abs(v) > Math.abs(k)) k = v; }
+    if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(KG.half + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+    if(mx < KG.wall.x + 60 || far(mx, my) < KG.half + 30 || !indIn(F, mx, my)) continue;
+    tyres.push({ i, a: p0, b: p1, x: mx, y: my, n: Math.max(1, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)/36)) }); }
+  /* the fence: on the block's own outline (SP19), open at the gate */
+  const segs = [], G = KG.gate;
+  for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], w = Math.abs(p[0] - q[0]) < 30 && Math.min(p[1], q[1]) < G.y && Math.max(p[1], q[1]) > G.y && p[0] < 29000;
+    if(w){ G.x = (p[0] + q[0])/2; const up = p[1] < q[1] ? 1 : -1, X = y => p[0] + (q[0] - p[0])*(y - p[1])/(q[1] - p[1]); segs.push([p, [X(G.y - up*G.half), G.y - up*G.half]], [[X(G.y + up*G.half), G.y + up*G.half], q]); }
+    else if(Math.hypot(q[0] - p[0], q[1] - p[1]) > 8) segs.push([p, q]); }
+  const fence = []; for(const [p, q] of segs){ const l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.max(1, Math.round(l/300)); for(let k = 0; k < m; k++) fence.push({ a: [p[0] + (q[0] - p[0])*k/m, p[1] + (q[1] - p[1])*k/m], b: [p[0] + (q[0] - p[0])*(k + 1)/m, p[1] + (q[1] - p[1])*(k + 1)/m] }); }
+  fence.forEach(f => { f.x = (f.a[0] + f.b[0])/2; f.y = (f.a[1] + f.b[1])/2; });
+  /* shade trees: the strip south of the paddock, and the infields, clear of the line */
+  const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
+  for(const [x, y] of T) if(indIn(F, x, y) && far(x, y) > KG.half + 150) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
+  const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
+  return (_kgPlan = { b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) });
+}
+/* a place on the line: s along it (it goes round), v across it */
+function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
+  const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
+  return { x: x - Math.sin(th)*(v || 0), y: y + Math.cos(th)*(v || 0), th, k: a.k + (c.k - a.k)*f, i: lo }; }
+function kgNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 4200 && s.botX < P.bb[2] + 4200 && s.botY > P.bb[1] - 4200 && s.botY < P.bb[3] + 4200; }
+function kgTick(scene, ow){
+  if(!scene || scene.state !== "play") return; const P = kgPlan(); if(!P || !kgNear(P)) return;
+  const dt = Math.min(scene._frameDt || 16, 40), air = !!(ow && typeof flyAirborne === "function" && flyAirborne(ow)), sees = ow && !scene._inside && !air;
+  for(const k of P.karts){
+    const q = kgAt(P, k.s, k.lat); let bend = 0; for(const d of [0, 120, 240]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
+    let want = k.top/(1 + Math.max(0, bend*620 - 0.25));
+    for(const o of P.karts) if(o !== k){ const g = (((o.s - k.s) % P.L) + P.L) % P.L; if(g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 200) want = Math.min(want, o.v*Math.max(0, (g - 140)/60)); else k.want = o.lat > 0 ? -58 : 58; } }
+    if(sees){ const dx = ow.px - q.x, dy = ow.py - q.y, u = dx*Math.cos(q.th) + dy*Math.sin(q.th), v = -dx*Math.sin(q.th) + dy*Math.cos(q.th); if(u > -40 && u < 330 && Math.abs(v) < 95) want = Math.min(want, Math.max(0, (u - 150)/180)*k.top); }
+    k.v += Math.max(-0.0011*dt, Math.min(0.00028*dt, want - k.v)); if(k.v < 0.004 && want === 0) k.v = 0;
+    k.lat += Math.max(-0.05*dt, Math.min(0.05*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; }
+}
+SEASON_HOOKS.tick.push(kgTick);
+/* THE GROUND (planBlockGround, on the block's lawn): the paddock's slabs, the pit lane, the circuit a sample at a time, its lines, kerbs, grid and line */
+function kgGroundPaint(S, g){
+  const P = kgPlan(); if(!P) return;
+  const q4 = (Q, col, z, a) => { const R = Q.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(R)) S.quadOn(g, R, col, a == null ? 1 : a); };
+  const rect = (x0, y0, x1, y1, col, z) => { const nx = Math.max(1, Math.round((x1 - x0)/240)), ny = Math.max(1, Math.round((y1 - y0)/240)); for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const a = x0 + (x1 - x0)*i/nx, c = x0 + (x1 - x0)*(i + 1)/nx, b = y0 + (y1 - y0)*j/ny, d = y0 + (y1 - y0)*(j + 1)/ny; q4([[a, b], [c, b], [c, d], [a, d]], col, z); } };
+  const line = (p, q, w, col, z) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/L*w, ny = (q[0] - p[0])/L*w; q4([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], col, z); };
+  const G = KG.gate, PT = KG.pit, X0 = 29090, Y0 = 11400, Y1 = 13900;
+  rect(G.x - 2, G.y - G.half, X0, G.y + G.half, IND.conc, 0.3); rect(X0, Y0, PT.x - PT.half, Y1, IND.conc, 0.3);
+  for(let x = X0 + 240; x < PT.x - PT.half; x += 240) for(let y = Y0; y < Y1; y += 250) line([x, y], [x, y + 250], 1.2, IND.joint, 0.4);
+  for(let y = Y0 + 250; y < Y1; y += 250) line([X0, y], [PT.x - PT.half, y], 1.2, IND.joint, 0.4);
+  /* the pit lane, in off the last corner and out past the wall's end */
+  const PL = [[30420, 14330], [30080, 14080], [PT.x, 13700], [PT.x, 12600], [PT.x, 11500], [30060, 11130], [30330, 10900]];
+  for(let i = 0; i < PL.length - 1; i++){ const m = Math.max(1, Math.round(Math.hypot(PL[i + 1][0] - PL[i][0], PL[i + 1][1] - PL[i][1])/200)); for(let k = 0; k < m; k++){ const f = t => [PL[i][0] + (PL[i + 1][0] - PL[i][0])*t, PL[i][1] + (PL[i + 1][1] - PL[i][1])*t]; line(f(k/m), f((k + 1)/m), PT.half, KG.asphP, 0.45); }
+    if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
+  /* the circuit */
+  const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = KG.half;
+  for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
+    q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], KG.asph, 0.6); }
+  for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N];
+    q4([e(a, -9), e(c, -9), e(c, 26), e(a, 26)], 0x4b4e55, 0.7, 0.35);                                     // (the rubbered line)
+    const tight = Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900;
+    for(const sd of [-1, 1]){ if(tight) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
+      else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], KG.edge, 0.8); } }
+  /* the line, and the grid behind it: two by two, staggered */
+  const x0 = 30300 - H + 14, w = (2*H - 28)/10, y = KG.line;
+  for(let i = 0; i < 10; i++) for(let k = 0; k < 2; k++) q4([[x0 + i*w, y + k*24], [x0 + (i + 1)*w, y + k*24], [x0 + (i + 1)*w, y + k*24 + 24], [x0 + i*w, y + k*24 + 24]], (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2, 0.9);
+  for(let i = 0; i < 8; i++){ const x = 30300 + (i % 2 ? 62 : -62), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
+  for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, KG.edge, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, KG.edge, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, KG.edge, 0.6); }
+}
+/* a run of tyre wall: stacks of three from a to b, every other one painted */
+function kgTyres(scene, g, T){
+  const W = (x, y, z) => scene.W(x, y, z), ring = (x, y, z, r) => { const o = []; for(let k = 0; k < 14; k++){ const a = k/7*Math.PI; o.push(W(x + Math.cos(a)*r, y + Math.sin(a)*r, z)); } return o; };
+  const st = []; for(let k = 0; k < T.n; k++){ const f = (k + 0.5)/T.n; st.push({ x: T.a.x + (T.b.x - T.a.x)*f, y: T.a.y + (T.b.y - T.a.y)*f, c: (T.i + k) % 2 }); } st.sort((p, q) => p.x + p.y - q.x - q.y);
+  for(const s of st){ const col = s.c ? KG.white : KG.red;
+    for(let t = 0; t < 3; t++){ const z0 = t*13, body = t === 1 ? col : 0x23262b, r = 18;
+      const A = ring(s.x, s.y, z0 + 1, r), B = ring(s.x, s.y, z0 + 12, r); let l = 0, m = 0; A.forEach((p, i) => { if(p.x < A[l].x) l = i; if(p.x > A[m].x) m = i; });
+      g.fillStyle(_pdk(body, 0.82), 1); g.fillPoints(A, true); g.fillPoints([A[l], A[m], B[m], B[l]], true); g.fillPoints(B, true); }
+    g.fillStyle(0x34383f, 1); g.fillPoints(ring(s.x, s.y, 38, 16.5), true); g.fillStyle(0x15171b, 1); g.fillPoints(ring(s.x, s.y, 38, 9), true); }
+}
+/* a run of the fence: a post each 100, a rail at head and foot, the mesh between */
+function kgFence(scene, g, f){
+  const K = scene.K, L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), at = (u, z) => scene.W(f.a[0] + (f.b[0] - f.a[0])*u, f.a[1] + (f.b[1] - f.a[1])*u, z), ln = (p, q, w, c, a) => { g.lineStyle(Math.max(1, w*K), c, a); g.lineBetween(p.x, p.y, q.x, q.y); };
+  const n = Math.max(1, Math.round(L/12)), m = Math.max(1, Math.round(L/100));
+  for(let k = 1; k < n; k++) ln(at(k/n, 6), at(k/n, KG.H - 4), 0.6, KG.mesh, 0.55); for(let z = 18; z < KG.H - 6; z += 14) ln(at(0, z), at(1, z), 0.6, KG.mesh, 0.55);
+  ln(at(0, 6), at(1, 6), 2, KG.post, 1); ln(at(0, KG.H - 4), at(1, KG.H - 4), 2.6, KG.post, 1);
+  for(let k = 0; k <= m; k++) ln(at(k/m, 0), at(k/m, KG.H), 4, KG.post, 1);
+}
+/* THE TIMING TOWER: a white shaft with the order on its board, the glazed cab on top seen through to its desk, a flag */
+function kgTower(scene, g, order){
+  const o = { x: KG.tower.x, y: KG.tower.y, yaw: 0 }, bx = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, c), P = (u, v, z) => scene.W(o.x + u, o.y + v, z), q = (a, c, al) => scene.quadOn(g, a.map(p => P(...p)), c, al == null ? 1 : al);
+  bx(-64, 64, -64, 64, 0, 10, 0x9b968c); bx(-46, 46, -46, 46, 10, 290, 0xf1eee6);
+  for(const z of [70, 130]) { q([[-46, 46.3, z], [46, 46.3, z], [46, 46.3, z + 12], [-46, 46.3, z + 12]], KG.red); q([[46.3, -46, z], [46.3, 46, z], [46.3, 46, z + 12], [46.3, -46, z + 12]], _pdk(KG.red, 0.88)); }
+  q([[-18, 46.4, 10], [18, 46.4, 10], [18, 46.4, 62], [-18, 46.4, 62]], 0x3a4a5a);                                   // (its door)
+  /* the board: the order they are running in, a color a row */
+  bx(46, 54, -38, 38, 150, 282, 0x1d2025); order.forEach((k, i) => { const z = 258 - i*30, c = KG.liv[k];
+    q([[54.4, -30, z], [54.4, 30, z], [54.4, 30, z + 18], [54.4, -30, z + 18]], c.col); kwbWord(scene, g, [o.x + 54.6, o.y + 30], [0, -1], [1, 0], 4, 56, z + 1, z + 17, String(i + 1), i === 2 ? 0x1e1e22 : 0xffffff, [0, 60]); });
+  /* the cab: its floor, the two far walls from inside, the desk, then the glass and the frame round it, and the roof */
+  bx(-74, 74, -74, 74, 290, 300, 0xd9d4c8);
+  q([[-70, -70, 300], [70, -70, 300], [70, -70, 376], [-70, -70, 376]], 0xcfd6da); q([[-70, -70, 300], [-70, 70, 300], [-70, 70, 376], [-70, -70, 376]], 0xc2cacf);
+  bx(-40, 40, 20, 50, 300, 326, 0x8a6446); bx(-24, 2, 28, 32, 326, 344, 0x23262b);
+  q([[-72, 72, 318], [72, 72, 318], [72, 72, 376], [-72, 72, 376]], 0x9fd0e0, 0.3); q([[72, -72, 318], [72, 72, 318], [72, 72, 376], [72, -72, 376]], 0x8fc2d4, 0.34);
+  q([[-74, 74, 300], [74, 74, 300], [74, 74, 318], [-74, 74, 318]], 0xf1eee6); q([[74, -74, 300], [74, 74, 300], [74, 74, 318], [74, -74, 318]], 0xd9d5cb);
+  for(const u of [-74, -4, 66]){ q([[u, 74, 318], [u + 8, 74, 318], [u + 8, 74, 376], [u, 74, 376]], 0xf1eee6); q([[74, u, 318], [74, u + 8, 318], [74, u + 8, 376], [74, u, 376]], 0xd9d5cb); }
+  bx(-84, 84, -84, 84, 376, 390, KG.post);
+}
+/* THE KIOSK: `far` its floor and far walls from inside and the shelf on them, else its counter front, its east end, the posts, awning and roof (its keeper stands between) */
+function kgKiosk(scene, g, far){
+  const D = KG.kiosk, o = { x: D.x, y: D.y, yaw: 0 }, w = D.hw, d = D.hd, bx = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, c), q = (a, c) => scene.quadOn(g, a.map(p => scene.W(o.x + p[0], o.y + p[1], p[2])), c);
+  if(far){ bx(-w - 6, w + 6, -d - 6, d + 6, 0, 3, 0x9b968c);
+    q([[-w, -d, 3], [w, -d, 3], [w, -d, 186], [-w, -d, 186]], 0xe9dfc8); q([[-w, -d, 3], [-w, d, 3], [-w, d, 186], [-w, -d, 186]], 0xd8cdb4);
+    for(const z of [70, 104]){ bx(-w + 10, w - 14, -d, -d + 16, z, z + 3, 0x8a6446); for(let i = 0; i < 9; i++) bx(-w + 18 + i*21, -w + 30 + i*21, -d + 3, -d + 13, z + 3, z + 17, [0xd23b30, 0xe8b32a, 0x2f6fd0, 0x2f9a6a][(i + (z > 90 ? 2 : 0)) % 4]); }
+    return; }
+  bx(w - 6, w, -d, d, 3, 186, KG.post); bx(-w, w, d - 6, d, 3, 44, KG.post); bx(-w - 2, w + 2, d - 20, d + 12, 44, 49, 0x8a6446);
+  for(const u of [-w, w - 6]) bx(u, u + 6, d - 6, d, 49, 186, 0xf1eee6);
+  bx(-w - 8, w + 8, -d - 8, d + 8, 186, 196, 0xf1eee6);
+  const n = 10; for(let i = 0; i < n; i++){ const a = -w + 2*w*i/n, b = a + 2*w/n; q([[a, d + 8, 190], [b, d + 8, 190], [b, d + 24, 184], [a, d + 24, 184]], i % 2 ? KG.white : KG.red); q([[a, d + 24, 184], [b, d + 24, 184], [b, d + 24, 176], [a, d + 24, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
+}
+function kgLooks(){ return kgLooks.c || (kgLooks.c = { drv: [0x41a1, 0x41a7, 0x41b3, 0x41c9].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: 'cyclist', sex: i % 2 ? 'f' : 'm' })),
+  keep: streetLook(0x52e1, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), ppl: [0x5311, 0x5327, 0x5342, 0x5369].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' })) }); }
+function kgOrder(P){ return P.karts.slice().sort((a, b) => (b.s + (b.lap || 0)) - (a.s + (a.lap || 0))).map(k => k.i); }
+function kgQueue(scene, vq){
+  if(scene._inside) return; const P = kgPlan(); if(!P || !kgNear(P)) return;
+  P.fence.forEach((f, i) => { if(scene.visWorldPt(f.x, f.y, 180, 120)) vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "kg|f|" + i, f.x, f.y, gb => kgFence(scene, gb, f)) }); });
+  P.tyres.forEach((T, i) => { if(scene.visWorldPt(T.x, T.y, 60, 60)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|t|" + i, T.x, T.y, gb => kgTyres(scene, gb, T)) }); });
+  P.trees.forEach((t, i) => { if(scene.visWorldPt(t.x, t.y, 200, 380)) vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kg|tr|" + i, t.x, t.y, gb => scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null)) }); });
+  { const W = KG.wall, n = 17; for(let i = 0; i < n; i++){ const y0 = W.y0 + (W.y1 - W.y0)*i/n, y1 = W.y0 + (W.y1 - W.y0)*(i + 1)/n, y = (y0 + y1)/2; if(scene.visWorldPt(W.x, y, 80, 60)) vq.push({ depth: W.x + y, fn: g => scene.bcDraw(g, "kg|w|" + i, W.x, y, gb => { const o = { x: W.x, y, yaw: 0 }; fbBox(scene, gb, o, -10, 10, y0 - y, y1 - y, 0, 32, 0xcfcabd); fbBox(scene, gb, o, -12, 12, y0 - y, y1 - y, 32, 38, i % 2 ? KG.white : KG.red); }) }); } }
+  /* the lights over the line: a post each side, the beam in four */
+  { const y = KG.line - 40, V = KG.half + 28, x = 30300; if(scene.visWorldPt(x, y, 260, 320)){
+    for(const sd of [-1, 1]) vq.push({ depth: x + sd*V + y, fn: g => scene.bcDraw(g, "kg|lp|" + sd, x + sd*V, y, gb => { const o = { x: x + sd*V, y, yaw: 0 }; fbBox(scene, gb, o, -14, 14, -14, 14, 0, 8, 0x9b968c); fbBox(scene, gb, o, -6, 6, -6, 6, 8, 236, 0x3d4349); }) });
+    for(let i = 0; i < 4; i++){ const a = -V + i*V/2, b = a + V/2, m = x + (a + b)/2; vq.push({ depth: m + y + 2, fn: g => scene.bcDraw(g, "kg|lb|" + i, m, y, gb => { const o = { x, y, yaw: 0 }; fbBox(scene, gb, o, a, b, -5, 5, 206, 236, 0x23262b);
+      for(let k = 0; k < 2; k++){ const c = scene.W(x + a + (b - a)*(k + 0.5)/2, y + 5.4, 221); gb.fillStyle(0x3fd07a, 1); gb.fillCircle(c.x, c.y, 7*scene.K); } }) }); } } }
+  { const T = KG.tower, od = kgOrder(P); if(scene.visWorldPt(T.x, T.y, 120, 440)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|tower|" + od.join(''), T.x, T.y, gb => kgTower(scene, gb, od)) }); }
+  { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ vq.push({ depth: D.x + D.y - D.hw - D.hd, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
+    const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x - 10, D.y + 42, 3, 0, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: D.x + D.y + D.hd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
+  /* the gate: two posts and the board over it, its name on the side the eye sees */
+  { const G = KG.gate; if(scene.visWorldPt(G.x, G.y, 200, 260)){ for(const sd of [-1, 1]){ const y = G.y + sd*G.half; vq.push({ depth: G.x + y, fn: g => scene.bcDraw(g, "kg|gp|" + sd, G.x, y, gb => fbBox(scene, gb, { x: G.x, y, yaw: 0 }, -9, 9, -9, 9, 0, 214, KG.post)) }); }
+    vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
+  /* the karts waiting in their bays, and those out on it */
+  KG.bays.forEach((y, i) => { if(i === 1) return; const k = { x: 29752, y, yaw: 0 }, C = KG.liv[(i + 3) % 5]; if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + i, k.x, k.y, gb => gpKartDraw(scene, gb, k, C, null, 0)) }); });
+  const L = kgLooks(); for(const k of P.karts){ const q = kgAt(P, k.s, k.lat); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }; vq.push({ depth: q.x + q.y, fn: (g, t) => gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t) }); }
+}
+SEASON_HOOKS.queue.push(kgQueue);
+/* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
+const KG_FOLK = [[29960 - 180, 11930], [29960 - 180, 12210], [29960 - 180, 12330], [29960 - 180, 13250]];
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const P = kgPlan(); if(!P || !kgNear(P)) return; const L = kgLooks();
+  KG_FOLK.forEach(([x, y], i) => fbPerson(scene, keyQueue, layerFor, { x, y, th: (i % 2 ? 0.22 : -0.18) }, L.ppl[i])); });
+function kgSolidAt(x, y, R){
+  const P = _kgPlan; if(!P) return null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
+  const seg = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; }, box = (c, w, d) => Math.abs(x - c.x) < w + R && Math.abs(y - c.y) < d + R;
+  for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
+  for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
+  for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
+  const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 4, KG.kiosk.hd + 12)) return FU_BLK;
+  for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
+  for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
+  for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
+  for(const k of P.karts){ const q = kgAt(P, k.s, k.lat); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
+  return null;
+}
+/* (end: the go-kart track) */
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){

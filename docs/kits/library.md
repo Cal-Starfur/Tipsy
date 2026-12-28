@@ -89,6 +89,7 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 | Aircraft, boats, drones | `drawAircraft`, `drawPlane`, `drawJet`, `drawHeli`, `drawAutoBoat`, `drawDrone` (the crew's RESCUE DRONE: the 'dronequad' flown in live with a magnet on a line, Tipsey slung under it -- `rescueDroneQueue`) | | |
 | Soapbox karts | `soapKartS`, `soapWheel` | | Tidewater Kart Works |
 | Soapbox karts at any heading, towed | `gpKartDraw(scene, g, k, C, driver, t)` (`k`: x, y, yaw; `GP_KART` liveries, its number 4 or 7 on a plate each side; the driver sat in it), `gpTow` (it follows a robot's tail on a rope) | `GP_KART` | Campus Grand Prix. Pan first, then each piece by how near it stands, its driver among them |
+| Go-kart track | `kgQueue`, `kgGroundPaint`, `kgPlan` (the closed line: `kgAt(P, s, v)`), `kgTyres` (a run of tyre wall, stacks of three), `kgFence` (mesh fence), `kgTower` (timing tower, the running order on its board), `kgKiosk` | `KG` (its corners, gate, pit, liveries) | East of the airfield, on `PLAN_GAPS` 'karts'. The karts are `gpKartDraw` with a driver; they stop for Tipsey |
 | Pawnbroker's table | `pwDrawTable` (trestle table: TV, espresso machine, toaster, amp), `pwDrawMachine` | the van: `VAN_KINDS.pawnvan` | The Fence. Its front (+v) to the street |
 | Silverline's crates | `cyDrawCrates` (`n` 0 or 1: two and one across them; 2: one) | | The Caldwells' Yard |
 | A box in a frame of its own, at any heading | `fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, col)` | | only the faces the eye sees, lit by the way they face |
