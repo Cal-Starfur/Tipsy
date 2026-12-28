@@ -55164,6 +55164,9 @@ walkinStaff(RMS_IN.name, [
     life: 'patrol', route: [[1150, 640, Math.PI/2, 7000], [1170, 1180, Math.PI/2, 5000]] },
 ]);
 walkinLife(RMS_IN.name, { keep: [[904, 1077, 0, 1397], [540, 904, 760, 960]], looks: [] });   // (the door's lane, and the way in from the garage's hall across to it)
+houseSplit({ IN: RMS_IN, WING: RMS_WING, south: true, side: [40, 165], back: [1070, 380, -480], leaf: ['#ff923c', '#e0782a', '#af5e21'], trim: ['#f6f2e8', '#d8d5cc'],
+  head: 'Inside the Ramoses\' garage: their convertible nose in, the bench of paint and a sail being lettered under a board of putters, a windmill obstacle half built on its plinth (its tunnel at the foot', tags: ['garage', 'mini golf', 'windmill', 'rocket', 'convertible'],
+  desc: 'The Ramoses\' garage on Maritime\'s 7,8: their convertible nose in, the bench of paint and a sail being lettered under a board of putters, a windmill obstacle half built on its plinth (its tunnel at the foot, one sail still bare lattice), a fibreglass rocket on its dolly, rolls of green turf, a bucket of coloured balls; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-7-8-2-1 -- */
 /* ==================== THE FONSECAS' GLASS PAVILION, WALK-IN (wih-sunset-terrace-7-8-2-1, by the house recipe; the room: the LIB entry 'Fonseca House Interior') ====================
    Glass Pavilion on Sunset Terrace's block 7,8, the SOUTH row (site 7,8/2, house #1: the row's west end, its Street Garage just east of it, then the
@@ -55231,6 +55234,9 @@ walkinStaff(FNS_IN.name, [
     life: 'patrol', route: [[156, 556, -Math.PI/2, 8000], [62, 806, Math.PI, 5000], [500, 1216, -Math.PI/2, 4000]] },
 ]);
 walkinLife(FNS_IN.name, { keep: [[185, 360, 0, 1384], [185, 860, 760, 960], [860, 950, 760, 960]], looks: [] });
+houseSplit({ IN: FNS_IN, at: 322, WING: FNS_WING, south: true, side: [400, 10], back: [314, 330, -450], leaf: ['#3c3c41', '#2a2a2e', '#212124'], trim: ['#4a4a50', '#414146'],
+  head: 'Inside the Fonsecas\' garage: an upholstery shop, a wingback half in emerald velvet, their wagon nose in', tags: ['garage', 'upholstery', 'wingback', 'fabric rolls', 'wagon'],
+  desc: 'The Fonsecas\' garage on Maritime\'s 7,8: Blair\'s upholstery shop -- a wingback stripped to its webbing on padded trestles, half its back in new emerald velvet, the rack of fabric rolls, the foam shelf, the cutting table with a floral linen, chalk and the shears, the industrial sewing machine, a finished armchair and footstool tagged to go, their wagon nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-7-8-0-0 -- */
 /* ==================== THE OLIVEIRAS' DOCKSIDE CONTAINER HOUSE, WALK-IN (wih-sunset-terrace-7-8-0-0, by the house recipe; the room: the LIB entry 'Oliveira House Interior') ====================
    Dockside Container House on Sunset Terrace's block 7,8, the NORTH row (site 7,8/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -55299,6 +55305,9 @@ walkinStaff(OLV_IN.name, [
     life: 'patrol', route: [[1040, 1120, Math.PI/2, 8000], [160, 1200, Math.PI, 6000], [300, 880, -Math.PI/2, 5000]] },
 ]);
 walkinLife(OLV_IN.name, { keep: [[12, 185, 0, 260], [380, 940, 470, 690]], looks: [] });
+houseSplit({ IN: OLV_IN, sideAt: 820, sideG: 180, WING: OLV_WING, side: [400, 10], sideB: -342, sideGB: -112, back: [206, 230, -380], backDraw: true, leaf: ['#3c3c41', '#2a2a2e', '#212124'], trim: ['#b4babe', '#9ea4a7'],
+  head: 'Inside the Oliveiras\' garage: a drum workshop, a surdo being headed, two finished atabaques, their minivan nose in', tags: ['garage', 'drums', 'surdo', 'atabaque', 'minivan'],
+  desc: 'The Oliveiras\' garage on Maritime\'s 7,8: Jamie\'s drum workshop -- their minivan nose in, the drum bench with a surdo being headed, a goatskin drying in its frame, a cradle of staves and steel hoops, two finished atabaques on their stands, a surdo with a repinique on it, shelves of drum shells, hoops hung on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-7-8-0-1 -- */
 /* ==================== THE EKLUNDS' STREAMLINE MODERNE, WALK-IN (wih-sunset-terrace-7-8-0-1, by the house recipe; the room: the LIB entry 'Eklund House Interior') ====================
    Streamline Moderne on Sunset Terrace's block 7,8, the NORTH row (site 7,8/0, house #1: the row's east end, its Street Garage just west of it, then the
@@ -55362,6 +55371,9 @@ walkinStaff(EKL_IN.name, [
     life: 'patrol', route: [[1220, 1140, Math.PI/2, 8000], [1240, 1100, -Math.PI/2, 5000], [946, 760, Math.PI, 5000], [1220, 1300, 0, 3000]] },
 ]);
 walkinLife(EKL_IN.name, { keep: [[960, 1150, 0, 1423], [700, 1030, 340, 540], [440, 700, 340, 540]], looks: [] });
+houseSplit({ IN: EKL_IN, WING: EKL_WING, side: [40, 165], back: [1012, 200, -500], leaf: ['#539aa1', '#3f7f86', '#316369'], trim: ['#e8dcc0', '#ccc2a9'],
+  head: 'Inside the Eklunds\' garage: a metal shop, an English wheel, a streamliner\'s tail on its wooden buck', tags: ['garage', 'english wheel', 'coachbuilding', 'aluminium', 'coupe'],
+  desc: 'The Eklunds\' garage on Maritime\'s 7,8: Sage\'s metal shop -- their coupe nose in, the English wheel with a panel in its throat, a streamliner\'s tail on its wooden buck half skinned in hand-beaten aluminium, a leather sandbag on a stump, the bench with its vise and planishing hammers, a rack of aluminium sheet, card templates and a drawing of the car on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sierra-0 -- */
 /* ==================== THE BOUCHARDS' SAN GABRIEL MISSION REVIVAL, WALK-IN (wih-sierra-0, by the house recipe; the room: the LIB entry 'Bouchard House Interior') ====================
    SIERRA VISTA'S FIRST HOME (the pilot for its homes: see the note at the top of this section): San Gabriel Mission Revival on the first terrace's
@@ -137053,11 +137065,11 @@ function houseCanopy(fn){
      globes on a low cabinet). The way from the hall to the door's lane (b 760..960) and the lane (a 904..1077) clear. W37 in every piece. */
   name:'Ramos House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1397,
-  head:'Inside the Ramoses\' Googie: an HO model railroad through a little Googie town, a swivel-screen TV, string art, an egg chair, snow globes, twirling batons; a mini-golf windmill and a fibreglass rocket being built in the garage and a practice hole out back',
-  tags:['interior','pocket','house','googie','space age','mid-century','cobalt','lemon yellow','walnut','model railroad','ho scale','train set','swivel tv','string art','egg chair','tree lamp','swivel rocker','snow globes','twirling batons','baton','pogo stick','mini golf','putt-putt','windmill','rocket','putters','turf','acacia','garage'],
-  desc:'The Ramoses\' Starlite Googie on Sunset Terrace\'s 7,8: pale oak strips, a lemon-and-white checked kitchen floor, white plaster over a walnut skirting; the kitchen: a powder-blue fridge with a chrome handle, a walnut cupboard run under a cobalt formica top edged in chrome, the white range let in with a pot on it, a steel sink, a chrome toaster and a set of cobalt canisters, a lemon-yellow tiled splash, an open shelf of glasses, a sunburst kitchen clock; a round walnut dinette on its pedestal and four cobalt vinyl chairs on chrome frames; the bedroom: a walnut bed under a cobalt spread with lemon-yellow pillows, a string-art starburst of copper thread on black velvet over it, a walnut nightstand with a hobnail milk-glass lamp, a low dresser; DREW\'S RAILROAD: a plywood table on trestles in green baize, an oval of HO track round a little Googie town -- a station under an upswept roof, a diner with its boomerang sign, a mountain with its tunnel, bottlebrush trees -- a streamliner and its cars on the rails and the transformer at the edge; a low case of boxed locomotives; Remy\'s room: a bed down the wall under a lemon-yellow spread, a walnut rack of twirling batons, one with a red ribbon, a pogo stick by the bed, a lemon-yellow desk on hairpin legs with a red View-Master, its reels in a tin, a scrapbook and a pink diary, her pink chair, a round pink rug; the living room: a long low walnut console with sliding doors and a swivel-screen TV on it, its round screen out on its neck, a bowl and a pair of candlesticks; a long lemon-yellow sofa, an oval walnut coffee table on a chrome star base, a cobalt egg chair on its swivel foot, a brass tree lamp of three cobalt cone shades beside it, a shag rug in cobalt and lemon-yellow, the dog asleep on it; the window corner by the big angled glass: a cobalt swivel rocker and its round footstool, a low walnut cabinet with a crowd of snow globes on it, a rubber tree in a white pot -- and across the yard of red decomposed granite (Sage\'s practice hole: a strip of turf with a ramp, the cup and its flag, two balls; a feathery acacia in yellow bloom; red hesperaloes in pots) the garage, Sage\'s mini-golf shop: their convertible nose in, the bench of paint and a sail being lettered under a board of putters, a windmill obstacle half built on its plinth (its tunnel at the foot, one sail still bare lattice), a fibreglass rocket on its dolly, rolls of green turf, a bucket of coloured balls.',
+  head:'Inside the Ramoses\' Googie: an HO model railroad through a little Googie town, a swivel-screen TV, string art, an egg chair, snow globes, twirling batons',
+  tags:['interior','pocket','house','googie','space age','mid-century','cobalt','lemon yellow','walnut','model railroad','ho scale','train set','swivel tv','string art','egg chair','tree lamp','swivel rocker','snow globes','twirling batons','baton','pogo stick','mini golf','putt-putt','windmill','rocket','putters','turf','acacia'],
+  desc:'The Ramoses\' Starlite Googie on Sunset Terrace\'s 7,8: pale oak strips, a lemon-and-white checked kitchen floor, white plaster over a walnut skirting; the kitchen: a powder-blue fridge with a chrome handle, a walnut cupboard run under a cobalt formica top edged in chrome, the white range let in with a pot on it, a steel sink, a chrome toaster and a set of cobalt canisters, a lemon-yellow tiled splash, an open shelf of glasses, a sunburst kitchen clock; a round walnut dinette on its pedestal and four cobalt vinyl chairs on chrome frames; the bedroom: a walnut bed under a cobalt spread with lemon-yellow pillows, a string-art starburst of copper thread on black velvet over it, a walnut nightstand with a hobnail milk-glass lamp, a low dresser; DREW\'S RAILROAD: a plywood table on trestles in green baize, an oval of HO track round a little Googie town -- a station under an upswept roof, a diner with its boomerang sign, a mountain with its tunnel, bottlebrush trees -- a streamliner and its cars on the rails and the transformer at the edge; a low case of boxed locomotives; Remy\'s room: a bed down the wall under a lemon-yellow spread, a walnut rack of twirling batons, one with a red ribbon, a pogo stick by the bed, a lemon-yellow desk on hairpin legs with a red View-Master, its reels in a tin, a scrapbook and a pink diary, her pink chair, a round pink rug; the living room: a long low walnut console with sliding doors and a swivel-screen TV on it, its round screen out on its neck, a bowl and a pair of candlesticks; a long lemon-yellow sofa, an oval walnut coffee table on a chrome star base, a cobalt egg chair on its swivel foot, a brass tree lamp of three cobalt cone shades beside it, a shag rug in cobalt and lemon-yellow, the dog asleep on it; the window corner by the big angled glass: a cobalt swivel rocker and its round footstool, a low walnut cabinet with a crowd of snow globes on it, a rubber tree in a white pot.',
   draw(p){
-    const pl = (typeof RMS_PLAN !== 'undefined' && RMS_PLAN) || null;
+    const pl = houseSplitPlan((typeof RMS_PLAN !== 'undefined' && RMS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = RMS_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 991, half: 46 };
@@ -137486,9 +137498,10 @@ function houseCanopy(fn){
         box(3, 5.8, b - 1.4, b + 1.4, 180, 190, shade(c, 1.15), shade(c, 0.8), c); tube(4.4, b, 122, 4.4, b, 181, 0.8, steel); box(3, 7, b - 2, b + 6, 114, 122, '#3a3a3e', ink, '#141418'); }
       S(2.8, 708, 732, 140, 176, '#f4f0e6', '#c8bfa8', 0.5); for(let z = 146; z < 172; z += 5) S(2.9, 710, 730, z, z + 0.6, '#8a8a8e');
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Ramos House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#cfc6b4', gW: WR.paintW, gLow: [cW, whL, wh], gCap: [cW, whL, wh], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wh, null, 0, 0);
+      Fw(-30, D + 30, 0, 10, walD, null, 0, 0.2); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-8-2-1 -- */
@@ -137514,12 +137527,12 @@ function houseCanopy(fn){
      and a ball, and the JABUTICABA tree with its fruit on the trunk. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Fonseca House Interior', xh: 210, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1384,
-  head:'Inside the Fonsecas\' glass pavilion: a cavaquinho and a pandeiro by a Mole armchair, a petrol-blue kitchen, a green velvet sofa; an upholstery shop in the garage; a futsal goal and a jabuticaba tree in the yard',
+  head:'Inside the Fonsecas\' glass pavilion: a cavaquinho and a pandeiro by a Mole armchair, a petrol-blue kitchen, a green velvet sofa',
   tags:['interior','pocket','house','modernist','glass pavilion','glass wall','steel','jatoba boards','board-formed concrete','petrol blue kitchen','mole armchair','cavaquinho','pandeiro','choro','records','turntable','swatch desk','upholstery','upholsterer','wingback','webbing','fabric rolls','foam','industrial sewing machine','cutting table','velvet sofa','brigadeiros','cachaca','copacabana pavement','bromeliads','futsal','goal','jabuticaba','wagon'],
-  desc:'Blair and Jordan Fonseca\'s Glass Pavilion on Sunset Terrace\'s 7,8: walls of glass between black steel mullions -- the back wall onto a stand of bananas, the front and the side walls a steel curb, the glass and a steel head -- jatoba boards laid across, the west wall board-formed concrete with an open shelf of jars over the kitchen, a choro poster and a pinboard of fabric swatches; down the west wall a petrol-blue kitchen under a white-tiled upstand, its fridge column and pantry, the sink, a gas hob with a moka pot and a pan of black beans; an island with a board of cut pineapple and a bowl of mangoes, two cane stools; Jordan\'s choro corner -- a jacaranda record cabinet of LPs with a turntable on it, the Mole armchair of caramel leather slung on its chunky jacaranda frame, his cavaquinho on its stand, the pandeiro on a little side table; Blair\'s swatch desk at the front glass with its swatch books, a sketchbook and a lamp, his chair, a basket of offcuts, a monstera; the bed under the back glass, its slatted jacaranda headboard, a leaf-green spread and a mustard throw, gourd lamps on its nightstands, the comoda; the round jacaranda table and four cane-seated chairs, a plate of brigadeiros, the sideboard with a bottle of cachaca and its glasses; the living room -- the TV on a credenza, a low coffee table with a cafezinho tray, a geometric rug in mustard and green, the forest-green velvet sofa with its back to the front glass, a caramel leather pouf, a bird\'s-nest fern; across the yard (a Copacabana wave pavement of black and white stone down the side, raised beds of bromeliads, a bench on the house\'s wall) the garage, Blair\'s upholstery shop: a wingback stripped to its webbing on padded trestles, half its back in new emerald velvet, the rack of fabric rolls, the foam shelf, the cutting table with a floral linen, chalk and the shears, the industrial sewing machine on its steel table, a finished armchair and footstool tagged to go, their wagon nose in; behind the garage the futsal pad with its lines, the goal and a ball, and the jabuticaba tree with its black fruit on the trunk.',
+  desc:'Blair and Jordan Fonseca\'s Glass Pavilion on Sunset Terrace\'s 7,8: walls of glass between black steel mullions -- the back wall onto a stand of bananas, the front and the side walls a steel curb, the glass and a steel head -- jatoba boards laid across, the west wall board-formed concrete with an open shelf of jars over the kitchen, a choro poster and a pinboard of fabric swatches; down the west wall a petrol-blue kitchen under a white-tiled upstand, its fridge column and pantry, the sink, a gas hob with a moka pot and a pan of black beans; an island with a board of cut pineapple and a bowl of mangoes, two cane stools; Jordan\'s choro corner -- a jacaranda record cabinet of LPs with a turntable on it, the Mole armchair of caramel leather slung on its chunky jacaranda frame, his cavaquinho on its stand, the pandeiro on a little side table; Blair\'s swatch desk at the front glass with its swatch books, a sketchbook and a lamp, his chair, a basket of offcuts, a monstera; the bed under the back glass, its slatted jacaranda headboard, a leaf-green spread and a mustard throw, gourd lamps on its nightstands, the comoda; the round jacaranda table and four cane-seated chairs, a plate of brigadeiros, the sideboard with a bottle of cachaca and its glasses; the living room -- the TV on a credenza, a low coffee table with a cafezinho tray, a geometric rug in mustard and green, the forest-green velvet sofa with its back to the front glass, a caramel leather pouf, a bird\'s-nest fern.',
   draw(p){
     const hallOn = houseWingLinked('Fonseca House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof FNS_PLAN !== 'undefined' && FNS_PLAN) || null;
+    const pl = houseSplitPlan((typeof FNS_PLAN !== 'undefined' && FNS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : FNS_IN.W, D = pl && pl.D > 1 ? pl.D : FNS_IN.D, H = pl ? pl.H : 210, AP = pl ? pl.apron : 60, LH = FNS_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 271.5, half: 46 };
@@ -137578,8 +137591,8 @@ function houseCanopy(fn){
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): glass between black steel mullions on the outside's 34 pitch, the
        garden beyond -- the sky, a stand of bananas (their stems, the big torn leaves), the low wall -- the steel curb and head, the white slab over it */
     const MP = 34*1.3, M0 = (60 - FNS_IN.A0)*1.3, GT = 186;
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, slab, slab, slabF);
+    const paintHN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(-30, HE1, 0, H, slab, null, 0, HB0 + 0.1);
       const f = HB0 + 0.2;
       F(-30, HE1, 0, GT, '#d4e4ec', null, 0, f);
       F(-30, HE1, 0, 40, '#a89878', null, 0, f + 0.05); F(-30, HE1, 40, 52, '#e8e2d4', null, 0, f + 0.06);
@@ -137592,7 +137605,7 @@ function houseCanopy(fn){
       for(let a = M0 - MP*Math.ceil((M0 + 30)/MP); a <= HE1; a += MP) F(a - 2, a + 2, 0, GT, stl, null, 0, f + 0.2);
       F(-30, HE1, GT - 4, GT, stl, null, 0, f + 0.2);
       F(-30, HE1, GT, H, slab, null, 0, f + 0.2); F(-30, HE1, GT, GT + 3, slabD, null, 0, f + 0.25);
-    }, { keyStart: true, pad: 2 });
+    };
     /* the house's east wall, glass (a 640..670, either side of its side door): a steel curb, the glass on its middle line, the mullions, the steel head
        at the near walls' height -- in runs along b keyed at their starts */
     const glassB = (b0, b1) => runPiece(items, HE0, HE1, b0, b1, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => {
@@ -137603,8 +137616,8 @@ function houseCanopy(fn){
     glassB(0, GDR[0]); glassB(GDR[1], D);
     /* the garage's back wall, its own building's: full height, a far wall -- white-painted block, a strip light, Blair's PEGBOARD of tools (the
        tack hammer, the magnetic hammer, two pairs of shears, the webbing stretcher, the regulator, the staple gun) and his SAMPLE BOARDS of fabric */
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H + 10, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, slab, '#ecebe6', slabF);
+    const paintGN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(GA0 - GW, W + 30, 0, H, '#ecebe6', null, 0, GB0 + 0.1);
       const f = GB0 + 0.2;
       for(let z = 20; z < H; z += 20) F(GA0, W, z, z + 0.8, '#d8d6d0', null, 0, f);
       for(let z = 0, r = 0; z < H; z += 20, r++) for(let a = GA0 + (r % 2 ? 20 : 0); a < W; a += 40) F(a, a + 0.8, z, z + 20, '#d8d6d0', null, 0, f);
@@ -137624,7 +137637,7 @@ function houseCanopy(fn){
         if(k === 1) for(let a = a0 + 3; a < a0 + 30; a += 6) F(a, a + 2.5, z0 + 1, z0 + 29, 'rgba(255,255,255,.35)', null, 0, f + 0.35);
         if(k === 2) for(let z = z0 + 3; z < z0 + 30; z += 7) F(a0 + 1, a0 + 29, z, z + 2, 'rgba(255,255,255,.3)', null, 0, f + 0.35);
         if(k === 3) for(const [da, dz, cc] of [[8, 8, '#c84a6a'], [20, 12, '#4a8a4a'], [12, 22, '#c84a6a'], [22, 24, '#d4a42e']]) F(a0 + da - 3, a0 + da + 3, z0 + dz - 3, z0 + dz + 3, cc, null, 0, f + 0.35); }
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, white, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
@@ -138072,9 +138085,7 @@ function houseCanopy(fn){
         S(0.6, b, b + 18, z, z + 18, c); discA(0.7, b + 9, z + 16, 1.2, '#c83a2a'); }
       S(0.6, 1108, 1150, 106, 134, '#f6f2e6'); poly([P(0.7, 1116, 112), P(0.7, 1116, 126), P(0.7, 1140, 126), P(0.7, 1140, 112)], null, '#5a5a5a', 0.8);
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Fonseca House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: '#c6c2b6', gLow: [slab, slabF, slabD], gCap: [stlL, stl, stlD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-8-0-0 -- */
@@ -138101,12 +138112,12 @@ function houseCanopy(fn){
      W37 in every piece. */
   name:'Oliveira House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1371,
-  head:'Inside the Oliveiras\' container house: a capoeira roda with berimbaus, an atabaque and an agogô, green pastilhas and a clay water filter in the kitchen; a drum maker\'s workshop of atabaques and surdos in the garage, a brick churrasqueira and a volleyball net out back',
-  tags:['interior','pocket','house','container','brazilian','capoeira','roda','berimbau','atabaque','agogo','reco-reco','caxixi','capoeira cords','terracotta tiles','stone setts','pastilhas','clay water filter','coffee strainer','moqueca','pao de queijo','chita','jacaranda','peroba','cane sofa','strelitzia','drum maker','drum workshop','surdo','repinique','goatskin','hide frame','drum shells','churrasqueira','churrasco','papaya','cashew tree','volleyball','frescobol','washing line','garage'],
-  desc:'The Oliveiras\' Dockside Container House on Sunset Terrace\'s 7,8: a floor of TERRACOTTA TILES; the north wall the grey container\'s CORRUGATED STEEL round its big glazed cut-out, the doorway under a steel lintel, a row of hooks with a straw hat and a tote; the west wall the same grey steel with two high cut-outs, GREEN GLASS PASTILHAS over the kitchen run, an AGOGÔ, a RECO-RECO and a rail of capoeira cords by the roda, Avery\'s posters (a beach volleyball tour, a capoeira batizado) and a pennant over their bed; half walls of corrugated steel in grey and sunflower yellow under steel angle; the hall paved in red and grey STONE SETTS. The living room: a CANE SOFA on the east wall -- a jacaranda frame round woven cane, mustard cushions, green and blue pillows -- two ARMCHAIRS upholstered in red CHITA, a low slatted peroba table (a bowl of limes, a cafezinho cup, a book) on a CHITA RUG of red flowers, a long trough of HERBS under the window. DANA\'S RODA in the middle of the house, a ring of open floor painted on the tiles: three BERIMBAUS (each a bow of wood, its wire and its gourd) leaning on the wall behind the long bench of the bateria (a CAXIXI and an agogô on it), an ATABAQUE on its stand (its rope lacing and wedges), a jacaranda CHEST of coloured capoeira CORDS, a STRELITZIA in a pot. The kitchen: a turquoise retro FRIDGE, a white run under a white tile top with a gas range (a black clay pot of MOQUECA on) and a sink, the terracotta CLAY WATER FILTER and a cloth COFFEE STRAINER on its stand, the yellow coffee tin; a long PEROBA TABLE with six PAINTED CHAIRS (yellow, green, blue, red), a jug of juice, a basket of PÃO DE QUEIJO, a bottle of guaraná; a half wall; the big jacaranda bed under a CHITA SPREAD, a nightstand with a lamp, a jacaranda DRESSER with a radio and a photo; Avery\'s bed under a green-and-white striped blanket, a pair of FRESCOBOL paddles and a volleyball by it. The garage, Jamie\'s DRUM WORKSHOP: their MINIVAN nose in, the DRUM BENCH with a SURDO being headed (its shell, hoops and rods, a cream head), a mallet, a spokeshave and rope; a GOATSKIN drying in its HIDE FRAME, a cradle of jackfruit-wood STAVES and steel HOOPS, two finished ATABAQUES on their stands, a SURDO with a REPINIQUE on it, SHELVES OF DRUM SHELLS, hoops and a skin hung on the wall by the roll-up. The yard of red earth and dry grass: two PAPAYA TREES, a WASHING LINE of white ABADÁS and a CANGA; out back the brick CHURRASQUEIRA against the house (its hearth and embers, the SKEWERS of picanha, the hood and its chimney), sacks of charcoal, a long table and two benches (a board of farofa and limes, plates, cans of guaraná), two wooden stools, a cooler and a crate of guaraná, a CASHEW TREE hung with its fruit, AVERY\'S VOLLEYBALL NET and a ball, a bed of PEPPERS, the bins.',
+  head:'Inside the Oliveiras\' container house: a capoeira roda with berimbaus, an atabaque and an agogô, green pastilhas and a clay water filter in the kitchen',
+  tags:['interior','pocket','house','container','brazilian','capoeira','roda','berimbau','atabaque','agogo','reco-reco','caxixi','capoeira cords','terracotta tiles','stone setts','pastilhas','clay water filter','coffee strainer','moqueca','pao de queijo','chita','jacaranda','peroba','cane sofa','strelitzia','drum maker','drum workshop','surdo','repinique','goatskin','hide frame','drum shells','churrasqueira','churrasco','papaya','cashew tree','volleyball','frescobol','washing line'],
+  desc:'The Oliveiras\' Dockside Container House on Sunset Terrace\'s 7,8: a floor of TERRACOTTA TILES; the north wall the grey container\'s CORRUGATED STEEL round its big glazed cut-out, the doorway under a steel lintel, a row of hooks with a straw hat and a tote; the west wall the same grey steel with two high cut-outs, GREEN GLASS PASTILHAS over the kitchen run, an AGOGÔ, a RECO-RECO and a rail of capoeira cords by the roda, Avery\'s posters (a beach volleyball tour, a capoeira batizado) and a pennant over their bed; half walls of corrugated steel in grey and sunflower yellow under steel angle; the hall paved in red and grey STONE SETTS. The living room: a CANE SOFA on the east wall -- a jacaranda frame round woven cane, mustard cushions, green and blue pillows -- two ARMCHAIRS upholstered in red CHITA, a low slatted peroba table (a bowl of limes, a cafezinho cup, a book) on a CHITA RUG of red flowers, a long trough of HERBS under the window. DANA\'S RODA in the middle of the house, a ring of open floor painted on the tiles: three BERIMBAUS (each a bow of wood, its wire and its gourd) leaning on the wall behind the long bench of the bateria (a CAXIXI and an agogô on it), an ATABAQUE on its stand (its rope lacing and wedges), a jacaranda CHEST of coloured capoeira CORDS, a STRELITZIA in a pot. The kitchen: a turquoise retro FRIDGE, a white run under a white tile top with a gas range (a black clay pot of MOQUECA on) and a sink, the terracotta CLAY WATER FILTER and a cloth COFFEE STRAINER on its stand, the yellow coffee tin; a long PEROBA TABLE with six PAINTED CHAIRS (yellow, green, blue, red), a jug of juice, a basket of PÃO DE QUEIJO, a bottle of guaraná; a half wall; the big jacaranda bed under a CHITA SPREAD, a nightstand with a lamp, a jacaranda DRESSER with a radio and a photo; Avery\'s bed under a green-and-white striped blanket, a pair of FRESCOBOL paddles and a volleyball by it.',
   draw(p){
     const hallOn = houseWingLinked('Oliveira House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof OLV_PLAN !== 'undefined' && OLV_PLAN) || null;
+    const pl = houseSplitPlan((typeof OLV_PLAN !== 'undefined' && OLV_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : OLV_IN.W, D = pl && pl.D > 1 ? pl.D : OLV_IN.D, H = pl ? pl.H : 250, LH = OLV_IN.LH, DZ = OLV_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 98.5, half: 46 };
@@ -138147,7 +138158,7 @@ function houseCanopy(fn){
 
     /* ---- THE FLOOR: the yard's red earth and dry grass under all; the house's terracotta tiles and their grout; the garage's concrete; the hall's
        red and grey stone setts through both doorways; the threshold; the chita rug, the roda's ring, a runner by the run ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === OLV_IN.name);
+    const fromStreet = false;
     let sv = 0x0b1e7a01; const rnd = () => (sv = Math.imul(sv ^ (sv >>> 15), 0x2c1b3c6d) >>> 0, sv / 4294967296);
     if(!fromStreet){ T(0, W, 0, D, 0, '#b8805a');
       for(const [a0, a1, b0, b1] of [[640, 820, 60, 240], [700, 830, 300, 470], [880, 1100, 1260, 1350], [1100, 1280, 880, 960], [640, 760, 1290, 1350]]) T(a0, a1, b0, b1, 0.1, '#a89a62');
@@ -138569,10 +138580,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(934, 1226, 0, GZ - 22, '#7a7e84', null, 0, 0.2);
-      F(940, 1220, 0, GZ - 30, '#f0ece2', null, 0, 0.3); for(let z = 34; z < GZ - 30; z += 34) F(940, 1220, z - 1, z + 1, '#d8d2c4', null, 0, 0.4);
-      F(940, 1220, 0, 5, '#3a3a3e', null, 0, 0.5); F(1070, 1090, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(928, 1232, GZ - 20, GZ - 14, '#3a3a3e', null, 0, 0.5); F(928, 934, 0, GZ - 14, '#8a8e94', null, 0, 0.5); F(1226, 1232, 0, GZ - 14, '#8a8e94', null, 0, 0.5);
       /* (west of the door: three steel hoops on a peg and a dried skin hung by a cord) */
       F(870, 880, 56, 146, 'rgba(0,0,0,.08)', null, 0, 0.5);   // (the skin's shadow; the peg, the hoops and the skin stand off the wall, a piece of their own below)
     };
@@ -138635,9 +138642,7 @@ function houseCanopy(fn){
       tube(873, 0.5, 158, 873, 4, 158, 0.6, '#5a5e62'); tube(873, 3, 158, 873, 3, 150, 0.5, '#8a6a3a'); box(868, 878, 1.6, 3.2, 60, 150, '#f0e6cc', '#e8dcc0', '#c8b898');
       box(880, 920, 0.5, 4, 164, 168, shade(jacD, 1.15), jacD, shade(jacD, 0.8));
       for(const [a, r, f] of [[892, 22, 2.5], [898, 18, 4], [904, 14, 5.5]]){ const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(a + r*Math.cos(t), f, 140 + r*Math.sin(t))); } poly(q, null, '#6a6e72', 2.4); poly(q, null, '#9a9ea2', 1.2); } } });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Oliveira House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [gryL, gry, gryD], gCap: [steelL, steel, steelD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-8-0-1 -- */
@@ -138660,12 +138665,12 @@ function houseCanopy(fn){
      wisteria, the hose reel, the bins. W37 in every piece. */
   name:'Eklund House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1423,
-  head:'Inside the Eklunds\' Streamline Moderne: a ballroom dancer\'s house -- a maple dance floor with the box step\'s footprints let in, cheval mirrors and a radiogram, a rack of competition costumes, a fluted half wall; an English wheel and a streamliner\'s tail on its wooden buck in the garage, a wisteria over the terrace',
-  tags:['interior','pocket','house','streamline moderne','art deco','ballroom','dance floor','footprints','box step','cheval mirror','radiogram','ballroom gown','dance shoes','tap dancing','tap board','fluted plaster','costume rack','tailcoat','blush','teal','black lacquer','maple','checkered floor','english wheel','metal shaping','coachbuilding','buck','aluminium','streamliner','sandbag','mallets','coupe','magnolia','wisteria','geraniums','bistro set','garage'],
-  desc:'The Eklunds\' Streamline Moderne on Sunset Terrace\'s 7,8, a ballroom dancer\'s house in white, teal, blush and black lacquer: blond maple strip boards through the house and a black-and-white checkered kitchen floor; inside the north wall the outside\'s own -- white plaster under three teal speed lines, the ribbon window round the rounded corner with its chrome bars, the glass-block panel by the open teal door, the side window; a FLUTED HALF WALL of reeded blush plaster on a black plinth under a black lacquer cap with a gilt line across the house. Ari\'s DANCE FLOOR in the middle of it: maple parquet in a teal border, the BOX STEP\'s footprints let into it (the leader\'s black, the follower\'s blush), two CHEVAL MIRRORS on their walnut stands and a walnut RADIOGRAM with its gold grille and lid along its north edge, two gilt BALLROOM CHAIRS on its east side, a teal bench with pairs of satin and patent DANCE SHOES on it, a blush BALLROOM GOWN with a full skirt on its dress form. The living room under the corner glass: a blush sofa with a channelled back and round arms, a glass COCKTAIL TABLE on a chrome X with a cocktail shaker and two glasses, two teal CLUB CHAIRS, a chrome floor lamp with a drum shade, a round blush rug. The kitchen: a teal run with chrome strip handles under a white top, the hob with a kettle, the sink and its tap, a LEMON CHIFFON CAKE on its footed stand, a slice cut, a rounded teal fridge with a chrome lever, a teal-and-white tile backsplash and a shelf of cake tins; a round black breakfast table on a chrome pedestal with two birch chairs. The dining: a black lacquer table, four BIRCH CHAIRS with bent-ply backs and blush seats, a bowl of pears, a birch COCKTAIL CABINET with teal doors and a decanter. Ari and Sage\'s room: a bed under a blush padded headboard banded in chrome, a teal chevron spread, chrome nightstands and their globe lamps, Ari\'s ROLLING RACK of competition costumes -- a blush ballgown, a black tailcoat, a fringed teal Latin dress, a white sequinned gown. Dana\'s room: the TAP BOARD (a square of ply) with a pair of tap shoes on it, a bed with a black and white blanket, a desk with a radio and a stool. The garage is Sage\'s metal shop: their coupe nose in, the ENGLISH WHEEL (its big C-frame, the upper wheel and the anvil, a panel in its throat), a streamliner\'s tail on its wooden BUCK -- plywood stations on a spine, its front half skinned in hand-beaten aluminium --, a leather SANDBAG on a stump with the mallets and a slapper, the bench with its vise and planishing hammers, a rack of aluminium sheet, card templates and a drawing of the car on the wall. The yard: a magnolia in flower, a pot of geraniums, a round concrete terrace with a wrought-iron BISTRO TABLE and two chairs, a WISTERIA, terracotta pots of geraniums along the garage, the hose reel, the bins.',
+  head:'Inside the Eklunds\' Streamline Moderne: a ballroom dancer\'s house -- a maple dance floor with the box step\'s footprints let in, cheval mirrors and a radiogram, a rack of competition costumes, a fluted half wall',
+  tags:['interior','pocket','house','streamline moderne','art deco','ballroom','dance floor','footprints','box step','cheval mirror','radiogram','ballroom gown','dance shoes','tap dancing','tap board','fluted plaster','costume rack','tailcoat','blush','teal','black lacquer','maple','checkered floor','english wheel','metal shaping','coachbuilding','buck','aluminium','streamliner','sandbag','mallets','coupe','magnolia','wisteria','geraniums','bistro set'],
+  desc:'The Eklunds\' Streamline Moderne on Sunset Terrace\'s 7,8, a ballroom dancer\'s house in white, teal, blush and black lacquer: blond maple strip boards through the house and a black-and-white checkered kitchen floor; inside the north wall the outside\'s own -- white plaster under three teal speed lines, the ribbon window round the rounded corner with its chrome bars, the glass-block panel by the open teal door, the side window; a FLUTED HALF WALL of reeded blush plaster on a black plinth under a black lacquer cap with a gilt line across the house. Ari\'s DANCE FLOOR in the middle of it: maple parquet in a teal border, the BOX STEP\'s footprints let into it (the leader\'s black, the follower\'s blush), two CHEVAL MIRRORS on their walnut stands and a walnut RADIOGRAM with its gold grille and lid along its north edge, two gilt BALLROOM CHAIRS on its east side, a teal bench with pairs of satin and patent DANCE SHOES on it, a blush BALLROOM GOWN with a full skirt on its dress form. The living room under the corner glass: a blush sofa with a channelled back and round arms, a glass COCKTAIL TABLE on a chrome X with a cocktail shaker and two glasses, two teal CLUB CHAIRS, a chrome floor lamp with a drum shade, a round blush rug. The kitchen: a teal run with chrome strip handles under a white top, the hob with a kettle, the sink and its tap, a LEMON CHIFFON CAKE on its footed stand, a slice cut, a rounded teal fridge with a chrome lever, a teal-and-white tile backsplash and a shelf of cake tins; a round black breakfast table on a chrome pedestal with two birch chairs. The dining: a black lacquer table, four BIRCH CHAIRS with bent-ply backs and blush seats, a bowl of pears, a birch COCKTAIL CABINET with teal doors and a decanter. Ari and Sage\'s room: a bed under a blush padded headboard banded in chrome, a teal chevron spread, chrome nightstands and their globe lamps, Ari\'s ROLLING RACK of competition costumes -- a blush ballgown, a black tailcoat, a fringed teal Latin dress, a white sequinned gown. Dana\'s room: the TAP BOARD (a square of ply) with a pair of tap shoes on it, a bed with a black and white blanket, a desk with a radio and a stool.',
   draw(p){
     const hallOn = houseWingLinked('Eklund House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof EKL_PLAN !== 'undefined' && EKL_PLAN) || null;
+    const pl = houseSplitPlan((typeof EKL_PLAN !== 'undefined' && EKL_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : EKL_IN.W, D = pl && pl.D > 1 ? pl.D : EKL_IN.D, H = pl ? pl.H : 250, LH = EKL_IN.LH, DZ = EKL_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1054.5, half: 46 };
@@ -139012,11 +139017,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#e8e6e0', null, 0, 0.3); for(let z = 32; z < GZ; z += 32) F(70, 370, z - 1, z + 1, '#c8c6be', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 26, GZ - 10, '#a8c4cc', '#c8c6be', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: a clock, and a poster of a silver streamliner at speed -- a teal ground, the teardrop car, its speed lines) */
       faceCircle(424, 0.6, 184, 11, '#fbfaf5', blk, 1.4); poly([P(424, 0.7, 184), P(424, 0.7, 192)], null, blk, 1); poly([P(424, 0.7, 184), P(430, 0.7, 184)], null, blk, 1);
       F(394, 454, 86, 160, blk, null, 0, 0.6); F(397, 451, 89, 157, teal, null, 0, 0.65); F(397, 451, 89, 100, '#f4efe2', null, 0, 0.7);
@@ -139157,9 +139157,10 @@ function houseCanopy(fn){
       box(0.5, 6, 380, 560, 108, 114, shade(wal, 1.18), wal, shade(wal, 0.8));
       for(let k = 0; k < 9; k++){ const b = 392 + k*19; if(k % 3 === 2) box(0.8, 6.8, b - 6, b + 6, 150, 162, '#dab474', '#b89050', '#c8a060'); else box(1.2, 6, b - 5, b + 5, 150, 158, chr, shade(chrD, 0.9), chrD); }
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Eklund House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [wallL, wall, wallD], gCap: ['#e8dcc0', dune, duneD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wall, null, 0, 0); Fw(-30, D + 30, 0, 8, lac, null, 0, 0.05);
+      for(const z of [214, 222, 230]) Fw(-30, D + 30, z, z + 4, teal, null, 0, 0.1); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sierra-0 -- */
@@ -214938,6 +214939,28 @@ const HOUSE_YARD = [
              { r: [621, 675, 1347, 1395], a: 386, b: -614 }, { r: [705, 735, 185, 215], a: 41, b: -347, g: 1 }, { r: [685, 715, 985, 1015], a: 339, b: -583 }],
     ground: [['gravel', 364, 409, -594, -634]],
     gground: [['slabs', 75, 169, -596, -633, 16]] },
+  { house: 'Fonseca House',
+    pieces: [{ r: [673, 709, 417, 623], a: 18, b: -485, g: 1 }, { r: [675, 727, 997, 1103], a: 386, b: -516 }, { r: [675, 727, 1127, 1233], a: 36, b: -360, g: 1 }, { r: [675, 727, 1257, 1363], a: 80, b: -360, g: 1 },
+             { r: [1337, 1381, 223, 337], a: 153, b: -536, g: 1 }, { r: [673, 711, 371, 409], a: 348, b: -530 }, { r: [673, 711, 631, 669], a: 424, b: -506 }, { r: [775, 805, 75, 105], a: 427, b: -603 }],
+    gground: [['slabs', 6, 36, -401, -569, 16]] },
+  { house: 'Oliveira House',
+    pieces: [{ r: [787, 1073, 921, 1043], a: 65, b: -489, g: 1, s: 0.55 }, { r: [611, 703, 897, 1023], a: 389, b: -480 }, { r: [637, 783, 1177, 1243], a: 398, b: -571 }, { r: [833, 1247, 1173, 1187], a: 354, b: -540, s: 0.6 },
+             { r: [1083, 1153, 957, 1013], a: 67, b: -539, g: 1 }, { r: [731, 749, 231, 469], a: 135, b: -413, g: 1 }, { r: [617, 667, 1027, 1079], a: 333, b: -512 }, { r: [621, 675, 1317, 1365], a: 318, b: -614 },
+             { r: [1185, 1215, 905, 935], a: 101, b: -435, g: 1 }, { r: [746, 774, 1070, 1098], a: 440, b: -522 }, { r: [746, 774, 1104, 1132], a: 440, b: -498 }, { r: [703, 721, 83, 101], a: 425, b: -413 },
+             { r: [743, 761, 127, 145], a: 23, b: -329, g: 1 }],
+    ground: [['slabs', 349, 429, -427, -533, 16], ['gravel', 296, 341, -594, -634], ['slabs', 425, 454, -506, -537, 16], ['slabs', 425, 454, -482, -513, 16]],
+    gground: [['slabs', 6, 131, -458, -521, 16]] },
+  { house: 'Eklund House',
+    pieces: [{ r: [73, 197, 977, 1303], a: 66, b: -532, g: 1, s: 0.7 }, { r: [399, 461, 1149, 1211], a: 30, b: -552 }, { r: [567, 613, 649, 731], a: 141, b: -373, g: 1 }, { r: [617, 663, 277, 323], a: 105, b: -339, g: 1 },
+             { r: [597, 643, 1359, 1401], a: 75, b: -616 }, { r: [643, 689, 1359, 1401], a: 111, b: -616 }, { r: [657, 695, 843, 877], a: 104, b: -539 }, { r: [74, 106, 896, 928], a: 44, b: -428, g: 1 },
+             { r: [154, 186, 896, 928], a: 84, b: -428, g: 1 }, { r: [314, 346, 896, 928], a: 156, b: -452, g: 1 }, { r: [394, 426, 896, 928], a: 156, b: -424, g: 1 }, { r: [575, 605, 145, 175], a: 97, b: -383, g: 1 },
+             { r: [355, 385, 1165, 1195], a: 159, b: -545, g: 1 }, { r: [475, 505, 1165, 1195], a: 17, b: -589 }, { r: [595, 625, 985, 1015], a: 155, b: -591 }],
+    ground: [['slabs', 6, 58, -524, -581, 16], ['gravel', 56, 95, -598, -634], ['gravel', 92, 131, -598, -634], ['slabs', 6, 33, -573, -605, 16]],
+    gground: [['slabs', 143, 169, -529, -561, 16]] },
+  { house: 'Ramos House',
+    pieces: [{ r: [177, 223, 57, 133], a: 105, b: -603, g: 1 }, { r: [476, 514, 581, 619], a: 36, b: -522 }, { r: [476, 514, 1041, 1079], a: 142, b: -334, g: 1 }, { r: [476, 514, 1301, 1339], a: 110, b: -334, g: 1 },
+             { r: [21, 59, 321, 359], a: 22, b: -514, g: 1 }, { r: [465, 495, 105, 135], a: 31, b: -595 }, { r: [333, 347, 79, 93], a: 165, b: -607, g: 1 }, { r: [285, 299, 149, 163], a: 153, b: -583, g: 1 }],
+    gground: [['slabs', 83, 128, -569, -634, 16]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
