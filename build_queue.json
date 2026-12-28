@@ -388,9 +388,10 @@
 "deps": [
 "rr-kit"
 ],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "?race=streets stands Tipsey by Neon (build neon, off the racer) outside Saltwater Brewing. Two laps round blocks 4,2 and 5,2 with the traffic running, the night held for the race; cars wait at the course's junctions while a racer is near (fscYield), otherwise they drive as ever and a knock ends it. Won: Drift Tune (drifts anywhere, tighter and quicker out, an underglow), Neon, After Dark, Neon's zero. Opens with Night Watch. Sir may want to look at: Neon's name, lines and colours, all mine; at about a minute it is the longest race."
 },
 {
 "id": "rr-duel",

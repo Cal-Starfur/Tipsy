@@ -9202,6 +9202,7 @@ const SHOP_ICONS = {
   towhook: { col: 0xe8b52a, s: [["c",0x3a4048,0,-9.4,3.4],["c",0x9aa4ad,0,-9.4,1.5,"f"],["r",0xa8402e,-3.4,-6.8,6.8,4],["p",0xe8b52a,[-2.4,-3,2.4,-3,2.6,1.6,5.4,4.4,5.2,8,2.2,11,-2.4,11.2,-6.4,8.6,-7.6,4.2,-4.4,3.6,-3.4,6.4,-0.8,7.6,1.4,6.8,1.6,5,-1.8,2.2]],["p",0xc08f1a,[-2.4,-3,-0.6,-3,-0.4,1.4,2.8,4.6,1.6,5,-1.8,2.2],"f"],["r",0x2b2e33,-7.6,2.2,6.2,1.6]] },
   startlight: { col: 0x2b2e33, s: [["r",0x24262c,-4.6,-12,9.2,19],["c",0xffb02a,0,-8.6,2.5,"f"],["c",0xffb02a,0,-3,2.5,"f"],["c",0x5cf06a,0,2.8,2.9,"f"],["r",0x3b4048,-1.4,7,2.8,3.6],["r",0xe8b52a,-6,10,12,2.8]] },
   sandtrack: { col: 0xa8541a, s: [["r",0xf27a1e,-5.6,-13,11.2,26],["r",0x9a4a10,-3.6,-10,2.6,4.4,"f"],["r",0x9a4a10,1,-10,2.6,4.4,"f"],["r",0x9a4a10,-3.6,-3.4,2.6,4.4,"f"],["r",0x9a4a10,1,-3.4,2.6,4.4,"f"],["r",0x9a4a10,-3.6,3.2,2.6,4.4,"f"],["r",0x9a4a10,1,3.2,2.6,4.4,"f"],["r",0x2b2e33,-3,9.6,6,1.8,"f"]] },
+  neonsign: { col: 0x2a2433, s: [["c",0x2a2433,0,0,12.5],["c",0xff5fc8,0,0,9.6,"f"],["c",0x2a2433,0,0,6.6,"f"],["r",0xffe6f6,-1,-9.2,2,1.6,"f"],["r",0x5ee8d8,-7,-0.9,14,1.8,"f"]] },
   propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
   oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
   batpin: { col: 0x5a3a9a, s: [["c",0xc4ccd4,0,0,12],["c",0x7a4fd0,0,0,10.3,"f"],["c",0xf6e8a0,3.6,-4.6,3.4,"f"],["p",0x1a1622,[0,-1.6,1,-4.4,2.4,-1.8,5,-4.2,9.4,-3,7.8,-0.4,7.6,2.4,5.2,1.4,3.6,4,1.8,3,0,6,-1.8,3,-3.6,4,-5.2,1.4,-7.6,2.4,-7.8,-0.4,-9.4,-3,-5,-4.2,-2.4,-1.8,-1,-4.4],"f"],["c",0xff5a5a,-0.8,-1,0.45,"f"],["c",0xff5a5a,0.8,-1,0.45,"f"]] },
@@ -60722,6 +60723,7 @@ const KEY_ITEMS = [
   { id: 'sprocketgear', name: "Sprocket's gear", icon: 'sprocketgear', key: true, where: "Cone Slalom · off Sprocket" },
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
+  { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
   { id: 'sandtrack', name: "Sandy's sand track", icon: 'sandtrack', key: true, where: "Sunset Shore · off Sandy" },
   { id: 'startlight', name: "Runway start light", icon: 'startlight', key: true, where: "Sun Deck Airfield · off Torque" },
   { id: 'towhook', name: "Barnacle's tow hook", icon: 'towhook', key: true, where: "Pelican Harbor · off Barnacle" },
@@ -60773,7 +60775,7 @@ const KEEPSAKES = {
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'pier-pressure': 'seashell', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -62453,7 +62455,7 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
                'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
@@ -77797,6 +77799,11 @@ const TP_BUILDS = {
   torque: { scale: 1.25, BODY: { hx: 37, hy: 15, z0: 11, z1: 25, ch: 6, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 11.5, z0: 25, z1: 34, ch: 5, bev: 4, bevIn: 3, ox: -4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],
     STRIPE: { z0: 14.5, z1: 16.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 11 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 14.5, W2: 15, rF: 7, W2F: 4.5, xs: [-23, 30], side: 25, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true, trim: { drag: 0xd8dde2 }, printOver: true },
+  /* NEON'S RIDE (rr-streets): a street racer off Sprocket's (its relative: racer), wider and lower -- a splitter under his nose, a lit skirt along each
+     sill, a high wing on two stays, a pair of fat pipes out the back, deep-dished wheels. Won off Neon (trim street) */
+  neon: { scale: 1.25, BODY: { hx: 36, hy: 18, z0: 9, z1: 25, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 13, hy: 13, z0: 25, z1: 34, ch: 6, bev: 4, bevIn: 3.5, ox: -5 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+    STRIPE: { z0: 13, z1: 15 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 9 + (z - 14)*0.3, noFlag: true, noBracket: true, taper: 0.7,
+    WHEELS: { r: 10.5, W2: 11, rF: 10, W2F: 9.5, xs: [-23, 23], side: 23.5, tread: 'slick' }, kit: 'hotrod', trim: { street: 0xff5fc8 }, printOver: true },
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -262526,7 +262533,7 @@ class WorldScene extends Phaser.Scene {
     } else this.qtext.setVisible(false);
 
     /* his Underglow (Upgrades): its colour on the ground under him, brighter after dark */
-    if(SKIN.upGlow && GSC_UP.glow[SKIN.upGlow]){ const gc = GSC_UP.glow[SKIN.upGlow], nl = typeof nightLevel === "function" ? nightLevel() : 0, ca = Math.cos(this.drawAngle), sa = Math.sin(this.drawAngle);
+    if(GSC_UP.glow[driftGlow()]){ const gc = GSC_UP.glow[driftGlow()], nl = typeof nightLevel === "function" ? nightLevel() : 0, ca = Math.cos(this.drawAngle), sa = Math.sin(this.drawAngle);
       const ring = (la, wb) => { const o = []; for(let i = 0; i < 20; i++){ const w = i/20*Math.PI*2, u = Math.cos(w)*la, v = Math.sin(w)*wb; o.push(this.W(this.botX + u*ca - v*sa, this.botY + u*sa + v*ca, this.botZ + 0.3)); } return o; };
       g.fillStyle(gc, 0.24 + 0.24*nl); g.fillPoints(ring(38, 32), true); g.fillStyle(gc, 0.3 + 0.3*nl); g.fillPoints(ring(26, 21), true); }
     const { fn, F, ks, mouthPolys, bobZ } = this.drawBotBody(t, dt, false);   // HIS BODY (shared with the pavement robots)
@@ -263968,7 +263975,20 @@ class WorldScene extends Phaser.Scene {
                 for(const y of [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]){ const A = P(fx + 0.3, y, zb + 0.4), B = P(fx + 0.3, y, zt - 0.4); g.lineBetween(A.x, A.y, B.x, B.y); } }
               glow(ys); } } }
       } }
-    /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
+    /* THE STREET RACER'S PIECES (trim.street: Neon's), in place of the Hot Rod's */
+    if(id === 'hotrod' && BODY._trim && BODY._trim.street){ const LIT = SKIN.stripe, z = BODY.z1, BK = [0x2a2d33, 0x202328, 0x16181c];
+      const skirt = sb => { box(15, 1.6, 0, sb*(BODY.hy + 1.4), 6.5, 10, BK, 0.6); if(vis(0, sb, 0)) this.quadOn(g, [P(-14, sb*(BODY.hy + 3.05), 7.6), P(14, sb*(BODY.hy + 3.05), 7.6), P(14, sb*(BODY.hy + 3.05), 9), P(-14, sb*(BODY.hy + 3.05), 9)], LIT); };
+      const lip = () => { box(3.4, 14, BODY.hx - 0.5, 0, 6, 8, BK, 2); if(vis(1, 0, 0)) this.quadOn(g, [P(BODY.hx + 2.95, -11, 6.5), P(BODY.hx + 2.95, 11, 6.5), P(BODY.hx + 2.95, 11, 7.4), P(BODY.hx + 2.95, -11, 7.4)], LIT); };
+      const pipes = () => { for(const y of [-nearSide*8, nearSide*8]){ const e = [-BODY.hx - 5, y, 11.5]; pipe([-BODY.hx + 2, y, 11.5], e, 5, 0xc9ced4); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0xeef1f4, 1); g.fillCircle(q.x, q.y, 2.7*K); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.9*K); } } };
+      const wing = () => { const wx = -BODY.hx + 4, zt = z + 13, WC = [_pmix(SKIN.bodyTop, 0xffffff, 0.1), SKIN.bodyRight, SKIN.bodyLeft], pl = sb => box(5, 0.6, wx, sb*17, zt - 3, zt + 3, BK, 0.1);
+        for(const y of [-9, 9]) box(1.4, 0.8, wx + 2, y, z - 1, zt, BK, 0.2);
+        pl(-nearSide); box(4.6, 16.4, wx, 0, zt, zt + 1.6, WC, 0.3); if(vis(-1, 0, 0)) this.quadOn(g, [P(wx - 4.65, -15, zt + 0.4), P(wx - 4.65, 15, zt + 0.4), P(wx - 4.65, 15, zt + 1.2), P(wx - 4.65, -15, zt + 1.2)], LIT); pl(nearSide); };
+      if(part === 'pre'){ skirt(-nearSide); if(frontSeen) pipes(); else lip(); }
+      if(part === 'mid' && frontSeen) wing();
+      if(part === 'near' && !frontSeen){ wing(); skirt(nearSide); pipes(); }
+      if(part === 'after' && frontSeen){ skirt(nearSide); lip(); }
+    }
+    else     /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
     if(id === 'hotrod' && BODY._trim && BODY._trim.drag){ const CH = BODY._trim.drag;
       /* four stacks up out of a flank, swept back, their bores dark; the far side's under him, the near side's over him and his near front tyre */
       const stacks = sb => { const xs = frontSeen ? [-9, -2, 5, 12] : [12, 5, -2, -9];
@@ -270001,6 +270021,7 @@ class WorldScene extends Phaser.Scene {
       pos.push({ tr, x: wp.x, y: wp.y, dx: Math.cos(th), dy: Math.sin(th), inBox, len: tr.len || CARC.len, trS });
     }
     this.updateTipAround(t, hDt, pos);
+    fscYield(pos, t);
     /* WILLIAM IN THE ROAD (Sir, 2026-12-04: "cars can't drive through him either"): where he is now, the route's and the roaming
        ones; a car with him ahead in its own lane stops for him and is never let go through him (see the spacing pass below) */
     const wmRoadPts = [];
@@ -271475,6 +271496,16 @@ function dunePrint(id, num, S1, S2){
       L.side.push({ c: WH, pts: o }); _prDigits(L, L.side, k, (m - a)/len, h - pr*0.62, pr*1.24, num, BK, -1); }
   } };
 }
+/* the street racers' print (HULL_PRINTS' fsNeon, fsDark): two tubes of light down each flank, kinked up at the tail, a hot core in each, and the number in light */
+function glowPrint(id, num, TB, HT){
+  return { id, seed: 0x6a7 + num.charCodeAt(0), build(L){
+    if(L.part === 'lid') return;
+    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, H = L.H, len = b - a, q = (u, h) => [x0 + dir*len*u, H*h];
+      const tube = (h, w, c) => { const U = [[0.03, h], [0.55, h], [0.63, h + 0.2], [0.68, h + 0.2]]; L.side.push({ c, pts: U.map(([u, v]) => q(u, v + w)).concat(U.slice().reverse().map(([u, v]) => q(u, v - w))) }); };
+      for(const h of [0.36, 0.62]){ tube(h, 0.055, TB); tube(h, 0.02, HT); }
+      const m = x0 + dir*len*0.84; _prDigits(L, L.side, k, (m - a)/len, H*0.26, H*0.56, num, HT, -1); }
+  } };
+}
 /* the drag strip's print (HULL_PRINTS' dsTorque, dsQuarter): a lightning bolt the length of each flank, struck from his nose back, and his number on
    a round plate by his tail */
 function boltPrint(id, num, BC, WH){
@@ -271525,6 +271556,8 @@ function wavePrint(id, num, WV, FM){
 }
 const HULL_PRINTS = {
   svDash: wavePrint('svDash', '5', [0xe0705c, 0xf08470], [0xe9e6dc, 0xffffff]),
+  fsNeon: glowPrint('fsNeon', '0', [0xd945a6, 0xff5fc8], [0xffc4ea, 0xffe6f6]),
+  fsDark: glowPrint('fsDark', '1', [0x3cc6b6, 0x5ee8d8], [0xc4fff6, 0xe8fffb]),
   dnSandy: dunePrint('dnSandy', '8', [0xf0dcae, 0xfbeecb], [0xd8b878, 0xe8cc92]),
   dnHopper: dunePrint('dnHopper', '6', [0xf0dcae, 0xfbeecb], [0xd8b878, 0xe8cc92]),
   dsTorque: boltPrint('dsTorque', '6', [0x0c0d10, 0x1c1d22], [0xe9f7c8, 0xffffff]),
@@ -272362,10 +272395,21 @@ const SK_DUNE_HOPPER = {
   print: 'dnHopper', bodyTop: 0x3cc4b0, bodyRight: 0x2ba693, bodyLeft: 0x1c776a, outline: 0x0a2e29, stripe: 0xf4e6c4, stripeDk: 0xd9c594,
   lidInner: 0x1c776a, belly: 0x17332f, wheelHubFace: 0xf4efe4, wheelHub: 0x2b2e33, eye: 0xfff0b0, eyeAlert: 0xff6a5a, flag: 0xf27a1e, flagPole: 0xf4efe4
 };
+/* NEON'S OWN (rr-streets): ink black with pink light along the flank, their 0, pink under them (glowPrint) -- and AFTER DARK, the race's Tipsey variant:
+   midnight blue, cyan light, his 1, cyan under him */
+const SK_NEON = {
+  print: 'fsNeon', bodyTop: 0x34303f, bodyRight: 0x262330, bodyLeft: 0x181620, outline: 0x08070c, stripe: 0xff5fc8, stripeDk: 0xc23a92,
+  lidInner: 0x181620, belly: 0x0c0b10, wheelHubFace: 0xff5fc8, wheelHub: 0x2b2e33, eye: 0xffb0e4, eyeAlert: 0xff5a5a, flag: 0xff5fc8, flagPole: 0x2b2e33, upGlow: 'pink'
+};
+const SK_AFTER_DARK = {
+  print: 'fsDark', bodyTop: 0x2f4a86, bodyRight: 0x243a6e, bodyLeft: 0x18284e, outline: 0x070d1c, stripe: 0x5ee8d8, stripeDk: 0x36b0a2,
+  lidInner: 0x18284e, belly: 0x0a1122, wheelHubFace: 0x5ee8d8, wheelHub: 0x2b2e33, eye: 0xb8fff4, eyeAlert: 0xff6a5a, flag: 0x5ee8d8, flagPole: 0x2b2e33, upGlow: 'cyan'
+};
 const TP_BUILD_GEAR = {
   racer: { build: 'racer' },
   atlas: { build: 'atlas' },
   dash: { build: 'dash' },
+  neon: { build: 'neon' },
   sandy: { build: 'sandy' },
   torque: { build: 'torque' },
   barnacle: { build: 'barnacle' }
@@ -273059,6 +273103,8 @@ const SKIN_PALETTES = {
   "atlas":          SK_ATLAS,
   "dash":           SK_DASH,
   "surf-racer":     SK_SURF_RACER,
+  "after-dark": SK_AFTER_DARK,
+  "neon": SK_NEON,
   "dune-hopper": SK_DUNE_HOPPER,
   "sandy": SK_SANDY,
   "quarter-mile": SK_QUARTER_MILE,
@@ -277553,7 +277599,7 @@ const RACE_UPGRADES = {
   nitro:      { name: "Nitro",               from: 'runway-drag', blurb: "A tap of the Nitro button burns the bottle, then it fills itself again. On deliveries too." },
   hillmotor:  { name: "Hill Motor",          from: 'rr-mirador' },
   allterrain: { name: "All-Terrain Kit",     from: 'dune-scramble', blurb: "Up any kerb without losing speed, over the dunes, and every jump lands soft." },
-  drifttune:  { name: "Drift Tune",          from: 'rr-streets' },
+  drifttune:  { name: "Drift Tune",          from: 'street-circuit', blurb: "Slide him through a corner and he keeps his pace, with a push off the end. The underglow comes with it." },
   gps:        { name: "Smart GPS",           from: 'rr-duel' },
   champion:   { name: "Champion Tune",       from: 'rr-league' },
   suspension: { name: "Off-Road Suspension", from: 'foothill-scramble', blurb: "Soaks up the trails: full speed up the climbs, smooth over the washboard, through the mud." },
@@ -277568,7 +277614,7 @@ function tpGrantUpgrade(id){
    one, a deck or a room keeps its own grip) */
 function driftAllowed(ow){
   if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || GP.stage === 'live' || rkLive()) return true;
-  if(!tpHasUpgrade('slicks')) return false;
+  if(!tpHasUpgrade('slicks') && !tpHasUpgrade('drifttune')) return false;
   return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
 }
 /* THE DRIFT'S MARKS AND SMOKE, wherever he drifts (were the Cone Slalom's own, CS.skid / CS.smoke). TYRE MARKS (Sir, 2026-12-01: "it
@@ -277630,12 +277676,20 @@ function driftFxQueue(scene, vq){
       const dx = m.x1 - m.x0, dy = m.y1 - m.y0, L = Math.hypot(dx, dy) || 1, w = m.col === 0x16171a ? 3.2 : 4.2, nx = -dy/L*w, ny = dx/L*w, z0 = fxGZ(m.x0, m.y0) + 0.7, z1 = fxGZ(m.x1, m.y1) + 0.7;
       scene.quadOn(g, [scene.W(m.x0 + nx, m.y0 + ny, z0), scene.W(m.x1 + nx, m.y1 + ny, z1), scene.W(m.x1 - nx, m.y1 - ny, z1), scene.W(m.x0 - nx, m.y0 - ny, z0)], m.col || 0x16171a, (m.col === 0x16171a || !m.col ? 0.42 : 0.55)*m.a*Math.min(1, m.life/2)); } }); }
 }
+/* THE DRIFT TUNE (the Flats Street Circuit's upgrade; Neon's build has it): read in one place, here. He drifts anywhere, breaks loose sooner, keeps his pace
+   through the slide and comes off it with a push; and an underglow comes with it (driftGlow: the garage's own color if he has one on) */
+const DRIFT_TUNE = { minV: 0.4, errDeg: 32, scrub: 0.00007, gripOn: 0.0019, pushMs: 300, push: 1.16 };
+let _driftTuneP = null;
+function driftTuned(){ return tpHasUpgrade('drifttune') || (typeof SKIN !== "undefined" && SKIN.build === 'neon'); }
+function driftP(){ return driftTuned() ? _driftTuneP || (_driftTuneP = Object.assign({}, CS_PLAN.drift, DRIFT_TUNE)) : CS_PLAN.drift; }
+function driftGlow(){ return SKIN.upGlow || (tpHasUpgrade('drifttune') ? 'cyan' : null); }
 function csDrift(scene, ow, D, dt, err, mag){
   if(!driftAllowed(ow) || ow.jump){ if(ow.drift) ow.drift = null; return 0; }
-  const P = CS_PLAN.drift, fr = Math.abs(ow.vel)/D.vMax, errDeg = Math.abs(err)*180/Math.PI;
+  const P = driftP(), fr = Math.abs(ow.vel)/D.vMax, errDeg = Math.abs(err)*180/Math.PI;
   const dr = ow.drift || (ow.drift = { dir: ow.yaw, on: false, slip: 0 });
   if(mag > 0.5 && errDeg > P.errDeg && fr > P.minV && ow.vel > 0) dr.on = true;
-  else if(fr < 0.25 || (Math.abs(walkinAng(dr.dir - ow.yaw)) < 0.06 && errDeg < 20)) dr.on = false;
+  else if(fr < 0.25 || (Math.abs(walkinAng(dr.dir - ow.yaw)) < 0.06 && errDeg < 20)){ if(dr.on && P.push && (dr.t || 0) > P.pushMs && fr > 0.25) ow.vel = Math.min(D.vMax, ow.vel*P.push); dr.on = false; }
+  dr.t = dr.on ? (dr.t || 0) + dt : 0;                                          // (how long he has held it: DRIFT_TUNE's push off the end)
   if(dr.on && mag > 0) ow.yaw = owWrapAngle(ow.yaw + Math.sign(err)*Math.min(Math.abs(err), P.spin*dt));   // (the tail comes round)
   const e = walkinAng(ow.yaw - dr.dir), g = (dr.on ? P.gripOn : P.gripOff)*(0.5 + fr);
   dr.dir = owWrapAngle(dr.dir + Math.sign(e)*Math.min(Math.abs(e), g*dt));
@@ -280624,6 +280678,70 @@ function rdsDrawKick(scene, g, k){
   for(const v of [-34, 34]) for(const u of [52, 88]) Q([T(u, v - 17, 0.6), T(u + 22, v, 0.6), T(u, v + 17, 0.6), T(u + 10, v, 0.6)], 0xf27a1e);
   Q([T(L - 9, -W, 0.6), T(L, -W, 0.6), T(L, W, 0.6), T(L - 9, W, 0.6)], 0x35c2a8);
 }
+
+/* ---- THE FLATS STREET CIRCUIT (rr-streets, on the race kit) ----
+   Neon, a street racer lit from under, at the kerb after dark. Two laps round LOOP's blocks with the town's traffic running: the two of them take the middle of the
+   road, a car on either hand, and whoever meets one pays for it (Tipsey goes over, as ever; Neon lifts and tucks in). A lit gate over the road out of each
+   corner, the next one bright. The night is held for the race (NIGHT_HOLD). Opens with Night Watch (SEASON_ONE.sideAfter). */
+const FSC = { x0: 12512, x1: 18768, y0: 6256, y1: 9384, laps: 2, night: 0 };
+const FSC_RIVAL = { key: 'neon', name: "Neon", role: "street racer", v: 598, R: 60, host: { x: 16700, y: 8850, th: 1.5708, near: 175, leave: 330 }, loadout: Object.assign({}, SK_NEON, TP_BUILD_GEAR.neon), pace: [1.0, 1.03] };
+rkDefine({ id: 'street-circuit', name: "Flats Street Circuit", link: 'streets', rival: FSC_RIVAL, linkAt: { x: 16860, y: 8850 },
+  fails: { 'tipped over': ["Over you go.", "Mind the cars."] },
+  gap: 80, skin: 'after-dark', build: 'neon', trophy: 'night-lap', upgrade: 'drifttune', vMul: 2.4, hw: 180, lane: 38, away: 460, runOut: 420, fillet: 300, finAt: 60,
+  col: { band: 0xff5fc8, ink: '#b0217c', shade: '#1c0d2a' },
+  /* from the south side, west and round: clockwise on the map, twice, and on to where it began */
+  raw: () => { const F = FSC, m = F.x1 - 1500, out = [[m, F.y1]]; for(let k = 0; k < F.laps; k++) out.push([F.x0, F.y1], [F.x0, F.y0], [F.x1, F.y0], [F.x1, F.y1]); out.push([m - 160, F.y1]); return out; },
+  lineup: (to, who) => null,
+  say: { first: "Two laps round the blocks, lights on. You in?", again: "Two laps. Mind the cars.", rematch: "The night's young. Two more laps?", won: "By %! Those corners were beautiful.", lost: "By %. Slide it round, don't brake." },
+  on: {
+    start(scene){ FSC.night = typeof nightLevel === "function" ? nightLevel() : 1; NIGHT_HOLD.v = FSC.night; NIGHT_HOLD.t = 0; RK.cp = 0; },
+    quit(){ if(NIGHT_HOLD.v != null) NIGHT_HOLD.t = performance.now(); },
+    tick(scene, ow, dt, P){ if(NIGHT_HOLD.v != null && NIGHT_HOLD.v < 1) NIGHT_HOLD.v = Math.min(1, NIGHT_HOLD.v + dt/1400);
+      if(RK.stage === 'live'){ const G = fscGates(P); while(RK.cp < G.length && RK.myS > G[RK.cp].s){ RK.cp++; if(typeof sfxSkeeChime === "function") sfxSkeeChime(true); } } },
+    /* a car ahead in his way: he lifts and tucks toward the middle */
+    rival(scene, ow, R, P, dt){ const now = scene.time.now; if(!R.look || now - R.look > 110){ R.look = now; R.near = false; const c = Math.cos(R.th), s = Math.sin(R.th);
+        for(const tr of scene.trafficNearPoint(now, R.x, R.y, 420) || []){ const w = trafficWorldAt(tr, now).wp; if(!w) continue; const dx = w.x - R.x, dy = w.y - R.y, u = dx*c + dy*s, v = -dx*s + dy*c; if(u > 20 && u < 260 && Math.abs(v) < 72){ R.near = true; R.tuck = v > 0 ? -34 : 34; break; } } }
+      const want = R.near ? R.tuck : 0; R.sideOff = (R.sideOff || 0) + (want - (R.sideOff || 0))*Math.min(1, dt*0.006); return R.near ? 0.72 : 1; },
+    queue: (scene, vq, P) => fscQueue(scene, vq, P) } });
+/* THE CROSSINGS (updateTrafficSpacing asks, each frame): the two of them do not stop at a light, so what is about to pull into one of the course's junctions across
+   their way waits at its line while either is near it (the traffic's own brake, stopAt); what runs along with them or comes the other way keeps moving */
+const FSC_YIELD = { near: 2300, line: 420 };
+function fscYield(pos, t){
+  if(!rkShown() || RK.id !== 'street-circuit' || (RK.stage !== 'live' && RK.stage !== 'finish')) return;
+  const ow = scn().ow, R = RK.rival, F = FSC, Y = FSC_YIELD, who = [[ow.px, ow.py, ow.yaw]]; if(R && !R.done) who.push([R.x, R.y, R.th]);
+  for(const a of pos){ if(a.inBox || a.tr.errand) continue; const ax = Math.abs(a.dx) > 0.7, jx = Math.round((a.x + a.dx*BLOCK*0.4)/BLOCK)*BLOCK, jy = Math.round((a.y + a.dy*BLOCK*0.4)/BLOCK)*BLOCK;
+    if(jx < F.x0 || jx > F.x1 || jy < F.y0 || jy > F.y1) continue;
+    const u = (jx - a.x)*a.dx + (jy - a.y)*a.dy; if(u < ROAD_HALF || u > ROAD_HALF + Y.line + a.len/2) continue;
+    const corner = (jx === F.x0 || jx === F.x1) && (jy === F.y0 || jy === F.y1);
+    for(const [x, y, th] of who){ const dx = jx - x, dy = jy - y, d = Math.hypot(dx, dy), rx = Math.abs(Math.cos(th)) > 0.7; if(d > Y.near || (d > 500 && dx*Math.cos(th) + dy*Math.sin(th) < 0)) continue;
+      if((corner || rx !== ax) && Math.abs(rx ? dy : dx) < 400){ a.tr.stopAt = t; break; } } }
+}
+/* the gates: one out of each corner, each lap */
+function fscGates(P){ if(P.gates) return P.gates; const out = []; let in0 = false;
+  P.ss.forEach((q, i) => { const a = P.ss[Math.max(0, i - 3)], b = P.ss[Math.min(P.ss.length - 1, i + 3)], turning = Math.abs(walkinAng(b.th - a.th)) > 0.12;
+    if(in0 && !turning){ const p = fsAtS(P.ss, q.s + 260, i); out.push({ s: q.s + 260, x: p.x, y: p.y, th: q.th }); } in0 = turning; }); return (P.gates = out); }
+/* each a post either kerb and a beam between, tubes of light on them: the next one bright pink and pulsing, one gone by dim. Two laps share a gate's place: the nearer to come is drawn */
+function fscQueue(scene, vq, P){
+  const G = fscGates(P), n = G.length/FSC.laps, now = scene.time.now;
+  const R = RK.rival; if(R) underglow(scene, vq, R.x, R.y, R.z || 0, GSC_UP.glow.pink);
+  for(let i = 0; i < n; i++){ const lap = RK.cp > i ? 1 : 0, k = Math.min(G.length - 1, i + lap*n), q = G[i], next = k === RK.cp && RK.stage !== 'finish', H = 210, w = 402;
+    if(!scene.visProp("chargestation", q.x, q.y, 100)) continue; const at = v => ({ x: q.x - Math.sin(q.th)*v, y: q.y + Math.cos(q.th)*v });
+    for(const sd of [-1, 1]){ const p = at(sd*w); vq.push({ depth: p.x + p.y, fn: () => { scene.bcDraw(scene.g, "rk|fsc|post|" + i + "|" + sd, p.x, p.y, gg => { const o = { x: p.x, y: p.y, yaw: 0 }; fbBox(scene, gg, o, -16, 16, -16, 16, 0, 10, 0x2a2d33); fbBox(scene, gg, o, -5, 5, -5, 5, 10, H, 0x3b4048); }); fscTube(scene, [p.x + 5.4, p.y + 5.4, 24], [p.x + 5.4, p.y + 5.4, H - 6], next, now); } }); }
+    const m = 5; for(let j = 0; j < m; j++){ const a = at(-w + 2*w*j/m), b = at(-w + 2*w*(j + 1)/m), c = { x: (a.x + b.x)/2, y: (a.y + b.y)/2 };
+      vq.push({ depth: c.x + c.y + 2, fn: () => { scene.bcDraw(scene.g, "rk|fsc|beam|" + i + "|" + j, c.x, c.y, gg => { const o = { x: c.x, y: c.y, yaw: q.th + Math.PI/2 }, l = w/m; fbBox(scene, gg, o, -l, l, -4, 4, H - 4, H + 6, 0x3b4048); }); fscTube(scene, [a.x, a.y, H - 10], [b.x, b.y, H - 10], next, now); } }); } }
+}
+function fscTube(scene, a, b, on, now){
+  const K = scene.K, A = scene.W(...a), B = scene.W(...b), L = Math.hypot(B.x - A.x, B.y - A.y) || 1, nx = -(B.y - A.y)/L, ny = (B.x - A.x)/L, p = on ? 0.75 + 0.25*Math.sin(now/170) : 1;
+  const bar = (gg, w) => gg.fillPoints([[A, 1], [B, 1], [B, -1], [A, -1]].map(([q, s]) => ({ x: q.x + nx*w*K*s, y: q.y + ny*w*K*s })), true);
+  scene.glowInWorld((gg, fill) => { if(on) for(const [w, al] of [[13, 0.14], [7, 0.22]]){ fill(gg, 0xff5fc8, al*p); bar(gg, w); } fill(gg, on ? 0xff5fc8 : 0x7a3a9a, on ? 0.95 : 0.4); bar(gg, 2.8); });
+}
+/* the light under a street racer at night, spilled on the road round him */
+function underglow(scene, vq, x, y, z, col){
+  const nl = nightLevel(); if(nl < 0.05 || !scene.visProp("chargestation", x, y, 80)) return;
+  vq.push({ depth: x + y - 30, fn: () => scene.glowInWorld((gg, fill) => { const p = scene.W(x, y, z + 0.5), K = scene.K; for(const [r, al] of [[86, 0.13], [66, 0.2], [48, 0.3]]){ fill(gg, col, al*nl); gg.fillEllipse(p.x, p.y, 2.83*r*K, 1.41*r*K); } }) });
+}
+/* (the Drift Tune's: his own, wherever he drives after dark) */
+SEASON_HOOKS.queue.push((scene, vq) => { const c = GSC_UP.glow[driftGlow()]; if(!c || !(tpHasUpgrade('drifttune') || rkShown()) || scene._inside || !scene.ow) return; underglow(scene, vq, scene.ow.px, scene.ow.py, scene.botZ || 0, c); });
 
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
@@ -295515,6 +295633,10 @@ const TP_SKINS = [
     filter:"sepia(0.4) saturate(2) hue-rotate(125deg)", desc:"Beat Sandy over the dunes. Teal with the dunes along each side, his 6." },
   { skinId:"sandy", displayName:"Sandy", unlockType:"achievement", trophyId:"dune-topper",
     filter:"sepia(0.6) saturate(2.6) hue-rotate(345deg)", desc:"Won off Sandy in the Dune Scramble: burnt orange and cream, the 8, on the dune basher with the tall knobby tyres and the yellow cage." },
+  { skinId:"after-dark", displayName:"After Dark", unlockType:"achievement", trophyId:"night-lap",
+    filter:"sepia(0.4) saturate(2) hue-rotate(180deg) brightness(0.6)", desc:"Beat Neon over two laps of the Flats at night. Midnight blue with a line of cyan light, his 1." },
+  { skinId:"neon", displayName:"Neon", unlockType:"achievement", trophyId:"night-lap",
+    filter:"sepia(0.6) saturate(2) hue-rotate(270deg) brightness(0.45)", desc:"Won off Neon in the Flats Street Circuit: black with pink light, the 0, on the street racer with the wing and the lit sills." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",
@@ -295710,6 +295832,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("runway-drag")) ? 1 : 0, target:1}) },
   { id:"dune-topper", name:"Dune Topper", desc:"Beat Sandy in the Dune Scramble at Sunset Shore.", tier:"silver", reward:"dune-hopper",
     progress:(h,t,missions)=>({current: (missions && missions.has("dune-scramble")) ? 1 : 0, target:1}) },
+  { id:"night-lap", name:"Night Lap", desc:"Beat Neon in the Flats Street Circuit.", tier:"silver", reward:"after-dark",
+    progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
@@ -295846,6 +295970,12 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"dune-topper", icon:"race", place:"Sunset Shore",
     note:"Sandy waits on the boardwalk by the beach path: stop beside them.",
     pin(){ const H = RK_RACES['dune-scramble'].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"street-circuit", name:"Flats Street Circuit",
+    desc:"Race Neon round the blocks of the Flats, two laps, after dark.",
+    card:"two laps round the blocks at night", par:"Beat Neon for Night Lap",
+    status:"playable", trophyId:"night-lap", icon:"race", place:"The Flats",
+    note:"Neon waits at the kerb: stop beside them.",
+    pin(){ const H = RK_RACES['street-circuit'].rival.host; return { x: H.x, y: H.y }; } },
   /* THE PALMLINE SPRINT (opens with the Speed Boost, fv-speed: SEASON_ONE.sideAfter; PSPRINT) */
   { id:"palmline-sprint", name:"Palmline Sprint",
     desc:"From the bay at the end of Palmline Bikes' block, along the pavement past the shop to the flag by the corner, inside par.",
@@ -298781,7 +298911,7 @@ requestTpProfile();
   const CARGO_BUILD = [{ id: 'stock', name: 'Cargo bot', cents: 0 }, { id: 'cg1900', name: '1900s Wagon', cents: 1600 }, { id: 'cg1920', name: '1920s Model-T', cents: 1600 },
     { id: 'cg1950', name: '1950s Panel Van', cents: 1600 }, { id: 'cgcard', name: 'Cardboard Baler', cents: 1800 }, { id: 'cgfilm', name: 'Plastic Baler', cents: 1800 }, { id: 'cg1970', name: '1970s Box Van', cents: 1600 }, { id: 'cg1980', name: '1980s Retro-Future', cents: 1800 }, { id: 'cg2100', name: '2100s Hover Freighter', cents: 2200 }];
   const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
-    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }, { id: 'sandy', name: 'Sandy', cents: 0, win: 'sandy', lock: 'Beat Sandy' }, { id: 'torque', name: 'Torque', cents: 0, win: 'torque', lock: 'Beat Torque' }, { id: 'barnacle', name: 'Barnacle', cents: 0, win: 'barnacle', lock: 'Beat Barnacle' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
+    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }, { id: 'neon', name: 'Neon', cents: 0, win: 'neon', lock: 'Beat Neon' }, { id: 'sandy', name: 'Sandy', cents: 0, win: 'sandy', lock: 'Beat Sandy' }, { id: 'torque', name: 'Torque', cents: 0, win: 'torque', lock: 'Beat Torque' }, { id: 'barnacle', name: 'Barnacle', cents: 0, win: 'barnacle', lock: 'Beat Barnacle' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
   const TP_UP_MOTOR = UP1('Speed Motor', 1200), TP_UP_BATT = UP1('Battery', 900), TP_UP_LIGHT = UP1('Headlight', 600), TP_UP_BELL = UP1('Bell', 400);
   const TP_UP_GLOW = [{ id: 'stock', name: 'None', cents: 0 }].concat(['cyan', 'pink', 'purple', 'green', 'orange', 'red', 'white'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), cents: 700 })));
   const WHEEL_LIST = [
@@ -299684,7 +299814,7 @@ requestTpProfile();
     if (tab === 'wheels') { renderWheels(P); return; }
     if (tab === 'upgrades') { renderUpgrades(P); return; }
     if (tab === 'build') { const L = pv || worn(), cur = L.build || 'stock', drone = !!DRONES[fleetCur()], cargo = fleetCur() === 'cargobot', courier = fleetCur() === 'courierbot', patrol = fleetCur() === 'patrolbot', amr = fleetCur() === 'amr', BL = amr ? AMR_BUILD : drone ? DRONE_BUILD : cargo ? CARGO_BUILD : courier ? [{ id: 'stock', name: 'Courier bot', cents: 0 }] : patrol ? PATROL_BUILD : TP_BUILD;
-      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'dash' ? '<path d="M12 6V2h3" fill="none" stroke="#f4efe4" stroke-width="1.6"/><rect x="11" y="13" width="18" height="2" fill="#f08470"/><circle cx="11" cy="20" r="5.5" fill="#3a3d42"/><circle cx="29" cy="20" r="5.5" fill="#3a3d42"/>' : ''}${id === 'sandy' ? '<rect x="10" y="9" width="20" height="7" rx="2" fill="#d2742a"/><path d="M10 14q5-4 9-1t11-1v4H10z" fill="#f4e6c4"/><path d="M12 9L15 2h9l5 7" fill="none" stroke="#f2c230" stroke-width="2"/><circle cx="10" cy="18" r="6.4" fill="#24262c"/><circle cx="31" cy="18" r="6.2" fill="#24262c"/><circle cx="10" cy="18" r="3" fill="#f2c230"/><circle cx="31" cy="18" r="2.9" fill="#f2c230"/>' : ''}${id === 'torque' ? '<rect x="7" y="7" width="27" height="9" rx="2" fill="#9be034"/><path d="M10 13l9-4-1 3h11l-10 3 1-2z" fill="#16171b"/><path d="M13 9V3M17 9V3M21 9V3" stroke="#b9bec4" stroke-width="2"/><rect x="26" y="3" width="6" height="4" fill="#e0452f"/><rect x="3" y="2" width="8" height="2" fill="#5f951a"/><path d="M7 4v4" stroke="#3b4048" stroke-width="1.5"/><circle cx="11" cy="18" r="7" fill="#24262c"/><circle cx="33" cy="21" r="3.6" fill="#24262c"/>' : ''}${id === 'barnacle' ? '<rect x="24" y="1" width="8" height="6" rx="1.2" fill="#2c4a66"/><rect x="9" y="2.5" width="6" height="4" fill="#d2a86c"/><rect x="16" y="1.8" width="6" height="4.7" fill="#d2a86c"/><path d="M33 7v11M36 7v11M33 9h3M33 15h3" stroke="#e8b52a" stroke-width="1.5"/><circle cx="12" cy="20" r="5" fill="#24262c"/><circle cx="28" cy="20" r="5" fill="#24262c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
+      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'dash' ? '<path d="M12 6V2h3" fill="none" stroke="#f4efe4" stroke-width="1.6"/><rect x="11" y="13" width="18" height="2" fill="#f08470"/><circle cx="11" cy="20" r="5.5" fill="#3a3d42"/><circle cx="29" cy="20" r="5.5" fill="#3a3d42"/>' : ''}${id === 'neon' ? '<rect x="6" y="9" width="28" height="8" rx="3" fill="#262330"/><path d="M12 9l3-5h9l4 5z" fill="#34303f"/><path d="M18 5h5l3 4h-8z" fill="#3a424c"/><path d="M8 14h24" stroke="#ff5fc8" stroke-width="1.6"/><rect x="3" y="3" width="9" height="2" fill="#34303f"/><path d="M8 5v4" stroke="#2a2d33" stroke-width="2"/><ellipse cx="20" cy="24" rx="16" ry="1.8" fill="#ff5fc8" opacity=".6"/><circle cx="11" cy="18.5" r="5" fill="#24262c"/><circle cx="30" cy="18.5" r="5" fill="#24262c"/><circle cx="11" cy="18.5" r="2.2" fill="#ff5fc8"/><circle cx="30" cy="18.5" r="2.2" fill="#ff5fc8"/>' : ''}${id === 'sandy' ? '<rect x="10" y="9" width="20" height="7" rx="2" fill="#d2742a"/><path d="M10 14q5-4 9-1t11-1v4H10z" fill="#f4e6c4"/><path d="M12 9L15 2h9l5 7" fill="none" stroke="#f2c230" stroke-width="2"/><circle cx="10" cy="18" r="6.4" fill="#24262c"/><circle cx="31" cy="18" r="6.2" fill="#24262c"/><circle cx="10" cy="18" r="3" fill="#f2c230"/><circle cx="31" cy="18" r="2.9" fill="#f2c230"/>' : ''}${id === 'torque' ? '<rect x="7" y="7" width="27" height="9" rx="2" fill="#9be034"/><path d="M10 13l9-4-1 3h11l-10 3 1-2z" fill="#16171b"/><path d="M13 9V3M17 9V3M21 9V3" stroke="#b9bec4" stroke-width="2"/><rect x="26" y="3" width="6" height="4" fill="#e0452f"/><rect x="3" y="2" width="8" height="2" fill="#5f951a"/><path d="M7 4v4" stroke="#3b4048" stroke-width="1.5"/><circle cx="11" cy="18" r="7" fill="#24262c"/><circle cx="33" cy="21" r="3.6" fill="#24262c"/>' : ''}${id === 'barnacle' ? '<rect x="24" y="1" width="8" height="6" rx="1.2" fill="#2c4a66"/><rect x="9" y="2.5" width="6" height="4" fill="#d2a86c"/><rect x="16" y="1.8" width="6" height="4.7" fill="#d2a86c"/><path d="M33 7v11M36 7v11M33 9h3M33 15h3" stroke="#e8b52a" stroke-width="1.5"/><circle cx="12" cy="20" r="5" fill="#24262c"/><circle cx="28" cy="20" r="5" fill="#24262c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
       P.className = 'grList';
       P.innerHTML = '<div class="grSec">BUILD — ' + (drone ? 'THE DRONE\'S SHAPE' : cargo ? 'ITS ERA' : courier ? 'COSTUMES BELOW' : patrol ? 'HIS SHAPE (COSTUMES ON THE PATROL BOT)' : 'HIS BODY\'S SHAPE') + '</div><div class="grRow">' + BL.map(c => `<button class="grSkin${cur === c.id ? ' sel' : ''}" data-build="${c.id}">${ic(c.id)}<span>${c.name}</span>${tagOf('build', c.id, cur === c.id)}</button>`).join('') + '</div>';
       /* this build's own skins (TP_BSKIN), under the builds */

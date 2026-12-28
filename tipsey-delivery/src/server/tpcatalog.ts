@@ -68,6 +68,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Dune Scramble's reward (the Dune Topper trophy) and Sandy's own ride */
   'dune-hopper': {priceCents: 0, unlockType: 'achievement'},
   'sandy': {priceCents: 0, unlockType: 'achievement'},
+  /* the Flats Street Circuit's reward (the Night Lap trophy) and Neon's own ride */
+  'after-dark': {priceCents: 0, unlockType: 'achievement'},
+  'neon': {priceCents: 0, unlockType: 'achievement'},
   /* The Flats' Own's reward (Special Delivery) */
   sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
@@ -148,6 +151,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* the Flats Street Circuit: beat Neon, pass/fail */
+  'street-circuit': {bestMax: 1, completeAt: 1},
   /* the Dune Scramble: beat Sandy, pass/fail */
   'dune-scramble': {bestMax: 1, completeAt: 1},
   /* the Runway Drag: beat Torque, pass/fail */
@@ -391,6 +396,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'dune-hopper',
     alsoSkinIds: ['sandy'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'dune-scramble'),
+  },
+  /* the Flats Street Circuit's trophy (Night Lap), the same way */
+  'night-lap': {
+    rewardSkinId: 'after-dark',
+    alsoSkinIds: ['neon'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'street-circuit'),
   },
   /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
   'stunt-jump': {

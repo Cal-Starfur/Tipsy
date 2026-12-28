@@ -174,7 +174,7 @@ export type CompleteMissionRsp = {
  *  on the SERVER's todayUTC() so a webview can't pad an arbitrary
  *  day's tally. */
 /** the race kit's races (game/index.html RK_RACES): their tips are claimed under the race's own mission id */
-export const KIT_RACES = ['quay-sprint', 'runway-drag', 'dune-scramble'] as const
+export const KIT_RACES = ['quay-sprint', 'runway-drag', 'dune-scramble', 'street-circuit'] as const
 export type KitRace = (typeof KIT_RACES)[number]
 /** race: which rival's tips (Sir, 2026-12-03: "they should have tips on the line too") -- 'slalom' (Sprocket, the default)
  *  or 'scramble' (Atlas), or 'boardwalk' (Dash), or 'hydrant' (the Chief), or 'boat' (Riptide); each race keeps its own day's high-water and cap. */
