@@ -54778,6 +54778,7 @@ walkinStaff(MRC_IN.name, [
     life: 'patrol', route: [[70, 64, 0, 8000], [870, 112, -Math.PI/2, 5000], [892, 1204, Math.PI, 5000]] },
 ]);
 walkinLife(MRC_IN.name, { keep: [[447, 619, 0, 1462], [300, 619, 820, 1020]], looks: [] });
+houseSplit({ IN: MRC_IN, WING: MRC_WING, south: true, joined: true, back: [533, 580, -512], leaf: ['#4e7194', '#3a5a7a', '#2d465f'], trim: ['#efe6d4', '#d2cabb'], backDraw: true });
 /* -- slot wih-sunset-terrace-8-7-0-0 -- */
 /* ==================== THE GARZAS' DOCKSIDE CONTAINER HOUSE, WALK-IN (wih-sunset-terrace-8-7-0-0, by the house recipe; the room: the LIB entry 'Garza House Interior') ====================
    Dockside Container House on Sunset Terrace's block 8,7, the NORTH row (site 8,7/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -54842,6 +54843,9 @@ walkinStaff(GRZ_IN.name, [
     life: 'patrol', route: [[400, 820, -Math.PI/2, 8000], [80, 720, Math.PI, 5000], [380, 470, Math.PI/2, 6000], [700, 560, Math.PI/2, 5000]] },
 ]);
 walkinLife(GRZ_IN.name, { keep: [[12, 185, 0, 340], [185, 940, 110, 310]], looks: [] });
+houseSplit({ IN: GRZ_IN, WING: GRZ_WING, side: [400, 10], sideB: -342, sideGB: -112, back: [268, 230, -380], backDraw: true, leaf: ['#3c3c41', '#2a2a2e', '#212124'], trim: ['#b4babe', '#9ea4a7'],
+  head: 'Inside the Garzas\' garage: a welding shop, a steel heron half built on its turntable, their pickup nose in', tags: ['garage', 'welding', 'steel heron', 'workshop', 'pickup'],
+  desc: 'The Garzas\' garage on Maritime\'s 8,7: Taylor\'s welding shop -- their pickup nose in, the steel fixture table with a welding helmet and the torch on it, the welder on its cart, the gas bottles on their trolley, a chop saw, the stock rack of bar, tube and angle, a red welding screen, a pegboard of grinders and clamps, a steel heron half built on its turntable; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-8-7-0-1 -- */
 /* ==================== THE HAYASHIS' BUTTERFLY MODERN, WALK-IN (wih-sunset-terrace-8-7-0-1, by the house recipe; the room: the LIB entry 'Hayashi House Interior') ====================
    Butterfly Modern on Sunset Terrace's block 8,7, the NORTH row (site 8,7/0, house #1: the row's east end, its Street Garage just west of it, then the pair's
@@ -54903,9 +54907,12 @@ walkinStaff(HYS_IN.name, [
     posts: [[1245, 98, -Math.PI/2, 9000, true], [880, 90, -Math.PI/2, 7000, true], [1250, 440, Math.PI, 6000, true]],
     life: 'patrol', route: [[1245, 98, -Math.PI/2, 9000], [1200, 250, Math.PI, 1500], [880, 90, -Math.PI/2, 6000], [1250, 440, Math.PI, 5000]] },
   { id: 'dana', name: 'Dana', role: 'resident (pressing and shaping skateboard decks in the garage)', seed: 1251561026, keys: true, lookFn: HYS_LOOK(1251561026),
-    away: () => !!fvoDanaAt(0), awayAt: now => fvoDanaAt(now), awayDrawn: true,
+    away: () => !!fvoDanaAt(0),   // (the story has them in the house: below)
     posts: [[170, 728, -Math.PI/2, 9000, true], [90, 390, Math.PI, 7000, true], [404, 650, -Math.PI/2, 6000, true], [600, 900, -Math.PI/2, 5000, true]],
     life: 'patrol', route: [[170, 728, -Math.PI/2, 8000], [90, 390, Math.PI, 6000], [404, 650, -Math.PI/2, 5000], [340, 440, 0, 2000], [600, 900, -Math.PI/2, 5000]] },
+  /* (Dana again, IN THE HOUSE only while the Ollie's story has them there -- HOUSE APART: the garage is a room of its own) */
+  { id: 'dana', name: 'Dana', role: 'resident (waiting in the kitchen for Tipsey: the Ollie)', seed: 1251561026, lookFn: HYS_LOOK(1251561026), onlyWhen: () => !!fvoDanaAt(0),
+    away: () => !!fvoDanaAt(0), awayAt: now => fvoDanaAt(now), awayDrawn: true, posts: [[952, 312, -Math.PI/2, 9000]] },
   { id: 'jordan', name: 'Jordan', role: 'resident (a teen DJ, and a skater)', seed: 3577788107, lookFn: HYS_LOOK(3577788107),
     posts: [[1300, 700, 0, 9000, true], [1340, 905, -Math.PI/2, 6000, true], [210, 1260, -Math.PI/2, 6000, true]],
     life: 'patrol', route: [[1300, 700, 0, 8000], [1340, 905, -Math.PI/2, 5000], [600, 440, Math.PI, 1500], [210, 1260, -Math.PI/2, 6000]] },
@@ -54915,6 +54922,10 @@ walkinStaff(HYS_IN.name, [
     life: 'patrol', route: [[470, 1080, Math.PI, 8000], [640, 1100, -Math.PI/2, 5000]] },
 ]);
 walkinLife(HYS_IN.name, { keep: [[962, 1146, 0, 1397], [700, 962, 340, 540], [440, 700, 340, 540], [330, 440, 360, 520]], looks: [] });
+houseSplit({ staff: { jules: { room: 'house', posts: [[1345, 905, -Math.PI/2, 9000, true], [1000, 640, Math.PI, 6000, true]], route: [[1345, 905, -Math.PI/2, 8000], [1000, 640, Math.PI, 5000]] },
+    jordan: { posts: [[1300, 700, 0, 9000, true], [975, 330, Math.PI/2, 6000, true]], route: [[1300, 700, 0, 8000], [975, 330, Math.PI/2, 5000]] } }, IN: HYS_IN, WING: HYS_WING, side: [50, 165], back: [1065, 230, -480], backDraw: true, leaf: ['#ffd44e', '#e0b43a', '#af8c2d'], trim: ['#a06c40', '#8d5f38'],
+  head: 'Inside the Hayashis\' garage: a skateboard deck press, a wall of finished decks, their crew cab nose in', tags: ['garage', 'skateboards', 'deck press', 'band saw', 'crew cab'],
+  desc: 'The Hayashis\' garage on Maritime\'s 8,7: Dana\'s deck shop -- the deck press with maple veneers glued between its moulds, a pallet of maple veneers under a wall of finished decks, the bench under a pegboard of trucks and wheels, a band saw, a drying rack of pressed decks on edge, and their crew cab nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-6-8-2-0 -- */
 /* ==================== THE LINDQVISTS' MAPLE SPLIT-LEVEL, WALK-IN (wih-sunset-terrace-6-8-2-0, by the house recipe; the room: the LIB entry 'Lindqvist House Interior') ====================
    Maple Split-Level on Sunset Terrace's block 6,8, the SOUTH row (site 6,8/2, house #0: alone in its row, at its east end), its two-car garage its
@@ -65366,7 +65377,7 @@ function fvoHouseBay(){
 HOUSE_STORY_OPEN['Hayashi House'] = () => { const R = fbRun('fv-ollie'); return !!R && (R.stage === 'fb:deck' || R.stage === 'fb:dana'); };
 /* DANA, KEPT BY THE STORY (the roster's away/awayAt, drawn as the room's): waiting by the kitchen, off the door's lane, while he is on his way; then
    walked up beside him across the screen (R.dana's way). null when the story does not have them */
-const FVO_DANA_WAIT = [952, 312, -Math.PI/2];
+const FVO_DANA_WAIT = [222, 312, -Math.PI/2];   // (the house room's own frame: HOUSE APART)
 function fvoDanaAt(now){
   const R = fbRun('fv-ollie'), pk = fvoHouse(); if(!R || !pk) return null;
   if(R.stage === 'fb:deck' || (R.stage === 'fb:dana' && R.dana && R.dana.inQ)) return { x: pk.x0 + FVO_DANA_WAIT[0], y: pk.y0 + FVO_DANA_WAIT[1], th: FVO_DANA_WAIT[2] };
@@ -133993,11 +134004,11 @@ function houseCanopy(fn){
      (b 820..1020) and the lane (a 447..619) clear. W37 in every piece. */
   name:'Marchetti House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1035, dd: 1462,
-  head:'Inside the Marchettis\' Sunset Ranch: knotty pine and a raised brick hearth under a longhorn mount, a Hammond organ and its Leslie, a wagon-wheel table on a cowhide, a log bed, a case of rodeo buckles; a kettle-corn stand\'s copper kettle in the garage and a roping dummy out back',
-  tags:['interior','pocket','house','ranch','western','california','knotty pine','brick hearth','longhorn','hammond organ','leslie speaker','wagon wheel','cowhide','log bed','rodeo','buckles','cribbage','kettle corn','roping dummy','hay','garage'],
-  desc:'The Marchettis\' Sunset Ranch on Sunset Terrace\'s 8,7: wide pine boards pegged at their ends, knotty pine on the far walls; the great room -- a raised brick hearth across the back wall, its chimney breast to the ceiling with a fire going and a longhorn mount over it, a log basket and the fire irons on the ledge --, a cherry Hammond organ with its two keyboards, drawbars and pedalboard, its bench, the Leslie speaker cabinet beside the hearth, a saddle-tan leather sofa studded with nailheads under a striped wool throw, two red leather barrel chairs, a wagon-wheel table under a round of glass on a cowhide rug, the dog on its bed; lariats, a pair of spurs and a photo of Blair heeling a steer on the pine down the hall; the kitchen on red-and-cream tiles -- a knotty pine counter under a red top with the coppertone range, a skillet of cornbread and the percolator, the sink, three saddle-seat stools at its end, the coppertone fridge --; an oval pine dining table and four rawhide-seated chairs, a crock of chili on it; the bedroom -- a log bed under a red-and-black buffalo-check blanket, a nightstand with a cowboy-boot lamp, a low pine dresser with a straw hat on it, a striped wool rug --; the front room -- a round pine game table with a cribbage board and a hand of cards, two chairs, a leather hassock, a boot bench down the wall with two pairs of boots before it, Blair\'s glass case of silver rodeo buckles and prize ribbons, a window seat in red check under the picture window and a floor lamp under a rawhide shade, Robin\'s stacks of red-and-white kettle-corn tins and a stand of filled bags waiting for the fair -- and across the yard of dry dirt (Blair\'s roping dummy, a steer head on a bale with a loop on its horns, a stack of hay, a pepper tree, a wagon wheel, yuccas) the garage, Robin\'s kettle corn: their pickup nose in, the big copper kettle on its three-legged burner stand with the paddle in it and the propane bottle, a steel sifting table of popped corn and paper bags, sacks of corn and sugar on a pallet, the stand\'s KETTLE CORN sign over the bench and pegboard, its red-and-white awning rolled on the block wall.',
+  head:'Inside the Marchettis\' Sunset Ranch: knotty pine and a raised brick hearth under a longhorn mount, a Hammond organ and its Leslie, a wagon-wheel table on a cowhide, a log bed, a case of rodeo buckles; a kettle-corn stand\'s copper kettle in the garage',
+  tags:['interior','pocket','house','ranch','western','california','knotty pine','brick hearth','longhorn','hammond organ','leslie speaker','wagon wheel','cowhide','log bed','rodeo','buckles','cribbage','kettle corn','garage'],
+  desc:'The Marchettis\' Sunset Ranch on Sunset Terrace\'s 8,7: wide pine boards pegged at their ends, knotty pine on the far walls; the great room -- a raised brick hearth across the back wall, its chimney breast to the ceiling with a fire going and a longhorn mount over it, a log basket and the fire irons on the ledge --, a cherry Hammond organ with its two keyboards, drawbars and pedalboard, its bench, the Leslie speaker cabinet beside the hearth, a saddle-tan leather sofa studded with nailheads under a striped wool throw, two red leather barrel chairs, a wagon-wheel table under a round of glass on a cowhide rug, the dog on its bed; lariats, a pair of spurs and a photo of Blair heeling a steer on the pine down the hall; the kitchen on red-and-cream tiles -- a knotty pine counter under a red top with the coppertone range, a skillet of cornbread and the percolator, the sink, three saddle-seat stools at its end, the coppertone fridge --; an oval pine dining table and four rawhide-seated chairs, a crock of chili on it; the bedroom -- a log bed under a red-and-black buffalo-check blanket, a nightstand with a cowboy-boot lamp, a low pine dresser with a straw hat on it, a striped wool rug --; the front room -- a round pine game table with a cribbage board and a hand of cards, two chairs, a leather hassock, a boot bench down the wall with two pairs of boots before it, Blair\'s glass case of silver rodeo buckles and prize ribbons, a window seat in red check under the picture window and a floor lamp under a rawhide shade, Robin\'s stacks of red-and-white kettle-corn tins and a stand of filled bags waiting for the fair -- and through the side door in the shared wall the garage, Robin\'s kettle corn: their pickup nose in, the big copper kettle on its three-legged burner stand with the paddle in it and the propane bottle, a steel sifting table of popped corn and paper bags, sacks of corn and sugar on a pallet, the stand\'s KETTLE CORN sign over the bench and pegboard, its red-and-white awning rolled on the block wall.',
   draw(p){
-    const pl = (typeof MRC_PLAN !== 'undefined' && MRC_PLAN) || null;
+    const pl = houseSplitPlan((typeof MRC_PLAN !== 'undefined' && MRC_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1035, D = pl && pl.D > 1 ? pl.D : 1462, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = MRC_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 533, half: 46 };
@@ -134317,8 +134328,7 @@ function houseCanopy(fn){
       S(DA0 + 4.4, D - 86 + E, D - 80 + E, op ? LZ*0.48 : 36, op ? LZ*0.48 + 5 : 41, '#c8a050'); } });
 
     /* ======== THE GARAGE, ROBIN'S KETTLE CORN ======== */
-    /* (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit) */
-    houseWingItems(items, WG);
+    /* (its walls: the house walk-in kit's, houseJoinedEnd -- its big door stays shut, as the street shows it (H13)) */
     /* ---- their pickup nose in (the game's own, fx.car), clear of the door, the kettle and the bench ---- */
     items.push({ a: 215, b: 1214, z: 0, solids: [solid(172, 258, 1080, 1348, 140, 'car')], draw: () => {}, fx: { car: { kind: 'truck', a: 215, b: 1214, fdir: 3, seed: 0x3a7c11 } } });
     /* ---- the back wall over the bench: a pegboard of tools, and the stand's sign -- KETTLE CORN in red on white boards, striped ---- */
@@ -134418,9 +134428,9 @@ function houseCanopy(fn){
       F(-30, W + 30, 0, H, cream, null, 0, 0);
       pineF(HW, W + 30, 0, H, 0.2, 14); F(HW, W + 30, 0, 8, pineD, null, 0, 0.3);
       /* (two lariats coiled on their pegs, a pair of spurs, a framed photo of Blair heeling a steer) */
-      for(const [ca, cz] of [[488, 160], [532, 150]]){ const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(ca + 2 + 18*Math.cos(t), 0.4, cz - 2 + 16*Math.sin(t))); } poly(q, null, 'rgba(0,0,0,.08)', 2.4); }   // (the coils' shadows; the lariats and spurs stand off the wall, pieces of their own below)
-      F(470, 560, 90, 130, '#6a4a2e', '#4a3220', 1.2, 0.4); F(476, 554, 96, 124, '#c8b48a', null, 0, 0.5); F(476, 554, 96, 106, '#a88a5e', null, 0, 0.55);
-      poly([P(500, 0.6, 106), P(516, 0.6, 106), P(514, 0.6, 116), P(502, 0.6, 116)], '#4a3a2e'); faceCircle(530, 0.6, 114, 4, '#3a2a1e');
+      for(const [ca, cz] of [[974, 196], [1014, 186]]){ const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(ca + 2 + 18*Math.cos(t), 0.4, cz - 2 + 16*Math.sin(t))); } poly(q, null, 'rgba(0,0,0,.08)', 2.4); }   // (the coils' shadows; the lariats and spurs stand off the wall, pieces of their own below)
+      F(660, 750, 160, 200, '#6a4a2e', '#4a3220', 1.2, 0.4); F(666, 744, 166, 194, '#c8b48a', null, 0, 0.5); F(666, 744, 166, 176, '#a88a5e', null, 0, 0.55);
+      poly([P(690, 0.6, 176), P(706, 0.6, 176), P(704, 0.6, 186), P(692, 0.6, 186)], '#4a3a2e'); faceCircle(720, 0.6, 184, 4, '#3a2a1e');
     };
     WR.paintW = () => {
       S(0, -30, D + 30, 0, H, cream); S(0.5, GB0 - GW, D, 0, H, '#cbc5b8'); for(let z = 18; z < H; z += 18) S(0.55, GB0 - GW, D, z, z + 0.8, '#b0aa9e');
@@ -134429,11 +134439,11 @@ function houseCanopy(fn){
     };
     /* ---- Blair's LARIATS coiled on their pegs and the PAIR OF SPURS on their nail, standing off the north wall; the stand's AWNING rolled on its two
        brackets off the west wall, a real roll of red and white stripes (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat") ---- */
-    for(const [ca, cz] of [[488, 160], [532, 150]]) items.push({ a: ca + 18, b: 10, z: 0, draw: () => {
+    for(const [ca, cz] of [[974, 196], [1014, 186]]) items.push({ a: ca + 18, b: 10, z: 0, draw: () => {
       tube(ca, 0.5, cz + 22, ca, 8, cz + 23, 1.2, '#5a3a22');
       for(const [r, f] of [[18, 3], [15, 4.6], [12, 6.2]]){ const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(ca + r*Math.cos(t), f, cz + r*0.9*Math.sin(t))); } poly(q, null, '#b8a06a', 2.2); poly(q, null, '#d8c08a', 1.4); } } });
-    items.push({ a: 596, b: 8, z: 0, draw: () => {
-      for(const a of [566, 584]){ tube(a, 0.5, 147, a, 5, 147, 0.7, '#5a5e64');
+    items.push({ a: 634, b: 8, z: 0, draw: () => {
+      for(const a of [604, 622]){ tube(a, 0.5, 147, a, 5, 147, 0.7, '#5a5e64');
         for(const [f, c, st] of [[2.4, '#5a5e64', null], [3.6, '#8a9096', '#5a5e64']]) poly([P(a - 6, f, 150), P(a + 6, f, 150), P(a + 6, f, 136), P(a + 2, f, 128), P(a - 6, f, 130)], c, st, 0.8);
         tube(a + 6, 3.6, 132, a + 9, 4.6, 132, 0.8, '#6a6e72'); faceCircle(a + 9, 5, 132, 4, '#c8ccd2', '#6a6e72', 0.8); } } });
     runPiece(items, 0, 28, 1056, 1186, 192, null, () => {
@@ -134445,9 +134455,7 @@ function houseCanopy(fn){
       { const q = []; for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; q.push(P(14 + 12*Math.cos(t), 1186, 178 + 12*Math.sin(t))); } poly(q, '#f4eee0', 'rgba(90,40,30,.45)', 0.8);
         const w = []; for(let i = 0; i < 40; i++){ const t = i/40*Math.PI*6; w.push(P(14 + (1 + 10*i/40)*Math.cos(t), 1186.1, 178 + (1 + 10*i/40)*Math.sin(t))); } poly(w, null, red, 0.8); }
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Marchetti House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, WG });   // (HOUSE APART, joined on the street: this frame is the builder's -- the house slid over to its garage, the yard's pieces taken from it: houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-8-7-0-0 -- */
@@ -134470,12 +134478,12 @@ function houseCanopy(fn){
      stand, a CABLE-REEL TABLE with two TRACTOR-SEAT STOOLS, three STEEL SUNFLOWERS, the OFFCUTS SKIP, the bins. W37 in every piece. */
   name:'Garza House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1371,
-  head:'Inside the Garzas\' container house: a free-standing aerial rig with a lyra and red silks in the middle of the loft, a stainless commercial kitchen, a live-edge slab table; a welding shop and a steel heron half built in the garage, an outdoor shower, festoon lights and a hammock out back',
-  tags:['interior','pocket','house','container','industrial','loft','corrugated steel','aerial rig','aerial silks','lyra','aerial hoop','circus','commercial kitchen','stainless','range hood','live edge','hairpin legs','factory cart','tool chest','tripod floodlight','welding','welder','mig welder','oxy-acetylene','fixture table','chop saw','metal sculpture','steel heron','steel sunflower','outdoor shower','festoon lights','hammock','cable reel','tractor seat','dog','garage'],
-  desc:'The Garzas\' Dockside Container House on Sunset Terrace\'s 8,7: a sealed CHARCOAL CONCRETE floor with its saw cuts; the north wall the green container\'s CORRUGATED STEEL round its big glazed cut-out, the doorway under a steel lintel, a rail of coat hooks with a jacket and a hard hat; the west wall the same green steel with two high cut-outs and a magnetic knife strip; half walls of corrugated steel in green and mustard under steel angle; the hall floored in grey pavers. The entry: a STEEL BENCH under the window with boots under it, a steel trough of snake plants. The living room: a long CHARCOAL SOFA facing south with mustard and red cushions, a FACTORY CART on cast-iron wheels for a coffee table (a mug, a book, a candle), two MUSTARD CLUB CHAIRS, a TRIPOD FLOODLIGHT, a rubber plant in a steel drum, a striped flatweave, THE DOG on its bed; Taylor\'s welded DISPLAY SHELF of small steel sculptures (an octopus, a fish, a bird, a hare). In the middle of the loft ARI\'S AERIAL RIG: two black steel A-frames and the beam between them, a LYRA (a steel hoop taped at its grip) on its strap and a pair of RED SILKS knotted and pooled on the blue PRACTICE MAT; her RAIL OF SILKS -- purple, teal, gold and black -- on the west wall. The kitchen: a STAINLESS REACH-IN FRIDGE, a stainless run with a SIX-BURNER RANGE (black knobs, the oven\'s window) under a stainless CANOPY HOOD, a sink with a coiled PRE-RINSE TAP, a stockpot on and a board of peppers; a stainless PREP TABLE with stockpots on its undershelf and a bowl of limes; a LIVE-EDGE WALNUT SLAB on black HAIRPIN LEGS with two benches, three candles in jars, a bowl of limes and a bottle of hot sauce. The bedroom: a steel bed under a CORRUGATED HEADBOARD, a green duvet and a mustard throw, a red ROLLAWAY TOOL CHEST for a dresser (its drawers, chrome pulls, a cage lamp and a little steel heron on it), a mustard FILING-CABINET NIGHTSTAND with a bulb lamp, a MONSTERA in a steel drum. The garage, Taylor\'s WELDING SHOP: their PICKUP nose in, the steel FIXTURE TABLE with its grid of holes, a vise, a welding helmet and the torch on it, the MIG WELDER on its cart with an argon bottle, the OXY-ACETYLENE bottles on their trolley, a CHOP SAW on its stand, the cantilever STOCK RACK of bar, tube and angle, a red WELDING SCREEN, a pegboard of grinders and clamps, a STEEL HERON half built on its turntable (its legs, the ribs of its body, the neck); the yard of gravel and dry grass: an OUTDOOR SHOWER on a slatted deck behind a corrugated screen, a finished STEEL HERON, a JACARANDA in flower, a steel sunflower by the front; behind the garage FESTOON LIGHTS on four steel posts, a striped HAMMOCK on its steel stand, a CABLE-REEL TABLE with two TRACTOR-SEAT STOOLS, three STEEL SUNFLOWERS, the OFFCUTS SKIP, the bins.',
+  head:'Inside the Garzas\' container house: a free-standing aerial rig with a lyra and red silks in the middle of the loft, a stainless commercial kitchen, a live-edge slab table',
+  tags:['interior','pocket','house','container','industrial','loft','corrugated steel','aerial rig','aerial silks','lyra','aerial hoop','circus','commercial kitchen','stainless','range hood','live edge','hairpin legs','factory cart','tool chest','tripod floodlight','welding','welder','mig welder','oxy-acetylene','fixture table','chop saw','metal sculpture','steel heron','steel sunflower','outdoor shower','festoon lights','hammock','cable reel','tractor seat','dog'],
+  desc:'The Garzas\' Dockside Container House on Sunset Terrace\'s 8,7: a sealed CHARCOAL CONCRETE floor with its saw cuts; the north wall the green container\'s CORRUGATED STEEL round its big glazed cut-out, the doorway under a steel lintel, a rail of coat hooks with a jacket and a hard hat; the west wall the same green steel with two high cut-outs and a magnetic knife strip; half walls of corrugated steel in green and mustard under steel angle; the hall floored in grey pavers. The entry: a STEEL BENCH under the window with boots under it, a steel trough of snake plants. The living room: a long CHARCOAL SOFA facing south with mustard and red cushions, a FACTORY CART on cast-iron wheels for a coffee table (a mug, a book, a candle), two MUSTARD CLUB CHAIRS, a TRIPOD FLOODLIGHT, a rubber plant in a steel drum, a striped flatweave, THE DOG on its bed; Taylor\'s welded DISPLAY SHELF of small steel sculptures (an octopus, a fish, a bird, a hare). In the middle of the loft ARI\'S AERIAL RIG: two black steel A-frames and the beam between them, a LYRA (a steel hoop taped at its grip) on its strap and a pair of RED SILKS knotted and pooled on the blue PRACTICE MAT; her RAIL OF SILKS -- purple, teal, gold and black -- on the west wall. The kitchen: a STAINLESS REACH-IN FRIDGE, a stainless run with a SIX-BURNER RANGE (black knobs, the oven\'s window) under a stainless CANOPY HOOD, a sink with a coiled PRE-RINSE TAP, a stockpot on and a board of peppers; a stainless PREP TABLE with stockpots on its undershelf and a bowl of limes; a LIVE-EDGE WALNUT SLAB on black HAIRPIN LEGS with two benches, three candles in jars, a bowl of limes and a bottle of hot sauce. The bedroom: a steel bed under a CORRUGATED HEADBOARD, a green duvet and a mustard throw, a red ROLLAWAY TOOL CHEST for a dresser (its drawers, chrome pulls, a cage lamp and a little steel heron on it), a mustard FILING-CABINET NIGHTSTAND with a bulb lamp, a MONSTERA in a steel drum.',
   draw(p){
     const hallOn = houseWingLinked('Garza House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof GRZ_PLAN !== 'undefined' && GRZ_PLAN) || null;
+    const pl = houseSplitPlan((typeof GRZ_PLAN !== 'undefined' && GRZ_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : GRZ_IN.W, D = pl && pl.D > 1 ? pl.D : GRZ_IN.D, H = pl ? pl.H : 250, LH = GRZ_IN.LH, DZ = GRZ_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 98.5, half: 46 };
@@ -134505,7 +134513,7 @@ function houseCanopy(fn){
 
     /* ---- THE FLOOR: the yard's gravel and dry grass under all; the loft's sealed charcoal concrete, its saw cuts and the trowel's sheen; the garage's
        concrete, its grinding scorch; the hall's grey pavers through both doorways; the threshold; the rugs and Ari's practice mat ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === GRZ_IN.name);
+    const fromStreet = false;
     let sv = 0x6a2a7b11; const rnd = () => (sv = Math.imul(sv ^ (sv >>> 15), 0x2c1b3c6d) >>> 0, sv / 4294967296);
     if(!fromStreet){ T(0, W, 0, D, 0, '#b8aa8a');
       for(const [a0, a1, b0, b1] of [[630, 820, 560, 760], [640, 800, 980, 1200], [900, 1200, 1180, 1350], [1100, 1290, 940, 980]]) T(a0, a1, b0, b1, 0.1, '#a8a272');
@@ -134981,10 +134989,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(934, 1226, 0, GZ - 22, '#7a7e84', null, 0, 0.2);
-      F(940, 1220, 0, GZ - 30, '#f0ece2', null, 0, 0.3); for(let z = 34; z < GZ - 30; z += 34) F(940, 1220, z - 1, z + 1, '#d8d2c4', null, 0, 0.4);
-      F(940, 1220, 0, 5, '#3a3a3e', null, 0, 0.5); F(1070, 1090, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(928, 1232, GZ - 20, GZ - 14, '#3a3a3e', null, 0, 0.5); F(928, 934, 0, GZ - 14, '#8a8e94', null, 0, 0.5); F(1226, 1232, 0, GZ - 14, '#8a8e94', null, 0, 0.5);
       /* (west of the door: the pegboard -- two angle grinders, a row of clamps, a spare welding helmet, gloves) */
       F(868, 928, 86, 90, 'rgba(0,0,0,.1)', null, 0, 0.55);   // (the pegboard's shadow; the board and its tools stand off the wall, a piece of their own below)
     };
@@ -135035,9 +135039,7 @@ function houseCanopy(fn){
       S(0.3, 1088, 1124, 113, 117, 'rgba(0,0,0,.1)');   // (the strip's shadow; the strip and its knives stand off the wall, a piece of their own: Sir, 2026-12-11)
     };
     items.push({ a: 4, b: 1122, z: 0, draw: () => { box(0.5, 3, 1086, 1122, 117, 123, '#4a4a4e', ink, '#1e1e22'); for(let k = 0; k < 5; k++){ const c = k % 2 ? ssL : ss; box(3, 3.8, 1090 + k*6, 1092 + k*6, 100, 120, shade(c, 1.08), c, shade(c, 0.85)); } } });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Garza House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [grnL, grn, grnD], gCap: [steelL, steel, steelD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-8-7-0-1 -- */
@@ -135059,12 +135061,12 @@ function houseCanopy(fn){
      FLAT BAR and MANUAL PAD, an agave bed, a Japanese maple, the bins. W37 in every piece. */
   name:'Hayashi House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1397,
-  head:'Inside the Hayashis\' butterfly modern: cork tiles and a walnut soffit under the clerestory, a Hammond organ and its Leslie at the glass wall, a teen\'s DJ desk of two turntables and crates of records; a skateboard deck press and a wall of decks in the garage; a flat bar, a manual pad and cornhole out back',
-  tags:['interior','pocket','house','butterfly roof','mid-century','modern','cork','walnut','clerestory','hammond organ','leslie speaker','organ','dj','turntables','mixer','records','record crates','beanbag','credenza','arc lamp','shell chairs','skateboard','deck press','veneer','band saw','skate','flat bar','manual pad','cornhole','bird of paradise','japanese maple','garage'],
-  desc:'The Hayashis\' Butterfly Modern on Sunset Terrace\'s 8,7: the north wall the outside\'s off-white face carried inside -- the stone chimney breast in its courses, the front door standing open in its teal frame, the glass wall with the front garden and the sky through it, the clerestory rising to the V of the butterfly roof under a slatted walnut soffit; CORK TILES underfoot; the half walls white under a walnut cap. A TEAL KITCHEN RUN under a walnut top -- the hob with an enamel kettle, the sink -- and a MUSTARD FRIDGE at its west end; a walnut table with four teal shell chairs, a bowl of lemons on it. Kai\'s HAMMOND ORGAN at the glass wall: its walnut console on four legs, two manuals, the drawbars, the pedalboard at its foot, a bench; beside it the LESLIE cabinet with its louvres; a mustard lounge chair by a big monstera, a walnut magazine rack. A WALNUT CREDENZA with the TV on it, a SLAB TABLE on hairpin legs on a round rug, the long TEAL SOFA, an ARC LAMP bending over it, a rubber plant. Jordan\'s DJ DESK on the east wall: two TURNTABLES and a MIXER between them, a laptop, two monitor speakers, headphones; a round blue rug and two leather poufs before it; milk crates of records, a beanbag, his skateboard on the floor. Behind a low wall, Kai and Dana\'s bed under a mustard spread with a walnut headboard, a walnut dresser, and Jordan\'s bed in teal. The garage is Dana\'s DECK SHOP: the DECK PRESS -- a steel frame, the concave moulds, a stack of maple veneers glued between them, the bottle jack -- a pallet of maple veneers under a wall of finished decks, the bench under a pegboard of trucks and wheels (a deck being gripped on it, a roll of grip tape, a router), a BAND SAW, a drying rack of pressed decks on edge, and their crew cab nose in. The yard: decomposed granite and concrete pads, a long planter of succulents, birds of paradise in white pots, a CORNHOLE pair and its bags, two wire chairs at a concrete table; behind the garage Jordan\'s FLAT BAR and MANUAL PAD, an agave and barrel-cactus bed, a Japanese maple, the bins.',
+  head:'Inside the Hayashis\' butterfly modern: cork tiles and a walnut soffit under the clerestory, a Hammond organ and its Leslie at the glass wall, a teen\'s DJ desk of two turntables and crates of records',
+  tags:['interior','pocket','house','butterfly roof','mid-century','modern','cork','walnut','clerestory','hammond organ','leslie speaker','organ','dj','turntables','mixer','records','record crates','beanbag','credenza','arc lamp','shell chairs','skateboard','deck press','veneer','band saw','skate','flat bar','manual pad','cornhole','bird of paradise','japanese maple'],
+  desc:'The Hayashis\' Butterfly Modern on Sunset Terrace\'s 8,7: the north wall the outside\'s off-white face carried inside -- the stone chimney breast in its courses, the front door standing open in its teal frame, the glass wall with the front garden and the sky through it, the clerestory rising to the V of the butterfly roof under a slatted walnut soffit; CORK TILES underfoot; the half walls white under a walnut cap. A TEAL KITCHEN RUN under a walnut top -- the hob with an enamel kettle, the sink -- and a MUSTARD FRIDGE at its west end; a walnut table with four teal shell chairs, a bowl of lemons on it. Kai\'s HAMMOND ORGAN at the glass wall: its walnut console on four legs, two manuals, the drawbars, the pedalboard at its foot, a bench; beside it the LESLIE cabinet with its louvres; a mustard lounge chair by a big monstera, a walnut magazine rack. A WALNUT CREDENZA with the TV on it, a SLAB TABLE on hairpin legs on a round rug, the long TEAL SOFA, an ARC LAMP bending over it, a rubber plant. Jordan\'s DJ DESK on the east wall: two TURNTABLES and a MIXER between them, a laptop, two monitor speakers, headphones; a round blue rug and two leather poufs before it; milk crates of records, a beanbag, his skateboard on the floor. Behind a low wall, Kai and Dana\'s bed under a mustard spread with a walnut headboard, a walnut dresser, and Jordan\'s bed in teal.',
   draw(p){
     const hallOn = houseWingLinked('Hayashi House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof HYS_PLAN !== 'undefined' && HYS_PLAN) || null;
+    const pl = houseSplitPlan((typeof HYS_PLAN !== 'undefined' && HYS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : HYS_IN.W, D = pl && pl.D > 1 ? pl.D : HYS_IN.D, H = pl ? pl.H : 250, LH = HYS_IN.LH, DZ = HYS_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1054.5, half: 46 };
@@ -135384,11 +135386,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, blkW, null, 0, 0); for(let z = 20; z < H; z += 20) F(-30, GN1, z, z + 0.8, blkWD, null, 0, 0.1); for(let z = 0, r = 0; z < H; z += 20, r++) for(let a = -30 + (r % 2)*20; a < GN1; a += 40) F(a, a + 0.8, z, z + 20, blkWD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8a8678', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#e8e6e0', null, 0, 0.3); for(let z = 30; z < GZ; z += 30) F(70, 370, z - 1, z + 1, '#c8c6be', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 26, GZ - 10, '#a8c4cc', '#c8c6be', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: a sticker-covered shop sign and a clipboard of orders) */
       F(394, 434, 120, 150, '#2a2a2e', null, 0, 0.6); for(let k = 0; k < 4; k++) F(398 + k*9, 404 + k*9, 128, 142, DECKC[k*2], null, 0, 0.65); F(404, 424, 70, 100, '#c8a874', null, 0, 0.6); F(406, 422, 72, 96, white, null, 0, 0.65);
     };
@@ -135523,9 +135520,9 @@ function houseCanopy(fn){
         for(let i = 14; i >= 0; i--){ const t = ts + dir*Math.PI*i/14; q.push(P(ca + r*Math.cos(t), cb + r*Math.sin(t), z + h)); }
         poly(q, c, shade(c, 0.7), 0.6); poly(rg(r), shade(c, 1.12), shade(c, 0.7), 0.6); poly(rg(r - 1.4), shade(c, 0.72)); }
     }, { keyStart: true, pad: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Hayashi House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c6c2b6', gN: paintGN, gW: paintGW, gLow: [wallL, wall, wallD], gCap: [walL, wal, walD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wall, null, 0, 0); Fw(-30, D + 30, 0, 8, wallD, null, 0, 0.05); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-8-2-0 -- */
@@ -214921,6 +214918,20 @@ const HOUSE_YARD = [
              { r: [563, 597, 1303, 1337], a: 179, b: -603 }, { r: [863, 897, 1183, 1217], a: 53, b: -555, g: 1 }, { r: [767, 793, 1237, 1263], a: 444, b: -622 }],
     ground: [['gravel', 348, 393, -595, -634], ['slabs', 367, 412, -540, -585, 16], ['gravel', 400, 436, -546, -582]],
     gground: [['slabs', 6, 132, -465, -517, 16], ['gravel', 14, 50, -318, -354], ['gravel', 14, 50, -354, -390], ['gravel', 50, 86, -318, -354], ['gravel', 50, 86, -354, -390], ['gravel', 6, 38, -534, -570], ['gravel', 122, 158, -534, -570]] },
+  { house: 'Garza House',
+    pieces: [{ r: [1167, 1283, 977, 1053], a: 124, b: -499, g: 1 }, { r: [641, 1279, 941, 959], a: 318, b: -475, s: 0.55 }, { r: [913, 1107, 1063, 1107], a: 78, b: -547, g: 1 }, { r: [611, 697, 377, 463], a: 391, b: -515 },
+             { r: [723, 797, 1113, 1187], a: 422, b: -580 }, { r: [621, 675, 1317, 1365], a: 370, b: -614 }, { r: [741, 779, 631, 669], a: 422, b: -436 }, { r: [705, 735, 785, 815], a: 379, b: -431 },
+             { r: [685, 715, 1135, 1165], a: 437, b: -537 }, { r: [805, 835, 1135, 1165], a: 441, b: -513 }, { r: [707, 733, 47, 73], a: 40, b: -344, g: 1 }, { r: [687, 713, 1277, 1303], a: 330, b: -568 },
+             { r: [757, 783, 1297, 1323], a: 322, b: -608 }, { r: [827, 853, 1267, 1293], a: 28, b: -596, g: 1 }],
+    ground: [['slabs', 389, 454, -547, -613, 16], ['gravel', 348, 393, -594, -634], ['slabs', 421, 453, -521, -553, 16], ['slabs', 425, 454, -497, -529, 16]] },
+  { house: 'Hayashi House',
+    pieces: [{ r: [97, 323, 1147, 1223], a: 93, b: -555 }, { r: [477, 693, 27, 99], a: 87, b: -433, g: 1 }, { r: [477, 533, 557, 663], a: 137, b: -360, g: 1 }, { r: [477, 533, 797, 903], a: 149, b: -504, g: 1 },
+             { r: [77, 383, 995, 1017], a: 123, b: -596 }, { r: [481, 527, 207, 253], a: 97, b: -339, g: 1 }, { r: [651, 697, 207, 253], a: 97, b: -375, g: 1 }, { r: [642, 688, 757, 803], a: 271, b: -563 },
+             { r: [557, 603, 1357, 1399], a: 153, b: -616, g: 1 }, { r: [603, 649, 1357, 1399], a: 153, b: -580, g: 1 }, { r: [31, 69, 1301, 1339], a: 26, b: -602, g: 1 }, { r: [121, 159, 1331, 1369], a: 70, b: -614, g: 1 },
+             { r: [211, 249, 1297, 1335], a: 114, b: -602, g: 1 }, { r: [301, 339, 1343, 1381], a: 118, b: -570, g: 1 }, { r: [381, 419, 1305, 1343], a: 110, b: -538, g: 1 }, { r: [441, 479, 1353, 1391], a: 86, b: -570, g: 1 },
+             { r: [71, 109, 1359, 1397], a: 42, b: -570, g: 1 }, { r: [647, 683, 702, 738], a: 232, b: -562 }, { r: [647, 683, 824, 860], a: 280, b: -530 }, { r: [605, 635, 1255, 1285], a: 267, b: -603 }],
+    ground: [['slabs', 249, 294, -540, -585, 16], ['slabs', 213, 250, -544, -581, 16], ['slabs', 261, 298, -512, -549, 16]],
+    gground: [['gravel', 134, 169, -598, -634], ['gravel', 134, 169, -562, -598]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
@@ -214931,6 +214942,9 @@ const HOUSE_YARD = [
     pieces: [{ r: [49, 443, 69, 189], a: 365, b: -586 }, { r: [37, 233, 5, 69], a: 89, b: -608 }, { r: [512, 558, 497, 543], a: 195, b: -567 }, { r: [512, 558, 677, 723], a: 195, b: -603 },
              { r: [514, 556, 1279, 1321], a: 158, b: -564 }, { r: [514, 556, 1331, 1373], a: 122, b: -556 }, { r: [33, 59, 327, 353], a: 542, b: -604 }],
     ground: [['slabs', 209, 521, -535, -634, 16], ['slabs', 9, 169, -578, -634, 16], ['gravel', 140, 176, -546, -582], ['gravel', 104, 140, -538, -574]] },
+  { house: 'Marchetti House',
+    pieces: [{ r: [117, 419, 11, 87], a: 210, b: -603 }, { r: [363, 389, 597, 683], a: 340, b: -571 }, { r: [357, 395, 501, 539], a: 292, b: -554 }, { r: [357, 395, 741, 779], a: 260, b: -554 },
+             { r: [357, 395, 1061, 1099], a: 228, b: -554 }, { r: [357, 395, 1281, 1319], a: 368, b: -554 }, { r: [27, 53, 137, 163], a: 30, b: -584 }] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
