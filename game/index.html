@@ -10956,6 +10956,10 @@ const SHOP_ICONS = {
   /* SPEED BOOST (fv-speed): Rosa's bike bottle -- a blue squeeze bottle, its white band and a yellow bolt on it, the black cap and its nozzle */
   bikebottle: { col: 0x2f6fe0, s: [["r",0x2a2b30,-1.4,-12.5,2.8,3.2],["r",0x3a3f46,-5,-9.5,10,3.6],["r",0x2f9be0,-6,-6,12,17],["r",0x247cb5,3,-6,3,17,"f"],["r",0xf4f2ec,-6,-1.5,12,4.5],["p",0xf2c230,[0.8,-0.9,-2.4,1.3,-0.2,1.3,-1.2,3.6,2.4,0.9,0.2,0.9],"f"],["r",0x1f6f9e,-6,9,12,2,"f"]] },
   /* THE PALMLINE SPRINT (sprint-master): Dario's race number -- a white card on its backing, the shop's green band, a big black 7, two safety pins */
+  /* BETTER BALANCE (fv-balance): Mele's surf wax -- a bar of it, its pale top worn by the board, the teal paper band round it with its wave */
+  surfwax: { col: 0x1f8a96, s: [["p",0xd2c497,[6,-5,10,-9,10,4,6,8]],["p",0xf4ecd2,[-10,-5,-6,-9,10,-9,6,-5]],["r",0xe6dab4,-10,-5,16,13],["r",0x1f8a96,-10,-2,16,7,"f"],["p",0xf4f2ec,[-8,2,-5,0,-2,2,1,0,4,2,4,3.4,1,1.4,-2,3.4,-5,1.4,-8,3.4],"f"],["p",0x166a74,[6,-2,10,-6,10,1,6,5],"f"]] },
+  /* THE RIPPLE RUN (ripple-rider): a sand dollar -- the pale disc, its rim, the five-petal flower on its face */
+  sanddollar: { col: 0xd9c9a0, s: [["c",0xb8a678,0.6,1.4,11],["c",0xeadcb6,0,0,11],["c",0xd9c9a0,0,0,9.4,"f"],["p",0xa8925e,[0,-7.5,1.2,-3,0,-1.5,-1.2,-3],"f"],["p",0xa8925e,[7.1,-2.3,2.9,-0.4,1.4,0.4,2.2,-1.6],"f"],["p",0xa8925e,[4.4,6.1,1.4,2.4,0.9,1.2,2.9,1.6],"f"],["p",0xa8925e,[-4.4,6.1,-0.9,1.2,-1.4,2.4,-2.9,1.6],"f"],["p",0xa8925e,[-7.1,-2.3,-2.2,-1.6,-1.4,0.4,-2.9,-0.4],"f"],["c",0x8f7a4a,0,0,1.1,"f"]] },
   racenumber: { col: 0x2f8a4a, s: [["r",0xc9c4b8,-10,-9,21,19],["r",0xfbf8f0,-11,-10,21,19],["r",0x2f8a4a,-11,-10,21,4.5,"f"],["p",0x1c1d21,[-4.5,-2.5,4.5,-2.5,4.5,-0.4,-0.6,7.5,-3.6,7.5,1.4,-0.2,-4.5,-0.2],"f"],["c",0x9aa2ac,-8,-7.8,1.6],["c",0x9aa2ac,7,-7.8,1.6]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
@@ -11768,8 +11772,8 @@ function navTick(scene, t){
    learn about the split. */
 function owLeanCompose(scene, ow){
   const D = OW_D;
-  const s = Math.max(-D.leanMax, Math.min(D.leanMax, ow.leanS || 0));
-  scene.tilt = s + (ow.leanI || 0) + (ow.slopeLean || 0);   // (slopeLean: standing on a ramp's flare, owRampFeel)
+  const s = Math.max(-D.leanMax, Math.min(D.leanMax, ow.leanS || 0)), k = typeof balanceK === "function" ? balanceK() : 1;   // (BETTER BALANCE: his turn's lean and a slope's roll at BALANCE.k)
+  scene.tilt = (s + (ow.slopeLean || 0))*k + (ow.leanI || 0);   // (slopeLean: standing on a ramp's flare, owRampFeel)
 }
 
 /* ---------- DROPPING OFF THE KERB (2026-09-22, Sir: "i dont see much
@@ -12480,7 +12484,7 @@ function owRampFeel(scene, ow, W, dt){
 function owLeanKick(scene, ow, amt){
   if(typeof MS !== 'undefined' && (MS.cl || MS.lad)) return;   // (on the roof ladder too: msLadTick; a walk the story is giving him -- MINDING THE SHOP's, msWalkTo -- cannot knock him over: turning round in the roof hatch's curb, its walls
                                                     //  grazed his footprint and tipped him, and the camera re-centred on the fall)
-  ow.leanI = (ow.leanI || 0) + amt;
+  ow.leanI = (ow.leanI || 0) + amt*(typeof balanceK === "function" ? balanceK() : 1);   // (BETTER BALANCE: a knock at BALANCE.k)
   owLeanCompose(scene, ow);
 }
 
@@ -12963,7 +12967,7 @@ function owTrailer(ow, SV){
 function owStep(scene, dt){
   if(scene.ow && scene.ow.cliff){ owCliffTick(scene, scene.ow, dt); return; }   // (tumbling down off the high plateau: PLATEAU_EDGE)
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = boostPhys(FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D)), W = ow.world;   // (the Speed Boost's burst over any of them: boostPhys)   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = boostPhys(balancePhys(FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D))), W = ow.world;   // (the Speed Boost's burst over any of them: boostPhys)   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -62290,6 +62294,8 @@ const KEY_ITEMS = [
   { id: 'skatesticker', name: "Jules's skate sticker", icon: 'skatesticker', key: true, where: "Ollie · from Jules" },
   { id: 'bikebottle', name: "Rosa's bike bottle", icon: 'bikebottle', key: true, where: "Speed Boost · from Rosa" },
   { id: 'racenumber', name: "Dario's race number", icon: 'racenumber', key: true, where: "Palmline Sprint · inside par" },
+  { id: 'surfwax', name: "Mele's surf wax", icon: 'surfwax', key: true, where: "Better Balance · from Mele" },
+  { id: 'sanddollar', name: "Sand dollar", icon: 'sanddollar', key: true, where: "Ripple Run · inside par" },
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -62318,7 +62324,8 @@ const KEEPSAKES = {
   'svl-run5': { item: 'sterlingvisor', trophy: null },
   'kerb-climb': { item: 'skatewheel', trophy: null },
   'fv-ollie': { item: 'skatesticker', trophy: null },
-  'fv-speed': { item: 'bikebottle', trophy: null }
+  'fv-speed': { item: 'bikebottle', trophy: null },
+  'fv-balance': { item: 'surfwax', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -62326,7 +62333,7 @@ const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
   'pier-pressure': 'seashell', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
-  'sprint-master': 'racenumber'
+  'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
 const KEEPSAKE_OF = (() => { const m = { 'night-watch-sheriff': 'vistafob', 'night-watch-security': 'vistafob', ...AWARDS }; for(const k in KEEPSAKES) if(KEEPSAKES[k].trophy) m[KEEPSAKES[k].trophy] = KEEPSAKES[k].item; return m; })();
@@ -64006,7 +64013,7 @@ const SEASON_ONE = {
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
                'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey',
-               'palmline-sprint': 'fv-speed' }
+               'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
    finale) pushes its own functions here from its own section, so none of them edits the scene's tick or draw lists:
@@ -67078,6 +67085,215 @@ SEASON_HOOKS.bays.push(scene => { const S = psSite(), P = PSPRINT; if(!S || scen
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, S.finish, { icon: 'flag' });
   if(!psOpen() || storiesHidden() || FU.run) return null;
   return Object.assign({}, S.start, { icon: 'racenumber' }); });
+
+/* ---- FAVOUR: BETTER BALANCE (fv-balance, docs/favours-plan.md; Sir, 2026-12-28: "Better balance so his tip meter would be less sensitive") ----
+   After Pro-Am, Mele at Sunset Shore Surf School knows him. Tipsey driving past on the sand while the school is open brings her round: she
+   waves from her post by the lesson circle and calls; once he stops she comes over (her place draws her: SSN.mele). Face to face: the kids
+   will not try the board. Tipsey goes first: a board laid on the sand by the circle (FV_BAL.board); he stops on it, Mele comes over and
+   tells him how, and he wobbles on it and finds his feet, the class watching. Better Balance is his (missionsCompleted 'fv-balance':
+   balanceHas): the tip meter takes his knocks, turns and slopes at BALANCE.k (BETTER BALANCE below). Keepsake: Mele's surf wax (KEEPSAKES
+   'fv-balance': 'surfwax'). */
+const FV_BAL = { see: 820, lose: 1300, waitMs: 7000, stopV: 0.03, away: 1500, againMs: 75000,
+  board: { x: -5520, y: 11830, th: Math.PI }, wobbleMs: 2600, pace: 2, d: { st: 'in', t0: 0, called: false, callT: 0, nextT: 0, armed: true } };
+function fvbBay(){ return fvbBay.c || (fvbBay.c = hospBay(FV_BAL.board.x, FV_BAL.board.y - T2/2)); }   // (the mat's middle on the board)
+function fvbMeleFree(){ return SSN.stage === 'idle' && !SSN.mele && surfOpen(); }
+/* her way out from her post toward him: round the class's west side (never through it) */
+function fvbRound(p){ return p && p.x < -5600 ? [{ x: -5800, y: 11900 }] : []; }
+/* where she waits by the board, and her way home from anywhere */
+function fvbBeside(){ const B = FV_BAL.board; return { x: B.x - 40, y: B.y + 120 }; }
+function fvbHome(now){ surfMeleGo(now, [{ x: -5800, y: 11900 }, { x: SURF.mele.x, y: SURF.mele.y }], SURF.mele.th, { fvb: true, home: true }); }
+function fvbCallAbort(now){ const D = FV_BAL.d; if(SSN.mele && SSN.mele.fvb) fvbHome(now);   // (back to her post from wherever she got to)
+  D.st = 'in'; D.nextT = now + FV_BAL.againMs; D.armed = false; }
+function fvbAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-balance' || R.stage !== 'fb:ask') return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:board'; FV_BAL.d.st = 'in';
+  { const q = fvbBeside(), B = FV_BAL.board; surfMeleGo(sc.time.now, [q], Math.atan2(B.y - q.y, B.x - q.x), { fvb: true }); SSN.mele.P.v = PEOPLE_WALK_V*FV_BAL.pace; }   // (she goes over to the board)
+  fuNav(sc, fvbBay(), "The board");
+}
+function fvbDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'fv-balance') FU.run = null;
+  fvbCallAbort(sc.time.now);
+}
+/* MELE CALLS HIM OVER: he comes by on the sand within FV_BAL.see of her, in sight; she turns to him, waves and calls; stopped, she comes over */
+function fvbCallTick(scene, ow, now){
+  const D = FV_BAL.d, M = SURF.mele, md = Math.hypot(ow.px - M.x, ow.py - M.y);
+  if(!D.armed && md > FV_BAL.away) D.armed = true;
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fvbMeleFree() || !fuOffered('fv-balance')) return;
+    if(md > FV_BAL.see || Math.abs(ow.vel) < 0.05 || !scene.visWorldPt(M.x, M.y, 40, 170)) return;
+    surfMeleGo(now, fvbRound(M), Math.atan2(ow.py - 11900, ow.px + 5800), { fvb: true }); SSN.mele.P.v = PEOPLE_WALK_V*FV_BAL.pace;   // (she sets off round the class toward him, at a jog)
+    D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    if(SSN.mele && SSN.mele.P) SSN.mele.P.faceTh = Math.atan2(ow.py - 11900, ow.px + 5800);
+    if(!D.called && now - D.t0 > 350){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = surfMeleAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey, Tipsey!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam" || !SSN.mele || !SSN.mele.fvb){ fvbCallAbort(now); return; }
+    if(D.called && (md > FV_BAL.lose || now - D.callT > FV_BAL.waitMs)){ fvbCallAbort(now); return; }
+    if(D.called && Math.abs(ow.vel) < FV_BAL.stopV && !ow.jump){
+      ow.vel = 0; cineBars(true);
+      const q = surfMeleAt(now), p = { x: q.x, y: q.y }, P = fmMeetWalk(ow, [p].concat(p.y > 11950 ? fvbRound(p) : []), now, meetSide(ow, p, scene) || 1);
+      P.v = PEOPLE_WALK_V*FV_BAL.pace; SSN.mele = { fvb: true, P };
+      FU.run = { id: 'fv-balance', stage: 'fb:ask', t0: now, giver: P, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('fv-balance'); if(!R || R.stage !== 'fb:ask'){ D.st = 'in'; return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvbCallAbort(now); return; }
+    const P = SSN.mele && SSN.mele.P; if(!P){ hospSayCard(null); cineBars(false); FU.run = null; fvbCallAbort(now); return; }
+    fbMeet(scene, ow, P, walkPathAt, { who: "Mele · Sunset Shore Surf School", say: "The kids won't try the board today.", btn: "I'll go first!",
+      ok: fvbAccept, no: { btn: "Not now", ok: fvbDecline } });
+  }
+}
+function fvbFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-balance') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  fvbHome(scene.time.now);
+  const first = !balanceHas();
+  R.stage = 'gone'; scene.ow.leanS = 0; owLeanCompose(scene, scene.ow);
+  missionComplete('fv-balance');
+  tpDoneCard("Mission complete", "Better Balance", "Tipsey is steadier: knocks, turns and slopes tip him less",
+    first ? "Open to you: the Ripple Run, at the surf school's waterline" : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
+}
+function fvbTick(scene, ow){
+  const R = fbRun('fv-balance'), now = scene.time.now; fvbCallTick(scene, ow, now);
+  { const M = SSN.mele; if(M && M.fvb && M.home && M.P && walkPathAt(M.P, now) && walkPathAt(M.P, now).there) SSN.mele = null; }   // (home at her post: her own place draws her again)
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  const B = FV_BAL.board;
+  if(R.stage === 'fb:board'){ if(!fbArmed(scene, fvbBay())) return;   // (on the board: she comes the last steps to him)
+    R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    { const B = FV_BAL.board; ow.px += (B.x - ow.px)*0.5; ow.py += (B.y - ow.py)*0.5; }   // (squared up on it)
+    const p = surfMeleAt(now), P = fmMeetWalk(ow, [{ x: p.x, y: p.y }], now, meetSide(ow, p, scene) || 1);
+    P.v = PEOPLE_WALK_V*FV_BAL.pace; SSN.mele = { fvb: true, P }; return; }
+  if(R.stage === 'fb:meet'){
+    const P = SSN.mele && SSN.mele.P; if(!P) return;
+    const at = n => { const p = walkPathAt(P, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, P, walkPathAt, { who: "Mele", btn: "Like this?", say: "Feet wide. Eyes on the horizon.",
+      ok: () => { const sc = scn(); hospSayCard(null); R.stage = 'fb:wobble'; R.wobT = sc.time.now; } });
+    return;
+  }
+  if(R.stage === 'fb:wobble'){   // (on the board: a big wobble that settles, Mele beside him, the class watching)
+    ow.vel = 0; const u = (now - R.wobT)/FV_BAL.wobbleMs;
+    ow.leanS = 0.55*Math.sin((now - R.wobT)*0.011)*Math.max(0, 1 - u)*(u < 0.12 ? u/0.12 : 1); owLeanCompose(scene, ow);
+    if(!R.said && u > 0.75){ R.said = true; const P = SSN.mele && SSN.mele.P; scene.npcSay(R, () => { const p = P && walkPathAt(P, scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 165 } : null; }, "There you go!", 2000); }
+    if(u >= 1.25) fvbFinish(scene);
+  }
+}
+FU_DEFS['fv-balance'] = {
+  name: 'Better Balance', icon: 'surfwax', giverName: "Mele", destName: "The board",
+  ready: () => typeof surfOpen === "function" && surfOpen(),
+  start: () => null, dest: () => fvbBay(),   // (Mele calls him over from her post as he drives by: fvbCallTick)
+};
+MISSIONS['fv-balance'] = { name: 'Better Balance', giver: 'Mele, Sunset Shore Surf School', window: 'day', needs: 'pro-am', places: ['Sunset Shore Surf School'],
+  steps: ["Mele, at Sunset Shore Surf School", "The board"],
+  reward: {}, busy: () => !!fbRun('fv-balance'),
+  next: () => { const R = fbRun('fv-balance'); return R ? ({ 'fb:ask': 'Hear Mele out', 'fb:board': 'The board', 'fb:meet': 'Mele', 'fb:wobble': 'Mele' })[R.stage] || 'Better Balance' : "Mele, at Sunset Shore Surf School"; },
+  start: () => ({ x: SURF.mele.x, y: SURF.mele.y, name: 'Sunset Shore Surf School' }) };
+SEASON_HOOKS.tick.push(fvbTick);
+/* the board on the sand by the circle while it is part of the favour (the class's own: surfDrawBoardFlat), keyed just behind its middle so he drives on over it */
+SEASON_HOOKS.queue.push((scene, vq) => { const R = fbRun('fv-balance'); if(scene._inside || !R || !(R.stage === 'fb:board' || R.stage === 'fb:meet' || R.stage === 'fb:wobble' || R.stage === 'gone')) return;
+  const B = FV_BAL.board; vq.push({ depth: B.x + B.y - 60, fn: g => surfDrawBoardFlat(scene, g, B.x, B.y, B.th, 3, SURF_BOARD_COLS[1]) }); });
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-balance'); return R && R.stage === 'fb:board' ? Object.assign({}, fvbBay(), { icon: 'flag', beaconOnly: true }) : null; });
+/* its beacon over Mele's post while it is his to start */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_BAL.d.st !== 'in' || !fuOffered('fv-balance') || !fvbMeleFree()) return null; return { x: SURF.mele.x + 60, y: SURF.mele.y - 150, icon: storyIcon('fv-balance', 'surfwax'), beaconOnly: true }; });   // (beside her, never on her head)
+
+/* ==================== BETTER BALANCE (fv-balance's skill; BALANCE) ====================
+   One knob: BALANCE.k, the tip meter's sensitivity once he has it. Every graded push toward the 1.0 line is taken at k -- a knock's kick
+   (owLeanKick), his turn's lean and a slope's roll (owLeanCompose) -- and a scrape becomes a topple only at clipThresh/k (balancePhys).
+   So for anything graded the line sits at 1/k (1.43 at k 0.7). What always puts him over still does: a car, another robot nose to nose,
+   a kick, a fall (owTip and the scene's own 1.1s). Measured (tools: the fv-balance test, 2026-12-28): a fresh glancing scrape topples
+   him from 0.115 normal speed without it, 0.165 with it; carving hard, the scrape that tips him goes from 0.079 to 0.165; a square hit at
+   top speed (0.255) still tips him. Off in the rival races and the stunt runs (ollieRaceOn: the rivals have no tip meter to match, so
+   those stay as they were); on in the Ripple Run, which is built for it; off on a fleet craft (its own). Seed: tpProfile.missionsCompleted.add('fv-balance'); tpSaveProfile() */
+const BALANCE = { k: 0.7, D: null, src: null };
+function balanceHas(){ return fuDone('fv-balance'); }
+function balanceK(){ return balanceHas() && !(typeof fleetCur === "function" && fleetCur()) && !(typeof ollieRaceOn === "function" && ollieRaceOn()) ? BALANCE.k : 1; }
+function balancePhys(D){
+  const k = balanceK(); if(k === 1) return D;
+  const B = BALANCE; if(B.src !== D || !B.D){ B.src = D; B.D = Object.assign({}, D); }
+  Object.assign(B.D, D); B.D.clipThresh = D.clipThresh/k; return B.D;
+}
+
+/* ---- THE RIPPLE RUN (what Better Balance opens: fv-balance; a challenge, TP_SIDE_MISSIONS 'ripple-run') ----
+   The hard wet sand at the surf school's waterline is ridged (RIPPLE.ys, there once the run is open): each ridge he crosses throws him
+   toward the sea by RIPPLE.amp at his top speed (less, slower: owLeanKick, so at BALANCE.k with Better Balance). From the start bay at
+   the north end, south over the ridges to the flag, inside par: flat out without Better Balance the ridges put him over by the third;
+   slow enough to stay up misses par; with it he takes them flat out (RIPPLE.par 4.3 s, measured 2026-12-28 headless, stepped: with it
+   flat out 3.81 s, its tilt peaking 0.91 (4.0 s on the run's own clock); without it at 85% or 80% he goes over, at 75% 4.56 s on 0.97). Stop on the bay: three beats
+   held on it (the pill counts them), then go; the pill (#lhTimer) runs the clock. A tip-over ends it quietly (the tip's own card), off the
+   lane or past maxMs on the end card. Inside par the first time: a sand dollar (AWARDS 'ripple-rider': 'sanddollar'). Best kept
+   (tpProfile.rrBestMs). Seed: tpProfile.missionsCompleted.add('fv-balance'); tpSaveProfile() */
+const RIPPLE = { x: -6230, y0: 11300, y1: 12520, ys: [11520, 11660, 11800, 11940, 12080, 12220, 12360], hw: 130, amp: 1.0, side: 1, par: 4300,
+  countMs: 2400, maxMs: 30000, lose: 340, st: 'idle', t0: 0, armed: true, ms: 0, py: null };
+function rrOpen(){ return balanceHas() && seasonSideOpen('ripple-run'); }
+function rrStart(){ return rrStart.c || (rrStart.c = hospBay(RIPPLE.x, RIPPLE.y0)); }
+function rrFinish(){ return rrFinish.c || (rrFinish.c = hospBay(RIPPLE.x, RIPPLE.y1)); }
+function rrEnd(scene, why){
+  const P = RIPPLE, ms = P.ms; P.st = 'idle'; P.armed = false; psPill(null);
+  if(why){ tpDoneCard("Ripple Run", why, "Par " + psFmt(P.par)); return; }
+  const won = ms <= P.par, best = !tpProfile.rrBestMs || ms < tpProfile.rrBestMs;
+  try { tpProfile.rrBestMs = Math.min(tpProfile.rrBestMs || 1e12, Math.round(ms)); } catch(e){}
+  if(won){ try { tpCompleteMission('ripple-run', Math.round(ms)); } catch(e){} const got = awardSync(true); if(got.length) _keepsakeDue = got; }
+  else { try { tpSaveProfile(); } catch(e){} }
+  tpDoneCard(won ? "Inside par" : "Over par", psFmt(ms), "Par " + psFmt(P.par) + (best ? " · your best" : " · best " + psFmt(tpProfile.rrBestMs)), null);
+}
+/* the ridges: crossed at speed, a kick toward the sea (always, once they are there: they are the sand's) */
+function rrRidges(scene, ow){
+  const P = RIPPLE, y0 = P.py; P.py = ow.py;
+  if(y0 == null || !rrOpen() || Math.abs(ow.px - P.x) > P.hw || Math.abs(ow.vel) < 0.03 || ow.jump) return;
+  for(const ry of P.ys) if((y0 - ry)*(ow.py - ry) < 0){ owLeanKick(scene, ow, P.side*P.amp*Math.min(1.2, Math.abs(ow.vel)/OW_D.vMax)); if(typeof sfxThump === "function") sfxThump(0.12); }
+}
+function rrTick(scene, ow){
+  if(!ow) return;
+  const P = RIPPLE, now = scene.time.now;
+  if(scene.state === "play" && ow.on && !scene._inside) rrRidges(scene, ow);
+  if(P.st === 'idle'){
+    if(!P.armed && Math.hypot(ow.px - P.x, ow.py - P.y0) > 260) P.armed = true;
+    if(!P.armed || !rrOpen() || scene.mode !== "freeroam" || scene.state !== "play" || !ow.on || scene._inside || FU.run || storiesHidden() || fleetCur()) return;
+    if(!fbArmed(scene, rrStart())) return;
+    P.st = 'count'; P.t0 = now; return;
+  }
+  const quit = scene.state !== "play" || !ow.on || scene._inside || FU.run || (typeof storyFocus === "function" && storyFocus()) || fleetCur();
+  if(P.st === 'count'){
+    if(quit){ P.st = 'idle'; P.armed = false; psPill(null); return; }
+    ow.vel = 0; const left = P.countMs - (now - P.t0);
+    psPill(left > 0 ? String(Math.ceil(left/(P.countMs/3))) : "Go!");
+    if(left <= 0){ P.st = 'run'; P.t0 = now; if(typeof sfxThump === "function") sfxThump(0.3); }
+    return;
+  }
+  if(P.st === 'run'){
+    P.ms = now - P.t0;
+    if(quit){ rrEnd(scene, "Stopped"); return; }
+    if(Math.abs(ow.px - P.x) > P.lose || ow.py < P.y0 - 300){ rrEnd(scene, "Off the course"); return; }
+    if(P.ms > P.maxMs){ rrEnd(scene, "Time's up"); return; }
+    if(ow.py >= P.y1){ rrEnd(scene, null); return; }
+    psPill(psFmt(P.ms) + " · par " + psFmt(P.par));
+  }
+}
+SEASON_HOOKS.tick.push(rrTick);
+setInterval(() => { const P = RIPPLE; if(P.st === 'idle') return; const sc = typeof scn === "function" ? scn() : null;
+  if(!sc || sc.state !== "play" || !sc.ow || !sc.ow.on || sc.ow.rescue){ P.st = 'idle'; P.armed = false; psPill(null); } }, 200);   // (a tip-over mid-run: off, quietly)
+/* the ridges on the wet sand: each a low bank across the lane, its sunlit north face and its shadowed south foot, cached as still pieces
+   (bcDraw, keyed by which ridge); flat on the sand, keyed at their north edge so all that crosses them draws after */
+SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside || !rrOpen()) return;
+  const P = RIPPLE;
+  P.ys.forEach((ry, i) => { if(!scene.visProp("chargestation", P.x, ry)) return;
+    vq.push({ depth: P.x + ry - P.hw - 20, fn: g => scene.bcDraw(g, "ripple|" + i, P.x, ry, gg => {
+      const n = 8, pt = (t, dy, z) => scene.W(P.x - P.hw + 2*P.hw*t, ry + dy + 4*Math.sin(t*6.3 + i), z);
+      for(let k = 0; k < n; k++){ const t0 = k/n, t1 = (k + 1)/n;
+        scene.quadOn(gg, [pt(t0, -14, 0.3), pt(t1, -14, 0.3), pt(t1, 0, 4), pt(t0, 0, 4)], 0xd9c48e, 1);
+        scene.quadOn(gg, [pt(t0, 0, 4), pt(t1, 0, 4), pt(t1, 10, 0.3), pt(t0, 10, 0.3)], 0xa8915e, 1); } }) }); });
+});
+SEASON_HOOKS.bays.push(scene => { if(scene._inside) return null; const P = RIPPLE;
+  if(P.st === 'run' || P.st === 'count') return Object.assign({}, rrFinish(), { icon: 'flag', beaconOnly: true });
+  if(!rrOpen() || storiesHidden() || FU.run) return null;
+  return Object.assign({}, rrStart(), { icon: 'sanddollar' }); });
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -80699,8 +80915,8 @@ function plateCircle(a,b,z,r,fill,stroke,lw){ if(CUT !== null && z > CUT) return
 const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
-  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11].map(i => ({ z, a: 68 + 18.2*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+  things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11,12].map(i => ({ z, a: 68 + 16.67*i }))), ...[250, 268].map(a => ({ z: 74, a })),
+    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order; the two planks in plain sight 13 to a plank, 16.67 apart, for Better Balance's wax and the Ripple Run's sand dollar)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -220355,6 +220571,31 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO THE BETTER BALANCE FAVOUR (fv-balance): ?test=fv-balance, or #fv-balance -- Sunset Session and Pro-Am counted done for
+   the session (not saved here, though a later save of the profile keeps them), the surf school's district open, the clock in its hours,
+   Tipsey on the sand east of the lesson circle facing west: drive on past Mele and she calls him over (fvbCallTick). The skill is saved
+   once won (grant: tpProfile.missionsCompleted.add('fv-balance'); tpSaveProfile()  clear: ...delete('fv-balance'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-balance' || location.hash === '#fv-balance'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted){ tpProfile.missionsCompleted.add('sunset-session'); tpProfile.missionsCompleted.add('pro-am'); } } catch(e){}
+    for(const q of [SURF.mele, { x: RIPPLE.x, y: RIPPLE.y0 }]) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  const at = { x: -4300, y: 11760, yaw: Math.PI };
+  window.TIPSEY_BOOT_LINK = (s) => { try { open(); if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); } catch(e){} };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open();
+      if(!FU.run && FV_BAL.d.st === 'in' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 320) owStandUpAt(s, at.x, at.y, at.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
@@ -295033,6 +295274,9 @@ const TP_TROPHIES = [
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
+  /* THE RIPPLE RUN (opens with Better Balance: RIPPLE) */
+  { id:"ripple-rider", name:"Ripple Rider", desc:"Run the Ripple Run inside par.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("ripple-run")) ? 1 : 0, target:1}) },
   { id:"letters-on-hill", name:"Letters on the Hill", desc:"Fly the new A up the hill on the Fleet's heavy-lift drone and see COSTA PALMA lit for the town's birthday.", tier:"silver", reward:"costa-palma",
     progress:(h,t,missions)=>({current: (missions && missions.has("letters-on-hill")) ? 1 : 0, target:1}) },
   { id:"open-house", name:"Open House", desc:"Run the fire station's hose drill against the clock.", tier:"silver", reward:"engine-red",
@@ -295152,6 +295396,13 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"sprint-master", icon:"race", place:"Palmline Bikes",
     note:"Stop on the bay at the west end of Palmline Bikes' block.",
     pin(){ const S = psSite(); return S ? { x: S.start.x, y: S.start.y } : null; } },
+  /* THE RIPPLE RUN (opens with Better Balance, fv-balance: SEASON_ONE.sideAfter; RIPPLE) */
+  { id:"ripple-run", name:"Ripple Run",
+    desc:"Over the ridged wet sand at the surf school's waterline, from the bay at its north end to the flag, inside par.",
+    card:"Sunset Shore's ridged sand, against the clock", par:"Inside par for Ripple Rider",
+    status:"playable", trophyId:"ripple-rider", icon:"race", place:"Sunset Shore Surf School",
+    note:"Stop on the bay on the wet sand north of the surf school's lesson circle.",
+    pin(){ return { x: RIPPLE.x, y: RIPPLE.y0 }; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }
