@@ -938,7 +938,7 @@ graph LR
 - [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]
 
 ## Season One: favours and skills (docs/favours-plan.md)
-- [ ] `fv-ollie` Favour: Jules calls him over -- skill Ollie (a jump on demand) [docs/favours-plan.md]
+- [?] `fv-ollie` Favour: Jules calls him over -- skill Ollie (a jump on demand) [test](?test=fv-ollie) [docs/favours-plan.md]
 - [ ] `fv-speed` Favour: Dario calls him over -- skill Speed Boost [docs/favours-plan.md]
 - [ ] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
 - [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]

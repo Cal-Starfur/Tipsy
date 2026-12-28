@@ -5488,7 +5488,8 @@
 "deps": [
 "so-kerb-climb"
 ],
-"status": "pending"
+"status": "built",
+"test": "?test=fv-ollie"
 },
 {
 "id": "fv-speed",

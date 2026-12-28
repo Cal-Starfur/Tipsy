@@ -641,6 +641,14 @@
   #amrLoadBtn.hidden, #amrPickBtn.hidden{display:none;}
   body.tpPanelOpen #amrLoadBtn, body.tpGarage #amrLoadBtn, body.attractBare #amrLoadBtn, body.tpPanelOpen #amrPickBtn, body.tpGarage #amrPickBtn, body.attractBare #amrPickBtn{display:none;}
   #trailerBtn.hidden{display:none;}
+  /* THE OLLIE (fv-ollie: OLLIE_JUMP): the action pill, skate pink, where the flyer's Take off sits (never both: the Ollie is Tipsey's own, the flyer a fleet craft's) */
+  #ollieBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;
+    min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#d8457a;color:#fff;
+    font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:none;}
+  #ollieBtn:active{transform:scale(0.96);}
+  #ollieBtn.hidden{display:none;}
+  body.tpPanelOpen #ollieBtn, body.tpGarage #ollieBtn, body.attractBare #ollieBtn{display:none !important;}
   body.tpPanelOpen #trailerBtn, body.tpGarage #trailerBtn, body.attractBare #trailerBtn{display:none;}
   body.tpPanelOpen #scootBtn, body.tpGarage #scootBtn, body.attractBare #scootBtn, body.tpPanelOpen #flyBtn, body.tpPanelOpen #flyAlt, body.tpGarage #flyBtn, body.tpGarage #flyAlt, body.attractBare #flyBtn, body.attractBare #flyAlt{display:none !important;}
   /* THE LIGHTHOUSE RUN: the fog bank, a sea-mist white thickest at the screen's edges, and the drone's time (a pill) */
@@ -1727,6 +1735,7 @@
 <button id="trailerBtn" class="hidden">Drop trailer</button>
 <button id="amrPickBtn" class="hidden">Pick up</button>
 <button id="amrLoadBtn" class="hidden">Set down</button>
+<button id="ollieBtn" class="hidden">Ollie</button>
 <div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
 <div id="miniBtn" class="hidden" role="button" aria-label="Minimap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8eaef" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><polygon points="3,6.5 9,4 15,6.5 21,4 21,17.5 15,20 9,17.5 3,20"/><line x1="9" y1="4" x2="9" y2="17.5"/><line x1="15" y1="6.5" x2="15" y2="20"/></svg></div>
 <div id="bootLoader">
@@ -10013,7 +10022,8 @@ if(typeof window !== 'undefined'){
 }
 
 function owContact(scene, ow, D, dYaw, key, type, hx, hy){
-  if(ow.jump && ow.jump.z > 24) return false;                             // (in the air over a jump: over the cones and bins, not through them)
+  if(ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 24) return false;   // (in the air over a jump: over the cones and bins, not through them)
+  if(ow.jump && ow.jump.type === 'ollie' && OLLIE_JUMP.low[type] != null && ollieOver(ow, OLLIE_JUMP.low[type])) return false;   // (an ollie: over the low things only -- OLLIE_JUMP.low)
   const dx = ow.px - hx, dy = ow.py - hy;
   const dist = Math.hypot(dx, dy) || 1e-6;
 
@@ -10931,6 +10941,8 @@ const SHOP_ICONS = {
   /* SUNSET SALUTE: Walt's lucky coin (a bronze disc, an anchor on it), the 1952 roll, the brass plate, the wreath */
   /* KERB CLIMB: Jules's old skate wheel -- teal urethane round a dark core, its bearing in the middle, the maker's mark on its face */
   skatewheel: { col: 0x2a9aaa, s: [["c",0x3cc0cf,0,0,11],["c",0x3a3f46,0,0,5.8],["c",0xc9ced4,0,0,3.4,"f"],["c",0x2b2b30,0,0,1.3,"f"],["r",0xffffff,-3,-9.6,6,2,"f"]] },
+  /* OLLIE (fv-ollie): Jules's skate sticker, the one off the board's grip -- a white-edged orange disc, a board across it (its wheels, the maple's edge, the grip) */
+  skatesticker: { col: 0xd8457a, s: [["c",0xe4e0d6,0,0,11],["c",0xf4f2ec,0,-0.6,10.4],["c",0xf07a2a,0,-0.6,8.4],["c",0xf4f2ec,-3.0,5.4,1.9,"f"],["c",0xf4f2ec,6.1,1.3,1.9,"f"],["p",0xc49a62,[-8.46,3.92,-8.24,1.96,6.37,-4.56,7.97,-3.42,8.46,-2.32,8.24,-0.36,-6.37,6.16,-7.97,5.02],"f"],["p",0x2a2b30,[-8.46,2.52,-8.24,0.56,6.37,-5.96,7.97,-4.82,8.46,-3.72,8.24,-1.76,-6.37,4.76,-7.97,3.62],"f"]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
   plate:     { col: 0xb8902a, s: [["r",0x8a6a24,-12,-6,24,12],["r",0xd9b04a,-11,-5,22,10],["r",0x6a4e1a,-8,-2,16,1.4,"f"],["r",0x6a4e1a,-6,1.5,12,1.4,"f"]] },
@@ -12094,7 +12106,7 @@ function owJumpPitch(ow, dt){
 function jumpLocal(o, x, y){ const dx = x - o.x, dy = y - o.y; return { u: dx*o.cs + dy*o.sn, v: -dx*o.sn + dy*o.cs }; }
 function jumpLip(o){ return o.P.L * Math.tan(o.P.angle*Math.PI/180); }
 function owJumpTick(scene, ow, dt){
-  const objs = jumpObjects(scene);
+  const objs = jumpObjects(scene) || (ow.jump && ow.jump.type === 'ollie' ? [] : null);   // (an ollie flies with no kit object near: OLLIE_JUMP)
   if(!objs || scene.state !== "play" || scene._inside || ow.deck || FP_FLY()){ if(ow.jump || ow.jumpZ){ ow.jump = null; ow.jumpZ = 0; ow._ramp = null; } ow._jpPrev = { x: ow.px, y: ow.py }; return; }
   const pv = ow._jpPrev || { x: ow.px, y: ow.py }, mx = ow.px - pv.x, my = ow.py - pv.y, md = Math.hypot(mx, my);
   const speed = dt > 0 ? md/dt*1000 : 0, now = scene.time.now;
@@ -12117,6 +12129,7 @@ function owJumpTick(scene, ow, dt){
       }
     }
   }
+  if(j && j.type === 'ollie'){ ollieAir(scene, ow, objs, j, dt, pv); ow._jpPrev = { x: ow.px, y: ow.py }; return; }   // (his own jump off the Ollie button: OLLIE_JUMP)
   if(j){                                                                 // IN THE AIR: his heading and speed held, the arc runs
     const s = dt/1000;
     j.z += j.vz*s; j.vz -= j.g*s;
@@ -13159,7 +13172,7 @@ function owStep(scene, dt){
                             (derbyKartBlocks(x, y, D.botR) || kwBlocks(x, y, D.botR) || rlBlocks(x, y, D.botR) || ssBlocks(x, y, D.botR) || vrnBlocks(x, y, D.botR) || surfBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // the soapbox karts, wherever they are in the race (and number 4's: NUMBER 4 BUILDS A WINNER)
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
-                            (!FP.fly && !FP.step && !ow.ovp && !kerbClimber() && !csKerbOver() && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
+                            (!FP.fly && !FP.step && !ow.ovp && !kerbClimber() && !csKerbOver() && !ollieOver(ow, OLLIE_JUMP.kerbZ) && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
                             (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||
                               // (and the Foothill Scramble's at its junctions: SCR_BALE)
                                // THE CONE SLALOM's hay bales (glanced off: csGlance)
@@ -13631,7 +13644,7 @@ function owStep(scene, dt){
        transition still charged a lean and tipped him at the mouth every
        time. Inside the estate and up its road there is no kerb to strike. */
     /* ...until it had kerbs like the city's (2026-09-22): now it leans the same */
-    if(ow.sfcCommit && ow.sfcCommit !== sfcK && Math.abs(ow.vel) > 0.03 && !FP.step){   // (a walker steps up and down it: no kick, no drop)
+    if(ow.sfcCommit && ow.sfcCommit !== sfcK && Math.abs(ow.vel) > 0.03 && !FP.step && !ollieOver(ow, 0.5)){   // (a walker steps up and down it: no kick, no drop; over it in an ollie, neither: OLLIE_JUMP)
       /* off the kerb into the road: a fall, unless it was a crossing's
          dropped kerb, which is flush */
       const lo = ow._lastOff, down = ow.sfcCommit === 'sidewalk' && sfcK === 'road';
@@ -62196,6 +62209,7 @@ const KEY_ITEMS = [
   { id: 'oldletter', name: "Old hillside A", icon: 'oldletter', key: true, where: "Letters on the Hill · from Hollis" },
   { id: 'goldtipsey', name: "Gold Tipsey", icon: 'goldtipsey', key: true, where: "Tidewater Green · from number 4" },
   { id: 'skatewheel', name: "Jules's old wheel", icon: 'skatewheel', key: true, where: "Kerb Climb · from Jules" },
+  { id: 'skatesticker', name: "Jules's skate sticker", icon: 'skatesticker', key: true, where: "Ollie · from Jules" },
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -62222,7 +62236,8 @@ const KEEPSAKES = {
   'vet-school': { item: 'wafflesbowl', trophy: null }, 'campus-grand-prix': { item: 'chequeredflag', trophy: null }, 'the-fence': { item: 'espressocup', trophy: null },
   'caldwells-yard': { item: 'yardpadlock', trophy: null }, 'saltbox-soundings': { item: 'soundingbuoy', trophy: null }, 'tide-pool-rescue': { item: 'sealpup', trophy: null },
   'svl-run5': { item: 'sterlingvisor', trophy: null },
-  'kerb-climb': { item: 'skatewheel', trophy: null }
+  'kerb-climb': { item: 'skatewheel', trophy: null },
+  'fv-ollie': { item: 'skatesticker', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -66492,6 +66507,228 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(sce
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); return R && R.stage === 'fb:out' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
 /* its beacon over the bike shop's door while it is his to start (found on the map and the street; Dario's call starts it) */
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || KC.d.st !== 'in' || !fuOffered('kerb-climb')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('kerb-climb', 'skatewheel'), beaconOnly: true } : null; });
+
+/* ---- FAVOUR: OLLIE (fv-ollie, docs/favours-plan.md; Sir, 2026-12-28: "after tipsy is on good terms with these people they see him and ask
+   him in person ... These could also unlock a new skill") ----
+   After Kerb Climb, Jules at Driftwood Skate Park knows him. Tipsey driving past the park's street gate brings Jules out of it onto the
+   pavement, calling to him (as Dario's call: kcCallTick); stopped, Jules walks up and meets him face to face. Jules's board got away down the
+   street; it lies on the park's pavement towards its east end (FV_OLLIE.board). Tipsey fetches it and brings it back to the gate, where Jules
+   walks out to meet him, takes it and shows him how: pop the tail, then jump. He tries it there and then (his first ollie, on his own), and the
+   Ollie is his (its record, missionsCompleted 'fv-ollie': ollieHas): a jump on demand off the Ollie button (OLLIE_JUMP). Keepsake: Jules's
+   skate sticker (KEEPSAKES 'fv-ollie': 'skatesticker'), the one on the board's grip. Phases of the call: FV_OLLIE.d.st 'in' | 'call' | 'meet' | 'back' */
+const FV_OLLIE = { walk: null, d: { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true } };
+/* where the board stopped: on the park's pavement, 690 east of the gate, across the walk; and its bay */
+function fvoBoard(){ return fvoBoard.c || (fvoBoard.c = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2 + 690, y: SK_PLAN.Y1 + SIDEWALK_W*0.5, th: 0.35 }); }
+function fvoBoardBay(){ const b = fvoBoard(); return fvoBoardBay.c || (fvoBoardBay.c = hospBay(b.x, b.y)); }
+/* the gateway's line, as a door's: d (the gate's middle on the south fence), o (out, to the street) */
+function fvoGate(){ return { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1, ox: 0, oy: 1 }; }
+function fvoStart(){ const g = fvoGate(); return { x: g.x, y: g.y + 60 }; }
+function fvoJulesAt(now){
+  const D = FV_OLLIE.d; if(D.st === 'in') return null;
+  if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
+  return D.W1 ? hospWalkAt(D.W1, now) : null;
+}
+function fvoCallAbort(now){ const D = FV_OLLIE.d; if(D.W2 && D.W2.leave == null) D.W2.leave = now; if(D.st !== 'back') D.st = 'back'; D.nextT = now + KC_CALL.againMs; D.armed = false; }
+function fvoAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-ollie') return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:board'; FV_OLLIE.walk = null; FV_OLLIE.d.W2.leave = sc.time.now; FV_OLLIE.d.st = 'back';
+  fuNav(sc, fvoBoardBay(), "Down the street");
+}
+function fvoDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'fv-ollie') FU.run = null;
+  fvoCallAbort(sc.time.now);
+}
+/* JULES CALLS HIM OVER, as Dario does (kcCallTick's rule and numbers, KC_CALL): out of the gateway onto the pavement as he drives by on the
+   park's street, a call, and face to face if he stops; driven on past, back in, and not again till he has been away a while */
+function fvoCallTick(scene, ow, now){
+  const D = FV_OLLIE.d, dr = fvoGate(); if(!ow) return;
+  const bd = Math.hypot(ow.px - dr.x, ow.py - dr.y);
+  if(!D.armed && bd > KC_CALL.away) D.armed = true;
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie')) return;
+    if(bd > KC_CALL.see || (ow.py - dr.y) < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
+    D.W1 = { from: { x: dr.x, y: dr.y - 50 }, to: { x: dr.x, y: dr.y + 120 }, t0: now, walkMs: meetWalkMs(170), leave: null, card: false, face: { x: ow.px, y: ow.py } };
+    D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    D.W1.face = { x: ow.px, y: ow.py };
+    if(!D.called && now - D.t0 > D.W1.walkMs*KC_CALL.callAt){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = fvoJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey, Tipsey!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam"){ fvoCallAbort(now); return; }
+    const p = fvoJulesAt(now), dd = p ? Math.hypot(ow.px - p.x, ow.py - p.y) : Infinity;
+    if(D.called && (dd > KC_CALL.lose || now - D.callT > KC_CALL.waitMs)){ fvoCallAbort(now); return; }
+    if(D.called && p && Math.abs(ow.vel) < KC_CALL.stopV && !ow.jump && dd < KC_CALL.see){
+      const at = { x: p.x, y: p.y };
+      ow.vel = 0; cineBars(true);
+      D.W2 = meetWalk(ow, at, now, meetSide(ow, at, scene) || 1, scene);
+      FU.run = { id: 'fv-ollie', stage: 'fb:ask', t0: now, giver: D.W2, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:ask'){ fvoCallAbort(now); return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvoCallAbort(now); return; }
+    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board got away down the street.", btn: "I'll get it!",
+      ok: fvoAccept, no: { btn: "Not now", ok: fvoDecline } });
+    return;
+  }
+  if(D.st === 'back'){
+    if(D.W2 && hospWalkAt(D.W2, now)) return;
+    if(D.W1 && D.W1.leave == null) D.W1.leave = now;
+    if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = 'in'; D.W1 = D.W2 = null; }
+  }
+}
+/* the Ollie is his: the end card says what it does and what it opened */
+function fvoFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-ollie') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(FV_OLLIE.walk && FV_OLLIE.walk.leave == null) FV_OLLIE.walk.leave = scene.time.now;
+  const first = !ollieHas();
+  R.stage = 'gone';
+  missionComplete('fv-ollie');
+  tpDoneCard("Mission complete", "Ollie", "Tipsey can jump now: the Ollie button, while he drives",
+    first ? "Open to you: up any kerb off the road, over bins and cones, the skate park's rail and up onto its fun box, onto a jump ramp from its side" : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
+}
+function fvoTick(scene, ow){
+  const R = fbRun('fv-ollie'), now = scene.time.now; fvoCallTick(scene, ow, now);
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fb:board'){ const B = fvoBoardBay(); if(!fbArmed(scene, B)) return;   // (stopped on it: the board into his lid)
+    R.stage = 'fb:back'; if(typeof sfxThump === "function") sfxThump(0.25);
+    fuNav(scene, kcBay(), "Driftwood Skate Park"); return; }
+  if(R.stage === 'fb:back'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
+    const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
+    R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    FV_OLLIE.walk = fmMeetWalk(ow, [{ x: gate.x, y: gate.y - 170 }, gate, { x: gate.x - 60, y: gate.y + 60 }], now, meetSide(ow, gate, scene) || 1); return; }
+  if(R.stage === 'fb:meet'){
+    const at = n => { const p = walkPathAt(FV_OLLIE.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, FV_OLLIE.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My board! Thanks, Tipsey.",
+      ok: () => hospSayCard({ who: "Jules", btn: "Ooh, can I try?", at, say: "Pop the tail, then jump. That's an ollie.",
+        ok: () => { const sc = scn(); hospSayCard(null); R.stage = 'fb:hop'; R.hopT = sc.time.now + 350; R.hopped = false; } }) });
+    return;
+  }
+  if(R.stage === 'fb:hop'){   // (his first: up on the spot, Jules watching)
+    if(!R.hopped){ ow.vel = 0; if(now >= R.hopT){ R.hopped = ollieGo(scene, true); R.landT = null; } return; }
+    if(ow.jump){ return; }
+    if(R.landT == null) R.landT = now;
+    if(now - R.landT > 700) fvoFinish(scene);
+  }
+}
+FU_DEFS['fv-ollie'] = {
+  name: 'Ollie', icon: 'skatesticker', giverName: "Jules", destName: "Driftwood Skate Park",
+  start: () => null, dest: () => kcBay(),   // (Jules calls him over from the park's gate: fvoCallTick)
+};
+MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', window: 'any', needs: 'kerb-climb', places: ['Driftwood Skate Park'],
+  steps: ["Jules, at Driftwood Skate Park", "Driftwood Skate Park"],
+  reward: {}, busy: () => !!fbRun('fv-ollie'),
+  item: () => { const R = fbRun('fv-ollie'); return R && (R.stage === 'fb:back' || R.stage === 'fb:meet') ? { id: 'skateboard', name: "Jules's board", tip: 'crewReturns' } : null; },
+  next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:board': 'Down the street', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:hop': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
+  start: () => { const d = fvoStart(); return { x: d.x, y: d.y, name: 'Driftwood Skate Park' }; } };
+SEASON_HOOKS.tick.push(fvoTick);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
+  const now = scene.time.now;
+  { const p = fvoJulesAt(now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER)
+  { const R = fbRun('fv-ollie'), b = fvoBoard(); if(R && R.stage === 'fb:board' && scene.visProp("people", b.x, b.y)) queuePerson(b.x, b.y, () => fvoDrawBoard(scene, layerFor(b.x, b.y), b.x, b.y, b.th)); }   // (the board where it stopped)
+  if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else FV_OLLIE.walk = null; });
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); return R && R.stage === 'fb:board' ? Object.assign({}, fvoBoardBay(), { icon: 'flag' }) : R && R.stage === 'fb:back' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
+/* its beacon over the park's street gate while it is his to start (Jules's call starts it) */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_OLLIE.d.st !== 'in' || !fuOffered('fv-ollie')) return null; const d = fvoStart(); return { x: d.x, y: d.y, icon: storyIcon('fv-ollie', 'skatesticker'), beaconOnly: true }; });
+/* Jules's board lying where it stopped: the park's skaters' board (skDrawBoard), the sticker on its grip (the keepsake's) */
+function fvoDrawBoard(scene, g, x, y, th){
+  skDrawBoard(scene, g, x, y, th);
+  const z = skBoardZ(x, y, th).z, c = Math.cos(th), s = Math.sin(th), K = scene.K, w = scene.W(x + c*8, y + s*8, z + 0.3);
+  g.fillStyle(0xf4f2ec, 1); g.fillEllipse(w.x, w.y, 9*K, 5*K); g.fillStyle(0xf07a2a, 1); g.fillEllipse(w.x, w.y, 7*K, 3.8*K);
+}
+
+/* ==================== THE OLLIE (fv-ollie's skill; OLLIE_JUMP) ====================
+   A jump on demand: the Ollie button (the action pill, #ollieBtn) while he drives freely on his own wheels -- never inside, aboard a fleet
+   craft, on the garage's deck or lift, in a race or a challenge (ollieRaceOn: none of the races' RK rules allows it), mid-meeting or tipped.
+   It is the jump kit's arc (owJumpTick: ow.jump, type 'ollie'): v0 straight up, his heading and speed held, no steering till he lands; the
+   jump kit's nose-up pitch (owJumpPitch) tips him back as he pops and brings the nose down coming in; the shadow stays on the ground. Unlike
+   a ramp's launch it is measured from the ground he took off from (base: coveZ + sierraZ), so he can come down on something higher -- a
+   jump ramp from its side, the fun box's deck. LIMITS: peak 51 over the take-off (v0 290, g 820), 0.71 s in the air, so at his top speed
+   (OW_D.vMax, 255 a second) about 180 along, and from a standstill straight up and down. What that clears: a road kerb (owCurbBlocks, over 6 up), cones (24) and bins (34) and what lies on the
+   ground (OLLIE_JUMP.low: owContact and the interaction loop), the skate park's rail (30) and the fun box's sides (40) (skSolidAt). Not
+   people (never over their heads: STREET_RIDER's 40 asks a ramp's jump only), benches, hydrants, planters, cars. Never a wall, a fence, a
+   building or a roof: solidAt's walls and every other block ask no height. Lands hard on something solid: the jump kit's bad landing. */
+const OLLIE_JUMP = { v0: 290, g: 820, kerbZ: 6, clear: 2, coolMs: 120, ow: null, landT: -1e9,
+  /* the low things he clears, by type, and how high his base must be over each (the cones, the bins and bags, what lies on the ground);
+     anything else -- a bench, a planter, a hydrant, a car, a person -- he meets in the air as on the ground */
+  low: { cone: 24, bin: 34, trash: 14, crack: 0, slab: 0, pigeons: 0, grade: 0, burnoutMark: 0, sidewalkend: 0, sidewalkbegin: 0 } };
+/* HE HAS THE OLLIE: the favour done (its record, saved and on Devvit the server's). Grant: tpProfile.missionsCompleted.add('fv-ollie'); tpSaveProfile()
+   Clear: tpProfile.missionsCompleted.delete('fv-ollie'); tpSaveProfile() */
+function ollieHas(){ return fuDone('fv-ollie'); }
+/* in an ollie, over height h (his base above the ground under him now) */
+function ollieOver(ow, h){ return !!(ow && ow.jump && ow.jump.type === 'ollie' && (ow.jumpZ || 0) > h); }
+/* his base's world height in an ollie (0 on the ground): the skate park's low solids ask it */
+function ollieAirZ(){ const ow = OLLIE_JUMP.ow; return ow && ow.jump && ow.jump.type === 'ollie' ? ow.jump.z + ow.jump.base : 0; }
+function ollieGround(x, y){ return coveZ(x, y) + sierraZ(x, y); }
+/* a race or a challenge under way (the RK rules: the rival only just beaten on a clean run; an ollie is in none of them) */
+function ollieRaceOn(){
+  const L = st => st === 'lineup' || st === 'count' || st === 'live';
+  try { return L(CS.stage) || L(SCR.stage) || L(BD.stage) || L(GP.stage) || L(BLP.stage) || hjwOn() || sjOn(); } catch(e){ return true; }
+}
+/* the button's place: he is driving freely, on the ground */
+function ollieCan(s){
+  const ow = s && s.ow;
+  if(!ow || !ow.on || !ollieHas() || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
+  if(fleetCur() || ow.deck || ow.lift || ow.scoot || ow.spin || ow.rescue || ow.splash || ow.cliff || ow.ovp || ow.climbZ || pocketAt(ow.px, ow.py)) return false;
+  if(document.body.classList.contains("tpPanelOpen")) return false;
+  { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }   // (somebody talking to him)
+  return !ollieRaceOn();
+}
+/* pop: off the ground he stands on (not off a ramp's face, not in the air), once he has been down a moment */
+function ollieGo(s, force){
+  const ow = s && s.ow; if(!ow) return false;
+  if(!force && !ollieCan(s)) return false;
+  if(ow.jump || ow._ramp || (ow.jumpZ || 0) > 1 || s.time.now - OLLIE_JUMP.landT < OLLIE_JUMP.coolMs) return false;
+  ow.jump = { z: 0, vz: OLLIE_JUMP.v0, g: OLLIE_JUMP.g, yaw: ow.yaw, vel: ow.vel, type: 'ollie', base: ollieGround(ow.px, ow.py) };
+  ow.jumpZ = 0; ow._jpPrev = { x: ow.px, y: ow.py }; OLLIE_JUMP.ow = ow;
+  if(typeof sfxThump === "function") sfxThump(0.22);
+  return true;
+}
+/* IN THE AIR, an ollie (owJumpTick hands it here): the arc over his take-off; under him the ground (ollieGround) and any kit wedge -- a
+   kicker, a ramp or a dirt mound -- he comes down on from above, from any side (lipping on); flown into a wedge's side below its top, it stops
+   him and he drops beside it */
+function ollieAir(scene, ow, objs, j, dt, pv){
+  const s = dt/1000, relPrev = j.z + j.base - ollieGround(pv.x, pv.y);
+  j.z += j.vz*s - 0.5*j.g*s*s; j.vz -= j.g*s;                           // (exact for a steady g: the same peak at any frame rate)
+  ow.yaw = j.yaw; ow.vel = j.vel;
+  const under = (x, y) => { let z = 0, o = null;
+    for(const q of objs){ if(q.type === 'firegate') continue; const l = jumpLocal(q, x, y); if(l.u < 0 || l.u > q.P.L || Math.abs(l.v) > q.P.W/2) continue;
+      const h = l.u*Math.tan(q.P.angle*Math.PI/180); if(h > z){ z = h; o = q; } }
+    return { z, o }; };
+  let U = under(ow.px, ow.py), rel = j.z + j.base - ollieGround(ow.px, ow.py);
+  if(U.o && relPrev < U.z - 8 && rel < U.z){ ow.px = pv.x; ow.py = pv.y; j.vel = 0; ow.vel = 0; if(typeof sfxThump === "function") sfxThump(0.3);
+    U = under(ow.px, ow.py); rel = j.z + j.base - ollieGround(ow.px, ow.py); }
+  if(rel > U.z){ ow.jumpZ = rel; return; }
+  /* LANDING: clean, a soft bounce; on something solid, the jump kit's bad landing */
+  j.z = ollieGround(ow.px, ow.py) + U.z - j.base + OLLIE_JUMP.clear + 0.5;   // (asked from the surface he comes down on: the fun box's sides are under him on its deck)
+  const hit = !!(ow.world && ow.world.solidAt(ow.px, ow.py, OW_D.botR*0.9));
+  ow.jump = null; ow.jumpZ = U.z; ow._ramp = U.o; OLLIE_JUMP.landT = scene.time.now;
+  if(hit){
+    if(typeof scene.damage === "number") scene.damage = Math.min(95, scene.damage + 15);
+    owTip(scene, (Math.random() < 0.5 ? 1 : -1)); sfxThump(0.8);
+    if(typeof tpToast === "function") tpToast("Bad landing!");
+  } else { const v = Math.min(1, Math.abs(j.vz)/260); ow.drop = { t: 0, v01: 0.5*v, sq: 1 }; sfxThump(0.2 + 0.3*v); }
+}
+function ollieUiTick(){
+  const s = (typeof scn === "function") ? scn() : null, btn = document.getElementById("ollieBtn");
+  if(!btn) return;
+  btn.classList.toggle("hidden", !ollieCan(s));
+}
+setInterval(ollieUiTick, 200);
+(function ollieBind(){
+  const btn = document.getElementById("ollieBtn");
+  if(!btn){ setTimeout(ollieBind, 300); return; }
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); const s = scn(); if(s) ollieGo(s); });
+  for(const ev of ["touchstart", "mousedown"]) btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+})();
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -80114,7 +80351,7 @@ const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
   things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11].map(i => ({ z, a: 68 + 18.2*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 214, 196, 178, 160, 142, 124, 106].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 216, 200, 184, 168, 152, 136, 120, 104].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; 16 apart from 232, the Ollie's sticker at 104, 2026-12-28)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -207464,7 +207701,8 @@ function skSolids(){
 function skSolidAt(x, y, R){
   const P = SK_PLAN;
   if(x < P.X0 - R - 60 || x > P.X1 + R + 60 || y < P.Y0 - R - 60 || y > P.Y1 + R + 60) return null;
-  for(const s of skSolids()) if(fmBodyHits(x, y, R, s)) return SK_BLK;
+  const oz = ollieAirZ();                                                // (over the rail and the fun box's sides in an ollie: OLLIE_JUMP)
+  for(const s of skSolids()) if(!(oz > s.h + OLLIE_JUMP.clear) && fmBodyHits(x, y, oz > 0 && s.h <= 60 ? R*0.5 : R, s)) return SK_BLK;   // (over a low one, his wheels' own width, not the bumper's reach)
   for(const b of SK_LIFE.bodies) if(fmBodyHits(x, y, R, { c: [b.x, b.y], r: 16 })) return SK_BLK;
   return null;
 }
@@ -211277,7 +211515,7 @@ const TWK_RUNOVER = { r: 46 };
 function twkRunOver(scene, m, now){
   if(m.def || scene.state !== "play" || !scene.ow || !scene.ow.on || scene._inside) return false;
   const ow = scene.ow;
-  if(!(scene.speed > STREET_RIDER.knockV) || fleetPhys().fly || (ow.jump && ow.jump.z > 40)) return false;
+  if(!(scene.speed > STREET_RIDER.knockV) || fleetPhys().fly || (ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 40)) return false;
   if(Math.hypot(m.x - scene.botX, m.y - scene.botY) > TWK_RUNOVER.r) return false;
   m.th = Math.atan2(scene.botY - m.y, scene.botX - m.x); m.mv = false;   // (facing him: over backward, away from him)
   m.def = { kind: 'run', t0: now };
@@ -219715,6 +219953,31 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO THE OLLIE FAVOUR (fv-ollie): ?test=fv-ollie, or #fv-ollie -- Kerb Climb counted done for the session (Jules knows him; not
+   saved here, though a later save of the profile keeps it), the skate park's district open, Tipsey on the park's street pavement 1000 short of
+   its gate, facing along it: drive on past the gate and Jules comes out and calls him over (fvoCallTick). The skill is saved once won
+   (grant: tpProfile.missionsCompleted.add('fv-ollie'); tpSaveProfile()  clear: tpProfile.missionsCompleted.delete('fv-ollie'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-ollie' || location.hash === '#fv-ollie'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.add('kerb-climb'); } catch(e){}
+    const q = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.Y1 }; HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  const at = () => ({ x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 1000, y: SK_PLAN.Y1 + SIDEWALK_W*0.5, yaw: 0 });
+  window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow) owStandUpAt(s, q.x, q.y, q.yaw); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const q = at();
+      if(!FU.run && Math.hypot(s.ow.px - q.x, s.ow.py - q.y) > 320) owStandUpAt(s, q.x, q.y, q.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
@@ -220461,7 +220724,7 @@ function vrnTick(scene, now){
     const fx = Math.cos(ow.yaw), fy = Math.sin(ow.yaw), al = (V.x - bx)*fx + (V.y - by)*fy, ac = -(V.x - bx)*fy + (V.y - by)*fx, man = fleetCur() === 'humanoid', H = VRN_HEAVE;
     if(V.st === 'spot'){ face(bx, by); if(el > H.spotMs) vrnSet('chase', now); return; }
     if(vrnHolds()){ vrnHeaveTick(scene, now, dt); return; }
-    if(scene.speed > STREET_RIDER.knockV && d < 46 && (man || (al*(ow.vel < 0 ? -1 : 1) > 0 && Math.abs(ac) < H.ram)) && !(ow.jump && ow.jump.z > 40)){   // (run into, he goes down as anyone does, and is up again after him)
+    if(scene.speed > STREET_RIDER.knockV && d < 46 && (man || (al*(ow.vel < 0 ? -1 : 1) > 0 && Math.abs(ac) < H.ram)) && !(ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 40)){   // (run into, he goes down as anyone does, and is up again after him)
       const L = vrnLook(true);
       if(scene.knockDown({ kind: "vernon", ref: V.ko, x: V.x, y: V.y, thW: V.th - Math.PI/2, noConf: true, sayDown: VRN_SAY.down, look: cpLookArr(L) })){ vrnSet('chase', now); return; } }
     const lead = KA.windup + KA.swing*KA.contactU, px = bx + bvx*lead, py = by + bvy*lead;
@@ -220473,7 +220736,7 @@ function vrnTick(scene, now){
       V.jog = d > R.jogD || Math.hypot(bvx, bvy) > 0.09;
       if(!man){   // (at his side, not his nose: out of his way, and where he can get hold of him)
         const w = Math.sign(ac) || 1, k = H.stand - 6; vrnStep(scene, qx - fy*w*k, qy + fx*w*k, V.jog ? R.jogV : R.walkV, dt); face(bx, by);
-        if(d < H.grabR && !(ow.jump && ow.jump.z > 40)){ vrnGrab(scene, now); return; }
+        if(d < H.grabR && !(ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 40)){ vrnGrab(scene, now); return; }
         if(now > V.tauntT){ V.tauntT = now + R.tauntMs[0] + Math.random()*(R.tauntMs[1] - R.tauntMs[0]); vrnSay(scene, VRN_SAY.dig); }
         return; }
       vrnStep(scene, qx + sd*R.near*Math.SQRT1_2, qy - sd*R.near*Math.SQRT1_2, V.jog ? R.jogV : R.walkV, dt); face(bx, by);
@@ -260366,6 +260629,7 @@ class WorldScene extends Phaser.Scene {
            instead — one owner per hazard type, never two. */
         if(this.ow && this.ow.on && !OW_LOOP_TYPES.has(hz.type)) continue;
         const owLoop = !!(this.ow && this.ow.on) && OW_LOOP_TYPES.has(hz.type);
+        if(owLoop && this.ow.jump && this.ow.jump.type === 'ollie' && OLLIE_JUMP.low[hz.type] != null && ollieOver(this.ow, OLLIE_JUMP.low[hz.type])) continue;   // (over a cone or a bin in an ollie: OLLIE_JUMP.low)
         let owSep = null;
         if(owLoop){
           const _mw = hazWorldAt(t, hz);
@@ -267446,7 +267710,7 @@ class WorldScene extends Phaser.Scene {
        knock-down's speed, Tipsey into him -- whatever he is at -- and over he goes (knockDown: the street's fall, the bump Tipsey feels);
        while he is down the hunt waits; up, he is straight back after him if he is near (return, no cool-down) */
     if(hz.knock){ hz.kst = "return"; hz.kt0 = t; hz.kdef = null; hz.coolT = 0; return; }
-    if(this.state === "play" && ow && ow.on && !hz.talk && this.speed > STREET_RIDER.knockV && d < 46 && !fleetPhys().fly && !(ow.jump && ow.jump.z > 40)){
+    if(this.state === "play" && ow && ow.on && !hz.talk && this.speed > STREET_RIDER.knockV && d < 46 && !fleetPhys().fly && !(ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 40)){
       const LC = this._williamLooks || (this._williamLooks = new Map()), key = (hz.williamSeed !== undefined ? hz.williamSeed : 7) >>> 0;
       let L = LC.get(key); if(!L){ L = williamLook(key); LC.set(key, L); }
       if(this.knockDown({ kind: "william", ref: hz, x: p.x, y: p.y, thW: Math.atan2(by - p.y, bx - p.x) - Math.PI/2, noConf: true, sayDown: WILLIAM_CURSE,
@@ -268037,7 +268301,7 @@ class WorldScene extends Phaser.Scene {
     if(this.speed > SR.knockV) this._fastT = t;
     { const dtv = Math.max(0, Math.min(100, t - (this._fastVT || t))); this._fastVT = t;
       this._fastV = Math.max(this.speed, (this._fastV || 0)*Math.exp(-dtv/KNOCK_HARD.tauMs)); }   // (how hard he came in: his speed, held a beat -- KNOCK_HARD)
-    if(this.state === "play" && ow && ow.on && (this.speed > SR.knockV || t - (this._fastT || -1e9) < 600) && !fleetPhys().fly && !(ow.jump && ow.jump.z > 40)){   // (flying, or in the air off a ramp: over their heads)
+    if(this.state === "play" && ow && ow.on && (this.speed > SR.knockV || t - (this._fastT || -1e9) < 600) && !fleetPhys().fly && !(ow.jump && ow.jump.type !== 'ollie' && ow.jump.z > 40)){   // (flying, or in the air off a ramp: over their heads)
       const circle = (r, box) => (x, y) => Math.abs(x - this.botX) < box && Math.abs(y - this.botY) < box && Math.hypot(x - this.botX, y - this.botY) < r;
       const inMallK = cpInMall(this);
       /* reach: 'hit' the street's; 'seat' a chair, met before it stops him; 'play' up against a game; 'hosp' the wards (the staff stand in the floor's volume as solids) */
