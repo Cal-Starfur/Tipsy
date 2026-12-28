@@ -5949,6 +5949,50 @@
 "orig_group": "Mountain trails (city plan)"
 },
 {
+"id": "mt-junctions",
+"title": "Mountain trails: junctions blended -- where trails meet or cross, neither's edge strips drawn over the other's dirt",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: polish the new trails (all four picked)"
+},
+{
+"id": "mt-ends",
+"title": "Mountain trails: every end run out to the pavement (Palma's start, the Traverse's foot)",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: polish the new trails (all four picked)"
+},
+{
+"id": "mt-signs",
+"title": "Mountain trails: a finger signpost naming the trails at each junction; benches along the lake loops facing the water",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: polish the new trails (all four picked)"
+},
+{
+"id": "mt-hikers",
+"title": "Mountain trails: a few hikers (some with dogs) walking the trails, from the people kit",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: polish the new trails (all four picked)"
+},
+{
 "id": "fv-ollie",
 "title": "Favour: Jules calls him over -- skill Ollie (a jump on demand)",
 "spec": "docs/favours-plan.md",
