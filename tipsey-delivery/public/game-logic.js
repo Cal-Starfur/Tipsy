@@ -234472,6 +234472,7 @@ class WorldScene extends Phaser.Scene {
       for(const b of plBlocks(r.grid.plan).list){ if(b.bb[2] < this.camX - cs || b.bb[0] > this.camX + cs || b.bb[3] < this.camY - cs || b.bb[1] > this.camY + cs) continue;
         this.planBlockGround(g, b); yield; }
       fleetPlanYardPaint(this, g, cs); }                  // (the fleet's heavy yard's aprons and drives, over its block and the walk: FLEET_HALL_F4)
+    edgeGroundPaint(this, g);               // THE EDGE LANDS' sites: their gravel, paths and pads (ED_BUILD)
     yield;
     this.fillParkTrail(g);                  // Veterans Memorial Park's chips, over its grass (see vetTrailOf)
     yield;
@@ -284405,7 +284406,8 @@ function edgeSolidAt(x, y, R){
   const near = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; };
   for(const E of edgeLand()){ if(x < E.bb[0] || x > E.bb[1] || y < E.bb[2] || y > E.bb[3]) continue;
     for(const s of E.segs) if(near([s[0], s[1]], [s[2], s[3]], R + 5)) return FU_BLK;
-    for(const G of E.gates) if(G.open < 0.5 && Math.abs(x - G.x) < 500) for(const sd of [-1, 1]){ const f = edgeLeaf(G, sd); if(near(f.a, f.b, R + 6)) return FU_BLK; } }
+    for(const G of E.gates) if(G.open < 0.5 && Math.abs(x - G.x) < 500) for(const sd of [-1, 1]){ const f = edgeLeaf(G, sd); if(near(f.a, f.b, R + 6)) return FU_BLK; }
+    { const k = edgeKitSolid(E, x, y, R); if(k) return k; } }
   return null;
 }
 /* a bay of post and rail: three rails, then the post at its near end (each the faces the eye sees) */
@@ -284436,6 +284438,92 @@ function edgeQueue(scene, vq){
 }
 SEASON_HOOKS.tick.push(edgeTick); SEASON_HOOKS.queue.push(edgeQueue);
 /* (end: the edge lands) */
+/* ---- THE EDGE SITES' OWN THINGS: a site's builder (ED_BUILD[id]) fills a kit once: `put` a still piece (cached, keyed where it stands),
+   `solid` a box or a round, `live` what moves, `ground` its paving, `folk` who is there. edgeSite(E) builds it; the rest runs it. */
+const ED_BUILD = {};
+function edgeSite(E){
+  if(E.kit !== undefined) return E.kit;
+  const mk = ED_BUILD[E.id]; if(!mk) return (E.kit = null);
+  const k = E.kit = { items: [], sol: [], live: [], folk: [], paint: null,
+    put: (x, y, r, h, fn, depth) => { k.items.push({ i: k.items.length, x, y, r, h, fn, d: depth == null ? x + y : depth }); },
+    box: (x0, x1, y0, y1) => k.sol.push([x0, x1, y0, y1]), round: (x, y, r) => k.sol.push([x - r*0.8, x + r*0.8, y - r*0.8, y + r*0.8]) };
+  mk(k, E); return k; }
+/* a box between two world corners, on fbBox's faces */
+function edBx(scene, g, x0, x1, y0, y1, z0, z1, col){ fbBox(scene, g, { x: 0, y: 0, yaw: 0 }, x0, x1, y0, y1, z0, z1, col); }
+function edQ(scene, g, Q, col, a){ scene.quadOn(g, Q.map(p => scene.W(p[0], p[1], p[2] || 0)), col, a == null ? 1 : a); }
+/* paving laid small (the bend), only what is on screen */
+function edRect(S, g, x0, y0, x1, y1, col, z, a, st){ st = st || 240; const nx = Math.max(1, Math.round((x1 - x0)/st)), ny = Math.max(1, Math.round((y1 - y0)/st));
+  for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const u0 = x0 + (x1 - x0)*i/nx, u1 = x0 + (x1 - x0)*(i + 1)/nx, v0 = y0 + (y1 - y0)*j/ny, v1 = y0 + (y1 - y0)*(j + 1)/ny, Q = [S.W(u0, v0, z), S.W(u1, v0, z), S.W(u1, v1, z), S.W(u0, v1, z)]; if(S.ptsOnScreen(Q)) S.quadOn(g, Q, col, a == null ? 1 : a); } }
+/* a gravel stretch: its bed, an edge a shade down, pebbles seeded off the place */
+function edGravel(S, g, x0, y0, x1, y1, col){ col = col || 0xcbbd9d; edRect(S, g, x0 - 7, y0 - 7, x1 + 7, y1 + 7, _pdk(col, 0.86), 0.3); edRect(S, g, x0, y0, x1, y1, col, 0.4);
+  const rr = mulberry32((Math.round(x0)*31 ^ Math.round(y0)*17) >>> 0), n = Math.min(900, Math.round((x1 - x0)*(y1 - y0)/2600));
+  for(let i = 0; i < n; i++){ const x = x0 + rr()*(x1 - x0), y = y0 + rr()*(y1 - y0), r = 2 + rr()*2.6, c = rr() < 0.5 ? _pdk(col, 0.88) : _pmix(col, 0xffffff, 0.35), p = S.W(x, y, 0.5); if(p.x < -9 || p.y < -9 || p.x > S.vpW() + 9 || p.y > S.vpH() + 9) continue; g.fillStyle(c, 1); g.fillEllipse(p.x, p.y, r*1.5*S.K, r*0.8*S.K, 6); } }
+/* a potted plant: the pot (a tapered tub, its rim, the soil), then what grows in it */
+function edPot(scene, g, x, y, r, h, col){ const P = (a, q, z) => scene.W(x + Math.cos(a)*q, y + Math.sin(a)*q, z), N = 10;
+  for(let i = 0; i < N; i++){ const a0 = -0.785 - 1.571 + i*Math.PI/N + 0, a1 = a0 + Math.PI/N, b0 = a0 + 1.571, b1 = a1 + 1.571, m = (b0 + b1)/2; scene.quadOn(g, [P(b0, r*0.76, 0), P(b1, r*0.76, 0), P(b1, r, h), P(b0, r, h)], _pdk(col, 0.86 + 0.12*Math.sin(m - 0.785))); }
+  const T = q => Array.from({ length: 14 }, (_, i) => P(i/14*Math.PI*2, q, h)); scene.quadOn(g, T(r*1.08), _pmix(col, 0xffffff, 0.14)); scene.quadOn(g, T(r*0.86), 0x4a3626); }
+function edPlant(scene, g, T){ const rr = mulberry32(T.seed), dz = T.pot ? T.ph : 0; if(T.pot) edPot(scene, g, T.x, T.y, T.pot, T.ph, T.pc || 0x2f3236);
+  /* (stood in its pot: drawn that much up the screen) */
+  const cy = scene.cy; scene.cy -= dz*scene.K; try { T.k === 'shrub' ? scene.drawParkShrub(g, { x: T.x, y: T.y, r: T.h, col: T.col, bloom: T.bloom }, rr) : scene.drawShadeTree(g, T.x, T.y, T.h, T.col, rr, T.sp || null); } finally { scene.cy = cy; } }
+function edgeKitQueue(scene, vq){
+  if(scene._inside) return;
+  for(const E of edgeLand()){ const B = E.bb; if(!scene.visWorldPt((B[0] + B[1])/2, (B[2] + B[3])/2, (B[1] - B[0] + B[3] - B[2])/2, 700)) continue; const k = edgeSite(E); if(!k) continue;
+    for(const q of k.items) if(scene.visWorldPt(q.x, q.y, q.r, q.h)) vq.push({ depth: q.d, fn: g => scene.bcDraw(g, "ed|" + E.id + "|" + q.i, q.x, q.y, gb => q.fn(scene, gb)) });
+    for(const f of k.live) f(scene, vq); } }
+SEASON_HOOKS.queue.push(edgeKitQueue);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; for(const E of edgeLand()){ if(scene.botX < E.bb[0] - 2500 || scene.botX > E.bb[1] + 2500 || scene.botY > E.bb[3] + 2500) continue; const k = edgeSite(E); if(!k) continue; for(const p of k.folk) fbPerson(scene, keyQueue, layerFor, p, p.look); } });
+function edgeKitSolid(E, x, y, R){ const k = edgeSite(E); if(!k) return null; for(const s of k.sol) if(x > s[0] - R && x < s[1] + R && y > s[2] - R && y < s[3] + R) return FU_BLK; for(const p of k.folk) if(Math.hypot(x - p.x, y - p.y) < R + 16) return FU_BLK; return null; }
+function edgeGroundPaint(S, g){ for(const E of edgeLand()){ const k = edgeSite(E); if(k && k.paint) k.paint(S, g); } }
+/* THE PLANT NURSERY AND TREE FARM: three poly tunnels open at both ends (he can drive through), trees in pots in rows, tables of flowering
+   shrubs, an open-fronted sales shed facing the lane, young trees in rows in the block across it */
+function edTunnel(scene, g, T, a, b, far){
+  const { x, w, h } = T, N = 12, at = (i, y) => { const q = Math.PI*(1 - i/N); return [x + Math.cos(q)*w, y, Math.pow(Math.sin(q), 0.8)*h]; }, m = Math.round(N*0.42), rr = mulberry32((x*7 + Math.round(a)) >>> 0);
+  const skin = (i0, i1) => { for(let i = i0; i < i1; i++) edQ(scene, g, [at(i, a), at(i + 1, a), at(i + 1, b), at(i, b)], _pmix(0xe9f2ee, 0xb8cfc6, i/N), 0.34); };
+  const hoop = (i0, i1, y) => { g.lineStyle(Math.max(1, 3*scene.K), 0xaeb8b4, 1); for(let i = i0; i < i1; i++){ const p = at(i, y), q = at(i + 1, y), P = scene.W(...p), Q = scene.W(...q); g.lineBetween(P.x, P.y, Q.x, Q.y); } };
+  const bench = u0 => { edBx(scene, g, x + u0, x + u0 + 62, a, b, 30, 35, 0xb7a888); for(let y = a + 8; y < b - 16; y += 24) for(let u = 5; u < 56; u += 19){ const c = scene.W(x + u0 + u + 8, y + 10, 41), k = [0x5f9a48, 0x79ad52, 0x4d8a4a][Math.floor(rr()*3)]; edBx(scene, g, x + u0 + u, x + u0 + u + 14, y, y + 18, 35, 40, 0x3a3d40); g.fillStyle(_pdk(k, 0.75), 1); g.fillCircle(c.x, c.y, 8.5*scene.K); g.fillStyle(k, 1); g.fillCircle(c.x - 1.6*scene.K, c.y - 2*scene.K, 6.6*scene.K); if(rr() < T.fl){ g.fillStyle(T.col[Math.floor(rr()*T.col.length)], 1); g.fillCircle(c.x - 1*scene.K, c.y - 3.4*scene.K, 3*scene.K); } } };
+  if(far){ for(const y of [a + 10, b - 10]) edBx(scene, g, x - w + 18, x - w + 22, y - 2, y + 2, 0, 30, 0x8a8f8c); hoop(0, m, a); skin(0, m); bench(-w + 14); return; }
+  bench(w - 76); hoop(m, N, a); skin(m, N); if(b >= T.y1 - 1) hoop(0, N, b);
+}
+ED_BUILD.nursery = (k, E) => {
+  const rr = mulberry32(0x5a71), Y1 = EDGE.y1, G1 = 0x5f9a48, FL = [0xe25a86, 0xf4c63a, 0xffffff, 0xd8402f, 0x9a6ad0];
+  const TN = [[34960, [FL[0], FL[2]], 0.5], [35400, [FL[1], FL[3]], 0.6], [35840, [FL[4], FL[2]], 0.35]].map(([x, col, fl]) => ({ x, w: 165, h: 150, y0: -2640, y1: -1700, col, fl }));
+  for(const T of TN){ const n = 10, st = (T.y1 - T.y0)/n; for(let i = 0; i < n; i++){ const a = T.y0 + i*st, b = a + st, y = (a + b)/2;
+      k.put(T.x - T.w/2, y, 170, 180, (s, g) => edTunnel(s, g, T, a, b, true), T.x - T.w + y); k.put(T.x + T.w/2, y, 170, 180, (s, g) => edTunnel(s, g, T, a, b, false), T.x + T.w - 40 + y); }
+    k.box(T.x - T.w - 4, T.x - T.w + 74, T.y0, T.y1); k.box(T.x + T.w - 74, T.x + T.w + 4, T.y0, T.y1); }
+  /* trees in pots: rows across, room to drive between */
+  const SP = [null, 'olive', 'citrus', 'birch', 'conifer', 'jacaranda'], CO = [0x5c9446, 0x7f9a6a, 0x4f8f3e, 0x86ad58, 0x3f7a4a, 0x8a70c0];
+  for(let r = 0; r < 5; r++) for(let c = 0; c < 6; c++){ const x = 36260 + c*118, y = -2590 + r*196, i = (r*2 + (c > 2 ? 1 : 0)) % 6; if(rr() < 0.08) continue; const T = { x, y, k: 'tree', h: 0.42 + rr()*0.12, col: CO[i], sp: SP[i], pot: 21, ph: 28, pc: r % 2 ? 0x2f3236 : 0x9a5a3a, seed: 7000 + r*20 + c };
+    k.put(x, y, 90, 190, (s, g) => edPlant(s, g, T)); k.round(x, y, 24); }
+  /* flowering shrubs in pots on the ground, block by block of one colour */
+  for(let r = 0; r < 4; r++) for(let c = 0; c < 7; c++){ const x = 37110 + c*78, y = -2600 + r*236; for(const d of [0, 74]){ const T = { x, y: y + d, k: 'shrub', h: 21, col: [G1, 0x6a9a52, 0x4f8a48][r % 3], bloom: FL[(r*2 + (c > 3 ? 1 : 0)) % 5], pot: 14, ph: 16, pc: 0x9a5a3a, seed: 8100 + r*40 + c*2 + (d ? 1 : 0) }; k.put(x, y + d, 40, 70, (s, g) => edPlant(s, g, T)); }
+    if(!c) k.box(37090, 37110 + 6*78 + 20, y - 18, y + 92); }
+  /* the sales shed: floor, back and west walls with their shelves, then the counter, the posts and the roof */
+  const S = { x0: 35960, x1: 36680, y0: -1440, y1: -1130, H: 150 }, WD = 0x8c6a48, WL = 0xa9845a;
+  const far = (s, g, a, b) => { edBx(s, g, a, b, S.y0, S.y1, 0, 5, 0xb9ad98); edQ(s, g, [[a, S.y0 + 8, 5], [b, S.y0 + 8, 5], [b, S.y0 + 8, S.H], [a, S.y0 + 8, S.H]], WL); for(let x = a; x < b; x += 24) edQ(s, g, [[x, S.y0 + 8.3, 5], [x + 2, S.y0 + 8.3, 5], [x + 2, S.y0 + 8.3, S.H], [x, S.y0 + 8.3, S.H]], WD);
+    const q = mulberry32(a); for(const z of [44, 78, 112]){ edBx(s, g, a + 6, b - 6, S.y0 + 8, S.y0 + 34, z, z + 3, WD); for(let x = a + 12; x < b - 22; x += 22){ const c = [0xb5623c, 0xd9d2c0, 0x4f7a8c, 0x6f8f4a, 0xc9a24a][Math.floor(q()*5)], h = 8 + q()*13; edBx(s, g, x, x + 14, S.y0 + 14, S.y0 + 28, z + 3, z + 3 + h, c); } } };
+  const near = (s, g, a, b, last) => { edBx(s, g, a, b, S.y1 - 40, S.y1 - 12, 5, 46, WL); edBx(s, g, a, b, S.y1 - 44, S.y1 - 8, 46, 50, 0xd8c19a); edBx(s, g, a, a + 8, S.y1 - 8, S.y1, 0, S.H, WD); if(last) edBx(s, g, b - 8, b, S.y1 - 8, S.y1, 0, S.H, WD); };
+  const n = 4, st = (S.x1 - S.x0)/n; for(let i = 0; i < n; i++){ const a = S.x0 + i*st, b = a + st, m = (a + b)/2;
+    k.put(m, S.y0, 200, 220, (s, g) => { far(s, g, a, b); if(!i) edQ(s, g, [[a, S.y0, 5], [a, S.y1, 5], [a, S.y1, S.H], [a, S.y0, S.H]], _pdk(WL, 0.9)); }, a + S.y0);
+    k.put(m, S.y1, 200, 260, (s, g) => { near(s, g, a, b, i === n - 1); if(i === n - 1) edBx(s, g, b - 7, b, S.y0, S.y1, 5, S.H, WL);
+      /* (a low pitched tin roof, its ridge along it, the front slope and the gable end the eye sees) */
+      const ym = (S.y0 + S.y1)/2, e = 26, zr = S.H + 74, a0 = i ? a : a - 20, b0 = i === n - 1 ? b + 20 : b, C = 0x6f8f86; edQ(s, g, [[a0, S.y0 - e, S.H - 4], [b0, S.y0 - e, S.H - 4], [b0, ym, zr], [a0, ym, zr]], _pdk(C, 0.82));
+      if(i === n - 1) edQ(s, g, [[b, S.y0, S.H], [b, S.y1, S.H], [b, ym, zr - 10]], _pdk(WL, 0.84));
+      edQ(s, g, [[a0, ym, zr], [b0, ym, zr], [b0, S.y1 + e, S.H - 4], [a0, S.y1 + e, S.H - 4]], C); for(let x = a0; x < b0; x += 30) edQ(s, g, [[x, ym, zr + 0.4], [x + 3, ym, zr + 0.4], [x + 3, S.y1 + e, S.H - 3.6], [x, S.y1 + e, S.H - 3.6]], _pmix(C, 0xffffff, 0.18));
+      edQ(s, g, [[a0, S.y1 + e, S.H - 12], [b0, S.y1 + e, S.H - 12], [b0, S.y1 + e, S.H - 4], [a0, S.y1 + e, S.H - 4]], _pdk(C, 0.75)); }, a + S.y1 - 10); }
+  k.put((S.x0 + S.x1)/2, S.y1 + 30, 300, 320, (s, g) => { edBx(s, g, S.x0 + 130, S.x1 - 130, S.y1 + 30, S.y1 + 36, 150, 206, 0x2f5a3e); kwbWord(s, g, [S.x0 + 130, S.y1 + 36], [1, 0], [0, 1], 16, S.x1 - S.x0 - 276, 162, 194, "PLANT NURSERY", 0xf6f1de, [0, 900]); }, S.x1 + S.y1 + 40);
+  k.box(S.x0, S.x1, S.y0, S.y0 + 40); k.box(S.x0, S.x0 + 10, S.y0, S.y1); k.box(S.x1 - 10, S.x1, S.y0, S.y1); k.box(S.x0, S.x1, S.y1 - 46, S.y1);
+  /* sacks of soil on a pallet, a barrow, by the shed */
+  k.put(36800, -1220, 80, 90, (s, g) => { edBx(s, g, 36750, 36850, -1265, -1175, 0, 9, 0xb08a5a); for(let z = 0; z < 4; z++) for(let i = 0; i < 2; i++){ const o = z % 2; edBx(s, g, o ? 36754 : 36754 + i*47, o ? 36846 : 36799 + i*47, o ? -1261 + i*43 : -1261, o ? -1220 + i*43 : -1179, 9 + z*12, 20 + z*12, [0x3f7a4c, 0xd9c79a][(z + i) % 2]); } }); k.box(36750, 36850, -1265, -1175);
+  /* the young trees in rows in the block across the lane */
+  const Q = E.b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), IN = kwbInset(Q, 120);
+  for(let y = 960, r = 0; y < 2150; y += 210, r++) for(let x = 34940 + (r % 2)*0, c = 0; x < 37050; x += 190, c++){ if(!indIn(IN, x, y)) continue; const i = r % 6, T = { x, y, k: 'tree', h: 0.6 + rr()*0.14, col: CO[i], sp: SP[i], seed: 9000 + r*30 + c }; k.put(x, y, 120, 240, (s, g) => edPlant(s, g, T)); k.round(x, y, 14); }
+  k.paint = (s, g) => { edGravel(s, g, 34740, -1640, 37760, Y1 + 26); for(const T of TN) edGravel(s, g, T.x - T.w + 60, T.y0 - 60, T.x + T.w - 60, -1640, 0xbfae8c);
+    edGravel(s, g, 36190, -2690, 36920, -1640, 0xbfae8c); edGravel(s, g, 37050, -2690, 37640, -1640, 0xbfae8c);
+    for(let y = 960; y < 2150; y += 210) for(let x = 34900; x < 37050; x += 95) if(indIn(IN, x, y) && indIn(IN, x + 95, y)) edRect(s, g, x, y - 26, x + 95, y + 26, 0x8a6a48, 0.4); };
+  const lk = (seed, o) => streetLook(seed, Object.assign({ adult: true, aid: 'none' }, o));
+  k.folk = [{ x: 36960, y: -1260, th: 1.3, look: lk(0x7101, { type: 'woman', sex: 'f' }) }, { x: 36300, y: -1050, th: -1.5, look: lk(0x7117, { type: 'man', sex: 'm' }) }, { x: 37020, y: -1700, th: -1.2, look: lk(0x7123, { type: 'woman', sex: 'f' }) }, { x: 36110, y: -2100, th: 0.1, look: lk(0x7131, { type: 'man', sex: 'm' }) }];
+};
+/* (end: the edge sites' own things) */
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){
