@@ -68212,8 +68212,8 @@ SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_LID.d.st !== 'in' || !f
    stays aboard and the delivery carries on after (the crew pass's path: rescue.saved, without spending a pass or showing its card). No LOST
    card, nothing counted (tpRecordLost, the shop's goodwill), and the tip's one toast says "The lid held." with whatever else it says (a tow).
    What he carries in the lid in a story is kept too (missionTipOver asks lidLockKeeps): Nell's cod and ice, the heart's cooler, the plush,
-   the lens, the record, the samples, a story's parcel. What rides outside it still goes, as the story means: the cake's top tier (on top,
-   and the point is that it breaks), the surf boards strapped on top, and anything towed behind (the hose cart, Waffles). Robbery still loses
+   the lens, the record, the samples, a story's parcel. The cake's top tier rides in the lid and is kept too (Sir, 2026-12-28). What rides outside it
+   still goes, as the story means: the surf boards strapped on top, and anything towed behind (the hose cart, Waffles). Robbery still loses
    the order: the porch pirates shove him over to take it (tipCause 'pirate', _pprTook) -- a latch does not stop hands. Off the plateau's edge
    (a cliff) the lid holds too; he is towed in for repairs as before. Seed: tpProfile.missionsCompleted.add('minding-the-shop');
    tpProfile.missionsCompleted.add('fv-lidlock'); tpSaveProfile() */
@@ -68221,7 +68221,7 @@ var LIDLOCK_OUTSIDE = new Set(['boards']);   // (the surf school's and the pro-a
 function lidLockHas(){ return fuDone('fv-lidlock'); }
 function lidLockSaves(scene){ return lidLockHas() && !(typeof fleetCur === "function" && fleetCur()) && !scene._pprTook && scene.tipCause !== 'pirate'
   && (scene.mode === "delivery" || lidLockHeldNow()); }   // (with nothing in the lid a tip is as before: towed to a charger)
-function lidLockKeeps(it){ return !!it && !it.towed && !LIDLOCK_OUTSIDE.has(it.id) && it.drop !== cakeRunDrop; }   // (the cake's top tier rides on top, and it is meant to break; a story's party box rides in the lid)
+function lidLockKeeps(it){ return !!it && !it.towed && !LIDLOCK_OUTSIDE.has(it.id); }   // (the cake's top tier rides in the lid, as a story's party box does: Sir, 2026-12-28, "the cakes top tier should not be outside carry")
 function lidLockHeldNow(){ for(const id in MISSIONS){ let it = null; try { it = MISSIONS[id].item(); } catch(e){} if(it && it.tip === 'spill' && lidLockKeeps(it)) return true; } return false; }
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
