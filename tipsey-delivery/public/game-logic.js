@@ -215979,6 +215979,7 @@ const SP_GUARD_SEED = { night: 0x5e36, day: 0x5e47 };   // (Ray: 0x5e31 rolled a
 function spShiftNow(){
   const h = walkinClockHour(), want = (h >= 19 || h < 6) ? 'night' : 'day', S = spShiftNow;
   const sc = typeof scn === "function" ? scn() : null, pk = POCKETS.find(p => p.name === SP_PLAN.room);
+  if(typeof NW !== 'undefined' && NW.dayOn){ if(want === 'day') NW.dayOn = false; S.v = 'day'; return 'day'; }   // (the night won: Wendell's on -- nwDayOn)
   if(S.v == null) S.v = want;
   if(S.v !== want && sc && pk && sc._inside !== pk && !(typeof nwBusy === "function" && nwBusy())){
     if(!(sc.visWorldPt && sc.visWorldPt(9180, -6240, 500, 300))) S.v = want;
@@ -215991,7 +215992,7 @@ walkinStaff(SP_PLAN.room, [
     away: () => spShiftNow() !== 'night' || (typeof NW !== 'undefined' && (!!NW.guard || NW.rayOff)), awayAt: now => (typeof nwGuardRoomAt === 'function' ? nwGuardRoomAt(now) : null) },
   { id: 'day', name: 'Wendell', role: 'security post day guard', seed: SP_GUARD_SEED.day, U: SECURITY_UNIFORM, fixed: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
-    away: () => spShiftNow() !== 'day' }
+    away: () => spShiftNow() !== 'day' || (typeof NW !== 'undefined' && !!NW.guard && NW.guard.look === 'day') }   // (on his way in to the desk: NW.guard draws him)
 ]);
 walkinLife(SP_PLAN.room, { keep: [[50, 150, 170, 300], [SP_CELL.door - SP_CELL.half, SP_CELL.door + SP_CELL.half, 0, 110]], looks: [] });   // (the door's lane, and the cell block's doorway's)
 /* WHAT HE STANDS ON (sierraSurface asks this first): the drive, the forecourt and the dock are paving ('sidewalk'), the
@@ -217672,6 +217673,10 @@ function secShiftGame(cfg, onDone){
     show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
+  function sixLost(){   // (6 AM with any of the gang still out: the night again from ten -- cfg.allSix)
+    G.st = 'caught'; G.up = false; secHum(false);
+    show('<h1>GAME OVER</h1>', [['TRY AGAIN', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
   function caught(){
     G.st = 'caught';
     show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
@@ -217680,7 +217685,9 @@ function secShiftGame(cfg, onDone){
   /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
      day guard comes up to the door and in, and on the step the two masks the gang left behind -- then the card */
   function won(){
-    if(cfg.dawn === false){ G.st = 'won'; secHum(false); sfxSecSix(); close(true); return; }   // (no six o'clock scene: straight back to the room)
+    /* (ALL SIX OR NOTHING -- Sir, 2026-12-28, "its all 6 or nothing ... when we win it should be 6am automatically": the sixth in the cell and the
+       clock goes straight to 6:00 AM, the shift's over a beat on the screens, then back to the room) */
+    if(cfg.dawn === false){ G.st = 'six'; G.sixT = 0; G.hour = HOURS - 1; G.hourT = 0; G.text = null; G.up = true; secHum(false); sfxSecSix(); return; }   // (no six o'clock scene: straight back to the room)
     G.st = 'dawn'; G.dawn = 0; G.cam = cfg.dawnCam != null ? cfg.dawnCam : 0; G.camT = 9; G.text = null; secHum(false); sfxSecSix();
   }
   /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
@@ -217716,6 +217723,7 @@ function secShiftGame(cfg, onDone){
   function tick(dt){
     G.shake = Math.max(0, G.shake - dt*1.5);
     if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.jolt.end) G.jolt.end(); else if(G.dark > 0) caught(); else if(scareOnly(G.jolt.c)) spooked(G.jolt.c); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
+    if(G.st === 'six'){ G.sixT += dt; if(G.sixT > 2.2){ G.st = 'won'; close(true); } return; }
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
@@ -217725,7 +217733,7 @@ function secShiftGame(cfg, onDone){
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     { const gang = G.cast.filter(c => c.kind === 'prank'); if(gang.length && gang.every(c => c.jailed) && G.t - Math.max(...gang.map(c => c.jailed)) > 5){ G.allHeld = true; won(); return; } }   // (the whole gang in the cell: the night's done early)
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
-      if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
+      if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ if(cfg.allSix){ sixLost(); return; } won(); return; }   // (cfg.allSix: six o'clock with any still out is the night lost)
       if(G.dark <= 0) G.snap = { hour: G.hour, power: G.power };
       secTone('sine', 880, 880, 0.25, 0.05); }
     /* A TEXT (cfg.texts): the phone buzzes on the desk and its message slides down over the screen a while -- once a night, kept through a retry */
@@ -218362,6 +218370,7 @@ const NW_SHIFT = {
   beastScare: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
+  allSix: true,   // (Sir, 2026-12-28: "its all 6 or nothing": the night is won only with the whole gang in the cell; six o'clock without them is lost)
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 4,   // (six o'clock on the east wall's camera, the post's side: drawCamsOff)
   porchMax: 3,
@@ -218433,7 +218442,7 @@ const NW_PLAN = {
   console: [196, 86],                                            // the bay behind the console, between it and the screens, beside Ray's chair (SP_ROOM.guard: a staff post, solid), in the room's frame (Sir, 2026-12-16: "on the other side of the desk"; it sat on the desk's south side)
   cents: 4000
 };
-const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
+const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null, dayOn: false };
 function nwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('night-watch')); }
 function nwBusy(){ return NW.stage !== 'idle'; }
 function nwUnlocked(){ return true; }   // (Ray's story starts on its own: Sir, 2026-12-23, it is not Luna's)
@@ -218765,6 +218774,17 @@ function nwDecline(){
   R.stage = 'idle'; R.snooze = NW_PLAN.start;
 }
 /* the guard back in through his door to his console (the kit has him again once he is there) */
+/* THE DAY GUARD ON (Sir, 2026-12-28: "we need the new gaurad to com on duty not ray so we can leave"): the night won is six o'clock, so Wendell
+   (walkinStaff 'day') comes up the forecourt, in at the door and to the console; once there the kit has him at it (NW.dayOn holds the post's
+   shift on 'day' -- spShiftNow -- till the real clock's own day comes round) */
+function nwDayOn(scene){
+  const now = scene.time.now, desk = nwRoomW(SP_ROOM.guard[0], SP_ROOM.guard[1]);
+  NW.dayOn = true;
+  NW.guard = { pts: [{ x: 9300, y: -5960 }, NW_PLAN.door, NW_PLAN.inner, { x: 9150, y: -6200 }, desk], t0: now + 1200, faceTh: SP_ROOM.guard[2], th0: Math.PI, home: true, look: 'day' };
+  NW.guardM = null;
+}
+const nwDayLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B);
+  return { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; })()); })();
 function nwGuardBack(scene){
   const now = scene.time.now, p = nwGuardAt(now);
   if(!p){ NW.guard = null; return; }
@@ -218801,6 +218821,7 @@ function nwSitShift(scene){
     scene.throttle = 0;
     try { game.loop.wake(); game.loop.resetDelta(); } catch(e){}
     if(!won){ R.stage = 'post'; R.snooze = nwConsoleBay(); return; }
+    nwDayOn(scene);   // (Wendell in through the door to the desk: the day shift on, Tipsey free to go)
     /* six o'clock: Ray on the phone */
     R.stage = 'done'; cineBars(true);
     R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
@@ -219216,7 +219237,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
      drawn through the walls (Sir, 2026-12-17: "we dont need the gurd to be xray while iside the buidling that looks weired") */
   { const g = nwGuardAt(now);
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
-      if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
+      if(!inside || inRoom) person(g, NW.guard && NW.guard.look === 'day' ? nwDayLook() : nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
   nwRayCarQueue(scene, now, queuePerson, layerFor);   // (Ray's car in the yard, and away in it)
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
