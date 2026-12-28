@@ -210038,9 +210038,19 @@ function cplDrawCables(scene, g, x, y, z, bx, by, bz, phi){
 }
 /* ==================== THE CONVOY ==================== */
 /* each truck's state: 'wait' (not yet come), 'in' (pulling up, t0), 'parked', 'out' (pulling away, t0), 'gone' */
-function cplConvoyReset(firstParked){
-  CPL.trucks = CPL_RUN.load.map((ch, k) => ({ k, ch, st: k === 0 && firstParked ? 'parked' : 'wait', t0: 0, letter: true }));
+function cplConvoyReset(){
+  CPL.trucks = CPL_RUN.load.map((ch, k) => ({ k, ch, st: 'wait', t0: 0, letter: true }));
   CPL.cur = 0;
+}
+/* THE FIRST TRUCK PULLS UP AS HE STOPS ON THE BAY (Sir, 2026-12-28: "the truck just appears with the letters it should pull up from off
+   camera"): never found parked. It starts on its way in as near as it can be and still be out of the picture, at any view */
+function cplConvoyStart(scene, now){
+  cplConvoyReset();
+  const T = CPL.trucks[0], step = 100; T.st = 'in'; T.t0 = now; T.s = 0; T.v = CPL_RUN.kerb.v;
+  for(let d = step; d < CPL_RUN.kerb.inFrom - 800; d += step){
+    T.s = d; const p = cplTruckPos(T, now);
+    if(scene.visWorldPt(p.x, p.y, RIGS.semiflat.len, 700)){ T.s = d - step; break; }
+  }
 }
 /* THE TRUCKS DRIVE THE STREET AS TRAFFIC DOES: in the westbound lane (TRAF_LANE off the street's middle), pulling over to
    the kerb over its last 700 and out of it over its first 700. Each moves as the street's cars do (T.s along its way at T.v, their ramps), which
@@ -210218,7 +210228,7 @@ function cplAccept(){
   const now = scene.time.now, ow = scene.ow, L = fleetBayOf('dronelift');
   if(CPL.boss) CPL.boss.leave = now;
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1;
-  if(!CPL.trucks) cplConvoyReset(true);
+  if(!CPL.trucks) cplConvoyStart(scene, now);
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
   if(!L) return;
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
@@ -210293,13 +210303,12 @@ function cplCardDone(){
 function cplTick(scene, ow){
   const R = CPL, now = scene.time.now;
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
-  /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people, the crew and the
-     first truck (the convoy reset with them) */
+  /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
   if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask';
   const duskOn = !cplDone() && (cplBusy() || missionInWindow('dusk'));
   if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
-    if(duskOn) cplConvoyReset(true); else R.trucks = null;
+    R.trucks = null;                                       // (the kerb is empty till he stops: cplConvoyStart)
   }
   cplConvoyTick(now);
   if(R.crew && R.crew.every(W => !W || (W.leave != null && !walkPathAt(W, now)))) R.crew = null;
@@ -210313,7 +210322,7 @@ function cplTick(scene, ow){
       if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill')) return;
       if(!armed(CPL_RUN.gate)) return;
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
-      if(!R.crewOn){ R.crewOn = true; if(!R.trucks) cplConvoyReset(true); }
+      R.crewOn = true; if(!R.trucks) cplConvoyStart(scene, now);
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
       const p = cplBossAt(now) || CPL_RUN.boss;
       R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
@@ -210462,7 +210471,7 @@ MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vanc
   CPL.test = true; NIGHT_CLOCK.time = 19;
   const at = { x: CPL_RUN.gate.x - 260, y: CPL_RUN.gate.y, yaw: 0 };
   const open = () => HOOD_LOCK.owned.add(SEASON_HOOD_OF['letters-on-hill']);
-  window.TIPSEY_BOOT_LINK = (s) => { open(); if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); };
+  window.TIPSEY_BOOT_LINK = (s) => { open(); CPL.crewOn = true; if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); };   // (Hollis and Wren at the kerb from the first frame)
   const t0 = Date.now(); let n = 0;
   const tick = () => {
     if(Date.now() - t0 > 120000) return;
