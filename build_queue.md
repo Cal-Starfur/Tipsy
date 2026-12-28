@@ -1020,3 +1020,6 @@ graph LR
 
 ## Dropped -- Later seasons
 - [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)
+
+## People
+- [ ] `people-arms` People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: "they are miming in the air but not really doing anything"). Audit every pose and post, fix, add a rule to the people kit and a check
