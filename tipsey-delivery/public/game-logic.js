@@ -234411,11 +234411,11 @@ class WorldScene extends Phaser.Scene {
        one already queued this frame -- independent traffic routes can
        overlap with zero mutual awareness) is unchanged from before. */
     const trafficPts = [];
-    /* (NO CARS ON A NIGHT WATCH CAMERA -- Sir, 2026-12-26: "Let's not have cars at all for this part of the game": none driving, parked or at the
-       kerb in a feed's picture (_photoOn), and the feed is the lighter for it) */
+    /* (NO TRAFFIC ON A NIGHT WATCH CAMERA -- Sir, 2026-12-26, "Let's not have cars at all for this part of the game", then 2026-12-28, "Keep the
+       driveway cars just no traffic in and out": the parked ones stay, nothing drives in a feed's picture (_photoOn)) */
     const _noCars = !!this._photoOn;
     for(const pr of r.props){
-      if(_noCars || (pr.kind !== "car" && pr.kind !== "truck")) continue;
+      if(pr.kind !== "car" && pr.kind !== "truck") continue;
       const wp = worldOf(pr.s, pr.roadOffset);
       trafficPts.push({ kind: pr.kind, wp, f: pr.f, wheelPhase: null, colorSeed: null, parked: true });
     }
@@ -241304,7 +241304,7 @@ class WorldScene extends Phaser.Scene {
     return (C.svCars = out);
   }
   queueSvDriveCars(vq){
-    if(!WORLDGEN_COAST || this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
+    if(!WORLDGEN_COAST) return;
     for(const c of this.svDriveCars()){
       if(!this.visWorldPt(c.x, c.y, 140, 200 + c.z)) continue;
       vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, "svcar|" + c.x + "," + c.y, c.x, c.y, gg => {
@@ -241347,7 +241347,6 @@ class WorldScene extends Phaser.Scene {
     return (grid._flatsCars = out);
   }
   queueFlatsDriveCars(vq){
-    if(this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
     if(!this.route || !this.route.grid || typeof hoodDrivewaysOf !== "function") return;
     for(const c of this.flatsDriveCars(this.route.grid)){
       if(!this.visWorldPt(c.x, c.y, 140, 200)) continue;
@@ -242838,7 +242837,6 @@ class WorldScene extends Phaser.Scene {
     }
   }
   queueKerbCars(vq, blk){
-    if(this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
     const g0 = this.route && this.route.grid;
     if(!g0 || blk.i === undefined) return;
     const list = kerbCarsOf(g0, this.ow && this.ow.world).byCell.get(blk.i + "," + blk.j);
