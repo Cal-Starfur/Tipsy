@@ -53277,6 +53277,9 @@ walkinStaff(ORV_IN.name, [
     posts: [[830, 480, -Math.PI/2, 5000, true], [1320, 1120, -Math.PI/2, 6000, true]] },
 ]);
 walkinLife(ORV_IN.name, { keep: [[1016, 1124, 0, 1345]], looks: [] });
+houseSplit({ IN: ORV_IN, sideAt: 220, sideG: 429, WING: ORV_WING, south: true, bays: 2, side: [60, 290], back: [1083, 405, -490], leaf: ['#303c36', '#1f2a24', '#18211c'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Byrnes\' garage: the sedan nose in, a cast-iron platen press with its ink disc, flywheel and treadle', tags: ['garage', 'letterpress', 'print shop', 'sedan'],
+  desc: 'The Byrnes\' garage on Maritime\'s 5,3: the sedan nose in, a cast-iron platen press with its ink disc, flywheel and treadle, a type cabinet of drawers under a sloped case of type, a composing bench with an ink slab, a brayer and a chase of type, reams of paper on a pallet, prints pinned up along the block wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-5-3-0-0 -- */
 /* ==================== THE WEISSES' GAMBREL, WALK-IN (wih-ferris-taylor-5-3-0-0, by the house recipe; the room: the LIB entry 'Weiss House Interior') ====================
    Gambrel Dutch Colonial on Ferris Taylor's block 5,3, the NORTH row (site 5,3/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -53340,6 +53343,9 @@ walkinStaff(CGB_IN.name, [
     posts: [[996, 210, Math.PI, 9000, true], [990, 650, Math.PI, 6000, true], [1262, 676, -Math.PI/2, 6000, true]] },
 ]);
 walkinLife(CGB_IN.name, { keep: [[195, 288, 0, 1423]], looks: [] });
+houseSplit({ IN: CGB_IN, WING: CGB_WING, side: [420, 10], back: [250, 300, -500], leaf: ['#a64242', '#8a2f2f', '#6c2525'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Weisses\' garage: a steel three-vessel brew stand, glass carboys of beer under airlocks, a kegerator with three taps', tags: ['garage', 'brewery', 'kegs'],
+  desc: 'The Weisses\' garage on Maritime\'s 5,3: a steel three-vessel brew stand on its burners (the hot-liquor tank, the mash tun, the boil kettle steaming, their valves and hoses), four glass carboys of beer under airlocks, a steel conical fermenter on its legs, a kegerator with three taps, sacks of malt, crates of capped bottles, the batch chalkboard by the roll-up, their hatchback nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-5-3-0-1 -- */
 /* ==================== THE SAITOS' ROSEWOOD QUEEN ANNE, WALK-IN (wih-ferris-taylor-5-3-0-1, by the house recipe; the room: the LIB entry 'Saito House Interior') ====================
    Rosewood Queen Anne on Ferris Taylor's block 5,3, the NORTH row (site 5,3/0, house #1: the row's east end, its Street Garage just west of it, then
@@ -53401,6 +53407,9 @@ walkinStaff(MRQ_IN.name, [
     posts: [[112, 650, Math.PI, 9000, true], [300, 680, Math.PI/2, 6000, true], [110, 160, -Math.PI/2, 6000, true]] },
 ]);
 walkinLife(MRQ_IN.name, { keep: [[1288, 1406, 0, 1423]], looks: [] });
+houseSplit({ IN: MRQ_IN, WING: MRQ_WING, side: [30, 165], back: [1018, 150, -500], leaf: ['#428883', '#2f6f6a', '#255753'], trim: ['#d8d4cc', '#bebbb4'],
+  head: 'Inside the Saitos\' garage: their hatch nose in, a spray booth with its extractor, his customising bench of shoes on lasts', tags: ['garage', 'sneakers', 'spray booth', 'hatchback'],
+  desc: 'The Saitos\' garage on Maritime\'s 5,3: their hatch nose in, a spray booth with its extractor, his customising bench of shoes on lasts, paints and an airbrush under a wall of shoe boxes, a rolling shoe rack, a photo light box between two lamps, a stack of shipping boxes; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-3-2-0 -- */
 /* ==================== THE RASMUSSENS' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-0, by the house recipe; the room: the LIB entry 'Rasmussen House Interior') ====================
    Wickham Gothic Cottage on Ferris Taylor's block 6,3 (site 6,3/2: the east house of its pair, its Street Garage just west of it, then the Hollyhock
@@ -109690,11 +109699,11 @@ function houseCanopy(fn){
      back to front, only the faces the eye sees (box() does it). */
   name:'Byrne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1345,
-  head:'Inside the Byrnes\' Greek Revival: a pecan pie and sweet tea in a brick-floored kitchen, a cello on its stand, a doll\'s house of the house, a letterpress print shop in the garage',
-  tags:['interior','pocket','house','greek revival','southern','letterpress','printing','cello','garage'],
-  desc:'The Byrnes\' Magnolia Greek Revival on Ferris Taylor\'s 5,3: heart-pine floorboards and a long red runner from the front door, pale cream walls over white beadboard wainscot under a chair rail; a brick-floored kitchen with a white run under a soapstone top, a black range under a white plaster hood with a cast-iron skillet of cornbread on it, a farmhouse sink, a tall white fridge, and a butcher\'s island with a pecan pie, a glass jar of sweet tea and a bowl of peaches; a breakfast room with a drop-leaf table and four ladder-back chairs on a braided rug, a punched-tin pie safe with a cake under its dome, a magnolia print; Robin\'s daybed under a patchwork coverlet and a doll\'s house of the house itself, portico, columns and pediment; a white iron bedstead with brass knobs under a wedding-ring quilt, a vanity with a triple mirror and its stool, a quilt rack; Dana\'s music room with a cello on its stand, a music stand of open music, a cabinet of music with a metronome, a rose slipper chair and a lamp table; the parlour\'s green velvet sofa facing a TV on a low console, a coffee table with two glasses of sweet tea and a magnolia in a vase, a potted palm -- and across the yard (an A-frame swing bench, a sundial, a raised bed of tomatoes in wire cages, gardenias in pots) the double garage, Jamie\'s print shop: the sedan nose in, a cast-iron platen press with its ink disc, flywheel and treadle, a type cabinet of drawers under a sloped case of type, a composing bench with an ink slab, a brayer and a chase of type, reams of paper on a pallet, prints pinned up along the block wall.',
+  head:'Inside the Byrnes\' Greek Revival: a pecan pie and sweet tea in a brick-floored kitchen, a cello on its stand, a doll\'s house of the house',
+  tags:['interior','pocket','house','greek revival','southern','letterpress','printing','cello'],
+  desc:'The Byrnes\' Magnolia Greek Revival on Ferris Taylor\'s 5,3: heart-pine floorboards and a long red runner from the front door, pale cream walls over white beadboard wainscot under a chair rail; a brick-floored kitchen with a white run under a soapstone top, a black range under a white plaster hood with a cast-iron skillet of cornbread on it, a farmhouse sink, a tall white fridge, and a butcher\'s island with a pecan pie, a glass jar of sweet tea and a bowl of peaches; a breakfast room with a drop-leaf table and four ladder-back chairs on a braided rug, a punched-tin pie safe with a cake under its dome, a magnolia print; Robin\'s daybed under a patchwork coverlet and a doll\'s house of the house itself, portico, columns and pediment; a white iron bedstead with brass knobs under a wedding-ring quilt, a vanity with a triple mirror and its stool, a quilt rack; Dana\'s music room with a cello on its stand, a music stand of open music, a cabinet of music with a metronome, a rose slipper chair and a lamp table; the parlour\'s green velvet sofa facing a TV on a low console, a coffee table with two glasses of sweet tea and a magnolia in a vase, a potted palm.',
   draw(p){
-    const pl = (typeof ORV_PLAN !== 'undefined' && ORV_PLAN) || null;
+    const pl = houseSplitPlan((typeof ORV_PLAN !== 'undefined' && ORV_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1345, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = ORV_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 1070, half: 46 };
@@ -110147,9 +110156,11 @@ function houseCanopy(fn){
       fwShelf(false, 898, 1000, 172, 14, ['#9a7a56', '#8a6a46', '#6e5236'], [iron, iron, ironD]);
       for(let a = 910, k = 0; a < 996; a += 12, k++) fwJar(a, 7.5, 172, 12, 5, ['#c83a2e', '#e8a03a', '#8a3a5a', '#d8b840'][k % 4], '#c8ccd0', 5.2);
     }, { keyStart: true, pad: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Byrne House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c6c0b0', gW: WR.paintW, gLow: [clap, clap, clapD], gCap: [trim, trim, trimD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, cream, null, 0, 0);
+      Fw(-30, D + 30, 0, 96, bead, null, 0, 0.3); for(let a = -30; a < D; a += 6) Fw(a, a + 0.6, 8, 90, beadD, null, 0, 0.35);
+      Fw(-30, D + 30, 0, 8, beadD, null, 0, 0.4); Fw(-30, D + 30, 94, 102, '#fbf9f4', beadD, 0.8, 0.4); Fw(-30, D + 30, H - 16, H, '#fbf9f4', beadD, 0.8, 0.4); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-5-3-0-0 -- */
@@ -110170,12 +110181,12 @@ function houseCanopy(fn){
      front, only the faces the eye sees. */
   name:'Weiss House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1423,
-  head:'Inside the Weisses\' gambrel: a Delft-tiled fireplace and a painted kast, an electric guitar and its amp, a foosball table, a harvest table; a home brewery in the garage, a hop trellis and a skate quarter pipe in the yard',
-  tags:['interior','pocket','house','dutch colonial','gambrel','brewery','foosball','guitar','skateboard','garage'],
-  desc:'The Weisses\' Gambrel Dutch Colonial on Ferris Taylor\'s 5,3: wide pine boards, cream plaster over a slate-blue beadboard wainscot and a white chair rail, two six-over-six windows and the fanlit front door at their real places; the front room -- a fireplace on the west wall in a surround of blue-and-white DELFT TILES with a fire in it, a white mantel (a ginger jar, brass candlesticks) under a painting of a windmill, a painted walnut Dutch KAST with raised panels and a heavy cornice, two oxblood leather club chairs either side of a tilt-top tea table with a Delft teapot, on a braided rag rug; Ari\'s corner -- a red electric guitar on its stand, a combo amp, a pedalboard of coloured pedals and the cables between; a grey sofa with a blue throw facing the TV on its low console (a games console by it), a coffee table with a controller and a bowl of chips; a rack of Delft plates and a gig poster on the wall; the kitchen -- a Delft-blue enamel range under a white plaster hood, a white run with a butcher-block top and a sink under subway tile with blue accent tiles and a shelf of plates, a steel fridge hung with a drawing, a blue island with a board of limes; a long pine harvest table on a black base with painted chairs (red, blue, mustard, green), a growler and glasses on it; Drew\'s FOOSBALL table (its rods, players and handles); a half wall; Riley and Remy\'s white bed under a blue-and-white quilt, a nightstand, a red PAINTED BLANKET CHEST with tulips, a white dresser under its mirror; Drew\'s desk with a monitor and keyboard against the half wall, his bed under an orange blanket, a skateboard and helmet on the floor; Ari\'s mattress on a frame of pallets under a black blanket; across the yard (dirt and dead grass, a HOP TRELLIS of poles, a top wire and strings with the bines and their cones, a skate QUARTER PIPE with a board on its deck, a spent-grain compost bin, a rain barrel, the bins) the garage, Remy\'s HOME BREWERY: a steel three-vessel brew stand on its burners (the hot-liquor tank, the mash tun, the boil kettle steaming, their valves and hoses), four glass carboys of beer under airlocks, a steel conical fermenter on its legs, a kegerator with three taps, sacks of malt, crates of capped bottles, the batch chalkboard by the roll-up, their hatchback nose in.',
+  head:'Inside the Weisses\' gambrel: a Delft-tiled fireplace and a painted kast, an electric guitar and its amp, a foosball table, a harvest table',
+  tags:['interior','pocket','house','dutch colonial','gambrel','brewery','foosball','guitar','skateboard'],
+  desc:'The Weisses\' Gambrel Dutch Colonial on Ferris Taylor\'s 5,3: wide pine boards, cream plaster over a slate-blue beadboard wainscot and a white chair rail, two six-over-six windows and the fanlit front door at their real places; the front room -- a fireplace on the west wall in a surround of blue-and-white DELFT TILES with a fire in it, a white mantel (a ginger jar, brass candlesticks) under a painting of a windmill, a painted walnut Dutch KAST with raised panels and a heavy cornice, two oxblood leather club chairs either side of a tilt-top tea table with a Delft teapot, on a braided rag rug; Ari\'s corner -- a red electric guitar on its stand, a combo amp, a pedalboard of coloured pedals and the cables between; a grey sofa with a blue throw facing the TV on its low console (a games console by it), a coffee table with a controller and a bowl of chips; a rack of Delft plates and a gig poster on the wall; the kitchen -- a Delft-blue enamel range under a white plaster hood, a white run with a butcher-block top and a sink under subway tile with blue accent tiles and a shelf of plates, a steel fridge hung with a drawing, a blue island with a board of limes; a long pine harvest table on a black base with painted chairs (red, blue, mustard, green), a growler and glasses on it; Drew\'s FOOSBALL table (its rods, players and handles); a half wall; Riley and Remy\'s white bed under a blue-and-white quilt, a nightstand, a red PAINTED BLANKET CHEST with tulips, a white dresser under its mirror; Drew\'s desk with a monitor and keyboard against the half wall, his bed under an orange blanket, a skateboard and helmet on the floor; Ari\'s mattress on a frame of pallets under a black blanket.',
   draw(p){
     const hallOn = houseWingLinked('Weiss House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof CGB_PLAN !== 'undefined' && CGB_PLAN) || null;
+    const pl = houseSplitPlan((typeof CGB_PLAN !== 'undefined' && CGB_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : CGB_IN.W, D = pl && pl.D > 1 ? pl.D : CGB_IN.D, H = pl ? pl.H : 250, LH = CGB_IN.LH, DZ = CGB_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -110201,7 +110212,7 @@ function houseCanopy(fn){
        doorways, the threshold; the rugs ---- */
     /* (seen from the street -- through the front door, walkinThrough -- only the house's own floor: the yard, the hall and the garage's would show in
        the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === CGB_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, pine);
     for(let a = 30; a < HE1; a += 30) T(a, a + 0.9, 0, D, 0.35, pineD);
@@ -110661,16 +110672,10 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(974, 1276, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(980, 1270, 0, GZ, '#e8e4dc', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(980, 1270, z - 1, z + 1, '#cfcac0', null, 0, 0.4);
-      for(let a = 994; a < 1256; a += 66) F(a, a + 52, GZ - 28, GZ - 10, '#a8c4cc', '#cfcac0', 1, 0.45);
-      F(980, 1270, 0, 5, '#3a3a3e', null, 0, 0.5); F(1115, 1135, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(970, 1280, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(968, 974, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1276, 1282, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (the batch chalkboard west of the door, its pine frame, three batches chalked on it) */
       F(906, 966, 104, 176, pine, pineD, 1, 0.6); F(910, 962, 108, 172, '#2e3a34', null, 0, 0.7);
       for(const [z, w] of [[160, 40], [150, 30], [136, 44], [126, 26], [112, 38]]) F(914, 914 + w, z, z + 1.6, '#e8e6e0', null, 0, 0.8);
       /* (a hop garland hung over the roll-up) */
-      for(let a = 990; a < 1262; a += 12) faceCircle(a, 0.8, GZ + 22 + 4*Math.sin(a/24), 4, (a/12) % 2 ? '#a8bc6a' : '#c8dc8a', null, 0);
     };
     const nWall = (lo, hi, paint, gaps, endE) => { const n = Math.ceil((hi - lo)/150);
       for(let k = 0; k < n; k++){ const s0 = lo + (hi - lo)*k/n, s1 = lo + (hi - lo)*(k + 1)/n, last = k === n - 1;
@@ -110737,9 +110742,7 @@ function houseCanopy(fn){
       for(let b = KB0 + 6, k = 0; b < KB1 - 6; b += 24, k++){ fwDisc(true, 4.2, b, 166, 10, '#c4ccd4', null, 0, 0.2); fwDisc(true, 5.2, b, 166, 10, dTile, '#c4ccd4', 1, 0.2); fwDisc(true, 5.3, b, 166, 6.4, null, dBlue, 1, 0.2); if(k % 2) fwDisc(true, 5.4, b, 166, 2.4, dBlue, null, 0, 0.2); }
       box(9.6, 12, KB0 - 10, KB1 + 6, 155, 157.5, pineL, pine, pineD);
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Weiss House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [wainL, wain, wainD], gCap: [trim, trimS, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-5-3-0-1 -- */
@@ -110755,12 +110758,12 @@ function houseCanopy(fn){
      his sneaker studio. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Saito House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1423,
-  head:'Inside the Saitos\' Queen Anne: charcoal and oxblood, a black marble fireplace, ferns under glass, a violin, a cabinet of curiosities and a tarot table; a sneaker customising studio in the garage, a dark rose garden out back',
-  tags:['interior','pocket','house','queen anne','goth','fernery','wardian case','violin','tarot','curiosities','sneakers','airbrush','garage'],
-  desc:'Sage and Jordan Saito\'s Rosewood Queen Anne in Ferris Taylor, their grandmother\'s house: dark oak boards, a black-and-white checkered kitchen floor, charcoal walls stencilled in silver over a black wainscot; a black round-shouldered fridge, a black kitchen run under white veined marble with an oxblood enamel range and its brass rail, a fireclay sink, copper pans hung over the range and a shelf of apothecary jars; a black marble fireplace with a glowing grate, a gilt mirror over it, candles and a bell jar on the mantel, a hall tree by the door with a lace parasol; a round claw-foot table under a black candelabra and four bentwood chairs; two oxblood wingbacks and a black tufted chesterfield round the fire on a Persian rug, the black cat on the hearth; Sage\'s violin on its stand, a music stand and its sheet music, a velvet stool, a Wardian case of ferns on its iron stand, three fern stands; Jordan\'s glass sneaker cabinet lit shelf by shelf, a low TV console and two beanbags; a cabinet of curiosities (bell jars of moths and butterflies, a nautilus, a raven, a crystal ball), a dress form in a black gown, a treadle sewing machine; a round tarot table with its spread of cards and a candle between two spoon-back chairs, a horned gramophone, a low bookcase; Sage\'s black iron bed under an oxblood coverlet and her nightstand, Jordan\'s platform bed under a grey duvet, a dresser, a fern -- and across the yard (a wrought-iron rose arch of dark roses, a stone angel on its plinth, an iron bench, an urn of black petunias, beds of dark dahlias, the bins) the garage, Jordan\'s sneaker studio: their hatch nose in, a spray booth with its extractor, his customising bench of shoes on lasts, paints and an airbrush under a wall of shoe boxes, a rolling shoe rack, a photo light box between two lamps, a stack of shipping boxes.',
+  head:'Inside the Saitos\' Queen Anne: charcoal and oxblood, a black marble fireplace, ferns under glass, a violin, a cabinet of curiosities and a tarot table',
+  tags:['interior','pocket','house','queen anne','goth','fernery','wardian case','violin','tarot','curiosities','sneakers','airbrush'],
+  desc:'Sage and Jordan Saito\'s Rosewood Queen Anne in Ferris Taylor, their grandmother\'s house: dark oak boards, a black-and-white checkered kitchen floor, charcoal walls stencilled in silver over a black wainscot; a black round-shouldered fridge, a black kitchen run under white veined marble with an oxblood enamel range and its brass rail, a fireclay sink, copper pans hung over the range and a shelf of apothecary jars; a black marble fireplace with a glowing grate, a gilt mirror over it, candles and a bell jar on the mantel, a hall tree by the door with a lace parasol; a round claw-foot table under a black candelabra and four bentwood chairs; two oxblood wingbacks and a black tufted chesterfield round the fire on a Persian rug, the black cat on the hearth; Sage\'s violin on its stand, a music stand and its sheet music, a velvet stool, a Wardian case of ferns on its iron stand, three fern stands; Jordan\'s glass sneaker cabinet lit shelf by shelf, a low TV console and two beanbags; a cabinet of curiosities (bell jars of moths and butterflies, a nautilus, a raven, a crystal ball), a dress form in a black gown, a treadle sewing machine; a round tarot table with its spread of cards and a candle between two spoon-back chairs, a horned gramophone, a low bookcase; Sage\'s black iron bed under an oxblood coverlet and her nightstand, Jordan\'s platform bed under a grey duvet, a dresser, a fern.',
   draw(p){
     const hallOn = houseWingLinked('Saito House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof MRQ_PLAN !== 'undefined' && MRQ_PLAN) || null;
+    const pl = houseSplitPlan((typeof MRQ_PLAN !== 'undefined' && MRQ_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1423, H = pl ? pl.H : 250, LH = MRQ_IN.LH, DZ = MRQ_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1346.5, half: 46 };
@@ -111082,10 +111085,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#e8e4da', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#c8c4b8', null, 0, 0.4);
-      for(let a = 84; a < 340; a += 66) F(a, a + 52, GZ - 28, GZ - 10, 'rgba(176,206,216,.45)', '#c8c4b8', 1, 0.45);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
       /* (east of the door: a pegboard of laces and brushes, a sneaker poster) */
       F(374, 442, 98, 188, 'rgba(0,0,0,.08)', null, 0, 0.6);   // (the pegboard's shadow; the board and its laces stand off the wall, their own piece)
       F(376, 436, 206, 240, '#2a2a2e', null, 0, 0.6); F(384, 428, 214, 226, '#f4f4f4', null, 0, 0.65); F(390, 410, 216, 222, '#e83a3a', null, 0, 0.7);
@@ -111273,9 +111272,9 @@ function houseCanopy(fn){
       for(const [a, r] of [[RA0 + 14, 9], [RA0 + 38, 12], [RA0 + 62, 8]]){ fwPan(false, a, 186 - 2*r, r, copper, copperD, 192); tube(a, 5.6, 192, a, 6, 197, 0.5, brassD); }
       tube(RA0, 6, 197.5, RA1, 6, 197.5, 1, brass);
     }, { keyStart: true, pad: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Saito House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [char, char, charD], gCap: [blkL, blk, blkD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, char, null, 0, 0); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-2-0 -- */
@@ -216481,6 +216480,15 @@ const HOUSE_YARD = [
              { r: [745, 775, 755, 785], a: 15, b: -417, g: 1 }],
     ground: [['gravel', 248, 293, -591, -630]],
     gground: [['slabs', 11, 163, -521, -581, 16], ['gravel', 6, 78, -472, -526], ['slabs', 87, 129, -443, -529, 16], ['slabs', 15, 158, -575, -601, 16], ['slabs', 15, 158, -595, -621, 16]] },
+  { house: 'Byrne House',
+    pieces: [{ r: [67, 273, 47, 123], a: 135, b: -603, g: 1 }, { r: [57, 423, 165, 203], a: 152, b: -558, g: 1 }, { r: [383, 417, 95, 129], a: 281, b: -595, g: 1 }, { r: [538, 572, 413, 447], a: 43, b: -571 },
+             { r: [538, 572, 583, 617], a: 281, b: -419, g: 1 }] },
+  { house: 'Saito House',
+    pieces: [{ r: [347, 453, 997, 1033], a: 128, b: -486, g: 1 }, { r: [193, 327, 1167, 1193], a: 115, b: -546, g: 1 }, { r: [43, 97, 1053, 1107], a: 32, b: -508, g: 1 }, { r: [505, 555, 1363, 1407], a: 25, b: -615 },
+             { r: [565, 615, 1363, 1407], a: 65, b: -615 }, { r: [517, 563, 307, 353], a: 141, b: -339, g: 1 }, { r: [39, 81, 1339, 1381], a: 28, b: -608, g: 1 }, { r: [119, 161, 1359, 1401], a: 64, b: -616, g: 1 },
+             { r: [199, 241, 1339, 1381], a: 100, b: -608, g: 1 }, { r: [279, 321, 1364, 1406], a: 136, b: -616, g: 1 }, { r: [359, 401, 1339, 1381], a: 152, b: -580, g: 1 }],
+    ground: [['gravel', 6, 46, -597, -634], ['gravel', 44, 86, -597, -634]],
+    gground: [['slabs', 83, 169, -468, -505, 16]] },
   { house: 'Rahman House',
     pieces: [{ r: [107, 433, 947, 1233], a: 87, b: -515, g: 1, s: 0.66 }, { r: [557, 803, 997, 1093], a: 100, b: -583 }, { r: [557, 803, 963, 993], a: 380, b: -597, s: 0.85 }, { r: [557, 803, 1097, 1127], a: 292, b: -621 },
              { r: [665, 735, 665, 735], a: 131, b: -377, g: 1 }, { r: [819, 881, 1021, 1063], a: 372, b: -568 }, { r: [35, 85, 1337, 1383], a: 27, b: -611, g: 1 }, { r: [87, 137, 1337, 1383], a: 67, b: -611, g: 1 },
