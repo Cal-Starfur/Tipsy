@@ -141,8 +141,8 @@
 "spec": "docs/kits/streets.md (SP20, Kickstand Works)",
 "group": "Season 1: to build -- Kickstand Works",
 "deps": [],
-"status": "pending",
-"note": "pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)",
+"status": "blocked",
+"note": "Needs from Sir: how the doors should work. The Hall's roller door is squeezed into a ~110 strip behind the east fence, and the docks face the closed avenue, out of view. Suggested: a second gate in the east fence straight in front of the roller door, with a paved apron and dropped kerb to the street; docks and the two avenue gates stay. OK, or move the Hall's door to the avenue side (which moves its room)?",
 "orig_group": "Kickstand Works"
 },
 {
@@ -196,7 +196,7 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/streets.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands"
 },
 {
@@ -207,8 +207,9 @@
 "deps": [
 "edge-ground"
 ],
-"status": "pending",
-"orig_group": "Edge lands"
+"status": "blocked",
+"orig_group": "Edge lands",
+"note": "Needs from Sir: the site clashes. The planned lot (x 28891-34267) takes the lawn where the Foothill Scramble starts and finishes (29200-30800, -1330) and where its trails come down. Suggested: the drive-in on block 404 and the closed street only, its screen at the east end (x 32500-34200), the race and trails left as they are. OK, or move the race's start?"
 },
 {
 "id": "edge-nursery",

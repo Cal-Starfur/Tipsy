@@ -5389,7 +5389,7 @@ function flyTerrainZ(scene, x, y){
    the first riser stands TOE_GAP past the site's back line, easing back to the plain toe over `mE` either side of the notch's run
    (a site's `notchTo`: where its deep part ends, so the Letters on the Hill, further east, keep their shelves) */
 function hillNotchToe(x, toePlain, B, gap, mE){
-  let out = toePlain;
+  let out = edgeNotchToe(x, toePlain, WG_HILLS.wob*WG_HILLS.steps[0][0]*B);   // (the edge lands' sites: EDGE_SITES)
   for(const s of HOOD_RIM_SITES){
     if(s.name !== "Maritime Mall" && s.name !== "Tide Pool Elementary") continue;
     const nt = s.notchTo || s.to, d = x < s.from ? s.from - x : x > nt ? x - nt : 0, me = s.notchEase || mE;
@@ -7672,6 +7672,8 @@ function owBuildWorld(route){
     { const kg = kgSolidAt(x, y, R); if(kg) return kg; }
     /* THE CAR WASH: its tunnel's walls, posts, barrier and cars (the tunnel open through: cwSolidAt) */
     { const cw = cwSolidAt(x, y, R); if(cw) return cw; }
+    /* THE EDGE LANDS: each site's fence and gates (edgeSolidAt) */
+    { const el = edgeSolidAt(x, y, R); if(el) return el; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -73582,10 +73584,10 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
    axis reads one). Each street is on two faces, so both its lanes carry cars. The outer face (the whole plan round) is left out. */
 function spTrafficWalks(grid){
   const P = grid && grid.plan && plStreetsOnly(grid.plan), out = []; if(!P) return out;
-  const C = TRAF_LANE, TAU = Math.PI*2, inc = P.nodes.map(() => []);
+  const C = TRAF_LANE, TAU = Math.PI*2;
   /* (SP17 stage 3: each overpass's deck an edge of its own between the avenue's two ends under its ramps (ovEnd), along its curve: the
      faces run on over it as the avenue did, and the cars with them) */
-  const E = P.edges.filter(e => !e.indClosed), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
+  const NX = P.nodes.slice(), E = edgeCutStreets(grid.plan, P.edges.filter(e => !e.indClosed), NX), inc = NX.map(() => []), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
   for(const o of PP.overs || []){ const ends = P.nodes.map((n, ni) => ni).filter(ni => P.nodes[ni].ovEnd === o.id); if(ends.length !== 2) continue;
     const G = spOverGeo(o, PP), ss = ends.map(ni => spOverST(G, P.nodes[ni].x, P.nodes[ni].y, 9e9).s), [a, b] = ss[0] < ss[1] ? ends : ends.slice().reverse(), sa = Math.min(...ss), sb = Math.max(...ss);
     const pts = [[P.nodes[a].x, P.nodes[a].y]]; for(let u = Math.ceil((sa + 1)/150)*150; u < sb - 1; u += 150){ const q = G.C.at(u, 0); pts.push([q.x, q.y]); }
@@ -241965,6 +241967,7 @@ class WorldScene extends Phaser.Scene {
       if(y > s.at + s.out*s.depth - 80 - m) return true;
       if(s.bump && x > s.from + s.bump.a0 - 60 - m && x < s.from + s.bump.a1 + 60 + m && y > s.at + s.out*s.bump.depth - 80 - m) return true;
     }
+    if(edgeSiteAt(x, y, 90 + m)) return true;                                                  // THE EDGE LANDS' sites
     const CP = CPL_PLAN, cx0 = Math.min(...CP.ROWS.map(r => r.x0)) - 300, cx1 = Math.max(...CP.ROWS.map(r => r.x0 + r.word.length*CP.PITCH)) + 300;
     if(x > cx0 - m && x < cx1 + 300 + m && y > Math.min(...CP.ROWS.map(r => r.yf)) - 300 - m) return true;
     return false;
@@ -243754,8 +243757,8 @@ class WorldScene extends Phaser.Scene {
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
-    else tone = b.type === "commercial" ? PLAZA : GRASS;
-    if(b.type === "commercial" && !b._look){ b._look = courtLookAt(b.cx, b.cy); if(b._look === "B") b._look = "A";   // (a service yard's apron steps on the tiles: on a slanting side it saws; pavers or brick)
+    else tone = b.type === "commercial" && !b.edge ? PLAZA : GRASS;   // (an edge site's block is its lawn)
+    if(b.type === "commercial" && !b.edge && !b._look){ b._look = courtLookAt(b.cx, b.cy); if(b._look === "B") b._look = "A";   // (a service yard's apron steps on the tiles: on a slanting side it saws; pavers or brick)
       /* (its apron runs along its own outline: how far a point is in from the nearest side) */
       b._edgeD = (x, y) => { let m = Infinity; for(const e of b.fr){ const dx = x - e.ox, dy = y - e.oy, t = Math.max(0, Math.min(e.len, dx*e.dv.x + dy*e.dv.y));
         m = Math.min(m, Math.hypot(dx - e.dv.x*t, dy - e.dv.y*t)); } return m; }; }
@@ -284216,6 +284219,118 @@ function cwSolidAt(x, y, R){
   return null;
 }
 /* (end: the car wash) */
+/* ---- THE EDGE LANDS (docs/city-plan.md, "The edge lands") ----
+   The lawn between the city's top street and the hills, made into places. A site (EDGE_SITES) is its lawn lot -- from the pavement's back
+   edge (EDGE.y1) north to `y0`, the hills notched behind it where it runs past their plain toe (hillNotchToe) -- and, where it has one, the
+   plan block across the street from it: the top street between the two is closed (no traffic: edgeCutStreets in spTrafficWalks), kept as the
+   site's own lane, a timber gate at each end that swings in for him, a wicket in each pavement for people on foot. Post and rail stands
+   round the whole; `doors` are its open ways through the south fence onto a street that stays open. The block keeps its number and is laid
+   as lawn (planBlockGround: b.edge); its other corners' charge depot stays, outside the fence. */
+const EDGE_SITES = [
+  { id: "nursery", x0: 34700, x1: 37800, y0: -2760, blk: [35900, 1300], doors: [] },
+  { id: "tower", x0: 38200, x1: 41400, y0: -3360, blk: null, doors: [[39620, 39980]] },
+  { id: "observatory", x0: 41800, x1: 44000, y0: -3360, blk: null, doors: [[42720, 43080]] },
+  { id: "camp", x0: 44381, x1: 48400, y0: -3560, blk: null, doors: [[46700, 47060]] },
+  { id: "ferris", x0: 49398, x1: 54200, y0: -2060, blk: [51800, 1200], doors: [[52980, 53380]], north: [[52500, 53380]] }
+];
+const EDGE = { y1: -930, toe: 180, ease: 900, H: 62, bay: 96, inset: 16, near: 640, wick: [490, 640], hinge: 384, wood: 0x9a7a52, woodD: 0x7d6140, post: 0x86683f, iron: 0x3b3f44 };
+/* how far back the hills stand behind the sites at x (hillNotchToe) */
+function edgeNotchToe(x, plain, wob){
+  let out = plain; if(!STREETPLAN.on) return out;
+  for(const s of EDGE_SITES){ const at = s.y0 - EDGE.toe - wob; if(at >= plain) continue;
+    const d = x < s.x0 ? s.x0 - x : x > s.x1 ? x - s.x1 : 0; if(d >= EDGE.ease) continue;
+    const t = d/EDGE.ease, e = t*t*(3 - 2*t); out = Math.min(out, at + (plain - at)*e); }
+  return out; }
+function edgeSiteAt(x, y, m){ m = m || 0; if(!STREETPLAN.on) return null; return EDGE_SITES.find(s => x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < EDGE.y1 + m) || null; }
+/* the sites laid on the plan: each one's block, its fence's bays, its gates (once, on P) */
+function edgeLand(){
+  const sc = scn(), P = sc && sc.route && sc.route.grid && sc.route.grid.plan; if(!P) return [];
+  if(P._edgeLand) return P._edgeLand;
+  const out = P._edgeLand = [], L = plBlocks(P).list;
+  for(const s of EDGE_SITES){
+    const E = { s, id: s.id, segs: [], bays: [], gates: [], b: null }, runs = [], Y1 = EDGE.y1;
+    let shut = null;
+    if(s.blk){ const b = E.b = L.find(q => q.edge === s.id); if(!b) continue;
+      const Q = kwbInset(b.poly.map(q => Array.isArray(q) ? [q[0], q[1]] : [q.x, q.y]), EDGE.inset), n = Q.length, yT = Math.min(...Q.map(q => q[1])) + 60;
+      /* (its two corners on the top street, and the way round its other sides between them) */
+      let a = -1, c = -1; Q.forEach((q, i) => { if(q[1] > yT) return; if(a < 0 || q[0] < Q[a][0]) a = i; if(c < 0 || q[0] > Q[c][0]) c = i; });
+      const go = st => { const R = [Q[a]]; for(let i = a; i !== c;){ i = (i + st + n) % n; R.push(Q[i]); } return R; }, F = go(1), G = go(-1);
+      runs.push(Math.max(...F.map(q => q[1])) > Math.max(...G.map(q => q[1])) ? F : G);
+      shut = [Q[a], Q[c]]; E.shut = [Q[a][0], Q[c][0]];
+      for(const [q, dir] of [[Q[a], 1], [Q[c], -1]]){ E.gates.push({ x: q[0], dir, open: 0, key: s.id + dir });
+        const [w0, w1] = EDGE.wick, h = EDGE.hinge; runs.push([[q[0], Y1], [q[0], -w1]], [[q[0], -w0], [q[0], -h]], [[q[0], h], [q[0], w0]], [[q[0], w1], [q[0], q[1]]]); } }
+    /* the lawn: its west, north and east sides, then the south one clear of its lane and its doors */
+    const cut = (x0, x1, holes) => { let c = x0; const R = []; for(const [p, q] of holes.slice().sort((u, v) => u[0] - v[0])){ if(p > c) R.push([c, p]); c = Math.max(c, q); } if(x1 > c) R.push([c, x1]); return R; };
+    const N = cut(s.x0, s.x1, s.north || []);
+    N.forEach(([p, q]) => { const R = [[p, s.y0], [q, s.y0]]; if(p === s.x0) R.unshift([s.x0, Y1]); if(q === s.x1) R.push([s.x1, Y1]); runs.push(R); });
+    cut(s.x0, s.x1, (E.shut ? [E.shut] : []).concat(s.doors)).forEach(([p, q]) => runs.push([[p, Y1], [q, Y1]]));
+    /* the runs as bays of rail: { a, b } end to end, none over a depot's own lot */
+    const deps = (P._depotLots || []).map(d => ({ u: d.cu, G: depotGeom() }));
+    const onDep = (x, y) => deps.some(d => { const u = d.u, dx = x - u.ux, dy = y - u.uy, a = dx*u.e.dv.x + dy*u.e.dv.y, c = dx*u.e.rv.x + dy*u.e.rv.y; return a > -30 && a < d.G.WW + 60 && c < 60 && c > -d.G.DD - 30; });
+    for(const R of runs) for(let i = 1; i < R.length; i++){ const p = R[i - 1], q = R[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 6) continue; const m = Math.max(1, Math.round(l/EDGE.bay));
+      for(let k = 0; k < m; k++){ const at = u => [p[0] + (q[0] - p[0])*u, p[1] + (q[1] - p[1])*u], a = at(k/m), b = at((k + 1)/m); if(onDep((a[0] + b[0])/2, (a[1] + b[1])/2)) continue; E.bays.push({ a, b }); E.segs.push([a[0], a[1], b[0], b[1]]); } }
+    const xs = E.segs.flatMap(q => [q[0], q[2]]), ys = E.segs.flatMap(q => [q[1], q[3]]); E.bb = [Math.min(...xs) - 500, Math.max(...xs) + 500, Math.min(...ys) - 500, Math.max(...ys) + 500];
+    out.push(E); }
+  return out;
+}
+/* the streets less what the sites close, for the traffic (spTrafficWalks): each stretch of the top street ends short of the gate */
+function edgeCutStreets(P, E, nodes){
+  const L = plBlocks(P).list, shut = []; for(const s of EDGE_SITES){ const b = s.blk && L.find(q => q.edge === s.id); if(b) shut.push([Math.min(...b.poly.map(q => q[0])) - 260, Math.max(...b.poly.map(q => q[0])) + 260]); }
+  if(!shut.length) return E;
+  const out = []; for(const e of E){ const p = e.pts[0], q = e.pts[e.pts.length - 1];
+    if(e.kind !== "rim" || Math.abs(p[1]) > 1 || Math.abs(q[1]) > 1){ out.push(e); continue; }
+    const x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]); let parts = [[x0, x1]];
+    for(const [a, b] of shut) parts = parts.flatMap(([u, v]) => b <= u || a >= v ? [[u, v]] : [[u, a], [b, v]].filter(r => r[1] - r[0] > 1));
+    if(parts.length === 1 && parts[0][0] === x0 && parts[0][1] === x1){ out.push(e); continue; }
+    const at = x => Math.abs(x - p[0]) < 1 ? e.a : Math.abs(x - q[0]) < 1 ? e.b : nodes.push({ x, y: 0, deg: 1 }) - 1;
+    for(const [u, v] of parts) out.push(Object.assign({}, e, { a: at(u), b: at(v), pts: [[u, 0], [v, 0]] })); }
+  return out;
+}
+/* a gate's leaf (sd -1 the north one, +1 the south): hinged at its kerb post, `open` swings it in along the lane */
+function edgeLeaf(G, sd){ const w = G.open*Math.PI/2*0.96, h = EDGE.hinge - 8, l = EDGE.hinge - 14; return { a: [G.x, sd*h], b: [G.x + G.dir*Math.sin(w)*l, sd*(h - Math.cos(w)*l)] }; }
+function edgeTick(scene){
+  if(!scene || scene.state !== "play") return;
+  const ow = scene.ow, air = !!(ow && typeof flyAirborne === "function" && flyAirborne(ow));
+  for(const E of edgeLand()) for(const G of E.gates){
+    const dx = scene.botX - G.x, dy = scene.botY, want = !air && Math.hypot(dx, dy) < EDGE.near ? 1 : 0;
+    let t = G.open + (want - G.open)*0.07; if(Math.abs(want - t) < 0.004) t = want; G.open = t; }
+}
+function edgeSolidAt(x, y, R){
+  if(y > 4000 || y < -6000) return null;
+  const near = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; };
+  for(const E of edgeLand()){ if(x < E.bb[0] || x > E.bb[1] || y < E.bb[2] || y > E.bb[3]) continue;
+    for(const s of E.segs) if(near([s[0], s[1]], [s[2], s[3]], R + 5)) return FU_BLK;
+    for(const G of E.gates) if(G.open < 0.5 && Math.abs(x - G.x) < 500) for(const sd of [-1, 1]){ const f = edgeLeaf(G, sd); if(near(f.a, f.b, R + 6)) return FU_BLK; } }
+  return null;
+}
+/* a bay of post and rail: three rails, then the post at its near end (each the faces the eye sees) */
+function edgeBay(scene, g, B){
+  const [a, b] = B.a[0] + B.a[1] <= B.b[0] + B.b[1] ? [B.a, B.b] : [B.b, B.a], l = Math.hypot(b[0] - a[0], b[1] - a[1]), o = { x: a[0], y: a[1], yaw: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  clBox(scene, g, a[0], a[1], 5, 5, 0, EDGE.H + 6, EDGE.post);
+  for(const z of [14, 32, 50]) fbBox(scene, g, o, 5, l - 5, -2, 2, z, z + 7, EDGE.wood);
+  clBox(scene, g, b[0], b[1], 5, 5, 0, EDGE.H + 6, EDGE.post);
+}
+function edgeLeafDraw(scene, g, G, sd){
+  const f = edgeLeaf(G, sd), K = scene.K, at = (u, z) => scene.W(f.a[0] + (f.b[0] - f.a[0])*u, f.a[1] + (f.b[1] - f.a[1])*u, z), ln = (u0, z0, u1, z1, w, c) => { const p = at(u0, z0), q = at(u1, z1); g.lineStyle(Math.max(1.2, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  ln(0, 12, 1, 72, 5, EDGE.woodD); for(const z of [12, 26, 40, 54, 72]) ln(0, z, 1, z, 6, EDGE.wood);
+  for(const u of [0.01, 0.34, 0.67, 0.99]) ln(u, 8, u, 78, 7, EDGE.woodD);
+  const w = at(0.98, 5); g.fillStyle(EDGE.iron, 1); g.fillCircle(w.x, w.y, 5*K);   // (the wheel at its foot)
+}
+function edgeQueue(scene, vq){
+  if(scene._inside) return;
+  const vx = scene.botX, vy = scene.botY;
+  for(const E of edgeLand()){
+    if(!scene.visWorldPt((E.bb[0] + E.bb[1])/2, (E.bb[2] + E.bb[3])/2, (E.bb[1] - E.bb[0] + E.bb[3] - E.bb[2])/2, 700)) continue;
+    E.bays.forEach((B, i) => { const x = (B.a[0] + B.b[0])/2, y = (B.a[1] + B.b[1])/2; if(!scene.visWorldPt(x, y, 70, 90)) return;
+      vq.push({ depth: x + y, fn: g => scene.bcDraw(g, "edge|" + E.id + "|" + i, x, y, gb => edgeBay(scene, gb, B)) }); });
+    for(const G of E.gates){ if(!scene.visWorldPt(G.x, 0, 900, 200)) continue;
+      for(const sd of [-1, 1]){ const y = sd*EDGE.hinge, f = edgeLeaf(G, sd), leaf = g => edgeLeafDraw(scene, g, G, sd);
+        vq.push({ depth: G.x + y, fn: g => scene.bcDraw(g, "edge|gp|" + G.key + sd, G.x, y, gb => { clBox(scene, gb, G.x, y, 9, 9, 0, 96, EDGE.post); clBox(scene, gb, G.x, y, 12, 12, 96, 102, EDGE.woodD); }) });
+        vq.push({ depth: (f.a[0] + f.b[0] + f.a[1] + f.b[1])/2, fn: g => G.open === 0 || G.open === 1 ? scene.bcDraw(g, "edge|gl|" + G.key + sd + G.open, f.a[0], f.a[1], leaf) : leaf(g) }); } }
+  }
+}
+SEASON_HOOKS.tick.push(edgeTick); SEASON_HOOKS.queue.push(edgeQueue);
+/* (end: the edge lands) */
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
 function plParks(P, list){
@@ -284223,6 +284338,7 @@ function plParks(P, list){
   const inPoly = (p, x, y) => { let c = false; for(let i = 0, j = p.length - 1; i < p.length; j = i++) if((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0])*(y - p[i][1])/(p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   const byHood = new Map();
   for(const G of PLAN_GAPS){ const b = list.find(b => inPoly(b.poly, G.at[0], G.at[1])); if(b){ b.gap = G; b.type = "housing"; list.push(...list.splice(list.indexOf(b), 1)); } }   // (last in the list: the plan's block numbers, docs/city-plan.md, stay as they were)
+  for(const s of EDGE_SITES) if(s.blk){ const b = list.find(b => inPoly(b.poly, s.blk[0], s.blk[1])); if(b) b.edge = s.id; }   // (the edge lands' blocks)
   for(const b of list){ const h = (hoodAtWorld(b.cx, b.cy) || {}).n; if(!h || b.gap) continue;                 // (a gap's site is no part of the hood's deal of parks)
     let per = 0; for(let k = 0; k < b.poly.length; k++){ const p = b.poly[k], q = b.poly[(k + 1) % b.poly.length]; per += Math.hypot(q[0] - p[0], q[1] - p[1]); }
     b._cmp = 4*Math.PI*b.area/(per*per); b._lmS = b.area*b._cmp*b._cmp;

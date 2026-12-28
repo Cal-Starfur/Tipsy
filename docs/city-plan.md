@@ -93,6 +93,11 @@ Each site is built INTO the city's edge, not as a box beside it:
 - Every site takes ALL the open land in its stretch out to the street pavements (Sir, 2026-12-26: "Why are you not including the land that
   is part of the map ?"; "So the same for all the edge builds"): its lot is its blocks, the lawn and the verges between, traced from the plan
   (streets and their pavements, blocks); the outlines are in docs/city-plan/render.js (EDGE_LANDS).
+- **Built (2026-12-28), the ground of the Season 1 ones:** `EDGE_SITES` in `game/index.html` (fence, gates, the hills notched behind, `edgeLand`,
+  `edgeNotchToe`, `edgeCutStreets`). The nursery (block 206) and the Ferris Climb trailhead (block 224) close the top street between their block and
+  their lawn, a swinging gate at each end and a wicket in each pavement; the water tower, the observatory and the scout camp take their lawn only
+  and the street past them stays open (the camp's block across the street is Pier's End, a park, and edge parks stay parks). The fence stands at
+  y -930, behind the pavement's paving. The drive-in is not laid: its lot is the Foothill Scramble's start and finish (waiting on Sir).
 - Gaps stay grass and trees. The golf course takes the old range, lookout, campground, storage and works yard lots (Sir, 2026-12-26); then the bike park, solar farm and gas station lots too;
   the gas station and diner go into the city (site to choose), the campground and storage to the east edge's south end; the bike park and solar
   farm go up in the east hills (Sir's sites), the works yard waits for a new site. The north-east corner and the east edge down to the orchard are
