@@ -217998,7 +217998,7 @@ function nwDayGuardPrep(){
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       const pt = pitch || D.pitch;   // (pitch 0.5: the town's own projection, for the photographed feeds)
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*pt - (z - this.camZ))*this.K + this.cy }; };
-      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, ph, moving, 0, 0, null, U, false, {}); }
+      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, moving ? walkSin(ph + Math.PI/8) : 0, moving, 0, 0, null, U, false, {}); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
     try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
@@ -218018,7 +218018,7 @@ function nwDayGuardPrep(){
         const one = (i, done3) => { if(i >= who.length){ done3(); return; }
           const [mk, sd, pc, sx] = who[i], L = streetLook(sd, { adult: true, aid: 'none', type: 'porchPirate', sex: sx, gang: 0 });
           const U = Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null }), pose = pprPack(L.build, pc);   // (the hood drawn up, over the head, with the mask: secMaskFace)
-          const man = (th, ph, mv, pk) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, ph, mv, 0, 0, null, U, false, pk ? Object.assign({}, pose) : {});   // (the pack only side on: face on, it read as a bib)
+          const man = (th, ph, mv, pk) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkSin(ph + Math.PI/4) : 0, mv, 0, 0, null, U, false, pk ? Object.assign({}, pose) : {});   // (the pack only side on: face on, it read as a bib)
           const run = [];
           const stepRun = k => { if(k < 4) shot(0, true, img => { if(img) run.push(img); stepRun(k + 1); }, man(Math.PI*0.25, k/4*Math.PI*2, true, true));
             else shot(0, false, st => { nwPiratePics(mk, st, run, L.build, D); if(SEC_PIRATE_PIC[mk]) SEC_PIRATE_PIC[mk].hood = '#' + (L.shirt.c >>> 0).toString(16).padStart(6, '0'); isoRun(0); }, man(-Math.PI*0.25, 0, false)); };
@@ -218028,7 +218028,10 @@ function nwDayGuardPrep(){
              can move around like our people"): turned each of the 8 ways a person in the town is drawn, stood and at each of the 8 steps of
              the walk (the person drawer's own gait), kept as SEC_PIRATE_PIC[mk].iso (nwPirateIso) for the feeds to walk them about in */
           const UI = Object.assign({}, L.uniform, { shirt: Object.assign({}, L.shirt, { long: true }), mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }), HR = { c: NW_RUB_TOP[mk], dk: _pdk(NW_RUB_TOP[mk], 0.8), style: 'buzz' };   // (the rubber mask, the hood up: the person drawer's own -- the hair cropped under it)
-          const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, ph, mv, 0, 0, null, UI, false, Object.assign({}, pose));
+          /* (THE STEPS OF THE WALK, each its own -- Sir, 2026-12-28, "The way the pirates walk looks off": the hull takes the stride's sine (walkSin, the
+             angle kept in _gaitAng), never the angle itself -- given 0..2PI raw, every step past the first clamped to the same full stride and the
+             first came out stood, so they glided legs apart. Each picture at the middle of its eighth of the stride) */
+          const iman = (th, ph, mv) => g => s.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, mv ? walkSin(ph + Math.PI/8) : 0, mv, 0, 0, null, UI, false, Object.assign({}, pose));
           const iso = [], ISO_K = 1.3;   // (heading h: the way he walks, h*45 degrees round from the world's +x; the hull's turn is that less 90)
           const tries = [];   // (a shot that came back empty is taken again, up to three times: one lost frame cost a mask all its turned pictures)
           const isoRun = n => { if(n < 72){ const h = Math.floor(n/9), k = n % 9, th = h*Math.PI/4 - Math.PI/2;
