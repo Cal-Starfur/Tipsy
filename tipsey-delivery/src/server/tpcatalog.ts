@@ -74,6 +74,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Delivery Duel's reward (the First to the Door trophy) and Sprocket's own ride */
   'same-day': {priceCents: 0, unlockType: 'achievement'},
   'express': {priceCents: 0, unlockType: 'achievement'},
+  /* the Kart Track Race's reward (the Pole Position trophy) and Axle's own ride */
+  'pit-lane': {priceCents: 0, unlockType: 'achievement'},
+  'axle': {priceCents: 0, unlockType: 'achievement'},
   /* The Flats' Own's reward (Special Delivery) */
   sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
@@ -154,6 +157,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* the Kart Track Race: beat Axle, pass/fail */
+  'kart-race': {bestMax: 1, completeAt: 1},
   /* the Delivery Duel: beat Sprocket, pass/fail */
   'delivery-duel': {bestMax: 1, completeAt: 1},
   /* the Flats Street Circuit: beat Neon, pass/fail */
@@ -413,6 +418,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'same-day',
     alsoSkinIds: ['express'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'delivery-duel'),
+  },
+  /* the Kart Track Race's trophy (Pole Position), the same way */
+  'pole-position': {
+    rewardSkinId: 'pit-lane',
+    alsoSkinIds: ['axle'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'kart-race'),
   },
   /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
   'stunt-jump': {

@@ -748,10 +748,11 @@ function sliceCellBox(gc, gr, grid, pad){
    hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
    the Foothill Scramble are Sugar Hill's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
-const SEASON_HOOD_OF = { 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
+const SEASON_HOOD_OF = { 'kart-race': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
 /* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
 const SEASON_AT = {
   'letters-on-hill': () => typeof CPL_RUN !== "undefined" && CPL_RUN.gate,
+  'kart-race':       () => typeof RK_RACES !== "undefined" && RK_RACES['kart-race'] && RK_RACES['kart-race'].rival.host,
   'boardwalk-dash':  () => typeof DASH !== "undefined" && DASH.host,
 };
 function seasonHeld(id){
@@ -9204,6 +9205,7 @@ const SHOP_ICONS = {
   sandtrack: { col: 0xa8541a, s: [["r",0xf27a1e,-5.6,-13,11.2,26],["r",0x9a4a10,-3.6,-10,2.6,4.4,"f"],["r",0x9a4a10,1,-10,2.6,4.4,"f"],["r",0x9a4a10,-3.6,-3.4,2.6,4.4,"f"],["r",0x9a4a10,1,-3.4,2.6,4.4,"f"],["r",0x9a4a10,-3.6,3.2,2.6,4.4,"f"],["r",0x9a4a10,1,3.2,2.6,4.4,"f"],["r",0x2b2e33,-3,9.6,6,1.8,"f"]] },
   neonsign: { col: 0x2a2433, s: [["c",0x2a2433,0,0,12.5],["c",0xff5fc8,0,0,9.6,"f"],["c",0x2a2433,0,0,6.6,"f"],["r",0xffe6f6,-1,-9.2,2,1.6,"f"],["r",0x5ee8d8,-7,-0.9,14,1.8,"f"]] },
   orderticket: { col: 0xb9ae98, s: [["r",0xf7f2e4,-7,-12,14,24],["r",0xd8352a,-7,-12,14,5,"f"],["r",0x2b2e33,-4.6,-4.6,9.2,1.6,"f"],["r",0x2b2e33,-4.6,-1.4,6.2,1.6,"f"],["r",0x2b2e33,-4.6,1.8,7.8,1.6,"f"],["c",0x1f6b4a,2,7.4,2.9,"f"],["r",0xf7f2e4,0.8,6.8,2.4,1.2,"f"]] },
+  kartwheel: { col: 0x2b2e33, s: [["c",0x24262c,0,0,11.5],["c",0xe6e1d4,0,0,8.4,"f"],["r",0x3b4048,-9,-2,18,4],["r",0x3b4048,-2,-1,4,10],["c",0x2f6fd0,0,0,4.2,"f"],["c",0xf4f2ec,0,0,1.9,"f"],["r",0xe0402f,-1.6,-11.4,3.2,3]] },
   propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
   oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
   batpin: { col: 0x5a3a9a, s: [["c",0xc4ccd4,0,0,12],["c",0x7a4fd0,0,0,10.3,"f"],["c",0xf6e8a0,3.6,-4.6,3.4,"f"],["p",0x1a1622,[0,-1.6,1,-4.4,2.4,-1.8,5,-4.2,9.4,-3,7.8,-0.4,7.6,2.4,5.2,1.4,3.6,4,1.8,3,0,6,-1.8,3,-3.6,4,-5.2,1.4,-7.6,2.4,-7.8,-0.4,-9.4,-3,-5,-4.2,-2.4,-1.8,-1,-4.4],"f"],["c",0xff5a5a,-0.8,-1,0.45,"f"],["c",0xff5a5a,0.8,-1,0.45,"f"]] },
@@ -60904,6 +60906,7 @@ const KEY_ITEMS = [
   { id: 'sprocketgear', name: "Sprocket's gear", icon: 'sprocketgear', key: true, where: "Cone Slalom · off Sprocket" },
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
+  { id: 'kartwheel', name: "Axle's steering wheel", icon: 'kartwheel', key: true, where: "Go-Kart Track · off Axle" },
   { id: 'orderticket', name: "The duel's order ticket", icon: 'orderticket', key: true, where: "Lagoon Coffee Roasters · off Sprocket" },
   { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
   { id: 'sandtrack', name: "Sandy's sand track", icon: 'sandtrack', key: true, where: "Sunset Shore · off Sandy" },
@@ -60957,7 +60960,7 @@ const KEEPSAKES = {
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'pier-pressure': 'seashell', 'pole-position': 'kartwheel', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -62637,7 +62640,7 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'kart-race': 'runway-drag', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
                'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
@@ -77991,6 +77994,11 @@ const TP_BUILDS = {
   express: { scale: 1.25, BODY: { hx: 35, hy: 17, z0: 10, z1: 26, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 14.5, z0: 26, z1: 45, ch: 4.5, bev: 2.5, bevIn: 2, ox: -13 },
     STRIPE: { z0: 14, z1: 17 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 74], zmap: z => 10 + (z - 14)*0.3, noFlag: true, noBracket: true, taper: 0.62,
     WHEELS: { r: 10.5, W2: 10, rF: 8.5, W2F: 8, xs: [-23, 24], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', trim: { courier: 0xc9ced4 }, printOver: true },
+  /* AXLE'S KART (gap-kart-race): a racing kart off the drag car (the Hot Rod's kit): a low pan of a body, a pod each side between the wheels, tube
+     bumpers fore and aft, a seat back, a little engine behind it and a steering wheel ahead, his lid the helmet with its visor (trim kart). Won off Axle */
+  axle: { scale: 1.25, BODY: { hx: 31, hy: 12.5, z0: 8, z1: 18, ch: 5, bev: 2.5, bevIn: 2 }, LID: { hx: 9, hy: 9.5, z0: 18, z1: 35, ch: 4.5, bev: 4, bevIn: 3, ox: -3 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+    STRIPE: { z0: 10.5, z1: 12.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [20, 58], zmap: z => 8 + (z - 14)*0.3, noBracket: true, taper: 0.6,
+    WHEELS: { r: 9.5, W2: 11, rF: 8, W2F: 8, xs: [-22, 23], side: 24, tread: 'slick' }, kit: 'hotrod', noFlag: true, trim: { kart: 0xd8dde2 }, printOver: true },
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
@@ -206082,6 +206090,7 @@ function brFinishTick(scene, ow, now, dt){
 function brEnd(scene, fail){ BR.fail = fail; BR.total = BR.el; BR.stage = 'done'; BR.lastWon = false; csCountEl(false); brTimerTick(); brCard(scene); }
 /* THE RESULT CARD (RK8, as the Boardwalk Dash's): a win's goes after 6 s, a loss offers Try again only */
 function brCard(scene){
+  raceToastOff();
   const RV = BR.rival, beaten = !!(RV && RV.done && RV.t < BR.total);
   if(!BR.fail && beaten) BR.fail = 'beaten';
   const total = BR.total, won = !BR.fail && total <= BR_PLAN.par;
@@ -264297,6 +264306,20 @@ class WorldScene extends Phaser.Scene {
       if(part === 'near'){ parcel(); if(!frontSeen) pannier(nearSide); }
       if(part === 'after' && frontSeen){ pannier(nearSide); bar(); }
     }
+    else     /* THE KART'S PIECES (trim.kart: Axle's), in place of the Hot Rod's */
+    if(id === 'hotrod' && BODY._trim && BODY._trim.kart){ const CH = BODY._trim.kart, z = BODY.z1, PT = [SKIN.stripe, _pmix(SKIN.stripe, 0x000000, 0.12), SKIN.stripeDk];
+      const bumper = (x, d) => { for(const y of [-9, 9]) pipe([x, y, 11], [x + d*6, y, 11], 3, CH); pipe([x + d*6, -13, 11], [x + d*6, 13, 11], 3.6, CH); };
+      const pod = sb => box(10, 4.2, 0, sb*(BODY.hy + 4), 7.5, 15.5, PT, 1.4);
+      const wheelBar = () => { pipe([16, 0, z], [10.5, 0, z + 7], 2.2, 0x2a2d33); pipe([10, -5.5, z + 7.6], [10, 5.5, z + 7.6], 3, 0x16171b); };
+      const seat = () => box(1.3, 8.5, -14.5, 0, z - 0.5, z + 13, DARK, 0.4);
+      const engine = () => { box(4.6, 6.5, -22, 0, z - 0.5, z + 8, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
+        for(const q of [1.6, 3.4, 5.2]){ const A = P(-26, nearSide*6.55, z + q), B = P(-18, nearSide*6.55, z + q); g.lineBetween(A.x, A.y, B.x, B.y); }
+        const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
+      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); pod(-nearSide); }
+      if(part === 'mid'){ if(frontSeen){ engine(); seat(); } else wheelBar(); }
+      if(part === 'near'){ if(frontSeen) wheelBar(); else { seat(); engine(); pod(nearSide); bumper(-BODY.hx + 1, -1); } }
+      if(part === 'after' && frontSeen){ pod(nearSide); bumper(BODY.hx - 2, 1); }
+    }
     else     /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
     if(id === 'hotrod' && BODY._trim && BODY._trim.drag){ const CH = BODY._trim.drag;
       /* four stacks up out of a flank, swept back, their bores dark; the far side's under him, the near side's over him and his near front tyre */
@@ -271829,6 +271852,17 @@ function labelPrint(id, num, AC){
       _prDigits(L, L.side, k, (m - a)/len, h0 + (h1 - h0)*0.16, (h1 - h0)*0.68, num, BK, -1); }
   } };
 }
+/* the kart's print (HULL_PRINTS' kaAxle, kaPit): a wedge down each flank running to checks at his tail; his number on the helmet, either side */
+function kartPrint(id, num, SC, CK){
+  return { id, seed: 0x9b3 + num.charCodeAt(0), build(L){
+    const H = L.H;
+    for(const k of [2, 6]){ const [a, b] = L.face(k), dir = L.ring[k][0] > L.ring[(k + 1) % L.ring.length][0] ? 1 : -1, x0 = dir > 0 ? a : b, len = b - a, q = (u, h) => [x0 + dir*len*u, H*h];
+      if(L.part === 'lid'){ const m = (a + b)/2, r = Math.min(len*0.42, H*0.3), hc = H*0.42, o = []; for(let i = 0; i < 18; i++){ const t = i/18*Math.PI*2; o.push([m + Math.cos(t)*r, hc + Math.sin(t)*r]); }
+        L.side.push({ c: SC, pts: o }); _prDigits(L, L.side, k, 0.5, hc - r*0.62, r*1.24, num, SC[0] === 0xf4f2ec ? [0x16171b, 0x2a2d33] : [0xffffff, 0xffffff], -1); continue; }
+      L.side.push({ c: SC, pts: [q(0.06, 0.62), q(0.62, 0.95), q(0.62, 0.55)] });
+      for(let i = 0; i < 5; i++) for(let j = 0; j < 2; j++) if((i + j) % 2 === 0) L.side.push({ c: CK, pts: [q(0.66 + i*0.055, 0.5 + j*0.22), q(0.715 + i*0.055, 0.5 + j*0.22), q(0.715 + i*0.055, 0.72 + j*0.22), q(0.66 + i*0.055, 0.72 + j*0.22)] }); }
+  } };
+}
 /* the drag strip's print (HULL_PRINTS' dsTorque, dsQuarter): a lightning bolt the length of each flank, struck from his nose back, and his number on
    a round plate by his tail */
 function boltPrint(id, num, BC, WH){
@@ -271879,6 +271913,8 @@ function wavePrint(id, num, WV, FM){
 }
 const HULL_PRINTS = {
   svDash: wavePrint('svDash', '5', [0xe0705c, 0xf08470], [0xe9e6dc, 0xffffff]),
+  kaAxle: kartPrint('kaAxle', '2', [0xf4f2ec, 0xffffff], [0x1c1d22, 0x2a2d33]),
+  kaPit: kartPrint('kaPit', '9', [0xc93526, 0xe0402f], [0xffffff, 0xf6f0dc]),
   ddExpress: labelPrint('ddExpress', '1', [0xf6f0e2, 0xffffff]),
   ddSame: labelPrint('ddSame', '24', [0x1f6b4a, 0x2a8a60]),
   fsNeon: glowPrint('fsNeon', '0', [0xd945a6, 0xff5fc8], [0xffc4ea, 0xffe6f6]),
@@ -272740,10 +272776,20 @@ const SK_SAME_DAY = {
   print: 'ddSame', bodyTop: 0xdcb27a, bodyRight: 0xc99b60, bodyLeft: 0x99713e, outline: 0x35230f, stripe: 0x1f6b4a, stripeDk: 0x154c34,
   lidInner: 0x99713e, belly: 0x2b2e33, wheelHubFace: 0x1f6b4a, wheelHub: 0x2b2e33, eye: 0xd8ffe8, eyeAlert: 0xff6a5a, flag: 0x1f6b4a, flagPole: 0x35230f
 };
+/* AXLE'S OWN (gap-kart-race): blue over white, checks to the tail, his 2 (kartPrint) -- and PIT LANE, the race's Tipsey variant: white over red, his 9 */
+const SK_AXLE = {
+  print: 'kaAxle', bodyTop: 0x3f82e6, bodyRight: 0x2f6fd0, bodyLeft: 0x22529c, outline: 0x0c1a33, stripe: 0xf4f2ec, stripeDk: 0xcfcbc0,
+  lidInner: 0x22529c, belly: 0x16171b, wheelHubFace: 0xf4f2ec, wheelHub: 0x2b2e33, eye: 0x9fe0ff, eyeAlert: 0xff6a5a, flag: 0xf4f2ec, flagPole: 0x2b2e33
+};
+const SK_PIT_LANE = {
+  print: 'kaPit', bodyTop: 0xf7f4ec, bodyRight: 0xe6e1d4, bodyLeft: 0xc4bdab, outline: 0x33130f, stripe: 0xe0402f, stripeDk: 0xa82a1d,
+  lidInner: 0xc4bdab, belly: 0x2b2e33, wheelHubFace: 0xffc93a, wheelHub: 0x2b2e33, eye: 0xffe58a, eyeAlert: 0xff6a5a, flag: 0xe0402f, flagPole: 0x2b2e33
+};
 const TP_BUILD_GEAR = {
   racer: { build: 'racer' },
   atlas: { build: 'atlas' },
   dash: { build: 'dash' },
+  axle: { build: 'axle' },
   express: { build: 'express' },
   neon: { build: 'neon' },
   sandy: { build: 'sandy' },
@@ -273439,6 +273485,8 @@ const SKIN_PALETTES = {
   "atlas":          SK_ATLAS,
   "dash":           SK_DASH,
   "surf-racer":     SK_SURF_RACER,
+  "pit-lane": SK_PIT_LANE,
+  "axle": SK_AXLE,
   "same-day": SK_SAME_DAY,
   "express": SK_EXPRESS,
   "after-dark": SK_AFTER_DARK,
@@ -278446,6 +278494,8 @@ function csCountEl(on){
   return el;
 }
 function csSay(txt){ if(typeof tpToast === "function") tpToast(txt); }
+/* a race's end card is up: any toast still showing goes (the card has the times). A rival home after Tipsey has none at all: he rolls up beside him */
+function raceToastOff(){ const t = document.getElementById("tpToast"); if(t && t.classList.contains("show")){ t.style.transition = "none"; t.classList.remove("show"); void t.offsetWidth; t.style.transition = ""; } }
 /* every frame, after owStep */
 function csTick(scene, ow){
   if(!csShown()){ if(ow && ow.on) csHostTick(scene, ow); return; }
@@ -278767,7 +278817,7 @@ function csRivalTick(scene, ow, dt){
   /* a clipped flag: over it goes, as when he hits one */
   if(mis > 0.6 && CS.cones) for(const c of CS.cones){ if(!c.gate || c.hit || !Q.clip.has(c.gate.u + "|" + c.gate.leg)) continue;
     if(Math.hypot(c.x - R.x, c.y - R.y) < 50){ c.hit = { t0: scene.time.now, k: 0, psi: R.th, slide: 30, rest: false, side: 1 }; if(typeof sfxThump === "function") sfxThump(0.2); } }
-  if(R.s >= R.plan[R.plan.length - 1].s - 200){ R.done = true; R.t = CS.el; csSay(CS_RIVAL.name + " is over the line! " + csTimeText(R.t)); }
+  if(R.s >= R.plan[R.plan.length - 1].s - 200){ R.done = true; R.t = CS.el; if(CS.stage === 'live') csSay(CS_RIVAL.name + " is over the line! " + csTimeText(R.t)); }
   /* solid to him, and a bump knocks them both (RACE_BUMP) */
   raceBump(scene, ow, R, CS_RIVAL.R, CS.el, dt, CS_RIVAL.name);
 }
@@ -278870,6 +278920,7 @@ function csEnd(scene, fail){
   csCard(scene);
 }
 function csCard(scene){
+  raceToastOff();
   const RV = CS.rival, beaten = !!(RV && RV.done && RV.t < CS.total);           // (the race: first over the line; his penalties count on his time)
   if(!CS.fail && beaten) CS.fail = 'beaten';
   const P = CS_PLAN, total = CS.total, won = !CS.fail && total <= P.par, nG = (CS.gates || []).length,
@@ -279479,7 +279530,7 @@ function fsRivalTick(scene, ow, dt){
   const vNow = Math.max(1, (R.vel || 0)*1000);
   { const wa = fhWashAt(R.x, R.y); R.z = fhRivalJumpZ(R.x, R.y, vNow) + (wa ? FH_DIRT.wash.atlasZ*Math.abs(Math.sin(Math.PI*wa.ph)) : 0); } R.mud = fhMudAt(R.x, R.y);                    // (over the dirt mounds, through the mud: FH_DIRT)
   rivalFx(R, dt, !!fhTrailSurface(R.x, R.y), R.mud, R.D);
-  if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
+  if(R.s >= P.fin.s){ R.done = true; R.t = SCR.el; if(SCR.stage === 'live') csSay(ATLAS.name + " is home! " + csTimeText(R.t)); }
   raceBump(scene, ow, R, ATLAS.R, SCR.el, dt, ATLAS.name);                    // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
 /* every frame, after owStep */
@@ -279565,6 +279616,7 @@ function fsEnd(scene, fail){
   fsCard(scene);
 }
 function fsCard(scene){
+  raceToastOff();
   const RV = SCR.rival, P = fsPlan(), beaten = !!(RV && RV.done && RV.t < SCR.total);
   if(!SCR.fail && beaten) SCR.fail = 'beaten';
   const total = SCR.total, won = !SCR.fail && total <= P.par;
@@ -280169,7 +280221,7 @@ function bdRivalTick(scene, ow, dt){
   rivalDrive(R, atS, near, v/1000, dt, R.D || (R.D = lightRivalPhys(BD_PLAN.vMul)), (R.z || 0) > 2);
   bdRivalZ(R, dt/1000);
   rivalFx(R, dt, bdOnSand(R.x, R.y), 0, R.D);
-  if(R.s >= P.fin.s){ R.done = true; R.t = BD.el; csSay(DASH.name + " is home! " + csTimeText(R.t)); }
+  if(R.s >= P.fin.s){ R.done = true; R.t = BD.el; if(BD.stage === 'live') csSay(DASH.name + " is home! " + csTimeText(R.t)); }
   raceBump(scene, ow, R, DASH.R, BD.el, dt, DASH.name);                       // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
 /* every frame, after owStep */
@@ -280255,6 +280307,7 @@ function bdEnd(scene, fail){
   bdCard(scene);
 }
 function bdCard(scene){
+  raceToastOff();
   const RV = BD.rival, P = bdPlan(), beaten = !!(RV && RV.done && RV.t < BD.total);
   if(!BD.fail && beaten) BD.fail = 'beaten';
   const total = BD.total, won = !BD.fail && total <= P.par;
@@ -280485,7 +280538,7 @@ function bdQueue(scene, vq){
      tree                launched on the light (a drag strip's): three ambers and a green
      props()             what stands on the course and is knocked about: [{ key, kind, cx, cy, a0, len, dep, h }]; drawProp(scene, g, b)
      free                no course: first within this far of its end is home, any way he likes (raw is the rival's own way); no line, no banner
-     shut                its streets kept clear of traffic (gpClear)
+     shut                its streets kept clear of traffic (gpClear); ownLine: the place has its own line and lights (a race track): none of the kit's
      on: { start, tick, queue, over, quit, rival }     its own hooks: over(scene, ow, me, P) names a fail
    TIPS, the week's off the rival, by the day's high-water (tpProfile.races[id].paid), claimed on the server as race D.id. */
 const RK_RACES = {};
@@ -280643,7 +280696,7 @@ function rkRivalTick(scene, ow, dt){
   rivalDrive(R, atS, near, p0.v*k/1000, dt, R.D, (R.z || 0) > 2);
   rkRivalZ(D, R, dt/1000);
   rivalFx(R, dt, D.off ? D.off(R.x, R.y) : false, 0, R.D);
-  if(R.s >= P.fin.s){ R.done = true; R.t = RK.el; if(!D.heats) csSay(D.rival.name + " is home! " + csTimeText(R.t)); }
+  if(R.s >= P.fin.s){ R.done = true; R.t = RK.el; if(!D.heats && RK.stage === 'live') csSay(D.rival.name + " is home! " + csTimeText(R.t)); }
   raceBump(scene, ow, R, D.rival.R, RK.el, dt, D.rival.name);                   // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
 /* WHAT STANDS ON THE COURSE (hay, crates): each solid on its own footprint as it lies now, shoved the way it is hit (RK7) */
@@ -280779,6 +280832,7 @@ const RK_FAILS = { 'left the course': ["Off the course.", "Keep to the course."]
 /* a race's record (tpProfile.races): his best, and what it has paid him today */
 function rkRec(id){ if(!tpProfile.races || typeof tpProfile.races !== 'object') tpProfile.races = {}; const r = tpProfile.races[id] || (tpProfile.races[id] = {}); if(!r.paid) r.paid = {}; return r; }
 function rkCard(scene){
+  raceToastOff();
   const D = rkD(); if(!D) return;
   const RV = RK.rival, P = rkPlan(D);
   if(!RK.fail && rkBeaten()) RK.fail = 'beaten';
@@ -280800,7 +280854,7 @@ function rkCard(scene){
   let msg, sub;
   if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase()].filter(Boolean);
     msg = got.length ? "\u{1F3C6} " + got.join(" + ") : "You beat " + N + ".";
-    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage."].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + ": the week's tips are yours."; }
+    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage."].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + (paid ? ": the week's tips are yours." : "."); }   // (paid once a day: nothing to say on a second win)
   else if(RK.fail === 'beaten'){ msg = N + " wins."; sub = (D.heats ? RK.hw[1] + " - " + RK.hw[0] : "By " + (RK.total - RV.t).toFixed(1) + "s") + ". Again?"; }
   else { [msg, sub] = (D.fails && D.fails[RK.fail]) || RK_FAILS[RK.fail] || ["Out of it.", ""]; if(RK.fail === 'ran out of time') sub = "Par is " + P.par + "s."; }
   const C = D.col || {}, sh = C.shade || '#2b2f38', ink = C.ink || '#1f7c79', noTime = RK.fail && RK.fail !== 'ran out of time' && RK.fail !== 'beaten';
@@ -280814,7 +280868,7 @@ function rkCard(scene){
      ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px"><button id="rkAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row(D.name)}
-       ${row(`${D.heats ? 'best run' : 'time'}&nbsp;<b style="color:${ink}">${noTime ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:${ink}">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${N}'s tips&nbsp;<b style="color:${ink}">${tpMoney(paid)}</b>` : ''))}
+       ${row(`${D.heats ? 'best run' : 'time'}&nbsp;<b style="color:${ink}">${noTime ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:${ink}">${P.par}s</b>` + (won && paid ? `&nbsp;&middot;&nbsp;${N}'s tips&nbsp;<b style="color:${ink}">${tpMoney(paid)}</b>` : ''))}
        ${row(`<span style="color:#6b6558;font-weight:600">${N}&nbsp;${D.heats && RK.times.length ? Math.min(...RK.times.map(t => t[1])).toFixed(2) + 's' : RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`)}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(rec.best/1000).toFixed(2)}s</span>`)) : ''}
      </div>`;
@@ -280868,7 +280922,7 @@ function rkQueue(scene, vq){
     return; }
   const D = rkD(), P = rkPlan(D); if(!P) return;
   const hk = D.heats ? RK.heat % 2 : 0;
-  if(!D.free){ rkStripe(scene, vq, D, P.st, D.id + "|st" + hk, false); rkStripe(scene, vq, D, P.fin, D.id + "|fin" + hk, true); rkBanner(scene, vq, D, P.fin, D.id + "|ban" + hk); }
+  if(!D.free && !D.ownLine){ rkStripe(scene, vq, D, P.st, D.id + "|st" + hk, false); rkStripe(scene, vq, D, P.fin, D.id + "|fin" + hk, true); rkBanner(scene, vq, D, P.fin, D.id + "|ban" + hk); }
   for(const b of RK.props || []){ const x = b.cx + b.ox, y = b.cy + b.oy; if(!scene.visProp("cone", x, y, rkZ(D, x, y))) continue;
     const draw = gg => b.kind === 'bale' ? csDrawBale(scene, gg, b) : D.drawProp(scene, gg, b);
     vq.push({ depth: x + y, fn: g => b.moving ? draw(g) : scene.bcDraw(g, "rk|" + b.key + (b.rest ? "|" + Math.round(x) + "," + Math.round(y) + "|" + b.rot.toFixed(2) : ""), x, y, draw) }); }
@@ -281118,6 +281172,26 @@ function ddlQueue(scene, vq, P){
   vq.push({ depth: D.x + D.y - 150, fn: g => { const u = 0.5 + 0.5*Math.sin(now/260), ring = r => { const o = []; for(let i = 0; i < 28; i++){ const a = i/28*Math.PI*2; o.push(scene.W(D.x + Math.cos(a)*r, D.y + Math.sin(a)*r, 1)); } return o; };
     scene.quadOn(g, ring(96), 0xff7a1a, 0.22 + 0.14*u); scene.quadOn(g, ring(70), 0xffb066, 0.35); g.lineStyle(Math.max(1.5, 5*scene.K), 0xff7a1a, 0.95); g.strokePoints(ring(96).map(q => new Phaser.Geom.Point(q.x, q.y)), true); } });
 }
+
+/* ---- THE KART TRACK RACE (gap-kart-race, on the race kit) ----
+   Axle, a robot built as a kart, in the go-kart track's paddock. Two laps of the track's own line (KG.pts), from its painted grid to its painted
+   line, under its own lights; the public's four karts stand in the pit lane meanwhile (kgRacing). No upgrade: none is agreed for it. Opens with the
+   Runway Drag next door (SEASON_ONE.sideAfter). */
+const KTR = { laps: 2, grid: 12640 };
+const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+/* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
+function ktrRaw(){
+  const P = kgPlan(); if(!P) return null;
+  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - 30300) + Math.abs(q.y - KG.line) < Math.abs(m.x - 30300) + Math.abs(m.y - KG.line) ? q : m).s, out = [[30300, KTR.grid + 60]];
+  for(let u = 0; u < KTR.laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
+  out.push([30300, KG.line - 40]); return out;
+}
+rkDefine({ id: 'kart-race', name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
+  gap: 74, skin: 'pit-lane', build: 'axle', trophy: 'pole-position', vMul: 2.4, hw: 150, lane: 62, away: 330, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true,
+  col: { band: 0x2f6fd0, ink: '#2355a4', shade: '#101d33' },
+  raw: ktrRaw,
+  lineup: (to, who) => [{ x: 29460, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
+  say: { first: "Two laps, you and me. Fancy it?", again: "Two laps. Ready?", rematch: "The track's ours. Two more laps?", won: "By %! You really held that line.", lost: "By %. The tyre walls are softer than they look." } });
 
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
@@ -285012,8 +285086,12 @@ function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; w
   const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
   return { x: x - Math.sin(th)*(v || 0), y: y + Math.cos(th)*(v || 0), th, k: a.k + (c.k - a.k)*f, i: lo }; }
 function kgNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 4200 && s.botX < P.bb[2] + 4200 && s.botY > P.bb[1] - 4200 && s.botY < P.bb[3] + 4200; }
+/* THE TRACK TAKEN FOR A RACE (gap-kart-race): its four stand in the pit lane till it is over */
+function kgRacing(){ return typeof RK !== "undefined" && rkShown() && RK.id === 'kart-race'; }
+function kgKartAt(P, k){ return kgRacing() ? { x: KG.pit.x, y: 11720 + k.i*200, th: -Math.PI/2 } : kgAt(P, k.s, k.lat); }
 function kgTick(scene, ow){
   if(!scene || scene.state !== "play") return; const P = kgPlan(); if(!P || !kgNear(P)) return;
+  if(kgRacing()) return;
   const dt = Math.min(scene._frameDt || 16, 40), air = !!(ow && typeof flyAirborne === "function" && flyAirborne(ow)), sees = ow && !scene._inside && !air;
   for(const k of P.karts){
     const q = kgAt(P, k.s, k.lat); let bend = 0; for(const d of [0, 120, 240]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
@@ -285123,7 +285201,7 @@ function kgQueue(scene, vq){
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
   /* the karts waiting in their bays, and those out on it */
   KG.bays.forEach((y, i) => { if(i === 1) return; const k = { x: 29752, y, yaw: 0 }, C = KG.liv[(i + 3) % 5]; if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + i, k.x, k.y, gb => gpKartDraw(scene, gb, k, C, null, 0)) }); });
-  const L = kgLooks(); for(const k of P.karts){ const q = kgAt(P, k.s, k.lat); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }; vq.push({ depth: q.x + q.y, fn: (g, t) => gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t) }); }
+  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }; vq.push({ depth: q.x + q.y, fn: (g, t) => gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t) }); }
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
@@ -285140,7 +285218,7 @@ function kgSolidAt(x, y, R){
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
-  for(const k of P.karts){ const q = kgAt(P, k.s, k.lat); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
+  for(const k of P.karts){ const q = kgKartAt(P, k); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
   return null;
 }
 /* (end: the go-kart track) */
@@ -296017,6 +296095,10 @@ const TP_SKINS = [
     filter:"sepia(0.7) saturate(1.3) hue-rotate(350deg)", desc:"Beat Sprocket to the customer's door. Parcel tan with a green arrow down each side, his 24." },
   { skinId:"express", displayName:"Sprocket Express", unlockType:"achievement", trophyId:"first-to-the-door",
     filter:"sepia(0.6) saturate(3.2) hue-rotate(320deg)", desc:"Won off Sprocket in the Delivery Duel: red and white, the 1, on the racer with the cargo box, the panniers and a parcel on the roof." },
+  { skinId:"pit-lane", displayName:"Pit Lane", unlockType:"achievement", trophyId:"pole-position",
+    filter:"sepia(0.3) saturate(1.6) hue-rotate(330deg) brightness(1.2)", desc:"Beat Axle over two laps of the kart track. White over red, checks to the tail, his 9." },
+  { skinId:"axle", displayName:"Axle", unlockType:"achievement", trophyId:"pole-position",
+    filter:"sepia(0.6) saturate(3) hue-rotate(180deg)", desc:"Won off Axle at the go-kart track: blue and white, his 2, on the kart with the side pods, the engine behind and the visor." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",
@@ -296216,6 +296298,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
+  { id:"pole-position", name:"Pole Position", desc:"Beat Axle over two laps of the go-kart track.", tier:"silver", reward:"pit-lane",
+    progress:(h,t,missions)=>({current: (missions && missions.has("kart-race")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
@@ -296364,6 +296448,12 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"first-to-the-door", icon:"race", place:"Lagoon Coffee Roasters",
     note:"Sprocket waits outside Lagoon Coffee Roasters: stop beside him.",
     pin(){ const H = RK_RACES['delivery-duel'].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"kart-race", name:"Kart Track Race",
+    desc:"Race Axle over two laps of the go-kart track.",
+    card:"two laps of the kart track", par:"Beat Axle for Pole Position",
+    status:"playable", trophyId:"pole-position", icon:"race", place:"Go-Kart Track",
+    note:"Axle waits in the paddock, in at the gate: stop beside him.",
+    pin(){ const H = RK_RACES['kart-race'].rival.host; return { x: H.x, y: H.y }; } },
   /* THE PALMLINE SPRINT (opens with the Speed Boost, fv-speed: SEASON_ONE.sideAfter; PSPRINT) */
   { id:"palmline-sprint", name:"Palmline Sprint",
     desc:"From the bay at the end of Palmline Bikes' block, along the pavement past the shop to the flag by the corner, inside par.",
@@ -299299,7 +299389,7 @@ requestTpProfile();
   const CARGO_BUILD = [{ id: 'stock', name: 'Cargo bot', cents: 0 }, { id: 'cg1900', name: '1900s Wagon', cents: 1600 }, { id: 'cg1920', name: '1920s Model-T', cents: 1600 },
     { id: 'cg1950', name: '1950s Panel Van', cents: 1600 }, { id: 'cgcard', name: 'Cardboard Baler', cents: 1800 }, { id: 'cgfilm', name: 'Plastic Baler', cents: 1800 }, { id: 'cg1970', name: '1970s Box Van', cents: 1600 }, { id: 'cg1980', name: '1980s Retro-Future', cents: 1800 }, { id: 'cg2100', name: '2100s Hover Freighter', cents: 2200 }];
   const TP_BUILD = [{ id: 'stock', name: 'Classic', cents: 0 }, { id: 'racer', name: 'Sprocket', cents: 0, win: 'sprocket', lock: 'Beat Sprocket' }, { id: 'rover', name: 'Moon Rover', cents: 1800 }, { id: 'tank', name: 'Tank', cents: 1800 }, { id: 'monster', name: 'Monster Truck', cents: 1800 }, { id: 'hotrod', name: 'Night Cruiser', cents: 1600 },
-    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }, { id: 'express', name: 'Sprocket Express', cents: 0, win: 'express', lock: 'Beat Sprocket' }, { id: 'neon', name: 'Neon', cents: 0, win: 'neon', lock: 'Beat Neon' }, { id: 'sandy', name: 'Sandy', cents: 0, win: 'sandy', lock: 'Beat Sandy' }, { id: 'torque', name: 'Torque', cents: 0, win: 'torque', lock: 'Beat Torque' }, { id: 'barnacle', name: 'Barnacle', cents: 0, win: 'barnacle', lock: 'Beat Barnacle' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
+    { id: 'atlas', name: 'Atlas', cents: 0, win: 'atlas', lock: 'Beat Atlas' }, { id: 'dash', name: 'Dash', cents: 0, win: 'dash', lock: 'Beat Dash' }, { id: 'axle', name: 'Axle', cents: 0, win: 'axle', lock: 'Beat Axle' }, { id: 'express', name: 'Sprocket Express', cents: 0, win: 'express', lock: 'Beat Sprocket' }, { id: 'neon', name: 'Neon', cents: 0, win: 'neon', lock: 'Beat Neon' }, { id: 'sandy', name: 'Sandy', cents: 0, win: 'sandy', lock: 'Beat Sandy' }, { id: 'torque', name: 'Torque', cents: 0, win: 'torque', lock: 'Beat Torque' }, { id: 'barnacle', name: 'Barnacle', cents: 0, win: 'barnacle', lock: 'Beat Barnacle' }];   // (the rivals' rides, won off them: TP_BUILD_GEAR)   // (the Tuk-tuk tried and dropped -- Sir, 2026-11-16; its TP_BUILDS shape kept, unlisted)   // (HIS BUILDS: racerKit)
   const TP_UP_MOTOR = UP1('Speed Motor', 1200), TP_UP_BATT = UP1('Battery', 900), TP_UP_LIGHT = UP1('Headlight', 600), TP_UP_BELL = UP1('Bell', 400);
   const TP_UP_GLOW = [{ id: 'stock', name: 'None', cents: 0 }].concat(['cyan', 'pink', 'purple', 'green', 'orange', 'red', 'white'].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), cents: 700 })));
   const WHEEL_LIST = [
@@ -300202,7 +300292,7 @@ requestTpProfile();
     if (tab === 'wheels') { renderWheels(P); return; }
     if (tab === 'upgrades') { renderUpgrades(P); return; }
     if (tab === 'build') { const L = pv || worn(), cur = L.build || 'stock', drone = !!DRONES[fleetCur()], cargo = fleetCur() === 'cargobot', courier = fleetCur() === 'courierbot', patrol = fleetCur() === 'patrolbot', amr = fleetCur() === 'amr', BL = amr ? AMR_BUILD : drone ? DRONE_BUILD : cargo ? CARGO_BUILD : courier ? [{ id: 'stock', name: 'Courier bot', cents: 0 }] : patrol ? PATROL_BUILD : TP_BUILD;
-      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'dash' ? '<path d="M12 6V2h3" fill="none" stroke="#f4efe4" stroke-width="1.6"/><rect x="11" y="13" width="18" height="2" fill="#f08470"/><circle cx="11" cy="20" r="5.5" fill="#3a3d42"/><circle cx="29" cy="20" r="5.5" fill="#3a3d42"/>' : ''}${id === 'express' ? '<rect x="14" y="11" width="22" height="7" rx="3" fill="#c8322a"/><rect x="5" y="4" width="14" height="14" rx="1.5" fill="#e04436"/><rect x="7" y="0" width="10" height="5" fill="#d9ae74"/><path d="M11.5 0h1.4v5h-1.4z" fill="#f0dcae"/><path d="M20 14h9l-1.500-2 5 3-5 3 1.500-2h-9z" fill="#f6f0e2"/><circle cx="11" cy="20" r="4.6" fill="#24262c"/><circle cx="31" cy="20.500" r="4" fill="#24262c"/>' : ''}${id === 'neon' ? '<rect x="6" y="9" width="28" height="8" rx="3" fill="#262330"/><path d="M12 9l3-5h9l4 5z" fill="#34303f"/><path d="M18 5h5l3 4h-8z" fill="#3a424c"/><path d="M8 14h24" stroke="#ff5fc8" stroke-width="1.6"/><rect x="3" y="3" width="9" height="2" fill="#34303f"/><path d="M8 5v4" stroke="#2a2d33" stroke-width="2"/><ellipse cx="20" cy="24" rx="16" ry="1.8" fill="#ff5fc8" opacity=".6"/><circle cx="11" cy="18.5" r="5" fill="#24262c"/><circle cx="30" cy="18.5" r="5" fill="#24262c"/><circle cx="11" cy="18.5" r="2.2" fill="#ff5fc8"/><circle cx="30" cy="18.5" r="2.2" fill="#ff5fc8"/>' : ''}${id === 'sandy' ? '<rect x="10" y="9" width="20" height="7" rx="2" fill="#d2742a"/><path d="M10 14q5-4 9-1t11-1v4H10z" fill="#f4e6c4"/><path d="M12 9L15 2h9l5 7" fill="none" stroke="#f2c230" stroke-width="2"/><circle cx="10" cy="18" r="6.4" fill="#24262c"/><circle cx="31" cy="18" r="6.2" fill="#24262c"/><circle cx="10" cy="18" r="3" fill="#f2c230"/><circle cx="31" cy="18" r="2.9" fill="#f2c230"/>' : ''}${id === 'torque' ? '<rect x="7" y="7" width="27" height="9" rx="2" fill="#9be034"/><path d="M10 13l9-4-1 3h11l-10 3 1-2z" fill="#16171b"/><path d="M13 9V3M17 9V3M21 9V3" stroke="#b9bec4" stroke-width="2"/><rect x="26" y="3" width="6" height="4" fill="#e0452f"/><rect x="3" y="2" width="8" height="2" fill="#5f951a"/><path d="M7 4v4" stroke="#3b4048" stroke-width="1.5"/><circle cx="11" cy="18" r="7" fill="#24262c"/><circle cx="33" cy="21" r="3.6" fill="#24262c"/>' : ''}${id === 'barnacle' ? '<rect x="24" y="1" width="8" height="6" rx="1.2" fill="#2c4a66"/><rect x="9" y="2.5" width="6" height="4" fill="#d2a86c"/><rect x="16" y="1.8" width="6" height="4.7" fill="#d2a86c"/><path d="M33 7v11M36 7v11M33 9h3M33 15h3" stroke="#e8b52a" stroke-width="1.5"/><circle cx="12" cy="20" r="5" fill="#24262c"/><circle cx="28" cy="20" r="5" fill="#24262c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
+      const ic = id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="${id === 'racer' ? 9 : 11}" y="6" width="18" height="12" rx="1.5" fill="#eceef1"/><rect x="${id === 'racer' ? 9 : 11}" y="13" width="18" height="2" fill="#c2452e"/>${id === 'racer' ? '<path d="M27 13l8 4v2h-8z" fill="#eceef1"/><path d="M5 4h6v1.5H5z" fill="#c2452e"/><path d="M9 5.5l2 2" stroke="#2e3138" stroke-width="1"/>' : ''}${id === 'ufo' ? '<ellipse cx="20" cy="5" rx="5" ry="3" fill="#a9dcec"/><ellipse cx="20" cy="9" rx="15" ry="3" fill="#cfd3d8"/><circle cx="10" cy="9" r="1" fill="#ff5a4a"/><circle cx="20" cy="11" r="1" fill="#5ae8ff"/><circle cx="30" cy="9" r="1" fill="#ffd34a"/>' : ''}${id === 'monster' ? '<circle cx="9" cy="20" r="5" fill="#24262c"/><circle cx="31" cy="20" r="5" fill="#24262c"/><rect x="15" y="2" width="10" height="1.6" fill="#fff2c4"/>' : ''}${id === 'atlas' ? '<circle cx="11" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><circle cx="29" cy="20" r="5.5" fill="#24262c" stroke="#4a4d53" stroke-width="1.4" stroke-dasharray="1.6 1.2"/><rect x="11" y="15.4" width="18" height="1.6" fill="#e8742a"/>' : ''}${id === 'hotrod' ? '<ellipse cx="20" cy="6" rx="5" ry="2.6" fill="#9cc9dc"/><path d="M11 7L5 1H3l2 6z" fill="#eceef1" stroke="#2e3138" stroke-width=".6"/><path d="M24 14l-3 4M27 14l-3 4" stroke="#b9bec4" stroke-width="1.2"/>' : ''}${id === 'buggy' ? '<path d="M12 6V2h12l6 4" fill="none" stroke="#2e3138" stroke-width="1.4"/><rect x="4" y="9" width="5" height="6" fill="#5d646c"/>' : ''}${id === 'dash' ? '<path d="M12 6V2h3" fill="none" stroke="#f4efe4" stroke-width="1.6"/><rect x="11" y="13" width="18" height="2" fill="#f08470"/><circle cx="11" cy="20" r="5.5" fill="#3a3d42"/><circle cx="29" cy="20" r="5.5" fill="#3a3d42"/>' : ''}${id === 'axle' ? '<rect x="8" y="13" width="26" height="5" rx="2" fill="#2f6fd0"/><path d="M15 13V6a4 4 0 0 1 8 0v7z" fill="#3f82e6"/><path d="M19 5h4.5v4H19z" fill="#3a424c"/><rect x="9" y="7" width="4" height="6" fill="#b9bec4"/><path d="M27 13l2-4" stroke="#2a2d33" stroke-width="2"/><rect x="16" y="15" width="10" height="4" rx="1" fill="#f4f2ec"/><circle cx="11" cy="20" r="4.6" fill="#24262c"/><circle cx="31" cy="20.5" r="4" fill="#24262c"/>' : ''}${id === 'express' ? '<rect x="14" y="11" width="22" height="7" rx="3" fill="#c8322a"/><rect x="5" y="4" width="14" height="14" rx="1.5" fill="#e04436"/><rect x="7" y="0" width="10" height="5" fill="#d9ae74"/><path d="M11.5 0h1.4v5h-1.4z" fill="#f0dcae"/><path d="M20 14h9l-1.500-2 5 3-5 3 1.500-2h-9z" fill="#f6f0e2"/><circle cx="11" cy="20" r="4.6" fill="#24262c"/><circle cx="31" cy="20.500" r="4" fill="#24262c"/>' : ''}${id === 'neon' ? '<rect x="6" y="9" width="28" height="8" rx="3" fill="#262330"/><path d="M12 9l3-5h9l4 5z" fill="#34303f"/><path d="M18 5h5l3 4h-8z" fill="#3a424c"/><path d="M8 14h24" stroke="#ff5fc8" stroke-width="1.6"/><rect x="3" y="3" width="9" height="2" fill="#34303f"/><path d="M8 5v4" stroke="#2a2d33" stroke-width="2"/><ellipse cx="20" cy="24" rx="16" ry="1.8" fill="#ff5fc8" opacity=".6"/><circle cx="11" cy="18.5" r="5" fill="#24262c"/><circle cx="30" cy="18.5" r="5" fill="#24262c"/><circle cx="11" cy="18.5" r="2.2" fill="#ff5fc8"/><circle cx="30" cy="18.5" r="2.2" fill="#ff5fc8"/>' : ''}${id === 'sandy' ? '<rect x="10" y="9" width="20" height="7" rx="2" fill="#d2742a"/><path d="M10 14q5-4 9-1t11-1v4H10z" fill="#f4e6c4"/><path d="M12 9L15 2h9l5 7" fill="none" stroke="#f2c230" stroke-width="2"/><circle cx="10" cy="18" r="6.4" fill="#24262c"/><circle cx="31" cy="18" r="6.2" fill="#24262c"/><circle cx="10" cy="18" r="3" fill="#f2c230"/><circle cx="31" cy="18" r="2.9" fill="#f2c230"/>' : ''}${id === 'torque' ? '<rect x="7" y="7" width="27" height="9" rx="2" fill="#9be034"/><path d="M10 13l9-4-1 3h11l-10 3 1-2z" fill="#16171b"/><path d="M13 9V3M17 9V3M21 9V3" stroke="#b9bec4" stroke-width="2"/><rect x="26" y="3" width="6" height="4" fill="#e0452f"/><rect x="3" y="2" width="8" height="2" fill="#5f951a"/><path d="M7 4v4" stroke="#3b4048" stroke-width="1.5"/><circle cx="11" cy="18" r="7" fill="#24262c"/><circle cx="33" cy="21" r="3.6" fill="#24262c"/>' : ''}${id === 'barnacle' ? '<rect x="24" y="1" width="8" height="6" rx="1.2" fill="#2c4a66"/><rect x="9" y="2.5" width="6" height="4" fill="#d2a86c"/><rect x="16" y="1.8" width="6" height="4.7" fill="#d2a86c"/><path d="M33 7v11M36 7v11M33 9h3M33 15h3" stroke="#e8b52a" stroke-width="1.5"/><circle cx="12" cy="20" r="5" fill="#24262c"/><circle cx="28" cy="20" r="5" fill="#24262c"/>' : ''}${id === 'tank' ? '<rect x="14" y="2" width="11" height="5" rx="1.5" fill="#eceef1"/><rect x="25" y="3.6" width="10" height="1.8" fill="#5d646c"/><rect x="7" y="16" width="26" height="6" rx="3" fill="#2a2f36"/>' : ''}${id === 'rover' ? '<rect x="7" y="4" width="8" height="3" fill="#1f3b73"/><rect x="25" y="4" width="8" height="3" fill="#1f3b73"/><rect x="13" y="13" width="14" height="3" fill="#d8b04a"/><path d="M14 16l-3 4M26 16l3 4M20 16v4" stroke="#9aa0a6" stroke-width="1"/>' : ''}${id === 'tuktuk' ? '<rect x="9" y="3" width="22" height="3" rx="1.5" fill="#eceef1"/><rect x="13" y="8" width="9" height="5" fill="#2a2d34"/><path d="M29 14l4 5" stroke="#3a3d45" stroke-width="1.4"/><path d="M30.5 17.5a3 3 0 0 1 5 0" fill="#c2452e"/>' : ''}<circle cx="14" cy="20" r="2.6" fill="#2a2f36"/><circle cx="20" cy="20" r="2.6" fill="#2a2f36"/><circle cx="26" cy="20" r="2.6" fill="#2a2f36"/></svg>`;
       P.className = 'grList';
       P.innerHTML = '<div class="grSec">BUILD — ' + (drone ? 'THE DRONE\'S SHAPE' : cargo ? 'ITS ERA' : courier ? 'COSTUMES BELOW' : patrol ? 'HIS SHAPE (COSTUMES ON THE PATROL BOT)' : 'HIS BODY\'S SHAPE') + '</div><div class="grRow">' + BL.map(c => `<button class="grSkin${cur === c.id ? ' sel' : ''}" data-build="${c.id}">${ic(c.id)}<span>${c.name}</span>${tagOf('build', c.id, cur === c.id)}</button>`).join('') + '</div>';
       /* this build's own skins (TP_BSKIN), under the builds */

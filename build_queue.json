@@ -175,8 +175,9 @@
 "deps": [
 "gap-karts"
 ],
-"status": "pending",
-"orig_group": "Leftover gaps by the airfield and Crate Yard"
+"status": "built",
+"orig_group": "Leftover gaps by the airfield and Crate Yard",
+"note": "Race kart-race (?race=kart). Rival Axle (name picked by the build, Sir to say if another is wanted), his own kart build; two laps of the track. No new upgrade: the queue names none. Opens after the Runway Drag, once Sugar Hill 2 is open. Clean run 62.5 s against 64.6 to 65.6."
 },
 {
 "id": "gap-carwash",
@@ -419,9 +420,10 @@
 "rr-streets",
 "rr-duel"
 ],
-"status": "pending",
+"status": "blocked",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "Waits on rr-mall, itself blocked on Sir: the final opens once every race is won, so the league needs the mall race built or dropped from it. Sir: hold the league for the mall race, or build it now without? And is the Kart Track Race (Axle) one of the league's races?"
 },
 {
 "id": "ha-7-7",
