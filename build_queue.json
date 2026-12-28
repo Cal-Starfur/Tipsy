@@ -43,7 +43,7 @@
 "deps": [
 "so-kerb-climb"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Season One: favours and skills (docs/favours-plan.md)",
 "note": "Built and played through, not landed: it collided with Frozen Carry in game/index.html on the garage shelf's list of trophy places (STASH_SHELF.things: both add places). Kept as docs/state/patches/fv-lidlock.patch. Needs from Sir: OK to land it on Frozen Carry's shelf as it now stands (room for both)."
 },

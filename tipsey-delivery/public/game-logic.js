@@ -9215,6 +9215,7 @@ const SHOP_ICONS = {
   surfwax: { col: 0x1f8a96, s: [["p",0xd2c497,[6,-5,10,-9,10,4,6,8]],["p",0xf4ecd2,[-10,-5,-6,-9,10,-9,6,-5]],["r",0xe6dab4,-10,-5,16,13],["r",0x1f8a96,-10,-2,16,7,"f"],["p",0xf4f2ec,[-8,2,-5,0,-2,2,1,0,4,2,4,3.4,1,1.4,-2,3.4,-5,1.4,-8,3.4],"f"],["p",0x166a74,[6,-2,10,-6,10,1,6,5],"f"]] },
   /* THE RIPPLE RUN (ripple-rider): a sand dollar -- the pale disc, its rim, the five-petal flower on its face */
   icescoop: { col: 0x8fc8e0, s: [["p",0x6e4a2c,[3,-1,12,-10,14,-8,5,1]],["p",0x9c6c40,[3,-2,12,-11,13,-10,4,-1]],["p",0x8d99a3,[-13,-2,5,-2,3,5,-2,8,-8,8,-12,5]],["r",0xc4e6f4,-11,-8,6,6],["r",0xdff3fb,-5,-9,6,6],["r",0xeaf8fd,-8,-12,5,5],["r",0xffffff,-4,-8,1.6,1.6,"f"],["p",0xc9d3da,[-13,-2,5,-2,4,1,-12,1],"f"],["p",0xb0bbc3,[-12,1,4,1,3,5,-2,8,-8,8,-12,5],"f"],["p",0xe8eef2,[-10,3,-3,3,-4,4.4,-9.5,4.4],"f"]] },
+  lidlatch: { col: 0xc89a3a, s: [["r",0x8a6a2a,-11,-3,9,12],["r",0xd9ad4a,-12,-4,9,12],["c",0x7a5a20,-7.5,-1,1.2,"f"],["c",0x7a5a20,-7.5,5,1.2,"f"],["r",0x8a6a2a,4,-1,8,8],["r",0xd9ad4a,3,-2,8,8],["p",0x9a9fa6,[3,1,9,1,9,3,3,3],"f"],["p",0x6b7078,[-3,0,6,-9,9,-7,0,3],"f"],["p",0xc9ced4,[-3,-1,6,-10,8,-9,-1,1],"f"],["c",0x5a5f66,-2,1.5,2,"f"]] },
   sanddollar: { col: 0xd9c9a0, s: [["c",0xb8a678,0.6,1.4,11],["c",0xeadcb6,0,0,11],["c",0xd9c9a0,0,0,9.4,"f"],["p",0xa8925e,[0,-7.5,1.2,-3,0,-1.5,-1.2,-3],"f"],["p",0xa8925e,[7.1,-2.3,2.9,-0.4,1.4,0.4,2.2,-1.6],"f"],["p",0xa8925e,[4.4,6.1,1.4,2.4,0.9,1.2,2.9,1.6],"f"],["p",0xa8925e,[-4.4,6.1,-0.9,1.2,-1.4,2.4,-2.9,1.6],"f"],["p",0xa8925e,[-7.1,-2.3,-2.2,-1.6,-1.4,0.4,-2.9,-0.4],"f"],["c",0x8f7a4a,0,0,1.1,"f"]] },
   racenumber: { col: 0x2f8a4a, s: [["r",0xc9c4b8,-10,-9,21,19],["r",0xfbf8f0,-11,-10,21,19],["r",0x2f8a4a,-11,-10,21,4.5,"f"],["p",0x1c1d21,[-4.5,-2.5,4.5,-2.5,4.5,-0.4,-0.6,7.5,-3.6,7.5,1.4,-0.2,-4.5,-0.2],"f"],["c",0x9aa2ac,-8,-7.8,1.6],["c",0x9aa2ac,7,-7.8,1.6]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
@@ -13309,15 +13310,17 @@ function owDispatchTipFail(scene){
      2026-10-10: "yes make it automatic"): carrying one is enough, and this
      tip spends it; an older save's armed pass (tpCollect.crew, from the
      USE button there was) still counts, and goes first */
-  const saved = !scene._pprTook && scene.tipCause !== 'pirate' && scene.tipCause !== 'cliff' && (tpCollect.crew > 0 || !!collectCrewPass());   // (no crew pass for what the porch pirates took: PPR)
+  const lid = typeof lidLockSaves === "function" && lidLockSaves(scene);   // (LID LOCK: the lid stays shut -- the orders stay aboard, no pass spent)
+  const saved = lid || (!scene._pprTook && scene.tipCause !== 'pirate' && scene.tipCause !== 'cliff' && (tpCollect.crew > 0 || !!collectCrewPass()));   // (no crew pass for what the porch pirates took: PPR)
   let spentId = null;   // the pass that was spent (its art shows in the card, owRescue)
-  if(saved){
+  if(saved && !lid){
     if(tpCollect.crew > 0) tpCollect.crew -= 1;
     else { const id = collectCrewPass(); spentId = id; tpCollect.carried.splice(tpCollect.carried.indexOf(id), 1); if(!tpCollect.used.includes(id)) tpCollect.used.push(id); }
     collectSave();
   }
   let keep = [];
-  if(!saved){ collectLose(); keep = missionTipOver(scene); }   // (each mission's item: spill, keep or crewReturns -- MISSIONS, R5)
+  if(!saved){ collectLose(); keep = missionTipOver(scene); }
+  else if(lid){ keep = missionTipOver(scene, true); scene._lidHeld = lidLockHeldNow(); }   // (what rides outside the lid still goes: LID LOCK's lidLockKeeps)   // (each mission's item: spill, keep or crewReturns -- MISSIONS, R5)
   /* WITH A CREW PASS the crew lift him where he fell and he carries on from
      there (owRescue). WITHOUT one he is towed in for repairs, to the depot's
      charging pad, as a dead battery is (owSendCrew's tow) -- the orders are
@@ -13326,7 +13329,7 @@ function owDispatchTipFail(scene){
   const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
   const lake = !!scene.tipTow; scene.tipTow = false; scene._droneLift = lake && !!(scene.ow && scene.ow.splash);   // (fished out by the crew's drone: RESCUE_DRONE)
   owSendCrew(scene, scene.tipCause === 'cliff' || lake || (!saved && !humanoid && !(scene.ow && scene.ow.splash)));   // (off the plateau's edge: hurt, towed in for repairs whatever he carries -- PLATEAU_EDGE)
-  if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; }
+  if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; scene.ow.rescue.lid = lid; scene.ow.rescue.lidHeld = lid && !!scene._lidHeld; }
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
 }
 /* SEND THE CREW: the tip's and the dead battery's one owner. Records the
@@ -13498,10 +13501,11 @@ function owRescue(scene){
     const n = rc.lost;
     tpLostCard((rc.pirate ? (n > 1 ? rc.pirate + " took all " + n + " orders!" : rc.pirate + " took the order!") : n > 1 ? "All " + n + " orders were lost." : "The order was lost."),
                stand, [rc.tow ? "Towed to a charger and charged." : "", drop || ""].filter(Boolean).join(" "));
-  } else if(rc.saved){
+  } else if(rc.saved && !rc.lid){
     /* USED: its icon alone, no words (Sir, 2026-12-22: "it just shows the icon when it happens") -- an older save's armed pass shows the same art */
     collectCard([rc.passId || 'gs0'], "");
   }
+  else if(rc.lid && (rc.lost > 0 || rc.lidHeld)) tpToast(["The lid held.", rc.tow ? "Towed to a charger and charged." : "", drop || ""].filter(Boolean).join(" "));   // (LID LOCK: the order rode it out)
   else if(rc.tow || drop) tpToast((rc.tow ? "Towed to a charger and charged." : "") + (rc.tow && drop ? " " : "") + (drop || ""));
 }
 /* THE LOST CARD (Sir, 2026-12-15: lost orders on a card matching the DELIVERED receipt): the receipt's sheet, headed LOST in red --
@@ -60543,6 +60547,7 @@ const KEY_ITEMS = [
   { id: 'heartcooler', name: "Heart cooler", icon: 'heartcooler', key: true, where: "Marina General · from Dr. Okafor" },
   { id: 'icebox', name: "Ice box", icon: 'icebox', key: true, where: "Pelican Fish Market · from Nell" },
   { id: 'icescoop', name: "Nell's ice scoop", icon: 'icescoop', key: true, where: "Frozen Carry · from Nell" },
+  { id: 'lidlatch', name: "Gideon's spare latch", icon: 'lidlatch', key: true, where: "Lid Lock · from Gideon" },
   { id: 'prizekey', name: "Prize truck key", icon: 'prizekey', key: true, where: "High Tide Arcade · from Marisol" },
   { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
   { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
@@ -60616,7 +60621,7 @@ const KEEPSAKES = {
   'kerb-climb': { item: 'skatewheel', trophy: null },
   'fv-ollie': { item: 'skatesticker', trophy: null },
   'fv-speed': { item: 'bikebottle', trophy: null },
-  'fv-balance': { item: 'surfwax', trophy: null }, 'fv-frozen': { item: 'icescoop', trophy: null }
+  'fv-balance': { item: 'surfwax', trophy: null }, 'fv-frozen': { item: 'icescoop', trophy: null }, 'fv-lidlock': { item: 'lidlatch', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -65803,6 +65808,127 @@ function frozenAudit(scene){
   if(miss.length) setTimeout(() => { throw new Error("FROZEN CARRY: chilled pickup shops missing from FROZEN_CHILLED: " + miss.join(", ")); }, 0);
 }
 
+/* ---- FAVOUR: LID LOCK (fv-lidlock, docs/favours-plan.md; Sir, 2026-12-28: "Lid lock so when he tips the lid doesn't spill the order") ----
+   After Minding the Shop, Gideon at Brew & Bolt knows him. Tipsey driving past the cafe while it is open brings Gideon out of his door (the
+   Speed Boost's call, Dario's: KC_CALL's numbers); once he stops Gideon comes over (MS.gid walks him: msQueue draws him on the street and
+   through his door, and his room lets him go -- walkinStaff 'gideon' away). Face to face: Tipsey's lid is rattling. Tipsey asks him to look;
+   Gideon fits a latch on it there and then. Lid Lock is his (missionsCompleted 'fv-lidlock': lidLockHas): a tip-over keeps the lid shut
+   (LID LOCK below). Keepsake: Gideon's spare latch (KEEPSAKES 'fv-lidlock': 'lidlatch'). */
+var FV_LID = { fitMs: 2200, d: { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true } };
+function fvlDoor(){ const pk = shopStepPk('Brew & Bolt'), d = pk && pocketOutsideDoor(pk); if(!d) return null; const n = Math.hypot(d.ox || 0, d.oy || 0) || 1; return { x: d.x, y: d.y, ox: (d.ox || 0)/n, oy: (d.oy || 1)/n }; }
+function fvlFree(){ return MS.stage === 'idle' && (!MS.gid || MS.gid.fvl) && shopOpenForOrders('Brew & Bolt'); }
+function fvlCallAbort(now){ const D = FV_LID.d; if(D.W2 && D.W2.leave == null) D.W2.leave = now; if(D.st !== 'back') D.st = 'back'; D.nextT = now + KC_CALL.againMs; D.armed = false; }
+function fvlAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-lidlock' || R.stage !== 'fb:ask') return;
+  hospSayCard(null);
+  R.stage = 'fb:fit'; R.fitT = sc.time.now; R.clicks = 0;
+  sc.npcSay(R, () => { const p = msGidAt(sc.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hold still.", 1600);
+}
+function fvlDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'fv-lidlock') FU.run = null;
+  fvlCallAbort(sc.time.now);
+}
+/* GIDEON CALLS HIM OVER (Dario's call: kcCallTick's rule and numbers, KC_CALL) */
+function fvlCallTick(scene, ow, now){
+  const D = FV_LID.d, dr = fvlDoor(); if(!dr || !ow) return;
+  const bd = Math.hypot(ow.px - dr.x, ow.py - dr.y);
+  if(!D.armed && bd > KC_CALL.away) D.armed = true;
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fvlFree() || !fuOffered('fv-lidlock')) return;
+    if(bd > KC_CALL.see || (ow.px - dr.x)*dr.ox + (ow.py - dr.y)*dr.oy < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
+    msBay(scene);                                                              // (his door's place, for msDoorWalkers)
+    const from = { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };
+    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(160), leave: null, card: false, face: { x: ow.px, y: ow.py }, fvl: true };
+    MEET_DOOR.live.push(D.W1);                                                 // (the door parts for him: doorPeople)
+    MS.gid = D.W1;
+    D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    D.W1.face = { x: ow.px, y: ow.py };
+    if(!D.called && now - D.t0 > D.W1.walkMs*KC_CALL.callAt){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = msGidAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey, Tipsey!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam"){ fvlCallAbort(now); return; }
+    const p = msGidAt(now), dd = p ? Math.hypot(ow.px - p.x, ow.py - p.y) : Infinity;
+    if(D.called && (dd > KC_CALL.lose || now - D.callT > KC_CALL.waitMs)){ fvlCallAbort(now); return; }
+    if(D.called && p && Math.abs(ow.vel) < KC_CALL.stopV && !ow.jump && dd < KC_CALL.see){
+      const at = { x: p.x, y: p.y };
+      ow.vel = 0; cineBars(true);
+      D.W2 = Object.assign(meetWalk(ow, at, now, meetSide(ow, at, scene) || 1, scene), { fvl: true }); MS.gid = D.W2;
+      FU.run = { id: 'fv-lidlock', stage: 'fb:ask', t0: now, giver: null, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('fv-lidlock'); if(!R){ fvlCallAbort(now); return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvlCallAbort(now); return; }
+    if(R.stage === 'fb:ask') fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Gideon · Brew & Bolt", say: "That lid of yours is rattling.", btn: "Could you have a look?",
+      ok: fvlAccept, no: { btn: "Not now", ok: fvlDecline } });
+    return;
+  }
+  if(D.st === 'back'){   // (back the way he came, and in at his door)
+    if(D.W2 && hospWalkAt(D.W2, now)){ MS.gid = D.W2; return; }
+    if(D.W1 && !D.W1.home){ const q = (D.W2 && D.W2.from) || hospWalkAt(D.W1, now) || D.W1.from, wm = meetWalkMs(Math.hypot(q.x - D.W1.from.x, q.y - D.W1.from.y));   // (in from where he stands, not from the end of his way out)
+      D.W1 = { from: D.W1.from, to: { x: q.x, y: q.y }, t0: now - wm, walkMs: wm, leave: now, card: true, fvl: true, home: true }; MEET_DOOR.live.push(D.W1); }
+    if(D.W1 && hospWalkAt(D.W1, now)){ MS.gid = D.W1; return; }
+    if(MS.gid && MS.gid.fvl) MS.gid = null;
+    D.st = 'in'; D.W1 = D.W2 = null;
+  }
+}
+function fvlFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-lidlock') return;
+  hospSayCard(null); cineBars(false);
+  const first = !lidLockHas();
+  R.stage = 'gone'; FV_LID.d.st = 'back'; if(FV_LID.d.W2) FV_LID.d.W2.leave = scene.time.now; FV_LID.d.nextT = 1e15;
+  missionComplete('fv-lidlock');
+  tpDoneCard("Mission complete", "Lid Lock", "Gideon's latch keeps the lid shut: a tip-over no longer loses the order",
+    first ? "Open to you: no more orders lost to a fall" : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
+}
+function fvlTick(scene, ow){
+  const R = fbRun('fv-lidlock'), now = scene.time.now; fvlCallTick(scene, ow, now);
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fb:fit'){   // (at his lid: a click or three as it goes on, then a word)
+    ow.vel = 0; const P = FV_LID.d.W2; if(P && P.leave == null) meetTick(scene, ow, P);
+    const u = now - R.fitT;
+    if(R.clicks < 3 && u > 600 + R.clicks*450){ R.clicks++; if(typeof sfxThump === "function") sfxThump(0.12 + 0.04*R.clicks); scene._land = { t0: now }; }   // (a little dip of the body at each: drawRobot's _land)
+    if(u > FV_LID.fitMs && !R.said){ R.said = true;
+      hospSayCard({ who: "Gideon", say: "There. Snug as a bolt.", btn: "Thanks, Gideon!", at: n => { const p = msGidAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, ok: () => fvlFinish(scn()) }); }
+  }
+}
+FU_DEFS['fv-lidlock'] = {
+  name: 'Lid Lock', icon: 'lidlatch', giverName: "Gideon", destName: "Gideon",
+  ready: () => typeof shopOpenForOrders === "function" && shopOpenForOrders('Brew & Bolt'),
+  start: () => null, dest: () => null,   // (Gideon calls him over from his door as he drives by: fvlCallTick)
+};
+MISSIONS['fv-lidlock'] = { name: 'Lid Lock', giver: 'Gideon, Brew & Bolt', window: 'any', needs: 'minding-the-shop', places: ['Brew & Bolt'],
+  steps: ["Gideon, at Brew & Bolt"],
+  reward: {}, busy: () => !!fbRun('fv-lidlock'),
+  next: () => { const R = fbRun('fv-lidlock'); return R ? ({ 'fb:ask': 'Hear Gideon out', 'fb:fit': 'Gideon' })[R.stage] || 'Lid Lock' : "Gideon, at Brew & Bolt"; },
+  start: () => { const d = fvlDoor(); return d ? { x: d.x, y: d.y, name: 'Brew & Bolt' } : null; } };
+SEASON_HOOKS.tick.push(fvlTick);
+/* its beacon over the cafe's door while it is his to start */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_LID.d.st !== 'in' || !fuOffered('fv-lidlock') || !fvlFree()) return null; const d = fvlDoor(); return d ? { x: d.x + d.ox*90, y: d.y + d.oy*90, icon: storyIcon('fv-lidlock', 'lidlatch'), beaconOnly: true } : null; });
+
+/* ==================== LID LOCK (fv-lidlock's skill) ====================
+   Once Gideon's latch is on, a tip-over keeps the lid shut: he still goes over and the crew still come (owRescue), but every order aboard
+   stays aboard and the delivery carries on after (the crew pass's path: rescue.saved, without spending a pass or showing its card). No LOST
+   card, nothing counted (tpRecordLost, the shop's goodwill), and the tip's one toast says "The lid held." with whatever else it says (a tow).
+   What he carries in the lid in a story is kept too (missionTipOver asks lidLockKeeps): Nell's cod and ice, the heart's cooler, the plush,
+   the lens, the record, the samples, a story's parcel. What rides outside it still goes, as the story means: the cake's top tier (on top,
+   and the point is that it breaks), the surf boards strapped on top, and anything towed behind (the hose cart, Waffles). Robbery still loses
+   the order: the porch pirates shove him over to take it (tipCause 'pirate', _pprTook) -- a latch does not stop hands. Off the plateau's edge
+   (a cliff) the lid holds too; he is towed in for repairs as before. Seed: tpProfile.missionsCompleted.add('minding-the-shop');
+   tpProfile.missionsCompleted.add('fv-lidlock'); tpSaveProfile() */
+var LIDLOCK_OUTSIDE = new Set(['boards']);   // (the surf school's and the pro-am's boards, strapped on top)
+function lidLockHas(){ return fuDone('fv-lidlock'); }
+function lidLockSaves(scene){ return lidLockHas() && !(typeof fleetCur === "function" && fleetCur()) && !scene._pprTook && scene.tipCause !== 'pirate'
+  && (scene.mode === "delivery" || lidLockHeldNow()); }   // (with nothing in the lid a tip is as before: towed to a charger)
+function lidLockKeeps(it){ return !!it && !it.towed && !LIDLOCK_OUTSIDE.has(it.id) && it.drop !== cakeRunDrop; }   // (the cake's top tier rides on top, and it is meant to break; a story's party box rides in the lid)
+function lidLockHeldNow(){ for(const id in MISSIONS){ let it = null; try { it = MISSIONS[id].item(); } catch(e){} if(it && it.tip === 'spill' && lidLockKeeps(it)) return true; } return false; }
+
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
    stand at the kerb, their stock crated on the pavement, and the Caldwells themselves are seeing it off. They come over to him, say what
@@ -66033,11 +66159,12 @@ function missionCarriedNow(){
 /* A TIP-OVER WITH SOMETHING ABOARD (R5): each mission's item says what happens -- spill (its drop: the heart and the
    cake, a fail), keep, or crewReturns (the crew pick it up and hand it back as they lift him). Returns what the crew
    hand back, for their line (owDispatchTipFail -> ow.rescue.keep) */
-function missionTipOver(scene){
+function missionTipOver(scene, lid){
   const back = [];
   for(const id in MISSIONS){
     let it = null; try { it = MISSIONS[id].item(); } catch(e){}
     if(!it) continue;
+    if(lid && typeof lidLockKeeps === "function" && lidLockKeeps(it)) continue;   // (in the lid, and Lid Lock holds it shut)
     if(it.tip === 'spill' && it.drop) it.drop(scene);
     else if(it.tip === 'crewReturns') back.push(it.name);
   }
@@ -219136,6 +219263,30 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO THE LID LOCK FAVOUR (fv-lidlock): ?test=fv-lidlock, or #fv-lidlock -- Minding the Shop counted done for the session
+   (not saved here, though a later save of the profile keeps it), Tipsey on Brew & Bolt's street west of its door, driving past it while the
+   cafe is open: Gideon calls him over (fvlCallTick). The skill is saved once won (grant: tpProfile.missionsCompleted.add('fv-lidlock');
+   tpSaveProfile()  clear: ...delete('fv-lidlock'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-lidlock' || location.hash === '#fv-lidlock'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.add('minding-the-shop'); } catch(e){} };
+  const spot = () => { const d = fvlDoor(); if(!d) return null; const ax = d.oy, ay = -d.ox; return { x: d.x + d.ox*260 - ax*1300, y: d.y + d.oy*260 - ay*1300, yaw: Math.atan2(ay, ax) }; };
+  window.TIPSEY_BOOT_LINK = (s) => { try { open(); const at = spot(); if(s.ow && at) owStandUpAt(s, at.x, at.y, at.yaw); } catch(e){} };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const at = spot();
+      if(at && !FU.run && FV_LID.d.st === 'in' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 320) owStandUpAt(s, at.x, at.y, at.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
@@ -261720,7 +261871,8 @@ class WorldScene extends Phaser.Scene {
     if(this.state === "tipped"){
       this.tipT = Phaser.Math.Linear(this.tipT, 1, 0.09);
       /* no cargo in the challenge, so nothing to spill */
-      if(this.tipT > 0.55 && !this.spilled && !this.hjOwnsTip()) this.spillCargo();
+      const lidShut = typeof lidLockSaves === "function" && lidLockSaves(this);   // (LID LOCK: the latch holds -- the lid stays down and nothing comes out)
+      if(this.tipT > 0.55 && !this.spilled && !this.hjOwnsTip()){ if(lidShut) this.spilled = true; else this.spillCargo(); }
       /* lid behavior genuinely differs by tip direction now that the
          hinge is a fixed edge (not mirrored) — gravity swings it back
          shut on one side, holds it open on the other. This is NOT the
@@ -261728,7 +261880,8 @@ class WorldScene extends Phaser.Scene {
          tipDir<0: pops open to spill, holds ~400ms, flops back closed.
          tipDir>=0: opens and stays open (original behavior). Confirmed
          in-game 2026-07-10 — first guess had this backwards. */
-      if(this.tipDir < 0 || (this.tipU && this.tipU.a)){                       // (a pitch lands neither hinge edge down: it pops and shuts)
+      if(lidShut) this.lidAng = Phaser.Math.Linear(this.lidAng, 0, 0.2);
+      else if(this.tipDir < 0 || (this.tipU && this.tipU.a)){                       // (a pitch lands neither hinge edge down: it pops and shuts)
         if(this.spilled) this.postSpillMs = (this.postSpillMs || 0) + dt;
         const closing = this.spilled && this.postSpillMs > 400;
         const lidOpenTarget = this.tipT > 0.5 ? 0.9 : 0;
