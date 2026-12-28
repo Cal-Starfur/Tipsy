@@ -259977,7 +259977,7 @@ class WorldScene extends Phaser.Scene {
       for(const wx of xs){
         const fr = G.kind === 'wheels' && G.rF && wx > 0, Gw = fr ? { ...G, r: G.rF, W2: G.W2F || G.W2, tread: G.treadF || G.tread } : null;   // (a build's smaller front wheels: TP_BUILDS)
         const c = {x:wx, y:side*gy, z:fr ? G.rF + 2 : gz};
-        wheels.push({ c, side, near: sideNear && !under, d: this.depth(c.x, c.y, c.z), G: Gw });
+        wheels.push({ c, side, near: sideNear && !under, d: this.depth(c.x, c.y, c.z), G: Gw, front: G.kind === 'wheels' && wx > 0 && (xs.length === 2 || SKIN.build === 'rover') && wx === Math.max(...xs) });   // (front: it steers; three close-set wheels a side turn by slewing, as he does)
       }
       if(G.kind === 'wheels' && G.single && side === 1){ const S = G.single, fw = this.R(1, 0, 0), sn = this.R(0, 1, 0), sd = sn.x + sn.y + sn.z > 0 ? 1 : -1;   // (a build's lone front wheel, on his middle: the Tuk-tuk)
         const c = { x: S.x, y: sd*S.W2/2, z: S.r + 2 }; wheels.push({ c, side: sd, near: fw.x + fw.y + fw.z > 0, d: this.depth(c.x, 0, c.z), G: { ...G, r: S.r, W2: S.W2 } }); }
@@ -260251,8 +260251,8 @@ class WorldScene extends Phaser.Scene {
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid']) keep[k] = S[k];
-    S._npcSus = o.sus || 0;
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid', '_npcSteer']) keep[k] = S[k];
+    S._npcSus = o.sus || 0; S._npcSteer = o.steer || 0;
     S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: none drawn today)   // (a rival's shocks: rivalSus)
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
@@ -267394,6 +267394,11 @@ class WorldScene extends Phaser.Scene {
      specialties are drawn here, all in his own frame through this.P so
      they turn, tip and scale with him. */
   drawGearItem(w, G, t, lift, driving){
+    /* THE FRONT WHEELS TURN (Sir, 2026-12-28: "are our front wheels on our carts turning when they do?"): a front wheel (w.front) swung about its own upright by
+       _npcSteer (drawNpcRobotBody's o.steer): every point and face it asks for goes through the swing, so it shows the side it really turns to the eye */
+    if(w.front && this._npcSteer){ const sc = Math.cos(this._npcSteer), ss = Math.sin(this._npcSteer), P0 = this.P, R0 = this.R, own = ['P', 'R'].map(k => Object.prototype.hasOwnProperty.call(this, k)), X = w.c.x, Y = w.c.y;
+      this.P = (x, y, z) => P0.call(this, X + (x - X)*sc - (y - Y)*ss, Y + (x - X)*ss + (y - Y)*sc, z); this.R = (x, y, z) => R0.call(this, x*sc - y*ss, x*ss + y*sc, z);
+      try { return this.drawGearItem(Object.assign({}, w, { front: false }), G, t, lift, driving); } finally { if(own[0]) this.P = P0; else delete this.P; if(own[1]) this.R = R0; else delete this.R; } }
     if(G.kind === 'ufo') return;   // (the UFO build floats: nothing under it)
     const g = this.g, c = w.c, side = w.side, P = (x, y, z) => this.P(x, y, z);
     const pts = a => a.map(p => new Phaser.Geom.Point(p.x, p.y));
@@ -286264,9 +286269,11 @@ function kgvDraw(scene, ow, dt, now){
   const cars = [], RV = RK.rival, D0 = rkD();
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))*0.05; o._kx = x; o._ky = y; return o._kw; };
-  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
-  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KS, key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
-  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KS, key: q.i, live: Object.assign({ wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
+  /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
+  const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
+  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
+  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KS, key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
+  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KS, key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? 0.8 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
   gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
