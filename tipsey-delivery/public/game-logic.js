@@ -50478,6 +50478,9 @@ walkinStaff(OSE_IN.name, [
     posts: [[650, 450, Math.PI, 6000, true], [1150, 808, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(OSE_IN.name, { keep: [[880, 1000, 0, 1462]], looks: [] });
+houseSplit({ IN: OSE_IN, WING: OSE_WING, south: true, side: [24, 165], back: [960, 256, -516], leaf: ['#ea5442', '#c8402f', '#9c3225'], trim: ['#f7f4ec', '#d9d7d0'],
+  head: 'Inside the Oseis\' garage: the hatchback nose in on its wall charger, a potter\'s wheel with a pot on it, ware shelves of greenware', tags: ['garage', 'pottery', 'kiln', 'wheel', 'hatchback'],
+  desc: 'The Oseis\' garage on Maritime\'s 0,1: the hatchback nose in on its wall charger, a potter\'s wheel with a pot on it, ware shelves of greenware, bisque and glazed pots, a wedging table and a clay wire, the kiln, bags of clay and glaze buckets; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-0-1-2-1 -- */
 /* ==================== THE JUAREZES' CAPE, WALK-IN (wih-maritime-0-1-2-1, by the house recipe; the room: the LIB entry 'Juarez House Interior') ====================
    Nantucket Cape on Maritime's block 0,1 (site 0,1/2, the west house of its row: the Seabreeze Bungalow east of it, the two Street Garages between),
@@ -50534,6 +50537,9 @@ walkinStaff(NGC_IN.name, [
     posts: [[390, 702, -Math.PI/2, 7000, true], [86, 1100, Math.PI, 5000, true]] },
 ]);
 walkinLife(NGC_IN.name, { keep: [[170, 285, 330, NGC_D], [430, 520, 750, 890]], looks: [] });
+houseSplit({ IN: NGC_IN, WING: NGC_WING, south: true, side: [428, 10], back: [250, 340, -512], leaf: ['#a64242', '#8a2f2f', '#6c2525'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Juarezes\' garage: Ari\'s old motorbike up on its paddock stand, its tank off, a red rolling tool chest', tags: ['garage', 'motorbike', 'tool chest', 'hatchback'],
+  desc: 'The Juarezes\' garage on Maritime\'s 0,1: Ari\'s old motorbike up on its paddock stand, its tank off, a red rolling tool chest, the bench under a pegboard, a stack of tyres, and their hatchback nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-0-1-0-0 -- */
 /* ==================== THE LEONGS' SHINGLE HOUSE, WALK-IN (wih-maritime-0-1-0-0, by the house recipe; the room: the LIB entry 'Leong House Interior') ====================
    Watch Hill Shingle Cottage on Maritime's block 0,1, the NORTH row (site 0,1/0: alone in its row on the north shore's west end, its Street Double
@@ -50593,6 +50599,9 @@ walkinStaff(OSS_IN.name, [
     life: 'patrol', route: [[1110, 388, -Math.PI/2, 5500], [1112, 532, Math.PI, 4000], [1470, 700, Math.PI/2, 3500]] },
 ]);
 walkinLife(OSS_IN.name, { keep: [[221, 314, 0, 1371]], looks: [] });
+houseSplit({ IN: OSS_IN, WING: OSS_WING, bays: 2, side: [640, 10], back: [451, 400, -470], leaf: ['#538875', '#3f6f5e', '#315749'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Leongs\' garage: a kick wheel with a pot on it, a canvas wedging table, a ware rack of drying pots', tags: ['garage', 'pottery', 'kick wheel', 'kiln'],
+  desc: 'The Leongs\' garage on Maritime\'s 0,1: a kick wheel with a pot on it, a canvas wedging table, a ware rack of drying pots, an electric kiln and its shelves, bags of clay on a pallet, glaze buckets, shelves of finished ware, and their SUV nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-4-2-2-0 -- */
 /* ==================== THE KENYATTAS' FOURSQUARE, WALK-IN (wih-ferris-taylor-4-2-2-0, by the house recipe; the room: the LIB entry 'Kenyatta House Interior') ====================
    Elmhurst Foursquare on Ferris Taylor's block 4,2 (site 4,2/2: the east house of its pair, its Street Garage just west of it, then the Gambrel
@@ -99992,11 +100001,11 @@ function houseCanopy(fn){
      its lamp, a low bookcase under the front window. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Osei House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1462,
-  head:'Inside the Oseis\' bungalow: a potter\'s garage with a wheel and a kiln, a floor loom with kente on it, a long plank table, the drums and a low leather sofa',
-  tags:['interior','pocket','house','bungalow','pottery','weaving','garage'],
-  desc:'The Oseis\' bungalow on Maritime\'s 0,1: dark oak boards, ochre limewash walls with a kente band, woven baskets hung on the wall, open shelves of bowls; a sideboard of Riley\'s own pots (jugs, a tall vase, bowls), an olive kitchen run under a terracotta tile top with a cream range in it, a steel fridge; Riley\'s floor loom with a kente strip half woven on it and its bench; a long plank table and two benches, a bowl of mangoes; Casey\'s bed under a green blanket and a desk with a monitor and headphones; Riley\'s bed under a kente cloth, a carved headboard, a low chest; a djembe and two talking drums on a woven mat, tall floor baskets, a fiddle-leaf fig; a low tan leather sofa facing east, a carved coffee table, an Ashanti stool, two striped poufs, a reading chair and its lamp, a low bookcase under the front window -- and across the yard (a washing line of kente and towels, a drying bench of pots, a woodpile, banana plants) the garage, her pottery: the hatchback nose in on its wall charger, a potter\'s wheel with a pot on it, ware shelves of greenware, bisque and glazed pots, a wedging table and a clay wire, the kiln, bags of clay and glaze buckets.',
+  head:'Inside the Oseis\' bungalow: a floor loom with kente on it, a long plank table, the drums and a low leather sofa',
+  tags:['interior','pocket','house','bungalow','pottery','weaving'],
+  desc:'The Oseis\' bungalow on Maritime\'s 0,1: dark oak boards, ochre limewash walls with a kente band, woven baskets hung on the wall, open shelves of bowls; a sideboard of Riley\'s own pots (jugs, a tall vase, bowls), an olive kitchen run under a terracotta tile top with a cream range in it, a steel fridge; Riley\'s floor loom with a kente strip half woven on it and its bench; a long plank table and two benches, a bowl of mangoes; Casey\'s bed under a green blanket and a desk with a monitor and headphones; Riley\'s bed under a kente cloth, a carved headboard, a low chest; a djembe and two talking drums on a woven mat, tall floor baskets, a fiddle-leaf fig; a low tan leather sofa facing east, a carved coffee table, an Ashanti stool, two striped poufs, a reading chair and its lamp, a low bookcase under the front window.',
   draw(p){
-    const pl = (typeof OSE_PLAN !== 'undefined' && OSE_PLAN) || null;
+    const pl = houseSplitPlan((typeof OSE_PLAN !== 'undefined' && OSE_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1462, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = OSE_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 939, half: 46 };
@@ -100381,9 +100390,11 @@ function houseCanopy(fn){
       S(0.7, 784, 904, 106, 166, 'rgba(0,0,0,.08)'); poly([P(0.7, 946, 146), P(0.7, 978, 146), P(0.7, 984, 66), P(0.7, 940, 66)], 'rgba(0,0,0,.07)');
     };
     houseWaysClear(items, 'Osei House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Osei House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gW: WR.paintW, gLow: [cream, cream, creamD], gCap: ['#fbf8f2', trim, '#ddd8cc'], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, ochre, null, 0, 0);
+      for(let k = 0; k < 40; k++){ const a = -30 + (k*97) % (D - -30), z = 20 + (k*53) % (H - 50); Fw(a, a + 26, z, z + 10, k % 2 ? '#ead2a0' : '#dfc288', null, 0, 0.1); }
+      Fw(-30, D + 30, 0, 8, '#8a6444', null, 0, 0.4); Fw(-30, D + 30, H - 10, H, '#d8bc84', null, 0, 0.4); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-0-1-2-1 -- */
@@ -100402,12 +100413,12 @@ function houseCanopy(fn){
      only the faces the eye sees (box() does it). */
   name:'Juarez House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 981, dd: 1468,
-  head:'Inside the Juarezes\' cape: a wok range and a red-lacquer altar, a mahjong table and karaoke, a motorbike being rebuilt in the garage',
-  tags:['interior','pocket','house','cape cod','family','garage','workshop','garden'],
-  desc:'The Juarezes\' Cape Cod on Maritime\'s 0,1: maple floorboards and a kitchen of terracotta tiles, pale jade plaster over a white beadboard wainscot under a teak rail; a white kitchen run with a wok on its gas range under a steel hood, a rice cooker and a kettle, a tall fridge hung with drawings, a pantry shelf of jars, rice and fish sauce; a red-lacquer family altar with its framed photos, a plate of oranges and incense; a round table with a lazy Susan and four stools; Rowan\'s bed under a blue quilt and a standing desk with a laptop, Alex\'s sewing table with a bolt of red silk; in the front room the TV between two karaoke speakers, a grey sofa, a mahjong table with its tiles and four stools, a bonsai on its stand under the front window, a shoe rack by the door and a glazed pot of lucky bamboo -- and across the yard (a bamboo trellis of bitter melon over the beds, herbs in pots, a drying rack of laundry, a charcoal grill and low plastic stools, a big glazed water jar) the garage: Ari\'s old motorbike up on its paddock stand, its tank off, a red rolling tool chest, the bench under a pegboard, a stack of tyres, and their hatchback nose in.',
+  head:'Inside the Juarezes\' cape: a wok range and a red-lacquer altar, a mahjong table and karaoke',
+  tags:['interior','pocket','house','cape cod','family','workshop','garden'],
+  desc:'The Juarezes\' Cape Cod on Maritime\'s 0,1: maple floorboards and a kitchen of terracotta tiles, pale jade plaster over a white beadboard wainscot under a teak rail; a white kitchen run with a wok on its gas range under a steel hood, a rice cooker and a kettle, a tall fridge hung with drawings, a pantry shelf of jars, rice and fish sauce; a red-lacquer family altar with its framed photos, a plate of oranges and incense; a round table with a lazy Susan and four stools; Rowan\'s bed under a blue quilt and a standing desk with a laptop, Alex\'s sewing table with a bolt of red silk; in the front room the TV between two karaoke speakers, a grey sofa, a mahjong table with its tiles and four stools, a bonsai on its stand under the front window, a shoe rack by the door and a glazed pot of lucky bamboo.',
   draw(p){
     const hallOn = houseWingLinked('Juarez House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof NGC_PLAN !== 'undefined' && NGC_PLAN) || null;
+    const pl = houseSplitPlan((typeof NGC_PLAN !== 'undefined' && NGC_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 981.4, D = pl && pl.D > 1 ? pl.D : 1467.6, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = NGC_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 227.4, half: 46 };
@@ -100445,8 +100456,8 @@ function houseCanopy(fn){
     /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east -- as the Vargas') ======== */
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): its face the room's -- the white beadboard wainscot to the teak
        rail, the jade over it; the kitchen's white tile and its hanging ladles; the altar's red scroll -- its end over the house's east wall in the shingle */
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, trimD, jade, ext);
+    const paintHN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(-30, HE1, 0, H, jade, null, 0, HB0 + 0.1);
       const f = HB0 + 0.2;
       F(0, HE0, 0, 100, bead, null, 0, f); for(let a = 8; a < HE0; a += 8) F(a, a + 0.8, 4, 96, beadD, null, 0, f + 0.1);
       F(0, HE0, 0, 7, teakD, null, 0, f + 0.1); F(0, HE0, 98, 104, teakL, teakD, 0.8, f + 0.2); F(0, HE0, H - 10, H, bead, null, 0, f + 0.1);
@@ -100462,7 +100473,7 @@ function houseCanopy(fn){
       for(const a of [298, 402]){ F(a - 1.5, a + 1.5, 212, 216, gold, null, 0, f + 0.4); faceCircle(a + 3, f + 0.3, 180, 12, 'rgba(0,0,0,.06)', null, 0); }
       /* (a wall calendar by the fridge, its red page) */
       F(178, 214, 120, 170, '#f4f1ea', '#b8b0a0', 0.8, f + 0.3); F(178, 214, 156, 170, red, null, 0, f + 0.35); for(let z = 126; z < 152; z += 6) F(182, 210, z, z + 0.6, '#9a948a', null, 0, f + 0.4);
-    }, { keyStart: true, pad: 2 });
+    };
     /* ---- WHAT STANDS OFF THE WALLS (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"), each its own piece, back
        to front: the steel rail of ladles and a strainer over the kitchen's tile, on its two stand-offs; the two red paper lanterns either side of the
        altar's scroll, each on its cord from its hook; the garage's pegboard over the bench on its battens, its spanners by size, a hammer,
@@ -100496,8 +100507,8 @@ function houseCanopy(fn){
     runPiece(items, HE0, HE1, GDR[1], D, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, GDR[1], D, ext, trim), { alongB: true, keyStart: true, pad: 2 });
     /* the garage's back wall, its own building's: full height, a far wall (its studs and sheathing inside, the pegboard over the bench, a poster),
        its end over the room's east wall in the shingle */
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, trimD, ply, ext);
+    const paintGN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(GA0 - GW, W + 30, 0, H, ply, null, 0, GB0 + 0.1);
       const f = GB0 + 0.2;
       for(let a = GA0 + 14; a < W; a += 40) F(a, a + 4, 0, H, plyD, null, 0, f);
       F(GA0, W, 0, 10, '#8f8676', null, 0, f + 0.1); F(GA0, W, H - 8, H, plyD, null, 0, f + 0.1);
@@ -100507,7 +100518,7 @@ function houseCanopy(fn){
       for(const a of [926, 952]){ const q = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; q.push(P(a + 7*Math.cos(t), f + 0.4, 160 + 7*Math.sin(t))); } poly(q, null, '#1a1a1e', 1.6); }
       poly([P(926, f + 0.4, 160), P(938, f + 0.4, 166), P(952, f + 0.4, 160)], null, red, 1.6);
       { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push(P(680 + 14*Math.cos(t), f + 0.3, 180 + 14*Math.sin(t))); } poly(q, '#f4f1ea', '#3a3e44', 1.4); poly([P(680, f + 0.4, 180), P(680, f + 0.4, 190)], null, '#2a2a2e', 1); poly([P(680, f + 0.4, 180), P(687, f + 0.4, 180)], null, '#2a2a2e', 1); }
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, its sheathing inside, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0], ply, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D, ply, trim), { alongB: true, keyStart: true, pad: 2 });
@@ -100863,9 +100874,7 @@ function houseCanopy(fn){
       { const q = []; for(let k = 0; k < 18; k++){ const t = k/18*Math.PI*2; q.push(P(0.6, 1380 + 26*Math.cos(t), 160 + 26*Math.sin(t))); } poly(q, '#c8d4d8', teakD, 2); S(0.7, 1366, 1376, 150, 176, 'rgba(255,255,255,.35)'); }
       { const q = [P(0.6, 980, 150)]; for(let k = 0; k <= 10; k++){ const t = Math.PI*(0.15 + 0.7*k/10); q.push(P(0.6, 980 + 40*Math.cos(t), 150 + 40*Math.sin(t))); } poly(q, red, lacD, 1); }
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Juarez House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: ply, gLow: [trim, ext, extD], gCap: [trim, trim, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-0-1-0-0 -- */
@@ -100884,12 +100893,12 @@ function houseCanopy(fn){
      clay on a pallet, glaze buckets, and their SUV. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Leong House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1371,
-  head:'Inside the Leongs\' shingle cottage: a woodstove and a Chesterfield, a baker\'s kitchen with a range cooker and a trestle table, a sleigh bed and a clawfoot tub, a pottery in the garage',
-  tags:['interior','pocket','house','cottage','shingle style','bakery','pottery','garage'],
-  desc:'The Leongs\' Watch Hill Shingle Cottage on Maritime\'s 0,1: honey pine floorboards, warm limewash over a forest-green board wainscot; a cast-iron woodstove on a slate hearth with a log basket and a tufted oxblood Chesterfield facing it, a deacon\'s bench under the front window, a tall case clock by the door, a low cabinet of Frankie\'s pots, two wingback chairs at a round tea table on a kilim, a window seat with cushions in the bay; Riley\'s kitchen -- a sage run down the west wall with a white farmhouse sink and a cream range cooker under a rail of copper pans, terracotta tiles, a marble pastry table with dough rising and loaves cooling, the panelled fridge, a long trestle table with a bench either side, a loaf on its board and a jug of wildflowers; a half wall; a sleigh bed under an indigo quilt with a kente throw at its foot, a cedar chest, a clawfoot tub, an armoire, a velvet chaise, a roll-top desk, a white iron daybed -- and across the yard (a woodpile and its chopping block, a brick bread oven, a raised herb bed, two Adirondack chairs at a fire bowl, a potting bench, a rain barrel) the double garage as Frankie\'s pottery: a kick wheel with a pot on it, a canvas wedging table, a ware rack of drying pots, an electric kiln and its shelves, bags of clay on a pallet, glaze buckets, shelves of finished ware, and their SUV nose in.',
+  head:'Inside the Leongs\' shingle cottage: a woodstove and a Chesterfield, a baker\'s kitchen with a range cooker and a trestle table, a sleigh bed and a clawfoot tub',
+  tags:['interior','pocket','house','cottage','shingle style','bakery','pottery'],
+  desc:'The Leongs\' Watch Hill Shingle Cottage on Maritime\'s 0,1: honey pine floorboards, warm limewash over a forest-green board wainscot; a cast-iron woodstove on a slate hearth with a log basket and a tufted oxblood Chesterfield facing it, a deacon\'s bench under the front window, a tall case clock by the door, a low cabinet of Frankie\'s pots, two wingback chairs at a round tea table on a kilim, a window seat with cushions in the bay; Riley\'s kitchen -- a sage run down the west wall with a white farmhouse sink and a cream range cooker under a rail of copper pans, terracotta tiles, a marble pastry table with dough rising and loaves cooling, the panelled fridge, a long trestle table with a bench either side, a loaf on its board and a jug of wildflowers; a half wall; a sleigh bed under an indigo quilt with a kente throw at its foot, a cedar chest, a clawfoot tub, an armoire, a velvet chaise, a roll-top desk, a white iron daybed.',
   draw(p){
     const hallOn = houseWingLinked('Leong House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof OSS_PLAN !== 'undefined' && OSS_PLAN) || null;
+    const pl = houseSplitPlan((typeof OSS_PLAN !== 'undefined' && OSS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : OSS_IN.W, D = pl && pl.D > 1 ? pl.D : OSS_IN.D, H = pl ? pl.H : 250, LH = OSS_IN.LH, DZ = OSS_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 267.5, half: 46 };
@@ -100912,7 +100921,7 @@ function houseCanopy(fn){
        the rugs (flat, laid as the floor's) ---- */
     /* (seen from the street -- through the front door, the room under its shell, walkinThrough -- only the cottage's own floor: the yard, the hall
        and the garage's would show in the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === OSS_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, pine);
     for(let a = 26; a < HE1; a += 26) T(a, a + 0.8, 0, D, 0.35, pineD);
@@ -101331,12 +101340,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      for(const [d0, d1] of [[1036, 1196], [1214, 1374]]){
-        F(d0 - 6, d1 + 6, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-        F(d0, d1, 0, GZ, '#f4f2ec', null, 0, 0.3); for(let z = 30; z < GZ; z += 30) F(d0, d1, z - 1, z + 1, '#d8d6ce', null, 0, 0.4);
-        for(let a = d0 + 12; a + 30 < d1; a += 38) F(a, a + 30, GZ - 28, GZ - 12, '#a8c4cc', '#d8d6ce', 1, 0.45);
-        F(d0, d1, 0, 5, '#3a3a3e', null, 0, 0.5); F((d0 + d1)/2 - 10, (d0 + d1)/2 + 10, 20, 26, '#8a8e94', null, 0, 0.5);
-        F(d0 - 10, d1 + 10, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(d0 - 12, d0 - 6, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(d1 + 6, d1 + 12, 0, GZ + 16, '#8a8e94', null, 0, 0.5); }
     };
     const nWall = (lo, hi, paint, gaps, endE) => { const n = Math.ceil((hi - lo)/150);
       for(let k = 0; k < n; k++){ const s0 = lo + (hi - lo)*k/n, s1 = lo + (hi - lo)*(k + 1)/n, last = k === n - 1;
@@ -101386,9 +101389,8 @@ function houseCanopy(fn){
         poly(ringA(4.4, r), copper, '#94582e', 1); poly(ringA(4.3, r*0.84), '#b8b4ac', '#8a867e', 0.6); }
     }, { alongB: true, keyStart: true, padB: 2 });
     houseWaysClear(items, 'Leong House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Leong House Interior');
-    depthSort(items);
+    roomMove(items, [1010, 1080, 410, 616], 468, 0);   // (the wedging table over against the east wall: the side door's lane)
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [plas, plas, plasD], gCap: [trim, trim, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-2-0 -- */
@@ -214608,6 +214610,21 @@ const HOUSE_YARD = [
              { r: [905, 955, 1133, 1185], a: 433, b: -600 }, { r: [965, 1015, 1133, 1185], a: 393, b: -600 }],
     ground: [['slabs', 357, 454, -529, -581, 16], ['slabs', 409, 454, -576, -625, 16], ['slabs', 369, 417, -576, -625, 16]],
     gground: [['gravel', 14, 84, -317, -362]] },
+  { house: 'Osei House',
+    pieces: [{ r: [57, 243, 297, 335], a: 79, b: -530, g: 1 }, { r: [457, 539, 17, 83], a: 37, b: -607 }, { r: [73, 367, 133, 147], a: 183, b: -591 }, { r: [23, 57, 363, 397], a: 21, b: -499, g: 1 },
+             { r: [483, 517, 623, 657], a: 157, b: -419, g: 1 }],
+    gground: [['slabs', 6, 155, -510, -549, 16]] },
+  { house: 'Juarez House',
+    pieces: [{ r: [37, 303, 57, 173], a: 134, b: -597, s: 0.78 }, { r: [417, 543, 127, 193], a: 378, b: -613 }, { r: [317, 473, 263, 299], a: 64, b: -542, g: 1 }, { r: [867, 943, 87, 153], a: 113, b: -595, g: 1 },
+             { r: [817, 915, 417, 463], a: 85, b: -487, g: 1 }, { r: [535, 585, 635, 685], a: 23, b: -425, g: 1 }, { r: [737, 783, 377, 423], a: 21, b: -503, g: 1 }, { r: [477, 523, 217, 263], a: 311, b: -611 },
+             { r: [825, 855, 345, 375], a: 35, b: -473, g: 1 }, { r: [825, 855, 485, 515], a: 63, b: -457, g: 1 }],
+    gground: [['slabs', 43, 128, -464, -509, 16], ['slabs', 6, 44, -480, -525, 16], ['slabs', 19, 51, -457, -489, 16], ['slabs', 47, 79, -441, -473, 16]] },
+  { house: 'Leong House',
+    pieces: [{ r: [1037, 1263, 997, 1073], a: 91, b: -507, g: 1 }, { r: [833, 947, 1123, 1237], a: 758, b: -572 }, { r: [803, 853, 557, 803], a: 199, b: -414, g: 1 }, { r: [1097, 1263, 1297, 1343], a: 68, b: -611, g: 1 },
+             { r: [1347, 1413, 1137, 1203], a: 161, b: -563, g: 1 }, { r: [1347, 1413, 1057, 1119], a: 213, b: -536, g: 1 }, { r: [1433, 1489, 1137, 1203], a: 261, b: -555, g: 1 }, { r: [1477, 1523, 947, 993], a: 269, b: -483, g: 1 },
+             { r: [891, 929, 681, 719], a: 788, b: -506 }],
+    ground: [['slabs', 709, 803, -524, -621, 16]],
+    gground: [['slabs', 6, 136, -588, -633, 16], ['slabs', 183, 243, -508, -565, 16], ['slabs', 235, 287, -525, -585, 16], ['gravel', 250, 289, -463, -502]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
