@@ -205640,6 +205640,8 @@ function lhGaragePad(scene, park){
    the island), flies up to 3 times its everyday top speed while it is far from where it is sent, easing back to its own over the last 500..2000, so the
    landing on him is as it was */
 function lhFlyBoost(scene, ow){
+  if(FLEET_LOAN === 'dronelift' && typeof CPL !== "undefined" && CPL.stage === 'site' && !CPL.up.size && !CPL.cur)      // (LETTERS ON THE HILL: the way up from the Drone Hangar, the same)
+    return Math.max(1, Math.min(3, 1 + (Math.hypot(CPL_RUN.kerb.x - ow.px, CPL_RUN.kerb.y - ow.py) - 500)/1500));
   const R = LH;
   if(FLEET_LOAN !== 'dronequad' || !R || (R.stage !== 'out' && R.stage !== 'grab' && R.stage !== 'fly')) return 1;
   const T = R.stage === 'fly' ? (R.leg === 'back' ? LH_RUN.pickup : lhLightSpots().bay) : R.park;
@@ -209672,7 +209674,8 @@ function cplLitK(i, now){
   if(typeof CPL !== "undefined" && CPL.litT0){ const t = now - CPL.litT0 - i*CPL_RUN.litStep; return Math.max(0, Math.min(1, t/400)); }
   return cplDone() ? 1 : 0;
 }
-function cplDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('letters-on-hill')); }
+function cplDone(){ if(typeof CPL !== "undefined" && CPL.test) return !!CPL.testWon;   // (the test link: open whatever is saved, once won done for the visit)
+  return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('letters-on-hill')); }
 /* one letter, drawn into g: its legs and brace behind, the letter (sides, then its face), its flood at its foot; up
    false: the slot's legs and pegs alone */
 function cplDrawLetter(scene, g, L, up){
@@ -209932,7 +209935,8 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
      ask      Tipsey stops on the bay on the letters' park's pavement; Hollis Vance, the sign contractor in charge of the
               job, comes over from the kerb face to face (meetWalk / meetTick): the air-lift company that was to fly the
               letters up has stood them up and isn't answering the phone, and the lights go on at dusk (Accept / Not now)
-     hangar   accepted, the player is straight away the Fleet's heavy-lift drone at its hangar at Sun Deck Airfield (F7;
+     hangar   accepted, the player is straight away the Fleet's heavy-lift drone in the Fleet's Drone Hangar by Marina Parking (F8: the airfield's
+              hall, F7, is gone;
               FLEET_LOAN 'dronelift', the camera easing across; Tipsey parked on the bay, cached): out of its lane, up
      site     north across the Flats to the park, the beacon over the truck at the kerb: an 18-wheeler with an open flatbed
               trailer (the vehicle art's 'semiflat'), one letter standing on an A-frame on its deck
@@ -209953,7 +209957,7 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
               trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null };
 const CPL_RUN = {
-  gate: hospBay(29180, -620),               // the start: the pavement outside the letters' park, by its path in
+  gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
   setMs: 4600, boltMs: 2200, litStep: 420, liftMs: 2400,
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
@@ -210191,9 +210195,11 @@ function cplAccept(){
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
   FLEET_LOAN = 'dronelift';
   const items = scene.items, cx = scene.camX, cy = scene.camY;
-  owStandUpAt(scene, L.x, L.y, L.a);
+  /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
+  const q = L.hall.toWorld(L.am, flyCtl().r + 60);
+  owStandUpAt(scene, q.x, q.y, L.a);
   scene.items = items || []; scene.camX = cx; scene.camY = cy;          // (the camera eases across: R12)
-  flyOnPlay(scene);
+  ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
   CPL.stage = 'hangar';
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
@@ -210356,6 +210362,7 @@ function cplTick(scene, ow){
         R.stage = 'card';
         const first = !cplDone(), ms = now - R.t0;
         const rec = missionComplete('letters-on-hill');
+        if(CPL.test) CPL.testWon = true;
         cplWinShow({ first, ms, missionP: rec });
         try { console.info("[letters] time " + (ms/1000).toFixed(1) + " s from his yes"); } catch(e){}
       }
@@ -210407,8 +210414,8 @@ function cplSetPiece(now){
 }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
 MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'dusk',
-  places: ["the letters' park", 'Tipsey Fleet at Sun Deck Airfield', 'the hillside letters'],
-  steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", "The heavy-lift drone from its hangar at Sun Deck Airfield", 'Each truck at the kerb: its letter on the sling',
+  places: ["the letters' park", 'Tipsey Fleet Drone Hangar', 'the hillside letters'],
+  steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", "The heavy-lift drone from the Fleet's Drone Hangar", 'Each truck at the kerb: its letter on the sling',
           'Up the hill to its gap: the crew bolts it on', 'All three up: the lights'],
   reward: { cents: CPL_RUN.cents, payId: 'letters', trophy: 'letters-on-hill', skin: 'costa-palma', wear: true, fleet: 'dronelift' },
   busy: () => cplBusy(),
@@ -210417,6 +210424,30 @@ MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vanc
                  fly: CPL.carry ? (CPL.carry.ch === 'S' ? "The S to COSTA's gap" : "An A to a PALMA gap") : 'Up the hill', set: 'The crew bolts it on', lights: 'The lights!', card: 'Lit!' })[CPL.stage]
                  || "The letters' park, at dusk",
   start: () => ({ x: CPL_RUN.gate.x, y: CPL_RUN.gate.y, name: "the letters' park" }) };
+/* A LINK STRAIGHT TO LETTERS ON THE HILL (Sir, 2026-12-28: "i want to test the mission letters on the hill"): ?test=letters-on-hill, or
+   #letters-on-hill (the artifact preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (CPL.test),
+   Sugar Hill open for the session, Tipsey on the pavement just west of the bay by the letters' park: drive onto it and Hollis comes over */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'letters-on-hill' || location.hash === '#letters-on-hill'; } catch(e){}
+  if(!on) return;
+  CPL.test = true; NIGHT_CLOCK.time = 19;
+  const at = { x: CPL_RUN.gate.x - 260, y: CPL_RUN.gate.y, yaw: 0 };
+  const open = () => HOOD_LOCK.owned.add(SEASON_HOOD_OF['letters-on-hill']);
+  window.TIPSEY_BOOT_LINK = (s) => { open(); if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open();
+      if(CPL.stage === 'idle' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 320) owStandUpAt(s, at.x, at.y, at.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 /* ==================== PAW POINT DOG PARK (area 5, "Shelter lawn": the approved Flats build order) ====================
    Veterans Memorial Park's cell 1,2, beside the Costa Palma Animal Shelter (2,2), which took a Veterans cell the same
    way: Lagoon Baths (0,2) west across the street, Palmline Nursery (1,3) south, more trail north (1,1). The park stays
