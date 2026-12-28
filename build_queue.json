@@ -5499,7 +5499,8 @@
 "deps": [
 "so-kerb-climb"
 ],
-"status": "pending"
+"status": "built",
+"test": "?test=fv-speed"
 },
 {
 "id": "fv-balance",

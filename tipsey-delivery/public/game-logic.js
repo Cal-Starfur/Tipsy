@@ -9154,6 +9154,10 @@ const SHOP_ICONS = {
   skatewheel: { col: 0x2a9aaa, s: [["c",0x3cc0cf,0,0,11],["c",0x3a3f46,0,0,5.8],["c",0xc9ced4,0,0,3.4,"f"],["c",0x2b2b30,0,0,1.3,"f"],["r",0xffffff,-3,-9.6,6,2,"f"]] },
   /* OLLIE (fv-ollie): Jules's skate sticker, the one off the board's grip -- a white-edged orange disc, a board across it (its wheels, the maple's edge, the grip) */
   skatesticker: { col: 0xd8457a, s: [["c",0xe4e0d6,0,0,11],["c",0xf4f2ec,0,-0.6,10.4],["c",0xf07a2a,0,-0.6,8.4],["c",0xf4f2ec,-3.0,5.4,1.9,"f"],["c",0xf4f2ec,6.1,1.3,1.9,"f"],["p",0xc49a62,[-8.46,3.92,-8.24,1.96,6.37,-4.56,7.97,-3.42,8.46,-2.32,8.24,-0.36,-6.37,6.16,-7.97,5.02],"f"],["p",0x2a2b30,[-8.46,2.52,-8.24,0.56,6.37,-5.96,7.97,-4.82,8.46,-3.72,8.24,-1.76,-6.37,4.76,-7.97,3.62],"f"]] },
+  /* SPEED BOOST (fv-speed): Rosa's bike bottle -- a blue squeeze bottle, its white band and a yellow bolt on it, the black cap and its nozzle */
+  bikebottle: { col: 0x2f6fe0, s: [["r",0x2a2b30,-1.4,-12.5,2.8,3.2],["r",0x3a3f46,-5,-9.5,10,3.6],["r",0x2f9be0,-6,-6,12,17],["r",0x247cb5,3,-6,3,17,"f"],["r",0xf4f2ec,-6,-1.5,12,4.5],["p",0xf2c230,[0.8,-0.9,-2.4,1.3,-0.2,1.3,-1.2,3.6,2.4,0.9,0.2,0.9],"f"],["r",0x1f6f9e,-6,9,12,2,"f"]] },
+  /* THE PALMLINE SPRINT (sprint-master): Dario's race number -- a white card on its backing, the shop's green band, a big black 7, two safety pins */
+  racenumber: { col: 0x2f8a4a, s: [["r",0xc9c4b8,-10,-9,21,19],["r",0xfbf8f0,-11,-10,21,19],["r",0x2f8a4a,-11,-10,21,4.5,"f"],["p",0x1c1d21,[-4.5,-2.5,4.5,-2.5,4.5,-0.4,-0.6,7.5,-3.6,7.5,1.4,-0.2,-4.5,-0.2],"f"],["c",0x9aa2ac,-8,-7.8,1.6],["c",0x9aa2ac,7,-7.8,1.6]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
   roll:      { col: 0xc9b98a, s: [["r",0xf2e8cc,-10,-6,20,12],["c",0xe0d2a8,-10,0,6],["c",0xe0d2a8,10,0,6],["r",0x8a6a3a,-6,-1,12,1.4,"f"],["r",0xb8322a,-1.5,-6,3,12,"f"]] },
   plate:     { col: 0xb8902a, s: [["r",0x8a6a24,-12,-6,24,12],["r",0xd9b04a,-11,-5,22,10],["r",0x6a4e1a,-8,-2,16,1.4,"f"],["r",0x6a4e1a,-6,1.5,12,1.4,"f"]] },
@@ -11160,7 +11164,7 @@ function owTrailer(ow, SV){
 function owStep(scene, dt){
   if(scene.ow && scene.ow.cliff){ owCliffTick(scene, scene.ow, dt); return; }   // (tumbling down off the high plateau: PLATEAU_EDGE)
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D), W = ow.world;   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = boostPhys(FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D)), W = ow.world;   // (the Speed Boost's burst over any of them: boostPhys)   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -60424,6 +60428,8 @@ const KEY_ITEMS = [
   { id: 'goldtipsey', name: "Gold Tipsey", icon: 'goldtipsey', key: true, where: "Tidewater Green · from number 4" },
   { id: 'skatewheel', name: "Jules's old wheel", icon: 'skatewheel', key: true, where: "Kerb Climb · from Jules" },
   { id: 'skatesticker', name: "Jules's skate sticker", icon: 'skatesticker', key: true, where: "Ollie · from Jules" },
+  { id: 'bikebottle', name: "Rosa's bike bottle", icon: 'bikebottle', key: true, where: "Speed Boost · from Rosa" },
+  { id: 'racenumber', name: "Dario's race number", icon: 'racenumber', key: true, where: "Palmline Sprint · inside par" },
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -60451,14 +60457,16 @@ const KEEPSAKES = {
   'caldwells-yard': { item: 'yardpadlock', trophy: null }, 'saltbox-soundings': { item: 'soundingbuoy', trophy: null }, 'tide-pool-rescue': { item: 'sealpup', trophy: null },
   'svl-run5': { item: 'sterlingvisor', trophy: null },
   'kerb-climb': { item: 'skatewheel', trophy: null },
-  'fv-ollie': { item: 'skatesticker', trophy: null }
+  'fv-ollie': { item: 'skatesticker', trophy: null },
+  'fv-speed': { item: 'bikebottle', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey'
+  'pier-pressure': 'seashell', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'sprint-master': 'racenumber'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
 const KEEPSAKE_OF = (() => { const m = { 'night-watch-sheriff': 'vistafob', 'night-watch-security': 'vistafob', ...AWARDS }; for(const k in KEEPSAKES) if(KEEPSAKES[k].trophy) m[KEEPSAKES[k].trophy] = KEEPSAKES[k].item; return m; })();
@@ -62137,7 +62145,8 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey' }
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey',
+               'palmline-sprint': 'fv-speed' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
    finale) pushes its own functions here from its own section, so none of them edits the scene's tick or draw lists:
@@ -64943,6 +64952,272 @@ setInterval(ollieUiTick, 200);
   for(const ev of ["touchstart", "mousedown"]) btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
   btn.addEventListener("contextmenu", e => e.preventDefault());
 })();
+
+/* ---- FAVOUR: SPEED BOOST (fv-speed, docs/favours-plan.md; Sir, 2026-12-28: "A speed boost would be one") ----
+   After Kerb Climb, Dario at Palmline Bikes knows him. Tipsey driving past the shop brings Dario out of the door again (the same call as
+   Kerb Climb's: kcCallTick's rule and numbers, KC_CALL; Kerb Climb's own call can never be up at the same time -- this one needs Kerb Climb
+   done, and waits while Dario is out for anything else). Face to face: a rider has a flat up the street. Tipsey takes her a pump; Rosa,
+   stood by her bike on the pavement east along the shop's street (FV_SPEED.site), walks up to meet him, takes it and shows him how she gets
+   speed: head down, then go. He tries it there and then, and the Speed Boost is his (its record, missionsCompleted 'fv-speed': boostHas):
+   a short burst of speed off the Boost button (SPEED_BOOST). Keepsake: Rosa's bike bottle (KEEPSAKES 'fv-speed': 'bikebottle'). */
+const FV_SPEED = { walk: null, d: { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true } };
+/* Rosa's spot: the shop's street pavement, 1900 east of its door (past the crossing), her bike beside her on its stand; and the bay by it */
+function fvsSite(){
+  if(fvsSite.c) return fvsSite.c;
+  const d = kcDoor(); if(!d) return null;
+  const ax = d.oy, ay = -d.ox, P = (k, o) => ({ x: d.x + d.ox*o + ax*k, y: d.y + d.oy*o + ay*k });
+  return (fvsSite.c = { rosa: P(1960, 120), bike: P(2030, 105), bikeTh: Math.atan2(ay, ax), bay: hospBay(P(1820, 190).x, P(1820, 190).y) });
+}
+function fvsRosaLook(){ return fvsRosaLook.c || (fvsRosaLook.c = streetLook(0x5b0d7, { adult: true, aid: 'none', type: 'cyclist', sex: 'f' })); }
+function fvsDarioAt(now){
+  const D = FV_SPEED.d; if(D.st === 'in') return null;
+  if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
+  return D.W1 ? hospWalkAt(D.W1, now) : null;
+}
+function fvsCallAbort(now){ const D = FV_SPEED.d; if(D.W2 && D.W2.leave == null) D.W2.leave = now; if(D.st !== 'back') D.st = 'back'; D.nextT = now + KC_CALL.againMs; D.armed = false; }
+function fvsAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-speed' || R.stage !== 'fb:ask') return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:out'; FV_SPEED.walk = null; if(FV_SPEED.d.W2) FV_SPEED.d.W2.leave = sc.time.now; FV_SPEED.d.st = 'back';
+  fuNav(sc, fvsSite().bay, "Up the street");
+}
+function fvsDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'fv-speed') FU.run = null;
+  fvsCallAbort(sc.time.now);
+}
+/* DARIO CALLS HIM OVER AGAIN (Kerb Climb's call, kcCallTick, for this favour) */
+function fvsCallTick(scene, ow, now){
+  const D = FV_SPEED.d, dr = kcDoor(); if(!dr || !ow) return;
+  const bd = Math.hypot(ow.px - dr.x, ow.py - dr.y);
+  if(!D.armed && bd > KC_CALL.away) D.armed = true;
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || KC.d.st !== 'in' || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-speed')) return;
+    if(bd > KC_CALL.see || (ow.px - dr.x)*dr.ox + (ow.py - dr.y)*dr.oy < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
+    const from = { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };
+    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(160), leave: null, card: false, face: { x: ow.px, y: ow.py } };
+    MEET_DOOR.live.push(D.W1);                                                 // (the door parts for him: doorPeople)
+    D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    D.W1.face = { x: ow.px, y: ow.py };
+    if(!D.called && now - D.t0 > D.W1.walkMs*KC_CALL.callAt){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = fvsDarioAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey, Tipsey!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam"){ fvsCallAbort(now); return; }
+    const p = fvsDarioAt(now), dd = p ? Math.hypot(ow.px - p.x, ow.py - p.y) : Infinity;
+    if(D.called && (dd > KC_CALL.lose || now - D.callT > KC_CALL.waitMs)){ fvsCallAbort(now); return; }
+    if(D.called && p && Math.abs(ow.vel) < KC_CALL.stopV && !ow.jump && dd < KC_CALL.see){
+      const at = { x: p.x, y: p.y };
+      ow.vel = 0; cineBars(true);
+      D.W2 = meetWalk(ow, at, now, meetSide(ow, at, scene) || 1, scene);
+      FU.run = { id: 'fv-speed', stage: 'fb:ask', t0: now, giver: D.W2, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('fv-speed'); if(!R || R.stage !== 'fb:ask'){ fvsCallAbort(now); return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvsCallAbort(now); return; }
+    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Dario · Palmline Bikes", say: "A rider's stuck with a flat up the street.", btn: "I'll take her a pump!",
+      ok: fvsAccept, no: { btn: "Not now", ok: fvsDecline } });
+    return;
+  }
+  if(D.st === 'back'){
+    if(D.W2 && hospWalkAt(D.W2, now)) return;
+    if(D.W1 && D.W1.leave == null) D.W1.leave = now;
+    if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = 'in'; D.W1 = D.W2 = null; }
+  }
+}
+function fvsFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-speed') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(FV_SPEED.walk && FV_SPEED.walk.leave == null) FV_SPEED.walk.leave = scene.time.now;
+  const first = !boostHas();
+  R.stage = 'gone';
+  missionComplete('fv-speed');
+  tpDoneCard("Mission complete", "Speed Boost", "Tipsey can put on a burst of speed: the Boost button, while he drives",
+    first ? "Open to you: the Palmline Sprint, along Palmline Bikes' block" : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
+}
+function fvsTick(scene, ow){
+  const R = fbRun('fv-speed'), now = scene.time.now; fvsCallTick(scene, ow, now);
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  const S = fvsSite(); if(!S) return;
+  if(R.stage === 'fb:out'){ if(!fbArmed(scene, S.bay)) return;
+    R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    FV_SPEED.walk = fmMeetWalk(ow, [S.rosa], now, meetSide(ow, S.rosa, scene) || 1); return; }
+  if(R.stage === 'fb:meet'){
+    const at = n => { const p = walkPathAt(FV_SPEED.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, FV_SPEED.walk, walkPathAt, { who: "Rosa", btn: "Here you go!", say: "A pump! You're quick. Thanks, Tipsey.",
+      ok: () => hospSayCard({ who: "Rosa", btn: "Ooh, can I try?", at, say: "Head down, then go. That's how I get speed.",
+        ok: () => { const sc = scn(); hospSayCard(null); R.stage = 'fb:try'; R.tryT = sc.time.now; SPEED_BOOST.until = sc.time.now + 1300; SPEED_BOOST.coolT = 0; if(typeof sfxThump === "function") sfxThump(0.3); } }) });
+    return;
+  }
+  if(R.stage === 'fb:try'){ ow.vel = 0; if(now - R.tryT > 1900) fvsFinish(scene); }   // (his first: revved up on the spot, Rosa watching)
+}
+FU_DEFS['fv-speed'] = {
+  name: 'Speed Boost', icon: 'bikebottle', giverName: "Dario", destName: "Rosa",
+  start: () => null, dest: () => fvsSite() && fvsSite().bay,   // (Dario calls him over from the shop's door: fvsCallTick)
+};
+MISSIONS['fv-speed'] = { name: 'Speed Boost', giver: 'Dario, Palmline Bikes', window: 'any', needs: 'kerb-climb', places: ['Palmline Bikes'],
+  steps: ["Dario, at Palmline Bikes", "Up the street"],
+  reward: {}, busy: () => !!fbRun('fv-speed'),
+  item: () => { const R = fbRun('fv-speed'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'pump', name: 'bike pump', tip: 'crewReturns' } : null; },
+  next: () => { const R = fbRun('fv-speed'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Up the street', 'fb:meet': 'Rosa', 'fb:try': 'Rosa' })[R.stage] || 'Speed Boost' : "Dario, at Palmline Bikes"; },
+  start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
+SEASON_HOOKS.tick.push(fvsTick);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
+  const now = scene.time.now;
+  { const p = fvsDarioAt(now), L = p && kcDarioLook(); if(L) fbPerson(scene, keyQueue, layerFor, p, L); }   // (Dario, out of his door)
+  const R = fbRun('fv-speed'), S = ((R && (R.stage === 'fb:out' || R.stage === 'fb:meet' || R.stage === 'fb:try')) || FV_SPEED.walk) ? fvsSite() : null; if(!S) return;   // (her bike stays till she is back at it)
+  /* Rosa's bike on its stand (the street riders' own: drawBikeRider, noRider), and Rosa by it till she walks up */
+  if(scene.visProp("people", S.bike.x, S.bike.y)) queuePerson(S.bike.x, S.bike.y, () => scene.drawBikeRider(layerFor(S.bike.x, S.bike.y), S.bike.x, S.bike.y, 0, S.bikeTh, null, null, null, null, null, null, BIKE_BRANDS[3 % BIKE_BRANDS.length], 0, 0, 0, true));
+  if(FV_SPEED.walk){ const p = walkPathAt(FV_SPEED.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, p, fvsRosaLook()); else FV_SPEED.walk = null; }
+  else if(R && R.stage === 'fb:out') fbPerson(scene, keyQueue, layerFor, { x: S.rosa.x, y: S.rosa.y, th: S.bikeTh + Math.PI, moving: false }, fvsRosaLook());
+});
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-speed'); return R && R.stage === 'fb:out' && fvsSite() ? Object.assign({}, fvsSite().bay, { icon: 'flag' }) : null; });
+/* its beacon over the bike shop's door while it is his to start (Kerb Climb's own is gone by then: it needs Kerb Climb done) */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_SPEED.d.st !== 'in' || !fuOffered('fv-speed')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('fv-speed', 'bikebottle'), beaconOnly: true } : null; });
+
+/* ==================== THE SPEED BOOST (fv-speed's skill; SPEED_BOOST) ====================
+   A short burst: the Boost button (the action pill, #boostBtn, beside the Ollie's) puts his top speed up by vMul and his pick-up by aMul for
+   ms, then it cools for coolMs (the pill greys while it does). Over whatever numbers he drives on (boostPhys wraps owStep's D: his own, the
+   Lightweight Chassis, the Speed Motor); never a fleet craft's. Past the burst he eases back down to his own top speed (owStep's cap). Seen on
+   him while it runs: wind streaks off his back (boostQueue). Shown where the Ollie's is (ollieCan's place, but his own record), and also
+   never while a story is under way (storyFocus): every story's clock, chase and race against someone is timed on his own pace -- the
+   Getaway's par, Special Delivery's midnight, the Fire Station drill, a chase -- so the burst is for the street's own work: free roam and
+   deliveries, whose par it helps him beat (the quick tip under 80% of par; Speed Demon, a route under 90 s). The races hide it (ollieRaceOn).
+   Saved with the favour: grant tpProfile.missionsCompleted.add('fv-speed'); tpSaveProfile()  clear: tpProfile.missionsCompleted.delete('fv-speed'); tpSaveProfile() */
+const SPEED_BOOST = { ms: 2500, coolMs: 9000, vMul: 1.45, aMul: 2.2, until: 0, coolT: 0, D: null, src: null };
+function boostHas(){ return fuDone('fv-speed'); }
+function boostOn(s){ return !!(s && s.ow && s.time.now < SPEED_BOOST.until && !fleetCur()); }
+function boostPhys(D){
+  const s = typeof scn === "function" ? scn() : null; if(!boostOn(s)) return D;
+  const B = SPEED_BOOST;
+  if(B.src !== D || !B.D){ B.src = D; B.D = Object.assign({}, D); }
+  Object.assign(B.D, D); B.D.vMax = D.vMax*B.vMul; B.D.accel = D.accel*B.aMul; B.D.clipThresh = D.clipThresh*B.vMul;   // (a knock tips him only as it would at his own top speed: the burst is no trap)
+  return B.D;
+}
+/* the button's place: the Ollie's, and no story under way */
+function boostCan(s){
+  if(!boostHas()) return false;
+  const ow = s && s.ow;
+  if(!ow || !ow.on || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
+  if(fleetCur() || ow.deck || ow.lift || ow.scoot || ow.spin || ow.rescue || ow.splash || ow.cliff || ow.ovp || ow.climbZ || pocketAt(ow.px, ow.py)) return false;
+  if(document.body.classList.contains("tpPanelOpen")) return false;
+  { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }
+  if(typeof storyFocus === "function" && storyFocus()) return false;
+  return !ollieRaceOn();
+}
+function boostGo(s){
+  if(!boostCan(s) || s.time.now < SPEED_BOOST.coolT) return false;
+  SPEED_BOOST.until = s.time.now + SPEED_BOOST.ms; SPEED_BOOST.coolT = SPEED_BOOST.until + SPEED_BOOST.coolMs;
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  return true;
+}
+/* a story started, a race begun or a fleet craft taken mid-burst: it stops there */
+SEASON_HOOKS.tick.push(scene => { if(scene.time.now < SPEED_BOOST.until && !boostCan(scene) && !fbRun('fv-speed')) SPEED_BOOST.until = 0; });
+/* WIND STREAKS OFF HIS BACK while it runs: four bold blue lines trailing behind him at his body's heights (each keyed at its own middle, so
+   he paints over the near end), and a blue glow on the ground under him (keyed just behind him) */
+function boostQueue(scene, vq){
+  const ow = scene.ow; if(!ow || !ow.on || scene._inside || !boostOn(scene)) return;
+  const now = scene.time.now, left = SPEED_BOOST.until - now, fade = Math.max(0, Math.min(1, left/400, (now - (SPEED_BOOST.until - SPEED_BOOST.ms))/150));
+  const c = Math.cos(ow.yaw), s = Math.sin(ow.yaw), z0 = scene.botZ || 0, K = scene.K;
+  { const gx = ow.px - c*6, gy = ow.py - s*6;
+    vq.push({ depth: gx + gy - 40, fn: g => { const q = scene.W(gx, gy, z0 + 0.6);
+      g.fillStyle(0x3f9bff, 0.22*fade); g.fillEllipse(q.x, q.y, 92*K, 46*K); g.fillStyle(0x8fd0ff, 0.28*fade); g.fillEllipse(q.x, q.y, 58*K, 29*K); } }); }
+  [[-17, 14, 0], [-6, 44, 1.7], [8, 28, 3.1], [18, 52, 4.4]].forEach(([v, h, ph]) => {
+    const L = 70 + 34*Math.sin(now/70 + ph), a0 = 30 + 10*Math.sin(now/53 + ph*2), a1 = a0 + L;
+    const P = a => ({ x: ow.px - c*a - s*v, y: ow.py - s*a + c*v }), m = P((a0 + a1)/2);
+    vq.push({ depth: m.x + m.y, fn: g => { const p0 = P(a0), p1 = P(a1), q0 = scene.W(p0.x, p0.y, z0 + h), q1 = scene.W(p1.x, p1.y, z0 + h);
+      g.lineStyle(Math.max(2, 5*K), 0x2f7fe8, 0.85*fade); g.lineBetween(q0.x, q0.y, q1.x, q1.y);
+      g.lineStyle(Math.max(1, 2.2*K), 0xe8f6ff, 0.95*fade); g.lineBetween(q0.x, q0.y, q0.x + (q1.x - q0.x)*0.6, q0.y + (q1.y - q0.y)*0.6); } });
+  });
+}
+SEASON_HOOKS.queue.push(boostQueue);
+function boostUiTick(){
+  const s = (typeof scn === "function") ? scn() : null, btn = document.getElementById("boostBtn");
+  if(!btn) return;
+  const can = boostCan(s); btn.classList.toggle("hidden", !can);
+  if(can) btn.classList.toggle("cool", s.time.now < SPEED_BOOST.coolT);
+}
+setInterval(boostUiTick, 200);
+(function boostBind(){
+  const btn = document.getElementById("boostBtn");
+  if(!btn){ setTimeout(boostBind, 300); return; }
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); const s = scn(); if(s) boostGo(s); boostUiTick(); });
+  for(const ev of ["touchstart", "mousedown"]) btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+/* ---- THE PALMLINE SPRINT (what the Speed Boost opens: fv-speed; a challenge, TP_SIDE_MISSIONS 'palmline-sprint') ----
+   Dario's shop's own timed run: from the start bay at the west end of Palmline Bikes' block, east along its pavement past the shop to the flag
+   short of the corner's kerb (never over a crossing: the block's own pavement, k -1550..750 from the door), inside par. Par is set so a clean run at his own top speed just misses it and
+   a run with a Boost in it makes it (PSPRINT.par 5.4 s, measured 2026-12-28 headless, stepped, on the sprint itself: flat out 5.97 s, one Boost a second in 4.78 s). Stop on the bay: three beats held on it (the pill counts
+   them), then go; the pill (#lhTimer) runs the clock. Off the line (PSPRINT.lose), a tip-over, past maxMs or a story taken up ends it, said on
+   the end card. Inside par the first time: Dario's race number (AWARDS 'sprint-master': 'racenumber'). The best time is kept
+   (tpProfile.psBestMs). Seed: tpProfile.missionsCompleted.add('fv-speed'); tpSaveProfile() */
+const PSPRINT = { k0: -1400, k1: 450, lane: 190, par: 5400, countMs: 2400, maxMs: 30000, lose: 520, st: 'idle', t0: 0, armed: true, ms: 0 };
+function psOpen(){ return boostHas() && seasonSideOpen('palmline-sprint'); }
+function psSite(){
+  if(psSite.c) return psSite.c;
+  const d = kcDoor(); if(!d) return null;
+  const ax = d.oy, ay = -d.ox, P = k => ({ x: d.x + d.ox*PSPRINT.lane + ax*k, y: d.y + d.oy*PSPRINT.lane + ay*k });
+  return (psSite.c = { d, ax, ay, start: hospBay(P(PSPRINT.k0).x, P(PSPRINT.k0).y), finish: hospBay(P(PSPRINT.k1).x, P(PSPRINT.k1).y), yaw: Math.atan2(ay, ax) });
+}
+function psFmt(ms){ const s = Math.max(0, ms)/1000; return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
+function psPill(txt){
+  const tm = document.getElementById("lhTimer"); if(!tm) return;
+  if(txt == null){ if(tm._ps){ tm._ps = false; tm.classList.add("hidden"); } return; }
+  tm._ps = true; tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt;
+}
+function psEnd(scene, why){
+  const P = PSPRINT, ms = P.ms; P.st = 'idle'; P.armed = false; psPill(null);
+  if(why){ tpDoneCard("Palmline Sprint", why, "Par " + psFmt(P.par)); return; }
+  const won = ms <= P.par, best = !tpProfile.psBestMs || ms < tpProfile.psBestMs;
+  try { tpProfile.psBestMs = Math.min(tpProfile.psBestMs || 1e12, Math.round(ms)); } catch(e){}
+  let got = null;
+  if(won){ try { tpCompleteMission('palmline-sprint', Math.round(ms)); } catch(e){} got = awardSync(true); if(got.length) _keepsakeDue = got; }
+  else { try { tpSaveProfile(); } catch(e){} }
+  tpDoneCard(won ? "Inside par" : "Over par", psFmt(ms), "Par " + psFmt(P.par) + (best ? " · your best" : " · best " + psFmt(tpProfile.psBestMs)), null);
+}
+function psTick(scene, ow){
+  const P = PSPRINT, now = scene.time.now, S = psSite();
+  if(!S || !ow){ return; }
+  const k = (ow.px - S.d.x)*S.ax + (ow.py - S.d.y)*S.ay, lat = (ow.px - S.d.x)*S.d.ox + (ow.py - S.d.y)*S.d.oy - P.lane;
+  if(P.st === 'idle'){
+    if(!P.armed && Math.hypot(ow.px - S.start.x, ow.py - S.start.y) > 260) P.armed = true;
+    if(!P.armed || !psOpen() || scene.mode !== "freeroam" || scene.state !== "play" || !ow.on || scene._inside || FU.run || storiesHidden() || fleetCur()) return;
+    if(!fbArmed(scene, S.start)) return;
+    P.st = 'count'; P.t0 = now; return;
+  }
+  const quit = scene.state !== "play" || !ow.on || scene._inside || ow.rescue || FU.run || (typeof storyFocus === "function" && storyFocus()) || fleetCur();
+  if(P.st === 'count'){
+    if(quit){ P.st = 'idle'; P.armed = false; psPill(null); return; }
+    ow.vel = 0; const left = P.countMs - (now - P.t0);
+    psPill(left > 0 ? String(Math.ceil(left/(P.countMs/3))) : "Go!");
+    if(left <= 0){ P.st = 'run'; P.t0 = now; if(typeof sfxThump === "function") sfxThump(0.3); }
+    return;
+  }
+  if(P.st === 'run'){
+    P.ms = now - P.t0;
+    if(quit){ psEnd(scene, "Stopped"); return; }
+    if(Math.abs(lat) > P.lose || k < P.k0 - 300){ psEnd(scene, "Off the course"); return; }
+    if(P.ms > P.maxMs){ psEnd(scene, "Time's up"); return; }
+    if(k >= P.k1){ psEnd(scene, null); return; }
+    psPill(psFmt(P.ms) + " · par " + psFmt(P.par));
+  }
+}
+SEASON_HOOKS.tick.push(psTick);
+/* a tip-over (or anything that takes him out of play) mid-run: the run is off, quietly -- the tip has its own card (owRescue's), one event one card */
+setInterval(() => { const P = PSPRINT; if(P.st === 'idle') return; const sc = typeof scn === "function" ? scn() : null;
+  if(!sc || sc.state !== "play" || !sc.ow || !sc.ow.on || sc.ow.rescue){ P.st = 'idle'; P.armed = false; psPill(null); } }, 200);
+/* the start's beacon (the award's item, as a challenge's start floats its own), the finish's flag while he runs */
+SEASON_HOOKS.bays.push(scene => { const S = psSite(), P = PSPRINT; if(!S || scene._inside) return null;
+  if(P.st === 'run' || P.st === 'count') return Object.assign({}, S.finish, { icon: 'flag' });
+  if(!psOpen() || storiesHidden() || FU.run) return null;
+  return Object.assign({}, S.start, { icon: 'racenumber' }); });
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -78565,7 +78840,7 @@ const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
   things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11].map(i => ({ z, a: 68 + 18.2*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[232, 216, 200, 184, 168, 152, 136, 120, 104].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; 16 apart from 232, the Ollie's sticker at 104, 2026-12-28)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -218195,6 +218470,31 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO THE SPEED BOOST FAVOUR (fv-speed): ?test=fv-speed, or #fv-speed -- Kerb Climb counted done for the session (not saved
+   here, though a later save of the profile keeps it), the bike shop's district open, Tipsey on its pavement 900 short of Palmline Bikes, facing
+   along the street to it: drive on past and Dario comes out and calls him over (fvsCallTick). The skill is saved once won (grant:
+   tpProfile.missionsCompleted.add('fv-speed'); tpSaveProfile()  clear: tpProfile.missionsCompleted.delete('fv-speed'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-speed' || location.hash === '#fv-speed'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.add('kerb-climb'); } catch(e){}
+    for(const q of [kerbClimbStart(), fvsSite() && fvsSite().rosa]) if(q && Number.isFinite(q.x)) HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
+  const at = () => { const d = kcDoor(); if(!d) return null; const ax = d.oy, ay = -d.ox; return { x: d.x + d.ox*190 - ax*900, y: d.y + d.oy*190 - ay*900, yaw: Math.atan2(ay, ax) }; };
+  window.TIPSEY_BOOT_LINK = (s) => { try { open(); const q = at(); if(s.ow && q) owStandUpAt(s, q.x, q.y, q.yaw); } catch(e){} };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const q = at();
+      if(q && !FU.run && Math.hypot(s.ow.px - q.x, s.ow.py - q.y) > 320) owStandUpAt(s, q.x, q.y, q.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 function ssPlateOn(){ return SS.plate || ssDone(); }
 function ssC(){ const s = (typeof scn === "function") ? scn() : null; return s && s.route ? vmOf(s.route.grid) : null; }
 function ssPW(a, b){ const C = ssC(); return C ? { x: C.x + a, y: C.y + b } : null; }
@@ -292864,6 +293164,9 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("foothill-scramble")) ? 1 : 0, target:1}) },
   { id:"pier-pressure", name:"Pier Pressure", desc:"Beat Dash along the Boardwalk, out Sunset Pier and back and over the dunes in the Boardwalk Dash.", tier:"silver", reward:"surf-racer",
     progress:(h,t,missions)=>({current: (missions && missions.has("boardwalk-dash")) ? 1 : 0, target:1}) },
+  /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
+  { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
   { id:"letters-on-hill", name:"Letters on the Hill", desc:"Fly the new A up the hill on the Fleet's heavy-lift drone and see COSTA PALMA lit for the town's birthday.", tier:"silver", reward:"costa-palma",
     progress:(h,t,missions)=>({current: (missions && missions.has("letters-on-hill")) ? 1 : 0, target:1}) },
   { id:"open-house", name:"Open House", desc:"Run the fire station's hose drill against the clock.", tier:"silver", reward:"engine-red",
@@ -292976,6 +293279,13 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"pier-pressure", icon:"race", place:"The Boardwalk, University",
     note:"Dash waits by the promenade lamp on the Boardwalk: stop beside him.",
     pin(){ return { x: DASH.host.x, y: DASH.host.y }; } },
+  /* THE PALMLINE SPRINT (opens with the Speed Boost, fv-speed: SEASON_ONE.sideAfter; PSPRINT) */
+  { id:"palmline-sprint", name:"Palmline Sprint",
+    desc:"From the bay at the end of Palmline Bikes' block, along the pavement past the shop to the flag by the corner, inside par.",
+    card:"Palmline Bikes' street, against the clock", par:"Inside par for Sprint Master",
+    status:"playable", trophyId:"sprint-master", icon:"race", place:"Palmline Bikes",
+    note:"Stop on the bay at the west end of Palmline Bikes' block.",
+    pin(){ const S = psSite(); return S ? { x: S.start.x, y: S.start.y } : null; } },
 ];
 
 function tpSkinById(id){ return TP_SKINS.find(s=>s.skinId===id); }
