@@ -422,14 +422,14 @@
 {
 "id": "rr-league",
 "title": "Flats Racing League, on the go-kart track: five track layouts on the same spot, each with the feel of a Mario Kart level (its own theme, hazards, jumps, shortcuts and boosts), raced as a season. Our own designs: no Nintendo track, name, character or item copied",
-"spec": "Sir, 2026-12-28: \"5 lay outs for kart track based on mario cart levels. not a copy just a based on it to give [t]hat mario cart feel\"; \"Racing League is all about the kart race i think ... diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md, docs/kits/trophies.md",
+"spec": "Sir, 2026-12-28: \"5 lay outs for kart track based on mario cart levels. not a copy just a based on it to give [t]hat mario cart feel\"; \"Racing League is all about the kart race i think ... diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md, docs/kits/trophies.md Layouts: docs/kart-league/layouts.png (the lines and features in layouts.json, world units).",
 "deps": [
 "gap-kart-race"
 ],
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Ready. The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
+"note": "Sir, 2026-12-28: \"yes based on mario cart style tracks\". Five layouts drawn to scale on the block and checked for fit (inside the fence, no crowding), waiting on his look: Picnic Park, Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover. Same paddock, grid and start line for all. Nothing of them is in the game yet. The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
 },
 {
 "id": "ha-7-7",
