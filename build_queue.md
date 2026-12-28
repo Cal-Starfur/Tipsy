@@ -351,7 +351,7 @@ graph LR
 ## Season 1: to build -- Season One: favours and skills (docs/favours-plan.md)
 - [?] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
 - [?] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [test](?test=fv-frozen) [docs/favours-plan.md]
-- [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
+- [!] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) (Built and played through, not landed: it collided with Frozen Carry in game/index.html on the garage shelf's list of trophy places (STASH_SHELF.things: both add places). Kept as docs/state/patches/fv-lidlock.patch. Needs from Sir: OK to land it on Frozen Carry's shelf as it now stands (room for both).) [docs/favours-plan.md]
 
 ## Season 1: to build -- Fleet and missions
 - [?] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) (Vittoria's rug on the forecourt some days (about 3 in 10), taken into town through the gate. Test: ?estpick=1) [test](https://cal-starfur.github.io/Tipsy/tipsey-delivery/public/game.html?estpick=1) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
