@@ -31,8 +31,9 @@
 "deps": [
 "so-kerb-climb"
 ],
-"status": "pending",
-"orig_group": "Season One: favours and skills (docs/favours-plan.md)"
+"status": "built",
+"orig_group": "Season One: favours and skills (docs/favours-plan.md)",
+"test": "?test=fv-frozen"
 },
 {
 "id": "fv-lidlock",

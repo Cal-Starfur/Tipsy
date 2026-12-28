@@ -11007,6 +11007,7 @@ const SHOP_ICONS = {
   /* BETTER BALANCE (fv-balance): Mele's surf wax -- a bar of it, its pale top worn by the board, the teal paper band round it with its wave */
   surfwax: { col: 0x1f8a96, s: [["p",0xd2c497,[6,-5,10,-9,10,4,6,8]],["p",0xf4ecd2,[-10,-5,-6,-9,10,-9,6,-5]],["r",0xe6dab4,-10,-5,16,13],["r",0x1f8a96,-10,-2,16,7,"f"],["p",0xf4f2ec,[-8,2,-5,0,-2,2,1,0,4,2,4,3.4,1,1.4,-2,3.4,-5,1.4,-8,3.4],"f"],["p",0x166a74,[6,-2,10,-6,10,1,6,5],"f"]] },
   /* THE RIPPLE RUN (ripple-rider): a sand dollar -- the pale disc, its rim, the five-petal flower on its face */
+  icescoop: { col: 0x8fc8e0, s: [["p",0x6e4a2c,[3,-1,12,-10,14,-8,5,1]],["p",0x9c6c40,[3,-2,12,-11,13,-10,4,-1]],["p",0x8d99a3,[-13,-2,5,-2,3,5,-2,8,-8,8,-12,5]],["r",0xc4e6f4,-11,-8,6,6],["r",0xdff3fb,-5,-9,6,6],["r",0xeaf8fd,-8,-12,5,5],["r",0xffffff,-4,-8,1.6,1.6,"f"],["p",0xc9d3da,[-13,-2,5,-2,4,1,-12,1],"f"],["p",0xb0bbc3,[-12,1,4,1,3,5,-2,8,-8,8,-12,5],"f"],["p",0xe8eef2,[-10,3,-3,3,-4,4.4,-9.5,4.4],"f"]] },
   sanddollar: { col: 0xd9c9a0, s: [["c",0xb8a678,0.6,1.4,11],["c",0xeadcb6,0,0,11],["c",0xd9c9a0,0,0,9.4,"f"],["p",0xa8925e,[0,-7.5,1.2,-3,0,-1.5,-1.2,-3],"f"],["p",0xa8925e,[7.1,-2.3,2.9,-0.4,1.4,0.4,2.2,-1.6],"f"],["p",0xa8925e,[4.4,6.1,1.4,2.4,0.9,1.2,2.9,1.6],"f"],["p",0xa8925e,[-4.4,6.1,-0.9,1.2,-1.4,2.4,-2.9,1.6],"f"],["p",0xa8925e,[-7.1,-2.3,-2.2,-1.6,-1.4,0.4,-2.9,-0.4],"f"],["c",0x8f7a4a,0,0,1.1,"f"]] },
   racenumber: { col: 0x2f8a4a, s: [["r",0xc9c4b8,-10,-9,21,19],["r",0xfbf8f0,-11,-10,21,19],["r",0x2f8a4a,-11,-10,21,4.5,"f"],["p",0x1c1d21,[-4.5,-2.5,4.5,-2.5,4.5,-0.4,-0.6,7.5,-3.6,7.5,1.4,-0.2,-4.5,-0.2],"f"],["c",0x9aa2ac,-8,-7.8,1.6],["c",0x9aa2ac,7,-7.8,1.6]] },
   coin:      { col: 0xa8842a, s: [["c",0xb8902a,0,0,11],["c",0xd9b24a,0,0,8.5],["r",0x6b4a1a,-0.9,-6,1.8,11,"f"],["r",0x6b4a1a,-4,-4,8,1.6,"f"],["p",0x6b4a1a,[-5,2,0,6,5,2,3.5,2,0,4.2,-3.5,2],"f"]] },
@@ -11544,7 +11545,7 @@ function getMissionMats0(scene){
   if(r.dateStr === clientTodayUTC()){
     const offers = tpPickupOffers(scene);
     if(offers.length) return courses.concat(offers.map(o => o.mat));
-    if(r.pickupShopName && !shopOpenForOrders(r.pickupShopName, scene)) return courses;   // (every shop shut: no rug at all)
+    if(r.pickupShopName && (!shopOpenForOrders(r.pickupShopName, scene) || !shopTakesOrders(r.pickupShopName))) return courses;   // (every shop shut: no rug at all; nor the day's own shop's when it gives none -- FROZEN CARRY)
   }
   return courses.concat(r.pickupMat);
 }
@@ -26502,7 +26503,8 @@ function shopHoursOpen(name){
   const [o, cl] = c.hours, h = walkinClockHour();
   return (o === 0 && cl >= 24) || (h >= o && h < cl);
 }
-function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
+function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && shopGwBlocksOrders(name)) return false; if(typeof frozenLocked === 'function' && frozenLocked(name)) return false;   // (a chilled shop: FROZEN CARRY first)
+  if(name === 'Brew & Bolt') return msDone(); return name !== CAKE_SHOP || (cakePassOwned() && !(typeof ANNIV !== "undefined" && ANNIV.stage === 'cake')); }
 /* THE BAKER (Sir, 2026-10-18: "is this mission baker the same as a general
    delivery worker from that shop? If not it should be"): one man, in his
    whites, whether he brings out the cake, Gus's cake or an order
@@ -62332,6 +62334,7 @@ const KEY_ITEMS = [
   { id: 'jammer', name: "Signal jammer", icon: 'jammer', key: true, where: "Off a Silverline robot · Rush Hour" },
   { id: 'heartcooler', name: "Heart cooler", icon: 'heartcooler', key: true, where: "Marina General · from Dr. Okafor" },
   { id: 'icebox', name: "Ice box", icon: 'icebox', key: true, where: "Pelican Fish Market · from Nell" },
+  { id: 'icescoop', name: "Nell's ice scoop", icon: 'icescoop', key: true, where: "Frozen Carry · from Nell" },
   { id: 'prizekey', name: "Prize truck key", icon: 'prizekey', key: true, where: "High Tide Arcade · from Marisol" },
   { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
   { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
@@ -62405,7 +62408,7 @@ const KEEPSAKES = {
   'kerb-climb': { item: 'skatewheel', trophy: null },
   'fv-ollie': { item: 'skatesticker', trophy: null },
   'fv-speed': { item: 'bikebottle', trophy: null },
-  'fv-balance': { item: 'surfwax', trophy: null }
+  'fv-balance': { item: 'surfwax', trophy: null }, 'fv-frozen': { item: 'icescoop', trophy: null }
 };
 /* THE REST OF THE TROPHIES' ITEMS (Sir, 2026-12-23: "lets replace these with items too"): what a race, a challenge or a count gives, by its
    trophy; earned when the trophy's own progress says so (awardSync) */
@@ -67437,6 +67440,159 @@ SEASON_HOOKS.bays.push(scene => { if(scene._inside) return null; const P = RIPPL
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, rrFinish(), { icon: 'flag', beaconOnly: true });
   if(!rrOpen() || storiesHidden() || FU.run) return null;
   return Object.assign({}, rrStart(), { icon: 'sanddollar' }); });
+
+/* ---- FAVOUR: FROZEN CARRY (fv-frozen, docs/favours-plan.md; Sir, 2026-12-28: "Frozen carry would work too ... Maybe he can't get anything from
+   places like the fish market if ice cream store until he has it") ----
+   After Pier Fry, Nell at the Pelican Fish Market knows him. Tipsey driving along the market's front street while it is open brings her out:
+   she leaves her beds by bay C's aisle and calls; once he stops she comes over (her place draws her: FMR.nell, as for Pier Fry). Face to
+   face: the taco counter is out of ice. Tipsey will take them some: she fills a cold box from the street-side ice bed and sets it in his lid,
+   and he takes it round to the counter's open south end, where the cook comes out for it (fmCookAt walks him: FV_FROZ.cook). Frozen Carry is
+   his (missionsCompleted 'fv-frozen': frozenHas): the chilled shops give him orders (FROZEN CARRY below). Keepsake: Nell's ice scoop
+   (KEEPSAKES 'fv-frozen': 'icescoop'). Nothing of it needs the skill: her favour is reached by the street, not a shop's order. */
+var FV_FROZ = { see: 820, lose: 1300, waitMs: 7000, stopV: 0.03, away: 1500, againMs: 75000, pace: 2, scoopMs: 1500,
+  aisle: [{ x: -300, y: -1200 }, { x: -300, y: -960 }], bed: { x0: -40, x1: 640, y: -975 }, taco: { x: 1700, y: -640 },
+  cook: null, d: { st: 'in', t0: 0, called: false, callT: 0, nextT: 0, armed: true } };
+function fvfBay(){ return fvfBay.c || (fvfBay.c = hospBay(FV_FROZ.taco.x, FV_FROZ.taco.y - T2/2)); }
+function fvfNellFree(){ return FMR.stage === 'idle' && !FMR.nell && fmOpen(); }
+function fvfNellWalk(now, pts, th, extra){ const p = fmNellAt(now); FMR.nell = Object.assign({ pts: [{ x: p.x, y: p.y }].concat(pts), t0: now, faceTh: th, th0: p.th, fvf: true, v: PEOPLE_WALK_V*FV_FROZ.pace }, extra || null); return FMR.nell; }
+/* her way home from anywhere on the forecourt: back up bay C's aisle to her place at the beds (her clock stands while she is out: fmNellPost) */
+function fvfHome(now){ const q = fmNellPost(now); fvfNellWalk(now, FV_FROZ.aisle.slice().reverse().concat([{ x: q.x, y: q.y }]), q.th, { oneWay: true }); }
+function fvfCallAbort(now){ const D = FV_FROZ.d; if(FMR.nell && FMR.nell.fvf) fvfHome(now); D.st = 'in'; D.nextT = now + FV_FROZ.againMs; D.armed = false; }
+function fvfAccept(){
+  const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-frozen' || R.stage !== 'fz:ask') return;
+  hospSayCard(null);
+  const p = fmNellAt(sc.time.now), B = FV_FROZ.bed, q = { x: Math.max(B.x0, Math.min(B.x1, p.x)), y: B.y };
+  fvfNellWalk(sc.time.now, [q], -Math.PI/2);                       // (to the ice bed's street side, turned to it)
+  R.stage = 'fz:scoop'; R.scT = 0;
+}
+function fvfDecline(){
+  const sc = scn(), R = FU.run; if(!sc) return;
+  hospSayCard(null); cineBars(false);
+  if(R && R.id === 'fv-frozen') FU.run = null;
+  fvfCallAbort(sc.time.now);
+}
+/* NELL CALLS HIM OVER: he comes by on the front street within FV_FROZ.see of her, in sight; she comes out by bay C's aisle and calls; stopped, she comes over */
+function fvfCallTick(scene, ow, now){
+  const D = FV_FROZ.d, M = fmNellAt(now), md = M ? Math.hypot(ow.px - M.x, ow.py - M.y) : 1e9;
+  if(!D.armed && md > FV_FROZ.away) D.armed = true;
+  const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
+  if(D.st === 'in'){
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fvfNellFree() || !fuOffered('fv-frozen')) return;
+    if(md > FV_FROZ.see || Math.abs(ow.vel) < 0.05 || ow.py < FM_PLAN.Y1 || !scene.visWorldPt(M.x, M.y, 40, 170)) return;
+    fvfNellWalk(now, FV_FROZ.aisle, Math.atan2(ow.py - FV_FROZ.aisle[1].y, ow.px - FV_FROZ.aisle[1].x));
+    D.called = false; D.st = 'call'; D.t0 = now; return;
+  }
+  if(D.st === 'call'){
+    if(FMR.nell && FMR.nell.fvf) FMR.nell.faceTh = Math.atan2(ow.py - FV_FROZ.aisle[1].y, ow.px - FV_FROZ.aisle[1].x);
+    if(!D.called && now - D.t0 > 350){ D.called = true; D.callT = now; scene.npcSay(D, () => { const p = fmNellAt(scene.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 175 } : null; }, "Hey, Tipsey!", 2200); }
+    if(!play || FU.run || scene.mode !== "freeroam" || !FMR.nell || !FMR.nell.fvf){ fvfCallAbort(now); return; }
+    if(D.called && (md > FV_FROZ.lose || now - D.callT > FV_FROZ.waitMs)){ fvfCallAbort(now); return; }
+    if(D.called && Math.abs(ow.vel) < FV_FROZ.stopV && !ow.jump){
+      ow.vel = 0; cineBars(true);
+      const q = fmNellAt(now), p = { x: q.x, y: q.y }, P = fmMeetWalk(ow, [p].concat(p.y < -1100 ? [FV_FROZ.aisle[1]] : []), now, meetSide(ow, p, scene) || 1);
+      P.v = PEOPLE_WALK_V*FV_FROZ.pace; P.fvf = true; FMR.nell = P;
+      FU.run = { id: 'fv-frozen', stage: 'fz:ask', t0: now, giver: null, taker: null };
+      D.st = 'meet'; if(typeof sfxThump === "function") sfxThump(0.2);
+    }
+    return;
+  }
+  if(D.st === 'meet'){
+    const R = fbRun('fv-frozen'); if(!R || R.stage !== 'fz:ask'){ D.st = 'in'; return; }
+    if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvfCallAbort(now); return; }
+    const P = FMR.nell; if(!P || !P.fvf){ hospSayCard(null); cineBars(false); FU.run = null; fvfCallAbort(now); return; }
+    fbMeet(scene, ow, P, walkPathAt, { who: "Nell · Pelican Fish Market", say: "The taco counter's out of ice.", btn: "I'll take them some!",
+      ok: fvfAccept, no: { btn: "Not now", ok: fvfDecline } });
+  }
+}
+/* the ice over the ground: the box is Nell's to fill again (her beacon back over the market) */
+function fvfSpill(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-frozen') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(FV_FROZ.cook && FV_FROZ.cook.leave == null) FV_FROZ.cook.leave = scene.time.now;
+  FU.run = null; FV_FROZ.d.st = 'in'; FV_FROZ.d.nextT = 0; FV_FROZ.d.armed = false;
+  if(typeof tpToast === "function") tpToast("The ice went over.");
+}
+function fvfFinish(scene){
+  const R = FU.run; if(!R || R.id !== 'fv-frozen') return;
+  hospSayCard(null); cineBars(false); fuNavClear(scene);
+  if(FV_FROZ.cook){ FV_FROZ.cook.leave = scene.time.now; FV_FROZ.cook.has = 'crate'; }   // (back in round the counter's end with it)
+  const first = !frozenHas(), n = frozenShopsNow().length;
+  R.stage = 'gone';
+  missionComplete('fv-frozen');
+  _tpOffersCache = null;
+  tpDoneCard("Mission complete", "Frozen Carry", "Nell's cold box rides in his lid: fish and ice cream keep cold",
+    first && n ? "Open to you: orders from " + (n === 1 ? "a shop" : n + " shops") + " that sell fish, meat and ice cream" : null);
+  setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
+}
+function fvfTick(scene, ow){
+  const R = fbRun('fv-frozen'), now = scene.time.now; fvfCallTick(scene, ow, now);
+  frozenAudit(scene);
+  { const C = FV_FROZ.cook; if(C && C.leave != null && !walkPathAt(C, now)) FV_FROZ.cook = null; }   // (back at his griddle: his own day draws him again)
+  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fz:scoop'){   // (at the bed: a scoop or two into the box, then back out to him with it)
+    const P = FMR.nell, p = P && walkPathAt(P, now); if(!p) return;
+    ow.vel = 0;
+    if(!p.there) return;
+    if(!R.scT) R.scT = now;
+    if(now - R.scT < FV_FROZ.scoopMs) return;
+    const q = { x: p.x, y: p.y }, W = fmMeetWalk(ow, [q], now, meetSide(ow, q, scene) || 1);
+    W.v = PEOPLE_WALK_V*FV_FROZ.pace; W.fvf = true; W.has = 'crate'; FMR.nell = W;
+    R.stage = 'fz:give'; return;
+  }
+  if(R.stage === 'fz:give'){
+    const P = FMR.nell; if(!P || !P.fvf) return;
+    fbMeet(scene, ow, P, walkPathAt, { who: "Nell", say: "Ice for the tacos. Lid shut, now.", btn: "Will do!",
+      ok: () => { const sc = scn(); hospSayCard(null); cineBars(false);
+        if(FMR.nell) FMR.nell.has = null; fvfHome(sc.time.now);
+        if(typeof sfxThump === "function") sfxThump(0.25);                // (the box into his lid)
+        R.stage = 'fz:run'; fuNav(sc, fvfBay(), "The taco counter"); } });
+    return;
+  }
+  if(R.stage === 'fz:run'){ if(!fbArmed(scene, fvfBay())) return;   // (at the counter's end: the cook comes out round it)
+    R.stage = 'fz:hand'; ow.vel = 0; cineBars(true); fuNavClear(scene);
+    const c = fmCookAt(now), T = FM_PLAN.TACO, way = [{ x: c.x, y: c.y }, { x: T.x0 + 140, y: T.y1 + 60 }, { x: T.x0 + 140, y: FM_PLAN.HF + 40 }];
+    const W = fmMeetWalk(ow, way, now, meetSide(ow, way[2], scene) || -1); W.v = PEOPLE_WALK_V*FV_FROZ.pace; FV_FROZ.cook = W; return; }
+  if(R.stage === 'fz:hand'){
+    const C = FV_FROZ.cook; if(!C) return;
+    fbMeet(scene, ow, C, walkPathAt, { who: "The taco cook", say: "Ice! Bless you.", btn: "Anytime!", ok: () => fvfFinish(scn()) });
+  }
+}
+FU_DEFS['fv-frozen'] = {
+  name: 'Frozen Carry', icon: 'icescoop', giverName: "Nell", destName: "The taco counter",
+  ready: () => typeof fmOpen === "function" && fmOpen(),
+  start: () => null, dest: () => fvfBay(),   // (Nell calls him over from her beds as he drives by: fvfCallTick)
+};
+MISSIONS['fv-frozen'] = { name: 'Frozen Carry', giver: 'Nell, Pelican Fish Market', window: 'any', needs: 'pier-fry', places: ['Pelican Fish Market'],
+  steps: ["Nell, at the Pelican Fish Market", "The taco counter"],
+  reward: {}, busy: () => !!fbRun('fv-frozen'),
+  item: () => { const R = fbRun('fv-frozen'); return R && (R.stage === 'fz:run' || R.stage === 'fz:hand') ? { id: 'ice', name: 'box of ice', tip: 'spill', drop: fvfSpill } : null; },
+  next: () => { const R = fbRun('fv-frozen'); return R ? ({ 'fz:ask': 'Hear Nell out', 'fz:scoop': 'Nell', 'fz:give': 'Nell', 'fz:run': 'The taco counter', 'fz:hand': 'The cook' })[R.stage] || 'Frozen Carry' : "Nell, at the Pelican Fish Market"; },
+  start: () => ({ x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, name: 'Pelican Fish Market' }) };
+SEASON_HOOKS.tick.push(fvfTick);
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-frozen'); return R && R.stage === 'fz:run' ? Object.assign({}, fvfBay(), { icon: 'flag', beaconOnly: true }) : null; });
+/* its beacon over the market's forecourt by bay C while it is his to start (Nell is behind her beds, under the roof) */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_FROZ.d.st !== 'in' || !fuOffered('fv-frozen') || !fvfNellFree()) return null; return { x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, icon: storyIcon('fv-frozen', 'icescoop'), beaconOnly: true }; });
+
+/* ==================== FROZEN CARRY (fv-frozen's skill; FROZEN_CHILLED) ====================
+   The shops that sell what has to stay cold give him nothing till Nell's cold box is in his lid: no order offered from them (shopTakesOrders
+   asks frozenLocked, so tpPickupOffers leaves them out), so no rug, no beacon and no pin, as the bakery before its cake. They are held, not
+   failed: nothing is lost or counted against them, and once he has it they are offered as any shop. One set, one check: FROZEN_CHILLED, by
+   name -- the ice cream and gelato counters (Cove Creamery; the mall's Gelateria Onda and Sandbar Gelato; the Boardwalk's Carousel Creamery
+   once it is a pickup again), the fishmonger (Cove Fish Co.) and the butcher (Cove Butchers). The Pelican Fish Market gives no orders of its
+   own (its stories are its own, and untouched). Any pickup shop that sells ice cream, fish or meat (shopTypeOf 'creamery'; LIB base Ice
+   cream, Fishmonger, Butcher) and is not in the set is a page error at boot (frozenAudit). Stories that send him to these shops are not
+   orders and are not held. Seed: tpProfile.missionsCompleted.add('pier-fry'); tpProfile.missionsCompleted.add('fv-frozen'); tpSaveProfile() */
+var FROZEN_CHILLED = new Set(['Cove Creamery', 'Gelateria Onda', 'Sandbar Gelato', 'Carousel Creamery', 'Cove Fish Co.', 'Cove Butchers']);
+function frozenHas(){ return fuDone('fv-frozen'); }
+function frozenLocked(name){ return !!FROZEN_CHILLED && FROZEN_CHILLED.has(name) && !frozenHas(); }
+function frozenShopsNow(){ try { const s = scn(), g = s && s.route && s.route.grid; return g ? getPickupShops(g).filter(sh => FROZEN_CHILLED.has(sh.name)).map(sh => sh.name) : []; } catch(e){ return []; } }
+function frozenAudit(scene){
+  const A = frozenAudit; if(A.done || !scene.route || !scene.route.grid || scene.time.now < 8000) return;
+  A.done = true;
+  const miss = getPickupShops(scene.route.grid).filter(sh => { if(sh.house || FROZEN_CHILLED.has(sh.name)) return false;
+    const e = LIB.get(sh.name), b = e && e.base; return shopTypeOf(sh.name) === 'creamery' || b === 'Ice cream' || b === 'Fishmonger' || b === 'Butcher'; }).map(sh => sh.name);
+  if(miss.length) setTimeout(() => { throw new Error("FROZEN CARRY: chilled pickup shops missing from FROZEN_CHILLED: " + miss.join(", ")); }, 0);
+}
 
 /* ---- THE CALDWELLS' YARD (after Special Delivery; opens Warehouse W): the ledger's last address, and the season's last beat ----
    Ray comes out of the Vista Ridge post at night with the ledger's last page: a yard in the Warehouse District. There Silverline's vans
@@ -81063,7 +81219,7 @@ const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
   things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11,12].map(i => ({ z, a: 68 + 16.67*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => [8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 4).map(i => ({ z, b: -216 + 19.9*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order; the two planks in plain sight 13 to a plank, 16.67 apart, for Better Balance's wax and the Ripple Run's sand dollar)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+    ...[10, 42, 74].flatMap(z => [9,8,7,6,5,4,3,2,1,0].filter(i => z !== 10 || i !== 5).map(i => ({ z, b: -216 + 17.7*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order; the two planks in plain sight 13 to a plank, 16.67 apart, for Better Balance's wax and the Ripple Run's sand dollar; the corner's rows 10 to a row, 17.7 apart, for Frozen Carry's scoop, the gap on the bottom one kept where it was)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -205557,6 +205713,7 @@ function fmPlatesOn(now){
   return out;
 }
 function fmCookAt(now){
+  { const C = typeof FV_FROZ !== "undefined" ? FV_FROZ.cook : null, q = C && walkPathAt(C, now); if(q) return Object.assign(q, { has: C.has || null }); }   // (out to Tipsey for Frozen Carry's ice: FV_FROZ.cook)
   now -= FM_KO.cook.dly;                              // (his own clock: held while he is down -- FM_KO)
   const T = FM_PLAN.TACO, u = Math.sin(now/5200);
   { const sv = fmCookServe(now); if(sv) return sv; }
@@ -220740,6 +220897,30 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
       if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
       open();
       if(!FU.run && FV_BAL.d.st === 'in' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 320) owStandUpAt(s, at.x, at.y, at.yaw);
+      if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
+/* A LINK STRAIGHT TO THE FROZEN CARRY FAVOUR (fv-frozen): ?test=fv-frozen, or #fv-frozen -- Catch of the Day and Pier Fry counted done for
+   the session (not saved here, though a later save of the profile keeps them), Tipsey on the market's front street west of it facing east:
+   drive on past the beds while the market is open (6-19) and Nell calls him over (fvfCallTick). The skill is saved once won (grant:
+   tpProfile.missionsCompleted.add('fv-frozen'); tpSaveProfile()  clear: ...delete('fv-frozen'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-frozen' || location.hash === '#fv-frozen'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted){ tpProfile.missionsCompleted.add('catch-of-the-day'); tpProfile.missionsCompleted.add('pier-fry'); } } catch(e){} };
+  const at = { x: -2700, y: -560, yaw: 0 };
+  window.TIPSEY_BOOT_LINK = (s) => { try { open(); if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); } catch(e){} };
+  const t0 = Date.now(); let n = 0;
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open();
+      if(!FU.run && FV_FROZ.d.st === 'in' && Math.hypot(s.ow.px - at.x, s.ow.py - at.y) > 320) owStandUpAt(s, at.x, at.y, at.yaw);
       if(++n < 8){ setTimeout(tick, 500); return; }
     } catch(e){ setTimeout(tick, 250); }
   };

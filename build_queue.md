@@ -350,7 +350,7 @@ graph LR
 
 ## Season 1: to build -- Season One: favours and skills (docs/favours-plan.md)
 - [?] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
-- [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]
+- [?] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [test](?test=fv-frozen) [docs/favours-plan.md]
 - [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
 
 ## Season 1: to build -- Fleet and missions
