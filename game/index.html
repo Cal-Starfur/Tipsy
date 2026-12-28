@@ -55801,6 +55801,8 @@ walkinStaff(NVK_IN.name, [
     life: 'patrol', route: [[1100, 612, Math.PI, 8000], [880, 500, -Math.PI/2, 5000]] },
 ]);
 walkinLife(NVK_IN.name, { keep: [[629, 801, 0, 1462], [380, 801, 820, 1020]], looks: [] });
+houseSplit({ staff: { shay: { posts: [[1120, 528, -Math.PI/2, 9000, true], [1140, 892, -Math.PI/2, 7000, true], [950, 1288, 0, 5000, true]], route: [[1120, 528, -Math.PI/2, 8000], [1140, 892, -Math.PI/2, 6000], [950, 1288, 0, 5000]],
+  role: 'resident (at the range, a stool at the wet bar)' } }, IN: NVK_IN, WING: NVK_WING, south: true, joined: true, back: [715, 580, -512], leaf: ['#53845f', '#3f6b4a', '#31533a'], trim: ['#efe6d4', '#d2cabb'], backDraw: true });
 /* -- slot wih-sunset-terrace-6-6-0-0 -- */
 /* ==================== THE ORTEGAS' GOOGIE HOUSE, WALK-IN (wih-sunset-terrace-6-6-0-0, by the house recipe; the room: the LIB entry 'Ortega House Interior') ====================
    Starlite Googie on Sunset Terrace's block 6,6, the NORTH row (site 6,6/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -55863,6 +55865,9 @@ walkinStaff(ORT_IN.name, [
     life: 'patrol', route: [[390, 1222, Math.PI/2, 8000], [456, 1222, Math.PI/2, 5000], [104, 250, Math.PI, 6000]] },
 ]);
 walkinLife(ORT_IN.name, { keep: [[116, 290, 0, 1397], [290, 860, 360, 560]], looks: [] });
+houseSplit({ IN: ORT_IN, WING: ORT_WING, side: [420, 10], back: [284, 380, -480], leaf: ['#42aba6', '#2f8f8a', '#25706c'], trim: ['#45a8a2', '#3d948f'],
+  head: 'Inside the Ortegas\' garage: a neon sign shop, a tube glowing over its burner, their \'50s classic nose in', tags: ['garage', 'neon', 'sign shop', 'glass tubing', 'classic car'],
+  desc: 'The Ortegas\' garage on Maritime\'s 6,6: Drew\'s neon sign shop -- their \'50s classic nose in, the bending table with its ribbon burner and a tube glowing orange over it, a rack of glass tubing, the bombarding transformer with its dials, gas bottles, a red tool chest, a finished Googie arrow sign, a neon star and a neon martini lit on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-6-6-0-1 -- */
 /* ==================== THE ABARAS' GLASS PAVILION, WALK-IN (wih-sunset-terrace-6-6-0-1, by the house recipe; the room: the LIB entry 'Abara House Interior') ====================
    Glass Pavilion on Sunset Terrace's block 6,6, the NORTH row (site 6,6/0, house #1: the row's east end, its Street Garage just west of it, then the pair's
@@ -55926,6 +55931,9 @@ walkinStaff(ABA_IN.name, [
     life: 'patrol', route: [[1040, 660, 0, 7000], [1300, 690, 0, 6000], [880, 840, -Math.PI/2, 6000], [600, 440, Math.PI, 2000], [300, 1290, -Math.PI/2, 5000]] },
 ]);
 walkinLife(ABA_IN.name, { keep: [[1070, 1250, 0, 1384], [700, 1070, 360, 520], [440, 700, 340, 540]], looks: [] });
+houseSplit({ IN: ABA_IN, WING: ABA_WING, side: [60, 165], back: [1065, 330, -450], backDraw: true, leaf: ['#3c3c41', '#2a2a2e', '#212124'], trim: ['#4a4e4c', '#414543'],
+  head: 'Inside the Abaras\' garage: a bent-plywood shop, a chair shell in the veneer press, their orange sports car nose in', tags: ['garage', 'bent plywood', 'veneer press', 'furniture', 'sports car'],
+  desc: 'The Abaras\' garage on Maritime\'s 6,6: Rowan\'s bent-plywood shop -- their orange sports car nose in, the veneer press over its mould, a rack of birch plywood and veneer on edge, a router table, the workbench of planes under a wall of bar clamps, bent shells and a chair poster on the block wall, a finished shell chair waiting; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-5-7-2-0 -- */
 /* ==================== THE AGARWALS' MAPLE SPLIT-LEVEL, WALK-IN (wih-sunset-terrace-5-7-2-0, by the house recipe; the room: the LIB entry 'Agarwal House Interior') ====================
    Maple Split-Level on Sunset Terrace's block 5,7, the SOUTH row (site 5,7/2, house #0: the row's east end, Bar Nikles west of it), its two-car
@@ -129580,11 +129588,11 @@ function houseCanopy(fn){
      The way from the hall to the door's lane (b 820..1020) and the lane (a 629..801) clear. W37 in every piece. */
   name:'Novak House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1217, dd: 1462,
-  head:'Inside the Novaks\' Sunset Ranch: a sunken den in gold shag before a used-brick fireplace wall, a padded wet bar, a sliding glass door onto a patio with a brick barbecue, and a slot-car raceway in the garage',
-  tags:['interior','pocket','house','ranch','mid-century','california','sunken den','gold shag','brick fireplace','wet bar','sliding glass door','patio','barbecue','rotisserie','slot cars','reel-to-reel','8-track','garage'],
-  desc:'The Novaks\' Sunset Ranch on Sunset Terrace\'s 6,6: honey oak strip floors down a long gallery hall panelled in walnut, a sliding glass door onto the patio; the sunken den two steps down, gold shag wall to wall before a used-brick fireplace wall -- the chimney breast with a fire burning, a long raised hearth of brick under a slate top --, the TV in a walnut cabinet, Kai\'s reel-to-reel deck on its own walnut cabinet, a long low teal tweed sofa, two gold velvet slipper chairs, a boomerang coffee table on three tapered legs with an ashtray and a bowl of nuts; the kitchen on harvest-gold and cream vinyl tiles -- a peninsula under a white laminate top with the avocado range and its four burners, a steel sink, a fondue pot and its forks and a lime jelly mould on a plate, the harvest-gold fridge --, a white pedestal dinette with four turquoise bucket chairs and Rowan\'s homework spread on it; the wet bar -- a walnut back bar lined with bottles and a soda siphon, the bar padded in black tufted vinyl with a chrome foot rail under a walnut top, a cocktail shaker, two coupes and an ice bucket, three red vinyl bar stools; the bedroom on avocado carpet -- a low walnut platform bed under a gold and orange geometric spread, walnut nightstands with gourd lamps, a long dresser with a jewellery box, Rowan\'s daybed with its bolsters; the living room -- a walnut planter divider of philodendrons and snake plants, a walnut stereo console with an 8-track player and its cartridges, a long tangerine sofa under the picture window, two tub chairs, a slab walnut table with a fruit bowl, a three-cone floor lamp, the dog on its rug -- and across the patio (exposed aggregate in a redwood grid, a brick barbecue with a tall chimney and a rotisserie turning a roast over the coals, a redwood picnic table and its benches, two webbed aluminium lawn chairs, an orange tree heavy with fruit, agapanthus by the house) the garage, Dana\'s raceway: their station wagon nose in, a slot-car track on plywood trestles -- a figure eight of two lanes with a bridge over the crossing, a lap counter, two controllers on their cords, a red car and a blue one racing --, the bench under a pegboard with a car body being painted, a shelf of paint cans, water skis on the wall, a mower, two galvanized cans.',
+  head:'Inside the Novaks\' Sunset Ranch: a sunken den in gold shag before a used-brick fireplace wall, a padded wet bar, and a slot-car raceway in the garage',
+  tags:['interior','pocket','house','ranch','mid-century','california','sunken den','gold shag','brick fireplace','wet bar','sliding glass door','slot cars','reel-to-reel','8-track','garage'],
+  desc:'The Novaks\' Sunset Ranch on Sunset Terrace\'s 6,6: honey oak strip floors down a long gallery hall panelled in walnut, a sliding glass door onto the patio; the sunken den two steps down, gold shag wall to wall before a used-brick fireplace wall -- the chimney breast with a fire burning, a long raised hearth of brick under a slate top --, the TV in a walnut cabinet, Kai\'s reel-to-reel deck on its own walnut cabinet, a long low teal tweed sofa, two gold velvet slipper chairs, a boomerang coffee table on three tapered legs with an ashtray and a bowl of nuts; the kitchen on harvest-gold and cream vinyl tiles -- a peninsula under a white laminate top with the avocado range and its four burners, a steel sink, a fondue pot and its forks and a lime jelly mould on a plate, the harvest-gold fridge --, a white pedestal dinette with four turquoise bucket chairs and Rowan\'s homework spread on it; the wet bar -- a walnut back bar lined with bottles and a soda siphon, the bar padded in black tufted vinyl with a chrome foot rail under a walnut top, a cocktail shaker, two coupes and an ice bucket, three red vinyl bar stools; the bedroom on avocado carpet -- a low walnut platform bed under a gold and orange geometric spread, walnut nightstands with gourd lamps, a long dresser with a jewellery box, Rowan\'s daybed with its bolsters; the living room -- a walnut planter divider of philodendrons and snake plants, a walnut stereo console with an 8-track player and its cartridges, a long tangerine sofa under the picture window, two tub chairs, a slab walnut table with a fruit bowl, a three-cone floor lamp, the dog on its rug -- and through the side door in the shared wall the garage, Dana\'s raceway: their station wagon nose in, a slot-car track on plywood trestles -- a figure eight of two lanes with a bridge over the crossing, a lap counter, two controllers on their cords, a red car and a blue one racing --, the bench under a pegboard with a car body being painted, a shelf of paint cans, water skis on the wall, a mower, two galvanized cans.',
   draw(p){
-    const pl = (typeof NVK_PLAN !== 'undefined' && NVK_PLAN) || null;
+    const pl = houseSplitPlan((typeof NVK_PLAN !== 'undefined' && NVK_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1217, D = pl && pl.D > 1 ? pl.D : 1462, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = NVK_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 715, half: 46 };
@@ -129860,15 +129868,15 @@ function houseCanopy(fn){
     }, { pad: 3 });
     items.push({ a: 1111, b: 1351, z: 32, draw: () => {
       cyl(1050, 1333, 32, 38, 12, '#e8e2d4', '#f4f0e6'); for(const [da, db] of [[-5, -2], [4, -3], [0, 4], [6, 3], [-4, 4]]) ball(1050 + da, 1333 + db, 41, 4, '#e8862a'); } });
-    /* ---- THE LONG SOFA under the picture window, facing north (a 900..1180, b 1384..1436: runs, keyed at its back): feet, base, the west arm, the
+    /* ---- THE LONG SOFA under the picture window, facing north (a 900..1146, clear of the front door's leaf, b 1384..1436: runs, keyed at its back): feet, base, the west arm, the
        cushions, the east arm, the back last ---- */
-    runPiece(items, 900, 1180, 1384, 1436, 72, (s0, s1) => [solid(s0, s1, 1384, 1436, 56, 'sofa')], () => {
-      for(const a of [906, 1174]) for(const b of [1390, 1430]) tube(a, b, 0, a, b, 8, 1.4, walD);
-      box(900, 1180, 1384, 1436, 8, 24, tangL, tang, tangD);
+    runPiece(items, 900, 1146, 1384, 1436, 72, (s0, s1) => [solid(s0, s1, 1384, 1436, 56, 'sofa')], () => {
+      for(const a of [906, 1140]) for(const b of [1390, 1430]) tube(a, b, 0, a, b, 8, 1.4, walD);
+      box(900, 1146, 1384, 1436, 8, 24, tangL, tang, tangD);
       box(900, 914, 1384, 1420, 24, 50, tangL, tang, tangD);
-      for(let a = 914; a < 1166; a += 84) box(a + 1, Math.min(1166, a + 84) - 1, 1386, 1420, 24, 38, tangL, tangL, tangD);
-      box(1166, 1180, 1384, 1420, 24, 50, tangL, tang, tangD);
-      box(900, 1180, 1420, 1436, 24, 72, tangL, tang, tangD);
+      for(let a = 914; a < 1132; a += 73) box(a + 1, Math.min(1132, a + 73) - 1, 1386, 1420, 24, 38, tangL, tangL, tangD);
+      box(1132, 1146, 1384, 1420, 24, 50, tangL, tang, tangD);
+      box(900, 1146, 1420, 1436, 24, 72, tangL, tang, tangD);
     }, { pad: 3 });
     /* ---- two tub chairs (a round walnut base, the seat, the curved back round its far side), the west one facing east, the east one facing west (its
        back the near side: after the seat) ---- */
@@ -129910,8 +129918,7 @@ function houseCanopy(fn){
       S(DA0 + 4.4, D - 86 + E, D - 80 + E, op ? LZ*0.48 : 36, op ? LZ*0.48 + 5 : 41, '#c8a050'); } });
 
     /* ======== THE GARAGE, DANA'S RACEWAY ======== */
-    /* (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit) */
-    houseWingItems(items, WG);
+    /* (its walls: the house walk-in kit's, houseJoinedEnd -- its big door stays shut, as the street shows it (H13)) */
     /* ---- their station wagon nose in (the game's own, fx.car), clear of the door, the raceway and the bench ---- */
     items.push({ a: 350, b: 1160, z: 0, solids: [solid(307, 393, 1038, 1282, 130, 'car')], draw: () => {}, fx: { car: { kind: 'wagon', a: 350, b: 1160, fdir: 3, seed: 0x6a6201 } } });
     /* ---- the bench on the back wall (a 250..450, b 436..484: runs) under its pegboard: legs, a shelf of boxes, the top; on it, its own piece, a car body
@@ -130083,9 +130090,7 @@ function houseCanopy(fn){
       for(let k = 0; k < 3; k++){ const q = []; for(let i = 0; i <= 24; i++){ const t = i/24*Math.PI*2; q.push(P(3 + k*2.4, 1230 + 18*Math.cos(t), 172 + 16*Math.sin(t))); } poly(q, null, k === 2 ? '#f0cc50' : '#e8c040', 1.6); }
       tube(0, 1230, 190, 12, 1230, 190.6, 1.4, walD);
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Novak House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, WG });   // (HOUSE APART, joined on the street: this frame is the builder's -- the house slid over to its garage, the yard's pieces taken from it: houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-6-0-0 -- */
@@ -130104,12 +130109,12 @@ function houseCanopy(fn){
      rocket print. The garage is Drew's neon shop; the yard desert gravel, cacti and a tiki-free lanai under an upswept roof. W37 in every piece. */
   name:'Ortega House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1397,
-  head:'Inside the Ortegas\' Googie house: a round sunken pit round a kidney table, an orange globe fireplace on the flagstones, an atomic ball clock, a space-helmet TV, a blond hi-fi; a neon sign shop in the garage and a tiki-free lanai under an upswept roof',
-  tags:['interior','pocket','house','googie','space age','atomic','boomerang','conversation pit','kidney table','starburst','hi-fi','neon','theremin','lanai','garage'],
-  desc:'The Ortegas\' Starlite Googie on Sunset Terrace\'s 6,6, a space-age house: speckled terrazzo with teal and orange boomerangs let in, white plaster with a teal skirting, the outside\'s grey flagstone feature wall carried in, the big angled window at its real place with the gravel yard and the starburst on its pole outside it; the front room: an orange enamel globe fireplace on its stem, its round mouth to the room, its black flue to the ceiling, on a round flagstone hearth; an atomic ball clock of coloured balls on spokes on the stones; a white space-helmet TV on a tulip pedestal; a sputnik floor lamp of chrome spokes and bulbs; a fiddle-leaf fig in an atomic tripod planter; a ROUND conversation pit sunk in the floor with a brass rim -- a turquoise ring banquette round its wall and, in the middle, a kidney coffee table of white boomerang formica on tapered legs with two martinis and a dish of olives; Dana\'s blond hi-fi console on tapered legs, gold-cloth speaker grilles, its lid up on the record changer, album covers on the wall above; the kitchen: a pink-and-chrome cupboard run under a boomerang formica top and backsplash, a white enamel range with a chrome percolator, a pink stand mixer and a chrome toaster, the sink, a round-shouldered pink fridge with a lever handle, a starburst clock; a boomerang dinette on black hairpin legs with four saucer chairs in turquoise, pink, mustard and orange; the bedroom: a round bed with a curved quilted headboard under a teal spread of starbursts, a bubble lamp on its nightstand, a kidney vanity with a skirt, a round mirror and a pink pouf, an orange atomic rug; Casey\'s room: a walnut theremin on tapered legs, its pitch antenna up and its volume loop out, a walnut amplifier with a gold-cloth grille and a starburst fret, a celestial globe of stars on a brass tripod, a low bed under a navy rocket-print spread, a moon-shot poster, a round planets rug -- across the yard of desert gravel (a cactus bed of a saguaro, barrel cacti and agaves; a kidney planter of succulents; a satellite grill on its tripod; potted cacti; a sputnik lawn ornament; the bins) and, behind the garage, a tiki-free lanai: a pale slab under an upswept roof on four raked steel posts, two wire diamond chairs and a boomerang side table -- the garage, Drew\'s neon sign shop: their \'50s classic nose in, the bending table with its ribbon burner of blue flames and a tube glowing orange over it on a paper pattern, a rack of glass tubing, the bombarding transformer with its dials, gas bottles, a red tool chest, a finished Googie arrow sign leaning on the back wall, a neon star and a neon martini lit on the wall either side of the roll-up.',
+  head:'Inside the Ortegas\' Googie house: a round sunken pit round a kidney table, an orange globe fireplace on the flagstones, an atomic ball clock, a space-helmet TV, a blond hi-fi',
+  tags:['interior','pocket','house','googie','space age','atomic','boomerang','conversation pit','kidney table','starburst','hi-fi','neon','theremin','lanai'],
+  desc:'The Ortegas\' Starlite Googie on Sunset Terrace\'s 6,6, a space-age house: speckled terrazzo with teal and orange boomerangs let in, white plaster with a teal skirting, the outside\'s grey flagstone feature wall carried in, the big angled window at its real place with the gravel yard and the starburst on its pole outside it; the front room: an orange enamel globe fireplace on its stem, its round mouth to the room, its black flue to the ceiling, on a round flagstone hearth; an atomic ball clock of coloured balls on spokes on the stones; a white space-helmet TV on a tulip pedestal; a sputnik floor lamp of chrome spokes and bulbs; a fiddle-leaf fig in an atomic tripod planter; a ROUND conversation pit sunk in the floor with a brass rim -- a turquoise ring banquette round its wall and, in the middle, a kidney coffee table of white boomerang formica on tapered legs with two martinis and a dish of olives; Dana\'s blond hi-fi console on tapered legs, gold-cloth speaker grilles, its lid up on the record changer, album covers on the wall above; the kitchen: a pink-and-chrome cupboard run under a boomerang formica top and backsplash, a white enamel range with a chrome percolator, a pink stand mixer and a chrome toaster, the sink, a round-shouldered pink fridge with a lever handle, a starburst clock; a boomerang dinette on black hairpin legs with four saucer chairs in turquoise, pink, mustard and orange; the bedroom: a round bed with a curved quilted headboard under a teal spread of starbursts, a bubble lamp on its nightstand, a kidney vanity with a skirt, a round mirror and a pink pouf, an orange atomic rug; Casey\'s room: a walnut theremin on tapered legs, its pitch antenna up and its volume loop out, a walnut amplifier with a gold-cloth grille and a starburst fret, a celestial globe of stars on a brass tripod, a low bed under a navy rocket-print spread, a moon-shot poster, a round planets rug.',
   draw(p){
     const hallOn = houseWingLinked('Ortega House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof ORT_PLAN !== 'undefined' && ORT_PLAN) || null;
+    const pl = houseSplitPlan((typeof ORT_PLAN !== 'undefined' && ORT_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : ORT_IN.W, D = pl && pl.D > 1 ? pl.D : ORT_IN.D, H = pl ? pl.H : 250, LH = ORT_IN.LH, DZ = ORT_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 202.5, half: 46 };
@@ -130161,7 +130166,7 @@ function houseCanopy(fn){
     /* ---- THE FLOOR: the yard's desert gravel under all (its speckle), the cactus bed's red rock; the house's terrazzo (speckled, boomerangs of teal and
        orange let in), THE ROUND PIT sunk 14 in it (its floor, the inner face of its far half, the floor laid again over its near edge, the brass rim);
        the garage's concrete and its oil stains; the lanai's slab; the hall's terrazzo through both doorways; the hearth; the threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === ORT_IN.name);
+    const fromStreet = false;
     let sv = 0x6a09e667; const rnd = () => (sv = Math.imul(sv ^ (sv >>> 15), 0x2c1b3c6d) >>> 0, sv / 4294967296);
     if(!fromStreet){ T(0, W, 0, D, 0, gravel); for(let k = 0; k < 700; k++){ const a = HE1 + rnd()*(W - HE1), b = rnd()*D; T(a, a + 2.6, b, b + 2, 0.1, ['#c2b69a', '#e4dcc8', '#b0a48a', '#cdbfa2'][k % 4]); } }
     const PCA = 405, PCB = 190, PR = 100, PZ = -14;
@@ -130591,11 +130596,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(914, 1206, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(920, 1200, 0, GZ, '#f0ece2', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(920, 1200, z - 1, z + 1, '#d8d2c4', null, 0, 0.4);
-      for(let a = 934; a < 1186; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#d8d2c4', 1, 0.45);
-      F(920, 1200, 0, 5, '#3a3a3e', null, 0, 0.5); F(1050, 1070, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(910, 1210, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(908, 914, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1206, 1212, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (west of the door: a neon star lit on its black backing; east, a neon martini glass, lit pink, its olive green) */
       F(864, 904, 120, 186, '#26262a', null, 0, 0.55);
       { const q = []; for(let k = 0; k <= 10; k++){ const t = Math.PI/2 + k*Math.PI/5, r = k % 2 ? 7 : 17; q.push([884 + r*Math.cos(t), 153 + r*Math.sin(t)]); }
@@ -130638,9 +130638,7 @@ function houseCanopy(fn){
       poly([P(0.5, 1270, 126), P(0.5, 1280, 126), P(0.5, 1280, 170), P(0.5, 1275, 186), P(0.5, 1270, 170)], '#f4f2ec'); poly([P(0.55, 1266, 122), P(0.55, 1270, 138), P(0.55, 1270, 126)], '#e8402a'); poly([P(0.55, 1284, 122), P(0.55, 1280, 138), P(0.55, 1280, 126)], '#e8402a');
       poly([P(0.55, 1272, 126), P(0.55, 1278, 126), P(0.55, 1275, 114)], glowO);
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Ortega House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [plasL, plas, plasD], gCap: [tealL, teal, tealD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-6-0-1 -- */
@@ -130661,12 +130659,12 @@ function houseCanopy(fn){
      REFLECTING POOL in its limestone coping, three birches, the red STABILE, a teak bench. W37 in every piece. */
   name:'Abara House Interior', xh: 210, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1384,
-  head:'Inside the Abaras\' glass pavilion: glass walls between black steel, a free-standing timber core hung with a colour-field canvas, a grand piano, Barcelona chairs and a bronze; a bent-plywood furniture shop in the garage; a reflecting pool, birches and a red stabile out back',
-  tags:['interior','pocket','house','modernist','glass pavilion','glass wall','steel','timber core','grand piano','barcelona chair','colour-field painting','bronze','ikebana','bent plywood','veneer press','router table','sports car','reflecting pool','stabile','birch','japanese maple','dog','garage'],
-  desc:'The Abaras\' Glass Pavilion on Sunset Terrace\'s 6,6: walls of glass between black steel mullions -- the north wall on the outside\'s pitch with the front lawn, the stepping pads and the black columns seen through it, the near walls a steel curb, the glass and a steel head with the room and the yard behind them -- over white limestone slabs, open plan round a free-standing core of honey timber. Drew\'s black GRAND PIANO by the north glass, its lid down, a stack of scores on it, its bench; two BARCELONA CHAIRS of chrome X-frames and tufted cognac leather facing the room, a low block table of limestone with a book and a glass bowl, a cream wool rug, the dog on it; a tall dracaena in a concrete cube by the glass; a slender polished BRONZE on a white plinth; three stoneware floor vessels (a charcoal bottle, a white moon jar, an ash-green bowl) by the glass; on the core\'s east face a great COLOUR-FIELD CANVAS (an orange and a deep red block on maroon), on its south face over the kitchen a long grey-blue painting; the kitchen run of white lacquer under a steel top, the black hob with a steel kettle, the sink, a glass pour-over, a board of bread, and the fridge column in the core\'s timber; a walnut DINING TABLE with six walnut chairs and a stoneware vase of one quince branch; a low walnut GALLERY BENCH of art books with Sage\'s IKEBANA (a black dish, a pine bough, a red camellia); behind a low white wall, Drew\'s walnut platform bed under white linen and a grey throw, a steel lamp, and Sage and Rowan\'s bed under its walnut headboard. The garage is Rowan\'s BENT-PLYWOOD SHOP: their orange SPORTS CAR nose in, the VENEER PRESS (a lounge-chair shell of birch veneers clamped over its wave of a mould in a clear vacuum bag, the pump on its shelf and the hose), a RACK of birch plywood and veneer sheets on edge, a ROUTER TABLE with its fence, the workbench of planes and a chair-leg template under a wall of bar clamps, bent-plywood shells and a chair poster hung on the block wall, a finished shell chair waiting. The yard: white gravel and concrete pads, a JAPANESE MAPLE in red, clumps of feather grass; behind the garage the long black REFLECTING POOL flush in its limestone coping with the sky in it, three white BIRCHES gone gold, a red steel STABILE on its points, a teak bench, the bins.',
+  head:'Inside the Abaras\' glass pavilion: glass walls between black steel, a free-standing timber core hung with a colour-field canvas, a grand piano, Barcelona chairs and a bronze',
+  tags:['interior','pocket','house','modernist','glass pavilion','glass wall','steel','timber core','grand piano','barcelona chair','colour-field painting','bronze','ikebana','bent plywood','veneer press','router table','sports car','reflecting pool','stabile','birch','japanese maple','dog'],
+  desc:'The Abaras\' Glass Pavilion on Sunset Terrace\'s 6,6: walls of glass between black steel mullions -- the north wall on the outside\'s pitch with the front lawn, the stepping pads and the black columns seen through it, the near walls a steel curb, the glass and a steel head with the room and the yard behind them -- over white limestone slabs, open plan round a free-standing core of honey timber. Drew\'s black GRAND PIANO by the north glass, its lid down, a stack of scores on it, its bench; two BARCELONA CHAIRS of chrome X-frames and tufted cognac leather facing the room, a low block table of limestone with a book and a glass bowl, a cream wool rug, the dog on it; a tall dracaena in a concrete cube by the glass; a slender polished BRONZE on a white plinth; three stoneware floor vessels (a charcoal bottle, a white moon jar, an ash-green bowl) by the glass; on the core\'s east face a great COLOUR-FIELD CANVAS (an orange and a deep red block on maroon), on its south face over the kitchen a long grey-blue painting; the kitchen run of white lacquer under a steel top, the black hob with a steel kettle, the sink, a glass pour-over, a board of bread, and the fridge column in the core\'s timber; a walnut DINING TABLE with six walnut chairs and a stoneware vase of one quince branch; a low walnut GALLERY BENCH of art books with Sage\'s IKEBANA (a black dish, a pine bough, a red camellia); behind a low white wall, Drew\'s walnut platform bed under white linen and a grey throw, a steel lamp, and Sage and Rowan\'s bed under its walnut headboard.',
   draw(p){
     const hallOn = houseWingLinked('Abara House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof ABA_PLAN !== 'undefined' && ABA_PLAN) || null;
+    const pl = houseSplitPlan((typeof ABA_PLAN !== 'undefined' && ABA_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : ABA_IN.W, D = pl && pl.D > 1 ? pl.D : ABA_IN.D, H = pl ? pl.H : 210, LH = ABA_IN.LH, DZ = ABA_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1158.4, half: 46 };
@@ -130937,11 +130935,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#e8e6e0', null, 0, 0.3); for(let z = 32; z < GZ; z += 32) F(70, 370, z - 1, z + 1, '#c8c6be', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 26, GZ - 10, '#a8c4cc', '#c8c6be', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: a clock and a framed drawing of a lounge chair, its curves in pencil) */
       faceCircle(424, 0.6, 178, 11, '#fbfaf5', stl, 1.4); poly([P(424, 0.7, 178), P(424, 0.7, 186)], null, stl, 1); poly([P(424, 0.7, 178), P(430, 0.7, 178)], null, stl, 1);
       F(396, 452, 92, 150, stl, null, 0, 0.6); F(399, 449, 95, 147, '#fbfaf5', null, 0, 0.65);
@@ -131081,9 +131074,10 @@ function houseCanopy(fn){
         const edge = []; for(let i = 0; i <= N; i++){ const [b, z] = cv(i/N); edge.push(P(16, b, z)); } for(let i = N; i >= 0; i--){ const [b, z] = cv(i/N); edge.push(P(16, b, z - 4)); }
         poly(edge, birchD, '#9a7e4e', 0.8); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Abara House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [slab, slabF, slabD], gCap: [stlL, stl, stlD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: the pavilion's glass carried round the corner)
+      S(0, -30, D + 30, 0, GT, '#d4e4ec'); S(0.05, -30, D + 30, 0, 52, '#8aac64'); S(0.06, -30, D + 30, 46, 56, '#a8c47e'); S(0.1, -30, D + 30, 0, GT, glassC); S(0.2, -30, D + 30, 0, 6, stl);
+      for(let b = MP/2; b <= D; b += MP) S(0.2, b - 2, b + 2, 0, GT, stl);
+      S(0.2, -30, D + 30, GT - 4, GT, stl); S(0.2, -30, D + 30, GT, H, slab); S(0.25, -30, D + 30, GT, GT + 3, slabD); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-5-7-2-0 -- */
@@ -216709,12 +216703,33 @@ const HOUSE_YARD = [
              { r: [633, 679, 1389, 1433], a: 35, b: -615 }, { r: [521, 559, 1121, 1159], a: 154, b: -590, g: 1 }, { r: [653, 691, 511, 549], a: 102, b: -426, g: 1 }, { r: [441, 479, 1381, 1419], a: 122, b: -590, g: 1 },
              { r: [481, 519, 1081, 1119], a: 114, b: -530, g: 1 }, { r: [345, 383, 1185, 1217], a: 114, b: -560, g: 1 }, { r: [125, 155, 1345, 1375], a: 67, b: -593, g: 1 }],
     ground: [['gravel', 52, 91, -597, -634], ['gravel', 16, 55, -597, -634]] },
+  { house: 'Abara House',
+    pieces: [{ r: [77, 623, 997, 1113], a: 216, b: -564, s: 0.85 }, { r: [247, 353, 1231, 1303], a: 128, b: -589, g: 1 }, { r: [197, 363, 947, 979], a: 104, b: -476, g: 1 }, { r: [597, 643, 1339, 1381], a: 75, b: -496 },
+             { r: [643, 689, 1339, 1381], a: 111, b: -496 }, { r: [483, 517, 43, 77], a: 145, b: -335, g: 1 }, { r: [503, 537, 213, 247], a: 117, b: -335, g: 1 }, { r: [643, 677, 313, 347], a: 145, b: -363, g: 1 },
+             { r: [483, 517, 603, 637], a: 145, b: -391, g: 1 }, { r: [643, 677, 703, 737], a: 157, b: -419, g: 1 }, { r: [493, 527, 803, 837], a: 157, b: -447, g: 1 }, { r: [643, 677, 1153, 1187], a: 99, b: -619 },
+             { r: [23, 57, 1163, 1197], a: 21, b: -555, g: 1 }, { r: [93, 127, 1313, 1347], a: 53, b: -611, g: 1 }, { r: [625, 655, 155, 185], a: 105, b: -375, g: 1 }, { r: [579, 601, 1179, 1201], a: 146, b: -538, g: 1 },
+             { r: [649, 671, 1259, 1281], a: 114, b: -538, g: 1 }, { r: [559, 581, 1319, 1341], a: 82, b: -538, g: 1 }],
+    ground: [['gravel', 56, 95, -478, -514], ['gravel', 92, 131, -478, -514]],
+    gground: [['slabs', 35, 169, -459, -493, 16]] },
+  { house: 'Ortega House',
+    pieces: [{ r: [923, 1227, 963, 1063], a: 66, b: -491, g: 1, s: 0.52 }, { r: [601, 799, 703, 829], a: 270, b: -564 }, { r: [1029, 1095, 1269, 1331], a: 33, b: -596, g: 1 }, { r: [573, 627, 1349, 1395], a: 370, b: -615 },
+             { r: [617, 663, 977, 1023], a: 389, b: -563, s: 0.85 }, { r: [591, 633, 69, 111], a: 32, b: -336, g: 1 }, { r: [749, 791, 209, 251], a: 32, b: -372, g: 1 }, { r: [619, 661, 249, 291], a: 68, b: -336, g: 1 },
+             { r: [769, 811, 99, 141], a: 68, b: -372, g: 1 }, { r: [579, 621, 169, 211], a: 20, b: -420, g: 1 }, { r: [719, 761, 279, 321], a: 56, b: -408, g: 1 }, { r: [669, 711, 199, 241], a: 104, b: -336, g: 1 },
+             { r: [939, 981, 1279, 1321], a: 20, b: -552, g: 1 }, { r: [1219, 1261, 1159, 1201], a: 140, b: -552, g: 1 }, { r: [679, 721, 1159, 1201], a: 418, b: -564 }, { r: [681, 719, 91, 129], a: 102, b: -370, g: 1 },
+             { r: [1161, 1199, 1271, 1309], a: 102, b: -594, g: 1 }, { r: [563, 597, 1093, 1127], a: 363, b: -583 }, { r: [563, 597, 1163, 1197], a: 407, b: -595 }, { r: [563, 597, 1233, 1267], a: 435, b: -595 },
+             { r: [563, 597, 1303, 1337], a: 179, b: -603 }, { r: [863, 897, 1183, 1217], a: 53, b: -555, g: 1 }, { r: [767, 793, 1237, 1263], a: 444, b: -622 }],
+    ground: [['gravel', 348, 393, -595, -634], ['slabs', 367, 412, -540, -585, 16], ['gravel', 400, 436, -546, -582]],
+    gground: [['slabs', 6, 132, -465, -517, 16], ['gravel', 14, 50, -318, -354], ['gravel', 14, 50, -354, -390], ['gravel', 50, 86, -318, -354], ['gravel', 50, 86, -354, -390], ['gravel', 6, 38, -534, -570], ['gravel', 122, 158, -534, -570]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
   { house: 'Blackwood House',
     pieces: [{ r: [57, 303, 13, 43], a: 108, b: -621 }, { r: [447, 493, 17, 63], a: 287, b: -615 }, { r: [7, 53, 37, 83], a: 37, b: -577 }, { r: [323, 517, 83, 97], a: 256, b: -591 },
              { r: [381, 419, 431, 469], a: 244, b: -538 }, { r: [23, 57, 423, 457], a: 85, b: -549 }, { r: [427, 453, 157, 183], a: 286, b: -560 }] },
+  { house: 'Novak House',
+    pieces: [{ r: [49, 443, 69, 189], a: 365, b: -586 }, { r: [37, 233, 5, 69], a: 89, b: -608 }, { r: [512, 558, 497, 543], a: 195, b: -567 }, { r: [512, 558, 677, 723], a: 195, b: -603 },
+             { r: [514, 556, 1279, 1321], a: 158, b: -564 }, { r: [514, 556, 1331, 1373], a: 122, b: -556 }, { r: [33, 59, 327, 353], a: 542, b: -604 }],
+    ground: [['slabs', 209, 521, -535, -634, 16], ['slabs', 9, 169, -578, -634, 16], ['gravel', 140, 176, -546, -582], ['gravel', 104, 140, -538, -574]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
