@@ -259934,7 +259934,7 @@ class WorldScene extends Phaser.Scene {
     /* spilled cargo lies in the world, behind the robot */
     if(!npc) this.drawItems();                              // (a pavement robot spills its own, drawn round it by drawProp)
     if(!npc && SKIN.cans) this.drawCans(t, false);          // (Just Married: the cans behind him, those further than him first)
-    const STP = this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
+    const STP = SKIN.driver ? { lid: false, flag: false } : this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
     if(SKIN.spoiler && !this.spoilerNear()) this.drawSpoiler(bobZ);   // (Downhill Racer's spoiler: behind him when his back is turned from the eye)
     if(!this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
 
@@ -260011,7 +260011,7 @@ class WorldScene extends Phaser.Scene {
     /* HIS BUILD (Sir, 2026-11-16: builds for Tipsey, "let's try racer"): the Racer keeps his box -- his lid still opens -- and adds a wedge
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
        it when it faces the eye (racerKit) */
-    const tuk = !npc && SKIN.build === 'tuktuk', rover = !npc && SKIN.build === 'rover', tank = !npc && SKIN.build === 'tank', buggy = (!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy');   // (Dash's beach buggy too, on him as a rival: TP_BUILD_GEAR)
+    const tuk = !npc && SKIN.build === 'tuktuk', rover = (!npc || TP_BUILD_GEAR.rover) && SKIN.build === 'rover', tank = (!npc || TP_BUILD_GEAR.tank) && SKIN.build === 'tank', buggy = (!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy');   // (Dash's beach buggy too, on him as a rival: TP_BUILD_GEAR)
     const B_printOver = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].printOver;   // (a build whose skin's print lies over its stripe: Atlas's)
     const racer = SKIN.build === 'racer', frontSeen = (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing, on the far side of him)
@@ -260085,6 +260085,7 @@ class WorldScene extends Phaser.Scene {
     if(racer && !frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing toward the eye: over his lid)
     if(racer && BODY._bskin && BODY._bskin.racerPart) this.racerKit(bobZ, BP, 'roof', tpz);   // (a skin's roof piece: the rally lamps, the police bar)
     if(buggy) this.buggyKit(bobZ, frontSeen, 'near');
+    if(SKIN.driver) kglSeat(this, g, bobZ);   // (someone at the wheel, where his lid would be: before the pieces nearer the eye)
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'near');
 
     const fn = this.R(1, 0, 0);
@@ -260182,7 +260183,7 @@ class WorldScene extends Phaser.Scene {
     }
     if(npc && this._npcLid) this._npcLid(this, g, bobZ);   // (what a pavement robot carries on its lid: drawNpcRobotBody's o.lid)
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
-    if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
+    if((!npc || TP_BUILD_GEAR.tank) && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
     if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
     if(tuk && frontSeen) this.tukKit(bobZ, BP, 'front');   // (the Tuk-tuk's mudguard over its front wheel, drawn after it -- Sir, 2026-12-14: "the front fender on the tuck tuck is drawing bad")
@@ -273417,6 +273418,7 @@ const SK_PIT_LANE = {
   lidInner: 0xc4bdab, belly: 0x2b2e33, wheelHubFace: 0xffc93a, wheelHub: 0x2b2e33, eye: 0xffe58a, eyeAlert: 0xff6a5a, flag: 0xe0402f, flagPole: 0x2b2e33
 };
 const TP_BUILD_GEAR = {
+  rover: { build: 'rover' }, tank: { build: 'tank' }, monster: { build: 'monster' }, hotrod: { build: 'hotrod' },   // (the garage's own, for the league's field)
   racer: { build: 'racer' },
   atlas: { build: 'atlas' },
   dash: { build: 'dash' },
@@ -281264,7 +281266,7 @@ function rkHostTick(scene, ow, D){
   RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H);
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
-    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); },          // (the race seen at view 3: RK3)
+    ok: () => { hospSayCard(null); const go = () => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -281293,7 +281295,7 @@ function rkStart(scene, id, drive){
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
   if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
   if(drive) RK.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
-  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
   rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
   hjChrome(true);
 }
@@ -281301,7 +281303,7 @@ function rkReset(P){ RK.el = 0; RK.ti = P.st.i || 0; RK.myS = P.st.s; RK.finTalk
 /* the drive to the line: a quick spin into his race look where he stands (lineSpin), then both roll up, the rival a moment behind (RK2) */
 function rkLineupTick(scene, ow, now){
   const D = rkD(), dt = Math.min(scene._frameDt || 16, 40)/1000, RV = RK.rival, L = RK.line;
-  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
+  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, D.dress || [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
   const roll = (m, set) => {
     if(m.done) return;
     const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
@@ -285850,7 +285852,7 @@ function kgQueue(scene, vq){
   /* the karts waiting in their bays, and those out on it */
   KG.bays.forEach((y, i) => { if(i === 1) return; const k = { x: 29752, y, yaw: 0 }, C = KG.liv[(i + 3) % 5]; if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + i, k.x, k.y, gb => gpKartDraw(scene, gb, k, C, null, 0)) }); });
   const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }, w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
-    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w), w.bot ? 1 : 1.4); else gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t); } }); }
+    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t); } }); }
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
@@ -285879,11 +285881,38 @@ function kgSolidAt(x, y, R){
    queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
    track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
 var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
-const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, sit: 0.42 };   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
-/* who drives the rest of the field (Sir, 2026-12-28: "for some of them we want drivers. they can be robots or characters from the game"): `bot` a rival robot in
-   his own build, else one of the town's people, in their own look, in the kart build painted theirs (`paint`: body, stripe). A layout names its own (KGT's `field`) */
-const KGL_FIELD = [{ key: 'axle', bot: () => KTR_RIVAL.loadout }, { key: 'brennan', paint: [0xd8352a, 0xf2c230], look: () => fyLook('capt') }, { key: 'hank', paint: [0xe8b32a, 0x2b2e33], look: () => PG_FAMILY.hank }, { key: 'hana', paint: [0x2f9a6a, 0xf4f2ec], look: () => TH_FAMILY.hana }];
-function kglWho(i){ const T = kglT(); return ((T && T.field) || KGL_FIELD)[i]; }
+const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, sit: 0.336 };   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
+/* EVERYONE WHO CAN RACE (Sir, 2026-12-28: "i want all types of builds accessible to race including standard tipsy and si[l]verline and gideon driving a cart"):
+   KGL_RACERS, whom he picks from (kglPick: all of them open, bought or won or not) -- Tipsey as he comes, every build of the garage in its race's
+   paint, a Silverline courier, and Gideon in the kart build; KGL_CAST, whom the rest of the grid is drawn from, others each race. All of them race
+   by the same numbers: a pick is a look, never an edge. A new build goes in both. */
+const kglKart = (driver, b, t) => ({ build: 'axle', driver, bodyTop: b, bodyRight: _pdk(b, 0.9), bodyLeft: _pdk(b, 0.72), outline: _pdk(b, 0.3), stripe: t, stripeDk: _pdk(t, 0.82), lidInner: _pdk(b, 0.6), belly: 0x16171b, wheelHubFace: t, wheelHub: 0x2b2e33, eye: 0x9fe0ff });
+const kglPaint = (build, b, t) => Object.assign(kglKart(undefined, b, t), { build });
+const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana },
+  gideon: { look: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } } };
+const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Pit Lane", 'pit-lane'], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['express', "Sprocket Express", 'same-day'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
+  ['torque', "Torque", 'quarter-mile'], ['barnacle', "Barnacle", 'quay-runner'], ['rover', "Moon Rover", () => TP_BUILD_GEAR.rover], ['tank', "Tank", () => TP_BUILD_GEAR.tank], ['monster', "Monster Truck", () => TP_BUILD_GEAR.monster], ['hotrod', "Night Cruiser", () => TP_BUILD_GEAR.hotrod],
+  ['silverline', "Silverline", () => SK_SILVERLINE], ['gideon', "Gideon", () => kglKart('gideon', 0xf07a1e, 0xf4f2ec)]].map(([id, name, k]) => ({ id, name, load: () => typeof k === 'string' ? Object.assign({}, SKIN_PALETTES[k], { spoiler: undefined, tyreSize: undefined, rig: undefined }, TP_BUILD_GEAR[id]) : Object.assign({}, k()) }));
+const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 0x2b2e33], ['hana', 0x2f9a6a, 0xf4f2ec], ['gideon', 0xf07a1e, 0xf4f2ec]].map(([id, b, t]) => ({ id, bot: () => kglKart(id, b, t) })),
+  bots: [['axle', () => KTR_RIVAL.loadout], ['racer', () => RACE_RIVALS.sprocket.loadout], ['atlas', () => ATLAS.loadout], ['express', () => DDL_RIVAL.loadout], ['neon', () => FSC_RIVAL.loadout], ['sandy', () => RDS_RIVAL.loadout], ['torque', () => RWD_RIVAL.loadout], ['barnacle', () => QS_RIVAL.loadout], ['silverline', () => SK_SILVERLINE],
+    ['rover', () => kglPaint('rover', 0xeceef0, 0xe8862e)], ['tank', () => kglPaint('tank', 0x6f7d4a, 0xd9cfa6)], ['monster', () => kglPaint('monster', 0x7a4fc0, 0xb8f04a)], ['hotrod', () => kglPaint('hotrod', 0x24304e, 0xf2c94a)]].map(([id, bot]) => ({ id, bot })) };
+/* the grid: two people at the wheel, two robots, none of them his own pick */
+function kglDraw4(){ const T = kglT(), me = kglMe().id, take = (L, n) => { const A = L.filter(w => w.id !== me), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const p = take(KGL_CAST.people, 2), b = take(KGL_CAST.bots, 2); return [b[0], p[0], b[1], p[1]]; }
+function kglWho(i){ return KGL.who[i]; }
+function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
+/* his own pick: kept for the next race; put on at the line in place of the race's one look (rkDress), off again with it (csSkinBack) */
+function kglMe(){ if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS[1]; }
+function kglDress(){ if(typeof tpApplySkin !== "function") return; tpSkinPreview = true; tpApplySkin('classic'); for(const k of Object.keys(SKIN)) if(!(k in SKIN_BASE)) delete SKIN[k]; const L = kglMe().load(); for(const k in L) if(L[k] !== undefined) SKIN[k] = L[k]; else delete SKIN[k]; }
+/* WHO'S RACING: the sheet between "You're on!" and the drive to the grid; a tap is the pick */
+function kglPick(go, no){ document.getElementById('kglPick')?.remove(); const scene = scn(), e = document.createElement('div'); e.id = 'kglPick';
+  if(!document.getElementById('kglPickCss')){ const st = document.createElement('style'); st.id = 'kglPickCss'; st.textContent = "#kglPick{position:fixed;inset:0;z-index:67;display:flex;align-items:flex-end;touch-action:manipulation}#kglPick .kS{width:100%;box-sizing:border-box;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;animation:hwUp .28s ease both}#kglPick .kH{font:800 13px/1 system-ui;letter-spacing:1.4px;color:#ff7a1a;margin-bottom:12px}#kglPick .kG{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;max-width:1100px;margin:0 auto}#kglPick button{border:3px solid transparent;border-radius:16px;background:#fffdf6;padding:6px 4px 9px;font:800 14px/1.1 system-ui;color:#2e3138;box-shadow:0 2px 6px rgba(0,0,0,.14);-webkit-tap-highlight-color:transparent}#kglPick button.on{border-color:#ff7a1a}#kglPick button:active{transform:scale(.96)}#kglPick canvas{display:block;width:112px;height:84px;margin:0 auto 4px}"; document.head.appendChild(st); }
+  e.innerHTML = '<div class="kS"><div class="kH">WHO\'S RACING?</div><div class="kG"></div></div>'; const G = e.querySelector('.kG'), me = kglMe().id;
+  for(const r of KGL_RACERS){ const b = document.createElement('button'); b.dataset.id = r.id; if(r.id === me) b.className = 'on'; const c = document.createElement('canvas'); kglFace(scene, c, r); b.append(c, r.name); b.onclick = () => { KGL.me = r.id; try { localStorage.setItem('kglMe', r.id); } catch(e){} e.remove(); go(); }; G.appendChild(b); }
+  const t0 = performance.now(); e.addEventListener('click', q => { if(q.target === e && performance.now() - t0 > 400){ e.remove(); no(); } }); document.body.appendChild(e); }
+/* a racer's picture: the game's own drawer, onto the button */
+function kglFace(scene, c, r){ c.width = 336; c.height = 252; const x = c.getContext('2d'), g = kgvPaint(), Z = Object.create(scene), K = 2.5; Z.K = K; Z.W = (u, v, z) => ({ x: (u - v)*K, y: ((u + v)/2 - (z || 0))*K }); Z.ptsOnScreen = () => true; Z.quadOn = (q, Q, col, a) => { g.fillStyle(col, a == null ? 1 : a); g.fillPoints(Q); };
+  kglRideDraw(Z, g, 0, 0.12, { loadout: r.load() }); const L = g.L; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(let i = 0; i < L.length; i += 3) for(const p of L[i]){ x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const k = Math.min(320/(x1 - x0), 240/(y1 - y0), 1.15); x.setTransform(k, 0, 0, k, 168 - (x0 + x1)/2*k, 126 - (y0 + y1)/2*k); for(let i = 0; i < L.length; i += 3){ x.globalAlpha = Math.min(1, L[i + 2]); x.fillStyle = '#' + L[i + 1].toString(16).padStart(6, '0'); x.beginPath(); L[i].forEach((p, j) => x[j ? 'lineTo' : 'moveTo'](p.x, p.y)); x.fill(); } }
 /* where (x, y) is on a layout's shortcut: how far off it, how far along (0..1) */
 function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
   for(let i = 0; i < C.length - 1; i++){ const a = C[i], b = C[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(l*l))), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < bd){ bd = d; bu = L + l*t; } L += l; }
@@ -285912,7 +285941,7 @@ function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c
 function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)); }
 /* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
 function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
-  KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
+  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
 function kglTick(scene, ow, dt, C){
   const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
   if(go) for(const k of F){
@@ -285947,7 +285976,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, pick: kglPick, dress: kglDress, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 2), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
     on: { start: scene => { kglLay(scene, id); KGL.padT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); }, tick: kglTick, rival: kglRival,
@@ -286156,18 +286185,15 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
     if(up && dn){ const F = []; for(const p of P) F.push(p.x, p.y); for(const j of Phaser.Geom.Polygon.Earcut(F)) pt(P[j], r, gg, b, al); }
     else for(let j = 1; j < P.length - 1; j++){ pt(P[0], r, gg, b, al); pt(P[j], r, gg, b, al); pt(P[j + 1], r, gg, b, al); } }
   B.n = A.length/10; B.a = a; B.cw = cw; B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
-/* a build at the origin of Z (a scene of its own W), and whoever drives it: before its pieces nearer the eye (the seat's back from behind, the wheel from in front) */
-function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin(a) }, base = Object.getPrototypeOf(Z).buildKit;
-  Z.buildKit = o.driver ? function(id, bob, fs, part){ if(part === 'near') kgvSit(Z, g, a, o.driver, bob); return base.call(this, id, bob, fs, part); } : base;
-  Z.drawNpcRobotBody(g, now, Object.assign({ x: 0, y: 0, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0 }, o, o.driver ? { strip: { lid: false, flag: false } } : null)); }
-/* the same on the city's grid as they line up (k: how big) */
-function kglRideCity(scene, g, t, x, y, a, o, k){ const Z = Object.create(scene); Z.K = scene.K*k; Z.W = (u, v, z) => scene.W(x + u*k, y + v*k, (z || 0)*k); kglRideDraw(Z, g, t, a, o); }
-/* one of the town's people in a kart's seat, where a robot's lid would be: the game's own person, small enough to fit it */
-function kgvSit(Z, g, a, L, bob){ const W = Z.W, K = Z.K, k = KGL_PLAN.sit, u = -9; Z.W = (x, y, z) => W(x*k + Math.cos(a)*u, y*k + Math.sin(a)*u, z*k + 14 + (bob || 0)); Z.K = K*k;
-  try { Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 12, lift: [0.75, 0.75], bend: 0.5, dress: null, noShadow: true }); } finally { Z.W = W; Z.K = K; } }
-/* what a racer of the field drives: a rival his own build; one of the town's people the kart build in their own colors */
-function kglRide(w){ if(w.ride) return w.ride; if(w.bot) return (w.ride = { loadout: w.bot() }); const [b, t] = w.paint;
-  return (w.ride = { driver: w.look(), loadout: { build: 'axle', bodyTop: b, bodyRight: _pdk(b, 0.9), bodyLeft: _pdk(b, 0.72), outline: _pdk(b, 0.3), stripe: t, stripeDk: _pdk(t, 0.82), lidInner: _pdk(b, 0.6), belly: 0x16171b, wheelHubFace: t, wheelHub: 0x2b2e33, eye: 0x9fe0ff } }); }
+/* a build at the origin of Z (a scene of its own W) */
+function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin(a) };
+  Z.drawNpcRobotBody(g, now, Object.assign({ x: 0, y: 0, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0 }, o)); }
+/* the same on the city's grid as they line up */
+function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z.W = (u, v, z) => scene.W(x + u, y + v, z || 0); kglRideDraw(Z, g, t, a, o); }
+/* SOMEONE AT THE WHEEL (SKIN.driver: a key of KGL_DRIVERS): the game's own person, in the kart build's seat, small enough to fit it, and moving with the kart */
+function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const k = KGL_PLAN.sit, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S);
+  Z.W = (x, y, z) => S.P((x*c + y*s)*k - 7, (y*c - x*s)*k, (z || 0)*k + 11 + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
+  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 12, lift: [0.75, 0.75], bend: 0.5, dress: null, noShadow: true }); }
 /* up and away */
 function kgvInit(){
   if(KGV.gl) return true; if(KGV.no) return false;
@@ -286219,7 +286245,7 @@ function kgvDraw(scene, ow, dt, now){
   const cars = [], RV = RK.rival, D0 = rkD();
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))*0.05; o._kx = x; o._ky = y; return o._kw; };
-  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: TP_BUILD_GEAR[SKIN.build] ? Object.assign({}, SKIN) : Object.assign({}, SK_PIT_LANE, TP_BUILD_GEAR.axle), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
+  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
   if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KS, key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
   for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KS, key: q.i, live: Object.assign({ wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
