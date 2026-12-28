@@ -81003,7 +81003,7 @@ function houseSplitEnd(items, E){
     /* ---- THE BACK DOOR in the wall across from the front (the street's back door): a south wall's a half door (D13), a north wall's whole; swung in
        against its west jamb, its panels on the face the eye sees (east) ---- */
     const [k0, k1] = o.BACK, S0 = o.south ? [2, 82] : [D - 80, D], bh = o.south ? o.SZ : LH;
-    L.push({ a: k0 + 5, b: o.south ? 2 : D - 40, z: 0, solids: [solid(k0, k0 + 5, S0[0], S0[1], bh, 'door')], draw: () => {
+    L.push({ a: k0 + 5, b: o.south ? 38 : D - 40, z: 0, solids: [solid(k0, k0 + 5, S0[0], S0[1], bh, 'door')], draw: () => {
       box(k0, k0 + 4, S0[0], S0[1], 0, bh - 2, lfL, lf, lfD);
       for(const [z0, z1] of o.south ? [[12, bh/2 - 6], [bh/2 + 4, bh - 14]] : [[10, LH - 12]]) for(const [b0, b1] of [[S0[0] + 6, S0[0] + 38], [S0[0] + 42, S0[1] - 6]]) S(k0 + 4.2, b0, b1, z0, z1, lfL, lfD, 1);
       ball(k0 + 5, o.south ? S0[1] - 6 : S0[0] + 6, o.south ? bh*0.48 : 44, 2.4, '#d4aa48'); } });
@@ -95855,7 +95855,7 @@ function houseCanopy(fn){
     items.push({ a: 150, b: 990, z: 0, solids: [solid(92, 148, 740, 980, 52, 'board')], draw: () => { boardFlat(120, 740, 980, 46, 56, '#f4f1ea', '#b8935c'); } });
     /* ---- the wall rack of shortboards on the west wall (a 4..44, b 520..760): its back arms, the boards lying on them bottom to top, its front
        arms ---- */
-    runPiece(items, 4, 50, 520, 760, 170, (s0, s1) => [solid(4, 50, s0, s1, 170, 'board rack')], () => {
+    runPiece(items, 4, 50, 520, 760, 163, (s0, s1) => [solid(4, 50, s0, s1, 163, 'board rack')], () => {
       for(const z of [40, 80, 120, 160]) box(2, 46, 540, 546, z - 4, z, teak, teakD, shade(teakD, .8));
       for(const [z, col] of [[40, '#3f7f86'], [80, '#f4f1ea'], [120, '#d9704a'], [160, '#e8b84a']]) boardFlat(24, 524, 756, z, 42, col);
       for(const z of [40, 80, 120, 160]) box(2, 46, 734, 740, z - 4, z, teak, teakD, shade(teakD, .8)); }, { alongB: true });
@@ -96351,11 +96351,11 @@ function houseCanopy(fn){
         for(const a of [300, 436]) box(a - 1, a + 1, HB0, f + 4.4, 168, 173, '#4a3a2a', '#5a4a3a', '#3a2a1a');
         tube(300, f + 3.8, 171, 436, f + 3.8, 171, 1.1, '#5a4a3a');
       }, { keyStart: true, pad: 2, run: 15 });
-      /* (the plate rail over the dining end: its ledge out 6, a groove, the pottery plates standing on it leaning back to the wall) */
-      runPiece(items, 172, 296, HB0, HB0 + 16, 134, null, () => {
-        box(172, 296, HB0, f + 6, 110, 114, oakL, oak, oakD);
-        for(let a = 186, k = 0; a < 282; a += 22, k++){ const c = ['#6a7a50', '#a2432f', '#c9a24a', '#5f7482'][k % 4]; dN(a, f + 2, 124, 9, '#4a3a2a'); dN(a, f + 3, 124, 9, c, '#4a3a2a', 0.6); dN(a, f + 3.05, 124, 5, shade(c, 1.12)); }
-        box(172, 296, f + 5, f + 6, 114, 116.5, oakL, oak, oakD);
+      /* (the plate rail over the back door's head: its ledge out 6, a groove, the pottery plates standing on it leaning back to the wall) */
+      runPiece(items, 172, 296, HB0, HB0 + 16, 222, null, () => {
+        box(172, 296, HB0, f + 6, 198, 202, oakL, oak, oakD);
+        for(let a = 186, k = 0; a < 282; a += 22, k++){ const c = ['#6a7a50', '#a2432f', '#c9a24a', '#5f7482'][k % 4]; dN(a, f + 2, 212, 9, '#4a3a2a'); dN(a, f + 3, 212, 9, c, '#4a3a2a', 0.6); dN(a, f + 3.05, 212, 5, shade(c, 1.12)); }
+        box(172, 296, f + 5, f + 6, 202, 204.5, oakL, oak, oakD);
       }, { keyStart: true, pad: 2, run: 15 });
       /* (the garage's pegboard over the bench: the board 2 off the wall, its holes, the tools out on their pegs) */
       runPiece(items, 664, 896, GB0, GB0 + 16, 172, null, () => {
