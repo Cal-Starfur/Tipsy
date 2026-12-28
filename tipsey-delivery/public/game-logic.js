@@ -34363,6 +34363,9 @@ function walkinLifeTick(scene, pk){
   R.scene = scene;
   walkinDayStep(scene, R, now, fresh);
   for(const s of R.people){
+    /* OUT ON THEIR OWN DAY (s.offShift, with away(): Jules at the skate park in its hours) -- gone from the room as one gone home is (_gone: not
+       drawn, in nobody's way, never the one who comes to the door), and back at their first post when home again */
+    if(s.offShift){ const out = !!s.away(); if(out){ s._gone = true; s._off = true; } else if(s._off){ s._off = false; s._gone = false; s._m = null; walkinLifeInit(R, s, now); } }
     for(let k = 0; k < nStep; k++){
       if(s._gone || s.knock || s._hold) break;                                   // (knocked down, or walked by the ban's own sequence)
       walkinStep(R, s, dt, now, bot);
@@ -35067,7 +35070,7 @@ function walkinBanStory(pk){
   if(r && r.story && r.story()) return true;
   if(shopStepRoom() === pk) return true;                                  // (a story's step in the shop: SHOP_STEP)
   { const sc = scn(), F = sc && shopStepOfferOn(sc); if(F && F.pk === pk) return true; }   // (...and a story asked there: the Cake Run's, in the bakery's crowd)
-  return WALKIN_STAFF.some(s => s.room === pk.name && s.away && (() => { try { return !!s.away(); } catch(e){ return false; } })());
+  return WALKIN_STAFF.some(s => s.room === pk.name && s.away && !s.offShift && (() => { try { return !!s.away(); } catch(e){ return false; } })());   // (offShift: out on their own day, no story's -- the ban holds)
 }
 function walkinBanOn(pk){ return !!walkinBanRule(pk) && !walkinBanStory(pk); }
 function walkinBanBusy(){ return !!WALKIN_BAN.st || !!WALKIN_BAN.pend; }
@@ -54336,8 +54339,9 @@ walkinLife(GRZ_IN.name, { keep: [[12, 185, 0, 340], [185, 940, 110, 310]], looks
    the glass wall under the butterfly roof's clerestory, is on its north face.
    The household is the one the street deals off the key its door would have ('home 8,7/0 1251': householdOf / residentName): the Hayashis -- Kai, who plays a
    HAMMOND ORGAN through its Leslie cabinet at the glass wall; Dana, who presses and shapes SKATEBOARD DECKS in the garage (the deck press, maple veneers, a
-   band saw, a drying rack of decks); Jordan, their teen, who DJs at a desk of two turntables and skates the flat bar and the manual pad out back. (The other
-   Dana is out.) No pet.
+   band saw, a drying rack of decks); Jordan, their teen, who DJs at a desk of two turntables and skates the flat bar and the manual pad out back; and
+   Jules, Jordan's sibling, the skater of Driftwood Skate Park (Kerb Climb, the Ollie) -- out at the park in its hours (SK_PLAN.hours) and home out
+   back on the flat bar and the manual pad otherwise (fvoJulesHome: never in two places at once). (The other Dana is out.) No pet.
    Sunset Terrace 8,7 is 7,7's twin to the inch (the same edge and units: this unit at 1055.5, 598 wide, its Street Garage at 828), so the frame is the
    Kapoors' (KAP_IN, garage WEST) with the Butterfly's own front (lab b -130, its door a 150; the Abbotts' north wall on 5,7): 1400 x 1397 -- lab a
    -661.2..415.8 x b -1227.7..-153.1 (landmarkLabWorld's house branch: a east along the lot, x1.3, unmirrored on a north edge; b north out to the street). Its
@@ -54379,18 +54383,25 @@ Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Hayashi House', 'Hayashi G
   ban: true, banBy: ['dana', 'kai'], banSay: { who: 'Dana', say: "Whoa, mind the veneers. Out you go." } });
 /* ITS PEOPLE: the Hayashis at home, in their own looks off the street (HOME_FOLK's, as householdOf deals them): Kai at the organ, the kitchen and her lounge
    chair; Dana at the deck press, the bench and the band saw in the garage, and out to the wire chairs; Jordan at the DJ desk, the record crates and the
-   manual pad out back. None of them stands in the door's lane or the hall's way in. */
+   manual pad out back; Jules (kcJulesLook: the same body the park's stories draw) on the flat bar and the manual pad when home -- away (offShift, not a
+   story: the room's ban still holds) while the park is open or one of Jules's stories has them there. None of them stands in the door's lane or the
+   hall's way in. Dana is the Ollie's for its deck (fvoDanaAt): kept by the story while it waits for him and walks up to him. */
 const HYS_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(HYS_IN.name, [
   { id: 'kai', name: 'Kai', role: 'resident (playing the Hammond organ)', seed: 1827159654, lookFn: HYS_LOOK(1827159654),
     posts: [[1245, 98, -Math.PI/2, 9000, true], [880, 90, -Math.PI/2, 7000, true], [1250, 440, Math.PI, 6000, true]],
     life: 'patrol', route: [[1245, 98, -Math.PI/2, 9000], [1200, 250, Math.PI, 1500], [880, 90, -Math.PI/2, 6000], [1250, 440, Math.PI, 5000]] },
   { id: 'dana', name: 'Dana', role: 'resident (pressing and shaping skateboard decks in the garage)', seed: 1251561026, keys: true, lookFn: HYS_LOOK(1251561026),
+    away: () => !!fvoDanaAt(0), awayAt: now => fvoDanaAt(now), awayDrawn: true,
     posts: [[170, 728, -Math.PI/2, 9000, true], [90, 390, Math.PI, 7000, true], [404, 650, -Math.PI/2, 6000, true], [600, 900, -Math.PI/2, 5000, true]],
     life: 'patrol', route: [[170, 728, -Math.PI/2, 8000], [90, 390, Math.PI, 6000], [404, 650, -Math.PI/2, 5000], [340, 440, 0, 2000], [600, 900, -Math.PI/2, 5000]] },
   { id: 'jordan', name: 'Jordan', role: 'resident (a teen DJ, and a skater)', seed: 3577788107, lookFn: HYS_LOOK(3577788107),
     posts: [[1300, 700, 0, 9000, true], [1340, 905, -Math.PI/2, 6000, true], [210, 1260, -Math.PI/2, 6000, true]],
     life: 'patrol', route: [[1300, 700, 0, 8000], [1340, 905, -Math.PI/2, 5000], [600, 440, Math.PI, 1500], [210, 1260, -Math.PI/2, 6000]] },
+  { id: 'jules', name: 'Jules', role: 'resident (Jordan\'s sibling, the skater of Driftwood Skate Park)', seed: 0x5a8c3, lookFn: () => kcJulesLook(),
+    away: () => !fvoJulesHome(), offShift: true,
+    posts: [[470, 1080, Math.PI, 9000, true], [640, 1100, -Math.PI/2, 6000, true]],
+    life: 'patrol', route: [[470, 1080, Math.PI, 8000], [640, 1100, -Math.PI/2, 5000]] },
 ]);
 walkinLife(HYS_IN.name, { keep: [[962, 1146, 0, 1397], [700, 962, 340, 540], [440, 700, 340, 540], [330, 440, 360, 520]], looks: [] });
 /* -- slot wih-sunset-terrace-6-8-2-0 -- */
@@ -64800,20 +64811,48 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); return R && R.s
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || KC.d.st !== 'in' || !fuOffered('kerb-climb')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('kerb-climb', 'skatewheel'), beaconOnly: true } : null; });
 
 /* ---- FAVOUR: OLLIE (fv-ollie, docs/favours-plan.md; Sir, 2026-12-28: "after tipsy is on good terms with these people they see him and ask
-   him in person ... These could also unlock a new skill") ----
-   After Kerb Climb, Jules at Driftwood Skate Park knows him. Tipsey driving past the park's street gate brings Jules out of it onto the
-   pavement, calling to him (as Dario's call: kcCallTick); stopped, Jules walks up and meets him face to face. Jules's board got away down the
-   street; it lies on the park's pavement towards its east end (FV_OLLIE.board). Tipsey fetches it and brings it back to the gate, where Jules
-   walks out to meet him, takes it and shows him how: pop the tail, then jump. He tries it there and then (his first ollie, on his own), and the
-   Ollie is his (its record, missionsCompleted 'fv-ollie': ollieHas): a jump on demand off the Ollie button (OLLIE_JUMP). Keepsake: Jules's
-   skate sticker (KEEPSAKES 'fv-ollie': 'skatesticker'), the one on the board's grip. Phases of the call: FV_OLLIE.d.st 'in' | 'call' | 'meet' | 'back' */
+   him in person ... These could also unlock a new skill"; and "Better he sends to pay to his house ... and make him a part of that family") ----
+   After Kerb Climb, Jules at Driftwood Skate Park knows him. Tipsey driving past the park's street gate in its hours brings Jules out of it onto
+   the pavement, calling to him (as Dario's call: kcCallTick); stopped, Jules walks up and meets him face to face: their board snapped. Jules is a
+   Hayashi (Jordan's sibling; the Hayashis' Butterfly Modern on Sunset Terrace 8,7, HYS_IN), and Dana presses decks in its garage: Tipsey goes to
+   the house for a new one. The house is open to him while the story sends him there (HOUSE_STORY_OPEN, H13); he drives in at its front door and
+   Dana, waiting in the kitchen (the story has them: fvoDanaAt), walks up and meets him face to face, and hands him a fresh deck. He takes it back
+   to the gate, where Jules walks out to meet him, takes it and shows him how: pop the tail, then jump. He tries it there and then (his first
+   ollie, on his own), and the Ollie is his (its record, missionsCompleted 'fv-ollie': ollieHas): a jump on demand off the Ollie button
+   (OLLIE_JUMP). Keepsake: Jules's skate sticker (KEEPSAKES 'fv-ollie': 'skatesticker'), the one on the board's grip.
+   Phases of the call: FV_OLLIE.d.st 'in' | 'call' | 'meet' | 'back'. The run's stages: fb:ask, fb:deck (to the house), fb:dana (in it, Dana coming
+   up), fb:back (to the park), fb:meet, fb:hop */
 const FV_OLLIE = { walk: null, d: { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true } };
-/* where the board stopped: on the park's pavement, 690 east of the gate, across the walk; and its bay */
-function fvoBoard(){ return fvoBoard.c || (fvoBoard.c = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2 + 690, y: SK_PLAN.Y1 + SIDEWALK_W*0.5, th: 0.35 }); }
-function fvoBoardBay(){ const b = fvoBoard(); return fvoBoardBay.c || (fvoBoardBay.c = hospBay(b.x, b.y)); }
 /* the gateway's line, as a door's: d (the gate's middle on the south fence), o (out, to the street) */
 function fvoGate(){ return { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1, ox: 0, oy: 1 }; }
 function fvoStart(){ const g = fvoGate(); return { x: g.x, y: g.y + 60 }; }
+/* WHERE JULES IS: at the park in its hours (SK_PLAN.hours), and whenever one of Jules's stories has them there (Kerb Climb's hand-over, the
+   Ollie from the call to its end); home at the Hayashis' otherwise (the room's roster: away while not home) -- never in two places at once */
+function fvoJulesPark(){ const h = walkinClockHour(); return h >= SK_PLAN.hours[0] && h < SK_PLAN.hours[1]; }
+function fvoJulesHome(){
+  if(fvoJulesPark() || FV_OLLIE.d.st !== 'in' || FV_OLLIE.walk || fbRun('fv-ollie')) return false;
+  if(typeof KC !== 'undefined' && (KC.walk || fbRun('kerb-climb'))) return false;
+  return true;
+}
+/* the Hayashis' house: its room, its street door (and the beacon's spot before it) */
+function fvoHouse(){ return fvoHouse.c || (fvoHouse.c = POCKETS.find(p => p.name === HYS_IN.name) || null); }
+function fvoHouseBay(){
+  if(fvoHouseBay.c) return fvoHouseBay.c;
+  const pk = fvoHouse(), d = pk && pk.doors && pk.doors[0] && (pk.doors[0].world ? pk.doors[0].world() : pocketOutsideDoor(pk, pk.doors[0]));
+  return d ? (fvoHouseBay.c = { x: d.x + d.ox*70, y: d.y + d.oy*70 }) : null;
+}
+/* open to him while the story sends him for the deck (H13: a story that has the house) */
+HOUSE_STORY_OPEN['Hayashi House'] = () => { const R = fbRun('fv-ollie'); return !!R && (R.stage === 'fb:deck' || R.stage === 'fb:dana'); };
+/* DANA, KEPT BY THE STORY (the roster's away/awayAt, drawn as the room's): waiting by the kitchen, off the door's lane, while he is on his way; then
+   walked up beside him across the screen (R.dana's way). null when the story does not have them */
+const FVO_DANA_WAIT = [952, 312, -Math.PI/2];
+function fvoDanaAt(now){
+  const R = fbRun('fv-ollie'), pk = fvoHouse(); if(!R || !pk) return null;
+  if(R.stage === 'fb:deck' || (R.stage === 'fb:dana' && R.dana && R.dana.inQ)) return { x: pk.x0 + FVO_DANA_WAIT[0], y: pk.y0 + FVO_DANA_WAIT[1], th: FVO_DANA_WAIT[2] };
+  if(R.stage !== 'fb:dana' || !R.dana) return null;
+  const D = R.dana, d = Math.max(0, (now || 0) - D.t)*PEOPLE_WALK_V, q = walkinPolyAt(D.Q, d), mv = d > 0 && d < D.Q.len;
+  return { x: pk.x0 + q.a, y: pk.y0 + q.b, th: mv ? q.th : D.face, moving: mv };
+}
 function fvoJulesAt(now){
   const D = FV_OLLIE.d; if(D.st === 'in') return null;
   if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
@@ -64823,8 +64862,8 @@ function fvoCallAbort(now){ const D = FV_OLLIE.d; if(D.W2 && D.W2.leave == null)
 function fvoAccept(){
   const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'fv-ollie') return;
   hospSayCard(null); cineBars(false);
-  R.stage = 'fb:board'; FV_OLLIE.walk = null; FV_OLLIE.d.W2.leave = sc.time.now; FV_OLLIE.d.st = 'back';
-  fuNav(sc, fvoBoardBay(), "Down the street");
+  R.stage = 'fb:deck'; R.dana = null; FV_OLLIE.walk = null; FV_OLLIE.d.W2.leave = sc.time.now; FV_OLLIE.d.st = 'back';
+  const B = fvoHouseBay(); if(B) fuNav(sc, B, "The Hayashi house");
 }
 function fvoDecline(){
   const sc = scn(), R = FU.run; if(!sc) return;
@@ -64833,14 +64872,14 @@ function fvoDecline(){
   fvoCallAbort(sc.time.now);
 }
 /* JULES CALLS HIM OVER, as Dario does (kcCallTick's rule and numbers, KC_CALL): out of the gateway onto the pavement as he drives by on the
-   park's street, a call, and face to face if he stops; driven on past, back in, and not again till he has been away a while */
+   park's street in its hours, a call, and face to face if he stops; driven on past, back in, and not again till he has been away a while */
 function fvoCallTick(scene, ow, now){
   const D = FV_OLLIE.d, dr = fvoGate(); if(!ow) return;
   const bd = Math.hypot(ow.px - dr.x, ow.py - dr.y);
   if(!D.armed && bd > KC_CALL.away) D.armed = true;
   const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
   if(D.st === 'in'){
-    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie')) return;
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie') || !fvoJulesPark()) return;
     if(bd > KC_CALL.see || (ow.py - dr.y) < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
     D.W1 = { from: { x: dr.x, y: dr.y - 50 }, to: { x: dr.x, y: dr.y + 120 }, t0: now, walkMs: meetWalkMs(170), leave: null, card: false, face: { x: ow.px, y: ow.py } };
     D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
@@ -64863,8 +64902,10 @@ function fvoCallTick(scene, ow, now){
   if(D.st === 'meet'){
     const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:ask'){ fvoCallAbort(now); return; }
     if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvoCallAbort(now); return; }
-    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board got away down the street.", btn: "I'll get it!",
-      ok: fvoAccept, no: { btn: "Not now", ok: fvoDecline } });
+    const at = n => { const q = fvoJulesAt(n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; };
+    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board snapped.", btn: "I'll get you a new one!",
+      ok: () => hospSayCard({ who: "Jules", say: "Dana's got decks at home.", btn: "Be right back!", at, ok: fvoAccept }),
+      no: { btn: "Not now", ok: fvoDecline } });
     return;
   }
   if(D.st === 'back'){
@@ -64872,6 +64913,28 @@ function fvoCallTick(scene, ow, now){
     if(D.W1 && D.W1.leave == null) D.W1.leave = now;
     if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = 'in'; D.W1 = D.W2 = null; }
   }
+}
+/* IN THE HAYASHIS' HOUSE: he is in at the front door; he stops, and Dana walks up from the kitchen to stand beside him across the screen (the
+   ban's choice of spot: in the open, nothing between it and the eye), face to face (meetWalk / meetTick) */
+function fvoDanaStart(scene, ow, pk){
+  const R = pk._life, s = R && R.people.find(q => q.id === 'dana'), m = s && s._m; if(!m) return false;
+  const G = walkinGrid(R), t = scene.time.now, bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 };
+  const spotAt = (sd, tw) => { const an = (sd > 0 ? -Math.PI/4 : 3*Math.PI/4) + tw; return [bot.a + Math.cos(an)*MEET.gap, bot.b + Math.sin(an)*MEET.gap]; };
+  const inRoom = to => to[0] > 30 && to[0] < pk.w - 30 && to[1] > 30 && to[1] < pk.d - 30 && walkinClear(G, [bot.a, bot.b], to, WALKIN_CLEAR - 3, null);
+  let okTo = null, side = -1;
+  for(const tw of [0, -0.4, 0.4, -0.7, 0.7]){ for(const sd of [-1, 1]){ const to = spotAt(sd, sd > 0 ? tw : -tw);
+    if(inRoom(to) && walkinClear(G, to, [Math.min(pk.w - 1, to[0] + 50), Math.min(pk.d - 1, to[1] + 50)], WALKIN_CLEAR - 3, null)){ okTo = to; side = sd; break; } } if(okTo) break; }
+  const from = { x: pk.x0 + m.a, y: pk.y0 + m.b }, M = meetWalk(ow, from, t, side, scene);
+  if(okTo){ M.to = { x: pk.x0 + okTo[0], y: pk.y0 + okTo[1] }; M.faceTh = meetCheat(Math.atan2(ow.py - M.to.y, ow.px - M.to.x)); M.botTh = meetCheat(Math.atan2(M.to.y - ow.py, M.to.x - ow.px)); }
+  const to = [M.to.x - pk.x0, M.to.y - pk.y0], way = walkinPath(R, [m.a, m.b], to, walkinAvoid(R, s, bot, true)) || [to];
+  const Rn = fbRun('fv-ollie'); Rn.dana = { s, M, Q: walkinPoly([[m.a, m.b]].concat(way)), face: M.faceTh, t, card: false };
+  return true;
+}
+function fvoGotDeck(){
+  const sc = scn(), R = fbRun('fv-ollie'); hospSayCard(null); cineBars(false); if(!sc || !R || R.stage !== 'fb:dana') return;
+  if(R.dana && R.dana.M) R.dana.M.leave = sc.time.now;
+  R.stage = 'fb:back'; R.dana = null; if(typeof sfxThump === "function") sfxThump(0.25);
+  fuNav(sc, kcBay(), "Driftwood Skate Park");
 }
 /* the Ollie is his: the end card says what it does and what it opened */
 function fvoFinish(scene){
@@ -64888,16 +64951,31 @@ function fvoFinish(scene){
 function fvoTick(scene, ow){
   const R = fbRun('fv-ollie'), now = scene.time.now; fvoCallTick(scene, ow, now);
   if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
-  if(R.stage === 'fb:board'){ const B = fvoBoardBay(); if(!fbArmed(scene, B)) return;   // (stopped on it: the board into his lid)
-    R.stage = 'fb:back'; if(typeof sfxThump === "function") sfxThump(0.25);
-    fuNav(scene, kcBay(), "Driftwood Skate Park"); return; }
+  if(R.stage === 'fb:deck'){ const pk = fvoHouse(), L = pk && pk._life, Dp = L && walkinDoorPlane(L); if(!pk || scene._inside !== pk || !Dp) return;
+    /* (in at the door: carried on a few steps clear of the doorway and its open leaf, then Dana comes up: fvoDanaStart) */
+    const a0 = ow.px - pk.x0, b0 = ow.py - pk.y0, to = [Dp.P0[0] - Dp.n[0]*130, Dp.P0[1] - Dp.n[1]*130];
+    R.dana = { inQ: walkinPoly([[a0, b0], to]), t: now };
+    R.stage = 'fb:dana'; ow.vel = 0; cineBars(true); fuNavClear(scene); return; }
+  if(R.stage === 'fb:dana'){
+    const pk = fvoHouse(), D = R.dana;
+    if(!D || scene._inside !== pk){ hospSayCard(null); cineBars(false); R.stage = 'fb:deck'; R.dana = null; const B = fvoHouseBay(); if(B) fuNav(scene, B, "The Hayashi house"); return; }
+    if(D.inQ){ const d = (now - D.t)*PEOPLE_WALK_V*1.6, q = walkinPolyAt(D.inQ, d);
+      ow.px = pk.x0 + q.a; ow.py = pk.y0 + q.b; ow.vel = 0; if(d < D.inQ.len) ow.yaw = q.th; scene.botX = ow.px; scene.botY = ow.py;
+      if(d >= D.inQ.len + 20) fvoDanaStart(scene, ow, pk);
+      return; }
+    meetTick(scene, ow, D.M);
+    if(!D.card && (now - D.t)*PEOPLE_WALK_V >= D.Q.len){ D.card = true;
+      const at = () => { const m = D.s._m; return m ? { x: pk.x0 + m.a, y: pk.y0 + m.b, z: 0, h: 150 } : null; };
+      hospSayCard({ who: "Dana", say: "Fresh off the press.", btn: "Thank you, Dana!", at, ok: fvoGotDeck }); }
+    return;
+  }
   if(R.stage === 'fb:back'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
     const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
     R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
     FV_OLLIE.walk = fmMeetWalk(ow, [{ x: gate.x, y: gate.y - 170 }, gate, { x: gate.x - 60, y: gate.y + 60 }], now, meetSide(ow, gate, scene) || 1); return; }
   if(R.stage === 'fb:meet'){
     const at = n => { const p = walkPathAt(FV_OLLIE.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
-    fbMeet(scene, ow, FV_OLLIE.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My board! Thanks, Tipsey.",
+    fbMeet(scene, ow, FV_OLLIE.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "A new deck! Thanks, Tipsey.",
       ok: () => hospSayCard({ who: "Jules", btn: "Ooh, can I try?", at, say: "Pop the tail, then jump. That's an ollie.",
         ok: () => { const sc = scn(); hospSayCard(null); R.stage = 'fb:hop'; R.hopT = sc.time.now + 350; R.hopped = false; } }) });
     return;
@@ -64913,27 +64991,22 @@ FU_DEFS['fv-ollie'] = {
   name: 'Ollie', icon: 'skatesticker', giverName: "Jules", destName: "Driftwood Skate Park",
   start: () => null, dest: () => kcBay(),   // (Jules calls him over from the park's gate: fvoCallTick)
 };
-MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', window: 'any', needs: 'kerb-climb', places: ['Driftwood Skate Park'],
-  steps: ["Jules, at Driftwood Skate Park", "Driftwood Skate Park"],
+MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', window: 'any', needs: 'kerb-climb', places: ['Driftwood Skate Park', 'Hayashi House'],
+  steps: ["Jules, at Driftwood Skate Park", "The Hayashi house", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('fv-ollie'),
-  item: () => { const R = fbRun('fv-ollie'); return R && (R.stage === 'fb:back' || R.stage === 'fb:meet') ? { id: 'skateboard', name: "Jules's board", tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:board': 'Down the street', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:hop': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
+  item: () => { const R = fbRun('fv-ollie'); return R && (R.stage === 'fb:back' || R.stage === 'fb:meet') ? { id: 'skateboard', name: "A new deck", tip: 'crewReturns' } : null; },
+  next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:deck': 'The Hayashi house', 'fb:dana': 'Dana', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:hop': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
   start: () => { const d = fvoStart(); return { x: d.x, y: d.y, name: 'Driftwood Skate Park' }; } };
 SEASON_HOOKS.tick.push(fvoTick);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   const now = scene.time.now;
   { const p = fvoJulesAt(now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER)
-  { const R = fbRun('fv-ollie'), b = fvoBoard(); if(R && R.stage === 'fb:board' && scene.visProp("people", b.x, b.y)) queuePerson(b.x, b.y, () => fvoDrawBoard(scene, layerFor(b.x, b.y), b.x, b.y, b.th)); }   // (the board where it stopped)
   if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else FV_OLLIE.walk = null; });
-SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); return R && R.stage === 'fb:board' ? Object.assign({}, fvoBoardBay(), { icon: 'flag' }) : R && R.stage === 'fb:back' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
-/* its beacon over the park's street gate while it is his to start (Jules's call starts it) */
-SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_OLLIE.d.st !== 'in' || !fuOffered('fv-ollie')) return null; const d = fvoStart(); return { x: d.x, y: d.y, icon: storyIcon('fv-ollie', 'skatesticker'), beaconOnly: true }; });
-/* Jules's board lying where it stopped: the park's skaters' board (skDrawBoard), the sticker on its grip (the keepsake's) */
-function fvoDrawBoard(scene, g, x, y, th){
-  skDrawBoard(scene, g, x, y, th);
-  const z = skBoardZ(x, y, th).z, c = Math.cos(th), s = Math.sin(th), K = scene.K, w = scene.W(x + c*8, y + s*8, z + 0.3);
-  g.fillStyle(0xf4f2ec, 1); g.fillEllipse(w.x, w.y, 9*K, 5*K); g.fillStyle(0xf07a2a, 1); g.fillEllipse(w.x, w.y, 7*K, 3.8*K);
-}
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); if(!R) return null;
+  if(R.stage === 'fb:deck' && !scene._inside){ const B = fvoHouseBay(); return B ? { x: B.x, y: B.y, icon: 'flag', beaconOnly: true } : null; }
+  return R.stage === 'fb:back' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
+/* its beacon over the park's street gate while it is his to start (Jules's call starts it), in the park's hours (Jules is home otherwise) */
+SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_OLLIE.d.st !== 'in' || !fuOffered('fv-ollie') || !fvoJulesPark()) return null; const d = fvoStart(); return { x: d.x, y: d.y, icon: storyIcon('fv-ollie', 'skatesticker'), beaconOnly: true }; });
 
 /* ==================== THE OLLIE (fv-ollie's skill; OLLIE_JUMP) ====================
    A jump on demand: the Ollie button (the action pill, #ollieBtn) while he drives freely on his own wheels -- never inside, aboard a fleet
@@ -218724,11 +218797,13 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
 })();
 /* A LINK STRAIGHT TO THE OLLIE FAVOUR (fv-ollie): ?test=fv-ollie, or #fv-ollie -- Kerb Climb counted done for the session (Jules knows him; not
    saved here, though a later save of the profile keeps it), the skate park's district open, Tipsey on the park's street pavement 1000 short of
-   its gate, facing along it: drive on past the gate and Jules comes out and calls him over (fvoCallTick). The skill is saved once won
+   its gate, facing along it: drive on past the gate and Jules comes out and calls him over (fvoCallTick). Jules is at the park only in its hours
+   (SK_PLAN.hours; home at the Hayashis' otherwise): out of them, and with no ?hour= of its own, the link stands the clock at 15:00. The skill is saved once won
    (grant: tpProfile.missionsCompleted.add('fv-ollie'); tpSaveProfile()  clear: tpProfile.missionsCompleted.delete('fv-ollie'); tpSaveProfile()) */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'fv-ollie' || location.hash === '#fv-ollie'; } catch(e){}
   if(!on) return;
+  try { if(NIGHT_CLOCK.time == null && !fvoJulesPark()) NIGHT_CLOCK.time = 15; } catch(e){}
   const open = () => { try { if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.add('kerb-climb'); } catch(e){}
     const q = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.Y1 }; HOOD_LOCK.owned.add(hoodCellAt(q.x, q.y).idx); };
   const at = () => ({ x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 1000, y: SK_PLAN.Y1 + SIDEWALK_W*0.5, yaw: 0 });
