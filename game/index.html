@@ -54867,6 +54867,9 @@ walkinStaff(LMC_IN.name, [
     life: 'patrol', route: [[1290, 300, -Math.PI/2, 6000], [838, 84, -Math.PI/2, 5000], [1330, 1110, Math.PI/2, 4500]] },
 ]);
 walkinLife(LMC_IN.name, { keep: [[976, 1164, 0, 1345], [510, 1164, 680, 880]], looks: [] });
+houseSplit({ IN: LMC_IN, WING: LMC_WING, south: true, bays: 2, side: [60, 290], back: [1016, 300, -480], leaf: ['#4e5f52', '#3a4a3e', '#2d3a30'], trim: ['#e8dcc8', '#ccc2b0'],
+  head: 'Inside the Larkins\' garage: their pickup nose in, a saddle on its stand, the tooling bench with a panel half tooled', tags: ['garage', 'saddlery', 'saddle', 'tack wall', 'pickup'],
+  desc: 'The Larkins\' garage on Maritime\'s 4,6: their pickup nose in, a saddle on its stand, the tooling bench with a panel half tooled, a maul and stamps, a stitching horse, a rack of rolled hides, a stack of saddle blankets, a tack wall of bridles and a coiled reata; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-4-6-0-0 -- */
 /* ==================== THE BONDARENKOS' CASA DE COLORES, WALK-IN (wih-las-palmas-4-6-0-0, by the house recipe; the room: the LIB entry 'Bondarenko House Interior') ====================
    Oaxaca Casa de Colores on Las Palmas' block 4,6, the NORTH row (site 4,6/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -54930,6 +54933,9 @@ walkinStaff(OAX_IN.name, [
     posts: [[400, 1230, 0, 8000, true], [700, 860, Math.PI/2, 5000, true]] },
 ]);
 walkinLife(OAX_IN.name, { keep: [[150, 334, 0, 1384], [334, 860, 380, 540]], looks: [] });
+houseSplit({ IN: OAX_IN, WING: OAX_WING, side: [420, 10], back: [356, 300, -480], leaf: ['#3071c7', '#1f5aa8', '#184683'], trim: ['#e85aa0', '#cc4f8d'],
+  head: 'Inside the Bondarenkos\' garage: Riley\'s pinata workshop -- their little car nose in, a worktable of tissue paper, a bowl of paste and a star pinata half made', tags: ['garage', 'pinatas', 'papel picado', 'workshop', 'car'],
+  desc: 'The Bondarenkos\' garage on Maritime\'s 4,6: Riley\'s pinata workshop -- their little car nose in, a worktable of tissue paper, a bowl of paste and a star pinata half made, a great star pinata of seven cones on its stand, a striped burro pinata, papel picado drying on its frame, a stack of clay pots for pinata cores; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-4-6-0-1 -- */
 /* ==================== THE SANTOSES' CYCLADIC HOUSE, WALK-IN (wih-las-palmas-4-6-0-1, by the house recipe; the room: the LIB entry 'Santos House Interior') ====================
    Oia Cycladic House on Las Palmas' block 4,6, the NORTH row (site 4,6/0, house #1: the row's east end, its Street Garage just west of it, then the
@@ -54993,6 +54999,9 @@ walkinStaff(SNT_IN.name, [
     posts: [[1414, 480, 0, 9000, true], [1330, 770, 0, 6000, true], [860, 1210, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(SNT_IN.name, { keep: [[1140, 1240, 0, 1397], [480, 1140, 380, 500]], looks: [] });
+houseSplit({ IN: SNT_IN, WING: SNT_WING, side: [40, 165], back: [1154, 240, -480], leaf: ['#42aba6', '#2f8f8a', '#25706c'], trim: ['#fbfaf6', '#dddcd8'],
+  head: 'Inside the Santoses\' garage: their hatchback nose in, his windsurf board upside down on two sawhorses for a ding repair, the rig leaning on the west wall', tags: ['garage', 'windsurfing', 'boards', 'hatchback'],
+  desc: 'The Santoses\' garage on Maritime\'s 4,6: their hatchback nose in, his windsurf board upside down on two sawhorses for a ding repair, the rig leaning on the west wall, a rack of two more boards, masts on pegs and a chart of the meltemi; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-2-7-2-0 -- */
 /* ==================== THE ESPOSITOS' MESA ADOBE, WALK-IN (wih-las-palmas-2-7-2-0, by the house recipe; the room: the LIB entry 'Esposito House Interior') ====================
    Mesa Adobe on Las Palmas' block 2,7 (site 2,7/2: the east house of its pair, its Street Garage just west of it, then the Oaxaca Casa de Colores'
@@ -121801,11 +121810,11 @@ function houseCanopy(fn){
      paradise in a Talavera pot). The way from the hall to the door's lane (b 680..880) and the lane (a 976..1164) clear. W37 in every piece. */
   name:'Larkin House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1345,
-  head:'Inside the Larkins\' Monterey Colonial: a gallery up a Talavera stair, a home winery under it, a tiled fountain under a grape arbor, and a saddlery in the garage',
-  tags:['interior','pocket','house','monterey colonial','california','spanish colonial','talavera','wrought iron','gallery','stair','winery','basket press','casks','fountain','grape arbor','courtyard','saddle','saddlery','leather','garage'],
-  desc:'The Larkins\' Monterey Colonial on Las Palmas\' 4,6: terracotta floor tiles, whitewashed walls under dark beam ends with a Talavera skirting; the kitchen -- a dark cupboard run under a Talavera top and splash, a cobalt enamel range under a white plaster campana banded in tile, a hammered copper sink, copper pots on a wrought-iron rail, a shelf of plates, a steel fridge, a Talavera-faced island under a dark slab with a bowl of avocados and a clay olla, two wrought-iron stools; THE GALLERY on the back wall -- dark posts and a beamed deck under a wrought-iron rail of scrolls, French doors onto it, a stair up to it with Talavera risers and an iron handrail; under it Toni\'s wine rack of bottles laid end-on; before it the BASKET PRESS on its tray (the slatted basket in iron bands, purple pomace, the screw and its bar, a bucket of must at the spout), three oak casks stood on end, crates of grapes; a half wall; the main bedroom -- a carved bed under an arched headboard and a red Chimayo blanket, nightstands with wrought-iron lamps, a turquoise painted trastero, a carved banco with a sheepskin at the bed\'s foot; Blair and Remy\'s room -- two wrought-iron beds, a desk with a lamp and a laptop, an iron-strapped baúl, a leather butaque and a floor lamp, a jerga rug; a half wall; the dining room -- a refectory table on its trestles under a striped runner with an iron candelabra, a carafe of red and glasses, six leather chairs with nailheads, a carved aparador with iron candlesticks and a bowl of pomegranates, a bird of paradise; the sala -- a cognac leather sofa facing the TV on a carved console, a coffee table tiled in Talavera, an iron floor candelabra, a carved armchair, a banco under the window, the dog on its woven mat, a Zapotec rug -- and across the courtyard (terracotta pavers, a Talavera-tiled fountain splashing, a grape arbor of dark beams over a long table and benches, prickly pears, a pomegranate tree, bougainvillea in terracotta pots) the double garage, Taylor\'s saddlery: their pickup nose in, a saddle on its stand, the tooling bench with a panel half tooled, a maul and stamps, a stitching horse, a rack of rolled hides, a stack of saddle blankets, a tack wall of bridles and a coiled reata.',
+  head:'Inside the Larkins\' Monterey Colonial: a gallery up a Talavera stair, a home winery under it, a tiled fountain under a grape arbor',
+  tags:['interior','pocket','house','monterey colonial','california','spanish colonial','talavera','wrought iron','gallery','stair','winery','basket press','casks','fountain','grape arbor','courtyard','saddle','saddlery','leather'],
+  desc:'The Larkins\' Monterey Colonial on Las Palmas\' 4,6: terracotta floor tiles, whitewashed walls under dark beam ends with a Talavera skirting; the kitchen -- a dark cupboard run under a Talavera top and splash, a cobalt enamel range under a white plaster campana banded in tile, a hammered copper sink, copper pots on a wrought-iron rail, a shelf of plates, a steel fridge, a Talavera-faced island under a dark slab with a bowl of avocados and a clay olla, two wrought-iron stools; THE GALLERY on the back wall -- dark posts and a beamed deck under a wrought-iron rail of scrolls, French doors onto it, a stair up to it with Talavera risers and an iron handrail; under it Toni\'s wine rack of bottles laid end-on; before it the BASKET PRESS on its tray (the slatted basket in iron bands, purple pomace, the screw and its bar, a bucket of must at the spout), three oak casks stood on end, crates of grapes; a half wall; the main bedroom -- a carved bed under an arched headboard and a red Chimayo blanket, nightstands with wrought-iron lamps, a turquoise painted trastero, a carved banco with a sheepskin at the bed\'s foot; Blair and Remy\'s room -- two wrought-iron beds, a desk with a lamp and a laptop, an iron-strapped baúl, a leather butaque and a floor lamp, a jerga rug; a half wall; the dining room -- a refectory table on its trestles under a striped runner with an iron candelabra, a carafe of red and glasses, six leather chairs with nailheads, a carved aparador with iron candlesticks and a bowl of pomegranates, a bird of paradise; the sala -- a cognac leather sofa facing the TV on a carved console, a coffee table tiled in Talavera, an iron floor candelabra, a carved armchair, a banco under the window, the dog on its woven mat, a Zapotec rug.',
   draw(p){
-    const pl = (typeof LMC_PLAN !== 'undefined' && LMC_PLAN) || null;
+    const pl = houseSplitPlan((typeof LMC_PLAN !== 'undefined' && LMC_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1345, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = LMC_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 1070, half: 46 };
@@ -122318,7 +122327,6 @@ function houseCanopy(fn){
       /* (the tack wall: two bridles hung from their pegs, reins looped; a coiled reata; a pair of spurs) */
       /* (the tack hung on its pegs stands off the wall, a piece of its own below) */
     };
-    walkinRoom(items, WR);
     /* ---- THE POT RAIL west of the campana (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): an iron rail on
        two brackets 6 off the wall, the copper pans hung from it on S-hooks by their handles, each a pan with its rim's depth -- one piece keyed at
        its near corner ---- */
@@ -122361,8 +122369,9 @@ function houseCanopy(fn){
         const q = []; for(let k = 0; k <= 10; k++){ const t = Math.PI + k/10*Math.PI; q.push(P(3, b + 9*Math.cos(t), 170 - 9*Math.sin(t))); } poly(q, null, '#9aa0a8', 1.6);
         const w = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; w.push(P(3.6, b + 10 + 3.4*Math.cos(t), 172 + 3.4*Math.sin(t))); } poly(w, '#c8ccd0', '#6a7078', 0.6); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinStaffSolids(items, 'Larkin House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c4beb0', gW: WR.paintW, gLow: [wh, wh, whD], gCap: [wdL, wd, wdD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wh, null, 0, 0); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-4-6-0-0 -- */
@@ -122383,12 +122392,12 @@ function houseCanopy(fn){
      in bloom, a chayote vine, an adobe horno, Quinn's carving stump, nopales, a pinata on its rope. W37 in every piece. */
   name:'Bondarenko House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1384,
-  head:'Inside the Bondarenkos\' casa de colores: an ofrenda under a cempasuchil arch, alebrijes, a fogon with its clay comal, a metate of cacao, barro negro and a Tenango spread; a pinata workshop in the garage and papel picado over the patio',
-  tags:['interior','pocket','house','oaxaca','mexican','casa de colores','ofrenda','alebrije','barro negro','comal','fogon','metate','papel picado','pinata','lucha libre','garage'],
-  desc:'The Bondarenkos\' Oaxacan casa de colores on Las Palmas\' 4,6: a barro tile floor; the north wall in the outside\'s marigold stucco with magenta trim, its two windows and the blue door standing open in its frame of green and white tiles; the west wall painted rosa mexicano over a stepped Mitla greca band; half walls of turquoise plaster capped in marigold; the sala: an ofrenda of three tiers under a white cloth edged in papel picado, an arch of cempasuchil over it, family photos, white candles, sugar skulls, pan de muerto, a jarro of chocolate and a glass of water, a clay copal burner smoking before it; two low chairs of woven palm at a low blue table painted with flowers, Quinn\'s alebrijes on it half painted with their pots of paint and brushes; a rag rug in bright stripes; a shelf of finished alebrijes (a jaguar, a dragon, a winged cat, an armadillo) by the east window; a blue painted bench under the west window with a striped cushion; a nopal in a clay pot; the cocina: an adobe fogon its front tiled green and white, two fire mouths glowing, a great clay comal on it with tlayudas, a cazuela of mole negro and an olla of black beans, a stack of firewood; the stone metate on its three legs with its mano and a heap of cacao, a clay jarro of chocolate and a carved molinillo; clay jarros hung in a row on the wall; the fridge; a table under a striped mantel with a basket of pan dulce, a jarro of chocolate and a bowl of chapulines, chairs painted pink, yellow and green; the bedroom: a bed with a headboard painted with flowers under a white Tenango spread embroidered with bright birds and deer, a ropero painted with flowers, a huipil hung on its peg, an open magenta repisa of barro negro jars gleaming black and green Atzompa pottery, a palm petate on the floor, a basket of rebozos; Charlie\'s room: a bed under a red and blue blanket with a row of lucha libre masks on the wall over it, a desk with a laptop and race medals, a rack of running shoes, a punching bag on its stand; across the patio (papel picado strung on its posts, a jacaranda in bloom with its purple petals fallen round it, a chayote vine hung with its pale green chayotes on a trellis against the casa\'s wall, cantera stepping stones, an adobe horno with its firewood, Quinn\'s carving stump of copal with knives and a crate of unpainted alebrijes, nopales and barrel cacti in clay pots, a star pinata on its rope between two posts, the bins, the dog) -- the garage, Riley\'s pinata workshop: their little car nose in, a worktable of tissue paper, a bowl of paste and a star pinata half made, a great star pinata of seven cones on its stand, a striped burro pinata, papel picado drying on its frame, a stack of clay pots for pinata cores.',
+  head:'Inside the Bondarenkos\' casa de colores: an ofrenda under a cempasuchil arch, alebrijes, a fogon with its clay comal, a metate of cacao, barro negro and a Tenango spread',
+  tags:['interior','pocket','house','oaxaca','mexican','casa de colores','ofrenda','alebrije','barro negro','comal','fogon','metate','papel picado','pinata','lucha libre'],
+  desc:'The Bondarenkos\' Oaxacan casa de colores on Las Palmas\' 4,6: a barro tile floor; the north wall in the outside\'s marigold stucco with magenta trim, its two windows and the blue door standing open in its frame of green and white tiles; the west wall painted rosa mexicano over a stepped Mitla greca band; half walls of turquoise plaster capped in marigold; the sala: an ofrenda of three tiers under a white cloth edged in papel picado, an arch of cempasuchil over it, family photos, white candles, sugar skulls, pan de muerto, a jarro of chocolate and a glass of water, a clay copal burner smoking before it; two low chairs of woven palm at a low blue table painted with flowers, Quinn\'s alebrijes on it half painted with their pots of paint and brushes; a rag rug in bright stripes; a shelf of finished alebrijes (a jaguar, a dragon, a winged cat, an armadillo) by the east window; a blue painted bench under the west window with a striped cushion; a nopal in a clay pot; the cocina: an adobe fogon its front tiled green and white, two fire mouths glowing, a great clay comal on it with tlayudas, a cazuela of mole negro and an olla of black beans, a stack of firewood; the stone metate on its three legs with its mano and a heap of cacao, a clay jarro of chocolate and a carved molinillo; clay jarros hung in a row on the wall; the fridge; a table under a striped mantel with a basket of pan dulce, a jarro of chocolate and a bowl of chapulines, chairs painted pink, yellow and green; the bedroom: a bed with a headboard painted with flowers under a white Tenango spread embroidered with bright birds and deer, a ropero painted with flowers, a huipil hung on its peg, an open magenta repisa of barro negro jars gleaming black and green Atzompa pottery, a palm petate on the floor, a basket of rebozos; Charlie\'s room: a bed under a red and blue blanket with a row of lucha libre masks on the wall over it, a desk with a laptop and race medals, a rack of running shoes, a punching bag on its stand.',
   draw(p){
     const hallOn = houseWingLinked('Bondarenko House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof OAX_PLAN !== 'undefined' && OAX_PLAN) || null;
+    const pl = houseSplitPlan((typeof OAX_PLAN !== 'undefined' && OAX_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : OAX_IN.W, D = pl && pl.D > 1 ? pl.D : OAX_IN.D, H = pl ? pl.H : 250, LH = OAX_IN.LH, DZ = OAX_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -122450,7 +122459,7 @@ function houseCanopy(fn){
 
     /* ---- THE FLOOR: the patio's earth under all, its cantera stepping stones and patches of grass, jacaranda petals; the casa's barro tiles; the
        garage's concrete; the hall's tiles through both doorways; the threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === OAX_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#a8906a');
     T(0, HE1, 0, D, 0.3, barro);
     for(let a = 0, i = 0; a < HE1; a += 34, i++) for(let b = 0, j = 0; b < D; b += 34, j++) if((i*7 + j*3) % 5 === 0) T(a + 1, Math.min(HE1, a + 33), b + 1, b + 33, 0.32, (i + j) % 2 ? barroL : barroD);
@@ -122882,11 +122891,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(914, 1206, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(920, 1200, 0, GZ, '#e8dcc0', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(920, 1200, z - 1, z + 1, '#cfc2a6', null, 0, 0.4);
-      for(let a = 934; a < 1186; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfc2a6', 1, 0.45);
-      F(920, 1200, 0, 5, '#3a3a3e', null, 0, 0.5); F(1050, 1070, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(910, 1210, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(908, 914, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1206, 1212, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (west of the door: a board of pegs with rolls of tissue hung on them) */
       F(864, 908, 86, 194, 'rgba(0,0,0,.1)', null, 0, 0.55);   // (the peg board's shadow; the board and its rolls stand off the wall, a piece of their own)
       /* (east of the door: a framed sheet of papel picado, a skeleton band cut in it) */
@@ -122952,9 +122956,7 @@ function houseCanopy(fn){
       box(862, 906, 0.6, 3, 90, 196, '#d8aa72', '#c89a62', '#8a6234');
       for(const k of [4, 5, 6, 7, 0, 1, 2, 3]){ const a = 868 + (k % 4)*10, z = 110 + (k >> 2)*44; tube(a + 3.5, 3, z + 36, a + 3.5, 7, z + 36, 0.7, '#8a6234'); cyl(a + 3.5, 7, z, z + 34, 3.5, tissue[k], shade(tissue[k], 1.12)); }
     } });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Bondarenko House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [marL, mar, marD], gCap: [magL, mag, magD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-4-6-0-1 -- */
@@ -122980,12 +122982,12 @@ function houseCanopy(fn){
      piece: back to front, only the faces the eye sees. */
   name:'Santos House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1397,
-  head:'Inside the Santoses\' Cycladic house: whitewashed curves under a barrel vault, built-in plaster benches, an icon corner and its kandili, a komboloi, a bouzouki; worry beads strung at a desk, two amphorae; a windsurf rig in the garage and a cane-shaded pergola in the yard',
-  tags:['interior','pocket','house','cycladic','greek','whitewash','vault','plaster bench','icon','kandili','komboloi','bouzouki','baglamas','worry beads','amphora','windsurf','pergola','cane matting','sponges','garage'],
-  desc:'The Santoses\' Oia Cycladic house on Las Palmas\' 4,6, whitewashed and curved: the north wall the end of a barrel vault, its curve over the room and its soffit shaded above, arched niches with clay jugs, the two deep front windows with their blue-green shutters folded into the reveals and evil-eye charms hung in one, the door\'s frame and arched fanlight in the same blue-green; pale stone flags with white joints; half walls ending in rounded plaster between the sala, the living room and the back. The sala: built-in plaster benches -- the kanapes -- on the north and west walls under blue mattresses and woven cushions, rounded at their ends, a third on the east wall; a low blue table with a brass tray (the briki, two little coffee cups on saucers, glasses of water, a bowl of blue mati beads) and Sage\'s komboloi of amber beads with its tassel; two blue kafeneio chairs with rush seats; Sage\'s bouzouki and baglamas side by side on their stand; the icon corner -- three icons in gold on a little shelf, the red glass kandili hung on its chain before them, a table under them with a brass censer and a vase of white flowers; a tall storage jar of dried flowers by the window. The living room: a plaster sideboard with painted plates stood along it and a pair of jugs, the long table under a woven runner (a plate of loukoumades, a bottle of ouzo and its glasses, a carafe of water, a bowl of olives) with four kafeneio chairs, Jesse\'s desk where he strings komboloi -- a felt tray of amber, coral and blue beads, a string half done, spools of tassel silk, a needle, a dish of silver shields, a lamp -- and on the plaster shelf by it a rail of his finished strings hung by their loops, two amphorae on a wooden stand, their bellies banded in black, a cane armchair and a striped kourelou rag rug. The kitchen: a plaster counter under blue-checked curtains, the hob with the briki and a pot on it, the sink, a jar of capers, a tin of oil and a bunch of oregano; a cream fridge; a marble kafeneio table on its iron foot with a frappe and a plate of rusks, three chairs; a wooden kneading trough of dough on its legs; a storage jar. The bedroom: a plaster platform bed under a blue-and-white woven cover with embroidered pillows, Jesse\'s bed against the east wall under a striped cover, a rag rug. Across the yard (whitewashed flags; a pergola shaded with cane matting over a blue table and four chairs on a pebble mosaic of a black-and-white star; natural sponges drying on a line; a built-in plaster bench with a cat on it; a jasmine in a big pot; basil growing in olive-oil tins; an oleander in a jar; two storage jars by the front) -- the garage, Parker\'s: their hatchback nose in, his windsurf board upside down on two sawhorses for a ding repair (its fin and footstraps, a tin of resin), the rig leaning on the west wall (the mast, the wishbone boom, a sail of orange and blue panels with its clear window), a rack of two more boards, masts on pegs and a chart of the meltemi.',
+  head:'Inside the Santoses\' Cycladic house: whitewashed curves under a barrel vault, built-in plaster benches, an icon corner and its kandili, a komboloi, a bouzouki; worry beads strung at a desk, two amphorae',
+  tags:['interior','pocket','house','cycladic','greek','whitewash','vault','plaster bench','icon','kandili','komboloi','bouzouki','baglamas','worry beads','amphora','windsurf','pergola','cane matting','sponges'],
+  desc:'The Santoses\' Oia Cycladic house on Las Palmas\' 4,6, whitewashed and curved: the north wall the end of a barrel vault, its curve over the room and its soffit shaded above, arched niches with clay jugs, the two deep front windows with their blue-green shutters folded into the reveals and evil-eye charms hung in one, the door\'s frame and arched fanlight in the same blue-green; pale stone flags with white joints; half walls ending in rounded plaster between the sala, the living room and the back. The sala: built-in plaster benches -- the kanapes -- on the north and west walls under blue mattresses and woven cushions, rounded at their ends, a third on the east wall; a low blue table with a brass tray (the briki, two little coffee cups on saucers, glasses of water, a bowl of blue mati beads) and Sage\'s komboloi of amber beads with its tassel; two blue kafeneio chairs with rush seats; Sage\'s bouzouki and baglamas side by side on their stand; the icon corner -- three icons in gold on a little shelf, the red glass kandili hung on its chain before them, a table under them with a brass censer and a vase of white flowers; a tall storage jar of dried flowers by the window. The living room: a plaster sideboard with painted plates stood along it and a pair of jugs, the long table under a woven runner (a plate of loukoumades, a bottle of ouzo and its glasses, a carafe of water, a bowl of olives) with four kafeneio chairs, Jesse\'s desk where he strings komboloi -- a felt tray of amber, coral and blue beads, a string half done, spools of tassel silk, a needle, a dish of silver shields, a lamp -- and on the plaster shelf by it a rail of his finished strings hung by their loops, two amphorae on a wooden stand, their bellies banded in black, a cane armchair and a striped kourelou rag rug. The kitchen: a plaster counter under blue-checked curtains, the hob with the briki and a pot on it, the sink, a jar of capers, a tin of oil and a bunch of oregano; a cream fridge; a marble kafeneio table on its iron foot with a frappe and a plate of rusks, three chairs; a wooden kneading trough of dough on its legs; a storage jar. The bedroom: a plaster platform bed under a blue-and-white woven cover with embroidered pillows, Jesse\'s bed against the east wall under a striped cover, a rag rug.',
   draw(p){
     const hallOn = houseWingLinked('Santos House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof SNT_PLAN !== 'undefined' && SNT_PLAN) || null;
+    const pl = houseSplitPlan((typeof SNT_PLAN !== 'undefined' && SNT_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, LH = SNT_IN.LH, DZ = SNT_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1190.5, half: 46 };
@@ -123343,11 +123345,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(74, 406, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(80, 400, 0, GZ, '#e8e2d2', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(80, 400, z - 1, z + 1, '#c8c0ae', null, 0, 0.4);
-      for(let a = 96; a < 390; a += 74) F(a, a + 58, GZ - 28, GZ - 10, '#a8c4cc', '#c8c0ae', 1, 0.45);
-      F(80, 400, 0, 5, '#3a3a3e', null, 0, 0.5); F(230, 250, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(70, 410, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(68, 74, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(406, 412, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: his harness hung on a hook, its spreader bar and hook) */
       poly([P(436, 0.5, 170), P(466, 0.5, 170), P(470, 0.5, 126), P(432, 0.5, 126)], 'rgba(0,0,0,.08)', null, 0);   // (the harness's shadow; it hangs off its hook, a piece of its own)
     };
@@ -123457,7 +123454,6 @@ function houseCanopy(fn){
       /* (two painted plates over the east bench) */
       for(const [a, c] of [[1494, aeg], [1520, red]]){ faceCircle(a, 0.5, 168, 11, white, washDD, 0.6); faceCircle(a, 0.55, 168, 7, c, null, 0); faceCircle(a, 0.6, 168, 3, white, null, 0); }
     };
-    walkinRoom(items, WR);
     /* ---- his harness east of the garage door (Sir, 2026-12-11: "there are things that are painted onto the walls like this flat"): hung off its
        hook, the webbing falling back to the wall, its spreader bar across and the bar's hook ring ---- */
     items.push({ a: 468, b: 7, z: 0, draw: () => {
@@ -123472,8 +123468,9 @@ function houseCanopy(fn){
         for(const b of [451, 801]) tube(0.6, b, z - 1, 8, b, z - 0.6, 1, blk);
         tube(5, 440, z + 1.5, 5, 830, z + 3.5, 1.8, c); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinStaffSolids(items, 'Santos House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [washL, wash, washD], gCap: [washL, washL, washD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wash, null, 0, 0); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-2-7-2-0 -- */
@@ -216619,6 +216616,24 @@ const HOUSE_YARD = [
              { r: [213, 247, 897, 931], a: 113, b: -455, g: 1 }, { r: [273, 307, 897, 931], a: 133, b: -483, g: 1 }, { r: [333, 367, 897, 931], a: 133, b: -427, g: 1 }, { r: [393, 427, 897, 931], a: 133, b: -511, g: 1 }],
     ground: [['gravel', 28, 67, -597, -634], ['gravel', 64, 103, -597, -634]],
     gground: [['slabs', 7, 169, -577, -609, 16], ['slabs', 43, 165, -317, -349, 16]] },
+  { house: 'Larkin House',
+    pieces: [{ r: [37, 213, 37, 303], a: 99, b: -530, g: 1 }, { r: [267, 393, 109, 235], a: 244, b: -572, g: 1 }, { r: [533, 587, 43, 97], a: 46, b: -612 }, { r: [417, 463, 257, 303], a: 23, b: -535 },
+             { r: [552, 598, 177, 223], a: 59, b: -563 }, { r: [229, 271, 279, 321], a: 196, b: -504, g: 1 }, { r: [457, 483, 79, 105], a: 16, b: -578 }],
+    gground: [['slabs', 27, 172, -423, -634, 16]] },
+  { house: 'Bondarenko House',
+    pieces: [{ r: [1167, 1273, 1067, 1173], a: 128, b: -536, g: 1 }, { r: [549, 583, 597, 783], a: 43, b: -407, g: 1 }, { r: [1167, 1273, 1215, 1261], a: 128, b: -595, g: 1 }, { r: [863, 1297, 955, 969], a: 351, b: -552, s: 0.6 },
+             { r: [1091, 1157, 1127, 1169], a: 61, b: -544, g: 1 }, { r: [563, 817, 255, 269], a: 355, b: -563 }, { r: [693, 747, 1332, 1378], a: 426, b: -615 }, { r: [873, 1107, 1303, 1317], a: 364, b: -591 },
+             { r: [677, 723, 987, 1033], a: 415, b: -523 }, { r: [737, 783, 981, 1023], a: 379, b: -524 }, { r: [737, 783, 669, 711], a: 21, b: -496, g: 1 }, { r: [581, 619, 881, 919], a: 234, b: -562 },
+             { r: [583, 621, 1281, 1319], a: 356, b: -614 }, { r: [781, 819, 1231, 1269], a: 388, b: -614 }, { r: [1277, 1315, 1311, 1349], a: 70, b: -610, g: 1 }, { r: [581, 619, 41, 79], a: 74, b: -334, g: 1 },
+             { r: [673, 707, 153, 187], a: 87, b: -377, g: 1 }, { r: [563, 597, 103, 137], a: 347, b: -531 }, { r: [563, 597, 1043, 1077], a: 327, b: -611 }, { r: [563, 597, 1183, 1217], a: 299, b: -611 },
+             { r: [1045, 1075, 1207, 1237], a: 29, b: -587, g: 1 }],
+    ground: [['gravel', 404, 449, -595, -634]] },
+  { house: 'Santos House',
+    pieces: [{ r: [141, 459, 981, 1249], a: 92, b: -528, g: 1, s: 0.62 }, { r: [649, 701, 557, 863], a: 147, b: -384, g: 1, s: 0.5 }, { r: [581, 599, 971, 1269], a: 26, b: -558, s: 0.5 }, { r: [49, 111, 897, 953], a: 36, b: -439, g: 1 },
+             { r: [563, 617, 85, 139], a: 112, b: -340, g: 1 }, { r: [55, 105, 1275, 1325], a: 35, b: -613, g: 1 }, { r: [627, 673, 173, 219], a: 117, b: -379, g: 1 }, { r: [151, 189, 893, 925], a: 78, b: -448, g: 1 },
+             { r: [199, 237, 893, 925], a: 110, b: -448, g: 1 }, { r: [247, 285, 893, 925], a: 118, b: -420, g: 1 }, { r: [295, 333, 893, 925], a: 86, b: -420, g: 1 }, { r: [343, 381, 893, 925], a: 82, b: -392, g: 1 },
+             { r: [391, 429, 893, 925], a: 48, b: -520 }],
+    gground: [['slabs', 11, 169, -458, -597, 16], ['slabs', 131, 163, -320, -449, 16]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
