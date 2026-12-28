@@ -217309,7 +217309,7 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power }; G.allHeld = false;
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {};
+    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {}; G.lensK = CAMS.map(() => 0);
   }
   /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
      for a pirate (only the bot moves him), under the bot's trip and cfg.botSpare more */
@@ -217584,7 +217584,10 @@ function secShiftGame(cfg, onDone){
         /* TOO LATE (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"): past its patience the camera is
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
         if(c.late){ if(G.t - c.late > 10){ if(scareOnly(c)){ castReset(c, rnd(c.step[0], c.step[1]) + 8); continue; } smash(c); return; } continue; }   // (an animal never looked at: off on its own)
-        if(G.t - c.at > patience(c)){ if(c.spray){ smash(c); return; }   // (THE SPRAYER: no scare -- the glass is painted over, the camera out)
+        /* (THE PAINT STAYS AND BUILDS -- Sir, 2026-12-28, "no wipe clean lets keep partial damage and have it build up so it can get covered qicker in
+           the future": a sprayer adds to what is already on the glass (G.lensK, 0..1, kept the night through); sent off, what he laid stays; full and the camera's out) */
+        if(c.spray){ G.lensK[c.lens] = Math.min(1, (G.lensK[c.lens] || 0) + dt/patience(c)); if(G.lensK[c.lens] >= 1){ smash(c); return; } }
+        else if(G.t - c.at > patience(c)){
           c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); if(c.spray) secNoise(0.9, 0.07, 2500, 9000); else (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }   // (the sprayer: the can's long hiss)
         continue;
@@ -218179,10 +218182,11 @@ function secShiftGame(cfg, onDone){
     if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     /* SPRAY-PAINTED (Sir, 2026-12-19: "i think they should spray paint them. thats part of their plan"): a pirate up at a camera sprays its
-       glass -- the can's mist at the bottom of the picture, the paint spreading over it as his patience runs out (a blob at a time, run
-       down in drips); the bot sent in time and the lens is wiped (the paint goes with him); too late and it stays, the camera blind */
+       glass -- the can's mist at the bottom of the picture, the paint spreading over it (a blob at a time, run down in drips); the bot sent
+       in time sends him off but what he laid stays (G.lensK), the next one adding to it; covered, the camera blind */
     if(!G.dead[G.cam]){ const pq = G.cast.find(q => endOf(q) === 'x' && q.lens === G.cam && q.spray && G.hour >= q.from);
-      if(pq){ const k = Math.min(1, (G.t - pq.at)/patience(pq)); lensPaint(x, f, k, G.cam*7919 + 13);
+      if(!pq && G.lensK && G.lensK[G.cam] > 0) lensPaint(x, f, G.lensK[G.cam], G.cam*7919 + 13);   // (what an earlier sprayer left on it)
+      if(pq){ const k = G.lensK[G.cam] || 0; lensPaint(x, f, k, G.cam*7919 + 13);
         /* (his arm up from under the camera, the can at the glass, swept to and fro -- the gull: never his face, that's the grin's scare) */
         const sw = Math.sin(G.t*2.3)*f.w*0.06, nx = f.x + f.w*0.6 + sw, ny = f.y + f.h*0.8, P = secPal({ nv: true }, [(SEC_PIRATE_PIC[pq.mask] || {}).hood || '#b8322a', '#c9ccd2', '#2a2a2a', '#d2a483']);
         x.save(); x.lineCap = 'round'; x.strokeStyle = P[0]; x.lineWidth = f.w*0.11; x.beginPath(); x.moveTo(f.x + f.w*0.78, f.y + f.h*1.08); x.quadraticCurveTo(f.x + f.w*0.72, f.y + f.h*0.98, nx + f.w*0.04, ny + f.h*0.12); x.stroke();   // (the sleeve)
