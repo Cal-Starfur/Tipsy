@@ -1,5 +1,6 @@
 import {reddit, redis} from '@devvit/web/server'
-import type {DailyBest, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
+import type {DailyBest, KitRace, LeaderboardEntry, TpProfileRsp} from '../shared/api.ts'
+import {KIT_RACES} from '../shared/api.ts'
 import {
   TS_ARCADE,
   TS_CREW,
@@ -402,6 +403,7 @@ function tpSlalomTipKey(username: string, race = 'slalom'): string {
   if (race === 'boardwalk') return `tipsy:global:tpbdtip:${username}`
   if (race === 'hydrant') return `tipsy:global:tphjtip:${username}`
   if (race === 'boat') return `tipsy:global:tpbrtip:${username}`
+  if ((KIT_RACES as readonly string[]).includes(race)) return `tipsy:global:tprktip:${race}:${username}`
   return race === 'scramble'
     ? `tipsy:global:tpfstip:${username}`
     : `tipsy:global:tpsltip:${username}`
@@ -427,7 +429,7 @@ export async function dbClaimSlalomTip(
   username: string,
   dateStr: string,
   claimCents: number,
-  race: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' | 'boat' = 'slalom',
+  race: 'slalom' | 'scramble' | 'boardwalk' | 'hydrant' | 'boat' | KitRace = 'slalom',
 ): Promise<{credited: number; walletCents: number}> {
   const raw =
     typeof claimCents === 'number' ? Math.floor(claimCents) : Number.NaN

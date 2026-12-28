@@ -328,9 +328,10 @@
 "deps": [
 "rr-kit"
 ],
-"status": "pending",
+"status": "blocked",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "Maritime Mall Parking has no car ramps, only the lift to level 2 and the roof, so there is nothing to race up. Sir: cut a car ramp or spiral into the garage (where?), run the race on the roof deck alone, or use another venue? Officer Bolt and Power Steering wait on that."
 },
 {
 "id": "rr-harbor",
@@ -339,9 +340,10 @@
 "deps": [
 "rr-kit"
 ],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "Harbor Quay Sprint on the race kit: ?race=harbor stands Tipsey by Barnacle. Opens after Harbour Survey (my call)."
 },
 {
 "id": "rr-airfield",

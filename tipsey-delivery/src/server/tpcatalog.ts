@@ -59,6 +59,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   atlas: {priceCents: 0, unlockType: 'achievement'},
   /* the Boardwalk Dash's reward (the Pier Pressure trophy, 'pier-pressure') and Dash's own ride */
   'surf-racer': {priceCents: 0, unlockType: 'achievement'},
+  /* the Harbor Quay Sprint's reward (the Quay to Win trophy) and Barnacle's own ride */
+  'quay-runner': {priceCents: 0, unlockType: 'achievement'},
+  'barnacle': {priceCents: 0, unlockType: 'achievement'},
   /* The Flats' Own's reward (Special Delivery) */
   sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
@@ -139,6 +142,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* the Harbor Quay Sprint: beat Barnacle, pass/fail */
+  'quay-sprint': {bestMax: 1, completeAt: 1},
   /* SEASON ONE: the Stunt Jump Challenge's entry goes here */
   'stunt-jump': {bestMax: 1, completeAt: 1},
 
@@ -358,6 +363,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'surf-racer',
     alsoSkinIds: ['dash'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'boardwalk-dash'),
+  },
+  /* the Harbor Quay Sprint's trophy (Quay to Win), the same way */
+  'quay-to-win': {
+    rewardSkinId: 'quay-runner',
+    alsoSkinIds: ['barnacle'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'quay-sprint'),
   },
   /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
   'stunt-jump': {
