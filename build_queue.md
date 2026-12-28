@@ -16,7 +16,126 @@ lot, park, plaza) goes where the map puts it; a layout change is made on the map
 ## Dependencies
 ```mermaid
 graph LR
-  pt1 --> pt1b
+  svl-run5 --> so-timed
+  so-kerb-climb --> fv-balance
+  so-kerb-climb --> fv-frozen
+  so-kerb-climb --> fv-lidlock
+  ul-snap --> ul-boardwalk
+  ul-snap --> ul-s1-blocks
+  ul-boardwalk --> ul-s1-blocks
+  ul-s1-blocks --> ul-s1-junctions
+  ul-s1-blocks --> ul-s1-civic
+  ul-s1-junctions --> ul-s1-rest
+  ul-s1-civic --> ul-s1-rest
+  gap-ground --> gap-karts
+  gap-karts --> gap-kart-race
+  gap-ground --> gap-carwash
+  edge-ground --> edge-drive-in
+  edge-ground --> edge-nursery
+  edge-ground --> edge-water-tower
+  edge-ground --> edge-observatory
+  edge-ground --> edge-scout-camp
+  edge-ground --> edge-ferris-trailhead
+  ul-boardwalk --> map-pier-plaza
+  mt-kit --> mt-range-lakes
+  rr-kit --> rr-boardwalk
+  rr-kit --> rr-mall
+  rr-kit --> rr-harbor
+  rr-kit --> rr-airfield
+  rr-kit --> rr-mirador
+  rr-kit --> rr-dunes
+  rr-kit --> rr-streets
+  rr-kit --> rr-duel
+  rr-boardwalk --> rr-league
+  rr-mall --> rr-league
+  rr-harbor --> rr-league
+  rr-airfield --> rr-league
+  rr-mirador --> rr-league
+  rr-dunes --> rr-league
+  rr-streets --> rr-league
+  rr-duel --> rr-league
+  ha-7-7 --> ha-4-0
+  ha-4-0 --> ha-5-0
+  ha-5-0 --> ha-6-0
+  ha-6-0 --> ha-7-0
+  ha-7-0 --> ha-2-1
+  ha-2-1 --> ha-0-1
+  ha-0-1 --> ha-4-2
+  ha-4-2 --> ha-6-2
+  ha-6-2 --> ha-7-2
+  ha-7-2 --> ha-4-3
+  ha-4-3 --> ha-5-3
+  ha-5-3 --> ha-6-3
+  ha-6-3 --> ha-7-3
+  ha-7-3 --> ha-4-4
+  ha-4-4 --> ha-8-4
+  ha-8-4 --> ha-5-7
+  ha-5-7 --> ha-6-7
+  ha-6-7 --> ha-2-5
+  ha-2-5 --> ha-4-6
+  ha-4-6 --> ha-2-7
+  ha-2-7 --> ha-3-7
+  ha-3-7 --> ha-4-8
+  ha-4-8 --> ha-6-6
+  ha-6-6 --> ha-8-7
+  ha-8-7 --> ha-6-8
+  ha-6-8 --> ha-7-8
+  ha-7-8 --> ha-sierra
+  ul-s1-rest --> ul-s2
+  ul-s2 --> hb1
+  edge-ground --> edge-stables
+  ul-s2 --> edge-stables
+  edge-ground --> edge-vineyard
+  ul-s2 --> edge-vineyard
+  edge-ground --> edge-amphitheatre
+  ul-s2 --> edge-amphitheatre
+  ul-s2 --> map-city-hall
+  ul-s2 --> ul-s3
+  ul-s3 --> driftwood-school
+  ul-s3 --> map-south-boardwalk
+  ul-s3 --> ul-s4
+  edge-ground --> edge-golf-course
+  ul-s4 --> edge-golf-course
+  edge-ground --> edge-homes
+  ul-s4 --> edge-homes
+  edge-ground --> edge-orchard
+  ul-s4 --> edge-orchard
+  edge-ground --> edge-quarry
+  ul-s4 --> edge-quarry
+  edge-ground --> edge-mirador-trailhead
+  ul-s4 --> edge-mirador-trailhead
+  edge-ground --> edge-petting-farm
+  ul-s4 --> edge-petting-farm
+  edge-ground --> edge-hang-gliding
+  ul-s4 --> edge-hang-gliding
+  edge-ground --> edge-water-works
+  ul-s4 --> edge-water-works
+  edge-ground --> edge-wind-farm
+  ul-s4 --> edge-wind-farm
+  edge-ground --> edge-range-lakes-trailhead
+  ul-s4 --> edge-range-lakes-trailhead
+  edge-ground --> edge-apiary
+  ul-s4 --> edge-apiary
+  edge-ground --> edge-solar-farm
+  ul-s4 --> edge-solar-farm
+  edge-ground --> edge-bike-park
+  ul-s4 --> edge-bike-park
+  ul-s4 --> gas-diner
+  ul-s4 --> map-downtown
+  ul-s4 --> ul-s5
+  edge-ground --> edge-sports-park
+  ul-s5 --> edge-sports-park
+  edge-ground --> edge-spa-hotel
+  ul-s5 --> edge-spa-hotel
+  edge-ground --> edge-campground
+  ul-s5 --> edge-campground
+  edge-ground --> edge-storage
+  ul-s5 --> edge-storage
+  edge-ground --> edge-radio-mast
+  ul-s5 --> edge-radio-mast
+  ul-s5 --> map-river-harbour
+  bb-night --> bb-m2
+  edge-ground --> edge-works-yard
   pt1 --> pt2
   pt1 --> pt3
   pt3 --> pt3b
@@ -31,11 +150,6 @@ graph LR
   fp-courierbot --> fp-patrolbot
   fp-patrolbot --> fp-amr
   fp-amr --> fp-robotaxi
-  fp-robotaxi --> fp-avpod
-  fp-avpod --> fp-avshuttle
-  fp-avshuttle --> fp-avsemi
-  fp-avsemi --> fp-avgarbage
-  fp-avgarbage --> fp-avdump
   fp-avdump --> fp-avsweeper
   fp-avsweeper --> fp-avforklift
   fp-avforklift --> fp-dronequad
@@ -53,15 +167,12 @@ graph LR
   sc3 --> sc6
   sc5 --> sc7
   p1_1 --> p1_2
-  p1_2 --> p1_3
   p1_3 --> p1_4
   p1_4 --> p1_5
-  p1_5 --> p1_6
   p1_6 --> p1_7
   p1_7 --> p2_8
   r1 --> r2b
   r2a --> r2b
-  r2b --> r3
   bb-int --> bb-ms1
   bb-ms1 --> bb-roof
   bb-roof --> bb-errand
@@ -73,7 +184,6 @@ graph LR
   bb-scoot --> bb-scoot2
   bb-int --> bb-night
   bb-roof --> bb-night
-  bb-night --> bb-m2
   gd1 --> gd2
   gd2 --> gd3
   gd2 --> gd4
@@ -86,22 +196,6 @@ graph LR
   wi-seabreeze-playhouse --> cb-playhouse-stage
   wi-seabreeze-picture-house --> cb-picture-house-screen
   wi-the-grand-pelican --> cb-grand-pelican
-  rr-kit --> rr-boardwalk
-  rr-kit --> rr-mall
-  rr-kit --> rr-harbor
-  rr-kit --> rr-airfield
-  rr-kit --> rr-mirador
-  rr-kit --> rr-dunes
-  rr-kit --> rr-streets
-  rr-kit --> rr-duel
-  rr-boardwalk --> rr-league
-  rr-mall --> rr-league
-  rr-harbor --> rr-league
-  rr-airfield --> rr-league
-  rr-mirador --> rr-league
-  rr-dunes --> rr-league
-  rr-streets --> rr-league
-  rr-duel --> rr-league
   wih-maritime-4-0-2-0 --> wih-maritime-4-0-0-0
   wih-maritime-4-0-2-0 --> wih-maritime-4-0-0-1
   wih-maritime-4-0-2-0 --> wih-maritime-5-0-2-0
@@ -215,8 +309,6 @@ graph LR
   svl-run4 --> svl-run5
   svl-run5 --> svl-sterling
   so-finale --> svl-sterling
-  svl-run5 --> so-timed
-  ul-s1-rest --> hb1
   so-story-order --> so-all-open
   hs-core --> hs-pier-fry
   hs-core --> hs-prize-counter
@@ -240,114 +332,221 @@ graph LR
   mt-kit --> mt-palma-loop
   mt-kit --> mt-mirador-loop
   mt-mirador-loop --> mt-lake-rescue
-  mt-kit --> mt-range-lakes
-  ul-s2 --> driftwood-school
-  ul-snap --> ul-boardwalk
-  ul-snap --> ul-s1-blocks
-  ul-boardwalk --> ul-s1-blocks
-  ul-s1-blocks --> ul-s1-junctions
-  ul-s1-blocks --> ul-s1-civic
-  ul-s1-junctions --> ul-s1-rest
-  ul-s1-civic --> ul-s1-rest
-  ul-s1-rest --> ul-s2
-  ul-s2 --> ul-s3
-  ul-s3 --> ul-s4
-  ul-s4 --> ul-s5
-  ha-7-7 --> ha-4-0
-  ha-4-0 --> ha-5-0
-  ha-5-0 --> ha-6-0
-  ha-6-0 --> ha-7-0
-  ha-7-0 --> ha-2-1
-  ha-2-1 --> ha-0-1
-  ha-0-1 --> ha-4-2
-  ha-4-2 --> ha-6-2
-  ha-6-2 --> ha-7-2
-  ha-7-2 --> ha-4-3
-  ha-4-3 --> ha-5-3
-  ha-5-3 --> ha-6-3
-  ha-6-3 --> ha-7-3
-  ha-7-3 --> ha-4-4
-  ha-4-4 --> ha-8-4
-  ha-8-4 --> ha-5-7
-  ha-5-7 --> ha-6-7
-  ha-6-7 --> ha-2-5
-  ha-2-5 --> ha-4-6
-  ha-4-6 --> ha-2-7
-  ha-2-7 --> ha-3-7
-  ha-3-7 --> ha-4-8
-  ha-4-8 --> ha-6-6
-  ha-6-6 --> ha-8-7
-  ha-8-7 --> ha-6-8
-  ha-6-8 --> ha-7-8
-  ha-7-8 --> ha-sierra
-  gap-ground --> gap-karts
-  gap-karts --> gap-kart-race
-  gap-ground --> gap-carwash
-  edge-ground --> edge-drive-in
-  edge-ground --> edge-nursery
-  edge-ground --> edge-water-tower
-  edge-ground --> edge-observatory
-  edge-ground --> edge-scout-camp
-  edge-ground --> edge-ferris-trailhead
-  edge-ground --> edge-stables
-  ul-s2 --> edge-stables
-  edge-ground --> edge-vineyard
-  ul-s2 --> edge-vineyard
-  edge-ground --> edge-amphitheatre
-  ul-s2 --> edge-amphitheatre
-  edge-ground --> edge-golf-course
-  ul-s4 --> edge-golf-course
-  edge-ground --> edge-homes
-  ul-s4 --> edge-homes
-  edge-ground --> edge-orchard
-  ul-s4 --> edge-orchard
-  edge-ground --> edge-quarry
-  ul-s4 --> edge-quarry
-  edge-ground --> edge-mirador-trailhead
-  ul-s4 --> edge-mirador-trailhead
-  edge-ground --> edge-petting-farm
-  ul-s4 --> edge-petting-farm
-  edge-ground --> edge-hang-gliding
-  ul-s4 --> edge-hang-gliding
-  edge-ground --> edge-water-works
-  ul-s4 --> edge-water-works
-  edge-ground --> edge-wind-farm
-  ul-s4 --> edge-wind-farm
-  edge-ground --> edge-range-lakes-trailhead
-  ul-s4 --> edge-range-lakes-trailhead
-  edge-ground --> edge-apiary
-  ul-s4 --> edge-apiary
-  edge-ground --> edge-sports-park
-  ul-s5 --> edge-sports-park
-  edge-ground --> edge-spa-hotel
-  ul-s5 --> edge-spa-hotel
-  edge-ground --> edge-campground
-  ul-s5 --> edge-campground
-  edge-ground --> edge-storage
-  ul-s5 --> edge-storage
-  edge-ground --> edge-radio-mast
-  ul-s5 --> edge-radio-mast
-  edge-ground --> edge-solar-farm
-  ul-s4 --> edge-solar-farm
-  edge-ground --> edge-bike-park
-  ul-s4 --> edge-bike-park
-  edge-ground --> edge-works-yard
-  ul-s4 --> gas-diner
   so-kerb-climb --> fv-ollie
   so-kerb-climb --> fv-speed
-  so-kerb-climb --> fv-balance
-  so-kerb-climb --> fv-frozen
-  so-kerb-climb --> fv-lidlock
-  ul-boardwalk --> map-pier-plaza
-  ul-s2 --> map-city-hall
-  ul-s4 --> map-downtown
-  ul-s3 --> map-south-boardwalk
-  ul-s5 --> map-river-harbour
+  fp-robotaxi --> fp-avpod
+  fp-avpod --> fp-avshuttle
+  fp-avshuttle --> fp-avsemi
+  fp-avsemi --> fp-avgarbage
+  fp-avgarbage --> fp-avdump
+  p1_2 --> p1_3
+  p1_5 --> p1_6
+  pt1 --> pt1b
+  r2b --> r3
 ```
 
-## Palmline Tower interior
+## Season 1: to build -- Season One: The Flats (build in order)
+- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) (the story clock is in (storyTimes()); the timed run itself still to do) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+
+## Season 1: to build -- Season One: favours and skills (docs/favours-plan.md)
+- [ ] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
+- [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]
+- [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
+
+## Season 1: to build -- Fleet and missions
+- [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
+- [ ] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
+
+## Season 1: to build -- Unlock: Season 1 build-out (in unlock order)
+- [ ] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
+- [ ] `ul-boardwalk` Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: "Sugar hill"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip [docs/unlock-plan.md]
+- [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout [docs/unlock-plan.md]
+- [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
+- [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms); with them the hood's market hall, apartments, mid-rises and parking garages where the city plan map shows them [docs/unlock-plan.md]
+- [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
+
+## Season 1: to build -- Kickstand Works
+- [ ] `kw-doors` Kickstand Works doors rework: the Hall's roller door and the narrow way to it along the east end (~110 to the fence), the docks, the gates -- reworked together (Sir, 2026-12-23: "Everything as far as doors needs a rework ... it's good enough for now") (pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)) [docs/kits/streets.md (SP20, Kickstand Works)]
+
+## Season 1: to build -- Leftover gaps by the airfield and Crate Yard
+- [ ] `gap-ground` The two leftover gaps (no plan block, no lattice block: bare paving since the airfield east half and Crate Yard were cut into the plan as kept sites) made into sites of their own: top ~3.7M east of the airfield (bb 28200,9800-36800,18000), bottom ~3.0M between Crate Yard and Fleet Heavy (bb 22700,27300-36500,32400); their own ground, kerbs and edges from the plan streets round them; on the city plan map first [docs/kits/streets.md (SP18 kept sites)]
+- [ ] `gap-karts` Go-kart track in the top gap (east of the airfield, slice Boardwalk 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street [docs/kits/races.md, docs/kits/library.md]
+- [ ] `gap-kart-race` Kart race at the go-kart track by the races kit (RK0-RK23): a rival Tipsey-model robot in a kart livery, two lanes, bumping, rivalDrive; its own trophy item (TR1-TR12, a thing from the race, never a cup) [docs/kits/races.md, docs/kits/trophies.md]
+- [ ] `gap-carwash` Car wash in the bottom gap (by Fleet Heavy and Crate Yard, slice University C): a drive-through tunnel with brushes and spray arches, vacuum bays, a pay kiosk and queue lane; cars going through it (moving parts live, the rest cached) [docs/kits/library.md, docs/kits/vehicles.md]
+
+## Season 1: to build -- Edge lands
+- [ ] `edge-ground` The edge lands made into sites, each built into the city's own edge (docs/city-plan.md, The edge lands): a site takes its edge block(s) from plBlocks and the lawn behind them, the stretch of top/edge street between closed through the site as Kickstand Works' streets are (SP20, IND_SITES: kept but closed, gates at its mouths), side streets meeting it left open as its gates; check every block still has a way out; the lawn part flat to the hills' toe (about y -2100), deeper parts notching the hills (hillNotchToe); grass and trees left in the gaps [docs/city-plan.md (The edge lands), docs/kits/streets.md]
+- [ ] `edge-drive-in` Drive-in cinema (north edge, Sugar Hill, Season 1; plan block 404 + lawn x 28891-34267, y -4160--760): a big screen, cars in rows facing it, a projection hut and snack bar; alive at night [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-nursery` Plant nursery and tree farm (north edge, Sugar Hill, Season 1; plan block 206 + lawn x 34700-37800, y -2760--760): rows of potted trees and shrubs, poly tunnels, a sales shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-water-tower` Water tower and reservoir (north edge, Sugar Hill, Season 1; on the street, lawn x 38200-41400, y -3360--760): the town's tank on legs and a fenced reservoir with a pump house [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-observatory` Observatory (north edge, Sugar Hill, Season 1; on the street, lawn x 41800-44000, y -3360--760): a white dome on the slope, a small car park; night visits [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-scout-camp` Scout camp (north edge, Sugar Hill, Season 1; plan blocks 402, 223 + lawn x 44381-48400, y -3560--760): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [ ] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+
+## Season 1: to build -- City map: planned landmarks (by season)
+- [ ] `map-pier-plaza` Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Season 1: to build -- Flats dead space
+- [ ] `da13` Sunset Pier, area 13 (an edge of University) (waits on University hood lock | University opens in Season 1 now (docs/unlock-plan.md): no longer waiting) [docs/state/HANDOFF.md]
+
+## Season 1: to build -- Mountain trails (city plan)
+- [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+
+## Season 1: to build -- Robot races
+- [ ] `rr-kit` Race kit + upgrades: lift the Cone Slalom into one reusable kit (meet and talk, drive to the line, countdown, rival driver, race handling, drift and tyre marks, race kerbs, knockable hay, finish, tips, map course). Every rival is a Tipsey-model delivery robot drawn by Tipsey's own drawer in its own loadout (build, rig, tyres, paint, spoiler, decals). Each race lends Tipsey that race's mod for the run; a win installs it for good as an UPGRADE in the garage -- a real stat change from a parts table (on top of OW_D), shown on him -- plus the rival's tips and skin. Retrofit the Cone Slalom: a win also gives RACE SLICKS, which unlock drifting everywhere -- hard turns at speed slide, with the tyre marks and smoke, on any street in free roam and on deliveries, not only in races (Sir, 2026-12-02: "update it so slicks unlock drifting everywhere"). Check each venue is inside the Flats geofence [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-boardwalk` Boardwalk Dash vs Dash (racer build, stripped-down shell): along the Boardwalk's planks and out Sunset Pier and back, weaving round the people walking there. Mod: LIGHTWEIGHT CHASSIS -- quicker off the line and out of every turn [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-mall` Mall Rooftop Spiral vs Officer Bolt (patrol build, light bar): up Maritime Mall Parking's ramps deck to deck to the roof and back down, round the pillars and parked cars. Mod: POWER STEERING -- a tighter turn at low and mid speed for hairpins and tight spaces [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-harbor` Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-airfield` Runway Drag vs Torque (hotrod build, exhaust stacks): best of three straight down Sun Deck Airfield's runway, a launch on the light. Mod: NITRO -- a boost button with a charge that refills (on deliveries too, once won) [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-mirador` Foothill Scramble vs Atlas (tank-tread rig): off road UP the terraced foothills behind the Flats (the Flats' own stretch, north of the Mall and Tide Pool Elementary; the shelves the Letters on the Hill drone flies over) -- a dirt trail cut up the risers shelf by shelf, jumps off the shelf lips, heights from the terraces' own (flyHillsZ). Today the north edge stops anything with wheels there (owNorthEdgeBlocks): the race opens its trail to him. Mod: HILL MOTOR -- keeps his top speed up a grade and holds him on a slope when stopped [Sir, 2026-12-02 (on the map, circling the foothills behind the Mall): "What about off road in these hills?" -- Mirador Heights is not in the Flats]
+- [ ] `rr-dunes` Dune Scramble vs Sandy (buggy build, knobby tyres, roll cage): across Driftwood Beach's sand and over the dunes, kickers on the crests. Mod: ALL-TERRAIN KIT -- sand and grass no longer slow him, soft suspension lands every jump clean and mounts any kerb [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-streets` Flats Street Circuit vs Neon (racer build, underglow): laps round a few Flats blocks at night with the town's traffic running, checkpoints at the corners. Mod: DRIFT TUNE + UNDERGLOW -- longer controlled drifts with a mini-boost out of each, and his own underglow lighting the road at night [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-duel` Delivery Duel, Sprocket rematch: no course -- the same order to both, first to the customer's door wins, any route. Mod: SMART GPS -- the route line finds the quickest way (shortcuts, alleys, ramps) and shows the next turn early [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+- [ ] `rr-league` Flats Racing League: the races as a season -- standings board in the Trophy Case, each rival met in turn, Sprocket as champion in his upgraded Champion build; the final once every race is won. Prize: CHAMPION TUNE -- a small bump to every stat, a garage slot to mix the upgrades won, and the champion's skin [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
+
+## Season 1: to build -- House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)
+- [ ] `ha-7-7` Block 7,7: Tweakers, Kapoor, Pereira, Salazar -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-0` Block 4,0: Romero, Quinlan, Okafor -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-0` Block 5,0: Varga, Reyes, Cho, Mendes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-0` Block 6,0: Haddad, Fischer, Whitlock -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-0` Block 7,0: Andersen, Park, Nguyen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-1` Block 2,1: Marsh, Tanaka, Castillo, Volkov -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-0-1` Block 0,1: Osei, Juarez, Leong -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-2` Block 4,2: Kenyatta, Kowalski, Stavros, Usman -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-2` Block 6,2: Thorne, Moreau, Alvarez -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-2` Block 7,2: Oduya, Ndiaye, Albescu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-3` Block 4,3: Sullivan, Rahman, Amari -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-3` Block 5,3: Byrne, Weiss, Saito -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-3` Block 6,3: Schmidt, Rasmussen, Mahoney -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-3` Block 7,3: Calloway, Delgado, Dubois -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-4` Block 4,4: Brennan, Strand, Hashemi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-8-4` Block 8,4: Medina, Young, Hartley -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-5-7` Block 5,7: Abbott, Karimi, Agarwal -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-7` Block 6,7: Moreno, Molina, Blackwood -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-5` Block 2,5: Nielsen, Carvalho, Costa, Iwu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-6` Block 4,6: Larkin, Bondarenko, Santos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-2-7` Block 2,7: Esposito, Prakash, Ogawa, Bjornsen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-3-7` Block 3,7: Ostrowski, Tran, Bianchi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-4-8` Block 4,8: Soto, Papadakis, Yamada, Lopes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-6` Block 6,6: Novak, Abara, Ortega -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-8-7` Block 8,7: Garza, Marchetti, Hayashi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-6-8` Block 6,8: Lindqvist, Wainwright, Arslan -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-7-8` Block 7,8: Fonseca, Oliveira, Eklund, Ramos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+- [ ] `ha-sierra` Sierra Vista homes -- house apart, keeping S1-S10 (Bouchard House exemplar for Sierra) [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
+
+## Season 1: to build -- Walk-in interiors: Sierra Vista homes
+- [ ] `wih-sierra-2` Sierra Vista home walk-in, code slot wih-sierra-2: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-3` Sierra Vista home walk-in, code slot wih-sierra-3: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-4` Sierra Vista home walk-in, code slot wih-sierra-4: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-5` Sierra Vista home walk-in, code slot wih-sierra-5: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-6` Sierra Vista home walk-in, code slot wih-sierra-6: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-7` Sierra Vista home walk-in, code slot wih-sierra-7: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-8` Sierra Vista home walk-in, code slot wih-sierra-8: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-9` Sierra Vista home walk-in, code slot wih-sierra-9: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+- [ ] `wih-sierra-10` Sierra Vista home walk-in, code slot wih-sierra-10: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+
+## Season 1: to build -- Map to world (natural survey)
+- [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]
+- [ ] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
+
+## Season 1: to build -- Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
+- [ ] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]
+
+## Season 2 -- Unlock: Season 2
+- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
+- [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
+- [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; "it will be in season 2") [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
+
+## Season 2 -- Edge lands
+- [!] `edge-stables` Riding stables (north edge, Old Town, Season 2; plan block 228 + lawn x 54461-60400, y -3760--760): barn, paddocks and horses, a riding ring; rides onto the trail [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-vineyard` Vineyard and winery (north edge, Old Town, Season 2; plan block 232 + lawn x 60800-64100, y -4160--760): vine rows on the slope, a tasting room and crush shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts [docs/city-plan.md (The edge lands), docs/kits/library.md]
+
+## Season 2 -- City map: planned landmarks (by season)
+- [!] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Season 3 -- Unlock: Season 3
+- [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
+
+## Season 3 -- Lost to the plan
+- [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]
+
+## Season 3 -- City map: planned landmarks (by season)
+- [!] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Season 4 -- Unlock: Season 4
+- [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
+
+## Season 4 -- Edge lands
+- [!] `edge-golf-course` Golf course (north edge, Scooter Row, Season 4; plan blocks 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 + lawn x 68642-107000, y -4160--760): an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: "Lets merge all of these to make a golf course": the range, lookout, campground, storage and works yard lots; "Add these in too": the bike park, solar farm and gas station lots, out to x 107000 beside the homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-homes` Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-mirador-trailhead` Mirador Lake trailhead (east edge, Scooter Row, Season 4; on the street, lawn x 110260-111560, y 18800-20400): car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-petting-farm` Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-hang-gliding` Hang-glider launch (east edge, The Bluffs, Season 4; plan block 646 + lawn x 110260-112460, y 26053-29755): a launch ramp off the bluff and a windsock [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-water-works` Water treatment works (east edge, The Bluffs, Season 4; plan block 644 + lawn x 110260-113260, y 31192-35345): settling tanks and a pump house, fenced [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-wind-farm` Wind turbines (east edge, The Bluffs, Season 4; plan block 633 + lawn x 110260-113460, y 36843-41800): a row of turbines turning on the ridge [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-range-lakes-trailhead` Range Lakes trailhead (east edge, The Bluffs, Season 4; on the street, lawn x 110260-111560, y 43200-45400): car park and map board where the Range Lakes Trail leaves the edge street (y 44418) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-apiary` Wildflower meadow and apiary (east edge, The Bluffs, Season 4; plan blocks 109, 111 + lawn x 110260-112860, y 45800-53765): meadow paths and hive rows, a honey shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-solar-farm` Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: "Solar farm here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]
+
+## Season 4 -- City map: planned landmarks (by season)
+- [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Season 5 -- Unlock: Season 5
+- [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
+
+## Season 5 -- Edge lands
+- [!] `edge-sports-park` Sports park (east edge, Palm Gardens, Season 5; plan blocks 112, 705, 557 + lawn x 110260-113660, y 55669-64536): ball fields, tennis courts and a clubhouse [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-spa-hotel` Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-campground` Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-storage` Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+
+## Season 5 -- City map: planned landmarks (by season)
+- [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Waiting on your decision -- Specs (waiting on decisions)
+- [!] `s1` Onboarding level 'Learn the Ropes' (needs hazard choice, menu label) [docs/onboarding-spec.md]
+- [!] `s2` Skins redemption-code model (needs price, launch count, code format) [docs/skins-spec.md]
+- [!] `s3` Keepsakes data shape + story 'Fourth Place' (needs save-across-devices, mission data) [docs/keepsakes.md]
+- [!] `s4` Museum story 'The Last Bone' (needs story, pickup place, reward) [docs/museum-mission.md]
+
+## Waiting on your decision -- Needs Sir
+- [!] `x1` Fleet lock flip; garage shows big vehicle on pick; pier access for Flats players (decision) [docs/state/HANDOFF.md]
+- [!] `x2` Region index follows the lock; Mirador developer; pier lamp + palm sizes (decision) [docs/state/HANDOFF.md]
+
+## Waiting on your decision -- Flats dead space
+- [!] `da8` Flats dead-space area 8 (details only in the v3 report artifact; needs a look) (confirm what area 8 is) [docs/state/HANDOFF.md]
+- [!] `da9` Flats dead-space areas 9 + 12 (moved beyond the Flats) (waiting on region decision) [docs/state/HANDOFF.md]
+
+## Waiting on your decision -- Brew & Bolt: Minding the Shop
+- [!] `bb-m2` Second Gideon / Brew & Bolt mission (story, giver, place, reward and window still to decide with Sir; Gideon is playable now, the shop and roof are built) (needs the story) [docs/kits/missions.md]
+
+## Waiting on your decision -- Map to world (natural survey)
+- [!] `map-town-palette` Decide: the map's town in the survey's colours (lilac / cream lots) or the game's own -- asked 2026-11-29, no answer yet [docs/costa-palma-natural.html]
+
+## Waiting on your decision -- Parked (waiting on Sir)
+- [!] `dec-sleeves` Decide: people -- long sleeves for suits, and for which uniforms?
+- [!] `dec-hands-back` Decide: the hands-forward pose seen from behind shows the hands as stubs at the shoulders -- change it or leave it?
+- [!] `dec-drop-chapel-nursery` Decide: Driftwood Chapel and Palmline Nursery take no deliveries (no floor 140 across off the aisle for the mat + SHOP_DROP_CLEAR; the chapel's aisle is 96, the nursery 280 x 220 with its counter across) -- rearrange the rooms, or hand over in the aisle / at the door?
+- [!] `w37-open8` W37 everywhere: the 8 faults left in the gate baseline kept with Sir's OK (Surfside Fitness clerestory sills over its fire door, Marina Parking low wall over the booth desk 3 px, the Mall's rose-window panel over its sign, the Saltwater bench in its planter)
+
+## Waiting on your decision -- Later seasons
+- [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)
+
+## Waiting on your decision -- Edge lands
+- [!] `edge-works-yard` City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
+
+## Waiting on your decision -- Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
+- [!] `roadmap-challenge` Challenge route rotation model and leaderboard scope (roadmap Phase 1 open decision) [docs/roadmap.md]
+- [!] `ramp-open` Ramp jump open decisions: kicker as a placed prop (recommended), depth-sort workaround vs setDepth(), par-time formula (after the route-length regression) [docs/ramp-jump-spec.md, docs/roadmap.md]
+
+## Built, awaiting your test -- Palmline Tower interior
 - [?] `pt1` Palmline Tower lobby as a real walk-in room: reception, security desk, four lifts, bench, mail wall; receptionist and guard, tenants and couriers; sliding doors for the two door pairs; delivery hand-over at the desk (lobby room, lifts painted on the back wall (cars in pt3), reception + security desks, mail wall, bench; receptionist, guard (keys), two tenants, a courier; both pairs slide and take him in; shops ghost while inside. Desk hand-over split out to pt1b) [docs/palmline-tower-plan.md]
-- [-] `pt1b` Palmline Tower lobby: delivery hand-over at the reception desk (a drop for the tower goes in to the desk, the receptionist meets him face to face: meetWalk/meetTick) (Sir, 2026-11-17: "lets not do lobby drops" -- the tower drops go to the flats and penthouses (pt4c)) [docs/palmline-tower-plan.md]
 - [?] `pt2` Coral Cafe and Marina Deli as real rooms (the mall's coffee and deli fittings), barista and deli clerk, their doors become slideDoors (Coral Cafe (counter, espresso machine, back bar, roaster, tables, window bar, long table; barista, roaster, two customers) and Marina Deli (deli case, slicer, scale, shelves, drinks fridge, till, tables; clerk, cashier, two shoppers) as walk-ins; their pairs are slideDoors (him and the pickup worker); the building is shared out W/L/E/T so each room fades its own share and ghosts the rest) [docs/palmline-tower-plan.md]
 - [?] `pt3` Palmline Tower lifts, step 1: floors as a walk-in kit feature -- the hospital's floor system (solidAt's floor, owLiftZ, setFloor, a door's floor) made per pocket, the hospital unchanged (pocketFloorNow/pocketSetFloor, pk.z for his height, the rim cut at the floor, zDepth (an upper floor sorts 2z later), night boxes raised) [docs/palmline-tower-plan.md]
 - [?] `pt3b` Palmline Tower lifts, step 2: four working cars from the lobby to floors 1-12 (call, doors, ride, floor picker), on the hospital's car kit made per pocket (real lift bank (LIFT_BANK kit): cars on their own trips with live indicators, CALL LIFT, doors open when lined up, drive in, floor picker, ride, doors open on arrival; car 2 alone serves 11-12) [docs/palmline-tower-plan.md]
@@ -358,7 +557,7 @@ graph LR
 - [?] `pt5` Palmline Tower roof and crown: plant room, mast light at night [docs/palmline-tower-plan.md]
 - [?] `pt6` Palmline Tower night: walkinNightBoxes for each room, lobby and shops lit after dark [docs/palmline-tower-plan.md]
 
-## Walk-in interiors: Flats shops
+## Built, awaiting your test -- Walk-in interiors: Flats shops
 - [?] `wi-palmline-garage` Walk-in interior: Palmline Garage (block 2,0 edge 0) [docs/state/walkin_recipe.md]
 - [?] `wi-palmline-savings` Walk-in interior: Palmline Savings (block 2,0 edge 0) [docs/state/walkin_recipe.md]
 - [?] `wi-tidewater-tea-house` Walk-in interior: Tidewater Tea House (block 2,0 edge 1) [docs/state/walkin_recipe.md]
@@ -423,7 +622,6 @@ graph LR
 - [?] `wi-tidewater-co` Walk-in interior: Tidewater & Co. (block 4,7 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=14380,24300&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-rugs` Walk-in interior: Cove Rugs (block 0,7 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=967,22632&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-palmline-surf-co` Walk-in interior: Palmline Surf Co. (block 0,7 edge 1) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=1061,24288&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [-] `wi-marina-chandlery` Walk-in interior: Marina Chandlery (already a walk-in (CHAND_IN, Marina Chandlery Interior)) [docs/state/walkin_recipe.md]
 - [?] `wi-the-grand-pelican` Walk-in interior: The Grand Pelican (block 0,7 edge 2) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=1868,24288&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-driftwood-comics` Walk-in interior: Driftwood Comics (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7231,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-cove-pizza` Walk-in interior: Cove Pizza (block 2,8 edge 0) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=7563,25700&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
@@ -440,21 +638,14 @@ graph LR
 - [?] `wi-seabreeze-stationers` Walk-in interior: Seabreeze Stationers (block 2,8 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=6930,26985&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-lagoon-thrift` Walk-in interior: Lagoon Thrift (block 2,8 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=6930,26652&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-surfside-yoga` Walk-in interior: Surfside Yoga (block 2,8 edge 3) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=6930,26314&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [-] `wi-seabreeze-fuel` Walk-in interior: Seabreeze Fuel (not on the map: its site was given to Low Tide Juice Bar (HOOD_SHOP_SITES 2,0 edge 3, 2026-09-29); its entry is only in the shop catalogue) [docs/kits/walkin-shop-recipe.md]
-- [-] `wi-seabreeze-ballroom` Walk-in interior: Seabreeze Ballroom (already walked into: Seabreeze Ballroom Interior and Basement (POCKETS, the Cake Run)) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-brenta-palladian-estate` Walk-in interior: Brenta Palladian Estate (Vittoria Brenta's home at the top of Sierra Vista; by the house recipe -- its garage wings are already built either side of it) (Sierra Vista top shelf, x -1014..200, y -15519..-13738 (turned: front faces east onto the motor court); deliveries already come to its door (estateAddress)) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=60,-14628&view=2&hour=12) [docs/kits/walkin-house-recipe.md]
 
-## Fleet polish (in order)
+## Built, awaiting your test -- Fleet polish (in order)
 - [?] `fp-cargobot` Fleet polish: Cargo bot. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". (parcel hatches on both flanks, pushed to main 9122db1) [test](https://claude.ai/artifact/8vSYEJ9qmc2p4dhPpbWdKC) [docs/fleet-redesign.md]
 - [?] `fp-courierbot` Fleet polish: Courier bot. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 - [?] `fp-patrolbot` Fleet polish: Security patrol robot. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 - [?] `fp-amr` Fleet polish: Warehouse robot (AMR). Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 - [?] `fp-robotaxi` Fleet polish: Robotaxi. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
-- [x] `fp-avpod` Fleet polish: Delivery pod. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
-- [x] `fp-avshuttle` Fleet polish: Autonomous shuttle. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
-- [x] `fp-avsemi` Fleet polish: Autonomous semi. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
-- [x] `fp-avgarbage` Fleet polish: Robo garbage truck. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
-- [x] `fp-avdump` Fleet polish: Autonomous dump truck. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 - [?] `fp-avsweeper` Fleet polish: Robo street sweeper. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 - [?] `fp-avforklift` Fleet polish: Driverless forklift. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/FHpe69GyRvdJXt8RowGhoN) [docs/fleet-redesign.md]
 - [?] `fp-dronequad` Fleet polish: Delivery drone. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/FHpe69GyRvdJXt8RowGhoN) [docs/fleet-redesign.md]
@@ -465,7 +656,7 @@ graph LR
 - [?] `fp-boat-drone` Fleet polish: Survey boat. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/FHpe69GyRvdJXt8RowGhoN) [docs/fleet-redesign.md]
 - [?] `fp-boat-watertaxi` Fleet polish: Water taxi. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/FHpe69GyRvdJXt8RowGhoN) [docs/fleet-redesign.md]
 
-## People: seeded crowd
+## Built, awaiting your test -- People: seeded crowd
 - [?] `sc1` World clock + slot scheduler + seeded shoppers (pilot) [docs/seeded-crowd.md]
 - [?] `sc2` Seeded residents: houses, scooter trips, dog walkers [docs/seeded-crowd.md]
 - [?] `sc3` Seeded seekers, errand drivers, food-truck customers [docs/seeded-crowd.md]
@@ -474,59 +665,50 @@ graph LR
 - [?] `sc6` Seeded traffic: loop clocks on the world clock, hold only near him and decayed to zero out of sight, errand cars and food-truck sessions scheduled; loop offsets staggered so shared streets don't overlap [docs/seeded-crowd.md]
 - [?] `sc7` Census leftovers onto the seed: the groups in tools/crowd_census_known.json stay on the known list (decided: left) [docs/seeded-crowd.md]
 
-## People unification
+## Built, awaiting your test -- People unification
 - [?] `p1.1` Fold mall offset into mallWalkerAt return; drop m.oa/m.ob at 3 call sites [docs/people-unification.md#plan-by-risk]
 - [?] `p1.2` One loopWalkStep for ballroom + derby walkers (identical positions) [docs/people-unification.md]
-- [x] `p1.3` One pathAt replacing mallStaffAt + hospWalkerAt (skipped: the hospital walk is a racetrack loop, not a two-point ping-pong) [docs/people-unification.md]
 - [?] `p1.4` One talkRun for ballroom/derby chatter (visible change) [docs/people-unification.md]
 - [?] `p1.5` EXCUSE table + excuseSay (hospital visible change) [docs/people-unification.md]
-- [x] `p1.6` Looks through partyLook, old generators as aliases (already done in the code: staffLook and mallJailLook are rosterBody aliases, storeRepLook and tixLooks build on it, the inline lookOf is mallJailLook) [docs/people-unification.md]
 - [?] `p1.7` Derby onto scene.time.now [docs/people-unification.md]
 - [?] `p2.8` PEOPLE registry (updateKnocks, blockAt, hospital walkers solid) [docs/people-unification.md]
 
-## Roadmap: routes, ramps, editor
+## Built, awaiting your test -- Roadmap: routes, ramps, editor
 - [?] `r1` Dev challenge routes data plumbing [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?route=tight-1) [docs/roadmap.md#phase-1]
 - [?] `r2a` Ramp/kicker lab bench, all 4 headings [test](https://cal-starfur.github.io/Tipsy/consistency-pass/labs/ramp-jump.html) [docs/ramp-jump-spec.md]
 - [?] `r2b` Port ramp/kicker + ring of fire into game/index.html, debut in a challenge route [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?route=tight-1&go=10440,5720,0&view=2) [docs/ramp-jump-spec.md]
-- [-] `r3` Community route editor [docs/roadmap.md#phase-3]
 
-## Specs (waiting on decisions)
-- [!] `s1` Onboarding level 'Learn the Ropes' (needs hazard choice, menu label) [docs/onboarding-spec.md]
-- [!] `s2` Skins redemption-code model (needs price, launch count, code format) [docs/skins-spec.md]
-- [!] `s3` Keepsakes data shape + story 'Fourth Place' (needs save-across-devices, mission data) [docs/keepsakes.md]
-- [!] `s4` Museum story 'The Last Bone' (needs story, pickup place, reward) [docs/museum-mission.md]
-
-## Consistency pass: doors
+## Built, awaiting your test -- Consistency pass: doors
 - [?] `d1` Working door: Seabreeze Ballroom (doorF records itself) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26588,2812&view=3) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `d2` Working door: Animal Shelter (painted door today) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=7860,8684&view=3) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `d3` Working door: harbour boat cabin [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `d4` Working doors: Surfside Diner + Sandpiper Shoes [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `d5` Kai + surf stand door; Low Tide Music door faces away [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-4900,11450&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 
-## Consistency pass: buildings
+## Built, awaiting your test -- Consistency pass: buildings
 - [?] `b1` Tide Pool Elementary in pieces (U1k/U1c) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=22900,-700&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `b2` Palmline Tower key + vol, forecourt out of its one image [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=5064,-560&view=3) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 
-## Consistency pass: vehicles
+## Built, awaiting your test -- Consistency pass: vehicles
 - [?] `v1` One vehicleSolid(kind) for the ten parked-car boxes [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=20140,14260&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `v2` Riders obstacle list + clearance [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4244,15060&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `v3` Parking rows cached, one bay size [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=29038,1564&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `v4` Showroom cars on gameCar [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=23764,18102&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `v5` Route car out of the far lane [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 
-## Consistency pass: people
+## Built, awaiting your test -- Consistency pass: people
 - [?] `pe1` Legs driven by distance walked (47 walkSin calls) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=14076,-746&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pe2` Unlisted populations into CITY_PEOPLE (knockable batch: Sierra guard made knockable; duplicate food-truck entry removed; the rest were already listed (docs stale). Marisol/cook, hospital errand/jail/rescue: mission timelines, left) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17640,2392&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pe3` Merge the two meet-spot pickers; meetCoverAt beyond street + mall (meetSide: one side chooser (lhSide/ohSide/kwSide/rlSide, tix, lost item); meetSpot was already the one picker; meetCoverAt in other interiors left) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pe4` Forno cook counter post; R6 on Tipsey himself (cook post and R6 on Tipsey (carried item on his lid) built) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 
-## Consistency pass: props
+## Built, awaiting your test -- Consistency pass: props
 - [?] `pr1` Prop collision taken from the art (lamp, hydrant, palm, bin, bench) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=11426,2640&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pr2` Keep-clear of doors and mats [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=8648,1597&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pr3` Static prop shadows [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=8372,2714&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 - [?] `pr4` Pier + harbour still props cached [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-3500,-13800&view=2) [docs/state/CONSISTENCY_PASS.md#still-to-do]
 
-## Walk-in landmarks
+## Built, awaiting your test -- Walk-in landmarks
 - [?] `wk1` Dune Home & Garden [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1475,17216&view=2) [docs/state/walkin_recipe.md]
 - [?] `wk2` Saltwater Brewing [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17101,8700&view=2) [docs/state/walkin_recipe.md]
 - [?] `wk3` Lagoon Baths [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1564,8577&view=2) [docs/state/walkin_recipe.md]
@@ -538,26 +720,14 @@ graph LR
 - [?] `wk9` Cove Grove [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1259,27300&view=2) [docs/state/walkin_recipe.md]
 - [?] `wk10` Airfield terminal [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26520,21330&view=2) [docs/state/walkin_recipe.md]
 
-## Fleet and missions
+## Built, awaiting your test -- Fleet and missions
 - [?] `f2` Fleet P2: rotor flight + The Lighthouse Run [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-4064,-12290&view=2) [docs/state/HANDOFF.md]
 - [?] `m1` Trophies alley fence to 0.3 over the room [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=410000,400000&view=2) [docs/state/HANDOFF.md]
 - [?] `m2` Open House: crosswalk for the captain, live fire on the burn prop [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=6260,20300&view=2) [docs/state/HANDOFF.md]
 - [?] `m3` KTDE: DJ side missions over the air; station van drives off [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17776,27858&view=2) [docs/state/HANDOFF.md]
 - [?] `m4` Letters on the Hill: face wash under roof edges; ranger inside her kiosk [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=29330,-800&view=2) [docs/state/HANDOFF.md]
-- [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
-- [ ] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
 
-## Needs Sir
-- [!] `x1` Fleet lock flip; garage shows big vehicle on pick; pier access for Flats players (decision) [docs/state/HANDOFF.md]
-- [!] `x2` Region index follows the lock; Mirador developer; pier lamp + palm sizes (decision) [docs/state/HANDOFF.md]
-
-## Flats dead space
-- [!] `da8` Flats dead-space area 8 (details only in the v3 report artifact; needs a look) (confirm what area 8 is) [docs/state/HANDOFF.md]
-- [!] `da9` Flats dead-space areas 9 + 12 (moved beyond the Flats) (waiting on region decision) [docs/state/HANDOFF.md]
-- [!] `da13` Sunset Pier, area 13 (an edge of University) (waits on University hood lock) [docs/state/HANDOFF.md]
-- [?] `cove-flush-s` Cove Grove West Tower's south shops (Seaglass Coffee, Sandbar Gelato) flush to the pavement like the north tower's east shops (coveFlushE): a plinth out from the face, doors and awnings on it. Seaglass is a walk-in (CVC_IN: its room, door holes and slideDoors stand on the tower's face), so its room and door move out with the plinth; the north and west faces are unseen and can follow [found by test run]
-
-## Built, awaiting your test
+## Built, awaiting your test -- Built, awaiting your test
 - [?] `t-motel` Sun Deck Motor Lodge + The Getaway [docs/state/CONSISTENCY_PASS.md]
 - [?] `t-kart` Tidewater Kart Works + Number 4 Builds a Winner [docs/state/CONSISTENCY_PASS.md]
 - [?] `t-fish` Pelican Fish Market + Catch of the Day [docs/state/CONSISTENCY_PASS.md]
@@ -573,22 +743,20 @@ graph LR
 - [?] `t-trophies` Seabreeze Trophies + Pelican Drug walk-ins [docs/state/CONSISTENCY_PASS.md]
 - [?] `t-rules` Shared rules: one door rule, meet walk, crew pace, no fades, order/solids/cache [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=shops&view=2) [docs/state/CONSISTENCY_PASS.md]
 
-## Fixes from testing
-- [x] `museum-footprint` Maritime Museum: red footprint (LAB 1460x856) covers only the front ~55% of the shell's depth; inside photo shows the whole building. Red also sits ~25px (~35 units) out in front of the long face wall base. Needs a decision: make LAB the full shell or confirm the rear is not a room [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=10948,1688&view=3) [found by test run]
+## Built, awaiting your test -- Fixes from testing
 - [?] `vista-footprint` Vista Ridge Security Post: red footprint ends ~45px (~55 units) short of the shell's east wall; rest matches [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=9090,-6090&view=2) [found by test run]
 - [?] `trophies-footprint` Seabreeze Trophies: red footprint sits ~25-30px (~35 units) forward of the shell wall base on the west end; size matches (760x600). Right/gate side hidden, not judged [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4274,14974&view=2) [found by test run]
 - [?] `pelican-walltop` Pelican room walls H 232 vs shell cornice 348 world (232 kit x ZSCALE 1.5): set PELICAN_IN H 348 [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=20141,14064&view=2) [found by test run]
 - [?] `kart-yard` Kart Works yard: the block's bare brown-checker centre becomes the club's practice loop with cones, tyre barriers, start gantry, pit canopy and benches [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4204,13628&view=2) [found by test run]
 - [?] `kart-yard-fence` Kart Works block: the open frontages fenced in the alley gate's iron (north, west, east between barn and depot) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4692,14076&view=3) [found by test run]
 - [?] `kart-works-shell` Tidewater Kart Works: shell was smaller than its room's outer walls; widened to 820 x 680, east frontage becomes an alley gate [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=5630,13658&view=3) [found by test run]
-- [x] `fleet-apron` Marina Parking: pale flat paving rectangle left of the garage entry reads lighter than neighbouring slabs, and the asphalt apron ends in a diagonal flat cut against the paving (wide photo, left of ENTER sign). May be intentional; needs Sir's eye. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=3) [found by test run]
 - [?] `skate-sign` Driftwood Skate Park street sign: board keyed at its middle, so fence pieces to its right painted over the text ('DRIFTWOO' cut off); keyed at its right end now [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17510,21142&view=2) [found by test run]
 - [?] `skate-lamps` Flood pole lamp heads read as tan cardboard boxes at night (shared queueLandmarkLamps glow, also on other landmarks); needs a decision/art from Sir [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=17204,21060&view=3) [found by test run]
 - [?] `port-fanlight` Port Office fanlight/window arch drawn as full ellipse: lower half painted over door glass and upper half over the PORT OFFICE sign [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=-3500,-13800&view=2) [found by test run]
 - [?] `harbor-boats` Pelican Harbor trailer boats and trailers still not up to par: boat floats above the trailer and the hull reads see-through (the fill check found neither; the mid-air water shadow is fixed, red bottom paint and ground shadow added, but the hull is still pale and the flank hard to read, winch/bow end cluttered, near wheel heavy, motorboat trailer not re-checked). Needs a proper pass on drawHarborTrailer and the Harbor Boat when trailered. [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=-1750,-4150,3.14&view=2) [found by test run]
 - [?] `shelf-heights` Shelves: check that none taller than its room's walls pokes past them [tools/review/w37.js]
 
-## Brew & Bolt: Minding the Shop
+## Built, awaiting your test -- Brew & Bolt: Minding the Shop
 - [?] `bb-ext` Exterior character: copper-and-cream brick plinth, frieze, goosenecks, corner blade, rooftop cups; the east flank matches the front (shopfront band, awnings, glass, cornice) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4700,15500&view=3) [docs/kits/missions.md]
 - [?] `bb-int` Interior: service counter (espresso machine, pastry case, till, stools), back bar, brick dado, neon bolt and Gideon mural, rugs, robot charging nook; Gideon is the game's own humanoid; planters kept off the footprint [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=460418,430450&view=2) [docs/kits/missions.md]
 - [?] `bb-ms1` Mission opens: Brew & Bolt's mat is the mission's (robot-head icon, no ordinary orders); Gideon comes out and asks; Not now works; the player becomes Gideon (humanoid loan); Tipsey rolls in and works the counter (NIGHT_CLOCK.time = 11) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=5102,15097&view=2) [docs/kits/missions.md]
@@ -601,9 +769,8 @@ graph LR
 - [?] `bb-climb` Climb polish: the ladder art stretched to the real 343 climb, the hatch opens visibly from inside, a walked climb instead of the dissolve, roof collisions (parapet, mast, vent, hatch curb) checked by walking [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=470300,430250&view=2) [docs/kits/missions.md]
 - [?] `bb-scoot2` Scooter polish: tune top speed and turning, gate pedestrian knocks and police while riding, dismount rules (doors, loans ending), scooters set down stay put on reload [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=9000,9000&view=2) [docs/kits/missions.md]
 - [?] `bb-night` Night pass: the interior's neon bolt and counter, the exterior lamps, the roof, the robot-head beacon after dark (NIGHT_CLOCK.time = 22) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=5102,15097&view=2&night=1) [docs/kits/missions.md]
-- [!] `bb-m2` Second Gideon / Brew & Bolt mission (story, giver, place, reward and window still to decide with Sir; Gideon is playable now, the shop and roof are built) (needs the story) [docs/kits/missions.md]
 
-## Gideon's pad
+## Built, awaiting your test -- Gideon's pad
 - [?] `gd1` Gideon's charging pad in the back room (the same round pad as Tipsey's; the roaster stays) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=460124,430266&view=2) [docs/gideon-dock.md]
 - [?] `gd2` Choosing the humanoid in the fleet starts you as Gideon on his pad in the back room (not Tipsey's station) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?view=2) [docs/gideon-dock.md]
 - [?] `gd3` The pad charges him: its glow breathes, battery fills on it (and, as ever, at any of Tipsey's charging stations) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?view=2) [docs/gideon-dock.md]
@@ -613,7 +780,7 @@ graph LR
 - [?] `gd4d` Gideon's Finish and Decals tabs: satin, matte, gloss, chrome, two-tone (second colour on the legs); racing stripes, chevron, star, bolt, heart, race numbers 1/4/7/9 in any colour [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?view=2) [docs/gideon-dock.md]
 - [?] `gd4e` Gideon's Looks tab: 10 ready-made looks (Stock, Barista, Night Shift, Chrome, Workshop, Sunset, Racer, Chef, Royal, Party), tried on whole and added to the cart together at the parts' prices [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?view=2) [docs/gideon-dock.md]
 
-## Walk-in kit fit
+## Built, awaiting your test -- Walk-in kit fit
 - [?] `kf-dune` Dune Home & Garden: shell +30 west and north (check east and south by eye), then the door and fixtures (W22-W24) [docs/state/walkin_kit_fit.md]
 - [?] `kf-tpe` Tide Pool Elementary: shell +30 on all four sides, then the door and fixtures (W22-W24) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=23468,-1006&view=2) [docs/state/walkin_kit_fit.md]
 - [?] `kf-museum` Tidewater Museum: shell +30 on all four sides, then the door and fixtures (W22-W24) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=10948,1688&view=2) [docs/state/walkin_kit_fit.md]
@@ -629,42 +796,22 @@ graph LR
 - [?] `kf-new` The rooms built since the audit (Saltwater Brewing, Lagoon Baths, Driftwood Chapel, Palmline Nursery, Lagoon Market Hall, Ferris Taylor Cottage, Seaglass Coffee; Cove Grove and the Airfield terminal once they are in the sheet): look inside at the door and the near walls for W23 and W24, and confirm W22 by eye where it reads 'not declared' [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=20140,14260&view=2) [docs/state/walkin_kit_fit.md]
 - [?] `kf-big` Shell coverage and W23/W24 for the three rooms the walk-in sheet leaves out: the Seabreeze Ballroom, Marina General Hospital and the Maritime Mall (their exteriors are drawn in pieces on their own frames, so measure each against its walls' outer face by eye, then fix what is short) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26588,2462&view=2) [docs/state/walkin_kit_fit.md]
 
-## Parked (waiting on Sir)
-- [-] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
-- [-] `fleet-spots` Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2) [found by test run]
-- [!] `dec-sleeves` Decide: people -- long sleeves for suits, and for which uniforms?
-- [!] `dec-hands-back` Decide: the hands-forward pose seen from behind shows the hands as stubs at the shoulders -- change it or leave it?
-- [!] `dec-drop-chapel-nursery` Decide: Driftwood Chapel and Palmline Nursery take no deliveries (no floor 140 across off the aisle for the mat + SHOP_DROP_CLEAR; the chapel's aisle is 96, the nursery 280 x 220 with its counter across) -- rearrange the rooms, or hand over in the aisle / at the door?
-- [!] `w37-open8` W37 everywhere: the 8 faults left in the gate baseline kept with Sir's OK (Surfside Fitness clerestory sills over its fire door, Marina Parking low wall over the booth desk 3 px, the Mall's rose-window panel over its sign, the Saltwater bench in its planter)
+## Built, awaiting your test -- Flats dead space
+- [?] `cove-flush-s` Cove Grove West Tower's south shops (Seaglass Coffee, Sandbar Gelato) flush to the pavement like the north tower's east shops (coveFlushE): a plinth out from the face, doors and awnings on it. Seaglass is a walk-in (CVC_IN: its room, door holes and slideDoors stand on the tower's face), so its room and door move out with the plinth; the north and west faces are unseen and can follow [found by test run]
 
-## Map to world (natural survey)
+## Built, awaiting your test -- Map to world (natural survey)
 - [?] `map-mirador-creek` Mirador Creek: the stream off the east range (survey's CREEK: from past the east edge down past Mirador to join the Palma River above town), in the world and on the map; the survey has it, the game does not [docs/costa-palma-natural.html]
 - [?] `map-high-tarns` The two high tarns in the north hills (survey LAKES at about (14,-5.6) and (31,-6.0) blocks), west and east of Lake Palma, in the world and on the map (on the map and minimap; in the world they lie past where he or the drone can reach) [docs/costa-palma-natural.html]
 - [?] `map-river-marsh` The estuary marsh where the Palma River meets Driftwood Beach (the survey's marsh round the mouth, wet patches among reeds), in place of the plain foam [docs/costa-palma-natural.html]
 - [?] `map-east-foothills-world` The east side's rolling foothills down to the sea and its ragged cliff coast built in the world, as the map already draws them (mapTerrain's east raster); the game's east edge is still flat bands [docs/costa-palma-natural.html]
-- [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]
 - [?] `map-isle-docks` The keys' docks and rock walls (isleDocks) drawn on the map and minimap; the map shows the islands but none of their docks [docs/costa-palma-natural.html]
-- [ ] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
-- [!] `map-town-palette` Decide: the map's town in the survey's colours (lilac / cream lots) or the game's own -- asked 2026-11-29, no answer yet [docs/costa-palma-natural.html]
 
-## Custom builds
+## Built, awaiting your test -- Custom builds
 - [?] `cb-playhouse-stage` Custom build: Seabreeze Playhouse auditorium and stage (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer through its stalls doors -- rows of seats, the stage with its curtain and a lit set, a rehearsal on; not by the shop recipe]
 - [?] `cb-picture-house-screen` Custom build: Seabreeze Picture House auditorium and screen (after the walk-in queue) [custom (Sir, 2026-12-01): a second room behind the foyer -- raked seating, the screen with a film running, the projection beam from the booth; not by the shop recipe]
 - [?] `cb-grand-pelican` Custom build: The Grand Pelican beyond the lobby (after the walk-in queue) [custom (Sir, 2026-12-02): the hotel is a big building (about 1050 x 620, tall) and its walk-in is only the lobby; build more of it off the lobby -- Sir chose a restaurant / bar (the Pelican Room, through the dining doors in the lobby's north wall); not by the shop recipe]
 
-## Robot races
-- [ ] `rr-kit` Race kit + upgrades: lift the Cone Slalom into one reusable kit (meet and talk, drive to the line, countdown, rival driver, race handling, drift and tyre marks, race kerbs, knockable hay, finish, tips, map course). Every rival is a Tipsey-model delivery robot drawn by Tipsey's own drawer in its own loadout (build, rig, tyres, paint, spoiler, decals). Each race lends Tipsey that race's mod for the run; a win installs it for good as an UPGRADE in the garage -- a real stat change from a parts table (on top of OW_D), shown on him -- plus the rival's tips and skin. Retrofit the Cone Slalom: a win also gives RACE SLICKS, which unlock drifting everywhere -- hard turns at speed slide, with the tyre marks and smoke, on any street in free roam and on deliveries, not only in races (Sir, 2026-12-02: "update it so slicks unlock drifting everywhere"). Check each venue is inside the Flats geofence [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-boardwalk` Boardwalk Dash vs Dash (racer build, stripped-down shell): along the Boardwalk's planks and out Sunset Pier and back, weaving round the people walking there. Mod: LIGHTWEIGHT CHASSIS -- quicker off the line and out of every turn [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-mall` Mall Rooftop Spiral vs Officer Bolt (patrol build, light bar): up Maritime Mall Parking's ramps deck to deck to the roof and back down, round the pillars and parked cars. Mod: POWER STEERING -- a tighter turn at low and mid speed for hairpins and tight spaces [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-harbor` Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-airfield` Runway Drag vs Torque (hotrod build, exhaust stacks): best of three straight down Sun Deck Airfield's runway, a launch on the light. Mod: NITRO -- a boost button with a charge that refills (on deliveries too, once won) [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-mirador` Foothill Scramble vs Atlas (tank-tread rig): off road UP the terraced foothills behind the Flats (the Flats' own stretch, north of the Mall and Tide Pool Elementary; the shelves the Letters on the Hill drone flies over) -- a dirt trail cut up the risers shelf by shelf, jumps off the shelf lips, heights from the terraces' own (flyHillsZ). Today the north edge stops anything with wheels there (owNorthEdgeBlocks): the race opens its trail to him. Mod: HILL MOTOR -- keeps his top speed up a grade and holds him on a slope when stopped [Sir, 2026-12-02 (on the map, circling the foothills behind the Mall): "What about off road in these hills?" -- Mirador Heights is not in the Flats]
-- [ ] `rr-dunes` Dune Scramble vs Sandy (buggy build, knobby tyres, roll cage): across Driftwood Beach's sand and over the dunes, kickers on the crests. Mod: ALL-TERRAIN KIT -- sand and grass no longer slow him, soft suspension lands every jump clean and mounts any kerb [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-streets` Flats Street Circuit vs Neon (racer build, underglow): laps round a few Flats blocks at night with the town's traffic running, checkpoints at the corners. Mod: DRIFT TUNE + UNDERGLOW -- longer controlled drifts with a mini-boost out of each, and his own underglow lighting the road at night [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-duel` Delivery Duel, Sprocket rematch: no course -- the same order to both, first to the customer's door wins, any route. Mod: SMART GPS -- the route line finds the quickest way (shortcuts, alleys, ramps) and shows the next turn early [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-- [ ] `rr-league` Flats Racing League: the races as a season -- standings board in the Trophy Case, each rival met in turn, Sprocket as champion in his upgraded Champion build; the final once every race is won. Prize: CHAMPION TUNE -- a small bump to every stat, a garage slot to mix the upgrades won, and the champion's skin [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
-
-## House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)
+## Built, awaiting your test -- House walk-ins (one agent each, docs/kits/walkin-house-agent-brief.md)
 - [?] `wih-maritime-4-0-2-0` Point Loma Keeper's Cottage (Maritime, site 4,0/2, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2460000, y0 400000 [Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them"]
 - [?] `wih-maritime-4-0-0-0` Nantucket Cape (Maritime, site 4,0/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 2480000, y0 400000 [Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them"]
 - [?] `wih-maritime-4-0-0-1` Cranberry Saltbox (Maritime, site 4,0/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 2500000, y0 400000 [Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them"]
@@ -757,37 +904,27 @@ graph LR
 - [?] `wih-sunset-terrace-7-8-0-0` Dockside Container House (Sunset Terrace, site 7,8/0, house #0 in its row): a walk-in by the house recipe, its room on the square x0 4240000, y0 400000 [Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them"]
 - [?] `wih-sunset-terrace-7-8-0-1` Streamline Moderne (Sunset Terrace, site 7,8/0, house #1 in its row): a walk-in by the house recipe, its room on the square x0 4260000, y0 400000 [Sir, 2026-12-05: "take the tweaker house as an example of a house with a garage and work off of how it was built but use the same process to build them all then ill review them"]
 
-## Walk-in interiors: new dives
+## Built, awaiting your test -- Walk-in interiors: new dives
 - [?] `wi-the-hanger` Walk-in interior: The Hanger (block 8,7 edge 2, the Quonset dive beside Sunset Ranch): a hangar room under the half-round roof, the sign's bar, stools and tables, a hangar door opening onto the room (exterior built 2026-12-05 (pass door centred, no street garage); walk-in not decided yet) [test](https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk) [docs/kits/walkin-shop-recipe.md]
 - [?] `wi-bar-nikles` Walk-in interior: Bar Nikles (block 5,7 edge 2, the sea-shanty dive beside Maple Split-Level): a clapboard bar room with a ship's wheel, a bar, booths, casks, life rings on the walls (exterior built 2026-12-05 (ship's wheel, life rings, no street garage); walk-in not decided yet) [test](https://claude.ai/artifact/5PPpVL8QxKkiuGbVPLXaZk) [docs/kits/walkin-shop-recipe.md]
 
-## Older rooms to the walk-in standard
+## Built, awaiting your test -- Older rooms to the walk-in standard
 - [?] `or-heights` Older rooms (Ballroom, Basement, Mall, Marina General, Palmline Tower Floors, Brew & Bolt Roof) brought to W37 and the library heights (Sir, 2026-11-20). Full-block rooms keep their size, upgraded in place (Sir, 2026-11-21) (done 2026-11-20..23; W37 clean on all) [docs/kits/walkin-shop-recipe.md]
 - [?] `or-people` The recipe's people checks left in the older rooms (`node tools/review/room_people.js "<room>"`): the Marina General gurney and reception desk's west end at a passer-by's edge; Palmline Tower Floors draws no one (its people not reached) (Ballroom, Basement, Brew & Bolt Roof clean) [tools/review/room_people.js]
 - [?] `or-seated` Older rooms: seated people checked against the new seat heights (chairs 38, stools 48, benches 40, a child's 28) [docs/kits/library.md]
 
-## Walk-in interiors: Flats landmarks
+## Built, awaiting your test -- Walk-in interiors: Flats landmarks
 - [?] `wk-marina-parking` Walk-in interior: Marina Parking (block 0,6): the booth's attendant and the deck's lift lobby. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=930,21000&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wk-cove-north` Walk-in interior: Cove Grove North Tower (block 1,7): the lobby and its lifts, as Cove Grove West Tower's. Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=door:Cove%20Grove%20North%20Tower&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
 - [?] `wk-cove-plaza` Walk-in interior: Cove Grove Plaza (block 1,8). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (Sir, 2026-12-11: every building in play) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=door:Grove%20Wine%20Bar%20Interior&view=2&hour=12) [docs/kits/walkin-shop-recipe.md]
-- [-] `wk-fuel-farm` Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (2026-12-21: no building with a door on the block -- the office was the F4 heavy hall, moved by Sir to the Warehouse District as Tipsey Fleet Heavy Yard) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
 
-## Walk-in interiors: Sierra Vista homes
-- [ ] `wih-sierra-2` Sierra Vista home walk-in, code slot wih-sierra-2: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-3` Sierra Vista home walk-in, code slot wih-sierra-3: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-4` Sierra Vista home walk-in, code slot wih-sierra-4: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-5` Sierra Vista home walk-in, code slot wih-sierra-5: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-6` Sierra Vista home walk-in, code slot wih-sierra-6: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-7` Sierra Vista home walk-in, code slot wih-sierra-7: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-8` Sierra Vista home walk-in, code slot wih-sierra-8: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-9` Sierra Vista home walk-in, code slot wih-sierra-9: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
-- [ ] `wih-sierra-10` Sierra Vista home walk-in, code slot wih-sierra-10: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
+## Built, awaiting your test -- Walk-in interiors: Sierra Vista homes
 - [?] `wih-sierra-11` Sierra Vista home walk-in, code slot wih-sierra-11: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
 - [?] `wih-sierra-12` Sierra Vista home walk-in, code slot wih-sierra-12: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
 - [?] `wih-sierra-13` Sierra Vista home walk-in, code slot wih-sierra-13: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
 - [?] `wih-sierra-14` Sierra Vista home walk-in, code slot wih-sierra-14: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
 
-## Season One: The Flats (build in order)
+## Built, awaiting your test -- Season One: The Flats (build in order)
 - [?] `so-hoodlock` Letters on the Hill, the Foothill Scramble and the Boardwalk Dash hidden behind the hood lock; vehicle unlocks cut to Season One's four (SEASON_HOOD_OF / seasonHeld, SEASON_ONE_FLEET / F.later) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-story-order` One fixed order of 21 stories in 5 chapters; only the next shows, violet #8a4fe0 (STORY_ORDER / storyOrderHeld; board in order, next edged violet). Open House points at a Hydrant Jump run first, Adoption Day at the lost dogs [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-kerb-climb` Kerb Climb (Sir, 2026-12-26): a Season One side mission, open from the start -- Dario at Palmline Bikes sends Tipsey with a wheel to Jules at Driftwood Skate Park, who teaches him to climb a step (keepsake: Jules's old wheel). Until he has it the front steps of 11 Flats shops are solid (fsteps; the kit lays a stone tread across the doorway: shopDoorStep): Sandpiper Bakery, Brew & Bolt, Cove Pottery, Veterans Hall, Sea Glass Exchange, Driftwood Antiques, Marina Tailors, Seabreeze Hats, Cove Locksmith, Seawall Chambers, Seabreeze Library. Drops there are handed over outside the door, and the stories that start inside wait (Cake Run, Gus's Anniversary, First Bump, The Fence, Minding the Shop); the story points at Kerb Climb when Cake Run is next
@@ -801,10 +938,9 @@ graph LR
 - [?] `so-boat-stories` Both boat stories: Harbour Survey (Pelican Harbor) and Feeding Time (Sunset Pier), chapter 4, after fleet phase P5 (sailing) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-boat-race` A boat race against a rival boat in The Flats (the harbour basin and the coast off the pier), by the races kit (RK0 course found on the map first); after P5 (round Lighthouse Key by nine buoys; beating Riptide opens harbour towing (TOW, api/tipsy/tow)) [docs/kits/races.md]
 - [?] `so-finale` Special Delivery, the finale vs Silverline Couriers (SK_SILVERLINE, the Caldwells' front), opened by the share meter; the owed Tweaker skins designed separately (The Flats' Own trophy; its lock asks crewShareOk() once so-crew3 adds it (till then the story order alone opens it)) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
-- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) (the story clock is in (storyTimes()); the timed run itself still to do) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 - [?] `so-all-open` All stories open at once but the finale (Special Delivery waits for every other); a violet map pin and board row for each (STORY_FINALE, storyOpenIds, storyPoint) (Sir, 2026-12-15: "none of the story missions seem like they need to be in a specific order other then the last one") [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 
-## Season One: Silverline runs (build in order)
+## Built, awaiting your test -- Season One: Silverline runs (build in order)
 - [?] `svl-hostile` Silverline's robots hostile to Tipsey and his fleet, as William is to Tipsey: in the open world (SVL_BOTS) one locks on when he is near (WILLIAM_HUNT's see/lose/leash), chases at its pace, closes in and rams to tip him; a miss and it is straight back, a hit and it gloats and rolls off on a cool-down; digs beeped at him (never answered, he never turns to it); the running-for-it boost while one is after him; his defences (DEF: smoke, marbles, taser) stop them as they stop William and the Tweakers. They bump his crew's robots over too (the crew robot rights itself and carries on, its order kept). Off in a story's or run's own play and once Special Delivery is done (Silverline gone) (Sir, 2026-12-13: 'have the silverline bots be hostile to tipsy and his fleet in general, like how william is to tipsey'. The runs build on this) [WILLIAM_HUNT / williamHunt in game/index.html; SVL (Street Crew step 3); DEF]
 - [?] `svl-depot` Silverline charging depot: the Charge depot in their livery (silver cladding, black sign, chrome SILVERLINE lettering, their black pennant) (Sir, 2026-12-13: 'we will need a silver line charging depot design') [Charge depot's state.svl, SVL_FACE, chargeStationSvl / SVL_TERR in game/index.html]
 - [?] `svl-territory` The Flats' charging stations contested: whoever leads on deliveries and approval round a station holds it (Tipsey's flag or Silverline's livery) (Sir, 2026-12-13: 'they should be competing for the same space that tipsy charging stations go. and if they are doing better for deliveries and approval then they get the territory.' Plan: each Flats station's patch (the blocks nearest it); its score over the share window = deliveries there (Tipsey + crew vs Silverline) plus approval (the shops' goodwill there for him; Silverline's falls when its robots knock people over or get kicked); the leader holds the station -- livery, flag, who charges there (his crew on the pad, theirs by the door), where each tow lands; a flip announced with a toast; held in the profile. OPEN: does this replace buying stations (so-charging) or sit beside it? Built 2026-12-15: the turf showdown (TURFS) on any buy once Silverline are in; the story gives them Charging 6 on arrival and 7 at five robots (SVL_STORY_LOTS), won back by showdown.)
@@ -816,16 +952,7 @@ graph LR
 - [?] `svl-run5` Silverline run 5 (chapter 5), The Gauntlet: one long night run across the Flats, everything at once, their boss robot leading; a win opens Special Delivery (Sir, 2026-12-13: Silverline's robots try to bump Tipsey over on a delivery and he fends them off with his defences (DEF: smoke, marbles, taser); cartoon, no stealing, no contracts; a tip-over fails it (Try again); defences laid on the way; pays tips; NO trophy; talk short TRIGGER (Sir, 2026-12-13): its own kind of mission, not a side mission -- its own colour, Silverline silver (#b8c2cc, a chrome badge icon on the shop's pickup mat and a silver map pin; never the side missions' gold #f5b400 or the story violet); shows once its chapter opens; Tipsey rolls onto the mat, the shopkeeper hands over the parcel with a line, their robots roll out; won, the mat goes back to normal. Shop: the Seabreeze Ballroom, at night. PLAN (Sir, 2026-12-15): Sterling (Silverline's silkline robot, SVL_CREW_BUILD) is the boss leading the pack. Special Delivery's lock: svl-run5 won AND crewShareOk().) [DEF (TIPSEY'S DEFENCES) in game/index.html]
 - [?] `svl-sterling` Sterling joins the Street Crew: after Special Delivery he quits Silverline; a Sterling crew robot (his build, Tipsey's red in place of their red rim) and a Sterling skin in the garage (Sir, 2026-12-15: Sterling is Gauntlet boss, then joins him.)
 
-## Later seasons
-- [!] `so-warehouse-unlock` Warehouse robot unlock: FLEET.amr.unlock is number-4-builds, not a mission id -- fix with the Warehouse District season (Sir, 2026-12-11) (not Season One)
-- [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)
-
-## Unlock: Season 2
-- [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
-- [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; "it will be in season 2") [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
-- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
-
-## Season One: follow-ups (hood slices)
+## Built, awaiting your test -- Season One: follow-ups (hood slices)
 - [?] `hs-core` Hood slices: hoods off the store; the city opens 3x3-block slices through follow-up missions (SLICES, sliceSync, sliceCellOpen); lock, routing, roadblocks, map wash and box, gifts by open cell; server refuses hood purchases, pays tips in a sliced hood (TS_SLICE_HOOD_OF) (Sir, 2026-12-16: "let's remove hoods from store". sliceDev(true) opens them all for a session) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-pier-fry` Pier Fry (after Catch of the Day): Nell's catch to the fry shack at the foot of the Boardwalk pier; finishing it opens Boardwalk 1 for Tipsey and his crew (mission id pier-fry; Boardwalk 1. FOLLOW-UPS kit (FU, FU_DEFS, fuTick) -- the others copy it. Pier Fry's truck (frytruck) at Arcade Plaza's west kerb, its cook (TACO_UNIFORM)) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-prize-counter` Prize Counter (after High Tide's Door): Marisol's ticket haul to the Carousel Square prize booth; finishing it opens Boardwalk 2 for Tipsey and his crew (mission id prize-counter (SLICES.by); its slice Boardwalk 2) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
@@ -843,7 +970,7 @@ graph LR
 - [?] `hs-the-fence` The Fence (after Tweaker Trouble): Brew & Bolt's stolen stock turns up at a campus pawn shop; finishing it opens University F for Tipsey and his crew (mission id the-fence (SLICES.by); its slice University F) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 - [?] `hs-caldwells-yard` The Caldwells' Yard (after Special Delivery): the ledger leads to their warehouse; the season's last beat and next season's door; finishing it opens Warehouse W for Tipsey and his crew (mission id caldwells-yard (SLICES.by); its slice Warehouse W) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
 
-## Mountain trails (city plan)
+## Built, awaiting your test -- Mountain trails (city plan)
 - [?] `mt-kit` Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces (one kit, every trail below built from it; the routes are MTN_PLAN's) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
@@ -851,114 +978,43 @@ graph LR
 - [?] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-lake-rescue` Into the east range's lakes: the shore a kerb at a crawl, a splash at speed, and the crew's rescue drone fishes him out and flies him to the depot (Sir, 2026-12-28: "it will have to be a drone that rescues him and fishes him out of the water and returns him to a depot") [game/index.html RESCUE_DRONE (rescueDronePlan, rescueDroneAt, rescueDroneBot, rescueDroneQueue)]
-- [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 
-## Kickstand Works
-- [ ] `kw-doors` Kickstand Works doors rework: the Hall's roller door and the narrow way to it along the east end (~110 to the fence), the docks, the gates -- reworked together (Sir, 2026-12-23: "Everything as far as doors needs a rework ... it's good enough for now") (pinned 2026-12-23; the Hall walk-in and dog re-sited first (Hall deepened, Fulfilment ~1.44M)) [docs/kits/streets.md (SP20, Kickstand Works)]
-
-## Lost to the plan
-- [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]
-
-## Unlock: Season 1 build-out (in unlock order)
-- [ ] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
-- [ ] `ul-boardwalk` Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: "Sugar hill"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip [docs/unlock-plan.md]
-- [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout [docs/unlock-plan.md]
-- [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
-- [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms); with them the hood's market hall, apartments, mid-rises and parking garages where the city plan map shows them [docs/unlock-plan.md]
-- [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
-
-## Unlock: Season 3
-- [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
-
-## Unlock: Season 4
-- [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
-
-## Unlock: Season 5
-- [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
-
-## House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)
-- [ ] `ha-7-7` Block 7,7: Tweakers, Kapoor, Pereira, Salazar -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-0` Block 4,0: Romero, Quinlan, Okafor -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-5-0` Block 5,0: Varga, Reyes, Cho, Mendes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-0` Block 6,0: Haddad, Fischer, Whitlock -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-7-0` Block 7,0: Andersen, Park, Nguyen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-2-1` Block 2,1: Marsh, Tanaka, Castillo, Volkov -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-0-1` Block 0,1: Osei, Juarez, Leong -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-2` Block 4,2: Kenyatta, Kowalski, Stavros, Usman -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-2` Block 6,2: Thorne, Moreau, Alvarez -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-7-2` Block 7,2: Oduya, Ndiaye, Albescu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-3` Block 4,3: Sullivan, Rahman, Amari -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-5-3` Block 5,3: Byrne, Weiss, Saito -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-3` Block 6,3: Schmidt, Rasmussen, Mahoney -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-7-3` Block 7,3: Calloway, Delgado, Dubois -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-4` Block 4,4: Brennan, Strand, Hashemi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-8-4` Block 8,4: Medina, Young, Hartley -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-5-7` Block 5,7: Abbott, Karimi, Agarwal -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-7` Block 6,7: Moreno, Molina, Blackwood -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-2-5` Block 2,5: Nielsen, Carvalho, Costa, Iwu -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-6` Block 4,6: Larkin, Bondarenko, Santos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-2-7` Block 2,7: Esposito, Prakash, Ogawa, Bjornsen -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-3-7` Block 3,7: Ostrowski, Tran, Bianchi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-4-8` Block 4,8: Soto, Papadakis, Yamada, Lopes -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-6` Block 6,6: Novak, Abara, Ortega -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-8-7` Block 8,7: Garza, Marchetti, Hayashi -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-6-8` Block 6,8: Lindqvist, Wainwright, Arslan -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-7-8` Block 7,8: Fonseca, Oliveira, Eklund, Ramos -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-- [ ] `ha-sierra` Sierra Vista homes -- house apart, keeping S1-S10 (Bouchard House exemplar for Sierra) [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
-
-## Leftover gaps by the airfield and Crate Yard
-- [ ] `gap-ground` The two leftover gaps (no plan block, no lattice block: bare paving since the airfield east half and Crate Yard were cut into the plan as kept sites) made into sites of their own: top ~3.7M east of the airfield (bb 28200,9800-36800,18000), bottom ~3.0M between Crate Yard and Fleet Heavy (bb 22700,27300-36500,32400); their own ground, kerbs and edges from the plan streets round them; on the city plan map first [docs/kits/streets.md (SP18 kept sites)]
-- [ ] `gap-karts` Go-kart track in the top gap (east of the airfield, slice Boardwalk 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street [docs/kits/races.md, docs/kits/library.md]
-- [ ] `gap-kart-race` Kart race at the go-kart track by the races kit (RK0-RK23): a rival Tipsey-model robot in a kart livery, two lanes, bumping, rivalDrive; its own trophy item (TR1-TR12, a thing from the race, never a cup) [docs/kits/races.md, docs/kits/trophies.md]
-- [ ] `gap-carwash` Car wash in the bottom gap (by Fleet Heavy and Crate Yard, slice University C): a drive-through tunnel with brushes and spray arches, vacuum bays, a pay kiosk and queue lane; cars going through it (moving parts live, the rest cached) [docs/kits/library.md, docs/kits/vehicles.md]
-
-## Edge lands
-- [ ] `edge-ground` The edge lands made into sites, each built into the city's own edge (docs/city-plan.md, The edge lands): a site takes its edge block(s) from plBlocks and the lawn behind them, the stretch of top/edge street between closed through the site as Kickstand Works' streets are (SP20, IND_SITES: kept but closed, gates at its mouths), side streets meeting it left open as its gates; check every block still has a way out; the lawn part flat to the hills' toe (about y -2100), deeper parts notching the hills (hillNotchToe); grass and trees left in the gaps [docs/city-plan.md (The edge lands), docs/kits/streets.md]
-- [ ] `edge-drive-in` Drive-in cinema (north edge, Sugar Hill, Season 1; plan block 404 + lawn x 28891-34267, y -4160--760): a big screen, cars in rows facing it, a projection hut and snack bar; alive at night [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-nursery` Plant nursery and tree farm (north edge, Sugar Hill, Season 1; plan block 206 + lawn x 34700-37800, y -2760--760): rows of potted trees and shrubs, poly tunnels, a sales shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-water-tower` Water tower and reservoir (north edge, Sugar Hill, Season 1; on the street, lawn x 38200-41400, y -3360--760): the town's tank on legs and a fenced reservoir with a pump house [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-observatory` Observatory (north edge, Sugar Hill, Season 1; on the street, lawn x 41800-44000, y -3360--760): a white dome on the slope, a small car park; night visits [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-scout-camp` Scout camp (north edge, Sugar Hill, Season 1; plan blocks 402, 223 + lawn x 44381-48400, y -3560--760): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [ ] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-stables` Riding stables (north edge, Old Town, Season 2; plan block 228 + lawn x 54461-60400, y -3760--760): barn, paddocks and horses, a riding ring; rides onto the trail [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-vineyard` Vineyard and winery (north edge, Old Town, Season 2; plan block 232 + lawn x 60800-64100, y -4160--760): vine rows on the slope, a tasting room and crush shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-golf-course` Golf course (north edge, Scooter Row, Season 4; plan blocks 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 + lawn x 68642-107000, y -4160--760): an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: "Lets merge all of these to make a golf course": the range, lookout, campground, storage and works yard lots; "Add these in too": the bike park, solar farm and gas station lots, out to x 107000 beside the homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-homes` Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-mirador-trailhead` Mirador Lake trailhead (east edge, Scooter Row, Season 4; on the street, lawn x 110260-111560, y 18800-20400): car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-petting-farm` Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-hang-gliding` Hang-glider launch (east edge, The Bluffs, Season 4; plan block 646 + lawn x 110260-112460, y 26053-29755): a launch ramp off the bluff and a windsock [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-water-works` Water treatment works (east edge, The Bluffs, Season 4; plan block 644 + lawn x 110260-113260, y 31192-35345): settling tanks and a pump house, fenced [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-wind-farm` Wind turbines (east edge, The Bluffs, Season 4; plan block 633 + lawn x 110260-113460, y 36843-41800): a row of turbines turning on the ridge [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-range-lakes-trailhead` Range Lakes trailhead (east edge, The Bluffs, Season 4; on the street, lawn x 110260-111560, y 43200-45400): car park and map board where the Range Lakes Trail leaves the edge street (y 44418) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-apiary` Wildflower meadow and apiary (east edge, The Bluffs, Season 4; plan blocks 109, 111 + lawn x 110260-112860, y 45800-53765): meadow paths and hive rows, a honey shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-sports-park` Sports park (east edge, Palm Gardens, Season 5; plan blocks 112, 705, 557 + lawn x 110260-113660, y 55669-64536): ball fields, tennis courts and a clubhouse [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-spa-hotel` Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-campground` Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-storage` Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-solar-farm` Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: "Solar farm here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-works-yard` City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
-- [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]
-
-## Season One: favours and skills (docs/favours-plan.md)
+## Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)
 - [?] `fv-ollie` Favour: Jules calls him over -- skill Ollie (a jump on demand) [test](?test=fv-ollie) [docs/favours-plan.md]
 - [?] `fv-speed` Favour: Dario calls him over -- skill Speed Boost [test](?test=fv-speed) [docs/favours-plan.md]
-- [ ] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
-- [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]
-- [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
 
-## City map: planned landmarks (by season)
-- [ ] `map-pier-plaza` Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
-- [!] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
-- [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
-- [!] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
-- [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+## Signed off -- Fleet polish (in order)
+- [x] `fp-avpod` Fleet polish: Delivery pod. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
+- [x] `fp-avshuttle` Fleet polish: Autonomous shuttle. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
+- [x] `fp-avsemi` Fleet polish: Autonomous semi. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
+- [x] `fp-avgarbage` Fleet polish: Robo garbage truck. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
+- [x] `fp-avdump` Fleet polish: Autonomous dump truck. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]
 
-## Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
-- [ ] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]
-- [!] `roadmap-challenge` Challenge route rotation model and leaderboard scope (roadmap Phase 1 open decision) [docs/roadmap.md]
-- [!] `ramp-open` Ramp jump open decisions: kicker as a placed prop (recommended), depth-sort workaround vs setDepth(), par-time formula (after the route-length regression) [docs/ramp-jump-spec.md, docs/roadmap.md]
+## Signed off -- People unification
+- [x] `p1.3` One pathAt replacing mallStaffAt + hospWalkerAt (skipped: the hospital walk is a racetrack loop, not a two-point ping-pong) [docs/people-unification.md]
+- [x] `p1.6` Looks through partyLook, old generators as aliases (already done in the code: staffLook and mallJailLook are rosterBody aliases, storeRepLook and tixLooks build on it, the inline lookOf is mallJailLook) [docs/people-unification.md]
+
+## Signed off -- Fixes from testing
+- [x] `museum-footprint` Maritime Museum: red footprint (LAB 1460x856) covers only the front ~55% of the shell's depth; inside photo shows the whole building. Red also sits ~25px (~35 units) out in front of the long face wall base. Needs a decision: make LAB the full shell or confirm the rear is not a room [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=10948,1688&view=3) [found by test run]
+- [x] `fleet-apron` Marina Parking: pale flat paving rectangle left of the garage entry reads lighter than neighbouring slabs, and the asphalt apron ends in a diagonal flat cut against the paving (wide photo, left of ENTER sign). May be intentional; needs Sir's eye. [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=3) [found by test run]
+
+## Dropped -- Palmline Tower interior
+- [-] `pt1b` Palmline Tower lobby: delivery hand-over at the reception desk (a drop for the tower goes in to the desk, the receptionist meets him face to face: meetWalk/meetTick) (Sir, 2026-11-17: "lets not do lobby drops" -- the tower drops go to the flats and penthouses (pt4c)) [docs/palmline-tower-plan.md]
+
+## Dropped -- Walk-in interiors: Flats shops
+- [-] `wi-marina-chandlery` Walk-in interior: Marina Chandlery (already a walk-in (CHAND_IN, Marina Chandlery Interior)) [docs/state/walkin_recipe.md]
+- [-] `wi-seabreeze-fuel` Walk-in interior: Seabreeze Fuel (not on the map: its site was given to Low Tide Juice Bar (HOOD_SHOP_SITES 2,0 edge 3, 2026-09-29); its entry is only in the shop catalogue) [docs/kits/walkin-shop-recipe.md]
+- [-] `wi-seabreeze-ballroom` Walk-in interior: Seabreeze Ballroom (already walked into: Seabreeze Ballroom Interior and Basement (POCKETS, the Cake Run)) [docs/kits/walkin-shop-recipe.md]
+
+## Dropped -- Roadmap: routes, ramps, editor
+- [-] `r3` Community route editor [docs/roadmap.md#phase-3]
+
+## Dropped -- Parked (waiting on Sir)
+- [-] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
+- [-] `fleet-spots` Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2) [found by test run]
+
+## Dropped -- Walk-in interiors: Flats landmarks
+- [-] `wk-fuel-farm` Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (2026-12-21: no building with a door on the block -- the office was the F4 heavy hall, moved by Sir to the Warehouse District as Tipsey Fleet Heavy Yard) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]
+
+## Dropped -- Later seasons
+- [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)
