@@ -1027,3 +1027,7 @@ graph LR
 
 ## People
 - [ ] `people-arms` People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: "they are miming in the air but not really doing anything"). Audit every pose and post, fix, add a rule to the people kit and a check
+
+## Flats consistency audit
+- [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)
+- [ ] `flats-13-panels` Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in

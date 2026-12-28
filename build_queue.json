@@ -6240,6 +6240,20 @@
 "group": "People",
 "deps": [],
 "status": "pending"
+},
+{
+"id": "flats-13-bb-vol",
+"title": "Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)",
+"group": "Flats consistency audit",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "flats-13-panels",
+"title": "Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in",
+"group": "Flats consistency audit",
+"deps": [],
+"status": "pending"
 }
 ],
 "meta": {
