@@ -53,7 +53,8 @@ The build queue gets one group per season ("Season 2: Warehouse Dist. and Old To
    that borders open ground: the Strand down the west coast below the Flats (University's coastal column) and on toward Pier Plaza
    (queue `ul-boardwalk`; which slice each takes is settled on the city map first).
    **The rename is in the game (2026-12-28)**: `HOODS[1]` is Sugar Hill (`was: "Boardwalk"` keeps its lost dogs, courtyards and leased depots as
-   saved), the slices are Sugar Hill 1-8. **The move waits on Sir**: the west coast below the Flats has three Season 1 slices (0,3) (0,4) (0,5),
+   saved), the slices are Sugar Hill 1-8. **Sir, 2026-12-28**: "sugar hill should open with other missions that work into it with slices" -- its own missions, queue
+   `ul-sugar-missions`, which come before the move. Why it was asked: the west coast below the Flats has three Season 1 slices (0,3) (0,4) (0,5),
    already opened by University A, D and F, so eight do not fit in whole slices; and if the eight open coast instead, nothing opens Sugar
    Hill, where Letters on the Hill, the Foothill Scramble and the kart track are.
 3. **The season order** as in the table above.

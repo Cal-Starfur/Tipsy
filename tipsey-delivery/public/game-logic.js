@@ -62875,7 +62875,8 @@ function storyChapterOf(id){
   return c && { n: SEASON_ONE.chapters.indexOf(c) + 1, name: c[1] };
 }
 /* THE TIMED PLAYTHROUGH (Season One build order 10): every story timed from the moment it is under way to the moment it is done, on this
-   device (localStorage tpStoryTimes, the first finish of each kept). storyTimes() in the console lists them, and the season's total */
+   device (localStorage tpStoryTimes, the first finish of each kept). storyTimes() in the console lists them, and the season's total;
+   on the iPad, the DEBUG panel's Story times button does (storyTimesText) */
 const STORY_CLOCK = { cur: null, t0: 0 };
 function storyClockTick(){
   const id = missionBusy();
@@ -62887,13 +62888,20 @@ function storyClockTick(){
     STORY_CLOCK.cur = null;
   } else if(!id && STORY_CLOCK.cur) STORY_CLOCK.cur = null;   // (walked away from it: the next start times it afresh)
 }
-function storyTimes(){
+function storyTimes(quiet){
   let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
   const m = ms => Math.floor(ms/60000) + 'm ' + String(Math.round(ms/1000) % 60).padStart(2, '0') + 's';
   const rows = SEASON_ONE.order.map(id => ({ story: (MISSIONS[id] || { name: id }).name, time: T[id] ? m(T[id]) : '-' }));
   const tot = Object.values(T).reduce((a, b) => a + b, 0);
-  try { console.table(rows); } catch(e){}
+  if(!quiet) try { console.table(rows); } catch(e){}
   return 'Timed ' + Object.keys(T).length + ' of ' + SEASON_ONE.order.length + ' stories: ' + m(tot);
+}
+/* the same list as text, for the DEBUG panel (its Story times button; Copy report then copies it) */
+function storyTimesText(){
+  let T = {}; try { T = JSON.parse(localStorage.getItem('tpStoryTimes') || '{}'); } catch(e){}
+  const m = ms => Math.floor(ms/60000) + 'm ' + String(Math.floor(ms/1000) % 60).padStart(2, '0') + 's', L = [storyTimes(true)];
+  SEASON_ONE.order.forEach((id, i) => L.push(String(i + 1).padStart(2) + '  ' + (T[id] ? m(T[id]) : '-').padStart(8) + '  ' + (MISSIONS[id] || { name: id }).name));
+  return L.join('\n');
 }
 SEASON_HOOKS.tick.push(storyClockTick);
 /* ==================== SPECIAL DELIVERY (Season One's finale, story 21; the Season One doc, Sir 2026-12-11) ====================
@@ -274198,6 +274206,7 @@ function tpPerfHide(){
   if(tpPerf.el){ tpPerf.el.remove(); tpPerf.el = null; }
 }
 function tpPerfText(){
+  if(tpPerf.times) return { text: storyTimesText(), rows: [] };
   const f = tpPerfStats(tpPerf.frames), u = tpPerfStats(tpPerf.upd), w = tpPerfStats(tpPerf.world), r = tpPerfStats(tpPerf.rend);
   const sh = tpPerfStats(tpPerf.shapeFrames);
   const fps = f.avg ? 1000/f.avg : 0;
@@ -274291,6 +274300,8 @@ function tpPerfPaint(){
       collectSave();
       tpToast("Bag: scalpel, charge pack, extra time, extra life.");
     });
+    /* THE STORY TIMES (the timed playthrough, so-timed): the season's stories and how long each took, in place of the numbers; tap again to put them back */
+    mk("tpPerfTimes", () => { tpPerf.times = !tpPerf.times; tpPerf.collapsed = false; });
     mk("tpPerfCopy", () => {
       const t = "TIPSY PERF " + new Date().toISOString() + "\n" + navigator.userAgent + "\n" + tpPerfText().text;
       const done = () => { const b = document.getElementById("tpPerfCopy"); if(b){ b.textContent = "Copied"; setTimeout(() => tpPerfPaint(), 1200); } };
@@ -274316,6 +274327,7 @@ function tpPerfPaint(){
   set("tpPerfBC", BUILDING_CACHE.on ? "Building cache: on" : "Building cache: off");
   set("tpPerfBatt", "Drain battery");
   set("tpPerfItems", "Give items");
+  set("tpPerfTimes", tpPerf.times ? "■ Story times" : "Story times");
   set("tpPerfCopy", "Copy report");
   set("tpPerfFold", tpPerf.collapsed ? "▾" : "▴");
   const body = el.querySelector("#tpPerfBody");

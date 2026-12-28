@@ -9,7 +9,7 @@
 "svl-run5"
 ],
 "status": "blocked",
-"note": "needs Sir: a real play-through can't be done headless. Play the season on the iPad, then run storyTimes() in the console (or send its list): which stories feel too long or short?",
+"note": "Sir plays it (Sir, 2026-12-28: \"give me the link and i can play story times\"). Play the season on the iPad, then DEBUG on, Story times, Copy report, and send the list: which stories feel too long or short?",
 "orig_group": "Season One: The Flats (build in order)"
 },
 {
@@ -66,7 +66,7 @@
 "status": "blocked",
 "group": "Season 1: to build -- Fleet and missions",
 "orig_group": "Fleet and missions",
-"note": "needs Sir: what the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)"
+"note": "needs Sir: Sir, 2026-12-28: \"still not sure of we need to brainstorm it.\" What the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)"
 },
 {
 "id": "ul-snap",
@@ -78,16 +78,29 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
-"id": "ul-boardwalk",
-"title": "Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: \"Sugar hill\"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip",
-"spec": "docs/unlock-plan.md",
+"id": "ul-sugar-missions",
+"title": "Sugar Hill's own missions: other missions that work their way into Sugar Hill, each opening one of its eight slices (as the follow-ups do now), in place of the seaside follow-ups that move to the coast",
+"spec": "Sir, 2026-12-28: \"sugar hill should open with other missions that work into it with slices.\" docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [
 "ul-snap"
 ],
 "status": "blocked",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "Renamed Sugar Hill in the game 2026-12-28. The move needs Sir: (1) the coast below the Flats has 3 Season 1 slices and University A, D and F already open them, so do the eight follow-ups each open a short stretch of the Strand instead (eight stretches, Flats' south edge to Pier Plaza)? (2) once they open the coast, what opens Sugar Hill 1-8 (Letters on the Hill, the Foothill Scramble and the kart track stand there): the same follow-up as well, or the whole hood at once when it is built?"
+"note": "Needs from Sir: the stories -- which missions lead into Sugar Hill, and in what order they open slices 1-8. Already standing there: Letters on the Hill, the Foothill Scramble, the kart track, the plant nursery, the observatory, the scout camp, the Ferris Climb trailhead."
+},
+{
+"id": "ul-boardwalk",
+"title": "Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: \"Sugar hill\"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip",
+"spec": "docs/unlock-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [
+"ul-snap",
+"ul-sugar-missions"
+],
+"status": "pending",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "Renamed Sugar Hill in the game 2026-12-28. Sir, 2026-12-28: \"sugar hill should open with other missions that work into it with slices.\" So the eight seaside follow-ups go to the coast and stop opening Sugar Hill; the coast sites (eight short stretches of the Strand, the Flats' south edge to Pier Plaza, is the build's suggestion) go on the city map first. After ul-sugar-missions, or nothing would open Sugar Hill."
 },
 {
 "id": "ul-s1-blocks",
@@ -142,7 +155,7 @@
 "group": "Season 1: to build -- Kickstand Works",
 "deps": [],
 "status": "blocked",
-"note": "Needs from Sir: how the doors should work. The Hall's roller door is squeezed into a ~110 strip behind the east fence, and the docks face the closed avenue, out of view. Suggested: a second gate in the east fence straight in front of the roller door, with a paved apron and dropped kerb to the street; docks and the two avenue gates stay. OK, or move the Hall's door to the avenue side (which moves its room)?",
+"note": "Needs from Sir: how the doors should work. The Hall's roller door is squeezed into a ~110 strip behind the east fence, and the docks face the closed avenue, out of view. Suggested: a second gate in the east fence straight in front of the roller door, with a paved apron and dropped kerb to the street; docks and the two avenue gates stay. OK, or move the Hall's door to the avenue side (which moves its room)? Sir, 2026-12-28: \"still need to think about it and visualize\". Held for Sir; a picture of the options comes before any build.",
 "orig_group": "Kickstand Works"
 },
 {
@@ -284,8 +297,8 @@
 "spec": "docs/state/HANDOFF.md",
 "deps": [],
 "status": "blocked",
-"note": "The pier already stands with its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Needs from Sir: what else area 13 is to be (rides, stalls, an aquarium he can go into, its own mission), as no doc says.",
-"group": "Season 1: to build -- Flats dead space",
+"note": "Sir, 2026-12-28: \"not sure what area 13 is\". It is Sunset Pier, number 13 in the Flats dead-space report; Sir there: \"the pier is not part of the flats that will be later work.\" It already has its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Nothing more is planned; Sir to say if he wants anything else on it.",
+"group": "Waiting on your decision -- Flats dead space",
 "orig_group": "Flats dead space"
 },
 {
@@ -324,15 +337,15 @@
 },
 {
 "id": "rr-mall",
-"title": "Mall Rooftop Spiral vs Officer Bolt (patrol build, light bar): up Maritime Mall Parking's ramps deck to deck to the roof and back down, round the pillars and parked cars. Mod: POWER STEERING -- a tighter turn at low and mid speed for hairpins and tight spaces",
-"spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
+"title": "The mall race as a video game mission: a race on MOTO RUSH, the motorcycle racer in the High Tide Arcade (motoGame, ARC_GAMES), in place of a race up the parking garage. Its own trophy item (TR1-TR12)",
+"spec": "Sir, 2026-12-28: \"lets do mall race as a video game mission with our motorcycle racegame\". Was: Mall Rooftop Spiral vs Officer Bolt up Maritime Mall Parking, prize POWER STEERING (a tighter turn at low and mid speed); Sir, 2026-12-02. docs/kits/trophies.md",
 "deps": [
 "rr-kit"
 ],
 "status": "blocked",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Maritime Mall Parking has no car ramps, only the lift to level 2 and the roof, so there is nothing to race up. Sir: cut a car ramp or spiral into the garage (where?), run the race on the roof deck alone, or use another venue? Officer Bolt and Power Steering wait on that."
+"note": "Needs from Sir: does he still race Officer Bolt, on the twin machine beside him, with Power Steering as the prize (both from the old garage race)?"
 },
 {
 "id": "rr-harbor",
@@ -408,22 +421,15 @@
 },
 {
 "id": "rr-league",
-"title": "Flats Racing League: the races as a season -- standings board in the Trophy Case, each rival met in turn, Sprocket as champion in his upgraded Champion build; the final once every race is won. Prize: CHAMPION TUNE -- a small bump to every stat, a garage slot to mix the upgrades won, and the champion's skin",
-"spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
+"title": "Flats Racing League, on the go-kart track: different race course configurations on the same spot, raced as a season",
+"spec": "Sir, 2026-12-28: \"Racing League is all about the kart race i think. maybe we do diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md",
 "deps": [
-"rr-boardwalk",
-"rr-mall",
-"rr-harbor",
-"rr-airfield",
-"rr-mirador",
-"rr-dunes",
-"rr-streets",
-"rr-duel"
+"gap-kart-race"
 ],
 "status": "blocked",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Waits on rr-mall, itself blocked on Sir: the final opens once every race is won, so the league needs the mall race built or dropped from it. Sir: hold the league for the mall race, or build it now without? And is the Kart Track Race (Axle) one of the league's races?"
+"note": "Sir's idea, still a maybe. Needs from Sir: go ahead on the kart track? How many layouts, and do the standings board, Sprocket as champion and Champion Tune carry over?"
 },
 {
 "id": "ha-7-7",
