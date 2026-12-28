@@ -65,6 +65,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Runway Drag's reward (the Green Light trophy) and Torque's own ride */
   'quarter-mile': {priceCents: 0, unlockType: 'achievement'},
   'torque': {priceCents: 0, unlockType: 'achievement'},
+  /* the Dune Scramble's reward (the Dune Topper trophy) and Sandy's own ride */
+  'dune-hopper': {priceCents: 0, unlockType: 'achievement'},
+  'sandy': {priceCents: 0, unlockType: 'achievement'},
   /* The Flats' Own's reward (Special Delivery) */
   sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
@@ -145,6 +148,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* the Dune Scramble: beat Sandy, pass/fail */
+  'dune-scramble': {bestMax: 1, completeAt: 1},
   /* the Runway Drag: beat Torque, pass/fail */
   'runway-drag': {bestMax: 1, completeAt: 1},
   /* the Harbor Quay Sprint: beat Barnacle, pass/fail */
@@ -380,6 +385,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'quarter-mile',
     alsoSkinIds: ['torque'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'runway-drag'),
+  },
+  /* the Dune Scramble's trophy (Dune Topper), the same way */
+  'dune-topper': {
+    rewardSkinId: 'dune-hopper',
+    alsoSkinIds: ['sandy'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'dune-scramble'),
   },
   /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
   'stunt-jump': {
