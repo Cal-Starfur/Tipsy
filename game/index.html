@@ -13941,9 +13941,10 @@ function rescueDroneQueue(scene, t, queuePerson){
   queuePerson(d.x + 300 + d.z*2, d.y + 300 + d.z*2, (g, tt) => {
     const K = scene.K, c = scene.W(d.x, d.y, 0);
     g.fillStyle(0x000000, 0.14); g.fillEllipse(c.x, c.y, 120*K, 60*K);                                     // (its shadow on the ground or the water)
-    if(d.line > 0){ const top = scene.W(d.x, d.y, d.z - 6), endZ = b ? b.z + 40 : d.z - 6 - (d.z - 6 - D.sinkZ)*d.line, end = scene.W(d.x, d.y, endZ);
-      g.lineStyle(Math.max(1, 1.6*K), D.line, 1); g.lineBetween(top.x, top.y, end.x, end.y);
-      g.fillStyle(D.hook, 1); g.fillRect(end.x - 5*K, end.y - 2*K, 10*K, 4*K); }                              // (the magnet on its end)
+    if(d.line > 0){ const top = scene.W(d.x, d.y, d.z - 6), endZ = b ? (b.under ? 0 : b.z + RESCUE_FISH.hookH) : Math.max(0, d.z - 6 - (d.z - 6)*d.line), end = scene.W(d.x, d.y, endZ);
+      g.lineStyle(Math.max(1.5, 2*K), 0xf4f6f8, 0.95); g.lineBetween(top.x, top.y, end.x, end.y);              // (the dock crew's line)
+      if(endZ > 1) scene.drawRescueMagnet(g, end.x, end.y);                                                     // (and their magnet on its end)
+      else { const k = (u % 900)/900; g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.7*(1 - k)); g.strokeEllipse(end.x, end.y, (8 + 18*k)*K, (4 + 9*k)*K); } }   // (where it goes in)
     scene.drawProp(g, 'dronequad', d.x, d.y, tt || now, d.th/(Math.PI/2), 0, 0, 7, { paint: true, hover: d.z, spin: 1, rot: (tt || now)*0.05, roll: 0, pitch: 0.12, noShadow: true });
   });
 }
@@ -251231,20 +251232,10 @@ class WorldScene extends Phaser.Scene {
   /* FISHED OUT: the line and the magnet, the shape under the water, the
      burst as he breaks the surface and what drips off him on the way up.
      Live: it is all moving, and only while the crew fish. */
-  drawFishLine(g, f, sp, u){
-    const K = this.K, F = RESCUE_FISH, r = rescueFishRod(f, sp, u);
-    if(r && r.end){
-      const a = this.W(r.tip.x, r.tip.y, r.tip.z), b = this.W(r.end.x, r.end.y, r.end.z);
-      g.lineStyle(Math.max(1.5, 2*K), 0xf4f6f8, 0.95);
-      if(r.taut) g.lineBetween(a.x, a.y, b.x, b.y);
-      else {                                                    // slack: a sag
-        const sag = u < f.land ? 6 : 26, mx = (a.x + b.x)/2, my = (a.y + b.y)/2 + sag*K;
-        let px = a.x, py = a.y;
-        for(let i = 1; i <= 8; i++){ const k = i/8, w = 1 - k;
-          const x = w*w*a.x + 2*w*k*mx + k*k*b.x, y = w*w*a.y + 2*w*k*my + k*k*b.y;
-          g.lineBetween(px, py, x, y); px = x; py = y; }
-      }
-      if(r.end.z > 1){                                          // the magnet: a red horseshoe, its poles down
+  /* the crew's magnet: a big red horseshoe hung from its line's end (screen point x, y), poles down, outlined so it reads at every zoom
+     (the dock crew's rod, drawFishLine, and the rescue drone's line, rescueDroneQueue) */
+  drawRescueMagnet(g, x, y){
+    const K = this.K, b = { x, y };
         /* a big red horseshoe, poles down, outlined so it reads at every zoom */
         const R = Math.max(11, 18*K), w = Math.max(5, 9*K), cx = b.x, cy = b.y + R*0.9, leg = R*0.7;
         g.lineStyle(w + Math.max(2, 3*K), 0x12161a, 1);
@@ -251259,6 +251250,21 @@ class WorldScene extends Phaser.Scene {
         g.fillRect(cx - R - w/2, cy + leg, w, w*0.9); g.fillRect(cx + R - w/2, cy + leg, w, w*0.9);
         g.lineStyle(Math.max(1, 1.5*K), 0x12161a, 1);
         g.strokeRect(cx - R - w/2, cy + leg, w, w*0.9); g.strokeRect(cx + R - w/2, cy + leg, w, w*0.9);
+  }
+  drawFishLine(g, f, sp, u){
+    const K = this.K, F = RESCUE_FISH, r = rescueFishRod(f, sp, u);
+    if(r && r.end){
+      const a = this.W(r.tip.x, r.tip.y, r.tip.z), b = this.W(r.end.x, r.end.y, r.end.z);
+      g.lineStyle(Math.max(1.5, 2*K), 0xf4f6f8, 0.95);
+      if(r.taut) g.lineBetween(a.x, a.y, b.x, b.y);
+      else {                                                    // slack: a sag
+        const sag = u < f.land ? 6 : 26, mx = (a.x + b.x)/2, my = (a.y + b.y)/2 + sag*K;
+        let px = a.x, py = a.y;
+        for(let i = 1; i <= 8; i++){ const k = i/8, w = 1 - k;
+          const x = w*w*a.x + 2*w*k*mx + k*k*b.x, y = w*w*a.y + 2*w*k*my + k*k*b.y;
+          g.lineBetween(px, py, x, y); px = x; py = y; }
+      }
+      if(r.end.z > 1){ this.drawRescueMagnet(g, b.x, b.y);     // the magnet: a red horseshoe, its poles down
       } else {                                                  // where the line goes in
         const k = (u % 900) / 900;
         g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.7*(1 - k));
