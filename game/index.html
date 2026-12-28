@@ -51192,6 +51192,9 @@ walkinStaff(ROM_IN.name, [
     posts: [[760, 540, -Math.PI/2, 9000, true], [1336, 1196, Math.PI/2, 6000, false]] },
 ]);
 walkinLife(ROM_IN.name, { keep: [[840, 948, 0, 1358]], looks: [] });
+houseSplit({ IN: ROM_IN, WING: ROM_WING, south: true, bays: 2, side: [60, 290], back: [895, 300, -470], leaf: ['#3a5c78', '#2e4d68', '#22394e'], trim: ['#f4f1ea', '#d8d4c8'],
+  head: 'Inside the Romeros\' garage: their SUV nose in, a red kayak on sawhorses, a workbench of half-painted buoys under a pegboard', tags: ['garage', 'kayak', 'buoys', 'workbench', 'suv'],
+  desc: 'The Romeros\' garage on Maritime\'s 4,0: their SUV nose in, a red kayak on sawhorses, a workbench of half-painted buoys under a pegboard, rods and floats on the wall, shelves of paint and rope; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-4-0-0-0 -- */
 /* ==================== THE OKAFORS' HOUSE, WALK-IN (wih-maritime-4-0-0-0, by the house recipe; the room: the LIB entry 'Okafor House Interior') ====================
    Nantucket Cape on Maritime's block 4,0, its NORTH row (site 4,0/0, the first of its pair: its Street Garage just east of it), its own entry
@@ -51243,6 +51246,9 @@ walkinStaff(OKF_IN.name, [
     posts: [[852, 600, Math.PI, 9000, true], [82, 496, Math.PI, 7000, true], [460, 760, -Math.PI/2, 6000, false]] },
 ]);
 walkinLife(OKF_IN.name, { keep: [[190, 295, 0, 1467]], looks: [] });
+houseSplit({ IN: OKF_IN, WING: Object.assign({ HE0: OKF_G.HA1 }, OKF_G), side: [428, 10], back: [242, 340, -512], leaf: ['#4f8270', '#3f6f5e', '#2f5648'], trim: ['#f7f5ef', '#cfcabe'],
+  head: 'Inside the Okafors\' garage: their wagon nose in, a bench of duck decoys being carved, two bikes', tags: ['garage', 'decoys', 'carving bench', 'bikes', 'beach cart', 'wagon'],
+  desc: 'The Okafors\' garage on Maritime\'s 4,0: their wagon nose in, a bench of duck decoys being carved, two bikes, a beach cart, a shelf of finished decoys; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-4-0-0-1 -- */
 /* ==================== THE QUINLANS' HOUSE, WALK-IN (wih-maritime-4-0-0-1, by the house recipe; the room: the LIB entry 'Quinlan House Interior') ====================
    Cranberry Saltbox on Maritime's block 4,0, the NORTH row (site 4,0/0, house #1: the row's east end, its Street Garage just west of it), its own
@@ -51302,6 +51308,9 @@ walkinStaff(QL_IN.name, [
     posts: [[1470, 1230, Math.PI, 5000, false], [966, 1214, -Math.PI/2, 6000, false]] },
 ]);
 walkinLife(QL_IN.name, { keep: [[1236, 1354, 0, 1423]], looks: [] });
+houseSplit({ IN: QL_IN, WING: QL_WING, side: [50, 165], back: [1295, 230, -500], leaf: ['#b44a42', '#9c3b34', '#7e2e28'], trim: ['#93a587', '#66775c'],
+  head: 'Inside the Quinlans\' garage: their wagon nose in, a chairmaker\'s bench of spindles under a pegboard, a lathe', tags: ['garage', 'chairmaker', 'lathe', 'road bike', 'repair stand', 'wagon'],
+  desc: 'The Quinlans\' garage on Maritime\'s 4,0: their wagon nose in, a chairmaker\'s bench of spindles under a pegboard, a lathe, a road bike up on its repair stand, two more bikes along the wall, steel shelves and a mower; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-5-0-2-0 -- */
 /* ==================== THE REYESES' HOUSE, WALK-IN (wih-maritime-5-0-2-0, by the house recipe; the room: the LIB entry 'Reyes House Interior') ====================
    Seabreeze Bungalow on Maritime's block 5,0 (site 5,0/2: the east house of its pair, its Street Garage just west of it, then the Driftwood
@@ -94248,11 +94257,11 @@ function houseCanopy(fn){
      their dog. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Romero House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1358,
-  head:'Inside the Romeros\' keeper\'s cottage: a blue-and-white kitchen, a chart table, quilted beds, a sofa on a braided rug, their kayak and SUV in the garage',
-  tags:['interior','pocket','house','cottage','nautical','garage'],
-  desc:'The Romeros\' keeper\'s cottage on Maritime\'s 4,0: pine floorboards, white beadboard walls over a sea-blue wainscot hung with a ship\'s wheel, a barometer, a seascape and a fishing net of glass floats; yellow oilskins on their pegs over a boot bench; a blue-and-white kitchen run with a cream enamel range, a pot and a kettle on it, a retro fridge, a scrubbed table with two benches; a chart table with a chart, dividers and a brass lamp; a double bed and a single bed under patchwork quilts, a sea chest, a rag rug; a faded blue sofa on a braided rug at a lobster-pot coffee table, a rocking chair, a telescope on its tripod at the front window, a ship model and a radio on the sideboard, and the family dog -- and across the yard of sand and dune grass (a washing line, lobster traps, an upturned dinghy) the double garage: their SUV nose in, a red kayak on sawhorses, a workbench of half-painted buoys under a pegboard, rods and floats on the wall, shelves of paint and rope.',
+  head:'Inside the Romeros\' keeper\'s cottage: a blue-and-white kitchen, a chart table, quilted beds, a sofa on a braided rug',
+  tags:['interior','pocket','house','cottage','nautical'],
+  desc:'The Romeros\' keeper\'s cottage on Maritime\'s 4,0: pine floorboards, white beadboard walls over a sea-blue wainscot hung with a ship\'s wheel, a barometer, a seascape and a fishing net of glass floats; yellow oilskins on their pegs over a boot bench; a blue-and-white kitchen run with a cream enamel range, a pot and a kettle on it, a retro fridge, a scrubbed table with two benches; a chart table with a chart, dividers and a brass lamp; a double bed and a single bed under patchwork quilts, a sea chest, a rag rug; a faded blue sofa on a braided rug at a lobster-pot coffee table, a rocking chair, a telescope on its tripod at the front window, a ship model and a radio on the sideboard, and the family dog.',
   draw(p){
-    const pl = (typeof ROM_PLAN !== 'undefined' && ROM_PLAN) || null;
+    const pl = houseSplitPlan((typeof ROM_PLAN !== 'undefined' && ROM_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1358, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = ROM_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 894, half: 46 };
@@ -94558,9 +94567,10 @@ function houseCanopy(fn){
         tube(0.6, 1015, 148, 7, 1015, 149, 1.2, '#5a5e64');
       }, { alongB: true, keyStart: true, padB: 3 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Romero House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c8c4b8', wallW: () => {
+      /* (the cottage's west wall, whole now -- HOUSE APART: its beadboard and sea-blue wainscot carried round) */
+      S(0, -30, D, 0, H, bead); for(let b = -26; b < D; b += 9) S(0.1, b, b + 0.7, 84, H - 12, '#d4d8d2');
+      S(0.2, -30, D, 0, 80, sea); S(0.3, -30, D, 80, 86, '#f4f1ea'); S(0.3, -30, D, 0, 8, seaD); S(0.3, -30, D, H - 12, H, '#f4f1ea'); }, gW: WR.paintW, gLow: [white, white, whiteD], gCap: ['#3a5c78', navy, navyD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-4-0-0-0 -- */
@@ -94577,12 +94587,12 @@ function houseCanopy(fn){
      raised beds of tomatoes, a birdbath. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Okafor House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1150, dd: 1467,
-  head:'Inside the Okafors\' Cape Cod house: a brick hearth, a spinning wheel and a floor loom, a harvest table, a four-poster; their wagon and a bench of carved decoys in the garage',
-  tags:['interior','pocket','house','cape cod','weaving','garage'],
-  desc:'The Okafors\' Cape Cod house on Maritime\'s 4,0: wide oak boards, butter-yellow plaster over white board wainscot and a barn-red chair rail; a brick centre chimney with its hearth, a fire laid and burning, brass candlesticks and a carved decoy on the mantel, a whaling ship over it; two oxblood wingback chairs at a tea table with a brown teapot, a spinning wheel, a hooked rug; a deacon\'s bench under the front window and a tall clock by the door; an upright piano with its music open; a sage-green kitchen run down the west wall with a black cookstove and its pipe, a soapstone sink under the garden window, copper pots and yellowware on the shelves, jars of beach-plum jam; a barn-red pantry, the fridge; a harvest table with six Windsor chairs, a pie and a jug of blue hydrangeas on it; a four-poster bed under a white candlewick spread, a painted blanket chest at its foot; a floor loom with a striped runner on it, cubbies of yarn; the cat on the hearth rug -- and across the yard of dirt and dead grass, open to the sky (a cedar outdoor shower, hydrangeas, a fire pit ringed by Adirondack chairs, raised beds of tomatoes, a birdbath) the garage: their wagon nose in, a bench of duck decoys being carved, two bikes, a beach cart, a shelf of finished decoys.',
+  head:'Inside the Okafors\' Cape Cod house: a brick hearth, a spinning wheel and a floor loom, a harvest table, a four-poster',
+  tags:['interior','pocket','house','cape cod','weaving'],
+  desc:'The Okafors\' Cape Cod house on Maritime\'s 4,0: wide oak boards, butter-yellow plaster over white board wainscot and a barn-red chair rail; a brick centre chimney with its hearth, a fire laid and burning, brass candlesticks and a carved decoy on the mantel, a whaling ship over it; two oxblood wingback chairs at a tea table with a brown teapot, a spinning wheel, a hooked rug; a deacon\'s bench under the front window and a tall clock by the door; an upright piano with its music open; a sage-green kitchen run down the west wall with a black cookstove and its pipe, a soapstone sink under the garden window, copper pots and yellowware on the shelves, jars of beach-plum jam; a barn-red pantry, the fridge; a harvest table with six Windsor chairs, a pie and a jug of blue hydrangeas on it; a four-poster bed under a white candlewick spread, a painted blanket chest at its foot; a floor loom with a striped runner on it, cubbies of yarn; the cat on the hearth rug.',
   draw(p){
     const hallOn = houseWingLinked('Okafor House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof OKF_PLAN !== 'undefined' && OKF_PLAN) || null;
+    const pl = houseSplitPlan((typeof OKF_PLAN !== 'undefined' && OKF_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1150, D = pl && pl.D > 1 ? pl.D : 1467, H = pl ? pl.H : 250, LH = OKF_IN.LH;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -94885,15 +94895,8 @@ function houseCanopy(fn){
       /* (the doorway's casing, round the gap) */
       F(DA0 - 8, DA0, 0, DTOP + 8, trim, '#cfcabe', 0.8, 0.9); F(DA1, DA1 + 8, 0, DTOP + 8, trim, '#cfcabe', 0.8, 0.9); F(DA0 - 8, DA1 + 8, DTOP, DTOP + 10, trim, '#cfcabe', 0.8, 0.9);
     };
-    const paintN = () => {
-      paintHouseN();
+    const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, '#b8b2a4', null, 0, 0.2); F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.3);
-      /* (the big door, a roll-up seen whole from inside: its frame, its panels and their joints, a row of lights, the handle; the clam rakes and a
-         coil of rope hung east of it) */
-      F(GD[0] - 8, GD[1] + 8, 0, 208, '#8d877a', null, 0, 0.4); F(GD[0], GD[1], 0, 200, '#ece8de', null, 0, 0.5);
-      for(let z = 14; z < 200; z += 15) F(GD[0], GD[1], z, z + 1, '#c8c2b4', null, 0, 0.6);
-      for(let a = GD[0] + 10; a < GD[1] - 40; a += 60) F(a, a + 44, 160, 178, '#9fb8c4', '#8d877a', 1, 0.7);
-      F((GD[0] + GD[1])/2 - 10, (GD[0] + GD[1])/2 + 10, 20, 24, '#6a6a6a', null, 0, 0.8);
     };
     /* (the house's front wall: full height, a far wall, in runs of 150 keyed at their starts, its doorway a gap with the wall over its head -- as
        walkinRoom's north wall round a door, which stands only over the garage here (n0); its end over the yard) */
@@ -95038,7 +95041,7 @@ function houseCanopy(fn){
        cape's own sailcloth shingle and a white cap ---- */
     const WR = { W, D, H, LH, door, low: ['#f2ead6', '#e9dfc8', '#d3c9b1'], cap: ['#fbf9f3', '#f0ede4', '#dcd8cc'], ftop, frame: kelp, n0: GW0,
       gapsS: [[HE, W + 30]], gapsE: [[GBK, D + 30]] };   // (the yard behind the garage open on its near sides: H5)
-    WR.paintN = paintN;
+    WR.paintN = paintHouseN;
     WR.paintW = () => {
       S(0, -30, D + 30, 0, H, yel);
       S(0.2, -30, D + 30, 0, 90, wain); for(let b = 6; b < D; b += 12) S(0.3, b, b + 0.6, 8, 88, wainD);
@@ -95107,9 +95110,7 @@ function houseCanopy(fn){
         tube(1132, 0.6, 199, 1132, 7, 200, 1.1, '#5a5a5a');
       }, { keyStart: true, pad: 2 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Okafor House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block, gN: paintGN });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-4-0-0-1 -- */
@@ -95124,12 +95125,12 @@ function houseCanopy(fn){
      treadmill, hooked rugs, the dog. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Quinlan House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1423,
-  head:'Inside the Quinlans\' saltbox: a brick cooking hearth, a trestle table and Windsor chairs, a canopied four-poster, a chairmaker\'s bench and a road bike on its stand in the garage',
-  tags:['interior','pocket','house','saltbox','colonial','garage'],
-  desc:'The Quinlans\' saltbox on Maritime\'s 4,0: wide pine floorboards, limewashed plaster over a sage milk-paint wainscot with a Shaker peg rail (a ladder-back chair, a basket and a straw hat hung on it), a framed sampler and two 12-over-12 front windows; a brick cooking hearth to the top of the wall, its crane and iron pot over the fire, a mantel of pewter and candlesticks; a sage-green kitchen run with a butcher-block top and a white apron sink under the window, a fridge, a tall-case clock and a deacon\'s bench; a long trestle table with four Windsor chairs, a spinning wheel by the fire, two wing chairs at a chess table; a canopied four-poster under a woven coverlet, a cranberry blanket chest at its foot, a washstand with its pitcher and basin, two single beds, a desk with a laptop and a cycling helmet; a sofa facing the TV on a pine cabinet, a coffee table with a bowl of cranberries, a punched-tin pie safe, a treadmill, hooked rugs and the family dog -- and across the yard (a woodpile, a chopping block, raised beds, a fire pit and two Adirondack chairs, a rain barrel) the garage: their wagon nose in, a chairmaker\'s bench of spindles under a pegboard, a lathe, a road bike up on its repair stand, two more bikes along the wall, steel shelves and a mower.',
+  head:'Inside the Quinlans\' saltbox: a brick cooking hearth, a trestle table and Windsor chairs, a canopied four-poster',
+  tags:['interior','pocket','house','saltbox','colonial'],
+  desc:'The Quinlans\' saltbox on Maritime\'s 4,0: wide pine floorboards, limewashed plaster over a sage milk-paint wainscot with a Shaker peg rail (a ladder-back chair, a basket and a straw hat hung on it), a framed sampler and two 12-over-12 front windows; a brick cooking hearth to the top of the wall, its crane and iron pot over the fire, a mantel of pewter and candlesticks; a sage-green kitchen run with a butcher-block top and a white apron sink under the window, a fridge, a tall-case clock and a deacon\'s bench; a long trestle table with four Windsor chairs, a spinning wheel by the fire, two wing chairs at a chess table; a canopied four-poster under a woven coverlet, a cranberry blanket chest at its foot, a washstand with its pitcher and basin, two single beds, a desk with a laptop and a cycling helmet; a sofa facing the TV on a pine cabinet, a coffee table with a bowl of cranberries, a punched-tin pie safe, a treadmill, hooked rugs and the family dog.',
   draw(p){
     const hallOn = houseWingLinked('Quinlan House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof QL_PLAN !== 'undefined' && QL_PLAN) || null;
+    const pl = houseSplitPlan((typeof QL_PLAN !== 'undefined' && QL_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1423, H = pl ? pl.H : 250, LH = QL_IN.LH, DZ = QL_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
@@ -95389,11 +95390,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#ece8de', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#cfcac0', null, 0, 0.4);
-      for(let a = 84; a < 340; a += 66) F(a, a + 52, GZ - 28, GZ - 10, '#a8c4cc', '#cfcac0', 1, 0.45);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 360, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(356, 362, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
     };
     const paintGW = () => {
       S(0, 0, GB1 + GW, 0, H, block); for(let z = 18; z < H; z += 18) S(0.1, 0, GB1 + GW, z, z + 0.8, blockD); S(0.15, 0, GB1 + GW, 0, 10, '#8f8676');
@@ -95588,9 +95584,10 @@ function houseCanopy(fn){
         box(372, 402, 0.6, 10, 150, 152, oakL, oakD, oak); box(386, 390, 9, 11, 150, 155, oakL, oakD, oak);
       }, { keyStart: true, pad: 2 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Quinlan House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block, gN: paintGN, gW: paintGW, wallW: () => {
+      /* (the saltbox's west wall, whole now -- HOUSE APART: its plaster, the sage wainscot and the peg rail's board carried round) */
+      S(0, -30, D, 0, H, plas); S(0.2, -30, D, 0, 90, sage); for(let b = -10; b < D; b += 20) S(0.25, b, b + 0.8, 8, 88, sageD);
+      S(0.3, -30, D, 88, 94, sageL); S(0.3, -30, D, 0, 8, sageD); S(0.3, -30, D, H - 10, H, oakD); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-5-0-2-0 -- */
@@ -216156,6 +216153,21 @@ const HOUSE_YARD = [
              { r: [1283, 1333, 335, 385], a: 135, b: -437, g: 1 }, { r: [681, 723, 559, 601], a: 266, b: -492 }, { r: [681, 723, 659, 701], a: 382, b: -492 }, { r: [681, 723, 979, 1021], a: 32, b: -336, g: 1 },
              { r: [681, 723, 1079, 1121], a: 32, b: -372, g: 1 }, { r: [681, 723, 1179, 1221], a: 68, b: -336, g: 1 }, { r: [681, 723, 1279, 1321], a: 68, b: -372, g: 1 }],
     gground: [['slabs', 35, 169, -496, -625, 16]] },
+  { house: 'Romero House',
+    pieces: [{ r: [217, 363, 223, 267], a: 212, b: -547, g: 1 }, { r: [37, 113, 33, 93], a: 53, b: -609, g: 1 }, { r: [113, 427, 141, 159], a: 172, b: -577, g: 1 }, { r: [453, 507, 57, 103], a: 46, b: -607 }] },
+  { house: 'Quinlan House',
+    pieces: [{ r: [-3, 403, 927, 973], a: 298, b: -592 }, { r: [57, 283, 1147, 1213], a: 87, b: -540, g: 1 }, { r: [57, 283, 1267, 1333], a: 87, b: -602, g: 1 }, { r: [497, 593, 197, 263], a: 121, b: -347, g: 1 },
+             { r: [467, 563, 37, 95], a: 45, b: -342, g: 1 }, { r: [481, 539, 1231, 1289], a: 36, b: -582 }, { r: [415, 465, 1161, 1217], a: 147, b: -491, g: 1 }, { r: [555, 605, 1307, 1363], a: 81, b: -599 },
+             { r: [191, 229, 1041, 1079], a: 86, b: -498, g: 1 }, { r: [593, 631, 941, 979], a: 154, b: -454, g: 1 }],
+    ground: [['slabs', 57, 105, -573, -625, 16]],
+    gground: [['gravel', 6, 83, -318, -366], ['slabs', 123, 169, -465, -517, 16], ['gravel', 138, 169, -437, -470]] },
+  { house: 'Okafor House',
+    pieces: [{ r: [687, 1123, 1383, 1443], a: 285, b: -609 }, { r: [997, 1123, 1237, 1323], a: 120, b: -567, g: 1 }, { r: [637, 727, 37, 123], a: 50, b: -355, g: 1 }, { r: [881, 959, 1111, 1189], a: 38, b: -522, g: 1 },
+             { r: [761, 839, 867, 913], a: 38, b: -435, g: 1 }, { r: [637, 687, 475, 525], a: 107, b: -341, g: 1 }, { r: [639, 689, 535, 585], a: 91, b: -409, g: 1 }, { r: [635, 685, 595, 645], a: 91, b: -449, g: 1 },
+             { r: [639, 689, 895, 945], a: 257, b: -557 }, { r: [637, 687, 965, 1015], a: 23, b: -577, g: 1 }, { r: [635, 685, 1035, 1085], a: 217, b: -557 }, { r: [639, 689, 1155, 1205], a: 91, b: -513, g: 1 },
+             { r: [635, 685, 1225, 1275], a: 131, b: -513, g: 1 }, { r: [847, 893, 1043, 1091], a: 129, b: -474, g: 1 }, { r: [947, 993, 1043, 1091], a: 129, b: -434, g: 1 }, { r: [981, 1027, 1147, 1193], a: 53, b: -471, g: 1 },
+             { r: [1067, 1113, 957, 1003], a: 141, b: -395, g: 1 }, { r: [739, 781, 1179, 1221], a: 20, b: -616, g: 1 }],
+    gground: [['slabs', 67, 169, -529, -605, 16], ['slabs', 107, 152, -451, -497, 16], ['slabs', 107, 152, -411, -457, 16], ['slabs', 31, 76, -448, -493, 16], ['slabs', 6, 41, -595, -634, 16]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
