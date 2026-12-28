@@ -70,6 +70,13 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
   standing in that stretch, as one piece, put down at lab (a, b) of the house's lot (`g: 1`: the garage's).
 - What the far walls had painted goes in as `E` (`gN`, `gW`, `wallW`); a painted roll-up door comes out of it, the kit lays the big door.
 - **The big door from inside on a south row** (`rollDoorWay`): the half door rolls up as he comes up to it and is no solid -- as one it shut him in.
+- A yard piece too big for the lot goes smaller, never left out: `s: 0.6` on its `HOUSE_YARD` piece draws it and its solids at that scale (a trampoline, a
+  pool, a clothesline). A thing strung between posts is one `r` over both posts, or its line is lost.
+- **A home joined on the street** (its garage or carport in the house's own mass, `ownGarage`: Palm Springs Modern, Sunset Ranch, Maple Split-Level)
+  is `joined: true`: one room still, the yard and hall gone and the house slid over to the garage, one wall and its side door shared. A carport takes
+  `big: [a, b, half], open: true` (in and out under its roof); a garage whose street door is painted shut takes no `big`: it stays shut from inside too (H13).
+- Someone a story needs in the other room (Dana in the kitchen for the Ollie, though the deck shop is the garage's) is listed twice, the second with
+  `onlyWhen: () => bool`: there only while the story has them, the first `away` then. A mission's own spots in the room are in the new room's frame.
 - Then: every door's lane clear at both ends, every post on the floor of its own room, any mission's coordinates in the old frame (the Tweakers' hooks).
 
 ## H5. The garage is a room of its own; every door maps to its street door (HOUSE APART)

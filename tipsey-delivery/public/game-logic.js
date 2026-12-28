@@ -24894,7 +24894,7 @@ function pickupWorkerCover(W){
   const key = W.shop + '|cover';
   let C = PICKUP_WORKERS.get(key);
   if(C) return C;
-  const o = WALKIN_STAFF.find(q => q.room === s.room && q !== s && q.name && !walkinStaffGuest(q) && !(typeof q.away === 'function' && q.away()));
+  const o = WALKIN_STAFF.find(q => q.room === s.room && q !== s && q.name && !(q.onlyWhen && !q.onlyWhen()) && !walkinStaffGuest(q) && !(typeof q.away === 'function' && q.away()));
   if(o) return { shop: W.shop, name: o.name, staff: o, L: walkinStaffLook(o) };   // (not kept: whether they are in is asked each time)
   const h = hashStr(W.shop + '|cover'), [name, sex] = (PICKUP_STAFF_COVER[W.shop] || PICKUP_STAFF_SPARE[h % PICKUP_STAFF_SPARE.length]).split(' ');
   const L = streetLook((h ^ 0x77b1) >>> 0, { adult: true, aid: 'legs', sex }); L.uniform = L.uniform && L.uniform.aid ? { aid: L.uniform.aid } : null;
@@ -33979,7 +33979,7 @@ function walkinCoverage(){
              (arms busy) at a post marked work; nobody comes or goes, they are there when the room is (no pop, no fade)
      listed  every one in CITY_PEOPLE ('walk-in staff') with the same position and look the draw uses
    walkinStaff(room, [{ id, name, role, seed, U | look:'visitor', posts: [[a, b, heading, holdMs, work?], ...], life?, route?,
-                        with?, fixed?, pace?, away?(), awayAt?(now, m) -> { x, y, th, moving?, work? }, awayDrawn?, guest? }]) */
+                        with?, fixed?, pace?, away?(), awayAt?(now, m) -> { x, y, th, moving?, work? }, awayDrawn?, onlyWhen?() (in this room only while it is true), guest? }]) */
 const WALKIN_STAFF = [];
 function walkinStaff(room, list){ for(const s of list) WALKIN_STAFF.push(Object.assign({ room }, s)); }
 /* EVERY WORKER HAS A NAME (Sir, 2026-12-03: "take a note from the tea house and give every shop person that works in them a name"): each
@@ -34074,6 +34074,7 @@ function walkinShut(scene, pk){
    between visits: their day), not while a story has them (s.away(): the engraver, walked by Fourth Place). A room
    nobody has been near: everyone while it is open */
 function walkinStaffHere(scene, s, pk){
+  if(s.onlyWhen && !s.onlyWhen()) return false;                             // (onlyWhen(): there only while a story has them in -- else in another room of the house)
   if(s.away && !s.awayDrawn && s.away()) return false;              // (awayDrawn: the story only moves them -- still drawn as the room's)
   return walkinDayLive(scene, pk) ? !s._gone : !walkinShut(scene, pk);
 }
@@ -34558,7 +34559,7 @@ function walkinLifeTick(scene, pk){
   for(const s of R.people){
     /* OUT ON THEIR OWN DAY (s.offShift, with away(): Jules at the skate park in its hours) -- gone from the room as one gone home is (_gone: not
        drawn, in nobody's way, never the one who comes to the door), and back at their first post when home again */
-    if(s.offShift){ const out = !!s.away(); if(out){ s._gone = true; s._off = true; } else if(s._off){ s._off = false; s._gone = false; s._m = null; walkinLifeInit(R, s, now); } }
+    if(s.offShift || s.onlyWhen){ const out = s.onlyWhen ? !s.onlyWhen() : !!s.away(); if(out){ s._gone = true; s._off = true; } else if(s._off){ s._off = false; s._gone = false; s._m = null; walkinLifeInit(R, s, now); } }
     for(let k = 0; k < nStep; k++){
       if(s._gone || s.knock || s._hold) break;                                   // (knocked down, or walked by the ban's own sequence)
       walkinStep(R, s, dt, now, bot);
@@ -35803,9 +35804,14 @@ const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTal
        leaf, trim (its doors' colours), side: [house a, garage a] (the lab a of each building's side face, at b -258),
        back: [at (the builder's frame, the doorway's middle on the wall across from the front), a (the street's back door), b (the building's back)],
        backDraw (a north row's back face with no door of its own on the street: drawn), sideB (the house's side door along its face, -258 by default),
-       at (the garage's big door along its room, its middle by default), DZ, place, ban, ghosts,
+       at (the garage's big door along its room, its middle by default), sideAt, sideG (the middle of the side doors' stretch along b, in the house and in
+       the garage, where the old hall's, WING.GDR, has something standing in its lane: builder's frame), DZ, place, ban, ghosts,
        staff: { id: { room: 'house' | 'garage', posts, route } } (builder's frame; whoever is not listed goes where most of their posts are, the rest dropped),
        keep, keepG (kept clear, on top of the door lanes: each room's own frame), head, tags, desc (the garage's entry) })
+   A HOME JOINED ON THE STREET -- its garage or carport in the house's own mass (ownGarage), joined: true -- stays one room (H5, H6): the yard and the
+     hall go and the house comes over to the garage, one wall shared, their side door in it (houseJoinedOne, houseJoinedEnd); back as above;
+     big: [a, b, half] its garage's front on the street (lab), open: true a carport's -- no door in it, in and out under its roof; no big: its street
+     door stays shut (H13), solid from inside too.
    Run after HOUSE_WAYS_CLEAR (houseSplitAll), so its posts are the cleared ones. Drawn by houseSplitRooms / houseSplitEnd in the LIB */
 const HOUSE_SPLIT = new Map();
 function houseSplit(o){
@@ -35814,8 +35820,8 @@ function houseSplit(o){
   o.W = W; o.D = D; o.east = east;
   o.H = east ? [0, G.HE0 || G.HA1, o.south ? G.HB0 || 0 : 0, D] : [G.HA0 + G.GW, W, 0, D];                          // (the house in the builder's frame: [a0, a1, b0, b1])
   o.G = [east ? G.GA0 : 0, east ? (G.GA1 || W) : G.GA1, o.south ? G.GB0 : 0, o.south ? D : G.GB1];   // (the garage)
-  o.SD = G.GDR; o.SZ = o.SZ || 184; o.GSZ = o.GSZ || 176; o.GDZ = 164;               // (the side doors' stretch along b; their heights whole; the big door's)
-  o.BACK = [o.back[0] - o.H[0] - 41.6, o.back[0] - o.H[0] + 41.6];
+  const mb = v => { const h = (G.GDR[1] - G.GDR[0])/2; return [v - h, v + h]; }; o.SD = o.sideAt != null ? mb(o.sideAt) : G.GDR; o.SG = o.sideG != null ? mb(o.sideG) : o.SD; o.SZ = o.SZ || 184; o.GSZ = o.GSZ || 176; o.GDZ = 164;               // (the side doors' stretch along b; their heights whole; the big door's)
+  o.BACK = [o.back[0] - o.H[0] - 41.6, o.back[0] - o.H[0] + 41.6]; o.slide = G.HA0 - G.GA1;   // (slide: how far a joined home's house comes over)
   HOUSE_SPLIT.set(o.room, o);
 }
 function houseSplitOne(o){
@@ -35823,7 +35829,7 @@ function houseSplitOne(o){
   /* the house: its lab range cut to it, its garage no longer hidden or lit through it */
   sp.lab = [sp.lab[0] + h0/1.3, sp.lab[1] - (o.W - h1)/1.3, sp.lab[2] + o.H[2]/1.3, sp.lab[3]]; sp.body = [sp.body[0]]; pk.body = sp.body;
   delete pk.n0; delete pk.w0; delete pk.tall; delete pk.houseWing;
-  const gh = pk.ghosts || [], mid = (o.SD[0] + o.SD[1])/2 - o.H[2], gs = mid + o.H[2] - gb0, half = (o.SD[1] - o.SD[0])/2, dr = { hw: 32, h: 80, leaf: o.leaf[1], trim: o.trim[0] };
+  const gh = pk.ghosts || [], mid = (o.SD[0] + o.SD[1])/2 - o.H[2], gs = (o.SG[0] + o.SG[1])/2 - gb0, half = (o.SD[1] - o.SD[0])/2, dr = { hw: 32, h: 80, leaf: o.leaf[1], trim: o.trim[0] };
   Object.assign(pk, { hides: [HN], displace: true, ghosts: gh.concat([GN]), houseApart: { garage: o.gname },
     apart: [{ id: 'side', side: o.east ? 'e' : 'w', at: mid, half, street: Object.assign({ from: HN, a: o.side[0], b: o.sideB || -258, face: o.east ? 'e' : 'w', half: 32*1.3 }, o.east ? { draw: dr } : {}) },
             { id: 'back', side: o.south ? 'n' : 's', at: o.back[0] - h0, half: 41.6, street: Object.assign({ from: HN, a: o.back[1], b: o.back[2], face: o.south ? 'n' : 's', half: 32*1.3 }, o.backDraw ? { draw: dr } : {}) }] });
@@ -35834,7 +35840,7 @@ function houseSplitOne(o){
     openings: (o.bays === 2 ? [[28, 142], [158, 272]] : [[28, 147]]).map(([a0, a1]) => ({ lab: [[a0, -70], [a1, -70]], z: [0, 84] })) });
   const gp = POCKETS[POCKETS.length - 1];
   Object.assign(gp, { hides: [GN], displace: true, houseOf: o.room, place: o.place || 'The ' + houseFamilies_(HN) + "' garage", ghosts: gh.concat([HN]),
-    apart: [{ id: 'side', side: o.east ? 'w' : 'e', at: gs, half, street: Object.assign({ from: GN, a: o.side[1], b: -258, face: o.east ? 'w' : 'e', half: 32*1.3 }, o.east ? {} : { draw: dr }) }] });
+    apart: [{ id: 'side', side: o.east ? 'w' : 'e', at: gs, half, street: Object.assign({ from: GN, a: o.side[1], b: o.sideGB || -258, face: o.east ? 'w' : 'e', half: 32*1.3 }, o.east ? {} : { draw: dr }) }] });
   /* its people: each in the one room, their posts in its own frame */
   const inR = ([a0, a1, b0, b1], q) => q[0] >= a0 && q[0] <= a1 && q[1] >= b0 && q[1] <= b1, homeOf = q => inR(o.H, q) ? 'house' : inR(o.G, q) ? 'garage' : null;
   for(const s of WALKIN_STAFF) if(s.room === o.room){
@@ -35853,9 +35859,24 @@ function houseSplitOne(o){
   const looksIn = (R, oa, ob) => (L.looks || []).map(q => Object.assign({}, q, { spots: q.spots.filter(z => inR(R, z)).map(z => [z[0] - oa, z[1] - ob, ...z.slice(2)]) })).filter(q => q.spots.length);
   const hs = o.east ? [hw - 160, hw] : [0, 160], sg = o.east ? [0, 100] : [gw - 100, gw], sdh = [o.SD[0] - o.H[2], o.SD[1] - o.H[2]], bk = o.south ? [0, 100] : [o.D - 100, o.D], bd = o.south ? [gd - 110, gd] : [0, 110];
   walkinLife(o.room, Object.assign({}, L, { looks: looksIn(o.H, h0, o.H[2]), keep: (L.keep || []).map(k => cut(k, o.H)).filter(Boolean).concat([[...hs, ...sdh], [o.BACK[0], o.BACK[1], ...bk]], o.keep || []) }));
-  walkinLife(o.gname, { looks: looksIn(o.G, g0, gb0), keep: [[at - dh, at + dh, ...bd], [...sg, o.SD[0] - gb0, o.SD[1] - gb0]].concat(o.keepG || []) });
+  walkinLife(o.gname, { looks: looksIn(o.G, g0, gb0), keep: [[at - dh, at + dh, ...bd], [...sg, o.SG[0] - gb0, o.SG[1] - gb0]].concat(o.keepG || []) });
 }
-function houseSplitAll(){ for(const o of HOUSE_SPLIT.values()) houseSplitOne(o); }
+function houseSplitAll(){ for(const o of HOUSE_SPLIT.values()) (o.joined ? houseJoinedOne : houseSplitOne)(o); }
+/* (a home joined on the street: its one room without the yard and the hall -- the house slid over to the garage's east wall, behind the garage not the
+   room's; its doors the front, the back and the garage's own front) */
+function houseJoinedOne(o){
+  const pk = o.pk, sp = pk.spec, G = o.WING, s = o.slide, HN = o.fam + ' House', G1 = G.GA1, GB = G.GB0;
+  sp.lab = [sp.lab[0] + s/1.3, sp.lab[1], sp.lab[2], sp.lab[3]];
+  delete pk.houseWing; pk.n0 = G1; pk.w0 = GB - G.GW; pk.tall = [[-30, G1 + G.GW, GB - G.GW, GB], [G1, G1 + G.GW, -30, GB]];
+  Object.assign(pk, { houseJoined: true, apart: [{ id: 'back', side: 'n', at: o.back[0] - s, half: 41.6, street: { from: HN, a: o.back[1], b: o.back[2], face: 'n', half: 32*1.3 } }]
+    .concat(o.big ? [{ id: 'garage', side: 's', at: G1/2, half: o.big[2]*1.3, street: { from: HN, a: o.big[0], b: o.big[1], face: 's', half: o.big[2]*1.3, open: !!o.open } }] : []) });
+  const inR = (R, q) => q[0] >= R[0] && q[0] <= R[1] && q[1] >= R[2] && q[1] <= R[3], mv = q => inR(o.H, q) ? [q[0] - s, ...q.slice(1)] : inR(o.G, q) ? q : null;
+  for(const w of WALKIN_STAFF) if(w.room === o.room){ const own = o.staff && o.staff[w.id]; if(own) for(const k of ['posts', 'route', 'life', 'role']) if(own[k]) w[k] = own[k];
+    for(const k of ['posts', 'route']) if(w[k]) w[k] = w[k].map(mv).filter(Boolean); if(w.route && !w.route.length) delete w.route; delete w._pk; }
+  const L = WALKIN_LIFE.get(o.room) || { keep: [], looks: [] }, cut = (k, R, d) => { const q = [Math.max(k[0], R[0]), Math.min(k[1], R[1]), Math.max(k[2], R[2]), Math.min(k[3], R[3])]; return q[1] - q[0] > 10 && q[3] - q[2] > 10 ? [[q[0] - d, q[1] - d, q[2], q[3]]] : []; };
+  walkinLife(o.room, Object.assign({}, L, { looks: (L.looks || []).map(q => Object.assign({}, q, { spots: q.spots.map(mv).filter(Boolean) })).filter(q => q.spots.length),
+    keep: (L.keep || []).flatMap(k => cut(k, o.H, s).concat(cut(k, o.G, 0))).concat([[G1 - 100, G1 + G.GW + 160, ...o.SD], [o.back[0] - s - 41.6, o.back[0] - s + 41.6, 0, 100]], o.big ? [[G1/2 - 60, G1/2 + 60, o.D - 110, o.D]] : [], o.keep || []) }));
+}
 function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall && !G.attached ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1120000, y0: 400000,   // (its own square: it shared 1040000 with Pelican Pets' room)
   WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
@@ -50050,6 +50071,7 @@ walkinStaff(PRK_IN.name, [
     posts: [[122, 1000, 0, 8000, true], [1040, 812, -Math.PI/2, 8000, true]] },
 ]);
 walkinLife(PRK_IN.name, { keep: [[600, 700, 0, 1468]], looks: [] });
+houseSplit({ IN: PRK_IN, WING: PRK_WING, south: true, joined: true, back: [650, 380, -502], big: [158, -76, 110], open: true, leaf: ['#42aba6', '#2f8f8a', '#25706c'], trim: ['#f5f1e8', '#d8d4cc'] });
 /* -- slot wih-maritime-7-0-0-0 -- */
 /* ==================== THE ANDERSENS' MODERNE, WALK-IN (wih-maritime-7-0-0-0, by the house recipe; the room: the LIB entry 'Andersen House Interior') ====================
    Streamline Moderne on Maritime's block 7,0, its NORTH row (site 7,0/0, the first of its pair: the block's west end, its Street Garage just east of
@@ -50105,6 +50127,9 @@ walkinStaff(OKM_IN.name, [
     life: 'patrol', route: [[1195, 655, -Math.PI/2, 4000], [1430, 300, Math.PI, 3500], [1486, 86, -Math.PI/2, 2500], [1240, 500, 0, 3000]] },
 ]);
 walkinLife(OKM_IN.name, { keep: [[70, 175, 0, 1423], [780, 1140, 520, 640]], looks: [] });
+houseSplit({ IN: OKM_IN, sideAt: 748, WING: Object.assign({ HE0: OKM_G.HA1 }, OKM_G), side: [420, 10], back: [337, 200, -500], leaf: ['#ba4f47', '#9c3b34', '#7a2e29'], trim: ['#f4efe2', '#d7d2c7'],
+  head: 'Inside the Andersens\' garage: Sage\'s two-tone \'50s car nose in, an old red petrol pump with its globe, a red rolling tool chest under a row of hubcaps', tags: ['garage', 'classic car', 'petrol pump', 'workbench'],
+  desc: 'The Andersens\' garage on Maritime\'s 7,0: Sage\'s two-tone \'50s car nose in, an old red petrol pump with its globe, a red rolling tool chest under a row of hubcaps, a workbench with a vise, a stack of whitewall tyres, a creeper; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-7-0-0-1 -- */
 /* ==================== THE NGUYENS' HOUSE, WALK-IN (wih-maritime-7-0-0-1, by the house recipe; the room: the LIB entry 'Nguyen House Interior') ====================
    Miami Deco Tower House on Maritime's block 7,0, the NORTH row (site 7,0/0, house #1: the row's east end, its Street Garage just west of it), its own
@@ -50166,6 +50191,9 @@ walkinStaff(NG_IN.name, [
     life: 'patrol', route: [[300, 300, Math.PI, 3500], [100, 700, Math.PI, 3500], [110, 470, Math.PI, 2500]] },
 ]);
 walkinLife(NG_IN.name, { keep: [[1236, 1354, 0, 1397]], looks: [] });
+houseSplit({ IN: NG_IN, WING: NG_WING, side: [40, 165], back: [1103, 230, -480], leaf: ['#539aa1', '#3f7f86', '#316369'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Nguyens\' garage: Charlie\'s \'50s classic nose in, a red rolling tool chest, a workbench under a pegboard', tags: ['garage', 'classic car', 'tool chest', 'workbench'],
+  desc: 'The Nguyens\' garage on Maritime\'s 7,0: Charlie\'s \'50s classic nose in, a red rolling tool chest, a workbench under a pegboard, a stack of whitewall tyres, a creeper, chrome hubcaps and old plates on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-2-1-2-0 -- */
 /* ==================== THE MARSHES' HOUSE, WALK-IN (wih-maritime-2-1-2-0, by the house recipe; the room: the LIB entry 'Marsh House Interior') ====================
    Pelican Stilt House on Maritime's block 2,1 (site 2,1/2: the east house of its pair, its Street Garage just west of it, then the Flats
@@ -79263,6 +79291,13 @@ function houseSplitPlan(plan){
   return { view(){ return plan._view; }, W: Q.o.W, D: Q.o.D, H: plan.H, door: plan.door && Object.assign({}, plan.door, { at: plan.door.at + Q.o.H[0] }) };
 }
 function houseSplitRun(o, part, draw, self, p){
+  /* (a joined home: run for its garage's floor, then for its house's, slid over; its pieces laid at the second's end) */
+  if(o.joined && part !== 'yard'){ const q0 = HOUSE_PART;
+    for(const part of ['garage', 'house']){ const R = part === 'garage' ? o.G : o.H, a0 = AOFF, Q = { o, part, on: true };
+      if(part === 'house') AOFF = a0 - o.slide; ctx.save(); poly([P(R[0], R[2], 0), P(R[1], R[2], 0), P(R[1], R[3] + 60, 0), P(R[0], R[3] + 60, 0)]); if(ctx.clipIn) ctx.clipIn(); else ctx.clip();
+      Q.off = () => { if(!Q.on) return; Q.on = false; AOFF = a0; ctx.restore(); };
+      HOUSE_PART = Q; try { draw.call(self, p); } finally { Q.off(); HOUSE_PART = q0; } }
+    return; }
   const R = part === 'garage' ? o.G : o.H, a0 = AOFF, b0 = BOFF, q0 = HOUSE_PART, Q = { o, part, on: true };
   if(part !== 'yard'){ AOFF = a0 - R[0]; BOFF = b0 - R[2]; const b0c = R[2] - (o.south ? 0 : 60), b1c = R[3] + (o.south ? 60 : 0); ctx.save(); poly([P(R[0], b0c, 0), P(R[1], b0c, 0), P(R[1], b1c, 0), P(R[0], b1c, 0)]); if(ctx.clipIn) ctx.clipIn(); else ctx.clip(); }   // (out over its front's threshold)
   Q.off = () => { if(!Q.on) return; Q.on = false; if(part !== 'yard'){ AOFF = a0; BOFF = b0; ctx.restore(); } };
@@ -79275,7 +79310,57 @@ function houseSplitAt(it){
   const q = it.solids && it.solids[0]; if(q) return q.c ? q.c : [(Math.min(...q.poly.map(p => p[0])) + Math.max(...q.poly.map(p => p[0])))/2, (Math.min(...q.poly.map(p => p[1])) + Math.max(...q.poly.map(p => p[1])))/2];
   return [it.a, it.b];
 }
+/* (a split home's back door, k0..k1 along the wall across from its front: its leaf and its sill) */
+function houseBackLeaf(L, o, k0, k1, D, LH){
+  const solid = (a0, a1, b0, b1, h, name) => ({ name, poly: volRect(a0, a1, b0, b1), h }), [lfL, lf, lfD] = o.leaf, S0 = o.south ? [2, 82] : [D - 80, D], bh = o.south ? o.SZ : LH, sill = '#8b877e';
+  L.push({ a: k0 + 5, b: o.south ? 38 : D - 40, z: 0, solids: [solid(k0, k0 + 5, S0[0], S0[1], bh, 'door')], draw: () => {
+    box(k0, k0 + 4, S0[0], S0[1], 0, bh - 2, lfL, lf, lfD);
+    for(const [z0, z1] of o.south ? [[12, bh/2 - 6], [bh/2 + 4, bh - 14]] : [[10, LH - 12]]) for(const [b0, b1] of [[S0[0] + 6, S0[0] + 38], [S0[0] + 42, S0[1] - 6]]) S(k0 + 4.2, b0, b1, z0, z1, lfL, lfD, 1);
+    ball(k0 + 5, o.south ? S0[1] - 6 : S0[0] + 6, o.south ? bh*0.48 : 44, 2.4, '#d4aa48'); } });
+  if(o.south) T(k0, k1, -30, 3, 0.7, sill); else T(k0, k1, D - 3, D + 30, 0.7, sill);
+}
+/* (A SPLIT ROOM'S OWN LEAVES AND NEAR WALLS KEYED BY WHAT STANDS BY THEM: its side and back doors are where an old hall's or yard's were, beside furniture
+   laid out before them, and a wide bed at a near wall, keyed at its east side, sorted after the wall's stretch along its west end -- its foot painted over
+   the wall. Each leaf goes between what is behind it and what is in front of it; each near wall's stretch after everything of the room it stands before) */
+function houseDoorKeys(L, W, D){
+  const bb = q => q.poly ? [Math.min(...q.poly.map(p => p[0])), Math.max(...q.poly.map(p => p[0])), Math.min(...q.poly.map(p => p[1])), Math.max(...q.poly.map(p => p[1])), q.h || 60] : [q.c[0] - (q.r || 10), q.c[0] + (q.r || 10), q.c[1] - (q.r || 10), q.c[1] + (q.r || 10), q.h || 60];
+  const key = it => (it.a || 0) + (it.b || 0), all = L.filter(it => it.draw && it.solids && it.solids.length).map(it => ({ it, B: it.solids.map(bb) }));
+  const near = e => e.it.solids.every(q => q.name === 'wall') && e.B.every(b => b[0] >= W - 1 || b[2] >= D - 1), over = (p, q) => p[0] - p[3] < q[1] - q[2] && q[0] - q[3] < p[1] - p[2] && (p[0] + p[2])/2 - p[4]*0.9 < (q[1] + q[3])/2 && (q[0] + q[2])/2 - q[4]*0.9 < (p[1] + p[3])/2;
+  const put = (t, others, wall) => { let lo = -1e9, hi = 1e9; for(const e of others){ if(e === t) continue; const k = key(e.it);
+      for(const p of t.B) for(const q of e.B){ if(!over(p, q)) continue; const back = q[1] <= p[0] + 1 || q[3] <= p[2] + 1, fore = q[0] >= p[1] - 1 || q[2] >= p[3] - 1; if(back && !fore) lo = Math.max(lo, k); else if(fore && !back) hi = Math.min(hi, k); } }
+    const k = key(t.it), n = k <= lo ? (wall || lo + 1 < hi ? lo + 1 : k) : k >= hi && hi - 1 > lo ? hi - 1 : k; if(n !== k) t.it.b += n - k; };
+  const walls = all.filter(near), room = all.filter(e => !near(e));
+  for(const t of room) if(t.it.solids.every(q => /^(door|wicker chair)$/.test(q.name || ''))) put(t, room.filter(e => e.B.every(b => b[0] >= 0 && b[2] >= 0)));
+  const east = walls.filter(e => e.B.every(b => b[2] < D - 1)); for(const t of east) put(t, room, true); for(const t of walls) if(!east.includes(t)) put(t, room.concat(east), true);
+}
+/* a joined home's end (houseJoinedOne): the pieces of its garage where they were, its house's slid over; the walls the wing kit's, attached (one shared
+   wall, low, the side door in it), the house's far wall whole behind the garage; what is behind the garage outside. E { WR, WG (its houseWingItems spec) } */
+function houseJoinedEnd(items, E){
+  const { o, part, off } = HOUSE_PART; off(); if(part === 'garage') return;
+  const G = o.WING, s = o.slide, G1 = G.GA1, GB = G.GB0, D = o.D, W = o.W - s, { LH, H } = E.WG, inR = (R, q) => q[0] >= R[0] - 1 && q[0] <= R[1] + 8 && q[1] >= R[2] - 1 && q[1] <= R[3] + 8;
+  const L = items.filter(it => inR(o.H, houseSplitAt(it))), solid = E.WG.solid, wd = E.WG.wallN, [tr, trD] = o.trim;
+  roomMove(L, [-1e6, 1e6, -1e6, 1e6], -s, 0); L.push(...items.filter(it => inR(o.G, houseSplitAt(it)) && !inR(o.H, houseSplitAt(it))));
+  const Q = Object.assign({}, E.WG, { W, HA0: G1, attached: true }), n0 = L.length;
+  T(G1 - 2, G1 + G.GW + 2, -30, D + 30, 0.4, Q.hall || '#7f786a');   // (under the shared wall: no hairline of the street along its foot)
+  houseWingItems(L, Q);
+  { const it = L[n0], bk = Q.block || '#c4bfb2', cut = (a0, a1, m) => () => { box(a0, a1, GB - G.GW, GB, 0, H, '#bdb4a0', bk, shade(wd, .9)); for(let z = 18; z < H; z += 18) F(a0, m, z, z + 0.8, '#a8a398', null, 0, GB + 0.2); F(a0, m, 0, 10, '#8f8676', null, 0, GB + 0.3); };
+    /* (the garage's back wall ends at the shared one; the corner its own piece, after the shared wall's runs: drawn whole and first, the tall wall behind it was painted over its end) */
+    it.solids = [solid(0, G1, GB - G.GW, GB, H, 'wall')]; it.draw = cut(0, G1, G1); L.push({ a: G1 + G.GW, b: GB, z: 0, solids: [solid(G1, G1 + G.GW, GB - G.GW, GB, H, 'wall')], draw: cut(G1, G1 + G.GW, G1) }); }
+  T(G1 - 2, G1 + G.GW + 2, ...o.SD, 0.7, Q.hall || '#7f786a');
+  if(o.big || o.open){ for(let i = L.length - 1; i >= n0; i--) if(L[i].solids && L[i].solids.some(q => q.name === 'garage door')) L.splice(i, 1);   // (its own front: a carport's open, a garage's door up as he comes to it)
+    if(!o.open) rollDoorWay(L, 0, G1, D, LH, Q.door || o.leaf[1]); }
+  runPiece(L, G1, G1 + G.GW, 0, GB - G.GW, H, (s0, s1) => [solid(G1, G1 + G.GW, s0, s1, H, 'wall')], () => {
+    box(G1, G1 + G.GW, 0, GB - G.GW, 0, H, Q.ftop || '#bdb4a0', shade(wd, .9), wd); S(G1 + G.GW + 0.2, 0, GB - G.GW, 0, 10, shade(wd, .82)); }, { alongB: true, keyStart: true, pad: 2 });
+  L.push({ a: 0, b: -15, z: 0, solids: [solid(-30, G1, -30, GB - G.GW, 60, 'edge')], draw: () => {} });   // (behind the garage: outside)
+  const at = o.back[0] - s, k0 = at - 41.6, k1 = at + 41.6, dr = o.pk.plan.door; houseBackLeaf(L, o, k0, k1, D, LH);
+  const wr = Object.assign({}, E.WR, { W, D, door: dr, n0: G1, w0: GB - G.GW, winS: (E.WR.winS || []).map(w => [w[0] - s, w[1] - s, ...w.slice(2)]).filter(w => w[0] > G1),
+    gapsS: [[dr.at - dr.half, dr.at + dr.half], [0, G1]], gapsN: [[k0, k1, o.SZ]] }), pN = E.WR.paintN;
+  wr.paintN = (f0, s1) => { const a0 = AOFF; AOFF = a0 - s; try { pN(f0 + s, s1 + s); } finally { AOFF = a0; }
+    F(k0 - 9, k0, 0, o.SZ + 9, tr, trD, 1, 0.9); F(k1, k1 + 9, 0, o.SZ + 9, tr, trD, 1, 0.9); F(k0 - 13, k1 + 13, o.SZ, o.SZ + 10, tr, trD, 1, 0.9); };
+  walkinRoom(L, wr); houseDoorKeys(L, W, D); walkinStaffSolids(L, o.room); depthSort(L);
+}
 function houseSplitEnd(items, E){
+  if(HOUSE_PART.o.joined && HOUSE_PART.part !== 'yard') return houseJoinedEnd(items, E);
   const { o, part, off } = HOUSE_PART; off();
   const inR = (R, q) => q[0] >= R[0] - 1 && q[0] <= R[1] + 8 && q[1] >= R[2] - 1 && q[1] <= R[3] + 8, wallish = it => it.solids && it.solids.length && it.solids.every(q => /^(wall|edge|garage door)$/.test(q.name || ''));
   if(part === 'yard'){
@@ -79290,7 +79375,7 @@ function houseSplitEnd(items, E){
       draw: d && (() => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { d(); } finally { AOFF = a0; BOFF = b0; } }),
       liveFn: lf && ((sc, g, x0, y0, sb, z0, t) => lf(sc, g, x0 + oa, y0 + sb*ob, sb, z0, t)) }); }
   const inOld = fn => fn && ((...x) => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { fn(...x); } finally { AOFF = a0; BOFF = b0; } });
-  const solid = (a0, a1, b0, b1, h, name) => ({ name, poly: volRect(a0, a1, b0, b1), h }), [lfL, lf, lfD] = o.leaf, [tr, trD] = o.trim, SD = [o.SD[0] - R[2], o.SD[1] - R[2]];
+  const solid = (a0, a1, b0, b1, h, name) => ({ name, poly: volRect(a0, a1, b0, b1), h }), [lfL, lf, lfD] = o.leaf, [tr, trD] = o.trim, SD = (gar ? o.SG : o.SD).map(b => b - R[2]);
   const pnl = (b, a0, a1, z0, z1) => F(a0, a1, z0, z1, lfL, lfD, 1, b), sill = '#8b877e';
   /* ---- THE SIDE DOOR where the hall met the wall (HOUSE APART): two solid leaves swung in against their jambs, each its own piece, their panels on the
      face the eye sees (south) -- in a far (west) wall whole, in a near (east) wall half doors (D13), cut to the wall's height ---- */
@@ -79304,12 +79389,7 @@ function houseSplitEnd(items, E){
   if(!gar){
     /* ---- THE BACK DOOR in the wall across from the front (the street's back door): a south wall's a half door (D13), a north wall's whole; swung in
        against its west jamb, its panels on the face the eye sees (east) ---- */
-    const [k0, k1] = o.BACK, S0 = o.south ? [2, 82] : [D - 80, D], bh = o.south ? o.SZ : LH;
-    L.push({ a: k0 + 5, b: o.south ? 38 : D - 40, z: 0, solids: [solid(k0, k0 + 5, S0[0], S0[1], bh, 'door')], draw: () => {
-      box(k0, k0 + 4, S0[0], S0[1], 0, bh - 2, lfL, lf, lfD);
-      for(const [z0, z1] of o.south ? [[12, bh/2 - 6], [bh/2 + 4, bh - 14]] : [[10, LH - 12]]) for(const [b0, b1] of [[S0[0] + 6, S0[0] + 38], [S0[0] + 42, S0[1] - 6]]) S(k0 + 4.2, b0, b1, z0, z1, lfL, lfD, 1);
-      ball(k0 + 5, o.south ? S0[1] - 6 : S0[0] + 6, o.south ? bh*0.48 : 44, 2.4, '#d4aa48'); } });
-    if(o.south) T(k0, k1, -30, 3, 0.7, sill); else T(k0, k1, D - 3, D + 30, 0.7, sill);
+    const [k0, k1] = o.BACK; houseBackLeaf(L, o, k0, k1, D, LH);
     const wr = Object.assign({}, E.WR, { W, D, door: o.pk.plan.door }), sh = w => [w[0] + oa, w[1] + oa, ...w.slice(2)], [wl, wd] = E.wall || ['#e8e2d4', '#cfc8b8'];
     delete wr.n0; delete wr.w0;
     wr.winS = (E.WR.winS || []).map(sh).filter(w => w[1] > 0 && w[0] < W); wr.winE = o.east ? E.winE || null : E.WR.winE;
@@ -79323,7 +79403,7 @@ function houseSplitEnd(items, E){
     if(!o.east){ const w0 = E.wallW || ((f0, s1) => { S(0, -30, D, 0, H, wl); S(0.1, -30, D, 0, 11, wd); S(0.1, -30, D, H - 46, H - 42, wd); });
       wr.paintW = (f0, s1) => { w0(f0, s1); cas((b0, b1, z0, z1) => S(0.9, b0, b1, z0, z1, tr, trD, 1), SD[0], SD[1], o.SZ); };
       L.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU){ S(0, 0, SD[0], 0, H, wl); S(0, SD[1], D, 0, H, wl); S(0, SD[0], SD[1], o.SZ, H, wl); } } }); }
-    walkinRoom(L, wr); walkinStaffSolids(L, o.room); depthSort(L); return;
+    walkinRoom(L, wr); houseDoorKeys(L, W, D); walkinStaffSolids(L, o.room); depthSort(L); return;
   }
   /* ======== THE GARAGE, a room of its own: its big door the street garage's, rolled up under its head in a far north wall, a half door from inside in a near south one ======== */
   const door = o.GP.door || { side: o.south ? 's' : 'n', at: o.at || W/2, half: 77.35 }, d0 = door.at - door.half, d1 = door.at + door.half, block = E.block || '#c6c2b6', blockD = shade(block, 0.88), DZ = o.GDZ;
@@ -79340,12 +79420,13 @@ function houseSplitEnd(items, E){
   L.push({ a: -32, b: -31, z: 0, draw: () => { const c = E.gBack || block; if(o.south) return F(0, W, 0, H, c, null, 0, 0); F(0, d0, 0, H, c, null, 0, 0); F(d1, W, 0, H, c, null, 0, 0); F(d0, d1, DZ, H, c, null, 0, 0); } });
   walkinRoom(L, { W, D, H, LH, door, doorTop: DZ, gapsE: o.east ? undefined : [SD], gapsW: o.east ? [[SD[0], SD[1], SZ]] : undefined, winE: o.east && E.WR.winE ? E.WR.winE.map(w => [w[0] + ob, w[1] + ob, ...w.slice(2)]).filter(w => w[1] > 0 && w[0] < D) : null,
     low: E.gLow || [shade(block, 1.05), block, blockD], cap: E.gCap || ['#dedad0', '#cfcbbf', '#bab6aa'], ftop: E.gTop || '#d6d2c6', frame: blockD, glass: E.WR.glass, paintN, paintW });
-  walkinStaffSolids(L, o.gname); depthSort(L);
+  houseDoorKeys(L, W, D); walkinStaffSolids(L, o.gname); depthSort(L);
 }
 /* each split home's entry wrapped, its garage's made beside it (called once the entries are listed) */
 function houseSplitRooms(){
   for(const o of HOUSE_SPLIT.values()){ const e = SHOPS.find(q => q.name === o.room); if(!e || e._builder) continue;
     const old = e._builder = e.draw; e.draw = function(p){ houseSplitRun(o, state.yardPart ? 'yard' : 'house', old, e, p); };
+    if(o.joined){ e.ww = Math.round(o.W - o.slide); e.dd = Math.round(o.D); continue; }
     e.ww = Math.round(o.H[1] - o.H[0]); e.dd = Math.round(o.D);
     SHOPS.push(Object.assign({}, e, { name: o.gname, ww: Math.round(o.G[1] - o.G[0]), dd: Math.round(o.G[3] - o.G[2]), head: o.head, tags: ['interior', 'pocket', 'garage'].concat(o.tags || []), desc: o.desc,
       draw(p){ houseSplitRun(o, 'garage', old, e, p); } })); }
@@ -79367,12 +79448,18 @@ function houseApartExteriors(){
       /* (the doorway's way through, 90 each side of the face: face is the world's way out, and a lab's b runs north on a south row, south on a
          north row -- the Wijayas' back door on their villa's north face, 2026-12-23 -- so it is not told which side the mass is on) */
       const r = st.face === 'e' || st.face === 'w' ? volRect(st.a - 90, st.a + 90, st.b - 36, st.b + 36) : volRect(st.a - 36, st.a + 36, st.b - 90, st.b + 90);
+      if(st.open) continue;   // (a carport: nothing in its way)
       e.vol = Object.assign({}, e.vol, { opens: (e.vol.opens || []).concat([{ name: o.id + ' doorway', poly: r, walk: true }]) });
       /* (a fenced yard: a gate in the fence on the way from the house's side door across to the garage's -- the run open 34 either side, its solid the same) */
       if(o.id === 'side' && e.yardFence && !pk.houseOf && !e.yardFence.sideGate){ const L = st.face === 'w', ga = L ? 7 : (e.ww || HOUSE_SINGLE) - 7, nm = L ? 'yard fence L' : 'yard fence R';
         e.yardFence = Object.assign({}, e.yardFence, { sideGate: { a: ga, b: st.b, half: 34 } });
         e.vol = Object.assign({}, e.vol, { solids: (e.vol.solids || []).flatMap(q => { if(q.name !== nm) return [q]; const xs = q.poly.map(p => p[0]), ys = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
           return [[y0, st.b - 34], [st.b + 34, y1]].map(([v0, v1]) => Object.assign({}, q, { poly: [[x0, v0], [x1, v0], [x1, v1], [x0, v1]] })); }) }); }
+      /* (its back door close up to its rear fence: the back gate across from it, not at the lot's middle -- he came out against the pickets) */
+      if(o.id === 'back' && e.yardFence && !pk.houseOf && e.yardFence.gateAt == null){ const G = 44, bk = q => /^yard fence back/.test(q.name || ''), ps = (e.vol.solids || []).filter(bk);
+        if(ps.length){ const ys = ps[0].poly.map(p => p[1]), xs = ps.flatMap(q => q.poly.map(p => p[0])), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs), at = Math.max(x0 + G + 12, Math.min(x1 - G - 12, st.a));
+          if(Math.abs(y1 - st.b) < 90){ e.yardFence = Object.assign({}, e.yardFence, { backGate: G, gateAt: at });
+            e.vol = Object.assign({}, e.vol, { solids: e.vol.solids.filter(q => !bk(q)).concat([[x0, at - G, 'yard fence back'], [at + G, x1, 'yard fence back R']].map(([a0, a1, name]) => ({ name, poly: volRect(a0, a1, y0, y1), h: ps[0].h }))) }); } } }
       if(st.draw && st.face === 'e'){ const sd = st.draw, wrap = fn => fn && function(...x){ const v = fn.apply(this, x); houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim); return v; };
         if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); }
       /* (a north row's back, toward the eye, with no door of its own on the street: the kit's rear door there) */
@@ -83806,7 +83893,7 @@ function houseYardFence(sh, c, part){
      backGate either side -- the same gap houseYardSolids leaves in its
      solid. Set on the city copies only (see FERRIS TAYLOR'S HOUSES);
      Sierra's houses and the lab carry no backGate and draw as before. */
-  const gA = f.backGate ? W/2 - f.backGate : 0, gB = f.backGate ? W/2 + f.backGate : 0;
+  const gC = f.gateAt != null ? f.gateAt : W/2, gA = f.backGate ? gC - f.backGate : 0, gB = f.backGate ? gC + f.backGate : 0;   // (f.gateAt: across from the house's back door, HOUSE APART)
   const rear = () => { if(!f.backGate) houseYardRun(f, col, 'a', bR, aL, aR, ext);
                        else { houseYardRun(f, col, 'a', bR, aL, gA, [ext[0], 0]); houseYardRun(f, col, 'a', bR, gB, aR, [0, ext[1]]); } };
   /* ONE PIECE (the corner rule, pathRun -- Sir, 2026-11-22): a solid yard run (a wall, a hedge) is ONE run round the lot, mitred at
@@ -96910,11 +96997,11 @@ function houseCanopy(fn){
      W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Park House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1181, dd: 1467,
-  head:'Inside the Parks\' Palm Springs modern: a conversation pit, a bar cart, a putting green, the kidney pool out back and their coupe in the carport',
-  tags:['interior','pocket','house','mid-century','pool','carport'],
-  desc:'The Parks\' mid-century house on Maritime\'s 7,0: a terrazzo floor and white walls, a sunburst clock over a brass bar cart of bottles and a shaker, a walnut kitchen run under floating walnut cupboards and a turquoise wall-oven tower; a long walnut dining table with four white shell chairs on wire legs; a slatted walnut screen before the low bed and its ball-lamp nightstands, a walnut dresser; Marion\'s easel with a desert painting, a low bookcase of art books, a bird of paradise, a putting green with its flag; a sunken conversation pit with mustard and orange banquettes round a marble table under an arc lamp, a walnut credenza with a hi-fi; two lounge chairs and ottomans at the glass wall, the dog on its rug -- and across the yard of desert gravel (a kidney pool with its coping and ladder, two chaise loungers under a striped umbrella, agaves, barrel cacti, a fan palm, a lemon tree in a pot) the open carport: their coupe nose in, steel cabinets and a chest freezer before the breeze-block screen, two golf bags, the pool net and brush, two cruiser bikes, a pink flamingo float.',
+  head:'Inside the Parks\' Palm Springs modern: a conversation pit, a bar cart, a putting green, and their coupe in the carport through the side door',
+  tags:['interior','pocket','house','mid-century','carport'],
+  desc:'The Parks\' mid-century house on Maritime\'s 7,0: a terrazzo floor and white walls, a sunburst clock over a brass bar cart of bottles and a shaker, a walnut kitchen run under floating walnut cupboards and a turquoise wall-oven tower; a long walnut dining table with four white shell chairs on wire legs; a slatted walnut screen before the low bed and its ball-lamp nightstands, a walnut dresser; Marion\'s easel with a desert painting, a low bookcase of art books, a bird of paradise, a putting green with its flag; a sunken conversation pit with mustard and orange banquettes round a marble table under an arc lamp, a walnut credenza with a hi-fi; two lounge chairs and ottomans at the glass wall, the dog on its rug -- and through the side door in the shared wall the open carport: their coupe nose in, steel cabinets and a chest freezer before the breeze-block screen, two golf bags, the pool net and brush, two cruiser bikes, a pink flamingo float.',
   draw(p){
-    const pl = (typeof PRK_PLAN !== 'undefined' && PRK_PLAN) || null;
+    const pl = houseSplitPlan((typeof PRK_PLAN !== 'undefined' && PRK_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1181, D = pl && pl.D > 1 ? pl.D : 1467, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = PRK_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 650, half: 46 };
@@ -96964,11 +97051,6 @@ function houseCanopy(fn){
     { let v = 0x51ed27; const rnd = () => (v = Math.imul(v ^ (v >>> 13), 0x5bd1e995) >>> 0, v / 4294967296);
       for(let k = 0; k < 260; k++){ const a = rnd()*HA0, b = rnd()*(GB0 - GW); T(a, a + 3, b, b + 2.2, 0.7, k % 3 ? '#c2b598' : '#e6dcc4'); } }
     for(const [a, b] of [[418, 796], [412, 730], [418, 664], [412, 598], [418, 532], [414, 470], [406, 410], [384, 356]]) T(a - 18, a + 18, b - 14, b + 14, 0.8, '#cfc4ae');
-    /* (THE KIDNEY POOL: its coping, the water, a deeper blue down its far side -- flat in the yard, the coping round it) */
-    { const kid = (r, z, col, sc) => { const q = []; for(let i = 0; i < 40; i++){ const t = i/40*Math.PI*2, rr = r*(1 + 0.18*Math.cos(2*t + 0.5) - 0.12*Math.sin(t));
-        q.push(P(190 + rr*1.35*Math.cos(t), 205 + rr*Math.sin(t)*0.95, z)); } poly(q, col, sc || null, 1); };
-      kid(86, 0.9, '#f0ebe0', '#d8d0c0'); kid(76, 1.0, '#4fb0cc'); kid(70, 1.05, '#62c0d8'); kid(50, 1.1, '#78cde0');
-      for(let k = 0; k < 4; k++) poly([P(120 + k*34, 170 + k*6, 1.2), P(146 + k*34, 176 + k*6, 1.2)], null, 'rgba(255,255,255,.55)', 1.2); }
     /* (the putting green, a rug: its green, the fringe, the cup) */
     T(980, 1160, 880, 950, 0.4, '#5f9a4a'); T(984, 1156, 884, 946, 0.5, '#6aa852'); plateCircle(1132, 915, 0.6, 5, '#1d1f23', null, 0);
     /* (the dog's rug before the lounge chairs, a round one under the dining table) */
@@ -97161,11 +97243,7 @@ function houseCanopy(fn){
     items.push({ a: 830, b: 1380, z: 0, solids: [solid(814, 846, 1364, 1396, 30, 'dog')], draw: () => {}, fx: { dog: { a: 830, b: 1380, z: 0.5, seed: PRK_IN.dog, th: 2.4, sit: 1 } } });
 
     /* ======== THE CARPORT ======== */
-    /* (its walls, the hall, the backing: the house walk-in kit -- its big door taken out: the street's carport is open-fronted (H1), so the room's is,
-       an invisible edge across its front) */
-    houseWingItems(items, WG);
-    for(let i = items.length - 1; i >= 0; i--) if(items[i].solids && items[i].solids.some(s => s.name === 'garage door')) items.splice(i, 1);
-    items.push({ a: GA1/2, b: D + 15, z: 0, solids: [solid(0, GA1, D, D + 30, 60, 'edge')], draw: () => {} });
+    /* (its walls: the house walk-in kit's, houseJoinedEnd -- no big door: the street's carport is open-fronted (H1), so the room's is, in and out by it) */
     /* (the breeze-block screen on its back wall, the street's: a grid of blocks, each a ring round its round hole) */
     items.push({ a: GA1/2, b: GB0 + 1, z: 0, draw: () => {
       F(0, GA1, 8, 220, block, shade(block, .8), 1, GB0 + 0.4);
@@ -97194,7 +97272,12 @@ function houseCanopy(fn){
 
     /* ======== THE YARD (open to the sky: desert gravel, the kidney pool, two chaise loungers under an umbrella, agaves, barrel cacti, a fan palm,
        a lemon tree) ======== */
-    items.push({ a: 190, b: 205, z: 0, solids: [solid(70, 310, 110, 300, 4, 'pool')], draw: () => {} });
+    /* (THE KIDNEY POOL: its coping, the water, a deeper blue down its far side -- flat, the coping round it) */
+    items.push({ a: 190, b: 205, z: 0, solids: [solid(70, 310, 110, 300, 4, 'pool')], draw: () => {
+      { const kid = (r, z, col, sc) => { const q = []; for(let i = 0; i < 40; i++){ const t = i/40*Math.PI*2, rr = r*(1 + 0.18*Math.cos(2*t + 0.5) - 0.12*Math.sin(t));
+          q.push(P(190 + rr*1.35*Math.cos(t), 205 + rr*Math.sin(t)*0.95, z)); } poly(q, col, sc || null, 1); };
+        kid(86, 0.9, '#f0ebe0', '#d8d0c0'); kid(76, 1.0, '#4fb0cc'); kid(70, 1.05, '#62c0d8'); kid(50, 1.1, '#78cde0');
+        for(let k = 0; k < 4; k++) poly([P(120 + k*34, 170 + k*6, 1.2), P(146 + k*34, 176 + k*6, 1.2)], null, 'rgba(255,255,255,.55)', 1.2); } } });
     items.push({ a: 318, b: 150, z: 0, solids: [solid(312, 326, 136, 164, 40, 'ladder')], draw: () => {
       for(const b of [138, 162]) { tube(312, b, 0, 320, b, 34, 1.2, chrome); tube(320, b, 34, 326, b, 30, 1.2, chrome); }
       for(const z of [10, 22]) tube(314, 138, z, 314, 162, z, 0.8, chromeD); } });
@@ -97271,9 +97354,7 @@ function houseCanopy(fn){
       tube(6.6, 900, 150, 6.6, 1120, 170, 1.1, '#c8ccd2');
       { const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(6.6, 1136 + 16*Math.cos(t), 172 + 10*Math.sin(t))); } poly(q, 'rgba(58,154,160,.4)', '#3a9aa0', 1.6); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Park House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, WG });   // (HOUSE APART, joined on the street: this frame is the builder's -- the house slid over to its garage, the yard's pieces taken from it: houseSplit)
   }
 },
 /* -- lib slot wih-maritime-7-0-0-0 -- */
@@ -97292,12 +97373,12 @@ function houseCanopy(fn){
      mast, two chaises, a lily pond, an agave. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Andersen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1522, dd: 1423,
-  head:'Inside the Andersens\' Streamline Moderne: terrazzo, speed lines and glass block, a ham radio desk, a chrome dinette, a waterfall bed; a \'50s two-tone and a petrol pump in the garage, an antenna mast out back',
-  tags:['interior','pocket','house','moderne','art deco','radio','garage','classic car'],
-  desc:'The Andersens\' Streamline Moderne on Maritime\'s 7,0: a terrazzo floor with brass strips, sailcloth walls under three harbour-red speed lines, a glass-block panel by the open red door and a ribbon window in the front wall; Ari\'s ham radio desk in walnut, a receiver and transmitter with their dials lit, a microphone and a Morse key, under a wall of QSL cards and a clock; a cream kitchen run under red linoleum with chrome edges and strip handles, the sink under the window, a cream range with a percolator and a pot on it, a chrome toaster, a round-shouldered fridge, a sunburst clock; a chrome dinette with a red top and four red vinyl chairs; a waterfall bed in walnut under a cream chevron cover, two round nightstands and their lamps, a vanity with a round mirror and its stool, a cedar chest at the foot; a glass-block half wall; the living room: a walnut radio-phonograph, a navy mohair sofa, a round glass cocktail table on a chrome base, two club chairs, a chrome bar cart of decanters and a shaker, a budgie in a brass cage on its stand, a torchiere, a round rug; a bookcase of radio manuals and ship models and a low cabinet with an ocean liner model on the west wall under a porthole mirror -- and across the yard (a chrome pipe-rail gate, bins) the garage: Sage\'s two-tone \'50s car nose in, an old red petrol pump with its globe, a red rolling tool chest under a row of hubcaps, a workbench with a vise, a stack of whitewall tyres, a creeper; behind it Ari\'s lattice antenna mast with its beam, two chaises, a round lily pond, an agave in a concrete bowl.',
+  head:'Inside the Andersens\' Streamline Moderne: terrazzo, speed lines and glass block, a ham radio desk, a chrome dinette, a waterfall bed',
+  tags:['interior','pocket','house','moderne','art deco','radio','classic car'],
+  desc:'The Andersens\' Streamline Moderne on Maritime\'s 7,0: a terrazzo floor with brass strips, sailcloth walls under three harbour-red speed lines, a glass-block panel by the open red door and a ribbon window in the front wall; Ari\'s ham radio desk in walnut, a receiver and transmitter with their dials lit, a microphone and a Morse key, under a wall of QSL cards and a clock; a cream kitchen run under red linoleum with chrome edges and strip handles, the sink under the window, a cream range with a percolator and a pot on it, a chrome toaster, a round-shouldered fridge, a sunburst clock; a chrome dinette with a red top and four red vinyl chairs; a waterfall bed in walnut under a cream chevron cover, two round nightstands and their lamps, a vanity with a round mirror and its stool, a cedar chest at the foot; a glass-block half wall; the living room: a walnut radio-phonograph, a navy mohair sofa, a round glass cocktail table on a chrome base, two club chairs, a chrome bar cart of decanters and a shaker, a budgie in a brass cage on its stand, a torchiere, a round rug; a bookcase of radio manuals and ship models and a low cabinet with an ocean liner model on the west wall under a porthole mirror.',
   draw(p){
     const hallOn = houseWingLinked('Andersen House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof OKM_PLAN !== 'undefined' && OKM_PLAN) || null;
+    const pl = houseSplitPlan((typeof OKM_PLAN !== 'undefined' && OKM_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1521.9, D = pl && pl.D > 1 ? pl.D : 1423.4, H = pl ? pl.H : 250, LH = OKM_IN.LH;
     const door = (pl && pl.door) || { side: 'n', at: 123.4, half: 46 };
@@ -97367,15 +97448,9 @@ function houseCanopy(fn){
       F(DA0 - 8, DA1 + 8, DTOP + 4, DTOP + 6, red, null, 0, 0.95);
       /* (west of the door: three hooks and a navy cap) */
     };
-    const paintN = () => {
-      paintHouseN();
+    const paintGN = () => {
       F(GW0, W + 30, 0, H, '#c6c0b0', null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, '#b2ac9c', null, 0, 0.1); F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.3);
       for(const z of [206, 216, 226]) F(GW0, W + 30, z, z + 4, red, null, 0, 0.3);
-      /* (the big door, a roll-up seen whole from inside: its frame, its slats and their joints, a row of lights, the handle) */
-      F(GD[0] - 8, GD[1] + 8, 0, 200, '#8d877a', null, 0, 0.4); F(GD[0], GD[1], 0, 192, '#eef0ea', null, 0, 0.5);
-      for(let z = 12; z < 192; z += 12) F(GD[0], GD[1], z, z + 1, '#c4c8c0', null, 0, 0.6);
-      for(let a = GD[0] + 14; a < GD[1] - 40; a += 52) F(a, a + 38, 154, 170, '#a8c4cc', '#8d877a', 1, 0.7);
-      F((GD[0] + GD[1])/2 - 10, (GD[0] + GD[1])/2 + 10, 18, 22, '#6a6a6a', null, 0, 0.8);
       /* (over the tool chest: a row of chrome hubcaps; west of the door: a tin sign of the old oil company -- a red disc, a white bar) */
       faceCircle(1200, 0.6, 196, 18, red, redD, 1.2); F(1184, 1216, 192, 200, '#f7f5ef', null, 0, 0.7);
     };
@@ -97690,7 +97765,7 @@ function houseCanopy(fn){
        framed liner poster over the bookcase), the garage's north wall from a 1090 (n0) with its big door; the south wall
        low along the house only, open over the yard (gapsS), the east low along the garage only, open behind it (gapsE) ---- */
     const WR = { W, D, H, LH, door, low: [sailT, sail, sailD], cap: [dune, dune, duneD], ftop, frame: chr, n0: GW0, gapsS: [[HE, W + 30]], gapsE: [[GBK, D]] };
-    WR.paintN = paintN;
+    WR.paintN = paintHouseN;
     WR.paintW = () => {
       S(0, -30, D + 30, 0, H, wallC); S(0.3, -30, D + 30, 0, 8, walD);
       for(const z of [206, 216, 226]) S(0.3, -30, D + 30, z, z + 4, red);
@@ -97712,9 +97787,7 @@ function houseCanopy(fn){
         for(const [a, z] of [[1470, 120], [1500, 150], [1470, 180]]){ dN(a, 0.8, z, 13, chrD); dN(a, 3, z, 13, chr, chrD, 1.2); dN(a, 4.4, z, 8, shade(chr, .92)); dN(a, 5.4, z, 5, chrL, chrD, 0.8); }
       }, { keyStart: true, pad: 2 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Andersen House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c6c2b6', gN: paintGN, gLow: [sailT, sail, sailD], gCap: [dune, dune, duneD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-7-0-0-1 -- */
@@ -97729,12 +97802,12 @@ function houseCanopy(fn){
      classic and his tools. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Nguyen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1397,
-  head:'Inside the Nguyens\' deco tower house: terrazzo and a sunburst, a stair with a chrome rail, an ancestors\' altar, a mahjong table, a jukebox, and a \'50s classic in the garage',
-  tags:['interior','pocket','house','art deco','miami','vietnamese','garage'],
-  desc:'The ground floor of the Nguyens\' Miami Deco tower house on Maritime\'s 7,0: cream terrazzo with brass strips and a pink-and-white sunburst inlaid at the front door, blush walls over three teal speed lines, a stepped gold door surround and a sunburst fan over it; a white stair up to the storeys above along the front wall with a chrome rail; a mint kitchen run with a white enamel range, a stockpot of pho on, a teapot, limes and herbs, a rounded mint fridge; a chrome dinette with four teal vinyl chairs; the ancestors\' altar on a red lacquer cabinet with incense, oranges, candles and photographs; a mahjong table mid-game; the grandmothers\' twin waterfall beds under pink and teal covers, a deco lamp between them, a vanity with a round mirror; a black lacquer screen inlaid with mother-of-pearl cranes, Sage\'s daybed; a walnut radio console under the east window and an orchid; a jukebox with bubble tubes, a pink streamline sofa, a black lacquer coffee table with a tea set and lychees, two teal tub chairs, a chrome bar cart, a torchiere, a lounge chair, a bird of paradise -- and across the yard (crushed coral, a bonsai bench, raised beds of Vietnamese herbs, a glazed water jar, a sun lounger, two pink lawn flamingos) the garage: Charlie\'s \'50s classic nose in, a red rolling tool chest, a workbench under a pegboard, a stack of whitewall tyres, a creeper, chrome hubcaps and old plates on the wall.',
+  head:'Inside the Nguyens\' deco tower house: terrazzo and a sunburst, a stair with a chrome rail, an ancestors\' altar, a mahjong table, a jukebox',
+  tags:['interior','pocket','house','art deco','miami','vietnamese'],
+  desc:'The ground floor of the Nguyens\' Miami Deco tower house on Maritime\'s 7,0: cream terrazzo with brass strips and a pink-and-white sunburst inlaid at the front door, blush walls over three teal speed lines, a stepped gold door surround and a sunburst fan over it; a white stair up to the storeys above along the front wall with a chrome rail; a mint kitchen run with a white enamel range, a stockpot of pho on, a teapot, limes and herbs, a rounded mint fridge; a chrome dinette with four teal vinyl chairs; the ancestors\' altar on a red lacquer cabinet with incense, oranges, candles and photographs; a mahjong table mid-game; the grandmothers\' twin waterfall beds under pink and teal covers, a deco lamp between them, a vanity with a round mirror; a black lacquer screen inlaid with mother-of-pearl cranes, Sage\'s daybed; a walnut radio console under the east window and an orchid; a jukebox with bubble tubes, a pink streamline sofa, a black lacquer coffee table with a tea set and lychees, two teal tub chairs, a chrome bar cart, a torchiere, a lounge chair, a bird of paradise.',
   draw(p){
     const hallOn = houseWingLinked('Nguyen House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof NG_PLAN !== 'undefined' && NG_PLAN) || null;
+    const pl = houseSplitPlan((typeof NG_PLAN !== 'undefined' && NG_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, LH = NG_IN.LH, DZ = NG_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
@@ -98044,10 +98117,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#f2f0ea', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#d0d0c8', null, 0, 0.4);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 360, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(356, 362, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       for(const [a, z, c] of [[372, 100, '#e2b33c'], [408, 100, '#f4f4f0'], [372, 70, '#3a6a9a'], [408, 70, '#c8402f']]){ F(a, a + 30, z, z + 16, c, '#2a2a2e', 0.8, 0.6); F(a + 4, a + 26, z + 5, z + 10, '#2a2a2e', null, 0, 0.65); }
       for(const [a, c] of [[16, '#c8402f'], [36, '#3a6a9a']]){ F(a, a + 14, 150, 172, c, shade(c, .7), 1, 0.6); }
     };
@@ -98186,9 +98255,19 @@ function houseCanopy(fn){
         box(0.6, 8, 444, 470, 186, 190, '#9aa0a6', '#8a8e94', '#7a7e84');
       }, { alongB: true, keyStart: true, padB: 3 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Nguyen House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [white, white, whiteD], gCap: [tealL, teal, tealD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, blush, null, 0, 0);
+      Fw(-30, D + 30, 0, 90, white, null, 0, 0.2); Fw(-30, D + 30, 0, 6, tealD, null, 0, 0.25);
+      for(const z of [96, 104, 112]) Fw(-30, D + 30, z, z + 3, teal, null, 0, 0.3);
+      Fw(-30, D + 30, H - 10, H, white, null, 0, 0.3); Fw(-30, D + 30, H - 14, H - 11, gold, null, 0, 0.3);
+      for(let a = KA0; a < KA1; a += 12) for(let z = 78; z < 140; z += 12) Fw(a + 0.5, a + 11.5, z + 0.5, z + 11.5, ((a - KA0)/12 + (z - 78)/12) % 2 < 1 ? pink : ebony, null, 0, 0.32);
+      Fw(KA0, KA1, 140, 143, chrome, null, 0, 0.33);
+      for(const [w0, w1] of WIN){ Fw(w0 - 6, w1 + 6, WZ0 - 6, WZ1 + 6, chrome, chromeD, 1, 0.4); Fw(w0, w1, WZ0, WZ1, 'rgba(176,214,226,.45)', null, 0, 0.5); Fw(w0 + 6, w0 + 22, WZ0 + 14, WZ1 - 14, 'rgba(230,242,246,.35)', null, 0, 0.55);
+      for(let k = 1; k < 4; k++){ const z = WZ0 + (WZ1 - WZ0)*k/4; Fw(w0, w1, z - 1, z + 1, chrome, null, 0, 0.6); } Fw((w0 + w1)/2 - 1, (w0 + w1)/2 + 1, WZ0, WZ1, chrome, null, 0, 0.6);
+      Fw(w0 - 12, w1 + 12, WZ1 + 8, WZ1 + 14, white, whiteD, 0.8, 0.62); }
+      for(const [w, z] of [[62, DZ + 16], [54, DZ + 26], [46, DZ + 36]]){ const zz = Math.min(z, H - 15), c = shade(white, 1 - (62 - w)*0.004), bb = 0.4 + (62 - w)*0.002;
+      Fw(DC - w, DA0, 0, zz, c, goldD, 1, bb); Fw(DA1, DC + w, 0, zz, c, goldD, 1, bb); Fw(DA0, DA1, DZ, zz, c, goldD, 1, bb); } } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-2-1-2-0 -- */
@@ -214464,7 +214543,7 @@ const HOUSE_YARD = [
   { house: 'Okafor House',
     pieces: [{ r: [687, 1123, 1383, 1443], a: 285, b: -609 }, { r: [997, 1123, 1237, 1323], a: 120, b: -567, g: 1 }, { r: [637, 727, 37, 123], a: 50, b: -355, g: 1 }, { r: [881, 959, 1111, 1189], a: 38, b: -522, g: 1 },
              { r: [761, 839, 867, 913], a: 38, b: -435, g: 1 }, { r: [637, 687, 475, 525], a: 107, b: -341, g: 1 }, { r: [639, 689, 535, 585], a: 91, b: -409, g: 1 }, { r: [635, 685, 595, 645], a: 91, b: -449, g: 1 },
-             { r: [639, 689, 895, 945], a: 257, b: -557 }, { r: [637, 687, 965, 1015], a: 23, b: -577, g: 1 }, { r: [635, 685, 1035, 1085], a: 217, b: -557 }, { r: [639, 689, 1155, 1205], a: 91, b: -513, g: 1 },
+             { r: [639, 689, 895, 945], a: 97, b: -573 }, { r: [637, 687, 965, 1015], a: 23, b: -577, g: 1 }, { r: [635, 685, 1035, 1085], a: 97, b: -573 }, { r: [639, 689, 1155, 1205], a: 91, b: -513, g: 1 },
              { r: [635, 685, 1225, 1275], a: 131, b: -513, g: 1 }, { r: [847, 893, 1043, 1091], a: 129, b: -474, g: 1 }, { r: [947, 993, 1043, 1091], a: 129, b: -434, g: 1 }, { r: [981, 1027, 1147, 1193], a: 53, b: -471, g: 1 },
              { r: [1067, 1113, 957, 1003], a: 141, b: -395, g: 1 }, { r: [739, 781, 1179, 1221], a: 20, b: -616, g: 1 }],
     gground: [['slabs', 67, 169, -529, -605, 16], ['slabs', 107, 152, -451, -497, 16], ['slabs', 107, 152, -411, -457, 16], ['slabs', 31, 76, -448, -493, 16], ['slabs', 6, 41, -595, -634, 16]] },
@@ -214500,7 +214579,20 @@ const HOUSE_YARD = [
     pieces: [{ r: [957, 1143, 1093, 1207], a: 79, b: -524, g: 1 }, { r: [617, 823, 577, 663], a: 87, b: -439, g: 1 }, { r: [713, 793, 735, 785], a: 46, b: -385, g: 1 }, { r: [637, 703, 1387, 1433], a: 327, b: -611 },
              { r: [1225, 1275, 1355, 1405], a: 419, b: -599 }, { r: [1209, 1251, 989, 1031], a: 140, b: -388, g: 1 }, { r: [701, 739, 181, 219], a: 30, b: -334, g: 1 }],
     ground: [['gravel', 300, 354, -591, -630]],
-    gground: [['slabs', 6, 155, -476, -573, 16], ['slabs', 6, 169, -401, -477, 16], ['slabs', 119, 161, -367, -409, 16]] }
+    gground: [['slabs', 6, 155, -476, -573, 16], ['slabs', 6, 169, -401, -477, 16], ['slabs', 119, 161, -367, -409, 16]] },
+  { house: 'Park House',
+    pieces: [{ r: [67, 329, 107, 303], a: 120, b: -420 }, { r: [363, 469, 63, 269], a: 216, b: -228 }, { r: [7, 53, 37, 83], a: 23, b: -615 }, { r: [105, 162, 15, 52], a: 92, b: -618 },
+             { r: [9, 51, 309, 351], a: 22, b: -536 }, { r: [449, 491, 619, 661], a: 60, b: -200 }, { r: [341, 379, 21, 59], a: 248, b: -618 }, { r: [247, 273, 367, 393], a: 204, b: -530 },
+             { r: [47, 73, 407, 433], a: 66, b: -544 }] },
+  { house: 'Andersen House',
+    pieces: [{ r: [1109, 1251, 1229, 1371], a: 58, b: -578, g: 1 }, { r: [879, 921, 997, 1165], a: 32, b: -456, g: 1 }, { r: [969, 1011, 997, 1165], a: 68, b: -456, g: 1 }, { r: [987, 1073, 33, 87], a: 49, b: -340, g: 1 },
+             { r: [1429, 1491, 969, 1031], a: 144, b: -480, g: 1 }, { r: [1279, 1321, 1129, 1171], a: 118, b: -422, g: 1 }],
+    gground: [['gravel', 14, 84, -317, -362]] },
+  { house: 'Nguyen House',
+    pieces: [{ r: [3, 447, 927, 967], a: 176, b: -561 }, { r: [77, 303, 1057, 1123], a: 93, b: -603 }, { r: [77, 303, 1187, 1253], a: 269, b: -603 }, { r: [377, 433, 1177, 1323], a: 149, b: -576, g: 1 },
+             { r: [467, 563, 37, 95], a: 121, b: -342, g: 1 }, { r: [489, 551, 1049, 1111], a: 144, b: -492, g: 1 }, { r: [547, 573, 1237, 1263], a: 24, b: -534 }, { r: [583, 609, 1277, 1303], a: 48, b: -534 }],
+    ground: [['slabs', 6, 352, -541, -581, 16]],
+    gground: [['slabs', 123, 169, -515, -634, 16], ['gravel', 82, 159, -318, -366]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
@@ -214725,14 +214817,14 @@ function houseYardLot(grid, name, garage){
 }
 /* every piece's place, built once a grid: [{ L, J, K, x, y, rot, parts: [{ x, y, draw }], solids }] */
 /* A PIECE OF THE HOME'S OWN ROOM YARD (houseSplit; HOUSE_YARD's `r`: [a0, a1, b0, b1] in its builder's frame): everything the builder's yard has
-   standing in that rect, about the rect's middle -- the room's own art laid on the street, each of its pieces a part of its own, its solids and key kept */
+   standing in that rect, about the rect's middle (s: smaller by that, a piece the lot cannot hold at the room's size) -- the room's own art laid on the street, each of its pieces a part of its own, its solids and key kept */
 const HOUSE_ROOM_YARD = new Map();
 function houseRoomYard(house, J){
   const room = house + ' Interior'; let Y = HOUSE_ROOM_YARD.get(room); if(!Y) HOUSE_ROOM_YARD.set(room, Y = LIB.yardItems(room) || []);
-  const [r0, r1, r2, r3] = J.r, ca = (r0 + r1)/2, cb = (r2 + r3)/2, at = LIB.splitAt;
+  const [r0, r1, r2, r3] = J.r, ca = (r0 + r1)/2, cb = (r2 + r3)/2, at = LIB.splitAt, s = J.s || 1;
   const L = Y.filter(it => { const q = at(it); return q[0] >= r0 && q[0] <= r1 && q[1] >= r2 && q[1] <= r3; }), sol = [], h = Math.max(20, ...L.flatMap(it => (it.solids || []).map(q => q.h || 0)));
   for(const it of L) for(const q of it.solids || []) sol.push(q.c ? [q.c[0] - ca, q.c[1] - cb, q.r] : [Math.min(...q.poly.map(p => p[0])) - ca, Math.max(...q.poly.map(p => p[0])) - ca, Math.min(...q.poly.map(p => p[1])) - cb, Math.max(...q.poly.map(p => p[1])) - cb]);
-  return { h: J.h || h, solid: sol, foot: sol.length ? null : [[r0 - ca, r1 - ca, r2 - cb, r3 - cb]], parts: L.map(it => ({ key: [it.a - ca, it.b - cb], draw: () => LIB.yardItemDraw(it, ca, cb) })) };
+  return { h: (J.h || h)*s, solid: sol.map(q => q.map(v => v*s)), foot: sol.length ? null : [[r0 - ca, r1 - ca, r2 - cb, r3 - cb].map(v => v*s)], parts: L.map(it => ({ s, key: [(it.a - ca)*s, (it.b - cb)*s], draw: () => LIB.yardItemDraw(it, ca, cb) })) };
 }
 function houseYardSpots(scene){
   const grid = scene && scene.route && scene.route.grid; if(!grid) return null;
@@ -214756,7 +214848,7 @@ function houseYardSpots(scene){
    outside the room's east wall, its earth a murky patch on the dimmed grass and its pieces faint in it, a smudge. A room apart has no yard, so while
    he is in one no house's yard is drawn -- its ground (houseYardGround: the ground cache keys it, groundCacheFrame) nor its pieces (houseYardQueue);
    round the room only the plain dimmed world, as round any walk-in. From the street, all as before) */
-function houseYardHidden(scene){ const p = scene && scene._inside; return !!(p && (p.houseApart || p.houseOf)); }
+function houseYardHidden(scene){ const p = scene && scene._inside; return !!(p && (p.houseApart || p.houseOf || p.houseJoined)); }
 function houseYardGround(scene, g){
   const grid = scene && scene.route && scene.route.grid; if(!grid || houseYardHidden(scene)) return;
   const span = (scene.vpW() + scene.vpH())/scene.K + 1500;
@@ -214809,7 +214901,8 @@ function houseYardQueue(scene, queuePerson, vqAt){
 function houseYardDraw(scene, g, S, p){
   const rb = scene._bendRigid;
   if(BEND.on && rb == null){ const q = bendXY(S.x, S.y), La = hillLiftAt(S.x, S.y), qx = q.x, qy = q.y, r = bendTurn(S.x, S.y, null); scene._bendRigid = [qx - S.x + La, qy - S.y + La, r.c, r.s, S.x, S.y]; }
-  try { LIB.yardKit(g, (a, b, h) => scene.W(S.x + S.c*a - S.s*b, S.y + S.s*a + S.c*b, h), scene.K, Y => p.draw(Y)); }
+  const k = p.s || 1;
+  try { LIB.yardKit(g, (a, b, h) => k !== 1 ? scene.W(S.x + (S.c*a - S.s*b)*k, S.y + (S.s*a + S.c*b)*k, h*k) : scene.W(S.x + S.c*a - S.s*b, S.y + S.s*a + S.c*b, h), scene.K, Y => p.draw(Y)); }
   finally { scene._bendRigid = rb; }
 }
 /* THE MOREAUS' BEES, live: a dozen specks looping over the hives and out to the flowers, each on its own slow figure (seeded, never random a frame) */
@@ -235187,7 +235280,7 @@ class WorldScene extends Phaser.Scene {
     if(this._foFr !== fr || this._foCx !== this.camX || this._foCy !== this.camY || this._foK !== this.K || this._foPk !== pk){
       this._foFr = fr; this._foCx = this.camX; this._foCy = this.camY; this._foK = this.K; this._foPk = pk;
       const H = pk.h || 240, LH = pk.LH || 66, N0 = pk.n0 != null ? pk.n0 : -T, W0 = pk.w0 != null ? pk.w0 : -T;
-      const parts = [[-T, Wd + T, -T, Dd + T, 0, LH], [N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]].concat((pk.tall || []).map(q => [...q, 0, H]));
+      const parts = (pk.houseJoined ? [[N0, Wd + T, -T, Dd + T, 0, LH], [-T, Wd + T, W0, Dd + T, 0, LH]] : [[-T, Wd + T, -T, Dd + T, 0, LH]]).concat([[N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]]).concat((pk.tall || []).map(q => [...q, 0, H]));
       this._foHulls = parts.map(([a0, a1, b0, b1, za, zb]) => box(X + a0, X + a1, Y + b0, Y + b1, za, zb)); }
     const B = box(ext[0], ext[1], ext[2], ext[3], z0, z0 + h);
     /* (two convex outlines overlap unless one of their edges separates them) */
@@ -235225,9 +235318,9 @@ class WorldScene extends Phaser.Scene {
        low (pk.cornerLow) the north wall at the east wall's (W) -- out to the near walls' outer faces the bright street showed in a strip over
        the low corners, Sir 2026-11-18, Driftwood Books: "the half wall is leaving a bit of space") */
     /* (pk.n0 / pk.w0: a room whose far walls start further in -- walkinRoom's R.n0 / R.w0, the Tweakers' house -- dims out to where they stand,
-       the open yard short of them at the near walls' height; pk.tall: other walls standing full height, [a0, a1, b0, b1]) */
+       the open yard short of them at the near walls' height; pk.tall: other walls standing full height, [a0, a1, b0, b1]; pk.houseJoined: an L, nothing behind its garage -- the lot there dims too) */
     const N0 = pk.n0 != null ? pk.n0 : -T, W0 = pk.w0 != null ? pk.w0 : -T;
-    const parts = [[-T, Wd + T, -T, Dd + T, 0, LH], [N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]].concat((pk.tall || []).map(q => [...q, 0, H]));
+    const parts = (pk.houseJoined ? [[N0, Wd + T, -T, Dd + T, 0, LH], [-T, Wd + T, W0, Dd + T, 0, LH]] : [[-T, Wd + T, -T, Dd + T, 0, LH]]).concat([[N0, pk.cornerLow ? Wd : Wd + T, -T, 0, 0, H], [-T, 0, W0, Dd, 0, H]]).concat((pk.tall || []).map(q => [...q, 0, H]));
     const hullOf = ([a0, a1, b0, b1, z0, z1]) => {
       const pts = [];
       for(const a of [a0, a1]) for(const b of [b0, b1]) for(const z of [z0, z1]){ const q = this.W(X + a, Y + b, z); pts.push({ x: q.x, y: q.y }); }
@@ -242820,6 +242913,9 @@ class WorldScene extends Phaser.Scene {
      solid as a parked car (VEH_SOLID). */
   flatsDriveCars(grid){
     if(grid._flatsCars) return grid._flatsCars;
+    /* (a garage he can go into -- a house garage's room, HOUSE APART, or a joined home's own -- keeps its way clear: the car's nose 122 short of that door,
+       not 70, or it stood where he comes out) */
+    const gd = []; for(const pk of POCKETS){ const q = (pk.houseOf || pk.houseJoined) && (pk.doors || []).find(z => pk.houseOf ? z.id === 'front' : z.id === 'garage'), w = q && q.world && q.world(); if(w) gd.push(w); }
     const out = [], KINDS = ["car", "car", "hatch", "wagon", "suvsmall", "suv", "minivan", "truck", "coupe", "car"];
     for(const d of hoodDrivewaysOf(grid)){
       if(!d.housing || !d.lib || !d.e) continue;
@@ -242836,7 +242932,8 @@ class WorldScene extends Phaser.Scene {
       const ox = e.ox + e.dv.x*al, oy = e.oy + e.dv.y*al;
       if(parkPlantHash(ox, oy, 0xf1a7) > 0.32) continue;
       const bay = wide ? (parkPlantHash(ox, oy, 0xf1a8) < 0.5 ? -1 : 1)*Math.abs(d.al1 - d.al0)/4 : 0;
-      const lat = front*d.SC + 70 + 112;                         // (lat: out of the lot along rv; its nose 70 short of the door, clear of it: Sir, "give it a nudge back")
+      const l0 = front*d.SC, fx = ox + e.dv.x*bay + e.rv.x*l0, fy = oy + e.dv.y*bay + e.rv.y*l0, own = gd.some(w => Math.hypot(w.x - fx, w.y - fy) < 130);
+      const lat = l0 + (own ? 122 : 70) + 112;                         // (lat: out of the lot along rv; its nose 70 short of the door, clear of it: Sir, "give it a nudge back")
       const x = Math.round(ox + e.dv.x*bay + e.rv.x*lat), y = Math.round(oy + e.dv.y*bay + e.rv.y*lat);
       const kind = KINDS[Math.floor(parkPlantHash(x, y, 0xf1a9)*KINDS.length)], nose = parkPlantHash(x, y, 0xf1aa) < 0.65;
       const fIn = DIRV.findIndex(q => q.x === -e.rv.x && q.y === -e.rv.y), fOut = DIRV.findIndex(q => q.x === e.rv.x && q.y === e.rv.y);
