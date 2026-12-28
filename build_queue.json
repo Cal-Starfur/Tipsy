@@ -81,8 +81,9 @@
 "deps": [
 "ul-snap"
 ],
-"status": "pending",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"status": "blocked",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "Renamed Sugar Hill in the game 2026-12-28. The move needs Sir: (1) the coast below the Flats has 3 Season 1 slices and University A, D and F already open them, so do the eight follow-ups each open a short stretch of the Strand instead (eight stretches, Flats' south edge to Pier Plaza)? (2) once they open the coast, what opens Sugar Hill 1-8 (Letters on the Hill, the Foothill Scramble and the kart track stand there): the same follow-up as well, or the whole hood at once when it is built?"
 },
 {
 "id": "ul-s1-blocks",
@@ -120,7 +121,7 @@
 },
 {
 "id": "ul-s1-rest",
-"title": "Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened",
+"title": "Season 1 hoods whole: the rest of Sugar Hill and University past the follow-up slices, built the same way, then opened",
 "spec": "docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [
@@ -151,7 +152,7 @@
 },
 {
 "id": "gap-karts",
-"title": "Go-kart track in the top gap (east of the airfield, slice Boardwalk 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street",
+"title": "Go-kart track in the top gap (east of the airfield, slice Sugar Hill 2): a twisting kart circuit with tyre walls, a pit lane and grid, a timing tower and a small kiosk; karts and drivers on it; fenced, gate on the street",
 "spec": "docs/kits/races.md, docs/kits/library.md",
 "group": "Season 1: to build -- Leftover gaps by the airfield and Crate Yard",
 "deps": [

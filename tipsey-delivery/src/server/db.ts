@@ -5,6 +5,7 @@ import {
   TS_CREW,
   TS_STATIONS,
   tsStationHood,
+  tsStationNow,
   TS_CLAIMABLE_TROPHIES,
   TS_TOW,
   TS_GOODWILL_TROPHIES,
@@ -907,7 +908,7 @@ const STATION_FIELD = 'station:'
 function stationsOf(profile: Record<string, string>): string[] {
   return Object.keys(profile)
     .filter(f => f.startsWith(STATION_FIELD) && profile[f] === '1')
-    .map(f => f.slice(STATION_FIELD.length))
+    .map(f => tsStationNow(f.slice(STATION_FIELD.length)))
     .filter(n => tsStationHood(n) !== null)
 }
 export async function dbBuyStation(

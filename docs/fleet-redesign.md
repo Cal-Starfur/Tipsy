@@ -143,9 +143,9 @@ Screenshots (on the page):
 | F5 | The Flats (first) | Lagoon Market Hall loading dock (3,8) | site | The forklift's shed in the dock yard. |
 | F6 | The Flats (first) | Sunset Pier landing | sail | A landing stage for the water taxi (a stop, not a bay). |
 | F7 | The Flats (first) | Tipsey Fleet at Sun Deck Airfield, east of the terminal (8,6) | rotor, wing | The drone, heavy-lift and air-taxi hangar hall and its three apron pads, its own street gate (built 2026-10-31); the plane hangar joins it last of all. |
-| B2 | Boardwalk | Sun Deck Airfield Hangars (9,7) | wing, rotor | The existing hangar: the planes' second home and an air-taxi pad. |
-| B3 | Boardwalk | Commercial block 10,4 | road | Road bays. |
-| B4 | Boardwalk | Its stretch of the foothills | rotor | A drone hangar on the terraces, at the corridor north. |
+| B2 | Sugar Hill | Sun Deck Airfield Hangars (9,7) | wing, rotor | The existing hangar: the planes' second home and an air-taxi pad. |
+| B3 | Sugar Hill | Commercial block 10,4 | road | Road bays. |
+| B4 | Sugar Hill | Its stretch of the foothills | rotor | A drone hangar on the terraces, at the corridor north. |
 | O2 | Old Town | Commercial block 22,6 | road | Road bays. |
 | O3 | Old Town | Its stretch of the foothills | rotor | A hilltop drone hangar. |
 | S2 | Scooter Row | Commercial block 28,5 | road | Road bays. |

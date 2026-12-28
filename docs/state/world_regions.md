@@ -41,7 +41,7 @@ Step 1 changes no gameplay and no visuals. It names every region and tags every 
 
 **`hoodAt` / `hoodAtWorld` are untouched**, and so are `districtAt` / `districtAtWorld` (they still answer the region
 name, The Boardwalk etc., out on the edge). Note that a negative cell does NOT always clamp to The Flats: `hoodAt`
-clamps i and j separately, so (10, -3) answers Boardwalk and (-2, 13) answers University. Every caller keeps that
+clamps i and j separately, so (10, -3) answers Sugar Hill (Boardwalk till 2026-12-28) and (-2, 13) answers University. Every caller keeps that
 answer. Callers audited: `hoodOwnsIJ`; the lost dog and the shelter (`lostDogLeft`, `shelterAddr`); the hood
 palettes; `generateRoute` (hood filter, address hood); the park names (`mapParkRaw`, `mapParkName`); the map's Flats
 footprint; `drawRouteMap`'s street labels. Use `districtAt` when the edge's own name is wanted.

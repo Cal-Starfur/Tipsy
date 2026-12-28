@@ -67,7 +67,7 @@ test('short of tips: refunded, the claim dropped', async () => {
 
 test('not for sale (the start pair, a hood not open, or any other name): refused', async () => {
   h(P).set('walletCents', '999999')
-  for (const n of ['The Flats Charging 1', 'Boardwalk Charging 1', '']) {
+  for (const n of ['The Flats Charging 1', 'Sugar Hill Charging 1', '']) {
     const res = await dbBuyStation('u', n)
     assert.deepEqual(res, {ok: false, stationsOwned: [], walletCents: 999999})
   }
@@ -76,18 +76,25 @@ test('not for sale (the start pair, a hood not open, or any other name): refused
 test('a depot past The Flats: for lease once its hood is open, any number up to the most', async () => {
   h(P).set('walletCents', String(TS_STATIONS.priceCents * 2))
   h('tipsy:global:tphoods:u').set('1', '1')
-  const res = await dbBuyStation('u', 'Boardwalk Charging 4')
+  const res = await dbBuyStation('u', 'Sugar Hill Charging 4')
   assert.deepEqual(res, {
     ok: true,
-    stationsOwned: ['Boardwalk Charging 4'],
+    stationsOwned: ['Sugar Hill Charging 4'],
     walletCents: TS_STATIONS.priceCents,
   })
   for (const n of [
-    'Boardwalk Charging 99',
+    'Sugar Hill Charging 99',
     'Old Town Charging 1',
     'Nowhere Charging 1',
   ]) {
     const r2 = await dbBuyStation('u', n)
     assert.equal(r2.ok, false)
   }
+})
+
+test("a depot leased under the hood's old name (Boardwalk) reads as Sugar Hill's", async () => {
+  h(P).set('station:Boardwalk Charging 3', '1')
+  h(P).set('walletCents', '0')
+  const res = await dbBuyStation('u', 'Sugar Hill Charging 2')
+  assert.deepEqual(res.stationsOwned, ['Sugar Hill Charging 3'])
 })

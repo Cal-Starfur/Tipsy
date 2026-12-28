@@ -483,7 +483,7 @@ const SHOP_MENUS = {
 
 const HOODS = [
   { n:"The Flats",       hill:0.0, pave:0.9, litter:0.2, palms:0.9, streets:["Palmline Ave","Pelican St","Marina Way"], parks:["Veterans Memorial Park","Driftwood Green","Marina Commons","Tidewater Green","Sandpiper Field","Cove Grove","Seabreeze Gardens","Lagoon Point"], shops:["Lagoon Coffee Roasters","Sandpiper Bakery","Cove Creamery"] },
-  { n:"Boardwalk",       hill:0.0, pave:0.6, litter:1.0, palms:1.0, streets:["Pier Ave","Saltbox Ln","Tide St"], parks:["Tide Pool Green","Carousel Square","Salt Air Park","Arcade Plaza","Ferris Field","Shoreline Esplanade","Funhouse Yard","Taffy Grove","Pier's End","Sun Deck Terrace","Boardwalk Commons","Skeeball Court","Ticket Booth Triangle"], shops:["Tide Pool Tacos","Carousel Creamery","Salt Air Surf Shop"] },
+  { n:"Sugar Hill", was:"Boardwalk", hill:0.0, pave:0.6, litter:1.0, palms:1.0, streets:["Pier Ave","Saltbox Ln","Tide St"], parks:["Tide Pool Green","Carousel Square","Salt Air Park","Arcade Plaza","Ferris Field","Shoreline Esplanade","Funhouse Yard","Taffy Grove","Pier's End","Sun Deck Terrace","Sugar Hill Commons","Skeeball Court","Ticket Booth Triangle"], shops:["Tide Pool Tacos","Carousel Creamery","Salt Air Surf Shop"] },
   { n:"Old Town",        hill:0.2, pave:0.2, litter:0.4, palms:0.4, streets:["Founders St","Cobble Ct","Lantern Row"], parks:["Founders Square","Lantern Green","Ivy Grove","Cobblestone Commons","Heritage Park","Chapel Yard","Brickyard Field","Archway Plaza","Old Bell Green","Cornerstone Court","Millwright Grove","Tannery Field","Printer's Row Green","Gaslight Square","Almshouse Lawn","Wagon Yard","Stonecutter's Park"], shops:["Founders Hardware","Lantern Books","Cobblestone Bakery"] },
   { n:"Scooter Row",     hill:0.1, pave:0.5, litter:1.0, palms:0.6, streets:["Beryl Ave","Kickstand St","Charger Way"], parks:["Volt Park","Spoke & Wheel Green","Recharge Plaza","Throttle Field","Gearhead Yard","Battery Commons","Piston Grove","Ignition Square","Rev Circle","Torque Terrace","Kickstand Green","Handlebar Park","Freewheel Field","Sprocket Yard","Dynamo Grove","Coasting Commons","Halfshaft Triangle","Chainlink Walk"], shops:["Volt Bike Co.","Kickstand Cafe","Charger Depot"] },
   { n:"University",      hill:0.2, pave:0.7, litter:0.7, palms:0.5, streets:["Campus Loop","Quad St","Provost Ave"], parks:["The Quad","Provost Green","Scholars Grove","Bell Tower Square","Ivy League Lawn","Commencement Field","Lecture Hall Yard","Dean's Gardens","Alumni Commons","Sophomore Park","Freshman Green"], shops:["Quad Coffee","Provost Pizza","Scholars Stationery"] },
@@ -618,7 +618,7 @@ function owTownGrade(scene, ow){
    stands on the line.
 
    CONSOLE, to test (the artifact boots with an empty save):
-     HOOD_LOCK.owned.add(1)      own Boardwalk too (roadblocks update;
+     HOOD_LOCK.owned.add(1)      own Sugar Hill too (roadblocks update;
                                  NOT saved -- the store path is below)
      HOOD_LOCK.active = false    no lock at all */
 const HOOD_LOCK = { active: true, owned: new Set([0]), slices: new Set(), session: new Set() };   // owned: HOODS indices, whole; slices: SLICE cells open (sliceSync); session: cells a test link opens (not saved)
@@ -631,18 +631,18 @@ const HOOD_LOCK = { active: true, owned: new Set([0]), slices: new Set(), sessio
    are, so a slice's border street is its own; off the grid a point is the nearest slice's (as hoodCellAt clamps). A cell is open if
    its hood is owned whole (the Flats; a hood bought before the store closed) or it is in HOOD_LOCK.slices. A follow-up whose slice
    does not touch open ground yet carries `lane`: the cells between, open with it.
-   CONSOLE, to open one for the session: HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync() (Boardwalk 1), or sliceDev(true) for all of them. */
+   CONSOLE, to open one for the session: HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync() (Sugar Hill 1), or sliceDev(true) for all of them. */
 const SLICE_COLS = DISTRICT_COLS*3, SLICE_ROWS = DISTRICT_ROWS*3;
 function sliceId(gc, gr){ return gr*SLICE_COLS + gc; }
 const SLICES = [
-  { k: 'bw1', g: [3, 0], by: 'pier-fry',          after: 'catch-of-the-day',  name: 'Boardwalk 1' },
-  { k: 'bw2', g: [3, 1], by: 'prize-counter',     after: 'arcade-card',       name: 'Boardwalk 2' },
-  { k: 'bw3', g: [3, 2], by: 'pro-am',            after: 'sunset-session',    name: 'Boardwalk 3' },
-  { k: 'bw4', g: [4, 0], by: 'pier-light',        after: 'lighthouse-run',    name: 'Boardwalk 4', lane: [[3, 0]] },
-  { k: 'bw5', g: [4, 1], by: 'saltbox-soundings', after: 'harbour-survey',    name: 'Boardwalk 5', lane: [[3, 1]] },
-  { k: 'bw6', g: [4, 2], by: 'tide-pool-rescue',  after: 'feeding-time',      name: 'Boardwalk 6', lane: [[3, 2]] },
-  { k: 'bw7', g: [5, 0], by: 'carousel-lights',   after: 'sunset-salute',     name: 'Boardwalk 7', lane: [[3, 0], [4, 0]] },
-  { k: 'bw8', g: [5, 1], by: 'honeymoon-suite',   after: 'the-getaway',       name: 'Boardwalk 8', lane: [[3, 1], [4, 1]] },
+  { k: 'bw1', g: [3, 0], by: 'pier-fry',          after: 'catch-of-the-day',  name: 'Sugar Hill 1' },
+  { k: 'bw2', g: [3, 1], by: 'prize-counter',     after: 'arcade-card',       name: 'Sugar Hill 2' },
+  { k: 'bw3', g: [3, 2], by: 'pro-am',            after: 'sunset-session',    name: 'Sugar Hill 3' },
+  { k: 'bw4', g: [4, 0], by: 'pier-light',        after: 'lighthouse-run',    name: 'Sugar Hill 4', lane: [[3, 0]] },
+  { k: 'bw5', g: [4, 1], by: 'saltbox-soundings', after: 'harbour-survey',    name: 'Sugar Hill 5', lane: [[3, 1]] },
+  { k: 'bw6', g: [4, 2], by: 'tide-pool-rescue',  after: 'feeding-time',      name: 'Sugar Hill 6', lane: [[3, 2]] },
+  { k: 'bw7', g: [5, 0], by: 'carousel-lights',   after: 'sunset-salute',     name: 'Sugar Hill 7', lane: [[3, 0], [4, 0]] },
+  { k: 'bw8', g: [5, 1], by: 'honeymoon-suite',   after: 'the-getaway',       name: 'Sugar Hill 8', lane: [[3, 1], [4, 1]] },
   { k: 'unA', g: [0, 3], by: 'campus-radio',      after: 'request-line',      name: 'University A' },
   { k: 'unB', g: [1, 3], by: 'teaching-hospital', after: 'heart-run',         name: 'University B' },
   { k: 'unC', g: [2, 3], by: 'dorm-drill',        after: 'open-house',        name: 'University C' },
@@ -739,7 +739,7 @@ function sliceCellBox(gc, gr, grid, pad){
    flats is going to part of the season that holds that hood"; the Season One plan's build order, step 1). A story or race
    whose start is in a hood he does not own is hidden -- no row on the board, no beacon, no host to stop by -- until that
    hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
-   the Foothill Scramble are Boardwalk's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
+   the Foothill Scramble are Sugar Hill's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
 const SEASON_HOOD_OF = { 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
 /* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
@@ -1309,7 +1309,7 @@ const PALM_DWARF = {   // approved in palm lab: bush-type dwarf palm
    block side one kind rolled off its hood's mix, `mixed` of its trees rerolled so it never reads machine-planted. 'palm' keeps the
    palm (and its dwarf). Placement, spacing and the grate are the palms' own. */
 const STREET_TREES = {
-  mix: { "Palm Gardens": [["palm", 1]], "Boardwalk": [["palm", 1]], "The Flats": [["palm", 0.7], ["olive", 0.3]],
+  mix: { "Palm Gardens": [["palm", 1]], "Sugar Hill": [["palm", 1]], "The Flats": [["palm", 0.7], ["olive", 0.3]],
          "Old Town": [["jacaranda", 0.55], ["olive", 0.45]], "University": [["birch", 0.5], ["pepper", 0.5]],
          "Sunset Terrace": [["jacaranda", 0.5], ["flame", 0.5]], "The Bluffs": [["conifer", 0.5], ["pepper", 0.5]],
          "Meridian Hts.": [["conifer", 0.5], ["pepper", 0.5]], "Little Harbor": [["olive", 0.5], ["pepper", 0.5]],
@@ -3811,7 +3811,7 @@ const STREET_LIVERY = {
       char:   { body: 0x4b4f54, bodyDk: 0x36393d, band_c: 0x9aa1a8, lid: 0x575c62, lidDk: 0x40444a },
       terra:  { body: 0x8a4b33, bodyDk: 0x693726, band_c: 0x2f2a26, lid: 0x965740, lidDk: 0x6f3f2d },
       beach:  { body: 0xe6e2d6, bodyDk: 0xc9c4b5, band_c: 0x2f8a8a, lid: 0x2f8a8a, lidDk: 0x226b6b } },
-    mix: { "The Flats": [["green", 0.7], ["black", 0.3]], "Boardwalk": [["beach", 0.6], ["blue", 0.4]],
+    mix: { "The Flats": [["green", 0.7], ["black", 0.3]], "Sugar Hill": [["beach", 0.6], ["blue", 0.4]],
            "Old Town": [["black", 0.6], ["terra", 0.4]], "Scooter Row": [["blue", 0.6], ["char", 0.4]],
            "University": [["green", 0.5], ["blue", 0.5]], "Warehouse Dist.": [["char", 0.7], ["green", 0.3]],
            "Sunset Terrace": [["terra", 0.6], ["black", 0.4]], "The Bluffs": [["black", 0.5], ["green", 0.5]],
@@ -3825,7 +3825,7 @@ const STREET_LIVERY = {
       green:    { lt: 0x5f9a6a, mid: 0x3f7a4c, top: 0x4c8a59, dk: 0x2c5a37, rim: 0x1f4027 },
       redWhite: { lt: 0xd65a4b, mid: 0xb5342b, top: 0xeeeae2, dk: 0x8a2822, rim: 0x6c1f1a },
       blue:     { lt: 0x5c8fc4, mid: 0x356da5, top: 0x4680b8, dk: 0x26507b, rim: 0x1b3a59 } },
-    mix: { "The Flats": [["red", 0.8], ["redWhite", 0.2]], "Boardwalk": [["yellow", 0.6], ["blue", 0.4]],
+    mix: { "The Flats": [["red", 0.8], ["redWhite", 0.2]], "Sugar Hill": [["yellow", 0.6], ["blue", 0.4]],
            "Old Town": [["red", 0.5], ["green", 0.5]], "Scooter Row": [["yellow", 0.6], ["silver", 0.4]],
            "University": [["redWhite", 0.6], ["red", 0.4]], "Warehouse Dist.": [["yellow", 0.7], ["silver", 0.3]],
            "Sunset Terrace": [["red", 0.6], ["yellow", 0.4]], "The Bluffs": [["silver", 0.5], ["red", 0.5]],
@@ -6177,7 +6177,7 @@ const VAN_PAINT = {
   radio:   [{ body: 0x2f6b4a, band: 0xf4f2ec, accent: 0xe8c24a }],
   lab:     [{ body: 0xeef1f3, band: 0x2f6fb8, accent: 0x2f6fb8 }],   // (the campus lab's courier van, white with the medical school's blue: FOLLOW-UPS, Teaching Hospital)   // (the campus station's van, the University's green and gold: FOLLOW-UPS, Campus Radio)
   pawn:    [{ body: 0x4a3a5c, band: 0xe8c24a, accent: 0xe8c24a }],   // (the pawnbroker's van: FOLLOW-UPS, The Fence)
-  hotel:   [{ body: 0x23365a, band: 0xf4f2ec, accent: 0xd0a84a }],   // (the Boardwalk hotel's van, navy and cream: FOLLOW-UPS, Honeymoon Suite)
+  hotel:   [{ body: 0x23365a, band: 0xf4f2ec, accent: 0xd0a84a }],   // (the Sugar Hill hotel's van, navy and cream: FOLLOW-UPS, Honeymoon Suite)
   petvan:  [{ body: 0xf4f2ec, band: 0x2f8a8a, accent: 0xf2c14b }],   // (the campus pet clinic's van, cream and teal: FOLLOW-UPS, Vet School)
   prize:   [{ body: 0x6a3fb0, band: 0xffd34a, accent: 0xc8915a }],   // (High Tide's prize truck: FOLLOW-UPS; accent the bear's fur)
   taco:    [{ body: 0xef7d2a, band: 0xf2c230, accent: 0x3f9a5a }, { body: 0x21a3b5, band: 0xf2c230, accent: 0xd8402f },
@@ -6206,15 +6206,15 @@ const VAN_KINDS = {
                    band: [56, 64], word: "ICE CREAM", add: ["band", "serve", "awning", "coneSign", "cone"] },
   tacotruck:     { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "taco", slide: false, rear: "door",
                    band: [56, 64], word: "TACOS", add: ["band", "serve", "flap", "taco", "roofAC"] },
-  /* PIER FRY's fish-and-chips truck (FOLLOW-UPS, Boardwalk 1): the taco truck's body in sea blue, its fish behind the hatch */
+  /* PIER FRY's fish-and-chips truck (FOLLOW-UPS, Sugar Hill 1): the taco truck's body in sea blue, its fish behind the hatch */
   frytruck:      { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "fry", slide: false, rear: "door",
                    band: [56, 64], word: "PIER FRY", add: ["band", "serve", "flap", "fishSign", "roofAC"] },
-  /* HIGH TIDE's prize truck (FOLLOW-UPS, Boardwalk 2: Prize Counter): the same body in the arcade's purple, a plush bear behind the hatch */
+  /* HIGH TIDE's prize truck (FOLLOW-UPS, Sugar Hill 2: Prize Counter): the same body in the arcade's purple, a plush bear behind the hatch */
   prizetruck:    { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "prize", slide: false, rear: "door",
                    band: [56, 64], word: "PRIZES", add: ["band", "serve", "flap", "bearSign", "roofAC"] },
-  /* THE PRO-AM's van (FOLLOW-UPS, Boardwalk 3): the high-roof van in the contest's colours, boards on its rails */
-  /* THE LAMP CREW's van (FOLLOW-UPS, Boardwalk 4: Pier Light): the high-roof van in the city's navy, a ladder on its rack */
-  /* THE COMMUNITY BAND's van (FOLLOW-UPS, Boardwalk 7: Carousel Lights): the high-roof van in the band's red, a white band */
+  /* THE PRO-AM's van (FOLLOW-UPS, Sugar Hill 3): the high-roof van in the contest's colours, boards on its rails */
+  /* THE LAMP CREW's van (FOLLOW-UPS, Sugar Hill 4: Pier Light): the high-roof van in the city's navy, a ladder on its rack */
+  /* THE COMMUNITY BAND's van (FOLLOW-UPS, Sugar Hill 7: Carousel Lights): the high-roof van in the band's red, a white band */
   bandvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "band", word: "PIER BRASS", add: ["band"] },
   lampvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lamp", word: "LAMP CREW", add: ["band", "ladder"] },
   proamvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "proam", word: "PRO AM", add: ["band", "rails", "boardRack"] },
@@ -6224,7 +6224,7 @@ const VAN_KINDS = {
   labvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "lab", word: "LAB", add: ["band"] },
   /* THE PAWNBROKER's van (FOLLOW-UPS, University F: The Fence): the high-roof van in plum, PAWN on the gold band */
   pawnvan:       { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "pawn", word: "PAWN", add: ["band"] },
-  /* THE HOTEL's van (FOLLOW-UPS, Boardwalk 8: Honeymoon Suite) and THE CAMPUS PET CLINIC's (University D: Vet School): the high-roof van again */
+  /* THE HOTEL's van (FOLLOW-UPS, Sugar Hill 8: Honeymoon Suite) and THE CAMPUS PET CLINIC's (University D: Vet School): the high-roof van again */
   hotelvan:      { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "hotel", word: "HOTEL", add: ["band"] },
   vetvan:        { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "petvan", word: "PET CLINIC", add: ["band"] },
   mailtruck:     { len: 196, v: { roofH: 140, hoodLen: 34, rake: 10, hoodH: 70, pillar: 28, wheelA: [-0.58, 0.62] }, pal: "mail", slide: false, rear: "door",
@@ -15106,7 +15106,7 @@ const PLAZA = { a:0xd9c9a8, b:0xceba95, edge:0xb09b74 };
    bond, 'B' a worn asphalt service yard with a concrete apron along the backs, 'C' brick in a basket weave. */
 function courtLookAt(x, y){
   const h = typeof hoodAtWorld === 'function' ? hoodAtWorld(x, y) : null, ks = ['A', 'C', 'B'];
-  const p = ks[natStrSeed('court|' + (h && h.n || '')) % 3], r = natHash(natStrSeed('courtblk|' + Math.round(x/100) + ',' + Math.round(y/100)));
+  const p = ks[natStrSeed('court|' + (h && (h.was || h.n) || '')) % 3], r = natHash(natStrSeed('courtblk|' + Math.round(x/100) + ',' + Math.round(y/100)));
   if(r < 0.68) return p;
   const o = ks.filter(k => k !== p); return o[r < 0.84 ? 0 : 1];
 }
@@ -19158,7 +19158,7 @@ const DEPOT_SITES = [
                                        //      the far end of the row from Seabreeze Trophies (Sir, 2026-10-16)
   [8,1], [4,7], [1,6],                //    + The Flats 5-7: more lots to let, so he and Silverline have room to grow (Sir, 2026-12-14:
                                        //      "make more of these for lease spots in the flats"): shop-row corners clear of named shops
-  [17,6], [10,2], [10,7],              //  1 Boardwalk
+  [17,6], [10,2], [10,7],              //  1 Sugar Hill (was Boardwalk)
   [26,0], [19,0], [24,5],              //  2 Old Town
   [31,7], [32,2], [28,4],              //  3 Scooter Row
   [0,17], [8,12], [0,12],              //  4 University
@@ -24051,7 +24051,7 @@ function storyPings(){
    SINGLE-CELL parks instead, the way the School takes Peddlers Square,
    but keyed by block i,j rather than by park name: park names are dealt
    from pools that repeat across hoods (8,0 is dealt "Tide Pool Green",
-   which is also a Boardwalk park), so a name key would put the building
+   which is also a Sugar Hill park), so a name key would put the building
    in two places.
 
    A landmark cell is SOLID like a shop block (solidAt), draws the entry
@@ -24089,7 +24089,7 @@ const HOOD_BLOCK_LANDMARKS = [
   /* Sun Deck Airfield (see AIR): one entry per cell, as Marina General */
   [7,6, "Sun Deck Airfield"],
   [8,6, "Sun Deck Airfield Terminal"],
-  /* ...and the rest of the park, Boardwalk's share and (8,8) (Sir: "we want
+  /* ...and the rest of the park, Sugar Hill's share and (8,8) (Sir: "we want
      to build the airport on the whole park") */
   [9,6, "Sun Deck Airfield Cargo"],
   [10,6, "Sun Deck Airfield East"],
@@ -25899,13 +25899,13 @@ function lostDogPool(hood){
   if(!hood) return [];
   const hi = Math.max(0, HOODS.indexOf(hood)), out = [];
   for(let k = 0; k < LOST_DOG.perHood; k++){
-    const key = hood.n + "#" + k;
+    const key = (hood.was || hood.n) + "#" + k;   // (was: a renamed hood keeps the key its dogs were saved under)
     let v = 0x1057d09; for(const ch of key) v = Math.imul(v ^ ch.charCodeAt(0), 0x9e3779b1) >>> 0;
     out.push({ key, seed: v >>> 0, name: LOST_DOG_NAMES[(hi*LOST_DOG.perHood + k) % LOST_DOG_NAMES.length] });
   }
   return out;
 }
-function hoodOfLostKey(key){ return HOODS.find(h => key.startsWith(h.n + "#")) || null; }
+function hoodOfLostKey(key){ return HOODS.find(h => key.startsWith((h.was || h.n) + "#")) || null; }
 function lostDogLeft(hood){
   const homed = (typeof tpProfile !== "undefined" && tpProfile && tpProfile.dogsHomed) || [];
   return lostDogPool(hood).filter(d => !homed.includes(d.key));
@@ -56444,7 +56444,7 @@ const MOTOR_LODGE = {
   court: { a0: 280, a1: 1641, b0: -1390, b1: -850 },     // its paving, wall to fence
   fence: { b: -850, a0: 350, a1: 1641, gate: [560, 650] },
   aisle: [-560, -300], rankF: { b: -40, a0: 560, n: 6 }, rankN: { b: -820, a0: 680, n: 5 }, BW: 120, BD: 260,
-  mouthF: [1320, 1540], mouthE: [-300, -560],           // the lot's drives: off the airfield's street, off the Boardwalk's
+  mouthF: [1320, 1540], mouthE: [-300, -560],           // the lot's drives: off the airfield's street, off Sugar Hill's
   island: [1556, 1641, -300, -40], pylon: { a: 1600, b: -170, H: 462, S: 1.4 },
   bedE: [1300, 1625, -600, -830],                       // a planted bed by the pool's fence, palms
   van: { a: 740, b: -170, k: 1 },                       // the flight crew's van, in the street rank's second bay (Sir, 2026-12-22: "move it into a reg parking spot"), backed in, nose to the aisle
@@ -58157,9 +58157,9 @@ const HOSP = (() => {
    at the hospital"; then "we want to build the airport on the whole park
    but we can keep the barrier geo fence there"). The whole of Sun Deck
    Terrace: eight park cells with the streets between them swallowed --
-   (7,6) (8,6) in the Flats, (9,6) (10,6) (10,5) (9,7) (9,8) in Boardwalk,
+   (7,6) (8,6) in the Flats, (9,6) (10,6) (10,5) (9,7) (9,8) in Sugar Hill,
    (8,8) in the Flats again. The hood lock stays: he drives the Flats' end
-   of it, the geofence turns him back at the Boardwalk line.
+   of it, the geofence turns him back at the Sugar Hill line.
 
    West to east along row 6: the hangar, the apron with the private jet the
    heart comes in on (the gate off the south street), the terminal (the FBO)
@@ -60518,7 +60518,7 @@ const KEY_ITEMS = [
   { id: 'fishbucket', name: "Fish bucket", icon: 'fishbucket', key: true, where: "Sunset Pier Aquarium · from Theo" },
   { id: 'fishchips', name: "Fish and chips", icon: 'fishchips', key: true, where: "Pier Fry · Arcade Plaza" },
   { id: 'plushoctopus', name: "Plush octopus", icon: 'plushoctopus', key: true, where: "The prize truck · from Marisol" },
-  { id: 'proamboard', name: "Pro-Am board", icon: 'proamboard', key: true, where: "Boardwalk Commons · from the Pro-Am" },
+  { id: 'proamboard', name: "Pro-Am board", icon: 'proamboard', key: true, where: "Sugar Hill Commons · from the Pro-Am" },
   { id: 'pierlantern', name: "Pier lantern", icon: 'pierlantern', key: true, where: "Shoreline Esplanade · from the lamp crew" },
   { id: 'carouselhorse', name: "Carousel horse", icon: 'carouselhorse', key: true, where: "The carousel · from the band" },
   { id: 'campusrecord', name: "KQAD record", icon: 'campusrecord', key: true, where: "KQAD 88.7 · from the late-show DJ" },
@@ -62228,7 +62228,7 @@ function deliveryHidden(){ return !!storyFocus(); }
    a map indicator showing the story missions ... to keep the player moving through the story how we want it to play out"; the
    Season One plan's 21, in its 5 chapters). [Superseded 2026-12-15: all open but the finale -- STORY_FINALE below.] Only the first one not done is offered: its beacon, ping and board row; every one
    after it waits ("After ..." on the board). One done already, in any order, is passed over; one under way runs on. Ids not
-   built yet (the boats, the finale) are skipped till they are; a story not listed (Letters on the Hill: Boardwalk's season,
+   built yet (the boats, the finale) are skipped till they are; a story not listed (Letters on the Hill: Sugar Hill's season,
    seasonHeld) is not held by the order. storiesHidden(id) asks it, so every story's offer, beacon and rug follow. */
 const STORY_ORDER = [
   'fourth-place', 'cake-run', 'arcade-card', 'mall-password',                                   // 1. New in Town
@@ -62407,7 +62407,7 @@ SEASON_HOOKS.tick.push(storyClockTick);
                patrol robot cover the back (Minding the Shop, Night Watch) -- lent for the night, not his
      deliver   the ledger to Ray and Captain Brennan at the Fire Station before midnight (the pill, SD_RUN.clockMs)
      party     the block party on Tidewater Green: number 4 hands him The Flats' Own (Gerald engraved it); Hollis Vance has a job on
-               the hill (Letters on the Hill, Boardwalk's season); the first porch theft is reported in Boardwalk.
+               the hill (Letters on the Hill, Sugar Hill's season); the first porch theft is reported in Sugar Hill.
    Seed: tpProfile.missionsCompleted.add('night-watch') */
 const SD_RUN = { clockMs: 240000, depotNear: { x: 17400, y: 9800 }, seeds: { party: 0x5d70 } };
 const SD = { stage: 'idle', ray: null, capt: null, kid: null, hollis: null, snooze: null, dlT0: 0, said: 0, bots: null, block: null, party: null, conf: null };
@@ -62500,7 +62500,7 @@ function sdFinish(){
   sdNavClear(scene);
   missionComplete('special-delivery');
   storyEndCard('special-delivery', null, "Season One complete");
-  setTimeout(() => radioCard("A parcel's gone missing off a porch in Boardwalk. The first of the night."), 5400);
+  setTimeout(() => radioCard("A parcel's gone missing off a porch in Sugar Hill. The first of the night."), 5400);
 }
 /* the midnight pill (#lhTimer), while the ledger is on its way */
 function sdClockTick(now){
@@ -62820,7 +62820,7 @@ SEASON_HOOKS.people.push(fuQueue);
 SEASON_HOOKS.bays.push(fuBayNow);
 SEASON_HOOKS.queue.push(fuQueuePieces);
 
-/* ---- PIER FRY (after Catch of the Day; opens Boardwalk 1): Nell's cod to the fish-and-chips truck at Arcade Plaza ----
+/* ---- PIER FRY (after Catch of the Day; opens Sugar Hill 1): Nell's cod to the fish-and-chips truck at Arcade Plaza ----
    The truck stands at the kerb along the plaza's west side, its hatch open to the pavement; its cook comes round from the
    back to meet him. Nell walks out to him at the market's kerb bay, as she does for Catch of the Day (FMR.nell: her place
    draws her). */
@@ -62909,8 +62909,8 @@ MISSIONS['pier-fry'] = { name: 'Pier Fry', giver: 'Nell, Pelican Fish Market', w
   item: () => FU.run && FU.run.id === 'pier-fry' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'cod', name: 'box of cod', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'pier-fry' ? ({ ask: 'Hear Nell out', run: 'Pier Fry, Arcade Plaza', hand: 'The cook' })[R.stage] || 'Pier Fry' : "Stop on the bay in front of the Pelican Fish Market"; },
   start: () => ({ x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, name: 'Pelican Fish Market' }) };
-/* ---- PRIZE COUNTER (after High Tide's Door; opens Boardwalk 2): Marisol's sack of plush to High Tide's prize truck at Taffy Grove ----
-   (the plan had the booth at Carousel Square, but that park is Boardwalk 4's: Taffy Grove is the park in Boardwalk 2.) Marisol comes
+/* ---- PRIZE COUNTER (after High Tide's Door; opens Sugar Hill 2): Marisol's sack of plush to High Tide's prize truck at Taffy Grove ----
+   (the plan had the booth at Carousel Square, but that park is Sugar Hill 4's: Taffy Grove is the park in Sugar Hill 2.) Marisol comes
    out of the mall's west pair of doors, over the planting to him on the pavement before the atrium; the truck stands at the grove's
    west kerb, its attendant in High Tide's purple coming round from behind it. */
 const PC = { blk: [11, 4], edge: 3, bay: { x: 3*BLOCK + 4692, y: -736 + 190 }, door: { x: 3*BLOCK + 4452, y: -1000 } };
@@ -62942,7 +62942,7 @@ MISSIONS['prize-counter'] = { name: 'Prize Counter', giver: 'Marisol, High Tide 
   item: () => FU.run && FU.run.id === 'prize-counter' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'plush', name: 'sack of plush', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'prize-counter' ? ({ ask: 'Hear Marisol out', run: 'Prize truck, Taffy Grove', hand: 'The attendant' })[R.stage] || 'Prize Counter' : "Stop on the bay in front of the Maritime Mall's doors"; },
   start: () => ({ x: PC.bay.x, y: PC.bay.y, name: 'Maritime Mall' }) };
-/* ---- PRO-AM (after Sunset Session; opens Boardwalk 3): Mele's contest boards to the Pro-Am's van at Boardwalk Commons ----
+/* ---- PRO-AM (after Sunset Session; opens Sugar Hill 3): Mele's contest boards to the Pro-Am's van at Sugar Hill Commons ----
    Mele comes up from her post on the lesson circle's west side (never through the class) to him on the sand just north of it, while the school
    is open (her place draws her: SSN.mele); the contest's van stands at the Commons' west kerb, boards on its rails, its marshal
    coming round from behind it. */
@@ -62955,8 +62955,8 @@ function paMarshalLook(){
   return (paMarshalLook.c = Object.assign({}, L, { shirt: { c: 0xff8a3a, dk: 0xd06a24 }, dress: null }));   // (the contest's orange tee)
 }
 FU_DEFS['pro-am'] = {
-  name: 'Pro-Am', icon: 'flag', giverName: "Mele, Sunset Shore Surf School", takerName: "The Pro-Am's marshal", destName: "Pro-Am van, Boardwalk Commons",
-  askLine: "The Pro-Am van left without my boards. Boardwalk Commons. Take them?", askBtn: "On it.",
+  name: 'Pro-Am', icon: 'flag', giverName: "Mele, Sunset Shore Surf School", takerName: "The Pro-Am's marshal", destName: "Pro-Am van, Sugar Hill Commons",
+  askLine: "The Pro-Am van left without my boards. Sugar Hill Commons. Take them?", askBtn: "On it.",
   goLine: "Heat's at four. No bumps.", goBtn: "Will do.",
   doneLine: "Mele's boards? Just made the heat.", doneBtn: "Good luck!",
   spillToast: "The boards went over. Mele has the spares ready.",
@@ -62976,15 +62976,15 @@ FU_DEFS['pro-am'] = {
   queue: (scene, vq) => fuTruckQueue(scene, vq, paSite(), "proamvan", "pa"),
   solidAt: (x, y, R) => fuTruckSolid(paSite(), x, y, R),
 };
-MISSIONS['pro-am'] = { name: 'Pro-Am', giver: 'Mele, Sunset Shore Surf School', window: 'day', needs: 'sunset-session', places: ['Sunset Shore Surf School', 'Pro-Am van, Boardwalk Commons'],
-  steps: ["Stop on the bay on the sand by the surf school's lesson circle", "Mele's boards to the Pro-Am van at Boardwalk Commons", "The marshal at the van"],
+MISSIONS['pro-am'] = { name: 'Pro-Am', giver: 'Mele, Sunset Shore Surf School', window: 'day', needs: 'sunset-session', places: ['Sunset Shore Surf School', 'Pro-Am van, Sugar Hill Commons'],
+  steps: ["Stop on the bay on the sand by the surf school's lesson circle", "Mele's boards to the Pro-Am van at Sugar Hill Commons", "The marshal at the van"],
   reward: {},
   busy: () => !!(FU.run && FU.run.id === 'pro-am' && FU.run.stage !== 'gone'),
   item: () => FU.run && FU.run.id === 'pro-am' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'boards', name: 'contest boards', tip: 'spill', drop: fuSpill } : null,
-  next: () => { const R = FU.run; return R && R.id === 'pro-am' ? ({ ask: 'Hear Mele out', run: 'Pro-Am van, Boardwalk Commons', hand: 'The marshal' })[R.stage] || 'Pro-Am' : "Stop on the bay on the sand by the surf school's lesson circle"; },
+  next: () => { const R = FU.run; return R && R.id === 'pro-am' ? ({ ask: 'Hear Mele out', run: 'Pro-Am van, Sugar Hill Commons', hand: 'The marshal' })[R.stage] || 'Pro-Am' : "Stop on the bay on the sand by the surf school's lesson circle"; },
   start: () => ({ x: PA.bay.x, y: PA.bay.y, name: 'Sunset Shore Surf School' }) };
-/* ---- PIER LIGHT (after The Lighthouse Run; opens Boardwalk 4): a spare lens from the harbour master to the lamp crew at Shoreline
-   Esplanade ---- (the plan's "pier's end light": Boardwalk 4 has no pier, so the light is the Esplanade's beacon, its crew's van at
+/* ---- PIER LIGHT (after The Lighthouse Run; opens Sugar Hill 4): a spare lens from the harbour master to the lamp crew at Shoreline
+   Esplanade ---- (the plan's "pier's end light": Sugar Hill 4 has no pier, so the light is the Esplanade's beacon, its crew's van at
    the Esplanade's west kerb.) The harbour master comes down from his place at the quay wall's top to him on the quay's bay (his
    place draws him: LH.who, by meetWalk's own form -- giverPath). */
 const PL = { blk: [13, 2], edge: 3 };
@@ -63020,7 +63020,7 @@ MISSIONS['pier-light'] = { name: 'Pier Light', giver: 'the harbour master, Pelic
   item: () => FU.run && FU.run.id === 'pier-light' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'lens', name: 'spare lens', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'pier-light' ? ({ ask: 'Hear the harbour master out', run: 'Lamp crew, Shoreline Esplanade', hand: 'The lamp crew' })[R.stage] || 'Pier Light' : "Stop on the bay at the quay's head, Pelican Harbor"; },
   start: () => ({ x: LH_RUN.quay.x, y: LH_RUN.quay.y, name: 'Pelican Harbor' }) };
-/* ---- CAROUSEL LIGHTS (after Sunset Salute; opens Boardwalk 7): Walt's community band to the Boardwalk's dusk concert at Salt Air Park ----
+/* ---- CAROUSEL LIGHTS (after Sunset Salute; opens Sugar Hill 7): Walt's community band to Sugar Hill's dusk concert at Salt Air Park ----
    At dusk Walt gets up off his bench (as for his salute: ssWaltUp, ssWaltMeet -- the kit's giverM) and hands him the band's music; they
    left for the concert without it. Their van stands at Salt Air Park's west kerb, the band in their red jackets on the lawn beside it;
    the bandleader comes over for it, goes back to them, and they strike up (sfxBandTune). After the story they play there every evening,
@@ -64079,18 +64079,18 @@ function fuCartSolid(x, y, R){
 }
 SEASON_HOOKS.tick.push(fuCartTick);
 SEASON_HOOKS.queue.push(fuCartQueue);
-/* ---- HONEYMOON SUITE (after The Getaway; opens Boardwalk 8): the Holloways' cases to their Boardwalk hotel's van ----
-   Back from the honeymoon, the Holloways are at a Boardwalk hotel for its last nights and their cases are still at the motor lodge. Darlene
+/* ---- HONEYMOON SUITE (after The Getaway; opens Sugar Hill 8): the Holloways' cases to their Sugar Hill hotel's van ----
+   Back from the honeymoon, the Holloways are at a Sugar Hill hotel for its last nights and their cases are still at the motor lodge. Darlene
    comes out of the lodge's office to him with the cases ready on a bell cart, which he tows; the hotel's van stands at the kerb of Sun
-   Deck Terrace (Boardwalk 8's blocks have no hotel yet), Mr. Holloway beside it, Mrs. Holloway coming round from behind it. */
+   Deck Terrace (Sugar Hill 8's blocks have no hotel yet), Mr. Holloway beside it, Mrs. Holloway coming round from behind it. */
 const HM = { blk: [17, 4], edge: 1 };
 function hmSite(){ return fuKerbSite(HM.blk, HM.edge); }
 function hmBay(){ if(!hmBay.c){ const p = motelW(400, 100); hmBay.c = hospBay(p.x, p.y); } return hmBay.c; }
 function hmDoor(){ return motelW((MOTOR_LODGE.office.door[0] + MOTOR_LODGE.office.door[1])/2, MOTOR_LODGE.office.b1 + 34); }
 function hmGiverAt(n){ const R = FU.run, M = R && R.id === 'honeymoon-suite' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
 FU_DEFS['honeymoon-suite'] = {
-  name: 'Honeymoon Suite', icon: 'gift', giverName: "Darlene, Sun Deck Motor Lodge", takerName: "Mrs. Holloway", destName: "Hotel van, Boardwalk",
-  askLine: "The Holloways are at their Boardwalk hotel. Their luggage is still here.", askBtn: "I'll take it.",
+  name: 'Honeymoon Suite', icon: 'gift', giverName: "Darlene, Sun Deck Motor Lodge", takerName: "Mrs. Holloway", destName: "Hotel van, Sugar Hill",
+  askLine: "The Holloways are at their Sugar Hill hotel. Their luggage is still here.", askBtn: "I'll take it.",
   goLine: "Easy on the corners. It rolls.", goBtn: "Will do.",
   doneLine: "Our luggage! You've saved the honeymoon. Again.", doneBtn: "Enjoy it!",
   spillToast: "The luggage went over. Darlene has the cases back on a cart.",
@@ -64102,7 +64102,7 @@ FU_DEFS['honeymoon-suite'] = {
   giverLook: () => walkinStaffLook(gwClerkStaff()),
   giverWalk: (scene, ow, now) => { const d = hmDoor(), f = motelW(170, 24); return fmMeetWalk(ow, [d, f], now, meetSide(ow, f, scene) || 1); },
   giverLeave: now => { const R = FU.run; if(R && R.giver) R.giver.leave = now; },
-  navStart: (scene, R) => { fuCartHitch('honeymoon-suite'); fuNav(scene, hmSite().bay, "Hotel van, Boardwalk"); },
+  navStart: (scene, R) => { fuCartHitch('honeymoon-suite'); fuNav(scene, hmSite().bay, "Hotel van, Sugar Hill"); },
   takerLook: () => gwLooks().bride,
   takerWalk: (scene, ow, now) => { const S = hmSite(); return fmMeetWalk(ow, [S.back, S.gap], now, fuCartSide(ow, S.gap, scene)); },
   people: (scene, one) => { const R = FU.run, S = hmSite(); if(!S || !R || R.stage === 'ask') return;
@@ -64110,12 +64110,12 @@ FU_DEFS['honeymoon-suite'] = {
   queue: (scene, vq) => fuTruckQueue(scene, vq, hmSite(), "hotelvan", "hm"),
   solidAt: (x, y, R) => fuTruckSolid(hmSite(), x, y, R) || fuCartSolid(x, y, R),
 };
-MISSIONS['honeymoon-suite'] = { name: 'Honeymoon Suite', giver: 'Darlene, Sun Deck Motor Lodge', window: 'day', needs: 'the-getaway', places: ['Sun Deck Motor Lodge', 'Hotel van, Boardwalk'],
-  steps: ["Stop on the bay by the motor lodge's office", "The Holloways' luggage to their hotel's van on the Boardwalk", "Mrs. Holloway"],
+MISSIONS['honeymoon-suite'] = { name: 'Honeymoon Suite', giver: 'Darlene, Sun Deck Motor Lodge', window: 'day', needs: 'the-getaway', places: ['Sun Deck Motor Lodge', 'Hotel van, Sugar Hill'],
+  steps: ["Stop on the bay by the motor lodge's office", "The Holloways' luggage to their hotel's van in Sugar Hill", "Mrs. Holloway"],
   reward: {},
   busy: () => !!(FU.run && FU.run.id === 'honeymoon-suite' && FU.run.stage !== 'gone'),
   item: () => FU.run && FU.run.id === 'honeymoon-suite' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'luggage', name: "the Holloways' luggage", tip: 'spill', drop: fuSpill, towed: true } : null,
-  next: () => { const R = FU.run; return R && R.id === 'honeymoon-suite' ? ({ ask: 'Hear Darlene out', run: 'Hotel van, Boardwalk', hand: 'Mrs. Holloway' })[R.stage] || 'Honeymoon Suite' : "Stop on the bay by the motor lodge's office"; },
+  next: () => { const R = FU.run; return R && R.id === 'honeymoon-suite' ? ({ ask: 'Hear Darlene out', run: 'Hotel van, Sugar Hill', hand: 'Mrs. Holloway' })[R.stage] || 'Honeymoon Suite' : "Stop on the bay by the motor lodge's office"; },
   start: () => { const B = hmBay(); return { x: B.x, y: B.y, name: 'Sun Deck Motor Lodge' }; } };
 /* ---- DORM DRILL (after Open House; opens University C): the fire crew's hose cart to the halls' ground, and the drill ----
    Captain Brennan comes out of The Flats Fire Station (OPEN HOUSE's own walk: OH.capt) and sends him with the hose cart. The engine stands
@@ -71157,10 +71157,12 @@ function turfTick(scene, ow){
   turfPill();
 }
 SEASON_HOOKS.tick.push(turfTick);
+/* a station saved under its hood's old name (HOODS `was`: Boardwalk, now Sugar Hill), by the name it has now */
+function stationNameNow(n){ const h = HOODS.find(q => q.was && n.startsWith(q.was + ' Charging ')); return h ? h.n + n.slice(h.was.length) : n; }
 /* the server's list of bought stations, merged (never dropped: one bought a moment ago may predate its answer) */
 function chargeMergeServer(list){
   if(!Array.isArray(list) || !tpProfile || !tpProfile.stationsOwned) return;
-  for(const n of list) if(typeof n === "string" && / Charging \d+$/.test(n)) tpProfile.stationsOwned.add(n);   // (any depot: the city may not be up yet to name them)
+  for(const n of list) if(typeof n === "string" && / Charging \d+$/.test(n)) tpProfile.stationsOwned.add(stationNameNow(n));   // (any depot: the city may not be up yet to name them)
 }
 /* AT THE STATION: on the pad of one for sale, a toast says so with its price, once a visit; the Store sells it */
 let _chargeSaleAt = null, _chargeSaleT = 0;
@@ -85096,7 +85098,7 @@ function houseCanopy(fn){
       }});
     }
     return {
-      name: cell.name, xh: 900, base: 'Airfield', hood: cell.i >= DISTRICT_W ? 'Boardwalk' : 'The Flats', edited: true, tall: true, block: true,
+      name: cell.name, xh: 900, base: 'Airfield', hood: cell.i >= DISTRICT_W ? 'Sugar Hill' : 'The Flats', edited: true, tall: true, block: true,
       ww: 3128, dd: 3128,
       head: cell.name + ', Sun Deck Airfield',
       tags: ['eight cells', 'private airfield', 'runway 09/27', 'two hangars', 'terminal and tower', 'cargo apron', 'fuel farm', 'fire station', 'radar', 'heart transplant pickup'],
@@ -186058,7 +186060,7 @@ function houseCanopy(fn){
     for(const q of motelCourtProps()) solids.push({ name: q.kind, poly: R(q.a - q.w/2, q.a + q.w/2, q.b - q.d/2, q.b + q.d/2), h: q.h, prop: true });
     return { foot: [[0,0],[0,0],[0,0]], h: 0, solids, opens: [], marks: { door: [O.door[0]/2 + O.door[1]/2, O.sh.b1] } };
   })(),
-  /* the lot's drives -- see hoodDrivewaysOf: in off the airfield's street into the aisle, and off the Boardwalk's */
+  /* the lot's drives -- see hoodDrivewaysOf: in off the airfield's street into the aisle, and off Sugar Hill's */
   drive: [
     { side:'front', from: 1320, to: 1540, col:'#5f6366', arrows:'both' },
     { side:'a1', from: -300, to: -560, col:'#5f6366', arrows:'both' },
@@ -186390,7 +186392,7 @@ function houseCanopy(fn){
         for(let x = Math.ceil((c0 + 0.5)/12)*12; x < c1; x += 12) tube(x, fb, 0, x, fb, 38, 0.6, steel);
         for(const x of [c0, c1]) if(x === f0 || x === f1 || (x - f0) % 130 < 0.1) cyl(x, fb, 0, 42, 2.4, trim); } });
 
-    /* ---- THE NEAR KERBS: the street's hedge, open at the office's path and the drive; the Boardwalk's, open at the
+    /* ---- THE NEAR KERBS: the street's hedge, open at the office's path and the drive; Sugar Hill's, open at the
        lot's side drive ---- */
     hedgeA(0, O.door[0] - 10, -15); hedgeA(O.door[1] + 10, M.mouthF[0] - 20, -15);
     hedgeB(M.mouthE[1] - 20, -LOT + 40, LOT - 15);
@@ -204333,7 +204335,7 @@ MISSIONS['harbour-survey'] = { name: 'Harbour Survey', giver: 'the harbour maste
             : ({ ask: 'Hear the harbour master out', home: "The survey boat's mooring", thanks: 'The harbour master' })[HS.stage] || "The harbour master, at the quay's head",
   start: () => ({ x: HS_RUN.quay.x, y: HS_RUN.quay.y, name: 'Pelican Harbor' }) };
 /* ---- (Harbour Survey ends) ---- */
-/* ==================== SALTBOX SOUNDINGS (follow-up after Harbour Survey; opens Boardwalk 5 -- HOOD SLICES) ====================
+/* ==================== SALTBOX SOUNDINGS (follow-up after Harbour Survey; opens Sugar Hill 5 -- HOOD SLICES) ====================
    The survey's second run, out on the open sea (Sir, 2026-12-17: "the water needs to be open for the water based missions": the
    water a boat sails is his in any slice, hoodLockAllows). The harbour basin is closed in, so the run starts on the Flats' beach:
    he stops on the bay on the sand, the harbour master calls him on the radio (a bubble over him, as KTDE's), the survey boat is
@@ -204726,7 +204728,7 @@ MISSIONS['feeding-time'] = { name: 'Feeding Time', giver: 'Theo, Sunset Pier Aqu
   next: () => ({ ask: 'Hear Theo out', load: 'Theo is bringing the fish aboard', out: "Down the coast to Sunset Pier's aquarium", hand: 'Ana, at the pier', back: 'Back up the coast to Theo', thanks: 'Theo' })[FT.stage] || "Theo, on the Flats' west beach",
   start: () => { const S = ftSpots(); return S && { x: S.bay.x, y: S.bay.y, name: "The Flats' west beach" }; } };
 /* ---- (Feeding Time ends) ---- */
-/* ==================== TIDE POOL RESCUE (follow-up after Feeding Time; opens Boardwalk 6 -- HOOD SLICES) ====================
+/* ==================== TIDE POOL RESCUE (follow-up after Feeding Time; opens Sugar Hill 6 -- HOOD SLICES) ====================
    (Sir, 2026-12-17: "the pup should be returned to an island where the rest of the seals are ... Tipsey finds Ana with the seal. Tipsey
    says his crew can get it back to its mother on seal island. Ana and the pup ride the boat out to an island that is covered in seal")
      idle    Ana on the Flats' beach with a lost pup at her feet; his bay beside them
@@ -209914,7 +209916,7 @@ function twkLurks(scene){
     for(const b of pool.slice(0, 20)){
       const plan = twkPlanAt(scene, b.cx, b.y0 - 60, false);   // (its north street: the kerb nearest the eye is the block's own, the door to its pavement)
       if(!plan || list.some(L => Math.hypot(L.plan.P.x - plan.P.x, L.plan.P.y - plan.P.y) < 3000)) continue;
-      { const hd = hoodAtWorld(plan.P.x, plan.P.y); if(hd && HOODS.indexOf(hd) !== d) continue; }   // (in its own district: the Flats' van had landed over the line in the Boardwalk)
+      { const hd = hoodAtWorld(plan.P.x, plan.P.y); if(hd && HOODS.indexOf(hd) !== d) continue; }   // (in its own district: the Flats' van had landed over the line in Sugar Hill)
       const door = twkDoorOf(plan.P, plan.fd), W = scene.ow && scene.ow.world;
       if(W && W.surfaceAt){ const q = k => W.surfaceAt(door.x + door.n.x*60 + door.T.x*k, door.y + door.n.y*60 + door.T.y*k);   // (a pavement behind it, not a lot or a park)
         if(q(0) !== 'sidewalk' || q(-500) !== 'sidewalk' || q(500) !== 'sidewalk') continue; }
@@ -251074,7 +251076,7 @@ class WorldScene extends Phaser.Scene {
         solid(prismH([[-hl + 10, sb*(hw - 9)], [aW - 22, sb*(hw - 9)], [aW - 22, sb*(hw - 5)], [-hl + 10, sb*(hw - 5)]], hR + 5, hR + 8), 0x8d959c);
       }
     }
-    /* the Pro-Am van's boards on the rails (FOLLOW-UPS, Boardwalk 3): three, noses forward, the far one first */
+    /* the Pro-Am van's boards on the rails (FOLLOW-UPS, Sugar Hill 3): three, noses forward, the far one first */
     if(VK && has("boardRack")){
       const BC = [0xf2c14e, 0x4fb3d9, 0xe8705a], a0 = -hl + 6, a1 = aW - 14, z0 = hR + 8, z1 = hR + 12;
       for(const k of (nearB > 0 ? [-1, 0, 1] : [1, 0, -1])){
@@ -278572,7 +278574,7 @@ function fsFinishPieces(){
 function fsQueue(scene, vq){
   if(!WORLDGEN_COAST) return;
   if(!fsShown()){
-    if(seasonHeld('foothill-scramble')) return;                 // (Atlas waits for Boardwalk's season: SEASON_HOOD_OF)
+    if(seasonHeld('foothill-scramble')) return;                 // (Atlas waits for Sugar Hill's season: SEASON_HOOD_OF)
     const H = ATLAS.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, fwd = { x: Math.cos(th), y: Math.sin(th) };   // waiting out front, facing the street (turned to him for a talk)
@@ -281454,7 +281456,7 @@ const STREETPLAN = { on: new URLSearchParams(location.search).get("streets") !==
   centres: [{ c: [21.6, 5.2], r: 3.4, w: 2.6 }, { c: [20, 26.5], r: 5, w: 1.5 }] };
 /* SP1: the slices that keep the lattice, as "col,row" of the slice grid (3x3 blocks each): THE FLATS ALONE (Sir, 2026-12-16: "we need to
    include boardwalk and univerity in the new design too so its not such a hard line from grid to cured streets. only the flats should
-   be a perfect grid") -- Boardwalk and University are laid from the plan with the rest, squared up beside the Flats (the field's
+   be a perfect grid") -- Sugar Hill and University are laid from the plan with the rest, squared up beside the Flats (the field's
    lattice pull) and easing into the curves */
 const SP_LATTICE = new Set(["0,0","1,0","2,0","0,1","1,1","2,1","0,2","1,2","2,2"]);
 /* LANDMARK SITES KEPT ON THE LATTICE (Sir, 2026-12-18: "lets go one at a time and place them"): a landmark built on lattice blocks past
@@ -293728,7 +293730,7 @@ const TP_SIDE_MISSIONS = [
   { id:"foothill-scramble", name:"Foothill Scramble",
     desc:"Race Atlas, an off-road robot on tank treads, over the foothill trails above Las Palmas.",
     card:"over the foothill trails", par:"Beat Atlas for Trail Boss",
-    status:"playable", trophyId:"trail-boss", icon:"race", place:"Las Palmas park, Boardwalk",
+    status:"playable", trophyId:"trail-boss", icon:"race", place:"Las Palmas park, Sugar Hill",
     note:"Atlas waits in the Las Palmas park at the foot of the Foothill Path: stop beside him.",
     pin(){ return { x: ATLAS.host.x, y: ATLAS.host.y }; } },
   { id:"boardwalk-dash", name:"Boardwalk Dash",
@@ -294155,7 +294157,7 @@ function tpLoadProfile(){
     /* (step 3: the share meter's window -- its play clock and its log -- and whether his side has reached the goal, for good) */
     flatsShare: (raw && raw.flatsShare && Array.isArray(raw.flatsShare.log)) ? { clk: Math.max(0, +raw.flatsShare.clk || 0), log: raw.flatsShare.log.filter(e => Array.isArray(e) && e.length === 2).slice(-SHARE.logMax) } : { clk: 0, log: [] },
     shareMet: !!(raw && raw.shareMet),
-    stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string") : [])]),
+    stationsOwned: new Set([...CHARGE_OWNED_START, ...((raw && Array.isArray(raw.stationsOwned)) ? raw.stationsOwned.filter(n => typeof n === "string").map(stationNameNow) : [])]),
     svlStations: (raw && Array.isArray(raw.svlStations)) ? raw.svlStations.filter(n => typeof n === "string") : [],   // the lots Silverline won off him (TURF)
     tow: (raw && raw.tow && typeof raw.tow === "object") ? raw.tow : {},   // HARBOUR TOWING (TOW): fares not yet banked, the day's paid
   };

@@ -10,10 +10,10 @@ Maps: `docs/city-plan/unlock-now.png` (what unlocks today, drawn over the street
 - The city past the Flats opens **one slice at a time**: a square 3 x 3 old-grid blocks, a ninth of a hood (`SLICES`, `sliceSync`). The
   slice grid is 12 x 9 over the 4 x 3 hoods. Each slice is opened by a **follow-up mission**, offered after a Season One story is done.
   It is open while that follow-up runs, and for good once it is done. No hood is sold in the store (Sir, 2026-12-16).
-- **Season One opens 15 slices**: all 8 of Boardwalk (the hood east of the Flats, on the north edge), 6 of University's 9 (south of the Flats), and
+- **Season One opens 15 slices**: 8 of Sugar Hill's 9 (the hood east of the Flats, on the north edge), 6 of University's 9 (south of the Flats), and
   Warehouse W (the Caldwells' Yard, the season's last beat and the door to the next).
 - A story or race whose start is in a hood he has none of stays hidden until that hood opens (`SEASON_HOOD_OF`). Letters on the Hill and
-  the Foothill Scramble are Boardwalk's; the Boardwalk Dash is University's.
+  the Foothill Scramble are Sugar Hill's; the Boardwalk Dash is University's.
 
 ## What the street plan changed
 - The hoods are still the 4 x 3 district squares (`hoodAtWorld`) and the slices still cut on them, so the lock still works. But the
@@ -27,7 +27,7 @@ Maps: `docs/city-plan/unlock-now.png` (what unlocks today, drawn over the street
 ## The proposal: seasons open outward from the Flats, and building follows the seasons
 | Season | Hoods it opens | What already stands there |
 |---|---|---|
-| 1 | Boardwalk (north), University: the 15 follow-up slices, then the rest of both | Sun Deck Airfield east half, Crate Yard |
+| 1 | Sugar Hill (north), University: the 15 follow-up slices, then the rest of both | Sun Deck Airfield east half, Crate Yard |
 | 2 | Warehouse Dist., Old Town | Kickstand Works, Gantry Cemetery |
 | 3 | Sunset Terrace, Meridian Hts., Market Dist. | Driftwood Elementary (sited, not built) |
 | 4 | Scooter Row (downtown), The Bluffs | |
@@ -52,4 +52,8 @@ The build queue gets one group per season ("Season 2: Warehouse Dist. and Old To
    Prize Counter, Pro-Am, Pier Light, Saltbox Soundings, Tide Pool Rescue, Carousel Lights, Honeymoon Suite) open slices on the coast
    that borders open ground: the Strand down the west coast below the Flats (University's coastal column) and on toward Pier Plaza
    (queue `ul-boardwalk`; which slice each takes is settled on the city map first).
+   **The rename is in the game (2026-12-28)**: `HOODS[1]` is Sugar Hill (`was: "Boardwalk"` keeps its lost dogs, courtyards and leased depots as
+   saved), the slices are Sugar Hill 1-8. **The move waits on Sir**: the west coast below the Flats has three Season 1 slices (0,3) (0,4) (0,5),
+   already opened by University A, D and F, so eight do not fit in whole slices; and if the eight open coast instead, nothing opens Sugar
+   Hill, where Letters on the Hill, the Foothill Scramble and the kart track are.
 3. **The season order** as in the table above.

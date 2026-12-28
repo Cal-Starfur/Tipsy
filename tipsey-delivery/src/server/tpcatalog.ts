@@ -477,6 +477,11 @@ export const TS_STATIONS = {
    *  any number up to this, a name with no depot never being offered. */
   perHoodMax: 12,
 }
+/** A station saved under its hood's old name (Boardwalk, now Sugar Hill), by
+ *  the name it has now -- the client's stationNameNow. */
+export function tsStationNow(name: string): string {
+  return name.replace(/^Boardwalk Charging /, 'Sugar Hill Charging ')
+}
 /** The hood a station stands in (HOODS index), or null: not a station. */
 export function tsStationHood(name: string): number | null {
   if (TS_STATIONS.forSale.includes(name)) return 0
@@ -533,7 +538,7 @@ export const TS_SLICE_HOOD_OF: Record<string, number> = {
   'caldwells-yard': 5,
 }
 export const TS_HOODS: Record<number, TsHoodDef> = {
-  1: hood('Boardwalk', 1),
+  1: hood('Sugar Hill', 1), // was Boardwalk (tsStationNow)
   2: hood('Old Town', 1),
   3: hood('Scooter Row', 2),
   4: hood('University', 3),
