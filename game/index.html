@@ -210028,6 +210028,7 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
+  swapMs: 700,                              // the dissolve from the bay to the hangar
   boltMs: 3400, litStep: 420,
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the cables
@@ -210356,15 +210357,21 @@ function cplAccept(){
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
   if(!L) return;
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
-  FLEET_LOAN = 'dronelift';
-  const items = scene.items, cx = scene.camX, cy = scene.camY;
-  /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
-  const q = L.hall.toWorld(L.am, flyCtl().r + 60);
-  owStandUpAt(scene, q.x, q.y, L.a);
-  scene.items = items || []; scene.camX = cx; scene.camY = cy;          // (the camera eases across: R12)
-  ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
-  CPL.stage = 'hangar';
-  if(typeof sfxThump === "function") sfxThump(0.3);
+  CPL.stage = 'hangar'; ow.vel = 0;
+  /* one dissolve from the bay to the drone at its hangar door, the camera already on it (Sir, 2026-12-28: "a camera jumping from spot to spot
+     until it found the depot the drone was in. i didnt like that"): easing there raced it across the whole town */
+  sceneDissolve(scene, CPL_RUN.swapMs, () => {
+    FLEET_LOAN = 'dronelift';
+    const items = scene.items;
+    /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
+    const q = L.hall.toWorld(L.am, flyCtl().r + 60);
+    owStandUpAt(scene, q.x, q.y, L.a);
+    scene.items = items || [];
+    ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
+    if(BEND.on){ const c = bendXY(q.x, q.y); scene.camX += c.x - q.x; scene.camY += c.y - q.y; }        // (THE BEND: on it where it is drawn)
+    scene.camZ = ow.z; scene._camNext = null;
+    if(typeof sfxThump === "function") sfxThump(0.3);
+  });
 }
 function cplDecline(){
   const scene = scn();
@@ -210553,6 +210560,7 @@ function cplTick(scene, ow){
         say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
     case 'hangar':
+      if(!ow.fly){ ow.vel = 0; return; }                     // (the dissolve is on its way: he stays put on the bay)
       if(ow.fly && ow.fly.ph === 'air'){ R.stage = 'site'; R.flyT0 = now;
          }
       return;
