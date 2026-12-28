@@ -668,11 +668,55 @@ function sliceSync(){
   if(a !== b) HOOD_LOCK.slices = out;
   return HOOD_LOCK.slices;
 }
-function sliceCellAt(x, y){
+/* SNAPPED TO WHOLE BLOCKS (Sir, 2026-12-23, docs/unlock-plan.md: "a block belongs to the slice its middle is in, so every lock line
+   runs along a street"). Past the Flats the streets curve, so a square slice cut blocks and streets anywhere. On the plan
+   (SLICE_PLAN.P, set once spCarve has laid it) a point takes its slice from the BLOCKS round it:
+     - in a block, or on its own pavement: that block's slice (the slice its middle stands in);
+     - on a street: an open slice's if a block fronting the street there is open -- the border street is yours, as the Flats' is --
+       else the nearest block's; a roundabout is one place, his whole if any block round it is. So the line is the far kerb of the street round what is open;
+     - the Flats, and off the plan's blocks altogether (the two leftover gaps, the hills, the sea): the squares, as before.
+   A landmark kept on the lattice (SP_KEEP) counts as a block of its own. ?streets=0: the squares everywhere. */
+const SLICE_PLAN = { P: null, H: null, slack: 40 };
+function sliceSquareAt(x, y){
   const E = hoodLockEdge(), CW = 3*BLOCK, CH = 3*BLOCK;
   const gc = Math.max(0, Math.min(SLICE_COLS-1, Math.floor((x - E) / CW)));
   const gr = Math.max(0, Math.min(SLICE_ROWS-1, Math.floor((y - E) / CH)));
   return { gc, gr, id: sliceId(gc, gr), hood: Math.floor(gr/3)*DISTRICT_COLS + Math.floor(gc/3) };
+}
+/* every block of the plan (and each kept lattice block), with its slice, hashed by the lattice cells within a street of it */
+function sliceBlocks(){
+  const S = SLICE_PLAN, P = S.P; if(!P) return null;
+  if(S.H && S.of === P) return S;
+  const L = plBlocks(P).list.map(b => ({ poly: b.poly, bb: b.bb, c: sliceSquareAt(b.cx, b.cy) })), half = SIDEWALK_W + ROAD_HALF;
+  for(const k of SP_KEEP){ const [i, j] = k.split(',').map(Number), x0 = i*BLOCK + half, y0 = j*BLOCK + half, x1 = (i + 1)*BLOCK - half, y1 = (j + 1)*BLOCK - half;
+    L.push({ poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], bb: [x0, y0, x1, y1], c: sliceSquareAt((x0 + x1)/2, (y0 + y1)/2) }); }
+  const H = new Map(), pad = S.reach = 2*ROAD_HALF*PL_ART_K + SIDEWALK_W + S.slack;   // (a street's width and the near pavement's: from a block out to the far kerb)
+  for(const b of L) for(let i = Math.floor((b.bb[0] - pad)/BLOCK); i <= Math.floor((b.bb[2] + pad)/BLOCK); i++) for(let j = Math.floor((b.bb[1] - pad)/BLOCK); j <= Math.floor((b.bb[3] + pad)/BLOCK); j++){
+    const k = i*4096 + j; let q = H.get(k); if(!q) H.set(k, q = []); q.push(b); }
+  const r0 = BLOCK*STREETPLAN.ringR;                     // (a roundabout is one place: his whole if any block round it is)
+  S.rings = P.rings.map(([x, y]) => ({ x, y, r: r0, blocks: L.filter(b => sliceBlockDist(b, x, y) < r0 + SIDEWALK_W + S.slack) }));
+  S.of = P; S.list = L; S.H = H; return S;
+}
+/* how far a point is out from a block's outline (0 inside) */
+function sliceBlockDist(b, x, y){
+  const p = b.poly; let ins = false, m = Infinity;
+  for(let i = 0, j = p.length - 1; i < p.length; j = i++){ const a = p[j], c = p[i], dx = c[0] - a[0], dy = c[1] - a[1];
+    if((c[1] > y) !== (a[1] > y) && x < (a[0] - c[0])*(y - c[1])/(a[1] - c[1]) + c[0]) ins = !ins;
+    const t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < m) m = d; }
+  return ins ? 0 : m;
+}
+function sliceCellAt(x, y){
+  const sq = sliceSquareAt(x, y); if(sq.hood === 0) return sq;   // (the Flats, and its border street to the far kerb)
+  const S = sliceBlocks(); if(!S) return sq;
+  for(const R of S.rings) if(Math.hypot(x - R.x, y - R.y) <= R.r && R.blocks.length) return (R.blocks.find(b => sliceCellOpen(b.c.gc, b.c.gr)) || R.blocks[0]).c;
+  let best = null, bd = Infinity, open = null, od = Infinity;
+  for(const b of S.H.get(Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK)) || []){
+    if(x < b.bb[0] - S.reach || x > b.bb[2] + S.reach || y < b.bb[1] - S.reach || y > b.bb[3] + S.reach) continue;
+    const d = sliceBlockDist(b, x, y); if(d > S.reach) continue;
+    if(d < bd){ bd = d; best = b; }
+    if(d < od && sliceCellOpen(b.c.gc, b.c.gr)){ od = d; open = b; } }
+  if(!best) return sq;
+  return bd <= SIDEWALK_W || !open ? best.c : open.c;
 }
 /* is this slice cell his? off the grid (gc/gr out of range) is the world's edge: nothing there to close */
 function sliceCellOpen(gc, gr){
@@ -886,6 +930,9 @@ function hoodLockViewBox(grid){
     const b = sliceCellBox(id % SLICE_COLS, Math.floor(id / SLICE_COLS), grid, WORLD_PAD);
     x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
   }
+  { const S = sliceBlocks();                            // (and their blocks out to the far kerb, where one hangs over its square)
+    if(S && HOOD_LOCK.slices.size) for(const b of S.list){ if(b.c.hood === 0 || !sliceCellOpen(b.c.gc, b.c.gr)) continue;
+      x0 = Math.min(x0, b.bb[0] - S.reach); y0 = Math.min(y0, b.bb[1] - S.reach); x1 = Math.max(x1, b.bb[2] + S.reach); y1 = Math.max(y1, b.bb[3] + S.reach); } }
   for(const area of HOOD_OUTER_AREAS){
     let b = null;
     try { b = hoodGeoBox(area()); } catch(e){ b = null; }
@@ -62803,8 +62850,9 @@ function fuPlanEdge(g, blkIJ, edge){
   const B = BLOCK, B0 = g.blocks[0], o = B0.x0 - B0.i*B, w = B0.x1 - B0.x0, x0 = blkIJ[0]*B + o, y0 = blkIJ[1]*B + (B0.y0 - B0.j*B);   // (where the lattice laid it)
   const E = blockEdgesOf({ x0, y0, x1: x0 + w, y1: y0 + (B0.y1 - B0.y0) })[edge], mid = edgePt(E, E.len/2, 0);
   let best = null, bd = Infinity;
+  const own = sliceSquareAt(x0 + w/2, y0 + w/2).id;                         // (its own slice's blocks only: a slice is whole blocks, and it must open where the follow-up plays)
   for(const b of plBlocks(P).list){
-    if(Math.abs(b.cx - mid.x) > 3*B || Math.abs(b.cy - mid.y) > 3*B) continue;
+    if(Math.abs(b.cx - mid.x) > 3*B || Math.abs(b.cy - mid.y) > 3*B || sliceSquareAt(b.cx, b.cy).id !== own) continue;
     for(const f of b.fr){
       if(f.len < 1200 || f.rv.x + f.rv.y < 0.5) continue;                 // (south or east: toward the camera)
       const m = edgePt(f, f.len/2, 0), T = edgePt(f, f.len/2, KERB_CAR_OUT), W = edgePt(f, f.len/2 + 40, SIDEWALK_W*0.5);
@@ -282600,6 +282648,7 @@ function spCarve(grid, nodes){
   P.rimGone = (P.rimGone || []).concat(rimGone); P._faces = null; P._blocks = null; P._kit = null;
   grid.plan = P;
   Object.defineProperty(P, "_grid", { value: grid, writable: true, configurable: true });   // (plBlocks: what lies under a block)
+  SLICE_PLAN.P = P;      // (HOOD SLICES snap to its blocks from here on: sliceCellAt)
   P._ind = indMark(P);   // (the industrial complexes: their streets closed before any traffic is laid -- IND_SITES)
 }
 /* WHAT IS AT A POINT ON THE PLAN (stage 4): its distance to the nearest street's middle line against the street's half width -- road,
@@ -292055,6 +292104,28 @@ function tpMapLabel(ctx, text, x, y, px, bold, opts){
 /* a world rectangle on a map, by its two projected corners (each carrying its world point, _wx/_wy): a plain fillRect, or --
    with THE BEND on -- the rectangle's outline walked in short steps through the map's own projection, so a block bends on the
    map as it does in the world */
+/* THE FOG OVER SHUT GROUND, ON THE PLAN (HOOD SLICES snapped to blocks): the whole view fogged on a sheet of its own, the open blocks
+   cut out of it with the streets round them (each outline widened to the far kerb, as the lock measures it), the Flats with them, then
+   laid over the map in one piece. Each open block's outline is a path in world units, kept until what is open changes. false: no plan
+   (the squares, as before) */
+let _sliceFog = null;
+function sliceFogMap(ctx, toScreen, scale, W, H){
+  const S = sliceBlocks(); if(!S) return false;
+  const key = hoodLockKey(); if(!_sliceFog) _sliceFog = { cv: document.createElement("canvas") };
+  const F = _sliceFog;
+  if(F.key !== key || F.of !== S.of){ F.key = key; F.of = S.of; F.open = S.list.filter(b => b.c.hood !== 0 && sliceCellOpen(b.c.gc, b.c.gr)); }
+  const T = ctx.getTransform(), cw = ctx.canvas.width, ch = ctx.canvas.height; if(F.cv.width !== cw || F.cv.height !== ch){ F.cv.width = cw; F.cv.height = ch; }
+  const g = F.cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, cw, ch);
+  g.fillStyle = "rgb(226,222,210)"; g.fillRect(0, 0, cw, ch); g.setTransform(T); g.globalCompositeOperation = "destination-out"; g.fillStyle = g.strokeStyle = "#000";
+  g.lineWidth = 2*S.reach*scale; g.lineJoin = "round"; g.beginPath();
+  for(const b of F.open){ b.poly.forEach((q, i) => { const s = toScreen({ x: q[0], y: q[1] }); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }); g.closePath(); }
+  g.fill("nonzero"); g.stroke(); g.beginPath();
+  for(const R of S.rings) if(R.blocks.some(b => sliceCellOpen(b.c.gc, b.c.gr))){ const n = 24; for(let k = 0; k < n; k++){ const a = k/n*Math.PI*2, s = toScreen({ x: R.x + Math.cos(a)*R.r, y: R.y + Math.sin(a)*R.r }); k ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); } g.closePath(); }
+  g.fill("nonzero");
+  const E = hoodLockEdge(), PAD = 8*BLOCK; mapRectFill(g, toScreen, toScreen({ x: -PAD, y: -PAD }), toScreen({ x: DISTRICT_W*BLOCK + E, y: DISTRICT_H*BLOCK + E }));
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.88; ctx.drawImage(F.cv, 0, 0); ctx.restore();
+  return true;
+}
 function mapRectFill(ctx, toScreen, a, b){
   if(!BEND.on || a._wx === undefined){ ctx.fillRect(Math.min(a.x,b.x), Math.min(a.y,b.y), Math.abs(b.x-a.x), Math.abs(b.y-a.y)); return; }
   const x0 = Math.min(a._wx, b._wx), x1 = Math.max(a._wx, b._wx), y0 = Math.min(a._wy, b._wy), y1 = Math.max(a._wy, b._wy);
@@ -292736,9 +292807,9 @@ function drawRouteMap(route){
      fogged in the map's own ground colour, not blacked out. Buying is
      the store tab's job. */
   if(HOOD_LOCK.active && route.grid && (HOOD_LOCK.owned.size > 1 || HOOD_LOCK.slices.size)){
-    const PAD = 8*BLOCK;
+    const PAD = 8*BLOCK, snapped = sliceFogMap(ctx, toScreen, scale, W, H);
     ctx.save(); ctx.fillStyle = "rgba(226,222,210,0.88)";
-    for(let r = 0; r < SLICE_ROWS; r++) for(let c = 0; c < SLICE_COLS; c++){   // (cell by cell: HOOD SLICES)
+    if(!snapped) for(let r = 0; r < SLICE_ROWS; r++) for(let c = 0; c < SLICE_COLS; c++){   // (cell by cell: HOOD SLICES)
       if(sliceCellOpen(c, r)) continue;
       const { x0, x1, y0, y1 } = sliceCellBox(c, r, route.grid, PAD);
       if(x1 < viewMinX-BLOCK || x0 > viewMaxX+BLOCK || y1 < viewMinY-BLOCK || y0 > viewMaxY+BLOCK) continue;

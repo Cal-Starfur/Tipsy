@@ -45,7 +45,9 @@ The build queue gets one group per season ("Season 2: Warehouse Dist. and Old To
 
 ## Decided (Sir, 2026-12-23)
 1. **Slices snapped to whole plan blocks**: a block belongs to the slice its middle is in, so every lock line runs along a street
-   (queue `ul-snap`).
+   (queue `ul-snap`; **in the game 2026-12-28**: `sliceCellAt` / `sliceBlocks`, set by `spCarve`. In a block or on its pavement it is that block's slice;
+   on a street, an open slice's if any block fronting it there is open, so the line is the far kerb; a roundabout is one place; a follow-up's own
+   place is taken from its own slice's blocks, `fuPlanEdge`; the map's fog follows the same blocks, `sliceFogMap`).
 2. **The Boardwalk follow-ups move to the coast**: the inland hood east of the Flats is renamed, and the seaside follow-ups (Pier Fry,
    Prize Counter, Pro-Am, Pier Light, Saltbox Soundings, Tide Pool Rescue, Carousel Lights, Honeymoon Suite) open slices on the coast
    that borders open ground: the Strand down the west coast below the Flats (University's coastal column) and on toward Pier Plaza

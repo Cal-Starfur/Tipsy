@@ -346,7 +346,7 @@ graph LR
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
-- [ ] `so-timed` Timed playthrough: time each story start to finish (before release) (the story clock is in (storyTimes()); the timed run itself still to do) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [!] `so-timed` Timed playthrough: time each story start to finish (before release) (needs Sir: a real play-through can't be done headless. Play the season on the iPad, then run storyTimes() in the console (or send its list): which stories feel too long or short?) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
 
 ## Season 1: to build -- Season One: favours and skills (docs/favours-plan.md)
 - [?] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
@@ -355,10 +355,10 @@ graph LR
 
 ## Season 1: to build -- Fleet and missions
 - [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
-- [ ] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
+- [!] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) (needs Sir: what the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
 
 ## Season 1: to build -- Unlock: Season 1 build-out (in unlock order)
-- [ ] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
+- [?] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
 - [ ] `ul-boardwalk` Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: "Sugar hill"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip [docs/unlock-plan.md]
 - [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout [docs/unlock-plan.md]
 - [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]

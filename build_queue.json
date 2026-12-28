@@ -8,8 +8,8 @@
 "deps": [
 "svl-run5"
 ],
-"status": "pending",
-"note": "the story clock is in (storyTimes()); the timed run itself still to do",
+"status": "blocked",
+"note": "needs Sir: a real play-through can't be done headless. Play the season on the iPad, then run storyTimes() in the console (or send its list): which stories feel too long or short?",
 "orig_group": "Season One: The Flats (build in order)"
 },
 {
@@ -59,9 +59,10 @@
 "title": "The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN)",
 "spec": "Sir, 2026-12-15: \"Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission\". What the mission is: to be decided with Sir.",
 "deps": [],
-"status": "pending",
+"status": "blocked",
 "group": "Season 1: to build -- Fleet and missions",
-"orig_group": "Fleet and missions"
+"orig_group": "Fleet and missions",
+"note": "needs Sir: what the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)"
 },
 {
 "id": "ul-snap",
@@ -69,7 +70,7 @@
 "spec": "docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
-"status": "pending",
+"status": "built",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
