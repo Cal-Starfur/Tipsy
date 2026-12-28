@@ -13898,6 +13898,55 @@ const RESCUE_FISH = {
   dripMs: 2600, dripEvery: 110, dripLife: 2600,   // the wet trail he leaves, back on his wheels
   shakeMs: 650                 // and the shake-off's spray
 };
+/* THE CREW'S RESCUE DRONE (Sir, 2026-12-28: "it will have to be a drone that rescues him and fishes him out of the water and returns
+   him to a depot"): into one of the east range's lakes, out in the hills where no van can come, the crew send their drone (drawDrone's
+   'dronequad', the Lighthouse Run's, in the crew's paint): it flies in from the depot's side, hovers over the ripples, lets its magnet
+   down on its line, reels him up out of the water to hang under it, and climbs away with him toward the depot, where he comes to on
+   the charging pad (owRescue's tow). Times from the tip, on the scene clock; places in the world */
+const RESCUE_DRONE = { waitMs: 1500, inMs: 3200, from: 2800, zFrom: 620, zHover: 230, lowerMs: 800, reelMs: 1400, hang: 95, sinkZ: -22,
+  outMs: 3400, away: 2600, zAway: 640, line: 0x2b2f33, hook: 0x9aa0a6 };
+function rescueDronePlan(scene, S){
+  const D = RESCUE_DRONE, grid = scene.route && scene.route.grid, cs = grid ? nearestChargeStation(grid, S.ix, S.iy) : null;
+  const tx = cs ? cs.station.x : S.ix - 10000, ty = cs ? cs.station.y : S.iy, l = Math.hypot(tx - S.ix, ty - S.iy) || 1, dx = (tx - S.ix)/l, dy = (ty - S.iy)/l;
+  const in0 = D.waitMs, low0 = in0 + D.inMs, reel0 = low0 + D.lowerMs, out0 = reel0 + D.reelMs, doneMs = out0 + D.outMs;
+  return { ix: S.ix, iy: S.iy, dx, dy, in0, low0, reel0, out0, doneMs };
+}
+/* the drone at u: { x, y, z, th, line (how far its line is let down, 0..1) } or null */
+function rescueDroneAt(P, u){
+  const D = RESCUE_DRONE, sm = v => v*v*(3 - 2*v);
+  if(u < P.in0 || u >= P.doneMs) return null;
+  const th = Math.atan2(P.dy, P.dx), bob = Math.sin(u/420)*6;
+  if(u < P.low0){ const v = sm((u - P.in0)/D.inMs), r = D.from*(1 - v);
+    return { x: P.ix + P.dx*r, y: P.iy + P.dy*r, z: D.zFrom + (D.zHover - D.zFrom)*v + bob*v, th: th + Math.PI, line: 0 }; }
+  if(u < P.out0){ const line = u < P.reel0 ? sm((u - P.low0)/D.lowerMs) : 1;
+    return { x: P.ix, y: P.iy, z: D.zHover + bob, th: th + Math.PI*(1 - sm(Math.min(1, (u - P.low0)/1200))), line }; }   // (turning for home while it fishes)
+  const v = (u - P.out0)/D.outMs, e = v*v;
+  return { x: P.ix + P.dx*D.away*e, y: P.iy + P.dy*D.away*e, z: D.zHover + (D.zAway - D.zHover)*sm(Math.min(1, v*1.4)) + bob, th, line: 1 };
+}
+/* Tipsey on its line at u: { x, y, z, under } (under: still beneath the water) or null before the magnet has him */
+function rescueDroneBot(P, u){
+  const D = RESCUE_DRONE;
+  if(u < P.reel0) return null;
+  const d = rescueDroneAt(P, Math.min(u, P.doneMs - 1)); if(!d) return null;
+  const v = Math.min(1, (u - P.reel0)/D.reelMs), hangZ = d.z - D.hang, z = u < P.out0 ? D.sinkZ + (hangZ - D.sinkZ)*v*v*(3 - 2*v) : hangZ;
+  return { x: d.x, y: d.y, z, under: z < -4 };
+}
+/* the drone, its shadow and its line: a live item (rescueDroneQueue) */
+function rescueDroneQueue(scene, t, queuePerson){
+  const ow = scene.ow, rc = ow && ow.rescue, P = rc && rc.drone;
+  if(!P || !rc.t0) return;
+  const now = scene.time.now, u = now - rc.t0, d = rescueDroneAt(P, u);
+  if(!d || !scene.visProp("people", d.x, d.y)) return;
+  const D = RESCUE_DRONE, b = rescueDroneBot(P, u);
+  queuePerson(d.x + 300 + d.z*2, d.y + 300 + d.z*2, (g, tt) => {
+    const K = scene.K, c = scene.W(d.x, d.y, 0);
+    g.fillStyle(0x000000, 0.14); g.fillEllipse(c.x, c.y, 120*K, 60*K);                                     // (its shadow on the ground or the water)
+    if(d.line > 0){ const top = scene.W(d.x, d.y, d.z - 6), endZ = b ? b.z + 40 : d.z - 6 - (d.z - 6 - D.sinkZ)*d.line, end = scene.W(d.x, d.y, endZ);
+      g.lineStyle(Math.max(1, 1.6*K), D.line, 1); g.lineBetween(top.x, top.y, end.x, end.y);
+      g.fillStyle(D.hook, 1); g.fillRect(end.x - 5*K, end.y - 2*K, 10*K, 4*K); }                              // (the magnet on its end)
+    scene.drawProp(g, 'dronequad', d.x, d.y, tt || now, d.th/(Math.PI/2), 0, 0, 7, { paint: true, hover: d.z, spin: 1, rot: (tt || now)*0.05, roll: 0, pitch: 0.12, noShadow: true });
+  });
+}
 /* the plan's fishing half, or null: made in rescueCrewPlan */
 function rescueFishPlan(wet, fx, fy, at){
   const F = RESCUE_FISH, hx = wet.hx, hy = wet.hy;
@@ -15011,7 +15060,7 @@ function owDispatchTipFail(scene){
      lost. Two cases keep the old set-back: a dock tip (he is fished out,
      see FISHED OUT) and the humanoid, who gets up himself (owSelfUp). */
   const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
-  const lake = !!scene.tipTow; scene.tipTow = false;
+  const lake = !!scene.tipTow; scene.tipTow = false; scene._droneLift = lake && !!(scene.ow && scene.ow.splash);   // (fished out by the crew's drone: RESCUE_DRONE)
   owSendCrew(scene, scene.tipCause === 'cliff' || lake || (!saved && !humanoid && !(scene.ow && scene.ow.splash)));   // (off the plateau's edge: hurt, towed in for repairs whatever he carries -- PLATEAU_EDGE)
   if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; }
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
@@ -15063,6 +15112,14 @@ function owSendCrew(scene, tow){
       ow.rescue.self = true; ow.rescue.holdMs = OW_SELF_UP.lieMs + OW_SELF_UP.upMs;
       if(ow.splash){ const L = owSafeSpotNear(scene, ow.px - ow.splash.hx*60, ow.py - ow.splash.hy*60, true); ow.rescue.x = L.x; ow.rescue.y = L.y; }
       scene._botAboard = false; ow.rescue.t0 = scene.time.now; scene.rightT = 0;
+      gpsNavClear();
+      return;
+    }
+    if(scene._droneLift){                                                 // (into a lake in the hills: no van can get there -- the crew's drone fishes him out and flies him in)
+      scene._droneLift = false;
+      ow.rescue.drone = rescueDronePlan(scene, ow.splash);
+      ow.rescue.holdMs = ow.rescue.drone.doneMs;
+      scene._rescueVan = null; scene._botAboard = false; ow.rescue.t0 = scene.time.now; scene.rightT = 0;
       gpsNavClear();
       return;
     }
@@ -15455,6 +15512,9 @@ function owRespawnTick(scene, t){
     if(rc.self){ const rise = (u - OW_SELF_UP.lieMs)/OW_SELF_UP.upMs;   // (his own get-up pose over it: humanoidGetUp)
       if(rise > 0 && !ow.getUp) ow.getUp = { roll0: scene.roll || 0, rise: 0 };
       if(ow.getUp) ow.getUp.rise = Math.min(1, rise); }
+    if(rc.drone){ const b = rescueDroneBot(rc.drone, u);
+      if(b){ ow.px = b.x; ow.py = b.y; ow.splashZ = b.z; scene.pitch = 0; if(ow.splash){ ow.splash.haul = true; ow.splash.hide = b.under; } }
+      if(!rc.up && u >= rc.drone.reel0 + 200){ rc.up = true; sfxSplash(0.4); } }
     scene.rightT = rc.self ? (u <= OW_SELF_UP.lieMs ? 0 : rescueHeave(Math.min(1, (u - OW_SELF_UP.lieMs)/OW_SELF_UP.upMs)))
                  : v ? rescueRightT(v, t) : HOSP_RESCUE && HOSP_RESCUE.bot ? hospRescueRightT(t) : mallRescueRightT(t);
     if(v){
@@ -236754,6 +236814,7 @@ class WorldScene extends Phaser.Scene {
     afQueue(this, t, queuePerson, layerFor);           // SUN DECK AIRFIELD's ground crew
     marinaAttQueue(this, t, queuePerson, layerFor);    // MARINA PARKING's attendant
     lhQueue(this, t, keyQueue, layerFor);              // THE LIGHTHOUSE RUN's people, and Tipsey parked while he flies the drone
+    rescueDroneQueue(this, t, keyQueue);               // THE CREW'S RESCUE DRONE, fishing him out of a lake in the hills
     if(WORLDGEN_COAST) fmQueue(this, t, queuePerson, keyQueue, layerFor);   // THE PELICAN FISH MARKET's people, and Tipsey parked while he has its pod
     if(WORLDGEN_COAST) btQueue(this, t, queuePerson, layerFor);              // THE BAIT & TACKLE's worker, customers and their parked cars
     if(WORLDGEN_COAST) anglersQueue(this, t, queuePerson, layerFor);         // ANGLERS round the harbour

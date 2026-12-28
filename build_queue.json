@@ -4661,7 +4661,7 @@
 "deps": [
 "mt-kit"
 ],
-"status": "pending",
+"status": "built",
 "note": "trailhead at the turning circle, clear of the Cone Slalom's start"
 },
 {
@@ -4685,7 +4685,7 @@
 "mt-kit",
 "mt-plateau"
 ],
-"status": "pending",
+"status": "built",
 "note": "trailhead on the plan's top street (a plan kerb cut)"
 },
 {
@@ -4696,7 +4696,7 @@
 "deps": [
 "mt-kit"
 ],
-"status": "pending",
+"status": "built",
 "note": "meets the Traverse on the north shore; off the river's bank and the dam's embankment"
 },
 {
@@ -4707,8 +4707,19 @@
 "deps": [
 "mt-kit"
 ],
-"status": "pending",
+"status": "built",
 "note": "lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)"
+},
+{
+"id": "mt-lake-rescue",
+"title": "Into the east range's lakes: the shore a kerb at a crawl, a splash at speed, and the crew's rescue drone fishes him out and flies him to the depot",
+"spec": "game/index.html RESCUE_DRONE (rescueDronePlan, rescueDroneAt, rescueDroneBot, rescueDroneQueue)",
+"group": "Mountain trails (city plan)",
+"deps": [
+"mt-mirador-loop"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: \"it will have to be a drone that rescues him and fishes him out of the water and returns him to a depot\""
 },
 {
 "id": "mt-range-lakes",

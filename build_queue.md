@@ -239,6 +239,7 @@ graph LR
   mt-plateau --> mt-ferris-climb
   mt-kit --> mt-palma-loop
   mt-kit --> mt-mirador-loop
+  mt-mirador-loop --> mt-lake-rescue
   mt-kit --> mt-range-lakes
   ul-s2 --> driftwood-school
   ul-snap --> ul-boardwalk
@@ -844,11 +845,12 @@ graph LR
 
 ## Mountain trails (city plan)
 - [?] `mt-kit` Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces (one kit, every trail below built from it; the routes are MTN_PLAN's) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [ ] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [ ] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [ ] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-lake-rescue` Into the east range's lakes: the shore a kerb at a crawl, a splash at speed, and the crew's rescue drone fishes him out and flies him to the depot (Sir, 2026-12-28: "it will have to be a drone that rescues him and fishes him out of the water and returns him to a depot") [game/index.html RESCUE_DRONE (rescueDronePlan, rescueDroneAt, rescueDroneBot, rescueDroneQueue)]
 - [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 
 ## Kickstand Works
