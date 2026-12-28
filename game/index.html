@@ -233336,6 +233336,8 @@ class WorldScene extends Phaser.Scene {
          first, and a few cattails -- a thin stalk, a brown head, a spike -- among them */
       const base = W(0, 0, 1), K = this.K, H = 110*s*K, rr = mulberry32(((Math.round(it.x)*7919) ^ (Math.round(it.y)*104729) ^ 0x7eed) >>> 0);
       if(base.x < -80 || base.y < -160 || base.x > this.vpW() + 80 || base.y > this.vpH() + 80) return;
+      if(it.wet){ const rg = (r, col, a) => this.quadOn(g, Array.from({ length: 14 }, (_, i) => { const t = i/14*Math.PI*2; return W(Math.cos(t)*r*s, Math.sin(t)*r*s*0.9, 0.5); }), col, a);   // (standing in the water: the shallows round its feet)
+        rg(40, 0x4f7f8f, 0.35); rg(30, 0xdfeff4, 0.3); rg(24, 0x5a7d6a, 0.5); }
       for(let b = 0; b < 15; b++){ const sp = (b - 7)/7, hh = H*(0.55 + 0.45*rr()), lx = sp*30*s*K + (rr() - 0.5)*10*K;
         g.fillStyle(b % 3 === 0 ? 0x587a3c : b % 3 === 1 ? 0x6f9448 : 0x82a656, 1);
         g.fillTriangle(base.x - 2.6*K + sp*12*K*s, base.y, base.x + 2.6*K + sp*12*K*s, base.y, base.x + lx, base.y - hh); }
@@ -293244,7 +293246,8 @@ function mtFurn(){
    cypress, shrubs, grasses, rocks); the range's lakes (NC_LAKES) greened round their shores (eastCell, the lawn mix), reeds at their
    water's edge and Lake Palma's, a boulder or two at each trail meeting (mtSigns). Planting keeps off the trails (fhClaims), their
    signs, benches and lookouts (mtFurnNear) and the water (ncLakeNear). All cached, seeded off the spot */
-const MT_LAND = { near: 260, peak: 0.8, far: 1900, base: 0.14, lakeX: 131000, open: 0.035, creek: 0.55, creekR: 900, reedEvery: 3, reedOut: 40,
+const MT_LAND = { edge: { reedGap: 0.15, edgeIn: -140, edgeOut: 100, wetP: 0.6, wetIn: 120, wetOut: 300, lilyP: 0.7, lilyIn: 140, lilyOut: 460, shoreP: 0.75, shoreIn: 130, shoreOut: 300 },
+  near: 260, peak: 0.8, far: 1900, base: 0.14, lakeX: 131000, open: 0.035, creek: 0.55, creekR: 900, reedEvery: 3, reedOut: 40,
   lead: [["tree", 46], ["cypress", 24], ["rock", 30]], mix: [["tree", 10], ["shrub", 30], ["grass", 38], ["rock", 22]] };
 let _mtLandH = null;
 function mtLandDens(x, y){
@@ -293258,7 +293261,8 @@ function mtLandDens(x, y){
   return v;
 }
 /* is a mountain trail's sign, bench, marker or lookout rail within m */
-function mtFurnNear(x, y, m){ for(const f of mtFurn()){ if(Math.abs(f.x - x) < m + 60 && Math.abs(f.y - y) < m + 60 && f.k !== 'brail' && f.k !== 'drail' && f.k !== 'tspan') return true; } return false; }
+function mtFurnNear(x, y, m){ for(const f of mtFurn()){ if(Math.abs(f.x - x) < m + 60 && Math.abs(f.y - y) < m + 60 && f.k !== 'brail' && f.k !== 'drail' && f.k !== 'tspan' && !MT_SOFT[f.k]) return true; } return false; }
+const MT_SOFT = { reed: 1, shore: 1, lily: 1 };   // (the lakes' planting: never keeps other planting off, never solid)
 /* how near the range's lakes' shores: 0 in the water and on the stones, up to 1 just past them, nothing a little way out */
 function ncLakeShore(x, y){
   if(!WORLDGEN_COAST) return 0; let v = 0;
@@ -293311,12 +293315,30 @@ function mtSigns(){
     for(let k = 0; k < 2; k++){ const a = rr()*Math.PI*2, r = 70 + rr()*50, x = Math.round(f.x + Math.cos(a)*r), y = Math.round(f.y + Math.sin(a)*r);
       if(nearAll(x, y, 400) < F.hw + F.sh + 50 || oceanWaterAt(x, y)) continue;
       out.push({ k: 'boulder', x, y, z: miradorGroundZ(x, y), p: WorldScene.prototype.hillPlantOf("rock", x, y, rr()) }); } }
-  /* reeds at the lakes' water's edge: in clusters round each ring, every so often, never on a trail */
-  for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_LAND.reedOut, 96), rr = mulberry32(((Math.round(L[0]*100)*7919) ^ 0x4eed) >>> 0);
-    for(let k = 0; k < 96; k += MT_LAND.reedEvery){ if(rr() < 0.45) continue; const n = 1 + Math.floor(rr()*3);
-      for(let m = 0; m < n; m++){ const q = R[(k + m) % 96], x = Math.round(q.x + (rr() - 0.5)*60), y = Math.round(q.y + (rr() - 0.5)*60);
-        if(ncLakeAt(x, y) || nearAll(x, y, 400) < F.hw + F.sh + 40) continue;
-        out.push({ k: 'reed', x, y, z: 0, p: { kind: 'reed', x, y, s: 0.8 + rr()*0.5 } }); } } }
+  /* THE LAKES' EDGES (Sir, 2026-12-28: "it feels a bit sparse around the water lets fill in more there including in the water on its edge
+     to give it the feel like there are plants growing through the water"): round each lake, in bands out from its water (ncLakeRing's
+     `out`, MT_LAND.edge): reeds thick along the edge, on the stones and standing out in the shallows (a ripple round their feet); reeds
+     further out in the water in clumps; lily pads in the shallows; grasses and shrubs over the stones up to the trail's verge. Never on
+     a trail; seeded off the lake */
+  const E = MT_LAND.edge, N = 144;
+  NC_LAKES.forEach((L, li) => { const rr = mulberry32(((Math.round(L[0]*100)*7919) ^ (li*104729) ^ 0x4eed) >>> 0), ringAt = {};
+    const at = (out, k) => { const R = ringAt[out] || (ringAt[out] = ncLakeRing(L, out, N)); return R[((k % N) + N) % N]; };
+    const put = (kind, x, y, extra) => { x = Math.round(x); y = Math.round(y); if(nearAll(x, y, 400) < F.hw + F.sh + 40) return; out.push(Object.assign({ k: kind, x, y, z: 0 }, extra)); };
+    for(let k = 0; k < N; k++){
+      /* the edge's reeds: most of the way round, two to five a clump, from the stones out into the shallows */
+      if(k % 2 === 0 && rr() > E.reedGap){ const n = 2 + Math.floor(rr()*4); for(let m = 0; m < n; m++){ const o = Math.round(E.edgeIn + rr()*(E.edgeOut - E.edgeIn)), q = at(o - o % 20, k + Math.floor(rr()*2));
+        const x = q.x + (rr() - 0.5)*70, y = q.y + (rr() - 0.5)*70, wet = !!ncLakeAt(x, y); put('reed', x, y, { p: { kind: 'reed', x: Math.round(x), y: Math.round(y), s: 0.85 + rr()*0.55, wet } }); } }
+      /* reeds out in the water */
+      if(k % 3 === 0 && rr() < E.wetP){ const o = -Math.round(E.wetIn + rr()*(E.wetOut - E.wetIn)), q = at(o - o % 20, k), n = 2 + Math.floor(rr()*3);
+        for(let m = 0; m < n; m++){ const x = q.x + (rr() - 0.5)*90, y = q.y + (rr() - 0.5)*90; if(ncLakeAt(x, y)) put('reed', x, y, { p: { kind: 'reed', x: Math.round(x), y: Math.round(y), s: 0.7 + rr()*0.5, wet: true } }); } }
+      /* lily pads in the shallows */
+      if(k % 5 === 0 && rr() < E.lilyP){ const o = -Math.round(E.lilyIn + rr()*(E.lilyOut - E.lilyIn)), q = at(o - o % 20, k);
+        if(ncLakeAt(q.x, q.y)){ const pads = []; for(let m = 0, n = 4 + Math.floor(rr()*6); m < n; m++){ const a = rr()*6.28, d = rr()*110; pads.push({ dx: Math.round(Math.cos(a)*d), dy: Math.round(Math.sin(a)*d*0.8), r: 12 + rr()*12, rot: rr()*6.28, fl: rr() < 0.25 ? (rr() < 0.5 ? 0xf2a6c8 : 0xf6f2ea) : 0 }); }
+          put('lily', q.x, q.y, { pads }); } }
+      /* grasses and shrubs over the stones, up to the trail's verge */
+      if(k % 2 === 1 && rr() < E.shoreP){ const o = Math.round(E.shoreIn + rr()*(E.shoreOut - E.shoreIn)), q = at(o - o % 20, k), x = q.x + (rr() - 0.5)*80, y = q.y + (rr() - 0.5)*80;
+        if(!ncLakeAt(x, y)){ const kind = rr() < 0.55 ? "grass" : "shrub", pl = WorldScene.prototype.hillPlantOf(kind, Math.round(x), Math.round(y), rr()); if(kind === "grass") pl.col = 1; put('shore', x, y, { p: pl }); } }
+    } });
   /* the lake loops' benches */
   for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_DAM.ringOut, 48), cxL = R.reduce((s, q) => s + q.x, 0)/48, cyL = R.reduce((s, q) => s + q.y, 0)/48;
     for(let k = 2; k < 48; k += M.benchEvery){ const q = R[k], ux = cxL - q.x, uy = cyL - q.y, ul = Math.hypot(ux, uy) || 1;
@@ -293464,17 +293486,30 @@ function mtHikeQueue(S, vq){
     } });
   }
 }
+/* a clump of lily pads on the water: each pad a flat disc with its notch, a darker rim, the odd flower; flat on the water, far ones first */
+function mtDrawLilies(S, g, f){
+  const ps = f.pads.slice().sort((a, b) => (a.dx + a.dy) - (b.dx + b.dy));
+  for(const p of ps){ const cx = f.x + p.dx, cy = f.y + p.dy, ring = (r, z) => { const out = []; for(let i = 0; i <= 14; i++){ const a = p.rot + 0.35 + i/14*(Math.PI*2 - 0.7); out.push(S.W(cx + Math.cos(a)*r, cy + Math.sin(a)*r, z)); } out.push(S.W(cx, cy, z)); return out; };
+    S.quadOn(g, ring(p.r + 2, 0.4), 0x3f6a2e); S.quadOn(g, ring(p.r, 0.8), p.r > 18 ? 0x5f9442 : 0x6ea24c);
+    if(p.fl){ const c = S.W(cx + Math.cos(p.rot + Math.PI)*p.r*0.3, cy + Math.sin(p.rot + Math.PI)*p.r*0.3, 3), K = S.K; g.fillStyle(p.fl, 1);
+      for(let i = 0; i < 6; i++){ const a = i/6*Math.PI*2; g.fillEllipse(c.x + Math.cos(a)*3.2*K, c.y + Math.sin(a)*1.8*K - 1.5*K, 3.6*K, 2.4*K); }
+      g.fillStyle(0xf2d24a, 1); g.fillCircle(c.x, c.y - 2*K, 1.6*K); } }
+}
 function mtQueue(S, vq){
   if(!WORLDGEN_COAST) return;
+  const span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 900;
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
   mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
   for(const f of mtFurn()){
+    if(Math.abs(f.x - S.camX) + Math.abs(f.y - S.camY) > span + 1500) continue;   // (far off: not asked of the screen)
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
     const key = "mt|" + f.k + "|" + f.x + "," + f.y;
     if(f.k === 'tspan'){ const d = Math.min(f.A.x + f.A.y, f.B.x + f.B.y) - FH_TRAIL.hw - 40; vq.push({ depth: d, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawTrestleSpan(S, gg, f)) }); }   // (before him on the deck, after what stands behind it)
     else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
     else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, f.dv || DIRV[0]))) });
+    else if(f.k === 'lily') vq.push({ depth: f.x + f.y - 200, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawLilies(S, gg, f)) });
+    else if(f.k === 'shore') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => { const rr = mulberry32(((f.x*7919) ^ (f.y*104729)) >>> 0); if(f.p.kind === "shrub") S.drawParkShrub(gg, f.p, rr); else S.drawNssGardenItem(gg, f.p); }) });
     else if(f.k === 'reed' || f.k === 'boulder') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => f.k === 'reed' ? S.drawNssGardenItem(gg, f.p) : S.drawHarborRocks(gg, [f.p]))) });
     else if(f.k === 'sign') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawSign(S, gg, f))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
@@ -293490,7 +293525,7 @@ function mtSolidAt(x, y, R){
       if(a > -hw - R && a < hw + R && b > -R && b < hd + R) return MT_BLK; }
     else if(f.k === 'rail' || f.k === 'brail' || f.k === 'drail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
         t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
-    else if(f.k === 'reed') continue;
+    else if(MT_SOFT[f.k]) continue;
     else if(f.k === 'boulder'){ if(Math.hypot(x - f.x, y - f.y) < R + f.p.r*0.8) return MT_BLK; }
     else if(f.k !== 'tspan' && Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
   }
