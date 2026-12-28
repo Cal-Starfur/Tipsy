@@ -352,9 +352,10 @@
 "deps": [
 "rr-kit"
 ],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "The Runway Drag on the race kit: ?race=runway stands Tipsey by Torque at the airfield's gate. Opens after The Getaway. Names, lines, colours and the gate standing open for the race are picks to check."
 },
 {
 "id": "rr-mirador",

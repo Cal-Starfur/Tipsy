@@ -62,6 +62,9 @@ export const TS_SKINS: Record<string, TsSkinDef> = {
   /* the Harbor Quay Sprint's reward (the Quay to Win trophy) and Barnacle's own ride */
   'quay-runner': {priceCents: 0, unlockType: 'achievement'},
   'barnacle': {priceCents: 0, unlockType: 'achievement'},
+  /* the Runway Drag's reward (the Green Light trophy) and Torque's own ride */
+  'quarter-mile': {priceCents: 0, unlockType: 'achievement'},
+  'torque': {priceCents: 0, unlockType: 'achievement'},
   /* The Flats' Own's reward (Special Delivery) */
   sterling: {priceCents: 0, unlockType: 'achievement'},
   dash: {priceCents: 0, unlockType: 'achievement'},
@@ -142,6 +145,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'foothill-scramble': {bestMax: 1, completeAt: 1},
   /* the Boardwalk Dash: beat Dash along the Boardwalk and out the pier, pass/fail */
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
+  /* the Runway Drag: beat Torque, pass/fail */
+  'runway-drag': {bestMax: 1, completeAt: 1},
   /* the Harbor Quay Sprint: beat Barnacle, pass/fail */
   'quay-sprint': {bestMax: 1, completeAt: 1},
   /* SEASON ONE: the Stunt Jump Challenge's entry goes here */
@@ -369,6 +374,12 @@ export const TS_CLAIMABLE_TROPHIES: Record<
     rewardSkinId: 'quay-runner',
     alsoSkinIds: ['barnacle'],
     check: (_h, _t, missions) => tsMissionComplete(missions, 'quay-sprint'),
+  },
+  /* the Runway Drag's trophy (Green Light), the same way */
+  'green-light': {
+    rewardSkinId: 'quarter-mile',
+    alsoSkinIds: ['torque'],
+    check: (_h, _t, missions) => tsMissionComplete(missions, 'runway-drag'),
   },
   /* the Stunt Jump Challenge's trophy (Stunt Jump Master), the same way (the Daredevil skin) */
   'stunt-jump': {
