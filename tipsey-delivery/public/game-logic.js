@@ -218112,8 +218112,8 @@ const NW_SHIFT = {
     // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ['Keep the porch pirates out of the Heights.'],   // (Sir, 2026-12-19: "is the only line that we need the rest is just repetative")
   won: "Shift's over.",
-  guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
-  botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
+  /* (no guard, no botPic -- polish, 2026-12-28: six o'clock is off (dawn: false), so Wendell's walk-up pictures and the patrol bot's flat face-on and
+     side-on ones were made every shift and never shown; the bot on a feed is its turned pictures, NW_PATROLPIC.iso) */
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: null,   // (no generator: Sir, 2026-12-18, "lets get rid of the charging idea from the generator we dont need that extra mechanic at all" -- it was { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 })
   rush: 0.05, dwellDrop: 0.08, minDwell: 2.5, botSpare: 2.5, pairFrom: 5,   /* (Sir, 2026-12-17, "make this challenging": the night speeds up; from 3 AM the pirates in pairs.
@@ -218377,9 +218377,8 @@ function nwNightVision(src){
   return c;
 }
 function nwDayGuardPrep(){
-  const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
+  const D = NW_DAYGUARD, s = scn(); if(D.busy || D.done || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
-  const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
   const shot = (ph, moving, done, paint, pitch, kk) => {
     const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
     let g = null, rt = null;
@@ -218388,19 +218387,16 @@ function nwDayGuardPrep(){
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       const pt = pitch || D.pitch;   // (pitch 0.5: the town's own projection, for the photographed feeds)
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*pt - (z - this.camZ))*this.K + this.cy }; };
-      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, moving ? walkSin(ph + Math.PI/8) : 0, moving, 0, 0, null, U, false, {}); }
+      paint(g); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
     try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
       rt.snapshot(img => { try { done(img || null); } finally { rt.destroy(); g.destroy(); } }); }
     catch(e){ if(rt) rt.destroy(); if(g) g.destroy(); done(null); }
   };
-  const next = k => { if(k < 8) shot(k/8*Math.PI*2, true, img => { if(img) walk.push(img); next(k + 1); });
-    else shot(0, false, img => { D.walk = walk; D.stand = img;
-      /* THE PATROL BOT, the same way (Sir, 2026-12-16: "this doesn't look like our bot"): the game's own patrolbot (drawProp, the post's
-         Security skin), face on and turned to roll, each also in the cameras' night vision (NW_PATROLPIC) */
-      const bot = (fd, done2) => shot(0, false, done2, g => s.drawProp(g, "patrolbot", 0, 0, 0, fd, 0, 0, 7, { skin: "security", still: true }));
-      bot(0.5, a => bot(1, b => { nwPatrolPics(a, b);
+  /* (Wendell's 8 steps and stood, and the bot's face-on and side-on pictures, are no longer made: six o'clock is off, and the feeds walk the bot
+     by its turned pictures (botIso below) -- the pirates' and the bot's feed pictures come in the sooner) */
+  const next = () => {
         /* THE PORCH PIRATES, the same way (Sir, 2026-12-16: "keep there maks but look more like our people from the game"): two of the
            game's own porch pirates (streetLook 'porchPirate', the Porch Rats' hoodies and packs, their gaiters off), face on and at a run
            side on (4 strides), read back for SEC_PIRATE_PIC; the rubber masks are drawn over their faces live (secMaskFace) */
@@ -218429,8 +218425,8 @@ function nwDayGuardPrep(){
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
-          else { nwPatrolIso(bshots, D); D.busy = false; } };
-        one(0, () => botIso(0)); })); }); };
+          else { nwPatrolIso(bshots, D); D.busy = false; D.done = true; } };
+        one(0, () => botIso(0)); };
   next(0);
 }
 /* the patrol bot's pictures, read back: its box in the picture (its bounds, for sizing by its height) and a night-vision copy of each
@@ -218530,7 +218526,7 @@ function nwAccept(){
   const scene = scn(), R = NW;
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
+  nwDayGuardPrep();   // (the pirates' and the patrol bot's pictures for the feeds, made now: the shift sleeps the game's loop)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
   /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
