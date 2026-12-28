@@ -283602,9 +283602,9 @@ function ktrRaw(){
 }
 function ktrLaps(P, laps){
   if(!P) return null;
-  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - 30300) + Math.abs(q.y - KG.line) < Math.abs(m.x - 30300) + Math.abs(m.y - KG.line) ? q : m).s, out = [[30300, KTR.grid + 60]];
+  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - P.sx) + Math.abs(q.y - KG.line) < Math.abs(m.x - P.sx) + Math.abs(m.y - KG.line) ? q : m).s, out = [[P.sx, KTR.grid + 60 + (P.key === 'base' ? 0 : KGL_PLAN.behind)]];   // (a league race: from the back of the grid)
   for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
-  out.push([30300, KG.line - 40]); return out;
+  out.push([P.sx, KG.line - 40]); return out;
 }
 rkDefine({ id: 'kart-race', name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
   gap: 74, skin: 'pit-lane', build: 'axle', trophy: 'pole-position', vMul: 2.4, hw: 150, lane: 62, away: 330, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true,
@@ -287475,7 +287475,7 @@ const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 1
 let _kgPlan;
 const _kgPlans = {};   // (one a layout: KGT; the one laid now is _kgPlan)
 function kgPlan(id){
-  const key = id || 'base', KT = KGT[key];
+  const key = id || 'base', KT = KGT[key], HW = KT && KT.half || KG.half, SX = KT && KT.sx || 30300;   // (half its road's width, and its start straight's x: a league layout's own)
   if(_kgPlans[key] !== undefined) return id ? _kgPlans[key] : (_kgPlan = _kgPlans[key]);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
   const b = planGap(g, 'karts'); if(!b) return (_kgPlans[key] = null);
@@ -287490,8 +287490,8 @@ function kgPlan(id){
   const at = (q, v) => ({ x: q.x + q.nx*v, y: q.y + q.ny*v }), tyres = [], F = kwbInset(b.poly, KG.inset);
   const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y)); return m; };
   for(let i = 0; i < N; i++){ let k = 0; for(let j = -3; j <= 3; j++){ const v = ss[(i + j + N) % N].k; if(Math.abs(v) > Math.abs(k)) k = v; }
-    if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(KG.half + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
-    if(mx < KG.wall.x + 60 || far(mx, my) < KG.half + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
+    if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(HW + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+    if(mx < KG.wall.x + 60 || far(mx, my) < HW + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
     tyres.push({ i, a: p0, b: p1, x: mx, y: my, n: Math.max(1, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)/36)) }); }
   /* the fence: on the block's own outline (SP19), open at the gate */
   const segs = [], G = KG.gate;
@@ -287502,9 +287502,9 @@ function kgPlan(id){
   fence.forEach(f => { f.x = (f.a[0] + f.b[0])/2; f.y = (f.a[1] + f.b[1])/2; });
   /* shade trees: the strip south of the paddock, and the infields, clear of the line */
   const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
-  for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > KG.half + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
+  for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > HW + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
   const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
-  const out = (_kgPlans[key] = { key, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
+  const out = (_kgPlans[key] = { key, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
   return out;
 }
 /* a place on the line: s along it (it goes round), v across it */
@@ -287544,7 +287544,7 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
     if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
   /* the circuit (a league layout's own ground under it, its strips over it: KGT) */
   const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
-  const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = KG.half;
+  const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
     q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], KG.asph, 0.6); }
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N];
@@ -287553,9 +287553,9 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
     for(const sd of [-1, 1]){ if(tight) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
       else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], KG.edge, 0.8); } }
   /* the line, and the grid behind it: two by two, staggered */
-  const x0 = 30300 - H + 14, w = (2*H - 28)/10, y = KG.line;
+  const SX = P.sx, gl = KT ? KT.lane : 62, x0 = SX - H + 14, w = (2*H - 28)/10, y = KG.line;
   for(let i = 0; i < 10; i++) for(let k = 0; k < 2; k++) q4([[x0 + i*w, y + k*24], [x0 + (i + 1)*w, y + k*24], [x0 + (i + 1)*w, y + k*24 + 24], [x0 + i*w, y + k*24 + 24]], (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2, 0.9);
-  for(let i = 0; i < 8; i++){ const x = 30300 + (i % 2 ? 62 : -62), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
+  for(let i = 0; i < 8; i++){ const x = SX + (i % 2 ? gl : -gl), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
   for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, KG.edge, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, KG.edge, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, KG.edge, 0.6); }
   if(KT) kglPads(P, KT, q4);
 }
@@ -287630,7 +287630,8 @@ function kgQueue(scene, vq){
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
   /* the karts waiting in their bays, and those out on it */
   KG.bays.forEach((y, i) => { if(i === 1) return; const k = { x: 29752, y, yaw: 0 }, C = KG.liv[(i + 3) % 5]; if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + i, k.x, k.y, gb => gpKartDraw(scene, gb, k, C, null, 0)) }); });
-  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }; vq.push({ depth: q.x + q.y, fn: (g, t) => gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t) }); }
+  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }, w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
+    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w && w.bot){ const f = { x: Math.cos(q.th), y: Math.sin(q.th) }; scene.drawNpcRobotBody(g, t || scene.time.now, { loadout: w.bot(), x: q.x, y: q.y, z: 0, fwd: f, side: { x: -f.y, y: f.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }); } else gpKartDraw(scene, g, o, KG.liv[w ? w.liv : k.i], w ? w.look() : L.drv[k.i], t); } }); }
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
@@ -287644,7 +287645,7 @@ function kgSolidAt(x, y, R){
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
   const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
-  for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
+  for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
   if(KGL.on && kglSolid(P, x, y, R)) return FU_BLK;
@@ -287659,7 +287660,11 @@ function kgSolidAt(x, y, R){
    queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
    track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
 var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
-const KGL_PLAN = { pad: { L: 170, W: 62, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.63, 0.61, 0.59], back: 230, gap: 135 };
+const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 52, size: 0.8 };   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
+/* who drives the rest of the field (Sir, 2026-12-28: "for some of them we want drivers. they can be robots or characters from the game"): `bot` a rival robot in
+   his own paint, else one of the town's people, in their own look, in the public's kart `liv`. A layout names its own (KGT's `field`) */
+const KGL_FIELD = [{ key: 'axle', no: 2, bot: () => KTR_RIVAL.loadout }, { key: 'brennan', liv: 0, look: () => fyLook('capt') }, { key: 'hank', liv: 2, look: () => PG_FAMILY.hank }, { key: 'hana', liv: 3, look: () => TH_FAMILY.hana }];
+function kglWho(i){ const T = kglT(); return ((T && T.field) || KGL_FIELD)[i]; }
 /* where (x, y) is on a layout's shortcut: how far off it, how far along (0..1) */
 function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
   for(let i = 0; i < C.length - 1; i++){ const a = C[i], b = C[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(l*l))), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < bd){ bd = d; bu = L + l*t; } L += l; }
@@ -287676,30 +287681,32 @@ function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
 function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
 /* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
-function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < KG.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
+function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
 function kglPhys(D){ const B = KGL_PLAN, s = scn(); if(s && s.time.now < KGL.padT){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < KGL.padT) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
   if(KGL.sfc){ D.vMax *= KGL.sfc === 1 ? B.rough : B.grass; } }
 /* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
 function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c = kglCut(T, ow.px, ow.py); if(c.d > T.cutHalf + 60) return null;
-  if(rkNearest(P, ow.px, ow.py, RK.ti).d < KG.half) return null;
+  if(rkNearest(P, ow.px, ow.py, RK.ti).d < T.half) return null;
   if(!P.cuts){ const A = T.cut[0], B = T.cut[T.cut.length - 1], lows = p => { const o = []; for(let i = 1; i < P.ss.length - 1; i++){ const d = j => Math.hypot(P.ss[j].x - p[0], P.ss[j].y - p[1]); if(d(i) < 160 && d(i) <= d(i - 1) && d(i) < d(i + 1)) o.push(i); } return o; }; const a = lows(A), b = lows(B); P.cuts = a.map(i => [i, b.find(j => j > i)]).filter(q => q[1]); }
   const w = P.cuts.reduce((m, q) => !m || Math.abs((q[0] + q[1])/2 - RK.ti) < Math.abs((m[0] + m[1])/2 - RK.ti) ? q : m, null); if(!w) return null;
   const i = Math.round(w[0] + (w[1] - w[0])*c.u); return { s: P.ss[i].s, d: 0, i }; }
 function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)); }
-/* THE FIELD: three of the public's karts on the grid behind the two of them, then racing at their own pace round the same line; each a body he bumps (raceBump) */
-function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s;
-  KGL.field = KGL_PLAN.tops.map((top, i) => { const back = KGL_PLAN.back + i*KGL_PLAN.gap, lat = (i % 2 ? -1 : 1)*62, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
+/* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
+function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
+  KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
 function kglTick(scene, ow, dt, C){
   const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
   if(go) for(const k of F){
     let bend = 0; for(const d of [0, 140, 280]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
-    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= g > 700 ? 0.85 : g < -900 ? 1.1 : 1; }
-    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -62 : 62; } }
+    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= (g > 700 ? 0.85 : g < -900 ? 1.1 : 1)*(1 - KGL_PLAN.tire*Math.max(0, Math.min(1, ((RK.myS || 0) - C.st.s)/(C.fin.s - C.st.s)))); }   // (they tire as it goes on: a clean run comes through them all)
+    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -T.lane : T.lane; } }
     if(RK.stage === 'finish'){ const u = (ow.px - k.x)*Math.cos(k.th) + (ow.py - k.y)*Math.sin(k.th), v = -(ow.px - k.x)*Math.sin(k.th) + (ow.py - k.y)*Math.cos(k.th); if(u > -60 && u < 700 && Math.abs(v) < 260) want = Math.min(want, Math.max(0, (u - 230 - k.i*60)/300)*k.top); }   // (over and slowing behind him: nobody runs into the talk)
     if(T.hazards && T.hazards(P).some(h => { const u = (h.x - k.x)*Math.cos(k.th) + (h.y - k.y)*Math.sin(k.th), v = -(h.x - k.x)*Math.sin(k.th) + (h.y - k.y)*Math.cos(k.th); return u > 20 && u < 260 && Math.abs(v) < 90; })) want *= 0.3;
     k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
-    k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt;
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, 62, RK.el, dt, ""); }
+    k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
+    /* never through one another, nor the rival: whoever is level gives way across the road */
+    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy); if(d < 86){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(86 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.R, RK.el, dt, ""); }
   KGL.sfc = 0;
   if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
@@ -287711,8 +287718,9 @@ function kglTick(scene, ow, dt, C){
 /* his place and lap, bottom left */
 function kglHud(on, C){ let e = document.getElementById('kglPos'); if(!on){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('div'); e.id = 'kglPos'; e.style.cssText = "position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:61;pointer-events:none;color:#fff;font:italic 900 58px/0.95 system-ui;text-shadow:0 3px 0 rgba(20,22,30,.75),0 0 14px rgba(20,22,30,.45)"; document.body.appendChild(e); }
-  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.min(n, 1 + Math.floor(Math.max(0, me - C.st.s - 60)/((C.L - 60)/n))), t = pl + "|" + lap;
-  if(e._t !== t){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + ['st', 'nd', 'rd', 'th', 'th'][pl - 1] + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
+  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap, tn = RK.el*1000;
+  if(e._w !== t){ e._w = t; e._wt = tn; }                                       // (level with someone: it changes once it has held)
+  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
 function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if(!T || !P) return 1;
   if(kglPadAt(P, T, R.x, R.y)) R.padT = RK.el + 1;
   let k = R.padT > RK.el ? 1.2 : 1; if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
@@ -287720,7 +287728,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: 150, lane: 62, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 2), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
     on: { start: scene => { kglLay(scene, id); KGL.padT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); }, tick: kglTick, rival: kglRival,
@@ -287728,12 +287736,12 @@ function kglDefine(id, D){
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32100, 10930, 0], [33850, 14090, 3.1]], span: 400, period: 7.5,
-  tables: [[31250, 11500], [31650, 12050], [31050, 12250], [32450, 13450], [35020, 14250]], rugs: [[31000, 11750, 0.3, 0xd8352a], [31500, 11650, -0.2, 0x2f6fd0], [31300, 12650, 0.6, 0xe8b32a], [32150, 12550, 0.1, 0xd8352a], [34800, 11700, -0.4, 0x2f6fd0]],
-  folk: [[31110, 11830, -0.6], [31420, 11560, 2.2], [31360, 12740, 1.1], [31720, 12210, 3.6], [32230, 12640, 0.4], [32560, 13330, 5.1], [30720, 11900, 3.1], [30720, 12300, 3.1], [30740, 13050, 3.1]],
+  tables: [[31250, 11500], [31650, 12050], [31050, 12250], [32930, 13400], [35020, 14250]], rugs: [[31000, 11750, 0.3, 0xd8352a], [31500, 11650, -0.2, 0x2f6fd0], [31300, 12650, 0.6, 0xe8b32a], [32150, 12550, 0.1, 0xd8352a], [34800, 11700, -0.4, 0x2f6fd0]],
+  folk: [[31110, 11830, -0.6], [31420, 11560, 2.2], [31360, 12740, 1.1], [31720, 12210, 3.6], [32230, 12640, 0.4], [33060, 13480, 3.4], [30720, 11900, 3.1], [30720, 12300, 3.1], [30740, 13050, 3.1]],
   beds: [[30800, 11420, 150, 70], [32300, 12000, 170, 80], [31750, 12850, 160, 90], [34400, 14480, 220, 70], [32250, 14480, 260, 70], [35000, 11600, 90, 150]] };
-const KGT = { picnic: { name: "Picnic Park", cutHalf: 78,
-  pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31800, 10740], [32550, 11250], [33300, 11900], [34050, 12050], [34650, 12500], [34700, 13250], [34250, 13900], [33450, 14250], [32650, 13900], [32100, 13350], [31500, 13500], [31300, 14100], [30900, 14500], [30450, 14300]],
-  pads: [[30300, 11850, 62], [32950, 11600, -70], [32350, 13560, 60]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
+const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cutHalf: 90,
+  pts: [[30332, 13700], [30332, 12800], [30332, 11900], [30440, 11070], [30980, 10620], [31800, 10740], [32550, 11250], [33300, 11900], [34050, 12050], [34650, 12500], [34700, 13250], [34250, 13900], [33450, 14250], [32650, 13900], [32100, 13350], [31500, 13500], [31300, 14100], [30930, 14480], [30480, 14290]],
+  pads: [[30332, 11850, 105], [32950, 11600, -115], [32350, 13560, 100]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
   trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11150], [31550, 11250], [32050, 11650], [32500, 12180], [31050, 13500], [31750, 12450], [32250, 13050], [30800, 12750], [32700, 13480], [33300, 13600], [33700, 13650], [34350, 12800], [34300, 13150], [33000, 10850], [33450, 11250], [35000, 11450], [34700, 11300], [35050, 12300], [35060, 13600], [34950, 14600], [33900, 14650], [31700, 14450], [32100, 14250], [32900, 14650], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
   lawn: 0x6fae55, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot),
   movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, haz: true, m: kgvMover('mower', (M, o) => pkpMower(M, o)) })),
@@ -287763,10 +287771,10 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   for(const [x, y, th] of Q.rugs){ const o = { x, y, yaw: th }; M.box(o, 4, 44, -30, -4, 0, 21, wood); M.box(o, 3, 45, -31, -3, 18, 23, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -28, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -6, -3, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -3, 36, 39, _pdk(wood, 0.75)); }
   Q.folk.forEach(([x, y, th], i) => { const o = { x, y, yaw: th }, top = [0xe0563f, 0x3f7fd0, 0xf2c230, 0x4ea66a, 0xb06ae0][i % 5], sk = [0xf0c8a0, 0x9a6440, 0xd8a070, 0x6a4430][i % 4], h = 1 + (i % 3)*0.06; dot(x, y, 26, 22, 0x1c3a1c, 0.25); for(const sd of [-1, 1]) M.box(o, -6, 6, sd*8 - 5, sd*8 + 5, 0, 44*h, 0x3a4a6a); M.box(o, -9, 9, -16, 16, 42*h, 84*h, top, 2); for(const sd of [-1, 1]) M.box(o, -5, 5, sd*20 - 4, sd*20 + 4, (i % 2 && sd > 0 ? 76 : 44)*h, (i % 2 && sd > 0 ? 120 : 82)*h, sk); M.ball(o, 0, 0, 100*h, 13, sk, 15, 8); M.ball(o, -3, 0, 107*h, 13.5, [0x2a2020, 0x6a4020, 0xc8a050][i % 3], 11, 8); });
   /* bunting down the inside of the start straight */
-  for(let y = 13500; y > 11300; y -= 340){ const x = 30300 + KG.half + 70; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
+  for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
 kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 12470 },
-  rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 60, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
+  rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 52, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { first: "Two laps round the pond. You in?", again: "Two laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
 /* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
@@ -287876,7 +287884,7 @@ function kgvScene(id){
   for(const f of P.fence){ const l = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), o = { x: f.x, y: f.y, yaw: Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) }; M.box(o, -l/2, l/2, -2, 2, 84, 90, KG.post); M.box(o, -l/2, l/2, -1, 1, 44, 47, 0x9fb0bd); M.box(o, -l/2, l/2, -2, 2, 8, 12, KG.post); for(let u = -l/2; u < l/2 - 1; u += 100) M.box(o, u - 3, u + 3, -3, 3, 0, 96, KG.post); }
   { const W = KG.wall; for(let y = W.y0; y < W.y1; y += 100) M.box({ x: W.x, y }, -10, 10, 0, 100, 0, 38, (y/100 & 1) ? KG.white : KG.red); }
   { const y = KG.line - 40,   /* (higher than the street's own: the camera goes under it) */
-    V = KG.half + 28, o = { x: 30300, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + 34 + i*41, -V + 52 + i*41, 7, 9, 362, 380, 0x3fd07a);
+    V = P.half + (KGL.on ? 14 : 28), o = { x: P.sx, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + (i + 0.5)*V/4 - 9, -V + (i + 0.5)*V/4 + 9, 7, 9, 362, 380, 0x3fd07a);
     for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
   /* the paddock's: the timing tower, the kiosk, the karts in their bays */
   { const o = KG.tower; kgvOwn(U, o.x, o.y, (S, g) => kgTower(S, g, kgOrder(P))); }
@@ -287893,15 +287901,28 @@ function kgvScene(id){
 /* A KART of the public's, its driver in a helmet (gpKartDraw's, in the round) */
 function kgvKart(M, o, C, drv){
   M.box(o, -62, 40, -24, 24, 9, 16, C.dk); for(const [u, w] of [[-48, 32], [46, 31]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, 16, 16, 15, 0x17191d, 0xd9dde2);
-  M.box(o, -62, -48, -24, 24, 16, 42, C.col); M.box(o, -61, -53, -17, 17, 42, 68, C.col, 2); for(const sd of [-1, 1]) M.box(o, -44, 34, sd*22 - 4, sd*22 + 4, 14, 36, C.col); M.box(o, 16, 40, -20, 20, 16, 40, C.col); M.box(o, 40, 70, -16, 16, 12, 30, C.col, 5); M.box(o, 16, 70, -4, 4, 30, 41, C.stripe, 2); M.box(o, -62.6, -62, -10, 10, 22, 38, 0xf6f3ec);
-  if(drv){ M.box(o, -46, -18, -14, 14, 18, 58, drv.top, 4); for(const sd of [-1, 1]) M.box(o, -30, 2, sd*17 - 4, sd*17 + 4, 40, 48, drv.top); M.ball(o, -32, 0, 72, 15, C.col, 16); M.box(o, -24, -15, -11, 11, 68, 77, 0x20262e); } }
+  M.box(o, -62, -48, -24, 24, 16, 42, C.col); M.box(o, -61, -53, -17, 17, 42, 68, C.col, 2); for(const sd of [-1, 1]) M.box(o, -44, 34, sd*22 - 4, sd*22 + 4, 14, 36, C.col); M.box(o, 16, 40, -20, 20, 16, 40, C.col); M.box(o, 40, 70, -16, 16, 12, 30, C.col, 5); M.box(o, 16, 70, -4, 4, 30, 41, C.stripe, 2); M.box(o, -62.6, -62, -10, 10, 21, 41, 0xf6f3ec); kgvNo(M, o, -62.6, 23, C.no);
+  if(drv) kgvDriver(M, o, drv); }
+/* ONE OF THE TOWN'S PEOPLE AT THE WHEEL: their own look (its skin, hair, clothes, hat, beard), sat in the kart with both hands on it */
+function kgvDriver(M, o, L){
+  const U = L.uniform || {}, sk = L.skin.c, top = (U.coat || L.shirt).c, leg = L.pants.c, hc = L.hair && L.hair.c, st = L.hair && L.hair.style, dk = 0x23262b, vest = U.vest && U.vest.c;
+  for(const sd of [-1, 1]) M.box(o, -34, 18, sd*10 - 6, sd*10 + 6, 22, 36, leg, 2);                                                     // (legs, down into the nose)
+  M.box(o, -46, -24, -16, 16, 22, 66, top, 3); if(vest) M.box(o, -47, -23, -17, 17, 34, 46, vest); M.box(o, -42, -28, -6, 6, 64, 72, sk);
+  M.cyl(o, 4, 0, 30, 50, 2.5, 2.5, 6, dk); M.box(o, 1, 5, -13, 13, 50, 54, dk); M.box(o, 1, 5, -13, -9, 42, 62, dk); M.box(o, 1, 5, 9, 13, 42, 62, dk); M.box(o, 1, 5, -13, 13, 60, 63, dk);
+  for(const sd of [-1, 1]){ M.box(o, -42, -28, sd*20 - 5, sd*20 + 5, 48, 64, top, 2); M.box(o, -34, -4, sd*18 - 4.5, sd*18 + 4.5, 47, 56, top, 1); M.box(o, -5, 7, sd*13 - 4.5, sd*13 + 4.5, 48, 57, sk, 1); }
+  M.ball(o, -34, 0, 86, 16, sk, 17, 12); for(const sd of [-1, 1]) M.box(o, -20.5, -17.5, sd*6 - 1.8, sd*6 + 1.8, 86, 91, 0x20262e);
+  if(U.beard) M.box(o, -31, -17, -11, 11, 71, 81, U.beard, 3);
+  if(hc != null){ M.ball(o, -38, 0, 91, 17, hc, 15.5, 12); if(st === 'bun') M.ball(o, -46, 0, 107, 9, hc, 8, 9); else if(st !== 'crop' && st !== 'short' && st !== 'buzz') M.box(o, -55, -42, -13, 13, 66, 92, hc, 3); }
+  if(L === fyLook('capt')){ M.cyl(o, -36, 0, 95, 98, 25, 24, 14, 0xf4f1e8); M.ball(o, -36, 0, 98, 18.5, 0xf4f1e8, 17, 12); M.box(o, -54, -18, -2, 2, 108, 117, 0xe2ded2, 1); M.box(o, -19, -16, -6, 6, 99, 111, 0xd8a83a, 1); }   // (a captain's white helmet, its shield in front)
+  else if(U.cap){ const c = U.cap.top || U.cap.c; M.cyl(o, -36, 0, 93, 101, 18, 17, 12, U.cap.c); M.ball(o, -36, 0, 101, 17, c, 7, 12); M.box(o, -22, -6, -12, 12, 93, 96, U.cap.c, 1); } }
 /* A RACING ROBOT, Tipsey's model on the kart: his own box and lid sat in it, his band, his mast and flag, his face to the front, tubes and a wing (his skin's colors) */
+function kgvNo(M, o, u, z, n){ const L = { 2: [1, 0, 1, 1, 1, 0, 1], 4: [0, 1, 1, 1, 0, 1, 0], 5: [1, 1, 0, 1, 0, 1, 1], 7: [1, 0, 1, 0, 0, 1, 0], 9: [1, 1, 1, 1, 0, 1, 1] }[n], R = [[-5, 5, 13, 16], [-5, -2, 7, 16], [2, 5, 7, 16], [-5, 5, 7, 10], [-5, -2, 0, 10], [2, 5, 0, 10], [-5, 5, 0, 3]]; if(L) L.forEach((q, i) => { if(q) M.box(o, u - 1, u, R[i][0], R[i][1], z + R[i][2], z + R[i][3], 0x1e1e22); }); }   // (a number on its plate behind)
 function kgvRobot(M, o, K){
   M.box(o, -66, 44, -26, 26, 9, 17, K.belly); for(const [u, w, r, ww] of [[-50, 43, 21, 25], [48, 39, 17, 18]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, r, r, ww, 0x17191d, K.hub);
   for(const sd of [-1, 1]) M.box(o, -34, 32, sd*31 - 8, sd*31 + 8, 12, 30, K.stripe, 3); M.box(o, 36, 74, -19, 19, 11, 30, K.body, 6); M.box(o, 74, 82, -36, 36, 9, 15, K.stripe);
   M.box(o, -34, 34, -27, 27, 17, 62, K.body, 1); M.box(o, -35, 35, -28, 28, 24, 34, K.stripe); M.box(o, -36, 36, -29, 29, 62, 70, K.lid, 2); M.box(o, -30, 30, -23, 23, 70, 75, K.body, 5); M.box(o, -8, 8, -11, 11, 75, 79, K.stripe, 2);
   M.box(o, 34, 36.5, -20, 20, 38, 58, 0x1b2026); for(const sd of [-1, 1]) M.box(o, 36.5, 38, sd*10 - 4, sd*10 + 4, 43, 53, K.eye);
-  M.box(o, -34.8, -34, -13, 13, 38, 58, 0xf6f3ec); { const b = (v0, v1, z0, z1) => M.box(o, -35.8, -34.8, v0, v1, z0, z1, 0x1e1e22); if(K.no === 9){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(2, 5, 40, 56); b(-5, -2, 47, 56); b(-5, 5, 40, 43); } else if(K.no === 5){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(-5, 5, 40, 43); b(-5, -2, 47, 56); b(2, 5, 40, 50); } }
+  M.box(o, -34.8, -34, -13, 13, 38, 58, 0xf6f3ec); kgvNo(M, o, -34.8, 40, K.no);
   for(const sd of [-1, 1]) M.box(o, -72, -66, sd*22 - 2.5, sd*22 + 2.5, 14, 50, 0x3b4048); M.box(o, -84, -62, -40, 40, 50, 55, K.stripe); for(const sd of [-1, 1]) M.box(o, -86, -60, sd*41 - 2, sd*41 + 2, 42, 60, K.body); for(const sd of [-1, 1]) M.cyl({ x: o.x, y: o.y, yaw: o.yaw }, -70, sd*9, 17, 30, 5, 5, 7, 0xb9c0c8);
   M.box(o, -28, -25, 17, 20, 70, 142, K.pole); M.box(o, -54, -28, 17.5, 19.5, 122, 141, K.flag); }
 function kgvSkin(L, no){ return { body: L.bodyTop, stripe: L.stripe, lid: L.bodyRight, belly: L.belly || 0x2b2e33, hub: L.wheelHubFace || 0xf4f2ec, eye: L.eye || 0xffe58a, flag: L.flag || L.stripe, pole: L.flagPole || 0x2b2e33, no }; }
@@ -287957,10 +287978,11 @@ function kgvDraw(scene, ow, dt, now){
   const cars = [], RV = RK.rival, D0 = rkD();
   cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, m: kgvMover('tipsey', (M, o) => kgvRobot(M, o, kgvSkin(SK_PIT_LANE, 9))), me: true });
   if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), roll: (RV.roll || 0)*0.35, pitch: 0, m: kgvMover('r|' + D0.rival.key, (M, o) => kgvRobot(M, o, kgvSkin(D0.rival.loadout, 5))) });
-  for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: kgvMover('k|' + q.i, (M, o) => kgvKart(M, o, KG.liv[q.i], { top: [0x3a4a6a, 0x7a3a4a, 0x3a6a52][q.i] })) });
+  for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: (w => kgvMover('k|' + w.key, (M, o) => w.bot ? kgvRobot(M, o, kgvSkin(w.bot(), w.no)) : kgvKart(M, o, KG.liv[w.liv], w.look())))(kglWho(q.i)) });
+  const KS = KGL_PLAN.size; for(const q of cars) q.s = KS;
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
-  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, Math.max(0.5, 1 - q.z/400)), 0);
-  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.s || 1)*Math.max(0.5, 1 - q.z/400)), 0);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   /* the town: the game's own shops, one mesh each */
   for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
   /* the trees, one mesh each color: one that comes between him and the camera goes faint, the last drawn */
@@ -287968,9 +287990,9 @@ function kgvDraw(scene, ow, dt, now){
   for(const t of S.trees){ const dx = t.x - E[0], dy = t.y - E[1]; if(dx*fx + dy*fy < -140) continue; const v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else put(tm(t), mat(t.x, t.y, 0, 0, 0, 0, t.h), 1); }
   /* the boost's flames, dust off the rough and the drift, the confetti */
   const fl = kgvMover('flame', M => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const e = j => [-84, sd*13 + Math.cos(j/8*6.2832)*9, 24 + Math.sin(j/8*6.2832)*9]; M.tri(e(i), e(i + 1), [-150, sd*13, 24], [0, 0, 1], i % 2 ? 0xffd23e : 0xff7a1a); } });
-  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw), 0);
+  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw, 0, 0, KS), 0);
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
-  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-40, 40]) pf.push({ x: ow.px - Math.cos(ow.yaw)*58 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*58 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
+  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-32, 32]) pf.push({ x: ow.px - Math.cos(ow.yaw)*46 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*46 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
   const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 8)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.9 - q.l), 1, [...q.c, q.l*0.6]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
   for(const t of faint){ const m = mat(t.x, t.y, 0, 0, 0, 0, t.h); gl.colorMask(false, false, false, false); put(tm(t), m, 1); gl.colorMask(true, true, true, true); put(tm(t), m, 1, [1, 1, 1, 0.22]); }   // (its depth first, so it is one faint tree, not its every leaf over the next)
