@@ -387,7 +387,7 @@ graph LR
 - [ ] `map-pier-plaza` Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Season 1: to build -- Flats dead space
-- [ ] `da13` Sunset Pier, area 13 (an edge of University) (waits on University hood lock | University opens in Season 1 now (docs/unlock-plan.md): no longer waiting) [docs/state/HANDOFF.md]
+- [!] `da13` Sunset Pier, area 13 (an edge of University) (The pier already stands with its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Needs from Sir: what else area 13 is to be (rides, stalls, an aquarium he can go into, its own mission), as no doc says.) [docs/state/HANDOFF.md]
 
 ## Season 1: to build -- Mountain trails (city plan)
 - [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
@@ -446,8 +446,8 @@ graph LR
 - [ ] `wih-sierra-10` Sierra Vista home walk-in, code slot wih-sierra-10: one of the 13 homes left (San Gabriel Mission Revival 1, Rancho Hacienda 2, Belvedere Italianate 2, Marrakech Riad 2, Montalcino Tuscan Villa 2, Terrazza Split-Level 4), by the house recipe H1-H12 and S1-S10; the Bouchard House the exemplar (slots in game/index.html and LIB; built: Bouchard (0), Pacheco (1)) [docs/kits/walkin-house-recipe.md]
 
 ## Season 1: to build -- Map to world (natural survey)
-- [ ] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more [docs/costa-palma-natural.html]
-- [ ] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
+- [?] `map-town-relief-world` The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more (Found already carried into the world: topoZ lifts the whole town (BEND.liftK 2.5, ?hills=0 to compare), its hill shade lies on every block (hillShadeGround) and the parks have their knolls. Checked at the two steepest blocks; nothing added.) [docs/costa-palma-natural.html]
+- [?] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
 
 ## Season 1: to build -- Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
 - [ ] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]

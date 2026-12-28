@@ -282,8 +282,8 @@
 "title": "Sunset Pier, area 13 (an edge of University)",
 "spec": "docs/state/HANDOFF.md",
 "deps": [],
-"status": "pending",
-"note": "waits on University hood lock | University opens in Season 1 now (docs/unlock-plan.md): no longer waiting",
+"status": "blocked",
+"note": "The pier already stands with its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Needs from Sir: what else area 13 is to be (rides, stalls, an aquarium he can go into, its own mission), as no doc says.",
 "group": "Season 1: to build -- Flats dead space",
 "orig_group": "Flats dead space"
 },
@@ -820,16 +820,17 @@
 "title": "The town's lie of the land (topoZ) at the map's strength in the world -- check what the other session has carried over (relief shading, park knolls, ?hills) before adding more",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Map to world (natural survey)",
-"orig_group": "Map to world (natural survey)"
+"orig_group": "Map to world (natural survey)",
+"note": "Found already carried into the world: topoZ lifts the whole town (BEND.liftK 2.5, ?hills=0 to compare), its hill shade lies on every block (hillShadeGround) and the parks have their knolls. Checked at the two steepest blocks; nothing added."
 },
 {
 "id": "map-south-mole",
 "title": "The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper",
 "spec": "docs/costa-palma-natural.html",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Map to world (natural survey)",
 "orig_group": "Map to world (natural survey)"
 },

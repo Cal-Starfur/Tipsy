@@ -2515,9 +2515,15 @@ function sliceCellAt(x, y){
     const d = sliceBlockDist(b, x, y); if(d > S.reach) continue;
     if(d < bd){ bd = d; best = b; }
     if(d < od && sliceCellOpen(b.c.gc, b.c.gr)){ od = d; open = b; } }
+  if(y < -ROAD_HALF && WORLDGEN_COAST){ const e = edgeSiteCell(x, y); if(e) return e; }   // (an edge land's site is one place, with the street at its gate)
   if(!best) return sq;
   return bd <= SIDEWALK_W || !open ? best.c : open.c;
 }
+/* the edge lands' sites (EDGE_SITES), each whole in the slice of the block across from its gate */
+function edgeSiteCell(x, y){
+  if(!STREETPLAN.on) return null; const s = EDGE_SITES.find(q => x > q.x0 - 200 && x < q.x1 + 200 && y > q.y0); if(!s) return null;   // (200: neighbours meet, no strip of street left shut between two)
+  if(!s._cell || s._cellP !== SLICE_PLAN.P){ s._cellP = SLICE_PLAN.P; s._cell = sliceCellAt(s.blk ? s.blk[0] : (s.doors[0][0] + s.doors[0][1])/2, s.blk ? s.blk[1] : 0); }
+  return s._cell; }
 /* is this slice cell his? off the grid (gc/gr out of range) is the world's edge: nothing there to close */
 function sliceCellOpen(gc, gr){
   if(gc < 0 || gr < 0 || gc >= SLICE_COLS || gr >= SLICE_ROWS) return true;
@@ -282792,7 +282798,14 @@ function mapCoastBands(grid, dateStr, cband, cring, cpoly, cimg, cgreen){
     cband(hg.head.x0, hg.head.y0, HARBOR.COAST_X, hg.head.y0 + 220, "#8a8378");
     rb(hg.basin, "#7fb2c9");
     rb(hg.arm, "#9a938a");
-    rb(hg.mole, "#9a938a"); cring(hg.mole.head.x, hg.mole.head.y, hg.mole.head.r, "#9a938a");   // the south mole
+    /* the south mole: its rubble as it stands -- the footing, boulders along both faces and round the head, the paler crown,
+       and its root running out in a taper up the sand */
+    { const m = hg.mole, H = m.head, mc = (m.y0 + m.y1)/2, mh = (m.y1 - m.y0)/2, rr = mulberry32(0x301e), col = ["#a39c92", "#8f887e", "#b1aa9f", "#99928a"];
+      cpoly([[m.x1 - 20, m.y0 - 30], [m.x1 + 1100, mc - 120 - mh*0.25], [m.x1 + 1100, mc - 120 + mh*0.25], [m.x1 - 20, m.y1 + 30]].map(q => ({ x: q[0], y: q[1] })), "#cdbb88");
+      cband(m.x0, m.y0 - 24, m.x1, m.y1 + 24, "#7d766c"); cring(H.x, H.y, H.r + 24, "#7d766c");
+      const st = mh*0.34, L = m.x1 + 620 - H.x, n = Math.ceil(L/(st*1.15));
+      for(let i = 0; i < n; i++) for(let j = 0; j < 4; j++){ const x = H.x + (i + (j % 2)*0.5 + (rr() - 0.5)*0.5)*L/n, t = Math.max(0, (x - m.x1)/1100), hw = mh*(1 - 0.75*t), y = mc - 120*t + (-0.86 + j*0.573 + (rr() - 0.5)*0.16)*hw, r = st*(0.62 + rr()*0.5)*(1 - t*0.6); cring(x, y, r, col[Math.floor(rr()*4)]); }
+      for(let k = 0; k < 3; k++){ const R = H.r*(0.92 - k*0.36), q = Math.max(1, Math.round(Math.PI*2*R/(st*1.6))); for(let i = 0; i < q; i++){ const a = (i + rr()*0.5)/q*Math.PI*2; cring(H.x + Math.cos(a)*R, H.y + Math.sin(a)*R, st*(0.7 + rr()*0.45), col[Math.floor(rr()*4)]); } } }
     rb(hg.jetty.north, "#d2ccbf"); rb(hg.jetty.arm, "#d2ccbf");
     rb(hg.apron, "#d6cfbf");
     for(const r of hg.park.rects) rb(r, cgreen || "#c9cf9f");                        // Sea Lion Point
@@ -295493,6 +295506,7 @@ function sliceFogMap(ctx, toScreen, scale, W, H){
   g.fill("nonzero"); g.stroke(); g.beginPath();
   for(const R of S.rings) if(R.blocks.some(b => sliceCellOpen(b.c.gc, b.c.gr))){ const n = 24; for(let k = 0; k < n; k++){ const a = k/n*Math.PI*2, s = toScreen({ x: R.x + Math.cos(a)*R.r, y: R.y + Math.sin(a)*R.r }); k ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); } g.closePath(); }
   g.fill("nonzero");
+  if(STREETPLAN.on) for(const s of EDGE_SITES){ const c = edgeSiteCell((s.x0 + s.x1)/2, EDGE.y1); if(c && sliceCellOpen(c.gc, c.gr)) mapRectFill(g, toScreen, toScreen({ x: s.x0 - 200, y: s.y0 }), toScreen({ x: s.x1 + 200, y: 0 })); }   // (the edge lands' sites with their slice)
   const E = hoodLockEdge(), PAD = 8*BLOCK; mapRectFill(g, toScreen, toScreen({ x: -PAD, y: -PAD }), toScreen({ x: DISTRICT_W*BLOCK + E, y: DISTRICT_H*BLOCK + E }));
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.88; ctx.drawImage(F.cv, 0, 0); ctx.restore();
   return true;
@@ -295745,7 +295759,8 @@ function drawRouteMap(route){
     return { x0: s.from, x1: s.to, y0, y1, cx: (s.from + s.to)/2, cy: (y0 + y1)/2, type: s.mapType || "park", rim: s };
   });
   const extRects = bgRoute.grid.extLots.filter(lot =>
-    !(typeof hoodRimSiteOfLot === "function" && hoodRimSiteOfLot(lot))).map(lot => {
+    !(typeof hoodRimSiteOfLot === "function" && hoodRimSiteOfLot(lot)) &&
+    !(bgRoute.grid.plan && (lot.ox + lot.dv.x*lot.len/2 > CPL_ANNEX.x1 || lot.oy + lot.dv.y*lot.len/2 > DISTRICT_H*BLOCK + ROAD_HALF))).map(lot => {   // (past the Flats and the Letters' park the plan has no rim lots: none stands in the world)
     const p2x = lot.ox + lot.dv.x*lot.len, p2y = lot.oy + lot.dv.y*lot.len;
     const p3x = p2x + lot.rv.x*lotDepth, p3y = p2y + lot.rv.y*lotDepth;
     const p4x = lot.ox + lot.rv.x*lotDepth, p4y = lot.oy + lot.rv.y*lotDepth;
