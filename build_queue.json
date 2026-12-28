@@ -80,14 +80,14 @@
 {
 "id": "ul-sugar-missions",
 "title": "Sugar Hill's own missions: other missions that work their way into Sugar Hill, each opening one of its eight slices (as the follow-ups do now), in place of the seaside follow-ups that move to the coast",
-"spec": "Sir, 2026-12-28: \"sugar hill should open with other missions that work into it with slices.\" docs/unlock-plan.md",
+"spec": "Sir, 2026-12-28: \"sugar hill should open with other missions that work into it with slices.\"; \"does the mission launch from the flats and send you into the new slice? i think i like that mechanic.\" docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [
 "ul-snap"
 ],
 "status": "blocked",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "Needs from Sir: the stories -- which missions lead into Sugar Hill, and in what order they open slices 1-8. Already standing there: Letters on the Hill, the Foothill Scramble, the kart track, the plant nursery, the observatory, the scout camp, the Ferris Climb trailhead."
+"note": "How it works is settled, the same as every slice now: someone in the Flats asks, he takes it into the new slice, which is open while the mission runs and for good once it is done (SLICES). Needs from Sir: which missions -- he is not sure yet, to brainstorm. Already standing there: Letters on the Hill, the Foothill Scramble, the kart track, the plant nursery, the observatory, the scout camp, the Ferris Climb trailhead."
 },
 {
 "id": "ul-boardwalk",
@@ -421,15 +421,15 @@
 },
 {
 "id": "rr-league",
-"title": "Flats Racing League, on the go-kart track: different race course configurations on the same spot, raced as a season",
-"spec": "Sir, 2026-12-28: \"Racing League is all about the kart race i think. maybe we do diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md",
+"title": "Flats Racing League, on the go-kart track: five track layouts on the same spot, each with the feel of a Mario Kart level (its own theme, hazards, jumps, shortcuts and boosts), raced as a season. Our own designs: no Nintendo track, name, character or item copied",
+"spec": "Sir, 2026-12-28: \"5 lay outs for kart track based on mario cart levels. not a copy just a based on it to give [t]hat mario cart feel\"; \"Racing League is all about the kart race i think ... diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md, docs/kits/trophies.md",
 "deps": [
 "gap-kart-race"
 ],
-"status": "blocked",
+"status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Sir's idea, still a maybe. Needs from Sir: go ahead on the kart track? How many layouts, and do the standings board, Sprocket as champion and Champion Tune carry over?"
+"note": "Ready. The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
 },
 {
 "id": "ha-7-7",
