@@ -218210,9 +218210,13 @@ function secShiftGame(cfg, onDone){
         for(let k = 0; k < 3; k++){ const fy = yT + chh*(0.5 + k*0.15), x0 = wx - u*0.01, x1 = cx - cw*0.42;   // (three fingers round its front, under one another)
           x.strokeStyle = C2[3]; x.lineWidth = fw; x.beginPath(); x.moveTo(x0, fy + fw*0.2); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.55, x1, fy); x.stroke();
           x.strokeStyle = C2[4]; x.lineWidth = fw*0.32; x.beginPath(); x.moveTo(x0 - fw*0.3, fy - fw*0.12); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.2, x1 + fw*0.2, fy - fw*0.25); x.stroke(); }   // (each lit along its top)
-        { const px = cx + cw*0.05, push = Math.sin(G.t*9)*u*0.002;   // (the forefinger up the can's side and over onto the button, pressing)
-          x.strokeStyle = C2[3]; x.lineWidth = fw*0.95; x.beginPath(); x.moveTo(wx - u*0.016, yT + chh*0.34); x.quadraticCurveTo(cx + cw*0.7, yT + cw*0.05, px, yT - cw*0.46 + push); x.stroke();
-          x.strokeStyle = C2[4]; x.lineWidth = fw*0.3; x.beginPath(); x.moveTo(wx - u*0.024, yT + chh*0.3); x.quadraticCurveTo(cx + cw*0.62, yT - cw*0.06, px + fw*0.1, yT - cw*0.58 + push); x.stroke(); }
+        { const push = Math.sin(G.t*9)*u*0.002, ft = yT + chh*0.5 - fw*0.9;   // (THE FOREFINGER, from the top of the curled fingers on the can's front, up over the
+          // shoulder and hooked down onto the button from above -- slimmer than a thumb, its joints bent; never up from the wrist -- Sir, 2026-12-28, "it look like hes pressing
+          // the top of the can wwith his thumb")
+          const pts = [[cx + cw*0.3, ft], [cx + cw*0.42, yT + cw*0.02], [cx + cw*0.3, yT - cw*0.6 + push], [cx + cw*0.02, yT - cw*0.5 + push]];
+          x.strokeStyle = C2[3]; x.lineWidth = fw*0.95; x.beginPath(); x.moveTo(...pts[0]); for(const q of pts.slice(1)) x.lineTo(...q); x.stroke();
+          x.strokeStyle = C2[4]; x.lineWidth = fw*0.24; x.beginPath(); x.moveTo(pts[0][0] + fw*0.15, pts[0][1]); x.lineTo(pts[1][0] + fw*0.14, pts[1][1]); x.lineTo(pts[2][0], pts[2][1] - fw*0.2); x.stroke();   // (lit along its back)
+          secEll(x, pts[1][0] + fw*0.1, pts[1][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[2][0], pts[2][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[3][0], pts[3][1] + fw*0.05, fw*0.52, fw*0.4, C2[3]); }   // (its knuckles, and the fingertip flat on the button)   // (its knuckles)
         x.restore();
         for(let i = 0; i < 9; i++){ const a = -Math.PI/2 - 0.6 + Math.random()*1.2, d = Math.random()*f.h*0.25; secEll(x, nx + Math.cos(a)*d, ny + Math.sin(a)*d, f.h*(0.02 + 0.05*d/(f.h*0.25)), f.h*(0.02 + 0.05*d/(f.h*0.25)), 'rgba(200,240,205,' + (0.18*(1 - d/(f.h*0.25))).toFixed(3) + ')'); }
         lensPaint(x, f, k, G.cam*7919 + 13); } }   // (the paint on the glass, so over his hand and can beyond it -- Sir, 2026-12-28, "we wouldn't see the hand throug hthe black paint")
