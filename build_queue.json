@@ -4782,7 +4782,7 @@
 },
 {
 "id": "ul-s1-civic",
-"title": "Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms)",
+"title": "Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms); with them the hood's market hall, apartments, mid-rises and parking garages where the city plan map shows them",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 1 build-out (in unlock order)",
 "deps": [
@@ -4803,7 +4803,7 @@
 },
 {
 "id": "ul-s2",
-"title": "Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there)",
+"title": "Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group)",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 2",
 "deps": [
@@ -4814,7 +4814,7 @@
 },
 {
 "id": "ul-s3",
-"title": "Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here)",
+"title": "Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group)",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 3",
 "deps": [
@@ -4825,7 +4825,7 @@
 },
 {
 "id": "ul-s4",
-"title": "Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order",
+"title": "Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group)",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 4",
 "deps": [
@@ -4836,7 +4836,7 @@
 },
 {
 "id": "ul-s5",
-"title": "Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order",
+"title": "Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group)",
 "spec": "docs/unlock-plan.md",
 "group": "Unlock: Season 5",
 "deps": [
@@ -5530,6 +5530,56 @@
 "so-kerb-climb"
 ],
 "status": "pending"
+},
+{
+"id": "map-pier-plaza",
+"title": "Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "City map: planned landmarks (by season)",
+"deps": [
+"ul-boardwalk"
+],
+"status": "pending"
+},
+{
+"id": "map-city-hall",
+"title": "City Hall, Old Town (Season 2), on its block as the city plan map shows",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "City map: planned landmarks (by season)",
+"deps": [
+"ul-s2"
+],
+"status": "blocked"
+},
+{
+"id": "map-downtown",
+"title": "Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "City map: planned landmarks (by season)",
+"deps": [
+"ul-s4"
+],
+"status": "blocked"
+},
+{
+"id": "map-south-boardwalk",
+"title": "The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "City map: planned landmarks (by season)",
+"deps": [
+"ul-s3"
+],
+"status": "blocked"
+},
+{
+"id": "map-river-harbour",
+"title": "The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16)",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "City map: planned landmarks (by season)",
+"deps": [
+"ul-s5"
+],
+"status": "blocked"
 }
 ],
 "meta": {

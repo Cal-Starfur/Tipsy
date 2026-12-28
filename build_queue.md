@@ -337,6 +337,11 @@ graph LR
   so-kerb-climb --> fv-balance
   so-kerb-climb --> fv-frozen
   so-kerb-climb --> fv-lidlock
+  ul-boardwalk --> map-pier-plaza
+  ul-s2 --> map-city-hall
+  ul-s4 --> map-downtown
+  ul-s3 --> map-south-boardwalk
+  ul-s5 --> map-river-harbour
 ```
 
 ## Palmline Tower interior
@@ -817,7 +822,7 @@ graph LR
 ## Unlock: Season 2
 - [ ] `hb-chief` The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built [Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"; "add the yellow chief to the queue too".]
 - [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; "it will be in season 2") [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
-- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) (waits for the season before it) [docs/unlock-plan.md]
+- [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
 
 ## Season One: follow-ups (hood slices)
 - [?] `hs-core` Hood slices: hoods off the store; the city opens 3x3-block slices through follow-up missions (SLICES, sliceSync, sliceCellOpen); lock, routing, roadblocks, map wash and box, gifts by open cell; server refuses hood purchases, pays tips in a sliced hood (TS_SLICE_HOOD_OF) (Sir, 2026-12-16: "let's remove hoods from store". sliceDev(true) opens them all for a session) [https://claude.ai/artifact/GXyeQqo934Xx9i1yL3PsBA]
@@ -841,7 +846,7 @@ graph LR
 - [?] `mt-kit` Mountain trail kit: the foothill trails' build (FH_TRAIL / fhPlan: dirt, shoulder, ruts, berms, surface, height, planting kept off, the minimap) made general for any trail across the hills and the east range, from a polyline in blocks; trailhead (a sign, a bench, a gap in the kerb) and lookout (railed pad, bench, the view) pieces (one kit, every trail below built from it; the routes are MTN_PLAN's) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-vista-summit` Vista Summit Trail: Sierra Vista's turning circle up to a lookout over the estate (trailhead at the turning circle, clear of the Cone Slalom's start) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [?] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [x] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
@@ -857,17 +862,17 @@ graph LR
 - [ ] `ul-boardwalk` Boardwalk follow-ups to the coast: rename the inland hood east of the Flats (HOODS[1], the city plan map); the eight seaside follow-ups open coastal slices bordering open ground (the west-coast Strand below the Flats, toward Pier Plaza) -- sited on the city map first, then SLICES and each follow-up's places moved -- and the hood east of the Flats renamed Sugar Hill in the game (Sir, 2026-12-26: "Sugar hill"): its HOOD name, slice names (bw1-8) and every line naming it, with the Boardwalk name kept for the coast strip [docs/unlock-plan.md]
 - [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout [docs/unlock-plan.md]
 - [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
-- [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms) [docs/unlock-plan.md]
+- [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms); with them the hood's market hall, apartments, mid-rises and parking garages where the city plan map shows them [docs/unlock-plan.md]
 - [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Boardwalk (renamed) and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
 
 ## Unlock: Season 3
-- [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) (waits for the season before it) [docs/unlock-plan.md]
+- [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
 
 ## Unlock: Season 4
-- [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (waits for the season before it) [docs/unlock-plan.md]
+- [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
 
 ## Unlock: Season 5
-- [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (waits for the season before it) [docs/unlock-plan.md]
+- [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
 
 ## House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)
 - [ ] `ha-7-7` Block 7,7: Tweakers, Kapoor, Pereira, Salazar -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]
@@ -943,3 +948,10 @@ graph LR
 - [ ] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
 - [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]
 - [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
+
+## City map: planned landmarks (by season)
+- [ ] `map-pier-plaza` Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
