@@ -707,6 +707,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'foothill-scramble': 'Foothill Scramble',
   'boardwalk-dash': 'Boardwalk Dash',
   'kart-race': 'Kart Track Race',
+  'picnic-park': 'Picnic Park',
   'delivery-duel': 'Delivery Duel',
   'street-circuit': 'Flats Street Circuit',
   'dune-scramble': 'Dune Scramble',

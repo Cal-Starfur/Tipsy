@@ -748,10 +748,11 @@ function sliceCellBox(gc, gr, grid, pad){
    hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
    the Foothill Scramble are Sugar Hill's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
-const SEASON_HOOD_OF = { 'kart-race': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
+const SEASON_HOOD_OF = { 'kart-race': 1, 'picnic-park': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
 /* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
 const SEASON_AT = {
   'letters-on-hill': () => typeof CPL_RUN !== "undefined" && CPL_RUN.gate,
+  'picnic-park':     () => typeof RK_RACES !== "undefined" && RK_RACES['picnic-park'] && RK_RACES['picnic-park'].rival.host,
   'kart-race':       () => typeof RK_RACES !== "undefined" && RK_RACES['kart-race'] && RK_RACES['kart-race'].rival.host,
   'boardwalk-dash':  () => typeof DASH !== "undefined" && DASH.host,
 };
@@ -1863,6 +1864,10 @@ const WILD_BREEDS = {
 /* (a buck -- Sir, 2026-12-23: "make the deer taller still and give it an antlered variation": the mule deer with its antlers, a touch bigger) */
 WILD_BREEDS.buck = Object.assign({}, WILD_BREEDS.deer, { n: 'mule deer buck', size: 5.1, girth: 0.95, antler: 0x8c7a60, antlerTip: 0xddd2bc,
   coats: [{ n: 'mule deer buck', body: 0x7e6c58, dk: 0x58493a, chest: 0xece6da, ear: 0x6e5e4e }] });
+/* (a wild rabbit -- Sir, 2026-12-28: wild animals round the mountain trails -- off the dog hull as the night's critters are: small and round,
+   short legs, the hindquarters high, tall ears, a white stub of a tail; a desert cottontail's buff-grey) */
+WILD_BREEDS.rabbit = { n: 'cottontail', size: 1.05, body: 0.85, girth: 1.2, leg: 0.5, legR: 0.8, head: 0.95, headLong: 0.95, muzzle: 0.45, ear: 'hare', earH: 1.6, earIn: 0xd8b8a8,
+  tail: 'stub', tailC: 0xf4f0e8, hump: 1.5, rumpUp: 1.35, belly: true, nose: 0x8a6a5a, coats: [{ n: 'cottontail', body: 0x9a8670, dk: 0x6f604e, chest: 0xe8dfd0, ear: 0x8a7662 }] };
 function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
   const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
@@ -9211,6 +9216,7 @@ const SHOP_ICONS = {
   sandtrack: { col: 0xa8541a, s: [["r",0xf27a1e,-5.6,-13,11.2,26],["r",0x9a4a10,-3.6,-10,2.6,4.4,"f"],["r",0x9a4a10,1,-10,2.6,4.4,"f"],["r",0x9a4a10,-3.6,-3.4,2.6,4.4,"f"],["r",0x9a4a10,1,-3.4,2.6,4.4,"f"],["r",0x9a4a10,-3.6,3.2,2.6,4.4,"f"],["r",0x9a4a10,1,3.2,2.6,4.4,"f"],["r",0x2b2e33,-3,9.6,6,1.8,"f"]] },
   neonsign: { col: 0x2a2433, s: [["c",0x2a2433,0,0,12.5],["c",0xff5fc8,0,0,9.6,"f"],["c",0x2a2433,0,0,6.6,"f"],["r",0xffe6f6,-1,-9.2,2,1.6,"f"],["r",0x5ee8d8,-7,-0.9,14,1.8,"f"]] },
   orderticket: { col: 0xb9ae98, s: [["r",0xf7f2e4,-7,-12,14,24],["r",0xd8352a,-7,-12,14,5,"f"],["r",0x2b2e33,-4.6,-4.6,9.2,1.6,"f"],["r",0x2b2e33,-4.6,-1.4,6.2,1.6,"f"],["r",0x2b2e33,-4.6,1.8,7.8,1.6,"f"],["c",0x1f6b4a,2,7.4,2.9,"f"],["r",0xf7f2e4,0.8,6.8,2.4,1.2,"f"]] },
+  picnicbasket: { col: 0xb98046, s: [["p",0x7a4c22,[-10,-1,-8,-9,-3.5,-12.5,3.5,-12.5,8,-9,10,-1,7,-1,5.4,-7.4,2.4,-9.6,-2.4,-9.6,-5.4,-7.4,-7,-1]],["p",0xb98046,[-12,0,12,0,10,11.5,-10,11.5]],["r",0x8f5e2c,-11,4,22,1.6,"f"],["r",0x8f5e2c,-10.4,8,20.8,1.6,"f"],["r",0xd8352a,-13,-2.6,26,4.2],["p",0xd8352a,[-1,1,8,1,6.5,6.6,1,8]],["r",0xf6f2e8,1.4,2.4,2.2,2.2,"f"],["r",0xf6f2e8,4.4,2.4,2.2,2.2,"f"]] },
   kartwheel: { col: 0x2b2e33, s: [["c",0x24262c,0,0,11.5],["c",0xe6e1d4,0,0,8.4,"f"],["r",0x3b4048,-9,-2,18,4],["r",0x3b4048,-2,-1,4,10],["c",0x2f6fd0,0,0,4.2,"f"],["c",0xf4f2ec,0,0,1.9,"f"],["r",0xe0402f,-1.6,-11.4,3.2,3]] },
   propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
   oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
@@ -11307,7 +11313,7 @@ function owStep(scene, dt){
   if(typeof twkBrawlStep === "function" && twkBrawlStep(scene, ow, sx, sy, mag, dt)) return;
   /* the geofence's autopilot, when it has the stick (owGeofenceTick) */
   derbyTick(scene, ow);                                                     // TIDEWATER GREEN: the soapbox race starts when he comes in (DERBY_RACE)
-  const _gf = owGeofenceTick(scene, ow, D, dt) || gothAutoTick(scene, ow, dt);   // (and Luna's mission's autopilot: GOTH)
+  const _gf = kgvDrive(ow, sx, sy) || owGeofenceTick(scene, ow, D, dt) || gothAutoTick(scene, ow, dt);   // (and Luna's mission's autopilot: GOTH)
   if(_gf) mag = _gf.mag;
   const w = _gf ? _gf.w : pkTurnStick(scene, owScreenToWorld(sx, sy));
   const wantYaw = mag > 0 ? Math.atan2(w.y, w.x) : ow.yaw;
@@ -61047,6 +61053,7 @@ const KEY_ITEMS = [
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
   { id: 'kartwheel', name: "Axle's steering wheel", icon: 'kartwheel', key: true, where: "Go-Kart Track · off Axle" },
+  { id: 'picnicbasket', name: "Picnic basket", icon: 'picnicbasket', key: true, where: "Go-Kart Track · Picnic Park" },
   { id: 'orderticket', name: "The duel's order ticket", icon: 'orderticket', key: true, where: "Lagoon Coffee Roasters · off Sprocket" },
   { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
   { id: 'sandtrack', name: "Sandy's sand track", icon: 'sandtrack', key: true, where: "Sunset Shore · off Sandy" },
@@ -61100,7 +61107,7 @@ const KEEPSAKES = {
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'pole-position': 'kartwheel', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'pier-pressure': 'seashell', 'pole-position': 'kartwheel', 'picnic-park': 'picnicbasket', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -62780,7 +62787,7 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'kart-race': 'runway-drag', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'kart-race': 'runway-drag', 'picnic-park': 'kart-race', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
                'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
@@ -208241,7 +208248,7 @@ function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch){
    and a tag line trails from each foot, which the hillside crew take hold of to steady it down. It all swings as one from how the
    drone flies (cplSwingTick): the line leans, the bar follows, the letter most of all.
    Every truck brings its letter with the bar, slings and ring already on, the ring hung down by the deck for Wren to reach. */
-const CPL_RIG = { ringDrop: 60, sling: 62, chain: 34, bar: 58, lugU: 44, lugV: 446, tag: 118 };
+const CPL_RIG = { ringDrop: 60, sling: 62, chain: 34, bar: 58, lugU: 44, lugA: 25, lugV: 446, tag: 118 };
 CPL_RIG.hang = CPL_RIG.sling + CPL_RIG.chain + CPL_RIG.lugV;               // the ring down to the letter's foot
 /* where the ring waits: over the trailer's pavement edge, by the letter's east foot */
 function cplRingRest(Lp){ return { x: Lp.x + 196, y: Lp.y - 74, z: 118 }; }
@@ -208287,7 +208294,7 @@ function cplDrawRig(scene, g, o, sag, off){
   /* the lugs: a steel plate bolted over the letter's top edge, its shackle */
   for(const s of [-1, 1]){
     if(off){ const a = end(s*(R.bar - 8), 0, -4); cplRope(scene, g, a, { x: a.x, y: a.y, z: a.z - R.chain }, 0, 3.4, 0x7d868d); continue; }   // (let go: the chains hang)
-    const c = lug(s*R.lugU), f = (a, h) => scene.W(c.x + a, o.by + 1, c.z + h);
+    const c = lug(s*(o.ch === 'A' ? R.lugA : R.lugU)), f = (a, h) => scene.W(c.x + a, o.by + 1, c.z + h);
     g.fillStyle(0x59626a, 1); g.fillPoints([f(-9, -24), f(9, -24), f(9, 12), f(-9, 12)], true);
     const d = f(0, -14); g.fillStyle(0xc9d0d5, 1); g.fillCircle(d.x, d.y, Math.max(0.8, 2.6*K));
     cplRope(scene, g, end(s*(R.bar - 8), 0, -4), { x: c.x, y: o.by, z: c.z + 12 }, 0, 3.4, 0x7d868d);                       // (the chain)
@@ -218316,8 +218323,8 @@ const NW_SHIFT = {
     // (Sir, 2026-12-16: "too slow ... cut in half": 52 s an hour was 7 min a night)
   intro: ['Keep the porch pirates out of the Heights.'],   // (Sir, 2026-12-19: "is the only line that we need the rest is just repetative")
   won: "Shift's over.",
-  guard: () => NW_DAYGUARD.stand ? NW_DAYGUARD : null,
-  botPic: () => NW_PATROLPIC.front && NW_PATROLPIC.side ? NW_PATROLPIC : null,   // (the patrol bot in the game's own art: nwPatrolPics)   // (Wendell, the day guard, in the game's own person art: nwDayGuardPrep)
+  /* (no guard, no botPic -- polish, 2026-12-28: six o'clock is off (dawn: false), so Wendell's walk-up pictures and the patrol bot's flat face-on and
+     side-on ones were made every shift and never shown; the bot on a feed is its turned pictures, NW_PATROLPIC.iso) */
   texts: [{ hour: 5, at: 8, from: 'RAY', say: 'Still pushing. All quiet there?' }],   // (Sir, 2026-12-16: the midpoint, "Ray texts": at 3 AM, as the gull comes)
   power: null,   // (no generator: Sir, 2026-12-18, "lets get rid of the charging idea from the generator we dont need that extra mechanic at all" -- it was { base: 0.085, cams: 0.05, flash: 2.5, climb: 0.1 })
   rush: 0.05, dwellDrop: 0.08, minDwell: 2.5, botSpare: 2.5, pairFrom: 5,   /* (Sir, 2026-12-17, "make this challenging": the night speeds up; from 3 AM the pirates in pairs.
@@ -218581,9 +218588,8 @@ function nwNightVision(src){
   return c;
 }
 function nwDayGuardPrep(){
-  const D = NW_DAYGUARD, s = scn(); if(D.busy || D.stand || !s || !s.add || typeof s.drawPersonHull !== "function") return;
+  const D = NW_DAYGUARD, s = scn(); if(D.busy || D.done || !s || !s.add || typeof s.drawPersonHull !== "function") return;
   D.busy = true;
-  const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B), walk = [];
   const shot = (ph, moving, done, paint, pitch, kk) => {
     const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip };
     let g = null, rt = null;
@@ -218592,19 +218598,16 @@ function nwDayGuardPrep(){
       /* (seen near level, as through the post's door: the world's projection with its pitch let down, so his face shows under his cap) */
       const pt = pitch || D.pitch;   // (pitch 0.5: the town's own projection, for the photographed feeds)
       s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*pt - (z - this.camZ))*this.K + this.cy }; };
-      if(paint) paint(g); else s.drawPersonHull(g, 0, 0, 0, -Math.PI*0.25, B.build, B.skin, U.shirt, U.pants, B.hair, U.shoe, moving ? walkSin(ph + Math.PI/8) : 0, moving, 0, 0, null, U, false, {}); }
+      paint(g); }
     catch(e){ console.warn('nwDayGuard', e); }
     finally { delete s.W; Object.assign(s, keep); }
     try { rt = s.add.renderTexture(0, 0, D.W, D.H).setVisible(false); rt.draw(g, 0, 0);
       rt.snapshot(img => { try { done(img || null); } finally { rt.destroy(); g.destroy(); } }); }
     catch(e){ if(rt) rt.destroy(); if(g) g.destroy(); done(null); }
   };
-  const next = k => { if(k < 8) shot(k/8*Math.PI*2, true, img => { if(img) walk.push(img); next(k + 1); });
-    else shot(0, false, img => { D.walk = walk; D.stand = img;
-      /* THE PATROL BOT, the same way (Sir, 2026-12-16: "this doesn't look like our bot"): the game's own patrolbot (drawProp, the post's
-         Security skin), face on and turned to roll, each also in the cameras' night vision (NW_PATROLPIC) */
-      const bot = (fd, done2) => shot(0, false, done2, g => s.drawProp(g, "patrolbot", 0, 0, 0, fd, 0, 0, 7, { skin: "security", still: true }));
-      bot(0.5, a => bot(1, b => { nwPatrolPics(a, b);
+  /* (Wendell's 8 steps and stood, and the bot's face-on and side-on pictures, are no longer made: six o'clock is off, and the feeds walk the bot
+     by its turned pictures (botIso below) -- the pirates' and the bot's feed pictures come in the sooner) */
+  const next = () => {
         /* THE PORCH PIRATES, the same way (Sir, 2026-12-16: "keep there maks but look more like our people from the game"): two of the
            game's own porch pirates (streetLook 'porchPirate', the Porch Rats' hoodies and packs, their gaiters off), face on and at a run
            side on (4 strides), read back for SEC_PIRATE_PIC; the rubber masks are drawn over their faces live (secMaskFace) */
@@ -218633,8 +218636,8 @@ function nwDayGuardPrep(){
             else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
-          else { nwPatrolIso(bshots, D); D.busy = false; } };
-        one(0, () => botIso(0)); })); }); };
+          else { nwPatrolIso(bshots, D); D.busy = false; D.done = true; } };
+        one(0, () => botIso(0)); };
   next(0);
 }
 /* the patrol bot's pictures, read back: its box in the picture (its bounds, for sizing by its height) and a night-vision copy of each
@@ -218734,7 +218737,7 @@ function nwAccept(){
   const scene = scn(), R = NW;
   if(R.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  nwDayGuardPrep();   // (Wendell's pictures for six o'clock, made now: the shift sleeps the game's loop)
+  nwDayGuardPrep();   // (the pirates' and the patrol bot's pictures for the feeds, made now: the shift sleeps the game's loop)
   /* Ray off down the drive at a hurry, and gone */
   const now = scene.time.now, p = nwGuardAt(now);
   /* (to his car in the yard, in by its driver's door, and away down the drive in it -- Sir, 2026-12-22, "give the security guard a car that is
@@ -218890,15 +218893,16 @@ function spTick(scene, ow){
    solid, and it wanders back once he's gone; it steps aside from a car going by. It comes and goes only off screen. Not in a room, nor in a
    camera's feed (Night Watch draws its own) */
 const WILD_TOWN = {
-  v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
-  r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10 },   // (body radius, for what's solid: twkBlocked)
-  run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360 }, calm: 750, near: 3200, car: 46, pts: 9
+  v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045, rabbit: 0.035 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
+  r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10, rabbit: 8 },   // (body radius, for what's solid: twkBlocked)
+  run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360, rabbit: 260 }, calm: 750, near: 3200, car: 46, pts: 9
 };
 let _wildTown = null;
 /* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
    the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
 function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
-function wildTownHourIn(kind){
+function wildTownHourIn(kind, A){
+  if(A && A.day) return true;   // (out on the mountain trails, the deer and the rabbits are about by day: MT_WILD)
   const L = nightLevel(); if(kind !== 'deer' && kind !== 'buck') return L >= 0.5;
   if(L > 0) return true;   // (deer: the night, and two hours either side of it)
   const d = new Date(), h = NIGHT_CLOCK.time != null ? +NIGHT_CLOCK.time : d.getHours() + d.getMinutes()/60;
@@ -218922,6 +218926,10 @@ function wildTownPlan(scene){
       if(k === 5) patch('coyote', x0 + (x1 - x0)*0.5, fhShelfY(k, x0 + (x1 - x0)*0.5), 600); }
     for(const f of [0.25, 0.75]){ const [, , x0, x1] = FH_TRAIL.SHELVES[0], x = x0 + (x1 - x0)*f; patch('coyote', x, fhShelfY(0, x), 500); }
   }
+  /* THE MOUNTAIN TRAILS' WILD ANIMALS (Sir, 2026-12-28: "wild animals"; "both"): MT_WILD's homes beside the trails -- deer (a buck with
+     each herd) grazing by the lakes and in the plateau's meadows, by day as well; rabbits by the brush along the trails, by day; coyotes
+     out on the plateau, raccoons and possums by the lakes, at night */
+  if(WORLDGEN_COAST && typeof mtWildHomes === 'function') for(const h of mtWildHomes()){ const n0 = out.length; patch(h.kind, h.x, h.y, h.r); for(let i = n0; i < out.length; i++) out[i].day = !!h.day; }
   /* deer in Sierra Vista's grounds */
   if(WORLDGEN_COAST && typeof sierraGeo === 'function'){ const S = sierraGeo();
     for(const f of [0.2, 0.55, 0.85]){ const x = S.xw + (S.xe - S.xw)*f; patch(f > 0.5 ? 'buck' : 'deer', x, S.wallY - 900, 700); patch('deer', x + 200, S.wallY - 1000, 700); } }
@@ -218961,7 +218969,7 @@ function wildTownQueue(scene, t, queuePerson, layerFor){
   for(const A of P){
     if(Math.abs(A.x - bx) + Math.abs(A.y - by) > WILD_TOWN.near){ A.on = false; continue; }
     const z = fxGZ(A.x, A.y), seen = scene.visProp("people", A.x, A.y, z);
-    if(!seen){ A.on = wildTownHourIn(A.kind); if(!A.on){ A.flee = false; A.x = A.pts[0].x; A.y = A.pts[0].y; } }   // (it comes and goes off screen only)
+    if(!seen){ A.on = wildTownHourIn(A.kind, A); if(!A.on){ A.flee = false; A.x = A.pts[0].x; A.y = A.pts[0].y; } }   // (it comes and goes off screen only)
     if(!A.on) continue;
     wildTownStep(scene, A, dt, now);
     if(!seen) continue;
@@ -231514,6 +231522,20 @@ class WorldScene extends Phaser.Scene {
       q(P.map(([x, y]) => W(x*0.82, y*0.82, h)), 0xc2bdb1);
       return;
     }
+    if(it.kind === 'reed'){
+      /* REEDS at a lake's edge (Sir, 2026-12-28: landscaping round the trails): tall green blades fanned a little, the far ones darker
+         first, and a few cattails -- a thin stalk, a brown head, a spike -- among them */
+      const base = W(0, 0, 1), K = this.K, H = 110*s*K, rr = mulberry32(((Math.round(it.x)*7919) ^ (Math.round(it.y)*104729) ^ 0x7eed) >>> 0);
+      if(base.x < -80 || base.y < -160 || base.x > this.vpW() + 80 || base.y > this.vpH() + 80) return;
+      for(let b = 0; b < 15; b++){ const sp = (b - 7)/7, hh = H*(0.55 + 0.45*rr()), lx = sp*30*s*K + (rr() - 0.5)*10*K;
+        g.fillStyle(b % 3 === 0 ? 0x587a3c : b % 3 === 1 ? 0x6f9448 : 0x82a656, 1);
+        g.fillTriangle(base.x - 2.6*K + sp*12*K*s, base.y, base.x + 2.6*K + sp*12*K*s, base.y, base.x + lx, base.y - hh); }
+      for(let c = 0; c < 3 + Math.floor(rr()*3); c++){ const ox = (rr() - 0.5)*36*s*K, hh = H*(0.85 + 0.35*rr()), x = base.x + ox, top = base.y - hh;
+        g.lineStyle(Math.max(1, 1.3*K), 0x6a7f3e, 1); g.lineBetween(base.x + ox*0.4, base.y, x, top - 8*K);
+        g.fillStyle(0x6b4a2b, 1); g.fillRoundedRect(x - 2.6*K, top, 5.2*K, 15*K, 2.4*K);
+        g.fillStyle(0x86603a, 1); g.fillRect(x - 2.6*K, top + 2*K, 1.6*K, 11*K); }
+      return;
+    }
     /* a clump of ornamental grass: blades fanned up and out, arching */
     const COLS = [[0xc6b77e, 0xa99c63], [0x9fae6a, 0x7f8f4e], [0x8fb2a8, 0x6f938a]][it.col || 0];
     const base = W(0, 0, 1), K = this.K, H = 64*s*K;
@@ -243129,10 +243151,11 @@ class WorldScene extends Phaser.Scene {
       const dry = this.route && this.route.grid ? eastGeo(this.route.grid) : null, thin = dry && cx > dry.X1 ? eastDens(dry, cx, cy)/0.9 : 1;
       const lk = WORLDGEN_COAST ? palmaShore(cx, cy) : 0;          // (LAKE PALMA's shore: green and thick round the water, palmaShore)
       if(!at) continue;
-      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk);
+      const top = at.k === this.hillCache().terr.n - 1, mt = top && WORLDGEN_COAST ? mtLandDens(cx, cy) : 0;   // (THE MOUNTAIN TRAILS' LANDSCAPING: the plateau planted by its trails)
+      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk, mt*thin);
       if(roll >= dn || at.back < 70 || at.front < 80) continue;
-      if(this.hillPlantBlocked(cx, cy, 120)) continue;
-      const cl = this.hillClump(cx, cy, at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
+      if(this.hillPlantBlocked(cx, cy, 120) || (mt && mtFurnNear(cx, cy, 200))) continue;
+      const cl = this.hillClump(cx, cy, mt > P.dens[at.k + 1] ? Object.assign({}, at, { trail: 1 }) : at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
       if(cl) cell.push(cl);
     }
     C.cells.set(key, cell);
@@ -243147,8 +243170,8 @@ class WorldScene extends Phaser.Scene {
       const x = Math.round(cx + Math.cos(an)*d), y = Math.round(cy + Math.sin(an)*d*0.8);
       const here = first ? at : this.hillTerraceAt(x, y);
       if(!here || here.k !== at.k || here.back < 45 || here.front < 60) continue;
-      if(!first && this.hillPlantBlocked(x, y, 60)) continue;
-      let kind = pick(first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix)
+      if(!first && (this.hillPlantBlocked(x, y, 60) || (at.trail && mtFurnNear(x, y, 120)))) continue;
+      let kind = pick(at.trail && !lush ? (first ? MT_LAND.lead : MT_LAND.mix) : first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix; by a mountain trail, MT_LAND's)
       if(lush && kind === "palm") kind = "tree";
       { const G = this.route && this.route.grid ? eastGeo(this.route.grid) : null;   // (dried round the north-east corner: the east band's mix)
         const zn = G && x > G.X1 ? eastZone(G, x, y) : "lawn";
@@ -256661,6 +256684,11 @@ class WorldScene extends Phaser.Scene {
        as a lobe down the head's side */
     const ear = s => () => {
       const E = B.ear;
+      if(E === 'hare'){                             // a rabbit's: long and narrow, stood up off the crown and leaning back a touch (WILD_BREEDS.rabbit)
+        const c = [headA - headR*0.4, jb + s*headR*0.38, headH + headR*0.62 + earH*0.85];
+        sphere(c, earH*0.42, EAR, { ra: 0.42, rb: 0.4, rh: 2.3, K: 5, n: 10 });
+        if(B.earIn) sphere([c[0] + earH*0.1, c[1], c[2] + earH*0.04], earH*0.3, P3(B.earIn), { ra: 0.34, rb: 0.36, rh: 2.3, K: 4, n: 10 });
+        return; }
       if(E === 'round' || E === 'mule'){            // a possum's or raccoon's round ear, a mule deer's great one: a disc stood on the head, out to its side
         const mu = E === 'mule', c = mu ? [headA - headR*0.45, jb + s*(headR*0.55 + earH*0.45), headH + headR*0.6 + earH*0.3] : [headA - headR*0.2, jb + s*headR*0.62, headH + headR*0.72 + earH*0.25];
         sphere(c, earH*(mu ? 0.62 : 0.5), EAR, { ra: 0.5, rb: mu ? 0.6 : 0.85, rh: mu ? 1.3 : 1, K: 5, n: 10 });   // (thick enough to read side on)
@@ -271743,7 +271771,7 @@ class WorldScene extends Phaser.Scene {
        postupdate writes landing on a frame already drawn. */
     this._frameDt = dt;
     const _nwLive = typeof nwLiveFrame === "function" ? nwLiveFrame(this) : null;   // (a Night Watch feed asking: this frame is drawn at its camera)
-    if(_nwLive !== NW_LIVE_SKIP) this.drawWorld(t);
+    if(!kgvFrame(this, dt) && _nwLive !== NW_LIVE_SKIP) this.drawWorld(t);   // (a kart race is seen from behind him: THE CHASE VIEW)
     if(_nwLive){ _nwLive(); } else
     /* drawRobot is NOT called here any more -- he is queued into
        worldVQ at his own depth and drawn in sort order with every other
@@ -281069,7 +281097,7 @@ var RK_LINK = null;
 function rkDefine(D){
   for(const [k, v] of Object.entries({ vMul: 2.4, hw: 150, lane: 60, away: 420, runOut: 420, countMs: 3000, rollV: 620, parK: 1.5, fillet: 220 })) if(D[k] == null) D[k] = v;
   RK_RACES[D.id] = D;
-  RACE_RIVALS[D.rival.key] = { name: D.rival.name, race: D.id, upgrade: D.upgrade, loadout: D.rival.loadout, ride: D.rival.key };
+  if(!D.league) RACE_RIVALS[D.rival.key] = { name: D.rival.name, race: D.id, upgrade: D.upgrade, loadout: D.rival.loadout, ride: D.rival.key };
   /* A LINK STRAIGHT TO THE RIVAL (as ?race=boardwalk): ?race=<link> stands Tipsey a little way from him, the race open for that session. Nothing is saved */
   let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
   if(D.link && q === D.link){ RK_LINK = D.id;
@@ -281125,6 +281153,7 @@ function rkPhys(){
   if(!rkLive()) return null;
   const D = _rkPhysD, k = rkD().vMul;
   Object.assign(D, OW_D); D.vMax = OW_D.vMax*k; D.accel = OW_D.accel*k; D.turnVPeak = OW_D.turnVPeak*k; D.leanGain = OW_D.leanGain*0.6;
+  if(rkD().league) kglPhys(D);
   return D;
 }
 /* the two places on the line: Tipsey on its left lane, the rival its right, both facing along it */
@@ -281286,7 +281315,7 @@ function rkTick(scene, ow){
   if(RK.stage !== 'live') return;
   RK.el += dt/1000;
   if(RK.foul && RK.el < 0.8) ow.vel = Math.min(ow.vel, 0.01);                  // (off before the green: his wheels spin)
-  const me = rkNearest(P, ow.px, ow.py, D.free ? null : RK.ti), left = D.free ? Math.hypot(ow.px - P.fin.x, ow.py - P.fin.y) : 0; RK.ti = me.i; RK.myS = D.free ? P.fin.s - Math.abs(ow.px - P.fin.x) - Math.abs(ow.py - P.fin.y) : Math.max(RK.myS || 0, me.s);
+  const me = (D.near && D.near(P, ow)) || rkNearest(P, ow.px, ow.py, D.free ? null : RK.ti), left = D.free ? Math.hypot(ow.px - P.fin.x, ow.py - P.fin.y) : 0; RK.ti = me.i; RK.myS = D.free ? P.fin.s - Math.abs(ow.px - P.fin.x) - Math.abs(ow.py - P.fin.y) : Math.max(RK.myS || 0, me.s);
   rkRivalTick(scene, ow, dt);
   if(scene.state === "tipped"){ rkEnd(scene, 'tipped over'); return; }
   if(RK.el > P.par){ rkEnd(scene, 'ran out of time'); return; }
@@ -281369,7 +281398,7 @@ function rkCard(scene){
     if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents, race: D.id }) })
       .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {}); }
   /* the prizes: his tips, his ride (PINK SLIPS), the race's paint, the upgrade fitted */
-  const skin = tpSkinById(D.skin), newSkin = won && skin && !tpProfile.owned.has(D.skin), newRide = won && !tpProfile.owned.has(D.rival.key), newUp = won && tpGrantUpgrade(D.upgrade), U = RACE_UPGRADES[D.upgrade] || {};
+  const skin = tpSkinById(D.skin), newSkin = won && skin && !tpProfile.owned.has(D.skin), newRide = won && !D.league && !tpProfile.owned.has(D.rival.key), newUp = won && tpGrantUpgrade(D.upgrade), U = RACE_UPGRADES[D.upgrade] || {};
   if(newRide) tpProfile.owned.add(D.rival.key);
   if(newSkin) tpProfile.owned.add(D.skin);
   if(newRide || newSkin){ tpSaveProfile(); tpRender(); if(IS_DEVVIT_BUILD && D.trophy) Promise.resolve(claim).catch(() => {}).then(() => tpSubmitClaim(D.trophy)).catch(() => {}); }
@@ -281703,9 +281732,12 @@ const KTR = { laps: 2, grid: 12640 };
 const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrRaw(){
-  const P = kgPlan(); if(!P) return null;
+  return ktrLaps(kgPlan('base'), KTR.laps);
+}
+function ktrLaps(P, laps){
+  if(!P) return null;
   const s0 = P.ss.reduce((m, q) => Math.abs(q.x - 30300) + Math.abs(q.y - KG.line) < Math.abs(m.x - 30300) + Math.abs(m.y - KG.line) ? q : m).s, out = [[30300, KTR.grid + 60]];
-  for(let u = 0; u < KTR.laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
+  for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
   out.push([30300, KG.line - 40]); return out;
 }
 rkDefine({ id: 'kart-race', name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
@@ -285575,12 +285607,14 @@ const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 1
   liv: [{ col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 7 }, { col: 0x2f6fd0, dk: 0x22529c, stripe: 0xf4f2ec, no: 4 }, { col: 0xe8b32a, dk: 0xb88a1c, stripe: 0x1e1e22, no: 7 }, { col: 0x2f9a6a, dk: 0x21704c, stripe: 0xf4f2ec, no: 4 }, { col: 0xf4f2ec, dk: 0xc9c4b8, stripe: 0xd8352a, no: 7 }],
   asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
 let _kgPlan;
-function kgPlan(){
-  if(_kgPlan !== undefined) return _kgPlan;
+const _kgPlans = {};   // (one a layout: KGT; the one laid now is _kgPlan)
+function kgPlan(id){
+  const key = id || 'base', KT = KGT[key];
+  if(_kgPlans[key] !== undefined) return id ? _kgPlans[key] : (_kgPlan = _kgPlans[key]);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
-  const b = planGap(g, 'karts'); if(!b) return (_kgPlan = null);
+  const b = planGap(g, 'karts'); if(!b) return (_kgPlans[key] = null);
   /* the line: a closed Catmull-Rom through KG.pts, a sample about every 40, how far along and how hard it turns (+ to its right) */
-  const P = KG.pts, n = P.length, ss = []; let L = 0;
+  const P = KT ? KT.pts : KG.pts, n = P.length, ss = []; let L = 0;
   for(let i = 0; i < n; i++){ const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n], m = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])/40));
     for(let k = 0; k < m; k++){ const t = k/m, c = j => 0.5*(2*p1[j] + (p2[j] - p0[j])*t + (2*p0[j] - 5*p1[j] + 4*p2[j] - p3[j])*t*t + (3*p1[j] - p0[j] - 3*p2[j] + p3[j])*t*t*t); ss.push({ x: c(0), y: c(1) }); } }
   const N = ss.length;
@@ -285591,7 +285625,7 @@ function kgPlan(){
   const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y)); return m; };
   for(let i = 0; i < N; i++){ let k = 0; for(let j = -3; j <= 3; j++){ const v = ss[(i + j + N) % N].k; if(Math.abs(v) > Math.abs(k)) k = v; }
     if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(KG.half + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
-    if(mx < KG.wall.x + 60 || far(mx, my) < KG.half + 30 || !indIn(F, mx, my)) continue;
+    if(mx < KG.wall.x + 60 || far(mx, my) < KG.half + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
     tyres.push({ i, a: p0, b: p1, x: mx, y: my, n: Math.max(1, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)/36)) }); }
   /* the fence: on the block's own outline (SP19), open at the gate */
   const segs = [], G = KG.gate;
@@ -285602,9 +285636,10 @@ function kgPlan(){
   fence.forEach(f => { f.x = (f.a[0] + f.b[0])/2; f.y = (f.a[1] + f.b[1])/2; });
   /* shade trees: the strip south of the paddock, and the infields, clear of the line */
   const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
-  for(const [x, y] of T) if(indIn(F, x, y) && far(x, y) > KG.half + 150) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
+  for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > KG.half + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
   const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
-  return (_kgPlan = { b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) });
+  const out = (_kgPlans[key] = { key, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
+  return out;
 }
 /* a place on the line: s along it (it goes round), v across it */
 function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
@@ -285612,8 +285647,8 @@ function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; w
   return { x: x - Math.sin(th)*(v || 0), y: y + Math.cos(th)*(v || 0), th, k: a.k + (c.k - a.k)*f, i: lo }; }
 function kgNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 4200 && s.botX < P.bb[2] + 4200 && s.botY > P.bb[1] - 4200 && s.botY < P.bb[3] + 4200; }
 /* THE TRACK TAKEN FOR A RACE (gap-kart-race): its four stand in the pit lane till it is over */
-function kgRacing(){ return typeof RK !== "undefined" && rkShown() && RK.id === 'kart-race'; }
-function kgKartAt(P, k){ return kgRacing() ? { x: KG.pit.x, y: 11720 + k.i*200, th: -Math.PI/2 } : kgAt(P, k.s, k.lat); }
+function kgRacing(){ return typeof RK !== "undefined" && rkShown() && (RK.id === 'kart-race' || !!KGL.on); }
+function kgKartAt(P, k){ const f = KGL.on && KGL.field[k.i]; if(f) return f; return kgRacing() ? { x: KG.pit.x, y: 11720 + k.i*200, th: -Math.PI/2 } : kgAt(P, k.s, k.lat); }
 function kgTick(scene, ow){
   if(!scene || scene.state !== "play") return; const P = kgPlan(); if(!P || !kgNear(P)) return;
   if(kgRacing()) return;
@@ -285628,8 +285663,8 @@ function kgTick(scene, ow){
 }
 SEASON_HOOKS.tick.push(kgTick);
 /* THE GROUND (planBlockGround, on the block's lawn): the paddock's slabs, the pit lane, the circuit a sample at a time, its lines, kerbs, grid and line */
-function kgGroundPaint(S, g){
-  const P = kgPlan(); if(!P) return;
+function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase view)
+  const P = kgPlan(id); if(!P) return;
   const q4 = (Q, col, z, a) => { const R = Q.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(R)) S.quadOn(g, R, col, a == null ? 1 : a); };
   const rect = (x0, y0, x1, y1, col, z) => { const nx = Math.max(1, Math.round((x1 - x0)/240)), ny = Math.max(1, Math.round((y1 - y0)/240)); for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const a = x0 + (x1 - x0)*i/nx, c = x0 + (x1 - x0)*(i + 1)/nx, b = y0 + (y1 - y0)*j/ny, d = y0 + (y1 - y0)*(j + 1)/ny; q4([[a, b], [c, b], [c, d], [a, d]], col, z); } };
   const line = (p, q, w, col, z) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/L*w, ny = (q[0] - p[0])/L*w; q4([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], col, z); };
@@ -285641,7 +285676,8 @@ function kgGroundPaint(S, g){
   const PL = [[30420, 14330], [30080, 14080], [PT.x, 13700], [PT.x, 12600], [PT.x, 11500], [30060, 11130], [30330, 10900]];
   for(let i = 0; i < PL.length - 1; i++){ const m = Math.max(1, Math.round(Math.hypot(PL[i + 1][0] - PL[i][0], PL[i + 1][1] - PL[i][1])/200)); for(let k = 0; k < m; k++){ const f = t => [PL[i][0] + (PL[i + 1][0] - PL[i][0])*t, PL[i][1] + (PL[i + 1][1] - PL[i][1])*t]; line(f(k/m), f((k + 1)/m), PT.half, KG.asphP, 0.45); }
     if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
-  /* the circuit */
+  /* the circuit (a league layout's own ground under it, its strips over it: KGT) */
+  const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
   const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = KG.half;
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
     q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], KG.asph, 0.6); }
@@ -285655,6 +285691,7 @@ function kgGroundPaint(S, g){
   for(let i = 0; i < 10; i++) for(let k = 0; k < 2; k++) q4([[x0 + i*w, y + k*24], [x0 + (i + 1)*w, y + k*24], [x0 + (i + 1)*w, y + k*24 + 24], [x0 + i*w, y + k*24 + 24]], (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2, 0.9);
   for(let i = 0; i < 8; i++){ const x = 30300 + (i % 2 ? 62 : -62), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
   for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, KG.edge, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, KG.edge, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, KG.edge, 0.6); }
+  if(KT) kglPads(P, KT, q4);
 }
 /* a run of tyre wall: stacks of three from a to b, every other one painted */
 function kgTyres(scene, g, T){
@@ -285734,7 +285771,7 @@ const KG_FOLK = [[29960 - 180, 11930], [29960 - 180, 12210], [29960 - 180, 12330
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const P = kgPlan(); if(!P || !kgNear(P)) return; const L = kgLooks();
   KG_FOLK.forEach(([x, y], i) => fbPerson(scene, keyQueue, layerFor, { x, y, th: (i % 2 ? 0.22 : -0.18) }, L.ppl[i])); });
 function kgSolidAt(x, y, R){
-  const P = _kgPlan; if(!P) return null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
+  const P = KGL.on ? kgPlan(KGL.on) : _kgPlan; if(!P) return null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
   const seg = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; }, box = (c, w, d) => Math.abs(x - c.x) < w + R && Math.abs(y - c.y) < d + R;
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
@@ -285743,10 +285780,274 @@ function kgSolidAt(x, y, R){
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
-  for(const k of P.karts){ const q = kgKartAt(P, k); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
+  if(KGL.on && kglSolid(P, x, y, R)) return FU_BLK;
+  for(const k of P.karts){ if(KGL.on && KGL.field[k.i]) continue; const q = kgKartAt(P, k); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
   return null;
 }
 /* (end: the go-kart track) */
+/* ==================== THE FLATS RACING LEAGUE (queue rr-league; Sir, 2026-12-28: "lay outs for kart track ... to give [t]hat mario cart feel") ====================
+   Layouts of our own laid on the go-kart track's spot, one a race: the same paddock, grid, line and lights, another circuit, another ground.
+   docs/kart-league/layouts.png is the plan. A layout is a row of KGT: pts (its middle line, as KG.pts), pads (boost strips: a point of the
+   line and how far across it), cut (a shortcut, rough going, cutHalf wide), trees, under() (its own ground, in the block's ground pass),
+   queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
+   track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
+var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
+const KGL_PLAN = { pad: { L: 170, W: 62, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.63, 0.61, 0.59], back: 230, gap: 135 };
+/* where (x, y) is on a layout's shortcut: how far off it, how far along (0..1) */
+function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
+  for(let i = 0; i < C.length - 1; i++){ const a = C[i], b = C[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(l*l))), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < bd){ bd = d; bu = L + l*t; } L += l; }
+  return { d: bd, u: bu/L }; }
+function kglNearS(P, x, y){ return P.ss.reduce((m, q) => (q.x - x)**2 + (q.y - y)**2 < (m.x - x)**2 + (m.y - y)**2 ? q : m); }
+function kglPadList(P, T){ return P.pads || (P.pads = T.pads.map(([x, y, v]) => { const q = kglNearS(P, x, y); return { x: q.x + q.nx*v, y: q.y + q.ny*v, c: Math.cos(q.th), sn: Math.sin(q.th) }; })); }
+function kglPadAt(P, T, x, y){ const B = KGL_PLAN.pad; for(const p of kglPadList(P, T)){ const dx = x - p.x, dy = y - p.y; if(Math.abs(dx*p.c + dy*p.sn) < B.L/2 && Math.abs(-dx*p.sn + dy*p.c) < B.W + 12) return p; } return null; }
+/* the boost strips: a dark plate, three bright chevrons up it */
+function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
+  for(const p of kglPadList(P, T)){ const at = (u, v) => [p.x + p.c*u - p.sn*v, p.y + p.sn*u + p.c*v];
+    q4([at(-B.L/2, -B.W), at(B.L/2, -B.W), at(B.L/2, B.W), at(-B.L/2, B.W)], 0x2b2350, 0.95); q4([at(-B.L/2 + 5, -B.W + 5), at(B.L/2 - 5, -B.W + 5), at(B.L/2 - 5, B.W - 5), at(-B.L/2 + 5, B.W - 5)], 0xff8a1e, 1);
+    for(let i = 0; i < 3; i++) for(const sd of [-1, 1]){ const u = -64 + i*50; q4([at(u, sd*(B.W - 10)), at(u + 24, sd*(B.W - 10)), at(u + 54, 0), at(u + 30, 0)], 0xffe45c, 1.05); } } }
+/* laid, or taken up again (null): what he drives on and what stops him (the city still shows the public's track: the race is seen in the chase view) */
+function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; if(id) kgPlan(id); }
+function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
+/* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
+function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < KG.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
+function kglPhys(D){ const B = KGL_PLAN, s = scn(); if(s && s.time.now < KGL.padT){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < KGL.padT) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
+  if(KGL.sfc){ D.vMax *= KGL.sfc === 1 ? B.rough : B.grass; } }
+/* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
+function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c = kglCut(T, ow.px, ow.py); if(c.d > T.cutHalf + 60) return null;
+  if(rkNearest(P, ow.px, ow.py, RK.ti).d < KG.half) return null;
+  if(!P.cuts){ const A = T.cut[0], B = T.cut[T.cut.length - 1], lows = p => { const o = []; for(let i = 1; i < P.ss.length - 1; i++){ const d = j => Math.hypot(P.ss[j].x - p[0], P.ss[j].y - p[1]); if(d(i) < 160 && d(i) <= d(i - 1) && d(i) < d(i + 1)) o.push(i); } return o; }; const a = lows(A), b = lows(B); P.cuts = a.map(i => [i, b.find(j => j > i)]).filter(q => q[1]); }
+  const w = P.cuts.reduce((m, q) => !m || Math.abs((q[0] + q[1])/2 - RK.ti) < Math.abs((m[0] + m[1])/2 - RK.ti) ? q : m, null); if(!w) return null;
+  const i = Math.round(w[0] + (w[1] - w[0])*c.u); return { s: P.ss[i].s, d: 0, i }; }
+function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)); }
+/* THE FIELD: three of the public's karts on the grid behind the two of them, then racing at their own pace round the same line; each a body he bumps (raceBump) */
+function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s;
+  KGL.field = KGL_PLAN.tops.map((top, i) => { const back = KGL_PLAN.back + i*KGL_PLAN.gap, lat = (i % 2 ? -1 : 1)*62, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
+function kglTick(scene, ow, dt, C){
+  const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
+  if(go) for(const k of F){
+    let bend = 0; for(const d of [0, 140, 280]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
+    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= g > 700 ? 0.85 : g < -900 ? 1.1 : 1; }
+    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -62 : 62; } }
+    if(RK.stage === 'finish'){ const u = (ow.px - k.x)*Math.cos(k.th) + (ow.py - k.y)*Math.sin(k.th), v = -(ow.px - k.x)*Math.sin(k.th) + (ow.py - k.y)*Math.cos(k.th); if(u > -60 && u < 700 && Math.abs(v) < 260) want = Math.min(want, Math.max(0, (u - 230 - k.i*60)/300)*k.top); }   // (over and slowing behind him: nobody runs into the talk)
+    if(T.hazards && T.hazards(P).some(h => { const u = (h.x - k.x)*Math.cos(k.th) + (h.y - k.y)*Math.sin(k.th), v = -(h.x - k.x)*Math.sin(k.th) + (h.y - k.y)*Math.cos(k.th); return u > 20 && u < 260 && Math.abs(v) < 90; })) want *= 0.3;
+    k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
+    k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt;
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, 62, RK.el, dt, ""); }
+  KGL.sfc = 0;
+  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
+    if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
+      if(kglPadAt(P, T, ow.px, ow.py)){ if(now > KGL.padT - KGL_PLAN.pad.ms + 300){ KGL.padT = now + KGL_PLAN.pad.ms; if(typeof sfxThump === "function") sfxThump(0.4); } }
+      if(T.hazards && now - KGL.hitT > 1600) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; KGL.padT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
+        ow.spin = { t: 0, dur: 850, dir, rate: dir*Math.PI*4/850 }; ow.vel *= 0.3; ow._bk = { vx: (ow.px - h.x)/90*0.25, vy: (ow.py - h.y)/90*0.25 }; if(typeof sfxThump === "function") sfxThump(0.6); break; } } }
+  kglHud(RK.stage === 'live', C);
+}
+/* his place and lap, bottom left */
+function kglHud(on, C){ let e = document.getElementById('kglPos'); if(!on){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement('div'); e.id = 'kglPos'; e.style.cssText = "position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:61;pointer-events:none;color:#fff;font:italic 900 58px/0.95 system-ui;text-shadow:0 3px 0 rgba(20,22,30,.75),0 0 14px rgba(20,22,30,.45)"; document.body.appendChild(e); }
+  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.min(n, 1 + Math.floor(Math.max(0, me - C.st.s - 60)/((C.L - 60)/n))), t = pl + "|" + lap;
+  if(e._t !== t){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + ['st', 'nd', 'rd', 'th', 'th'][pl - 1] + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
+function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if(!T || !P) return 1;
+  if(kglPadAt(P, T, R.x, R.y)) R.padT = RK.el + 1;
+  let k = R.padT > RK.el ? 1.2 : 1; if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
+  return k; }
+/* a layout's race: the kit's def with the league's parts in */
+function kglDefine(id, D){
+  const T = KGT[id];
+  return rkDefine(Object.assign({ league: true, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: 150, lane: 62, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+    raw: () => ktrLaps(kgPlan(id), D.laps || 2), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
+    lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
+    on: { start: scene => { kglLay(scene, id); KGL.padT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); }, tick: kglTick, rival: kglRival,
+      quit: scene => { kglHud(false); KGL.sfc = 0; KGL.padT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; kglLay(scene, null); if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
+
+/* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
+const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32100, 10930, 0], [33850, 14090, 3.1]], span: 400, period: 7.5,
+  tables: [[31250, 11500], [31650, 12050], [31050, 12250], [32450, 13450], [35020, 14250]], rugs: [[31000, 11750, 0.3, 0xd8352a], [31500, 11650, -0.2, 0x2f6fd0], [31300, 12650, 0.6, 0xe8b32a], [32150, 12550, 0.1, 0xd8352a], [34800, 11700, -0.4, 0x2f6fd0]],
+  folk: [[31110, 11830, -0.6], [31420, 11560, 2.2], [31360, 12740, 1.1], [31720, 12210, 3.6], [32230, 12640, 0.4], [32560, 13330, 5.1], [30720, 11900, 3.1], [30720, 12300, 3.1], [30740, 13050, 3.1]],
+  beds: [[30800, 11420, 150, 70], [32300, 12000, 170, 80], [31750, 12850, 160, 90], [34400, 14480, 220, 70], [32250, 14480, 260, 70], [35000, 11600, 90, 150]] };
+const KGT = { picnic: { name: "Picnic Park", cutHalf: 78,
+  pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31800, 10740], [32550, 11250], [33300, 11900], [34050, 12050], [34650, 12500], [34700, 13250], [34250, 13900], [33450, 14250], [32650, 13900], [32100, 13350], [31500, 13500], [31300, 14100], [30900, 14500], [30450, 14300]],
+  pads: [[30300, 11850, 62], [32950, 11600, -70], [32350, 13560, 60]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
+  trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11150], [31550, 11250], [32050, 11650], [32500, 12180], [31050, 13500], [31750, 12450], [32250, 13050], [30800, 12750], [32700, 13480], [33300, 13600], [33700, 13650], [34350, 12800], [34300, 13150], [33000, 10850], [33450, 11250], [35000, 11450], [34700, 11300], [35050, 12300], [35060, 13600], [34950, 14600], [33900, 14650], [31700, 14450], [32100, 14250], [32900, 14650], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
+  lawn: 0x6fae55, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot),
+  movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, haz: true, m: kgvMover('mower', (M, o) => pkpMower(M, o)) })),
+  solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; for(const [a, b] of PKP.folk) if(Math.hypot(x - a, y - b) < R + 16) return true; return false; } } };
+/* its ground: the grass mown in stripes, the dirt path, the pond in its stone rim, rugs, flower beds */
+function pkpGround(S, P, q4, line){
+  const cut = KGT.picnic.cut, HF = KGT.picnic.cutHalf, F = P.F, dot = (x, y, r, col, z, a, n, ry) => { const Q = []; n = n || 9; for(let i = 0; i < n; i++) Q.push([x + Math.cos(i/n*Math.PI*2)*r, y + Math.sin(i/n*Math.PI*2)*(ry || r)]); q4(Q, col, z, a); };
+  for(let k = 0; k < 24; k += 2) for(let y = 10700; y < 14800; y += 160){ const x = 30560 + k*190, in4 = [[x, y], [x + 190, y], [x + 190, y + 160], [x, y + 160]]; if(in4.every(p => indIn(F, p[0], p[1]))) q4(in4, 0xd8f08a, 0.35, 0.16); }
+  const sm = []; for(let i = 0; i < cut.length - 1; i++) for(let k = 0; k < 12; k++) sm.push([cut[i][0] + (cut[i + 1][0] - cut[i][0])*k/12, cut[i][1] + (cut[i + 1][1] - cut[i][1])*k/12]); sm.push(cut[cut.length - 1]);
+  for(const [w, col, z] of [[HF + 14, 0x8c6a42, 0.4], [HF, 0xb98d55, 0.45]]){ for(const p of sm) dot(p[0], p[1], w, col, z, 1, 14); for(let i = 0; i < sm.length - 1; i++) line(sm[i], sm[i + 1], w, col, z); }
+  for(let i = 0; i < sm.length - 1; i++) for(const v of [-24, 24]){ const a = Math.atan2(sm[i + 1][1] - sm[i][1], sm[i + 1][0] - sm[i][0]), o = [-Math.sin(a)*v, Math.cos(a)*v]; line([sm[i][0] + o[0], sm[i][1] + o[1]], [sm[i + 1][0] + o[0], sm[i + 1][1] + o[1]], 8, 0x9a7344, 0.5); }
+  const O = PKP.pond, ring = (k, col, z, a) => { const n = 48; for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2, u = (i + 1)/n*Math.PI*2; q4([[O.x, O.y], [O.x + Math.cos(t)*(O.rx + k), O.y + Math.sin(t)*(O.ry + k)], [O.x + Math.cos(u)*(O.rx + k), O.y + Math.sin(u)*(O.ry + k)]], col, z, a); } };
+  ring(26, 0xb9b2a2, 0.5); ring(4, 0x8f897b, 0.55); ring(0, 0x3f86b4, 0.6); ring(-70, 0x4f9ac6, 0.65); ring(-190, 0x5fabd4, 0.7);
+  for(const [u, v, r] of [[-0.62, 0.3, 30], [-0.5, 0.46, 22], [0.55, -0.42, 28], [0.66, -0.24, 20], [0.1, 0.72, 24], [-0.2, -0.7, 26]]){ dot(O.x + u*O.rx, O.y + v*O.ry, r, 0x4c9a52, 0.75, 1, 12); dot(O.x + u*O.rx + 4, O.y + v*O.ry - 4, r*0.3, 0xf2a7c4, 0.8, 1, 8); }
+  for(const [x, y, th, col] of PKP.rugs){ const c = Math.cos(th), s = Math.sin(th), n = 6, w = 26, at = (i, j) => { const u = (i - n/2)*w, v = (j - n/2)*w; return [x + c*u - s*v, y + s*u + c*v]; }; q4([at(-0.2, -0.2), at(n + 0.2, -0.2), at(n + 0.2, n + 0.2), at(-0.2, n + 0.2)], 0xf6f2e8, 0.5); for(let i = 0; i < n; i++) for(let j = 0; j < n; j++) if((i + j) % 2) q4([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], col, 0.55); }
+  const rr = mulberry32(0x71c1); for(const [x, y, rx, ry] of PKP.beds){ dot(x, y, rx, 0x6d4f33, 0.45, 1, 22, ry); for(let i = 0; i < 46; i++){ const a = rr()*6.283, r = Math.sqrt(rr())*0.9, fx = x + Math.cos(a)*rx*r, fy = y + Math.sin(a)*ry*r; dot(fx, fy, 13, 0x3f8a45, 0.5, 1, 7); dot(fx, fy, 7.5, [0xf25c7a, 0xffd23e, 0xffffff, 0xb06ae0][(rr()*4) | 0], 0.55, 1, 7); } }
+}
+/* the two mowers: out and back across the road, each at its own time (moving: live) */
+function pkpMowers(P){ const t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000, M = PKP;
+  return M.mow.map(([x, y, ph], i) => { const q = (P._mw || (P._mw = {}))[i] || (P._mw[i] = kglNearS(P, x, y)), f = ((t + ph)/M.period) % 1, up = f < 0.5, w = up ? f*2 : 2 - f*2, v = (w*w*(3 - 2*w)*2 - 1)*M.span; return { x: q.x + q.nx*v, y: q.y + q.ny*v, yaw: q.th + (up ? 1 : -1)*Math.PI/2, r: 44, i }; }); }
+/* a robot mower: a low red body on four wheels, its cutter deck round it, a grass box behind, a lamp on its lid */
+function pkpMower(M, o){ M.box(o, -34, 46, -38, 38, 5, 13, 0x33373d); for(const [u, r] of [[-20, 15], [32, 11]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*37, r, r, 10, 0x1c1e22, 0xf1eee6);
+  M.box(o, -30, 38, -26, 26, 13, 40, 0xd8352a, 4); M.box(o, -68, -30, -26, 26, 10, 46, 0x4e9a48, 3); M.box(o, -14, 16, -15, 15, 40, 48, 0xf1eee6, 2); M.cyl(o, 0, 0, 48, 60, 6, 5, 8, 0xffb020); }
+/* what stands in the park: the picnics, their people, lampposts of bunting along the straight, a sign over the path */
+function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 };
+  for(const [x, y] of Q.tables){ const o = { x, y }; dot(x, y, 96, 66, 0x1c3a1c, 0.2); M.box(o, -64, 64, -20, 20, 48, 54, wood); for(const sd of [-1, 1]){ M.box(o, -64, 64, sd*44 - 9, sd*44 + 9, 28, 33, _pdk(wood, 0.92)); M.box(o, sd*44 - 4, sd*44 + 4, -46, 46, 20, 28, _pdk(wood, 0.8)); M.box(o, sd*44 - 4, sd*44 + 4, -16, 16, 0, 48, _pdk(wood, 0.8)); } M.box(o, -10, 10, -8, 8, 54, 68, 0xd8352a, 2); }
+  for(const [x, y, th] of Q.rugs){ const o = { x, y, yaw: th }; M.box(o, 4, 44, -30, -4, 0, 21, wood); M.box(o, 3, 45, -31, -3, 18, 23, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -28, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -6, -3, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -3, 36, 39, _pdk(wood, 0.75)); }
+  Q.folk.forEach(([x, y, th], i) => { const o = { x, y, yaw: th }, top = [0xe0563f, 0x3f7fd0, 0xf2c230, 0x4ea66a, 0xb06ae0][i % 5], sk = [0xf0c8a0, 0x9a6440, 0xd8a070, 0x6a4430][i % 4], h = 1 + (i % 3)*0.06; dot(x, y, 26, 22, 0x1c3a1c, 0.25); for(const sd of [-1, 1]) M.box(o, -6, 6, sd*8 - 5, sd*8 + 5, 0, 44*h, 0x3a4a6a); M.box(o, -9, 9, -16, 16, 42*h, 84*h, top, 2); for(const sd of [-1, 1]) M.box(o, -5, 5, sd*20 - 4, sd*20 + 4, (i % 2 && sd > 0 ? 76 : 44)*h, (i % 2 && sd > 0 ? 120 : 82)*h, sk); M.ball(o, 0, 0, 100*h, 13, sk, 15, 8); M.ball(o, -3, 0, 107*h, 13.5, [0x2a2020, 0x6a4020, 0xc8a050][i % 3], 11, 8); });
+  /* bunting down the inside of the start straight */
+  for(let y = 13500; y > 11300; y -= 340){ const x = 30300 + KG.half + 70; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
+}
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 12470 },
+  rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 60, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
+  col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
+  say: { first: "Two laps round the pond. You in?", again: "Two laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
+/* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
+   A league race is seen from behind and above Tipsey, in perspective: the city's drawers only know its one fixed view (they draw the faces it
+   sees), so the race has a small renderer of its own, WebGL over the game's canvas (#kgv), low-poly, in the game's colors. It draws what the race
+   runs on, nothing of its own: the layout's line, tyres, pads and hazards (kgPlan, KGT), Tipsey, his rival and the field where they are. The
+   ground is the track kit's own ground painter (kgGroundPaint) caught as polygons (kgvCatch) and laid in order; what stands is one still mesh a
+   layout, built once; racers and hazards are small meshes moved. Up from the count to the talk after the finish (kgvWant); the city is not drawn
+   under it. The stick steers him left and right off his own nose, the gas is on by itself, pulled back brakes and backs him (kgvDrive). */
+var KGV = { on: false, gl: null, yaw: 0, puffs: [], meshes: {}, scenes: {} };
+const KGV_CAM = { back: 345, up: 228, look: 270, lookZ: 10, fov: 58, follow: 0.0062, steer: 1.45, far: 26000 };
+const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;void main(){vec4 w=M*vec4(p,1.0);vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
+const KGV_FS = "precision mediump float;varying vec4 k;varying float d;uniform vec4 T;uniform vec3 F;void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);gl_FragColor=vec4(mix(k.rgb*T.rgb,F,f),k.a*T.a);}";
+/* a mesh under build: its triangles, each with its normal and color */
+function kgvMesh(){ const a = [], tri = (p, q, r, n, c, al) => { for(const v of [p, q, r]) a.push(v[0], v[1], v[2], n[0], n[1], n[2], (c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, al == null ? 1 : al); };
+  const M = { a, tri,
+    fan(Q, c, al, z){ for(let i = 1; i < Q.length - 1; i++) tri([Q[0][0], Q[0][1], z || 0], [Q[i][0], Q[i][1], z || 0], [Q[i + 1][0], Q[i + 1][1], z || 0], [0, 0, 1], c, al); },
+    at(o){ const s = Math.sin(o.yaw || 0), c = Math.cos(o.yaw || 0); return (u, v, z) => [o.x + c*u - s*v, o.y + s*u + c*v, (o.z || 0) + z]; },
+    quad(p, q, r, s, c, al){ const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [s[0] - p[0], s[1] - p[1], s[2] - p[2]], n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]], l = Math.hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l; tri(p, q, r, n, c, al); tri(p, r, s, n, c, al); },
+    /* a box, its top drawn in by `in4` (a chamfered body) */
+    box(o, u0, u1, v0, v1, z0, z1, c, ins){ const P = M.at(o), k = ins || 0, b = [P(u0, v0, z0), P(u1, v0, z0), P(u1, v1, z0), P(u0, v1, z0)], t = [P(u0 + k, v0 + k, z1), P(u1 - k, v0 + k, z1), P(u1 - k, v1 - k, z1), P(u0 + k, v1 - k, z1)];
+      for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; M.quad(b[i], b[j], t[j], t[i], c); } M.quad(t[0], t[1], t[2], t[3], c); },
+    cyl(o, u, v, z0, z1, r0, r1, n, c, top){ const P = M.at(o), e = (i, r, z) => P(u + Math.cos(i/n*6.2832)*r, v + Math.sin(i/n*6.2832)*r, z); for(let i = 0; i < n; i++){ M.quad(e(i, r0, z0), e(i + 1, r0, z0), e(i + 1, r1, z1), e(i, r1, z1), c); if(r1 > 0) tri(P(u, v, z1), e(i, r1, z1), e(i + 1, r1, z1), [0, 0, 1], top == null ? c : top); } },
+    /* a wheel: its axle across him */
+    wheel(o, u, v, z, r, w, c, hub){ const P = M.at(o), n = 14, e = (i, q, y) => P(u + Math.cos(i/n*6.2832)*q, y, z + Math.sin(i/n*6.2832)*q); for(let i = 0; i < n; i++){ M.quad(e(i, r, v - w/2), e(i, r, v + w/2), e(i + 1, r, v + w/2), e(i + 1, r, v - w/2), c);
+      for(const sd of [-1, 1]){ const y = v + sd*w/2; M.quad(e(i, r, y), e(i + 1, r, y), e(i + 1, r*0.56, y), e(i, r*0.56, y), 0x2b2e34); M.quad(e(i, r*0.56, y), e(i + 1, r*0.56, y), P(u, y + sd*2, z), P(u, y + sd*2, z), hub); } } },
+    ball(o, u, v, z, r, c, rz, n){ const P = M.at(o); n = n || 10; const m = Math.max(4, n >> 1), R = rz || r, e = (i, j) => { const a = i/n*6.2832, b = (j/m - 0.5)*Math.PI; return [Math.cos(a)*Math.cos(b), Math.sin(a)*Math.cos(b), Math.sin(b)]; };
+      for(let i = 0; i < n; i++) for(let j = 0; j < m; j++){ const q = [e(i, j), e(i + 1, j), e(i + 1, j + 1), e(i, j + 1)], W = q.map(k => P(u + k[0]*r, v + k[1]*r, z + k[2]*R)), y = o.yaw || 0, mid = e(i + 0.5, j + 0.5), N = [Math.cos(y)*mid[0] - Math.sin(y)*mid[1], Math.sin(y)*mid[0] + Math.cos(y)*mid[1], mid[2]]; tri(W[0], W[1], W[2], N, c); tri(W[0], W[2], W[3], N, c); } } };
+  return M; }
+/* the track kit's ground painter, its polygons caught in the order it lays them */
+function kgvCatch(M, id){ const S = { W: (x, y) => [x, y], ptsOnScreen: () => true, quadOn: (g, Q, c, a) => M.fan(Q, c, a == null ? 1 : a) }; kgGroundPaint(S, null, id); }
+function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
+/* a layout's own scene: the ground (laid in order), and all that stands */
+function kgvScene(id){
+  if(KGV.scenes[id]) return KGV.scenes[id];
+  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
+  G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0x8a9a86);
+  for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; for(const [w, c] of [[900, 0x5b5f68]]){ const nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); } }
+  for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = 210, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], 0xcfcabd); dot(p[0], p[1], w, w, 0xcfcabd, 1); }
+  const E = Phaser.Geom.Polygon.Earcut(F.flat()); for(let i = 0; i < E.length; i += 3) G.fan([F[E[i]], F[E[i + 1]], F[E[i + 2]]], T.lawn);
+  kgvCatch(G, id);
+  /* tyres, fence, pit wall, the lights over the line */
+  for(const W of P.tyres) for(let k = 0; k < W.n; k++){ const f = (k + 0.5)/W.n, x = W.a.x + (W.b.x - W.a.x)*f, y = W.a.y + (W.b.y - W.a.y)*f, c = (W.i + k) % 2 ? KG.white : KG.red; for(let t = 0; t < 3; t++) M.cyl(O, x, y, t*13, t*13 + 12, 18, 18, 9, t === 1 ? c : 0x2a2d33, 0x34383f); }
+  for(const f of P.fence){ const l = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), o = { x: f.x, y: f.y, yaw: Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) }; M.box(o, -l/2, l/2, -2, 2, 84, 90, KG.post); M.box(o, -l/2, l/2, -1, 1, 44, 47, 0x9fb0bd); M.box(o, -l/2, l/2, -2, 2, 8, 12, KG.post); for(let u = -l/2; u < l/2 - 1; u += 100) M.box(o, u - 3, u + 3, -3, 3, 0, 96, KG.post); }
+  { const W = KG.wall; for(let y = W.y0; y < W.y1; y += 100) M.box({ x: W.x, y }, -10, 10, 0, 100, 0, 38, (y/100 & 1) ? KG.white : KG.red); }
+  { const y = KG.line - 40,   /* (higher than the street's own: the camera goes under it) */
+    V = KG.half + 28, o = { x: 30300, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + 34 + i*41, -V + 52 + i*41, 7, 9, 362, 380, 0x3fd07a);
+    for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
+  /* the paddock's: the timing tower, the kiosk, the karts in their bays */
+  { const o = KG.tower; M.box(o, -46, 46, -46, 46, 0, 290, 0xf1eee6); for(const z of [70, 130, 190]) M.box(o, -47, 47, -47, 47, z, z + 12, KG.red); M.box(o, -74, 74, -74, 74, 290, 318, 0xf1eee6); M.box(o, -70, 70, -70, 70, 318, 376, 0x9fd0e0); M.box(o, -84, 84, -84, 84, 376, 390, KG.post); }
+  { const o = KG.kiosk; M.box(o, -110, 110, -70, 70, 0, 49, KG.post); M.box(o, -104, 104, -64, 64, 49, 186, 0xe9dfc8); M.box(o, -120, 120, -96, 96, 186, 196, KG.red); }
+  KG.bays.forEach((y, i) => { if(i !== 1) kgvKart(M, { x: 29752, y, yaw: 0 }, KG.liv[(i + 3) % 5], null); });
+  for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
+  if(T.stand) T.stand(M, P, dot);
+  /* the city round it, the hills behind, clouds */
+  const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
+  const cols = [0xe8c9a0, 0xd98f73, 0xf0e6d2, 0x9fc4c0, 0xc7b1d6, 0xe3a857, 0xb7c9a3, 0xd6d2c8];
+  for(let X = 20800; X < 45000; X += 1050) for(let Y = 3200; Y < 25500; Y += 1050){ const x = X + (rr() - 0.5)*240, y = Y + (rr() - 0.5)*240, w = 230 + rr()*190, d = 230 + rr()*190, h = rr() < 0.22 ? 700 + rr()*900 : 190 + rr()*330, c = cols[(rr()*8) | 0]; if(indIn(F, x, y) || far(x, y) < 1330) continue;
+    const o = { x, y, yaw: 0 }; M.box(o, -w, w, -d, d, 0, h, c); M.box(o, -w - 14, w + 14, -d - 14, d + 14, h, h + 26, _pdk(c, 0.82)); for(let z = 70; z < h - 60; z += 120) M.box(o, -w - 2, w + 2, -d - 2, d + 2, z, z + 46, _pdk(0x7fa6bd, 0.9 + rr()*0.2)); }
+  for(let i = 0; i < 15; i++){ const x = 14000 + i*2700, r = 2300 + rr()*1500; M.cyl(O, x, -6200 - rr()*2500, -10, 1700 + rr()*1700, r, r*0.16, 9, i % 2 ? 0x5f8f62 : 0x6f9b69); }
+  for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) M.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xffffff, 330, 8); }
+  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), trees: P.trees, id }); }
+/* A KART of the public's, its driver in a helmet (gpKartDraw's, in the round) */
+function kgvKart(M, o, C, drv){
+  M.box(o, -62, 40, -24, 24, 9, 16, C.dk); for(const [u, w] of [[-48, 32], [46, 31]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, 16, 16, 15, 0x17191d, 0xd9dde2);
+  M.box(o, -62, -48, -24, 24, 16, 42, C.col); M.box(o, -61, -53, -17, 17, 42, 68, C.col, 2); for(const sd of [-1, 1]) M.box(o, -44, 34, sd*22 - 4, sd*22 + 4, 14, 36, C.col); M.box(o, 16, 40, -20, 20, 16, 40, C.col); M.box(o, 40, 70, -16, 16, 12, 30, C.col, 5); M.box(o, 16, 70, -4, 4, 30, 41, C.stripe, 2); M.box(o, -62.6, -62, -10, 10, 22, 38, 0xf6f3ec);
+  if(drv){ M.box(o, -46, -18, -14, 14, 18, 58, drv.top, 4); for(const sd of [-1, 1]) M.box(o, -30, 2, sd*17 - 4, sd*17 + 4, 40, 48, drv.top); M.ball(o, -32, 0, 72, 15, C.col, 16); M.box(o, -24, -15, -11, 11, 68, 77, 0x20262e); } }
+/* A RACING ROBOT, Tipsey's model on the kart: his own box and lid sat in it, his band, his mast and flag, his face to the front, tubes and a wing (his skin's colors) */
+function kgvRobot(M, o, K){
+  M.box(o, -66, 44, -26, 26, 9, 17, K.belly); for(const [u, w, r, ww] of [[-50, 43, 21, 25], [48, 39, 17, 18]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, r, r, ww, 0x17191d, K.hub);
+  for(const sd of [-1, 1]) M.box(o, -34, 32, sd*31 - 8, sd*31 + 8, 12, 30, K.stripe, 3); M.box(o, 36, 74, -19, 19, 11, 30, K.body, 6); M.box(o, 74, 82, -36, 36, 9, 15, K.stripe);
+  M.box(o, -34, 34, -27, 27, 17, 62, K.body, 1); M.box(o, -35, 35, -28, 28, 24, 34, K.stripe); M.box(o, -36, 36, -29, 29, 62, 70, K.lid, 2); M.box(o, -30, 30, -23, 23, 70, 75, K.body, 5); M.box(o, -8, 8, -11, 11, 75, 79, K.stripe, 2);
+  M.box(o, 34, 36.5, -20, 20, 38, 58, 0x1b2026); for(const sd of [-1, 1]) M.box(o, 36.5, 38, sd*10 - 4, sd*10 + 4, 43, 53, K.eye);
+  M.box(o, -34.8, -34, -13, 13, 38, 58, 0xf6f3ec); { const b = (v0, v1, z0, z1) => M.box(o, -35.8, -34.8, v0, v1, z0, z1, 0x1e1e22); if(K.no === 9){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(2, 5, 40, 56); b(-5, -2, 47, 56); b(-5, 5, 40, 43); } else if(K.no === 5){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(-5, 5, 40, 43); b(-5, -2, 47, 56); b(2, 5, 40, 50); } }
+  for(const sd of [-1, 1]) M.box(o, -72, -66, sd*22 - 2.5, sd*22 + 2.5, 14, 50, 0x3b4048); M.box(o, -84, -62, -40, 40, 50, 55, K.stripe); for(const sd of [-1, 1]) M.box(o, -86, -60, sd*41 - 2, sd*41 + 2, 42, 60, K.body); for(const sd of [-1, 1]) M.cyl({ x: o.x, y: o.y, yaw: o.yaw }, -70, sd*9, 17, 30, 5, 5, 7, 0xb9c0c8);
+  M.box(o, -28, -25, 17, 20, 70, 142, K.pole); M.box(o, -54, -28, 17.5, 19.5, 122, 141, K.flag); }
+function kgvSkin(L, no){ return { body: L.bodyTop, stripe: L.stripe, lid: L.bodyRight, belly: L.belly || 0x2b2e33, hub: L.wheelHubFace || 0xf4f2ec, eye: L.eye || 0xffe58a, flag: L.flag || L.stripe, pole: L.flagPole || 0x2b2e33, no }; }
+function kgvMover(k, f){ return KGV.meshes[k] || (KGV.meshes[k] = (() => { const M = kgvMesh(); f(M, { x: 0, y: 0, yaw: 0 }); return kgvBuf(M); })()); }
+/* up and away */
+function kgvInit(){
+  if(KGV.gl) return true; if(KGV.no) return false;
+  const c = document.createElement('canvas'); c.id = 'kgv'; c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;opacity:0;transition:opacity .35s;display:none";
+  const gl = c.getContext('webgl', { antialias: true, alpha: false }); if(!gl){ KGV.no = true; return false; }
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
+  KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
+  document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
+  const st = document.createElement('style'); st.textContent = "body.kgvMode #zoomBtn,body.kgvMode #dbgBtn,body.kgvMode #globalSearch,body.kgvMode #globalAvatar,body.kgvMode #battBtn,body.kgvMode #sndBtn,body.kgvMode #miniMap{visibility:hidden!important}"; document.head.appendChild(st);
+  return true; }
+function kgvWant(){ if(!KGL.on || !rkShown()) return false; const s = RK.stage; return s === 'count' || s === 'live' || (s === 'finish' && !RK.finTalk) || (s === 'done' && KGV.on && !RK.finTalk); }
+/* steered off his own nose: left, right; the gas by itself; back is the brake, then backwards (owStep asks, as the geofence's autopilot) */
+function kgvDrive(ow, sx, sy){ if(!KGV.on || RK.stage !== 'live') return null; const f = ow.yaw, pull = sy > 0.7 && Math.abs(sx) < 0.6;
+  if(pull && Math.abs(ow.vel) > 0.06 && ow.vel > 0) return { mag: 0, w: { x: Math.cos(f), y: Math.sin(f) } };
+  if(pull) return { mag: 0.7, w: { x: -Math.cos(f), y: -Math.sin(f) } };
+  const a = f + Math.sign(sx)*Math.pow(Math.min(1, Math.abs(sx)), 1.25)*KGV_CAM.steer; return { mag: 1, w: { x: Math.cos(a), y: Math.sin(a) } }; }
+/* every frame, in the city's place (true: the city is not drawn) */
+function kgvFrame(scene, dt){
+  if(!kgvWant()){ if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
+  if(!kgvInit()) return false;
+  const ow = scene.ow, now = scene.time.now;
+  if(!KGV.on){ KGV.on = true; KGV.t0 = now; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
+  if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
+  kgvDraw(scene, ow, Math.min(dt, 50), now); return now - KGV.t0 > 400; }
+function kgvDraw(scene, ow, dt, now){
+  const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H);
+  if(!ow.spin) KGV.yaw = owWrapAngle(KGV.yaw + owWrapAngle(ow.yaw - KGV.yaw)*Math.min(1, dt*C.follow));
+  const boost = now < KGL.padT; KGV.fb = (KGV.fb || 0) + ((boost ? 1 : 0) - (KGV.fb || 0))*Math.min(1, dt*0.006);
+  /* the count: round from his front quarter and high, in behind him */
+  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), a = KGV.yaw + ce*2.4, back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + (ow.jumpZ || 0)*0.6;
+  const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, up], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), C.lookZ + ce*30 + (ow.jumpZ || 0)*0.6];
+  let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
+  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 12, z = C.far, D = (q, w) => -(q[0]*w[0] + q[1]*w[1] + q[2]*w[2]);
+  const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], kx*D(r, E), k*D(u, E), A*D(f, E) + B, D(f, E)];
+  const sky = [0.76, 0.89, 0.96]; gl.clearColor(0.42, 0.72, 0.93, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
+  const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
+  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); gl.uniformMatrix4fv(U.M, false, m || I); gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  /* the ground, laid in order; the shadows on it */
+  gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0);
+  const cars = [], RV = RK.rival, D0 = rkD();
+  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, m: kgvMover('tipsey', (M, o) => kgvRobot(M, o, kgvSkin(SK_PIT_LANE, 9))), me: true });
+  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), roll: (RV.roll || 0)*0.35, pitch: 0, m: kgvMover('r|' + D0.rival.key, (M, o) => kgvRobot(M, o, kgvSkin(D0.rival.loadout, 5))) });
+  for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: kgvMover('k|' + q.i, (M, o) => kgvKart(M, o, KG.liv[q.i], { top: [0x3a4a6a, 0x7a3a4a, 0x3a6a52][q.i] })) });
+  if(T.movers) for(const q of T.movers(P)) cars.push(q);
+  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, Math.max(0.5, 1 - q.z/400)), 0);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  /* the trees, one mesh each color: one that comes between him and the camera goes faint, the last drawn */
+  const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, tm = t => kgvMover('tree|' + t.col, (M, o) => { const g = i => _pdk(t.col, 0.94 + i*0.05); M.cyl(o, 0, 0, 0, 96, 12, 9, 7, 0x7a5636); M.ball(o, 0, 0, 158, 82, g(1), 66); M.ball(o, 34, 18, 124, 56, g(0), 44); M.ball(o, -36, -14, 130, 58, g(2), 46); M.ball(o, 6, -30, 200, 52, g(3), 40); }), faint = [];
+  for(const t of S.trees){ const dx = t.x - E[0], dy = t.y - E[1]; if(dx*fx + dy*fy < -140) continue; const v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else put(tm(t), mat(t.x, t.y, 0, 0, 0, 0, t.h), 1); }
+  /* the boost's flames, dust off the rough and the drift, the confetti */
+  const fl = kgvMover('flame', M => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const e = j => [-84, sd*13 + Math.cos(j/8*6.2832)*9, 24 + Math.sin(j/8*6.2832)*9]; M.tri(e(i), e(i + 1), [-150, sd*13, 24], [0, 0, 1], i % 2 ? 0xffd23e : 0xff7a1a); } });
+  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw), 0);
+  const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
+  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-40, 40]) pf.push({ x: ow.px - Math.cos(ow.yaw)*58 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*58 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
+  const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 8)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.9 - q.l), 1, [...q.c, q.l*0.6]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
+  const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
+  for(const t of faint){ const m = mat(t.x, t.y, 0, 0, 0, 0, t.h); gl.colorMask(false, false, false, false); put(tm(t), m, 1); gl.colorMask(true, true, true, true); put(tm(t), m, 1, [1, 1, 1, 0.22]); }   // (its depth first, so it is one faint tree, not its every leaf over the next)
+  kgvMap(P, cars); }
+/* the lap from above, bottom right: the line, and a dot for each */
+function kgvMap(P, cars){ let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement('canvas'); e.id = 'kgvMap'; e.width = e.height = 300; e.style.cssText = "position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px;z-index:61;pointer-events:none"; document.body.appendChild(e); }
+  const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 260/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [20 + (q.x - x0)*k, 20 + (q.y - y0)*k];
+  x.clearRect(0, 0, 300, 300); x.lineJoin = 'round'; for(const [w, c] of [[20, 'rgba(20,24,32,.75)'], [12, '#fff']]){ x.beginPath(); P.ss.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.closePath(); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }
+  cars.filter(q => q.m && !q.haz).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
+/* (end: the racing league) */
 /* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
    Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east
    drive, round the queue lane to the pay post and its barrier, west through the tunnel (rinse, foam, side brushes, the roller, rinse,
@@ -289489,7 +289790,7 @@ function eastTrailDist(G, x, y, lim){
 /* is (x, y) someone else's: the trail and the two pads, the band's edges */
 function eastPlantBlocked(G, x, y, m){
   const E = EAST_EDGE, H = G.head, L = G.look;
-  if(x < G.X1 + E.verge + m || x > G.X1 + G.F*E.reach - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;
+  if(x < G.X1 + E.verge + m || x > (WORLDGEN_COAST && ncLakeShore(x, y) > 0 ? MT_LAND.lakeX : G.X1 + G.F*E.reach) - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;   // (past the band only round the range's lakes: MT_LAND)
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
   if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
@@ -289521,14 +289822,15 @@ function eastCell(G, i, j){
     const cx = Math.round(i*E.cell + (a + 0.15 + rr()*0.7)*E.step), cy = Math.round(j*E.cell + (b + 0.15 + rr()*0.7)*E.step);
     const roll = rr(), nRoll = rr(), seed = (rr()*4294967296) >>> 0;
     if(eastPlantBlocked(G, cx, cy, 80)) continue;
-    const dens = eastDens(G, cx, cy);
+    const shore = ncLakeShore(cx, cy), dens = Math.max(eastDens(G, cx, cy), 0.85*shore);   // (THE MOUNTAIN TRAILS' LANDSCAPING: green round the range's lakes)
     if(roll >= dens) continue;
+    if(shore && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) continue;
     const r2 = mulberry32(seed), n = 2 + Math.floor(nRoll*(1 + 4*dens)), ps = [];
     for(let t = 0; t < n*3 && ps.length < n; t++){
       const first = ps.length === 0, dd = first ? 0 : 60 + r2()*120, an = r2()*Math.PI*2, kr = r2(), sr = r2();
       const x = Math.round(cx + Math.cos(an)*dd), y = Math.round(cy + Math.sin(an)*dd*0.8);
-      if(!first && eastPlantBlocked(G, x, y, 40)) continue;
-      const Z = EAST_MIX[eastZone(G, x, y)];
+      if(!first && (eastPlantBlocked(G, x, y, 40) || (shore && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))))) continue;
+      const Z = EAST_MIX[shore > 0.35 ? "lawn" : eastZone(G, x, y)];
       let kind = pick(first ? Z.lead : Z.mix, kr);
       if(x - G.X1 < E.lowTo && (kind === "tree" || kind === "cypress" || kind === "palm")) kind = "shrub";   // (the low strip)
       const big = kind === "tree" || kind === "cypress" || kind === "palm";
@@ -289599,7 +289901,7 @@ function eastQueue(S, vq){
     const u = sx - o.x, v = sy - o.y - zy*z, wx = (u*by - bx*v)/det, wy = (ax*v - u*ay)/det;
     x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); y0 = Math.min(y0, wy); y1 = Math.max(y1, wy);
   }
-  x0 = Math.max(x0 - 400, G.X1); x1 = Math.min(x1 + 400, G.X1 + G.F*E.reach); y0 = Math.max(y0 - 400, G.Y0); y1 = Math.min(y1 + 400, G.Yend);
+  x0 = Math.max(x0 - 400, G.X1); x1 = Math.min(x1 + 400, Math.max(G.X1 + G.F*E.reach, WORLDGEN_COAST ? MT_LAND.lakeX : 0)); y0 = Math.max(y0 - 400, G.Y0); y1 = Math.min(y1 + 400, G.Yend);   // (out to the range's lakes' shores: MT_LAND)
   if(x0 > x1 || y0 > y1) return;
   for(let i = Math.floor(x0/E.cell); i <= Math.floor(x1/E.cell); i++) for(let j = Math.floor(y0/E.cell); j <= Math.floor(y1/E.cell); j++)
     for(const c of eastCell(G, i, j)){
@@ -291127,6 +291429,37 @@ function mtFurn(){
    pointing down each way out (MT_SIGN.arm on), cream-lettered as the trail marker's board (eastDrawMarker); none where a trailhead
    marker already stands. Along each lake loop (the rings round Mirador Lake and the range's lakes) a bench every so often between
    the trail and the water, turned to it (drawBenchProp: faces rv). Fixed numbers and the trails' own lines: never time */
+/* LANDSCAPING (Sir, 2026-12-28: "add some landscaping around the trails"; "both"): the plateau's top shelf was left bare (HILL dens 0):
+   along the mountain trails it is planted now -- thick a little off the dirt (MT_LAND.peak at `near`), thinning out to the open
+   plateau's few (`far`, `open`), thick again down the creek's gully (miradorCreek) -- in a high country mix (MT_LAND.lead/mix: trees,
+   cypress, shrubs, grasses, rocks); the range's lakes (NC_LAKES) greened round their shores (eastCell, the lawn mix), reeds at their
+   water's edge and Lake Palma's, a boulder or two at each trail meeting (mtSigns). Planting keeps off the trails (fhClaims), their
+   signs, benches and lookouts (mtFurnNear) and the water (ncLakeNear). All cached, seeded off the spot */
+const MT_LAND = { near: 260, peak: 0.8, far: 1900, base: 0.14, lakeX: 131000, open: 0.035, creek: 0.55, creekR: 900, reedEvery: 3, reedOut: 40,
+  lead: [["tree", 46], ["cypress", 24], ["rock", 30]], mix: [["tree", 10], ["shrub", 30], ["grass", 38], ["rock", 22]] };
+let _mtLandH = null;
+function mtLandDens(x, y){
+  const M = MT_LAND, C = 500;
+  if(!_mtLandH){ _mtLandH = new Map(); for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; for(let i = 0; i < t.ss.length; i += 3){ const q = t.ss[i], k = Math.floor(q.x/C) + "," + Math.floor(q.y/C); if(!_mtLandH.has(k)) _mtLandH.set(k, []); _mtLandH.get(k).push(q); } } }
+  let d = Infinity; const cx = Math.floor(x/C), cy = Math.floor(y/C), n = Math.ceil(M.far/C);
+  for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++){ const l = _mtLandH.get((cx + a) + "," + (cy + b)); if(l) for(const q of l){ const e = Math.hypot(q.x - x, q.y - y); if(e < d) d = e; } }
+  let v = d >= M.far ? M.open : d <= M.near ? M.peak : M.base + (M.peak - M.base)*(1 - (d - M.near)/(M.far - M.near));
+  const cr = miradorCreek().pts; let dc = Infinity; for(let i = 0; i < cr.length; i += 4){ const e = Math.hypot(cr[i].x - x, cr[i].y - y); if(e < dc) dc = e; }
+  if(dc < M.creekR) v = Math.max(v, M.creek*(1 - dc/M.creekR) + 0.1);
+  return v;
+}
+/* is a mountain trail's sign, bench, marker or lookout rail within m */
+function mtFurnNear(x, y, m){ for(const f of mtFurn()){ if(Math.abs(f.x - x) < m + 60 && Math.abs(f.y - y) < m + 60 && f.k !== 'brail' && f.k !== 'drail' && f.k !== 'tspan') return true; } return false; }
+/* how near the range's lakes' shores: 0 in the water and on the stones, up to 1 just past them, nothing a little way out */
+function ncLakeShore(x, y){
+  if(!WORLDGEN_COAST) return 0; let v = 0;
+  for(const L of NC_LAKES){ const B = BLOCK, dx = x - L[0]*B, dy = y - L[1]*B; if(Math.abs(dx) > L[2]*B*3 || Math.abs(dy) > L[2]*B*3) continue;
+    const c = Math.cos(L[4]), s = Math.sin(L[4]), ex = dx*c + dy*s, ey = -dx*s + dy*c, e = Math.hypot(ex/(L[2]*B), ey/(L[3]*B));
+    v = Math.max(v, e < 1.25 ? 0 : Math.max(0, 1 - (e - 1.3)/1.3)); }
+  return v;
+}
+/* is (x, y) within m of a lake's water (its ring m out) */
+function ncLakeNear(x, y, m){ for(const L of NC_LAKES){ const B = BLOCK; if(Math.abs(x - L[0]*B) > L[2]*B*1.6 + m || Math.abs(y - L[1]*B) > L[2]*B*1.6 + m) continue; if(ncInRing(ncLakeRing(L, m, 36), x, y)) return true; } return false; }
 const MT_SIGN = { near: 150, arm: 360, gap: 70, skip: 450, benchEvery: 12, benchIn: 90, post: 6, h: 132, fl: 58, fw: 13, ft: 4 };
 function mtSigns(){
   const P = fhPlan(), F = FH_TRAIL, M = MT_SIGN, out = [], tr = P.trails, C = 200, H = new Map(), key = (x, y) => Math.floor(x/C) + "," + Math.floor(y/C);
@@ -291164,6 +291497,17 @@ function mtSigns(){
     if(!best) continue;
     out.push({ k: 'sign', x: Math.round(best.x), y: Math.round(best.y), z: miradorGroundZ(best.x, best.y), arms: arms.slice(0, 4) });
   }
+  /* boulders at each meeting: one or two beside its post, clear of the ways */
+  for(const f of out.slice()){ if(f.k !== 'sign') continue; const rr = mulberry32(((f.x*7919) ^ (f.y*104729) ^ 0xb01d) >>> 0);
+    for(let k = 0; k < 2; k++){ const a = rr()*Math.PI*2, r = 70 + rr()*50, x = Math.round(f.x + Math.cos(a)*r), y = Math.round(f.y + Math.sin(a)*r);
+      if(nearAll(x, y, 400) < F.hw + F.sh + 50 || oceanWaterAt(x, y)) continue;
+      out.push({ k: 'boulder', x, y, z: miradorGroundZ(x, y), p: WorldScene.prototype.hillPlantOf("rock", x, y, rr()) }); } }
+  /* reeds at the lakes' water's edge: in clusters round each ring, every so often, never on a trail */
+  for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_LAND.reedOut, 96), rr = mulberry32(((Math.round(L[0]*100)*7919) ^ 0x4eed) >>> 0);
+    for(let k = 0; k < 96; k += MT_LAND.reedEvery){ if(rr() < 0.45) continue; const n = 1 + Math.floor(rr()*3);
+      for(let m = 0; m < n; m++){ const q = R[(k + m) % 96], x = Math.round(q.x + (rr() - 0.5)*60), y = Math.round(q.y + (rr() - 0.5)*60);
+        if(ncLakeAt(x, y) || nearAll(x, y, 400) < F.hw + F.sh + 40) continue;
+        out.push({ k: 'reed', x, y, z: 0, p: { kind: 'reed', x, y, s: 0.8 + rr()*0.5 } }); } } }
   /* the lake loops' benches */
   for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_DAM.ringOut, 48), cxL = R.reduce((s, q) => s + q.x, 0)/48, cyL = R.reduce((s, q) => s + q.y, 0)/48;
     for(let k = 2; k < 48; k += M.benchEvery){ const q = R[k], ux = cxL - q.x, uy = cyL - q.y, ul = Math.hypot(ux, uy) || 1;
@@ -291196,6 +291540,79 @@ function mtDrawSign(S, g, f){
    street roster's adults (streetLook), the resident's dog and lead (RESIDENT, DOG_PAIR). Each a pure function of the clock: along
    the trail's line out and back (turning at its ends), MT_HIKE.v, a little off its middle, stepping aside round him; on the trail's
    own height (its samples' z: the dam, the decks, the trestle). Only those near the view are worked out */
+/* THE TRAILS' WILD ANIMALS (Sir, 2026-12-28: "wild animals"): their homes (wildTownPlan's patches, so they wander, flee from him and come
+   back as the town's do), found once beside the trails: off the trail by `off`, each side in turn, every `every` along the long trails */
+const MT_WILD = { every: 5200, off: 700, ducks: [3, 4], duckV: 0.012, heronDip: 9000 };
+let _mtWild = null;
+function mtWildHomes(){
+  if(_mtWild) return _mtWild;
+  const out = [], W = MT_WILD; let k = 0;
+  for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; let acc = W.every*0.4;
+    for(let i = 1; i < t.ss.length; i++){ const q = t.ss[i]; acc += Math.hypot(q.x - t.ss[i - 1].x, q.y - t.ss[i - 1].y); if(acc < W.every) continue; acc = 0; k++;
+      const sd = k % 2 ? 1 : -1, x = q.x + q.nx*W.off*sd, y = q.y + q.ny*W.off*sd, lake = ncLakeShore(x, y) > 0 || (typeof palmaShore === 'function' && palmaShore(x, y) > 0);
+      if(lake || k % 3 === 0){ out.push({ kind: 'deer', x, y, r: 520, day: 1 }, { kind: k % 2 ? 'buck' : 'deer', x: x + 180, y: y + 60, r: 520, day: 1 }); }
+      out.push({ kind: 'rabbit', x: q.x - q.nx*(W.off*0.45)*sd, y: q.y - q.ny*(W.off*0.45)*sd, r: 380, day: 1 });
+      if(lake) out.push({ kind: k % 2 ? 'raccoon' : 'possum', x: x - 200, y: y - 150, r: 500 });
+      else if(k % 2) out.push({ kind: 'coyote', x: x + 300, y: y - 200, r: 700 }); } }
+  return (_mtWild = out);
+}
+/* DUCKS AND A HERON on the range's lakes and Mirador Lake: a few ducks paddling slow rounds on the water, a heron at the stones by the
+   reeds, its neck down to fish now and then. Pure functions of the clock; drawn live (they move), each its own piece; back to front
+   within each bird (the far side before the body, the body, the near side, the head) */
+function mtBirds(){
+  if(mtBirds.c) return mtBirds.c;
+  const out = [];
+  NC_LAKES.forEach((L, li) => { const B = BLOCK, rr = mulberry32((0xd0c5 + li*977) >>> 0), cx = L[0]*B, cy = L[1]*B;
+    for(let gI = 0; gI < 2; gI++){ const n = MT_WILD.ducks[0] + Math.floor(rr()*(MT_WILD.ducks[1] - MT_WILD.ducks[0] + 1)), rx = L[2]*B*(0.25 + rr()*0.3), ry = L[3]*B*(0.25 + rr()*0.3), ph = rr()*6.28, ox = (rr() - 0.5)*L[2]*B*0.4, oy = (rr() - 0.5)*L[3]*B*0.4, dir = rr() < 0.5 ? -1 : 1;
+      for(let d = 0; d < n; d++) out.push({ k: 'duck', cx: cx + ox, cy: cy + oy, rx, ry, rot: L[4], ph: ph - d*0.06*dir, dir, jx: (rr() - 0.5)*40, jy: (rr() - 0.5)*40, male: rr() < 0.5 }); }
+    const R = ncLakeRing(L, 60, 48), q = R[Math.floor(rr()*48)]; let x = q.x, y = q.y;
+    for(let s = 0; s < 6 && ncLakeAt(x, y); s++){ x += (x - cx)*0.02; y += (y - cy)*0.02; }
+    out.push({ k: 'heron', x: Math.round(x), y: Math.round(y), th: Math.atan2(cy - y, cx - x), ph: rr()*MT_WILD.heronDip }); });
+  return (mtBirds.c = out);
+}
+function mtDuckAt(d, t){ const a = d.ph + d.dir*MT_WILD.duckV*t/Math.max(d.rx, d.ry)*1, c = Math.cos(d.rot), s = Math.sin(d.rot);
+  const ex = Math.cos(a)*d.rx + d.jx, ey = Math.sin(a)*d.ry + d.jy, x = d.cx + ex*c - ey*s, y = d.cy + ex*s + ey*c;
+  const tx = -Math.sin(a)*d.rx*d.dir, ty = Math.cos(a)*d.ry*d.dir; return { x, y, th: Math.atan2(tx*s + ty*c, tx*c - ty*s) }; }
+function mtDrawDuck(S, g, x, y, th, male, t){
+  const ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, K = S.K, bob = Math.sin(t*0.004 + x*0.01)*0.8;
+  const P = (a, b, z) => S.W(x + ux*a + vx*b, y + uy*a + vy*b, z + bob);
+  const body = male ? 0xb9b4aa : 0x8a6a48, side = male ? 0x9c968c : 0x705638, chest = male ? 0x6e4a34 : 0x7a5c3e, head = male ? 0x2f6b3e : 0x7e6044;
+  S.quadOn(g, Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return P(Math.cos(a)*16, Math.sin(a)*10, 0.3); }), 0xffffff, 0.35);   // (its ripple)
+  const ring = (r, z, sh) => Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return P(Math.cos(a)*11*r + (Math.cos(a) < 0 ? -2 : 0), Math.sin(a)*6.5*r, z); });
+  S.quadOn(g, ring(1, 1).concat(ring(0.95, 6).reverse()).slice(0, 24), side);
+  S.quadOn(g, ring(0.95, 6), body);
+  S.quadOn(g, [P(-11, -2, 6), P(-16, 0, 9), P(-11, 2, 6)], side);                                     // (its tail up)
+  S.quadOn(g, [P(6, -5, 2), P(11, 0, 3), P(6, 5, 2), P(7, 0, 8)], chest);                             // (its breast)
+  const hc = P(10, 0, 14), r = 3.6*K; g.fillStyle(head, 1); g.fillCircle(hc.x, hc.y, r);
+  const n0 = P(8, 0, 7); g.lineStyle(3*K, head, 1); g.lineBetween(n0.x, n0.y, hc.x, hc.y);
+  if(male){ const cl = P(9, 0, 10.5); g.lineStyle(1.2*K, 0xf4f2ea, 1); g.lineBetween(cl.x - 2.2*K, cl.y, cl.x + 2.2*K, cl.y); }
+  const b0 = P(12.5, 0, 13.5), b1 = P(17, 0, 12.5); g.lineStyle(2*K, 0xe0a030, 1); g.lineBetween(b0.x, b0.y, b1.x, b1.y);
+}
+function mtDrawHeron(S, g, h, t){
+  const x = h.x, y = h.y, ux = Math.cos(h.th), uy = Math.sin(h.th), K = S.K, P = (a, z) => S.W(x + ux*a, y + uy*a, z);
+  const u = ((t + h.ph) % MT_WILD.heronDip)/MT_WILD.heronDip, dip = u > 0.85 ? Math.sin((u - 0.85)/0.15*Math.PI) : 0;   // (now and then its neck down to the water)
+  S.quadOn(g, Array.from({ length: 10 }, (_, i) => { const a = i/10*Math.PI*2; return S.W(x + Math.cos(a)*14 + 6, y + Math.sin(a)*8 + 6, 0.4); }), 0x000000, 0.15);
+  g.lineStyle(Math.max(1, 1.4*K), 0x8a7a50, 1);
+  for(const o of [-3, 3]){ const f = S.W(x - uy*o, y + ux*o, 0), k = S.W(x - uy*o*0.6, y + ux*o*0.6, 30); g.lineBetween(f.x, f.y, k.x, k.y); }
+  const vx = -uy, vy = ux, E = (a0, b0, z, ra, rb) => Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2, ca = Math.cos(a)*ra + a0, cb = Math.sin(a)*rb + b0; return S.W(x + ux*ca + vx*cb, y + uy*ca + vy*cb, z - Math.cos(a)*ra*0.35); });
+  g.fillStyle(0x6c747c, 1); g.fillPoints([P(-14, 44), P(-24, 38), P(-10, 38)], true);   // (its tail feathers, behind)
+  g.fillStyle(0x7d858d, 1); g.fillPoints(E(-2, 0, 40, 14, 7), true);                       // (its body: the underside, then the back over it)
+  g.fillStyle(0x949ca4, 1); g.fillPoints(E(-2, 0, 44, 12, 6), true);
+  const n0 = P(8, 50), n1 = P(12 + 6*dip, 66 - 22*dip), hd = P(16 + 14*dip, 76 - 50*dip);
+  g.lineStyle(3.2*K, 0xb9c0c6, 1); g.lineBetween(n0.x, n0.y, n1.x, n1.y); g.lineBetween(n1.x, n1.y, hd.x, hd.y);
+  g.fillStyle(0xdfe3e6, 1); g.fillCircle(hd.x, hd.y, 3.4*K);
+  g.lineStyle(1.3*K, 0x2a2e33, 1); g.lineBetween(hd.x - 3*K, hd.y - 1*K, hd.x - 8*K, hd.y - 4*K);   // (its black plume)
+  const bk = P(30 + 14*dip, 74 - 52*dip); g.lineStyle(2*K, 0xd8b24a, 1); g.lineBetween(hd.x, hd.y, bk.x, bk.y);
+}
+function mtBirdQueue(S, vq){
+  const t = S.time.now, B = S.camBox();
+  for(const b of mtBirds()){
+    const q = b.k === 'duck' ? mtDuckAt(b, t) : b;
+    if(q.x < B.x0 - 200 || q.x > B.x1 + 200 || q.y < B.y0 - 200 || q.y > B.y1 + 200) continue;
+    if(b.k === 'duck') vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawDuck(S, g, q.x, q.y, q.th, b.male, t) });
+    else vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawHeron(S, g, b, t) });
+  }
+}
 const MT_HIKE = { gap: 3200, minLen: 1800, v: 0.055, dogP: 0.35, lane: 0.38, dogLead: 70, swerveR: 220, swerveW: 120 };
 let _mtHike = null;
 function mtHikers(){
@@ -291241,6 +291658,7 @@ function mtHikeQueue(S, vq){
 function mtQueue(S, vq){
   if(!WORLDGEN_COAST) return;
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
+  mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
   for(const f of mtFurn()){
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
     const key = "mt|" + f.k + "|" + f.x + "," + f.y;
@@ -291248,6 +291666,7 @@ function mtQueue(S, vq){
     else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
     else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, f.dv || DIRV[0]))) });
+    else if(f.k === 'reed' || f.k === 'boulder') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => f.k === 'reed' ? S.drawNssGardenItem(gg, f.p) : S.drawHarborRocks(gg, [f.p]))) });
     else if(f.k === 'sign') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawSign(S, gg, f))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
   }
@@ -291262,6 +291681,8 @@ function mtSolidAt(x, y, R){
       if(a > -hw - R && a < hw + R && b > -R && b < hd + R) return MT_BLK; }
     else if(f.k === 'rail' || f.k === 'brail' || f.k === 'drail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
         t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
+    else if(f.k === 'reed') continue;
+    else if(f.k === 'boulder'){ if(Math.hypot(x - f.x, y - f.y) < R + f.p.r*0.8) return MT_BLK; }
     else if(f.k !== 'tspan' && Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
   }
   return null;
@@ -297098,6 +297519,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
+  { id:"picnic-park", name:"Picnic Park", desc:"Beat Dash over two laps of Picnic Park.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
   { id:"pole-position", name:"Pole Position", desc:"Beat Axle over two laps of the go-kart track.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("kart-race")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
@@ -297254,6 +297677,12 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"pole-position", icon:"race", place:"Go-Kart Track",
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
     pin(){ const H = RK_RACES['kart-race'].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"picnic-park", name:"Picnic Park",
+    desc:"Race Dash and the karts over two laps of Picnic Park, laid on the go-kart track.",
+    card:"two laps round the pond", par:"Beat Dash for the picnic basket",
+    status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
+    note:"Dash waits in the paddock, up past Axle: stop beside him.",
+    pin(){ const H = RK_RACES['picnic-park'].rival.host; return { x: H.x, y: H.y }; } },
   /* THE PALMLINE SPRINT (opens with the Speed Boost, fv-speed: SEASON_ONE.sideAfter; PSPRINT) */
   { id:"palmline-sprint", name:"Palmline Sprint",
     desc:"From the bay at the end of Palmline Bikes' block, along the pavement past the shop to the flag by the corner, inside par.",
