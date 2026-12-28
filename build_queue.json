@@ -400,9 +400,10 @@
 "deps": [
 "rr-kit"
 ],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Robot races",
-"orig_group": "Robot races"
+"orig_group": "Robot races",
+"note": "Race delivery-duel (?race=duel). Rival Sprocket in his own Express build. Smart GPS cuts through parks, plazas, yards and alleys where he can really drive. Clean run 34.9 s against 37.7 to 38.1; with Smart GPS about 32 against 35 to 37. For every race: shop doors, police and people he clipped leave him be until it is over."
 },
 {
 "id": "rr-league",
