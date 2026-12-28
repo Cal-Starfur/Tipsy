@@ -20,6 +20,11 @@
    preview"; `game/index.html` is past the 16 MB artifact limit): page `tipsey-delivery/public/game.html`, with `files`
    `game-logic.js`, `phaser.min.js` and `viewport-fix.js` from `tipsey-delivery/public/`. Rebuild first.
    Keep ONE preview per session: republish to the same artifact after changes.
+## One build queue
+- Every build, planned place, follow-up and open build decision goes in `build_queue.json` (regenerate `build_queue.md` with
+  `python3 tools/queue.py`), the same turn it is agreed (Sir, 2026-12-28: "I want all of the builds to be on one queue so I don't lose
+  anything"). A doc, kit note or map label may describe it, but the queue is the one list: nothing planned lives only in a doc or on the map.
+
 ## Splitting work across agents
 - Parallel agents (side by side, each in its own worktree) are the default for speed -- when each has its own area of code: its
   own drawer or function, its own part of the file. Give each its own named spot for any NEW functions it adds (e.g. just above

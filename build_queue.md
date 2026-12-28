@@ -848,7 +848,7 @@ graph LR
 - [?] `mt-plateau` High Plateau Traverse: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore, round the east tarn, to a lookout over Scooter Row (joins the foothill network (fhPlan) at the Ridge Run; tarns NC_TARNS, lake NC_PALMA) [test](https://claude.ai/artifact/NmsWxM5uuoSFyrEWZcKMCr) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-ferris-climb` Ferris Climb: Sugar Hill's top street up to the west tarn, meeting the Traverse (trailhead on the plan's top street (a plan kerb cut)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-palma-loop` Palma Reservoir Loop: Old Town's top street up the river's east bank to the dam, round Lake Palma (meets the Traverse on the north shore; off the river's bank and the dam's embankment) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
-- [x] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [ ] `mt-mirador-loop` Mirador Lake Loop: Scooter Row's east edge out over the range to Mirador Lake, round it (lake NC_LAKES[0]; through the east band's planting (EAST_EDGE)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 - [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 
 ## Kickstand Works
@@ -955,3 +955,8 @@ graph LR
 - [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 - [!] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 - [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+
+## Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
+- [ ] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]
+- [!] `roadmap-challenge` Challenge route rotation model and leaderboard scope (roadmap Phase 1 open decision) [docs/roadmap.md]
+- [!] `ramp-open` Ramp jump open decisions: kicker as a placed prop (recommended), depth-sort workaround vs setDepth(), par-time formula (after the route-length regression) [docs/ramp-jump-spec.md, docs/roadmap.md]

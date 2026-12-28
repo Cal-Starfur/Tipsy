@@ -5580,6 +5580,30 @@
 "ul-s5"
 ],
 "status": "blocked"
+},
+{
+"id": "fleet-fly-pads",
+"title": "Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads",
+"spec": "docs/fleet-redesign.md",
+"group": "Gathered into the queue (Sir, 2026-12-28: \"all of the builds to be on one queue\")",
+"deps": [],
+"status": "pending"
+},
+{
+"id": "roadmap-challenge",
+"title": "Challenge route rotation model and leaderboard scope (roadmap Phase 1 open decision)",
+"spec": "docs/roadmap.md",
+"group": "Gathered into the queue (Sir, 2026-12-28: \"all of the builds to be on one queue\")",
+"deps": [],
+"status": "blocked"
+},
+{
+"id": "ramp-open",
+"title": "Ramp jump open decisions: kicker as a placed prop (recommended), depth-sort workaround vs setDepth(), par-time formula (after the route-length regression)",
+"spec": "docs/ramp-jump-spec.md, docs/roadmap.md",
+"group": "Gathered into the queue (Sir, 2026-12-28: \"all of the builds to be on one queue\")",
+"deps": [],
+"status": "blocked"
 }
 ],
 "meta": {
