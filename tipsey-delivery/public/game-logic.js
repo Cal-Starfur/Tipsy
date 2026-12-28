@@ -12109,7 +12109,7 @@ const RESCUE_FISH = {
    down on its line, reels him up out of the water to hang under it, and climbs away with him toward the depot, where he comes to on
    the charging pad (owRescue's tow). Times from the tip, on the scene clock; places in the world */
 const RESCUE_DRONE = { waitMs: 1500, inMs: 3200, from: 2800, zFrom: 620, zHover: 230, lowerMs: 800, reelMs: 1400, hang: 95, sinkZ: -22,
-  outMs: 3400, away: 2600, zAway: 640, line: 0x2b2f33, hook: 0x9aa0a6 };
+  outMs: 3400, away: 2600, zAway: 640, line: 0x2b2f33, hook: 0x9aa0a6, flank: 50, grip: 35 };   // (flank: his body's middle off his own spot, lying on his side; grip: the magnet's height over his flank -- its poles on him)
 function rescueDronePlan(scene, S){
   const D = RESCUE_DRONE, grid = scene.route && scene.route.grid, cs = grid ? nearestChargeStation(grid, S.ix, S.iy) : null;
   const tx = cs ? cs.station.x : S.ix - 10000, ty = cs ? cs.station.y : S.iy, l = Math.hypot(tx - S.ix, ty - S.iy) || 1, dx = (tx - S.ix)/l, dy = (ty - S.iy)/l;
@@ -12134,7 +12134,7 @@ function rescueDroneBot(P, u){
   if(u < P.reel0) return null;
   const d = rescueDroneAt(P, Math.min(u, P.doneMs - 1)); if(!d) return null;
   const v = Math.min(1, (u - P.reel0)/D.reelMs), hangZ = d.z - D.hang, z = u < P.out0 ? D.sinkZ + (hangZ - D.sinkZ)*v*v*(3 - 2*v) : hangZ;
-  return { x: d.x, y: d.y, z, under: z < -4 };
+  return { x: d.x + (P.fx || 0), y: d.y + (P.fy || 0), z, under: z < -4 };   // (set off so his upturned flank, not his middle, is under the line)
 }
 /* the drone, its shadow and its line: a live item (rescueDroneQueue) */
 function rescueDroneQueue(scene, t, queuePerson){
@@ -12146,7 +12146,7 @@ function rescueDroneQueue(scene, t, queuePerson){
   queuePerson(d.x + 300 + d.z*2, d.y + 300 + d.z*2, (g, tt) => {
     const K = scene.K, c = scene.W(d.x, d.y, 0);
     g.fillStyle(0x000000, 0.14); g.fillEllipse(c.x, c.y, 120*K, 60*K);                                     // (its shadow on the ground or the water)
-    if(d.line > 0){ const top = scene.W(d.x, d.y, d.z - 6), endZ = b ? (b.under ? 0 : b.z + RESCUE_FISH.hookH) : Math.max(0, d.z - 6 - (d.z - 6)*d.line), end = scene.W(d.x, d.y, endZ);
+    if(d.line > 0){ const top = scene.W(d.x, d.y, d.z - 6), endZ = b ? (b.under ? 0 : b.z + RESCUE_FISH.hookH + D.grip) : Math.max(0, d.z - 6 - (d.z - 6)*d.line), end = scene.W(d.x, d.y, endZ);
       g.lineStyle(Math.max(1.5, 2*K), 0xf4f6f8, 0.95); g.lineBetween(top.x, top.y, end.x, end.y);              // (the dock crew's line)
       if(endZ > 1) scene.drawRescueMagnet(g, end.x, end.y);                                                     // (and their magnet on its end)
       else { const k = (u % 900)/900; g.lineStyle(Math.max(1, 1.2*K), 0xffffff, 0.7*(1 - k)); g.strokeEllipse(end.x, end.y, (8 + 18*k)*K, (4 + 9*k)*K); } }   // (where it goes in)
@@ -13718,7 +13718,8 @@ function owRespawnTick(scene, t){
     if(rc.self){ const rise = (u - OW_SELF_UP.lieMs)/OW_SELF_UP.upMs;   // (his own get-up pose over it: humanoidGetUp)
       if(rise > 0 && !ow.getUp) ow.getUp = { roll0: scene.roll || 0, rise: 0 };
       if(ow.getUp) ow.getUp.rise = Math.min(1, rise); }
-    if(rc.drone){ const b = rescueDroneBot(rc.drone, u);
+    if(rc.drone){ if(rc.drone.fx === undefined){ const sg = Math.sign(scene.roll || 1), o = RESCUE_DRONE.flank*sg; rc.drone.fx = Math.sin(ow.yaw)*o; rc.drone.fy = Math.cos(ow.yaw)*o; }   // (which way he lies: his upturned flank under the line)
+      const b = rescueDroneBot(rc.drone, u);
       if(b){ ow.px = b.x; ow.py = b.y; ow.splashZ = b.z; scene.pitch = 0; if(ow.splash){ ow.splash.haul = true; ow.splash.hide = b.under; } }
       if(!rc.up && u >= rc.drone.reel0 + 200){ rc.up = true; sfxSplash(0.4); } }
     scene.rightT = rc.self ? (u <= OW_SELF_UP.lieMs ? 0 : rescueHeave(Math.min(1, (u - OW_SELF_UP.lieMs)/OW_SELF_UP.upMs)))
