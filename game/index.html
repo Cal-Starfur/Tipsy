@@ -216703,7 +216703,7 @@ function secShiftGame(cfg, onDone){
       /* (an animal: to a spot in the camera's view as it is turned when it comes, low in the picture, not the post's foot under the wall) */
       const pn0 = G.pan[cam] || { x: 0, y: 0 }, ft = pk ? [0.5 + i*0.12, 0.93] : (q._ft && q._ft.at === q.at ? q._ft.p : (q._ft = { at: q.at, p: [pn0.x + 0.42 + i*0.16, pn0.y + 0.72] }).p);
       if((pk || cfg.beastScare) && isoOn(cam, f, q)){ const u = unitOf(cam, f), s = castPx(cam, f, q.kind), pp = pathOf(cam, f, pk ? edgeOf(cam, f, ft) : [pn0.x + (ft[0] - pn0.x < 0.5 ? -0.04 : 1.04), ft[1] + 0.06], ft),   /* (an animal in from just past the view's nearer side) */ T = pp[pp.length - 1], w = walkPts(pp, G.t - q.at, pk ? PIRATE_V : PIRATE_V*0.8, u, f);   // (an animal too, in the town's own drawing: cfg.beastScare)
-        return w.done ? { q, sp: [T[0], T[1], 0.36], s, hd: 1, mv: false } : { q, sp: [w.sp[0], w.sp[1], 0.36], s, hd: w.hd, ph: w.ph, mv: true }; }
+        return w.done ? { q, sp: [T[0], T[1], 0.36], s, hd: lookRound(w.hd, w.over, q), mv: false } : { q, sp: [w.sp[0], w.sp[1], 0.36], s, hd: w.hd, ph: w.ph, mv: true }; }
       return { q, sp: [0.5 + (i ? 0.22 : 0) + Math.sin(G.t*9 + i)*0.012, pk ? 2.1 : 1.04, pk ? 2 : 0.8], s: f.h*(pk ? 2 : 0.8), lens: true }; });
     /* (a pirate on a photographed feed walks: in from the street to the parcels -- pirateWalk) */
     for(const e of at) if(isoOn(cam, f, e.q)){ const u = unitOf(cam, f), T = [e.sp[0], e.sp[1]], E = e.q.from0 && e.q.from0.cam === cam ? e.q.from0.sp : edgeOf(cam, f, T),
@@ -216796,7 +216796,10 @@ function secShiftGame(cfg, onDone){
       d -= L; tot += L; }
     return { sp: pts[pts.length - 1], hd, done: true, over: d/V }; };
   /* stood, he looks round: the way he came, at the camera, back the other way, at the camera (each a beat, his own offset) */
-  const lookRound = (hd, t, q) => [hd, 1, (hd + 4) % 8, 1][Math.floor(t/1.4 + (q.mask === 'gull' ? 0.5 : 0)) % 4];
+  /* (LOOKING INTO THE CAMERA, A PIRATE'S NOW AND THEN, NO ONE ELSE'S -- Sir, 2026-12-28: "the pirates should some times but it's an everyone thing":
+     a pirate turns to it one beat in six; an animal looks round but never at it) */
+  const lookRound = (hd, t, q) => { const L = q.kind === 'prank' ? [hd, (hd + 4) % 8, hd, (hd + 2) % 8, hd, 1] : [hd, (hd + 4) % 8, hd, (hd + 6) % 8];
+    return L[Math.floor(t/1.4 + (q.mask === 'gull' ? 0.5 : 0)) % L.length]; };
   /* VANDALS (Sir, 2026-12-18: "i wana see the doing some vandilization on the entrance and other things too"): a pirate whose way ends 'v'
      takes one of his camera's jobs (cfg cams[].vand: act 'tag' a wall, 'smash' a window up close, 'rock' one from below, 'tp' a tree;
      at the mark, by where he stands) -- in along the street to by, turned to the mark, and at it: work the seconds he has been at it */
@@ -217429,7 +217432,7 @@ function secShiftGame(cfg, onDone){
         if(BH.pk !== pk){ BH.pk = pk; BH.inP = pathOf(G.cam, f, edgeOf(G.cam, f, BH.tg, G.pan[G.cam]), BH.tg); BH.outP = null;
           if(BH.drive){ const h = polyAt(BH.inP, 0.5, f).p; BH.inP = pathOf(G.cam, f, BH.inP[0], h); } }   // (his to drive: in only half way -- the rest is his)
         const inP = BH.inP, T = inP[inP.length - 1], C = BH.ctl; let P, hd, outK = 0;
-        if(C && u >= A){ if(!C.p){ C.p = T.slice(); C.hd = 1; C.zaps = DRV.zaps; C.nets = DRV.nets; C.t0 = G.t; C.idle = G.t; }   // (his to drive from here: DRV)
+        if(C && u >= A){ if(!C.p){ C.p = T.slice(); C.hd = BH.lastHd != null ? BH.lastHd : 1; C.zaps = DRV.zaps; C.nets = DRV.nets; C.t0 = G.t; C.idle = G.t; }   // (his to drive from here: DRV)
           if(!C.end || C.down){ P = C.p; hd = C.hd; }
           else { if(!C.outP) C.outP = pathOf(G.cam, f, C.p, edgeOf(G.cam, f, C.p, G.pan[G.cam])); const w = walkPts(C.outP, G.t - C.end, 220, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0.5; } }
         else if(u < A){ const q = polyAt(inP, ease(Math.min(1, (u - (A - 1.6))/1.6)), f); P = q.p; hd = q.hd; }
@@ -217438,6 +217441,8 @@ function secShiftGame(cfg, onDone){
           if(r && t > 0){ const w = walkPts([T].concat(runPath(r, f)), t, PIRATE_RUN*0.92, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0; }
           else if(r === null && u > A + 1.8){ if(!BH.outP) BH.outP = pathOf(G.cam, f, T, edgeOf(G.cam, f, T, G.pan[G.cam])); const w = walkPts(BH.outP, u - A - 1.8, 220, un, f); P = w.sp; hd = w.done ? 1 : w.hd; outK = w.done ? 1 : 0.5; }
           else { P = T; hd = 1; } }
+        /* (THE PATROL BOT NEVER LOOKS INTO THE CAMERA -- Sir, 2026-12-28: "the patrol robots should not": stopped, it keeps the way it was going) */
+        if(P === T || (outK === 1)){ if(BH.lastHd != null && hd === 1) hd = BH.lastHd; } else if(hd !== 1 || u < A) BH.lastHd = hd;
         act(P, sb, () => {
         const lm = (lensMap ? lensMap(f.x + f.w*P[0], f.y + f.h*P[1]) : { x: f.x + f.w*P[0], y: f.y + f.h*P[1], k: 1 }) || { x: -1e4, y: -1e4, k: 1 }, sb2 = sb*lm.k;
         const pic = NW_PATROLPIC.iso.dirs[hd], k = sb2/NW_PATROLPIC.iso.standH, cx = lm.x, cy = lm.y;
