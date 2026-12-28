@@ -9458,6 +9458,16 @@ function owBuildWorld(route){
     }
     if(pad > 0) lvPad.set(b, pad);
   }
+  /* (and a hood shop whose declared volume stands past its block: a walk-in's shell grown 30 out onto the pavement, W22 -- Brew & Bolt East's
+     front, 2026-12-28: he drove 30 into its brick knee wall, its volume never asked out there) */
+  for(const b of blocks){
+    if(b.type !== "commercial" || b.i === undefined || typeof hoodShopEdgeUnits !== "function") continue;
+    let pad = lvPad.get(b) || 0;
+    blockEdgesOf(b).forEach((e, ei) => { for(const u of hoodShopEdgeUnits(g2, b, ei) || []){
+      const sh = u.shop && LIB.get(u.shop.lib); if(!sh || !sh.vol) continue;
+      for(const [a, bb] of LIB.vol(u.shop.lib).foot){ const q = hoodShopWorld(e, u, sh, a, bb); pad = Math.max(pad, b.x0 - q.x, q.x - b.x1, b.y0 - q.y, q.y - b.y1); } } });
+    if(pad > 0.5) lvPad.set(b, pad);
+  }
   /* bucketed by grid cell so a test is a handful of rect checks rather
      than a scan of ~900 blocks every frame */
   const fileBlock = (b, bucket) => {
@@ -19713,7 +19723,7 @@ function realPickupOf(grid, hoodIdx, name, quiet){
   const recD = PICKUP_DOOR_A[name] === undefined ? LIB.doorNear(u.shop.lib, lotW/2) : null;
   const da = PICKUP_DOOR_A[name] !== undefined ? PICKUP_DOOR_A[name] : recD ? (recD.a0 + recD.a1)/2 : lotW/2;
   let doorA = (mir ? lotW - da : da) * SC;
-  /* (no door in its art -- a whole-block building, the Kart Works' barn: its walk-in's own street door, along this edge, when it has one) */
+  /* (no door in its art -- a whole-block building: its walk-in's own street door, along this edge, when it has one; the Kart Works' barn records its bay) */
   if(PICKUP_DOOR_A[name] === undefined && !recD){ const wd = pickupWalkinDoor(name); if(wd){ const al = (wd.x - e.ox)*e.dv.x + (wd.y - e.oy)*e.dv.y - u.start; if(al > 0 && al < u.w) doorA = al; } }
   const along = u.start + doorA, out = T2*2.1;           // the generic pickup's standoff
   if(_depot){ const dd = depotDoorWorld(_depot), px = e.ox + e.dv.x*along, py = e.oy + e.dv.y*along;
@@ -19769,7 +19779,7 @@ function shopDoorsOf(grid){
     if(!ent || ent.block) continue;
     const lotW = ent.ww || 230, SC = ent.sc || 1, mir = (e.dv.x + e.dv.y) <= 0 && ent.mirror !== false;
     const d = LIB.doorNear(u.shop.lib, lotW/2);
-    if(!d) continue;
+    if(!d || d.bay) continue;   // (an open bay -- the Kart Works' roll-up -- is its walk-in's door, kept by the room: no shoppers, as its room takes none)
     const da = (d.a0 + d.a1)/2, along = u.start + (mir ? lotW - da : da)*SC;
     out.push({ key: sh.name, lib: u.shop.lib, blockKey: sh.blockKey, edge: sh.edge, e, along,
                x: e.ox + e.dv.x*along, y: e.oy + e.dv.y*along,
@@ -20647,7 +20657,7 @@ function lmwPickupQueue(scene, vq){
 }
 /* ==================== THE WHOLE-BLOCK WALK-INS TAKE ORDERS (HWK_PICKUPS) ====================
    A whole-block hood building with no door in its art (Dune Home & Garden, Saltwater Brewing, Lagoon Baths, Driftwood Chapel, Palmline
-   Nursery, Sun Deck Motor Lodge, KTDE 98.1, Tidewater Kart Works, Pelican Drug) takes orders at its walk-in's street door
+   Nursery, Sun Deck Motor Lodge, KTDE 98.1, Pelican Drug) takes orders at its walk-in's street door
    (pickupWalkinDoor). The board is built once at boot, before those rooms' doors are measured, so none of them was ever offered (an audit,
    2026-12-22: after boot hoodExtraPickups found all nine). Each joins here once its door is measured, as the homes and the landmark walk-ins
    do (lmwPickupJoin): asked at most once a second, `extra`, so the day's own pick and the daily seeds do not move. Its pickup is a landmark
@@ -22632,7 +22642,10 @@ function commercialFootprintsOf(grid, blk){
         const wi = shopWallIn(u), lo = u.start + wi, hi = u.start + u.w - wi;
         const a0 = wi && gates.some(g => Math.abs(g[1] - lo) < 0.5) ? lo : u.start;
         const a1 = wi && gates.some(g => Math.abs(g[0] - hi) < 0.5) ? hi : u.start + u.w;
-        out.push(rect(e, a0, a1, u.shop ? -hoodShopD(u.shop.lib) : -STORE_DEPTH, 0));
+        /* (a walk-in's shell grown past its lot on every side (flatsShop's grow: aoff, boff) that declares its volume is solid to its shell
+           here too, where the volume hands a lot's ends over to this -- Brew & Bolt East's corner, 30 out on the pavement before the barn) */
+        const _sh = u.shop && LIB.get(u.shop.lib), _g = _sh && _sh.vol && _sh.aoff ? -_sh.aoff*(_sh.sc || 1) : 0;
+        out.push(rect(e, a0 - _g, a1 + _g, (u.shop ? -hoodShopD(u.shop.lib) : -STORE_DEPTH) - _g, _g));
       }
       for(const [a0, a1] of gates){
         const r = rect(e, a0, a1, -8, -4);
@@ -84012,6 +84025,7 @@ function shopDoorPanes(rect, len, z0, z1, glass, trim, knobU, look, dry){
 /* leafOnly: just the swung leaves, to lay back over someone standing
    behind them (see LIB.doorLeaves) */
 function shopDoorOpen(d, t, between, leafOnly){
+  if(d.bay) return;   // (an open bay -- the Kart Works' roll-up: no leaf; its opening is the room's hole and its curtain the scene's)
   if(SHOP_LEAF_PICK != null && SHOP_LEAF_PICK >= 0){ leafOnly = true; between = null; }   // (one leaf: just it -- the room behind and whoever is in the doorway are their own piece, pick -1)
   const ang = SHOPDOOR_ART.openAngle * Math.max(0, Math.min(1, t));
   const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -203635,7 +203649,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
         fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
         lamps:[64, 836/1.3 - 64].map(a => ({ a, b:15, z:158, r:110 })) }, BB)));
-      SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt East', grow:30, ww:416/1.3, dd:836/1.3, noDoor:true, wins:[[14, 416/1.3 - 14]], see:true, lamps:[{ a:416/2.6, b:15, z:158, r:110 }] }, BB, { head:'Brew & Bolt, the east leg: the coffee bar window on the Kart Works street' }))); }
+      /* (NO DOOR, ON PURPOSE (Sir, 2026-12-28: "brew and bold east should have no door"): the east leg of Brew & Bolt's room, its way in Brew & Bolt's
+         own pair round the corner -- so `noDoor` on the entry too (the census's KC2 passes it), and no pickup or anyone comes out of it (HOOD_SHOP_LEGS).
+         ITS VOLUME (KC1): the shell as drawn, grown 30 past its lot on every side (W22) -- in the vol's frame a is the lot's (hoodShopLab: no aoff),
+         b the art's (boff taken off): its front at b 0, 30 out on the pavement, as the wall stands) */
+      SHOPS.push(Object.assign(flatsShop(Object.assign({ name:'Brew & Bolt East', grow:30, ww:416/1.3, dd:836/1.3, noDoor:true, wins:[[14, 416/1.3 - 14]], see:true, lamps:[{ a:416/2.6, b:15, z:158, r:110 }],
+        vol: { foot: volRect(-30/1.3, (416 + 30)/1.3, -(836 + 60)/1.3, 0), h: BB.H } }, BB, { head:'Brew & Bolt, the east leg: the coffee bar window on the Kart Works street' })), { noDoor: true })); }
     /* THE TIDEWATER KART WORKS (the Flats build order, area 3; Sir's plan, 2026-11-01): the soapbox club's garage on
        the north-east of block 1,4, across the street from the derby's course -- a red board-and-batten barn under a
        gambrel roof of grey tin, its gable end on the east street with a roll-up door in it (the way in: a walk-in, the
@@ -203652,6 +203671,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       tags:['barn roof','roll-up door','soapbox club','kart workshop'],
       desc:'Tidewater Kart Works: the soapbox club\'s red barn, where the town\'s karts are built, mended and painted.',
       lamps: KW_PLAN.LAMPS.map(a => ({ a, b: 11, z: KW_PLAN.DH + 30, r: 150 })),
+      /* ITS VOLUME (KC1): the barn, its lot whole (W22: as big as its room with its walls), to its ridge, with THE BAY open through the gable
+         (vol.opens) -- he drives into it as into Palmline Garage's, and a locked room holds him at it (walkinDoorBlock) */
+      vol: { foot: volRect(0, KW_PLAN.WW, -KW_PLAN.DD, 0), h: KW_PLAN.HR, opens: [{ name: 'bay', poly: volRect(KW_PLAN.DOOR[0], KW_PLAN.DOOR[1], -90, 2), walk: true }] },
       draw(p){
         const K0 = KW_PLAN, WW = K0.WW, DD = K0.DD, HE = K0.HE, AK = K0.AK, HK = K0.HK, HR = K0.HR, [D0, D1] = K0.DOOR, DH = K0.DH;
         const red = '#a8392c', redL = '#b8443a', redD = '#8c2e24', redS = '#74261e', trim = '#f2ece0', trimD = '#d6cfc0';
@@ -203692,6 +203714,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         F(0, WW, HE - 4, HE, redS, null, 0, 0.4);                                       // the loft's floor line
         /* the roll-up door's opening (a hole: the room through it, W11), its steel guides and the coil's box over it */
         { const q = [P(D0, 0.5, DH), P(D1, 0.5, DH), P(D1, 0.5, 0), P(D0, 0.5, 0)];
+          /* (THE BAY IS ITS DOOR, Sir 2026-12-28: "kart works looks like it has a roll up door": recorded as the shop's door (DOOR_REC, `bay`: an
+             open roll-up, no leaf to swing -- its curtain is the scene's, queueKartYard), so LIB.doorOf finds it and whoever comes out to him --
+             the pickup's keyholder -- walks out through it, as the walk-in's door (KW_POCKET) already stands in it) */
+          if(DOOR_REC) DOOR_REC.push({ a0: D0 + AOFF, a1: D1 + AOFF, z: 0, dH: DH, trim, half: false, pair: false, single: false, see: false, bay: true, boff: BOFF, aoff: 0 });
           ctx.save(); poly(q); ctx.clip(); HOLE(q); S(D0, 0.5, -4, 0, DH, '#5a5f66'); ctx.restore();
           F(D0 - 7, D0, 0, DH + 2, '#7f858c', null, 0, 0.7); F(D1, D1 + 7, 0, DH + 2, '#7f858c', null, 0, 0.7);
           F(D0 - 8, D0 - 6, 0, DH + 2, '#5e646b', null, 0, 0.8); F(D1 + 6, D1 + 8, 0, DH + 2, '#5e646b', null, 0, 0.8);
@@ -204224,7 +204250,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        ask whether one stands between someone and the camera */
     doorLeaves(name, G, flank, a, t){
       const shop = BY_NAME.get(name), d = shop && this.doorNear(name, a);
-      if(!d) return [];
+      if(!d || d.bay) return [];   // (an open bay has no leaves)
       const ang = SHOPDOOR_ART.openAngle * Math.max(0, Math.min(1, t)), ca = Math.cos(ang), sa = Math.sin(ang);
       SC = shop.sc || 1;
       ZSCALE = shop.zs === undefined ? 1.5 : shop.zs;
@@ -204252,7 +204278,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       BOFF = d.boff != null ? d.boff : (shop.boff || 0); AOFF = d.aoff != null ? d.aoff : (shop.aoff || 0);
       SHOP_SLOT = { G };
       try {
-        const A0 = d.a0 + 2, A1 = d.a1 - 2, z0 = d.z, z1 = d.z + d.dH - (d.pair && d.see ? 0 : 30);   // (a walk-in's glazed pair: the full opening, as its leaves)
+        const A0 = d.a0 + 2, A1 = d.a1 - 2, z0 = d.z, z1 = d.z + d.dH - ((d.pair && d.see) || d.bay ? 0 : 30);   // (a walk-in's glazed pair: the full opening, as its leaves)
         return [P(A0, 0.62, z0), P(A1, 0.62, z0), P(A1, 0.62, z1), P(A0, 0.62, z1)].map(p => ({ x: p.x, y: p.y }));
       }
       finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; }

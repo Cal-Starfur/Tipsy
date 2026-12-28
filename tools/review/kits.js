@@ -116,7 +116,8 @@ function judge(K, census){
     if(e.err) F.push({ kit: 'library', rule: 'KC0', name: e.name, cls: e.cls, note: 'draw throws: ' + e.err });
     if(e.cls !== 'not placed' && n.withVol >= 0.5 && !(e.vol && e.vol.declared)) F.push({ kit: 'library', rule: 'KC1', name: e.name, cls: e.cls, note: `no vol declared (${Math.round(n.withVol*100)}% of ${e.cls}s declare one): its collision is a generic box, not the drawn building` });
     /* a shop's door is the kit's shopDoor (LIB.doorOf records it); a house declares its door (e.door, drawn by houseDoorway) */
-    if(e.cls === 'shop' && !(e.doors > 0)) F.push({ kit: 'library', rule: 'KC2', name: e.name, cls: e.cls, note: `no kit door (shopDoor) recorded: nothing can open it, and a pickup or caller walks out of the wall` });
+    /* (an entry with `noDoor` has none on purpose: a leg of another's room, its way in that one's door -- Brew & Bolt East) */
+    if(e.cls === 'shop' && !(e.doors > 0) && !e.fields.includes('noDoor')) F.push({ kit: 'library', rule: 'KC2', name: e.name, cls: e.cls, note: `no kit door (shopDoor) recorded: nothing can open it, and a pickup or caller walks out of the wall` });
     if(e.cls === 'house' && !e.fields.includes('door')) F.push({ kit: 'library', rule: 'KC2', name: e.name, cls: e.cls, note: `no door declared (e.door): houseDoorsOpen has nothing to open, and a caller walks out of the wall` });
     if(e.ww && e.drawn && (e.drawn.a1 - e.drawn.a0) > e.ww*1.15 + 10 && ['shop', 'house'].includes(e.cls)) F.push({ kit: 'library', rule: 'KC3', name: e.name, cls: e.cls, note: `draws ${e.drawn.a0}..${e.drawn.a1} along its front, declared ww ${e.ww}: it spills onto the neighbour's lot` });
     if(e.vol && e.vol.h && e.drawn && e.drawn.z1 > (e.vol.h*1.5 + 15)*1.3 && e.cls !== 'not placed') F.push({ kit: 'library', rule: 'KC4', name: e.name, cls: e.cls, note: `drawn ${e.drawn.z1} tall in lab units, declared vol h ${e.vol.h}: x-ray and collision are built for a lower building` });
