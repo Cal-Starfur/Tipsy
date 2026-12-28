@@ -35636,6 +35636,7 @@ function walkinDefine(spec){
         return { x: d.x, y: d.y, ox: d.ox, oy: d.oy }; },
       out: (a, b) => { meas(); const d = plan.door; if(!d) return false; const o = plan.out + 15, w = d.half + 40;
         return d.side === 's' ? b > plan.D + o && Math.abs(a - d.at) < w : d.side === 'n' ? b < -o && Math.abs(a - d.at) < w : d.side === 'e' ? a > plan.W + o && Math.abs(b - d.at) < w : a < -o && Math.abs(b - d.at) < w; } }] };
+  pk.spec = spec; pk.plan = plan;   // (what it was defined with: houseSplit lays a home's room again without its yard and garage)
   POCKETS.push(pk);
   return plan;
 }
@@ -37510,6 +37511,68 @@ function twkDeadLook(id){ const k = id || ''; if(TWK_DEAD_LOOK.has(k)) return TW
    doors b 670..790, the house from a 500 */
 const TW_WING = { GA1: 400, GB0: 340, GW: 30, GDR: [670, 790], HA0: 500, westTall: 340, front: 199 };   // (front: the lot on past the room's front to the pavement, the house's lab b -130 to 0)   // (westTall: the house's west wall full height to the garage's back line)
 /* (the room's dim to the walls that stand: the north wall from the house's west wall, the west from the garage's back, the garage's back full height) */
+/* A HOME SPLIT IN TWO, FROM ITS TABLE LINE -- houseSplit (the House apart rollout, 2026-12-28; the Bauers' and the Wijayas' way made the kit's: "keep
+   the pieces' numbers, move the room whole"; house recipe HOUSE APART). A home built as one room (house, yard and garage in one frame, its
+   X_WING) keeps that frame as THE BUILDER'S: its entry's draw lays everything at the numbers it was written with, and is run for one PART at a time --
+   'house' (what stands in the house, moved to its own room), 'garage' (what stands in the garage, a room of its own) and 'yard' (the pieces the
+   street's yard is laid from: HOUSE_YARD's `r`). A home's line, by its walk-in:
+     houseSplit({ IN, WING, PLAN, south (a south row: its front to the eye), bays (2: a Street Double Garage),
+       leaf, trim (its doors' colours), side: [house a, garage a] (the lab a of each building's side face, at b -258),
+       back: [at (the builder's frame, the doorway's middle on the wall across from the front), a (the street's back door), b (the building's back)],
+       backDraw (a north row's back face with no door of its own on the street: drawn), sideB (the house's side door along its face, -258 by default),
+       at (the garage's big door along its room, its middle by default), DZ, place, ban, ghosts,
+       staff: { id: { room: 'house' | 'garage', posts, route } } (builder's frame; whoever is not listed goes where most of their posts are, the rest dropped),
+       keep, keepG (kept clear, on top of the door lanes: each room's own frame), head, tags, desc (the garage's entry) })
+   Run after HOUSE_WAYS_CLEAR (houseSplitAll), so its posts are the cleared ones. Drawn by houseSplitRooms / houseSplitEnd in the LIB */
+const HOUSE_SPLIT = new Map();
+function houseSplit(o){
+  const G = o.WING, W = o.IN.W || (o.IN.X ? o.IN.X[1] - o.IN.X[0] : (o.IN.A1 - o.IN.A0)*1.3), D = o.IN.D || (o.IN.Y ? o.IN.Y[1] - o.IN.Y[0] : (o.IN.B1 - o.IN.B0)*1.3), east = G.GA0 != null;   // (east: the garage on the room's east)
+  o.room = o.IN.name; o.pk = POCKETS.find(p => p.name === o.room); o.gname = o.room.replace(' House Interior', ' Garage Interior'); o.fam = o.room.replace(' House Interior', '');
+  o.W = W; o.D = D; o.east = east;
+  o.H = east ? [0, G.HE0 || G.HA1, o.south ? G.HB0 || 0 : 0, D] : [G.HA0 + G.GW, W, 0, D];                          // (the house in the builder's frame: [a0, a1, b0, b1])
+  o.G = [east ? G.GA0 : 0, east ? (G.GA1 || W) : G.GA1, o.south ? G.GB0 : 0, o.south ? D : G.GB1];   // (the garage)
+  o.SD = G.GDR; o.SZ = o.SZ || 184; o.GSZ = o.GSZ || 176; o.GDZ = 164;               // (the side doors' stretch along b; their heights whole; the big door's)
+  o.BACK = [o.back[0] - o.H[0] - 41.6, o.back[0] - o.H[0] + 41.6];
+  HOUSE_SPLIT.set(o.room, o);
+}
+function houseSplitOne(o){
+  const pk = o.pk, sp = pk.spec, [h0, h1] = o.H, [g0, g1, gb0, gb1] = o.G, gw = g1 - g0, gd = gb1 - gb0, hw = h1 - h0, HN = o.fam + ' House', GN = o.fam + ' Garage';
+  /* the house: its lab range cut to it, its garage no longer hidden or lit through it */
+  sp.lab = [sp.lab[0] + h0/1.3, sp.lab[1] - (o.W - h1)/1.3, sp.lab[2] + o.H[2]/1.3, sp.lab[3]]; sp.body = [sp.body[0]]; pk.body = sp.body;
+  delete pk.n0; delete pk.w0; delete pk.tall; delete pk.houseWing;
+  const gh = pk.ghosts || [], mid = (o.SD[0] + o.SD[1])/2 - o.H[2], gs = mid + o.H[2] - gb0, half = (o.SD[1] - o.SD[0])/2, dr = { hw: 32, h: 80, leaf: o.leaf[1], trim: o.trim[0] };
+  Object.assign(pk, { hides: [HN], displace: true, ghosts: gh.concat([GN]), houseApart: { garage: o.gname },
+    apart: [{ id: 'side', side: o.east ? 'e' : 'w', at: mid, half, street: Object.assign({ from: HN, a: o.side[0], b: o.sideB || -258, face: o.east ? 'e' : 'w', half: 32*1.3 }, o.east ? { draw: dr } : {}) },
+            { id: 'back', side: o.south ? 'n' : 's', at: o.back[0] - h0, half: 41.6, street: Object.assign({ from: HN, a: o.back[1], b: o.back[2], face: o.south ? 'n' : 's', half: 32*1.3 }, o.backDraw ? { draw: dr } : {}) }] });
+  /* the garage: centred on its street garage's big door (or that door at o.at along it), its front wall on the street's line, run back into the block (W31) */
+  const m = o.bays === 2 ? 150 : 87.5, dh = o.bays === 2 ? 122*1.3 : 77.35, at = o.at || gw/2, A0 = m - at/1.3, B1 = -70 - 30/1.3;
+  o.GP = walkinDefine({ name: o.gname, from: GN, x0: pk.x0 + 10000, y0: pk.y0, lab: [A0, A0 + gw/1.3, B1 - gd/1.3, B1], body: [o.bays === 2 ? [10, 290, -300, -70] : [10, 165, -300, -70]],
+    door: Object.assign({ a: m, b: -70, half: dh }, o.south ? {} : { side: 'n', top: o.GDZ }), H: pk.h, LH: sp.LH, out: 60, glass: -14, late: () => true,
+    openings: (o.bays === 2 ? [[28, 142], [158, 272]] : [[28, 147]]).map(([a0, a1]) => ({ lab: [[a0, -70], [a1, -70]], z: [0, 84] })) });
+  const gp = POCKETS[POCKETS.length - 1];
+  Object.assign(gp, { hides: [GN], displace: true, houseOf: o.room, place: o.place || 'The ' + houseFamilies_(HN) + "' garage", ghosts: gh.concat([HN]),
+    apart: [{ id: 'side', side: o.east ? 'w' : 'e', at: gs, half, street: Object.assign({ from: GN, a: o.side[1], b: -258, face: o.east ? 'w' : 'e', half: 32*1.3 }, o.east ? {} : { draw: dr }) }] });
+  /* its people: each in the one room, their posts in its own frame */
+  const inR = ([a0, a1, b0, b1], q) => q[0] >= a0 && q[0] <= a1 && q[1] >= b0 && q[1] <= b1, homeOf = q => inR(o.H, q) ? 'house' : inR(o.G, q) ? 'garage' : null;
+  for(const s of WALKIN_STAFF) if(s.room === o.room){
+    const own = o.staff && o.staff[s.id]; if(own) for(const k of ['posts', 'route', 'life', 'role']) if(own[k]) s[k] = own[k];
+    const n = { house: 0, garage: 0 }; for(const q of s.posts){ const r = homeOf(q); if(r) n[r]++; }
+    const room = own && own.room || (n.garage > n.house ? 'garage' : 'house'), [oa, ob] = room === 'garage' ? [g0, gb0] : [h0, o.H[2]];
+    for(const k of ['posts', 'route']) if(s[k]) s[k] = s[k].filter(q => homeOf(q) === room).map(q => [q[0] - oa, q[1] - ob, ...q.slice(2)]);
+    if(s.route && !s.route.length) delete s.route;
+    s.room = room === 'garage' ? o.gname : o.room; delete s._pk; }
+  /* (who has a word at a knock-down in the garage: whoever is in it) */
+  if(pk.ban){ const g = WALKIN_STAFF.find(s => s.room === o.gname && s.name && !walkinStaffGuest(s)), hb = WALKIN_STAFF.filter(s => s.room === o.room && !walkinStaffGuest(s)).map(s => s.id);
+    if(pk.banBy){ const L = pk.banBy.filter(id => hb.includes(id)); pk.banBy = L.length ? L : hb.slice(0, 1); if(o.ban) pk.banSay = o.ban; else { const w = WALKIN_STAFF.find(s => s.room === o.room && s.id === pk.banBy[0]); if(w && pk.banSay) pk.banSay = { who: w.name, say: pk.banSay.say }; } }
+    if(g) Object.assign(gp, { ban: true, banBy: [g.id], banSay: o.banG || { who: g.name, say: 'Easy! Out you go.' } }); }
+  /* where nobody stops: the old lanes, each in the room it falls in, and in from every door */
+  const L = WALKIN_LIFE.get(o.room) || { keep: [], looks: [] }, cut = ([a0, a1, b0, b1], [r0, r1, q0, q1]) => { const k = [Math.max(a0, r0), Math.min(a1, r1), Math.max(b0, q0), Math.min(b1, q1)]; return k[1] - k[0] > 10 && k[3] - k[2] > 10 ? [k[0] - r0, k[1] - r0, k[2] - q0, k[3] - q0] : null; };
+  const looksIn = (R, oa, ob) => (L.looks || []).map(q => Object.assign({}, q, { spots: q.spots.filter(z => inR(R, z)).map(z => [z[0] - oa, z[1] - ob, ...z.slice(2)]) })).filter(q => q.spots.length);
+  const hs = o.east ? [hw - 160, hw] : [0, 160], sg = o.east ? [0, 100] : [gw - 100, gw], sdh = [o.SD[0] - o.H[2], o.SD[1] - o.H[2]], bk = o.south ? [0, 100] : [o.D - 100, o.D], bd = o.south ? [gd - 110, gd] : [0, 110];
+  walkinLife(o.room, Object.assign({}, L, { looks: looksIn(o.H, h0, o.H[2]), keep: (L.keep || []).map(k => cut(k, o.H)).filter(Boolean).concat([[...hs, ...sdh], [o.BACK[0], o.BACK[1], ...bk]], o.keep || []) }));
+  walkinLife(o.gname, { looks: looksIn(o.G, g0, gb0), keep: [[at - dh, at + dh, ...bd], [...sg, o.SD[0] - gb0, o.SD[1] - gb0]].concat(o.keepG || []) });
+}
+function houseSplitAll(){ for(const o of HOUSE_SPLIT.values()) houseSplitOne(o); }
 function houseWingDim(G){ return { n0: G.HA0, w0: G.GB0 - G.GW, tall: [[-30, G.GA1 + G.GW, G.GB0 - G.GW, G.GB0]].concat(G.westTall && !G.attached ? [[G.HA0, G.HA0 + G.GW, -30, G.westTall]] : []) }; }
 const TW_IN = { name: 'Tweakers House Interior', x0: 1120000, y0: 400000,   // (its own square: it shared 1040000 with Pelican Pets' room)
   WALL: 30/1.3, H: 280, LH: 66, X: [22731, 24191], Y: [22729, 24089] };
@@ -37536,6 +37599,9 @@ walkinStaff(TW_IN.name, [
     posts: [[980, 342, -Math.PI/2, 9000, true], [940, 940, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(TW_IN.name, { keep: [[1105, 1197, 0, 1360]], looks: [] });
+houseSplit({ IN: TW_IN, WING: TW_WING, south: true, side: [50, 165], back: [1161, 180, -480], leaf: ['#8a6a4a', '#7a5a3c', '#6e5034'], trim: ['#b0a790', '#8f8676'], place: "The Tweakers' garage",
+  head: 'Inside the Tweakers\' garage: their van nose out, stolen bikes, a bench under a pegboard', tags: ['tweakers', 'squat', 'van', 'workbench', 'bikes'],
+  desc: 'The Tweakers\' garage at 962 Marina Way: bare block walls and an oil-stained floor, the big door onto the drive, a side door to the yard; the van, a workbench under a pegboard of odd tools, two stolen bikes against the wall, tyres in stacks, gas cans.' });
 
 /* ==================== Cove Grove Plaza walk-in (wk-cove-plaza): THE GROVE WINE BAR (the room: the LIB entry 'Grove Wine Bar Interior') ====================
    Cove Grove Plaza (block 1,8) is the raised plaza between the towers: no building of its own, its shops the ones on the towers' faces that open
@@ -55980,13 +56046,17 @@ Object.assign(POCKETS[POCKETS.length - 1], { hides: ['Salazar House', 'Salazar G
 const SLZ_LOOK = seed => () => streetLook(seed, HOME_FOLK.look);
 walkinStaff(SLZ_IN.name, [
   { id: 'frankie', name: 'Frankie', role: 'resident (a marquetry maker, in her studio in the garage)', seed: 3932378636, keys: true, lookFn: SLZ_LOOK(3932378636),
-    posts: [[1066, 806, -Math.PI/2, 9000, true], [1150, 646, -Math.PI/2, 6000, true], [952, 1130, Math.PI, 6000, true], [1010, 352, -Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[1066, 806, -Math.PI/2, 8000], [1150, 646, -Math.PI/2, 5000], [952, 1130, Math.PI, 5000], [1010, 352, -Math.PI/2, 4000]] },
+    posts: [[1066, 806, -Math.PI/2, 9000, true], [1150, 646, -Math.PI/2, 6000, true], [952, 1130, Math.PI, 6000, true]],
+    life: 'patrol', route: [[1066, 806, -Math.PI/2, 8000], [1150, 646, -Math.PI/2, 5000], [952, 1130, Math.PI, 5000]] },
   { id: 'sam', name: 'Sam', role: 'resident (a mandolin player, practising at the front glass)', seed: 930392099, lookFn: SLZ_LOOK(930392099),
     posts: [[96, 1222, -Math.PI/2, 9000, true], [500, 100, -Math.PI/2, 6000, true], [70, 1060, Math.PI, 5000, true]],
     life: 'patrol', route: [[96, 1222, -Math.PI/2, 8000], [500, 100, -Math.PI/2, 5000], [70, 1060, Math.PI, 4000]] },
 ]);
-walkinLife(SLZ_IN.name, { keep: [[185, 360, 0, 1384], [185, 860, 760, 960], [860, 950, 760, 960]], looks: [] });
+walkinLife(SLZ_IN.name, { keep: [[185, 360, 0, 1384], [360, 640, 760, 960], [860, 950, 760, 960]], looks: [] });
+houseSplit({ IN: SLZ_IN, WING: SLZ_WING, south: true, side: [400, 10], back: [272, 330, -450], leaf: ['#fbfbf8', '#f0f0ec', '#d2d2cc'], trim: ['#4a4a50', '#2a2a2e'],
+  banG: { who: 'Frankie', say: "Careful, the veneers! Out you go." },
+  head: 'Inside the Salazars\' garage: a marquetry studio -- a sunburst on the assembly bench, a rack of veneers, finished panels', tags: ['marquetry', 'veneer rack', 'assembly bench', 'glue pot', 'marquetry panels', 'microcar'],
+  desc: 'The Salazars\' garage on Sunset Terrace\'s 7,7, Frankie\'s marquetry studio: white-painted block, the big door onto the drive, a side door to the yard; the assembly bench with a sunburst half laid on its pattern, the veneer rack of woods on edge, the cutting table with a leaf of burr, the glue bench (the glue pot on its warmer, the veneering iron), three finished panels hung on the back wall, their little microcar nose in.' });
 /* -- slot wih-sunset-terrace-7-7-0-0 -- */
 /* ==================== THE PEREIRAS' GOOGIE HOUSE, WALK-IN (wih-sunset-terrace-7-7-0-0, by the house recipe; the room: the LIB entry 'Pereira House Interior') ====================
    Starlite Googie on Sunset Terrace's block 7,7, the NORTH row (site 7,7/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -56044,12 +56114,15 @@ walkinStaff(PRA_IN.name, [
   { id: 'charlie', name: 'Charlie', role: 'resident (painting signs in the garage)', seed: 1538370551, lookFn: PRA_LOOK(1538370551),
     posts: [[1200, 670, -Math.PI/2, 9000, true], [930, 700, Math.PI, 7000, true], [1250, 450, -Math.PI/2, 6000, true]],
     life: 'patrol', route: [[1200, 670, -Math.PI/2, 8000], [930, 700, Math.PI, 6000], [1250, 450, -Math.PI/2, 5000], [1150, 150, 0, 4000]] },
-  { id: 'avery', name: 'Avery', role: 'resident (roller skating out back)', seed: 1951096785, lookFn: PRA_LOOK(1951096785),
-    posts: [[1080, 990, 0, 4000], [84, 1250, Math.PI, 7000, true]],
-    life: 'patrol', route: [[960, 1150, Math.PI/2, 2500], [1080, 1310, 0, 2500], [1210, 1150, -Math.PI/2, 2500], [1080, 990, Math.PI, 2500], [960, 1150, Math.PI/2, 2500],
-      [1080, 1310, 0, 2500], [1210, 1150, -Math.PI/2, 2500], [1080, 990, Math.PI, 3000], [84, 1250, Math.PI, 7000]] },
+  { id: 'avery', name: 'Avery', role: 'resident (a roller skater: homework and the skate shelf)', seed: 1951096785, lookFn: PRA_LOOK(1951096785),
+    posts: [[84, 1250, Math.PI, 7000, true], [72, 1352, Math.PI, 6000, true]],
+    life: 'patrol', route: [[84, 1250, Math.PI, 7000], [72, 1352, Math.PI, 5000]] },
 ]);
-walkinLife(PRA_IN.name, { keep: [[116, 290, 0, 1397], [290, 860, 360, 560]], looks: [] });
+walkinLife(PRA_IN.name, { keep: [[116, 290, 0, 1397], [290, 520, 360, 560]], looks: [] });
+houseSplit({ IN: PRA_IN, WING: PRA_WING, side: [420, 10], back: [203, 380, -480], leaf: ['#e8705a', '#d9573c', '#b04028'], trim: ['#e8b850', '#b07e22'],
+  banG: { who: 'Charlie', say: "Wet paint, buddy! Out you go." },
+  head: 'Inside the Pereiras\' garage: a sign painter\'s shop -- a lettering bench, a rack of boards, finished signs', tags: ['sign painter', 'lettering bench', 'paint cart', 'board rack', 'signs', 'tool chest'],
+  desc: 'The Pereiras\' garage on Sunset Terrace\'s 7,7, Charlie\'s sign shop: block walls, the big door rolled up under its head onto the drive, a side door to the yard; a lettering bench with MALTS half painted on a cream board, a cart of open enamels, a rack of blank and painted boards, three finished signs leaning on the back wall, a teal tool chest, an offcut bin, their little electric hatch nose in.' });
 /* -- slot wih-sunset-terrace-7-7-0-1 -- */
 /* ==================== THE KAPOORS' SOLSTICE ECO HOUSE, WALK-IN (wih-sunset-terrace-7-7-0-1, by the house recipe; the room: the LIB entry 'Kapoor House Interior') ====================
    Solstice Eco House on Sunset Terrace's block 7,7, the NORTH row (site 7,7/0, house #1: the row's east end, its Street Garage just west of it, then the pair's
@@ -56108,13 +56181,17 @@ walkinStaff(KAP_IN.name, [
   { id: 'dana', name: 'Dana', role: 'resident (a teen building drones at the desk)', seed: 2206123604, lookFn: KAP_LOOK(2206123604), fixed: true, sit: 42,
     posts: [[1302, 680, 0, 0, true]] },
   { id: 'blair', name: 'Blair', role: 'resident (building and mending e-bikes in the garage)', seed: 1373089414, keys: true, lookFn: KAP_LOOK(1373089414),
-    posts: [[170, 730, -Math.PI/2, 9000, true], [70, 160, Math.PI, 7000, true], [100, 400, Math.PI, 6000, true], [380, 1090, -Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[170, 730, -Math.PI/2, 8000], [70, 160, Math.PI, 6000], [100, 400, Math.PI, 5000], [340, 440, 0, 2000], [380, 1090, -Math.PI/2, 5000]] },
-  { id: 'reese', name: 'Reese', role: 'resident (a birder: the scope, the feeders and the bath)', seed: 971924904, lookFn: KAP_LOOK(971924904),
-    posts: [[1300, 130, -Math.PI/2, 8000, true], [600, 840, -Math.PI/2, 7000, true], [900, 100, -Math.PI/2, 7000, true], [220, 1250, -Math.PI/2, 5000, true]],
-    life: 'patrol', route: [[1300, 130, -Math.PI/2, 7000], [900, 100, -Math.PI/2, 6000], [600, 440, Math.PI, 2000], [600, 840, -Math.PI/2, 6000], [220, 1250, -Math.PI/2, 5000]] },
+    posts: [[170, 730, -Math.PI/2, 9000, true], [70, 160, Math.PI, 7000, true], [100, 400, Math.PI, 6000, true]],
+    life: 'patrol', route: [[170, 730, -Math.PI/2, 8000], [70, 160, Math.PI, 6000], [100, 400, Math.PI, 5000], [340, 440, 0, 2000]] },
+  { id: 'reese', name: 'Reese', role: 'resident (a birder: the scope at the window, the living wall)', seed: 971924904, lookFn: KAP_LOOK(971924904),
+    posts: [[1300, 130, -Math.PI/2, 8000, true], [900, 100, -Math.PI/2, 7000, true], [990, 640, -Math.PI/2, 5000, true]],
+    life: 'patrol', route: [[1300, 130, -Math.PI/2, 7000], [900, 100, -Math.PI/2, 6000], [990, 640, -Math.PI/2, 5000]] },
 ]);
-walkinLife(KAP_IN.name, { keep: [[1070, 1250, 0, 1410], [700, 1070, 340, 540], [440, 700, 340, 540], [330, 440, 360, 520]], looks: [] });
+walkinLife(KAP_IN.name, { keep: [[1070, 1250, 0, 1410], [730, 900, 340, 540]], looks: [] });
+houseSplit({ IN: KAP_IN, WING: KAP_WING, side: [40, 165], back: [1160, 360, -480], at: 190, leaf: ['#dc7a3a', '#c9622a', '#a04e22'], trim: ['#4a4a4e', '#2a2a2e'],
+  banG: { who: 'Blair', say: "Easy, that's a live battery wall! Out you go." },
+  head: 'Inside the Kapoors\' garage: an e-bike shop on the house\'s own solar battery wall', tags: ['e-bike', 'cargo bike', 'repair stand', 'battery wall', 'inverter', 'ev charger', 'workbench', 'pegboard'],
+  desc: 'The Kapoors\' garage on Sunset Terrace\'s 7,7, Blair\'s e-bike shop: plywood-lined walls under a reclaimed cap, the big door rolled up under its head onto the drive, a side door to the yard; the SOLAR BATTERY WALL (the inverter with its screen, two battery cabinets with their green lights, the conduit up to the roof), their EV hatch nose in on its wall charger, an e-CARGO BIKE clamped up on the repair stand, Reese\'s teal step-through on its stand, the workbench under a pegboard of bike tools and three hung wheels, a stack of tyres.' });
 /* -- slot wih-sunset-terrace-8-7-2-0 -- */
 /* ==================== THE MARCHETTIS' SUNSET RANCH, WALK-IN (wih-sunset-terrace-8-7-2-0, by the house recipe; the room: the LIB entry 'Marchetti House Interior') ====================
    Sunset Ranch on Sunset Terrace's block 8,7, the SOUTH row (site 8,7/2, house #0: the row's east end, The Hanger west of it; its two-car garage its
@@ -57851,6 +57928,7 @@ const HOUSE_WAYS_CLEAR = {
 };
 for(const [room, ms] of Object.entries(HOUSE_WAYS_CLEAR)) for(const m of [].concat(ms)) for(const s of WALKIN_STAFF) if(s.room === room)
   for(const k of ['posts', 'route']) if(s[k]) s[k] = s[k].map(q => q[0] >= m.R[0] - 18 && q[0] <= m.R[1] + 18 && q[1] >= m.R[2] - 18 && q[1] <= m.R[3] + 18 ? [q[0] + m.oa, q[1] + m.ob, ...q.slice(2)] : q);
+houseSplitAll();   // (HOUSE APART: every home with a houseSplit line laid out as two rooms -- after the ways above, so its people's posts are the cleared ones)
 /* ==================== PALMLINE TOWER LOBBY, WALK-IN (pt1, docs/palmline-tower-plan.md; the room: the LIB entry 'Palmline Tower Lobby') ====================
    The tower's double-height lobby between Coral Cafe and Marina Deli, on the street's lines (walkinDefine, a rim site's frame: a east along the
    rim, b 0 on the pavement line and negative into the lot). The room is the lobby's span less the walls' 30 (W22): lab a LOB0+30..LOB1-30, b
@@ -80465,6 +80543,8 @@ function makeCtx2Phaser(){
       }
     },
     clip(){ if(S.subs.length) S.clip = orient(S.subs[0].slice()); },
+    /* (clip() replaces the clip in force; clipIn() cuts it -- a floor kept to its room, inside the street's clip to the building's walls: houseSplitRun) */
+    clipIn(){ if(!S.subs.length) return; const q = S.clip ? clipTo(S.subs[0].slice(), S.clip) : S.subs[0].slice(); S.clip = orient(q.length > 2 ? q : [{ x: -1e6, y: -1e6 }, { x: -1e6 + 1, y: -1e6 }, { x: -1e6, y: -1e6 + 1 }]); },
     /* a hole in the cached image from here on (HOLE): the outline, clipped as a fill is, marked at the graphics'
        command count; its style memory forgotten so what is drawn after it carries its own style */
     __hole(pts){
@@ -80731,6 +80811,23 @@ function rollDoorHalf(items, a0, a1, b, h, col, solidsFor){
     }
   }, { pad: 2 });
 }
+/* A GARAGE'S BIG DOOR HE DRIVES OUT OF (HOUSE APART, a south row: its half door stands across his way, and as a solid it held him in the garage -- the
+   Wijayas' too): the same half door (rollDoorHalf), rolling up as he comes up to it inside, at the street door's own pace (GARAGE_DOOR_PACE), and
+   down once he is away; up, nothing of it is seen, its foot being past the cut of the near wall. No solid. Its clock on the pocket (_rdU), one for
+   both bays; come in off the drive he finds it up. Still, it is cached: a live piece only while it moves */
+function rollDoorWay(items, a0, a1, b, h, col, mid){
+  const room = CUR_ROOM, n0 = items.length, am = mid != null ? mid : (a0 + a1)/2;
+  rollDoorHalf(items, a0, a1, b, h, col, null);
+  const u = () => { const sc = typeof scn === 'function' ? scn() : null, pk = sc && POCKETS.find(q => q.name === room); if(!pk || !sc.ow || sc._inside !== pk) return 0;
+    const t = sc.time.now, S = pk._rdU || (pk._rdU = { u: 0, t: -1e9 }), want = Math.hypot(sc.ow.px - pk.x0 - am, sc.ow.py - pk.y0 - b) < GARAGE_DOOR_PACE.R;
+    if(t - S.t > 600 || t < S.t) S.u = want ? 1 : 0; else S.u = want ? Math.min(1, S.u + (t - S.t)/GARAGE_DOOR_PACE.up) : Math.max(0, S.u - (t - S.t)/GARAGE_DOOR_PACE.down);
+    S.t = t; return S.u; };
+  for(let i = n0; i < items.length; i++){ const it = items[i], d = it.draw, B0 = b + 10, B1 = b + 16;
+    items[i] = Object.assign({}, it, { solids: [], draw: () => {}, fx: { fade: () => u() >= 1 ? 0 : 1, state: () => u() <= 0 ? 's' : null, kit: () => { const dz = u()*h; if(dz <= 0) return d();
+      const A = AOFF, B = BOFF; ctx.save(); poly([P(a0, B1, 0), P(a1, B1, 0), P(a1, B0, 0), P(a1, B0, h), P(a0, B0, h), P(a0, B1, h)]); if(ctx.clipIn) ctx.clipIn(); else ctx.clip();
+      AOFF = A - dz; BOFF = B - dz;   // (up by dz: the eye's own lines)
+      try { d(); } finally { AOFF = A; BOFF = B; ctx.restore(); } } } }); }
+}
 /* the Street Garage's door (doorPanel) on the half door's face, at the street's own size (its sc, its z by zs*sc): its bottom rows of panels as
    the street lays them from the ground, cut where the half wall is cut (a row the cut crosses is cut with it) -- never the rows above the cut,
    so never its top row of lites (Sir, 2026-12-23: "We should not be seeing its windows in the half wall cutaway version"); ribbed, if modern */
@@ -80822,6 +80919,105 @@ function houseApartDoor(pk, o){
     remap: enter => { if(enter){ const [a, b] = inA(); return { x: pk.x0 + a, y: pk.y0 + b, yaw: Math.atan2(-iy, -ix) }; }
       const w = street(); return w && { x: w.x + ox*46, y: w.y + oy*46, yaw: Math.atan2(oy, ox) }; } };
 }
+/* houseSplit's DRAWING SIDE. HOUSE_PART: the part of a split home being laid (null: none) -- { o (its line), part, off }. houseSplitPlan(plan): what the
+   builder's draw takes for its walkinDefine plan -- the old whole room's size and its front door in the builder's frame. houseSplitRun: the builder's draw
+   run for a part: its floor laid through the frame's slide and clipped to the part's own floor. houseSplitEnd(items, E): the end of the builder's draw,
+   in place of walkinRoom and the rest -- E { WR (the house's walkinRoom spec, in the builder's frame), wallW(f0, s1) (the house's west wall where the old
+   room had it low or not at all: its own frame; else plain in E.wall's colours [wall, line]), gN, gW (the garage's far walls' paint, builder's frame,
+   without its door; else plain block), gLow, gCap, gTop } */
+let HOUSE_PART = null;
+function houseSplitPlan(plan){
+  const Q = HOUSE_PART; if(!Q || !plan) return plan; plan.view();
+  return { view(){ return plan._view; }, W: Q.o.W, D: Q.o.D, H: plan.H, door: plan.door && Object.assign({}, plan.door, { at: plan.door.at + Q.o.H[0] }) };
+}
+function houseSplitRun(o, part, draw, self, p){
+  const R = part === 'garage' ? o.G : o.H, a0 = AOFF, b0 = BOFF, q0 = HOUSE_PART, Q = { o, part, on: true };
+  if(part !== 'yard'){ AOFF = a0 - R[0]; BOFF = b0 - R[2]; const b0c = R[2] - (o.south ? 0 : 60), b1c = R[3] + (o.south ? 60 : 0); ctx.save(); poly([P(R[0], b0c, 0), P(R[1], b0c, 0), P(R[1], b1c, 0), P(R[0], b1c, 0)]); if(ctx.clipIn) ctx.clipIn(); else ctx.clip(); }   // (out over its front's threshold)
+  Q.off = () => { if(!Q.on) return; Q.on = false; if(part !== 'yard'){ AOFF = a0; BOFF = b0; ctx.restore(); } };
+  HOUSE_PART = Q;
+  try { draw.call(self, p); } finally { Q.off(); HOUSE_PART = q0; }
+}
+/* (where a piece stands: its own stretch, its solids' middle, or its key) */
+function houseSplitAt(it){
+  if(it.fpLab) return [(it.fpLab.a0 + it.fpLab.a1)/2, (it.fpLab.b0 + it.fpLab.b1)/2];
+  const q = it.solids && it.solids[0]; if(q) return q.c ? q.c : [(Math.min(...q.poly.map(p => p[0])) + Math.max(...q.poly.map(p => p[0])))/2, (Math.min(...q.poly.map(p => p[1])) + Math.max(...q.poly.map(p => p[1])))/2];
+  return [it.a, it.b];
+}
+function houseSplitEnd(items, E){
+  const { o, part, off } = HOUSE_PART; off();
+  const inR = (R, q) => q[0] >= R[0] - 1 && q[0] <= R[1] + 8 && q[1] >= R[2] - 1 && q[1] <= R[3] + 8, wallish = it => it.solids && it.solids.length && it.solids.every(q => /^(wall|edge|garage door)$/.test(q.name || ''));
+  if(part === 'yard'){
+    const Y = items.filter(it => { const q = houseSplitAt(it); return !wallish(it) && (it.solids && it.solids.length || q[0] > 4 && q[1] > 4) && !inR(o.H, q) && !inR(o.G, q) && q[0] >= 0 && q[0] <= o.W && q[1] >= 0 && q[1] <= o.D; });
+    if(state.yardPart === 'lost') return depthSort(items.filter(it => { const q = houseSplitAt(it); return !wallish(it) && !Y.includes(it) && !inR(o.H, q) && !inR(o.G, q); }));
+    return depthSort(Y); }
+  const gar = part === 'garage', R = gar ? o.G : o.H, W = R[1] - R[0], D = R[3] - R[2], LH = E.WR.LH || 66, H = E.WR.H, oa = -R[0], ob = -R[2];
+  const L = items.filter(it => inR(R, houseSplitAt(it)));
+  roomMove(L, [-1e6, 1e6, -1e6, 1e6], oa, ob);
+  for(let i = 0; i < L.length; i++){ const it = L[i]; if(!it.liveFn && !it.ghost) continue;   // (what roomMove leaves be: a live part drawn by the scene, moved by its room's origin)
+    const d = it.draw, lf = it.liveFn; L[i] = Object.assign({}, it, { a: it.a + oa, b: it.b + ob, solids: it.solids && it.solids.map(q => Object.assign({}, q, q.poly ? { poly: q.poly.map(([a, b]) => [a + oa, b + ob]) } : {}, q.c ? { c: [q.c[0] + oa, q.c[1] + ob] } : {})),
+      draw: d && (() => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { d(); } finally { AOFF = a0; BOFF = b0; } }),
+      liveFn: lf && ((sc, g, x0, y0, sb, z0, t) => lf(sc, g, x0 + oa, y0 + sb*ob, sb, z0, t)) }); }
+  const inOld = fn => fn && ((...x) => { const a0 = AOFF, b0 = BOFF; AOFF = a0 + oa; BOFF = b0 + ob; try { fn(...x); } finally { AOFF = a0; BOFF = b0; } });
+  const solid = (a0, a1, b0, b1, h, name) => ({ name, poly: volRect(a0, a1, b0, b1), h }), [lfL, lf, lfD] = o.leaf, [tr, trD] = o.trim, SD = [o.SD[0] - R[2], o.SD[1] - R[2]];
+  const pnl = (b, a0, a1, z0, z1) => F(a0, a1, z0, z1, lfL, lfD, 1, b), sill = '#8b877e';
+  /* ---- THE SIDE DOOR where the hall met the wall (HOUSE APART): two solid leaves swung in against their jambs, each its own piece, their panels on the
+     face the eye sees (south) -- in a far (west) wall whole, in a near (east) wall half doors (D13), cut to the wall's height ---- */
+  const farW = gar ? o.east : !o.east, SZ = gar ? o.GSZ : o.SZ, lh = farW ? SZ : LH, s0 = farW ? 0 : W - 58, lw = Math.min(58, (SD[1] - SD[0])/2 - 1);
+  const e0 = farW ? 0 : W - lw, e1 = farW ? lw : W;
+  for(const [l0, l1] of [[SD[0], SD[0] + 4], [SD[1] - 4, SD[1]]]) L.push({ a: farW ? 30 : W - 30, b: (l0 + l1)/2, z: 0, solids: [solid(e0, e1, l0, l1, lh, 'door')], draw: () => {
+    box(e0, e1, l0, l1, 0, lh - 2, lfL, lf, lfD); const m = (e0 + e1)/2;
+    for(const [z0, z1] of farW ? [[12, SZ/2 - 6], [SZ/2 + 4, SZ - 14]] : [[10, LH - 12]]) for(const [a0, a1] of [[e0 + 4, m - 2], [m + 2, e1 - 4]]) pnl(l1 + 0.2, a0, a1, z0, z1);
+    const k = farW ? e1 - 10 : e0 + 6; F(k, k + 4, farW ? SZ*0.46 : 40, farW ? SZ*0.5 : 46, '#d4aa48', null, 0, l1 + 0.4); } });
+  if(farW) T(-30, 3, SD[0], SD[1], 0.7, sill); else T(W - 3, W + 30, SD[0], SD[1], 0.7, sill);
+  if(!gar){
+    /* ---- THE BACK DOOR in the wall across from the front (the street's back door): a south wall's a half door (D13), a north wall's whole; swung in
+       against its west jamb, its panels on the face the eye sees (east) ---- */
+    const [k0, k1] = o.BACK, S0 = o.south ? [2, 82] : [D - 80, D], bh = o.south ? o.SZ : LH;
+    L.push({ a: k0 + 5, b: o.south ? 2 : D - 40, z: 0, solids: [solid(k0, k0 + 5, S0[0], S0[1], bh, 'door')], draw: () => {
+      box(k0, k0 + 4, S0[0], S0[1], 0, bh - 2, lfL, lf, lfD);
+      for(const [z0, z1] of o.south ? [[12, bh/2 - 6], [bh/2 + 4, bh - 14]] : [[10, LH - 12]]) for(const [b0, b1] of [[S0[0] + 6, S0[0] + 38], [S0[0] + 42, S0[1] - 6]]) S(k0 + 4.2, b0, b1, z0, z1, lfL, lfD, 1);
+      ball(k0 + 5, o.south ? S0[1] - 6 : S0[0] + 6, o.south ? bh*0.48 : 44, 2.4, '#d4aa48'); } });
+    if(o.south) T(k0, k1, -30, 3, 0.7, sill); else T(k0, k1, D - 3, D + 30, 0.7, sill);
+    const wr = Object.assign({}, E.WR, { W, D, door: o.pk.plan.door }), sh = w => [w[0] + oa, w[1] + oa, ...w.slice(2)], [wl, wd] = E.wall || ['#e8e2d4', '#cfc8b8'];
+    delete wr.n0; delete wr.w0;
+    wr.winS = (E.WR.winS || []).map(sh).filter(w => w[1] > 0 && w[0] < W); wr.winE = o.east ? E.winE || null : E.WR.winE;
+    wr.gapsS = o.south ? (E.WR.gapsS || []).map(sh).filter(g => g[0] > 0 && g[1] < W) : [o.BACK];
+    if(o.south && !wr.gapsS.length) wr.gapsS = [[wr.door.at - wr.door.half, wr.door.at + wr.door.half]];
+    if(o.south) wr.gapsN = [[k0, k1, o.SZ]];
+    wr.gapsE = o.east ? [SD] : undefined; wr.gapsW = o.east ? undefined : [[SD[0], SD[1], o.SZ]];
+    const pN = inOld(E.WR.paintN), cas = (put, p0, p1, z) => { put(p0 - 9, p0, 0, z + 9); put(p1, p1 + 9, 0, z + 9); put(p0 - 13, p1 + 13, z, z + 10); };   // (a doorway's casing on a far wall)
+    wr.paintN = o.south ? (f0, s1) => { pN(f0 - oa, s1 - oa); cas((a0, a1, z0, z1) => F(a0, a1, z0, z1, tr, trD, 1, 0.9), k0, k1, o.SZ); } : (f0, s1) => pN(f0 - oa, s1 - oa);
+    if(o.east) wr.paintW = inOld(E.WR.paintW);
+    if(!o.east){ const w0 = E.wallW || ((f0, s1) => { S(0, -30, D, 0, H, wl); S(0.1, -30, D, 0, 11, wd); S(0.1, -30, D, H - 46, H - 42, wd); });
+      wr.paintW = (f0, s1) => { w0(f0, s1); cas((b0, b1, z0, z1) => S(0.9, b0, b1, z0, z1, tr, trD, 1), SD[0], SD[1], o.SZ); };
+      L.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU){ S(0, 0, SD[0], 0, H, wl); S(0, SD[1], D, 0, H, wl); S(0, SD[0], SD[1], o.SZ, H, wl); } } }); }
+    walkinRoom(L, wr); walkinStaffSolids(L, o.room); depthSort(L); return;
+  }
+  /* ======== THE GARAGE, a room of its own: its big door the street garage's, rolled up under its head in a far north wall, a half door from inside in a near south one ======== */
+  const door = o.GP.door || { side: o.south ? 's' : 'n', at: o.at || W/2, half: 77.35 }, d0 = door.at - door.half, d1 = door.at + door.half, block = E.block || '#c6c2b6', blockD = shade(block, 0.88), DZ = o.GDZ;
+  if(o.south) rollDoorWay(L, d0, d1, D, LH, garageDoorCol(lf));
+  else { L.push({ a: d0, b: 2, z: 0, draw: () => { box(d0, d1, 0, 12, DZ - 19, DZ - 16, '#6a6a6e', '#5a5a5e', '#4a4a4e'); const dc = garageDoorCol(lf);
+      box(d0, d1, 0, 10, DZ - 16, DZ, shade(dc, .97), dc, shade(dc, .84)); for(let z = DZ - 13; z < DZ - 1; z += 4) F(d0, d1, z, z + 0.8, shade(dc, .84), null, 0, 10.1); } });
+    T(d0, d1, -3, 3, 0.7, sill); }
+  const gN = inOld(E.gN), gW = inOld(E.gW), plainN = () => { F(-30, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, W + 30, z, z + 0.8, blockD, null, 0, 0.1); F(-30, W + 30, 0, 10, '#8f8676', null, 0, 0.15); };
+  const plainW = () => { S(0, -30, D, 0, H, block); for(let z = 18; z < H; z += 18) S(0.1, -30, D, z, z + 0.8, blockD); S(0.15, -30, D, 0, 10, '#8f8676'); }, stl = '#7a7e84';
+  const paintN = (f0, s1) => { plainN(); if(gN) gN(f0 - oa, s1 - oa); if(!o.south){ F(d0 - 6, d0, 0, DZ + 8, stl, null, 0, 0.9); F(d1, d1 + 6, 0, DZ + 8, stl, null, 0, 0.9); F(d0 - 6, d1 + 6, DZ, DZ + 8, stl, null, 0, 0.9); } };
+  const paintW = (f0, s1) => { plainW(); if(gW) gW(f0 - ob, s1 - ob); if(o.east){ S(0.9, SD[0] - 9, SD[0], 0, SZ + 9, tr, trD, 1); S(0.9, SD[1], SD[1] + 9, 0, SZ + 9, tr, trD, 1); S(0.9, SD[0] - 13, SD[1] + 13, SZ, SZ + 10, tr, trD, 1); } };
+  /* (a plain backing behind the two far walls, H8: not from the street, where it would stand out past the shell) */
+  L.push({ a: -31, b: -32, z: 0, draw: () => { if(WALKIN_THRU) return; const c = E.gBack || block; if(o.east){ S(0, 0, SD[0], 0, H, c); S(0, SD[1], D, 0, H, c); S(0, SD[0], SD[1], SZ, H, c); } else S(0, 0, D, 0, H, c); } });
+  L.push({ a: -32, b: -31, z: 0, draw: () => { const c = E.gBack || block; if(o.south) return F(0, W, 0, H, c, null, 0, 0); F(0, d0, 0, H, c, null, 0, 0); F(d1, W, 0, H, c, null, 0, 0); F(d0, d1, DZ, H, c, null, 0, 0); } });
+  walkinRoom(L, { W, D, H, LH, door, doorTop: DZ, gapsE: o.east ? undefined : [SD], gapsW: o.east ? [[SD[0], SD[1], SZ]] : undefined, winE: o.east && E.WR.winE ? E.WR.winE.map(w => [w[0] + ob, w[1] + ob, ...w.slice(2)]).filter(w => w[1] > 0 && w[0] < D) : null,
+    low: E.gLow || [shade(block, 1.05), block, blockD], cap: E.gCap || ['#dedad0', '#cfcbbf', '#bab6aa'], ftop: E.gTop || '#d6d2c6', frame: blockD, glass: E.WR.glass, paintN, paintW });
+  walkinStaffSolids(L, o.gname); depthSort(L);
+}
+/* each split home's entry wrapped, its garage's made beside it (called once the entries are listed) */
+function houseSplitRooms(){
+  for(const o of HOUSE_SPLIT.values()){ const e = SHOPS.find(q => q.name === o.room); if(!e || e._builder) continue;
+    const old = e._builder = e.draw; e.draw = function(p){ houseSplitRun(o, state.yardPart ? 'yard' : 'house', old, e, p); };
+    e.ww = Math.round(o.H[1] - o.H[0]); e.dd = Math.round(o.D);
+    SHOPS.push(Object.assign({}, e, { name: o.gname, ww: Math.round(o.G[1] - o.G[0]), dd: Math.round(o.G[3] - o.G[2]), head: o.head, tags: ['interior', 'pocket', 'garage'].concat(o.tags || []), desc: o.desc,
+      draw(p){ houseSplitRun(o, 'garage', old, e, p); } })); }
+}
 function houseApartDoors(){ for(const pk of POCKETS) for(const o of pk.apart || []) if(!pk.doors.some(d => d.apart && d.id === o.id)) pk.doors.push(houseApartDoor(pk, o)); }
 houseApartDoors();
 /* (a street door drawn shut on an east face, lab a, its middle b, half-width hw, height h: the casing, the leaf, its four panels, the knob -- the house's
@@ -80840,8 +81036,15 @@ function houseApartExteriors(){
          north row -- the Wijayas' back door on their villa's north face, 2026-12-23 -- so it is not told which side the mass is on) */
       const r = st.face === 'e' || st.face === 'w' ? volRect(st.a - 90, st.a + 90, st.b - 36, st.b + 36) : volRect(st.a - 36, st.a + 36, st.b - 90, st.b + 90);
       e.vol = Object.assign({}, e.vol, { opens: (e.vol.opens || []).concat([{ name: o.id + ' doorway', poly: r, walk: true }]) });
+      /* (a fenced yard: a gate in the fence on the way from the house's side door across to the garage's -- the run open 34 either side, its solid the same) */
+      if(o.id === 'side' && e.yardFence && !pk.houseOf && !e.yardFence.sideGate){ const L = st.face === 'w', ga = L ? 7 : (e.ww || HOUSE_SINGLE) - 7, nm = L ? 'yard fence L' : 'yard fence R';
+        e.yardFence = Object.assign({}, e.yardFence, { sideGate: { a: ga, b: st.b, half: 34 } });
+        e.vol = Object.assign({}, e.vol, { solids: (e.vol.solids || []).flatMap(q => { if(q.name !== nm) return [q]; const xs = q.poly.map(p => p[0]), ys = q.poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          return [[y0, st.b - 34], [st.b + 34, y1]].map(([v0, v1]) => Object.assign({}, q, { poly: [[x0, v0], [x1, v0], [x1, v1], [x0, v1]] })); }) }); }
       if(st.draw && st.face === 'e'){ const sd = st.draw, wrap = fn => fn && function(...x){ const v = fn.apply(this, x); houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim); return v; };
-        if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); } }
+        if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); }
+      /* (a north row's back, toward the eye, with no door of its own on the street: the kit's rear door there) */
+      if(st.draw && st.face === 's' && e.back){ const sd = st.draw, bk = e.back; e.back = function(...x){ const v = bk.apply(this, x); rearDoor(st.a, sd.trim, sd.leaf, -st.b, 92); return v; }; } }
     if(pk.houseOf){ const g = SHOPS.find(q => q.name === pk.from); if(g && !g._apartBig){ const fr = g.frame && g.frame();
       g._apartBig = true;   // (its big door SHUT from the street, as the Street Garage draws it -- never see for good (Sir, 2026-12-23: "looks like we lost the doors on the garage"); it rolls up as he comes to it, the room seen through it, and down again: queueGarageDoor. Walked into all the same, its doorway open in the volume, and taken in there, W32)
       if(fr) g.vol = Object.assign({}, g.vol, { opens: (g.vol.opens || []).concat([{ name: 'garage doorway', poly: volRect(fr.A0 + 18, fr.A1 - 18, fr.BF - 90, fr.BF + 4), walk: true }]) }); } }
@@ -85260,7 +85463,10 @@ function houseYardFence(sh, c, part){
   const aL = 7, aR = W - 7, bF = f.front != null ? f.front : -8, bR = -(D - HOUSE_YARD_BACK[f.style][0]);
   const nearA = FLANK_RIGHT ? aR : aL, farA = FLANK_RIGHT ? aL : aR;
   const boxy = f.style === 'hedge' || f.style === 'wall', tS = f.style === 'hedge' ? 5 : 4;
-  const side = a => houseYardRun(f, col, 'b', a, bR, bF, boxy ? [-HOUSE_YARD_BACK[f.style][1], 0] : null, f.front != null ? [1, -1] : null);
+  /* A SIDE GATE (f.sideGate { a: the side's line, b, half }: HOUSE APART, houseApartExteriors): the side run open where the way between the house's
+     side door and its garage's crosses it -- the same gap in its solid */
+  const sg = f.sideGate, cutB = (a, u0, u1, fn) => { if(sg && Math.abs(sg.a - a) < 12){ fn(u0, sg.b - sg.half); fn(sg.b + sg.half, u1); } else fn(u0, u1); };
+  const side = a => cutB(a, bR, bF, (u0, u1) => houseYardRun(f, col, 'b', a, u0, u1, boxy ? [-HOUSE_YARD_BACK[f.style][1], 0] : null, f.front != null ? [1, u1 === bF ? -1 : 1] : null));
   const ext = boxy ? [tS, tS] : [1, 1];   // (the rear run's ends, where the sides meet it: a post left to the side's)
   /* A BACK GATE (game-side, 2026-09-29, Ferris Taylor: "we want access to
      their back yards"). A city lot backs onto the open middle of its
@@ -85284,6 +85490,10 @@ function houseYardFence(sh, c, part){
     const W0 = J.far != null ? [[J.far, jb], [aL, jb]] : [[aL, jb]], E0 = J.near != null ? [[aR, jb], [J.near, jb]] : [[aR, jb]];
     const paths = f.backGate ? [W0.concat([[aL, sb], [aL, bR], [gA, bR]]), [[gB, bR], [aR, bR], [aR, sb]].concat(E0)]
                              : [W0.concat([[aL, sb], [aL, bR], [aR, bR], [aR, sb]], E0)];
+    /* (the side gate: the run it is in cut in two there) */
+    if(sg) for(let k = 0; k < paths.length; k++){ const pts = paths[k], i = pts.findIndex((p, j) => { const q = pts[j + 1]; return q && Math.abs(p[0] - q[0]) < 0.5 && Math.abs(p[0] - sg.a) < 12 && Math.min(p[1], q[1]) < sg.b - sg.half && Math.max(p[1], q[1]) > sg.b + sg.half; });
+      if(i < 0) continue; const x = pts[i][0], up = pts[i][1] > pts[i + 1][1] ? 1 : -1;
+      paths.splice(k, 1, pts.slice(0, i + 1).concat([[x, sg.b + up*sg.half]]), [[x, sg.b - up*sg.half]].concat(pts.slice(i + 1))); break; }
     /* each leg: 'front' (a front wall segment or a side's front stretch), 'side' (a side behind the split), 'rear'; and which side */
     const legsOf = pts => pts.slice(0, -1).map((p, i) => { const q = pts[i + 1], along = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
       const lo = Math.min(p[1], q[1]), x = (p[0] + q[0])/2;
@@ -85299,8 +85509,8 @@ function houseYardFence(sh, c, part){
     /* what stands on it: the runs' decoration (no body), each with its part */
     const deco = (axis, fixed, u0, u1) => houseYardRun(f, col, axis, fixed, u0, u1, null, null, true);
     const decoRear = () => { if(!f.backGate) deco('a', bR, aL, aR); else { deco('a', bR, aL, gA); deco('a', bR, gB, aR); } };
-    if(part === 'far'){ if(!state.back) decoRear(); deco('b', farA, bR, jb); }
-    else { deco('b', nearA, bR, jb); if(state.back) decoRear(); }
+    if(part === 'far'){ if(!state.back) decoRear(); cutB(farA, bR, jb, (u0, u1) => deco('b', farA, u0, u1)); }
+    else { cutB(nearA, bR, jb, (u0, u1) => deco('b', nearA, u0, u1)); if(state.back) decoRear(); }
     return;
   }
   if(part === 'far'){ if(!state.back){ rear(); side(farA); } else side(farA); }
@@ -93315,7 +93525,7 @@ function houseCanopy(fn){
   tags:['interior','pocket','house','tweakers','squat','garage'],
   desc:'The Tweakers\' den: a carpet worn through and burnt, grey stained walls sprayed with tags, a kitchen run of dirty pans, a bench heaped with stripped copper wire and a car stereo, a heap of stolen bikes, two bare mattresses, an old sofa at a crate table of cans and pizza boxes, a TV on a milk crate, clothes and trash bags -- and through a doorway the garage, long and narrow, their van nose in under its rolled-up door, a workbench of tools, bikes, gas cans and tyres.',
   draw(p){
-    const pl = (typeof TW_PLAN !== 'undefined' && TW_PLAN) || null;
+    const pl = houseSplitPlan((typeof TW_PLAN !== 'undefined' && TW_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1460, D = pl && pl.D > 1 ? pl.D : 1360, H = pl ? pl.H : 280, AP = pl ? pl.apron : 60, LH = 66;
     const door = (pl && pl.door) || { side: 's', at: 1151, half: 46 };
@@ -93492,9 +93702,9 @@ function houseCanopy(fn){
        types that are for the player": the street robots' blue on his kind and the couriers, the facilities' on the warehouse robot, the cargo bot,
        the patrol robot and its dogs, the warehouse presets on the humanoids) */
     botAt(300, 560, 'whole'); botAt(330, 640, 'tipped');
-    wreckAt('courierbot', 210, 560, { fdir: 1 }); wreckAt('patrolbot', 150, 1300, { fdir: 0, roll: Math.PI/2, build: 'patrol', bSkin: 'patrol:cratewell' });
+    wreckAt('courierbot', 210, 560, { fdir: 1 }); wreckAt('patrolbot', 44, 1100, { fdir: 0, roll: Math.PI/2, build: 'patrol', bSkin: 'patrol:cratewell' });
     botAt(110, 600, 'lid'); lidAt(110, 660);
-    botAt(320, 780, 'blocks'); stackAt(372, 780);
+    botAt(366, 960, 'blocks'); stackAt(380, 1012);   // (by the van's east side: clear of the side door, HOUSE APART)
     botAt(320, 1160, 'shell'); crateAt(80, 1180, 'wheels'); crateAt(80, 1230, 'boards');
     /* in the house: one on the floor by the bench with its lid off, a shell, one up on blocks, crates */
     botAt(700, 400, 'lid'); lidAt(760, 400);
@@ -93571,9 +93781,14 @@ function houseCanopy(fn){
         box(2.6, 4.6, b, b + w, z, z + h, shade(col, 1.18), shade(col, .8), col); tube(2.4, b + w/2, z + h + 1.2, 5.6, b + w/2, z + h + 2.2, 0.7, '#8a8e94'); }
     }, { alongB: true, keyStart: true, padB: 3 });
     houseWaysClear(items, 'Tweakers House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Tweakers House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c4bfb2', gW: WR.paintW, wall: [shade(wall, .92), '#8f8676'], wallW: () => {
+      /* (the house's west wall, whole now -- HOUSE APART: grey and stained as the rest, damp up from the floor, a hole kicked in it, their tag) */
+      S(0, -30, D + 30, 0, H, shade(wall, .92)); S(0.3, -30, D + 30, 0, 10, '#8f8676');
+      for(const [b, w] of [[210, 7], [330, 5], [610, 8], [905, 6], [1180, 7]]) S(0.4, b, b + w, 70, H - 10, grime);
+      for(const [b0, b1, h] of [[180, 300, 34], [840, 1010, 42], [1200, 1330, 30]]) S(0.35, b0, b1, 10, h, 'rgba(92,82,60,.18)');
+      S(0.5, 940, 986, 104, 150, '#a39a86'); S(0.6, 948, 976, 112, 142, '#5a5246');
+      poly([P(0.8, 470, 120), P(0.8, 488, 156), P(0.8, 502, 118), P(0.8, 520, 158), P(0.8, 536, 120)], null, '#d83a2f', 3);
+      poly([P(0.8, 1080, 110), P(0.8, 1112, 132), P(0.8, 1100, 104), P(0.8, 1130, 122)], null, '#1d1f23', 2.2); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 {
@@ -118152,7 +118367,7 @@ function houseCanopy(fn){
     { const old = items.splice(n0); roomMove(old, [-1e5, 1e5, -1e5, 1e5], 0, -OB); items.push(...old); }
     /* ---- THE BIG DOORS from inside (doors D13): the two bays' roll-ups, half doors cut to the near wall's height; the pier between them, the near
        wall's own, low ---- */
-    for(const [a0, a1] of BAYS) rollDoorHalf(items, a0, a1, D, LH, '#d8ccb0', (s0, s1) => [solid(s0, s1, D, D + 30, LH, 'garage door')]);
+    for(const [a0, a1] of BAYS) rollDoorWay(items, a0, a1, D, LH, '#d8ccb0', (BAYS[0][0] + BAYS[1][1])/2);
     items.push({ a: (BAYS[0][1] + BAYS[1][0])/2, b: D + 15, z: 0, solids: [solid(BAYS[0][1], BAYS[1][0], D, D + 30, LH, 'wall')], draw: () => {
       box(BAYS[0][1], BAYS[1][0], D, D + 30, 0, LH, '#d0ccc0', '#c4beb0', '#aaa498'); } });
     /* ---- THE SIDE DOOR in the north wall (a 315..399: the street garage's back face, onto the garden): a far wall's door, whole, its two teak leaves
@@ -133825,7 +134040,7 @@ function houseCanopy(fn){
   desc:'The Salazars\' Glass Pavilion on Sunset Terrace\'s 7,7: walls of glass between black steel mullions -- the back wall onto the garden\'s bamboo, the front and the side walls a steel curb, the glass and a steel head -- pale ash boards, the west wall in honey timber slats hung with a marquetry rose, a round mirror and a bluegrass-festival poster; a sage kitchen run under the back glass with a terracotta-tiled upstand, a brass tap, a kettle, a crock of spoons and a bowl of blood oranges, its sage fridge column and pantry; an island with a black glass hob and a cast-iron pot on it, three oak bar stools; an oak dining table with a linen runner and a bowl of figs, six cantilevered chrome chairs with cane seats and backs; the bed under a cane headboard, a terracotta duvet and a mustard throw, mushroom lamps on its nightstands; Frankie\'s marquetry donkey -- the chevalet she saws on, its leather seat, the jaws gripping a packet of veneers, the fret saw\'s bow; Sam\'s corner at the front glass -- her mandolin on its stand, a walnut cabinet with cane doors and a bay of tune books, her mandolin\'s case shut on it, a stack of tune books and a brass reading lamp; the living room -- the TV on a rust lacquer cabinet, a cream boucle sofa with rust cushions, an ebonised drum table with a crackled raku bowl, a cane swing chair hung from its arched steel stand, a paper floor lamp, a rust rug; two cane lounge chairs at the front glass, a brass side table with a marquetry box, the dog on its bed, a bird of paradise; across the yard (decomposed granite, stepping pads, three steel garden obelisks of purple clematis in a bed of black pebbles, a teak table and two benches, galvanised tubs of blueberries, pots of fountain grass) the garage, Frankie\'s marquetry studio: the assembly bench with a sunburst half laid on its pattern, a scalpel and a pencil, the veneer rack of woods on edge -- maple, walnut, cherry, wenge, holly, padauk --, the cutting table with a leaf of burr walnut and a straightedge, the glue bench with its glue pot on the warmer, a roll of veneer tape and the veneering iron, three finished marquetry panels hung on the back wall, their little microcar nose in.',
   draw(p){
     const hallOn = houseWingLinked('Salazar House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof SLZ_PLAN !== 'undefined' && SLZ_PLAN) || null;
+    const pl = houseSplitPlan((typeof SLZ_PLAN !== 'undefined' && SLZ_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : SLZ_IN.W, D = pl && pl.D > 1 ? pl.D : SLZ_IN.D, H = pl ? pl.H : 210, AP = pl ? pl.apron : 60, LH = SLZ_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 271.5, half: 46 };
@@ -133906,8 +134121,7 @@ function houseCanopy(fn){
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): glass between black steel mullions on the outside's 34 pitch, the
        garden beyond -- the sky, a stand of bamboo, the low fence -- the steel curb and head, the white slab over it; its end over the east wall white */
     const MP = 34*1.3, M0 = (60 - SLZ_IN.A0)*1.3, GT = 186;
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, slab, slab, slabF);
+    const paintHN = () => {
       const f = HB0 + 0.2;
       F(-30, HE1, 0, GT, '#d4e4ec', null, 0, f);
       F(-30, HE1, 0, 46, '#b8a888', null, 0, f + 0.05); F(-30, HE1, 46, 60, '#8a7a5a', null, 0, f + 0.06);
@@ -133919,20 +134133,14 @@ function houseCanopy(fn){
       for(let a = M0 - MP*Math.ceil((M0 + 30)/MP); a <= HE1; a += MP) F(a - 2, a + 2, 0, GT, stl, null, 0, f + 0.2);
       F(-30, HE1, GT - 4, GT, stl, null, 0, f + 0.2);
       F(-30, HE1, GT, H, slab, null, 0, f + 0.2); F(-30, HE1, GT, GT + 3, slabD, null, 0, f + 0.25);
-    }, { keyStart: true, pad: 2 });
+    };
     /* the house's east wall, glass (a 640..670, either side of its side door): a steel curb, the glass on its middle line, the mullions, the steel head
        at the near walls' height -- in runs along b keyed at their starts */
-    const glassB = (b0, b1) => runPiece(items, HE0, HE1, b0, b1, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => {
-      box(HE0, HE1, b0, b1, 0, 6, slab, slabF, slabD);
-      S(HE0 + 15, b0, b1, 6, LH - 4, glassC);
-      const n = Math.max(1, Math.round((b1 - b0)/88)); for(let k = 0; k <= n; k++){ const b = b0 + (b1 - b0)*k/n; box(HE0 + 12, HE0 + 18, Math.max(b0, b - 2), Math.min(b1, b + 2), 6, LH - 4, stlL, stl, stlD); }
-      box(HE0 + 10, HE0 + 20, b0, b1, LH - 4, LH, stlL, stl, stlD); }, { alongB: true, keyStart: true, pad: 2 });
-    glassB(0, GDR[0]); glassB(GDR[1], D);
+    const winE = []; for(const [b0, b1] of [[0, GDR[0]], [GDR[1], D]]){ const n = Math.max(1, Math.round((b1 - b0)/88)); for(let k = 0; k < n; k++) winE.push([b0 + (b1 - b0)*k/n, b0 + (b1 - b0)*(k + 1)/n, 6]); }
     /* the garage's back wall, its own building's: full height, a far wall -- white-painted block, a strip light, Frankie's three finished marquetry
        panels hung on it (a sunburst, a parquetry border round its medallion, a lattice of lozenges); its end over the room's east wall white */
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H + 10, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, slab, '#ecebe6', slabF);
-      const f = GB0 + 0.2;
+    const paintGN = () => {
+      const f = GB0 + 0.2; F(GA0 - GW, W + 30, 0, H, '#ecebe6', null, 0, GB0 + 0.1);
       for(let z = 20; z < H; z += 20) F(GA0, W, z, z + 0.8, '#d8d6d0', null, 0, f);
       for(let z = 0, r = 0; z < H; z += 20, r++) for(let a = GA0 + (r % 2 ? 20 : 0); a < W; a += 40) F(a, a + 0.8, z, z + 20, '#d8d6d0', null, 0, f);
       F(GA0, W, 0, 8, '#8f8b82', null, 0, f + 0.1);
@@ -133941,7 +134149,7 @@ function houseCanopy(fn){
       for(const [a0, a1, z0, z1, kind] of [[904, 980, 116, 186, 'grid'], [1010, 1120, 136, 190, 'sun'], [1150, 1226, 116, 186, 'diamond']]){
         for(const a of [a0 + 6, a1 - 6]) poly([P(a, f + 0.3, z1), P((a0 + a1)/2, f + 0.3, z1 + 12)], null, '#6a6a70', 1);
         inlay((u, v) => P(a0 + (a1 - a0)*u, f + 0.4, z0 + (z1 - z0)*v), kind); }
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, white, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0]), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D), { alongB: true, keyStart: true, pad: 2 });
@@ -134301,9 +134509,7 @@ function houseCanopy(fn){
       /* (a round mirror over the cabinet, its brass rim, the room in it) */
       discA(0.5, 1110, 150, 40, brass); discA(0.6, 1110, 150, 36, '#c8d4d8'); S(0.7, 1092, 1104, 132, 168, 'rgba(255,255,255,.35)');
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Salazar House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), winE, gN: paintGN, block: '#ecebe6', gLow: [slab, slabF, slabD], gCap: [stlL, stl, stlD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-7-0-0 -- */
@@ -134327,7 +134533,7 @@ function houseCanopy(fn){
   desc:'The Pereiras\' Starlite Googie on Sunset Terrace\'s 7,7, a diner-modern house: a cream vinyl-tile floor with mustard and red tiles let in, white plaster with a mustard skirting, the outside\'s warm flagstone feature wall carried in with a gold-rimmed round mirror on it, the big angled window at its real place with the gravel and the starburst on its pole outside it, the red front door standing open; the front room: a walnut console TV on tapered legs, its screen between gold-cloth speakers and a black ceramic panther lamp prowling along its top; a long tomato-red sofa against the north wall with mustard pillows; an artist\'s-palette coffee table of walnut on three splayed legs, its thumb hole and blobs of colour let in, a sundae glass and a magazine on it; two wire cone chairs in turquoise facing the sofa on their chrome crosses; a tripod lamp of three cone shades; a mustard oval rug; the hall: a walnut gossip bench with its red vinyl seat, a red rotary phone and the phone book on its table, an atomic coat rack of coloured balls; the kitchen: a black-and-white check floor, a red-and-white cupboard run under a white top edged in chrome, the white range with a pot on it, a chrome toaster and three canisters, a red-and-white check backsplash, a round-shouldered mint fridge, Taylor\'s chalk board of shakes; TAYLOR\'S SODA FOUNTAIN: a counter of red panels between chrome bands under a white top, a chrome foot rail, a mint shake mixer with its steel cup, a chrome soda tower of three taps, a pink layer cake under a glass dome, two sundaes in tulip glasses, three chrome stools in red vinyl before it; a round red formica dinette on its chrome pedestal with two chrome chairs; the bedroom: aqua carpet, a bed with a walnut bookcase headboard of paperbacks and a clock, its mustard chenille spread tufted in rows, two nightstands with cone lamps, a walnut highboy of drawers with a jewellery box on it, a triptych of atomic prints; Avery\'s room: a desk with a pink princess phone, a gooseneck lamp and homework, its swivel chair, a low shelf of white roller skates with pink wheels, a pink vinyl chair under a cream bonnet hair dryer on its chrome stand, a bed down the east wall under a teal-and-pink checked spread, a rink pennant -- across the yard of white chips (a bed of black lava rock with aloes in orange flower and two sotols with their tall cream flower spikes; white pots of aloes; a rotary washing line hung with towels; the bins) and, behind the garage, AVERY\'S RINK: a smooth concrete pad with its oval track painted red and white and a starburst in its middle, orange cones, a bench with a boombox and a pair of skates -- the garage, Charlie\'s sign shop: their little electric hatch nose in, the lettering bench with a cream board half lettered MALTS in red block letters with a black shadow over chalk guide lines, the mahl stick across it, a brush and a palette of enamels, a timber rack of blank and painted boards on end, a paint cart of quart tins and a jar of brushes, a bin of offcut boards, a teal tool chest, three finished signs leaning on the back wall (an EAT arrow, a chevron, a coffee cup), two round coffee-cup signs on the wall either side of the roll-up.',
   draw(p){
     const hallOn = houseWingLinked('Pereira House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof PRA_PLAN !== 'undefined' && PRA_PLAN) || null;
+    const pl = houseSplitPlan((typeof PRA_PLAN !== 'undefined' && PRA_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : PRA_IN.W, D = pl && pl.D > 1 ? pl.D : PRA_IN.D, H = pl ? pl.H : 250, LH = PRA_IN.LH, DZ = PRA_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 202.5, half: 46 };
@@ -134392,7 +134598,7 @@ function houseCanopy(fn){
     /* ---- THE FLOOR: the yard's white chips under all (their speckle); the house's cream vinyl tile in a grid, mustard and red tiles let in at
        random; the kitchen's black-and-white check; the bedrooms' aqua carpet; the garage's concrete; the lava-rock bed; the rink's smooth pad and its
        painted track; the hall's tile through both doorways; the threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === PRA_IN.name);
+    const fromStreet = false;
     let sv = 0x2b9a1f4d; const rnd = () => (sv = Math.imul(sv ^ (sv >>> 15), 0x2c1b3c6d) >>> 0, sv / 4294967296);
     if(!fromStreet){ T(0, W, 0, D, 0, chips); for(let k = 0; k < 700; k++){ const a = HE1 + rnd()*(W - HE1), b = rnd()*D; T(a, a + 2.6, b, b + 2, 0.1, ['#cfc9bc', '#f4f2ec', '#bdb7aa', '#d8d2c4'][k % 4]); } }
     T(0, HE1, 0, D, 0.3, tile);
@@ -134911,23 +135117,6 @@ function houseCanopy(fn){
       F(910, 1210, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(908, 914, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1206, 1212, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       sunC(884, 150, 18); sunC(1258, 150, 22);
     };
-    const nWall = (lo, hi, paint, gaps, endE) => { const n = Math.ceil((hi - lo)/150);
-      for(let k = 0; k < n; k++){ const s0 = lo + (hi - lo)*k/n, s1 = lo + (hi - lo)*(k + 1)/n, last = k === n - 1;
-        const cut = gaps.filter(([p0, p1]) => p1 > s0 && p0 < s1), sol = [];
-        { let x = s0; for(const [p0, p1] of cut){ if(p0 > x) sol.push(solid(x, p0, -30, 0, H, 'wall')); x = Math.max(x, p1); } if(x < s1) sol.push(solid(x, s1, -30, 0, H, 'wall')); }
-        items.push({ a: s0, b: -30, z: 0, solids: sol, draw: () => {
-          const f0 = Math.max(0, s0), c0 = k ? f0 - 0.6 : f0, e1 = last ? s1 : s1 + 0.6;
-          for(const [p0, , top] of cut) if(p0 >= s0 && p0 < s1) S(p0, -30, 0, 0, top, fsideN);
-          const rect = (x0, x1, z0, z1) => { if(x1 > x0 + 0.01) clipQ([P(x0, 0, z0), P(x1, 0, z0), P(x1, 0, z1), P(x0, 0, z1)], paint); };
-          let x = c0; for(const [p0, p1, top] of cut){ if(p0 > x) rect(x, p0, -2, H + 0.5); rect(Math.max(x, p0), Math.min(e1, p1), top, H + 0.5); x = Math.max(x, p1); }
-          if(x < e1) rect(x, e1, -2, H + 0.5);
-          T(k ? s0 - 0.5 : s0, last ? s1 : s1 + 0.5, -30, 0, H, ftopN);
-          if(last && endE) S(s1, -30, 0, 0, H, fsideN); } }); } };
-    items.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU) S(0, 0, D, 0, H, plas); } });   // (not from the street: it would stand out past the shell)
-    items.push({ a: -32, b: -31, z: 0, draw: () => { F(0, DA0, 0, H, plas, null, 0, 0); F(DA1, HE1, 0, H, plas, null, 0, 0); F(DA0, DA1, DZ, H, plas, null, 0, 0); } });
-    nWall(-30, HE1, paintHN, [[DA0, DA1, DZ]], true);
-    items.push({ a: GW0 - 1, b: -31, z: 0, draw: () => { if(!WALKIN_THRU) F(GW0, W + 30, 0, H, block, null, 0, 0); } });
-    nWall(GW0, W + 30, paintGN, [], true);
     const WR = { W, D, H, LH, door, doorTop: DZ, n0: W + 31, gapsS: [[HE1, W + 30]], gapsE: [[0, D]], low: [plasL, plas, plasD], cap: [musL, mus, musD], ftop: ftopN, frame: plasD };
     WR.paintW = () => {
       S(0, -30, D, 0, H, plas); S(0.25, -30, D, 0, 10, mus);
@@ -134945,9 +135134,7 @@ function houseCanopy(fn){
         for(let k = 0; k < 3; k++){ const t = k/3*Math.PI; poly([P(0.4, b0 + 17 - 11*Math.cos(t), 170 - 6*Math.sin(t)), P(0.4, b0 + 17 + 11*Math.cos(t), 170 + 6*Math.sin(t))], null, c, 1.2); } eC(0.45, b0 + 17, 170, 2.4, c); }
       poly([P(0.3, 1320, 170), P(0.3, 1388, 170), P(0.3, 1320, 140)], pink, pinkD, 1); for(const [b, z] of [[1330, 162], [1344, 160], [1358, 158]]) eC(0.35, b, z, 2.4, '#f4f2ec');
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Pereira House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block, gBack: block });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-7-0-1 -- */
@@ -134973,7 +135160,7 @@ function houseCanopy(fn){
   desc:'The Kapoors\' Solstice Eco House on Sunset Terrace\'s 7,7: the north wall the outside\'s sage-grey cladding and its battens carried inside, its two windows at their real sill with the raised beds, the lawn and the sky through them, the front door standing open; reclaimed floorboards in odd honey, oak and walnut tones; the half walls sage under a reclaimed-timber cap. The KITCHEN RUN under the west window -- painted sage doors, a butcher-block top, the sink under the glass, a two-ring hob with a steel pot, a kettle, a crock of wooden spoons, a bowl of tomatoes -- and a cream fridge at its west end; a long RECLAIMED-TIMBER TABLE on trestles with a bench either side, a jug of wildflowers and a loaf on it. Reese\'s BIRDING CORNER: a WINDOW SEAT under the east window, its cubbies full of field guides, a cushion on it; the SPOTTING SCOPE on its tripod aimed out of the glass; binoculars and a notebook. A free-standing LIVING WALL -- a timber frame, a felt panel thick with ferns, trailing ivy and bromeliads over a trough, its drip line along the top -- with the MUSTARD SOFA facing it across a CABLE-DRUM TABLE (a mug, a seed catalogue, a succulent) on a jute rug, a wicker armchair, a floor lamp with a paper shade, a fiddle-leaf fig in terracotta. Dana\'s DRONE DESK on the east wall: a 3D PRINTER mid-print (its frame, the bed, the nozzle, a half-printed propeller guard), a QUADCOPTER with its four rotors, a soldering station and a laptop, Dana on the stool. Behind a low wall, Blair and Reese\'s bed under a terracotta duvet and a reclaimed headboard, a chest of reclaimed drawers, and Dana\'s bed in teal. The garage is Blair\'s E-BIKE SHOP: the house\'s SOLAR BATTERY WALL (the inverter with its screen, two battery cabinets with their green lights, the isolator, the conduit up to the panels on the roof), their EV HATCH nose in on its wall charger and its cable, an E-CARGO BIKE clamped up on the REPAIR STAND (a longtail, its battery, its deck and panniers), Reese\'s teal STEP-THROUGH e-bike on its stand, the workbench (a wheel in a truing stand, a battery pack opened, a soldering iron) under a PEGBOARD of bike tools and three hung wheels, a stack of tyres. The yard: bark paths through clover and meadow, a POLLINATOR BED, Reese\'s BIRD FEEDERS on their pole with finches at them; behind the garage two green RAIN BARRELS on a stand with their tap and hose, two raised VEGETABLE BEDS and a BEAN TEEPEE, a stone BIRD BATH, NEST BOXES on posts, an APPLE TREE, a reclaimed-timber PICNIC TABLE, the bins.',
   draw(p){
     const hallOn = houseWingLinked('Kapoor House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof KAP_PLAN !== 'undefined' && KAP_PLAN) || null;
+    const pl = houseSplitPlan((typeof KAP_PLAN !== 'undefined' && KAP_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : KAP_IN.W, D = pl && pl.D > 1 ? pl.D : KAP_IN.D, H = pl ? pl.H : 210, LH = KAP_IN.LH, DZ = KAP_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1158.5, half: 46 };
@@ -135298,15 +135485,10 @@ function houseCanopy(fn){
     /* ---- its own walls: the north wall full height (plywood lining, the roll-up door shut in its opening a 70..370 -- whole, a far wall's), the west wall
        full height (the pegboard of bike tools, three hung wheels), each in runs keyed at their starts, their tops, their ends seen; the low east wall
        either side of the side door and the low back wall ---- */
-    const GZ = 160, ftopG = '#d6c8a8', fsideG = '#b8a888';
+    const ftopG = '#d6c8a8';
     const paintGN = () => {
       F(-30, GN1, 0, H, ply, null, 0, 0); for(let a = 66; a < GN1; a += 96) F(a, a + 0.8, 0, H, plyD, null, 0, 0.1); F(-30, GN1, 120, 120.8, plyD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#7a6a50', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#e8e6e0', null, 0, 0.3); for(let z = 32; z < GZ; z += 32) F(70, 370, z - 1, z + 1, '#c8c6be', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 26, GZ - 10, '#a8c4cc', '#c8c6be', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (the solar conduit's run across over the door to the battery wall) */
       F(-30, 440, 192, 196, '#8a8e94', null, 0, 0.6);
     };
@@ -135337,26 +135519,7 @@ function houseCanopy(fn){
         for(let k = 0; k < 8; k++){ const t = k*Math.PI/4; poly([P(7, b, z), P(7, b + Math.cos(t)*(r - 3), z + Math.sin(t)*(r - 3))], null, '#9aa0a6', 0.5); }
         rg(7.4, r - 3, steel, 1.1); rg(7.8, r, '#2a2c30', 3.4); }
     }, { alongB: true, keyStart: true, padB: 2 });
-    { const runs = 4; for(let k = 0; k < runs; k++){ const s0 = -30 + (GN1 + 30)*k/runs, s1 = -30 + (GN1 + 30)*(k + 1)/runs, last = k === runs - 1;
-      items.push({ a: s0, b: -30, z: 0, solids: [solid(s0, s1, -30, 0, H, 'wall')], draw: () => {
-        const c0 = k ? s0 - 0.6 : s0, e1 = last ? s1 : s1 + 0.6;
-        clipQ([P(c0, 0, -2), P(e1, 0, -2), P(e1, 0, H + 0.5), P(c0, 0, H + 0.5)], paintGN);
-        T(k ? s0 - 0.5 : s0, last ? s1 : s1 + 0.5, -30, 0, H, ftopG);
-        if(last) S(s1, -30, 0, 0, H, fsideG); } }); } }
-    { const L1 = GB1 + GW, runs = 7; for(let k = 0; k < runs; k++){ const s0 = L1*k/runs, s1 = L1*(k + 1)/runs, last = k === runs - 1;
-      items.push({ a: -30, b: s0, z: 0, solids: [solid(-30, 0, s0, s1, H, 'wall')], draw: () => {
-        const c0 = k ? s0 - 0.6 : s0, e1 = last ? s1 : s1 + 0.6;
-        clipQ([P(0, c0, -2), P(0, e1, -2), P(0, e1, H + 0.5), P(0, c0, H + 0.5)], paintGW);
-        T(-30, 0, k ? s0 - 0.5 : s0, last ? s1 : s1 + 0.5, H, ftopG);
-        if(last) F(-30, 0, 0, H, fsideG, null, 0, s1); } }); } }
-    const lowG = (a0, a1, b0, b1) => { box(a0, a1, b0, b1, 0, LH - 8, '#d8c8a0', ply, plyD); box(a0, a1, b0, b1, LH - 8, LH, rtL, rt, rtD); };
-    runPiece(items, GA1, GN1, 0, GDR[0], LH, (s0, s1) => [solid(GA1, GN1, s0, s1, LH, 'wall')], () => lowG(GA1, GN1, 0, GDR[0]), { alongB: true, pad: 2 });
-    runPiece(items, GA1, GN1, GDR[1], GB1, LH, (s0, s1) => [solid(GA1, GN1, s0, s1, LH, 'wall')], () => lowG(GA1, GN1, GDR[1], GB1), { alongB: true, pad: 2 });
-    runPiece(items, 0, GN1, GB1, GB1 + GW, LH, (s0, s1) => [solid(s0, s1, GB1, GB1 + GW, LH, 'wall')], () => lowG(0, GN1, GB1, GB1 + GW), { pad: 2 });
-    /* (the yard's edges, open: no wall, nothing out past them -- its front between the garage and the house, its west, its back) */
-    items.push({ a: 0, b: GB1 + 40, z: 0, solids: [solid(GN1, HA0, -30, 0, 60, 'edge'), solid(-30, 0, GB1 + GW, D + 30, 60, 'edge'), solid(-30, HA0, D, D + 30, 60, 'edge')], draw: () => {} });
-    /* (the backing behind the garage's two tall walls, H8: not from the street, where it would stand out past the shell) */
-    items.push({ a: -31, b: -32, z: 0, draw: () => { if(!WALKIN_THRU){ F(-30, GN1, 0, H, ply, null, 0, 0); S(0, 0, GB1 + GW, 0, H, ply); } } });
+    const lowG = ['#d8c8a0', ply, plyD];
 
     /* ---- their EV hatch nose in (the game's own, fx.car), and its WALL CHARGER east of the door (a 394..424, b 0..12): the unit, its light, the cable
        coiled on its hook and run to the car's nose ---- */
@@ -135411,6 +135574,7 @@ function houseCanopy(fn){
        house's west wall (the yard has none); no west wall over the house (the garage's own stands, the yard is open) ---- */
     const k2c = a => ['#c8342a', '#f2c94a', '#6a9a4a', '#e8742a'][Math.floor(a/14) % 4];
     const WA = la => (la - KAP_IN.A0)*1.3, WZ = z => z*1.3;
+    const wallW = () => { S(0, -30, D, 0, H, clad); for(let b = -26; b < D; b += 10.4) S(0.05, b, b + 1.6, 0, H, cladD); S(0.06, -30, D, 0, 12, rtD); S(0.16, -30, D, WZ(150) - 8, WZ(150), rtL); S(0.16, -30, D, WZ(150), H, '#3e4448'); };   // (the house's west wall, whole now: the same cladding, the beam and the dark over it carried round)
     const WR = { W, D, H, LH, door, doorTop: DZ, n0: HA0, w0: D, gapsS: [[-30, HA0]], low: [cladL, clad, cladD], cap: [rtL, rt, rtD], ftop: rtL, frame: frm, glass: 'rgba(170,205,220,.38)' };
     WR.winS = [[WA(100), WA(360), 26]];
     WR.winE = [[60, 125, 39], [216, 281, 39], [372, 437, 39]];
@@ -135425,9 +135589,7 @@ function houseCanopy(fn){
         F((a0 + a1)/2 - 1.5, (a0 + a1)/2 + 1.5, z0, z1, frm, null, 0, 0.14); F(a0 - 6, a1 + 6, z0 - 8, z0 - 4, rtL, null, 0, 0.15); }
       F(HA0, W + 30, WZ(150) - 8, WZ(150), rtL, null, 0, 0.16); F(HA0, W + 30, WZ(150), H, '#3e4448', null, 0, 0.16);
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Kapoor House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, wallW, gN: paintGN, gW: paintGW, gLow: lowG, gCap: [rtL, rt, rtD], gTop: ftopG, gBack: ply });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-8-7-2-0 -- */
@@ -202641,6 +202803,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const g0 = hw.garage && SHOPS.find(s => s.name === (hw.sierra != null ? 'Sierra Garage' : site && site[3].length === 1 ? 'Street Double Garage' : 'Street Garage'));
     if(g0 && !SHOPS.some(s => s.name === hw.garage)) SHOPS.push(Object.assign({}, g0, { name: hw.garage, seedName: g0.name }));
   }
+  houseSplitRooms();       // (HOUSE APART: the homes split by their table line -- their entries' parts, their garages' own entries)
   houseApartExteriors();   // (HOUSE APART: the street doors of a house and garage that are rooms apart -- their doorways open, the new ones drawn)
   /* THE TWEAKERS' HOUSE (962 Marina Way, the Flats' south-east corner: twkHideout): Butterfly Modern as they keep it -- its one livery RUN DOWN
      (rundown: walls gone grey, the roof stained and mossed, the door a peeling brown, the glass wall boarded with plywood, the palm dying, the
@@ -203929,6 +204092,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       counterFitMark(name, got);                                                          // (its counters into the range: COUNTER_FIT)
       return got;
     },
+    /* A SPLIT HOME'S YARD (houseSplit): its builder's yard pieces, in its frame -- what HOUSE_YARD's `r` lays on the street (houseRoomYard) */
+    yardItems(room){ state.yardPart = true; try { return this.collect(room, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1); } finally { state.yardPart = false; } },
+    /* (one of them, about its own place (ca, cb) in the builder's frame: inside yardKit) */
+    /* (what the split left out: neither the house's, the garage's nor the yard's, and no wall -- must be empty: a home's piece lost on the way) */
+    yardLost(room){ state.yardPart = 'lost'; try { return this.collect(room, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1); } finally { state.yardPart = false; } },
+    yardItemDraw(it, ca, cb){ const a0 = AOFF, b0 = BOFF; AOFF = a0 - ca; BOFF = b0 - cb; try { it.draw(); } finally { AOFF = a0; BOFF = b0; } },
     drawItem(name, g, G, k, item, flank, edge){
       const shop = BY_NAME.get(name);
       if(!shop) return false;
@@ -203947,6 +204116,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     garageDoorLook(room){ return garageDoorLook(room); },
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
+    splitAt(it){ return houseSplitAt(it); },
     yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade }); },
     yardKit(g, G, k, fn){
       if(!ctx) ctx = makeCtx2Phaser();
@@ -213650,7 +213820,7 @@ function twkLostInside(scene){
   sceneDissolve(scene, 700, () => {
     const pk = POCKETS.find(p => p.name === TW_IN.name); if(!pk || !L) return;
     R.gang.forEach(m => { m.on = false; m.reach = null; m.fp = null; });
-    const x = TW_IN.x0 + 1340, y = TW_IN.y0 + 620;
+    const x = TW_IN.x0 + TW_HUNG[0], y = TW_IN.y0 + TW_HUNG[1] + 136;
     twkPutAt(scene, pk, x, y, -Math.PI/2);
     L.ph = 'rack'; L.r0 = scene.time.now;
   });
@@ -213667,7 +213837,8 @@ function twkPutAt(scene, pk, x, y, yaw){
 }
 /* Gideon on the hook: while the loss is in the room */
 function twkHungOn(){ return !!(TWK.lostG && TWK.lostG.ph === 'rack'); }
-function twkHungAt(){ return twkHungOn() ? { x: TW_IN.x0 + 1340, y: TW_IN.y0 + 484 } : null; }
+const TW_HUNG = [1340 - TW_WING.HA0 - TW_WING.GW, 484];   // (the hook by the rack, in the house's room: 1340 in its builder's frame -- houseSplit)
+function twkHungAt(){ return twkHungOn() ? { x: TW_IN.x0 + TW_HUNG[0], y: TW_IN.y0 + TW_HUNG[1] } : null; }
 /* HARVESTED FOR ITS BRAIN (Sir, 2026-11-29: "humanoids that are harvested for their brains. So just the top of the head is missing and they hang
    up on some type of meat hook"): its body drawn up to the cut across its head, clipped there; then the open skull -- the dark of it, its rim, the
    cut wires standing up out of it. The rack's dead ones (fx.wreck brainless) and Gideon himself (twkHungDraw) */
@@ -213919,7 +214090,7 @@ function twkWagonIn(scene, g, b, c, v){
    behind). Up for good once laid (twkJailed 'house'), cached; while it is being laid, live -- the stakes set so far and the tape run out from the
    last to the officer's hand */
 function twkTapeQueue(scene, now, queuePerson){
-  const R = TWK, C = R.cops; if(scene._inside && scene._inside.name === TW_IN.name) return;
+  const R = TWK, C = R.cops; if(houseYardHidden(scene)) return;
   const live = C && !C.tapeDone, up = live || (twkHouseGone() && !(C && !C.tapeDone));
   if(!up) return;
   /* (up for good, after a reload too: the house found as the run finds it, twkHideout) */
@@ -215963,7 +216134,28 @@ const HOUSE_YARD = [
     ground: [['slabs', 32, 128, -576, -620, 16], ...[-60, -110, -160, -210, -260, -310, -360, -410, -460, -510].map(b => ['stone', 424, b, 9, 6]),   // (slabs under the hives' stand; stepping stones down the side alley)
              ['stone', 230, -566, 10, 7], ['stone', 238, -584, 10, 7], ['stone', 232, -602, 10, 7], ['stone', 220, -620, 10, 7]],
     gground: [['gravel', 112, 168, -312, -352],   // (gravel under the bins)
-              ['stone', 22, -322, 9, 6], ['stone', 36, -342, 9, 6], ['stone', 28, -362, 9, 6], ['stone', 40, -380, 9, 6]] }
+              ['stone', 22, -322, 9, 6], ['stone', 36, -342, 9, 6], ['stone', 28, -362, 9, 6], ['stone', 40, -380, 9, 6]] },
+  /* BLOCK 7,7 (HOUSE APART): each home's own room yard, its pieces the room's (`r`: where each stands in its builder's frame, houseRoomYard), laid on its
+     two lots as near to where the room had them as the house, its back step, the way between the side doors and the garage allow; the grass between */
+  { house: 'Kapoor House',
+    pieces: [{ r: [247, 433, 1247, 1353], a: 99, b: -592, g: 1 }, { r: [217, 463, 977, 1053], a: 100, b: -535 }, { r: [477, 693, 37, 113], a: 87, b: -435, g: 1 }, { r: [27, 203, 987, 1063], a: 71, b: -495, g: 1 },
+             { r: [27, 153, 911, 959], a: 52, b: -386, g: 1 }, { r: [587, 679, 1367, 1409], a: 113, b: -616 }, { r: [197, 243, 1167, 1213], a: 23, b: -583 }, { r: [483, 517, 183, 217], a: 145, b: -335, g: 1 },
+             { r: [653, 687, 243, 277], a: 145, b: -363, g: 1 }, { r: [483, 517, 623, 657], a: 145, b: -391, g: 1 }, { r: [653, 687, 583, 617], a: 117, b: -343, g: 1 }, { r: [493, 527, 843, 877], a: 157, b: -479, g: 1 },
+             { r: [653, 687, 1163, 1197], a: 131, b: -579 }, { r: [23, 57, 1163, 1197], a: 153, b: -535, g: 1 }, { r: [453, 487, 1373, 1407], a: 39, b: -619 }, { r: [585, 615, 745, 775], a: 223, b: -543 },
+             { r: [605, 635, 1275, 1305], a: 175, b: -591 }, { r: [551, 569, 1061, 1079], a: 81, b: -573 }, { r: [51, 69, 1291, 1309], a: 19, b: -589, g: 1 }],
+    ground: [['gravel', 76, 150, -598, -634]],
+    gground: [['slabs', 23, 169, -546, -634, 16], ['gravel', 6, 102, -366, -406]] },
+  { house: 'Pereira House',
+    pieces: [{ r: [629, 811, 89, 281], a: 86, b: -394, g: 1 }, { r: [619, 781, 989, 1125], a: 284, b: -568 }, { r: [1019, 1141, 1099, 1221], a: 67, b: -545, g: 1 }, { r: [697, 783, 1247, 1303], a: 383, b: -587 },
+             { r: [897, 1023, 1343, 1375], a: 52, b: -616, g: 1 }, { r: [573, 627, 1349, 1395], a: 198, b: -615 }, { r: [587, 633, 177, 223], a: 203, b: -523 }, { r: [577, 623, 587, 633], a: 167, b: -523 },
+             { r: [777, 823, 587, 633], a: 431, b: -523 }, { r: [599, 641, 69, 111], a: 130, b: -524 }, { r: [677, 703, 807, 833], a: 138, b: -580 }],
+    ground: [['slabs', 217, 351, -511, -625, 16], ['slabs', 345, 421, -561, -613, 16], ['gravel', 176, 221, -595, -634]],
+    gground: [['slabs', 15, 118, -494, -597, 16], ['slabs', 6, 105, -599, -633, 16]] },
+  { house: 'Salazar House',
+    pieces: [{ r: [1187, 1353, 137, 293], a: 104, b: -560, g: 1 }, { r: [925, 1077, 193, 281], a: 392, b: -550 }, { r: [1171, 1221, 335, 385], a: 83, b: -477, g: 1 }, { r: [1227, 1277, 335, 385], a: 123, b: -477, g: 1 },
+             { r: [1283, 1333, 335, 385], a: 135, b: -437, g: 1 }, { r: [681, 723, 559, 601], a: 266, b: -492 }, { r: [681, 723, 659, 701], a: 382, b: -492 }, { r: [681, 723, 979, 1021], a: 32, b: -336, g: 1 },
+             { r: [681, 723, 1079, 1121], a: 32, b: -372, g: 1 }, { r: [681, 723, 1179, 1221], a: 68, b: -336, g: 1 }, { r: [681, 723, 1279, 1321], a: 68, b: -372, g: 1 }],
+    gground: [['slabs', 35, 169, -496, -625, 16]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
@@ -216187,12 +216379,22 @@ function houseYardLot(grid, name, garage){
   return { w, e, u, ent, lib, at: (a, b) => { if(mir) a = mir - a; return { x: ux + e.dv.x*a*SC + e.rv.x*b*SC, y: uy + e.dv.y*a*SC + e.rv.y*b*SC }; } };
 }
 /* every piece's place, built once a grid: [{ L, J, K, x, y, rot, parts: [{ x, y, draw }], solids }] */
+/* A PIECE OF THE HOME'S OWN ROOM YARD (houseSplit; HOUSE_YARD's `r`: [a0, a1, b0, b1] in its builder's frame): everything the builder's yard has
+   standing in that rect, about the rect's middle -- the room's own art laid on the street, each of its pieces a part of its own, its solids and key kept */
+const HOUSE_ROOM_YARD = new Map();
+function houseRoomYard(house, J){
+  const room = house + ' Interior'; let Y = HOUSE_ROOM_YARD.get(room); if(!Y) HOUSE_ROOM_YARD.set(room, Y = LIB.yardItems(room) || []);
+  const [r0, r1, r2, r3] = J.r, ca = (r0 + r1)/2, cb = (r2 + r3)/2, at = LIB.splitAt;
+  const L = Y.filter(it => { const q = at(it); return q[0] >= r0 && q[0] <= r1 && q[1] >= r2 && q[1] <= r3; }), sol = [], h = Math.max(20, ...L.flatMap(it => (it.solids || []).map(q => q.h || 0)));
+  for(const it of L) for(const q of it.solids || []) sol.push(q.c ? [q.c[0] - ca, q.c[1] - cb, q.r] : [Math.min(...q.poly.map(p => p[0])) - ca, Math.max(...q.poly.map(p => p[0])) - ca, Math.min(...q.poly.map(p => p[1])) - cb, Math.max(...q.poly.map(p => p[1])) - cb]);
+  return { h: J.h || h, solid: sol, foot: sol.length ? null : [[r0 - ca, r1 - ca, r2 - cb, r3 - cb]], parts: L.map(it => ({ key: [it.a - ca, it.b - cb], draw: () => LIB.yardItemDraw(it, ca, cb) })) };
+}
 function houseYardSpots(scene){
   const grid = scene && scene.route && scene.route.grid; if(!grid) return null;
   const C = houseYardSpots; if(C._grid === grid) return C._list;
   const list = [];
   for(const L of HOUSE_YARD){ const lots = [houseYardLot(grid, L.house), houseYardLot(grid, L.house, true)];
-    for(const J of L.pieces){ const K = HOUSE_YARD_KIND[J.k], lot = lots[J.g ? 1 : 0]; if(!K || !lot) continue;
+    for(const J of L.pieces){ const K = J.r ? houseRoomYard(L.house, J) : HOUSE_YARD_KIND[J.k], lot = lots[J.g ? 1 : 0]; if(!K || !lot) continue;
       const q = lot.at(J.a, J.b), r = ((J.rot || 0) % 4 + 4) % 4, c = [1, 0, -1, 0][r], s = [0, 1, 0, -1][r];
       const T = (u, v) => ({ x: q.x + c*u - s*v, y: q.y + s*u + c*v });
       const sol = d => d.length === 3 ? Object.assign(T(d[0], d[1]), { r: d[2] })
@@ -216252,7 +216454,7 @@ function houseYardQueue(scene, queuePerson, vqAt){
     if(scene._inside && (displacedAt(scene, S.x, S.y, 40) || scene.inFrontOverRoom(S.ext, 0, S.K.h || 100))) continue;   // (nothing from outside under or over the room, W31)
     S.parts.forEach((p, i) => {
       if(!scene.visWorldPt(p.x, p.y, 160, (S.K.h || 100) + 60)) return;
-      const dr = gg => houseYardDraw(scene, gg, S, p), fn = g => scene.bcDraw(g, "hyard|" + S.L.house + "|" + S.J.k + "|" + i + "|" + Math.round(S.x) + "," + Math.round(S.y), p.x, p.y, dr);
+      const dr = gg => houseYardDraw(scene, gg, S, p), fn = g => scene.bcDraw(g, "hyard|" + S.L.house + "|" + (S.J.k || S.J.r) + "|" + i + "|" + Math.round(S.x) + "," + Math.round(S.y), p.x, p.y, dr);
       if(vqAt) vqAt(scene.lmDepth(p.x + p.y, p, dr), fn); else queuePerson(p.x, p.y, fn);
     });
     if(S.K.live === 'bees') queuePerson(S.x, S.y + 34, (g, tt) => houseYardBees(scene, g, S, tt || scene.time.now));
@@ -216293,8 +216495,8 @@ function houseYardAudit(scene){
     const rects = [[gar ? 'garage' : 'house', vol.foot]].concat((vol.solids || []).map(q => [q.name, q.poly || (q.c ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : null)])).filter(q => q[1]).map(([n, p]) => [n, bx(p)]);
     const lotR = bx([[0, 0], [ww, -637]]);
     for(const S of spots){ if(S.L !== L || S.lot.lib !== lot.lib) continue; const E = S.ext, pad = 6;
-      if(E[0] < lotR[0] || E[1] > lotR[1] || E[2] < lotR[2] || E[3] > lotR[3]) out.push([L.house, S.J.k, 'past its lot']);
-      for(const [nm, R] of rects) if(E[1] + pad > R[0] && E[0] - pad < R[1] && E[3] + pad > R[2] && E[2] - pad < R[3]) out.push([L.house, S.J.k, nm]); } }
+      if(E[0] < lotR[0] || E[1] > lotR[1] || E[2] < lotR[2] || E[3] > lotR[3]) out.push([L.house, S.J.k || S.J.r.join(), 'past its lot']);
+      for(const [nm, R] of rects) if(E[1] + pad > R[0] && E[0] - pad < R[1] && E[3] + pad > R[2] && E[2] - pad < R[3]) out.push([L.house, S.J.k || S.J.r.join(), nm]); } }
   return out;
 }
 /* THE TWEAKERS' YARD (Sir, 2026-11-28: "the house looks to nice because its not run down at all and there isnt trash and rubish in the
@@ -216437,17 +216639,6 @@ function twkJunkDraw(scene, g, J, x, y){
     return; }
   if(J.k === 'cart'){ kitShopCart(K); return; }
 }
-/* WHILE HE IS IN THE ROOM, THE YARD IS THE ROOM'S (Sir, 2026-11-29: "i want all the trash props in the front of the new house and the garage's
-   yard and all around this house"): the same junk laid along the room's own front -- its house and its garage, b past its front wall, in the
-   room's frame through its view -- clear of the driveway (a 0..400) and the front path (the door's lane). [kind, a, b] */
-const TWK_JUNK_ROOM = [
-  ['bikeframe', 520, 1440], ['box', 600, 1405], ['bottles', 760, 1520], ['bikewheel', 1150, 1520], ['box', 1440, 1520], ['bottles', 270, 1530], ['trash', 470, 1510], ['sofa', 700, 1465], ['can', 610, 1535], ['paper', 820, 1530], ['mattress', 920, 1480],
-  ['box', 1050, 1420], ['can', 1010, 1530], ['wheelie', 1300, 1392], ['wheelie', 1332, 1394], ['trash', 1235, 1515], ['cart', 1405, 1455],
-  ['paper', 1385, 1525], ['bikewheel', 425, 1490], ['trash', 30, 1545], ['can', 380, 1540] ];
-function twkJunkRoomAt(scene){
-  const pk = scene._inside; if(!pk || pk.name !== TW_IN.name || !pk.view) return null;
-  const v = pk.view(); return v ? { X: pk.x0 + v.dx, Y: pk.y0 + v.dy } : null;
-}
 /* THE YARD'S THINGS MOVE (Sir, 2026-12-01: "when he hits the props and they hit each other they need to move too like our bin or cone colision with
    tipsy"): the front yard's bins, cart, sofa, mattress and bike wheel are knocked about -- by a Tweaker thrown into them, by each other, and by
    Tipsey or Gideon walking or driving into them -- as the street's bins and cones are: a slide that slows, a spin, and (a bin) tipped over past
@@ -216511,17 +216702,10 @@ function twkJunkTick(scene, dt){
 }
 function twkJunkQueue(scene, queuePerson){
   if(!twkYardReady(scene)) return;
-  { const RV = twkJunkRoomAt(scene);
-    if(RV){ for(const [k, a, b] of TWK_JUNK_ROOM){ const x = RV.X + a, y = RV.Y + b, J = { k, al: a, lat: -b };
-        if(!scene.visProp("people", x, y)) continue;
-        queuePerson(x, y, g => scene.bcDraw(g, "twkjunkR|" + k + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => twkJunkDraw(scene, gg, J, x, y))); }
-      return; } }
+  if(houseYardHidden(scene)) return;   // (HOUSE APART: from inside the house or its garage nothing of the yard shows past the walls)
   const Hs = TWK.hide.house;
   if(Math.abs(scene.camX - Hs.gate.x) + Math.abs(scene.camY - Hs.gate.y) > (scene.vpW() + scene.vpH())/scene.K + 1500) return;
-  /* (in the house's room, the back yard's junk -- behind the room's far wall -- is not drawn: nothing from outside over the room, W31) */
-  const inRoom = !!(scene._inside && scene._inside.name === 'Tweakers House Interior');
   for(const J of TWK_JUNK){
-    if(inRoom && J.lat < -600) continue;
     const q = twkJunkAt(J); if(!q || !scene.visProp("people", q.x, q.y)) continue;
     if(displacedAt(scene, q.x, q.y)) continue;   // (under another house walk-in's room -- the Kapoors' on 7,7/0 covers this back yard: nothing from outside over it, W31)
     const s = J.s, x = s ? q.bx : q.x, y = s ? q.by : q.y;
@@ -216532,8 +216716,6 @@ function twkJunkQueue(scene, queuePerson){
 }
 function twkJunkSolid(x, y, r){
   const Hd = TWK.hide; if(!Hd) return false;
-  { const sc = typeof scn === 'function' ? scn() : null, RV = sc && twkJunkRoomAt(sc);   // (in the room: where the room's front has them)
-    if(RV){ for(const [k, a, b] of TWK_JUNK_ROOM){ const R = TWK_JUNK_R[k]; if(R && Math.hypot(x - RV.X - a, y - RV.Y - b) < R + r) return true; } return false; } }
   if(Math.abs(x - Hd.house.gate.x) + Math.abs(y - Hd.house.gate.y) > 1200) return false;
   for(const J of TWK_JUNK){ const R = TWK_JUNK_R[J.k]; if(!R || J === TWK._junkSkip) continue; const q = twkJunkAt(J); if(q && Math.hypot(x - q.x, y - q.y) < R + r) return true; }
   return false;

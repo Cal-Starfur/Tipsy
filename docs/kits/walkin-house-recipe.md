@@ -60,6 +60,18 @@ here says otherwise. **The Tweakers' house is the exemplar** (`TW_WING`, `TW_IN`
 ## H4. The front wall inside matches the outside (W4)
 - The low front wall in the house's own colours; its windows cut in at their real sill (`winS`), boarded where the outside is boarded.
 
+## H5a. Splitting an old one-room home: `houseSplit`, a table line (the rollout, 2026-12-28)
+- A home built as one room (house, yard and garage in one frame, its `X_WING`) keeps that frame as **the builder's**: its draw is untouched but for its
+  plan (`houseSplitPlan(X_PLAN)`) and its end (`houseSplitEnd(items, E)` in place of `walkinRoom` ... `depthSort`), and is run once for each PART --
+  the house, the garage (each moved whole to its own room) and the yard. Under its `walkinLife` goes one line, `houseSplit({ IN, WING, south, bays,
+  side, back, leaf, trim, staff, keep, head, tags, desc })` (its fields are listed over the function): the two pockets, the side and back doors and their
+  street doors, who is in which room, the clear lanes and the garage's entry all come from it.
+- **The yard first**: `HOUSE_YARD` lays the room's own pieces on the street with `{ r: [a0, a1, b0, b1], a, b, g }` -- everything the builder's yard has
+  standing in that stretch, as one piece, put down at lab (a, b) of the house's lot (`g: 1`: the garage's).
+- What the far walls had painted goes in as `E` (`gN`, `gW`, `wallW`); a painted roll-up door comes out of it, the kit lays the big door.
+- **The big door from inside on a south row** (`rollDoorWay`): the half door rolls up as he comes up to it and is no solid -- as one it shut him in.
+- Then: every door's lane clear at both ends, every post on the floor of its own room, any mission's coordinates in the old frame (the Tweakers' hooks).
+
 ## H5. The garage is a room of its own; every door maps to its street door (HOUSE APART)
 - The garage is a **walk-in of its own** (`walkinDefine` from its street entry, its own pocket space), at the size it had (Mensah's: 440 x 880, Parker's
   pan yard and the SUV), centred on the street garage's big door so the big door is on the street's line (seamless by the view). On its pocket
