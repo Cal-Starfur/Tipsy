@@ -215,15 +215,15 @@
 },
 {
 "id": "edge-drive-in",
-"title": "Drive-in cinema (north edge, Sugar Hill, Season 1; plan block 404 + lawn x 28891-34267, y -4160--760): a big screen, cars in rows facing it, a projection hut and snack bar; alive at night",
+"title": "Drive-in cinema (Sugar Hill, Season 1; plan block 404 only): a big screen, cars in rows facing it, a projection booth and snack bar; in on the south street, out on the north; alive at night",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [
 "edge-ground"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "Needs from Sir: the site clashes. The planned lot (x 28891-34267) takes the lawn where the Foothill Scramble starts and finishes (29200-30800, -1330) and where its trails come down. Suggested: the drive-in on block 404 and the closed street only, its screen at the east end (x 32500-34200), the race and trails left as they are. OK, or move the race's start?"
+"note": "Sir, 2026-12-28: \"lets go with 404 only for the drive in\"; \"needs a drive way on both sides\"; \"one side should be in and one side should be out\". The Foothill Scramble keeps its start and finish."
 },
 {
 "id": "edge-nursery",
@@ -421,15 +421,15 @@
 },
 {
 "id": "rr-league",
-"title": "Flats Racing League, on the go-kart track: five track layouts on the same spot, each with the feel of a Mario Kart level (its own theme, hazards, jumps, shortcuts and boosts), raced as a season. Our own designs: no Nintendo track, name, character or item copied",
-"spec": "Sir, 2026-12-28: \"5 lay outs for kart track based on mario cart levels. not a copy just a based on it to give [t]hat mario cart feel\"; \"Racing League is all about the kart race i think ... diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md, docs/kits/trophies.md",
+"title": "Flats Racing League, on the go-kart track: six track layouts on the same spot, each with the feel of a Mario Kart level (its own theme, hazards, jumps, shortcuts and boosts), raced as a season. Our own designs: no Nintendo track, name, character or item copied",
+"spec": "Sir, 2026-12-28: \"5 lay outs for kart track based on mario cart levels. not a copy just a based on it to give [t]hat mario cart feel\"; \"Racing League is all about the kart race i think ... diffent race course configurations on the same spot\". First plan (Sir, 2026-12-02): the races as a season, a standings board in the Trophy Case, Sprocket as champion, the prize CHAMPION TUNE. docs/kits/races.md, docs/kits/trophies.md Then: \"lets ad a 6th rainbow run type track\". Layouts: docs/kart-league/layouts.png (the lines and features in layouts.json, world units).",
 "deps": [
 "gap-kart-race"
 ],
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Ready. The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
+"note": "Sir, 2026-12-28: \"yes based on mario cart style tracks\". Six layouts drawn to scale on the block and checked for fit (inside the fence, no crowding): Picnic Park, Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover, and Prism Skyway (the sixth, a floating road of light that crosses over itself, no walls). Built one at a time, Picnic Park first. Same paddock, grid and start line for all. Nothing of them is in the game yet. The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
 },
 {
 "id": "ha-7-7",
