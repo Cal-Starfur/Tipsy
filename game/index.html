@@ -53467,6 +53467,9 @@ walkinStaff(CGO_IN.name, [
     life: 'patrol', route: [[330, 150, Math.PI, 5500], [760, 330, -Math.PI/2, 4000], [900, 1200, -Math.PI/2, 5500]] },
 ]);
 walkinLife(CGO_IN.name, { keep: [[970, 1090, 0, 1397]], looks: [] });
+houseSplit({ IN: CGO_IN, WING: CGO_WING, south: true, side: [50, 165], back: [950, 230, -480], leaf: ['#53715f', '#3f5a4a', '#31463a'], trim: ['#f4f0e8', '#d7d3cc'],
+  head: 'Inside the Rasmussens\' garage: their hatchback nose in, a cast-iron standing press with its wheel, a board shear', tags: ['garage', 'bindery', 'press', 'hatchback'],
+  desc: 'The Rasmussens\' garage on Maritime\'s 6,3: their hatchback nose in, a cast-iron standing press with its wheel, a board shear, a sewing frame on the bench and stacks of book blocks, a glue pot, hides hung on the block wall and shelves of finished books; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-3-2-1 -- */
 /* ==================== THE MAHONEYS' STORYBOOK COTTAGE, WALK-IN (wih-ferris-taylor-6-3-2-1, by the house recipe; the room: the LIB entry 'Mahoney House Interior') ====================
    Hollyhock Storybook on Ferris Taylor's block 6,3, the SOUTH row (site 6,3/2, house #1: the row's west end, its Street Garage just east of it, then
@@ -53528,6 +53531,9 @@ walkinStaff(SST_IN.name, [
     life: 'patrol', route: [[820, 690, -Math.PI/2, 5500], [800, 836, -Math.PI/2, 6000], [920, 790, 0, 4500]] },
 ]);
 walkinLife(SST_IN.name, { keep: [[176, 268, 300, SST_D], [420, 510, 770, 910]], looks: [] });
+houseSplit({ IN: SST_IN, WING: SST_WING, south: true, side: [400, 10], back: [270, 200, -480], leaf: ['#4e5f4e', '#3a4a3a', '#2d3a2d'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Mahoneys\' garage: a brick forge under its iron hood with the coals glowing, a leather bellows, a coal bin', tags: ['garage', 'smithy', 'forge', 'anvil'],
+  desc: 'The Mahoneys\' garage on Maritime\'s 6,3: a brick forge under its iron hood with the coals glowing, a leather bellows, a coal bin, the anvil on its stump, the slack tub, a rack of bar iron, a bench with a post vise, tongs and hammers on the wall, and their old off-roader nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-3-0-0 -- */
 /* ==================== THE SCHMIDTS' FARMHOUSE, WALK-IN (wih-ferris-taylor-6-3-0-0, by the house recipe; the room: the LIB entry 'Schmidt House Interior') ====================
    Harvest Farmhouse on Ferris Taylor's block 6,3, the NORTH row (site 6,3/0, house #0: alone in its row, at the block's west corner, its Street Double
@@ -53590,6 +53596,9 @@ walkinStaff(CFH_IN.name, [
     posts: [[610, 470, -Math.PI/2, 8000, true], [630, 1250, Math.PI/2, 7000, true], [740, 1060, -Math.PI/2, 5000, true]] },
 ]);
 walkinLife(CFH_IN.name, { keep: [[423, 515, 0, 1371]], looks: [] });
+houseSplit({ IN: CFH_IN, sideAt: 90, WING: CFH_WING, bays: 2, side: [780, 10], back: [459, 400, -500], leaf: ['#424e59', '#2f3a44', '#252d35'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Schmidts\' garage: their pickup nose in, a gas forge glowing on its stand by its propane tank, the anvil on its stump', tags: ['garage', 'smithy', 'forge', 'anvil', 'pickup'],
+  desc: 'The Schmidts\' garage on Maritime\'s 6,3: their pickup nose in, a gas forge glowing on its stand by its propane tank, the anvil on its stump, a half-barrel quench tub, a heavy bench with a leg vise and his hammers, a rack of tongs, a belt grinder, a rack of bar stock, and his ironwork -- hooks, a gate latch, horseshoes -- hung on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-7-3-2-0 -- */
 /* ==================== THE CALLOWAYS' SECOND EMPIRE, WALK-IN (wih-ferris-taylor-7-3-2-0, by the house recipe; the room: the LIB entry 'Calloway House Interior') ====================
    Lafayette Second Empire on Ferris Taylor's block 7,3 (site 7,3/2: alone in its row, its Street Double Garage just west of it -- the same unit
@@ -111289,11 +111298,11 @@ function houseCanopy(fn){
      ottoman, a Gothic wing chair and its book table, a floor lamp, a log basket. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Rasmussen House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1397,
-  head:'Inside the Rasmussens\' Gothic cottage: a Wardian case of ferns and a chess table, a four-poster, a plum velvet chaise; a bookbinder\'s bindery in the garage, an archery butt in the yard',
-  tags:['interior','pocket','house','gothic revival','bookbinding','ferns','chess','archery','garage'],
-  desc:'The Rasmussens\' Carpenter Gothic cottage on Ferris Taylor\'s 6,3: dark walnut boards and slate flags in the kitchen, teal leaf-print paper over a walnut wainscot under a picture rail; an aubergine kitchen run under a soapstone top with brass knobs, a cream enamel range in it with a copper kettle, a deep sink, a plate rack and a row of copper pans on the wall; a tall aubergine pantry press and the fridge; a refectory trestle table with a runner and three candles, a bench either side; Lou\'s fern corner: a Wardian case of ferns, its glass on an iron stand, a chess table with a game half played between two pointed-back Gothic chairs, Lou\'s writing desk with a green-shaded lamp and a stack of books; a four-poster under a burgundy coverlet, its canopy rails, a nightstand and its candle, a walnut wardrobe crested with a pointed arch; the front parlour: a TV on a low cabinet facing a plum velvet chaise with a scrolled head, a tufted ottoman, a Gothic wing chair and a table of books, a floor lamp, a log basket, a teal rug -- and across the yard (Robin\'s straw archery butt on its stand with arrows in it, a weathered stone angel on a plinth, a fire ring and two log stools) the garage, Jamie\'s bindery: their hatchback nose in, a cast-iron standing press with its wheel, a board shear, a sewing frame on the bench and stacks of book blocks, a glue pot, hides hung on the block wall and shelves of finished books.',
+  head:'Inside the Rasmussens\' Gothic cottage: a Wardian case of ferns and a chess table, a four-poster, a plum velvet chaise',
+  tags:['interior','pocket','house','gothic revival','bookbinding','ferns','chess','archery'],
+  desc:'The Rasmussens\' Carpenter Gothic cottage on Ferris Taylor\'s 6,3: dark walnut boards and slate flags in the kitchen, teal leaf-print paper over a walnut wainscot under a picture rail; an aubergine kitchen run under a soapstone top with brass knobs, a cream enamel range in it with a copper kettle, a deep sink, a plate rack and a row of copper pans on the wall; a tall aubergine pantry press and the fridge; a refectory trestle table with a runner and three candles, a bench either side; Lou\'s fern corner: a Wardian case of ferns, its glass on an iron stand, a chess table with a game half played between two pointed-back Gothic chairs, Lou\'s writing desk with a green-shaded lamp and a stack of books; a four-poster under a burgundy coverlet, its canopy rails, a nightstand and its candle, a walnut wardrobe crested with a pointed arch; the front parlour: a TV on a low cabinet facing a plum velvet chaise with a scrolled head, a tufted ottoman, a Gothic wing chair and a table of books, a floor lamp, a log basket, a teal rug.',
   draw(p){
-    const pl = (typeof CGO_PLAN !== 'undefined' && CGO_PLAN) || null;
+    const pl = houseSplitPlan((typeof CGO_PLAN !== 'undefined' && CGO_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = CGO_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 1030, half: 46 };
@@ -111719,9 +111728,9 @@ function houseCanopy(fn){
           box(3.2, 11, b, b + w, z, z + h, shade(c, 1.15), shade(c, .8), c); S(11.1, b, b + w, z + h - 6, z + h - 5, brass); b += w + 0.6; } }
     }, { alongB: true, keyStart: true, padB: 2 });
     houseWaysClear(items, 'Rasmussen House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Rasmussen House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gW: WR.paintW, gLow: [lil, lil, lilD], gCap: ['#fbf8f2', trim, trimD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, teal, null, 0, 0); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-2-1 -- */
@@ -111741,12 +111750,12 @@ function houseCanopy(fn){
      bench and a wheelbarrow. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Mahoney House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 996, dd: 1449,
-  head:'Inside the Mahoneys\' storybook cottage: a Welsh dresser and an iron range, a bookbinding bench and drawing table, a smithy with a forge and anvil in the garage',
-  tags:['interior','pocket','house','storybook','family','garage','workshop','smithy','garden'],
-  desc:'The Mahoneys\' Hollyhock Storybook on Ferris Taylor\'s 6,3: oak floorboards and a kitchen of red quarry tiles, dusky rose plaster over a sage board dado under a cream rail and a frieze of painted birds; a duck-egg kitchen run with a butler sink and a black iron range under blue-and-white tiles and hanging copper pans, a copper kettle on the hob, a Welsh dresser of willow-pattern plates and jugs, a scrubbed pine table between two benches with a loaf on its board, a flour barrel and a butter churn; a half wall; a four-poster bed under a patchwork quilt, a nightstand with a candlestick lamp, a blue blanket chest painted with flowers, a cream wardrobe painted with roses; a half wall; Rosa\'s studio -- her bookbinding bench with a cast-iron nipping press, stacks of folded signatures, a glue pot and a sewing frame, a tilted drawing table with a half-painted page, a jar of brushes and a paint box, a bookcase of the storybooks she has written and bound, a plan chest of drawings; a half wall; the front room with a potbelly stove on a slate hearth and a log basket, a mustard reading chair and a fringed standard lamp, the TV on a carved oak cabinet, a chintz sofa and a steamer trunk for a table -- and across the yard (an apple tree, a wooden cider press with a tub of juice and a basket of apples, a dovecote on its pole, a woodpile down the west edge, raised beds of pumpkins, a garden bench and a wheelbarrow of logs) the garage, Sam\'s smithy: a brick forge under its iron hood with the coals glowing, a leather bellows, a coal bin, the anvil on its stump, the slack tub, a rack of bar iron, a bench with a post vise, tongs and hammers on the wall, and their old off-roader nose in.',
+  head:'Inside the Mahoneys\' storybook cottage: a Welsh dresser and an iron range, a bookbinding bench and drawing table',
+  tags:['interior','pocket','house','storybook','family','workshop','smithy','garden'],
+  desc:'The Mahoneys\' Hollyhock Storybook on Ferris Taylor\'s 6,3: oak floorboards and a kitchen of red quarry tiles, dusky rose plaster over a sage board dado under a cream rail and a frieze of painted birds; a duck-egg kitchen run with a butler sink and a black iron range under blue-and-white tiles and hanging copper pans, a copper kettle on the hob, a Welsh dresser of willow-pattern plates and jugs, a scrubbed pine table between two benches with a loaf on its board, a flour barrel and a butter churn; a half wall; a four-poster bed under a patchwork quilt, a nightstand with a candlestick lamp, a blue blanket chest painted with flowers, a cream wardrobe painted with roses; a half wall; Rosa\'s studio -- her bookbinding bench with a cast-iron nipping press, stacks of folded signatures, a glue pot and a sewing frame, a tilted drawing table with a half-painted page, a jar of brushes and a paint box, a bookcase of the storybooks she has written and bound, a plan chest of drawings; a half wall; the front room with a potbelly stove on a slate hearth and a log basket, a mustard reading chair and a fringed standard lamp, the TV on a carved oak cabinet, a chintz sofa and a steamer trunk for a table.',
   draw(p){
     const hallOn = houseWingLinked('Mahoney House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof SST_PLAN !== 'undefined' && SST_PLAN) || null;
+    const pl = houseSplitPlan((typeof SST_PLAN !== 'undefined' && SST_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 995.5, D = pl && pl.D > 1 ? pl.D : 1449, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = SST_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 222, half: 46 };
@@ -111792,8 +111801,8 @@ function houseCanopy(fn){
     /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east -- as the Juarezes' cape) ======== */
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): its face the room's -- the sage board dado to the cream rail, the
        rose over it; the kitchen's blue-and-white tiles, the copper pans on their rail, a bunch of drying herbs -- its end over the east wall in render */
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, trimD, rose, ext);
+    const paintHN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(-30, HE1, 0, H, rose, null, 0, HB0 + 0.1);
       const f = HB0 + 0.2;
       F(0, HE0, 0, 100, sage, null, 0, f); for(let a = 10; a < HE0; a += 10) F(a, a + 0.8, 4, 96, sageD, null, 0, f + 0.1);
       F(0, HE0, 0, 7, oakD, null, 0, f + 0.1); F(0, HE0, 98, 104, cream, creamD, 0.8, f + 0.2); F(0, HE0, H - 12, H, cream, null, 0, f + 0.1);
@@ -111802,14 +111811,14 @@ function houseCanopy(fn){
       F(30, 250, 74, 150, '#eef2f4', null, 0, f + 0.3);
       for(let a = 30; a < 250; a += 12) for(let z = 74; z < 150; z += 12){ F(a, a + 0.6, z, z + 12, '#c8d0d8', null, 0, f + 0.35); ball(a + 6, f + 0.36, z + 6, 2, '#3a5a9a'); }
       // (no shadow: the rail of pans and the herbs hang off the wall, their own pieces)
-    }, { keyStart: true, pad: 2 });
+    };
     /* the house's east wall, low, the render outside (the yard's side) and its timber cap, either side of its side door (keyed at their starts) */
     runPiece(items, HE0, HE1, HB0, GDR[0], LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, HB0, GDR[0], ext, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, HE0, HE1, GDR[1], D, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, GDR[1], D, ext, trim), { alongB: true, keyStart: true, pad: 2 });
     /* the garage's back wall, its own building's: full height, a far wall (whitewashed brick inside, the forge's brick breast, the rack of tongs and
        hammers, horseshoes on their nails), its end over the room's east wall in render */
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, trimD, '#e6e0d4', ext);
+    const paintGN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(GA0 - GW, W + 30, 0, H, '#e6e0d4', null, 0, GB0 + 0.1);
       const f = GB0 + 0.2;
       for(let z = 10, r = 0; z < H; z += 10, r++){ F(GA0, W, z, z + 0.7, '#cfc6b6', null, 0, f); for(let a = GA0 + (r % 2 ? 12 : 0); a < W; a += 24) F(a, a + 0.7, z, z + 10, '#cfc6b6', null, 0, f); }
       F(GA0, W, 0, 10, '#8a8274', null, 0, f + 0.1);
@@ -111818,7 +111827,7 @@ function houseCanopy(fn){
       // (no shadow: the tong rack and the hammer rack stand off the wall, their own pieces)
       for(const a of [912, 940, 968]){ const q = []; for(let k = 0; k <= 10; k++){ const t = Math.PI*(1.15 - 1.3*k/10); q.push(P(a + 8*Math.cos(t), f + 0.4, 214 + 8*Math.sin(t))); } poly(q, null, '#5a5650', 2.4); }
       { const q = []; for(let k = 0; k <= 16; k++){ const t = k/16*Math.PI*2.2; q.push(P(700 + (4 + k*0.8)*Math.cos(t), f + 0.4, 214 + (4 + k*0.8)*Math.sin(t))); } poly(q, null, iron, 1.6); }
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, its whitewash inside, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0], '#e6e0d4', trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D, '#e6e0d4', trim), { alongB: true, keyStart: true, pad: 2 });
@@ -112303,9 +112312,8 @@ function houseCanopy(fn){
       box(898, 978, GB0 + 0.6, GB0 + 10, 170, 173, oakL, oak, oakD);
       for(let a = 904; a < 976; a += 14) tube(a + 4, GB0 + 6, 173, a + 4, GB0 + 6, 175, 1.1, oakL);
     }, { keyStart: true, pad: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Mahoney House Interior');
-    depthSort(items);
+    roomMove(items, [2, 256, 298, 346], -28, 0); roomMove(items, [280, 456, 298, 346], 28, 0);   // (the range's run and the dresser apart, for the back door between them)
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: '#c6c2b6', gLow: [trim, ext, extD], gCap: [trim, trim, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-3-0-0 -- */
@@ -112323,12 +112331,12 @@ function houseCanopy(fn){
      the faces the eye sees. */
   name:'Schmidt House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1541, dd: 1371,
-  head:'Inside the Schmidts\' farmhouse: a potbelly stove, a round table of press-back chairs, a banjo, a canning room and its jar pantry, a shelf of model rockets; a blacksmith\'s forge in the garage, hens out back',
-  tags:['interior','pocket','house','farmhouse','canning','blacksmith','banjo','hens','garage'],
-  desc:'The Schmidts\' Harvest Farmhouse on Ferris Taylor\'s 6,3: wide pine boards, white board-and-batten walls under a Shaker peg rail, four six-over-six sashes across the front; the parlour -- a black potbelly stove on a brick pad, its pipe up the wall, a galvanized tub of firewood, a red-and-green plaid sofa facing it, an apple-crate table on a painted checkerboard floorcloth, a rocker with a folded throw, a seed cabinet of little labelled drawers with a lantern on it, a wooden butter churn, the barn coat and boots by the door; the dining room -- a round oak pedestal table with six press-back chairs, a pie and a jug of sunflowers on it, a red painted hutch of blue-and-white plates, Charlie\'s banjo on its stand; the kitchen -- a cream-and-green enamel range with a speckled blue canner and a stock pot on it, a butter-yellow run under a butcher-block top with a white drainboard sink, a tin backsplash and a shelf of crocks, a white fridge, a chopping-block table of cucumbers, dill and a bowl of tomatoes; Taylor\'s canning room -- a work table of jars cooling on a towel, the funnel and the jar lifter, bushels of apples and tomatoes, a sack of sugar, and down the east wall her pantry of mason jars (peaches, tomatoes, pickles, beans, beets, jam), her blue ribbons framed on the wall; a half wall; Taylor and Avery\'s white iron bed under a striped wool blanket, its nightstand and lamp, a pine wardrobe, a cedar chest at its foot; Charlie\'s bed under a starry navy blanket, a low shelf of model rockets standing on their fins, his desk with a rocket half built, glue and a launch box -- and across the yard (a pumpkin patch, the hen house on its legs and its wire run with four hens, a cider press and a bushel of apples, a stock tank of herbs, the bins) the garage, Avery\'s smithy: their pickup nose in, a gas forge glowing on its stand by its propane tank, the anvil on its stump, a half-barrel quench tub, a heavy bench with a leg vise and his hammers, a rack of tongs, a belt grinder, a rack of bar stock, and his ironwork -- hooks, a gate latch, horseshoes -- hung on the wall.',
+  head:'Inside the Schmidts\' farmhouse: a potbelly stove, a round table of press-back chairs, a banjo, a canning room and its jar pantry, a shelf of model rockets',
+  tags:['interior','pocket','house','farmhouse','canning','blacksmith','banjo','hens'],
+  desc:'The Schmidts\' Harvest Farmhouse on Ferris Taylor\'s 6,3: wide pine boards, white board-and-batten walls under a Shaker peg rail, four six-over-six sashes across the front; the parlour -- a black potbelly stove on a brick pad, its pipe up the wall, a galvanized tub of firewood, a red-and-green plaid sofa facing it, an apple-crate table on a painted checkerboard floorcloth, a rocker with a folded throw, a seed cabinet of little labelled drawers with a lantern on it, a wooden butter churn, the barn coat and boots by the door; the dining room -- a round oak pedestal table with six press-back chairs, a pie and a jug of sunflowers on it, a red painted hutch of blue-and-white plates, Charlie\'s banjo on its stand; the kitchen -- a cream-and-green enamel range with a speckled blue canner and a stock pot on it, a butter-yellow run under a butcher-block top with a white drainboard sink, a tin backsplash and a shelf of crocks, a white fridge, a chopping-block table of cucumbers, dill and a bowl of tomatoes; Taylor\'s canning room -- a work table of jars cooling on a towel, the funnel and the jar lifter, bushels of apples and tomatoes, a sack of sugar, and down the east wall her pantry of mason jars (peaches, tomatoes, pickles, beans, beets, jam), her blue ribbons framed on the wall; a half wall; Taylor and Avery\'s white iron bed under a striped wool blanket, its nightstand and lamp, a pine wardrobe, a cedar chest at its foot; Charlie\'s bed under a starry navy blanket, a low shelf of model rockets standing on their fins, his desk with a rocket half built, glue and a launch box.',
   draw(p){
     const hallOn = houseWingLinked('Schmidt House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof CFH_PLAN !== 'undefined' && CFH_PLAN) || null;
+    const pl = houseSplitPlan((typeof CFH_PLAN !== 'undefined' && CFH_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : CFH_IN.W, D = pl && pl.D > 1 ? pl.D : CFH_IN.D, H = pl ? pl.H : 250, LH = CFH_IN.LH, DZ = CFH_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 469, half: 46 };
@@ -112355,7 +112363,7 @@ function houseCanopy(fn){
        doorways, the threshold; the floorcloth and the rugs ---- */
     /* (seen from the street -- through the front door, walkinThrough -- only the house's own floor: the yard, the hall and the garage's would show in
        the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === CFH_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, pine);
     for(let a = 30; a < HE1; a += 30) T(a, a + 0.9, 0, D, 0.35, pineD);
@@ -112876,11 +112884,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(1224, 1516, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(1230, 1510, 0, GZ, '#e8e4dc', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(1230, 1510, z - 1, z + 1, '#cfcac0', null, 0, 0.4);
-      for(let a = 1244; a < 1496; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfcac0', 1, 0.45);
-      F(1230, 1510, 0, 5, '#3a3a3e', null, 0, 0.5); F(1360, 1380, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(1220, 1520, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(1218, 1224, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1516, 1522, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (Avery's ironwork on a board west of the door: S-hooks, a gate latch, horseshoes, a fire poker) */
       F(1158, 1216, 98, 194, 'rgba(0,0,0,.08)', null, 0, 0.6);   // (the board's shadow; the board and Avery's ironwork on it stand off the wall, their own piece)
     };
@@ -112950,9 +112953,7 @@ function houseCanopy(fn){
       fwShelf(true, KB0, KB1, 154, 14, [pineL, pine, pineD], iron);
       for(let b = KB0 + 16, k = 0; b < KB1 - 10; b += 26, k++){ const c = ['#8a7a5a', cream, '#3e5a8a', '#a8603a'][k % 4]; cyl(7.5, b, 154, 172, 6.8, c, shade(c, .72)); cylBand(7.5, b, 165, 168, 7, shade(c, .85)); }
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Schmidt House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [wall, wall, wallD], gCap: [pineL, pine, pineD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-7-3-2-0 -- */
@@ -216489,6 +216490,19 @@ const HOUSE_YARD = [
              { r: [199, 241, 1339, 1381], a: 100, b: -608, g: 1 }, { r: [279, 321, 1364, 1406], a: 136, b: -616, g: 1 }, { r: [359, 401, 1339, 1381], a: 152, b: -580, g: 1 }],
     ground: [['gravel', 6, 46, -597, -634], ['gravel', 44, 86, -597, -634]],
     gground: [['slabs', 83, 169, -468, -505, 16]] },
+  { house: 'Schmidt House',
+    pieces: [{ r: [1287, 1539, 969, 1107], a: 189, b: -507, g: 1 }, { r: [987, 1073, 1147, 1223], a: 771, b: -563 }, { r: [1183, 1277, 1293, 1347], a: 40, b: -612, g: 1 }, { r: [981, 1059, 677, 723], a: 34, b: -423, g: 1 },
+             { r: [1467, 1543, 1327, 1361], a: 265, b: -619, g: 1 }, { r: [1077, 1123, 1177, 1223], a: 21, b: -567, g: 1 }],
+    gground: [['gravel', 6, 78, -589, -634], ['gravel', 234, 294, -604, -634]] },
+  { house: 'Rasmussen House',
+    pieces: [{ r: [57, 103, 107, 193], a: 41, b: -583, g: 1 }, { r: [219, 281, 219, 281], a: 132, b: -548, g: 1 }, { r: [415, 465, 45, 95], a: 25, b: -613 }, { r: [185, 215, 285, 315], a: 95, b: -529, g: 1 },
+             { r: [295, 325, 285, 315], a: 159, b: -509, g: 1 }],
+    gground: [['slabs', 79, 111, -513, -545, 16], ['slabs', 143, 169, -493, -525, 16]] },
+  { house: 'Mahoney House',
+    pieces: [{ r: [817, 993, 327, 415], a: 103, b: -370, g: 1 }, { r: [297, 473, 27, 115], a: 297, b: -598 }, { r: [509, 561, 317, 543], a: 24, b: -500, g: 1 }, { r: [557, 609, 957, 1063], a: 72, b: -448, g: 1 },
+             { r: [509, 551, 1107, 1233], a: 112, b: -456, g: 1 }, { r: [697, 771, 297, 343], a: 32, b: -615, g: 1 }, { r: [773, 815, 361, 399], a: 68, b: -506, g: 1 }, { r: [715, 753, 349, 385], a: 66, b: -538, g: 1 },
+             { r: [867, 893, 157, 183], a: 88, b: -580, g: 1 }, { r: [689, 711, 99, 121], a: 428, b: -598 }],
+    gground: [['slabs', 91, 133, -403, -509, 16]] },
   { house: 'Rahman House',
     pieces: [{ r: [107, 433, 947, 1233], a: 87, b: -515, g: 1, s: 0.66 }, { r: [557, 803, 997, 1093], a: 100, b: -583 }, { r: [557, 803, 963, 993], a: 380, b: -597, s: 0.85 }, { r: [557, 803, 1097, 1127], a: 292, b: -621 },
              { r: [665, 735, 665, 735], a: 131, b: -377, g: 1 }, { r: [819, 881, 1021, 1063], a: 372, b: -568 }, { r: [35, 85, 1337, 1383], a: 27, b: -611, g: 1 }, { r: [87, 137, 1337, 1383], a: 67, b: -611, g: 1 },
