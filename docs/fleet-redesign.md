@@ -387,7 +387,7 @@ In `game/index.html`, search `FLYING (fleet P2` (the controller) and `THE LIGHTH
 
 **Deviations from the plan:**
 - **The roll out is a hover taxi**, a hand's height off the paving with the rotors idling, not a pad cart: the hangar's pad cart would be left on the apron at every launch.
-- **Fly pads elsewhere** (step 6, optional) are not built: landing is on the apron pads and open ground. Later: pads on the hospital's roof, the airfield, B4/O3/S3's hangars.
+- **Fly pads elsewhere** (step 6; built 2026-12-28): `FLY_STOPS` -- Marina General's roof (its helipad: the ceiling rises near the tower, `flyStopLift`, so any craft clears its crown; on the roof he only takes off again), the airfield's south apron, the Ferris Climb's trailhead. Later: B4/O3/S3's hangars.
 - **The flight legs have no street GPS**: the beacon leads (over the light's bay, then over the drone's apron pad). The GPS still leads Tipsey's own legs (the chandlery, the visitor bay).
 - **The mission's camera eases between Tipsey and the drone** at the loan and its end (about 950 units, half a second): the drone lives in its lane, he parks on the visitor bay beside the pads.
 - **The harbour house's doors are painted**, so the harbour master and the clerk are people already standing (the quay wall, the chandlery's awning) who walk up to him, not out of a door (R11's open flaw, as the shelter's).

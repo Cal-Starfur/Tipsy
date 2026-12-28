@@ -5354,7 +5354,7 @@ function flyModeSet(m){ try { localStorage.setItem(FLY_MODE_KEY, m); } catch(e){
 /* the driven vehicle's flight numbers, when it is a rotorcraft (FLEET[k].ctl.fly), else null */
 function flyCtl(){ const F = FLEET[fleetCur()]; return F && F.cls === "rotor" && F.ctl.fly ? F.ctl.fly : null; }
 /* in the air (or going up or down): what the camera, the sort and the shadow ask */
-function flyAirborne(ow){ return !!(ow && ow.fly && ow.fly.ph !== "ground" && ow.fly.ph !== "out" && ow.fly.ph !== "in" && flyCtl()); }
+function flyAirborne(ow){ return !!(ow && ow.fly && ow.fly.roof && flyCtl()) || !!(ow && ow.fly && ow.fly.ph !== "ground" && ow.fly.ph !== "out" && ow.fly.ph !== "in" && flyCtl()); }
 /* THE APRON PADS (F7, the airfield): one in front of each hangar lane's door, sized to its vehicle, on the airfield's
    own concrete (airEntry paints them with its aprons: the cell's ground, cached) */
 let _flyPads = null;
@@ -5369,6 +5369,21 @@ function flyApronPads(){
   if(!_fleetHalls){ const r = _flyPads; _flyPads = null; return r; }   // (the halls not kept yet -- a plan hall waits for the plan: nor are their pads)
   return _flyPads;
 }
+/* PADS ELSEWHERE: any rotorcraft may set down on one -- the hospital's roof (`z`, its deck; `lift`, how much higher he may fly near
+   the tower to come over its crown, eased out by `far`), the airfield's south apron, the Ferris Climb's trailhead */
+const FLY_STOPS = [
+  { id: "hospital", x: 19640, y: 4690, r: 260, z: 1015, lift: 520, near: 900, far: 2000 },
+  { id: "airfield", x: 29180, y: 26130, r: 190, z: 0 },
+  { id: "ferris", x: 53840, y: -1500, r: 190, z: 0 }
+];
+function flyStopAt(x, y, k){ for(const P of FLY_STOPS) if(Math.hypot(x - P.x, y - P.y) < P.r*(k || 0.6) && (P.id !== "ferris" || STREETPLAN.on)) return P; return null; }
+function flyRoofAt(x, y){ const P = flyStopAt(x, y); return P && P.z ? P : null; }
+function flyStopLift(x, y){ let h = 0; for(const P of FLY_STOPS) if(P.lift){ const t = Math.max(0, Math.min(1, (P.far - Math.hypot(x - P.x, y - P.y))/(P.far - P.near))); h = Math.max(h, P.lift*t*t*(3 - 2*t)); } return h; }
+/* a ground pad's paint: the apron pads' disc, ring and H, square to the axes. poly(points [x, y], z, colour) */
+function flyStopPaint(P, poly){ const disc = (x, y, r, n) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2; return [x + Math.cos(a)*r, y + Math.sin(a)*r]; }), s2 = P.r*0.24, w = P.r*0.06;
+  poly(disc(P.x, P.y, P.r, 32), 0.5, 0xb3b6b4); poly(disc(P.x, P.y, P.r - 14, 32), 0.55, 0xff7a1a); poly(disc(P.x, P.y, P.r - 30, 32), 0.6, 0xa6aaa9);
+  for(const [a0, a1, b0, b1] of [[-s2, -s2 + w, -s2*1.15, s2*1.15], [s2 - w, s2, -s2*1.15, s2*1.15], [-s2, s2, -w/2, w/2]]) poly([[P.x + a0, P.y + b0], [P.x + a1, P.y + b0], [P.x + a1, P.y + b1], [P.x + a0, P.y + b1]], 0.65, 0xf4f2ec);
+  for(const q of flyPadLights(P)){ poly(disc(q.x, q.y, 7.5, 10), 0.7, 0x6b7176); poly(disc(q.x, q.y, 4.5, 10), 0.75, 0xfff3c8); } }
 /* a pad's edge lights, round its outer band (FLEET_BAY_LAMP) */
 function flyPadLights(P){
   if(P._lights) return P._lights;
@@ -5522,6 +5537,7 @@ function flyBuiltZ(scene, x, y){
   return h;
 }
 function flyBuiltZRaw(scene, x, y, grid){
+  { const P = flyStopAt(x, y, 0.9); if(P && P.z) return P.z; }   // (a pad on a roof: its deck, inside the crown)
   let h = 0;
   const bl = (FLY_BZ.cells && FLY_BZ.cells.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK))) || [];
   try { const b = scene.builtHeightAt(x, y, bl, (grid && grid.extLots) || []); if(b > 0) h = b; } catch(e){}
@@ -5607,6 +5623,7 @@ function owFlyTallContact(scene, ow, D, dYaw){
    of every solid, not inside a hall */
 function flyLandOk(scene, ow, x, y){
   if(flyPadAt(x, y)) return true;
+  { const P = flyStopAt(x, y); if(P) return !P.z || ow.z > P.z - 4; }
   const W = ow.world, sf = W.surfaceAt(x, y), C = flyCtl(), R = C ? C.r : 60;
   if(!sf || sf === "road" || sf === "curb" || sf === "void") return false;
   if(W.solidAt(x, y, R)) return false;
@@ -5672,13 +5689,14 @@ const FLEET_CTRL = {
       const C = flyCtl(), D = fleetPhys().D || OW_D;
       const fl = ow.fly || (ow.fly = flyNew(ow));
       if(ow.z == null) ow.z = flyTerrainZ(scene, ow.px, ow.py);
-      const ground = flyTerrainZ(scene, ow.px, ow.py), R = C.r;
+      const roofP = (fl.roof || fl.ph === "land" || fl.ph === "takeoff") && ow.z > 100 ? flyRoofAt(ow.px, ow.py) : null, ground = roofP ? roofP.z : flyTerrainZ(scene, ow.px, ow.py), R = C.r;
       fl.t += dt;
       /* ON ITS SKIDS: Tipsey's owStep runs it (P0's taxi, flying rules); the rotors idle up while it moves */
       if(fl.ph === "ground"){
         ow.z = ground;
         flySpin(fl, Math.abs(ow.vel) > 0.01 ? 0.45 : 0, dt, 700);
         fl.bank *= 0.9; fl.pitch *= 0.9;
+        if(fl.roof){ fl.vx = fl.vy = 0; flyFinish(scene, ow, dt, D, false); return true; }   // (on a roof it stands where it set down: off it only by air)
         return false;
       }
       const stickOn = (ow.stick.active && Math.hypot(ow.stick.dx, ow.stick.dy) > D.dead*D.maxR) || ow.keyv.x || ow.keyv.y;
@@ -5708,10 +5726,10 @@ const FLEET_CTRL = {
         flySpin(fl, 1, dt, 350);
         fl.vx *= 0.9; fl.vy *= 0.9;
         if(fl.spin > 0.85){
-          const zt = Math.min(C.ceilZ, Math.max(ground + C.cruiseZ, flySurfaceZ(scene, ow.px, ow.py) + C.clear));
+          const zt = Math.min(C.ceilZ + flyStopLift(ow.px, ow.py), Math.max((roofP ? 0 : ground) + C.cruiseZ, flySurfaceZ(scene, ow.px, ow.py) + C.clear));
           fl.vz += (Math.min(C.climb, (zt - ow.z)*0.004 + 0.02) - fl.vz)*Math.min(1, dt/220);
           ow.z += fl.vz*dt;
-          if(ow.z >= zt - 4){ ow.z = Math.min(ow.z, zt); fl.ph = "air"; fl.zHold = ow.z; }
+          if(ow.z >= zt - 4){ ow.z = Math.min(ow.z, zt); fl.ph = "air"; fl.roof = null; fl.zHold = ow.z; }
         }
         flyFinish(scene, ow, dt, D, false);
         return true;
@@ -5728,7 +5746,7 @@ const FLEET_CTRL = {
           ow.z = ground; fl.vz = 0; fl.vx = fl.vy = 0; fl.landT = scene.time.now;
           const P = flyPadAt(ow.px, ow.py, 40), own = P && P.kind === fleetCur();
           if(own){ fl.ph = "in"; fl.lane = P.lane; }          // (the view stays out till it is in its lane)
-          else { fl.ph = "ground"; flyViewDown(fl); }
+          else { fl.ph = "ground"; fl.roof = roofP; if(!roofP) flyViewDown(fl); }
         }
         flyFinish(scene, ow, dt, D, false);
         return true;
@@ -5737,7 +5755,7 @@ const FLEET_CTRL = {
       /* OVER THE FOOTHILLS (flyFoothillCorridor) its ceiling and auto top stand on the terraces: the shelf's height under
          it (WG_HILLS, flyHillsZ) is added, so it climbs each riser as it would a kerb and the letters on the second shelf
          are under its ceiling as a shop is in the street. Elsewhere flyHillsZ is 0 */
-      const hillZ = flyHillsZ(ow.px, ow.py), CEIL = C.ceilZ + hillZ;
+      const hillZ = flyHillsZ(ow.px, ow.py) + flyStopLift(ow.px, ow.py), CEIL = C.ceilZ + hillZ;
       flySpin(fl, 1, dt, 300);
       let sx = ow.stick.active ? ow.stick.dx/D.maxR : ow.keyv.x, sy = ow.stick.active ? ow.stick.dy/D.maxR : ow.keyv.y;
       let mag = Math.hypot(sx, sy);
@@ -5978,13 +5996,13 @@ function flyBarTick(){
   if(!alt || alt.classList.contains("hidden")) return;
   const s = scn(), ow = s && s.ow, fl = ow && ow.fly, C = flyCtl();
   if(!fl || !C) return;
-  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), top = C.ceilZ*1.12;
+  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), lz = flyStopLift(ow.px, ow.py), top = (C.ceilZ + lz)*1.12;
   const y = z => Math.max(0, Math.min(Hh, (z - g)/top*Hh));
   const set = (sel, k, v) => { const el = bar.querySelector(sel); const t = v.toFixed(0) + "px"; if(el.style[k] !== t) el.style[k] = t; return el; };
-  set(".fbCeil", "bottom", 3 + y(C.ceilZ + g) - 1);
+  set(".fbCeil", "bottom", 3 + y(C.ceilZ + lz + g) - 1);
   set(".fbUnder", "height", y(flySurfaceZ(s, ow.px, ow.py)));
   const ah = fl.ahead || 0, aEl = set(".fbAhead", "height", y(ah));
-  aEl.classList.toggle("over", ah + 12 > C.ceilZ + g);
+  aEl.classList.toggle("over", ah + 12 > C.ceilZ + lz + g);
   set(".fbTgt", "bottom", 3 + y(fl.zt != null ? fl.zt : ow.z));
   set(".fbCraft", "bottom", 3 + y(ow.z) - 8);
   const m = Math.max(0, Math.round((ow.z - g)*1.75/PERSON_H)) + " m", mEl = bar.querySelector(".fbM");
@@ -85590,6 +85608,9 @@ function houseCanopy(fn){
               bar(-s2, -s2 + w, -s2*1.15, s2*1.15); bar(s2 - w, s2, -s2*1.15, s2*1.15); bar(-s2, s2, -w/2, w/2);
               for(const q of flyPadLights(pd)){ fill(disc(q.x, q.y, 7.5, 10), 0.7, '#6b7176'); fill(disc(q.x, q.y, 4.5, 10), 0.75, '#fff3c8'); }
             }
+            /* (the pad on the south apron: FLY_STOPS) */
+            for(const pd of FLY_STOPS) if(pd.id === "airfield" && pd.x + pd.r > cr[0] && pd.x - pd.r < cr[1] && pd.y + pd.r > cr[2] && pd.y - pd.r < cr[3])
+              flyStopPaint(pd, (pts, z, col) => fill(pts.map(q => ({ x: q[0], y: q[1] })), z, '#' + col.toString(16).padStart(6, '0')));
           }
           /* the twins' lead-in lines and stop bars, the Cessnas' tie-down
              boxes and rings; the gate's line across the drive */
@@ -262102,7 +262123,7 @@ class WorldScene extends Phaser.Scene {
     let camTargetZ = this.botZ;
     /* IN THE AIR (Sir's P2: "view 2 while airborne, centred on the craft at its height"): the craft above the
        middle and the ground it flies over below it, so neither leaves the screen however high it is */
-    if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); camTargetZ = gz + (this.botZ - gz)*0.6; }
+    if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); const h = this.botZ - gz; camTargetZ = gz + h - Math.min(h*0.4, 320); }   // (over a tower's roof it stays with the craft)
     /* A STORY'S LOOK (THE GETAWAY: the charter taking off): the target eased part way toward it -- the follow's own ease,
        no cut (R12) -- while he stays where it is watched from */
     { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null) || (typeof svlCamLook === 'function' ? svlCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
@@ -284781,9 +284802,11 @@ ED_BUILD.ferris = (k, E) => {
   for(const [x, y] of [[52440, -1060], [52080, -1100]]){ k.put(x, y, 80, 70, (s, g) => s.drawBenchProp(g, x, y, DIRV[1])); k.box(x - 50, x + 50, y - 18, y + 18); }
   const Q = E.b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), IN = kwbInset(Q, 130), rr = mulberry32(0xfe22);
   for(const [x, y] of [[50700, 960], [51300, 1080], [51300, 1420], [52000, 1000], [52000, 1500]]){ if(!indIn(IN, x, y)) continue; k.put(x, y, 130, 90, (s, g) => s.drawPicnicTable(g, x, y, { x: 1, y: 0 })); k.box(x - 108, x + 108, y - 70, y + 70); }
-  for(const [x, y] of [[50300, 1000], [51000, 1250], [51640, 1250], [51640, 960], [52350, 1240], [52700, 960], [51750, 1620], [53560, -1700], [53980, -1300], [53840, -1880]]){ if(y > 0 && !indIn(IN, x, y)) continue; const T = { x, y, k: 'tree', h: 0.95 + rr()*0.25, col: [0x5c9446, 0x4f8f3e, 0x7f9a6a][Math.floor(rr()*3)], sp: rr() < 0.3 ? 'olive' : null, seed: Math.round(x*3 + y) >>> 0 }; k.put(x, y, 200, 380, (s, g) => edPlant(s, g, T)); k.round(x, y, 16); }
-  k.paint = (s, g) => { edRect(s, g, 49600, -1965, 51640, -1135, 0x55585e, 0.4); edRect(s, g, 50400, -1135, 50760, -736, 0x55585e, 0.4); L1(s, g); L2(s, g); edRect(s, g, 51640, -1330, 52960, -1180, 0xb99a6c, 0.4); edRect(s, g, 52040, -1180, 52320, Y1 + 26, 0xb99a6c, 0.4); edRect(s, g, H.x - 190, H.y - 130, H.x + 190, -1330, 0xb99a6c, 0.4); };
+  for(const [x, y] of [[50300, 1000], [51000, 1250], [51640, 1250], [51640, 960], [52350, 1240], [52700, 960], [51750, 1620], [53560, -1840], [53500, -1160], [54080, -1840]]){ if(y > 0 && !indIn(IN, x, y)) continue; const T = { x, y, k: 'tree', h: 0.95 + rr()*0.25, col: [0x5c9446, 0x4f8f3e, 0x7f9a6a][Math.floor(rr()*3)], sp: rr() < 0.3 ? 'olive' : null, seed: Math.round(x*3 + y) >>> 0 }; k.put(x, y, 200, 380, (s, g) => edPlant(s, g, T)); k.round(x, y, 16); }
+  k.paint = (s, g) => { edRect(s, g, 49600, -1965, 51640, -1135, 0x55585e, 0.4); edRect(s, g, 50400, -1135, 50760, -736, 0x55585e, 0.4); L1(s, g); L2(s, g); for(const P of FLY_STOPS) if(P.id === "ferris") flyStopPaint(P, (pts, z, col) => { const q = pts.map(p => s.W(p[0], p[1], z)); if(s.ptsOnScreen(q)) s.quadOn(g, q, col); }); edRect(s, g, 51640, -1330, 52960, -1180, 0xb99a6c, 0.4); edRect(s, g, 52040, -1180, 52320, Y1 + 26, 0xb99a6c, 0.4); edRect(s, g, H.x - 190, H.y - 130, H.x + 190, -1330, 0xb99a6c, 0.4); };
   k.folk = [{ x: 52540, y: -1200, th: -1.6, look: edLook(0x7501, { type: 'tourist', sex: 'f' }) }, { x: 52620, y: -1190, th: -1.7, look: edLook(0x7513, { type: 'tourist', sex: 'm' }) }, { x: 52200, y: -1340, th: -1.5, look: edLook(0x7527, { type: 'jogger', sex: 'm' }) }]; };
+/* the ground pads' edge lights after dark (FLY_STOPS; the roof's has its own lamps), as the apron pads' (queueFleetBays) */
+SEASON_HOOKS.queue.push((S, vq) => { const nl = nightLevel(); if(nl < 0.02) return; for(const P of FLY_STOPS) if(!P.z && (P.id !== "ferris" || STREETPLAN.on) && S.visWorldPt(P.x, P.y, P.r + 40, 40)) vq.push({ depth: P.x + P.y - P.r*1.42, fn: () => S.glowInWorld((gg, fill) => { const K = S.K; for(const q of flyPadLights(P)){ const c = S.W(q.x, q.y, 1); fill(gg, 0xffe2a0, 0.18*nl); gg.fillEllipse(c.x, c.y, 26*K, 13*K); fill(gg, 0xfff8e6, 0.55*nl); gg.fillEllipse(c.x, c.y, 9*K, 4.5*K); } }) }); });
 /* (end: the edge sites, the rest) */
 const PLAN_PARK_PIN = { "Ferris Field": [53250, 4700] };   // (Carousel Lights' park: CL_PLAN_AT)
 const PLAN_PARKS = { per: 8, cmp: 0.3, lmCmp: 0.35, extra: { "Little Harbor": ["Breakwater Green", "Net Loft Park"] } };
@@ -287930,7 +287953,8 @@ function eastPlantBlocked(G, x, y, m){
   if(x < G.X1 + E.verge + m || x > G.X1 + G.F*E.reach - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
-  return eastTrailDist(G, x, y, 400) < E.trailW + 60 + m;
+  if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
+  return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(d => fhTrailSurface(x + d[0]*(m + 40), y + d[1]*(m + 40)));   // (the mountain trails crossing the band: Mirador Lake Loop, Range Lakes)
 }
 /* THE PLANTING: one cell's clumps, built once and kept (a slot every `step`, a fixed count of rolls per slot); each clump cut
    into its pieces (eastSplit) */
@@ -289187,6 +289211,16 @@ function mtTrails(){
     const loop = []; for(let k = 0; k <= 48; k++){ const p = ring[(24 + k) % 48]; loop.push([Math.round(p.x), Math.round(p.y)]); }
     const pts = [[110230, 19081], [111600, 19081], [114485, 18768], [117200, 19400], [Math.round(w.x) - 900, Math.round(w.y)], ...loop];
     out.push({ name: 'Mirador Lake Loop', pts, head: { x: 110560, y: 19081 } }); }   // (its marker on the grass, past the pavement)
+  /* THE RANGE LAKES TRAIL (docs/city-plan.md: "from The Bluffs' east edge up to the range's middle lake, south to its third, down to a
+     lookout over Palm Gardens"): off the east edge street at y 44400, over the east band's trail and the flat rock to the middle lake's
+     west shore and round it; south off it to the third lake, round that too; then down south-west to its lookout. Each ring clear of
+     its lake's stony shore (MT_DAM.ringOut) */
+  { const O = MT_DAM.ringOut, R1 = ncLakeRing(NC_LAKES[1], O, 48), R2 = ncLakeRing(NC_LAKES[2], O, 48), q = p => [Math.round(p.x), Math.round(p.y)];
+    const far = (R, dx, dy) => R.reduce((b, p, i) => p.x*dx + p.y*dy > R[b].x*dx + R[b].y*dy ? i : b, 0), round = (R, k0) => Array.from({ length: 49 }, (_, k) => q(R[(k0 + k) % 48]));
+    const w1 = far(R1, -1, 0.1), s1 = far(R1, -0.2, 1), n2 = far(R2, 0.25, -1), sw = far(R2, -1, 0.5), look = { x: 118900, y: 76300, r: K.padR };
+    out.push({ name: 'Range Lakes Trail', pts: [[110230, 44400], [111600, 44400], [114600, 45300], [119400, 47700], [R1[w1].x - 900, R1[w1].y - 60].map(Math.round), ...round(R1, w1)], head: { x: 110560, y: 44400 } });
+    out.push({ name: 'Range Lakes South', pts: [q(R1[s1]), [125500, 55200], [124700, 59500], [125300, 64500], [R2[n2].x + 100, R2[n2].y - 900].map(Math.round), ...round(R2, n2)] });
+    out.push({ name: 'Range Lakes Lookout', pts: [q(R2[sw]), [120900, 74300], [119600, 75000], [look.x, look.y - look.r + 40]], look }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);

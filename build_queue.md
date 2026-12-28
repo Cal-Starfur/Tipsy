@@ -390,7 +390,7 @@ graph LR
 - [!] `da13` Sunset Pier, area 13 (an edge of University) (The pier already stands with its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Needs from Sir: what else area 13 is to be (rides, stalls, an aquarium he can go into, its own mission), as no doc says.) [docs/state/HANDOFF.md]
 
 ## Season 1: to build -- Mountain trails (city plan)
-- [ ] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
 
 ## Season 1: to build -- Robot races
 - [?] `rr-kit` Race kit + upgrades: lift the Cone Slalom into one reusable kit (meet and talk, drive to the line, countdown, rival driver, race handling, drift and tyre marks, race kerbs, knockable hay, finish, tips, map course). Every rival is a Tipsey-model delivery robot drawn by Tipsey's own drawer in its own loadout (build, rig, tyres, paint, spoiler, decals). Each race lends Tipsey that race's mod for the run; a win installs it for good as an UPGRADE in the garage -- a real stat change from a parts table (on top of OW_D), shown on him -- plus the rival's tips and skin. Retrofit the Cone Slalom: a win also gives RACE SLICKS, which unlock drifting everywhere -- hard turns at speed slide, with the tyre marks and smoke, on any street in free roam and on deliveries, not only in races (Sir, 2026-12-02: "update it so slicks unlock drifting everywhere"). Check each venue is inside the Flats geofence (THE RACE KIT: rkDefine in game/index.html, RK24 in docs/kits/races.md) [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
@@ -450,7 +450,7 @@ graph LR
 - [?] `map-south-mole` The south mole on the map drawn as its boulders and rounded head (it is a plain grey bar), with the beach-root taper [docs/costa-palma-natural.html]
 
 ## Season 1: to build -- Gathered into the queue (Sir, 2026-12-28: "all of the builds to be on one queue")
-- [ ] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]
+- [?] `fleet-fly-pads` Fly pads elsewhere (fleet redesign step 6, optional): pads on the hospital's roof, the airfield and other open ground, beyond the apron pads [docs/fleet-redesign.md]
 
 ## Season 2 -- Unlock: Season 2
 - [!] `ul-s2` Season 2: Warehouse Dist. and Old Town -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Kickstand Works and Gantry Cemetery stand there) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]

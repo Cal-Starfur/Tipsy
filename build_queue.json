@@ -295,7 +295,7 @@
 "deps": [
 "mt-kit"
 ],
-"status": "pending",
+"status": "built",
 "note": "lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)",
 "orig_group": "Mountain trails (city plan)"
 },
@@ -841,7 +841,7 @@
 "spec": "docs/fleet-redesign.md",
 "group": "Season 1: to build -- Gathered into the queue (Sir, 2026-12-28: \"all of the builds to be on one queue\")",
 "deps": [],
-"status": "pending",
+"status": "built",
 "orig_group": "Gathered into the queue (Sir, 2026-12-28: \"all of the builds to be on one queue\")"
 },
 {
