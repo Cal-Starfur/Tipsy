@@ -151,8 +151,9 @@
 "spec": "docs/kits/streets.md (SP18 kept sites)",
 "group": "Season 1: to build -- Leftover gaps by the airfield and Crate Yard",
 "deps": [],
-"status": "pending",
-"orig_group": "Leftover gaps by the airfield and Crate Yard"
+"status": "built",
+"orig_group": "Leftover gaps by the airfield and Crate Yard",
+"note": "Both gaps are plan blocks now (PLAN_GAPS, planGap(grid, 'karts'|'carwash')): kerbs and walks close round them, turf for the karts, concrete for the car wash; no other block's number moved."
 },
 {
 "id": "gap-karts",
