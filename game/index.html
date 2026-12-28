@@ -23828,7 +23828,9 @@ function shopStepWalkAt(w, now){
   return p;
 }
 /* what they bring, in both hands (pose.hold) */
-function shopStepPose(w, q){ const H = w.has && STORY_HOLDS[w.has]; if(H) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
+/* (P23: walking, it is carried against the body in both forearms, STORY_CARRY; stood before him, held out to him) */
+const STORY_CARRY = { lift: [0.05, 0.05], bend: [1.6, 1.6] };
+function shopStepPose(w, q){ const H = w.has && STORY_HOLDS[w.has]; if(H) q.pose = q.moving && H.close ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
 /* where the card hangs: the keeper, where the room is drawn (POCKET_VIEW) */
 function shopStepSayAt(now){
   const C = SHOP_STEP.cur, w = C && C.W; if(!w) return null;
@@ -23925,18 +23927,21 @@ function shopStepDrop(scene){
    Volcano Day's baking soda -- its body, a band, its top; w across, d deep, h tall */
 function storyBoxHold(body, band, top, w, d, h){
   w = w || 10; d = d || 7; h = h || 12;
-  return (g, p, K, at) => {
-    if(!at) return;
+  const draw = (g, at, close) => {
     const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
       for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
       for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
       lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
     const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
-    const f = at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2, b = d/2;
+    const b = d/2, f = close ? at.hand[0] - b + 1 : at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2;   // (close: between the forearms, its front at the hands)
     hull(box(-a, a, f - b, f + b, hz, hz + h), body);
     if(band != null) hull(box(-a - 0.1, a + 0.1, f - b - 0.1, f + b + 0.1, hz + h*0.42, hz + h*0.71), band);
     hull(box(-a, a, f - b, f + b, hz + h, hz + h + 0.2), top);
   };
+  const hold = (g, p, K, at) => { if(at) draw(g, at, false); }, close = (g, p, K, at) => { if(at) draw(g, at, true); };
+  hold.grip = close.grip = w/2 + 1;   // (held in both hands at its sides: the drawer brings the hands in to it -- P23)
+  hold.close = close;                 // (carried against the body, the forearms under and round it: STORY_CARRY)
+  return hold;
 }
 const STORY_HOLDS = {
   soda:    storyBoxHold(0xf2842e, 0xfbf8f0, 0xf7a65a),                     // (Volcano Day: the baking soda's orange box)
@@ -36358,14 +36363,14 @@ function walkinIdlePose(s, m, now, bot){
   const rel = 0.2*(wu < 1 ? ease(wu) : 1);
   P.legs = { [side]: [0.06*rel/0.2, 0.22*rel/0.2], [-side]: [0, 0] };
   /* the hands */
-  if(m.beat){ const w = Math.sin(now*0.012); P.lift = [0.1, 0.92 + 0.04*w]; P.bend = [0.2, 0.55]; P.headTurn = 0; }   // (a hand at the door's lock, turning the key)
+  if(m.beat){ const w = Math.sin(now*0.012); P.lift = [0.1, 0.92 + 0.04*w]; P.bend = [0.2, 0.55]; P.headTurn = 0; P.gest = P.lift; }   // (a hand at the door's lock, turning the key)
   else if(m.work){ const w = Math.sin(now*0.008 + (sd & 63)); P.lift = WALKIN_WORK.lift.map((l, i) => l + (i ? -1 : 1)*0.05*w); P.bend = WALKIN_WORK.bend; }
-  else if(s.life === 'patrol'){ P.lift = [0.16, 0.16]; P.bend = [1.05, 1.05]; }
-  else if(m.talk){ const w = Math.sin(now*0.006 + sd); P.lift = [0.12, 0.42 + 0.12*w]; P.bend = [0.2, 1.15 + 0.15*w]; }
+  else if(s.life === 'patrol'){ let b = null; try { b = walkinStaffLook(s).build; } catch(e){} Object.assign(P, armsClasp(b)); }   // (hands clasped low before them, armsClasp: P23)
+  else if(m.talk){ const w = Math.sin(now*0.006 + sd); P.lift = [0.12, 0.42 + 0.12*w]; P.bend = [0.2, 1.15 + 0.15*w]; P.gest = P.lift; }   // (talking with a hand: a gesture, P23)
   else if(m.look){ const PT = 7000 + (sd % 3)*1300, pk = Math.floor((now + sd % 2311)/PT), pu = ((now + sd % 2311) - pk*PT)/1700;
-    if(walkinHash(sd + pk*131) < 0.5 && pu < 1){ const k = Math.sin(Math.PI*pu); P.lift = [0, 1.15*Math.min(1, k*1.6)]; P.bend = [0, 0.15]; P.headTilt = (P.headTilt || 0) + 0; } }
+    if(walkinHash(sd + pk*131) < 0.5 && pu < 1){ const k = Math.sin(Math.PI*pu); P.lift = [0, 1.15*Math.min(1, k*1.6)]; P.bend = [0, 0.15]; P.headTilt = (P.headTilt || 0) + 0; P.gest = P.lift; } }   // (pointing at what they look at)
   /* A WAVE (m.wave: till when -- a regular's family at the door, HOME_HIST): one hand up, swung from the elbow */
-  if(m.wave && now < m.wave){ const w = Math.sin(now*0.018); P.lift = [0.12, 1.3 + 0.12*w]; P.bend = [0.2, 0.35 + 0.25*w]; }
+  if(m.wave && now < m.wave){ const w = Math.sin(now*0.018); P.lift = [0.12, 1.3 + 0.12*w]; P.bend = [0.2, 0.35 + 0.25*w]; P.gest = P.lift; }
   /* SAT (s.sit: the seat's height -- a pupil at their desk, the librarian at hers): the legs bent under them, the hands
      on the desk (up and a little forward) while they write, a hand up now and then (s.hands); never walked off to a post */
   if(s.sit != null && m.task == null && !m.talk){ P.sit = s.sit; P.legs = null;
@@ -36433,6 +36438,8 @@ function walkinDrawState(s, now, bot){
   if(s.awayPose && s.away && s.away()) s.awayPose(s, q, now);
   /* (...or a story's step in the shop: SHOP_STEP) */
   { const sw = shopStepWalkOf(s); if(sw) shopStepPose(sw, q); }
+  /* (and last, whatever posed them: a hand out uses something -- held, on the fixture they stand at, or a gesture -- or it is down: armsUse, P23) */
+  armsUse(s, q);
   return q;
 }
 /* HE IS HELD BY THEM (the pocket's movement): whoever of a room's people stands where he would be */
@@ -37246,6 +37253,156 @@ function walkinDayTicks(scene){
 /* THE WORKING POSE (the review, 2026-10-30: both arms stuck straight out into the air): the upper arms down along the
    body a little forward, the forearms bent up level onto the counter or the work -- hands at its top, not over it */
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
+/* -- slot people-arms -- */
+/* NO MIMING IN THE AIR (people kit P23; Sir, 2026-12-28: "i think our people need work on how they use their arms and how they hold things. right
+   now they have this pose and its off putting because they are miming in the air but not really doing anything" -- a resident of the Hayashi
+   House posted on bare floor, one arm out at nothing). A hand out in front of the body is USING something, or it is not out:
+     held      the thing is drawn in the hand (pose.hold / holdBoth, a carried box or bag), and the other hand, if it is out, on it too
+     fixture   they stand at a piece of the room the pose works (a counter, a till, a shelf, a desk), facing it, and the hands MEET it --
+               on its top, a little in from its edge, bent over a low or far one (armsMeet places them there); a top only over the shoulder
+               (a shelf unit's, a hat tree's) is not worked at
+     gesture   a hand that talks, points, waves or turns a key (pose.gest)
+     at        the caller draws what the hands are on with the person (pose.at -- a driver's wheel, a rider's bars: vehRider)
+   Otherwise they stand naturally (armsRest): the arms down, or now and then (their own roll) the hands clasped in front. walkinDrawState asks
+   it of everyone in a room, after the room's own pose, so it holds wherever a post is put; tools/review/people_arms.js --gate lists any mime.
+   ARMS_USE: out, how far in front of the body a hand is out (a 40 arm; scaled to the arm); tol, a hand already on the fixture within this; hand,
+   the hand's middle past the wrist; reach [near, far], where the fixture's edge is looked for ahead of each shoulder; low, the least height a
+   fixture has to be worked at (a rug, a sandbox, a board on the floor is not) */
+const ARMS_USE = { out: 22, tol: 6, reach: [6, 44], low: 30, hand: 3 };
+/* each hand of a pose, in the body's own frame: [far, near] of { a (out from the middle), b (forward), h (up from the ground), out, held } --
+   as the drawer puts it (drawPersonHullBodyAt: the posed arm swung from the shoulder, the elbow bent on; a reach; sat, crouched, bent at the
+   waist). null: arms the pose does not set (an aid holds them) */
+function armsHands(pose, build, uniform){
+  if(!pose || !build || (uniform && uniform.aid)) return null;
+  const sh = build.legH + build.torsoH - 1, S1 = build.armLen*0.48, F1 = build.armLen*0.52, drop = pose.drop || 0, zS = (pose.sit != null ? pose.sit - build.legH : 0) - drop;
+  let lift = pose.lift, bend = pose.bend;
+  if(pose.reach){ const c1 = v => Math.max(-1, Math.min(1, v)), db = pose.reach[0], dh = pose.reach[1] - sh;
+    const d = Math.min(Math.max(Math.hypot(db, dh), Math.abs(S1 - F1) + 0.5), S1 + F1 - 0.5), thT = Math.atan2(db, -dh);
+    const al = Math.acos(c1((S1*S1 + d*d - F1*F1)/(2*S1*d))), be = Math.acos(c1((F1*F1 + d*d - S1*S1)/(2*F1*d)));
+    lift = [(thT - al)/LIFT_MAX_ANGLE, (thT - al)/LIFT_MAX_ANGLE]; bend = [al + be, al + be]; }
+  const w = pose.waist || 0, hp = build.legH, OUT = ARMS_USE.out*build.armLen/40;
+  const A = [0, 1].map(i => { const l = lift ? lift[i] : null, bd = Array.isArray(bend) ? bend[i] : (bend || 0), ang = (l || 0)*LIFT_MAX_ANGLE;
+    const F2 = F1 + ARMS_USE.hand;   // (the hand's middle, past the wrist)
+    let b = S1*Math.sin(ang) + F2*Math.sin(ang + (l == null ? 0 : bd)), hh = sh - S1*Math.cos(ang) - F2*Math.cos(ang + (l == null ? 0 : bd));
+    if(w){ const dh = hh - hp; const b2 = b*Math.cos(w) + dh*Math.sin(w); hh = hp - b*Math.sin(w) + dh*Math.cos(w); b = b2; }
+    return { i, a: build.torsoW/2 - 1, b, h: hh + zS, out: l != null && l > 0.2 && b >= OUT, held: false }; });   // (an upper arm that hangs -- lift 0.2 and under -- is not out: the hands clasped low in front, a cane's hand)
+  if(pose.hold){ A[1].held = true; if(pose.holdBoth) A[0].held = true;
+    else if(Math.abs(A[0].b - A[1].b) < 16 && Math.abs(A[0].h - A[1].h) < 16) A[0].held = true; }   // (the other hand on it too: a box, a tray, a board in both hands)
+  return A;
+}
+/* what a hands-out pose is using, of itself: 'held' (every hand out has the thing), 'gesture' -- or null: it must be at a fixture */
+function armsUseOf(pose, A){
+  if(pose && pose.gest && (pose.gest === true || pose.gest === pose.lift)) return 'gesture';   // (pose.gest: true, or the very lift it was set with -- a room's own pose laid over the talk is judged as itself)
+  if(pose && pose.at) return 'fixture';   // (pose.at: the caller draws what the hands are on with them -- a vehicle's wheel or bars, vehRider)
+  return A.every(q => !q.out || q.held) ? 'held' : null;
+}
+/* THE ROOM'S WORKING SURFACES (once a room): every level face its pieces draw -- a counter's top, a shelf, a desk, a till, a crate's lid -- read off
+   the pieces themselves (each drawn once through a G that keeps its points: the library lays a level face as a run of points at one height), so a
+   hand is put on the top the eye sees, not on the room's solids (a solid's height is how high he cannot drive, not where its top is: a freezer's
+   196 over its 120 lid). Its walls and doors are not worked at; nothing under ARMS_USE.low (a rug, the floor) is */
+function armsSurfaces(R){
+  if(R._armsS) return R._armsS;
+  const pk = R.pk, out = (R._armsS = []), sc = typeof scn === 'function' ? scn() : null;
+  if(!sc || !LIB.get(pk.name)) return out;
+  let items = []; try { items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || []; } catch(e){ return out; }
+  const g = sc.add.graphics(); g.setVisible(false);
+  let run = [];
+  const face = P => { let ar = 0, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for(let i = 0, j = P.length - 1; i < P.length; j = i++){ ar += P[j][0]*P[i][1] - P[i][0]*P[j][1]; a0 = Math.min(a0, P[i][0]); a1 = Math.max(a1, P[i][0]); b0 = Math.min(b0, P[i][1]); b1 = Math.max(b1, P[i][1]); }
+    if(Math.abs(ar) > 8 && P[0][2] >= ARMS_USE.low) out.push({ z: P[0][2], poly: P, a0, a1, b0, b1 }); };
+  const flush = () => { if(run.length >= 3){ if(run.length > 4 && run.length % 4 === 0) for(let k = 0; k < run.length; k += 4) face(run.slice(k, k + 4)); else face(run); } run = []; };
+  const Grec = (a, b, z) => { if(run.length && Math.abs(run[run.length - 1][2] - z) > 0.01) flush(); run.push([a, b, z]); return { x: a - b, y: (a + b)/2 - z }; };
+  try {
+    for(const it of items){ if(typeof it.draw !== 'function') continue; let shown = true; try { shown = !it.when || !!it.when(); } catch(e){} if(!shown) continue;
+      const sol = (it.solids || []).filter(q => q.name !== 'staff'); if(sol.length && sol.every(q => /wall|door|jamb|leaf/i.test(q.name || ''))) continue;
+      run = []; try { LIB.drawItem(pk.name, g, Grec, 1, it); } catch(e){} flush(); }
+  } finally { g.destroy(); }
+  return out;
+}
+/* which side of them the near arm is on, in the room's frame (the drawer's nearSide: drawPersonHull's thW is th - PI/2): the lateral unit vector
+   (sin th, -cos th) times it. Each hand of a pose is armsHands' [far, near] */
+function armsNearSide(th){ return Math.sign(Math.sin(th) - Math.cos(th)) || 1; }
+/* THE FIXTURE under each hand of someone standing at (a, b) facing th in a room: along the line straight ahead of each shoulder (la out from the
+   middle), the nearest working surface within ARMS_USE.reach -- [far, near] of { d, top } (its near edge, and the highest of its level faces there
+   that a standing hand works: up to a little over the shoulder, sh) or null. A face only over the shoulder (a shelf unit's top, a hat tree's, a
+   rail's) is not worked at: on along the line to a shelf under it, or nothing. d1: where that top ends along the line (a narrow shelf's back edge).
+   Kept per spot (posts stand still) */
+function armsFixture(R, a, b, th, sh, la){
+  const k = Math.round(a) + ',' + Math.round(b) + ',' + Math.round(th*20) + ',' + Math.round(sh) + ',' + Math.round(la), C = R._arms || (R._arms = new Map());
+  if(C.has(k)) return C.get(k);
+  const U = ARMS_USE, cs = Math.cos(th), sn = Math.sin(th), S = armsSurfaces(R), ns = armsNearSide(th), inP = (P, x, y) => { let c = false;
+    for(let i = 0, j = P.length - 1; i < P.length; j = i++){ const [xa, ya] = P[i], [xb, yb] = P[j]; if(((ya > y) !== (yb > y)) && (x < (xb - xa)*(y - ya)/(yb - ya) + xa)) c = !c; } return c; };
+  const out = [0, 1].map(i => { const l = (i ? ns : -ns)*la;
+    for(let d = U.reach[0]; d <= U.reach[1]; d += 2){ const pa = a + d*cs + l*sn, pb = b + d*sn - l*cs;
+      const work = S.filter(f => f.z <= sh + 12 && pa >= f.a0 && pa <= f.a1 && pb >= f.b0 && pb <= f.b1 && inP(f.poly, pa, pb));
+      if(work.length){ const top = Math.max(...work.map(f => f.z)), on = work.filter(f => f.z === top);   // (and how far on it goes along the line: its far edge, d1)
+        let d1 = d; while(d1 < d + 60 && on.some(f => { const qa = a + (d1 + 2)*cs + l*sn, qb = b + (d1 + 2)*sn - l*cs; return qa >= f.a0 && qa <= f.a1 && qb >= f.b0 && qb <= f.b1 && inP(f.poly, qa, qb); })) d1 += 2;
+        return { d, d1, top: Math.round(top) }; } }
+    return null; });
+  C.set(k, out); return out;
+}
+/* two links from the shoulder (sh, at b 0) to a hand's target [b, h] (the hand's middle), the elbow behind: [lift, bend] (the drawer's reach) */
+function armsIK(build, sh, tb, th){
+  const S1 = build.armLen*0.48, F1 = build.armLen*0.52 + ARMS_USE.hand, c1 = v => Math.max(-1, Math.min(1, v)), dh = th - sh;
+  const d = Math.min(Math.max(Math.hypot(tb, dh), Math.abs(S1 - F1) + 0.5), S1 + F1 - 0.5), thT = Math.atan2(tb, -dh);
+  const al = Math.acos(c1((S1*S1 + d*d - F1*F1)/(2*S1*d))), be = Math.acos(c1((F1*F1 + d*d - S1*S1)/(2*F1*d)));
+  return [(thT - al)/LIFT_MAX_ANGLE, al + be];
+}
+/* THE HANDS ON IT: each free hand out put on what is under it (fx, armsFixture's [far, near]) -- on its top a little in from its edge -- bent at
+   the waist over a low one, or a far one, till the hands reach; a hand out with nothing under it is put down. A hand already on it (within tol)
+   is left as the room posed it. null: no hand out has anything to work (stand them naturally) */
+function armsMeet(P, A, fx, build, sitZ){
+  const U = ARMS_USE, zS = sitZ || 0, sh = build.legH + build.torsoH - 1, hp = build.legH, L = build.armLen + U.hand - 1;   // (the hull's own frame: the floor at -zS when sat)
+  const free = A.filter(q => q.out && !q.held);
+  if(!free.some(q => fx[q.i])) return null;
+  const ok = q => { const f = fx[q.i]; return !!f && q.b >= f.d + 1 && q.b <= Math.min(f.d1 - 1, f.d + 16) && Math.abs(q.h - (f.top + 3)) <= U.tol; };
+  if(free.every(ok)) return P;
+  const tgt = q => { const f = fx[q.i]; return [f.d + Math.min(6, (f.d1 - f.d)/2), f.top + 3 - zS]; };
+  /* (bent at the waist till each shoulder is within an arm of its target: the shoulder swung forward and down about the hips; sat, never) */
+  const need = q => { const [tb, tz] = tgt(q); for(let w = 0; w <= (P.sit != null ? 0 : 0.7) + 1e-6; w += 0.05){ const sb = (sh - hp)*Math.sin(w), sz = hp + (sh - hp)*Math.cos(w); if(Math.hypot(tb - sb, tz - sz) <= L) return w; } return Infinity; };
+  /* (a hand that cannot reach it, even bent over: down, as one with nothing under it) */
+  const reach = new Map(free.filter(q => fx[q.i] && !ok(q)).map(q => [q.i, need(q)])), can = q => !!fx[q.i] && (ok(q) || reach.get(q.i) < Infinity);
+  if(!free.some(can)) return null;
+  const w = Math.max(P.sit != null ? 0 : (P.waist || 0), ...[...reach.values()].filter(v => v < Infinity));
+  const lift = (P.lift || [null, null]).slice(), bend = Array.isArray(P.bend) ? P.bend.slice() : [P.bend || 0, P.bend || 0];
+  for(const q of free){ if(!can(q)){ lift[q.i] = null; continue; } if(ok(q) && !w) continue;
+    /* the target in the torso's own frame (turned back by the bend about the hips) */
+    const [tb, tz] = tgt(q), rh = tz - hp, bT = tb*Math.cos(w) - rh*Math.sin(w), hT = hp + tb*Math.sin(w) + rh*Math.cos(w), ik = armsIK(build, sh, bT, hT);
+    lift[q.i] = ik[0]; bend[q.i] = ik[1]; }
+  /* (bent over, an arm at rest hangs plumb from its shoulder, not swung forward with the trunk) */
+  if(w > 0.02) for(const q of A) if(!free.includes(q) && !q.held) lift[q.i] = (lift[q.i] || 0) - w/LIFT_MAX_ANGLE;
+  const o = Object.assign({}, P, { lift, bend, reach: null });
+  if(w > 0.02) o.waist = w;
+  return o;
+}
+/* STANDING NATURALLY: nothing in the hands and nothing in front of them -- the arms down at the sides, or (a third of people, by their own roll)
+   the hands clasped loosely in front; the head up off the work it was bent over. Sat: the hands in the lap. Something held in one hand (A, the
+   pose's hands): that hand kept, the empty one down */
+function armsRest(P, seed, A, build){
+  /* (something in one hand: kept, only the empty hand out put down) */
+  if(A && A.some(q => q.held)){ const lift = (P.lift || [null, null]).slice(); for(const q of A) if(q.out && !q.held) lift[q.i] = null; return Object.assign({}, P, { lift, reach: null }); }
+  const o = Object.assign({}, P, { hold: null, holdBoth: false, reach: null });
+  if(P.sit != null){ o.lift = [0.1, 0.2]; o.bend = [0.6, 0.6]; return o; }
+  const r = mulberry32(((seed >>> 0) ^ 0xa4e51) >>> 0)();
+  /* (clasped LOW: the upper arms near hanging, the forearms angled down and in till the hands meet before the belly -- a forearm level reads, side on,
+     as a hand out at nothing; the arms swung in, armOut, by how far the shoulder stands out past the middle) */
+  if(r < 0.34) Object.assign(o, armsClasp(build)); else { o.lift = null; o.bend = null; }
+  if((o.headTilt || 0) > 0.1) o.headTilt = 0.05;
+  return o;
+}
+function armsClasp(build){
+  const b = build || PEOPLE_BUILD[0], dr = b.armLen*(0.48*Math.cos(0.094) + 0.52*Math.cos(0.894)), k = -Math.asin(Math.min(0.6, Math.max(0, b.torsoW/2 - 2.5)/Math.max(10, dr)));
+  return { lift: [0.06, 0.06], bend: [0.8, 0.8], armOut: [k, k] };
+}
+/* the one check, of someone of a room standing (walkinDrawState, last): q's pose kept if it uses something; on the fixture if they are at one;
+   else stood naturally */
+function armsUse(s, q){
+  const P = q && q.pose; if(!P || q.moving) return;
+  let L = null; try { L = walkinStaffLook(s); } catch(e){ return; }
+  const A = L && armsHands(P, L.build, L.uniform); if(!A || !A.some(h => h.out) || armsUseOf(P, A)) return;
+  const zS = P.sit != null ? P.sit - L.build.legH : 0, fx = s._R && q.a != null ? armsFixture(s._R, q.a, q.b, q.th, L.build.legH + L.build.torsoH - 1 + zS, L.build.torsoW/2 - 1) : null;
+  q.pose = (fx && armsMeet(P, A, fx, L.build, zS)) || armsRest(P, s.seed, A, L.build);
+}
 /* the room's uniforms (the people set's: on the roster body) */
 const PHARMACIST_UNIFORM = { shirt: { c:0x9cc4d8, dk:0x7aa2b6 }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0xf6f7f4, dk:0xd3d6d0 }, shoeKind: 'dress' };                                  // the white coat over a pale blue shirt
@@ -224304,9 +224461,9 @@ function tpeYardCast(){
   kid('tag-3', 'B', tpeShuttle(520, -470, 1070, -480, 8000, 0.03, 3000));
   add('duty-2', 'B', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea3 }, tpeShuttle(300, -430, 1000, -440, 40000, 0.2, 9000));
   { const ja = 5900, jb = -205, ph = now => (now/620)*Math.PI*2;                       // jump rope: two turners (their hands at the rope's ends) and the jumper between them
-    kid('rope-1', 'B', tpeStill(ja, jb, 0, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9] } }));
-    kid('rope-2', 'B', tpeStill(ja + 150, jb, Math.PI, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9] } }));
-    kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.3, 0.3], bend: [0.5, 0.5] } }));
+    kid('rope-1', 'B', tpeStill(ja, jb, 0, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
+    kid('rope-2', 'B', tpeStill(ja + 150, jb, Math.PI, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
+    kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.15, 0.15], bend: [0.4, 0.4] } }));   // (the jumper's arms in at the sides, bent a little: P23)
     TPE_Y.rope = { a: ja, b: jb, w: 150, ph }; }
   { const c = [[6595, -195], [6665, -195], [6595, -125], [6665, -125]];
     c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: { lift: [0.5 + 0.3*Math.sin(now/700 + i*2), 0.45], bend: [0.6, 0.6] } }))); }
@@ -249241,6 +249398,12 @@ class WorldScene extends Phaser.Scene {
       else if(aidK === 'cane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.1 + 0.08*(moving ? walkPhase : 0); pose.bend = [0, 0]; pose.bend[aidIdx] = 0.12; }   // the cane hand, a touch forward
       else if(aidK === 'whiteCane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.42; pose.bend = [0, 0]; pose.bend[aidIdx] = -0.1; }   // the cane hand out ahead
     }
+    /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyBoxHold; people kit P23): the
+       arms swung in from the shoulders (pose.armOut, inward) till each hand is at the box's side, not in the air a hand's width past it */
+    if(pose && pose.hold && pose.hold.grip != null && !pose.armOut && pose.lift){ const sa = build.torsoW/2 - 1, gp = pose.hold.grip;
+      if(sa > gp + 1){ const o = [0, 1].map(i => { const l = pose.lift[i]; if(l == null) return 0; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[i] : (pose.bend || 0);
+          const dh = sleeveLen*Math.cos(ang) + foreLen*Math.cos(ang + bd); return -Math.asin(Math.min(0.8, (sa - gp)/Math.max(12, dh))); });
+        pose = Object.assign({}, pose, { armOut: o }); } }
     const F = aid && aid.frame || AID_METAL, chairHand = {};                                            // (the hands as the arms left them, for the rim)
     const aidDraw = pass => {
       if(!aid || (pose && pose.noAid)) return;                                                     // (pose.noAid: sat as in it, the chair drawn apart -- AID_LIFT's carry)
@@ -253471,7 +253634,7 @@ class WorldScene extends Phaser.Scene {
     if(clip && !cl) return;
     this.drawClip = cl;
     try { this.drawPersonHullBody(cl ? clipGraphics(g, cl) : g, x + a*c - b*s, y + a*s + b*c, z + h, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      0, false, 0, 0, null, L.uniform, false, Object.assign({ noShadow: true, dress: L.dress }, pose)); }
+      0, false, 0, 0, null, L.uniform, false, Object.assign({ noShadow: true, dress: L.dress }, pose, pose && pose.reach ? { at: 'wheel' } : null)); }   // (a reach in a vehicle is onto its wheel or bars: P23's pose.at)
     finally { this.drawClip = c0; }
   }
   /* A DOOR DRAWN BEFORE ITS VEHICLE (the driver's door on the far flank, data.doorOut): its drawer is set while the vehicle draws, so
