@@ -288252,6 +288252,12 @@ function mtTrails(){
     const sb = mtSwitchbacks(T.lookX, T.lookX + 3000, 4, 3, true).reverse(), lx = T.lookX, look = { x: lx, y: Math.round(lip(lx) - K.lipBack - 320), r: K.padR };   // (back off the top riser's crest, clear of where the climb comes up)
     const pts = [[C.x, C.y - C.r - 30], [C.x, C.y - C.r - 400], [xt, S.e[4] + 900], [xt, S.e[4] + 200], [xt, S.e[4]], [xt, yL], [xt, yL - 160], ...sb.slice(1), [lx - 460, lip(lx) - 260], [lx - 460, look.y - look.r - 120], [look.x, look.y - look.r + 40]];   // (round the pad's west side and in from behind: its rail and bench face the view, south)
     out.push({ name: 'Vista Summit Trail', pts, head: { x: C.x, y: C.y - C.r - 30, z: S.z[3], side: 1 }, look, trestle: T }); }
+  /* THE FERRIS CLIMB (Sir, 2026-12-28: "yes start Ferris Climb"; docs/city-plan.md: "from Sugar Hill's top street up to the west tarn (it
+     meets the Traverse)"): off the top street at x 53176, up the five risers in switchbacks (MT_KIT.sbGrade) between x 50200 and 53400,
+     then north across the plateau to the High Plateau Traverse just short of the west tarn's south shore */
+  { const sb = mtSwitchbacks(50200, 53400, 4, 0, false, 200).reverse(), xb = mtSwitchbacks.endX, yT = x => -15200 - 500*(x - 44000)/3600;   // (the Traverse's leg 44000 -> 47600)
+    const pts = [[53176, -730], [53176, -1300], [(53176 + xb)/2, -1800], ...sb, [50000, -7300], [49200, -9600], [48200, -12200], [47000, -14500], [46400, Math.round(yT(46400))]];
+    out.push({ name: 'Ferris Climb', pts, head: { x: 53176, y: -900, side: 1 } }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
@@ -288261,13 +288267,13 @@ function mtTrails(){
    climb is a gentle ramp across the slope, never straight up it; the hairpins turn on the shelves between. From riser kTop down to the
    first, starting at xA on the top riser's crest and swinging back and forth between xA and xB; mtSwitchbacks.endX is where it reaches
    the toe */
-function mtSwitchbacks(xA, xB, kTop, kBot = 0, noMid = false){
+function mtSwitchbacks(xA, xB, kTop, kBot = 0, noMid = false, inTop = MT_KIT.sbIn){   // (inTop: how far back of the crest a leg starts -- more where the hill's crest rounds over well back of mirLip)
   const K = MT_KIT, hg = mirT().G.hgt, pts = [], dir = Math.sign(xB - xA), mid = (xA + xB)/2;
   let x = xA, d = dir;
   for(let k = kTop; k >= kBot; k--){
     const rise = hg[k + 1] - hg[k], L = Math.min(Math.abs(xB - xA), rise/K.sbGrade), x1 = x + d*L, n = Math.max(2, Math.round(L/150));
     /* (the riser wanders along x: the leg keeps the same share of the way across it at each x, so its grade is even all along) */
-    for(let i = 0; i <= n; i++){ const t = i/n, xi = x + (x1 - x)*t; pts.push([xi, mirLip(k, xi) - K.sbIn + (mirEdge(k, xi) + 2*K.sbIn - mirLip(k, xi))*t]); }
+    for(let i = 0; i <= n; i++){ const t = i/n, xi = x + (x1 - x)*t; pts.push([xi, mirLip(k, xi) - inTop + (mirEdge(k, xi) + K.sbIn + inTop - mirLip(k, xi))*t]); }
     x = x1; d = -d;
     if(!noMid && k > 0 && Math.abs(x - mid) < Math.abs(xB - xA)*0.2) d = x > mid ? -1 : 1;   // (a short leg ends mid-way: turn back toward the far end)
   }

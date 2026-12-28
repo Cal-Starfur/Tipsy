@@ -71,7 +71,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
   - **High Plateau Traverse**: off the Ridge Run's east end up onto the plateau, round the west tarn, along Lake Palma's north shore,
     round the east tarn, to a lookout over Scooter Row.
-  - **Ferris Climb**: from Sugar Hill's top street up to the west tarn (it meets the Traverse).
+  - **Ferris Climb** (built 2026-12-28): from Sugar Hill's top street (x 53176) up the five risers in switchbacks between x 50200 and 53400, then north across the plateau to meet the Traverse short of the west tarn.
   - **Palma Reservoir Loop** (built 2026-12-26): from Old Town's top street (x 77418) up the river's east bank in switchbacks, north to the dam, over the dam's top on a railed walk, round Lake Palma; a spur north to the Traverse.
   - **Mirador Lake Loop**: from Scooter Row's east edge out to Mirador Lake, round it.
   - **Range Lakes Trail**: from The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens.
