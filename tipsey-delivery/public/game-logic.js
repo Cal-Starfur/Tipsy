@@ -457,6 +457,7 @@ const SHOP_MENUS = {
   /* THE LANDMARK WALK-INS' PICKUPS (LMW_PICKUPS): a car park's office, a residents' lobby, a wine bar */
   parking: [["spare key fob", 14, ["parcel"]], ["valet ticket book", 10, ["book"]], ["lost-and-found box", 16, ["parcel"]]],
   lobby:   [["a resident's parcel", 20, ["parcel"]], ["signed lease", 18, ["parcel"]], ["building keys", 12, ["parcel"]]],
+  estate:  [["sealed invitation", 24, ["parcel"]], ["polished candelabra", 58, ["parcel"]], ["hat box from Milan", 46, ["parcel"]], ["case of the estate's red", 48, ["parcel"]]],
   wine:    [["case of wine", 48, ["parcel"]], ["gift-wrapped bottle", 32, ["parcel"]], ["tasting box", 40, ["parcel"]]],
   /* TIDE POOL ELEMENTARY (its RIM_STORES line): what a school sends out */
   school:  [["art projects for the fair", 18, ["parcel"]], ["library books going back", 12, ["book","book","book"]], ["bake-sale tray", 14, ["donut","donut","croissant"]],
@@ -9516,7 +9517,9 @@ function tpPickupOffers(scene){
   const all = getPickupShops(grid).filter(sh => shopTakesOrders(sh.name) && shopOpenForOrders(sh.name, s) && !(sh.house && shopGwBanned(sh.name)));
   const own = all.filter(sh => hoodOwnsIJ(sh.blockI, sh.blockJ));
   /* (the homes after the shops' spread: a share of them, near the day's shops -- A PICKUP FROM A HOUSE) */
-  const pool = tpPickupSpread((own.length ? own : all).filter(sh => !sh.house), today, rung);
+  const some = sh => !!(sh.lmw && (lmwPickupOf(sh.name) || {}).share);   // (up some days only, beside the spread: lmwPickupUp)
+  const pool = tpPickupSpread((own.length ? own : all).filter(sh => !sh.house && !some(sh)), today, rung);
+  for(const sh of own.length ? own : all) if(some(sh) && lmwPickupUp(sh, today, rung)) pool.push(sh);
   for(const sh of own.length ? own : all) if(sh.house && housePickupOffered(sh, today, rung, pool)) pool.push(sh);
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
   for(const sh of all) if(!sh.house && shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
@@ -18629,7 +18632,19 @@ const LMW_PICKUPS = [
   { place: 'Marina Parking', icon: 'key', menu: 'parking' },                                                      // Vern, out of the shack's glass pair
   { place: 'Cove Grove North Tower', icon: 'envelope', menu: 'lobby', deck: true, out: 132, via: { i: 1, j: 7, edge: 3 } },   // Imogen, out of the west pair onto the podium (the west ramp's street)
   { place: 'Grove Wine Bar', icon: 'bottle', menu: 'wine', deck: true, out: 132, via: { i: 0, j: 8, edge: 0 } },               // Rosalind, out onto the plaza deck (the north ramp's street)
+  /* VITTORIA BRENTA SENDS SOMETHING INTO TOWN (Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to
+     somewhere in town"): the rug on the estate's forecourt where a delivery to her stops (EST_DROP.mat), on the top shelf's height; she comes out
+     of her front door to it. Its route is off the street grid: from the estate's gate, the GPS bringing him down Sierra Vista's road
+     (gpsSierraNet). `share`: on the board some days only (the day and the rung), beside the day's shops, never in their spread; while it is up the
+     gate expects him (sierraHomeOrderUp). Never to another address on the hill (estateAddress, sierraHomeAddress). Force it: ?estpick=1 */
+  { place: 'Brenta Palladian Estate', icon: 'gift', menu: 'estate', sierra: true, share: 0.3, force: false },
 ];
+try { if(new URLSearchParams(location.search).get("estpick") === "1") LMW_PICKUPS.find(p => p.sierra).force = true; } catch(e){}
+/* a landmark pickup with a `share` of the days: is it on the board this day and rung? (any other pickup: always) */
+function lmwPickupUp(sh, today, rung){
+  const p = sh.lmw && lmwPickupOf(sh.name); if(!p || !p.share || p.force || PICKUP_SHOW_ALL) return true;
+  return mulberry32(hashStr((today || "") + "|lmwpick|" + rung + "|" + sh.name))() < p.share;
+}
 for(const p of LMW_PICKUPS) _iconOf.set(p.place, p.icon);
 const _lmwPick = { have: new Map(), t: -1e9, done: false };
 function lmwPickupOf(name){ return name ? (LMW_PICKUPS.find(p => p.place === name) || null) : null; }
@@ -18640,10 +18655,15 @@ function lmwPickupShop(grid, p){
   const k = DIRV.findIndex(v => Math.abs(v.x - (d.ox || 0)) < 0.01 && Math.abs(v.y - (d.oy || 0)) < 0.01); if(k < 0) return null;
   const rv = DIRV[k], dv = DIRV[(k + 3) % 4], own = (k + 1) % 4;      // (out of the door, and along its face: the edge it faces is (k + 1) % 4)
   let out = p.out || 0;
-  if(!p.deck){
+  if(!p.deck && !p.sierra){
     const blk = grid.blockByIJ.get(Math.floor(d.x / BLOCK) + "," + Math.floor(d.y / BLOCK)), e = blk && blockEdgesOf(blk)[own];
     if(!e || Math.abs(e.rv.x - rv.x) > 0.01 || Math.abs(e.rv.y - rv.y) > 0.01) return null;
     out = Math.max(0, (e.ox - d.x)*rv.x + (e.oy - d.y)*rv.y) + T2*2.1;   // (its lot to the block's edge, then onto the pavement)
+  }
+  if(p.sierra){                                         // (up at the estate: the rug on the forecourt, the route out of the gate as a Sierra Vista home's -- sierraHomePickup)
+    const S = sierraGeo(), f = 1, gi = Math.round(S.gate.x/BLOCK), gj = Math.round(S.gate.y/BLOCK), M = EST_DROP.mat, hz = hoodAtWorld(S.gate.x, S.gate.y);
+    return { name: p.place, hoodIndex: hz ? HOODS.indexOf(hz) : 0, blockI: gi - PICKUP_START[f][0], blockJ: gj - PICKUP_START[f][1], lmw: true, sierra: true, extra: true,
+             f, startNode: { i: gi, j: gj }, pickupEdgeIdx: -1, pickupUnitIdx: -1, x: M.x, y: M.y, z: sierraZ(M.x, M.y), door: { x: d.x, y: d.y }, dv, rv };
   }
   const x = d.x + rv.x*out, y = d.y + rv.y*out;
   const via = p.via || { i: Math.floor(d.x / BLOCK), j: Math.floor(d.y / BLOCK), edge: own };
@@ -18672,7 +18692,7 @@ function lmwPickupJoin(grid){
 /* its rug, as generateRoute's for a route along its face (dv along the door's face, rv out of it), at its deck's height (z) */
 function lmwPickupMat(sh){
   const ax = sh.x - sh.rv.x*(T2/2), ay = sh.y - sh.rv.y*(T2/2);
-  return { id: "pickup", name: "Pickup \u2014 " + sh.name, shop: sh.name, style: "rug", lane: null,
+  return { id: "pickup", name: "Pickup \u2014 " + sh.name, shop: sh.name, style: "rug", lane: null, sierra: !!sh.sierra,
            mat: owMatFrame(ax, ay, sh.dv, sh.rv), ax, ay, dv: sh.dv, rv: sh.rv, z: sh.z || 0 };
 }
 /* TODAY'S PICKUP IS A LANDMARK WALK-IN: its keyholder and the order, out of its own door to the bin -- the same drawPickupUnit every shop's
@@ -21404,6 +21424,7 @@ function lifeguardAddress(dateStr, runIndex, shop, from, grid){
 const EST_DROP = { reach: 12*BLOCK, share: 0.2, door: { x: -110, y: -14628 }, mat: { x: 360, y: -14628 }, who: "Vittoria Brenta" };
 function estateAddress(dateStr, runIndex, shop, from){
   if(!WORLDGEN_COAST || !from || typeof sierraGeo !== "function") return null;
+  if(shop === 'Brenta Palladian Estate') return null;                    // (her own order goes into town: LMW_PICKUPS)
   const S = sierraGeo(), L = S.lots.find(l => l.name === 'Brenta Palladian Estate');
   if(!L || Math.abs(from.x - S.gate.x) + Math.abs(from.y - S.gate.y) > EST_DROP.reach) return null;
   const rr = mulberry32(hashStr((dateStr || "") + "|estate|" + runIndex + "|" + (shop || "")));
@@ -21425,7 +21446,7 @@ function estateAddress(dateStr, runIndex, shop, from){
 const SV_HOME_DROP = { reach: 12*BLOCK, share: 0.15, force: false, out: 190 };
 try { const _sd = new URLSearchParams(location.search).get("svdrop"); if(_sd) SV_HOME_DROP.force = _sd === "1" ? true : _sd; } catch(e){}
 function sierraHomeAddress(dateStr, runIndex, shop, from){
-  if(!WORLDGEN_COAST || !from || typeof sierraGeo !== "function" || typeof HOUSE_WALKINS === "undefined") return null;
+  if(!WORLDGEN_COAST || !from || typeof sierraGeo !== "function" || typeof HOUSE_WALKINS === "undefined" || shop === 'Brenta Palladian Estate') return null;
   const S = sierraGeo(), F = SV_HOME_DROP.force;
   if(!F && Math.abs(from.x - S.gate.x) + Math.abs(from.y - S.gate.y) > SV_HOME_DROP.reach) return null;
   const rr = mulberry32(hashStr((dateStr || "") + "|svhome|" + runIndex + "|" + (shop || "")));
@@ -69836,7 +69857,7 @@ function crewOffersLeft(list){
 function crewShopSpot(G, o){
   if(_crewSpots.has(o.shop)) return _crewSpots.get(o.shop);
   let sp = null;
-  if(hoodCellAt(o.x, o.y).idx === CREW.hood && !(typeof houseHome === "function" && houseHome(o.shop))){
+  if(hoodCellAt(o.x, o.y).idx === CREW.hood && !(typeof houseHome === "function" && houseHome(o.shop)) && !(o.mat && o.mat.sierra)){
     const A = crewProject(G, o.x, o.y);
     if(A && A.d < 420) sp = { A, mat: A.d > 6 && A.d < 240 ? { x: o.x, y: o.y } : null, goal: null };
   }
@@ -77195,13 +77216,15 @@ function _generateRouteBody(dateStr, opts){
                  mat: owMatFrame(ax, ay, dv, rv), ax, ay, dv, rv };
       })()
     : null;
+  /* (from the estate up Sierra Vista: the road down to the gate on the par, as an order up to it has -- 0.15) */
+  const estPar = todaysShop && todaysShop.lmw && todaysShop.sierra && !(opts && opts.challenge) ? Math.round(sierraGeo().path.reduce((L, q, i, P) => i ? L + Math.hypot(q.x - P[i - 1].x, q.y - P[i - 1].y) : 0, 0)/0.15) : 0;
   /* A PICKUP FROM A HOUSE: its mat inside (housePickupMat), what the house sends, and the walk in on the par */
   const pickupHouse = todaysShop.house && !(opts && opts.challenge) ? housePickupRoute(todaysShop) : null;
   const _hpMat = pickupHouse ? housePickupMat(todaysShop) : null;
   return stampWorldCoords({ addressMat, pickupMat: _hpMat || (todaysShop.lmw && !(opts && opts.challenge) ? lmwPickupMat(todaysShop) : pickupMat), pickupHouse, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
            addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order: pickupHouse ? housePickupOrder(todaysShop.name, order) : order,
-           parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
+           parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat || addressLifeguard || addressTower ? 0 : estPar) + (addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null, destSalt  });
 }
 
@@ -285678,10 +285701,10 @@ function sierraGateAdmits(scene){
 const SV_HOME_UP = { t: -1e9, v: false };
 function sierraHomeOrderUp(scene){
   const now = scene.time ? scene.time.now : 0, r = scene.route;
-  if(r && r.pickupHouse && r.pickupHouse.sierra && scene.mode === "delivery" && !scene.loadDone) return true;
+  if(r && (r.pickupHouse ? r.pickupHouse.sierra : r.pickupMat && r.pickupMat.sierra) && scene.mode === "delivery" && !scene.loadDone) return true;
   if(now - SV_HOME_UP.t < 1000) return SV_HOME_UP.v;
   SV_HOME_UP.t = now; SV_HOME_UP.v = false;
-  try { SV_HOME_UP.v = typeof tpPickupOffers === "function" && tpPickupOffers(scene).some(o => o.mat && o.mat.house && o.mat.sierra); } catch(e){}
+  try { SV_HOME_UP.v = typeof tpPickupOffers === "function" && tpPickupOffers(scene).some(o => o.mat && o.mat.sierra); } catch(e){}
   return SV_HOME_UP.v;
 }
 /* (his walk the street's, his run a jog -- the census, 2026-10-30: 0.14 and 0.5, the legs far behind; they keep pace now) */

@@ -50,9 +50,11 @@
 "title": "Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road)",
 "spec": "Sir, 2026-12-01: \"Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town\"",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Season 1: to build -- Fleet and missions",
-"orig_group": "Fleet and missions"
+"orig_group": "Fleet and missions",
+"note": "Vittoria's rug on the forecourt some days (about 3 in 10), taken into town through the gate. Test: ?estpick=1",
+"test": "https://cal-starfur.github.io/Tipsy/tipsey-delivery/public/game.html?estpick=1"
 },
 {
 "id": "fs-job",

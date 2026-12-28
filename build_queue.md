@@ -354,7 +354,7 @@ graph LR
 - [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]
 
 ## Season 1: to build -- Fleet and missions
-- [ ] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
+- [?] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) (Vittoria's rug on the forecourt some days (about 3 in 10), taken into town through the gate. Test: ?estpick=1) [test](https://cal-starfur.github.io/Tipsy/tipsey-delivery/public/game.html?estpick=1) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
 - [!] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) (needs Sir: what the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
 
 ## Season 1: to build -- Unlock: Season 1 build-out (in unlock order)
