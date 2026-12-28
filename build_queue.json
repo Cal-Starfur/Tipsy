@@ -5993,6 +5993,28 @@
 "note": "Sir, 2026-12-28: polish the new trails (all four picked)"
 },
 {
+"id": "mt-landscape",
+"title": "Mountain trails: landscaping -- the hills' clumps carried up onto the plateau and round the lakes, thicker along the trails and the creeks' gullies, reeds at the lake shores, boulders at the meetings; off the dirt, decks and lookouts; cached",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: \"both\""
+},
+{
+"id": "mt-wildlife",
+"title": "Mountain trails: wild animals -- mule deer grazing by the lakes and meadows, a coyote crossing now and then, rabbits by the brush (new, off the dog drawer), ducks and a heron on the lakes, raccoons and possums at night; they flee from Tipsey (WILD_BREEDS, WILD_TOWN)",
+"spec": "game/index.html THE MOUNTAIN TRAILS",
+"group": "Season 1: to build -- Mountain trails (city plan)",
+"deps": [
+"mt-kit"
+],
+"status": "built",
+"note": "Sir, 2026-12-28: \"both\""
+},
+{
 "id": "fv-ollie",
 "title": "Favour: Jules calls him over -- skill Ollie (a jump on demand)",
 "spec": "docs/favours-plan.md",

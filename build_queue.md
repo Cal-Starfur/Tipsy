@@ -331,6 +331,8 @@ graph LR
   mt-kit --> mt-ends
   mt-kit --> mt-signs
   mt-kit --> mt-hikers
+  mt-kit --> mt-landscape
+  mt-kit --> mt-wildlife
   so-kerb-climb --> fv-ollie
   so-kerb-climb --> fv-speed
   fp-robotaxi --> fp-avpod
@@ -397,6 +399,8 @@ graph LR
 - [?] `mt-ends` Mountain trails: every end run out to the pavement (Palma's start, the Traverse's foot) (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
 - [?] `mt-signs` Mountain trails: a finger signpost naming the trails at each junction; benches along the lake loops facing the water (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
 - [?] `mt-hikers` Mountain trails: a few hikers (some with dogs) walking the trails, from the people kit (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
+- [?] `mt-landscape` Mountain trails: landscaping -- the hills' clumps carried up onto the plateau and round the lakes, thicker along the trails and the creeks' gullies, reeds at the lake shores, boulders at the meetings; off the dirt, decks and lookouts; cached (Sir, 2026-12-28: "both") [game/index.html THE MOUNTAIN TRAILS]
+- [?] `mt-wildlife` Mountain trails: wild animals -- mule deer grazing by the lakes and meadows, a coyote crossing now and then, rabbits by the brush (new, off the dog drawer), ducks and a heron on the lakes, raccoons and possums at night; they flee from Tipsey (WILD_BREEDS, WILD_TOWN) (Sir, 2026-12-28: "both") [game/index.html THE MOUNTAIN TRAILS]
 
 ## Season 1: to build -- Robot races
 - [?] `rr-kit` Race kit + upgrades: lift the Cone Slalom into one reusable kit (meet and talk, drive to the line, countdown, rival driver, race handling, drift and tyre marks, race kerbs, knockable hay, finish, tips, map course). Every rival is a Tipsey-model delivery robot drawn by Tipsey's own drawer in its own loadout (build, rig, tyres, paint, spoiler, decals). Each race lends Tipsey that race's mod for the run; a win installs it for good as an UPGRADE in the garage -- a real stat change from a parts table (on top of OW_D), shown on him -- plus the rival's tips and skin. Retrofit the Cone Slalom: a win also gives RACE SLICKS, which unlock drifting everywhere -- hard turns at speed slide, with the tyre marks and smoke, on any street in free roam and on deliveries, not only in races (Sir, 2026-12-02: "update it so slicks unlock drifting everywhere"). Check each venue is inside the Flats geofence (THE RACE KIT: rkDefine in game/index.html, RK24 in docs/kits/races.md) [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]

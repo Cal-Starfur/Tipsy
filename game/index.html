@@ -3663,6 +3663,10 @@ const WILD_BREEDS = {
 /* (a buck -- Sir, 2026-12-23: "make the deer taller still and give it an antlered variation": the mule deer with its antlers, a touch bigger) */
 WILD_BREEDS.buck = Object.assign({}, WILD_BREEDS.deer, { n: 'mule deer buck', size: 5.1, girth: 0.95, antler: 0x8c7a60, antlerTip: 0xddd2bc,
   coats: [{ n: 'mule deer buck', body: 0x7e6c58, dk: 0x58493a, chest: 0xece6da, ear: 0x6e5e4e }] });
+/* (a wild rabbit -- Sir, 2026-12-28: wild animals round the mountain trails -- off the dog hull as the night's critters are: small and round,
+   short legs, the hindquarters high, tall ears, a white stub of a tail; a desert cottontail's buff-grey) */
+WILD_BREEDS.rabbit = { n: 'cottontail', size: 1.05, body: 0.85, girth: 1.2, leg: 0.5, legR: 0.8, head: 0.95, headLong: 0.95, muzzle: 0.45, ear: 'hare', earH: 1.6, earIn: 0xd8b8a8,
+  tail: 'stub', tailC: 0xf4f0e8, hump: 1.5, rumpUp: 1.35, belly: true, nose: 0x8a6a5a, coats: [{ n: 'cottontail', body: 0x9a8670, dk: 0x6f604e, chest: 0xe8dfd0, ear: 0x8a7662 }] };
 function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
   const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
@@ -220484,15 +220488,16 @@ function spTick(scene, ow){
    solid, and it wanders back once he's gone; it steps aside from a car going by. It comes and goes only off screen. Not in a room, nor in a
    camera's feed (Night Watch draws its own) */
 const WILD_TOWN = {
-  v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
-  r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10 },   // (body radius, for what's solid: twkBlocked)
-  run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360 }, calm: 750, near: 3200, car: 46, pts: 9
+  v: { raccoon: 0.03, possum: 0.022, coyote: 0.05, deer: 0.045, buck: 0.045, rabbit: 0.035 },        // (walking, world units a ms; fleeing WILD_TOWN.run times it)
+  r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10, rabbit: 8 },   // (body radius, for what's solid: twkBlocked)
+  run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360, rabbit: 260 }, calm: 750, near: 3200, car: 46, pts: 9
 };
 let _wildTown = null;
 /* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
    the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
 function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
-function wildTownHourIn(kind){
+function wildTownHourIn(kind, A){
+  if(A && A.day) return true;   // (out on the mountain trails, the deer and the rabbits are about by day: MT_WILD)
   const L = nightLevel(); if(kind !== 'deer' && kind !== 'buck') return L >= 0.5;
   if(L > 0) return true;   // (deer: the night, and two hours either side of it)
   const d = new Date(), h = NIGHT_CLOCK.time != null ? +NIGHT_CLOCK.time : d.getHours() + d.getMinutes()/60;
@@ -220516,6 +220521,10 @@ function wildTownPlan(scene){
       if(k === 5) patch('coyote', x0 + (x1 - x0)*0.5, fhShelfY(k, x0 + (x1 - x0)*0.5), 600); }
     for(const f of [0.25, 0.75]){ const [, , x0, x1] = FH_TRAIL.SHELVES[0], x = x0 + (x1 - x0)*f; patch('coyote', x, fhShelfY(0, x), 500); }
   }
+  /* THE MOUNTAIN TRAILS' WILD ANIMALS (Sir, 2026-12-28: "wild animals"; "both"): MT_WILD's homes beside the trails -- deer (a buck with
+     each herd) grazing by the lakes and in the plateau's meadows, by day as well; rabbits by the brush along the trails, by day; coyotes
+     out on the plateau, raccoons and possums by the lakes, at night */
+  if(WORLDGEN_COAST && typeof mtWildHomes === 'function') for(const h of mtWildHomes()){ const n0 = out.length; patch(h.kind, h.x, h.y, h.r); for(let i = n0; i < out.length; i++) out[i].day = !!h.day; }
   /* deer in Sierra Vista's grounds */
   if(WORLDGEN_COAST && typeof sierraGeo === 'function'){ const S = sierraGeo();
     for(const f of [0.2, 0.55, 0.85]){ const x = S.xw + (S.xe - S.xw)*f; patch(f > 0.5 ? 'buck' : 'deer', x, S.wallY - 900, 700); patch('deer', x + 200, S.wallY - 1000, 700); } }
@@ -220555,7 +220564,7 @@ function wildTownQueue(scene, t, queuePerson, layerFor){
   for(const A of P){
     if(Math.abs(A.x - bx) + Math.abs(A.y - by) > WILD_TOWN.near){ A.on = false; continue; }
     const z = fxGZ(A.x, A.y), seen = scene.visProp("people", A.x, A.y, z);
-    if(!seen){ A.on = wildTownHourIn(A.kind); if(!A.on){ A.flee = false; A.x = A.pts[0].x; A.y = A.pts[0].y; } }   // (it comes and goes off screen only)
+    if(!seen){ A.on = wildTownHourIn(A.kind, A); if(!A.on){ A.flee = false; A.x = A.pts[0].x; A.y = A.pts[0].y; } }   // (it comes and goes off screen only)
     if(!A.on) continue;
     wildTownStep(scene, A, dt, now);
     if(!seen) continue;
@@ -233108,6 +233117,20 @@ class WorldScene extends Phaser.Scene {
       q(P.map(([x, y]) => W(x*0.82, y*0.82, h)), 0xc2bdb1);
       return;
     }
+    if(it.kind === 'reed'){
+      /* REEDS at a lake's edge (Sir, 2026-12-28: landscaping round the trails): tall green blades fanned a little, the far ones darker
+         first, and a few cattails -- a thin stalk, a brown head, a spike -- among them */
+      const base = W(0, 0, 1), K = this.K, H = 110*s*K, rr = mulberry32(((Math.round(it.x)*7919) ^ (Math.round(it.y)*104729) ^ 0x7eed) >>> 0);
+      if(base.x < -80 || base.y < -160 || base.x > this.vpW() + 80 || base.y > this.vpH() + 80) return;
+      for(let b = 0; b < 15; b++){ const sp = (b - 7)/7, hh = H*(0.55 + 0.45*rr()), lx = sp*30*s*K + (rr() - 0.5)*10*K;
+        g.fillStyle(b % 3 === 0 ? 0x587a3c : b % 3 === 1 ? 0x6f9448 : 0x82a656, 1);
+        g.fillTriangle(base.x - 2.6*K + sp*12*K*s, base.y, base.x + 2.6*K + sp*12*K*s, base.y, base.x + lx, base.y - hh); }
+      for(let c = 0; c < 3 + Math.floor(rr()*3); c++){ const ox = (rr() - 0.5)*36*s*K, hh = H*(0.85 + 0.35*rr()), x = base.x + ox, top = base.y - hh;
+        g.lineStyle(Math.max(1, 1.3*K), 0x6a7f3e, 1); g.lineBetween(base.x + ox*0.4, base.y, x, top - 8*K);
+        g.fillStyle(0x6b4a2b, 1); g.fillRoundedRect(x - 2.6*K, top, 5.2*K, 15*K, 2.4*K);
+        g.fillStyle(0x86603a, 1); g.fillRect(x - 2.6*K, top + 2*K, 1.6*K, 11*K); }
+      return;
+    }
     /* a clump of ornamental grass: blades fanned up and out, arching */
     const COLS = [[0xc6b77e, 0xa99c63], [0x9fae6a, 0x7f8f4e], [0x8fb2a8, 0x6f938a]][it.col || 0];
     const base = W(0, 0, 1), K = this.K, H = 64*s*K;
@@ -244723,10 +244746,11 @@ class WorldScene extends Phaser.Scene {
       const dry = this.route && this.route.grid ? eastGeo(this.route.grid) : null, thin = dry && cx > dry.X1 ? eastDens(dry, cx, cy)/0.9 : 1;
       const lk = WORLDGEN_COAST ? palmaShore(cx, cy) : 0;          // (LAKE PALMA's shore: green and thick round the water, palmaShore)
       if(!at) continue;
-      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk);
+      const top = at.k === this.hillCache().terr.n - 1, mt = top && WORLDGEN_COAST ? mtLandDens(cx, cy) : 0;   // (THE MOUNTAIN TRAILS' LANDSCAPING: the plateau planted by its trails)
+      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk, mt*thin);
       if(roll >= dn || at.back < 70 || at.front < 80) continue;
-      if(this.hillPlantBlocked(cx, cy, 120)) continue;
-      const cl = this.hillClump(cx, cy, at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
+      if(this.hillPlantBlocked(cx, cy, 120) || (mt && mtFurnNear(cx, cy, 200))) continue;
+      const cl = this.hillClump(cx, cy, mt > P.dens[at.k + 1] ? Object.assign({}, at, { trail: 1 }) : at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
       if(cl) cell.push(cl);
     }
     C.cells.set(key, cell);
@@ -244741,8 +244765,8 @@ class WorldScene extends Phaser.Scene {
       const x = Math.round(cx + Math.cos(an)*d), y = Math.round(cy + Math.sin(an)*d*0.8);
       const here = first ? at : this.hillTerraceAt(x, y);
       if(!here || here.k !== at.k || here.back < 45 || here.front < 60) continue;
-      if(!first && this.hillPlantBlocked(x, y, 60)) continue;
-      let kind = pick(first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix)
+      if(!first && (this.hillPlantBlocked(x, y, 60) || (at.trail && mtFurnNear(x, y, 120)))) continue;
+      let kind = pick(at.trail && !lush ? (first ? MT_LAND.lead : MT_LAND.mix) : first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix; by a mountain trail, MT_LAND's)
       if(lush && kind === "palm") kind = "tree";
       { const G = this.route && this.route.grid ? eastGeo(this.route.grid) : null;   // (dried round the north-east corner: the east band's mix)
         const zn = G && x > G.X1 ? eastZone(G, x, y) : "lawn";
@@ -258255,6 +258279,11 @@ class WorldScene extends Phaser.Scene {
        as a lobe down the head's side */
     const ear = s => () => {
       const E = B.ear;
+      if(E === 'hare'){                             // a rabbit's: long and narrow, stood up off the crown and leaning back a touch (WILD_BREEDS.rabbit)
+        const c = [headA - headR*0.4, jb + s*headR*0.38, headH + headR*0.62 + earH*0.85];
+        sphere(c, earH*0.42, EAR, { ra: 0.42, rb: 0.4, rh: 2.3, K: 5, n: 10 });
+        if(B.earIn) sphere([c[0] + earH*0.1, c[1], c[2] + earH*0.04], earH*0.3, P3(B.earIn), { ra: 0.34, rb: 0.36, rh: 2.3, K: 4, n: 10 });
+        return; }
       if(E === 'round' || E === 'mule'){            // a possum's or raccoon's round ear, a mule deer's great one: a disc stood on the head, out to its side
         const mu = E === 'mule', c = mu ? [headA - headR*0.45, jb + s*(headR*0.55 + earH*0.45), headH + headR*0.6 + earH*0.3] : [headA - headR*0.2, jb + s*headR*0.62, headH + headR*0.72 + earH*0.25];
         sphere(c, earH*(mu ? 0.62 : 0.5), EAR, { ra: 0.5, rb: mu ? 0.6 : 0.85, rh: mu ? 1.3 : 1, K: 5, n: 10 });   // (thick enough to read side on)
@@ -291357,7 +291386,7 @@ function eastTrailDist(G, x, y, lim){
 /* is (x, y) someone else's: the trail and the two pads, the band's edges */
 function eastPlantBlocked(G, x, y, m){
   const E = EAST_EDGE, H = G.head, L = G.look;
-  if(x < G.X1 + E.verge + m || x > G.X1 + G.F*E.reach - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;
+  if(x < G.X1 + E.verge + m || x > (WORLDGEN_COAST && ncLakeShore(x, y) > 0 ? MT_LAND.lakeX : G.X1 + G.F*E.reach) - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;   // (past the band only round the range's lakes: MT_LAND)
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
   if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
@@ -291389,14 +291418,15 @@ function eastCell(G, i, j){
     const cx = Math.round(i*E.cell + (a + 0.15 + rr()*0.7)*E.step), cy = Math.round(j*E.cell + (b + 0.15 + rr()*0.7)*E.step);
     const roll = rr(), nRoll = rr(), seed = (rr()*4294967296) >>> 0;
     if(eastPlantBlocked(G, cx, cy, 80)) continue;
-    const dens = eastDens(G, cx, cy);
+    const shore = ncLakeShore(cx, cy), dens = Math.max(eastDens(G, cx, cy), 0.85*shore);   // (THE MOUNTAIN TRAILS' LANDSCAPING: green round the range's lakes)
     if(roll >= dens) continue;
+    if(shore && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) continue;
     const r2 = mulberry32(seed), n = 2 + Math.floor(nRoll*(1 + 4*dens)), ps = [];
     for(let t = 0; t < n*3 && ps.length < n; t++){
       const first = ps.length === 0, dd = first ? 0 : 60 + r2()*120, an = r2()*Math.PI*2, kr = r2(), sr = r2();
       const x = Math.round(cx + Math.cos(an)*dd), y = Math.round(cy + Math.sin(an)*dd*0.8);
-      if(!first && eastPlantBlocked(G, x, y, 40)) continue;
-      const Z = EAST_MIX[eastZone(G, x, y)];
+      if(!first && (eastPlantBlocked(G, x, y, 40) || (shore && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))))) continue;
+      const Z = EAST_MIX[shore > 0.35 ? "lawn" : eastZone(G, x, y)];
       let kind = pick(first ? Z.lead : Z.mix, kr);
       if(x - G.X1 < E.lowTo && (kind === "tree" || kind === "cypress" || kind === "palm")) kind = "shrub";   // (the low strip)
       const big = kind === "tree" || kind === "cypress" || kind === "palm";
@@ -291467,7 +291497,7 @@ function eastQueue(S, vq){
     const u = sx - o.x, v = sy - o.y - zy*z, wx = (u*by - bx*v)/det, wy = (ax*v - u*ay)/det;
     x0 = Math.min(x0, wx); x1 = Math.max(x1, wx); y0 = Math.min(y0, wy); y1 = Math.max(y1, wy);
   }
-  x0 = Math.max(x0 - 400, G.X1); x1 = Math.min(x1 + 400, G.X1 + G.F*E.reach); y0 = Math.max(y0 - 400, G.Y0); y1 = Math.min(y1 + 400, G.Yend);
+  x0 = Math.max(x0 - 400, G.X1); x1 = Math.min(x1 + 400, Math.max(G.X1 + G.F*E.reach, WORLDGEN_COAST ? MT_LAND.lakeX : 0)); y0 = Math.max(y0 - 400, G.Y0); y1 = Math.min(y1 + 400, G.Yend);   // (out to the range's lakes' shores: MT_LAND)
   if(x0 > x1 || y0 > y1) return;
   for(let i = Math.floor(x0/E.cell); i <= Math.floor(x1/E.cell); i++) for(let j = Math.floor(y0/E.cell); j <= Math.floor(y1/E.cell); j++)
     for(const c of eastCell(G, i, j)){
@@ -292995,6 +293025,37 @@ function mtFurn(){
    pointing down each way out (MT_SIGN.arm on), cream-lettered as the trail marker's board (eastDrawMarker); none where a trailhead
    marker already stands. Along each lake loop (the rings round Mirador Lake and the range's lakes) a bench every so often between
    the trail and the water, turned to it (drawBenchProp: faces rv). Fixed numbers and the trails' own lines: never time */
+/* LANDSCAPING (Sir, 2026-12-28: "add some landscaping around the trails"; "both"): the plateau's top shelf was left bare (HILL dens 0):
+   along the mountain trails it is planted now -- thick a little off the dirt (MT_LAND.peak at `near`), thinning out to the open
+   plateau's few (`far`, `open`), thick again down the creek's gully (miradorCreek) -- in a high country mix (MT_LAND.lead/mix: trees,
+   cypress, shrubs, grasses, rocks); the range's lakes (NC_LAKES) greened round their shores (eastCell, the lawn mix), reeds at their
+   water's edge and Lake Palma's, a boulder or two at each trail meeting (mtSigns). Planting keeps off the trails (fhClaims), their
+   signs, benches and lookouts (mtFurnNear) and the water (ncLakeNear). All cached, seeded off the spot */
+const MT_LAND = { near: 260, peak: 0.8, far: 1900, base: 0.14, lakeX: 131000, open: 0.035, creek: 0.55, creekR: 900, reedEvery: 3, reedOut: 40,
+  lead: [["tree", 46], ["cypress", 24], ["rock", 30]], mix: [["tree", 10], ["shrub", 30], ["grass", 38], ["rock", 22]] };
+let _mtLandH = null;
+function mtLandDens(x, y){
+  const M = MT_LAND, C = 500;
+  if(!_mtLandH){ _mtLandH = new Map(); for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; for(let i = 0; i < t.ss.length; i += 3){ const q = t.ss[i], k = Math.floor(q.x/C) + "," + Math.floor(q.y/C); if(!_mtLandH.has(k)) _mtLandH.set(k, []); _mtLandH.get(k).push(q); } } }
+  let d = Infinity; const cx = Math.floor(x/C), cy = Math.floor(y/C), n = Math.ceil(M.far/C);
+  for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++){ const l = _mtLandH.get((cx + a) + "," + (cy + b)); if(l) for(const q of l){ const e = Math.hypot(q.x - x, q.y - y); if(e < d) d = e; } }
+  let v = d >= M.far ? M.open : d <= M.near ? M.peak : M.base + (M.peak - M.base)*(1 - (d - M.near)/(M.far - M.near));
+  const cr = miradorCreek().pts; let dc = Infinity; for(let i = 0; i < cr.length; i += 4){ const e = Math.hypot(cr[i].x - x, cr[i].y - y); if(e < dc) dc = e; }
+  if(dc < M.creekR) v = Math.max(v, M.creek*(1 - dc/M.creekR) + 0.1);
+  return v;
+}
+/* is a mountain trail's sign, bench, marker or lookout rail within m */
+function mtFurnNear(x, y, m){ for(const f of mtFurn()){ if(Math.abs(f.x - x) < m + 60 && Math.abs(f.y - y) < m + 60 && f.k !== 'brail' && f.k !== 'drail' && f.k !== 'tspan') return true; } return false; }
+/* how near the range's lakes' shores: 0 in the water and on the stones, up to 1 just past them, nothing a little way out */
+function ncLakeShore(x, y){
+  if(!WORLDGEN_COAST) return 0; let v = 0;
+  for(const L of NC_LAKES){ const B = BLOCK, dx = x - L[0]*B, dy = y - L[1]*B; if(Math.abs(dx) > L[2]*B*3 || Math.abs(dy) > L[2]*B*3) continue;
+    const c = Math.cos(L[4]), s = Math.sin(L[4]), ex = dx*c + dy*s, ey = -dx*s + dy*c, e = Math.hypot(ex/(L[2]*B), ey/(L[3]*B));
+    v = Math.max(v, e < 1.25 ? 0 : Math.max(0, 1 - (e - 1.3)/1.3)); }
+  return v;
+}
+/* is (x, y) within m of a lake's water (its ring m out) */
+function ncLakeNear(x, y, m){ for(const L of NC_LAKES){ const B = BLOCK; if(Math.abs(x - L[0]*B) > L[2]*B*1.6 + m || Math.abs(y - L[1]*B) > L[2]*B*1.6 + m) continue; if(ncInRing(ncLakeRing(L, m, 36), x, y)) return true; } return false; }
 const MT_SIGN = { near: 150, arm: 360, gap: 70, skip: 450, benchEvery: 12, benchIn: 90, post: 6, h: 132, fl: 58, fw: 13, ft: 4 };
 function mtSigns(){
   const P = fhPlan(), F = FH_TRAIL, M = MT_SIGN, out = [], tr = P.trails, C = 200, H = new Map(), key = (x, y) => Math.floor(x/C) + "," + Math.floor(y/C);
@@ -293032,6 +293093,17 @@ function mtSigns(){
     if(!best) continue;
     out.push({ k: 'sign', x: Math.round(best.x), y: Math.round(best.y), z: miradorGroundZ(best.x, best.y), arms: arms.slice(0, 4) });
   }
+  /* boulders at each meeting: one or two beside its post, clear of the ways */
+  for(const f of out.slice()){ if(f.k !== 'sign') continue; const rr = mulberry32(((f.x*7919) ^ (f.y*104729) ^ 0xb01d) >>> 0);
+    for(let k = 0; k < 2; k++){ const a = rr()*Math.PI*2, r = 70 + rr()*50, x = Math.round(f.x + Math.cos(a)*r), y = Math.round(f.y + Math.sin(a)*r);
+      if(nearAll(x, y, 400) < F.hw + F.sh + 50 || oceanWaterAt(x, y)) continue;
+      out.push({ k: 'boulder', x, y, z: miradorGroundZ(x, y), p: WorldScene.prototype.hillPlantOf("rock", x, y, rr()) }); } }
+  /* reeds at the lakes' water's edge: in clusters round each ring, every so often, never on a trail */
+  for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_LAND.reedOut, 96), rr = mulberry32(((Math.round(L[0]*100)*7919) ^ 0x4eed) >>> 0);
+    for(let k = 0; k < 96; k += MT_LAND.reedEvery){ if(rr() < 0.45) continue; const n = 1 + Math.floor(rr()*3);
+      for(let m = 0; m < n; m++){ const q = R[(k + m) % 96], x = Math.round(q.x + (rr() - 0.5)*60), y = Math.round(q.y + (rr() - 0.5)*60);
+        if(ncLakeAt(x, y) || nearAll(x, y, 400) < F.hw + F.sh + 40) continue;
+        out.push({ k: 'reed', x, y, z: 0, p: { kind: 'reed', x, y, s: 0.8 + rr()*0.5 } }); } } }
   /* the lake loops' benches */
   for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_DAM.ringOut, 48), cxL = R.reduce((s, q) => s + q.x, 0)/48, cyL = R.reduce((s, q) => s + q.y, 0)/48;
     for(let k = 2; k < 48; k += M.benchEvery){ const q = R[k], ux = cxL - q.x, uy = cyL - q.y, ul = Math.hypot(ux, uy) || 1;
@@ -293064,6 +293136,79 @@ function mtDrawSign(S, g, f){
    street roster's adults (streetLook), the resident's dog and lead (RESIDENT, DOG_PAIR). Each a pure function of the clock: along
    the trail's line out and back (turning at its ends), MT_HIKE.v, a little off its middle, stepping aside round him; on the trail's
    own height (its samples' z: the dam, the decks, the trestle). Only those near the view are worked out */
+/* THE TRAILS' WILD ANIMALS (Sir, 2026-12-28: "wild animals"): their homes (wildTownPlan's patches, so they wander, flee from him and come
+   back as the town's do), found once beside the trails: off the trail by `off`, each side in turn, every `every` along the long trails */
+const MT_WILD = { every: 5200, off: 700, ducks: [3, 4], duckV: 0.012, heronDip: 9000 };
+let _mtWild = null;
+function mtWildHomes(){
+  if(_mtWild) return _mtWild;
+  const out = [], W = MT_WILD; let k = 0;
+  for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; let acc = W.every*0.4;
+    for(let i = 1; i < t.ss.length; i++){ const q = t.ss[i]; acc += Math.hypot(q.x - t.ss[i - 1].x, q.y - t.ss[i - 1].y); if(acc < W.every) continue; acc = 0; k++;
+      const sd = k % 2 ? 1 : -1, x = q.x + q.nx*W.off*sd, y = q.y + q.ny*W.off*sd, lake = ncLakeShore(x, y) > 0 || (typeof palmaShore === 'function' && palmaShore(x, y) > 0);
+      if(lake || k % 3 === 0){ out.push({ kind: 'deer', x, y, r: 520, day: 1 }, { kind: k % 2 ? 'buck' : 'deer', x: x + 180, y: y + 60, r: 520, day: 1 }); }
+      out.push({ kind: 'rabbit', x: q.x - q.nx*(W.off*0.45)*sd, y: q.y - q.ny*(W.off*0.45)*sd, r: 380, day: 1 });
+      if(lake) out.push({ kind: k % 2 ? 'raccoon' : 'possum', x: x - 200, y: y - 150, r: 500 });
+      else if(k % 2) out.push({ kind: 'coyote', x: x + 300, y: y - 200, r: 700 }); } }
+  return (_mtWild = out);
+}
+/* DUCKS AND A HERON on the range's lakes and Mirador Lake: a few ducks paddling slow rounds on the water, a heron at the stones by the
+   reeds, its neck down to fish now and then. Pure functions of the clock; drawn live (they move), each its own piece; back to front
+   within each bird (the far side before the body, the body, the near side, the head) */
+function mtBirds(){
+  if(mtBirds.c) return mtBirds.c;
+  const out = [];
+  NC_LAKES.forEach((L, li) => { const B = BLOCK, rr = mulberry32((0xd0c5 + li*977) >>> 0), cx = L[0]*B, cy = L[1]*B;
+    for(let gI = 0; gI < 2; gI++){ const n = MT_WILD.ducks[0] + Math.floor(rr()*(MT_WILD.ducks[1] - MT_WILD.ducks[0] + 1)), rx = L[2]*B*(0.25 + rr()*0.3), ry = L[3]*B*(0.25 + rr()*0.3), ph = rr()*6.28, ox = (rr() - 0.5)*L[2]*B*0.4, oy = (rr() - 0.5)*L[3]*B*0.4, dir = rr() < 0.5 ? -1 : 1;
+      for(let d = 0; d < n; d++) out.push({ k: 'duck', cx: cx + ox, cy: cy + oy, rx, ry, rot: L[4], ph: ph - d*0.06*dir, dir, jx: (rr() - 0.5)*40, jy: (rr() - 0.5)*40, male: rr() < 0.5 }); }
+    const R = ncLakeRing(L, 60, 48), q = R[Math.floor(rr()*48)]; let x = q.x, y = q.y;
+    for(let s = 0; s < 6 && ncLakeAt(x, y); s++){ x += (x - cx)*0.02; y += (y - cy)*0.02; }
+    out.push({ k: 'heron', x: Math.round(x), y: Math.round(y), th: Math.atan2(cy - y, cx - x), ph: rr()*MT_WILD.heronDip }); });
+  return (mtBirds.c = out);
+}
+function mtDuckAt(d, t){ const a = d.ph + d.dir*MT_WILD.duckV*t/Math.max(d.rx, d.ry)*1, c = Math.cos(d.rot), s = Math.sin(d.rot);
+  const ex = Math.cos(a)*d.rx + d.jx, ey = Math.sin(a)*d.ry + d.jy, x = d.cx + ex*c - ey*s, y = d.cy + ex*s + ey*c;
+  const tx = -Math.sin(a)*d.rx*d.dir, ty = Math.cos(a)*d.ry*d.dir; return { x, y, th: Math.atan2(tx*s + ty*c, tx*c - ty*s) }; }
+function mtDrawDuck(S, g, x, y, th, male, t){
+  const ux = Math.cos(th), uy = Math.sin(th), vx = -uy, vy = ux, K = S.K, bob = Math.sin(t*0.004 + x*0.01)*0.8;
+  const P = (a, b, z) => S.W(x + ux*a + vx*b, y + uy*a + vy*b, z + bob);
+  const body = male ? 0xb9b4aa : 0x8a6a48, side = male ? 0x9c968c : 0x705638, chest = male ? 0x6e4a34 : 0x7a5c3e, head = male ? 0x2f6b3e : 0x7e6044;
+  S.quadOn(g, Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return P(Math.cos(a)*16, Math.sin(a)*10, 0.3); }), 0xffffff, 0.35);   // (its ripple)
+  const ring = (r, z, sh) => Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return P(Math.cos(a)*11*r + (Math.cos(a) < 0 ? -2 : 0), Math.sin(a)*6.5*r, z); });
+  S.quadOn(g, ring(1, 1).concat(ring(0.95, 6).reverse()).slice(0, 24), side);
+  S.quadOn(g, ring(0.95, 6), body);
+  S.quadOn(g, [P(-11, -2, 6), P(-16, 0, 9), P(-11, 2, 6)], side);                                     // (its tail up)
+  S.quadOn(g, [P(6, -5, 2), P(11, 0, 3), P(6, 5, 2), P(7, 0, 8)], chest);                             // (its breast)
+  const hc = P(10, 0, 14), r = 3.6*K; g.fillStyle(head, 1); g.fillCircle(hc.x, hc.y, r);
+  const n0 = P(8, 0, 7); g.lineStyle(3*K, head, 1); g.lineBetween(n0.x, n0.y, hc.x, hc.y);
+  if(male){ const cl = P(9, 0, 10.5); g.lineStyle(1.2*K, 0xf4f2ea, 1); g.lineBetween(cl.x - 2.2*K, cl.y, cl.x + 2.2*K, cl.y); }
+  const b0 = P(12.5, 0, 13.5), b1 = P(17, 0, 12.5); g.lineStyle(2*K, 0xe0a030, 1); g.lineBetween(b0.x, b0.y, b1.x, b1.y);
+}
+function mtDrawHeron(S, g, h, t){
+  const x = h.x, y = h.y, ux = Math.cos(h.th), uy = Math.sin(h.th), K = S.K, P = (a, z) => S.W(x + ux*a, y + uy*a, z);
+  const u = ((t + h.ph) % MT_WILD.heronDip)/MT_WILD.heronDip, dip = u > 0.85 ? Math.sin((u - 0.85)/0.15*Math.PI) : 0;   // (now and then its neck down to the water)
+  S.quadOn(g, Array.from({ length: 10 }, (_, i) => { const a = i/10*Math.PI*2; return S.W(x + Math.cos(a)*14 + 6, y + Math.sin(a)*8 + 6, 0.4); }), 0x000000, 0.15);
+  g.lineStyle(Math.max(1, 1.4*K), 0x8a7a50, 1);
+  for(const o of [-3, 3]){ const f = S.W(x - uy*o, y + ux*o, 0), k = S.W(x - uy*o*0.6, y + ux*o*0.6, 30); g.lineBetween(f.x, f.y, k.x, k.y); }
+  const vx = -uy, vy = ux, E = (a0, b0, z, ra, rb) => Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2, ca = Math.cos(a)*ra + a0, cb = Math.sin(a)*rb + b0; return S.W(x + ux*ca + vx*cb, y + uy*ca + vy*cb, z - Math.cos(a)*ra*0.35); });
+  g.fillStyle(0x6c747c, 1); g.fillPoints([P(-14, 44), P(-24, 38), P(-10, 38)], true);   // (its tail feathers, behind)
+  g.fillStyle(0x7d858d, 1); g.fillPoints(E(-2, 0, 40, 14, 7), true);                       // (its body: the underside, then the back over it)
+  g.fillStyle(0x949ca4, 1); g.fillPoints(E(-2, 0, 44, 12, 6), true);
+  const n0 = P(8, 50), n1 = P(12 + 6*dip, 66 - 22*dip), hd = P(16 + 14*dip, 76 - 50*dip);
+  g.lineStyle(3.2*K, 0xb9c0c6, 1); g.lineBetween(n0.x, n0.y, n1.x, n1.y); g.lineBetween(n1.x, n1.y, hd.x, hd.y);
+  g.fillStyle(0xdfe3e6, 1); g.fillCircle(hd.x, hd.y, 3.4*K);
+  g.lineStyle(1.3*K, 0x2a2e33, 1); g.lineBetween(hd.x - 3*K, hd.y - 1*K, hd.x - 8*K, hd.y - 4*K);   // (its black plume)
+  const bk = P(30 + 14*dip, 74 - 52*dip); g.lineStyle(2*K, 0xd8b24a, 1); g.lineBetween(hd.x, hd.y, bk.x, bk.y);
+}
+function mtBirdQueue(S, vq){
+  const t = S.time.now, B = S.camBox();
+  for(const b of mtBirds()){
+    const q = b.k === 'duck' ? mtDuckAt(b, t) : b;
+    if(q.x < B.x0 - 200 || q.x > B.x1 + 200 || q.y < B.y0 - 200 || q.y > B.y1 + 200) continue;
+    if(b.k === 'duck') vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawDuck(S, g, q.x, q.y, q.th, b.male, t) });
+    else vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawHeron(S, g, b, t) });
+  }
+}
 const MT_HIKE = { gap: 3200, minLen: 1800, v: 0.055, dogP: 0.35, lane: 0.38, dogLead: 70, swerveR: 220, swerveW: 120 };
 let _mtHike = null;
 function mtHikers(){
@@ -293109,6 +293254,7 @@ function mtHikeQueue(S, vq){
 function mtQueue(S, vq){
   if(!WORLDGEN_COAST) return;
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
+  mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
   for(const f of mtFurn()){
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
     const key = "mt|" + f.k + "|" + f.x + "," + f.y;
@@ -293116,6 +293262,7 @@ function mtQueue(S, vq){
     else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
     else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, f.dv || DIRV[0]))) });
+    else if(f.k === 'reed' || f.k === 'boulder') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => f.k === 'reed' ? S.drawNssGardenItem(gg, f.p) : S.drawHarborRocks(gg, [f.p]))) });
     else if(f.k === 'sign') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawSign(S, gg, f))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
   }
@@ -293130,6 +293277,8 @@ function mtSolidAt(x, y, R){
       if(a > -hw - R && a < hw + R && b > -R && b < hd + R) return MT_BLK; }
     else if(f.k === 'rail' || f.k === 'brail' || f.k === 'drail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
         t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
+    else if(f.k === 'reed') continue;
+    else if(f.k === 'boulder'){ if(Math.hypot(x - f.x, y - f.y) < R + f.p.r*0.8) return MT_BLK; }
     else if(f.k !== 'tspan' && Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
   }
   return null;
