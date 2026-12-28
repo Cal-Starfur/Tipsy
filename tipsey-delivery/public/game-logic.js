@@ -5764,7 +5764,7 @@ const FLEET_CTRL = {
       /* OVER THE FOOTHILLS (flyFoothillCorridor) its ceiling and auto top stand on the terraces: the shelf's height under
          it (WG_HILLS, flyHillsZ) is added, so it climbs each riser as it would a kerb and the letters on the second shelf
          are under its ceiling as a shop is in the street. Elsewhere flyHillsZ is 0 */
-      const hillZ = flyHillsZ(ow.px, ow.py) + flyStopLift(ow.px, ow.py), CEIL = C.ceilZ + hillZ;
+      const hillZ = flyHillsZ(ow.px, ow.py) + flyStopLift(ow.px, ow.py), CEIL = C.ceilZ + hillZ + (fl.ceilUp || 0);   // (ceilUp: a mission's load wants more room under it)
       flySpin(fl, 1, dt, 300);
       let sx = ow.stick.active ? ow.stick.dx/D.maxR : ow.keyv.x, sy = ow.stick.active ? ow.stick.dy/D.maxR : ow.keyv.y;
       let mag = Math.hypot(sx, sy);
@@ -5823,7 +5823,7 @@ const FLEET_CTRL = {
         if(fl.hopZ != null) zt = Math.max(zt, fl.hopZ);
         fl.zHold = null;
       }
-      if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z;
+      if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z; else if(fl.loadZ) zt = Math.max(zt, hillZ + fl.loadZ);   // (loadZ: a load hung under it, kept clear of the ground)
       zt = Math.min(CEIL, zt);
       fl.zt = zt;
       { const vzT = Math.max(-C.climb*0.8, Math.min(C.climb, (zt - ow.z)*0.006));
@@ -208173,10 +208173,10 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
               trailer (the vehicle art's 'semiflat'), one letter standing on an A-frame on its deck
      hook     by the trailer he holds LOWER CABLES: the drone hangs there, the cables come down to the pavement, and Wren Ochoa, the
               rigger, walks out to them, takes the hook across and onto the letter (THE WINCH: CPL_RUN.winch)
-     lift     he holds RAISE LETTER: up off the deck, swinging flat on the sling; the hillside crew set off for its gap; the empty
+     lift     he holds RAISE LETTER: up off the deck, hanging upright from its bar (THE RIGGING); the hillside crew set off for its gap; the empty
               truck pulls away along the street, out of view, and the next pulls up in its place
      fly      up the hill to its gap (the beacon), the letter swinging in the gusts (cplSway)
-     set      by the right gap he holds LOWER LETTER, still steering (slowly): it tips upright and goes down, an outline on the pegs
+     set      by the right gap he holds LOWER LETTER, still steering (slowly): the crew take its tag lines and it goes down, an outline on the pegs
               green when it hangs true; not true, it stops short of them till he lines it up. The crew (Pilar Quintero and Lowell Duarte) reach
               up for it as it comes, bolt it, and step back
      ...      back to the kerb for the next truck's letter, three in all
@@ -208188,16 +208188,17 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
 const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null, t0: 0, flyT0: 0, boltT0: 0, litT0: 0,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
               trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null,
-              u: 0, held: false, hookT: 0, zoom0: null };                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
+              u: 0, held: false, hookT: 0, zoom0: null,
+              sw: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 } };           // (the load's swing under the drone: cplSwingTick)                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
-  boltMs: 2200, litStep: 420,
+  boltMs: 3400, litStep: 420,
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the cables
      come down, on the pavement by the trailer's side, clear of the letter; takeMs: Wren hooking it on; near: how close to a gap it can
      start; tol: how true over the pegs the letter must hang to go onto them; stop: how far down it waits till it is */
-  winch: { cableMs: 2600, liftMs: 3000, setMs: 5200, hook: { x: 29930, y: -470 }, takeMs: 2400, near: 320, tol: 38, stop: 0.9, k: 0.35 },
+  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, near: 320, tol: 38, stop: 0.9, k: 0.35 },
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
      end (clear of the corner's zebra), facing west with the traffic of the near lane; in from the east past the view's edge,
      away west past it. The flight from Sun Deck Airfield runs straight up the Flats' east edge to it: the hood lock lets the
@@ -208205,7 +208206,7 @@ const CPL_RUN = {
   /* (x: its nose 610 short of the corner's box, past its stop line, STOP_LINE_D 454: pulling away, it stops at the light) */
   kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900 },   // (v: a truck's cruise, under the cars' 0.32)
   load: ['A', 'S', 'A'],
-  hover: 690,                               // the drone's hover over a trailer (clear of the standing letter's top, 532)
+  hover: 880,                               // the drone's hover over a trailer, and its height over the ground with a letter on: the letter hangs 600 under it
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
   rigger: { x: 29740, y: -600 },            // Wren Ochoa's place: the pavement by the trailer, near where the cables come down
   botV: 0.22,                               // the drone's own pace flying home (its vMax)
@@ -208215,7 +208216,7 @@ const CPL_RUN = {
 };
 function cplBusy(){ return CPL.stage !== 'idle'; }
 /* a gap's hover: straight over the pegs of missing letter i, room under it for the letter to hang upright */
-function cplSlot(i){ const L = cplLetters()[i]; return { L, x: L.xc, y: L.yf, z: L.z0 + CPL_PLAN.H + 230 }; }
+function cplSlot(i){ const L = cplLetters()[i]; return { L, x: L.xc, y: L.yf, z: L.z0 + CPL_RUN.hover }; }
 function cplOpenGaps(){ return CPL_PLAN.MISSING.filter(i => !CPL.up.has(i)); }
 function cplGapsFor(ch){ return cplOpenGaps().filter(i => cplLetters()[i].ch === ch); }
 /* the school's east gate (rimGateStep asks; no longer used: CPL.gate stays false) */
@@ -208230,7 +208231,7 @@ function cplSway(now){
    (PI/2, its face to the camera as the letters'); the letter's own glyph, extruded as theirs */
 function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch){
   const P = CPL_PLAN, D = P.D, c = Math.cos(phi), s = Math.sin(phi), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0);
-  const at = (u, v, d) => { const uu = u - P.W/2; return scene.W(bx + uu*ct, by - v*c + d*s, bz + v*s + d*c + uu*st); };
+  const at = (u, v, d) => { const uu = u - P.W/2; return scene.W(bx + uu*ct - v*s*st, by - v*c + d*s, bz + v*s*ct + d*c + uu*st); };
   const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
   const Q = cplGlyph(ch || 'A');
   for(const sq of Q){
@@ -208240,12 +208241,87 @@ function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch){
   }
   for(const sq of Q) q(sq.map(([u, v]) => at(u, v, 0)), 0xf7f6f0);
 }
-/* the sling's four lines, each to the letter itself (the A's point and feet, the S's curves), never to the empty corner of its box */
-function cplDrawCables(scene, g, x, y, z, bx, by, bz, phi, ch){
-  const P = CPL_PLAN, c = Math.cos(phi), s = Math.sin(phi), K = scene.K, top = scene.W(x, y, z);
-  g.lineStyle(Math.max(1, 1.6*K), 0x1d1f23, 1);
-  const a = P.W/2, top4 = ch === 'A' ? 26 : P.W*0.2, foot4 = ch === 'A' ? a - P.T/2 : P.W*0.2;
-  for(const [u, v] of [[a - foot4, 0], [a + foot4, 0], [a - top4, P.H], [a + top4, P.H]]){ const p = scene.W(bx + u - P.W/2, by - v*c, bz + v*s); g.lineBetween(top.x, top.y, p.x, p.y); }
+/* ==================== THE RIGGING ====================
+   (Sir, 2026-12-28: "i dont like how the rigging is attached ... improve the way it looks and responds to the letters")
+   As a crane's: the winch line from the drone's belly to a hook block; its hook in the master ring of two yellow slings; the slings to
+   the ends of a spreader bar; a short chain from each end down to a lug bolted on the letter's top. The letter hangs upright on it,
+   and a tag line trails from each foot, which the hillside crew take hold of to steady it down. It all swings as one from how the
+   drone flies (cplSwingTick): the line leans, the bar follows, the letter most of all.
+   Every truck brings its letter with the bar, slings and ring already on, the ring hung down by the deck for Wren to reach. */
+const CPL_RIG = { ringDrop: 60, sling: 62, chain: 34, bar: 58, lugU: 44, lugA: 25, lugV: 446, tag: 118 };
+CPL_RIG.hang = CPL_RIG.sling + CPL_RIG.chain + CPL_RIG.lugV;               // the ring down to the letter's foot
+/* where the ring waits: over the trailer's pavement edge, by the letter's east foot */
+function cplRingRest(Lp){ return { x: Lp.x + 196, y: Lp.y - 74, z: 118 }; }
+/* the swing: a weight on a line, pushed by the drone's own speeding up and slowing down, and a little by the gusts */
+function cplSwingTick(ow, now, dt){
+  const w = CPL.sw, fl = ow.fly; if(!fl || !(dt > 0)) return;
+  const live = CPL.stage === 'site' || CPL.stage === 'lift' || CPL.stage === 'fly', G = cplSway(now), k2 = 4.6e-6, c = 0.0009;
+  const ax = Math.max(-4e-4, Math.min(4e-4, (fl.vx - w.px)/dt)), ay = Math.max(-4e-4, Math.min(4e-4, (fl.vy - w.py)/dt));
+  w.px = fl.vx; w.py = fl.vy;
+  if(!live){ w.x *= 0.94; w.y *= 0.94; w.vx = w.vy = 0; return; }
+  w.vx += (-k2*(w.x - G.dx*0.3) - c*w.vx - ax)*dt; w.vy += (-k2*(w.y - G.dy*0.3) - c*w.vy - ay)*dt;
+  w.x += w.vx*dt; w.y += w.vy*dt;
+  const m = Math.hypot(w.x, w.y); if(m > 95){ w.x *= 95/m; w.y *= 95/m; w.vx *= 0.7; w.vy *= 0.7; }
+}
+/* a letter hanging by its lugs from a ring at (rx, ry, rz), swung (sx, sy): the bar and the letter's foot */
+function cplHung(rx, ry, rz, sx, sy, ch){
+  const R = CPL_RIG, tilt = Math.max(-0.16, Math.min(0.16, sx*0.0017));
+  const tx = rx + sx*0.4, ty = ry + sy*0.4, tz = rz - R.sling - R.chain;                       // (the lugs' middle)
+  return { ch, tilt, bx: tx + R.lugV*Math.sin(tilt), by: ty + sy*0.25, bz: tz - R.lugV*Math.cos(tilt), bar: { x: rx + sx*0.25, y: ry + sy*0.25, z: rz - R.sling }, ring: { x: rx, y: ry, z: rz } };
+}
+/* a line between two world points, sagging by `sag` at its middle */
+function cplRope(scene, g, a, b, sag, w, col){
+  const K = scene.K, n = sag > 2 ? 9 : 1; g.lineStyle(Math.max(1, w*K), col, 1);
+  let p = scene.W(a.x, a.y, a.z);
+  for(let i = 1; i <= n; i++){ const t = i/n, q = scene.W(a.x + (b.x - a.x)*t, a.y + (b.y - a.y)*t, a.z + (b.z - a.z)*t - 4*sag*t*(1 - t)); g.lineBetween(p.x, p.y, q.x, q.y); p = q; }
+}
+/* the winch line and its hook block, from the drone (x, y, z) to the hook at H */
+function cplDrawLine(scene, g, x, y, z, H){
+  const K = scene.K, top = { x, y, z: z + 22 }, b = scene.W(H.x, H.y, H.z + 34);
+  for(const o of [-5, 5]) cplRope(scene, g, { x: top.x + o, y: top.y - o, z: top.z }, { x: H.x + o, y: H.y - o, z: H.z + 40 }, 0, 3, 0x23272c);
+  /* the hook under its block */
+  g.lineStyle(Math.max(1.5, 5*K), 0x4a5057, 1); g.beginPath(); g.arc(b.x, b.y + 25*K, 8*K, -Math.PI*0.5, Math.PI*0.75, false); g.strokePath();
+  g.lineBetween(b.x, b.y + 6*K, b.x, b.y + 17*K);
+  g.fillStyle(0x2b3036, 1); g.fillRoundedRect(b.x - 12*K, b.y - 16*K, 24*K, 25*K, 5*K);
+  g.fillStyle(0xf28a1c, 1); g.fillRoundedRect(b.x - 9*K, b.y - 13*K, 18*K, 19*K, 4*K);
+  g.fillStyle(0x2b3036, 1); g.fillCircle(b.x, b.y - 4*K, 3.2*K);
+}
+/* the ring, the slings, the bar, the chains and the lugs of a hung (or standing) letter: o as cplHung gives; sag: how slack the slings are */
+function cplDrawRig(scene, g, o, sag, off){
+  const K = scene.K, R = CPL_RIG, B = o.bar, ct = Math.cos(o.tilt*0.6), st = Math.sin(o.tilt*0.6), cT = Math.cos(o.tilt), sT = Math.sin(o.tilt), YEL = 0xf0b429;
+  const end = (u, dy, dz) => ({ x: B.x + u*ct, y: B.y + dy, z: B.z + u*st + dz }), W = p => scene.W(p.x, p.y, p.z);
+  const lug = u => ({ x: o.bx + u*cT - R.lugV*sT, y: o.by - CPL_PLAN.D/2, z: o.bz + R.lugV*cT + u*sT });
+  /* the lugs: a steel plate bolted over the letter's top edge, its shackle */
+  for(const s of [-1, 1]){
+    if(off){ const a = end(s*(R.bar - 8), 0, -4); cplRope(scene, g, a, { x: a.x, y: a.y, z: a.z - R.chain }, 0, 3.4, 0x7d868d); continue; }   // (let go: the chains hang)
+    const c = lug(s*(o.ch === 'A' ? R.lugA : R.lugU)), f = (a, h) => scene.W(c.x + a, o.by + 1, c.z + h);
+    g.fillStyle(0x59626a, 1); g.fillPoints([f(-9, -24), f(9, -24), f(9, 12), f(-9, 12)], true);
+    const d = f(0, -14); g.fillStyle(0xc9d0d5, 1); g.fillCircle(d.x, d.y, Math.max(0.8, 2.6*K));
+    cplRope(scene, g, end(s*(R.bar - 8), 0, -4), { x: c.x, y: o.by, z: c.z + 12 }, 0, 3.4, 0x7d868d);                       // (the chain)
+    const q = f(0, 14); g.lineStyle(Math.max(1, 2.6*K), 0x3d444a, 1); g.strokeCircle(q.x, q.y, 4.4*K);
+  }
+  /* the bar: a square beam, its top, its south face and its east end */
+  const t = 7, L = R.bar, P = (u, dy, dz) => W(end(u, dy, dz)), q = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
+  q([P(-L, t, -t), P(L, t, -t), P(L, t, t), P(-L, t, t)], 0xd9641a);
+  q([P(L, t, -t), P(L, -t, -t), P(L, -t, t), P(L, t, t)], 0xb04e12);
+  q([P(-L, -t, t), P(L, -t, t), P(L, t, t), P(-L, t, t)], 0xf58a3c);
+  /* the slings up to the ring, over the bar's ends */
+  for(const s of [-1, 1]) cplRope(scene, g, end(s*(L - 8), 0, t), o.ring, sag, 5, YEL);
+  const r = W(o.ring); g.lineStyle(Math.max(1.2, 3.6*K), 0x3d444a, 1); g.strokeCircle(r.x, r.y, 6.5*K);
+}
+/* a tag line from each foot of a hung letter: trailing behind its swing, or in the crew's hands (hands: two world points) */
+function cplDrawTags(scene, g, o, hands){
+  const w = CPL.sw, f = o.ch === 'A' ? CPL_PLAN.W/2 - CPL_PLAN.T/2 : 82;
+  for(const s of [0, 1]){
+    const u = s ? f : -f, a = { x: o.bx + u, y: o.by + 2, z: o.bz + 14 + u*Math.sin(o.tilt) }, h = hands && hands[s];
+    const b = h || { x: a.x + w.x*0.9, y: a.y + w.y*0.9, z: Math.max(4, a.z - CPL_RIG.tag) };
+    cplRope(scene, g, a, b, h ? 7 : 0, 2.6, 0xe9e2cf);
+    if(!h){ const k = scene.W(b.x, b.y, b.z); g.fillStyle(0xe9e2cf, 1); g.fillCircle(k.x, k.y, Math.max(1, 3*scene.K)); }
+  }
+}
+/* a letter standing on a truck's deck at Lp, its bar resting on its top, the slings let down its side to the ring */
+function cplDrawDeckRig(scene, g, Lp, ch, ring){
+  cplDrawRig(scene, g, { ch, tilt: 0, bx: Lp.x, by: Lp.y, bz: Lp.z, bar: { x: Lp.x, y: Lp.y - CPL_PLAN.D/2, z: Lp.z + CPL_PLAN.H + 14 }, ring }, 26);
 }
 /* ==================== THE CONVOY ==================== */
 /* each truck's state: 'wait' (not yet come), 'in' (pulling up, t0), 'parked', 'out' (pulling away, t0), 'gone' */
@@ -208339,9 +208415,11 @@ function cplQueueConvoy(scene, vq){
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
         for(const dx of [-110, 110]){ const a = W(Lp.x + dx, Lp.y - 46, Lp.z), b = W(Lp.x + dx, Lp.y - 12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
         { const a = W(Lp.x - 110, Lp.y - 12, Lp.z + 300), b = W(Lp.x + 110, Lp.y - 12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
-        cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch); }
+        cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch);
+        cplDrawDeckRig(scene, gg, Lp, T.ch, CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur && !p.moving ? cplRingAt(scene.ow, now) : cplRingRest(Lp)); }
     };
     if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
+    else if(CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur) vq.push({ depth: p.x + p.y, fn: (g) => draw(g, 0) });   // (live while Wren pulls its ring across)
     else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
@@ -208471,7 +208549,7 @@ function cplVerb(scene){
   return null;
 }
 /* the cables or the letter are out: the drone's height is kept for it */
-function cplWinchOut(){ const s = scn(), f = s && s.ow && s.ow.fly; return FLEET_LOAN === 'dronelift' && !!f && !!(f.hold || f.work); }
+function cplWinchOut(){ const s = scn(), f = s && s.ow && s.ow.fly; return FLEET_LOAN === 'dronelift' && !!f && !!(f.hold || f.work || f.loadZ); }
 /* the open gap of the letter he carries that he is near enough to lower at (its index), or -1 */
 function cplNearGap(ow){
   if(!CPL.carry) return -1;
@@ -208479,7 +208557,7 @@ function cplNearGap(ow){
   for(const i of cplGapsFor(CPL.carry.ch)){ const S = cplSlot(i), d = Math.hypot(ow.px - S.x, ow.py - S.y); if(d < bd){ bd = d; best = i; } }
   return best;
 }
-/* the letter on its way down, seen whole with its pegs and the crew: view 3 for it, his own view back after */
+/* the winch out: the drone, the load and the people under it all in the picture -- view 3 for it, his own view back after */
 function cplView(on){
   if(on){ if(CPL.zoom0 == null && zoomDepth < 3){ CPL.zoom0 = zoomDepth; zoomDepth = 3; zoomApply(); } }
   else if(CPL.zoom0 != null){ if(zoomDepth === 3){ zoomDepth = CPL.zoom0; zoomApply(); } CPL.zoom0 = null; }
@@ -208506,12 +208584,54 @@ function cplTrue(ow, i){ const S = cplSlot(i), t = CPL_RUN.winch.tol; return Mat
   };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind); else bind();
 })();
-/* the bare cables and their hook: down from the drone to the pavement, then in Wren's hands across to the letter's side */
-function cplHookAt(ow, now){
-  const Wn = CPL_RUN.winch, e = CPL.u, w = cplSway(now), z0 = ow.z - 40, x = ow.px + w.dx*0.5*(1 - e), y = ow.py + w.dy*0.5*(1 - e), z = z0 + (125 - z0)*e;
-  if(CPL.stage !== 'hook' || !CPL.hookT) return { x, y, z };
-  const q = Math.max(0, Math.min(1, (now - CPL.hookT - Wn.takeMs*0.35)/(Wn.takeMs*0.55))), k = q*q*(3 - 2*q), D = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y);
-  return { x: x + (D.x + CPL_PLAN.W/2 - x)*k, y: y + (D.y - y)*k, z };
+/* the hook: on its way down from the drone to Wren (site), at her hands (hook), swinging a little */
+function cplHookAt(ow){
+  const e = CPL.u, w = CPL.sw, z0 = ow.z - 70;
+  return { x: ow.px + w.x*0.6*(1 - e), y: ow.py + w.y*0.6*(1 - e), z: CPL.stage === 'hook' ? 118 : z0 + (118 - z0)*e };
+}
+/* the ring as Wren takes it off the trailer's edge and across to the hook */
+function cplRingAt(ow, now){
+  const Kb = CPL_RUN.kerb, A = cplRingRest(cplDeckLetter(Kb.x, Kb.y)), H = cplHookAt(ow), q = Math.max(0, Math.min(1, ((now - CPL.hookT)/CPL_RUN.winch.takeMs - 0.15)/0.5)), k = q*q*(3 - 2*q);
+  return { x: A.x + (H.x - A.x)*k, y: A.y + (H.y - A.y)*k, z: A.z + (H.z - A.z)*k };
+}
+/* the load now, under the drone at (x, y, z): cplHung's, with sag (the slings' slack) */
+function cplLoadAt(x, y, z){
+  const R = CPL_RIG, w = CPL.sw, C = CPL.carry, ss = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
+  if(CPL.stage === 'lift'){
+    /* RAISE LETTER: the line takes up first -- the ring from Wren's hands to over the bar, the slings coming taut -- then the letter leaves the deck */
+    const D = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y), H = CPL_RUN.winch.hook, a = ss(CPL.u/0.3), b = ss((CPL.u - 0.3)/0.7), y0 = D.y - CPL_PLAN.D/2, zr = D.z + R.hang;
+    if(CPL.u < 0.3) return { ch: C.ch, tilt: 0, bx: D.x, by: D.y, bz: D.z, bar: { x: D.x, y: y0, z: D.z + CPL_PLAN.H + 14 + (zr - R.sling - D.z - CPL_PLAN.H - 14)*a },
+      ring: { x: H.x + (D.x - H.x)*a, y: H.y + (y0 - H.y)*a, z: 118 + (zr - 118)*Math.sin(a*Math.PI/2) }, sag: 26*(1 - a) };
+    const o = cplHung(D.x + (x + w.x*0.6 - D.x)*b, D.y + (y + w.y*0.6 - D.y)*b, zr + (z - R.ringDrop - zr)*b, w.x*b, w.y*b, C.ch); o.sag = 0; return o;
+  }
+  const u = CPL.stage === 'fly' ? CPL.u : 0, L = u > 0 && CPL.slot >= 0 ? cplLetters()[CPL.slot] : null, held = L ? 1 - 0.8*ss((u - 0.35)/0.4) : 1;   // (the crew on the tag lines steady it)
+  let rx = x + w.x*0.6*held, ry = y + w.y*0.6*held, rz = z - R.ringDrop;
+  if(L){
+    rz += (L.z0 + R.hang - rz)*u;
+    const st = CPL_RUN.winch.stop; if(u > st){ const q = (u - st)/(1 - st); rx += (L.xc - rx)*q; ry += (L.yf - ry)*q; }
+  }
+  const o = cplHung(rx, ry, rz, w.x*held, w.y*held, C.ch); o.sag = 0; return o;
+}
+/* the whole load drawn, back to front: tag lines' letter, the rig on it, the winch line */
+function cplDrawLoad(scene, g, x, y, z, hands){
+  const o = cplLoadAt(x, y, z);
+  cplDrawPanel(scene, g, o.bx, o.by, o.bz, Math.PI/2, o.tilt, o.ch);
+  if(!(CPL.stage === 'lift' && CPL.u < 0.3)) cplDrawTags(scene, g, o, hands);
+  cplDrawRig(scene, g, o, o.sag);
+  cplDrawLine(scene, g, x, y, z, { x: o.ring.x, y: o.ring.y, z: o.ring.z });
+}
+/* bolted: the rig stands on the letter till the bolts are in, then lets go and is winched back up under the drone */
+function cplDrawUnhook(scene, g, x, y, z, now, hands){
+  const L = cplLetters()[CPL.slot], R = CPL_RIG, v = (now - CPL.boltT0)/CPL_RUN.boltMs, q = Math.max(0, Math.min(1, (v - 0.55)/0.42)), k = q*q*(3 - 2*q), z0 = L.z0 + R.hang;
+  const o = cplHung(L.xc + (x - L.xc)*k, L.yf + (y - L.yf)*k, z0 + (z + 6 - z0)*k, 0, 0, L.ch);
+  if(!(q > 0)) cplDrawTags(scene, g, o, hands);
+  cplDrawRig(scene, g, o, 0, q > 0);
+  if(o.ring.z < z - 30) cplDrawLine(scene, g, x, y, z, o.ring);
+}
+/* the crew's hands on the tag lines at gap i, or null till both are there */
+function cplCrewHands(now, i){
+  if(i < 0 || !cplCrewThere(now, i)) return null;
+  return [0, 1].map(k => { const p = cplCrewSpot(k, i); return { x: p.x + (k ? -14 : 14), y: p.y - 8, z: p.z + 176 }; });
 }
 /* the outline over the pegs he is lowering to: white, green once the letter hangs true over it */
 function cplDrawGuide(scene, g, L, ok){
@@ -208574,6 +208694,12 @@ function cplTick(scene, ow){
   const armed = B => !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
   const meet = (M, card) => { meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
   const Kb = CPL_RUN.kerb, dtW = Math.min(50, scene._frameDt || 16);
+  if(FLEET_LOAN === 'dronelift' && ow.fly){
+    const fl = ow.fly, load = !!R.carry && (R.stage === 'lift' || R.stage === 'fly');
+    cplSwingTick(ow, now, dtW);
+    fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.hover : 0;
+    if(fl.hold || fl.work || load) fl.ceilUp = 260; else if(fl.ceilUp) fl.ceilUp = Math.max(0, fl.ceilUp - dtW*0.12);   // (room for the letter under it; let down easily after)
+  }
   switch(R.stage){
     case 'idle': {
       if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill')) return;
@@ -208600,6 +208726,7 @@ function cplTick(scene, ow){
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!fl || fl.ph !== 'air') return;
       if(R.held && cplVerb(scene)){
+        if(!fl.hold) cplView(true);
         fl.hold = { x: Wn.hook.x, y: Wn.hook.y, z: CPL_RUN.hover };
         R.u = Math.min(1, R.u + dtW/Wn.cableMs);
         if(!R.rig){
@@ -208627,7 +208754,7 @@ function cplTick(scene, ow){
     case 'lift':
       if(R.held) R.u = Math.min(1, R.u + dtW/CPL_RUN.winch.liftMs);
       if(R.u >= 1){
-        R.stage = 'fly'; R.u = 0; R.held = false; if(ow.fly) ow.fly.hold = null;
+        R.stage = 'fly'; R.u = 0; R.held = false; if(ow.fly) ow.fly.hold = null; cplView(false);
         /* the empty truck pulls away; the next one comes once it is on its way */
         const T = R.trucks[R.cur]; T.st = 'out'; T.t0 = now; T.s = 0; T.v = 0; R.cur++;   // (pulling away from rest)
       }
@@ -208656,7 +208783,7 @@ function cplTick(scene, ow){
         if(!fl.work) cplView(true);
         fl.work = { k: Wn.k, z: S.z };
         const top = ok || R.u > Wn.stop ? 1 : Wn.stop;
-        if(ow.z > S.z - 25) R.u = Math.min(top, R.u + dtW/Wn.setMs);       // (up at its height first: room for the letter to hang)
+        if(ow.z > S.z - 60) R.u = Math.min(top, R.u + dtW/Wn.setMs);       // (up at its height first: room for the letter to hang)
         if(!ok && R.u > Wn.stop) R.u = Wn.stop;
         if(R.u >= 1){
           R.stage = 'set'; R.held = false; R.boltT0 = now; fl.work = null; fl.hold = { x: ow.px, y: ow.py, z: S.z };
@@ -208696,55 +208823,27 @@ function cplQueueStory(scene, vq){
     const f = B.yaw/(Math.PI/2);
     vq.push({ depth: B.x + B.y, fn: (g, t) => scene.drawProp(g, "dronelift", B.x, B.y, t || now, f, 0, 0, 7, { hover: B.z + Math.sin(now/420)*5, rot: (now*0.04) % (Math.PI*2), spin: 1, noShadow: true, cargo: 'panel' }) });
   }
-  const sp = cplSetPiece(scene, now), ow = scene.ow;
+  const ow = scene.ow, sp = ow && CPL.stage === 'fly' && CPL.u > 0 && CPL.carry;      // (on its way down to the pegs: sorted among the letters)
   if(CPL.stage === 'fly' && CPL.carry && ow){
     const i = CPL.u > 0 && CPL.slot >= 0 ? CPL.slot : cplNearGap(ow);
     if(i >= 0){ const L = cplLetters()[i], ok = cplTrue(ow, i); vq.push({ depth: L.xc + L.yf - 0.5, fn: (g) => cplDrawGuide(scene, g, L, ok) }); }
   }
-  if(sp && scene.visWorldPt(sp.bx, sp.by, 600, 1000))
-    vq.push({ depth: sp.bx + sp.by + 0.5, fn: (g) => { cplDrawCables(scene, g, ow.px, ow.py, ow.z + 40, sp.bx, sp.by, sp.bz, sp.phi, sp.ch); cplDrawPanel(scene, g, sp.bx, sp.by, sp.bz, sp.phi, sp.tilt, sp.ch); } });
-  if(ow && FLEET_LOAN === 'dronelift' && ((CPL.stage === 'site' && CPL.u > 0) || CPL.stage === 'hook')){
-    const H = cplHookAt(ow, now);
-    vq.push({ depth: H.x + H.y + 1, fn: (g) => {
-      const K = scene.K, a = scene.W(ow.px, ow.py, ow.z + 40), b = scene.W(H.x, H.y, H.z);
-      g.lineStyle(Math.max(1.2, 2.2*K), 0x1d1f23, 1);
-      for(const o of [-9, 9]) g.lineBetween(a.x + o*K, a.y, b.x + o*K*0.5, b.y);
-      g.fillStyle(0xffb02e, 1); g.fillRect(b.x - 9*K, b.y - 4*K, 18*K, 17*K);                        // (the hook block, then its hook)
-      g.lineStyle(Math.max(1.4, 4*K), 0x3a3f45, 1); g.beginPath(); g.arc(b.x, b.y + 20*K, 7*K, -Math.PI/2, Math.PI*0.8, false); g.strokePath();
-    } });
+  if(sp && scene.visWorldPt(ow.px, ow.py, 600, 1400)){
+    const hands = CPL.u > 0.3 ? cplCrewHands(now, CPL.slot) : null;
+    vq.push({ depth: ow.px + ow.py - 0.3, fn: (g) => cplDrawLoad(scene, g, ow.px, ow.py, ow.z, hands) });      // (under the drone, itself at px + py)
   }
+  if(ow && CPL.stage === 'set' && CPL.boltT0 && CPL.slot >= 0)
+    vq.push({ depth: Math.max(ow.px + ow.py, cplLetters()[CPL.slot].xc + cplLetters()[CPL.slot].yf) + 0.4, fn: (g) => cplDrawUnhook(scene, g, ow.px, ow.py, ow.z, now, cplCrewHands(now, CPL.slot)) });
+  if(ow && FLEET_LOAN === 'dronelift' && ((CPL.stage === 'site' && CPL.u > 0) || CPL.stage === 'hook'))
+    vq.push({ depth: ow.px + ow.py - 0.3, fn: (g) => cplDrawLine(scene, g, ow.px, ow.py, ow.z, cplHookAt(ow)) });
   if(CPL.stage === 'set' && CPL.boltT0 && CPL.slot >= 0 && CPL.carry){ const L = cplLetters()[CPL.slot];
     vq.push({ depth: L.xc + L.yf, fn: (g) => scene.bcDraw(g, "cpl|L|" + L.i + "|1", L.xc, L.yf, gg => cplDrawLetter(scene, gg, L, true)) }); }
   const P = CPL.park;
   if(P && scene.visProp("chargestation", P.x, P.y))
     vq.push({ depth: P.x + P.y, fn: (g) => scene.bcDraw(g, "tpark|cpl|" + Math.round(P.x) + "," + Math.round(P.y) + "|" + P.a.toFixed(2), P.x, P.y, gg => scene.drawTipseyParked(gg, P.x, P.y, P.a)) });
 }
-/* slung under the drone (the robot's draw calls it with the drone's own x, y, z: the panel before the drone, the cables
-   after); lifting, it comes up off the deck and swings flat, the sway growing as it clears the truck */
-function cplDrawSlung(scene, g, x, y, z, now, part){
-  const P = CPL_PLAN, w = cplSway(now), C = CPL.carry;
-  if(!C) return;
-  let bx = x + w.dx, by = y + P.H/2 + w.dy, bz = z - 120, phi = 0, tilt = w.tilt;
-  if(CPL.stage === 'lift'){
-    const e = CPL.u, R0 = cplDeckLetter(CPL_RUN.kerb.x, CPL_RUN.kerb.y), ph = Math.min(1, e*1.4);
-    bx = R0.x + (bx - R0.x)*e; by = R0.y + (by - R0.y)*e; bz = R0.z + (bz - R0.z)*Math.min(1, e*1.25); phi = Math.PI/2*(1 - ph*ph*(3 - 2*ph)); tilt *= e;
-  }
-  if(part === 'cables') cplDrawCables(scene, g, x, y, z + 40, bx, by, bz, phi, C.ch);
-  else cplDrawPanel(scene, g, bx, by, bz, phi, tilt, C.ch);
-}
-/* the letter on its way down at a gap, live: it tips up from flat to hang upright under the drone, then straight down to the pegs. Where the
-   drone is, it is: only the last of it (past winch.stop, once true) draws it onto the pegs exactly */
-function cplSetPiece(scene, now){
-  const ow = scene.ow;
-  if(CPL.stage !== 'fly' || !(CPL.u > 0) || !CPL.carry || !ow) return null;
-  const P = CPL_PLAN, st = CPL_RUN.winch.stop, a = Math.min(1, CPL.u/0.62), e = a*a*(3 - 2*a), phi = e*Math.PI/2, w = cplSway(now), damp = 1 - 0.85*e, L = CPL.slot >= 0 ? cplLetters()[CPL.slot] : null;
-  let bx = ow.px + w.dx*damp, by = ow.py + P.H/2*Math.cos(phi) + w.dy*damp, bz = ow.z - 120 - P.H*Math.sin(phi);
-  if(L && CPL.u > 0.62){
-    const k = (CPL.u - 0.62)/0.38; bz += (L.z0 - bz)*k;
-    if(CPL.u > st){ const q = (CPL.u - st)/(1 - st); bx += (L.xc - bx)*q; by += (L.yf - by)*q; }
-  }
-  return { bx, by, bz, phi, tilt: w.tilt*damp, ch: CPL.carry.ch };
-}
+/* slung under the drone, raised or flown (the drone's own draw calls it first, with its x, y, z: it goes over the line's top) */
+function cplDrawSlung(scene, g, x, y, z){ if(CPL.carry) cplDrawLoad(scene, g, x, y, z, null); }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
 MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'dusk',
   places: ["the letters' park", 'Tipsey Fleet Drone Hangar', 'the hillside letters'],
@@ -259546,10 +259645,9 @@ class WorldScene extends Phaser.Scene {
       const bob = air && z - sz > 20 ? Math.sin(t/420)*5*fl.spin : 0;
       const cargo = null;
       const slungT = kind === 'dronequad' && FLEET_LOAN === 'dronequad' && LH.carry;                    // (THE LIGHTHOUSE RUN: Tipsey, hooked on, slung under it on cables: the robot under the drone, the cables over it)
-      const slung = kind === 'dronelift' && cplCarrying(t);                // (LETTERS ON THE HILL's A panel, slung under it on cables: the panel under the drone, the cables over it)
-      if(slung) cplDrawSlung(this, g, x, y, z + taxi + bob, t, 'panel');
+      const slung = kind === 'dronelift' && cplCarrying(t);                // (LETTERS ON THE HILL's A panel, on its rigging under it)
+      if(slung) cplDrawSlung(this, g, x, y, z + taxi + bob);
       this.drawProp(g, kind, x, y, t, f, sz, this._fleetWheel, 7, { paint: true, door: kind === 'airtaxi' ? this._airDoor(fl, t) : 0, rider: kind === 'airtaxi' ? this._airRider || null : null, hover: z - sz + taxi + bob, rot: fl.rot, spin: fl.spin, roll: fl.bank, pitch: fl.pitch, noShadow: air && z - sz > 3, carry: slungT ? () => lhDrawSlung(this, g, x, y, z + taxi + bob, t, 'tipsey') : null, cargo: slung || (kind === 'dronelift' && cplBusy()) ? 'panel' : cargo });   // (its own crate not drawn while the story has it)
-      if(slung) cplDrawSlung(this, g, x, y, z + taxi + bob, t, 'cables');
       return;
     }
     if(kind === "humanoid" && this.ow && this.ow.scoot){       // HIM ON A SCOOTER (scootHop): the scooter's own art under the humanoid's body and robot skin, hands on the bar
