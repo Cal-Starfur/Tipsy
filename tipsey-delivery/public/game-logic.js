@@ -247415,6 +247415,7 @@ class WorldScene extends Phaser.Scene {
     const wr = build.legH*0.42, chB = -3, chH = gnd + wr, thL = build.legH*0.48;                       // the chair's big wheels: radius, axle (b, h); the thigh's reach
     /* A REACH (pose.reach: [b, h], a hand's target ahead of the shoulder, both hands to it -- the crew's on Tipsey's
        hull as they roll him up, 2026-10-24): the arms to it, the elbow behind, as the hands on a chair's rims are */
+    if(pose && pose.grip) pose.reach = [pose.grip[0], pose.grip[1] + gnd];   // (the same, its height off the floor they sit over: a kart's wheel, kglSeat)
     if(pose && pose.reach){ const c1 = v => Math.max(-1, Math.min(1, v)), T = pose.reach, db = T[0], dh = T[1] - shoulderZ;
       const d = Math.min(Math.max(Math.hypot(db, dh), Math.abs(sleeveLen - foreLen) + 0.5), sleeveLen + foreLen - 0.5);
       const thT = Math.atan2(db, -dh), al = Math.acos(c1((sleeveLen*sleeveLen + d*d - foreLen*foreLen)/(2*sleeveLen*d))), be = Math.acos(c1((foreLen*foreLen + d*d - sleeveLen*sleeveLen)/(2*foreLen*d)));
@@ -259991,7 +259992,11 @@ class WorldScene extends Phaser.Scene {
     wheels.sort((a,b) => a.d - b.d);
     { const k0 = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a build's pieces that lie beyond its far tyres: before them)
       if(k0) this.buildKit(k0, bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'prewheel'); }
-    if(!(STP && STP.wheels === false)) for(const w of wheels) if(!w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    /* A SIDE'S WHEELS, and what is fixed between its axles (Sir, 2026-12-28, a side pod under the front wheel: "a bit of a draw order issue here"): the wheel further
+       from the eye, then the build's 'farMid' / 'nearMid' pieces (a pod, a pannier, a skirt), then the nearer wheel -- so from behind the pod is over the front wheel */
+    const wheelRow = near => { const k = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit, L = wheels.filter(w => w.near === near), w1 = this.R(1, 0, 0), mid = () => { if(k) this.buildKit(k, bobZ, w1.x + w1.y + w1.z > 0, near ? 'nearMid' : 'farMid'); };
+      if(L.length < 2) mid(); L.forEach((w, i) => { if(i && i === L.length - 1) mid(); if(!(STP && STP.wheels === false)) this.drawGearItem(w, G, t, gLift, rolling); }); };
+    wheelRow(false);
 
     /* the open lid can swing to the far side of the body — draw it first there */
     const lidBox = {...LID, z0:LID.z0+bobZ, z1:LID.z1+bobZ};
@@ -260189,7 +260194,7 @@ class WorldScene extends Phaser.Scene {
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
     if((!npc || TP_BUILD_GEAR.tank) && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
-    if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    wheelRow(true);
     if(tuk && frontSeen) this.tukKit(bobZ, BP, 'front');   // (the Tuk-tuk's mudguard over its front wheel, drawn after it -- Sir, 2026-12-14: "the front fender on the tuck tuck is drawing bad")
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
     if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
@@ -264926,10 +264931,11 @@ class WorldScene extends Phaser.Scene {
       const wing = () => { const wx = -BODY.hx + 4, zt = z + 13, WC = [_pmix(SKIN.bodyTop, 0xffffff, 0.1), SKIN.bodyRight, SKIN.bodyLeft], pl = sb => box(5, 0.6, wx, sb*17, zt - 3, zt + 3, BK, 0.1);
         for(const y of [-9, 9]) box(1.4, 0.8, wx + 2, y, z - 1, zt, BK, 0.2);
         pl(-nearSide); box(4.6, 16.4, wx, 0, zt, zt + 1.6, WC, 0.3); if(vis(-1, 0, 0)) this.quadOn(g, [P(wx - 4.65, -15, zt + 0.4), P(wx - 4.65, 15, zt + 0.4), P(wx - 4.65, 15, zt + 1.2), P(wx - 4.65, -15, zt + 1.2)], LIT); pl(nearSide); };
-      if(part === 'pre'){ skirt(-nearSide); if(frontSeen) pipes(); else lip(); }
+      if(part === 'farMid') skirt(-nearSide); if(part === 'nearMid') skirt(nearSide);
+      if(part === 'pre'){ if(frontSeen) pipes(); else lip(); }
       if(part === 'mid' && frontSeen) wing();
-      if(part === 'near' && !frontSeen){ wing(); skirt(nearSide); pipes(); }
-      if(part === 'after' && frontSeen){ skirt(nearSide); lip(); }
+      if(part === 'near' && !frontSeen){ wing(); pipes(); }
+      if(part === 'after' && frontSeen) lip();
     }
     else     /* THE EXPRESS'S PIECES (trim.courier: Sprocket's round), in place of the Hot Rod's */
     if(id === 'hotrod' && BODY._trim && BODY._trim.courier){ const CH = BODY._trim.courier, LX = LID.ox || 0, zl = LID.z1, CARD = [0xd9ae74, 0xc4965a, 0x9c7340], BAG = [0x3b4048, 0x30343b, 0x22252b];
@@ -264938,23 +264944,25 @@ class WorldScene extends Phaser.Scene {
       const parcel = () => { box(9, 8, LX, 0, zl - 0.3, zl + 11, CARD, 0.4);
         const q = (a, b, c, d, col) => this.quadOn(g, [P(...a), P(...b), P(...c), P(...d)], col); if(vis(0, 0, 1)) q([LX - 1.4, -8, zl + 11.1], [LX + 1.4, -8, zl + 11.1], [LX + 1.4, 8, zl + 11.1], [LX - 1.4, 8, zl + 11.1], 0xf0dcae);
         const y = nearSide*8.1; q([LX - 1.4, y, zl], [LX + 1.4, y, zl], [LX + 1.4, y, zl + 11], [LX - 1.4, y, zl + 11], 0xe4cb96); };
-      if(part === 'pre'){ pannier(-nearSide); if(!frontSeen) bar(); }
-      if(part === 'near'){ parcel(); if(!frontSeen) pannier(nearSide); }
-      if(part === 'after' && frontSeen){ pannier(nearSide); bar(); }
+      if(part === 'farMid') pannier(-nearSide); if(part === 'nearMid') pannier(nearSide);
+      if(part === 'pre' && !frontSeen) bar();
+      if(part === 'near') parcel();
+      if(part === 'after' && frontSeen) bar();
     }
     else     /* THE KART'S PIECES (trim.kart: Axle's), in place of the Hot Rod's */
     if(id === 'hotrod' && BODY._trim && BODY._trim.kart){ const CH = BODY._trim.kart, z = BODY.z1, PT = [SKIN.stripe, _pmix(SKIN.stripe, 0x000000, 0.12), SKIN.stripeDk];
       const bumper = (x, d) => { for(const y of [-9, 9]) pipe([x, y, 11], [x + d*6, y, 11], 3, CH); pipe([x + d*6, -13, 11], [x + d*6, 13, 11], 3.6, CH); };
       const pod = sb => box(10, 4.2, 0, sb*(BODY.hy + 4), 7.5, 15.5, PT, 1.4);
-      const wheelBar = () => { pipe([16, 0, z], [10.5, 0, z + 7], 2.2, 0x2a2d33); pipe([10, -5.5, z + 7.6], [10, 5.5, z + 7.6], 3, 0x16171b); };
+      const wheelBar = () => { if(SKIN.driver) return kglControls(this, g, bobZ); pipe([16, 0, z], [10.5, 0, z + 7], 2.2, 0x2a2d33); pipe([10, -5.5, z + 7.6], [10, 5.5, z + 7.6], 3, 0x16171b); };
       const seat = () => box(1.3, 8.5, -14.5, 0, z - 0.5, z + 13, DARK, 0.4);
       const engine = () => { box(4.6, 6.5, -22, 0, z - 0.5, z + 8, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
         for(const q of [1.6, 3.4, 5.2]){ const A = P(-26, nearSide*6.55, z + q), B = P(-18, nearSide*6.55, z + q); g.lineBetween(A.x, A.y, B.x, B.y); }
         const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
-      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); pod(-nearSide); }
+      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
+      if(part === 'farMid') pod(-nearSide); if(part === 'nearMid') pod(nearSide);
       if(part === 'mid'){ if(frontSeen){ engine(); seat(); } else wheelBar(); }
-      if(part === 'near'){ if(frontSeen) wheelBar(); else { seat(); engine(); pod(nearSide); bumper(-BODY.hx + 1, -1); } }
-      if(part === 'after' && frontSeen){ pod(nearSide); bumper(BODY.hx - 2, 1); }
+      if(part === 'near'){ if(frontSeen) wheelBar(); else { seat(); engine(); bumper(-BODY.hx + 1, -1); } }
+      if(part === 'after' && frontSeen) bumper(BODY.hx - 2, 1);
     }
     else     /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
     if(id === 'hotrod' && BODY._trim && BODY._trim.drag){ const CH = BODY._trim.drag;
@@ -264963,7 +264971,7 @@ class WorldScene extends Phaser.Scene {
         for(const x of xs){ const a = [x, sb*(BODY.hy - 0.5), BODY.z0 + 8], m = [x - 1.5, sb*(BODY.hy + 4.5), BODY.z0 + 9.5], e = [x - 7, sb*(BODY.hy + 7.5), BODY.z1 + 11];
           pipe(a, m, 4.4, CH); pipe(m, e, 4.6, CH); const q = P(...e); g.fillStyle(0xeef1f4, 1); g.fillEllipse(q.x, q.y, 5*K, 3.4*K); g.fillStyle(0x16171b, 1); g.fillEllipse(q.x, q.y, 3.4*K, 2.1*K); } };
       if(part === (frontSeen ? 'pre' : 'prewheel')) stacks(-nearSide);
-      if(part === (frontSeen ? 'after' : 'near')) stacks(nearSide);
+      if(part === (frontSeen ? 'after' : 'nearMid')) stacks(nearSide);
       /* the blower on his nose: its case, ribbed, and the scoop over it, three round throats in its front */
       if(part === (frontSeen ? 'near' : 'mid')){ const bx = 21, z = BODY.z1;
         box(7, 6, bx, 0, z - 0.5, z + 7, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
@@ -285896,14 +285904,15 @@ const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, gras
    paint, a Silverline courier, and Gideon in the kart build; KGL_CAST, whom the rest of the grid is drawn from, others each race. All of them race
    by the same numbers: a pick is a look, never an edge. A new build goes in both. */
 const kglKart = (driver, b, t) => ({ build: 'axle', driver, bodyTop: b, bodyRight: _pdk(b, 0.9), bodyLeft: _pdk(b, 0.72), outline: _pdk(b, 0.3), stripe: t, stripeDk: _pdk(t, 0.82), lidInner: _pdk(b, 0.6), belly: 0x16171b, wheelHubFace: t, wheelHub: 0x2b2e33, eye: 0x9fe0ff });
+const kglSterling = () => Object.assign({}, SK_SILVERLINE, { build: 'axle', driver: 'sterling', wheelStyle: undefined, print: undefined });   // (Silverline's humanoid in a kart of its livery, in the place of Sprocket's parcel car -- Sir, 2026-12-28: "replace it with a silverline being drivin by their humanoid")
 const kglPaint = (build, b, t) => Object.assign(kglKart(undefined, b, t), { build });
-const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana },
+const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana }, sterling: { look: () => svlSterlingSeat() },
   gideon: { look: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } } };
-const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Pit Lane", 'pit-lane'], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['express', "Sprocket Express", 'same-day'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
+const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Pit Lane", 'pit-lane'], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
   ['torque', "Torque", 'quarter-mile'], ['barnacle', "Barnacle", 'quay-runner'], ['rover', "Moon Rover", () => TP_BUILD_GEAR.rover], ['tank', "Tank", () => TP_BUILD_GEAR.tank], ['monster', "Monster Truck", () => TP_BUILD_GEAR.monster], ['hotrod', "Night Cruiser", () => TP_BUILD_GEAR.hotrod],
-  ['silverline', "Silverline", () => SK_SILVERLINE], ['gideon', "Gideon", () => kglKart('gideon', 0xf07a1e, 0xf4f2ec)]].map(([id, name, k]) => ({ id, name, load: () => typeof k === 'string' ? Object.assign({}, SKIN_PALETTES[k], { spoiler: undefined, tyreSize: undefined, rig: undefined }, TP_BUILD_GEAR[id]) : Object.assign({}, k()) }));
-const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 0x2b2e33], ['hana', 0x2f9a6a, 0xf4f2ec], ['gideon', 0xf07a1e, 0xf4f2ec]].map(([id, b, t]) => ({ id, bot: () => kglKart(id, b, t) })),
-  bots: [['axle', () => KTR_RIVAL.loadout], ['racer', () => RACE_RIVALS.sprocket.loadout], ['atlas', () => ATLAS.loadout], ['express', () => DDL_RIVAL.loadout], ['neon', () => FSC_RIVAL.loadout], ['sandy', () => RDS_RIVAL.loadout], ['torque', () => RWD_RIVAL.loadout], ['barnacle', () => QS_RIVAL.loadout], ['silverline', () => SK_SILVERLINE],
+  ['silverline', "Silverline", () => SK_SILVERLINE], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", () => kglKart('gideon', 0xf07a1e, 0xf4f2ec)]].map(([id, name, k]) => ({ id, name, load: () => typeof k === 'string' ? Object.assign({}, SKIN_PALETTES[k], { spoiler: undefined, tyreSize: undefined, rig: undefined }, TP_BUILD_GEAR[id]) : Object.assign({}, k()) }));
+const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 0x2b2e33], ['hana', 0x2f9a6a, 0xf4f2ec], ['gideon', 0xf07a1e, 0xf4f2ec]].map(([id, b, t]) => ({ id, bot: () => kglKart(id, b, t) })).concat([{ id: 'sterling', bot: () => kglSterling() }]),
+  bots: [['axle', () => KTR_RIVAL.loadout], ['racer', () => RACE_RIVALS.sprocket.loadout], ['atlas', () => ATLAS.loadout], ['neon', () => FSC_RIVAL.loadout], ['sandy', () => RDS_RIVAL.loadout], ['torque', () => RWD_RIVAL.loadout], ['barnacle', () => QS_RIVAL.loadout], ['silverline', () => SK_SILVERLINE],
     ['rover', () => kglPaint('rover', 0xeceef0, 0xe8862e)], ['tank', () => kglPaint('tank', 0x6f7d4a, 0xd9cfa6)], ['monster', () => kglPaint('monster', 0x7a4fc0, 0xb8f04a)], ['hotrod', () => kglPaint('hotrod', 0x24304e, 0xf2c94a)]].map(([id, bot]) => ({ id, bot })) };
 /* the grid: two people at the wheel, two robots, none of them his own pick */
 function kglDraw4(){ const T = kglT(), me = kglMe().id, take = (L, n) => { const A = L.filter(w => w.id !== me), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const p = take(KGL_CAST.people, 2), b = take(KGL_CAST.bots, 2); return [b[0], p[0], b[1], p[1]]; }
@@ -286215,9 +286224,18 @@ function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin
 /* the same on the city's grid as they line up */
 function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z.W = (u, v, z) => scene.W(x + u, y + v, z || 0); kglRideDraw(Z, g, t, a, o); }
 /* SOMEONE AT THE WHEEL (SKIN.driver: a key of KGL_DRIVERS): the game's own person, in the kart build's seat, small enough to fit it, and moving with the kart */
-function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const k = KGL_PLAN.sit, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S);
-  Z.W = (x, y, z) => S.P((x*c + y*s)*k - 7, (y*c - x*s)*k, (z || 0)*k + 11 + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
-  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 12, lift: [0.75, 0.75], bend: 0.5, dress: null, noShadow: true }); }
+function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const k = KGL_PLAN.sit, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
+  Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
+  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit, grip: D.grip.slice(), pedal: { ph: 0, c: [D.foot[0], D.foot[1] + D.hip - D.sit], r: 0 }, dress: null, noShadow: true }); }
+/* THE CONTROLS IN FRONT OF THEM (Sir, 2026-12-28: "need pedals and the steering wheel should reach their hands"; "all of the cart driverrs should get this treatment"): the wheel's rim
+   runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
+   In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
+const KGL_SEAT = { x: -8.5, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
+function kglControls(S, g, bob){ const D = KGL_SEAT, k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
+  const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  for(const sd of [-1, 1]){ const x = D.x + D.foot[0]*k + 2.6, y = sd*D.half*0.42*k, z = D.z + D.foot[1]*k; ln(P(x + 3, y, 18), P(x + 0.4, y, z + 0.4), 1.1, 0x5d646d); S.quadOn(g, [P(x - 0.7, y - 1.5, z - 2), P(x - 0.7, y + 1.5, z - 2), P(x + 0.7, y + 1.5, z + 2.2), P(x + 0.7, y - 1.5, z + 2.2)], sd > 0 ? 0xc9ced4 : 0xd23b30); }
+  ln(P(X + 8, 0, 18), P(X, 0, Zg), 1.8, 0x3a3f46); for(const q of [0, Math.PI, -Math.PI/2]) ln(at(q + st, 0), at(q + st, R), 1.2, 0x5d646d);
+  const n = 18; for(let i = 0; i < n; i++) ln(at(i/n*6.2832, R), at((i + 1.15)/n*6.2832, R), 1.7, 0x16171b); const h = P(X, 0, Zg); g.fillStyle(0xd23b30, 1); g.fillCircle(h.x, h.y, 1.1*K); }
 /* up and away */
 function kgvInit(){
   if(KGV.gl) return true; if(KGV.no) return false;
