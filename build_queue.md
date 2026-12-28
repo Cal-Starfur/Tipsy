@@ -332,6 +332,11 @@ graph LR
   ul-s4 --> edge-bike-park
   edge-ground --> edge-works-yard
   ul-s4 --> gas-diner
+  so-kerb-climb --> fv-ollie
+  so-kerb-climb --> fv-speed
+  so-kerb-climb --> fv-balance
+  so-kerb-climb --> fv-frozen
+  so-kerb-climb --> fv-lidlock
 ```
 
 ## Palmline Tower interior
@@ -931,3 +936,10 @@ graph LR
 - [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-works-yard` City works yard and recycling centre: street sweepers, salt and gravel heaps, drop-off skips -- NEEDS A NEW SITE (its edge lot went to the golf course, Sir 2026-12-26) [docs/city-plan.md (The edge lands)]
 - [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]
+
+## Season One: favours and skills (docs/favours-plan.md)
+- [ ] `fv-ollie` Favour: Jules calls him over -- skill Ollie (a jump on demand) [docs/favours-plan.md]
+- [ ] `fv-speed` Favour: Dario calls him over -- skill Speed Boost [docs/favours-plan.md]
+- [ ] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
+- [ ] `fv-frozen` Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it) [docs/favours-plan.md]
+- [ ] `fv-lidlock` Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order) [docs/favours-plan.md]

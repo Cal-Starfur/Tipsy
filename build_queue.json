@@ -5479,6 +5479,56 @@
 "ul-s4"
 ],
 "status": "blocked"
+},
+{
+"id": "fv-ollie",
+"title": "Favour: Jules calls him over -- skill Ollie (a jump on demand)",
+"spec": "docs/favours-plan.md",
+"group": "Season One: favours and skills (docs/favours-plan.md)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "pending"
+},
+{
+"id": "fv-speed",
+"title": "Favour: Dario calls him over -- skill Speed Boost",
+"spec": "docs/favours-plan.md",
+"group": "Season One: favours and skills (docs/favours-plan.md)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "pending"
+},
+{
+"id": "fv-balance",
+"title": "Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive)",
+"spec": "docs/favours-plan.md",
+"group": "Season One: favours and skills (docs/favours-plan.md)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "pending"
+},
+{
+"id": "fv-frozen",
+"title": "Favour: Nell calls him over -- skill Frozen Carry (fish market and ice-cream shops give nothing till he has it)",
+"spec": "docs/favours-plan.md",
+"group": "Season One: favours and skills (docs/favours-plan.md)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "pending"
+},
+{
+"id": "fv-lidlock",
+"title": "Favour: Gideon calls him over -- skill Lid Lock (a tip-over no longer spills the order)",
+"spec": "docs/favours-plan.md",
+"group": "Season One: favours and skills (docs/favours-plan.md)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "pending"
 }
 ],
 "meta": {
