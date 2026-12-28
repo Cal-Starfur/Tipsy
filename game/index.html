@@ -144285,7 +144285,7 @@ function houseCanopy(fn){
 
     /* ---- SHAY'S LOOM before the west window (a 540..760, b 760..790): its feet, the far upright's face, the warp beam, the rug half woven on it in red,
        indigo and ochre, the warp threads above the weaving, the heddle rod, the cloth beam over it all, the near upright; a basket of wool beside it ---- */
-    items.push({ a: 760, b: 790, z: 0, solids: [solid(540, 760, 760, 790, 176, 'loom')], draw: () => {
+    runPiece(items, 536, 764, 756, 794, 177, (s0, s1) => [solid(Math.max(s0, 540), Math.min(s1, 760), 760, 790, 176, 'loom')], () => {   // (in runs: in one piece keyed at its far end it painted over Shay weaving at it)
       for(const a of [540, 748]) box(a - 4, a + 16, 756, 794, 0, 8, walL, wal, walD);
       box(540, 552, 768, 782, 8, 176, walL, wal, walD);
       tube(552, 775, 22, 748, 775, 22, 4.4, walD);
@@ -144296,7 +144296,7 @@ function houseCanopy(fn){
       tube(552, 776, 128, 748, 776, 128, 1.6, pineD);
       tube(552, 775, 160, 748, 775, 160, 4.4, walD);
       box(748, 760, 768, 782, 8, 176, walL, wal, walD);
-    } });
+    }, { keyStart: true, pad: 2, padB: 2 });
     items.push({ a: 516, b: 880, z: 0, solids: [{ name: 'basket', c: [490, 850], r: 26, h: 50 }], draw: () => {
       cyl(490, 850, 0, 30, 24, '#c8a868', '#d8b87a'); for(let z = 4; z < 30; z += 5) cylBand(490, 850, z, z + 1, 24.2, '#a8884e');
       for(const [da, db, c] of [[-10, -6, red], [8, -8, ind], [0, 6, ochre], [-12, 8, cream], [12, 6, red]]) ball(490 + da, 850 + db, 34, 9, c, shade(c, 1.2)); } });
