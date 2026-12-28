@@ -285628,7 +285628,7 @@ function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).lis
 const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13500 },
   pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
     [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
-  tower: { x: 29580, y: 11760 }, kiosk: { x: 29330, y: 13560, hw: 110, hd: 70 }, bays: [12050, 12330, 12610, 12890],
+  tower: { x: 29580, y: 11760 }, kiosk: { x: 29205, y: 13560, hw: 70, hd: 110 }, bays: [12050, 12330, 12610, 12890],
   liv: [{ col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 7 }, { col: 0x2f6fd0, dk: 0x22529c, stripe: 0xf4f2ec, no: 4 }, { col: 0xe8b32a, dk: 0xb88a1c, stripe: 0x1e1e22, no: 7 }, { col: 0x2f9a6a, dk: 0x21704c, stripe: 0xf4f2ec, no: 4 }, { col: 0xf4f2ec, dk: 0xc9c4b8, stripe: 0xd8352a, no: 7 }],
   asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
 let _kgPlan;
@@ -285754,17 +285754,18 @@ function kgTower(scene, g, order){
   for(const u of [-74, -4, 66]){ q([[u, 74, 318], [u + 8, 74, 318], [u + 8, 74, 376], [u, 74, 376]], 0xf1eee6); q([[74, u, 318], [74, u + 8, 318], [74, u + 8, 376], [74, u, 376]], 0xd9d5cb); }
   bx(-84, 84, -84, 84, 376, 390, KG.post);
 }
-/* THE KIOSK: `far` its floor and far walls from inside and the shelf on them, else its counter front, its east end, the posts, awning and roof (its keeper stands between) */
+/* THE KIOSK, its back to the fence, its counter open to the paddock and the karts (+x; Sir, 2026-12-28: "this is facing the wrong way"): `far` its
+   floor and far walls from inside and the shelf on the back one, else its near end, its counter, the posts, awning and roof (its keeper stands between) */
 function kgKiosk(scene, g, far){
   const D = KG.kiosk, o = { x: D.x, y: D.y, yaw: 0 }, w = D.hw, d = D.hd, bx = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, c), q = (a, c) => scene.quadOn(g, a.map(p => scene.W(o.x + p[0], o.y + p[1], p[2])), c);
   if(far){ bx(-w - 6, w + 6, -d - 6, d + 6, 0, 3, 0x9b968c);
     q([[-w, -d, 3], [w, -d, 3], [w, -d, 186], [-w, -d, 186]], 0xe9dfc8); q([[-w, -d, 3], [-w, d, 3], [-w, d, 186], [-w, -d, 186]], 0xd8cdb4);
-    for(const z of [70, 104]){ bx(-w + 10, w - 14, -d, -d + 16, z, z + 3, 0x8a6446); for(let i = 0; i < 9; i++) bx(-w + 18 + i*21, -w + 30 + i*21, -d + 3, -d + 13, z + 3, z + 17, [0xd23b30, 0xe8b32a, 0x2f6fd0, 0x2f9a6a][(i + (z > 90 ? 2 : 0)) % 4]); }
+    for(const z of [70, 104]){ bx(-w, -w + 16, -d + 10, d - 14, z, z + 3, 0x8a6446); for(let i = 0; i < 9; i++) bx(-w + 3, -w + 13, -d + 18 + i*21, -d + 30 + i*21, z + 3, z + 17, [0xd23b30, 0xe8b32a, 0x2f6fd0, 0x2f9a6a][(i + (z > 90 ? 2 : 0)) % 4]); }
     return; }
-  bx(w - 6, w, -d, d, 3, 186, KG.post); bx(-w, w, d - 6, d, 3, 44, KG.post); bx(-w - 2, w + 2, d - 20, d + 12, 44, 49, 0x8a6446);
-  for(const u of [-w, w - 6]) bx(u, u + 6, d - 6, d, 49, 186, 0xf1eee6);
+  bx(w - 6, w, -d, -d + 6, 49, 186, 0xf1eee6); bx(-w, w - 6, d - 6, d, 3, 186, KG.post); bx(w - 6, w, -d, d, 3, 44, KG.post); bx(w - 20, w + 12, -d - 2, d + 2, 44, 49, 0x8a6446);
+  bx(w - 6, w, d - 6, d, 49, 186, 0xf1eee6);
   bx(-w - 8, w + 8, -d - 8, d + 8, 186, 196, 0xf1eee6);
-  const n = 10; for(let i = 0; i < n; i++){ const a = -w + 2*w*i/n, b = a + 2*w/n; q([[a, d + 8, 190], [b, d + 8, 190], [b, d + 24, 184], [a, d + 24, 184]], i % 2 ? KG.white : KG.red); q([[a, d + 24, 184], [b, d + 24, 184], [b, d + 24, 176], [a, d + 24, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
+  const n = 10; for(let i = 0; i < n; i++){ const a = -d + 2*d*i/n, b = a + 2*d/n; q([[w + 8, a, 190], [w + 8, b, 190], [w + 24, b, 184], [w + 24, a, 184]], i % 2 ? KG.white : KG.red); q([[w + 24, a, 184], [w + 24, b, 184], [w + 24, b, 176], [w + 24, a, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
 }
 function kgLooks(){ return kgLooks.c || (kgLooks.c = { drv: [0x41a1, 0x41a7, 0x41b3, 0x41c9].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: 'cyclist', sex: i % 2 ? 'f' : 'm' })),
   keep: streetLook(0x52e1, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), ppl: [0x5311, 0x5327, 0x5342, 0x5369].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' })) }); }
@@ -285781,8 +285782,8 @@ function kgQueue(scene, vq){
     for(let i = 0; i < 4; i++){ const a = -V + i*V/2, b = a + V/2, m = x + (a + b)/2; vq.push({ depth: m + y + 2, fn: g => scene.bcDraw(g, "kg|lb|" + i, m, y, gb => { const o = { x, y, yaw: 0 }; fbBox(scene, gb, o, a, b, -5, 5, 206, 236, 0x23262b);
       for(let k = 0; k < 2; k++){ const c = scene.W(x + a + (b - a)*(k + 0.5)/2, y + 5.4, 221); gb.fillStyle(0x3fd07a, 1); gb.fillCircle(c.x, c.y, 7*scene.K); } }) }); } } }
   { const T = KG.tower, od = kgOrder(P); if(scene.visWorldPt(T.x, T.y, 120, 440)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|tower|" + od.join(''), T.x, T.y, gb => kgTower(scene, gb, od)) }); }
-  { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ vq.push({ depth: D.x + D.y - D.hw - D.hd, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
-    const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x - 10, D.y + 42, 3, 0, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: D.x + D.y + D.hd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
+  { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ const kd = D.x + D.y + D.hw - D.hd; vq.push({ depth: kd - 2, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
+    const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x + 26, D.y - 10, 3, -Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: kd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
   /* the gate: two posts and the board over it, its name on the side the eye sees */
   { const G = KG.gate; if(scene.visWorldPt(G.x, G.y, 200, 260)){ for(const sd of [-1, 1]){ const y = G.y + sd*G.half; vq.push({ depth: G.x + y, fn: g => scene.bcDraw(g, "kg|gp|" + sd, G.x, y, gb => fbBox(scene, gb, { x: G.x, y, yaw: 0 }, -9, 9, -9, 9, 0, 214, KG.post)) }); }
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
@@ -285801,7 +285802,7 @@ function kgSolidAt(x, y, R){
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
-  const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 4, KG.kiosk.hd + 12)) return FU_BLK;
+  const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
@@ -285975,7 +285976,7 @@ function kgvScene(id){
     for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
   /* the paddock's: the timing tower, the kiosk, the karts in their bays */
   { const o = KG.tower; M.box(o, -46, 46, -46, 46, 0, 290, 0xf1eee6); for(const z of [70, 130, 190]) M.box(o, -47, 47, -47, 47, z, z + 12, KG.red); M.box(o, -74, 74, -74, 74, 290, 318, 0xf1eee6); M.box(o, -70, 70, -70, 70, 318, 376, 0x9fd0e0); M.box(o, -84, 84, -84, 84, 376, 390, KG.post); }
-  { const o = KG.kiosk; M.box(o, -110, 110, -70, 70, 0, 49, KG.post); M.box(o, -104, 104, -64, 64, 49, 186, 0xe9dfc8); M.box(o, -120, 120, -96, 96, 186, 196, KG.red); }
+  { const o = KG.kiosk; M.box(o, -70, 70, -110, 110, 0, 44, KG.post); M.box(o, 50, 82, -112, 112, 44, 49, 0x8a6446); M.box(o, -70, -64, -110, 110, 44, 186, 0xe9dfc8); for(const sd of [-1, 1]) M.box(o, -64, 70, sd*107 - 3, sd*107 + 3, 44, 186, KG.post); M.box(o, -78, 78, -118, 118, 186, 196, 0xf1eee6); for(let i = 0; i < 10; i++) M.box(o, 78, 94, -110 + i*22, -88 + i*22, 176, 190, i % 2 ? KG.white : KG.red); }
   KG.bays.forEach((y, i) => { if(i !== 1) kgvKart(M, { x: 29752, y, yaw: 0 }, KG.liv[(i + 3) % 5], null); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
   if(T.stand) T.stand(M, P, dot);
