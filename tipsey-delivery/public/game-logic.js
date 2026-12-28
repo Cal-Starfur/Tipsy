@@ -54979,6 +54979,7 @@ walkinStaff(LDQ_IN.name, [
     life: 'patrol', route: [[912, 930, Math.PI, 7000], [920, 1056, 0, 6000], [70, 230, Math.PI/2, 5000]] },
 ]);
 walkinLife(LDQ_IN.name, { keep: [[612, 784, 1100, 1410], [260, 784, 1140, 1340], [610, 712, 780, 1100]], looks: [] });
+houseSplit({ IN: LDQ_IN, WING: LDQ_WING, south: true, joined: true, back: null, leaf: ['#53845f', '#3f6b4a', '#31533a'], trim: ['#efe6d4', '#d2cabb'] });
 /* -- slot wih-sunset-terrace-6-8-0-0 -- */
 /* ==================== THE ARSLANS' SOLSTICE ECO HOUSE, WALK-IN (wih-sunset-terrace-6-8-0-0, by the house recipe; the room: the LIB entry 'Arslan House Interior') ====================
    Solstice Eco House on Sunset Terrace's block 6,8, the NORTH row (site 6,8/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -55037,6 +55038,9 @@ walkinStaff(ARS_IN.name, [
     life: 'patrol', route: [[455, 140, Math.PI/2, 8000], [140, 790, 0, 6000], [190, 1100, Math.PI, 5000], [1000, 1010, Math.PI/2, 5000]] },
 ]);
 walkinLife(ARS_IN.name, { keep: [[150, 335, 0, 580], [335, 940, 340, 540]], looks: [] });
+houseSplit({ IN: ARS_IN, WING: ARS_WING, side: [420, 10], back: [250, 400, -480], leaf: ['#538452', '#3f6b3e', '#315330'], trim: ['#5c6064', '#515458'],
+  head: 'Inside the Arslans\' garage: a papermaking studio, a press, a pulp vat and a rack of handmade sheets, their wagon nose in', tags: ['garage', 'papermaking', 'press', 'pulp vat', 'wagon'],
+  desc: 'The Arslans\' garage on Maritime\'s 6,8: Jamie\'s papermaking studio -- their wagon nose in, the paper press, a blue pulp vat with a mould and deckle on its rim, the couching table, a drying rack of handmade sheets pegged up on the west wall, a steel shelf of shredded paper and dried petals, a pegboard of moulds and deckles; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-6-8-0-1 -- */
 /* ==================== THE WAINWRIGHTS' GOOGIE HOUSE, WALK-IN (wih-sunset-terrace-6-8-0-1, by the house recipe; the room: the LIB entry 'Wainwright House Interior') ====================
    Starlite Googie on Sunset Terrace's block 6,8, the NORTH row (site 6,8/0, house #1: the row's east end, its Street Garage just west of it, then the
@@ -55094,6 +55098,9 @@ walkinStaff(WNW_IN.name, [
     life: 'patrol', route: [[100, 400, Math.PI, 8000], [170, 620, Math.PI/2, 6000], [380, 940, Math.PI/2, 2000], [250, 1180, -Math.PI/2, 6000], [560, 1180, Math.PI, 4000]] },
 ]);
 walkinLife(WNW_IN.name, { keep: [[1030, 1210, 0, 1397], [700, 1030, 340, 540], [440, 700, 340, 540]], looks: [] });
+houseSplit({ IN: WNW_IN, WING: WNW_WING, side: [40, 165], back: [1329, 380, -480], leaf: ['#fd6e50', '#d9573c', '#a9442f'], trim: ['#e8b858', '#cca24d'],
+  head: 'Inside the Wainwrights\' garage: a camper restorer\'s shop, a jalousie window on the bench, their coupe nose in', tags: ['garage', 'camper', 'restoration', 'sawhorses', 'coupe'],
+  desc: 'The Wainwrights\' garage on Maritime\'s 6,8: Frankie\'s camper shop -- their coupe nose in, the bench with a jalousie window being reglazed, a steel parts rack with a coil of aluminium trim, a sheet of birch ply on two sawhorses, two spare whitewall wheels with baby-moon caps, a propane bottle, a blueprint and paint chips on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-7-8-2-0 -- */
 /* ==================== THE RAMOSES' STARLITE GOOGIE, WALK-IN (wih-sunset-terrace-7-8-2-0, by the house recipe; the room: the LIB entry 'Ramos House Interior') ====================
    Starlite Googie on Sunset Terrace's block 7,8, the SOUTH row (site 7,8/2, house #0: the row's east end, its Street Garage just west of it, then the
@@ -135543,11 +135550,11 @@ function houseCanopy(fn){
      The way from the hall to the door's lane (b 1140..1340) and the lane (a 612..784 from the door to it) clear. W37 in every piece. */
   name:'Lindqvist House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 992, dd: 1410,
-  head:'Inside the Lindqvists\' Maple Split-Level: a Swedish-American seventies split-level -- half a flight up to teak bedrooms, half a flight down to a cedar-panelled TV den, a almond kitchen and a princess cake, a table hockey game; a soapbox kart being built in the garage, a maypole, a crayfish party and a kubb pitch out back',
-  tags:['interior','pocket','house','split-level','1970s','suburban','swedish','scandinavian','teak','cedar panelling','almond','princess cake','table hockey','stereo','knitting','soapbox kart','cross-country skis','maypole','crayfish party','moon lanterns','kubb','station wagon','garage'],
-  desc:'The Lindqvists\' Maple Split-Level on Sunset Terrace\'s 6,8, a Swedish-American family\'s seventies split-level, its floors half a flight apart: in through the front door onto slate, a pine shoe rack of red and blue clogs and boots; moss-green carpet -- a table hockey game on its legs (the white rink in its boards, red and blue lines, two goals, its tin players red and blue on their rods, the rods out of each end), Dana\'s teak stereo cabinet with the turntable\'s smoked lid up, the receiver\'s silver dial and two tall teak speakers, a telephone bench with an orange dial phone, a low pine bookcase --; Charlie\'s corner by the kitchen: a teak lounge chair with a knitted orange cushion, a basket of yarn with its needles, a brass floor lamp, a yucca in a white pot; the kitchen down the west wall on yellow checked lino (a almond fridge, a almond range under its almond hood, white cabinets with teak pulls under a yellow laminate top, the sink, an orange enamel pot, a red coffee pot, white canisters) and a round teak dinette with four spindle chairs under a tiered white pendant, a green princess cake on its glass stand and the coffee cups; four steps up behind a teak spindle rail the bedrooms on oatmeal berber along the back: a teak platform bed under a cornflower duvet striped white, its nightstands and lamps, a framed print over it; a teak wardrobe; Dana\'s pine captain\'s bed of drawers under a plaid spread, pennants over it; a striped rag runner -- and down three steps by the front, the TV den in cedar panelling on cork tiles: the TV on its teak stand, a mustard sofa facing it, a teak coffee table with a glass bowl on a cornflower shag rug, a teak spindle rail; out the side door across the hall to the garage: Sage\'s soapbox kart on its build stand (blue, a yellow stripe, its number), the bench under a pegboard of saws and pram wheels, a coping saw and a tin of blue paint on it, a white chest freezer, two pairs of cross-country skis and their poles on the wall, a coiled hose, their station wagon nose in; and the lawn behind: a midsummer maypole wound in leaves, its two wreaths and ribbons, a long crayfish party table in a paper cloth -- platters of red crayfish, dill, bread, little glasses, paper hats -- with its benches under a string of paper moon lanterns, a kubb pitch of wooden blocks and its king, a push mower, a lilac.',
+  head:'Inside the Lindqvists\' Maple Split-Level: a Swedish-American seventies split-level -- half a flight up to teak bedrooms, half a flight down to a cedar-panelled TV den, an almond kitchen and a princess cake, a table hockey game; a soapbox kart being built in the garage',
+  tags:['interior','pocket','house','split-level','1970s','suburban','swedish','scandinavian','teak','cedar panelling','almond','princess cake','table hockey','stereo','knitting','soapbox kart','cross-country skis','station wagon','garage'],
+  desc:'The Lindqvists\' Maple Split-Level on Sunset Terrace\'s 6,8, a Swedish-American family\'s seventies split-level, its floors half a flight apart: in through the front door onto slate, a pine shoe rack of red and blue clogs and boots; moss-green carpet -- a table hockey game on its legs (the white rink in its boards, red and blue lines, two goals, its tin players red and blue on their rods, the rods out of each end), Dana\'s teak stereo cabinet with the turntable\'s smoked lid up, the receiver\'s silver dial and two tall teak speakers, a telephone bench with an orange dial phone, a low pine bookcase --; Charlie\'s corner by the kitchen: a teak lounge chair with a knitted orange cushion, a basket of yarn with its needles, a brass floor lamp, a yucca in a white pot; the kitchen down the west wall on yellow checked lino (a almond fridge, a almond range under its almond hood, white cabinets with teak pulls under a yellow laminate top, the sink, an orange enamel pot, a red coffee pot, white canisters) and a round teak dinette with four spindle chairs under a tiered white pendant, a green princess cake on its glass stand and the coffee cups; four steps up behind a teak spindle rail the bedrooms on oatmeal berber along the back: a teak platform bed under a cornflower duvet striped white, its nightstands and lamps, a framed print over it; a teak wardrobe; Dana\'s pine captain\'s bed of drawers under a plaid spread, pennants over it; a striped rag runner -- and down three steps by the front, the TV den in cedar panelling on cork tiles: the TV on its teak stand, a mustard sofa facing it, a teak coffee table with a glass bowl on a cornflower shag rug, a teak spindle rail; through the side door in the shared wall the garage: Sage\'s soapbox kart on its build stand (blue, a yellow stripe, its number), the bench under a pegboard of saws and pram wheels, a coping saw and a tin of blue paint on it, a white chest freezer, two pairs of cross-country skis and their poles on the wall, a coiled hose, their station wagon nose in.',
   draw(p){
-    const pl = (typeof LDQ_PLAN !== 'undefined' && LDQ_PLAN) || null;
+    const pl = houseSplitPlan((typeof LDQ_PLAN !== 'undefined' && LDQ_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 992, D = pl && pl.D > 1 ? pl.D : 1410, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = LDQ_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 698, half: 46 };
@@ -135670,7 +135677,7 @@ function houseCanopy(fn){
       for(const [b, r, h] of [[490, 7, 22], [506, 6, 18], [520, 5, 15]]){ cyl(530, b, 72, 72 + h, r, wht, '#fbfaf6'); cyl(530, b, 72 + h, 74 + h, r*0.6, blue, blueL); }
       cyl(540, 728, 72, 92, 6, red, '#e04a3a'); cyl(540, 728, 92, 96, 3, blk, blkL); tube(546, 728, 88, 550, 728, 80, 1.2, blk); } });
     /* ---- THE ALMOND HOOD over the range, on the wall: its flue up to the ceiling, the hood, its lip ---- */
-    items.push({ a: 518, b: 540, z: 150, draw: () => {
+    items.push({ a: 522, b: 536, z: 150, draw: () => {
       box(520, 562, 542, 610, 150, 156, '#3a3430', cprL, cpr);
       poly([P(562, 542, 156), P(562, 610, 156), P(540, 600, 176), P(540, 552, 176)], cpr, cprD, 0.8);
       poly([P(520, 610, 156), P(562, 610, 156), P(540, 600, 176), P(520, 600, 176)], cprL, cprD, 0.8);
@@ -135861,8 +135868,7 @@ function houseCanopy(fn){
       S(DA0 + 4.4, D - 86 + E, D - 80 + E, op ? LZ*0.48 : 40, op ? LZ*0.48 + 5 : 45, '#c8a050'); } });
 
     /* ======== THE GARAGE, SAGE'S SOAPBOX KART ======== */
-    /* (its walls, the hall, the big door's half door, the yard's edges, the backing: the house walk-in kit) */
-    houseWingItems(items, WG);
+    /* (its walls: the house walk-in kit's, houseJoinedEnd -- its big door stays shut, as the street shows it (H13)) */
     /* ---- their station wagon nose in (the game's own, fx.car), clear of the door, the kart and the freezer ---- */
     items.push({ a: 110, b: 1150, z: 0, solids: [solid(67, 153, 1030, 1270, 130, 'car')], draw: () => {}, fx: { car: { kind: 'wagon', a: 110, b: 1150, fdir: 3, seed: 0x1d9a53 } } });
     /* ---- on the garage's back wall over the bench: the pegboard of saws, a hammer and pram wheels; a calendar ---- */
@@ -136007,9 +136013,7 @@ function houseCanopy(fn){
     items.push({ a: 8, b: 1318, z: 0, draw: () => {
       box(0.5, 8, 1296, 1304, 168, 174, '#7a7e84', '#5a5e64', '#4a4e54');
       for(const [r, f] of [[18, 3], [14, 4.6], [10, 6.2]]){ const q = []; for(let k = 0; k <= 24; k++){ const t = k/24*Math.PI*2; q.push(P(f, 1300 + r*Math.cos(t), 160 + r*0.92*Math.sin(t))); } poly(q, null, '#2a6a3a', 2.4); poly(q, null, '#3a8a4a', 1.4); } } });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Lindqvist House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, WG });   // (HOUSE APART, joined on the street: this frame is the builder's -- the house slid over to its garage, the yard's pieces taken from it: houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-8-0-0 -- */
@@ -136031,12 +136035,12 @@ function houseCanopy(fn){
      tomatoes and the seedling bench inside, its near struts and glass), a FIG TREE, a COMPOST TUMBLER, a cedar bench, the bins. W37 in every piece. */
   name:'Arslan House Interior', xh: 210, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1410,
-  head:'Inside the Arslans\' eco house: cedar and bamboo, a hammered dulcimer by the front windows, a moss sofa at a tree-round table; a papermaker\'s vat, press and drying rack of handmade sheets in the garage, a geodesic dome greenhouse out back',
-  tags:['interior','pocket','house','eco','solar','cedar','bamboo floor','hammered dulcimer','dulcimer','folk music','bookcase','olive tree','tree round table','safari chair','rice paper lamp','pedestal table','platform bed','papermaking','handmade paper','pulp vat','mould and deckle','paper press','couching','drying rack','bottle jack','geodesic dome','greenhouse','tomatoes','lemon tree','fig tree','strawberry tower','compost tumbler','garage'],
-  desc:'The Arslans\' Solstice Eco House on Sunset Terrace\'s 6,8: pale BAMBOO strip floors; the north wall the outside\'s cedar cladding and its battens carried inside, its two windows at their real sill with the raised beds, the lawn and the sky through them, the forest-green front door standing open, a rail of hooks with a rain jacket and a straw hat; the west wall cedar with two high windows and open shelves of jars over the kitchen; half walls of cedar under a slate cap. Under the front windows a cedar BOOT BENCH with boots under it and a trough of herbs. Reese\'s MUSIC CORNER: a HAMMERED DULCIMER on its X-stand -- the trapezoid soundbox in walnut, its two bridges, the courses of strings across it, two carved rosettes, the hammers on it -- a moss and an ochre pouf. A tall CEDAR BOOKCASE of books and jars, an OLIVE in a terracotta pot. The living room: a MOSS-GREEN SOFA down the west wall on a jute rug, its ochre cushions, facing a TREE-ROUND TABLE (a slice of trunk, its rings and bark, a teapot and two cups on it) and two OCHRE SAFARI CHAIRS on timber frames; a RICE-PAPER FLOOR LAMP at the sofa\'s end, a MONSTERA. The kitchen: a slate FRIDGE, a run of MOSS-GREEN doors under a BUTCHER-BLOCK top with the sink and an induction hob (a pan, a kettle, a bowl of lemons), a ROUND PEDESTAL TABLE with four cedar chairs, a jug of wildflowers and a bowl of figs on it. Behind a low wall a LOW BAMBOO PLATFORM BED under a moss duvet and an ochre throw, a cedar headboard, two nightstands with lamps, a CEDAR DRESSER, a rubber plant. The garage is Jamie\'s PAPERMAKING STUDIO: their wagon nose in, the PAPER PRESS (its steel base and posts, the boards, a POST of wet sheets between grey wool felts, the BOTTLE JACK and the beam), a blue PULP VAT with a MOULD AND DECKLE resting on its rim, the COUCHING TABLE (a stack of felts with a fresh sheet on it, a mould and deckle, a sponge, a bowl of petals; tubs of dyed pulp under it), a DRYING RACK of eight handmade sheets pegged up on the west wall, some with petals laid in, a steel shelf of bins of shredded paper and dried petals, a pegboard of moulds and deckles by the roll-up. The yard, decomposed granite and creeping thyme: a LEMON TREE in fruit and a terracotta STRAWBERRY TOWER between the house and the garage; behind the garage the GEODESIC DOME greenhouse -- its timber sill ring, its triangulated struts and glass, tomatoes staked inside and a bench of seedlings -- a FIG TREE, a black COMPOST TUMBLER on its frame, a cedar bench, the bins.',
+  head:'Inside the Arslans\' eco house: cedar and bamboo, a hammered dulcimer by the front windows, a moss sofa at a tree-round table',
+  tags:['interior','pocket','house','eco','solar','cedar','bamboo floor','hammered dulcimer','dulcimer','folk music','bookcase','olive tree','tree round table','safari chair','rice paper lamp','pedestal table','platform bed','papermaking','handmade paper','pulp vat','mould and deckle','paper press','couching','drying rack','bottle jack','geodesic dome','greenhouse','tomatoes','lemon tree','fig tree','strawberry tower','compost tumbler'],
+  desc:'The Arslans\' Solstice Eco House on Sunset Terrace\'s 6,8: pale BAMBOO strip floors; the north wall the outside\'s cedar cladding and its battens carried inside, its two windows at their real sill with the raised beds, the lawn and the sky through them, the forest-green front door standing open, a rail of hooks with a rain jacket and a straw hat; the west wall cedar with two high windows and open shelves of jars over the kitchen; half walls of cedar under a slate cap. Under the front windows a cedar BOOT BENCH with boots under it and a trough of herbs. Reese\'s MUSIC CORNER: a HAMMERED DULCIMER on its X-stand -- the trapezoid soundbox in walnut, its two bridges, the courses of strings across it, two carved rosettes, the hammers on it -- a moss and an ochre pouf. A tall CEDAR BOOKCASE of books and jars, an OLIVE in a terracotta pot. The living room: a MOSS-GREEN SOFA down the west wall on a jute rug, its ochre cushions, facing a TREE-ROUND TABLE (a slice of trunk, its rings and bark, a teapot and two cups on it) and two OCHRE SAFARI CHAIRS on timber frames; a RICE-PAPER FLOOR LAMP at the sofa\'s end, a MONSTERA. The kitchen: a slate FRIDGE, a run of MOSS-GREEN doors under a BUTCHER-BLOCK top with the sink and an induction hob (a pan, a kettle, a bowl of lemons), a ROUND PEDESTAL TABLE with four cedar chairs, a jug of wildflowers and a bowl of figs on it. Behind a low wall a LOW BAMBOO PLATFORM BED under a moss duvet and an ochre throw, a cedar headboard, two nightstands with lamps, a CEDAR DRESSER, a rubber plant.',
   draw(p){
     const hallOn = houseWingLinked('Arslan House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof ARS_PLAN !== 'undefined' && ARS_PLAN) || null;
+    const pl = houseSplitPlan((typeof ARS_PLAN !== 'undefined' && ARS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : ARS_IN.W, D = pl && pl.D > 1 ? pl.D : ARS_IN.D, H = pl ? pl.H : 210, LH = ARS_IN.LH, DZ = ARS_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -136064,7 +136068,7 @@ function houseCanopy(fn){
 
     /* ---- THE FLOOR: the yard's decomposed granite and creeping thyme under all; the house's pale bamboo strips along b, their joints staggered; the
        garage's concrete; the hall's cedar decking through both doorways; the threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === ARS_IN.name);
+    const fromStreet = false;
     let sv = 0x5a1c3e07; const rnd = () => (sv = Math.imul(sv ^ (sv >>> 15), 0x2c1b3c6d) >>> 0, sv / 4294967296);
     if(!fromStreet){ T(0, W, 0, D, 0, '#c8b08a');
       for(const [a0, a1, b0, b1] of [[630, 810, 40, 300], [640, 820, 560, 860], [620, 900, 940, 1180], [1180, 1320, 940, 1060], [640, 980, 1300, 1400]]) T(a0, a1, b0, b1, 0.1, '#7f9a5e');
@@ -136454,10 +136458,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(934, 1226, 0, GZ - 22, '#7a7e84', null, 0, 0.2);
-      F(940, 1220, 0, GZ - 30, '#f0ece2', null, 0, 0.3); for(let z = 34; z < GZ - 30; z += 34) F(940, 1220, z - 1, z + 1, '#d8d2c4', null, 0, 0.4);
-      F(940, 1220, 0, 5, '#3a3a3e', null, 0, 0.5); F(1070, 1090, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(928, 1232, GZ - 20, GZ - 14, '#3a3a3e', null, 0, 0.5); F(928, 934, 0, GZ - 14, '#8a8e94', null, 0, 0.5); F(1226, 1232, 0, GZ - 14, '#8a8e94', null, 0, 0.5);
       /* (west of the door: the pegboard -- three small moulds and deckles, a row of couching sponges, a red bucket rail) */
       F(868, 928, 86, 90, 'rgba(0,0,0,.1)', null, 0, 0.55);   // (the pegboard's shadow; the board and what hangs on it stand off the wall, a piece of their own below)
     };
@@ -136515,9 +136515,7 @@ function houseCanopy(fn){
       for(const a of [872, 922]) box(a - 1, a + 1, 0.5, 6, 119, 124, '#a82a1e', '#c83a2a', '#8a2216');
       for(let a = 872; a < 922; a += 10) box(a, a + 8, 3, 8, 104, 116, '#3a3a3e', '#1e1e22', '#141418');
       tube(870, 5, 121.5, 922, 5, 121.5, 1.5, '#c83a2a'); } });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Arslan House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [cedL, ced, cedD], gCap: [slaL, sla, slaD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-8-0-1 -- */
@@ -136542,12 +136540,12 @@ function houseCanopy(fn){
      W37 in every piece. */
   name:'Wainwright House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1397,
-  head:'Inside the Wainwrights\' Googie house: an exotica den in chartreuse and tangerine -- bongos and congas on a leopard-spot rug, a marshmallow sofa under the angled glass, stacked-flagstone half walls; a fifties canned-ham camper being restored out back, and the ply for it on sawhorses in the garage',
-  tags:['interior','pocket','house','googie','mid-century','exotica','bongos','congas','maracas','marshmallow sofa','coconut chair','pole lamp','moulded plywood chair','punch bowl','stacked flagstone','chartreuse','tangerine','harlequin floor','camper','canned ham','jalousie','sawhorses','hula hoop','lawn chair','lemon tree','jacaranda','dog','coupe','magazine rack','philodendron','garage'],
-  desc:'The Wainwrights\' Starlite Googie on Sunset Terrace\'s 6,8, kept as an exotica den in chartreuse, charcoal and tangerine: pale ash boards through the house and a chartreuse-and-white harlequin floor in the kitchen; inside the north wall the outside\'s own -- white plaster on a mustard skirting, the warm flagstone feature wall with two brass cone sconces, the open tomato door with its three diamond lights, the big angled glass with the gravel and the starburst outside; half walls of STACKED FLAGSTONE under walnut caps across the house, the feature wall\'s own stone. Remy\'s BONGO CORNER on a leopard-spot rug: the BONGOS on their chrome stand, two tall tangerine-staved CONGAS with their rims and lugs, a low stool, a walnut cabinet of exotica LPs on hairpin legs with a pair of MARACAS on it, the combo\'s bill and a jungle-sunset print on the wall; the living room under the glass: a MARSHMALLOW SOFA (round cushions in tangerine, chartreuse, white, charcoal and mustard on a chrome frame), a walnut slab table on hairpin legs with a bowl of oranges and an LP, a white COCONUT CHAIR with a tangerine cushion, a tension POLE LAMP with three coloured cones, a wire MAGAZINE RACK, a philodendron on a walnut tripod stand, a long walnut planter of snake plants; the kitchen: a chartreuse run with charcoal toe and chrome pulls under a white top, a pot of CHILI on the hob with its ladle, a pineapple, a blender of something green, a tall chartreuse fridge with chrome handles, a tangerine PENINSULA with a radio and a bowl of lemons, two chrome stools; a walnut table with four MOULDED PLYWOOD CHAIRS, walnut and tangerine-stained, and a glass PUNCH BOWL with its ladle and cups; Remy and Frankie\'s bed under a caned walnut headboard, a chartreuse chenille spread, genie-bottle lamps on walnut nightstands, a dresser with a transistor radio and a photo; Emery\'s room: a single bed with a tangerine blanket, a desk with its chartreuse plywood chair, two striped HULA HOOPS on the floor, a portable record player and a stack of 45s. The garage is Frankie\'s camper shop: their coupe nose in, the restoration bench with a JALOUSIE window being reglazed, a caulking gun and a tin of sealant, a steel parts rack with a coil of aluminium trim and boxed parts, a sheet of birch ply on two SAWHORSES with the camper\'s curve pencilled on it, two spare WHITEWALL wheels with baby-moon caps, a propane bottle, the camper\'s blueprint and paint chips on the wall. The yard: decomposed granite, a LEMON TREE, two webbed aluminium LAWN CHAIRS, a flagstone planter of agaves; behind the garage on its concrete pad the CANNED-HAM CAMPER Frankie is bringing back -- cream over coral with a chrome belt line, jalousie windows, a roof vent, its door and step, a whitewall wheel, its tongue on a jack -- the dog by it, a jacaranda at the back.',
+  head:'Inside the Wainwrights\' Googie house: an exotica den in chartreuse and tangerine -- bongos and congas on a leopard-spot rug, a marshmallow sofa under the angled glass, stacked-flagstone half walls',
+  tags:['interior','pocket','house','googie','mid-century','exotica','bongos','congas','maracas','marshmallow sofa','coconut chair','pole lamp','moulded plywood chair','punch bowl','stacked flagstone','chartreuse','tangerine','harlequin floor','camper','canned ham','jalousie','sawhorses','hula hoop','lawn chair','lemon tree','jacaranda','dog','coupe','magazine rack','philodendron'],
+  desc:'The Wainwrights\' Starlite Googie on Sunset Terrace\'s 6,8, kept as an exotica den in chartreuse, charcoal and tangerine: pale ash boards through the house and a chartreuse-and-white harlequin floor in the kitchen; inside the north wall the outside\'s own -- white plaster on a mustard skirting, the warm flagstone feature wall with two brass cone sconces, the open tomato door with its three diamond lights, the big angled glass with the gravel and the starburst outside; half walls of STACKED FLAGSTONE under walnut caps across the house, the feature wall\'s own stone. Remy\'s BONGO CORNER on a leopard-spot rug: the BONGOS on their chrome stand, two tall tangerine-staved CONGAS with their rims and lugs, a low stool, a walnut cabinet of exotica LPs on hairpin legs with a pair of MARACAS on it, the combo\'s bill and a jungle-sunset print on the wall; the living room under the glass: a MARSHMALLOW SOFA (round cushions in tangerine, chartreuse, white, charcoal and mustard on a chrome frame), a walnut slab table on hairpin legs with a bowl of oranges and an LP, a white COCONUT CHAIR with a tangerine cushion, a tension POLE LAMP with three coloured cones, a wire MAGAZINE RACK, a philodendron on a walnut tripod stand, a long walnut planter of snake plants; the kitchen: a chartreuse run with charcoal toe and chrome pulls under a white top, a pot of CHILI on the hob with its ladle, a pineapple, a blender of something green, a tall chartreuse fridge with chrome handles, a tangerine PENINSULA with a radio and a bowl of lemons, two chrome stools; a walnut table with four MOULDED PLYWOOD CHAIRS, walnut and tangerine-stained, and a glass PUNCH BOWL with its ladle and cups; Remy and Frankie\'s bed under a caned walnut headboard, a chartreuse chenille spread, genie-bottle lamps on walnut nightstands, a dresser with a transistor radio and a photo; Emery\'s room: a single bed with a tangerine blanket, a desk with its chartreuse plywood chair, two striped HULA HOOPS on the floor, a portable record player and a stack of 45s.',
   draw(p){
     const hallOn = houseWingLinked('Wainwright House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof WNW_PLAN !== 'undefined' && WNW_PLAN) || null;
+    const pl = houseSplitPlan((typeof WNW_PLAN !== 'undefined' && WNW_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : WNW_IN.W, D = pl && pl.D > 1 ? pl.D : WNW_IN.D, H = pl ? pl.H : 250, LH = WNW_IN.LH, DZ = WNW_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1119.4, half: 46 };
@@ -136906,11 +136904,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#eceae4', null, 0, 0.3); for(let z = 32; z < GZ; z += 32) F(70, 370, z - 1, z + 1, '#ccc9c0', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 26, GZ - 10, '#a8c4cc', '#ccc9c0', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: a clock, and a travel poster -- an orange desert sky, a mesa, a two-lane road and a little cream camper on it) */
       faceCircle(424, 0.6, 196, 11, '#fbfaf5', blk, 1.4); poly([P(424, 0.7, 196), P(424, 0.7, 204)], null, blk, 1); poly([P(424, 0.7, 196), P(430, 0.7, 196)], null, blk, 1);
       F(394, 454, 86, 170, blk, null, 0, 0.6); F(397, 451, 89, 167, '#f0a050', null, 0, 0.65); F(397, 451, 89, 112, '#c8a070', null, 0, 0.7);
@@ -137038,9 +137031,13 @@ function houseCanopy(fn){
       tube(420, 2.5, 160, 420, 5, 160, 0.6, '#5a5e64'); box(3, 8, 416, 424, 128, 150, '#4a4a4e', '#2a2a2e', '#3a3a3e'); box(3, 9, 400, 440, 150, 162, '#4a4a4e', '#2a2a2e', '#3a3a3e');
       box(3, 6, 454, 460, 120, 170, '#7a5a3a', '#5a3a20', '#6a4a30'); box(2.6, 9, 446, 470, 164, 174, '#6a6a6e', '#4a4a4e', '#5a5a5e');
     }, { alongB: true, keyStart: true, padB: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Wainwright House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [wallL, wall, wallD], gCap: [musL, mus, musD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wall, null, 0, 0); Fw(-30, D + 30, 0, 10, mus, null, 0, 0.05);
+      Fw(FA0, FA1, 0, H, stone, null, 0, 0.1);
+      for(let z = 4, r = 0; z < H; z += 20, r++) for(let a = FA0 - (r % 2 ? 0 : 18); a < FA1; a += 36) Fw(Math.max(FA0, a), Math.min(a + 32, FA1 - 1), z, z + 16, shade(stone, 0.86 + (((a + z) | 0) % 5)*0.05), null, 0, 0.15);
+      Fw(FA1, FA1 + 3, 0, H, shade(stone, 0.7), null, 0, 0.2); Fw(FA0 - 3, FA0, 0, H, shade(stone, 0.8), null, 0, 0.2);
+      for(const a of [FA0 + 34, FA1 - 34]) Fw(a - 3, a + 9, 166, 196, 'rgba(255,240,200,.14)', null, 0, 0.3); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-7-8-2-0 -- */
@@ -214932,6 +214929,15 @@ const HOUSE_YARD = [
              { r: [71, 109, 1359, 1397], a: 42, b: -570, g: 1 }, { r: [647, 683, 702, 738], a: 232, b: -562 }, { r: [647, 683, 824, 860], a: 280, b: -530 }, { r: [605, 635, 1255, 1285], a: 267, b: -603 }],
     ground: [['slabs', 249, 294, -540, -585, 16], ['slabs', 213, 250, -544, -581, 16], ['slabs', 261, 298, -512, -549, 16]],
     gground: [['gravel', 134, 169, -598, -634], ['gravel', 134, 169, -562, -598]] },
+  { house: 'Wainwright House',
+    pieces: [{ r: [57, 403, 997, 1093], a: 106, b: -502, g: 1, s: 0.46 }, { r: [542, 628, 647, 733], a: 59, b: -539 }, { r: [510, 550, 251, 288], a: 143, b: -334, g: 1 }, { r: [620, 660, 251, 288], a: 143, b: -366, g: 1 },
+             { r: [481, 519, 971, 1009], a: 154, b: -466, g: 1 }, { r: [570, 600, 135, 165], a: 101, b: -347, g: 1 }, { r: [585, 615, 1285, 1315], a: 67, b: -599 }],
+    gground: [['slabs', 123, 163, -315, -353, 16], ['slabs', 123, 163, -347, -385, 16]] },
+  { house: 'Arslan House',
+    pieces: [{ r: [939, 1181, 1029, 1271], a: 62, b: -538, g: 1, s: 0.62 }, { r: [667, 733, 607, 673], a: 339, b: -531 }, { r: [733, 809, 773, 827], a: 423, b: -568 }, { r: [1157, 1273, 1327, 1363], a: 124, b: -614, g: 1 },
+             { r: [621, 675, 1347, 1395], a: 386, b: -614 }, { r: [705, 735, 185, 215], a: 41, b: -347, g: 1 }, { r: [685, 715, 985, 1015], a: 339, b: -583 }],
+    ground: [['gravel', 364, 409, -594, -634]],
+    gground: [['slabs', 75, 169, -596, -633, 16]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
@@ -214945,6 +214951,10 @@ const HOUSE_YARD = [
   { house: 'Marchetti House',
     pieces: [{ r: [117, 419, 11, 87], a: 210, b: -603 }, { r: [363, 389, 597, 683], a: 340, b: -571 }, { r: [357, 395, 501, 539], a: 292, b: -554 }, { r: [357, 395, 741, 779], a: 260, b: -554 },
              { r: [357, 395, 1061, 1099], a: 228, b: -554 }, { r: [357, 395, 1281, 1319], a: 368, b: -554 }, { r: [27, 53, 137, 163], a: 30, b: -584 }] },
+  { house: 'Lindqvist House',
+    pieces: [{ r: [194, 446, 230, 339], a: 263, b: -550 }, { r: [30, 160, 290, 470], a: 479, b: -570, s: 0.9 }, { r: [421, 471, 935, 985], a: 381, b: -565 }, { r: [425, 467, 737, 793], a: 542, b: -527 },
+             { r: [78, 102, 98, 122], a: 73, b: -597 }],
+    ground: [['slabs', 161, 364, -504, -597, 16]] }
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
