@@ -50905,6 +50905,9 @@ walkinStaff(HDG_IN.name, [
     life: 'patrol', route: [[170, 560, Math.PI, 4500], [26, 1204, -Math.PI/2, 3500], [880, 480, -Math.PI/2, 4000]] },
 ]);
 walkinLife(HDG_IN.name, { keep: [[1016, 1124, 0, 1410]], looks: [] });
+houseSplit({ IN: HDG_IN, sideAt: 210, sideG: 426, WING: HDG_WING, south: true, bays: 2, side: [60, 290], back: [1083, 405, -480], leaf: ['#713036', '#5a1f24', '#46181c'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Thornes\' garage: the sedan nose in, a steel honey extractor with a bucket under its gate, stacked hive boxes', tags: ['garage', 'honey house', 'extractor', 'sedan'],
+  desc: 'The Thornes\' garage on Maritime\'s 6,2: the sedan nose in, a steel honey extractor with a bucket under its gate, stacked hive boxes, a bench of frames, jars and the smoker, shelves of amber honey, the bee suit and veil on their peg; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-2-0-0 -- */
 /* ==================== THE MOREAUS' HOUSE, WALK-IN (wih-ferris-taylor-6-2-0-0, by the house recipe; the room: the LIB entry 'Moreau House Interior') ====================
    Hollyhock Storybook on Ferris Taylor's block 6,2, the NORTH row (site 6,2/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -50970,6 +50973,9 @@ walkinStaff(MOR_IN.name, [
     life: 'patrol', route: [[1190, 1100, -Math.PI/2, 5500], [1250, 1100, -Math.PI/2, 4000], [760, 790, -Math.PI/2, 4500], [700, 1190, -Math.PI/2, 4500]] },
 ]);
 walkinLife(MOR_IN.name, { keep: [[170, 274, 0, 1449]], looks: [] });
+houseSplit({ staff: { emery: { room: 'house', role: 'resident (keeping the bees; in by the window seat and the bookcase)', posts: [[390, 80, -Math.PI/2, 7000, true], [360, 1370, Math.PI/2, 5000, true]], route: [[390, 80, -Math.PI/2, 5500], [360, 1370, Math.PI/2, 4500]] } }, IN: MOR_IN, WING: MOR_WING, side: [400, 10], back: [249, 200, -480], leaf: ['#845f49', '#6b4a36', '#533a2a'], trim: ['#f0e6d2', '#d3cab9'],
+  head: 'Inside the Moreaus\' garage: the puppet theatre with a castle backdrop and red curtains, two marionettes on its stage, his carving bench of heads and limbs', tags: ['garage', 'puppets', 'theatre', 'workshop'],
+  desc: 'The Moreaus\' garage on Maritime\'s 6,2: the puppet theatre with a castle backdrop and red curtains, two marionettes on its stage, his carving bench of heads and limbs, a rail of hanging marionettes, a shelf of carved heads and their little pastel microcar; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-2-0-1 -- */
 /* ==================== THE ALVAREZES' HOUSE, WALK-IN (wih-ferris-taylor-6-2-0-1, by the house recipe; the room: the LIB entry 'Alvarez House Interior') ====================
    Elmhurst Foursquare on Ferris Taylor's block 6,2, the NORTH row (site 6,2/0, house #1: the row's east end, its Street Garage just west of it, then
@@ -51032,6 +51038,9 @@ walkinStaff(ALV_IN.name, [
     posts: [[960, 632, -Math.PI/2, 8000, true], [1150, 470, -Math.PI/2, 5000, false], [1430, 700, Math.PI, 5000, true]] },
 ]);
 walkinLife(ALV_IN.name, { keep: [[1236, 1354, 0, 1358]], looks: [] });
+houseSplit({ IN: ALV_IN, WING: ALV_WING, side: [60, 165], back: [1170, 170, -480], leaf: ['#416380', '#2e4d68', '#243c51'], trim: ['#f0e8d8', '#d3ccbe'],
+  head: 'Inside the Alvarezes\' garage: their wagon nose in, his luthier\'s bench with a guitar in its mould under spool clamps, the moulds and bodies hung on the block wall', tags: ['garage', 'guitars', 'luthier', 'wagon'],
+  desc: 'The Alvarezes\' garage on Maritime\'s 6,2: their wagon nose in, his luthier\'s bench with a guitar in its mould under spool clamps, the moulds and bodies hung on the block wall, a band saw, a rack of tonewood, a guitarron on its stand; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-7-2-2-0 -- */
 /* ==================== THE ODUYAS' QUEEN ANNE, WALK-IN (wih-ferris-taylor-7-2-2-0, by the house recipe; the room: the LIB entry 'Oduya House Interior') ====================
    Rosewood Queen Anne on Ferris Taylor's block 7,2 (site 7,2/2: the east house of its pair, its Street Garage just west of it, then the Gingerbread
@@ -103337,11 +103346,11 @@ function houseCanopy(fn){
      stand). W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Thorne House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1410,
-  head:'Inside the Thornes\' Georgian: a mahogany dining table under a gilt mirror, a partner\'s desk and a globe, camelback sofas at a tea table, a honey house in the garage',
-  tags:['interior','pocket','house','georgian','town house','beekeeping','honey','garage'],
-  desc:'The Thornes\' Beacon Hill Georgian on Ferris Taylor\'s 6,2: oak floorboards and a black-and-white marble hall from the front door, duck-egg walls over white raised-panel wainscot under a chair rail and a cornice; a flagstone kitchen with a sage-green run, a green enamel range under a copper hood, copper pans on a rail, a tall pantry press and a marble-topped work table with a copper jug and a bowl of lemons; a dining room with a long mahogany table and six upholstered chairs under a silver candelabrum, a mahogany sideboard of silver under a gilt mirror and two portraits; Blair\'s bed under a honeycomb quilt and a desk with a laptop and a book on bees; a mahogany sleigh bed under a navy coverlet, a chest of drawers, a cedar chest; Casey\'s study with a partner\'s desk, a green banker\'s lamp and an inkstand, a globe on its stand, low glazed bookcases and a leather club chair; the parlour\'s two camelback sofas facing across a tea table set for tea, a fern on its stand -- and across the yard (three white beehives on their stands, a lavender bed, a stone birdbath, an iron garden bench) the double garage, Blair\'s honey house: the sedan nose in, a steel honey extractor with a bucket under its gate, stacked hive boxes, a bench of frames, jars and the smoker, shelves of amber honey, the bee suit and veil on their peg.',
+  head:'Inside the Thornes\' Georgian: a mahogany dining table under a gilt mirror, a partner\'s desk and a globe, camelback sofas at a tea table',
+  tags:['interior','pocket','house','georgian','town house','beekeeping','honey'],
+  desc:'The Thornes\' Beacon Hill Georgian on Ferris Taylor\'s 6,2: oak floorboards and a black-and-white marble hall from the front door, duck-egg walls over white raised-panel wainscot under a chair rail and a cornice; a flagstone kitchen with a sage-green run, a green enamel range under a copper hood, copper pans on a rail, a tall pantry press and a marble-topped work table with a copper jug and a bowl of lemons; a dining room with a long mahogany table and six upholstered chairs under a silver candelabrum, a mahogany sideboard of silver under a gilt mirror and two portraits; Blair\'s bed under a honeycomb quilt and a desk with a laptop and a book on bees; a mahogany sleigh bed under a navy coverlet, a chest of drawers, a cedar chest; Casey\'s study with a partner\'s desk, a green banker\'s lamp and an inkstand, a globe on its stand, low glazed bookcases and a leather club chair; the parlour\'s two camelback sofas facing across a tea table set for tea, a fern on its stand.',
   draw(p){
-    const pl = (typeof HDG_PLAN !== 'undefined' && HDG_PLAN) || null;
+    const pl = houseSplitPlan((typeof HDG_PLAN !== 'undefined' && HDG_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1410, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = HDG_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 1070, half: 46 };
@@ -103732,9 +103741,11 @@ function houseCanopy(fn){
       S(0.6, 1040, 1100, 120, 176, '#c8a070', '#9a7848', 1); S(0.7, 1044, 1096, 124, 172, honey); for(let z = 128; z < 172; z += 6) S(0.75, 1044, 1096, z, z + 0.6, honeyD);
       S(0.6, 1123, 1179, 108, 142, 'rgba(0,0,0,.06)');   // (the hive tools' rack stands off the block, a piece of its own: its faint shadow here)
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Thorne House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c6c0b0', gW: WR.paintW, gLow: [brick, brick, brickD], gCap: [trim, trim, trimD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, duck, null, 0, 0);
+      Fw(-30, D + 30, 0, 100, panel, null, 0, 0.3); for(let a = -30; a + 60 < D; a += 70) Fw(a, a + 60, 14, 86, null, panelD, 1, 0.35);
+      Fw(-30, D + 30, 0, 8, panelD, null, 0, 0.4); Fw(-30, D + 30, 98, 106, '#fbf9f4', panelD, 0.8, 0.4); Fw(-30, D + 30, H - 16, H, '#fbf9f4', panelD, 0.8, 0.4); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-2-0-0 -- */
@@ -103753,12 +103764,12 @@ function houseCanopy(fn){
      only the faces the eye sees. */
   name:'Moreau House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1449,
-  head:'Inside the Moreaus\' storybook cottage: a stone hooded fireplace, a wall of cuckoo clocks, a box bed, a puppet theatre and marionettes in the garage, beehives and a wishing well in the yard',
-  tags:['interior','pocket','house','storybook','cottage','garage','clocks','puppet theatre','marionettes','beehives','wishing well'],
-  desc:'The Moreaus\' Hollyhock Storybook on Ferris Taylor\'s 6,2: flagstone floors, limewashed plaster between dark oak posts under a stencilled vine; a stone hooded fireplace under the chimney, a log fire on its irons and a copper kettle on the hearth, a rose camelback loveseat and a rag rug before it and a three-legged stool; a window seat with check cushions under the leaded front window; a wooden TV on a sage chest painted with flowers, a moss velvet settee facing it and a red toadstool pouf; Casey\'s clock bench with a mantel clock open on it, brass movements and a magnifier lamp, under a wall of cuckoo clocks, and a longcase clock; a sage kitchen run with a farmhouse sink, a cream enamel range under a brick arch, copper pans and a plate rack, honey jars from the hives and a bread crock, a pine table with four painted chairs and a jug of hollyhocks, a tall larder; a half wall; the bed under a carved arched headboard and a sprigged quilt between two nightstands, Emery\'s box bed in its cupboard with its curtains drawn back, a low bookcase of bee books, a chest with a jug and bowl, a trunk with a bee veil -- and across the yard (hollyhocks down the cottage wall, a wishing well, a rose arbour over a bench, three beehives, garden gnomes and toadstools) the garage, Remy\'s puppet workshop: the puppet theatre with a castle backdrop and red curtains, two marionettes on its stage, his carving bench of heads and limbs, a rail of hanging marionettes, a shelf of carved heads and their little pastel microcar.',
+  head:'Inside the Moreaus\' storybook cottage: a stone hooded fireplace, a wall of cuckoo clocks, a box bed',
+  tags:['interior','pocket','house','storybook','cottage','clocks','puppet theatre','marionettes','beehives','wishing well'],
+  desc:'The Moreaus\' Hollyhock Storybook on Ferris Taylor\'s 6,2: flagstone floors, limewashed plaster between dark oak posts under a stencilled vine; a stone hooded fireplace under the chimney, a log fire on its irons and a copper kettle on the hearth, a rose camelback loveseat and a rag rug before it and a three-legged stool; a window seat with check cushions under the leaded front window; a wooden TV on a sage chest painted with flowers, a moss velvet settee facing it and a red toadstool pouf; Casey\'s clock bench with a mantel clock open on it, brass movements and a magnifier lamp, under a wall of cuckoo clocks, and a longcase clock; a sage kitchen run with a farmhouse sink, a cream enamel range under a brick arch, copper pans and a plate rack, honey jars from the hives and a bread crock, a pine table with four painted chairs and a jug of hollyhocks, a tall larder; a half wall; the bed under a carved arched headboard and a sprigged quilt between two nightstands, Emery\'s box bed in its cupboard with its curtains drawn back, a low bookcase of bee books, a chest with a jug and bowl, a trunk with a bee veil.',
   draw(p){
     const hallOn = houseWingLinked('Moreau House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof MOR_PLAN !== 'undefined' && MOR_PLAN) || null;
+    const pl = houseSplitPlan((typeof MOR_PLAN !== 'undefined' && MOR_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : MOR_IN.W, D = pl && pl.D > 1 ? pl.D : MOR_IN.D, H = pl ? pl.H : 250, LH = MOR_IN.LH, DZ = MOR_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 222, half: 46 };
@@ -103781,7 +103792,7 @@ function houseCanopy(fn){
        the rugs (flat, laid as the floor's) ---- */
     /* (seen from the street -- through the front door, walkinThrough -- only the cottage's own floor: the yard, the hall and the garage's would show
        in the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === MOR_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, '#b0a690');
     for(let b = 0, r = 0; b < D; b += 58, r++) for(let a = 0, k = 0; a < HE1; k++){ const w = 52 + ((r*7 + k*13) % 5)*9, a1 = Math.min(HE1, a + w);
@@ -104149,11 +104160,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(924, 1216, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(930, 1210, 0, GZ, '#e8e0cc', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(930, 1210, z - 1, z + 1, '#cfc6b0', null, 0, 0.4);
-      for(let a = 944; a < 1196; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfc6b0', 1, 0.45);
-      F(930, 1210, 0, 5, '#3a3a3e', null, 0, 0.5); F(1060, 1080, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(920, 1220, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(918, 924, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1216, 1222, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (a poster of the next show over the tins: a moon and stars on navy, a marionette's silhouette) */
       F(884, 914, 120, 196, '#2e3a5a', '#1e2a42', 1, 0.6); faceCircle(906, 0.7, 182, 6, '#f2d36a', null, 0); faceCircle(908, 0.75, 184, 5, '#2e3a5a', null, 0);
       for(const [a, z] of [[890, 186], [896, 170], [910, 160], [892, 150]]) faceCircle(a, 0.7, z, 1.2, cream, null, 0);
@@ -104248,9 +104254,7 @@ function houseCanopy(fn){
       /* (over Emery's box bed a painted star chart; by the bed a little round mirror) */
       S(0.4, 1340, 1420, 120, 180, oak, oakD, 1); S(0.5, 1344, 1416, 124, 176, '#2e3a5a'); for(let k = 0; k < 10; k++){ const b = 1350 + (k*23 % 62), z = 130 + (k*17 % 40); S(0.55, b, b + 2.4, z, z + 2.4, '#f2d36a'); }
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Moreau House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [plas, plas, plasD], gCap: [beamL, beam, beamD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-2-0-1 -- */
@@ -104264,12 +104268,12 @@ function houseCanopy(fn){
      under a serape, carved beds; the garage Ari's guitar shop. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Alvarez House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1358,
-  head:'Inside the Alvarezes\' Foursquare: saltillo tile and talavera, a pine kitchen with a comal, painted chairs at a long carved table, an upright piano, an easel; a guitar maker\'s shop in the garage, a hammock and a chiminea out back',
-  tags:['interior','pocket','house','foursquare','talavera','saltillo','piano','easel','luthier','guitar','garage'],
-  desc:'The Alvarezes\' Elmhurst Foursquare in Ferris Taylor: a saltillo tile floor, warm plaster walls over a band of blue-and-white talavera, ristras of red chiles and hung clay pots; a mint round-shouldered fridge, a pine kitchen run under a talavera-tiled top with a white enamel range in it, a comal and a pot of pozole on it, a white sink under the window, a tortilla press, a molcajete and a basket of tortillas on the counter; a window bench with striped cushions under the other front window; a round equipal table and two equipal barrel chairs; a long carved table under a striped runner with a bowl of limes and a jug of marigolds, six chairs painted red, yellow, turquoise and green; Sam\'s upright piano and its bench, sheet music and a metronome on it; Charlie\'s easel with a desert sun on its canvas, her paint taboret, canvases leaning on the wall; the TV on a carved console, two guitars on their stand, a coffee table made of an old carved door on iron legs on a striped rug, a sofa under a serape; Avery and Ari\'s carved bed under a striped blanket, a painted blue chest at its foot, a nightstand and its lamp; Sam\'s bed under a sun quilt and her bookshelf; Charlie\'s bed under a marigold quilt; a dresser with a radio and candles; an agave in its pot -- and across the yard (a hammock on its stand, a clay chiminea, a lemon tree in a pot, a raised bed of chiles, stacked terracotta pots, the bins) the garage, Ari\'s guitar shop: their wagon nose in, his luthier\'s bench with a guitar in its mould under spool clamps, the moulds and bodies hung on the block wall, a band saw, a rack of tonewood, a guitarron on its stand.',
+  head:'Inside the Alvarezes\' Foursquare: saltillo tile and talavera, a pine kitchen with a comal, painted chairs at a long carved table, an upright piano, an easel',
+  tags:['interior','pocket','house','foursquare','talavera','saltillo','piano','easel','luthier','guitar'],
+  desc:'The Alvarezes\' Elmhurst Foursquare in Ferris Taylor: a saltillo tile floor, warm plaster walls over a band of blue-and-white talavera, ristras of red chiles and hung clay pots; a mint round-shouldered fridge, a pine kitchen run under a talavera-tiled top with a white enamel range in it, a comal and a pot of pozole on it, a white sink under the window, a tortilla press, a molcajete and a basket of tortillas on the counter; a window bench with striped cushions under the other front window; a round equipal table and two equipal barrel chairs; a long carved table under a striped runner with a bowl of limes and a jug of marigolds, six chairs painted red, yellow, turquoise and green; Sam\'s upright piano and its bench, sheet music and a metronome on it; Charlie\'s easel with a desert sun on its canvas, her paint taboret, canvases leaning on the wall; the TV on a carved console, two guitars on their stand, a coffee table made of an old carved door on iron legs on a striped rug, a sofa under a serape; Avery and Ari\'s carved bed under a striped blanket, a painted blue chest at its foot, a nightstand and its lamp; Sam\'s bed under a sun quilt and her bookshelf; Charlie\'s bed under a marigold quilt; a dresser with a radio and candles; an agave in its pot.',
   draw(p){
     const hallOn = houseWingLinked('Alvarez House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof ALV_PLAN !== 'undefined' && ALV_PLAN) || null;
+    const pl = houseSplitPlan((typeof ALV_PLAN !== 'undefined' && ALV_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1358, H = pl ? pl.H : 250, LH = ALV_IN.LH, DZ = ALV_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
@@ -104568,11 +104572,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#e8e4da', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#c8c4b8', null, 0, 0.4);
-      for(let a = 84; a < 340; a += 66) F(a, a + 52, GZ - 28, GZ - 10, 'rgba(176,206,216,.45)', '#c8c4b8', 1, 0.45);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 360, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(356, 362, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: the pegboard of clamps -- it stands off the wall, a piece of its own: its faint shadow here -- and a wall clock) */
       F(374, 442, 106, 186, 'rgba(0,0,0,.08)', null, 0, 0.6);
       faceCircle(406, 0.7, 222, 12, '#2a2a2e', null, 0); faceCircle(406, 0.75, 222, 10, cream, null, 0); poly([P(406, 0.8, 222), P(406, 0.8, 229)], null, blk, 1); poly([P(406, 0.8, 222), P(411, 0.8, 222)], null, blk, 1);
@@ -104758,9 +104757,10 @@ function houseCanopy(fn){
       F(1484, 1530, 200, 236, '#4a3020', null, 0, 0.7); F(1488, 1526, 204, 232, '#d8d0bc', null, 0, 0.75); for(const [a, z] of [[1496, 214], [1506, 216], [1516, 214]]) faceCircle(a, 0.8, z, 3.6, '#8a7a64', null, 0);
     };
     houseWaysClear(items, 'Alvarez House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Alvarez House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [pla, pla, plaD], gCap: [darkL, dark, darkD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, pla, null, 0, 0);
+      Fw(-30, D + 30, 0, 8, darkD, null, 0, 0.3); Fw(-30, D + 30, H - 10, H, '#f8ecd0', null, 0, 0.3); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-7-2-2-0 -- */
@@ -214650,6 +214650,14 @@ const HOUSE_YARD = [
              { r: [49, 91, 1081, 1119], a: 32, b: -526, g: 1 }, { r: [139, 181, 1091, 1129], a: 72, b: -526, g: 1 }, { r: [259, 301, 1081, 1119], a: 124, b: -486, g: 1 }],
     ground: [['slabs', 6, 123, -597, -634, 16]],
     gground: [['slabs', 19, 79, -549, -609, 16], ['slabs', 71, 131, -549, -609, 16], ['slabs', 115, 169, -497, -557, 16]] },
+  { house: 'Thorne House',
+    pieces: [{ r: [57, 423, 157, 193], a: 152, b: -574, g: 1 }, { r: [77, 143, 35, 89], a: 85, b: -612, g: 1 }, { r: [197, 263, 35, 89], a: 181, b: -612, g: 1 }, { r: [317, 383, 35, 89], a: 269, b: -612, g: 1 },
+             { r: [297, 423, 247, 275], a: 244, b: -546, g: 1 }, { r: [463, 497, 103, 137], a: 19, b: -595 }, { r: [538, 572, 413, 447], a: 39, b: -511 }, { r: [538, 572, 583, 617], a: 67, b: -519 }],
+    gground: [['slabs', 55, 115, -586, -634, 16], ['slabs', 151, 211, -586, -634, 16], ['slabs', 239, 294, -586, -634, 16], ['slabs', 191, 294, -530, -561, 16]] },
+  { house: 'Alvarez House',
+    pieces: [{ r: [57, 343, 1287, 1343], a: 116, b: -611 }, { r: [107, 393, 1153, 1207], a: 340, b: -580 }, { r: [467, 563, 127, 179], a: 121, b: -340, g: 1 }, { r: [509, 581, 607, 673], a: 131, b: -387, g: 1 },
+             { r: [527, 593, 1027, 1093], a: 131, b: -521, g: 1 }, { r: [491, 549, 1221, 1279], a: 146, b: -590, g: 1 }],
+    gground: [['gravel', 82, 159, -319, -362]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
