@@ -79527,6 +79527,9 @@ function houseApartSideDoor(a, b, hw, h, leaf, trim){
   for(const [b0, b1] of [[b - hw + 6, b - 3], [b + 3, b + hw - 6]]) for(const [z0, z1] of [[8, h*0.45], [h*0.52, h - 8]]) S(a + 1, b0, b1, z0, z1, shade(leaf, 1.12), shade(leaf, .72), 0.8);
   faceCircle(a + 1.2, b + hw - 6, h*0.48, 2.2, '#d4aa48', null, 0);
 }
+/* (the split home's own door now -- its side door, its back door -- before a piece of the house that stands nearer the eye than it: a chimney past the
+   side door, an AC unit past the back step; drawn at the end by houseApartExteriors when nothing asks for it) */
+function houseApartDoorNow(D){ if(D && !D.done){ D.done = true; D.draw(); } }
 function houseApartExteriors(){
   for(const pk of POCKETS){ if(!pk.apart && !pk.houseOf) continue;
     for(const o of pk.apart || []){ const st = o.street, e = SHOPS.find(q => q.name === st.from); if(!e) continue;
@@ -79550,7 +79553,8 @@ function houseApartExteriors(){
         wrap = fn => fn && function(...x){ const f = this.yardFence, D = f && (f.sideDoor = { draw: door, done: false }), v = fn.apply(this, x); if(D) f.sideDoor = null; if(!D || !D.done) door(); return v; };
         if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); }
       /* (a north row's back, toward the eye, with no door of its own on the street: the kit's rear door there) */
-      if(st.draw && st.face === 's' && e.back){ const sd = st.draw, bk = e.back; e.back = function(...x){ const v = bk.apply(this, x); rearDoor(st.a, sd.trim, sd.leaf, -st.b, 92); return v; }; } }
+      if(st.draw && st.face === 's' && e.back){ const sd = st.draw, bk = e.back; e.back = function(...x){
+          const D = this.backDoor = { draw: () => rearDoor(st.a, sd.trim, sd.leaf, -st.b, 92), done: false }, v = bk.apply(this, x); this.backDoor = null; if(!D.done) D.draw(); return v; }; } }
     if(pk.houseOf){ const g = SHOPS.find(q => q.name === pk.from); if(g && !g._apartBig){ const fr = g.frame && g.frame();
       g._apartBig = true;   // (its big door SHUT from the street, as the Street Garage draws it -- never see for good (Sir, 2026-12-23: "looks like we lost the doors on the garage"); it rolls up as he comes to it, the room seen through it, and down again: queueGarageDoor. Walked into all the same, its doorway open in the volume, and taken in there, W32)
       if(fr) g.vol = Object.assign({}, g.vol, { opens: (g.vol.opens || []).concat([{ name: 'garage doorway', poly: volRect(fr.A0 + 18, fr.A1 - 18, fr.BF - 90, fr.BF + 4), walk: true }]) }); } }
@@ -197871,6 +197875,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(let a = 32; a < 432; a += 7) F(a, a+1.2, 120, 230, shade(c.clad,.74), null, 0, -506.4);
     houseWin(120, 340, 156, 200, -506, '#2a2a2e', '#2a2a2e', -1, { plain:true });
     this.rail(c);
+    houseApartDoorNow(this.backDoor);   // (its step before the unit beside it, nearer the eye)
     houseProp('ac unit', () => acUnit(300, 0, 506));
   }
 },
@@ -198376,6 +198381,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(let b = -104; b < 0; b += 9) poly([P(195,b,0.7), P(265,b,0.7)], null, '#8f5038', 1);
   },
   chimney(c){
+    if(state.back) houseApartDoorNow(this.yardFence && this.yardFence.sideDoor);   // (seen from the back the chimney stands in front of the side door)
     box(420, 444, -320, -290, 0, 330, shade(c.stone,1.06), c.stone, shade(c.stone,.8));
     for(let z = 10; z < 330; z += 14) S(444.3, -320, -290, z, z+1.4, shade(c.stone,.74));
   },
