@@ -770,7 +770,9 @@ function hoodLockAllows(x, y){
   if(x > CPL_ANNEX.x0 && x < CPL_ANNEX.x1 && y < CPL_ANNEX.y1) return true;
   if(y < -1500 && WORLDGEN_COAST && fhTrailSurface(x, y)) return true;   // THE FOOTHILL TRAILS: open any time (Sir, 2026-12-02)
   if(y < -1500 && WORLDGEN_COAST && plateauOpen(x, y)) return true;      // THE HIGH PLATEAU off the trails (plateauOpen)
-  if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;   // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
+  if(typeof BD !== "undefined" && BD.stage !== 'idle' && bdCourseOpen(x, y)) return true;
+  if(typeof RK !== "undefined" && rkShown() && rkCourseOpen(x, y)) return true;   // (the race kit's courses the same: RK)
+    // THE BOARDWALK DASH's course, while the race is up (Sir, 2026-12-06: "the out of bounds rule is makeing tipsy do donuts")
   if(typeof ftSeaOpen === "function" && ftSeaOpen(x, y)) return true;
   /* THE WATER IS OPEN TO A BOAT (Sir, 2026-12-17: "the water needs to be open for the water based missions"): in a boat (the sail class),
      the water a boat sails (owWaterFn: the harbor's basin, the sea) is his whatever slice it lies off; the land stays the slices' */
@@ -11219,7 +11221,7 @@ function owTrailer(ow, SV){
 function owStep(scene, dt){
   if(scene.ow && scene.ow.cliff){ owCliffTick(scene, scene.ow, dt); return; }   // (tumbling down off the high plateau: PLATEAU_EDGE)
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
-  const ow = scene.ow, FP = fleetPhys(), D = boostPhys(balancePhys(FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || OW_D))), W = ow.world;   // (the Speed Boost's burst over any of them: boostPhys)   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
+  const ow = scene.ow, FP = fleetPhys(), D = boostPhys(balancePhys(FP.D || lightPhys((typeof csPhys === "function" && csPhys()) || (typeof fsPhys === "function" && fsPhys(ow)) || bdPhys() || gpPhys() || rkPhys() || OW_D))), W = ow.world;   // (the Speed Boost's burst over any of them: boostPhys)   // (the Boardwalk Dash's: bdPhys; the Lightweight Chassis over any of them: lightPhys)   // (the Cone Slalom's race pace while its run is live: csPhys)   // (a fleet vehicle's own numbers: fleetPhys, the FLEET registry)
 
   /* CATCH-ALL, ARMED BEFORE ANYTHING ELSE RUNS. Position at the end of
      the previous step vs. position now: any difference was written by
@@ -11444,7 +11446,7 @@ function owStep(scene, dt){
                             (semiParkBlocks(x, y, D.botR) || bbRackBlocks(x, y, D.botR) || amrLoadBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) ||   // a trailer left standing; Brew & Bolt's scooter rack (BB_RACK)
                             (!FP.fly && gwBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null) || CITY_PEOPLE.blockAt('world', x, y, D.botR, FP.fly) ||   // THE GETAWAY's charter; the people who are solid (CITY_PEOPLE.blocks: the derby's, Sun Deck Motor Lodge's)
                             (!FP.fly && !FP.step && !ow.ovp && !kerbClimber() && !csKerbOver() && !ollieOver(ow, OLLIE_JUMP.kerbZ) && owCurbBlocks(ow, W, x + (ox||0), y + (oy||0), x, y) ? OW_CURB_BLOCK : null) ||   // the estate too: its streets have kerbs now (flying: over them)
-                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||
+                            (csBaleBlocks(x, y, D.botR) || fsBaleBlocks(x, y, D.botR) || rkPropBlocks(x, y, D.botR) ? OW_CURB_BLOCK : null) ||
                               // (and the Foothill Scramble's at its junctions: SCR_BALE)
                                // THE CONE SLALOM's hay bales (glanced off: csGlance)
                             (sierraBlocks(x, y, D.botR) || sierraCrosses(ow.px, ow.py, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // SIERRA VISTA walls
@@ -13290,6 +13292,7 @@ function owDispatchTipFail(scene){
   if(typeof fsOwnsTip === "function" && fsOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; fsEnd(scene, 'tipped over'); return; }
   if(typeof bdOwnsTip === "function" && bdOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; bdEnd(scene, 'tipped over'); return; }   // (the Boardwalk Dash's: the same)   // (the Foothill Scramble's: the same)
   if(typeof csOwnsTip === "function" && csOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; csEnd(scene, 'tipped over'); return; }
+  if(rkOwnsTip()){ if(scene.ow) scene.ow.failHold = true; rkEnd(scene, 'tipped over'); return; }   // (a race on the race kit)
   if(gpOwnsTip()){ if(scene.ow) scene.ow.failHold = true; gpEnd(scene, 'tipped over'); return; }   // (the Campus Grand Prix's: the same)
   if(typeof hjwOwnsTip === "function" && hjwOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; hjwEnd(scene, 'tipped'); return; }   // (the Hydrant Jump's: a burst, a short, an overshoot, its own card -- HJW.why)   // (the Cone Slalom's run: its own fail card, no crew, no pad -- csTick does not run while he is down)
   if(typeof sjOwnsTip === "function" && sjOwnsTip(scene)){ if(scene.ow) scene.ow.failHold = true; sjEnd(scene, 'tipped over'); return; }   // (the Stunt Jump Challenge's run: its own fail card, no crew)
@@ -64446,8 +64449,8 @@ function gpNearest(x, y, hint){
 /* the course's street kept clear of traffic while the race is on (trafficActive, ridersActive ask) */
 function gpShut(){ return (gpOn() || GP.hold) && !!gpPlan(); }
 function gpClear(list, t){
-  if(!gpShut()) return list;
-  const P = gpPlan(), B = P.bb; let out = null;
+  const RP = rkShut(); if(!RP && !gpShut()) return list;   // (and a race's on the kit: rkShut)
+  const P = RP || gpPlan(), B = P.bb; let out = null;
   for(let i = 0; i < list.length; i++){ const tr = list[i], w = !tr.errand && trafficWorldAt(tr, t).wp, m = 780; let shut = !!w && w.x > B.x0 - m && w.x < B.x1 + m && w.y > B.y0 - m && w.y < B.y1 + m;
     if(shut){ shut = false; for(let k = 0; k < P.ss.length && !shut; k += 6) shut = Math.hypot(P.ss[k].x - w.x, P.ss[k].y - w.y) < m; }
     if(shut){ if(!out) out = list.slice(0, i); } else if(out) out.push(tr); }
@@ -65107,7 +65110,7 @@ function ollieGround(x, y){ return coveZ(x, y) + sierraZ(x, y); }
 /* a race or a challenge under way (the RK rules: the rival only just beaten on a clean run; an ollie is in none of them) */
 function ollieRaceOn(){
   const L = st => st === 'lineup' || st === 'count' || st === 'live';
-  try { return L(CS.stage) || L(SCR.stage) || L(BD.stage) || L(GP.stage) || L(BLP.stage) || hjwOn() || sjOn(); } catch(e){ return true; }
+  try { return L(CS.stage) || L(SCR.stage) || L(BD.stage) || L(GP.stage) || L(RK.stage) || L(BLP.stage) || hjwOn() || sjOn(); } catch(e){ return true; }
 }
 /* the button's place: he is driving freely, on the ground */
 function ollieCan(s){
@@ -65560,7 +65563,8 @@ SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_BAL.d.st !== 'in' || !f
    those stay as they were); on in the Ripple Run, which is built for it; off on a fleet craft (its own). Seed: tpProfile.missionsCompleted.add('fv-balance'); tpSaveProfile() */
 const BALANCE = { k: 0.7, D: null, src: null };
 function balanceHas(){ return fuDone('fv-balance'); }
-function balanceK(){ return balanceHas() && !(typeof fleetCur === "function" && fleetCur()) && !(typeof ollieRaceOn === "function" && ollieRaceOn()) ? BALANCE.k : 1; }
+function balanceK(){ const own = !(typeof fleetCur === "function" && fleetCur());
+  return (own && balanceHas() && !(typeof ollieRaceOn === "function" && ollieRaceOn()) ? BALANCE.k : 1)*(own && bullBarOn() ? BULL_BAR.tip : 1); }   // (the Bull Bar's weight: far harder to put over)
 function balancePhys(D){
   const k = balanceK(); if(k === 1) return D;
   const B = BALANCE; if(B.src !== D || !B.D){ B.src = D; B.D = Object.assign({}, D); }
@@ -202884,7 +202888,7 @@ function blpMedalOf(score){ for(const m of BLP_PLAN.medals) if(score >= m[1]) re
 /* offered now: free play, nothing else holding him, Tipsey himself (no fleet vehicle, no loan), no other challenge up */
 function blpOffered(scene){
   return !!scene && scene.mode === "freeroam" && scene.state === "play" && blpOpen() && !storiesHidden() && !fleetCur() && !FLEET_LOAN
-      && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+      && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown();
 }
 function blpLook(){
   if(!blpLook.c){ const b = streetLook(BLP_PLAN.look, { adult: true, aid: 'none', type: 'man', sex: 'm' }), U = TIPSY_CREW_UNIFORM;
@@ -205344,7 +205348,7 @@ function brSeaWet(x, y){
 }
 function brOpen(scene){
   return !!scene && scene.mode === "freeroam" && scene.state === "play" && seasonSideOpen('boat-race') && !storiesHidden()
-    && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !(typeof fsShown === "function" && fsShown());
+    && !(typeof csShown === "function" && csShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown() && !(typeof fsShown === "function" && fsShown());
 }
 /* the survey boat's own numbers (BOAT_DYN, FLEET's vMax), for Riptide's helm */
 function brDyn(){ return { B: BOAT_DYN['boat:drone'], vMax: (FLEET['boat:drone'].ctl && FLEET['boat:drone'].ctl.vMax) || 0.34 }; }
@@ -205652,6 +205656,7 @@ function raceArrowTarget(){
   if(CS.stage === 'live'){ const g = (CS.gates || []).find(g => !g.done); return g ? csAt(g.leg, g.u, g.vc) : csAt(csLegs().length - 1, CS_PLAN.finishAlong, 0); }
   if(SCR.stage === 'live'){ const P = fsPlan(); return raceArrowAhead(P.ss, SCR.myS || 0, P.fin.s); }
   if(BD.stage === 'live'){ const P = bdPlan(); return raceArrowAhead(P.ss, BD.myS || 0, P.fin.s); }
+  if(rkLive()){ const P = rkPlan(); return raceArrowAhead(P.ss, RK.myS || 0, P.fin.s); }
   if(GP.stage === 'live'){ const P = gpPlan(); return raceArrowAhead(P.ss, GP.myS || 0, P.fin.s); }
   return null;
 }
@@ -275890,7 +275895,7 @@ function hjwPutOnLine(scene){
 function hjwStart(scene){
   scene = scene || scn();
   if(!scene || !scene.ow || !scene.ow.on || hjwShown()) return;
-  if((typeof csShown === "function" && csShown()) || (typeof fsShown === "function" && fsShown()) || (typeof bdShown === "function" && bdShown())) return;
+  if((typeof csShown === "function" && csShown()) || (typeof fsShown === "function" && fsShown()) || (typeof bdShown === "function" && bdShown()) || rkShown()) return;
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   if(scene.attractStop) scene.attractStop();
   hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
@@ -276641,7 +276646,7 @@ function rivalFaceTick(scene, ow, R, T, dt){
   R.yaw = rivalFaceEase(R.yaw, rivalFaceYaw(to), dt); ow.yaw = rivalFaceEase(ow.yaw, rivalFaceYaw(to + Math.PI), dt);
 }
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
-  && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
+  && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown(); }
 /* the charge that lands him on the catch ramp's middle with every hydrant cleared: the course's own flight (hjwDrive's), tried along the bar */
 function hjrSolve(ch){
   const lift = ch.kicker.lift; let best = null;
@@ -276968,7 +276973,7 @@ function tpGrantUpgrade(id){
 /* DRIFTING: in a race always; anywhere else once the Race Slicks are on him -- Tipsey's own wheels only (a fleet vehicle, a steered
    one, a deck or a room keeps its own grip) */
 function driftAllowed(ow){
-  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || GP.stage === 'live') return true;
+  if(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || GP.stage === 'live' || rkLive()) return true;
   if(!tpHasUpgrade('slicks')) return false;
   return !(typeof fleetCur === "function" && fleetCur()) && !ow.deck && !(typeof pocketAt === "function" && pocketAt(ow.px, ow.py));
 }
@@ -276982,7 +276987,7 @@ const DRIFT_FX = { skid: [], smoke: [], spray: [], last: null, smokeT: 0, dustT:
 function driftFxTick(scene, ow){
   const F = DRIFT_FX, sk = F.skid, sm = F.smoke;
   if(!ow || !ow.on) return;
-  const off = (ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py)) || (WORLDGEN_COAST && typeof bdShown === "function" && bdShown() && bdOnSand(ow.px, ow.py)), air = (ow.jumpZ || 0) >= 1 || (ow.duneAirZ || 0) >= 1;   // (ruts and dust in the Boardwalk Dash's sand too)
+  const off = (ow.py < -1500 && WORLDGEN_COAST && !!fhTrailSurface(ow.px, ow.py)) || (WORLDGEN_COAST && typeof bdShown === "function" && bdShown() && bdOnSand(ow.px, ow.py)) || rkOff(ow.px, ow.py), air = (ow.jumpZ || 0) >= 1 || (ow.duneAirZ || 0) >= 1;   // (ruts and dust in the Boardwalk Dash's sand too)
   const mud = off && !air ? fhMudAt(ow.px, ow.py) : 0, fast = Math.abs(ow.vel)/OW_D.vMax;
   /* A SPIN-OUT MARKS THE GROUND TOO (Sir, 2026-12-15: "i really like the skids that got laid from the puddle spin lets add that to the game
      everywhere"): wherever he pirouettes (ow.spin: a wet floor, a puddle), his back tyres leave the drift's marks and smoke as he comes round */
@@ -277015,7 +277020,7 @@ function driftFxTick(scene, ow){
 /* THE GROUND THE MARKS LIE ON (Sir, 2026-12-03: "same issue we had with the headlight we have with the tire marks"): off a trail or road
    the hillside is nobody's ground to sierraZ (0), so a mark, a puff or a fleck past a trail's edge lay on the plain hundreds below and
    the mark ran down to it; there the hill's own height (miradorGroundZ) is the ground -- as the headlights' pool (gzAt) */
-function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0) || (WORLDGEN_COAST && x < -2100 && typeof bdShown === "function" && bdShown() ? bdGroundZ(x, y) : 0); }   // (and the dunes' sand, in the Boardwalk Dash)
+function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0) || (WORLDGEN_COAST && x < -2100 && typeof bdShown === "function" && (bdShown() || rkShown()) ? bdGroundZ(x, y) : 0); }   // (and the dunes' sand, in a race on them)
 function driftFxQueue(scene, vq){
   const F = DRIFT_FX, D = FH_DIRT;
   /* the smoke: soft grey puffs, rising and spreading as they fade (on the trails, tan dust, lower and broader) */
@@ -277064,7 +277069,7 @@ function csPhys(){
    speed (a graze nothing, a steep hit a little). Square on, he bounces off at a third of his pace. Returns true when it handled it. */
 function csGlance(ow, sx, sy, blockAt, pR){
   /* (racing; and on the foothill trails any time -- their edges are the hill's, not a kerb: FH_TRAIL) */
-  if(!(ow.vel > 0) || !(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || (ow.py < -1500 && fhTrailSurface(ow.px, ow.py)))) return false;
+  if(!(ow.vel > 0) || !(CS.stage === 'live' || (typeof SCR !== "undefined" && SCR.stage === 'live') || (typeof BD !== "undefined" && BD.stage === 'live') || rkLive() || (ow.py < -1500 && fhTrailSurface(ow.px, ow.py)))) return false;
   for(let deg = 10; deg <= 80; deg += 10) for(const sg of [1, -1]){
     const r = sg*deg*Math.PI/180, c = Math.cos(r), sn = Math.sin(r);
     const tx = (sx*c - sy*sn)*c, ty = (sx*sn + sy*c)*c;
@@ -277140,7 +277145,7 @@ const SJ_BAY = (() => { const S = SJ_PLAN.start, dv = { x: 1, y: 0 }, rv = { x: 
 function sjOffered(scene){
   return !!scene && sjOpen() && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !sjShown()
     && !(typeof fleetCur === "function" && fleetCur()) && !(typeof csShown === "function" && csShown())
-    && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown());
+    && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown();
 }
 function sjTimeText(s){ return Math.floor(s/60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
 function sjCountEl(on){
@@ -277531,7 +277536,7 @@ function csTick(scene, ow){
    Drive up to him and stop, and he turns to face him and asks (hospSayCard): "You're on!" lines them both up for 3-2-1-GO, "Not now"
    and he lets it be till Tipsey has driven off. Solid, as in the race. */
 const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pavement south of the road out of the turning circle: off the residents' way)
-function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && seasonSideOpen('cone-slalom') && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()); }
+function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && seasonSideOpen('cone-slalom') && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown(); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !CS.talk) return;
@@ -278161,7 +278166,7 @@ function csBaleBlocks(x, y, R){
     for(const b of csBales()) for(let i = Math.floor((b.x0 - 400)/400); i <= Math.floor((b.x1 + 400)/400); i++) for(let j = Math.floor((b.y0 - 400)/400); j <= Math.floor((b.y1 + 400)/400); j++){
       const k = i + "," + j; if(!_csBaleIdx.has(k)) _csBaleIdx.set(k, []); _csBaleIdx.get(k).push(b); } }
   const L = _csBaleIdx.get(Math.floor(x/400) + "," + Math.floor(y/400));
-  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ CS.baleTouch = b; return true; }
+  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ CS.baleTouch = b; return !bullBarOn(); }
   return false;
 }
 /* A BALE HIT MOVES (Sir, 2026-12-02: "if you hit the hay it needs a collision it should move"): the one he runs into is shoved the
@@ -278175,7 +278180,7 @@ function csBalesTick(scene, ow, dtMs){
     if(bt.vx*hx + bt.vy*hy < sp*0.7){                              // (a fresh shove, not one he is already pushing on)
       const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py;
       bt.vx = hx*sp; bt.vy = hy*sp; bt.spin = Math.sign(hx*ry - hy*rx || 1)*H.spin*(0.5 + ow.vel/0.4); bt.moving = true;
-      ow.vel *= H.keep;
+      if(!bullBarOn()) ow.vel *= H.keep;
       if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4));
     }
   }
@@ -278388,7 +278393,7 @@ function fsPhys(ow){
   return D;
 }
 /* ATLAS AT THE TRAILHEAD: stop beside him and he asks */
-function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('foothill-scramble') && !fsShown() && !csShown() && !(typeof bdShown === "function" && bdShown())
+function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('foothill-scramble') && !fsShown() && !csShown() && !(typeof bdShown === "function" && bdShown()) && !rkShown()
   && !(typeof fleetCur === "function" && fleetCur()); }
 function fsHostTick(scene, ow){
   if(seasonHeld('foothill-scramble') && !SCR.talk) return;                  // (not there until its hood's season: no host to bump)
@@ -278686,7 +278691,7 @@ function fsBaleBlocks(x, y, R){
     for(const b of fsBales()) for(let i = Math.floor((b.x0 - 400)/400); i <= Math.floor((b.x1 + 400)/400); i++) for(let j = Math.floor((b.y0 - 400)/400); j <= Math.floor((b.y1 + 400)/400); j++){
       const k = i + "," + j; if(!_fsBaleIdx.has(k)) _fsBaleIdx.set(k, []); _fsBaleIdx.get(k).push(b); } }
   const L = _fsBaleIdx.get(Math.floor(x/400) + "," + Math.floor(y/400));
-  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ SCR.baleTouch = b; return true; }
+  if(L) for(const b of L) if(baleHolds(b, x, y, R)){ SCR.baleTouch = b; return !bullBarOn(); }
   return false;
 }
 /* a knocked bale slides, and knocks the next (the slalom's CS_BALE_HIT) */
@@ -278697,7 +278702,7 @@ function fsBalesTick(scene, ow, dtMs){
     if(bt.vx*hx + bt.vy*hy < sp*0.7){
       const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py;
       bt.vx = hx*sp; bt.vy = hy*sp; bt.spin = Math.sign(hx*ry - hy*rx || 1)*H.spin*(0.5 + ow.vel/0.4); bt.moving = true;
-      ow.vel *= H.keep;
+      if(!bullBarOn()) ow.vel *= H.keep;
       if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4));
     }
   }
@@ -279049,7 +279054,7 @@ function lightPhys(D){
 }
 function lightRivalPhys(vMul){ const D = rivalPhys(vMul), K = LIGHT_CHASSIS; D.accel *= K.accel; D.turnVWash = Math.max(D.turnVWash, K.wash); D.turnCreep = Math.max(D.turnCreep, K.creep); return D; }
 /* DASH BY THE START ON THE BEACH: stop beside him and he asks */
-function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('boardwalk-dash') && !bdShown() && !csShown()
+function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !seasonHeld('boardwalk-dash') && !bdShown() && !rkShown() && !csShown()
   && !(typeof fsShown === "function" && fsShown()) && !(typeof fleetCur === "function" && fleetCur()); }
 function bdHostTick(scene, ow){
   if(seasonHeld('boardwalk-dash') && !BD.talk) return;                  // (not there until its hood's season: no host to bump)
@@ -279472,6 +279477,416 @@ function bdQueue(scene, vq){
       vq.push({ depth: key, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: RV.x, y: RV.y, z, fwd, side: { x: -fwd.y, y: fwd.x },
         ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus }) }); } }
 }
+/* ==================== THE RACE KIT (rr-kit; docs/kits/races.md RK0-RK24) ====================
+   One engine every new race against a rival robot runs on, lifted from the Cone Slalom, the Foothill Scramble and the Boardwalk Dash (which
+   keep their own code: their courses and finishes are signed off). A race is a DEF given to rkDefine(); the kit does the rest: the rival
+   at his spot, the talk (face to face), the drive to the line and the spin into the race look, the count, the clock, the rival's driving,
+   the bumping, what is knocked about on the course, the finish (banner, confetti, run-out, his word), the card, his tips, the upgrade, the
+   skins and his ride. One race is up at a time (RK). A def:
+     id, name, link      the mission's id, its name, its ?race= link
+     rival               { key (RACE_RIVALS, and his skin's id), name, role, v (pace, units a second), R, host: { x, y, th, near, leave }, loadout, pace: [lo, hi], phys(D) }
+     skin, build, trophy, upgrade     what a win gives (skin: the race's own Tipsey variant; build: his ride's, raced on)
+     vMul, hw, lane, away, runOut, countMs, rollV, parK      as BD_PLAN's
+     raw(h)              the course's corners [[x, y]..] (h: the heat); fillet: how far they are rounded; finAt / stAt: the finish and the start
+                         along it, from its ends
+     say                 { first, again, rematch, won, lost }; won and lost say the gap at %
+     fails               { 'left the course': [head, line], .. } over the kit's own
+     col                 { band (the banner's top), ink (the card's figures), shade }
+     z(x, y), off(x, y)  the course's ground height, and where it is dirt or sand (0 and never, left out); dune: racers leave its crests
+     lineup(to, who)     its own way to the line; heats: best of so many (odd ones run back the other way: raw(h))
+     tree                launched on the light (a drag strip's): three ambers and a green
+     props()             what stands on the course and is knocked about: [{ key, kind, cx, cy, a0, len, dep, h }]; drawProp(scene, g, b)
+     shut                its streets kept clear of traffic (gpClear)
+     on: { start, tick, queue, over, quit, rival }     its own hooks: over(scene, ow, me, P) names a fail
+   TIPS, the week's off the rival, by the day's high-water (tpProfile.races[id].paid), claimed on the server as race D.id. */
+const RK_RACES = {};
+var RK = { stage: 'idle', id: null, el: 0, heat: 0, hw: [0, 0], raced: {}, won: {}, talk: null, snooze: null, hostTh: {} };
+var RK_LINK = null;
+function rkDefine(D){
+  for(const [k, v] of Object.entries({ vMul: 2.4, hw: 150, lane: 60, away: 420, runOut: 420, countMs: 3000, rollV: 620, parK: 1.5, fillet: 220 })) if(D[k] == null) D[k] = v;
+  RK_RACES[D.id] = D;
+  RACE_RIVALS[D.rival.key] = { name: D.rival.name, race: D.id, upgrade: D.upgrade, loadout: D.rival.loadout, ride: D.rival.key };
+  /* A LINK STRAIGHT TO THE RIVAL (as ?race=boardwalk): ?race=<link> stands Tipsey a little way from him, the race open for that session. Nothing is saved */
+  let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
+  if(D.link && q === D.link){ RK_LINK = D.id;
+    window.TIPSEY_BOOT_LINK = s => { const H = D.rival.host, a = D.linkAt || { x: H.x + Math.cos(H.th || 0)*330, y: H.y + Math.sin(H.th || 0)*330 }; HOOD_LOCK.owned.add(hoodCellAt(H.x, H.y).idx); if(s.ow) owStandUpAt(s, a.x, a.y, Math.atan2(H.y - a.y, H.x - a.x)); }; }
+  return D;
+}
+function rkD(){ return RK.id ? RK_RACES[RK.id] : null; }
+function rkShown(){ return !!RK && RK.stage !== 'idle'; }
+function rkLive(){ return !!RK && RK.stage === 'live'; }
+function rkOwnsTip(){ return !!RK && (RK.stage === 'live' || RK.stage === 'count' || RK.stage === 'finish'); }
+function rkOpen(D){ return RK_LINK === D.id || seasonSideOpen(D.id); }
+function rkZ(D, x, y){ return D.z ? D.z(x, y) : 0; }
+/* the course laid out: its line sampled every 40, its start and its finish (as bdPlan). One per way it is run */
+function rkPlan(D, h){
+  D = D || rkD(); h = D.heats ? (h != null ? h : RK.heat) % 2 : 0;
+  const C = D._plans || (D._plans = {}); if(C[h]) return C[h];
+  const raw = D.raw(h); if(!raw) return null;
+  const ss = mirSample(mirFillet(raw, D.fillet), 40); let acc = 0;
+  ss.forEach((q, i) => { if(i) acc += Math.hypot(q.x - ss[i - 1].x, q.y - ss[i - 1].y); q.s = acc; q.z = 0; q.gr = 0; q.th = Math.atan2(-q.nx, q.ny); });
+  const n = ss.length;
+  ss.forEach((q, i) => { const a = ss[Math.max(0, i - 5)], b = ss[Math.min(n - 1, i + 5)]; q.v = D.rival.v*(1 - (D.bendEase || 0.45)*Math.min(1, Math.abs(walkinAng(b.th - a.th))/1.2)); });
+  const s0 = D.stAt || 80, s1 = acc - (D.finAt || 40), st = Object.assign(fsAtS(ss, s0), { s: s0 }), fin = Object.assign(fsAtS(ss, s1), { s: s1 }), L = s1 - s0;
+  return (C[h] = { ss, st, fin, L, par: Math.round(L/(OW_D.vMax*1000*D.vMul)*D.parK/5)*5 + 5 });
+}
+/* how far along the line a point is, searched near the last answer only (a course may cross or pass itself) */
+function rkNearest(P, x, y, hint){
+  const ss = P.ss, n = ss.length, lo = hint != null ? Math.max(0, hint - 50) : 0, hi = hint != null ? Math.min(n - 1, hint + 50) : n - 1;
+  let bi = lo, bd = Infinity;
+  for(let i = lo; i <= hi; i++){ const dx = ss[i].x - x, dy = ss[i].y - y, d = dx*dx + dy*dy; if(d < bd){ bd = d; bi = i; } }
+  return { s: ss[bi].s, d: Math.sqrt(bd), i: bi };
+}
+/* the course and a reach round it, open past the zone line while its race is up (hoodLockAllows) */
+function rkCourseOpen(x, y){
+  const D = rkD(); if(!D) return false;
+  const C = 250;
+  if(!D._open){ D._open = new Set(); const n = Math.ceil((D.away + 200)/C);
+    const mark = (px, py) => { const ci = Math.floor(px/C), cj = Math.floor(py/C); for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++) D._open.add((ci + a) + "," + (cj + b)); };
+    for(const h of D.heats ? [0, 1] : [0]){ const P = rkPlan(D, h); if(!P){ D._open = null; return false; }
+      for(let i = 0; i < P.ss.length; i += 4) mark(P.ss[i].x, P.ss[i].y);
+      for(let u = 0; u <= D.runOut + 200; u += 200) mark(P.fin.x + Math.cos(P.fin.th)*u, P.fin.y + Math.sin(P.fin.th)*u); }
+    mark(D.rival.host.x, D.rival.host.y); }
+  return D._open.has(Math.floor(x/C) + "," + Math.floor(y/C));
+}
+/* its streets shut to traffic while it is up (gpClear asks) */
+function rkShut(){ const D = rkShown() ? rkD() : null; if(!D || !D.shut) return null; const P = rkPlan(D); if(!P) return null;
+  if(!P.bb) P.bb = { x0: Math.min(...P.ss.map(q => q.x)), x1: Math.max(...P.ss.map(q => q.x)), y0: Math.min(...P.ss.map(q => q.y)), y1: Math.max(...P.ss.map(q => q.y)) };
+  return P; }
+/* on its dirt or sand (driftFxTick asks: ruts and dust) */
+function rkOff(x, y){ const D = rkShown() ? rkD() : null; return !!(D && D.off && D.off(x, y)); }
+/* RACE PACE (owStep asks, as csPhys) */
+const _rkPhysD = {};
+function rkPhys(){
+  if(!rkLive()) return null;
+  const D = _rkPhysD, k = rkD().vMul;
+  Object.assign(D, OW_D); D.vMax = OW_D.vMax*k; D.accel = OW_D.accel*k; D.turnVPeak = OW_D.turnVPeak*k; D.leanGain = OW_D.leanGain*0.6;
+  return D;
+}
+/* the two places on the line: Tipsey on its left lane, the rival its right, both facing along it */
+function rkGrid(D, P){ const q = P.st, L = D.lane; return { t: { x: q.x + q.nx*L, y: q.y + q.ny*L, yaw: q.th }, r: { x: q.x - q.nx*L, y: q.y - q.ny*L, yaw: q.th } }; }
+function rkOffered(scene, D){
+  return !!scene && scene.mode === "freeroam" && scene.state === "play" && !scene._inside && rkOpen(D) && !storiesHidden() && !rkShown() && !csShown() && !fsShown() && !bdShown()
+    && !fleetCur() && !FLEET_LOAN && !scene.ow.deck && (!D.offered || D.offered(scene));
+}
+/* he is there: the race open, and his own hours (host.gone) */
+function rkHere(D){ return rkOpen(D) && !(D.rival.host.gone && RK_LINK !== D.id && D.rival.host.gone()); }
+/* THE RIVAL AT HIS SPOT: stop beside him and he asks (RK2, RK3) */
+function rkHostTick(scene, ow, D){
+  const H = D.rival.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy), dt = Math.min(scene._frameDt || 16, 40), talk = RK.talk === D.id;
+  if(!talk && (d > 2500 || !rkHere(D))) return;
+  if(d < D.rival.R && d > 0.01 && !(ow.jumpZ > 40)){ const k = D.rival.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  const th0 = H.th || 0, th = RK.hostTh[D.id] != null ? RK.hostTh[D.id] : th0;
+  if(talk){
+    if(!rkOffered(scene, D)){ RK.talk = null; hospSayCard(null); return; }
+    const R = { x: H.x, y: H.y, yaw: th }; rivalFaceTick(scene, ow, R, RK.talkPose, dt); RK.hostTh[D.id] = R.yaw; return; }
+  RK.hostTh[D.id] = rivalFaceEase(th, th0, dt);
+  if(RK.snooze === D.id && d > (H.leave || 320)) RK.snooze = null;
+  if(RK.talk || RK.snooze === D.id || d > (H.near || 170) || Math.abs(ow.vel) > 0.04 || !rkOffered(scene, D)) return;
+  RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H);
+  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
+    at: () => ({ x: H.x, y: H.y, z: -95 }),
+    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); },          // (the race seen at view 3: RK3)
+    no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
+  if(typeof sfxThump === "function") sfxThump(0.15);
+}
+function rkLineupPath(D, to, who){
+  if(D.lineup){ const L = D.lineup(to, who); if(L) return L; }
+  const ax = Math.cos(to.yaw), ay = Math.sin(to.yaw); return [{ x: to.x - ax*110, y: to.y - ay*110 }, { x: to.x, y: to.y }];
+}
+function rkRivalNew(D, P){ const rr = Math.random, q = D.rival.pace || [1.0, 1.04], H = D.rival.host;
+  return { s: P.st.s, i: P.st.i || 0, done: false, t: 0, q: { pace: q[0] + rr()*(q[1] - q[0]), ph: [rr()*6.3, rr()*6.3, rr()*6.3] }, x: H.x, y: H.y, th: H.th || 0, moving: false, da: {} }; }
+function rkStart(scene, id, drive){
+  scene = scene || scn();
+  const D = RK_RACES[id]; if(!D || !scene || !scene.ow || !scene.ow.on || (rkShown() && RK.stage !== 'done')) return;
+  tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
+  if(scene.attractStop) scene.attractStop();
+  hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
+  document.getElementById('rkCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(RK.talk){ RK.talk = null; hospSayCard(null); }
+  if(scene.mode !== "freeroam") scene.mode = "freeroam";
+  const ow = scene.ow;
+  RK.id = id; RK.heat = 0; RK.hw = [0, 0]; RK.times = []; RK.heatDone = false;
+  const P = rkPlan(D), G = rkGrid(D, P), H = D.rival.host;
+  ow.rescue = null; ow.jump = null; ow.jumpZ = 0; ow._ramp = null;
+  RK.rival = rkRivalNew(D, P); RK.propIdx = null; RK.touch = null;
+  RK.props = D.props ? D.props().map(b => Object.assign({ ox: 0, oy: 0, rot: 0, vx: 0, vy: 0, spin: 0, moving: false }, b)) : [];
+  RK.raced[id] = true; RK.fail = ''; RK.total = 0; RK.conf = null; RK.goT = 0;
+  DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
+  if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
+  if(drive) RK.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
+  rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
+  hjChrome(true);
+}
+function rkReset(P){ RK.el = 0; RK.ti = P.st.i || 0; RK.myS = P.st.s; RK.finTalk = false; RK.finSpot = null; RK.runTo = null; RK.runDone = false; RK.lit = 0; RK.foul = 0; }
+/* the drive to the line: a quick spin into his race look where he stands (lineSpin), then both roll up, the rival a moment behind (RK2) */
+function rkLineupTick(scene, ow, now){
+  const D = rkD(), dt = Math.min(scene._frameDt || 16, 40)/1000, RV = RK.rival, L = RK.line;
+  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
+  const roll = (m, set) => {
+    if(m.done) return;
+    const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
+    if(!last && d < 90){ m.k++; return roll(m, set); }
+    if(d > 3){ const st = Math.min(d, D.rollV*(last ? Math.min(1, 0.3 + d/400) : 1)*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+      const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; m.v = go/Math.max(0.001, dt)/1000; }
+    else { m.x = m.to.x; m.y = m.to.y; m.yaw += walkinAng(m.to.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false; m.v = 0;
+      if(Math.abs(walkinAng(m.to.yaw - m.yaw)) < 0.03){ m.yaw = m.to.yaw; m.done = true; } }
+    set(m);
+  };
+  roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? Math.min(0.3, m.v) : 0; scene.botX = m.x; scene.botY = m.y; });
+  if(now - L.t0 > (L.wait != null ? L.wait : 700)) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; RV.vel = m.v || 0; RV.wp = (RV.wp || 0) + (m.v || 0)*dt*1000*0.03; });
+  rkRivalZ(D, RV, dt);
+  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; RK.stage = 'count'; RK.countT0 = now; RK.lastN = 0; RK.greenAt = 0; }
+}
+function rkRivalZ(D, R, dtS){ if(D.dune) R.z = duneAirStep(R.da || (R.da = {}), rkZ(D, R.x, R.y), dtS, Math.abs(R.vel || 0)); }
+function rkRivalTick(scene, ow, dt){
+  const D = rkD(), R = RK.rival, P = rkPlan(D); if(!R || R.done) return;
+  const Q = R.q, p0 = fsAtS(P.ss, R.s, R.i), gap = R.s - (RK.myS || 0);
+  let k = Q.pace*(1 + 0.06*Math.sin(R.s/1500 + Q.ph[0]) + 0.035*Math.sin(R.s/520 + Q.ph[1]));
+  k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;                              // (well ahead he eases off; behind, a little push: RK13)
+  k *= (R.hurry || 1)*raceBumpSlow(R, RK.el);
+  if(D.on && D.on.rival) k *= D.on.rival(scene, ow, R, P, dt);                 // (a race's own: a boost, a car to go round)
+  const side = R.sideOff || 0;
+  const atS = s2 => { const p = fsAtS(P.ss, s2, R.i), off = 18*Math.sin(s2/640 + Q.ph[2]) - D.lane + side; return { x: p.x + p.nx*off, y: p.y + p.ny*off }; };
+  const near = (x, y) => { const n = rkNearest(P, x, y, R.i); R.i = n.i; return n.s; };
+  if(!R.D){ R.D = rivalPhys(D.vMul); if(D.rival.phys) D.rival.phys(R.D); }
+  rivalDrive(R, atS, near, p0.v*k/1000, dt, R.D, (R.z || 0) > 2);
+  rkRivalZ(D, R, dt/1000);
+  rivalFx(R, dt, D.off ? D.off(R.x, R.y) : false, 0, R.D);
+  if(R.s >= P.fin.s){ R.done = true; R.t = RK.el; if(!D.heats) csSay(D.rival.name + " is home! " + csTimeText(R.t)); }
+  raceBump(scene, ow, R, D.rival.R, RK.el, dt, D.rival.name);                   // (solid to him, and a bump knocks them both: RACE_BUMP)
+}
+/* WHAT STANDS ON THE COURSE (hay, crates): each solid on its own footprint as it lies now, shoved the way it is hit (RK7) */
+function rkPropOver(b, x, y, R){ const a = (b.a0 || 0) + b.rot, c = Math.cos(a), s = Math.sin(a), dx = x - b.cx - b.ox, dy = y - b.cy - b.oy; return Math.abs(dx*c + dy*s) < b.len/2 + R && Math.abs(-dx*s + dy*c) < b.dep/2 + R; }
+function rkPropBlocks(x, y, R){
+  if(!rkShown() || !RK.props || !RK.props.length) return false;
+  if(!RK.propIdx){ RK.propIdx = new Map(); for(const b of RK.props) for(let i = Math.floor((b.cx - 500)/400); i <= Math.floor((b.cx + 500)/400); i++) for(let j = Math.floor((b.cy - 500)/400); j <= Math.floor((b.cy + 500)/400); j++){ const k = i + "," + j; if(!RK.propIdx.has(k)) RK.propIdx.set(k, []); RK.propIdx.get(k).push(b); } }
+  const L = RK.propIdx.get(Math.floor(x/400) + "," + Math.floor(y/400)); if(!L) return false;
+  const sc = scn(), ow = sc && sc.ow; if(ow && (ow.jumpZ || 0) + (ow.duneAirZ || 0) > 36) return false;
+  for(const b of L) if(rkPropOver(b, x, y, R) && !(ow && rkPropOver(b, ow.px, ow.py, R*0.9))){ RK.touch = b; return !bullBarOn(); }
+  return false;
+}
+/* THE BULL BAR (the Harbor Quay Sprint's upgrade; Barnacle's build has it): what he runs into is shoved aside and costs him no speed,
+   and he is far harder to put over. Read in one place, here (rkPropsTick, the hay's ticks, the block tests, the tip) */
+const BULL_BAR = { push: 1.7, aside: 0.8, tip: 0.45 };
+function bullBarOn(){ return tpHasUpgrade('bullbar') || (typeof SKIN !== "undefined" && SKIN.build === 'barnacle'); }
+function rkPropsTick(scene, ow, dt){
+  const H = CS_BALE_HIT, bt = RK.touch, bb = bullBarOn(); RK.touch = null;
+  if(bt && ow.vel > 0.05){ const hx = Math.cos(ow.yaw), hy = Math.sin(ow.yaw), sp = ow.vel*H.push*(bt.light || 1)*(bb ? BULL_BAR.push : 1);
+    if(bt.vx*hx + bt.vy*hy < sp*0.7){ const rx = bt.cx + bt.ox - ow.px, ry = bt.cy + bt.oy - ow.py, sd = Math.sign(hx*ry - hy*rx || 1), aside = bb ? BULL_BAR.aside : 0;
+      bt.vx = hx*sp - hy*sd*sp*aside; bt.vy = hy*sp + hx*sd*sp*aside; bt.spin = sd*H.spin*(0.5 + ow.vel/0.4); bt.moving = true;
+      if(!bb) ow.vel *= H.keep;
+      if(typeof sfxThump === "function") sfxThump(0.2 + 0.4*Math.min(1, ow.vel/0.4)); } }
+  for(const b of RK.props) if(b.moving){ const f = Math.exp(-dt/H.fric);
+    b.ox += b.vx*dt; b.oy += b.vy*dt; b.rot += b.spin*dt; b.vx *= f; b.vy *= f; b.spin *= f;
+    if(Math.hypot(b.vx, b.vy) < 0.004){ b.moving = false; b.rest = (b.rest || 0) + 1; } }
+}
+/* THE LIGHT (a drag strip's): three ambers, then the green after a beat nobody can count on. On the stick before it he sits a moment on
+   spinning wheels */
+function rkTreeTick(scene, ow, now){
+  const u = now - RK.countT0, N = u > 1700 ? 3 : u > 1100 ? 2 : u > 500 ? 1 : 0;
+  if(!RK.greenAt) RK.greenAt = RK.countT0 + 2300 + Math.random()*1500;
+  if(N > (RK.lit || 0) && typeof sfxThump === "function") sfxThump(0.12);
+  RK.lit = N;
+  const st = ow.stick, push = (st && st.active) || (ow.keyv && Math.hypot(ow.keyv.x, ow.keyv.y) > 0.3);
+  if(push && N > 0) RK.foul = 1;
+  if(now < RK.greenAt) return false;
+  RK.lit = 4; return true;
+}
+/* every frame, after owStep */
+function rkTick(scene, ow){
+  if(!ow || !ow.on) return;
+  if(!rkShown()){ for(const id in RK_RACES) rkHostTick(scene, ow, RK_RACES[id]); return; }
+  const now = scene.time.now, D = rkD(), P = rkPlan(D), dt = Math.min(scene._frameDt || 16, 40), cnt = document.getElementById("csCount");
+  rkPropsTick(scene, ow, dt);
+  if(D.on && D.on.tick) D.on.tick(scene, ow, dt, P);
+  if(RK.stage === 'lineup'){ rkLineupTick(scene, ow, now); return; }
+  if(RK.stage === 'count'){
+    const G = rkGrid(D, P); ow.px = G.t.x; ow.py = G.t.y; ow.yaw = G.t.yaw; ow.vel = 0; scene.botX = G.t.x; scene.botY = G.t.y;
+    if(D.tree){ if(rkTreeTick(scene, ow, now)) rkGo(now); return; }
+    const el = csCountEl(true), left = D.countMs - (now - RK.countT0);
+    if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
+    if(left <= 0){ rkGo(now); if(el){ el.textContent = "GO"; el.style.color = "#7fe37f"; } }
+    else if(Math.ceil(left/1000) !== RK.lastN){ RK.lastN = Math.ceil(left/1000); if(typeof sfxThump === "function") sfxThump(0.12); }
+    return; }
+  if(cnt && RK.goT && now - RK.goT > 700) csCountEl(false);
+  if(RK.stage === 'finish'){ rkFinishTick(scene, ow, now, dt); return; }
+  if(RK.stage !== 'live') return;
+  RK.el += dt/1000;
+  if(RK.foul && RK.el < 0.8) ow.vel = Math.min(ow.vel, 0.01);                  // (off before the green: his wheels spin)
+  const me = rkNearest(P, ow.px, ow.py, RK.ti); RK.ti = me.i; RK.myS = Math.max(RK.myS || 0, me.s);
+  rkRivalTick(scene, ow, dt);
+  if(scene.state === "tipped"){ rkEnd(scene, 'tipped over'); return; }
+  if(RK.el > P.par){ rkEnd(scene, 'ran out of time'); return; }
+  const f = D.on && D.on.over && D.on.over(scene, ow, me, P); if(f){ rkEnd(scene, f); return; }
+  if(me.d > D.away){ rkEnd(scene, 'left the course'); return; }
+  if(me.s >= P.fin.s && Math.abs(me.s - RK.myS) < 400) rkFinishBegin(scene, now);
+}
+function rkGo(now){ RK.stage = 'live'; RK.el = 0; RK.goT = now; if(typeof sfxThump === "function") sfxThump(0.35); }
+/* over the line (RK14): the horn, the confetti off the banner, the run-out; the rival comes over */
+function rkFinishBegin(scene, now){
+  const D = rkD(), q = rkPlan(D).fin, RV = RK.rival, won = !(RV && RV.done && RV.t < RK.el);
+  RK.total = RK.el; RK.stage = 'finish'; RK.finT = now; RK.finTalk = false; csCountEl(false);
+  if(!D.heats || RK.hw[won ? 0 : 1] + 1 > D.heats/2){ const conf = [], cols = [0xe03131, 0x2f6fd0, 0xf2c230, 0x3fae5a, 0xf4f2ec, 0xff7a1a, 0x2aa6a2, 0xf08470], z0 = rkZ(D, q.x, q.y);
+    for(let i = 0; i < 180; i++){ const v = (Math.random()*2 - 1)*(D.hw + 30), a = Math.random()*6.3, sp = 60 + Math.random()*170;
+      conf.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, z: z0 + 200 + Math.random()*20, z0, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, vz: 90 + Math.random()*190, c: cols[i % cols.length], a: Math.random()*6.3, w: 5 + Math.random()*4, life: 5 + Math.random()*2, d: (i % 3)*0.45 }); }
+    RK.conf = conf; if(typeof sfxVanHorn === "function") sfxVanHorn(); }
+  if(typeof sfxSkeeChime === "function") sfxSkeeChime(won);
+  if(!D.heats) csSay(won ? "Home first! " + csTimeText(RK.total) : "Home. " + csTimeText(RK.total));
+}
+function rkFinishTick(scene, ow, now, dt){
+  const D = rkD(), P = rkPlan(D), dtS = dt/1000, RV = RK.rival, q = P.fin;
+  { const RO = RK.runTo || (RK.runTo = { x: q.x + Math.cos(q.th)*D.runOut + q.nx*D.lane, y: q.y + Math.sin(q.th)*D.runOut + q.ny*D.lane });
+    const dx = RO.x - ow.px, dy = RO.y - ow.py, d = Math.hypot(dx, dy), e = walkinAng(Math.atan2(dy, dx) - ow.yaw);
+    if(Math.abs(e) > 1.7) RK.runDone = true;                                    // (past it already: he just stops)
+    if(d > 10 && ow.vel > 0.004 && !RK.runDone){ ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.004*dt)); ow.vel = Math.max(0.02, Math.min(ow.vel*(1 - dt*0.0006), d*0.0022)); }
+    else { RK.runDone = true; ow.vel *= Math.max(0, 1 - dt*0.008); if(Math.abs(ow.vel) < 0.004) ow.vel = 0; } }
+  for(const c of RK.conf || []){ if(c.life <= 0) continue; if(c.d > 0){ c.d -= dtS; continue; } c.life -= dtS; c.vz -= 220*dtS; c.vx *= 1 - 0.8*dtS; c.vy *= 1 - 0.8*dtS; c.vz = Math.max(c.vz, -42);
+    c.x += c.vx*dtS; c.y += c.vy*dtS; c.z = Math.max(c.z0 + 0.6, c.z + c.vz*dtS); c.a += 4*dtS; }
+  if(!RV.done){ RV.hurry = 1.5; if(now - RK.finT > 6000 && !RV.brought && q.s - RV.s > 1100){ RV.brought = true; const b = fsAtS(P.ss, q.s - 1100, 0), sd = -D.lane; RV.s = q.s - 1100; RV.i = b.i; RV.x = b.x + b.nx*sd; RV.y = b.y + b.ny*sd; RV.th = b.th; RV.car = null; }   // (far back and out of sight: brought up, never waited for)
+    RK.el += dtS; rkRivalTick(scene, ow, dt); return; }
+  if(D.heats){
+    if(!RK.heatDone){ RK.heatDone = true; RK.hw[RK.total <= RV.t ? 0 : 1]++; RK.times.push([RK.total, RV.t]); csSay(RK.hw[0] + " - " + RK.hw[1]); }
+    if(Math.max(...RK.hw) < D.heats/2){ RV.vel = (RV.vel || 0)*Math.max(0, 1 - dt*0.003); RV.x += Math.cos(q.th)*RV.vel*dt; RV.y += Math.sin(q.th)*RV.vel*dt; RV.wp = (RV.wp || 0) + RV.vel*dt*0.03;
+      if(ow.vel === 0 && RV.vel < 0.02) rkNextHeat(scene, ow, now); return; } }
+  /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
+  const B = ow.vel > 0 && RK.runTo && !RK.runDone ? RK.runTo : { x: ow.px, y: ow.py }, T = { x: B.x + 56, y: B.y - 56 };
+  const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
+  rkRivalZ(D, RV, dtS);
+  if(d > 6 && !RK.finTalk){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.vel = 0.23; RV.wp = (RV.wp || 0) + st*0.03; return; }
+  RV.moving = false; RV.vel = 0;
+  if(ow.vel === 0 || RK.finTalk) rkFinishTalk(scene, ow);
+}
+/* best of so many: round to the other end's line for the next one, run back the other way */
+function rkNextHeat(scene, ow, now){
+  const D = rkD(); RK.heat++; RK.heatDone = false; const P = rkPlan(D), G = rkGrid(D, P), RV = RK.rival;
+  RK.rival = Object.assign(rkRivalNew(D, P), { x: RV.x, y: RV.y, th: RV.th, wp: RV.wp, q: RV.q });
+  RK.line = { noSpin: true, wait: 150, t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: { x: RV.x, y: RV.y, yaw: RV.th, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
+  rkReset(P); RK.stage = 'lineup';
+}
+function rkBeaten(){ const D = rkD(), RV = RK.rival; return D.heats ? RK.hw[1] > RK.hw[0] : !!(RV && RV.done && RV.t < RK.total); }
+function rkGapText(g){ return g < 1 ? "a whisker" : Math.round(g) === 1 ? "a second" : Math.round(g) + " seconds"; }
+function rkFinishTalk(scene, ow){
+  const RV = RK.rival;
+  if(RK.finTalk){ rivalFaceTick(scene, ow, RK.finFace, RK.finPose, Math.min(scene._frameDt || 16, 40)); RV.th = RK.finFace.yaw; return; }
+  RK.finTalk = true; RK.finPose = rivalFaceSpot(ow, RV); RK.finFace = { x: RV.x, y: RV.y, yaw: RV.th };
+  const D = rkD(), beaten = rkBeaten(), by = D.heats ? Math.max(...RK.hw) + " - " + Math.min(...RK.hw) : rkGapText(Math.abs(RK.total - RV.t));
+  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by),
+    at: () => ({ x: RV.x, y: RV.y, z: rkZ(D, RV.x, RV.y) - 95 }),
+    ok: () => { hospSayCard(null); RK.stage = 'done'; raceSpinBack(scn(), () => rkCard(scn())); } });
+}
+function rkEnd(scene, fail){ RK.fail = fail; RK.total = RK.el; RK.stage = 'done'; csCountEl(false); hospSayCard(null); rkCard(scene); }
+const RK_FAILS = { 'left the course': ["Off the course.", "Keep to the course."], 'tipped over': ["Over you go.", "Ease off in the turns."], 'ran out of time': ["Out of time.", ""] };
+/* a race's record (tpProfile.races): his best, and what it has paid him today */
+function rkRec(id){ if(!tpProfile.races || typeof tpProfile.races !== 'object') tpProfile.races = {}; const r = tpProfile.races[id] || (tpProfile.races[id] = {}); if(!r.paid) r.paid = {}; return r; }
+function rkCard(scene){
+  const D = rkD(); if(!D) return;
+  const RV = RK.rival, P = rkPlan(D);
+  if(!RK.fail && rkBeaten()) RK.fail = 'beaten';
+  const total = D.heats && RK.times.length ? Math.min(...RK.times.map(t => t[0])) : RK.total, won = !RK.fail, N = D.rival.name, rec = rkRec(D.id);
+  RK.won[D.id] = won;
+  let isBest = false, paid = 0, claim = null;
+  if(won){ isBest = !rec.best || total*1000 < rec.best; rec.best = Math.min(rec.best || 1e12, Math.round(total*1000)); claim = tpCompleteMission(D.id, 1);
+    /* THE RIVAL'S TIPS ON THE LINE (RK9): $3 + 75c a second under par, the day's high-water only, claimed on the server */
+    const cents = Math.min(6000, 300 + Math.round(Math.max(0, P.par - total)*75)), day = clientTodayUTC(), had = rec.paid[day] || 0;
+    paid = Math.max(0, cents - had); tpProfile.walletCents += paid; rec.paid = { [day]: Math.max(had, cents) };
+    tpSaveProfile(); tpRender();
+    if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents, race: D.id }) })
+      .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {}); }
+  /* the prizes: his tips, his ride (PINK SLIPS), the race's paint, the upgrade fitted */
+  const skin = tpSkinById(D.skin), newSkin = won && skin && !tpProfile.owned.has(D.skin), newRide = won && !tpProfile.owned.has(D.rival.key), newUp = won && tpGrantUpgrade(D.upgrade), U = RACE_UPGRADES[D.upgrade] || {};
+  if(newRide) tpProfile.owned.add(D.rival.key);
+  if(newSkin) tpProfile.owned.add(D.skin);
+  if(newRide || newSkin){ tpSaveProfile(); tpRender(); if(IS_DEVVIT_BUILD && D.trophy) Promise.resolve(claim).catch(() => {}).then(() => tpSubmitClaim(D.trophy)).catch(() => {}); }
+  let msg, sub;
+  if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase()].filter(Boolean);
+    msg = got.length ? "\u{1F3C6} " + got.join(" + ") : "You beat " + N + ".";
+    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage."].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + ": the week's tips are yours."; }
+  else if(RK.fail === 'beaten'){ msg = N + " wins."; sub = (D.heats ? RK.hw[1] + " - " + RK.hw[0] : "By " + (RK.total - RV.t).toFixed(1) + "s") + ". Again?"; }
+  else { [msg, sub] = (D.fails && D.fails[RK.fail]) || RK_FAILS[RK.fail] || ["Out of it.", ""]; if(RK.fail === 'ran out of time') sub = "Par is " + P.par + "s."; }
+  const C = D.col || {}, sh = C.shade || '#2b2f38', ink = C.ink || '#1f7c79', noTime = RK.fail && RK.fail !== 'ran out of time' && RK.fail !== 'beaten';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  document.getElementById('rkCard')?.remove();
+  const card = document.createElement('div'); card.id = 'rkCard';
+  card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px ${sh};transform:translateY(-150px);color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px ${sh};transform:translateY(-150px)">${sub}</p>
+     ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px"><button id="rkAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row(D.name)}
+       ${row(`${D.heats ? 'best run' : 'time'}&nbsp;<b style="color:${ink}">${noTime ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:${ink}">${P.par}s</b>` + (won ? `&nbsp;&middot;&nbsp;${N}'s tips&nbsp;<b style="color:${ink}">${tpMoney(paid)}</b>` : ''))}
+       ${row(`<span style="color:#6b6558;font-weight:600">${N}&nbsp;${D.heats && RK.times.length ? Math.min(...RK.times.map(t => t[1])).toFixed(2) + 's' : RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`)}
+       ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(rec.best/1000).toFixed(2)}s</span>`)) : ''}
+     </div>`;
+  document.body.appendChild(card); cardRetryDock(card); document.body.classList.add('slFailUp');
+  /* no Race again, no Done (RK8): a win's card goes after 6 s (a tap sooner); a loss offers Try again, a tap anywhere else puts it away */
+  let gone = false; const away = () => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); rkQuit(scn()); };
+  card.addEventListener('pointerdown', e => { if(e.target && e.target.id === 'rkAgain') return; away(); });
+  if(won) setTimeout(away, 6000);
+  else document.getElementById('rkAgain').onclick = () => { battFresh(); gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); RK.stage = 'idle'; rkStart(sc, D.id); };
+}
+function rkQuit(scene){
+  const D = rkD(); raceSpinBack(scene);
+  if(D && D.on && D.on.quit) D.on.quit(scene);
+  RK.stage = 'idle'; RK.id = null; RK.rival = null; RK.props = []; RK.propIdx = null; RK.conf = null; RK.goT = 0; RK.snooze = D ? D.id : null;
+  csCountEl(false); hjChrome(false); document.getElementById('rkCard')?.remove(); document.body.classList.remove('slFailUp');
+  if(scene && scene.ow && scene.state !== "play") owStandUpAt(scene, scene.ow.px, scene.ow.py, scene.ow.yaw);
+}
+/* ---- drawn ---- */
+/* a checkered or plain stripe across the way at a point of the line */
+function rkStripe(scene, vq, D, q, key, checks){
+  if(!scene.visProp("chargestation", q.x, q.y, rkZ(D, q.x, q.y))) return;
+  const half = D.hw + 20, ax = Math.cos(q.th), ay = Math.sin(q.th), at = (u, v) => { const x = q.x + ax*u - ay*v, y = q.y + ay*u + ax*v; return { x, y, z: rkZ(D, x, y) }; };
+  const cells = checks ? 8 : 1, rows = checks ? 2 : 1, sw = 2*half/cells, sd = checks ? 26 : 16, c = [at(-sd*rows, -half), at(0, -half), at(0, half), at(-sd*rows, half)];
+  vq.push({ depth: Math.min(...c.map(p => p.x + p.y)) - 1, fn: g => scene.bcDraw(g, "rk|" + key, q.x, q.y, gg => {
+    for(let i = 0; i < cells; i++) for(let k = 0; k < rows; k++){ const v0 = -half + i*sw, u1 = -k*sd;
+      scene.quadOn(gg, [at(u1 - sd, v0), at(u1, v0), at(u1, v0 + sw), at(u1 - sd, v0 + sw)].map(p => scene.W(p.x, p.y, p.z + 1.2)), checks && (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) });
+}
+/* the banner over the finish on its two posts, in pieces each keyed at its own stretch, a band of the race's colour along its top */
+function rkBanner(scene, vq, D, q, key){
+  if(!scene.visProp("chargestation", q.x, q.y, rkZ(D, q.x, q.y))) return;
+  const half = D.hw + 50, at = v => ({ x: q.x - Math.sin(q.th)*v, y: q.y + Math.cos(q.th)*v }), BH = 210, B0 = 170, zb = rkZ(D, q.x, q.y);
+  for(const sd of [-1, 1]){ const p = at(sd*half), z = rkZ(D, p.x, p.y); vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "rk|" + key + "|post|" + sd, p.x, p.y, gg => {
+    const w = 5, Q = (pts, c) => scene.quadOn(gg, pts.map(a => scene.W(a[0], a[1], a[2])), c), T = zb + BH;
+    Q([[p.x - w, p.y + w, z], [p.x + w, p.y + w, z], [p.x + w, p.y + w, T], [p.x - w, p.y + w, T]], 0xd9d9d4);
+    Q([[p.x + w, p.y - w, z], [p.x + w, p.y + w, z], [p.x + w, p.y + w, T], [p.x + w, p.y - w, T]], 0xf4f4f0);
+    Q([[p.x - w, p.y - w, T], [p.x + w, p.y - w, T], [p.x + w, p.y + w, T], [p.x - w, p.y + w, T]], 0xffffff); }) }); }
+  const np = Math.max(4, Math.round(half/50));
+  for(let i = 0; i < np; i++){ const va = -half + i*2*half/np, vb = va + 2*half/np, pc = at((va + vb)/2);
+    vq.push({ depth: pc.x + pc.y + 1, fn: g => scene.bcDraw(g, "rk|" + key + "|ban|" + i, pc.x, pc.y, gg => {
+      const W2 = (v, h) => { const p = at(v); return scene.W(p.x, p.y, zb + h); }, n = 4, hm = (B0 + BH - 8)/2;
+      scene.quadOn(gg, [W2(va, BH - 8), W2(vb, BH - 8), W2(vb, BH), W2(va, BH)], (D.col && D.col.band) || 0x2aa6a2);
+      for(let k = 0; k < n; k++){ const c0 = va + (vb - va)*k/n, c1 = va + (vb - va)*(k + 1)/n;
+        for(const [h0, h1, rr] of [[B0, hm, 0], [hm, BH - 8, 1]]) scene.quadOn(gg, [W2(c0, h0), W2(c1, h0), W2(c1, h1), W2(c0, h1)], (k + rr + i*n) % 2 ? 0x1c1d22 : 0xf6f6f2); } }) }); }
+}
+function rkDrawRobot(scene, g, t, D, x, y, z, th, o){ const f = { x: Math.cos(th), y: Math.sin(th) };
+  scene.drawNpcRobotBody(g, t, Object.assign({ loadout: D.rival.loadout, x, y, z, fwd: f, side: { x: -f.y, y: f.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }, o)); }
+function rkQueue(scene, vq){
+  if(!rkShown()){
+    for(const id in RK_RACES){ const D = RK_RACES[id], H = D.rival.host; if(!rkHere(D) || !scene.visProp("cone", H.x, H.y, 0)) continue;   // waiting out front, facing the street (RK2; turned to him for a talk)
+      const th = RK.hostTh[id] != null ? RK.hostTh[id] : H.th || 0; vq.push({ depth: H.x + H.y, fn: (g, t) => rkDrawRobot(scene, g, t, D, H.x, H.y, rkZ(D, H.x, H.y), th) }); }
+    return; }
+  const D = rkD(), P = rkPlan(D); if(!P) return;
+  const hk = D.heats ? RK.heat % 2 : 0;
+  rkStripe(scene, vq, D, P.st, D.id + "|st" + hk, false); rkStripe(scene, vq, D, P.fin, D.id + "|fin" + hk, true); rkBanner(scene, vq, D, P.fin, D.id + "|ban" + hk);
+  for(const b of RK.props || []){ const x = b.cx + b.ox, y = b.cy + b.oy; if(!scene.visProp("cone", x, y, rkZ(D, x, y))) continue;
+    const draw = gg => b.kind === 'bale' ? csDrawBale(scene, gg, b) : D.drawProp(scene, gg, b);
+    vq.push({ depth: x + y, fn: g => b.moving ? draw(g) : scene.bcDraw(g, "rk|" + b.key + (b.rest ? "|" + Math.round(x) + "," + Math.round(y) + "|" + b.rot.toFixed(2) : ""), x, y, draw) }); }
+  if(D.on && D.on.queue) D.on.queue(scene, vq, P);
+  if(RK.conf && RK.conf.some(c => c.life > 0)) vq.push({ depth: P.fin.x + P.fin.y + 400, fn: g => { const K = scene.K;
+    for(const c of RK.conf || []){ if(c.life <= 0 || c.d > 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a)); g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
+  /* the rival: live, on the ground's height and his own off a crest */
+  const RV = RK.rival; if(!RV) return;
+  const zf = (x, y) => rkZ(D, x, y), z = zf(RV.x, RV.y) + (RV.z || 0) + (RV.hopZ || 0);
+  if(!scene.visProp("cone", RV.x, RV.y, z)) return;
+  const th = RV.th + (RV.thOff || 0), moving = ((RK.stage === 'live' || RK.stage === 'finish') && !RV.done) || !!RV.moving;
+  const S = rivalSus(scene, RV, zf, D.rival.loadout.build, th), pitch = rivalPitch(scene, RV, th, zf) + (S.p || 0)*susEx(scene);
+  vq.push({ depth: D.rivalKey ? D.rivalKey(scene, RV, z) : RV.x + RV.y, fn: (g, t) => rkDrawRobot(scene, g, t, D, RV.x, RV.y, z, th, { wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus: S.s }) });
+}
+SEASON_HOOKS.tick.push(rkTick); SEASON_HOOKS.queue.push(rkQueue);
+
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
   if(CS.stage !== 'idle' || CS.snooze) return;
@@ -294292,6 +294707,8 @@ function tpLongestStreak(history){
 /* ---------- state: localStorage-backed (Phase A). Same field shapes
    Phase B's Redis version will use, so that swap should be additive. ---- */
 const TIPSY_PROFILE_KEY = "tipsy-profile-v1";
+/* the challenges' best times (ms), written by each one's card and saved with the profile */
+var RACE_BESTS = ['fsBestMs', 'bdBestMs', 'brBestMs', 'sjBestMs', 'psBestMs', 'rrBestMs'];
 function tpLoadProfile(){
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(TIPSY_PROFILE_KEY) || "null"); } catch(e){}
@@ -294319,6 +294736,9 @@ function tpLoadProfile(){
     slBestMs: (raw && raw.slBestMs) || 0,
     slPaid:   (raw && raw.slPaid)   || {},
     fsPaid:   (raw && raw.fsPaid)   || {},                  // (the Scramble's: Atlas's tips, the same way)
+    bdPaid:   (raw && raw.bdPaid)   || {},                  // (the Boardwalk Dash's: Dash's tips)
+    ...Object.fromEntries(RACE_BESTS.map(k => [k, (raw && raw[k]) || 0])),
+    races:    (raw && raw.races && typeof raw.races === "object") ? raw.races : {},   // the race kit's: { id: { best, paid: { day: cents } } } (rkRec)
     upgrades: (raw && Array.isArray(raw.upgrades)) ? raw.upgrades.filter(u => typeof u === "string") : [],   // the race kit's upgrades (RACE_UPGRADES)
     /* LADDER POSITION. Stored WITH the day it belongs to rather than as
        a bare number, because the reset is the whole point: a rung only
@@ -294438,6 +294858,9 @@ function tpSaveProfile(){
       slBestMs: tpProfile.slBestMs,      // slalom best — see tpLoadProfile note
       slPaid: tpProfile.slPaid,          // slalom daily payout high-water
       fsPaid: tpProfile.fsPaid,          // the Scramble's (Atlas's tips)
+      bdPaid: tpProfile.bdPaid,          // the Boardwalk Dash's
+      ...Object.fromEntries(RACE_BESTS.map(k => [k, tpProfile[k]])),
+      races: tpProfile.races,            // the race kit's (rkRec)
       upgrades: tpProfile.upgrades || [],   // the race kit's upgrades he has won (RACE_UPGRADES)
       runDay: tpProfile.runDay,          // ladder position — see tpLoadProfile note
       runIndex: tpProfile.runIndex,
