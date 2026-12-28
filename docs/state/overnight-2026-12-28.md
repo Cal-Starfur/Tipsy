@@ -42,14 +42,16 @@ Shots and clips are in the session's scratchpad, `/tmp/claude-0/s/437582018970/s
 | rr-duel (Delivery Duel) | b94a4e2 | races/dd1.mp4, races/dd2.mp4 |
 | ha-7-0, 2-1, 0-1, 4-2, 6-2, 7-2, 4-3, 5-3, 6-3 | 769ec1c, 27b5da7 | ha/walk_Weiss.mp4, ha/wv2.png, ha/st_*.png |
 | gap-kart-race (Kart Track Race) | db2439b | races/kt1.mp4, races/kt2.mp4 |
+| ha-7-3, 4-4, 8-4, 5-7, 6-7, 2-5, 4-6, 2-7, 3-7, 4-8, 6-6, 8-7, 6-8, 7-8 | 9fe97f2 to 84bc0ee, one commit a block | ha/walk_Calloway.mp4, ha/ollie_hayashi.mp4, ha/k.png |
+| ha-sierra (nothing to split: all 15 are one room each) | e15cb58 | ha/sv.png |
 
 Lid Lock (fv-lidlock) was landed by another of your sessions (4ad2880).
 
-Still being built when this was written: the last 15 house apart items, ha-7-3 to ha-7-8 and ha-sierra.
+The loop stopped there: the next ready item, `hb-chief`, is Season 2.
 
 ## Gates and pushes
 
-- On main at 27b5da7: `w37 --every --gate` PASS, plain boot 0 page errors. `?streets=0` and `?bend=0` boots 0 errors at db2439b, one small fix earlier.
+- On main at e15cb58, the last build: `w37 --every --gate` PASS, and boots plain, `?streets=0` and `?bend=0` with 0 page errors. `props_depth` and `stale_seg --rooms` passed on the last house batch before it landed.
 - 769ec1c landed with two draw-order faults (Volkov and Weiss houses, seen from the back). The gate on main caught them; fixed in 27b5da7.
 - 3d937ae landed before its stale_seg --rooms run had finished. The full run on the next build, which includes it, read 0.
 - No baseline was refreshed, no perf check run, and nothing signed off.
@@ -63,3 +65,9 @@ Still being built when this was written: the last 15 house apart items, ha-7-3 t
 - The Cone Slalom's win card was only seen with penalties switched off. Barnacle's loss card and the airfield trophy on the garage shelf were not looked at.
 - The airfield and Ferris Climb fly pads were photographed, not landed on. The Range Lakes trails were driven in part, not end to end.
 - Seen, not fixed (older than this run): Tipsey paints over a lifeguard station's roof when he drives behind it.
+- Agarwal, Blackwood, Novak, Marchetti and Lindqvist are joined to their garage on the street, so each stays one room.
+- Agarwal and Lindqvist are split-levels with a pit or raised floor behind the street back door, so that door stays shut.
+- The Novaks' long sofa was shortened: it ran into their front door.
+- Most of the last 14 house blocks have shots, not a clip each; only the Calloway house has a walk clip.
+- Ollie's mission was checked only as far as Dana meeting Tipsey in the Hayashis' new room.
+- The Delivery Duel's finish still works at the Sullivans' door now their house is split; Tipsey was placed near the door for that check. An autopilot run of the whole race on the final build tipped over on the way.
