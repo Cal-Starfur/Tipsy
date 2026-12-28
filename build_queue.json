@@ -215,15 +215,15 @@
 },
 {
 "id": "edge-drive-in",
-"title": "Drive-in cinema (north edge, Sugar Hill, Season 1; plan block 404 + lawn x 28891-34267, y -4160--760): a big screen, cars in rows facing it, a projection hut and snack bar; alive at night",
+"title": "Drive-in cinema (Sugar Hill, Season 1; plan block 404 only): a big screen, cars in rows facing it, a projection booth and snack bar; in on the south street, out on the north; alive at night",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [
 "edge-ground"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "Needs from Sir: the site clashes. The planned lot (x 28891-34267) takes the lawn where the Foothill Scramble starts and finishes (29200-30800, -1330) and where its trails come down. Suggested: the drive-in on block 404 and the closed street only, its screen at the east end (x 32500-34200), the race and trails left as they are. OK, or move the race's start?"
+"note": "Sir, 2026-12-28: \"lets go with 404 only for the drive in\"; \"needs a drive way on both sides\"; \"one side should be in and one side should be out\". The Foothill Scramble keeps its start and finish."
 },
 {
 "id": "edge-nursery",

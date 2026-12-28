@@ -97,7 +97,8 @@ Each site is built INTO the city's edge, not as a box beside it:
   `edgeNotchToe`, `edgeCutStreets`). The nursery (block 206) and the Ferris Climb trailhead (block 224) close the top street between their block and
   their lawn, a swinging gate at each end and a wicket in each pavement; the water tower, the observatory and the scout camp take their lawn only
   and the street past them stays open (the camp's block across the street is Pier's End, a park, and edge parks stay parks). The fence stands at
-  y -930, behind the pavement's paving. The drive-in is not laid: its lot is the Foothill Scramble's start and finish (waiting on Sir).
+  y -930, behind the pavement's paving. The drive-in is its block alone (`own` in EDGE_SITES: no lawn, its
+  streets open, a gate and driveway each side: `diDrives`), so the Foothill Scramble keeps its start and finish on the lawn over the street.
 - Gaps stay grass and trees. The golf course takes the old range, lookout, campground, storage and works yard lots (Sir, 2026-12-26); then the bike park, solar farm and gas station lots too;
   the gas station and diner go into the city (site to choose), the campground and storage to the east edge's south end; the bike park and solar
   farm go up in the east hills (Sir's sites), the works yard waits for a new site. The north-east corner and the east edge down to the orchard are
@@ -107,7 +108,7 @@ Each site is built INTO the city's edge, not as a box beside it:
 
 | Place | Hood | Edge | Season | Blocks | Lawn | What |
 |---|---|---|---|---|---|---|
-| Drive-in cinema | Sugar Hill | north | 1 | 404 | x 28891-34267, y -4160--760 | a big screen, cars in rows facing it, a projection hut and snack bar; alive at night |
+| Drive-in cinema | Sugar Hill | north | 1 | 404 | - | **built 2026-12-28**, on block 404 only (Sir, 2026-12-28: "lets go with 404 only for the drive in"), its streets open: the screen at the west end, 40 stalls on arcs facing it, snack bar with the projection booth on its roof, ticket booth, marquee; in off the south street, out to the north one; alive at night |
 | Plant nursery and tree farm | Sugar Hill | north | 1 | 206 | x 34700-37800, y -2760--760 | rows of potted trees and shrubs, poly tunnels, a sales shed |
 | Water tower and reservoir | Sugar Hill | north | 1 | - | x 38200-41400, y -3360--760 | the town's tank on legs and a fenced reservoir with a pump house |
 | Observatory | Sugar Hill | north | 1 | - | x 41800-44000, y -3360--760 | a white dome on the slope, a small car park; night visits |
