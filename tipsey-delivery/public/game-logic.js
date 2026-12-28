@@ -7651,6 +7651,16 @@ function owBuildWorld(route){
     }
     if(pad > 0) lvPad.set(b, pad);
   }
+  /* (and a hood shop whose declared volume stands past its block: a walk-in's shell grown 30 out onto the pavement, W22 -- Brew & Bolt East's
+     front, 2026-12-28: he drove 30 into its brick knee wall, its volume never asked out there) */
+  for(const b of blocks){
+    if(b.type !== "commercial" || b.i === undefined || typeof hoodShopEdgeUnits !== "function") continue;
+    let pad = lvPad.get(b) || 0;
+    blockEdgesOf(b).forEach((e, ei) => { for(const u of hoodShopEdgeUnits(g2, b, ei) || []){
+      const sh = u.shop && LIB.get(u.shop.lib); if(!sh || !sh.vol) continue;
+      for(const [a, bb] of LIB.vol(u.shop.lib).foot){ const q = hoodShopWorld(e, u, sh, a, bb); pad = Math.max(pad, b.x0 - q.x, q.x - b.x1, b.y0 - q.y, q.y - b.y1); } } });
+    if(pad > 0.5) lvPad.set(b, pad);
+  }
   /* bucketed by grid cell so a test is a handful of rect checks rather
      than a scan of ~900 blocks every frame */
   const fileBlock = (b, bucket) => {
@@ -17906,7 +17916,7 @@ function realPickupOf(grid, hoodIdx, name, quiet){
   const recD = PICKUP_DOOR_A[name] === undefined ? LIB.doorNear(u.shop.lib, lotW/2) : null;
   const da = PICKUP_DOOR_A[name] !== undefined ? PICKUP_DOOR_A[name] : recD ? (recD.a0 + recD.a1)/2 : lotW/2;
   let doorA = (mir ? lotW - da : da) * SC;
-  /* (no door in its art -- a whole-block building, the Kart Works' barn: its walk-in's own street door, along this edge, when it has one) */
+  /* (no door in its art -- a whole-block building: its walk-in's own street door, along this edge, when it has one; the Kart Works' barn records its bay) */
   if(PICKUP_DOOR_A[name] === undefined && !recD){ const wd = pickupWalkinDoor(name); if(wd){ const al = (wd.x - e.ox)*e.dv.x + (wd.y - e.oy)*e.dv.y - u.start; if(al > 0 && al < u.w) doorA = al; } }
   const along = u.start + doorA, out = T2*2.1;           // the generic pickup's standoff
   if(_depot){ const dd = depotDoorWorld(_depot), px = e.ox + e.dv.x*along, py = e.oy + e.dv.y*along;
@@ -17962,7 +17972,7 @@ function shopDoorsOf(grid){
     if(!ent || ent.block) continue;
     const lotW = ent.ww || 230, SC = ent.sc || 1, mir = (e.dv.x + e.dv.y) <= 0 && ent.mirror !== false;
     const d = LIB.doorNear(u.shop.lib, lotW/2);
-    if(!d) continue;
+    if(!d || d.bay) continue;   // (an open bay -- the Kart Works' roll-up -- is its walk-in's door, kept by the room: no shoppers, as its room takes none)
     const da = (d.a0 + d.a1)/2, along = u.start + (mir ? lotW - da : da)*SC;
     out.push({ key: sh.name, lib: u.shop.lib, blockKey: sh.blockKey, edge: sh.edge, e, along,
                x: e.ox + e.dv.x*along, y: e.oy + e.dv.y*along,
@@ -18840,7 +18850,7 @@ function lmwPickupQueue(scene, vq){
 }
 /* ==================== THE WHOLE-BLOCK WALK-INS TAKE ORDERS (HWK_PICKUPS) ====================
    A whole-block hood building with no door in its art (Dune Home & Garden, Saltwater Brewing, Lagoon Baths, Driftwood Chapel, Palmline
-   Nursery, Sun Deck Motor Lodge, KTDE 98.1, Tidewater Kart Works, Pelican Drug) takes orders at its walk-in's street door
+   Nursery, Sun Deck Motor Lodge, KTDE 98.1, Pelican Drug) takes orders at its walk-in's street door
    (pickupWalkinDoor). The board is built once at boot, before those rooms' doors are measured, so none of them was ever offered (an audit,
    2026-12-22: after boot hoodExtraPickups found all nine). Each joins here once its door is measured, as the homes and the landmark walk-ins
    do (lmwPickupJoin): asked at most once a second, `extra`, so the day's own pick and the daily seeds do not move. Its pickup is a landmark
@@ -20825,7 +20835,10 @@ function commercialFootprintsOf(grid, blk){
         const wi = shopWallIn(u), lo = u.start + wi, hi = u.start + u.w - wi;
         const a0 = wi && gates.some(g => Math.abs(g[1] - lo) < 0.5) ? lo : u.start;
         const a1 = wi && gates.some(g => Math.abs(g[0] - hi) < 0.5) ? hi : u.start + u.w;
-        out.push(rect(e, a0, a1, u.shop ? -hoodShopD(u.shop.lib) : -STORE_DEPTH, 0));
+        /* (a walk-in's shell grown past its lot on every side (flatsShop's grow: aoff, boff) that declares its volume is solid to its shell
+           here too, where the volume hands a lot's ends over to this -- Brew & Bolt East's corner, 30 out on the pavement before the barn) */
+        const _sh = u.shop && LIB.get(u.shop.lib), _g = _sh && _sh.vol && _sh.aoff ? -_sh.aoff*(_sh.sc || 1) : 0;
+        out.push(rect(e, a0 - _g, a1 + _g, (u.shop ? -hoodShopD(u.shop.lib) : -STORE_DEPTH) - _g, _g));
       }
       for(const [a0, a1] of gates){
         const r = rect(e, a0, a1, -8, -4);
@@ -82205,6 +82218,7 @@ function shopDoorPanes(rect, len, z0, z1, glass, trim, knobU, look, dry){
 /* leafOnly: just the swung leaves, to lay back over someone standing
    behind them (see LIB.doorLeaves) */
 function shopDoorOpen(d, t, between, leafOnly){
+  if(d.bay) return;   // (an open bay -- the Kart Works' roll-up: no leaf; its opening is the room's hole and its curtain the scene's)
   if(SHOP_LEAF_PICK != null && SHOP_LEAF_PICK >= 0){ leafOnly = true; between = null; }   // (one leaf: just it -- the room behind and whoever is in the doorway are their own piece, pick -1)
   const ang = SHOPDOOR_ART.openAngle * Math.max(0, Math.min(1, t));
   const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -201828,7 +201842,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
         fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
         lamps:[64, 836/1.3 - 64].map(a => ({ a, b:15, z:158, r:110 })) }, BB)));
-      SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt East', grow:30, ww:416/1.3, dd:836/1.3, noDoor:true, wins:[[14, 416/1.3 - 14]], see:true, lamps:[{ a:416/2.6, b:15, z:158, r:110 }] }, BB, { head:'Brew & Bolt, the east leg: the coffee bar window on the Kart Works street' }))); }
+      /* (NO DOOR, ON PURPOSE (Sir, 2026-12-28: "brew and bold east should have no door"): the east leg of Brew & Bolt's room, its way in Brew & Bolt's
+         own pair round the corner -- so `noDoor` on the entry too (the census's KC2 passes it), and no pickup or anyone comes out of it (HOOD_SHOP_LEGS).
+         ITS VOLUME (KC1): the shell as drawn, grown 30 past its lot on every side (W22) -- in the vol's frame a is the lot's (hoodShopLab: no aoff),
+         b the art's (boff taken off): its front at b 0, 30 out on the pavement, as the wall stands) */
+      SHOPS.push(Object.assign(flatsShop(Object.assign({ name:'Brew & Bolt East', grow:30, ww:416/1.3, dd:836/1.3, noDoor:true, wins:[[14, 416/1.3 - 14]], see:true, lamps:[{ a:416/2.6, b:15, z:158, r:110 }],
+        vol: { foot: volRect(-30/1.3, (416 + 30)/1.3, -(836 + 60)/1.3, 0), h: BB.H } }, BB, { head:'Brew & Bolt, the east leg: the coffee bar window on the Kart Works street' })), { noDoor: true })); }
     /* THE TIDEWATER KART WORKS (the Flats build order, area 3; Sir's plan, 2026-11-01): the soapbox club's garage on
        the north-east of block 1,4, across the street from the derby's course -- a red board-and-batten barn under a
        gambrel roof of grey tin, its gable end on the east street with a roll-up door in it (the way in: a walk-in, the
@@ -201845,6 +201864,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       tags:['barn roof','roll-up door','soapbox club','kart workshop'],
       desc:'Tidewater Kart Works: the soapbox club\'s red barn, where the town\'s karts are built, mended and painted.',
       lamps: KW_PLAN.LAMPS.map(a => ({ a, b: 11, z: KW_PLAN.DH + 30, r: 150 })),
+      /* ITS VOLUME (KC1): the barn, its lot whole (W22: as big as its room with its walls), to its ridge, with THE BAY open through the gable
+         (vol.opens) -- he drives into it as into Palmline Garage's, and a locked room holds him at it (walkinDoorBlock) */
+      vol: { foot: volRect(0, KW_PLAN.WW, -KW_PLAN.DD, 0), h: KW_PLAN.HR, opens: [{ name: 'bay', poly: volRect(KW_PLAN.DOOR[0], KW_PLAN.DOOR[1], -90, 2), walk: true }] },
       draw(p){
         const K0 = KW_PLAN, WW = K0.WW, DD = K0.DD, HE = K0.HE, AK = K0.AK, HK = K0.HK, HR = K0.HR, [D0, D1] = K0.DOOR, DH = K0.DH;
         const red = '#a8392c', redL = '#b8443a', redD = '#8c2e24', redS = '#74261e', trim = '#f2ece0', trimD = '#d6cfc0';
@@ -201885,6 +201907,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         F(0, WW, HE - 4, HE, redS, null, 0, 0.4);                                       // the loft's floor line
         /* the roll-up door's opening (a hole: the room through it, W11), its steel guides and the coil's box over it */
         { const q = [P(D0, 0.5, DH), P(D1, 0.5, DH), P(D1, 0.5, 0), P(D0, 0.5, 0)];
+          /* (THE BAY IS ITS DOOR, Sir 2026-12-28: "kart works looks like it has a roll up door": recorded as the shop's door (DOOR_REC, `bay`: an
+             open roll-up, no leaf to swing -- its curtain is the scene's, queueKartYard), so LIB.doorOf finds it and whoever comes out to him --
+             the pickup's keyholder -- walks out through it, as the walk-in's door (KW_POCKET) already stands in it) */
+          if(DOOR_REC) DOOR_REC.push({ a0: D0 + AOFF, a1: D1 + AOFF, z: 0, dH: DH, trim, half: false, pair: false, single: false, see: false, bay: true, boff: BOFF, aoff: 0 });
           ctx.save(); poly(q); ctx.clip(); HOLE(q); S(D0, 0.5, -4, 0, DH, '#5a5f66'); ctx.restore();
           F(D0 - 7, D0, 0, DH + 2, '#7f858c', null, 0, 0.7); F(D1, D1 + 7, 0, DH + 2, '#7f858c', null, 0, 0.7);
           F(D0 - 8, D0 - 6, 0, DH + 2, '#5e646b', null, 0, 0.8); F(D1 + 6, D1 + 8, 0, DH + 2, '#5e646b', null, 0, 0.8);
@@ -202417,7 +202443,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        ask whether one stands between someone and the camera */
     doorLeaves(name, G, flank, a, t){
       const shop = BY_NAME.get(name), d = shop && this.doorNear(name, a);
-      if(!d) return [];
+      if(!d || d.bay) return [];   // (an open bay has no leaves)
       const ang = SHOPDOOR_ART.openAngle * Math.max(0, Math.min(1, t)), ca = Math.cos(ang), sa = Math.sin(ang);
       SC = shop.sc || 1;
       ZSCALE = shop.zs === undefined ? 1.5 : shop.zs;
@@ -202445,7 +202471,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
       BOFF = d.boff != null ? d.boff : (shop.boff || 0); AOFF = d.aoff != null ? d.aoff : (shop.aoff || 0);
       SHOP_SLOT = { G };
       try {
-        const A0 = d.a0 + 2, A1 = d.a1 - 2, z0 = d.z, z1 = d.z + d.dH - (d.pair && d.see ? 0 : 30);   // (a walk-in's glazed pair: the full opening, as its leaves)
+        const A0 = d.a0 + 2, A1 = d.a1 - 2, z0 = d.z, z1 = d.z + d.dH - ((d.pair && d.see) || d.bay ? 0 : 30);   // (a walk-in's glazed pair: the full opening, as its leaves)
         return [P(A0, 0.62, z0), P(A1, 0.62, z0), P(A1, 0.62, z1), P(A0, 0.62, z1)].map(p => ({ x: p.x, y: p.y }));
       }
       finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; }
@@ -208195,6 +208221,7 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
+  swapMs: 700,                              // the dissolve from the bay to the hangar
   boltMs: 3400, litStep: 420,
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the cables
@@ -208523,15 +208550,21 @@ function cplAccept(){
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
   if(!L) return;
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
-  FLEET_LOAN = 'dronelift';
-  const items = scene.items, cx = scene.camX, cy = scene.camY;
-  /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
-  const q = L.hall.toWorld(L.am, flyCtl().r + 60);
-  owStandUpAt(scene, q.x, q.y, L.a);
-  scene.items = items || []; scene.camX = cx; scene.camY = cy;          // (the camera eases across: R12)
-  ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
-  CPL.stage = 'hangar';
-  if(typeof sfxThump === "function") sfxThump(0.3);
+  CPL.stage = 'hangar'; ow.vel = 0;
+  /* one dissolve from the bay to the drone at its hangar door, the camera already on it (Sir, 2026-12-28: "a camera jumping from spot to spot
+     until it found the depot the drone was in. i didnt like that"): easing there raced it across the whole town */
+  sceneDissolve(scene, CPL_RUN.swapMs, () => {
+    FLEET_LOAN = 'dronelift';
+    const items = scene.items;
+    /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
+    const q = L.hall.toWorld(L.am, flyCtl().r + 60);
+    owStandUpAt(scene, q.x, q.y, L.a);
+    scene.items = items || [];
+    ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
+    if(BEND.on){ const c = bendXY(q.x, q.y); scene.camX += c.x - q.x; scene.camY += c.y - q.y; }        // (THE BEND: on it where it is drawn)
+    scene.camZ = ow.z; scene._camNext = null;
+    if(typeof sfxThump === "function") sfxThump(0.3);
+  });
 }
 function cplDecline(){
   const scene = scn();
@@ -208720,6 +208753,7 @@ function cplTick(scene, ow){
         say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
     case 'hangar':
+      if(!ow.fly){ ow.vel = 0; return; }                     // (the dissolve is on its way: he stays put on the bay)
       if(ow.fly && ow.fly.ph === 'air'){ R.stage = 'site'; R.flyT0 = now;
          }
       return;
@@ -215979,6 +216013,7 @@ const SP_GUARD_SEED = { night: 0x5e36, day: 0x5e47 };   // (Ray: 0x5e31 rolled a
 function spShiftNow(){
   const h = walkinClockHour(), want = (h >= 19 || h < 6) ? 'night' : 'day', S = spShiftNow;
   const sc = typeof scn === "function" ? scn() : null, pk = POCKETS.find(p => p.name === SP_PLAN.room);
+  if(typeof NW !== 'undefined' && NW.dayOn){ if(want === 'day') NW.dayOn = false; S.v = 'day'; return 'day'; }   // (the night won: Wendell's on -- nwDayOn)
   if(S.v == null) S.v = want;
   if(S.v !== want && sc && pk && sc._inside !== pk && !(typeof nwBusy === "function" && nwBusy())){
     if(!(sc.visWorldPt && sc.visWorldPt(9180, -6240, 500, 300))) S.v = want;
@@ -215991,7 +216026,7 @@ walkinStaff(SP_PLAN.room, [
     away: () => spShiftNow() !== 'night' || (typeof NW !== 'undefined' && (!!NW.guard || NW.rayOff)), awayAt: now => (typeof nwGuardRoomAt === 'function' ? nwGuardRoomAt(now) : null) },
   { id: 'day', name: 'Wendell', role: 'security post day guard', seed: SP_GUARD_SEED.day, U: SECURITY_UNIFORM, fixed: true,
     posts: [[SP_ROOM.guard[0], SP_ROOM.guard[1], SP_ROOM.guard[2], 9000, true], [SP_ROOM.guard2[0], SP_ROOM.guard2[1], SP_ROOM.guard2[2], 5000, false]],
-    away: () => spShiftNow() !== 'day' }
+    away: () => spShiftNow() !== 'day' || (typeof NW !== 'undefined' && !!NW.guard && NW.guard.look === 'day') }   // (on his way in to the desk: NW.guard draws him)
 ]);
 walkinLife(SP_PLAN.room, { keep: [[50, 150, 170, 300], [SP_CELL.door - SP_CELL.half, SP_CELL.door + SP_CELL.half, 0, 110]], looks: [] });   // (the door's lane, and the cell block's doorway's)
 /* WHAT HE STANDS ON (sierraSurface asks this first): the drive, the forecourt and the dock are paving ('sidewalk'), the
@@ -217672,6 +217707,10 @@ function secShiftGame(cfg, onDone){
     show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
+  function sixLost(){   // (6 AM with any of the gang still out: the night again from ten -- cfg.allSix)
+    G.st = 'caught'; G.up = false; secHum(false);
+    show('<h1>GAME OVER</h1>', [['TRY AGAIN', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
+  }
   function caught(){
     G.st = 'caught';
     show('<h1>GAME OVER</h1>',   // (Sir, 2026-12-22: "Just have it say game over. You make the cards too on the nose")
@@ -217680,7 +217719,9 @@ function secShiftGame(cfg, onDone){
   /* SIX O'CLOCK (Sir, 2026-12-16: the day guard and the masks): the cameras down, the shutter and the bolt off, the sun up in the glass; the
      day guard comes up to the door and in, and on the step the two masks the gang left behind -- then the card */
   function won(){
-    if(cfg.dawn === false){ G.st = 'won'; secHum(false); sfxSecSix(); close(true); return; }   // (no six o'clock scene: straight back to the room)
+    /* (ALL SIX OR NOTHING -- Sir, 2026-12-28, "its all 6 or nothing ... when we win it should be 6am automatically": the sixth in the cell and the
+       clock goes straight to 6:00 AM, the shift's over a beat on the screens, then back to the room) */
+    if(cfg.dawn === false){ G.st = 'six'; G.sixT = 0; G.hour = HOURS - 1; G.hourT = 0; G.text = null; G.up = true; secHum(false); sfxSecSix(); return; }   // (no six o'clock scene: straight back to the room)
     G.st = 'dawn'; G.dawn = 0; G.cam = cfg.dawnCam != null ? cfg.dawnCam : 0; G.camT = 9; G.text = null; secHum(false); sfxSecSix();
   }
   /* the day guard at six: the config's pictures of him (cfg.guard: { walk, stand, W, H }, his feet at the bottom) walking up, then stood --
@@ -217716,6 +217757,7 @@ function secShiftGame(cfg, onDone){
   function tick(dt){
     G.shake = Math.max(0, G.shake - dt*1.5);
     if(G.st === 'jolt'){ G.jolt.t += dt; if(G.jolt.t > 1.5){ if(G.jolt.end) G.jolt.end(); else if(G.dark > 0) caught(); else if(scareOnly(G.jolt.c)) spooked(G.jolt.c); else smash(G.jolt.c); } return; }   // (in the dark it's over; else it wrecks a camera and the night goes on)
+    if(G.st === 'six'){ G.sixT += dt; if(G.sixT > 2.2){ G.st = 'won'; close(true); } return; }
     if(G.st === 'dawn' || G.st === 'won'){ G.dawn += dt; G.t += dt; G.upK += (0 - G.upK)*Math.min(1, dt*12);
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
@@ -217725,7 +217767,7 @@ function secShiftGame(cfg, onDone){
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     { const gang = G.cast.filter(c => c.kind === 'prank'); if(gang.length && gang.every(c => c.jailed) && G.t - Math.max(...gang.map(c => c.jailed)) > 5){ G.allHeld = true; won(); return; } }   // (the whole gang in the cell: the night's done early)
     if(G.hourT >= HS){ G.hourT -= HS; G.hour++;
-      if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ won(); return; }
+      if(G.hour >= HOURS - 1 && cfg.hours[G.hour] === cfg.end){ if(cfg.allSix){ sixLost(); return; } won(); return; }   // (cfg.allSix: six o'clock with any still out is the night lost)
       if(G.dark <= 0) G.snap = { hour: G.hour, power: G.power };
       secTone('sine', 880, 880, 0.25, 0.05); }
     /* A TEXT (cfg.texts): the phone buzzes on the desk and its message slides down over the screen a while -- once a night, kept through a retry */
@@ -218362,6 +218404,7 @@ const NW_SHIFT = {
   beastScare: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
   castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
+  allSix: true,   // (Sir, 2026-12-28: "its all 6 or nothing": the night is won only with the whole gang in the cell; six o'clock without them is lost)
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
   dawnCam: 4,   // (six o'clock on the east wall's camera, the post's side: drawCamsOff)
   porchMax: 3,
@@ -218433,7 +218476,7 @@ const NW_PLAN = {
   console: [196, 86],                                            // the bay behind the console, between it and the screens, beside Ray's chair (SP_ROOM.guard: a staff post, solid), in the room's frame (Sir, 2026-12-16: "on the other side of the desk"; it sat on the desk's south side)
   cents: 4000
 };
-const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null };
+const NW = { stage: 'idle', guard: null, guardM: null, snooze: null, rayOff: false, game: null, dayOn: false };
 function nwDone(){ return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('night-watch')); }
 function nwBusy(){ return NW.stage !== 'idle'; }
 function nwUnlocked(){ return true; }   // (Ray's story starts on its own: Sir, 2026-12-23, it is not Luna's)
@@ -218765,6 +218808,17 @@ function nwDecline(){
   R.stage = 'idle'; R.snooze = NW_PLAN.start;
 }
 /* the guard back in through his door to his console (the kit has him again once he is there) */
+/* THE DAY GUARD ON (Sir, 2026-12-28: "we need the new gaurad to com on duty not ray so we can leave"): the night won is six o'clock, so Wendell
+   (walkinStaff 'day') comes up the forecourt, in at the door and to the console; once there the kit has him at it (NW.dayOn holds the post's
+   shift on 'day' -- spShiftNow -- till the real clock's own day comes round) */
+function nwDayOn(scene){
+  const now = scene.time.now, desk = nwRoomW(SP_ROOM.guard[0], SP_ROOM.guard[1]);
+  NW.dayOn = true;
+  NW.guard = { pts: [{ x: 9300, y: -5960 }, NW_PLAN.door, NW_PLAN.inner, { x: 9150, y: -6200 }, desk], t0: now + 1200, faceTh: SP_ROOM.guard[2], th0: Math.PI, home: true, look: 'day' };
+  NW.guardM = null;
+}
+const nwDayLook = (() => { let L = null; return () => L || (L = (() => { const B = rosterBody(SP_GUARD_SEED.day), U = withAid(SECURITY_UNIFORM, B);
+  return { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; })()); })();
 function nwGuardBack(scene){
   const now = scene.time.now, p = nwGuardAt(now);
   if(!p){ NW.guard = null; return; }
@@ -218801,6 +218855,7 @@ function nwSitShift(scene){
     scene.throttle = 0;
     try { game.loop.wake(); game.loop.resetDelta(); } catch(e){}
     if(!won){ R.stage = 'post'; R.snooze = nwConsoleBay(); return; }
+    nwDayOn(scene);   // (Wendell in through the door to the desk: the day shift on, Tipsey free to go)
     /* six o'clock: Ray on the phone */
     R.stage = 'done'; cineBars(true);
     R.held = NW_PIRATE_WHO.map(w => w[0]).filter(mk => heldNow.includes(mk));
@@ -219216,7 +219271,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
      drawn through the walls (Sir, 2026-12-17: "we dont need the gurd to be xray while iside the buidling that looks weired") */
   { const g = nwGuardAt(now);
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
-      if(!inside || inRoom) person(g, nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
+      if(!inside || inRoom) person(g, NW.guard && NW.guard.look === 'day' ? nwDayLook() : nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
   nwRayCarQueue(scene, now, queuePerson, layerFor);   // (Ray's car in the yard, and away in it)
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
@@ -285607,7 +285662,7 @@ function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).lis
 const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13500 },
   pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
     [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
-  tower: { x: 29580, y: 11760 }, kiosk: { x: 29330, y: 13560, hw: 110, hd: 70 }, bays: [12050, 12330, 12610, 12890],
+  tower: { x: 29580, y: 11760 }, kiosk: { x: 29205, y: 13560, hw: 70, hd: 110 }, bays: [12050, 12330, 12610, 12890],
   liv: [{ col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 7 }, { col: 0x2f6fd0, dk: 0x22529c, stripe: 0xf4f2ec, no: 4 }, { col: 0xe8b32a, dk: 0xb88a1c, stripe: 0x1e1e22, no: 7 }, { col: 0x2f9a6a, dk: 0x21704c, stripe: 0xf4f2ec, no: 4 }, { col: 0xf4f2ec, dk: 0xc9c4b8, stripe: 0xd8352a, no: 7 }],
   asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
 let _kgPlan;
@@ -285733,17 +285788,18 @@ function kgTower(scene, g, order){
   for(const u of [-74, -4, 66]){ q([[u, 74, 318], [u + 8, 74, 318], [u + 8, 74, 376], [u, 74, 376]], 0xf1eee6); q([[74, u, 318], [74, u + 8, 318], [74, u + 8, 376], [74, u, 376]], 0xd9d5cb); }
   bx(-84, 84, -84, 84, 376, 390, KG.post);
 }
-/* THE KIOSK: `far` its floor and far walls from inside and the shelf on them, else its counter front, its east end, the posts, awning and roof (its keeper stands between) */
+/* THE KIOSK, its back to the fence, its counter open to the paddock and the karts (+x; Sir, 2026-12-28: "this is facing the wrong way"): `far` its
+   floor and far walls from inside and the shelf on the back one, else its near end, its counter, the posts, awning and roof (its keeper stands between) */
 function kgKiosk(scene, g, far){
   const D = KG.kiosk, o = { x: D.x, y: D.y, yaw: 0 }, w = D.hw, d = D.hd, bx = (u0, u1, v0, v1, z0, z1, c) => fbBox(scene, g, o, u0, u1, v0, v1, z0, z1, c), q = (a, c) => scene.quadOn(g, a.map(p => scene.W(o.x + p[0], o.y + p[1], p[2])), c);
   if(far){ bx(-w - 6, w + 6, -d - 6, d + 6, 0, 3, 0x9b968c);
     q([[-w, -d, 3], [w, -d, 3], [w, -d, 186], [-w, -d, 186]], 0xe9dfc8); q([[-w, -d, 3], [-w, d, 3], [-w, d, 186], [-w, -d, 186]], 0xd8cdb4);
-    for(const z of [70, 104]){ bx(-w + 10, w - 14, -d, -d + 16, z, z + 3, 0x8a6446); for(let i = 0; i < 9; i++) bx(-w + 18 + i*21, -w + 30 + i*21, -d + 3, -d + 13, z + 3, z + 17, [0xd23b30, 0xe8b32a, 0x2f6fd0, 0x2f9a6a][(i + (z > 90 ? 2 : 0)) % 4]); }
+    for(const z of [70, 104]){ bx(-w, -w + 16, -d + 10, d - 14, z, z + 3, 0x8a6446); for(let i = 0; i < 9; i++) bx(-w + 3, -w + 13, -d + 18 + i*21, -d + 30 + i*21, z + 3, z + 17, [0xd23b30, 0xe8b32a, 0x2f6fd0, 0x2f9a6a][(i + (z > 90 ? 2 : 0)) % 4]); }
     return; }
-  bx(w - 6, w, -d, d, 3, 186, KG.post); bx(-w, w, d - 6, d, 3, 44, KG.post); bx(-w - 2, w + 2, d - 20, d + 12, 44, 49, 0x8a6446);
-  for(const u of [-w, w - 6]) bx(u, u + 6, d - 6, d, 49, 186, 0xf1eee6);
+  bx(w - 6, w, -d, -d + 6, 49, 186, 0xf1eee6); bx(-w, w - 6, d - 6, d, 3, 186, KG.post); bx(w - 6, w, -d, d, 3, 44, KG.post); bx(w - 20, w + 12, -d - 2, d + 2, 44, 49, 0x8a6446);
+  bx(w - 6, w, d - 6, d, 49, 186, 0xf1eee6);
   bx(-w - 8, w + 8, -d - 8, d + 8, 186, 196, 0xf1eee6);
-  const n = 10; for(let i = 0; i < n; i++){ const a = -w + 2*w*i/n, b = a + 2*w/n; q([[a, d + 8, 190], [b, d + 8, 190], [b, d + 24, 184], [a, d + 24, 184]], i % 2 ? KG.white : KG.red); q([[a, d + 24, 184], [b, d + 24, 184], [b, d + 24, 176], [a, d + 24, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
+  const n = 10; for(let i = 0; i < n; i++){ const a = -d + 2*d*i/n, b = a + 2*d/n; q([[w + 8, a, 190], [w + 8, b, 190], [w + 24, b, 184], [w + 24, a, 184]], i % 2 ? KG.white : KG.red); q([[w + 24, a, 184], [w + 24, b, 184], [w + 24, b, 176], [w + 24, a, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
 }
 function kgLooks(){ return kgLooks.c || (kgLooks.c = { drv: [0x41a1, 0x41a7, 0x41b3, 0x41c9].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: 'cyclist', sex: i % 2 ? 'f' : 'm' })),
   keep: streetLook(0x52e1, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), ppl: [0x5311, 0x5327, 0x5342, 0x5369].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' })) }); }
@@ -285760,8 +285816,8 @@ function kgQueue(scene, vq){
     for(let i = 0; i < 4; i++){ const a = -V + i*V/2, b = a + V/2, m = x + (a + b)/2; vq.push({ depth: m + y + 2, fn: g => scene.bcDraw(g, "kg|lb|" + i, m, y, gb => { const o = { x, y, yaw: 0 }; fbBox(scene, gb, o, a, b, -5, 5, 206, 236, 0x23262b);
       for(let k = 0; k < 2; k++){ const c = scene.W(x + a + (b - a)*(k + 0.5)/2, y + 5.4, 221); gb.fillStyle(0x3fd07a, 1); gb.fillCircle(c.x, c.y, 7*scene.K); } }) }); } } }
   { const T = KG.tower, od = kgOrder(P); if(scene.visWorldPt(T.x, T.y, 120, 440)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|tower|" + od.join(''), T.x, T.y, gb => kgTower(scene, gb, od)) }); }
-  { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ vq.push({ depth: D.x + D.y - D.hw - D.hd, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
-    const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x - 10, D.y + 42, 3, 0, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: D.x + D.y + D.hd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
+  { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ const kd = D.x + D.y + D.hw - D.hd; vq.push({ depth: kd - 2, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
+    const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x + 26, D.y - 10, 3, -Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: kd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
   /* the gate: two posts and the board over it, its name on the side the eye sees */
   { const G = KG.gate; if(scene.visWorldPt(G.x, G.y, 200, 260)){ for(const sd of [-1, 1]){ const y = G.y + sd*G.half; vq.push({ depth: G.x + y, fn: g => scene.bcDraw(g, "kg|gp|" + sd, G.x, y, gb => fbBox(scene, gb, { x: G.x, y, yaw: 0 }, -9, 9, -9, 9, 0, 214, KG.post)) }); }
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
@@ -285780,7 +285836,7 @@ function kgSolidAt(x, y, R){
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
-  const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 4, KG.kiosk.hd + 12)) return FU_BLK;
+  const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
@@ -285935,13 +285991,76 @@ function kgvMesh(){ const a = [], tri = (p, q, r, n, c, al) => { for(const v of 
   return M; }
 /* the track kit's ground painter, its polygons caught in the order it lays them */
 function kgvCatch(M, id){ const S = { W: (x, y) => [x, y], ptsOnScreen: () => true, quadOn: (g, Q, c, a) => M.fan(Q, c, a == null ? 1 : a) }; kgGroundPaint(S, null, id); }
+/* THE GAME'S OWN BUILDINGS, IN THE ROUND (Sir, 2026-12-28: "the building ... for the first course should look like the buildings from the game").
+   The shop kit paints flat pictures of the one view it knows, so its depth is worked out: a shop is drawn twice into a catcher (kgvRec), the second
+   time with every point slid across a hair by its height, and what a corner slid by IS its height; the view's two numbers give the rest. Every wall,
+   sash, sign and awning comes out where the kit put it, in the color it painted it (its shading with it: drawn unlit). Its frame: x along the
+   front, y out to the street, z up. Its near end is laid again on its far end, which the kit never draws. */
+function kgvRec(){ const L = []; let f = [0, 1], s = [1, 0, 1]; const pts = P => P.map(p => [p.x, p.y]);
+  const g = { L, commandBuffer: [], fillStyle(c, a){ f = [c, a == null ? 1 : a]; return g; }, lineStyle(w, c, a){ s = [w, c, a == null ? 1 : a]; return g; }, fillPoints(P){ L.push({ P: pts(P), c: f[0], a: f[1] }); return g; },
+    strokePoints(P, cl){ const Q = pts(P); for(let i = 0; i < Q.length - (cl ? 0 : 1); i++) L.push({ P: [Q[i], Q[(i + 1) % Q.length]], c: s[1], a: s[2], w: s[0] }); return g; }, lineBetween(a, b, c, d){ L.push({ P: [[a, b], [c, d]], c: s[1], a: s[2], w: s[0] }); return g; } };
+  return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
+/* a shop's faces as triangles (minA: the smallest face kept -- a far row does without its small ones) */
+function kgvShop(M, lib, minA){
+  const E = LIB.get(lib), run = d => { const g = kgvRec(), G = (a, b, z) => ({ x: a - b + d*z, y: (a + b)/2 - z });
+    if(E.block){ LIB.ground(lib, g, G, 1, true, true); for(const it of LIB.collect(lib, G, 1, true, true) || []) LIB.drawItem(lib, g, G, 1, it, true, true); } else LIB.draw(lib, g, G, null, 1, null, true, false);
+    return g.L; }, W = (E.ww || 230)*(E.sc || 1); return kgvFaces(M, run, minA, W); }
+/* anything the city draws itself, about its own place (cx, cy); its far sides its near ones again (all round) */
+function kgvOwn(M, cx, cy, draw){ const s = scn(), T = kgvMesh(); kgvFaces(T, d => { const g = kgvRec(), S = Object.create(s); S.K = 1; S.W = (x, y, z) => { const X = x - cx, Y = y - cy; return { x: X - Y + d*z, y: (X + Y)/2 - z }; }; S.ptsOnScreen = () => true; S.quadOn = (q, Q, c, a) => { g.fillStyle(c, a); g.fillPoints(Q); }; draw(S, g); return g.L; }, 0, null);
+  for(let i = 0; i < T.a.length; i += 10){ M.a.push(T.a[i] + cx, T.a[i + 1] + cy, ...T.a.slice(i + 2, i + 10)); } }
+function kgvFaces(M, run, minA, W){
+  const D = 0.001, A = run(0), B = run(D);
+  if(A.length !== B.length) return null;
+  /* PAINTED OVER IS IN FRONT: the kit sinks a window by painting it, further back, over the wall. Behind the wall it would be lost, so a face painted
+     over a nearer one is slid along the view onto that one (its picture the same) */
+  const faces = [], inP = (P, x, y) => { let c = false; for(let i = 0, j = P.length - 1; i < P.length; j = i++) if((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0])*(y - P[i][1])/(P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  const onto = (V, n0) => { const m = V.reduce((a, v) => [a[0] + v[0]/V.length, a[1] + v[1]/V.length, a[2] + v[2]/V.length], [0, 0, 0]), T = [m, ...(V.length > 8 ? V.filter((v, j) => j % (V.length >> 2) === 0) : V).map(v => v.map((c, k) => m[k] + (c - m[k])*0.9))]; let best = null, bt = 0.4, bs = false;
+    for(const f of faces){ if(m[0] - m[1] < f.x0 || m[0] - m[1] > f.x1 || (m[0] + m[1])/2 - m[2] < f.y0 || (m[0] + m[1])/2 - m[2] > f.y1) continue; const sl = f.n[0] + f.n[1] + f.n[2]; if(sl < 0.2) continue; let n = 0, t = -1e9; for(const v of T){ if(inP(f.P, v[0] - v[1], (v[0] + v[1])/2 - v[2])) n++; t = Math.max(t, (f.o - f.n[0]*v[0] - f.n[1]*v[1] - f.n[2]*v[2])/sl); } const same = !!n0 && f.n[0]*n0[0] + f.n[1]*n0[1] + f.n[2]*n0[2] > 0.9; if(n >= T.length*0.7 && t > 0.4 && (same && !bs || same === bs && t > bt)){ bt = t; best = f; bs = same; } }
+    if(!best) return null; const n = best.n, sl = n[0] + n[1] + n[2]; return { n, V: V.map(v => { const t = (best.o - n[0]*v[0] - n[1]*v[1] - n[2]*v[2])/sl; return [v[0] + t, v[1] + t, v[2] + t]; }) }; };
+  const planes = new Map(), ends = []; let N0 = [0, 1, 0], top = 0, h0 = 0;
+  A.forEach((q, i) => { const r = B[i]; if(q.P.length !== r.P.length || q.a < 0.04) return;
+    let V = q.P.map(([x, y], j) => { const z = (r.P[j][0] - x)/D, s = 2*(y + z); return [(s + x)/2, (s - x)/2, z]; }); if(V.some(v => !isFinite(v[0] + v[1] + v[2]))) return;
+    let n, w = q.w;
+    if(w){ const [p, e] = V, d = [e[0] - p[0], e[1] - p[1], e[2] - p[2]], l = Math.hypot(...d); if(l < 0.5 || l*w < minA) return; const O = onto(V); if(O) V = O.V; n = O ? O.n : N0; p.splice(0, 3, ...V[0]); e.splice(0, 3, ...V[1]); d.splice(0, 3, e[0] - p[0], e[1] - p[1], e[2] - p[2]); let k = [d[1]*n[2] - d[2]*n[1], d[2]*n[0] - d[0]*n[2], d[0]*n[1] - d[1]*n[0]]; const m = Math.hypot(...k); if(m < 1e-6) return; k = k.map(v => v/m*w/2);
+      V = [[p[0] + k[0], p[1] + k[1], p[2] + k[2]], [e[0] + k[0], e[1] + k[1], e[2] + k[2]], [e[0] - k[0], e[1] - k[1], e[2] - k[2]], [p[0] - k[0], p[1] - k[1], p[2] - k[2]]]; }
+    else { const xs = q.P.map(p => p[0]), ys = q.P.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys), zs = V.map(v => v[2]), flat = Math.max(...zs) - Math.min(...zs) < 0.05;
+      if(q.P.length >= 9 && flat && bw < bh*1.5){ const cx = (Math.max(...xs) + Math.min(...xs))/2, cy = (Math.max(...ys) + Math.min(...ys))/2, z = zs[0], s = 2*(cy + z), X = (s + cx)/2, Y = (s - cx)/2; V = q.P.map(([x, y]) => [X + (x - cx)*0.5, Y - (x - cx)*0.5, z - (y - cy)]); }   // (a ball, painted round on the screen: stood up facing the view)
+      n = [0, 0, 0]; for(let j = 0; j < V.length; j++){ const a = V[j], b = V[(j + 1) % V.length]; n[0] += (a[1] - b[1])*(a[2] + b[2]); n[1] += (a[2] - b[2])*(a[0] + b[0]); n[2] += (a[0] - b[0])*(a[1] + b[1]); } const m = Math.hypot(...n); if(m/2 < minA) return; n = n.map(v => v/m); if(n[0] + n[1] + n[2]*0.8 < 0) n = n.map(v => -v); const O = onto(V, n); if(O){ V = O.V; n = O.n; } N0 = n; if(m > 60 && q.a > 0.3) faces.push({ P: q.P, n, o: V[0][0]*n[0] + V[0][1]*n[1] + V[0][2]*n[2], x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }); }
+    /* what is painted over a face lies on it: each layer a hair out from the one under */
+    for(let k = 0; k < 3; k++) if(n[k] > 0.985){ n = [0, 0, 0]; n[k] = 1; }   // (a wall is a wall: square to its axis)
+    const o = V.reduce((a, v) => a + v[0]*n[0] + v[1]*n[1] + v[2]*n[2], 0)/V.length, key = n.map(v => Math.round(v*20)).join(), u0 = [1e9, 1e9, 1e9], u1 = [-1e9, -1e9, -1e9]; for(const v of V) for(let k = 0; k < 3; k++){ u0[k] = Math.min(u0[k], v[k]); u1[k] = Math.max(u1[k], v[k]); }
+    const pl = planes.get(key) || planes.set(key, []).get(key), ax = [0, 1, 2].sort((a, b) => Math.abs(n[a]) - Math.abs(n[b])).slice(0, 2); let at = o;
+    for(const e of pl) if(e[2] < o + 6 && e[3] + 0.4 > at && ax.every(k => u0[k] < e[1][k] - 0.05 && u1[k] > e[0][k] + 0.05)) at = e[3] + 0.4; pl.push([u0, u1, o, at]);
+    const dv = V.map(v => v[0]*n[0] + v[1]*n[1] + v[2]*n[2]), fl = Math.max(...dv) - Math.min(...dv) < 4; V = V.map((v, k) => { const h = fl ? at - dv[k] : at - o; return [v[0] + n[0]*h, v[1] + n[1]*h, v[2] + n[2]*h]; }); top = Math.max(top, u1[2]); if(u0[0] < 40) h0 = Math.max(h0, u1[2]);
+    const put = (V, n) => { if(V.length < 5){ for(let j = 1; j < V.length - 1; j++) M.tri(V[0], V[j], V[j + 1], n, q.c, q.a); return; }
+      const ax = Math.abs(n[2]) > 0.6 ? [0, 1] : Math.abs(n[0]) > Math.abs(n[1]) ? [1, 2] : [0, 2], F = []; for(const v of V) F.push(v[ax[0]], v[ax[1]]); const I = Phaser.Geom.Polygon.Earcut(F); for(let j = 0; j < I.length; j += 3) M.tri(V[I[j]], V[I[j + 1]], V[I[j + 2]], n, q.c, q.a); };
+    put(V, n); if(W === null){ if(n[0] > 0.9 && u0[0] > 0) put(V.map(v => [-v[0], v[1], v[2]]), [-n[0], n[1], n[2]]); if(n[1] > 0.9 && u0[1] > 0) put(V.map(v => [v[0], -v[1], v[2]]), [n[0], -n[1], n[2]]); } else if(n[0] > 0.9 && u0[0] > W - 34 && u1[1] < 4) ends.push(() => u0[2] < h0*0.75 && put(V.map(v => [W - v[0], v[1], Math.min(v[2], h0)]), [-n[0], n[1], n[2]])); });
+  for(const f of ends) f();   // (no higher than the front is at that end: a tower stands at one end only)
+  return { h: top }; }
+/* the streets round the track: the Flats' shops shoulder to shoulder along its far pavement, facing it; the tall ones in a row behind; more roofs past them */
+const KGV_TOWN = {
+  front: ['Palmline Garage', 'Lagoon Coffee Roasters', 'Seabreeze Grocer', 'Gull Loft', 'Tidewater Tea House', 'Driftwood Books', 'Marina Optical', 'Cove Creamery', 'Sandcastle Toys', 'Palmline Bikes', 'Sandpiper Bakery', 'Pelican Cantina', 'Palmline Savings',
+    'Low Tide Records', 'Seabreeze Florist', 'Surfside Fitness', 'Cove Pizza', 'Seabreeze Playhouse', 'Lagoon Noodle Bar', 'Breakwater Hardware', 'Sandpiper Shoes', 'Tidewater News', 'Marina Chandlery', 'Pelican Pets', 'Driftwood Antiques', 'Sunfish Arcade', 'Cove Pottery',
+    'The Flats Fire Station', 'Seabreeze Picture House', 'Cove Fish Co.', 'Low Tide Barbers', 'Palmline Surf Co.', 'Tidewater Wine Merchant', 'Seabreeze Library', 'Low Tide Music', 'Breakwater Ironworks', 'Seawall Deli', 'Lagoon Kite Co.', 'The Flats Post Office', 'Cove Apothecary', 'Marina Flats', 'Driftwood Home'],
+  back: ['The Grand Pelican', 'The Flats Police', 'The Tide Gazette', 'Seawall Chambers', 'Veterans Hall', 'The Sandpiper Arms', 'Palmline Savings', 'Sandpiper Guest House', 'Tidewater & Co.', 'The Flats Fire Station', 'Tidewater Tea House', 'Seabreeze Playhouse', 'Tidewater Press'] };
+function kgvTown(F, far, G){
+  const out = [], laid = [], ar = F.reduce((a, p, i) => { const q = F[(i + 1) % F.length]; return a + p[0]*q[1] - q[0]*p[1]; }, 0), sg = ar > 0 ? 1 : -1, dims = n => { const e = LIB.get(n); return e ? { w: (e.ww || 230)*(e.sc || 1), d: (e.dd || 276)*(e.sc || 1) } : null; };
+  const hit = (A, B) => { for(const [P, Q] of [[A, B], [B, A]]) for(let i = 0; i < 4; i++){ const a = P[i], b = P[(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0], f = R => { const v = R.map(p => p[0]*nx + p[1]*ny); return [Math.min(...v), Math.max(...v)]; }, u = f(P), w = f(Q); if(u[1] <= w[0] + 1 || w[1] <= u[0] + 1) return false; } return true; };
+  const row = (list, off, gap, near, lod, k0) => { let k = k0; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 500) continue; const ux = (q[0] - p[0])/l, uy = (q[1] - p[1])/l, ox = uy*sg, oy = -ux*sg;   // (o: out, away from the track)
+      const at = (u, v) => [p[0] + ux*u + ox*(off + v), p[1] + uy*u + oy*(off + v)];
+      for(let u = -off*0.9, n = 0; u < l + off*0.9; ){ const nm = list[k % list.length], d = dims(nm); if(!d){ k++; continue; }
+        const c = [at(u, 0), at(u + d.w, 0), at(u + d.w, d.d), at(u, d.d)]; if(c.some(r => indIn(F, r[0], r[1]) || far(r[0], r[1]) < near) || laid.some(r => hit(r, c))){ u += 60; continue; }
+        laid.push(c); k++; n++; const yaw = Math.atan2(ox, -oy), e = [Math.cos(yaw), Math.sin(yaw)], o = e[0]*ux + e[1]*uy > 0 ? c[0] : c[1];   // (its frame: x along its front, y to the track)
+        out.push({ n: nm, lod, x: o[0], y: o[1], yaw, cx: (c[0][0] + c[2][0])/2, cy: (c[0][1] + c[2][1])/2, r: Math.hypot(d.w, d.d)/2 }); u += d.w + (n % 5 ? gap : 420); } } };
+  row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
+  return out; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
   if(KGV.scenes[id]) return KGV.scenes[id];
-  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
-  G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0x8a9a86);
-  for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; for(const [w, c] of [[900, 0x5b5f68]]){ const nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); } }
+  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
+  G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
+  for(const [w, c] of [[1500, 0xcfcabd], [900, 0x5b5f68]]) for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); }
   for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = 210, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], 0xcfcabd); dot(p[0], p[1], w, w, 0xcfcabd, 1); }
   const E = Phaser.Geom.Polygon.Earcut(F.flat()); for(let i = 0; i < E.length; i += 3) G.fan([F[E[i]], F[E[i + 1]], F[E[i + 2]]], T.lawn);
   kgvCatch(G, id);
@@ -285953,19 +286072,17 @@ function kgvScene(id){
     V = KG.half + 28, o = { x: 30300, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + 34 + i*41, -V + 52 + i*41, 7, 9, 362, 380, 0x3fd07a);
     for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
   /* the paddock's: the timing tower, the kiosk, the karts in their bays */
-  { const o = KG.tower; M.box(o, -46, 46, -46, 46, 0, 290, 0xf1eee6); for(const z of [70, 130, 190]) M.box(o, -47, 47, -47, 47, z, z + 12, KG.red); M.box(o, -74, 74, -74, 74, 290, 318, 0xf1eee6); M.box(o, -70, 70, -70, 70, 318, 376, 0x9fd0e0); M.box(o, -84, 84, -84, 84, 376, 390, KG.post); }
-  { const o = KG.kiosk; M.box(o, -110, 110, -70, 70, 0, 49, KG.post); M.box(o, -104, 104, -64, 64, 49, 186, 0xe9dfc8); M.box(o, -120, 120, -96, 96, 186, 196, KG.red); }
+  { const o = KG.tower; kgvOwn(U, o.x, o.y, (S, g) => kgTower(S, g, kgOrder(P))); }
+  kgvOwn(U, KG.kiosk.x, KG.kiosk.y, (S, g) => { kgKiosk(S, g, true); kgKiosk(S, g, false); });
   KG.bays.forEach((y, i) => { if(i !== 1) kgvKart(M, { x: 29752, y, yaw: 0 }, KG.liv[(i + 3) % 5], null); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
   if(T.stand) T.stand(M, P, dot);
   /* the city round it, the hills behind, clouds */
   const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
-  const cols = [0xe8c9a0, 0xd98f73, 0xf0e6d2, 0x9fc4c0, 0xc7b1d6, 0xe3a857, 0xb7c9a3, 0xd6d2c8];
-  for(let X = 20800; X < 45000; X += 1050) for(let Y = 3200; Y < 25500; Y += 1050){ const x = X + (rr() - 0.5)*240, y = Y + (rr() - 0.5)*240, w = 230 + rr()*190, d = 230 + rr()*190, h = rr() < 0.22 ? 700 + rr()*900 : 190 + rr()*330, c = cols[(rr()*8) | 0]; if(indIn(F, x, y) || far(x, y) < 1330) continue;
-    const o = { x, y, yaw: 0 }; M.box(o, -w, w, -d, d, 0, h, c); M.box(o, -w - 14, w + 14, -d - 14, d + 14, h, h + 26, _pdk(c, 0.82)); for(let z = 70; z < h - 60; z += 120) M.box(o, -w - 2, w + 2, -d - 2, d + 2, z, z + 46, _pdk(0x7fa6bd, 0.9 + rr()*0.2)); }
+  const town = kgvTown(F, far, G);
   for(let i = 0; i < 15; i++){ const x = 14000 + i*2700, r = 2300 + rr()*1500; M.cyl(O, x, -6200 - rr()*2500, -10, 1700 + rr()*1700, r, r*0.16, 9, i % 2 ? 0x5f8f62 : 0x6f9b69); }
   for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) M.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xffffff, 330, 8); }
-  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), trees: P.trees, id }); }
+  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), trees: P.trees, town, id }); }
 /* A KART of the public's, its driver in a helmet (gpKartDraw's, in the round) */
 function kgvKart(M, o, C, drv){
   M.box(o, -62, 40, -24, 24, 9, 16, C.dk); for(const [u, w] of [[-48, 32], [46, 31]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, 16, 16, 15, 0x17191d, 0xd9dde2);
@@ -286003,12 +286120,16 @@ function kgvDrive(ow, sx, sy){ if(!KGV.on || RK.stage !== 'live') return null; c
   const a = f + Math.sign(sx)*Math.pow(Math.min(1, Math.abs(sx)), 1.25)*KGV_CAM.steer; return { mag: 1, w: { x: Math.cos(a), y: Math.sin(a) } }; }
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
+  if(KGL.on && RK.stage === 'lineup' && kgvInit()) kgvWarm();
   if(!kgvWant()){ if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
   if(!KGV.on){ KGV.on = true; KGV.t0 = now; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
   kgvDraw(scene, ow, Math.min(dt, 50), now); return now - KGV.t0 > 400; }
+/* made ready while they drive to the grid: the scene, then a shop a frame */
+function kgvWarm(){ const S = KGV.scenes[KGL.on]; if(!S){ kgvScene(KGL.on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
+function kgvTownMesh(b){ return kgvMover('shop|' + b.n + '|' + b.lod, M => kgvShop(M, b.n, b.lod)); }
 function kgvDraw(scene, ow, dt, now){
   const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H);
@@ -286018,12 +286139,12 @@ function kgvDraw(scene, ow, dt, now){
   const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), a = KGV.yaw + ce*2.4, back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + (ow.jumpZ || 0)*0.6;
   const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, up], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), C.lookZ + ce*30 + (ow.jumpZ || 0)*0.6];
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
-  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 12, z = C.far, D = (q, w) => -(q[0]*w[0] + q[1]*w[1] + q[2]*w[2]);
-  const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], kx*D(r, E), k*D(u, E), A*D(f, E) + B, D(f, E)];
+  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
+  const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
   const sky = [0.76, 0.89, 0.96]; gl.clearColor(0.42, 0.72, 0.93, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
-  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); gl.uniformMatrix4fv(U.M, false, m || I); gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0);
   const cars = [], RV = RK.rival, D0 = rkD();
@@ -286032,7 +286153,9 @@ function kgvDraw(scene, ow, dt, now){
   for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: kgvMover('k|' + q.i, (M, o) => kgvKart(M, o, KG.liv[q.i], { top: [0x3a4a6a, 0x7a3a4a, 0x3a6a52][q.i] })) });
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, Math.max(0.5, 1 - q.z/400)), 0);
-  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  /* the town: the game's own shops, one mesh each */
+  for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
   /* the trees, one mesh each color: one that comes between him and the camera goes faint, the last drawn */
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, tm = t => kgvMover('tree|' + t.col, (M, o) => { const g = i => _pdk(t.col, 0.94 + i*0.05); M.cyl(o, 0, 0, 0, 96, 12, 9, 7, 0x7a5636); M.ball(o, 0, 0, 158, 82, g(1), 66); M.ball(o, 34, 18, 124, 56, g(0), 44); M.ball(o, -36, -14, 130, 58, g(2), 46); M.ball(o, 6, -30, 200, 52, g(3), 40); }), faint = [];
   for(const t of S.trees){ const dx = t.x - E[0], dy = t.y - E[1]; if(dx*fx + dy*fy < -140) continue; const v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else put(tm(t), mat(t.x, t.y, 0, 0, 0, 0, t.h), 1); }
