@@ -159,6 +159,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'boardwalk-dash': {bestMax: 1, completeAt: 1},
   /* the Kart Track Race: beat Axle, pass/fail */
   'kart-race': {bestMax: 1, completeAt: 1},
+  'picnic-park': {bestMax: 1, completeAt: 1},
   /* the Delivery Duel: beat Sprocket, pass/fail */
   'delivery-duel': {bestMax: 1, completeAt: 1},
   /* the Flats Street Circuit: beat Neon, pass/fail */
