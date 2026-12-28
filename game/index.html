@@ -217706,7 +217706,8 @@ function secShiftGame(cfg, onDone){
           if(!N.done || G.t - N.done < 1.5){ const sc = to && (lensMap ? lensMap(f.x + f.w*to[0], f.y + f.h*to[1]) : { x: f.x + f.w*to[0], y: f.y + f.h*to[1], k: 1 });
             if(sc && !N.done){ const s2 = (r.s || 0.3)*f.h*sc.k, ax = C.scr.x, ay = C.scr.y - C.scr.h*0.6, bx = sc.x, by = sc.y - s2*0.5, mx = ax + (bx - ax)*k, my = ay + (by - ay)*k - Math.sin(k*Math.PI)*s2*0.6;
               act([to[0], to[1] + 0.001], 0, () => netFly(x, mx, my, s2*0.5, k, G.t), false); } } } } }
-    else if(BH){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
+    /* (no stand-in on a photographed feed -- Sir, 2026-12-28, "Remove this": before its pictures are made the town's own bot is not drawn at all) */
+    else if(BH && !(cfg.photo && cfg.photo(G.cam))){ const u = G.t - BH.t0, A = BH.arr, sb = unitOf(G.cam, f) ? unitOf(G.cam, f)*(cfg.botH || 100) : f.h*0.26, ease = t => t*t*(3 - 2*t);
       if(u > A - 1.2){ const inK = Math.min(1, (u - (A - 1.2))/1.2), outK = Math.min(1, Math.max(0, (u - A - 1.8)/0.8));
         act([1.15 - 0.4*ease(inK) + 0.5*ease(outK), 0.9], sb, () => { patrolBot(x, f.x + f.w*(1.15 - 0.4*ease(inK) + 0.5*ease(outK)), f.y + f.h*0.9, sb, { t: G.t, siren: u > A - 0.3, nv: true, rolling: inK < 1 || outK > 0 });
         if(u > A - 0.3 && Math.floor(G.t*6) % 2){ x.fillStyle = 'rgba(200,255,210,.07)'; x.fillRect(f.x, f.y, f.w, f.h); } }, false); } }
@@ -217978,19 +217979,21 @@ const NW_SHIFT = {
   /* the estate's front from the main gate along the front wall to its corner, up the east wall, and the post's own forecourt
      (Sir, 2026-12-16: "by the entrance and pretty much the whole front perimeter of the sierra vista estates") */
   cams: [
+    /* (POINTED AT SOMETHING -- Sir, 2026-12-28, "Get the cams 2 5 6 7 pointed at something": FRONT WALL W up onto the wall, its fence and the court
+       behind; EAST WALL out past the wall to its corner; EAST EDGE in to the house and garage at the corner; HILL SIDE in to the house and its yard) */
     /* (Sir, 2026-12-18: "they need to be pulled back so we are looking at the wall and gate from the outside in so that we are monitoring
        the perimiter and not so fare inside": each one back from its stretch of wall, toward the town's eye, the wall high in the picture and
        the ground before it below -- what comes at the wall crosses it; and one at the big house. Placed on his map, sv_map) */
-    { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.7, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.52, 0.42, 0.16]],
+    { name: 'MAIN GATE',     world: { x: 3170, y: -3014, K: 0.7, skip: ['Palmline Tower'] }, scene: 'gate',   map: [0.32, 0.93], spots: [[0.3, 0.84, 0.3], [0.24, 0.5, 0.16]],   /* (the second beside the booth, on its island's ring -- it stood in the booth itself and was drawn on its roof: Sir, 2026-12-28) */
       vand: [{ act: 'tag', at: [0.49, 0.41], by: [0.4, 0.66], w: 60, sk: 0.5 }, { act: 'smash', at: [0.683, 0.347], by: [0.75, 0.57], r: 26, fix: true }, { act: 'tag', at: [0.828, 0.472], by: [0.77, 0.58], w: 22, sk: 0.5, fix: true }] },
-    { name: 'FRONT WALL W',  world: { x: 1550, y: -3080, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 },
+    { name: 'FRONT WALL W',  world: { x: 1350, y: -3330, K: 0.45, skip: [FM_PLAN.name] },   scene: 'front',   map: [0.14, 0.79], spots: [[0.62, 0.86, 0.3], [0.4, 0.44, 0.16]], opt: { pier: 0.9, lamp: 0.42 },
       vand: [{ act: 'tag', at: [0.42, 0.55], by: [0.34, 0.74], w: 170, sk: 0.5 }, { act: 'tag', at: [0.7, 0.66], by: [0.62, 0.84], w: 150, sk: 0.5 }] },
     { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.62, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 },
       vand: [{ act: 'tag', at: [0.5, 0.575], by: [0.45, 0.7], w: 90, sk: 0.5 }, { act: 'tp', at: [0.12, 0.5], by: [0.26, 0.68], w: 150 }] },
     { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
-    { name: 'EAST WALL',     world: { x: 8053, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
-    { name: 'EAST EDGE',     world: { x: 8316, y: -11520, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.62, 0.84, 0.3], [0.4, 0.44, 0.15]], opt: { n: true } },
-    { name: 'HILL SIDE',     world: { x: 8203, y: -15307, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.28], spots: [[0.6, 0.84, 0.3], [0.42, 0.44, 0.15]], opt: { n: true } },
+    { name: 'EAST WALL',     world: { x: 8753, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
+    { name: 'EAST EDGE',     world: { x: 7016, y: -12120, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.62, 0.84, 0.3], [0.4, 0.44, 0.15]], opt: { n: true } },
+    { name: 'HILL SIDE',     world: { x: 7803, y: -15707, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.28], spots: [[0.6, 0.84, 0.3], [0.42, 0.44, 0.15]], opt: { n: true } },
     { name: 'BIG HOUSE',     world: { x: -282, y: -13942, K: 0.45, z: 540 }, scene: 'fore', map: [0.4, 0.08], spots: [[0.36, 0.84, 0.3], [0.56, 0.5, 0.18]],
       vand: [{ act: 'rock', at: [0.63, 0.31], by: [0.62, 0.74], r: 28 }, { act: 'smash', at: [0.37, 0.55], by: [0.45, 0.72], r: 22 }, { act: 'tag', at: [0.27, 0.6], by: [0.22, 0.78], w: 70, sk: -0.5 }] },
     /* in the estate, the porches the gang is after (Sir, 2026-12-16): porch the step's point (the parcels, and a pirate at them) */
@@ -243090,7 +243093,7 @@ class WorldScene extends Phaser.Scene {
     return (C.svCars = out);
   }
   queueSvDriveCars(vq){
-    if(!WORLDGEN_COAST) return;
+    if(!WORLDGEN_COAST || this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
     for(const c of this.svDriveCars()){
       if(!this.visWorldPt(c.x, c.y, 140, 200 + c.z)) continue;
       vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, "svcar|" + c.x + "," + c.y, c.x, c.y, gg => {
@@ -243133,6 +243136,7 @@ class WorldScene extends Phaser.Scene {
     return (grid._flatsCars = out);
   }
   queueFlatsDriveCars(vq){
+    if(this._photoOn) return;   // (none on a Night Watch camera: queueWorld's _noCars)
     if(!this.route || !this.route.grid || typeof hoodDrivewaysOf !== "function") return;
     for(const c of this.flatsDriveCars(this.route.grid)){
       if(!this.visWorldPt(c.x, c.y, 140, 200)) continue;
