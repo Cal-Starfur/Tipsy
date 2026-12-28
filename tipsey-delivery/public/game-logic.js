@@ -50659,6 +50659,9 @@ walkinStaff(OFS_IN.name, [
     life: 'patrol', route: [[136, 796, -Math.PI/2, 5500], [1130, 650, -Math.PI/2, 4000], [760, 1210, -Math.PI/2, 4500]] },
 ]);
 walkinLife(OFS_IN.name, { keep: [[970, 1090, 0, 1358]], looks: [] });
+houseSplit({ IN: OFS_IN, WING: OFS_WING, south: true, side: [60, 165], back: [805, 170, -480], leaf: ['#a64242', '#8a2f2f', '#6c2525'], trim: ['#f4f0e4', '#d7d3c9'],
+  head: 'Inside the Kenyattas\' garage: their pickup nose in, a bench press in its rack, a dumbbell rack', tags: ['garage', 'gym', 'bench press', 'heavy bag', 'pickup'],
+  desc: 'The Kenyattas\' garage on Maritime\'s 4,2: their pickup nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge and a dartboard; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-4-2-2-1 -- */
 /* ==================== THE KOWALSKIS' HOUSE, WALK-IN (wih-ferris-taylor-4-2-2-1, by the house recipe; the room: the LIB entry 'Kowalski House Interior') ====================
    Gambrel Dutch Colonial on Ferris Taylor's block 4,2 (site 4,2/2, the west house of its row: Elmhurst Foursquare east of it, the two Street
@@ -50717,6 +50720,9 @@ walkinStaff(KOW_IN.name, [
     posts: [[880, 786, 0, 9000, true], [760, 760, -Math.PI/2, 6000, true], [440, 1140, -Math.PI/2, 7000, false]] },
 ]);
 walkinLife(KOW_IN.name, { keep: [[160, 275, 330, 1423], [300, 510, 1000, 1120]], looks: [] });
+houseSplit({ IN: KOW_IN, sideAt: 886, WING: KOW_WING, south: true, side: [420, 10], back: [236, 300, -500], leaf: ['#416380', '#2e4d68', '#243c51'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Kowalskis\' garage: their old sedan nose in, Jesse\'s honey bench, a steel honey extractor', tags: ['garage', 'honey', 'extractor', 'hive supers', 'sedan'],
+  desc: 'The Kowalskis\' garage on Maritime\'s 4,2: their old sedan nose in, Jesse\'s honey bench (amber jars, the smoker, the uncapping tray), a steel honey extractor and its bucket, stacked hive supers, her bee suit and veil on the wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-4-2-0-0 -- */
 /* ==================== THE STAVROSES' VICTORIAN, WALK-IN (wih-ferris-taylor-4-2-0-0, by the house recipe; the room: the LIB entry 'Stavros House Interior') ====================
    Gingerbread Victorian on Ferris Taylor's block 4,2, the NORTH row (site 4,2/0, house #0: the row's west end, its Street Garage just east of it, then
@@ -50780,6 +50786,9 @@ walkinStaff(KWV_IN.name, [
     posts: [[1176, 290, 0, 9000, true], [1150, 730, Math.PI/2, 6000, true], [946, 680, Math.PI, 5000, true]] },
 ]);
 walkinLife(KWV_IN.name, { keep: [[287, 378, 0, 1462]], looks: [] });
+houseSplit({ IN: KWV_IN, WING: KWV_WING, side: [400, 10], back: [164, 140, -520], leaf: ['#53845f', '#3f6b4a', '#31533a'], trim: ['#f7f5ef', '#d9d8d2'],
+  head: 'Inside the Stavroses\' garage: their sedan nose in, Jordan\'s lathe with a porch spindle half turned on it and shavings under it, a rack of new spindles', tags: ['garage', 'lathe', 'spindles', 'gingerbread', 'sedan'],
+  desc: 'The Stavroses\' garage on Maritime\'s 4,2: their sedan nose in, Jordan\'s lathe with a porch spindle half turned on it and shavings under it, a rack of new spindles, gingerbread brackets on sawhorses being painted, a workbench with its scroll saw, shelves of paint; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-4-2-0-1 -- */
 /* ==================== THE USMANS' GOTHIC COTTAGE, WALK-IN (wih-ferris-taylor-4-2-0-1, by the house recipe; the room: the LIB entry 'Usman House Interior') ====================
    Wickham Gothic Cottage on Ferris Taylor's block 4,2, the NORTH row (site 4,2/0, house #1: the row's east end, its Street Garage just west of it), its own
@@ -50838,6 +50847,9 @@ walkinStaff(RGC_IN.name, [
     life: 'patrol', route: [[214, 650, Math.PI, 7000], [70, 470, Math.PI, 4000], [170, 712, Math.PI/2, 5000], [92, 700, Math.PI, 4000], [304, 660, 0, 3000]] },
 ]);
 walkinLife(RGC_IN.name, { keep: [[1236, 1354, 0, 1397]], looks: [] });
+houseSplit({ IN: RGC_IN, WING: RGC_WING, side: [50, 165], back: [1210, 230, -480], leaf: ['#416380', '#2e4d68', '#243c51'], trim: ['#f0e6cc', '#d3cab4'],
+  head: 'Inside the Usmans\' garage: their pickup nose in, a steel honey extractor with its crank and a bucket under its tap, an uncapping tank of frames', tags: ['garage', 'honey house', 'extractor', 'jars', 'pickup'],
+  desc: 'The Usmans\' garage on Maritime\'s 4,2: their pickup nose in, a steel honey extractor with its crank and a bucket under its tap, an uncapping tank of frames, a rack of honey jars, a bench under the bee suit and veil, stacks of spare hive boxes; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-ferris-taylor-6-2-2-0 -- */
 /* ==================== THE THORNES' GEORGIAN, WALK-IN (wih-ferris-taylor-6-2-2-0, by the house recipe; the room: the LIB entry 'Thorne House Interior') ====================
    Beacon Hill Georgian on Ferris Taylor's block 6,2 (site 6,2/2: alone in its row, its Street Double Garage just west of it -- laid out as the
@@ -101408,11 +101420,11 @@ function houseCanopy(fn){
      stand. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Kenyatta House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1358,
-  head:'Inside the Kenyattas\' Foursquare: a billiard table, a retired barber\'s chair and back bar, a red range in a yellow kitchen, a console TV and a recliner; a home gym and their pickup in the garage, a smoker in the yard',
-  tags:['interior','pocket','house','foursquare','barber','billiards','gym','garage'],
-  desc:'The Kenyattas\' Elmhurst Foursquare in Ferris Taylor: quarter-sawn oak boards, sage walls over a dark oak plate rail with plates on it, a rack of cues and pennants on the wall; an oak china cabinet with plates behind its glass; a butter-yellow kitchen run under a butcher-block top with a red enamel range in it and a percolator on it, a round-shouldered white fridge on a black-and-white checker floor, an enamel-top kitchen table with chrome legs and two red chairs; a mahogany billiard table, its balls racked and a cue across it; Reese\'s sleigh bed under a maroon quilt and his nightstand, Quinn\'s bed under a navy blanket, Taylor\'s under buffalo check and his dresser with a ball cap on it; Reese\'s old barber chair, red leather and chrome, on a checker mat, his back bar with clippers and a jar of blue disinfectant under a mirror, a barber pole on its stand; an open shelf of bowling trophies and a bowling ball; a console TV with rabbit ears facing a brown leather sofa, a Mission coffee table, Reese\'s recliner, a Morris chair, a low bookcase, a cast-iron radiator under the front window, a fern on its stand -- and across the yard (Quinn\'s offset smoker, a horseshoe pit, two webbed lawn chairs, tomato cages) the garage, the boys\' gym: their pickup nose in, a bench press in its rack, a dumbbell rack, a heavy bag on its stand, the red tool chest, a beer fridge and a dartboard.',
+  head:'Inside the Kenyattas\' Foursquare: a billiard table, a retired barber\'s chair and back bar, a red range in a yellow kitchen, a console TV and a recliner',
+  tags:['interior','pocket','house','foursquare','barber','billiards','gym'],
+  desc:'The Kenyattas\' Elmhurst Foursquare in Ferris Taylor: quarter-sawn oak boards, sage walls over a dark oak plate rail with plates on it, a rack of cues and pennants on the wall; an oak china cabinet with plates behind its glass; a butter-yellow kitchen run under a butcher-block top with a red enamel range in it and a percolator on it, a round-shouldered white fridge on a black-and-white checker floor, an enamel-top kitchen table with chrome legs and two red chairs; a mahogany billiard table, its balls racked and a cue across it; Reese\'s sleigh bed under a maroon quilt and his nightstand, Quinn\'s bed under a navy blanket, Taylor\'s under buffalo check and his dresser with a ball cap on it; Reese\'s old barber chair, red leather and chrome, on a checker mat, his back bar with clippers and a jar of blue disinfectant under a mirror, a barber pole on its stand; an open shelf of bowling trophies and a bowling ball; a console TV with rabbit ears facing a brown leather sofa, a Mission coffee table, Reese\'s recliner, a Morris chair, a low bookcase, a cast-iron radiator under the front window, a fern on its stand.',
   draw(p){
-    const pl = (typeof OFS_PLAN !== 'undefined' && OFS_PLAN) || null;
+    const pl = houseSplitPlan((typeof OFS_PLAN !== 'undefined' && OFS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1358, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = OFS_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 1030, half: 46 };
@@ -101851,9 +101863,11 @@ function houseCanopy(fn){
       S(0.8, 1240, 1290, 120, 180, '#f4f2ec', '#c8c4ba', 1); S(0.85, 1244, 1286, 168, 178, '#c8342a');
     };
     houseWaysClear(items, 'Kenyatta House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Kenyatta House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gW: WR.paintW, gLow: [clap, clap, clapD], gCap: ['#fbf9f2', trim, trimD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, sage, null, 0, 0);
+      Fw(-30, D + 30, 0, 10, oakD, null, 0, 0.4); Fw(-30, D + 30, H - 12, H, '#e8e4d4', null, 0, 0.4);
+      Fw(-30, D, 0, 96, '#c8b48a', null, 0, 0.3); for(let a = -30; a < D; a += 12) Fw(a, a + 1, 10, 94, '#a8946a', null, 0, 0.35); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-2-1 -- */
@@ -101873,12 +101887,12 @@ function houseCanopy(fn){
      eye sees (box() does it). */
   name:'Kowalski House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 971, dd: 1423,
-  head:'Inside the Kowalskis\' Dutch Colonial: a green tile stove, the pierogi board, Boleslawiec pottery, a featherbed, Jesse\'s honey extractor and hives',
-  tags:['interior','pocket','house','dutch colonial','polish','garage','beekeeping'],
-  desc:'The Kowalskis\' gambrel Dutch Colonial on Ferris Taylor\'s 4,2: wide pine floorboards, white panelled wainscot to a chair rail and cornflower plaster over it, hung with bright paper-cut rosettes; a tall green-tiled stove with its iron door on the back wall; a long pine table under a lace cloth with two ladder-back chairs; a cream kitchen run under blue-dot tile, a cream enamel range with a pot of barszcz on it, a shelf of blue-dot Boleslawiec bowls and mugs, a pantry cupboard painted blue with folk flowers; the pierogi board, floured, a ball of dough, a rolling pin and rows of pierogi; an iron bed under a fat white featherbed with red embroidery, a painted dowry chest at its foot, Jamie\'s treadle sewing table with an embroidery hoop; a pine hutch of blue-dot pottery behind glass, the TV on a pine console, a camelback sofa on a braided rug at a pine coffee table (a lace doily, a jar of honey), a wing chair, a red accordion on its stool, a carved cuckoo clock, the family dog -- and across the yard (three beehives down the strip between, a little wayside shrine on its post, a rain barrel, the cabbage and dill rows behind the garage) the garage: their old sedan nose in, Jesse\'s honey bench (amber jars, the smoker, the uncapping tray), a steel honey extractor and its bucket, stacked hive supers, her bee suit and veil on the wall.',
+  head:'Inside the Kowalskis\' Dutch Colonial: a green tile stove, the pierogi board, Boleslawiec pottery, a featherbed',
+  tags:['interior','pocket','house','dutch colonial','polish','beekeeping'],
+  desc:'The Kowalskis\' gambrel Dutch Colonial on Ferris Taylor\'s 4,2: wide pine floorboards, white panelled wainscot to a chair rail and cornflower plaster over it, hung with bright paper-cut rosettes; a tall green-tiled stove with its iron door on the back wall; a long pine table under a lace cloth with two ladder-back chairs; a cream kitchen run under blue-dot tile, a cream enamel range with a pot of barszcz on it, a shelf of blue-dot Boleslawiec bowls and mugs, a pantry cupboard painted blue with folk flowers; the pierogi board, floured, a ball of dough, a rolling pin and rows of pierogi; an iron bed under a fat white featherbed with red embroidery, a painted dowry chest at its foot, Jamie\'s treadle sewing table with an embroidery hoop; a pine hutch of blue-dot pottery behind glass, the TV on a pine console, a camelback sofa on a braided rug at a pine coffee table (a lace doily, a jar of honey), a wing chair, a red accordion on its stool, a carved cuckoo clock, the family dog.',
   draw(p){
     const hallOn = houseWingLinked('Kowalski House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof KOW_PLAN !== 'undefined' && KOW_PLAN) || null;
+    const pl = houseSplitPlan((typeof KOW_PLAN !== 'undefined' && KOW_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 971, D = pl && pl.D > 1 ? pl.D : 1423.4, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = KOW_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 217, half: 46 };
@@ -101921,8 +101935,8 @@ function houseCanopy(fn){
     /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east, as the Vargas') ======== */
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): its face the room's -- the panelled wainscot to the chair rail,
        the cornflower plaster over it, the paper cuts; the kitchen's blue-dot tile -- its end over the house's east wall in the clapboard */
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, trimD, cb, ext);
+    const paintHN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(-30, HE1, 0, H, cb, null, 0, HB0 + 0.1);
       const f = HB0 + 0.2;
       F(0, HE0, 0, 96, pan, null, 0, f); for(let a = 8; a + 40 < HE0; a += 48) F(a, a + 40, 14, 84, pan, panD, 1, f + 0.1);
       F(0, HE0, 0, 8, panD, null, 0, f + 0.1); F(0, HE0, 94, 100, trim, panD, 0.8, f + 0.2);
@@ -101931,14 +101945,14 @@ function houseCanopy(fn){
       /* (the kitchen's white tile with its blue dots over the counter, its grout) */
       F(286, 432, 74, 150, '#f4f2ea', null, 0, f + 0.3); for(let z = 84; z < 150; z += 10) F(286, 432, z, z + 0.6, '#d8d4c8', null, 0, f + 0.35);
       for(let a = 292, k = 0; a < 430; a += 12, k++) for(let z = 79 + (k % 2)*5; z < 148; z += 10) F(a, a + 2.4, z, z + 2.4, bluL, null, 0, f + 0.4);
-    }, { keyStart: true, pad: 2 });
+    };
     /* the house's east wall, low, the clapboard outside (the yard's side) and its white cap, either side of its side door (keyed at their starts) */
     runPiece(items, HE0, HE1, HB0, GDR[0], LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, HB0, GDR[0], ext, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, HE0, HE1, GDR[1], D, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, GDR[1], D, ext, trim), { alongB: true, keyStart: true, pad: 2 });
     /* the garage's back wall, its own building's: full height, a far wall (its studs and sheathing inside; Jesse's bee suit and veil on a hook, the
        hive frames hung up, a HONEY board), its end over the room's east wall in the clapboard */
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, trimD, ply, ext);
+    const paintGN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(GA0 - GW, W + 30, 0, H, ply, null, 0, GB0 + 0.1);
       const f = GB0 + 0.2;
       for(let a = GA0 + 14; a < W; a += 40) F(a, a + 4, 0, H, plyD, null, 0, f);
       F(GA0, W, 0, 10, '#8f8676', null, 0, f + 0.1); F(GA0, W, H - 8, H, plyD, null, 0, f + 0.1);
@@ -101947,7 +101961,7 @@ function houseCanopy(fn){
       F(830, 902, 168, 194, '#3a3a3e', '#1e1e22', 1, f + 0.2); blockWordIn('HONEY', 834, 898, 172, 190, f + 0.3, honeyL, null, 1.4);
       /* (the bee suit on its hook stands off the wall, a piece of its own: its faint shadow here) */
       poly([P(904, f + 0.3, 194), P(940, f + 0.3, 194), P(944, f + 0.3, 106), P(902, f + 0.3, 106)], 'rgba(0,0,0,.07)');
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, its sheathing inside, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0], ply, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D, ply, trim), { alongB: true, keyStart: true, pad: 2 });
@@ -102259,9 +102273,7 @@ function houseCanopy(fn){
       /* (the cuckoo clock over the hutch stands off the wall, a piece of its own: its faint shadow here) */
       S(0.6, 1061, 1095, 194, 230, 'rgba(0,0,0,.07)');
     };
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Kowalski House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: ply, gLow: [trim, ext, extD], gCap: [trim, trim, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-0-0 -- */
@@ -102280,12 +102292,12 @@ function houseCanopy(fn){
      workbench and its scroll saw, their sedan. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Stavros House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1462,
-  head:'Inside the Stavroses\' painted lady: a marble fireplace and a camelback settee, a canary and a gramophone, a cast-iron cookstove, a brass bed; a lathe turning porch spindles in the garage',
-  tags:['interior','pocket','house','victorian','garage','lathe'],
-  desc:'The Stavroses\' Gingerbread Victorian on Ferris Taylor\'s 4,2: oak floorboards, sage damask paper over a walnut wainscot under a picture rail; the parlour -- a window seat in the bay with its velvet cushion, a white marble fireplace with a fire in it and a gilt overmantel mirror, a burgundy camelback settee facing it across a Persian rug, a round tea table under a lace cloth with the teapot out, a green tufted wingback, a gramophone with its brass horn, the grandfather clock, a canary in a domed cage on its stand, a fern on a tall stand; the kitchen on black-and-white tiles -- a black cast-iron cookstove and its pipe, a cream cupboard run with butcher-block tops and an apron sink, plates along the rail above, a round pedestal table with a lamp and four balloon-back chairs, a baking table with a pie and a rolling pin; a half wall; the bedroom -- a brass bed under a white chenille spread, a marble-top washstand with its jug and basin, a walnut armoire, a steamer trunk at the bed\'s foot, Rowan\'s rocking chair and her knitting basket, a dress form, an iron daybed -- and across the yard (a rose arbour, a croquet lawn, a cast-iron bench, a birdhouse that is a little painted lady, a lilac, the bins) the garage: their sedan nose in, Jordan\'s lathe with a porch spindle half turned on it and shavings under it, a rack of new spindles, gingerbread brackets on sawhorses being painted, a workbench with its scroll saw, shelves of paint.',
+  head:'Inside the Stavroses\' painted lady: a marble fireplace and a camelback settee, a canary and a gramophone, a cast-iron cookstove, a brass bed',
+  tags:['interior','pocket','house','victorian','lathe'],
+  desc:'The Stavroses\' Gingerbread Victorian on Ferris Taylor\'s 4,2: oak floorboards, sage damask paper over a walnut wainscot under a picture rail; the parlour -- a window seat in the bay with its velvet cushion, a white marble fireplace with a fire in it and a gilt overmantel mirror, a burgundy camelback settee facing it across a Persian rug, a round tea table under a lace cloth with the teapot out, a green tufted wingback, a gramophone with its brass horn, the grandfather clock, a canary in a domed cage on its stand, a fern on a tall stand; the kitchen on black-and-white tiles -- a black cast-iron cookstove and its pipe, a cream cupboard run with butcher-block tops and an apron sink, plates along the rail above, a round pedestal table with a lamp and four balloon-back chairs, a baking table with a pie and a rolling pin; a half wall; the bedroom -- a brass bed under a white chenille spread, a marble-top washstand with its jug and basin, a walnut armoire, a steamer trunk at the bed\'s foot, Rowan\'s rocking chair and her knitting basket, a dress form, an iron daybed.',
   draw(p){
     const hallOn = houseWingLinked('Stavros House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof KWV_PLAN !== 'undefined' && KWV_PLAN) || null;
+    const pl = houseSplitPlan((typeof KWV_PLAN !== 'undefined' && KWV_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : KWV_IN.W, D = pl && pl.D > 1 ? pl.D : KWV_IN.D, H = pl ? pl.H : 250, LH = KWV_IN.LH, DZ = KWV_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 332.5, half: 46 };
@@ -102307,7 +102319,7 @@ function houseCanopy(fn){
        black-and-white tiles; the garage's concrete and the shavings under the lathe; the hall's brick through both doorways, the threshold; the rugs ---- */
     /* (seen from the street -- through the front door, walkinThrough -- only the house's own floor: the yard, the hall and the garage's would show in
        the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === KWV_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, '#9a7350');
     for(let a = 20; a < HE1; a += 20) T(a, a + 0.8, 0, D, 0.35, '#84603f');
@@ -102746,11 +102758,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(924, 1216, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(930, 1210, 0, GZ, '#e8dcc0', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(930, 1210, z - 1, z + 1, '#cfc2a6', null, 0, 0.4);
-      for(let a = 944; a < 1196; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfc2a6', 1, 0.45);
-      F(930, 1210, 0, 5, '#3a3a3e', null, 0, 0.5); F(1060, 1080, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(920, 1220, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(918, 924, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1216, 1222, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (a sheet of bracket patterns pinned up west of the door, a saw on its nail) */
       F(884, 912, 150, 196, '#f4f1ea', '#c8c4b8', 1, 0.6); for(let k = 0; k < 3; k++) poly([P(888, 0.7, 186 - k*12), P(900, 0.7, 186 - k*12), P(888, 0.7, 176 - k*12)], null, '#3e5a72', 0.8);
       poly([P(886, 0.7, 120), P(912, 0.7, 126), P(912, 0.7, 134), P(886, 0.7, 132)], '#b8bcc2', '#8a8e94', 0.6); F(906, 916, 126, 136, oak, null, 0, 0.75);
@@ -102798,9 +102805,7 @@ function houseCanopy(fn){
         poly(disc(4.2, 10), shade(c, .8), null, 0); poly(disc(4.8, 10), c, shade(c, .8), 0.8); poly(disc(4.9, 6.4), null, shade(c, .85), 0.7); }
     }, { alongB: true, keyStart: true, padB: 2 });
     houseWaysClear(items, 'Stavros House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Stavros House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [paper, paper, paperD], gCap: [walL, wal, walD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-4-2-0-1 -- */
@@ -102817,12 +102822,12 @@ function houseCanopy(fn){
      Parker's honey house; the yard his hives. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Usman House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1397,
-  head:'Inside the Usmans\' Gothic cottage: a cast-iron cookstove and a Gothic hutch, a pump organ, a stained-glass light table, a walnut bed with a pointed headboard; a honey house in the garage and beehives out back',
-  tags:['interior','pocket','house','gothic revival','stained glass','beekeeping','garage'],
-  desc:'The Usmans\' Carpenter Gothic cottage on Ferris Taylor\'s 4,2: wide pine boards, buff board-and-batten walls over a forest-green dado under a cream picture rail, two front sashes with lace half curtains; a black cast-iron cookstove with its nickel rail, its warming closet and its pipe up the wall, a kettle on the hob; a walnut hutch crested with pointed arches, its shelves of blue-and-white plates; a forest-green kitchen run under a butcher-block top, a white farmhouse sink under the window, a crock of spoons, a loaf, a pie and a jar of their own honey; a dry sink under the east window with its jug, a row of coat pegs and a sampler; an oval drop-leaf table under a runner and four lancet-back chairs; a walnut pump organ with its stops and its stool; Sage\'s light table glowing under a lancet window being leaded, her glass in a rack and a finished rose roundel; a walnut bed with a pointed headboard under a crazy quilt, a nightstand and its candle, a blanket chest at its foot; the parlour: a red Turkey rug, an oxblood camelback settee, a marble-topped parlour table with an oil lamp, two balloon-back chairs, a fern on its stand, a low bookcase of pointed arches, a basket of wool -- and across the yard (three white beehives on cinder blocks, the stove\'s woodpile, lavender, a birdbath, an iron bench, a wheelbarrow) the garage, Parker\'s honey house: their pickup nose in, a steel honey extractor with its crank and a bucket under its tap, an uncapping tank of frames, a rack of honey jars, a bench under the bee suit and veil, stacks of spare hive boxes.',
+  head:'Inside the Usmans\' Gothic cottage: a cast-iron cookstove and a Gothic hutch, a pump organ, a stained-glass light table, a walnut bed with a pointed headboard',
+  tags:['interior','pocket','house','gothic revival','stained glass','beekeeping'],
+  desc:'The Usmans\' Carpenter Gothic cottage on Ferris Taylor\'s 4,2: wide pine boards, buff board-and-batten walls over a forest-green dado under a cream picture rail, two front sashes with lace half curtains; a black cast-iron cookstove with its nickel rail, its warming closet and its pipe up the wall, a kettle on the hob; a walnut hutch crested with pointed arches, its shelves of blue-and-white plates; a forest-green kitchen run under a butcher-block top, a white farmhouse sink under the window, a crock of spoons, a loaf, a pie and a jar of their own honey; a dry sink under the east window with its jug, a row of coat pegs and a sampler; an oval drop-leaf table under a runner and four lancet-back chairs; a walnut pump organ with its stops and its stool; Sage\'s light table glowing under a lancet window being leaded, her glass in a rack and a finished rose roundel; a walnut bed with a pointed headboard under a crazy quilt, a nightstand and its candle, a blanket chest at its foot; the parlour: a red Turkey rug, an oxblood camelback settee, a marble-topped parlour table with an oil lamp, two balloon-back chairs, a fern on its stand, a low bookcase of pointed arches, a basket of wool.',
   draw(p){
     const hallOn = houseWingLinked('Usman House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof RGC_PLAN !== 'undefined' && RGC_PLAN) || null;
+    const pl = houseSplitPlan((typeof RGC_PLAN !== 'undefined' && RGC_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, LH = RGC_IN.LH, DZ = RGC_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
@@ -103110,11 +103115,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#e8e2d2', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#c8c0ae', null, 0, 0.4);
-      for(let a = 84; a < 340; a += 66) F(a, a + 52, GZ - 28, GZ - 10, '#a8c4cc', '#c8c0ae', 1, 0.45);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 360, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(356, 362, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door the bee skep on its shelf, west of it the smoker on its hook: they stand off the wall, pieces of their own -- their faint
          shadows here) */
       F(374, 432, 124, 132, 'rgba(0,0,0,.08)', null, 0, 0.6); F(24, 40, 100, 140, 'rgba(0,0,0,.07)', null, 0, 0.6);
@@ -103314,9 +103314,12 @@ function houseCanopy(fn){
       lancetF(1010, 1050, 120, 150, 0.6, walL, walD, 1); lancetF(1014, 1046, 124, 150, 0.7, '#d8e4e8', null, 0); lancetF(1018, 1030, 126, 150, 0.75, 'rgba(255,255,255,.45)', null, 0);
     };
     houseWaysClear(items, 'Usman House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Usman House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [buff, buff, buffD], gCap: [grnL, grn, grnD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, buff, null, 0, 0);
+      for(let a = -30; a < D; a += 24) Fw(a, a + 3, 96, 188, batt, null, 0, 0.15);
+      Fw(-30, D + 30, 0, 96, grn, null, 0, 0.2); for(let a = -30; a < D; a += 12) Fw(a, a + 0.7, 8, 92, grnD, null, 0, 0.25);
+      Fw(-30, D + 30, 92, 98, grnL, grnD, 0.8, 0.3); Fw(-30, D + 30, 0, 8, '#2a2a26', null, 0, 0.3); Fw(-30, D + 30, 188, 194, trim, trimD, 0.6, 0.3); Fw(-30, D + 30, H - 8, H, trim, null, 0, 0.3); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-ferris-taylor-6-2-2-0 -- */
@@ -214625,6 +214628,28 @@ const HOUSE_YARD = [
              { r: [891, 929, 681, 719], a: 788, b: -506 }],
     ground: [['slabs', 709, 803, -524, -621, 16]],
     gground: [['slabs', 6, 136, -588, -633, 16], ['slabs', 183, 243, -508, -565, 16], ['slabs', 235, 287, -525, -585, 16], ['gravel', 250, 289, -463, -502]] },
+  { house: 'Kenyatta House',
+    pieces: [{ r: [123, 307, 171, 229], a: 98, b: -562, g: 1 }, { r: [391, 441, 119, 175], a: 25, b: -583 }, { r: [54, 356, 269, 281], a: 122, b: -612 }, { r: [341, 383, 89, 127], a: 152, b: -602, g: 1 },
+             { r: [483, 517, 383, 417], a: 39, b: -511 }, { r: [483, 517, 453, 487], a: 157, b: -463, g: 1 }, { r: [483, 517, 523, 557], a: 157, b: -435, g: 1 }, { r: [483, 517, 593, 627], a: 145, b: -407, g: 1 }],
+    ground: [['slabs', 6, 49, -557, -609, 16]],
+    gground: [['slabs', 23, 169, -535, -589, 16], ['slabs', 131, 169, -582, -621, 16]] },
+  { house: 'Kowalski House',
+    pieces: [{ r: [525, 591, 385, 443], a: 427, b: -582 }, { r: [525, 591, 495, 553], a: 375, b: -582 }, { r: [525, 591, 595, 653], a: 29, b: -426, g: 1 }, { r: [515, 565, 1195, 1245], a: 35, b: -341, g: 1 },
+             { r: [543, 569, 807, 833], a: 28, b: -476, g: 1 }],
+    ground: [['slabs', 397, 454, -555, -609, 16], ['slabs', 345, 405, -555, -609, 16]],
+    gground: [['slabs', 6, 59, -399, -453, 16], ['gravel', 14, 56, -320, -362]] },
+  { house: 'Stavros House',
+    pieces: [{ r: [977, 1123, 1359, 1395], a: 60, b: -602, g: 1 }, { r: [677, 783, 995, 1037], a: 410, b: -576 }, { r: [1221, 1279, 981, 1039], a: 146, b: -474, g: 1 }, { r: [637, 703, 1387, 1433], a: 399, b: -611 },
+             { r: [1247, 1277, 1275, 1305], a: 151, b: -573, g: 1 }, { r: [639, 661, 189, 211], a: 24, b: -328, g: 1 }, { r: [951, 969, 991, 1009], a: 11, b: -473, g: 1 }],
+    ground: [['gravel', 372, 426, -591, -630]],
+    gground: [['slabs', 6, 121, -584, -621, 16]] },
+  { house: 'Usman House',
+    pieces: [{ r: [27, 383, 893, 943], a: 271, b: -621, s: 0.85 }, { r: [517, 573, 697, 823], a: 137, b: -404, g: 1 }, { r: [377, 523, 1347, 1387], a: 62, b: -617 }, { r: [77, 143, 1217, 1283], a: 49, b: -579, g: 1 },
+             { r: [197, 263, 1217, 1283], a: 101, b: -579, g: 1 }, { r: [317, 383, 1217, 1283], a: 145, b: -527, g: 1 }, { r: [517, 563, 1017, 1063], a: 39, b: -523 }, { r: [449, 491, 1161, 1199], a: 152, b: -570, g: 1 },
+             { r: [499, 541, 1201, 1239], a: 74, b: -526 }, { r: [579, 621, 1141, 1179], a: 110, b: -526 }, { r: [589, 631, 1271, 1309], a: 138, b: -618 }, { r: [579, 621, 1331, 1369], a: 152, b: -614, g: 1 },
+             { r: [49, 91, 1081, 1119], a: 32, b: -526, g: 1 }, { r: [139, 181, 1091, 1129], a: 72, b: -526, g: 1 }, { r: [259, 301, 1081, 1119], a: 124, b: -486, g: 1 }],
+    ground: [['slabs', 6, 123, -597, -634, 16]],
+    gground: [['slabs', 19, 79, -549, -609, 16], ['slabs', 71, 131, -549, -609, 16], ['slabs', 115, 169, -497, -557, 16]] },
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
