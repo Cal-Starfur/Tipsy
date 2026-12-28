@@ -56741,8 +56741,10 @@ walkinStaff(HYS_IN.name, [
     life: 'patrol', route: [[470, 1080, Math.PI, 8000], [640, 1100, -Math.PI/2, 5000]] },
 ]);
 walkinLife(HYS_IN.name, { keep: [[962, 1146, 0, 1397], [700, 962, 340, 540], [440, 700, 340, 540], [330, 440, 360, 520]], looks: [] });
-houseSplit({ staff: { jules: { room: 'house', posts: [[1345, 905, -Math.PI/2, 9000, true], [1000, 640, Math.PI, 6000, true]], route: [[1345, 905, -Math.PI/2, 8000], [1000, 640, Math.PI, 5000]] },
-    jordan: { posts: [[1300, 700, 0, 9000, true], [975, 330, Math.PI/2, 6000, true]], route: [[1300, 700, 0, 8000], [975, 330, Math.PI/2, 5000]] } }, IN: HYS_IN, WING: HYS_WING, side: [50, 165], back: [1065, 230, -480], backDraw: true, leaf: ['#ffd44e', '#e0b43a', '#af8c2d'], trim: ['#a06c40', '#8d5f38'],
+/* (each at something they do -- never a post on bare floor: Jordan at the DJ desk and the record crates; Jules at the board on the floor by the beanbag
+   and the mustard fridge) */
+houseSplit({ staff: { jules: { room: 'house', posts: [[1240, 1035, -Math.PI/2, 9000, true], [770, 100, -Math.PI/2, 6000, true]], route: [[1240, 1035, -Math.PI/2, 8000], [770, 100, -Math.PI/2, 5000]] },
+    jordan: { posts: [[1300, 700, 0, 9000, true], [1340, 905, -Math.PI/2, 6000, true]], route: [[1300, 700, 0, 8000], [1340, 905, -Math.PI/2, 5000]] } }, IN: HYS_IN, WING: HYS_WING, side: [50, 165], back: [1065, 230, -480], backDraw: true, leaf: ['#ffd44e', '#e0b43a', '#af8c2d'], trim: ['#a06c40', '#8d5f38'],
   head: 'Inside the Hayashis\' garage: a skateboard deck press, a wall of finished decks, their crew cab nose in', tags: ['garage', 'skateboards', 'deck press', 'band saw', 'crew cab'],
   desc: 'The Hayashis\' garage on Maritime\'s 8,7: Dana\'s deck shop -- the deck press with maple veneers glued between its moulds, a pallet of maple veneers under a wall of finished decks, the bench under a pegboard of trucks and wheels, a band saw, a drying rack of pressed decks on edge, and their crew cab nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-6-8-2-0 -- */
