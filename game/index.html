@@ -56713,7 +56713,7 @@ walkinStaff(HYS_IN.name, [
     posts: [[170, 728, -Math.PI/2, 9000, true], [90, 390, Math.PI, 7000, true], [404, 650, -Math.PI/2, 6000, true], [600, 900, -Math.PI/2, 5000, true]],
     life: 'patrol', route: [[170, 728, -Math.PI/2, 8000], [90, 390, Math.PI, 6000], [404, 650, -Math.PI/2, 5000], [340, 440, 0, 2000], [600, 900, -Math.PI/2, 5000]] },
   /* (Dana again, IN THE HOUSE only while the Ollie's story has them there -- HOUSE APART: the garage is a room of its own) */
-  { id: 'dana', name: 'Dana', role: 'resident (waiting in the kitchen for Tipsey: the Ollie)', seed: 1251561026, lookFn: HYS_LOOK(1251561026), onlyWhen: () => !!fvoDanaAt(0),
+  { id: 'dana', name: 'Dana', role: 'resident (waiting in the kitchen for Tipsey: the Ollie)', seed: 1251561026, lookFn: HYS_LOOK(1251561026), onlyWhen: () => !!fvoDanaAt(0) || fvoDanaStays(),
     away: () => !!fvoDanaAt(0), awayAt: now => fvoDanaAt(now), awayDrawn: true, posts: [[952, 312, -Math.PI/2, 9000]] },
   { id: 'jordan', name: 'Jordan', role: 'resident (a teen DJ, and a skater)', seed: 3577788107, lookFn: HYS_LOOK(3577788107),
     posts: [[1300, 700, 0, 9000, true], [1340, 905, -Math.PI/2, 6000, true], [210, 1260, -Math.PI/2, 6000, true]],
@@ -67207,10 +67207,23 @@ HOUSE_STORY_OPEN['Hayashi House'] = () => { const R = fbRun('fv-ollie'); return 
 /* DANA, KEPT BY THE STORY (the roster's away/awayAt, drawn as the room's): waiting by the kitchen, off the door's lane, while he is on his way; then
    walked up beside him across the screen (R.dana's way). null when the story does not have them */
 const FVO_DANA_WAIT = [222, 312, -Math.PI/2];   // (the house room's own frame: HOUSE APART)
+/* AFTER THE HAND-OFF nobody pops (R1): Dana turns and walks back to the kitchen post (FVO_DANA_BACK's way), then stays in the house room as one of
+   its people (the roster's post life) for the rest of his visit; once he is out of the house the story lets them go back to the garage, unseen */
+const FVO_DANA_BACK = { pk: null, Q: null, t: 0, face: 0 };
+function fvoDanaBackAt(){
+  const B = FVO_DANA_BACK, sc = scn(); if(!B.Q || !sc || !sc.time) return null;
+  const d = (sc.time.now - B.t)*PEOPLE_WALK_V; if(d >= B.Q.len) return null;
+  const q = walkinPolyAt(B.Q, d); return { x: B.pk.x0 + q.a, y: B.pk.y0 + q.b, th: d > 0 ? q.th : B.face, moving: d > 0 };
+}
+function fvoDanaStays(){
+  const B = FVO_DANA_BACK, sc = scn(); if(!B.Q) return false;
+  if(sc && sc._inside === B.pk) return true;
+  B.Q = null; B.pk = null; return false;
+}
 function fvoDanaAt(now){
-  const R = fbRun('fv-ollie'), pk = fvoHouse(); if(!R || !pk) return null;
+  const R = fbRun('fv-ollie'), pk = fvoHouse(); if(!R || !pk) return fvoDanaBackAt();
   if(R.stage === 'fb:deck' || (R.stage === 'fb:dana' && R.dana && R.dana.inQ)) return { x: pk.x0 + FVO_DANA_WAIT[0], y: pk.y0 + FVO_DANA_WAIT[1], th: FVO_DANA_WAIT[2] };
-  if(R.stage !== 'fb:dana' || !R.dana) return null;
+  if(R.stage !== 'fb:dana' || !R.dana) return fvoDanaBackAt();
   const D = R.dana, d = Math.max(0, (now || 0) - D.t)*PEOPLE_WALK_V, q = walkinPolyAt(D.Q, d), mv = d > 0 && d < D.Q.len;
   return { x: pk.x0 + q.a, y: pk.y0 + q.b, th: mv ? q.th : D.face, moving: mv };
 }
@@ -67278,7 +67291,7 @@ function fvoCallTick(scene, ow, now){
 /* IN THE HAYASHIS' HOUSE: he is in at the front door; he stops, and Dana walks up from the kitchen to stand beside him across the screen (the
    ban's choice of spot: in the open, nothing between it and the eye), face to face (meetWalk / meetTick) */
 function fvoDanaStart(scene, ow, pk){
-  const R = pk._life, s = R && R.people.find(q => q.id === 'dana'), m = s && s._m; if(!m) return false;
+  const R = pk._life, s = R && (R.people.find(q => q.id === 'dana' && q.onlyWhen) || R.people.find(q => q.id === 'dana')), m = s && s._m; if(!m) return false;
   const G = walkinGrid(R), t = scene.time.now, bot = { a: ow.px - pk.x0, b: ow.py - pk.y0 };
   const spotAt = (sd, tw) => { const an = (sd > 0 ? -Math.PI/4 : 3*Math.PI/4) + tw; return [bot.a + Math.cos(an)*MEET.gap, bot.b + Math.sin(an)*MEET.gap]; };
   const inRoom = to => to[0] > 30 && to[0] < pk.w - 30 && to[1] > 30 && to[1] < pk.d - 30 && walkinClear(G, [bot.a, bot.b], to, WALKIN_CLEAR - 3, null);
@@ -67294,6 +67307,10 @@ function fvoDanaStart(scene, ow, pk){
 function fvoGotDeck(){
   const sc = scn(), R = fbRun('fv-ollie'); hospSayCard(null); cineBars(false); if(!sc || !R || R.stage !== 'fb:dana') return;
   if(R.dana && R.dana.M) R.dana.M.leave = sc.time.now;
+  { const pk = fvoHouse(), L = pk && pk._life, s = R.dana && R.dana.s, m = s && s._m;   // (Dana back to the kitchen post: FVO_DANA_BACK)
+    if(m && L){ const post = [FVO_DANA_WAIT[0], FVO_DANA_WAIT[1]], bot = sc.ow ? { a: sc.ow.px - pk.x0, b: sc.ow.py - pk.y0 } : null;
+      const way = walkinPath(L, [m.a, m.b], post, walkinAvoid(L, s, bot, true)) || [post];
+      Object.assign(FVO_DANA_BACK, { pk, Q: walkinPoly([[m.a, m.b]].concat(way)), t: sc.time.now + 400, face: R.dana.face }); } }
   R.stage = 'fb:back'; R.dana = null; if(typeof sfxThump === "function") sfxThump(0.25);
   fuNav(sc, kcBay(), "Driftwood Skate Park");
 }
