@@ -50371,7 +50371,7 @@ walkinStaff(CCL_IN.name, [
     life: 'patrol', route: [[1210, 230, Math.PI, 5000], [1488, 96, -Math.PI/2, 3000], [1440, 300, 0, 3000], [1416, 512, 0, 3500], [1300, 780, Math.PI/2, 2500]] },
 ]);
 walkinLife(CCL_IN.name, { keep: [[58, 162, 0, 1457], [780, 1140, 520, 640]], looks: [] });
-houseSplit({ IN: CCL_IN, WING: Object.assign({ HE0: CCL_G.HA1 }, CCL_G), side: [428, 10], back: [400, 234, -506], backDraw: true, leaf: ['#4e5359', '#3a3f44', '#2d3135'], trim: ['#eeede8', '#d1d1cc'],
+houseSplit({ IN: CCL_IN, WING: Object.assign({ HE0: CCL_G.HA1 }, CCL_G), side: [428, 10], back: [400, 230, -506], backDraw: true, leaf: ['#4e5359', '#3a3f44', '#2d3135'], trim: ['#eeede8', '#d1d1cc'],
   head: 'Inside the Volkovs\' garage: their EV hatch nose in, its wall charger and cable, Quinn\'s camera bench, a rack of dive tanks', tags: ['garage', 'dive tanks', 'fins', 'paddleboard', 'ev'],
   desc: 'The Volkovs\' garage on Maritime\'s 2,1: their EV hatch nose in, its wall charger and cable, Quinn\'s camera bench (housings, strobes, an O-ring tin), a rack of dive tanks, a stand of long freediving fins, a blue rinse tub with a wetsuit over it, a paddleboard on its trestles; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-2-1-0-1 -- */
@@ -79423,7 +79423,7 @@ function houseJoinedEnd(items, E){
   houseWingItems(L, Q);
   { const it = L[n0], bk = Q.block || '#c4bfb2', cut = (a0, a1, m) => () => { box(a0, a1, GB - G.GW, GB, 0, H, '#bdb4a0', bk, shade(wd, .9)); for(let z = 18; z < H; z += 18) F(a0, m, z, z + 0.8, '#a8a398', null, 0, GB + 0.2); F(a0, m, 0, 10, '#8f8676', null, 0, GB + 0.3); };
     /* (the garage's back wall ends at the shared one; the corner its own piece, after the shared wall's runs: drawn whole and first, the tall wall behind it was painted over its end) */
-    it.solids = [solid(0, G1, GB - G.GW, GB, H, 'wall')]; it.draw = cut(0, G1, G1); L.push({ a: G1 + G.GW, b: GB, z: 0, solids: [solid(G1, G1 + G.GW, GB - G.GW, GB, H, 'wall')], draw: cut(G1, G1 + G.GW, G1) }); }
+    it.solids = [solid(0, G1, GB - G.GW, GB, H, 'wall')]; it.draw = cut(0, G1, G1); L.push({ a: G1 + G.GW, b: GB - 16, z: 0, solids: [solid(G1, G1 + G.GW, GB - G.GW, GB, H, 'wall')], draw: cut(G1, G1 + G.GW, G1) }); }
   T(G1 - 2, G1 + G.GW + 2, ...o.SD, 0.7, Q.hall || '#7f786a');
   if(o.big || o.open){ for(let i = L.length - 1; i >= n0; i--) if(L[i].solids && L[i].solids.some(q => q.name === 'garage door')) L.splice(i, 1);   // (its own front: a carport's open, a garage's door up as he comes to it)
     if(!o.open) rollDoorWay(L, 0, G1, D, LH, Q.door || o.leaf[1]); }
@@ -79538,7 +79538,8 @@ function houseApartExteriors(){
         if(ps.length){ const ys = ps[0].poly.map(p => p[1]), xs = ps.flatMap(q => q.poly.map(p => p[0])), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs), at = Math.max(x0 + G + 12, Math.min(x1 - G - 12, st.a));
           if(Math.abs(y1 - st.b) < 90){ e.yardFence = Object.assign({}, e.yardFence, { backGate: G, gateAt: at });
             e.vol = Object.assign({}, e.vol, { solids: e.vol.solids.filter(q => !bk(q)).concat([[x0, at - G, 'yard fence back'], [at + G, x1, 'yard fence back R']].map(([a0, a1, name]) => ({ name, poly: volRect(a0, a1, y0, y1), h: ps[0].h }))) }); } } }
-      if(st.draw && st.face === 'e'){ const sd = st.draw, wrap = fn => fn && function(...x){ const v = fn.apply(this, x); houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim); return v; };
+      if(st.draw && st.face === 'e'){ const sd = st.draw, door = () => houseApartSideDoor(st.a, st.b, sd.hw, sd.h, sd.leaf, sd.trim),
+        wrap = fn => fn && function(...x){ const f = this.yardFence, D = f && (f.sideDoor = { draw: door, done: false }), v = fn.apply(this, x); if(D) f.sideDoor = null; if(!D || !D.done) door(); return v; };
         if(e.back) e.back = wrap(e.back); e.draw = wrap(e.draw); }
       /* (a north row's back, toward the eye, with no door of its own on the street: the kit's rear door there) */
       if(st.draw && st.face === 's' && e.back){ const sd = st.draw, bk = e.back; e.back = function(...x){ const v = bk.apply(this, x); rearDoor(st.a, sd.trim, sd.leaf, -st.b, 92); return v; }; } }
@@ -83953,6 +83954,7 @@ function houseYardRun(f, col, axis, fixed, u0, u1, ext, capEnd, decoOnly){   // 
 const HOUSE_YARD_BACK = { picket:[2,2], iron:[2,2], bamboo:[2,2], wattle:[2,2], hedge:[6,5], wall:[6,5] };
 function houseYardFence(sh, c, part){
   const f = sh.yardFence; if(!f) return;
+  if(part === 'near' && f.sideDoor && !f.sideDoor.done){ f.sideDoor.done = true; f.sideDoor.draw(); }   // (its side door on the wall behind this run: before it -- HOUSE APART)
   const col = k => (k && c[k]) || k;
   const W = sh.ww || HOUSE_SINGLE, D = sh.dd || HOUSE_DEPTH_LAB;
   /* (f.front: the back face of the house's own front garden wall -- the sides end against it face to face, their cap at its cap, not
