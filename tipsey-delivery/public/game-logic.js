@@ -49798,6 +49798,9 @@ walkinStaff(HAD_IN.name, [
     life: 'patrol', route: [[120, 745, -Math.PI/2, 3500], [62, 1100, Math.PI, 3000], [60, 990, Math.PI, 2500]] },
 ]);
 walkinLife(HAD_IN.name, { keep: [[814, 922, 0, 1371]], looks: [] });
+houseSplit({ IN: HAD_IN, WING: HAD_WING, south: true, bays: 2, side: [60, 290], back: [868, 400, -470], leaf: ['#4f8270', '#3f6f5e', '#2f5546'], trim: ['#f7f5ef', '#dcd8cc'],
+  head: 'Inside the Haddads\' garage: their wagon nose in, a ping-pong table, three surfboards in a rack', tags: ['garage', 'ping-pong', 'surfboards', 'beach cruiser', 'chest freezer', 'wagon'],
+  desc: 'The Haddads\' garage on Maritime\'s 6,0: their wagon nose in, a ping-pong table, three surfboards in a rack, a beach cruiser, a chest freezer, a bench of fins and wax under a tide chart; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-6-0-0-0 -- */
 /* ==================== THE WHITLOCKS' HOUSE, WALK-IN (wih-maritime-6-0-0-0, by the house recipe; the room: the LIB entry 'Whitlock House Interior') ====================
    Seabreeze Bungalow on Maritime's block 6,0, the NORTH row (site 6,0/0, house #0: the row's west end, its Street Garage just east of it, then the
@@ -49859,6 +49862,9 @@ walkinStaff(WHT_IN.name, [
     posts: [[1160, 420, 0, 9000, true], [944, 680, Math.PI, 6000, true]] },
 ]);
 walkinLife(WHT_IN.name, { keep: [[104, 196, 0, 1462]], looks: [] });
+houseSplit({ IN: WHT_IN, WING: WHT_WING, side: [436, 10], back: [150, 256, -516], leaf: ['#c86448', '#b5523a', '#94422e'], trim: ['#fbfaf4', '#dcd9cc'],
+  head: 'Inside the Whitlocks\' garage: their coupe nose in, Rowan\'s model railway on a long green table (a loop of track, a little station', tags: ['garage', 'model railway', 'coupe', 'workbench', 'bike'],
+  desc: 'The Whitlocks\' garage on Maritime\'s 6,0: their coupe nose in, Rowan\'s model railway on a long green table (a loop of track, a little station, a tunnel through a hill, a train), a workbench, steel shelves and a bike; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-6-0-0-1 -- */
 /* ==================== THE FISCHERS' HOUSE, WALK-IN (wih-maritime-6-0-0-1, by the house recipe; the room: the LIB entry 'Fischer House Interior') ====================
    Nantucket Cape on Maritime's block 6,0, the NORTH row (site 6,0/0, house #1: the row's east end, its Street Garage just west of it), its own entry
@@ -49912,6 +49918,9 @@ walkinStaff(FSH_IN.name, [
     posts: [[250, 600, Math.PI, 8000, true], [92, 560, Math.PI, 7000, true], [300, 760, -Math.PI/2, 5000, false]] },
 ]);
 walkinLife(FSH_IN.name, { keep: [[1236, 1354, 0, 1467]], looks: [] });
+houseSplit({ IN: FSH_IN, WING: FSH_WING, side: [32, 165], back: [1295, 340, -512], leaf: ['#cc4a3e', '#b8382e', '#922a22'], trim: ['#f8f8f4', '#c8c6be'],
+  head: 'Inside the Fischers\' garage: a sail loft: their pickup nose in, a sewing bench with an industrial machine and bolts of sailcloth, a mainsail spread across the floor being finished', tags: ['garage', 'sail loft', 'sewing machine', 'mainsail', 'kayak', 'pickup'],
+  desc: 'The Fischers\' garage on Maritime\'s 6,0: a sail loft: their pickup nose in, a sewing bench with an industrial machine and bolts of sailcloth, a mainsail spread across the floor being finished, a kayak and a pegboard of sailmaker\'s tools on the wall, coils of line and sail bags; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-maritime-7-0-2-0 -- */
 /* ==================== THE PARKS' HOUSE, WALK-IN (wih-maritime-7-0-2-0, by the house recipe; the room: the LIB entry 'Park House Interior') ====================
    Palm Springs Modern on Maritime's block 7,0 (site 7,0/2: the east house of its row, the block's south-east corner, the Lot For Sale west of
@@ -95451,11 +95460,11 @@ function houseCanopy(fn){
      bay. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Haddad House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1535, dd: 1371,
-  head:'Inside the Haddads\' shingle cottage: a fieldstone inglenook, a white kitchen, bunk beds and a brass bed, an easel in the bay, a ping-pong table in the garage',
-  tags:['interior','pocket','house','cottage','shingle style','summer','garage'],
-  desc:'The Haddads\' Shingle Style summer cottage on Maritime\'s 6,0: whitewashed floorboards, honey board-and-batten wainscot under buttery plaster; a living hall round a fieldstone inglenook with a built-in settle either side of the fire and a sailboat model on the mantel; an upright piano with music on it, a round table and bentwood chairs, a white kitchen run with a black range and a kettle, open shelves of blue crockery, a butcher-block island with bread and peaches; bunk beds under striped blankets, a toy chest, a brass bed under a white coverlet, a washstand with jug and basin, a wicker chest; a wicker settee and armchair on a round rag rug at a sea-grass trunk, a floor lamp, a low bookcase, and Taylor\'s easel in the bay, a seascape half painted on it -- and across the yard of dirt and dead grass (a hammock on its frame, a kettle grill, a picnic table, croquet hoops, a rinse tap and beach towels on a rail) the double garage: their wagon nose in, a ping-pong table, three surfboards in a rack, a beach cruiser, a chest freezer, a bench of fins and wax under a tide chart.',
+  head:'Inside the Haddads\' shingle cottage: a fieldstone inglenook, a white kitchen, bunk beds and a brass bed, an easel in the bay',
+  tags:['interior','pocket','house','cottage','shingle style','summer'],
+  desc:'The Haddads\' Shingle Style summer cottage on Maritime\'s 6,0: whitewashed floorboards, honey board-and-batten wainscot under buttery plaster; a living hall round a fieldstone inglenook with a built-in settle either side of the fire and a sailboat model on the mantel; an upright piano with music on it, a round table and bentwood chairs, a white kitchen run with a black range and a kettle, open shelves of blue crockery, a butcher-block island with bread and peaches; bunk beds under striped blankets, a toy chest, a brass bed under a white coverlet, a washstand with jug and basin, a wicker chest; a wicker settee and armchair on a round rag rug at a sea-grass trunk, a floor lamp, a low bookcase, and Taylor\'s easel in the bay, a seascape half painted on it.',
   draw(p){
-    const pl = (typeof HAD_PLAN !== 'undefined' && HAD_PLAN) || null;
+    const pl = houseSplitPlan((typeof HAD_PLAN !== 'undefined' && HAD_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1535, D = pl && pl.D > 1 ? pl.D : 1371, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = HAD_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 868, half: 46 };
@@ -95573,7 +95582,7 @@ function houseCanopy(fn){
       cyl(1370, 180, 74, 80, 14, '#f4f1ea'); for(const [a, b] of [[1365, 176], [1374, 178], [1368, 185], [1376, 184]]) ball(a, b, 84, 5, '#f0a060'); } });
 
     /* ---- THE HALF WALLS between the rooms (the honey wainscot, its cap; the door's lane open between them, a 814..922) ---- */
-    for(const PB of [360, 766]) for(const [a0, a1] of [[HW, 814], [922, W]])
+    for(const PB of [360, 766]) for(const [a0, a1] of [[PB === 766 ? HW + 100 : HW, 814], [922, W]])   // (the near one stops short of the side door's way in)
       runPiece(items, a0, a1, PB, PB + 14, LH, (s0, s1) => [solid(s0, s1, PB, PB + 14, LH, 'half wall')], () => {
         box(a0, a1, PB, PB + 14, 0, LH - 6, honey, honey, honeyD); for(let a = a0 + 16; a < a1 - 4; a += 24) F(a, a + 2, 6, LH - 10, honeyD, null, 0, PB + 14.2);
         box(a0 - 1, a1 + 1, PB - 1, PB + 15, LH - 6, LH, honeyL, honeyL, honeyD); }, { keyStart: true, pad: 2 });
@@ -95831,9 +95840,11 @@ function houseCanopy(fn){
         tube(2.6, 820, 215, 2.6, 900, 215, 0.5, '#8a8476');
       }, { alongB: true, keyStart: true, padB: 3 });
     }
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Haddad House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c6c0b0', gW: WR.paintW, gLow: [ced, ced, cedD], gCap: [white, white, whiteD], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, plaster, null, 0, 0);
+      Fw(-30, D + 30, 0, 110, honey, null, 0, 0.3); for(let a = -30; a < D; a += 22) Fw(a, a + 3, 6, 106, honeyD, null, 0, 0.35);
+      Fw(-30, D + 30, 0, 8, honeyD, null, 0, 0.4); Fw(-30, D + 30, 106, 114, honeyL, honeyD, 0.8, 0.4); Fw(-30, D + 30, H - 14, H, '#f7f5ef', null, 0, 0.4); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-6-0-0-0 -- */
@@ -95850,12 +95861,12 @@ function houseCanopy(fn){
      railway on its table, a workbench, steel shelves, their coupe and a bike. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Whitlock House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1462,
-  head:'Inside the Whitlocks\' bungalow: an upright piano, a rust velvet sofa, a navy kitchen, a quilting table and a patchwork bed, a model railway in the garage',
-  tags:['interior','pocket','house','bungalow','garage','model railway'],
-  desc:'The Whitlocks\' Seabreeze Bungalow on Maritime\'s 6,0: grey-washed floorboards, white plaster over a pale blue beadboard wainscot, coats on their hooks over a boot bench by the front door; Kai\'s upright piano with its music open, a low bookcase under the front window and a fiddle-leaf fig; a rust velvet sofa facing the TV on a walnut console across a striped rug, a coffee table with a bowl and books, a teal armchair, a tall bookcase and a floor lamp; a navy kitchen run with a brass-handled sink and a range under a white subway-tile backsplash and open shelves of jars and plates, the fridge, an island with two stools and a fruit bowl, a dining table and four chairs; a half wall; the big bed under a patchwork quilt between two nightstands, Riley\'s quilting table with its sewing machine and cut squares, a quilt rack, a dresser under its mirror, Kai\'s bed, Kai\'s desk with a laptop and a lamp, an aquarium of bright fish -- and across the yard (a bird bath, a vegetable bed, a picnic table, a kettle grill, the bins, stepping stones) the garage: their coupe nose in, Rowan\'s model railway on a long green table (a loop of track, a little station, a tunnel through a hill, a train), a workbench, steel shelves and a bike.',
+  head:'Inside the Whitlocks\' bungalow: an upright piano, a rust velvet sofa, a navy kitchen, a quilting table and a patchwork bed',
+  tags:['interior','pocket','house','bungalow','model railway'],
+  desc:'The Whitlocks\' Seabreeze Bungalow on Maritime\'s 6,0: grey-washed floorboards, white plaster over a pale blue beadboard wainscot, coats on their hooks over a boot bench by the front door; Kai\'s upright piano with its music open, a low bookcase under the front window and a fiddle-leaf fig; a rust velvet sofa facing the TV on a walnut console across a striped rug, a coffee table with a bowl and books, a teal armchair, a tall bookcase and a floor lamp; a navy kitchen run with a brass-handled sink and a range under a white subway-tile backsplash and open shelves of jars and plates, the fridge, an island with two stools and a fruit bowl, a dining table and four chairs; a half wall; the big bed under a patchwork quilt between two nightstands, Riley\'s quilting table with its sewing machine and cut squares, a quilt rack, a dresser under its mirror, Kai\'s bed, Kai\'s desk with a laptop and a lamp, an aquarium of bright fish.',
   draw(p){
     const hallOn = houseWingLinked('Whitlock House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof WHT_PLAN !== 'undefined' && WHT_PLAN) || null;
+    const pl = houseSplitPlan((typeof WHT_PLAN !== 'undefined' && WHT_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : WHT_IN.W, D = pl && pl.D > 1 ? pl.D : WHT_IN.D, H = pl ? pl.H : 250, LH = WHT_IN.LH, DZ = WHT_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 150.5, half: 46 };
@@ -95874,7 +95885,7 @@ function houseCanopy(fn){
        grass and the stepping stones, the hall's slate through both doorways, the door's threshold; the rugs (flat, laid as the floor's) ---- */
     /* (seen from the street -- through the front door, the room under its shell, walkinThrough -- only the bungalow's own floor: the yard, the hall
        and the garage's would show in the gap between the house and the garage, where no shell stands over them) */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === WHT_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#9a8564');
     T(0, HE1, 0, D, 0.3, '#cdbfa6');
     for(let a = 22; a < HE1; a += 22) T(a, a + 0.8, 0, D, 0.35, '#b8aa90');
@@ -96234,11 +96245,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(924, 1216, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(930, 1210, 0, GZ, '#ece8de', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(930, 1210, z - 1, z + 1, '#cfcac0', null, 0, 0.4);
-      for(let a = 944; a < 1196; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfcac0', 1, 0.45);
-      F(930, 1210, 0, 5, '#3a3a3e', null, 0, 0.5); F(1060, 1080, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(920, 1220, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(918, 924, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1216, 1222, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       F(884, 912, 170, 196, '#f4f1ea', '#c8c4b8', 1, 0.6); for(let k = 0; k < 3; k++) F(888, 908, 176 + k*6, 178 + k*6, '#2f4a6a', null, 0, 0.7);
     };
     const nWall = (lo, hi, paint, gaps, endE) => { const n = Math.ceil((hi - lo)/150);
@@ -96297,9 +96303,7 @@ function houseCanopy(fn){
       }, { keyStart: true, pad: 2 });
     }
     houseWaysClear(items, 'Whitlock House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Whitlock House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), block, gN: paintGN });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-6-0-0-1 -- */
@@ -96315,12 +96319,12 @@ function houseCanopy(fn){
      back to front, only the faces the eye sees (box() does it). */
   name:'Fischer House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1536, dd: 1467,
-  head:'Inside the Fischers\' Cape Cod house: a navy galley and island, captain\'s chairs at a round table, a drum kit by the sofa, a sail loft in the garage with a mainsail spread on its floor',
-  tags:['interior','pocket','house','cape cod','sailmaker','drums','garage'],
-  desc:'The Fischers\' Cape Cod house on Maritime\'s 6,0: whitewashed wide boards, white plaster over beadboard with a navy chair rail, two six-over-six front windows; a navy kitchen run with a white marble top, a black range under a steel hood, a white apron sink under the window, open shelves of white dishes, a steel fridge; a navy island with a marble top and three stools, a fish on its board and a bowl of lemons; a sea chest under the east window as a seat, a brass telescope on its tripod, a yellow oilskin on its peg, a ship\'s wheel and a framed chart; a round pedestal table with four captain\'s chairs and a hurricane lamp; a low bookcase with a schooner model on it; Ari\'s drafting table with a sail plan pinned to it; a captain\'s bed under a navy star quilt, its drawers, a nightstand and lamp, a painted chest at its foot; a braided rug, a slipcovered linen sofa with striped pillows, a sea-chest coffee table, two cognac leather club chairs; Morgan\'s red drum kit (bass drum, toms, snare, floor tom, hi-hat, crash and ride) and an amp -- and across the yard (an upturned dinghy on sawhorses, a clothesline of laundry, lobster traps, a crate of buoys, a kettle grill, a mast and boom on trestles, blue hydrangeas) the garage, a sail loft: their pickup nose in, a sewing bench with an industrial machine and bolts of sailcloth, a mainsail spread across the floor being finished, a kayak and a pegboard of sailmaker\'s tools on the wall, coils of line and sail bags.',
+  head:'Inside the Fischers\' Cape Cod house: a navy galley and island, captain\'s chairs at a round table, a drum kit by the sofa',
+  tags:['interior','pocket','house','cape cod','sailmaker','drums'],
+  desc:'The Fischers\' Cape Cod house on Maritime\'s 6,0: whitewashed wide boards, white plaster over beadboard with a navy chair rail, two six-over-six front windows; a navy kitchen run with a white marble top, a black range under a steel hood, a white apron sink under the window, open shelves of white dishes, a steel fridge; a navy island with a marble top and three stools, a fish on its board and a bowl of lemons; a sea chest under the east window as a seat, a brass telescope on its tripod, a yellow oilskin on its peg, a ship\'s wheel and a framed chart; a round pedestal table with four captain\'s chairs and a hurricane lamp; a low bookcase with a schooner model on it; Ari\'s drafting table with a sail plan pinned to it; a captain\'s bed under a navy star quilt, its drawers, a nightstand and lamp, a painted chest at its foot; a braided rug, a slipcovered linen sofa with striped pillows, a sea-chest coffee table, two cognac leather club chairs; Morgan\'s red drum kit (bass drum, toms, snare, floor tom, hi-hat, crash and ride) and an amp.',
   draw(p){
     const hallOn = houseWingLinked('Fischer House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof FSH_PLAN !== 'undefined' && FSH_PLAN) || null;
+    const pl = houseSplitPlan((typeof FSH_PLAN !== 'undefined' && FSH_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1536, D = pl && pl.D > 1 ? pl.D : 1467, H = pl ? pl.H : 250, LH = FSH_IN.LH, DZ = FSH_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1294.5, half: 46 };
@@ -96589,11 +96593,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(0, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(0, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(0, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 356, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 350, 0, GZ, '#f0eee6', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 350, z - 1, z + 1, '#d0ccc2', null, 0, 0.4);
-      for(let a = 84; a < 340; a += 66) F(a, a + 52, GZ - 28, GZ - 10, '#a8c4cc', '#d0ccc2', 1, 0.45);
-      F(70, 350, 0, 5, '#3a3a3e', null, 0, 0.5); F(200, 220, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 360, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(356, 362, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: an orange life ring and a coil of line on a peg) */
     };
     const paintGW = () => {
@@ -96790,9 +96789,11 @@ function houseCanopy(fn){
       }, { alongB: true, keyStart: true, padB: 3 });
     }
     houseWaysClear(items, 'Fischer House Interior');   // (its way in from the garage kept clear: HOUSE_WAYS_CLEAR)
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Fischer House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block, gN: paintGN, gW: paintGW, wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, plas, null, 0, 0);
+      Fw(-30, D + 30, 0, 96, bead, null, 0, 0.2); for(let a = -30; a < D; a += 8) Fw(a, a + 0.6, 8, 94, beadD, null, 0, 0.25);
+      Fw(-30, D + 30, 92, 98, navyL, navyD, 0.8, 0.3); Fw(-30, D + 30, 0, 8, '#f8f8f4', null, 0, 0.3); Fw(-30, D + 30, H - 8, H, '#f8f8f4', null, 0, 0.3); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-maritime-7-0-2-0 -- */
@@ -214383,6 +214384,22 @@ const HOUSE_YARD = [
     pieces: [{ r: [-3, 453, 927, 967], a: 181, b: -601 }, { r: [187, 273, 1057, 1223], a: 97, b: -516, g: 1 }, { r: [467, 563, 37, 95], a: 121, b: -342, g: 1 }, { r: [577, 639, 709, 771], a: 136, b: -392, g: 1 },
              { r: [533, 587, 1333, 1387], a: 74, b: -414, g: 1 }, { r: [477, 523, 1057, 1103], a: 153, b: -495, g: 1 }],
     gground: [['slabs', 59, 135, -448, -585, 16], ['gravel', 82, 159, -318, -366], ['slabs', 131, 169, -472, -517, 16]] },
+  { house: 'Haddad House',
+    pieces: [{ r: [303, 443, 187, 293], a: 242, b: -548, g: 1 }, { r: [67, 313, 129, 151], a: 138, b: -600, g: 1 }, { r: [527, 589, 537, 603], a: 102, b: -531 }, { r: [407, 453, 57, 103], a: 23, b: -607 },
+             { r: [151, 169, 241, 259], a: 115, b: -545, g: 1 }],
+    ground: [['slabs', 6, 46, -584, -629, 16]],
+    gground: [['slabs', 183, 294, -502, -593, 16]] },
+  { house: 'Fischer House',
+    pieces: [{ r: [113, 375, 1071, 1159], a: 106, b: -594 }, { r: [81, 119, 957, 1343], a: 42, b: -484, g: 1 }, { r: [513, 559, 537, 843], a: 141, b: -439, g: 1 }, { r: [471, 549, 1303, 1401], a: 138, b: -595, g: 1 },
+             { r: [467, 563, 37, 95], a: 247, b: -582 }, { r: [173, 227, 895, 949], a: 84, b: -444, g: 1 }, { r: [273, 327, 895, 949], a: 100, b: -488, g: 1 }, { r: [373, 427, 895, 949], a: 100, b: -400, g: 1 },
+             { r: [557, 613, 1217, 1263], a: 101, b: -539, g: 1 }, { r: [537, 583, 1037, 1083], a: 89, b: -575, g: 1 }],
+    ground: [['gravel', 208, 285, -558, -606]],
+    gground: [['slabs', 67, 112, -552, -597, 16]] },
+  { house: 'Whitlock House',
+    pieces: [{ r: [957, 1143, 1093, 1207], a: 79, b: -524, g: 1 }, { r: [617, 823, 577, 663], a: 87, b: -439, g: 1 }, { r: [713, 793, 735, 785], a: 46, b: -385, g: 1 }, { r: [637, 703, 1387, 1433], a: 327, b: -611 },
+             { r: [1225, 1275, 1355, 1405], a: 419, b: -599 }, { r: [1209, 1251, 989, 1031], a: 140, b: -388, g: 1 }, { r: [701, 739, 181, 219], a: 30, b: -334, g: 1 }],
+    ground: [['gravel', 300, 354, -591, -630]],
+    gground: [['slabs', 6, 155, -476, -573, 16], ['slabs', 6, 169, -401, -477, 16], ['slabs', 119, 161, -367, -409, 16]] }
 ];
 /* the bins as each household's room has them (the room and the street draw them alike) */
 const HOUSE_YARD_BINS = { Mensah: { hw: 11, hd: 18, list: [[-12, '#3a5a3a'], [12, '#4a3e3a']] }, Weiss: { hw: 14, hd: 12, list: [[-17, '#3a5a3a'], [17, '#7a7e84']] },
