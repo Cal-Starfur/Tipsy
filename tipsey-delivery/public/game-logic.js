@@ -10502,6 +10502,7 @@ function owSplashStart(scene, ow, hx, hy, sp, opt){
                 ix, iy, reach, hide: false, drops: [], fallZ: opt && opt.fallZ, fallMs: opt && opt.fallMs, wz: (opt && opt.wz) || 0 };
   ow.splashZ = 0;
   scene.tipCause = "splash";
+  scene.tipTow = WORLDGEN_COAST && !!ncLakeAt(ix, iy);   // (Sir, 2026-12-28: into the east range's lakes -- out in the hills, no dock to fish him off: towed in for repairs, as off the plateau's edge)
   scene.spilled = true;            // the cargo goes down with him
   owTip(scene, (hx - hy) >= 0 ? 1 : -1);   // the card, the Continue arm (at the dry point), the hold
 }
@@ -11391,6 +11392,7 @@ function owStep(scene, dt){
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
                             (nssBlocked(W.grid, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // NORTH SUNSET SHORE's houses
                             (beachBlocks(ow, W.grid, x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // the beach: the sea, the pier's rails, the dunes, the lifeguard stations
+                            (WORLDGEN_COAST && !FP.fly && ncLakeAt(x, y) ? OW_CURB_BLOCK : null) ||   // (Sir, 2026-12-28: "can tipsey fall into the lake?") the east range's lakes: the shore a kerb at a crawl, in at speed (owSplashCheck: oceanWaterAt holds them)
                             (!(FP.fly && flyFoothillCorridor(x, y)) && (owNorthEdgeBlocks(W, x + (ox||0), y + (oy||0)) || owNorthEdgeBlocks(W, x, y)) ? OW_CURB_BLOCK : null);   // the foothills past the north rim (his centre too: on a slanted trail edge the corner probe alone let him slip off onto the hill's foot -- Sir, 2026-12-02: "if I go off trail sometimes it jumps my position") (a flyer: over the Flats' stretch of them, flyFoothillCorridor)
   /* A STEERED VEHICLE'S BODY (fleetBody): the capsule along its centre line, a disc of its half-width at every point of it */
   const _fb = SV || (FLEET[fleetCur()] && FLEET[fleetCur()].cls === "walk") ? fleetBody() : null, _tr = SV && SV.trail && !SEMT.bob ? owTrailer(ow, SV) : null;
@@ -13206,7 +13208,8 @@ function owDispatchTipFail(scene){
      lost. Two cases keep the old set-back: a dock tip (he is fished out,
      see FISHED OUT) and the humanoid, who gets up himself (owSelfUp). */
   const humanoid = typeof fleetCur === "function" && fleetCur() === 'humanoid';
-  owSendCrew(scene, scene.tipCause === 'cliff' || (!saved && !humanoid && !(scene.ow && scene.ow.splash)));   // (off the plateau's edge: hurt, towed in for repairs whatever he carries -- PLATEAU_EDGE)
+  const lake = !!scene.tipTow; scene.tipTow = false;
+  owSendCrew(scene, scene.tipCause === 'cliff' || lake || (!saved && !humanoid && !(scene.ow && scene.ow.splash)));   // (off the plateau's edge: hurt, towed in for repairs whatever he carries -- PLATEAU_EDGE)
   if(saved && scene.ow && scene.ow.rescue){ scene.ow.rescue.saved = true; scene.ow.rescue.passId = spentId; }
   if(keep.length && scene.ow && scene.ow.rescue) scene.ow.rescue.keep = keep;
 }
