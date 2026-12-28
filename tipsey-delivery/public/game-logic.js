@@ -53734,6 +53734,9 @@ walkinStaff(SOT_IN.name, [
     life: 'patrol', route: [[1110, 764, 0, 7000], [1200, 860, 0, 5000]] },
 ]);
 walkinLife(SOT_IN.name, { keep: [[840, 1012, 0, 1397], [540, 840, 704, 900]], looks: [] });   // (the door's lane, and the way in from the garage's hall across to it)
+houseSplit({ IN: SOT_IN, WING: SOT_WING, south: true, side: [40, 165], back: [953, 240, -480], leaf: ['#4288b7', '#2f6f9a', '#255778'], trim: ['#fbfaf6', '#dddcd8'],
+  head: 'Inside the Sotos\' garage: the family pickup nose in, the cutting table under a whole tan hide, soles cut out of it', tags: ['garage', 'sandals', 'leather', 'workshop', 'pickup'],
+  desc: 'The Sotos\' garage on Maritime\'s 4,8: the family pickup nose in, the cutting table under a whole tan hide, soles cut out of it, a knife and the patterns; a cylinder-arm leather stitcher on its table with its spool and lamp; a stump with an iron shoe last on its pin and a hammer; a rack of finished sandals, pair by pair; hides thrown over a horse; and a board of awls, punches and mallets on the block wall; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-4-8-2-1 -- */
 /* ==================== THE YAMADAS' CASA DE COLORES, WALK-IN (wih-las-palmas-4-8-2-1, by the house recipe; the room: the LIB entry 'Yamada House Interior') ====================
    Oaxaca Casa de Colores on Las Palmas' block 4,8 (site 4,8/2, house #1: the south row's west end, its Street Garage just east of it, then the pair's
@@ -53801,6 +53804,9 @@ walkinStaff(YMD_IN.name, [
     life: 'patrol', route: [[119, 782, -Math.PI/2, 7000], [415, 1214, -Math.PI/2, 6000], [760, 196, -Math.PI/2, 4500]] },
 ]);
 walkinLife(YMD_IN.name, { keep: [[150, 334, 320, 1384], [334, 720, 640, 840]], looks: [] });   // (the door's lane, and the way in from the garage's hall across to it)
+houseSplit({ IN: YMD_IN, WING: YMD_WING, south: true, side: [420, 10], back: [284, 300, -480], leaf: ['#42b7b7', '#2f9a9a', '#257878'], trim: ['#f2d36a', '#d5ba5d'],
+  head: 'Inside the Yamadas\' garage: a tinsmith\'s shop, a rack of punched-tin star lanterns, their car nose in', tags: ['garage', 'tinsmith', 'star lanterns', 'workshop', 'car'],
+  desc: 'The Yamadas\' garage on Maritime\'s 4,8: Drew\'s tin shop -- the bench of tin sheets, snips, punches and a mallet, a star lantern half punched, a pegboard of tools and finished stars and hearts, a rack of punched-tin star lanterns, a row of finished tin pails, their car nose in; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-4-8-0-0 -- */
 /* ==================== THE PAPADAKISES' EARTHSHIP, WALK-IN (wih-las-palmas-4-8-0-0, by the house recipe; the room: the LIB entry 'Papadakis House Interior') ====================
    Taos Earthship on Las Palmas' block 4,8, the NORTH row (site 4,8/0, house #0: the row's west end, its Street Garage just east of it, then the pair's
@@ -53864,6 +53870,9 @@ walkinStaff(PPD_IN.name, [
     life: 'patrol', route: [[420, 238, -Math.PI/2, 7000], [690, 240, -Math.PI/2, 5000], [790, 250, -Math.PI/2, 3000], [76, 134, -Math.PI/2, 5000], [86, 712, Math.PI, 5000]] },
 ]);
 walkinLife(PPD_IN.name, { keep: [[150, 334, 0, 1462], [334, 860, 360, 560]], looks: [] });
+houseSplit({ IN: PPD_IN, WING: PPD_WING, side: [410, 10], back: [146, 120, -470], leaf: ['#845f41', '#6b4a2e', '#533a24'], trim: ['#e0c294', '#c5ab82'],
+  head: 'Inside the Papadakises\' garage: a stone-carving studio, a half-carved alabaster figure under its gantry, their pickup nose in', tags: ['garage', 'stone carving', 'alabaster', 'gantry', 'pickup'],
+  desc: 'The Papadakises\' garage on Maritime\'s 4,8: Avery\'s stone-carving studio -- their pickup nose in, the banker with a half-carved alabaster figure on its turntable, the rolling gantry over it and its chain hoist, a bench of rasps and rifflers, chisels and mallets on the block wall, rough blocks on a pallet, the dust extractor; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-las-palmas-4-8-0-1 -- */
 /* ==================== THE LOPESES' MESA ADOBE, WALK-IN (wih-las-palmas-4-8-0-1, by the house recipe; the room: the LIB entry 'Lopes House Interior') ====================
    Mesa Adobe on Las Palmas' block 4,8, the NORTH row (site 4,8/0, house #1: the row's east end, its Street Garage just west of it, then the pair's other
@@ -53925,6 +53934,9 @@ walkinStaff(LPS_IN.name, [
     life: 'patrol', route: [[250, 1250, Math.PI/2, 8000], [400, 1180, Math.PI/2, 5000], [1204, 1090, Math.PI/2, 7000]] },
 ]);
 walkinLife(LPS_IN.name, { keep: [[985, 1165, 0, 1467], [700, 1025, 340, 540], [440, 700, 340, 540], [360, 440, 360, 520]], looks: [] });
+houseSplit({ IN: LPS_IN, WING: LPS_WING, side: [32, 165], back: [1048, 220, -512], leaf: ['#4188b7', '#2e6f9a', '#245778'], trim: ['#ecc8a2', '#d0b08f'],
+  head: 'Inside the Lopeses\' garage: a candy-purple lowrider, its hydraulics and wire wheels', tags: ['garage', 'lowrider', 'hydraulics', 'wire wheels', 'coupe'],
+  desc: 'The Lopeses\' garage on Maritime\'s 4,8: Sage\'s lowrider in candy purple nose in, the hydraulic rack of batteries with chrome pumps, a stack of chrome wire wheels, the chrome bumper on two sawhorses, a red rolling tool chest, a creeper, the workbench under its pegboard, a lowrider club plaque; the big door onto the drive, a side door to the yard.' });
 /* -- slot wih-sunset-terrace-6-6-2-0 -- */
 /* ==================== THE NOVAKS' SUNSET RANCH, WALK-IN (wih-sunset-terrace-6-6-2-0, by the house recipe; the room: the LIB entry 'Novak House Interior') ====================
    Sunset Ranch on Sunset Terrace's block 6,6 (site 6,6/2: alone in its row at the block's east end, its two-car garage its own kit entry's --
@@ -125511,11 +125523,11 @@ function houseCanopy(fn){
      the dining table and its six chairs. W37 in every piece: back to front, only the faces the eye sees. */
   name:'Soto House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1297, dd: 1397,
-  head:'Inside the Sotos\' Cycladic house: whitewash and ochre, a glass cabinet of the good glasses, a model of the island village, a Cretan lyra; a sandal maker\'s workshop in the garage and a souvla trough under the loquat',
-  tags:['interior','pocket','house','cycladic','greek','hydra','ochre','glass cabinet','koufeta','model village','tapsi','cretan lyra','lyra','greek key','meander','linen bench','sandal maker','leather sandals','cobbler','stitcher','shoe last','loquat','souvla','mountain tea','garage'],
-  desc:'The Sotos\' Oia Cycladic House on Las Palmas\' 4,8, kept the Hydra way rather than blue-and-white: a floor of grey slate flags laid in whitewashed joints, whitewashed walls over an ochre dado, olive-green woodwork; the saloni: a walnut glass cabinet against the far wall, its glass doors framed round their lights and the good glasses, the coffee cups, the plates stood on end and a silver bonbonniere of koufeta behind them, a painted plate and the framed stefana case hung over it with the family\'s photographs; two walnut armchairs with olive cushions round a low table with a tray of coffee and a dish of loukoumi on a red rug in a Greek-key border, a bay tree in a clay pot, the dog asleep by the table; the kitchen: a white fridge, an olive-green run under an ochre tile top and an ochre-and-white chequered splash, the white range with a pot of fasolada, a bottle of olive oil, a tapsi of spanakopita scored in diamonds, a braid of garlic and a shelf of jars; Taylor\'s model of their island\'s village on a walnut table, whitewashed cubes with their blue doors, two blue domes, the church and its bell tower, a windmill and the white stair down through it, her paint pots and brush, her rush stool; the bedroom: a black iron bed with curled bars under an ochre and olive quilt, a walnut nightstand with a lamp, and a linen bench of folded blankets against the wall; Charlie\'s room: his bed under a striped blanket, a chest of drawers, a blue Greek-key rug, his desk of sheet music, a lamp and a photograph, his lyra\'s case open on the floor, and his Cretan lyra -- the pear-bodied fiddle, three strings, its bow hung beside it -- on its little stand by a music stand and a stool; the sitting room: the TV on a walnut console, an olive-and-cream chequered cotton rug with a low table on it, an olive sofa facing them; the dining table under a lace cloth for six, a carafe of retsina, a bread basket and a bowl of horiatiki -- and across the yard (pale gravel and dry grass; a loquat tree hung with its orange fruit over a stone table and two straw-seated chairs; a souvla trough of glowing charcoal with its skewers turning over it; a reed rack of mountain tea and thyme hung drying; pots of herbs down the strip) the garage, Reese\'s sandal workshop: the family pickup nose in, the cutting table under a whole tan hide, soles cut out of it, a knife and the patterns; a cylinder-arm leather stitcher on its table with its spool and lamp; a stump with an iron shoe last on its pin and a hammer; a rack of finished sandals, pair by pair; hides thrown over a horse; and a board of awls, punches and mallets on the block wall.',
+  head:'Inside the Sotos\' Cycladic house: whitewash and ochre, a glass cabinet of the good glasses, a model of the island village, a Cretan lyra',
+  tags:['interior','pocket','house','cycladic','greek','hydra','ochre','glass cabinet','koufeta','model village','tapsi','cretan lyra','lyra','greek key','meander','linen bench','sandal maker','leather sandals','cobbler','stitcher','shoe last','loquat','souvla','mountain tea'],
+  desc:'The Sotos\' Oia Cycladic House on Las Palmas\' 4,8, kept the Hydra way rather than blue-and-white: a floor of grey slate flags laid in whitewashed joints, whitewashed walls over an ochre dado, olive-green woodwork; the saloni: a walnut glass cabinet against the far wall, its glass doors framed round their lights and the good glasses, the coffee cups, the plates stood on end and a silver bonbonniere of koufeta behind them, a painted plate and the framed stefana case hung over it with the family\'s photographs; two walnut armchairs with olive cushions round a low table with a tray of coffee and a dish of loukoumi on a red rug in a Greek-key border, a bay tree in a clay pot, the dog asleep by the table; the kitchen: a white fridge, an olive-green run under an ochre tile top and an ochre-and-white chequered splash, the white range with a pot of fasolada, a bottle of olive oil, a tapsi of spanakopita scored in diamonds, a braid of garlic and a shelf of jars; Taylor\'s model of their island\'s village on a walnut table, whitewashed cubes with their blue doors, two blue domes, the church and its bell tower, a windmill and the white stair down through it, her paint pots and brush, her rush stool; the bedroom: a black iron bed with curled bars under an ochre and olive quilt, a walnut nightstand with a lamp, and a linen bench of folded blankets against the wall; Charlie\'s room: his bed under a striped blanket, a chest of drawers, a blue Greek-key rug, his desk of sheet music, a lamp and a photograph, his lyra\'s case open on the floor, and his Cretan lyra -- the pear-bodied fiddle, three strings, its bow hung beside it -- on its little stand by a music stand and a stool; the sitting room: the TV on a walnut console, an olive-and-cream chequered cotton rug with a low table on it, an olive sofa facing them; the dining table under a lace cloth for six, a carafe of retsina, a bread basket and a bowl of horiatiki.',
   draw(p){
-    const pl = (typeof SOT_PLAN !== 'undefined' && SOT_PLAN) || null;
+    const pl = houseSplitPlan((typeof SOT_PLAN !== 'undefined' && SOT_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 1297, D = pl && pl.D > 1 ? pl.D : 1397, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = SOT_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 926, half: 46 };
@@ -126011,9 +126023,10 @@ function houseCanopy(fn){
         for(let k = 0; k < 3; k++){ const q = []; for(let i = 0; i <= 16; i++){ const t = i/16*Math.PI*2; q.push(P(3 + k*2.2, b + 11*Math.cos(t), 162 + 11*Math.sin(t))); } poly(q, null, k === 2 ? shade(col, 1.12) : col, 2); }
         tube(0, b, 172, 11, b, 172.6, 1.1, '#5a5a5c'); }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Soto House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: '#c8bca8', gW: WR.paintW, gLow: [whL, wh, whD], gCap: [shade(whL, 1.02), whL, wh], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, wh, null, 0, 0);
+      Fw(-30, D + 30, 0, 30, och, null, 0, 0.2); Fw(-30, D + 30, 30, 32, olD, null, 0, 0.25); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-4-8-2-1 -- */
@@ -126031,12 +126044,12 @@ function houseCanopy(fn){
      soaking tub, nopales, a stone pila, an avocado tree, a bench. W37 in every piece: back to front, only the faces the eye sees (box() does it). */
   name:'Yamada House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 996, dd: 1384,
-  head:'Inside the Yamadas\' casa de colores: palm hats plaited on a hat block, a goban, a rabbit hutch in the yard, and Drew\'s tin-lantern shop in the garage',
-  tags:['interior','pocket','house','oaxacan','nikkei','casa de colores','cement tiles','palm weaving','palm hats','hat block','palm strips','goban','go','sashiko','guitar','tinsmith','hojalata','tin lanterns','tin pails','rabbit hutch','rabbits','pila','avocado tree','nopal','garage'],
-  desc:'The Yamadas\' Oaxaca casa de colores on Las Palmas\' 4,8: a floor of red and cream cement tiles in a four-leaf pattern, lime-washed walls over an oxblood dado under a painted vine, the low front in the outside\'s magenta with its yellow cap. The kitchen on the back wall: a cream range with a pot of rice and a clay olla, a white fridge, a sink run under a splash of cobalt tiles with a shelf of blue-rimmed rice bowls and a tea caddy, a board of cilantro and its knife; a pine table under an oilcloth of lemons with four chairs, a bowl of limes and a teapot. Robin\'s palm corner (the Mixteca\'s tejido de palma): a wall rack of plaited palm hats, a hat block on its stand with a crown half plaited over it and the strips hanging loose, a stool with a coil of plait, baskets of split palm and little woven baskets. Emery\'s bed under a green blanket, a desk with schoolbooks, a lamp and a drawing of the rabbits pinned over it; Drew and Robin\'s bed under an indigo sashiko quilt stitched in white, a chest of folded quilts at its foot, a nightstand and its lamp. The sala: a terracotta sofa with marigold and indigo cushions, a side table and a lamp, the goban on its four legs with its two bowls of stones and a game half played, two floor cushions; Drew\'s guitar on its stand (the guitar kit\'s acoustic), the TV on a low console, a potted palm, a print of the Guelaguetza\'s dancers, a Teotitlan rug. The garage, Drew\'s tin shop (hojalata): the bench of tin sheets, snips, punches and a mallet, a star lantern half punched, under a pegboard of tools and finished stars and hearts; a rack of punched-tin star lanterns hung from its bar; a row of finished tin pails; a crate of tin sheet; their car nose in. The yard: Emery\'s rabbit hutch on its legs (two rabbits behind the wire, the pet shop\'s) and its wire run with a third out on the grass, Robin\'s palm frame of strips drying in the sun, the tub of strips soaking, a stack of finished baskets, nopales along the back, a stone pila, an avocado tree hung with fruit, a wooden bench, geraniums in clay pots down the strip.',
+  head:'Inside the Yamadas\' casa de colores: palm hats plaited on a hat block, a goban',
+  tags:['interior','pocket','house','oaxacan','nikkei','casa de colores','cement tiles','palm weaving','palm hats','hat block','palm strips','goban','go','sashiko','guitar','tinsmith','hojalata','tin lanterns','tin pails','rabbit hutch','rabbits','pila','avocado tree','nopal'],
+  desc:'The Yamadas\' Oaxaca casa de colores on Las Palmas\' 4,8: a floor of red and cream cement tiles in a four-leaf pattern, lime-washed walls over an oxblood dado under a painted vine, the low front in the outside\'s magenta with its yellow cap. The kitchen on the back wall: a cream range with a pot of rice and a clay olla, a white fridge, a sink run under a splash of cobalt tiles with a shelf of blue-rimmed rice bowls and a tea caddy, a board of cilantro and its knife; a pine table under an oilcloth of lemons with four chairs, a bowl of limes and a teapot. Robin\'s palm corner (the Mixteca\'s tejido de palma): a wall rack of plaited palm hats, a hat block on its stand with a crown half plaited over it and the strips hanging loose, a stool with a coil of plait, baskets of split palm and little woven baskets. Emery\'s bed under a green blanket, a desk with schoolbooks, a lamp and a drawing of the rabbits pinned over it; Drew and Robin\'s bed under an indigo sashiko quilt stitched in white, a chest of folded quilts at its foot, a nightstand and its lamp. The sala: a terracotta sofa with marigold and indigo cushions, a side table and a lamp, the goban on its four legs with its two bowls of stones and a game half played, two floor cushions; Drew\'s guitar on its stand (the guitar kit\'s acoustic), the TV on a low console, a potted palm, a print of the Guelaguetza\'s dancers, a Teotitlan rug.',
   draw(p){
     const hallOn = houseWingLinked('Yamada House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof YMD_PLAN !== 'undefined' && YMD_PLAN) || null;
+    const pl = houseSplitPlan((typeof YMD_PLAN !== 'undefined' && YMD_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : 995.5, D = pl && pl.D > 1 ? pl.D : 1384, H = pl ? pl.H : 250, AP = pl ? pl.apron : 60, LH = YMD_IN.LH;
     const door = (pl && pl.door) || { side: 's', at: 241.5, half: 46 };
@@ -126106,8 +126119,8 @@ function houseCanopy(fn){
     /* ======== THE WING, MIRRORED (H5-H8: the kit's pieces, turned for a garage on the east, as the Carvalhos') ======== */
     /* the house's back wall, full height, a far wall (runs, keyed at their starts): its face the room's -- lime wash over the oxblood dado under the
        painted vine; the kitchen's cobalt splash over the run and its shelf of rice bowls -- its end over the house's east wall in the magenta stucco */
-    runPiece(items, -30, HE1, HB0 - GW, HB0, H, (s0, s1) => [solid(s0, s1, HB0 - GW, HB0, H, 'wall')], () => {
-      box(-30, HE1, HB0 - GW, HB0, 0, H, trimD, lime, ext);
+    const paintHN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(-30, HE1, 0, H, lime, null, 0, HB0 + 0.1);
       const f = HB0 + 0.2;
       F(0, HE0, 0, 40, ox, null, 0, f); F(0, HE0, 40, 43, oxD, null, 0, f + 0.05);
       F(0, HE0, 46, 52, vine, null, 0, f + 0.05); for(let a = 6; a < HE0; a += 14){ ball(a, f + 0.1, 49, 2.6, vineL); plateCircle(a + 7, f + 0.1, 49, 1.6, '#c8304a', null, 0); }
@@ -126115,22 +126128,22 @@ function houseCanopy(fn){
       /* (the cobalt splash over the sink run, a 334..518, and over the range, a 58..150: its tiles, the white grout, a flower in each) */
       for(const [s0, s1] of [[336, 516], [60, 150]]){ F(s0, s1, 74, 134, cob, null, 0, f + 0.1);
         for(let a = s0; a < s1 - 1; a += 12) for(let z = 74; z < 133; z += 12){ F(a + 0.8, Math.min(s1, a + 12) - 0.8, z + 0.8, z + 11.2, (a/12 + z/12) % 2 < 1 ? cob : cobL, null, 0, f + 0.15); plateCircle(a + 6, f + 0.2, z + 6, 1.6, '#f4f2ea', null, 0); } }
-    }, { keyStart: true, pad: 2 });
+    };
     /* the house's east wall, low, the magenta stucco outside (the yard's side) and the yellow cap, either side of its side door (keyed at their starts) */
     runPiece(items, HE0, HE1, HB0, GDR[0], LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, HB0, GDR[0], ext, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, HE0, HE1, GDR[1], D, LH, (s0, s1) => [solid(HE0, HE1, s0, s1, LH, 'wall')], () => low(HE0, HE1, GDR[1], D, ext, trim), { alongB: true, keyStart: true, pad: 2 });
     /* the garage's back wall, its own building's: full height, a far wall (block inside; the pegboard over the bench with Drew's snips, punches and
        finished tin stars and hearts), its end over the room's east wall in the stucco */
     const blk = '#c4bfb2', blkD = '#aaa497';
-    runPiece(items, GA0 - GW, W + 30, GB0 - GW, GB0, H, (s0, s1) => [solid(s0, s1, GB0 - GW, GB0, H, 'wall')], () => {
-      box(GA0 - GW, W + 30, GB0 - GW, GB0, 0, H, trimD, blk, ext);
+    const paintGN = () => {   // (its paint: the wall itself the kit's, houseSplitEnd)
+      F(GA0 - GW, W + 30, 0, H, blk, null, 0, GB0 + 0.1);
       const f = GB0 + 0.2;
       for(let z = 18; z < H; z += 18) F(GA0, W, z, z + 0.8, blkD, null, 0, f);
       F(GA0, W, 0, 10, '#8f8676', null, 0, f + 0.1);
       /* (the pegboard over the bench and the tools and tin pieces on it stand off the block, a piece of their own after the wall) */
       /* (a calendar of the hojalateros' fair, a 900..950) */
       F(900, 950, 120, 180, '#f4f2ea', '#8a8a8a', 0.6, f + 0.2); F(904, 946, 150, 176, dyeR, null, 0, f + 0.3); for(let z = 124; z < 146; z += 5) F(904, 946, z, z + 0.6, '#8a8a8a', null, 0, f + 0.3);
-    }, { keyStart: true, pad: 2 });
+    };
     /* the garage's west wall, low, its block inside, either side of its side door */
     runPiece(items, GA0 - GW, GA0, GB0, GDR[0], LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GB0, GDR[0], blk, trim), { alongB: true, keyStart: true, pad: 2 });
     runPiece(items, GA0 - GW, GA0, GDR[1], D, LH, (s0, s1) => [solid(GA0 - GW, GA0, s0, s1, LH, 'wall')], () => low(GA0 - GW, GA0, GDR[1], D, blk, trim), { alongB: true, keyStart: true, pad: 2 });
@@ -126475,9 +126488,7 @@ function houseCanopy(fn){
       { const a = 862, z = 152, heart = d => [P(a, d, z - 8), P(a + 8, d, z + 1), P(a + 5, d, z + 6), P(a, d, z + 3), P(a - 5, d, z + 6), P(a - 8, d, z + 1)];
         peg(a, z + 8); poly(heart(GB0 + 4.4), tinD, null, 0); poly(heart(GB0 + 5.4), tinL, tinD, 0.8); }
     }, { keyStart: true, pad: 2 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Yamada House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: '#c6c2b6', gLow: [trim, ext, extD], gCap: [trim, trim, trimD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-4-8-0-0 -- */
@@ -126503,12 +126514,12 @@ function houseCanopy(fn){
      the stone yard of rough blocks. W37 in every piece. */
   name:'Papadakis House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1300, dd: 1462,
-  head:'Inside the Papadakises\' earthship: an aquaponics greenhouse of tilapia and lettuce, tin-can walls, a weather desk with a barograph, a stone-carving studio with a half-carved alabaster figure under its gantry; a weather station, carvings on plinths, a herb spiral and a waffle garden out back',
-  tags:['interior','pocket','house','earthship','off-grid','greenhouse','aquaponics','fish tank','tin-can wall','rammed tyres','weather station','barograph','anemometer','stone carving','sculptor','gantry','herb spiral','waffle garden','juniper','dog','pickup','garage'],
-  desc:'The Papadakises\' Taos earthship on Las Palmas\' 4,8: along its raked glass front an aquaponics greenhouse -- a glass-fronted tank of tilapia over its gravel and weed, its grow bed of lettuce above on a stand fed by a pipe, a rack of white grow channels of basil, parsley and chard, a wicker hanging chair on its arched stand -- then the rooms behind it one after another, split by half walls of earth plaster set with rows of tin-can ends, floored in terracotta tiles, the kitchen in slate: a slate-blue sofa facing east with sand cushions, a low table topped in stone with a carved spiral maquette and books on it, a tall bookcase of field guides, the dog\'s bed; Ari\'s weather desk with the barograph under its glass lid (its inked drum and pen arm), the station\'s console, the log book and a laptop with a pressure chart, a big agave in a clay pot; a kitchen counter tiled blue and white with a blue enamel kettle and a skillet of cornbread on the hob, a loaf on its board, a crock of spoons, the gooseneck tap over the sink, an upright fridge, pantry shelves of apricot jam, salsa, honey and pickles, a juniper slab table with two benches, a bowl of apricots and a jug, baskets of squash and corn; a bed under a star quilt, a dresser with a soapstone bowl, a reading chair; Ari\'s bed, a cube shelf of folded clothes and baskets, the cloud chart on the wall. The garage is Avery\'s stone-carving studio: their pickup nose in, the carving banker with a half-carved alabaster figure on its turntable amid chips and dust, the rolling gantry over it and its chain hoist, a bench of rasps and rifflers with an angle grinder and goggles, the rack of point, claw and flat chisels and the mallets on the block wall, rough blocks of alabaster, soapstone and pink marble on a pallet, a finished piece under a dust sheet, the dust extractor. The yard: the weather station -- the mast with its cup anemometer, vane and little panel, the white louvred instrument screen on its legs, a copper rain gauge on its post -- a stone slab bench, three finished carvings on plinths (a polished spiral, a torso, a stone owl), a herb spiral of stacked stone, a juniper hung with blue berries, the bins; behind the garage a Zuni waffle garden of sunken squares of squash, corn and beans, and the stone yard of rough blocks waiting.',
+  head:'Inside the Papadakises\' earthship: an aquaponics greenhouse of tilapia and lettuce, tin-can walls, a weather desk with a barograph',
+  tags:['interior','pocket','house','earthship','off-grid','greenhouse','aquaponics','fish tank','tin-can wall','rammed tyres','weather station','barograph','anemometer','stone carving','sculptor','gantry','herb spiral','waffle garden','juniper','dog','pickup'],
+  desc:'The Papadakises\' Taos earthship on Las Palmas\' 4,8: along its raked glass front an aquaponics greenhouse -- a glass-fronted tank of tilapia over its gravel and weed, its grow bed of lettuce above on a stand fed by a pipe, a rack of white grow channels of basil, parsley and chard, a wicker hanging chair on its arched stand -- then the rooms behind it one after another, split by half walls of earth plaster set with rows of tin-can ends, floored in terracotta tiles, the kitchen in slate: a slate-blue sofa facing east with sand cushions, a low table topped in stone with a carved spiral maquette and books on it, a tall bookcase of field guides, the dog\'s bed; Ari\'s weather desk with the barograph under its glass lid (its inked drum and pen arm), the station\'s console, the log book and a laptop with a pressure chart, a big agave in a clay pot; a kitchen counter tiled blue and white with a blue enamel kettle and a skillet of cornbread on the hob, a loaf on its board, a crock of spoons, the gooseneck tap over the sink, an upright fridge, pantry shelves of apricot jam, salsa, honey and pickles, a juniper slab table with two benches, a bowl of apricots and a jug, baskets of squash and corn; a bed under a star quilt, a dresser with a soapstone bowl, a reading chair; Ari\'s bed, a cube shelf of folded clothes and baskets, the cloud chart on the wall.',
   draw(p){
     const hallOn = houseWingLinked('Papadakis House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof PPD_PLAN !== 'undefined' && PPD_PLAN) || null;
+    const pl = houseSplitPlan((typeof PPD_PLAN !== 'undefined' && PPD_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : PPD_IN.W, D = pl && pl.D > 1 ? pl.D : PPD_IN.D, H = pl ? pl.H : 250, LH = PPD_IN.LH, DZ = PPD_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 241.5, half: 46 };
@@ -126565,7 +126576,7 @@ function houseCanopy(fn){
     /* ---- THE FLOOR: the yard's pale desert earth under all and its tufts; the house's terracotta tiles in their grout, the kitchen's slate; the
        greenhouse's pea gravel with its stepping stones down the lane; the garage's concrete, the stone dust round the banker; the hall's flags
        through both doorways; the threshold; the rugs ---- */
-    const fromStreet = WALKIN_THRU || !(typeof scn === 'function' && scn() && scn()._inside && scn()._inside.name === PPD_IN.name);
+    const fromStreet = false;
     if(!fromStreet) T(0, W, 0, D, 0, '#cbb084');
     T(0, HE1, 0, D, 0.3, '#8a7a66');
     const tiles = (b0, b1, C, sz) => { for(let b = b0, r = 0; b < b1 - 2; b += sz, r++) for(let a = 0, j = 0; a < HE0; a += sz, j++){
@@ -127028,11 +127039,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(GW0, W + 30, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(GW0, W + 30, z, z + 0.8, blockD, null, 0, 0.1);
       F(GW0, W + 30, 0, 10, '#8f8676', null, 0, 0.15);
-      F(914, 1206, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(920, 1200, 0, GZ, '#e8e0cc', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(920, 1200, z - 1, z + 1, '#cfc6ae', null, 0, 0.4);
-      for(let a = 934; a < 1186; a += 64) F(a, a + 50, GZ - 28, GZ - 10, '#a8c4cc', '#cfc6ae', 1, 0.45);
-      F(920, 1200, 0, 5, '#3a3a3e', null, 0, 0.5); F(1050, 1070, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(910, 1210, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(908, 914, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(1206, 1212, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (the broom, the respirator and the ear defenders on their pegs west of the door, and Avery's chisel rack east of it, stand off the block:
          pieces of their own) */
     };
@@ -127115,9 +127121,7 @@ function houseCanopy(fn){
         if(k % 3 === 0){ tube(6, m, 148, 6.4, m, 134, 1.3, '#2a2a2e'); flDiscA(4, m, 124, 10, '#141416'); flDiscA(7, m, 124, 10, '#2a2a2e', '#1a1a1e', 0.8); flDiscA(7.1, m, 124, 7.6, '#3a3a3e'); }
         else { tube(6, m, 148, 6.6, m, 135, 0.8, steel); ball(7, m, 132, 4, steelL); } }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Papadakis House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR: Object.assign(WR, { paintN: paintHN }), gN: paintGN, block: block, gLow: [earthL, earth, earthD], gCap: [plas, plas, plasD] });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-las-palmas-4-8-0-1 -- */
@@ -127137,12 +127141,12 @@ function houseCanopy(fn){
      steering wheel hung on it); the yard a mesquite with a tyre swing, Remy's strike-zone net, home plate, tee and pitch-back, a picnic table, the dog, cacti. W37 in every piece. */
   name:'Lopes House Interior', xh: 250, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: 1400, dd: 1467,
-  head:'Inside the Lopeses\' adobe: a long sofa before the TV, a loteria night on a card table, a baseball trophy case, a florist\'s work table, flower cooler and buckets of stems in the kitchen; a candy-purple lowrider, its hydraulics and wire wheels in the garage, a pitcher\'s strike-zone net and a mesquite\'s tyre swing out back',
-  tags:['interior','pocket','house','adobe','pueblo revival','family','loteria','card table','baseball','pitching','trophies','florist','flower cooler','bouquet','ribbon rack','menudo','lowrider','hydraulics','wire wheels','chrome bumper','mesquite','tyre swing','strike-zone net','batting tee','garage'],
-  desc:'The Lopeses\' Mesa Adobe on Las Palmas\' 4,8: wide honey pine boards, the north wall in the outside\'s pale adobe with its blue-framed windows, the doorway deep in its arched reveal, the vigas\' ends along its top, a framed photo of the lowrider at a car show and a club pennant; half walls of adobe with rounded caps; the sala: a long brown SOFA facing the TV on its low cabinet (a ball game on), a coffee table with a fruit bowl and the remote, REMY\'S TROPHY CASE of gold cups behind glass, Remy\'s glove and a ball by the sofa; east of the lane LOTERIA NIGHT on a CARD TABLE -- four tablas of picture cards with pinto beans on them, the deck, a bowl of beans -- and four folding chairs, a bird of paradise in a terracotta pot; the kitchen on black-and-white checkers: a COBALT counter down the west wall with a white tile top, the gas range with a pot of red MENUDO steaming, a tortilla warmer, a blender of horchata, a coffee maker, the sink, the fridge with the season\'s schedule on it; the dining table and four chairs, a jar of sunflowers; MORGAN\'S FLOWERS: a two-door FLOWER COOLER of buckets (the florist\'s), her zinc-topped WORK TABLE with stems laid out, a BOUQUET half made in its stand, a roll of kraft, spools of ribbon and shears, BUCKETS OF STEMS along the east wall (roses, a mixed bunch, sunflowers, eucalyptus, gladioli), a RIBBON RACK; Sage and Morgan\'s bed under a MARIGOLD QUILT, nightstands, a dresser with a jewel box and a wedding photo; Remy\'s bed in his team\'s NAVY AND RED pinstripes and his cap on the pillow, his desk with a laptop, a BAT BAG and a glove; the WASHER AND DRYER (the laundromat\'s front-loaders), Sage\'s desk with two screens and a model lowrider; Emery\'s bed and an ACOUSTIC GUITAR on its stand. The garage, Sage\'s LOWRIDER: the car nose in (the game\'s own coupe in candy purple), the HYDRAULIC RACK of batteries with chrome pumps and braided lines, a stack of CHROME WIRE WHEELS, the CHROME BUMPER on two sawhorses, a red rolling TOOL CHEST, a creeper, the workbench under its pegboard with a CHAIN STEERING WHEEL hung on it, a lowrider club plaque; the yard: a MESQUITE with a TYRE SWING, REMY\'S STRIKE-ZONE NET with HOME PLATE before it, a BATTING TEE, the PITCHER\'S RUBBER, a bucket of balls and a bat, a PITCH-BACK, a picnic table, the dog, barrel cacti and a prickly pear, the bins.',
+  head:'Inside the Lopeses\' adobe: a long sofa before the TV, a loteria night on a card table, a baseball trophy case, a florist\'s work table, flower cooler and buckets of stems in the kitchen',
+  tags:['interior','pocket','house','adobe','pueblo revival','family','loteria','card table','baseball','pitching','trophies','florist','flower cooler','bouquet','ribbon rack','menudo','lowrider','hydraulics','wire wheels','chrome bumper','mesquite','tyre swing','strike-zone net','batting tee'],
+  desc:'The Lopeses\' Mesa Adobe on Las Palmas\' 4,8: wide honey pine boards, the north wall in the outside\'s pale adobe with its blue-framed windows, the doorway deep in its arched reveal, the vigas\' ends along its top, a framed photo of the lowrider at a car show and a club pennant; half walls of adobe with rounded caps; the sala: a long brown SOFA facing the TV on its low cabinet (a ball game on), a coffee table with a fruit bowl and the remote, REMY\'S TROPHY CASE of gold cups behind glass, Remy\'s glove and a ball by the sofa; east of the lane LOTERIA NIGHT on a CARD TABLE -- four tablas of picture cards with pinto beans on them, the deck, a bowl of beans -- and four folding chairs, a bird of paradise in a terracotta pot; the kitchen on black-and-white checkers: a COBALT counter down the west wall with a white tile top, the gas range with a pot of red MENUDO steaming, a tortilla warmer, a blender of horchata, a coffee maker, the sink, the fridge with the season\'s schedule on it; the dining table and four chairs, a jar of sunflowers; MORGAN\'S FLOWERS: a two-door FLOWER COOLER of buckets (the florist\'s), her zinc-topped WORK TABLE with stems laid out, a BOUQUET half made in its stand, a roll of kraft, spools of ribbon and shears, BUCKETS OF STEMS along the east wall (roses, a mixed bunch, sunflowers, eucalyptus, gladioli), a RIBBON RACK; Sage and Morgan\'s bed under a MARIGOLD QUILT, nightstands, a dresser with a jewel box and a wedding photo; Remy\'s bed in his team\'s NAVY AND RED pinstripes and his cap on the pillow, his desk with a laptop, a BAT BAG and a glove; the WASHER AND DRYER (the laundromat\'s front-loaders), Sage\'s desk with two screens and a model lowrider; Emery\'s bed and an ACOUSTIC GUITAR on its stand.',
   draw(p){
     const hallOn = houseWingLinked('Lopes House Interior');   // (H6: the hall of half walls only where the street shows the house and garage joined)
-    const pl = (typeof LPS_PLAN !== 'undefined' && LPS_PLAN) || null;
+    const pl = houseSplitPlan((typeof LPS_PLAN !== 'undefined' && LPS_PLAN) || null);
     if(pl) pl.view();
     const W = pl && pl.W > 1 ? pl.W : LPS_IN.W, D = pl && pl.D > 1 ? pl.D : LPS_IN.D, H = pl ? pl.H : 250, LH = LPS_IN.LH, DZ = LPS_IN.DZ;
     const door = (pl && pl.door) || { side: 'n', at: 1075.2, half: 46 };
@@ -127613,11 +127617,6 @@ function houseCanopy(fn){
     const paintGN = () => {
       F(-30, GN1, 0, H, block, null, 0, 0); for(let z = 18; z < H; z += 18) F(-30, GN1, z, z + 0.8, blockD, null, 0, 0.1);
       F(-30, GN1, 0, 10, '#8f8676', null, 0, 0.15);
-      F(64, 376, 0, GZ + 8, '#7a7e84', null, 0, 0.2);
-      F(70, 370, 0, GZ, '#e8e2d2', null, 0, 0.3); for(let z = 34; z < GZ; z += 34) F(70, 370, z - 1, z + 1, '#c8c0ae', null, 0, 0.4);
-      for(let a = 86; a < 360; a += 70) F(a, a + 54, GZ - 28, GZ - 10, '#a8c4cc', '#c8c0ae', 1, 0.45);
-      F(70, 370, 0, 5, '#3a3a3e', null, 0, 0.5); F(210, 230, 20, 26, '#8a8e94', null, 0, 0.5);
-      F(60, 380, GZ + 10, GZ + 16, '#3a3a3e', null, 0, 0.5); F(58, 64, 0, GZ + 16, '#8a8e94', null, 0, 0.5); F(376, 382, 0, GZ + 16, '#8a8e94', null, 0, 0.5);
       /* (east of the door: the car club's chain-link plaque) */
       { const q = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; q.push(P(415 + 18*Math.cos(t), 0.6, 160 + 18*Math.sin(t))); } poly(q, null, chrome, 3); }
       faceCircle(415, 0.65, 160, 13, candy, null, 0); F(405, 425, 156, 164, gold, null, 0, 0.7);
@@ -127756,9 +127755,11 @@ function houseCanopy(fn){
         rim(4, chromeD, 4); for(const t of [Math.PI/2, Math.PI*7/6, -Math.PI/6]) tube(6, 440, 152, 6, 440 + 24*Math.cos(t), 152 + 24*Math.sin(t), 1, chrome);
         flDiscA(6.4, 440, 152, 4, chromeD); rim(6, chrome, 4); for(let i = 0; i < 20; i++){ const t = i/20*Math.PI*2; ball(6.6, 440 + 26*Math.cos(t), 152 + 26*Math.sin(t), 2.2, chromeD); } }
     }, { alongB: true, keyStart: true, padB: 3 });
-    walkinRoom(items, WR);
-    walkinStaffSolids(items, 'Lopes House Interior');
-    depthSort(items);
+    houseSplitEnd(items, { WR, block: block, gN: paintGN, gW: paintGW, gLow: [adoL, ado, adoD], gCap: [adoL, adoL, ado], wallW: () => {   // (the house's west wall, whole now -- HOUSE APART: its back wall's courses carried round the corner)
+      const Fw = (b0, b1, z0, z1, c, s, w, o) => S(o || 0, b0, Math.min(b1, D), z0, z1, c, s || null, w || 0);
+      Fw(-30, D + 30, 0, H, ado, null, 0, 0);
+      for(let k = 0; k < 90; k++){ const a = 4 + (k*67) % (D + 20), z = 16 + (k*41) % 220; Fw(a, a + 18, z, z + 6, k % 2 ? adoL : '#d8ac84', null, 0, 0.1); }
+      Fw(-30, D + 30, 0, 10, adoD, null, 0, 0.2); Fw(-30, D + 30, 78, 82, bl, null, 0, 0.2); } });   // (HOUSE APART: this frame is the builder's -- the house, the garage and the yard's pieces each taken from it, houseSplit)
   }
 },
 /* -- lib slot wih-sunset-terrace-6-6-2-0 -- */
@@ -214883,6 +214884,32 @@ const HOUSE_YARD = [
              { r: [1081, 1131, 41, 87], a: 123, b: -391, g: 1 }, { r: [977, 1023, 967, 1013], a: 783, b: -519 }, { r: [1097, 1143, 967, 1013], a: 21, b: -583, g: 1 }, { r: [983, 1025, 269, 311], a: 746, b: -524 },
              { r: [1097, 1139, 279, 321], a: 172, b: -336, g: 1 }, { r: [1041, 1079, 1091, 1129], a: 788, b: -554 }],
     gground: [['gravel', 234, 294, -604, -634]] },
+  { house: 'Soto House',
+    pieces: [{ r: [217, 333, 147, 213], a: 124, b: -571, g: 1 }, { r: [337, 473, 316, 354], a: 58, b: -522 }, { r: [27, 173, 303, 329], a: 60, b: -522, g: 1 }, { r: [475, 513, 581, 619], a: 154, b: -422, g: 1 },
+             { r: [475, 513, 1021, 1059], a: 142, b: -334, g: 1 }, { r: [475, 513, 1281, 1319], a: 110, b: -334, g: 1 }, { r: [21, 59, 211, 249], a: 22, b: -554, g: 1 }, { r: [451, 489, 101, 139], a: 20, b: -594 },
+             { r: [273, 307, 219, 253], a: 153, b: -531, g: 1 }, { r: [117, 143, 137, 163], a: 52, b: -596, g: 1 }],
+    gground: [['slabs', 75, 169, -541, -601, 16], ['slabs', 135, 169, -513, -549, 16]] },
+  { house: 'Papadakis House',
+    pieces: [{ r: [897, 1263, 977, 1223], a: 64, b: -507, g: 1, s: 0.42 }, { r: [641, 739, 851, 949], a: 331, b: -515 }, { r: [603, 767, 287, 333], a: 79, b: -339, g: 1 }, { r: [1017, 1103, 1293, 1343], a: 37, b: -581, g: 1 },
+             { r: [967, 1043, 1367, 1423], a: 101, b: -607, g: 1 }, { r: [927, 993, 1297, 1353], a: 427, b: -583 }, { r: [1137, 1193, 1307, 1363], a: 149, b: -563, g: 1 }, { r: [593, 647, 173, 227], a: 270, b: -500 },
+             { r: [1197, 1253, 1373, 1423], a: 149, b: -521, g: 1 }, { r: [693, 747, 1422, 1468], a: 378, b: -615 }, { r: [1097, 1153, 1377, 1421], a: 93, b: -567, g: 1 }, { r: [577, 623, 647, 693], a: 435, b: -423 },
+             { r: [667, 713, 647, 693], a: 435, b: -459 }, { r: [757, 803, 647, 693], a: 21, b: -423, g: 1 }, { r: [683, 717, 1143, 1177], a: 329, b: -581 }, { r: [705, 735, 85, 115], a: 65, b: -383, g: 1 },
+             { r: [779, 801, 199, 221], a: 24, b: -368, g: 1 }],
+    ground: [['gravel', 356, 401, -595, -634]],
+    gground: [['slabs', 11, 147, -316, -361, 16]] },
+  { house: 'Yamada House',
+    pieces: [{ r: [803, 899, 97, 173], a: 65, b: -587, g: 1 }, { r: [697, 803, 97, 163], a: 44, b: -531, g: 1 }, { r: [563, 643, 317, 403], a: 420, b: -539 }, { r: [593, 637, 1077, 1183], a: 33, b: -360, g: 1 },
+             { r: [697, 943, 25, 43], a: 356, b: -625 }, { r: [903, 953, 83, 133], a: 123, b: -597, g: 1 }, { r: [559, 609, 11, 59], a: 433, b: -598 }, { r: [615, 665, 11, 59], a: 393, b: -598 },
+             { r: [35, 85, 11, 59], a: 45, b: -614 }, { r: [175, 225, 11, 59], a: 157, b: -614 }, { r: [315, 365, 11, 59], a: 241, b: -614 }, { r: [907, 949, 137, 179], a: 124, b: -560, g: 1 },
+             { r: [581, 619, 441, 479], a: 372, b: -522 }, { r: [581, 619, 561, 599], a: 18, b: -426, g: 1 }, { r: [581, 619, 961, 999], a: 66, b: -334, g: 1 }, { r: [581, 619, 1241, 1279], a: 66, b: -366, g: 1 },
+             { r: [588, 612, 188, 212], a: 349, b: -569 }],
+    gground: [['slabs', 11, 54, -314, -405, 16]] },
+  { house: 'Lopes House',
+    pieces: [{ r: [487, 563, 577, 843], a: 138, b: -382, g: 1, s: 0.6 }, { r: [607, 683, 577, 843], a: 150, b: -510, g: 1, s: 0.6 }, { r: [117, 303, 957, 1063], a: 73, b: -479, g: 1, s: 0.8 }, { r: [557, 663, 1217, 1263], a: 70, b: -579 },
+             { r: [573, 619, 155, 251], a: 87, b: -373, g: 1 }, { r: [173, 327, 1411, 1439], a: 111, b: -618, g: 1 }, { r: [515, 565, 1305, 1355], a: 133, b: -585 }, { r: [587, 633, 1389, 1433], a: 71, b: -615 },
+             { r: [633, 679, 1389, 1433], a: 35, b: -615 }, { r: [521, 559, 1121, 1159], a: 154, b: -590, g: 1 }, { r: [653, 691, 511, 549], a: 102, b: -426, g: 1 }, { r: [441, 479, 1381, 1419], a: 122, b: -590, g: 1 },
+             { r: [481, 519, 1081, 1119], a: 114, b: -530, g: 1 }, { r: [345, 383, 1185, 1217], a: 114, b: -560, g: 1 }, { r: [125, 155, 1345, 1375], a: 67, b: -593, g: 1 }],
+    ground: [['gravel', 52, 91, -597, -634], ['gravel', 16, 55, -597, -634]] },
   { house: 'Agarwal House',
     pieces: [{ r: [233, 367, 163, 297], a: 317, b: -557 }, { r: [33, 247, 33, 99], a: 116, b: -607 }, { r: [449, 487, 97, 323], a: 384, b: -562, s: 0.62 }, { r: [421, 471, 935, 985], a: 417, b: -525 },
              { r: [425, 467, 685, 737], a: 454, b: -528 }, { r: [53, 87, 429, 451], a: 59, b: -516 }] },
