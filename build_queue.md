@@ -327,6 +327,10 @@ graph LR
   mt-kit --> mt-palma-loop
   mt-kit --> mt-mirador-loop
   mt-mirador-loop --> mt-lake-rescue
+  mt-kit --> mt-junctions
+  mt-kit --> mt-ends
+  mt-kit --> mt-signs
+  mt-kit --> mt-hikers
   so-kerb-climb --> fv-ollie
   so-kerb-climb --> fv-speed
   fp-robotaxi --> fp-avpod
@@ -389,6 +393,10 @@ graph LR
 
 ## Season 1: to build -- Mountain trails (city plan)
 - [?] `mt-range-lakes` Range Lakes Trail: The Bluffs' east edge up to the range's middle lake, south to its third, down to a lookout over Palm Gardens (lakes NC_LAKES[1], [2]; may meet the east band's trail (eastGeo)) [docs/city-plan.md (Mountain trails, planned); docs/city-plan/city-map.png; render.js MTN_PLAN]
+- [?] `mt-junctions` Mountain trails: junctions blended -- where trails meet or cross, neither's edge strips drawn over the other's dirt (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
+- [?] `mt-ends` Mountain trails: every end run out to the pavement (Palma's start, the Traverse's foot) (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
+- [?] `mt-signs` Mountain trails: a finger signpost naming the trails at each junction; benches along the lake loops facing the water (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
+- [?] `mt-hikers` Mountain trails: a few hikers (some with dogs) walking the trails, from the people kit (Sir, 2026-12-28: polish the new trails (all four picked)) [game/index.html THE MOUNTAIN TRAILS]
 
 ## Season 1: to build -- Robot races
 - [?] `rr-kit` Race kit + upgrades: lift the Cone Slalom into one reusable kit (meet and talk, drive to the line, countdown, rival driver, race handling, drift and tyre marks, race kerbs, knockable hay, finish, tips, map course). Every rival is a Tipsey-model delivery robot drawn by Tipsey's own drawer in its own loadout (build, rig, tyres, paint, spoiler, decals). Each race lends Tipsey that race's mod for the run; a win installs it for good as an UPGRADE in the garage -- a real stat change from a parts table (on top of OW_D), shown on him -- plus the rival's tips and skin. Retrofit the Cone Slalom: a win also gives RACE SLICKS, which unlock drifting everywhere -- hard turns at speed slide, with the tyre marks and smoke, on any street in free roam and on deliveries, not only in races (Sir, 2026-12-02: "update it so slicks unlock drifting everywhere"). Check each venue is inside the Flats geofence (THE RACE KIT: rkDefine in game/index.html, RK24 in docs/kits/races.md) [Sir, 2026-12-02: "These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins"]
@@ -1012,3 +1020,6 @@ graph LR
 
 ## Dropped -- Later seasons
 - [-] `so-contest-day` Contest Day: out of Season One (it only unlocked the robo garbage truck)
+
+## People
+- [ ] `people-arms` People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: "they are miming in the air but not really doing anything"). Audit every pose and post, fix, add a rule to the people kit and a check

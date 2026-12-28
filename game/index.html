@@ -292314,6 +292314,7 @@ function fhGround(S, g, onScreen){
     const off = side*F.hw*0.42, L = r.map(q => ({ x: q.x + q.nx*off, y: q.y + q.ny*off, nx: q.nx, ny: q.ny, z: q.z }));
     mirRibbon(S, g, onScreen, L, 9, RUT, 0.9, 'level');
   }
+  fhJunctionGround(S, g, onScreen, near, DIRT);                   // (JUNCTIONS: the dirt laid again over every meeting, after the ruts)
   fhPathCross(S, g, onScreen, near);                              // (the letters' gravel path on across the trail: CPL_PLAN.PATH)
   fhWashGround(S, g, onScreen, near);                             // (the washboards before the jumps: FH_DIRT)
   fhVergeGround(S, g, onScreen, near);                            // (the verge's lumps and rocks: FH_TEX)
@@ -292348,6 +292349,43 @@ function fhGround(S, g, onScreen){
       if(onScreen(Q)) S.quadOn(g, Q, BM.lipCol);
     }
   }
+}
+/* JUNCTIONS (Sir, 2026-12-28: "polish ... our new trails"): where two trails meet or cross (or a loop comes back onto itself), each
+   one's ruts ran on straight across the other's dirt. Found once: the stretch of each trail within its dirt's reach of the other's line,
+   carried on a little either side (fhJunctions); laid again after the ruts -- both stretches' dirt and its churn -- so a meeting reads as
+   one patch of trodden dirt. Where a trail crosses the east band's (eastGeo), that trail's stretch is laid, then the east trail's own
+   dirt and tread over it, as the crossing it is */
+let _fhJn = null;
+function fhJunctions(){
+  if(_fhJn) return _fhJn;
+  const P = fhPlan(), F = FH_TRAIL, R = F.hw*1.25, C = 160, H = new Map(), key = (x, y) => Math.floor(x/C) + "," + Math.floor(y/C), out = [];
+  P.trails.forEach((t, ti) => t.ss.forEach((q, i) => { const k = key(q.x, q.y); if(!H.has(k)) H.set(k, []); H.get(k).push([ti, i]); }));
+  const pad = Math.ceil(F.hw*1.6/40), ranges = new Map(), mark = (ti, i) => { if(!ranges.has(ti)) ranges.set(ti, new Set()); ranges.get(ti).add(i); };
+  P.trails.forEach((t, ti) => t.ss.forEach((q, i) => {
+    const cx = Math.floor(q.x/C), cy = Math.floor(q.y/C);
+    for(let dx = -1; dx <= 1; dx++) for(let dy = -1; dy <= 1; dy++){ const l = H.get((cx + dx) + "," + (cy + dy)); if(!l) continue;
+      for(const [tj, j] of l){ if(tj === ti && Math.abs(j - i) < 40) continue; const r = P.trails[tj].ss[j]; if(Math.hypot(r.x - q.x, r.y - q.y) < R){ mark(ti, i); break; } } } }));
+  /* across the east band's trail */
+  let east = null; try { const sc = typeof scn === "function" ? scn() : null; east = sc && sc.route && sc.route.grid ? eastGeo(sc.route.grid) : null; } catch(e){ east = null; }
+  const eastK = [];
+  if(east){ const T = east.tr; P.trails.forEach((t, ti) => { if(t.kind !== 'mtn') return; t.ss.forEach((q, i) => { if(q.x < east.X1 - 200) return; const d = eastTrailDist(east, q.x, q.y, R + 60); if(d < T.hw[0] + F.hw){ mark(ti, i);
+      for(let k = 0; k < T.x.length; k++) if(Math.abs(T.x[k] - q.x) + Math.abs(T.y[k] - q.y) < R*1.6) eastK.push(k); } }); }); }
+  for(const [ti, set] of ranges){ const ss = P.trails[ti].ss, idx = [...set].sort((a, b) => a - b); let a = null, b = null;
+    const push = () => { if(a !== null) out.push({ ti, ss: ss.slice(Math.max(0, a - pad), Math.min(ss.length, b + pad + 1)) }); };
+    for(const i of idx){ if(a === null){ a = b = i; } else if(i - b <= 2*pad){ b = i; } else { push(); a = b = i; } } push(); }
+  const ek = [...new Set(eastK)].sort((a, b) => a - b), eastRuns = []; let e0 = null, e1 = null;
+  for(const k of ek){ if(e0 === null){ e0 = e1 = k; } else if(k - e1 <= 3){ e1 = k; } else { eastRuns.push([e0, e1]); e0 = e1 = k; } } if(e0 !== null) eastRuns.push([e0, e1]);
+  return (_fhJn = { runs: out.map(o => o.ss), east, eastRuns });
+}
+function fhJunctionGround(S, g, onScreen, near, DIRT){
+  const J = fhJunctions(), F = FH_TRAIL, runs = J.runs.filter(r => near(r[Math.floor(r.length/2)]));
+  if(!runs.length) return;
+  for(const r of runs) mirRibbon(S, g, onScreen, r, F.hw, DIRT, 0.72, 'level');
+  fhTexGround(S, g, onScreen, runs);
+  if(J.east) for(const [k0, k1] of J.eastRuns){ const T = J.east.tr;
+    for(const [w, col] of [[1, 0xbfa676], [0.36, 0xd0ba8e]]){ const L = [], Rr = [];   // (the east trail's dirt and tread: eastTrailGround's)
+      for(let k = Math.max(0, k0 - 1); k <= Math.min(T.x.length - 1, k1 + 1); k++){ const h = T.hw[k]*w; L.push(S.W(T.x[k] + T.nx[k]*h, T.y[k] + T.ny[k]*h, 0.9)); Rr.push(S.W(T.x[k] - T.nx[k]*h, T.y[k] - T.ny[k]*h, 0.9)); }
+      const Pp = L.concat(Rr.reverse()); if(onScreen(Pp)) S.quadOn(g, Pp, col); } }
 }
 /* the minimap (eastMapTrail): the trails in their dirt */
 function fhMap(toScreen, ctx){
@@ -292415,7 +292453,7 @@ function mtTrails(){
     /* DOWN THE TERRACES (Sir, 2026-12-23: "route it up the terraces with switchbacks"): off the plateau east of the lookout and down the
        five risers in switchbacks (each leg slanting across a riser from one shelf's middle to the next, as the foothill climbs do), to
        the toe and out onto the block behind Scooter Row -- the climb the plateau itself never gives */
-                 ...mtSwitchbacks(97600, 94400, 4), [mtSwitchbacks.endX, -1640]];
+                 ...mtSwitchbacks(97600, 94400, 4), [mtSwitchbacks.endX, -1640], [mtSwitchbacks.endX, -730]];   // (run out to the top street's pavement, as Ferris: Sir, 2026-12-28)
     out.push({ name: 'High Plateau Traverse', pts, head: { x: x0, y: fhShelfY(5, x0) }, foot: { x: mtSwitchbacks.endX, y: -1640 } });
     /* the lookout on the lip, a short spur off it just before the descent */
     out.push({ name: 'Traverse Lookout', pts: [[95800, -8000], [95100, -7700], [look.x, look.y - look.r + 40]], look }); }
@@ -292433,7 +292471,7 @@ function mtTrails(){
     const ring = ncPalmaRing(0, D.ringOut, 48), cx = NC_PALMA.x*BLOCK, cy = NC_PALMA.y*BLOCK, at = a => ring[((Math.round(a/360*48) % 48) + 48) % 48];
     const arc = []; for(let a = 112; a <= 400; a += 7.5) { const p = at(a); arc.push([Math.round(p.x), Math.round(p.y)]); }
     const north = at(270);
-    const pts = [[77418, -1408], [(77418 + xb)/2, -1800], ...sb, [81300, -7700], [79800, -9000], [78400, -10500], J,
+    const pts = [[77418, -960], [77418, -1408], [(77418 + xb)/2, -1800], ...sb, [81300, -7700], [79800, -9000], [78400, -10500], J,
                  [D.x + D.hw + D.ramp + 200, D.y], [D.x - D.hw - D.ramp - 200, D.y], ...arc, [78900, D.y - 420], J];
     out.push({ name: 'Palma Reservoir Loop', pts, head: { x: 77418, y: -1408 }, sqAt: c => c.y > -6000 ? D.sqCreek : MT_KIT.sqR });
     out.push({ name: 'Palma Connector', pts: [[Math.round(north.x), Math.round(north.y)], [Math.round(north.x), Math.round(north.y) - 500], [Math.round(cx), -16170]] }); void cy; }
@@ -292790,27 +292828,147 @@ function mtFurn(){
     for(const [a, b] of [[0, 4], [4, 8], [8, 12]]) out.push({ k: 'rail', ch: arc.slice(a, b + 1), x: arc[a].x, y: arc[a].y, z: L.z });
     out.push({ k: 'bench', x: L.x - 40, y: L.y + 60, z: L.z }, { k: 'marker', x: L.x - L.r + 110, y: L.y - L.r + 120, z: L.z });
   }
+  for(const f of mtSigns()) out.push(f);                         // (MT_SIGN: a finger post at every meeting, benches by the lakes)
   return (mtFurn.c = out);
+}
+/* SIGNPOSTS AND LAKE BENCHES (Sir, 2026-12-28: "polish ... our new trails"): at every meeting of a mountain trail with another trail
+   (fhJunctions' places: an end on another's line, or two crossing) a finger post beside it, clear of every trail's dirt, a finger
+   pointing down each way out (MT_SIGN.arm on), cream-lettered as the trail marker's board (eastDrawMarker); none where a trailhead
+   marker already stands. Along each lake loop (the rings round Mirador Lake and the range's lakes) a bench every so often between
+   the trail and the water, turned to it (drawBenchProp: faces rv). Fixed numbers and the trails' own lines: never time */
+const MT_SIGN = { near: 150, arm: 360, gap: 70, skip: 450, benchEvery: 12, benchIn: 90, post: 6, h: 132, fl: 58, fw: 13, ft: 4 };
+function mtSigns(){
+  const P = fhPlan(), F = FH_TRAIL, M = MT_SIGN, out = [], tr = P.trails, C = 200, H = new Map(), key = (x, y) => Math.floor(x/C) + "," + Math.floor(y/C);
+  tr.forEach((t, ti) => t.ss.forEach((q, i) => { const k = key(q.x, q.y); if(!H.has(k)) H.set(k, []); H.get(k).push([ti, i]); }));
+  const nearAll = (x, y, r) => { const cx = Math.floor(x/C), cy = Math.floor(y/C), n = Math.ceil(r/C); let best = Infinity;
+    for(let dx = -n; dx <= n; dx++) for(let dy = -n; dy <= n; dy++){ const l = H.get((cx + dx) + "," + (cy + dy)); if(l) for(const [tj, j] of l){ const q = tr[tj].ss[j], d = Math.hypot(q.x - x, q.y - y); if(d < best) best = d; } }
+    return best; };
+  let east = null; try { const sc = typeof scn === "function" ? scn() : null; east = sc && sc.route && sc.route.grid ? eastGeo(sc.route.grid) : null; } catch(e){ east = null; }
+  /* the meetings: a mountain trail's sample within M.near of another line's (another trail, or its own far along) */
+  const hits = [];
+  tr.forEach((t, ti) => { if(t.kind !== 'mtn') return; t.ss.forEach((q, i) => {
+    const cx = Math.floor(q.x/C), cy = Math.floor(q.y/C);
+    for(let dx = -1; dx <= 1; dx++) for(let dy = -1; dy <= 1; dy++){ const l = H.get((cx + dx) + "," + (cy + dy)); if(!l) continue;
+      for(const [tj, j] of l){ if(tj === ti && Math.abs(j - i) < 40) continue; if(tj !== ti && tr[tj].kind === 'mtn' && tj < ti) continue; const r = tr[tj].ss[j];
+        if(Math.hypot(r.x - q.x, r.y - q.y) < M.near) hits.push({ x: (q.x + r.x)/2, y: (q.y + r.y)/2 }); } }
+    if(east && q.x > east.X1 - 200 && eastTrailDist(east, q.x, q.y, M.near) < M.near) hits.push({ x: q.x, y: q.y, east: 1 }); }); });
+  const cl = []; for(const h of hits){ const c = cl.find(c => Math.hypot(c.x - h.x, c.y - h.y) < 500); if(c){ c.n++; c.x += (h.x - c.x)/c.n; c.y += (h.y - c.y)/c.n; c.east = c.east || h.east; } else cl.push({ x: h.x, y: h.y, n: 1, east: h.east }); }
+  const marks = []; for(const m of mtTrails()) for(const e of [m.head, m.foot]) if(e) marks.push(e);
+  for(const c of cl){
+    if(marks.some(e => Math.hypot(e.x - c.x, e.y - c.y) < M.skip)) continue;
+    /* the ways out: every line through the meeting, followed M.arm out each way */
+    const arms = [], addArm = (x, y) => { const a = Math.atan2(y - c.y, x - c.x); if(Math.hypot(x - c.x, y - c.y) > M.arm*0.6 && !arms.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.5)) arms.push(a); };
+    tr.forEach(t => { let bi = -1, bd = 260; t.ss.forEach((q, i) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if(d < bd){ bd = d; bi = i; } }); if(bi < 0) return;
+      for(const sg of [-1, 1]){ let j = bi; while(j + sg >= 0 && j + sg < t.ss.length && Math.hypot(t.ss[j].x - c.x, t.ss[j].y - c.y) < M.arm) j += sg; if(j !== bi) addArm(t.ss[j].x, t.ss[j].y); } });
+    if(c.east){ const T = east.tr; let bi = -1, bd = 300; for(let k = 0; k < T.x.length; k++){ const d = Math.hypot(T.x[k] - c.x, T.y[k] - c.y); if(d < bd){ bd = d; bi = k; } }
+      if(bi >= 0) for(const sg of [-1, 1]){ let j = bi; while(j + sg >= 0 && j + sg < T.x.length && Math.hypot(T.x[j] - c.x, T.y[j] - c.y) < M.arm) j += sg; addArm(T.x[j], T.y[j]); } }
+    if(arms.length < 2) continue;
+    /* its spot: round the meeting, the place furthest from every way, off the water */
+    let best = null;
+    for(const r of [F.hw + F.sh + M.gap, F.hw + F.sh + M.gap + 80]) for(let k = 0; k < 24; k++){ const a = k/24*Math.PI*2, x = c.x + Math.cos(a)*r, y = c.y + Math.sin(a)*r;
+      if(typeof oceanWaterAt === "function" && oceanWaterAt(x, y)) continue;
+      let d = nearAll(x, y, 400); if(c.east) d = Math.min(d, eastTrailDist(east, x, y, 400) - (east.tr.hw[0] - F.hw));
+      const sc = d - (k % 6 === 1 ? 0 : 4);
+      if(d > F.hw + F.sh + 30 && (!best || sc > best.sc)) best = { x, y, sc }; }
+    if(!best) continue;
+    out.push({ k: 'sign', x: Math.round(best.x), y: Math.round(best.y), z: miradorGroundZ(best.x, best.y), arms: arms.slice(0, 4) });
+  }
+  /* the lake loops' benches */
+  for(const L of NC_LAKES){ const R = ncLakeRing(L, MT_DAM.ringOut, 48), cxL = R.reduce((s, q) => s + q.x, 0)/48, cyL = R.reduce((s, q) => s + q.y, 0)/48;
+    for(let k = 2; k < 48; k += M.benchEvery){ const q = R[k], ux = cxL - q.x, uy = cyL - q.y, ul = Math.hypot(ux, uy) || 1;
+      if(nearAll(q.x, q.y, 300) > 60) continue;                                   // (only a ring a trail follows)
+      const off = F.hw + F.sh + M.benchIn, x = Math.round(q.x + ux/ul*off), y = Math.round(q.y + uy/ul*off);
+      if(oceanWaterAt(x, y) || nearAll(x, y, 400) < F.hw + F.sh + 50) continue;
+      const fi = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 0 : 2) : (uy > 0 ? 1 : 3), dv = DIRV[(fi + 3) % 4];
+      out.push({ k: 'bench', x, y, z: miradorGroundZ(x, y), dv }); } }
+  return out;
+}
+/* a finger post: the post, and a finger down each way (pointing away from the eye before the post, toward it after); each finger a
+   thin board in its own heading -- its top, the side turned to the eye, its pointed end -- with a cream line of lettering */
+function mtDrawSign(S, g, f){
+  const M = MT_SIGN, A = BENCH_ART, W = (a, b, z) => S.W(f.x + a, f.y + b, z);
+  const box = (a0, a1, b0, b1, z0, z1) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], A.wood);
+    S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], A.woodDk); S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], A.woodLt); };
+  const fing = (th, i) => { const ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux, z1 = M.h - 10 - i*(M.fw + 7), z0 = z1 - M.fw, t = M.ft/2, L0 = M.post - 1, L1 = M.post + M.fl;
+    const P = (l, o, z) => W(ux*l + nx*o, uy*l + ny*o, z), sd = nx + ny > 0 ? 1 : -1;
+    S.quadOn(g, [P(L0, sd*t, z1), P(L1, sd*t, z1), P(L1 + 8, 0, (z0 + z1)/2), P(L1, sd*t, z0), P(L0, sd*t, z0)], A.wood);   // (its face to the eye, and the point)
+    S.quadOn(g, [P(L0, -t, z1), P(L1, -t, z1), P(L1, t, z1), P(L0, t, z1)], A.woodLt);                                       // (its top)
+    if(ux + uy > 0) S.quadOn(g, [P(L1, -sd*t, z1), P(L1 + 8, 0, (z0 + z1)/2), P(L1, sd*t, z1)], A.woodDk);
+    g.lineStyle(Math.max(1, 1.2*S.K), 0xe8d9a8, 1); const a = P(L0 + 10, sd*(t + 0.3), (z0 + z1)/2), b = P(L1 - 8, sd*(t + 0.3), (z0 + z1)/2); g.lineBetween(a.x, a.y, b.x, b.y); };
+  const arms = f.arms.map((th, i) => ({ th, i })), away = arms.filter(a => Math.cos(a.th) + Math.sin(a.th) <= 0), toward = arms.filter(a => Math.cos(a.th) + Math.sin(a.th) > 0);
+  for(const a of away) fing(a.th, a.i);
+  box(-M.post, M.post, -M.post, M.post, 0, M.h);
+  box(-M.post - 2, M.post + 2, -M.post - 2, M.post + 2, M.h, M.h + 5);                // (its cap)
+  for(const a of toward) fing(a.th, a.i);
+}
+/* HIKERS (Sir, 2026-12-28: "polish ... our new trails"): a few people walking each mountain trail, some with a dog on a lead -- the
+   street roster's adults (streetLook), the resident's dog and lead (RESIDENT, DOG_PAIR). Each a pure function of the clock: along
+   the trail's line out and back (turning at its ends), MT_HIKE.v, a little off its middle, stepping aside round him; on the trail's
+   own height (its samples' z: the dam, the decks, the trestle). Only those near the view are worked out */
+const MT_HIKE = { gap: 3200, minLen: 1800, v: 0.055, dogP: 0.35, lane: 0.38, dogLead: 70, swerveR: 220, swerveW: 120 };
+let _mtHike = null;
+function mtHikers(){
+  if(_mtHike) return _mtHike;
+  const H = MT_HIKE, out = [];
+  for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; const ss = t.ss, cum = [0];
+    for(let i = 1; i < ss.length; i++) cum.push(cum[i - 1] + Math.hypot(ss[i].x - ss[i - 1].x, ss[i].y - ss[i - 1].y));
+    const L = cum[cum.length - 1]; if(L < H.minLen) continue;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for(const q of ss){ x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const tr = { ss, cum, L, box: { x0, x1, y0, y1 } }, n = Math.max(1, Math.round(L/H.gap)), rr = mulberry32((Math.round(L) ^ 0x41ce) >>> 0);
+    for(let k = 0; k < n; k++){ const seed = (rr()*0x7fffffff) | 0; out.push({ tr, seed, s0: (k + rr()*0.6)/n*2*L, v: H.v*(0.8 + rr()*0.4), o: (rr()*2 - 1)*H.lane*FH_TRAIL.hw, dog: rr() < H.dogP ? { seed: (seed ^ 0x2d09) >>> 0 } : null, look: null }); } }
+  return (_mtHike = out);
+}
+/* where a hiker is at t, `back` behind along the way they walk: { x, y, z, th } */
+function mtHikeAt(h, t, back){
+  const T = h.tr, L = T.L, u = (((h.s0 + h.v*t - (back || 0)) % (2*L)) + 2*L) % (2*L), fwd = u < L, s = fwd ? u : 2*L - u;
+  let lo = 0, hi = T.cum.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(T.cum[m] <= s) lo = m; else hi = m; }
+  const a = T.ss[lo], b = T.ss[hi], f = (s - T.cum[lo])/((T.cum[hi] - T.cum[lo]) || 1), o = fwd ? h.o : -h.o;
+  const nx = a.nx + (b.nx - a.nx)*f, ny = a.ny + (b.ny - a.ny)*f, dx = (b.x - a.x)*(fwd ? 1 : -1), dy = (b.y - a.y)*(fwd ? 1 : -1);
+  return { x: a.x + (b.x - a.x)*f + nx*o, y: a.y + (b.y - a.y)*f + ny*o, z: a.z + (b.z - a.z)*f, th: Math.atan2(dy, dx), nx, ny };
+}
+function mtHikeQueue(S, vq){
+  const t = S.time.now, B = S.camBox(), H = MT_HIKE, bx = S.botX, by = S.botY;
+  for(const h of mtHikers()){ const bb = h.tr.box; if(bb.x1 < B.x0 - 400 || bb.x0 > B.x1 + 400 || bb.y1 < B.y0 - 400 || bb.y0 > B.y1 + 400) continue;
+    const q = mtHikeAt(h, t, 0); if(q.x < B.x0 - 300 || q.x > B.x1 + 300 || q.y < B.y0 - 300 || q.y > B.y1 + 300) continue;
+    /* round him: a step aside, away from his side of the line */
+    const d = Math.hypot(q.x - bx, q.y - by); if(d < H.swerveR){ const side = ((bx - q.x)*q.nx + (by - q.y)*q.ny) > 0 ? -1 : 1, k = 1 - d/H.swerveR; q.x += q.nx*side*H.swerveW*k; q.y += q.ny*side*H.swerveW*k; }
+    if(!S.visProp("people", q.x, q.y, q.z)) continue;
+    const L = h.look || (h.look = streetLook(h.seed, { adult: true, aid: h.dog ? 'dog' : 'none' })), ph = h.seed % 97, thW = q.th - Math.PI/2;
+    const dm = h.dog ? mtHikeAt(h, t, -H.dogLead) : null;
+    if(dm){ dm.x += q.x - mtHikeAt(h, t, 0).x; dm.y += q.y - mtHikeAt(h, t, 0).y;
+      const data = h._dd || (h._dd = { type: "dog", dogSeed: h.dog.seed, sit: false, f: 0, pin: { a: 0, b: 0, th: 0, walk: 1 } });
+      vq.push({ depth: dm.x + dm.y, fn: (g, tt) => { data.pin.th = dm.th; data.pin.walk = 1; S.hillLift(dm.z, () => S.drawProp(g, "dog", dm.x, dm.y, tt, 0, 0, 0, h.dog.seed, data)); } }); }
+    vq.push({ depth: q.x + q.y, fn: (g, tt) => {
+      S.drawPersonHull(g, q.x, q.y, q.z, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walkAt(q.x, q.y, 1, ph), true, 0, 0, null, L.uniform, false, L.dress ? { dress: L.dress } : null);
+      if(dm) S.hillLift(q.z, () => { const hd = S.handWorldPos(q.x, q.y, thW, L.build, DOG_PAIR.liftT), Ld = DOG.len, cA = 7.6*Ld, cH = DOG.legH*Ld + 5*Ld*0.72 + 2.8*Ld;
+        const cx = dm.x + cA*Math.cos(dm.th), cy = dm.y + cA*Math.sin(dm.th), dz = dm.z - q.z, span = Math.hypot(cx - hd.x, cy - hd.y, cH + dz - hd.z), sag = Math.max(0, DOG_PAIR.leash - span)*0.5, pts = [];
+        for(let i = 0; i <= 8; i++){ const k = i/8; pts.push(S.W(hd.x + (cx - hd.x)*k, hd.y + (cy - hd.y)*k, hd.z + (cH + dz - hd.z)*k - sag*4*k*(1 - k))); }
+        g.lineStyle(Math.max(1, 1.6*S.K), DOG_PAIR.color, 1); g.strokePoints(pts, false); });
+    } });
+  }
 }
 function mtQueue(S, vq){
   if(!WORLDGEN_COAST) return;
+  mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
   for(const f of mtFurn()){
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
     const key = "mt|" + f.k + "|" + f.x + "," + f.y;
     if(f.k === 'tspan'){ const d = Math.min(f.A.x + f.A.y, f.B.x + f.B.y) - FH_TRAIL.hw - 40; vq.push({ depth: d, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawTrestleSpan(S, gg, f)) }); }   // (before him on the deck, after what stands behind it)
     else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
-    else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, DIRV[0]))) });
+    else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, f.dv || DIRV[0]))) });
+    else if(f.k === 'sign') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawSign(S, gg, f))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
   }
 }
 /* (solidAt) the benches, rails' posts and markers */
 const MT_BLK = { x0: 0, x1: 0, y0: 0, y1: 0, cx: 0, cy: 0, i: 0, j: 0, type: "park" };
 function mtSolidAt(x, y, R){
-  if(!WORLDGEN_COAST || y > -1500 || !_mtTrails || !_fhPlan) return null;
+  if(!WORLDGEN_COAST || (y > -1500 && x < 105000) || !_mtTrails || !_fhPlan) return null;     // (the plateau's, and the lakes' out east)
   for(const f of mtFurn()){
     if(Math.abs(x - f.x) > 500 || Math.abs(y - f.y) > 500) continue;
-    if(f.k === 'bench'){ const hw = BENCH_ART.w/2, hd = BENCH_ART.depth; if(x > f.x - hw - R && x < f.x + hw + R && y > f.y - R && y < f.y + hd + R) return MT_BLK; }
+    if(f.k === 'bench'){ const dv = f.dv || DIRV[0], rv = DIRV[(DIRV.indexOf(dv) + 1) % 4], a = (x - f.x)*dv.x + (y - f.y)*dv.y, b = (x - f.x)*rv.x + (y - f.y)*rv.y, hw = BENCH_ART.w/2, hd = BENCH_ART.depth;
+      if(a > -hw - R && a < hw + R && b > -R && b < hd + R) return MT_BLK; }
     else if(f.k === 'rail' || f.k === 'brail' || f.k === 'drail'){ for(let i = 0; i < f.ch.length - 1; i++){ const a = f.ch[i], b = f.ch[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx*dx + dy*dy || 1,
         t = Math.max(0, Math.min(1, ((x - a.x)*dx + (y - a.y)*dy)/l2)); if(Math.hypot(x - a.x - dx*t, y - a.y - dy*t) < R + 8) return MT_BLK; } }
     else if(f.k !== 'tspan' && Math.hypot(x - f.x, y - f.y) < R + 10) return MT_BLK;
