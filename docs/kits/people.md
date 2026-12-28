@@ -54,8 +54,9 @@
 ## Known kit flaws (fix in the kit, not per caller)
 1. **The registry has no readers.** Doors, crowd, knocks and bubbles each keep private lists.
 2. **Each group has its own lifecycle.**
-   - `hospCastCompile` still has `fade`/`hide` steps.
-   - Seven `fade:'in'` steps remain.
+   - ~~`hospCastCompile` still has `fade`/`hide` steps; seven `fade:'in'` steps remain.~~ Fixed 2026-12-28 (Sir: "fix it so they walk through
+     the doors"): no fade verb or alpha in Marina General's cast (a fade step throws); they come and go through the main doors, the ER's
+     glass, the lift's open doors (a `hide` with `lift` holds the car open), the ambulance's cab doors (`vanCabDoorK`) or a car.
    - `MALL_JAIL` fades.
    - There are fades to black at pocket entry, the heart-run ending and the holding cell.
    - Fix: one `spawnVia(door|car|lift|offscreen) → walk → leaveVia` with no fade verb at all.

@@ -60408,8 +60408,8 @@ function hospFolkLook(role, seed){
      nurse      rounds of the north hall: at each door a look in, then on to the next
    ONE LOOP EACH, OFF THE CLOCK (no state, so every frame and device agree), as the bartenders' (BAR_SERVE): a script of
    steps compiled once into timed spans -- at (start there), to (walk there, turning to it first; back: walking
-   backwards, still facing the way they faced), face (turn on the spot), wait, fade ('in' / 'out', on a step or by
-   itself), hide (out of sight: off in the ambulance, up in the lift), set (what they hold, how their arms are), lift
+   backwards, still facing the way they faced), face (turn on the spot), wait, hide (out of sight: in the ambulance's cab,
+   in the lift's car with its doors open round them, a room -- never a fade: there is none), set (what they hold, how their arms are), lift
    (the glass lift's car they want open, HOSP_IN.doors). Places in the podium's world, as HOSP_HAZ's walkers (the
    interior's frame by hospInHaz). They ARE HOSP_HAZ[1]'s walkers ({ cast }), so all that reads a walker reads them:
    drawn inside and seen through the glass (queueHospThrough), shoved off and knocked down, the doors parting for
@@ -60419,21 +60419,26 @@ const HOSP_CAST = [
     look: k => streetLook((0x7151 + k*7919) >>> 0, { adult: true, aid: 'legs' }),
     /* (in along the pavement from down the street, and in at the doors -- not out of thin air on the doorstep: Sir,
        2026-10-28, "these people are fading into existence as they come there the door") */
-    script: [{ at: [13900, 5700], th: 0 }, { to: [14100, 5700], fade: 'in' }, { to: [18110, 5700] }, { to: [18110, 5600] }, { to: [18110, 5400] }, { to: [18100, 5115] },
+    script: [{ at: [13900, 5700], th: 0 }, { to: [14100, 5700] }, { to: [18110, 5700] }, { to: [18110, 5600] }, { to: [18110, 5400] }, { to: [18100, 5115] },
              { face: -Math.PI/2 }, { wait: 4500 },
              { to: [18100, 5390] }, { to: [19190, 5390] }, { to: [19190, 4650] }, { to: [20080, 4540] }, { face: 0 },
-             { wait: 1300, lift: 1 }, { to: [20330, 4540], lift: 1 }, { face: Math.PI, lift: 1 }, { wait: 800, lift: 1 }, { wait: 900 },
-             { fade: 'out', ms: 600 }, { hide: 14000 }] },
+             { wait: 1300, lift: 1 }, { to: [20330, 4540], lift: 1 }, { face: Math.PI, lift: 1 }, { wait: 800, lift: 1 }, { hide: 900, lift: 1 },
+             { hide: 14600 }] },   // (gone into the lift's car while its doors stand open for them -- P1 -- and up)
   /* (the paramedic who walked in off the ambulance with a clipboard: the ambulances' crews now, HOSP_AMB_RUN) */
   { id: 'porter', kind: 'porter', name: 'Porter', v: 0.055, lift: [0.42, 0.42], bend: [0.35, 0.35], a0: 0,
     push: { d: 58, look: k => hospCastPatient((0x5a71 + k*131) >>> 0) },
     look: k => hospCastBody(0x4f1e, PORTER_UNIFORM),
-    /* their car (HOSP_CAST_CAR): pulls up at the kerb outside the main doors as they come out, away once they are in */
-    car: { kinds: ['minivan', 'suv', 'wagon', 'car'], x: 18600, y: 5950, fdir: 2, from: 20300, to: 16700 },   // (clear of the crossing and its signal pole)
-    script: [{ at: [20240, 4900], th: Math.PI/2 }, { fade: 'in', ms: 900 }, { to: [20155, 5140] }, { to: [20155, 5390] }, { to: [18200, 5390] },
-             { car: 'in', ms: 5200 }, { to: [18200, 5620] }, { to: [18300, 5700] }, { to: [18600, 5800] }, { face: Math.PI/2 }, { wait: 1200 },
-             { set: { push: false } }, { wait: 900 }, { to: [18520, 5800] }, { face: Math.PI/2 }, { wait: 500 }, { fade: 'out', ms: 500 },
-             { hide: 600 }, { car: 'out', ms: 4800 }, { hide: 4800 + 16000 }, { set: { push: true } }] },
+    /* their ride (HOSP_CAST_CAR): pulls up at the kerb outside the main doors as they come out, away once they are in -- a
+       high-roofed patient van, the chair taken in at its kerb side, the far one, which its body hides (Sir, 2026-12-28: "fix it
+       so they walk through the doors": the patient and the chair went out of the world on the pavement in plain sight) */
+    car: { kinds: ['hiroofvan'], x: 18600, y: 5950, fdir: 2, from: 20300, to: 15000, seat: [25, 25] },   // (clear of the crossing and its signal pole; the chair brought up behind its middle, where its full-height roof hides them seated)
+    /* (the porter out of recovery D with the patient, through the main doors to the van; the patient aboard, the porter back in
+       through the doors and along to recovery D, empty-handed -- no fade: Sir, 2026-12-28) */
+    script: [{ at: [20240, 4900], th: Math.PI/2 }, { wait: 900 }, { to: [20155, 5140] }, { to: [20155, 5390] }, { to: [18200, 5390] },
+             { car: 'in', ms: 5200 }, { to: [18200, 5620] }, { to: [18300, 5700] }, { to: [18580, 5835] }, { face: Math.PI/2 }, { wait: 1200 },
+             { set: { push: false, lift: null, bend: 0 } }, { wait: 1600 }, { car: 'out', ms: 9000 }, { to: [18300, 5700] }, { to: [18200, 5620] }, { to: [18200, 5390] },
+             { to: [20155, 5390] }, { to: [20155, 5140] }, { to: [20240, 4900] }, { face: Math.PI/2 }, { wait: 8000 },
+             { set: { push: true, lift: [0.42, 0.42], bend: [0.35, 0.35] } }] },
   { id: 'patient', kind: 'patient', name: 'Patient with a drip', v: 0.03, stride: 0.55, hold: 'ivPole', lift: [null, 0.22], bend: [0, 0.55], a0: 1,
     look: k => partyLook(0x1b74, 'patient'),   // (a grey-haired man in his gown)
     script: [{ at: [20300, 5430], th: Math.PI }, { to: [18800, 5430] }, { to: [18800, 4935] }, { face: -Math.PI/2 }, { wait: 2600 },
@@ -60517,16 +60522,21 @@ function hospAmbPlan(i){
   T.leave = Math.max(T.inA, T.inB) + 1500; T.end = T.leave + 2*vout.L/A.vMax;
   const P = A.P, push = { set: { lift: [0.42, 0.42], bend: [0.35, 0.35] } }, free = { set: { lift: null, bend: 0 } };
   const scripts = {
-    A: [{ at: doorA, th: Math.PI/2 }, { hide: T.out }, { fade: 'in', ms: 600 }, ...walk([doorA, asideA], wv), { face: 0 }, { until: T.go - 1300 }, { to: S0, ms: 1100 }, { face: Math.PI/2 }, { until: T.go },
-        push, ...along(R, 0, R.L - ld - d, pv), free, { until: T.word }, ...walk(backA, wv), { fade: 'out', ms: 600 }, { until: P }],
-    B: [{ at: doorB, th: Math.PI/2 }, { hide: T.out }, { fade: 'in', ms: 600 }, ...walk([doorB, asideB], wv), { face: Math.PI }, { until: T.slide + 1800 }, ...walk([asideB, [B0.x, B0.y]], wv), { face: Math.PI/2 }, { until: T.go },
-        ...along(R, d + ld, R.L, pv), { until: T.word + 600 }, ...walk(backB, wv), { fade: 'out', ms: 600 }, { until: P }],
-    G: [{ at: [bx, rearY - 26], th: Math.PI/2 }, { hide: T.slide }, { to: [G0.x, G0.y], ms: 1800, fade: 'in' }, { until: T.go }, ...along(R, d, R.L - ld, pv), { until: T.push },
-        ...along(R2, d, R2.L, pv, nearCar), { until: T.lift + 1200, lift: 1 }, { fade: 'out', ms: 700, lift: 1 }, { until: P }],
-    N: [{ at: A.car, th: Math.PI }, { hide: T.n0 }, { fade: 'in', ms: 600, lift: 1 }, { wait: 400, lift: 1 }, ...walk(nr, wv, nearCar), { face: Math.PI/2 }, { until: T.word + 1400 },
+    /* (no fades -- Sir, 2026-12-28, "fix it so they walk through the doors": the paramedics out of the cab and back in by its doors, which
+       open for them (hospAmbVanAt's door, doorP); the gurney and the nurse out of the glass lift's car and back into it, its doors held open while they are
+       in it, out of sight only then (hide with lift: hospCastWantsCar); in at the ER's glass, which parts for them, between) */
+    A: [{ at: doorA, th: Math.PI/2 }, { hide: T.out }, { wait: 600 }, ...walk([doorA, asideA], wv), { face: 0 }, { until: T.go - 1300 }, { to: S0, ms: 1100 }, { face: Math.PI/2 }, { until: T.go },
+        push, ...along(R, 0, R.L - ld - d, pv), free, { until: T.word }, ...walk(backA, wv), { wait: 300 }, { until: P, hide: true }],
+    B: [{ at: doorB, th: Math.PI/2 }, { hide: T.out }, { wait: 600 }, ...walk([doorB, asideB], wv), { face: Math.PI }, { until: T.slide + 1800 }, ...walk([asideB, [B0.x, B0.y]], wv), { face: Math.PI/2 }, { until: T.go },
+        ...along(R, d + ld, R.L, pv), { until: T.word + 600 }, ...walk(backB, wv), { wait: 300 }, { until: P, hide: true }],
+    G: [{ at: [bx, rearY - 26], th: Math.PI/2 }, { hide: T.slide }, { to: [G0.x, G0.y], ms: 1800 }, { until: T.go }, ...along(R, d, R.L - ld, pv), { until: T.push },
+        ...along(R2, d, R2.L, pv, nearCar), { until: T.lift + 1200, lift: 1 }, { hide: 700, lift: 1 }, { until: P, hide: true }],
+    N: [{ at: A.car, th: Math.PI }, { hide: T.n0 - 700 }, { hide: 700, lift: 1 }, { wait: 600, lift: 1 }, { wait: 400, lift: 1 }, ...walk(nr, wv, nearCar), { face: Math.PI/2 }, { until: T.word + 1400 },
         { to: Pn, ms: len([Mn, Pn])/wv }, { face: Math.PI }, { until: T.push }, push, ...along(R2, 0, R2.L - d, pv, nearCar), free,
-        { until: T.lift + 1200, lift: 1 }, { fade: 'out', ms: 700, lift: 1 }, { until: P }]
+        { until: T.lift + 1200, lift: 1 }, { hide: 700, lift: 1 }, { until: P, hide: true }]
   };
+  /* when each paramedic is at the cab door: out (T.out) and back (their walk back ends: hospAmbVanAt's cab doors) */
+  T.backA = T.word + len(backA)/wv; T.backB = T.word + 600 + len(backB)/wv;
   return cache[i] = { i, T, vin, vout, scripts, off: hospAmbOff(i) };
 }
 function hospAmbOff(i){ const A = HOSP_AMB_RUN, P = A.P; return ((P - A.first - i*P/2) % P + P) % P; }   // (run i starts at A.first, and half a P after the other)
@@ -60538,7 +60548,10 @@ function hospAmbVanAt(i, now){
   if(tt < T.park){ const u = tt/T.park; s = R.vin.L*(2*u - u*u); p = hospAmbPathAt(R.vin, s); }
   else if(tt < T.leave){ s = R.vin.L; p = hospAmbPathAt(R.vin, s); p.th = -Math.PI/2; }
   else { const u = (tt - T.leave)/(T.end - T.leave); s = R.vin.L + R.vout.L*u*u; p = hospAmbPathAt(R.vout, R.vout.L*u*u); }
-  return { x: p.x, y: p.y, th: p.th, s, alpha: 1, moving: tt < T.park || tt >= T.leave };
+  /* (its cab doors, each open as its paramedic gets out at T.out and back in at the end of their walk back: CREW_DOOR's times, as the
+     crew's van -- driver A by the left, DRIVER_B, B by the right. Sir, 2026-12-28: they came and went at the cab with its doors shut) */
+  const door = vanCabDoorK(tt, T.out, T.backA), doorP = vanCabDoorK(tt, T.out, T.backB);
+  return { x: p.x, y: p.y, th: p.th, s, alpha: 1, moving: tt < T.park || tt >= T.leave, door, doorP };
 }
 /* the two runs' people, in the hall cast */
 for(let i = 0; i < 2; i++){
@@ -60560,8 +60573,8 @@ function hospCastPushLook(C, k){ const m = C._pl || (C._pl = new Map()); let L =
 function hospWalkerLook(w, q){ return q && q.cast ? hospCastLook(q.cast, q.k) : streetLook(w.seed >>> 0, { adult: true }); }
 function hospCastCompile(C){
   if(C.build && !C.script) C.script = C.build();   // (a script made when first wanted: the waiting rooms', off the floor's plan -- HOSP_WAIT)
-  const S = []; let t = 0, x = 0, y = 0, th = 0, a = C.a0 != null ? C.a0 : 1, hold = C.hold || null, lift = C.lift || null, bend = C.bend || 0, push = true;
-  const span = (dur, o) => { if(dur <= 0) return; S.push(Object.assign({ t0: t, t1: t + dur, x0: x, y0: y, x1: x, y1: y, th0: th, th1: th, a0: a, a1: a, moving: false, hidden: false, hold, lift, bend, car: -1, push }, o)); t += dur; };
+  const S = []; let t = 0, x = 0, y = 0, th = 0, hold = C.hold || null, lift = C.lift || null, bend = C.bend || 0, push = true;
+  const span = (dur, o) => { if(dur <= 0) return; S.push(Object.assign({ t0: t, t1: t + dur, x0: x, y0: y, x1: x, y1: y, th0: th, th1: th, moving: false, hidden: false, hold, lift, bend, car: -1, push }, o)); t += dur; };
   const CT = C.car ? (C._carT = {}) : null;   // (when their car comes and goes: HOSP_CAST_CAR)
   const wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
   const turn = (h, car) => { const d = wrap(h - th); if(Math.abs(d) > 0.05) span(240 + Math.abs(d)*170, { th1: th + d, car }); th = h; };
@@ -60575,15 +60588,14 @@ function hospCastCompile(C){
     if(st.set){ if('hold' in st.set) hold = st.set.hold; if('lift' in st.set) lift = st.set.lift; if('bend' in st.set) bend = st.set.bend; if('push' in st.set) push = st.set.push; continue; }
     if(st.car){ if(CT) CT[st.car] = [t, t + st.ms]; continue; }
     if(st.face != null){ turn(st.face, car); continue; }
-    if(st.until != null){ span(st.until - t, { car }); continue; }   // (till this far into the loop: the ambulances' crews on the one clock, HOSP_AMB_RUN)
+    if(st.until != null){ span(st.until - t, { car, hidden: !!st.hide }); continue; }   // (till this far into the loop: the ambulances' crews on the one clock, HOSP_AMB_RUN; hide: true, out of sight till then)
     if(st.to && st.ms != null){
       /* (in st.ms exactly, turning to it as they set off: kept to a timetable) */
-      if(st.fade === 'in') a = 1;                                              // (nobody fades: HOSP_CAST_CUT)
-      const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y), a1 = a;
-      if(d < 0.5){ span(st.ms, { a1, car }); if(st.fade === 'out') a = 0; continue; }
-      const h = st.back ? th : th + wrap(Math.atan2(ty - y, tx - x) - th), tm = Math.min(st.ms*0.35, 220 + Math.abs(h - th)*140), k = tm/st.ms, am = a + (a1 - a)*k;
-      span(tm, { x1: x + (tx - x)*k, y1: y + (ty - y)*k, th1: h, moving: true, a1: am, car }); x += (tx - x)*k; y += (ty - y)*k; th = h; a = am;
-      span(st.ms - tm, { x1: tx, y1: ty, moving: true, a1, car }); x = tx; y = ty; a = st.fade === 'out' ? 0 : a1; continue;
+      const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y);
+      if(d < 0.5){ span(st.ms, { car }); continue; }
+      const h = st.back ? th : th + wrap(Math.atan2(ty - y, tx - x) - th), tm = Math.min(st.ms*0.35, 220 + Math.abs(h - th)*140), k = tm/st.ms;
+      span(tm, { x1: x + (tx - x)*k, y1: y + (ty - y)*k, th1: h, moving: true, car }); x += (tx - x)*k; y += (ty - y)*k; th = h;
+      span(st.ms - tm, { x1: tx, y1: ty, moving: true, car }); x = tx; y = ty; continue;
     }
     if(st.to){
       const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y); if(d < 1) continue;
@@ -60591,17 +60603,15 @@ function hospCastCompile(C){
       const rr = can ? natFitR(free, pv.x0, pv.y0, x, y, tx, ty, NAT_WALK.R, CL) : 0, rnd = rr > 8;
       if(rnd) th = Math.atan2(ty - y, tx - x);
       else if(!st.back) turn(Math.atan2(ty - y, tx - x), car);
-      if(st.fade === 'in') a = 1;
-      const a1 = a;
-      span(d/((st.v || C.v)*pace), { x1: tx, y1: ty, th0: th, th1: th, moving: true, a1, car, plain: !st.back, rnd, rr, room: st.back ? null : natRoom(free, x, y, tx, ty, CL) }); x = tx; y = ty; a = st.fade === 'out' ? 0 : a1; continue;
+      span(d/((st.v || C.v)*pace), { x1: tx, y1: ty, th0: th, th1: th, moving: true, car, plain: !st.back, rnd, rr, room: st.back ? null : natRoom(free, x, y, tx, ty, CL) }); x = tx; y = ty; continue;
     }
     if(st.wait){ span(st.wait, { car }); continue; }
-    /* NOBODY FADES (HOSP_CAST_CUT; Sir's rule, the census, 2026-10-30: the paramedics, the visitor, the nurse and the
-       waiting patients faded in and out at the ambulance, the lift and the doors). A fade step is where they come into
-       the world or leave it: they are there, whole, from its start (in), and gone at its end (out) -- out of a car, a
-       door, a lift, or off down the street, which is where every one of these steps stands */
-    if(st.fade){ if(st.fade === 'in') a = 1; span(st.ms || 450, { a1: a, car }); if(st.fade === 'out') a = 0; continue; }
-    if(st.hide){ span(st.hide, { hidden: true, seat: !!st.seat }); continue; }
+    /* NOBODY FADES (people kit P1-P2; Sir, 2026-12-28: "fix it so they walk through the doors"): there is no fade step and no
+       alpha. They come into the world and leave it only out of sight -- through the main doors and on into the building
+       (seen past the glass's strip no more: queueHospThrough), behind a lift's open doors (hide with lift: the car held open
+       for them, hospCastWantsCar), into a car or the ambulance's cab, or down the street past the screen */
+    if(st.fade) throw new Error('hospCastCompile: no fade steps (people kit P2) -- ' + C.id);
+    if(st.hide){ span(st.hide, { hidden: true, seat: !!st.seat, car }); continue; }
   }
   C._S = S; C._P = t;
 }
@@ -60679,7 +60689,7 @@ function hospWaitBuild(plan){
         const cp = C.carPark, sg = Math.sign(cp.y - cp.ay), sx = cp.fd === 3 ? -1 : 1, PX1 = HOSP.podium.x1;
         const side = [cp.x + sx*64, cp.y - sg*30], aisle = [cp.x + sx*64, cp.ay], edge = [HOSP.lot.x0 - 30, cp.ay], mouth = [PX1 + 90, cp.door], inD = [PX1 - 110, cp.door];
         const outside = [side, aisle, edge, mouth, inD], ia = inD[0] - PX, ib = inD[1] - PY;
-        const sc = [{ at: side, th: Math.PI }, { car: 'in', ms: C.inMs }, { hide: C.inMs + 900 }, { fade: 'in', ms: 500 }];
+        const sc = [{ at: side, th: Math.PI }, { car: 'in', ms: C.inMs }, { hide: C.inMs + 900 }, { wait: 500 }];   // (out of the car at its door)
         for(const q of outside.slice(1)) sc.push({ to: q });
         for(const p of way(ia, ib, desk)) sc.push({ to: W(p) });
         sc.push({ face: -Math.PI/2 }, { wait: 2600 });
@@ -60687,16 +60697,16 @@ function hospWaitBuild(plan){
         sc.push({ face: th }, { hide: C.sitMs, seat: true }, { at: W({ a: seat.sa, b: seat.sb }), th });
         for(const p of way(seat.sa, seat.sb, { a: ia, b: ib })) sc.push({ to: W(p) });
         for(const q of outside.slice(0, -1).reverse()) sc.push({ to: q });
-        sc.push({ fade: 'out', ms: 500 }, { car: 'out', ms: C.outMs }, { hide: C.outMs + C.awayMs });
+        sc.push({ wait: 500 }, { car: 'out', ms: C.outMs }, { hide: C.outMs + C.awayMs });   // (into the car at its door)
         return sc;
       }
-      const sc = [{ at: W(start), th: east ? Math.PI : 0 }, { to: W(seen), fade: 'in' }, { to: W(kerb) }, { to: W(inside) }];
+      const sc = [{ at: W(start), th: east ? Math.PI : 0 }, { to: W(seen) }, { to: W(kerb) }, { to: W(inside) }];   // (in from past the screen's edge and through the main doors, which part for them: no fade)
       for(const p of way(inside.a, inside.b, desk)) sc.push({ to: W(p) });
       sc.push({ face: -Math.PI/2 }, { wait: 2600 });
       for(const p of way(desk.a, desk.b, { a: seat.sa, b: seat.sb })) sc.push({ to: W(p) });
       sc.push({ face: th }, { hide: C.sitMs, seat: true }, { at: W({ a: seat.sa, b: seat.sb }), th });
       for(const p of (pick ? pick.w : way(seat.sa, seat.sb, { a: dst.a, b: dst.b }))) sc.push({ to: W(p) });
-      sc.push({ to: W({ a: dst.ia, b: dst.ib }), fade: 'out' }, { hide: C.awayMs });
+      sc.push({ to: W({ a: dst.ia, b: dst.ib }) }, { hide: C.awayMs });   // (in through its door and on into the room)
       return sc;
     };
     /* A CAR PARK PATIENT (Sir, 2026-10-29: "they need to go in and check in with the front desk and sit down in the waiting
@@ -60802,7 +60812,7 @@ function hospWaitTick(scene){
     const n = N.get(S.idx); if(n != null) scene.pocketPieceRepaint(pk.name, n);
   }
 }
-/* where they are at t: { x, y, th, moving, hidden, alpha, hold, lift, bend, car, k (which time round), stride, ph, push } */
+/* where they are at t: { x, y, th, moving, hidden, hold, lift, bend, car, k (which time round), stride, ph, push, aboard } (no alpha: nobody fades) */
 function hospCastAt(C, t){
   if(!C._S) hospCastCompile(C);
   t += (C.off || 0) - (C.slip || 0);   // (slip: held up behind something on the way -- HOSP_GIVEWAY)
@@ -60810,7 +60820,6 @@ function hospCastAt(C, t){
   let j = S.length - 1; for(let i = 0; i < S.length; i++) if(tt < S[i].t1){ j = i; break; }
   const s = S[j], u = Math.max(0, Math.min(1, (tt - s.t0)/((s.t1 - s.t0) || 1)));
   let x = s.x0 + (s.x1 - s.x0)*u, y = s.y0 + (s.y1 - s.y0)*u, th = s.th0 + (s.th1 - s.th0)*u;
-  const alpha = s.a0 + (s.a1 - s.a0)*u;
   if(s.plain){
     /* round the corners into and out of this way, on a line of their own (NAT_WALK) */
     const pv = s.rnd ? S[j - 1] : null, nx = S[j + 1] && S[j + 1].rnd ? S[j + 1] : null, L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
@@ -60818,10 +60827,15 @@ function hospCastAt(C, t){
     const c = natSide(natLeg(pv ? pv.x0 : NaN, pv ? pv.y0 : NaN, s.x0, s.y0, s.x1, s.y1, nx ? nx.x1 : NaN, nx ? nx.y1 : NaN, u, s.rr, nx ? nx.rr : null), o);
     x = c.x; y = c.y; th = c.th;
   }
-  const q = { x, y, th, moving: s.moving, hidden: s.hidden || alpha < 0.02, alpha, hold: s.hold, lift: s.lift, bend: s.bend, car: s.car, k, seat: !!s.seat, inSpan: tt - s.t0,
+  const q = { x, y, th, moving: s.moving, hidden: s.hidden, hold: s.hold, lift: s.lift, bend: s.bend, car: s.car, k, seat: !!s.seat, inSpan: tt - s.t0,
               stride: C.stride || 1, ph: (C.id.length*1.7) % (Math.PI*2), cast: C };
   if(C.push && s.push !== false){ const d = C.push.d; q.push = { x: x + Math.cos(th)*d, y: y + Math.sin(th)*d, th, k }; }
   if(C.car) q.carP = hospCastCarAt(C, tt, k);
+  /* THE PATIENT ABOARD (C.car.seat: where they sit in it, [along, out] in the car's own frame): from the handover (the chair let go
+     of, push false) they are in the van and ride away in it -- drawn where they sit, under its body, which hides them whole, so
+     they leave the street with it, out of sight past the screen's edge, never out of the world on the kerb (people kit P1) */
+  if(C.push && s.push === false && q.carP && C.car.seat){ const c = q.carP, h = c.fdir*Math.PI/2, ca = Math.cos(h), sa = Math.sin(h), [u, v] = C.car.seat;
+    q.aboard = { x: c.x + ca*u - sa*v, y: c.y + sa*u + ca*v, th: Math.PI/2, k }; }
   return q;
 }
 /* A CAST MEMBER'S CAR (C.car, the porter's patient going home): at the kerb (x, y) facing fdir, driven in from x 'from'
@@ -60903,7 +60917,7 @@ function hospCastCarsWorld(t){
   const out = [];
   for(const w of hospInHaz(1).walk){ if(!w.cast || !w.cast.car) continue;
     const c = hospCastAt(w.cast, t - (w.dly || 0)).carP; if(!c) continue;
-    const th = c.fdir*Math.PI/2; out.push({ x: c.x, y: c.y, dx: Math.cos(th), dy: Math.sin(th) }); }
+    const th = c.fdir*Math.PI/2, VK = VAN_KINDS[c.kind]; out.push({ x: c.x, y: c.y, dx: Math.cos(th), dy: Math.sin(th), len: VK ? VK.len : CARC.len }); }
   for(let i = 0; i < 2; i++){ const V = hospAmbVanAt(i, t); if(V && (V.y > HOSP.podium.y1 + 300 || V.y < HOSP.podium.y0 - 300)) out.push({ x: V.x, y: V.y, dx: Math.cos(V.th), dy: Math.sin(V.th), len: 2*HOSP_AMB.hl + 20 }); }   // (and the ambulances while they are out on the street: HOSP_AMB_RUN -- in the drive and the bay they hold up no one)
   return out;
 }
@@ -60960,7 +60974,7 @@ function hospWalkerAt(w, t){
   if(him){ q.x += him.x; q.y += him.y; if(q.push){ q.push.x += him.x; q.push.y += him.y; } q.giveWay = him.k; }
   if(!w.cast || !L || L.length < 2) return q;
   let S = L._sep;
-  if(!S || S.t !== t){ S = L._sep = { t, P: L.map(x => { if(!x.cast || x.knock || x.cast.noSep) return null; const r = hospWalkerRaw(x, t); return r.hidden || r.alpha < 0.05 ? null : r; }) }; }   // (fading in at a door counts: they are there)
+  if(!S || S.t !== t){ S = L._sep = { t, P: L.map(x => { if(!x.cast || x.knock || x.cast.noSep) return null; const r = hospWalkerRaw(x, t); return r.hidden ? null : r; }) }; }
   const c = Math.cos(q.th), sn = Math.sin(q.th), me = L.indexOf(w);
   let ox = 0, oy = 0;
   /* (a porter's chair counts as part of them: theirs and anyone else's) */
@@ -60979,7 +60993,7 @@ function hospWalkerAt(w, t){
 function hospWalkerRaw(w, t){
   t -= w.dly || 0;
   if(w.cast){ const q = hospCastAt(w.cast, t), ox = w.ox || 0, oy = w.oy || 0;   // (one of the ground floor's cast: HOSP_CAST)
-    q.x += ox; q.y += oy; if(q.push){ q.push.x += ox; q.push.y += oy; } if(q.carP){ q.carP.x += ox; q.carP.y += oy; } return q; }
+    q.x += ox; q.y += oy; if(q.push){ q.push.x += ox; q.push.y += oy; } if(q.carP){ q.carP.x += ox; q.carP.y += oy; } if(q.aboard){ q.aboard.x += ox; q.aboard.y += oy; } return q; }
   /* up and back along their line, as a long thin loop (NAT_WALK): out a step to one side, round at the end, back a
      step to the other -- not a flip on the spot -- at their own pace */
   const L = Math.abs(w[1] - w[0]) || 1, g = w[1] >= w[0] ? 1 : -1, sd = Math.abs(Math.round(w[0]*7 + w[2]*3)) >>> 0;
@@ -61029,7 +61043,7 @@ function hospHazRun(scene, ow, dt, H, free){
   for(const w of H.walk){
     if(w.knock || knockFast(scene)) continue;                 // (down; or at speed, knocked down -- updateKnocks)
     const p = hospWalkerAt(w, t), dx = ow.px - p.x, dy = ow.py - p.y, d = Math.hypot(dx, dy) || 1;
-    if(p.hidden || p.alpha < 0.5) continue;                                      // (one of the cast out of sight, or only coming: HOSP_CAST)
+    if(p.hidden) continue;                                                       // (one of the cast out of sight: HOSP_CAST)
     if(p.giveWay > 18 && !(w._sayT > t) && !(HOSP_GIVE._t > t) && pk && pk.name === HOSP_IN.name && typeof scene.npcSay === "function"){
       w._sayT = t + 15000; HOSP_GIVE._t = t + 3500;
       excuseSay(scene, w, null, 'hall', 1900); }
@@ -69548,7 +69562,7 @@ function hospLiftGo(i, f, now){ liftBankGo(HOSP_BANK, i, f, now); }
 /* the ground floor's cast at car i, or coming to it, in the next HOSP_LIFT_T.ahead */
 function hospCastWillWantCar(i, now){
   const W = hospInHaz(1).walk.filter(w => w.cast && !w.knock && (w.cast._S || hospCastCompile(w.cast) || w.cast._S).some(s => s.car === i));
-  for(let k = 0; k <= HOSP_LIFT_T.ahead; k += 1000) for(const w of W){ const q = hospWalkerRaw(w, now + k); if(!q.hidden && q.car === i) return true; }
+  for(let k = 0; k <= HOSP_LIFT_T.ahead; k += 1000) for(const w of W){ const q = hospWalkerRaw(w, now + k); if(q.car === i) return true; }   // (hidden too: one stepping out of the car or gone into it, its doors held -- P1)
   return false;
 }
 /* THE BANK: the two cars by the lift lobby's glass (HOSP_IN.cars, doors west), every floor; who else wants them -- the ground floor's cast
@@ -69712,7 +69726,7 @@ function hospRiderAt(R, t){
 /* one of the ground floor's cast at the glass lift, its car i's doors open for them (HOSP_CAST: the visitor going up) */
 function hospCastWantsCar(i, t){
   if(HOSP_IN.floor !== 1 || !hospLiftAt(i, 1, t)) return false;
-  for(const w of hospInHaz(1).walk){ if(!w.cast || w.knock) continue; const q = hospWalkerAt(w, t); if(!q.hidden && q.car === i) return true; }
+  for(const w of hospInHaz(1).walk){ if(!w.cast || w.knock) continue; const q = hospWalkerAt(w, t); if(q.car === i) return true; }   // (hidden too: in it, the doors open round them)
   return false;
 }
 /* every frame he is in the hospital (from owLiftTick): the gifts, the
@@ -224475,7 +224489,7 @@ CITY_PEOPLE.add({ name: 'hospital hall walkers', where: 'Marina General\'s halls
   /* MARINA GENERAL'S PEOPLE (Sir, 2026-10-25: "the hospital's hall walkers and the doctors, nurses and patients ... need to fall too"):
      met a little further out than the street's (hospR), as the staff stand in the floor's volume as solids; three, and security comes (HOSP_JAIL) */
   knock: { kind: 'hospwalk', when: cpHospKnockOn, reach: 'hosp',
-    test(p, scene, t, C){ const w = p.ref; if(hospJailBusy() || (w.cast && w.cast.noKnock) || p.alpha < 0.5) return false;
+    test(p, scene, t, C){ const w = p.ref; if(hospJailBusy() || (w.cast && w.cast.noKnock)) return false;
                           const pu = cpHospPush(p); return C.reach.hosp(p.x, p.y) || !!(pu && C.reach.hosp(pu.x, pu.y)); },
     make(p, scene){ return { pk: scene._inside, z: hospInZ(), look: cpLookArr(cpLook(p)), noConf: true }; },
     done(K, p, scene){
@@ -224497,7 +224511,7 @@ CITY_PEOPLE.add({ name: 'hospital hall walkers', where: 'Marina General\'s halls
     if(!hospInsideNow(scene)) return;
     for(const w of hospInHaz(HOSP_IN.floor).walk){
       const p = hospWalkerAt(w, t);
-      fn(cpEntry(this, { x: p.x, y: p.y, z: hospInZ(), th: p.th, moving: p.moving !== false, hidden: !!p.hidden, alpha: p.alpha, shift: () => POCKET_VIEW && POCKET_VIEW.pk === scene._inside ? POCKET_VIEW : null, kind: p.cast ? p.cast.kind : 'walker', lookFn: () => hospWalkerLook(w, p), ref: w, q: p,
+      fn(cpEntry(this, { x: p.x, y: p.y, z: hospInZ(), th: p.th, moving: p.moving !== false, hidden: !!p.hidden, alpha: 1, shift: () => POCKET_VIEW && POCKET_VIEW.pk === scene._inside ? POCKET_VIEW : null, kind: p.cast ? p.cast.kind : 'walker', lookFn: () => hospWalkerLook(w, p), ref: w, q: p,
                          hold: dt => { w.dly = (w.dly || 0) + dt; } }));
     }
   } });
@@ -224618,14 +224632,26 @@ CITY_PEOPLE.add({ name: 'hospital seen from the street', where: "Marina General'
   each(scene, t, fn){
     if(hospInsideNow(scene)) return;
     const v = hospInView();
-    if(Math.abs(HOSP_IN.PX0 + HOSP_IN.W/2 - scene.botX) + Math.abs(HOSP_IN.PY0 + HOSP_IN.D/2 - scene.botY) > 4200) return;
+    /* (as far off as they are drawn from: queueHospThrough draws them while the south face or an emergency entrance is on screen --
+       the ER's bay and the pavement's far ends past 4200, where the ER's walkers and those coming down the street were drawn unlisted:
+       the people kit's P5, 2026-12-28) */
+    if(Math.abs(HOSP_IN.PX0 + HOSP_IN.W/2 - scene.botX) + Math.abs(HOSP_IN.PY0 + HOSP_IN.D/2 - scene.botY) > 7000) return;
     for(const w of hospInHaz(1).walk){
       if(w.knock) continue;
       const q = hospWalkerAt(w, t); if(q.hidden) continue;
       fn(cpEntry(this, { x: q.x + v.dx, y: q.y + v.dy, th: q.th, moving: q.moving !== false, kind: q.cast ? q.cast.kind : 'walker', look: hospWalkerLook(w, q), ref: w }));
       if(q.push && !(w._pushRef && w._pushRef.knock)){ const L = hospCastPushLook(q.cast, q.push.k);
         fn(cpEntry(this, { x: q.push.x + v.dx, y: q.push.y + v.dy, th: q.push.th, kind: 'patient', look: L, ref: w._pushRef || w._cpPatient || (w._cpPatient = { patientOf: w }) })); }
+      else if(q.aboard) fn(cpEntry(this, { x: q.aboard.x + v.dx, y: q.aboard.y + v.dy, th: q.aboard.th, kind: 'patient', look: hospCastPushLook(q.cast, q.aboard.k), ref: w._cpPatient || (w._cpPatient = { patientOf: w }) }));   // (in their van)
     }
+  } });
+/* the glass lift's riders seen from outside (HOSP_RIDERS, riding a car up or down the ward tower's shaft: drawn with the shaft's cars,
+   in the world -- they were drawn unlisted, the people kit's P5, 2026-12-28) */
+CITY_PEOPLE.add({ name: 'hospital lift riders from the street', where: "Marina General's glass lift, from outside", solid: false,
+  each(scene, t, fn){
+    if(hospInsideNow(scene) || !HOSP_RIDERS.built) return;
+    for(const R of HOSP_RIDERS){ if(R.st !== 'ride' || R.car == null) continue; const q = hospRiderAt(R, t), C = HOSP_LOWER.cars[R.car], c0 = HOSP_IN.cars[R.car]; if(!q || !C || !c0) continue;
+      fn(cpEntry(this, { x: C[0] - c0[0] + q.a, y: C[2] - c0[2] + q.b, z: q.z || 0, th: q.th, moving: false, kind: R.kind, look: partyLook(R.seed, R.kind), ref: R })); }
   } });
 
 /* ---------------- NOT YET LISTED ---------------- */
@@ -230852,13 +230878,15 @@ class WorldScene extends Phaser.Scene {
              at view 3, Sir's iPad 2026-11-30; live only when a building stands over it or the sprite cannot be had) */
           vq.push({ depth: cx + cy, fn: (g) => { if(trafficSpriteKind(c.kind) && this.trafficSprite(c.kind, cx, cy, 0, c.fdir, c.seed, c.x*0.05, null)){
               const zc = this.ghostCutAt(c.kind, cx, cy); if(zc > 0) this.carGhost(c.kind, cx, cy, 0, c.fdir, c.seed, null, zc); return; }
-            this.drawCar(g, c.kind, cx, cy, 0, now, c.fdir, c.x*0.05, c.seed, null); } }); } }
+            this.drawProp(g, c.kind, cx, cy, now, c.fdir, 0, c.x*0.05, c.seed, null); } }); } }   // (drawProp: a car or the porter's patient van)
       if(w.knock) continue;
       const q = hospWalkerAt(w, now); if(q.hidden) continue;
       const x = q.x + v.dx, y = q.y + v.dy, qq = Object.assign({}, q, { x, y });
       if(q.push) qq.push = Object.assign({}, q.push, { x: q.push.x + v.dx, y: q.push.y + v.dy });
       /* (from their stride's images walking, one standing: those behind the glass and out at the doors drew live, every one -- 2026-12-26) */
-      const plain = !(q.alpha != null && q.alpha < 0.999) && !(q.cast && q.cast.gurney) && !q.push;
+      /* (the porter on one path, live, the whole way round -- with the chair and without it: switched to an image as the chair went into
+         the van, the people kit counted it a vanish, 2026-12-28) */
+      const plain = !(q.cast && (q.cast.gurney || q.cast.push)) && !q.push;
       const parts = [[q.x, q.y, x, y, g => {
         const live = gg => this.drawHospWalker(gg, qq, this.time.now, w.seed, 0);
         if(!plain) return live(g);
@@ -230866,6 +230894,9 @@ class WorldScene extends Phaser.Scene {
         if(q.moving !== false) this.strideDraw(key, w, x, y, q.th, q.stride || 1, q.ph || 0, false, () => live(g), (gg, th, wp) => this.drawHospWalker(gg, Object.assign({}, qq, { th, walkP: wp }), 0, w.seed, 0));
         else this.stoodDraw(g, key + "|" + Math.round(x) + "," + Math.round(y) + "|" + Math.round(q.th*40), w, x, y, true, live); }]];
       if(q.push && !(w._pushRef && w._pushRef.knock)) parts.push([q.push.x, q.push.y, qq.push.x, qq.push.y, g => this.drawHospPushed(g, qq, 0)]);
+      /* (aboard their van: where they sit in it, under its body -- hospCastAt's aboard) */
+      else if(q.aboard){ const A = q.aboard, ax = A.x + v.dx, ay = A.y + v.dy, qa = Object.assign({}, qq, { push: { x: ax, y: ay, th: A.th, k: A.k } });
+        parts.push([A.x, A.y, ax, ay, g => this.drawHospPushed(g, qa, 0)]); }
       for(const [px, py, wx, wy, dr] of parts){
         const a = px - pk.x0, b = py - pk.y0, fn = (g) => { this._seenThrough = true; try { dr(g); } finally { this._seenThrough = false; } };
         if(out(a, b)){ if(onScr(a, b, 200)) vq.push({ depth: wx + wy, fn }); continue; }
@@ -238469,7 +238500,7 @@ class WorldScene extends Phaser.Scene {
         /* a cast member's car at the kerb (HOSP_CAST_CAR: the porter's patient's ride home) */
         if(f === 1 && w.cast && w.cast.car){ const c = hospWalkerAt(w, now).carP;
           if(c){ const cx = c.x + hv.dx, cy = c.y + hv.dy;
-            if(this.visProp("people", cx, cy, 0)) hazVQ.push({ depth: cx + cy, fn: (gg, tt) => this.drawCar(layerFor(cx, cy), c.kind, cx, cy, 0, tt || now, c.fdir, c.x*0.05, c.seed, null) }); } }
+            if(this.visProp("people", cx, cy, 0)) hazVQ.push({ depth: cx + cy, fn: (gg, tt) => this.drawProp(layerFor(cx, cy), c.kind, cx, cy, tt || now, c.fdir, 0, c.x*0.05, c.seed, null) }); } }
         if(w.knock) continue;
         const q = hospWalkerAt(w, now); if(q.hidden) continue;
         q.x += hv.dx; q.y += hv.dy;
@@ -238568,9 +238599,11 @@ class WorldScene extends Phaser.Scene {
     /* THE AMBULANCES (HOSP_AMB_RUN): in and out of the ER's bay -- from the street, and from the ground floor */
     if(this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1)))
       for(let i = 0; i < 2; i++){ const V = hospAmbVanAt(i, this.time.now); if(!V || !this.visProp("ambulance", V.x, V.y)) continue;
+        /* (its cab doors open for its crew: live, each door at its own corner -- vanCabQueue, as the crew's van) */
+        if(V.door > 0.001 || V.doorP > 0.001){ vanCabQueue(this, hazVQ, "ambulance", { x: V.x, y: V.y, f: V.th/(Math.PI/2), z: 0, wheel: V.s*0.28 }, { door: V.door, doorP: V.doorP }, null); continue; }
         hazVQ.push({ depth: V.x + V.y, fn: (gg, tt) => { const lg = layerFor(V.x, V.y);
-          if(V.alpha >= 0.999 && !(this.ghostCutAt("ambulance", V.x, V.y) > 0) && this.trafficSprite("ambulance", V.x, V.y, 0, V.th/(Math.PI/2), null, V.s*0.28, null, "nd", false, V.moving)) return;   // (an image, as the street's traffic: parked in its bay too)
-          this.withAlpha(lg, V.alpha, () => this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null)); } }); }
+          if(!(this.ghostCutAt("ambulance", V.x, V.y) > 0) && this.trafficSprite("ambulance", V.x, V.y, 0, V.th/(Math.PI/2), null, V.s*0.28, null, "nd", false, V.moving)) return;   // (an image, as the street's traffic: parked in its bay too)
+          this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null); } }); }
     /* THE CREW'S VAN AT MARINA GENERAL (HOSP_RESCUE): up the ER's drive and parked by the glass, the two of them out and in,
        and back -- from the street, and from the ground floor */
     if(HOSP_RESCUE && this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1))){
@@ -251422,11 +251455,11 @@ class WorldScene extends Phaser.Scene {
   /* ...or one of the ground floor's cast (q.cast, HOSP_CAST): in their own look this time round, walking or standing,
      what they carry in hand and their arms as their script has them, faded coming and going */
   drawHospWalker(g, q, t, seed, z0){
-    if(q.cast && q.cast.gurney){ this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawHospGurney(g, q, z0 || 0)); return; }
+    if(q.cast && q.cast.gurney){ this.drawHospGurney(g, q, z0 || 0); return; }   // (no alpha: nobody fades, people kit P2)
     const L = hospWalkerLook({ seed }, q), mv = q.moving !== false;
     const pose = { dress: L.dress, hold: q.hold ? PARTY_HOLD[q.hold] : null, lift: q.lift || null, bend: q.bend || 0 };
-    this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawPersonHull(g, q.x, q.y, z0 || 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? (q.walkP != null ? q.walkP : walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0))) : 0, mv, 0, 0, null, L.uniform, false, pose));   // (walkP: a point of the stride given, strideDraw)
+    this.drawPersonHull(g, q.x, q.y, z0 || 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      mv ? (q.walkP != null ? q.walkP : walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0))) : 0, mv, 0, 0, null, L.uniform, false, pose);   // (walkP: a point of the stride given, strideDraw)
   }
   /* THE AMBULANCE'S GURNEY (HOSP_AMB_RUN): its wheels and legs, its frame and mattress, the pillow at the end it is
      pushed from, and the patient on it on their back in their own clothes (brought in off the street), the head propped
@@ -251459,8 +251492,8 @@ class WorldScene extends Phaser.Scene {
   /* the patient a porter wheels (HOSP_CAST's push): sat in their chair just ahead of his hands */
   drawHospPushed(g, q, z0){
     const c = q.push, L = hospCastPushLook(q.cast, c.k);
-    this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawPersonHull(g, c.x, c.y, z0 || 0, c.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      0, false, 0, 0, null, L.uniform, false, { dress: L.dress }));
+    this.drawPersonHull(g, c.x, c.y, z0 || 0, c.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      0, false, 0, 0, null, L.uniform, false, { dress: L.dress });
   }
   /* the platform at height z: diamond plate, yellow edges, a rail post each corner */
   drawVaultPlatform(g, s, z){
