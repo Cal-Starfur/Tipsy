@@ -210029,28 +210029,56 @@ function cplLetters(){
     out.push({ i: out.length, ch: R.word[k], x0: R.x0 + k*P.PITCH, yf: R.yf, z0: cplShelfZ(R.shelf), xc: R.x0 + k*P.PITCH + P.W/2 });
   return (_cplLetters = out);
 }
-/* A GLYPH as quads in its own plane (u across, 0..W; v up, 0..H): each stroke a centre line widened to T, square-ended */
+/* A GLYPH in its own plane (u across, 0..W; v up, 0..H), its strokes T wide */
 const _cplGlyphs = {};
-function cplGlyph(ch){
+/* CLEAN OUTLINES (Sir, 2026-12-29: "the letters like the a and m have weird spiky finishes"): they were strokes laid over one another, each one's square
+   end sticking out where two met. Now each is cut from one plate: its outline (loops: the outer one counterclockwise, a counter clockwise) and the
+   convex pieces that fill it, meeting edge to edge and never overlapping. */
+function cplGlyph(ch){ return cplGlyphOf(ch).pieces; }
+function cplGlyphOf(ch){
   if(_cplGlyphs[ch]) return _cplGlyphs[ch];
-  const P = CPL_PLAN, W = P.W, H = P.H, h = P.T/2, out = [];
-  const seg = (a, b, ext) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, nx = -uy*h, ny = ux*h, e = ext == null ? h : ext;
-    const A = [a[0] - ux*e, a[1] - uy*e], B = [b[0] + ux*e, b[1] + uy*e];
-    out.push([[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]]); };
-  const line = (pts, ext) => { for(let i = 1; i < pts.length; i++) seg(pts[i - 1], pts[i], ext); };
-  const arc = (cx, cy, rx, ry, a0, a1, n) => { const pts = []; for(let i = 0; i <= n; i++){ const a = a0 + (a1 - a0)*i/n; pts.push([cx + Math.cos(a)*rx, cy + Math.sin(a)*ry]); } return pts; };
-  const l = h, r = W - h, b = h, t = H - h, mx = W/2, my = H/2, D2 = Math.PI/180;
+  const P = CPL_PLAN, W = P.W, H = P.H, T = P.T, h = T/2, mx = W/2, my = H/2, D2 = Math.PI/180, pieces = [], loops = [];
+  const arc = (cx, cy, rx, ry, a0, a1, n) => { const o = []; for(let i = 0; i <= n; i++){ const a = (a0 + (a1 - a0)*i/n)*D2, c = Math.cos(a), s = Math.sin(a), nx = c/rx, ny = s/ry, m = Math.hypot(nx, ny), k = a1 > a0 ? 1 : -1;
+    o.push({ u: cx + c*rx, v: cy + s*ry, nu: k*nx/m, nv: k*ny/m }); } return o; };
+  /* a band of the stroke's width along a smooth line (nu, nv: its right-hand side), one piece a step */
+  const band = (L, shut) => { const R = L.map(q => [q.u + q.nu*h, q.v + q.nv*h]), I = L.map(q => [q.u - q.nu*h, q.v - q.nv*h]);
+    for(let i = 1; i < L.length; i++) pieces.push([I[i - 1], R[i - 1], R[i], I[i]]);
+    if(shut) loops.push(R.slice(1), I.slice(1).reverse()); else loops.push(R.concat(I.slice().reverse())); };
+  const mir = pts => pts.map(([u, v]) => [W - u, v]).reverse();
   switch(ch){
-    case 'C': line(arc(mx, my, mx - h, my - h, 40*D2, 320*D2, 16), h*0.35); break;
-    case 'O': line(arc(mx, my, mx - h, my - h, 0, 360*D2, 20), h*0.35); break;
-    case 'S': { const ry = (t - b)/4; line(arc(mx, t - ry, mx - h, ry, 15*D2, 270*D2, 12), h*0.35); line(arc(mx, b + ry, mx - h, ry, 90*D2, -165*D2, 12), h*0.35); break; }
-    case 'T': line([[l, t], [r, t]]); line([[mx, t], [mx, b]]); break;
-    case 'A': line([[l, b], [mx, t], [r, b]]); line([[l + (mx - l)*0.36, H*0.32], [r - (r - mx)*0.36, H*0.32]], 0); break;
-    case 'L': line([[l, t], [l, b], [r, b]]); break;
-    case 'M': line([[l, b], [l, t], [mx, H*0.38], [r, t], [r, b]]); break;
-    case 'P': { const ry = (t - H*0.42)/2, cy = t - ry; line([[l, b], [l, t], [r - ry, t]]); line(arc(r - ry, cy, ry, ry, 90*D2, -90*D2, 10), h*0.35); line([[r - ry, H*0.42], [l, H*0.42]]); break; }
+    case 'C': band(arc(mx, my, mx - h, my - h, 42, 318, 36)); break;
+    case 'O': band(arc(mx, my, mx - h, my - h, 0, 360, 44), true); break;
+    case 'S': { const ry = (H - T)/4; band(arc(mx, H - h - ry, mx - h, ry, 18, 270, 26).concat(arc(mx, h + ry, mx - h, ry, 90, -162, 26).slice(1))); break; }
+    case 'T': pieces.push([[mx - h, 0], [mx + h, 0], [mx + h, H - T], [mx - h, H - T]], [[0, H - T], [W, H - T], [W, H], [0, H]]);
+      loops.push([[mx - h, 0], [mx + h, 0], [mx + h, H - T], [W, H - T], [W, H], [0, H], [0, H - T], [mx - h, H - T]]); break;
+    case 'L': pieces.push([[0, 0], [W - 10, 0], [W - 10, T], [0, T]], [[0, T], [T, T], [T, H], [0, H]]);
+      loops.push([[0, 0], [W - 10, 0], [W - 10, T], [T, T], [T, H], [0, H]]); break;
+    case 'A': { const top = 46, k = (mx - top)/H, leg = 86, vi = (mx - leg)/k, b0 = 84, b1 = 150, o = v => k*v, n = v => leg + k*v;      // (a flat head for the rig's clamps; both sides of a leg run together)
+      const L = [[0, 0], [leg, 0], [mx, vi], [o(vi), vi]];
+      pieces.push(L, mir(L), [[o(vi), vi], [W - o(vi), vi], [W - o(H), H], [o(H), H]], [[n(b0), b0], [W - n(b0), b0], [W - n(b1), b1], [n(b1), b1]]);
+      loops.push([[0, 0], [leg, 0], [n(b0), b0], [W - n(b0), b0], [W - leg, 0], [W, 0], [W - o(H), H], [o(H), H]], [[n(b1), b1], [mx, vi], [W - n(b1), b1]]); break; }
+    case 'M': { const st = 74, q = 82, S = [[0, 0], [st, 0], [st, H], [0, H]], D = [[st, 296], [mx, 84], [mx, 262], [q, H], [st, H]];
+      pieces.push(S, mir(S), D, mir(D));
+      loops.push([[0, 0], [st, 0], [st, 296], [mx, 84], [W - st, 296], [W - st, 0], [W, 0], [W, H], [W - q, H], [mx, 262], [q, H], [0, H]]); break; }
+    case 'P': { const R = 150, cx = W - R, cy = H - R, A = arc(cx, cy, R - h, R - h, -90, 90, 20), out = A.map(q => [q.u + q.nu*h, q.v + q.nv*h]), inn = A.map(q => [q.u - q.nu*h, q.v - q.nv*h]);
+      pieces.push([[0, 0], [T, 0], [T, H], [0, H]], [[T, H - 2*R], [cx, H - 2*R], [cx, H - 2*R + T], [T, H - 2*R + T]], [[T, H - T], [cx, H - T], [cx, H], [T, H]]);
+      for(let i = 1; i < A.length; i++) pieces.push([inn[i - 1], out[i - 1], out[i], inn[i]]);
+      loops.push([[0, 0], [T, 0], [T, H - 2*R]].concat(out, [[0, H]]), [[T, H - 2*R + T], [T, H - T]].concat(inn.slice().reverse())); break; }
   }
-  return (_cplGlyphs[ch] = out);
+  return (_cplGlyphs[ch] = { pieces, loops });
+}
+/* a letter's plate, painted by at(u, v, d) (d: 0 its face, 1 its back): only the edge faces turned to the eye, lighter the more they look up, then its face */
+function cplPaintPlate(scene, g, ch, at){
+  const G = cplGlyphOf(ch), q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
+  const o = at(0, 0, 0), ou = at(100, 0, 0), ov = at(0, 100, 0), bk = at(0, 0, 1), fx = bk.x - o.x, fy = bk.y - o.y;
+  const face = (ou.x - o.x)*(ov.y - o.y) - (ou.y - o.y)*(ov.x - o.x) < 0, mixc = k => [0, 8, 16].reduce((c, sh) => c | (Math.round(((0xb3b9bd >> sh) & 255) + (((0xe2e4e2 >> sh) & 255) - ((0xb3b9bd >> sh) & 255))*k) << sh), 0);
+  for(const L of G.loops) for(let i = 0; i < L.length; i++){
+    const a = L[i], b = L[(i + 1) % L.length], A = at(a[0], a[1], 0), B = at(b[0], b[1], 0);
+    if((B.x - A.x)*fy - (B.y - A.y)*fx <= 0) continue;                                        // (turned away)
+    const du = b[0] - a[0], dv = b[1] - a[1], up = Math.max(0, -du/(Math.hypot(du, dv) || 1));
+    q([A, B, at(b[0], b[1], 1), at(a[0], a[1], 1)], mixc(up));
+  }
+  for(const c of G.pieces) q(c.map(([u, v]) => at(u, v, face ? 0 : 1)), face ? 0xf7f6f0 : 0xb4b8bb);
 }
 /* letter i is on its pegs: all but the Santa Ana's three, and those once LETTERS ON THE HILL has bolted them on */
 function cplLetterUp(i){ return cplDone() || !CPL_PLAN.MISSING.includes(i) || (typeof CPL !== "undefined" && CPL.up.has(i)); }
@@ -210107,7 +210135,6 @@ function cplFloodGlow(scene, L, k){
    false: the slot's legs and pegs alone */
 function cplDrawLetter(scene, g, L, up){
   const P = CPL_PLAN, K = scene.K, W = (x, y, z) => scene.W(x, y, z);
-  const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
   const yb = L.yf - P.D, STEEL = 0x6f777e;
   /* the legs: two posts behind the letter, each braced back to the shelf */
   g.lineStyle(Math.max(1, 9*K), STEEL, 1);
@@ -210118,15 +210145,7 @@ function cplDrawLetter(scene, g, L, up){
   }
   { const a = W(L.x0 + 70, yb - 16, L.z0 + P.H*0.45), b = W(L.x0 + P.W - 70, yb - 16, L.z0 + P.H*0.45); g.lineStyle(Math.max(1, 5*K), 0x5f666c, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
   if(up){
-    const Q = cplGlyph(L.ch);
-    /* the sides: each quad's back copy and the four faces between it and its front, in the sides' grey */
-    for(const s of Q){
-      const fr = s.map(([u, v]) => W(L.x0 + u, L.yf, L.z0 + v)), bk = s.map(([u, v]) => W(L.x0 + u, yb, L.z0 + v));
-      q(bk, 0xb4b8bb);
-      for(let k = 0; k < 4; k++){ const k2 = (k + 1) % 4, nu = s[k2][1] - s[k][1];
-        q([fr[k], fr[k2], bk[k2], bk[k]], nu > 0 ? 0xc7cacc : 0xdcdedd); }
-    }
-    for(const s of Q) q(s.map(([u, v]) => W(L.x0 + u, L.yf, L.z0 + v)), 0xf7f6f0);
+    cplPaintPlate(scene, g, L.ch, (u, v, d) => W(L.x0 + u, d ? yb : L.yf, L.z0 + v));
   } else {
     /* the empty slot's two pegs, waiting for the panel */
     g.lineStyle(Math.max(1, 7*K), 0x8d949a, 1);
@@ -210446,14 +210465,7 @@ function cplSway(now){
 function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch, yaw){
   const P = CPL_PLAN, D = P.D, c = Math.cos(phi), s = Math.sin(phi), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0), cy = Math.cos(yaw || 0), sy = Math.sin(yaw || 0);   // (yaw: turned about its foot, on a trailer round a bend)
   const at = (u, v, d) => { const uu = u - P.W/2, dx = uu*ct - v*s*st, dy = -v*c + d*s; return scene.W(bx + dx*cy - dy*sy, by + dx*sy + dy*cy, bz + v*s*ct + d*c + uu*st); };
-  const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
-  const Q = cplGlyph(ch || 'A');
-  for(const sq of Q){
-    const fr = sq.map(([u, v]) => at(u, v, 0)), bk = sq.map(([u, v]) => at(u, v, -D));
-    q(bk, 0xb4b8bb);
-    for(let k = 0; k < 4; k++){ const k2 = (k + 1) % 4; q([fr[k], fr[k2], bk[k2], bk[k]], 0xc7cacc); }
-  }
-  for(const sq of Q) q(sq.map(([u, v]) => at(u, v, 0)), 0xf7f6f0);
+  cplPaintPlate(scene, g, ch || 'A', (u, v, d) => at(u, v, d ? -D : 0));
 }
 /* ==================== THE RIGGING ====================
    (Sir, 2026-12-28: "i dont like how the rigging is attached ... improve the way it looks and responds to the letters")
@@ -211001,18 +211013,9 @@ function cplAim(){
     _cplAimNear = Math.hypot(ow.px - A.x, ow.py - A.y) < 2400 && q.x > w*m && q.x < w*(1 - m) && q.y > h*m && q.y < h*(1 - m); }
   A.near = _cplAimNear; return A;
 }
-/* a letter's outline: every stroke's edges, less what lies inside another stroke (once a letter) */
+/* a letter's outline, edge by edge */
 const _cplEdges = {};
-function cplGlyphEdge(ch){
-  if(_cplEdges[ch]) return _cplEdges[ch];
-  const Q = cplGlyph(ch), out = [], n = 24;
-  const inside = (q, u, v) => { let s = 0; for(let k = 0; k < 4; k++){ const a = q[k], b = q[(k + 1) % 4], c = (b[0] - a[0])*(v - a[1]) - (b[1] - a[1])*(u - a[0]); if(Math.abs(c) < 1e-6) return false; if(s && Math.sign(c) !== s) return false; s = Math.sign(c); } return true; };
-  Q.forEach((q, qi) => { for(let k = 0; k < 4; k++){ const a = q[k], b = q[(k + 1) % 4]; let from = -1;
-    for(let j = 0; j <= n; j++){ const m = (j + 0.5)/n, open = j < n && !Q.some((o, oi) => oi !== qi && inside(o, a[0] + (b[0] - a[0])*m, a[1] + (b[1] - a[1])*m));
-      if(open && from < 0) from = j;
-      if(!open && from >= 0){ const f = t => [a[0] + (b[0] - a[0])*t/n, a[1] + (b[1] - a[1])*t/n]; out.push([f(from), f(j)]); from = -1; } } } });
-  return (_cplEdges[ch] = out);
-}
+function cplGlyphEdge(ch){ return _cplEdges[ch] || (_cplEdges[ch] = cplGlyphOf(ch).loops.reduce((o, L) => o.concat(L.map((a, i) => [a, L[(i + 1) % L.length]])), [])); }
 /* the ring at the drone's height and the line down from it (under the drone) */
 function cplDrawAimRing(scene, g, A, z, now){
   const C = CPL_AIM, K = scene.K, N = 40, col = A.ok ? C.ok : C.off, pt = (r, a) => scene.W(A.x + Math.cos(a)*r, A.y + Math.sin(a)*r, z);
