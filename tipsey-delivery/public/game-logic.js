@@ -208507,7 +208507,9 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
   const person = (p, Lk, pose, q, glass) => {
     if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;   // (where they stand: up on the shelves)
     const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving;
-    (q || queuePerson)(x, y, (g, tt) => {
+    /* (a letter is one piece keyed at its middle: who is before its face, at its west half too, goes over it and its floodlights) */
+    let k = x + y; if(z > 0) for(const L of cplLetters()) if(y > L.yf + 20 && y < L.yf + 300 && Math.abs(x - L.xc) < 230) k = Math.max(k, L.xc + L.yf + 90);
+    (q || queuePerson)(k - y, y, (g, tt) => {
       const st0 = scene._seenThrough; if(glass) scene._seenThrough = true;   // (in her kiosk: seen through its glass, never x-rayed)
       try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y, p.jog ? 1.5 : 1) : 0, mv, 0,
         0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose || null)); } finally { scene._seenThrough = st0; }
@@ -208521,7 +208523,7 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
   /* the kerb's two: Hollis, the contractor, and Wren, the rigger */
   if(typeof cplBossAt === "function"){ person(cplBossAt(now), cplKerbLook('boss'), null, keyQueue); { const b = 0.12*Math.sin(now/170); person(cplRiggerAt(now), cplKerbLook('rigger'), CPL.stage === 'hook' && CPL.hookT ? { lift: [1.0 + b, 1.0 - b], bend: [0.7, 0.7] } : null, keyQueue); } }
   if(typeof cplCrewAt === "function") for(let k = 0; k < CPL_RUN.crew.length; k++){ const p = cplCrewAt(k, now);
-    if(p){ const b = 0.15*Math.sin(now/180 + k); person(p, cplCrewLook(k), p.work === 'catch' ? { lift: [1.45 + b, 1.45 - b], bend: [0.3, 0.3] } : p.work === 'bolt' ? { lift: [0.38 + b, 0.38 - b], bend: [1.1, 1.0] } : null); } }
+    if(p){ const b = 0.15*Math.sin(now/180 + k); person(p, cplCrewLook(k), p.work === 'line' ? { reach: [CPL_TAG.ahead*(0.35 + 0.65*p.grab), 62 + (CPL_TAG.up - 62)*p.grab + (p.grab === 1 ? 3*Math.sin(now/210 + k*2) : 0)] } : p.work === 'bolt' ? { lift: [0.38 + b, 0.38 - b], bend: [1.1, 1.0] } : null); } }
 }
 CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behind Tide Pool Elementary: the ranger at her kiosk, the maintenance hand on the stair", solid: false,
   /* (their own words when he runs into them: cpFolk) */
@@ -208643,7 +208645,7 @@ function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch, yaw){
    IT IS THE DRONE'S (Sir, 2026-12-28: "the rigging should come from the drone not already be on the letters"): the letters come bare.
    The bar rides drawn up under the drone's belly, two clamps on its chains; he lowers it over a letter's top, its guide line down to
    Wren on the pavement, who pulls it over true till the clamps take hold; bolted up on the hill, it lets go and goes back up with him. */
-const CPL_RIG = { ringDrop: 60, stow: 16, guideOff: { x: 34, y: -64, z: 46 }, grab: 0.55, sling: 62, chain: 34, bar: 58, lugU: 44, lugA: 25, lugV: 446, tag: 118 };
+const CPL_RIG = { ringDrop: 60, stow: 16, guideOff: { x: 34, y: -64, z: 46 }, grab: 0.55, sling: 62, chain: 34, bar: 58, lugU: 44, lugA: 25, lugV: 446, tag: 205 };
 CPL_RIG.hang = CPL_RIG.sling + CPL_RIG.chain + CPL_RIG.lugV;               // the ring down to the letter's foot
 /* the swing: a weight on a line, pushed by the drone's own speeding up and slowing down, and a little by the gusts */
 function cplSwingTick(ow, now, dt){
@@ -208704,14 +208706,49 @@ function cplDrawRig(scene, g, o, free){
   for(const s of [-1, 1]) cplRope(scene, g, end(s*(L - 8), 0, t), o.ring, 0, 5, YEL);
   const r = W(o.ring); g.lineStyle(Math.max(1.2, 3.6*K), 0x3d444a, 1); g.strokeCircle(r.x, r.y, 6.5*K);
 }
-/* a tag line from each foot of a hung letter: trailing behind its swing, or in the crew's hands (hands: two world points) */
-function cplDrawTags(scene, g, o, hands){
-  const w = CPL.sw, f = o.ch === 'A' ? CPL_PLAN.W/2 - CPL_PLAN.T/2 : 82;
+/* where foot s (0 west, 1 east) of a hung letter has its tag line tied */
+function cplTagFoot(o, s){ const f = o.ch === 'A' ? CPL_PLAN.W/2 - CPL_PLAN.T/2 : 82, u = s ? f : -f; return { x: o.bx + u, y: o.by + 2, z: o.bz + 14 + u*Math.sin(o.tilt) }; }
+/* the tag lines, one from each foot: each hangs its own length behind the swing till a crew member has it (CPL.tags: cplTagTick); then it is that
+   same line from the foot to their hands, the rest of it hanging from them. len: how much of it is still out (1 all) */
+function cplDrawTags(scene, g, o, len){
+  const w = CPL.sw, G = (CPL.slot >= 0 ? cplLetters()[CPL.slot].z0 : 0) + 3, COL = 0xe9e2cf;
   for(const s of [0, 1]){
-    const u = s ? f : -f, a = { x: o.bx + u, y: o.by + 2, z: o.bz + 14 + u*Math.sin(o.tilt) }, h = hands && hands[s];
-    const b = h || { x: a.x + w.x*0.9, y: a.y + w.y*0.9, z: Math.max(4, a.z - CPL_RIG.tag) };
-    cplRope(scene, g, a, b, h ? 7 : 0, 2.6, 0xe9e2cf);
-    if(!h){ const k = scene.W(b.x, b.y, b.z); g.fillStyle(0xe9e2cf, 1); g.fillCircle(k.x, k.y, Math.max(1, 3*scene.K)); }
+    const a = cplTagFoot(o, s), T = CPL.tags && CPL.tags[s], R = CPL_RIG.tag*(len == null ? 1 : len), k = T ? T.r : 0; if(R < 4) continue;
+    const free = { x: a.x + w.x*0.9, y: a.y + w.y*0.9, z: Math.max(G, a.z - R) }, knot = b => { const q = scene.W(b.x, b.y, b.z); g.fillStyle(COL, 1); g.fillCircle(q.x, q.y, Math.max(1, 3*scene.K)); };
+    if(!(k > 0) || !T.hand){ cplRope(scene, g, a, free, 0, 2.6, COL); knot(free); continue; }
+    /* (in hand: k 1; let go, it swings back down to hang) */
+    const h = T.hand, d = Math.min(R - 6, Math.hypot(h.x - a.x, h.y - a.y, h.z - a.z)), on = { x: a.x + (free.x - a.x)*d/R, y: a.y + (free.y - a.y)*d/R, z: Math.max(G, a.z - d) };
+    const m = { x: on.x + (h.x - on.x)*k, y: on.y + (h.y - on.y)*k, z: on.z + (h.z - on.z)*k }, b = { x: m.x + (T.dx || 0)*-6*k, y: m.y, z: Math.max(G, m.z - (R - d)) };
+    cplRope(scene, g, a, m, 5*k, 2.6, COL); cplRope(scene, g, m, b, 0, 2.6, COL); knot(b);
+  }
+}
+/* THE CREW TAKE THE LINES (Sir, 2026-12-29: "the ropes need to be grabbed by the ground crew because they have a separate set not the one that
+   hangs"): as a letter comes down each steps in from their place to the line hanging from their foot of it, takes hold of it where it passes
+   their hands, and walks back with it as far as it lets them; on its pegs, or carried off, they let it go. CPL.tags[k]: st 'idle' | 'in' | 'hold';
+   q: how far in from their place (0) to the line (1); r: how much the line is in their hands; x, y, th, hand */
+const CPL_TAG = { ahead: 30, up: 112, from: 260, v: 0.17, relMs: 320 };
+function cplTagTick(ow, now, dt){
+  const i = CPL.slot, C = CPL_TAG;
+  if(i < 0 || (CPL.stage !== 'fly' && CPL.stage !== 'set')){ CPL.tags = null; return; }
+  if(!CPL.tags || CPL.tags.i !== i){ CPL.tags = [0, 1].map(() => ({ st: 'idle', q: 0, r: 0, hand: null })); CPL.tags.i = i; }
+  const o = CPL.stage === 'fly' && CPL.carry ? cplLoadAt(ow.px, ow.py, ow.z) : null, len = CPL_RIG.tag, w = CPL.sw;
+  for(const k of [0, 1]){
+    const T = CPL.tags[k], S = cplCrewSpot(k, i), W = CPL.crew && CPL.crew[k], at = W && W.gap === i && W.leave == null && walkPathAt(W, now), hz = S.z + C.up;
+    if(o){
+      const a = cplTagFoot(o, k), f = Math.max(0, Math.min(1, (a.z - hz)/len)); T.a = a; T.lx = a.x + w.x*0.9*f; T.ly = a.y + w.y*0.9*f;
+    }
+    if(!T.a) continue;
+    const ld = Math.hypot(T.lx - S.x, T.ly - S.y) || 1; T.dx = (T.lx - S.x)/ld; T.dy = (T.ly - S.y)/ld;
+    const run = Math.max(1, ld - C.ahead), away = q => { const e = ld - C.ahead - run*q; return Math.hypot(T.lx - T.dx*e - T.a.x, T.ly - T.dy*e - T.a.y, hz - T.a.z); };   // (how far their hands are from the foot, q of the way in)
+    const go = o && at && at.there && CPL.u > 0.02 && ld < C.from && T.a.z - len < hz - 14, step = C.v*dt/run, q0 = T.q;
+    if(!go || (T.st === 'hold' && away(1) > len)) T.st = 'idle';
+    else if(T.st === 'idle') T.st = 'in';
+    if(T.st === 'in'){ T.q = Math.min(1, T.q + step); if(T.q >= 1){ T.st = 'hold'; T.r = 1; } }
+    else if(T.st === 'hold'){ let lo = 0, hi = 1; if(away(0) > len - 24){ for(let n = 0; n < 10; n++){ const m = (lo + hi)/2; if(away(m) > len - 24) lo = m; else hi = m; } } else hi = 0;
+      T.q = T.q > hi ? Math.max(hi, T.q - step*0.8) : Math.min(hi, T.q + step*2); }
+    else { T.q = Math.max(0, T.q - step); T.r = Math.max(0, T.r - dt/C.relMs); }
+    T.mv = Math.abs(T.q - q0) > step*0.3; T.x = S.x + T.dx*run*T.q; T.y = S.y + T.dy*run*T.q; T.th = Math.atan2(T.dy, T.dx);
+    if(T.st === 'hold') T.hand = { x: T.x + T.dx*C.ahead, y: T.y + T.dy*C.ahead, z: hz + 3*Math.sin(now/210 + k*2) };
   }
 }
 /* ==================== THE CONVOY ==================== */
@@ -208912,7 +208949,10 @@ function cplCrewAt(k, now){
   const W = CPL.crew && CPL.crew[k];
   if(W){ const p = walkPathAt(W, now); if(p){ const L = W.gap >= 0 ? cplLetters()[W.gap] : null;
     if(p.there && L) p.th = Math.atan2(L.yf - p.y, L.xc - p.x);
-    return Object.assign(p, { work: p.there && CPL.slot === W.gap ? (CPL.stage === 'set' ? 'bolt' : CPL.stage === 'fly' && CPL.u > 0.3 ? 'catch' : null) : null }); }
+    const T = p.there && W.leave == null && CPL.tags && CPL.tags.i === W.gap ? CPL.tags[k] : null;                  // (on their tag line: cplTagTick)
+    if(T && T.x != null && (T.q > 0 || T.st !== 'idle')){ p.x = T.x; p.y = T.y; p.th = T.th; p.moving = T.mv; }
+    const g = T ? (T.st === 'hold' ? 1 : T.st === 'in' ? Math.max(0, (T.q - 0.4)/0.6) : T.r) : 0;
+    return Object.assign(p, { work: g > 0 ? 'line' : p.there && CPL.slot === W.gap && CPL.stage === 'set' && !(T && T.q > 0) ? 'bolt' : null, grab: g }); }
     CPL.crew[k] = null; }
   const P = cplCrewPost(k), F = cplLetters()[CPL_PLAN.MISSING[1]];
   return { x: P.x, y: P.y, z: P.z, th: lhGlance(Math.atan2(F.yf - P.y, F.xc - P.x), now, 11 + k), moving: false };
@@ -209098,26 +209138,21 @@ function cplLoadAt(x, y, z){
   return cplHung(rx, ry, rz, w.x*held, w.y*held, C.ch);
 }
 /* the whole load drawn, back to front: tag lines' letter, the rig on it, the winch line */
-function cplDrawLoad(scene, g, x, y, z, hands){
+function cplDrawLoad(scene, g, x, y, z){
   const o = cplLoadAt(x, y, z);
   cplDrawPanel(scene, g, o.bx, o.by, o.bz, Math.PI/2, o.tilt, o.ch);
-  if(!(CPL.stage === 'lift' && CPL.u < 0.3)) cplDrawTags(scene, g, o, hands);
+  if(!(CPL.stage === 'lift' && CPL.u < 0.3)) cplDrawTags(scene, g, o);
   cplDrawRig(scene, g, o, 0);
   cplDrawLine(scene, g, x, y, z, { x: o.ring.x, y: o.ring.y, z: o.ring.z });
 }
 /* bolted: the rig stands on the letter till the bolts are in, then lets go and is winched back up under the drone */
-function cplDrawUnhook(scene, g, x, y, z, now, hands){
+function cplDrawUnhook(scene, g, x, y, z, now){
   const L = cplLetters()[CPL.slot], R = CPL_RIG, v = (now - CPL.boltT0)/CPL_RUN.boltMs, q = Math.max(0, Math.min(1, (v - 0.55)/0.42)), k = q*q*(3 - 2*q), z0 = L.z0 + R.hang;
   const o = cplHung(L.xc + (x - L.xc)*k, L.yf + (y - L.yf)*k, z0 + (z - R.stow - z0)*k, 0, 0, L.ch);
   cplFold(o, Math.max(0, k*4 - 3));
-  if(!(q > 0)) cplDrawTags(scene, g, o, hands);
+  if(!(q > 0)) cplDrawTags(scene, g, o, Math.min(1, (0.55 - v)/0.18));                  // (untied and drawn in, before the rig lets go)
   cplDrawRig(scene, g, o, Math.min(1, q*7));
   if(o.ring.z < z - 40) cplDrawLine(scene, g, x, y, z, o.ring);
-}
-/* the crew's hands on the tag lines at gap i, or null till both are there */
-function cplCrewHands(now, i){
-  if(i < 0 || !cplCrewThere(now, i)) return null;
-  return [0, 1].map(k => { const p = cplCrewSpot(k, i); return { x: p.x + (k ? -14 : 14), y: p.y - 8, z: p.z + 176 }; });
 }
 /* the outline over the pegs he is lowering to: white, green once the letter hangs true over it */
 function cplDrawGuide(scene, g, L, ok){
@@ -209245,7 +209280,7 @@ function cplTick(scene, ow){
   const Kb = CPL_RUN.kerb, dtW = Math.min(50, scene._frameDt || 16);
   if(FLEET_LOAN === 'dronelift' && ow.fly){
     const fl = ow.fly, load = !!R.carry && (R.stage === 'lift' || R.stage === 'fly');
-    cplSwingTick(ow, now, dtW);
+    cplSwingTick(ow, now, dtW); cplTagTick(ow, now, dtW);
     fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.hover : 0;
     if(fl.hold || fl.work || load) fl.ceilUp = 260; else if(fl.ceilUp) fl.ceilUp = Math.max(0, fl.ceilUp - dtW*0.12);   // (room for the letter under it; let down easily after)
   }
@@ -209341,7 +209376,7 @@ function cplTick(scene, ow){
       if(!(R.crew && R.crew.some(W => W && W.gap === i && W.leave == null))) cplCrewGo(now, i);
       if(R.held){
         /* it goes down as he holds; the last of it only true over the pegs, with the crew there to take it */
-        const S = cplSlot(i), ok = cplTrue(ow, i) && cplCrewThere(now, i);
+        const S = cplSlot(i), ok = cplTrue(ow, i) && cplCrewThere(now, i) && !!CPL.tags && CPL.tags.every(T => T.st === 'hold');   // (each with their line)
         if(!fl.work) cplView(true);
         fl.work = { k: Wn.k, z: S.z };
         const top = ok || R.u > Wn.stop ? 1 : Wn.stop;
@@ -209395,11 +209430,10 @@ function cplQueueStory(scene, vq){
     if(i >= 0){ const L = cplLetters()[i], ok = cplTrue(ow, i); vq.push({ depth: L.xc + L.yf - 0.5, fn: (g) => cplDrawGuide(scene, g, L, ok) }); }
   }
   if(sp && scene.visWorldPt(ow.px, ow.py, 600, 1400)){
-    const hands = CPL.u > 0.3 ? cplCrewHands(now, CPL.slot) : null;
-    vq.push({ depth: ow.px + ow.py - 0.3, fn: (g) => cplDrawLoad(scene, g, ow.px, ow.py, ow.z, hands) });      // (under the drone, itself at px + py)
+    vq.push({ depth: ow.px + ow.py - 0.3, fn: (g) => cplDrawLoad(scene, g, ow.px, ow.py, ow.z) });      // (under the drone, itself at px + py)
   }
   if(ow && CPL.stage === 'set' && CPL.boltT0 && CPL.slot >= 0)
-    vq.push({ depth: Math.max(ow.px + ow.py, cplLetters()[CPL.slot].xc + cplLetters()[CPL.slot].yf) + 0.4, fn: (g) => cplDrawUnhook(scene, g, ow.px, ow.py, ow.z, now, cplCrewHands(now, CPL.slot)) });
+    vq.push({ depth: Math.max(ow.px + ow.py, cplLetters()[CPL.slot].xc + cplLetters()[CPL.slot].yf) + 0.4, fn: (g) => cplDrawUnhook(scene, g, ow.px, ow.py, ow.z, now) });
   if(ow && FLEET_LOAN === 'dronelift' && ((CPL.stage === 'site' && CPL.u > 0) || CPL.stage === 'hook')){
     /* the rig coming down over the letter: over the truck; its guide line goes down behind the letter to Wren */
     const o = cplRigAt(ow, ow.px, ow.py, ow.z, now), Kb = CPL_RUN.kerb;
@@ -209414,8 +209448,8 @@ function cplQueueStory(scene, vq){
 }
 /* slung under the drone, raised or flown (the drone's own draw calls it first, with its x, y, z: it goes over the line's top) */
 function cplDrawSlung(scene, g, x, y, z){
-  if(CPL.stage === 'set' || CPL.stage === 'hook' || (CPL.stage === 'site' && CPL.u > 0)) return;                 // (drawn by cplQueueStory: among what is under it)
-  if(CPL.carry) return cplDrawLoad(scene, g, x, y, z, null);
+  if(CPL.stage === 'set' || CPL.stage === 'hook' || ((CPL.stage === 'site' || CPL.stage === 'fly') && CPL.u > 0)) return;                 // (drawn by cplQueueStory: among what is under it)
+  if(CPL.carry) return cplDrawLoad(scene, g, x, y, z);
   if(z - flySurfaceZ(scene, x, y) > 90) cplDrawRig(scene, g, cplRigAt(scene.ow, x, y, z, scene.time.now), 1);        // (stood at the hangar it is up inside its legs)
 }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
