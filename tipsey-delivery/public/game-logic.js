@@ -282070,7 +282070,7 @@ function ddlQueue(scene, vq, P){
    line, under its own lights; the public's four karts stand in the pit lane meanwhile (kgRacing). No upgrade: none is agreed for it. Opens with the
    Runway Drag next door (SEASON_ONE.sideAfter). */
 const KTR = { laps: 2, grid: 12640 };
-const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrRaw(){
   return ktrLaps(kgPlan('base'), KTR.laps);
@@ -286143,9 +286143,12 @@ const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, gras
 const kglKart = (driver, b, t) => ({ build: 'axle', driver, bodyTop: b, bodyRight: _pdk(b, 0.9), bodyLeft: _pdk(b, 0.72), outline: _pdk(b, 0.3), stripe: t, stripeDk: _pdk(t, 0.82), lidInner: _pdk(b, 0.6), belly: 0x16171b, wheelHubFace: t, wheelHub: 0x2b2e33, eye: 0x9fe0ff });
 const kglSterling = () => Object.assign({}, SK_SILVERLINE, { build: 'axle', driver: 'sterling', wheelStyle: undefined, print: undefined });   // (Silverline's humanoid in a kart of its livery, in the place of Sprocket's parcel car -- Sir, 2026-12-28: "replace it with a silverline being drivin by their humanoid")
 const kglPaint = (build, b, t) => Object.assign(kglKart(undefined, b, t), { build });
+const kglRobot = G => ({ build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform });
 const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana }, sterling: { look: () => svlSterlingSeat() },
-  gideon: { look: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } } };
-const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Pit Lane", 'pit-lane'], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
+  /* (Axle, Sir, 2026-12-28: "make axle a real robot driver. use one of our outher humanoid desings": a Noggin Labs frame in its own white and blue, his kart's colours) */
+  axle: { look: () => KGL_DRIVERS.axle.L || (KGL_DRIVERS.axle.L = (() => { const sv = GD_LIVE; GD_LIVE = { frame: 'noggin' }; try { return kglRobot(gideonParts()); } finally { GD_LIVE = sv; } })()) },
+  gideon: { look: () => kglRobot(gideonParts()) } };
+const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Axle", () => KTR_RIVAL.loadout], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
   ['torque', "Torque", 'quarter-mile'], ['barnacle', "Barnacle", 'quay-runner'], ['rover', "Moon Rover", () => TP_BUILD_GEAR.rover], ['tank', "Tank", () => TP_BUILD_GEAR.tank], ['monster', "Monster Truck", () => TP_BUILD_GEAR.monster], ['hotrod', "Night Cruiser", () => TP_BUILD_GEAR.hotrod],
   ['silverline', "Silverline", () => SK_SILVERLINE], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", () => kglKart('gideon', 0xf07a1e, 0xf4f2ec)]].map(([id, name, k]) => ({ id, name, load: () => typeof k === 'string' ? Object.assign({}, SKIN_PALETTES[k], { spoiler: undefined, tyreSize: undefined, rig: undefined }, TP_BUILD_GEAR[id]) : Object.assign({}, k()) }));
 const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 0x2b2e33], ['hana', 0x2f9a6a, 0xf4f2ec], ['gideon', 0xf07a1e, 0xf4f2ec]].map(([id, b, t]) => ({ id, bot: () => kglKart(id, b, t) })).concat([{ id: 'sterling', bot: () => kglSterling() }]),
