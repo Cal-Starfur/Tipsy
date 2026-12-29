@@ -67503,7 +67503,14 @@ function hospReplyPlace(scene, r, card){
   const clampG = gx => Math.max(8, Math.min(vw - 8 - gw, gx));
   const hits = (gx, gTop, gBot) => !!(card && card.width) && gx < card.right + 8 && gx + gw > card.left - 8 && gTop < card.bottom + 8 && gBot > card.top - 8;
   let gx = clampG(x - (noFirst && noOn ? nw + 8 + w/2 : w/2)), top = Math.max(h + 8, y - 6), below = false;
-  if(hits(gx, top - h, top)){
+  /* (THE LAYOUT -- Sir, 2026-12-29, the phone shots of Ray and Nell circled: "this is the preferred lay out": the card over the speaker, the two
+     of them clear in the middle, his answers side by side just under their feet, tail up) */
+  { let fy = r.top + (RA ? scene.W(RA.x, RA.y, RA.z != null ? RA.z : bz) : scene.W(scene.botX, scene.botY, bz)).y*ky;
+    { const S = (() => { try { return el && el._at ? el._at(scene.time.now) : null; } catch(e){ return null; } })();   // (under the lower of the two: the speaker in front of him too)
+      if(S && Math.hypot(S.x - scene.botX, S.y - scene.botY) < 600) fy = Math.max(fy, r.top + scene.W(S.x, S.y, Math.max(S.z || 0, bz)).y*ky); }
+    const bt = fy + 10 + 28*scene.K*ky;   // (clear of his wheels at every view)
+    if(bt + h <= vh - 8 && !hits(gx, bt, bt + h)){ below = true; top = bt; } }
+  if(!below && hits(gx, top - h, top)){
     const L = card.left - 8 - gw, Rr = card.right + 8;
     if(L >= 8 && Math.abs(L + gw/2 - x) <= Math.abs(Rr + gw/2 - x) || Rr + gw > vw - 8 && L >= 8) gx = L; else if(Rr + gw <= vw - 8) gx = Rr;
     else { const fy = r.top + (RA ? scene.W(RA.x, RA.y, RA.z != null ? RA.z : bz) : scene.W(scene.botX, scene.botY, bz)).y*ky;
@@ -67753,18 +67760,20 @@ function hospSayCardPlace(scene){
   el.classList.remove("over", "sideR", "sideL");
   /* (never over Tipsey -- Sir, 2026-12-29, the phone check: a speaker stood off from him (the skate park's Jules, Palmline's Dario) hung the
      card on him: slid along, away from him, till it clears him) */
-  const tb = (() => { const bz = scene.botZ || 0, f = scene.W(scene.botX, scene.botY, bz + 10), hd = scene.W(scene.botX, scene.botY, bz + 105), hw = 34*scene.K*kx;
+  const tb = (() => { const bz = scene.botZ || 0, f = scene.W(scene.botX, scene.botY, bz + 10), hd = scene.W(scene.botX, scene.botY, bz + 80), hw = 30*scene.K*kx;   // (his body as drawn: taller, it pushed the card off a speaker beside him)
     return { l: r.left + f.x*kx - hw, r: r.left + f.x*kx + hw, t: r.top + hd.y*ky, b: r.top + f.y*ky }; })();
   const onTip = (L, T) => L < tb.r && L + w > tb.l && T < tb.b && T + h > tb.t;
-  let overOk = y - 6 - h >= 10, cxOver = Math.max(w/2 + 8, Math.min(vw - w/2 - 8, x + away*(w/2 - 34)));
+  let yOver = y, overOk = y - 6 - h >= 10, cxOver = Math.max(w/2 + 8, Math.min(vw - w/2 - 8, x + away*(w/2 - 34)));
   if(overOk && onTip(cxOver - w/2, y - 6 - h)){
     const tc = (tb.l + tb.r)/2, cR = tb.r + 8 + w/2, cL = tb.l - 8 - w/2, okR = cR <= vw - w/2 - 8, okL = cL >= w/2 + 8;
     const pick = x >= tc ? (okR ? cR : okL ? cL : null) : (okL ? cL : okR ? cR : null);
-    if(pick != null && Math.abs(pick - x) < w/2 + 20) cxOver = pick; else overOk = false; }   // (its tail still reaching their head; else beside them)
+    if(pick != null && Math.abs(pick - x) < w/2 + 20) cxOver = pick;   // (its tail still reaching their head)
+    else if(tb.t - 8 - h >= 10) yOver = tb.t - 2;   // (they stand in front of him: lifted over him, the pair under it -- the preferred layout)
+    else overOk = false; }
   if(overOk){                                  // room over the head
     const cx = cxOver;
     el.classList.add("over");
-    el.style.left = Math.round(cx) + "px"; el.style.top = Math.round(y - 6) + "px";
+    el.style.left = Math.round(cx) + "px"; el.style.top = Math.round(yOver - 6) + "px";
     el.style.setProperty("--tail", Math.round(Math.max(18, Math.min(w - 18, w/2 + (x - cx)))) + "px");
   } else {
     /* beside the head, on the side away from him if there is room, its top a little over it */

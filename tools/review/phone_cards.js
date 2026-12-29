@@ -39,7 +39,7 @@ const SITES = [
         const cv = s.game.canvas.getBoundingClientRect(), k = cv.width/s.scale.width, gz = s.botZ || 0;
         const P = (x, y, z) => { const w = s.W(x, y, z); return [cv.left + w.x*k, cv.top + w.y*k]; };
         const box = (x, y, z0, z1, hw) => { const f = P(x, y, z0), hd = P(x, y, z1); return { l: f[0] - hw*k, r: f[0] + hw*k, t: hd[1], b: f[1] }; };
-        const head = box(sx, sy, gz + 70, gz + 180, 20), tip = box(s.botX, s.botY, gz + 10, gz + 95, 30);   // (the speaker's head and body above the knee; Tipsey's body, flag aside)
+        const head = box(sx, sy, gz + 70, gz + 180, 20), tip = box(s.botX, s.botY, gz + 10, gz + 85, 30);   // (the speaker's head and body above the knee; Tipsey's body, flag aside)
         const card = q('docCard'), rep = q('docReply'), no = q('docNo');
         const hit = (a, b) => !!(a && b) && a.l < b.r - 2 && a.r > b.l + 2 && a.t < b.b - 2 && a.b > b.t + 2;
         const off = a => !!a && (a.l < 0 || a.r > innerWidth || a.t < 0 || a.b > innerHeight);

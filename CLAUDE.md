@@ -101,7 +101,10 @@
   every speech card and answer is checked at a phone's size before it lands -- `node tools/review/phone_cards.js` must PASS (390 x 664, views
   1-3, flat and on the Heights' shelves: the card and both answers on the screen, never over the speaker or Tipsey, never over each other).
   A new mission also runs its own ask there, `node tools/review/phone_asks.js --only <id> --png <dir>` (PASS, and look at the shot); the card never
-  lies over Tipsey, even when the speaker stands off from him. A card's `at` gives the speaker's real ground (`z`) when they
+  lies over Tipsey, even when the speaker stands off from him. THE LAYOUT (Sir, 2026-12-29, Ray's and Nell's asks circled: "this is the preferred
+  lay out"): the card over the speaker's head (lifted over Tipsey too when the speaker stands in front of him), the two of them clear in the
+  middle, and his answers side by side just under the lower of the two's feet, tail up (`hospReplyPlace`'s first choice); only when that runs
+  off the screen do they go over his head or beside the card. A card's `at` gives the speaker's real ground (`z`) when they
   stand off Tipsey's level; `hospSayCardPlace` and `hospReplyPlace` measure from the ground the two stand on, never from 0.
 
 ## Other rules
