@@ -625,6 +625,28 @@ async function worldTipClaim(
   await redis.expire(key, WORLD_TIP_TTL_SECONDS)
   return GIFT_TIP_CENTS
 }
+/** THE KART LEAGUE'S ENVELOPES (game/index.html kglTipPay): RACE_TIP_SLOTS
+ *  on each of the league's RACE_TIP_TRACKS tracks, asked for as
+ *  'r<track>.<slot>', each paid once per slot per server day. Keep
+ *  RACE_TIP_SLOTS in step with KGL_ITEMS.tips.n. */
+export const RACE_TIP_SLOTS = 8
+export const RACE_TIP_TRACKS = 6
+const RACE_TIP_RE = /^r(\d)\.(\d)$/
+async function raceTipClaim(
+  username: string,
+  id: string,
+  dateStr: string,
+): Promise<number> {
+  const m = RACE_TIP_RE.exec(id)
+  if (!m) return 0
+  if (Number(m[1]) >= RACE_TIP_TRACKS || Number(m[2]) >= RACE_TIP_SLOTS)
+    return 0
+  const key = tpWorldTipKey(username, dateStr)
+  const n = await redis.hIncrBy(key, id, 1)
+  if (n !== 1) return 0
+  await redis.expire(key, WORLD_TIP_TTL_SECONDS)
+  return GIFT_TIP_CENTS
+}
 export async function dbClaimGiftTip(
   username: string,
   id: string,
@@ -634,7 +656,9 @@ export async function dbClaimGiftTip(
   if (GIFT_TIP_IDS.has(id)) {
     const n = await redis.hIncrBy(tpGiftTipKey(username), id, 1)
     if (n === 1) credited = ONCE_TIP_CENTS[id] ?? GIFT_TIP_CENTS
-  } else credited = await worldTipClaim(username, id, dateStr)
+  } else if (id.startsWith('r'))
+    credited = await raceTipClaim(username, id, dateStr)
+  else credited = await worldTipClaim(username, id, dateStr)
   const walletCents =
     credited > 0
       ? await redis.hIncrBy(tpProfileKey(username), 'walletCents', credited)

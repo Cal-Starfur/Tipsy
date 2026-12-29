@@ -111,6 +111,16 @@ test('a world envelope pays once a day per slot', async () => {
   assert.equal(d.walletCents, 3 * GIFT_TIP_CENTS)
 })
 
+test('a race envelope pays once a day per track and slot', async () => {
+  const claim = (id: string, day: string) => dbClaimGiftTip('u', id, day)
+  assert.equal((await claim('r0.3', '2026-12-29')).credited, GIFT_TIP_CENTS)
+  assert.equal((await claim('r0.3', '2026-12-29')).credited, 0)
+  assert.equal((await claim('r5.7', '2026-12-29')).credited, GIFT_TIP_CENTS)
+  assert.equal((await claim('r0.3', '2026-12-30')).credited, GIFT_TIP_CENTS)
+  for (const id of ['r6.0', 'r0.8', 'r0.12', 'r0', 'r-1.0'])
+    assert.equal((await claim(id, '2026-12-29')).credited, 0)
+})
+
 test('a world envelope past the slots, or in a hood not owned, pays nothing', async () => {
   for (const id of [
     `w0.${WORLD_TIP_SLOTS}`,
