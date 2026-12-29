@@ -6270,6 +6270,33 @@
 "group": "Flats consistency audit",
 "deps": [],
 "status": "built"
+},
+{
+"id": "hl-flats",
+"title": "Heavy-lift drone missions, The Flats: three to build",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood)",
+"deps": [],
+"status": "blocked",
+"note": "None yet: Letters on the Hill is Sugar Hill's (SEASON_HOOD_OF). Kept simple, no failing. Waiting on Sir for the three stories. Sir, 2026-12-29: \"we should probably have 3 heavy drone missions per hood\""
+},
+{
+"id": "hl-sugar",
+"title": "Heavy-lift drone missions, Sugar Hill: two more to build",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood)",
+"deps": [],
+"status": "blocked",
+"note": "Letters on the Hill is the first. Waiting on Sir for the stories. Sir, 2026-12-29: \"we should probably have 3 heavy drone missions per hood\""
+},
+{
+"id": "hl-hoods",
+"title": "Heavy-lift drone missions, every other hood: three each",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood)",
+"deps": [],
+"status": "blocked",
+"note": "The dangers (a letter's swing dropping the load, gusts, things in the air, hard landings) come in with the later ones: Sir, 2026-12-29, \"in the future we will have all the dangers\". Planned as each hood is built. Sir, 2026-12-29: \"we should probably have 3 heavy drone missions per hood\""
 }
 ],
 "meta": {

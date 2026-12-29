@@ -1034,3 +1034,8 @@ graph LR
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)
 - [ ] `flats-13-panels` Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in
 - [?] `flats-15-walkers` Flats #15: Veterans Memorial Park trail walkers and joggers walk through Tipsey and each other -- hold them out (Tipsey 52, each other 37), sidestep on their own side, wait if blocked
+
+## Waiting on your decision -- Heavy-lift drone missions (three to each hood)
+- [!] `hl-flats` Heavy-lift drone missions, The Flats: three to build (None yet: Letters on the Hill is Sugar Hill's (SEASON_HOOD_OF). Kept simple, no failing. Waiting on Sir for the three stories. Sir, 2026-12-29: "we should probably have 3 heavy drone missions per hood")
+- [!] `hl-sugar` Heavy-lift drone missions, Sugar Hill: two more to build (Letters on the Hill is the first. Waiting on Sir for the stories. Sir, 2026-12-29: "we should probably have 3 heavy drone missions per hood")
+- [!] `hl-hoods` Heavy-lift drone missions, every other hood: three each (The dangers (a letter's swing dropping the load, gusts, things in the air, hard landings) come in with the later ones: Sir, 2026-12-29, "in the future we will have all the dangers". Planned as each hood is built. Sir, 2026-12-29: "we should probably have 3 heavy drone missions per hood")
