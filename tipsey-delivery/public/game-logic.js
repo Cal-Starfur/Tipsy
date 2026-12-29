@@ -219242,6 +219242,7 @@ function nwSitShift(scene){
   R.game = secShiftGame(NW_SHIFT, won => {
     const heldNow = ((secShiftGame.cur && secShiftGame.cur.G && secShiftGame.cur.G.cast) || []).filter(c => c.jailed).map(c => c.mask);   // (the gang held in the cell: the police take them in the morning)
     R.game = null;
+    if(typeof scene.groundCacheDropFeeds === 'function') scene.groundCacheDropFeeds();   // (the cameras' ground tiles freed: groundCacheSet)
     if(scene.ow) scene.ow.vel = 0;
     scene.throttle = 0;
     try { game.loop.wake(); game.loop.resetDelta(); } catch(e){}
@@ -230702,7 +230703,23 @@ class WorldScene extends Phaser.Scene {
      the scene's; any change throws every tile away. At most max tiles
      are kept, the least recently used going first. */
   groundCacheOn(){ return GROUND_CACHE.on; }
+  /* (THE CAMERAS' OWN GROUND -- Sir, 2026-12-29, "lets work on the slow camera switching": a Night Watch feed (_photoOn) at its zoom keeps its own
+     set of tiles apart from the street's, one set a zoom (the feeds are at three), so a switch finds its ground painted -- every switch repainted
+     ~6 tiles, 250-350 ms, as the zooms swapped the one set out; the street's set is kept aside and taken back after. groundCacheDropFeeds frees them) */
+  groundCacheSet(){
+    const want = this._photoOn ? 'f' + this.K.toFixed(4) : 'main';
+    if(this._gcSet === want) return;
+    const S = this._gcSets || (this._gcSets = new Map());
+    if(this._gc){ for(const c of this._gc.chunks.values()) c.rt.setVisible(false); if(this._gc.job) this._gc.job = null; S.set(this._gcSet || 'main', this._gc); }
+    this._gc = S.get(want) || null; this._gcSet = want;
+  }
+  groundCacheDropFeeds(){
+    if(this._gcSet && this._gcSet !== 'main'){ this._photoOn = false; this.groundCacheSet(); }
+    const S = this._gcSets; if(!S) return;
+    for(const [k, gc] of S){ if(k === 'main') continue; for(const c of gc.chunks.values()) c.rt.destroy(); if(gc.stash) for(const c of gc.stash.chunks.values()) c.rt.destroy(); for(const rt of gc.pool || []) rt.destroy(); S.delete(k); }
+  }
   groundCacheFrame(){
+    this.groundCacheSet();
     const GC = GROUND_CACHE, lay = this.groundLayer;
     const gc = this._gc || (this._gc = { key: null, chunks: new Map(), frame: 0, painted: 0, paintMs: 0, live: 0, hits: 0 });
     gc.frame++;
@@ -230758,7 +230775,7 @@ class WorldScene extends Phaser.Scene {
     while(want.length && (n === 0 || performance.now() - t0 < GC.budgetMs)){ const [i, j] = want.shift(); this.groundCachePaint(i, j); n++; }
     if(want.length){ hideAll(); gc.live++; gc.painted += n; gc.paintMs += performance.now() - t0; return false; }
     /* ahead of the view, one tile, on a frame that painted none */
-    if(n === 0 && GC.prefetch){
+    if(n === 0 && GC.prefetch && !this._photoOn){   // (a camera never moves: no ring ahead of it -- groundCacheSet)
       /* (a tile round the view, a tile's width out, painted IN STEPS, GC.stepMs a frame: groundCacheJobRun -- whole, one tile was
          ~50-60 ms in one frame each time he crossed a tile's edge, Sir 2026-12-01) */
       if(!gc.job){
@@ -230780,9 +230797,10 @@ class WorldScene extends Phaser.Scene {
       if(vis){ c.rt.setPosition(Ox + c.i*S - GC.pad, Oy + c.j*S - GC.pad); c.used = gc.frame; }
       c.rt.setVisible(vis);
     }
-    if(gc.chunks.size > GC.max){
+    const gcMax = this._photoOn ? 80 : GC.max;   // (a camera zoom's set: the eight wide feeds' own tiles, no ring)
+    if(gc.chunks.size > gcMax){
       const old = [...gc.chunks.entries()].filter(([, c]) => c.used !== gc.frame && !(gc.job && gc.job.c === c)).sort((p, q) => p[1].used - q[1].used);
-      for(const [k, c] of old.slice(0, gc.chunks.size - GC.max)){ c.rt.setVisible(false); (gc.pool || (gc.pool = [])).push(c.rt); gc.chunks.delete(k); }   // (kept for the next tile: a new render texture each was ~11% of a paint)
+      for(const [k, c] of old.slice(0, gc.chunks.size - gcMax)){ c.rt.setVisible(false); (gc.pool || (gc.pool = [])).push(c.rt); gc.chunks.delete(k); }   // (kept for the next tile: a new render texture each was ~11% of a paint)
     }
     return true;
   }
@@ -231007,7 +231025,10 @@ class WorldScene extends Phaser.Scene {
     const bc = this._bc, BC = BUILDING_CACHE;
     for(let i = this._segN; i < this._segPool.length; i++) this._segPool[i].clear();
     if(this._glowPool) for(let i = this._glowN || 0; i < this._glowPool.length; i++) this._glowPool[i].clear();
-    if(bc && bc.px > BC.maxPx){
+    /* (a Night Watch shift: the eleven cameras' buildings kept the night through -- Sir, 2026-12-29, the slow switching: at 20 M px cams 3, 4 and 7
+       repainted 100-150 pieces, 300-480 ms, each time; back to 20 M once the shift is over) */
+    const maxPx = BC.maxPx*(typeof NW !== 'undefined' && NW.game ? 2 : 1);
+    if(bc && bc.px > maxPx){
       /* least recently used first: whole images, and single tiles of a tiled one */
       const old = [];
       for(const [k, e] of bc.cache){
@@ -231016,7 +231037,7 @@ class WorldScene extends Phaser.Scene {
         else if(e.used !== bc.frame) old.push({ used: e.used, px: e.px, go: () => { e.rt.destroy(); bc.cache.delete(k); } });
       }
       old.sort((p, q) => p.used - q.used);
-      for(const o of old){ if(bc.px <= BC.maxPx) break; o.go(); bc.px -= o.px; }
+      for(const o of old){ if(bc.px <= maxPx) break; o.go(); bc.px -= o.px; }
     }
   }
   bcClear(){
