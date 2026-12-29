@@ -282182,6 +282182,7 @@ function rkLineupTick(scene, ow, now){
 function rkRivalZ(D, R, dtS){ if(D.dune) R.z = duneAirStep(R.da || (R.da = {}), rkZ(D, R.x, R.y), dtS, Math.abs(R.vel || 0), rdsKick(R.x, R.y) > 0 ? RDS_KICK.lift : 0); }
 function rkRivalTick(scene, ow, dt){
   const D = rkD(), R = RK.rival, P = rkPlan(D); if(!R || R.done) return;
+  if(D.on && D.on.take && D.on.take(scene, ow, R, P, dt)) return;              // (a race's own has him for now: a pit stop)
   const Q = R.q, p0 = fsAtS(P.ss, R.s, R.i), gap = R.s - (RK.myS || 0);
   let k = Q.pace*(1 + 0.06*Math.sin(R.s/1500 + Q.ph[0]) + 0.035*Math.sin(R.s/520 + Q.ph[1]));
   k *= gap > 500 ? 0.84 : gap < -1100 ? 1.05 : 1;                              // (well ahead he eases off; behind, a little push: RK13)
@@ -282195,7 +282196,7 @@ function rkRivalTick(scene, ow, dt){
   rkRivalZ(D, R, dt/1000);
   rivalFx(R, dt, D.off ? D.off(R.x, R.y) : false, 0, R.D);
   if(R.s >= P.fin.s){ R.done = true; R.t = RK.el; if(!D.heats && RK.stage === 'live') csSay(D.rival.name + " is home! " + csTimeText(R.t)); }
-  raceBump(scene, ow, R, D.rival.R, RK.el, dt, D.rival.name);                   // (solid to him, and a bump knocks them both: RACE_BUMP)
+  if(!(KGL.on && KGL.hand && KGL.hand.pit)) raceBump(scene, ow, R, D.rival.R, RK.el, dt, D.rival.name);                   // (solid to him, and a bump knocks them both: RACE_BUMP)
 }
 /* WHAT STANDS ON THE COURSE (hay, crates): each solid on its own footprint as it lies now, shoved the way it is hit (RK7) */
 function rkPropOver(b, x, y, R){ const a = (b.a0 || 0) + b.rot, c = Math.cos(a), s = Math.sin(a), dx = x - b.cx - b.ox, dy = y - b.cy - b.oy; return Math.abs(dx*c + dy*s) < b.len/2 + R && Math.abs(-dx*s + dy*c) < b.dep/2 + R; }
@@ -286572,7 +286573,7 @@ function kgPlan(id){
   const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y) - (q.z || 0)*KGL_OVER.bank); return m; };
   for(let i = 0; i < N; i++){ let k = 0; for(let j = -3; j <= 3; j++){ const v = ss[(i + j + N) % N].k; if(Math.abs(v) > Math.abs(k)) k = v; }
     if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(HW + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
-    if(mx < KG.wall.x + 60 || far(mx, my) < HW + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
+    if(mx < KG.wall.x + 60 || far(mx, my) < HW + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60) || (KT && kglPitPath().near(mx, my).d < 135)) continue;
     tyres.push({ i, a: p0, b: p1, x: mx, y: my, n: Math.max(1, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)/36)) }); }
   /* the fence: on the block's own outline (SP19), open at the gate */
   const segs = [], G = KG.gate;
@@ -286623,8 +286624,11 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
   const PL = [[30420, 14330], [30080, 14080], [PT.x, 13700], [PT.x, 12600], [PT.x, 11500], [30060, 11130], [30330, 10900]];
   for(let i = 0; i < PL.length - 1; i++){ const m = Math.max(1, Math.round(Math.hypot(PL[i + 1][0] - PL[i][0], PL[i + 1][1] - PL[i][1])/200)); for(let k = 0; k < m; k++){ const f = t => [PL[i][0] + (PL[i + 1][0] - PL[i][0])*t, PL[i][1] + (PL[i + 1][1] - PL[i][1])*t]; line(f(k/m), f((k + 1)/m), PT.half, KG.asphP, 0.45); }
     if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
-  /* the circuit (a league layout's own ground under it, its strips over it: KGT) */
+  /* the circuit (a league layout's own ground under it, its strips over it: KGT); a league race's pit lane is wide enough to pass a racer in his box, PIT painted on the way in */
   const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
+  if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45); line([30042, 13500], [30042, 11800], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
+    const G = kglPitPath(), d = G.near(30080, 13990).s, a = G.at(d - 20), b = G.at(d + 20), th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s = Math.sin(th), bar = (u0, u1, v0, v1) => q4([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const m = [(a.x + b.x)/2, (a.y + b.y)/2]; return [m[0] + c*u - s*v, m[1] + s*u + c*v]; }), KG.edge, 0.85);
+    bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); }
   const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
   const up = i => !!id && (ss[i].z > 0 || ss[(i + 1) % N].z > 0);
   for(let i = 0; i < N; i++){ if(up(i)) continue; const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
@@ -286774,7 +286778,7 @@ function pkpKeeper(i){ const C = pkpKeeper.c || (pkpKeeper.c = []); if(C[i]) ret
 const KGL_RACERS = [['axle', "Axle", () => KTR_RIVAL.loadout], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", 0xf07a1e, 0xf4f2ec], ['ironclad', "Ironclad", 0x59616e, 0xf2a02e], ['bareframe', "Bareframe", 0x26282f, 0x3fc8f0], ['longstride', "Longstride", 0x3a4048, 0xf2c94c],
   ['brennan', "Captain Brennan", 0xd8352a, 0xf2c230], ['hank', "Hank", 0xe8b32a, 0x2b2e33], ['hana', "Hana", 0x2f9a6a, 0xf4f2ec], ['enzo', "Enzo", 0xf0e4cc, 0xc23a2a], ['sofia', "Sofia", 0xf08fb0, 0xfdf6ee], ['malia', "Malia", 0x2fb4b6, 0xff7a5c],
   ['hazel', "Hazel", 0x8a68c8, 0xf6e27a], ['otis', "Otis", 0x2a4478, 0xe0a92e], ['okafor', "Dr. Okafor", 0xf2f5f7, 0x2f7fd0], ['nell', "Nell", 0x2a6f9e, 0xf4f2ea], ['dante', "Dante", 0x2f333c, 0xe2574c], ['bruce', "Bruce", 0x5fae4a, 0xf2f0e4],
-  ['walter', "Walter", 0x7a5c3c, 0xe8d9b0], ['ines', "Ines", 0xf4f2ec, 0xd8352a], ['linh', "Linh", 0x58b8e8, 0xffffff], ['pirate', "Porch Pirate", 0x34303f, 0xe8b23a], ['rusty', "Rusty", 0x8f5a3a, 0x7fd0c8], ['william', "William", 0x2f8f8a, 0xf2c14e]].map(([id, name, b, t]) => ({ id, name, load: () => typeof b === 'function' ? Object.assign({}, b()) : kglKart(id, b, t) }));
+  ['walter', "Walter", 0x7a5c3c, 0xe8d9b0], ['ines', "Ines", 0xf4f2ec, 0xd8352a], ['linh', "Linh", 0x58b8e8, 0xffffff], ['pirate', "Porch Pirate", 0x34303f, 0xe8b23a], ['rusty', "Rusty", 0x8f5a3a, 0x7fd0c8], ['william', "William", 0x2f8f8a, 0xf2c14e]].map(([id, name, b, t]) => ({ id, name, c: typeof b === 'number' ? b : id === 'sterling' ? 0xc22a30 : 0x2f7fd0, load: () => typeof b === 'function' ? Object.assign({}, b()) : kglKart(id, b, t) }));
 const KGL_BOTS = ['axle', 'sterling', 'gideon', 'ironclad', 'bareframe', 'longstride'];
 /* the grid: three people and a robot at the wheel, none of them his own pick */
 function kglDraw4(){ const T = kglT(), me = kglMe().id, take = (L, n) => { const A = L.filter(w => w.id !== me), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const bot = r => KGL_BOTS.includes(r.id), p = take(KGL_RACERS.filter(r => !bot(r)), 3), b = take(KGL_RACERS.filter(bot), 1); return [p[0], b[0], p[1], p[2]].map(r => ({ id: r.id, bot: r.load })); }
@@ -286843,11 +286847,96 @@ function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
 function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; KGL.it = null; kglSlot(false); kglSplat(false, 0); if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
 /* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
-function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
+function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; if(kglInPit(x, y)) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
 /* a boost has him till then: a strip or a charge pack (padT, its full flames), or the push out of a drift (pushT, a small one: Sir, 2026-12-29, "Make the flames smaller on the drift hop") */
 const kglFast = () => Math.max(KGL.padT, KGL.pushT || 0);
-function kglPhys(D){ const B = KGL_PLAN, s = scn(), h = KGL.hand || {}, n = s ? s.time.now : 0; D.vMax *= 1 - KGL_OVER.hill*((KGL.at || {}).gr || 0); if(!kgpGas() && !(kgpHas('brake') && s && s.ow.vel < 0.05)) D.accel = 0; D.vMax *= 1 + KGL_ITEMS.tips.vMul*(KGL.tips || 0); if(n < (h.fullT || 0)){ D.vMax *= 1.3; D.accel *= 2.4; D.leanGain *= 0.4; D.clipThresh *= 4; return; } if(n < (h.slowT || 0)) D.vMax *= 0.6; if(n < (h.dogT || 0)) D.vMax *= 0.68; if(s && s.time.now < kglFast()){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < (KGL.dragT || 0)) D.vMax *= 0.45; if(s && s.time.now < kglFast()) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
+function kglPhys(D){ const B = KGL_PLAN, s = scn(), h = KGL.hand || {}, n = s ? s.time.now : 0; D.vMax *= (1 - KGL_OVER.hill*((KGL.at || {}).gr || 0))*kglWorn(h); if(!kgpGas() && !(kgpHas('brake') && s && s.ow.vel < 0.05)) D.accel = 0; D.vMax *= 1 + KGL_ITEMS.tips.vMul*(KGL.tips || 0); if(n < (h.fullT || 0)){ D.vMax *= 1.3; D.accel *= 2.4; D.leanGain *= 0.4; D.clipThresh *= 4; return; } if(n < (h.slowT || 0)) D.vMax *= 0.6; if(n < (h.dogT || 0)) D.vMax *= 0.68; if(s && s.time.now < kglFast()){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < (KGL.dragT || 0)) D.vMax *= 0.45; if(s && s.time.now < kglFast()) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
   if(KGL.sfc){ D.vMax *= KGL.sfc === 1 ? B.rough : B.grass; } }
+/* THE PIT STOPS (Sir, 2026-12-29: "they change the tires yea i dont think i want them out on the course"; "not everyone gets a porch pirate for a helper but everyone gets something different"): tires wear as
+   a racer goes (o.wear, 0 to 1: more of it drifting or off the road) and the worn ones slow him. Driven into the lane off the last bend he is taken along it (kglPitPath, one line for them all, a dip in to
+   each one's own box), jacked up while his own helper (KGL_CREW) goes round the four wheels, and let go with fresh tires and the strip's boost. The others do the same. Not on the last lap.
+   ONE STOP A RACE (Sir, 2026-12-29: "Only one pit stop and if the racer by passes it they get a flat tire or a mechanical break down"): it can be made at the end of any lap up to the middle one (kglPitLast); gone by a last time without
+   it, somewhere on the next lap a tire goes flat or the engine gives out (o.broke), and he limps until he comes in or it is over. Once stopped (o.pitted) the lane is only a road, and those tires see him home.
+   o.pit: { d, v: how far along the lane and how fast, box, t: when he stopped, out: gone again } */
+const KGL_PIT = { v: 0.68, out: 1.02, hold: 2350, slow: 0.2, lap: 0.29, drift: 1.4, rough: 1.4, again: 0.8, flat: 0.66, engine: 0.68, stall: 2600, skips: 0.35, bx: 29866, px: 29976, boxes: [12190, 12470, 12750, 13030, 13310, 13570], dip: 270, first: 170, each: 530, work: 370, wheel: [27, 25], jack: 13, stand: 34,
+  path: [[30620, 14432], [30400, 14330], [30190, 14150], [30050, 13930], [29985, 13700], [29976, 13480], [29976, 13000], [29976, 12500], [29976, 12000], [29976, 11640], [30010, 11380], [30130, 11130], [30330, 10930], [30600, 10780]] };
+/* EACH RACER'S OWN HELPER, from their shop, their crew or their kind; nobody's the same as another's. None of them ever leaves the pit lane */
+const KGL_CREW = { brennan: () => fyLook('ff0'), hank: () => PG_FAMILY.danny, hana: () => TH_FAMILY.yumi, enzo: () => PZ_FAMILY.luca, sofia: () => CC_FAMILY.gino, malia: () => PSC_FAMILY.makoa, hazel: () => FL_FAMILY.rowan, otis: () => LR_FAMILY.marcus,
+  okafor: () => kglCrewWear(0x0fa1, 'f', SCHOOL_NURSE_UNIFORM), nell: () => fmLooks().teo, dante: () => SF_FAMILY.marisol, bruce: () => vdLooks().mia, walter: () => GL_FAMILY.ned, ines: () => lhLooks().master, linh: () => SU_FAMILY.bao, pirate: () => nwPirateLook('gull'),
+  rusty: () => streetLook(0x7e3f1, { adult: true, aid: 'none', type: 'tweaker', sex: 'f' }), william: () => williamLook(2), axle: () => kgLooks().keep, sterling: () => kglMake('silkline'), gideon: () => lhLooks().crew,
+  ironclad: () => kglCrewWear(0x1c1a, 'm', { shirt: { c: 0x59616e, dk: 0x444a54 }, pants: { c: 0x3a4658, dk: 0x2b3442 }, shoe: { c: 0x5a3e28, dk: 0x3f2b1c }, vest: { c: 0xf2a02e, dk: 0xbf7a1c }, hat: { kind: 'hardhat', col: 0xf2c230 }, shoeKind: 'boot' }),
+  bareframe: () => kglCrewWear(0xba2e, 'f', { shirt: { c: 0x3fa8d0, dk: 0x2f82a4 }, pants: { c: 0x2b2e36, dk: 0x1e2026 }, shoe: { c: 0xf2f0ea, dk: 0xd2cfc6 }, vest: { c: 0xf6f7f4, dk: 0xd8dad4 }, glasses: 0x2b2e33, shoeKind: 'sneaker' }),
+  longstride: () => kglCrewWear(0x105c, 'm', CGN_COURIER_UNIFORM), dash: () => kglCrewWear(0xda54, 'f', { shirt: { c: 0xff7a5c, dk: 0xcc5a40 }, pants: { c: 0x2f6f9e, dk: 0x23547a, shorts: true }, shoe: { c: 0xf2f0ea, dk: 0xd2cfc6 }, cap: { c: 0xf4f2ec, dk: 0xcfccc4, top: 0xffffff, badge: 0xff7a5c }, shoeKind: 'sneaker' }) };
+function kglCrewWear(seed, sex, U){ return Object.assign({}, streetLook(seed, { adult: true, aid: 'none', type: sex === 'f' ? 'woman' : 'man', sex }), { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); }
+function kglCrewLook(id){ const C = kglCrewLook.c || (kglCrewLook.c = {}); return C[id] || (C[id] = (KGL_CREW[id] || KGL_CREW.axle)()); }
+/* the lane's line, a point every 20 or so: how far along, which way */
+function kglPitPath(){ if(kglPitPath.c) return kglPitPath.c; const P = KGL_PIT.path, ss = []; let L = 0; for(let i = 0; i < P.length - 1; i++){ const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], m = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1])/20));
+    for(let k = 0; k < m; k++){ const t = k/m, f = j => 0.5*(2*b[j] + (c[j] - a[j])*t + (2*a[j] - 5*b[j] + 4*c[j] - d[j])*t*t + (3*b[j] - a[j] - 3*c[j] + d[j])*t*t*t); ss.push({ x: f(0), y: f(1) }); } }
+  ss.push({ x: P[P.length - 1][0], y: P[P.length - 1][1] }); ss.forEach((q, i) => { if(i) L += Math.hypot(q.x - ss[i - 1].x, q.y - ss[i - 1].y); q.s = L; });
+  const at = d => { d = Math.max(0, Math.min(L - 0.01, d)); let a = 0, b = ss.length - 1; while(b - a > 1){ const m = (a + b) >> 1; if(ss[m].s <= d) a = m; else b = m; } const u = (d - ss[a].s)/(ss[b].s - ss[a].s || 1); return { x: ss[a].x + (ss[b].x - ss[a].x)*u, y: ss[a].y + (ss[b].y - ss[a].y)*u }; };
+  const near = (x, y) => { let m = null, e = 1e9; for(const q of ss){ const d = Math.hypot(q.x - x, q.y - y); if(d < e){ e = d; m = q; } } return { d: e, s: m.s }; };
+  return (kglPitPath.c = { ss, L, at, near, box: KGL_PIT.boxes.map(y => near(KGL_PIT.px, y).s) }); }
+const kglInPit = (x, y) => x < 30120 && y > 10800 && y < 14400 && x > 29780 && kglPitPath().near(x, y).d < 125;
+/* where along the course (rk) there is still a stop worth making: a lap and more to go */
+const kglPitOpen = s => { const C = rkPlan(rkD()), P = kgPlan(KGL.on); return !!C && !!P && C.fin.s - s > P.L*0.6; };
+function kglPitIn(o, x, y, v, box, now){ const G = kglPitPath(), n = G.near(x, y), c = G.at(n.s); o.pit = { d: n.s, d0: n.s, ox: x - c.x, oy: y - c.y, v: Math.max(0.3, v), box, t: null, out: 0, at: now }; o.wearT = o.dogT = o.slowT = 0; }
+/* where he is in the lane: on its line, in to his box, eased on from wherever he came in */
+function kglPitAt(p, d){ const G = kglPitPath(), q = G.at(d), sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, k = sm(1 - Math.abs(d - G.box[p.box])/KGL_PIT.dip), e = 1 - sm((d - p.d0)/380); return { x: q.x + (KGL_PIT.bx - KGL_PIT.px)*k + p.ox*e, y: q.y + p.oy*e }; }
+/* a frame of it; true: out of the lane */
+function kglPitStep(o, dt, now){ const K = KGL_PIT, G = kglPitPath(), p = o.pit, rest = G.box[p.box] - p.d, others = [KGL.hand, RK.rival, ...KGL.field].filter(q => q && q !== o && q.pit).map(q => q.pit);
+  if(p.t == null){ let w = Math.min(K.v, Math.sqrt(rest*0.0032) + 0.01); for(const q of others) if(q.d > p.d && q.d - p.d < 170 && !(q.t != null && !q.out)) w = Math.min(w, q.d - p.d < 125 ? q.v*0.6 : q.v); p.v += Math.max(-0.0024*dt, Math.min(0.0008*dt, w - p.v)); p.d += Math.min(rest, p.v*dt); if(G.box[p.box] - p.d < 2){ p.d = G.box[p.box]; p.v = 0; p.t = now; p.w0 = o.wear || 0; p.n = 0; } }
+  else if(!p.out){ const n = Math.max(0, Math.min(4, Math.floor((now - p.t - K.first - K.work)/K.each) + 1)); if(n > p.n){ p.n = n; if(o === KGL.hand && typeof sfxThump === "function") sfxThump(0.28); } o.wear = p.w0*(1 - p.n/4);
+    if(now - p.t > K.hold && (o === KGL.hand || now - p.t > K.hold + 900 || !others.some(q => q.d > p.d - 330 && q.d < p.d + 60 && !(q.t != null && !q.out)))){ p.out = now; o.wear = 0; o.pitted = true; o.broke = null; if(o === KGL.hand){ KGL.padT = now + KGL_PLAN.pad.ms + 500; if(typeof sfxSkeeChime === "function") sfxSkeeChime(true); } else o.boostT = now + 1200; } }
+  else { let w = K.out; const my = KGL.hand.pit; if(o !== KGL.hand) for(const q of others) if((q !== p && q.d > p.d - (q === my ? 70 : 0)) && q.d - p.d < 170 && !(q.t != null && !q.out)) w = Math.min(w, q.v*0.7); p.v += Math.max(-0.0024*dt, Math.min(0.0017*dt, w - p.v)); p.d += p.v*dt; }   // (never out through whoever is beside him: he goes first)
+  const a = kglPitAt(p, p.d - 7), b = kglPitAt(p, p.d + 7), c = kglPitAt(p, p.d); o.wheelV = p.v; p.x = c.x; p.y = c.y; p.th = Math.atan2(b.y - a.y, b.x - a.x); return p.d > G.L - 12; }
+/* him: in as he drives into it, and his own again as he comes out onto the road */
+function kglPitMe(scene, ow, dt, now){ const H = KGL.hand; if(!H.pit){ if(H.pitted || ow.px > 30040 || ow.py < 13150 || ow.py > 14150 || ow.vel < 0.1 || kglUp(H, now) || now < (H.liftT || 0) || !kglPitOpen(RK.myS || 0) || !kglInPit(ow.px, ow.py)) return; kglPitIn(H, ow.px, ow.py, ow.vel, 0, now); KGL.hop = null; KGL.pushT = KGL.padT = 0; ow.spin = null; ow._bk = null; }
+  const out = kglPitStep(H, dt, now), p = H.pit; ow.px = p.x; ow.py = p.y; scene.botX = p.x; scene.botY = p.y; ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(p.th - ow.yaw)*Math.min(1, dt*0.02)); ow.vel = 0; if(out){ ow.vel = p.v; H.pit = null; H.pitT = now; } }
+/* one of the others: his lap to stop on, as he comes to where the lane leaves the road */
+function kglPitTurn(o, was, s, L){ const e = KGL.pitS == null ? (KGL.pitS = kglNearS(kgPlan(KGL.on), ...KGL_PIT.path[0]).s) : KGL.pitS, g = (s - e + L) % L; if(g < 140 && (was - e + L) % L > L*0.5){ o.passes = (o.passes || 0) + 1; if(o.skip && o.passes === kglPitLast()) o.brkS = o.prog + L*(0.08 + Math.random()*0.3); return !!o.stops && o.stops.includes(o.passes); } return false; }
+function kglPitThem(P, F, dt, now){ const R = RK.rival; for(const k of F){ const w = k.ps; k.ps = k.s; if(!k.pit){ if(w == null || RK.stage !== 'live' || kglUp(k, now) || !kglPitTurn(k, w, k.s, P.L) || !kglPitOpen(k.prog)) continue; kglPitIn(k, k.x, k.y, k.v, k.i + 2, now); }
+    const out = kglPitStep(k, dt, now), p = k.pit, q = kglOn(P, p.x, p.y, k.pi), ds = ((q.s - k.s + P.L*1.5) % P.L) - P.L/2; k.s = q.s; k.ps = q.s; k.lat = Math.max(-420, Math.min(420, q.v)); k.prog += Math.max(0, ds)*KGL.pk; k.x = p.x; k.y = p.y; k.th = p.th; k.v = p.v; if(out){ k.pit = null; k.want = kglT().lane*Math.sign(k.lat || 1); } } }
+/* the rival in the lane (his own driving otherwise): true while it has him */
+function kglTake(scene, ow, R, C, dt){ const P = kgPlan(KGL.on), now = scene.time.now; if(!P || R.done) return false; const s = kglOn(P, R.x, R.y, R.pi).s, w = R.ps; R.ps = s; if(!R.pit){ if(w == null || RK.stage !== 'live' || kglUp(R, now) || !kglPitTurn(R, w, s, P.L) || !kglPitOpen(R.s)) return false; kglPitIn(R, R.x, R.y, R.vel || 0.6, 1, now); }
+  const out = kglPitStep(R, dt, now), p = R.pit, n = rkNearest(C, p.x, p.y, R.i); R.i = n.i; R.s = Math.max(R.s, n.s); R.x = p.x; R.y = p.y; R.th = p.th; R.vel = p.v; R.z = 0; R.moving = p.v > 0.02; if(out){ R.pit = null; R.car = { x: p.x, y: p.y, yaw: p.th, dir: p.th, vel: p.v, lean: 0, dist: R.s, dr: false, drS: 0, slip: 0, kvx: 0, kvy: 0 }; } return true; }
+/* the tires going, a frame */
+function kglWear(ow, P, dt, now){ const K = KGL_PIT, add = (o, v, k) => { if(o && !o.pit) o.wear = Math.min(o.pitted ? K.again : 1, (o.wear || 0) + v*dt/P.L*K.lap*k); }; add(KGL.hand, Math.abs(ow.vel), (KGL.hop && KGL.hop.dir ? K.drift : 1)*(KGL.sfc ? K.rough : 1)); add(RK.rival, RK.rival && RK.rival.vel || 0, 1); for(const k of KGL.field) add(k, k.v, 1);
+  if(KGV.puffs.length < 80) for(const w of kglAll()) if((w.o.wear || 0) > 0.72 && w.v > 0.3 && !w.air && now > (w.o.wearT || 0) && Math.hypot(w.x - ow.px, w.y - ow.py) < 1600){ w.o.wearT = now + 190 - 110*w.o.wear; const sd = Math.random() < 0.5 ? -1 : 1, c = Math.cos(w.th), s = Math.sin(w.th); KGV.puffs.push({ x: w.x - c*40 - s*sd*28, y: w.y - s*40 + c*sd*28, z: w.z + 8, l: 0.8, c: [0.42, 0.42, 0.45] }); } }
+const kglWorn = o => (1 - KGL_PIT.slow*((o && o.wear) || 0))*(!o || !o.broke ? 1 : o.broke === 'flat' ? KGL_PIT.flat : scn().time.now - o.brokeT < KGL_PIT.stall ? 0.02 : KGL_PIT.engine);
+/* the lap whose end is the last safe chance to stop */
+const kglPitLast = () => Math.ceil(rkD().laps/2);
+/* gone by it: where on the next lap it gives out, and then what goes */
+function kglBreaks(ow, P, dt, now){ const H = KGL.hand, C = rkPlan(rkD()), n = rkD().laps, me = RK.myS || 0; if(!H.pitted && !H.pit && H.brkS == null && n - Math.floor((C.fin.s - me)/P.L) > kglPitLast() && ow.px > 30100 && ow.py < 12300) H.brkS = me + P.L*(0.06 + Math.random()*0.3);
+  for(const w of kglAll()){ const o = w.o; if(o.brkS != null && !o.broke && !o.pit && !o.pitted && w.prog > o.brkS && !w.air){ o.broke = Math.random() < 0.5 ? 'flat' : 'engine'; o.brokeT = now; o.wear = 1; o.boostT = o.fullT = 0; if(w.id === 'me'){ KGL.padT = KGL.pushT = 0; KGL.hop = null; ow.vel *= 0.6; if(typeof sfxThump === "function") sfxThump(0.7); }
+      if(KGV.on) for(let i = 0; i < 12; i++) KGV.puffs.push({ x: w.x + Math.cos(i*2.4)*(16 + i*4), y: w.y + Math.sin(i*2.4)*(16 + i*4), z: w.z + 14 + (i % 4)*14, l: 1.3, a: 0.6, g: 1.3, c: o.broke === 'flat' ? [0.3, 0.3, 0.33] : [0.13, 0.13, 0.15] }); }
+    if(!o.broke || o.pit) continue; if(w.id === 'me' && o.broke === 'engine' && now - o.brokeT < KGL_PIT.stall) ow.vel *= Math.exp(-dt*0.0035);
+    if(KGV.puffs.length < 110 && now > (o.brkP || 0)){ const c = Math.cos(w.th), s = Math.sin(w.th), en = o.broke === 'engine'; if(!en && w.v < 0.05) continue; o.brkP = now + (en ? 45 : 70); const r = () => (Math.random() - 0.5)*14, u = en ? -44 : -34, v = en ? 0 : -28; KGV.puffs.push({ x: w.x + c*u - s*v + r(), y: w.y + s*u + c*v + r(), z: w.z + (en ? 34 : 5) + Math.random()*10, l: en ? 1.6 : 0.8, a: en ? 0.55 : 0.8, g: en ? 1.5 : 0.5, c: en ? (Math.random() < 0.18 ? [1, 0.5, 0.12] : [0.12, 0.12, 0.14]) : Math.random() < 0.4 ? [1, 0.72, 0.2] : [0.35, 0.35, 0.38] }); } } }
+/* THE CHANGE, by how long he has stood (u): how high he is jacked, which wheels are off, where his helper is and at what */
+function kglPitJob(p, now){ const K = KGL_PIT, u = p.t == null ? -1 : now - p.t, sm = q => { q = Math.max(0, Math.min(1, q)); return q*q*(3 - 2*q); }, end = K.first + K.each*3 + K.work, W = [[1, -1], [-1, -1], [-1, 1], [1, 1]], spot = i => [W[i][0]*K.wheel[0], W[i][1]*(K.wheel[1] + K.stand)], J = { lift: 0, off: '', at: null, face: 0, walk: false, work: -1, k: 0, n: 0 }, home = [0, -(K.wheel[1] + 47)];
+  if(u < 0) return J; J.lift = p.out ? 0 : K.jack*Math.min(sm(u/K.first), 1 - sm((u - end)/190)); const go = (L, q) => { const D = []; let l = 0; for(let i = 1; i < L.length; i++){ D.push(Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); l += D[i - 1]; } let r = Math.max(0, Math.min(1, q))*l, i = 0; while(i < D.length - 1 && r > D[i]) r -= D[i++]; const t = r/(D[i] || 1); J.at = [L[i][0] + (L[i + 1][0] - L[i][0])*t, L[i][1] + (L[i + 1][1] - L[i][1])*t]; J.face = Math.atan2(L[i + 1][1] - L[i][1], L[i + 1][0] - L[i][0]); J.walk = true; };
+  if(u < K.first){ go([home, spot(0)], u/K.first); return J; }
+  for(let i = 0; i < 4; i++){ const v = u - K.first - i*K.each; if(v < 0) break; if(v > 80) J.n = i + 1; if(v > 70 && v < 240) J.off += i; if(v < K.work){ J.at = spot(i); J.face = W[i][1] < 0 ? Math.PI/2 : -Math.PI/2; J.walk = false; J.work = i; J.k = v; return J; } if(i < 3 && v < K.each){ const a = spot(i), b = spot(i + 1); go(i === 1 ? [a, [-78, a[1]*0.8], [-78, b[1]*0.8], b] : [a, b], (v - K.work)/(K.each - K.work)); return J; } }
+  /* done: up, clear of him, and back to the box's side once he has gone */
+  J.n = 4; const a = spot(3), g = p.out ? now - p.out - 420 : -1; if(g < 0){ J.at = [a[0], a[1] + 6]; J.face = -Math.PI/2; J.wave = true; return J; } if(g < 520) go([[a[0], a[1] + 6], home], g/520); return J; }
+/* who is at each box: him, his rival, the four */
+function kglPitCrews(){ const L = [{ id: kglMe().id, o: KGL.hand }, { id: 'dash', o: RK.rival }]; for(const k of KGL.field) L.push({ id: (kglWho(k.i) || {}).id, o: k }); return L.map((q, i) => Object.assign(q, { i, y: KGL_PIT.boxes[i] })).filter(q => q.id && q.o); }
+const kglCrewCol = id => { const r = KGL_RACERS.find(q => q.id === id); return r && r.c || 0xff7a5c; };
+/* their cards: each helper beside the box, a tire held ready, or down at a wheel; a tire over his own box, and over the way in, once his are worn */
+function kglPitCards(o, now){ if(RK.stage !== 'live' && RK.stage !== 'count' && RK.stage !== 'finish') return; const K = KGL_PIT;
+  for(const q of kglPitCrews()){ const J = q.o.pit ? kglPitJob(q.o.pit, now) : { at: null }, u = J.at ? J.at[0] : 0, v = J.at ? J.at[1] : -(K.wheel[1] + 47), yaw = J.at ? J.face - Math.PI/2 : q.o.pit && q.o.pit.t == null ? 0.7 : 0.25, f = J.walk ? Math.floor(now/62) % 8 : J.work >= 0 ? Math.floor(J.k/70) % 2 : J.wave ? Math.floor(now/120) % 2 : 0, md = J.walk ? 'w' : J.work >= 0 ? 'k' : J.wave ? 'v' : 's';
+    o.push({ x: K.bx + v, y: q.y - u, z: 0, gz: 0, yaw, s: 1, flat: false, key: 'crew|' + q.id + '|' + md + f, draw: (S, g, a) => { const L = kglCrewLook(q.id), pose = { dress: L.dress, noShadow: true }; if(md === 'k'){ pose.drop = L.build.legH*0.4; pose.legs = [[0.95, 1.9], [0.95, 1.9]]; pose.waist = 0.3; pose.lift = f ? [0.95, 0.8] : [0.8, 0.95]; pose.bend = [0.35, 0.35]; } else if(md === 'v'){ pose.lift = f ? [1.75, 0] : [1.55, 0]; pose.bend = [0.3, 0]; } else if(md === 's'){ pose.lift = [0.55, 0.55]; pose.bend = [0.75, 0.75]; } else { pose.lift = [0.5, 0.5]; pose.bend = [0.9, 0.9]; }
+      S.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, md === 'w' ? Math.sin(f/8*6.2832) : 0, md === 'w', 0, 0, null, L.uniform, md !== 'w', pose); } }); }
+  const H = KGL.hand; if(RK.stage === 'live' && H && !H.pit && !H.pitted && (H.wear || 0) > 0.42 && kglPitOpen(RK.myS || 0)) for(const [x, y, z, s] of [[30070, 13960, 120, 1.5], [K.bx, K.boxes[0], 150, 1.1]]) o.push({ x, y, z: z + Math.sin(now/240)*9, gz: 0, s: s*(1 + 0.06*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) }); }
+function kglTireIcon(g){ const c = (r, k, x, y) => { g.fillStyle(k, 1); g.fillCircle(x || 0, y || 0, r); }; c(31, 0xffffff); c(28, 0x1b1d22); for(let i = 0; i < 14; i++){ const a = i/14*6.2832; c(2.2, 0x4a4e57, Math.cos(a)*25, Math.sin(a)*25); } c(17, 0xff7a1a); c(14.5, 0xf4f2ec); for(let i = 0; i < 5; i++){ const a = i/5*6.2832 - 1.57; c(2.7, 0x2b2e33, Math.cos(a)*8.6, Math.sin(a)*8.6); } c(3.4, 0x2b2e33); }
+/* the boxes in the round: 0, the mat on the lane in its racer's color; 1, the tires stacked by it, the old ones laid down, the one in the helper's hands */
+function kglPitDraw(put, mat, now, step){ const K = KGL_PIT, TR = (c, r) => kgvMover('pitTire' + c, (M, o) => M.wheel(o, 0, 0, 0, 13, 11, 0x17181d, c)), hex = c => [(c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, 1];
+  for(const q of kglPitCrews()){ const c = kglCrewCol(q.id);
+    if(step === 0){ put(kgvMover('pitEdge', M => M.fan([[-70, -44], [70, -44], [70, 44], [-70, 44]], 0xf4f1e8)), mat(K.bx, q.y, 0, -Math.PI/2), 0); put(kgvMover('pitMat', M => M.fan([[-65, -39], [65, -39], [65, 39], [-65, 39]], 0xffffff)), mat(K.bx, q.y, 0, -Math.PI/2), 0, hex(c)); if(!q.i && !(q.o.pit && q.o.pit.t != null && !q.o.pit.out)) put(kgvMover('pitArrow', M => { for(const u of [-46, -6]) for(const sd of [-1, 1]) M.fan([[u, sd*28], [u + 18, sd*28], [u + 42, 0], [u + 24, 0]], 0xffffff); }), mat(K.bx, q.y, 0, -Math.PI/2), 0, [1, 1, 1, 0.75]); continue; }
+    const J = q.o.pit ? kglPitJob(q.o.pit, now) : { n: 0, at: null }, out = q.o.pit && q.o.pit.out ? now - q.o.pit.out : 0, T = TR(c), sx = 29772, sy = q.y + 34;
+    for(let i = 0; i < 4 - (out > 500 ? 0 : J.n); i++) put(T, mat(sx, sy, 6 + i*11.5, 0, Math.PI/2, 0), 1);
+    const W = [[1, -1], [-1, -1], [-1, 1], [1, 1]]; if(J.at && !(out > 500)) for(let i = 0; i < J.n; i++){ const done = i < J.n - 1 || J.k > 170 || J.work < 0; if(done) put(T, mat(K.bx + W[i][1]*(K.wheel[1] + 26), q.y - W[i][0]*(K.wheel[0] + 34), 6, i, Math.PI/2, 0), 1); }
+    if(!J.at) put(T, mat(K.bx - K.wheel[1] - 47 + 19, q.y + 4, 47, Math.PI/2 + 0.25, 0, 0), 1); else if(J.walk && J.n < 4){ const f = J.face, u = J.at[0] + Math.cos(f)*17, v = J.at[1] + Math.sin(f)*17; put(T, mat(K.bx + v, q.y - u, 46, -Math.PI/2 + f + Math.PI/2, 0, 0), 1); }
+    if(!q.o.pit || q.o.pit.t == null) continue; if(J.lift > 1) put(kgvMover('pitJack', (M, o) => { M.box(o, -5, 5, -6, 6, 0, 4, 0xd8352a, 1); M.cyl(o, 0, 0, 4, 12, 3, 3, 10, 0xc9ced4); }), mat(K.bx, q.y, 0, -Math.PI/2), 1); } }
 /* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
 function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c = kglCut(T, ow.px, ow.py); if(c.d > T.cutHalf + 60) return null;
   if(rkNearest(P, ow.px, ow.py, RK.ti).d < T.half) return null;
@@ -286857,23 +286946,27 @@ function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c
 function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)) || kglBankAt(P, x, y, R); }
 /* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
 function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
-  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
-function kglTick(scene, ow, dt, C){
-  const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return; kglLevels(ow, go ? dt : 0); if(go) kglKeep(P, scene, ow, dt); if(RK.stage === 'live') kgpTick(ow, dt, now);
-  if(go) for(const k of F){
+  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); KGL.pitS = null; const last = kglPitLast(), sk = Math.random() < KGL_PIT.skips ? Math.floor(Math.random()*KGL.field.length) : -1; KGL.field.forEach((k, i) => { k.stops = [i === sk ? last + 1 : Math.max(1, last - (i + sk + 1) % 2)]; k.skip = i === sk; }); if(RK.rival) RK.rival.stops = [Math.max(1, last - (Math.random() < 0.5 ? 1 : 0))]; }   // (one stop each, on the last safe lap or the one before; now and then one of the four goes by it, and pays)
+/* wide of the track he is held at the edge of the grass, never out of the race (nothing walls the pit lane's mouths) */
+const KGL_HOLD = 640;
+function kglHold(ow, P, dt){ if(KGL.hand && KGL.hand.pit) return; const m = kglNear(P, ow) || rkNearest(P, ow.px, ow.py, RK.ti), over = m.d - KGL_HOLD, q = P.ss[m.i]; if(!(over > 0) || !q || kglPitPath().near(ow.px, ow.py).d < 200) return;
+  const dx = q.x - ow.px, dy = q.y - ow.py, l = Math.hypot(dx, dy) || 1, k = Math.min(over, dt*1.4)/l; ow.px += dx*k; ow.py += dy*k; if(Math.cos(ow.yaw)*dx + Math.sin(ow.yaw)*dy < 0) ow.vel *= Math.exp(-dt*0.004); }
+function kglTick(scene, ow, dt, C){ if(RK.stage === 'live') kglHold(ow, C, dt);
+  const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return; kglLevels(ow, go ? dt : 0); if(go) kglKeep(P, scene, ow, dt); if(RK.stage === 'live') kgpTick(ow, dt, now); if(go){ kglPitThem(P, F, dt, now); if(RK.stage === 'live'){ kglWear(ow, P, dt, now); kglBreaks(ow, P, dt, now); } }
+  if(go) for(const k of F){ if(k.pit) continue;
     let bend = 0; for(const d of [0, 140, 280]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
-    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= (g > 700 ? 0.85 : g < -900 ? 1.1 : 1)*(1 - KGL_PLAN.tire*Math.max(0, Math.min(1, ((RK.myS || 0) - C.st.s)/(C.fin.s - C.st.s)))); }   // (they tire as it goes on: a clean run comes through them all)
-    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -T.lane : T.lane; } }
+    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= (g > 700 ? 0.85 : g < -900 ? 1.1 : 1)*(1 - KGL_PLAN.tire*Math.max(0, Math.min(1, ((RK.myS || 0) - C.st.s)/(C.fin.s - C.st.s))))*kglWorn(k); }   // (they tire as it goes on: a clean run comes through them all)
+    for(const o of F) if(o !== k && !o.pit){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170 && !o.broke) want = Math.min(want, o.v); k.want = o.lat > 0 ? -T.lane : T.lane; } } if(k.broke) k.want = (k.lat < 0 ? -1 : 1)*(T.half - 62);
     kglDodge(k, T); want *= kglHurt(k, now)*(1 - KGL_OVER.hill*(k.gr || 0));
     if(RK.stage === 'finish'){ const u = (ow.px - k.x)*Math.cos(k.th) + (ow.py - k.y)*Math.sin(k.th), v = -(ow.px - k.x)*Math.sin(k.th) + (ow.py - k.y)*Math.cos(k.th); if(u > -60 && u < 700 && Math.abs(v) < 260) want = Math.min(want, Math.max(0, (u - 230 - k.i*60)/300)*k.top); }   // (over and slowing behind him: nobody runs into the talk)
     if(T.hazards && T.hazards(P).some(h => { const u = (h.x - k.x)*Math.cos(k.th) + (h.y - k.y)*Math.sin(k.th), v = -(h.x - k.x)*Math.sin(k.th) + (h.y - k.y)*Math.cos(k.th); return u > 20 && u < 260 && Math.abs(v) < 90; })) want *= 0.3;
     k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
     k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
     /* never through one another, nor the rival: whoever is level gives way across the road */
-    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i) && Math.abs((o.gz || 0) - (k.gz || 0)) < KGL_OVER.step){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = 104; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live' && !kglUp(k, now) && !kglUp(KGL.hand, now)) raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
-  KGL.sfc = 0;
-  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump || kglUp(KGL.hand, now);
+    for(const o of [...F, RK.rival]) if(o && o !== k && !o.pit && !(o.lat == null ? false : o.i > k.i) && Math.abs((o.gz || 0) - (k.gz || 0)) < KGL_OVER.step){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = 104; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live' && !kglUp(k, now) && !kglUp(KGL.hand, now) && !KGL.hand.pit) raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
+  KGL.sfc = 0; if(RK.stage === 'live') kglPitMe(scene, ow, dt, now);
+  if(RK.stage === 'live' && !KGL.hand.pit){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump || kglUp(KGL.hand, now);
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
       if(kglPadAt(P, T, ow.px, ow.py, (KGL.at || {}).gz)){ if(now > KGL.padT - KGL_PLAN.pad.ms + 300){ KGL.padT = now + KGL_PLAN.pad.ms; if(typeof sfxThump === "function") sfxThump(0.4); } }
       if(T.hazards && now - KGL.hitT > 1600 && !(now < ((KGL.hand || {}).fullT || 0))) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; KGL.padT = KGL.pushT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
@@ -286904,7 +286997,7 @@ const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 800, R: 62, roll: 750, s
 const KGL_KINDS = ['charge', 'full', 'marbles', 'shake', 'smoke', 'pizza', 'eggs', 'paint', 'treat', 'cake', 'taser', 'time', 'crew', 'pirate'];
 /* everyone on the road, each with a hand (h): its place, what it holds */
 function kglAll(){ const ow = scn().ow, R = RK.rival, me = KGL.hand || (KGL.hand = {}), L = [{ id: 'me', o: me, x: ow.px, y: ow.py, th: ow.yaw, v: Math.abs(ow.vel), prog: RK.myS || 0, air: (ow.jumpZ || 0) > 2 || kgpHopZ(scn().time.now) > 14, z: (KGL.at || {}).gz || 0, gr: (KGL.at || {}).gr || 0, pi: (KGL.at || {}).i }];
-  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s, z: R.gz || 0, gr: R.gr || 0, pi: R.pi }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog, z: k.gz || 0, gr: k.gr || 0, pi: k.pi }); const now = scn().time.now; for(const w of L) if(kglUp(w.o, now)) w.air = true; return L; }
+  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s, z: R.gz || 0, gr: R.gr || 0, pi: R.pi }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog, z: k.gz || 0, gr: k.gr || 0, pi: k.pi }); const now = scn().time.now; for(const w of L) if(kglUp(w.o, now) || w.o.pit) w.air = true; return L; }
 /* on the drone's line now (it is on its way to him from droneT to lift0, and off again after liftT) */
 const kglUp = (o, now) => !!o && now >= (o.lift0 || 0) && now < (o.liftT || 0);
 function kglOn(P, x, y, i){ const q = i == null ? kglNearS(P, x, y) : P.ss[kglSpot(P, x, y, i).i]; return { s: q.s, v: (x - q.x)*q.nx + (y - q.y)*q.ny }; }
@@ -286932,7 +287025,7 @@ function kglUse(w, now, aim){ const o = w.o, kind = o.item, I = KGL_ITEMS[kind],
   else if(kind === 'pirate'){ o.maskT = now + G.mask; o.took = {}; o.slowT = o.dogT = 0; if(w.id === 'me') KGL.dragT = 0; }
   if(near && typeof sfxThump === "function") sfxThump(0.25); if(w.id === 'me' && !['Drop', 'Throw'].includes(I.verb) && typeof sfxSkeeChime === "function") sfxSkeeChime(true); }
 const kglMasked = (o, now) => !!o && now < (o.maskT || 0);
-const kglSafe = (w, now) => now < (w.o.fullT || 0) || kglMasked(w.o, now) || kglUp(w.o, now);
+const kglSafe = (w, now) => now < (w.o.fullT || 0) || kglMasked(w.o, now) || kglUp(w.o, now) || !!w.o.pit;
 /* over what he sees for a moment: egg, cake or paint on it, or the smoke he is in */
 /* (never over his own kart) */
 function kglSplatOn(c, n, now){ const L = KGL.splat || (KGL.splat = []); for(let i = 0; i < n; i++){ let x, y, k = 0; do { const a = Math.random()*6.2832, d = 0.16 + Math.random()*0.34; x = 0.5 + Math.cos(a)*d; y = 0.46 + Math.sin(a)*d*0.9; } while(Math.abs(x - 0.5) < 0.2 && y > 0.36 && ++k < 30); L.push({ x, y, r: 0.05 + Math.random()*0.085, c: c[i % c.length], t: now, q: Math.random()*100 | 0 }); } }
@@ -286973,7 +287066,7 @@ function kglItemsTick(scene, ow, dt, P, T, now){ const I = KGL_ITEMS, Z = KGL.it
   if(live) for(const w of all){ const o = w.o;
     if(!w.air && now > (o.boxT || 0) && (w.id === 'me' || kglHeld(w) < 2)) for(const b of Z.box) if(now > (o.boxT || 0) && now - b.t > I.back && kglD(b, w) < I.R){ b.t = now; o.boxT = now + 500; kglBoxBurst(b);   // (one a row each, so there is something left for who comes after)
       if(kglHeld(w) < 2){ const pl = 1 + order.indexOf(w), N = order.length, kd = kglRoll(pl, N); kglGive(o, kd, now, kd === 'charge' && (pl - 1)/Math.max(1, N - 1) > 0.5 && Math.random() < 0.35 ? 3 : 0); } if(w.id === 'me' && typeof sfxSkeeChime === "function") sfxSkeeChime(false); }
-    if(w.id !== 'me' && o.item && now > o.useT){ if(kglWants(w, all, order, now)) kglUse(w, now); else o.useT = now + 700; } }
+    if(w.id !== 'me' && o.item && !o.pit && now > o.useT){ if(kglWants(w, all, order, now)) kglUse(w, now); else o.useT = now + 700; } }
   if(live && !all[0].air) for(const b of Z.tip) if(now - b.t > I.tips.back && kglD(b, all[0]) < I.R){ b.t = now; KGL.tips = Math.min(I.tips.max, KGL.tips + 1); kglTipPay(b.i); if(typeof sfxBeep === "function") sfxBeep(1320, 0.07); }
   /* a racer against one with a full battery, or against a taser bumper */
   if(live) for(const w of all) if(!w.air && (now < (w.o.fullT || 0) || now < (w.o.shieldT || 0))) for(const q of all) if(q !== w && !q.air && kglD(q, w) < 98){ if(now < (w.o.fullT || 0)) kglHit(scene, q, 'spin', q.x, q.y, now); else if(now > (q.o.safeT || 0) && !(now < (q.o.shieldT || 0)) && kglHit(scene, q, 'zap', q.x, q.y, now)) w.o.shieldT = 0; }
@@ -287007,7 +287100,7 @@ function kglSlot(on, now){ const h = KGL.hand || {}, two = [on && h.item ? h : n
   const rolling = now - it.itemT < KGL_ITEMS.roll, kind = rolling ? KGL_KINDS[Math.floor((now - it.itemT)/90) % KGL_KINDS.length] : it.item, cn = !rolling && it.n > 1 ? it.n : 0, k = kind + cn + rolling; if(e._k === k) return; e._k = k; if(!i) e.style.borderColor = rolling ? '#fff' : '#e0552a';
   const x = e.firstChild.getContext('2d'); x.clearRect(0, 0, 176, 176); for(const q of beaconPolys(KGL_ITEMS[kind].icon, 0.35)){ x.fillStyle = '#' + q.col.toString(16).padStart(6, '0'); x.beginPath(); q.pts.forEach((p, n) => x[n ? 'lineTo' : 'moveTo'](88 + p.x*1.75, 88 + p.y*1.75)); x.fill(); }
   if(cn){ x.font = '900 46px system-ui,sans-serif'; x.textAlign = 'right'; x.lineWidth = 10; x.strokeStyle = '#fff'; x.fillStyle = '#26262c'; x.lineJoin = 'round'; x.strokeText('x' + cn, 150, 142); x.fillText('x' + cn, 150, 142); } }); }
-function kglUseMine(){ const s = scn(), h = KGL.hand; if(!s || !KGL.on || RK.stage !== 'live' || !h || !h.item || s.time.now - h.itemT < KGL_ITEMS.roll) return; kglUse(kglAll()[0], s.time.now, KGP.u ? 1 : KGP.d ? -1 : 0); kglSlot(true, s.time.now); }
+function kglUseMine(){ const s = scn(), h = KGL.hand; if(!s || !KGL.on || RK.stage !== 'live' || !h || !h.item || h.pit || s.time.now - h.itemT < KGL_ITEMS.roll) return; kglUse(kglAll()[0], s.time.now, KGP.u ? 1 : KGP.d ? -1 : 0); kglSlot(true, s.time.now); }
 addEventListener('keydown', e => { if(e.key === ' ' && KGV.on && RK.stage === 'live'){ e.preventDefault(); if(!e.repeat) kglUseMine(); } });
 /* as the race sees them: what is going past over each open box, the envelopes, what lies on the road (cards, the game's own painters), the dog, what is being swiped and the crew's drone, and over whom
    something is on, what it is; what is thrown is in the round (it rolls and turns) */
@@ -287023,6 +287116,7 @@ function kglItemCards(now){ const Z = KGL.it, o = [], live = RK.stage === 'live'
   if(live) for(const w of kglAll()){ const h = w.o, z = kglLiftZ(h, now), up = w.id === 'me' ? 112 : 140; if(now < (h.dogT || 0)){ const a = w.th + 0.5*Math.sin(now/260); dog(w.x - Math.cos(w.th)*78 - Math.sin(w.th)*26*Math.sin(now/300), w.y - Math.sin(w.th)*78 + Math.cos(w.th)*26*Math.sin(now/300), a, 1.15, w.z); }
     if(now < (h.slowT || 0)) icon('clock', w.x, w.y, up, 0.8, true, w.z); else if(now < (h.shieldT || 0) && (h.shieldT - now > 2000 || now % 300 < 190)) icon('giftTaser', w.x, w.y, up, 0.62, true, w.z); else if(now < (h.fullT || 0) && (h.fullT - now > 1500 || now % 300 < 190)) icon('kartFull', w.x, w.y, up, 0.7, true, w.z); else if(kglMasked(h, now) && (h.maskT - now > 1500 || now % 300 < 190)) icon('kartPirate', w.x, w.y, up + 36, 0.55, true, w.z);
   }
+  kglPitCards(o, now);
   /* the crew's drone (Sir, 2026-12-29: "lets have it fly in and out"): in from high at one side, its line let down as it comes over him; carrying him; then, its line up, on ahead and away over the other side */
   const G = KGL_ITEMS, P = kgPlan(KGL.on); if(P) for(const w of kglAll()){ const h = w.o; if(h.droneT == null || now > h.liftT + G.droneOut) continue; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, th = kgAt(P, kglOn(P, w.x, w.y, w.pi).s, 0).th, f = Math.floor(now/40) % 3, going = now >= h.liftT, u = going ? (now - h.liftT)/G.droneOut : (now - h.droneT)/Math.max(1, h.lift0 - h.droneT);
     let a = 0, b = 0, up = 0, tn = 0, ln = 1; if(going){ const e = sm(Math.max(0, (u - 0.12)/0.88)*0.5)*2; a = 1500*e; b = -h.droneSd*520*e*e; up = 640*e; tn = -h.droneSd*0.5*sm(u*2); ln = 1 - sm(u/0.3); } else if(u < 1){ const e = 1 - sm(0.5 + u/2)*2 + 1; a = 420*e; b = h.droneSd*1000*e; up = 330*e; tn = -h.droneSd*1.9*sm(e*1.6); ln = sm((u - 0.6)/0.4); }
@@ -287059,20 +287153,23 @@ function kglXray(Z, g, i0, B, hip, grip, foot, now){ const L = g.L; if(L) for(le
 /* his place and lap, bottom left */
 function kglHud(on, C){ let e = document.getElementById('kglPos'); if(!on){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('div'); e.id = 'kglPos'; e.style.cssText = "position:fixed;left:calc(max(18px, env(safe-area-inset-left)) + 4px);top:calc(14px + env(safe-area-inset-top));z-index:61;pointer-events:none;color:#fff;font:italic 900 58px/0.95 system-ui;text-shadow:0 3px 0 rgba(20,22,30,.75),0 0 14px rgba(20,22,30,.45)"; document.body.appendChild(e); }
-  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap + "|" + (KGL.tips || 0), tn = RK.el*1000;
+  const wr = Math.round((1 - ((KGL.hand || {}).wear || 0))*24), me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap + "|" + (KGL.tips || 0) + "|", tn = RK.el*1000;
   if(e._w !== t){ e._w = t; e._wt = tn; }                                       // (level with someone: it changes once it has held)
-  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + (KGL.tips ? ' · Tips ' + KGL.tips : '') + '</div>'; } }
+  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + (KGL.tips ? ' · Tips ' + KGL.tips : '') + '</div>'; e._r = null; }
+  { const q = e.querySelector('svg'), b = (KGL.hand || {}).broke; if(q) q.style.opacity = b && Math.floor(RK.el*4) % 2 ? 0.25 : 1; }
+  /* his tires: the ring round one, going from green to red as they wear */
+  if(e._r !== wr && e._t != null){ e._r = wr; let q = e.querySelector('svg'); if(!q){ e.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 64 64" style="display:block;width:calc(18px + 40px*var(--kgk, 1));margin-top:7px;filter:drop-shadow(0 2px 3px rgba(20,22,30,.5))"><circle cx="32" cy="32" r="20" fill="#1b1d22"/><circle cx="32" cy="32" r="10" fill="#f4f2ec"/><circle cx="32" cy="32" r="4" fill="#2b2e33"/><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(20,22,30,.6)" stroke-width="9"/><circle class="w" cx="32" cy="32" r="26" fill="none" stroke-width="7" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg>'); q = e.querySelector('svg'); } const c = q.querySelector('.w'), f = Math.max(0.03, wr/24); c.setAttribute('stroke-dasharray', (f*163.4).toFixed(1) + ' 200'); c.setAttribute('stroke', f > 0.55 ? '#5fd35f' : f > 0.28 ? '#ffb020' : '#ff4a34'); } }
 function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if(!T || !P) return 1;
   if(kglPadAt(P, T, R.x, R.y, R.gz)) R.padT = RK.el + 1;
-  let k = (R.padT > RK.el ? 1.2 : 1)*kglHurt(R, scene.time.now)*(1 - KGL_OVER.hill*(R.gr || 0)); if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
+  let k = (R.padT > RK.el ? 1.2 : 1)*kglWorn(R)*kglHurt(R, scene.time.now)*(1 - KGL_OVER.hill*(R.gr || 0)); if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
   return k; }
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, pick: kglPick, dress: kglDress, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
-    raw: () => ktrLaps(kgPlan(id), D.laps || 2), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
+  return rkDefine(Object.assign({ league: true, pick: kglPick, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+    raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
-    on: { start: scene => { kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival,
+    on: { start: scene => { kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
       quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; kglLay(scene, null); if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
@@ -287125,7 +287222,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
 kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 12470 },
   rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 80, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
-  say: { first: "Two laps round the pond. You in?", again: "Two laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
+  say: { first: "Five laps round the pond. You in?", again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
 /* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
    A league race is seen from behind and above Tipsey, in perspective: the city's drawers only know its one fixed view (they draw the faces it
    sees), so the race has a small renderer of its own, WebGL over the game's canvas (#kgv), low-poly, in the game's colors. It draws what the race
@@ -287320,13 +287417,13 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
   const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
     gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
-  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh){ lay(); return; }
+  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '')){ lay(); return; }
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = (g, Q, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };
   /* ITS WHEELS TURN (Sir, 2026-12-28: "the wheels do[n]t seem like they are spinning"): at a race's speed a wheel goes most of a spoke round between two paintings and looks
      still, or as if it ran back; so it is turned on by what it rolled, but never past what the eye follows from one painting to the next (KGV_ROLL of a turn) */
   const g = kgvPaint(), o = q.live, wp = o.wheelPhase || 0; B.R = B.R || 8; if(B.wp0 == null) B.wp0 = wp; B.wp = (B.wp || 0) + Math.min(Math.max(0, wp - B.wp0), KGV_ROLL*6.28319*B.R/8); B.wp0 = wp;
-  Z._rollMarks = true; Z._xr = !!q.xr; let R1 = 1e9; Z.drawWheel = function(c, sd, G, far){ R1 = Math.min(R1, (G || gearSpec()).r); return scene.drawWheel.call(this, c, sd, G, far); };
+  Z._rollMarks = true; Z._xr = !!q.xr; let R1 = 1e9; B.off = q.off || ''; B.flat = q.flat || ''; Z.drawWheel = function(c, sd, G, far){ if(B.off && B.off.includes(c.x > 0 ? c.y < 0 ? '0' : '3' : c.y < 0 ? '1' : '2')) return; if(B.flat && c.x < 0 && c.y < 0){ G = G || gearSpec(); c = Object.assign({}, c, { z: c.z - G.r*0.42 }); G = Object.assign({}, G, { r: G.r*0.58, w: G.w*1.25 }); return scene.drawWheel.call(this, c, sd, G, far); } R1 = Math.min(R1, (G || gearSpec()).r); return scene.drawWheel.call(this, c, sd, G, far); };
   kglRideDraw(Z, g, now, a, Object.assign({}, o, { wheelPhase: B.wp })); if(R1 < 1e9) B.R = R1;
   const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
   kgvTris(L, pt);
@@ -287597,14 +287694,14 @@ function kgpShow(on){ if(!on){ if(KGP.on){ KGP.on = false; kgpClear(); const e =
 for(const [ev, v] of [['keydown', 1], ['keyup', 0]]) addEventListener(ev, e => { if(!KGP.on) return; const k = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'gas', w: 'gas', arrowdown: 'brake', s: 'brake', shift: 'hop', c: 'look' }[(e.key || '').toLowerCase()]; if(k){ KGP.key[k] = v; kgpLit(); } });
 addEventListener('blur', () => { if(KGP.on){ kgpClear(); kgpLit(); } });
 /* steered off his own nose, the gas only while it is held (owStep asks, as the geofence's autopilot) */
-function kgvDrive(ow){ if(!KGV.on || RK.stage !== 'live') return null; const f = ow.yaw, at = (a, mag) => ({ mag, w: { x: Math.cos(a), y: Math.sin(a) } }); if(ow.spin) return at(f, 0);
+function kgvDrive(ow){ if(!KGV.on || RK.stage !== 'live') return null; const f = ow.yaw, at = (a, mag) => ({ mag, w: { x: Math.cos(a), y: Math.sin(a) } }); if(ow.spin || (KGL.hand || {}).pit) return at(f, 0);
   const hp = KGL.hop, dr = hp && hp.dir ? hp.dir : 0, s = KGP.s; if(kgpHas('brake') && ow.vel < 0.05) return at(f + Math.PI - s*0.6, 0.7);
   return at(f + (dr ? dr*(KGP.drift[0] + KGP.drift[1]*s*dr) : s*KGP.steer), kgpGas() || (Math.abs(ow.vel) > 0.05 && (dr || Math.abs(s) > 0.02)) ? 1 : 0); }
 /* on the gas: held, or a boost has him */
 function kgpGas(){ const n = scn().time.now; return (kgpHas('gas') && !kgpHas('brake')) || n < kglFast() || n < ((KGL.hand || {}).fullT || 0); }
 function kgpHopZ(now){ const h = KGL.hop, u = h ? (now - h.t)/KGP.hopMs : 1; return u > 0 && u < 1 ? KGP.hopZ*4*u*(1 - u) : 0; }
 /* what the buttons do, a frame: the wheel eased over, coasting and braking, the hop and the drift out of it */
-function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0); KGP.s += Math.max(-KGP.ease*dt, Math.min(KGP.ease*dt, x - KGP.s)); if(kglUp(KGL.hand, now)){ KGL.hop = null; return; }
+function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0); KGP.s += Math.max(-KGP.ease*dt, Math.min(KGP.ease*dt, x - KGP.s)); if(kglUp(KGL.hand, now) || KGL.hand.pit){ KGL.hop = null; KGP.jam = 0; return; }
   if(kgpHas('brake') && ow.vel > 0) ow.vel = Math.max(0, ow.vel - KGP.stop*dt); else if(!kgpGas() && ow.vel) ow.vel = Math.sign(ow.vel)*Math.max(0, Math.abs(ow.vel) - KGP.coast*dt);
   /* nose into a wall with the gas on: his nose eased back round to the road, so he drives off it */
   if(!kgpGas() || Math.abs(ow.vel) > 0.12 || ow.spin || kgpHas('brake')) KGP.jam = 0; else if((KGP.jam = (KGP.jam || 0) + dt) > 350){ const P = kgPlan(KGL.on), k = kglOn(P, ow.px, ow.py, (KGL.at || {}).i), c = kgAt(P, k.s + 260, 0), e = owWrapAngle(Math.atan2(c.y - ow.py, c.x - ow.px) - ow.yaw); ow.yaw = owWrapAngle(ow.yaw + Math.sign(e)*Math.min(Math.abs(e), 0.0032*dt)); }
@@ -287633,7 +287730,7 @@ function kgvDraw(scene, ow, dt, now){
   if(!ow.spin) KGV.yaw = owWrapAngle(KGV.yaw + owWrapAngle(ow.yaw - KGV.yaw)*Math.min(1, dt*C.follow));
   const boost = now < KGL.padT || now < ((KGL.hand || {}).fullT || 0); KGV.fb = (KGV.fb || 0) + ((boost ? 1 : 0) - (KGV.fb || 0))*Math.min(1, dt*0.006);
   /* the count: round from his front quarter and high, in behind him */
-  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), lookB = RK.stage === 'live' && kgpHas('look'), a = KGV.yaw + ce*2.4 + (lookB ? Math.PI : 0), back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6, A0 = KGL.at || {}, gz = KGV.gz = KGV.gz == null || KGV.t0 === now || Math.abs((A0.gz || 0) - KGV.gz) > 200 ? A0.gz || 0 : KGV.gz + ((A0.gz || 0) - KGV.gz)*Math.min(1, dt*0.012), gr = (KGV.gr = (KGV.gr || 0) + ((A0.gr || 0)*Math.cos(KGV.yaw - (A0.i == null ? KGV.yaw : P.ss[A0.i].th)) - (KGV.gr || 0))*Math.min(1, dt*0.005))*(lookB ? -1 : 1);   // (over the road's own height, leaning with its slope)
+  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), lookB = RK.stage === 'live' && kgpHas('look'), ps = (KGL.hand || {}).pit, pc = (KGV.pc = (KGV.pc || 0) + ((ps && ps.t != null && !ps.out ? 1 : 0) - (KGV.pc || 0))*Math.min(1, dt*0.005)), a = KGV.yaw + ce*2.4 + (lookB ? Math.PI : pc*0.6), back = C.back + ce*180 + KGV.fb*36 - pc*95, up = C.up + ce*150 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6, A0 = KGL.at || {}, gz = KGV.gz = KGV.gz == null || KGV.t0 === now || Math.abs((A0.gz || 0) - KGV.gz) > 200 ? A0.gz || 0 : KGV.gz + ((A0.gz || 0) - KGV.gz)*Math.min(1, dt*0.012), gr = (KGV.gr = (KGV.gr || 0) + ((A0.gr || 0)*Math.cos(KGV.yaw - (A0.i == null ? KGV.yaw : P.ss[A0.i].th)) - (KGV.gr || 0))*Math.min(1, dt*0.005))*(lookB ? -1 : 1);   // (over the road's own height, leaning with its slope)
   const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, gz + up - gr*back*0.5], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), gz + gr*C.look*0.7 + C.lookZ + ce*30 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6];
   if(P.over && gz < 40){ const q = kgAt(P, P.over.lo, 0), d = Math.hypot(E[0] - q.x, E[1] - q.y); E[2] = Math.min(E[2], P.over.h - KGL_OVER.slab - 34 + Math.max(0, d - 420)); }   // (never up through the bridge as he goes under it)
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
@@ -287645,7 +287742,7 @@ function kgvDraw(scene, ow, dt, now){
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
-  const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0);
+  const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0);
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
@@ -287655,11 +287752,12 @@ function kgvDraw(scene, ow, dt, now){
   if(RV) cars.push({ x: RV.x, y: RV.y, xr: xrOf(RV), gz: RV.gz || 0, gr: RV.gr || 0, z: (RV.gz || 0) + (RV.z || 0) + (RV.hopZ || 0) + kglLiftZ(RV, now), yaw: RV.th + (RV.thOff || 0) + (RV.itSpin || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: kglMasked(RV, now) ? Object.assign({}, D0.rival.loadout, { masked: true }) : D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
   for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, xr: xrOf(q), gz: q.gz || 0, gr: q.gr || 0, z: (q.gz || 0) + (q.hopZ || 0) + kglLiftZ(q, now), yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w), kglMasked(q, now) ? { loadout: Object.assign({}, kglRide(w).loadout, { masked: true }) } : null) }); }
   for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KSo(kglParkRide(q.r).loadout), key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
+  for(const q of cars){ const o = q.me ? KGL.hand : q.key === 'rv' ? RV : typeof q.key === 'number' ? KGL.field[q.key] : null; if(o && o.pit){ const J = kglPitJob(o.pit, now); q.z += J.lift; q.off = J.off; q.live.moving = o.pit.v > 0.02; } if(o && o.broke === 'flat' && !(o.pit && o.pit.n > 1)){ q.flat = '1'; q.live.roll = (q.live.roll || 0) + 0.13 + 0.035*Math.sin((q.live.wheelPhase || 0)*0.8); } }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); /* (a shadow lies on the road under it: on the flat laid with the ground, on the bank and the bridge after them) */
   const shs = []; for(const q of cars) shs.push([q.x, q.y, q.gz || 0, q.yaw, q.gr || 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - (q.z - (q.gz || 0))/400)]);
   const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) shs.push([b.x, b.y, b.z || 0, 0, 0, 0.5]); for(const q of IT) if(!q.flat && !(q.z - (q.gz || 0) > 70)) shs.push([q.x, q.y, q.gz || 0, 0, 0, 0.36*q.s/1.25]); for(const q of SH) shs.push([q.x, q.y, q.z || 0, q.yaw, q.gr || 0, 0.36]); const shLay = hi => { for(const [x, y, z, yw, g, k] of shs) if(z > 3 === hi) put(sd, mat(x, y, hi ? z + 3 : 0, yw, 0, Math.atan(g), k), 0); }; shLay(false);
-  gl.enable(gl.DEPTH_TEST); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); kgvPads(put, mat, PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); kgvPads(put, mat, PD, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
+  gl.enable(gl.DEPTH_TEST); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); kgvPads(put, mat, PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); kgvPads(put, mat, PD, now, 1); kglPitDraw(put, mat, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*fx + (b.y - E[1])*fy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 1.12*q.u), 0.75); }
   for(const q of SH) if(q.kind !== 'treat') put(kglShotMesh(q.kind), q.kind === 'pizza' ? mat(q.x, q.y, (q.z || 0) + 42, q.roll/46, 0.12, 0, 1.2) : q.kind === 'eggs' ? mat(q.x, q.y, (q.z || 0) + 34, q.yaw, 0, -q.roll/22, 1.25) : q.kind === 'paint' ? mat(q.x, q.y, (q.z || 0) + 27 + Math.abs(Math.sin(q.roll/130))*7, q.yaw, 0, -q.roll/25, 1.15) : mat(q.x, q.y, (q.z || 0) + 74 + Math.sin(now/170)*8, now/500, 0.1, 0, 1.25), 1);
   /* the town: the game's own shops, one mesh each */
@@ -287684,7 +287782,7 @@ function kgvDraw(scene, ow, dt, now){
     if(KGL.it && RK.stage === 'live' && KGV.puffs.length < 90 && now > (KGV.auT || 0)){ KGV.auT = now + 70; for(const w of kglAll()){ const c = now < (w.o.fullT || 0) ? [0.4, 0.95, 0.5] : now < (w.o.shieldT || 0) ? [0.45, 0.86, 1] : kglMasked(w.o, now) ? [0.3, 0.26, 0.42] : null; if(c){ const a = now/130 % 6.2832; for(const b of [0, 3.14]) KGV.puffs.push({ x: w.x + Math.cos(a + b)*52, y: w.y + Math.sin(a + b)*52, z: w.z + 16 + (now/9 % 40), l: 0.7, c }); } } } }
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
   if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of SKIN.build ? [-32, 32] : [-24, 24]) pf.push({ x: ow.px - Math.cos(ow.yaw)*(SKIN.build ? 46 : 28) - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*(SKIN.build ? 46 : 28) + Math.cos(ow.yaw)*v, z: (A0.gz || 0) + 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
-  const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 14)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.25 - q.l*0.75), 0, [...q.c, q.l*0.3]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
+  const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 14)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, (1.25 - q.l*0.75)*(q.g || 1)), 0, [...q.c, Math.min(0.8, q.l*(q.a || 0.3))]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
   gl.depthFunc(gl.LESS); for(const t of faint) card(cardOf(t), t, [1, 1, 1, 0.24]); gl.depthFunc(gl.LEQUAL);   // (each spot of it once: one faint tree, not its every leaf over the next)
   kgvMap(P, cars); }
@@ -287719,8 +287817,9 @@ function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now, g0, gr){   // (
 /* the lap from above, bottom right: the line, and a dot for each */
 function kgvMap(P, cars){ kgpShow(RK.stage === 'live' || RK.stage === 'count'); let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('canvas'); e.id = 'kgvMap'; e.width = e.height = 300; e.style.cssText = "position:fixed;right:calc(max(14px, env(safe-area-inset-right)) + 4px);top:calc(12px + env(safe-area-inset-top));width:calc(150px*var(--kgk, 1));height:calc(150px*var(--kgk, 1));z-index:61;pointer-events:none"; document.body.appendChild(e); }
-  const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 260/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [20 + (q.x - x0)*k, 20 + (q.y - y0)*k];
+  const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 248/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [34 + (q.x - x0)*k, 24 + (q.y - y0)*k];
   x.clearRect(0, 0, 300, 300); x.lineJoin = 'round'; for(const [w, c] of [[20, 'rgba(20,24,32,.75)'], [12, '#fff']]){ x.beginPath(); P.ss.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.closePath(); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }
+  { x.beginPath(); KGL_PIT.path.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at({ x: q[0], y: q[1] }))); x.lineWidth = 5; x.strokeStyle = '#ffb45a'; x.stroke(); }
   if(P.over) for(const [w, c, d] of [[24, 'rgba(20,24,32,1)', 380], [12, '#fff', 460]]){ x.beginPath(); P.ss.filter(q => Math.abs(q.s - P.over.s) < d).forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }   // (the pass that goes over)
   cars.filter(q => q.live && !q.haz).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
 /* (end: the racing league) */
@@ -299238,7 +299337,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
-  { id:"picnic-park", name:"Picnic Park", desc:"Beat Dash over two laps of Picnic Park.", tier:"silver", reward:null,
+  { id:"picnic-park", name:"Picnic Park", desc:"Beat Dash over five laps of Picnic Park.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
   { id:"pole-position", name:"Pole Position", desc:"Beat Axle over two laps of the go-kart track.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("kart-race")) ? 1 : 0, target:1}) },
@@ -299397,8 +299496,8 @@ const TP_SIDE_MISSIONS = [
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
     pin(){ const H = RK_RACES['kart-race'].rival.host; return { x: H.x, y: H.y }; } },
   { id:"picnic-park", name:"Picnic Park",
-    desc:"Race Dash and the karts over two laps of Picnic Park, laid on the go-kart track.",
-    card:"two laps round the pond", par:"Beat Dash for the picnic basket",
+    desc:"Race Dash and the karts over five laps of Picnic Park, laid on the go-kart track.",
+    card:"five laps round the pond", par:"Beat Dash for the picnic basket",
     status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
     note:"Dash waits in the paddock, up past Axle: stop beside him.",
     pin(){ const H = RK_RACES['picnic-park'].rival.host; return { x: H.x, y: H.y }; } },
