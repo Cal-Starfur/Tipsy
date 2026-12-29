@@ -68875,8 +68875,19 @@ function meetDoorWalkers(scene, t){
     if(q.moving) out.push({ x: q.x, y: q.y, th: q.th, moving: true, kind: 'mission' }); }
   return out;
 }
-function meetWalk(ow, from, t0, side, scene, avoid){
-  const to = side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
+/* WHERE HE IS LOOKING (Sir, 2026-12-28: "when the people walk up they shouldn't go past tipsey and make him turn they should land in a way that he
+   doesn't have to turn"): MEET.gap out along the way he already faces, so he need not turn. Never past him: at most 80 degrees round from the way
+   they come. Never square between him and the camera, where they would hide him. The nearest to that which is clear pavement or grass */
+function meetAhead(ow, from, scene){
+  const W = a => Math.atan2(Math.sin(a), Math.cos(a)), come = Math.atan2(from.y - ow.py, from.x - ow.px), eye = Math.PI/4, side = 1.4, hide = 0.4;
+  const at = a => ({ x: ow.px + Math.cos(a)*MEET.gap, y: ow.py + Math.sin(a)*MEET.gap });
+  const ok = a => { const q = at(a); return Math.abs(W(a - come)) <= side + 0.01 && Math.abs(W(a - eye)) >= hide - 0.01 && owSpotClear(scene, q.x, q.y, 24) && ow.world.surfaceAt(q.x, q.y) !== 'road'; };
+  const a0 = come + Math.max(-side, Math.min(side, W(ow.yaw - come)));
+  for(let k = 0; k <= 32; k++) for(const m of k ? [1, -1] : [1]) if(ok(a0 + m*k*0.1)) return at(a0 + m*k*0.1);
+  return null;
+}
+function meetWalk(ow, from, t0, side, scene, avoid){                       // (side: -1, +1, or the very point they stop at: meetAhead)
+  const to = side && side.x != null ? { x: side.x, y: side.y } : side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
   const _sc = scene || (typeof game !== "undefined" && game.scene ? game.scene.getScene("world") : null);
   /* out by the door's step first if it sets off inside (meetDoorVia), then round what stands in the way from there (streetWay) */
   const step = from && to ? meetDoorVia(from, to, _sc) : null;
@@ -210899,7 +210910,7 @@ function cplTick(scene, ow){
       if(!on && ow.world.surfaceAt(ow.px, ow.py) === 'road') return;
       const p = cplBossAt(now); if(!p) return;
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, on ? 1 : 0, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 0, scene), { th0: p.th });   // (in front of him as he stands: he need not turn)
       R.boss.walkMs = Math.max(MEET_WALK.minMs, (R.boss.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/CPL_OUT.jogV + MEET_WALK.easeMs);   // (at a jog)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
