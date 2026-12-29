@@ -220051,7 +220051,8 @@ function secShiftGame(cfg, onDone){
   function sixLost(){   // (6 AM with any of the gang still out: the night again from ten -- cfg.allSix)
     /* (ON A SCARE -- Sir, 2026-12-29, "When I lose there was no jump scare to end it it just cut to this game over card": one of the gang still out
        comes up at the glass first (the jolt, lostTo), then the card) */
-    const out = G.cast.filter(q => q.kind === 'prank' && !q.jailed), q = out[Math.floor(Math.random()*out.length)];
+    /* (or one of the night's animals -- Sir, 2026-12-29, "It could be an animal face too for the ending": any of them with a face of its own) */
+    const out = G.cast.filter(q => (q.kind === 'prank' && !q.jailed) || (q.kind !== 'prank' && SEC_JOLT_FACE[q.kind])), q = out[Math.floor(Math.random()*out.length)];
     if(q && !G.jolt){ lostTo(q, sixCard); return; }
     sixCard(); }
   function sixCard(){
