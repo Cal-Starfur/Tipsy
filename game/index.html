@@ -69296,7 +69296,7 @@ function hospReplyPlace(scene, r, card){
   if(!rp || rp.classList.contains("hidden")) return;
   const kx = r.width/scene.scale.width, ky = r.height/scene.scale.height;
   const el = document.getElementById("docCard"), RA = (() => { try { return el && el._replyAt ? el._replyAt(scene.time.now) : null; } catch(e){ return null; } })();
-  const sp = RA ? scene.W(RA.x, RA.y, RA.h || 110) : scene.W(scene.botX, scene.botY, 140);
+  const bz = scene.botZ || 0, sp = RA ? scene.W(RA.x, RA.y, (RA.z != null ? RA.z : bz) + (RA.h || 110)) : scene.W(scene.botX, scene.botY, bz + 140);   // (on his ground: hospSayCardPlace)
   const x = r.left + sp.x*kx, y = r.top + sp.y*ky, w = rp.offsetWidth || 140, h = rp.offsetHeight || 46, vw = window.innerWidth;
   /* (CLEAR OF THE CARD AND OF THEM BOTH -- Sir, 2026-12-29, the phone: "the text is writing over the characters" -- "Not now" was laid beside
      his answer without a look at the card, over it and over Tipsey: the two answers are one group now, over his head if it clears the card, else
@@ -69309,7 +69309,7 @@ function hospReplyPlace(scene, r, card){
   if(hits(gx, top - h, top)){
     const L = card.left - 8 - gw, Rr = card.right + 8;
     if(L >= 8 && Math.abs(L + gw/2 - x) <= Math.abs(Rr + gw/2 - x) || Rr + gw > vw - 8 && L >= 8) gx = L; else if(Rr + gw <= vw - 8) gx = Rr;
-    else { const fy = r.top + (RA ? scene.W(RA.x, RA.y, 0) : scene.W(scene.botX, scene.botY, 0)).y*ky;
+    else { const fy = r.top + (RA ? scene.W(RA.x, RA.y, RA.z != null ? RA.z : bz) : scene.W(scene.botX, scene.botY, bz)).y*ky;
       gx = clampG(x - gw/2); below = true; top = Math.min(vh - h - 8, fy + 12); if(hits(gx, top, top + h)) top = Math.min(vh - h - 8, card.bottom + 10); } }
   const cx = gx + (noFirst && noOn ? nw + 8 : 0) + w/2;
   rp.classList.toggle("below", below);
@@ -69544,11 +69544,14 @@ function hospSayCardPlace(scene){
   const cv = scene.game && scene.game.canvas, r = cv && cv.getBoundingClientRect();
   if(!p || !r){ el.classList.remove("over"); el.style.left = ""; el.style.top = ""; if(r) hospReplyPlace(scene, r); return; }
   const kx = r.width/scene.scale.width, ky = r.height/scene.scale.height;
-  const sp = scene.W(p.x, p.y, (p.z || 0) + 185);
+  /* (ON THEIR OWN GROUND -- Sir, 2026-12-29, the phone: "Rays bubble is still blocking": up on a shelf (the Heights, 180 up) a speaker with no z of
+     his own is on Tipsey's ground beside him, not at 0 -- the card hung 180 low, over them both) */
+  const gz = Math.max(p.z || 0, Math.hypot(p.x - scene.botX, p.y - scene.botY) < 600 ? (scene.botZ || 0) : 0);   // (a walk's z is 0 off the shelf's own: the higher)
+  const sp = scene.W(p.x, p.y, gz + 185);
   const x = r.left + sp.x*kx, y = r.top + sp.y*ky;
   /* Tipsey, beside them: their bubbles grow AWAY from him, so his answer over his head stays clear */
   const RA = (() => { try { return el._replyAt ? el._replyAt(scene.time.now) : null; } catch(e){ return null; } })();
-  const bx = r.left + (RA ? scene.W(RA.x, RA.y, 0) : scene.W(scene.botX, scene.botY, 0)).x*kx, away = x >= bx ? 1 : -1;
+  const bx = r.left + (RA ? scene.W(RA.x, RA.y, 0) : scene.W(scene.botX, scene.botY, scene.botZ || 0)).x*kx, away = x >= bx ? 1 : -1;
   const w = el.offsetWidth || 270, h = el.offsetHeight || 140, vw = window.innerWidth, vh = window.innerHeight;
   el.classList.remove("over", "sideR", "sideL");
   if(y - 6 - h >= 10){                                  // room over the head
@@ -69558,7 +69561,7 @@ function hospSayCardPlace(scene){
     el.style.setProperty("--tail", Math.round(Math.max(18, Math.min(w - 18, w/2 + (x - cx)))) + "px");
   } else {
     /* beside the head, on the side away from him if there is room, its top a little over it */
-    const hy = r.top + scene.W(p.x, p.y, (p.z || 0) + 160).y*ky;
+    const hy = r.top + scene.W(p.x, p.y, gz + 160).y*ky;
     const G = 44*kx;                                      // clear of their head and shoulders
     const fitR = x + G + w <= vw - 8, fitL = x - G - w >= 8;
     const right = away > 0 ? (fitR || !fitL) : !(fitL || !fitR);
