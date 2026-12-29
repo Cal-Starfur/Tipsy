@@ -210314,7 +210314,7 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
   if(!WORLDGEN_COAST || !scene.visWorldPt(28500, -1800, 4200, 600)) return;
   const now = scene.time.now;
   const person = (p, Lk, pose, q, glass) => {
-    if(!p || !scene.visProp("people", p.x, p.y)) return;
+    if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;   // (where they stand: up on the shelves)
     const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving;
     (q || queuePerson)(x, y, (g, tt) => {
       const st0 = scene._seenThrough; if(glass) scene._seenThrough = true;   // (in her kiosk: seen through its glass, never x-rayed)
@@ -210760,6 +210760,8 @@ function cplNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNa
    for each place he is sent to; off while he works the winch there */
 function cplNavTo(){
   if(FLEET_LOAN !== 'dronelift') return null;
+  /* (by the mark the ring has him: the strip's "wrong way" is for the street, not for lining up) */
+  { const A = cplAim(); if(A && A.near) return null; }
   if(CPL.stage === 'hangar' || (CPL.stage === 'site' && !(CPL.u > 0))){ const D = cplOver(); return { key: 'truck' + CPL.cur, x: D.x, y: D.y, name: "the letters' truck" }; }
   if(CPL.stage === 'fly' && CPL.carry && !(CPL.u > 0)){ const g = cplGapsFor(CPL.carry.ch); if(!g.length) return null;
     const S = cplSlot(g[0]); return { key: 'gap' + g[0], x: S.x, y: S.y, name: (g[0] < 5 ? 'COSTA' : 'PALMA') + "'s " + CPL.carry.ch }; }
@@ -210781,9 +210783,7 @@ function cplBayNow(scene){
   if(!ow || !ow.on || !owTripMode(scene.mode)) return null;
   const ic = (B, icon, extra) => Object.assign({}, B, { icon }, extra || {});
   if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, storyIcon('letters-on-hill', 'flag'), missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
-  if(CPL.stage === 'fly' && CPL.carry && !(CPL.u > 0)){ const g = cplGapsFor(CPL.carry.ch); if(g.length){ const S = cplSlot(g[0]); return { x: S.x, y: S.y, icon: 'flag' }; } }
-  if(CPL.stage === 'site' && !(CPL.u > 0)){ const D = cplOver(); return { x: D.x, y: D.y, icon: 'flag' }; }
-  return null;
+  return null;                                             // (in the drone the mark is up at its own height: cplAim, never a flag on the ground)
 }
 /* his yes: Hollis back to the kerb, and the player is the heavy-lift drone at its hangar at once (the camera eases across) */
 function cplAccept(){
@@ -210932,6 +210932,68 @@ function cplCrewHands(now, i){
 function cplDrawGuide(scene, g, L, ok){
   for(const sq of cplGlyph(L.ch)){ const pts = sq.map(([u, v]) => scene.W(L.xc + u - CPL_PLAN.W/2, L.yf, L.z0 + v));
     g.fillStyle(ok ? 0x4fd07e : 0xffffff, ok ? 0.5 : 0.3); g.fillPoints(pts, true); }
+}
+/* ==================== THE AIM MARK ====================
+   (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters. the target is a flag thats on the
+   ground but thats no help because you cant see it from where you need to land the letter")
+   What is on the ground is hundreds of units down the screen from the drone over it, so the mark is up where the drone is: a ring at its own
+   height straight over the truck's letter or the gap, a line down from it to the place, and, with a letter on, the letter's outline hanging where
+   it must hang, at the height it hangs now. At one height, together on the screen is together in the world. Amber; green once he is true. */
+const CPL_AIM = { r: 178, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
+let _cplAimNear = false;
+/* where he is to be now: { x, y, foot (the place's own height), ok, letter (its gap, with one on), near }, or null */
+function cplAim(){
+  const s = scn(), ow = s && s.ow, R = CPL;
+  if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air'){ _cplAimNear = false; return null; }
+  let A = null;
+  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, foot: D.z + CPL_PLAN.H, ok: !!cplVerb(s), letter: null }; }
+  else if(R.stage === 'fly' && R.carry){
+    const g = cplGapsFor(R.carry.ch), n = R.u > 0 && R.slot >= 0 ? R.slot : cplNearGap(ow), i = n >= 0 ? n : g.length ? g[0] : -1;
+    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, foot: S.L.z0, ok: cplTrue(ow, i), letter: S.L }; }
+  }
+  if(!A){ _cplAimNear = false; return null; }
+  { const q = s.W(A.x, A.y, ow.z), m = (_cplAimNear ? -0.02 : 0.1), w = s.vpW(), h = s.vpH();      // (near: the ring in the picture, whatever his view)
+    _cplAimNear = Math.hypot(ow.px - A.x, ow.py - A.y) < 2400 && q.x > w*m && q.x < w*(1 - m) && q.y > h*m && q.y < h*(1 - m); }
+  A.near = _cplAimNear; return A;
+}
+/* a letter's outline: every stroke's edges, less what lies inside another stroke (once a letter) */
+const _cplEdges = {};
+function cplGlyphEdge(ch){
+  if(_cplEdges[ch]) return _cplEdges[ch];
+  const Q = cplGlyph(ch), out = [], n = 24;
+  const inside = (q, u, v) => { let s = 0; for(let k = 0; k < 4; k++){ const a = q[k], b = q[(k + 1) % 4], c = (b[0] - a[0])*(v - a[1]) - (b[1] - a[1])*(u - a[0]); if(Math.abs(c) < 1e-6) return false; if(s && Math.sign(c) !== s) return false; s = Math.sign(c); } return true; };
+  Q.forEach((q, qi) => { for(let k = 0; k < 4; k++){ const a = q[k], b = q[(k + 1) % 4]; let from = -1;
+    for(let j = 0; j <= n; j++){ const m = (j + 0.5)/n, open = j < n && !Q.some((o, oi) => oi !== qi && inside(o, a[0] + (b[0] - a[0])*m, a[1] + (b[1] - a[1])*m));
+      if(open && from < 0) from = j;
+      if(!open && from >= 0){ const f = t => [a[0] + (b[0] - a[0])*t/n, a[1] + (b[1] - a[1])*t/n]; out.push([f(from), f(j)]); from = -1; } } } });
+  return (_cplEdges[ch] = out);
+}
+/* the ring at the drone's height and the line down from it (under the drone) */
+function cplDrawAimRing(scene, g, A, z, now){
+  const C = CPL_AIM, K = scene.K, N = 40, col = A.ok ? C.ok : C.off, pt = (r, a) => scene.W(A.x + Math.cos(a)*r, A.y + Math.sin(a)*r, z);
+  const ring = []; for(let k = 0; k < N; k++) ring.push(pt(C.r, k*Math.PI*2/N));
+  g.fillStyle(col, A.ok ? 0.26 : 0.14); g.fillPoints(ring, true);
+  const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y);
+  const a = scene.W(A.x, A.y, z), b = scene.W(A.x, A.y, A.foot), n = Math.max(2, Math.round(Math.abs(b.y - a.y)/Math.max(6, 34*K)));
+  for(const [w, c, al] of [[11, C.dark, 0.5], [6, col, 1]]){
+    g.lineStyle(Math.max(w > 8 ? 3.5 : 1.8, w*K), c, al);
+    for(let k = 0; k < N; k++) seg(ring[k], ring[(k + 1) % N]);
+    for(let k = 0; k < 4; k++) seg(pt(C.r - 46, k*Math.PI/2), pt(C.r, k*Math.PI/2));
+    for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
+  }
+}
+/* the outline the letter is to fill, its foot at z (over the letter, so it is never lost behind it) */
+function cplDrawAimLetter(scene, g, A, z){
+  const C = CPL_AIM, K = scene.K, L = A.letter, E = cplGlyphEdge(L.ch), P = ([u, v]) => scene.W(L.xc + u - CPL_PLAN.W/2, L.yf, z + v);
+  for(const [w, c, al] of [[13, C.dark, 0.5], [7.5, A.ok ? C.ok : C.off, 1]]){
+    g.lineStyle(Math.max(w > 9 ? 3.5 : 2, w*K), c, al);
+    for(const [a, b] of E){ const p = P(a), q = P(b); g.lineBetween(p.x, p.y, q.x, q.y); }
+  }
+}
+function cplQueueAim(scene, vq, now){
+  const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, ow.z + 300)) return;
+  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, ow.z + 12, now) });
+  if(A.letter){ const o = cplLoadAt(ow.px, ow.py, ow.z); vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, Math.max(A.foot, o.bz)) }); }
 }
 /* the loan ends: he is Tipsey again on the bay; the drone flies itself home, south past the view's edge */
 function cplLoanEnd(scene){
@@ -211135,6 +211197,7 @@ function cplQueueStory(scene, vq){
     const f = B.yaw/(Math.PI/2);
     vq.push({ depth: B.x + B.y, fn: (g, t) => scene.drawProp(g, "dronelift", B.x, B.y, t || now, f, 0, 0, 7, { hover: B.z + Math.sin(now/420)*5, rot: (now*0.04) % (Math.PI*2), spin: 1, noShadow: true, cargo: 'panel' }) });
   }
+  if(scene.ow) cplQueueAim(scene, vq, now);
   const ow = scene.ow, sp = ow && CPL.stage === 'fly' && CPL.u > 0 && CPL.carry;      // (on its way down to the pegs: sorted among the letters)
   if(CPL.stage === 'fly' && CPL.carry && ow){
     const i = CPL.u > 0 && CPL.slot >= 0 ? CPL.slot : cplNearGap(ow);
@@ -230861,11 +230924,15 @@ class WorldScene extends Phaser.Scene {
   /* unmeasured bodies (building and fence strips): a box of world
      radius r and height h around the anchor. W() is linear, so a
      footprint of radius r spans at most 2rK in screen x and rK in
-     screen y, and height adds hK upward -- hence the asymmetry. */
+     screen y, and height adds hK upward -- so what stands h tall still
+     shows when its foot is up to h below the view's bottom edge. (Sir,
+     2026-12-29: "the letters and the ground crew all cut away": the h was
+     on the top edge, where a thing whose foot is off the top shows nothing,
+     and the hillside letters went while they stood in plain sight.) */
   visWorldPt(wx, wy, r = 90, h = 380){
     const p = this.W(wx, wy, 0), K = this.K;
     const gw = this.vpW(), gh = this.vpH();
-    const mx = 2*r*K, mb = r*K, mt = (r + h)*K;
+    const mx = 2*r*K, mb = (r + h)*K, mt = (r + h)*K;   // (mt: kept, for what goes below the ground, a channel's walls)
     return p.x >= -mx && p.x <= gw + mx && p.y >= -mt && p.y <= gh + mb;
   }
   /* robot-space projection: model -> robot pose -> world */
