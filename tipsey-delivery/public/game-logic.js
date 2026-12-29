@@ -217774,7 +217774,7 @@ function secShiftGame(cfg, onDone){
        into the night and walks that first way through without stopping (rush); the six were out one an hour, the last at ~108 s of the 144) */
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, d.first ? rnd(d.first[0], d.first[1]) : rnd(2, 6) + d.step[0]); if(d.first) c.rush = true; return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power }; G.allHeld = false;
-    G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
+    G.up = true; G.upK = 1; G.flash = 0; G.flood = false; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
     G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {}; G.lensK = CAMS.map(() => 0);
   }
   /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
@@ -218100,13 +218100,16 @@ function secShiftGame(cfg, onDone){
   }
   /* THE FLOODLIGHT HELD (Sir, 2026-12-18: "when we hit flood light can we hold it on not just a flash?"): on while the button (or F) is
      held, on the camera being watched -- a strobe as it catches, then steady; whatever comes into it while it's on is scared off too (scare) */
+  /* (ON TILL PRESSED AGAIN -- Sir, 2026-12-29, "if we flash the light can it stay on until we push it again": a tap (or F) turns it on, the next
+     off; on, it lights whichever camera is watched, catching anew on each one switched to) */
   function flood(){
-    if(G.flood || G.dark > 0 || !G.up || G.dead[G.cam]) return;
+    if(G.flood){ G.flood = false; sfxSecClick(); return; }
+    if(G.dark > 0 || !G.up || G.dead[G.cam]) return;
     G.flood = true; G.floodT = G.t; G.floodCam = G.cam; G.flash = 0.75; if(PW) G.power -= PW.flash*(1 + (PW.climb || 0)*G.hour); sfxSecFlood();
     scare();
   }
   function floodOff(){ G.flood = false; }
-  function onKeyUp(e){ const k = e.key && e.key.toLowerCase(); if(k === 'f') floodOff(); const dk = ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]; if(dk) keysDown.delete(dk); }   // (F let go: the floodlight off)
+  function onKeyUp(e){ const k = e.key && e.key.toLowerCase(); const dk = ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]; if(dk) keysDown.delete(dk); }   // (F let go: the floodlight off)
   function scare(){
     /* (SCARED OFF, NOT GONE -- Sir, 2026-12-16: "we want the flood light to flash ans scare the critter away so they run off not just disaper"):
        each critter in the light jumps where it stood and bolts off the nearer edge of the feed (G.runs, drawn by drawCams) */
@@ -218232,7 +218235,8 @@ function secShiftGame(cfg, onDone){
       if(G.st === 'dawn' && G.dawn > 6.6) wonCard(); return; }
     if(G.st !== 'play') return;
     G.t += dt; G.hourT += dt; G.camT += dt; G.flash = Math.max(0, G.flash - dt);
-    if(G.flood){ if(G.cam !== G.floodCam || G.dead[G.cam]) G.flood = false; else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
+    if(G.flood && G.cam !== G.floodCam && !G.dead[G.cam]){ G.floodCam = G.cam; G.floodT = G.t; G.flash = 0.75; sfxSecFlood(); scare(); }   // (switched with it on: it catches on the new camera)
+    if(G.flood){ if(G.dead[G.cam]) {} else { G.flash = Math.max(G.flash, 0.5); if(Math.floor(G.t*4) !== Math.floor((G.t - dt)*4)) scare(); } }   // (held: lit, and anything that walks into it bolts) for(let i = 0; i < G.botCd.length; i++) G.botCd[i] = Math.max(0, G.botCd[i] - dt);
     G.bots = G.bots.filter(B => B.ctl && B.ctl.p ? !B.ctl.end || G.t - B.ctl.end < 5 : G.t - B.t0 <= B.arr + 6);   // (a patrol bot back off round the site; one driven, once he's done with it)
     G.upK += ((G.up ? 1 : 0) - G.upK)*Math.min(1, dt*12);
     { const gang = G.cast.filter(c => c.kind === 'prank'); if(gang.length && gang.every(c => c.jailed) && G.t - Math.max(...gang.map(c => c.jailed)) > 5){ G.allHeld = true; won(); return; } }   // (the whole gang in the cell: the night's done early)
@@ -218646,7 +218650,17 @@ function secShiftGame(cfg, onDone){
       for(const [u, v] of cr){ x.beginPath(); for(let k = 0; k < 4; k++){ x.moveTo(f.x + f.w*(u + k*0.018), f.y + f.h*v); x.lineTo(f.x + f.w*(u + 0.06 + k*0.018), f.y + f.h*(v + 0.16)); } x.stroke(); } }
 
     /* the floodlight: a hard white flash, strobing as it catches, then fading */
-    if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
+    /* (THE WHOLE SCENE LIT -- Sir, 2026-12-29, "I want it to light the scene up not just a few things": on, the picture itself is brightened, every
+       part of it, ground, walls and whoever is in it -- the feed laid over itself on 'lighter', most near the camera and falling off into the
+       distance -- and a warm white wash from below; the strobe as it catches over that) */
+    if(G.flood && !G.dead[G.cam] && G.t - G.floodT > 0.12){ const up = Math.min(1, (G.t - G.floodT - 0.12)/0.2), T = x.getTransform(), dp = T.a || 1;
+      x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip(); x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = 'lighter'; x.globalAlpha = up;
+      x.drawImage(x.canvas, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp); x.setTransform(T);
+      const gr = x.createRadialGradient(f.x + f.w/2, f.y + f.h*1.15, f.h*0.1, f.x + f.w/2, f.y + f.h*1.15, f.h*1.3);
+      gr.addColorStop(0, 'rgba(255,255,240,' + (0.42*up).toFixed(3) + ')'); gr.addColorStop(0.6, 'rgba(255,255,240,' + (0.2*up).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,255,240,' + (0.08*up).toFixed(3) + ')');
+      x.globalCompositeOperation = 'screen'; x.globalAlpha = 1; x.fillStyle = gr; x.fillRect(f.x, f.y, f.w, f.h); x.restore(); }
+    if(G.flash > 0 && G.t - G.floodT < 0.3){ const k = G.flash/0.75, a = k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (the strobe as it catches)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     /* SPRAY-PAINTED (Sir, 2026-12-19: "i think they should spray paint them. thats part of their plan"): a pirate up at a camera sprays its
        glass -- the can's mist at the bottom of the picture, the paint spreading over it (a blob at a time, run down in drips); the bot sent
@@ -218794,10 +218808,10 @@ function secShiftGame(cfg, onDone){
   const stickTo = p => { const S = L.stick; if(!S || !stick) return; let dx = (p.x - S.x)/(S.r*0.7), dy = (p.y - S.y)/(S.r*0.7); const m = Math.hypot(dx, dy); if(m > 1){ dx /= m; dy /= m; } stick.dx = dx; stick.dy = dy; };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const p = at(e); if(onStick(p)){ stick = { id: e.pointerId, dx: 0, dy: 0 }; stickTo(p); return; } if(!dragStart(p)) hit(p, e.pointerId); });
   cv.addEventListener('pointermove', e => { if(stick && e.pointerId === stick.id){ stickTo(at(e)); return; } if(drag) dragMove(at(e)); });
-  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, e => { if(stick && e.pointerId === stick.id){ stick = null; return; } drag = null; floodOff(); });   // (the floodlight's off when he lets go)
+  for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, e => { if(stick && e.pointerId === stick.id){ stick = null; return; } drag = null; });   // (the floodlight stays as it is: a tap turns it on or off, flood)
   cv.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t){ const p = at(t); if(onStick(p) || stick) return; if(!dragStart(p)) hit(p, 't'); } }, { passive: false });
   cv.addEventListener('touchmove', e => { e.preventDefault(); const t = e.changedTouches && e.changedTouches[0]; if(t && drag && !stick) dragMove(at(t)); }, { passive: false });
-  cv.addEventListener('touchend', e => { if(stick && e.touches && e.touches.length) return; drag = null; floodOff(); });
+  cv.addEventListener('touchend', e => { if(stick && e.touches && e.touches.length) return; drag = null; });
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(false); });
   for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
   /* keys: 1-9, 0, - the cameras, F the floodlight, P the patrol bot */
@@ -218806,7 +218820,7 @@ function secShiftGame(cfg, onDone){
     const k = e.key.toLowerCase(), C = r => r && { x: r.x + 1, y: r.y + 1 };
     if('1234567890-'.includes(k) && L.camBtn['1234567890-'.indexOf(k)]){ e.preventDefault(); press(C(L.camBtn['1234567890-'.indexOf(k)]), 'k'); }
     else if(k === 'p'){ e.preventDefault(); press(C(L.send), 'k'); }
-    else if(k === 'f' && !cfg.noFlood){ e.preventDefault(); press(C(L.flood), 'k'); }
+    else if(k === 'f' && !cfg.noFlood){ e.preventDefault(); if(!e.repeat) press(C(L.flood), 'k'); }
     else if(driving() && ({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]){ e.preventDefault(); keysDown.add(({ arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' })[k]); }   // (driving the bot: the arrows, WASD)
     else if(driving() && (k === 'n' || k === ' ')){ e.preventDefault(); fireNet(); }
     else if(e.key.startsWith('Arrow') && (cfg.panX || cfg.panY)){ e.preventDefault(); const pn = G.pan[G.cam], d = 0.08;   // (the arrows turn the camera too)
