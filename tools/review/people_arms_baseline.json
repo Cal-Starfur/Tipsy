@@ -91,7 +91,7 @@
   "stow|[1.25,1.42]|[0.6,0.15]": "a fight keyframe: the drill put away",
   "tackle|[0.6,0.6]|[1.2,1.2]": "a fight keyframe (a tackle)",
   "tackle|[1.05,1.05]|[0.25,0.25]": "a fight keyframe (a tackle)",
-  "tpeYardCast|[0.1,1.5]|[0.2,0.3]": "the crossing guard: a hand up to stop the traffic (a gesture)",
+  "tpeYardCast|[0.1,1.5]|[0.2,0.3]": "the crossing guard: the STOP paddle up (pose.hold: SCHOOL_STOP_PADDLE)",
   "tpeYardCast|[0.5,0.5]|[1,1]|sit": "the sandbox: hands in the sand",
   "tpeYardCast|[0.55,0.55]|[0.9,0.9]|sit": "the swings: hands on the chains",
   "tpeYardCast|[0.6,0.6]|[0.5,0.5]|sit": "the slide: hands on its rails, going down",
