@@ -222880,7 +222880,8 @@ function tpeYardCast(){
   const add = (id, grp, s, at) => L.push({ id, grp, s: Object.assign({ seed: 0x7e00 + L.length*977 }, s), at });
   const kid = (id, grp, at, o) => add(id, grp, Object.assign({ look: 'kid' }, o), at);
   /* ... the pavement's crossing guard, at the kerb by the west gate; the duty teacher on the promenade */
-  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, () => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: { lift: [0.1, 0.15], bend: [0.2, 0.1], armOut: [0, 2.5], hold: SCHOOL_STOP_PADDLE } }));
+  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, t => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: (t/1000) % SCHOOL_GUARD_CYCLE.all < SCHOOL_GUARD_CYCLE.up
+    ? { lift: [0.1, 2.0], bend: [0.2, 0.05], hold: SCHOOL_STOP_PADDLE, holdRaised: true, armLate: true } : { lift: [0.1, 0.12], bend: [0.2, 0.25], hold: SCHOOL_STOP_PADDLE_REST } }));
   add('duty', 'A', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea2 }, tpeShuttle(3300, -120, 6000, -112, 52000, 0.1, 0));
   /* the PE class: basketball, tetherball, hopscotch */
   kid('hoop-1', 'A', tpeShuttle(7350, -215, 7600, -120, 9000, 0.12, 0));
@@ -223013,14 +223014,25 @@ const TPE_KO_DOWN = [[/^swing/, "Hey! I was swinging!"], [/^slide/, "My turn on 
   [/^hoop/, "Foul! That's a foul!"], [/^tether/, "Hey! It's my turn!"], [/^hopscotch/, "I was on seven!"], [/^rope/, "You made me trip!"],
   [/^four/, "Out of bounds!"], [/^tag/, "No tagging with robots!"], [/^(run|soccer|keeper)/, "Wheel ball! That's a wheel ball!"], [/^bench/, "I was sitting!"]];
 /* THE CROSSING GUARD'S STOP PADDLE (Sir, 2026-12-29: "give him a stop paddle"; people kit P23 -- the raised hand held nothing; the arm
-   straight out to the side and up, pose.armOut -- Sir: "the arm should be more out not bent and up"): the pole up out
+   straight up at her side, over the head (armLate) -- Sir: "the arm should be more out not bent and up", then "pointing back in the wrong
+   direction"; "make the sign say stop"): the pole up out
    of the fist, the red octagon on top with its white rim, the white STOP bar across it, the pole's shine (pose.hold, in screen space at the hand) */
-const SCHOOL_STOP_PADDLE = (g, p, K) => { const x = p.x, y = p.y, top = y - 34*K, r = 19*K;
-  g.fillStyle(0x6b6f74, 1); g.fillRect(x - 1.6*K, top + r*0.6, 3.2*K, y - top - r*0.6 + 3*K); g.fillStyle(0xb9bec4, 1); g.fillRect(x - 0.9*K, top + r*0.6, 1*K, y - top - r*0.6);
+/* up for the crossing, then down to rest (Sir, 2026-12-29: "the arm should go back down when resting"): seconds up of every cycle */
+const SCHOOL_GUARD_CYCLE = { up: 6, all: 14 };
+/* at rest: the arm down, the paddle let down in the hand, its pole up through the fist and the sign resting on the pavement at her feet */
+const SCHOOL_STOP_PADDLE_REST = (g, p, K) => { const c = p.y + 30*K; schoolPole(g, p.x, p.y - 3*K, c, K); schoolStopSign(g, p.x, c, K); };
+const schoolPole = (g, x, y0, y1, K) => { g.fillStyle(0x6b6f74, 1); g.fillRect(x - 1.6*K, y0, 3.2*K, y1 - y0); g.fillStyle(0xb9bec4, 1); g.fillRect(x - 0.9*K, y0, 1*K, y1 - y0); };
+const SCHOOL_STOP_PADDLE = (g, p, K) => { const r = 19*K, top = p.y - 34*K; schoolPole(g, p.x, top + r*0.6, p.y + 3*K, K); schoolStopSign(g, p.x, top, K); };
+const schoolStopSign = (g, x, top, K) => { const r = 19*K;
   const oct = R => { const pts = []; for(let i = 0; i < 8; i++){ const a = Math.PI/8 + i*Math.PI/4; pts.push({ x: x + Math.cos(a)*R, y: top + Math.sin(a)*R }); } return pts; };
   g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true);
-  g.fillStyle(0xffffff, 1); g.fillRect(x - r*0.62, top - r*0.17, r*1.24, r*0.34);
-  g.fillStyle(0xd0202a, 1); for(let k = 1; k < 4; k++) g.fillRect(x - r*0.62 + k*r*0.31 - 0.6*K, top - r*0.17, 1.2*K, r*0.34); };   // (the bar parted into four letters)
+  /* STOP in white block letters across it: each letter a box of strokes (w wide, h high, t thick) */
+  const w = r*0.29, h = r*0.52, t = r*0.085, gap = r*0.07, y0 = top - h/2, R = (lx, ly, lw, lh) => g.fillRect(lx, ly, lw, lh);
+  let lx = x - (4*w + 3*gap)/2; g.fillStyle(0xffffff, 1);
+  R(lx, y0, w, t); R(lx, y0, t, h/2); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0 + h/2, t, h/2); R(lx, y0 + h - t, w, t); lx += w + gap;   // S
+  R(lx, y0, w, t); R(lx + w/2 - t/2, y0, t, h); lx += w + gap;                                                                          // T
+  R(lx, y0, w, t); R(lx, y0 + h - t, w, t); R(lx, y0, t, h); R(lx + w - t, y0, t, h); lx += w + gap;                                   // O
+  R(lx, y0, t, h); R(lx, y0, w, t); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0, t, h/2); };                                         // P
 CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementary's yard while the school is open: the crossing guard by the west gate, the teacher on yard duty, the PE class at the hoops, tetherball and hopscotch, and at recess the swings, the slide, the dome, the sandbox, jump rope, four-square and the benches", solid: false,
   knock: { kind: 'stroller',
     test(p, scene){ if((p.z || 0) > TPE_KO.zMax) return false;
