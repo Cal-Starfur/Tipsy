@@ -69560,8 +69560,18 @@ function hospSayCardPlace(scene){
   const bx = r.left + (RA ? scene.W(RA.x, RA.y, 0) : scene.W(scene.botX, scene.botY, scene.botZ || 0)).x*kx, away = x >= bx ? 1 : -1;
   const w = el.offsetWidth || 270, h = el.offsetHeight || 140, vw = window.innerWidth, vh = window.innerHeight;
   el.classList.remove("over", "sideR", "sideL");
-  if(y - 6 - h >= 10){                                  // room over the head
-    const cx = Math.max(w/2 + 8, Math.min(vw - w/2 - 8, x + away*(w/2 - 34)));
+  /* (never over Tipsey -- Sir, 2026-12-29, the phone check: a speaker stood off from him (the skate park's Jules, Palmline's Dario) hung the
+     card on him: slid along, away from him, till it clears him) */
+  const tb = (() => { const bz = scene.botZ || 0, f = scene.W(scene.botX, scene.botY, bz + 10), hd = scene.W(scene.botX, scene.botY, bz + 105), hw = 34*scene.K*kx;
+    return { l: r.left + f.x*kx - hw, r: r.left + f.x*kx + hw, t: r.top + hd.y*ky, b: r.top + f.y*ky }; })();
+  const onTip = (L, T) => L < tb.r && L + w > tb.l && T < tb.b && T + h > tb.t;
+  let overOk = y - 6 - h >= 10, cxOver = Math.max(w/2 + 8, Math.min(vw - w/2 - 8, x + away*(w/2 - 34)));
+  if(overOk && onTip(cxOver - w/2, y - 6 - h)){
+    const tc = (tb.l + tb.r)/2, cR = tb.r + 8 + w/2, cL = tb.l - 8 - w/2, okR = cR <= vw - w/2 - 8, okL = cL >= w/2 + 8;
+    const pick = x >= tc ? (okR ? cR : okL ? cL : null) : (okL ? cL : okR ? cR : null);
+    if(pick != null && Math.abs(pick - x) < w/2 + 20) cxOver = pick; else overOk = false; }   // (its tail still reaching their head; else beside them)
+  if(overOk){                                  // room over the head
+    const cx = cxOver;
     el.classList.add("over");
     el.style.left = Math.round(cx) + "px"; el.style.top = Math.round(y - 6) + "px";
     el.style.setProperty("--tail", Math.round(Math.max(18, Math.min(w - 18, w/2 + (x - cx)))) + "px");

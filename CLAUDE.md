@@ -100,7 +100,8 @@
 - On the phone (Sir, 2026-12-29: "On the cell phone the text is writing over the characters"; "Rays bubble is still blocking on the cell phone"):
   every speech card and answer is checked at a phone's size before it lands -- `node tools/review/phone_cards.js` must PASS (390 x 664, views
   1-3, flat and on the Heights' shelves: the card and both answers on the screen, never over the speaker or Tipsey, never over each other).
-  A new mission also screenshots its own ask at that size (iPhone 13, view 3). A card's `at` gives the speaker's real ground (`z`) when they
+  A new mission also runs its own ask there, `node tools/review/phone_asks.js --only <id> --png <dir>` (PASS, and look at the shot); the card never
+  lies over Tipsey, even when the speaker stands off from him. A card's `at` gives the speaker's real ground (`z`) when they
   stand off Tipsey's level; `hospSayCardPlace` and `hospReplyPlace` measure from the ground the two stand on, never from 0.
 
 ## Other rules
