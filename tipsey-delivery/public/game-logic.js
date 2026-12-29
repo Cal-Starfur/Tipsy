@@ -222846,7 +222846,7 @@ function tpeYardCast(){
   const add = (id, grp, s, at) => L.push({ id, grp, s: Object.assign({ seed: 0x7e00 + L.length*977 }, s), at });
   const kid = (id, grp, at, o) => add(id, grp, Object.assign({ look: 'kid' }, o), at);
   /* ... the pavement's crossing guard, at the kerb by the west gate; the duty teacher on the promenade */
-  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, () => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: Math.PI/2*1.1, moving: false, pose: { lift: [0.1, 1.7], bend: [0.2, 0.97], armOut: [0, 0.15], hold: SCHOOL_STOP_PADDLE, holdRaised: true, armLate: true } }));
+  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, () => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: { lift: [0.1, 0.15], bend: [0.2, 0.1], armOut: [0, 2.5], hold: SCHOOL_STOP_PADDLE } }));
   add('duty', 'A', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea2 }, tpeShuttle(3300, -120, 6000, -112, 52000, 0.1, 0));
   /* the PE class: basketball, tetherball, hopscotch */
   kid('hoop-1', 'A', tpeShuttle(7350, -215, 7600, -120, 9000, 0.12, 0));
@@ -222978,8 +222978,8 @@ const TPE_KO_LINES = {
 const TPE_KO_DOWN = [[/^swing/, "Hey! I was swinging!"], [/^slide/, "My turn on the slide!"], [/^dome/, "I fell off the dome!"], [/^sand/, "My sandcastle!"],
   [/^hoop/, "Foul! That's a foul!"], [/^tether/, "Hey! It's my turn!"], [/^hopscotch/, "I was on seven!"], [/^rope/, "You made me trip!"],
   [/^four/, "Out of bounds!"], [/^tag/, "No tagging with robots!"], [/^(run|soccer|keeper)/, "Wheel ball! That's a wheel ball!"], [/^bench/, "I was sitting!"]];
-/* THE CROSSING GUARD'S STOP PADDLE (Sir, 2026-12-29: "give him a stop paddle"; people kit P23 -- the raised hand held nothing; the arm up
-   drawn over the head, armLate, as the cheerers' -- straight up it went behind her hat, Sir: "the arm isnt drawing correctly"): the pole up out
+/* THE CROSSING GUARD'S STOP PADDLE (Sir, 2026-12-29: "give him a stop paddle"; people kit P23 -- the raised hand held nothing; the arm
+   straight out to the side and up, pose.armOut -- Sir: "the arm should be more out not bent and up"): the pole up out
    of the fist, the red octagon on top with its white rim, the white STOP bar across it, the pole's shine (pose.hold, in screen space at the hand) */
 const SCHOOL_STOP_PADDLE = (g, p, K) => { const x = p.x, y = p.y, top = y - 34*K, r = 19*K;
   g.fillStyle(0x6b6f74, 1); g.fillRect(x - 1.6*K, top + r*0.6, 3.2*K, y - top - r*0.6 + 3*K); g.fillStyle(0xb9bec4, 1); g.fillRect(x - 0.9*K, top + r*0.6, 1*K, y - top - r*0.6);
@@ -248171,7 +248171,10 @@ class WorldScene extends Phaser.Scene {
         /* what it holds: over the face when they face the eye (after the head) */
         if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
-          const hp = G(shoulderAx, Hd[0], Hd[1]), at = { G, a: shoulderAx, hand: Hd, skin: handP, pose, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
+          /* (swung out to the side -- pose.armOut, LX -- the hand is where the arm put it: the crossing guard's STOP paddle stayed at her hip
+             with her arm out and up, Sir, 2026-12-29: "the arm should be more out not bent and up") */
+          let ha = shoulderAx, hh = Hd[1]; if(LX.on){ const da = ha - LX.a0, dh = hh - LX.h0; ha = LX.a0 + da*LX.c - dh*LX.s; hh = LX.h0 + da*LX.s + dh*LX.c; }
+          const hp = G(ha, Hd[0], hh), at = { G, a: ha, hand: [Hd[0], hh], skin: handP, pose, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
           if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
         }
         return raised ? false : undefined;
