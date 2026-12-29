@@ -286644,11 +286644,10 @@ function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
 function kglNearS(P, x, y){ return P.ss.reduce((m, q) => (q.x - x)**2 + (q.y - y)**2 < (m.x - x)**2 + (m.y - y)**2 ? q : m); }
 function kglPadList(P, T){ return P.pads || (P.pads = T.pads.map(([x, y, v]) => { const q = kglNearS(P, x, y); return { x: q.x + q.nx*v, y: q.y + q.ny*v, c: Math.cos(q.th), sn: Math.sin(q.th) }; })); }
 function kglPadAt(P, T, x, y){ const B = KGL_PLAN.pad; for(const p of kglPadList(P, T)){ const dx = x - p.x, dy = y - p.y; if(Math.abs(dx*p.c + dy*p.sn) < B.L/2 && Math.abs(-dx*p.sn + dy*p.c) < B.W + 12) return p; } return null; }
-/* the boost strips: a dark plate, three bright chevrons up it */
+/* the boost strips, on the ground: the dark bed only (all that moves on them is live: kgvPads) */
 function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
   for(const p of kglPadList(P, T)){ const at = (u, v) => [p.x + p.c*u - p.sn*v, p.y + p.sn*u + p.c*v];
-    q4([at(-B.L/2, -B.W), at(B.L/2, -B.W), at(B.L/2, B.W), at(-B.L/2, B.W)], 0x2b2350, 0.95); q4([at(-B.L/2 + 5, -B.W + 5), at(B.L/2 - 5, -B.W + 5), at(B.L/2 - 5, B.W - 5), at(-B.L/2 + 5, B.W - 5)], 0xff8a1e, 1);
-    for(let i = 0; i < 3; i++) for(const sd of [-1, 1]){ const u = -64 + i*50; q4([at(u, sd*(B.W - 10)), at(u + 24, sd*(B.W - 10)), at(u + 54, 0), at(u + 30, 0)], 0xffe45c, 1.05); } } }
+    q4([at(-B.L/2, -B.W), at(B.L/2, -B.W), at(B.L/2, B.W), at(-B.L/2, B.W)], 0x1d2029, 1); } }
 /* laid, or taken up again (null): what he drives on and what stops him (the city still shows the public's track: the race is seen in the chase view) */
 function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; KGL.it = null; kglSlot(false); kglSplat(false, 0); if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
@@ -287360,6 +287359,7 @@ function kgvDraw(scene, ow, dt, now){
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
+  const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD, now, 0);
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
@@ -287372,7 +287372,7 @@ function kgvDraw(scene, ow, dt, now){
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
   const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) put(sd, mat(b.x, b.y, 0, 0, 0, 0, 0.5), 0); for(const q of IT) if(!q.flat && !(q.z > 70)) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36*q.s/1.25), 0); for(const q of SH) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36), 0);
-  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); kgvPads(put, mat, PD, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*fx + (b.y - E[1])*fy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 1.12*q.u), 0.75); }
   for(const q of SH) if(q.kind !== 'treat') put(kglShotMesh(q.kind), q.kind === 'pizza' ? mat(q.x, q.y, 42, q.roll/46, 0.12, 0, 1.2) : q.kind === 'eggs' ? mat(q.x, q.y, 34, q.yaw, 0, -q.roll/22, 1.25) : q.kind === 'paint' ? mat(q.x, q.y, 27 + Math.abs(Math.sin(q.roll/130))*7, q.yaw, 0, -q.roll/25, 1.15) : mat(q.x, q.y, 74 + Math.sin(now/170)*8, now/500, 0.1, 0, 1.25), 1);
   /* the town: the game's own shops, one mesh each */
@@ -287388,10 +287388,11 @@ function kgvDraw(scene, ow, dt, now){
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
   const fire = (key, on, x, y, z, yaw, sc) => kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now);
+  gl.depthMask(false); kgvPads(put, mat, PD, now, 2); gl.depthMask(true);
   fire('me', boost, ow.px, ow.py, (ow.jumpZ || 0) + hz, ow.yaw, SKIN.build ? 0.64 : 0.4);   // (his own body: half a kart's length)
   /* the smoke puffs lying on the road; a charge pack's flames and a full battery's glow on the others */
   { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); for(const [z, s, a] of [[62, 0.6, 0.22], [76, 0.9, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke'){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
-    for(const w of KGL.it ? kglAll() : []) if(w.id !== 'me') fire(w.id, now < (w.o.boostT || 0) || now < (w.o.fullT || 0), w.x, w.y, kglLiftZ(w.o, now), w.th, 0.64);
+    for(const w of KGL.it ? kglAll() : []) if(w.id !== 'me') fire(w.id, now < (w.o.boostT || 0) || now < (w.o.fullT || 0) || (w.o === RK.rival && w.o.padT > RK.el), w.x, w.y, kglLiftZ(w.o, now), w.th, 0.64);
     if(KGL.it && RK.stage === 'live' && KGV.puffs.length < 90 && now > (KGV.auT || 0)){ KGV.auT = now + 70; for(const w of kglAll()){ const c = now < (w.o.fullT || 0) ? [0.4, 0.95, 0.5] : now < (w.o.shieldT || 0) ? [0.45, 0.86, 1] : null; if(c){ const a = now/130 % 6.2832; for(const b of [0, 3.14]) KGV.puffs.push({ x: w.x + Math.cos(a + b)*52, y: w.y + Math.sin(a + b)*52, z: 16 + (now/9 % 40), l: 0.7, c }); } } } }
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
   if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of SKIN.build ? [-32, 32] : [-24, 24]) pf.push({ x: ow.px - Math.cos(ow.yaw)*(SKIN.build ? 46 : 28) - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*(SKIN.build ? 46 : 28) + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
@@ -287399,6 +287400,20 @@ function kgvDraw(scene, ow, dt, now){
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
   gl.depthFunc(gl.LESS); for(const t of faint) card(cardOf(t), t, [1, 1, 1, 0.24]); gl.depthFunc(gl.LEQUAL);   // (each spot of it once: one faint tree, not its every leaf over the next)
   kgvMap(P, cars); }
+/* THE BOOST STRIPS (Sir, 2026-12-29: "lets do a pass on the boost strip and make it animated too"): a running belt let into the road between two low orange rails: chevrons racing up it, amber to white hot,
+   the rails' lamps chasing with them, light standing off the rails and streaks flying on ahead; it flares when someone goes over. step 0: flat on the road, under the shadows; 1: the rails; 2: the light */
+function kgvPads(put, mat, L, now, step){ const B = KGL_PLAN.pad, H = B.L/2, W = B.W, N = 24, G = 45, ph = Math.floor(now/290*N) % N;
+  const box4 = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], clip = Q => { for(const [e, sg] of [[-H + 5, 1], [H - 5, -1]]){ const o = []; for(let i = 0; i < Q.length; i++){ const a = Q[i], b = Q[(i + 1) % Q.length], da = (a[0] - e)*sg, db = (b[0] - e)*sg; if(da >= 0) o.push(a); if(da*db < 0){ const k = da/(da - db); o.push([a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k]); } } Q = o; } return Q; };
+  for(const p of L){ const th = Math.atan2(p.sn, p.c), at = (z, s) => mat(p.x, p.y, z, th, 0, 0, s);
+    if(step === 0){ for(const w of KGL.it ? kglAll() : []){ const dx = w.x - p.x, dy = w.y - p.y; if(!w.air && Math.abs(dx*p.c + dy*p.sn) < H && Math.abs(-dx*p.sn + dy*p.c) < W + 12) p.hit = now; }
+      put(kgvMover('padbelt' + ph, M => { M.fan(box4(-H, H, -W, W), 0x1d2029); M.fan(box4(-H + 5, H - 5, -W + 6, W - 6), 0x2b2f3b);
+        for(let i = -3; i < 5; i++){ const u = -H + (i + ph/N)*G; for(const [d0, d1, k] of [[-5, 27, 0], [0, 22, 1]]) for(const sd of [-1, 1]) for(let q = 0; q < 6; q++){ const u0 = u + d0, u1 = u + d1, m = Math.max(0, Math.min(1, (u + 36 + H)/B.L)), v = x => sd*(W - 11)*(1 - x), Q = clip([[u0 + q/6*46, v(q/6)], [u1 + q/6*46, v(q/6)], [u1 + (q + 1)/6*46, v((q + 1)/6)], [u0 + (q + 1)/6*46, v((q + 1)/6)]]); if(Q.length > 2) M.fan(Q, k ? _pmix(_pmix(0xff6a12, 0xffc928, Math.min(1, m*1.5)), 0xfffbe0, Math.max(0, m*2 - 1)) : 0xa8380c); } } }), at(0), 0); }
+    else if(step === 1){ put(kgvMover('padrail', (M, o) => { for(const sd of [-1, 1]){ const a = sd > 0 ? W - 4 : -W - 5; M.box(o, -H - 6, H + 6, a, a + 9, 0, 9, 0xf07a1e, 2); M.box(o, -H - 8, -H + 6, a - 1, a + 10, 0, 11, 0xf4f2ec, 2); M.box(o, H - 6, H + 8, a - 1, a + 10, 0, 11, 0xf4f2ec, 2); } }), at(0), 1);
+      put(kgvMover('padlamp' + ph, (M, o) => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const u = -H + 18 + i*(B.L - 36)/7, d = ((u + H)/G - ph/N) % 1, k = Math.max(0, 1 - Math.min((d + 1) % 1, 1 - (d + 1) % 1)*3.2); M.ball(o, u, sd*W + (sd > 0 ? 0.5 : -0.5), 9, 4.6, _pmix(0x9a4a12, 0xfff6c8, k), 4.6, 8); } }), at(0), 0); }
+    else { const fl = Math.max(0, 1 - (now - (p.hit || -1e9))/420), pu = 0.75 + 0.25*Math.sin(now/110) + fl*1.3;
+      put(kgvMover('padlight', M => { for(const sd of [-1, 1]) for(let k = 0; k < 8; k++){ const z0 = 9 + k*6, y = sd*W; M.quad([-H, y, z0], [H, y, z0], [H, y, z0 + 6], [-H, y, z0 + 6], 0xffb43a, 0.3*Math.pow(1 - k/8, 1.6)); } }), at(0, 1), 0, [1, 1, 1, Math.min(2.4, pu)]);
+      const st = kgvMover('padstreak', M => { for(let k = 0; k < 6; k++) M.quad([-34 + k*10, -1.8, 0], [-24 + k*10, -1.8, 0], [-24 + k*10, 1.8, 0], [-34 + k*10, 1.8, 0], 0xfff0a8, 0.16 + k*0.13); });
+      for(let i = 0; i < 8; i++){ const u = (now/520 + i*0.377) % 1, v = ((i*0.618) % 1 - 0.5)*2*(W - 14); put(st, mat(p.x + p.c*(-H + u*(B.L + 60)) - p.sn*v, p.y + p.sn*(-H + u*(B.L + 60)) + p.c*v, 7 + (i % 4)*8 + fl*10, th, 0, 0, 1 + fl*0.5), 0, [1, 1, 1, Math.min(1, Math.sin(u*Math.PI)*(0.8 + fl))]); } } } }
 /* THE BOOST'S FLAMES (Sir, 2026-12-29: "these thusters are really weak looking lets have them animated"): two jets that roar up and die down (p), each a run of fire that leaves the
    pipe white hot, swells, goes yellow, orange and red as it streams back and breaks up, a bright core in it, sparks thrown off, and its light on the road */
 function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now){
