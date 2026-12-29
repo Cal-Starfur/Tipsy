@@ -225306,6 +225306,97 @@ function parkWalkRaw0(w, t){
   const d = (((t - (w._dly || 0))*Wy.v + Wy.off) % Wy.L + Wy.L) % Wy.L, q = parkLanePos(C, Wy, d, Wy.lane, 1, 34);
   return { x: q.x, y: q.y, th: q.th, moving: true, look: Wy.look, jog: w.jog };   // (keep right: their right of the way they go, clear of what stands by it)
 }
+/* NOBODY WALKS THROUGH HIM, OR THROUGH EACH OTHER (Flats audit #15; people kit P9: body 15 + 7 apart, Tipsey 30). The crowd's
+   sidestep (updateCrowd) looks ahead along a straight line and eases, so on the trail it could still be beaten: at a bend he was
+   off their line until they turned into him; a bin or a bed on the side they had picked turned them to the other side, and the
+   ease carried them across him; and on a slow frame the hold covered only 250 ms while the walk ran on. So, after the sidestep,
+   each trail walker near him is held out of everyone round them as a last word: moved across their own way to the side of the
+   other they are already on (out round him, then back onto their lane as the sidestep eases home), or -- where that side is a
+   solid -- held back short of him, their walk's clock held, till the way round opens. Held a long while (both sides shut), a bed
+   gives way before he does: they step through the planting, never through him. Only the walkers the crowd has this frame (those
+   near him), against the crowd's own list: nothing for the rest of the city. */
+const PARK_KEEP = { holdMax: 5000 };
+function parkKeepOut(W, x, y, r, ignoreSolid){
+  return ignoreSolid || (!W.solidAt(x, y, r) && W.surfaceAt(x, y) !== "road");
+}
+/* one walker's turn: out of everyone in the crowd's list, him last; true if they were moved (e.held: held back short of someone) */
+function parkKeepOne(scene, W, e, ws, botOn){
+  const C = CROWD, o = e.obj, rB = e.r || C.bodyR, lax = (o._kHeld || 0) > PARK_KEEP.holdMax, hx = e.hx, hy = e.hy, nx = -hy, ny = hx;
+  /* (him last, so his is the last word: a walker squeezed between him and someone behind gives way to him) */
+  const others = [];
+  for(const q of ws) if(q !== e) others.push({ x: q.x + q.ox, y: q.y + q.oy, c: (q.r || C.bodyR) + rB + C.pad });
+  if(botOn){ const a = scene.botAxisPt(e.x + e.ox, e.y + e.oy); others.push({ x: a.x, y: a.y, c: OW_D.botR + a.pad + rB + C.pad, bot: true }); }
+  let movedAny = false;
+  for(let pass = 0; pass < 2; pass++){
+    let moved = false;
+    for(const b of others){
+      const px = e.x + e.ox, py = e.y + e.oy, rx = px - b.x, ry = py - b.y;
+      if(Math.abs(rx) >= b.c || Math.abs(ry) >= b.c) continue;
+      const d = Math.hypot(rx, ry);
+      if(d >= b.c - 0.01) continue;
+      let tx, ty;
+      if(e.L > 0.5){
+        /* across their way, on the side of b they are on (or mean to step to: their sidestep; else their right) */
+        const f = rx*hx + ry*hy, l = rx*nx + ry*ny;
+        const sd = Math.abs(l) > 1 ? Math.sign(l) : Math.sign(o._avS || 0) || -1;
+        const l2 = sd*(Math.sqrt(Math.max(0, b.c*b.c - f*f)) + 0.5);
+        tx = px + nx*(l2 - l); ty = py + ny*(l2 - l);
+        if(!parkKeepOut(W, tx, ty, rB, lax)){
+          /* that side shut: short of b along their way, their walk held there; or, b behind them, on past him (someone else
+             behind them is held by their own turn: never pushed on into him) */
+          if(f >= 0 && !b.bot) continue;
+          const f2 = (f < 0 ? -1 : 1)*(Math.sqrt(Math.max(0, b.c*b.c - l*l)) + 0.5);
+          tx = px + hx*(f2 - f); ty = py + hy*(f2 - f);
+          if(f < 0) e.held = true;
+        }
+      } else {
+        const ux = d > 0.01 ? rx/d : 1, uy = d > 0.01 ? ry/d : 0;
+        tx = b.x + ux*(b.c + 0.5); ty = b.y + uy*(b.c + 0.5);
+      }
+      e.ox += tx - px; e.oy += ty - py; moved = true;
+    }
+    if(!moved) break;
+    movedAny = true;
+  }
+  return movedAny;
+}
+function parkWalkKeep(scene, t, ws, botOn){
+  const W = scene.ow && scene.ow.world;
+  if(!W) return;
+  const pt = scene._pwkT; scene._pwkT = t;
+  const dtw = pt === undefined ? 16 : Math.max(0, Math.min(1000, t - pt));
+  const P = [];
+  /* (where their walk is now: the sidestep's pass gave up some of its clock for the slowing, and the walk may have moved with
+     it -- held out from where they will be drawn, not from where the pass began) */
+  for(const e of ws) if(e.park){ const q = parkWalkRaw(e.obj, t); if(q){ e.x = q.x; e.y = q.y; } }
+  for(const e of ws) if(e.park){ e.L = Math.hypot(e.dx, e.dy); e.hx = e.L > 0.5 ? e.dx/e.L : 0; e.hy = e.L > 0.5 ? e.dy/e.L : 0; e.held = false; e.froze = false; P.push(e); }
+  /* a few sweeps over them all, so one moved out of someone is not left in someone else */
+  for(let sw = 0; sw < 3; sw++){
+    let any = false;
+    for(const e of P){
+      if(!parkKeepOne(scene, W, e, ws, botOn)) continue;
+      any = true;
+      /* held: their walk stands where it stood last frame (the clock it reads given back the frame), and from there they are
+         held out again */
+      const o = e.obj;
+      if(e.held && !e.froze && o._kT === pt && o._kWT !== undefined){
+        e.froze = true;
+        o._dly = Math.max(o._dly || 0, t - o._kWT);
+        const q = parkWalkRaw(o, t);
+        if(q){ e.x = q.x; e.y = q.y; parkKeepOne(scene, W, e, ws, botOn); }
+      }
+    }
+    if(!any) break;
+  }
+  for(const e of P){
+    const o = e.obj;
+    if(e.ox !== o._avX || e.oy !== o._avY){ o._avVX = e.ox; o._avVY = e.oy; o._avS = -e.ox*e.hy + e.oy*e.hx; e.set(e.ox, e.oy); }
+    /* held: their legs stop */
+    if(e.held){ o._spd = 0; o._kHeld = (o._kHeld || 0) + dtw; }
+    else if(o._kHeld) o._kHeld = Math.max(0, o._kHeld - dtw);
+    o._kT = t; o._kWT = t - (o._dly || 0);
+  }
+}
 function parkWalkAt(w, t){
   const p = parkWalkRaw(w, t);
   if(p && !CROWD_RAW){ p.x += w._avX || 0; p.y += w._avY || 0; }
@@ -269857,7 +269948,9 @@ class WorldScene extends Phaser.Scene {
           if(!near(q0.x, q0.y)){ if(p._cw) quitA(p); continue; }
           p._cw = true; addXY(p, tt => almsFolkAt(p, tt), !p.still, tt => almsFolkAt(p, tt));
         } }
-      for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
+      { const n0 = ws.length;
+        for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
+        for(let i = n0; i < ws.length; i++) ws[i].park = true; }   // (held out of him and each other after the sidestep: parkWalkKeep)
       for(const tr of (this.trafficActive(t) || [])) if(tr.errand && !tr.knock) addXY(tr.errand, tt => errandPersonRaw(tr.errand, tt), false, tt => errandPerson(tr.errand, tt));
       /* the pavement's own walkers (the route's and the city's): their sidestep goes on in their frame */
       const peds = [];
@@ -270035,6 +270128,8 @@ class WorldScene extends Phaser.Scene {
         o._dly = (o._dly || 0) + (1 - o._spd)*dtt;
       }
     }
+    /* the trail's walkers: never inside him or anyone, whatever the sidestep made of it (parkWalkKeep) */
+    if(ws.some(e => e.park)) parkWalkKeep(this, t, ws, this._crowdMovers.some(m => m.bot));
     /* WHAT HIS STREET CREW SEES (CREW_SEE, crewPeople): everyone walked here, where they are now with their step aside;
        the dogs and roving robots; the still furniture -- laid in its grid once a frame, only while he has a crew out */
     if(CREW_ALL.length && grid === _crewGrid){

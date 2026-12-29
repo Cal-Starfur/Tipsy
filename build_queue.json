@@ -6263,6 +6263,13 @@
 "people-arms"
 ],
 "status": "built"
+},
+{
+"id": "flats-15-walkers",
+"title": "Flats #15: Veterans Memorial Park trail walkers and joggers walk through Tipsey and each other -- hold them out (Tipsey 52, each other 37), sidestep on their own side, wait if blocked",
+"group": "Flats consistency audit",
+"deps": [],
+"status": "built"
 }
 ],
 "meta": {

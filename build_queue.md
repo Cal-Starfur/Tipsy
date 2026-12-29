@@ -1033,3 +1033,4 @@ graph LR
 ## Flats consistency audit
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)
 - [ ] `flats-13-panels` Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in
+- [?] `flats-15-walkers` Flats #15: Veterans Memorial Park trail walkers and joggers walk through Tipsey and each other -- hold them out (Tipsey 52, each other 37), sidestep on their own side, wait if blocked
