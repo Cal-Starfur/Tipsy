@@ -217770,7 +217770,9 @@ function secShiftGame(cfg, onDone){
     c.route = c.routes[k]; c.pos = -1; c.rush = false; c.next = G.t + (wait != null ? wait : rnd(c.step[0], c.step[1])); c.at = 0; c.shutT = 0; c.noise = 0; c.litT = 0; c.late = 0; c.from0 = null; c.vjob = null; c.vstart = null; }
   function newNight(fromHour, power){
     G.dead = CAMS.map(() => false); G.t = 0;   // (the clock first: the cast's first moves are timed from it -- a retry used to wait out the last attempt's time)
-    G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
+    /* (THE GANG OUT EARLY -- Sir, 2026-12-29, "it seems like it has alot of down time": a pirate with first [a, b] makes his first move a to b s
+       into the night and walks that first way through without stopping (rush); the six were out one an hour, the last at ~108 s of the 144) */
+    G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, d.first ? rnd(d.first[0], d.first[1]) : rnd(2, 6) + d.step[0]); if(d.first) c.rush = true; return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power }; G.allHeld = false;
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
     G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {}; G.lensK = CAMS.map(() => 0);
@@ -218056,6 +218058,7 @@ function secShiftGame(cfg, onDone){
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); if(c.spray) secNoise(0.9, 0.07, 2500, 9000); else (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }   // (the sprayer: the can's long hiss)
         continue;
       }
+      if(c.pos === -1 && cfg.castReady && !cfg.castReady(c)){ c.next += dt; continue; }   // (not out till he can be seen: his clock held till his pictures are in, cfg.castReady -- the gang's spacing kept)
       if(G.t < c.next) continue;
       c.next = G.t + rnd(c.step[0], c.step[1])*pace();
       if(!c.rush && Math.random() > keen(c)) continue;
@@ -218872,7 +218875,8 @@ const NW_SHIFT = {
   ],
   lens: NW_LENS, panX: NW_PAN.X, panY: NW_PAN.Y,
   beastScare: true, camGrid: true, liveBeast: (k, list) => { NW_LIVE.beasts = { k, list, t: Date.now() }; }, photo: k => nwCamPhoto(k), liveWant: (k, r) => { NW_LIVE.want = Object.assign({ k }, r); NW_LIVE.wantT = Date.now(); }, pending: k => !nwCamPhoto(k) && !!NW_PHOTO.busy, unitPx: (k, w, h) => nwCamPhoto(k) && NW_SHIFT.cams[k].world ? NW_SHIFT.cams[k].world.K*Math.max(w/NW_PHOTO.W, h/NW_PHOTO.H) : null,
-  castFrac: { prank: 0.96 },   // (the pirates are pictures, drawn 0.96 s tall)
+  castFrac: { prank: 0.96 },
+  castReady: c => c.kind !== 'prank' || !!(SEC_PIRATE_PIC[c.mask] && SEC_PIRATE_PIC[c.mask].iso && SEC_PIRATE_PIC[c.mask].iso.dirs),   // (the gang out early: none before his own pictures are made)   // (the pirates are pictures, drawn 0.96 s tall)
   castH: { prank: 140, raccoon: 34, possum: 24, coyote: 56, cat: 30, deer: 130, gull: 30 }, botH: 120,   // (world heights, calibrated against Ray photographed beside a pirate drawn so: a person 140 with his cap, Tipsey about 95)   // (the feeds the town itself, photographed: nwCamPhotos -- Sir, 2026-12-17: "this art in the mini game isnt as good as our ingame art")
   allSix: true,   // (Sir, 2026-12-28: "its all 6 or nothing": the night is won only with the whole gang in the cell; six o'clock without them is lost)
   dawn: false,   // (Sir, 2026-12-17: "i dont like seing the officer walk up it should just be in the office at that point": at six the screens close and he's in the office, Ray's call)
@@ -218902,19 +218906,21 @@ const NW_SHIFT = {
       routes: [[2, 'o'], [5, 'x'], [1, 'o']] },
     { id: 'coyote', kind: 'coyote', decoy: true, from: 4, step: [8, 11], keen: [0.3, 0.03], dwell: 9, flee: true,
       routes: [[2, 'x'], [5, 6, 'o'], [3, 'x']] },
-    { id: 'grin', kind: 'prank', mask: 'grin', from: 3, step: [7, 9], keen: [0.45, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
+    { id: 'grin', kind: 'prank', mask: 'grin', from: 1, first: [22, 26], step: [7, 9], keen: [0.72, 0.08], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a grin mask smashed it.',
       steal: 7, routes: [[0, 8, 'p'], [0, 2, 9, 'p'], [1, 0, 10, 'p'], [0, 2, 'x'], [1, 'x'], [0, 'v'], [1, 'v'], [2, 'v']] },
-    { id: 'gull', kind: 'prank', mask: 'gull', spray: true, from: 5, step: [6, 8], keen: [0.5, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
+    { id: 'gull', kind: 'prank', mask: 'gull', spray: true, from: 2, first: [44, 48], step: [6, 8], keen: [0.75, 0.1], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a gull mask spray-painted it.',
       steal: 6, routes: [[0, 9, 'p'], [3, 2, 10, 'p'], [1, 0, 10, 'p'], [0, 8, 'p'], [3, 5, 'x'], [0, 'x'], [4, 'x'], [0, 'v'], [7, 'v'], [2, 'v']] },
+    /* (PACE -- Sir, 2026-12-29, the down time: all six out by ~1 AM, a few seconds to ten apart (first), and keener at each step, ~0.7 for ~0.45 --
+       a 3-camera way to a porch took ~60 s of standing about) */
     /* THE FOUR MORE (Sir, 2026-12-20: "There should be six pirates can we make 4 more masks?"): the pig, the frog, the skull, the clown --
        out from their hours one after another, so the gang is all out by 4 AM */
-    { id: 'pig', kind: 'prank', mask: 'pig', from: 1, step: [8, 10], keen: [0.4, 0.06], dwell: 8.5, giveUp: 2, flee: false, line: 'A porch pirate in a pig mask smashed it.',
+    { id: 'pig', kind: 'prank', mask: 'pig', from: 0, first: [3, 5], step: [8, 10], keen: [0.7, 0.06], dwell: 8.5, giveUp: 2, flee: false, line: 'A porch pirate in a pig mask smashed it.',
       steal: 8, routes: [[1, 0, 8, 'p'], [0, 9, 'p'], [3, 2, 9, 'p'], [1, 'x'], [3, 'x'], [1, 'v'], [0, 'v']] },
-    { id: 'frog', kind: 'prank', mask: 'frog', spray: true, from: 2, step: [7, 9], keen: [0.45, 0.07], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a frog mask spray-painted it.',
+    { id: 'frog', kind: 'prank', mask: 'frog', spray: true, from: 0, first: [11, 14], step: [7, 9], keen: [0.7, 0.07], dwell: 8, giveUp: 2, flee: false, line: 'A porch pirate in a frog mask spray-painted it.',
       steal: 7, routes: [[3, 2, 10, 'p'], [0, 8, 'p'], [1, 0, 9, 'p'], [5, 'x'], [2, 'x'], [7, 'v'], [2, 'v']] },
-    { id: 'skull', kind: 'prank', mask: 'skull', from: 4, step: [6, 8], keen: [0.5, 0.09], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a skull mask smashed it.',
+    { id: 'skull', kind: 'prank', mask: 'skull', from: 1, first: [33, 36], step: [6, 8], keen: [0.75, 0.09], dwell: 7.5, giveUp: 2, flee: false, line: 'A porch pirate in a skull mask smashed it.',
       steal: 6, routes: [[0, 2, 10, 'p'], [1, 0, 8, 'p'], [0, 9, 'p'], [0, 'x'], [4, 'x'], [2, 'v'], [1, 'v']] },
-    { id: 'clown', kind: 'prank', mask: 'clown', spray: true, from: 6, step: [6, 8], keen: [0.55, 0.1], dwell: 7, giveUp: 2, flee: false, line: 'A porch pirate in a clown mask spray-painted it.',
+    { id: 'clown', kind: 'prank', mask: 'clown', spray: true, from: 3, first: [55, 60], step: [6, 8], keen: [0.78, 0.1], dwell: 7, giveUp: 2, flee: false, line: 'A porch pirate in a clown mask spray-painted it.',
       steal: 6, routes: [[3, 2, 9, 'p'], [0, 8, 'p'], [1, 0, 10, 'p'], [3, 5, 'x'], [1, 'x'], [0, 'v'], [7, 'v']] }
   ,
     /* DECOYS (Sir, 2026-12-17): they blink a camera amber like anyone, and are nothing -- a cat and a mule deer, both off at the floodlight
