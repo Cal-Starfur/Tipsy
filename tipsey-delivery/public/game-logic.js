@@ -260466,7 +260466,7 @@ class WorldScene extends Phaser.Scene {
     S.tipT = o.tipT; S.tipDir = U.b || 1; S.tipU = U; S.tipStartRoll = 0;
     S.roll = (U.a ? 0 : U.b*(Math.PI/2)*o.tipT) + (o.roll || 0); S.pitch = U.a ? -U.a*(Math.PI/2)*o.tipT : (o.pitch || 0); S.pitchPivot = U.a ? BODY.hx*U.a : 0;   // (o.pitch: a rival's nose up or down the hill -- rivalPitch)
     S.lidAng = o.lidAng; S.lidHingeFlip = !!o.lidFlip; S.state = o.knocked ? "tipped" : "play";
-    S.speed = o.moving ? 0.1 : 0; S.wheelPhase = o.wheelPhase; S.flagLean = o.moving ? -0.2 : 0;
+    S.speed = o.moving ? 0.1 : 0; S.wheelPhase = -(o.wheelPhase || 0); /* (they hand in how far it has come; his own runs down as he goes forward, so theirs rolled backwards -- Sir, 2026-12-28) */ S.flagLean = o.moving ? -0.2 : 0;
     S.tilt = 0; S.stuckAmt = 0; S.slide = false; S.hjFace = false; S.rightT = 0; S._landMs = 1e9; S._land = null; S._xraySkip = true;
     S._gearWP = undefined; S._flagWind = o.moving ? 1 : 0; S._flagT = t; S._lidClacked = true;
     const lidKeep = o.lidHelmet ? { ...LID } : null;   // (THE CHIEF'S FIRE HELMET: HJ_HELMET's lid for his draw, put back after)
@@ -267521,9 +267521,12 @@ class WorldScene extends Phaser.Scene {
     /* a far wheel turned with its inside to the eye: its hub is behind his body (drawn after it) -- the tyre alone */
     const hidHub = WHEEL_HIDDEN_HUB && Math.abs(face) < Math.abs(c.y);   // (any wheel showing its inside: a far one, or the ground row of him belly-up)
     const a = this.wheelPhase*(8/R) + c.x*0.2;           // a bigger tyre turns slower for the same road
+    /* the race's camera is behind him, where a tyre is all tread and plain black (_rollMarks, kgvBuild): six blocks cut across it, turning with it */
+    const marks = () => { if(!this._rollMarks) return; const col = _pmix(G.rubber ? G.rubber[1] : SKIN.wheelDark, 0xffffff, 0.2); for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2 + a, w = this.R(Math.cos(q), 0, Math.sin(q)); if(w.x + w.y + w.z <= 0.05) continue;
+      const at = (dq, oy) => this.P(c.x + Math.cos(q + dq)*R*1.01, oy, c.z + Math.sin(q + dq)*R*1.01); for(const [u, v] of [[0.06, 0.45], [0.55, 0.94]]) this.quadOn(this.g, [at(-0.12, b0 + W2*u), at(0.12, b0 + W2*u), at(0.12, b0 + W2*v), at(-0.12, b0 + W2*v)], col); } };
     const style = WHEEL_STYLES[SKIN.wheelStyle || G.style], tread = G.tread || SKIN.tyre, wall = SKIN.wall || G.wall;
     if(!style && !tread && !wall && R === WHEEL.r){        // STOCK: exactly as it always was
-      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), SKIN.wheelDark);
+      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), SKIN.wheelDark); marks();
       const faceRing = ring(face, R);
       this.quadOn(this.g, faceRing, SKIN.wheel);
       this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
@@ -267564,7 +267567,7 @@ class WorldScene extends Phaser.Scene {
       this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
     } else if(tread === 'balloon'){   /* A BALLOON SAND TYRE (Dash's): fat and soft, bulged round its middle -- the tread a hull of its two
          faces' rings pulled in and the middle's at full size -- its face a ring in from the bulge, a soft shine on its shoulder */
-      this.quadOn(this.g, convexHull(ring(b0, R*0.86).concat(ring(c.y, R)).concat(ring(b1, R*0.86))), TD);
+      this.quadOn(this.g, convexHull(ring(b0, R*0.86).concat(ring(c.y, R)).concat(ring(b1, R*0.86))), TD); marks();
       const faceRing = ring(face, R*0.88);
       this.quadOn(this.g, faceRing, TW);
       this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
@@ -267574,12 +267577,12 @@ class WorldScene extends Phaser.Scene {
     } else if(lugs){
       const lug = []; for(let i = 0; i < lugs[0]; i++){ const q = i/lugs[0]*Math.PI*2, rr = i % 2 ? 1.0 : lugs[1]; lug.push([Math.cos(q)*rr, Math.sin(q)*rr]); }
       this.quadOn(this.g, onFace(lug, a, face === b1 ? b0 : b1), TD);
-      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), TD);
+      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), TD); marks();
       const fr = onFace(lug, a);
       this.quadOn(this.g, fr, TW);
       this.edgeOn(this.g, fr, SKIN.outline, this.kw(2));
     } else {
-      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), TD);
+      this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), TD); marks();
       const faceRing = ring(face, R);
       this.quadOn(this.g, faceRing, TW);
       this.edgeOn(this.g, faceRing, SKIN.outline, this.kw(2));
@@ -286441,6 +286444,7 @@ function kgvPaint(){ const L = []; let f = [0, 1], s = [1, 0, 1], path = [];
     arc(x, y, r, a, b, ccw){ if(!path.length) path.push([]); let d = b - a; if(ccw){ if(d > 0) d -= 6.28319; } else if(d < 0) d += 6.28319; const n = Math.max(4, Math.ceil(Math.abs(d)*3)); for(let i = 0; i <= n; i++) path[path.length - 1].push({ x: x + Math.cos(a + d*i/n)*r, y: y + Math.sin(a + d*i/n)*r }); return g; },
     strokePath(){ for(const p of path) run(p); return g; }, fillPath(){ for(const p of path) poly(p, f[0], f[1]); return g; } };
   return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
+const KGV_ROLL = 0.06;
 function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   const gl = KGV.gl, th = Math.atan2(q.y - E[1], q.x - E[0]) + Math.PI*0.75, c = Math.cos(th), s = Math.sin(th), S = q.s, a = q.yaw - th;   // (the city sees along (-1, -1): a, how it would stand there to be seen as it is from here)
   const Z = KGV.pen || (KGV.pen = Object.create(scene)); let cw = 1, cz = 0;
@@ -286452,8 +286456,11 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh){ lay(); return; }
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = (g, Q, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };
-  const g = kgvPaint(), o = q.live;
-  kglRideDraw(Z, g, now, a, o);
+  /* ITS WHEELS TURN (Sir, 2026-12-28: "the wheels do[n]t seem like they are spinning"): at a race's speed a wheel goes most of a spoke round between two paintings and looks
+     still, or as if it ran back; so it is turned on by what it rolled, but never past what the eye follows from one painting to the next (KGV_ROLL of a turn) */
+  const g = kgvPaint(), o = q.live, wp = o.wheelPhase || 0; B.R = B.R || 8; if(B.wp0 == null) B.wp0 = wp; B.wp = (B.wp || 0) + Math.min(Math.max(0, wp - B.wp0), KGV_ROLL*6.28319*B.R/8); B.wp0 = wp;
+  Z._rollMarks = true; let R1 = 1e9; Z.drawWheel = function(c, sd, G, far){ R1 = Math.min(R1, (G || gearSpec()).r); return scene.drawWheel.call(this, c, sd, G, far); };
+  kglRideDraw(Z, g, now, a, Object.assign({}, o, { wheelPhase: B.wp })); if(R1 < 1e9) B.R = R1;
   const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
   kgvTris(L, pt);
   B.n = A.length/10; B.a = a; B.cw = cw; B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
@@ -286525,7 +286532,7 @@ function kgvDraw(scene, ow, dt, now){
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
   const cars = [], RV = RK.rival, D0 = rkD();
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
-  const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))*0.05; o._kx = x; o._ky = y; return o._kw; };
+  const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/(8*KS); o._kx = x; o._ky = y; return o._kw; };
   /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
   const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
   cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
