@@ -218219,7 +218219,7 @@ function secShiftGame(cfg, onDone){
      in drips; at 1 the whole glass is black but for a thin glow round where it's thinnest */
   function lensPaint(x, f, k, seed){ const rr = vRand(seed), N = 14; x.save();
     x.globalAlpha = Math.min(0.92, k*k*0.92); x.fillStyle = '#030504'; x.fillRect(f.x, f.y, f.w, f.h); x.globalAlpha = 1;
-    for(let i = 0; i < N; i++){ const t0 = i/N*0.8, g = Math.max(0, Math.min(1, (k - t0)/0.35)), bx = f.x + f.w*(i ? 0.05 + rr()*0.9 : 0.56), by = f.y + f.h*(i ? 0.05 + rr()*0.9 : 0.5), r = f.h*(0.12 + rr()*0.2)*g, dr = rr();
+    for(let i = 0; i < N; i++){ const t0 = i/N*0.8, g = Math.max(0, Math.min(1, (k - t0)/0.35)), bx = f.x + f.w*(i ? 0.05 + rr()*0.9 : 0.56), by = f.y + f.h*(i ? 0.05 + rr()*0.9 : 0.32), r = f.h*(0.12 + rr()*0.2)*g, dr = rr();
       if(g <= 0) continue;
       const gr = x.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, 'rgba(3,5,4,.97)'); gr.addColorStop(0.7, 'rgba(3,5,4,.9)'); gr.addColorStop(1, 'rgba(3,5,4,0)');
       x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
@@ -218509,36 +218509,12 @@ function secShiftGame(cfg, onDone){
       if(!pq && G.lensK && G.lensK[G.cam] > 0) lensPaint(x, f, G.lensK[G.cam], G.cam*7919 + 13);   // (what an earlier sprayer left on it)
       if(pq){ const k = G.lensK[G.cam] || 0;
         /* (his arm up from under the camera, the can at the glass, swept to and fro -- the gull: never his face, that's the grin's scare) */
-        const sw = Math.sin(G.t*2.3)*f.w*0.06, nx = f.x + f.w*0.6 + sw, ny = f.y + f.h*0.8, P = secPal({ nv: true }, [(SEC_PIRATE_PIC[pq.mask] || {}).hood || '#b8322a', '#c9ccd2', '#2a2a2a', '#d2a483']);
-        /* (THE HAND AND CAN -- Sir, 2026-12-28, "lets improve the hand holding the spray can too": back to front -- the sleeve, its cuff, the gloved
-           palm behind the can, the can (round: lit down its middle, its label in his tag's colour, the shoulder and the actuator), the fingers
-           curled across its front one under another, the forefinger last, up on the button) */
-        const u = f.w, cw = u*0.075, chh = u*0.19, cx = nx, yT = ny, yB = ny + chh, C2 = secPal({ nv: true }, ['#7d8086', '#eef0f3', '#474a4f', '#55585c', '#8a8d90', SEC_MASK_TAG[pq.mask] || '#ff3fa6', '#262626', '#1a1a1a']);
-        x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
-        const wx = cx + cw*0.95, wy = yT + chh*0.62;   // (the wrist, below the can's right side)
-        x.strokeStyle = P[0]; x.lineWidth = u*0.13; x.beginPath(); x.moveTo(f.x + f.w*0.9, f.y + f.h*1.12); x.quadraticCurveTo(f.x + f.w*0.82, f.y + f.h*1.0, wx + u*0.03, wy + u*0.07); x.stroke();   // (the sleeve)
-        x.strokeStyle = C2[6]; x.lineWidth = u*0.115; x.beginPath(); x.moveTo(wx + u*0.045, wy + u*0.1); x.lineTo(wx + u*0.03, wy + u*0.07); x.stroke();   // (its cuff)
-        secEll(x, wx - u*0.016, wy - u*0.004, u*0.036, u*0.05, C2[3]);   // (the gloved palm, round behind the can)
-        { const gr = x.createLinearGradient(cx - cw/2, 0, cx + cw/2, 0); gr.addColorStop(0, C2[2]); gr.addColorStop(0.38, C2[1]); gr.addColorStop(0.62, C2[0]); gr.addColorStop(1, C2[2]);
-          x.fillStyle = gr; x.beginPath(); x.moveTo(cx - cw/2, yT + cw*0.28); x.lineTo(cx - cw/2, yB); x.ellipse(cx, yB, cw/2, cw*0.16, 0, Math.PI, 0, true); x.lineTo(cx + cw/2, yT + cw*0.28);
-          x.quadraticCurveTo(cx + cw/2, yT - cw*0.05, cx + cw*0.2, yT - cw*0.12); x.lineTo(cx - cw*0.2, yT - cw*0.12); x.quadraticCurveTo(cx - cw/2, yT - cw*0.05, cx - cw/2, yT + cw*0.28); x.fill();   // (the body and its shoulder)
-          x.globalAlpha = 0.85; x.fillStyle = C2[5]; x.fillRect(cx - cw/2, yT + chh*0.14, cw, chh*0.28); x.globalAlpha = 1;   // (the label)
-          x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(cx - cw*0.14, yT + cw*0.1, cw*0.1, chh*0.86);   // (the shine down it)
-          x.strokeStyle = C2[2]; x.lineWidth = u*0.004; x.beginPath(); x.ellipse(cx, yT + cw*0.26, cw/2, cw*0.12, 0, 0, Math.PI); x.stroke(); }   // (the seam under the shoulder)
-        secEll(x, cx, yT - cw*0.14, cw*0.22, cw*0.09, C2[4]);   // (the valve cup)
-        x.fillStyle = C2[7]; x.fillRect(cx - cw*0.13, yT - cw*0.42, cw*0.26, cw*0.3); secEll(x, cx, yT - cw*0.42, cw*0.13, cw*0.05, C2[3]);   // (the actuator, its nozzle facing the glass)
-        const fw = u*0.03;
-        for(let k = 0; k < 3; k++){ const fy = yT + chh*(0.5 + k*0.15), x0 = wx - u*0.01, x1 = cx - cw*0.42;   // (three fingers round its front, under one another)
-          x.strokeStyle = C2[3]; x.lineWidth = fw; x.beginPath(); x.moveTo(x0, fy + fw*0.2); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.55, x1, fy); x.stroke();
-          x.strokeStyle = C2[4]; x.lineWidth = fw*0.32; x.beginPath(); x.moveTo(x0 - fw*0.3, fy - fw*0.12); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.2, x1 + fw*0.2, fy - fw*0.25); x.stroke(); }   // (each lit along its top)
-        { const push = Math.sin(G.t*9)*u*0.002, ft = yT + chh*0.5 - fw*0.9;   // (THE FOREFINGER, from the top of the curled fingers on the can's front, up over the
-          // shoulder and hooked down onto the button from above -- slimmer than a thumb, its joints bent; never up from the wrist -- Sir, 2026-12-28, "it look like hes pressing
-          // the top of the can wwith his thumb")
-          const pts = [[cx + cw*0.3, ft], [cx + cw*0.42, yT + cw*0.02], [cx + cw*0.3, yT - cw*0.6 + push], [cx + cw*0.02, yT - cw*0.5 + push]];
-          x.strokeStyle = C2[3]; x.lineWidth = fw*0.95; x.beginPath(); x.moveTo(...pts[0]); for(const q of pts.slice(1)) x.lineTo(...q); x.stroke();
-          x.strokeStyle = C2[4]; x.lineWidth = fw*0.24; x.beginPath(); x.moveTo(pts[0][0] + fw*0.15, pts[0][1]); x.lineTo(pts[1][0] + fw*0.14, pts[1][1]); x.lineTo(pts[2][0], pts[2][1] - fw*0.2); x.stroke();   // (lit along its back)
-          secEll(x, pts[1][0] + fw*0.1, pts[1][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[2][0], pts[2][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[3][0], pts[3][1] + fw*0.05, fw*0.52, fw*0.4, C2[3]); }   // (its knuckles, and the fingertip flat on the button)   // (its knuckles)
-        x.restore();
+        const sw = Math.sin(G.t*2.3)*f.w*0.06, nx = f.x + f.w*0.6 + sw, ny = f.y + f.h*0.56, P = secPal({ nv: true }, [(SEC_PIRATE_PIC[pq.mask] || {}).hood || '#b8322a', '#c9ccd2', '#2a2a2a', '#d2a483']);
+        /* (HIS ARM UP AT THE GLASS -- Sir, 2026-12-29, "the hand still looks really bad", then the game's own person art: his forearm, fist and can as the
+           person drawer draws them (nwSprayArm), up from the bottom of the picture, the can's top where the spray comes from; none till it's made) */
+        const AR = SEC_PIRATE_PIC[pq.mask] && SEC_PIRATE_PIC[pq.mask].arm;
+        if(AR){ const sc = f.h*0.62/AR.h; x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip();
+          x.drawImage(AR.img, nx - AR.tipX*sc, ny - f.h*0.03, AR.w*sc, AR.h*sc); x.restore(); }
         for(let i = 0; i < 9; i++){ const a = -Math.PI/2 - 0.6 + Math.random()*1.2, d = Math.random()*f.h*0.25; secEll(x, nx + Math.cos(a)*d, ny + Math.sin(a)*d, f.h*(0.02 + 0.05*d/(f.h*0.25)), f.h*(0.02 + 0.05*d/(f.h*0.25)), 'rgba(200,240,205,' + (0.18*(1 - d/(f.h*0.25))).toFixed(3) + ')'); }
         lensPaint(x, f, k, G.cam*7919 + 13); } }   // (the paint on the glass, so over his hand and can beyond it -- Sir, 2026-12-28, "we wouldn't see the hand throug hthe black paint")
     else if(G.paint && G.paint[G.cam]) lensPaint(x, f, 1, G.paint[G.cam].seed);
@@ -219029,7 +219005,7 @@ function nwDayGuardPrep(){
           const tries = [];   // (a shot that came back empty is taken again, up to three times: one lost frame cost a mask all its turned pictures)
           const isoRun = n => { if(n < 72){ const h = Math.floor(n/9), k = n % 9, th = h*Math.PI/4 - Math.PI/2;
               shot(0, k > 0, img => { if(!nwIsoCut(img, D) && (tries[n] = (tries[n] || 0) + 1) < 3){ isoRun(n); return; } iso[n] = img; isoRun(n + 1); }, iman(th, k ? (k - 1)/8*Math.PI*2 : 0, k > 0), 0.5, ISO_K); }
-            else { nwPirateIso(mk, iso, D, ISO_K); one(i + 1, done3); } };
+            else { nwPirateIso(mk, iso, D, ISO_K); nwSprayArm(s, mk, L, UI, HR, () => one(i + 1, done3)); } };
           stepRun(0); };
         const bshots = [], botIso = h => { if(h < 8) shot(0, false, img => { bshots[h] = img; botIso(h + 1); }, g => s.drawProp(g, "patrolbot", 0, 0, 0, h/2, 0, 0, 7, { skin: "security", still: true }), 0.5, 1.3);
           else { nwPatrolIso(bshots, D); D.busy = false; D.done = true; } };
@@ -219096,6 +219072,32 @@ function nwIsoCut(img, D){
     const mk2 = data => { const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch; cc.getContext('2d').putImageData(data, 0, 0); return cc; };
     return { img: mk2(cut), nv: mk2(new ImageData(nv, cw, ch)), dk: mk2(new ImageData(dk, cw, ch)), w: cw, h: ch, ax: fx - x0, ay: fy - y0 }; }
 }
+/* THE SPRAYER'S ARM, for the lens (Sir, 2026-12-29: the hand at the glass "in the game's own person art"): the pirate as the person drawer draws him,
+   his forearm up and a spray can upright in his fist (pose.hold), and again with the arm down; what differs between the two is the arm, the hand
+   and the can alone -- kept cut out, in night vision, with where the can's top is (SEC_PIRATE_PIC[mk].arm), for the feed to raise from below */
+const NW_SPRAYCAN = (g, p, K) => { g.fillStyle(0x9aa0a6, 1); g.fillRect(p.x - 2.6*K, p.y - 12*K, 5.2*K, 13*K); g.fillStyle(0xc4c9ce, 1); g.fillRect(p.x - 1.6*K, p.y - 12*K, 1.2*K, 13*K);
+  g.fillStyle(0x6e7378, 1); g.fillRect(p.x - 2.6*K, p.y - 12.6*K, 5.2*K, 0.8*K); g.fillStyle(0x1a1a1a, 1); g.fillRect(p.x - 1.2*K, p.y - 14.8*K, 2.4*K, 2.4*K); };   // (body, its shine, the shoulder, the button)
+function nwSprayArm(s, mk, L, UI, HR, done){
+  const WW = 600, HH = 600, K = 10, cx = WW/2 - 150, cy = HH/2 + 75*K;
+  const shot = (pose, cb) => { const keep = { camX: s.camX, camY: s.camY, camZ: s.camZ, K: s.K, cx: s.cx, cy: s.cy, drawClip: s.drawClip }; let g = null, rt = null;
+    try { g = s.add.graphics().setVisible(false); s.camX = 0; s.camY = 0; s.camZ = 0; s.K = K; s.cx = cx; s.cy = cy; s.drawClip = null;
+      s.W = function(x, y, z){ const xr = x - this.camX, yr = y - this.camY; return { x: (xr - yr)*this.K + this.cx, y: ((xr + yr)*0.5 - (z - this.camZ))*this.K + this.cy }; };
+      s.drawPersonHull(g, 0, 0, 0, -0.78, L.build, L.skin, L.shirt, L.pants, HR, L.shoe, 0, false, 0, 0, null, UI, false, pose); }
+    catch(e){ console.warn('nwSprayArm', e); } finally { delete s.W; Object.assign(s, keep); }
+    try { rt = s.add.renderTexture(0, 0, WW, HH).setVisible(false); rt.draw(g, 0, 0); rt.snapshot(im => { try { cb(im || null); } finally { rt.destroy(); g.destroy(); } }); }
+    catch(e){ if(rt) rt.destroy(); if(g) g.destroy(); cb(null); } };
+  shot({ lift: [0.06, 1.2], bend: [0.2, 0.9], hold: NW_SPRAYCAN, holdRaised: true }, A => shot({ lift: [0.06, 0.06], bend: [0.2, 0.2] }, B => {
+    try { if(A && B && A.width){ const ca = document.createElement('canvas'), cb2 = document.createElement('canvas'); ca.width = cb2.width = WW; ca.height = cb2.height = HH;
+        const xa = ca.getContext('2d'), xb = cb2.getContext('2d'); xa.drawImage(A, 0, 0); xb.drawImage(B, 0, 0);
+        const da = xa.getImageData(0, 0, WW, HH), d = da.data, e = xb.getImageData(0, 0, WW, HH).data; let x0 = WW, x1 = 0, y0 = HH, y1 = 0;
+        for(let i = 0; i < d.length; i += 4){ if(Math.abs(d[i] - e[i]) + Math.abs(d[i+1] - e[i+1]) + Math.abs(d[i+2] - e[i+2]) + Math.abs(d[i+3] - e[i+3]) < 6 || d[i+3] < 20){ d[i+3] = 0; continue; }
+          const L2 = (d[i]*0.3 + d[i+1]*0.59 + d[i+2]*0.11)/255; d[i] = 20 + L2*120; d[i+1] = 40 + L2*170; d[i+2] = 30 + L2*130;   // (secPal's greens, by brightness)
+          const k = i/4, px = k % WW, py = (k - px)/WW; if(px < x0) x0 = px; if(px > x1) x1 = px; if(py < y0) y0 = py; if(py > y1) y1 = py; }
+        if(x1 > x0 && y1 > y0){ xa.putImageData(da, 0, 0); const w = x1 - x0 + 1, h = y1 - y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(ca, x0, y0, w, h, 0, 0, w, h);
+          let tx = 0, tn = 0; const top = c.getContext('2d').getImageData(0, 0, w, Math.min(h, 4)).data; for(let i = 0; i < top.length; i += 4) if(top[i+3] > 0){ tx += (i/4) % w; tn++; }
+          (SEC_PIRATE_PIC[mk] = SEC_PIRATE_PIC[mk] || {}).arm = { img: c, w, h, tipX: tn ? tx/tn : w/2 }; } } }
+    catch(e){ console.warn('nwSprayArm', e); }
+    done(); })); }
 function nwPirateIso(mk, shots, D, K){
   if(!SEC_PIRATE_PIC[mk]) return;
   const prep = img => nwIsoCut(img, D), dirs = [];
