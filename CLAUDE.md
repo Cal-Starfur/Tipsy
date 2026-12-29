@@ -97,7 +97,24 @@
   eager and kind, and he takes people at their word. He never sees trouble coming, is never sarcastic, tough or suspicious, and
   helps because someone needs it, not for the reward. "They can have mine!" is the reference.
 
+- On the phone (Sir, 2026-12-29: "On the cell phone the text is writing over the characters"; "Rays bubble is still blocking on the cell phone"):
+  every speech card and answer is checked at a phone's size before it lands -- `node tools/review/phone_cards.js` must PASS (390 x 664, views
+  1-3, flat and on the Heights' shelves: the card and both answers on the screen, never over the speaker or Tipsey, never over each other).
+  A new mission also screenshots its own ask at that size (iPhone 13, view 3). A card's `at` gives the speaker's real ground (`z`) when they
+  stand off Tipsey's level; `hospSayCardPlace` and `hospReplyPlace` measure from the ground the two stand on, never from 0.
+
 ## Other rules
+- No popping in doorways (Sir, 2026-12-29: "Ray is appearing and disappearing in the door way"): anyone who comes out of or goes into a
+  building starts or ends their walk inside it and is seen through the open doorway, clipped to its opening, between the shell and the
+  leaves (`nwQueue`'s guard, the shops' `inDoor`) -- never drawn from nothing in the doorway or dropped at its threshold. Record a clip of
+  them coming out and going back in.
+- A won story is gone (Sir, 2026-12-29: "After beating the mission on exiting the trigger launched again?"): once won, its start (mat,
+  icon and ask) never fires again, on the test link too until it is reloaded (`R.wonNow`); the ask's own check and its mat/icon's check use
+  the same test. After a win, drive off the trigger and back on to check.
+- Whatever a mini game lets him catch can be caught wherever it is on screen (Sir, 2026-12-29: "they don't get shocked from a touch"): a
+  target walking off (on to the next camera, away from what it took) is still a target for every tool (net, zap) until it is gone.
+- On a camera feed (Night Watch's `_photoOn`) nothing moves for a car that is not drawn there: a gate arm, a door or a light a car
+  works stays at rest while the traffic is kept off the feed.
 - A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --
   `tpDeliveredCard` (a paid delivery), `tpDoneCard` (a story's end, what it opened), `#heartWin` (a trophy, skin and tip won). No other card style, and no buttons on it: a tap or a few seconds puts it away;
   claiming and wearing a skin happens only in the garage.
