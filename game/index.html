@@ -26846,6 +26846,11 @@ function cakeWalkerAt(key, now, post, face){
   return post ? { x: post.x, y: post.y, th: face, moving: false } : null;
 }
 function cakeBakerAt(now){ return CAKE_RUN.baker ? cakeWalkerAt('baker', now) : null; }
+/* Walter's look (drawCakePerson's: the doorman's uniform on his seed's body), for the people registry */
+function cakeDoorLook(){
+  if(!cakeDoorLook.c){ const b = staffLook(0xd0042), U = DOORMAN_UNIFORM; cakeDoorLook.c = { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }; }
+  return cakeDoorLook.c;
+}
 function cakeDoormanAt(now){ const B = cakeBallroom(); return B ? cakeWalkerAt('door', now, B.post, Math.PI/2) : null; }
 function cakePlannerAt(now){ const B = cakeBallroom(); return B ? cakeWalkerAt('planner', now, B.planner, Math.PI) : null; }
 const BALL_CAKE = [1080, 600];                                             // the cake's table, in the basement's frame
@@ -204723,11 +204728,63 @@ function xrayNearK(x, y, r, bx, by){
      ref       their own record in their population (for knock-downs, says)
      solid     true: he cannot drive through them; false: he knocks them down
      hold(dt)  pause their clock by dt ms (while they are down), if they have one */
+/* ONE RULE FOR EVERYONE (Sir, 2026-12-28, of a story's people he drove straight through: "they should all have the same qualities as people i
+   thought we made that a rule"): a population listed with no knock spec that is not solid either gets the street's own here, by itself (cpFolk,
+   from CITY_PEOPLE.add) -- run into hard they go down, get up and have words; nudged they say so; and he cannot roll through them. Nothing to
+   remember when a story adds its people: only list them. `elsewhere: true` on a population whose own pass already does it (the route's walkers).
+   Its people need no record of their own: each is given one (its ref) by kind and order. While they are down their population's own drawing of
+   them is held back (cpFolkDown, drawPersonHull). An entry may say hold(dt) (its walk's clock held while down; without it someone walking is
+   solid and has a word but keeps their feet, as they would come up elsewhere), `sits: true` for someone sat on an edge with nowhere to fall (a word, no fall), and `inside: true` for someone behind glass or a counter: left alone.
+     knock.lines  optional { kind: { bump, down, up, mad, kind, leave, kindLeave } }: their own words; the rest are the street's
+     hit, body, dz   how near counts as run into; the body he stops at; how far apart in height they still meet */
+const CP_FOLK = { hit: 54, body: 13, dz: 110, groups: [], list: [], at: -1, down: [] };
+function cpFolk(g){
+  const each0 = g.each, recs = new Map(), lines = g.lines || {};
+  CP_FOLK.groups.push(g);
+  g.knock = { kind: 'folk',
+    test: (p, sc) => Math.abs((p.z || 0) - (sc.botZ || 0)) < CP_FOLK.dz &&  Math.hypot(p.x - sc.botX, p.y - sc.botY) < CP_FOLK.hit,
+    make(p, sc, t){ const L = cpLook(p), W = lines[p.kind];
+      if(!L || p.sits || (p.moving && !p.hold)){ sc.bumpFrom(p, p.ref, t); return null; }   // (kept their feet: a word, and he is stopped)
+      const a = cpLookArr(L); a[0] = Object.assign({}, L.build);                  // (their body's own copy: how the fallen one is told from their population's drawing)
+      return { look: a, z: p.z || 0, mood: p.kid ? 'polite' : undefined, noKick: !!p.kid, lines: W || null, sayDown: W ? W.down : undefined }; },
+    done(K, p){ if(K) CP_FOLK.down.push({ rec: p.ref, K, look: cpLook(p) }); },
+    bump(p){ const W = lines[p.kind]; return W ? W.bump : null; } };
+  g.each = function(scene, t, fn, opts){
+    const n = {};
+    each0.call(this, scene, t, e => {
+      if(e.inside){ e.ko = null; return fn(e); }
+      const k = e.kind + '#' + (n[e.kind] = (n[e.kind] || 0) + 1);
+      let R = recs.get(k); if(!R) recs.set(k, R = { kind: e.kind, knock: null });
+      R.x = e.x; R.y = e.y; R.t = t; if(!e.ref) e.ref = R;
+      if(!R.knock) fn(e);                                                         // (down: the knocked-down group has them)
+    }, opts);
+  };
+}
+/* someone of a story is down (their kind): it waits for them to be up */
+function cpFolkIsDown(kind){ return CP_FOLK.down.some(D => D.rec.knock && D.rec.kind === kind); }
+/* their population's drawing of someone who is down: held back -- at their place, or wearing their look, but never the fallen one
+   themselves (their own copy of the build: a[1], drawPersonHull's arguments after z; none from stillPerson, a population's alone) */
+function cpFolkDown(x, y, a){
+  for(const D of CP_FOLK.down){ if(!D.rec.knock || (a && a[1] === D.K.look[0])) continue;
+    if(Math.abs(x - D.rec.x) + Math.abs(y - D.rec.y) < 12 || (a && a[1] === D.look.build && a[2] === D.look.skin && a[3] === D.look.shirt && a[5] === D.look.hair)) return true; }
+  return false;
+}
+/* solid (CITY_PEOPLE.blocks): not nearer to someone than he is already -- he can always back away */
+function cpFolkBlock(x, y, r){
+  const sc = typeof scn === "function" ? scn() : null, ow = sc && sc.ow; if(!ow || !ow.on || fleetIsSail()) return null;
+  const t = sc.time.now, F = CP_FOLK;
+  if(F.at !== t){ F.at = t; F.list = []; for(const g of F.groups){ try { g.each(sc, t, p => { if(!p.hidden && !p.inside && Math.abs(p.x - ow.px) + Math.abs(p.y - ow.py) < 900) F.list.push(p); }); } catch(e){} } }
+  for(const p of F.list){
+    const d = Math.hypot(x - p.x, y - p.y);
+    if(d < r + F.body && Math.abs((p.z || 0) - (sc.botZ || 0)) < F.dz && d < Math.hypot(ow.px - p.x, ow.py - p.y) - 0.01) return true;
+  }
+  return null;
+}
 const CITY_PEOPLE = {
   groups: [],
   /* a population: { name, where, solid, each(scene, t, fn, opts), knock } -- each() calls fn once per person out now.
      knock (optional): what happens when he runs into one of them (see KNOCK SPEC below); a population without it cannot be knocked down */
-  add(g){ this.groups.push(g); return g; },
+  add(g){ if(g.each && !g.solid && !g.knock && !g.elsewhere) cpFolk(g); this.groups.push(g); return g; },   // (nobody is left out: ONE RULE FOR EVERYONE)
   /* fn(p) for every person in the game at t; a population that throws is reported once and skipped, never the frame.
      opts.knock: only the populations that can be knocked down, and only while their knock.when(scene) holds (a room he is not in is not asked) */
   each(scene, t, fn, opts){
@@ -204796,6 +204853,7 @@ CITY_PEOPLE.blocks('pocket', (x, y, r) => ballroomWalkerBlock(x, y, r));
 CITY_PEOPLE.blocks('pocket', (x, y, r) => walkinPeopleBlock(x, y, r));
 CITY_PEOPLE.blocks('world', (x, y, r) => derbyWalkerBlock(x, y, r), { block: OW_DECK_BLOCK });
 CITY_PEOPLE.blocks('world', (x, y, r) => motelPeopleBlock(x, y, r), { block: OW_DECK_BLOCK, ground: true });
+CITY_PEOPLE.blocks('world', (x, y, r) => cpFolkBlock(x, y, r), { block: OW_DECK_BLOCK, ground: true });
 /* an entry with its defaults filled in */
 function cpEntry(g, o){ return Object.assign({ z: 0, h: null, moving: false, hidden: false, kind: 'walker', look: null, lookFn: null, ref: null, group: g.name, solid: !!g.solid, hold: null, ko: g.knock || null }, o); }
 /* their look (partyLook's shape), worked out only when asked: a population hands over lookFn, not a look it made for everyone each frame */
@@ -205193,7 +205251,7 @@ CITY_PEOPLE.add({ name: 'Volcano Day', where: "Tide Pool Elementary's front yard
   each(scene, t, fn){
     const now = scene.time.now, L = vdLooks();
     for(const [kind, at, look] of [['science teacher', vdBruceAt(now), L.bruce], ['pupil', vdMiaAt(now), L.mia]])
-      if(at) fn(cpEntry(this, { x: at.x, y: at.y, th: at.th, moving: !!at.moving, kind, look }));
+      if(at) fn(cpEntry(this, { x: at.x, y: at.y, th: at.th, moving: !!at.moving, kid: kind === 'pupil', kind, look }));
   } });
 /* VOLCANO DAY, IN THE REGISTRY (R9); in the story order with the neighbours (chapter 2), the chapters after it moved on one */
 MISSIONS['volcano-day'] = { name: 'Volcano Day', giver: 'Bruce, Tide Pool Elementary', window: 'shops', places: ['Tide Pool Elementary', 'Seabreeze Grocer'],
@@ -206729,11 +206787,11 @@ function btLooks(){
   return btLooks.c || (btLooks.c = { keeper: streetLook(0xba17, { adult: true, aid: 'none', type: 'fisher', sex: 'm' }),
     cust: BT_PLAN.CARS.map((c, i) => streetLook((0xb0a7 + i*7919) >>> 0, { adult: true, aid: 'none', jobs: i === 1 ? ['fisher'] : null })) });
 }
-CITY_PEOPLE.add({ name: 'The Bait & Tackle', where: "the bait and tackle shop on Pelican Harbor's apron, its lot, and the quay over the road", solid: true,
+CITY_PEOPLE.add({ name: 'The Bait & Tackle', where: "the bait and tackle shop on Pelican Harbor's apron, its lot, and the quay over the road", solid: false,
   each(scene, t, fn){
     if(!BT.cust) return;
     const L = btLooks(), k = btKeeperAt(scene.time.now);
-    fn(cpEntry(this, { x: k.x, y: k.y, th: k.th, moving: false, kind: 'bait shop keeper', look: L.keeper }));
+    fn(cpEntry(this, { x: k.x, y: k.y, th: k.th, moving: false, inside: true, kind: 'bait shop keeper', look: L.keeper }));
     BT.cust.forEach((C, i) => { const p = C.now; if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.x < harborGeo().quay.x1 ? 6 : 0, th: p.th, moving: !!p.moving, kind: p.fish ? 'angler' : 'customer', look: L.cust[i] })); });
   } });
 /* the draw: the parked cars (cached), the keeper, the customers -- a rod in hand once bought, over the water while fishing */
@@ -206813,10 +206871,10 @@ function harborAnglers(){
 function anglerLook(a){ return a._look || (a._look = streetLook((0xa49e1 + a.seed*7919) >>> 0, { adult: true, aid: 'none', jobs: a.seed % 3 === 0 ? ['fisher'] : null })); }
 /* the cycle: fishing (the float bobbing) most of it, then reeling in, then the cast */
 function anglerPhase(a, now){ const P = 26000, u = ((now + a.seed*1331) % P + P) % P; return u < 21500 ? { k: 'fish', u } : u < 24000 ? { k: 'reel', f: (u - 21500)/2500 } : { k: 'cast', f: (u - 24000)/2000 }; }
-CITY_PEOPLE.add({ name: 'Harbor anglers', where: "fishing round Pelican Harbor: the breakwater, the finger docks' ends, the island pier, the beach", solid: true,
+CITY_PEOPLE.add({ name: 'Harbor anglers', where: "fishing round Pelican Harbor: the breakwater, the finger docks' ends, the island pier, the beach", solid: false,
   each(scene, t, fn){
     if(!WORLDGEN_COAST) return;
-    for(const a of harborAnglers()) fn(cpEntry(this, { x: a.x, y: a.y, z: a.z, th: a.th, moving: false, kind: 'angler', look: anglerLook(a), h: a.seat ? 110 : null }));
+    for(const a of harborAnglers()) fn(cpEntry(this, { x: a.x, y: a.y, z: a.z, th: a.th, moving: false, sits: !!a.seat, kind: 'angler', look: anglerLook(a), h: a.seat ? 110 : null }));
   } });
 function anglersQueue(scene, t, queuePerson, layerFor){
   if(!WORLDGEN_COAST) return;
@@ -209218,13 +209276,13 @@ function fyQueue(scene, t, queuePerson, keyQueue, layerFor){
       });
   }
 }
-CITY_PEOPLE.add({ name: 'Flats Fire Training Yard', where: 'the fire training yard on Veterans Memorial Park\'s cell 2,6, across from The Flats Fire Station', solid: true,
+CITY_PEOPLE.add({ name: 'Flats Fire Training Yard', where: 'the fire training yard on Veterans Memorial Park\'s cell 2,6, across from The Flats Fire Station', solid: false,
   each(scene, t, fn){
     const L = FY_LIFE;
-    if(L.on){ for(const c of L.crew || []){ const p = fyRunnerAt(c, t); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'firefighter', ref: c })); }
-      fn(cpEntry(this, { x: FY_PLAN.NOZ.x, y: FY_PLAN.NOZ.y, th: FY_PLAN.NOZ.th, moving: false, kind: 'firefighter' })); }
-    const c = fyCaptAt(t); if(c && !ohCaptAtDoor(c)) fn(cpEntry(this, { x: c.x, y: c.y, th: c.th, moving: !!c.moving, kind: 'fire captain' }));
-    for(let k = 0; k < FY_KIDS.length; k++){ const p = fyKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'kid' })); }
+    if(L.on){ for(const c of L.crew || []){ const p = fyRunnerAt(c, t); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'firefighter', look: fyLook(c.k) })); }
+      fn(cpEntry(this, { x: FY_PLAN.NOZ.x, y: FY_PLAN.NOZ.y, th: FY_PLAN.NOZ.th, moving: false, kind: 'firefighter', look: fyLook('noz') })); }
+    const c = fyCaptAt(t); if(c && !ohCaptAtDoor(c)) fn(cpEntry(this, { x: c.x, y: c.y, th: c.th, moving: !!c.moving, kind: 'fire captain', look: fyLook('capt') }));
+    for(let k = 0; k < FY_KIDS.length; k++){ const p = fyKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kid: true, kind: 'kid', look: fyLook('kid' + k) })); }
   } });
 /* every frame (after owStep): the yard's life, and its story (OPEN HOUSE: ohTick) */
 function fyTick(scene, ow){
@@ -210153,12 +210211,22 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
     if(p){ const b = 0.15*Math.sin(now/180 + k); person(p, cplCrewLook(k), p.work === 'catch' ? { lift: [1.45 + b, 1.45 - b], bend: [0.3, 0.3] } : p.work === 'bolt' ? { lift: [0.38 + b, 0.38 - b], bend: [1.1, 1.0] } : null); } }
 }
 CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behind Tide Pool Elementary: the ranger at her kiosk, the maintenance hand on the stair", solid: false,
+  /* (their own words when he runs into them: cpFolk) */
+  lines: {
+    'sign contractor': { bump: ["Whoa, easy, Tipsey!", "Careful, pal!", "Mind the toes!"], down: ["Whoa!", "Oof!", "Hey, hey!"],
+      up: ["I'm fine. Hard hat's for that.", "Ow. Okay. I'm up."], mad: ["We've got one letter truck and you hit me?", "Slow down round the crew!"],
+      kind: ["No harm done, Tipsey.", "Busy day, I get it."], leave: ["Back to my sign."], kindLeave: ["Easy on that throttle, okay?"] },
+    'rigger': { bump: ["Hey, watch the rigger!", "Easy there!", "Whoa, wheels!"], down: ["Whoa!", "Oof!"],
+      up: ["Still in one piece.", "Ow. Good boots."], mad: ["You look before you roll on my site!", "I hang ten feet up and get hit down here?"],
+      kind: ["I'm okay, little guy.", "I've had worse from a loose strap."], leave: ["I've got straps to check."], kindLeave: ["Roll slow, okay?"] },
+    'hillside crew': { bump: ["Careful up here!", "Whoa, mind the edge!"], down: ["Whoa!", "Oof!"], up: ["I'm all right.", "Ow. That's a hard hill."],
+      mad: ["There's people working here!"], kind: ["No harm done."], leave: ["Back to it."], kindLeave: ["Mind the edge, Tipsey."] } },
   each(scene, t, fn){
     const r = cplRangerAt(t), h = cplHandAt(t);
-    fn(cpEntry(this, { x: r.x, y: r.y, th: r.th, moving: !!r.moving, kind: 'hill ranger', look: cplLook('ranger') }));
+    fn(cpEntry(this, { inside: !r.moving, x: r.x, y: r.y, th: r.th, moving: !!r.moving, kind: 'hill ranger', look: cplLook('ranger') }));
     fn(cpEntry(this, { x: h.x, y: h.y, z: h.z, th: h.th, moving: !!h.moving, kind: 'maintenance hand', look: cplLook('hand') }));
-    if(typeof cplKidAt === "function") for(let k = 0; k < 6; k++){ const p = cplKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'kid', look: cplLook('kid' + k) })); }
-    if(typeof cplBossAt === "function") for(const [p, kind, key] of [[cplBossAt(t), 'sign contractor', 'boss'], [cplRiggerAt(t), 'rigger', 'rigger']]) if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look: cplKerbLook(key) }));
+    if(typeof cplKidAt === "function") for(let k = 0; k < 6; k++){ const p = cplKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kid: true, kind: 'kid', look: cplLook('kid' + k) })); }
+    if(typeof cplBossAt === "function") for(const [p, kind, key] of [[cplBossAt(t), 'sign contractor', 'boss'], [cplRiggerAt(t), 'rigger', 'rigger']]) if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look: cplKerbLook(key), hold: dt => cplKerbHold(key, dt) }));
     if(typeof cplCrewAt === "function") for(let k = 0; k < CPL_RUN.crew.length; k++){ const p = cplCrewAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.z || 0, th: p.th, moving: !!p.moving, kind: 'hillside crew', look: cplCrewLook(k) })); }
   } });
 /* ==================== LETTERS ON THE HILL (area 10's story; FLEET_MISSIONS 'letters-on-hill': the heavy-lift drone) ====================
@@ -210195,6 +210263,7 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
               trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null,
               u: 0, held: false, hookT: 0, zoom0: null,
+              out: null,                                                  // (the first truck's crew getting out: cplCrewOut)
               sw: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 } };           // (the load's swing under the drone: cplSwingTick)                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
@@ -210399,7 +210468,7 @@ function cplConvoyTick(now){
   if(!Tr) return;
   for(const T of Tr){
     const p = cplTruckPos(T, now);
-    if(T.st === 'in' && p && (T.s || 0) >= p.L) T.st = 'parked';
+    if(T.st === 'in' && p && (T.s || 0) >= p.L){ T.st = 'parked'; if(T.k === 0 && !CPL.out) cplCrewOut(now); }
     else if(T.st === 'out' && p && (T.s || 0) >= p.L) T.st = 'gone';
   }
   const cur = Tr[CPL.cur];
@@ -210414,9 +210483,9 @@ function cplQueueConvoy(scene, vq){
   for(const T of Tr){
     const p = cplTruckPos(T, now);
     if(!p || !scene.visWorldPt(p.x, p.y, 520, 560)) continue;
-    const draw = (gg, t) => {
-      const wp = p.moving ? ((p.x/40) % 1000) : 0;
-      scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, 0x5e7 + T.k*977, null);
+    const wp = p.moving ? ((p.x/40) % 1000) : 0, seed = 0x5e7 + T.k*977, drv = trafficDriverData("semiflat", seed);
+    const draw = (gg, t) => { scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, seed, drv); load(gg); };
+    const load = gg => {
       if(T.letter){ const Lp = cplDeckLetter(p.x, p.y, p.fdir), K = scene.K, W = (x, y, z) => scene.W(x, y, z);
         /* the A-frame behind it: two raked posts and a ridge, the letter standing against them */
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
@@ -210425,9 +210494,14 @@ function cplQueueConvoy(scene, vq){
         cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch);
         cplDrawDeckRig(scene, gg, Lp, T.ch, CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur && !p.moving ? cplRingAt(scene.ow, now) : cplRingRest(Lp)); }
     };
-    if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
+    const cab = cplCabNow(T, now);
+    if(cab){                                                                     // (Hollis and Wren in it, or getting out: live, the letter over its deck)
+      vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed);
+      vq.push({ depth: p.x + p.y + 0.01, fn: (g) => load(g) });
+    }
+    else if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
     else if(CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur) vq.push({ depth: p.x + p.y, fn: (g) => draw(g, 0) });   // (live while Wren pulls its ring across)
-    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
+    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi2|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
 /* ==================== ITS PEOPLE ==================== */
@@ -210438,17 +210512,48 @@ function cplKerbLook(key){
   const C = CPL_RUN.people[key], U = MAINT_UNIFORM, B = streetLook(C.seed, { adult: true, aid: 'none', type: C.sex === 'f' ? 'woman' : 'man', sex: C.sex });
   return (_cplLooks[key] = Object.assign({}, B, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
 }
+/* THEY COME WITH THE TRUCK (Sir, 2026-12-28: "lets have them be in the first truck when it pulls up not just hanging out on the street"):
+   Hollis beside the driver, Wren behind him, till it has parked; then out by the cab's pavement door one after the other -- Hollis to
+   Tipsey, Wren to her place by the trailer. Before that neither is anywhere on the street */
+const CPL_OUT = { first: 700, next: 1900 };                                    // (ms from parked to Hollis's step down; from his to Wren's)
+function cplCrewOut(now){
+  const Kb = CPL_RUN.kerb, V = { x: Kb.x, y: Kb.y, f: Kb.fdir }, DW = carDoorWay('semiflat', 1.05), way = DW.path.map(q => vanCabPt(V, -DRIVER_B, q[0], q[1]));
+  const to = B => way.concat([{ x: way[way.length - 1].x + 20, y: B.y }, { x: B.x, y: B.y }]), t0 = now + CPL_OUT.first;
+  CPL.out = { door: way[way.length - 1], doorMs: meetWalkMs(walkPathLen({ pts: way })),
+              boss: { pts: to(CPL_RUN.boss), t0, leave: null }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null } };
+}
+/* the first truck's cab: who is still in it, its pavement door (null once they are out and it is shut) */
+function cplCabNow(T, now){
+  if(T.k !== 0 || (T.st !== 'in' && T.st !== 'parked')) return null;
+  const O = CPL.out, D = CREW_DOOR, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  if(!O) return { passenger: cplKerbLook('boss'), doorP: 0 };
+  const a = O.t0a || (O.t0a = O.boss.t0), b = O.t0b || (O.t0b = O.rigger.t0);
+  if(now > b + D.after + D.shut) return null;
+  return { passenger: now < a ? cplKerbLook('boss') : now < b ? cplKerbLook('rigger') : null, doorP: Math.min(sm((now - a + D.before)/D.open), 1 - sm((now - b - D.after)/D.shut)) };
+}
+/* their clocks held while they are down (cpFolk) */
+function cplKerbHold(key, dt){
+  for(const W of [key === 'boss' ? CPL.boss : CPL.rig, CPL.out && CPL.out[key]]) if(W){ W.t0 += dt; if(W.leave != null) W.leave += dt; }
+}
+/* Hollis's talk is over: from where he stands to his place by the kerb */
+function cplBossBack(now){
+  const p = CPL.boss && hospWalkAt(CPL.boss, now), B = CPL_RUN.boss;
+  if(p && CPL.out) CPL.out.boss = { pts: [{ x: p.x, y: p.y }, { x: B.x, y: B.y }], t0: now, leave: null, th0: p.th };
+  CPL.boss = null;
+}
+function cplKerbAt(key, now, look){
+  const O = CPL.out, W = O && O[key], B = CPL_RUN[key]; if(!W || now < W.t0) return null;     // (not here yet, or still in the cab)
+  const th = lhGlance(look, now, key === 'boss' ? 21 : 23); W.faceTh = look;
+  const p = walkPathAt(W, now);
+  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? p : { x: B.x, y: B.y, th, moving: false };
+}
 function cplBossAt(now){
   if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return p; CPL.boss = null; }
-  if(!CPL.crewOn) return null;
-  const B = CPL_RUN.boss, Kb = CPL_RUN.kerb;
-  return { x: B.x, y: B.y, th: lhGlance(Math.atan2(Kb.y - B.y, Kb.x - B.x), now, 21), moving: false };
+  const B = CPL_RUN.boss, Kb = CPL_RUN.kerb; return cplKerbAt('boss', now, Math.atan2(Kb.y - B.y, Kb.x - B.x));
 }
 function cplRiggerAt(now){
   if(CPL.rig){ const p = hospWalkAt(CPL.rig, now); if(p) return p; CPL.rig = null; }
-  if(!CPL.crewOn) return null;
-  const B = CPL_RUN.rigger, Kb = CPL_RUN.kerb;
-  return { x: B.x, y: B.y, th: lhGlance(Math.atan2(Kb.y - B.y, Kb.x + 140 - B.x), now, 23), moving: false };
+  const B = CPL_RUN.rigger, Kb = CPL_RUN.kerb; return cplKerbAt('rigger', now, Math.atan2(Kb.y - B.y, Kb.x + 140 - B.x));
 }
 /* THE KIDS on the playground (cheering at the lights) */
 const CPL_KIDS = [[23280, -880], [23460, -930], [23640, -870], [23820, -940], [24000, -880], [24180, -920]];
@@ -210522,7 +210627,7 @@ function cplAccept(){
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   const now = scene.time.now, ow = scene.ow, L = fleetBayOf('dronelift');
-  if(CPL.boss) CPL.boss.leave = now;
+  cplBossBack(now);
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1; CPL.u = 0; CPL.held = false; CPL.hookT = 0;
   if(!CPL.trucks) cplConvoyStart(scene, now);
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
@@ -210548,7 +210653,7 @@ function cplDecline(){
   const scene = scn();
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  if(CPL.boss) CPL.boss.leave = scene.time.now;
+  cplBossBack(scene.time.now);
   CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate;
 }
 /* ==================== THE WINCH ==================== */
@@ -210694,11 +210799,11 @@ function cplTick(scene, ow){
   const R = CPL, now = scene.time.now;
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
   /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
-  if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask';
+  if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask' && R.stage !== 'pull';
   const duskOn = !cplDone() && (cplBusy() || missionInWindow('dusk'));
   if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
-    R.trucks = null;                                       // (the kerb is empty till he stops: cplConvoyStart)
+    R.trucks = null; R.out = null;                         // (the kerb is empty till he stops: cplConvoyStart)
   }
   cplConvoyTick(now);
   if(R.crew && R.crew.every(W => !W || (W.leave != null && !walkPathAt(W, now)))) R.crew = null;
@@ -210719,8 +210824,15 @@ function cplTick(scene, ow){
       if(!armed(CPL_RUN.gate)) return;
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
       R.crewOn = true; if(!R.trucks) cplConvoyStart(scene, now);
-      R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      const p = cplBossAt(now) || CPL_RUN.boss;
+      R.stage = 'pull';
+      return;
+    }
+    case 'pull': {
+      /* the truck on its way in with them (he may roll off: it parks and they wait there for him); parked, Hollis is down from the cab and over to him */
+      if(!owMatContains(scene, CPL_RUN.gate.mat)){ R.stage = 'idle'; return; }
+      const O = R.out; if(!O || now < O.boss.t0 + (O.met ? 0 : O.doorMs) || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      const p = cplBossAt(now); if(!p) return;
+      O.met = true; R.stage = 'ask'; ow.vel = 0; cineBars(true);
       R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
@@ -224402,16 +224514,16 @@ function ssnQueue(scene, t, queuePerson, keyQueue, layerFor){
     queuePerson(Pk.x, Pk.y, (g) => scene.bcDraw(g, "tpark|srf|" + Math.round(Pk.x) + "," + Math.round(Pk.y) + "|" + Pk.a.toFixed(2) + "|" + sk, Pk.x, Pk.y, gg => scene.drawTipseyParked(gg, Pk.x, Pk.y, Pk.a)));
   }
 }
-CITY_PEOPLE.add({ name: 'Sunset Shore Surf School', where: "Sunset Shore's sand off the boardwalk at y 12000: Mele and her class of six in the lesson circle, the junior lifeguards' lifeguard, two surfers, sunbathers, Kai at Palmline Surf Co.'s beach stand", solid: true,
+CITY_PEOPLE.add({ name: 'Sunset Shore Surf School', where: "Sunset Shore's sand off the boardwalk at y 12000: Mele and her class of six in the lesson circle, the junior lifeguards' lifeguard, two surfers, sunbathers, Kai at Palmline Surf Co.'s beach stand", solid: false,
   each(scene, t, fn){
     if(!WORLDGEN_COAST) return;
     const now = scene.time.now;
     if(!surfOpen()) return;
     { const p = surfMeleAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Mele', look: surfMeleLook() })); }
-    for(let k = 0; k < 6; k++){ const p = surfKidAt(k, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'student' })); }
-    { const p = surfGuardAt(now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'lifeguard' })); }
+    for(let k = 0; k < 6; k++){ const p = surfKidAt(k, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kid: true, kind: 'student', look: surfKidLook(k) })); }
+    { const p = surfGuardAt(now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'lifeguard', look: SURF_LIFE._gl })); }
     { const p = surfKaiAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, hidden: !!p.hidden, kind: 'Kai', look: surfKaiLook() })); }
-    for(let i = 0; i < 2; i++){ const p = surfHour() < 19.25 ? surfSurferAt(i, now) : surfSurferFire(i, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'surfer' })); }
+    for(let i = 0; i < 2; i++){ const p = surfHour() < 19.25 ? surfSurferAt(i, now) : surfSurferFire(i, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'surfer', look: SURF_LIFE._sl && SURF_LIFE._sl[i] })); }
   } });
 /* ==================== TIDE POOL ELEMENTARY'S YARD, PEOPLE (Sir, 2026-11-06: "have people") ====================
    While the school is open (8 to 4, its place card's hours: walkinOpenNow of TPE_PK) its yard has its people, live, in the world's
@@ -225722,7 +225834,7 @@ function cpMeetEntry(g, M, t, kind, extra){
 
 /* ---------------- THE STREET ---------------- */
 /* the route's own pedestrians and William: hazards of the day's route, on the pavement frame (hazWorldAt) */
-CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid: false,
+CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of (scene.route && scene.route.hazards) || []){
       if(h.type !== "people" && h.type !== "william") continue;
@@ -225732,7 +225844,7 @@ CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid:
     }
   } });
 /* the city's frontage walkers past the route (WALK_PLAN: a call at a house, a shop, a phone stop) */
-CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: false,
+CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of scene._crowdCity || []){
       if(h.type !== "people") continue;
@@ -225742,7 +225854,7 @@ CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: fals
     }
   } });
 /* the dog walkers: an owner on a leash behind half the walking dogs (DOG_PAIR) */
-CITY_PEOPLE.add({ name: 'dog owners', where: 'the pavements', solid: false,
+CITY_PEOPLE.add({ name: 'dog owners', where: 'the pavements', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of ((scene.route && scene.route.hazards) || []).concat(scene._crowdCity || [])){
       if(h.type !== "dog" || !dogHasOwner(h) || (h._ownRef && h._ownRef.knock)) continue;   // (down: the knocked-down group has them)
@@ -225798,7 +225910,7 @@ CITY_PEOPLE.add({ name: 'errand drivers', where: 'the kerbs', solid: false,
     }
   } });
 /* the e-scooter riders in the bike lanes (STREET_RIDER, ridersActive) */
-CITY_PEOPLE.add({ name: 'street riders', where: 'the bike lanes', solid: false,
+CITY_PEOPLE.add({ name: 'street riders', where: 'the bike lanes', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const rd of scene.ridersActive(t) || []){
       const at = rd._at || trafficWorldAt(rd, t);
@@ -226234,10 +226346,10 @@ CITY_PEOPLE.add({ name: 'cake crew', where: 'the ballroom hall', solid: true,
     if(G.man) fn(cpEntry(this, { x: hall.x0 + G.man.a, y: hall.y0 + G.man.b, th: G.man.th, moving: !!G.man.moving, kind: 'waiter', ref: CAKE_UP }));
   } });
 /* Walter at the front door, Margot the planner downstairs (CAKE_RUN) */
-CITY_PEOPLE.add({ name: 'Walter and Margot', where: 'the ballroom\'s door, the kitchen', solid: true,
+CITY_PEOPLE.add({ name: 'Walter and Margot', where: 'the ballroom\'s door, the kitchen', solid: false,
   each(scene, t, fn){
     const d = cakeDoormanAt(t), m = cakePlannerAt(t);
-    if(d && !scene._inside) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: !!d.moving, kind: 'doorman', ref: CAKE_RUN }));
+    if(d && !scene._inside) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: !!d.moving, kind: 'doorman', look: cakeDoorLook() }));
     if(m && scene._inside === baseRoom()) fn(cpEntry(this, { x: m.x, y: m.y, th: m.th, moving: !!m.moving, kind: 'planner', ref: CAKE_RUN }));
   } });
 
@@ -226407,7 +226519,7 @@ CITY_PEOPLE.add({ name: 'rescue crew', where: 'wherever he fell', solid: true,
 
 /* ---------------- WITH HIM ---------------- */
 /* anyone he has knocked down, through their fall and up again (updateKnocks) */
-CITY_PEOPLE.add({ name: 'knocked down', where: 'where he hit them', solid: false,
+CITY_PEOPLE.add({ name: 'knocked down', where: 'where he hit them', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const K of scene._knocks || []) fn(cpEntry(this, { x: K.x, y: K.y, z: K.z || 0, th: (K.thW || 0) + Math.PI/2, h: 110, kind: K.kind, look: K.look, ref: K }));
   } });
@@ -226454,7 +226566,7 @@ CITY_PEOPLE.add({ name: 'hospital seen from the street', where: "Marina General'
   } });
 /* the glass lift's riders seen from outside (HOSP_RIDERS, riding a car up or down the ward tower's shaft: drawn with the shaft's cars,
    in the world -- they were drawn unlisted, the people kit's P5, 2026-12-28) */
-CITY_PEOPLE.add({ name: 'hospital lift riders from the street', where: "Marina General's glass lift, from outside", solid: false,
+CITY_PEOPLE.add({ name: 'hospital lift riders from the street', where: "Marina General's glass lift, from outside", solid: false, elsewhere: true,
   each(scene, t, fn){
     if(hospInsideNow(scene) || !HOSP_RIDERS.built) return;
     for(const R of HOSP_RIDERS){ if(R.st !== 'ride' || R.car == null) continue; const q = hospRiderAt(R, t), C = HOSP_LOWER.cars[R.car], c0 = HOSP_IN.cars[R.car]; if(!q || !C || !c0) continue;
@@ -248486,6 +248598,7 @@ class WorldScene extends Phaser.Scene {
      pass is decided here first, as it would be: not there where a room displaces the street, not drawn when wholly hidden; and
      within PERSON_DRAW.keyR of him, where they may need their ghost, drawn live as before. seen: seen through glass (_seenThrough) */
   stillPerson(g, key, x, y, seen, draw){
+    if(CP_FOLK.down.length && cpFolkDown(x, y, null)) return;
     const P = PERSON_DRAW;
     if(!this._inWorldFlush || this._keyP > 0 || this._xrayMode || Math.abs(x - this.botX) + Math.abs(y - this.botY) < P.keyR) return draw(g);
     if(!this._roomPerson && (displacedAt(this, x, y, 0) || this.behindRoomSet(x, y))) return;
@@ -248493,6 +248606,7 @@ class WorldScene extends Phaser.Scene {
     this.bcDraw(g, key, x, y, draw);
   }
   drawPersonHull(g, ax, ay, z, ...rest){
+    if(CP_FOLK.down.length && cpFolkDown(ax, ay, rest)) return;   // (down: drawn as they fall, queueKnocks)
     if(this._photoNoPeople) return;   // (a photo taken with no one in it: tpWorldPhoto's pl.noPeople -- Night Watch's feeds, whose people are the shift's own cast; the Sierra Vista gate guard stood in CAM 1's booth while Tipsey sat his post: Sir, 2026-12-18)
     if(!this._inWorldFlush) return this.drawPersonHullBody(g, ax, ay, z, ...rest);      // (a cache paint, a card, a lab)
     /* (someone of the street where a room bigger than its building stands while he is in it -- pk.displace: not there, as its yard's
@@ -256915,11 +257029,12 @@ class WorldScene extends Phaser.Scene {
         else { Q([P(a1, -wb, fl), P(a1, wb, fl), P(a1, wb, foot), P(a1, -wb, foot)], shadeC(WALL, 0.9));              // the front's inside, under the screen
           Q([P(a1, -wb, foot), P(a1, wb, foot), P(aT, wb, hT), P(aT, -wb, hT)], DAY); }                              // and the screen from inside
         const driver = () => { if(R) this.vehRider(g, x, y, z, fdir, fs - 2, bc, fl, R, { sit: Zc - fl, reach: [aWh - fs - 1, R.build.legH + hW - Zc] }, pts); };
-        /* the far seat, then the near one; the driver (DRIVER_B) in theirs, the passenger's empty */
+        const RP = data.cabin.passenger, pass = () => { if(RP) this.vehRider(g, x, y, z, fdir, fs - 2, -bc, fl, RP, { sit: Zc - fl, reach: [10, RP.build.legH + 6] }, pts); };
+        /* the far seat, then the near one; the driver (DRIVER_B) in theirs, the passenger (data.cabin.passenger: a look) or no one in the other */
         if(!nose) dashF();
         for(const sg of [-nearB, nearB]){ const d = sg === DRIVER_B;
-          if(nose){ base(fs, sg); back(fs, sg); if(d){ driver(); wheel(); } }
-          else { if(d) wheel(); base(fs, sg); if(d) driver(); back(fs, sg); } }
+          if(nose){ base(fs, sg); back(fs, sg); if(d){ driver(); wheel(); } else pass(); }
+          else { if(d) wheel(); base(fs, sg); if(d) driver(); else pass(); back(fs, sg); } }
         if(nose) dashF();
       } finally { if(own) this.quadOn = prevQ; else delete this.quadOn; }
       if(alpha > 0) this.quadOn(g, pts, colr, alpha);
@@ -271023,6 +271138,12 @@ class WorldScene extends Phaser.Scene {
       const C = { inMallK, mLvl: inMallK ? MALL_LVL : 0,
                   reach: { hit: circle(34, 40), seat: circle(60, 64), play: circle(52, 60), hosp: (x, y) => Math.hypot(x - this.botX, y - this.botY) < 52 } };
       CITY_PEOPLE.each(this, t, p => this.knockFrom(p, t, C), { knock: true, near: true });
+    }
+    /* (a story moved someone on while they were down -- its meeting began: theirs again, where it has them) */
+    if(CP_FOLK.down.length){
+      CP_FOLK.down = CP_FOLK.down.filter(D => D.rec.knock === D.K);
+      if(CP_FOLK.down.length){ for(const g of CP_FOLK.groups){ try { g.each(this, t, () => {}); } catch(e){} }
+        for(const D of CP_FOLK.down) if(D.rec.t === t && Math.hypot(D.rec.x - D.K.x, D.rec.y - D.K.y) > 40){ const i = list.indexOf(D.K); this.knockEnd(D.K, t); if(i >= 0) list.splice(i, 1); } }
     }
     for(let i = list.length - 1; i >= 0; i--){
       const K = list[i], dt = Math.max(0, t - K.lastT); K.lastT = t;
