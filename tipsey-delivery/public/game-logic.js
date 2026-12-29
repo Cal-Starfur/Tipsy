@@ -59,6 +59,9 @@ const WORLDGEN_COAST = new URLSearchParams(location.search).get("worldgen") !== 
 const SHORE_FORCE = new URLSearchParams(location.search).get("shore") === "1";
 
 function clientTodayUTC(){ return new Date().toISOString().slice(0,10); }
+/* a route of the live city, today's or one taken before midnight UTC and still being driven: anything but the challenges' frozen
+   courses. An order carried over midnight is still a live order; it pays, and counts toward the day it is delivered on. */
+function liveCityDay(dateStr){ return !!dateStr && dateStr !== HJ_SEED_DATE && dateStr !== SL_SEED_DATE; }
 
 /* ---------- Devvit bridge (optional) ----------
    On the Devvit build, swaps the daily-best leaderboard's persistence
@@ -86,7 +89,7 @@ function requestDailyBest(dateStr){
   if(!IS_DEVVIT_BUILD) return;
   fetch("api/tipsy/best", { headers: { Accept: "application/json" } })
     .then(rsp => rsp.ok ? rsp.json() : null)
-    .then(data => { if(data) tipsyBridge.best[dateStr] = data.best || null; })
+    .then(data => { if(data) tipsyBridge.best[data.dateStr || dateStr] = data.best || null; })   // (the server's own day: an order carried over midnight loads yesterday's route)
     .catch(()=>{});
 }
 /* requestHistory() and submitReplay() are GONE with Past Routes: they
@@ -9726,7 +9729,7 @@ function tpCarryAdd(scene, shop){
   if(!r || !r.addressMat || !Number.isFinite(r.addressMat.x)) return false;
   const R0 = scene.route, am0 = R0.addressMat;
   const back = { shop: R0.pickupShopReq || R0.pickupShopName, runIndex: R0.runIndex, destSalt: R0.destSalt || "",
-                 address: R0.address, area: R0.addressArea || null,
+                 day: R0.dateStr, address: R0.address, area: R0.addressArea || null,
                  x: am0.x, y: am0.y, floor: am0.floor, parMs: R0.parMs, t: scene.runT, dmg: scene.damage, driven: true };
   tpCarry.push(back);
   tpStopLoad = { back, shop, rung, destSalt: r.destSalt || "" };
@@ -9751,12 +9754,12 @@ function tpStopLoadTick(scene){
   }
   tpStopLoad = null;
   const R = scene.route, am = R.addressMat;
-  const added = { shop: L.shop, runIndex: L.rung, destSalt: L.destSalt, address: R.address, area: R.addressArea || null,
+  const added = { shop: L.shop, runIndex: L.rung, destSalt: L.destSalt, day: R.dateStr, address: R.address, area: R.addressArea || null,
                   x: am.x, y: am.y, floor: am.floor, parMs: R.parMs, t: scene.runT, dmg: scene.damage };
   const back = L.back;
   tpCarry = tpCarry.filter(o => o !== back);
   tpCarry.push(added);
-  scene.loadRoute(clientTodayUTC(), { runIndex: back.runIndex, pickupShop: back.shop, destSalt: back.destSalt, keepPose: true, aboard: true });
+  scene.loadRoute(back.day || clientTodayUTC(), { runIndex: back.runIndex, pickupShop: back.shop, destSalt: back.destSalt, keepPose: true, aboard: true });
   if(!scene.ow) owInstall(scene);
   scene.runT = back.t;
   scene.damage = Math.min(back.dmg, 94);
@@ -9785,7 +9788,7 @@ function tpCarryActivate(s){
   if(!s || !tpCarry.length) return false;
   const o = tpCarry.shift();
   s.mode = "delivery";
-  s.loadRoute(clientTodayUTC(), { runIndex: o.runIndex, pickupShop: o.shop, destSalt: o.destSalt, keepPose: true, aboard: true });
+  s.loadRoute(o.day || clientTodayUTC(), { runIndex: o.runIndex, pickupShop: o.shop, destSalt: o.destSalt, keepPose: true, aboard: true });
   if(!s.ow) owInstall(s);
   s.runT = o.t;
   s.damage = Math.min(o.dmg, 94);
@@ -9831,15 +9834,14 @@ function getMissionMats0(scene){
      room in the bag: stop on one to add it as a stop (tpCarryAdd). The
      shops already aboard -- the driven one included -- are not offered. */
   if(r && r.pickupMat && scene.mode === "delivery"){
-    if(r.dateStr !== clientTodayUTC() || !tpCarryRoom(scene)) return courses;
+    if(!liveCityDay(r.dateStr) || !tpCarryRoom(scene)) return courses;
     const held = tpCarryHeld(scene);
     return courses.concat(tpPickupOffers(scene).filter(o => !held.includes(o.shop)).map(o => o.mat));
   }
   if(!(r && r.pickupMat && scene.mode !== "delivery")) return courses;
   if(deliveryHidden()) return courses;          // focused on a story (FOCUS): no pickup rug at all
-  /* today's live city: every offered shop's mat. A past date (a replay)
-     keeps its own one mat. */
-  if(r.dateStr === clientTodayUTC()){
+  /* the live city: every offered shop's mat. A frozen course keeps its own one mat. */
+  if(liveCityDay(r.dateStr)){
     const offers = tpPickupOffers(scene);
     if(offers.length) return courses.concat(offers.map(o => o.mat));
     if(r.pickupShopName && (!shopOpenForOrders(r.pickupShopName, scene) || !shopTakesOrders(r.pickupShopName))) return courses;   // (every shop shut: no rug at all; nor the day's own shop's when it gives none -- FROZEN CARRY)
@@ -62978,7 +62980,7 @@ function tipseyFocus(){ return storyFocus() || dogFocus(); }
 /* an order aboard in today's city (not a challenge's frozen course, which also runs as "delivery") */
 function orderAboard(s){
   s = s || ((typeof scn === "function") ? scn() : null);
-  return !!(s && s.mode === "delivery" && !s._slAPI && s.route && s.route.dateStr === clientTodayUTC());
+  return !!(s && s.mode === "delivery" && !s._slAPI && s.route && liveCityDay(s.route.dateStr));
 }
 function deliveryHidden(){ return !!storyFocus(); }
 /* every story but `except`, and the challenges: hidden while anything else holds him */
@@ -301000,28 +301002,24 @@ function showWin(s, opts){
      existed.
 
      The off-date check below is decided purely off the loaded route's
-     own date, so there is no separate mode flag to keep in sync. It
-     guarantees api/tipsy/best/submit (today-only on the server; see
-     db.ts todayUTC()) can never receive anything but today. */
-  /* NOT TODAY'S DATE = DO NOT SCORE IT. This used to be `isReplay`, the
-     branch that submitted a past date to the history endpoint. Past
-     Routes is gone, so nothing can load a past date as a delivery any
-     more -- but the CHECK has to stay, and not as a replay branch.
-     The frozen mission routes carry non-today dateStrs (HJ_SEED_DATE,
-     SL_SEED_DATE); their endings are owned by hjOwnsTip/slOwnsTip and
-     should never reach here, but "should never" is not "cannot", and
-     without this a mission win would POST to api/tipsy/best/submit as
-     today's score. So an off-date route now banks nothing, submits
-     nothing, and prints no receipt row. */
-  const offDate = s.route.dateStr !== clientTodayUTC();
+     own date, so there is no separate mode flag to keep in sync. */
+  /* A FROZEN COURSE = DO NOT SCORE IT. The mission routes carry their own
+     dates (HJ_SEED_DATE, SL_SEED_DATE); their endings are owned by
+     hjOwnsTip/slOwnsTip and should never reach here, but "should never" is
+     not "cannot", and without this a mission win would POST to
+     api/tipsy/best/submit as today's score.
+     Any other route is a real order, even one taken before midnight UTC
+     and delivered after it: it scores on `day`, the day it is delivered,
+     which is also the day the server files it under. */
+  const day = clientTodayUTC(), offDate = !liveCityDay(s.route.dateStr);
   let bestRow = "";
   if(offDate){
     /* deliberately empty -- see the note above */
   } else {
     try {
-      const key = "tipsy-best-" + s.route.dateStr;
+      const key = "tipsy-best-" + day;
       const prev = tipsyBridge.active
-        ? tipsyBridge.best[s.route.dateStr]
+        ? tipsyBridge.best[day]
         : JSON.parse(localStorage.getItem(key) || "null");
       /* `prev` (tipsyBridge.best) is today's #1 score overall, not the
          player's OWN prior run — it's only correct for the "did I just
@@ -301053,9 +301051,10 @@ function showWin(s, opts){
       if(s.route && s.route.addressTower && s.route.addressTower.shopDrop) _gwL.push(shopGwDelivered(s.route.addressTower.shopName));   // (and the shop it went to: A DELIVERY TO A SHOP)
       const standing = tpWinStanding(_gwL);   // (the delivery's standing: a row on the receipt -- a toast would sit under it)
       const dayTotal = tpProfile.dayTipCents / 100;
+      const overnight = tipsyBridge.active && s.route.dateStr !== day;
       const better = !prev || dayTotal > prev.tip;
       if(tipsyBridge.active){
-        if(better) tipsyBridge.best[s.route.dateStr] = { tip: dayTotal, ms: s.runT };   // optimistic — server is source of truth next load
+        if(better) tipsyBridge.best[day] = { tip: dayTotal, ms: s.runT };   // optimistic — server is source of truth next load
         fetch("api/tipsy/best/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -301067,7 +301066,8 @@ function showWin(s, opts){
       const pickups = tpProfile.dayRuns === 1 ? "1 pickup" : `${tpProfile.dayRuns} pickups`;
       bestRow = `<div class="sheetRow" style="color:#3f7d43;font-size:13px">`
         + `today <b>$${dayTotal.toFixed(2)}</b> <span style="color:#8f95a1">· ${pickups}</span></div>`
-        + (better
+        + (overnight && prev === undefined ? ""   // (the new day's board not fetched yet: claim nothing)
+          : better
             ? `<div class="sheetRow" style="color:#ff9c4d;font-size:13px;font-weight:700">\u2605 TOP OF TODAY'S BOARD</div>`
             : `<div class="sheetRow" style="color:#8f95a1;font-size:13px">day leader $${prev.tip.toFixed(2)}</div>`)
         + (standing ? `<div class="sheetRow" style="color:#5b6170;font-size:13px;display:block;text-align:center;max-width:94%;margin-left:auto;margin-right:auto">${standing.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</div>` : '');
@@ -301083,7 +301083,7 @@ function showWin(s, opts){
     `<div class="sheetRow" style="color:#8f95a1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center">${order.text} · $${order.value.toFixed(2)}</div>` +
     `<div class="sheetRow">time <b>${secs.toFixed(1)}s</b>&nbsp;·&nbsp;cargo <b>${cargo}%</b>&nbsp;·&nbsp;tip <b>${pctShow}% · $${payout.toFixed(2)}</b>${cuts.length ? `&nbsp;<span style="color:#8f95a1">(${cuts.join(", ")})</span>` : ""}</div>` +
     bestRow;
-  if(!offDate) tipsyProfileOnDelivery(s.route.dateStr, payout, s.runT);
+  if(!offDate) tipsyProfileOnDelivery(day, payout, s.runT);
   /* ---------- THE RECEIPT PATH ----------
      Everything above this line is the SCORING and it is untouched: the
      tip engine, tpBankDayTip, the best submit, tipsyProfileOnDelivery.
