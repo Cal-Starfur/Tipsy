@@ -294709,12 +294709,22 @@ function mtSigns(){
      further out in the water in clumps; lily pads in the shallows; grasses and shrubs over the stones up to the trail's verge. Never on
      a trail; seeded off the lake */
   const E = MT_LAND.edge, N = 144;
-  NC_LAKES.forEach((L, li) => { const rr = mulberry32(((Math.round(L[0]*100)*7919) ^ (li*104729) ^ 0x4eed) >>> 0), ringAt = {};
-    const at = (out, k) => { const R = ringAt[out] || (ringAt[out] = ncLakeRing(L, out, N)); return R[((k % N) + N) % N]; };
-    const put = (kind, x, y, extra) => { x = Math.round(x); y = Math.round(y); if(nearAll(x, y, 400) < F.hw + F.sh + 40) return; out.push(Object.assign({ k: kind, x, y, z: 0 }, extra)); };
+  /* each lake: its ring, its water, its surface's height and how far out its edge may reach -- the range's lakes on the ground; LAKE PALMA
+     (Sir, 2026-12-29: "do the same for lake palma") up on its embankment (NC_PALMA.damH over the plateau), its edge kept to the bank's top
+     (ring 150: past it the bank drops) */
+  const lakes = NC_LAKES.map((L, li) => ({ seed: (Math.round(L[0]*100)*7919) ^ (li*104729), ring: (o, n) => ncLakeRing(L, o, n), wet: (x, y) => !!ncLakeAt(x, y), z: 0, maxOut: Infinity }));
+  { const PR = ncPalmaRing(0, 0, 80), q = ncPalmaRing(0, 420, 8)[2];
+    lakes.push({ seed: 0x9a1a, ring: (o, n) => ncPalmaRing(0, o, n), wet: (x, y) => ncInRing(PR, x, y), z: miradorGroundZ(q.x, q.y) + NC_PALMA.damH, maxOut: 130, palma: true, bank: ncPalmaRing(0, 140, 80), shore: [70, 120] }); }
+  const DGp = palmaDamGeo();
+  lakes.forEach((LK, li) => { const rr = mulberry32((LK.seed ^ 0x4eed) >>> 0), ringAt = {}, ncLakeAt = LK.wet;
+    const at = (out, k) => { const R = ringAt[out] || (ringAt[out] = LK.ring(out, N)); return R[((k % N) + N) % N]; };
+    const put = (kind, x, y, extra) => { x = Math.round(x); y = Math.round(y); if(nearAll(x, y, 400) < F.hw + F.sh + 40) return;
+      if(LK.palma && ((Math.abs(x - DGp.x) < DGp.hw + 160 && y > NC_PALMA.y*BLOCK) || !ncInRing(LK.bank, x, y))) return;   // (off the dam, and on the bank's top)
+      out.push(Object.assign({ k: kind, x, y, z: LK.z }, extra)); };
+    const cap = o => Math.min(o, LK.maxOut);
     for(let k = 0; k < N; k++){
       /* the edge's reeds: most of the way round, two to five a clump, from the stones out into the shallows */
-      if(k % 2 === 0 && rr() > E.reedGap){ const n = 2 + Math.floor(rr()*4); for(let m = 0; m < n; m++){ const o = Math.round(E.edgeIn + rr()*(E.edgeOut - E.edgeIn)), q = at(o - o % 20, k + Math.floor(rr()*2));
+      if(k % 2 === 0 && rr() > E.reedGap){ const n = 2 + Math.floor(rr()*4); for(let m = 0; m < n; m++){ const o = cap(Math.round(E.edgeIn + rr()*(E.edgeOut - E.edgeIn))), q = at(o - o % 20, k + Math.floor(rr()*2));
         const x = q.x + (rr() - 0.5)*70, y = q.y + (rr() - 0.5)*70, wet = !!ncLakeAt(x, y); put('reed', x, y, { p: { kind: 'reed', x: Math.round(x), y: Math.round(y), s: 0.85 + rr()*0.55, wet } }); } }
       /* reeds out in the water */
       if(k % 3 === 0 && rr() < E.wetP){ const o = -Math.round(E.wetIn + rr()*(E.wetOut - E.wetIn)), q = at(o - o % 20, k), n = 2 + Math.floor(rr()*3);
@@ -294724,7 +294734,7 @@ function mtSigns(){
         if(ncLakeAt(q.x, q.y)){ const pads = []; for(let m = 0, n = 4 + Math.floor(rr()*6); m < n; m++){ const a = rr()*6.28, d = rr()*110; pads.push({ dx: Math.round(Math.cos(a)*d), dy: Math.round(Math.sin(a)*d*0.8), r: 12 + rr()*12, rot: rr()*6.28, fl: rr() < 0.25 ? (rr() < 0.5 ? 0xf2a6c8 : 0xf6f2ea) : 0 }); }
           put('lily', q.x, q.y, { pads }); } }
       /* grasses and shrubs over the stones, up to the trail's verge */
-      if(k % 2 === 1 && rr() < E.shoreP){ const o = Math.round(E.shoreIn + rr()*(E.shoreOut - E.shoreIn)), q = at(o - o % 20, k), x = q.x + (rr() - 0.5)*80, y = q.y + (rr() - 0.5)*80;
+      if(k % 2 === 1 && rr() < E.shoreP){ const s0 = LK.shore ? LK.shore[0] : E.shoreIn, s1 = LK.shore ? LK.shore[1] : E.shoreOut, o = Math.round(s0 + rr()*(s1 - s0)), q = at(o - o % 20, k), x = q.x + (rr() - 0.5)*80, y = q.y + (rr() - 0.5)*80;
         if(!ncLakeAt(x, y)){ const kind = rr() < 0.55 ? "grass" : "shrub", pl = WorldScene.prototype.hillPlantOf(kind, Math.round(x), Math.round(y), rr()); if(kind === "grass") pl.col = 1; put('shore', x, y, { p: pl }); } }
     } });
   /* the lake loops' benches */
@@ -294896,8 +294906,8 @@ function mtQueue(S, vq){
     else if(f.k === 'brail' || f.k === 'drail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: Math.max(a.x + a.y, b.x + b.y), fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawBridgeRail(S, gg, f.ch, f.k === 'drail' ? MT_DAM : null)) }); }
     else if(f.k === 'rail'){ const a = f.ch[0], b = f.ch[f.ch.length - 1]; vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => miradorDrawRail(S, gg, f.ch)) }); }
     else if(f.k === 'bench') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => S.drawBenchProp(gg, f.x, f.y, f.dv || DIRV[0]))) });
-    else if(f.k === 'lily') vq.push({ depth: f.x + f.y - 200, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => mtDrawLilies(S, gg, f)) });
-    else if(f.k === 'shore') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => { const rr = mulberry32(((f.x*7919) ^ (f.y*104729)) >>> 0); if(f.p.kind === "shrub") S.drawParkShrub(gg, f.p, rr); else S.drawNssGardenItem(gg, f.p); }) });
+    else if(f.k === 'lily') vq.push({ depth: f.x + f.y - 200, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawLilies(S, gg, f))) });
+    else if(f.k === 'shore') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => { const rr = mulberry32(((f.x*7919) ^ (f.y*104729)) >>> 0); if(f.p.kind === "shrub") S.drawParkShrub(gg, f.p, rr); else S.drawNssGardenItem(gg, f.p); })) });
     else if(f.k === 'reed' || f.k === 'boulder') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => f.k === 'reed' ? S.drawNssGardenItem(gg, f.p) : S.drawHarborRocks(gg, [f.p]))) });
     else if(f.k === 'sign') vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => mtDrawSign(S, gg, f))) });
     else vq.push({ depth: f.x + f.y, fn: (g) => S.bcDraw(g, key, f.x, f.y, gg => S.hillLift(f.z, () => eastDrawMarker(S, gg, f.x, f.y))) });
