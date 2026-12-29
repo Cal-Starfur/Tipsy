@@ -37259,6 +37259,24 @@ function walkinDayTicks(scene){
    body a little forward, the forearms bent up level onto the counter or the work -- hands at its top, not over it */
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
 /* -- slot people-arms -- */
+/* WHERE A POSED HAND IS, in the world (people-arms-sweep): the near hand (i 1) or the far (i 0) of a person at (ax, ay) turned thW in this pose, as
+   armsHands places it -- for what is drawn apart from the body and must leave from the hand: a carry's callback (carryCall), a kite's line.
+   null: the pose does not set that arm */
+function armsHandAt(ax, ay, thW, build, pose, i){
+  const A = pose && pose.lift && pose.lift[i] != null ? armsHands(pose, build, null) : null, q = A && A[i]; if(!q) return null;
+  const cs = Math.cos(thW), sn = Math.sin(thW), side = (Math.sign(cs + sn) || 1)*(i ? 1 : -1), sa = side*Math.abs(q.a), hb = q.b - ARMS_USE.hand*0.5;
+  return { x: ax + sa*cs - hb*sn, y: ay + sa*sn + hb*cs, z: q.h - ARMS_USE.hand*0.5 };
+}
+/* FOUR-SQUARE HAS A BALL (people-arms-sweep, P23: the four at Tide Pool Elementary's four-square stood with their hands out at nothing): the
+   ball goes round the square, kid to kid (TPE_FOUR.order), one bounce in the next square; the one who hits it and the one it comes to have
+   their hands out to it (at: 'ball'), the other two wait hands low. tpeFourAt(now): { from, to, u } -- whose leg it is and how far along */
+const TPE_FOUR = { order: [0, 1, 3, 2], legMs: 1150, c: [[6595, -195], [6665, -195], [6595, -125], [6665, -125]], mid: [6630, -160], handZ: 56, reach: 20 };
+function tpeFourAt(now){ const F = TPE_FOUR, k = Math.floor(now/F.legMs), leg = ((k % 4) + 4) % 4; return { from: F.order[leg], to: F.order[(leg + 1) % 4], u: (now - k*F.legMs)/F.legMs }; }
+function tpeFourPose(i, now){ const q = tpeFourAt(now), hit = (i === q.from && q.u < 0.22) || (i === q.to && q.u > 0.78);
+  return hit ? { lift: [0.55, 0.55], bend: [0.45, 0.45], at: 'ball' } : { lift: [0.1, 0.1], bend: [0.5, 0.5] }; }
+/* where the ball is (the yard's a, b, z): from the hitter's hands to the next kid's, a bounce between */
+function tpeFourBall(now){ const F = TPE_FOUR, q = tpeFourAt(now), hand = i => { const c = F.c[i], dx = F.mid[0] - c[0], dy = F.mid[1] - c[1], d = Math.hypot(dx, dy) || 1; return [c[0] + dx/d*F.reach, c[1] + dy/d*F.reach]; };
+  const A = hand(q.from), B = hand(q.to), u = q.u; return [A[0] + (B[0] - A[0])*u, A[1] + (B[1] - A[1])*u, 6 + (F.handZ - 6)*Math.abs(Math.cos(Math.PI*u))]; }
 /* NO MIMING IN THE AIR (people kit P23; Sir, 2026-12-28: "i think our people need work on how they use their arms and how they hold things. right
    now they have this pose and its off putting because they are miming in the air but not really doing anything" -- a resident of the Hayashi
    House posted on bare floor, one arm out at nothing). A hand out in front of the body is USING something, or it is not out:
@@ -174851,7 +174869,7 @@ function houseCanopy(fn){
             for(const [da, db, dz, c] of [[-10, 0, 132, '#e2483d'], [8, -6, 140, '#ffd34a'], [0, 8, 124, '#6fc3d6']]){
               tube(bx, by, z + 58, bx + da, by + db, z + dz - 10, 0.5, '#d8dde0'); ball(bx + da, by + db, z + dz, 12, c); } } });
           upItem((ta0 + ta1)/2, tb + 47, { draw: () => box(ta0 + 10, ta1 - 10, tb + 34, tb + 60, Z2, Z2 + 28, '#4f9ad8', '#3f80b8', '#336a9a'),
-            cast: kids(1).concat([{ a: ta0 - 34, b: tb + 14, z: Z2, th: 0, seed: sd + 7, kind: hue % 2 ? 'mom' : 'dad', lift: [0.3, 0.6], bend: 0.4 }],
+            cast: kids(1).concat([{ a: ta0 - 34, b: tb + 14, z: Z2, th: 0, seed: sd + 7, kind: hue % 2 ? 'mom' : 'dad' }]   /* (the grown-up at the table's end, 34 off it: arms at rest, not a hand out over it -- P23) */,
                                  bday ? [{ a: ta1 + 30, b: tb, z: Z2, th: Math.PI, seed: sd + 3, kind: 'partykid', lift: [1.7, 1.7], bend: 0.1 }] : []) });
         };
         party(-1720, -1320, 560, 0); party(-1180, -780, 560, 2); party(-1720, -1320, 860, 4, true); party(-1180, -780, 860, 1);
@@ -224652,7 +224670,7 @@ function tpeYardCast(){
     kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.15, 0.15], bend: [0.4, 0.4] } }));   // (the jumper's arms in at the sides, bent a little: P23)
     TPE_Y.rope = { a: ja, b: jb, w: 150, ph }; }
   { const c = [[6595, -195], [6665, -195], [6595, -125], [6665, -125]];
-    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: { lift: [0.5 + 0.3*Math.sin(now/700 + i*2), 0.45], bend: [0.6, 0.6] } }))); }
+    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: tpeFourPose(i, now) }))); }   // (hands to the ball when it is theirs, low while it is not: tpeFourPose, P23)
   /* the back field: two runners round the track (the PE class), a pickup game on the pitch, a keeper, and at recess two at the garden beds */
   { const F0 = PL.field, rxm = F0.rx - F0.tw/2, rym = F0.ry - F0.tw/2, W0 = 0.14/560;
     [0, 2.3].forEach((th0, i) => kid('run-' + i, 'A', now => { const t = now*W0*(i ? 0.82 : 1) + th0;
@@ -224707,6 +224725,15 @@ function tpeQueue(scene, t, queuePerson, layerFor){
       const lg = layerFor(mx, a.y), phv = R.ph(tt || now), pts = [];
       for(let k = 0; k <= 10; k++){ const u = k/10, s = Math.sin(Math.PI*u); pts.push(scene.W(a.x + R.w*u, a.y + 6 + 52*s*Math.sin(phv), 44 + 52*s*Math.cos(phv))); }
       lg.lineStyle(Math.max(1, 1.8*scene.K), 0xe0674e, 1); lg.strokePoints(pts, false);
+    });
+  }
+  /* the four-square ball (tpeFourBall: kid to kid, a bounce between), its shadow on the court */
+  if(Y.rec && !list.some(p => p.knock && /^four-/.test(p.id))){
+    const B = tpeFourBall(now), w = fr.toWorld(B[0], B[1]);
+    if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y + 2, (g, tt) => {
+      const b = tpeFourBall(tt || now), q = fr.toWorld(b[0], b[1]), lg = layerFor(q.x, q.y), K = scene.K, sh = scene.W(q.x, q.y, 0), p = scene.W(q.x, q.y, b[2] + 7);
+      lg.fillStyle(0x000000, 0.18); lg.fillEllipse(sh.x, sh.y, 11*K, 5*K);
+      lg.fillStyle(0xd8432f, 1); lg.fillCircle(p.x, p.y, 6.5*K); lg.fillStyle(0xffffff, 0.35); lg.fillCircle(p.x - 2*K, p.y - 2*K, 2.2*K);
     });
   }
 }
@@ -227281,8 +227308,9 @@ function parkLawnQueue(scene, t, queuePerson, layerFor){
       const p = P[0];
       queuePerson(p.x, p.y, () => {
         const gg = layerFor(p.x, p.y);
-        person(gg, p, { lift: [0.25, 1.2 + 0.05*Math.sin(now/900 + g.seed)], bend: [0.6, 0.15] });
-        const hp = scene.handWorldPos(p.x, p.y, p.th - Math.PI/2, p.L.build, 0.9), H = scene.W(hp.x, hp.y, hp.z);
+        const kp = { lift: [0.25, 1.2 + 0.05*Math.sin(now/900 + g.seed)], bend: [0.6, 0.15], at: 'kite' };   // (the line drawn from the hand: at, P23)
+        person(gg, p, kp);
+        const hp = armsHandAt(p.x, p.y, p.th - Math.PI/2, p.L.build, kp, 1) || scene.handWorldPos(p.x, p.y, p.th - Math.PI/2, p.L.build, 0.9), H = scene.W(hp.x, hp.y, hp.z);   // (from the posed hand, armsHandAt)
         const kx = p.x + Math.cos(p.th)*300 + 40*Math.sin(now/1700 + g.seed), ky = p.y + Math.sin(p.th)*300, kz = 560 + 30*Math.sin(now/1100 + g.seed);
         const Kt = scene.W(kx, ky, kz), w = 26*K, h = 34*K, kc = [0xe2493a, 0xf2c14b, 0x3f7fb0, 0x7c4fa8][g.seed % 4];
         gg.lineStyle(1, 0xe8e8e2, 0.9); gg.lineBetween(H.x, H.y, Kt.x, Kt.y + h*0.4);
@@ -250544,7 +250572,12 @@ class WorldScene extends Phaser.Scene {
     const drapeArm = !!RB && !noNear && !nearAway && !(liftT > 0.02) && !(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.02) && !(pose && (pose.armLate || pose.armsLate) && faceB > 0)
       && (RB.apron === 'poncho' || (RB.apron === 'cape' && faceB < 0));
     let armDone = false, decalDone = false;
-    const earlyArm = () => { PT && PT('held'); if(onBeforeCarryArm) onBeforeCarryArm(); PT && PT('nearArm'); arm(nearSide, true); armDone = true; PT && PT('torso'); };   // (what is drawn after it is what he wears, as before)
+    /* WHAT IS CARRIED STAYS IN THE HAND (people kit P23: the Fire Training Yard captain's stopwatch at her belt with her hand up before her):
+       a carry drawn by its own callback places itself at handWorldPos(liftT); when the pose swings that arm itself (pose.lift's near), the
+       callback is asked where the POSED hand is instead (_carryPosed, read by handWorldPos while it runs) */
+    const carryCall = () => { const P = !(uniform && uniform.aid) && typeof armsHandAt === "function" ? armsHandAt(ax, ay, thW, build, pose, 1) : null;
+      const c0 = this._carryPosed; this._carryPosed = P; try { onBeforeCarryArm(); } finally { this._carryPosed = c0; } };
+    const earlyArm = () => { PT && PT('held'); if(onBeforeCarryArm) carryCall(); PT && PT('nearArm'); arm(nearSide, true); armDone = true; PT && PT('torso'); };   // (what is drawn after it is what he wears, as before)
     if(drapeArm && RB.apron === 'poncho'){ if(RB.decal && RB.decal !== 'none' && faceB > 0){ GS.decal(RB); decalDone = true; } earlyArm(); }   // (under the poncho: his decal, then the arm)
     if(RB && ((RB.apron && RB.apron !== 'none') || (RB.neck && RB.neck !== 'none') || (RB.badge && RB.badge !== 'none'))) GS.wear(RB, faceB > 0);   // (gdKit: on his surface, not stood off it)
     /* GIDEON'S DECALS (RB.decal, RB.decalCol: gd4d): racing stripes down the front, a chevron, a star, bolt or heart, or a race number, on the chest, in a colour of
@@ -250561,7 +250594,7 @@ class WorldScene extends Phaser.Scene {
        drawn over the neck": his far forearm runs in behind the neck, the hand the guitar draws on it) */
     if(pose && pose.hip && pose.hipLate) pose.hip(g, hipArgs());
     PT && PT('held');
-    if(onBeforeCarryArm && !armDone) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
+    if(onBeforeCarryArm && !armDone) carryCall(); // torso/legs already drawn, carrying arm not yet —
     // anything drawn here sits on top of the body but UNDER the carrying arm specifically
     /* a hand raised in front of the face (pose.armLate: the singer's
        microphone) goes over the head when they face the eye */
@@ -251093,6 +251126,7 @@ class WorldScene extends Phaser.Scene {
      same arm that's actually drawn as the carrying one. Dial-bench
      approved in labs/pickup-lab.html. */
   handWorldPos(ax, ay, thW, build, liftT){
+    if(this._carryPosed) return this._carryPosed;   // (asked from a carry's callback while the pose swings that arm: the posed hand -- carryCall, P23)
     const cs = Math.cos(thW), sn = Math.sin(thW);
     const nearSide = Math.sign(cs+sn) || 1;
     const shoulderAx = nearSide*(build.torsoW/2 - 1);

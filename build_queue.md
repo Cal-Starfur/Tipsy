@@ -1028,7 +1028,7 @@ graph LR
 
 ## People
 - [?] `people-arms` People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: "they are miming in the air but not really doing anything"). Audit every pose and post, fix, add a rule to the people kit and a check
-- [ ] `people-arms-sweep` People's arms sweep: every people type (street looks, rosters, mission and story people, race drivers, riders, workers in the open) checked for hands out at nothing, beyond the room census; fix any still miming (Sir, 2026-12-29: "go through all the people types and see if any are still doing it")
+- [?] `people-arms-sweep` People's arms sweep: every people type (street looks, rosters, mission and story people, race drivers, riders, workers in the open) checked for hands out at nothing, beyond the room census; fix any still miming (Sir, 2026-12-29: "go through all the people types and see if any are still doing it")
 
 ## Flats consistency audit
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)
