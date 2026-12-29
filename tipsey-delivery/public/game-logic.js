@@ -286086,7 +286086,6 @@ const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 1
   pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
     [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
   tower: { x: 29580, y: 11760 }, kiosk: { x: 29205, y: 13560, hw: 70, hd: 110 }, bays: [12050, 12330, 12610, 12890],
-  liv: [{ col: 0xd8352a, dk: 0xa8281f, stripe: 0xf4f2ec, no: 7 }, { col: 0x2f6fd0, dk: 0x22529c, stripe: 0xf4f2ec, no: 4 }, { col: 0xe8b32a, dk: 0xb88a1c, stripe: 0x1e1e22, no: 7 }, { col: 0x2f9a6a, dk: 0x21704c, stripe: 0xf4f2ec, no: 4 }, { col: 0xf4f2ec, dk: 0xc9c4b8, stripe: 0xd8352a, no: 7 }],
   asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
 let _kgPlan;
 const _kgPlans = {};   // (one a layout: KGT; the one laid now is _kgPlan)
@@ -286141,7 +286140,7 @@ function kgTick(scene, ow){
     for(const o of P.karts) if(o !== k){ const g = (((o.s - k.s) % P.L) + P.L) % P.L; if(g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 200) want = Math.min(want, o.v*Math.max(0, (g - 140)/60)); else k.want = o.lat > 0 ? -58 : 58; } }
     if(sees){ const dx = ow.px - q.x, dy = ow.py - q.y, u = dx*Math.cos(q.th) + dy*Math.sin(q.th), v = -dx*Math.sin(q.th) + dy*Math.cos(q.th); if(u > -40 && u < 330 && Math.abs(v) < 95) want = Math.min(want, Math.max(0, (u - 150)/180)*k.top); }
     k.v += Math.max(-0.0011*dt, Math.min(0.00028*dt, want - k.v)); if(k.v < 0.004 && want === 0) k.v = 0;
-    k.lat += Math.max(-0.05*dt, Math.min(0.05*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; }
+    k.lat += Math.max(-0.05*dt, Math.min(0.05*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.roll = (k.roll || 0) + k.v*dt*0.03; }
 }
 SEASON_HOOKS.tick.push(kgTick);
 /* THE GROUND (planBlockGround, on the block's lawn): the paddock's slabs, the pit lane, the circuit a sample at a time, its lines, kerbs, grid and line */
@@ -286200,8 +286199,8 @@ function kgTower(scene, g, order){
   for(const z of [70, 130]) { q([[-46, 46.3, z], [46, 46.3, z], [46, 46.3, z + 12], [-46, 46.3, z + 12]], KG.red); q([[46.3, -46, z], [46.3, 46, z], [46.3, 46, z + 12], [46.3, -46, z + 12]], _pdk(KG.red, 0.88)); }
   q([[-18, 46.4, 10], [18, 46.4, 10], [18, 46.4, 62], [-18, 46.4, 62]], 0x3a4a5a);                                   // (its door)
   /* the board: the order they are running in, a color a row */
-  bx(46, 54, -38, 38, 150, 282, 0x1d2025); order.forEach((k, i) => { const z = 258 - i*30, c = KG.liv[k];
-    q([[54.4, -30, z], [54.4, 30, z], [54.4, 30, z + 18], [54.4, -30, z + 18]], c.col); kwbWord(scene, g, [o.x + 54.6, o.y + 30], [0, -1], [1, 0], 4, 56, z + 1, z + 17, String(i + 1), i === 2 ? 0x1e1e22 : 0xffffff, [0, 60]); });
+  bx(46, 54, -38, 38, 150, 282, 0x1d2025); order.forEach((k, i) => { const z = 258 - i*30, c = kglLaps()[k].board;
+    q([[54.4, -30, z], [54.4, 30, z], [54.4, 30, z + 18], [54.4, -30, z + 18]], c); kwbWord(scene, g, [o.x + 54.6, o.y + 30], [0, -1], [1, 0], 4, 56, z + 1, z + 17, String(i + 1), ((c >> 16) + 2*(c >> 8 & 255) + (c & 255)) > 620 ? 0x1e1e22 : 0xffffff, [0, 60]); });
   /* the cab: its floor, the two far walls from inside, the desk, then the glass and the frame round it, and the roof */
   bx(-74, 74, -74, 74, 290, 300, 0xd9d4c8);
   q([[-70, -70, 300], [70, -70, 300], [70, -70, 376], [-70, -70, 376]], 0xcfd6da); q([[-70, -70, 300], [-70, 70, 300], [-70, 70, 376], [-70, -70, 376]], 0xc2cacf);
@@ -286224,8 +286223,7 @@ function kgKiosk(scene, g, far){
   bx(-w - 8, w + 8, -d - 8, d + 8, 186, 196, 0xf1eee6);
   const n = 10; for(let i = 0; i < n; i++){ const a = -d + 2*d*i/n, b = a + 2*d/n; q([[w + 8, a, 190], [w + 8, b, 190], [w + 24, b, 184], [w + 24, a, 184]], i % 2 ? KG.white : KG.red); q([[w + 24, a, 184], [w + 24, b, 184], [w + 24, b, 176], [w + 24, a, 176]], _pdk(i % 2 ? KG.white : KG.red, 0.88)); }
 }
-function kgLooks(){ return kgLooks.c || (kgLooks.c = { drv: [0x41a1, 0x41a7, 0x41b3, 0x41c9].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: 'cyclist', sex: i % 2 ? 'f' : 'm' })),
-  keep: streetLook(0x52e1, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), ppl: [0x5311, 0x5327, 0x5342, 0x5369].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' })) }); }
+function kgLooks(){ return kgLooks.c || (kgLooks.c = { keep: streetLook(0x52e1, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), ppl: [0x5311, 0x5327, 0x5342, 0x5369].map((s, i) => streetLook(s, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' })) }); }
 function kgOrder(P){ return P.karts.slice().sort((a, b) => (b.s + (b.lap || 0)) - (a.s + (a.lap || 0))).map(k => k.i); }
 function kgQueue(scene, vq){
   if(scene._inside) return; const P = kgPlan(); if(!P || !kgNear(P)) return;
@@ -286238,7 +286236,7 @@ function kgQueue(scene, vq){
     for(const sd of [-1, 1]) vq.push({ depth: x + sd*V + y, fn: g => scene.bcDraw(g, "kg|lp|" + sd, x + sd*V, y, gb => { const o = { x: x + sd*V, y, yaw: 0 }; fbBox(scene, gb, o, -14, 14, -14, 14, 0, 8, 0x9b968c); fbBox(scene, gb, o, -6, 6, -6, 6, 8, 236, 0x3d4349); }) });
     for(let i = 0; i < 4; i++){ const a = -V + i*V/2, b = a + V/2, m = x + (a + b)/2; vq.push({ depth: m + y + 2, fn: g => scene.bcDraw(g, "kg|lb|" + i, m, y, gb => { const o = { x, y, yaw: 0 }; fbBox(scene, gb, o, a, b, -5, 5, 206, 236, 0x23262b);
       for(let k = 0; k < 2; k++){ const c = scene.W(x + a + (b - a)*(k + 0.5)/2, y + 5.4, 221); gb.fillStyle(0x3fd07a, 1); gb.fillCircle(c.x, c.y, 7*scene.K); } }) }); } } }
-  { const T = KG.tower, od = kgOrder(P); if(scene.visWorldPt(T.x, T.y, 120, 440)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|tower|" + od.join(''), T.x, T.y, gb => kgTower(scene, gb, od)) }); }
+  { const T = KG.tower, od = kgOrder(P); if(scene.visWorldPt(T.x, T.y, 120, 440)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|tower|" + od.map(i => kglLaps()[i].id).join(), T.x, T.y, gb => kgTower(scene, gb, od)) }); }
   { const D = KG.kiosk; if(scene.visWorldPt(D.x, D.y, 180, 200)){ const kd = D.x + D.y + D.hw - D.hd; vq.push({ depth: kd - 2, fn: g => { scene.bcDraw(g, "kg|kioskB", D.x, D.y, gb => kgKiosk(scene, gb, true));
     const L = kgLooks().keep; scene.drawPersonHull(scene.g, D.x + 26, D.y - 10, 3, -Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }); } }, { depth: kd, fn: g => scene.bcDraw(g, "kg|kioskF", D.x, D.y, gb => kgKiosk(scene, gb, false)) }); } }
   /* the gate: two posts and the board over it, its name on the side the eye sees */
@@ -286246,8 +286244,9 @@ function kgQueue(scene, vq){
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
   /* the racers waiting in their bays (his to choose: kglParked), and the karts out on it */
   for(const k of kglParked()) if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + k.r.id + "|" + k.y, k.x, k.y, gb => kglRideCity(scene, gb, 0, k.x, k.y, 0, kglParkRide(k.r))) });
-  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }, w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
-    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t); } }); }
+  for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
+    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else { const go = !kgRacing() && k.v > 0.004;
+      kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, Object.assign({ steer: go ? Math.max(-0.5, Math.min(0.5, (q.k || 0)*300)) : 0, wheelPhase: k.roll || 0, moving: go }, kglParkRide(kglLaps()[k.i]))); } } }); }
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
@@ -286299,8 +286298,11 @@ const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 
 function kglDraw4(){ const T = kglT(), me = kglMe().id, take = (L, n) => { const A = L.filter(w => w.id !== me), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const p = take(KGL_CAST.people, 2), b = take(KGL_CAST.bots, 2); return [b[0], p[0], b[1], p[1]]; }
 /* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
    the race, his own pick or standing in the paddock already (Axle, Dash) */
-const KGL_PARK = ['torque', 'sandy', 'racer', 'neon', 'hotrod', 'atlas', 'barnacle', 'rover'];
+const KGL_PARK = ['torque', 'sandy', 'racer', 'monster', 'tank', 'rover', 'silverline'];
 function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
+/* THE FOUR LAPPING BETWEEN RACES (Sir, 2026-12-28: "yes replace those four with our racers too"): off the pick sheet as well, never his own pick nor one in a bay; each its color on the timing tower */
+const KGL_LAPS = [['atlas', 0xe8b32a], ['neon', 0x2f5fb0], ['sterling', 0xc9ced3], ['hotrod', 0xd8352a], ['barnacle', 0xe07a2a]];
+function kglLaps(){ const me = kglMe().id; if(!KGL.laps || KGL.lapsMe !== me){ KGL.lapsMe = me; KGL.laps = KGL_LAPS.filter(([id]) => id !== me).slice(0, 4).map(([id, c]) => Object.assign(KGL_RACERS.find(r => r.id === id), { board: c })); } return KGL.laps; }
 function kglParkRide(r){ return r.still || (r.still = { loadout: r.load() }); }
 function kglWho(i){ return KGL.who[i]; }
 function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
