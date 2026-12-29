@@ -286675,9 +286675,9 @@ function kglTick(scene, ow, dt, C){
     k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
     /* never through one another, nor the rival: whoever is level gives way across the road */
     for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = 104; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live' && !(now < Math.max(k.liftT || 0, (KGL.hand || {}).liftT || 0))) raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live' && !kglUp(k, now) && !kglUp(KGL.hand, now)) raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
   KGL.sfc = 0;
-  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump || now < ((KGL.hand || {}).liftT || 0);
+  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump || kglUp(KGL.hand, now);
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
       if(kglPadAt(P, T, ow.px, ow.py)){ if(now > KGL.padT - KGL_PLAN.pad.ms + 300){ KGL.padT = now + KGL_PLAN.pad.ms; if(typeof sfxThump === "function") sfxThump(0.4); } }
       if(T.hazards && now - KGL.hitT > 1600 && !(now < ((KGL.hand || {}).fullT || 0))) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; KGL.padT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
@@ -286698,7 +286698,7 @@ function kglTick(scene, ow, dt, C){
    and TIP ENVELOPES on the road itself, his alone: each a little faster, and paid once a day (kglTipPay). The others pick up and use theirs too.
    w: how likely in front, how likely at the back (late: hardly at all till well back). What is on the road: KGL.it = { box, tip, drop, shot, run }; whom it is after: kglAll();
    what is on someone, until when, is on his own hand: boostT, fullT, shieldT, slowT, dogT, liftT, zapT */
-const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 800, R: 62, roll: 750, safe: 2300, dodge: 0.6, wait: [1800, 5200], tips: { n: 8, back: 9000, vMul: 0.006, max: 10 }, boost: 1500, fullMs: 6500, shield: 14000, slow: 3600, dog: 3400, lift: 3600, liftV: 1.12, liftZ: 120, zap: 900, run: 1300,
+const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 800, R: 62, roll: 750, safe: 2300, dodge: 0.6, wait: [1800, 5200], tips: { n: 8, back: 9000, vMul: 0.006, max: 10 }, boost: 1500, fullMs: 6500, shield: 14000, slow: 3600, dog: 3400, lift: 3400, liftV: 1.12, liftZ: 120, droneIn: 950, droneOut: 1300, zap: 900, run: 1300,
   charge: { icon: 'giftCharge', verb: 'Boost', w: [1, 5] }, full: { icon: 'kartFull', verb: 'Boost', w: [0, 2.2], late: true },
   marbles: { icon: 'giftMarbles', verb: 'Drop', hit: 'spin', r: 62, life: 24000, w: [5, 1] }, shake: { icon: 'kartShake', verb: 'Drop', hit: 'drag', r: 66, life: 30000, w: [4, 1] }, smoke: { icon: 'giftSmoke', verb: 'Drop', hit: 'smoke', r: 130, life: 9000, w: [4, 1] },
   pizza: { icon: 'kartPizza', verb: 'Throw', hit: 'spin', r: 62, v: 0.62, life: 4200, w: [2, 3] }, eggs: { icon: 'kartEggs', verb: 'Throw', hit: 'egg', r: 56, v: 0.8, life: 2600, n: 3, w: [2, 3] }, paint: { icon: 'kartPaint', verb: 'Throw', hit: 'paint', r: 70, v: 0.42, life: 1500, burst: 270, w: [1, 3] },
@@ -286707,7 +286707,9 @@ const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 800, R: 62, roll: 750, s
 const KGL_KINDS = ['charge', 'full', 'marbles', 'shake', 'smoke', 'pizza', 'eggs', 'paint', 'treat', 'cake', 'taser', 'time', 'crew', 'pirate'];
 /* everyone on the road, each with a hand (h): its place, what it holds */
 function kglAll(){ const ow = scn().ow, R = RK.rival, me = KGL.hand || (KGL.hand = {}), L = [{ id: 'me', o: me, x: ow.px, y: ow.py, th: ow.yaw, v: Math.abs(ow.vel), prog: RK.myS || 0, air: (ow.jumpZ || 0) > 2 }];
-  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog }); const now = scn().time.now; for(const w of L) if(now < (w.o.liftT || 0)) w.air = true; return L; }
+  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog }); const now = scn().time.now; for(const w of L) if(kglUp(w.o, now)) w.air = true; return L; }
+/* on the drone's line now (it is on its way to him from droneT to lift0, and off again after liftT) */
+const kglUp = (o, now) => !!o && now >= (o.lift0 || 0) && now < (o.liftT || 0);
 function kglOn(P, x, y){ const q = kglNearS(P, x, y); return { s: q.s, v: (x - q.x)*q.nx + (y - q.y)*q.ny }; }
 function kglItemsLay(P, T){ KGL.hand = {}; KGL.tips = 0; KGL.splat = []; KGL.it = { box: [], tip: [], drop: [], shot: [], run: [] }; const I = KGL_ITEMS, rows = (T.items || []).map(([x, y]) => kglNearS(P, x, y)); for(const q of rows) for(const v of I.across) KGL.it.box.push({ i: KGL.it.box.length, x: q.x + q.nx*v, y: q.y + q.ny*v, t: -1e9 });
   /* the envelopes: evenly round the lap, now one side of the road and now the other, never in a row of bags */
@@ -286729,10 +286731,10 @@ function kglUse(w, now){ const o = w.o, kind = o.item, I = KGL_ITEMS[kind], P = 
   else if(kind === 'full'){ o.fullT = now + G.fullMs; o.slowT = o.dogT = 0; if(w.id === 'me') KGL.dragT = 0; }
   else if(kind === 'taser') o.shieldT = now + G.shield;
   else if(kind === 'time'){ for(const q of all) if(q !== w && q.id !== w.id && !kglSafe(q, now)) q.o.slowT = now + G.slow; }
-  else if(kind === 'crew'){ o.liftT = now + G.lift; o.lift0 = now; o.slowT = o.dogT = 0; if(w.id === 'me'){ const q = kglOn(P, w.x, w.y); KGL.lift = { s: q.s, v: q.v }; } }
+  else if(kind === 'crew'){ o.droneT = now; o.lift0 = now + G.droneIn; o.liftT = o.lift0 + G.lift; o.droneSd = o.droneSd === 1 ? -1 : 1; }
   else if(kind === 'pirate'){ const H = all.filter(q => q.id !== w.id), had = H.filter(q => q.o.item && now - q.o.itemT > G.roll), v = (had.length ? had : H).sort((a, b) => Math.abs(a.prog - w.prog) - Math.abs(b.prog - w.prog))[0]; if(v){ const it = v.o.item && had.length ? v.o.item : kglRoll(all.length, all.length); Z.run.push({ from: v.id, to: w.id, item: it === 'pirate' ? 'charge' : it, n: had.length ? v.o.n : 1, t: now }); if(had.length) kglSpent(v.o, now); } }
   if(near && typeof sfxThump === "function") sfxThump(0.25); if(w.id === 'me' && !['Drop', 'Throw'].includes(I.verb) && typeof sfxSkeeChime === "function") sfxSkeeChime(true); }
-const kglSafe = (w, now) => now < (w.o.fullT || 0) || now < (w.o.liftT || 0);
+const kglSafe = (w, now) => now < (w.o.fullT || 0) || kglUp(w.o, now);
 /* over what he sees for a moment: egg, cake or paint on it, or the smoke he is in */
 /* (never over his own kart) */
 function kglSplatOn(c, n, now){ const L = KGL.splat || (KGL.splat = []); for(let i = 0; i < n; i++){ let x, y, k = 0; do { const a = Math.random()*6.2832, d = 0.16 + Math.random()*0.34; x = 0.5 + Math.cos(a)*d; y = 0.46 + Math.sin(a)*d*0.9; } while(Math.abs(x - 0.5) < 0.2 && y > 0.36 && ++k < 30); L.push({ x, y, r: 0.05 + Math.random()*0.085, c: c[i % c.length], t: now, q: Math.random()*100 | 0 }); } }
@@ -286757,17 +286759,18 @@ function kglHit(scene, w, how, x, y, now){ const o = w.o; if(now < (o.safeT || 0
   if(near && typeof sfxThump === "function") sfxThump(me ? 0.6 : 0.4); puff(how === 'drag' ? [0.95, 0.68, 0.78] : how === 'egg' ? [0.98, 0.84, 0.4] : how === 'paint' ? [0.25, 0.62, 0.53] : how === 'cake' ? [0.97, 0.72, 0.8] : how === 'zap' ? [0.45, 0.88, 1] : [0.95, 0.93, 0.86], 9, 34);
   return true; }
 /* how what is on one goes on: its pace (1: as ever), and how far round it is */
-function kglHurt(o, now){ let k = 1; if(now < (o.fullT || 0)) k = 1.32; else { if(now < (o.boostT || 0)) k = 1.3; if(now < (o.slowT || 0)) k *= 0.55; if(now < (o.dogT || 0)) k *= 0.62; if(now < (o.fogT || 0)) k *= 0.72; } if(now < (o.liftT || 0)) k = o === RK.rival ? 1.4 : 1.6;
+function kglHurt(o, now){ let k = 1; if(now < (o.fullT || 0)) k = 1.32; else { if(now < (o.boostT || 0)) k = 1.3; if(now < (o.slowT || 0)) k *= 0.55; if(now < (o.dogT || 0)) k *= 0.62; if(now < (o.fogT || 0)) k *= 0.72; } if(kglUp(o, now)) k = o === RK.rival ? 1.4 : 1.6;
   const u = now - (o.hitT == null ? -1e9 : o.hitT); if(o.hitHow === 'spin'){ o.itSpin = u < 850 ? (1 - Math.pow(1 - u/850, 2))*Math.PI*4 : 0; return k*(u < 850 ? 0.22 : u < 1500 ? 0.22 + 0.78*(u - 850)/650 : 1); } o.itSpin = 0; return k*(u < (o.hitHow === 'egg' ? 750 : 1300) ? 0.45 : 1); }
 /* how high the crew's drone has someone */
-function kglLiftZ(o, now){ if(!o || !(now < (o.liftT || 0))) return 0; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; return KGL_ITEMS.liftZ*Math.min(sm((now - o.lift0)/600), sm((o.liftT - now)/500)); }
+function kglLiftZ(o, now){ if(!kglUp(o, now)) return 0; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; return KGL_ITEMS.liftZ*Math.min(sm((now - o.lift0)/600), sm((o.liftT - now)/500)); }
 /* would the others use theirs now */
 function kglWants(w, all, order, now){ const k = KGL_ITEMS[w.o.item], pl = order.indexOf(w), gap = (a, b, sd) => all.some(q => { const g = (q.prog - w.prog)*sd; return q !== w && g > a && g < b; });
   return k.verb === 'Drop' ? gap(130, 1500, -1) : w.o.item === 'taser' ? true : w.o.item === 'cake' ? pl > 0 : k.verb === 'Throw' ? gap(130, 1500, 1) : w.o.item === 'pirate' ? all.some(q => q !== w && q.o.item) : pl > 0; }
 function kglItemsTick(scene, ow, dt, P, T, now){ const I = KGL_ITEMS, Z = KGL.it, live = RK.stage === 'live'; if(!Z) return; const H = KGL.hand;
   /* the crew's drone has him: carried on along the middle of the road, over whoever is there, and set down */
-  if(live && KGL.lift){ const C = rkPlan(rkD()); if(now < (H.liftT || 0) && C.fin.s - (RK.myS || 0) < 700) H.liftT = Math.min(H.liftT, now + 500); if(now < (H.liftT || 0)){ const L = KGL.lift; L.s += I.liftV*dt; L.v *= Math.exp(-dt*0.002); const q = kgAt(P, L.s, L.v); ow.px = q.x; ow.py = q.y; scene.botX = q.x; scene.botY = q.y; ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(q.th - ow.yaw)*Math.min(1, dt*0.01)); ow.vel = 0.7; ow.spin = null; ow._bk = null; KGL.sfc = 0; } else { ow.vel = 0.75; KGL.lift = null; } }
-  if(!live){ H.liftT = 0; KGL.lift = null; }
+  if(live && !KGL.lift && kglUp(H, now)){ const q = kglOn(P, ow.px, ow.py); KGL.lift = { s: q.s, v: q.v, sp: Math.max(0.3, Math.abs(ow.vel)) }; H.slowT = H.dogT = 0; KGL.dragT = 0; }
+  if(live && KGL.lift){ const C = rkPlan(rkD()); if(now < (H.liftT || 0) && C.fin.s - (RK.myS || 0) < 700) H.liftT = Math.min(H.liftT, now + 500); if(now < (H.liftT || 0)){ const L = KGL.lift; L.sp += ((H.liftT - now < 600 ? 0.8 : I.liftV) - L.sp)*Math.min(1, dt*0.004); L.s += L.sp*dt; L.v *= Math.exp(-dt*0.002); const q = kgAt(P, L.s, L.v); ow.px = q.x; ow.py = q.y; scene.botX = q.x; scene.botY = q.y; ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(q.th - ow.yaw)*Math.min(1, dt*0.01)); ow.vel = 0.7; ow.spin = null; ow._bk = null; KGL.sfc = 0; } else { ow.vel = 0.75; KGL.lift = null; } }
+  if(!live){ if(H.liftT > now){ H.liftT = now; H.lift0 = Math.min(H.lift0, now); } KGL.lift = null; }
   const all = kglAll(), order = all.slice().sort((a, b) => b.prog - a.prog); let fog = false;
   if(live) for(const w of all){ const o = w.o;
     if(!w.air && now > (o.boxT || 0) && (w.id === 'me' || kglHeld(w) < 2)) for(const b of Z.box) if(now > (o.boxT || 0) && now - b.t > I.back && Math.hypot(b.x - w.x, b.y - w.y) < I.R){ b.t = now; o.boxT = now + 500; kglBoxBurst(b);   // (one a row each, so there is something left for who comes after)
@@ -286817,7 +286820,11 @@ function kglItemCards(now){ const Z = KGL.it, o = [], live = RK.stage === 'live'
   for(const r of Z.run) if(r.yaw != null){ const f = Math.floor(now/70) % 8, L = nwPirateLook('grin'); o.push({ x: r.x, y: r.y, yaw: r.yaw, s: 1, key: 'pir|' + f, draw: (S, g, a) => S.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, Math.sin(f/8*6.2832), true, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }) }); icon(KGL_ITEMS[r.item].icon, r.x, r.y, 152, 0.8, true); }
   if(live) for(const w of kglAll()){ const h = w.o, z = kglLiftZ(h, now), up = w.id === 'me' ? 112 : 140; if(now < (h.dogT || 0)){ const a = w.th + 0.5*Math.sin(now/260); dog(w.x - Math.cos(w.th)*78 - Math.sin(w.th)*26*Math.sin(now/300), w.y - Math.sin(w.th)*78 + Math.cos(w.th)*26*Math.sin(now/300), a, 1.15); }
     if(now < (h.slowT || 0)) icon('clock', w.x, w.y, up, 0.8, true); else if(now < (h.shieldT || 0) && (h.shieldT - now > 2000 || now % 300 < 190)) icon('giftTaser', w.x, w.y, up, 0.62, true); else if(now < (h.fullT || 0) && (h.fullT - now > 1500 || now % 300 < 190)) icon('kartFull', w.x, w.y, up, 0.7, true);
-    if(now < (h.liftT || 0)){ const f = Math.floor(now/40) % 3, u = Math.min(1, (now - h.lift0)/600); o.push({ x: w.x, y: w.y, yaw: w.th, z: z + 118 + (1 - Math.min(1, z/KGL_ITEMS.liftZ))*90*(1 - u), s: 1, key: 'drone|' + f, draw: (S, g, a) => { const p = S.W(0, 0, 30), q = S.W(0, 0, -72); g.lineStyle(3, 0x2b2e33, 1); g.lineBetween(p.x, p.y, q.x, q.y); g.fillStyle(0xd8352a, 1); g.fillRect(q.x - 11, q.y - 6, 22, 9); g.fillStyle(0xdfe4e8, 1); g.fillRect(q.x - 11, q.y + 3, 22, 5); S.drawDrone(g, 'dronequad', 0, 0, 0, f*30, a/(Math.PI/2), 0, 7, { paint: false, noShadow: true, spin: 1, rot: f*0.7 }); } }); } }
+  }
+  /* the crew's drone (Sir, 2026-12-29: "lets have it fly in and out"): in from high at one side, its line let down as it comes over him; carrying him; then, its line up, on ahead and away over the other side */
+  const G = KGL_ITEMS, P = kgPlan(KGL.on); if(P) for(const w of kglAll()){ const h = w.o; if(h.droneT == null || now > h.liftT + G.droneOut) continue; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, th = kgAt(P, kglOn(P, w.x, w.y).s, 0).th, f = Math.floor(now/40) % 3, going = now >= h.liftT, u = going ? (now - h.liftT)/G.droneOut : (now - h.droneT)/Math.max(1, h.lift0 - h.droneT);
+    let a = 0, b = 0, up = 0, tn = 0, ln = 1; if(going){ const e = sm(Math.max(0, (u - 0.12)/0.88)*0.5)*2; a = 1500*e; b = -h.droneSd*520*e*e; up = 640*e; tn = -h.droneSd*0.5*sm(u*2); ln = 1 - sm(u/0.3); } else if(u < 1){ const e = 1 - sm(0.5 + u/2)*2 + 1; a = 420*e; b = h.droneSd*1000*e; up = 330*e; tn = -h.droneSd*1.9*sm(e*1.6); ln = sm((u - 0.6)/0.4); }
+    const c = Math.cos(th), q = Math.sin(th), n = Math.round(ln*4), lean = (going ? u > 0.1 : u < 0.75) ? 1 : 0; o.push({ x: w.x + c*a - q*b, y: w.y + q*a + c*b, yaw: th + tn, z: kglLiftZ(h, now) + 118 + up, s: 1, key: 'drone|' + f + n + lean, draw: (S, g, r) => { const p = S.W(0, 0, 30), v = S.W(0, 0, 8 - n*20); g.lineStyle(3, 0x2b2e33, 1); if(n) g.lineBetween(p.x, p.y, v.x, v.y); g.fillStyle(0xd8352a, 1); g.fillRect(v.x - 11, v.y - 6, 22, 9); g.fillStyle(0xdfe4e8, 1); g.fillRect(v.x - 11, v.y + 3, 22, 5); S.drawDrone(g, 'dronequad', 0, 0, 0, f*30, r/(Math.PI/2), 0, 7, { paint: false, noShadow: true, spin: 1, rot: f*0.7, pitch: lean ? 0.2 : 0 }); } }); }
   return o; }
 /* a spilled milkshake: the pool, its thick near edge and gleams, a swirl of cream, the cup on its side with its straw */
 function kglShakePaint(S, g){ const pool = (k, dz, c) => { const Q = [], R = mulberry32(0x9a1); for(let i = 0; i < 26; i++){ const t = i/26*6.2832, r = 58*k*(0.82 + 0.2*Math.sin(t*3 + 1) + 0.12*Math.sin(t*5) + R()*0.05); Q.push(S.W(Math.cos(t)*r, Math.sin(t)*r, dz)); } g.fillStyle(c, 1); g.fillPoints(Q); };
