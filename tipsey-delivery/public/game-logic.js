@@ -68472,6 +68472,9 @@ function owLiftTick(scene, ow, dt){
   if(S.name === HOSP_GARAGE_SITE && ow.deck && (!ow.lift || ow.lift.kind === 'ward') && hospLiftTick(scene, ow, dt)) return true;
   const inA = p.a > G.CAR0 + 24 && p.a < G.CAR1 - 24;
   const L = ow.lift;
+  /* A ROTOR NEVER RIDES IT (Sir, 2026-12-29: "when flying over this parking structure for some reason it reads that im in the lift"): the lift
+     asks only where he is on the ground, so a drone passing over the tower was boarded, stopped in the air and shown its floors */
+  const air = !L && !!flyCtl();
   /* the ground doors: open as he comes up to them, shut for the ride, and
      open again when it brings him down */
   /* the crew are using it (a roof rescue): their doors, and no ride for him */
@@ -68480,7 +68483,7 @@ function owLiftTick(scene, ow, dt){
   const dc = Math.hypot(p.a - (G.CAR0 + G.CAR1)/2, p.b - G.cb1);
   let want = 0;
   if(L) want = ((L.phase === 'open' && !L.up) || (L.phase === 'pick' && !ow.deck)) ? 1 : 0;
-  else if(!ow.deck && dc < OW_LIFT.near) want = 1;
+  else if(!ow.deck && !air && dc < OW_LIFT.near) want = 1;
   const step = OW_LIFT.doorRate*dt, d0 = ow.liftDoor || 0;
   ow.liftDoor = want > d0 ? Math.min(want, d0 + step) : Math.max(want, d0 - step);
   V.open = ow.liftDoor; V.up = L && L.kind === 'mall' && L.phase !== 'pick' ? L.up : !!ow.deck;
@@ -68491,7 +68494,7 @@ function owLiftTick(scene, ow, dt){
        take him again, or he would ride straight back */
     const inCarRegion = inA && p.b > G.BF - 20 && p.b < G.cb1 + 20;
     if(ow.liftArm === false){ if(!inCarRegion) ow.liftArm = true; return false; }
-    if(scene.state !== "play") return false;
+    if(scene.state !== "play" || air) return false;
     const board = ow.deck ? (inA && p.b > G.BF + 45) : (inA && p.b > G.CARB + R && p.b < G.cb1 - 35);
     if(!board) return false;
     /* THE MALL GARAGE'S LIFT ASKS WHICH FLOOR (Sir, 2026-10-13: "when we
@@ -239771,7 +239774,7 @@ class WorldScene extends Phaser.Scene {
          getting on the elevator"): once he is through its doorway the tower
          stands over him but the fan sees nothing tall there, so he was gone
          until the doors began to close. Inside the car is in the lift. */
-      || (!_ow.deck && (() => {
+      || (!_ow.deck && !flyCtl() && (() => {                             // (a drone over the tower is not in it)
         const q = liftSite().frame().toLab(this.botX, this.botY);
         return q.b < _gp.cb1 && q.b > _gp.CARB - 5 && q.a > _gp.CAR0 && q.a < _gp.CAR1; })()));
     /* in the hospital (the heart run) the x-ray is how he sees: stronger than the street's */
@@ -242076,9 +242079,26 @@ class WorldScene extends Phaser.Scene {
           else if(!(this.ow.deck) && (rx <= x0 || ry <= y0)) dk = Math.max(dk, bd + 0.5 + (dk - bd)*1e-5);
         }
       }
+      if(whole && nb === 1 && D > 0 && this._unitKeys){ const ax = ux + dv.x*w - rv.x*D, ay = uy + dv.y*w - rv.y*D;   // (what is behind or in front of it goes by the key it really got: unitKeyed)
+        this._unitKeys.push({ x0: Math.min(ux, ax), x1: Math.max(ux, ax), y0: Math.min(uy, ay), y1: Math.max(uy, ay), k: dk }); }
       vq.push({ depth: dk, fn: (g,t) => drawFn(unitG(g), t, a0, a1, b0, b1) });
       }
     }
+  }
+  /* A SMALL THING BY A BLOCK'S BUILDINGS, KEYED AGAINST THEM (Sir, 2026-12-29: "there is a bench writing over a building here"): a building is
+     one key at its middle, moved across his when he is before or behind it (queueUnitStrips), so x + y alone let the bench in the gap behind the
+     Grand Pelican sort after it. Wholly behind a footprint it goes just under that building's key, wholly in front just over it */
+  unitKeyed(x, y){
+    const d = x + y; let k = d;
+    for(const u of this._unitKeys || []){
+      const bh = x <= u.x0 || y <= u.y0, fr = x >= u.x1 || y >= u.y1;
+      if(fr && !bh && k <= u.k) k = u.k + 1e-3 + (d - u.k)*1e-7;
+    }
+    for(const u of this._unitKeys || []){
+      const bh = x <= u.x0 || y <= u.y0, fr = x >= u.x1 || y >= u.y1;
+      if(bh && !fr && k >= u.k) k = u.k - 1e-3 + (d - u.k)*1e-7;
+    }
+    return k;
   }
 
   /* ONE LIBRARY HOUSE OR GARAGE on a housing edge (MARITIME'S STREETS),
@@ -242767,6 +242787,7 @@ class WorldScene extends Phaser.Scene {
     /* ONE BUILDING ON A WHOLE-BLOCK BLOCK: only its own edge is queued --
        no shops, generic stores or corner units round the other three */
     const _wbEdge = (this.route && this.route.grid) ? hoodWholeBlockEdge(this.route.grid, blk) : -1;
+    this._unitKeys = [];                                   // (this block's buildings and their keys, for its planters and benches: unitKeyed)
     this.blockEdges(blk).forEach((e, idx) => {
       if(excludeEdges && excludeEdges.includes(idx)) return;
       if(_wbEdge >= 0 && idx !== _wbEdge) return;
@@ -242800,7 +242821,7 @@ class WorldScene extends Phaser.Scene {
     for(const sp of commercialScatterOf(this.route && this.route.grid, blk)) if(!displacedAt(this, sp.x, sp.y, 30) && !(_rsIn && this.behindRoomSet(sp.x, sp.y)))
       /* still, so an image (2026-10-14, perf), as a parked car is: live
          only while the x-ray is ghosting it behind a building */
-      vq.push({ depth:sp.x+sp.y, fn:(g,t)=>{
+      vq.push({ depth:this.unitKeyed(sp.x, sp.y), fn:(g,t)=>{
         const lg = this.propLayer(g, sp.x, sp.y), key = "scat|" + sp.kind + "|" + Math.round(sp.x) + "," + Math.round(sp.y);
         /* (behind a building too: the body its image, its ghost an image of its own -- ghostImage, Sir 2026-12-01) */
         const zc = this.ghostCutAt(sp.kind, sp.x, sp.y);
@@ -242808,6 +242829,7 @@ class WorldScene extends Phaser.Scene {
         this.bcDraw(lg, key, sp.x, sp.y, zc > 0 ? body : gg => this.scatterBlockProp(gg, sp.x, sp.y, sp.kind, 0));
         if(zc > 0) this.ghostImage(key + "|x" + Math.round(zc), sp.x, sp.y, zc, sink => this.scatterBlockProp(sink, sp.x, sp.y, sp.kind, 0));
       } });
+    this._unitKeys = null;
     this.queueStreetFurniture(vq, blk, excludeEdges);
   }
 
