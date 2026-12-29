@@ -92,7 +92,7 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 | Race kit: the dune basher and the kickers | `TP_BUILDS.sandy` (off Dash's beach buggy: `buggyKit`, the whole cage, tall knobby tyres on mesh rims), livery `dunePrint`; `rdsDrawKick` (a plank wedge standing on whatever ground is under it, `rdsKick` its height under the wheels) |
 | Race kit: the street racer and the light gates | `TP_BUILDS.neon` (off the racer: `buildKit` 'hotrod' with trim `street`, a splitter, lit sills, a wing, twin pipes), livery `glowPrint`; `fscQueue` / `fscTube` (a gate over a street, a tube of light down each post and along the beam) |
 | Race kit: the courier racer | `TP_BUILDS.express` (off the racer: `buildKit` 'hotrod' with trim `courier`, a cargo box lid, panniers, a push bar, a strapped parcel), livery `labelPrint`; `ddlQueue` (a customer's mat, pulsing) |
-| Race kit: the kart robot | `TP_BUILDS.axle` (off the hot rod: `buildKit` with trim `kart`, tube bumpers, a bucket seat, its wheels on arms and coil-overs (`kartSusp`), an engine behind, a steering wheel, his lid the helmet), livery `kartPrint` |
+| Race kit: the kart robot | `TP_BUILDS.axle` (off the hot rod: `buildKit` with trim `kart`, tube bumpers, a bucket seat, its wheels on arms and coil-overs (`wheelSusp`), an engine behind, a steering wheel, his lid the helmet), livery `kartPrint` |
 | AV fleet | `drawAvPod`, `drawProp('avpod' / 'avshuttle' / 'avsweeper' / ...)` | | |
 | Aircraft, boats, drones | `drawAircraft`, `drawPlane`, `drawJet`, `drawHeli`, `drawAutoBoat`, `drawDrone` (the crew's RESCUE DRONE: the 'dronequad' flown in live with a magnet on a line, Tipsey slung under it -- `rescueDroneQueue`) | | |
 | Soapbox karts | `soapKartS`, `soapWheel` | | Tidewater Kart Works |

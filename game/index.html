@@ -80074,7 +80074,7 @@ const STRIPE = { z0:20, z1:27 };
 /* HIS BUILDS (drawBotBody): each his BODY / LID / STRIPE / FLAG for the length of his draw, his face's heights mapped onto its front
    (zmap: from his stock 14..54), and the wheels it stands on (unless a rig is fitted) */
 const TP_BUILDS = {
-  racer: { scale: 1.25, BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
+  racer: { scale: 1.25, susp: { out: 7, coil: 6 }, BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
     STRIPE: { z0: 15, z1: 19 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 10 + (z - 14)*0.27, noFlag: true, taper: 0.55,   /* (tapered down to a thin nose -- Sir, 2026-11-16) */   /* (no flag -- Sir, 2026-11-16) */
     WHEELS: { r: 10.5, W2: 10, rF: 7.5, W2F: 7.5, xs: [-24, 25], side: 23, tread: 'slick', wall: 'redline' } },   /* (Sprocket's ride now -- Sir, 2026-12-03: "replace racer with sprocket": his red-line slicks) */
   /* the Tuk-tuk (Sir, 2026-11-16): a tall cab with open sides, his lid its overhanging canopy, his face its windscreen, two wheels at the
@@ -80146,12 +80146,12 @@ const TP_BUILDS = {
     trim: { exh: 'none', coil: 0xe8b52a, bumper: 0x2b2e33, bar: 0x2b2e33, lb: 'none', shocks: 'side', bull: 0xe8b52a, load: true }, printOver: true },
   /* TORQUE'S RIDE (rr-airfield): a drag car off the Hot Rod (its relative: the same kit) -- no fins, no jet: four upswept exhaust stacks a side, a blower
      with its scoop up out of his nose, a wing on struts over his tail, huge slicks behind and bicycle-thin fronts (trim drag). Won off Torque */
-  torque: { scale: 1.25, BODY: { hx: 37, hy: 15, z0: 11, z1: 25, ch: 6, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 11.5, z0: 25, z1: 34, ch: 5, bev: 4, bevIn: 3, ox: -4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],
+  torque: { scale: 1.25, susp: { out: 4 }, BODY: { hx: 37, hy: 15, z0: 11, z1: 25, ch: 6, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 11.5, z0: 25, z1: 34, ch: 5, bev: 4, bevIn: 3, ox: -4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],
     STRIPE: { z0: 14.5, z1: 16.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 11 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 14.5, W2: 15, rF: 7, W2F: 4.5, xs: [-23, 30], side: 25, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true, trim: { drag: 0xd8dde2 }, printOver: true },
   /* NEON'S RIDE (rr-streets): a street racer off Sprocket's (its relative: racer), wider and lower -- a splitter under his nose, a lit skirt along each
      sill, a high wing on two stays, a pair of fat pipes out the back, deep-dished wheels. Won off Neon (trim street) */
-  neon: { scale: 1.25, BODY: { hx: 36, hy: 18, z0: 9, z1: 25, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 13, hy: 13, z0: 25, z1: 34, ch: 6, bev: 4, bevIn: 3.5, ox: -5 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+  neon: { scale: 1.25, susp: { out: 7, coil: 6 }, BODY: { hx: 36, hy: 18, z0: 9, z1: 25, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 13, hy: 13, z0: 25, z1: 34, ch: 6, bev: 4, bevIn: 3.5, ox: -5 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
     STRIPE: { z0: 13, z1: 15 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 9 + (z - 14)*0.3, noFlag: true, noBracket: true, taper: 0.7,
     WHEELS: { r: 10.5, W2: 11, rF: 10, W2F: 9.5, xs: [-23, 23], side: 23.5, tread: 'slick' }, kit: 'hotrod', trim: { street: 0xff5fc8 }, printOver: true },
   /* SPROCKET'S EXPRESS (rr-duel): his racer (its relative) dressed for a round -- the same long nose, his lid a tall cargo box at the back with a parcel
@@ -80161,13 +80161,13 @@ const TP_BUILDS = {
     WHEELS: { r: 10.5, W2: 10, rF: 8.5, W2F: 8, xs: [-23, 24], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', trim: { courier: 0xc9ced4 }, printOver: true },
   /* AXLE'S KART (gap-kart-race): a racing kart off the drag car (the Hot Rod's kit): a low pan of a body, tube
      bumpers fore and aft, a seat back, a little engine behind it and a steering wheel ahead, his lid the helmet with its visor (trim kart). Won off Axle */
-  axle: { scale: 1.25, BODY: { hx: 31, hy: 12.5, z0: 8, z1: 18, ch: 5, bev: 2.5, bevIn: 2 }, LID: { hx: 9, hy: 9.5, z0: 18, z1: 35, ch: 4.5, bev: 4, bevIn: 3, ox: -3 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+  axle: { scale: 1.25, susp: { out: 2.5 }, BODY: { hx: 31, hy: 12.5, z0: 8, z1: 18, ch: 5, bev: 2.5, bevIn: 2 }, LID: { hx: 9, hy: 9.5, z0: 18, z1: 35, ch: 4.5, bev: 4, bevIn: 3, ox: -3 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
     STRIPE: { z0: 10.5, z1: 12.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [20, 58], zmap: z => 8 + (z - 14)*0.3, noBracket: true, taper: 0.6,
     WHEELS: { r: 9.5, W2: 11, rF: 8, W2F: 8, xs: [-22, 23], side: 24, tread: 'slick' }, kit: 'hotrod', noFlag: true, trim: { kart: 0xd8dde2 }, printOver: true },
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
-  hotrod: { scale: 1.25, BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
+  hotrod: { scale: 1.25, susp: { out: 5 }, BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
     STRIPE: { z0: 16, z1: 19 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 12 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 11.5, W2: 12, rF: 7, W2F: 5, xs: [-22, 25], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true } };   // (no flag -- Sir, 2026-11-16)   // (sand tyres, grey: paddles on the backs, a ribbed front -- Sir, 2026-11-16)   // (fat rears, smaller fronts -- Sir, 2026-11-16)
 /* A BUILD'S OWN SKINS (Sir, 2026-11-16: "skins for these specific builds"): a paint job made for one build -- his body and stripe, and
@@ -261876,11 +261876,11 @@ class WorldScene extends Phaser.Scene {
     BODY._bskin = BS || null;
     if(BS && BS.shape){ const SH = BS.shape; if(SH.BODY) Object.assign(BODY, SH.BODY); if(SH.LID) Object.assign(LID, SH.LID); if(SH.STRIPE) Object.assign(STRIPE, SH.STRIPE); if(SH.FLAGB) Object.assign(FLAG.base, SH.FLAGB); if(SH.FLAGZ){ FLAG.z0 = SH.FLAGZ[0]; FLAG.z1 = SH.FLAGZ[1]; } }   // (a skin's own silhouette: the Apollo's open frame)
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
-    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
+    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._susp = B.susp || null; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
     const bsKeep = this._bScale; this._bScale = B.scale || 1;
     try { return this.drawBotBodyRaw(t, dt, npc); }
-    finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
+    finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._susp; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; Object.assign(HJ_STRIPE2, keep[6]); }
   }
   drawBotBodyRaw(t, dt, npc){
@@ -261998,8 +261998,8 @@ class WorldScene extends Phaser.Scene {
     /* A SIDE'S WHEELS, and what is fixed between its axles (Sir, 2026-12-28, a side pod under the front wheel: "a bit of a draw order issue here"): the wheel further
        from the eye, then the build's 'farMid' / 'nearMid' pieces (a pod, a pannier, a skirt), then the nearer wheel -- so from behind the pod is over the front wheel */
     const wheelRow = near => { const k = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit, L = wheels.filter(w => w.near === near), w1 = this.R(1, 0, 0), mid = () => { if(k) this.buildKit(k, bobZ, w1.x + w1.y + w1.z > 0, near ? 'nearMid' : 'farMid'); };
-      if(L.length < 2) mid(); L.forEach((w, i) => { if(i && i === L.length - 1) mid(); if(STP && STP.wheels === false) return; const sus = k && BODY._trim && BODY._trim.kart;   // (its arms and spring lie between it and him: the far wheel, then its arms; the near one's arms, then it)
-        if(sus && near) this.kartSusp(w, bobZ); this.drawGearItem(w, G, t, gLift, rolling); if(sus && !near) this.kartSusp(w, bobZ); }); };
+      if(L.length < 2) mid(); L.forEach((w, i) => { if(i && i === L.length - 1) mid(); if(STP && STP.wheels === false) return; const sus = BODY._susp;   // (its arms and spring lie between it and him: the far wheel, then its arms; the near one's arms, then it)
+        if(sus && near) this.wheelSusp(w, bobZ); this.drawGearItem(w, G, t, gLift, rolling); if(sus && !near) this.wheelSusp(w, bobZ); }); };
     wheelRow(false);
 
     /* the open lid can swing to the far side of the body — draw it first there */
@@ -266466,18 +266466,20 @@ class WorldScene extends Phaser.Scene {
                     next, so the colour runs on round the corners */
   /* THE UFO, MONSTER TRUCK and HOT ROD's pieces (TP_BUILDS kit): 'pre' before the body, 'mid' over the body and under the lid, 'near'
      over the lid -- each piece in the pass its place calls for */
-  /* A KART'S SUSPENSION (Sir, 2026-12-28: "the wheels need connection to the body with supsension"), off the beach buggy's arms: at each wheel w an upright on its hub,
-     a lower and an upper A-arm in from it to his floor pan and his flank, and a coil-over from his shoulder down to the lower arm. The hub ends stand on the ground and his
-     ends ride with his body (bobZ), so the spring works as he does */
-  kartSusp(w, bobZ){
-    const g = this.g, K = this.kScale(), sb = w.side, G = w.G || BODY._wheels, x = w.c.x, zh = w.c.z, yH = sb*(BODY._wheels.side - G.W2/2 - 0.6), CH = BODY._trim.kart, COIL = BODY._trim.coil || 0xe8a23a;
-    const P = (a, b, z) => this.P(a, b, z), top = BODY.z0 + (BODY.z1 - BODY.z0)*(1 - (1 - (BODY._taper || 1))*(x + BODY.hx)/(2*BODY.hx)), yF = sb*(BODY.hy - 0.4);
+  /* THE SUSPENSION (Sir, 2026-12-28: "the wheels need connection to the body with supsension", then Sprocket's, Neon's, Torque's and the Night Cruiser's: "add the suspension to
+     those four too"), off the beach buggy's arms, on a build with `susp` (TP_BUILDS): at each wheel w an upright on its hub, a lower and an upper A-arm in from it to his
+     side, and a coil-over from his shoulder (on a tall body, a mount low on his side) down to the lower arm. The hub ends stand on the ground and his ends ride with his body (bobZ), so the spring works as he does.
+     susp.out: how far past the axle its outer legs reach, susp.coil: and its spring (a body as wide as its wheels are apart has them on its cut corners) */
+  wheelSusp(w, bobZ){
+    const g = this.g, K = this.kScale(), sb = w.side, G = w.G || BODY._wheels, x = w.c.x, zh = w.c.z, sx = Math.sign(x), SU = BODY._susp, TR = Object.assign({}, BODY._trim, BODY._bskin && BODY._bskin.trim), yH = sb*(BODY._wheels.side - G.W2/2 - 0.6), CH = TR.kart || 0xd8dde2, COIL = TR.coil || 0xe8a23a, uh = Math.min(3.4, G.r*0.44);
+    const P = (a, b, z) => this.P(a, b, z), topAt = X => BODY.z0 + (BODY.z1 - BODY.z0)*(1 - (1 - (BODY._taper || 1))*(X + BODY.hx)/(2*BODY.hx)), flank = X => BODY.hy - Math.max(0, Math.abs(X) - (BODY.hx - BODY.ch));   // (his side's half width at X, his cut corners in it)
+    const xi = x - sx*6.5, xo = x + sx*SU.out, xc = x + sx*(SU.coil || 0), pan = BODY.hy < 15;
     const rod = (A, B, wd, c) => { g.lineStyle(Math.max(1, wd*K), _pmix(c, 0x000000, 0.45), 1); g.lineBetween(A.x, A.y, B.x, B.y); g.lineStyle(Math.max(1, wd*0.5*K), c, 1); g.lineBetween(A.x - 0.12*wd*K, A.y - 0.15*wd*K, B.x - 0.12*wd*K, B.y - 0.15*wd*K); };
-    const lo = P(x, yH, zh - 3.4), hi = P(x, yH, zh + 3.4);
-    for(const r of [[Math.sign(x)*17, sb*17, BODY.z0 - 2.5], [Math.sign(x)*25, yF, BODY.z0 + 1]]) rod(P(r[0], r[1], r[2] + bobZ), lo, 2, CH);   // (the lower arm: a leg off the edge of his floor pan, 17 out, and one off his flank ahead of it, inside his corner)
+    const lo = P(x, yH, zh - uh), hi = P(x, yH, zh + uh);
+    for(const r of [pan ? [xi, 17, BODY.z0 - 2.5] : [xi, flank(xi) - 0.4, BODY.z0 + 1.5], [xo, flank(xo) - 0.4, BODY.z0 + 1.5]]) rod(P(r[0], sb*r[1], r[2] + bobZ), lo, 2, CH);   // (the lower arm: off his flank, or a low pan's edge, 17 out)
     rod(lo, hi, 3.2, 0x5d646d);                                                                               // (the upright)
-    for(const X of [Math.sign(x)*16, Math.sign(x)*25]) rod(P(X, yF, top - 3.2 + bobZ), hi, 1.8, CH);                                    // (the upper arm)
-    const A = P(x, sb*(BODY.hy - 2), top + 1.6 + bobZ), B = P(x, yH - sb*1.6, zh - 2.4), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, q = 2.3*K;   // (the coil-over)
+    for(const X of [xi, xo]) rod(P(X, sb*(flank(X) - 0.4), Math.min(topAt(X) - 3.2, zh + uh + 5) + bobZ), hi, 1.8, CH);   // (the upper arm)
+    const low = zh + uh + 5 < topAt(xc), A = low ? P(xc, sb*(flank(xc) + 0.6), zh + uh + 5 + bobZ) : P(xc, sb*(flank(xc) - 2), topAt(xc) + 1.6 + bobZ), B = P(x, yH - sb*1.6, zh - uh + 1), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, q = 2.3*K;   // (the coil-over)
     rod(A, B, 2.6, 0x8d959c); g.lineStyle(Math.max(1, 1.25*K), COIL, 1);
     for(let i = 0; i < 6; i++){ const u = 0.14 + i/5*0.66, cx = A.x + dx*u, cy = A.y + dy*u; g.lineBetween(cx + dy/L*q, cy - dx/L*q, cx - dy/L*q, cy + dx/L*q); }
     g.fillStyle(0x3b4048, 1); g.fillCircle(A.x, A.y, 1.7*K);
