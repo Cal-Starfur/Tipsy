@@ -1168,6 +1168,8 @@
     animation:dcPop .22s ease-out;}   /* (no looping nudge: R15, "no pulse") */
   #docReply::after{content:'';position:absolute;left:var(--tail,50%);bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#ff7a1a;}
   #docReply:active{background:#b8222c;}
+  #docReply.below{transform:translate(-50%,0);} #docNo.below{transform:translate(-100%,0);}
+  #docReply.below::after{bottom:auto;top:-8px;border-top:0;border-bottom:8px solid #ff7a1a;}
   #docReply:active::after{border-top-color:#b8222c;}
   #docReply .drTap{display:block;font-size:10px;font-weight:700;opacity:.8;letter-spacing:.06em;text-transform:uppercase;margin-top:1px;}
   @keyframes dcNudge{0%,100%{margin-top:0;}50%{margin-top:-4px;}}
@@ -1806,6 +1808,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=9dca86d730ef"></script>
+<script src="game-logic.js?v=670b0b8f4932"></script>
 </body>
 </html>

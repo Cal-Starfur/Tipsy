@@ -1167,6 +1167,8 @@
     animation:dcPop .22s ease-out;}   /* (no looping nudge: R15, "no pulse") */
   #docReply::after{content:'';position:absolute;left:var(--tail,50%);bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#ff7a1a;}
   #docReply:active{background:#b8222c;}
+  #docReply.below{transform:translate(-50%,0);} #docNo.below{transform:translate(-100%,0);}
+  #docReply.below::after{bottom:auto;top:-8px;border-top:0;border-bottom:8px solid #ff7a1a;}
   #docReply:active::after{border-top-color:#b8222c;}
   #docReply .drTap{display:block;font-size:10px;font-weight:700;opacity:.8;letter-spacing:.06em;text-transform:uppercase;margin-top:1px;}
   @keyframes dcNudge{0%,100%{margin-top:0;}50%{margin-top:-4px;}}
@@ -69296,23 +69298,25 @@ function hospReplyPlace(scene, r, card){
   const el = document.getElementById("docCard"), RA = (() => { try { return el && el._replyAt ? el._replyAt(scene.time.now) : null; } catch(e){ return null; } })();
   const sp = RA ? scene.W(RA.x, RA.y, RA.h || 110) : scene.W(scene.botX, scene.botY, 140);
   const x = r.left + sp.x*kx, y = r.top + sp.y*ky, w = rp.offsetWidth || 140, h = rp.offsetHeight || 46, vw = window.innerWidth;
-  let cx = Math.max(w/2 + 8, Math.min(vw - w/2 - 8, x)), top = Math.max(h + 8, y - 6);
-  if(card && card.width){
-    const gap = 8, hit = c => c - w/2 < card.right + gap && c + w/2 > card.left - gap && top - h < card.bottom + gap && top > card.top - gap;
-    if(hit(cx)){
-      const c2 = (card.left + card.right)/2 > x ? card.left - gap - w/2 : card.right + gap + w/2;
-      if(c2 - w/2 >= 8 && c2 + w/2 <= vw - 8) cx = c2;
-      else top = Math.max(h + 8, Math.min(window.innerHeight - 8, card.bottom + gap + h));
-    }
-  }
+  /* (CLEAR OF THE CARD AND OF THEM BOTH -- Sir, 2026-12-29, the phone: "the text is writing over the characters" -- "Not now" was laid beside
+     his answer without a look at the card, over it and over Tipsey: the two answers are one group now, over his head if it clears the card, else
+     slid beside the card, else under his wheels (tail up, .below)) */
+  const no = document.getElementById("docNo"), noOn = !!(no && !no.classList.contains("hidden")), nw = noOn ? (no.offsetWidth || 90) : 0, vh = window.innerHeight;
+  const gw = w + (noOn ? 8 + nw : 0), noFirst = !RA;                 // (the player's own answers: "Not now" on the left; Tipsey's to a speaker: his far side)
+  const clampG = gx => Math.max(8, Math.min(vw - 8 - gw, gx));
+  const hits = (gx, gTop, gBot) => !!(card && card.width) && gx < card.right + 8 && gx + gw > card.left - 8 && gTop < card.bottom + 8 && gBot > card.top - 8;
+  let gx = clampG(x - (noFirst && noOn ? nw + 8 + w/2 : w/2)), top = Math.max(h + 8, y - 6), below = false;
+  if(hits(gx, top - h, top)){
+    const L = card.left - 8 - gw, Rr = card.right + 8;
+    if(L >= 8 && Math.abs(L + gw/2 - x) <= Math.abs(Rr + gw/2 - x) || Rr + gw > vw - 8 && L >= 8) gx = L; else if(Rr + gw <= vw - 8) gx = Rr;
+    else { const fy = r.top + (RA ? scene.W(RA.x, RA.y, 0) : scene.W(scene.botX, scene.botY, 0)).y*ky;
+      gx = clampG(x - gw/2); below = true; top = Math.min(vh - h - 8, fy + 12); if(hits(gx, top, top + h)) top = Math.min(vh - h - 8, card.bottom + 10); } }
+  const cx = gx + (noFirst && noOn ? nw + 8 : 0) + w/2;
+  rp.classList.toggle("below", below);
   rp.style.left = Math.round(cx) + "px"; rp.style.top = Math.round(top) + "px";
   rp.style.setProperty("--tail", Math.round(Math.max(16, Math.min(w - 16, w/2 + (x - cx)))) + "px");
-  /* the second answer, beside his (left of it, or right if there's no room) */
-  const no = document.getElementById("docNo");
-  if(no && !no.classList.contains("hidden")){
-    const nw = no.offsetWidth || 90, roomR = cx + w/2 + 8 + nw <= window.innerWidth - 8, left = RA ? !roomR : cx - w/2 - 8 - nw >= 8;   // (an answer not the player's: on its far side, away from the speaker)
-    no.style.left = Math.round(left ? cx - w/2 - 8 : cx + w/2 + 8 + nw) + "px"; no.style.top = Math.round(top - 4) + "px";
-  }
+  if(noOn){ no.classList.toggle("below", below);
+    no.style.left = Math.round(noFirst ? gx + nw : gx + w + 8 + nw) + "px"; no.style.top = Math.round(below ? top + 4 : top - 4) + "px"; }
 }
 /* THE ERRAND'S END (HOSP_ERRANDS): carried to who it is for, chosen in the bag (tpCollect.active), and stopped in their
    room, he is met -- they come out to him (the pharmacist from behind the counter by its open end), face to face
@@ -219506,7 +219510,7 @@ function secShiftGame(cfg, onDone){
       for(let i = 0; i <= 8; i++) for(const [u, v] of [[i/8, 0], [i/8, 1], [0, i/8], [1, i/8]]){ const m = lensOn(k) ? lensM(u, v) : [u, v];
         const su = sh.cx + (m[0] - 0.5 + pn.x)*sh.pu, sv = sh.cy + (m[1] - 0.5 + pn.y)*sh.pv; u0 = Math.min(u0, su); u1 = Math.max(u1, su); v0 = Math.min(v0, sv); v1 = Math.max(v1, sv); }
       const mu = (u1 - u0)*0.03, mv = (v1 - v0)*0.03; u0 = Math.max(0, u0 - mu); v0 = Math.max(0, v0 - mv); u1 = Math.min(sh.W, u1 + mu); v1 = Math.min(sh.H, v1 + mv);
-      cfg.liveWant(k, { u0, v0, uw: u1 - u0, vh: v1 - v0, fw: f.w*dpr*(u1 - u0)/sh.pu }); }
+      cfg.liveWant(k, { u0, v0, uw: u1 - u0, vh: v1 - v0, fw: f.w*dpr*(u1 - u0)/sh.pu, col: !!(G.flood && k === G.cam) }); }
     const lk = ph0 && ph0.live ? '#' + ph0.live.n : '';
     if(feedKey === key + photoKey(k) + lk + pkey && feedBg) return feedBg;
     const c = document.createElement('canvas'); c.width = Math.ceil(f.w*dpr); c.height = Math.ceil(f.h*dpr);
@@ -219543,7 +219547,21 @@ function secShiftGame(cfg, onDone){
     if(!big) return; if(!big.isLive){ x.drawImage(big, dx, dy, dw, dh); return; }
     const sx = dw/big.width, sy = dh/big.height, Lv = big.live;
     if(big.still) x.drawImage(big.still, dx, dy, dw, dh);
-    if(Lv && Lv.cv) x.drawImage(Lv.cv, dx + Lv.u0*sx, dy + Lv.v0*sy, Lv.uw*sx, Lv.vh*sy); }
+    const src = sheetCol ? (Lv && Lv.col && Lv.colN === Lv.n ? Lv.col : null) : Lv && Lv.cv; if(sheetCol && !src) return;
+    if(src) x.drawImage(src, dx + Lv.u0*sx, dy + Lv.v0*sy, Lv.uw*sx, Lv.vh*sy); }
+  let sheetCol = false, colCv = null;   // (sheetCol: the colour frame laid in place of the green one -- colourPool)
+  /* the floodlight's pool in colour: the feed laid again from the town's own night frame, kept to a soft-edged pool in front of the camera,
+     the lit part a touch brighter; the rest of the picture stays night vision */
+  function colourPool(x, f, up){
+    const ph = cfg.photo && cfg.photo(G.cam); if(!ph || !ph.isLive || !ph.live || !ph.live.col || ph.live.colN !== ph.live.n) return;
+    const w = Math.ceil(f.w*dpr), h = Math.ceil(f.h*dpr); if(!colCv) colCv = document.createElement('canvas'); if(colCv.width !== w || colCv.height !== h){ colCv.width = w; colCv.height = h; }
+    const X = colCv.getContext('2d'); X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.clearRect(0, 0, w, h); X.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sheetCol = true; try { sheetPaint(X, G.cam, f, G.pan[G.cam], true, ph, false); } finally { sheetCol = false; }
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'lighter'; X.globalAlpha = 0.45; X.drawImage(colCv, 0, 0); X.globalAlpha = 1; X.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const gr = X.createRadialGradient(f.w*0.5, f.h*0.92, f.h*0.12, f.w*0.5, f.h*0.82, f.h*0.85);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    X.globalCompositeOperation = 'destination-in'; X.fillStyle = gr; X.fillRect(0, 0, f.w, f.h); X.globalCompositeOperation = 'source-over';
+    x.globalAlpha = up; x.drawImage(colCv, f.x, f.y, f.w, f.h); x.globalAlpha = 1; }
   function sheetPaint(x, k, f, pn, moving, big, flat){
     if(big && big.isLive && big.live) moving = true;   // (live: the coarse mesh every frame, and its cover with it)
     if(lensOn(k)){ const sh = sheetOf(k, f);
@@ -220031,6 +220049,12 @@ function secShiftGame(cfg, onDone){
          [['TRY AGAIN', 'brGo', () => start(G.snap.hour, G.snap.power)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
   function sixLost(){   // (6 AM with any of the gang still out: the night again from ten -- cfg.allSix)
+    /* (ON A SCARE -- Sir, 2026-12-29, "When I lose there was no jump scare to end it it just cut to this game over card": one of the gang still out
+       comes up at the glass first (the jolt, lostTo), then the card) */
+    const out = G.cast.filter(q => q.kind === 'prank' && !q.jailed), q = out[Math.floor(Math.random()*out.length)];
+    if(q && !G.jolt){ lostTo(q, sixCard); return; }
+    sixCard(); }
+  function sixCard(){
     G.st = 'caught'; G.up = false; secHum(false);
     show('<h1>GAME OVER</h1>', [['TRY AGAIN', 'brGo', () => start(0, 100)], ['STEP AWAY', 'brNo', () => close(false)]]);
   }
@@ -220358,6 +220382,10 @@ function secShiftGame(cfg, onDone){
     const claw = G.cast.some(q => endOf(q) === 'x' && q.lens === G.cam && G.hour >= q.from && q.kind !== 'prank') && !G.dead[G.cam];
     if(claw){ x.translate(Math.sin(G.t*37)*f.w*0.006, Math.cos(G.t*29)*f.h*0.008); }
     x.drawImage(feedFor(G.cam), f.x, f.y, f.w, f.h);
+    if(G.flood && !G.dead[G.cam] && G.t - G.floodT > 0.12){ const up = Math.min(1, (G.t - G.floodT - 0.12)/0.2), T = x.getTransform(), dp = T.a || 1;
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.5*up;   // (the night vision round the pool lit too)
+      x.drawImage(x.canvas, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp); x.restore();
+      colourPool(x, f, up); }
     secParcels(x, c, G.parcels[G.cam], f.x, f.y, f.w, f.h, G.flash > 0, unitOf(G.cam, f), lensMap);
     vandMarks(x, f);
     const iso = !!unitOf(G.cam, f);   // (a photographed feed: the town's own pictures, where a drawer has them)
@@ -220505,10 +220533,9 @@ function secShiftGame(cfg, onDone){
        distance -- and a warm white wash from below; the strobe as it catches over that) */
     if(G.flood && !G.dead[G.cam] && G.t - G.floodT > 0.12){ const up = Math.min(1, (G.t - G.floodT - 0.12)/0.2), T = x.getTransform(), dp = T.a || 1;
       x.save(); x.beginPath(); x.rect(f.x, f.y, f.w, f.h); x.clip(); x.setTransform(1, 0, 0, 1, 0, 0);
-      x.globalCompositeOperation = 'lighter'; x.globalAlpha = up;
-      x.drawImage(x.canvas, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp, f.x*dp + T.e, f.y*dp + T.f, f.w*dp, f.h*dp); x.setTransform(T);
+      x.setTransform(T);   // (the picture itself lit where the feed is laid, colourPool)
       const gr = x.createRadialGradient(f.x + f.w/2, f.y + f.h*1.15, f.h*0.1, f.x + f.w/2, f.y + f.h*1.15, f.h*1.3);
-      gr.addColorStop(0, 'rgba(255,255,240,' + (0.42*up).toFixed(3) + ')'); gr.addColorStop(0.6, 'rgba(255,255,240,' + (0.2*up).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,255,240,' + (0.08*up).toFixed(3) + ')');
+      gr.addColorStop(0, 'rgba(255,255,240,' + (0.16*up).toFixed(3) + ')'); gr.addColorStop(0.6, 'rgba(255,255,240,' + (0.07*up).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,255,240,' + (0.02*up).toFixed(3) + ')');
       x.globalCompositeOperation = 'screen'; x.globalAlpha = 1; x.fillStyle = gr; x.fillRect(f.x, f.y, f.w, f.h); x.restore(); }
     if(G.flash > 0 && G.t - G.floodT < 0.3){ const k = G.flash/0.75, a = k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (the strobe as it catches)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
@@ -220728,7 +220755,7 @@ const NW_SHIFT = {
       vand: [{ act: 'tag', at: [0.42, 0.55], by: [0.34, 0.74], w: 170, sk: 0.5 }, { act: 'tag', at: [0.7, 0.66], by: [0.62, 0.84], w: 150, sk: 0.5 }] },
     { name: 'FRONT WALL E',  world: { x: 5496, y: -3240, K: 0.45 },  scene: 'front',   map: [0.62, 0.93],  spots: [[0.36, 0.84, 0.3], [0.6, 0.42, 0.16]], opt: { lamp: 0.7 },
       vand: [{ act: 'tag', at: [0.5, 0.575], by: [0.45, 0.7], w: 90, sk: 0.5 }, { act: 'tp', at: [0.12, 0.5], by: [0.26, 0.68], w: 150 }] },
-    { name: 'SE CORNER',     world: { x: 8033, y: -3177, K: 0.45 },  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
+    { name: 'SE CORNER',     world: { x: 7250, y: -3700, K: 0.45 },   /* (Sir, 2026-12-29, "mostly roof tops and when the bot shows up he is drawing over this roof": off the two flat roofs outside the wall, onto the wall, the grass before it and the garden behind) */  scene: 'corner',  map: [0.86, 0.86], spots: [[0.6, 0.86, 0.3], [0.42, 0.44, 0.15]] },
     { name: 'EAST WALL',     world: { x: 8753, y: -5107, K: 0.45 },  scene: 'wall',    map: [0.86, 0.68], spots: [[0.66, 0.84, 0.3], [0.44, 0.44, 0.15]] },
     { name: 'EAST EDGE',     world: { x: 7016, y: -12120, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.48], spots: [[0.5, 0.6, 0.3], [0.4, 0.44, 0.15]],   /* (re-aimed: the near one on the pavement, out of the road) */ opt: { n: true } },
     { name: 'HILL SIDE',     world: { x: 7803, y: -15707, K: 0.45, z: 180 }, scene: 'wall', map: [0.86, 0.28], spots: [[0.6, 0.84, 0.3], [0.42, 0.44, 0.15]], opt: { n: true } },
@@ -220927,6 +220954,10 @@ function nwLiveFrame(s){
     const gc = game.canvas, rx = gc.width/gw, ry = gc.height/gh, W2 = Math.max(1, Math.round(cw*rx)), H2 = Math.max(1, Math.round(ch*ry));
     const Lv = sh.live || (sh.live = { cv: document.createElement('canvas'), n: 0 }), c = Lv.cv; if(c.width !== W2 || c.height !== H2){ c.width = W2; c.height = H2; }
     const X = c.getContext('2d'); X.globalCompositeOperation = 'copy'; X.drawImage(gc, x*rx, y*ry, cw*rx, ch*ry, 0, 0, W2, H2);
+    /* (IN COLOUR UNDER THE FLOODLIGHT -- Sir, 2026-12-29, "I want the spot in the light to all get color but like at night": the town's own night
+       frame kept as it is, before it is turned green -- the shift lays it in the light's pool, secShiftGame's colourPool) */
+    if(Wt.col){ const cc = Lv.col || (Lv.col = document.createElement('canvas')); if(cc.width !== W2 || cc.height !== H2){ cc.width = W2; cc.height = H2; }
+      const XC = cc.getContext('2d'); XC.globalCompositeOperation = 'copy'; XC.drawImage(c, 0, 0); XC.globalCompositeOperation = 'source-over'; Lv.colN = Lv.n + 1; }
     nwNightLive(X, W2, H2); Object.assign(Lv, rect); Lv.n++; });
   return () => { s.camX = save.camX; s.camY = save.camY; s.camZ = save.camZ; s.K = save.K; s._inside = save.inside; s._photoOn = false; s._photoNoPeople = false;
     if(w.skip){ s._photoSkip = null; s._xrayPropCache = save.xpc; } };
