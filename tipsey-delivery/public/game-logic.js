@@ -35452,6 +35452,24 @@ function walkinDayTicks(scene){
    body a little forward, the forearms bent up level onto the counter or the work -- hands at its top, not over it */
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
 /* -- slot people-arms -- */
+/* WHERE A POSED HAND IS, in the world (people-arms-sweep): the near hand (i 1) or the far (i 0) of a person at (ax, ay) turned thW in this pose, as
+   armsHands places it -- for what is drawn apart from the body and must leave from the hand: a carry's callback (carryCall), a kite's line.
+   null: the pose does not set that arm */
+function armsHandAt(ax, ay, thW, build, pose, i){
+  const A = pose && pose.lift && pose.lift[i] != null ? armsHands(pose, build, null) : null, q = A && A[i]; if(!q) return null;
+  const cs = Math.cos(thW), sn = Math.sin(thW), side = (Math.sign(cs + sn) || 1)*(i ? 1 : -1), sa = side*Math.abs(q.a), hb = q.b - ARMS_USE.hand*0.5;
+  return { x: ax + sa*cs - hb*sn, y: ay + sa*sn + hb*cs, z: q.h - ARMS_USE.hand*0.5 };
+}
+/* FOUR-SQUARE HAS A BALL (people-arms-sweep, P23: the four at Tide Pool Elementary's four-square stood with their hands out at nothing): the
+   ball goes round the square, kid to kid (TPE_FOUR.order), one bounce in the next square; the one who hits it and the one it comes to have
+   their hands out to it (at: 'ball'), the other two wait hands low. tpeFourAt(now): { from, to, u } -- whose leg it is and how far along */
+const TPE_FOUR = { order: [0, 1, 3, 2], legMs: 1150, c: [[6595, -195], [6665, -195], [6595, -125], [6665, -125]], mid: [6630, -160], handZ: 56, reach: 20 };
+function tpeFourAt(now){ const F = TPE_FOUR, k = Math.floor(now/F.legMs), leg = ((k % 4) + 4) % 4; return { from: F.order[leg], to: F.order[(leg + 1) % 4], u: (now - k*F.legMs)/F.legMs }; }
+function tpeFourPose(i, now){ const q = tpeFourAt(now), hit = (i === q.from && q.u < 0.22) || (i === q.to && q.u > 0.78);
+  return hit ? { lift: [0.55, 0.55], bend: [0.45, 0.45], at: 'ball' } : { lift: [0.1, 0.1], bend: [0.5, 0.5] }; }
+/* where the ball is (the yard's a, b, z): from the hitter's hands to the next kid's, a bounce between */
+function tpeFourBall(now){ const F = TPE_FOUR, q = tpeFourAt(now), hand = i => { const c = F.c[i], dx = F.mid[0] - c[0], dy = F.mid[1] - c[1], d = Math.hypot(dx, dy) || 1; return [c[0] + dx/d*F.reach, c[1] + dy/d*F.reach]; };
+  const A = hand(q.from), B = hand(q.to), u = q.u; return [A[0] + (B[0] - A[0])*u, A[1] + (B[1] - A[1])*u, 6 + (F.handZ - 6)*Math.abs(Math.cos(Math.PI*u))]; }
 /* NO MIMING IN THE AIR (people kit P23; Sir, 2026-12-28: "i think our people need work on how they use their arms and how they hold things. right
    now they have this pose and its off putting because they are miming in the air but not really doing anything" -- a resident of the Hayashi
    House posted on bare floor, one arm out at nothing). A hand out in front of the body is USING something, or it is not out:
@@ -67050,8 +67068,19 @@ function meetDoorWalkers(scene, t){
     if(q.moving) out.push({ x: q.x, y: q.y, th: q.th, moving: true, kind: 'mission' }); }
   return out;
 }
-function meetWalk(ow, from, t0, side, scene, avoid){
-  const to = side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
+/* WHERE HE IS LOOKING (Sir, 2026-12-28: "when the people walk up they shouldn't go past tipsey and make him turn they should land in a way that he
+   doesn't have to turn"): MEET.gap out along the way he already faces, so he need not turn. Never past him: at most 80 degrees round from the way
+   they come. Never square between him and the camera, where they would hide him. The nearest to that which is clear pavement or grass */
+function meetAhead(ow, from, scene){
+  const W = a => Math.atan2(Math.sin(a), Math.cos(a)), come = Math.atan2(from.y - ow.py, from.x - ow.px), eye = Math.PI/4, side = 1.4, hide = 0.4;
+  const at = a => ({ x: ow.px + Math.cos(a)*MEET.gap, y: ow.py + Math.sin(a)*MEET.gap });
+  const ok = a => { const q = at(a); return Math.abs(W(a - come)) <= side + 0.01 && Math.abs(W(a - eye)) >= hide - 0.01 && owSpotClear(scene, q.x, q.y, 24) && ow.world.surfaceAt(q.x, q.y) !== 'road'; };
+  const a0 = come + Math.max(-side, Math.min(side, W(ow.yaw - come)));
+  for(let k = 0; k <= 32; k++) for(const m of k ? [1, -1] : [1]) if(ok(a0 + m*k*0.1)) return at(a0 + m*k*0.1);
+  return null;
+}
+function meetWalk(ow, from, t0, side, scene, avoid){                       // (side: -1, +1, or the very point they stop at: meetAhead)
+  const to = side && side.x != null ? { x: side.x, y: side.y } : side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
   const _sc = scene || (typeof game !== "undefined" && game.scene ? game.scene.getScene("world") : null);
   /* out by the door's step first if it sets off inside (meetDoorVia), then round what stands in the way from there (streetWay) */
   const step = from && to ? meetDoorVia(from, to, _sc) : null;
@@ -173044,7 +173073,7 @@ function houseCanopy(fn){
             for(const [da, db, dz, c] of [[-10, 0, 132, '#e2483d'], [8, -6, 140, '#ffd34a'], [0, 8, 124, '#6fc3d6']]){
               tube(bx, by, z + 58, bx + da, by + db, z + dz - 10, 0.5, '#d8dde0'); ball(bx + da, by + db, z + dz, 12, c); } } });
           upItem((ta0 + ta1)/2, tb + 47, { draw: () => box(ta0 + 10, ta1 - 10, tb + 34, tb + 60, Z2, Z2 + 28, '#4f9ad8', '#3f80b8', '#336a9a'),
-            cast: kids(1).concat([{ a: ta0 - 34, b: tb + 14, z: Z2, th: 0, seed: sd + 7, kind: hue % 2 ? 'mom' : 'dad', lift: [0.3, 0.6], bend: 0.4 }],
+            cast: kids(1).concat([{ a: ta0 - 34, b: tb + 14, z: Z2, th: 0, seed: sd + 7, kind: hue % 2 ? 'mom' : 'dad' }]   /* (the grown-up at the table's end, 34 off it: arms at rest, not a hand out over it -- P23) */,
                                  bday ? [{ a: ta1 + 30, b: tb, z: Z2, th: Math.PI, seed: sd + 3, kind: 'partykid', lift: [1.7, 1.7], bend: 0.1 }] : []) });
         };
         party(-1720, -1320, 560, 0); party(-1180, -780, 560, 2); party(-1720, -1320, 860, 4, true); party(-1180, -780, 860, 1);
@@ -209074,7 +209103,7 @@ function cplTick(scene, ow){
       if(!on && ow.world.surfaceAt(ow.px, ow.py) === 'road') return;
       const p = cplBossAt(now); if(!p) return;
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, on ? 1 : 0, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 0, scene), { th0: p.th });   // (in front of him as he stands: he need not turn)
       R.boss.walkMs = Math.max(MEET_WALK.minMs, (R.boss.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/CPL_OUT.jogV + MEET_WALK.easeMs);   // (at a jog)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
@@ -219224,6 +219253,7 @@ function nwSitShift(scene){
   R.game = secShiftGame(NW_SHIFT, won => {
     const heldNow = ((secShiftGame.cur && secShiftGame.cur.G && secShiftGame.cur.G.cast) || []).filter(c => c.jailed).map(c => c.mask);   // (the gang held in the cell: the police take them in the morning)
     R.game = null;
+    if(typeof scene.groundCacheDropFeeds === 'function') scene.groundCacheDropFeeds();   // (the cameras' ground tiles freed: groundCacheSet)
     if(scene.ow) scene.ow.vel = 0;
     scene.throttle = 0;
     try { game.loop.wake(); game.loop.resetDelta(); } catch(e){}
@@ -222845,7 +222875,7 @@ function tpeYardCast(){
     kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.15, 0.15], bend: [0.4, 0.4] } }));   // (the jumper's arms in at the sides, bent a little: P23)
     TPE_Y.rope = { a: ja, b: jb, w: 150, ph }; }
   { const c = [[6595, -195], [6665, -195], [6595, -125], [6665, -125]];
-    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: { lift: [0.5 + 0.3*Math.sin(now/700 + i*2), 0.45], bend: [0.6, 0.6] } }))); }
+    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: tpeFourPose(i, now) }))); }   // (hands to the ball when it is theirs, low while it is not: tpeFourPose, P23)
   /* the back field: two runners round the track (the PE class), a pickup game on the pitch, a keeper, and at recess two at the garden beds */
   { const F0 = PL.field, rxm = F0.rx - F0.tw/2, rym = F0.ry - F0.tw/2, W0 = 0.14/560;
     [0, 2.3].forEach((th0, i) => kid('run-' + i, 'A', now => { const t = now*W0*(i ? 0.82 : 1) + th0;
@@ -222900,6 +222930,15 @@ function tpeQueue(scene, t, queuePerson, layerFor){
       const lg = layerFor(mx, a.y), phv = R.ph(tt || now), pts = [];
       for(let k = 0; k <= 10; k++){ const u = k/10, s = Math.sin(Math.PI*u); pts.push(scene.W(a.x + R.w*u, a.y + 6 + 52*s*Math.sin(phv), 44 + 52*s*Math.cos(phv))); }
       lg.lineStyle(Math.max(1, 1.8*scene.K), 0xe0674e, 1); lg.strokePoints(pts, false);
+    });
+  }
+  /* the four-square ball (tpeFourBall: kid to kid, a bounce between), its shadow on the court */
+  if(Y.rec && !list.some(p => p.knock && /^four-/.test(p.id))){
+    const B = tpeFourBall(now), w = fr.toWorld(B[0], B[1]);
+    if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y + 2, (g, tt) => {
+      const b = tpeFourBall(tt || now), q = fr.toWorld(b[0], b[1]), lg = layerFor(q.x, q.y), K = scene.K, sh = scene.W(q.x, q.y, 0), p = scene.W(q.x, q.y, b[2] + 7);
+      lg.fillStyle(0x000000, 0.18); lg.fillEllipse(sh.x, sh.y, 11*K, 5*K);
+      lg.fillStyle(0xd8432f, 1); lg.fillCircle(p.x, p.y, 6.5*K); lg.fillStyle(0xffffff, 0.35); lg.fillCircle(p.x - 2*K, p.y - 2*K, 2.2*K);
     });
   }
 }
@@ -225279,6 +225318,97 @@ function parkWalkRaw0(w, t){
   const d = (((t - (w._dly || 0))*Wy.v + Wy.off) % Wy.L + Wy.L) % Wy.L, q = parkLanePos(C, Wy, d, Wy.lane, 1, 34);
   return { x: q.x, y: q.y, th: q.th, moving: true, look: Wy.look, jog: w.jog };   // (keep right: their right of the way they go, clear of what stands by it)
 }
+/* NOBODY WALKS THROUGH HIM, OR THROUGH EACH OTHER (Flats audit #15; people kit P9: body 15 + 7 apart, Tipsey 30). The crowd's
+   sidestep (updateCrowd) looks ahead along a straight line and eases, so on the trail it could still be beaten: at a bend he was
+   off their line until they turned into him; a bin or a bed on the side they had picked turned them to the other side, and the
+   ease carried them across him; and on a slow frame the hold covered only 250 ms while the walk ran on. So, after the sidestep,
+   each trail walker near him is held out of everyone round them as a last word: moved across their own way to the side of the
+   other they are already on (out round him, then back onto their lane as the sidestep eases home), or -- where that side is a
+   solid -- held back short of him, their walk's clock held, till the way round opens. Held a long while (both sides shut), a bed
+   gives way before he does: they step through the planting, never through him. Only the walkers the crowd has this frame (those
+   near him), against the crowd's own list: nothing for the rest of the city. */
+const PARK_KEEP = { holdMax: 5000 };
+function parkKeepOut(W, x, y, r, ignoreSolid){
+  return ignoreSolid || (!W.solidAt(x, y, r) && W.surfaceAt(x, y) !== "road");
+}
+/* one walker's turn: out of everyone in the crowd's list, him last; true if they were moved (e.held: held back short of someone) */
+function parkKeepOne(scene, W, e, ws, botOn){
+  const C = CROWD, o = e.obj, rB = e.r || C.bodyR, lax = (o._kHeld || 0) > PARK_KEEP.holdMax, hx = e.hx, hy = e.hy, nx = -hy, ny = hx;
+  /* (him last, so his is the last word: a walker squeezed between him and someone behind gives way to him) */
+  const others = [];
+  for(const q of ws) if(q !== e) others.push({ x: q.x + q.ox, y: q.y + q.oy, c: (q.r || C.bodyR) + rB + C.pad });
+  if(botOn){ const a = scene.botAxisPt(e.x + e.ox, e.y + e.oy); others.push({ x: a.x, y: a.y, c: OW_D.botR + a.pad + rB + C.pad, bot: true }); }
+  let movedAny = false;
+  for(let pass = 0; pass < 2; pass++){
+    let moved = false;
+    for(const b of others){
+      const px = e.x + e.ox, py = e.y + e.oy, rx = px - b.x, ry = py - b.y;
+      if(Math.abs(rx) >= b.c || Math.abs(ry) >= b.c) continue;
+      const d = Math.hypot(rx, ry);
+      if(d >= b.c - 0.01) continue;
+      let tx, ty;
+      if(e.L > 0.5){
+        /* across their way, on the side of b they are on (or mean to step to: their sidestep; else their right) */
+        const f = rx*hx + ry*hy, l = rx*nx + ry*ny;
+        const sd = Math.abs(l) > 1 ? Math.sign(l) : Math.sign(o._avS || 0) || -1;
+        const l2 = sd*(Math.sqrt(Math.max(0, b.c*b.c - f*f)) + 0.5);
+        tx = px + nx*(l2 - l); ty = py + ny*(l2 - l);
+        if(!parkKeepOut(W, tx, ty, rB, lax)){
+          /* that side shut: short of b along their way, their walk held there; or, b behind them, on past him (someone else
+             behind them is held by their own turn: never pushed on into him) */
+          if(f >= 0 && !b.bot) continue;
+          const f2 = (f < 0 ? -1 : 1)*(Math.sqrt(Math.max(0, b.c*b.c - l*l)) + 0.5);
+          tx = px + hx*(f2 - f); ty = py + hy*(f2 - f);
+          if(f < 0) e.held = true;
+        }
+      } else {
+        const ux = d > 0.01 ? rx/d : 1, uy = d > 0.01 ? ry/d : 0;
+        tx = b.x + ux*(b.c + 0.5); ty = b.y + uy*(b.c + 0.5);
+      }
+      e.ox += tx - px; e.oy += ty - py; moved = true;
+    }
+    if(!moved) break;
+    movedAny = true;
+  }
+  return movedAny;
+}
+function parkWalkKeep(scene, t, ws, botOn){
+  const W = scene.ow && scene.ow.world;
+  if(!W) return;
+  const pt = scene._pwkT; scene._pwkT = t;
+  const dtw = pt === undefined ? 16 : Math.max(0, Math.min(1000, t - pt));
+  const P = [];
+  /* (where their walk is now: the sidestep's pass gave up some of its clock for the slowing, and the walk may have moved with
+     it -- held out from where they will be drawn, not from where the pass began) */
+  for(const e of ws) if(e.park){ const q = parkWalkRaw(e.obj, t); if(q){ e.x = q.x; e.y = q.y; } }
+  for(const e of ws) if(e.park){ e.L = Math.hypot(e.dx, e.dy); e.hx = e.L > 0.5 ? e.dx/e.L : 0; e.hy = e.L > 0.5 ? e.dy/e.L : 0; e.held = false; e.froze = false; P.push(e); }
+  /* a few sweeps over them all, so one moved out of someone is not left in someone else */
+  for(let sw = 0; sw < 3; sw++){
+    let any = false;
+    for(const e of P){
+      if(!parkKeepOne(scene, W, e, ws, botOn)) continue;
+      any = true;
+      /* held: their walk stands where it stood last frame (the clock it reads given back the frame), and from there they are
+         held out again */
+      const o = e.obj;
+      if(e.held && !e.froze && o._kT === pt && o._kWT !== undefined){
+        e.froze = true;
+        o._dly = Math.max(o._dly || 0, t - o._kWT);
+        const q = parkWalkRaw(o, t);
+        if(q){ e.x = q.x; e.y = q.y; parkKeepOne(scene, W, e, ws, botOn); }
+      }
+    }
+    if(!any) break;
+  }
+  for(const e of P){
+    const o = e.obj;
+    if(e.ox !== o._avX || e.oy !== o._avY){ o._avVX = e.ox; o._avVY = e.oy; o._avS = -e.ox*e.hy + e.oy*e.hx; e.set(e.ox, e.oy); }
+    /* held: their legs stop */
+    if(e.held){ o._spd = 0; o._kHeld = (o._kHeld || 0) + dtw; }
+    else if(o._kHeld) o._kHeld = Math.max(0, o._kHeld - dtw);
+    o._kT = t; o._kWT = t - (o._dly || 0);
+  }
+}
 function parkWalkAt(w, t){
   const p = parkWalkRaw(w, t);
   if(p && !CROWD_RAW){ p.x += w._avX || 0; p.y += w._avY || 0; }
@@ -225474,8 +225604,9 @@ function parkLawnQueue(scene, t, queuePerson, layerFor){
       const p = P[0];
       queuePerson(p.x, p.y, () => {
         const gg = layerFor(p.x, p.y);
-        person(gg, p, { lift: [0.25, 1.2 + 0.05*Math.sin(now/900 + g.seed)], bend: [0.6, 0.15] });
-        const hp = scene.handWorldPos(p.x, p.y, p.th - Math.PI/2, p.L.build, 0.9), H = scene.W(hp.x, hp.y, hp.z);
+        const kp = { lift: [0.25, 1.2 + 0.05*Math.sin(now/900 + g.seed)], bend: [0.6, 0.15], at: 'kite' };   // (the line drawn from the hand: at, P23)
+        person(gg, p, kp);
+        const hp = armsHandAt(p.x, p.y, p.th - Math.PI/2, p.L.build, kp, 1) || scene.handWorldPos(p.x, p.y, p.th - Math.PI/2, p.L.build, 0.9), H = scene.W(hp.x, hp.y, hp.z);   // (from the posed hand, armsHandAt)
         const kx = p.x + Math.cos(p.th)*300 + 40*Math.sin(now/1700 + g.seed), ky = p.y + Math.sin(p.th)*300, kz = 560 + 30*Math.sin(now/1100 + g.seed);
         const Kt = scene.W(kx, ky, kz), w = 26*K, h = 34*K, kc = [0xe2493a, 0xf2c14b, 0x3f7fb0, 0x7c4fa8][g.seed % 4];
         gg.lineStyle(1, 0xe8e8e2, 0.9); gg.lineBetween(H.x, H.y, Kt.x, Kt.y + h*0.4);
@@ -230583,7 +230714,23 @@ class WorldScene extends Phaser.Scene {
      the scene's; any change throws every tile away. At most max tiles
      are kept, the least recently used going first. */
   groundCacheOn(){ return GROUND_CACHE.on; }
+  /* (THE CAMERAS' OWN GROUND -- Sir, 2026-12-29, "lets work on the slow camera switching": a Night Watch feed (_photoOn) at its zoom keeps its own
+     set of tiles apart from the street's, one set a zoom (the feeds are at three), so a switch finds its ground painted -- every switch repainted
+     ~6 tiles, 250-350 ms, as the zooms swapped the one set out; the street's set is kept aside and taken back after. groundCacheDropFeeds frees them) */
+  groundCacheSet(){
+    const want = this._photoOn ? 'f' + this.K.toFixed(4) : 'main';
+    if(this._gcSet === want) return;
+    const S = this._gcSets || (this._gcSets = new Map());
+    if(this._gc){ for(const c of this._gc.chunks.values()) c.rt.setVisible(false); if(this._gc.job) this._gc.job = null; S.set(this._gcSet || 'main', this._gc); }
+    this._gc = S.get(want) || null; this._gcSet = want;
+  }
+  groundCacheDropFeeds(){
+    if(this._gcSet && this._gcSet !== 'main'){ this._photoOn = false; this.groundCacheSet(); }
+    const S = this._gcSets; if(!S) return;
+    for(const [k, gc] of S){ if(k === 'main') continue; for(const c of gc.chunks.values()) c.rt.destroy(); if(gc.stash) for(const c of gc.stash.chunks.values()) c.rt.destroy(); for(const rt of gc.pool || []) rt.destroy(); S.delete(k); }
+  }
   groundCacheFrame(){
+    this.groundCacheSet();
     const GC = GROUND_CACHE, lay = this.groundLayer;
     const gc = this._gc || (this._gc = { key: null, chunks: new Map(), frame: 0, painted: 0, paintMs: 0, live: 0, hits: 0 });
     gc.frame++;
@@ -230639,7 +230786,7 @@ class WorldScene extends Phaser.Scene {
     while(want.length && (n === 0 || performance.now() - t0 < GC.budgetMs)){ const [i, j] = want.shift(); this.groundCachePaint(i, j); n++; }
     if(want.length){ hideAll(); gc.live++; gc.painted += n; gc.paintMs += performance.now() - t0; return false; }
     /* ahead of the view, one tile, on a frame that painted none */
-    if(n === 0 && GC.prefetch){
+    if(n === 0 && GC.prefetch && !this._photoOn){   // (a camera never moves: no ring ahead of it -- groundCacheSet)
       /* (a tile round the view, a tile's width out, painted IN STEPS, GC.stepMs a frame: groundCacheJobRun -- whole, one tile was
          ~50-60 ms in one frame each time he crossed a tile's edge, Sir 2026-12-01) */
       if(!gc.job){
@@ -230661,9 +230808,10 @@ class WorldScene extends Phaser.Scene {
       if(vis){ c.rt.setPosition(Ox + c.i*S - GC.pad, Oy + c.j*S - GC.pad); c.used = gc.frame; }
       c.rt.setVisible(vis);
     }
-    if(gc.chunks.size > GC.max){
+    const gcMax = this._photoOn ? 80 : GC.max;   // (a camera zoom's set: the eight wide feeds' own tiles, no ring)
+    if(gc.chunks.size > gcMax){
       const old = [...gc.chunks.entries()].filter(([, c]) => c.used !== gc.frame && !(gc.job && gc.job.c === c)).sort((p, q) => p[1].used - q[1].used);
-      for(const [k, c] of old.slice(0, gc.chunks.size - GC.max)){ c.rt.setVisible(false); (gc.pool || (gc.pool = [])).push(c.rt); gc.chunks.delete(k); }   // (kept for the next tile: a new render texture each was ~11% of a paint)
+      for(const [k, c] of old.slice(0, gc.chunks.size - gcMax)){ c.rt.setVisible(false); (gc.pool || (gc.pool = [])).push(c.rt); gc.chunks.delete(k); }   // (kept for the next tile: a new render texture each was ~11% of a paint)
     }
     return true;
   }
@@ -230888,7 +231036,10 @@ class WorldScene extends Phaser.Scene {
     const bc = this._bc, BC = BUILDING_CACHE;
     for(let i = this._segN; i < this._segPool.length; i++) this._segPool[i].clear();
     if(this._glowPool) for(let i = this._glowN || 0; i < this._glowPool.length; i++) this._glowPool[i].clear();
-    if(bc && bc.px > BC.maxPx){
+    /* (a Night Watch shift: the eleven cameras' buildings kept the night through -- Sir, 2026-12-29, the slow switching: at 20 M px cams 3, 4 and 7
+       repainted 100-150 pieces, 300-480 ms, each time; back to 20 M once the shift is over) */
+    const maxPx = BC.maxPx*(typeof NW !== 'undefined' && NW.game ? 2 : 1);
+    if(bc && bc.px > maxPx){
       /* least recently used first: whole images, and single tiles of a tiled one */
       const old = [];
       for(const [k, e] of bc.cache){
@@ -230897,7 +231048,7 @@ class WorldScene extends Phaser.Scene {
         else if(e.used !== bc.frame) old.push({ used: e.used, px: e.px, go: () => { e.rt.destroy(); bc.cache.delete(k); } });
       }
       old.sort((p, q) => p.used - q.used);
-      for(const o of old){ if(bc.px <= BC.maxPx) break; o.go(); bc.px -= o.px; }
+      for(const o of old){ if(bc.px <= maxPx) break; o.go(); bc.px -= o.px; }
     }
   }
   bcClear(){
@@ -248737,7 +248888,12 @@ class WorldScene extends Phaser.Scene {
     const drapeArm = !!RB && !noNear && !nearAway && !(liftT > 0.02) && !(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.02) && !(pose && (pose.armLate || pose.armsLate) && faceB > 0)
       && (RB.apron === 'poncho' || (RB.apron === 'cape' && faceB < 0));
     let armDone = false, decalDone = false;
-    const earlyArm = () => { PT && PT('held'); if(onBeforeCarryArm) onBeforeCarryArm(); PT && PT('nearArm'); arm(nearSide, true); armDone = true; PT && PT('torso'); };   // (what is drawn after it is what he wears, as before)
+    /* WHAT IS CARRIED STAYS IN THE HAND (people kit P23: the Fire Training Yard captain's stopwatch at her belt with her hand up before her):
+       a carry drawn by its own callback places itself at handWorldPos(liftT); when the pose swings that arm itself (pose.lift's near), the
+       callback is asked where the POSED hand is instead (_carryPosed, read by handWorldPos while it runs) */
+    const carryCall = () => { const P = !(uniform && uniform.aid) && typeof armsHandAt === "function" ? armsHandAt(ax, ay, thW, build, pose, 1) : null;
+      const c0 = this._carryPosed; this._carryPosed = P; try { onBeforeCarryArm(); } finally { this._carryPosed = c0; } };
+    const earlyArm = () => { PT && PT('held'); if(onBeforeCarryArm) carryCall(); PT && PT('nearArm'); arm(nearSide, true); armDone = true; PT && PT('torso'); };   // (what is drawn after it is what he wears, as before)
     if(drapeArm && RB.apron === 'poncho'){ if(RB.decal && RB.decal !== 'none' && faceB > 0){ GS.decal(RB); decalDone = true; } earlyArm(); }   // (under the poncho: his decal, then the arm)
     if(RB && ((RB.apron && RB.apron !== 'none') || (RB.neck && RB.neck !== 'none') || (RB.badge && RB.badge !== 'none'))) GS.wear(RB, faceB > 0);   // (gdKit: on his surface, not stood off it)
     /* GIDEON'S DECALS (RB.decal, RB.decalCol: gd4d): racing stripes down the front, a chevron, a star, bolt or heart, or a race number, on the chest, in a colour of
@@ -248754,7 +248910,7 @@ class WorldScene extends Phaser.Scene {
        drawn over the neck": his far forearm runs in behind the neck, the hand the guitar draws on it) */
     if(pose && pose.hip && pose.hipLate) pose.hip(g, hipArgs());
     PT && PT('held');
-    if(onBeforeCarryArm && !armDone) onBeforeCarryArm(); // torso/legs already drawn, carrying arm not yet —
+    if(onBeforeCarryArm && !armDone) carryCall(); // torso/legs already drawn, carrying arm not yet —
     // anything drawn here sits on top of the body but UNDER the carrying arm specifically
     /* a hand raised in front of the face (pose.armLate: the singer's
        microphone) goes over the head when they face the eye */
@@ -249286,6 +249442,7 @@ class WorldScene extends Phaser.Scene {
      same arm that's actually drawn as the carrying one. Dial-bench
      approved in labs/pickup-lab.html. */
   handWorldPos(ax, ay, thW, build, liftT){
+    if(this._carryPosed) return this._carryPosed;   // (asked from a carry's callback while the pose swings that arm: the posed hand -- carryCall, P23)
     const cs = Math.cos(thW), sn = Math.sin(thW);
     const nearSide = Math.sign(cs+sn) || 1;
     const shoulderAx = nearSide*(build.torsoW/2 - 1);
@@ -269823,7 +269980,9 @@ class WorldScene extends Phaser.Scene {
           if(!near(q0.x, q0.y)){ if(p._cw) quitA(p); continue; }
           p._cw = true; addXY(p, tt => almsFolkAt(p, tt), !p.still, tt => almsFolkAt(p, tt));
         } }
-      for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
+      { const n0 = ws.length;
+        for(const w of parkWalkersOf(grid)){ if(w.knock) continue; const q0 = parkWalkRaw(w, t); if(q0 && near(q0.x, q0.y)) addXY(w, tt => parkWalkRaw(w, tt), true, tt => parkWalkAt(w, tt)); }   // (the park's trail walkers)
+        for(let i = n0; i < ws.length; i++) ws[i].park = true; }   // (held out of him and each other after the sidestep: parkWalkKeep)
       for(const tr of (this.trafficActive(t) || [])) if(tr.errand && !tr.knock) addXY(tr.errand, tt => errandPersonRaw(tr.errand, tt), false, tt => errandPerson(tr.errand, tt));
       /* the pavement's own walkers (the route's and the city's): their sidestep goes on in their frame */
       const peds = [];
@@ -270001,6 +270160,8 @@ class WorldScene extends Phaser.Scene {
         o._dly = (o._dly || 0) + (1 - o._spd)*dtt;
       }
     }
+    /* the trail's walkers: never inside him or anyone, whatever the sidestep made of it (parkWalkKeep) */
+    if(ws.some(e => e.park)) parkWalkKeep(this, t, ws, this._crowdMovers.some(m => m.bot));
     /* WHAT HIS STREET CREW SEES (CREW_SEE, crewPeople): everyone walked here, where they are now with their step aside;
        the dogs and roving robots; the still furniture -- laid in its grid once a frame, only while he has a crew out */
     if(CREW_ALL.length && grid === _crewGrid){
@@ -281733,7 +281894,7 @@ function rkStart(scene, id, drive){
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
   if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
   if(drive) RK.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
-  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.himself) ; else if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
   rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
   hjChrome(true);
 }
@@ -281741,7 +281902,7 @@ function rkReset(P){ RK.el = 0; RK.ti = P.st.i || 0; RK.myS = P.st.s; RK.finTalk
 /* the drive to the line: a quick spin into his race look where he stands (lineSpin), then both roll up, the rival a moment behind (RK2) */
 function rkLineupTick(scene, ow, now){
   const D = rkD(), dt = Math.min(scene._frameDt || 16, 40)/1000, RV = RK.rival, L = RK.line;
-  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, D.dress || [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
+  if(!L.spun){ ow.vel = 0; if(L.noSpin || D.himself || lineSpin(scene, ow, L, now, D.dress || [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
   const roll = (m, set) => {
     if(m.done) return;
     const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
@@ -281753,7 +281914,9 @@ function rkLineupTick(scene, ow, now){
     set(m);
   };
   roll(L.t, m => { ow.px = m.x; ow.py = m.y; ow.yaw = m.yaw; ow.vel = m.moving ? Math.min(0.3, m.v) : 0; scene.botX = m.x; scene.botY = m.y; });
-  if(now - L.t0 > (L.wait != null ? L.wait : 700)) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; RV.vel = m.v || 0; RV.wp = (RV.wp || 0) + (m.v || 0)*dt*1000*0.03; });
+  /* (a rival bigger than he is, stand: it keeps its length behind him all the way to the grid) */
+  const hold = D.rival.stand && !L.t.done && L.t.k < L.t.path.length - 1 && Math.hypot(L.t.x - L.r.x, L.t.y - L.r.y) < D.rival.stand + 40; if(hold){ RV.moving = false; RV.vel = 0; }
+  if(!hold && now - L.t0 > (L.wait != null ? L.wait : 700)) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; RV.vel = m.v || 0; RV.wp = (RV.wp || 0) + (m.v || 0)*dt*1000*0.03; });
   rkRivalZ(D, RV, dt);
   if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; RK.stage = 'count'; RK.countT0 = now; RK.lastN = 0; RK.greenAt = 0; }
 }
@@ -282265,7 +282428,7 @@ function ktrLaps(P, laps){
   for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
   out.push([P.sx, KG.line - 40]); return out;
 }
-rkDefine({ id: 'kart-race', name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
+rkDefine({ id: 'kart-race', himself: true /* (Sir, 2026-12-28: "let tipsey race as himself": no race look put on him) */, name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
   gap: 74, skin: 'pit-lane', build: 'axle', trophy: 'pole-position', vMul: 2.4, hw: 150, lane: 62, away: 330, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true,
   col: { band: 0x2f6fd0, ink: '#2355a4', shade: '#101d33' },
   raw: ktrRaw,
@@ -286318,7 +286481,11 @@ function kgSolidAt(x, y, R){
    queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
    track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
 var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
-const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, kart: 2, sit: 0.5 };   /* (kart, sit: Sir, 2026-12-28, "we have to scale up the carts so that they hold a regular person": how big a driven kart is built, and its driver in the kart's own units -- the two together 1, a person as big as anyone on the street) */   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
+const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, kart: 2, sit: 0.5,
+  /* HOW BIG EACH IS DRAWN IN THE RACE (Sir, 2026-12-28: "i want them to be close in the actual race in 3d"; the robots sized up to the karts: "no thats too big ... lets see normal size"): Tipsey and
+     Silverline ('') at their own size, a driven kart brought down, and the other builds up to the kart's length and width ("all the other tipsey 'builds' do need to size up ... just not tipsey or his
+     silverline counterpart"), there only */
+  size: { '': 1, driver: 0.75, racer: 1.16, dash: 1.23, atlas: 1.1, neon: 1.21, sandy: 1.26, torque: 1.17, barnacle: 1.07, rover: 1.28, tank: 1.34, monster: 1.13, hotrod: 1.26 }, reach: 86 };   /* (kart, sit: Sir, 2026-12-28, "we have to scale up the carts so that they hold a regular person": how big a driven kart is built, and its driver in the kart's own units -- the two together 1, a person as big as anyone on the street) */   // (reach: how near two of them come -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
 /* EVERYONE WHO CAN RACE (Sir, 2026-12-28: "i want all types of builds accessible to race including standard tipsy and si[l]verline and gideon driving a cart"):
    KGL_RACERS, whom he picks from (kglPick: all of them open, bought or won or not) -- Tipsey as he comes, every build of the garage in its race's
    paint, a Silverline courier, and Gideon in the kart build; KGL_CAST, whom the rest of the grid is drawn from, others each race. All of them race
@@ -286391,7 +286558,6 @@ function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.sol
 /* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
 function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
   KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
-function kglBig(k){ const w = k.i != null && KGL.who && KGL.who[k.i]; return !!(w && kglRide(w).loadout.driver); }   // (a driven kart: wider and longer than the robots)
 function kglTick(scene, ow, dt, C){
   const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
   if(go) for(const k of F){
@@ -286403,8 +286569,8 @@ function kglTick(scene, ow, dt, C){
     k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
     k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
     /* never through one another, nor the rival: whoever is level gives way across the road */
-    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = kglBig(k) || kglBig(o) ? 116 : 98; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.R + (kglBig(k) || SKIN.driver ? 14 : 0), RK.el, dt, ""); }
+    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = 104; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
   KGL.sfc = 0;
   if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
@@ -286714,17 +286880,17 @@ function kgvDraw(scene, ow, dt, now){
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
-  const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => L && L.driver ? 1 : KGL_PLAN.size;   // (KSo: a driven kart is its own size already)
+  const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
-  const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/(8*KS); o._kx = x; o._ky = y; return o._kw; };
+  const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
   /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
   const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
   cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KSo(SKIN), me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
   if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
   for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
-  for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KS, key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
+  for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KSo(kglParkRide(q.r).loadout), key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
-  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? 0.8 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
+  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
   gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   /* the town: the game's own shops, one mesh each */
   for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
@@ -286739,9 +286905,9 @@ function kgvDraw(scene, ow, dt, now){
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
   const fl = kgvMover('flame', M => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const e = j => [-84, sd*13 + Math.cos(j/8*6.2832)*9, 24 + Math.sin(j/8*6.2832)*9]; M.tri(e(i), e(i + 1), [-150, sd*13, 24], [0, 0, 1], i % 2 ? 0xffd23e : 0xff7a1a); } });
-  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw, 0, 0, 0.64), 0);
+  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw, 0, 0, SKIN.build ? 0.64 : 0.4), 0);   // (his own body: half a kart's length)
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
-  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-32, 32]) pf.push({ x: ow.px - Math.cos(ow.yaw)*46 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*46 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
+  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of SKIN.build ? [-32, 32] : [-24, 24]) pf.push({ x: ow.px - Math.cos(ow.yaw)*(SKIN.build ? 46 : 28) - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*(SKIN.build ? 46 : 28) + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
   const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 14)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.25 - q.l*0.75), 0, [...q.c, q.l*0.3]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
   gl.depthFunc(gl.LESS); for(const t of faint) card(cardOf(t), t, [1, 1, 1, 0.24]); gl.depthFunc(gl.LEQUAL);   // (each spot of it once: one faint tree, not its every leaf over the next)

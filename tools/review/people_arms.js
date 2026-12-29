@@ -15,19 +15,49 @@
      street    (--live) the game's own frames at a set of street spots: every person the drawer paints there in a hands-out pose with nothing
                in the hand and no gesture is listed (there are no fixtures to meet on the street: a street pose that uses something holds it)
 
-   node tools/review/people_arms.js [room filter] [--list] [--live] [--md <census.md>]
+     types     (--types to list; the gate always) every pose written out in the source with a hand out that does not say what it is on: see
+               sourcePoses below
+   node tools/review/people_arms.js [room filter] [--list] [--live] [--types] [--md <census.md>]
      --list   every hands-out pose, not only the mimes
    THE GATE: node tools/review/people_arms.js --gate   FAILS on any mime not in tools/review/people_arms_baseline.json (room|who|where|why);
              node tools/review/people_arms.js --update  writes it -- after a fix, or when Sir has agreed one; commit it with that change */
 const H = require('./harness.js'), fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), arg = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const want = args.find((a, i) => !a.startsWith('--') && !(i > 0 && ['--md'].includes(args[i - 1]))) || '';
-const LIST = args.includes('--list'), LIVE = args.includes('--live'), GATE = args.includes('--gate'), UPDATE = args.includes('--update'), MD = arg('--md');
+const TYPES = args.includes('--types'), LIST = args.includes('--list'), LIVE = args.includes('--live'), GATE = args.includes('--gate'), UPDATE = args.includes('--update'), MD = arg('--md');
 const BASE = path.join(H.ROOT, 'tools/review/people_arms_baseline.json');
 /* (the round parts -- cyl, tube, ball: a stool's post, a lamp -- recorded as parts of their own, as seat_heights.js does) */
 const ADDR = html => ['cyl', 'tube', 'ball'].reduce((h, n) => h.replace(new RegExp('\\nfunction ' + n + '\\('), `\nfunction ${n}(...__a){ const __h = (typeof RP_MEAS === 'undefined' || !RP_MEAS) ? window.__RVK : null; if(__h) __h('${n}', __a, 0); try { return ${n}__sh.apply(this, __a); } finally { if(__h) __h('${n}', __a, 1); } }\nfunction ${n}__sh(`), html);
+/* EVERY POSE IN THE SOURCE (--types; the gate always): every person pose written out in game/index.html -- an object with lift: [far, near] in
+   numbers, anywhere in the game (a street look's, a uniform's, a mission's, a rival's, a rider's, a crowd's) -- its hands placed as the drawer
+   places them (armsHands, an adult build); one with a hand out and nothing it says it uses (hold / holdBoth, gest, at, reach) is listed with
+   the function it is in. Those Sir has seen and kept (a kart's wheel, a fight, a diner's table) are the baseline's "types", each with why:
+   a new one fails the gate until it says what its hands are on, or is looked at and added */
+function sourcePoses(){
+  const src = fs.readFileSync(path.join(H.ROOT, 'game/index.html'), 'utf8').split('\n'), num = '-?\\d*\\.?\\d+', out = [];
+  const defRe = /^(?:function\s+([\w$]+)|(?:const|let)\s+([\w$]+)\s*=|  ([\w$]+)\s*\([^)]*\)\s*\{|  ([\w$]+):)/;
+  let ctx = '?';
+  src.forEach((l, i) => {
+    const d = l.match(defRe); if(d) ctx = d.slice(1).find(Boolean);
+    const re = new RegExp('lift:\\s*\\[\\s*(' + num + '|null)\\s*,\\s*(' + num + '|null)\\s*\\]', 'g'); let m;
+    while((m = re.exec(l))){
+      let j = m.index, dd = 0; while(j > 0){ const c = l[--j]; if(c === '}') dd++; else if(c === '{'){ if(!dd) break; dd--; } }
+      let k = m.index + m[0].length; dd = 0; while(k < l.length){ const c = l[k]; if(c === '{') dd++; else if(c === '}'){ if(!dd) break; dd--; } k++; }
+      const obj = l.slice(j, k + 1), b = obj.match(new RegExp('bend:\\s*\\[\\s*(' + num + ')\\s*,\\s*(' + num + ')\\s*\\]')) || obj.match(new RegExp('bend:\\s*(' + num + ')\\b'));
+      const sit = obj.match(new RegExp('\\bsit:\\s*(' + num + ')')), has = f => new RegExp('\\b' + f + '\\s*:').test(obj);
+      out.push({ line: i + 1, ctx, lift: [m[1], m[2]].map(x => x === 'null' ? null : +x), bend: b ? (b[2] != null ? [+b[1], +b[2]] : [+b[1], +b[1]]) : 0,
+        sit: sit ? +sit[1] : null, uses: ['hold', 'holdBoth', 'gest', 'at', 'reach'].filter(has), text: obj.slice(0, 160) });
+    }
+  });
+  return out;
+}
 (async () => {
   const h = await H.open({ instr: ADDR }); await h.boot();
+  /* the source's poses, judged by the game's own hands (armsHands) */
+  const types = await h.page.evaluate(rows => rows.map(r => { let A = null; try { A = armsHands({ lift: r.lift, bend: r.bend, sit: r.sit == null ? undefined : r.sit }, PEOPLE_BUILD[0], null); } catch(e){}
+    return Object.assign(r, { out: !!(A && A.some(q => q.out)) }); }), sourcePoses());
+  const typeKey = r => `${r.ctx}|${JSON.stringify(r.lift)}|${JSON.stringify(r.bend)}${r.sit != null ? '|sit' : ''}`;
+  const typeMimes = types.filter(r => r.out && !r.uses.length), typeKeys = [...new Set(typeMimes.map(typeKey))].sort();
   const out = await h.page.evaluate(async ([want]) => {
     const sc = game.scene.getScene('world'), g = sc.add.graphics(), G = (a, b, z) => ({ x: a - b, y: (a + b)/2 - z });
     let cur = null, depth = 0, prim = null;
@@ -124,7 +154,7 @@ const ADDR = html => ['cyl', 'tube', 'ball'].reduce((h, n) => h.replace(new RegE
           const R = window.__ARMS = new Map();
           proto.drawPersonHullBody = function(g, ax, ay, z, thW, build, skin, shirt, pants, hair, shoe, walk, moving, st, liftT, carry, uniform, both, pose){
             try { if(!this._roomPerson && !moving && pose && build && !carry){ const A = armsHands(pose, build, uniform);
-              if(A && A.some(q => q.out) && !armsUseOf(pose, A)){ const site = new Error().stack.split('\n').map(l => (l.match(/index\.html:(\d+):/) || [])[1]).filter(Boolean).slice(1, 5).join('<') + ' ' + Object.keys(pose).join(',');
+              if(A && A.some(q => q.out) && !armsUseOf(pose, A)){ const site = new Error().stack.split('\n').map(l => (l.match(/index\.html[^:]*:(\d+):/) || [])[1]).filter(Boolean).slice(1, 5).join('<') + ' ' + Object.keys(pose).join(',');
                 if(!R.has(site)) R.set(site, { site, at: [Math.round(ax), Math.round(ay)], lift: pose.lift, bend: pose.bend, n: 0 }); R.get(site).n++; } } } catch(e){}
             return B0.call(this, g, ax, ay, z, thW, build, skin, shirt, pants, hair, shoe, walk, moving, st, liftT, carry, uniform, both, pose); }; });
         await h2.page.waitForTimeout(5000);
@@ -143,14 +173,20 @@ const ADDR = html => ['cyl', 'tube', 'ball'].reduce((h, n) => h.replace(new RegE
     for(const r of out.rows) L.push(`| ${r.mime ? 'MIME' : 'ok'} | ${r.room} | ${r.who} | ${r.tag} | ${r.why}${r.at ? ' ' + r.at : ''} | ${JSON.stringify(r.lift)} | ${JSON.stringify(r.bend)}${r.sit != null ? ' sit ' + r.sit : ''} |`);
     for(const s of street) L.push(`| MIME | street | ${s.site} | ${s.at} | hands out, nothing held | ${JSON.stringify(s.lift)} | |`);
     fs.writeFileSync(MD, L.join('\n') + '\n'); }
+  const base0 = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, 'utf8')) : {}, why0 = base0.types || {};
+  if(TYPES){ console.log(`\nTYPES: ${types.length} poses written out in the source, ${types.filter(r => r.out).length} with a hand out; ${typeMimes.length} say nothing of what the hands are on (${typeKeys.length} kinds):`);
+    for(const k of typeKeys){ const r = typeMimes.find(q => typeKey(q) === k); console.log(`  ${why0[k] ? 'kept ' : 'NEW  '} ${k}  (line ${r.line})${why0[k] ? '  -- ' + why0[k] : '  ' + r.text}`); } }
   if(UPDATE){ if(want || LIVE){ console.log('--update needs every room and no --live'); process.exit(2); }
-    fs.writeFileSync(BASE, JSON.stringify({ about: 'people_arms.js --gate: every hands-out pose at nothing (room|who|where) the game has now. A change may not add one; --update after a fix.', mimes: mimes.map(keyOf).sort() }, null, 1) + '\n');
-    console.log('baseline written: ' + mimes.length + ' mimes'); }
+    const tw = {}; for(const k of typeKeys) tw[k] = why0[k] || 'TODO: what its hands are on';
+    fs.writeFileSync(BASE, JSON.stringify({ about: 'people_arms.js --gate: every hands-out pose at nothing (room|who|where) the game has now, and (types) every pose written out in the source with a hand out that does not say what it uses, each with why it is kept. A change may not add one; --update after a fix.', mimes: mimes.map(keyOf).sort(), types: tw }, null, 1) + '\n');
+    console.log('baseline written: ' + mimes.length + ' mimes, ' + typeKeys.length + ' kept source poses' + (typeKeys.some(k => !why0[k]) ? ' (write why for each TODO)' : '')); }
   let fail = false;
   if(GATE){ if(!fs.existsSync(BASE)){ console.log('no baseline: node tools/review/people_arms.js --update'); process.exit(2); }
     const base = new Set(JSON.parse(fs.readFileSync(BASE, 'utf8')).mimes), now = mimes.map(keyOf), fresh = now.filter(k => !base.has(k)), gone = [...base].filter(k => !now.includes(k));
+    const tFresh = typeKeys.filter(k => !why0[k]);
     if(fresh.length){ fail = true; console.log('\nGATE FAIL: ' + fresh.length + ' new mime(s):\n  ' + fresh.join('\n  ')); }
-    else console.log('\nGATE PASS: no new mime' + (gone.length ? '; ' + gone.length + ' fewer than the baseline -- --update to lock them in' : '')); }
+    if(tFresh.length){ fail = true; console.log('\nGATE FAIL: ' + tFresh.length + ' pose(s) in the source with a hand out that do not say what it is on (hold / gest / at / reach), not in the baseline:\n  ' + tFresh.map(k => k + '  (line ' + typeMimes.find(q => typeKey(q) === k).line + ')').join('\n  ')); }
+    if(!fresh.length && !tFresh.length) console.log('\nGATE PASS: no new mime' + (gone.length ? '; ' + gone.length + ' fewer than the baseline -- --update to lock them in' : '')); }
   if(h.errs.length) fail = true;
   await h.close(); process.exit(fail ? 1 : 0);
 })();
