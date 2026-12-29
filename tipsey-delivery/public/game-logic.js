@@ -208161,7 +208161,7 @@ MISSIONS['open-house'] = { name: 'Open House', giver: 'Captain Dana Brennan, The
    'cpl|...', keyed by what and where; the gravel path on the shelf in the ground pass, cplFillGround) and the people
    (cplQueuePeople, CITY_PEOPLE 'Costa Palma letters'):
      THE LETTERS   ten white letters (460 high, 320 wide, 78-thick strokes, 26 deep) on two steel legs and a brace each,
-                   a flood at each one's foot. The tenth, the second A of PALMA, stands on its pegs only once LETTERS ON
+                   two floodlights on the ground before each one's foot (cplFloods). The tenth, the second A of PALMA, stands on its pegs only once LETTERS ON
                    THE HILL is done (the Santa Ana took it); until then its slot is its legs and two pegs.
      THE FLOODS    at night, for each lit letter, its light on the letter's face and its pool (the lamp kit's glow) --
                    the one live piece, at night only. Before the story the floods are OFF (the birthday lights are the
@@ -208227,7 +208227,48 @@ function cplLitK(i, now){
 }
 function cplDone(){ if(typeof CPL !== "undefined" && CPL.test) return !!CPL.testWon;   // (the test link: open whatever is saved, once won done for the visit)
   return !!(typeof tpProfile !== "undefined" && tpProfile && tpProfile.missionsCompleted && tpProfile.missionsCompleted.has('letters-on-hill')); }
-/* one letter, drawn into g: its legs and brace behind, the letter (sides, then its face), its flood at its foot; up
+/* THE FLOODLIGHTS (Sir, 2026-12-29: "where is the light coming from ... we got rid of the original fixtures we need to put some back"): two before each
+   letter's foot, up or down, between it and the shelf path; their lenses tipped up at its face. Each its own cached piece, dark by day; the light on
+   the letter, the beams and the pools come from them (cplFloodGlow) */
+const CPL_FLOOD = { u: 82, dy: 40, z: 34, hw: 35, hd: 13, ny: -0.35, nz: 0.94, deep: 16 };
+function cplFloods(L){ const F = CPL_FLOOD; return [-1, 1].map(k => ({ k, x: L.xc + k*F.u, y: L.yf + F.dy, z0: L.z0 })); }
+function cplFloodLens(f, inset){ const F = CPL_FLOOD, h = F.hd - inset, w = F.hw - inset, z = f.z0 + F.z;            // (its four corners: north west, north east, south east, south west)
+  return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([a, b]) => [f.x + a, f.y + b*F.nz, z - b*F.ny]); }
+function cplDrawFlood(scene, g, f){
+  const F = CPL_FLOOD, K = scene.K, q = (pts, col) => { const P = pts.map(p => scene.W(p[0], p[1], p[2])); if(scene.ptsOnScreen(P)){ g.fillStyle(col, 1); g.fillPoints(P, true); } };
+  const { x, y, z0 } = f, pw = F.hw + 8, pd = 17, zp = z0 + 7;
+  /* its concrete pad */
+  q([[x - pw, y - pd, zp], [x + pw, y - pd, zp], [x + pw, y + pd, zp], [x - pw, y + pd, zp]], 0xc9c4b7);
+  q([[x - pw, y + pd, z0], [x + pw, y + pd, z0], [x + pw, y + pd, zp], [x - pw, y + pd, zp]], 0xa39d90);
+  q([[x + pw, y - pd, z0], [x + pw, y + pd, z0], [x + pw, y + pd, zp], [x + pw, y - pd, zp]], 0x8f897d);
+  /* the yoke's far arm, the lamp (its back edge, its end, its lens in a rim), the near arm */
+  const arm = sx => { g.lineStyle(Math.max(1, 5*K), 0x5f666c, 1); const a = scene.W(x + sx*(F.hw + 3), y + 3, zp), b = scene.W(x + sx*(F.hw + 3), y + 3, z0 + F.z - 6); g.lineBetween(a.x, a.y, b.x, b.y); };
+  arm(-1);
+  const [nw, ne, se, sw] = cplFloodLens(f, 0), back = p => [p[0], p[1] - F.ny*F.deep, p[2] - F.nz*F.deep];
+  q([sw, se, back(se), back(sw)], 0x3d444a);
+  for(let k = 1; k < 7; k++){ const t = k/7, a = scene.W(sw[0] + (se[0] - sw[0])*t, sw[1], sw[2]), c = back(sw), b = scene.W(c[0] + (se[0] - sw[0])*t, c[1], c[2]); g.lineStyle(Math.max(1, 1.6*K), 0x2a3035, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+  q([ne, se, back(se), back(ne)], 0x2f353a);
+  q([nw, ne, se, sw], 0x59626a);
+  q(cplFloodLens(f, 4), 0xb9cad2);
+  arm(1);
+}
+/* their light, k 0..1: the lens burning, a beam from it up the letter's face, its spill on the ground round it */
+function cplFloodGlow(scene, L, k){
+  const F = CPL_FLOOD, P = CPL_PLAN, gg = scene.gGlow, pt = p => scene.W(p[0], p[1], p[2]), fs = cplFloods(L);
+  scene.glowInWorld((g, fill) => { const K = scene.K;
+    for(const f of fs){ const c = scene.W(f.x, f.y - 12, L.z0);
+      for(const [r, a] of [[1, 0.07], [0.62, 0.09], [0.3, 0.13]]){ fill(g, LANDMARK_LAMP_COL, a*k); g.fillEllipse(c.x, c.y, 2.83*150*r*K, 1.41*150*r*K); } } });
+  for(const f of fs){
+    const [nw, ne, se, sw] = cplFloodLens(f, 4);
+    const N = 9, top = P.H*0.62, m = [f.x, (sw[1] + nw[1])/2, sw[2]], at = (t, sx, c) => scene.W(f.x + sx*c*(F.hw - 4 + 26*t), m[1] + (L.yf + 1 - m[1])*t, m[2] + (L.z0 + top - m[2])*t);   // (the beam: in bands, fading to nothing as it climbs, brighter down its middle)
+    for(const [c, a] of [[1, 0.16], [0.55, 0.14]]) for(let n = 0; n < N; n++){ const t0 = n/N, t1 = (n + 1)/N, B = [at(t0, -1, c), at(t0, 1, c), at(t1, 1, c), at(t1, -1, c)];
+      if(scene.ptsOnScreen(B)){ gg.fillStyle(0xffe6b8, a*k*(1 - (n + 0.5)/N)**1.6); gg.fillPoints(B, true); } }
+    const lens = [nw, ne, se, sw].map(pt); if(!scene.ptsOnScreen(lens)) continue;
+    gg.fillStyle(0xfff3d0, 0.95*k); gg.fillPoints(lens, true);
+    const c = scene.W(f.x, f.y, L.z0 + F.z); gg.fillStyle(0xffe6b8, 0.16*k); gg.fillEllipse(c.x, c.y, 120*scene.K, 74*scene.K);
+  }
+}
+/* one letter, drawn into g: its legs and brace behind, the letter (sides, then its face); up
    false: the slot's legs and pegs alone */
 function cplDrawLetter(scene, g, L, up){
   const P = CPL_PLAN, K = scene.K, W = (x, y, z) => scene.W(x, y, z);
@@ -208306,15 +208347,15 @@ function cplQueueStatic(scene, vq){
     const isUp = cplLetterUp(L.i);
     if(!scene.visWorldPt(L.xc, L.yf, 420, L.z0 + P.H + 80)) continue;
     vq.push({ depth: L.xc + L.yf, fn: (g) => scene.bcDraw(g, "cpl|L|" + L.i + "|" + (isUp ? 1 : 0), L.xc, L.yf, gg => cplDrawLetter(scene, gg, L, isUp)) });
-    /* the flood's light, live at night only: its pool on the shelf (the lamp kit's glow, in the world's order), and its
+    /* its two floodlights, before it (the west one keyed clear of the letter and of one coming down onto its pegs) */
+    for(const f of cplFloods(L)) vq.push({ depth: Math.max(f.x + f.y, L.xc + L.yf + 60), fn: (g) => scene.bcDraw(g, "cpl|flood|" + L.i + "|" + f.k, f.x, f.y, gg => cplDrawFlood(scene, gg, f)) });
+    /* the floods' light, live at night only: their beams and pools (the lamp kit's glow, in the world's order), and their
        wash on the letter's face -- ABOVE the night's tint (gGlow, as his eyes' light): a white face is already as bright as
        anything under the tint can be, so light added under it cannot show */
     const k = isUp ? cplLitK(L.i, now) : 0;
     if(nl > 0.02 && k > 0.001)
-      vq.push({ depth: L.xc + L.yf + 1, fn: () => {
-        /* the pool, as the lamp kit's rings but on the shelf (its height, not the street's) */
-        scene.glowInWorld((gg, fill) => { const K = scene.K, c = scene.W(L.xc, L.yf + 60, L.z0);
-          for(const [r, a] of [[1, 0.07], [0.62, 0.09], [0.3, 0.12]]){ fill(gg, LANDMARK_LAMP_COL, a*nl*k); gg.fillEllipse(c.x, c.y, 2.83*260*r*K, 1.41*260*r*K); } });
+      vq.push({ depth: L.xc + L.yf + 200, fn: () => {
+        cplFloodGlow(scene, L, nl*k);
         const gg = scene.gGlow;
         gg.fillStyle(0xffe6b8, 0.5*nl*k);
         for(const s of cplGlyph(L.ch)){ const pts = s.map(([u, v]) => scene.W(L.x0 + u, L.yf + 0.5, L.z0 + v)); if(scene.ptsOnScreen(pts)) gg.fillPoints(pts, true); }
