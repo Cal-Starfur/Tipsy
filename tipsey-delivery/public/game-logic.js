@@ -22021,7 +22021,9 @@ function shopStepWalkAt(w, now){
   return p;
 }
 /* what they bring, in both hands (pose.hold) */
-function shopStepPose(w, q){ const H = w.has && STORY_HOLDS[w.has]; if(H) q.pose = { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
+/* (P23: walking, it is carried against the body in both forearms, STORY_CARRY; stood before him, held out to him) */
+const STORY_CARRY = { lift: [0.05, 0.05], bend: [1.6, 1.6] };
+function shopStepPose(w, q){ const H = w.has && STORY_HOLDS[w.has]; if(H) q.pose = q.moving && H.close ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
 /* where the card hangs: the keeper, where the room is drawn (POCKET_VIEW) */
 function shopStepSayAt(now){
   const C = SHOP_STEP.cur, w = C && C.W; if(!w) return null;
@@ -22118,18 +22120,21 @@ function shopStepDrop(scene){
    Volcano Day's baking soda -- its body, a band, its top; w across, d deep, h tall */
 function storyBoxHold(body, band, top, w, d, h){
   w = w || 10; d = d || 7; h = h || 12;
-  return (g, p, K, at) => {
-    if(!at) return;
+  const draw = (g, at, close) => {
     const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
       for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
       for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
       lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
     const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
-    const f = at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2, b = d/2;
+    const b = d/2, f = close ? at.hand[0] - b + 1 : at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2;   // (close: between the forearms, its front at the hands)
     hull(box(-a, a, f - b, f + b, hz, hz + h), body);
     if(band != null) hull(box(-a - 0.1, a + 0.1, f - b - 0.1, f + b + 0.1, hz + h*0.42, hz + h*0.71), band);
     hull(box(-a, a, f - b, f + b, hz + h, hz + h + 0.2), top);
   };
+  const hold = (g, p, K, at) => { if(at) draw(g, at, false); }, close = (g, p, K, at) => { if(at) draw(g, at, true); };
+  hold.grip = close.grip = w/2 + 1;   // (held in both hands at its sides: the drawer brings the hands in to it -- P23)
+  hold.close = close;                 // (carried against the body, the forearms under and round it: STORY_CARRY)
+  return hold;
 }
 const STORY_HOLDS = {
   soda:    storyBoxHold(0xf2842e, 0xfbf8f0, 0xf7a65a),                     // (Volcano Day: the baking soda's orange box)
@@ -25034,6 +25039,11 @@ function cakeWalkerAt(key, now, post, face){
   return post ? { x: post.x, y: post.y, th: face, moving: false } : null;
 }
 function cakeBakerAt(now){ return CAKE_RUN.baker ? cakeWalkerAt('baker', now) : null; }
+/* Walter's look (drawCakePerson's: the doorman's uniform on his seed's body), for the people registry */
+function cakeDoorLook(){
+  if(!cakeDoorLook.c){ const b = staffLook(0xd0042), U = DOORMAN_UNIFORM; cakeDoorLook.c = { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }; }
+  return cakeDoorLook.c;
+}
 function cakeDoormanAt(now){ const B = cakeBallroom(); return B ? cakeWalkerAt('door', now, B.post, Math.PI/2) : null; }
 function cakePlannerAt(now){ const B = cakeBallroom(); return B ? cakeWalkerAt('planner', now, B.planner, Math.PI) : null; }
 const BALL_CAKE = [1080, 600];                                             // the cake's table, in the basement's frame
@@ -34551,14 +34561,14 @@ function walkinIdlePose(s, m, now, bot){
   const rel = 0.2*(wu < 1 ? ease(wu) : 1);
   P.legs = { [side]: [0.06*rel/0.2, 0.22*rel/0.2], [-side]: [0, 0] };
   /* the hands */
-  if(m.beat){ const w = Math.sin(now*0.012); P.lift = [0.1, 0.92 + 0.04*w]; P.bend = [0.2, 0.55]; P.headTurn = 0; }   // (a hand at the door's lock, turning the key)
+  if(m.beat){ const w = Math.sin(now*0.012); P.lift = [0.1, 0.92 + 0.04*w]; P.bend = [0.2, 0.55]; P.headTurn = 0; P.gest = P.lift; }   // (a hand at the door's lock, turning the key)
   else if(m.work){ const w = Math.sin(now*0.008 + (sd & 63)); P.lift = WALKIN_WORK.lift.map((l, i) => l + (i ? -1 : 1)*0.05*w); P.bend = WALKIN_WORK.bend; }
-  else if(s.life === 'patrol'){ P.lift = [0.16, 0.16]; P.bend = [1.05, 1.05]; }
-  else if(m.talk){ const w = Math.sin(now*0.006 + sd); P.lift = [0.12, 0.42 + 0.12*w]; P.bend = [0.2, 1.15 + 0.15*w]; }
+  else if(s.life === 'patrol'){ let b = null; try { b = walkinStaffLook(s).build; } catch(e){} Object.assign(P, armsClasp(b)); }   // (hands clasped low before them, armsClasp: P23)
+  else if(m.talk){ const w = Math.sin(now*0.006 + sd); P.lift = [0.12, 0.42 + 0.12*w]; P.bend = [0.2, 1.15 + 0.15*w]; P.gest = P.lift; }   // (talking with a hand: a gesture, P23)
   else if(m.look){ const PT = 7000 + (sd % 3)*1300, pk = Math.floor((now + sd % 2311)/PT), pu = ((now + sd % 2311) - pk*PT)/1700;
-    if(walkinHash(sd + pk*131) < 0.5 && pu < 1){ const k = Math.sin(Math.PI*pu); P.lift = [0, 1.15*Math.min(1, k*1.6)]; P.bend = [0, 0.15]; P.headTilt = (P.headTilt || 0) + 0; } }
+    if(walkinHash(sd + pk*131) < 0.5 && pu < 1){ const k = Math.sin(Math.PI*pu); P.lift = [0, 1.15*Math.min(1, k*1.6)]; P.bend = [0, 0.15]; P.headTilt = (P.headTilt || 0) + 0; P.gest = P.lift; } }   // (pointing at what they look at)
   /* A WAVE (m.wave: till when -- a regular's family at the door, HOME_HIST): one hand up, swung from the elbow */
-  if(m.wave && now < m.wave){ const w = Math.sin(now*0.018); P.lift = [0.12, 1.3 + 0.12*w]; P.bend = [0.2, 0.35 + 0.25*w]; }
+  if(m.wave && now < m.wave){ const w = Math.sin(now*0.018); P.lift = [0.12, 1.3 + 0.12*w]; P.bend = [0.2, 0.35 + 0.25*w]; P.gest = P.lift; }
   /* SAT (s.sit: the seat's height -- a pupil at their desk, the librarian at hers): the legs bent under them, the hands
      on the desk (up and a little forward) while they write, a hand up now and then (s.hands); never walked off to a post */
   if(s.sit != null && m.task == null && !m.talk){ P.sit = s.sit; P.legs = null;
@@ -34626,6 +34636,8 @@ function walkinDrawState(s, now, bot){
   if(s.awayPose && s.away && s.away()) s.awayPose(s, q, now);
   /* (...or a story's step in the shop: SHOP_STEP) */
   { const sw = shopStepWalkOf(s); if(sw) shopStepPose(sw, q); }
+  /* (and last, whatever posed them: a hand out uses something -- held, on the fixture they stand at, or a gesture -- or it is down: armsUse, P23) */
+  armsUse(s, q);
   return q;
 }
 /* HE IS HELD BY THEM (the pocket's movement): whoever of a room's people stands where he would be */
@@ -35439,6 +35451,156 @@ function walkinDayTicks(scene){
 /* THE WORKING POSE (the review, 2026-10-30: both arms stuck straight out into the air): the upper arms down along the
    body a little forward, the forearms bent up level onto the counter or the work -- hands at its top, not over it */
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
+/* -- slot people-arms -- */
+/* NO MIMING IN THE AIR (people kit P23; Sir, 2026-12-28: "i think our people need work on how they use their arms and how they hold things. right
+   now they have this pose and its off putting because they are miming in the air but not really doing anything" -- a resident of the Hayashi
+   House posted on bare floor, one arm out at nothing). A hand out in front of the body is USING something, or it is not out:
+     held      the thing is drawn in the hand (pose.hold / holdBoth, a carried box or bag), and the other hand, if it is out, on it too
+     fixture   they stand at a piece of the room the pose works (a counter, a till, a shelf, a desk), facing it, and the hands MEET it --
+               on its top, a little in from its edge, bent over a low or far one (armsMeet places them there); a top only over the shoulder
+               (a shelf unit's, a hat tree's) is not worked at
+     gesture   a hand that talks, points, waves or turns a key (pose.gest)
+     at        the caller draws what the hands are on with the person (pose.at -- a driver's wheel, a rider's bars: vehRider)
+   Otherwise they stand naturally (armsRest): the arms down, or now and then (their own roll) the hands clasped in front. walkinDrawState asks
+   it of everyone in a room, after the room's own pose, so it holds wherever a post is put; tools/review/people_arms.js --gate lists any mime.
+   ARMS_USE: out, how far in front of the body a hand is out (a 40 arm; scaled to the arm); tol, a hand already on the fixture within this; hand,
+   the hand's middle past the wrist; reach [near, far], where the fixture's edge is looked for ahead of each shoulder; low, the least height a
+   fixture has to be worked at (a rug, a sandbox, a board on the floor is not) */
+const ARMS_USE = { out: 22, tol: 6, reach: [6, 44], low: 30, hand: 3 };
+/* each hand of a pose, in the body's own frame: [far, near] of { a (out from the middle), b (forward), h (up from the ground), out, held } --
+   as the drawer puts it (drawPersonHullBodyAt: the posed arm swung from the shoulder, the elbow bent on; a reach; sat, crouched, bent at the
+   waist). null: arms the pose does not set (an aid holds them) */
+function armsHands(pose, build, uniform){
+  if(!pose || !build || (uniform && uniform.aid)) return null;
+  const sh = build.legH + build.torsoH - 1, S1 = build.armLen*0.48, F1 = build.armLen*0.52, drop = pose.drop || 0, zS = (pose.sit != null ? pose.sit - build.legH : 0) - drop;
+  let lift = pose.lift, bend = pose.bend;
+  if(pose.reach){ const c1 = v => Math.max(-1, Math.min(1, v)), db = pose.reach[0], dh = pose.reach[1] - sh;
+    const d = Math.min(Math.max(Math.hypot(db, dh), Math.abs(S1 - F1) + 0.5), S1 + F1 - 0.5), thT = Math.atan2(db, -dh);
+    const al = Math.acos(c1((S1*S1 + d*d - F1*F1)/(2*S1*d))), be = Math.acos(c1((F1*F1 + d*d - S1*S1)/(2*F1*d)));
+    lift = [(thT - al)/LIFT_MAX_ANGLE, (thT - al)/LIFT_MAX_ANGLE]; bend = [al + be, al + be]; }
+  const w = pose.waist || 0, hp = build.legH, OUT = ARMS_USE.out*build.armLen/40;
+  const A = [0, 1].map(i => { const l = lift ? lift[i] : null, bd = Array.isArray(bend) ? bend[i] : (bend || 0), ang = (l || 0)*LIFT_MAX_ANGLE;
+    const F2 = F1 + ARMS_USE.hand;   // (the hand's middle, past the wrist)
+    let b = S1*Math.sin(ang) + F2*Math.sin(ang + (l == null ? 0 : bd)), hh = sh - S1*Math.cos(ang) - F2*Math.cos(ang + (l == null ? 0 : bd));
+    if(w){ const dh = hh - hp; const b2 = b*Math.cos(w) + dh*Math.sin(w); hh = hp - b*Math.sin(w) + dh*Math.cos(w); b = b2; }
+    return { i, a: build.torsoW/2 - 1, b, h: hh + zS, out: l != null && l > 0.2 && b >= OUT, held: false }; });   // (an upper arm that hangs -- lift 0.2 and under -- is not out: the hands clasped low in front, a cane's hand)
+  if(pose.hold){ A[1].held = true; if(pose.holdBoth) A[0].held = true;
+    else if(Math.abs(A[0].b - A[1].b) < 16 && Math.abs(A[0].h - A[1].h) < 16) A[0].held = true; }   // (the other hand on it too: a box, a tray, a board in both hands)
+  return A;
+}
+/* what a hands-out pose is using, of itself: 'held' (every hand out has the thing), 'gesture' -- or null: it must be at a fixture */
+function armsUseOf(pose, A){
+  if(pose && pose.gest && (pose.gest === true || pose.gest === pose.lift)) return 'gesture';   // (pose.gest: true, or the very lift it was set with -- a room's own pose laid over the talk is judged as itself)
+  if(pose && pose.at) return 'fixture';   // (pose.at: the caller draws what the hands are on with them -- a vehicle's wheel or bars, vehRider)
+  return A.every(q => !q.out || q.held) ? 'held' : null;
+}
+/* THE ROOM'S WORKING SURFACES (once a room): every level face its pieces draw -- a counter's top, a shelf, a desk, a till, a crate's lid -- read off
+   the pieces themselves (each drawn once through a G that keeps its points: the library lays a level face as a run of points at one height), so a
+   hand is put on the top the eye sees, not on the room's solids (a solid's height is how high he cannot drive, not where its top is: a freezer's
+   196 over its 120 lid). Its walls and doors are not worked at; nothing under ARMS_USE.low (a rug, the floor) is */
+function armsSurfaces(R){
+  if(R._armsS) return R._armsS;
+  const pk = R.pk, out = (R._armsS = []), sc = typeof scn === 'function' ? scn() : null;
+  if(!sc || !LIB.get(pk.name)) return out;
+  let items = []; try { items = LIB.collect(pk.name, (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }), 1) || []; } catch(e){ return out; }
+  const g = sc.add.graphics(); g.setVisible(false);
+  let run = [];
+  const face = P => { let ar = 0, a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for(let i = 0, j = P.length - 1; i < P.length; j = i++){ ar += P[j][0]*P[i][1] - P[i][0]*P[j][1]; a0 = Math.min(a0, P[i][0]); a1 = Math.max(a1, P[i][0]); b0 = Math.min(b0, P[i][1]); b1 = Math.max(b1, P[i][1]); }
+    if(Math.abs(ar) > 8 && P[0][2] >= ARMS_USE.low) out.push({ z: P[0][2], poly: P, a0, a1, b0, b1 }); };
+  const flush = () => { if(run.length >= 3){ if(run.length > 4 && run.length % 4 === 0) for(let k = 0; k < run.length; k += 4) face(run.slice(k, k + 4)); else face(run); } run = []; };
+  const Grec = (a, b, z) => { if(run.length && Math.abs(run[run.length - 1][2] - z) > 0.01) flush(); run.push([a, b, z]); return { x: a - b, y: (a + b)/2 - z }; };
+  try {
+    for(const it of items){ if(typeof it.draw !== 'function') continue; let shown = true; try { shown = !it.when || !!it.when(); } catch(e){} if(!shown) continue;
+      const sol = (it.solids || []).filter(q => q.name !== 'staff'); if(sol.length && sol.every(q => /wall|door|jamb|leaf/i.test(q.name || ''))) continue;
+      run = []; try { LIB.drawItem(pk.name, g, Grec, 1, it); } catch(e){} flush(); }
+  } finally { g.destroy(); }
+  return out;
+}
+/* which side of them the near arm is on, in the room's frame (the drawer's nearSide: drawPersonHull's thW is th - PI/2): the lateral unit vector
+   (sin th, -cos th) times it. Each hand of a pose is armsHands' [far, near] */
+function armsNearSide(th){ return Math.sign(Math.sin(th) - Math.cos(th)) || 1; }
+/* THE FIXTURE under each hand of someone standing at (a, b) facing th in a room: along the line straight ahead of each shoulder (la out from the
+   middle), the nearest working surface within ARMS_USE.reach -- [far, near] of { d, top } (its near edge, and the highest of its level faces there
+   that a standing hand works: up to a little over the shoulder, sh) or null. A face only over the shoulder (a shelf unit's top, a hat tree's, a
+   rail's) is not worked at: on along the line to a shelf under it, or nothing. d1: where that top ends along the line (a narrow shelf's back edge).
+   Kept per spot (posts stand still) */
+function armsFixture(R, a, b, th, sh, la){
+  const k = Math.round(a) + ',' + Math.round(b) + ',' + Math.round(th*20) + ',' + Math.round(sh) + ',' + Math.round(la), C = R._arms || (R._arms = new Map());
+  if(C.has(k)) return C.get(k);
+  const U = ARMS_USE, cs = Math.cos(th), sn = Math.sin(th), S = armsSurfaces(R), ns = armsNearSide(th), inP = (P, x, y) => { let c = false;
+    for(let i = 0, j = P.length - 1; i < P.length; j = i++){ const [xa, ya] = P[i], [xb, yb] = P[j]; if(((ya > y) !== (yb > y)) && (x < (xb - xa)*(y - ya)/(yb - ya) + xa)) c = !c; } return c; };
+  const out = [0, 1].map(i => { const l = (i ? ns : -ns)*la;
+    for(let d = U.reach[0]; d <= U.reach[1]; d += 2){ const pa = a + d*cs + l*sn, pb = b + d*sn - l*cs;
+      const work = S.filter(f => f.z <= sh + 12 && pa >= f.a0 && pa <= f.a1 && pb >= f.b0 && pb <= f.b1 && inP(f.poly, pa, pb));
+      if(work.length){ const top = Math.max(...work.map(f => f.z)), on = work.filter(f => f.z === top);   // (and how far on it goes along the line: its far edge, d1)
+        let d1 = d; while(d1 < d + 60 && on.some(f => { const qa = a + (d1 + 2)*cs + l*sn, qb = b + (d1 + 2)*sn - l*cs; return qa >= f.a0 && qa <= f.a1 && qb >= f.b0 && qb <= f.b1 && inP(f.poly, qa, qb); })) d1 += 2;
+        return { d, d1, top: Math.round(top) }; } }
+    return null; });
+  C.set(k, out); return out;
+}
+/* two links from the shoulder (sh, at b 0) to a hand's target [b, h] (the hand's middle), the elbow behind: [lift, bend] (the drawer's reach) */
+function armsIK(build, sh, tb, th){
+  const S1 = build.armLen*0.48, F1 = build.armLen*0.52 + ARMS_USE.hand, c1 = v => Math.max(-1, Math.min(1, v)), dh = th - sh;
+  const d = Math.min(Math.max(Math.hypot(tb, dh), Math.abs(S1 - F1) + 0.5), S1 + F1 - 0.5), thT = Math.atan2(tb, -dh);
+  const al = Math.acos(c1((S1*S1 + d*d - F1*F1)/(2*S1*d))), be = Math.acos(c1((F1*F1 + d*d - S1*S1)/(2*F1*d)));
+  return [(thT - al)/LIFT_MAX_ANGLE, al + be];
+}
+/* THE HANDS ON IT: each free hand out put on what is under it (fx, armsFixture's [far, near]) -- on its top a little in from its edge -- bent at
+   the waist over a low one, or a far one, till the hands reach; a hand out with nothing under it is put down. A hand already on it (within tol)
+   is left as the room posed it. null: no hand out has anything to work (stand them naturally) */
+function armsMeet(P, A, fx, build, sitZ){
+  const U = ARMS_USE, zS = sitZ || 0, sh = build.legH + build.torsoH - 1, hp = build.legH, L = build.armLen + U.hand - 1;   // (the hull's own frame: the floor at -zS when sat)
+  const free = A.filter(q => q.out && !q.held);
+  if(!free.some(q => fx[q.i])) return null;
+  const ok = q => { const f = fx[q.i]; return !!f && q.b >= f.d + 1 && q.b <= Math.min(f.d1 - 1, f.d + 16) && Math.abs(q.h - (f.top + 3)) <= U.tol; };
+  if(free.every(ok)) return P;
+  const tgt = q => { const f = fx[q.i]; return [f.d + Math.min(6, (f.d1 - f.d)/2), f.top + 3 - zS]; };
+  /* (bent at the waist till each shoulder is within an arm of its target: the shoulder swung forward and down about the hips; sat, never) */
+  const need = q => { const [tb, tz] = tgt(q); for(let w = 0; w <= (P.sit != null ? 0 : 0.7) + 1e-6; w += 0.05){ const sb = (sh - hp)*Math.sin(w), sz = hp + (sh - hp)*Math.cos(w); if(Math.hypot(tb - sb, tz - sz) <= L) return w; } return Infinity; };
+  /* (a hand that cannot reach it, even bent over: down, as one with nothing under it) */
+  const reach = new Map(free.filter(q => fx[q.i] && !ok(q)).map(q => [q.i, need(q)])), can = q => !!fx[q.i] && (ok(q) || reach.get(q.i) < Infinity);
+  if(!free.some(can)) return null;
+  const w = Math.max(P.sit != null ? 0 : (P.waist || 0), ...[...reach.values()].filter(v => v < Infinity));
+  const lift = (P.lift || [null, null]).slice(), bend = Array.isArray(P.bend) ? P.bend.slice() : [P.bend || 0, P.bend || 0];
+  for(const q of free){ if(!can(q)){ lift[q.i] = null; continue; } if(ok(q) && !w) continue;
+    /* the target in the torso's own frame (turned back by the bend about the hips) */
+    const [tb, tz] = tgt(q), rh = tz - hp, bT = tb*Math.cos(w) - rh*Math.sin(w), hT = hp + tb*Math.sin(w) + rh*Math.cos(w), ik = armsIK(build, sh, bT, hT);
+    lift[q.i] = ik[0]; bend[q.i] = ik[1]; }
+  /* (bent over, an arm at rest hangs plumb from its shoulder, not swung forward with the trunk) */
+  if(w > 0.02) for(const q of A) if(!free.includes(q) && !q.held) lift[q.i] = (lift[q.i] || 0) - w/LIFT_MAX_ANGLE;
+  const o = Object.assign({}, P, { lift, bend, reach: null });
+  if(w > 0.02) o.waist = w;
+  return o;
+}
+/* STANDING NATURALLY: nothing in the hands and nothing in front of them -- the arms down at the sides, or (a third of people, by their own roll)
+   the hands clasped loosely in front; the head up off the work it was bent over. Sat: the hands in the lap. Something held in one hand (A, the
+   pose's hands): that hand kept, the empty one down */
+function armsRest(P, seed, A, build){
+  /* (something in one hand: kept, only the empty hand out put down) */
+  if(A && A.some(q => q.held)){ const lift = (P.lift || [null, null]).slice(); for(const q of A) if(q.out && !q.held) lift[q.i] = null; return Object.assign({}, P, { lift, reach: null }); }
+  const o = Object.assign({}, P, { hold: null, holdBoth: false, reach: null });
+  if(P.sit != null){ o.lift = [0.1, 0.2]; o.bend = [0.6, 0.6]; return o; }
+  const r = mulberry32(((seed >>> 0) ^ 0xa4e51) >>> 0)();
+  /* (clasped LOW: the upper arms near hanging, the forearms angled down and in till the hands meet before the belly -- a forearm level reads, side on,
+     as a hand out at nothing; the arms swung in, armOut, by how far the shoulder stands out past the middle) */
+  if(r < 0.34) Object.assign(o, armsClasp(build)); else { o.lift = null; o.bend = null; }
+  if((o.headTilt || 0) > 0.1) o.headTilt = 0.05;
+  return o;
+}
+function armsClasp(build){
+  const b = build || PEOPLE_BUILD[0], dr = b.armLen*(0.48*Math.cos(0.094) + 0.52*Math.cos(0.894)), k = -Math.asin(Math.min(0.6, Math.max(0, b.torsoW/2 - 2.5)/Math.max(10, dr)));
+  return { lift: [0.06, 0.06], bend: [0.8, 0.8], armOut: [k, k] };
+}
+/* the one check, of someone of a room standing (walkinDrawState, last): q's pose kept if it uses something; on the fixture if they are at one;
+   else stood naturally */
+function armsUse(s, q){
+  const P = q && q.pose; if(!P || q.moving) return;
+  let L = null; try { L = walkinStaffLook(s); } catch(e){ return; }
+  const A = L && armsHands(P, L.build, L.uniform); if(!A || !A.some(h => h.out) || armsUseOf(P, A)) return;
+  const zS = P.sit != null ? P.sit - L.build.legH : 0, fx = s._R && q.a != null ? armsFixture(s._R, q.a, q.b, q.th, L.build.legH + L.build.torsoH - 1 + zS, L.build.torsoW/2 - 1) : null;
+  q.pose = (fx && armsMeet(P, A, fx, L.build, zS)) || armsRest(P, s.seed, A, L.build);
+}
 /* the room's uniforms (the people set's: on the roster body) */
 const PHARMACIST_UNIFORM = { shirt: { c:0x9cc4d8, dk:0x7aa2b6 }, pants: { c:0x3a3e46, dk:0x2a2d33 }, shoe: { c:0x2a2018, dk:0x1a140e },
   vest: { c:0xf6f7f4, dk:0xd3d6d0 }, shoeKind: 'dress' };                                  // the white coat over a pale blue shirt
@@ -60251,8 +60413,8 @@ function hospFolkLook(role, seed){
      nurse      rounds of the north hall: at each door a look in, then on to the next
    ONE LOOP EACH, OFF THE CLOCK (no state, so every frame and device agree), as the bartenders' (BAR_SERVE): a script of
    steps compiled once into timed spans -- at (start there), to (walk there, turning to it first; back: walking
-   backwards, still facing the way they faced), face (turn on the spot), wait, fade ('in' / 'out', on a step or by
-   itself), hide (out of sight: off in the ambulance, up in the lift), set (what they hold, how their arms are), lift
+   backwards, still facing the way they faced), face (turn on the spot), wait, hide (out of sight: in the ambulance's cab,
+   in the lift's car with its doors open round them, a room -- never a fade: there is none), set (what they hold, how their arms are), lift
    (the glass lift's car they want open, HOSP_IN.doors). Places in the podium's world, as HOSP_HAZ's walkers (the
    interior's frame by hospInHaz). They ARE HOSP_HAZ[1]'s walkers ({ cast }), so all that reads a walker reads them:
    drawn inside and seen through the glass (queueHospThrough), shoved off and knocked down, the doors parting for
@@ -60262,21 +60424,26 @@ const HOSP_CAST = [
     look: k => streetLook((0x7151 + k*7919) >>> 0, { adult: true, aid: 'legs' }),
     /* (in along the pavement from down the street, and in at the doors -- not out of thin air on the doorstep: Sir,
        2026-10-28, "these people are fading into existence as they come there the door") */
-    script: [{ at: [13900, 5700], th: 0 }, { to: [14100, 5700], fade: 'in' }, { to: [18110, 5700] }, { to: [18110, 5600] }, { to: [18110, 5400] }, { to: [18100, 5115] },
+    script: [{ at: [13900, 5700], th: 0 }, { to: [14100, 5700] }, { to: [18110, 5700] }, { to: [18110, 5600] }, { to: [18110, 5400] }, { to: [18100, 5115] },
              { face: -Math.PI/2 }, { wait: 4500 },
              { to: [18100, 5390] }, { to: [19190, 5390] }, { to: [19190, 4650] }, { to: [20080, 4540] }, { face: 0 },
-             { wait: 1300, lift: 1 }, { to: [20330, 4540], lift: 1 }, { face: Math.PI, lift: 1 }, { wait: 800, lift: 1 }, { wait: 900 },
-             { fade: 'out', ms: 600 }, { hide: 14000 }] },
+             { wait: 1300, lift: 1 }, { to: [20330, 4540], lift: 1 }, { face: Math.PI, lift: 1 }, { wait: 800, lift: 1 }, { hide: 900, lift: 1 },
+             { hide: 14600 }] },   // (gone into the lift's car while its doors stand open for them -- P1 -- and up)
   /* (the paramedic who walked in off the ambulance with a clipboard: the ambulances' crews now, HOSP_AMB_RUN) */
   { id: 'porter', kind: 'porter', name: 'Porter', v: 0.055, lift: [0.42, 0.42], bend: [0.35, 0.35], a0: 0,
     push: { d: 58, look: k => hospCastPatient((0x5a71 + k*131) >>> 0) },
     look: k => hospCastBody(0x4f1e, PORTER_UNIFORM),
-    /* their car (HOSP_CAST_CAR): pulls up at the kerb outside the main doors as they come out, away once they are in */
-    car: { kinds: ['minivan', 'suv', 'wagon', 'car'], x: 18600, y: 5950, fdir: 2, from: 20300, to: 16700 },   // (clear of the crossing and its signal pole)
-    script: [{ at: [20240, 4900], th: Math.PI/2 }, { fade: 'in', ms: 900 }, { to: [20155, 5140] }, { to: [20155, 5390] }, { to: [18200, 5390] },
-             { car: 'in', ms: 5200 }, { to: [18200, 5620] }, { to: [18300, 5700] }, { to: [18600, 5800] }, { face: Math.PI/2 }, { wait: 1200 },
-             { set: { push: false } }, { wait: 900 }, { to: [18520, 5800] }, { face: Math.PI/2 }, { wait: 500 }, { fade: 'out', ms: 500 },
-             { hide: 600 }, { car: 'out', ms: 4800 }, { hide: 4800 + 16000 }, { set: { push: true } }] },
+    /* their ride (HOSP_CAST_CAR): pulls up at the kerb outside the main doors as they come out, away once they are in -- a
+       high-roofed patient van, the chair taken in at its kerb side, the far one, which its body hides (Sir, 2026-12-28: "fix it
+       so they walk through the doors": the patient and the chair went out of the world on the pavement in plain sight) */
+    car: { kinds: ['hiroofvan'], x: 18600, y: 5950, fdir: 2, from: 20300, to: 15000, seat: [25, 25] },   // (clear of the crossing and its signal pole; the chair brought up behind its middle, where its full-height roof hides them seated)
+    /* (the porter out of recovery D with the patient, through the main doors to the van; the patient aboard, the porter back in
+       through the doors and along to recovery D, empty-handed -- no fade: Sir, 2026-12-28) */
+    script: [{ at: [20240, 4900], th: Math.PI/2 }, { wait: 900 }, { to: [20155, 5140] }, { to: [20155, 5390] }, { to: [18200, 5390] },
+             { car: 'in', ms: 5200 }, { to: [18200, 5620] }, { to: [18300, 5700] }, { to: [18580, 5835] }, { face: Math.PI/2 }, { wait: 1200 },
+             { set: { push: false, lift: null, bend: 0 } }, { wait: 1600 }, { car: 'out', ms: 9000 }, { to: [18300, 5700] }, { to: [18200, 5620] }, { to: [18200, 5390] },
+             { to: [20155, 5390] }, { to: [20155, 5140] }, { to: [20240, 4900] }, { face: Math.PI/2 }, { wait: 8000 },
+             { set: { push: true, lift: [0.42, 0.42], bend: [0.35, 0.35] } }] },
   { id: 'patient', kind: 'patient', name: 'Patient with a drip', v: 0.03, stride: 0.55, hold: 'ivPole', lift: [null, 0.22], bend: [0, 0.55], a0: 1,
     look: k => partyLook(0x1b74, 'patient'),   // (a grey-haired man in his gown)
     script: [{ at: [20300, 5430], th: Math.PI }, { to: [18800, 5430] }, { to: [18800, 4935] }, { face: -Math.PI/2 }, { wait: 2600 },
@@ -60360,16 +60527,21 @@ function hospAmbPlan(i){
   T.leave = Math.max(T.inA, T.inB) + 1500; T.end = T.leave + 2*vout.L/A.vMax;
   const P = A.P, push = { set: { lift: [0.42, 0.42], bend: [0.35, 0.35] } }, free = { set: { lift: null, bend: 0 } };
   const scripts = {
-    A: [{ at: doorA, th: Math.PI/2 }, { hide: T.out }, { fade: 'in', ms: 600 }, ...walk([doorA, asideA], wv), { face: 0 }, { until: T.go - 1300 }, { to: S0, ms: 1100 }, { face: Math.PI/2 }, { until: T.go },
-        push, ...along(R, 0, R.L - ld - d, pv), free, { until: T.word }, ...walk(backA, wv), { fade: 'out', ms: 600 }, { until: P }],
-    B: [{ at: doorB, th: Math.PI/2 }, { hide: T.out }, { fade: 'in', ms: 600 }, ...walk([doorB, asideB], wv), { face: Math.PI }, { until: T.slide + 1800 }, ...walk([asideB, [B0.x, B0.y]], wv), { face: Math.PI/2 }, { until: T.go },
-        ...along(R, d + ld, R.L, pv), { until: T.word + 600 }, ...walk(backB, wv), { fade: 'out', ms: 600 }, { until: P }],
-    G: [{ at: [bx, rearY - 26], th: Math.PI/2 }, { hide: T.slide }, { to: [G0.x, G0.y], ms: 1800, fade: 'in' }, { until: T.go }, ...along(R, d, R.L - ld, pv), { until: T.push },
-        ...along(R2, d, R2.L, pv, nearCar), { until: T.lift + 1200, lift: 1 }, { fade: 'out', ms: 700, lift: 1 }, { until: P }],
-    N: [{ at: A.car, th: Math.PI }, { hide: T.n0 }, { fade: 'in', ms: 600, lift: 1 }, { wait: 400, lift: 1 }, ...walk(nr, wv, nearCar), { face: Math.PI/2 }, { until: T.word + 1400 },
+    /* (no fades -- Sir, 2026-12-28, "fix it so they walk through the doors": the paramedics out of the cab and back in by its doors, which
+       open for them (hospAmbVanAt's door, doorP); the gurney and the nurse out of the glass lift's car and back into it, its doors held open while they are
+       in it, out of sight only then (hide with lift: hospCastWantsCar); in at the ER's glass, which parts for them, between) */
+    A: [{ at: doorA, th: Math.PI/2 }, { hide: T.out }, { wait: 600 }, ...walk([doorA, asideA], wv), { face: 0 }, { until: T.go - 1300 }, { to: S0, ms: 1100 }, { face: Math.PI/2 }, { until: T.go },
+        push, ...along(R, 0, R.L - ld - d, pv), free, { until: T.word }, ...walk(backA, wv), { wait: 300 }, { until: P, hide: true }],
+    B: [{ at: doorB, th: Math.PI/2 }, { hide: T.out }, { wait: 600 }, ...walk([doorB, asideB], wv), { face: Math.PI }, { until: T.slide + 1800 }, ...walk([asideB, [B0.x, B0.y]], wv), { face: Math.PI/2 }, { until: T.go },
+        ...along(R, d + ld, R.L, pv), { until: T.word + 600 }, ...walk(backB, wv), { wait: 300 }, { until: P, hide: true }],
+    G: [{ at: [bx, rearY - 26], th: Math.PI/2 }, { hide: T.slide }, { to: [G0.x, G0.y], ms: 1800 }, { until: T.go }, ...along(R, d, R.L - ld, pv), { until: T.push },
+        ...along(R2, d, R2.L, pv, nearCar), { until: T.lift + 1200, lift: 1 }, { hide: 700, lift: 1 }, { until: P, hide: true }],
+    N: [{ at: A.car, th: Math.PI }, { hide: T.n0 - 700 }, { hide: 700, lift: 1 }, { wait: 600, lift: 1 }, { wait: 400, lift: 1 }, ...walk(nr, wv, nearCar), { face: Math.PI/2 }, { until: T.word + 1400 },
         { to: Pn, ms: len([Mn, Pn])/wv }, { face: Math.PI }, { until: T.push }, push, ...along(R2, 0, R2.L - d, pv, nearCar), free,
-        { until: T.lift + 1200, lift: 1 }, { fade: 'out', ms: 700, lift: 1 }, { until: P }]
+        { until: T.lift + 1200, lift: 1 }, { hide: 700, lift: 1 }, { until: P, hide: true }]
   };
+  /* when each paramedic is at the cab door: out (T.out) and back (their walk back ends: hospAmbVanAt's cab doors) */
+  T.backA = T.word + len(backA)/wv; T.backB = T.word + 600 + len(backB)/wv;
   return cache[i] = { i, T, vin, vout, scripts, off: hospAmbOff(i) };
 }
 function hospAmbOff(i){ const A = HOSP_AMB_RUN, P = A.P; return ((P - A.first - i*P/2) % P + P) % P; }   // (run i starts at A.first, and half a P after the other)
@@ -60381,7 +60553,10 @@ function hospAmbVanAt(i, now){
   if(tt < T.park){ const u = tt/T.park; s = R.vin.L*(2*u - u*u); p = hospAmbPathAt(R.vin, s); }
   else if(tt < T.leave){ s = R.vin.L; p = hospAmbPathAt(R.vin, s); p.th = -Math.PI/2; }
   else { const u = (tt - T.leave)/(T.end - T.leave); s = R.vin.L + R.vout.L*u*u; p = hospAmbPathAt(R.vout, R.vout.L*u*u); }
-  return { x: p.x, y: p.y, th: p.th, s, alpha: 1, moving: tt < T.park || tt >= T.leave };
+  /* (its cab doors, each open as its paramedic gets out at T.out and back in at the end of their walk back: CREW_DOOR's times, as the
+     crew's van -- driver A by the left, DRIVER_B, B by the right. Sir, 2026-12-28: they came and went at the cab with its doors shut) */
+  const door = vanCabDoorK(tt, T.out, T.backA), doorP = vanCabDoorK(tt, T.out, T.backB);
+  return { x: p.x, y: p.y, th: p.th, s, alpha: 1, moving: tt < T.park || tt >= T.leave, door, doorP };
 }
 /* the two runs' people, in the hall cast */
 for(let i = 0; i < 2; i++){
@@ -60403,8 +60578,8 @@ function hospCastPushLook(C, k){ const m = C._pl || (C._pl = new Map()); let L =
 function hospWalkerLook(w, q){ return q && q.cast ? hospCastLook(q.cast, q.k) : streetLook(w.seed >>> 0, { adult: true }); }
 function hospCastCompile(C){
   if(C.build && !C.script) C.script = C.build();   // (a script made when first wanted: the waiting rooms', off the floor's plan -- HOSP_WAIT)
-  const S = []; let t = 0, x = 0, y = 0, th = 0, a = C.a0 != null ? C.a0 : 1, hold = C.hold || null, lift = C.lift || null, bend = C.bend || 0, push = true;
-  const span = (dur, o) => { if(dur <= 0) return; S.push(Object.assign({ t0: t, t1: t + dur, x0: x, y0: y, x1: x, y1: y, th0: th, th1: th, a0: a, a1: a, moving: false, hidden: false, hold, lift, bend, car: -1, push }, o)); t += dur; };
+  const S = []; let t = 0, x = 0, y = 0, th = 0, hold = C.hold || null, lift = C.lift || null, bend = C.bend || 0, push = true;
+  const span = (dur, o) => { if(dur <= 0) return; S.push(Object.assign({ t0: t, t1: t + dur, x0: x, y0: y, x1: x, y1: y, th0: th, th1: th, moving: false, hidden: false, hold, lift, bend, car: -1, push }, o)); t += dur; };
   const CT = C.car ? (C._carT = {}) : null;   // (when their car comes and goes: HOSP_CAST_CAR)
   const wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
   const turn = (h, car) => { const d = wrap(h - th); if(Math.abs(d) > 0.05) span(240 + Math.abs(d)*170, { th1: th + d, car }); th = h; };
@@ -60418,15 +60593,14 @@ function hospCastCompile(C){
     if(st.set){ if('hold' in st.set) hold = st.set.hold; if('lift' in st.set) lift = st.set.lift; if('bend' in st.set) bend = st.set.bend; if('push' in st.set) push = st.set.push; continue; }
     if(st.car){ if(CT) CT[st.car] = [t, t + st.ms]; continue; }
     if(st.face != null){ turn(st.face, car); continue; }
-    if(st.until != null){ span(st.until - t, { car }); continue; }   // (till this far into the loop: the ambulances' crews on the one clock, HOSP_AMB_RUN)
+    if(st.until != null){ span(st.until - t, { car, hidden: !!st.hide }); continue; }   // (till this far into the loop: the ambulances' crews on the one clock, HOSP_AMB_RUN; hide: true, out of sight till then)
     if(st.to && st.ms != null){
       /* (in st.ms exactly, turning to it as they set off: kept to a timetable) */
-      if(st.fade === 'in') a = 1;                                              // (nobody fades: HOSP_CAST_CUT)
-      const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y), a1 = a;
-      if(d < 0.5){ span(st.ms, { a1, car }); if(st.fade === 'out') a = 0; continue; }
-      const h = st.back ? th : th + wrap(Math.atan2(ty - y, tx - x) - th), tm = Math.min(st.ms*0.35, 220 + Math.abs(h - th)*140), k = tm/st.ms, am = a + (a1 - a)*k;
-      span(tm, { x1: x + (tx - x)*k, y1: y + (ty - y)*k, th1: h, moving: true, a1: am, car }); x += (tx - x)*k; y += (ty - y)*k; th = h; a = am;
-      span(st.ms - tm, { x1: tx, y1: ty, moving: true, a1, car }); x = tx; y = ty; a = st.fade === 'out' ? 0 : a1; continue;
+      const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y);
+      if(d < 0.5){ span(st.ms, { car }); continue; }
+      const h = st.back ? th : th + wrap(Math.atan2(ty - y, tx - x) - th), tm = Math.min(st.ms*0.35, 220 + Math.abs(h - th)*140), k = tm/st.ms;
+      span(tm, { x1: x + (tx - x)*k, y1: y + (ty - y)*k, th1: h, moving: true, car }); x += (tx - x)*k; y += (ty - y)*k; th = h;
+      span(st.ms - tm, { x1: tx, y1: ty, moving: true, car }); x = tx; y = ty; continue;
     }
     if(st.to){
       const [tx, ty] = st.to, d = Math.hypot(tx - x, ty - y); if(d < 1) continue;
@@ -60434,17 +60608,15 @@ function hospCastCompile(C){
       const rr = can ? natFitR(free, pv.x0, pv.y0, x, y, tx, ty, NAT_WALK.R, CL) : 0, rnd = rr > 8;
       if(rnd) th = Math.atan2(ty - y, tx - x);
       else if(!st.back) turn(Math.atan2(ty - y, tx - x), car);
-      if(st.fade === 'in') a = 1;
-      const a1 = a;
-      span(d/((st.v || C.v)*pace), { x1: tx, y1: ty, th0: th, th1: th, moving: true, a1, car, plain: !st.back, rnd, rr, room: st.back ? null : natRoom(free, x, y, tx, ty, CL) }); x = tx; y = ty; a = st.fade === 'out' ? 0 : a1; continue;
+      span(d/((st.v || C.v)*pace), { x1: tx, y1: ty, th0: th, th1: th, moving: true, car, plain: !st.back, rnd, rr, room: st.back ? null : natRoom(free, x, y, tx, ty, CL) }); x = tx; y = ty; continue;
     }
     if(st.wait){ span(st.wait, { car }); continue; }
-    /* NOBODY FADES (HOSP_CAST_CUT; Sir's rule, the census, 2026-10-30: the paramedics, the visitor, the nurse and the
-       waiting patients faded in and out at the ambulance, the lift and the doors). A fade step is where they come into
-       the world or leave it: they are there, whole, from its start (in), and gone at its end (out) -- out of a car, a
-       door, a lift, or off down the street, which is where every one of these steps stands */
-    if(st.fade){ if(st.fade === 'in') a = 1; span(st.ms || 450, { a1: a, car }); if(st.fade === 'out') a = 0; continue; }
-    if(st.hide){ span(st.hide, { hidden: true, seat: !!st.seat }); continue; }
+    /* NOBODY FADES (people kit P1-P2; Sir, 2026-12-28: "fix it so they walk through the doors"): there is no fade step and no
+       alpha. They come into the world and leave it only out of sight -- through the main doors and on into the building
+       (seen past the glass's strip no more: queueHospThrough), behind a lift's open doors (hide with lift: the car held open
+       for them, hospCastWantsCar), into a car or the ambulance's cab, or down the street past the screen */
+    if(st.fade) throw new Error('hospCastCompile: no fade steps (people kit P2) -- ' + C.id);
+    if(st.hide){ span(st.hide, { hidden: true, seat: !!st.seat, car }); continue; }
   }
   C._S = S; C._P = t;
 }
@@ -60522,7 +60694,7 @@ function hospWaitBuild(plan){
         const cp = C.carPark, sg = Math.sign(cp.y - cp.ay), sx = cp.fd === 3 ? -1 : 1, PX1 = HOSP.podium.x1;
         const side = [cp.x + sx*64, cp.y - sg*30], aisle = [cp.x + sx*64, cp.ay], edge = [HOSP.lot.x0 - 30, cp.ay], mouth = [PX1 + 90, cp.door], inD = [PX1 - 110, cp.door];
         const outside = [side, aisle, edge, mouth, inD], ia = inD[0] - PX, ib = inD[1] - PY;
-        const sc = [{ at: side, th: Math.PI }, { car: 'in', ms: C.inMs }, { hide: C.inMs + 900 }, { fade: 'in', ms: 500 }];
+        const sc = [{ at: side, th: Math.PI }, { car: 'in', ms: C.inMs }, { hide: C.inMs + 900 }, { wait: 500 }];   // (out of the car at its door)
         for(const q of outside.slice(1)) sc.push({ to: q });
         for(const p of way(ia, ib, desk)) sc.push({ to: W(p) });
         sc.push({ face: -Math.PI/2 }, { wait: 2600 });
@@ -60530,16 +60702,16 @@ function hospWaitBuild(plan){
         sc.push({ face: th }, { hide: C.sitMs, seat: true }, { at: W({ a: seat.sa, b: seat.sb }), th });
         for(const p of way(seat.sa, seat.sb, { a: ia, b: ib })) sc.push({ to: W(p) });
         for(const q of outside.slice(0, -1).reverse()) sc.push({ to: q });
-        sc.push({ fade: 'out', ms: 500 }, { car: 'out', ms: C.outMs }, { hide: C.outMs + C.awayMs });
+        sc.push({ wait: 500 }, { car: 'out', ms: C.outMs }, { hide: C.outMs + C.awayMs });   // (into the car at its door)
         return sc;
       }
-      const sc = [{ at: W(start), th: east ? Math.PI : 0 }, { to: W(seen), fade: 'in' }, { to: W(kerb) }, { to: W(inside) }];
+      const sc = [{ at: W(start), th: east ? Math.PI : 0 }, { to: W(seen) }, { to: W(kerb) }, { to: W(inside) }];   // (in from past the screen's edge and through the main doors, which part for them: no fade)
       for(const p of way(inside.a, inside.b, desk)) sc.push({ to: W(p) });
       sc.push({ face: -Math.PI/2 }, { wait: 2600 });
       for(const p of way(desk.a, desk.b, { a: seat.sa, b: seat.sb })) sc.push({ to: W(p) });
       sc.push({ face: th }, { hide: C.sitMs, seat: true }, { at: W({ a: seat.sa, b: seat.sb }), th });
       for(const p of (pick ? pick.w : way(seat.sa, seat.sb, { a: dst.a, b: dst.b }))) sc.push({ to: W(p) });
-      sc.push({ to: W({ a: dst.ia, b: dst.ib }), fade: 'out' }, { hide: C.awayMs });
+      sc.push({ to: W({ a: dst.ia, b: dst.ib }) }, { hide: C.awayMs });   // (in through its door and on into the room)
       return sc;
     };
     /* A CAR PARK PATIENT (Sir, 2026-10-29: "they need to go in and check in with the front desk and sit down in the waiting
@@ -60645,7 +60817,7 @@ function hospWaitTick(scene){
     const n = N.get(S.idx); if(n != null) scene.pocketPieceRepaint(pk.name, n);
   }
 }
-/* where they are at t: { x, y, th, moving, hidden, alpha, hold, lift, bend, car, k (which time round), stride, ph, push } */
+/* where they are at t: { x, y, th, moving, hidden, hold, lift, bend, car, k (which time round), stride, ph, push, aboard } (no alpha: nobody fades) */
 function hospCastAt(C, t){
   if(!C._S) hospCastCompile(C);
   t += (C.off || 0) - (C.slip || 0);   // (slip: held up behind something on the way -- HOSP_GIVEWAY)
@@ -60653,7 +60825,6 @@ function hospCastAt(C, t){
   let j = S.length - 1; for(let i = 0; i < S.length; i++) if(tt < S[i].t1){ j = i; break; }
   const s = S[j], u = Math.max(0, Math.min(1, (tt - s.t0)/((s.t1 - s.t0) || 1)));
   let x = s.x0 + (s.x1 - s.x0)*u, y = s.y0 + (s.y1 - s.y0)*u, th = s.th0 + (s.th1 - s.th0)*u;
-  const alpha = s.a0 + (s.a1 - s.a0)*u;
   if(s.plain){
     /* round the corners into and out of this way, on a line of their own (NAT_WALK) */
     const pv = s.rnd ? S[j - 1] : null, nx = S[j + 1] && S[j + 1].rnd ? S[j + 1] : null, L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
@@ -60661,10 +60832,15 @@ function hospCastAt(C, t){
     const c = natSide(natLeg(pv ? pv.x0 : NaN, pv ? pv.y0 : NaN, s.x0, s.y0, s.x1, s.y1, nx ? nx.x1 : NaN, nx ? nx.y1 : NaN, u, s.rr, nx ? nx.rr : null), o);
     x = c.x; y = c.y; th = c.th;
   }
-  const q = { x, y, th, moving: s.moving, hidden: s.hidden || alpha < 0.02, alpha, hold: s.hold, lift: s.lift, bend: s.bend, car: s.car, k, seat: !!s.seat, inSpan: tt - s.t0,
+  const q = { x, y, th, moving: s.moving, hidden: s.hidden, hold: s.hold, lift: s.lift, bend: s.bend, car: s.car, k, seat: !!s.seat, inSpan: tt - s.t0,
               stride: C.stride || 1, ph: (C.id.length*1.7) % (Math.PI*2), cast: C };
   if(C.push && s.push !== false){ const d = C.push.d; q.push = { x: x + Math.cos(th)*d, y: y + Math.sin(th)*d, th, k }; }
   if(C.car) q.carP = hospCastCarAt(C, tt, k);
+  /* THE PATIENT ABOARD (C.car.seat: where they sit in it, [along, out] in the car's own frame): from the handover (the chair let go
+     of, push false) they are in the van and ride away in it -- drawn where they sit, under its body, which hides them whole, so
+     they leave the street with it, out of sight past the screen's edge, never out of the world on the kerb (people kit P1) */
+  if(C.push && s.push === false && q.carP && C.car.seat){ const c = q.carP, h = c.fdir*Math.PI/2, ca = Math.cos(h), sa = Math.sin(h), [u, v] = C.car.seat;
+    q.aboard = { x: c.x + ca*u - sa*v, y: c.y + sa*u + ca*v, th: Math.PI/2, k }; }
   return q;
 }
 /* A CAST MEMBER'S CAR (C.car, the porter's patient going home): at the kerb (x, y) facing fdir, driven in from x 'from'
@@ -60746,7 +60922,7 @@ function hospCastCarsWorld(t){
   const out = [];
   for(const w of hospInHaz(1).walk){ if(!w.cast || !w.cast.car) continue;
     const c = hospCastAt(w.cast, t - (w.dly || 0)).carP; if(!c) continue;
-    const th = c.fdir*Math.PI/2; out.push({ x: c.x, y: c.y, dx: Math.cos(th), dy: Math.sin(th) }); }
+    const th = c.fdir*Math.PI/2, VK = VAN_KINDS[c.kind]; out.push({ x: c.x, y: c.y, dx: Math.cos(th), dy: Math.sin(th), len: VK ? VK.len : CARC.len }); }
   for(let i = 0; i < 2; i++){ const V = hospAmbVanAt(i, t); if(V && (V.y > HOSP.podium.y1 + 300 || V.y < HOSP.podium.y0 - 300)) out.push({ x: V.x, y: V.y, dx: Math.cos(V.th), dy: Math.sin(V.th), len: 2*HOSP_AMB.hl + 20 }); }   // (and the ambulances while they are out on the street: HOSP_AMB_RUN -- in the drive and the bay they hold up no one)
   return out;
 }
@@ -60803,7 +60979,7 @@ function hospWalkerAt(w, t){
   if(him){ q.x += him.x; q.y += him.y; if(q.push){ q.push.x += him.x; q.push.y += him.y; } q.giveWay = him.k; }
   if(!w.cast || !L || L.length < 2) return q;
   let S = L._sep;
-  if(!S || S.t !== t){ S = L._sep = { t, P: L.map(x => { if(!x.cast || x.knock || x.cast.noSep) return null; const r = hospWalkerRaw(x, t); return r.hidden || r.alpha < 0.05 ? null : r; }) }; }   // (fading in at a door counts: they are there)
+  if(!S || S.t !== t){ S = L._sep = { t, P: L.map(x => { if(!x.cast || x.knock || x.cast.noSep) return null; const r = hospWalkerRaw(x, t); return r.hidden ? null : r; }) }; }
   const c = Math.cos(q.th), sn = Math.sin(q.th), me = L.indexOf(w);
   let ox = 0, oy = 0;
   /* (a porter's chair counts as part of them: theirs and anyone else's) */
@@ -60822,7 +60998,7 @@ function hospWalkerAt(w, t){
 function hospWalkerRaw(w, t){
   t -= w.dly || 0;
   if(w.cast){ const q = hospCastAt(w.cast, t), ox = w.ox || 0, oy = w.oy || 0;   // (one of the ground floor's cast: HOSP_CAST)
-    q.x += ox; q.y += oy; if(q.push){ q.push.x += ox; q.push.y += oy; } if(q.carP){ q.carP.x += ox; q.carP.y += oy; } return q; }
+    q.x += ox; q.y += oy; if(q.push){ q.push.x += ox; q.push.y += oy; } if(q.carP){ q.carP.x += ox; q.carP.y += oy; } if(q.aboard){ q.aboard.x += ox; q.aboard.y += oy; } return q; }
   /* up and back along their line, as a long thin loop (NAT_WALK): out a step to one side, round at the end, back a
      step to the other -- not a flip on the spot -- at their own pace */
   const L = Math.abs(w[1] - w[0]) || 1, g = w[1] >= w[0] ? 1 : -1, sd = Math.abs(Math.round(w[0]*7 + w[2]*3)) >>> 0;
@@ -60872,7 +61048,7 @@ function hospHazRun(scene, ow, dt, H, free){
   for(const w of H.walk){
     if(w.knock || knockFast(scene)) continue;                 // (down; or at speed, knocked down -- updateKnocks)
     const p = hospWalkerAt(w, t), dx = ow.px - p.x, dy = ow.py - p.y, d = Math.hypot(dx, dy) || 1;
-    if(p.hidden || p.alpha < 0.5) continue;                                      // (one of the cast out of sight, or only coming: HOSP_CAST)
+    if(p.hidden) continue;                                                       // (one of the cast out of sight: HOSP_CAST)
     if(p.giveWay > 18 && !(w._sayT > t) && !(HOSP_GIVE._t > t) && pk && pk.name === HOSP_IN.name && typeof scene.npcSay === "function"){
       w._sayT = t + 15000; HOSP_GIVE._t = t + 3500;
       excuseSay(scene, w, null, 'hall', 1900); }
@@ -69391,7 +69567,7 @@ function hospLiftGo(i, f, now){ liftBankGo(HOSP_BANK, i, f, now); }
 /* the ground floor's cast at car i, or coming to it, in the next HOSP_LIFT_T.ahead */
 function hospCastWillWantCar(i, now){
   const W = hospInHaz(1).walk.filter(w => w.cast && !w.knock && (w.cast._S || hospCastCompile(w.cast) || w.cast._S).some(s => s.car === i));
-  for(let k = 0; k <= HOSP_LIFT_T.ahead; k += 1000) for(const w of W){ const q = hospWalkerRaw(w, now + k); if(!q.hidden && q.car === i) return true; }
+  for(let k = 0; k <= HOSP_LIFT_T.ahead; k += 1000) for(const w of W){ const q = hospWalkerRaw(w, now + k); if(q.car === i) return true; }   // (hidden too: one stepping out of the car or gone into it, its doors held -- P1)
   return false;
 }
 /* THE BANK: the two cars by the lift lobby's glass (HOSP_IN.cars, doors west), every floor; who else wants them -- the ground floor's cast
@@ -69555,7 +69731,7 @@ function hospRiderAt(R, t){
 /* one of the ground floor's cast at the glass lift, its car i's doors open for them (HOSP_CAST: the visitor going up) */
 function hospCastWantsCar(i, t){
   if(HOSP_IN.floor !== 1 || !hospLiftAt(i, 1, t)) return false;
-  for(const w of hospInHaz(1).walk){ if(!w.cast || w.knock) continue; const q = hospWalkerAt(w, t); if(!q.hidden && q.car === i) return true; }
+  for(const w of hospInHaz(1).walk){ if(!w.cast || w.knock) continue; const q = hospWalkerAt(w, t); if(q.car === i) return true; }   // (hidden too: in it, the doors open round them)
   return false;
 }
 /* every frame he is in the hospital (from owLiftTick): the gifts, the
@@ -78096,7 +78272,7 @@ const STRIPE = { z0:20, z1:27 };
 /* HIS BUILDS (drawBotBody): each his BODY / LID / STRIPE / FLAG for the length of his draw, his face's heights mapped onto its front
    (zmap: from his stock 14..54), and the wheels it stands on (unless a rig is fitted) */
 const TP_BUILDS = {
-  racer: { scale: 1.25, BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
+  racer: { scale: 1.25, susp: { out: 7, coil: 6 }, BODY: { hx: 36, hy: 19, z0: 10, z1: 30, ch: 11, bev: 3, bevIn: 2.5 }, LID: { hx: 9.5, hy: 15, z0: 30, z1: 37, ch: 5, bev: 2.5, bevIn: 2, ox: -13 },   /* (half as long, kept at the back, nudged back a little more -- Sir, 2026-11-16) */
     STRIPE: { z0: 15, z1: 19 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 10 + (z - 14)*0.27, noFlag: true, taper: 0.55,   /* (tapered down to a thin nose -- Sir, 2026-11-16) */   /* (no flag -- Sir, 2026-11-16) */
     WHEELS: { r: 10.5, W2: 10, rF: 7.5, W2F: 7.5, xs: [-24, 25], side: 23, tread: 'slick', wall: 'redline' } },   /* (Sprocket's ride now -- Sir, 2026-12-03: "replace racer with sprocket": his red-line slicks) */
   /* the Tuk-tuk (Sir, 2026-11-16): a tall cab with open sides, his lid its overhanging canopy, his face its windscreen, two wheels at the
@@ -78168,12 +78344,12 @@ const TP_BUILDS = {
     trim: { exh: 'none', coil: 0xe8b52a, bumper: 0x2b2e33, bar: 0x2b2e33, lb: 'none', shocks: 'side', bull: 0xe8b52a, load: true }, printOver: true },
   /* TORQUE'S RIDE (rr-airfield): a drag car off the Hot Rod (its relative: the same kit) -- no fins, no jet: four upswept exhaust stacks a side, a blower
      with its scoop up out of his nose, a wing on struts over his tail, huge slicks behind and bicycle-thin fronts (trim drag). Won off Torque */
-  torque: { scale: 1.25, BODY: { hx: 37, hy: 15, z0: 11, z1: 25, ch: 6, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 11.5, z0: 25, z1: 34, ch: 5, bev: 4, bevIn: 3, ox: -4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],
+  torque: { scale: 1.25, susp: { out: 4 }, BODY: { hx: 37, hy: 15, z0: 11, z1: 25, ch: 6, bev: 3, bevIn: 2.5 }, LID: { hx: 11, hy: 11.5, z0: 25, z1: 34, ch: 5, bev: 4, bevIn: 3, ox: -4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],
     STRIPE: { z0: 14.5, z1: 16.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 11 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 14.5, W2: 15, rF: 7, W2F: 4.5, xs: [-23, 30], side: 25, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true, trim: { drag: 0xd8dde2 }, printOver: true },
   /* NEON'S RIDE (rr-streets): a street racer off Sprocket's (its relative: racer), wider and lower -- a splitter under his nose, a lit skirt along each
      sill, a high wing on two stays, a pair of fat pipes out the back, deep-dished wheels. Won off Neon (trim street) */
-  neon: { scale: 1.25, BODY: { hx: 36, hy: 18, z0: 9, z1: 25, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 13, hy: 13, z0: 25, z1: 34, ch: 6, bev: 4, bevIn: 3.5, ox: -5 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+  neon: { scale: 1.25, susp: { out: 7, coil: 6 }, BODY: { hx: 36, hy: 18, z0: 9, z1: 25, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 13, hy: 13, z0: 25, z1: 34, ch: 6, bev: 4, bevIn: 3.5, ox: -5 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
     STRIPE: { z0: 13, z1: 15 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 70], zmap: z => 9 + (z - 14)*0.3, noFlag: true, noBracket: true, taper: 0.7,
     WHEELS: { r: 10.5, W2: 11, rF: 10, W2F: 9.5, xs: [-23, 23], side: 23.5, tread: 'slick' }, kit: 'hotrod', trim: { street: 0xff5fc8 }, printOver: true },
   /* SPROCKET'S EXPRESS (rr-duel): his racer (its relative) dressed for a round -- the same long nose, his lid a tall cargo box at the back with a parcel
@@ -78181,15 +78357,15 @@ const TP_BUILDS = {
   express: { scale: 1.25, BODY: { hx: 35, hy: 17, z0: 10, z1: 26, ch: 9, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 14.5, z0: 26, z1: 45, ch: 4.5, bev: 2.5, bevIn: 2, ox: -13 },
     STRIPE: { z0: 14, z1: 17 }, FLAGB: { x: -39.5, y: 12.4 }, FLAGZ: [26, 74], zmap: z => 10 + (z - 14)*0.3, noFlag: true, noBracket: true, taper: 0.62,
     WHEELS: { r: 10.5, W2: 10, rF: 8.5, W2F: 8, xs: [-23, 24], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', trim: { courier: 0xc9ced4 }, printOver: true },
-  /* AXLE'S KART (gap-kart-race): a racing kart off the drag car (the Hot Rod's kit): a low pan of a body, a pod each side between the wheels, tube
+  /* AXLE'S KART (gap-kart-race): a racing kart off the drag car (the Hot Rod's kit): a low pan of a body, tube
      bumpers fore and aft, a seat back, a little engine behind it and a steering wheel ahead, his lid the helmet with its visor (trim kart). Won off Axle */
-  axle: { scale: 1.25, BODY: { hx: 31, hy: 12.5, z0: 8, z1: 18, ch: 5, bev: 2.5, bevIn: 2 }, LID: { hx: 9, hy: 9.5, z0: 18, z1: 35, ch: 4.5, bev: 4, bevIn: 3, ox: -3 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
+  axle: { scale: 1.25, susp: { out: 2.5 }, BODY: { hx: 31, hy: 12.5, z0: 8, z1: 18, ch: 5, bev: 2.5, bevIn: 2 }, LID: { hx: 9, hy: 9.5, z0: 18, z1: 35, ch: 4.5, bev: 4, bevIn: 3, ox: -3 }, windshield: [0x4b5560, 0x3a424c, 0x2b3139],
     STRIPE: { z0: 10.5, z1: 12.5 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [20, 58], zmap: z => 8 + (z - 14)*0.3, noBracket: true, taper: 0.6,
     WHEELS: { r: 9.5, W2: 11, rF: 8, W2F: 8, xs: [-22, 23], side: 24, tread: 'slick' }, kit: 'hotrod', noFlag: true, trim: { kart: 0xd8dde2 }, printOver: true },
   /* the Hot Rod: long and low, a big supercharger up through his hood with its scoop, chrome headers out each side, fat slicks behind,
      skinny fronts */
   /* (no -- Sir, 2026-11-16: the classic bubble-top cruiser it already looked like: no blower, his lid a glass bubble, two tall fins out the back) */
-  hotrod: { scale: 1.25, BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
+  hotrod: { scale: 1.25, susp: { out: 5 }, BODY: { hx: 34, hy: 16, z0: 12, z1: 26, ch: 5, bev: 3, bevIn: 2.5 }, LID: { hx: 14, hy: 12, z0: 26, z1: 35, ch: 5, bev: 4.5, bevIn: 3.5, ox: 4 }, windshield: [0x9cc9dc, 0x78aec6, 0x4f86a0],   // (his lid in his paint, its front faces glass: a windscreen -- Sir, 2026-11-16)
     STRIPE: { z0: 16, z1: 19 }, FLAGB: { x: -30, y: 12 }, FLAGZ: [26.5, 64], zmap: z => 12 + (z - 14)*0.35, noBracket: true,
     WHEELS: { r: 11.5, W2: 12, rF: 7, W2F: 5, xs: [-22, 25], side: 23, tread: 'slick', wall: 'redline' }, kit: 'hotrod', noFlag: true } };   // (no flag -- Sir, 2026-11-16)   // (sand tyres, grey: paddles on the backs, a ribbed front -- Sir, 2026-11-16)   // (fat rears, smaller fronts -- Sir, 2026-11-16)
 /* A BUILD'S OWN SKINS (Sir, 2026-11-16: "skins for these specific builds"): a paint job made for one build -- his body and stripe, and
@@ -202745,11 +202921,63 @@ function xrayNearK(x, y, r, bx, by){
      ref       their own record in their population (for knock-downs, says)
      solid     true: he cannot drive through them; false: he knocks them down
      hold(dt)  pause their clock by dt ms (while they are down), if they have one */
+/* ONE RULE FOR EVERYONE (Sir, 2026-12-28, of a story's people he drove straight through: "they should all have the same qualities as people i
+   thought we made that a rule"): a population listed with no knock spec that is not solid either gets the street's own here, by itself (cpFolk,
+   from CITY_PEOPLE.add) -- run into hard they go down, get up and have words; nudged they say so; and he cannot roll through them. Nothing to
+   remember when a story adds its people: only list them. `elsewhere: true` on a population whose own pass already does it (the route's walkers).
+   Its people need no record of their own: each is given one (its ref) by kind and order. While they are down their population's own drawing of
+   them is held back (cpFolkDown, drawPersonHull). An entry may say hold(dt) (its walk's clock held while down; without it someone walking is
+   solid and has a word but keeps their feet, as they would come up elsewhere), `sits: true` for someone sat on an edge with nowhere to fall (a word, no fall), and `inside: true` for someone behind glass or a counter: left alone.
+     knock.lines  optional { kind: { bump, down, up, mad, kind, leave, kindLeave } }: their own words; the rest are the street's
+     hit, body, dz   how near counts as run into; the body he stops at; how far apart in height they still meet */
+const CP_FOLK = { hit: 54, body: 13, dz: 110, groups: [], list: [], at: -1, down: [] };
+function cpFolk(g){
+  const each0 = g.each, recs = new Map(), lines = g.lines || {};
+  CP_FOLK.groups.push(g);
+  g.knock = { kind: 'folk',
+    test: (p, sc) => Math.abs((p.z || 0) - (sc.botZ || 0)) < CP_FOLK.dz &&  Math.hypot(p.x - sc.botX, p.y - sc.botY) < CP_FOLK.hit,
+    make(p, sc, t){ const L = cpLook(p), W = lines[p.kind];
+      if(!L || p.sits || (p.moving && !p.hold)){ sc.bumpFrom(p, p.ref, t); return null; }   // (kept their feet: a word, and he is stopped)
+      const a = cpLookArr(L); a[0] = Object.assign({}, L.build);                  // (their body's own copy: how the fallen one is told from their population's drawing)
+      return { look: a, z: p.z || 0, mood: p.kid ? 'polite' : undefined, noKick: !!p.kid, lines: W || null, sayDown: W ? W.down : undefined }; },
+    done(K, p){ if(K) CP_FOLK.down.push({ rec: p.ref, K, look: cpLook(p) }); },
+    bump(p){ const W = lines[p.kind]; return W ? W.bump : null; } };
+  g.each = function(scene, t, fn, opts){
+    const n = {};
+    each0.call(this, scene, t, e => {
+      if(e.inside){ e.ko = null; return fn(e); }
+      const k = e.kind + '#' + (n[e.kind] = (n[e.kind] || 0) + 1);
+      let R = recs.get(k); if(!R) recs.set(k, R = { kind: e.kind, knock: null });
+      R.x = e.x; R.y = e.y; R.t = t; if(!e.ref) e.ref = R;
+      if(!R.knock) fn(e);                                                         // (down: the knocked-down group has them)
+    }, opts);
+  };
+}
+/* someone of a story is down (their kind): it waits for them to be up */
+function cpFolkIsDown(kind){ return CP_FOLK.down.some(D => D.rec.knock && D.rec.kind === kind); }
+/* their population's drawing of someone who is down: held back -- at their place, or wearing their look, but never the fallen one
+   themselves (their own copy of the build: a[1], drawPersonHull's arguments after z; none from stillPerson, a population's alone) */
+function cpFolkDown(x, y, a){
+  for(const D of CP_FOLK.down){ if(!D.rec.knock || (a && a[1] === D.K.look[0])) continue;
+    if(Math.abs(x - D.rec.x) + Math.abs(y - D.rec.y) < 12 || (a && a[1] === D.look.build && a[2] === D.look.skin && a[3] === D.look.shirt && a[5] === D.look.hair)) return true; }
+  return false;
+}
+/* solid (CITY_PEOPLE.blocks): not nearer to someone than he is already -- he can always back away */
+function cpFolkBlock(x, y, r){
+  const sc = typeof scn === "function" ? scn() : null, ow = sc && sc.ow; if(!ow || !ow.on || fleetIsSail()) return null;
+  const t = sc.time.now, F = CP_FOLK;
+  if(F.at !== t){ F.at = t; F.list = []; for(const g of F.groups){ try { g.each(sc, t, p => { if(!p.hidden && !p.inside && Math.abs(p.x - ow.px) + Math.abs(p.y - ow.py) < 900) F.list.push(p); }); } catch(e){} } }
+  for(const p of F.list){
+    const d = Math.hypot(x - p.x, y - p.y);
+    if(d < r + F.body && Math.abs((p.z || 0) - (sc.botZ || 0)) < F.dz && d < Math.hypot(ow.px - p.x, ow.py - p.y) - 0.01) return true;
+  }
+  return null;
+}
 const CITY_PEOPLE = {
   groups: [],
   /* a population: { name, where, solid, each(scene, t, fn, opts), knock } -- each() calls fn once per person out now.
      knock (optional): what happens when he runs into one of them (see KNOCK SPEC below); a population without it cannot be knocked down */
-  add(g){ this.groups.push(g); return g; },
+  add(g){ if(g.each && !g.solid && !g.knock && !g.elsewhere) cpFolk(g); this.groups.push(g); return g; },   // (nobody is left out: ONE RULE FOR EVERYONE)
   /* fn(p) for every person in the game at t; a population that throws is reported once and skipped, never the frame.
      opts.knock: only the populations that can be knocked down, and only while their knock.when(scene) holds (a room he is not in is not asked) */
   each(scene, t, fn, opts){
@@ -202818,6 +203046,7 @@ CITY_PEOPLE.blocks('pocket', (x, y, r) => ballroomWalkerBlock(x, y, r));
 CITY_PEOPLE.blocks('pocket', (x, y, r) => walkinPeopleBlock(x, y, r));
 CITY_PEOPLE.blocks('world', (x, y, r) => derbyWalkerBlock(x, y, r), { block: OW_DECK_BLOCK });
 CITY_PEOPLE.blocks('world', (x, y, r) => motelPeopleBlock(x, y, r), { block: OW_DECK_BLOCK, ground: true });
+CITY_PEOPLE.blocks('world', (x, y, r) => cpFolkBlock(x, y, r), { block: OW_DECK_BLOCK, ground: true });
 /* an entry with its defaults filled in */
 function cpEntry(g, o){ return Object.assign({ z: 0, h: null, moving: false, hidden: false, kind: 'walker', look: null, lookFn: null, ref: null, group: g.name, solid: !!g.solid, hold: null, ko: g.knock || null }, o); }
 /* their look (partyLook's shape), worked out only when asked: a population hands over lookFn, not a look it made for everyone each frame */
@@ -203215,7 +203444,7 @@ CITY_PEOPLE.add({ name: 'Volcano Day', where: "Tide Pool Elementary's front yard
   each(scene, t, fn){
     const now = scene.time.now, L = vdLooks();
     for(const [kind, at, look] of [['science teacher', vdBruceAt(now), L.bruce], ['pupil', vdMiaAt(now), L.mia]])
-      if(at) fn(cpEntry(this, { x: at.x, y: at.y, th: at.th, moving: !!at.moving, kind, look }));
+      if(at) fn(cpEntry(this, { x: at.x, y: at.y, th: at.th, moving: !!at.moving, kid: kind === 'pupil', kind, look }));
   } });
 /* VOLCANO DAY, IN THE REGISTRY (R9); in the story order with the neighbours (chapter 2), the chapters after it moved on one */
 MISSIONS['volcano-day'] = { name: 'Volcano Day', giver: 'Bruce, Tide Pool Elementary', window: 'shops', places: ['Tide Pool Elementary', 'Seabreeze Grocer'],
@@ -204751,11 +204980,11 @@ function btLooks(){
   return btLooks.c || (btLooks.c = { keeper: streetLook(0xba17, { adult: true, aid: 'none', type: 'fisher', sex: 'm' }),
     cust: BT_PLAN.CARS.map((c, i) => streetLook((0xb0a7 + i*7919) >>> 0, { adult: true, aid: 'none', jobs: i === 1 ? ['fisher'] : null })) });
 }
-CITY_PEOPLE.add({ name: 'The Bait & Tackle', where: "the bait and tackle shop on Pelican Harbor's apron, its lot, and the quay over the road", solid: true,
+CITY_PEOPLE.add({ name: 'The Bait & Tackle', where: "the bait and tackle shop on Pelican Harbor's apron, its lot, and the quay over the road", solid: false,
   each(scene, t, fn){
     if(!BT.cust) return;
     const L = btLooks(), k = btKeeperAt(scene.time.now);
-    fn(cpEntry(this, { x: k.x, y: k.y, th: k.th, moving: false, kind: 'bait shop keeper', look: L.keeper }));
+    fn(cpEntry(this, { x: k.x, y: k.y, th: k.th, moving: false, inside: true, kind: 'bait shop keeper', look: L.keeper }));
     BT.cust.forEach((C, i) => { const p = C.now; if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.x < harborGeo().quay.x1 ? 6 : 0, th: p.th, moving: !!p.moving, kind: p.fish ? 'angler' : 'customer', look: L.cust[i] })); });
   } });
 /* the draw: the parked cars (cached), the keeper, the customers -- a rod in hand once bought, over the water while fishing */
@@ -204835,10 +205064,10 @@ function harborAnglers(){
 function anglerLook(a){ return a._look || (a._look = streetLook((0xa49e1 + a.seed*7919) >>> 0, { adult: true, aid: 'none', jobs: a.seed % 3 === 0 ? ['fisher'] : null })); }
 /* the cycle: fishing (the float bobbing) most of it, then reeling in, then the cast */
 function anglerPhase(a, now){ const P = 26000, u = ((now + a.seed*1331) % P + P) % P; return u < 21500 ? { k: 'fish', u } : u < 24000 ? { k: 'reel', f: (u - 21500)/2500 } : { k: 'cast', f: (u - 24000)/2000 }; }
-CITY_PEOPLE.add({ name: 'Harbor anglers', where: "fishing round Pelican Harbor: the breakwater, the finger docks' ends, the island pier, the beach", solid: true,
+CITY_PEOPLE.add({ name: 'Harbor anglers', where: "fishing round Pelican Harbor: the breakwater, the finger docks' ends, the island pier, the beach", solid: false,
   each(scene, t, fn){
     if(!WORLDGEN_COAST) return;
-    for(const a of harborAnglers()) fn(cpEntry(this, { x: a.x, y: a.y, z: a.z, th: a.th, moving: false, kind: 'angler', look: anglerLook(a), h: a.seat ? 110 : null }));
+    for(const a of harborAnglers()) fn(cpEntry(this, { x: a.x, y: a.y, z: a.z, th: a.th, moving: false, sits: !!a.seat, kind: 'angler', look: anglerLook(a), h: a.seat ? 110 : null }));
   } });
 function anglersQueue(scene, t, queuePerson, layerFor){
   if(!WORLDGEN_COAST) return;
@@ -207240,13 +207469,13 @@ function fyQueue(scene, t, queuePerson, keyQueue, layerFor){
       });
   }
 }
-CITY_PEOPLE.add({ name: 'Flats Fire Training Yard', where: 'the fire training yard on Veterans Memorial Park\'s cell 2,6, across from The Flats Fire Station', solid: true,
+CITY_PEOPLE.add({ name: 'Flats Fire Training Yard', where: 'the fire training yard on Veterans Memorial Park\'s cell 2,6, across from The Flats Fire Station', solid: false,
   each(scene, t, fn){
     const L = FY_LIFE;
-    if(L.on){ for(const c of L.crew || []){ const p = fyRunnerAt(c, t); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'firefighter', ref: c })); }
-      fn(cpEntry(this, { x: FY_PLAN.NOZ.x, y: FY_PLAN.NOZ.y, th: FY_PLAN.NOZ.th, moving: false, kind: 'firefighter' })); }
-    const c = fyCaptAt(t); if(c && !ohCaptAtDoor(c)) fn(cpEntry(this, { x: c.x, y: c.y, th: c.th, moving: !!c.moving, kind: 'fire captain' }));
-    for(let k = 0; k < FY_KIDS.length; k++){ const p = fyKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'kid' })); }
+    if(L.on){ for(const c of L.crew || []){ const p = fyRunnerAt(c, t); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'firefighter', look: fyLook(c.k) })); }
+      fn(cpEntry(this, { x: FY_PLAN.NOZ.x, y: FY_PLAN.NOZ.y, th: FY_PLAN.NOZ.th, moving: false, kind: 'firefighter', look: fyLook('noz') })); }
+    const c = fyCaptAt(t); if(c && !ohCaptAtDoor(c)) fn(cpEntry(this, { x: c.x, y: c.y, th: c.th, moving: !!c.moving, kind: 'fire captain', look: fyLook('capt') }));
+    for(let k = 0; k < FY_KIDS.length; k++){ const p = fyKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kid: true, kind: 'kid', look: fyLook('kid' + k) })); }
   } });
 /* every frame (after owStep): the yard's life, and its story (OPEN HOUSE: ohTick) */
 function fyTick(scene, ow){
@@ -208175,12 +208404,22 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
     if(p){ const b = 0.15*Math.sin(now/180 + k); person(p, cplCrewLook(k), p.work === 'catch' ? { lift: [1.45 + b, 1.45 - b], bend: [0.3, 0.3] } : p.work === 'bolt' ? { lift: [0.38 + b, 0.38 - b], bend: [1.1, 1.0] } : null); } }
 }
 CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behind Tide Pool Elementary: the ranger at her kiosk, the maintenance hand on the stair", solid: false,
+  /* (their own words when he runs into them: cpFolk) */
+  lines: {
+    'sign contractor': { bump: ["Whoa, easy, Tipsey!", "Careful, pal!", "Mind the toes!"], down: ["Whoa!", "Oof!", "Hey, hey!"],
+      up: ["I'm fine. Hard hat's for that.", "Ow. Okay. I'm up."], mad: ["We've got one letter truck and you hit me?", "Slow down round the crew!"],
+      kind: ["No harm done, Tipsey.", "Busy day, I get it."], leave: ["Back to my sign."], kindLeave: ["Easy on that throttle, okay?"] },
+    'rigger': { bump: ["Hey, watch the rigger!", "Easy there!", "Whoa, wheels!"], down: ["Whoa!", "Oof!"],
+      up: ["Still in one piece.", "Ow. Good boots."], mad: ["You look before you roll on my site!", "I hang ten feet up and get hit down here?"],
+      kind: ["I'm okay, little guy.", "I've had worse from a loose strap."], leave: ["I've got straps to check."], kindLeave: ["Roll slow, okay?"] },
+    'hillside crew': { bump: ["Careful up here!", "Whoa, mind the edge!"], down: ["Whoa!", "Oof!"], up: ["I'm all right.", "Ow. That's a hard hill."],
+      mad: ["There's people working here!"], kind: ["No harm done."], leave: ["Back to it."], kindLeave: ["Mind the edge, Tipsey."] } },
   each(scene, t, fn){
     const r = cplRangerAt(t), h = cplHandAt(t);
-    fn(cpEntry(this, { x: r.x, y: r.y, th: r.th, moving: !!r.moving, kind: 'hill ranger', look: cplLook('ranger') }));
+    fn(cpEntry(this, { inside: !r.moving, x: r.x, y: r.y, th: r.th, moving: !!r.moving, kind: 'hill ranger', look: cplLook('ranger') }));
     fn(cpEntry(this, { x: h.x, y: h.y, z: h.z, th: h.th, moving: !!h.moving, kind: 'maintenance hand', look: cplLook('hand') }));
-    if(typeof cplKidAt === "function") for(let k = 0; k < 6; k++){ const p = cplKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'kid', look: cplLook('kid' + k) })); }
-    if(typeof cplBossAt === "function") for(const [p, kind, key] of [[cplBossAt(t), 'sign contractor', 'boss'], [cplRiggerAt(t), 'rigger', 'rigger']]) if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look: cplKerbLook(key) }));
+    if(typeof cplKidAt === "function") for(let k = 0; k < 6; k++){ const p = cplKidAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kid: true, kind: 'kid', look: cplLook('kid' + k) })); }
+    if(typeof cplBossAt === "function") for(const [p, kind, key] of [[cplBossAt(t), 'sign contractor', 'boss'], [cplRiggerAt(t), 'rigger', 'rigger']]) if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind, look: cplKerbLook(key), hold: dt => cplKerbHold(key, dt) }));
     if(typeof cplCrewAt === "function") for(let k = 0; k < CPL_RUN.crew.length; k++){ const p = cplCrewAt(k, t); if(p) fn(cpEntry(this, { x: p.x, y: p.y, z: p.z || 0, th: p.th, moving: !!p.moving, kind: 'hillside crew', look: cplCrewLook(k) })); }
   } });
 /* ==================== LETTERS ON THE HILL (area 10's story; FLEET_MISSIONS 'letters-on-hill': the heavy-lift drone) ====================
@@ -208217,6 +208456,7 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
               trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null,
               u: 0, held: false, hookT: 0, zoom0: null,
+              out: null,                                                  // (the first truck's crew getting out: cplCrewOut)
               sw: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 } };           // (the load's swing under the drone: cplSwingTick)                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
@@ -208421,7 +208661,7 @@ function cplConvoyTick(now){
   if(!Tr) return;
   for(const T of Tr){
     const p = cplTruckPos(T, now);
-    if(T.st === 'in' && p && (T.s || 0) >= p.L) T.st = 'parked';
+    if(T.st === 'in' && p && (T.s || 0) >= p.L){ T.st = 'parked'; if(T.k === 0 && !CPL.out) cplCrewOut(now); }
     else if(T.st === 'out' && p && (T.s || 0) >= p.L) T.st = 'gone';
   }
   const cur = Tr[CPL.cur];
@@ -208436,9 +208676,9 @@ function cplQueueConvoy(scene, vq){
   for(const T of Tr){
     const p = cplTruckPos(T, now);
     if(!p || !scene.visWorldPt(p.x, p.y, 520, 560)) continue;
-    const draw = (gg, t) => {
-      const wp = p.moving ? ((p.x/40) % 1000) : 0;
-      scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, 0x5e7 + T.k*977, null);
+    const wp = p.moving ? ((p.x/40) % 1000) : 0, seed = 0x5e7 + T.k*977, drv = trafficDriverData("semiflat", seed);
+    const draw = (gg, t) => { scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, seed, drv); load(gg); };
+    const load = gg => {
       if(T.letter){ const Lp = cplDeckLetter(p.x, p.y, p.fdir), K = scene.K, W = (x, y, z) => scene.W(x, y, z);
         /* the A-frame behind it: two raked posts and a ridge, the letter standing against them */
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
@@ -208447,9 +208687,14 @@ function cplQueueConvoy(scene, vq){
         cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch);
         cplDrawDeckRig(scene, gg, Lp, T.ch, CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur && !p.moving ? cplRingAt(scene.ow, now) : cplRingRest(Lp)); }
     };
-    if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
+    const cab = cplCabNow(T, now);
+    if(cab){                                                                     // (Hollis and Wren in it, or getting out: live, the letter over its deck)
+      vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed);
+      vq.push({ depth: p.x + p.y + 0.01, fn: (g) => load(g) });
+    }
+    else if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
     else if(CPL.stage === 'hook' && CPL.hookT && T.k === CPL.cur) vq.push({ depth: p.x + p.y, fn: (g) => draw(g, 0) });   // (live while Wren pulls its ring across)
-    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
+    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi2|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
 /* ==================== ITS PEOPLE ==================== */
@@ -208460,17 +208705,48 @@ function cplKerbLook(key){
   const C = CPL_RUN.people[key], U = MAINT_UNIFORM, B = streetLook(C.seed, { adult: true, aid: 'none', type: C.sex === 'f' ? 'woman' : 'man', sex: C.sex });
   return (_cplLooks[key] = Object.assign({}, B, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
 }
+/* THEY COME WITH THE TRUCK (Sir, 2026-12-28: "lets have them be in the first truck when it pulls up not just hanging out on the street"):
+   Hollis beside the driver, Wren behind him, till it has parked; then out by the cab's pavement door one after the other -- Hollis to
+   Tipsey, Wren to her place by the trailer. Before that neither is anywhere on the street */
+const CPL_OUT = { first: 700, next: 1900 };                                    // (ms from parked to Hollis's step down; from his to Wren's)
+function cplCrewOut(now){
+  const Kb = CPL_RUN.kerb, V = { x: Kb.x, y: Kb.y, f: Kb.fdir }, DW = carDoorWay('semiflat', 1.05), way = DW.path.map(q => vanCabPt(V, -DRIVER_B, q[0], q[1]));
+  const to = B => way.concat([{ x: way[way.length - 1].x + 20, y: B.y }, { x: B.x, y: B.y }]), t0 = now + CPL_OUT.first;
+  CPL.out = { door: way[way.length - 1], doorMs: meetWalkMs(walkPathLen({ pts: way })),
+              boss: { pts: to(CPL_RUN.boss), t0, leave: null }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null } };
+}
+/* the first truck's cab: who is still in it, its pavement door (null once they are out and it is shut) */
+function cplCabNow(T, now){
+  if(T.k !== 0 || (T.st !== 'in' && T.st !== 'parked')) return null;
+  const O = CPL.out, D = CREW_DOOR, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
+  if(!O) return { passenger: cplKerbLook('boss'), doorP: 0 };
+  const a = O.t0a || (O.t0a = O.boss.t0), b = O.t0b || (O.t0b = O.rigger.t0);
+  if(now > b + D.after + D.shut) return null;
+  return { passenger: now < a ? cplKerbLook('boss') : now < b ? cplKerbLook('rigger') : null, doorP: Math.min(sm((now - a + D.before)/D.open), 1 - sm((now - b - D.after)/D.shut)) };
+}
+/* their clocks held while they are down (cpFolk) */
+function cplKerbHold(key, dt){
+  for(const W of [key === 'boss' ? CPL.boss : CPL.rig, CPL.out && CPL.out[key]]) if(W){ W.t0 += dt; if(W.leave != null) W.leave += dt; }
+}
+/* Hollis's talk is over: from where he stands to his place by the kerb */
+function cplBossBack(now){
+  const p = CPL.boss && hospWalkAt(CPL.boss, now), B = CPL_RUN.boss;
+  if(p && CPL.out) CPL.out.boss = { pts: [{ x: p.x, y: p.y }, { x: B.x, y: B.y }], t0: now, leave: null, th0: p.th };
+  CPL.boss = null;
+}
+function cplKerbAt(key, now, look){
+  const O = CPL.out, W = O && O[key], B = CPL_RUN[key]; if(!W || now < W.t0) return null;     // (not here yet, or still in the cab)
+  const th = lhGlance(look, now, key === 'boss' ? 21 : 23); W.faceTh = look;
+  const p = walkPathAt(W, now);
+  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? p : { x: B.x, y: B.y, th, moving: false };
+}
 function cplBossAt(now){
   if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return p; CPL.boss = null; }
-  if(!CPL.crewOn) return null;
-  const B = CPL_RUN.boss, Kb = CPL_RUN.kerb;
-  return { x: B.x, y: B.y, th: lhGlance(Math.atan2(Kb.y - B.y, Kb.x - B.x), now, 21), moving: false };
+  const B = CPL_RUN.boss, Kb = CPL_RUN.kerb; return cplKerbAt('boss', now, Math.atan2(Kb.y - B.y, Kb.x - B.x));
 }
 function cplRiggerAt(now){
   if(CPL.rig){ const p = hospWalkAt(CPL.rig, now); if(p) return p; CPL.rig = null; }
-  if(!CPL.crewOn) return null;
-  const B = CPL_RUN.rigger, Kb = CPL_RUN.kerb;
-  return { x: B.x, y: B.y, th: lhGlance(Math.atan2(Kb.y - B.y, Kb.x + 140 - B.x), now, 23), moving: false };
+  const B = CPL_RUN.rigger, Kb = CPL_RUN.kerb; return cplKerbAt('rigger', now, Math.atan2(Kb.y - B.y, Kb.x + 140 - B.x));
 }
 /* THE KIDS on the playground (cheering at the lights) */
 const CPL_KIDS = [[23280, -880], [23460, -930], [23640, -870], [23820, -940], [24000, -880], [24180, -920]];
@@ -208544,7 +208820,7 @@ function cplAccept(){
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   const now = scene.time.now, ow = scene.ow, L = fleetBayOf('dronelift');
-  if(CPL.boss) CPL.boss.leave = now;
+  cplBossBack(now);
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1; CPL.u = 0; CPL.held = false; CPL.hookT = 0;
   if(!CPL.trucks) cplConvoyStart(scene, now);
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
@@ -208570,7 +208846,7 @@ function cplDecline(){
   const scene = scn();
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  if(CPL.boss) CPL.boss.leave = scene.time.now;
+  cplBossBack(scene.time.now);
   CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate;
 }
 /* ==================== THE WINCH ==================== */
@@ -208716,11 +208992,11 @@ function cplTick(scene, ow){
   const R = CPL, now = scene.time.now;
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
   /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
-  if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask';
+  if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask' && R.stage !== 'pull';
   const duskOn = !cplDone() && (cplBusy() || missionInWindow('dusk'));
   if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
-    R.trucks = null;                                       // (the kerb is empty till he stops: cplConvoyStart)
+    R.trucks = null; R.out = null;                         // (the kerb is empty till he stops: cplConvoyStart)
   }
   cplConvoyTick(now);
   if(R.crew && R.crew.every(W => !W || (W.leave != null && !walkPathAt(W, now)))) R.crew = null;
@@ -208741,8 +209017,15 @@ function cplTick(scene, ow){
       if(!armed(CPL_RUN.gate)) return;
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
       R.crewOn = true; if(!R.trucks) cplConvoyStart(scene, now);
-      R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      const p = cplBossAt(now) || CPL_RUN.boss;
+      R.stage = 'pull';
+      return;
+    }
+    case 'pull': {
+      /* the truck on its way in with them (he may roll off: it parks and they wait there for him); parked, Hollis is down from the cab and over to him */
+      if(!owMatContains(scene, CPL_RUN.gate.mat)){ R.stage = 'idle'; return; }
+      const O = R.out; if(!O || now < O.boss.t0 + (O.met ? 0 : O.doorMs) || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      const p = cplBossAt(now); if(!p) return;
+      O.met = true; R.stage = 'ask'; ow.vel = 0; cineBars(true);
       R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
@@ -217309,7 +217592,7 @@ function secShiftGame(cfg, onDone){
     G.cast = cfg.cast.map(d => { const c = Object.assign({}, d); castReset(c, rnd(2, 6) + d.step[0]); return c; });
     G.hour = fromHour; G.hourT = 0; G.t = 0; G.power = power; G.snap = { hour: fromHour, power }; G.allHeld = false;
     G.up = true; G.upK = 1; G.flash = 0; G.flashCd = 0; G.bots = []; G.botCd = (cfg.bot ? Array(cfg.bot.n || 1).fill(0) : []); G.dark = 0; G.jolt = null; G.shake = 0;
-    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {};
+    G.ping = CAMS.map(() => -9); G.runs = []; G.parcels = CAMS.map(c => c.porch ? 2 : 0); G.hits = 0; G.dead = CAMS.map(() => false); G.smash = null; G.text = null; G.texted = G.texted || {}; G.dawn = null; G.marks = {}; G.tagged = 0; G.paint = {}; G.lensK = CAMS.map(() => 0);
   }
   /* the night speeding up by the hour (Sir, 2026-12-17): moves come sooner (pace), and a lens is lost sooner -- never under cfg.minDwell, nor,
      for a pirate (only the bot moves him), under the bot's trip and cfg.botSpare more */
@@ -217584,7 +217867,10 @@ function secShiftGame(cfg, onDone){
         /* TOO LATE (Sir, 2026-12-17: "you click over to that camera and its a jump scare cz its to late"): past its patience the camera is
            its; watched, the jolt comes at once, else the moment he clicks over to it (press); never looked at, it's wrecked quietly a while on */
         if(c.late){ if(G.t - c.late > 10){ if(scareOnly(c)){ castReset(c, rnd(c.step[0], c.step[1]) + 8); continue; } smash(c); return; } continue; }   // (an animal never looked at: off on its own)
-        if(G.t - c.at > patience(c)){ if(c.spray){ smash(c); return; }   // (THE SPRAYER: no scare -- the glass is painted over, the camera out)
+        /* (THE PAINT STAYS AND BUILDS -- Sir, 2026-12-28, "no wipe clean lets keep partial damage and have it build up so it can get covered qicker in
+           the future": a sprayer adds to what is already on the glass (G.lensK, 0..1, kept the night through); sent off, what he laid stays; full and the camera's out) */
+        if(c.spray){ G.lensK[c.lens] = Math.min(1, (G.lensK[c.lens] || 0) + dt/patience(c)); if(G.lensK[c.lens] >= 1){ smash(c); return; } }
+        else if(G.t - c.at > patience(c)){
           c.late = G.t; if(G.cam === c.lens){ jolt(c); return; } continue; }
         if(G.t > c.noise){ c.noise = G.t + rnd(1.6, 2.6); if(c.spray) secNoise(0.9, 0.07, 2500, 9000); else (c.kind === 'prank' ? sfxSecKnock : sfxSecScratch)(); G.ping[c.lens] = G.t; }   // (the sprayer: the can's long hiss)
         continue;
@@ -217895,7 +218181,7 @@ function secShiftGame(cfg, onDone){
      in drips; at 1 the whole glass is black but for a thin glow round where it's thinnest */
   function lensPaint(x, f, k, seed){ const rr = vRand(seed), N = 14; x.save();
     x.globalAlpha = Math.min(0.92, k*k*0.92); x.fillStyle = '#030504'; x.fillRect(f.x, f.y, f.w, f.h); x.globalAlpha = 1;
-    for(let i = 0; i < N; i++){ const t0 = i/N*0.8, g = Math.max(0, Math.min(1, (k - t0)/0.35)), bx = f.x + f.w*(i ? 0.05 + rr()*0.9 : 0.6), by = f.y + f.h*(i ? 0.05 + rr()*0.9 : 0.75), r = f.h*(0.12 + rr()*0.2)*g, dr = rr();
+    for(let i = 0; i < N; i++){ const t0 = i/N*0.8, g = Math.max(0, Math.min(1, (k - t0)/0.35)), bx = f.x + f.w*(i ? 0.05 + rr()*0.9 : 0.56), by = f.y + f.h*(i ? 0.05 + rr()*0.9 : 0.5), r = f.h*(0.12 + rr()*0.2)*g, dr = rr();
       if(g <= 0) continue;
       const gr = x.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, 'rgba(3,5,4,.97)'); gr.addColorStop(0.7, 'rgba(3,5,4,.9)'); gr.addColorStop(1, 'rgba(3,5,4,0)');
       x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
@@ -218179,17 +218465,44 @@ function secShiftGame(cfg, onDone){
     if(G.flash > 0){ const hold = G.flood && G.t - G.floodT > 0.25, k = hold ? 0.5 : G.flash/0.75, a = hold ? 0.26 : k > 0.7 ? (Math.floor((1 - k)*30) % 2 ? 0.3 : 0.7) : 0.22*k/0.7;   // (held: steady)   // (the strobe, then the light held: the critters in their colours under it)
       x.fillStyle = 'rgba(255,255,235,' + a.toFixed(3) + ')'; x.fillRect(f.x, f.y, f.w, f.h); }
     /* SPRAY-PAINTED (Sir, 2026-12-19: "i think they should spray paint them. thats part of their plan"): a pirate up at a camera sprays its
-       glass -- the can's mist at the bottom of the picture, the paint spreading over it as his patience runs out (a blob at a time, run
-       down in drips); the bot sent in time and the lens is wiped (the paint goes with him); too late and it stays, the camera blind */
+       glass -- the can's mist at the bottom of the picture, the paint spreading over it (a blob at a time, run down in drips); the bot sent
+       in time sends him off but what he laid stays (G.lensK), the next one adding to it; covered, the camera blind */
     if(!G.dead[G.cam]){ const pq = G.cast.find(q => endOf(q) === 'x' && q.lens === G.cam && q.spray && G.hour >= q.from);
-      if(pq){ const k = Math.min(1, (G.t - pq.at)/patience(pq)); lensPaint(x, f, k, G.cam*7919 + 13);
+      if(!pq && G.lensK && G.lensK[G.cam] > 0) lensPaint(x, f, G.lensK[G.cam], G.cam*7919 + 13);   // (what an earlier sprayer left on it)
+      if(pq){ const k = G.lensK[G.cam] || 0;
         /* (his arm up from under the camera, the can at the glass, swept to and fro -- the gull: never his face, that's the grin's scare) */
         const sw = Math.sin(G.t*2.3)*f.w*0.06, nx = f.x + f.w*0.6 + sw, ny = f.y + f.h*0.8, P = secPal({ nv: true }, [(SEC_PIRATE_PIC[pq.mask] || {}).hood || '#b8322a', '#c9ccd2', '#2a2a2a', '#d2a483']);
-        x.save(); x.lineCap = 'round'; x.strokeStyle = P[0]; x.lineWidth = f.w*0.11; x.beginPath(); x.moveTo(f.x + f.w*0.78, f.y + f.h*1.08); x.quadraticCurveTo(f.x + f.w*0.72, f.y + f.h*0.98, nx + f.w*0.04, ny + f.h*0.12); x.stroke();   // (the sleeve)
-        secEll(x, nx + f.w*0.035, ny + f.h*0.1, f.w*0.05, f.w*0.045, P[3]);   // (the hand round the can)
-        x.fillStyle = P[1]; x.fillRect(nx - f.w*0.03, ny - f.h*0.02, f.w*0.06, f.h*0.14); x.fillStyle = P[2]; x.fillRect(nx - f.w*0.015, ny - f.h*0.045, f.w*0.03, f.h*0.03);   // (the can, its cap and nozzle)
+        /* (THE HAND AND CAN -- Sir, 2026-12-28, "lets improve the hand holding the spray can too": back to front -- the sleeve, its cuff, the gloved
+           palm behind the can, the can (round: lit down its middle, its label in his tag's colour, the shoulder and the actuator), the fingers
+           curled across its front one under another, the forefinger last, up on the button) */
+        const u = f.w, cw = u*0.075, chh = u*0.19, cx = nx, yT = ny, yB = ny + chh, C2 = secPal({ nv: true }, ['#7d8086', '#eef0f3', '#474a4f', '#55585c', '#8a8d90', SEC_MASK_TAG[pq.mask] || '#ff3fa6', '#262626', '#1a1a1a']);
+        x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+        const wx = cx + cw*0.95, wy = yT + chh*0.62;   // (the wrist, below the can's right side)
+        x.strokeStyle = P[0]; x.lineWidth = u*0.13; x.beginPath(); x.moveTo(f.x + f.w*0.9, f.y + f.h*1.12); x.quadraticCurveTo(f.x + f.w*0.82, f.y + f.h*1.0, wx + u*0.03, wy + u*0.07); x.stroke();   // (the sleeve)
+        x.strokeStyle = C2[6]; x.lineWidth = u*0.115; x.beginPath(); x.moveTo(wx + u*0.045, wy + u*0.1); x.lineTo(wx + u*0.03, wy + u*0.07); x.stroke();   // (its cuff)
+        secEll(x, wx - u*0.016, wy - u*0.004, u*0.036, u*0.05, C2[3]);   // (the gloved palm, round behind the can)
+        { const gr = x.createLinearGradient(cx - cw/2, 0, cx + cw/2, 0); gr.addColorStop(0, C2[2]); gr.addColorStop(0.38, C2[1]); gr.addColorStop(0.62, C2[0]); gr.addColorStop(1, C2[2]);
+          x.fillStyle = gr; x.beginPath(); x.moveTo(cx - cw/2, yT + cw*0.28); x.lineTo(cx - cw/2, yB); x.ellipse(cx, yB, cw/2, cw*0.16, 0, Math.PI, 0, true); x.lineTo(cx + cw/2, yT + cw*0.28);
+          x.quadraticCurveTo(cx + cw/2, yT - cw*0.05, cx + cw*0.2, yT - cw*0.12); x.lineTo(cx - cw*0.2, yT - cw*0.12); x.quadraticCurveTo(cx - cw/2, yT - cw*0.05, cx - cw/2, yT + cw*0.28); x.fill();   // (the body and its shoulder)
+          x.globalAlpha = 0.85; x.fillStyle = C2[5]; x.fillRect(cx - cw/2, yT + chh*0.14, cw, chh*0.28); x.globalAlpha = 1;   // (the label)
+          x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(cx - cw*0.14, yT + cw*0.1, cw*0.1, chh*0.86);   // (the shine down it)
+          x.strokeStyle = C2[2]; x.lineWidth = u*0.004; x.beginPath(); x.ellipse(cx, yT + cw*0.26, cw/2, cw*0.12, 0, 0, Math.PI); x.stroke(); }   // (the seam under the shoulder)
+        secEll(x, cx, yT - cw*0.14, cw*0.22, cw*0.09, C2[4]);   // (the valve cup)
+        x.fillStyle = C2[7]; x.fillRect(cx - cw*0.13, yT - cw*0.42, cw*0.26, cw*0.3); secEll(x, cx, yT - cw*0.42, cw*0.13, cw*0.05, C2[3]);   // (the actuator, its nozzle facing the glass)
+        const fw = u*0.03;
+        for(let k = 0; k < 3; k++){ const fy = yT + chh*(0.5 + k*0.15), x0 = wx - u*0.01, x1 = cx - cw*0.42;   // (three fingers round its front, under one another)
+          x.strokeStyle = C2[3]; x.lineWidth = fw; x.beginPath(); x.moveTo(x0, fy + fw*0.2); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.55, x1, fy); x.stroke();
+          x.strokeStyle = C2[4]; x.lineWidth = fw*0.32; x.beginPath(); x.moveTo(x0 - fw*0.3, fy - fw*0.12); x.quadraticCurveTo((x0 + x1)/2, fy + fw*0.2, x1 + fw*0.2, fy - fw*0.25); x.stroke(); }   // (each lit along its top)
+        { const push = Math.sin(G.t*9)*u*0.002, ft = yT + chh*0.5 - fw*0.9;   // (THE FOREFINGER, from the top of the curled fingers on the can's front, up over the
+          // shoulder and hooked down onto the button from above -- slimmer than a thumb, its joints bent; never up from the wrist -- Sir, 2026-12-28, "it look like hes pressing
+          // the top of the can wwith his thumb")
+          const pts = [[cx + cw*0.3, ft], [cx + cw*0.42, yT + cw*0.02], [cx + cw*0.3, yT - cw*0.6 + push], [cx + cw*0.02, yT - cw*0.5 + push]];
+          x.strokeStyle = C2[3]; x.lineWidth = fw*0.95; x.beginPath(); x.moveTo(...pts[0]); for(const q of pts.slice(1)) x.lineTo(...q); x.stroke();
+          x.strokeStyle = C2[4]; x.lineWidth = fw*0.24; x.beginPath(); x.moveTo(pts[0][0] + fw*0.15, pts[0][1]); x.lineTo(pts[1][0] + fw*0.14, pts[1][1]); x.lineTo(pts[2][0], pts[2][1] - fw*0.2); x.stroke();   // (lit along its back)
+          secEll(x, pts[1][0] + fw*0.1, pts[1][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[2][0], pts[2][1], fw*0.5, fw*0.5, C2[3]); secEll(x, pts[3][0], pts[3][1] + fw*0.05, fw*0.52, fw*0.4, C2[3]); }   // (its knuckles, and the fingertip flat on the button)   // (its knuckles)
         x.restore();
-        for(let i = 0; i < 9; i++){ const a = -Math.PI/2 - 0.6 + Math.random()*1.2, d = Math.random()*f.h*0.25; secEll(x, nx + Math.cos(a)*d, ny + Math.sin(a)*d, f.h*(0.02 + 0.05*d/(f.h*0.25)), f.h*(0.02 + 0.05*d/(f.h*0.25)), 'rgba(200,240,205,' + (0.18*(1 - d/(f.h*0.25))).toFixed(3) + ')'); } } }
+        for(let i = 0; i < 9; i++){ const a = -Math.PI/2 - 0.6 + Math.random()*1.2, d = Math.random()*f.h*0.25; secEll(x, nx + Math.cos(a)*d, ny + Math.sin(a)*d, f.h*(0.02 + 0.05*d/(f.h*0.25)), f.h*(0.02 + 0.05*d/(f.h*0.25)), 'rgba(200,240,205,' + (0.18*(1 - d/(f.h*0.25))).toFixed(3) + ')'); }
+        lensPaint(x, f, k, G.cam*7919 + 13); } }   // (the paint on the glass, so over his hand and can beyond it -- Sir, 2026-12-28, "we wouldn't see the hand throug hthe black paint")
     else if(G.paint && G.paint[G.cam]) lensPaint(x, f, 1, G.paint[G.cam].seed);
     x.globalAlpha = 0.4; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
     x.fillStyle = x.createPattern(scan, 'repeat'); x.fillRect(f.x, f.y, f.w, f.h);
@@ -222394,16 +222707,16 @@ function ssnQueue(scene, t, queuePerson, keyQueue, layerFor){
     queuePerson(Pk.x, Pk.y, (g) => scene.bcDraw(g, "tpark|srf|" + Math.round(Pk.x) + "," + Math.round(Pk.y) + "|" + Pk.a.toFixed(2) + "|" + sk, Pk.x, Pk.y, gg => scene.drawTipseyParked(gg, Pk.x, Pk.y, Pk.a)));
   }
 }
-CITY_PEOPLE.add({ name: 'Sunset Shore Surf School', where: "Sunset Shore's sand off the boardwalk at y 12000: Mele and her class of six in the lesson circle, the junior lifeguards' lifeguard, two surfers, sunbathers, Kai at Palmline Surf Co.'s beach stand", solid: true,
+CITY_PEOPLE.add({ name: 'Sunset Shore Surf School', where: "Sunset Shore's sand off the boardwalk at y 12000: Mele and her class of six in the lesson circle, the junior lifeguards' lifeguard, two surfers, sunbathers, Kai at Palmline Surf Co.'s beach stand", solid: false,
   each(scene, t, fn){
     if(!WORLDGEN_COAST) return;
     const now = scene.time.now;
     if(!surfOpen()) return;
     { const p = surfMeleAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'Mele', look: surfMeleLook() })); }
-    for(let k = 0; k < 6; k++){ const p = surfKidAt(k, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'student' })); }
-    { const p = surfGuardAt(now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'lifeguard' })); }
+    for(let k = 0; k < 6; k++){ const p = surfKidAt(k, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kid: true, kind: 'student', look: surfKidLook(k) })); }
+    { const p = surfGuardAt(now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: false, kind: 'lifeguard', look: SURF_LIFE._gl })); }
     { const p = surfKaiAt(now); if(p) fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, hidden: !!p.hidden, kind: 'Kai', look: surfKaiLook() })); }
-    for(let i = 0; i < 2; i++){ const p = surfHour() < 19.25 ? surfSurferAt(i, now) : surfSurferFire(i, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'surfer' })); }
+    for(let i = 0; i < 2; i++){ const p = surfHour() < 19.25 ? surfSurferAt(i, now) : surfSurferFire(i, now); fn(cpEntry(this, { x: p.x, y: p.y, th: p.th, moving: !!p.moving, kind: 'surfer', look: SURF_LIFE._sl && SURF_LIFE._sl[i] })); }
   } });
 /* ==================== TIDE POOL ELEMENTARY'S YARD, PEOPLE (Sir, 2026-11-06: "have people") ====================
    While the school is open (8 to 4, its place card's hours: walkinOpenNow of TPE_PK) its yard has its people, live, in the world's
@@ -222467,9 +222780,9 @@ function tpeYardCast(){
   kid('tag-3', 'B', tpeShuttle(520, -470, 1070, -480, 8000, 0.03, 3000));
   add('duty-2', 'B', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea3 }, tpeShuttle(300, -430, 1000, -440, 40000, 0.2, 9000));
   { const ja = 5900, jb = -205, ph = now => (now/620)*Math.PI*2;                       // jump rope: two turners (their hands at the rope's ends) and the jumper between them
-    kid('rope-1', 'B', tpeStill(ja, jb, 0, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9] } }));
-    kid('rope-2', 'B', tpeStill(ja + 150, jb, Math.PI, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9] } }));
-    kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.3, 0.3], bend: [0.5, 0.5] } }));
+    kid('rope-1', 'B', tpeStill(ja, jb, 0, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
+    kid('rope-2', 'B', tpeStill(ja + 150, jb, Math.PI, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
+    kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.15, 0.15], bend: [0.4, 0.4] } }));   // (the jumper's arms in at the sides, bent a little: P23)
     TPE_Y.rope = { a: ja, b: jb, w: 150, ph }; }
   { const c = [[6595, -195], [6665, -195], [6595, -125], [6665, -125]];
     c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: { lift: [0.5 + 0.3*Math.sin(now/700 + i*2), 0.45], bend: [0.6, 0.6] } }))); }
@@ -223714,7 +224027,7 @@ function cpMeetEntry(g, M, t, kind, extra){
 
 /* ---------------- THE STREET ---------------- */
 /* the route's own pedestrians and William: hazards of the day's route, on the pavement frame (hazWorldAt) */
-CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid: false,
+CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of (scene.route && scene.route.hazards) || []){
       if(h.type !== "people" && h.type !== "william") continue;
@@ -223724,7 +224037,7 @@ CITY_PEOPLE.add({ name: 'route walkers', where: 'the route\'s pavements', solid:
     }
   } });
 /* the city's frontage walkers past the route (WALK_PLAN: a call at a house, a shop, a phone stop) */
-CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: false,
+CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of scene._crowdCity || []){
       if(h.type !== "people") continue;
@@ -223734,7 +224047,7 @@ CITY_PEOPLE.add({ name: 'city walkers', where: 'every other street', solid: fals
     }
   } });
 /* the dog walkers: an owner on a leash behind half the walking dogs (DOG_PAIR) */
-CITY_PEOPLE.add({ name: 'dog owners', where: 'the pavements', solid: false,
+CITY_PEOPLE.add({ name: 'dog owners', where: 'the pavements', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const h of ((scene.route && scene.route.hazards) || []).concat(scene._crowdCity || [])){
       if(h.type !== "dog" || !dogHasOwner(h) || (h._ownRef && h._ownRef.knock)) continue;   // (down: the knocked-down group has them)
@@ -223790,7 +224103,7 @@ CITY_PEOPLE.add({ name: 'errand drivers', where: 'the kerbs', solid: false,
     }
   } });
 /* the e-scooter riders in the bike lanes (STREET_RIDER, ridersActive) */
-CITY_PEOPLE.add({ name: 'street riders', where: 'the bike lanes', solid: false,
+CITY_PEOPLE.add({ name: 'street riders', where: 'the bike lanes', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const rd of scene.ridersActive(t) || []){
       const at = rd._at || trafficWorldAt(rd, t);
@@ -224226,10 +224539,10 @@ CITY_PEOPLE.add({ name: 'cake crew', where: 'the ballroom hall', solid: true,
     if(G.man) fn(cpEntry(this, { x: hall.x0 + G.man.a, y: hall.y0 + G.man.b, th: G.man.th, moving: !!G.man.moving, kind: 'waiter', ref: CAKE_UP }));
   } });
 /* Walter at the front door, Margot the planner downstairs (CAKE_RUN) */
-CITY_PEOPLE.add({ name: 'Walter and Margot', where: 'the ballroom\'s door, the kitchen', solid: true,
+CITY_PEOPLE.add({ name: 'Walter and Margot', where: 'the ballroom\'s door, the kitchen', solid: false,
   each(scene, t, fn){
     const d = cakeDoormanAt(t), m = cakePlannerAt(t);
-    if(d && !scene._inside) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: !!d.moving, kind: 'doorman', ref: CAKE_RUN }));
+    if(d && !scene._inside) fn(cpEntry(this, { x: d.x, y: d.y, th: d.th, moving: !!d.moving, kind: 'doorman', look: cakeDoorLook() }));
     if(m && scene._inside === baseRoom()) fn(cpEntry(this, { x: m.x, y: m.y, th: m.th, moving: !!m.moving, kind: 'planner', ref: CAKE_RUN }));
   } });
 
@@ -224288,7 +224601,7 @@ CITY_PEOPLE.add({ name: 'hospital hall walkers', where: 'Marina General\'s halls
   /* MARINA GENERAL'S PEOPLE (Sir, 2026-10-25: "the hospital's hall walkers and the doctors, nurses and patients ... need to fall too"):
      met a little further out than the street's (hospR), as the staff stand in the floor's volume as solids; three, and security comes (HOSP_JAIL) */
   knock: { kind: 'hospwalk', when: cpHospKnockOn, reach: 'hosp',
-    test(p, scene, t, C){ const w = p.ref; if(hospJailBusy() || (w.cast && w.cast.noKnock) || p.alpha < 0.5) return false;
+    test(p, scene, t, C){ const w = p.ref; if(hospJailBusy() || (w.cast && w.cast.noKnock)) return false;
                           const pu = cpHospPush(p); return C.reach.hosp(p.x, p.y) || !!(pu && C.reach.hosp(pu.x, pu.y)); },
     make(p, scene){ return { pk: scene._inside, z: hospInZ(), look: cpLookArr(cpLook(p)), noConf: true }; },
     done(K, p, scene){
@@ -224310,7 +224623,7 @@ CITY_PEOPLE.add({ name: 'hospital hall walkers', where: 'Marina General\'s halls
     if(!hospInsideNow(scene)) return;
     for(const w of hospInHaz(HOSP_IN.floor).walk){
       const p = hospWalkerAt(w, t);
-      fn(cpEntry(this, { x: p.x, y: p.y, z: hospInZ(), th: p.th, moving: p.moving !== false, hidden: !!p.hidden, alpha: p.alpha, shift: () => POCKET_VIEW && POCKET_VIEW.pk === scene._inside ? POCKET_VIEW : null, kind: p.cast ? p.cast.kind : 'walker', lookFn: () => hospWalkerLook(w, p), ref: w, q: p,
+      fn(cpEntry(this, { x: p.x, y: p.y, z: hospInZ(), th: p.th, moving: p.moving !== false, hidden: !!p.hidden, alpha: 1, shift: () => POCKET_VIEW && POCKET_VIEW.pk === scene._inside ? POCKET_VIEW : null, kind: p.cast ? p.cast.kind : 'walker', lookFn: () => hospWalkerLook(w, p), ref: w, q: p,
                          hold: dt => { w.dly = (w.dly || 0) + dt; } }));
     }
   } });
@@ -224399,7 +224712,7 @@ CITY_PEOPLE.add({ name: 'rescue crew', where: 'wherever he fell', solid: true,
 
 /* ---------------- WITH HIM ---------------- */
 /* anyone he has knocked down, through their fall and up again (updateKnocks) */
-CITY_PEOPLE.add({ name: 'knocked down', where: 'where he hit them', solid: false,
+CITY_PEOPLE.add({ name: 'knocked down', where: 'where he hit them', solid: false, elsewhere: true,
   each(scene, t, fn){
     for(const K of scene._knocks || []) fn(cpEntry(this, { x: K.x, y: K.y, z: K.z || 0, th: (K.thW || 0) + Math.PI/2, h: 110, kind: K.kind, look: K.look, ref: K }));
   } });
@@ -224431,14 +224744,26 @@ CITY_PEOPLE.add({ name: 'hospital seen from the street', where: "Marina General'
   each(scene, t, fn){
     if(hospInsideNow(scene)) return;
     const v = hospInView();
-    if(Math.abs(HOSP_IN.PX0 + HOSP_IN.W/2 - scene.botX) + Math.abs(HOSP_IN.PY0 + HOSP_IN.D/2 - scene.botY) > 4200) return;
+    /* (as far off as they are drawn from: queueHospThrough draws them while the south face or an emergency entrance is on screen --
+       the ER's bay and the pavement's far ends past 4200, where the ER's walkers and those coming down the street were drawn unlisted:
+       the people kit's P5, 2026-12-28) */
+    if(Math.abs(HOSP_IN.PX0 + HOSP_IN.W/2 - scene.botX) + Math.abs(HOSP_IN.PY0 + HOSP_IN.D/2 - scene.botY) > 7000) return;
     for(const w of hospInHaz(1).walk){
       if(w.knock) continue;
       const q = hospWalkerAt(w, t); if(q.hidden) continue;
       fn(cpEntry(this, { x: q.x + v.dx, y: q.y + v.dy, th: q.th, moving: q.moving !== false, kind: q.cast ? q.cast.kind : 'walker', look: hospWalkerLook(w, q), ref: w }));
       if(q.push && !(w._pushRef && w._pushRef.knock)){ const L = hospCastPushLook(q.cast, q.push.k);
         fn(cpEntry(this, { x: q.push.x + v.dx, y: q.push.y + v.dy, th: q.push.th, kind: 'patient', look: L, ref: w._pushRef || w._cpPatient || (w._cpPatient = { patientOf: w }) })); }
+      else if(q.aboard) fn(cpEntry(this, { x: q.aboard.x + v.dx, y: q.aboard.y + v.dy, th: q.aboard.th, kind: 'patient', look: hospCastPushLook(q.cast, q.aboard.k), ref: w._cpPatient || (w._cpPatient = { patientOf: w }) }));   // (in their van)
     }
+  } });
+/* the glass lift's riders seen from outside (HOSP_RIDERS, riding a car up or down the ward tower's shaft: drawn with the shaft's cars,
+   in the world -- they were drawn unlisted, the people kit's P5, 2026-12-28) */
+CITY_PEOPLE.add({ name: 'hospital lift riders from the street', where: "Marina General's glass lift, from outside", solid: false, elsewhere: true,
+  each(scene, t, fn){
+    if(hospInsideNow(scene) || !HOSP_RIDERS.built) return;
+    for(const R of HOSP_RIDERS){ if(R.st !== 'ride' || R.car == null) continue; const q = hospRiderAt(R, t), C = HOSP_LOWER.cars[R.car], c0 = HOSP_IN.cars[R.car]; if(!q || !C || !c0) continue;
+      fn(cpEntry(this, { x: C[0] - c0[0] + q.a, y: C[2] - c0[2] + q.b, z: q.z || 0, th: q.th, moving: false, kind: R.kind, look: partyLook(R.seed, R.kind), ref: R })); }
   } });
 
 /* ---------------- NOT YET LISTED ---------------- */
@@ -230665,13 +230990,15 @@ class WorldScene extends Phaser.Scene {
              at view 3, Sir's iPad 2026-11-30; live only when a building stands over it or the sprite cannot be had) */
           vq.push({ depth: cx + cy, fn: (g) => { if(trafficSpriteKind(c.kind) && this.trafficSprite(c.kind, cx, cy, 0, c.fdir, c.seed, c.x*0.05, null)){
               const zc = this.ghostCutAt(c.kind, cx, cy); if(zc > 0) this.carGhost(c.kind, cx, cy, 0, c.fdir, c.seed, null, zc); return; }
-            this.drawCar(g, c.kind, cx, cy, 0, now, c.fdir, c.x*0.05, c.seed, null); } }); } }
+            this.drawProp(g, c.kind, cx, cy, now, c.fdir, 0, c.x*0.05, c.seed, null); } }); } }   // (drawProp: a car or the porter's patient van)
       if(w.knock) continue;
       const q = hospWalkerAt(w, now); if(q.hidden) continue;
       const x = q.x + v.dx, y = q.y + v.dy, qq = Object.assign({}, q, { x, y });
       if(q.push) qq.push = Object.assign({}, q.push, { x: q.push.x + v.dx, y: q.push.y + v.dy });
       /* (from their stride's images walking, one standing: those behind the glass and out at the doors drew live, every one -- 2026-12-26) */
-      const plain = !(q.alpha != null && q.alpha < 0.999) && !(q.cast && q.cast.gurney) && !q.push;
+      /* (the porter on one path, live, the whole way round -- with the chair and without it: switched to an image as the chair went into
+         the van, the people kit counted it a vanish, 2026-12-28) */
+      const plain = !(q.cast && (q.cast.gurney || q.cast.push)) && !q.push;
       const parts = [[q.x, q.y, x, y, g => {
         const live = gg => this.drawHospWalker(gg, qq, this.time.now, w.seed, 0);
         if(!plain) return live(g);
@@ -230679,6 +231006,9 @@ class WorldScene extends Phaser.Scene {
         if(q.moving !== false) this.strideDraw(key, w, x, y, q.th, q.stride || 1, q.ph || 0, false, () => live(g), (gg, th, wp) => this.drawHospWalker(gg, Object.assign({}, qq, { th, walkP: wp }), 0, w.seed, 0));
         else this.stoodDraw(g, key + "|" + Math.round(x) + "," + Math.round(y) + "|" + Math.round(q.th*40), w, x, y, true, live); }]];
       if(q.push && !(w._pushRef && w._pushRef.knock)) parts.push([q.push.x, q.push.y, qq.push.x, qq.push.y, g => this.drawHospPushed(g, qq, 0)]);
+      /* (aboard their van: where they sit in it, under its body -- hospCastAt's aboard) */
+      else if(q.aboard){ const A = q.aboard, ax = A.x + v.dx, ay = A.y + v.dy, qa = Object.assign({}, qq, { push: { x: ax, y: ay, th: A.th, k: A.k } });
+        parts.push([A.x, A.y, ax, ay, g => this.drawHospPushed(g, qa, 0)]); }
       for(const [px, py, wx, wy, dr] of parts){
         const a = px - pk.x0, b = py - pk.y0, fn = (g) => { this._seenThrough = true; try { dr(g); } finally { this._seenThrough = false; } };
         if(out(a, b)){ if(onScr(a, b, 200)) vq.push({ depth: wx + wy, fn }); continue; }
@@ -238282,7 +238612,7 @@ class WorldScene extends Phaser.Scene {
         /* a cast member's car at the kerb (HOSP_CAST_CAR: the porter's patient's ride home) */
         if(f === 1 && w.cast && w.cast.car){ const c = hospWalkerAt(w, now).carP;
           if(c){ const cx = c.x + hv.dx, cy = c.y + hv.dy;
-            if(this.visProp("people", cx, cy, 0)) hazVQ.push({ depth: cx + cy, fn: (gg, tt) => this.drawCar(layerFor(cx, cy), c.kind, cx, cy, 0, tt || now, c.fdir, c.x*0.05, c.seed, null) }); } }
+            if(this.visProp("people", cx, cy, 0)) hazVQ.push({ depth: cx + cy, fn: (gg, tt) => this.drawProp(layerFor(cx, cy), c.kind, cx, cy, tt || now, c.fdir, 0, c.x*0.05, c.seed, null) }); } }
         if(w.knock) continue;
         const q = hospWalkerAt(w, now); if(q.hidden) continue;
         q.x += hv.dx; q.y += hv.dy;
@@ -238381,9 +238711,11 @@ class WorldScene extends Phaser.Scene {
     /* THE AMBULANCES (HOSP_AMB_RUN): in and out of the ER's bay -- from the street, and from the ground floor */
     if(this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1)))
       for(let i = 0; i < 2; i++){ const V = hospAmbVanAt(i, this.time.now); if(!V || !this.visProp("ambulance", V.x, V.y)) continue;
+        /* (its cab doors open for its crew: live, each door at its own corner -- vanCabQueue, as the crew's van) */
+        if(V.door > 0.001 || V.doorP > 0.001){ vanCabQueue(this, hazVQ, "ambulance", { x: V.x, y: V.y, f: V.th/(Math.PI/2), z: 0, wheel: V.s*0.28 }, { door: V.door, doorP: V.doorP }, null); continue; }
         hazVQ.push({ depth: V.x + V.y, fn: (gg, tt) => { const lg = layerFor(V.x, V.y);
-          if(V.alpha >= 0.999 && !(this.ghostCutAt("ambulance", V.x, V.y) > 0) && this.trafficSprite("ambulance", V.x, V.y, 0, V.th/(Math.PI/2), null, V.s*0.28, null, "nd", false, V.moving)) return;   // (an image, as the street's traffic: parked in its bay too)
-          this.withAlpha(lg, V.alpha, () => this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null)); } }); }
+          if(!(this.ghostCutAt("ambulance", V.x, V.y) > 0) && this.trafficSprite("ambulance", V.x, V.y, 0, V.th/(Math.PI/2), null, V.s*0.28, null, "nd", false, V.moving)) return;   // (an image, as the street's traffic: parked in its bay too)
+          this.drawProp(lg, "ambulance", V.x, V.y, tt, V.th/(Math.PI/2), 0, V.s*0.28, null, null); } }); }
     /* THE CREW'S VAN AT MARINA GENERAL (HOSP_RESCUE): up the ER's drive and parked by the glass, the two of them out and in,
        and back -- from the street, and from the ground floor */
     if(HOSP_RESCUE && this.ow && this.ow.on && (!this._inside || (hospInsideNow(this) && HOSP_IN.floor === 1))){
@@ -246459,6 +246791,7 @@ class WorldScene extends Phaser.Scene {
      pass is decided here first, as it would be: not there where a room displaces the street, not drawn when wholly hidden; and
      within PERSON_DRAW.keyR of him, where they may need their ghost, drawn live as before. seen: seen through glass (_seenThrough) */
   stillPerson(g, key, x, y, seen, draw){
+    if(CP_FOLK.down.length && cpFolkDown(x, y, null)) return;
     const P = PERSON_DRAW;
     if(!this._inWorldFlush || this._keyP > 0 || this._xrayMode || Math.abs(x - this.botX) + Math.abs(y - this.botY) < P.keyR) return draw(g);
     if(!this._roomPerson && (displacedAt(this, x, y, 0) || this.behindRoomSet(x, y))) return;
@@ -246466,6 +246799,7 @@ class WorldScene extends Phaser.Scene {
     this.bcDraw(g, key, x, y, draw);
   }
   drawPersonHull(g, ax, ay, z, ...rest){
+    if(CP_FOLK.down.length && cpFolkDown(ax, ay, rest)) return;   // (down: drawn as they fall, queueKnocks)
     if(this._photoNoPeople) return;   // (a photo taken with no one in it: tpWorldPhoto's pl.noPeople -- Night Watch's feeds, whose people are the shift's own cast; the Sierra Vista gate guard stood in CAM 1's booth while Tipsey sat his post: Sir, 2026-12-18)
     if(!this._inWorldFlush) return this.drawPersonHullBody(g, ax, ay, z, ...rest);      // (a cache paint, a card, a lab)
     /* (someone of the street where a room bigger than its building stands while he is in it -- pk.displace: not there, as its yard's
@@ -247385,6 +247719,7 @@ class WorldScene extends Phaser.Scene {
     const wr = build.legH*0.42, chB = -3, chH = gnd + wr, thL = build.legH*0.48;                       // the chair's big wheels: radius, axle (b, h); the thigh's reach
     /* A REACH (pose.reach: [b, h], a hand's target ahead of the shoulder, both hands to it -- the crew's on Tipsey's
        hull as they roll him up, 2026-10-24): the arms to it, the elbow behind, as the hands on a chair's rims are */
+    if(pose && pose.grip) pose.reach = [pose.grip[0], pose.grip[1] + gnd];   // (the same, its height off the floor they sit over: a kart's wheel, kglSeat)
     if(pose && pose.reach){ const c1 = v => Math.max(-1, Math.min(1, v)), T = pose.reach, db = T[0], dh = T[1] - shoulderZ;
       const d = Math.min(Math.max(Math.hypot(db, dh), Math.abs(sleeveLen - foreLen) + 0.5), sleeveLen + foreLen - 0.5);
       const thT = Math.atan2(db, -dh), al = Math.acos(c1((sleeveLen*sleeveLen + d*d - foreLen*foreLen)/(2*sleeveLen*d))), be = Math.acos(c1((foreLen*foreLen + d*d - sleeveLen*sleeveLen)/(2*foreLen*d)));
@@ -247403,6 +247738,12 @@ class WorldScene extends Phaser.Scene {
       else if(aidK === 'cane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.1 + 0.08*(moving ? walkPhase : 0); pose.bend = [0, 0]; pose.bend[aidIdx] = 0.12; }   // the cane hand, a touch forward
       else if(aidK === 'whiteCane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.42; pose.bend = [0, 0]; pose.bend[aidIdx] = -0.1; }   // the cane hand out ahead
     }
+    /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyBoxHold; people kit P23): the
+       arms swung in from the shoulders (pose.armOut, inward) till each hand is at the box's side, not in the air a hand's width past it */
+    if(pose && pose.hold && pose.hold.grip != null && !pose.armOut && pose.lift){ const sa = build.torsoW/2 - 1, gp = pose.hold.grip;
+      if(sa > gp + 1){ const o = [0, 1].map(i => { const l = pose.lift[i]; if(l == null) return 0; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[i] : (pose.bend || 0);
+          const dh = sleeveLen*Math.cos(ang) + foreLen*Math.cos(ang + bd); return -Math.asin(Math.min(0.8, (sa - gp)/Math.max(12, dh))); });
+        pose = Object.assign({}, pose, { armOut: o }); } }
     const F = aid && aid.frame || AID_METAL, chairHand = {};                                            // (the hands as the arms left them, for the rim)
     const aidDraw = pass => {
       if(!aid || (pose && pose.noAid)) return;                                                     // (pose.noAid: sat as in it, the chair drawn apart -- AID_LIFT's carry)
@@ -251228,11 +251569,11 @@ class WorldScene extends Phaser.Scene {
   /* ...or one of the ground floor's cast (q.cast, HOSP_CAST): in their own look this time round, walking or standing,
      what they carry in hand and their arms as their script has them, faded coming and going */
   drawHospWalker(g, q, t, seed, z0){
-    if(q.cast && q.cast.gurney){ this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawHospGurney(g, q, z0 || 0)); return; }
+    if(q.cast && q.cast.gurney){ this.drawHospGurney(g, q, z0 || 0); return; }   // (no alpha: nobody fades, people kit P2)
     const L = hospWalkerLook({ seed }, q), mv = q.moving !== false;
     const pose = { dress: L.dress, hold: q.hold ? PARTY_HOLD[q.hold] : null, lift: q.lift || null, bend: q.bend || 0 };
-    this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawPersonHull(g, q.x, q.y, z0 || 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      mv ? (q.walkP != null ? q.walkP : walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0))) : 0, mv, 0, 0, null, L.uniform, false, pose));   // (walkP: a point of the stride given, strideDraw)
+    this.drawPersonHull(g, q.x, q.y, z0 || 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      mv ? (q.walkP != null ? q.walkP : walkAt(q.x, q.y, (q.stride || 1), (q.ph || 0))) : 0, mv, 0, 0, null, L.uniform, false, pose);   // (walkP: a point of the stride given, strideDraw)
   }
   /* THE AMBULANCE'S GURNEY (HOSP_AMB_RUN): its wheels and legs, its frame and mattress, the pillow at the end it is
      pushed from, and the patient on it on their back in their own clothes (brought in off the street), the head propped
@@ -251265,8 +251606,8 @@ class WorldScene extends Phaser.Scene {
   /* the patient a porter wheels (HOSP_CAST's push): sat in their chair just ahead of his hands */
   drawHospPushed(g, q, z0){
     const c = q.push, L = hospCastPushLook(q.cast, c.k);
-    this.withAlpha(g, q.alpha != null ? q.alpha : 1, () => this.drawPersonHull(g, c.x, c.y, z0 || 0, c.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      0, false, 0, 0, null, L.uniform, false, { dress: L.dress }));
+    this.drawPersonHull(g, c.x, c.y, z0 || 0, c.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
+      0, false, 0, 0, null, L.uniform, false, { dress: L.dress });
   }
   /* the platform at height z: diamond plate, yellow edges, a rail post each corner */
   drawVaultPlatform(g, s, z){
@@ -251633,7 +251974,7 @@ class WorldScene extends Phaser.Scene {
     if(clip && !cl) return;
     this.drawClip = cl;
     try { this.drawPersonHullBody(cl ? clipGraphics(g, cl) : g, x + a*c - b*s, y + a*s + b*c, z + h, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-      0, false, 0, 0, null, L.uniform, false, Object.assign({ noShadow: true, dress: L.dress }, pose)); }
+      0, false, 0, 0, null, L.uniform, false, Object.assign({ noShadow: true, dress: L.dress }, pose, pose && pose.reach ? { at: 'wheel' } : null)); }   // (a reach in a vehicle is onto its wheel or bars: P23's pose.at)
     finally { this.drawClip = c0; }
   }
   /* A DOOR DRAWN BEFORE ITS VEHICLE (the driver's door on the far flank, data.doorOut): its drawer is set while the vehicle draws, so
@@ -254881,11 +255222,12 @@ class WorldScene extends Phaser.Scene {
         else { Q([P(a1, -wb, fl), P(a1, wb, fl), P(a1, wb, foot), P(a1, -wb, foot)], shadeC(WALL, 0.9));              // the front's inside, under the screen
           Q([P(a1, -wb, foot), P(a1, wb, foot), P(aT, wb, hT), P(aT, -wb, hT)], DAY); }                              // and the screen from inside
         const driver = () => { if(R) this.vehRider(g, x, y, z, fdir, fs - 2, bc, fl, R, { sit: Zc - fl, reach: [aWh - fs - 1, R.build.legH + hW - Zc] }, pts); };
-        /* the far seat, then the near one; the driver (DRIVER_B) in theirs, the passenger's empty */
+        const RP = data.cabin.passenger, pass = () => { if(RP) this.vehRider(g, x, y, z, fdir, fs - 2, -bc, fl, RP, { sit: Zc - fl, reach: [10, RP.build.legH + 6] }, pts); };
+        /* the far seat, then the near one; the driver (DRIVER_B) in theirs, the passenger (data.cabin.passenger: a look) or no one in the other */
         if(!nose) dashF();
         for(const sg of [-nearB, nearB]){ const d = sg === DRIVER_B;
-          if(nose){ base(fs, sg); back(fs, sg); if(d){ driver(); wheel(); } }
-          else { if(d) wheel(); base(fs, sg); if(d) driver(); back(fs, sg); } }
+          if(nose){ base(fs, sg); back(fs, sg); if(d){ driver(); wheel(); } else pass(); }
+          else { if(d) wheel(); base(fs, sg); if(d) driver(); else pass(); back(fs, sg); } }
         if(nose) dashF();
       } finally { if(own) this.quadOn = prevQ; else delete this.quadOn; }
       if(alpha > 0) this.quadOn(g, pts, colr, alpha);
@@ -259842,11 +260184,11 @@ class WorldScene extends Phaser.Scene {
     BODY._bskin = BS || null;
     if(BS && BS.shape){ const SH = BS.shape; if(SH.BODY) Object.assign(BODY, SH.BODY); if(SH.LID) Object.assign(LID, SH.LID); if(SH.STRIPE) Object.assign(STRIPE, SH.STRIPE); if(SH.FLAGB) Object.assign(FLAG.base, SH.FLAGB); if(SH.FLAGZ){ FLAG.z0 = SH.FLAGZ[0]; FLAG.z1 = SH.FLAGZ[1]; } }   // (a skin's own silhouette: the Apollo's open frame)
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
-    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
+    BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._susp = B.susp || null; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
     const bsKeep = this._bScale; this._bScale = B.scale || 1;
     try { return this.drawBotBodyRaw(t, dt, npc); }
-    finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
+    finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._susp; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; Object.assign(HJ_STRIPE2, keep[6]); }
   }
   drawBotBodyRaw(t, dt, npc){
@@ -259908,7 +260250,7 @@ class WorldScene extends Phaser.Scene {
     /* spilled cargo lies in the world, behind the robot */
     if(!npc) this.drawItems();                              // (a pavement robot spills its own, drawn round it by drawProp)
     if(!npc && SKIN.cans) this.drawCans(t, false);          // (Just Married: the cans behind him, those further than him first)
-    const STP = this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
+    const STP = SKIN.driver ? { lid: false, flag: false } : this._strip;   // (A ROBOT BEING PARTED OUT: what has come off it is not drawn -- drawNpcRobotBody's o.strip)
     if(SKIN.spoiler && !this.spoilerNear()) this.drawSpoiler(bobZ);   // (Downhill Racer's spoiler: behind him when his back is turned from the eye)
     if(!this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
 
@@ -259947,7 +260289,7 @@ class WorldScene extends Phaser.Scene {
       for(const wx of xs){
         const fr = G.kind === 'wheels' && G.rF && wx > 0, Gw = fr ? { ...G, r: G.rF, W2: G.W2F || G.W2, tread: G.treadF || G.tread } : null;   // (a build's smaller front wheels: TP_BUILDS)
         const c = {x:wx, y:side*gy, z:fr ? G.rF + 2 : gz};
-        wheels.push({ c, side, near: sideNear && !under, d: this.depth(c.x, c.y, c.z), G: Gw });
+        wheels.push({ c, side, near: sideNear && !under, d: this.depth(c.x, c.y, c.z), G: Gw, front: G.kind === 'wheels' && wx > 0 && (xs.length === 2 || SKIN.build === 'rover') && wx === Math.max(...xs) });   // (front: it steers; three close-set wheels a side turn by slewing, as he does)
       }
       if(G.kind === 'wheels' && G.single && side === 1){ const S = G.single, fw = this.R(1, 0, 0), sn = this.R(0, 1, 0), sd = sn.x + sn.y + sn.z > 0 ? 1 : -1;   // (a build's lone front wheel, on his middle: the Tuk-tuk)
         const c = { x: S.x, y: sd*S.W2/2, z: S.r + 2 }; wheels.push({ c, side: sd, near: fw.x + fw.y + fw.z > 0, d: this.depth(c.x, 0, c.z), G: { ...G, r: S.r, W2: S.W2 } }); }
@@ -259961,7 +260303,12 @@ class WorldScene extends Phaser.Scene {
     wheels.sort((a,b) => a.d - b.d);
     { const k0 = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit;   // (a build's pieces that lie beyond its far tyres: before them)
       if(k0) this.buildKit(k0, bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'prewheel'); }
-    if(!(STP && STP.wheels === false)) for(const w of wheels) if(!w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    /* A SIDE'S WHEELS, and what is fixed between its axles (Sir, 2026-12-28, a side pod under the front wheel: "a bit of a draw order issue here"): the wheel further
+       from the eye, then the build's 'farMid' / 'nearMid' pieces (a pod, a pannier, a skirt), then the nearer wheel -- so from behind the pod is over the front wheel */
+    const wheelRow = near => { const k = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].kit, L = wheels.filter(w => w.near === near), w1 = this.R(1, 0, 0), mid = () => { if(k) this.buildKit(k, bobZ, w1.x + w1.y + w1.z > 0, near ? 'nearMid' : 'farMid'); };
+      if(L.length < 2) mid(); L.forEach((w, i) => { if(i && i === L.length - 1) mid(); if(STP && STP.wheels === false) return; const sus = BODY._susp;   // (its arms and spring lie between it and him: the far wheel, then its arms; the near one's arms, then it)
+        if(sus && near) this.wheelSusp(w, bobZ); this.drawGearItem(w, G, t, gLift, rolling); if(sus && !near) this.wheelSusp(w, bobZ); }); };
+    wheelRow(false);
 
     /* the open lid can swing to the far side of the body — draw it first there */
     const lidBox = {...LID, z0:LID.z0+bobZ, z1:LID.z1+bobZ};
@@ -259985,7 +260332,7 @@ class WorldScene extends Phaser.Scene {
     /* HIS BUILD (Sir, 2026-11-16: builds for Tipsey, "let's try racer"): the Racer keeps his box -- his lid still opens -- and adds a wedge
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
        it when it faces the eye (racerKit) */
-    const tuk = !npc && SKIN.build === 'tuktuk', rover = !npc && SKIN.build === 'rover', tank = !npc && SKIN.build === 'tank', buggy = (!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy');   // (Dash's beach buggy too, on him as a rival: TP_BUILD_GEAR)
+    const tuk = !npc && SKIN.build === 'tuktuk', rover = (!npc || TP_BUILD_GEAR.rover) && SKIN.build === 'rover', tank = (!npc || TP_BUILD_GEAR.tank) && SKIN.build === 'tank', buggy = (!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy');   // (Dash's beach buggy too, on him as a rival: TP_BUILD_GEAR)
     const B_printOver = (!npc || TP_BUILD_GEAR[SKIN.build]) && TP_BUILDS[SKIN.build] && TP_BUILDS[SKIN.build].printOver;   // (a build whose skin's print lies over its stripe: Atlas's)
     const racer = SKIN.build === 'racer', frontSeen = (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing, on the far side of him)
@@ -260059,6 +260406,7 @@ class WorldScene extends Phaser.Scene {
     if(racer && !frontSeen) this.racerKit(bobZ, BP, 'back');   // (the wing toward the eye: over his lid)
     if(racer && BODY._bskin && BODY._bskin.racerPart) this.racerKit(bobZ, BP, 'roof', tpz);   // (a skin's roof piece: the rally lamps, the police bar)
     if(buggy) this.buggyKit(bobZ, frontSeen, 'near');
+    if(SKIN.driver) kglSeat(this, g, bobZ);   // (someone at the wheel, where his lid would be: before the pieces nearer the eye)
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'near');
 
     const fn = this.R(1, 0, 0);
@@ -260156,9 +260504,9 @@ class WorldScene extends Phaser.Scene {
     }
     if(npc && this._npcLid) this._npcLid(this, g, bobZ);   // (what a pavement robot carries on its lid: drawNpcRobotBody's o.lid)
     /* the near wheel row, and the whip when it is nearer than the lid (the far ones went down first) */
-    if(!npc && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
+    if((!npc || TP_BUILD_GEAR.tank) && SKIN.build === 'tank' && (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })()) this.tankKit(bobZ);   // (the cannon toward the eye: over the turret, and over his face below it)
     if((!npc || TP_BUILD_GEAR[SKIN.build]) && (SKIN.build === 'buggy' || SKIN.build === 'dash' || SKIN.build === 'sandy')) this.buggyKit(bobZ, (() => { const w = this.R(1, 0, 0); return w.x + w.y + w.z > 0; })(), 'front');   // (its nudge bar, over his face)
-    if(!(STP && STP.wheels === false)) for(const w of wheels) if(w.near) this.drawGearItem(w, G, t, gLift, rolling);
+    wheelRow(true);
     if(tuk && frontSeen) this.tukKit(bobZ, BP, 'front');   // (the Tuk-tuk's mudguard over its front wheel, drawn after it -- Sir, 2026-12-14: "the front fender on the tuck tuck is drawing bad")
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'after');   // (a build's pieces over the near tyres: the Monster Truck's fenders)
     if(this.flagNear() && !(STP && STP.flag === false)) this.drawFlag(bobZ);
@@ -260220,8 +260568,8 @@ class WorldScene extends Phaser.Scene {
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid']) keep[k] = S[k];
-    S._npcSus = o.sus || 0;
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid', '_npcSteer']) keep[k] = S[k];
+    S._npcSus = o.sus || 0; S._npcSteer = o.steer || 0;
     S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: none drawn today)   // (a rival's shocks: rivalSus)
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
@@ -264426,6 +264774,24 @@ class WorldScene extends Phaser.Scene {
                     next, so the colour runs on round the corners */
   /* THE UFO, MONSTER TRUCK and HOT ROD's pieces (TP_BUILDS kit): 'pre' before the body, 'mid' over the body and under the lid, 'near'
      over the lid -- each piece in the pass its place calls for */
+  /* THE SUSPENSION (Sir, 2026-12-28: "the wheels need connection to the body with supsension", then Sprocket's, Neon's, Torque's and the Night Cruiser's: "add the suspension to
+     those four too"), off the beach buggy's arms, on a build with `susp` (TP_BUILDS): at each wheel w an upright on its hub, a lower and an upper A-arm in from it to his
+     side, and a coil-over from his shoulder (on a tall body, a mount low on his side) down to the lower arm. The hub ends stand on the ground and his ends ride with his body (bobZ), so the spring works as he does.
+     susp.out: how far past the axle its outer legs reach, susp.coil: and its spring (a body as wide as its wheels are apart has them on its cut corners) */
+  wheelSusp(w, bobZ){
+    const g = this.g, K = this.kScale(), sb = w.side, G = w.G || BODY._wheels, x = w.c.x, zh = w.c.z, sx = Math.sign(x), SU = BODY._susp, TR = Object.assign({}, BODY._trim, BODY._bskin && BODY._bskin.trim), yH = sb*(BODY._wheels.side - G.W2/2 - 0.6), CH = TR.kart || 0xd8dde2, COIL = TR.coil || 0xe8a23a, uh = Math.min(3.4, G.r*0.44);
+    const P = (a, b, z) => this.P(a, b, z), topAt = X => BODY.z0 + (BODY.z1 - BODY.z0)*(1 - (1 - (BODY._taper || 1))*(X + BODY.hx)/(2*BODY.hx)), flank = X => BODY.hy - Math.max(0, Math.abs(X) - (BODY.hx - BODY.ch));   // (his side's half width at X, his cut corners in it)
+    const xi = x - sx*6.5, xo = x + sx*SU.out, xc = x + sx*(SU.coil || 0), pan = BODY.hy < 15;
+    const rod = (A, B, wd, c) => { g.lineStyle(Math.max(1, wd*K), _pmix(c, 0x000000, 0.45), 1); g.lineBetween(A.x, A.y, B.x, B.y); g.lineStyle(Math.max(1, wd*0.5*K), c, 1); g.lineBetween(A.x - 0.12*wd*K, A.y - 0.15*wd*K, B.x - 0.12*wd*K, B.y - 0.15*wd*K); };
+    const lo = P(x, yH, zh - uh), hi = P(x, yH, zh + uh);
+    for(const r of [pan ? [xi, 17, BODY.z0 - 2.5] : [xi, flank(xi) - 0.4, BODY.z0 + 1.5], [xo, flank(xo) - 0.4, BODY.z0 + 1.5]]) rod(P(r[0], sb*r[1], r[2] + bobZ), lo, 2, CH);   // (the lower arm: off his flank, or a low pan's edge, 17 out)
+    rod(lo, hi, 3.2, 0x5d646d);                                                                               // (the upright)
+    for(const X of [xi, xo]) rod(P(X, sb*(flank(X) - 0.4), Math.min(topAt(X) - 3.2, zh + uh + 5) + bobZ), hi, 1.8, CH);   // (the upper arm)
+    const low = zh + uh + 5 < topAt(xc), A = low ? P(xc, sb*(flank(xc) + 0.6), zh + uh + 5 + bobZ) : P(xc, sb*(flank(xc) - 2), topAt(xc) + 1.6 + bobZ), B = P(x, yH - sb*1.6, zh - uh + 1), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, q = 2.3*K;   // (the coil-over)
+    rod(A, B, 2.6, 0x8d959c); g.lineStyle(Math.max(1, 1.25*K), COIL, 1);
+    for(let i = 0; i < 6; i++){ const u = 0.14 + i/5*0.66, cx = A.x + dx*u, cy = A.y + dy*u; g.lineBetween(cx + dy/L*q, cy - dx/L*q, cx - dy/L*q, cy + dx/L*q); }
+    g.fillStyle(0x3b4048, 1); g.fillCircle(A.x, A.y, 1.7*K);
+  }
   buildKit(id, bobZ, frontSeen, part){
     const g = this.g, K = this.kScale(), P = (x, y, z) => this.P(x, y, z + bobZ), vis = (nx, ny, nz) => { const w = this.R(nx, ny, nz); return w.x + w.y + w.z > 0; };
     const nearSide = vis(0, 1, 0) ? 1 : -1;
@@ -264895,10 +265261,11 @@ class WorldScene extends Phaser.Scene {
       const wing = () => { const wx = -BODY.hx + 4, zt = z + 13, WC = [_pmix(SKIN.bodyTop, 0xffffff, 0.1), SKIN.bodyRight, SKIN.bodyLeft], pl = sb => box(5, 0.6, wx, sb*17, zt - 3, zt + 3, BK, 0.1);
         for(const y of [-9, 9]) box(1.4, 0.8, wx + 2, y, z - 1, zt, BK, 0.2);
         pl(-nearSide); box(4.6, 16.4, wx, 0, zt, zt + 1.6, WC, 0.3); if(vis(-1, 0, 0)) this.quadOn(g, [P(wx - 4.65, -15, zt + 0.4), P(wx - 4.65, 15, zt + 0.4), P(wx - 4.65, 15, zt + 1.2), P(wx - 4.65, -15, zt + 1.2)], LIT); pl(nearSide); };
-      if(part === 'pre'){ skirt(-nearSide); if(frontSeen) pipes(); else lip(); }
+      if(part === 'farMid') skirt(-nearSide); if(part === 'nearMid') skirt(nearSide);
+      if(part === 'pre'){ if(frontSeen) pipes(); else lip(); }
       if(part === 'mid' && frontSeen) wing();
-      if(part === 'near' && !frontSeen){ wing(); skirt(nearSide); pipes(); }
-      if(part === 'after' && frontSeen){ skirt(nearSide); lip(); }
+      if(part === 'near' && !frontSeen){ wing(); pipes(); }
+      if(part === 'after' && frontSeen) lip();
     }
     else     /* THE EXPRESS'S PIECES (trim.courier: Sprocket's round), in place of the Hot Rod's */
     if(id === 'hotrod' && BODY._trim && BODY._trim.courier){ const CH = BODY._trim.courier, LX = LID.ox || 0, zl = LID.z1, CARD = [0xd9ae74, 0xc4965a, 0x9c7340], BAG = [0x3b4048, 0x30343b, 0x22252b];
@@ -264907,23 +265274,37 @@ class WorldScene extends Phaser.Scene {
       const parcel = () => { box(9, 8, LX, 0, zl - 0.3, zl + 11, CARD, 0.4);
         const q = (a, b, c, d, col) => this.quadOn(g, [P(...a), P(...b), P(...c), P(...d)], col); if(vis(0, 0, 1)) q([LX - 1.4, -8, zl + 11.1], [LX + 1.4, -8, zl + 11.1], [LX + 1.4, 8, zl + 11.1], [LX - 1.4, 8, zl + 11.1], 0xf0dcae);
         const y = nearSide*8.1; q([LX - 1.4, y, zl], [LX + 1.4, y, zl], [LX + 1.4, y, zl + 11], [LX - 1.4, y, zl + 11], 0xe4cb96); };
-      if(part === 'pre'){ pannier(-nearSide); if(!frontSeen) bar(); }
-      if(part === 'near'){ parcel(); if(!frontSeen) pannier(nearSide); }
-      if(part === 'after' && frontSeen){ pannier(nearSide); bar(); }
+      if(part === 'farMid') pannier(-nearSide); if(part === 'nearMid') pannier(nearSide);
+      if(part === 'pre' && !frontSeen) bar();
+      if(part === 'near') parcel();
+      if(part === 'after' && frontSeen) bar();
     }
     else     /* THE KART'S PIECES (trim.kart: Axle's), in place of the Hot Rod's */
-    if(id === 'hotrod' && BODY._trim && BODY._trim.kart){ const CH = BODY._trim.kart, z = BODY.z1, PT = [SKIN.stripe, _pmix(SKIN.stripe, 0x000000, 0.12), SKIN.stripeDk];
+    if(id === 'hotrod' && BODY._trim && BODY._trim.kart){ const CH = BODY._trim.kart, z = BODY.z1;
       const bumper = (x, d) => { for(const y of [-9, 9]) pipe([x, y, 11], [x + d*6, y, 11], 3, CH); pipe([x + d*6, -13, 11], [x + d*6, 13, 11], 3.6, CH); };
-      const pod = sb => box(10, 4.2, 0, sb*(BODY.hy + 4), 7.5, 15.5, PT, 1.4);
-      const wheelBar = () => { pipe([16, 0, z], [10.5, 0, z + 7], 2.2, 0x2a2d33); pipe([10, -5.5, z + 7.6], [10, 5.5, z + 7.6], 3, 0x16171b); };
-      const seat = () => box(1.3, 8.5, -14.5, 0, z - 0.5, z + 13, DARK, 0.4);
+      const wheelBar = () => { if(SKIN.driver) return kglControls(this, g, bobZ); pipe([16, 0, z], [10.5, 0, z + 7], 2.2, 0x2a2d33); pipe([10, -5.5, z + 7.6], [10, 5.5, z + 7.6], 3, 0x16171b); };
+      /* THE BUCKET SEAT (Sir, 2026-12-28: "it should be nicer like a bucket seat"; the side pods gone the same day: "lets get rid of them"): a shell raked back, narrow at the
+         hips and wide at the shoulders, its edge in the kart's trim, a stitched pad down its front and two belt slots through it; a cushion, and a bolster up each side round
+         whoever sits in it (the far one before them, the near one after) */
+      const SH = [0x4a5058, 0x32373e, 0x24282e], PAD = _pmix(SKIN.stripe, 0x000000, 0.08), zs = z - 1.6, X0 = -13, RK = 0.17, at = (y, h, d) => P(X0 - h*RK - d, y, zs + h);
+      const slab = (Q, d0, d1, c) => { const n = Q.length, f = vis(1, 0, RK); for(let i = 0; i < n; i++){ const a = Q[i], b = Q[(i + 1) % n], ny = b[1] - a[1], nz = a[0] - b[0]; if(vis(0, ny, nz)) this.quadOn(g, [at(a[0], a[1], d0), at(b[0], b[1], d0), at(b[0], b[1], d1), at(a[0], a[1], d1)], nz > Math.abs(ny) ? c[0] : c[1]); }
+        this.quadOn(g, Q.map(q => at(q[0], q[1], f ? d0 : d1)), f ? c[1] : c[2]); };
+      const SHELL = [[-6.6, 0], [6.6, 0], [8, 5], [9.4, 11.5], [8.4, 14.6], [5, 16.4], [-5, 16.4], [-8.4, 14.6], [-9.4, 11.5], [-8, 5]];
+      const seat = () => { slab(SHELL, 0, 2.2, SH); const f = vis(1, 0, RK), d = f ? -0.05 : 2.25, face = (Q, c) => this.quadOn(g, Q.map(q => at(q[0], q[1], d)), c), S2 = k => SHELL.map(q => [q[0]*k, 8.2 + (q[1] - 8.2)*k]);
+        face(S2(0.95), SKIN.stripe); face(S2(0.86), f ? SH[1] : SH[2]);                                               // (the trim round its edge)
+        if(f){ face([[-4.8, 2.2], [4.8, 2.2], [6, 9.4], [-6, 9.4]], PAD); for(const y of [-1.8, 1.8]) face([[y - 0.25, 2.2], [y + 0.25, 2.2], [y*1.25 + 0.25, 9.4], [y*1.25 - 0.25, 9.4]], SKIN.stripeDk); }
+        for(const y of [-3.6, 3.6]) face([[y - 1.5, 11.3], [y + 1.5, 11.3], [y + 1.5, 12.7], [y - 1.5, 12.7]], 0x101216); };
+      const cushion = () => { if(SKIN.driver) box(5, 7, -8.4, 0, z - 2.4, z + 0.4, [PAD, SH[1], SH[2]], 1); };
+      const bolster = sb => { if(!SKIN.driver) return; const y0 = sb*7, y1 = sb*9, L = [[-13.4, z - 1.2], [-3.4, z - 1.8], [-3.4, z + 0.8], [-6, z + 2.6], [-11, z + 5], [-14.6, z + 9.2]], q = y => L.map(p => P(p[0], y, p[1])), o = vis(0, sb, 0);
+        for(let i = 1; i < 6; i++){ const a = L[i], b = L[(i + 1) % 6], nx = b[1] - a[1], nz = a[0] - b[0]; if(vis(nx, 0, nz)) this.quadOn(g, [P(a[0], y0, a[1]), P(b[0], y0, b[1]), P(b[0], y1, b[1]), P(a[0], y1, a[1])], i === 5 ? SH[2] : SKIN.stripe); }   // (its back end in the shell's dark)
+        const F = q(o ? y1 : y0); for(const t of [[0, 1, 2, 3], [0, 3, 4], [0, 4, 5]]) this.quadOn(g, t.map(i => F[i]), o ? SH[1] : SH[0]); };   // (its scooped side, in convex pieces)
       const engine = () => { box(4.6, 6.5, -22, 0, z - 0.5, z + 8, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
         for(const q of [1.6, 3.4, 5.2]){ const A = P(-26, nearSide*6.55, z + q), B = P(-18, nearSide*6.55, z + q); g.lineBetween(A.x, A.y, B.x, B.y); }
         const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
-      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); pod(-nearSide); }
-      if(part === 'mid'){ if(frontSeen){ engine(); seat(); } else wheelBar(); }
-      if(part === 'near'){ if(frontSeen) wheelBar(); else { seat(); engine(); pod(nearSide); bumper(-BODY.hx + 1, -1); } }
-      if(part === 'after' && frontSeen){ pod(nearSide); bumper(BODY.hx - 2, 1); }
+      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
+      if(part === 'mid'){ if(frontSeen){ engine(); seat(); } else wheelBar(); cushion(); bolster(-nearSide); }
+      if(part === 'near'){ bolster(nearSide); if(frontSeen) wheelBar(); else { seat(); engine(); bumper(-BODY.hx + 1, -1); } }
+      if(part === 'after' && frontSeen) bumper(BODY.hx - 2, 1);
     }
     else     /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
     if(id === 'hotrod' && BODY._trim && BODY._trim.drag){ const CH = BODY._trim.drag;
@@ -264932,13 +265313,23 @@ class WorldScene extends Phaser.Scene {
         for(const x of xs){ const a = [x, sb*(BODY.hy - 0.5), BODY.z0 + 8], m = [x - 1.5, sb*(BODY.hy + 4.5), BODY.z0 + 9.5], e = [x - 7, sb*(BODY.hy + 7.5), BODY.z1 + 11];
           pipe(a, m, 4.4, CH); pipe(m, e, 4.6, CH); const q = P(...e); g.fillStyle(0xeef1f4, 1); g.fillEllipse(q.x, q.y, 5*K, 3.4*K); g.fillStyle(0x16171b, 1); g.fillEllipse(q.x, q.y, 3.4*K, 2.1*K); } };
       if(part === (frontSeen ? 'pre' : 'prewheel')) stacks(-nearSide);
-      if(part === (frontSeen ? 'after' : 'near')) stacks(nearSide);
-      /* the blower on his nose: its case, ribbed, and the scoop over it, three round throats in its front */
-      if(part === (frontSeen ? 'near' : 'mid')){ const bx = 21, z = BODY.z1;
-        box(7, 6, bx, 0, z - 0.5, z + 7, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
-        for(const u of [-4, -1.3, 1.3, 4]){ const A = P(bx + u, nearSide*6.05, z + 0.5), B = P(bx + u, nearSide*6.05, z + 6.5); g.lineBetween(A.x, A.y, B.x, B.y); }
-        box(6, 9, bx + 1, 0, z + 7, z + 13, [0xe0452f, 0xc23a26, 0x8f2a1b], 1.2);
-        if(vis(1, 0, 0)) for(const y of [-5.4, 0, 5.4]){ const o = []; for(let k = 0; k < 12; k++){ const q = k/12*Math.PI*2; o.push(P(bx + 7.06, y + Math.cos(q)*2.2, z + 10 + Math.sin(q)*2.1)); } this.quadOn(g, o, 0x16171b); } }
+      if(part === (frontSeen ? 'after' : 'nearMid')) stacks(nearSide);
+      /* THE BLOWER on his nose (Sir, 2026-12-28: "this air intake looks wonky"; it was a red box on a block): a ribbed case on a flange, its drive belt round two pulleys down its front,
+         and over it a polished scoop, low and narrow behind, swept up and out to an open mouth: a rolled lip, three red throttle plates back in the dark */
+      if(part === (frontSeen ? 'near' : 'mid')){ const bx = 20, z = BODY.z1, zc = z + 6, front = vis(1, 0, 0), q4 = (L, c) => this.quadOn(g, L.map(p => P(...p)), c);
+        const belt = () => { box(0.7, 2.6, bx + 7.2, 0, z - 0.5, z + 6, DARK, 0.2); if(front) for(const h of [1.4, 4.3]) for(const [r, c] of [[1.7, 0xb9bec4], [0.7, 0x3b4048]]){ const o = []; for(let k = 0; k < 10; k++){ const a = k/10*Math.PI*2; o.push(P(bx + 7.95, Math.cos(a)*r, z + h + Math.sin(a)*r)); } this.quadOn(g, o, c); } };
+        if(!front) belt();
+        box(7, 5.6, bx, 0, z - 0.6, z + 0.6, DARK, 0.6); box(6.4, 4.8, bx, 0, z + 0.6, zc, STEEL, 1);
+        g.lineStyle(Math.max(1, 0.7*K), 0x8d959c, 1); for(const h of [1.9, 3.2, 4.5]){ const A = P(bx - 5.4, nearSide*4.85, z + h), B = P(bx + 5.4, nearSide*4.85, z + h); g.lineBetween(A.x, A.y, B.x, B.y); if(!front){ const C = P(bx - 6.45, -3.8, z + h), D = P(bx - 6.45, 3.8, z + h); g.lineBetween(C.x, C.y, D.x, D.y); } }
+        if(front) belt();
+        /* the scoop: its section at four stations along it, [x, half width, height], skinned face by face, each toned by the way it turns */
+        const ST = [[-7, 3, 1.4], [-3.5, 4.2, 3.6], [2, 5.6, 5.6], [8, 6.4, 6.6]], sec = ([x, w, h]) => [[-w, 0], [-w, h*0.55], [-w*0.62, h], [w*0.62, h], [w, h*0.55], [w, 0]].map(([y, u]) => [bx + x, y, zc + u]);
+        const R = ST.map(sec), TONE = [0x9aa2aa, 0xc3c9cf, 0xeef1f4, 0xc3c9cf, 0x9aa2aa], back = [vis(-1, 0, 0), R[0]];
+        if(back[0]) q4(back[1], 0xa9b0b7);
+        for(let i = 0; i < 3; i++) for(let k = 0; k < 5; k++){ const a = R[i][k], b = R[i][k + 1], c = R[i + 1][k + 1], d = R[i + 1][k], u = [b[0] - d[0], b[1] - d[1], b[2] - d[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; if(n[1]*(a[1] + b[1]) + n[2] < 0) n = n.map(q => -q); if(vis(...n)) q4([a, b, c, d], k === 2 && i < 2 ? _pmix(TONE[k], 0x9aa2aa, 0.3 - i*0.2) : TONE[k]); }
+        if(front){ const M = R[3], f = (m, dx, c) => q4(M.map(p => [p[0] + dx, p[1]*m, zc + 3.2 + (p[2] - zc - 3.2)*m]), c); f(1, 0.05, 0xf4f6f8); f(0.82, 0.1, 0x16181c);
+          for(const y of [-3.3, 0, 3.3]){ const o = []; for(let k = 0; k < 10; k++){ const a = k/10*Math.PI*2; o.push(P(bx + 8.15, y + Math.cos(a)*1.35, zc + 2.9 + Math.sin(a)*1.7)); } this.quadOn(g, o, 0xd23b30); q4([[bx + 8.2, y - 1.3, zc + 2.7], [bx + 8.2, y + 1.3, zc + 2.7], [bx + 8.2, y + 1.3, zc + 3.1], [bx + 8.2, y - 1.3, zc + 3.1]], 0x7c1f18); } } }
       /* the wing over his tail: two struts, the blade, an end plate each side */
       if(part === (frontSeen ? 'mid' : 'near')){ const wx = -BODY.hx + 3, z = BODY.z1, zt = z + 17, WC = [_pmix(SKIN.bodyTop, 0xffffff, 0.12), SKIN.bodyRight, SKIN.bodyLeft];
         for(const y of [-8, 8]) pipe([wx + 5, y, z - 1], [wx, y, zt], 2.6, 0x3b4048);
@@ -267363,6 +267754,11 @@ class WorldScene extends Phaser.Scene {
      specialties are drawn here, all in his own frame through this.P so
      they turn, tip and scale with him. */
   drawGearItem(w, G, t, lift, driving){
+    /* THE FRONT WHEELS TURN (Sir, 2026-12-28: "are our front wheels on our carts turning when they do?"): a front wheel (w.front) swung about its own upright by
+       _npcSteer (drawNpcRobotBody's o.steer): every point and face it asks for goes through the swing, so it shows the side it really turns to the eye */
+    if(w.front && this._npcSteer){ const sc = Math.cos(this._npcSteer), ss = Math.sin(this._npcSteer), P0 = this.P, R0 = this.R, own = ['P', 'R'].map(k => Object.prototype.hasOwnProperty.call(this, k)), X = w.c.x, Y = w.c.y;
+      this.P = (x, y, z) => P0.call(this, X + (x - X)*sc - (y - Y)*ss, Y + (x - X)*ss + (y - Y)*sc, z); this.R = (x, y, z) => R0.call(this, x*sc - y*ss, x*ss + y*sc, z);
+      try { return this.drawGearItem(Object.assign({}, w, { front: false }), G, t, lift, driving); } finally { if(own[0]) this.P = P0; else delete this.P; if(own[1]) this.R = R0; else delete this.R; } }
     if(G.kind === 'ufo') return;   // (the UFO build floats: nothing under it)
     const g = this.g, c = w.c, side = w.side, P = (x, y, z) => this.P(x, y, z);
     const pts = a => a.map(p => new Phaser.Geom.Point(p.x, p.y));
@@ -268932,6 +269328,12 @@ class WorldScene extends Phaser.Scene {
       const C = { inMallK, mLvl: inMallK ? MALL_LVL : 0,
                   reach: { hit: circle(34, 40), seat: circle(60, 64), play: circle(52, 60), hosp: (x, y) => Math.hypot(x - this.botX, y - this.botY) < 52 } };
       CITY_PEOPLE.each(this, t, p => this.knockFrom(p, t, C), { knock: true, near: true });
+    }
+    /* (a story moved someone on while they were down -- its meeting began: theirs again, where it has them) */
+    if(CP_FOLK.down.length){
+      CP_FOLK.down = CP_FOLK.down.filter(D => D.rec.knock === D.K);
+      if(CP_FOLK.down.length){ for(const g of CP_FOLK.groups){ try { g.each(this, t, () => {}); } catch(e){} }
+        for(const D of CP_FOLK.down) if(D.rec.t === t && Math.hypot(D.rec.x - D.K.x, D.rec.y - D.K.y) > 40){ const i = list.indexOf(D.K); this.knockEnd(D.K, t); if(i >= 0) list.splice(i, 1); } }
     }
     for(let i = list.length - 1; i >= 0; i--){
       const K = list[i], dt = Math.max(0, t - K.lastT); K.lastT = t;
@@ -273391,6 +273793,7 @@ const SK_PIT_LANE = {
   lidInner: 0xc4bdab, belly: 0x2b2e33, wheelHubFace: 0xffc93a, wheelHub: 0x2b2e33, eye: 0xffe58a, eyeAlert: 0xff6a5a, flag: 0xe0402f, flagPole: 0x2b2e33
 };
 const TP_BUILD_GEAR = {
+  rover: { build: 'rover' }, tank: { build: 'tank' }, monster: { build: 'monster' }, hotrod: { build: 'hotrod' },   // (the garage's own, for the league's field)
   racer: { build: 'racer' },
   atlas: { build: 'atlas' },
   dash: { build: 'dash' },
@@ -281238,7 +281641,7 @@ function rkHostTick(scene, ow, D){
   RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H);
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
-    ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); },          // (the race seen at view 3: RK3)
+    ok: () => { hospSayCard(null); const go = () => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -281267,7 +281670,7 @@ function rkStart(scene, id, drive){
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
   if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
   if(drive) RK.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
-  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
+  else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
   rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
   hjChrome(true);
 }
@@ -281275,7 +281678,7 @@ function rkReset(P){ RK.el = 0; RK.ti = P.st.i || 0; RK.myS = P.st.s; RK.finTalk
 /* the drive to the line: a quick spin into his race look where he stands (lineSpin), then both roll up, the rival a moment behind (RK2) */
 function rkLineupTick(scene, ow, now){
   const D = rkD(), dt = Math.min(scene._frameDt || 16, 40)/1000, RV = RK.rival, L = RK.line;
-  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
+  if(!L.spun){ ow.vel = 0; if(L.noSpin || lineSpin(scene, ow, L, now, D.dress || [D.skin, D.build])){ L.spun = true; L.t.yaw = ow.yaw; L.t0 = now; } return; }
   const roll = (m, set) => {
     if(m.done) return;
     const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
@@ -281788,16 +282191,16 @@ function ddlQueue(scene, vq, P){
    line, under its own lights; the public's four karts stand in the pit lane meanwhile (kgRacing). No upgrade: none is agreed for it. Opens with the
    Runway Drag next door (SEASON_ONE.sideAfter). */
 const KTR = { laps: 2, grid: 12640 };
-const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrRaw(){
   return ktrLaps(kgPlan('base'), KTR.laps);
 }
 function ktrLaps(P, laps){
   if(!P) return null;
-  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - 30300) + Math.abs(q.y - KG.line) < Math.abs(m.x - 30300) + Math.abs(m.y - KG.line) ? q : m).s, out = [[30300, KTR.grid + 60]];
+  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - P.sx) + Math.abs(q.y - KG.line) < Math.abs(m.x - P.sx) + Math.abs(m.y - KG.line) ? q : m).s, out = [[P.sx, KTR.grid + 60 + (P.key === 'base' ? 0 : KGL_PLAN.behind)]];   // (a league race: from the back of the grid)
   for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
-  out.push([30300, KG.line - 40]); return out;
+  out.push([P.sx, KG.line - 40]); return out;
 }
 rkDefine({ id: 'kart-race', name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
   gap: 74, skin: 'pit-lane', build: 'axle', trophy: 'pole-position', vMul: 2.4, hw: 150, lane: 62, away: 330, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true,
@@ -285668,7 +286071,7 @@ const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 1
 let _kgPlan;
 const _kgPlans = {};   // (one a layout: KGT; the one laid now is _kgPlan)
 function kgPlan(id){
-  const key = id || 'base', KT = KGT[key];
+  const key = id || 'base', KT = KGT[key], HW = KT && KT.half || KG.half, SX = KT && KT.sx || 30300;   // (half its road's width, and its start straight's x: a league layout's own)
   if(_kgPlans[key] !== undefined) return id ? _kgPlans[key] : (_kgPlan = _kgPlans[key]);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
   const b = planGap(g, 'karts'); if(!b) return (_kgPlans[key] = null);
@@ -285683,8 +286086,8 @@ function kgPlan(id){
   const at = (q, v) => ({ x: q.x + q.nx*v, y: q.y + q.ny*v }), tyres = [], F = kwbInset(b.poly, KG.inset);
   const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y)); return m; };
   for(let i = 0; i < N; i++){ let k = 0; for(let j = -3; j <= 3; j++){ const v = ss[(i + j + N) % N].k; if(Math.abs(v) > Math.abs(k)) k = v; }
-    if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(KG.half + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
-    if(mx < KG.wall.x + 60 || far(mx, my) < KG.half + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
+    if(Math.abs(k) < 1/900) continue; const q = ss[i], c = ss[(i + 1) % N], sd = k > 0 ? -1 : 1, V = sd*(HW + 46), p0 = at(q, V), p1 = at(c, V), mx = (p0.x + p1.x)/2, my = (p0.y + p1.y)/2;
+    if(mx < KG.wall.x + 60 || far(mx, my) < HW + 30 || !indIn(F, mx, my) || (KT && KT.cut && kglCut(KT, mx, my).d < KT.cutHalf + 60)) continue;
     tyres.push({ i, a: p0, b: p1, x: mx, y: my, n: Math.max(1, Math.round(Math.hypot(p1.x - p0.x, p1.y - p0.y)/36)) }); }
   /* the fence: on the block's own outline (SP19), open at the gate */
   const segs = [], G = KG.gate;
@@ -285695,9 +286098,9 @@ function kgPlan(id){
   fence.forEach(f => { f.x = (f.a[0] + f.b[0])/2; f.y = (f.a[1] + f.b[1])/2; });
   /* shade trees: the strip south of the paddock, and the infields, clear of the line */
   const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
-  for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > KG.half + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
+  for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > HW + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
   const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
-  const out = (_kgPlans[key] = { key, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
+  const out = (_kgPlans[key] = { key, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
   return out;
 }
 /* a place on the line: s along it (it goes round), v across it */
@@ -285737,7 +286140,7 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
     if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
   /* the circuit (a league layout's own ground under it, its strips over it: KGT) */
   const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
-  const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = KG.half;
+  const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
     q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], KG.asph, 0.6); }
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N];
@@ -285746,9 +286149,9 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
     for(const sd of [-1, 1]){ if(tight) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
       else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], KG.edge, 0.8); } }
   /* the line, and the grid behind it: two by two, staggered */
-  const x0 = 30300 - H + 14, w = (2*H - 28)/10, y = KG.line;
+  const SX = P.sx, gl = KT ? KT.lane : 62, x0 = SX - H + 14, w = (2*H - 28)/10, y = KG.line;
   for(let i = 0; i < 10; i++) for(let k = 0; k < 2; k++) q4([[x0 + i*w, y + k*24], [x0 + (i + 1)*w, y + k*24], [x0 + (i + 1)*w, y + k*24 + 24], [x0 + i*w, y + k*24 + 24]], (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2, 0.9);
-  for(let i = 0; i < 8; i++){ const x = 30300 + (i % 2 ? 62 : -62), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
+  for(let i = 0; i < 8; i++){ const x = SX + (i % 2 ? gl : -gl), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
   for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, KG.edge, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, KG.edge, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, KG.edge, 0.6); }
   if(KT) kglPads(P, KT, q4);
 }
@@ -285821,9 +286224,10 @@ function kgQueue(scene, vq){
   /* the gate: two posts and the board over it, its name on the side the eye sees */
   { const G = KG.gate; if(scene.visWorldPt(G.x, G.y, 200, 260)){ for(const sd of [-1, 1]){ const y = G.y + sd*G.half; vq.push({ depth: G.x + y, fn: g => scene.bcDraw(g, "kg|gp|" + sd, G.x, y, gb => fbBox(scene, gb, { x: G.x, y, yaw: 0 }, -9, 9, -9, 9, 0, 214, KG.post)) }); }
     vq.push({ depth: G.x + G.y + G.half + 1, fn: g => scene.bcDraw(g, "kg|gs", G.x, G.y, gb => { const h = G.half + 4; fbBox(scene, gb, { x: G.x, y: G.y, yaw: 0 }, -6, 6, -h, h, 150, 206, KG.red); kwbWord(scene, gb, [G.x + 6.3, G.y - h], [0, 1], [1, 0], 14, 2*h - 14, 158, 198, "GO-KARTS", KG.white, [0, 2*h]); }) }); } }
-  /* the karts waiting in their bays, and those out on it */
-  KG.bays.forEach((y, i) => { if(i === 1) return; const k = { x: 29752, y, yaw: 0 }, C = KG.liv[(i + 3) % 5]; if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + i, k.x, k.y, gb => gpKartDraw(scene, gb, k, C, null, 0)) }); });
-  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }; vq.push({ depth: q.x + q.y, fn: (g, t) => gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t) }); }
+  /* the racers waiting in their bays (his to choose: kglParked), and the karts out on it */
+  for(const k of kglParked()) if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + k.r.id + "|" + k.y, k.x, k.y, gb => kglRideCity(scene, gb, 0, k.x, k.y, 0, kglParkRide(k.r))) });
+  const L = kgLooks(); for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const o = { x: q.x, y: q.y, yaw: q.th }, w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
+    vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else gpKartDraw(scene, g, o, KG.liv[k.i], L.drv[k.i], t); } }); }
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
@@ -285837,7 +286241,7 @@ function kgSolidAt(x, y, R){
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
   const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
-  for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - 30300 - sd*(KG.half + 28), y - KG.line + 40) < R + 12) return FU_BLK;
+  for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if(i !== 1 && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
   if(KGL.on && kglSolid(P, x, y, R)) return FU_BLK;
@@ -285852,7 +286256,47 @@ function kgSolidAt(x, y, R){
    queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
    track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
 var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
-const KGL_PLAN = { pad: { L: 170, W: 62, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.63, 0.61, 0.59], back: 230, gap: 135 };
+const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, sit: 0.336 };   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
+/* EVERYONE WHO CAN RACE (Sir, 2026-12-28: "i want all types of builds accessible to race including standard tipsy and si[l]verline and gideon driving a cart"):
+   KGL_RACERS, whom he picks from (kglPick: all of them open, bought or won or not) -- Tipsey as he comes, every build of the garage in its race's
+   paint, a Silverline courier, and Gideon in the kart build; KGL_CAST, whom the rest of the grid is drawn from, others each race. All of them race
+   by the same numbers: a pick is a look, never an edge. A new build goes in both. */
+const kglKart = (driver, b, t) => ({ build: 'axle', driver, bodyTop: b, bodyRight: _pdk(b, 0.9), bodyLeft: _pdk(b, 0.72), outline: _pdk(b, 0.3), stripe: t, stripeDk: _pdk(t, 0.82), lidInner: _pdk(b, 0.6), belly: 0x16171b, wheelHubFace: t, wheelHub: 0x2b2e33, eye: 0x9fe0ff });
+const kglSterling = () => Object.assign({}, SK_SILVERLINE, { build: 'axle', driver: 'sterling', wheelStyle: undefined, print: undefined });   // (Silverline's humanoid in a kart of its livery, in the place of Sprocket's parcel car -- Sir, 2026-12-28: "replace it with a silverline being drivin by their humanoid")
+const kglPaint = (build, b, t) => Object.assign(kglKart(undefined, b, t), { build });
+const kglRobot = G => ({ build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform });
+const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana }, sterling: { look: () => svlSterlingSeat() },
+  /* (Axle, Sir, 2026-12-28: "make axle a real robot driver. use one of our outher humanoid desings": a Noggin Labs frame in its own white and blue, his kart's colours) */
+  axle: { look: () => KGL_DRIVERS.axle.L || (KGL_DRIVERS.axle.L = (() => { const sv = GD_LIVE; GD_LIVE = { frame: 'noggin' }; try { return kglRobot(gideonParts()); } finally { GD_LIVE = sv; } })()) },
+  gideon: { look: () => kglRobot(gideonParts()) } };
+const KGL_RACERS = [['tipsey', "Tipsey", () => ({})], ['axle', "Axle", () => KTR_RIVAL.loadout], ['racer', "Sprocket", 'cone-dodger'], ['dash', "Dash", 'surf-racer'], ['atlas', "Atlas", 'trailblazer'], ['neon', "Neon", 'after-dark'], ['sandy', "Sandy", 'dune-hopper'],
+  ['torque', "Torque", 'quarter-mile'], ['barnacle', "Barnacle", 'quay-runner'], ['rover', "Moon Rover", () => TP_BUILD_GEAR.rover], ['tank', "Tank", () => TP_BUILD_GEAR.tank], ['monster', "Monster Truck", () => TP_BUILD_GEAR.monster], ['hotrod', "Night Cruiser", () => TP_BUILD_GEAR.hotrod],
+  ['silverline', "Silverline", () => SK_SILVERLINE], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", () => kglKart('gideon', 0xf07a1e, 0xf4f2ec)]].map(([id, name, k]) => ({ id, name, load: () => typeof k === 'string' ? Object.assign({}, SKIN_PALETTES[k], { spoiler: undefined, tyreSize: undefined, rig: undefined }, TP_BUILD_GEAR[id]) : Object.assign({}, k()) }));
+const KGL_CAST = { people: [['brennan', 0xd8352a, 0xf2c230], ['hank', 0xe8b32a, 0x2b2e33], ['hana', 0x2f9a6a, 0xf4f2ec], ['gideon', 0xf07a1e, 0xf4f2ec]].map(([id, b, t]) => ({ id, bot: () => kglKart(id, b, t) })).concat([{ id: 'sterling', bot: () => kglSterling() }]),
+  bots: [['axle', () => KTR_RIVAL.loadout], ['racer', () => RACE_RIVALS.sprocket.loadout], ['atlas', () => ATLAS.loadout], ['neon', () => FSC_RIVAL.loadout], ['sandy', () => RDS_RIVAL.loadout], ['torque', () => RWD_RIVAL.loadout], ['barnacle', () => QS_RIVAL.loadout], ['silverline', () => SK_SILVERLINE],
+    ['rover', () => kglPaint('rover', 0xeceef0, 0xe8862e)], ['tank', () => kglPaint('tank', 0x6f7d4a, 0xd9cfa6)], ['monster', () => kglPaint('monster', 0x7a4fc0, 0xb8f04a)], ['hotrod', () => kglPaint('hotrod', 0x24304e, 0xf2c94a)]].map(([id, bot]) => ({ id, bot })) };
+/* the grid: two people at the wheel, two robots, none of them his own pick */
+function kglDraw4(){ const T = kglT(), me = kglMe().id, take = (L, n) => { const A = L.filter(w => w.id !== me), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const p = take(KGL_CAST.people, 2), b = take(KGL_CAST.bots, 2); return [b[0], p[0], b[1], p[1]]; }
+/* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
+   the race, his own pick or standing in the paddock already (Axle, Dash) */
+const KGL_PARK = ['torque', 'sandy', 'racer', 'neon', 'hotrod', 'atlas', 'barnacle', 'rover'];
+function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
+function kglParkRide(r){ return r.still || (r.still = { loadout: r.load() }); }
+function kglWho(i){ return KGL.who[i]; }
+function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
+/* his own pick: kept for the next race; put on at the line in place of the race's one look (rkDress), off again with it (csSkinBack) */
+function kglMe(){ if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS[1]; }
+function kglDress(){ if(typeof tpApplySkin !== "function") return; tpSkinPreview = true; tpApplySkin('classic'); for(const k of Object.keys(SKIN)) if(!(k in SKIN_BASE)) delete SKIN[k]; const L = kglMe().load(); for(const k in L) if(L[k] !== undefined) SKIN[k] = L[k]; else delete SKIN[k]; }
+/* WHO'S RACING: the sheet between "You're on!" and the drive to the grid; a tap is the pick */
+function kglPick(go, no){ document.getElementById('kglPick')?.remove(); const scene = scn(), e = document.createElement('div'); e.id = 'kglPick';
+  if(!document.getElementById('kglPickCss')){ const st = document.createElement('style'); st.id = 'kglPickCss'; st.textContent = "#kglPick{position:fixed;inset:0;z-index:67;display:flex;align-items:flex-end;touch-action:manipulation}#kglPick .kS{width:100%;box-sizing:border-box;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;animation:hwUp .28s ease both}#kglPick .kH{font:800 13px/1 system-ui;letter-spacing:1.4px;color:#ff7a1a;margin-bottom:12px}#kglPick .kG{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;max-width:1100px;margin:0 auto}#kglPick button{border:3px solid transparent;border-radius:16px;background:#fffdf6;padding:6px 4px 9px;font:800 14px/1.1 system-ui;color:#2e3138;box-shadow:0 2px 6px rgba(0,0,0,.14);-webkit-tap-highlight-color:transparent}#kglPick button.on{border-color:#ff7a1a}#kglPick button:active{transform:scale(.96)}#kglPick canvas{display:block;width:112px;height:84px;margin:0 auto 4px}"; document.head.appendChild(st); }
+  e.innerHTML = '<div class="kS"><div class="kH">WHO\'S RACING?</div><div class="kG"></div></div>'; const G = e.querySelector('.kG'), me = kglMe().id;
+  for(const r of KGL_RACERS){ const b = document.createElement('button'); b.dataset.id = r.id; if(r.id === me) b.className = 'on'; const c = document.createElement('canvas'); kglFace(scene, c, r); b.append(c, r.name); b.onclick = () => { KGL.me = r.id; try { localStorage.setItem('kglMe', r.id); } catch(e){} e.remove(); go(); }; G.appendChild(b); }
+  const t0 = performance.now(); e.addEventListener('click', q => { if(q.target === e && performance.now() - t0 > 400){ e.remove(); no(); } }); document.body.appendChild(e); }
+/* a racer's picture: the game's own drawer, onto the button */
+function kglFace(scene, c, r){ c.width = 336; c.height = 252; const x = c.getContext('2d'), g = kgvPaint(), Z = Object.create(scene), K = 2.5; Z.K = K; Z.W = (u, v, z) => ({ x: (u - v)*K, y: ((u + v)/2 - (z || 0))*K }); Z.ptsOnScreen = () => true; Z.quadOn = (q, Q, col, a) => { g.fillStyle(col, a == null ? 1 : a); g.fillPoints(Q); };
+  kglRideDraw(Z, g, 0, 0.12, { loadout: r.load() }); const L = g.L; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(let i = 0; i < L.length; i += 3) for(const p of L[i]){ x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const k = Math.min(320/(x1 - x0), 240/(y1 - y0), 1.15); x.setTransform(k, 0, 0, k, 168 - (x0 + x1)/2*k, 126 - (y0 + y1)/2*k); for(let i = 0; i < L.length; i += 3){ x.globalAlpha = Math.min(1, L[i + 2]); x.fillStyle = '#' + L[i + 1].toString(16).padStart(6, '0'); x.beginPath(); L[i].forEach((p, j) => x[j ? 'lineTo' : 'moveTo'](p.x, p.y)); x.fill(); } }
 /* where (x, y) is on a layout's shortcut: how far off it, how far along (0..1) */
 function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
   for(let i = 0; i < C.length - 1; i++){ const a = C[i], b = C[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(l*l))), d = Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t); if(d < bd){ bd = d; bu = L + l*t; } L += l; }
@@ -285869,30 +286313,32 @@ function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
 function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
 /* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
-function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < KG.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
+function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
 function kglPhys(D){ const B = KGL_PLAN, s = scn(); if(s && s.time.now < KGL.padT){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < KGL.padT) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
   if(KGL.sfc){ D.vMax *= KGL.sfc === 1 ? B.rough : B.grass; } }
 /* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
 function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c = kglCut(T, ow.px, ow.py); if(c.d > T.cutHalf + 60) return null;
-  if(rkNearest(P, ow.px, ow.py, RK.ti).d < KG.half) return null;
+  if(rkNearest(P, ow.px, ow.py, RK.ti).d < T.half) return null;
   if(!P.cuts){ const A = T.cut[0], B = T.cut[T.cut.length - 1], lows = p => { const o = []; for(let i = 1; i < P.ss.length - 1; i++){ const d = j => Math.hypot(P.ss[j].x - p[0], P.ss[j].y - p[1]); if(d(i) < 160 && d(i) <= d(i - 1) && d(i) < d(i + 1)) o.push(i); } return o; }; const a = lows(A), b = lows(B); P.cuts = a.map(i => [i, b.find(j => j > i)]).filter(q => q[1]); }
   const w = P.cuts.reduce((m, q) => !m || Math.abs((q[0] + q[1])/2 - RK.ti) < Math.abs((m[0] + m[1])/2 - RK.ti) ? q : m, null); if(!w) return null;
   const i = Math.round(w[0] + (w[1] - w[0])*c.u); return { s: P.ss[i].s, d: 0, i }; }
 function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)); }
-/* THE FIELD: three of the public's karts on the grid behind the two of them, then racing at their own pace round the same line; each a body he bumps (raceBump) */
-function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s;
-  KGL.field = KGL_PLAN.tops.map((top, i) => { const back = KGL_PLAN.back + i*KGL_PLAN.gap, lat = (i % 2 ? -1 : 1)*62, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
+/* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
+function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
+  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
 function kglTick(scene, ow, dt, C){
   const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
   if(go) for(const k of F){
     let bend = 0; for(const d of [0, 140, 280]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
-    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= g > 700 ? 0.85 : g < -900 ? 1.1 : 1; }
-    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -62 : 62; } }
+    let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= (g > 700 ? 0.85 : g < -900 ? 1.1 : 1)*(1 - KGL_PLAN.tire*Math.max(0, Math.min(1, ((RK.myS || 0) - C.st.s)/(C.fin.s - C.st.s)))); }   // (they tire as it goes on: a clean run comes through them all)
+    for(const o of F) if(o !== k){ const g = o.prog - k.prog; if(g > 0 && g < 330 && Math.abs(o.lat - k.lat) < 80){ if(g < 170) want = Math.min(want, o.v); k.want = o.lat > 0 ? -T.lane : T.lane; } }
     if(RK.stage === 'finish'){ const u = (ow.px - k.x)*Math.cos(k.th) + (ow.py - k.y)*Math.sin(k.th), v = -(ow.px - k.x)*Math.sin(k.th) + (ow.py - k.y)*Math.cos(k.th); if(u > -60 && u < 700 && Math.abs(v) < 260) want = Math.min(want, Math.max(0, (u - 230 - k.i*60)/300)*k.top); }   // (over and slowing behind him: nobody runs into the talk)
     if(T.hazards && T.hazards(P).some(h => { const u = (h.x - k.x)*Math.cos(k.th) + (h.y - k.y)*Math.sin(k.th), v = -(h.x - k.x)*Math.sin(k.th) + (h.y - k.y)*Math.cos(k.th); return u > 20 && u < 260 && Math.abs(v) < 90; })) want *= 0.3;
     k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
-    k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt;
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, 62, RK.el, dt, ""); }
+    k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
+    /* never through one another, nor the rival: whoever is level gives way across the road */
+    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy); if(d < 98){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(98 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.R, RK.el, dt, ""); }
   KGL.sfc = 0;
   if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
@@ -285904,8 +286350,9 @@ function kglTick(scene, ow, dt, C){
 /* his place and lap, bottom left */
 function kglHud(on, C){ let e = document.getElementById('kglPos'); if(!on){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('div'); e.id = 'kglPos'; e.style.cssText = "position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:61;pointer-events:none;color:#fff;font:italic 900 58px/0.95 system-ui;text-shadow:0 3px 0 rgba(20,22,30,.75),0 0 14px rgba(20,22,30,.45)"; document.body.appendChild(e); }
-  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.min(n, 1 + Math.floor(Math.max(0, me - C.st.s - 60)/((C.L - 60)/n))), t = pl + "|" + lap;
-  if(e._t !== t){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + ['st', 'nd', 'rd', 'th', 'th'][pl - 1] + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
+  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap, tn = RK.el*1000;
+  if(e._w !== t){ e._w = t; e._wt = tn; }                                       // (level with someone: it changes once it has held)
+  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
 function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if(!T || !P) return 1;
   if(kglPadAt(P, T, R.x, R.y)) R.padT = RK.el + 1;
   let k = R.padT > RK.el ? 1.2 : 1; if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
@@ -285913,7 +286360,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: 150, lane: 62, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, pick: kglPick, dress: kglDress, link: id, laps: 2, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 2), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
     on: { start: scene => { kglLay(scene, id); KGL.padT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); }, tick: kglTick, rival: kglRival,
@@ -285921,20 +286368,20 @@ function kglDefine(id, D){
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32100, 10930, 0], [33850, 14090, 3.1]], span: 400, period: 7.5,
-  tables: [[31250, 11500], [31650, 12050], [31050, 12250], [32450, 13450], [35020, 14250]], rugs: [[31000, 11750, 0.3, 0xd8352a], [31500, 11650, -0.2, 0x2f6fd0], [31300, 12650, 0.6, 0xe8b32a], [32150, 12550, 0.1, 0xd8352a], [34800, 11700, -0.4, 0x2f6fd0]],
-  folk: [[31110, 11830, -0.6], [31420, 11560, 2.2], [31360, 12740, 1.1], [31720, 12210, 3.6], [32230, 12640, 0.4], [32560, 13330, 5.1], [30720, 11900, 3.1], [30720, 12300, 3.1], [30740, 13050, 3.1]],
+  tables: [[31250, 11500], [31650, 12050], [31050, 12250], [32930, 13400], [35020, 14250]], rugs: [[31000, 11750, 0.3, 0xd8352a], [31500, 11650, -0.2, 0x2f6fd0], [31300, 12650, 0.6, 0xe8b32a], [32150, 12550, 0.1, 0xd8352a], [34800, 11700, -0.4, 0x2f6fd0]],
+  folk: [[31110, 11830, -0.6], [31420, 11560, 2.2], [31360, 12740, 1.1], [31720, 12210, 3.6], [32230, 12640, 0.4], [33060, 13480, 3.4], [30720, 11900, 3.1], [30720, 12300, 3.1], [30740, 13050, 3.1]],
   beds: [[30800, 11420, 150, 70], [32300, 12000, 170, 80], [31750, 12850, 160, 90], [34400, 14480, 220, 70], [32250, 14480, 260, 70], [35000, 11600, 90, 150]] };
-const KGT = { picnic: { name: "Picnic Park", cutHalf: 78,
-  pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31800, 10740], [32550, 11250], [33300, 11900], [34050, 12050], [34650, 12500], [34700, 13250], [34250, 13900], [33450, 14250], [32650, 13900], [32100, 13350], [31500, 13500], [31300, 14100], [30900, 14500], [30450, 14300]],
-  pads: [[30300, 11850, 62], [32950, 11600, -70], [32350, 13560, 60]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
+const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cutHalf: 90,
+  pts: [[30332, 13700], [30332, 12800], [30332, 11900], [30440, 11070], [30980, 10620], [31800, 10740], [32550, 11250], [33300, 11900], [34050, 12050], [34650, 12500], [34700, 13250], [34250, 13900], [33450, 14250], [32650, 13900], [32100, 13350], [31500, 13500], [31300, 14100], [30930, 14480], [30480, 14290]],
+  pads: [[30332, 11850, 105], [32950, 11600, -115], [32350, 13560, 100]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
   trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11150], [31550, 11250], [32050, 11650], [32500, 12180], [31050, 13500], [31750, 12450], [32250, 13050], [30800, 12750], [32700, 13480], [33300, 13600], [33700, 13650], [34350, 12800], [34300, 13150], [33000, 10850], [33450, 11250], [35000, 11450], [34700, 11300], [35050, 12300], [35060, 13600], [34950, 14600], [33900, 14650], [31700, 14450], [32100, 14250], [32900, 14650], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
-  lawn: 0x6fae55, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot),
+  lawn: 0x5e9e54, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot), own: U => pkpOwn(U), cards: () => pkpCards(),
   movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, haz: true, m: kgvMover('mower', (M, o) => pkpMower(M, o)) })),
   solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; for(const [a, b] of PKP.folk) if(Math.hypot(x - a, y - b) < R + 16) return true; return false; } } };
 /* its ground: the grass mown in stripes, the dirt path, the pond in its stone rim, rugs, flower beds */
 function pkpGround(S, P, q4, line){
   const cut = KGT.picnic.cut, HF = KGT.picnic.cutHalf, F = P.F, dot = (x, y, r, col, z, a, n, ry) => { const Q = []; n = n || 9; for(let i = 0; i < n; i++) Q.push([x + Math.cos(i/n*Math.PI*2)*r, y + Math.sin(i/n*Math.PI*2)*(ry || r)]); q4(Q, col, z, a); };
-  for(let k = 0; k < 24; k += 2) for(let y = 10700; y < 14800; y += 160){ const x = 30560 + k*190, in4 = [[x, y], [x + 190, y], [x + 190, y + 160], [x, y + 160]]; if(in4.every(p => indIn(F, p[0], p[1]))) q4(in4, 0xd8f08a, 0.35, 0.16); }
+  for(let k = 0; k < 24; k += 2) for(let y = 10700; y < 14800; y += 160){ const x = 30560 + k*190, in4 = [[x, y], [x + 190, y], [x + 190, y + 160], [x, y + 160]]; if(in4.every(p => indIn(F, p[0], p[1]))) q4(in4, 0xc8e08a, 0.35, 0.05); }
   const sm = []; for(let i = 0; i < cut.length - 1; i++) for(let k = 0; k < 12; k++) sm.push([cut[i][0] + (cut[i + 1][0] - cut[i][0])*k/12, cut[i][1] + (cut[i + 1][1] - cut[i][1])*k/12]); sm.push(cut[cut.length - 1]);
   for(const [w, col, z] of [[HF + 14, 0x8c6a42, 0.4], [HF, 0xb98d55, 0.45]]){ for(const p of sm) dot(p[0], p[1], w, col, z, 1, 14); for(let i = 0; i < sm.length - 1; i++) line(sm[i], sm[i + 1], w, col, z); }
   for(let i = 0; i < sm.length - 1; i++) for(const v of [-24, 24]){ const a = Math.atan2(sm[i + 1][1] - sm[i][1], sm[i + 1][0] - sm[i][0]), o = [-Math.sin(a)*v, Math.cos(a)*v]; line([sm[i][0] + o[0], sm[i][1] + o[1]], [sm[i + 1][0] + o[0], sm[i + 1][1] + o[1]], 8, 0x9a7344, 0.5); }
@@ -285942,8 +286389,12 @@ function pkpGround(S, P, q4, line){
   ring(26, 0xb9b2a2, 0.5); ring(4, 0x8f897b, 0.55); ring(0, 0x3f86b4, 0.6); ring(-70, 0x4f9ac6, 0.65); ring(-190, 0x5fabd4, 0.7);
   for(const [u, v, r] of [[-0.62, 0.3, 30], [-0.5, 0.46, 22], [0.55, -0.42, 28], [0.66, -0.24, 20], [0.1, 0.72, 24], [-0.2, -0.7, 26]]){ dot(O.x + u*O.rx, O.y + v*O.ry, r, 0x4c9a52, 0.75, 1, 12); dot(O.x + u*O.rx + 4, O.y + v*O.ry - 4, r*0.3, 0xf2a7c4, 0.8, 1, 8); }
   for(const [x, y, th, col] of PKP.rugs){ const c = Math.cos(th), s = Math.sin(th), n = 6, w = 26, at = (i, j) => { const u = (i - n/2)*w, v = (j - n/2)*w; return [x + c*u - s*v, y + s*u + c*v]; }; q4([at(-0.2, -0.2), at(n + 0.2, -0.2), at(n + 0.2, n + 0.2), at(-0.2, n + 0.2)], 0xf6f2e8, 0.5); for(let i = 0; i < n; i++) for(let j = 0; j < n; j++) if((i + j) % 2) q4([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], col, 0.55); }
-  const rr = mulberry32(0x71c1); for(const [x, y, rx, ry] of PKP.beds){ dot(x, y, rx, 0x6d4f33, 0.45, 1, 22, ry); for(let i = 0; i < 46; i++){ const a = rr()*6.283, r = Math.sqrt(rr())*0.9, fx = x + Math.cos(a)*rx*r, fy = y + Math.sin(a)*ry*r; dot(fx, fy, 13, 0x3f8a45, 0.5, 1, 7); dot(fx, fy, 7.5, [0xf25c7a, 0xffd23e, 0xffffff, 0xb06ae0][(rr()*4) | 0], 0.55, 1, 7); } }
+  for(const [x, y, rx, ry] of PKP.beds){ dot(x, y, rx + 8, 0x8f897b, 0.44, 1, 26, ry + 8); dot(x, y, rx, 0x6d4f33, 0.45, 1, 26, ry); }
 }
+/* what the game draws itself: its picnic tables; its flowering shrubs in the beds and its own people (cards: kgvCard) */
+function pkpOwn(U){ for(const [x, y] of PKP.tables) kgvOwn(U, x, y, (S, g) => S.drawPicnicTable(g, x, y, { x: 1, y: 0 })); }
+function pkpCards(){ const rr = mulberry32(0x71c1), o = [], B = [0xf25c7a, 0xffd23e, 0xf6f2e8, 0xb06ae0]; PKP.beds.forEach(([x, y, rx, ry], b) => { for(let i = 0; i < 15; i++){ const a = i*2.4, r = Math.sqrt((i + 0.5)/15)*0.82, k = (b + i % 2) % 4, v = i % 3; o.push({ x: x + Math.cos(a)*rx*r, y: y + Math.sin(a)*ry*r, s: 0.9 + rr()*0.25, key: 'shrub|' + k + v, draw: (Z, g) => Z.drawParkShrub(g, { x: 0, y: 0, r: 19, col: 0x4c8a44, bloom: B[k] }, mulberry32(77 + v)) }); } });
+  PKP.folk.forEach(([x, y, yaw], i) => { const L = streetLook(0x6a11 + i*37, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' }); o.push({ x, y, yaw, s: 1, key: 'folk|' + i, draw: (Z, g, a) => Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }) }); }); return o; }
 /* the two mowers: out and back across the road, each at its own time (moving: live) */
 function pkpMowers(P){ const t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000, M = PKP;
   return M.mow.map(([x, y, ph], i) => { const q = (P._mw || (P._mw = {}))[i] || (P._mw[i] = kglNearS(P, x, y)), f = ((t + ph)/M.period) % 1, up = f < 0.5, w = up ? f*2 : 2 - f*2, v = (w*w*(3 - 2*w)*2 - 1)*M.span; return { x: q.x + q.nx*v, y: q.y + q.ny*v, yaw: q.th + (up ? 1 : -1)*Math.PI/2, r: 44, i }; }); }
@@ -285952,14 +286403,14 @@ function pkpMower(M, o){ M.box(o, -34, 46, -38, 38, 5, 13, 0x33373d); for(const 
   M.box(o, -30, 38, -26, 26, 13, 40, 0xd8352a, 4); M.box(o, -68, -30, -26, 26, 10, 46, 0x4e9a48, 3); M.box(o, -14, 16, -15, 15, 40, 48, 0xf1eee6, 2); M.cyl(o, 0, 0, 48, 60, 6, 5, 8, 0xffb020); }
 /* what stands in the park: the picnics, their people, lampposts of bunting along the straight, a sign over the path */
 function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 };
-  for(const [x, y] of Q.tables){ const o = { x, y }; dot(x, y, 96, 66, 0x1c3a1c, 0.2); M.box(o, -64, 64, -20, 20, 48, 54, wood); for(const sd of [-1, 1]){ M.box(o, -64, 64, sd*44 - 9, sd*44 + 9, 28, 33, _pdk(wood, 0.92)); M.box(o, sd*44 - 4, sd*44 + 4, -46, 46, 20, 28, _pdk(wood, 0.8)); M.box(o, sd*44 - 4, sd*44 + 4, -16, 16, 0, 48, _pdk(wood, 0.8)); } M.box(o, -10, 10, -8, 8, 54, 68, 0xd8352a, 2); }
+  for(const [x, y] of Q.tables) dot(x + 8, y - 6, 88, 66, 0x1c3a1c, 0.2);
   for(const [x, y, th] of Q.rugs){ const o = { x, y, yaw: th }; M.box(o, 4, 44, -30, -4, 0, 21, wood); M.box(o, 3, 45, -31, -3, 18, 23, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -28, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -6, -3, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -3, 36, 39, _pdk(wood, 0.75)); }
-  Q.folk.forEach(([x, y, th], i) => { const o = { x, y, yaw: th }, top = [0xe0563f, 0x3f7fd0, 0xf2c230, 0x4ea66a, 0xb06ae0][i % 5], sk = [0xf0c8a0, 0x9a6440, 0xd8a070, 0x6a4430][i % 4], h = 1 + (i % 3)*0.06; dot(x, y, 26, 22, 0x1c3a1c, 0.25); for(const sd of [-1, 1]) M.box(o, -6, 6, sd*8 - 5, sd*8 + 5, 0, 44*h, 0x3a4a6a); M.box(o, -9, 9, -16, 16, 42*h, 84*h, top, 2); for(const sd of [-1, 1]) M.box(o, -5, 5, sd*20 - 4, sd*20 + 4, (i % 2 && sd > 0 ? 76 : 44)*h, (i % 2 && sd > 0 ? 120 : 82)*h, sk); M.ball(o, 0, 0, 100*h, 13, sk, 15, 8); M.ball(o, -3, 0, 107*h, 13.5, [0x2a2020, 0x6a4020, 0xc8a050][i % 3], 11, 8); });
+  for(const [x, y] of Q.folk) dot(x, y, 26, 22, 0x1c3a1c, 0.25);
   /* bunting down the inside of the start straight */
-  for(let y = 13500; y > 11300; y -= 340){ const x = 30300 + KG.half + 70; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
+  for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
 kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 12470 },
-  rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 60, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
+  rival: { key: 'dash', name: "Dash", role: "boardwalk racer", v: 690, R: 80, host: { x: 29340, y: 12250, th: Math.PI/2, near: 175, leave: 330 }, loadout: DASH.loadout, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } },
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { first: "Two laps round the pond. You in?", again: "Two laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
 /* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
@@ -286058,47 +286509,93 @@ function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.A
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
   if(KGV.scenes[id]) return KGV.scenes[id];
-  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
+  const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, N = kgvMesh() /* (the fence's netting, seen through: after all that stands) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
+  const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
   G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
-  for(const [w, c] of [[1500, 0xcfcabd], [900, 0x5b5f68]]) for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); }
+  for(const [w, c] of [[1500, 0xcfcabd], [912, 0x9a958a], [900, KG.asph]]) for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], c); dot(p[0], p[1], w, w, c, 1); }
   for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = 210, nx = -(q[1] - p[1])/l*w, ny = (q[0] - p[0])/l*w; G.fan([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], 0xcfcabd); dot(p[0], p[1], w, w, 0xcfcabd, 1); }
+  /* the street as the city paints one: the walk's kerb and slabs, the lanes' broken line */
+  { let ar = 0; F.forEach((p, i) => { const q = F[(i + 1) % F.length]; ar += p[0]*q[1] - q[0]*p[1]; }); const sg = ar > 0 ? 1 : -1; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0])/l, uy = (q[1] - p[1])/l, at = (u, v) => [p[0] + ux*u + uy*sg*v, p[1] + uy*u - ux*sg*v], r = (u0, u1, v0, v1, c) => G.fan([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], c);
+    r(0, l, 198, 212, 0x9a958a); for(const v of [66, 132, 978, 1044]) r(0, l, v, v + 2.4, 0xa8a295); for(let u = 60; u < l; u += 120){ r(u, u + 2.4, 0, 198, 0xa8a295); r(u, u + 2.4, 912, 1110, 0xa8a295); } for(let u = 40; u < l - 60; u += 170) r(u, u + 84, 552, 560, KG.edge); } }
   const E = Phaser.Geom.Polygon.Earcut(F.flat()); for(let i = 0; i < E.length; i += 3) G.fan([F[E[i]], F[E[i + 1]], F[E[i + 2]]], T.lawn);
+  /* the grass uneven, light and dark in broad soft patches, as the city's is */
+  for(let i = 0, n = 0; i < 700 && n < 150; i++){ const x = 28900 + rr()*8200, y = 10200 + rr()*7800, R = 150 + rr()*330; if(!indIn(F, x, y) || far(x, y) < R*1.1) continue; n++; const c = rr() < 0.55 ? 0x2f6a34 : 0x9ac66a; for(const k of [1, 0.8, 0.6, 0.4]) dot(x, y, R*k, R*k*0.8, c, 0.045); }
   kgvCatch(G, id);
   /* tyres, fence, pit wall, the lights over the line */
-  for(const W of P.tyres) for(let k = 0; k < W.n; k++){ const f = (k + 0.5)/W.n, x = W.a.x + (W.b.x - W.a.x)*f, y = W.a.y + (W.b.y - W.a.y)*f, c = (W.i + k) % 2 ? KG.white : KG.red; for(let t = 0; t < 3; t++) M.cyl(O, x, y, t*13, t*13 + 12, 18, 18, 9, t === 1 ? c : 0x2a2d33, 0x34383f); }
-  for(const f of P.fence){ const l = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), o = { x: f.x, y: f.y, yaw: Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) }; M.box(o, -l/2, l/2, -2, 2, 84, 90, KG.post); M.box(o, -l/2, l/2, -1, 1, 44, 47, 0x9fb0bd); M.box(o, -l/2, l/2, -2, 2, 8, 12, KG.post); for(let u = -l/2; u < l/2 - 1; u += 100) M.box(o, u - 3, u + 3, -3, 3, 0, 96, KG.post); }
+  for(const W of P.tyres) for(let k = 0; k < W.n; k++){ const f = (k + 0.5)/W.n, x = W.a.x + (W.b.x - W.a.x)*f, y = W.a.y + (W.b.y - W.a.y)*f, c = (W.i + k) % 2 ? KG.white : KG.red; dot(x + 5, y - 4, 25, 23, 0x10131a, 0.22); for(let t = 0; t < 3; t++){ U.cyl(O, x, y, t*13 + 1, t*13 + 12, 18, 18, 14, _pdk(t === 1 ? c : 0x23262b, 0.82), t === 1 ? c : 0x23262b); if(t < 2) U.cyl(O, x, y, t*13 + 12, t*13 + 14, 16, 16, 14, 0x15171b); } U.cyl(O, x, y, 37, 38, 16.5, 16.5, 14, 0x34383f); U.cyl(O, x, y, 38, 38.6, 9, 9, 12, 0x15171b); }
+  for(const f of P.fence){ const l = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), o = { x: f.x, y: f.y, yaw: Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) }; M.box(o, -l/2, l/2, -2, 2, 84, 90, KG.post); M.box(o, -l/2, l/2, -2, 2, 6, 9, KG.post); { const A = N.at(o), h = (u0, u1, z0, z1, al) => N.quad(A(u0, 0, z0), A(u1, 0, z0), A(u1, 0, z1), A(u0, 0, z1), KG.mesh, al); h(-l/2, l/2, 8, 86, 0.14); for(let z = 20; z < 84; z += 14) h(-l/2, l/2, z, z + 1.2, 0.5); for(let u = -l/2 + 20; u < l/2; u += 20) h(u, u + 1.2, 8, 86, 0.5); } for(let u = -l/2; u < l/2 - 1; u += 100) M.box(o, u - 3, u + 3, -3, 3, 0, 96, KG.post); }
   { const W = KG.wall; for(let y = W.y0; y < W.y1; y += 100) M.box({ x: W.x, y }, -10, 10, 0, 100, 0, 38, (y/100 & 1) ? KG.white : KG.red); }
   { const y = KG.line - 40,   /* (higher than the street's own: the camera goes under it) */
-    V = KG.half + 28, o = { x: 30300, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + 34 + i*41, -V + 52 + i*41, 7, 9, 362, 380, 0x3fd07a);
+    V = P.half + (KGL.on ? 14 : 28), o = { x: P.sx, y }; for(const sd of [-1, 1]) M.box(o, sd*V - 8, sd*V + 8, -8, 8, 0, 400, 0x3d4349); M.box(o, -V, V, -7, 7, 344, 400, 0x23262b); for(let i = 0; i < 8; i++) M.box(o, -V + (i + 0.5)*V/4 - 9, -V + (i + 0.5)*V/4 + 9, 7, 9, 362, 380, 0x3fd07a);
     for(let i = 0; i < 16; i++) for(let j = 0; j < 2; j++) M.box(o, -V + i*V/8, -V + (i + 1)*V/8, 7, 8, 384 + j*8, 392 + j*8, (i + j) % 2 ? 0xf6f6f2 : 0x1c1d22); }
-  /* the paddock's: the timing tower, the kiosk, the karts in their bays */
+  /* the paddock's: the timing tower, the kiosk (the racers in their bays are builds: kgvDraw) */
   { const o = KG.tower; kgvOwn(U, o.x, o.y, (S, g) => kgTower(S, g, kgOrder(P))); }
   kgvOwn(U, KG.kiosk.x, KG.kiosk.y, (S, g) => { kgKiosk(S, g, true); kgKiosk(S, g, false); });
-  KG.bays.forEach((y, i) => { if(i !== 1) kgvKart(M, { x: 29752, y, yaw: 0 }, KG.liv[(i + 3) % 5], null); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
-  if(T.stand) T.stand(M, P, dot);
+  if(T.stand) T.stand(M, P, dot); if(T.own) T.own(U);
   /* the city round it, the hills behind, clouds */
-  const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
   const town = kgvTown(F, far, G);
-  for(let i = 0; i < 15; i++){ const x = 14000 + i*2700, r = 2300 + rr()*1500; M.cyl(O, x, -6200 - rr()*2500, -10, 1700 + rr()*1700, r, r*0.16, 9, i % 2 ? 0x5f8f62 : 0x6f9b69); }
-  for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) M.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xffffff, 330, 8); }
-  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), trees: P.trees, town, id }); }
-/* A KART of the public's, its driver in a helmet (gpKartDraw's, in the round) */
-function kgvKart(M, o, C, drv){
-  M.box(o, -62, 40, -24, 24, 9, 16, C.dk); for(const [u, w] of [[-48, 32], [46, 31]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, 16, 16, 15, 0x17191d, 0xd9dde2);
-  M.box(o, -62, -48, -24, 24, 16, 42, C.col); M.box(o, -61, -53, -17, 17, 42, 68, C.col, 2); for(const sd of [-1, 1]) M.box(o, -44, 34, sd*22 - 4, sd*22 + 4, 14, 36, C.col); M.box(o, 16, 40, -20, 20, 16, 40, C.col); M.box(o, 40, 70, -16, 16, 12, 30, C.col, 5); M.box(o, 16, 70, -4, 4, 30, 41, C.stripe, 2); M.box(o, -62.6, -62, -10, 10, 22, 38, 0xf6f3ec);
-  if(drv){ M.box(o, -46, -18, -14, 14, 18, 58, drv.top, 4); for(const sd of [-1, 1]) M.box(o, -30, 2, sd*17 - 4, sd*17 + 4, 40, 48, drv.top); M.ball(o, -32, 0, 72, 15, C.col, 16); M.box(o, -24, -15, -11, 11, 68, 77, 0x20262e); } }
-/* A RACING ROBOT, Tipsey's model on the kart: his own box and lid sat in it, his band, his mast and flag, his face to the front, tubes and a wing (his skin's colors) */
-function kgvRobot(M, o, K){
-  M.box(o, -66, 44, -26, 26, 9, 17, K.belly); for(const [u, w, r, ww] of [[-50, 43, 21, 25], [48, 39, 17, 18]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*w, r, r, ww, 0x17191d, K.hub);
-  for(const sd of [-1, 1]) M.box(o, -34, 32, sd*31 - 8, sd*31 + 8, 12, 30, K.stripe, 3); M.box(o, 36, 74, -19, 19, 11, 30, K.body, 6); M.box(o, 74, 82, -36, 36, 9, 15, K.stripe);
-  M.box(o, -34, 34, -27, 27, 17, 62, K.body, 1); M.box(o, -35, 35, -28, 28, 24, 34, K.stripe); M.box(o, -36, 36, -29, 29, 62, 70, K.lid, 2); M.box(o, -30, 30, -23, 23, 70, 75, K.body, 5); M.box(o, -8, 8, -11, 11, 75, 79, K.stripe, 2);
-  M.box(o, 34, 36.5, -20, 20, 38, 58, 0x1b2026); for(const sd of [-1, 1]) M.box(o, 36.5, 38, sd*10 - 4, sd*10 + 4, 43, 53, K.eye);
-  M.box(o, -34.8, -34, -13, 13, 38, 58, 0xf6f3ec); { const b = (v0, v1, z0, z1) => M.box(o, -35.8, -34.8, v0, v1, z0, z1, 0x1e1e22); if(K.no === 9){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(2, 5, 40, 56); b(-5, -2, 47, 56); b(-5, 5, 40, 43); } else if(K.no === 5){ b(-5, 5, 53, 56); b(-5, 5, 47, 50); b(-5, 5, 40, 43); b(-5, -2, 47, 56); b(2, 5, 40, 50); } }
-  for(const sd of [-1, 1]) M.box(o, -72, -66, sd*22 - 2.5, sd*22 + 2.5, 14, 50, 0x3b4048); M.box(o, -84, -62, -40, 40, 50, 55, K.stripe); for(const sd of [-1, 1]) M.box(o, -86, -60, sd*41 - 2, sd*41 + 2, 42, 60, K.body); for(const sd of [-1, 1]) M.cyl({ x: o.x, y: o.y, yaw: o.yaw }, -70, sd*9, 17, 30, 5, 5, 7, 0xb9c0c8);
-  M.box(o, -28, -25, 17, 20, 70, 142, K.pole); M.box(o, -54, -28, 17.5, 19.5, 122, 141, K.flag); }
-function kgvSkin(L, no){ return { body: L.bodyTop, stripe: L.stripe, lid: L.bodyRight, belly: L.belly || 0x2b2e33, hub: L.wheelHubFace || 0xf4f2ec, eye: L.eye || 0xffe58a, flag: L.flag || L.stripe, pole: L.flagPole || 0x2b2e33, no }; }
+  for(let i = 0; i < 22; i++){ const k = i % 2, x = 12000 + i*2000, r = 2600 + rr()*1500; const h = 1300 + rr()*1100, y = -6200 - (1 - k)*2500; for(let j = 0; j < 5; j++){ const c = q => [Math.cos(q/5*Math.PI/2)*r, Math.sin(q/5*Math.PI/2)*h], [r0, z0] = c(j), [r1, z1] = c(j + 1); U.cyl(O, x, y, z0, z1, r0, r1, 18, k ? 0x7fa583 : 0x98b89c); } }   // (flat, one tone a row, paler behind)
+  for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) U.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xf4f6f4, 330, 14); }
+  return (KGV.scenes[id] = { ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
+/* A CARD (Sir, 2026-12-28: "can we get the art style closer to the art in the game?"): what looks the same from all round (a tree, a shrub) or stands still (a
+   person), painted once by the game's own drawer in the city's view and stood up facing the race's camera, never modeled again. draw(Z, g, a): a, how it is turned as seen from here */
+function kgvCard(key, draw, a){ return KGV.meshes[key] || (KGV.meshes[key] = (() => { const Z = Object.create(scn()), g = kgvPaint(), A = []; Z.K = 1; Z.W = (u, v, z) => ({ x: u - v, y: (u + v)/2 - (z || 0) }); Z.ptsOnScreen = () => true; Z.quadOn = (h, Q, c, al) => { g.fillStyle(c, al == null ? 1 : al); g.fillPoints(Q); }; draw(Z, g, a || 0);
+  kgvTris(g.L, (p, r, gg, b, al) => A.push(p.x, -p.y, 0, 0, 0, 1, r, gg, b, al)); return kgvBuf({ a: A }); })()); }
+/* painted faces as triangles, back to front */
+function kgvTris(L, pt){ for(let i = 0; i < L.length; i += 3){ const P = L[i], col = L[i + 1], al = L[i + 2], r = (col >> 16 & 255)/255, gg = (col >> 8 & 255)/255, b = (col & 255)/255; let up = 0, dn = 0;
+    if(P.length > 3) for(let j = 0; j < P.length; j++){ const u = P[j], v = P[(j + 1) % P.length], w = P[(j + 2) % P.length], t = (v.x - u.x)*(w.y - v.y) - (v.y - u.y)*(w.x - v.x); if(t > 0.05) up = 1; else if(t < -0.05) dn = 1; }
+    if(up && dn){ const F = []; for(const p of P) F.push(p.x, p.y); for(const j of Phaser.Geom.Polygon.Earcut(F)) pt(P[j], r, gg, b, al); }
+    else for(let j = 1; j < P.length - 1; j++){ pt(P[0], r, gg, b, al); pt(P[j], r, gg, b, al); pt(P[j + 1], r, gg, b, al); } } }
 function kgvMover(k, f){ return KGV.meshes[k] || (KGV.meshes[k] = (() => { const M = kgvMesh(); f(M, { x: 0, y: 0, yaw: 0 }); return kgvBuf(M); })()); }
+/* A BUILD, LIVE, IN THE CHASE VIEW (Sir, 2026-12-28: "i want them to look more like the games builds"): the race looks down at its karts at the angle the
+   city does, so they are not modeled again: the game's own drawer (drawNpcRobotBody) draws the build, turned as it is seen from here, and
+   every point it asks W for goes through the race's camera. Its faces are laid back to front as it paints them, all at the kart's own depth.
+   q: { x, y, z, yaw, s, live: the drawer's options } */
+function kgvPaint(){ const L = []; let f = [0, 1], s = [1, 0, 1], path = [];
+  const poly = (P, c, a) => { if(P.length > 2 && a > 0.02) L.push(P, c, a); }, ln = (x, y, u, v, w, c, a) => { const l = Math.hypot(u - x, v - y); if(l < 0.01) return; const p = -(v - y)/l*w/2, q = (u - x)/l*w/2; poly([{ x: x + p, y: y + q }, { x: u + p, y: v + q }, { x: u - p, y: v - q }, { x: x - p, y: y - q }], c, a); };
+  const run = (P, cl) => { for(let i = 0; i < P.length - (cl ? 0 : 1); i++){ const a = P[i], b = P[(i + 1) % P.length]; ln(a.x, a.y, b.x, b.y, ...s); } }, oval = (x, y, w, h, n) => { const P = []; n = Math.max(8, Math.min(20, n || Math.round(w*1.2))); for(let i = 0; i < n; i++) P.push({ x: x + Math.cos(i/n*6.28319)*w/2, y: y + Math.sin(i/n*6.28319)*h/2 }); return P; };
+  const g = { L, commandBuffer: [], fillStyle(c, a){ f = [c, a == null ? 1 : a]; return g; }, lineStyle(w, c, a){ s = [w, c, a == null ? 1 : a]; return g; }, fillPoints(P){ poly(P, f[0], f[1]); return g; }, strokePoints(P, cl, ce){ run(P, cl || ce); return g; },
+    lineBetween(a, b, c, d){ ln(a, b, c, d, ...s); return g; }, fillTriangle(a, b, c, d, e, h){ poly([{ x: a, y: b }, { x: c, y: d }, { x: e, y: h }], f[0], f[1]); return g; }, fillRect(x, y, w, h){ poly([{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }], f[0], f[1]); return g; },
+    fillCircle(x, y, r){ poly(oval(x, y, r*2, r*2), f[0], f[1]); return g; }, strokeCircle(x, y, r){ run(oval(x, y, r*2, r*2), true); return g; }, fillEllipse(x, y, w, h){ poly(oval(x, y, w, h), f[0], f[1]); return g; }, strokeEllipse(x, y, w, h){ run(oval(x, y, w, h), true); return g; },
+    beginPath(){ path = []; return g; }, moveTo(x, y){ path.push([{ x, y }]); return g; }, lineTo(x, y){ if(!path.length) path.push([]); path[path.length - 1].push({ x, y }); return g; }, closePath(){ const p = path[path.length - 1]; if(p && p.length) p.push(p[0]); return g; },
+    arc(x, y, r, a, b, ccw){ if(!path.length) path.push([]); let d = b - a; if(ccw){ if(d > 0) d -= 6.28319; } else if(d < 0) d += 6.28319; const n = Math.max(4, Math.ceil(Math.abs(d)*3)); for(let i = 0; i <= n; i++) path[path.length - 1].push({ x: x + Math.cos(a + d*i/n)*r, y: y + Math.sin(a + d*i/n)*r }); return g; },
+    strokePath(){ for(const p of path) run(p); return g; }, fillPath(){ for(const p of path) poly(p, f[0], f[1]); return g; } };
+  return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
+function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
+  const gl = KGV.gl, th = Math.atan2(q.y - E[1], q.x - E[0]) + Math.PI*0.75, c = Math.cos(th), s = Math.sin(th), S = q.s, a = q.yaw - th;   // (the city sees along (-1, -1): a, how it would stand there to be seen as it is from here)
+  const Z = KGV.pen || (KGV.pen = Object.create(scene)); let cw = 1, cz = 0;
+  const clip = (x, y, z) => { const X = q.x - E[0] + (x*c - y*s)*S, Y = q.y - E[1] + (x*s + y*c)*S, H = q.z - E[2] + z*S; return [V[0]*X + V[4]*Y + V[8]*H, V[1]*X + V[5]*Y + V[9]*H, V[2]*X + V[6]*Y + V[10]*H + V[14], V[3]*X + V[7]*Y + V[11]*H]; };
+  let cx, cy; { const o = clip(0, 0, 14); cw = o[3]; cx = o[0]/cw; cy = o[1]/cw; cz = o[2]/cw; }
+  /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
+  const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
+    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
+  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh){ lay(); return; }
+  Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
+  Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = (g, Q, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };
+  const g = kgvPaint(), o = q.live;
+  kglRideDraw(Z, g, now, a, o);
+  const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
+  kgvTris(L, pt);
+  B.n = A.length/10; B.a = a; B.cw = cw; B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
+/* a build at the origin of Z (a scene of its own W) */
+function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin(a) };
+  Z.drawNpcRobotBody(g, now, Object.assign({ x: 0, y: 0, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0 }, o)); }
+/* the same on the city's grid as they line up */
+function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z.W = (u, v, z) => scene.W(x + u, y + v, z || 0); kglRideDraw(Z, g, t, a, o); }
+/* SOMEONE AT THE WHEEL (SKIN.driver: a key of KGL_DRIVERS): the game's own person, in the kart build's seat, small enough to fit it, and moving with the kart */
+function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const k = KGL_PLAN.sit, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
+  Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
+  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit, grip: D.grip.slice(), pedal: { ph: 0, c: [D.foot[0], D.foot[1] + D.hip - D.sit], r: 0 }, dress: null, noShadow: true }); }
+/* THE CONTROLS IN FRONT OF THEM (Sir, 2026-12-28: "need pedals and the steering wheel should reach their hands"; "all of the cart driverrs should get this treatment"): the wheel's rim
+   runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
+   In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
+const KGL_SEAT = { x: -8.5, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
+function kglControls(S, g, bob){ const D = KGL_SEAT, k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
+  const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  for(const sd of [-1, 1]){ const x = D.x + D.foot[0]*k + 2.6, y = sd*D.half*0.42*k, z = D.z + D.foot[1]*k; ln(P(x + 3, y, 18), P(x + 0.4, y, z + 0.4), 1.1, 0x5d646d); S.quadOn(g, [P(x - 0.7, y - 1.5, z - 2), P(x - 0.7, y + 1.5, z - 2), P(x + 0.7, y + 1.5, z + 2.2), P(x + 0.7, y - 1.5, z + 2.2)], sd > 0 ? 0xc9ced4 : 0xd23b30); }
+  ln(P(X + 8, 0, 18), P(X, 0, Zg), 1.8, 0x3a3f46); for(const q of [0, Math.PI, -Math.PI/2]) ln(at(q + st, 0), at(q + st, R), 1.2, 0x5d646d);
+  const n = 18; for(let i = 0; i < n; i++) ln(at(i/n*6.2832, R), at((i + 1.15)/n*6.2832, R), 1.7, 0x16171b); const h = P(X, 0, Zg); g.fillStyle(0xd23b30, 1); g.fillCircle(h.x, h.y, 1.1*K); }
 /* up and away */
 function kgvInit(){
   if(KGV.gl) return true; if(KGV.no) return false;
@@ -286108,7 +286605,7 @@ function kgvInit(){
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
   KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
   document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
   const st = document.createElement('style'); st.textContent = "body.kgvMode #zoomBtn,body.kgvMode #dbgBtn,body.kgvMode #globalSearch,body.kgvMode #globalAvatar,body.kgvMode #battBtn,body.kgvMode #sndBtn,body.kgvMode #miniMap{visibility:hidden!important}"; document.head.appendChild(st);
   return true; }
@@ -286124,7 +286621,7 @@ function kgvFrame(scene, dt){
   if(!kgvWant()){ if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
-  if(!KGV.on){ KGV.on = true; KGV.t0 = now; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
+  if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
   kgvDraw(scene, ow, Math.min(dt, 50), now); return now - KGV.t0 > 400; }
 /* made ready while they drive to the grid: the scene, then a shop a frame */
@@ -286141,39 +286638,50 @@ function kgvDraw(scene, ow, dt, now){
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
-  const sky = [0.76, 0.89, 0.96]; gl.clearColor(0.42, 0.72, 0.93, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const sky = [0.77, 0.85, 0.87]; gl.clearColor(0.58, 0.77, 0.86, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
-  gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0);
+  gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
   const cars = [], RV = RK.rival, D0 = rkD();
-  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, m: kgvMover('tipsey', (M, o) => kgvRobot(M, o, kgvSkin(SK_PIT_LANE, 9))), me: true });
-  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), roll: (RV.roll || 0)*0.35, pitch: 0, m: kgvMover('r|' + D0.rival.key, (M, o) => kgvRobot(M, o, kgvSkin(D0.rival.loadout, 5))) });
-  for(const q of KGL.field) cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), roll: 0, pitch: 0, m: kgvMover('k|' + q.i, (M, o) => kgvKart(M, o, KG.liv[q.i], { top: [0x3a4a6a, 0x7a3a4a, 0x3a6a52][q.i] })) });
+  /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
+  const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))*0.05; o._kx = x; o._ky = y; return o._kw; };
+  /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
+  const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
+  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
+  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KS, key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
+  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KS, key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
+  for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KS, key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
-  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, Math.max(0.5, 1 - q.z/400)), 0);
-  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch), 1);
+  const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? 0.8 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
+  gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   /* the town: the game's own shops, one mesh each */
   for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
-  /* the trees, one mesh each color: one that comes between him and the camera goes faint, the last drawn */
-  const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, tm = t => kgvMover('tree|' + t.col, (M, o) => { const g = i => _pdk(t.col, 0.94 + i*0.05); M.cyl(o, 0, 0, 0, 96, 12, 9, 7, 0x7a5636); M.ball(o, 0, 0, 158, 82, g(1), 66); M.ball(o, 34, 18, 124, 56, g(0), 44); M.ball(o, -36, -14, 130, 58, g(2), 46); M.ball(o, 6, -30, 200, 52, g(3), 40); }), faint = [];
-  for(const t of S.trees){ const dx = t.x - E[0], dy = t.y - E[1]; if(dx*fx + dy*fy < -140) continue; const v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else put(tm(t), mat(t.x, t.y, 0, 0, 0, 0, t.h), 1); }
+  { const vw = innerWidth, vh = innerHeight; for(const q of cars) if(q.live){ const c = [q.x - E[0], q.y - E[1], q.z + 14 - E[2]]; q.w = c[0]*f[0] + c[1]*f[1] + c[2]*f[2]; }
+    for(const q of cars.filter(q => q.live && q.w > 70 && q.w < 5200).sort((a, b) => b.w - a.w)) kgvBuild(scene, q, E, V, vw, vh, k, now, I); }
+  /* the trees, the people and the flowers, each a card of the game's own (kgvCard), far to near: a tree that comes between him and the camera goes faint, the last drawn */
+  const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, faint = [], card = (c, t, tn) => { const dx = t.x - E[0], dy = t.y - E[1], w = dx*f[0] + dy*f[1] - E[2]*f[2], q = (t.s || 1)*0.86; gl.bindBuffer(gl.ARRAY_BUFFER, c.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
+      gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] - E[2]*u[2]), A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
+  S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: 'tree|' + S.id + i, draw: (Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null) })); for(const c of S.cards) up1.push(c);
+  const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*fx + dy*fy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*fx - dx*fy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
+  for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
+  gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
   const fl = kgvMover('flame', M => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const e = j => [-84, sd*13 + Math.cos(j/8*6.2832)*9, 24 + Math.sin(j/8*6.2832)*9]; M.tri(e(i), e(i + 1), [-150, sd*13, 24], [0, 0, 1], i % 2 ? 0xffd23e : 0xff7a1a); } });
-  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw), 0);
+  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw, 0, 0, 0.64), 0);
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
-  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-40, 40]) pf.push({ x: ow.px - Math.cos(ow.yaw)*58 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*58 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
-  const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 8)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.9 - q.l), 1, [...q.c, q.l*0.6]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
+  if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of [-32, 32]) pf.push({ x: ow.px - Math.cos(ow.yaw)*46 - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*46 + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
+  const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 14)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.25 - q.l*0.75), 0, [...q.c, q.l*0.3]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
-  for(const t of faint){ const m = mat(t.x, t.y, 0, 0, 0, 0, t.h); gl.colorMask(false, false, false, false); put(tm(t), m, 1); gl.colorMask(true, true, true, true); put(tm(t), m, 1, [1, 1, 1, 0.22]); }   // (its depth first, so it is one faint tree, not its every leaf over the next)
+  gl.depthFunc(gl.LESS); for(const t of faint) card(cardOf(t), t, [1, 1, 1, 0.24]); gl.depthFunc(gl.LEQUAL);   // (each spot of it once: one faint tree, not its every leaf over the next)
   kgvMap(P, cars); }
 /* the lap from above, bottom right: the line, and a dot for each */
 function kgvMap(P, cars){ let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('canvas'); e.id = 'kgvMap'; e.width = e.height = 300; e.style.cssText = "position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px;z-index:61;pointer-events:none"; document.body.appendChild(e); }
   const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 260/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [20 + (q.x - x0)*k, 20 + (q.y - y0)*k];
   x.clearRect(0, 0, 300, 300); x.lineJoin = 'round'; for(const [w, c] of [[20, 'rgba(20,24,32,.75)'], [12, '#fff']]){ x.beginPath(); P.ss.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.closePath(); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }
-  cars.filter(q => q.m && !q.haz).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
+  cars.filter(q => q.live).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
 /* (end: the racing league) */
 /* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
    Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east
@@ -297479,7 +297987,7 @@ const TP_SKINS = [
   { skinId:"pit-lane", displayName:"Pit Lane", unlockType:"achievement", trophyId:"pole-position",
     filter:"sepia(0.3) saturate(1.6) hue-rotate(330deg) brightness(1.2)", desc:"Beat Axle over two laps of the kart track. White over red, checks to the tail, his 9." },
   { skinId:"axle", displayName:"Axle", unlockType:"achievement", trophyId:"pole-position",
-    filter:"sepia(0.6) saturate(3) hue-rotate(180deg)", desc:"Won off Axle at the go-kart track: blue and white, his 2, on the kart with the side pods, the engine behind and the visor." },
+    filter:"sepia(0.6) saturate(3) hue-rotate(180deg)", desc:"Won off Axle at the go-kart track: blue and white, his 2, on the kart with the bucket seat, the engine behind and the visor." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
   { skinId:"engine-red",     displayName:"Engine Red",     unlockType:"achievement",  trophyId:"open-house",

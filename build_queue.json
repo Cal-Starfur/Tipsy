@@ -429,7 +429,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Picnic Park is in the game (1 of 6), raced against Dash, with the chase view and the league's engine (pads, rough, shortcut, a field of three, spin-outs). Sir, 2026-12-28: the buildings round a track are the game's own, never plain blocks (done for Picnic Park). Left, one at a time: Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover, Prism Skyway (a floating road of light that crosses over itself, no walls). Same paddock, grid and start line for all; lines and features in docs/kart-league/layouts.json. The garage shelf is now full (74 of 74): the next track's item needs more room made first (TR10). The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
+"note": "Picnic Park is in the game (1 of 6), raced against Dash, with the chase view and the league's engine (pads, rough, shortcut, a field of three, spin-outs). Sir, 2026-12-28: the buildings round a track are the game's own, never plain blocks (done for Picnic Park). Roads 460 wide, karts the game's own builds drawn live (kgvBuild), a field of four with drivers (robots or townspeople) on every track (done: two people and two robots drawn from KGL_CAST each race). He picks who races, all 16 open: standard Tipsey, every build, Silverline, Gideon in a kart (kglPick, done for every track). Left, one at a time: Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover, Prism Skyway (a floating road of light that crosses over itself, no walls). Same paddock, grid and start line for all; lines and features in docs/kart-league/layouts.json. The garage shelf is now full (74 of 74): the next track's item needs more room made first (TR10). The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
 },
 {
 "id": "ha-7-7",
@@ -6239,7 +6239,7 @@
 "title": "People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: \"they are miming in the air but not really doing anything\"). Audit every pose and post, fix, add a rule to the people kit and a check",
 "group": "People",
 "deps": [],
-"status": "pending"
+"status": "built"
 },
 {
 "id": "flats-13-bb-vol",
@@ -6253,6 +6253,15 @@
 "title": "Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in",
 "group": "Flats consistency audit",
 "deps": [],
+"status": "pending"
+},
+{
+"id": "people-arms-sweep",
+"title": "People's arms sweep: every people type (street looks, rosters, mission and story people, race drivers, riders, workers in the open) checked for hands out at nothing, beyond the room census; fix any still miming (Sir, 2026-12-29: \"go through all the people types and see if any are still doing it\")",
+"group": "People",
+"deps": [
+"people-arms"
+],
 "status": "pending"
 }
 ],

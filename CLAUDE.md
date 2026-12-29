@@ -177,6 +177,9 @@
   After any change to how people are drawn (the person drawer, a look, a pose, a garment), `node tools/review/people_depth.js --gate`
   must PASS: no depth fault new or grown against `tools/review/people_depth_baseline.json`. After a fix, `--update` and commit the
   baseline with it; a new fault is locked in only when I've agreed.
+- People's arms (P23; Sir, 2026-12-28: "miming in the air"): a hand out in front holds something drawn, rests on the fixture they
+  stand at (`armsUse` puts it there), or gestures (`pose.gest`; `pose.at` when the caller draws what it is on) -- otherwise they stand
+  naturally; `node tools/review/people_arms.js --gate` must PASS.
 - Draw order everywhere (Sir, 2026-11-22: "create a rule to keep everything in the future consistent"): after any change to how
   something is drawn -- a building, shop, house, landmark, room piece or street prop -- `node tools/review/w37.js --every --gate` and
   `node tools/review/props_depth.js` must PASS: no draw-order fault new or grown against `tools/review/w37_baseline.json` (W37:
