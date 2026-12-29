@@ -208389,7 +208389,7 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
     const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving;
     (q || queuePerson)(x, y, (g, tt) => {
       const st0 = scene._seenThrough; if(glass) scene._seenThrough = true;   // (in her kiosk: seen through its glass, never x-rayed)
-      try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y) : 0, mv, 0,
+      try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y, p.jog ? 1.5 : 1) : 0, mv, 0,
         0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose || null)); } finally { scene._seenThrough = st0; }
     });
   };
@@ -208473,7 +208473,8 @@ const CPL_RUN = {
      away west past it. The flight from Sun Deck Airfield runs straight up the Flats' east edge to it: the hood lock lets the
      kerb lane and the park in (CPL_ANNEX), and while the story is on, a strip past the Flats' line up to x 29800 too */
   /* (x: its nose 610 short of the corner's box, past its stop line, STOP_LINE_D 454: pulling away, it stops at the light) */
-  kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900 },   // (v: a truck's cruise, under the cars' 0.32)
+  kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900,   // (v: a truck's cruise, under the cars' 0.32)
+          first: { ms: 3200, vMax: 0.62, brakeMs: 900 } },    // (the first one, which he is waiting for: Sir, 2026-12-28, "it takes to long to roll in" -- at the kerb in about ms from where it comes into view)
   load: ['A', 'S', 'A'],
   hover: 880,                               // the drone's hover over a trailer, and its height over the ground with a letter on: the letter hangs 600 under it
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
@@ -208603,8 +208604,10 @@ function cplConvoyStart(scene, now){
   const T = CPL.trucks[0], step = 100; T.st = 'in'; T.t0 = now; T.s = 0; T.v = CPL_RUN.kerb.v;
   for(let d = step; d < CPL_RUN.kerb.inFrom - 800; d += step){
     T.s = d; const p = cplTruckPos(T, now);
-    if(scene.visWorldPt(p.x, p.y, RIGS.semiflat.len, 700)){ T.s = d - step; break; }
+    if(scene.visWorldPt(p.x, p.y, RIGS.semiflat.len*0.5 + 120, 560)){ T.s = d - step; break; }
   }
+  const F = CPL_RUN.kerb.first; T.brk = F.brakeMs;
+  T.v = T.vm = Math.max(CPL_RUN.kerb.v, Math.min(F.vMax, (cplTruckPos(T, now).L - T.s)/F.ms));
 }
 /* THE TRUCKS DRIVE THE STREET AS TRAFFIC DOES: in the westbound lane (TRAF_LANE off the street's middle), pulling over to
    the kerb over its last 700 and out of it over its first 700. Each moves as the street's cars do (T.s along its way at T.v, their ramps), which
@@ -208635,17 +208638,17 @@ function cplConvoyTraffic(scene, t){
     /* and the lights, as the street's riders and cars: short of a junction's stop line on red, it waits (signalStopsAhead) */
     let light = false;
     if(p){ const h = p.fdir*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), fr = RIGS.semiflat.len/2;
-      T.vMax = CPL_RUN.kerb.v; light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy, T); }
+      T.vMax = T.st === 'in' && T.vm || CPL_RUN.kerb.v; light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy, T); }
     /* (and the street's riders: trafficGiveWay above, with the cars) */
     T.stall = blocked ? (T.stall || 0) + dt : 0;
     if(T.stall > 30000) blocked = false;                    // (the crew van's: a wait that never clears is let go)
     if(light) blocked = true;                               // (never through a red: the walkers have the zebra)
     /* moving as the street's cars do (updateTrafficMotion's ramps): a truck's cruise, braked to a stop over TRAF_BRAKE_MS,
        pulled away over TRAF_ACCEL_MS; pulling in, it brakes to rest at the kerb */
-    const VM = CPL_RUN.kerb.v, v0 = T.v || 0, left = p ? p.L - (T.s || 0) : 0;
+    const VM = T.st === 'in' && T.vm || CPL_RUN.kerb.v, BR = T.st === 'in' && T.brk || TRAF_BRAKE_MS, v0 = T.v || 0, left = p ? p.L - (T.s || 0) : 0;
     let want = blocked ? 0 : VM;
-    if(T.st === 'in') want = Math.min(want, Math.sqrt(Math.max(0, 2*left*VM/TRAF_BRAKE_MS)));
-    T.v = want < v0 ? Math.max(want, v0 - dt*VM/TRAF_BRAKE_MS) : Math.min(want, v0 + dt*VM/TRAF_ACCEL_MS);
+    if(T.st === 'in') want = Math.min(want, Math.sqrt(Math.max(0, 2*left*VM/BR)));
+    T.v = want < v0 ? Math.max(want, v0 - dt*VM/(blocked ? TRAF_BRAKE_MS : BR)) : Math.min(want, v0 + dt*VM/TRAF_ACCEL_MS);
     T.s = (T.s || 0) + dt*T.v;
     if(T.st === 'in' && left < 4){ T.s = p.L; T.v = 0; }
   }
@@ -208704,19 +208707,19 @@ function cplKerbLook(key){
 /* THEY COME WITH THE TRUCK (Sir, 2026-12-28: "lets have them be in the first truck when it pulls up not just hanging out on the street"):
    Hollis beside the driver, Wren behind him, till it has parked; then out by the cab's pavement door one after the other -- Hollis to
    Tipsey, Wren to her place by the trailer. Before that neither is anywhere on the street */
-const CPL_OUT = { first: 700, next: 1900 };                                    // (ms from parked to Hollis's step down; from his to Wren's)
+const CPL_OUT = { first: 550, next: 1000, v: 0.12, jogV: 0.15, near: 1400, again: 700 };   // (ms from parked to Hollis's step down; from his to Wren's; their pace out of the cab, and over to him; how far he may roll off and they still come to him)
 function cplCrewOut(now){
   const Kb = CPL_RUN.kerb, V = { x: Kb.x, y: Kb.y, f: Kb.fdir }, DW = carDoorWay('semiflat', 1.05), way = DW.path.map(q => vanCabPt(V, -DRIVER_B, q[0], q[1]));
   const to = B => way.concat([{ x: way[way.length - 1].x + 20, y: B.y }, { x: B.x, y: B.y }]), t0 = now + CPL_OUT.first;
-  CPL.out = { door: way[way.length - 1], doorMs: meetWalkMs(walkPathLen({ pts: way })),
-              boss: { pts: to(CPL_RUN.boss), t0, leave: null }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null } };
+  CPL.out = { door: way[way.length - 1], doorMs: walkPathLen({ pts: way })/CPL_OUT.v + MEET_WALK.easeMs, t0a: t0, t0b: t0 + CPL_OUT.next,
+              boss: { pts: to(CPL_RUN.boss), t0, leave: null, v: CPL_OUT.v }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null, v: CPL_OUT.v } };
 }
 /* the first truck's cab: who is still in it, its pavement door (null once they are out and it is shut) */
 function cplCabNow(T, now){
   if(T.k !== 0 || (T.st !== 'in' && T.st !== 'parked')) return null;
   const O = CPL.out, D = CREW_DOOR, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
   if(!O) return { passenger: cplKerbLook('boss'), doorP: 0 };
-  const a = O.t0a || (O.t0a = O.boss.t0), b = O.t0b || (O.t0b = O.rigger.t0);
+  const a = O.t0a, b = O.t0b;
   if(now > b + D.after + D.shut) return null;
   return { passenger: now < a ? cplKerbLook('boss') : now < b ? cplKerbLook('rigger') : null, doorP: Math.min(sm((now - a + D.before)/D.open), 1 - sm((now - b - D.after)/D.shut)) };
 }
@@ -208724,20 +208727,32 @@ function cplCabNow(T, now){
 function cplKerbHold(key, dt){
   for(const W of [key === 'boss' ? CPL.boss : CPL.rig, CPL.out && CPL.out[key]]) if(W){ W.t0 += dt; if(W.leave != null) W.leave += dt; }
 }
-/* Hollis's talk is over: from where he stands to his place by the kerb */
+/* WREN COMES OVER WITH HIM (Sir, 2026-12-28: "they should come up to tipsy at the trigger"): out of the cab after him, to stand by his shoulder */
+function cplRigOver(scene, ow, now){
+  const O = CPL.out, B = CPL.boss; if(!O || !B || O.rigBy || now < O.t0b + O.doorMs || cpFolkIsDown('rigger')) return;
+  const p = cplRiggerAt(now); if(!p) return;
+  const vx = B.to.x - ow.px, vy = B.to.y - ow.py, l = Math.hypot(vx, vy) || 1, ux = vx/l, uy = vy/l;
+  let at = { x: B.to.x + ux*82, y: B.to.y + uy*82 };                                          // (on the far side of him from Tipsey, a shoulder apart; else a step round)
+  for(const a of [0, 0.5, -0.5, 1, -1, 1.4, -1.4]){ const c = Math.cos(a), s = Math.sin(a), q = { x: B.to.x + (ux*c - uy*s)*82, y: B.to.y + (ux*s + uy*c)*82 }; if(owSpotClear(scene, q.x, q.y, 24)){ at = q; break; } }
+  const a = { x: p.x, y: p.y };
+  O.rigBy = true; O.rigger = { pts: streetWay(scene, a, at, ow) || [a, at], t0: now, leave: null, th0: p.th, v: CPL_OUT.jogV, jog: true, at, look: Math.atan2(ow.py - at.y, ow.px - at.x) };
+}
+/* Hollis's talk is over: from where he stands to his place by the kerb, and Wren to hers */
 function cplBossBack(now){
+  if(CPL.out && CPL.out.rigBy){ const q = cplRiggerAt(now), G = CPL_RUN.rigger; CPL.out.rigBy = false; if(q) CPL.out.rigger = { pts: [{ x: q.x, y: q.y }, { x: G.x, y: G.y }], t0: now, leave: null, th0: q.th }; }
   const p = CPL.boss && hospWalkAt(CPL.boss, now), B = CPL_RUN.boss;
   if(p && CPL.out) CPL.out.boss = { pts: [{ x: p.x, y: p.y }, { x: B.x, y: B.y }], t0: now, leave: null, th0: p.th };
   CPL.boss = null;
 }
 function cplKerbAt(key, now, look){
   const O = CPL.out, W = O && O[key], B = CPL_RUN[key]; if(!W || now < W.t0) return null;     // (not here yet, or still in the cab)
-  const th = lhGlance(look, now, key === 'boss' ? 21 : 23); W.faceTh = look;
+  if(W.look != null) look = W.look;
+  const th = W.look != null ? look : lhGlance(look, now, key === 'boss' ? 21 : 23), at = W.at || B; W.faceTh = look;
   const p = walkPathAt(W, now);
-  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? p : { x: B.x, y: B.y, th, moving: false };
+  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? Object.assign(p, { jog: W.jog }) : { x: at.x, y: at.y, th, moving: false };
 }
 function cplBossAt(now){
-  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return p; CPL.boss = null; }
+  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return Object.assign(p, { jog: true }); CPL.boss = null; }
   const B = CPL_RUN.boss, Kb = CPL_RUN.kerb; return cplKerbAt('boss', now, Math.atan2(Kb.y - B.y, Kb.x - B.x));
 }
 function cplRiggerAt(now){
@@ -208863,7 +208878,7 @@ function cplDecline(){
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   cplBossBack(scene.time.now);
-  CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate;
+  CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate; if(CPL.out) CPL.out.no = true;
 }
 /* ==================== THE WINCH ==================== */
 /* what the button does now (held), or null: the rig down over the letter, the letter up off its truck, the letter down onto its pegs */
@@ -209044,24 +209059,29 @@ function cplTick(scene, ow){
   switch(R.stage){
     case 'idle': {
       if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill')) return;
-      if(!armed(CPL_RUN.gate)) return;
+      if(!armed(CPL_RUN.gate) && !(R.out && !R.out.no && Math.hypot(ow.px - CPL_RUN.gate.x, ow.py - CPL_RUN.gate.y) < CPL_OUT.again)) return;   // (they are out already: near them is enough, unless he has told them not now)
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
       R.crewOn = true; if(!R.trucks) cplConvoyStart(scene, now);
       R.stage = 'pull';
       return;
     }
     case 'pull': {
-      /* the truck on its way in with them (he may roll off: it parks and they wait there for him); parked, Hollis is down from the cab and over to him */
-      if(!owMatContains(scene, CPL_RUN.gate.mat)){ R.stage = 'idle'; return; }
-      const O = R.out; if(!O || now < O.boss.t0 + (O.met ? 0 : O.doorMs) || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      /* the truck on its way in with them; parked, they are down from the cab and over to him, wherever he has rolled to near it: once is enough
+         (Sir, 2026-12-28: "the people get out and i have to trigger again they should come up to tipsy at the trigger"). Out in the road, they wait till he is off it */
+      const far = Math.hypot(ow.px - CPL_RUN.gate.x, ow.py - CPL_RUN.gate.y), on = owMatContains(scene, CPL_RUN.gate.mat);
+      if(far > CPL_OUT.near){ R.stage = 'idle'; return; }
+      const O = R.out; if(!O || now < O.t0a + O.doorMs || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      if(!on && ow.world.surfaceAt(ow.px, ow.py) === 'road') return;
       const p = cplBossAt(now); if(!p) return;
-      O.met = true; R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.stage = 'ask'; ow.vel = 0; cineBars(true);
+      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, on ? 1 : 0, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.boss.walkMs = Math.max(MEET_WALK.minMs, (R.boss.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/CPL_OUT.jogV + MEET_WALK.easeMs);   // (at a jog)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
     case 'ask':
+      cplRigOver(scene, ow, now);
       if(R.M && R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Hollis Vance, sign contractor", btn: "Our big drone can lift them!", ok: cplAccept, no: { btn: "Not now", ok: cplDecline }, at: cplBossAt,
         say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
@@ -260226,7 +260246,7 @@ class WorldScene extends Phaser.Scene {
     if(BS && BS.lid) Object.assign(LID, BS.lid);   // (a skin's own lid: the Graveyard's, run to his back)
     BODY._zmap = (BS && BS.shape && BS.shape.zmap) || B.zmap; BODY._trim = B.trim || null; BODY._cab = !!B.cab; BODY._wheels = (BS && BS.shape && BS.shape.WHEELS) || B.WHEELS; BODY._tracks = !!B.tracks; BODY._susp = B.susp || null; BODY._noBracket = !!(B.noBracket || (BS && BS.noBracket)); BODY._cagePole = !!B.cagePole; BODY._tray = B.tray || null; BODY._solarLid = !!B.solarLid; BODY._dishFlag = !!B.dishFlag; BODY._gear = (BS && BS.gear) || B.GEAR || null; BODY._lidCol = B.lidCol || null; BODY._noTray = !!B.noTray; BODY._noFlag = !!B.noFlag && !(BS && BS.flag); BODY._taper = (BS && BS.taper) || B.taper || 0;   /* (a build without one, unless its skin flies its own: the Big Foot's) */ BODY._windshield = (BS && BS.glass) || B.windshield || null;
     if(BS && BS.noSolar) BODY._solarLid = false; if(BS && BS.lidCol) BODY._lidCol = BS.lidCol; if(BS && BS.noDish) BODY._dishFlag = false; if(BS && BS.noFlag) BODY._noFlag = true; BODY._ringFlag = !!(BS && BS.ringFlag); BODY._starFlag = !!(BS && BS.starFlag); BODY._mastFlag = !!(BS && BS.mastFlag);   // (a rover skin's own top: Sir, 2026-11-17)
-    const bsKeep = this._bScale; this._bScale = B.scale || 1;
+    const bsKeep = this._bScale; this._bScale = SKIN.driver ? KGL_PLAN.kart : B.scale || 1;   // (someone at the wheel: a kart that holds a regular person)
     try { return this.drawBotBodyRaw(t, dt, npc); }
     finally { this._bScale = bsKeep; for(const [k, v, had] of skinKeep){ if(had) SKIN[k] = v; else delete SKIN[k]; } delete BODY._bskin; delete BODY._trim; delete BODY._cab; delete BODY._zmap; delete BODY._wheels; delete BODY._tracks; delete BODY._susp; delete BODY._noBracket; delete BODY._cagePole; delete BODY._tray; delete BODY._solarLid; delete BODY._dishFlag; delete BODY._gear; delete BODY._lidCol; delete BODY._noTray; delete BODY._noFlag; delete BODY._taper; delete BODY._ringFlag; delete BODY._starFlag; delete BODY._mastFlag; delete BODY._windshield; for(const k of Object.keys(LID)) if(!(k in keep[1])) delete LID[k];   /* (a build's own lid keys -- the Night Cruiser's ox -- off his own lid after) */
       Object.assign(BODY, keep[0]); Object.assign(LID, keep[1]); Object.assign(STRIPE, keep[2]); Object.assign(FLAG.base, keep[3]); FLAG.z0 = keep[4]; FLAG.z1 = keep[5]; Object.assign(HJ_STRIPE2, keep[6]); }
@@ -265326,7 +265346,7 @@ class WorldScene extends Phaser.Scene {
       /* THE BUCKET SEAT (Sir, 2026-12-28: "it should be nicer like a bucket seat"; the side pods gone the same day: "lets get rid of them"): a shell raked back, narrow at the
          hips and wide at the shoulders, its edge in the kart's trim, a stitched pad down its front and two belt slots through it; a cushion, and a bolster up each side round
          whoever sits in it (the far one before them, the near one after) */
-      const SH = [0x4a5058, 0x32373e, 0x24282e], PAD = _pmix(SKIN.stripe, 0x000000, 0.08), zs = z - 1.6, X0 = -13, RK = 0.17, at = (y, h, d) => P(X0 - h*RK - d, y, zs + h);
+      const SH = [0x4a5058, 0x32373e, 0x24282e], PAD = _pmix(SKIN.stripe, 0x000000, 0.08), SF = SKIN.driver ? 1.34 : 1, zs = z - 1.6, X0 = SKIN.driver ? -13.6 : -13, RK = 0.17, at = (y, h, d) => P(X0 - h*SF*RK - d, y*SF, zs + h*SF);   // (SF: the seat to its sitter's size)
       const slab = (Q, d0, d1, c) => { const n = Q.length, f = vis(1, 0, RK); for(let i = 0; i < n; i++){ const a = Q[i], b = Q[(i + 1) % n], ny = b[1] - a[1], nz = a[0] - b[0]; if(vis(0, ny, nz)) this.quadOn(g, [at(a[0], a[1], d0), at(b[0], b[1], d0), at(b[0], b[1], d1), at(a[0], a[1], d1)], nz > Math.abs(ny) ? c[0] : c[1]); }
         this.quadOn(g, Q.map(q => at(q[0], q[1], f ? d0 : d1)), f ? c[1] : c[2]); };
       const SHELL = [[-6.6, 0], [6.6, 0], [8, 5], [9.4, 11.5], [8.4, 14.6], [5, 16.4], [-5, 16.4], [-8.4, 14.6], [-9.4, 11.5], [-8, 5]];
@@ -265334,11 +265354,11 @@ class WorldScene extends Phaser.Scene {
         face(S2(0.95), SKIN.stripe); face(S2(0.86), f ? SH[1] : SH[2]);                                               // (the trim round its edge)
         if(f){ face([[-4.8, 2.2], [4.8, 2.2], [6, 9.4], [-6, 9.4]], PAD); for(const y of [-1.8, 1.8]) face([[y - 0.25, 2.2], [y + 0.25, 2.2], [y*1.25 + 0.25, 9.4], [y*1.25 - 0.25, 9.4]], SKIN.stripeDk); }
         for(const y of [-3.6, 3.6]) face([[y - 1.5, 11.3], [y + 1.5, 11.3], [y + 1.5, 12.7], [y - 1.5, 12.7]], 0x101216); };
-      const cushion = () => { if(SKIN.driver) box(5, 7, -8.4, 0, z - 2.4, z + 0.4, [PAD, SH[1], SH[2]], 1); };
-      const bolster = sb => { if(!SKIN.driver) return; const y0 = sb*7, y1 = sb*9, L = [[-13.4, z - 1.2], [-3.4, z - 1.8], [-3.4, z + 0.8], [-6, z + 2.6], [-11, z + 5], [-14.6, z + 9.2]], q = y => L.map(p => P(p[0], y, p[1])), o = vis(0, sb, 0);
+      const cushion = () => { if(SKIN.driver) box(6.2, 9, -7.6, 0, z - 2.4, z + 0.4, [PAD, SH[1], SH[2]], 1); };
+      const bolster = sb => { if(!SKIN.driver) return; const y0 = sb*9.4, y1 = sb*11.8, L = [[-14, z - 1.2], [-1.6, z - 1.8], [-1.6, z + 0.9], [-4.6, z + 3.4], [-11, z + 6.6], [-15.8, z + 12.2]], q = y => L.map(p => P(p[0], y, p[1])), o = vis(0, sb, 0);
         for(let i = 1; i < 6; i++){ const a = L[i], b = L[(i + 1) % 6], nx = b[1] - a[1], nz = a[0] - b[0]; if(vis(nx, 0, nz)) this.quadOn(g, [P(a[0], y0, a[1]), P(b[0], y0, b[1]), P(b[0], y1, b[1]), P(a[0], y1, a[1])], i === 5 ? SH[2] : SKIN.stripe); }   // (its back end in the shell's dark)
         const F = q(o ? y1 : y0); for(const t of [[0, 1, 2, 3], [0, 3, 4], [0, 4, 5]]) this.quadOn(g, t.map(i => F[i]), o ? SH[1] : SH[0]); };   // (its scooped side, in convex pieces)
-      const engine = () => { box(4.6, 6.5, -22, 0, z - 0.5, z + 8, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
+      const engine = () => { box(SKIN.driver ? 4 : 4.6, 6.5, -22.6, 0, z - 0.5, z + 8, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
         for(const q of [1.6, 3.4, 5.2]){ const A = P(-26, nearSide*6.55, z + q), B = P(-18, nearSide*6.55, z + q); g.lineBetween(A.x, A.y, B.x, B.y); }
         const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
       if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
@@ -281673,7 +281693,7 @@ function rkHere(D){ return rkOpen(D) && !(D.rival.host.gone && RK_LINK !== D.id 
 function rkHostTick(scene, ow, D){
   const H = D.rival.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy), dt = Math.min(scene._frameDt || 16, 40), talk = RK.talk === D.id;
   if(!talk && (d > 2500 || !rkHere(D))) return;
-  if(d < D.rival.R && d > 0.01 && !(ow.jumpZ > 40)){ const k = D.rival.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  const RS = D.rival.stand || D.rival.R; if(d < RS && d > 0.01 && !(ow.jumpZ > 40)){ const k = RS - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   const th0 = H.th || 0, th = RK.hostTh[D.id] != null ? RK.hostTh[D.id] : th0;
   if(talk){
     if(!rkOffered(scene, D)){ RK.talk = null; hospSayCard(null); return; }
@@ -281683,7 +281703,7 @@ function rkHostTick(scene, ow, D){
   if(RK.talk || RK.snooze === D.id || d > (H.near || 170) || Math.abs(ow.vel) > 0.04 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H);
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
-    at: () => ({ x: H.x, y: H.y, z: -95 }),
+    at: () => ({ x: H.x, y: H.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }),
     ok: () => { hospSayCard(null); const go = () => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
@@ -281880,7 +281900,7 @@ function rkFinishTalk(scene, ow){
   RK.finTalk = true; RK.finPose = rivalFaceSpot(ow, RV); RK.finFace = { x: RV.x, y: RV.y, yaw: RV.th };
   const D = rkD(), beaten = rkBeaten(), by = D.heats ? Math.max(...RK.hw) + " - " + Math.min(...RK.hw) : rkGapText(Math.abs(RK.total - RV.t));
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by),
-    at: () => ({ x: RV.x, y: RV.y, z: rkZ(D, RV.x, RV.y) - 95 }),
+    at: () => ({ x: RV.x, y: RV.y, z: rkZ(D, RV.x, RV.y) + (D.rival.sayZ != null ? D.rival.sayZ : -95) }),
     ok: () => { hospSayCard(null); RK.stage = 'done'; raceSpinBack(scn(), () => rkCard(scn())); } });
 }
 function rkEnd(scene, fail){ const sp = scene.ow && scene.ow.splash; RK.fail = sp ? 'over the side' : fail; RK.total = RK.el; RK.stage = 'done'; csCountEl(false); hospSayCard(null); rkCard(scene); }
@@ -282234,7 +282254,7 @@ function ddlQueue(scene, vq, P){
    line, under its own lights; the public's four karts stand in the pit lane meanwhile (kgRacing). No upgrade: none is agreed for it. Opens with the
    Runway Drag next door (SEASON_ONE.sideAfter). */
 const KTR = { laps: 2, grid: 12640 };
-const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 60, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 78, stand: 124, sayZ: -20, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrRaw(){
   return ktrLaps(kgPlan('base'), KTR.laps);
@@ -286298,7 +286318,7 @@ function kgSolidAt(x, y, R){
    queue() (what stands and moves on it), solid(), hit() (what spins him out). It is laid while its race is up (kglLay) and the public's
    track is back after. The race is the race kit's (rkDefine, league: true): laps, a rival, and three of the public's karts racing too. */
 var KGL = { on: null, field: [], padT: 0, sfc: 0, hitT: -1e9, t0: 0 };
-const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, sit: 0.336 };   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
+const KGL_PLAN = { pad: { L: 180, W: 84, ms: 1150, vMul: 1.34, aMul: 2.6 }, grass: 0.5, rough: 0.86, tops: [0.735, 0.71, 0.685, 0.665], tire: 0.14, behind: 460, gap: 110, R: 80, size: 1.2, kart: 2, sit: 0.5 };   /* (kart, sit: Sir, 2026-12-28, "we have to scale up the carts so that they hold a regular person": how big a driven kart is built, and its driver in the kart's own units -- the two together 1, a person as big as anyone on the street) */   // (R: how near two karts come, size: how big a kart is drawn in the chase view -- Sir, 2026-12-28: "either the course isn't wide enough or the carts are [t]oo big")
 /* EVERYONE WHO CAN RACE (Sir, 2026-12-28: "i want all types of builds accessible to race including standard tipsy and si[l]verline and gideon driving a cart"):
    KGL_RACERS, whom he picks from (kglPick: all of them open, bought or won or not) -- Tipsey as he comes, every build of the garage in its race's
    paint, a Silverline courier, and Gideon in the kart build; KGL_CAST, whom the rest of the grid is drawn from, others each race. All of them race
@@ -286307,7 +286327,7 @@ const kglKart = (driver, b, t) => ({ build: 'axle', driver, bodyTop: b, bodyRigh
 const kglSterling = () => Object.assign({}, SK_SILVERLINE, { build: 'axle', driver: 'sterling', wheelStyle: undefined, print: undefined });   // (Silverline's humanoid in a kart of its livery, in the place of Sprocket's parcel car -- Sir, 2026-12-28: "replace it with a silverline being drivin by their humanoid")
 const kglPaint = (build, b, t) => Object.assign(kglKart(undefined, b, t), { build });
 const kglRobot = G => ({ build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform });
-const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana }, sterling: { look: () => svlSterlingSeat() },
+const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () => PG_FAMILY.hank }, hana: { look: () => TH_FAMILY.hana }, sterling: { big: 1.2, look: () => svlSterlingSeat() } /* (big: Sir, 2026-12-28, "why is the silverline humanoid so small?": the Silkline build is all leg, its trunk and head short once it sits; at the wheel built up to a regular person's) */,
   /* (Axle, Sir, 2026-12-28: "make axle a real robot driver. use one of our outher humanoid desings": a Noggin Labs frame in its own white and blue, his kart's colours) */
   axle: { look: () => KGL_DRIVERS.axle.L || (KGL_DRIVERS.axle.L = (() => { const sv = GD_LIVE; GD_LIVE = { frame: 'noggin' }; try { return kglRobot(gideonParts()); } finally { GD_LIVE = sv; } })()) },
   gideon: { look: () => kglRobot(gideonParts()) } };
@@ -286371,6 +286391,7 @@ function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.sol
 /* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
 function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
   KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); }
+function kglBig(k){ const w = k.i != null && KGL.who && KGL.who[k.i]; return !!(w && kglRide(w).loadout.driver); }   // (a driven kart: wider and longer than the robots)
 function kglTick(scene, ow, dt, C){
   const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return;
   if(go) for(const k of F){
@@ -286382,8 +286403,8 @@ function kglTick(scene, ow, dt, C){
     k.v += Math.max(-0.0011*dt, Math.min(0.0005*dt, want - k.v)); if(k.v < 0.004 && want < 0.004) k.v = 0;
     k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
     /* never through one another, nor the rival: whoever is level gives way across the road */
-    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy); if(d < 98){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(98 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.R, RK.el, dt, ""); }
+    for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = kglBig(k) || kglBig(o) ? 116 : 98; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.R + (kglBig(k) || SKIN.driver ? 14 : 0), RK.el, dt, ""); }
   KGL.sfc = 0;
   if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
@@ -286633,16 +286654,16 @@ function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin
 /* the same on the city's grid as they line up */
 function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z.W = (u, v, z) => scene.W(x + u, y + v, z || 0); kglRideDraw(Z, g, t, a, o); }
 /* SOMEONE AT THE WHEEL (SKIN.driver: a key of KGL_DRIVERS): the game's own person, in the kart build's seat, small enough to fit it, and moving with the kart */
-function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const k = KGL_PLAN.sit, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
+function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const m = w.big || 1, k = KGL_PLAN.sit*m, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
   Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
-  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit, grip: D.grip.slice(), pedal: { ph: 0, c: [D.foot[0], D.foot[1] + D.hip - D.sit], r: 0 }, dress: null, noShadow: true }); }
+  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + D.hip], r: 0 }, dress: null, noShadow: true }); }
 /* THE CONTROLS IN FRONT OF THEM (Sir, 2026-12-28: "need pedals and the steering wheel should reach their hands"; "all of the cart driverrs should get this treatment"): the wheel's rim
    runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
    In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
-const KGL_SEAT = { x: -8.5, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
+const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
 function kglControls(S, g, bob){ const D = KGL_SEAT, k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
   const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
-  for(const sd of [-1, 1]){ const x = D.x + D.foot[0]*k + 2.6, y = sd*D.half*0.42*k, z = D.z + D.foot[1]*k; ln(P(x + 3, y, 18), P(x + 0.4, y, z + 0.4), 1.1, 0x5d646d); S.quadOn(g, [P(x - 0.7, y - 1.5, z - 2), P(x - 0.7, y + 1.5, z - 2), P(x + 0.7, y + 1.5, z + 2.2), P(x + 0.7, y - 1.5, z + 2.2)], sd > 0 ? 0xc9ced4 : 0xd23b30); }
+  for(const sd of [-1, 1]){ const x = D.x + D.foot[0]*k + 2.6, y = sd*D.half*0.42*k, z = D.z + D.foot[1]*k; ln(P(x + 3, y, 18), P(x + 0.4, y, z + 0.4), 1.1, 0x5d646d); S.quadOn(g, [P(x - 0.8, y - 2, z - 2.4), P(x - 0.8, y + 2, z - 2.4), P(x + 0.8, y + 2, z + 2.8), P(x + 0.8, y - 2, z + 2.8)], sd > 0 ? 0xc9ced4 : 0xd23b30); }
   ln(P(X + 8, 0, 18), P(X, 0, Zg), 1.8, 0x3a3f46); for(const q of [0, Math.PI, -Math.PI/2]) ln(at(q + st, 0), at(q + st, R), 1.2, 0x5d646d);
   const n = 18; for(let i = 0; i < n; i++) ln(at(i/n*6.2832, R), at((i + 1.15)/n*6.2832, R), 1.7, 0x16171b); const h = P(X, 0, Zg); g.fillStyle(0xd23b30, 1); g.fillCircle(h.x, h.y, 1.1*K); }
 /* up and away */
@@ -286693,14 +286714,14 @@ function kgvDraw(scene, ow, dt, now){
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
-  const cars = [], RV = RK.rival, D0 = rkD();
+  const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => L && L.driver ? 1 : KGL_PLAN.size;   // (KSo: a driven kart is its own size already)
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const KS = KGL_PLAN.size, wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/(8*KS); o._kx = x; o._ky = y; return o._kw; };
   /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
   const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
-  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KS, me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
-  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KS, key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
-  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KS, key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
+  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KSo(SKIN), me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
+  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
+  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
   for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KS, key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? 0.8 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
