@@ -221318,7 +221318,7 @@ function spTick(scene, ow){
   const armed = B => B && !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
   switch(R.stage){
     case 'idle': {
-      if((nwDone() && !R.test) || !nwUnlocked() || fleetCur() || missionBusy('night-watch') || storiesHidden('night-watch')) return;
+      if((nwDone() && (!R.test || R.wonNow)) || !nwUnlocked() || fleetCur() || missionBusy('night-watch') || storiesHidden('night-watch')) return;
       if(!armed(NW_PLAN.start)) return;
       if(!missionWindowOpen('night-watch')){ missionWindowSay('night-watch', scene); R.snooze = NW_PLAN.start; return; }
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
@@ -231963,7 +231963,7 @@ class WorldScene extends Phaser.Scene {
     const arms = SV_GATE;
     for(const sd of [-1, 1]){
       const key = sd < 0 ? 'w' : 'e';
-      const ang = arms[key] * Math.PI * 0.45, pvx = gx + sd*POST, PZ = ISL + 104;
+      const ang = (this._photoOn ? 0 : arms[key]) * Math.PI * 0.45, pvx = gx + sd*POST, PZ = ISL + 104;   // (down on the Night Watch feeds: no one comes through them there -- Sir, 2026-12-29)
       bodies.push({ depth: pvx + sd*L*0.5 + yw + 2, fn: (gg) => this.xrayBodyCut('svBoom', pvx + sd*L*0.5, yw, 0, () => {
         boxW(gg, pvx - 16, pvx + 16, yw - 16, yw + 16, ISL, PZ + 18, 0xf2efe6, 0xcfc9b8, 0xe6e1d4);                   // the post
         boxW(gg, pvx - 20, pvx + 20, yw - 20, yw + 20, PZ - 14, PZ + 6, 0xd9352a, 0xa82a22, 0xc2302a);                 // its motor housing
