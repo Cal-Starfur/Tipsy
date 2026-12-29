@@ -281916,7 +281916,7 @@ function raceBump(scene, ow, R, Rad, el, dtMs, name){
       ow.vel *= 1 - B.keep*sK;
       const side = Math.sign(Math.cos(ow.yaw)*ny - Math.sin(ow.yaw)*nx) || 1;   // (his nose twitched away from the side he was hit on)
       ow.yaw = owWrapAngle(ow.yaw + side*B.yaw*sK);
-      R.slowT = now; R.slowS = sK; R.wobT = now; R.wobS = 0.4 + 0.6*sK;
+      R.bumpSlowT = now; R.slowS = sK; R.wobT = now; R.wobS = 0.4 + 0.6*sK;
       if(typeof sfxThump === "function") sfxThump(0.3 + 0.6*sK);
       raceBumpFx(ow.px - nx*Rad/2, ow.py - ny*Rad/2, nx, ny, sK);
       if(sK > 0.25 && !(R.talkT > now - 8000) && Math.random() < 0.65){ R.talkT = now; csSay(name + ": " + B.lines[Math.floor(Math.random()*B.lines.length)]); }
@@ -281925,7 +281925,7 @@ function raceBump(scene, ow, R, Rad, el, dtMs, name){
   R._tp = [ow.px, ow.py]; R._rp = [R.x, R.y];
 }
 /* how much the rival is slowed by a knock just now (1: not at all) */
-function raceBumpSlow(R, el){ const u = R.slowT != null ? (el*1000 - R.slowT)/RACE_BUMP.slowMs : 1; return u < 1 ? 1 - RACE_BUMP.slow*R.slowS*(1 - u) : 1; }
+function raceBumpSlow(R, el){ const u = R.bumpSlowT != null ? (el*1000 - R.bumpSlowT)/RACE_BUMP.slowMs : 1; return u < 1 ? 1 - RACE_BUMP.slow*R.slowS*(1 - u) : 1; }
 /* the burst where they met: dust or grit, and sparks flung out along the hit (DRIFT_FX's puffs and flecks) */
 function raceBumpFx(x, y, nx, ny, sK){
   const F = DRIFT_FX, off = WORLDGEN_COAST && y < -1500 && typeof fhTrailSurface === "function" && !!fhTrailSurface(x, y);
