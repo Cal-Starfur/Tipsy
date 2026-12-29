@@ -4670,7 +4670,7 @@ const FLEET_MISSIONS = {
   "beach-fest":      { name: "Beach Fest",               place: "Driftwood Beach Club" },
   "sunset-salute":   { name: "Sunset Salute",            place: "the Veterans Memorial", when: "dusk", built: true },
   "contest-day":     { name: "Contest Day",              place: "Driftwood Skate Park" },
-  "letters-on-hill": { name: "Letters on the Hill",      place: "the hillside letters", when: "dusk", built: true },
+  "letters-on-hill": { name: "Letters on the Hill",      place: "the hillside letters", when: "day", built: true },
   "topping-out":     { name: "Topping Out",              place: "Mirador Heights" },
   "moving-day":      { name: "Moving Day",               place: "Mirador Heights" },
   "air-mail":        { name: "Air mail to Mirador",      place: "Mirador Heights" },
@@ -208492,7 +208492,9 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
    letters up. the company that was supposed to fly the letters in isn't answering the phone. then when we accept the job
    we fly the drone from its hangar to this site as the player". The Santa Ana took three letters off their pegs in the
    night -- COSTA's S and both A's of PALMA (CPL_PLAN.MISSING) -- and tonight is the town's birthday: the floods come on at
-   dusk. It COMES AT DUSK (MISSION_WINDOWS.dusk) and, started, keeps its dusk to the end (NIGHT_HOLD).
+   dusk. A DAYTIME story that cannot be failed (Sir, 2026-12-29: "its going to be like the security mission when we finish it
+   automatically becomes dusk"): started, the sky keeps its day (NIGHT_HOLD), and the last letter bolted on brings the dusk down (CPL_RUN.sky), as Night
+   Watch's last pirate jumps its clock to six; the card put away, the sky eases back to the clock.
      ask      Tipsey stops on the bay on the letters' park's pavement; Hollis Vance, the sign contractor in charge of the
               job, comes over from the kerb face to face (meetWalk / meetTick): the air-lift company that was to fly the
               letters up has stood them up and isn't answering the phone, and the lights go on at dusk (Accept / Not now)
@@ -208526,6 +208528,7 @@ const CPL_RUN = {
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
   swapMs: 700,                              // the dissolve from the bay to the hangar
   boltMs: 3400, litStep: 420,
+  sky: { to: 0.72, ms: 3600, lit: 3000, back: 40000 },   // (dusk falling as the last letter is on: how dark, over how long, the lights' start; and easing back to the clock after)
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the rig's
      guide line comes down to Wren's hands, on the pavement by the trailer's side; takeMs: her hauling it on; near: how close to a gap it can
@@ -208925,7 +208928,7 @@ function cplAccept(){
   cplBossBack(now);
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1; CPL.u = 0; CPL.held = false; CPL.hookT = 0;
   if(!CPL.trucks) cplConvoyStart(scene, now);
-  NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
+  NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its daylight till the last letter is on: R4)
   if(!L) return;
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
   CPL.stage = 'hangar'; ow.vel = 0;
@@ -209099,16 +209102,16 @@ function cplCardDone(){
   cplView(false);
   cplLoanEnd(scene);
   CPL.stage = 'idle'; CPL.litT0 = 0; CPL.u = 0; CPL.held = false; CPL.boltT0 = 0; CPL.carry = null; CPL.slot = -1; CPL.up = new Set();
-  NIGHT_HOLD.t = scene.time.now;
+  NIGHT_HOLD.ms = CPL_RUN.sky.back; NIGHT_HOLD.t = performance.now();        // (slowly back to the clock's own sky)
   cplNavClear(scene);
 }
 /* every frame (after owStep) */
 function cplTick(scene, ow){
   const R = CPL, now = scene.time.now;
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
-  /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
+  /* who is where in its hours, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
   if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask' && R.stage !== 'pull';
-  const duskOn = !cplDone() && (cplBusy() || missionInWindow('dusk'));
+  const duskOn = !cplDone() && (cplBusy() || missionInWindow(MISSIONS['letters-on-hill'].window));
   if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
     R.trucks = null; R.out = null;                         // (the kerb is empty till he stops: cplConvoyStart)
@@ -209238,10 +209241,13 @@ function cplTick(scene, ow){
         cplCrewHome(now);
         if(ow.fly) ow.fly.hold = null;
         if(cplOpenGaps().length){ R.stage = 'site'; cplView(false); }           // (the last one's lights seen wide)
-        else { R.stage = 'lights'; R.litT0 = now + 900; }
+        else { R.stage = 'lights'; R.skyT = now; R.skyV0 = NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel(); R.litT0 = now + CPL_RUN.sky.lit; }
       }
       return;
     case 'lights':
+      /* the dusk comes down (in steps of a hundredth, as the clock's own does), and the letters light into it */
+      { const K = CPL_RUN.sky, u = Math.min(1, (now - R.skyT)/K.ms), v = Math.round((R.skyV0 + (Math.max(K.to, R.skyV0) - R.skyV0)*u*u*(3 - 2*u))*100)/100;
+        if(NIGHT_HOLD.v !== v){ NIGHT_HOLD.v = v; NIGHT_HOLD.t = 0; } }
       if(now > R.litT0 + 10*CPL_RUN.litStep + 1800){
         R.stage = 'card';
         const first = !cplDone(), ms = now - R.t0;
@@ -209293,7 +209299,7 @@ function cplDrawSlung(scene, g, x, y, z){
   if(z - flySurfaceZ(scene, x, y) > 90) cplDrawRig(scene, g, cplRigAt(scene.ow, x, y, z, scene.time.now), 1);        // (stood at the hangar it is up inside its legs)
 }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
-MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'dusk',
+MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'day',
   places: ["the letters' park", 'Tipsey Fleet Drone Hangar', 'the hillside letters'],
   steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", "The heavy-lift drone from the Fleet's Drone Hangar", 'Each truck at the kerb: its letter on the sling',
           'Up the hill to its gap: the crew bolts it on', 'All three up: the lights'],
@@ -209302,15 +209308,15 @@ MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vanc
   item: () => null,                                                     // (the letters ride in the drone, which never tips)
   next: () => ({ ask: 'Hear Hollis out', hangar: 'Take off from the hangar', site: 'The truck at the kerb by the letters\' park', hook: 'Wren hooks it on', lift: 'Raise the letter',
                  fly: CPL.carry ? (CPL.carry.ch === 'S' ? "The S to COSTA's gap" : "An A to a PALMA gap") : 'Up the hill', set: 'The crew bolts it on', lights: 'The lights!', card: 'Lit!' })[CPL.stage]
-                 || "The letters' park, at dusk",
+                 || "The letters' park, in the daytime",
   start: () => ({ x: CPL_RUN.gate.x, y: CPL_RUN.gate.y, name: "the letters' park" }) };
 /* A LINK STRAIGHT TO LETTERS ON THE HILL (Sir, 2026-12-28: "i want to test the mission letters on the hill"): ?test=letters-on-hill, or
-   #letters-on-hill (the artifact preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (CPL.test),
+   #letters-on-hill (the artifact preview takes a hash) -- the clock at 3 PM (day), the story open whatever is done or saved (CPL.test),
    Sugar Hill open for the session, Tipsey on the pavement just west of the bay by the letters' park: drive onto it and Hollis comes over */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'letters-on-hill' || location.hash === '#letters-on-hill'; } catch(e){}
   if(!on) return;
-  CPL.test = true; NIGHT_CLOCK.time = 19;
+  CPL.test = true; NIGHT_CLOCK.time = 15;
   const at = { x: CPL_RUN.gate.x - 260, y: CPL_RUN.gate.y, yaw: 0 };
   const open = () => HOOD_LOCK.owned.add(SEASON_HOOD_OF['letters-on-hill']);
   window.TIPSEY_BOOT_LINK = (s) => { open(); CPL.crewOn = true; if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); };   // (Hollis and Wren at the kerb from the first frame)
