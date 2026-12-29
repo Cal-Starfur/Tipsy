@@ -249,7 +249,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
                       firefighter after a lap of the hose drill; the Open
                       House trophy (its claim grants the Engine Red skin) and
                       $40 once (GIFT_TIP_IDS 'openhouse')
-       letters-on-hill Letters on the Hill (at dusk, the Costa Palma hillside
+       letters-on-hill Letters on the Hill (by day, the Costa Palma hillside
                       letters): the new A flown up on the Fleet's heavy-lift
                       drone; the Letters on the Hill trophy (its claim grants
                       the Costa Palma skin) and $50 once (GIFT_TIP_IDS

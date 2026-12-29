@@ -6477,7 +6477,7 @@ const FLEET_MISSIONS = {
   "beach-fest":      { name: "Beach Fest",               place: "Driftwood Beach Club" },
   "sunset-salute":   { name: "Sunset Salute",            place: "the Veterans Memorial", when: "dusk", built: true },
   "contest-day":     { name: "Contest Day",              place: "Driftwood Skate Park" },
-  "letters-on-hill": { name: "Letters on the Hill",      place: "the hillside letters", when: "dusk", built: true },
+  "letters-on-hill": { name: "Letters on the Hill",      place: "the hillside letters", when: "day", built: true },
   "topping-out":     { name: "Topping Out",              place: "Mirador Heights" },
   "moving-day":      { name: "Moving Day",               place: "Mirador Heights" },
   "air-mail":        { name: "Air mail to Mirador",      place: "Mirador Heights" },
@@ -10981,11 +10981,14 @@ const SHOP_ICONS = {
   giftCrew:  { col: 0xd8453a, s: [["r","W",-11,-8,22,17],["r",0xe2483d,-11,-8,22,4],["r",0xe2483d,-1.9,-1.5,3.8,10],["r",0xe2483d,-5,1.6,10,3.8]] },
   /* DOG TREATS (TREAT): a paper treat bag, its top rolled down, a bone on its front, two biscuits standing out of it */
   giftTreat: { col: 0xb8763a, s: [["r",0xe8c088,-6.5,-13,3.4,8],["c",0xe8c088,-6.6,-13,2.3],["c",0xe8c088,-3,-13,2.3],["r",0xd9a866,1.8,-11.5,3.4,7],["c",0xd9a866,1.8,-11.5,2.3],["c",0xd9a866,5.4,-11.5,2.3],["p",0xb8763a,[-9,-5,9,-5,10.5,12.5,-10.5,12.5]],["r",0x2f8a8a,-10,-7.4,20,4.6],["r",0xfff6e2,-4.6,2.7,9.2,3,"f"],["c",0xfff6e2,-5,2.4,2.1,"f"],["c",0xfff6e2,-5,6,2.1,"f"],["c",0xfff6e2,5,2.4,2.1,"f"],["c",0xfff6e2,5,6,2.1,"f"]] },
-  /* THE LEAGUE'S PICKUPS (KGL_ITEMS): a picnic hamper with its cloth over the side, a jar of jam, a melon, a frisbee */
-  kartHamper:{ col: 0x8a5a2c, s: [["p",0x8a5a2c,[-8,-3,-8,-9,-5,-13,5,-13,8,-9,8,-3,5.6,-3,5.6,-8,3.8,-10.6,-3.8,-10.6,-5.6,-8,-5.6,-3]],["r",0xc8894a,-12,-1,24,13],["r",0xdca25e,-13,-4,26,5],["r",0xa86c34,-12,3.2,24,1.3,"f"],["r",0xa86c34,-12,7.4,24,1.3,"f"],["r",0xa86c34,-7,1,1.3,11,"f"],["r",0xa86c34,6,1,1.3,11,"f"],["p","W",[-5.2,-4,5.2,-4,5.2,5,0,9.4,-5.2,5],"f"],["p",0xd8352a,[-5.2,-4,-1.8,-4,-1.8,-0.8,-5.2,-0.8],"f"],["p",0xd8352a,[1.8,-4,5.2,-4,5.2,-0.8,1.8,-0.8],"f"],["p",0xd8352a,[-1.8,-0.8,1.8,-0.8,1.8,2.6,-1.8,2.6],"f"],["p",0xd8352a,[-5.2,2.6,-1.8,2.6,-1.8,7.9,-5.2,5],"f"],["p",0xd8352a,[1.8,2.6,5.2,2.6,5.2,5,1.8,7.9],"f"]] },
-  kartJam:   { col: 0x7a1c2c, s: [["p",0xc22a44,[-8,-5,8,-5,9.4,-2,9.4,10,7,12.4,-7,12.4,-9.4,10,-9.4,-2]],["r","W",-8.4,-9.6,16.8,5],["r",0xd8352a,-8.4,-9.6,4.2,5,"f"],["r",0xd8352a,0,-9.6,4.2,5,"f"],["r","W",-6,-0.6,12,8.4,"f"],["c",0xd8352a,-1.6,3.9,2.5,"f"],["c",0xd8352a,1.6,3.9,2.5,"f"],["p",0x3f8f4a,[0,1.8,-2.6,0.4,2.6,0.4],"f"],["r",0xe8687c,-8,-1.6,1.3,9,"f"]] },
-  kartMelon: { col: 0x2c6a34, s: [["c",0x3f9a48,0,0,12],["p",0x24602e,[-1.6,-11.8,1.6,-11.8,2.6,0,1.6,11.8,-1.6,11.8,-2.6,0],"f"],["p",0x24602e,[-7.6,-9,-5.4,-10.5,-7,0,-5.4,10.5,-7.6,9,-10,0],"f"],["p",0x24602e,[7.6,-9,5.4,-10.5,7,0,5.4,10.5,7.6,9,10,0],"f"],["c",0x8fd37a,-4.2,-6.2,1.5,"f"]] },
-  kartFrisbee:{ col: 0xb85a14, s: [["p",0xff8a1e,[-13,0,-11.4,-3.4,-6,-5.6,0,-6.3,6,-5.6,11.4,-3.4,13,0,11.4,3.4,6,5.6,0,6.3,-6,5.6,-11.4,3.4]],["p",0xffb45a,[-9.6,-0.6,-8,-2.7,-4,-4.1,0,-4.5,4,-4.1,8,-2.7,9.6,-0.6,8,1.5,4,2.9,0,3.3,-4,2.9,-8,1.5],"f"],["p","W",[-4.6,-0.6,-3.6,-1.8,0,-2.5,3.6,-1.8,4.6,-0.6,3.6,0.6,0,1.3,-3.6,0.6],"f"]] },
+  /* THE LEAGUE'S PICKUPS (KGL_ITEMS), with his street pickups' own: a full battery, a pizza box open at its pie, a carton of eggs, a milkshake, a paint can, a birthday cake, the pirate's mask */
+  kartFull:  { col: 0x1f7a3a, s: [["r",0x3a3d44,-4,-13.5,8,4],["r",0x2b2e34,-8.5,-10.5,17,24],["r",0x35c864,-6.5,-8.5,13,20,"f"],["r",0x8ff0a8,-6.5,-8.5,3,20,"f"],["p",0xffe04a,[2.4,-7,-5,2.6,-0.6,2.6,-2.4,10,5,0,0.8,0],"f"]] },
+  kartPizza: { col: 0xb5a479, s: [["r",0xe9dbb8,-12,-12,24,24],["r",0xc9b98e,-12,-8.4,24,1.2,"f"],["c",0xc98d4f,0,2.2,8.8,"f"],["c",0xf0c04e,0,2.2,7.2,"f"],["c",0xc2352e,-3,0,1.8,"f"],["c",0xc2352e,2.8,-0.4,1.8,"f"],["c",0xc2352e,0,4.4,1.8,"f"],["c",0xc2352e,4,4,1.5,"f"],["c",0xc2352e,-4,4.6,1.5,"f"]] },
+  kartEggs:  { col: 0x8f8a7c, s: [["c",0xfaf4e6,-7.6,-2.6,4.2],["c",0xfaf4e6,0,-2.6,4.2],["c",0xfaf4e6,7.6,-2.6,4.2],["c","W",-8.8,-4.2,1.2,"f"],["c","W",-1.2,-4.2,1.2,"f"],["c","W",6.4,-4.2,1.2,"f"],["p",0xb4aea0,[-13,-0.6,13,-0.6,11,9.6,-11,9.6]],["r",0x9a9486,-12,3.6,24,1.3,"f"],["r",0xe8c23a,-4,5.4,8,3,"f"]] },
+  kartShake: { col: 0xb05a78, s: [["p",0xd8352a,[2,-14,4.4,-14,2.6,-5,0.4,-5]],["c",0xfffaf0,0,-6.4,5.4],["c",0xd8352a,-2.8,-11,2.2],["p",0xf2a9bf,[-7.6,-5,7.6,-5,5.2,13,-5.2,13]],["r",0xf4f7f9,-8.6,-6,17.2,2.8],["p",0xfad0dc,[-6.4,-2.6,-3.6,-2.6,-2.8,11.8,-4.4,11.8],"f"]] },
+  kartPaint: { col: 0x5c626c, s: [["r",0xb4bac4,-9,-7,18,20],["r",0xd4d9e0,-10,-9,20,3.4],["r",0x3f9f88,-9,-1,18,8,"f"],["p",0x3f9f88,[-6,-9,6,-9,6,-4,4,-2.6,3,-5,0,-5,-1,0,-3,0.6,-4,-5,-6,-5],"f"],["r","W",-4,1.4,8,3,"f"],["r",0xe4e8ec,-7.4,-5,1.8,17,"f"]] },
+  kartCake:  { col: 0xb0607c, s: [["r",0x3fa6d8,-4.4,-11,1.8,5],["r",0xffd34a,-0.9,-11,1.8,5],["r",0x7fd36a,2.6,-11,1.8,5],["c",0xff8a2e,-3.5,-12.4,1.5],["c",0xff8a2e,0,-12.4,1.5],["c",0xff8a2e,3.5,-12.4,1.5],["r",0xfffaf0,-7,-6.4,14,7],["r",0xf2a0b8,-11,0.4,22,10],["r",0xfffaf0,-11,0.4,22,2.6,"f"],["c",0xfffaf0,-7.6,3.4,1.9,"f"],["c",0xfffaf0,-2.4,3.4,1.9,"f"],["c",0xfffaf0,2.6,3.4,1.9,"f"],["c",0xfffaf0,7.6,3.4,1.9,"f"],["r",0xd9dee3,-13,10.4,26,2.2]] },
+  kartPirate:{ col: 0x1c1b24, s: [["c",0x34303f,0,-1,12.6],["p",0x34303f,[-12,3,12,3,13,13,-13,13]],["c",0xf2ead8,0,0.6,8.8],["c","D",-3.3,-1.2,2.2,"f"],["c","D",3.3,-1.2,2.2,"f"],["p","D",[-5,3.6,5,3.6,3,6.6,-3,6.6],"f"],["r","W",-3.2,3.8,1.6,1.3,"f"],["r","W",-0.8,3.8,1.6,1.3,"f"],["r","W",1.6,3.8,1.6,1.3,"f"]] },
   /* TIPSEY'S DEFENCES (DEF): a smoke canister puffing, a string bag of marbles, a taser bumper's prongs and its bolt */
   giftSmoke: { col: 0x3a4048, s: [["c",0xe8ebef,-8,-8,3.6],["c",0xd8dce2,-11,-4,2.8],["c",0x2b2f36,-1,3,8.8],["c",0x4a525e,-4,-0.5,3,"f"],["c","W",-5,-1.5,1.1,"f"],["r",0x5a626e,-3.5,-7.5,7,3.2],["p",0xc9a06a,[1,-7.5,2.6,-7.5,5,-10.5,7.5,-11.2,7.5,-9.8,5.6,-9.2,2.6,-7.5]],["c",0xff7a1a,8.4,-10.8,2.8],["c",0xffd34a,8.4,-10.8,1.6,"f"]] },
   giftMarbles:{ col: 0x3a3226, s: [["p",0x3a3226,[10,3.5,9.24,7.25,7.07,10.43,3.83,12.55,0,13.3,-3.83,12.55,-7.07,10.43,-9.24,7.25,-10,3.5,-9.24,-0.25,-7.07,-3.43,-3.83,-5.55,-0,-6.3,3.83,-5.55,7.07,-3.43,9.24,-0.25]],["p",0x3a3226,[-3,-5.5,3,-5.5,1.6,-9,-1.6,-9]],["c",0x3fa6d8,-4.3,-0.6,3.8,"f"],["c","W",-5.63,-2.12,1.14,"f"],["c",0xe2483d,3.6,-0.4,3.8,"f"],["c","W",2.27,-1.92,1.14,"f"],["c",0x7fd36a,-0.4,6,4,"f"],["c","W",-1.8,4.4,1.2,"f"],["c",0xffd34a,6,6.4,3.2,"f"],["c","W",4.88,5.12,0.96,"f"],["c",0xb070e0,-6.4,6.8,3,"f"],["c","W",-7.45,5.6,0.9,"f"],["c",0xff8a3d,1.4,11.2,2.2,"f"],["c","W",0.63,10.32,0.66,"f"],["p",0xffa54d,[-2.37,-5.63,9.13,5.87,9.72,5.28,-1.78,-6.22],"f"],["p",0xffa54d,[-7.12,-3.03,6.53,10.62,7.12,10.03,-6.53,-3.62],"f"],["p",0xffa54d,[-9.72,1.72,1.78,13.22,2.37,12.63,-9.13,1.13],"f"],["p",0xffa54d,[-9.13,5.87,2.37,-5.63,1.78,-6.22,-9.72,5.28],"f"],["p",0xffa54d,[-6.53,10.62,7.12,-3.03,6.53,-3.62,-7.12,10.03],"f"],["p",0xffa54d,[-1.78,13.22,9.72,1.72,9.13,1.13,-2.37,12.63],"f"],["r",0xd8453a,-4,-6.6,8,2.2],["p",0xd8453a,[-1,-8.6,1,-8.6,4,-12.5,2.4,-13,0,-10]]] },
@@ -63446,7 +63449,7 @@ function giftWorldItem(id){
 /* what the server is asked to pay: a world envelope by its hood and slot, anything else by its own id */
 function giftServerId(id){
   const m = typeof id === "string" && GIFT_WORLD_RE.exec(id);
-  return m && m[3] === 'tips' ? 'w' + m[2] + '.' + m[4] : id;
+  return m && m[3] === 'tips' ? 'w' + m[2] + '.' + m[4] : id;   // (a league race's own is already the server's: 'r<track>.<n>', kglTipPay)
 }
 const GW = { day: null, sets: new Map(), job: null };   // the day's sets by hood index ({ list }), the survey under way
 function giftWorldDayKey(){ return clientTodayUTC().replace(/-/g, ''); }
@@ -210296,7 +210299,9 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
    letters up. the company that was supposed to fly the letters in isn't answering the phone. then when we accept the job
    we fly the drone from its hangar to this site as the player". The Santa Ana took three letters off their pegs in the
    night -- COSTA's S and both A's of PALMA (CPL_PLAN.MISSING) -- and tonight is the town's birthday: the floods come on at
-   dusk. It COMES AT DUSK (MISSION_WINDOWS.dusk) and, started, keeps its dusk to the end (NIGHT_HOLD).
+   dusk. A DAYTIME story that cannot be failed (Sir, 2026-12-29: "its going to be like the security mission when we finish it
+   automatically becomes dusk"): started, the sky keeps its day (NIGHT_HOLD), and the last letter bolted on brings the dusk down (CPL_RUN.sky), as Night
+   Watch's last pirate jumps its clock to six; the card put away, the sky eases back to the clock.
      ask      Tipsey stops on the bay on the letters' park's pavement; Hollis Vance, the sign contractor in charge of the
               job, comes over from the kerb face to face (meetWalk / meetTick): the air-lift company that was to fly the
               letters up has stood them up and isn't answering the phone, and the lights go on at dusk (Accept / Not now)
@@ -210330,6 +210335,7 @@ const CPL_RUN = {
   cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
   swapMs: 700,                              // the dissolve from the bay to the hangar
   boltMs: 3400, litStep: 420,
+  sky: { to: 0.72, ms: 3600, lit: 3000, back: 40000 },   // (dusk falling as the last letter is on: how dark, over how long, the lights' start; and easing back to the clock after)
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the rig's
      guide line comes down to Wren's hands, on the pavement by the trailer's side; takeMs: her hauling it on; near: how close to a gap it can
@@ -210729,7 +210735,7 @@ function cplAccept(){
   cplBossBack(now);
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1; CPL.u = 0; CPL.held = false; CPL.hookT = 0;
   if(!CPL.trucks) cplConvoyStart(scene, now);
-  NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its dusk to the end: R4)
+  NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its daylight till the last letter is on: R4)
   if(!L) return;
   CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
   CPL.stage = 'hangar'; ow.vel = 0;
@@ -210903,16 +210909,16 @@ function cplCardDone(){
   cplView(false);
   cplLoanEnd(scene);
   CPL.stage = 'idle'; CPL.litT0 = 0; CPL.u = 0; CPL.held = false; CPL.boltT0 = 0; CPL.carry = null; CPL.slot = -1; CPL.up = new Set();
-  NIGHT_HOLD.t = scene.time.now;
+  NIGHT_HOLD.ms = CPL_RUN.sky.back; NIGHT_HOLD.t = performance.now();        // (slowly back to the clock's own sky)
   cplNavClear(scene);
 }
 /* every frame (after owStep) */
 function cplTick(scene, ow){
   const R = CPL, now = scene.time.now;
   if(!ow || !ow.on || !WORLDGEN_COAST) return;
-  /* who is where at dusk, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
+  /* who is where in its hours, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
   if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask' && R.stage !== 'pull';
-  const duskOn = !cplDone() && (cplBusy() || missionInWindow('dusk'));
+  const duskOn = !cplDone() && (cplBusy() || missionInWindow(MISSIONS['letters-on-hill'].window));
   if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
     R.trucks = null; R.out = null;                         // (the kerb is empty till he stops: cplConvoyStart)
@@ -211042,10 +211048,13 @@ function cplTick(scene, ow){
         cplCrewHome(now);
         if(ow.fly) ow.fly.hold = null;
         if(cplOpenGaps().length){ R.stage = 'site'; cplView(false); }           // (the last one's lights seen wide)
-        else { R.stage = 'lights'; R.litT0 = now + 900; }
+        else { R.stage = 'lights'; R.skyT = now; R.skyV0 = NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel(); R.litT0 = now + CPL_RUN.sky.lit; }
       }
       return;
     case 'lights':
+      /* the dusk comes down (in steps of a hundredth, as the clock's own does), and the letters light into it */
+      { const K = CPL_RUN.sky, u = Math.min(1, (now - R.skyT)/K.ms), v = Math.round((R.skyV0 + (Math.max(K.to, R.skyV0) - R.skyV0)*u*u*(3 - 2*u))*100)/100;
+        if(NIGHT_HOLD.v !== v){ NIGHT_HOLD.v = v; NIGHT_HOLD.t = 0; } }
       if(now > R.litT0 + 10*CPL_RUN.litStep + 1800){
         R.stage = 'card';
         const first = !cplDone(), ms = now - R.t0;
@@ -211097,7 +211106,7 @@ function cplDrawSlung(scene, g, x, y, z){
   if(z - flySurfaceZ(scene, x, y) > 90) cplDrawRig(scene, g, cplRigAt(scene.ow, x, y, z, scene.time.now), 1);        // (stood at the hangar it is up inside its legs)
 }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
-MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'dusk',
+MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'day',
   places: ["the letters' park", 'Tipsey Fleet Drone Hangar', 'the hillside letters'],
   steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", "The heavy-lift drone from the Fleet's Drone Hangar", 'Each truck at the kerb: its letter on the sling',
           'Up the hill to its gap: the crew bolts it on', 'All three up: the lights'],
@@ -211106,15 +211115,15 @@ MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vanc
   item: () => null,                                                     // (the letters ride in the drone, which never tips)
   next: () => ({ ask: 'Hear Hollis out', hangar: 'Take off from the hangar', site: 'The truck at the kerb by the letters\' park', hook: 'Wren hooks it on', lift: 'Raise the letter',
                  fly: CPL.carry ? (CPL.carry.ch === 'S' ? "The S to COSTA's gap" : "An A to a PALMA gap") : 'Up the hill', set: 'The crew bolts it on', lights: 'The lights!', card: 'Lit!' })[CPL.stage]
-                 || "The letters' park, at dusk",
+                 || "The letters' park, in the daytime",
   start: () => ({ x: CPL_RUN.gate.x, y: CPL_RUN.gate.y, name: "the letters' park" }) };
 /* A LINK STRAIGHT TO LETTERS ON THE HILL (Sir, 2026-12-28: "i want to test the mission letters on the hill"): ?test=letters-on-hill, or
-   #letters-on-hill (the artifact preview takes a hash) -- the clock at 7 PM (dusk), the story open whatever is done or saved (CPL.test),
+   #letters-on-hill (the artifact preview takes a hash) -- the clock at 3 PM (day), the story open whatever is done or saved (CPL.test),
    Sugar Hill open for the session, Tipsey on the pavement just west of the bay by the letters' park: drive onto it and Hollis comes over */
 (function(){
   let on = false; try { on = new URLSearchParams(location.search).get('test') === 'letters-on-hill' || location.hash === '#letters-on-hill'; } catch(e){}
   if(!on) return;
-  CPL.test = true; NIGHT_CLOCK.time = 19;
+  CPL.test = true; NIGHT_CLOCK.time = 15;
   const at = { x: CPL_RUN.gate.x - 260, y: CPL_RUN.gate.y, yaw: 0 };
   const open = () => HOOD_LOCK.owned.add(SEASON_HOOD_OF['letters-on-hill']);
   window.TIPSEY_BOOT_LINK = (s) => { open(); CPL.crewOn = true; if(s.ow) owStandUpAt(s, at.x, at.y, at.yaw); };   // (Hollis and Wren at the kerb from the first frame)
@@ -224687,7 +224696,8 @@ function tpeYardCast(){
   const add = (id, grp, s, at) => L.push({ id, grp, s: Object.assign({ seed: 0x7e00 + L.length*977 }, s), at });
   const kid = (id, grp, at, o) => add(id, grp, Object.assign({ look: 'kid' }, o), at);
   /* ... the pavement's crossing guard, at the kerb by the west gate; the duty teacher on the promenade */
-  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, () => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: { lift: [0.1, 0.15], bend: [0.2, 0.1], armOut: [0, 2.5], hold: SCHOOL_STOP_PADDLE } }));
+  add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, t => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: (t/1000) % SCHOOL_GUARD_CYCLE.all < SCHOOL_GUARD_CYCLE.up
+    ? { lift: [0.1, 2.0], bend: [0.2, 0.05], hold: SCHOOL_STOP_PADDLE, holdRaised: true, armLate: true } : { lift: [0.1, 0.12], bend: [0.2, 0.25], hold: SCHOOL_STOP_PADDLE_REST } }));
   add('duty', 'A', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea2 }, tpeShuttle(3300, -120, 6000, -112, 52000, 0.1, 0));
   /* the PE class: basketball, tetherball, hopscotch */
   kid('hoop-1', 'A', tpeShuttle(7350, -215, 7600, -120, 9000, 0.12, 0));
@@ -224820,14 +224830,25 @@ const TPE_KO_DOWN = [[/^swing/, "Hey! I was swinging!"], [/^slide/, "My turn on 
   [/^hoop/, "Foul! That's a foul!"], [/^tether/, "Hey! It's my turn!"], [/^hopscotch/, "I was on seven!"], [/^rope/, "You made me trip!"],
   [/^four/, "Out of bounds!"], [/^tag/, "No tagging with robots!"], [/^(run|soccer|keeper)/, "Wheel ball! That's a wheel ball!"], [/^bench/, "I was sitting!"]];
 /* THE CROSSING GUARD'S STOP PADDLE (Sir, 2026-12-29: "give him a stop paddle"; people kit P23 -- the raised hand held nothing; the arm
-   straight out to the side and up, pose.armOut -- Sir: "the arm should be more out not bent and up"): the pole up out
+   straight up at her side, over the head (armLate) -- Sir: "the arm should be more out not bent and up", then "pointing back in the wrong
+   direction"; "make the sign say stop"): the pole up out
    of the fist, the red octagon on top with its white rim, the white STOP bar across it, the pole's shine (pose.hold, in screen space at the hand) */
-const SCHOOL_STOP_PADDLE = (g, p, K) => { const x = p.x, y = p.y, top = y - 34*K, r = 19*K;
-  g.fillStyle(0x6b6f74, 1); g.fillRect(x - 1.6*K, top + r*0.6, 3.2*K, y - top - r*0.6 + 3*K); g.fillStyle(0xb9bec4, 1); g.fillRect(x - 0.9*K, top + r*0.6, 1*K, y - top - r*0.6);
+/* up for the crossing, then down to rest (Sir, 2026-12-29: "the arm should go back down when resting"): seconds up of every cycle */
+const SCHOOL_GUARD_CYCLE = { up: 6, all: 14 };
+/* at rest: the arm down, the paddle let down in the hand, its pole up through the fist and the sign resting on the pavement at her feet */
+const SCHOOL_STOP_PADDLE_REST = (g, p, K) => { const c = p.y + 30*K; schoolPole(g, p.x, p.y - 3*K, c, K); schoolStopSign(g, p.x, c, K); };
+const schoolPole = (g, x, y0, y1, K) => { g.fillStyle(0x6b6f74, 1); g.fillRect(x - 1.6*K, y0, 3.2*K, y1 - y0); g.fillStyle(0xb9bec4, 1); g.fillRect(x - 0.9*K, y0, 1*K, y1 - y0); };
+const SCHOOL_STOP_PADDLE = (g, p, K) => { const r = 19*K, top = p.y - 34*K; schoolPole(g, p.x, top + r*0.6, p.y + 3*K, K); schoolStopSign(g, p.x, top, K); };
+const schoolStopSign = (g, x, top, K) => { const r = 19*K;
   const oct = R => { const pts = []; for(let i = 0; i < 8; i++){ const a = Math.PI/8 + i*Math.PI/4; pts.push({ x: x + Math.cos(a)*R, y: top + Math.sin(a)*R }); } return pts; };
   g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true);
-  g.fillStyle(0xffffff, 1); g.fillRect(x - r*0.62, top - r*0.17, r*1.24, r*0.34);
-  g.fillStyle(0xd0202a, 1); for(let k = 1; k < 4; k++) g.fillRect(x - r*0.62 + k*r*0.31 - 0.6*K, top - r*0.17, 1.2*K, r*0.34); };   // (the bar parted into four letters)
+  /* STOP in white block letters across it: each letter a box of strokes (w wide, h high, t thick) */
+  const w = r*0.29, h = r*0.52, t = r*0.085, gap = r*0.07, y0 = top - h/2, R = (lx, ly, lw, lh) => g.fillRect(lx, ly, lw, lh);
+  let lx = x - (4*w + 3*gap)/2; g.fillStyle(0xffffff, 1);
+  R(lx, y0, w, t); R(lx, y0, t, h/2); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0 + h/2, t, h/2); R(lx, y0 + h - t, w, t); lx += w + gap;   // S
+  R(lx, y0, w, t); R(lx + w/2 - t/2, y0, t, h); lx += w + gap;                                                                          // T
+  R(lx, y0, w, t); R(lx, y0 + h - t, w, t); R(lx, y0, t, h); R(lx + w - t, y0, t, h); lx += w + gap;                                   // O
+  R(lx, y0, t, h); R(lx, y0, w, t); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0, t, h/2); };                                         // P
 CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementary's yard while the school is open: the crossing guard by the west gate, the teacher on yard duty, the PE class at the hoops, tetherball and hopscotch, and at recess the swings, the slide, the dome, the sandbox, jump rope, four-square and the benches", solid: false,
   knock: { kind: 'stroller',
     test(p, scene){ if((p.z || 0) > TPE_KO.zMax) return false;
@@ -267406,6 +267427,7 @@ class WorldScene extends Phaser.Scene {
         for(const q of [1.6, 3.4, 5.2]){ const A = P(-26, nearSide*6.55, z + q), B = P(-18, nearSide*6.55, z + q); g.lineBetween(A.x, A.y, B.x, B.y); }
         const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
       const own = SKIN.driver && KGL_OWN[SKIN.driver], tail = () => own ? own.tail(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)) : engine(), nose = () => { if(own && own.nose) own.nose(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)); };   // (whoever drives has a kart of their own: KGL_OWN)
+      if(own && own.front && part === (frontSeen ? 'after' : 'pre')) own.front(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide));   // (out ahead of the kart: a mower's reel)
       if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
       if(part === 'mid'){ if(own && own.deck) own.deck(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)); if(frontSeen){ tail(); seat(); } else { nose(); wheelBar(); } cushion(); bolster(-nearSide); }
       if(part === 'near'){ bolster(nearSide); if(frontSeen){ wheelBar(); nose(); } else { seat(); tail(); bumper(-BODY.hx + 1, -1); } }
@@ -288394,7 +288416,10 @@ const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () 
   sterling: { big: 1.2, look: () => svlSterlingSeat() } /* (big: Sir, 2026-12-28, "why is the silverline humanoid so small?": the Silkline build is all leg, its trunk and head short once it sits; at the wheel built up to a regular person's) */,
   /* (Axle, Sir, 2026-12-28: "make axle a real robot driver. use one of our outher humanoid desings": a Noggin Labs frame in its own white and blue, his kart's colours) */
   axle: { look: () => kglMake('noggin') },
-  gideon: { look: () => kglRobot(gideonParts()) } };
+  gideon: { look: () => kglRobot(gideonParts()) },
+  /* (the park's groundskeepers, on their mowers: not on the pick sheet) */
+  keeper: { look: () => pkpKeeper(0) }, keeper2: { look: () => pkpKeeper(1) } };
+function pkpKeeper(i){ const C = pkpKeeper.c || (pkpKeeper.c = []); if(C[i]) return C[i]; const D = c => ({ c, dk: _pdk(c, 0.78) }), L = streetLook(i ? 0x5b21 : 0x3c97, { adult: true, aid: 'none', type: i ? 'woman' : 'man', sex: i ? 'f' : 'm' }); return (C[i] = Object.assign({}, L, { shirt: D(0x2f7d4a), pants: D(0x3a4a3c), shoe: D(0x5a3e28), dress: null, uniform: { hat: { kind: 'sunhat', col: 0xe8d8a8 }, shoeKind: 'boot' } })); }
 const KGL_RACERS = [['axle', "Axle", () => KTR_RIVAL.loadout], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", 0xf07a1e, 0xf4f2ec], ['ironclad', "Ironclad", 0x59616e, 0xf2a02e], ['bareframe', "Bareframe", 0x26282f, 0x3fc8f0], ['longstride', "Longstride", 0x3a4048, 0xf2c94c],
   ['brennan', "Captain Brennan", 0xd8352a, 0xf2c230], ['hank', "Hank", 0xe8b32a, 0x2b2e33], ['hana', "Hana", 0x2f9a6a, 0xf4f2ec], ['enzo', "Enzo", 0xf0e4cc, 0xc23a2a], ['sofia', "Sofia", 0xf08fb0, 0xfdf6ee], ['malia', "Malia", 0x2fb4b6, 0xff7a5c],
   ['hazel', "Hazel", 0x8a68c8, 0xf6e27a], ['otis', "Otis", 0x2a4478, 0xe0a92e], ['okafor', "Dr. Okafor", 0xf2f5f7, 0x2f7fd0], ['nell', "Nell", 0x2a6f9e, 0xf4f2ea], ['dante', "Dante", 0x2f333c, 0xe2574c], ['bruce', "Bruce", 0x5fae4a, 0xf2f0e4],
@@ -288438,11 +288463,11 @@ function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
     q4([at(-B.L/2, -B.W), at(B.L/2, -B.W), at(B.L/2, B.W), at(-B.L/2, B.W)], 0x2b2350, 0.95); q4([at(-B.L/2 + 5, -B.W + 5), at(B.L/2 - 5, -B.W + 5), at(B.L/2 - 5, B.W - 5), at(-B.L/2 + 5, B.W - 5)], 0xff8a1e, 1);
     for(let i = 0; i < 3; i++) for(const sd of [-1, 1]){ const u = -64 + i*50; q4([at(u, sd*(B.W - 10)), at(u + 24, sd*(B.W - 10)), at(u + 54, 0), at(u + 30, 0)], 0xffe45c, 1.05); } } }
 /* laid, or taken up again (null): what he drives on and what stops him (the city still shows the public's track: the race is seen in the chase view) */
-function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; KGL.it = null; kglSlot(false); if(id) kgPlan(id); }
+function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; KGL.it = null; kglSlot(false); kglSplat(false, 0); if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
 /* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
 function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
-function kglPhys(D){ const B = KGL_PLAN, s = scn(); if(s && s.time.now < KGL.padT){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < (KGL.dragT || 0)) D.vMax *= 0.45; if(s && s.time.now < KGL.padT) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
+function kglPhys(D){ const B = KGL_PLAN, s = scn(), h = KGL.hand || {}, n = s ? s.time.now : 0; D.vMax *= 1 + KGL_ITEMS.tips.vMul*(KGL.tips || 0); if(n < (h.fullT || 0)){ D.vMax *= 1.3; D.accel *= 2.4; D.leanGain *= 0.4; D.clipThresh *= 4; return; } if(n < (h.slowT || 0)) D.vMax *= 0.6; if(n < (h.dogT || 0)) D.vMax *= 0.68; if(s && s.time.now < KGL.padT){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < (KGL.dragT || 0)) D.vMax *= 0.45; if(s && s.time.now < KGL.padT) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
   if(KGL.sfc){ D.vMax *= KGL.sfc === 1 ? B.rough : B.grass; } }
 /* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
 function kglNear(P, ow){ const T = kglT(); if(!T || !T.cut) return null; const c = kglCut(T, ow.px, ow.py); if(c.d > T.cutHalf + 60) return null;
@@ -288467,95 +288492,191 @@ function kglTick(scene, ow, dt, C){
     k.lat += Math.max(-0.07*dt, Math.min(0.07*dt, k.want - k.lat))*Math.min(1, k.v/0.2); k.s = (k.s + k.v*dt) % P.L; k.prog += k.v*dt*KGL.pk;
     /* never through one another, nor the rival: whoever is level gives way across the road */
     for(const o of [...F, RK.rival]) if(o && o !== k && !(o.lat == null ? false : o.i > k.i)){ const dx = o.x - k.x, dy = o.y - k.y, d = Math.hypot(dx, dy), R2 = 104; if(d < R2){ const v = -dx*Math.sin(k.th) + dy*Math.cos(k.th), sd = v > 0 ? -1 : 1, e = T.half - 40; k.lat = Math.max(-e, Math.min(e, k.lat + sd*(R2 - d)*Math.min(1, dt*0.012))); if(dx*Math.cos(k.th) + dy*Math.sin(k.th) > 30) k.v *= Math.exp(-dt*0.0016); } }
-    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live') raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
+    const q = kgAt(P, k.s, k.lat); k.x = q.x; k.y = q.y; k.th = q.th; if(RK.stage === 'live' && !kglUp(k, now) && !kglUp(KGL.hand, now)) raceBump(scene, ow, k, KGL_PLAN.reach, RK.el, dt, ""); }
   KGL.sfc = 0;
-  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump;
+  if(RK.stage === 'live'){ const air = (ow.jumpZ || 0) > 2 || !!ow.jump || kglUp(KGL.hand, now);
     if(!air){ KGL.sfc = kglSfc(ow.px, ow.py, RK.ti);
       if(kglPadAt(P, T, ow.px, ow.py)){ if(now > KGL.padT - KGL_PLAN.pad.ms + 300){ KGL.padT = now + KGL_PLAN.pad.ms; if(typeof sfxThump === "function") sfxThump(0.4); } }
-      if(T.hazards && now - KGL.hitT > 1600) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; KGL.padT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
+      if(T.hazards && now - KGL.hitT > 1600 && !(now < ((KGL.hand || {}).fullT || 0))) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; KGL.padT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
         ow.spin = { t: 0, dur: 850, dir, rate: dir*Math.PI*4/850 }; ow.vel *= 0.3; ow._bk = { vx: (ow.px - h.x)/90*0.25, vy: (ow.py - h.y)/90*0.25 }; if(typeof sfxThump === "function") sfxThump(0.6); break; } } }
   kglItemsTick(scene, ow, dt, P, T, now);
   kglHud(RK.stage === 'live', C);
 }
-/* WHAT THEY PICK UP AND USE (Sir, 2026-12-28: "on the track we should have things we pick up and can use as drops or projectiles similar to in mari[o k]art"):
-   rows of hampers float across the road (a layout's `items`: a point of its line; KGL_ITEMS.across, how far over it each stands); driven through, one is his, out of the slot
-   on the right in a moment (roll), used by the button under it. All our own, off the park: MARBLES (the street's own, DEF) spill behind and spin round whoever runs into them;
-   JAM lies behind and drags; a MELON is bowled ahead, bouncing off the road's edges; a FRISBEE finds the racer in front. The others pick up and use them too. Further back, more
-   to throw; in front, more to drop. What is on the road: KGL.it = { box, drop, shot }; whom it is after: kglAll() */
-const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 1200, R: 62, roll: 750, safe: 2300, dodge: 0.6, wait: [1800, 5200],
-  marbles: { icon: 'giftMarbles', verb: 'Drop', hit: 'spin', r: 62, life: 24000, w: [5, 1] }, jam: { icon: 'kartJam', verb: 'Drop', hit: 'drag', r: 66, life: 30000, w: [5, 1] },
-  melon: { icon: 'kartMelon', verb: 'Throw', hit: 'spin', r: 66, v: 0.62, life: 4200, w: [2, 4] }, frisbee: { icon: 'kartFrisbee', verb: 'Throw', hit: 'spin', r: 62, v: 0.5, life: 5000, w: [1, 5] } };
-const KGL_KINDS = ['marbles', 'jam', 'melon', 'frisbee'];
+/* WHAT THEY PICK UP AND USE (Sir, 2026-12-28: "on the track we should have things we pick up and can use as drops or projectiles similar to in mari[o k]art"; the set, 2026-12-29:
+   "ok this looks close build them"): the same fifteen on every track, all of them Tipsey's own -- his street pickups (GIFT_KINDS) and what the shops hand him (SHOP_MENUS).
+   Rows of DELIVERY BOXES (kglBoxMesh) float across the road (a layout's `items`: a point of its line; KGL_ITEMS.across, how far over it each stands); driven through, one thing is his, two at
+   most, used in the order they came: the thing itself, on the right, is the button (kglSlot).
+     Boost   CHARGE PACK a burst of speed (three of them, now and then, from the back); FULL BATTERY top speed, nothing stops him and whoever he touches is spun
+     Drop    MARBLES spin; MILKSHAKE a slick; SMOKE PUFF a cloud nobody sees through
+     Throw   PIZZA BOX straight, off the road's edges, spins; EGGS three of them, each slows; PAINT CAN rolls ahead and bursts over everyone near; DOG TREATS a dog runs down the
+             racer ahead and holds him up; BIRTHDAY CAKE goes to whoever is first
+     Himself TASER BUMPER stops the next thing that would hit him, and a racer who rams him is zapped (the X-ray); EXTRA TIME everyone else goes slow; EXTRA LIFE the crew's
+             drone lifts him up the pack; PORCH PIRATE brings him another racer's
+   and TIP ENVELOPES on the road itself, his alone: each a little faster, and paid once a day (kglTipPay). The others pick up and use theirs too.
+   w: how likely in front, how likely at the back (late: hardly at all till well back). What is on the road: KGL.it = { box, tip, drop, shot, run }; whom it is after: kglAll();
+   what is on someone, until when, is on his own hand: boostT, fullT, shieldT, slowT, dogT, liftT, zapT */
+const KGL_ITEMS = { across: [-150, -50, 50, 150], back: 800, R: 62, roll: 750, safe: 2300, dodge: 0.6, wait: [1800, 5200], tips: { n: 8, back: 9000, vMul: 0.006, max: 10 }, boost: 1500, fullMs: 6500, shield: 14000, slow: 3600, dog: 3400, lift: 3400, liftV: 1.12, liftZ: 120, droneIn: 950, droneOut: 1300, zap: 900, run: 1300,
+  charge: { icon: 'giftCharge', verb: 'Boost', w: [1, 5] }, full: { icon: 'kartFull', verb: 'Boost', w: [0, 2.2], late: true },
+  marbles: { icon: 'giftMarbles', verb: 'Drop', hit: 'spin', r: 62, life: 24000, w: [5, 1] }, shake: { icon: 'kartShake', verb: 'Drop', hit: 'drag', r: 66, life: 30000, w: [4, 1] }, smoke: { icon: 'giftSmoke', verb: 'Drop', hit: 'smoke', r: 130, life: 9000, w: [4, 1] },
+  pizza: { icon: 'kartPizza', verb: 'Throw', hit: 'spin', r: 62, v: 0.62, life: 4200, w: [2, 3] }, eggs: { icon: 'kartEggs', verb: 'Throw', hit: 'egg', r: 56, v: 0.8, life: 2600, n: 3, w: [2, 3] }, paint: { icon: 'kartPaint', verb: 'Throw', hit: 'paint', r: 70, v: 0.42, life: 1500, burst: 270, w: [1, 3] },
+  treat: { icon: 'giftTreat', verb: 'Throw', hit: 'dog', r: 74, v: 0.42, life: 7000, w: [0.5, 4] }, cake: { icon: 'kartCake', verb: 'Throw', hit: 'cake', r: 74, v: 0.85, life: 14000, w: [0, 1.3], late: true },
+  taser: { icon: 'giftTaser', verb: 'Use', w: [4, 1] }, time: { icon: 'clock', verb: 'Use', w: [0, 1.4], late: true }, crew: { icon: 'giftCrew', verb: 'Use', w: [0, 2.2], late: true }, pirate: { icon: 'kartPirate', verb: 'Use', w: [0.5, 2] } };
+const KGL_KINDS = ['charge', 'full', 'marbles', 'shake', 'smoke', 'pizza', 'eggs', 'paint', 'treat', 'cake', 'taser', 'time', 'crew', 'pirate'];
 /* everyone on the road, each with a hand (h): its place, what it holds */
 function kglAll(){ const ow = scn().ow, R = RK.rival, me = KGL.hand || (KGL.hand = {}), L = [{ id: 'me', o: me, x: ow.px, y: ow.py, th: ow.yaw, v: Math.abs(ow.vel), prog: RK.myS || 0, air: (ow.jumpZ || 0) > 2 }];
-  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog }); return L; }
+  if(R) L.push({ id: 'rv', o: R, x: R.x, y: R.y, th: R.th, v: Math.abs(R.vel || 0.6), prog: R.s }); for(const k of KGL.field) L.push({ id: k.i, o: k, x: k.x, y: k.y, th: k.th, v: k.v, prog: k.prog }); const now = scn().time.now; for(const w of L) if(kglUp(w.o, now)) w.air = true; return L; }
+/* on the drone's line now (it is on its way to him from droneT to lift0, and off again after liftT) */
+const kglUp = (o, now) => !!o && now >= (o.lift0 || 0) && now < (o.liftT || 0);
 function kglOn(P, x, y){ const q = kglNearS(P, x, y); return { s: q.s, v: (x - q.x)*q.nx + (y - q.y)*q.ny }; }
-function kglItemsLay(P, T){ KGL.hand = {}; KGL.it = { box: [], drop: [], shot: [] }; for(const [x, y] of T.items || []){ const q = kglNearS(P, x, y); for(const v of KGL_ITEMS.across) KGL.it.box.push({ x: q.x + q.nx*v, y: q.y + q.ny*v, t: -1e9 }); } }
-function kglRoll(place, n){ const f = n > 1 ? (place - 1)/(n - 1) : 0, W = KGL_KINDS.map(k => KGL_ITEMS[k].w[0]*(1 - f) + KGL_ITEMS[k].w[1]*f); let r = Math.random()*W.reduce((a, b) => a + b, 0); for(let i = 0; i < W.length; i++) if((r -= W[i]) <= 0) return KGL_KINDS[i]; return 'melon'; }
-/* used: laid down behind, or sent off ahead along the road */
-function kglUse(w, now){ const kind = w.o.item, I = KGL_ITEMS[kind], P = kgPlan(KGL.on); if(!I) return; w.o.item = null; const c = Math.cos(w.th), s = Math.sin(w.th), n = I.verb === 'Drop' ? -105 : 95, x = w.x + c*n, y = w.y + s*n;
-  if(I.verb === 'Drop') KGL.it.drop.push({ kind, x, y, t: now, by: w.id, n: (KGL.it.n = (KGL.it.n || 0) + 1), seen: {} });
-  else { const q = kglOn(P, x, y), th = kgAt(P, q.s, 0).th, e = owWrapAngle(w.th - th); let to = null; if(kind === 'frisbee'){ for(const o of kglAll()) if(o.id !== w.id && o.prog > w.prog && o.prog - w.prog < 2200 && (!to || o.prog < to.prog)) to = o; }
-    KGL.it.shot.push({ kind, s: q.s, lat: q.v, vl: kind === 'melon' ? Math.max(-0.5, Math.min(0.5, Math.sin(e)))*1.1 : 0, v: w.v + I.v, x, y, yaw: w.th, t: now, by: w.id, to: to && to.id, roll: 0 }); }
-  if(typeof sfxThump === "function" && (w.id === 'me' || Math.hypot(x - scn().ow.px, y - scn().ow.py) < 900)) sfxThump(0.25); }
+function kglItemsLay(P, T){ KGL.hand = {}; KGL.tips = 0; KGL.splat = []; KGL.it = { box: [], tip: [], drop: [], shot: [], run: [] }; const I = KGL_ITEMS, rows = (T.items || []).map(([x, y]) => kglNearS(P, x, y)); for(const q of rows) for(const v of I.across) KGL.it.box.push({ i: KGL.it.box.length, x: q.x + q.nx*v, y: q.y + q.ny*v, t: -1e9 });
+  /* the envelopes: evenly round the lap, now one side of the road and now the other, never in a row of bags */
+  for(let i = 0; i < I.tips.n; i++){ let s = (i + 0.6)/I.tips.n*P.L; for(const q of rows) if(Math.abs(q.s - s) < 260) s = q.s + (s < q.s ? -260 : 260); const a = kgAt(P, ((s % P.L) + P.L) % P.L, [-120, 40, 130, -40][i % 4]); KGL.it.tip.push({ i, x: a.x, y: a.y, t: -1e9 }); } }
+function kglRoll(place, n){ const f = n > 1 ? (place - 1)/(n - 1) : 0, W = KGL_KINDS.map(k => { const I = KGL_ITEMS[k], u = I.late ? f*f : f; return I.w[0]*(1 - u) + I.w[1]*u; }); let r = Math.random()*W.reduce((a, b) => a + b, 0); for(let i = 0; i < W.length; i++) if((r -= W[i]) <= 0) return KGL_KINDS[i]; return 'charge'; }
+/* TWO IN HAND (Sir, 2026-12-29: "make it so we can pick up 2 at a time but they have to be used in order"): item, the one he can use, and nx, the one waiting behind it, which comes up as the first is spent */
+function kglGive(o, kind, now, n, ready){ const t = ready ? now - KGL_ITEMS.roll : now, q = { item: kind, n: n || KGL_ITEMS[kind].n || 1, itemT: t }; if(o.item) o.nx = q; else { Object.assign(o, q); o.useT = now + (ready ? 1200 : KGL_ITEMS.roll + KGL_ITEMS.wait[0] + Math.random()*(KGL_ITEMS.wait[1] - KGL_ITEMS.wait[0])); } }
+function kglSpent(o, now){ const q = o.nx; o.nx = null; if(q){ Object.assign(o, q); o.useT = now + 1200 + Math.random()*2400; } else o.item = null; }
+const kglHeld = w => (w.o.item ? 1 : 0) + (w.o.nx ? 1 : 0) + KGL.it.run.filter(r => r.to === w.id).length;
+/* an envelope's money: once a day each (the server's rule too: 'r<track>.<n>', db.ts RACE_TIP_SLOTS); after that it is only the speed */
+function kglTipPay(i){ const day = clientTodayUTC(), id = 'r' + Object.keys(KGT).indexOf(KGL.on) + '.' + i; let S = null; try { S = JSON.parse(localStorage.getItem('tipsyKglTips') || 'null'); } catch(e){} if(!S || S.day !== day) S = { day, ids: [] }; if(S.ids.includes(id)) return; S.ids.push(id); try { localStorage.setItem('tipsyKglTips', JSON.stringify(S)); } catch(e){} giftPayTip(id); }
+/* used: laid down behind, sent off ahead along the road, or on himself */
+function kglUse(w, now){ const o = w.o, kind = o.item, I = KGL_ITEMS[kind], P = kgPlan(KGL.on), G = KGL_ITEMS, Z = KGL.it; if(!I) return; o.n = (o.n || 1) - 1; if(o.n < 1) kglSpent(o, now); else o.useT = now + 500 + Math.random()*500;
+  const c = Math.cos(w.th), s = Math.sin(w.th), all = kglAll(), near = w.id === 'me' || Math.hypot(w.x - scn().ow.px, w.y - scn().ow.py) < 900, ahead = () => all.filter(q => q.id !== w.id && q.prog > w.prog).sort((a, b) => a.prog - b.prog);
+  if(I.verb === 'Drop'){ const n = kind === 'smoke' ? -170 : -105; Z.drop.push({ kind, x: w.x + c*n, y: w.y + s*n, t: now, by: w.id, seen: {} }); }
+  else if(I.verb === 'Throw'){ const x = w.x + c*95, y = w.y + s*95, q = kglOn(P, x, y), th = kgAt(P, q.s, 0).th, e = owWrapAngle(w.th - th), A = ahead(), to = kind === 'treat' ? A.find(q => q.prog - w.prog > 150 && q.prog - w.prog < 2600) || A[0] : kind === 'cake' ? A[A.length - 1] : null, straight = kind === 'pizza' || kind === 'eggs';
+    Z.shot.push({ kind, s: q.s, lat: q.v, vl: straight ? Math.max(-0.5, Math.min(0.5, Math.sin(e)))*1.1 : 0, v: w.v + I.v, x, y, yaw: w.th, t: now, by: w.id, to: to && to.id, roll: 0 }); }
+  else if(kind === 'charge'){ if(w.id === 'me') KGL.padT = Math.max(KGL.padT, now + G.boost); else o.boostT = now + G.boost; }
+  else if(kind === 'full'){ o.fullT = now + G.fullMs; o.slowT = o.dogT = 0; if(w.id === 'me') KGL.dragT = 0; }
+  else if(kind === 'taser') o.shieldT = now + G.shield;
+  else if(kind === 'time'){ for(const q of all) if(q !== w && q.id !== w.id && !kglSafe(q, now)) q.o.slowT = now + G.slow; }
+  else if(kind === 'crew'){ o.droneT = now; o.lift0 = now + G.droneIn; o.liftT = o.lift0 + G.lift; o.droneSd = o.droneSd === 1 ? -1 : 1; }
+  else if(kind === 'pirate'){ const H = all.filter(q => q.id !== w.id), had = H.filter(q => q.o.item && now - q.o.itemT > G.roll), v = (had.length ? had : H).sort((a, b) => Math.abs(a.prog - w.prog) - Math.abs(b.prog - w.prog))[0]; if(v){ const it = v.o.item && had.length ? v.o.item : kglRoll(all.length, all.length); Z.run.push({ from: v.id, to: w.id, item: it === 'pirate' ? 'charge' : it, n: had.length ? v.o.n : 1, t: now }); if(had.length) kglSpent(v.o, now); } }
+  if(near && typeof sfxThump === "function") sfxThump(0.25); if(w.id === 'me' && !['Drop', 'Throw'].includes(I.verb) && typeof sfxSkeeChime === "function") sfxSkeeChime(true); }
+const kglSafe = (w, now) => now < (w.o.fullT || 0) || kglUp(w.o, now);
+/* over what he sees for a moment: egg, cake or paint on it, or the smoke he is in */
+/* (never over his own kart) */
+function kglSplatOn(c, n, now){ const L = KGL.splat || (KGL.splat = []); for(let i = 0; i < n; i++){ let x, y, k = 0; do { const a = Math.random()*6.2832, d = 0.16 + Math.random()*0.34; x = 0.5 + Math.cos(a)*d; y = 0.46 + Math.sin(a)*d*0.9; } while(Math.abs(x - 0.5) < 0.2 && y > 0.36 && ++k < 30); L.push({ x, y, r: 0.05 + Math.random()*0.085, c: c[i % c.length], t: now, q: Math.random()*100 | 0 }); } }
+function kglSplat(on, now){ let e = document.getElementById('kglSplat'); const L = KGL.splat = (KGL.splat || []).filter(q => now - q.t < 2800), sm = KGL.smoke || 0; if(!on || !(L.length || sm > 0.01)){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement('canvas'); e.id = 'kglSplat'; e.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none"; document.body.appendChild(e); }
+  const W = 640, H = Math.max(200, Math.round(640*innerHeight/innerWidth)); if(e.width !== W || e.height !== H){ e.width = W; e.height = H; } const x = e.getContext('2d'); x.clearRect(0, 0, W, H);
+  if(sm > 0.01){ x.fillStyle = `rgba(214,218,224,${(0.55*sm).toFixed(3)})`; x.fillRect(0, 0, W, H); for(let i = 0; i < 16; i++){ const u = i*2.4 + now/2600, px = W*(0.5 + 0.46*Math.cos(u)*(0.4 + i/26)), py = H*(0.45 + 0.42*Math.sin(u*1.13)*(0.4 + i/26)), r = W*(0.13 + (i % 4)*0.03), G = x.createRadialGradient(px, py, 0, px, py, r); G.addColorStop(0, `rgba(238,240,244,${(0.62*sm).toFixed(3)})`); G.addColorStop(1, 'rgba(238,240,244,0)'); x.fillStyle = G; x.fillRect(px - r, py - r, r*2, r*2); } }
+  /* each a splat: a round of its own with a few arms flung out and drops off their ends, running down as it goes */
+  for(const q of L){ const u = (now - q.t)/2800, R = q.r*W*Math.min(1, (now - q.t)/90), X = q.x*W, Y = q.y*H + u*u*H*0.12, r0 = mulberry32(q.q + 9), arm = Array.from({ length: 7 }, (_, i) => [(i + r0()*0.7)/7*6.2832, 0.9 + r0()*0.75, 0.13 + r0()*0.14]), run = [r0(), r0(), r0()], disc = (a, b, r) => { x.beginPath(); x.arc(a, b, Math.max(0.1, r), 0, 7); x.fill(); };
+    const blob = k => { x.beginPath(); for(let i = 0; i <= 40; i++){ const a = i/40*6.2832, r = R*k*(0.8 + 0.07*Math.sin(a*2 + q.q) + 0.05*Math.sin(a*3 + q.q*2)); x[i ? 'lineTo' : 'moveTo'](X + Math.cos(a)*r, Y + Math.sin(a)*r); } x.fill(); };
+    x.globalAlpha = Math.min(1, (1 - u)*2.6); x.fillStyle = q.c[0]; blob(1); for(const [a, l, w] of arm){ const cx = Math.cos(a), sy = Math.sin(a), b = R*w*1.7, e = R*w*0.55; x.beginPath(); x.moveTo(X + cx*R*0.6 - sy*b, Y + sy*R*0.6 + cx*b); x.quadraticCurveTo(X + cx*R*0.86 - sy*e, Y + sy*R*0.86 + cx*e, X + cx*R*l - sy*e, Y + sy*R*l + cx*e); x.lineTo(X + cx*R*l + sy*e, Y + sy*R*l - cx*e); x.quadraticCurveTo(X + cx*R*0.86 + sy*e, Y + sy*R*0.86 - cx*e, X + cx*R*0.6 + sy*b, Y + sy*R*0.6 - cx*b); x.fill(); disc(X + cx*R*l, Y + sy*R*l, R*w); if(l > 1.25) disc(X + cx*R*(l + 0.32), Y + sy*R*(l + 0.32), R*w*0.5); }
+    run.forEach((v, i) => { const dx = (i - 1)*R*0.42, w = R*(0.07 + v*0.05), h = R*(0.7 + (0.5 + v)*u*1.5); x.fillRect(X + dx - w, Y, w*2, h); disc(X + dx, Y + h, w*1.35); });
+    x.fillStyle = q.c[1]; blob(0.78); if(q.c[2]){ x.fillStyle = q.c[2]; disc(X, Y, R*0.36); } x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.ellipse(X - R*0.3, Y - R*0.34, R*0.13, R*0.07, -0.6, 0, 7); x.fill(); x.globalAlpha = 1; } }
+const KGL_SPLAT = { egg: [['#f6f2e6', '#fffdf6', '#f2b92c']], paint: [['#2f7a68', '#3f9f88'], ['#2a6c5c', '#46b098']], cake: [['#e88aa8', '#f8b8cc'], ['#f4ead4', '#fffaf0'], ['#c9803a', '#e0a060']] };
 /* caught by one: spun round where he goes, or dragged; then let be a while (safe) */
-function kglHit(scene, w, how, x, y, now){ const o = w.o; if(now < (o.safeT || 0)) return false; o.safeT = now + KGL_ITEMS.safe; const near = Math.hypot(w.x - scene.ow.px, w.y - scene.ow.py) < 900;
-  if(w.id === 'me'){ KGL.padT = 0; if(how === 'spin'){ if(now - KGL.hitT < 1600) return false; KGL.hitT = now; const ow = scene.ow, dir = Math.random() < 0.5 ? 1 : -1; ow.spin = { t: 0, dur: 850, dir, rate: dir*Math.PI*4/850 }; ow.vel *= 0.35; } else KGL.dragT = now + 1300; }
-  else { o.hitT = now; o.hitHow = how; if(how === 'spin' && o.v) o.v *= 0.35; }
-  if(near){ if(typeof sfxThump === "function") sfxThump(w.id === 'me' ? 0.6 : 0.4); const c = how === 'spin' ? [0.95, 0.93, 0.86] : [0.76, 0.16, 0.27]; for(let i = 0; i < 9; i++) KGV.puffs.push({ x: x + Math.cos(i*0.7)*34, y: y + Math.sin(i*0.7)*34, z: 14 + (i % 3)*12, l: 1, c }); }
+function kglHit(scene, w, how, x, y, now){ const o = w.o; if(now < (o.safeT || 0) || kglSafe(w, now)) return false; const near = Math.hypot(w.x - scene.ow.px, w.y - scene.ow.py) < 900, puff = (c, n, r) => { if(near) for(let i = 0; i < n; i++) KGV.puffs.push({ x: x + Math.cos(i*0.7)*r, y: y + Math.sin(i*0.7)*r, z: 14 + (i % 3)*14, l: 1, c }); };
+  if(now < (o.shieldT || 0)){ o.shieldT = 0; o.safeT = now + 700; puff([0.45, 0.88, 1], 12, 40); if(near && typeof sfxBeep === "function") sfxBeep(980, 0.09); return true; }   // (the taser bumper takes it)
+  o.safeT = now + (how === 'egg' ? 450 : KGL_ITEMS.safe); if(how === 'dog'){ o.dogT = now + KGL_ITEMS.dog; if(near && typeof sfxThump === "function") sfxThump(0.2); return true; }
+  const spin = how === 'spin' || how === 'cake' || how === 'zap', me = w.id === 'me'; if(how === 'zap') o.zapT = now + KGL_ITEMS.zap;
+  if(me){ KGL.padT = 0; if(spin){ if(now - KGL.hitT >= 1600){ KGL.hitT = now; const ow = scene.ow, dir = Math.random() < 0.5 ? 1 : -1; ow.spin = { t: 0, dur: 850, dir, rate: dir*Math.PI*4/850 }; ow.vel *= 0.35; } } else KGL.dragT = Math.max(KGL.dragT || 0, now + (how === 'egg' ? 750 : 1300)); if(KGL_SPLAT[how]) kglSplatOn(KGL_SPLAT[how], how === 'egg' ? 2 : how === 'cake' ? 9 : 7, now); }
+  else { o.boostT = 0; o.hitT = now; o.hitHow = spin ? 'spin' : how; if(spin && o.v) o.v *= 0.35; }
+  if(near && typeof sfxThump === "function") sfxThump(me ? 0.6 : 0.4); puff(how === 'drag' ? [0.95, 0.68, 0.78] : how === 'egg' ? [0.98, 0.84, 0.4] : how === 'paint' ? [0.25, 0.62, 0.53] : how === 'cake' ? [0.97, 0.72, 0.8] : how === 'zap' ? [0.45, 0.88, 1] : [0.95, 0.93, 0.86], 9, 34);
   return true; }
-/* how a hit one goes on: its pace (1: as ever), and how far round it is */
-function kglHurt(o, now){ const u = now - (o.hitT == null ? -1e9 : o.hitT); if(o.hitHow === 'spin'){ o.itSpin = u < 850 ? (1 - Math.pow(1 - u/850, 2))*Math.PI*4 : 0; return u < 850 ? 0.22 : u < 1500 ? 0.22 + 0.78*(u - 850)/650 : 1; } o.itSpin = 0; return u < 1300 ? 0.45 : 1; }
-function kglItemsTick(scene, ow, dt, P, T, now){ const I = KGL_ITEMS, Z = KGL.it, live = RK.stage === 'live'; if(!Z) return; const all = kglAll(), order = all.slice().sort((a, b) => b.prog - a.prog);
+/* how what is on one goes on: its pace (1: as ever), and how far round it is */
+function kglHurt(o, now){ let k = 1; if(now < (o.fullT || 0)) k = 1.32; else { if(now < (o.boostT || 0)) k = 1.3; if(now < (o.slowT || 0)) k *= 0.55; if(now < (o.dogT || 0)) k *= 0.62; if(now < (o.fogT || 0)) k *= 0.72; } if(kglUp(o, now)) k = o === RK.rival ? 1.4 : 1.6;
+  const u = now - (o.hitT == null ? -1e9 : o.hitT); if(o.hitHow === 'spin'){ o.itSpin = u < 850 ? (1 - Math.pow(1 - u/850, 2))*Math.PI*4 : 0; return k*(u < 850 ? 0.22 : u < 1500 ? 0.22 + 0.78*(u - 850)/650 : 1); } o.itSpin = 0; return k*(u < (o.hitHow === 'egg' ? 750 : 1300) ? 0.45 : 1); }
+/* how high the crew's drone has someone */
+function kglLiftZ(o, now){ if(!kglUp(o, now)) return 0; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; return KGL_ITEMS.liftZ*Math.min(sm((now - o.lift0)/600), sm((o.liftT - now)/500)); }
+/* would the others use theirs now */
+function kglWants(w, all, order, now){ const k = KGL_ITEMS[w.o.item], pl = order.indexOf(w), gap = (a, b, sd) => all.some(q => { const g = (q.prog - w.prog)*sd; return q !== w && g > a && g < b; });
+  return k.verb === 'Drop' ? gap(130, 1500, -1) : w.o.item === 'taser' ? true : w.o.item === 'cake' ? pl > 0 : k.verb === 'Throw' ? gap(130, 1500, 1) : w.o.item === 'pirate' ? all.some(q => q !== w && q.o.item) : pl > 0; }
+function kglItemsTick(scene, ow, dt, P, T, now){ const I = KGL_ITEMS, Z = KGL.it, live = RK.stage === 'live'; if(!Z) return; const H = KGL.hand;
+  /* the crew's drone has him: carried on along the middle of the road, over whoever is there, and set down */
+  if(live && !KGL.lift && kglUp(H, now)){ const q = kglOn(P, ow.px, ow.py); KGL.lift = { s: q.s, v: q.v, sp: Math.max(0.3, Math.abs(ow.vel)) }; H.slowT = H.dogT = 0; KGL.dragT = 0; }
+  if(live && KGL.lift){ const C = rkPlan(rkD()); if(now < (H.liftT || 0) && C.fin.s - (RK.myS || 0) < 700) H.liftT = Math.min(H.liftT, now + 500); if(now < (H.liftT || 0)){ const L = KGL.lift; L.sp += ((H.liftT - now < 600 ? 0.8 : I.liftV) - L.sp)*Math.min(1, dt*0.004); L.s += L.sp*dt; L.v *= Math.exp(-dt*0.002); const q = kgAt(P, L.s, L.v); ow.px = q.x; ow.py = q.y; scene.botX = q.x; scene.botY = q.y; ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(q.th - ow.yaw)*Math.min(1, dt*0.01)); ow.vel = 0.7; ow.spin = null; ow._bk = null; KGL.sfc = 0; } else { ow.vel = 0.75; KGL.lift = null; } }
+  if(!live){ if(H.liftT > now){ H.liftT = now; H.lift0 = Math.min(H.lift0, now); } KGL.lift = null; }
+  const all = kglAll(), order = all.slice().sort((a, b) => b.prog - a.prog); let fog = false;
   if(live) for(const w of all){ const o = w.o;
-    if(!w.air) for(const b of Z.box) if(now - b.t > I.back && Math.hypot(b.x - w.x, b.y - w.y) < I.R){ b.t = now; if(!o.item){ o.item = kglRoll(1 + order.indexOf(w), order.length); o.itemT = now; o.useT = now + I.roll + I.wait[0] + Math.random()*(I.wait[1] - I.wait[0]); } if(w.id === 'me' && typeof sfxSkeeChime === "function") sfxSkeeChime(false); }
-    /* the others use theirs when there is someone it would reach */
-    if(w.id !== 'me' && o.item && now > o.useT){ const k = I[o.item], hit = all.some(q => { const g = (q.prog - w.prog)*(k.verb === 'Drop' ? -1 : 1); return q !== w && g > 130 && g < 1500; }); if(hit) kglUse(w, now); else o.useT = now + 700; } }
+    if(!w.air && now > (o.boxT || 0) && (w.id === 'me' || kglHeld(w) < 2)) for(const b of Z.box) if(now > (o.boxT || 0) && now - b.t > I.back && Math.hypot(b.x - w.x, b.y - w.y) < I.R){ b.t = now; o.boxT = now + 500; kglBoxBurst(b);   // (one a row each, so there is something left for who comes after)
+      if(kglHeld(w) < 2){ const pl = 1 + order.indexOf(w), N = order.length, kd = kglRoll(pl, N); kglGive(o, kd, now, kd === 'charge' && (pl - 1)/Math.max(1, N - 1) > 0.5 && Math.random() < 0.35 ? 3 : 0); } if(w.id === 'me' && typeof sfxSkeeChime === "function") sfxSkeeChime(false); }
+    if(w.id !== 'me' && o.item && now > o.useT){ if(kglWants(w, all, order, now)) kglUse(w, now); else o.useT = now + 700; } }
+  if(live && !all[0].air) for(const b of Z.tip) if(now - b.t > I.tips.back && Math.hypot(b.x - ow.px, b.y - ow.py) < I.R){ b.t = now; KGL.tips = Math.min(I.tips.max, KGL.tips + 1); kglTipPay(b.i); if(typeof sfxBeep === "function") sfxBeep(1320, 0.07); }
+  /* a racer against one with a full battery, or against a taser bumper */
+  if(live) for(const w of all) if(!w.air && (now < (w.o.fullT || 0) || now < (w.o.shieldT || 0))) for(const q of all) if(q !== w && !q.air && Math.hypot(q.x - w.x, q.y - w.y) < 98){ if(now < (w.o.fullT || 0)) kglHit(scene, q, 'spin', q.x, q.y, now); else if(now > (q.o.safeT || 0) && !(now < (q.o.shieldT || 0)) && kglHit(scene, q, 'zap', q.x, q.y, now)) w.o.shieldT = 0; }
   /* what lies on the road */
-  Z.drop = Z.drop.filter(d => { const k = I[d.kind]; if(now - d.t > k.life) return false; if(live) for(const w of all) if(!w.air && !(w.id === d.by && now - d.t < 1200) && Math.hypot(w.x - d.x, w.y - d.y) < k.r && kglHit(scene, w, k.hit, d.x, d.y, now)) return d.kind === 'jam' && now - d.t < k.life - 400 && (d.uses = (d.uses || 0) + 1) < 2; return true; });
+  Z.drop = Z.drop.filter(d => { const k = I[d.kind]; if(now - d.t > k.life) return false; if(live) for(const w of all) if(!w.air && !(w.id === d.by && now - d.t < 1200) && Math.hypot(w.x - d.x, w.y - d.y) < k.r){ if(d.kind === 'smoke'){ if(!kglSafe(w, now)){ if(w.id === 'me') fog = true; else w.o.fogT = now + 250; } } else if(kglHit(scene, w, k.hit, d.x, d.y, now)) return d.kind === 'shake' && now - d.t < k.life - 400 && (d.uses = (d.uses || 0) + 1) < 2; } return true; });
+  if(fog) KGL.fogT = now + 500; KGL.smoke = Math.max(0, Math.min(1, (KGL.smoke || 0) + (now < (KGL.fogT || 0) && live ? dt/160 : -dt/900)));
   /* what is on its way */
-  Z.shot = Z.shot.filter(q => { const k = I[q.kind], half = T.half - 24; if(now - q.t > k.life) return false; const px = q.x, py = q.y; q.s += q.v*dt; q.roll += q.v*dt;
-    if(q.kind === 'frisbee'){ const w = q.to != null && all.find(o => o.id === q.to); let want = 0; if(w){ if(now > (q.at || 0)){ q.at = now + 90; q.aim = kglOn(P, w.x, w.y).v; } want = q.aim || 0; } q.lat += Math.max(-0.42*dt, Math.min(0.42*dt, want - q.lat)); }
-    else { q.lat += q.vl*dt; if(Math.abs(q.lat) > half && Math.sign(q.vl || q.lat) === Math.sign(q.lat)){ q.vl = -Math.sign(q.lat)*Math.max(0.12, Math.abs(q.vl)*0.9); } }
+  Z.shot = Z.shot.filter(q => { const k = I[q.kind], half = T.half - 24, homes = q.kind === 'treat' || q.kind === 'cake'; const burst = () => { for(let i = 0; i < 22; i++) KGV.puffs.push({ x: q.x + Math.cos(i*2.4)*(20 + i*9), y: q.y + Math.sin(i*2.4)*(20 + i*9), z: 12 + (i % 4)*22, l: 1, c: i % 3 ? [0.25, 0.62, 0.53] : [0.36, 0.76, 0.66] }); for(const w of all) if(w.id !== q.by && !w.air && Math.hypot(w.x - q.x, w.y - q.y) < k.burst) kglHit(scene, w, 'paint', w.x, w.y, now); return false; };
+    if(now - q.t > k.life) return q.kind === 'paint' && live ? burst() : false; const px = q.x, py = q.y, w = homes && q.to != null ? all.find(o => o.id === q.to) : null; let v = q.v; if(w){ const g = owWrapAngle((kglOn(P, w.x, w.y).s - q.s)/P.L*6.28319)/6.28319*P.L; v = g > 0 ? Math.max(q.v, w.v + 0.25) : w.v*0.4; } q.s += v*dt; q.roll += v*dt;   // (ahead of the one it is after: it lets them come)
+   
+    if(homes){ if(w && now > (q.at || 0)){ q.at = now + 90; q.aim = kglOn(P, w.x, w.y).v; } q.lat += Math.max(-0.42*dt, Math.min(0.42*dt, (w ? q.aim || 0 : 0) - q.lat)); }
+    else { q.lat += q.vl*dt; if(Math.abs(q.lat) > half && Math.sign(q.vl || q.lat) === Math.sign(q.lat)){ if(q.kind === 'eggs') return false; q.vl = -Math.sign(q.lat)*Math.max(0.12, Math.abs(q.vl)*0.9); } }
     const a = kgAt(P, q.s, q.lat); q.x = a.x; q.y = a.y; if(Math.hypot(a.x - px, a.y - py) > 0.5) q.yaw = Math.atan2(a.y - py, a.x - px);
-    if(live) for(const w of all) if(!(w.id === q.by && now - q.t < 1500) && !(q.kind !== 'frisbee' && w.air) && Math.hypot(w.x - q.x, w.y - q.y) < k.r){ kglHit(scene, w, k.hit, q.x, q.y, now); return false; }
-    /* it clears what lies in its way */
-    const i = Z.drop.findIndex(d => d.t < now - 300 && Math.hypot(d.x - q.x, d.y - q.y) < 52); if(i >= 0 && q.kind === 'melon'){ Z.drop.splice(i, 1); return false; } return true; });
-  kglSlot(live, now); }
+    if(live) for(const o of all) if((!homes || !w || o === w) && !(o.id === q.by && now - q.t < 1500) && !o.air && Math.hypot(o.x - q.x, o.y - q.y) < k.r){ if(q.kind === 'paint') return burst(); kglHit(scene, o, k.hit, q.x, q.y, now); return false; }
+    /* a pizza box clears what lies in its way */
+    const i = q.kind === 'pizza' ? Z.drop.findIndex(d => d.kind !== 'smoke' && d.t < now - 300 && Math.hypot(d.x - q.x, d.y - q.y) < 52) : -1; if(i >= 0){ Z.drop.splice(i, 1); return false; } return true; });
+  /* the pirate with somebody's things */
+  Z.run = Z.run.filter(r => { const a = all.find(w => w.id === r.from), b = all.find(w => w.id === r.to), u = (now - r.t)/I.run; if(!live || !a || !b) return false; const x = a.x + (b.x - a.x)*u, y = a.y + (b.y - a.y)*u; if(r.x != null && Math.hypot(x - r.x, y - r.y) > 0.5) r.yaw = Math.atan2(y - r.y, x - r.x); r.x = x; r.y = y; if(u < 1) return true; if(!b.o.nx){ kglGive(b.o, r.item, now, r.n, true); if(b.id === 'me' && typeof sfxSkeeChime === "function") sfxSkeeChime(false); } return false; });
+  kglSplat(live, now); kglSlot(live, now); }
 /* one of the field sees something in its way: most go round it */
 function kglDodge(k, T){ if(!KGL.it) return; const c = Math.cos(k.th), s = Math.sin(k.th); for(const d of KGL.it.drop){ const u = (d.x - k.x)*c + (d.y - k.y)*s, v = -(d.x - k.x)*s + (d.y - k.y)*c; if(u > 0 && u < 420 && Math.abs(v) < 85){ if(d.seen[k.i] == null) d.seen[k.i] = Math.random() < KGL_ITEMS.dodge; if(d.seen[k.i]) k.want = Math.max(-T.half + 60, Math.min(T.half - 60, k.lat + (v > 0 ? -130 : 130))); } } }
-/* his slot, and the button under it: the action pill's own shape (#scootBtn) */
-function kglSlot(on, now){ let e = document.getElementById('kglSlot'), b = document.getElementById('kglUse'); const h = KGL.hand || {}, it = on && h.item; if(!it){ if(e) e.remove(); if(b) b.remove(); return; }
-  if(!e){ e = document.createElement('canvas'); e.id = 'kglSlot'; e.width = e.height = 176; e.style.cssText = "position:fixed;right:calc(max(16px, env(safe-area-inset-right)) + 12px);bottom:calc(254px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;background:#f0ece0;border:4px solid #fff;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.3);z-index:61;pointer-events:none"; document.body.appendChild(e); }
-  const rolling = now - h.itemT < KGL_ITEMS.roll, kind = rolling ? KGL_KINDS[Math.floor((now - h.itemT)/90) % 4] : it;
-  if(e._k !== kind){ e._k = kind; const x = e.getContext('2d'); x.clearRect(0, 0, 176, 176); for(const q of beaconPolys(KGL_ITEMS[kind].icon, 0.35)){ x.fillStyle = '#' + q.col.toString(16).padStart(6, '0'); x.beginPath(); q.pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](84 + p.x*1.62, 84 + p.y*1.62)); x.fill(); } }
-  if(rolling){ if(b) b.remove(); return; }
-  if(!b){ b = document.createElement('button'); b.id = 'kglUse'; b.style.cssText = "position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));z-index:61;min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#e0552a;color:#fff;font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none";
-    b.addEventListener('pointerdown', q => { q.preventDefault(); q.stopPropagation(); b.style.transform = 'scale(0.96)'; kglUseMine(); }); for(const ev of ['touchstart', 'mousedown']) b.addEventListener(ev, q => q.stopPropagation(), { passive: true }); b.addEventListener('contextmenu', q => q.preventDefault()); document.body.appendChild(b); }
-  if(b.textContent !== KGL_ITEMS[it].verb) b.textContent = KGL_ITEMS[it].verb; }
+/* what he holds, on the right (Sir, 2026-12-29: "make the item themselves the trigger ... while the second is waiting its smaller"): the thing itself is the button, orange-ringed once it can be
+   used; the one waiting stands over it, small, and comes down into its place. No words on them, so no pill */
+function kglSlot(on, now){ const h = KGL.hand || {}, two = [on && h.item ? h : null, on && h.nx ? h.nx : null]; two.forEach((it, i) => { const id = i ? 'kglNext' : 'kglUse'; let e = document.getElementById(id); if(!it){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement(i ? 'div' : 'button'); e.id = id; const d = i ? 58 : 104; e.style.cssText = `position:fixed;right:calc(max(16px, env(safe-area-inset-right)) + ${i ? 23 : 0}px);bottom:calc(${i ? 302 : 186}px + env(safe-area-inset-bottom));width:${d}px;height:${d}px;padding:0;border-radius:50%;background:#f0ece0;border:${i ? 3 : 5}px solid #fff;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.3);z-index:61;overflow:hidden;` + (i ? 'pointer-events:none' : 'cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none');
+    const c = document.createElement('canvas'); c.width = c.height = 176; c.style.cssText = 'display:block;width:100%;height:100%;pointer-events:none'; e.appendChild(c); document.body.appendChild(e);
+    if(!i){ e.setAttribute('aria-label', 'Use item'); const up = () => { e.style.transform = ''; }; e.addEventListener('pointerdown', q => { q.preventDefault(); q.stopPropagation(); e.style.transform = 'scale(0.96)'; kglUseMine(); }); for(const ev of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(ev, up); for(const ev of ['touchstart', 'mousedown']) e.addEventListener(ev, q => q.stopPropagation(), { passive: true }); e.addEventListener('contextmenu', q => q.preventDefault()); } }
+  const rolling = now - it.itemT < KGL_ITEMS.roll, kind = rolling ? KGL_KINDS[Math.floor((now - it.itemT)/90) % KGL_KINDS.length] : it.item, cn = !rolling && it.n > 1 ? it.n : 0, k = kind + cn + rolling; if(e._k === k) return; e._k = k; if(!i) e.style.borderColor = rolling ? '#fff' : '#e0552a';
+  const x = e.firstChild.getContext('2d'); x.clearRect(0, 0, 176, 176); for(const q of beaconPolys(KGL_ITEMS[kind].icon, 0.35)){ x.fillStyle = '#' + q.col.toString(16).padStart(6, '0'); x.beginPath(); q.pts.forEach((p, n) => x[n ? 'lineTo' : 'moveTo'](88 + p.x*1.75, 88 + p.y*1.75)); x.fill(); }
+  if(cn){ x.font = '900 46px system-ui,sans-serif'; x.textAlign = 'right'; x.lineWidth = 10; x.strokeStyle = '#fff'; x.fillStyle = '#26262c'; x.lineJoin = 'round'; x.strokeText('x' + cn, 150, 142); x.fillText('x' + cn, 150, 142); } }); }
 function kglUseMine(){ const s = scn(), h = KGL.hand; if(!s || !KGL.on || RK.stage !== 'live' || !h || !h.item || s.time.now - h.itemT < KGL_ITEMS.roll) return; kglUse(kglAll()[0], s.time.now); kglSlot(true, s.time.now); }
 addEventListener('keydown', e => { if(e.key === ' ' && KGV.on && RK.stage === 'live'){ e.preventDefault(); if(!e.repeat) kglUseMine(); } });
-/* as the race sees them: hampers turning in the air, what lies on the road (cards, the game's own painters), the melon and the frisbee in the round (they roll and turn) */
-function kglItemCards(now){ const Z = KGL.it, o = [], sp = kind => (S, g, a) => { const P = S.W(0, 0, 0); if(kind === 'marbles') defMarblesPaint(S, g, { x: 0, y: 0, seed: 0x3a71 }, 1, 1, S.K, 2); else kglJamPaint(S, g); }; if(!Z) return o;
-  for(const b of Z.box){ const u = Math.min(1, (now - b.t - KGL_ITEMS.back)/260); if(u <= 0) continue; const st = Math.floor(((now/2600 + (b.x + b.y)/900) % 1)*24), phi = Math.sin(st/24*6.2832)*0.85; o.push({ x: b.x, y: b.y, z: 48 + Math.sin(now/420 + b.x + b.y)*6, s: 1.25*u, key: 'hamper|' + st, draw: (S, g) => { for(const q of beaconPolys('kartHamper', phi)){ g.fillStyle(q.col, 1); g.fillPoints(q.pts); } } }); }
-  for(const d of Z.drop){ const u = Math.min(1, (now - d.t)/220); o.push({ x: d.x, y: d.y, s: (d.kind === 'jam' ? 1 : 0.92)*(0.3 + 0.7*u), flat: true, key: 'drop|' + d.kind, draw: sp(d.kind) }); }
+/* as the race sees them: what is going past over each open box, the envelopes, what lies on the road (cards, the game's own painters), the dog, the pirate and the crew's drone, and over whom
+   something is on, what it is; what is thrown is in the round (it rolls and turns) */
+function kglItemCards(now){ const Z = KGL.it, o = [], live = RK.stage === 'live'; if(!Z) return o; const sp = kind => (S, g) => { if(kind === 'marbles') defMarblesPaint(S, g, { x: 0, y: 0, seed: 0x3a71 }, 1, 1, S.K, 2); else kglShakePaint(S, g); };
+  const icon = (ic, x, y, z, s, spin) => { const st = spin ? Math.floor(((now/2600 + (x + y)/900) % 1)*24) : 0, phi = spin ? Math.sin(st/24*6.2832)*0.85 : 0; o.push({ x, y, z, s, key: 'icon|' + ic + '|' + st, icon: true, draw: (S, g) => { for(const q of beaconPolys(ic, phi)){ g.fillStyle(q.col, 1); g.fillPoints(q.pts); } } }); };
+  for(const b of Z.box){ const u = Math.min(1, (now - b.t - KGL_ITEMS.back)/260); if(u > 0){ const q = kglBoxAt(b, now), f = now/520 + b.i*3.7, c = f % 1; o.push({ x: b.x, y: b.y, z: q.z + 66 + Math.sin(c*Math.PI)*16, s: 0.78*u*Math.min(1, Math.sin(c*Math.PI)*1.9), key: 'icon|' + KGL_ITEMS[KGL_KINDS[Math.floor(f) % KGL_KINDS.length]].icon + '|0', draw: (S, g) => { for(const p of beaconPolys(KGL_ITEMS[KGL_KINDS[Math.floor(f) % KGL_KINDS.length]].icon, 0)){ g.fillStyle(p.col, 1); g.fillPoints(p.pts); } } }); } }
+  for(const b of Z.tip){ const u = Math.min(1, (now - b.t - KGL_ITEMS.tips.back)/260); if(u > 0) icon('giftTips', b.x, b.y, 34 + Math.sin(now/420 + b.x + b.y)*5, 0.95*u, true); }
+  for(const d of Z.drop) if(d.kind !== 'smoke'){ const u = Math.min(1, (now - d.t)/220); o.push({ x: d.x, y: d.y, s: (d.kind === 'shake' ? 1 : 0.92)*(0.3 + 0.7*u), flat: true, key: 'drop|' + d.kind, draw: sp(d.kind) }); }
+  const dog = (x, y, yaw, s) => { const f = Math.floor(now/55) % 6; o.push({ x, y, yaw, s, key: 'dog|' + f, draw: (S, g, a) => S.drawDogLive(g, 0, 0, 0, a, dogLookOf(0x51c3, DOG_BREEDS.find(b => b.n !== 'chihuahua' && b.size > 1.6) || DOG_BREEDS[1]), { t: 0, walkPhase: f/6*6.2832, walkAmt: 1, sit: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0, noCollar: false }) }); };
+  for(const q of Z.shot) if(q.kind === 'treat') dog(q.x, q.y, q.yaw, 1.15);
+  for(const r of Z.run) if(r.yaw != null){ const f = Math.floor(now/70) % 8, L = nwPirateLook('grin'); o.push({ x: r.x, y: r.y, yaw: r.yaw, s: 1, key: 'pir|' + f, draw: (S, g, a) => S.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, Math.sin(f/8*6.2832), true, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }) }); icon(KGL_ITEMS[r.item].icon, r.x, r.y, 152, 0.8, true); }
+  if(live) for(const w of kglAll()){ const h = w.o, z = kglLiftZ(h, now), up = w.id === 'me' ? 112 : 140; if(now < (h.dogT || 0)){ const a = w.th + 0.5*Math.sin(now/260); dog(w.x - Math.cos(w.th)*78 - Math.sin(w.th)*26*Math.sin(now/300), w.y - Math.sin(w.th)*78 + Math.cos(w.th)*26*Math.sin(now/300), a, 1.15); }
+    if(now < (h.slowT || 0)) icon('clock', w.x, w.y, up, 0.8, true); else if(now < (h.shieldT || 0) && (h.shieldT - now > 2000 || now % 300 < 190)) icon('giftTaser', w.x, w.y, up, 0.62, true); else if(now < (h.fullT || 0) && (h.fullT - now > 1500 || now % 300 < 190)) icon('kartFull', w.x, w.y, up, 0.7, true);
+  }
+  /* the crew's drone (Sir, 2026-12-29: "lets have it fly in and out"): in from high at one side, its line let down as it comes over him; carrying him; then, its line up, on ahead and away over the other side */
+  const G = KGL_ITEMS, P = kgPlan(KGL.on); if(P) for(const w of kglAll()){ const h = w.o; if(h.droneT == null || now > h.liftT + G.droneOut) continue; const sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, th = kgAt(P, kglOn(P, w.x, w.y).s, 0).th, f = Math.floor(now/40) % 3, going = now >= h.liftT, u = going ? (now - h.liftT)/G.droneOut : (now - h.droneT)/Math.max(1, h.lift0 - h.droneT);
+    let a = 0, b = 0, up = 0, tn = 0, ln = 1; if(going){ const e = sm(Math.max(0, (u - 0.12)/0.88)*0.5)*2; a = 1500*e; b = -h.droneSd*520*e*e; up = 640*e; tn = -h.droneSd*0.5*sm(u*2); ln = 1 - sm(u/0.3); } else if(u < 1){ const e = 1 - sm(0.5 + u/2)*2 + 1; a = 420*e; b = h.droneSd*1000*e; up = 330*e; tn = -h.droneSd*1.9*sm(e*1.6); ln = sm((u - 0.6)/0.4); }
+    const c = Math.cos(th), q = Math.sin(th), n = Math.round(ln*4), lean = (going ? u > 0.1 : u < 0.75) ? 1 : 0; o.push({ x: w.x + c*a - q*b, y: w.y + q*a + c*b, yaw: th + tn, z: kglLiftZ(h, now) + 118 + up, s: 1, key: 'drone|' + f + n + lean, draw: (S, g, r) => { const p = S.W(0, 0, 30), v = S.W(0, 0, 8 - n*20); g.lineStyle(3, 0x2b2e33, 1); if(n) g.lineBetween(p.x, p.y, v.x, v.y); g.fillStyle(0xd8352a, 1); g.fillRect(v.x - 11, v.y - 6, 22, 9); g.fillStyle(0xdfe4e8, 1); g.fillRect(v.x - 11, v.y + 3, 22, 5); S.drawDrone(g, 'dronequad', 0, 0, 0, f*30, r/(Math.PI/2), 0, 7, { paint: false, noShadow: true, spin: 1, rot: f*0.7, pitch: lean ? 0.2 : 0 }); } }); }
   return o; }
-/* a jar of jam, broken: the pool, its thick near edge and gleams, the strawberries in it, the jar on its side */
-function kglJamPaint(S, g){ const pool = (k, dz, c) => { const Q = [], R = mulberry32(0x9a1); for(let i = 0; i < 26; i++){ const t = i/26*6.2832, r = 58*k*(0.82 + 0.2*Math.sin(t*3 + 1) + 0.12*Math.sin(t*5) + R()*0.05); Q.push(S.W(Math.cos(t)*r, Math.sin(t)*r, dz)); } g.fillStyle(c, 1); g.fillPoints(Q); };
-  pool(1, 0, 0x7a1426); pool(1, 3.5, 0xb8203c); pool(0.78, 3.6, 0xcc3350); for(const [x, y, w] of [[-26, -14, 15], [14, -30, 10], [26, 12, 12]]){ const p = S.W(x, y, 3.8); g.fillStyle(0xf08a9c, 0.9); g.fillEllipse(p.x, p.y, w*S.K, w*0.36*S.K); }
-  for(const [x, y] of [[-34, 16], [-4, 34], [32, -14], [-10, -34]]){ const p = S.W(x, y, 6), K = S.K; g.fillStyle(0x8f1a2c, 1); g.fillCircle(p.x, p.y + 1.5*K, 7*K); g.fillStyle(0xe0402f, 1); g.fillCircle(p.x, p.y, 6.4*K); g.fillStyle(0x3f8f4a, 1); g.fillEllipse(p.x, p.y - 5*K, 8*K, 3.4*K); }
-  { const K = S.K, c = S.W(4, -4, 12), T = (x, y) => ({ x: c.x + (x*0.94 - y*0.34)*K, y: c.y + (x*0.34 + y*0.94)*K }), q = (x0, y0, x1, y1, col) => { g.fillStyle(col, 1); g.fillPoints([T(x0, y0), T(x1, y0), T(x1, y1), T(x0, y1)]); }; q(-20, -13, 15, 14, 0x9fb8bd); q(-20, -13, 15, 6, 0xd6e6e8); q(-20, 0, 12, 14, 0xc22a44); q(-14, -9, 5, 8, 0xf6f2e8); q(-9, -4, 0, 3, 0xd8352a); q(-17, -11.5, 12, -9.5, 0xffffff); g.fillStyle(0xb07c1e, 1); q(15, -14, 22, 15, 0xb8302a); q(15, -14, 22, 5, 0xe0483a); } }
-function kglShotMesh(kind){ return kgvMover('shot|' + kind, M => { const L = [], n = 24, tri = (a, b, c, col) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], m = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]], l = Math.hypot(...m) || 1; M.tri(a, b, c, m.map(q => q/l), col); };
-    if(kind === 'melon'){ const at = (i, j) => { const t = i/n*6.2832, p = j/12*Math.PI - Math.PI/2; return [Math.cos(p)*Math.cos(t)*25, Math.sin(p)*31, Math.cos(p)*Math.sin(t)*25]; };   // (its long axis across him, so it rolls)
-      for(let i = 0; i < n; i++) for(let j = 0; j < 12; j++){ const col = i % 3 === 0 ? 0x24602e : j === 0 || j === 11 ? 0xa9c46a : 0x46a04e; tri(at(i, j), at(i, j + 1), at(i + 1, j + 1), col); tri(at(i, j), at(i + 1, j + 1), at(i + 1, j), col); } return; }
-    const R = [[0, 7, 0xffffff], [10, 7, 0xffffff], [10.1, 7, 0xffb45a], [22, 6.4, 0xffb45a], [22.1, 6.4, 0xff8a1e], [28, 4, 0xff8a1e], [31, 0, 0xe0701a], [31, -4, 0xb85a14], [28, -4, 0xb85a14], [27, 2, 0xb85a14], [0, 4, 0x9a4a10]], at = (i, k) => [Math.cos(i/n*6.2832)*R[k][0], Math.sin(i/n*6.2832)*R[k][0], R[k][1]];
-    for(let i = 0; i < n; i++) for(let k = 0; k < R.length - 1; k++){ const c = i % 12 === 0 && k > 1 && k < 5 ? 0xffffff : R[k + 1][2]; tri(at(i, k), at(i, k + 1), at(i + 1, k + 1), c); tri(at(i, k), at(i + 1, k + 1), at(i + 1, k), c); } }); }
+/* a spilled milkshake: the pool, its thick near edge and gleams, a swirl of cream, the cup on its side with its straw */
+function kglShakePaint(S, g){ const pool = (k, dz, c) => { const Q = [], R = mulberry32(0x9a1); for(let i = 0; i < 26; i++){ const t = i/26*6.2832, r = 58*k*(0.82 + 0.2*Math.sin(t*3 + 1) + 0.12*Math.sin(t*5) + R()*0.05); Q.push(S.W(Math.cos(t)*r, Math.sin(t)*r, dz)); } g.fillStyle(c, 1); g.fillPoints(Q); };
+  pool(1, 0, 0xc9748f); pool(1, 3.5, 0xf2a9bf); pool(0.78, 3.6, 0xf8c2d2); for(const [x, y, w] of [[-26, -14, 15], [14, -30, 10], [26, 12, 12]]){ const p = S.W(x, y, 3.8); g.fillStyle(0xffffff, 0.85); g.fillEllipse(p.x, p.y, w*S.K, w*0.36*S.K); }
+  { const K = S.K, p = S.W(-24, 22, 5); g.fillStyle(0xe6dcc8, 1); g.fillEllipse(p.x, p.y + 2*K, 30*K, 13*K); g.fillStyle(0xfffaf0, 1); g.fillEllipse(p.x, p.y, 28*K, 12*K); g.fillEllipse(p.x + 1*K, p.y - 4*K, 17*K, 8*K); g.fillStyle(0xd8352a, 1); g.fillCircle(p.x + 2*K, p.y - 9*K, 4.4*K); g.fillStyle(0xffffff, 0.8); g.fillCircle(p.x + 0.7*K, p.y - 10.4*K, 1.2*K); }
+  { const K = S.K, c = S.W(6, -6, 13), T = (x, y) => ({ x: c.x + (x*0.94 - y*0.34)*K, y: c.y + (x*0.34 + y*0.94)*K }), q = (L, col) => { g.fillStyle(col, 1); g.fillPoints(L.map(p => T(...p))); };
+    q([[24, -3], [44, -9], [45, -6], [25, 1]], 0xd8352a); q([[-24, -10], [18, -15], [18, 15], [-24, 10]], 0xd9cfbe); q([[-24, -10], [18, -15], [18, 5], [-24, 3]], 0xf7f2e8); q([[-12, -11.4], [6, -13.5], [6, 13.5], [-12, 11.4]], 0xd8352a); q([[-12, -11.4], [6, -13.5], [6, 4], [-12, 3]], 0xe8543f); q([[18, -16.5], [23, -16.5], [23, 16.5], [18, 16.5]], 0xf4f7f9); q([[18, 5], [23, 5], [23, 16.5], [18, 16.5]], 0xc9d2d8); } }
+/* THE BOXES (Sir, 2026-12-29: "we need a pass on our mystery boxes they could be better"; "they dont need the eye"): a delivery box in the round, one of four colors along a row, taped, its flaps
+   up and light coming out of it, turning and leaning in the air; what could be in it goes past over it (kglItemCards). Driven through, it bursts in its own color */
+const KGL_BOX = [[0xff7a1a, 0xffa04d], [0x1fa8a0, 0x58ccc2], [0xf2b81e, 0xffd65c], [0xe84f78, 0xff86a4]];
+function kglBoxAt(b, now){ return { z: 26 + Math.sin(now/420 + b.i*0.9)*6, yaw: now/900 + b.i*0.55, roll: Math.sin(now/640 + b.i)*0.09, pitch: Math.cos(now/710 + b.i)*0.09 }; }
+function kglBoxBurst(b){ const c = KGL_BOX[b.i % 4]; if(!KGV.on || KGV.puffs.length > 110) return; for(let i = 0; i < 14; i++){ const k = i % 3 === 2 ? 0xffffff : c[i % 3], a = i*2.4; KGV.puffs.push({ x: b.x + Math.cos(a)*(12 + i*3.4), y: b.y + Math.sin(a)*(12 + i*3.4), z: 26 + (i*17 % 58), l: 1, c: [(k >> 16 & 255)/255, (k >> 8 & 255)/255, (k & 255)/255] }); } }
+function kglBoxMesh(n){ return kgvMover('box|' + n, M => { const [C, HI] = KGL_BOX[n], IN = 0xfff0a8, r = 29, h = 54, DK = _pdk(C, 0.72), rot = (k, u, v, z) => { const c = [1, 0, -1, 0][k], q = [0, 1, 0, -1][k]; return [u*c - v*q, u*q + v*c, z]; };
+    for(let k = 0; k < 4; k++){ const Q = (L, c) => { const P = L.map(p => rot(k, ...p)); M.quad(P[0], P[1], P[2], P[3], c); }, f = (v0, v1, z0, z1, d, c) => Q([[r + d, v0, z0], [r + d, v1, z0], [r + d, v1, z1], [r + d, v0, z1]], c);
+      f(-r, r, 0, h, 0, C); f(-r, r, 0, 5, 0.3, DK); f(-r, -r + 4, 0, h, 0.35, HI); f(r - 4, r, 0, h, 0.35, HI); f(-6, 6, 5, h, 0.4, 0xfdf6ea);
+      /* the flap, up and out, its underside lit from inside */
+      const a = [r, -r, h], b = [r, r, h], c = [r + 15, r - 3, h + 17], d = [r + 15, -r + 3, h + 17]; Q([a, b, c, d], C); Q([[r - 1, r, h + 0.6], [r - 1, -r, h + 0.6], [r + 14, -r + 3, h + 17.6], [r + 14, r - 3, h + 17.6]], IN); Q([[r + 0.2, -6, h + 0.3], [r + 0.2, 6, h + 0.3], [r + 15.3, 5.5, h + 16.8], [r + 15.3, -5.5, h + 16.8]], 0xfdf6ea); }
+    M.quad([-r, -r, h - 5], [r, -r, h - 5], [r, r, h - 5], [-r, r, h - 5], IN); }); }
+function kglShotMesh(kind){ return kgvMover('shot|' + kind, (M, o) => {
+    if(kind === 'pizza'){ M.box(o, -27, 27, -27, 27, -5, 5, 0xe6d6b2); M.box(o, -27.4, 27.4, -27.4, 27.4, 2.6, 5.4, 0xf2e6c8); const R = (r, c, z) => { const Q = []; for(let i = 0; i < 20; i++) Q.push([Math.cos(i/20*6.2832)*r, Math.sin(i/20*6.2832)*r]); M.fan(Q, c, 1, z); }; R(18, 0xc2452e, 5.8); R(14.5, 0xf2c14e, 6.2); for(const [x, y] of [[-6, 4], [5, 6], [2, -6], [-7, -6], [9, -3]]){ const Q = []; for(let i = 0; i < 10; i++) Q.push([x + Math.cos(i/10*6.2832)*2.9, y + Math.sin(i/10*6.2832)*2.9]); M.fan(Q, 0xc2452e, 1, 6.6); } }
+    else if(kind === 'eggs') M.ball(o, 0, 0, 0, 10, 0xfaf4e6, 13, 14);
+    else if(kind === 'paint'){ M.wheel(o, 0, 0, 0, 22, 44, 0xb4bac4, 0xd4d9e0); for(const y of [-20.5, 20.5]) M.wheel(o, 0, y, 0, 23.4, 3.4, 0x8a919c, 0xd4d9e0); M.wheel(o, 0, 0, 0, 22.5, 22, 0x3f9f88, 0x3f9f88); M.box(o, -23, 23, -9, 9, -4, 4, 0xf4f2ec); }
+    else { M.cyl(o, 0, 0, -4, 0, 33, 33, 20, 0xd9dee3); M.cyl(o, 0, 0, 0, 19, 27, 27, 20, 0xf2a0b8, 0xfffaf0); M.cyl(o, 0, 0, 0, 5, 28, 28, 20, 0xfffaf0); M.cyl(o, 0, 0, 19, 33, 18, 18, 18, 0xfffaf0, 0xf2a0b8); for(let i = 0; i < 10; i++) M.ball(o, Math.cos(i*0.628)*24, Math.sin(i*0.628)*24, 21, 3.6, 0xd8352a, 3.6, 8); for(let i = 0; i < 5; i++){ const x = Math.cos(i*1.2566)*11, y = Math.sin(i*1.2566)*11; M.cyl(o, x, y, 33, 45, 1.7, 1.7, 6, [0x3fa6d8, 0xffd34a, 0x7fd36a][i % 3]); M.ball(o, x, y, 48.5, 2.6, 0xff9a2e, 4.4, 6); } } }); }
+/* the taser's X-ray (defDrawXray's look), on someone at the wheel: what was painted of him gone dark, his bones through it. P: a point of his own (across, ahead, up), i0: where in what is painted he begins */
+function kglXray(Z, g, i0, B, hip, grip, foot, now){ const L = g.L; if(L) for(let i = i0; i < L.length; i += 3){ L[i + 1] = 0x10265e; L[i + 2] = Math.max(L[i + 2], 0.9); } const K = Z.K, W = (x, f, z) => Z.W(x, f, z), sh = hip + B.torsoH*0.9, hc = hip + B.torsoH + B.headR*1.05, ln = (a, b, w) => { g.lineStyle(w*K, 0xf2fbff, 1); g.lineBetween(a.x, a.y, b.x, b.y); }, dot = (p, r, c) => { g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*K); };
+  const neck = W(0, 0, sh + 2), pel = W(0, 0, hip); for(const s of [-1, 1]){ const h = W(s*B.hipW*0.4, 0, hip), kn = W(s*(B.hipW*0.5 + 4), foot[0]*0.55, hip + 12), ft = W(s*(B.hipW*0.5), foot[0], foot[1]), S = W(s*B.torsoW*0.46, 0, sh), e = W(s*(B.torsoW*0.5 + 5), grip[0]*0.42, (sh + grip[1])/2 - 5), n = W(s*8, grip[0], grip[1]); ln(h, kn, 3); ln(kn, ft, 2.6); dot(kn, 2.4, 0xf2fbff); ln(pel, h, 3.4); ln(neck, S, 2.4); ln(S, e, 2.6); ln(e, n, 2.2); dot(e, 2, 0xf2fbff); dot(n, 2.6, 0xf2fbff); }
+  for(let i = 0; i <= 8; i++) dot(W(0, 0, hip + (sh - hip)*i/8), 1.9, 0xf2fbff); for(let i = 0; i < 4; i++){ const z = hip + B.torsoH*(0.42 + i*0.13), w = B.torsoW*(0.34 + 0.04*i), m = W(0, 0, z - 3); ln(W(-w, 0, z), m, 1.9); ln(m, W(w, 0, z), 1.9); }
+  const hd = W(0, 0, hc), R = B.headR*0.95; dot({ x: hd.x, y: hd.y - R*0.1*K }, R, 0xf2fbff); g.fillStyle(0xf2fbff, 1); g.fillRect(hd.x - R*0.55*K, hd.y + R*0.5*K, R*1.1*K, R*0.55*K); for(const s of [-1, 1]) dot({ x: hd.x + s*R*0.36*K, y: hd.y + R*0.05*K }, R*0.26, 0x10265e); for(let i = -2; i <= 2; i++){ g.fillStyle(0x10265e, 1); g.fillRect(hd.x + (i*R*0.2 - R*0.03)*K, hd.y + R*0.6*K, R*0.06*K, R*0.4*K); }
+  const rr = mulberry32(Math.floor(now/60)*7919 >>> 0); for(let j = 0; j < 4; j++){ let a = W((rr() - 0.5)*B.torsoW*2.4, (rr() - 0.5)*40, hip + rr()*B.torsoH); for(let i = 0; i < 5; i++){ const b = { x: a.x + (rr() - 0.5)*26*K, y: a.y + (rr() - 0.5)*26*K }; g.lineStyle(3.4*K, 0x5fe8ff, 0.7); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(1.3*K, 0xffffff, 1); g.lineBetween(a.x, a.y, b.x, b.y); a = b; } } }
 /* his place and lap, bottom left */
 function kglHud(on, C){ let e = document.getElementById('kglPos'); if(!on){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('div'); e.id = 'kglPos'; e.style.cssText = "position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:61;pointer-events:none;color:#fff;font:italic 900 58px/0.95 system-ui;text-shadow:0 3px 0 rgba(20,22,30,.75),0 0 14px rgba(20,22,30,.45)"; document.body.appendChild(e); }
-  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap, tn = RK.el*1000;
+  const me = RK.myS || 0, pl = 1 + (RK.rival && RK.rival.s > me ? 1 : 0) + KGL.field.filter(k => k.prog > me).length, n = rkD().laps, lap = Math.max(1, Math.min(n, n - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L))), t = pl + "|" + lap + "|" + (KGL.tips || 0), tn = RK.el*1000;
   if(e._w !== t){ e._w = t; e._wt = tn; }                                       // (level with someone: it changes once it has held)
-  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + '</div>'; } }
+  if(e._t !== t && (e._t == null || tn - e._wt > 280)){ e._t = t; e.innerHTML = pl + '<span style="font-size:26px">' + (['st', 'nd', 'rd'][pl - 1] || 'th') + '</span><div style="font:800 19px/1.3 system-ui">Lap ' + lap + ' of ' + n + (KGL.tips ? ' · Tips ' + KGL.tips : '') + '</div>'; } }
 function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if(!T || !P) return 1;
   if(kglPadAt(P, T, R.x, R.y)) R.padT = RK.el + 1;
   let k = (R.padT > RK.el ? 1.2 : 1)*kglHurt(R, scene.time.now); if(T.hazards) for(const h of T.hazards(P)){ const u = (h.x - R.x)*Math.cos(R.th) + (h.y - R.y)*Math.sin(R.th), v = -(h.x - R.x)*Math.sin(R.th) + (h.y - R.y)*Math.cos(R.th); if(u > 0 && u < 280 && Math.abs(v) < 80) k = Math.min(k, 0.4); }
@@ -288567,7 +288688,7 @@ function kglDefine(id, D){
     raw: () => ktrLaps(kgPlan(id), D.laps || 2), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => [{ x: 29500, y: 12560 }, { x: 29500, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
     on: { start: scene => { kglLay(scene, id); KGL.padT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival,
-      quit: scene => { kglHud(false); kglSlot(false); KGL.sfc = 0; KGL.padT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; kglLay(scene, null); if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
+      quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; kglLay(scene, null); if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32100, 10930, 0], [33850, 14090, 3.1]], span: 400, period: 7.5,
@@ -288579,7 +288700,7 @@ const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cu
   pads: [[30332, 11850, 105], [32950, 11600, -115], [32350, 13560, 100]], items: [[30350, 11250], [32450, 11180], [34690, 13000], [31400, 13750]], cut: [[34050, 12050], [34110, 12700], [33950, 13300], [33450, 14250]],
   trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11150], [31550, 11250], [32050, 11650], [32500, 12180], [31050, 13500], [31750, 12450], [32250, 13050], [30800, 12750], [32700, 13480], [33300, 13600], [33700, 13650], [34350, 12800], [34300, 13150], [33000, 10850], [33450, 11250], [35000, 11450], [34700, 11300], [35050, 12300], [35060, 13600], [34950, 14600], [33900, 14650], [31700, 14450], [32100, 14250], [32900, 14650], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
   lawn: 0x5e9e54, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot), own: U => pkpOwn(U), cards: () => pkpCards(),
-  movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, haz: true, m: kgvMover('mower', (M, o) => pkpMower(M, o)) })),
+  movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, s: 0.8, haz: true, key: 'mow' + m.i, live: pkpMowerRide(m) })),
   solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; for(const [a, b] of PKP.folk) if(Math.hypot(x - a, y - b) < R + 16) return true; return false; } } };
 /* its ground: the grass mown in stripes, the dirt path, the pond in its stone rim, rugs, flower beds */
 function pkpGround(S, P, q4, line){
@@ -288600,10 +288721,12 @@ function pkpCards(){ const rr = mulberry32(0x71c1), o = [], B = [0xf25c7a, 0xffd
   PKP.folk.forEach(([x, y, yaw], i) => { const L = streetLook(0x6a11 + i*37, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' }); o.push({ x, y, yaw, s: 1, key: 'folk|' + i, draw: (Z, g, a) => Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }) }); }); return o; }
 /* the two mowers: out and back across the road, each at its own time (moving: live) */
 function pkpMowers(P){ const t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000, M = PKP;
-  return M.mow.map(([x, y, ph], i) => { const q = (P._mw || (P._mw = {}))[i] || (P._mw[i] = kglNearS(P, x, y)), f = ((t + ph)/M.period) % 1, up = f < 0.5, w = up ? f*2 : 2 - f*2, v = (w*w*(3 - 2*w)*2 - 1)*M.span; return { x: q.x + q.nx*v, y: q.y + q.ny*v, yaw: q.th + (up ? 1 : -1)*Math.PI/2, r: 44, i }; }); }
-/* a robot mower: a low red body on four wheels, its cutter deck round it, a grass box behind, a lamp on its lid */
-function pkpMower(M, o){ M.box(o, -34, 46, -38, 38, 5, 13, 0x33373d); for(const [u, r] of [[-20, 15], [32, 11]]) for(const sd of [-1, 1]) M.wheel(o, u, sd*37, r, r, 10, 0x1c1e22, 0xf1eee6);
-  M.box(o, -30, 38, -26, 26, 13, 40, 0xd8352a, 4); M.box(o, -68, -30, -26, 26, 10, 46, 0x4e9a48, 3); M.box(o, -14, 16, -15, 15, 40, 48, 0xf1eee6, 2); M.cyl(o, 0, 0, 48, 60, 6, 5, 8, 0xffb020); }
+  return M.mow.map(([x, y, ph], i) => { const q = (P._mw || (P._mw = {}))[i] || (P._mw[i] = kglNearS(P, x, y)), f = ((t + ph)/M.period) % 1, up = f < 0.5, w = up ? f*2 : 2 - f*2, v = (w*w*(3 - 2*w)*2 - 1)*M.span; const g = (f + 0.06) % 1, sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, tn = g < 0.5 ? 1 - sm(g/0.12) : sm((g - 0.5)/0.12);   // (he comes round at each end, never flips)
+    return { x: q.x + q.nx*v, y: q.y + q.ny*v, yaw: q.th + Math.PI/2 + (g < 0.5 ? -tn : tn)*Math.PI, r: 44, i, v }; }); }
+/* THE PARK'S GROUNDSKEEPERS (Sir, 2026-12-29: "lets upgrade this guy to look more like so[me]thing from our game and not so generic"): the town's own people in a straw hat and overalls green, each at the
+   wheel of a ride-on built off the league's kart (KGL_OWN.keeper: the reel turning in front, a hood with lamps, the grass bag heaped behind) */
+function pkpMowerRide(m){ const R = PKP.ride || (PKP.ride = []), r = R[m.i] || (R[m.i] = { loadout: kglKart(m.i % 2 ? 'keeper2' : 'keeper', 0xe8622a, 0xf4ead0), wheelPhase: 0, moving: true }); r.wheelPhase += r.mx == null ? 0 : Math.min(20, Math.hypot(m.x - r.mx, m.y - r.my))/8; const now = scn() ? scn().time.now : 0;
+  if(r.mx != null && Math.abs(m.v) > 235 && KGV.puffs.length < 80 && now > (r.t || 0)){ r.t = now + 90; for(const v of [-22, 22]) KGV.puffs.push({ x: m.x + Math.cos(m.yaw)*52 - Math.sin(m.yaw)*v, y: m.y + Math.sin(m.yaw)*52 + Math.cos(m.yaw)*v, z: 10 + (now % 7), l: 0.7, c: [0.42, 0.72, 0.3] }); } r.mx = m.x; r.my = m.y; return r; }
 /* what stands in the park: the picnics, their people, lampposts of bunting along the straight, a sign over the path */
 function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 };
   for(const [x, y] of Q.tables) dot(x + 8, y - 6, 88, 66, 0x1c3a1c, 0.2);
@@ -288780,7 +288903,7 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   /* ITS WHEELS TURN (Sir, 2026-12-28: "the wheels do[n]t seem like they are spinning"): at a race's speed a wheel goes most of a spoke round between two paintings and looks
      still, or as if it ran back; so it is turned on by what it rolled, but never past what the eye follows from one painting to the next (KGV_ROLL of a turn) */
   const g = kgvPaint(), o = q.live, wp = o.wheelPhase || 0; B.R = B.R || 8; if(B.wp0 == null) B.wp0 = wp; B.wp = (B.wp || 0) + Math.min(Math.max(0, wp - B.wp0), KGV_ROLL*6.28319*B.R/8); B.wp0 = wp;
-  Z._rollMarks = true; let R1 = 1e9; Z.drawWheel = function(c, sd, G, far){ R1 = Math.min(R1, (G || gearSpec()).r); return scene.drawWheel.call(this, c, sd, G, far); };
+  Z._rollMarks = true; Z._xr = !!q.xr; let R1 = 1e9; Z.drawWheel = function(c, sd, G, far){ R1 = Math.min(R1, (G || gearSpec()).r); return scene.drawWheel.call(this, c, sd, G, far); };
   kglRideDraw(Z, g, now, a, Object.assign({}, o, { wheelPhase: B.wp })); if(R1 < 1e9) B.R = R1;
   const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
   kgvTris(L, pt);
@@ -288793,7 +288916,8 @@ function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z
 /* SOMEONE AT THE WHEEL (SKIN.driver: a key of KGL_DRIVERS): the game's own person, in the kart build's seat, small enough to fit it, and moving with the kart */
 function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L = w && w.look(); if(!L) return; const m = w.big || 1, k = KGL_PLAN.sit*m, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
   Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
-  Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + D.hip], r: 0 }, dress: null, noShadow: true }); }
+  const i0 = g.L ? g.L.length : 0; Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + D.hip], r: 0 }, dress: null, noShadow: true });
+  if(S._xr && g.L){ const X = Object.create(Z), W0 = Z.W; X.W = (x, f, z) => W0(-x*s + f*c, x*c + f*s, z); kglXray(X, g, i0, L.build, D.sit/m + 4, [D.grip[0]/m, D.grip[1]/m + D.sit/m + 4], [D.foot[0]/m, D.foot[1]/m], S.time ? S.time.now : 0); } }
 /* A KART OF THEIR OWN (Sir, 2026-12-28: "can they get a personalized cart?"): what each one's work is, on the deck behind the seat (tail), on the nose, and painted on it, under their feet (deck), never down its
    sides (no side pods). Captain Brennan's a fire engine, Hank's Palmline Garage's tow truck, Hana's the tea house's with its pot and lantern, Gideon's his delivery bag,
    Sterling's a Silverline fin and wing, Axle's all racer; Enzo's oven, Sofia's cone, Malia's boards, Hazel's flowers, Otis's record, Dr. Okafor's ambulance, Nell's fish, Dante's barbell, Bruce's volcano, Walter's pigeon loft, Ines's lighthouse, Linh's washer, the Porch Pirate's parcels, Rusty's shopping cart, William's boot, Ironclad's cogs, Bareframe's cells, Longstride's dish. T: the kart kit's pen (kglOwnPen), z its deck; x along it, y across. Each back to front as it is seen: T.lay */
@@ -288822,6 +288946,18 @@ function kglOwnPen(S, g, bob, box, pipe, z, ns){
     band(x, y0, y1, h0, h1, c){ if(vis(x < 0 ? -1 : 1, 0, 0)) q([[x, y0, h0], [x, y1, h0], [x, y1, h1], [x, y0, h1]], c); }, side(y, x0, x1, h0, h1, c){ q([[x0, ns*y, h0], [x1, ns*y, h0], [x1, ns*y, h1], [x0, ns*y, h1]], c); } };
   return T; }
 const KGL_OWN = {
+  /* a groundskeeper's ride-on: the reel out in front, turning, its blades on the slant between two cheeks under a guard; a hood with two lamps; a canvas grass bag in its frame, heaped, and an amber lamp on a post */
+  keeper: { front(T){ const { z, box, pipe } = T, X = 43, H = 8, R = 7, W = 21, OR = 0xe8622a, t = -(T.S.wheelPhase || 0)*0.9, ST = 0xc9ced4;
+      const cheek = y => { T.drumY(X, H + 0.5, R + 1.6, y - 0.9, y + 0.9, _pdk(OR, 0.8), OR); if(y*T.ns > 0){ const p = T.P(X, y + T.ns, H + 0.5); T.g.fillStyle(0xf4ead0, 1); T.g.fillCircle(p.x, p.y, 2.4*T.K); } };
+      const arms = () => { for(const y of [-T.ns*9, T.ns*9]) pipe([28, y, z - 3], [X - 1, y, H + 8], 2.6, 0x3a3f46); };
+      const reel = () => { T.drumY(X, H, 3, -W, W, 0x5d646d); const n = 6, m = 7; for(let i = 0; i < n; i++) for(let k = 0; k < m; k++){ const a = t + i/n*6.2832 + k*0.16, b = a + 0.16, y0 = -W + k/m*2*W, y1 = y0 + 2*W/m, p = (q, r) => [X + Math.cos(q)*r, H + Math.sin(q)*r]; if(!T.vis(Math.cos(a), 0, Math.sin(a))) continue; const [x0, h0] = p(a, R), [x1, h1] = p(b, R), [u0, g0] = p(a, 3), [u1, g1] = p(b, 3); T.q([[u0, y0, g0], [u1, y1, g1], [x1, y1, h1], [x0, y0, h0]], i % 2 ? 0xe4e7ea : ST); } };
+      const guard = () => { box(3, W + 1, X - 3, 0, H + R + 0.6, H + R + 3, T.c3(OR), 0.4); T.band(X, -W, W, H + R + 1.3, H + R + 2.2, 0xf4ead0); };
+      if(T.front){ arms(); cheek(-T.ns*W); reel(); cheek(T.ns*W); guard(); } else { cheek(-T.ns*W); reel(); cheek(T.ns*W); guard(); arms(); } },
+    nose(T){ const { z, box } = T; box(5, 7.4, 24.4, 0, z - 1, z + 6.6, T.c3(0xe8622a), 1.2); for(const h of [1, 2.5, 4]) T.band(29.5, -3.2, 3.2, z + h, z + h + 0.8, 0x2b2e33); if(T.front) for(const y of [-5.2, 5.2]){ T.dot(29.6, y, z + 3.4, 1.9, 0x2b2e33); T.dot(29.7, y, z + 3.4, 1.4, 0xfff3c8); } },
+    tail(T){ const { z, box, pipe } = T, CV = 0xf4ead0, lamp = () => { pipe([-18.5, -T.ns*11, z], [-18.5, -T.ns*11, z + 34], 1.8, 0x3a3f46); T.beacon(-18.5, -T.ns*11, z + 34, 0xffa51e); };
+      const bag = () => { box(9.2, 13.4, -28, 0, z - 4, z - 1, T.c3(0x3a3f46), 0.6); box(8.6, 12.8, -28, 0, z - 1, z + 17, T.c3(CV), 1.4); for(const h of [4, 9]) T.band(-36.65, -11.4, 11.4, z + h, z + h + 0.7, _pdk(CV, 0.84)); T.band(-36.7, -5, 5, z + 10.6, z + 14.2, 0x2f7d4a); T.side(12.85, -35, -21, z + 11, z + 13.8, 0x2f7d4a); box(9.4, 13.6, -28, 0, z + 16, z + 18.4, T.c3(0xe8622a), 0.4); };
+      const heap = () => T.lay([[-32, -6, 4.8], [-24, 6.6, 4.6], [-32, 6, 5.2], [-24, -6.4, 5], [-28, 0, 6.6]].map(([x, y, r], i) => [x, y, () => T.ball(x, y, z + 18, r, i % 2 ? 0x5fa644 : 0x75b84f)]));
+      lamp(); bag(); heap(); } },
   /* a fire engine: a red locker with its rolled shutter and white band, the hose on its reel, two flashing lamps on a chrome hoop; a brass bell on the nose */
   brennan: { tail(T){ const { z, box, pipe } = T, RED = T.c3(0xd8352a), hoop = () => { for(const y of [-T.ns*10, T.ns*10]) pipe([-21, y, z], [-21, y, z + 25], 2.4, 0xd8dde2); box(1.5, 12.5, -21, 0, z + 25, z + 27.4, T.c3(0xe4e7ea), 0.4); T.lay([[-21, -8, () => T.beacon(-21, -8, z + 27.4, 0xff3a2a)], [-21, 8, () => T.beacon(-21, 8, z + 27.4, 0xff3a2a, 3.1)]]); };
       const reel = () => { const f = y => T.drumY(-27, z + 15.5, 7.4, y - 0.6, y + 0.6, 0xb42a20, 0xe2483d), D = 0xd9c79a; f(-T.ns*7.6); for(let i = 0; i < 6; i++) T.drumY(-27, z + 15.5, i % 2 ? 5.9 : 5.5, -7 + i*2.34, -7 + (i + 1)*2.34, i % 2 ? D : _pdk(D, 0.86)); f(T.ns*7.6); const h = T.P(-27, T.ns*8.3, z + 15.5); T.g.fillStyle(0xe4e7ea, 1); T.g.fillCircle(h.x, h.y, 2*T.K); };
@@ -288982,6 +289118,7 @@ const KGL_OWN = {
 /* THE CONTROLS IN FRONT OF THEM (Sir, 2026-12-28: "need pedals and the steering wheel should reach their hands"; "all of the cart driverrs should get this treatment"): the wheel's rim
    runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
    In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
+KGL_OWN.keeper2 = KGL_OWN.keeper;
 const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
 function kglControls(S, g, bob){ const D = KGL_SEAT, k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
   const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
@@ -289023,10 +289160,10 @@ function kgvDraw(scene, ow, dt, now){
   const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H);
   if(!ow.spin) KGV.yaw = owWrapAngle(KGV.yaw + owWrapAngle(ow.yaw - KGV.yaw)*Math.min(1, dt*C.follow));
-  const boost = now < KGL.padT; KGV.fb = (KGV.fb || 0) + ((boost ? 1 : 0) - (KGV.fb || 0))*Math.min(1, dt*0.006);
+  const boost = now < KGL.padT || now < ((KGL.hand || {}).fullT || 0); KGV.fb = (KGV.fb || 0) + ((boost ? 1 : 0) - (KGV.fb || 0))*Math.min(1, dt*0.006);
   /* the count: round from his front quarter and high, in behind him */
-  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), a = KGV.yaw + ce*2.4, back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + (ow.jumpZ || 0)*0.6;
-  const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, up], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), C.lookZ + ce*30 + (ow.jumpZ || 0)*0.6];
+  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), a = KGV.yaw + ce*2.4, back = C.back + ce*180 + KGV.fb*36, up = C.up + ce*150 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6;
+  const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, up], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), C.lookZ + ce*30 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6];
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
@@ -289041,15 +289178,16 @@ function kgvDraw(scene, ow, dt, now){
   const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
   /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
   const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
-  cars.push({ x: ow.px, y: ow.py, z: (ow.jumpZ || 0) + (ow.dropZ || 0), yaw: ow.yaw, s: KSo(SKIN), me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
-  if(RV) cars.push({ x: RV.x, y: RV.y, z: (RV.z || 0) + (RV.hopZ || 0), yaw: RV.th + (RV.thOff || 0) + (RV.itSpin || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
-  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, z: q.hopZ || 0, yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
+  const hz = kglLiftZ(KGL.hand, now), xrOf = o => !!o && now < (o.zapT || 0) && Math.floor(now/90) % 3 > 0; cars.push({ x: ow.px, y: ow.py, xr: xrOf(KGL.hand), z: (ow.jumpZ || 0) + (ow.dropZ || 0) + hz, yaw: ow.yaw, s: KSo(SKIN), me: true, key: 'me', live: { loadout: Object.assign({}, SKIN), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
+  if(RV) cars.push({ x: RV.x, y: RV.y, xr: xrOf(RV), z: (RV.z || 0) + (RV.hopZ || 0) + kglLiftZ(RV, now), yaw: RV.th + (RV.thOff || 0) + (RV.itSpin || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
+  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, xr: xrOf(q), z: (q.hopZ || 0) + kglLiftZ(q, now), yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w)) }); }
   for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KSo(kglParkRide(q.r).loadout), key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); for(const q of cars) put(sd, mat(q.x, q.y, 0, q.yaw, 0, 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - q.z/400)), 0);
-  const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; for(const q of IT) if(!q.flat) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36*q.s/1.25), 0); for(const q of SH) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36), 0);
+  const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) put(sd, mat(b.x, b.y, 0, 0, 0, 0, 0.5), 0); for(const q of IT) if(!q.flat && !(q.z > 70)) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36*q.s/1.25), 0); for(const q of SH) put(sd, mat(q.x, q.y, 0, 0, 0, 0, 0.36), 0);
   gl.enable(gl.DEPTH_TEST); put(S.still, null, 1); put(S.own, null, 0); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
-  for(const q of SH) put(kglShotMesh(q.kind), q.kind === 'melon' ? mat(q.x, q.y, 27 + Math.abs(Math.sin(q.roll/130))*7, q.yaw, 0, -q.roll/25, 1.1) : mat(q.x, q.y, 44, q.roll/40, 0.12, 0, 1.15), 1);
+  const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*fx + (b.y - E[1])*fy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 1.12*q.u), 0.75); }
+  for(const q of SH) if(q.kind !== 'treat') put(kglShotMesh(q.kind), q.kind === 'pizza' ? mat(q.x, q.y, 42, q.roll/46, 0.12, 0, 1.2) : q.kind === 'eggs' ? mat(q.x, q.y, 34, q.yaw, 0, -q.roll/22, 1.25) : q.kind === 'paint' ? mat(q.x, q.y, 27 + Math.abs(Math.sin(q.roll/130))*7, q.yaw, 0, -q.roll/25, 1.15) : mat(q.x, q.y, 74 + Math.sin(now/170)*8, now/500, 0.1, 0, 1.25), 1);
   /* the town: the game's own shops, one mesh each */
   for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*fx + dy*fy; if(dd < -b.r || Math.abs(dy*fx - dx*fy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
   { const vw = innerWidth, vh = innerHeight; for(const q of cars) if(q.live){ const c = [q.x - E[0], q.y - E[1], q.z + 14 - E[2]]; q.w = c[0]*f[0] + c[1]*f[1] + c[2]*f[2]; }
@@ -289062,20 +289200,37 @@ function kgvDraw(scene, ow, dt, now){
   for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
-  const fl = kgvMover('flame', M => { for(const sd of [-1, 1]) for(let i = 0; i < 8; i++){ const e = j => [-84, sd*13 + Math.cos(j/8*6.2832)*9, 24 + Math.sin(j/8*6.2832)*9]; M.tri(e(i), e(i + 1), [-150, sd*13, 24], [0, 0, 1], i % 2 ? 0xffd23e : 0xff7a1a); } });
-  if(boost && Math.floor(now/45) % 3) put(fl, mat(ow.px, ow.py, ow.jumpZ || 0, ow.yaw, 0, 0, SKIN.build ? 0.64 : 0.4), 0);   // (his own body: half a kart's length)
+  const fire = (key, on, x, y, z, yaw, sc) => kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now);
+  fire('me', boost, ow.px, ow.py, (ow.jumpZ || 0) + hz, ow.yaw, SKIN.build ? 0.64 : 0.4);   // (his own body: half a kart's length)
+  /* the smoke puffs lying on the road; a charge pack's flames and a full battery's glow on the others */
+  { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); for(const [z, s, a] of [[62, 0.6, 0.22], [76, 0.9, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke'){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
+    for(const w of KGL.it ? kglAll() : []) if(w.id !== 'me') fire(w.id, now < (w.o.boostT || 0) || now < (w.o.fullT || 0), w.x, w.y, kglLiftZ(w.o, now), w.th, 0.64);
+    if(KGL.it && RK.stage === 'live' && KGV.puffs.length < 90 && now > (KGV.auT || 0)){ KGV.auT = now + 70; for(const w of kglAll()){ const c = now < (w.o.fullT || 0) ? [0.4, 0.95, 0.5] : now < (w.o.shieldT || 0) ? [0.45, 0.86, 1] : null; if(c){ const a = now/130 % 6.2832; for(const b of [0, 3.14]) KGV.puffs.push({ x: w.x + Math.cos(a + b)*52, y: w.y + Math.sin(a + b)*52, z: 16 + (now/9 % 40), l: 0.7, c }); } } } }
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
   if(RK.stage === 'live' && (KGL.sfc || slide) && Math.abs(ow.vel) > 0.08 && !(ow.jumpZ > 2) && pf.length < 60) for(const v of SKIN.build ? [-32, 32] : [-24, 24]) pf.push({ x: ow.px - Math.cos(ow.yaw)*(SKIN.build ? 46 : 28) - Math.sin(ow.yaw)*v, y: ow.py - Math.sin(ow.yaw)*(SKIN.build ? 46 : 28) + Math.cos(ow.yaw)*v, z: 10, l: 1, c: KGL.sfc === 1 ? [0.76, 0.62, 0.42] : KGL.sfc ? [0.48, 0.68, 0.36] : [0.93, 0.93, 0.95] });
   const bl = kgvMover('puff', (M, o) => M.ball(o, 0, 0, 0, 14, 0xffffff, 14, 14)); gl.depthMask(false); for(const q of pf){ q.l -= dt/480; q.z += dt*0.05; if(q.l > 0) put(bl, mat(q.x, q.y, q.z, 0, 0, 0, 1.25 - q.l*0.75), 0, [...q.c, q.l*0.3]); } gl.depthMask(true); KGV.puffs = pf.filter(q => q.l > 0);
   const bit = kgvMover('bit', M => M.quad([-6, 0, -5], [6, 0, -5], [6, 0, 5], [-6, 0, 5], 0xffffff)); for(const q of RK.conf || []) if(q.life > 0 && !(q.d > 0)) put(bit, mat(q.x, q.y, q.z, KGV.yaw + Math.PI/2, q.a, q.a*0.6), 0, [(q.c >> 16 & 255)/255, (q.c >> 8 & 255)/255, (q.c & 255)/255, 1]);
   gl.depthFunc(gl.LESS); for(const t of faint) card(cardOf(t), t, [1, 1, 1, 0.24]); gl.depthFunc(gl.LEQUAL);   // (each spot of it once: one faint tree, not its every leaf over the next)
   kgvMap(P, cars); }
+/* THE BOOST'S FLAMES (Sir, 2026-12-29: "these thusters are really weak looking lets have them animated"): two jets that roar up and die down (p), each a run of fire that leaves the
+   pipe white hot, swells, goes yellow, orange and red as it streams back and breaks up, a bright core in it, sparks thrown off, and its light on the road */
+function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now){
+  const f = F[key] || (F[key] = { p: 0, t0: 0 }); if(on && f.p < 0.03) f.t0 = now; f.p += ((on ? 1 : 0) - f.p)*Math.min(1, dt*(on ? 0.02 : 0.009)); if(f.p < 0.03) return;
+  const c = Math.cos(yaw), s = Math.sin(yaw), kick = 1 + 0.7*Math.max(0, 1 - (now - f.t0)/260), L = (165 + 18*Math.sin(now/47) + 11*Math.sin(now/29))*f.p*kick, bl = kgvMover('fire', (M, o) => M.ball(o, 0, 0, 0, 1, 0xffffff, 1, 12));
+  const at = (u, v, h, a, b, col, al) => put(bl, [c*a*sc, s*a*sc, 0, 0, -s*b*sc, c*b*sc, 0, 0, 0, 0, b*sc, 0, x + (c*u - s*v)*sc, y + (s*u + c*v)*sc, z + h*sc, 1], 0, [...col, al]);
+  const HOT = [[1, 0.97, 0.78], [1, 0.84, 0.22], [1, 0.52, 0.08], [0.93, 0.2, 0.07]], col = u => { const q = Math.min(2.999, u*3), i = Math.floor(q), k = q - i; return HOT[i].map((v, j) => v + (HOT[i + 1][j] - v)*k); };
+  gl.depthMask(false); put(kgvMover('fireglow', M => { for(let k = 0; k < 9; k++){ const Q = []; for(let i = 0; i < 20; i++) Q.push([Math.cos(i/20*6.2832)*(1 - k*0.1), Math.sin(i/20*6.2832)*(1 - k*0.1)]); M.fan(Q, 0xff9a2e, 0.035); } }), [c*110*sc*f.p, s*110*sc*f.p, 0, 0, -s*62*sc*f.p, c*62*sc*f.p, 0, 0, 0, 0, 1, 0, x - c*135*sc, y - s*135*sc, 1.5, 1], 0);
+  for(const sd of [-1, 1]){ const n = 9, W = (u, k) => [Math.sin(now/61 + u*7 + sd)*6*u*k, 24 + Math.sin(now/53 + u*6 + sd*2)*4*u*k + u*u*13];
+    for(let i = 0; i < n; i++){ const u = ((i - now/38) % n + n) % n/n, w = 1 - u; const v = 1 - w, [a, b] = W(v, 1), r = 17*Math.pow(1 - v, 0.62)*(0.75 + Math.min(0.35, v*1.6))*(0.55 + 0.45*f.p); at(-82 - L*v, sd*14 + a, b, r*1.75, r, col(0.3 + v*0.7), 0.9*Math.min(1, (1 - v)*2.4)); }
+    for(let i = 0; i < 6; i++){ const v = i/6*0.62, [a, b] = W(v, 1), r = 9.5*(1 - v*1.35)*(0.9 + 0.14*Math.sin(now/21 + i*2.1)); if(r > 0.5) at(-82 - L*v, sd*14 + a, b, r*2, r, col(v*0.55), 1); }
+    for(let i = 0; i < 4; i++){ const T = 330, q = now/T + i*0.25 + (sd > 0 ? 0.13 : 0), u = q % 1, k = Math.floor(q)*12.9898 + i*4.1, h = Math.sin(k)*43758.5, e = h - Math.floor(h); at(-90 - (L + 60)*u, sd*14 + (e - 0.5)*70*u, 24 + 50*u*(0.4 + e) - 46*u*u, 3.4*(1 - u) + 1, 2.4*(1 - u) + 0.6, col(0.15 + u*0.6), f.p*(1 - u*u)); } }
+  gl.depthMask(true); }
 /* the lap from above, bottom right: the line, and a dot for each */
 function kgvMap(P, cars){ let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('canvas'); e.id = 'kgvMap'; e.width = e.height = 300; e.style.cssText = "position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px;z-index:61;pointer-events:none"; document.body.appendChild(e); }
   const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 260/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [20 + (q.x - x0)*k, 20 + (q.y - y0)*k];
   x.clearRect(0, 0, 300, 300); x.lineJoin = 'round'; for(const [w, c] of [[20, 'rgba(20,24,32,.75)'], [12, '#fff']]){ x.beginPath(); P.ss.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.closePath(); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }
-  cars.filter(q => q.live).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
+  cars.filter(q => q.live && !q.haz).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
 /* (end: the racing league) */
 /* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
    Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east
