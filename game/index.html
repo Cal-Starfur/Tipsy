@@ -267006,12 +267006,22 @@ class WorldScene extends Phaser.Scene {
           pipe(a, m, 4.4, CH); pipe(m, e, 4.6, CH); const q = P(...e); g.fillStyle(0xeef1f4, 1); g.fillEllipse(q.x, q.y, 5*K, 3.4*K); g.fillStyle(0x16171b, 1); g.fillEllipse(q.x, q.y, 3.4*K, 2.1*K); } };
       if(part === (frontSeen ? 'pre' : 'prewheel')) stacks(-nearSide);
       if(part === (frontSeen ? 'after' : 'nearMid')) stacks(nearSide);
-      /* the blower on his nose: its case, ribbed, and the scoop over it, three round throats in its front */
-      if(part === (frontSeen ? 'near' : 'mid')){ const bx = 21, z = BODY.z1;
-        box(7, 6, bx, 0, z - 0.5, z + 7, STEEL, 0.8); g.lineStyle(Math.max(1, 0.8*K), 0x8d959c, 1);
-        for(const u of [-4, -1.3, 1.3, 4]){ const A = P(bx + u, nearSide*6.05, z + 0.5), B = P(bx + u, nearSide*6.05, z + 6.5); g.lineBetween(A.x, A.y, B.x, B.y); }
-        box(6, 9, bx + 1, 0, z + 7, z + 13, [0xe0452f, 0xc23a26, 0x8f2a1b], 1.2);
-        if(vis(1, 0, 0)) for(const y of [-5.4, 0, 5.4]){ const o = []; for(let k = 0; k < 12; k++){ const q = k/12*Math.PI*2; o.push(P(bx + 7.06, y + Math.cos(q)*2.2, z + 10 + Math.sin(q)*2.1)); } this.quadOn(g, o, 0x16171b); } }
+      /* THE BLOWER on his nose (Sir, 2026-12-28: "this air intake looks wonky"; it was a red box on a block): a ribbed case on a flange, its drive belt round two pulleys down its front,
+         and over it a polished scoop, low and narrow behind, swept up and out to an open mouth: a rolled lip, three red throttle plates back in the dark */
+      if(part === (frontSeen ? 'near' : 'mid')){ const bx = 20, z = BODY.z1, zc = z + 6, front = vis(1, 0, 0), q4 = (L, c) => this.quadOn(g, L.map(p => P(...p)), c);
+        const belt = () => { box(0.7, 2.6, bx + 7.2, 0, z - 0.5, z + 6, DARK, 0.2); if(front) for(const h of [1.4, 4.3]) for(const [r, c] of [[1.7, 0xb9bec4], [0.7, 0x3b4048]]){ const o = []; for(let k = 0; k < 10; k++){ const a = k/10*Math.PI*2; o.push(P(bx + 7.95, Math.cos(a)*r, z + h + Math.sin(a)*r)); } this.quadOn(g, o, c); } };
+        if(!front) belt();
+        box(7, 5.6, bx, 0, z - 0.6, z + 0.6, DARK, 0.6); box(6.4, 4.8, bx, 0, z + 0.6, zc, STEEL, 1);
+        g.lineStyle(Math.max(1, 0.7*K), 0x8d959c, 1); for(const h of [1.9, 3.2, 4.5]){ const A = P(bx - 5.4, nearSide*4.85, z + h), B = P(bx + 5.4, nearSide*4.85, z + h); g.lineBetween(A.x, A.y, B.x, B.y); if(!front){ const C = P(bx - 6.45, -3.8, z + h), D = P(bx - 6.45, 3.8, z + h); g.lineBetween(C.x, C.y, D.x, D.y); } }
+        if(front) belt();
+        /* the scoop: its section at four stations along it, [x, half width, height], skinned face by face, each toned by the way it turns */
+        const ST = [[-7, 3, 1.4], [-3.5, 4.2, 3.6], [2, 5.6, 5.6], [8, 6.4, 6.6]], sec = ([x, w, h]) => [[-w, 0], [-w, h*0.55], [-w*0.62, h], [w*0.62, h], [w, h*0.55], [w, 0]].map(([y, u]) => [bx + x, y, zc + u]);
+        const R = ST.map(sec), TONE = [0x9aa2aa, 0xc3c9cf, 0xeef1f4, 0xc3c9cf, 0x9aa2aa], back = [vis(-1, 0, 0), R[0]];
+        if(back[0]) q4(back[1], 0xa9b0b7);
+        for(let i = 0; i < 3; i++) for(let k = 0; k < 5; k++){ const a = R[i][k], b = R[i][k + 1], c = R[i + 1][k + 1], d = R[i + 1][k], u = [b[0] - d[0], b[1] - d[1], b[2] - d[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; if(n[1]*(a[1] + b[1]) + n[2] < 0) n = n.map(q => -q); if(vis(...n)) q4([a, b, c, d], k === 2 && i < 2 ? _pmix(TONE[k], 0x9aa2aa, 0.3 - i*0.2) : TONE[k]); }
+        if(front){ const M = R[3], f = (m, dx, c) => q4(M.map(p => [p[0] + dx, p[1]*m, zc + 3.2 + (p[2] - zc - 3.2)*m]), c); f(1, 0.05, 0xf4f6f8); f(0.82, 0.1, 0x16181c);
+          for(const y of [-3.3, 0, 3.3]){ const o = []; for(let k = 0; k < 10; k++){ const a = k/10*Math.PI*2; o.push(P(bx + 8.15, y + Math.cos(a)*1.35, zc + 2.9 + Math.sin(a)*1.7)); } this.quadOn(g, o, 0xd23b30); q4([[bx + 8.2, y - 1.3, zc + 2.7], [bx + 8.2, y + 1.3, zc + 2.7], [bx + 8.2, y + 1.3, zc + 3.1], [bx + 8.2, y - 1.3, zc + 3.1]], 0x7c1f18); } } }
       /* the wing over his tail: two struts, the blade, an end plate each side */
       if(part === (frontSeen ? 'mid' : 'near')){ const wx = -BODY.hx + 3, z = BODY.z1, zt = z + 17, WC = [_pmix(SKIN.bodyTop, 0xffffff, 0.12), SKIN.bodyRight, SKIN.bodyLeft];
         for(const y of [-8, 8]) pipe([wx + 5, y, z - 1], [wx, y, zt], 2.6, 0x3b4048);
