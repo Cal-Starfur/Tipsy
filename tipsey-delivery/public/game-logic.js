@@ -208389,7 +208389,7 @@ function cplQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
     const x = p.x, y = p.y, z = p.z || 0, th = p.th, mv = !!p.moving;
     (q || queuePerson)(x, y, (g, tt) => {
       const st0 = scene._seenThrough; if(glass) scene._seenThrough = true;   // (in her kiosk: seen through its glass, never x-rayed)
-      try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y) : 0, mv, 0,
+      try { scene.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, mv ? walkAt(x, y, p.jog ? 1.5 : 1) : 0, mv, 0,
         0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose || null)); } finally { scene._seenThrough = st0; }
     });
   };
@@ -208473,7 +208473,8 @@ const CPL_RUN = {
      away west past it. The flight from Sun Deck Airfield runs straight up the Flats' east edge to it: the hood lock lets the
      kerb lane and the park in (CPL_ANNEX), and while the story is on, a strip past the Flats' line up to x 29800 too */
   /* (x: its nose 610 short of the corner's box, past its stop line, STOP_LINE_D 454: pulling away, it stops at the light) */
-  kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900 },   // (v: a truck's cruise, under the cars' 0.32)
+  kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900,   // (v: a truck's cruise, under the cars' 0.32)
+          first: { ms: 3200, vMax: 0.62, brakeMs: 900 } },    // (the first one, which he is waiting for: Sir, 2026-12-28, "it takes to long to roll in" -- at the kerb in about ms from where it comes into view)
   load: ['A', 'S', 'A'],
   hover: 880,                               // the drone's hover over a trailer, and its height over the ground with a letter on: the letter hangs 600 under it
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
@@ -208603,8 +208604,10 @@ function cplConvoyStart(scene, now){
   const T = CPL.trucks[0], step = 100; T.st = 'in'; T.t0 = now; T.s = 0; T.v = CPL_RUN.kerb.v;
   for(let d = step; d < CPL_RUN.kerb.inFrom - 800; d += step){
     T.s = d; const p = cplTruckPos(T, now);
-    if(scene.visWorldPt(p.x, p.y, RIGS.semiflat.len, 700)){ T.s = d - step; break; }
+    if(scene.visWorldPt(p.x, p.y, RIGS.semiflat.len*0.5 + 120, 560)){ T.s = d - step; break; }
   }
+  const F = CPL_RUN.kerb.first; T.brk = F.brakeMs;
+  T.v = T.vm = Math.max(CPL_RUN.kerb.v, Math.min(F.vMax, (cplTruckPos(T, now).L - T.s)/F.ms));
 }
 /* THE TRUCKS DRIVE THE STREET AS TRAFFIC DOES: in the westbound lane (TRAF_LANE off the street's middle), pulling over to
    the kerb over its last 700 and out of it over its first 700. Each moves as the street's cars do (T.s along its way at T.v, their ramps), which
@@ -208635,17 +208638,17 @@ function cplConvoyTraffic(scene, t){
     /* and the lights, as the street's riders and cars: short of a junction's stop line on red, it waits (signalStopsAhead) */
     let light = false;
     if(p){ const h = p.fdir*Math.PI/2, hx = Math.cos(h), hy = Math.sin(h), fr = RIGS.semiflat.len/2;
-      T.vMax = CPL_RUN.kerb.v; light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy, T); }
+      T.vMax = T.st === 'in' && T.vm || CPL_RUN.kerb.v; light = scene.signalStopsAhead(t, p.x + hx*fr, p.y + hy*fr, hx, hy, T); }
     /* (and the street's riders: trafficGiveWay above, with the cars) */
     T.stall = blocked ? (T.stall || 0) + dt : 0;
     if(T.stall > 30000) blocked = false;                    // (the crew van's: a wait that never clears is let go)
     if(light) blocked = true;                               // (never through a red: the walkers have the zebra)
     /* moving as the street's cars do (updateTrafficMotion's ramps): a truck's cruise, braked to a stop over TRAF_BRAKE_MS,
        pulled away over TRAF_ACCEL_MS; pulling in, it brakes to rest at the kerb */
-    const VM = CPL_RUN.kerb.v, v0 = T.v || 0, left = p ? p.L - (T.s || 0) : 0;
+    const VM = T.st === 'in' && T.vm || CPL_RUN.kerb.v, BR = T.st === 'in' && T.brk || TRAF_BRAKE_MS, v0 = T.v || 0, left = p ? p.L - (T.s || 0) : 0;
     let want = blocked ? 0 : VM;
-    if(T.st === 'in') want = Math.min(want, Math.sqrt(Math.max(0, 2*left*VM/TRAF_BRAKE_MS)));
-    T.v = want < v0 ? Math.max(want, v0 - dt*VM/TRAF_BRAKE_MS) : Math.min(want, v0 + dt*VM/TRAF_ACCEL_MS);
+    if(T.st === 'in') want = Math.min(want, Math.sqrt(Math.max(0, 2*left*VM/BR)));
+    T.v = want < v0 ? Math.max(want, v0 - dt*VM/(blocked ? TRAF_BRAKE_MS : BR)) : Math.min(want, v0 + dt*VM/TRAF_ACCEL_MS);
     T.s = (T.s || 0) + dt*T.v;
     if(T.st === 'in' && left < 4){ T.s = p.L; T.v = 0; }
   }
@@ -208704,19 +208707,19 @@ function cplKerbLook(key){
 /* THEY COME WITH THE TRUCK (Sir, 2026-12-28: "lets have them be in the first truck when it pulls up not just hanging out on the street"):
    Hollis beside the driver, Wren behind him, till it has parked; then out by the cab's pavement door one after the other -- Hollis to
    Tipsey, Wren to her place by the trailer. Before that neither is anywhere on the street */
-const CPL_OUT = { first: 700, next: 1900 };                                    // (ms from parked to Hollis's step down; from his to Wren's)
+const CPL_OUT = { first: 550, next: 1000, v: 0.12, jogV: 0.15, near: 1400, again: 700 };   // (ms from parked to Hollis's step down; from his to Wren's; their pace out of the cab, and over to him; how far he may roll off and they still come to him)
 function cplCrewOut(now){
   const Kb = CPL_RUN.kerb, V = { x: Kb.x, y: Kb.y, f: Kb.fdir }, DW = carDoorWay('semiflat', 1.05), way = DW.path.map(q => vanCabPt(V, -DRIVER_B, q[0], q[1]));
   const to = B => way.concat([{ x: way[way.length - 1].x + 20, y: B.y }, { x: B.x, y: B.y }]), t0 = now + CPL_OUT.first;
-  CPL.out = { door: way[way.length - 1], doorMs: meetWalkMs(walkPathLen({ pts: way })),
-              boss: { pts: to(CPL_RUN.boss), t0, leave: null }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null } };
+  CPL.out = { door: way[way.length - 1], doorMs: walkPathLen({ pts: way })/CPL_OUT.v + MEET_WALK.easeMs, t0a: t0, t0b: t0 + CPL_OUT.next,
+              boss: { pts: to(CPL_RUN.boss), t0, leave: null, v: CPL_OUT.v }, rigger: { pts: to(CPL_RUN.rigger), t0: t0 + CPL_OUT.next, leave: null, v: CPL_OUT.v } };
 }
 /* the first truck's cab: who is still in it, its pavement door (null once they are out and it is shut) */
 function cplCabNow(T, now){
   if(T.k !== 0 || (T.st !== 'in' && T.st !== 'parked')) return null;
   const O = CPL.out, D = CREW_DOOR, sm = k => { k = Math.max(0, Math.min(1, k)); return k*k*(3 - 2*k); };
   if(!O) return { passenger: cplKerbLook('boss'), doorP: 0 };
-  const a = O.t0a || (O.t0a = O.boss.t0), b = O.t0b || (O.t0b = O.rigger.t0);
+  const a = O.t0a, b = O.t0b;
   if(now > b + D.after + D.shut) return null;
   return { passenger: now < a ? cplKerbLook('boss') : now < b ? cplKerbLook('rigger') : null, doorP: Math.min(sm((now - a + D.before)/D.open), 1 - sm((now - b - D.after)/D.shut)) };
 }
@@ -208724,20 +208727,32 @@ function cplCabNow(T, now){
 function cplKerbHold(key, dt){
   for(const W of [key === 'boss' ? CPL.boss : CPL.rig, CPL.out && CPL.out[key]]) if(W){ W.t0 += dt; if(W.leave != null) W.leave += dt; }
 }
-/* Hollis's talk is over: from where he stands to his place by the kerb */
+/* WREN COMES OVER WITH HIM (Sir, 2026-12-28: "they should come up to tipsy at the trigger"): out of the cab after him, to stand by his shoulder */
+function cplRigOver(scene, ow, now){
+  const O = CPL.out, B = CPL.boss; if(!O || !B || O.rigBy || now < O.t0b + O.doorMs || cpFolkIsDown('rigger')) return;
+  const p = cplRiggerAt(now); if(!p) return;
+  const vx = B.to.x - ow.px, vy = B.to.y - ow.py, l = Math.hypot(vx, vy) || 1, ux = vx/l, uy = vy/l;
+  let at = { x: B.to.x + ux*82, y: B.to.y + uy*82 };                                          // (on the far side of him from Tipsey, a shoulder apart; else a step round)
+  for(const a of [0, 0.5, -0.5, 1, -1, 1.4, -1.4]){ const c = Math.cos(a), s = Math.sin(a), q = { x: B.to.x + (ux*c - uy*s)*82, y: B.to.y + (ux*s + uy*c)*82 }; if(owSpotClear(scene, q.x, q.y, 24)){ at = q; break; } }
+  const a = { x: p.x, y: p.y };
+  O.rigBy = true; O.rigger = { pts: streetWay(scene, a, at, ow) || [a, at], t0: now, leave: null, th0: p.th, v: CPL_OUT.jogV, jog: true, at, look: Math.atan2(ow.py - at.y, ow.px - at.x) };
+}
+/* Hollis's talk is over: from where he stands to his place by the kerb, and Wren to hers */
 function cplBossBack(now){
+  if(CPL.out && CPL.out.rigBy){ const q = cplRiggerAt(now), G = CPL_RUN.rigger; CPL.out.rigBy = false; if(q) CPL.out.rigger = { pts: [{ x: q.x, y: q.y }, { x: G.x, y: G.y }], t0: now, leave: null, th0: q.th }; }
   const p = CPL.boss && hospWalkAt(CPL.boss, now), B = CPL_RUN.boss;
   if(p && CPL.out) CPL.out.boss = { pts: [{ x: p.x, y: p.y }, { x: B.x, y: B.y }], t0: now, leave: null, th0: p.th };
   CPL.boss = null;
 }
 function cplKerbAt(key, now, look){
   const O = CPL.out, W = O && O[key], B = CPL_RUN[key]; if(!W || now < W.t0) return null;     // (not here yet, or still in the cab)
-  const th = lhGlance(look, now, key === 'boss' ? 21 : 23); W.faceTh = look;
+  if(W.look != null) look = W.look;
+  const th = W.look != null ? look : lhGlance(look, now, key === 'boss' ? 21 : 23), at = W.at || B; W.faceTh = look;
   const p = walkPathAt(W, now);
-  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? p : { x: B.x, y: B.y, th, moving: false };
+  return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? Object.assign(p, { jog: W.jog }) : { x: at.x, y: at.y, th, moving: false };
 }
 function cplBossAt(now){
-  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return p; CPL.boss = null; }
+  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return Object.assign(p, { jog: true }); CPL.boss = null; }
   const B = CPL_RUN.boss, Kb = CPL_RUN.kerb; return cplKerbAt('boss', now, Math.atan2(Kb.y - B.y, Kb.x - B.x));
 }
 function cplRiggerAt(now){
@@ -208863,7 +208878,7 @@ function cplDecline(){
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
   cplBossBack(scene.time.now);
-  CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate;
+  CPL.M = null; CPL.stage = 'idle'; CPL.snooze = CPL_RUN.gate; if(CPL.out) CPL.out.no = true;
 }
 /* ==================== THE WINCH ==================== */
 /* what the button does now (held), or null: the rig down over the letter, the letter up off its truck, the letter down onto its pegs */
@@ -209044,24 +209059,29 @@ function cplTick(scene, ow){
   switch(R.stage){
     case 'idle': {
       if(cplDone() || fleetCur() || missionBusy('letters-on-hill') || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill')) return;
-      if(!armed(CPL_RUN.gate)) return;
+      if(!armed(CPL_RUN.gate) && !(R.out && !R.out.no && Math.hypot(ow.px - CPL_RUN.gate.x, ow.py - CPL_RUN.gate.y) < CPL_OUT.again)) return;   // (they are out already: near them is enough, unless he has told them not now)
       if(!missionWindowOpen('letters-on-hill')){ missionWindowSay('letters-on-hill', scene); return; }
       R.crewOn = true; if(!R.trucks) cplConvoyStart(scene, now);
       R.stage = 'pull';
       return;
     }
     case 'pull': {
-      /* the truck on its way in with them (he may roll off: it parks and they wait there for him); parked, Hollis is down from the cab and over to him */
-      if(!owMatContains(scene, CPL_RUN.gate.mat)){ R.stage = 'idle'; return; }
-      const O = R.out; if(!O || now < O.boss.t0 + (O.met ? 0 : O.doorMs) || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      /* the truck on its way in with them; parked, they are down from the cab and over to him, wherever he has rolled to near it: once is enough
+         (Sir, 2026-12-28: "the people get out and i have to trigger again they should come up to tipsy at the trigger"). Out in the road, they wait till he is off it */
+      const far = Math.hypot(ow.px - CPL_RUN.gate.x, ow.py - CPL_RUN.gate.y), on = owMatContains(scene, CPL_RUN.gate.mat);
+      if(far > CPL_OUT.near){ R.stage = 'idle'; return; }
+      const O = R.out; if(!O || now < O.t0a + O.doorMs || cpFolkIsDown('sign contractor') || scene._knockMeet) return;
+      if(!on && ow.world.surfaceAt(ow.px, ow.py) === 'road') return;
       const p = cplBossAt(now); if(!p) return;
-      O.met = true; R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.stage = 'ask'; ow.vel = 0; cineBars(true);
+      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, on ? 1 : 0, scene), { th0: p.th });   // (on his right: from the kerb's way, the park behind them)
+      R.boss.walkMs = Math.max(MEET_WALK.minMs, (R.boss.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/CPL_OUT.jogV + MEET_WALK.easeMs);   // (at a jog)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
     case 'ask':
+      cplRigOver(scene, ow, now);
       if(R.M && R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Hollis Vance, sign contractor", btn: "Our big drone can lift them!", ok: cplAccept, no: { btn: "Not now", ok: cplDecline }, at: cplBossAt,
         say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
