@@ -219462,10 +219462,10 @@ function secShiftGame(cfg, onDone){
     /* (THE BUTTONS, NOT THE MAP -- Sir, 2026-12-23: "reorganize the camera switcher so that the view gets more screen we don't need the whole map
        of everything including where we are just the buttons are what's important": cfg.camGrid, a grid of the cameras' buttons under the feed
        (beside it, landscape), the feed taking the rest) */
-    if(cfg.camGrid){ const n = CAMS.length, gp = 8, bh = 40;
+    if(cfg.camGrid){ const n = CAMS.length, gp = 6, bh = 58;   // (58: each camera's button its picture -- camThumb)
       if(land){ const cols = 2, rows = Math.ceil(n/cols), gw = Math.min(260, W*0.24); l.feed = R(W*0.02, top + 8, W*0.96 - gw - 12, H - top - 20);   // (the patrol bot's row under them: l.send)
         l.map = R(l.feed.x + l.feed.w + 12, top + 8, gw, rows*(bh + gp) - gp); l.grid = { cols, rows, bh, gp }; }
-      else { const cols = 4, rows = Math.ceil(n/cols), gh = rows*(bh + gp) - gp, t2 = top + 20; l.feed = R(W*0.03, t2, W*0.94, H - t2 - gh - 28 - (bh + 6 + gp));
+      else { const cols = 4, rows = Math.ceil(n/cols), gh = rows*(bh + gp) - gp, t2 = top + 20; l.feed = R(W*0.03, t2, W*0.94, H - t2 - gh - 28 - (bh + 22 + gp));   // (the row under the cameras: the round light and bot, ROUND_ROW)
         l.map = R(l.feed.x, l.feed.y + l.feed.h + 10, l.feed.w, gh); l.grid = { cols, rows, bh, gp }; } }
     l.flood = R(l.feed.x + 10, l.feed.y + l.feed.h - 60, Math.min(190, land ? l.feed.w*0.34 : (l.feed.w - 30)/2), 48);
     l.send = R(l.flood.x + l.flood.w + 10, l.flood.y, l.flood.w, 48);
@@ -219475,6 +219475,11 @@ function secShiftGame(cfg, onDone){
     /* (and the patrol bot's button off the feed, a row of its own under the cameras' -- Sir, 2026-12-23: "Get the send patrol bot off the camera
        screen and in with the buttons") */
     if(l.grid){ const { bh, gp } = l.grid; l.send = R(l.map.x, l.map.y + l.map.h + gp, l.map.w, bh + 6);
+      /* (ROUND_ROW -- Sir, 2026-12-29, "the light and bot button from c": two big round buttons under the cameras' pictures, the light's at a quarter
+         across, the bot's at three, its charges in dots under it; their rects the circles' squares) */
+      if(!cfg.noFlood){ const rr = Math.round(Math.min(32, (bh + 22)*0.42)), cy = l.map.y + l.map.h + gp + rr + 2;
+        l.flood = R(l.map.x + l.map.w*0.25 - rr, cy - rr, rr*2, rr*2); l.send = R(l.map.x + l.map.w*0.75 - rr, cy - rr, rr*2, rr*2); l.round = true; } }
+    if(l.grid && !l.round){ const { bh, gp } = l.grid;
       /* (THE FLOODLIGHT BACK, beside the bot's button -- Sir, 2026-12-26: "we need our flood light back put it next to the send bot button") */
       if(!cfg.noFlood){ const fw = Math.round((l.map.w - gp)*0.4); l.flood = R(l.map.x, l.send.y, fw, l.send.h); l.send = R(l.map.x + fw + gp, l.send.y, l.map.w - fw - gp, l.send.h); } }
     if(l.grid){ const { cols, bh, gp } = l.grid, bw = (l.map.w - gp*(cols - 1))/cols; l.camBtn = CAMS.map((c, i) => R(l.map.x + (i % cols)*(bw + gp), l.map.y + Math.floor(i/cols)*(bh + gp), bw, bh)); }
@@ -219562,6 +219567,42 @@ function secShiftGame(cfg, onDone){
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); camPaint(x, k, w, h);
     minis.set(key, c); return c;
   }
+  /* THE CAMERAS' BUTTONS ARE THEIR PICTURES (Sir, 2026-12-29, "I like thumbnails"): each a small still of what that camera sees (its photo, cached a
+     size), its number and name along the bottom; the one watched bright with a white edge, the rest dimmed; movement edges it amber, trouble red with
+     a "!" at its corner, both blinking; a wrecked one static and NO SIGNAL */
+  const thumbs = new Map();
+  function thumbFor(k, w, h){ const ph = cfg.photo && cfg.photo(k); if(!ph || (ph.isLive && !ph.still)) return null;
+    const key = k + '|' + Math.round(w) + 'x' + Math.round(h) + photoKey(k); let c = thumbs.get(key); if(c) return c;
+    c = document.createElement('canvas'); c.width = Math.ceil(w*dpr); c.height = Math.ceil(h*dpr); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const im = ph.isLive ? ph.still : ph, sc = Math.max(w/(ph.baseW || ph.width), h/(ph.baseH || ph.height)), dw = ph.width*sc, dh = ph.height*sc;
+    x.drawImage(im, (w - dw)/2, (h - dh)/2, dw, dh); thumbs.set(key, c); return c; }
+  const shortName = n => n.replace(/^PORCH\s+/, '').replace(/^FRONT WALL /, 'FRONT ').replace(/\s+/g, ' ');
+  function camThumb(x, r, i, sel, edge, alert, dead){
+    x.save(); x.beginPath(); x.roundRect(r.x, r.y, r.w, r.h, 7); x.clip();
+    x.fillStyle = '#0c1210'; x.fillRect(r.x, r.y, r.w, r.h);
+    if(dead){ x.globalAlpha = 0.5; x.drawImage(grain[Math.floor(G.t*20) % 3], r.x - Math.random()*40, r.y - Math.random()*40, r.w + 80, r.h + 80); x.globalAlpha = 1; }
+    else { const t = thumbFor(i, r.w, r.h); if(t){ x.globalAlpha = sel ? 1 : 0.62; x.drawImage(t, r.x, r.y, r.w, r.h); x.globalAlpha = 1; } }
+    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(r.x, r.y + r.h - 18, r.w, 18);
+    x.restore();
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = dead ? '#ff8a7a' : sel ? '#ffffff' : '#d6e6da';
+    let fs = 11; const lab = (i + 1) + ' ' + (dead ? 'NO SIGNAL' : shortName(CAMS[i].name)); x.font = '700 ' + fs + 'px ui-monospace,Menlo,"Courier New",monospace';
+    while(fs > 8 && x.measureText(lab).width > r.w - 10){ fs--; x.font = '700 ' + fs + 'px ui-monospace,Menlo,"Courier New",monospace'; }
+    x.fillText(lab, r.x + 5, r.y + r.h - 8.5);
+    x.beginPath(); x.roundRect(r.x, r.y, r.w, r.h, 7); x.strokeStyle = edge || (sel ? '#ffffff' : dead ? '#55303a' : '#2b3340'); x.lineWidth = edge || sel ? 2.5 : 1.5; x.stroke();
+    if(alert){ const bx = r.x + r.w - 11, by = r.y + 11; x.fillStyle = '#ff4a3a'; x.beginPath(); x.arc(bx, by, 7, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '900 11px -apple-system,Arial'; x.textAlign = 'center'; x.fillText('!', bx, by + 0.5); }
+  }
+  /* the light's and the bot's buttons (ROUND_ROW): round, filled in their colour, the word dark on it; on, a glow and a ring round it; spent, grey;
+     dots under it (the bot's charges, the nets) */
+  function roundBtn(x, r, label, col, on, dim, dots, of){
+    const cx = r.x + r.w/2, cy = r.y + r.h/2, rad = r.w/2;
+    if(on){ x.save(); x.shadowColor = col; x.shadowBlur = 22; x.fillStyle = col; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill(); x.restore();
+      x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, rad + 5, 0, 7); x.stroke(); }
+    x.fillStyle = dim ? '#2a2f38' : col; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill();
+    x.fillStyle = dim ? '#6a707c' : '#10161d'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fs = 15; const fnt = () => { x.font = '900 ' + fs + 'px -apple-system,"Helvetica Neue",Arial,sans-serif'; }; fnt();
+    while(fs > 8 && x.measureText(label).width > rad*1.7){ fs--; fnt(); }
+    x.fillText(label, cx, cy + 1);
+    if(of) for(let j = 0; j < of; j++){ x.fillStyle = j < dots ? col : '#2a3440'; x.beginPath(); x.arc(cx + (j - (of - 1)/2)*12, r.y + r.h + 9, 4, 0, 7); x.fill(); } }
   /* a camera's picture: the town's own (cfg.photo: the world photographed there, in night vision), cropped to fill; else its painted scene */
   function photoKey(k){ const ph = cfg.photo && cfg.photo(k); return ph ? '|ph' + (ph.still ? 's' : '') : ''; }
   function camPaint(x, k, w, h){ const ph = cfg.photo && cfg.photo(k);
@@ -220501,10 +220542,10 @@ function secShiftGame(cfg, onDone){
       x.globalAlpha = 0.3; x.drawImage(grain[Math.floor(G.t*24) % 3], f.x - Math.random()*96, f.y - Math.random()*96, f.w + 192, f.h + 192); x.globalAlpha = 1;
       x.fillStyle = '#7fd69a'; x.font = '600 ' + Math.round(f.h*0.05) + 'px ui-monospace,Menlo,monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText('CAM ' + (G.cam + 1) + '  CONNECTING\u2026', f.x + f.w/2, f.y + f.h/2); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.restore(); }
-    if(G.st === 'play' && !cfg.noFlood) btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false);
+    if(G.st === 'play' && !cfg.noFlood){ if(L.round) roundBtn(x, L.flood, G.flood ? 'ON' : 'LIGHT', '#f2c94c', !!G.flood, false, 0, 0); else btn(x, L.flood, G.flood ? 'FLOODLIGHT ON' : 'FLOODLIGHT', !!G.flood, '#fff3b0', false); }
     const DB = G.st === 'play' && driving();
     if(DB){ const C = DB.ctl, tg = netTarget(DB);   // (driving it: the launcher's button where the bot's was, and the stick)
-      btn(x, L.send, C.nets ? 'NET  ' + '●'.repeat(C.nets) + (tg ? '' : '  (out of reach)') : 'NET  ○', !!tg, '#7ad0ff', !tg);
+      if(L.round) roundBtn(x, L.send, 'NET', '#56b8f0', false, !tg || !C.nets, C.nets || 0, Math.max(C.nets || 0, 3)); else btn(x, L.send, C.nets ? 'NET  ' + '●'.repeat(C.nets) + (tg ? '' : '  (out of reach)') : 'NET  ○', !!tg, '#7ad0ff', !tg);
       const R = Math.min(64, f.w*0.1), sc = { x: f.x + f.w - R - 26, y: f.y + f.h - R - 26, r: R }; L.stick = sc;
       x.fillStyle = 'rgba(20,26,34,.55)'; x.strokeStyle = 'rgba(122,208,255,.7)'; x.lineWidth = 2; x.beginPath(); x.arc(sc.x, sc.y, R, 0, 7); x.fill(); x.stroke();
       const kx = sc.x + (stick ? stick.dx : 0)*R*0.7, ky = sc.y + (stick ? stick.dy : 0)*R*0.7; x.fillStyle = stick ? '#7ad0ff' : 'rgba(122,208,255,.6)'; x.beginPath(); x.arc(kx, ky, R*0.42, 0, 7); x.fill();
@@ -220514,7 +220555,8 @@ function secShiftGame(cfg, onDone){
     if(cfg.bot && G.st === 'play' && !DB){ const here = G.bots.some(B => B.cam === G.cam), ready = G.botCd.filter((c, i) => c <= 0 && !G.bots.some(B => B.k === i)).length,
         soon = Math.min(...G.botCd.filter((c, i) => !G.bots.some(B => B.k === i) || c > 0).map(c => c || cfg.bot.cd));
       const dn = G.bots.some(B => B.cam === G.cam && B.ctl && B.ctl.down);
-      btn(x, L.send, dn ? 'BOT DOWN' : here ? 'BOT ON ITS WAY' : ready ? 'SEND PATROL BOT  ' + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'ALL BOTS OUT', here, '#7ad0ff', !here && !ready); }
+      const lab = dn ? 'BOT DOWN' : here ? 'BOT ON ITS WAY' : ready ? (L.grid ? 'SEND BOT  ' : 'SEND PATROL BOT  ') + '●'.repeat(ready) + '○'.repeat(G.botCd.length - ready) : 'ALL BOTS OUT';
+      if(L.round) roundBtn(x, L.send, dn ? 'DOWN' : here ? 'GOING' : 'BOT', '#56b8f0', here, !here && !ready, ready, G.botCd.length); else btn(x, L.send, lab, here, '#7ad0ff', !here && !ready); }
     drawMap(x);
   }
   function drawMap(x){
@@ -220534,6 +220576,7 @@ function secShiftGame(cfg, onDone){
     /* (trouble -- a critter at the lens, a pirate at the parcels -- blinks it red the whole time; movement amber a while) */
     const trouble = new Set(G.cast.filter(q => G.hour >= q.from).map(q => endOf(q) === 'x' ? q.lens : endOf(q) === 'v' ? (q.vjob != null ? vandOf(q) : null) : porchOf(q)).filter(v => v != null));
     CAMS.forEach((cm, i) => { const r = L.camBtn[i], bad = !G.dead[i] && trouble.has(i), blink = !G.dead[i] && (bad || G.t - G.ping[i] < 2.5) && Math.floor(G.t*6) % 2;
+      if(L.grid){ camThumb(x, r, i, i === G.cam, bad && blink ? '#ff4a3a' : blink ? '#ffb24a' : null, bad, G.dead[i]); return; }
       btn(x, r, (bad ? '! ' : '') + 'CAM ' + (i + 1), i === G.cam, G.dead[i] ? '#ff5a3c' : bad && blink ? '#ff4a3a' : blink ? '#ffb24a' : '#7ad0ff', G.dead[i] && i !== G.cam);
       if(G.dead[i]){ x.strokeStyle = '#ff5a3c'; x.lineWidth = 2; x.beginPath(); x.moveTo(r.x + 8, r.y + 6); x.lineTo(r.x + r.w - 8, r.y + r.h - 6); x.stroke(); } });
   }
