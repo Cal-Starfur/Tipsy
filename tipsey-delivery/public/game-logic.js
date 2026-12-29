@@ -67756,7 +67756,7 @@ function hospSayCardPlace(scene){
     const G = 44*kx;                                      // clear of their head and shoulders
     const fitR = x + G + w <= vw - 8, fitL = x - G - w >= 8;
     const right = away > 0 ? (fitR || !fitL) : !(fitL || !fitR);
-    const left = right ? x + G : x - G - w, top = Math.max(8, Math.min(vh - h - 8, hy - 30));
+    const left = Math.max(8, Math.min(vw - w - 8, right ? x + G : x - G - w)), top = Math.max(8, Math.min(vh - h - 8, hy - 30));   // (kept on the screen when neither side has room: the phone close up -- Sir, 2026-12-29)
     el.classList.add(right ? "sideR" : "sideL");
     el.style.left = Math.round(left) + "px"; el.style.top = Math.round(top) + "px";
     el.style.setProperty("--tailY", Math.round(Math.max(16, Math.min(h - 16, hy - top))) + "px");
@@ -218081,7 +218081,7 @@ function secShiftGame(cfg, onDone){
       if(end === 'p'){ const pc = porchOf(c), P = CAMS[pc].porch, has = G.parcels[pc] > 0;
         if(G.t - c.at > (has ? (c.steal || 8)*(1 - 0.05*(G.hour - c.from)) : 2)){
           if(has){ G.parcels[pc]--; G.hits++; sfxSecKnock(); }
-          G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t }); G.ping[pc] = G.t;
+          G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: pc, x: P[0] + 0.08, y: P[1] + 0.02, s: (castPx(pc, L.feed, c.kind) || L.feed.h*0.45)/L.feed.h, dir: 1, t0: G.t, q: c, prey: c.kind === 'prank' }); G.ping[pc] = G.t;
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.hits >= (cfg.porchMax || 3)){ lostTo(c, robbed); return; } }
         continue; }
@@ -218101,7 +218101,7 @@ function secShiftGame(cfg, onDone){
           else { secNoise(0.25, 0.03, 600, 2400); c.noise = G.t + 1.3; }
           if(!G.dead[vc]) G.ping[vc] = G.t; }
         if(m.p >= 1){ G.tagged++; if(!G.dead[vc]) G.ping[vc] = G.t;
-          const jb = vandSpot(vc, L.feed, job).by; G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: vc, x: jb[0], y: jb[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: jb[0] < 0.5 ? -1 : 1, t0: G.t, walk: true });
+          const jb = vandSpot(vc, L.feed, job).by; G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: vc, x: jb[0], y: jb[1], s: (castPx(vc, L.feed, c.kind) || L.feed.h*0.36)/L.feed.h, dir: jb[0] < 0.5 ? -1 : 1, t0: G.t, walk: true, q: c, prey: c.kind === 'prank' });
           castReset(c, rnd(c.step[0], c.step[1]) + 4);
           if(G.tagged >= (cfg.vandMax || 4)){ lostTo(c, trashed); return; } }
         continue; }
@@ -218128,7 +218128,7 @@ function secShiftGame(cfg, onDone){
       if(was != null && isoOn(was, L.feed, c)){ const me = castOn(was, L.feed).find(e => e.q === c);   // (he walks off it to the nearer side: G.runs, a walk)
         const onTo = (c.route[c.pos + 1] === 'p' || c.route[c.pos + 1] === 'v') && c.pos + 1 === c.route.length - 1;   // (on to this camera's own porch: he walks straight up to it from where he is)
         if(me && onTo) c.from0 = { cam: was, sp: [me.sp[0], me.sp[1]] };
-        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true }); }
+        else if(me && !(c.route[c.pos + 1] === 'x' && c.pos + 1 === c.route.length - 1)) G.runs.push({ kind: c.kind, mask: c.mask, id: c.id, _bk: !!(c._bk && c._bk.v), cam: was, x: me.sp[0], y: me.sp[1], s: me.s/L.feed.h, dir: me.sp[0] < 0.5 ? -1 : 1, t0: G.t, walk: true, q: c, prey: c.kind === 'prank' }); }
       c.pos++; c.sub = 0; c.arr = G.t;
       const now = camOf(c), e2 = endOf(c);
       if(now != null){ const used = new Set(G.cast.filter(o => o !== c && camOf(o) === now).map(o => o.slot)); let sl = 0; while(used.has(sl)) sl++; c.slot = sl; }   // (his place on it: castOnAll)
@@ -218507,16 +218507,21 @@ function secShiftGame(cfg, onDone){
         else { C.down = G.t; sfxSecKnock(); secTone('sawtooth', 300, 60, 0.5, 0.05);   // (none left: they have it over -- out a while)
           for(const b of C.gang) if(b.st === 'go'){ ctlLoose(B, b.q, b.p, b.s/f.h); b.st = 'gone'; }
           return; } } }
+    /* (A BUMP ZAPS ONE ON HIS WAY OFF TOO -- Sir, 2026-12-29, "they don't get shocked from a touch": one running from it or walking off the feed
+       (a porch's parcels, a wall tagged, on to the next camera: G.runs' prey) is zapped off its bumper as the gang are, and held) */
+    for(const r of G.runs){ if(r.cam !== cam || !(r.chase || r.prey) || r.netted || !r.sp || !r.q || r.q.kind !== 'prank' || r.q.jailed) continue;
+      if(pxD(f, r.sp, C.p) < DRV.grab*un*1.3 && C.zaps > 0){ C.zaps--; sfxZap(); r.netted = G.t; r.np = r.sp.slice(); r.zapT = G.t;
+        delete r.q.held; r.q.jailed = G.t; r.q.from = 1e9; r.q.next = 1e9; G.caught = (G.caught || 0) + 1; sfxSecKnock(); } }
     /* (the net in the air: on him if he's still on the feed when it comes down) */
     if(C.net && !C.net.done && G.t - C.net.t0 >= DRV.netT){ const r = C.net.r; C.net.done = G.t;
       if(G.runs.includes(r) && r.sp){ r.netted = G.t; r.np = r.sp.slice(); C.net.to = r.sp.slice(); if(r.q){ r.q.jailed = G.t; r.q.from = 1e9; r.q.next = 1e9; } G.caught = (G.caught || 0) + 1;   /* (HELD FOR THE NIGHT, Sir, 2026-12-20: "netted pirates will be presented to the police in the morning": the bot takes him to the post's holding cell -- out of the night for good) */ sfxSecKnock(); } }
-    const busy = here.length || C.gang.some(a => a.st !== 'gone') || G.runs.some(r => r.cam === cam && r.chase && !r.netted && G.t - r.t0 < 5) || (C.net && !C.net.done);
+    const busy = here.length || C.gang.some(a => a.st !== 'gone') || G.runs.some(r => r.cam === cam && (r.chase || r.prey) && !r.netted && r.sp) || (C.net && !C.net.done);
     if(busy) C.idle = G.t;
     if(G.t - C.t0 > DRV.life || G.t - (C.idle || C.t0) > DRV.idle) ctlEnd(B);
   }
   /* (the launcher: at the nearest of them running, if he's in its reach) */
   const netTarget = B => { const C = B.ctl, f = L.feed, un = unitOf(B.cam, f); if(!C || !C.nets || (C.net && !C.net.done) || !un) return null;
-    let best = null, bd = DRV.netR*un; for(const r of G.runs){ if(r.cam !== B.cam || !r.chase || r.netted || !r.sp) continue; const d = pxD(f, r.sp, C.p); if(d < bd){ bd = d; best = r; } } return best; };
+    let best = null, bd = DRV.netR*un; for(const r of G.runs){ if(r.cam !== B.cam || !(r.chase || r.prey) || r.netted || !r.sp || (r.q && r.q.jailed && !r.chase)) continue; const d = pxD(f, r.sp, C.p); if(d < bd){ bd = d; best = r; } } return best; };
   function fireNet(){ const B = driving(); if(!B) return; const r = netTarget(B); if(!r){ secTone('square', 160, 140, 0.08, 0.03); return; }
     const C = B.ctl; C.nets--; C.net = { t0: G.t, from: C.p.slice(), r }; secTone('triangle', 700, 220, 0.22, 0.06); }
   /* the taser's hit on the feed (defDrawXray's, on the canvas): stood stiff, arms flung up, lit blue through -- his body dark in the glow,
@@ -219519,7 +219524,7 @@ function spTick(scene, ow){
       R.guardM = M;
       /* he steps straight out of the door (Sir, 2026-12-17: "still taking to long for the night watch to get to tipsy": from his desk round
          the counter it was a long walk), at a brisk walk -- the baby's coming */
-      R.guard = { pts: [NW_PLAN.door, M.to], t0: now, faceTh: M.faceTh, th0: Math.PI/2, v: PEOPLE_WALK_V*1.4 };
+      R.guard = { pts: [NW_PLAN.inner, NW_PLAN.door, M.to], t0: now, faceTh: M.faceTh, th0: Math.PI/2, v: PEOPLE_WALK_V*1.4 };   // (from just inside: seen through the doorway, not popping into it)
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
@@ -219866,7 +219871,18 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
      drawn through the walls (Sir, 2026-12-17: "we dont need the gurd to be xray while iside the buidling that looks weired") */
   { const g = nwGuardAt(now);
     if(g){ const B = SP_PLAN.POST, inside = g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6, inRoom = !!(scene._inside && scene._inside.name === SP_PLAN.room);
-      if(!inside || inRoom) person(g, NW.guard && NW.guard.look === 'day' ? nwDayLook() : nwGuardLook(), keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null); } }
+      const look = NW.guard && NW.guard.look === 'day' ? nwDayLook() : nwGuardLook();
+      if(!inside || inRoom) person(g, look, keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null);
+      /* (THROUGH THE DOOR, NOT POPPING -- Sir, 2026-12-29, "Ray is appearing and disappearing in the door way": just inside it he is seen through
+         the open doorway, clipped to its opening, over the shell and under the leaves, so he walks out of the room and back into it) */
+      else if(g.y > B.y1 - 110 && g.x > SP_PLAN.DOOR.x0 - 30 && g.x < SP_PLAN.DOOR.x1 + 30 && SP_LIFE.door > 0.05){
+        const D = SP_PLAN.DOOR, dm = (D.x0 + D.x1)/2;
+        queuePerson(dm + B.y1 + 0.2 - g.y, g.y, (gg, tt) => { const z0 = spZ(dm, B.y1 + 2), W = (a, h) => scene.W(a, B.y1 + 1, z0 + h);
+          const c0 = scene.drawClip, st0 = scene._seenThrough;
+          scene.drawClip = [W(D.x0, 0), W(D.x1, 0), W(D.x1, D.h), W(D.x0, D.h)].map(q => ({ x: q.x, y: q.y })); scene._seenThrough = true;
+          try { scene.keyPerson(() => { const L = look, x = g.x, y = g.y, mv = !!g.moving;
+            scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), g.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); }); }
+          finally { scene.drawClip = c0; scene._seenThrough = st0; } }); } } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
   nwRayCarQueue(scene, now, queuePerson, layerFor);   // (Ray's car in the yard, and away in it)
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
