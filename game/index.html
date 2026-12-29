@@ -6292,6 +6292,30 @@ function rigDeck(kind){
   const RG = RIGS[kind], hl = RG.len/2, aC = hl - 116, aBk = aC - 88, aSl = RG.sleeper ? aBk - 62 : aBk;
   return { a0: -hl + 2, a1: aSl - 18, h: 64 };
 }
+/* A TRAILER BENDS AT ITS HITCH (Sir, 2026-12-28: "did we ever give the trailer on the truck an ability to turn as it would in life ... lets fix that
+   globally so all the big trucks with trailers have that"): every rig with a trailer (RIG_TRAILED: the semi, the flatbed, the car carrier, the
+   driverless semi) is a tractor and a trailer joined at the kingpin. rigJoint: where the kingpin is (kp, ahead of the rig's middle) and how far
+   behind it the trailer's axles roll (Lt). rigTrailStep: the trailer's heading after the kingpin has moved (dx, dy) -- its axles only roll along
+   it, so it cuts in behind a turn and straightens out after. rigOnWay: a rig driven along a way, s along it: its drive axles and its steered ones
+   both on the way, the trailer after them; the pose drawRig takes ({ x, y, fdir } and data.trail, the trailer's own heading, both in quarter turns) */
+const RIG_TRAILED = new Set(["trailer", "flatdeck", "carrier"]);
+function rigJoint(kind){
+  const RG = RIGS[kind]; if(!RG || !RIG_TRAILED.has(RG.body)) return null;
+  if(RG._joint) return RG._joint;
+  const hl = RG.len/2, aSl = RG.podLen ? 176 : hl - 204 - (RG.sleeper ? 62 : 0), kp = RG.podLen ? 150 : aSl - 45;      // (over the middle of its two drive axles)
+  return (RG._joint = { kp, Lt: kp + hl - 86, steer: hl - 62, aSl });
+}
+function rigTrailStep(yaw, dx, dy, Lt){ return owWrapAngle(yaw + (-Math.sin(yaw)*dx + Math.cos(yaw)*dy)/Lt); }
+function rigTrailerAt(kind, x, y, fdir, trail){ const J = rigJoint(kind), a = fdir*Math.PI/2, b = trail*Math.PI/2;       // (the trailer's own frame: its middle, as if the rig were straight along it)
+  return { x: x + (Math.cos(a) - Math.cos(b))*J.kp, y: y + (Math.sin(a) - Math.sin(b))*J.kp }; }
+function rigOnWay(kind, pts, s){
+  const J = rigJoint(kind), at = d => walkPathPoint(pts, Math.max(0, d)), Q = Math.PI/2;
+  const K = at(s + J.kp), F = at(s + J.steer), th = Math.atan2(F.y - K.y, F.x - K.x);
+  let d = Math.max(0, s + J.kp - 5*J.Lt), q = at(d), n = at(d + 30), yaw = Math.atan2(n.y - q.y, n.x - q.x);              // (five lengths back is as good as from the start)
+  for(const end = s + J.kp; d < end; ){ d = Math.min(end, d + 24); n = at(d); yaw = rigTrailStep(yaw, n.x - q.x, n.y - q.y, J.Lt); q = n; }
+  const G = at(s + J.steer + 90), st = G.x === F.x && G.y === F.y ? 0 : owWrapAngle(Math.atan2(G.y - F.y, G.x - F.x) - th);
+  return { x: K.x - Math.cos(th)*J.kp, y: K.y - Math.sin(th)*J.kp, fdir: th/Q, trail: (th + owWrapAngle(yaw - th))/Q, steer: Math.max(-0.5, Math.min(0.5, st)) };
+}
 /* A TRUCK'S CAB DOOR (Sir, 2026-12-26: "all vehicles need proper doors"): the driver's door on each of drawRig's and drawWorkTruck's cabs,
    in the truck's own frame -- hinged at its front edge aH, back to aR, from the sill hS; the window from h0 up to its frame's top hT, its
    front edge front(h) (the A-pillar's rake), the glass gi inside it; cab: rigCabin's K for the cab seen in the opening (no far windows).
@@ -13505,7 +13529,7 @@ function owStep(scene, dt){
   if(SV && SV.trail && !SEMT.bob){
     const T = owTrailer(ow, SV), kx = ow.px + Math.cos(ow.yaw)*SV.trail.kp, ky = ow.py + Math.sin(ow.yaw)*SV.trail.kp;
     const dkx = kx - T.kx, dky = ky - T.ky;
-    T.yaw = owWrapAngle(T.yaw + (-Math.sin(T.yaw)*dkx + Math.cos(T.yaw)*dky)/SV.trail.Lt);
+    T.yaw = rigTrailStep(T.yaw, dkx, dky, SV.trail.Lt);
     T.kx = kx; T.ky = ky;
     if(ow.reversing && Math.abs(owWrapAngle(ow.yaw - T.yaw)) > 0.85) ow.vel = 0;   // (the jackknife stop: the cut corners of the trailer's nose clear the pod to here)
   }
@@ -210342,9 +210366,9 @@ function cplSway(now){
 }
 /* a letter panel: its bottom edge's middle at (bx, by, bz), swung up phi from flat (0, lying north of the edge) to upright
    (PI/2, its face to the camera as the letters'); the letter's own glyph, extruded as theirs */
-function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch){
-  const P = CPL_PLAN, D = P.D, c = Math.cos(phi), s = Math.sin(phi), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0);
-  const at = (u, v, d) => { const uu = u - P.W/2; return scene.W(bx + uu*ct - v*s*st, by - v*c + d*s, bz + v*s*ct + d*c + uu*st); };
+function cplDrawPanel(scene, g, bx, by, bz, phi, tilt, ch, yaw){
+  const P = CPL_PLAN, D = P.D, c = Math.cos(phi), s = Math.sin(phi), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0), cy = Math.cos(yaw || 0), sy = Math.sin(yaw || 0);   // (yaw: turned about its foot, on a trailer round a bend)
+  const at = (u, v, d) => { const uu = u - P.W/2, dx = uu*ct - v*s*st, dy = -v*c + d*s; return scene.W(bx + dx*cy - dy*sy, by + dx*sy + dy*cy, bz + v*s*ct + d*c + uu*st); };
   const q = (pts, col) => { if(scene.ptsOnScreen(pts)){ g.fillStyle(col, 1); g.fillPoints(pts, true); } };
   const Q = cplGlyph(ch || 'A');
   for(const sq of Q){
@@ -210456,18 +210480,24 @@ function cplConvoyStart(scene, now){
    the kerb over its last 700 and out of it over its first 700. Each moves as the street's cars do (T.s along its way at T.v, their ramps), which
    cplConvoyTraffic slows while it gives way to the street's cars (trafficGiveWay, the crew van's rule): a car in its way
    waits for it, and it waits for a car in its way, never through one. Parked at the kerb it is out of the lane */
+const CPL_WAY = 420;                                                          // (the way runs on this far past where the rig's middle stops: its cab is that far ahead of it)
 function cplTruckPath(T){
-  const Kb = CPL_RUN.kerb, ly = -TRAF_LANE;
-  return T.st === 'in' ? [{ x: Kb.x + Kb.inFrom, y: ly }, { x: Kb.x + 700, y: ly }, { x: Kb.x, y: Kb.y }]
-                       : [{ x: Kb.x, y: Kb.y }, { x: Kb.x - 700, y: ly }, { x: Kb.x - Kb.outTo, y: ly }];
+  const Kb = CPL_RUN.kerb, ly = -TRAF_LANE;                                    // (in: over to the kerb, then straight along it, the trailer coming into line; out: straight till the cab is off the kerb)
+  return T.st === 'in' ? [{ x: Kb.x + Kb.inFrom, y: ly }, { x: Kb.x + 1250, y: ly }, { x: Kb.x + 700, y: Kb.y }, { x: Kb.x - CPL_WAY, y: Kb.y }]
+                       : [{ x: Kb.x, y: Kb.y }, { x: Kb.x - 340, y: Kb.y }, { x: Kb.x - 900, y: ly }, { x: Kb.x - Kb.outTo - CPL_WAY, y: ly }];
 }
-/* where truck T is now, its heading (quarter turns) and whether it moves */
+/* where truck T is now, its heading and its trailer's (quarter turns: rigOnWay) and whether it moves */
 function cplTruckPos(T, now){
   const Kb = CPL_RUN.kerb;
-  if(T.st === 'parked') return { x: Kb.x, y: Kb.y, fdir: Kb.fdir, moving: false };
+  if(T.st === 'parked') return { x: Kb.x, y: Kb.y, fdir: Kb.fdir, trail: Kb.fdir, steer: 0, moving: false };
   if(T.st !== 'in' && T.st !== 'out') return null;
-  const pts = cplTruckPath(T), L = walkPathLen({ pts }), d = Math.min(L, T.s || 0), q = walkPathPoint(pts, d), a = walkPathPoint(pts, Math.max(0, d - 120)), b = walkPathPoint(pts, Math.min(L, d + 120));
-  return { x: q.x, y: q.y, fdir: Math.atan2(b.y - a.y, b.x - a.x)/(Math.PI/2), moving: d < L, L };
+  const pts = cplTruckPath(T), L = walkPathLen({ pts }) - CPL_WAY, d = Math.min(L, T.s || 0);
+  if(T._at && T._at.d === d && T._at.st === T.st) return T._at.p;
+  const p = rigOnWay('semiflat', pts, d);
+  if(T.st === 'in' && L - d < 300) p.trail = p.fdir + (p.trail - p.fdir)*(L - d)/300;     // (the last of it out as it stops: dead in line at the kerb)
+  Object.assign(p, { moving: d < L, L });
+  T._at = { d, st: T.st, p };
+  return p;
 }
 /* each frame, after the street's spacing pass: every truck on the move gives way and is given way to */
 function cplConvoyTraffic(scene, t){
@@ -210496,9 +210526,10 @@ function cplConvoyTraffic(scene, t){
     if(T.st === 'in' && left < 4){ T.s = p.L; T.v = 0; }
   }
 }
-/* the letter on a truck's deck, standing on its A-frame: the bottom edge's middle (the deck's middle, the truck heading west) */
-function cplDeckLetter(x, y, fdir){ const D = rigDeck('semiflat'), am = (D.a0 + D.a1)/2, th = (fdir == null ? 2 : fdir)*Math.PI/2;
-  return { x: x + Math.cos(th)*am, y: y + Math.sin(th)*am + 13, z: D.h + 4 }; }
+/* the letter on a truck's deck, standing on its A-frame: the bottom edge's middle (the deck's middle, the trailer heading west), turned yaw
+   with the trailer; (x, y), fdir: the trailer's own */
+function cplDeckLetter(x, y, fdir){ const D = rigDeck('semiflat'), am = (D.a0 + D.a1)/2, th = (fdir == null ? 2 : fdir)*Math.PI/2, yaw = owWrapAngle(th - Math.PI);
+  return { x: x + Math.cos(th)*am - Math.sin(yaw)*13, y: y + Math.sin(th)*am + Math.cos(yaw)*13, z: D.h + 4, yaw }; }
 /* the convoy's day: a truck in pulls up (and parks); one leaving goes; the next comes in once the last is on its way */
 function cplConvoyTick(now){
   const Tr = CPL.trucks;
@@ -210521,22 +210552,23 @@ function cplQueueConvoy(scene, vq){
     const p = cplTruckPos(T, now);
     if(!p || !scene.visWorldPt(p.x, p.y, 520, 560)) continue;
     const wp = p.moving ? ((p.x/40) % 1000) : 0, seed = 0x5e7 + T.k*977, drv = trafficDriverData("semiflat", seed);
-    const draw = (gg, t) => { scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, seed, drv); load(gg); };
-    const load = gg => {
-      if(T.letter){ const Lp = cplDeckLetter(p.x, p.y, p.fdir), K = scene.K, W = (x, y, z) => scene.W(x, y, z);
+    /* the letter goes with the trailer (data.load: drawn with it, turned as it is) */
+    const load = (gg, tx, ty, tf) => {
+      if(T.letter){ const Lp = cplDeckLetter(tx, ty, tf), K = scene.K, cy = Math.cos(Lp.yaw), sy = Math.sin(Lp.yaw), W = (dx, dy, z) => scene.W(Lp.x + dx*cy - dy*sy, Lp.y + dx*sy + dy*cy, z);
         /* the A-frame behind it: two raked posts and a ridge, the letter standing against them */
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
-        for(const dx of [-110, 110]){ const a = W(Lp.x + dx, Lp.y - 46, Lp.z), b = W(Lp.x + dx, Lp.y - 12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
-        { const a = W(Lp.x - 110, Lp.y - 12, Lp.z + 300), b = W(Lp.x + 110, Lp.y - 12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
-        cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch); }
+        for(const dx of [-110, 110]){ const a = W(dx, -46, Lp.z), b = W(dx, -12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
+        { const a = W(-110, -12, Lp.z + 300), b = W(110, -12, Lp.z + 300); gg.lineBetween(a.x, a.y, b.x, b.y); }
+        cplDrawPanel(scene, gg, Lp.x, Lp.y, Lp.z, Math.PI/2, 0, T.ch, Lp.yaw); }
     };
+    const joint = { trail: p.trail, steer: p.steer, load };
+    const draw = (gg, t) => scene.drawProp(gg, "semiflat", p.x, p.y, t || 0, p.fdir, 0, wp, seed, Object.assign({}, drv, joint));
     const cab = cplCabNow(T, now);
     if(cab){                                                                     // (Hollis and Wren in it, or getting out: live, the letter over its deck)
-      vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed);
-      vq.push({ depth: p.x + p.y + 0.01, fn: (g) => load(g) });
+      vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed, joint);
     }
     else if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
-    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi3|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
+    else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi4|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
 /* ==================== ITS PEOPLE ==================== */
@@ -257289,6 +257321,15 @@ class WorldScene extends Phaser.Scene {
      far first and its near wheels last; the van cab is dressed as the
      tanker's (cabTrim), the cab-over as the fire engine's. ---- */
   drawRig(g, kind, x, y, z, t, fdir, wheelPhase, colorSeed, data){
+    /* BENT AT THE HITCH (data.trail: the trailer's own heading): in its pieces, in the driverless semi's painter's order (drawFleet) -- the shadows, then what
+       lies under the trailer's nose, the trailer and what it carries (data.load), the cab; the nearer of cab and trailer last */
+    if(data && data.trail != null && !data.part && rigJoint(kind)){
+      const T = rigTrailerAt(kind, x, y, fdir, data.trail), a = fdir*Math.PI/2, sd = colorSeed != null ? colorSeed : ((Math.round(x)*7919) ^ (Math.round(y)*104729)) >>> 0;
+      const piece = part => { const tl = part.startsWith("trailer"); this.drawRig(g, kind, tl ? T.x : x, tl ? T.y : y, z, t, tl ? data.trail : fdir, wheelPhase, sd, Object.assign({}, data, { trail: null, load: null, part, noShade: true }));
+        if(part === "trailer" && data.load) data.load(g, T.x, T.y, data.trail); };
+      for(const part of ["tractorS", "trailerS"].concat(Math.cos(a) + Math.sin(a) > 0 ? ["tractorU", "trailer", "tractorP"] : ["tractorP", "tractorU", "trailer"])) piece(part);
+      return;
+    }
     data = vehGlassData(kind, data);   // (the glass see-through, the cab empty unless someone is in it)
     const RG = RIGS[kind], V = this.vehKit(g, x, y, z, fdir), { P, sees, solid, prismB, prismH, oct, loftSeg, wheel, line, paint, Q, shadeC } = V;
     if(RG.cab === "pod") V.outline = FLEET_OUTLINE;                                                // (the driverless ones)
@@ -257308,13 +257349,13 @@ class WorldScene extends Phaser.Scene {
     /* ONE HALF OF AN ARTICULATED RIG (data.part, the autonomous semi's kingpin: FLEET_STEER.avsemi.trail): 'tractor' is the pod, the
        steer axle and the two drive axles; 'trailer' the box and its tandem. Each is drawn at its own pose, the trailer's front
        face on the kingpin; its own shadow under it */
-    const only = (data && data.part) || null, TK = RG.body === "trailer" && only;
+    const only = (data && data.part) || null, RJ = rigJoint(kind), TK = RJ && only;
     /* the rig's tractor comes whole ('tractor': bobtail, the garage) or in two for the coupled rig, so the trailer can sit between them in the painter's order:
        'tractorU' what lies under the trailer's nose (the drive axles, the frame, the fifth wheel, the fenders) and 'tractorP' the pod and its steer axle */
     const tU = only === "tractorU", tP = only === "tractorP", tAny = only === "tractor" || tU || tP;
     const shOnly = only === "tractorS" || only === "trailerS", noShade = !!(data && data.noShade);       // (a coupled rig's shadows go down first, apart from its parts: 'tractorS', 'trailerS')
     if(!only) this.drawVehicleShadow(g, P, hl, hw);
-    else if(shOnly || (!tP && !noShade)){ const tr_ = only === "tractorS" || tAny, sc_ = tr_ ? 240 : -110, sh_ = tr_ ? 150 : 278; this.drawVehicleShadow(g, (a, b, h) => P(a + sc_, b, h), sh_, hw); }
+    else if(shOnly || (!tP && !noShade)){ const tr_ = only === "tractorS" || tAny, s0_ = tr_ ? (RJ ? RJ.aSl : 176) - 86 : -hl + 2, s1_ = tr_ ? hl : (RJ ? RJ.aSl : 176) - 8, sc_ = (s0_ + s1_)/2, sh_ = (s1_ - s0_)/2; this.drawVehicleShadow(g, (a, b, h) => P(a + sc_, b, h), sh_, hw); }
     if(shOnly) return;
     const parts = [];
     /* flat panels: one on a flank (at b = bb), one on an end (at a) */
@@ -257374,7 +257415,7 @@ class WorldScene extends Phaser.Scene {
     const flaps = () => { if(tAny) return; const fa = Math.min(...W) - r - 6;
       for(const sb of [-nearB, nearB]) solid(prismH([[fa - 2, sb*(hw - 18)], [fa, sb*(hw - 18)], [fa, sb*(hw - 1)], [fa - 2, sb*(hw - 1)]], 6, cz + 14), 0x1b1d21); };
     /* the chassis under it all */
-    if(!tP){ const c0 = TK && tAny ? 90 : -hl + 8, c1 = TK && only === "trailer" ? 150 : tU ? aBk : hl - 30;   // (the under-part's frame ends at the pod's rear face: it ran on under the pod and painted over it from behind)
+    if(!tP || RG.cab === "tractor"){ const c0 = tP ? RJ.aSl : TK && tAny ? RJ.aSl - 86 : -hl + 8, c1 = TK && only === "trailer" ? RJ.aSl - 26 : tU ? (RG.podLen ? aBk : RJ.aSl) : hl - 30;   // (the under-part's frame ends at the pod's rear face: it ran on under the pod and painted over it from behind)
       parts.push({ d: -8000, draw: () => { solid(prismH([[c0, -hw + 22], [c1, -hw + 22], [c1, hw - 22], [c0, hw - 22]], cz - 6, cz + 10), DARK); flaps(); } }); }
     /* reflective tape along a flank's foot, red and white */
     const tape = (a0, a1, h, bb) => { for(let a = a0, k = 0; a < a1 - 10; a += 22, k++) quad(a, a + 11, h, h + 4, bb, k % 2 ? 0xf4f5f2 : 0xd8402f); };
@@ -257532,6 +257573,12 @@ class WorldScene extends Phaser.Scene {
           if(sb === nearB && !edgeOn){ quad(84, aBk - 2, cz + 30, cz + 36, sb*(hw + 3.1), shadeC(col.body, 0.8)); }
         } });
       }
+    } else if(tU){
+      /* (a tractor's back under the trailer's nose: the fifth wheel on its frame, over the drive axles) */
+      parts.push({ d: V.depth(RJ.kp, 0, cz + 20), draw: () => {
+        solid(prismH([[RJ.kp - 34, -32], [RJ.kp + 34, -32], [RJ.kp + 34, 32], [RJ.kp - 34, 32]], cz + 10, cz + 17), 0x3b4148);
+        solid(prismH([[RJ.kp - 26, -24], [RJ.kp + 26, -24], [RJ.kp + 26, 24], [RJ.kp - 26, 24]], cz + 17, cz + 20), 0x6a7178);
+      } });
     } else {
       /* THE TRACTOR: a long bonnet, a tall cab behind it, a sleeper for the semi */
       const { aC, roof, bH, aSl } = C, aRk = h => aC - (h - bH)/(roof - bH)*22;
@@ -257552,14 +257599,19 @@ class WorldScene extends Phaser.Scene {
         }
       }});
       parts.push({ d: V.depth((aSl + aC)/2, 0, 120), draw: () => {
-        if(RG.sleeper){
+        /* back to front (Sir, 2026-12-29: "the truck cab has a draw issue"): the far mirror, then the farther of sleeper and cab -- from behind the
+           sleeper stands before the cab and its fairing (they were painted over its roof, and the far mirror over the lot) */
+        mirror(aC - 14, -nearB, bH + 8, bH + 52);
+        const sleeper = () => {
           solid(prismB([[aSl, cz + 4], [aBk, cz + 4], [aBk, roof + 22], [aSl, roof + 22]], -hw, hw), col.body, (i, n) => n[2] > 0.5 ? shadeC(col.body, 0.95) : col.body);
           quad(aSl + 12, aBk - 12, 128, 150, fb, CARC.glass);                    // the sleeper's window
-        }
+        };
+        if(RG.sleeper && nose) sleeper();
         solid(prismB([[aBk, cz + 4], [aC, cz + 4], [aC, bH], [aC - 22, roof], [aBk, roof]], -hw, hw), col.body, (i, n) => i === 4 ? CARC.windshield : (n[2] > 0.5 ? shadeC(col.body, 0.95) : col.body));
         if(cg && sees(roof - bH, 0, 22)){ const on = (t, b) => P(aC - 22*t, b, bH + (roof - bH)*t);               // (data.cabin: the screen seen through)
           cg([on(0.04, -hw + 5), on(0.04, hw - 5), on(0.96, hw - 5), on(0.96, -hw + 5)], CARC.windshield); }
         if(RG.sleeper) solid(prismB([[aBk, roof], [aBk + 46, roof], [aBk, roof + 22]], -hw + 4, hw - 4), col.body);   // the roof fairing
+        if(RG.sleeper && !nose) sleeper();
         (cg || Q)([P(aBk + 10, fb, bH + 8), P(aRk(bH + 8) - 6, fb, bH + 8), P(aRk(roof - 14) - 6, fb, roof - 14), P(aBk + 10, fb, roof - 14)], CARC.glass);
         if(!cg) Q([P(aBk + 16, fb*1.002, bH + 14), P(aBk + 22, fb*1.002, bH + 14), P(aBk + 32, fb*1.002, roof - 18), P(aBk + 26, fb*1.002, roof - 18)], 0x5c6874);
         line([aBk + 4, fb*1.002, cz + 10], [aBk + 4, fb*1.002, roof - 6], shadeC(col.body, 0.7), 1.4);
@@ -257569,7 +257621,7 @@ class WorldScene extends Phaser.Scene {
         /* the steps up to the door and the chromed fuel tank under it */
         if(!edgeOn) for(const h of [cz + 4, cz + 22]) solid(prismH([[aBk + 54, nearB*(hw - 2)], [aC - 8, nearB*(hw - 2)], [aC - 8, nearB*(hw + 4)], [aBk + 54, nearB*(hw + 4)]], h, h + 4), CHROME);
         if(!edgeOn) solid(loftSeg(aBk + 2, oct(13, cz - 8, cz + 22, nearB*(hw - 12)), aBk + 50, oct(13, cz - 8, cz + 22, nearB*(hw - 12)), 3), CHROME);
-        for(const sb of [-nearB, nearB]) mirror(aC - 14, sb, bH + 8, bH + 52);
+        mirror(aC - 14, nearB, bH + 8, bH + 52);
         if(nose) for(const sb of [-1, 1]) line([aRk(bH) + 0.8, sb*hw*0.1, bH + 4], [aRk(bH + 8) - 2, sb*hw*0.6, bH + 10], 0x22262b, 2);
       }});
       /* the autonomous line's sensors on the cab roof, clear of the sleeper's fairing */
@@ -257585,10 +257637,10 @@ class WorldScene extends Phaser.Scene {
     }
 
     /* ===== THE CAB DOORS (cabDoorParts) ===== */
-    if(only !== "trailer") this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, col.body);
+    if(only !== "trailer" && !tU) this.cabDoorParts(g, V, x, y, z, fdir, data, parts, cabDoorSpec(kind), hw, col.body);
 
     /* ===== THE BODIES ===== */
-    if(tAny){ /* (a tractor carries no body) */ }
+    if(tAny && !(tP && RG.body === "carrier")){ /* (a tractor carries no body; the car carrier's has the rack over its cab) */ }
     else if(RG.body === "box"){
       const a0 = -hl + 2, a1 = aBk - 8, h0 = cz + 16, H = 194, fb2 = nearB*(hw + 2.6);
       parts.push({ d: V.depth((a0 + a1)/2, 0, 100), draw: () => {
@@ -257752,12 +257804,13 @@ class WorldScene extends Phaser.Scene {
         for(const sb of [-nearB, nearB]){ line([a1 - 64, sb*(hw - 16), h0 - 8], [a1 - 64, sb*(hw - 16), 10], STEEL, 4); solid(prismH([[a1 - 72, sb*(hw - 24)], [a1 - 56, sb*(hw - 24)], [a1 - 56, sb*(hw - 8)], [a1 - 72, sb*(hw - 8)]], 4, 10), TRIM); }
         /* the frame rails and the deck */
         solid(prismH([[a0, -hw*0.55], [a1, -hw*0.55], [a1, hw*0.55], [a0, hw*0.55]], h0 - 20, h0 - 8), TRIM);
-        solid(prismH([[a0, -hw - 2], [a1, -hw - 2], [a1, hw + 2], [a0, hw + 2]], h0 - 8, h0), 0x8a6a44, (i, n) => n[2] > 0.5 ? 0x9c7a50 : n[0] > 0.5 ? 0x6e5236 : 0x7a5c3c);
-        for(let a = a0 + 30; a < a1 - 6; a += 30) line([a, -hw, h0 + 0.4], [a, hw, h0 + 0.4], 0x6e5236, 1);      // the planks' seams
-        quad(a0, a1, h0 - 8, h0 - 3, fb2*1.001, STEEL);                                                          // the rub rail
-        for(let a = a0 + 24; a < a1 - 10; a += 48) quad(a, a + 6, h0 - 8, h0, fb2*1.002, 0x2a2c30);              // the stake pockets
+        const cF = 22, wB = hw + 2;                                                                                  // (its nose's corners cut as the box trailer's: it swings clear of the cab)
+        solid(prismH([[a0, -wB], [a1 - cF, -wB], [a1, -wB + cF], [a1, wB - cF], [a1 - cF, wB], [a0, wB]], h0 - 8, h0), 0x8a6a44, (i, n) => n[2] > 0.5 ? 0x9c7a50 : n[0] > 0.5 ? 0x6e5236 : 0x7a5c3c);
+        for(let a = a0 + 30; a < a1 - cF; a += 30) line([a, -hw, h0 + 0.4], [a, hw, h0 + 0.4], 0x6e5236, 1);      // the planks' seams
+        quad(a0, a1 - cF, h0 - 8, h0 - 3, fb2*1.001, STEEL);                                                          // the rub rail
+        for(let a = a0 + 24; a < a1 - cF - 6; a += 48) quad(a, a + 6, h0 - 8, h0, fb2*1.002, 0x2a2c30);              // the stake pockets
         /* the headboard at the front of the deck */
-        solid(prismH([[a1 - 8, -hw], [a1, -hw], [a1, hw], [a1 - 8, hw]], h0, h0 + 70), STEEL, (i, n) => n[2] > 0.5 ? 0xa3aab0 : 0x7a8188);
+        solid(prismH([[a1 - 8, -wB + cF], [a1, -wB + cF], [a1, wB - cF], [a1 - 8, wB - cF]], h0, h0 + 70), STEEL, (i, n) => n[2] > 0.5 ? 0xa3aab0 : 0x7a8188);
         for(const bf of [-0.5, 0, 0.5]) line([a1 - 9, bf*hw, h0 + 4], [a1 - 9, bf*hw, h0 + 66], 0x6a7178, 1.6);
         if(!nose){
           for(const sb of [-1, 1]) endQ(a0 - 0.8, sb*hw*0.7, sb*hw*0.94, h0 - 14, h0 - 6, CARC.tail);
@@ -257791,7 +257844,7 @@ class WorldScene extends Phaser.Scene {
       /* THE STACK, IN ONE PART, painted bottom up: the far posts, the lower
          deck and its cars, the upper deck and its cars, the near posts */
       const stackD = V.depth((a0 + a1)/2, 0, 60);
-      parts.push({ d: stackD, draw: () => {
+      if(!tP) parts.push({ d: stackD, draw: () => {
         post(-nearB);
         deck(a0, a1, dL);
         for(const [a, k] of byDepth(cA.map((a, k) => [a, k]))) carAt(k, a, dL)();
@@ -257806,10 +257859,10 @@ class WorldScene extends Phaser.Scene {
       /* its two posts stand behind the cab: sorted against it by depth, so
          the cab hides them from the front (Sir, 2026-10-11: one showed
          through the windscreen when they were painted with the rack) */
-      parts.push({ d: V.depth(C.aBk - 10, 0, 100), draw: () => {
+      if(only !== "trailer") parts.push({ d: V.depth(C.aBk - 10, 0, 100), draw: () => {
         for(const sb of [-nearB, nearB]) solid(prismH([[C.aBk - 14, sb*(hw - 4)], [C.aBk - 6, sb*(hw - 4)], [C.aBk - 6, sb*hw], [C.aBk - 14, sb*hw]], cz + 10, dH - 5), 0x5d646b);
       }});
-      parts.push({ d: nose ? 8600 : stackD - 0.5, draw: () => {
+      if(only !== "trailer") parts.push({ d: nose || tP ? 8600 : stackD - 0.5, draw: () => {
         deck(C.aBk - 20, C.aC + 40, dH);
         carAt(4, aHr, dH)();
       }});
