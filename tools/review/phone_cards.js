@@ -28,7 +28,7 @@ const SITES = [
       await H.standAt(p, spot || start, -Math.PI/2, view);
       /* (till the camera's zoom has eased in: on a slow machine the first case at each place was measured mid-zoom) */
       await p.evaluate(async () => { const s = game.scene.getScene('world'); let was = -1, still = 0;
-        for(let i = 0; i < 150 && still < 5; i++){ await new Promise(r => setTimeout(r, 100)); const k = s.W(s.botX, s.botY, s.botZ || 0), v = s.K*1e4 + k.x + k.y; still = Math.abs(v - was) < .5 ? still + 1 : 0; was = v; } });
+        for(let i = 0; i < 400 && still < 10; i++){ await new Promise(r => requestAnimationFrame(r)); const k = s.W(s.botX, s.botY, s.botZ || 0), v = s.K*1e4 + k.x + k.y; still = Math.abs(v - was) < .5 ? still + 1 : 0; was = v; } });
       const r = await p.evaluate(async side => {
         const s = game.scene.getScene('world'), wait = ms => new Promise(r => setTimeout(r, ms));
         if(window.garageClose) garageClose(); s.ow.vel = 0;
