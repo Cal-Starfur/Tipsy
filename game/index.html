@@ -239991,11 +239991,10 @@ class WorldScene extends Phaser.Scene {
       }
       queuePerson(m.x, m.y, (g, tt) => {
         const L = crowdLook(sp, 0x5b0b, sp.dog ? { adult: true, aid: 'dog' } : null);   // (by whether they have a dog, not whether it is on screen: the look must not change)
-        if(!dogOn && !sp.carry){                                                         // (from images: folkDraw -- not with a lead or something in their hands)
-          this.folkDraw(layerFor(m.x, m.y), "shp|" + (sp._sid || (sp._sid = ++_strideIds)), sp, m.x, m.y, m.th, L, m.moving, () => walkAt(m.x, m.y), L.dress ? { dress: L.dress } : null);
-          return; }
-        this.drawPersonHull(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, m.moving ? walkAt(m.x, m.y) : 0, m.moving,
-          0, dogOn ? DOG_PAIR.liftT : 0, leash, L.uniform, false, sp.carry ? Object.assign({ dress: L.dress }, sp.carry) : L.dress ? { dress: L.dress } : null);   // (sp.carry: what they came out of a shop's room holding -- WALKIN_STREET)
+        /* (from images: folkDraw -- with their dog's lead live, and sp.carry, what they came out of a shop's room holding: WALKIN_STREET) */
+        const cr = sp.carry, pose = cr ? Object.assign({ dress: L.dress }, cr) : L.dress ? { dress: L.dress } : null;
+        this.folkDraw(layerFor(m.x, m.y), "shp|" + (sp._sid || (sp._sid = ++_strideIds)) + (dogOn ? "|dog" : "") + (cr ? "|c" + (cr._sid || (cr._sid = ++_strideIds)) : ""), sp, m.x, m.y, m.th, L, m.moving,
+          () => walkAt(m.x, m.y), pose, dogOn ? DOG_PAIR.liftT : 0, leash);
       });
     }
     /* (the stories' people matter to play: their ghost when hidden, PERSON_DRAW) */
@@ -260516,11 +260515,12 @@ class WorldScene extends Phaser.Scene {
   /* SOMEONE OF THE STREET (FOLK_SPRITE): walking, one image a step of their stride at their heading, painted once and laid wherever they have got to;
      standing, one. M: their own record; key: who and in what; walk(): their stride's phase now (walkAt or walkSin, which leave
      its angle in _gaitAng); L their look; pose: dress and run only. Live as ever while they turn, are part hidden, or matter to play */
-  folkDraw(g, key, M, x, y, th, L, moving, walk, pose){
-    const at = (gg, a, wp, mv) => this.drawPersonHull(gg, x, y, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, mv, 0, 0, null, L.uniform, false, pose);
+  folkDraw(g, key, M, x, y, th, L, moving, walk, pose, lift, lead){                 // (lift, lead: a dog's owner -- the hand held out, and the lead from it, drawn live over their image)
+    const at = (gg, a, wp, mv) => this.drawPersonHull(gg, x, y, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, mv, 0, lift || 0, gg === g ? lead || null : null, L.uniform, false, pose);
     const F = FOLK_SPRITE, bc = this._bc, A = Math.PI*2, wp = moving ? walk() : 0, ang = _gaitAng;
     if(!F.on || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._photoNoPeople || this._keyP > 0 || this._ghostP || this._xrayMode || this._xrayCap || this._bcPainting || this._bcLiveIn || (CP_FOLK.down.length && cpFolkDown(x, y, null))) return at(g, th, wp, moving);
-    const tq = Math.round(th/A*120), same = M._fkT === tq; M._fkT = tq; M._fkN = same ? (M._fkN || 0) + 1 : 0;
+    const tr = th/A*120, tq = Math.abs(tr - M._fkT) < 0.8 ? M._fkT : Math.round(tr), same = M._fkT === tq;   // (kept till well past it: a heading on the line between two is not a turn)
+    M._fkT = tq; M._fkN = same ? (M._fkN || 0) + 1 : 0;
     if(displacedAt(this, x, y, 0) || this.behindRoomSet(x, y) || this.personVis(x, y, 0, null) !== 0) return at(g, th, wp, moving);
     const ts = this._fsp || (this._fsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0, px: 0, done: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; ts.done = 0; }
@@ -260546,6 +260546,7 @@ class WorldScene extends Phaser.Scene {
       ts.map.set(k, e); ts.px += p.px;
     }
     this.spriteLay(ts, e, x, y, 0);
+    if(lead) lead();
   }
   /* a painted sprite into the store (p: bcPaint's), and one laid at (x, y, z) in the world's order */
   spriteKeep(ts, key, p){
