@@ -112,7 +112,7 @@ function serve(){
      caches, the ground tiles) must not move the next one's numbers, or a
      --only run and a full run disagree */
   const boot = async () => {
-    await p.goto(url + (process.env.PERF_QS || ""));   // (PERF_QS: a query string to boot with, e.g. "?bend=1")
+    await p.goto(url + (process.env.PERF_QS || ""), { timeout: 180000 });   // (PERF_QS: a query string to boot with, e.g. "?bend=1")
     await p.waitForFunction(() => typeof game !== 'undefined' && game.scene && game.scene.getScene('world') && game.scene.getScene('world').route, null, { timeout: 60000 });
     await p.waitForTimeout(3000);
     /* the game boots into the garage (the style shop over the depot): shut
