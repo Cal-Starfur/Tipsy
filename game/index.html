@@ -249249,7 +249249,9 @@ class WorldScene extends Phaser.Scene {
   }
   /* a person drawn in the context of someone who matters to play (PERSON_DRAW's ghost): their draw inside fn */
   keyPerson(fn){ this._keyP = (this._keyP || 0) + 1; try { return fn(); } finally { this._keyP--; } }
-  /* HIDDEN BY WHAT IS DRAWN (PERSON_DRAW). 0 seen, 1 their head hidden, 2 wholly hidden -- the answer for the cell they
+  /* (ONLY SOMETHING OVERHEAD IS NO X-RAY -- Sir, 2026-12-29, Gideon teal under the GO-KARTS sign: "gideon shouldnt be xray right here": what stands on
+     the ground hides the legs before the head, so a head hidden over legs in plain view is a sign, an awning or a branch passing over them) */
+  /* HIDDEN BY WHAT IS DRAWN (PERSON_DRAW). 0 seen, 1 their head and legs hidden, 2 wholly hidden -- the answer for the cell they
      stand in, as last tested; a cell not yet tested (or stale) is asked: its sample points are kept with where in the
      world's order they are drawn (the count of cached pieces placed so far), and personVisEval tests them against
      the pieces placed after, at the end of the frame */
@@ -249318,9 +249320,9 @@ class WorldScene extends Phaser.Scene {
       return false;
     };
     for(const r of pv.rec){
-      const P = r.pts; let n = 0, head = true;
-      for(let i = 0; i < P.length; i += 2){ if(covered(r.seq, P[i], P[i + 1])) n++; else if(i < 6) head = false; }
-      pv.map.set(r.k, { v: n === P.length/2 ? 2 : head ? 1 : 0, fr: pv.fr });
+      const P = r.pts; let n = 0, head = true, legs = true;
+      for(let i = 0; i < P.length; i += 2){ if(covered(r.seq, P[i], P[i + 1])) n++; else if(i < 6) head = false; else if(i === 16) legs = false; }   // (16: the knees, straight under the head)
+      pv.map.set(r.k, { v: n === P.length/2 ? 2 : head && legs ? 1 : 0, fr: pv.fr });
     }
   }
   /* the world flush's start: a new frame's log; the answers kept while what decides them stands (the zoom, the room
