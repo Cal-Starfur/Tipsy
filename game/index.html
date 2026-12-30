@@ -209884,7 +209884,8 @@ function cplQueueStatic(scene, vq){
   for(const L of cplLetters()){
     const isUp = cplLetterUp(L.i);
     if(!scene.visWorldPt(L.xc, L.yf, 420, L.z0 + P.H + 80)) continue;
-    vq.push({ depth: L.xc + L.yf, fn: (g) => scene.bcDraw(g, "cpl|L|" + L.i + "|" + (isUp ? 1 : 0), L.xc, L.yf, gg => cplDrawLetter(scene, gg, L, isUp)) });
+    /* (an empty gap is only its frame, which stands behind the letter: keyed at its own posts, so one coming down to it is drawn over it) */
+    vq.push({ depth: L.xc + L.yf - (isUp ? 0 : CPL_PLAN.D + 16), fn: (g) => scene.bcDraw(g, "cpl|L|" + L.i + "|" + (isUp ? 1 : 0), L.xc, L.yf, gg => cplDrawLetter(scene, gg, L, isUp)) });
     /* its two floodlights, before it (the west one keyed clear of the letter and of one coming down onto its pegs) */
     for(const f of cplFloods(L)) vq.push({ depth: Math.max(f.x + f.y, L.xc + L.yf + 60), fn: (g) => scene.bcDraw(g, "cpl|flood|" + L.i + "|" + f.k, f.x, f.y, gg => cplDrawFlood(scene, gg, f)) });
     /* the floods' light, live at night only: their beams and pools (the lamp kit's glow, in the world's order), and their
