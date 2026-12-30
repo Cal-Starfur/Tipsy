@@ -284635,7 +284635,7 @@ function rkLineupTick(scene, ow, now){
     if(m.done) return;
     const tg = m.path[Math.min(m.k, m.path.length - 1)], dx = tg.x - m.x, dy = tg.y - m.y, d = Math.hypot(dx, dy), last = m.k >= m.path.length - 1;
     if(!last && d < 90){ m.k++; return roll(m, set); }
-    if(d > 3){ const st = Math.min(d, D.rollV*(last ? Math.min(1, 0.3 + d/400) : 1)*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*6);
+    if(d > 3){ const st = Math.min(d, D.rollV*(last ? Math.min(1, 0.3 + d/400) : 1)*dt), want = Math.atan2(dy, dx); m.yaw += walkinAng(want - m.yaw)*Math.min(1, dt*(m.path.turn || 6));   // (turn: a kart keeps its nose along a round bend)
       const go = Math.cos(walkinAng(want - m.yaw)) > 0.3 ? st : st*0.3; m.x += dx/d*go; m.y += dy/d*go; m.moving = true; m.v = go/Math.max(0.001, dt)/1000; }
     else { m.x = m.to.x; m.y = m.to.y; m.yaw += walkinAng(m.to.yaw - m.yaw)*Math.min(1, dt*5); m.moving = false; m.v = 0;
       if(Math.abs(walkinAng(m.to.yaw - m.yaw)) < 0.03){ m.yaw = m.to.yaw; m.done = true; } }
@@ -285152,7 +285152,7 @@ function ddlQueue(scene, vq, P){
 const KTR = { grid: 12640 };
 const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 78, stand: 66,
   /* he waits on his own feet (Sir, 2026-12-29: "dont have him sitting in the [c]art have him just standing there"), his kart in the open bay (from: he sets off for the grid from it) */
-  foot: () => kglMake('noggin'), from: { x: 29752, y: 12330, th: 0 }, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+  foot: () => kglMake('noggin'), from: { x: 29752, y: 13440, th: 0 }, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrLaps(P, laps){
   if(!P) return null;
@@ -285161,8 +285161,14 @@ function ktrLaps(P, laps){
   out.push([P.sx, KG.line - 40]); return out;
 }
 function ktrLeague(){ return !KGV.no && rkOpen(RK_RACES['picnic-park']); }
-/* from his bay down the pit lane and round the wall's end to the grid */
-const KTR_OUT = to => [{ x: 29880, y: 12440 }, { x: 29895, y: 13420 }, { x: 30010, y: 13640 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }];
+/* FROM A BAY STRAIGHT OUT ONTO THE GRID (Sir, 2026-12-29: "i dont like how the cars cant use the pit lane properly to get on the track"): they went the wrong way down the lane, round the wall's
+   end in a hairpin and over the grass. Now the wall stops short of the back of the grid: out of the bay, over the lane, through past the wall's end, and one easy bend the way the race goes onto the spot */
+const KTR_OUT = (to, B) => {
+  const Y = 13350, r = 190, x1 = 30042, o = [], b = (p, q, t) => p*(1 - t)**3 + 3*p*(1 - t)**2*t + 3*q*(1 - t)*t*t + q*t*t*t;
+  for(let i = 1; i <= 8; i++){ const t = i/8; o.push({ x: B.x + (x1 - B.x)*t, y: b(B.y, Y, t) }); }
+  for(let x = x1 + 40; x < to.x - r; x += 40) o.push({ x, y: Y });
+  for(let i = 0; i <= 8; i++){ const a = i/8*Math.PI/2; o.push({ x: to.x - r + Math.sin(a)*r, y: Y - r + Math.cos(a)*r }); }
+  o.push({ x: to.x, y: to.y }); o.turn = 20; return o; };
 
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
@@ -289017,10 +289023,10 @@ function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).lis
    asphalt, the kerbs at its corners, the tyre walls outside them. The ground is laid by the block's ground pass (kgGroundPaint), what
    stands is cached (bcDraw), and only the karts and the people draw live. The karts run round at their own pace, ease for the corners and
    for the one in front, and stop for Tipsey. The league's Picnic Park is laid over it. */
-const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13500 },
+const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13200 },
   pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
     [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
-  tower: { x: 29580, y: 11760 }, kiosk: { x: 29205, y: 13560, hw: 70, hd: 110 }, bays: [12050, 12330, 12610, 12890],
+  tower: { x: 29580, y: 11760 }, kiosk: { x: 29205, y: 13560, hw: 70, hd: 110 }, bays: [12610, 13440, 12890, 13170],   // (the second is the rival's, the last the racer's own: level with the way out onto the grid, KTR_OUT)
   asph: 0x565960, asphP: 0x676a70, edge: 0xf2efe6, red: 0xd23b30, white: 0xf4f1e8, post: 0x2f5f8a, mesh: 0x9fb0bd };
 let _kgPlan;
 const _kgPlans = {};   // (one a layout: KGT; the one laid now is _kgPlan)
@@ -289096,9 +289102,11 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
   const PL = [[30420, 14330], [30080, 14080], [PT.x, 13700], [PT.x, 12600], [PT.x, 11500], [30060, 11130], [30330, 10900]];
   for(let i = 0; i < PL.length - 1; i++){ const m = Math.max(1, Math.round(Math.hypot(PL[i + 1][0] - PL[i][0], PL[i + 1][1] - PL[i][1])/200)); for(let k = 0; k < m; k++){ const f = t => [PL[i][0] + (PL[i + 1][0] - PL[i][0])*t, PL[i][1] + (PL[i + 1][1] - PL[i][1])*t]; line(f(k/m), f((k + 1)/m), PT.half, KG.asphP, 0.45); }
     if(i){ const [cx, cy] = PL[i], Q = []; for(let k = 0; k < 12; k++) Q.push([cx + Math.cos(k/6*Math.PI)*PT.half, cy + Math.sin(k/6*Math.PI)*PT.half]); q4(Q, KG.asphP, 0.45); } }
+  /* the way out onto the grid: past the wall's end, the lane and the track are one road (KTR_OUT) */
+  rect(PT.x, KG.wall.y1, P.sx - P.half + 6, 13560, KG.asphP, 0.45);
   /* the circuit (a league layout's own ground under it, its strips over it: KGT); a league race's pit lane is wide enough to pass a racer in his box, PIT painted on the way in */
   const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
-  if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45); line([30042, 13500], [30042, 11800], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
+  if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45); line([30042, KG.wall.y1], [30042, KG.wall.y0], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
     const G = kglPitPath(), d = G.near(30080, 13990).s, a = G.at(d - 20), b = G.at(d + 20), th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s = Math.sin(th), bar = (u0, u1, v0, v1) => q4([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const m = [(a.x + b.x)/2, (a.y + b.y)/2]; return [m[0] + c*u - s*v, m[1] + s*u + c*v]; }), KG.edge, 0.85);
     bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); }
   const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
@@ -289173,7 +289181,7 @@ function kgQueue(scene, vq){
   P.fence.forEach((f, i) => { if(scene.visWorldPt(f.x, f.y, 180, 120)) vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "kg|f|" + i, f.x, f.y, gb => kgFence(scene, gb, f)) }); });
   P.tyres.forEach((T, i) => { if(scene.visWorldPt(T.x, T.y, 60, 60)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|t|" + i, T.x, T.y, gb => kgTyres(scene, gb, T)) }); });
   P.trees.forEach((t, i) => { if(scene.visWorldPt(t.x, t.y, 200, 380)) vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kg|tr|" + i, t.x, t.y, gb => scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null)) }); });
-  { const W = KG.wall, n = 17; for(let i = 0; i < n; i++){ const y0 = W.y0 + (W.y1 - W.y0)*i/n, y1 = W.y0 + (W.y1 - W.y0)*(i + 1)/n, y = (y0 + y1)/2; if(scene.visWorldPt(W.x, y, 80, 60)) vq.push({ depth: W.x + y, fn: g => scene.bcDraw(g, "kg|w|" + i, W.x, y, gb => { const o = { x: W.x, y, yaw: 0 }; fbBox(scene, gb, o, -10, 10, y0 - y, y1 - y, 0, 32, 0xcfcabd); fbBox(scene, gb, o, -12, 12, y0 - y, y1 - y, 32, 38, i % 2 ? KG.white : KG.red); }) }); } }
+  { const W = KG.wall, n = Math.round((W.y1 - W.y0)/100); for(let i = 0; i < n; i++){ const y0 = W.y0 + (W.y1 - W.y0)*i/n, y1 = W.y0 + (W.y1 - W.y0)*(i + 1)/n, y = (y0 + y1)/2; if(scene.visWorldPt(W.x, y, 80, 60)) vq.push({ depth: W.x + y, fn: g => scene.bcDraw(g, "kg|w|" + i, W.x, y, gb => { const o = { x: W.x, y, yaw: 0 }; fbBox(scene, gb, o, -10, 10, y0 - y, y1 - y, 0, 32, 0xcfcabd); fbBox(scene, gb, o, -12, 12, y0 - y, y1 - y, 32, 38, i % 2 ? KG.white : KG.red); }) }); } }
   /* the lights over the line: a post each side, the beam in four */
   { const y = KG.line - 40, V = KG.half + 28, x = 30300; if(scene.visWorldPt(x, y, 260, 320)){
     for(const sd of [-1, 1]) vq.push({ depth: x + sd*V + y, fn: g => scene.bcDraw(g, "kg|lp|" + sd, x + sd*V, y, gb => { const o = { x: x + sd*V, y, yaw: 0 }; fbBox(scene, gb, o, -14, 14, -14, 14, 0, 8, 0x9b968c); fbBox(scene, gb, o, -6, 6, -6, 6, 8, 236, 0x3d4349); }) });
@@ -289196,7 +289204,7 @@ function kgQueue(scene, vq){
 }
 SEASON_HOOKS.queue.push(kgQueue);
 /* its people (the kiosk's keeper is drawn with it: kgQueue): four along the pit lane watching (they turn as the karts go by) */
-const KG_FOLK = [[29960 - 180, 11930], [29960 - 180, 12210], [29960 - 180, 12470], [29960 - 180, 13250]];
+const KG_FOLK = [[29960 - 180, 11930], [29960 - 180, 12210], [29960 - 180, 12470], [29960 - 180, 12750]];
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const P = kgPlan(); if(!P || !kgNear(P)) return; const L = kgLooks();
   KG_FOLK.forEach(([x, y], i) => fbPerson(scene, keyQueue, layerFor, { x, y, th: (i % 2 ? 0.22 : -0.18) }, L.ppl[i])); });
 function kgSolidAt(x, y, R){
@@ -289272,7 +289280,7 @@ function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.b
 /* STORY, THEN EXHIBITION (Sir, 2026-12-29: "we dont race as tipsey so this will have to be a Gideon mission. in this race the player is givine gideon to race only but when we switch it over from story mode to exhibition mode for racing they
    can pick whom ever they like"): till a league race is won it is Gideon's: he rolls in at the gate as Axle asks, his kart empty in its bay (kglGid), and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
    drives: he waits where he stopped, and the view comes back to him at the end (kglOut, kglHome). ?race=picnic&story=1 opens it as the story again, story=0 as the exhibition, for that session */
-const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29730, y: 12800, v: 0.46, brake: 170, says: { replyAt: now => { const p = kglGidAt(now); return p && { x: p.x, y: p.y, h: 190 }; }, replyOver: true }, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
+const KGL_BAY = { x: 29752, y: 13170, th: 0 }, KGL_GID = { x: 29730, y: 13080, v: 0.46, brake: 170, says: { replyAt: now => { const p = kglGidAt(now); return p && { x: p.x, y: p.y, h: 190 }; }, replyOver: true }, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
 const KGL_MODE = (() => { try { return new URLSearchParams(location.search).get('story'); } catch(e){ return null; } })();
 function kglStory(){ return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won['picnic-park'] : !storyDone('picnic-park'); }
 function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 'humanoid'; }
@@ -289786,9 +289794,9 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go, no) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, rollV: 460, pick: (go, no) => kglStory() ? kglGidGo(go, no) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
-    lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29880, y: 13010 }].concat(KTR_OUT(to).slice(1)),
+    lineup: (to, who) => KTR_OUT(to, who === 'r' ? KTR_RIVAL.from : KGL_BAY),
     on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
       quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; if(KGL.story && RK.won[id === 'picnic' ? 'picnic-park' : id]) KGL.gidStay = true; kglLay(scene, null); KGL.tip = null; if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
 
