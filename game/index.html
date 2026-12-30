@@ -4034,6 +4034,7 @@ const GAIT_R = 16, GAIT_CELL = 64, GAIT_PER_UNIT = PEOPLE_ART.walkSpeed/PEOPLE_W
 const GAIT_VMAX = 0.3, GAIT_RMAX = 60, GAIT_MAXSTEP = Math.PI/2 - 0.25;   // (units/ms: past the fastest on foot; RMAX: under a cell, the search's reach)
 let _gaitA = new Map(), _gaitB = new Map(), _gaitFrame = -1, _gaitT = 0, _gaitRad = GAIT_R;
 function walkAt(x, y, mult = 1, ph = 0){
+  if(mult === 1 && meetJogging(x, y)) mult = MEET_JOG.mult;      // (over to Tipsey at a jog)
   const f = _gaitNow();
   if(f !== _gaitFrame){ _gaitFrame = f; const o = _gaitB; _gaitB = _gaitA; _gaitA = o; _gaitA.clear();   // (A: this frame's, B: last frame's)
     const t = performance.now(), dt = _gaitT ? Math.min(250, t - _gaitT) : 16.7; _gaitT = t;
@@ -23831,12 +23832,13 @@ function shopStepKeeper(shop, by){
   return s || (d && d.keeper) || null;
 }
 function shopStepName(shop, by){ const k = shopStepKeeper(shop, by); return (k && k.name) || shop; }
-/* WHERE THEY STAND: beside him ACROSS THE SCREEN (the meet kit's gap, MEET.gap: the same depth, his left or right), each turned straight to
+/* WHERE THEY STAND: in front of him (meetAhead); where nothing there is clear, beside him ACROSS THE SCREEN (MEET.gap: the same depth, his left or right), each turned straight to
    the other -- on the side whose spot is clear of the room's fixtures and walls, with no fixture between it and the eye (shopStepSide), the side
    nearer where they come from first; failing both where he stopped, the mat's own side (shopStepSpot: there is always one). In room coords */
 function shopStepMeetSpot(pk, ow, k, offer){
   const ta = ow.px - pk.x0, tb = ow.py - pk.y0, m = k && k._m;
   const dist = q => m ? Math.hypot(q[0] - m.a, q[1] - m.b) : 0;
+  if(m){ const q = meetAhead(ow, { x: pk.x0 + m.a, y: pk.y0 + m.b }, scn()); if(q) return [q.x - pk.x0, q.y - pk.y0]; }   // (in front of him as he stands: the meet kit's way)
   for(const gap of [MEET.gap, MEET.gap + 15, MEET.gap - 10]){
     const S = [-1, 1].map(sd => shopStepSide(pk, ta, tb, sd, gap)).filter(Boolean).sort((p, q) => dist(p) - dist(q));
     if(S.length) return S[0];
@@ -23953,7 +23955,7 @@ function shopStepTick(scene, ow){
     C.st = 'meet'; ow.vel = 0; cineBars(true);
     const to = pts[pts.length - 1];
     const old = shopStepWalkOf(k); if(old) SHOP_STEP.walks.splice(SHOP_STEP.walks.indexOf(old), 1);
-    C.W = { keeper: k, has: C.has || null, P: { pts, t0: now, faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), th0: m ? m.th : null } };
+    C.W = { keeper: k, has: C.has || null, P: { pts, ...(walkPathLen({ pts }) > MEET_JOG.min ? { v: MEET_JOG.v, jogIn: true } : {}), t0: now, faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), th0: m ? m.th : null } };
     SHOP_STEP.walks.push(C.W);
     C.M = { t0: now, walkMs: walkPathMs(C.W.P), leave: null, card: false, botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
     if(typeof sfxThump === "function") sfxThump(0.2);
@@ -24105,6 +24107,14 @@ function kerbDropOutside(c){
 }
 /* where the keyholder stands to hand it over outside: beside him across the screen (the meet kit's gap), on the side clear of the step, the door's
    jambs, a pole or a person (meetSide's own test, and off the step); the side toward the door first */
+/* the drop's customer in front of him as he stopped (meetAhead), found once a stop: the win asks every frame, and he turns meanwhile */
+function wonAhead(sc){
+  const K = sc._wonAhead;
+  if(K && K.route === sc.route && Math.abs(K.x - sc.botX) + Math.abs(K.y - sc.botY) < 2) return K.to;
+  const g = sc.route && sc.route.grid, to = sc.ow ? meetAhead(sc.ow, sc.wonDoor, sc, { ok: (x, y) => !(g && hoodShopStepsNear(g, x, y, 14).length) }) : null;
+  sc._wonAhead = { route: sc.route, x: sc.botX, y: sc.botY, to };
+  return to;
+}
 function kerbDropMeet(scene, tw, bx, by){
   const g = scene.route && scene.route.grid, gap = MEET.gap/Math.SQRT2;
   const at = sd => ({ x: bx + sd*gap, y: by - sd*gap });
@@ -24500,7 +24510,8 @@ function houseShowInStart(scene, pk){
   let side = 1, best = -1e9;
   for(const sd of [1, -1]){ const q = { x: P.x + sd*MEET.gap/Math.SQRT2, y: P.y - sd*MEET.gap/Math.SQRT2 }, lat = (q.x - d.x)*o.x + (q.y - d.y)*o.y;
     const sc = lat + (clear(q.x, q.y) ? 200 : 0) - (meetHiddenBy(scene, q, avoid) > 0 ? 150 : 0); if(sc > best){ best = sc; side = sd; } }   // (and not behind a trunk: houseMeetAvoid)
-  const M = meetWalk({ px: P.x, py: P.y, yaw: ow.yaw }, houseWorldPt(pk, m.a, m.b), t, side, scene);
+  const bot = { px: P.x, py: P.y, yaw: ow.yaw, world: W }, front = meetAhead(bot, { x: d.x, y: d.y }, scene, { avoid, ok: (x, y) => (x - d.x)*o.x + (y - d.y)*o.y >= 40 });   // (in front of him as he stands, clear of the doorway)
+  const M = meetWalk(bot, houseWorldPt(pk, m.a, m.b), t, front || { side }, scene);
   M.botTh0 = ow.yaw;
   const toR = houseRoomPt(pk, M.to.x, M.to.y), inP = [D.P0[0] - D.n[0]*70, D.P0[1] - D.n[1]*70], outP = [D.P0[0] + D.n[0]*30, D.P0[1] + D.n[1]*30];
   const way = walkinPath(R, [m.a, m.b], inP, walkinAvoid(R, s, null, true)) || [inP];
@@ -26865,7 +26876,7 @@ function shopDoorMeet(ow, S, fallback, now, scene){
   const rv = S.e.rv, from = { x: S.x - rv.x*40, y: S.y - rv.y*40 }, via = { x: S.x + rv.x*70, y: S.y + rv.y*70 };
   const M = cakeMeet(ow, from, now, scene);
   const walk = Math.hypot(via.x - from.x, via.y - from.y) + Math.hypot(M.to.x - via.x, M.to.y - via.y);
-  return { ...M, via, walkMs: meetWalkMs(walk) };
+  return { ...M, via, walkMs: meetComeMs(walk) };
 }
 /* who is out of a shop's door for a mission now: the cake's baker, Gus's
    florist or baker (drawn through the door, and it opens for them) */
@@ -26937,9 +26948,9 @@ const BALL_CAKE = [1080, 600];                                             // th
 /* (one picker: meetSpot -- cakeMeet is the meeting it makes, for the callers that build their own) */
 function cakeMeet(ow, from, now, scene, z){
   const to = meetSpot(ow, from, scene, null, z), walk = Math.hypot(to.x - from.x, to.y - from.y);
-  return { from, to, t0: now, walkMs: meetWalkMs(walk), leave: null, card: false,
+  return meetNear(ow, { from, to, t0: now, walkMs: meetComeMs(walk), jogIn: true, leave: null, card: false,
            faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)),
-           botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
+           botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw });
 }
 function cakeNav(scene, to, name){
   if(typeof gpsNavTo !== "function" || scene.mode !== "freeroam") return;
@@ -28625,7 +28636,7 @@ function tixWalk(ow, pts, now, scene){
   const last = pts[pts.length - 1], side = meetSide(ow, last, scene), M = meetWalk(ow, last, now, side, scene);
   const way = pts.concat([M.to]);
   let L = 0; for(let i = 1; i < way.length; i++) L += Math.hypot(way[i].x - way[i - 1].x, way[i].y - way[i - 1].y);
-  return Object.assign(M, { way, len: L, walkMs: walkPathMs({ pts: way }) });
+  return Object.assign(M, { way, len: L, walkMs: meetComeMs(L) });
 }
 function tixWalkAt(M, now){
   if(!M) return null;
@@ -35533,10 +35544,11 @@ function trophyInW(q){ return { x: TROPHY_IN.x0 + q[0], y: TROPHY_IN.y0 + q[1] }
 /* which side of him the engraver stands (meetWalk): his right on the screen,
    the open floor, unless something stands there -- then his left, then
    wherever meetSpot finds (0) */
-function trophyMeetSide(scene, ow){
+function trophyMeetSide(scene, ow, from){
+  const inn = (x, y) => x > TROPHY_IN.x0 + 60 && y < TROPHY_IN.y0 + TROPHY_IN.D - 70, front = meetAhead(ow, from, scene, { ok: inn }); if(front) return front;   // (in front of him first)
   for(const sd of [1, -1]){
     const x = ow.px + sd*MEET.gap/Math.SQRT2, y = ow.py - sd*MEET.gap/Math.SQRT2;
-    if(owSpotClear(scene, x, y, 22) && x > TROPHY_IN.x0 + 60 && y < TROPHY_IN.y0 + TROPHY_IN.D - 70) return sd;   // (clear of the windows' cups, D - 44)
+    if(owSpotClear(scene, x, y, 22) && inn(x, y)) return { side: sd };   // (clear of the windows' cups, D - 44)
   }
   return 0;
 }
@@ -37227,6 +37239,7 @@ function walkinBanTick(scene, ow){
     for(const tw of [0, -0.4, 0.4, -0.7, 0.7]){ for(const sd of [1, -1]){ const to = spotAt(sd, sd > 0 ? tw : -tw);
       if(pass(to) && inRoom(to) && walkinClear(G, to, [Math.min(pk.w - 1, to[0] + 50), Math.min(pk.d - 1, to[1] + 50)], WALKIN_CLEAR - 3, null)){ okTo = to; okSide = sd; break; } } if(okTo) break; }
     if(okTo) break; }
+    { const q = meetAhead(ow, { x: pk.x0 + m.a, y: pk.y0 + m.b }, scene, { ok: (x, y) => { const to = [x - pk.x0, y - pk.y0]; return offDown(to) && inRoom(to); } }); if(q){ okTo = [q.x - pk.x0, q.y - pk.y0]; okSide = null; } }   // (in front of him first)
     if(!okTo) for(const sd of [1, -1]) if(inRoom(spotAt(sd, 0))){ okSide = sd; break; }
     if(okSide != null) side = okSide;
     const from = { x: pk.x0 + m.a, y: pk.y0 + m.b }, M = meetWalk(ow, from, t, side, scene);
@@ -60433,13 +60446,13 @@ function fourthTick(scene, ow){
       if(now < R.engT) return;
       R.stage = 'engraved';
       const p = fourthEngAt(now) || fourthEngHome();
-      R.eng = { ...meetWalk(ow, { x: p.x, y: p.y }, now, trophyMeetSide(scene, ow), scene), has: 'fourth', stay: true };
+      R.eng = { ...meetWalk(ow, { x: p.x, y: p.y }, now, trophyMeetSide(scene, ow, p), scene), has: 'fourth', stay: true };
       ow.vel = 0;
       return;
     }
     if(!M || (R.stage === 'engraved' && M.path)){
       const p = (M && fourthEngAt(now)) || fourthEngHome();
-      R.eng = { ...meetWalk(ow, { x: p.x, y: p.y }, now, trophyMeetSide(scene, ow), scene), has: R.stage === 'engraved' ? 'fourth' : null, stay: true };
+      R.eng = { ...meetWalk(ow, { x: p.x, y: p.y }, now, trophyMeetSide(scene, ow, p), scene), has: R.stage === 'engraved' ? 'fourth' : null, stay: true };
       ow.vel = 0;
       if(typeof sfxThump === "function") sfxThump(0.2);
     }
@@ -64411,6 +64424,7 @@ function meetArcOk(a){
   return !(dA(a, -3*Math.PI/4) < Math.PI/4 + 0.01 || dA(a, Math.PI/4) < Math.PI/4 + 0.01);
 }
 function meetSpot(ow, from, scene, avoid, z){
+  { const q = meetAhead(ow, from, scene, { avoid }); if(q) return q; }          // (in front of him: everyone's first choice; the rest is where nothing there is clear)
   avoid = meetAvoidNear(scene, ow).concat(avoid || []);
   const dA = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
   const fa = Math.atan2(from.y - ow.py, from.x - ow.px), K = (scene && scene.K) || 1;
@@ -67450,7 +67464,9 @@ function fvoDanaStart(scene, ow, pk){
   let okTo = null, side = -1;
   for(const tw of [0, -0.4, 0.4, -0.7, 0.7]){ for(const sd of [-1, 1]){ const to = spotAt(sd, sd > 0 ? tw : -tw);
     if(inRoom(to) && walkinClear(G, to, [Math.min(pk.w - 1, to[0] + 50), Math.min(pk.d - 1, to[1] + 50)], WALKIN_CLEAR - 3, null)){ okTo = to; side = sd; break; } } if(okTo) break; }
-  const from = { x: pk.x0 + m.a, y: pk.y0 + m.b }, M = meetWalk(ow, from, t, side, scene);
+  const from = { x: pk.x0 + m.a, y: pk.y0 + m.b };
+  { const q = meetAhead(ow, from, scene, { ok: (x, y) => inRoom([x - pk.x0, y - pk.y0]) }); if(q) okTo = [q.x - pk.x0, q.y - pk.y0]; }   // (in front of him first)
+  const M = meetWalk(ow, from, t, side, scene);
   if(okTo){ M.to = { x: pk.x0 + okTo[0], y: pk.y0 + okTo[1] }; M.faceTh = meetCheat(Math.atan2(ow.py - M.to.y, ow.px - M.to.x)); M.botTh = meetCheat(Math.atan2(M.to.y - ow.py, M.to.x - ow.px)); }
   const to = [M.to.x - pk.x0, M.to.y - pk.y0], way = walkinPath(R, [m.a, m.b], to, walkinAvoid(R, s, bot, true)) || [to];
   const Rn = fbRun('fv-ollie'); Rn.dana = { s, M, Q: walkinPoly([[m.a, m.b]].concat(way)), face: M.faceTh, t, card: false };
@@ -68800,19 +68816,71 @@ function meetDoorWalkers(scene, t){
     if(q.moving) out.push({ x: q.x, y: q.y, th: q.th, moving: true, kind: 'mission' }); }
   return out;
 }
-/* WHERE HE IS LOOKING (Sir, 2026-12-28: "when the people walk up they shouldn't go past tipsey and make him turn they should land in a way that he
-   doesn't have to turn"): MEET.gap out along the way he already faces, so he need not turn. Never past him: at most 80 degrees round from the way
-   they come. Never square between him and the camera, where they would hide him. The nearest to that which is clear pavement or grass */
-function meetAhead(ow, from, scene){
-  const W = a => Math.atan2(Math.sin(a), Math.cos(a)), come = Math.atan2(from.y - ow.py, from.x - ow.px), eye = Math.PI/4, side = 1.4, hide = 0.4;
-  const at = a => ({ x: ow.px + Math.cos(a)*MEET.gap, y: ow.py + Math.sin(a)*MEET.gap });
-  const ok = a => { const q = at(a); return Math.abs(W(a - come)) <= side + 0.01 && Math.abs(W(a - eye)) >= hide - 0.01 && owSpotClear(scene, q.x, q.y, 24) && ow.world.surfaceAt(q.x, q.y) !== 'road'; };
-  const a0 = come + Math.max(-side, Math.min(side, W(ow.yaw - come)));
-  for(let k = 0; k <= 32; k++) for(const m of k ? [1, -1] : [1]) if(ok(a0 + m*k*0.1)) return at(a0 + m*k*0.1);
-  return null;
+/* IN FRONT OF HIM, WHERE HE STANDS (Sir, 2026-12-28: "when the people walk up they shouldn't go past tipsey and make him turn they should land in
+   a way that he doesn't have to turn"; 2026-12-30: "make it standard that the people go to where tipsy is to talk to him" -- the Letters on the
+   Hill crew's way, now everyone's: mission greetings, pickups, handovers, owners, guards, police, rivals). MEET.gap out along the way he already
+   faces. Never past him: at most 80 degrees round from the way they come. Never square between him and the camera, where they would hide him.
+   Never on someone else already standing with him (MEET_NEAR), nor on his cart, nor a step up or down from him. The nearest to that which is
+   clear ground (in a room, its own floor), first of all where nothing drawn hides them; null: nowhere, and the caller's side (meetSide) stands.
+   o: { gap, R (their radius), ok(x, y) (the caller's own test), avoid (meetHiddenBy's points) } */
+const MEET_NEAR = { list: [], gap: 60, ms: 30000 };
+function meetNear(ow, W){ const L = MEET_NEAR.list; L.push({ W, to: W.to, px: ow.px, py: ow.py, t: performance.now() }); if(L.length > 12) L.shift(); return W; }
+/* a spot on a room's floor: 0 not free, 1 free but behind a fixture from the eye, 2 clear */
+function meetRoomOk(scene, bx, by, x, y){
+  const pk = scene && scene._inside; if(!pk) return 2;
+  const a = x - pk.x0, b = y - pk.y0;
+  try {
+    if(pk.name === 'Maritime Mall Interior') return mallFree(MALL_LVL === 1 ? 1 : 0, a, b) ? 2 : 0;
+    if(pk === hospInPocket()) return hospInFree(HOSP_IN.floor, a, b) ? 2 : 0;
+    const R = pk._life; if(!R) return 2;
+    const G = walkinGrid(R);
+    if(!(a > WALKIN_R + 4 && b > WALKIN_R + 4 && a < G.W - WALKIN_R - 4 && b < G.D - WALKIN_R - 4)) return 0;
+    if(!G.sol.every(q => walkinSolidDist(q, a, b) >= WALKIN_R + 6) || !walkinClear(G, [bx - pk.x0, by - pk.y0], [a, b], WALKIN_R - 3, null)) return 0;
+    return shopStepSeen(pk, a, b, 16, 20) ? 2 : 1;
+  } catch(e){ return 2; }
 }
-function meetWalk(ow, from, t0, side, scene, avoid){                       // (side: -1, +1, or the very point they stop at: meetAhead)
-  const to = side && side.x != null ? { x: side.x, y: side.y } : side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
+function meetAhead(ow, from, scene, o){
+  o = o || {}; scene = scene || (typeof scn === "function" ? scn() : null); if(!scene || !from) return null;
+  const W = a => Math.atan2(Math.sin(a), Math.cos(a)), eye = Math.PI/4, side = 1.4, hide = 0.55, gap = o.gap || MEET.gap, inn = !!scene._inside;
+  const come = Math.atan2(from.y - ow.py, from.x - ow.px), wd = ow.world || (scene.ow && scene.ow.world), surf = (x, y) => !inn && wd && wd.surfaceAt ? wd.surfaceAt(x, y) : null;
+  const gz = (x, y) => !inn && WORLDGEN_COAST ? sierraZ(x, y) : 0, z0 = gz(ow.px, ow.py), onRoad = surf(ow.px, ow.py) === 'road', tn = performance.now();
+  const others = MEET_NEAR.list.filter(e => e.W.leave == null && tn - e.t < MEET_NEAR.ms && Math.abs(e.px - ow.px) + Math.abs(e.py - ow.py) < 6 && Math.hypot(e.to.x - from.x, e.to.y - from.y) > 30);   // (not himself, meeting him again from where he stands)
+  const cart = typeof FU_CART !== "undefined" && FU_CART.mode && !inn ? FU_CART : null, K = scene.K || 1;
+  const at = a => ({ x: ow.px + Math.cos(a)*gap, y: ow.py + Math.sin(a)*gap });
+  let avoid = null;
+  const good = a => {                                            // 0 no, 1 clear, 2 clear and nothing drawn over them
+    if(Math.abs(W(a - come)) > side + 0.01 || Math.abs(W(a - eye)) < hide - 0.01) return 0;
+    const q = at(a);
+    if(!owSpotClear(scene, q.x, q.y, o.R || 24) || (!onRoad && surf(q.x, q.y) === 'road') || Math.abs(gz(q.x, q.y) - z0) > 20) return 0;
+    if(others.some(e => Math.hypot(e.to.x - q.x, e.to.y - q.y) < MEET_NEAR.gap) || (cart && Math.hypot(cart.x - q.x, cart.y - q.y) < 95)) return 0;
+    if(!inn && typeof fuCartSolid === "function" && fuCartSolid(q.x, q.y, 16)) return 0;
+    if(o.ok && !o.ok(q.x, q.y)) return 0;
+    const rm = meetRoomOk(scene, ow.px, ow.py, q.x, q.y); if(rm < 2) return rm;
+    if(meetCoverAt(scene, q.x, q.y, z0) > 0) return 1;
+    if(!avoid) avoid = meetAvoidNear(scene, ow).concat(o.avoid || []);
+    return meetHiddenBy(scene, q, avoid)/K > 8 ? 1 : 2;
+  };
+  const a0 = come + Math.max(-side, Math.min(side, W(ow.yaw - come)));
+  let second = null;
+  for(let k = 0; k <= 32; k++) for(const m of k ? [1, -1] : [1]){ const a = a0 + m*k*0.1, v = good(a); if(v === 2) return at(a); if(v === 1 && !second) second = at(a); }
+  return second;
+}
+/* AT A JOG (Sir, 2026-12-30: the crew's jog over to him, everyone's): the walk up to him is at MEET_JOG.v when it is longer than MEET_JOG.min;
+   back at a walk (meetBackMs). The legs take a runner's cadence while they jog (meetJogMark, read by walkAt) */
+const MEET_JOG = { v: 0.15, min: 110, mult: 1.5, marks: [] };
+function meetComeMs(d){ return d < MEET_JOG.min ? meetWalkMs(d) : Math.max(MEET_WALK.minMs, d/MEET_JOG.v + MEET_WALK.easeMs); }
+function meetWayLen(W){
+  const v = W.via, w = meetWayOf(W);
+  return v ? Math.hypot(v.x - W.from.x, v.y - W.from.y) + Math.hypot(W.to.x - v.x, W.to.y - v.y) : w ? walkPathLen(W._wp && W._wp.pts === w ? W._wp : (W._wp = { pts: w })) : Math.hypot(W.to.x - W.from.x, W.to.y - W.from.y);
+}
+function meetBackMs(W){ return W.jogIn ? Math.max(W.walkMs, meetWalkMs(meetWayLen(W))) : W.walkMs; }
+function meetJogMark(x, y){ const L = MEET_JOG.marks, f = _gaitNow(); while(L.length && (f - L[0].f > 1 || L.length > 40)) L.shift(); L.push({ x, y, f }); }
+function meetJogging(x, y){ const L = MEET_JOG.marks; if(!L.length) return false; const f = _gaitNow(), V = POCKET_VIEW;
+  return L.some(q => f - q.f <= 1 && ((Math.abs(q.x - x) < 5 && Math.abs(q.y - y) < 5) || (V && Math.abs(q.x + V.dx - x) < 5 && Math.abs(q.y + V.dy - y) < 5))); }
+/* side: whom it falls to when nowhere in front of him is clear -- -1, +1, 0 (meetSpot's pick) -- or the very point they stop at, or { side: +-1 } to force it */
+function meetWalk(ow, from, t0, side, scene, avoid){
+  const ahead = side && typeof side === 'object' ? null : meetAhead(ow, from, scene, { avoid }); if(side && side.side) side = side.side;
+  const to = ahead ? ahead : side && side.x != null ? { x: side.x, y: side.y } : side ? { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 } : meetSpot(ow, from, scene, avoid);
   const _sc = scene || (typeof game !== "undefined" && game.scene ? game.scene.getScene("world") : null);
   /* out by the door's step first if it sets off inside (meetDoorVia), then round what stands in the way from there (streetWay) */
   const step = from && to ? meetDoorVia(from, to, _sc) : null;
@@ -68820,12 +68888,12 @@ function meetWalk(ow, from, t0, side, scene, avoid){                       // (s
   if(step){ const st = { x: step.x, y: step.y }, rest = streetWay(_sc, st, to, ow); way = [from, { x: step.inX, y: step.inY }].concat(rest || [st, to]); }
   else way = streetWay(_sc, from, to, ow);
   const walk = way ? walkPathLen({ pts: way }) : Math.hypot(to.x - from.x, to.y - from.y);
-  const W = { from, to, way, t0, walkMs: meetWalkMs(walk), leave: null, card: false, ...(step ? { doorStep: way[1], doorOut: way[2] } : {}),
+  const W = { from, to, way, t0, walkMs: meetComeMs(walk), jogIn: true, leave: null, card: false, ...(step ? { doorStep: way[1], doorOut: way[2] } : {}),
            faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)),           // theirs: to him
            botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)),            // his: to them
            botTh0: ow.yaw };
   MEET_DOOR.live.push(W); if(MEET_DOOR.live.length > 60) MEET_DOOR.live.shift();
-  return W;
+  return meetNear(ow, W);
 }
 /* while they come up and stand with him: he turns to them (over turnMs, the
    short way round) and waits */
@@ -68844,8 +68912,8 @@ function hospWalkAt(W, now){
   const a = W.from, b = W.to;
   let k, back = false;
   if(W.leave == null) k = Math.min(1, (now - W.t0)/W.walkMs);
-  else { k = 1 - (now - W.leave)/W.walkMs; back = true; if(k <= 0) return null; }
-  const e = meetWalkFrac(k*W.walkMs, W.walkMs);                                  // (one pace, eased only at the ends: MEET_WALK)
+  else { const T = meetBackMs(W); k = 1 - (now - W.leave)/T; back = true; if(k <= 0) return null; }   // (back at a walk)
+  const ms = back ? meetBackMs(W) : W.walkMs, e = meetWalkFrac(k*ms, ms);                                  // (one pace, eased only at the ends: MEET_WALK)
   let x = a.x + (b.x - a.x)*e, y = a.y + (b.y - a.y)*e, dir = Math.atan2(b.y - a.y, b.x - a.x);
   /* by way of a point (via: out through a shop's doorway, shopDoorMeet) */
   const v = W.via;
@@ -68880,6 +68948,7 @@ function hospWalkAt(W, now){
       const s = u*u*(3 - 2*u), d0 = Math.atan2(Math.sin(th - st), Math.cos(th - st)); th = st + d0*s;
     }
   }
+  if(moving && !back && W.jogIn && now >= W.t0 && meetWayLen(W)/W.walkMs > 0.09) meetJogMark(x, y);
   return { x, y, th, moving };
 }
 /* A WALK ALONG A WAY (the mission audit, R14: Marisol and Forno's cook skated at 0.096 on a smoothstep, the judge and
@@ -68908,7 +68977,7 @@ function walkPathPoint(pts, d){
 function walkPathMs(P){ return Math.max(MEET_WALK.minMs, walkPathLen(P)/(P.v || PEOPLE_WALK_V) + MEET_WALK.easeMs); }
 function walkPathAt(P, now){
   if(!P || !P.pts || P.pts.length < 1) return null;
-  const T = walkPathMs(P), L = walkPathLen(P), back = P.leave != null;
+  const L = walkPathLen(P), back = P.leave != null, T = back && P.jogIn ? meetWalkMs(L) : walkPathMs(P);   // (jogIn: over at a jog, back at a walk)
   let ms = back ? T - (now - P.leave) : now - P.t0;
   if(back && ms <= 0) return null;
   ms = Math.max(0, Math.min(T, ms));
@@ -68925,6 +68994,7 @@ function walkPathAt(P, now){
   else if(back){ const u = Math.min(1, (now - P.leave)/MEET.turnMs); if(u < 1) th = ease(end, dir + Math.PI, u); }
   else if(P.th0 != null){ const u = Math.max(0, Math.min(1, (now - P.t0)/MEET.turnMs));   // (clamped both ways: before t0 a negative u went through the ease's cubic and spun him several times round)
     if(u < 1) th = ease(P.th0, th, u); }   // (setting off: from the way they stood)
+  if(P.jogIn && moving && !back && P.v && now >= P.t0) meetJogMark(p.x, p.y);
   return { x: p.x, y: p.y, z: p.z, ride: p.ride, th, moving, there };
 }
 /* the doctor, where he is now (null: inside) -- out, standing, or going back */
@@ -73208,7 +73278,7 @@ function svlSterlingPlan(scene, ow, R, now){
 /* where Sterling is: { x, y, th, moving } -- or null while he is in the van */
 function svlSterlingAt(S, now){
   const A = SVL_ARRIVE, v = PEOPLE_WALK_V;
-  if(S.ph === 'out'){ const d = (now - S.t)*v; if(d < S.P.len){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th, moving: true, d }; } }
+  if(S.ph === 'out'){ const d = (now - S.t)*MEET_JOG.v; if(d < S.P.len){ const p = svlPolyAt(S.P, d); meetJogMark(p.x, p.y); return { x: p.x, y: p.y, th: p.th, moving: true, d }; } }
   if(S.ph === 'out' || S.ph === 'talk' || S.ph === 'wait'){ const q = S.M.to; return { x: q.x, y: q.y, th: S.M.faceTh, moving: false, d: S.P.len }; }
   if(S.ph === 'back'){ const d = S.P.len - (now - S.t)*v; if(d > 0){ const p = svlPolyAt(S.P, d); return { x: p.x, y: p.y, th: p.th + Math.PI, moving: true, d }; } }
   return null;
@@ -205093,7 +205163,7 @@ function vdOut(ow, who, now, scene){
   const from = { x: at.x, y: at.y };
   const M = meetWalk(ow, g, now, meetSide(ow, g, scene), scene);
   const walk = Math.hypot(g.x - from.x, g.y - from.y) + Math.hypot(M.to.x - g.x, M.to.y - g.y);
-  return Object.assign(M, { from, via: { x: g.x, y: g.y }, walkMs: meetWalkMs(walk), th0: at.th });
+  return Object.assign(M, { from, via: { x: g.x, y: g.y }, walkMs: meetComeMs(walk), th0: at.th });
 }
 /* the bay (and beacon) the story shows now (R7), or null */
 function vdBayNow(scene){
@@ -205965,7 +206035,7 @@ function lhToShelf(){
   hospSayCard(null);
   const ow = scene.ow, now = scene.time.now, P = CHAND_ROOM, pt = (a, b) => lhRoomPt(a, b), post = P.clerk, q = pt(post[0], post[1]);
   const M0 = meetWalk(ow, { x: q.x, y: q.y }, now, 1, scene);
-  const to = { x: ow.px + 58, y: ow.py - 58 };      // (his front-right, across the screen from him: the counter's west end, clear of it)
+  const to = meetAhead(ow, pt(340, 600), scene) || { x: ow.px + 58, y: ow.py - 58 };      // (in front of him; else his front-right, across the screen from him: the counter's west end, clear of it)
   const M = Object.assign(M0, { to, walkMs: meetWalkMs(Math.hypot(to.x - q.x, to.y - q.y)), faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)) });
   R.clerk = { P: { pts: [q, pt(380, 520), pt(340, 600), M.to], t0: now, faceTh: M.faceTh, th0: R.clerk && R.clerk.face != null ? R.clerk.face : post[2] }, has: 'lamp' };
   R.M = Object.assign(M, { walkMs: walkPathMs(R.clerk.P) });
@@ -206214,7 +206284,7 @@ function lhTick(scene, ow){
       /* down the lane to him with the lamp, to beside him on his left (both faces to the eye) */
       const P = CHAND_ROOM, pt = (a, b) => lhRoomPt(a, b), M0 = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene);
       /* (his front-right, across the screen from him: the counter's west end, clear of it) */
-      const to = { x: ow.px + 58, y: ow.py - 58 }, M = Object.assign(M0, { to, walkMs: meetWalkMs(Math.hypot(to.x - p.x, to.y - p.y)), faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)) });
+      const to = meetAhead(ow, pt(340, 600), scene) || { x: ow.px + 58, y: ow.py - 58 }, M = Object.assign(M0, { to, walkMs: meetWalkMs(Math.hypot(to.x - p.x, to.y - p.y)), faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)) });
       R.clerk = { P: { pts: [pt(P.shelf[0], P.shelf[1] + 10), pt(P.shelf[0] + 40, 160), pt(330, 380), pt(340, 600), M.to], t0: now, faceTh: M.faceTh, th0: P.shelf[2] }, has: 'lamp' };
       R.M = Object.assign(M, { walkMs: walkPathMs(R.clerk.P) });
       R.stage = 'hand';
@@ -206757,9 +206827,10 @@ function fmPairAt(W, p){
 /* a walk up to him at the kerb by way of the hall (the meet kit's spot on his side: MEET.gap at side's diagonal),
    for meetTick (he turns to her) and walkPathAt (one pace, eased) */
 function fmMeetWalk(ow, pts, now, side){
-  const to = { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 };
-  return { pts: pts.concat([to]), t0: now, leave: null, card: false, to,
-           faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
+  const sc = scn(), last = pts[pts.length - 1], to = meetAhead(ow, last, sc) || { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 };   // (in front of him; side: where nothing there is clear)
+  const leg = streetWay(sc, last, to, ow), way = pts.concat(leg ? leg.slice(1) : [to]);
+  return meetNear(ow, { pts: way, t0: now, leave: null, card: false, to, ...(walkPathLen({ pts: way }) > MEET_JOG.min ? { v: MEET_JOG.v, jogIn: true } : {}),
+           faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw });
 }
 /* ==================== THE BAIT & TACKLE (Sir, 2026-11-16: "i want people to be patronizing the bait and tackle shop ...
    it needs ... a worker ... the customers need a life too so we need them to be coming from parked cars and trucks and id
@@ -210726,7 +210797,7 @@ function cplKerbAt(key, now, look){
   return p && !(p.there && now - W.t0 - walkPathMs(W) > MEET.turnMs) ? Object.assign(p, { jog: W.jog }) : { x: at.x, y: at.y, th, moving: false };
 }
 function cplBossAt(now){
-  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return Object.assign(p, { jog: true }); CPL.boss = null; }
+  if(CPL.boss){ const p = hospWalkAt(CPL.boss, now); if(p) return p; CPL.boss = null; }
   const B = CPL_RUN.boss, Kb = CPL_RUN.kerb; return cplKerbAt('boss', now, Math.atan2(Kb.y - B.y, Kb.x - B.x));
 }
 function cplRiggerAt(now){
@@ -211126,8 +211197,7 @@ function cplTick(scene, ow){
       if(!on && ow.world.surfaceAt(ow.px, ow.py) === 'road') return;
       const p = cplBossAt(now); if(!p) return;
       R.stage = 'ask'; ow.vel = 0; cineBars(true);
-      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 0, scene), { th0: p.th });   // (in front of him as he stands: he need not turn)
-      R.boss.walkMs = Math.max(MEET_WALK.minMs, (R.boss.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/CPL_OUT.jogV + MEET_WALK.easeMs);   // (at a jog)
+      R.boss = Object.assign(meetWalk(ow, { x: p.x, y: p.y }, now, 0, scene), { th0: p.th });   // (in front of him, at a jog: the meet kit's way)
       R.M = R.boss;
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
@@ -212054,7 +212124,7 @@ function adHumAt(now){
 function adMgrMeet(scene, ow, now, extra){
   const M = meetWalk(ow, AD_PLAN.door, now, 1, scene);                                   // (on his right: the humanoid comes to his left)
   const via = AD_PLAN.path, walk = Math.hypot(via.x - AD_PLAN.door.x, via.y - AD_PLAN.door.y) + Math.hypot(M.to.x - via.x, M.to.y - via.y);
-  return Object.assign({ ...M, via, walkMs: meetWalkMs(walk) }, extra || {});
+  return Object.assign({ ...M, via, walkMs: meetComeMs(walk) }, extra || {});
 }
 /* who opens the gates and who is solid, for ppLifeTick */
 function adGateUsers(now){
@@ -214478,10 +214548,11 @@ function twkStandoff(scene, ow, now){
   R.lead = lead; lead.post = null;
   const pref = (lead.x - ow.px) - (lead.y - ow.py) >= 0 ? 1 : -1, M = meetWalk(ow, { x: lead.x, y: lead.y }, now, pref, scene);
   R.leadM = M;
-  /* the other two round him on the screen's other side from the lead (the lead beside him across the screen, meetWalk): one up the screen and one
+  /* the other two round him on his other side from the lead (the lead in front of him, meetWalk): one up the screen and one
      down it, so none stands behind another; the driller the nearer, his drill in sight */
-  const sxL = (M.to.x - ow.px) - (M.to.y - ow.py), base = sxL < 0 ? -Math.PI/4 : 3*Math.PI/4;
-  const spots = [base + TWK_SO.fan, base - TWK_SO.fan].map(a => ({ x: ow.px + Math.cos(a)*TWK_SO.ring, y: ow.py + Math.sin(a)*TWK_SO.ring })).sort((p, q) => (q.x + q.y) - (p.x + p.y));   // (nearer the eye first)
+  const base = Math.atan2(ow.py - M.to.y, ow.px - M.to.x);
+  const offEye = a => { const e = owWrapAngle(a - Math.PI/4); return Math.abs(e) < 0.5 ? Math.PI/4 + (e < 0 ? -0.5 : 0.5) : a; };   // (never square between him and the camera)
+  const spots = [base + TWK_SO.fan, base - TWK_SO.fan].map(offEye).map(a => ({ x: ow.px + Math.cos(a)*TWK_SO.ring, y: ow.py + Math.sin(a)*TWK_SO.ring })).sort((p, q) => (q.x + q.y) - (p.x + p.y));   // (nearer the eye first)
   const rest = G.slice(1), drill = rest.find(m => m.i === 1) || rest[0] || lead, order = [drill].concat(rest.filter(m => m !== drill)).filter(m => m !== lead);
   R.so = { t0: now, ph: 'gather', drill, at: order.map((m, k) => { m.post = null; return { m, x: spots[k].x, y: spots[k].y }; }) };
   for(const m of R.gang) m.fp = null;
@@ -224619,18 +224690,22 @@ function ssnTick(scene, ow){
   switch(S.stage){
     case 'idle': {
       if(ssnDone() || missionBusy('sunset-session') || storiesHidden('sunset-session') || fleetCur() || !surfOpen()) return;
-      if(!armed(SURF_BAYS.ask)) return;
+      /* (one stop on the bay is enough: she comes to him wherever he then is near it) */
+      if(armed(SURF_BAYS.ask)) S.asked = { x: ow.px, y: ow.py };
+      if(!S.asked) return;
+      if(Math.hypot(ow.px - S.asked.x, ow.py - S.asked.y) > 700){ S.asked = null; return; }
+      if(Math.abs(ow.vel) > 0.03) return;
       if(!missionWindowOpen('sunset-session')){
         missionWindowSay('sunset-session', scene);
         return;
       }
       const m = surfMeleAt(now);
       if(!(S.mele && S.mele.wait && m && m.there)) return;                                        // (she is still on her way up)
-      S.stage = 'ask'; ow.vel = 0; cineBars(true);
-      /* up the last of the walk to him (the meet kit: meetWalk's spot and meetTick's turn), at his left -- the walk's side;
+      S.stage = 'ask'; S.asked = null; ow.vel = 0; cineBars(true);
+      /* up the last of the walk to him (the meet kit: meetWalk's spot, in front of him, and meetTick's turn);
          her steps on the walk's deck keep its height (walkPathAt) */
-      const M = meetWalk(ow, { x: m.x, y: m.y }, now, -1, scene);
-      S.mele = { P: { pts: [{ x: m.x, y: m.y, z: m.z || 0 }, { x: -2170, y: SURF.y, z: 0.6 }, { x: M.to.x, y: M.to.y }], t0: now, leave: null, th0: m.th, faceTh: M.faceTh }, M };
+      const M = meetWalk(ow, { x: -2170, y: SURF.y }, now, -1, scene);
+      S.mele = { P: { pts: [{ x: m.x, y: m.y, z: m.z || 0 }, { x: -2170, y: SURF.y, z: 0.6 }, { x: M.to.x, y: M.to.y }], v: MEET_JOG.v, jogIn: true, t0: now, leave: null, th0: m.th, faceTh: M.faceTh }, M };
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
     }
@@ -225874,7 +225949,7 @@ function gwTick(scene, ow){
       if(!R.safeT){ R.safeT = now; return; }
       if(now - R.safeT < 900) return;                      // (at the safe: the dial, the door, the pouch)
       /* round the desk to him with the pouch: out by its east end, to beside him (his front-right, both faces) */
-      const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), M = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene);
+      const P = MOTEL_ROOM, pt = (a, b) => gwRoomPt(a, b), M = meetWalk(ow, pt(760, 260), now, 1, scene);
       R.clerk = { P: { pts: [pt(P.safeAt[0], P.safeAt[1]), pt(440, 36), pt(760, 36), pt(776, 150), pt(760, 260), M.to], t0: now, faceTh: M.faceTh, th0: P.safeAt[2], v: GW_CLERK_V }, has: 'pouch' };
       R.M = Object.assign(M, { walkMs: walkPathMs(R.clerk.P) });
       R.stage = 'hand';
@@ -225898,7 +225973,7 @@ function gwTick(scene, ow){
       R.win = { ms: R.ms, under: R.ms <= GW_RUN.parMs, first, tip: first ? MISSIONS['the-getaway'].reward.cents : 0, missionP: missionComplete('the-getaway') };
       const from = { x: GW_RUN.door.x + 30, y: GW_RUN.door.y - 80 };
       R.bride = Object.assign(meetWalk(ow, from, now + 450, 1, scene), { has: null, th0: Math.PI/2 });   // (his front-right: she faces the eye, clear of the lamp to his left)
-      R.groom = Object.assign(gwBeside(ow, meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y - 80 }, now + 900, 1, scene)), { has: null, th0: Math.PI/2 });
+      R.groom = Object.assign(meetWalk(ow, { x: GW_RUN.door.x - 30, y: GW_RUN.door.y - 80 }, now + 900, 1, scene), { has: null, th0: Math.PI/2 });
       R.M = R.bride;
       if(typeof sfxSkeeChime === "function") sfxSkeeChime(true);
       return;
@@ -225939,14 +226014,6 @@ function gwTick(scene, ow){
       return;
     }
   }
-}
-/* the groom beside his bride: the same side of him (both faces to the eye), a step further along it, back toward the glass (clear of the pavement palm in front) -- 15 + 7 clear of her */
-function gwBeside(ow, M){
-  const to = { x: M.to.x + 46, y: M.to.y - 34 };
-  /* (his way re-aimed at the new spot: out by the door's step, round what stands there -- meetWalk's way) */
-  if(M.way) M.way = M.way.slice(0, -1).concat([to]);
-  const walk = M.way ? walkPathLen({ pts: M.way }) : Math.hypot(to.x - M.from.x, to.y - M.from.y);
-  return Object.assign(M, { to, walkMs: meetWalkMs(walk), faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)) });
 }
 /* where the clerk's card hangs (the street's lines while he is in the room) */
 function gwClerkSayAt(now){
@@ -227131,7 +227198,7 @@ function policeOutOfDoor(scene, P, t){
   const end = door[door.length - 1];
   const rest = streetWay(scene, end, M.to, scene.ow) || [end, M.to];
   M.way = door.concat(rest.slice(1)); M.from = M.way[0]; M.via = null; M.doorStep = null;
-  M.walkMs = meetWalkMs(walkPathLen({ pts: M.way })); M.t0 = t + POLICE_DOOR.lead; M._wp = null;
+  M._wp = null; M.walkMs = meetComeMs(walkPathLen({ pts: M.way })); M.t0 = t + POLICE_DOOR.lead;
   let dc = 0; for(let k = 1; k < DW.path.length; k++) dc += Math.hypot(door[k].x - door[k - 1].x, door[k].y - door[k - 1].y);
   const hp = Wp(DW.hinge), tp = Wp(DW.tip), eb = ch - sh, near = (eb > 0 ? 1 : -1) === DRIVER_B, hi = hp.x + hp.y >= tp.x + tp.y;
   const m = near ? (hi ? hp : tp) : (hi ? tp : hp), ee = near ? 0.5 : -0.5;
@@ -227146,7 +227213,7 @@ function policeDoorAt(P, t, m){
   const M = P.M, td = Math.min(1, (D.dc + PD.near)/Math.max(1, walkPathLen({ pts: M.way })))*M.walkMs;   // (how long their door's way takes)
   if(t < M.t0) amt = sm((t - D.t0 - (PD.lead - PD.open))/PD.open);
   else if(M.leave == null) amt = 1 - sm((t - M.t0 - td)/PD.shut);
-  else if(m) amt = sm((t - M.leave - (M.walkMs - td - PD.open))/PD.open);
+  else if(m) { const B = meetBackMs(M); amt = sm((t - M.leave - (B - td*B/M.walkMs - PD.open))/PD.open); }
   else { if(D.inT == null) D.inT = t; amt = 1 - sm((t - D.inT)/PD.shut); }
   return amt > 0.01 ? { amt, at: D.at } : null;
 }
@@ -264126,9 +264193,9 @@ class WorldScene extends Phaser.Scene {
         /* A RESIDENT OF PALMLINE TOWER MEETS HIM FACE TO FACE (CLAUDE.md, "People who talk to Tipsey"): not in front of him between him and
            their door (he hid them), but beside him along the corridor, side by side across the screen, each turned to the other */
         const twM = this.route && this.route.addressTower, esL = this.route && this.route.addressLifeguard, esM = esL && esL.sierra;
-        if(esM){ const sd = esL.side || -1; this.wonMeet = { x: this.botX + 50*sd, y: this.botY - 50*sd };          // (Vittoria Brenta, or a Sierra home's own, beside him across the screen, at his depth, both faces showing)
+        if(esM){ const sd = esL.side || -1; this.wonMeet = wonAhead(this) || { x: this.botX + 50*sd, y: this.botY - 50*sd };          // (Vittoria Brenta, or a Sierra home's own, beside him across the screen, at his depth, both faces showing)
           this.wonMeetTh = meetCheat(Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x)) - Math.PI/2; }   // (turned to him, cheated to the eye: meetCheat)
-        if(twM && twM.outside){ this.wonMeet = kerbDropMeet(this, twM, this.botX, this.botY);   // (a shop behind a step, handed over outside: KERB CLIMB)
+        if(twM && twM.outside){ this.wonMeet = wonAhead(this) || kerbDropMeet(this, twM, this.botX, this.botY);   // (a shop behind a step, handed over outside: KERB CLIMB)
           this.wonMeetTh = Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x) - Math.PI/2; }
         else if(twM){ const sd = twM.side || 1;
           this.wonMeet = twM.doorway ? { x: twM.doorway.x, y: twM.doorway.y } : { x: this.botX + 66*sd, y: this.botY - 4 };
@@ -273353,7 +273420,7 @@ class WorldScene extends Phaser.Scene {
     }
     if(!to) to = { x: cab.x + nx*near*110, y: cab.y + ny*near*110 };
     M.to = to;
-    M.walkMs = meetWalkMs(Math.hypot(to.x - from.x, to.y - from.y));
+    M.walkMs = meetComeMs(Math.hypot(to.x - from.x, to.y - from.y));
     M.faceTh = meetCheat(Math.atan2(cab.y - to.y, cab.x - to.x));   // to the cab, cheated to the camera
     M.botTh = M.botTh0 = ow.yaw;                                      // the vehicle stays as it stands
     return M;
@@ -281995,19 +282062,42 @@ const HJR = { name: "Chief", R: 58, missK: 0.86, downMs: 1400, tipMs: 520, near:
 const RIVAL_FACE = { cheat: 0, rate: 0.008, slide: 0.006 };   // (cheat 0: straight at each other -- Sir, 2026-12-15)
 function rivalFaceYaw(to){ const cam = Math.PI/4; return owWrapAngle(to + RIVAL_FACE.cheat*owWrapAngle(cam - to)); }
 function rivalFaceEase(yaw, want, dt){ const e = owWrapAngle(want - yaw); return owWrapAngle(yaw + e*Math.min(1, RIVAL_FACE.rate*dt)); }
-/* where he stands to talk to rival R: beside R across the screen (screen x is world x - y), the side he came up on unless
-   that side is a wall, then the other */
-function rivalFaceSpot(ow, R){
-  /* WHERE HE STOPPED (Sir, 2026-12-15: "if he approaches from the other side he shouldnt be moved ... its important that they face
-     each other not that we see both faces"): never moved, only turned */
-  return { x: ow.px, y: ow.py, x0: ow.px, y0: ow.py };
+/* THE RIVAL COMES TO HIM (Sir, 2026-12-30: "make it standard that the people go to where tipsy is to talk to him ... include police security and
+   rivals"): Tipsey stays where he stopped (Sir, 2026-12-15: "he shouldnt be moved ... its important that they face each other"), the rival rolls
+   round to in front of him as he stands (meetAhead), and only then has his word (T.card); after it he rolls back to his spot (rivalHomeStep).
+   T.to null: nowhere clear in front of him, and the rival turns where he is. gap: their two bodies apart */
+const RIVAL_COME = { gap: 118, v: 0.2, clear: 104, far: 700 };
+function rivalFaceSpot(ow, R, card, gap){
+  gap = Math.max(RIVAL_COME.gap, gap || 0);
+  const to = Math.hypot(R.x - ow.px, R.y - ow.py) < RIVAL_COME.far ? meetAhead(ow, R, scn(), { gap, R: 36 }) : null;
+  return { x: ow.px, y: ow.py, x0: ow.px, y0: ow.py, to, card: card || null, gap };
 }
-/* every frame of the talk: he rolls over to his spot, and the two turn to each other, cheated toward the camera */
-function rivalFaceTick(scene, ow, R, T, dt){
-  ow.vel = 0;
-  if(T){ const k = Math.min(1, RIVAL_FACE.slide*dt); T.x0 += (T.x - T.x0)*k; T.y0 += (T.y - T.y0)*k; ow.px = T.x0; ow.py = T.y0; scene.botX = ow.px; scene.botY = ow.py; }
+/* H (a host, or a racer) a frame's roll toward to, round Tipsey, never through him: true once there */
+function rivalRoll(H, R, to, dt, ow, clear){
+  const dx = to.x - H.x, dy = to.y - H.y, d = Math.hypot(dx, dy);
+  if(d < 3){ H.x = to.x; H.y = to.y; H.mv = false; R.x = H.x; R.y = H.y; return true; }
+  const want = Math.atan2(dy, dx), step = Math.min(d, RIVAL_COME.v*dt*(Math.cos(owWrapAngle(want - R.yaw)) > 0.2 ? 1 : 0.35)), bx = H.x, by = H.y;
+  let x = H.x + dx/d*step, y = H.y + dy/d*step;
+  if(ow){ const ex = x - ow.px, ey = y - ow.py, e = Math.hypot(ex, ey) || 1, was = Math.hypot(bx - ow.px, by - ow.py), min = Math.min(clear, was + step*0.7); if(e < min){ x = ow.px + ex/e*min; y = ow.py + ey/e*min; } }
+  H.x = x; H.y = y; H.mv = true; H.wp = (H.wp || 0) + Math.hypot(x - bx, y - by)*0.03;
+  R.yaw = rivalFaceEase(R.yaw, Math.atan2(y - by, x - bx), dt); R.x = x; R.y = y;
+  return false;
+}
+/* every frame of the talk: over to him, then the two turn straight to each other. H: whose place it is (default R itself) */
+function rivalFaceTick(scene, ow, R, T, dt, H){
+  ow.vel = 0; H = H || R;
+  if(T){ const k = Math.min(1, RIVAL_FACE.slide*dt); T.x0 += (T.x - T.x0)*k; T.y0 += (T.y - T.y0)*k; ow.px = T.x0; ow.py = T.y0; scene.botX = ow.px; scene.botY = ow.py;
+    if(T.to && !T.there){ if(!H.home) H.home = { x: H.x, y: H.y, yaw: R.yaw }; if(!rivalRoll(H, R, T.to, dt, ow, RIVAL_COME.clear)) return; T.there = true; }
+    H.mv = false; if(T.card){ const f = T.card; T.card = null; f(); } }
   const to = Math.atan2(ow.py - R.y, ow.px - R.x);
   R.yaw = rivalFaceEase(R.yaw, rivalFaceYaw(to), dt); ow.yaw = rivalFaceEase(ow.yaw, rivalFaceYaw(to + Math.PI), dt);
+}
+/* no talk: a host off his spot rolls back to it, then turns to the way he waits (yaw0); his yaw now. far: no one near to see, he is there */
+function rivalHomeStep(H, yaw, yaw0, dt, ow, far){
+  if(H.home){ const R = { x: H.x, y: H.y, yaw }; if(far){ H.x = H.home.x; H.y = H.home.y; }
+    if(!far && !rivalRoll(H, R, H.home, dt, ow, 80)) return R.yaw;
+    H.home = null; H.mv = false; yaw = R.yaw; }
+  return rivalFaceEase(yaw, yaw0, dt);
 }
 function hjrOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && !hjwShown()
   && !(typeof csShown === "function" && csShown()) && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown(); }
@@ -282091,10 +282181,10 @@ function hjrTick(scene, ow){
     if(hjrDriveTo(dt, H.x, H.y, H.yaw)) HJR.ph = 'home'; HJR.lvl = 0; }
   const dx = ow.px - HJR.x, dy = ow.py - HJR.y, d = Math.hypot(dx, dy);
   if(d > 2500 && !HJR.talk) return;
-  if(d < HJR.R && d > 0.01){ const k = HJR.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(!HJR.talk && d < HJR.R && d > 0.01){ const k = HJR.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(HJR.talk){
-    if(!hjrOffered(scene)){ HJR.talk = false; hospSayCard(null); return; }
-    rivalFaceTick(scene, ow, HJR, HJR.talkPose, dt);
+    if(!hjrOffered(scene)){ HJR.talk = false; HJR.ph = 'back'; hospSayCard(null); return; }
+    rivalFaceTick(scene, ow, HJR, HJR.talkPose, dt); HJR.v = HJR.mv ? RIVAL_COME.v : 0;
     return;
   }
   if(HJR.ph === 'home' && !hjwShown()) HJR.yaw = rivalFaceEase(HJR.yaw, H.yaw, dt);   // (back to watching the street once the talk is over)
@@ -282104,10 +282194,10 @@ function hjrTick(scene, ow){
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "jump-hydrant") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpHjrSeen") === "1"; localStorage.setItem("tpHjrSeen", "1"); } catch(e){}
   const say = !seen ? "Ten jumps down my pavement. Land them all and my ride is yours." : HJR.lastWon ? "Fluke. Bet you can't do it twice." : "Back for more?";
-  hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
+  HJR.talkPose.card = () => hospSayCard({ who: HJR.name + " · fire station robot", btn: "You're on!", say,
     at: () => ({ x: HJR.x, y: HJR.y, z: -95 }),
     ok: () => { hospSayCard(null); HJR.talk = false; zoomDepth = HJW_PLAN.view; zoomApply(); HJR.said = false; hjwStart(scn()); },
-    no: { btn: "Not now", ok: () => { hospSayCard(null); HJR.talk = false; HJR.snooze = true; } } });
+    no: { btn: "Not now", ok: () => { hospSayCard(null); HJR.talk = false; HJR.ph = 'back'; HJR.snooze = true; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
 /* THE CHIEF'S WIN (Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission"): no tips
@@ -282914,26 +283004,26 @@ const CS_HOST = { x: 2050, y: -14120, near: 170, leave: 320 };   // (on the pave
 function csHostOffered(scene){ return !!scene && scene.mode === "freeroam" && scene.state === "play" && !storiesHidden() && seasonSideOpen('cone-slalom') && !csShown() && !(typeof fsShown === "function" && fsShown()) && !(typeof bdShown === "function" && bdShown()) && !rkShown(); }
 function csHostTick(scene, ow){
   const H = CS_HOST, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
-  if(d > 2500 && !CS.talk) return;
+  if(d > 2500 && !CS.talk){ if(H.home) CS.hostTh = rivalHomeStep(H, 0, 0, 16, ow, true); return; }
   /* solid */
-  if(d < CS_RIVAL.R && d > 0.01){ const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(!CS.talk && d < CS_RIVAL.R && d > 0.01){ const k = CS_RIVAL.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   /* turned toward a point, cheated toward the camera (+x +y) so the face shows */
   const dtF = Math.min(scene._frameDt || 16, 40);
   if(CS.talk){
     if(!csHostOffered(scene)){ CS.talk = false; hospSayCard(null); return; }
     /* FACE TO FACE, never moved (Sir, 2026-12-15: the Chief's rule for every rival -- rivalFaceTick) */
-    const R = { x: H.x, y: H.y, yaw: CS.hostTh || 0 }; rivalFaceTick(scene, ow, R, CS.talkPose, dtF); CS.hostTh = R.yaw;
+    const R = { x: H.x, y: H.y, yaw: CS.hostTh || 0 }; rivalFaceTick(scene, ow, R, CS.talkPose, dtF, H); CS.hostTh = R.yaw;
     return;
   }
-  CS.hostTh = rivalFaceEase(CS.hostTh || 0, 0, dtF);                           // (back to facing down the road once the talk is over)
+  CS.hostTh = rivalHomeStep(H, CS.hostTh || 0, 0, dtF, ow);                           // (back to facing down the road once the talk is over)
   if(CS.hostSnooze && d > H.leave) CS.hostSnooze = false;
-  if(!csHostOffered(scene) || CS.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  if(!csHostOffered(scene) || CS.hostSnooze || H.home || d > H.near || Math.abs(ow.vel) > 0.04) return;
   CS.talk = true; ow.vel = 0; CS.talkPose = rivalFaceSpot(ow, CS_HOST);
   if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "cone-slalom") gpsNavClear();
   let seen = false; try { seen = localStorage.getItem("tpCsSeen") === "1"; } catch(e){}
   const say = !seen ? "Nice wheels. Race you to the gate? Winner takes the loser's tips for the week. Round the flags: red on your left, blue on your right."
             : CS.lastWon ? "Rematch? I've had my bearings greased." : "Again? Same rules. Top to the gate.";
-  hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
+  CS.talkPose.card = () => hospSayCard({ who: CS_RIVAL.name + " \u00b7 delivery robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: csZ(H.x, H.y) - 95 }),
     ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3 -- Sir, 2026-12-03) */ CS.talk = false; csStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); CS.talk = false; CS.hostSnooze = true; } } });
@@ -283230,10 +283320,10 @@ function csFinishTick(scene, ow, now){
     csRivalTick(scene, ow, dt);
     return;
   }
-  const T = CS.finSpot || (CS.finSpot = { x: ow.px + 56, y: ow.py - 56 });   // (beside him across the screen: x - y apart, x + y the same)
+  const T = CS.finSpot || (CS.finSpot = meetAhead(ow, RV, scene, { gap: RIVAL_COME.gap, R: 36 }) || { x: ow.px + 56, y: ow.py - 56 });   // (in front of him as he stands: meetAhead)
   const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
   if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.s += st; return; }
-  RV.moving = false;                                                              // (he stops as he arrived, not turned to face him)
+  RV.moving = false; RV.th = rivalFaceEase(RV.th, Math.atan2(ow.py - RV.y, ow.px - RV.x), dt);   // (there: turned to him)
   if(ow.vel === 0) csFinishTalk(scene, ow);
 }
 function csFinishTalk(scene, ow){
@@ -283347,7 +283437,7 @@ function csQueue(scene, vq){
     const H = CS_HOST, z = csZ(H.x, H.y);
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = CS.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };
-    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: RACE_RIVALS.sprocket.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: H.wp || 0, moving: !!H.mv }) });
     return;
   }
   if(!CS.cones) return;
@@ -283774,19 +283864,19 @@ function fsHostOffered(scene){ return !!scene && scene.mode === "freeroam" && sc
 function fsHostTick(scene, ow){
   if(seasonHeld('foothill-scramble') && !SCR.talk) return;                  // (not there until its hood's season: no host to bump)
   const H = ATLAS.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
-  if(d > 2500 && !SCR.talk) return;
-  if(d < ATLAS.R && d > 0.01){ const k = ATLAS.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(d > 2500 && !SCR.talk){ if(H.home) SCR.hostTh = rivalHomeStep(H, Math.PI/2, Math.PI/2, 16, ow, true); return; }
+  if(!SCR.talk && d < ATLAS.R && d > 0.01){ const k = ATLAS.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(SCR.talk){
     if(!fsHostOffered(scene)){ SCR.talk = false; hospSayCard(null); return; }
-    const R = { x: H.x, y: H.y, yaw: SCR.hostTh == null ? Math.PI/2 : SCR.hostTh }; rivalFaceTick(scene, ow, R, SCR.talkPose, Math.min(scene._frameDt || 16, 40)); SCR.hostTh = R.yaw;   // (face to face: rivalFaceTick)
+    const R = { x: H.x, y: H.y, yaw: SCR.hostTh == null ? Math.PI/2 : SCR.hostTh }; rivalFaceTick(scene, ow, R, SCR.talkPose, Math.min(scene._frameDt || 16, 40), H); SCR.hostTh = R.yaw;   // (face to face: rivalFaceTick)
     return;
   }
-  SCR.hostTh = rivalFaceEase(SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, Math.PI/2, Math.min(scene._frameDt || 16, 40));   // (back to the street after)
+  SCR.hostTh = rivalHomeStep(H, SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, Math.PI/2, Math.min(scene._frameDt || 16, 40), ow);   // (back to the street after)
   if(SCR.hostSnooze && d > H.leave) SCR.hostSnooze = false;
-  if(!fsHostOffered(scene) || SCR.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  if(!fsHostOffered(scene) || SCR.hostSnooze || H.home || d > H.near || Math.abs(ow.vel) > 0.04) return;
   SCR.talk = true; ow.vel = 0; SCR.talkPose = rivalFaceSpot(ow, H);
   const say = SCR.lastWon ? "Rematch? My treads are warmed up." : SCR.raced ? "Again? Up to the ridge, back to the park." : "Race you up the trails? Ridge and back. First one home wins.";
-  hospSayCard({ who: ATLAS.name + " · trail robot", btn: "You're on!", say,
+  SCR.talkPose.card = () => hospSayCard({ who: ATLAS.name + " · trail robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
     ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3 -- Sir, 2026-12-03) */ SCR.talk = false; fsStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); SCR.talk = false; SCR.hostSnooze = true; } } });
@@ -283933,10 +284023,10 @@ function fsFinishTick(scene, ow, now, dt){
   if(!RV.done){ RV.hurry = 1.5; if(now - SCR.finT > 6000) RV.s = Math.max(RV.s, fsPlan().fin.s - 1100); SCR.el += dtS; fsRivalTick(scene, ow, dt); return; }
   /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
   const B = ow.vel > 0 && SCR.runOut ? SCR.runOut : { x: ow.px, y: ow.py };   // (still rolling out: where he will stop)
-  const T = SCR.finSpot || (SCR.finSpot = { x: B.x + 56, y: B.y - 56 });
+  const T = SCR.finSpot || (SCR.finSpot = meetAhead({ px: B.x, py: B.y, yaw: ow.yaw, world: ow.world }, RV, scene, { gap: RIVAL_COME.gap, R: 36 }) || { x: B.x + 56, y: B.y - 56 });   // (in front of him as he stands: meetAhead)
   const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
   if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; return; }
-  RV.moving = false;
+  RV.moving = false; RV.th = rivalFaceEase(RV.th, Math.atan2(ow.py - RV.y, ow.px - RV.x), dt);
   if(ow.vel === 0) fsFinishTalk(scene, ow);
 }
 function fsFinishTalk(scene, ow){
@@ -284164,7 +284254,7 @@ function fsQueue(scene, vq){
     const H = ATLAS.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = SCR.hostTh == null ? Math.PI/2 : SCR.hostTh, fwd = { x: Math.cos(th), y: Math.sin(th) };   // waiting out front, facing the street (turned to him for a talk)
-    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: ATLAS.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: H.wp || 0, moving: !!H.mv }) });
     return;
   }
   const P = fsPlan();
@@ -284436,19 +284526,19 @@ function bdHostOffered(scene){ return !!scene && scene.mode === "freeroam" && sc
 function bdHostTick(scene, ow){
   if(seasonHeld('boardwalk-dash') && !BD.talk) return;                  // (not there until its hood's season: no host to bump)
   const H = DASH.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy);
-  if(d > 2500 && !BD.talk) return;
-  if(d < DASH.R && d > 0.01){ const k = DASH.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(d > 2500 && !BD.talk){ if(H.home) BD.hostTh = rivalHomeStep(H, 0, 0, 16, ow, true); return; }
+  if(!BD.talk && d < DASH.R && d > 0.01){ const k = DASH.R - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   if(BD.talk){
     if(!bdHostOffered(scene)){ BD.talk = false; hospSayCard(null); return; }
-    const R = { x: H.x, y: H.y, yaw: BD.hostTh || 0 }; rivalFaceTick(scene, ow, R, BD.talkPose, Math.min(scene._frameDt || 16, 40)); BD.hostTh = R.yaw;   // (face to face: rivalFaceTick)
+    const R = { x: H.x, y: H.y, yaw: BD.hostTh || 0 }; rivalFaceTick(scene, ow, R, BD.talkPose, Math.min(scene._frameDt || 16, 40), H); BD.hostTh = R.yaw;   // (face to face: rivalFaceTick)
     return;
   }
-  BD.hostTh = rivalFaceEase(BD.hostTh || 0, 0, Math.min(scene._frameDt || 16, 40));   // (back to the street after)
+  BD.hostTh = rivalHomeStep(H, BD.hostTh || 0, 0, Math.min(scene._frameDt || 16, 40), ow);   // (back to the street after)
   if(BD.hostSnooze && d > H.leave) BD.hostSnooze = false;
-  if(!bdHostOffered(scene) || BD.hostSnooze || d > H.near || Math.abs(ow.vel) > 0.04) return;
+  if(!bdHostOffered(scene) || BD.hostSnooze || H.home || d > H.near || Math.abs(ow.vel) > 0.04) return;
   BD.talk = true; ow.vel = 0; BD.talkPose = rivalFaceSpot(ow, H);
   const say = BD.lastWon ? "Rematch? I waxed the tyres." : BD.raced ? "Again? Dunes, pier, dunes." : "Race you? Over the dunes, round the pier, home to the valley.";
-  hospSayCard({ who: DASH.name + " · beach robot", btn: "You're on!", say,
+  BD.talkPose.card = () => hospSayCard({ who: DASH.name + " · beach robot", btn: "You're on!", say,
     at: () => ({ x: H.x, y: H.y, z: -95 }),
     ok: () => { hospSayCard(null); zoomDepth = 3; zoomApply();   /* (the race seen at view 3: RK3) */ BD.talk = false; bdStart(scn(), true); },
     no: { btn: "Not now", ok: () => { hospSayCard(null); BD.talk = false; BD.hostSnooze = true; } } });
@@ -284622,11 +284712,11 @@ function bdFinishTick(scene, ow, now, dt){
   if(!RV.done){ RV.hurry = 1.5; if(now - BD.finT > 6000) RV.s = Math.max(RV.s, bdPlan().fin.s - 1100); BD.el += dtS; bdRivalTick(scene, ow, dt); return; }
   /* he comes over beside him, side by side across the screen (x - y apart, x + y the same) */
   const B = ow.vel > 0 && BD.runOut ? BD.runOut : { x: ow.px, y: ow.py };
-  const T = BD.finSpot || (BD.finSpot = { x: B.x + 56, y: B.y - 56 });
+  const T = BD.finSpot || (BD.finSpot = meetAhead({ px: B.x, py: B.y, yaw: ow.yaw, world: ow.world }, RV, scene, { gap: RIVAL_COME.gap, R: 36 }) || { x: B.x + 56, y: B.y - 56 });   // (in front of him as he stands: meetAhead)
   const dx = T.x - RV.x, dy = T.y - RV.y, d = Math.hypot(dx, dy);
   bdRivalZ(RV, dtS);
   if(d > 6){ const st = Math.min(d, 230*dtS); RV.x += dx/d*st; RV.y += dy/d*st; RV.th = Math.atan2(dy, dx); RV.moving = true; RV.vel = 0.23; RV.wp = (RV.wp || 0) + st*0.03; return; }
-  RV.moving = false; RV.vel = 0;
+  RV.moving = false; RV.vel = 0; RV.th = rivalFaceEase(RV.th, Math.atan2(ow.py - RV.y, ow.px - RV.x), dt);
   if(ow.vel === 0) bdFinishTalk(scene, ow);
 }
 function bdFinishTalk(scene, ow){
@@ -284806,7 +284896,7 @@ function bdQueue(scene, vq){
     const H = DASH.host, z = 0;
     if(!scene.visProp("cone", H.x, H.y, z)) return;
     const th = BD.hostTh || 0, fwd = { x: Math.cos(th), y: Math.sin(th) };   // waiting out front, facing the street (RK2; turned to him for a talk)
-    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }) });
+    vq.push({ depth: H.x + H.y, fn: (g, t) => scene.drawNpcRobotBody(g, t, { loadout: DASH.loadout, x: H.x, y: H.y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: H.wp || 0, moving: !!H.mv }) });
     return;
   }
   const P = bdPlan();
@@ -284959,16 +285049,16 @@ function rkHere(D){ return rkOpen(D) && !(D.rival.host.gone && RK_LINK !== D.id 
 function rkHostTick(scene, ow, D){
   if(D.rival.host.tick) return D.rival.host.tick(scene, ow, D);   // (one who is about his own business and comes over: Axle)
   const H = D.rival.host, dx = ow.px - H.x, dy = ow.py - H.y, d = Math.hypot(dx, dy), dt = Math.min(scene._frameDt || 16, 40), talk = RK.talk === D.id;
-  if(!talk && (d > 2500 || !rkHere(D))) return;
-  const RS = D.rival.stand || D.rival.R; if(d < RS && d > 0.01 && !(ow.jumpZ > 40)){ const k = RS - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
+  if(!talk && (d > 2500 || !rkHere(D))){ if(H.home) RK.hostTh[D.id] = rivalHomeStep(H, H.th || 0, H.th || 0, 16, ow, true); return; }
+  const RS = D.rival.stand || D.rival.R; if(!talk && d < RS && d > 0.01 && !(ow.jumpZ > 40)){ const k = RS - d; ow.px += dx/d*k; ow.py += dy/d*k; scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; }
   const th0 = H.th || 0, th = RK.hostTh[D.id] != null ? RK.hostTh[D.id] : th0;
   if(talk){
     if(!rkOffered(scene, D)){ RK.talk = null; hospSayCard(null); return; }
-    const R = { x: H.x, y: H.y, yaw: th }; rivalFaceTick(scene, ow, R, RK.talkPose, dt); RK.hostTh[D.id] = R.yaw; return; }
-  RK.hostTh[D.id] = rivalFaceEase(th, th0, dt);
+    const R = { x: H.x, y: H.y, yaw: th }; rivalFaceTick(scene, ow, R, RK.talkPose, dt, H); RK.hostTh[D.id] = R.yaw; return; }
+  RK.hostTh[D.id] = rivalHomeStep(H, th, th0, dt, ow);
   if(RK.snooze === D.id && d > (H.leave || 320)) RK.snooze = null;
-  if(RK.talk || RK.snooze === D.id || d > (H.near || 170) || Math.abs(ow.vel) > 0.04 || !rkOffered(scene, D)) return;
-  RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H); rkAsk(D, () => H);
+  if(RK.talk || RK.snooze === D.id || H.home || d > (H.near || 170) || Math.abs(ow.vel) > 0.04 || !rkOffered(scene, D)) return;
+  RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H, () => rkAsk(D, () => H), (D.rival.stand || D.rival.R || 0) + 44);
 }
 /* what he asks, over his head (at: where he is) */
 function rkAsk(D, at){
@@ -285170,7 +285260,7 @@ function rkBeaten(){ const D = rkD(), RV = RK.rival; return D.heats ? RK.hw[1] >
 function rkGapText(g){ return g < 1 ? "a whisker" : Math.round(g) === 1 ? "a second" : Math.round(g) + " seconds"; }
 function rkFinishTalk(scene, ow){
   const RV = RK.rival;
-  if(RK.finTalk){ rivalFaceTick(scene, ow, RK.finFace, RK.finPose, Math.min(scene._frameDt || 16, 40)); RV.th = RK.finFace.yaw; return; }
+  if(RK.finTalk){ rivalFaceTick(scene, ow, RK.finFace, RK.finPose, Math.min(scene._frameDt || 16, 40)); RV.x = RK.finFace.x; RV.y = RK.finFace.y; RV.moving = !!RK.finFace.mv; RV.th = RK.finFace.yaw; return; }
   RK.finTalk = true; RK.finPose = rivalFaceSpot(ow, RV); RK.finFace = { x: RV.x, y: RV.y, yaw: RV.th };
   const D = rkD(), beaten = rkBeaten(), by = D.heats ? Math.max(...RK.hw) + " - " + Math.min(...RK.hw) : rkGapText(Math.abs(RK.total - RV.t));
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by),
@@ -285269,7 +285359,7 @@ function rkDrawRobot(scene, g, t, D, x, y, z, th, o){ const f = { x: Math.cos(th
 function rkQueue(scene, vq){
   if(!rkShown()){
     for(const id in RK_RACES){ const D = RK_RACES[id], H = D.rival.host; if(D.rival.foot || !rkHere(D) || !scene.visProp("cone", H.x, H.y, 0)) continue;   // waiting out front, facing the street (RK2; turned to him for a talk)
-      const th = RK.hostTh[id] != null ? RK.hostTh[id] : H.th || 0; vq.push({ depth: H.x + H.y, fn: (g, t) => rkDrawRobot(scene, g, t, D, H.x, H.y, rkZ(D, H.x, H.y), th) }); }
+      const th = RK.hostTh[id] != null ? RK.hostTh[id] : H.th || 0; vq.push({ depth: H.x + H.y, fn: (g, t) => rkDrawRobot(scene, g, t, D, H.x, H.y, rkZ(D, H.x, H.y), th, { wheelPhase: H.wp || 0, moving: !!H.mv }) }); }
     return; }
   const D = rkD(), P = rkPlan(D); if(!P) return;
   const hk = D.heats ? RK.heat % 2 : 0;
@@ -289761,7 +289851,7 @@ function kglAxTick(scene, ow, D){
   /* the bay is the mission's, gone once it is won (Sir, 2026-12-30: "after beating the race the mission trigger is still there"); after that he stops beside Axle at his kart for a race, as with any rival */
   const story = kglStory(), near = Math.hypot(ow.px - p.x, ow.py - p.y); if(RK.snooze === D.id && (story ? d > H.leave : near > 260)) RK.snooze = null;
   if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || (story ? !owMatContains(scene, kglPad().mat) : near > 150 || !p.work) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
-  RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
+  RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 1, scene); W.walkMs = Math.max(700, meetWayLen(W)/KGL_AX.v + MEET_WALK.easeMs); W.jogIn = false; }
 SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
