@@ -751,12 +751,11 @@ function sliceCellBox(gc, gr, grid, pad){
    hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
    the Foothill Scramble are Sugar Hill's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
-const SEASON_HOOD_OF = { 'kart-race': 1, 'picnic-park': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
+const SEASON_HOOD_OF = { 'picnic-park': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
 /* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
 const SEASON_AT = {
   'letters-on-hill': () => typeof CPL_RUN !== "undefined" && CPL_RUN.gate,
   'picnic-park':     () => typeof RK_RACES !== "undefined" && RK_RACES['picnic-park'] && RK_RACES['picnic-park'].rival.host,
-  'kart-race':       () => typeof RK_RACES !== "undefined" && RK_RACES['kart-race'] && RK_RACES['kart-race'].rival.host,
   'boardwalk-dash':  () => typeof DASH !== "undefined" && DASH.host,
 };
 function seasonHeld(id){
@@ -61304,7 +61303,6 @@ const KEY_ITEMS = [
   { id: 'sprocketgear', name: "Sprocket's gear", icon: 'sprocketgear', key: true, where: "Cone Slalom · off Sprocket" },
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
-  { id: 'kartwheel', name: "Axle's steering wheel", icon: 'kartwheel', key: true, where: "Go-Kart Track · off Axle" },
   { id: 'picnicbasket', name: "Picnic basket", icon: 'picnicbasket', key: true, where: "Go-Kart Track · Picnic Park" },
   { id: 'orderticket', name: "The duel's order ticket", icon: 'orderticket', key: true, where: "Lagoon Coffee Roasters · off Sprocket" },
   { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
@@ -61359,7 +61357,7 @@ const KEEPSAKES = {
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'pole-position': 'kartwheel', 'picnic-park': 'picnicbasket', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'pier-pressure': 'seashell', 'picnic-park': 'picnicbasket', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -63039,7 +63037,7 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'kart-race': 'runway-drag', 'picnic-park': 'kart-race', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'picnic-park': 'minding-the-shop', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
                'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
@@ -282204,6 +282202,7 @@ var RK_LINK = null;
 function rkDefine(D){
   for(const [k, v] of Object.entries({ vMul: 2.4, hw: 150, lane: 60, away: 420, runOut: 420, countMs: 3000, rollV: 620, parK: 1.5, fillet: 220 })) if(D[k] == null) D[k] = v;
   RK_RACES[D.id] = D;
+  if(D.ride) RACE_RIVALS[D.ride] = { name: KTR_RIVAL.name, race: D.id, upgrade: D.upgrade, loadout: KTR_RIVAL.loadout, ride: D.ride };   // (a league race's rival can change: kglRv)
   if(!D.league) RACE_RIVALS[D.rival.key] = { name: D.rival.name, race: D.id, upgrade: D.upgrade, loadout: D.rival.loadout, ride: D.rival.key };
   /* A LINK STRAIGHT TO THE RIVAL (as ?race=boardwalk): ?race=<link> stands Tipsey a little way from him, the race open for that session. Nothing is saved */
   let q = null; try { q = new URLSearchParams(location.search).get('race'); } catch(e){}
@@ -282509,8 +282508,8 @@ function rkCard(scene){
     if(IS_DEVVIT_BUILD) fetch("api/tipsy/slalom/tip", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ cents, race: D.id }) })
       .then(r => r.ok ? r.json() : null).then(d => { if(!d || typeof d.walletCents !== "number") return; tpProfile.walletCents = d.walletCents; tpSaveProfile(); tpRender(); }).catch(() => {}); }
   /* the prizes: his tips, his ride (PINK SLIPS), the race's paint, the upgrade fitted */
-  const skin = tpSkinById(D.skin), newSkin = won && skin && !tpProfile.owned.has(D.skin), newRide = won && !D.league && !tpProfile.owned.has(D.rival.key), newUp = won && tpGrantUpgrade(D.upgrade), U = RACE_UPGRADES[D.upgrade] || {};
-  if(newRide) tpProfile.owned.add(D.rival.key);
+  const skin = tpSkinById(D.skin), newSkin = won && skin && !tpProfile.owned.has(D.skin), ride = D.league ? D.ride : D.rival.key, newRide = won && !!ride && !tpProfile.owned.has(ride), newUp = won && tpGrantUpgrade(D.upgrade), U = RACE_UPGRADES[D.upgrade] || {};
+  if(newRide) tpProfile.owned.add(ride);
   if(newSkin) tpProfile.owned.add(D.skin);
   if(newRide || newSkin){ tpSaveProfile(); tpRender(); if(IS_DEVVIT_BUILD && D.trophy) Promise.resolve(claim).catch(() => {}).then(() => tpSubmitClaim(D.trophy)).catch(() => {}); }
   let msg, sub;
@@ -282840,33 +282839,23 @@ function ddlQueue(scene, vq, P){
     scene.quadOn(g, ring(96), 0xff7a1a, 0.22 + 0.14*u); scene.quadOn(g, ring(70), 0xffb066, 0.35); g.lineStyle(Math.max(1.5, 5*scene.K), 0xff7a1a, 0.95); g.strokePoints(ring(96).map(q => new Phaser.Geom.Point(q.x, q.y)), true); } });
 }
 
-/* ---- THE KART TRACK RACE (gap-kart-race, on the race kit) ----
-   Axle, a robot built as a kart, in the go-kart track's paddock. Two laps of the track's own line (KG.pts), from its painted grid to its painted
-   line, under its own lights; the public's four karts stand in the pit lane meanwhile (kgRacing). No upgrade: none is agreed for it. Opens with the
-   Runway Drag next door (SEASON_ONE.sideAfter). */
-const KTR = { laps: 2, grid: 12640 };
+/* ---- THE KART TRACK'S RIVAL ----
+   Axle, a robot with a kart of his own, in the go-kart track's paddock: the league's rival. (His two-lap race against Tipsey is out: Sir,
+   2026-12-29, "yes take it out" -- nobody races the karts as Tipsey. Its prizes, Pit Lane and Axle's ride, are Picnic Park's: ride.) */
+const KTR = { grid: 12640 };
 const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R: 78, stand: 66,
-  /* he waits on his own feet (Sir, 2026-12-29: "dont have him sitting in the [c]art have him just standing there"), his kart in the open bay (from: he sets off for the grid from it); once he is beaten it is the league he offers */
-  foot: () => kglMake('noggin'), from: { x: 29752, y: 12330, th: 0 }, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330, gone: () => ktrLeague() }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
+  /* he waits on his own feet (Sir, 2026-12-29: "dont have him sitting in the [c]art have him just standing there"), his kart in the open bay (from: he sets off for the grid from it) */
+  foot: () => kglMake('noggin'), from: { x: 29752, y: 12330, th: 0 }, host: { x: 29340, y: 12800, th: Math.PI/2, near: 175, leave: 330 }, loadout: Object.assign({}, SK_AXLE, TP_BUILD_GEAR.axle, { driver: 'axle' }), pace: [0.99, 1.03], phys: D => { D.vMax *= 1.03; D.accel *= 1.06; D.turnVPeak *= 1.04; } };
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
-function ktrRaw(){
-  return ktrLaps(kgPlan('base'), KTR.laps);
-}
 function ktrLaps(P, laps){
   if(!P) return null;
   const s0 = P.ss.reduce((m, q) => Math.abs(q.x - P.sx) + Math.abs(q.y - KG.line) < Math.abs(m.x - P.sx) + Math.abs(m.y - KG.line) ? q : m).s, out = [[P.sx, KTR.grid + 60 + (P.key === 'base' ? 0 : KGL_PLAN.behind)]];   // (a league race: from the back of the grid)
   for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
   out.push([P.sx, KG.line - 40]); return out;
 }
-function ktrLeague(){ return !KGV.no && RK_LINK !== 'kart-race' && rkOpen(RK_RACES['picnic-park']); }
+function ktrLeague(){ return !KGV.no && rkOpen(RK_RACES['picnic-park']); }
 /* from his bay down the pit lane and round the wall's end to the grid */
 const KTR_OUT = to => [{ x: 29880, y: 12440 }, { x: 29895, y: 13420 }, { x: 30010, y: 13640 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }];
-rkDefine({ id: 'kart-race', himself: true /* (Sir, 2026-12-28: "let tipsey race as himself": no race look put on him) */, name: "Kart Track Race", link: 'kart', rival: KTR_RIVAL, linkAt: { x: 29340, y: 13020 },
-  gap: 74, skin: 'pit-lane', build: 'axle', trophy: 'pole-position', vMul: 2.4, hw: 150, lane: 62, away: 330, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true,
-  col: { band: 0x2f6fd0, ink: '#2355a4', shade: '#101d33' },
-  raw: ktrRaw,
-  lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29460, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
-  say: { first: "Two laps, you and me. Fancy it?", again: "Two laps. Ready?", rematch: "The track's ours. Two more laps?", won: "By %! You really held that line.", lost: "By %. The tyre walls are softer than they look." } });
 
 /* the rug (and the GPS's arrival at it) start the open-world run; the frozen route's engine below is no longer entered */
 function tpSlalomStart(){
@@ -286720,7 +286709,7 @@ function planGap(grid, name){ return grid && grid.plan ? plBlocks(grid.plan).lis
    the circuit running on east round eleven corners and back. KG.pts is its middle line, closed; everything else is asked of it (kgPlan): the
    asphalt, the kerbs at its corners, the tyre walls outside them. The ground is laid by the block's ground pass (kgGroundPaint), what
    stands is cached (bcDraw), and only the karts and the people draw live. The karts run round at their own pace, ease for the corners and
-   for the one in front, and stop for Tipsey. The kart race (gap-kart-race) runs on this same line. */
+   for the one in front, and stop for Tipsey. The league's Picnic Park is laid over it. */
 const KG = { half: 150, H: 92, inset: 14, gate: { y: 13050, half: 130 }, line: 12500, pit: { x: 29900, half: 84, y0: 11500, y1: 13750 }, wall: { x: 30062, y0: 11800, y1: 13500 },
   pts: [[30300, 13900], [30300, 12900], [30300, 11900], [30330, 11100], [30700, 10620], [31350, 10560], [31900, 10860], [31980, 11450], [31560, 11900], [31140, 12330], [31330, 12880], [32000, 12960],
     [32660, 12520], [33300, 12090], [34080, 11960], [34660, 12290], [34660, 12900], [34150, 13290], [33960, 13820], [33500, 14340], [32720, 14330], [32020, 14060], [31350, 14420], [30720, 14560]],
@@ -286767,11 +286756,11 @@ function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; w
   const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
   return { x: x - Math.sin(th)*(v || 0), y: y + Math.cos(th)*(v || 0), th, k: a.k + (c.k - a.k)*f, z: (a.z || 0) + ((c.z || 0) - (a.z || 0))*f, gr: a.gr || 0, i: lo }; }
 function kgNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 4200 && s.botX < P.bb[2] + 4200 && s.botY > P.bb[1] - 4200 && s.botY < P.bb[3] + 4200; }
-/* THE TRACK TAKEN FOR A RACE (gap-kart-race): its four stand in the pit lane till it is over */
+/* THE TRACK TAKEN FOR A RACE: its four stand in the pit lane till it is over */
 const KTR_BAY = { get loadout(){ return this.L || (this.L = Object.assign({}, KTR_RIVAL.loadout, { empty: true })); } };
 /* Axle's kart is out of its bay: a race of his is up */
 function ktrOut(){ return kgRacing() && !rkHome(); }
-function kgRacing(){ return typeof RK !== "undefined" && rkShown() && (RK.id === 'kart-race' || !!KGL.on); }
+function kgRacing(){ return typeof RK !== "undefined" && rkShown() && !!KGL.on; }
 function kgKartAt(P, k){ const f = KGL.on && KGL.field[k.i]; if(f) return f; return kgRacing() ? { x: KG.pit.x, y: 11720 + k.i*200, th: -Math.PI/2 } : kgAt(P, k.s, k.lat); }
 function kgTick(scene, ow){
   if(!scene || scene.state !== "play") return; const P = kgPlan(); if(!P || !kgNear(P)) return;
@@ -286892,7 +286881,7 @@ function kgQueue(scene, vq){
   /* the racers waiting in their bays (his to choose: kglParked), and the karts out on it */
   for(const k of kglParked()) if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + k.r.id + "|" + k.y, k.x, k.y, gb => kglRideCity(scene, gb, 0, k.x, k.y, 0, kglParkRide(k.r))) });
   { const B = KTR_RIVAL.from; if(!ktrOut() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|axle", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KTR_BAY)) }); }   // (Axle's own, nobody in it, while he stands in the paddock)
-  { const B = KGL_BAY; if(kglGidHere() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|gid", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KGL_GID.kart)) }); }   // (and Gideon's)
+  { const B = KGL_BAY; if(kglGidKart() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|gid", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KGL_GID.kart)) }); }   // (and Gideon's)
   { const T = KGL.tip; if(T && T.skin && !rkHome() && scene.visProp("car", T.x, T.y)) vq.push({ depth: T.x + T.y, fn: (g, t) => { const f = { x: Math.cos(T.a), y: Math.sin(T.a) }; scene.drawNpcRobotBody(g, t || scene.time.now, { loadout: T.skin, x: T.x, y: T.y, z: 0, fwd: f, side: { x: -f.y, y: f.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }); } }); }   // (Tipsey, watching)
   for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
     vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else { const go = !kgRacing() && k.v > 0.004;
@@ -286913,7 +286902,7 @@ function kgSolidAt(x, y, R){
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if((i !== 1 && i !== 3 || !ktrOut()) && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
-  if(kglGidHere() && Math.hypot(x - KGL_GID.x, y - KGL_GID.y) < R + 18) return FU_BLK;
+  if(kglGidHere()){ const q = kglGidAt(scn().time.now); if(!q.moving && Math.hypot(x - q.x, y - q.y) < R + 18) return FU_BLK; }
   if(KGL.on && kglSolid(P, x, y, R)) return FU_BLK;
   for(const k of P.karts){ if(KGL.on && KGL.field[k.i]) continue; const q = kgKartAt(P, k); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
   return null;
@@ -286965,7 +286954,7 @@ function kglDraw4(){ const T = kglT(), me = kglMe().id, rv = kglRv().id, take = 
 /* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
    the race, his own pick or standing in the paddock already (Axle, his kart in the open bay) */
 const KGL_PARK = ['sofia', 'malia', 'enzo', 'ironclad', 'ines', 'hazel', 'nell'];
-function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1 && !(i === 3 && (KGL.on || kglGidHere()))).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
+function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1 && !(i === 3 && (KGL.on || kglGidKart()))).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
 /* THE FOUR LAPPING BETWEEN RACES (Sir, 2026-12-28: "yes replace those four with our racers too"): off the pick sheet as well, never his own pick nor one in a bay; each its color on the timing tower */
 const KGL_LAPS = [['brennan', 0xd8352a], ['hana', 0x2f9a6a], ['sterling', 0xc9ced3], ['otis', 0x3f66b0], ['hank', 0xe8b32a]];
 function kglLaps(){ const me = kglMe().id; if(!KGL.laps || KGL.lapsMe !== me){ KGL.lapsMe = me; KGL.laps = KGL_LAPS.filter(([id]) => id !== me).slice(0, 4).map(([id, c]) => Object.assign(KGL_RACERS.find(r => r.id === id), { board: c })); } return KGL.laps; }
@@ -286974,19 +286963,41 @@ function kglWho(i){ return KGL.who[i]; }
 function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
 /* his own pick: kept for the next race; put on at the line in place of the race's one look (rkDress), off again with it (csSkinBack) */
 /* STORY, THEN EXHIBITION (Sir, 2026-12-29: "we dont race as tipsey so this will have to be a Gideon mission. in this race the player is givine gideon to race only but when we switch it over from story mode to exhibition mode for racing they
-   can pick whom ever they like"): till a league race is won it is Gideon's: he stands by Axle in the paddock, his kart empty in its bay, and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
+   can pick whom ever they like"): till a league race is won it is Gideon's: he comes in at the gate as Axle asks, his kart empty in its bay (kglGid), and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
    drives: he waits where he stopped, and the view comes back to him at the end (kglOut, kglHome). ?race=picnic&story=1 opens it as the story again, story=0 as the exhibition, for that session */
-const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29452, y: 12742, th: Math.PI/2, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
+const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29452, y: 12742, th: Math.PI/2, v: 0.15, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
 const KGL_MODE = (() => { try { return new URLSearchParams(location.search).get('story'); } catch(e){ return null; } })();
 function kglStory(){ return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won['picnic-park'] : !storyDone('picnic-park'); }
 function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 'humanoid'; }
-/* he is in the paddock: the story still to be won, or just won and Tipsey not gone yet (and never two of him) */
-function kglGidHere(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
-SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !kglGidHere()) return; const G = KGL_GID, ow = scene.ow, to = RK.talk === 'picnic-park' ? Math.atan2(ow.py - G.y, ow.px - G.x) : G.th; G.now = rivalFaceEase(G.now == null ? G.th : G.now, to, 16);
-  fbPerson(scene, keyQueue, layerFor, { x: G.x, y: G.y, th: G.now }, KGL_DRIVERS.gideon.look()); });
-SEASON_HOOKS.tick.push((scene, ow) => { if(KGL.gidStay && !rkShown() && Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) > 2600) KGL.gidStay = false; });
+/* his kart waits in its bay: the story still to be won, or just won and Tipsey not gone yet (never two of him) */
+function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
+/* HE WALKS UP (Sir, 2026-12-29: "have gideon walk up"): in at the gate when Axle asks, round whichever side Tipsey is not, to stand by the two of them; told he is on, over to his kart, and the race is his (kglGidGo). He stands there till Tipsey is
+   well away. KGL.gid: his way (pts) from t0, th his heading, go what follows at its end */
+function kglGidHere(){ return !!KGL.gid && kglGidKart(); }
+function kglGidWalk(pts, now, go){ let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); KGL.gid = { pts, t0: now, ms: L/KGL_GID.v, go, th: KGL.gid ? KGL.gid.th : 0 }; }
+function kglGidAt(now){
+  const G = KGL.gid; if(!G) return null; const Q = G.pts, e = Q[Q.length - 1]; let d = Math.max(0, now - G.t0)*KGL_GID.v;
+  for(let i = 1; i < Q.length; i++){ const a = Q[i - 1], b = Q[i], l = Math.hypot(b.x - a.x, b.y - a.y); if(d < l) return { x: a.x + (b.x - a.x)*d/l, y: a.y + (b.y - a.y)*d/l, th: Math.atan2(b.y - a.y, b.x - a.x), moving: true }; d -= l; }
+  return { x: e.x, y: e.y, moving: false }; }
+function kglGidUp(ow, now){
+  const from = { x: KG.gate.x - 60, y: KG.gate.y - 30 }, E = Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) < 105 ? { x: 29226, y: 12742 } : KGL_GID, end = { x: E.x, y: E.y };
+  const W = [[from, { x: 29180, y: 12960 }, { x: 29200, y: 12690 }, { x: 29340, y: 12670 }, end], [from, { x: 29200, y: 13170 }, { x: 29480, y: 13130 }, { x: 29520, y: 12900 }, end]];
+  const room = Q => { let m = 1e9; for(let i = 1; i < Q.length; i++) for(let k = 0; k <= 8; k++) m = Math.min(m, Math.hypot(Q[i - 1].x + (Q[i].x - Q[i - 1].x)*k/8 - ow.px, Q[i - 1].y + (Q[i].y - Q[i - 1].y)*k/8 - ow.py)); return m; };
+  KGL.gid = null; kglGidWalk(room(W[0]) > 80 || room(W[0]) >= room(W[1]) ? W[0] : W[1], now); }
+/* off to his kart from wherever he has got to, then the race */
+function kglGidGo(go){
+  const s = scn(), now = s.time.now, p = kglGidAt(now); if(!p || !kglGidHere()){ go(); return; }
+  const Q = [{ x: p.x, y: p.y }]; if(p.x < 29420){ const over = Math.abs(p.y - 12800) < 90 || p.y < 12800; Q.push(over ? { x: 29340, y: 12670 } : { x: 29480, y: 13150 }); }
+  Q.push({ x: 29610, y: 12800 }, { x: 29735, y: 12822 }); kglGidWalk(Q, now, go); }
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !kglGidHere()) return; const p = kglGidAt(scene.time.now), ow = scene.ow, G = KGL.gid;
+  G.th = rivalFaceEase(G.th, p.moving ? p.th : RK.talk === 'picnic-park' ? Math.atan2(ow.py - p.y, ow.px - p.x) : KGL_GID.th, 40);
+  fbPerson(scene, keyQueue, layerFor, { x: p.x, y: p.y, th: G.th, moving: p.moving }, KGL_DRIVERS.gideon.look()); });
+SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid;
+  if(!G){ if(RK.talk === 'picnic-park' && kglGidKart()) kglGidUp(ow, now); return; }
+  if(G.go && now - G.t0 >= G.ms){ const go = G.go; G.go = null; if(RK.talk === 'picnic-park') go(); return; }
+  if(rkHome() && !RK.talk && Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
-function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress();
+function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story) KGL.gid = { pts: [{ x: KGL_GID.x, y: KGL_GID.y }], t0: 0, ms: 0, th: KGL_GID.th };   // (back beside Axle after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
@@ -287452,7 +287463,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? go() : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? RK.raced[D.id] ? "He's ready!" : "Gideon can!" : "You're on!", dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? RK.raced[D.id] ? "He's ready!" : "Gideon can!" : "You're on!", dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29880, y: 13010 }].concat(KTR_OUT(to).slice(1)),
     on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
@@ -287505,7 +287516,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
-kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 13020 },
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', linkAt: { x: 29340, y: 13020 },
   rival: kglRivalOf({ v: 690, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague() }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { get first(){ return kglStory() && !kglAsGideon() ? "Five laps round the pond. Who's in?" : "Five laps round the pond. You in?"; }, again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
@@ -299444,9 +299455,9 @@ const TP_SKINS = [
     filter:"sepia(0.7) saturate(1.3) hue-rotate(350deg)", desc:"Beat Sprocket to the customer's door. Parcel tan with a green arrow down each side, his 24." },
   { skinId:"express", displayName:"Sprocket Express", unlockType:"achievement", trophyId:"first-to-the-door",
     filter:"sepia(0.6) saturate(3.2) hue-rotate(320deg)", desc:"Won off Sprocket in the Delivery Duel: red and white, the 1, on the racer with the cargo box, the panniers and a parcel on the roof." },
-  { skinId:"pit-lane", displayName:"Pit Lane", unlockType:"achievement", trophyId:"pole-position",
-    filter:"sepia(0.3) saturate(1.6) hue-rotate(330deg) brightness(1.2)", desc:"Beat Axle over two laps of the kart track. White over red, checks to the tail, his 9." },
-  { skinId:"axle", displayName:"Axle", unlockType:"achievement", trophyId:"pole-position",
+  { skinId:"pit-lane", displayName:"Pit Lane", unlockType:"achievement", trophyId:"picnic-park",
+    filter:"sepia(0.3) saturate(1.6) hue-rotate(330deg) brightness(1.2)", desc:"Beat Axle at Picnic Park. White over red, checks to the tail, his 9." },
+  { skinId:"axle", displayName:"Axle", unlockType:"achievement", trophyId:"picnic-park",
     filter:"sepia(0.6) saturate(3) hue-rotate(180deg)", desc:"Won off Axle at the go-kart track: blue and white, his 2, on the kart with the bucket seat, the engine behind and the visor." },
   { skinId:"costa-palma",    displayName:"Costa Palma",    unlockType:"achievement",  trophyId:"letters-on-hill",
     filter:"none", desc:"Hillside white over the terraces' tan and a sunset band, for flying the A back up the hill on the town's birthday." },
@@ -299647,10 +299658,8 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
-  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with Gideon at the wheel.", tier:"silver", reward:null,
+  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with Gideon at the wheel.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
-  { id:"pole-position", name:"Pole Position", desc:"Beat Axle over two laps of the go-kart track.", tier:"silver", reward:"pit-lane",
-    progress:(h,t,missions)=>({current: (missions && missions.has("kart-race")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
@@ -299799,12 +299808,6 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"first-to-the-door", icon:"race", place:"Lagoon Coffee Roasters",
     note:"Sprocket waits outside Lagoon Coffee Roasters: stop beside him.",
     pin(){ const H = RK_RACES['delivery-duel'].rival.host; return { x: H.x, y: H.y }; } },
-  { id:"kart-race", name:"Kart Track Race",
-    desc:"Race Axle over two laps of the go-kart track.",
-    card:"two laps of the kart track", par:"Beat Axle for Pole Position",
-    status:"playable", trophyId:"pole-position", icon:"race", place:"Go-Kart Track",
-    note:"Axle waits in the paddock, in at the gate: stop beside him.",
-    pin(){ const H = RK_RACES['kart-race'].rival.host; return { x: H.x, y: H.y }; } },
   { id:"picnic-park", name:"Picnic Park",
     desc:"Gideon races Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
     card:"five laps round the pond", par:"Beat Axle for the picnic basket",
