@@ -2574,7 +2574,7 @@ function seasonHeld(id){
   if(p && Number.isFinite(p.x)){ const c = sliceCellAt(p.x, p.y); return !sliceCellOpen(c.gc, c.gr); }
   return true;
 }
-const CPL_ANNEX = { x0: 28100, x1: 32400, y1: 380, run: 29800 };        // (hoodLockAllows: the Costa Palma letters' park, the top street's kerb lane beside it and the hill)
+const CPL_ANNEX = { x0: 28100, x1: 32400, y1: 380 };        // (hoodLockAllows: the Costa Palma letters' park, the top street's kerb lane beside it and the hill)
 function hoodLockEdge(){ return ROAD_HALF + 40; }
 function hoodCellAt(x, y){
   const E = hoodLockEdge(), SW = DISTRICT_W*BLOCK, SH = DISTRICT_H*BLOCK;
@@ -2598,7 +2598,6 @@ function hoodLockAllows(x, y){
      the water a boat sails (owWaterFn: the harbor's basin, the sea) is his whatever slice it lies off; the land stays the slices' */
   if(typeof fleetIsSail === "function" && fleetIsSail() && hoodWaterOpen(x, y)) return true;
   if(typeof brSeaWet === "function" && brSeaWet(x, y)) return true;   // THE BOAT RACE's sea round Lighthouse Key, while the race is up   // FEEDING TIME's run down the coast to Sunset Pier, while it is under way (ftSeaOpen)
-  if(x < CPL_ANNEX.run && typeof CPL !== "undefined" && CPL.stage !== 'idle' && FLEET_LOAN === 'dronelift') return true;   // (LETTERS ON THE HILL's flight up from the hangar)
   /* an interior (POCKETS) is in its landmark's hood: ask at its front door */
   const pk = typeof pocketAt === "function" ? pocketAt(x, y) : null;
   if(pk){ const d = pocketOutsideDoor(pk); if(d){ x = d.x; y = d.y; } }
@@ -206037,8 +206036,6 @@ function lhGaragePad(scene, park){
    the island), flies up to 3 times its everyday top speed while it is far from where it is sent, easing back to its own over the last 500..2000, so the
    landing on him is as it was */
 function lhFlyBoost(scene, ow){
-  if(FLEET_LOAN === 'dronelift' && typeof CPL !== "undefined" && CPL.stage === 'site' && !CPL.up.size && !CPL.cur)      // (LETTERS ON THE HILL: the way up from the Drone Hangar, the same)
-    return Math.max(1, Math.min(3, 1 + (Math.hypot(CPL_RUN.kerb.x - ow.px, CPL_RUN.kerb.y - ow.py) - 500)/1500));
   const R = LH;
   if(FLEET_LOAN !== 'dronequad' || !R || (R.stage !== 'out' && R.stage !== 'grab' && R.stage !== 'fly')) return 1;
   const T = R.stage === 'fly' ? (R.leg === 'back' ? LH_RUN.pickup : lhLightSpots().bay) : R.park;
@@ -210425,7 +210422,7 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
               itself home past the view's edge
    Reward: $50 once (server: 'letters'), the Letters on the Hill trophy -> the Costa Palma skin (worn). From then on the
    letters are all up and lit every night (cplDone). Nothing of a run is saved (R10): a reload starts it again at the bay. */
-const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null, t0: 0, flyT0: 0, boltT0: 0, litT0: 0,
+const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, call: null, bot: null, t0: 0, flyT0: 0, boltT0: 0, litT0: 0,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
               trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null,
               u: 0, held: false, hookT: 0, zoom0: null,
@@ -210433,8 +210430,10 @@ const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, bot: null,
               sw: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 } };           // (the load's swing under the drone: cplSwingTick)                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
 const CPL_RUN = {
   gate: hospBay(28900, -620),               // the start: the pavement outside the letters' park, by its path in
-  cents: 5000, par: 360000,                 // the par: 6:00 from his yes (about 4:30 at a straight stick on a 60 fps device: docs/kits/missions.md)
-  swapMs: 700,                              // the dissolve from the bay to the hangar
+  cents: 5000, par: 260000,                 // the par: 4:20 from his yes (about 2:50 at a straight stick on a 60 fps device: docs/kits/missions.md)
+  /* THE CALL: his line, how long before the drone comes into view, its pace in (ms at least and at most), how far off him toward the truck it
+     stops, and the beat it hangs there before he is it */
+  call: { sayMs: 2600, waitMs: 700, v: 0.62, minMs: 2800, maxMs: 4200, off: { x: 300, y: 40 }, holdMs: 350 },
   boltMs: 3400, litStep: 420,
   sky: { to: 0.72, ms: 3600, lit: 3000, back: 40000 },   // (dusk falling as the last letter is on: how dark, over how long, the lights' start; and easing back to the clock after)
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
@@ -210444,8 +210443,7 @@ const CPL_RUN = {
   winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, near: 320, tol: 38, stop: 0.9, k: 0.35 },
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
      end (clear of the corner's zebra), facing west with the traffic of the near lane; in from the east past the view's edge,
-     away west past it. The flight from Sun Deck Airfield runs straight up the Flats' east edge to it: the hood lock lets the
-     kerb lane and the park in (CPL_ANNEX), and while the story is on, a strip past the Flats' line up to x 29800 too */
+     away west past it. The hood lock lets the kerb lane and the park in (CPL_ANNEX) */
   /* (x: its nose 610 short of the corner's box, past its stop line, STOP_LINE_D 454: pulling away, it stops at the light) */
   kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900,   // (v: a truck's cruise, under the cars' 0.32)
           first: { ms: 3200, vMax: 0.62, brakeMs: 900 } },    // (the first one, which he is waiting for: Sir, 2026-12-28, "it takes to long to roll in" -- at the kerb in about ms from where it comes into view)
@@ -210814,14 +210812,17 @@ function cplCrewGo(now, i){
 }
 function cplCrewThere(now, i){ return cplCrewFor(i).every(k => { const W = CPL.crew && CPL.crew[k]; const p = W && walkPathAt(W, now); return p && p.there; }); }
 function cplCrewHome(now){ if(CPL.crew) for(const W of CPL.crew) if(W && W.leave == null) W.leave = now; }
-/* the drone on its own: home after the loan */
+/* the drone on its own: called in (come: braking to a stop, its nose up as it does), or home after the loan */
 function cplBotAt(now){
   const B = CPL.bot;
   if(!B) return null;
-  const u = Math.max(0, Math.min(1, (now - B.t0)/B.ms));
+  const u = Math.max(0, Math.min(1, (now - B.t0)/B.ms)), rot = (now*0.045) % (Math.PI*2000);
   if(u >= 1 && B.away){ CPL.bot = null; return null; }
+  const yaw = Math.atan2(B.b.y - B.a.y, B.b.x - B.a.x);
+  if(B.come){ const c = 0.45, m = 2/(1 + c), k = u < c ? m*u : m*(u - (u - c)*(u - c)/(2*(1 - c))), b = u < c ? 0 : Math.sin(Math.PI*Math.min(1, (u - c)/(1 - c)));   // (at its pace, then braked evenly)
+    return { x: B.a.x + (B.b.x - B.a.x)*k, y: B.a.y + (B.b.y - B.a.y)*k, z: B.a.z + (B.b.z - B.a.z)*k*k*(3 - 2*k), yaw, u, there: u >= 1, rot, pitch: (u < c ? 1 : 1 - (u - c)/(1 - c))*0.12 - 0.16*b }; }
   const x = B.a.x + (B.b.x - B.a.x)*u, y = B.a.y + (B.b.y - B.a.y)*u, zu = Math.min(1, u*3), z = B.a.z + (B.b.z - B.a.z)*zu*zu*(3 - 2*zu);
-  return { x, y, z, yaw: Math.atan2(B.b.y - B.a.y, B.b.x - B.a.x), u, there: u >= 1 };
+  return { x, y, z, yaw, u, there: u >= 1, rot, pitch: 0 };
 }
 function cplBotOffscreen(scene, x, y){
   for(let d = 1400; d < 9000; d += 300) if(!scene.visWorldPt(x, y + d, 300, 900)) return { x, y: y + d + 300 };
@@ -210829,13 +210830,13 @@ function cplBotOffscreen(scene, x, y){
 }
 function cplNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "letters"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
 /* THE GPS WHILE HE FLIES (Sir, 2026-12-28: "when i get in the drone im not getting any gps instructions"): straight through the air, as the
-   Lighthouse Run's (lhNavAir), from the hangar on: to the truck at the kerb, then each letter to its gap, then back for the next. Set once
+   Lighthouse Run's (lhNavAir), from when he is it: to the truck at the kerb, then each letter to its gap, then back for the next. Set once
    for each place he is sent to; off while he works the winch there */
 function cplNavTo(){
   if(FLEET_LOAN !== 'dronelift') return null;
   /* (by the mark the ring has him: the strip's "wrong way" is for the street, not for lining up) */
   { const A = cplAim(); if(A && A.near) return null; }
-  if(CPL.stage === 'hangar' || (CPL.stage === 'site' && !(CPL.u > 0))){ const D = cplOver(); return { key: 'truck' + CPL.cur, x: D.x, y: D.y, name: "the letters' truck" }; }
+  if(CPL.stage === 'site' && !(CPL.u > 0)){ const D = cplOver(); return { key: 'truck' + CPL.cur, x: D.x, y: D.y, name: "the letters' truck" }; }
   if(CPL.stage === 'fly' && CPL.carry && !(CPL.u > 0)){ const g = cplGapsFor(CPL.carry.ch); if(!g.length) return null;
     const S = cplSlot(g[0]); return { key: 'gap' + g[0], x: S.x, y: S.y, name: (g[0] < 5 ? 'COSTA' : 'PALMA') + "'s " + CPL.carry.ch }; }
   return null;
@@ -210858,33 +210859,41 @@ function cplBayNow(scene){
   if(CPL.stage === 'idle') return cplDone() || fleetCur() || storiesHidden('letters-on-hill') || seasonHeld('letters-on-hill') ? null : ic(CPL_RUN.gate, storyIcon('letters-on-hill', 'flag'), missionWindowOpen('letters-on-hill') ? null : { noBeacon: true });
   return null;                                             // (in the drone the mark is up at its own height: cplAim, never a flag on the ground)
 }
-/* his yes: Hollis back to the kerb, and the player is the heavy-lift drone at its hangar at once (the camera eases across) */
+/* HIS YES (Sir, 2026-12-30: "i dont want to cut to the heavy lift drone and drive it across town i want tipsy to call it in and he shows up then
+   we switch to him"): Hollis back to the kerb; Tipsey, where he stands, calls the heavy-lift drone. It flies in from past the view's edge and stops
+   by him, over the pavement on the way to the truck; then the player is it, from right there (cplCallTick): no cut, the camera only easing from one to the other */
 function cplAccept(){
   const scene = scn();
   if(CPL.stage !== 'ask' || !scene) return;
   hospSayCard(null); cineBars(false);
-  const now = scene.time.now, ow = scene.ow, L = fleetBayOf('dronelift');
+  const now = scene.time.now, ow = scene.ow, C = CPL_RUN.call;
   cplBossBack(now);
   CPL.M = null; CPL.t0 = now; CPL.up = new Set(); CPL.carry = null; CPL.slot = -1; CPL.u = 0; CPL.held = false; CPL.hookT = 0;
   if(!CPL.trucks) cplConvoyStart(scene, now);
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its daylight till the last letter is on: R4)
-  if(!L) return;
-  CPL.park = { x: ow.px, y: ow.py, a: ow.yaw };
-  CPL.stage = 'hangar'; ow.vel = 0;
-  /* one dissolve from the bay to the drone at its hangar door, the camera already on it (Sir, 2026-12-28: "a camera jumping from spot to spot
-     until it found the depot the drone was in. i didnt like that"): easing there raced it across the whole town */
-  sceneDissolve(scene, CPL_RUN.swapMs, () => {
-    FLEET_LOAN = 'dronelift';
-    const items = scene.items;
-    /* just inside the door: the lane's own pad is the delivery drone's, too near the back wall for the heavy-lift's reach */
-    const q = L.hall.toWorld(L.am, flyCtl().r + 60);
-    owStandUpAt(scene, q.x, q.y, L.a);
-    scene.items = items || [];
-    ow.fly = flyNew(ow); ow.z = flyTerrainZ(scene, ow.px, ow.py); ow.fly.ph = 'out'; ow.fly.lane = L;   // (it rolls out by itself, then up)
-    if(BEND.on){ const c = bendXY(q.x, q.y); scene.camX += c.x - q.x; scene.camY += c.y - q.y; }        // (THE BEND: on it where it is drawn)
-    scene.camZ = ow.z; scene._camNext = null;
-    if(typeof sfxThump === "function") sfxThump(0.3);
-  });
+  ow.vel = 0; CPL.stage = 'call';
+  CPL.call = { x: ow.px, y: ow.py, a: ow.yaw, fl: flyNew(ow) }; CPL.bot = null;
+  flyViewUp(CPL.call.fl);                                                 // (the view it is flown in, from now: no change as he becomes it)
+  { const F = FLEET.dronelift.ctl.fly, x = ow.px + C.off.x, y = ow.py + C.off.y, z = Math.max(flyTerrainZ(scene, x, y) + F.cruiseZ, flySurfaceZ(scene, x, y) + F.clear);
+    const from = cplBotOffscreen(scene, x, y), d = from.y - y;
+    CPL.bot = { a: { x: from.x, y: from.y, z: z + 260 }, b: { x, y, z }, t0: now + C.waitMs, ms: Math.max(C.minMs, Math.min(C.maxMs, d/C.v)), come: true }; }
+  if(typeof sfxBeep === "function"){ sfxBeep(880, 0.09); setTimeout(() => sfxBeep(1320, 0.12), 130); }
+  scene.npcSay("cpl|tipsey", () => ({ x: ow.px, y: ow.py, z: 0, h: 150 }), "Big drone, can you help?", C.sayMs);
+}
+/* he waits on his spot for it; it is there, hangs a beat, and he is it */
+function cplCallTick(scene, ow, now){
+  const Q = CPL.call, B = CPL.bot;
+  if(!Q || !B){ CPL.stage = 'idle'; return; }
+  ow.vel = 0; ow.px = Q.x; ow.py = Q.y; ow.yaw = Q.a;
+  if(now < B.t0 + B.ms + CPL_RUN.call.holdMs) return;
+  const P = cplBotAt(now), items = scene.items, fl = Q.fl, cam = [scene.camX, scene.camY];
+  FLEET_LOAN = 'dronelift';
+  owStandUpAt(scene, P.x, P.y, P.yaw); scene.items = items || [];
+  scene.camX = cam[0]; scene.camY = cam[1];                               // (it snaps to a new spot: kept, so it glides the short way over)
+  ow.fly = fl; ow.z = P.z; fl.ph = 'air'; fl.spin = 1; fl.rot = P.rot; fl.zHold = P.z;
+  CPL.park = { x: Q.x, y: Q.y, a: Q.a }; CPL.bot = null; CPL.call = null;
+  Object.assign(CPL.sw, { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 });
+  CPL.stage = 'site'; CPL.flyT0 = now;
 }
 function cplDecline(){
   const scene = scn();
@@ -211058,6 +211067,7 @@ function cplQueueAim(scene, vq, now){
 function cplLoanEnd(scene){
   const ow = scene.ow, P = CPL.park, now = scene.time.now;
   const from = { x: ow.px, y: ow.py, z: ow.z }, to = cplBotOffscreen(scene, ow.px, ow.py);
+  if(ow.fly) flyViewDown(ow.fly);                                         // (his own view back)
   FLEET_LOAN = null;
   if(P){ const items = scene.items; owStandUpAt(scene, P.x, P.y, P.a); scene.items = items || []; }
   CPL.park = null;
@@ -211146,11 +211156,7 @@ function cplTick(scene, ow){
       if(R.M && R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Hollis Vance, sign contractor", btn: "Our big drone can lift them!", ok: cplAccept, no: { btn: "Not now", ok: cplDecline }, at: cplBossAt,
         say: "Tipsey! The wind blew three letters off the hill, and the birthday lights go on at dusk." }));
       return;
-    case 'hangar':
-      if(!ow.fly){ ow.vel = 0; return; }                     // (the dissolve is on its way: he stays put on the bay)
-      if(ow.fly && ow.fly.ph === 'air'){ R.stage = 'site'; R.flyT0 = now;
-         }
-      return;
+    case 'call': cplCallTick(scene, ow, now); return;
     case 'site': {
       /* by the trailer, in the air, the truck parked: he holds the button, the rig comes down over the letter and Wren walks out to its guide line */
       const Wn = CPL_RUN.winch, fl = ow.fly;
@@ -211254,7 +211260,11 @@ function cplQueueStory(scene, vq){
   const B = cplBotAt(now);
   if(B && scene.visWorldPt(B.x, B.y, 300, B.z + 200)){
     const f = B.yaw/(Math.PI/2);
-    vq.push({ depth: B.x + B.y, fn: (g, t) => scene.drawProp(g, "dronelift", B.x, B.y, t || now, f, 0, 0, 7, { hover: B.z + Math.sin(now/420)*5, rot: (now*0.04) % (Math.PI*2), spin: 1, noShadow: true, cargo: 'panel' }) });
+    /* (its rig folded under it, its shadow under that: as they are when he is it) */
+    const sz = flySurfaceZ(scene, B.x, B.y), hz = B.z + Math.sin(now/420)*5, dl = 2*Math.max(0, B.z - flyTerrainZ(scene, B.x, B.y));
+    vq.push({ depth: B.x + B.y - 0.3 + (sz > flyTerrainZ(scene, B.x, B.y) + 2 ? dl : 0), fn: (g) => scene.drawFlyShadow(g, B.x, B.y, sz, B.z - sz, DRONES.dronelift) });
+    vq.push({ depth: B.x + B.y + dl, fn: (g, t) => { cplDrawSlung(scene, g, B.x, B.y, hz);
+      scene.drawProp(g, "dronelift", B.x, B.y, t || now, f, 0, 0, 7, { hover: hz, rot: B.rot, spin: 1, pitch: B.pitch, noShadow: true, cargo: 'panel' }); } });
   }
   if(scene.ow) cplQueueAim(scene, vq, now);
   const ow = scene.ow, sp = ow && CPL.stage === 'fly' && CPL.u > 0 && CPL.carry;      // (on its way down to the pegs: sorted among the letters)
@@ -211287,13 +211297,13 @@ function cplDrawSlung(scene, g, x, y, z){
 }
 /* LETTERS ON THE HILL, IN THE REGISTRY (R9) */
 MISSIONS['letters-on-hill'] = { name: 'Letters on the Hill', giver: 'Hollis Vance, sign contractor', window: 'day',
-  places: ["the letters' park", 'Tipsey Fleet Drone Hangar', 'the hillside letters'],
-  steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", "The heavy-lift drone from the Fleet's Drone Hangar", 'Each truck at the kerb: its letter on the sling',
+  places: ["the letters' park", 'the hillside letters'],
+  steps: ["Stop on the bay outside the letters' park, east of Tide Pool Elementary", 'He calls in the heavy-lift drone, and flies it', 'Each truck at the kerb: its letter on the sling',
           'Up the hill to its gap: the crew bolts it on', 'All three up: the lights'],
   reward: { cents: CPL_RUN.cents, payId: 'letters', trophy: 'letters-on-hill', skin: 'costa-palma', wear: true, fleet: 'dronelift' },
   busy: () => cplBusy(),
   item: () => null,                                                     // (the letters ride in the drone, which never tips)
-  next: () => ({ ask: 'Hear Hollis out', hangar: 'Take off from the hangar', site: 'The truck at the kerb by the letters\' park', hook: 'Wren hooks it on', lift: 'Raise the letter',
+  next: () => ({ ask: 'Hear Hollis out', call: 'The big drone is on its way', site: 'The truck at the kerb by the letters\' park', hook: 'Wren hooks it on', lift: 'Raise the letter',
                  fly: CPL.carry ? (CPL.carry.ch === 'S' ? "The S to COSTA's gap" : "An A to a PALMA gap") : 'Up the hill', set: 'The crew bolts it on', lights: 'The lights!', card: 'Lit!' })[CPL.stage]
                  || "The letters' park, in the daytime",
   start: () => ({ x: CPL_RUN.gate.x, y: CPL_RUN.gate.y, name: "the letters' park" }) };
@@ -262444,8 +262454,8 @@ class WorldScene extends Phaser.Scene {
     for(const [r, al, col] of [[54, 0.14, 0xffe9a0], [30, 0.3, 0xffefb4], [13, 0.9, 0xfffbe8]]){ g.fillStyle(col, night ? Math.min(1, al*1.6) : al); g.fillCircle(c.x, c.y, r*K); }
   }
   /* the shadow: two soft rings, wider and fainter with the height */
-  drawFlyShadow(g, x, y, z, lift){
-    const k = this.ow && FLEET[fleetCur()], D = k && DRONES[k.art];
+  drawFlyShadow(g, x, y, z, lift, D0){
+    const k = this.ow && FLEET[fleetCur()], D = D0 || (k && DRONES[k.art]);
     if(!D) return;
     const r = D.ARMR*0.62*(1 + Math.min(lift, 900)/1100), a = 0.2*Math.max(0.3, 1 - lift/1500);
     for(const [rr, aa] of [[1.18, a*0.45], [0.86, a*0.75]]){
