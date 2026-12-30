@@ -4650,6 +4650,7 @@ const VEHICLES = [
 let FLEET_TESTING = !(typeof location !== "undefined" && /[?&]fleet=locked\b/.test(location.search || ""));
 /* A MISSION'S LOAN (THE LIGHTHOUSE RUN): the kind it has lent him for its run, read first by fleetCur; never saved as his pick */
 let FLEET_LOAN = null;
+var RACER_OUT = false;   // (a league race is up: whoever is at the wheel is driven, not Tipsey nor what he goes about as -- kglOut)
 const FLEET_CLASSES = {
   walk:  { name: "Sidewalk robots",   bay: "station" },
   road:  { name: "Road vehicles",     bay: "road" },
@@ -4827,6 +4828,7 @@ function fleetUnlocked(k){
 /* the vehicle he is driving as: the garage's pick, or "" for Tipsey. A pick
    that is locked or gone falls back to Tipsey */
 function fleetCur(){
+  if(RACER_OUT) return "";
   if(FLEET_LOAN && FLEET[FLEET_LOAN]) return FLEET_LOAN;   // (a mission's loan: THE LIGHTHOUSE RUN)
   const k = (typeof tpProfile !== "undefined" && tpProfile && tpProfile.fleetKind) || "";
   return k && FLEET[k] && fleetUnlocked(k) ? k : "";
@@ -282256,7 +282258,7 @@ function rkPhys(){
 function rkGrid(D, P){ const q = P.st, L = D.lane; return { t: { x: q.x + q.nx*L, y: q.y + q.ny*L, yaw: q.th }, r: { x: q.x - q.nx*L, y: q.y - q.ny*L, yaw: q.th } }; }
 function rkOffered(scene, D){
   return !!scene && scene.mode === "freeroam" && scene.state === "play" && !scene._inside && rkOpen(D) && !storiesHidden() && !rkShown() && !csShown() && !fsShown() && !bdShown()
-    && !fleetCur() && !FLEET_LOAN && !scene.ow.deck && (!D.offered || D.offered(scene));
+    && (!fleetCur() || (D.racer && fleetCur() === 'humanoid')) && !FLEET_LOAN && !scene.ow.deck && (!D.offered || D.offered(scene));
 }
 /* he is there: the race open, and his own hours (host.gone) */
 function rkHere(D){ return rkOpen(D) && !(D.rival.host.gone && RK_LINK !== D.id && D.rival.host.gone()); }
@@ -282273,7 +282275,7 @@ function rkHostTick(scene, ow, D){
   if(RK.snooze === D.id && d > (H.leave || 320)) RK.snooze = null;
   if(RK.talk || RK.snooze === D.id || d > (H.near || 170) || Math.abs(ow.vel) > 0.04 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; RK.talkPose = rivalFaceSpot(ow, H);
-  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
+  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: D.yes ? D.yes() : "You're on!", say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
     at: () => ({ x: H.x, y: H.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }),
     ok: () => { hospSayCard(null); const go = () => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
@@ -282303,7 +282305,7 @@ function rkStart(scene, id, drive){
   RK.raced[id] = true; RK.fail = ''; RK.total = 0; RK.conf = null; RK.goT = 0;
   DRIFT_FX.skid = []; DRIFT_FX.last = null; DRIFT_FX.smoke = [];
   if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
-  if(drive) RK.line = { t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: D.rival.from ? { x: D.rival.from.x, y: D.rival.from.y, yaw: D.rival.from.th, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } : { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
+  if(drive) RK.line = { noSpin: !!D.racer, t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: D.rival.from ? { x: D.rival.from.x, y: D.rival.from.y, yaw: D.rival.from.th, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } : { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.himself) ; else if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
   rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
   hjChrome(true);
@@ -282475,7 +282477,7 @@ function rkFinishTalk(scene, ow){
   const D = rkD(), beaten = rkBeaten(), by = D.heats ? Math.max(...RK.hw) + " - " + Math.min(...RK.hw) : rkGapText(Math.abs(RK.total - RV.t));
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by),
     at: () => ({ x: RV.x, y: RV.y, z: rkZ(D, RV.x, RV.y) + (D.rival.sayZ != null ? D.rival.sayZ : -95) }),
-    ok: () => { hospSayCard(null); RK.stage = 'done'; raceSpinBack(scn(), () => rkCard(scn())); } });
+    ok: () => { hospSayCard(null); RK.stage = 'done'; if(D.racer){ kglHome(scn()); rkCard(scn()); } else raceSpinBack(scn(), () => rkCard(scn())); } });
 }
 function rkEnd(scene, fail){ const sp = scene.ow && scene.ow.splash; RK.fail = sp ? 'over the side' : fail; RK.total = RK.el; RK.stage = 'done'; csCountEl(false); hospSayCard(null); rkCard(scene); }
 const RK_FAILS = { 'left the course': ["Off the course.", "Keep to the course."], 'tipped over': ["Over you go.", "Ease off in the turns."], 'over the side': ["Over the side.", "Keep off the edge."], 'ran out of time': ["Out of time.", ""] };
@@ -282530,7 +282532,7 @@ function rkCard(scene){
   else document.getElementById('rkAgain').onclick = () => { battFresh(); gone = true; card.remove(); csSkinBack(); document.body.classList.remove('slFailUp'); const sc = scn(); if(sc && sc.ow && sc.state !== "play") owStandUpAt(sc, sc.ow.px, sc.ow.py, sc.ow.yaw); RK.stage = 'idle'; rkStart(sc, D.id); };
 }
 function rkQuit(scene){
-  const D = rkD(); raceSpinBack(scene);
+  const D = rkD(); if(D && D.racer) kglHome(scene); else raceSpinBack(scene);
   if(D && D.on && D.on.quit) D.on.quit(scene);
   RK.stage = 'idle'; RK.id = null; RK.rival = null; RK.props = []; RK.propIdx = null; RK.conf = null; RK.goT = 0; RK.snooze = D ? D.id : null;
   csCountEl(false); hjChrome(false); document.getElementById('rkCard')?.remove(); document.body.classList.remove('slFailUp');
@@ -282580,7 +282582,7 @@ function rkQueue(scene, vq){
   if(RK.conf && RK.conf.some(c => c.life > 0)) vq.push({ depth: P.fin.x + P.fin.y + 400, fn: g => { const K = scene.K;
     for(const c of RK.conf || []){ if(c.life <= 0 || c.d > 0) continue; const p = scene.W(c.x, c.y, c.z), w = c.w*K, s2 = Math.abs(Math.cos(c.a)); g.fillStyle(c.c, Math.min(1, c.life)); g.fillRect(p.x - w/2, p.y - w*s2/2, w, Math.max(1, w*s2)); } } });
   /* the rival: live, on the ground's height and his own off a crest */
-  const RV = RK.rival; if(!RV) return;
+  const RV = RK.rival; if(!RV || rkHome()) return;
   const zf = (x, y) => rkZ(D, x, y), z = zf(RV.x, RV.y) + (RV.z || 0) + (RV.hopZ || 0);
   if(!scene.visProp("cone", RV.x, RV.y, z)) return;
   const th = RV.th + (RV.thOff || 0), moving = ((RK.stage === 'live' || RK.stage === 'finish') && !RV.done) || !!RV.moving;
@@ -282588,8 +282590,10 @@ function rkQueue(scene, vq){
   vq.push({ depth: D.rivalKey ? D.rivalKey(scene, RV, z) : RV.x + RV.y, fn: (g, t) => rkDrawRobot(scene, g, t, D, RV.x, RV.y, z, th, { wheelPhase: RV.wp != null ? RV.wp : RV.s*0.03, moving, roll: RV.roll || 0, pitch, sus: S.s }) });
 }
 SEASON_HOOKS.tick.push(rkTick); SEASON_HOOKS.queue.push(rkQueue);
+/* nobody of a race out: none up, or a league's over and Tipsey back in the paddock, its card up */
+function rkHome(){ return !rkShown() || (RK.stage === 'done' && !RACER_OUT && !!rkD().racer); }
 /* a rival who waits on foot (rival.foot: his look), a person of the town's */
-SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(rkShown() || scene._inside) return;
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(!rkHome() || scene._inside) return;
   for(const id in RK_RACES){ const D = RK_RACES[id], H = D.rival.host; if(D.rival.foot && rkHere(D)) fbPerson(scene, keyQueue, layerFor, { x: H.x, y: H.y, th: RK.hostTh[id] != null ? RK.hostTh[id] : H.th || 0 }, D.rival.foot(), rkZ(D, H.x, H.y)); } });
 
 /* ---- THE HARBOR QUAY SPRINT (rr-harbor, on the race kit) ----
@@ -286756,7 +286760,7 @@ function kgNear(P){ const s = scn(); return !!s && s.botX > P.bb[0] - 4200 && s.
 /* THE TRACK TAKEN FOR A RACE (gap-kart-race): its four stand in the pit lane till it is over */
 const KTR_BAY = { get loadout(){ return this.L || (this.L = Object.assign({}, KTR_RIVAL.loadout, { empty: true })); } };
 /* Axle's kart is out of its bay: a race of his is up */
-function ktrOut(){ return kgRacing(); }
+function ktrOut(){ return kgRacing() && !rkHome(); }
 function kgRacing(){ return typeof RK !== "undefined" && rkShown() && (RK.id === 'kart-race' || !!KGL.on); }
 function kgKartAt(P, k){ const f = KGL.on && KGL.field[k.i]; if(f) return f; return kgRacing() ? { x: KG.pit.x, y: 11720 + k.i*200, th: -Math.PI/2 } : kgAt(P, k.s, k.lat); }
 function kgTick(scene, ow){
@@ -286878,6 +286882,8 @@ function kgQueue(scene, vq){
   /* the racers waiting in their bays (his to choose: kglParked), and the karts out on it */
   for(const k of kglParked()) if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + k.r.id + "|" + k.y, k.x, k.y, gb => kglRideCity(scene, gb, 0, k.x, k.y, 0, kglParkRide(k.r))) });
   { const B = KTR_RIVAL.from; if(!ktrOut() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|axle", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KTR_BAY)) }); }   // (Axle's own, nobody in it, while he stands in the paddock)
+  { const B = KGL_BAY; if(kglGidHere() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|gid", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KGL_GID.kart)) }); }   // (and Gideon's)
+  { const T = KGL.tip; if(T && T.skin && !rkHome() && scene.visProp("car", T.x, T.y)) vq.push({ depth: T.x + T.y, fn: (g, t) => { const f = { x: Math.cos(T.a), y: Math.sin(T.a) }; scene.drawNpcRobotBody(g, t || scene.time.now, { loadout: T.skin, x: T.x, y: T.y, z: 0, fwd: f, side: { x: -f.y, y: f.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }); } }); }   // (Tipsey, watching)
   for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
     vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else { const go = !kgRacing() && k.v > 0.004;
       kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, Object.assign({ steer: go ? Math.max(-0.5, Math.min(0.5, (q.k || 0)*300)) : 0, wheelPhase: k.roll || 0, moving: go }, kglParkRide(kglLaps()[k.i]))); } } }); }
@@ -286895,8 +286901,9 @@ function kgSolidAt(x, y, R){
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
   const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
-  for(let i = 0; i < KG.bays.length; i++) if((i !== 1 || !ktrOut()) && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
+  for(let i = 0; i < KG.bays.length; i++) if((i !== 1 && i !== 3 || !ktrOut()) && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
   for(const [a, b] of KG_FOLK) if(Math.hypot(x - a, y - b) < R + 16) return FU_BLK;
+  if(kglGidHere() && Math.hypot(x - KGL_GID.x, y - KGL_GID.y) < R + 18) return FU_BLK;
   if(KGL.on && kglSolid(P, x, y, R)) return FU_BLK;
   for(const k of P.karts){ if(KGL.on && KGL.field[k.i]) continue; const q = kgKartAt(P, k); if(Math.hypot(x - q.x - Math.cos(q.th)*40, y - q.y - Math.sin(q.th)*40) < R + 34 || Math.hypot(x - q.x + Math.cos(q.th)*30, y - q.y + Math.sin(q.th)*30) < R + 34) return FU_BLK; }
   return null;
@@ -286948,7 +286955,7 @@ function kglDraw4(){ const T = kglT(), me = kglMe().id, rv = kglRv().id, take = 
 /* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
    the race, his own pick or standing in the paddock already (Axle, his kart in the open bay) */
 const KGL_PARK = ['sofia', 'malia', 'enzo', 'ironclad', 'ines', 'hazel', 'nell'];
-function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
+function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1 && !(i === 3 && (KGL.on || kglGidHere()))).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
 /* THE FOUR LAPPING BETWEEN RACES (Sir, 2026-12-28: "yes replace those four with our racers too"): off the pick sheet as well, never his own pick nor one in a bay; each its color on the timing tower */
 const KGL_LAPS = [['brennan', 0xd8352a], ['hana', 0x2f9a6a], ['sterling', 0xc9ced3], ['otis', 0x3f66b0], ['hank', 0xe8b32a]];
 function kglLaps(){ const me = kglMe().id; if(!KGL.laps || KGL.lapsMe !== me){ KGL.lapsMe = me; KGL.laps = KGL_LAPS.filter(([id]) => id !== me).slice(0, 4).map(([id, c]) => Object.assign(KGL_RACERS.find(r => r.id === id), { board: c })); } return KGL.laps; }
@@ -286956,7 +286963,23 @@ function kglParkRide(r){ return r.still || (r.still = { loadout: r.load() }); }
 function kglWho(i){ return KGL.who[i]; }
 function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
 /* his own pick: kept for the next race; put on at the line in place of the race's one look (rkDress), off again with it (csSkinBack) */
-function kglMe(){ if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
+/* STORY, THEN EXHIBITION (Sir, 2026-12-29: "we dont race as tipsey so this will have to be a Gideon mission. in this race the player is givine gideon to race only but when we switch it over from story mode to exhibition mode for racing they
+   can pick whom ever they like"): till a league race is won it is Gideon's: he stands by Axle in the paddock, his kart empty in its bay, and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
+   drives: he waits where he stopped, and the view comes back to him at the end (kglOut, kglHome). ?race=picnic&story=1 opens it as the story again, story=0 as the exhibition, for that session */
+const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29452, y: 12742, th: Math.PI/2, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
+const KGL_MODE = (() => { try { return new URLSearchParams(location.search).get('story'); } catch(e){ return null; } })();
+function kglStory(){ return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won['picnic-park'] : !storyDone('picnic-park'); }
+function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 'humanoid'; }
+/* he is in the paddock: the story still to be won, or just won and Tipsey not gone yet (and never two of him) */
+function kglGidHere(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !kglGidHere()) return; const G = KGL_GID, ow = scene.ow, to = RK.talk === 'picnic-park' ? Math.atan2(ow.py - G.y, ow.px - G.x) : G.th; G.now = rivalFaceEase(G.now == null ? G.th : G.now, to, 16);
+  fbPerson(scene, keyQueue, layerFor, { x: G.x, y: G.y, th: G.now }, KGL_DRIVERS.gideon.look()); });
+SEASON_HOOKS.tick.push((scene, ow) => { if(KGL.gidStay && !rkShown() && Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) > 2600) KGL.gidStay = false; });
+/* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
+function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress();
+  if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
+function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
+function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
 /* THE LEAGUE'S RIVAL (Sir, 2026-12-29, of Dash: "this is the wrong rival to have here i thought we were going with the other humanoid robot that has his cart?"): Axle, who has the paddock; raced as Axle himself, Sterling takes his
    place on the grid */
 function kglRv(){ return KGL_RACERS.find(r => r.id === (KGL.on && kglMe().id === 'axle' ? 'sterling' : 'axle')); }
@@ -287419,11 +287442,11 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, pick: kglPick, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? go() : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? RK.raced[D.id] ? "He's ready!" : "Gideon can!" : "You're on!", dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
-    lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29460, y: 13300 }, { x: 29660, y: 13630 }, { x: 30140, y: 13640 }, { x: to.x, y: 13400 }, { x: to.x, y: to.y + 60 }, { x: to.x, y: to.y }],
-    on: { start: scene => { kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
-      quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; kglLay(scene, null); if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
+    lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29880, y: 13010 }].concat(KTR_OUT(to).slice(1)),
+    on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
+      quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; if(KGL.story && RK.won[id === 'picnic' ? 'picnic-park' : id]) KGL.gidStay = true; kglLay(scene, null); KGL.tip = null; if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32060, 11300, 0], [32700, 14190, 3.1]], span: 400, period: 7.5,
@@ -287475,7 +287498,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
 kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', linkAt: { x: 29340, y: 13020 },
   rival: kglRivalOf({ v: 690, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague() }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
-  say: { first: "Five laps round the pond. You in?", again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
+  say: { get first(){ return kglStory() && !kglAsGideon() ? "Five laps round the pond. Who's in?" : "Five laps round the pond. You in?"; }, again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
 /* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
    A league race is seen from behind and above Tipsey, in perspective: the city's drawers only know its one fixed view (they draw the faces it
    sees), so the race has a small renderer of its own, WebGL over the game's canvas (#kgv), low-poly, in the game's colors. It draws what the race
@@ -299614,7 +299637,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
-  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park.", tier:"silver", reward:null,
+  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with Gideon at the wheel.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
   { id:"pole-position", name:"Pole Position", desc:"Beat Axle over two laps of the go-kart track.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("kart-race")) ? 1 : 0, target:1}) },
@@ -299773,7 +299796,7 @@ const TP_SIDE_MISSIONS = [
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
     pin(){ const H = RK_RACES['kart-race'].rival.host; return { x: H.x, y: H.y }; } },
   { id:"picnic-park", name:"Picnic Park",
-    desc:"Race Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
+    desc:"Gideon races Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
     card:"five laps round the pond", par:"Beat Axle for the picnic basket",
     status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
@@ -303010,6 +303033,7 @@ requestTpProfile();
   let pv = null;                       // what he is wearing in the garage
   const worn = () => Object.assign({ skin: tpProfile.equipped || 'classic' }, pick(look));
   window.tpLookForCurrent = function () {
+    if (typeof RACER_OUT !== 'undefined' && RACER_OUT) return;   // (a league race: the racer's look is on, kglDress)
     const kind = (typeof fleetCur === 'function' && fleetCur()) || '';
     if (kind === lookOwner) return;
     const key = k => k || 'tipsey';
