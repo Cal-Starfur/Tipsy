@@ -209543,7 +209543,8 @@ function cplFailCard(scene){
   clearTimeout(tdShowReceipt._t);                                           // (it stays till he chooses)
   const sheet = document.getElementById('tdReceipt');
   card.style.cssText = "position:fixed;inset:0;z-index:70";
-  card.innerHTML = '<button id="cplAgain" class="slRetryBtn" style="top:auto;bottom:' + ((sheet ? sheet.offsetHeight : 90) + 16) + 'px">Try again</button>';
+  card.innerHTML = '<div style="position:absolute;left:50%;bottom:' + ((sheet ? sheet.offsetHeight : 90) + 16) + 'px;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="cplAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>';
+  failNotNow(card.firstChild);
   document.body.appendChild(card);
   document.body.classList.add('slFailUp');
   let gone = false;
@@ -279557,7 +279558,14 @@ function cardRetryDock(card, won){
   if(!card) return;
   const btn = card.querySelector('.slRetryBtn'), box = btn && btn.parentElement, strip = btn && !won ? failSheet(card) : [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
   if(!box || box === card || !strip) return;
+  if(!won) failNotNow(box);
   box.style.top = 'auto'; box.style.bottom = (strip.offsetHeight + 16) + 'px';
+}
+/* NOT NOW (Sir, 2026-12-30: "Do we get an option to not try again?"; "yes add the not now under try again"): a small cream button under Try again. It does
+   what a tap anywhere else on the card does -- the card's own pointerdown puts it away -- so it needs no handler of its own */
+function failNotNow(box){
+  const b = document.createElement('button'); b.className = 'slRetryBtn fsNot'; b.textContent = 'Not now';
+  box.style.gap = '12px'; box.append(b);
 }
 /* EVERY FAIL CARD IS THE LOST CARD'S SHEET (Sir, 2026-12-30, on a card's ball and floating title: "This doesn't look like our game"; then "switch the race
    fail cards to this sheet too"): nothing floats over the game. The card's title (h2) is the sheet's red heading, its strip's rows the sheet's, the

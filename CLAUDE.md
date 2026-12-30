@@ -249,7 +249,7 @@
 - Robot races (Sir, 2026-12-03: "take the past two builds and make some rules for them for future builds"): every race against a rival
   robot is built by `docs/kits/races.md` (RK0-RK23; the Cone Slalom and the Foothill Scramble are the exemplars): the rival a Tipsey-model
   robot in his race's livery, waiting out front facing the street; accepting puts view 3 on; two lanes; racers bump (`raceBump`); bales
-  never trap him; the finish card without Race again or Done (Try again only on a loss); a win fits the upgrade and puts the skin
+  never trap him; the finish card without Race again or Done (Try again, with a small Not now under it, only on a loss); a win fits the upgrade and puts the skin
   straight in the garage; a win takes the rival's tips and his own ride (pink slips) as well as the race's Tipsey variant; the rival drives
   by Tipsey's own model and drifts as often as Tipsey can (`rivalDrive`), and a clean run only just beats him; a hill course is cut level across
   (`fhBedZ`), its marking well clear of the racing, and what the wheels leave lies on the hill's own height (`fxGZ`).
