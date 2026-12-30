@@ -1330,13 +1330,12 @@
   .failSheet{position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
     padding:12px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,0.28);animation:failSheetUp .28s ease;}
   @keyframes failSheetUp{from{transform:translateY(115%);}to{transform:none;}}
-  .failSheet .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;font-weight:800;color:#c2452e;text-transform:uppercase;margin-bottom:7px;}
-  .failSheet b, .failSheet .fsName{color:#b5540e !important;}
+  .failSheet .fsNote{text-align:center;font-weight:700;font-size:15px;line-height:1.3;margin:2px auto;max-width:min(94%,520px);text-wrap:balance;color:#6b6558;}
+  .failSheet .fsUp{color:#b5540e;font-weight:800;margin-top:5px;}
   /* (the fail cards' Not now is the answer he turns a mission down with: #docNo's -- Sir, 2026-12-30: "Make it dark like the in game version") */
   .fsNot{border:0;border-radius:14px;background:#3a3f4a;color:#e8eaef;font:800 14px/1.2 system-ui,-apple-system,sans-serif;padding:9px 13px 10px;
     box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;}
   .fsNot:active{background:#2a2e36;}
-  .failSheet .fsNote{text-align:center;font-weight:700;font-size:13px;line-height:1.25;margin:4px auto 0;max-width:94%;color:#5b6170;}
 
   /* ---------- HYDRANT CHALLENGE overlay ---------- */
   .hjHidden{display:none !important;}
@@ -66946,7 +66945,7 @@ function gpCard(scene){
   const [msg, sub] = GP.fail === 'beaten' ? ["Sigma wins.", GP.myS < gpPlan().fin.s ? "Home and parked. Again?" : "By " + gap + ". Again?"] : GP.fail === 'tipped over' ? ["Over you go.", "Number 4's all right. Ease off in the turns."]
     : GP.fail === 'left the course' ? ["Off the course.", "Keep inside the straw."] : ["Out of time.", "They're packing up the straw."];
   document.getElementById('gpCard')?.remove();
-  const card = document.createElement('div'); card.id = 'gpCard'; card.dataset.name = 'The Grand Prix';
+  const card = document.createElement('div'); card.id = 'gpCard'; card.dataset.line = failLine(GP.fail, 'Sigma'), failCheer(card, GP.fail, 'Sigma');
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px";
   card.innerHTML = `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${msg}</h2>
     <p style="font-size:16px;line-height:1.5;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${sub}</p>
@@ -205869,12 +205868,12 @@ function blpCard(scene){
   const ring = m ? m[2] : '#8a8f98', word = m ? m[0].toUpperCase() : 'NO MEDAL';
   const next = BLP_PLAN.medals.slice().reverse().find(q => R.score < q[1]);
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'blpCard';
+  const card = document.createElement('div'); card.id = 'blpCard'; if(!m) card.dataset.line = 'No medal. ' + (next ? next[1] - R.score : 'A few') + ' more points would have done it.';
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
        <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),${ring};border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 ${m ? 17 : 13}px/1 system-ui,sans-serif;color:#2e3138;letter-spacing:.5px">${word}</div>
-       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${m ? "" : "No medal: "}${R.score} points</h2>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${R.score} points</h2>
        <p style="font-size:16px;line-height:1.4;margin:2px 0;max-width:330px;text-shadow:0 2px 3px #b5540e">${m ? (m[0] === 'gold' ? "Top marks over the basin." : next ? (next[1] - R.score) + " more for " + next[0] + "." : "") : (next ? next[1] - R.score + " more for bronze." : "")}</p>
      </div>
      <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
@@ -208294,7 +208293,7 @@ function brCard(scene){
   else { msg = "Out of time."; sub = "Par is " + BR_PLAN.par + "s."; }
   const col = won ? '#7fe08a' : '#ff6b6b';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'brCard';
+  const card = document.createElement('div'); card.id = 'brCard'; if(!won) card.dataset.line = failLine(BR.fail, BR_RIVAL.name), failCheer(card, BR.fail, BR_RIVAL.name);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
@@ -211384,20 +211383,17 @@ function cplQueueBits(scene, vq, now){
   for(const d of B.dust){ const u = (now - d.t)/(1000*d.r + 500); if(u < 0 || u >= 1) continue;
     vq.push({ depth: d.x + d.y + 30, fn: (g) => { for(let k = 0; k < 6; k++){ const a = k*1.05 + d.x, R = (14 + 52*Math.sqrt(u))*d.r, p = scene.W(d.x + Math.cos(a)*R, d.y + Math.sin(a)*R, d.z + 8 + (12 + 9*(k % 3))*u*d.r); g.fillStyle(k & 1 ? 0xf1efe8 : 0xd9d5ca, 0.6*(1 - u)); g.fillCircle(p.x, p.y, (12 + 20*u)*d.r*scene.K); } } }); }
 }
-/* THE FAIL CARD (Sir, 2026-12-30, a race card's ball and floating title circled: "This doesn't look like our game"): the LOST card's own sheet along the
-   foot (tdShowReceipt), what is left of the letter clear above it, and Try again just over the sheet; a tap anywhere else puts it away */
+/* THE FAIL CARD (Sir, 2026-12-30, a race card's ball and floating title circled: "This doesn't look like our game"): the one-line sheet along the
+   foot (failSheet), what is left of the letter clear above it, and Try again just over the sheet; a tap anywhere else puts it away */
 function cplFailCard(scene){
   const card = document.createElement('div'), B = CPL.broke; card.id = 'cplCard';
-  tdShowReceipt('<div class="sheetRow"><b>Letters on the Hill</b></div><div class="sheetRow" style="color:#5b6170;font-size:13px">The ' + B.ch + (B.hill ? ' hit the hillside' : ' hit a building') + '</div>', 'Broken');
-  clearTimeout(tdShowReceipt._t);                                           // (it stays till he chooses)
-  const sheet = document.getElementById('tdReceipt');
+  card.dataset.line = 'The ' + B.ch + (B.hill ? ' hit the hillside.' : ' hit a building.'); card.dataset.cheer = 'A little higher and it\'s home. You\'ve got this!';
   card.style.cssText = "position:fixed;inset:0;z-index:70";
-  card.innerHTML = '<div style="position:absolute;left:50%;bottom:' + ((sheet ? sheet.offsetHeight : 90) + 16) + 'px;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="cplAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>';
-  failNotNow(card.firstChild);
-  document.body.appendChild(card);
+  card.innerHTML = '<div style="position:absolute;left:50%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="cplAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>';
+  document.body.appendChild(card); cardRetryDock(card);
   document.body.classList.add('slFailUp');
   let gone = false;
-  const close = again => { if(gone) return; gone = true; card.remove(); tdHideReceipt(); document.body.classList.remove('slFailUp'); cplBrokeDone(scn(), again); };
+  const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); cplBrokeDone(scn(), again); };
   card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'cplAgain')) close(false); });
   document.getElementById('cplAgain').onclick = () => close(true);
 }
@@ -216809,7 +216805,7 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => {
 function svrFailCard(scene){
   const D = SVR.run, late = SVR.late;
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'svrCard';
+  const card = document.createElement('div'); card.id = 'svrCard'; card.dataset.line = (late ? D.lateHead : D.fail) + '. ' + D.failNote + '.';
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
@@ -281418,20 +281414,38 @@ function failNotNow(box){
   const b = document.createElement('button'); b.className = 'fsNot'; b.textContent = 'Not now';
   box.style.gap = '12px'; box.append(b);
 }
-/* EVERY FAIL CARD IS THE LOST CARD'S SHEET (Sir, 2026-12-30, on a card's ball and floating title: "This doesn't look like our game"; then "switch the race
-   fail cards to this sheet too"): nothing floats over the game. The card's title (h2) is the sheet's red heading, its strip's rows the sheet's, the
-   line under the title a small note at its foot -- "By 4.6s. Again?" goes where the rival's time is on the sheet already */
+/* EVERY FAIL CARD IS ONE LINE ON THE CREAM SHEET (Sir, 2026-12-30: "This doesn't look like our game"; then "I don't think they need the missions name or
+   the stats", "just that bottom line"): what happened, with a bit of humor (failLine; a card's own in card.dataset.line). No heading, name, times or par.
+   Then a word of encouragement under it in the orange (Sir, 2026-12-30: "that line in the lighter", "an encouraging line in the orange after"; failCheer,
+   or card.dataset.cheer) */
+const FAIL_SAY = {
+  'beaten': ["% got there first, and will be bringing it up.", "% won. The victory lap was a bit much.", "% beat you to it, and says good race a little too cheerfully."],
+  'left the course': ["You left the course. The course carried on without you.", "That was a shortcut. Nobody else calls it that."],
+  'tipped over': ["You tipped over. Gravity says hello.", "Wheels up, and not in the good way.", "Down you go. Style points: zero."],
+  'ran out of time': ["You ran out of time. The clock doesn't care how close you were.", "Time's up. Somewhere, a stopwatch is very pleased with itself."],
+  'over the side': ["You went over the side. Nice view, for a second."],
+  'left the boat': ["You got out of the boat. The race is mostly boat."],
+  'skipped the pier': ["You missed the pier. It's the long wooden thing in the sea."],
+  'in the sea': ["You went into the sea. The fish have questions."],
+  'over par': ["You cleared the lot. The clock just cleared it faster."],
+  'burst': ["You burst a hydrant. Free shower for everyone."], 'round': ["You went round it. The hydrant feels snubbed."], 'ground': ["You never left the ground. Very safe."],
+  'over': ["You overshot the ramp. Great flight, wrong airport."], 'short': ["You came up short. The hydrant didn't move, for the record."], 'rough': ["Rough landing. Everyone heard it."]
+};
+const FAIL_CHEER = {
+  'beaten': ["That was the warm-up. This one's yours.", "You can catch %. Go get that line.", "One cleaner run and you've got this."],
+  'left the course': ["You know the way now. Go for it!", "Same course, fresh start. You've got this."],
+  'tipped over': ["Dust yourself off. You've got this!", "Wheels down, chin up. Go again!"],
+  'ran out of time': ["You're quicker than that. Show them!", "You know the way now. Go for it!"],
+  'any': ["You've got this!", "Nearly there. One more go!", "You're getting the hang of it!"]
+};
+function failPick(L, who){ return L[Math.floor(Math.random()*L.length)].replace('%', who || 'the other one'); }
+function failCheer(card, why, who){ card.dataset.cheer = failPick(FAIL_CHEER[{ time: 'ran out of time', tipped: 'tipped over' }[why] || why] || FAIL_CHEER.any, who); }
+function failLine(why, who){ const L = FAIL_SAY[{ time: 'ran out of time', tipped: 'tipped over' }[why] || why] || FAIL_SAY['ran out of time']; return L[Math.floor(Math.random()*L.length)].replace('%', who || 'The other one'); }
 function failSheet(card){
-  const h = card.querySelector('h2'), p = card.querySelector('p'), div = (c, t) => { const e = document.createElement('div'); e.className = c; e.textContent = t; return e; };
-  let S = [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
-  if(!S){ S = document.createElement('div'); card.appendChild(S); }
-  const beat = S.children.length > 1; S.removeAttribute('style'); S.className = 'failSheet';
-  if(card.dataset.name) S.prepend(div('sheetRow', card.dataset.name));
-  const name = S.children[0]; if(name){ name.classList.add('fsName'); name.style.cssText = 'text-align:center;font-weight:800;font-size:15px;line-height:1.1'; }
-  const note = p ? p.textContent.replace(/\s*Again\?$/, '').trim() : '';
-  if(note && !(beat && /^By [\d.]+s\.$/.test(note))) S.append(div('fsNote', note));
-  if(h) S.prepend(div('tdrHead', h.textContent.trim().replace(/\.$/, '')));
-  const top = h && h.parentElement; if(top && top !== card) top.remove(); else { if(h) h.remove(); if(p) p.remove(); }
+  const S = document.createElement('div'), n = document.createElement('div'), box = card.querySelector('.slRetryBtn').parentElement, h = card.querySelector('h2');
+  S.className = 'failSheet'; n.className = 'fsNote'; n.textContent = card.dataset.line || (h ? h.textContent : ''); S.append(n);
+  const up = document.createElement('div'); up.className = 'fsNote fsUp'; up.textContent = card.dataset.cheer || failPick(FAIL_CHEER.any); S.append(up);
+  card.replaceChildren(box, S);
   return S;
 }
 /* the original's meter (#hjUI: the bar, its green band, the TAP buttons), up while he is on the course */
@@ -281749,7 +281763,7 @@ function hjwCard(scene, won, msg, sub){
   document.getElementById('hjwCard')?.remove();
   const n = HJW.level, N = HJ_CH.maxLevel, best = tpProfile.hjBest || 0;
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'hjwCard';
+  const card = document.createElement('div'); card.id = 'hjwCard'; if(!won) card.dataset.line = failLine(HJW.fail), failCheer(card, HJW.fail);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
@@ -282732,7 +282746,7 @@ function sjCard(scene){
   if(won && first){ msg = "\u{1F3C6} STUNT JUMP MASTER"; sub = "The Daredevil is in your garage to claim."; }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'sjCard';
+  const card = document.createElement('div'); card.id = 'sjCard'; if(!won) card.dataset.line = failLine(SJ.fail || 'over par'), failCheer(card, SJ.fail || 'over par');
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
@@ -283332,7 +283346,7 @@ function csCard(scene){
     sub = "Slicks on: hard turns at speed drift anywhere now." + (newSkin || newRide ? " His ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : ""); }
   const col = !won ? '#ff6b6b' : clean ? '#7fe08a' : '#ffb04d';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'csCard';
+  const card = document.createElement('div'); card.id = 'csCard'; if(!won) card.dataset.line = CS.fail === 'tipped over' ? msg + ' ' + sub : failLine(CS.fail, CS_RIVAL.name), failCheer(card, CS.fail, CS_RIVAL.name);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
@@ -284023,7 +284037,7 @@ function fsCard(scene){
     sub = newSkin || newRide ? "His tips are yours; his ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : "His tips are yours."; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'fsCard';
+  const card = document.createElement('div'); card.id = 'fsCard'; if(!won) card.dataset.line = failLine(SCR.fail, ATLAS.name), failCheer(card, SCR.fail, ATLAS.name);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #b5540e;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
@@ -284712,7 +284726,7 @@ function bdCard(scene){
     sub = newSkin || newRide ? "His tips are yours; his ride" + (newSkin ? " and the paint are" : " is") + " in your garage, under Skins." : "His tips are yours."; }
   const col = !won ? '#ff6b6b' : '#7fe08a';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  const card = document.createElement('div'); card.id = 'bdCard';
+  const card = document.createElement('div'); card.id = 'bdCard'; if(!won) card.dataset.line = failLine(BD.fail, DASH.name), failCheer(card, BD.fail, DASH.name);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1f6f6c;transform:translateY(-150px);color:${won ? col : '#fff'}">${msg}</h2>
@@ -285239,7 +285253,7 @@ function rkCard(scene){
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
   const up = D.racer ? 'min(156px, 19vh)' : '-150px';   // (a league race's words go under the three of them by the karts, never over their heads)
   document.getElementById('rkCard')?.remove();
-  const card = document.createElement('div'); card.id = 'rkCard';
+  const card = document.createElement('div'); card.id = 'rkCard'; if(!won) card.dataset.line = failLine(RK.fail, N), failCheer(card, RK.fail, N);
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
     `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px ${sh};transform:translateY(${up});color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
