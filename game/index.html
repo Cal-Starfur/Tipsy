@@ -234688,6 +234688,118 @@ class WorldScene extends Phaser.Scene {
         g.fillStyle(sh(c, 0.55), 1); g.fillRect(fx - r*0.22, fy - r*0.3, r*0.42, r*0.42); }
     }
   }
+  /* A VEGETABLE for the community garden's beds (queueGarden; Sir, 2026-12-29: "we left out all the veggies they look out of date"), flPlant's
+     moves: a mass in shade then its lit side, leaves as lenses, lit left, a shade darker on the bed's right (dk, SP13), each plant's parts back
+     to front. Stood at a, b on the soil at z0. kind: lettuce, cabbage, carrot, tomato, sunflower, corn, pumpkin (its vine and leaves; o.fruit a
+     pumpkin on it), beans; h its height, u a seeded 0..1 for its own jitter. Drawn into a cached piece (bcDraw): never per frame. In the
+     library: docs/kits/library.md, park planting. */
+  vgPlant(g, P, a, b, z0, kind, h, dk, u, o){
+    const K = this.K, sh = parkPlantShade, mix = parkPlantMix, ux = n => { const v = Math.sin((u*977 + n*131.7)*12.9898)*43758.5453; return v - Math.floor(v); };
+    const B = P(a, b, z0), T = (z, dx) => { const t = P(a, b, z0 + z); return { x: t.x + (dx || 0)*K, y: t.y }; };
+    const lit = (c, m) => sh(c, (dk ? 0.82 : 1)*m);
+    const line = (x0, y0, x1, y1, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(x0, y0, x1, y1); };
+    const ell = (x, y, rx, ry, c) => { g.fillStyle(c, 1); g.fillEllipse(x, y, rx*2*K, ry*2*K, 14); };
+    /* a leaf as a lens from its base to its tip: the half toward the light, the half in shade, its rib */
+    const leaf = (bx, by, tx, ty, w, c, rib) => { const mx = bx + (tx - bx)*0.5, my = by + (ty - by)*0.5, l = Math.hypot(tx - bx, ty - by) || 1; let nx = -(ty - by)/l*w*K, ny = (tx - bx)/l*w*K;
+      if(nx + ny > 0){ nx = -nx; ny = -ny; }
+      g.fillStyle(lit(c, 0.76), 1); g.fillTriangle(bx, by, mx - nx, my - ny, tx, ty);
+      g.fillStyle(lit(c, 1.1), 1); g.fillTriangle(bx, by, mx + nx, my + ny, tx, ty);
+      if(rib) line(bx, by, bx + (tx - bx)*0.85, by + (ty - by)*0.85, 0.5, lit(mix(c, 0xffffff, 0.4), 1)); };
+    /* a round fruit: its shaded side, its lit side, a glint */
+    const fruit = (x, y, r, c) => { ell(x, y, r, r, lit(c, 0.72)); ell(x - r*0.16*K, y - r*0.18*K, r*0.8, r*0.78, lit(c, 1.04)); if(!dk) ell(x - r*0.36*K, y - r*0.42*K, r*0.24, r*0.2, mix(c, 0xffffff, 0.6)); };
+    const puff = (x, y, r, c) => { ell(x, y, r, r*0.92, lit(c, 0.68)); ell(x - r*0.2*K, y - r*0.24*K, r*0.74, r*0.68, lit(c, 1.04)); };
+    switch(kind){
+      case 'lettuce': {   // a loose head: three rings of frilled leaves, each paler and higher than the last, round a pale heart; some red-leaved
+        const c = o && o.red ? 0x8e4650 : 0x6fae48, c2 = o && o.red ? 0x86a052 : 0xa6d468, r = 9.6 + u*1.4;
+        ell(B.x + 1*K, B.y + 0.8*K, r*1.08, r*0.6, 0x37271a);
+        [[1, 9, 0, 2, 0.72, 0.95], [0.7, 8, 0.32, 5, 0.88, 1.14], [0.4, 6, 0.7, 7.5, 1, 1.2]].forEach(([f, n, t, z, d, l], i) => { const s = T(z), cc = mix(c, c2, t), fr = r*f*0.44;
+          const L = []; for(let k = 0; k < n; k++){ const an = (k + ux(i)*0.8)/n*Math.PI*2; L.push([Math.cos(an)*(r*f - fr*0.4), Math.sin(an)*(r*f - fr*0.4)*0.58]); }
+          L.sort((x, y) => x[1] - y[1]);
+          ell(s.x, s.y, r*f*0.8, r*f*0.5, lit(cc, d*0.86));
+          for(const [lx, ly] of L){ const x = s.x + lx*K, y = s.y + ly*K; ell(x, y, fr*1.12, fr*0.88, lit(cc, d*0.8)); ell(x - fr*0.14*K, y - fr*0.3*K, fr*0.92, fr*0.58, lit(cc, l)); } });
+        const t = T(10); ell(t.x, t.y, 2.6, 1.9, lit(mix(c2, 0xffffff, 0.25), 1)); break; }
+      case 'cabbage': {   // broad blue-green leaves laid open round a tight pale head, white-ribbed
+        const c = 0x5f9678, r = 13 + u*1.2, hd = 0xa9cf9c;
+        ell(B.x + 1*K, B.y + 1*K, r, r*0.58, 0x37271a);
+        const s = T(3), L = []; for(let k = 0; k < 8; k++){ const an = (k + ux(1)*0.9)/8*Math.PI*2; L.push([Math.cos(an), Math.sin(an)]); }
+        L.sort((x, y) => x[1] - y[1]);
+        const lf = ([cx, cy]) => { const x = s.x + cx*r*0.62*K, y = s.y + cy*r*0.36*K; ell(x, y, r*0.46, r*0.33, lit(c, 0.72)); ell(x - 0.5*K, y - 0.9*K, r*0.41, r*0.27, lit(c, 1.08));
+          line(s.x + cx*r*0.3*K, s.y + cy*r*0.18*K, x + cx*r*0.3*K, y + cy*r*0.17*K - 0.6*K, 0.7, lit(0xd2e6cc, 0.95)); };
+        ell(s.x, s.y, r*0.7, r*0.42, lit(c, 0.8)); L.filter(l => l[1] < 0).forEach(lf);
+        const t = T(6); ell(t.x, t.y, r*0.56, r*0.5, lit(hd, 0.72)); ell(t.x - 0.9*K, t.y - 1*K, r*0.46, r*0.4, lit(hd, 1.02));
+        line(t.x - 0.5*K, t.y - r*0.46*K, t.x + 1.4*K, t.y + r*0.3*K, 0.6, lit(0xdcecd2, 1)); line(t.x + 0.2*K, t.y - r*0.16*K, t.x - r*0.36*K, t.y + r*0.04*K, 0.5, lit(0xdcecd2, 1)); line(t.x + 0.6*K, t.y - r*0.1*K, t.x + r*0.4*K, t.y - r*0.02*K, 0.5, lit(0xc4dcba, 1));
+        L.filter(l => l[1] >= 0).forEach(l => lf([l[0], l[1]*1.25 + 0.1]));
+        break; }
+      case 'carrot': {   // the orange shoulder at the soil, a fountain of feathery tops
+        ell(B.x, B.y - 0.6*K, 2.5, 1.9, lit(0xc8641e, 1)); ell(B.x - 0.4*K, B.y - 1.2*K, 1.9, 1.2, lit(0xf0882e, 1));
+        for(let k = 0; k < 7; k++){ const f = (k*3 % 7) - 3, dx = f*2.3 + (ux(k) - 0.5)*2, hh = h*(1 - Math.abs(f)*0.09)*(0.88 + ux(k + 9)*0.2), c = [0x3f7a34, 0x559a40, 0x6db04c][k % 3];
+          const mx = B.x + dx*0.45*K, my = B.y - hh*0.6*K, tx = B.x + dx*1.3*K, ty = B.y - hh*(0.98 - Math.abs(f)*0.07)*K;
+          line(B.x, B.y - 1.4*K, mx, my, 0.8, lit(c, 0.9)); line(mx, my, tx, ty, 0.7, lit(c, 1));
+          for(const v of [0.15, 0.5, 0.85]){ const x = mx + (tx - mx)*v, y = my + (ty - my)*v, w = (3.1 - v*1.7)*K; g.fillStyle(lit(c, 1.06), 1); g.fillTriangle(x - w, y - w*0.7, x, y - w*0.25, x, y + w*0.5); g.fillStyle(lit(c, 0.82), 1); g.fillTriangle(x + w, y - w*0.7, x, y - w*0.25, x, y + w*0.5); } }
+        break; }
+      case 'tomato': {   // a cane, the vine tied up it in leafy tiers, trusses of fruit ripening from the bottom up
+        const c = 0x4c8640, top = T(h); line(B.x, B.y, top.x, top.y, 1.6, lit(0xa07c4e, 1));
+        for(let i = 0, z = h*0.2; z < h*0.92; z += h*0.135, i++){ const f = z/h, r = (8 - f*3.4), sd = i % 2 ? 1 : -1, s = T(z, sd*(4.6 - f*2.6));
+          leaf(s.x, s.y, s.x + sd*(r + 5)*K, s.y + 3.6*K, 2.6, c); leaf(s.x, s.y, s.x - sd*(r + 3)*K, s.y + 2*K, 2.4, c);
+          puff(s.x, s.y, r, c); leaf(s.x, s.y - 1*K, s.x - sd*r*0.9*K, s.y - r*0.8*K, 2, 0x67a04c); leaf(s.x, s.y, s.x + sd*r*0.9*K, s.y + r*0.75*K, 2, 0x5c9446); }
+        for(let i = 0; i < 4; i++){ const z = h*(0.24 + i*0.17), sd = i % 2 ? -1 : 1, s = T(z, sd*(4.4 - i*0.5) + (ux(i) - 0.5)*3), c1 = i === 3 ? 0x9cba4a : i === 2 && u > 0.4 ? 0xee8a34 : 0xdc3a2a;
+          line(s.x, s.y - 5*K, s.x, s.y, 0.6, lit(0x5f8f42, 1));
+          fruit(s.x + sd*3*K, s.y - 1.8*K, 3.3, c1); fruit(s.x - sd*1.5*K, s.y + 0.8*K, 3.7, c1);
+          line(s.x - sd*1.5*K - 1.4*K, s.y - 2.3*K, s.x - sd*1.5*K + 1.4*K, s.y - 2.3*K, 0.7, lit(0x3f7434, 1)); }
+        break; }
+      case 'sunflower': {   // a thick stem, big heart leaves up it, the head turned to the light: two rings of rays round its seeds
+        const t = T(h, (ux(1) - 0.5)*4), c = 0x5a9440, R = 8.6 + ux(3)*1.8;
+        line(B.x, B.y, t.x, t.y, 2.2, lit(0x44752f, 1)); line(B.x - 0.6*K, B.y, t.x - 0.6*K, t.y, 0.8, lit(0x6ca04a, 1));
+        for(let i = 0; i < 5; i++){ const f = 0.14 + i*0.155, sd = (i + (u > 0.5 ? 1 : 0)) % 2 ? 1 : -1, x = B.x + (t.x - B.x)*f, y = B.y + (t.y - B.y)*f, w = 14 - i*1.5; leaf(x, y, x + sd*w*K, y + (2.5 - ux(i + 4)*4)*K, 5.2 - i*0.5, c, true); }
+        const cx = t.x - 1*K, cy = t.y - 1*K, ray = (n, r0, r1, col, off) => { g.fillStyle(col, 1); for(let i = 0; i < n; i++){ const an = (i + off)/n*Math.PI*2, w = 0.24, e = 0.88;
+          g.fillTriangle(cx + Math.cos(an - w)*r0*K, cy + Math.sin(an - w)*r0*e*K, cx + Math.cos(an)*r1*K, cy + Math.sin(an)*r1*e*K, cx + Math.cos(an + w)*r0*K, cy + Math.sin(an + w)*r0*e*K); } };
+        ray(14, R*0.55, R*1.12, lit(0xdc9a1c, 1), 0.5 + ux(5)); ray(14, R*0.5, R, lit(0xf8cc30, 1), ux(5));
+        ell(cx, cy, R*0.52, R*0.46, lit(0x4e3018, 1)); ell(cx - 0.3*K, cy - 0.3*K, R*0.4, R*0.35, lit(0x74491f, 1)); ell(cx, cy, R*0.2, R*0.17, lit(0x553519, 1));
+        break; }
+      case 'corn': {   // a jointed stalk, long arching blades, an ear in its husk with its silk, the tassel
+        const t = T(h, (ux(1) - 0.5)*3), c = 0x5f9a3e, at = f => ({ x: B.x + (t.x - B.x)*f, y: B.y + (t.y - B.y)*f });
+        const blade = (f, sd, len, up) => { const s = at(f), mx = s.x + sd*len*0.5*K, my = s.y - up*K, ex = s.x + sd*len*K, ey = s.y + (len*0.36 - up*0.3)*K, w = 2.5*K;
+          g.fillStyle(lit(c, sd < 0 ? 1.12 : 0.9), 1); g.fillTriangle(s.x, s.y - w, mx, my - w*0.7, mx, my + w*0.9); g.fillTriangle(s.x, s.y - w, mx, my + w*0.9, s.x, s.y + w);
+          g.fillStyle(lit(c, sd < 0 ? 0.92 : 0.74), 1); g.fillTriangle(mx, my - w*0.7, ex, ey, mx, my + w*0.9);
+          line(s.x, s.y, mx, my, 0.4, lit(0xa8cc78, 1)); };
+        const s0 = u > 0.5 ? 1 : -1;
+        blade(0.3, -s0, 13, 6); blade(0.62, s0, 14, 8);
+        line(B.x, B.y, t.x, t.y, 2.1, lit(0x6c9a44, 0.9)); line(B.x - 0.5*K, B.y, t.x - 0.5*K, t.y, 0.7, lit(0x9cc068, 1));
+        blade(0.16, s0, 11, 4); blade(0.46, -s0, 15, 8); blade(0.76, -s0, 12, 8); blade(0.86, s0, 9, 7);
+        { const s = at(0.44), x = s.x + s0*2.2*K, y = s.y, tx = x + s0*3.4*K, ty = y - 13*K;
+          for(let i = -1; i <= 1; i++) line(tx, ty + 1*K, tx + (s0*1.6 + i*1.5)*K, ty - 3.4*K, 0.7, lit(0xb0703a, 1));
+          ell((x + tx)/2 + s0*0.5*K, (y + ty)/2 - 1*K, 2.5, 5.8, lit(0xf0cc48, 1)); for(let i = 0; i < 4; i++) line((x + tx)/2 - 1.6*K + s0*0.5*K, (y + ty)/2 + (i*2 - 5)*K, (x + tx)/2 + 1.6*K + s0*0.5*K, (y + ty)/2 + (i*2 - 5)*K, 0.4, lit(0xd0a230, 1));
+          leaf(x, y + 1*K, x - s0*0.6*K, y - 11*K, 2, 0x8cb858); leaf(x, y + 1.4*K, tx + s0*1.4*K, y - 9*K, 2.1, 0x7cac4c); }
+        for(let i = -2; i <= 2; i++) line(t.x, t.y + 1*K, t.x + i*2.7*K, t.y - (11 - Math.abs(i)*2.1)*K, 0.9, lit(i % 2 ? 0xc89c50 : 0xe0be74, 1));
+        break; }
+      case 'pumpkin': {   // broad lobed leaves on a sprawling vine; a ribbed pumpkin lying on the soil among them
+        const c = 0x4f8a42, lf = (dx, dy, r, k) => { const x = B.x + dx*K, y = B.y + dy*K; line(x, y + 4.5*K, x, y, 0.8, lit(0x6c9a4c, 0.9));
+          for(let i = 0; i < 5; i++){ const an = Math.PI*(0.5 + i*0.4) + ux(k), px = Math.cos(an)*r*0.5, py = Math.sin(an)*r*0.29; ell(x + px*K, y + py*K + 0.7*K, r*0.52, r*0.35, lit(c, 0.7)); }
+          for(let i = 0; i < 5; i++){ const an = Math.PI*(0.5 + i*0.4) + ux(k), px = Math.cos(an)*r*0.5, py = Math.sin(an)*r*0.29; ell(x + px*K - 0.3*K, y + py*K - 0.3*K, r*0.46, r*0.29, lit(c, 1 + ux(k + 3)*0.18)); }
+          for(let i = 0; i < 5; i++){ const an = Math.PI*(0.5 + i*0.4) + ux(k); line(x, y, x + Math.cos(an)*r*0.72*K, y + Math.sin(an)*r*0.4*K, 0.4, lit(0x9cc07c, 1)); } };
+        lf(-10, -8, 7.5, 1); lf(9, -9, 7, 2);
+        if(!(o && o.fruit)){ lf(-2, -4, 8, 3); lf(9, 2, 7, 4); if(u > 0.45){ const x = B.x - 9*K, y = B.y - 1*K; for(let i = 0; i < 5; i++){ const an = i/5*Math.PI*2; ell(x + Math.cos(an)*2.4*K, y + Math.sin(an)*1.6*K, 1.7, 1.3, lit(0xf4b428, 1)); } ell(x, y, 1.2, 0.9, lit(0xd88418, 1)); } break; }
+        const r = 10.5 + ux(6)*3, col = [0xe67e22, 0xdc6c1c, 0xee9434][Math.floor(ux(7)*3)], cy = B.y - r*0.62*K;
+        ell(B.x + 1.4*K, B.y + 0.6*K, r*1.05, r*0.5, 0x37271a);
+        ell(B.x, cy, r, r*0.76, lit(col, 0.7));
+        for(const f of [0.66, -0.66, 0.34, -0.34, 0]) { ell(B.x + f*r*K, cy, r*(0.36 - Math.abs(f)*0.1), r*(0.76 - Math.abs(f)*0.24), lit(col, 0.72)); ell(B.x + f*r*K - 0.5*K, cy - 0.4*K, r*(0.29 - Math.abs(f)*0.1), r*(0.71 - Math.abs(f)*0.24), lit(col, 1.04 - f*0.2)); }
+        ell(B.x, cy - r*0.62*K, r*0.24, r*0.1, lit(col, 0.6)); line(B.x, cy - r*0.6*K, B.x + 1.8*K, cy - r*0.98*K, 2.2, lit(0x6a8a42, 1)); line(B.x + 1.6*K, cy - r*0.96*K, B.x + 7*K, cy - r*0.8*K, 0.9, lit(0x5a8a42, 1));
+        lf(-r*0.95, 1.5, 6.4, 5);
+        break; }
+      case 'beans': {   // a pole, the vine wound up it, leaves in threes, pods hanging, small white flowers
+        const t = T(h), c = 0x559444; line(B.x, B.y, t.x, t.y, 1.5, lit(0xa07c4e, 1));
+        for(let z = 5, i = 0; z < h*0.95; z += 6.6, i++) this.vgBeanTier(g, T(z).x, T(z).y, 1 - z/h*0.35, i, dk, ux(i + 2), leaf, line, lit, c);
+        break; }
+    }
+  }
+  /* (one tier of a climbing bean at x, y on the screen: three leaves, then its pods or its flower -- the poles' and the teepee's) */
+  vgBeanTier(g, x, y, f, i, dk, v, leaf, line, lit, c){
+    const K = this.K, sd = i % 2 ? 1 : -1;
+    line(x - sd*2*K, y + 3.4*K, x + sd*2*K, y - 3.2*K, 0.8, lit(0x6fa850, 1));
+    leaf(x, y, x - sd*7*f*K, y + (1 + v*2)*K, 2.7*f, c); leaf(x, y, x + sd*8.6*f*K, y - 2*K, 2.8*f, v > 0.5 ? 0x68a650 : c); leaf(x, y, x + sd*5.4*f*K, y + 5*f*K, 2.9*f, c);
+    if(i % 3 !== 1 && i > 0){ for(const d of [-1.4, 1.2]){ const px = x - sd*3.4*K + d*K; line(px, y + 0.6*K, px + d*0.5*K, y + 5.4*K, 1.5, lit(0x86b84a, 0.86)); line(px + d*0.5*K, y + 5.2*K, px + d*0.9*K, y + 9.4*K, 1.2, lit(0xa8d466, 1)); } }
+    else if(v > 0.3){ g.fillStyle(lit(0xf6f0e6, 1), 1); g.fillCircle(x + sd*3*K, y - 1*K, 1.3*K); g.fillCircle(x + sd*4.6*K, y - 2*K, 1.1*K); }
+  }
   /* #10 (audit 2026-12-22, Ferris Field gardens) -- A GARDEN PIECE IN CELLS. Keyed at its middle a and its south edge b, a raised bed (the
      sunflowers) or the shed painted over him stood in front of its west half; a fence run 180 long, or a row of sunflowers 380 long, keyed at
      its middle, went over him in front of one end and under him behind the other. A footprint here is cut into cells no longer than `step`
@@ -234710,7 +234822,7 @@ class WorldScene extends Phaser.Scene {
            through its anti-aliased edge) */
         const ea = i > 0 ? 1.5 : 0, eb = j > 0 ? 1.5 : 0;
         const cut = (x0, x1, y0, y1) => { const A0 = Math.max(x0, ca0 - ea), A1 = Math.min(x1, ca1), B0 = Math.max(y0, cb0 - eb), B1 = Math.min(y1, cb1); return (A1 > A0 && B1 > B0) ? [A0, A1, B0, B1] : null; };
-        draw(Object.assign({}, K, { has, cell: [ca0, ca1, cb0, cb1],
+        draw(Object.assign({}, K, { has, g: gg, cell: [ca0, ca1, cb0, cb1],
           box: (x0, x1, y0, y1, z0, z1, top, fx, fy) => { const c = cut(x0, x1, y0, y1); if(c) K.box(c[0], c[1], c[2], c[3], z0, z1, top, fx, fy); },
           flat: (x0, x1, y0, y1, z, col) => { const c = cut(x0, x1, y0, y1); if(c) q([P(c[0], c[2], z), P(c[1], c[2], z), P(c[1], c[3], z), P(c[0], c[3], z)], col); },
           post: (a, b, hw, z0, z1, col) => { if(has(a, b)) K.post(a, b, hw, z0, z1, col); },
@@ -234727,7 +234839,7 @@ class WorldScene extends Phaser.Scene {
     if(!this.visWorldPt(ox, oy, 1200, 260)) return;
     const wood = 0x9a7452, woodD = 0x6f5334, soil = 0x4a3524, soilL = 0x5a4430, path = 0xc8bda0, green = 0x5f9a4c, greenD = 0x477a3a;
     const kit = g => this.lgKit(g, { x: ox, y: oy });
-    const item = (key, a, b, fn, dz) => vq.push({ depth: ox + a + oy + b + (dz || 0), fn: g => this.bcDraw(g, "gd|" + key, ox + a, oy + b, gg => fn(kit(gg))) });
+    const item = (key, a, b, fn, dz) => vq.push({ depth: ox + a + oy + b + (dz || 0), fn: g => this.bcDraw(g, "gd|" + key, ox + a, oy + b, gg => fn(Object.assign(kit(gg), { g: gg }))) });
     /* the ground: soil all over, the main and cross paths over it, a flagged apron at each gate */
     G.ground.forEach((pl, k) => vq.push({ depth: ox + pl.a0 + oy + pl.b0 - 4, fn: g => this.bcDraw(g, "gd|ground" + k, ox + pl.a0, oy + pl.b0, gg => {
       const { P, q } = kit(gg), T = (a0, a1, b0, b1, z, c) => q([P(a0, b0, z), P(a1, b0, z), P(a1, b1, z), P(a0, b1, z)], c);
@@ -234736,33 +234848,39 @@ class WorldScene extends Phaser.Scene {
       for(const r of pl.paths) T(r[0], r[1], r[2], r[3], 0.9, path);
     }) }));
     /* the beds: a timber frame, the soil, and its crop -- in cells (gdCells: #10), each keyed at its own middle; the scarecrow stands in
-       the cell its pole is in, after that cell's crop */
+       the cell its pole is in, before that cell's crop (he is at its far corner) */
     const SCARE = [-345, 642];
-    G.beds.forEach((bd, k) => this.gdCells(vq, "bed" + k, bd.a0, bd.a1, bd.b0, bd.b1, 80, ({ P, q, sh, box, flat, has, postAny: post }) => {
+    /* (its planting, Sir 2026-12-29: vgPlant's vegetables, laid out cell by cell -- each crop at its own spacing, a plant's leaves kept inside its
+       cell, so no neighbour's soil is laid over them; the plants of a cell far to near) */
+    const CROP = { lettuce: [22, 20, 10], cabbage: [30, 28, 12], carrot: [11, 15, 19], tomato: [28, 27, 66], sunflower: [25, 27, 88], corn: [22, 22, 84], pumpkin: [32, 27, 16], beans: [23, 25, 72], flowers: [13, 13, 28] };   // [apart along a, along b, height]
+    G.beds.forEach((bd, k) => this.gdCells(vq, "bed" + k, bd.a0, bd.a1, bd.b0, bd.b1, 80, ({ P, q, sh, box, flat, has, cell, g, postAny: post }) => {
       box(bd.a0, bd.a1, bd.b0, bd.b1, 0, 30, sh(wood, 1.1), wood, woodD);
       flat(bd.a0 + 7, bd.a1 - 7, bd.b0 + 7, bd.b1 - 7, 30.4, soil);
-      const rn = (n) => ((k*131 + n*53) % 97)/97;
-      const rowsN = 3, colsN = Math.max(3, Math.round((bd.a1 - bd.a0)/34));
-      for(let r = 0; r < rowsN; r++) for(let c = 0; c < colsN; c++){
-        const a = bd.a0 + 16 + (bd.a1 - bd.a0 - 32)*(c + 0.5)/colsN, b = bd.b0 + 18 + (bd.b1 - bd.b0 - 36)*(r + 0.5)/rowsN, w = 0.8 + rn(r*9 + c)*0.4;
-        if(!has(a, b)) continue;
-        switch(bd.crop){
-          case 'lettuce': post(a, b, 9*w, 30, 42, 0x7fbf5a); post(a, b, 5*w, 42, 48, 0xa5d87a); break;
-          case 'cabbage': post(a, b, 11*w, 30, 46, 0x6fa86a); post(a, b, 7*w, 46, 52, 0xa8cfa0); break;
-          case 'carrot': post(a, b, 6*w, 30, 46, greenD); post(a + 4, b, 3, 46, 54, green); break;
-          case 'tomato': post(a, b, 1.6, 30, 96, 0x8a6a40); post(a, b, 9*w, 52, 88, green); post(a + 5, b + 4, 4, 60, 68, 0xd94a36); post(a - 4, b - 3, 4, 74, 82, 0xe2483d); break;
-          case 'sunflower': post(a, b, 2.4, 30, 116 + rn(c)*16, greenD); post(a, b + 1, 11, 126 + rn(c)*16, 134 + rn(c)*16, 0xf2c82a); post(a, b + 2, 5, 134 + rn(c)*16, 137 + rn(c)*16, 0x6b4a2a); break;
-          case 'corn': post(a, b, 3, 30, 110 + rn(r + c)*20, 0x7fa84a); post(a, b, 7*w, 70, 96, 0x6a9a3c); post(a, b, 2, 110 + rn(r + c)*20, 120 + rn(r + c)*20, 0xd8c070); break;
-          case 'pumpkin': post(a, b, 12*w, 30, 44, 0xe2842a); post(a + 9, b - 7, 6, 30, 38, green); break;
-          case 'beans': post(a, b, 1.6, 30, 100, 0x8a6a40); post(a, b, 6*w, 36, 94, 0x5f9a4c); post(a + 4, b, 3, 70, 78, 0xa5d87a); break;
-          default: post(a, b, 7*w, 30, 40, 0xf2b8c6 + ((r + c) % 3)*0x0b0800); post(a, b, 4, 40, 44, [0xf2c82a, 0xe2483d, 0xf6f0e4][(r + c) % 3]);
-        }
-      }
-      if(has(SCARE[0], SCARE[1]) && SCARE[0] > bd.a0 && SCARE[0] < bd.a1 && SCARE[1] > bd.b0 && SCARE[1] < bd.b1){
-        const [sa, sb] = SCARE;
+      const [da, db, h0] = CROP[bd.crop], x0 = Math.max(cell[0], bd.a0 + 9), x1 = Math.min(cell[1], bd.a1 - 9), y0 = Math.max(cell[2], bd.b0 + 9), y1 = Math.min(cell[3], bd.b1 - 9);
+      const nc = Math.max(1, Math.round((x1 - x0)/da)), nr = Math.max(1, Math.round((y1 - y0)/db)), sd = Math.round(cell[0]*7 + cell[2]*13);
+      const hr = n => { let x = Math.imul((sd*7919 + n*104729) ^ 0x5bd1e995, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0)/4294967296; };
+      /* (the rows drawn up: a ridge under each, crumbs of soil) */
+      for(let r = 0; r < nr; r++){ const b = y0 + (y1 - y0)*(r + 0.5)/nr; flat(cell[0] === bd.a0 ? x0 : cell[0], cell[1] === bd.a1 ? x1 : cell[1], b - 3.4, b + 3.4, 30.6, soilL); }
+      for(let i = 0; i < 12; i++){ const a = x0 + 2 + hr(i + 300)*(x1 - x0 - 6), b = y0 + 2 + hr(i + 340)*(y1 - y0 - 6); flat(a, a + 2.4, b, b + 2, 30.8, i % 2 ? 0x3a2819 : 0x6b5238); }
+      /* (the scarecrow, at this cell's far corner: before its crop, a gap left in front of him) */
+      const [sa, sb] = SCARE, scare = has(sa, sb) && sa > bd.a0 && sa < bd.a1 && sb > bd.b0 && sb < bd.b1;
+      if(scare){
         post(sa, sb, 2.4, 30, 120, wood); q([P(sa - 36, sb, 100), P(sa + 36, sb, 100), P(sa + 36, sb, 96), P(sa - 36, sb, 96)], wood);
         post(sa, sb, 9, 94, 100, 0xc8a050); post(sa, sb, 8, 100, 118, 0xe6d3a0); post(sa, sb, 12, 118, 122, 0x6b4a34); post(sa, sb, 6, 122, 134, 0x6b4a34);
         post(sa, sb, 12, 56, 94, 0x4a6c9c);
+      }
+      const pl = [];
+      for(let r = 0; r < nr; r++) for(let c = 0; c < nc; c++){
+        const n = r*31 + c, j = bd.crop === 'carrot' || bd.crop === 'flowers' ? 3 : 2.4;
+        const a = x0 + (x1 - x0)*(c + 0.5)/nc + (hr(n) - 0.5)*j, b = y0 + (y1 - y0)*(r + 0.5)/nr + (hr(n + 50) - 0.5)*j;
+        if(scare && Math.abs((a - b) - (sa - sb)) < 16) continue;
+        pl.push({ a, b, u: hr(n + 100), h: h0*(0.88 + hr(n + 150)*0.24), n, r, c, dk: (a - (bd.a0 + bd.a1)/2) - (b - (bd.b0 + bd.b1)/2) > (bd.a1 - bd.a0)*0.3 });
+      }
+      pl.sort((x, y) => (x.a + x.b) - (y.a + y.b));
+      for(const p of pl){
+        if(bd.crop === 'flowers'){ const kd = ['zinnia', 'marigold', 'cosmos'][Math.floor(p.u*3)], cs = { zinnia: [0xe2486a, 0xf2c82a, 0xf08a3a], marigold: [0xf0902a, 0xf2c82a, 0xe8742a], cosmos: [0xf08ab0, 0xf6f0e8, 0xd8508a] }[kd];
+          this.flPlant(g, P, p.a, p.b, 30.6, kd, kd === 'marigold' ? 13 : p.h, cs[(p.n + p.r) % 3], p.dk, p.u); }
+        else this.vgPlant(g, P, p.a, p.b, 30.6, bd.crop, p.h, p.dk, p.u, { red: (p.r + (cell[2] > bd.b0 ? 1 : 0)) % 2 === 1, fruit: (p.r + p.c) % 2 === 0 });
       }
     }));
     /* the fence: posts, two rails, pickets -- in runs of about 45 (gdCells: #10), each keyed at its own middle */
@@ -234775,8 +234893,8 @@ class WorldScene extends Phaser.Scene {
       }); });
     /* sunflowers along the west fence of the south and north plots, the entrance posts and its board on the back lane */
     /* (each sunflower, and each stretch of the board, a cell of its own: gdCells, #10) */
-    for(const [k, b0, b1] of [[0, 340, 720], [1, -720, -340]]) this.gdCells(vq, "sun" + k, -700, -692, b0, b1, 52, ({ has, postAny: post }) => {
-      for(let b = b0 + 10; b < b1; b += 52){ if(!has(-696, b)) continue; post(-696, b, 2.4, 0, 120, greenD); post(-696, b + 1, 11, 128, 136, 0xf2c82a); post(-696, b + 2, 5, 136, 139, 0x6b4a2a); } });
+    for(const [k, b0, b1] of [[0, 340, 720], [1, -720, -340]]) this.gdCells(vq, "sun" + k, -700, -692, b0, b1, 52, ({ g, P, has }) => {
+      for(let b = b0 + 10; b < b1; b += 52){ if(!has(-696, b)) continue; const u = Math.abs(Math.sin(b*12.9898)*43758.5453) % 1; this.vgPlant(g, P, -696, b, 0, 'sunflower', 112 + u*22, false, u); } });
     this.gdCells(vq, "sign", -80, 80, G.B1 + 3, G.B1 + 11, 45, ({ box, post }) => {
       post(-74, G.B1 + 6, 5, 0, 130, wood); post(74, G.B1 + 6, 5, 0, 130, wood);
       box(-80, 80, G.B1 + 3, G.B1 + 9, 96, 124, 0xf3ecd8, 0xf3ecd8, 0xd8d0b8);
@@ -234811,15 +234929,19 @@ class WorldScene extends Phaser.Scene {
       q([P(276, b0 + 6, 50.4), P(324, b0 + 6, 50.4), P(324, b1 - 6, 50.4), P(276, b1 - 6, 50.4)], [0x5a4430, 0x6b5a3a, 0x4a6a3a][k]);
       for(let z = 12; z < 50; z += 12) q([P(270, b1 + 0.4, z + 1.4), P(330, b1 + 0.4, z + 1.4), P(330, b1 + 0.4, z), P(270, b1 + 0.4, z)], woodD);
     }));
-    item("glass", -280, -230, ({ P, q, sh, box, post }) => {
-      const a0 = -340, a1 = -220, b0 = -280, b1 = -180;
+    /* (the glasshouse: its far frame and glass, what grows in it -- tomatoes up their canes, beans, lettuces -- then its near frame and glass over them) */
+    item("glass", -280, -230, ({ g, P, q, sh, box, post }) => {
+      const a0 = -340, a1 = -220, b0 = -280, b1 = -180, bm = (b0 + b1)/2;
       box(a0, a1, b0, b1, 0, 14, sh(0xb59468, 1.1), 0xb59468, 0x8c6f4a);
-      for(let i = 0; i < 4; i++){ const a = a0 + (a1 - a0)*i/3; post(a, b1, 2.4, 14, 100, 0xdfe8ec); post(a, b0, 2.4, 14, 100, 0xdfe8ec); }
-      q([P(a0, b1, 100), P(a1, b1, 100), P(a1, b1, 14), P(a0, b1, 14)], 0xbfe0ea, 0.45);
-      q([P(a1, b0, 100), P(a1, b1, 100), P(a1, b1, 14), P(a1, b0, 14)], 0xa5cdd8, 0.5);
-      q([P(a0, b1, 100), P(a1, b1, 100), P(a1, (b0 + b1)/2, 128), P(a0, (b0 + b1)/2, 128)], 0xd2ecf2, 0.55);
-      q([P(a0, b0, 100), P(a1, b0, 100), P(a1, (b0 + b1)/2, 128), P(a0, (b0 + b1)/2, 128)], 0xb4d6de, 0.5);
-      for(let i = 0; i < 6; i++) post(a0 + 14 + i*18, (b0 + b1)/2 + 18, 6, 14, 30 + (i % 2)*8, [0x5f9a4c, 0xe2483d, 0x7fbf5a][i % 3]);
+      q([P(a0 + 6, b0 + 6, 14.3), P(a1 - 6, b0 + 6, 14.3), P(a1 - 6, b1 - 6, 14.3), P(a0 + 6, b1 - 6, 14.3)], soil);
+      const posts = b => { for(let i = 0; i < 4; i++) post(a0 + (a1 - a0)*i/3, b, 2.4, 14, 100, 0xdfe8ec); };
+      posts(b0); q([P(a0, b0, 100), P(a1, b0, 100), P(a1, bm, 128), P(a0, bm, 128)], 0xb4d6de, 0.5);
+      for(let i = 0; i < 4; i++){ const u = (i*0.37 + 0.13) % 1; this.vgPlant(g, P, a0 + 18 + i*28, b0 + 28, 14.4, i % 2 ? 'beans' : 'tomato', 60 + u*8, false, u); }
+      for(let i = 0; i < 5; i++) this.vgPlant(g, P, a0 + 16 + i*22, b1 - 26, 14.4, 'lettuce', 10, false, (i*0.29 + 0.2) % 1, { red: i % 2 === 1 });
+      posts(b1);
+      q([P(a0, b1, 100), P(a1, b1, 100), P(a1, b1, 14), P(a0, b1, 14)], 0xbfe0ea, 0.3);
+      q([P(a1, b0, 100), P(a1, b1, 100), P(a1, b1, 14), P(a1, b0, 14)], 0xa5cdd8, 0.35);
+      q([P(a0, b1, 100), P(a1, b1, 100), P(a1, bm, 128), P(a0, bm, 128)], 0xd2ecf2, 0.45);
     });
     [160, 210, 260].forEach((b, k) => item("hive" + k, -320, b, ({ P, q, sh, box }) => {
       box(-340, -300, b - 20, b + 20, 12, 40, sh(0xf3efe2, 1.05), 0xf3efe2, 0xd8d2c0); box(-344, -296, b - 24, b + 24, 40, 46, 0x8a8f94, 0x7a8086, 0x6a7076);
@@ -234840,10 +234962,16 @@ class WorldScene extends Phaser.Scene {
       post(-92, 240, 6, 0, 8, 0x2b3036); post(-92, 280, 6, 0, 8, 0x2b3036);
     });
     /* a bean teepee in the commons (the scarecrow: in its bed, above) */
-    item("teepee", 0, -190, ({ P, q, sh, bar, post }) => {
-      const cx = 0, cy = -190;
-      for(const [da, db] of [[-26, -26], [26, -26], [26, 26], [-26, 26]]) bar(cx + da, cy + db, 0, cx, cy, 126, 3, 0x8a6a40);
-      for(const [da, db] of [[-20, 20], [20, 20]]) post(cx + da, cy + db, 5, 30, 90, 0x5f9a4c);
+    /* (its poles far to near, a bean wound up each: vgPlant's tiers) */
+    item("teepee", 0, -190, ({ g, P }) => {
+      const cx = 0, cy = -190, K = this.K, top = P(cx, cy, 126);
+      const line = (x0, y0, x1, y1, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(x0, y0, x1, y1); };
+      const leaf = (bx, by, tx, ty, w, c) => { const mx = (bx + tx)/2, my = (by + ty)/2, l = Math.hypot(tx - bx, ty - by) || 1; let nx = -(ty - by)/l*w*K, ny = (tx - bx)/l*w*K; if(nx + ny > 0){ nx = -nx; ny = -ny; }
+        g.fillStyle(parkPlantShade(c, 0.76), 1); g.fillTriangle(bx, by, mx - nx, my - ny, tx, ty); g.fillStyle(parkPlantShade(c, 1.1), 1); g.fillTriangle(bx, by, mx + nx, my + ny, tx, ty); };
+      [[-26, -26], [26, -26], [-26, 26], [26, 26]].forEach(([da, db], k) => { const f0 = P(cx + da, cy + db, 0), tx = top.x + (top.x - f0.x)*0.08, ty = top.y + (top.y - f0.y)*0.08;
+        line(f0.x, f0.y, tx, ty, 2, 0x9a7850);
+        for(let i = 0; i < 15; i++){ const t = 0.05 + i*0.06; this.vgBeanTier(g, f0.x + (top.x - f0.x)*t, f0.y + (top.y - f0.y)*t, 1.1 - t*0.35, i + k, false, ((i*37 + k*17) % 23)/23, leaf, line, parkPlantShade, k < 2 ? 0x46803a : 0x559444); } });
+      line(top.x - 2.4*K, top.y + 1*K, top.x + 2.4*K, top.y + 1*K, 2.4, 0xd8c49a);
     });
   }
   queueLifeguards(vq, grid){
