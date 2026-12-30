@@ -6,6 +6,8 @@
 
 **Status codes:** **K** the kit enforces it. **C** each mission has to remember it (a kit flaw).
 
+**Gideon is written G1D30N in the game** (Sir, 2026-12-30: "change Gideons name to G1D30N"): in everything a player reads -- speech, buttons, cards, the garage, the map. The code's ids (`gideon`, `GIDEON_*`), saves and our own notes keep Gideon.
+
 ## The shared pieces (all in `game/index.html`, "THE MISSIONS KIT", beside the meet kit)
 
 | Piece | What it does |

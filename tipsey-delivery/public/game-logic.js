@@ -2428,7 +2428,7 @@ const GD_DEFAULT = { frame: 'stock', shell: 'white', band: 'copper', eye: 'cyan'
 /* GIDEON'S SKINS (gd4e; called Looks until 2026-11-07): ready-made skins, each a bundle of his paint fields (ids of GD_COL / GD_SHAPES); picking one tries the whole look on, and its unpaid
    parts go to the cart together (Add all) -- as a Tipsey skin does, at the parts' own prices */
 const GD_PRESETS = [
-  { id: 'classic', name: 'Stock Gideon', set: {} },
+  { id: 'classic', name: 'Stock G1D30N', set: {} },
   { id: 'barista', name: 'Barista', set: { gShell: 'cream', gApron: 'apron', gOutCol: 'copper', gNeck: 'bowtie', gHat: 'cap', gHatCol: 'cream', gGlasses: 'round', gBand: 'copper', gMouth: 'smile' } },
   { id: 'nightshift', name: 'Night Shift', set: { gShell: 'graphite', gBand: 'cyan', gEye: 'violet', gHat: 'headphones', gHatCol: 'black', gGlasses: 'visor', gPackStyle: 'twin', gDecal: 'bolt', gDecalCol: 'cyan' } },
   { id: 'chrome', name: 'Chrome', set: { gShell: 'steel', gFinish: 'chrome', gBand: 'white', gEye: 'white', gEar: 'shell', gScreen: 'black', gPackStyle: 'round' } },
@@ -4573,7 +4573,7 @@ function carPalette(kind){
    to be built]. "boat:<kind>" is a Harbor Boat (LIB) of that kind. The
    showroom (?showroom) reads this; nothing in the city does. */
 const VEHICLES = [
-  { group: "Robots", items: [["Cargo bot", "cargobot"], ["Courier bot", "courierbot"], ["Security patrol robot", "patrolbot"], ["Warehouse robot (AMR)", "amr"], ["Gideon", "humanoid"]] },
+  { group: "Robots", items: [["Cargo bot", "cargobot"], ["Courier bot", "courierbot"], ["Security patrol robot", "patrolbot"], ["Warehouse robot (AMR)", "amr"], ["G1D30N", "humanoid"]] },
   { group: "Cars", items: [["Sedan", "car"], ["Police cruiser", "policecar"], ["E-scooter", "scooter"], ["Hatchback", "hatch"], ["Coupe", "coupe"], ["Convertible", "convertible"], ["Station wagon", "wagon"], ["Compact SUV", "suvsmall"], ["Full-size SUV", "suv"], ["Minivan", "minivan"], ["Sports car", "sportscar"], ["Muscle car", "musclecar"], ["50s classic cruiser", "classic50"], ["Taxi", "taxi"], ["Limousine", "limo"], ["Off-roader", "offroad"], ["Micro car", "microcar"], ["Electric hatch", "evhatch"], ["Robotaxi (autonomous)", "robotaxi"]] },
   { group: "Trucks", items: [["Pickup", "truck"], ["Fire engine", "firetruck"], ["Fuel tanker", "fueltruck"], ["Brewery flatbed", "flatbed"], ["Crew-cab pickup", "crewcab"], ["Lifted pickup", "liftedpickup"], ["Box truck", "boxtruck"], ["Moving truck", "movingtruck"], ["Refrigerated truck", "reefertruck"], ["Tow truck", "towtruck"], ["Garbage truck", "garbagetruck"], ["Recycling truck", "recycletruck"], ["Semi with trailer", "semi"], ["Semi with flatbed trailer", "semiflat"], ["Car carrier", "carcarrier"], ["Fire ladder truck", "laddertruck"], ["Autonomous semi", "avsemi"], ["Robo garbage truck", "avgarbage"]] },
   { group: "Vans", items: [["Van", "van"], ["Tipsey work van", "tipseyvan"], ["Ambulance", "ambulance"], ["High-roof delivery van", "hiroofvan"], ["Shuttle minibus", "minibus"], ["Ice cream truck", "icecreamtruck"], ["Taco food truck", "tacotruck"], ["Mail truck", "mailtruck"], ["Camper van", "campervan"], ["Shop-livery panel van", "shopvan"], ["Armoured car", "armouredcar"], ["Police wagon", "policewagon"], ["Tweakers' van", "tweakervan"], ["Delivery pod (autonomous)", "avpod"], ["Autonomous shuttle", "avshuttle"]] },
@@ -4651,7 +4651,7 @@ const FLEET_MISSIONS = {
 const _RIG_W = 104;   // a rig's body width (fleetBody's hw 52)
 const FLEET = {
   /* walk: Tipsey's owStep, his charging stations */
-  humanoid:   { name: "Gideon", cls: "walk", art: "humanoid", body: { len: BOTS.humanoid.len, wid: 44, h: 100 }, fit: { r: 22, h: 100 },
+  humanoid:   { name: "G1D30N", cls: "walk", art: "humanoid", body: { len: BOTS.humanoid.len, wid: 44, h: 100 }, fit: { r: 22, h: 100 },
                 /* (a walking robot, not Tipsey's rolling one: he turns on the spot to face where the stick points and walks off forward -- never
                    backs up (revEnter < 0: reverse never engages), no lean into a turn (leanGain 0) -- turnCreep 1: full turn rate at rest) */
                 /* (vMax: a pedestrian's own pace, PEOPLE_WALK_V -- he had Tipsey's top speed, 0.225, three and a half times theirs: Sir,
@@ -24239,10 +24239,10 @@ function hoodShopListed(route, sh){ return hoodShopLive(route, sh) && !HOOD_SHOP
 /* A STORY WAITING AT A SHOP PULSES ON THE MAP like a pickup, in its giver's own colour (Sir, 2026-11-14: "the same
    ping like the pick ups but a different color indicating its a mission"). The colour belongs to the GIVER: every
    story Gideon gives (giver "Gideon, ...") is violet, now and from here on. A giver not listed has no ping yet. */
-const STORY_GIVER_PING = { Gideon: "#8a4fe0" };
+const STORY_GIVER_PING = { G1D30N: "#8a4fe0" };
 /* every story in the order pings in the story colour now (Sir, 2026-12-11; STORY_ORDER: only the next one is open) */
 function storyPingOf(M){ const g = M && String(M.giver || "").split(",")[0].trim(); if(STORY_GIVER_PING[g]) return STORY_GIVER_PING[g];
-  for(const id in MISSIONS) if(MISSIONS[id] === M && STORY_ORDER.includes(id)) return STORY_GIVER_PING.Gideon; return null; }
+  for(const id in MISSIONS) if(MISSIONS[id] === M && STORY_ORDER.includes(id)) return STORY_GIVER_PING.G1D30N; return null; }
 /* the stories open now (the board's 'open', and nothing else holds him): [{ id, shop, c }] */
 function storyPings(){
   const out = [];
@@ -35231,7 +35231,7 @@ const WALKIN_SHOP_BAN = (() => {
     'Marina Deli Interior':         { by: ['clerk', 'cashier'], who: 'Vito', say: line('customer') },
     'Tidewater Kart Works Interior':{ by: ['clerk', 'mechanic'], who: 'Dale', say: line('customer'), story: st(() => KW) },
     'Marina Chandlery Interior':    { by: ['clerk'], who: 'Sylvie', say: line('customer'), story: st(() => LH) },
-    'Brew & Bolt Interior':         { by: ['gideon'], who: 'Gideon', say: line('customer'), story: st(() => MS) },
+    'Brew & Bolt Interior':         { by: ['gideon'], who: 'G1D30N', say: line('customer'), story: st(() => MS) },
     'Marina Optical Interior':      { by: ['reception', 'dispenser', 'optometrist'], who: 'Priya', say: "You've knocked a customer flat. I'll see you out, and you're not to come back in." },
     'Lagoon Coffee Roasters Interior': { by: ['barista', 'roaster', 'server'], who: 'Ana', say: "You've knocked a customer flat. Out you go, and don't come back in." },
     /* (the Cake Run's baker and Gus's cake: while either has the bakery, the rule stands down) */
@@ -57119,7 +57119,7 @@ POCKETS.push({ name: BBR.name, from: 'Brew & Bolt', x0: BBR.x0, y0: BBR.y0, w: B
 const GIDEON_UNIFORM = { shirt: { c:0x6b4a32, dk:0x4f3624 }, pants: { c:0x2a2e34, dk:0x1c1f23 }, shoe: { c:0x1c1f23, dk:0x101214 },
   vest: { c:0xd9892b, dk:0xb06f20 }, shoeKind: 'dress' };
 walkinStaff(BB_IN.name, [
-  { id: 'gideon', name: 'Gideon', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
+  { id: 'gideon', name: 'G1D30N', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
     /* (THE COUNTER, 2026-11-06: home behind it at the till, a hand on the machine now and then, back to his dock and the roaster) */
     away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: () => ({ x: -90000, y: -90000, th: 0 }),   // (MINDING THE SHOP has him: out in the street, or he is the player)
     posts: [[522, 340, 0, 16000, true], [522, 120, 0, 9000, true], [522, 230, 0, 7000, true], [124, 266, Math.PI/2, 8000, true], [90, 150, -Math.PI/2, 9000, true]],
@@ -60807,7 +60807,7 @@ const KEY_ITEMS = [
   { id: 'weddingphoto', name: "Wedding photo", icon: 'weddingphoto', key: true, where: "Seabreeze Ballroom · from the Holloways' wedding" },
   { id: 'luggagetag', name: "Luggage tag", icon: 'luggagetag', key: true, where: "Sun Deck Airfield · from the Holloways" },
   { id: 'kartdrawing', name: "Number 4's kart drawing", icon: 'kartdrawing', key: true, where: "The soapbox derby · from number 4" },
-  { id: 'tracker', name: "Gideon's tracker", icon: 'tracker', key: true, where: "Brew & Bolt · from Gideon" },
+  { id: 'tracker', name: "G1D30N's tracker", icon: 'tracker', key: true, where: "Brew & Bolt · from G1D30N" },
   { id: 'pawnticket', name: "Pawn ticket", icon: 'pawnticket', key: true, where: "The Tweakers' house · from Tweaker Trouble" },
   { id: 'hosenozzle', name: "Hose nozzle", icon: 'hosenozzle', key: true, where: "The Flats Fire Station · from Captain Brennan" },
   { id: 'bumper', name: "Chrome bumper", icon: 'bumper', key: true, where: "Off a Silverline robot · First Bump" },
@@ -60817,7 +60817,7 @@ const KEY_ITEMS = [
   { id: 'heartcooler', name: "Heart cooler", icon: 'heartcooler', key: true, where: "Marina General · from Dr. Okafor" },
   { id: 'icebox', name: "Ice box", icon: 'icebox', key: true, where: "Pelican Fish Market · from Nell" },
   { id: 'icescoop', name: "Nell's ice scoop", icon: 'icescoop', key: true, where: "Frozen Carry · from Nell" },
-  { id: 'lidlatch', name: "Gideon's spare latch", icon: 'lidlatch', key: true, where: "Lid Lock · from Gideon" },
+  { id: 'lidlatch', name: "G1D30N's spare latch", icon: 'lidlatch', key: true, where: "Lid Lock · from G1D30N" },
   { id: 'prizekey', name: "Prize truck key", icon: 'prizekey', key: true, where: "High Tide Arcade · from Marisol" },
   { id: 'boardstraps', name: "Board straps", icon: 'boardstraps', key: true, where: "Sunset Shore Surf School · from Mele" },
   { id: 'harbourchart', name: "Harbour chart", icon: 'harbourchart', key: true, where: "Pelican Harbor · from the harbour master" },
@@ -60833,7 +60833,7 @@ const KEY_ITEMS = [
   { id: 'extinguisher', name: "Fire extinguisher", icon: 'extinguisher', key: true, where: "University halls · from Captain Brennan" },
   { id: 'wafflesbowl', name: "Waffles' bowl", icon: 'wafflesbowl', key: true, where: "Costa Palma Animal Shelter · from Maeve" },
   { id: 'chequeredflag', name: "Chequered flag", icon: 'chequeredflag', key: true, where: "The Grand Prix · University" },
-  { id: 'espressocup', name: "Gideon's espresso cup", icon: 'espressocup', key: true, where: "Brew & Bolt · from Gideon" },
+  { id: 'espressocup', name: "G1D30N's espresso cup", icon: 'espressocup', key: true, where: "Brew & Bolt · from G1D30N" },
   { id: 'yardpadlock', name: "Broken yard padlock", icon: 'yardpadlock', key: true, where: "The Caldwells' yard · Warehouse District" },
   { id: 'soundingbuoy', name: "Sounding buoy", icon: 'soundingbuoy', key: true, where: "Pelican Harbor · from the harbour master" },
   { id: 'sealpup', name: "Seal pup", icon: 'sealpup', key: true, where: "Seal Island · from Ana" },
@@ -62872,7 +62872,7 @@ function sdTick(scene, ow){
     case 'cornered': {
       ow.vel = 0;
       if(now - SD.cT0 > 6500 && !SD.cCard){ SD.cCard = true;
-        hospSayCard({ who: "Gideon", btn: "Midnight. Go!", ok: sdGo, at: () => SD.block && SD.block.gid ? { x: SD.block.gid.x, y: SD.block.gid.y, z: 0, h: 150 } : null,
+        hospSayCard({ who: "G1D30N", btn: "Midnight. Go!", ok: sdGo, at: () => SD.block && SD.block.gid ? { x: SD.block.gid.x, y: SD.block.gid.y, z: 0, h: 150 } : null,
           say: "We've got the street. Ray's at the fire station with the captain. Go!" }); }
       if(now - SD.cT0 > 3200 && !SD.bSaid){ SD.bSaid = true;  }
       return;
@@ -65016,13 +65016,13 @@ function pwTick(scene, ow){
   if(R.stage === 'fb:out'){ const S = pwSite(); if(!S || !fbArmed(scene, S.bay)) return;
     R.stage = 'fb:deal'; ow.vel = 0; cineBars(true); fuNavClear(scene); PW.walk = fmMeetWalk(ow, [S.back, S.gap], now, meetSide(ow, S.gap, scene) || 1); return; }
   if(R.stage === 'fb:deal'){
-    fbMeet(scene, ow, PW.walk, walkPathAt, { who: "The pawnbroker", btn: "That's my friend Gideon's!", say: "Finest espresso machine in town. No questions.",
+    fbMeet(scene, ow, PW.walk, walkPathAt, { who: "The pawnbroker", btn: "That's my friend G1D30N's!", say: "Finest espresso machine in town. No questions.",
       ok: () => { const sc = scn(); hospSayCard({ who: "The pawnbroker", btn: "Thanks.", say: "...So it is. Take it. You never saw me.", at: n => { const p = walkPathAt(PW.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; },
         ok: () => { hospSayCard(null); cineBars(false); PW.walk.leave = scn().time.now; PW.sold = true; sfxThump(0.3); pwHome(scn()); } }); } });
   }
 }
 FU_DEFS['the-fence'] = {
-  name: 'The Fence', icon: 'robot', giverName: "Gideon", destName: "The pawn van, University",
+  name: 'The Fence', icon: 'robot', giverName: "G1D30N", destName: "The pawn van, University",
   ready: () => MS.stage === 'idle' && !MS.gid,
   start: () => null, dest: () => { const S = pwSite(); return S && S.bay; },   // (asked inside the shop: SHOP_STEP.offers, pwAsk)
   queue: (scene, vq) => { if(!PW.up) return; fuTruckQueue(scene, vq, pwSite(), "pawnvan", "pw");
@@ -65030,11 +65030,11 @@ FU_DEFS['the-fence'] = {
   solidAt: (x, y, R) => { if(!PW.up) return null; const T = pwTable(), c = Math.cos(T.yaw), s = Math.sin(T.yaw), dx = x - T.x, dy = y - T.y;
     return Math.abs(dx*c + dy*s) < 112 + R && Math.abs(dy*c - dx*s) < 32 + R ? FU_BLK : fuTruckSolid(pwSite(), x, y, R); },
 };
-MISSIONS['the-fence'] = { name: 'The Fence', giver: 'Gideon, Brew & Bolt', window: 'day', needs: 'tweaker-snatch', places: ['Brew & Bolt', 'The pawn van, University'],
-  steps: ["Gideon, inside Brew & Bolt", "The pawn van in the University", "The espresso machine home to Gideon"],
+MISSIONS['the-fence'] = { name: 'The Fence', giver: 'G1D30N, Brew & Bolt', window: 'day', needs: 'tweaker-snatch', places: ['Brew & Bolt', 'The pawn van, University'],
+  steps: ["G1D30N, inside Brew & Bolt", "The pawn van in the University", "The espresso machine home to G1D30N"],
   reward: {}, busy: () => !!fbRun('the-fence'),
   item: () => { const R = fbRun('the-fence'); return R && R.stage === 'fb:home' ? { id: 'espresso', name: 'espresso machine', tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('the-fence'); return R ? ({ 'fb:ask': 'Hear Gideon out', 'fb:out': 'The pawn van, University', 'fb:deal': 'The pawnbroker', 'fb:home': 'Gideon, Brew & Bolt' })[R.stage] || 'The Fence' : "Gideon, inside Brew & Bolt"; },
+  next: () => { const R = fbRun('the-fence'); return R ? ({ 'fb:ask': 'Hear G1D30N out', 'fb:out': 'The pawn van, University', 'fb:deal': 'The pawnbroker', 'fb:home': 'G1D30N, Brew & Bolt' })[R.stage] || 'The Fence' : "G1D30N, inside Brew & Bolt"; },
   start: scene => { const B = msBay(scene || scn()); return B ? { x: B.x, y: B.y, name: 'Brew & Bolt' } : null; } };
 SEASON_HOOKS.tick.push((scene, ow) => { const on = !!fbRun('the-fence') && FU.run.stage !== 'fb:ask', S = PW.up !== on && pwSite(); if(S && !(scene.visWorldPt && scene.visWorldPt(S.truck.x, S.truck.y, 500, 300))) PW.up = on; pwTick(scene, ow); });   // (the van goes, as it came, while nobody sees it)
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !PW.walk) return; const p = walkPathAt(PW.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, pwLook()); else PW.walk = null; });
@@ -66199,7 +66199,7 @@ function fvlCallTick(scene, ow, now){
   if(D.st === 'meet'){
     const R = fbRun('fv-lidlock'); if(!R){ fvlCallAbort(now); return; }
     if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvlCallAbort(now); return; }
-    if(R.stage === 'fb:ask') fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Gideon · Brew & Bolt", say: "That lid of yours is rattling.", btn: "Could you have a look?",
+    if(R.stage === 'fb:ask') fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "G1D30N · Brew & Bolt", say: "That lid of yours is rattling.", btn: "Could you have a look?",
       ok: fvlAccept, no: { btn: "Not now", ok: fvlDecline } });
     return;
   }
@@ -66218,7 +66218,7 @@ function fvlFinish(scene){
   const first = !lidLockHas();
   R.stage = 'gone'; FV_LID.d.st = 'back'; if(FV_LID.d.W2) FV_LID.d.W2.leave = scene.time.now; FV_LID.d.nextT = 1e15;
   missionComplete('fv-lidlock');
-  tpDoneCard("Mission complete", "Lid Lock", "Gideon's latch keeps the lid shut: a tip-over no longer loses the order",
+  tpDoneCard("Mission complete", "Lid Lock", "G1D30N's latch keeps the lid shut: a tip-over no longer loses the order",
     first ? "Open to you: no more orders lost to a fall" : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
 }
@@ -66230,18 +66230,18 @@ function fvlTick(scene, ow){
     const u = now - R.fitT;
     if(R.clicks < 3 && u > 600 + R.clicks*450){ R.clicks++; if(typeof sfxThump === "function") sfxThump(0.12 + 0.04*R.clicks); scene._land = { t0: now }; }   // (a little dip of the body at each: drawRobot's _land)
     if(u > FV_LID.fitMs && !R.said){ R.said = true;
-      hospSayCard({ who: "Gideon", say: "There. Snug as a bolt.", btn: "Thanks, Gideon!", at: n => { const p = msGidAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, ok: () => fvlFinish(scn()) }); }
+      hospSayCard({ who: "G1D30N", say: "There. Snug as a bolt.", btn: "Thanks, G1D30N!", at: n => { const p = msGidAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, ok: () => fvlFinish(scn()) }); }
   }
 }
 FU_DEFS['fv-lidlock'] = {
-  name: 'Lid Lock', icon: 'lidlatch', giverName: "Gideon", destName: "Gideon",
+  name: 'Lid Lock', icon: 'lidlatch', giverName: "G1D30N", destName: "G1D30N",
   ready: () => typeof shopOpenForOrders === "function" && shopOpenForOrders('Brew & Bolt'),
   start: () => null, dest: () => null,   // (Gideon calls him over from his door as he drives by: fvlCallTick)
 };
-MISSIONS['fv-lidlock'] = { name: 'Lid Lock', giver: 'Gideon, Brew & Bolt', window: 'any', needs: 'minding-the-shop', places: ['Brew & Bolt'],
-  steps: ["Gideon, at Brew & Bolt"],
+MISSIONS['fv-lidlock'] = { name: 'Lid Lock', giver: 'G1D30N, Brew & Bolt', window: 'any', needs: 'minding-the-shop', places: ['Brew & Bolt'],
+  steps: ["G1D30N, at Brew & Bolt"],
   reward: {}, busy: () => !!fbRun('fv-lidlock'),
-  next: () => { const R = fbRun('fv-lidlock'); return R ? ({ 'fb:ask': 'Hear Gideon out', 'fb:fit': 'Gideon' })[R.stage] || 'Lid Lock' : "Gideon, at Brew & Bolt"; },
+  next: () => { const R = fbRun('fv-lidlock'); return R ? ({ 'fb:ask': 'Hear G1D30N out', 'fb:fit': 'G1D30N' })[R.stage] || 'Lid Lock' : "G1D30N, at Brew & Bolt"; },
   start: () => { const d = fvlDoor(); return d ? { x: d.x, y: d.y, name: 'Brew & Bolt' } : null; } };
 SEASON_HOOKS.tick.push(fvlTick);
 /* its beacon over the cafe's door while it is his to start */
@@ -69917,7 +69917,7 @@ function battRouteToCharger(){
   if(battHasPack()){ collectPanelOpen("bag"); return; }
   const s = scn();
   if(!s || !s.route || !s.route.grid) return;
-  if(gideonHome()){ const B = typeof msBay === "function" ? msBay(s) : null; if(B) gpsNavToPlace('Brew & Bolt', B.x, B.y, "Routing home to Gideon's pad at Brew & Bolt."); return; }   // (his pad is in the cafe)
+  if(gideonHome()){ const B = typeof msBay === "function" ? msBay(s) : null; if(B) gpsNavToPlace('Brew & Bolt', B.x, B.y, "Routing home to G1D30N's pad at Brew & Bolt."); return; }   // (his pad is in the cafe)
   const near = nearestChargeStation(s.route.grid, s.botX, s.botY);
   if(!near) return;
   const d = near.station.depot, q = depotDoorWorld(d);
@@ -71190,7 +71190,7 @@ function svlArriveTick(scene, now){
           const leave = line => { hospSayCard(null); const sc = scn(); sc.npcSay("svl|sterling", () => { const p = svlSterlingAt(st, sc.time.now); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }, line, 2200);
             st.ph = 'wait'; st.t = sc.time.now + 1700; };
           hospSayCard({ who: "Sterling", btn: C.sterlingBtn, at, say: C.sterling,
-            ok: () => { hospSayCard({ who: "Gideon, on the radio", btn: C.signBtn, at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.signGideon, ok: () => leave(C.signLine) }); },
+            ok: () => { hospSayCard({ who: "G1D30N, on the radio", btn: C.signBtn, at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.signGideon, ok: () => leave(C.signLine) }); },
             no: { btn: C.sterlingNo, ok: () => leave(C.noLine) } }); } }
       else if(S.ph === 'wait'){ meetTick(scene, ow, S.M); if(now >= S.t){ S.ph = 'back'; S.t = now; } }
       else if(S.ph === 'back'){ const p = svlSterlingAt(S, now), left = p ? p.d : 0;
@@ -71206,7 +71206,7 @@ function svlArriveTick(scene, now){
     const k = R.kind; svlCutEnd(scene);
     if(k === 'arrive') tpToast("Silverline moved into " + SVL_STORY_LOTS[0].name + ".");
     if(k === 'grow') tpToast("They've moved into " + SVL_STORY_LOTS[1].name + " too.");
-    if(k === 'crew') hospSayCard({ who: "Gideon, on the radio", btn: C.afterBtn, ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.after });
+    if(k === 'crew') hospSayCard({ who: "G1D30N, on the radio", btn: C.afterBtn, ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null, say: C.after });
     if(k === 'van'){ const d = sdDepot(); hospSayCard({ who: "Fleet dispatch", btn: "Keep on it.", ok: () => hospSayCard(null), at: () => ow ? { x: ow.px, y: ow.py, z: 0, h: 110 } : null,
       say: "The drone's on that van. It parks by " + (d ? d.shop : "a Flats shop") + ". Odd spot for it." }); }
   }
@@ -88928,9 +88928,9 @@ function houseCanopy(fn){
      robot parts, his charging dock. Lab frame a east, b south, z up, world units. */
   name:'Brew & Bolt Interior', xh: 230, tall:true, block:true, place:'pocket', zs: 1, mirror: false,
   ww: BB_IN.W, dd: BB_IN.D,
-  head:'Inside Brew & Bolt: tables and chairs along the windows, and Gideon\'s back room with the roaster and his dock',
+  head:'Inside Brew & Bolt: tables and chairs along the windows, and G1D30N\'s back room with the roaster and his dock',
   tags:['interior','pocket','coffee','seating','robot owner','back room'],
-  desc:'The inside of Gideon\'s coffee shop: an L of tables and chairs along the street windows, a chalkboard menu on the north wall, and in the corner behind a low partition his back room: the coffee roaster, bags of beans, a workbench of robot parts and his charging dock.',
+  desc:'The inside of G1D30N\'s coffee shop: an L of tables and chairs along the street windows, a chalkboard menu on the north wall, and in the corner behind a low partition his back room: the coffee roaster, bags of beans, a workbench of robot parts and his charging dock.',
   draw(p){
     const W = BB_IN.W, D = BB_IN.D, H = BB_IN.H, LH = BB_IN.LH, DR = BB_IN.DOOR, BK = BB_IN.BACK;
     const plaster = '#efe2c8', plasterD = '#dccdae', brown = '#5b3d2a', brownD = '#3b2619', cream = '#f1e6cf', copper = '#d9892b', copperD = '#b06f20';
@@ -89257,7 +89257,7 @@ function houseCanopy(fn){
   ww: BBR.W, dd: BBR.D,
   head:'On the roof of Brew & Bolt: the hatch, the bent antenna mast, a vent stack and an air-conditioning unit',
   tags:['roof','pocket','antenna','hatch'],
-  desc:'The flat roof of Gideon\'s coffee shop: the hatch up from the back room, a parapet round the edge, and the antenna mast, bent right over, with its cable snapped.',
+  desc:'The flat roof of G1D30N\'s coffee shop: the hatch up from the back room, a parapet round the edge, and the antenna mast, bent right over, with its cable snapped.',
   draw(p){
     const W = BBR.W, D = BBR.D, PH = 34, PT = 14;
     const tar = '#4b4742', tarD = '#3d3935', cream = '#f1e6cf', brown = '#5b3d2a', brownD = '#3b2619', steel = '#8f969d', steelD = '#6e757c', steelS = '#596067', copper = '#d9892b', copperD = '#b06f20';
@@ -201687,8 +201687,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        corner's square to the Kart Works' yard (HOOD_SHOP_SITES, block 1,4 edges 1 and 2). Both are 420 deep, so the legs meet
        in the corner square and every outside wall is a street face; no interior yet (it comes with Gideon) */
     { const BB = { base:'Coffee roaster', wall:'#5b3d2a', trim:'#f1e6cf', sign:'#2a1a11', awn:['#2a1a11','#d9892b'], inner:'#2a1d15', H:176,
-        head:'Brew & Bolt: the coffee bar Gideon, a humanoid robot, owns and runs',
-        desc:'Brew & Bolt: coffee, pastries and a bolt of good news, owned and run by Gideon the robot',
+        head:'Brew & Bolt: the coffee bar G1D30N, a humanoid robot, owns and runs',
+        desc:'Brew & Bolt: coffee, pastries and a bolt of good news, owned and run by G1D30N the robot',
         tags:['coffee','robot owner','corner shop'],
         /* THE SHOP'S CHARACTER (Sir, 2026-11-06: "more character"): a brick plinth under the glass, a frieze of copper bolt heads
            under the cornice, goosenecks over the board (lit at night: lamps), a blade sign at the corner (a cup with a bolt for
@@ -210570,8 +210570,8 @@ function gscPreview(on){
 function gscCardIfDue(done){
   if(!GSC.pending){ if(done) done(); return; }
   GSC.pending = false;
-  unlockCard({ name: "Gideon's scooter", text: "His own ride, in his colours. It waits in Brew & Bolt's rack at the start of every Gideon mission.", alt: "Gideon's scooter",
-               toast: "Unlocked: Gideon's own scooter, in Brew & Bolt's rack.", portrait: cb => gscPortrait(cb) }, done);
+  unlockCard({ name: "G1D30N's scooter", text: "His own ride, in his colours. It waits in Brew & Bolt's rack at the start of every G1D30N mission.", alt: "G1D30N's scooter",
+               toast: "Unlocked: G1D30N's own scooter, in Brew & Bolt's rack.", portrait: cb => gscPortrait(cb) }, done);
 }
 /* its picture for the card: the riders' scooter in his colours, empty, drawn off screen (as gideonPortrait) */
 function gscPortrait(cb){
@@ -210766,7 +210766,7 @@ function msFinish(){
   /* BACK TO TIPSEY, THERE AND THEN (Sir, 2026-11-15: "on Got it we should no longer be Gideon, he should stay in the shop and we are back
      to being Tipsey"): the loan ends where they stand -- the player is Tipsey on the spot he met Gideon on, and Gideon stays in his shop */
   MS.stage = 'finCard'; MS.fin = false;
-  const back = () => { msBackToTipsey(scn()); storyEndCard('minding-the-shop', null, first ? "Gideon is yours to play" : null); };
+  const back = () => { msBackToTipsey(scn()); storyEndCard('minding-the-shop', null, first ? "G1D30N is yours to play" : null); };
   if(first) msUnlockCard(() => gscCardIfDue(back));   // (and, if he rode for it, his own scooter's card next: GSC)
   else gscCardIfDue(back);
 }
@@ -210803,8 +210803,8 @@ function gideonPortrait(cb, W, H){
   } catch(e){ console.warn('gideonPortrait', e); if(rt) rt.destroy(); if(g) g.destroy(); cb(null); }
 }
 function msUnlockCard(done){
-  unlockCard({ name: "Play as Gideon", text: "Brew & Bolt's robot is yours. Pick him in the garage to walk the city as Gideon.", alt: "Gideon",
-               toast: "Unlocked: play as Gideon. Pick him in the garage.", portrait: cb => gideonPortrait(cb, 240, 280) }, done);
+  unlockCard({ name: "Play as G1D30N", text: "Brew & Bolt's robot is yours. Pick him in the garage to walk the city as G1D30N.", alt: "G1D30N",
+               toast: "Unlocked: play as G1D30N. Pick him in the garage.", portrait: cb => gideonPortrait(cb, 240, 280) }, done);
 }
 /* AN UNLOCK, HELD TILL TAPPED (#unlockCard): its name, its line, its picture (portrait(cb): a data URL, or null for none) */
 function unlockCard(o, done){
@@ -211036,7 +211036,7 @@ function msCutTick(scene, ow, now){
     return;
   }
   if(C.ph === 'close' && !C.said && now - C.t0 > MS_CUT.sayAt){ C.said = true;
-    hospSayCard({ who: "Gideon", ok: msCutEnd, auto: true, say: "Oh my, the support cable's snapped." }); }
+    hospSayCard({ who: "G1D30N", ok: msCutEnd, auto: true, say: "Oh my, the support cable's snapped." }); }
 }
 function msCutEnd(){
   const scene = scn(), C = MS.cut; if(!scene || !C || C.ph !== 'close') return;
@@ -211107,7 +211107,7 @@ function msFixTick(scene, ow, now){
   if(!C.clank && u > MS_FIX.bracket){ C.clank = true; if(typeof sfxThump === "function") sfxThump(0.35); }
   if(!C.up && u > MS_FIX.raise1){ C.up = true; if(typeof sfxThump === "function") sfxThump(0.25); }
   if(!C.lit && u > MS_FIX.light){ C.lit = true; if(typeof sfxSkeeChime === "function") sfxSkeeChime(false); }
-  if(!C.said && u > MS_FIX.sayAt){ C.said = true; hospSayCard({ who: "Gideon", ok: msFixEnd, auto: true, say: "There. Good as new." }); }
+  if(!C.said && u > MS_FIX.sayAt){ C.said = true; hospSayCard({ who: "G1D30N", ok: msFixEnd, auto: true, say: "There. Good as new." }); }
 }
 function msFixEnd(){
   const scene = scn(), C = MS.fix; if(!scene || !C || C.ph !== 'close') return;
@@ -211160,8 +211160,8 @@ function msTellTick(scene, ow, now){
       return T ? { x: T.x - V.dx, y: T.y - V.dy, h: 90 } : null; }, at = () => { const sc = scn(); return sc ? { x: sc.botX, y: sc.botY } : null; };
     /* THE THANKS, MET THE SAME WAY (Sir, 2026-11-15: "Gideon is getting Tipsey's dialog ... have them meet in the same place like when he
        leaves to go to the hardware store"): out of the back room, Tipsey comes out to him; Gideon's word over Gideon, Tipsey's answer over Tipsey */
-    if(MS.stage === 'finTell'){ hospSayCard({ who: "Gideon", btn: "Anytime, Gideon.", ok: msFinish, say: "Screen's back on. Thanks for minding the shop, Tipsey.", at, replyAt }); return; }
-    hospSayCard({ who: "Gideon", btn: "Go on, I've got it.", ok: msTellDone, no: { btn: "Not now", ok: msTellNo }, say: "Off to Breakwater Hardware for parts. You alright minding the shop?",
+    if(MS.stage === 'finTell'){ hospSayCard({ who: "G1D30N", btn: "Anytime, G1D30N.", ok: msFinish, say: "Screen's back on. Thanks for minding the shop, Tipsey.", at, replyAt }); return; }
+    hospSayCard({ who: "G1D30N", btn: "Go on, I've got it.", ok: msTellDone, no: { btn: "Not now", ok: msTellNo }, say: "Off to Breakwater Hardware for parts. You alright minding the shop?",
       at: () => { const sc = scn(); return sc ? { x: sc.botX, y: sc.botY } : null; },   // (his line over him)
       replyAt: now2 => { const sc = scn(), pk = sc && sc._inside, V = pk && pk.view ? pk.view() : { dx: 0, dy: 0 }, T = msTipAt(now2);   // (and the answers over Tipsey: they are his --
         return T ? { x: T.x - V.dx, y: T.y - V.dy, h: 90 } : null; } }); }                                                               //  his street spot back into the room's frame, as the bot's is)
@@ -211204,7 +211204,7 @@ function msTick(scene, ow){
       if(typeof sfxThump === "function") sfxThump(0.2);
       return; }
     case 'ask':
-      if(R.gid && R.gid.leave == null) meet(R.gid, () => hospSayCard({ who: "Gideon · Brew & Bolt", btn: "Go on, I'll mind the shop", ok: msAccept, no: { btn: "Not now", ok: msDecline }, at: msGidAt,
+      if(R.gid && R.gid.leave == null) meet(R.gid, () => hospSayCard({ who: "G1D30N · Brew & Bolt", btn: "Go on, I'll mind the shop", ok: msAccept, no: { btn: "Not now", ok: msDecline }, at: msGidAt,
         say: "Tipsey! The screen's gone dark. I'm off up to the roof. Can you mind the shop?" }));
       return;
     case 'shift': return;                                                       // (up the ladder: his own climb, msLadTick)
@@ -211232,7 +211232,7 @@ function msTick(scene, ow){
       if(!R.toldTip && msTellNow(scene, ow, now)){ msTellStart(scene, ow, now); return; }
       /* in at Breakwater Hardware's door, onto the mat on its floor: its keeper over with the parts (SHOP_STEP) */
       if(!SHOP_STEP.cur || SHOP_STEP.cur.shop !== MS_HW)
-        shopStepGo(scene, { shop: MS_HW, has: 'parts', btn: "That's the lot!", say: "Gideon! The mast again? Bracket and connector, in the bag. Say hi to Tipsey.",
+        shopStepGo(scene, { shop: MS_HW, has: 'parts', btn: "That's the lot!", say: "G1D30N! The mast again? Bracket and connector, in the bag. Say hi to Tipsey.",
           live: () => MS.stage === 'parts', done: msTake, nav: msNav, navClear: msNavClear });
       return; }
     case 'return':
@@ -211330,13 +211330,13 @@ function msQueue(scene, t, queuePerson, keyQueue, layerFor){
       mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, null));
   }
 }
-MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'Gideon, Brew & Bolt', window: 'day', places: ['Brew & Bolt', 'Breakwater Hardware'],
-  steps: ["Stop on the robot-head mat outside Brew & Bolt", "Gideon's antenna: up the ladder and onto the roof", "Back to the shop: ask Tipsey for the parts", "Tipsey fetches the parts from Breakwater Hardware", "Gideon fixes the mast"],
+MISSIONS['minding-the-shop'] = { name: 'Minding the Shop', giver: 'G1D30N, Brew & Bolt', window: 'day', places: ['Brew & Bolt', 'Breakwater Hardware'],
+  steps: ["Stop on the robot-head mat outside Brew & Bolt", "G1D30N's antenna: up the ladder and onto the roof", "Back to the shop: ask Tipsey for the parts", "Tipsey fetches the parts from Breakwater Hardware", "G1D30N fixes the mast"],
   reward: { fleet: 'humanoid', trophy: 'minding-the-shop' },   // (Gideon, playable: the humanoid's garage card, FLEET.humanoid.unlock)
   lock: () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)",   // (its shift is inside, behind Brew & Bolt's step: KERB CLIMB)
   busy: () => msBusy(),
   item: () => MS.carry === 'parts' ? { id: 'parts', name: 'mast bracket and coax connector', tip: 'crewReturns' } : null,
-  next: () => ({ ask: 'Hear Gideon out', shift: MS.carry ? 'The ladder in the back room: the parts to the mast' : 'The ladder in the back room, up to the roof', roof: 'The antenna mast', roofAsk: 'The antenna mast', parts: 'Breakwater Hardware: the parts (hop on a scooter)', partsGive: 'The clerk has the parts', 'return': 'Back to Brew & Bolt with the parts', roofFix: 'The antenna mast', fin: 'Gideon', finCard: 'Gideon', out: 'Out to Tipsey, at his bay' })[MS.stage] || "Stop on the robot-head mat outside Brew & Bolt",
+  next: () => ({ ask: 'Hear G1D30N out', shift: MS.carry ? 'The ladder in the back room: the parts to the mast' : 'The ladder in the back room, up to the roof', roof: 'The antenna mast', roofAsk: 'The antenna mast', parts: 'Breakwater Hardware: the parts (hop on a scooter)', partsGive: 'The clerk has the parts', 'return': 'Back to Brew & Bolt with the parts', roofFix: 'The antenna mast', fin: 'G1D30N', finCard: 'G1D30N', out: 'Out to Tipsey, at his bay' })[MS.stage] || "Stop on the robot-head mat outside Brew & Bolt",
   start: () => { const sc = scn(), B = sc && msBay(sc); return B ? { x: B.x, y: B.y, name: 'Brew & Bolt' } : null; } };
 /* ==================== THE TWEAKERS (Sir, 2026-11-28: "a next level William ... a group of Tweekers. They kidnap tipsy in their van
    and bring him somewhere ... Gideon has to come and save him ... a Gideon mission that is automatically fired by the kidnapping of the
@@ -211890,7 +211890,7 @@ function twkTick(scene, ow){
       const p = walkPathAt(P, now);
       if(p && p.there && !M.card){ M.card = true; R.stage = 'thanks';
         /* (and the player picks who they go on as -- Sir, 2026-11-30: "during the chat we want the player to pick who they will continue playing as") */
-        hospSayCard({ who: "Gideon", say: "Got you, buddy. Let's get you out of here.", btn: "Beep boop! Play as Tipsey", ok: () => twkFinish('tipsey'), no: { btn: "Play as Gideon", ok: () => twkFinish('gideon') },
+        hospSayCard({ who: "G1D30N", say: "Got you, buddy. Let's get you out of here.", btn: "Beep boop! Play as Tipsey", ok: () => twkFinish('tipsey'), no: { btn: "Play as G1D30N", ok: () => twkFinish('gideon') },
           at: () => ({ x: scene.botX, y: scene.botY, h: 150 }), replyAt: () => { const T = twkTipAt(scene.time.now); return T ? { x: T.x, y: T.y, h: 90 } : null; } }); }
       if(p && !p.moving) meetTick(scene, ow, M); else ow.vel = 0;
       return; }
@@ -212310,7 +212310,7 @@ function twkScrapTick(scene, ow, now){
     else { m.x = C.from.x + Math.cos(C.a + Math.PI/2)*(i ? -40 : 40); m.y = C.from.y + Math.sin(C.a + Math.PI/2)*(i ? -40 : 40); m.mv = false; } });
   for(const [at, k] of [[T.flagAt, 1], [T.lidAt, 2], [T.wheelsAt, 3], [T.eyesAt, 4]]) if(u >= at && C.said < k){ C.said = k; if(typeof sfxThump === "function") sfxThump(0.35); }
   if(u >= T.cardAt && !C.card){ C.card = true;
-    hospSayCard({ who: "Gideon", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: twkScrapEnd,
+    hospSayCard({ who: "G1D30N", say: "Too late. They've stripped him.", btn: "Buy the parts back. Rebuild him.", ok: twkScrapEnd,
       at: () => { const q = twkScrapTip(scene.time.now); return q ? { x: q.x, y: q.y, h: 90 } : null; } }); }
 }
 /* the camera on the drive while the cut is on */
@@ -212348,7 +212348,7 @@ function twkScrapEnd(){
       R.gang.forEach((m, i) => { m.reach = null; m.post = null; if(Hs) m.run = { pts: [{ x: m.x, y: m.y }, Hs.inside], t0: now + 200*i, v: 0.12, th0: m.th }; });
       R.gdTo = 0;
       twkRelease(scene, { x: ow.px, y: ow.py, th: ow.yaw });
-      collectCard([], "Tweaker Trouble: too late. Gideon bought the parts back and rebuilt Tipsey."); };
+      collectCard([], "Tweaker Trouble: too late. G1D30N bought the parts back and rebuilt Tipsey."); };
   if(C && C.ph === 'cut') sceneDissolve(scene, TWK_SCRAP.fadeMs, fin); else fin();
 }
 /* on the mat at the gate: the lead one walks up to him, face to face */
@@ -212770,7 +212770,7 @@ function twkFightUi(on){
   let el = document.getElementById('twkFight');
   if(!on){ if(el) el.classList.add('hidden'); return; }
   if(!el){ el = document.createElement('div'); el.id = 'twkFight'; el.className = 'hidden';
-    el.innerHTML = '<div class="tfBars"><div class="tfBar tfMe"><span>GIDEON</span><i><b></b></i></div><div class="tfFoes"></div></div>'
+    el.innerHTML = '<div class="tfBars"><div class="tfBar tfMe"><span>G1D30N</span><i><b></b></i></div><div class="tfFoes"></div></div>'
       + '<div class="tfMash">Elbow him!</div>'
       + '<div class="tfBtns"><button data-k="grab">Grab</button><button data-k="block">Block</button><button data-k="punch">Punch</button><button data-k="kick">Kick</button></div>';
     document.body.appendChild(el);
@@ -213063,7 +213063,7 @@ function twkLostCard(on){
   if(!on){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement("div"); el.id = "twkLost";
     el.style.cssText = "position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,10,14,.82);color:#fff;font-family:inherit;text-align:center;padding:24px";
-    el.innerHTML = '<div style="font:800 30px/1.15 system-ui,sans-serif;letter-spacing:.5px">Gideon\'s memory was taken.</div>' +
+    el.innerHTML = '<div style="font:800 30px/1.15 system-ui,sans-serif;letter-spacing:.5px">G1D30N\'s memory was taken.</div>' +
       '<div style="font:500 17px/1.4 system-ui,sans-serif;opacity:.85">The Tweakers have them both.</div>' +
       '<button id="twkLostGo" style="flex:0 0 auto;height:auto;width:auto;min-height:0;margin-top:14px;font:800 18px system-ui,sans-serif;padding:12px 28px;border:0;border-radius:14px;background:#e8442e;color:#fff">Start over</button>';
     document.body.appendChild(el);
@@ -214388,13 +214388,13 @@ const SVR_RUNS = [
     steps: ["Hugh, in Sandpiper Bakery: a party box", "Sandcastle Toys, past Silverline's robot"],
     gift: 'smoke', giftSay: "A smoke puff from Hugh. When one's on your tail, tap it.", lay: [['marbles', 0, 0.34], ['taser', 0, 0.66]],
     bots: 1, active: 1, strike: 1, gapMs: 6000, waits: true, fail: "Box squashed", failNote: "Hugh will bake another", won: "The Flats Charging 4 is up for lease." },
-  { id: 'svl-run2', n: 2, name: 'Two on One', stage: 2, window: 'shops', cents: 2500, from: "Brew & Bolt", by: 'gideon', giver: 'Gideon', giverAt: 'Gideon, in Brew & Bolt', has: 'parts',
-    ask: "Bolts for Dune, coffee for the diner. There's two of them out. Take my marbles.", btn: "Got it!", item: 'parts', itemName: "Gideon's parcels",
-    stops: [{ shop: "Dune Home & Garden", say: "Gideon's bolts! Was that a robot in my hedge?", btn: "I hope your hedge is okay!" },
+  { id: 'svl-run2', n: 2, name: 'Two on One', stage: 2, window: 'shops', cents: 2500, from: "Brew & Bolt", by: 'gideon', giver: 'G1D30N', giverAt: 'G1D30N, in Brew & Bolt', has: 'parts',
+    ask: "Bolts for Dune, coffee for the diner. There's two of them out. Take my marbles.", btn: "Got it!", item: 'parts', itemName: "G1D30N's parcels",
+    stops: [{ shop: "Dune Home & Garden", say: "G1D30N's bolts! Was that a robot in my hedge?", btn: "I hope your hedge is okay!" },
             { shop: "Surfside Diner", say: "Coffee! You just saved the lunch rush.", btn: "Pour one out!" }],
-    steps: ["Gideon, in Brew & Bolt: two parcels", "Dune Home & Garden", "Surfside Diner"],
-    gift: 'marbles', giftSay: "Marbles from Gideon. Tap them and whoever's behind you goes down.", lay: [['smoke', 0, 0.55], ['marbles', 1, 0.3], ['smoke', 1, 0.7]],
-    bots: 2, active: 2, strike: 1, gapMs: 7000, box: true, fail: "Parcels squashed", failNote: "Gideon has spares", won: "The Flats Charging 5 is up for lease." },
+    steps: ["G1D30N, in Brew & Bolt: two parcels", "Dune Home & Garden", "Surfside Diner"],
+    gift: 'marbles', giftSay: "Marbles from G1D30N. Tap them and whoever's behind you goes down.", lay: [['smoke', 0, 0.55], ['marbles', 1, 0.3], ['smoke', 1, 0.7]],
+    bots: 2, active: 2, strike: 1, gapMs: 7000, box: true, fail: "Parcels squashed", failNote: "G1D30N has spares", won: "The Flats Charging 5 is up for lease." },
   { id: 'svl-run3', n: 3, name: 'Ambush', stage: 3, window: 'shops', cents: 3000, bay: svrMallBay, way: svrMallWay, look: () => tixLooks().her, giver: 'Marisol, High Tide Arcade', giverAt: 'Marisol, outside Maritime Mall',
     place: 'Maritime Mall', ask: "This screen's for Nils at Breakwater Hardware.", btn: "I'll get it there!", item: 'parts', itemName: 'arcade screen',
     stops: [{ shop: "Breakwater Hardware", say: "Marisol's screen! Not a scratch. I'll have it glowing.", btn: "High score!" }],
@@ -216347,14 +216347,14 @@ function twkSolidAt(x, y, r){
   return null;
 }
 MISSIONS['tweaker-snatch'] = { name: 'Tweaker Trouble', giver: "Tipsey's SOS", window: 'any', needs: 'minding-the-shop', places: ['Brew & Bolt'],
-  steps: ["The Tweakers grab Tipsey off the street", "The garage: Gideon goes", "The SOS in Brew & Bolt's back room", "Gideon finds the hideout before the clock runs out", "Tipsey free"],
+  steps: ["The Tweakers grab Tipsey off the street", "The garage: G1D30N goes", "The SOS in Brew & Bolt's back room", "G1D30N finds the hideout before the clock runs out", "Tipsey free"],
   /* THE TWEAKER SKINS, Tipsey's and Gideon's (Sir, 2026-11-28: "we dont have it designed yet but thats fine"): owed by this record -- once
      drawn, add them to SKINS / GD_PRESETS, move these ids to reward.skins, and grant them on load to whoever has the record */
   reward: { skinsLater: ['tweaker', 'gideon-tweaker'], trophy: 'escape-artist' },
   busy: () => twkTaken(),
   item: () => null,
   next: () => ({ grab: 'The Tweakers have Tipsey', load: 'The Tweakers have Tipsey', away: 'The Tweakers have Tipsey', held: 'The Tweakers have Tipsey',
-                 garage: 'The garage: only Gideon can go', sos: "The SOS on Gideon's receiver, in the back room", sosCut: "Tipsey's SOS", rescue: "The Tweakers' house in the Flats",
+                 garage: 'The garage: only G1D30N can go', sos: "The SOS on G1D30N's receiver, in the back room", sosCut: "Tipsey's SOS", rescue: "The Tweakers' house in the Flats",
                  face: "The Tweakers' house", out: 'Tipsey', thanks: 'Tipsey' })[TWK.stage] || 'Comes to Tipsey: steer clear of the beat-up vans',
   start: () => null };
 /* ==================== VISTA RIDGE SECURITY POST (area 11, "Sierra Vista bench": the approved Flats build order) ====================
@@ -279207,7 +279207,7 @@ const FAIL_SAY = {
     ["Wiped out. That cone did nothing wrong.", "The cones forgive you. Mostly."],
     ["Face-plant. Style points: zero.", "The only way is up."],
     ["Tipped. Gravity found the one thing on this course taller than a gate.", "Low and smooth, and you'll thread it."]],
-  'svl1': [["% Hugh will bake another.", "Fresh box, fresh start."]], 'svl2': [["% Gideon has spares.", "Spares were made for days like this."]],
+  'svl1': [["% Hugh will bake another.", "Fresh box, fresh start."]], 'svl2': [["% G1D30N has spares.", "Spares were made for days like this."]],
   'svl3': [["% Marisol has another on the bench.", "Easy does it and it's home in one piece."]], 'svl4': [["% Joss will pack them again.", "The Flats is hungry, and you're fast."]],
   'svl5': [["% Margot has the box. Try again tonight.", "Sterling's quick. You're quicker."]],
   'medal': [["No medal. % more points would have done it.", "Those balloons won't pop themselves."]],
@@ -287499,7 +287499,7 @@ const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () 
   /* (the park's groundskeepers, on their mowers: not on the pick sheet) */
   keeper: { look: () => pkpKeeper(0) }, keeper2: { look: () => pkpKeeper(1) } };
 function pkpKeeper(i){ const C = pkpKeeper.c || (pkpKeeper.c = []); if(C[i]) return C[i]; const D = c => ({ c, dk: _pdk(c, 0.78) }), L = streetLook(i ? 0x5b21 : 0x3c97, { adult: true, aid: 'none', type: i ? 'woman' : 'man', sex: i ? 'f' : 'm' }); return (C[i] = Object.assign({}, L, { shirt: D(0x2f7d4a), pants: D(0x3a4a3c), shoe: D(0x5a3e28), dress: null, uniform: { hat: { kind: 'sunhat', col: 0xe8d8a8 }, shoeKind: 'boot' } })); }
-const KGL_RACERS = [['axle', "Axle", () => KTR_RIVAL.loadout], ['sterling', "Sterling", () => kglSterling()], ['gideon', "Gideon", 0xf07a1e, 0xf4f2ec], ['ironclad', "Ironclad", 0x59616e, 0xf2a02e], ['bareframe', "Bareframe", 0x26282f, 0x3fc8f0], ['longstride', "Longstride", 0x3a4048, 0xf2c94c],
+const KGL_RACERS = [['axle', "Axle", () => KTR_RIVAL.loadout], ['sterling', "Sterling", () => kglSterling()], ['gideon', "G1D30N", 0xf07a1e, 0xf4f2ec], ['ironclad', "Ironclad", 0x59616e, 0xf2a02e], ['bareframe', "Bareframe", 0x26282f, 0x3fc8f0], ['longstride', "Longstride", 0x3a4048, 0xf2c94c],
   ['brennan', "Captain Brennan", 0xd8352a, 0xf2c230], ['hank', "Hank", 0xe8b32a, 0x2b2e33], ['hana', "Hana", 0x2f9a6a, 0xf4f2ec], ['enzo', "Enzo", 0xf0e4cc, 0xc23a2a], ['sofia', "Sofia", 0xf08fb0, 0xfdf6ee], ['malia', "Malia", 0x2fb4b6, 0xff7a5c],
   ['hazel', "Hazel", 0x8a68c8, 0xf6e27a], ['otis', "Otis", 0x2a4478, 0xe0a92e], ['okafor', "Dr. Okafor", 0xf2f5f7, 0x2f7fd0], ['nell', "Nell", 0x2a6f9e, 0xf4f2ea], ['dante', "Dante", 0x2f333c, 0xe2574c], ['bruce', "Bruce", 0x5fae4a, 0xf2f0e4],
   ['walter', "Walter", 0x7a5c3c, 0xe8d9b0], ['ines', "Ines", 0xf4f2ec, 0xd8352a], ['linh', "Linh", 0x58b8e8, 0xffffff], ['pirate', "Porch Pirate", 0x34303f, 0xe8b23a], ['rusty', "Rusty", 0x8f5a3a, 0x7fd0c8], ['william', "William", 0x2f8f8a, 0xf2c14e]].map(([id, name, b, t]) => ({ id, name, c: typeof b === 'number' ? b : id === 'sterling' ? 0xc22a30 : 0x2f7fd0, load: () => typeof b === 'function' ? Object.assign({}, b()) : kglKart(id, b, t) }));
@@ -287561,7 +287561,7 @@ function kglGidUp(ow, now){
    consent in the situation"): Yes, and off to his kart and the race; Not now, and no race */
 function kglGidGo(go, no){
   const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; }
-  if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "Gideon can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
+  if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "G1D30N can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
   go(); }   // (straight to the start: Sir, 2026-12-30, "we dont need to see them get in the cars and pull up it should cut to the start of the race from there")
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
@@ -288154,7 +288154,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
-kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "Gideon's go-kart", blurb: "Gideon's go-kart is at Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "G1D30N's go-kart", blurb: "G1D30N's go-kart is at Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
   rival: kglRivalOf({ v: 1130, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague(), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06*KGL_PLAN.pull; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { first: "Five laps round the pond. You in?", again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Good race!", mown: "By %. Mind the mowers!" } });
@@ -300309,7 +300309,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("street-circuit")) ? 1 : 0, target:1}) },
   { id:"first-to-the-door", name:"First to the Door", desc:"Beat Sprocket to the customer's door in the Delivery Duel.", tier:"silver", reward:"same-day",
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
-  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with Gideon at the wheel.", tier:"silver", reward:"pit-lane",
+  { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with G1D30N at the wheel.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
@@ -300350,7 +300350,7 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("sunset-salute")) ? 1 : 0, target:1}) },
   { id:"fourth-place", name:"Fourth Place", desc:"Do something kind at the soapbox derby.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("fourth-place")) ? 1 : 0, target:1}) },
-  { id:"minding-the-shop", name:"Minding the Shop", desc:"Look after Brew & Bolt for Gideon.", tier:"silver", reward:null,
+  { id:"minding-the-shop", name:"Minding the Shop", desc:"Look after Brew & Bolt for G1D30N.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("minding-the-shop")) ? 1 : 0, target:1}) },
   { id:"tweaker-trouble", name:"Tweaker Trouble", desc:"Get home from 962 Marina Way.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("tweaker-snatch")) ? 1 : 0, target:1}) },
@@ -300460,7 +300460,7 @@ const TP_SIDE_MISSIONS = [
     note:"Sprocket waits outside Lagoon Coffee Roasters: stop beside him.",
     pin(){ const H = RK_RACES['delivery-duel'].rival.host; return { x: H.x, y: H.y }; } },
   { id:"picnic-park", name:"Picnic Park",
-    desc:"Gideon races Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
+    desc:"G1D30N races Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
     card:"five laps round the pond", par:"Beat Axle for the go-kart",
     status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
@@ -304693,9 +304693,9 @@ requestTpProfile();
         /* (no stickers on the scooter -- Sir, 2026-11-16: "they don't fit anywhere") */
         + tipRow('FINISH', 'gScFinish', id => `<svg viewBox="0 0 40 26" width="52" height="34"><rect x="6" y="8" width="28" height="10" rx="2" fill="${id === 'flat' ? '#b9bec4' : id === 'twotone' ? '#2f4a86' : id === 'chameleon' ? '#7a5cff' : '#eceef1'}"/>${id === 'gloss' ? '<path d="M9 10h20" stroke="#fff" stroke-width="1.4"/>' : ''}${id === 'flake' ? '<circle cx="12" cy="12" r=".8" fill="#fff"/><circle cx="20" cy="15" r=".8" fill="#fff"/><circle cx="27" cy="11" r=".8" fill="#fff"/>' : ''}${id === 'twotone' ? '<rect x="6" y="8" width="28" height="5" rx="2" fill="#eceef1"/>' : ''}</svg>`)
         + gColRow('SECOND COLOUR — FOR TWO-TONE', 'gScoot2');
-      h = gCardRow('SCOOTER BUILD', 'gScootSkin', 'scootSkin') + upRow + gCardRow('UNDERGLOW', 'gUpGlow', 'upGlow') + whRows + tipRows + (Object.values(GSC_PAINT).includes(bld) ? gCardRow((bld === 'stock' ? 'REGULAR' : (LISTS.gScootSkin.find(c => c.id === bld) || { name: bld }).name.toUpperCase()) + ' SKINS', 'gScootPaint', 'scootPaint', id => id === 'plain' || GSC_PAINT[id] === bld) : '') + '<div class="grSec" style="opacity:.8">Colours: stock matches Gideon, his shell and his chest band</div>' + gColRow('SCOOTER BODY', 'gScoot') + gColRow('SCOOTER ACCENT', 'gScootAcc'); }
+      h = gCardRow('SCOOTER BUILD', 'gScootSkin', 'scootSkin') + upRow + gCardRow('UNDERGLOW', 'gUpGlow', 'upGlow') + whRows + tipRows + (Object.values(GSC_PAINT).includes(bld) ? gCardRow((bld === 'stock' ? 'REGULAR' : (LISTS.gScootSkin.find(c => c.id === bld) || { name: bld }).name.toUpperCase()) + ' SKINS', 'gScootPaint', 'scootPaint', id => id === 'plain' || GSC_PAINT[id] === bld) : '') + '<div class="grSec" style="opacity:.8">Colours: stock matches G1D30N, his shell and his chest band</div>' + gColRow('SCOOTER BODY', 'gScoot') + gColRow('SCOOTER ACCENT', 'gScootAcc'); }
     else { cols = ['gShoeCol']; h = gCardRow('SHOES', 'gShoeKind', 'shoeKind') + gColRow('SHOE COLOUR', 'gShoeCol'); }
-    h += `<div class="grRow" style="padding-top:6px"><button class="grSkin" data-greset="1" style="flex:0 0 auto;padding:10px 14px"><span>Try Gideon stock</span></button></div>`;
+    h += `<div class="grRow" style="padding-top:6px"><button class="grSkin" data-greset="1" style="flex:0 0 auto;padding:10px 14px"><span>Try G1D30N stock</span></button></div>`;
     P.innerHTML = h;
     for (const k of cols) gColBind(P, k);
     const lookOf = id => GD_PRESETS.find(q => q.id === id), blankG = () => { const o = {}; for (const k of GD_FIELDS) if (k !== 'gFrame') o[k] = null; return o; };
@@ -304789,7 +304789,7 @@ requestTpProfile();
     const tip = `<button class="grSkin grFleet${cur === '' ? ' sel' : ''}" data-fleet="">${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="own">${cur === '' ? 'Driving' : 'Unlocked'}</i><b>Open from the start</b></button>`;   // (first of the sidewalk robots, no class of his own -- Sir, 2026-12-01)
     /* THE TWEAKERS HAVE HIM (twkTaken): his card taken, and only Gideon can go */
     const taken = typeof twkTaken === 'function' && twkTaken();
-    const tipT = taken ? `<button class="grSkin grFleet lock" disabled>${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="lock">MIA</i><b>Taken by the Tweakers \u00b7 Gideon can get him back</b></button>` : tip;
+    const tipT = taken ? `<button class="grSkin grFleet lock" disabled>${tpRobotSvg((tpSkinById(tpProfile.equipped) || {}).filter, 34, tpProfile.equipped)}<span>Tipsey</span><i class="lock">MIA</i><b>Taken by the Tweakers \u00b7 G1D30N can get him back</b></button>` : tip;
     const card = k => {
       const F = FLEET[k], M = F.unlock ? FLEET_MISSIONS[F.unlock] : null, B = fleetBaseOf(k), bay = BAY_KITS[F.bay];
       const when = M && M.when ? (M.when === 'night' ? ' \u00b7 after dark' : ' \u00b7 at dusk') : '';
@@ -304817,7 +304817,7 @@ requestTpProfile();
     for (const b of P.querySelectorAll('[data-fly]')) b.onclick = () => { flyModeSet(b.dataset.fly); renderTab(); };
     /* the pick cuts the room to its bay (fleetGarageCut): a new frame, snapped, not eased */
     for (const b of P.querySelectorAll('[data-fleet]')) b.onclick = () => {
-      if (taken && b.dataset.fleet !== 'humanoid') { if (typeof tpToast === 'function') tpToast("The Tweakers have Tipsey. Only Gideon can go after him."); return; }
+      if (taken && b.dataset.fleet !== 'humanoid') { if (typeof tpToast === 'function') tpToast("The Tweakers have Tipsey. Only G1D30N can go after him."); return; }
       tpProfile.fleetKind = b.dataset.fleet; tpSaveProfile(); if (window.tpLookForCurrent) window.tpLookForCurrent();
       const s = scn();
       if (fleetGarageCut(s)) { fr.init = false; vel = 0; }
