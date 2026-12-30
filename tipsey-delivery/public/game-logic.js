@@ -67400,6 +67400,7 @@ function hospSayCard(m){
   if(m.code) items.splice(Math.min(items.length, 3), 0, { code: m.code });
   el.innerHTML = "";
   el._seq = { items, shown: 0, nextT: 0, who: m.who, rush: false };
+  el.style.visibility = items.length ? "" : "hidden";   // (nobody's line, only his answer: no bubble, no tail)
   el._ok = m.ok;
   el._no = m.no ? m.no.ok : null; no.textContent = m.no ? m.no.btn : ""; no.classList.add("hidden");
   el._auto = !!m.auto; el._autoAt = 0;                  // auto: no answer of his -- on to ok() a beat after their last line (FOURTH: his idea)
@@ -286963,41 +286964,57 @@ function kglWho(i){ return KGL.who[i]; }
 function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.bot()) }); }
 /* his own pick: kept for the next race; put on at the line in place of the race's one look (rkDress), off again with it (csSkinBack) */
 /* STORY, THEN EXHIBITION (Sir, 2026-12-29: "we dont race as tipsey so this will have to be a Gideon mission. in this race the player is givine gideon to race only but when we switch it over from story mode to exhibition mode for racing they
-   can pick whom ever they like"): till a league race is won it is Gideon's: he comes in at the gate as Axle asks, his kart empty in its bay (kglGid), and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
+   can pick whom ever they like"): till a league race is won it is Gideon's: he rolls in at the gate as Axle asks, his kart empty in its bay (kglGid), and he is who is driven, no pick sheet; won, every race after has the sheet (kglPick). Tipsey never
    drives: he waits where he stopped, and the view comes back to him at the end (kglOut, kglHome). ?race=picnic&story=1 opens it as the story again, story=0 as the exhibition, for that session */
-const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29452, y: 12742, th: Math.PI/2, v: 0.15, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
+const KGL_BAY = { x: 29752, y: 12890, th: 0 }, KGL_GID = { x: 29730, y: 12800, v: 0.46, brake: 170, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
 const KGL_MODE = (() => { try { return new URLSearchParams(location.search).get('story'); } catch(e){ return null; } })();
 function kglStory(){ return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won['picnic-park'] : !storyDone('picnic-park'); }
 function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 'humanoid'; }
 /* his kart waits in its bay: the story still to be won, or just won and Tipsey not gone yet (never two of him) */
 function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
-/* HE WALKS UP (Sir, 2026-12-29: "have gideon walk up"): in at the gate when Axle asks, round whichever side Tipsey is not, to stand by the two of them; told he is on, over to his kart, and the race is his (kglGidGo). He stands there till Tipsey is
-   well away. KGL.gid: his way (pts) from t0, th his heading, go what follows at its end */
+/* HE ROLLS UP (Sir, 2026-12-29: "have gideon walk up", then "lets take a beat like tipsy knows hes going to lose so he has to say .. umm... then gideon walks up and thats why he delivers the line"; "land on tipseys side"; "for speed purpusons have him
+   roll in on his scooter"): Tipsey's first answer is "Umm..."; Gideon comes along the pavement and in at the gate on a scooter (his own once it is won, else a street one: nothing says he has one), stops at Tipsey's side, and only then has Tipsey his line.
+   Told so, he rides over to his kart, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
 function kglGidHere(){ return !!KGL.gid && kglGidKart(); }
-function kglGidWalk(pts, now, go){ let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); KGL.gid = { pts, t0: now, ms: L/KGL_GID.v, go, th: KGL.gid ? KGL.gid.th : 0 }; }
+function kglGidWalk(pts, now, go){
+  for(let k = 0; k < 3; k++){ const o = [pts[0]]; for(let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], m = f => ({ x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f }); if(i > 1) o.push(m(0.25)); if(i < pts.length - 1) o.push(m(0.75)); } o.push(pts[pts.length - 1]); pts = o; }   // (round the corners)
+  let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  const br = Math.min(KGL_GID.brake, L); KGL.gid = { pts, t0: now, L, br, ms: (L + br)/KGL_GID.v, go, th: KGL.gid ? KGL.gid.th : Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) }; }
 function kglGidAt(now){
-  const G = KGL.gid; if(!G) return null; const Q = G.pts, e = Q[Q.length - 1]; let d = Math.max(0, now - G.t0)*KGL_GID.v;
+  const G = KGL.gid; if(!G) return null; const Q = G.pts, e = Q[Q.length - 1], t = Math.max(0, now - G.t0); if(t >= G.ms || Q.length < 2) return { x: e.x, y: e.y, moving: false };
+  let d = t*KGL_GID.v; if(d > G.L - G.br){ const u = Math.min(1, (d - G.L + G.br)/(2*G.br)); d = G.L - G.br + G.br*(2*u - u*u); }
   for(let i = 1; i < Q.length; i++){ const a = Q[i - 1], b = Q[i], l = Math.hypot(b.x - a.x, b.y - a.y); if(d < l) return { x: a.x + (b.x - a.x)*d/l, y: a.y + (b.y - a.y)*d/l, th: Math.atan2(b.y - a.y, b.x - a.x), moving: true }; d -= l; }
   return { x: e.x, y: e.y, moving: false }; }
+/* the way from one place to another clear of Tipsey and Axle: straight, else round one side of them or the other */
+function kglGidWay(a, b, ow){
+  const H = KTR_RIVAL.host, O = [{ x: ow.px, y: ow.py }, H], room = Q => { let m = 1e9; for(let i = 1; i < Q.length; i++) for(let k = 0; k <= 12; k++){ const x = Q[i - 1].x + (Q[i].x - Q[i - 1].x)*k/12, y = Q[i - 1].y + (Q[i].y - Q[i - 1].y)*k/12; for(const o of O) m = Math.min(m, Math.hypot(x - o.x, y - o.y)); } return m; };
+  const y0 = Math.min(ow.py, H.y) - 135, y1 = Math.max(ow.py, H.y) + 135, x0 = Math.min(ow.px, H.x) - 60, x1 = Math.max(ow.px, H.x) + 60;
+  const W = [[a, b], [a, { x: (x0 + x1)/2, y: y1 }, b], [a, { x: (x0 + x1)/2, y: y0 }, b], [a, { x: x0, y: y1 }, { x: x1, y: y1 }, b], [a, { x: x0, y: y0 }, { x: x1, y: y0 }, b]];
+  return W.find(Q => room(Q) > 85) || W.reduce((m, Q) => room(Q) > room(m) ? Q : m); }
+/* his place: at Tipsey's side, the two of them facing Axle; the side further up the screen, so he hides nobody */
+function kglGidSpot(ow){
+  const H = KTR_RIVAL.host, d = Math.hypot(H.x - ow.px, H.y - ow.py) || 1, ux = (H.x - ow.px)/d, uy = (H.y - ow.py)/d, at = k => ({ x: ow.px - uy*k, y: ow.py + ux*k });
+  return [at(-140), at(140)].sort((p, q) => p.x + p.y - q.x - q.y).find(p => p.x > KG.gate.x + 70 && p.x < 29600 && !kgSolidAt(p.x, p.y, 30)) || at(-140); }
 function kglGidUp(ow, now){
-  const from = { x: KG.gate.x - 60, y: KG.gate.y - 30 }, E = Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) < 105 ? { x: 29226, y: 12742 } : KGL_GID, end = { x: E.x, y: E.y };
-  const W = [[from, { x: 29180, y: 12960 }, { x: 29200, y: 12690 }, { x: 29340, y: 12670 }, end], [from, { x: 29200, y: 13170 }, { x: 29480, y: 13130 }, { x: 29520, y: 12900 }, end]];
-  const room = Q => { let m = 1e9; for(let i = 1; i < Q.length; i++) for(let k = 0; k <= 8; k++) m = Math.min(m, Math.hypot(Q[i - 1].x + (Q[i].x - Q[i - 1].x)*k/8 - ow.px, Q[i - 1].y + (Q[i].y - Q[i - 1].y)*k/8 - ow.py)); return m; };
-  KGL.gid = null; kglGidWalk(room(W[0]) > 80 || room(W[0]) >= room(W[1]) ? W[0] : W[1], now); }
-/* off to his kart from wherever he has got to, then the race */
-function kglGidGo(go){
-  const s = scn(), now = s.time.now, p = kglGidAt(now); if(!p || !kglGidHere()){ go(); return; }
-  const Q = [{ x: p.x, y: p.y }]; if(p.x < 29420){ const over = Math.abs(p.y - 12800) < 90 || p.y < 12800; Q.push(over ? { x: 29340, y: 12670 } : { x: 29480, y: 13150 }); }
-  Q.push({ x: 29610, y: 12800 }, { x: 29735, y: 12822 }); kglGidWalk(Q, now, go); }
-SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !kglGidHere()) return; const p = kglGidAt(scene.time.now), ow = scene.ow, G = KGL.gid;
-  G.th = rivalFaceEase(G.th, p.moving ? p.th : RK.talk === 'picnic-park' ? Math.atan2(ow.py - p.y, ow.px - p.x) : KGL_GID.th, 40);
-  fbPerson(scene, keyQueue, layerFor, { x: p.x, y: p.y, th: G.th, moving: p.moving }, KGL_DRIVERS.gideon.look()); });
-SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid;
-  if(!G){ if(RK.talk === 'picnic-park' && kglGidKart()) kglGidUp(ow, now); return; }
-  if(G.go && now - G.t0 >= G.ms){ const go = G.go; G.go = null; if(RK.talk === 'picnic-park') go(); return; }
-  if(rkHome() && !RK.talk && Math.hypot(ow.px - KGL_GID.x, ow.py - KGL_GID.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
+  const G = KG.gate, gate = { x: G.x + 60, y: G.y - 20 }, end = kglGidSpot(ow), W = kglGidWay(gate, end, ow); KGL.gid = null;
+  kglGidWalk([{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }, ...W], now + 250); }
+/* Tipsey's answer: "Umm..." brings him in, and once he is there it is Gideon who can; then off to his kart and the race */
+function kglGidGo(go, no){
+  const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; }
+  if(!KGL.gid){ kglGidUp(ow, now); KGL.gid.go = () => hospSayCard({ who: "", say: "", btn: "Gideon can!", at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
+  const p = kglGidAt(now); kglGidWalk(kglGidWay({ x: p.x, y: p.y }, KGL_GID, ow), now, go); }
+function kglGidScoot(){ return typeof gscOwned === "function" && gscOwned() ? gscBrand() : BRANDS[0]; }
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
+  if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
+  const p = out ? KGL_GID : kglGidAt(now); if(!scene.visProp("people", p.x, p.y)) return;
+  if(!out && p.moving) G.th = rivalFaceEase(G.th, p.th, 60);
+  const L = KGL_DRIVERS.gideon.look(), th = out ? 0 : G.th;
+  keyQueue(p.x, p.y, () => scene.drawScooterRider(layerFor(p.x, p.y), p.x, p.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, kglGidScoot(), t, 0, p.moving ? t*0.02 : null, out, L.uniform)); });
+SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid; if(!G) return;
+  if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(RK.talk === 'picnic-park') go(); return; }
+  if(rkHome() && !RK.talk && Math.hypot(ow.px - KTR_RIVAL.host.x, ow.py - KTR_RIVAL.host.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
-function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story) KGL.gid = { pts: [{ x: KGL_GID.x, y: KGL_GID.y }], t0: 0, ms: 0, th: KGL_GID.th };   // (back beside Axle after)
+function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: Math.atan2(KTR_RIVAL.host.y - q.y, KTR_RIVAL.host.x - q.x) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
@@ -287463,7 +287480,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? RK.raced[D.id] ? "He's ready!" : "Gideon can!" : "You're on!", dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go, no) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? !KGL.gid ? "Umm..." : RK.raced[D.id] ? "He's ready!" : "Gideon can!" : "You're on!", dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29880, y: 13010 }].concat(KTR_OUT(to).slice(1)),
     on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
