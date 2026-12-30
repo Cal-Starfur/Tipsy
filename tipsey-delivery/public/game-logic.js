@@ -287681,12 +287681,13 @@ SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || sc
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
-/* AFTER THE RACE (Sir, 2026-12-30: "let[']s not have them meet up on the course they can meet back up where they orig[i]nally talked by tipsy"): over the line, the confetti as he rolls on, and it cuts back to Tipsey at the bay, Gideon at his side
+/* AFTER THE RACE (Sir, 2026-12-30: "let[']s not have them meet up on the course they can meet back up where they orig[i]nally talked by tipsy"): over the line, the confetti as he rolls on, and it cuts back to Tipsey by the karts, Gideon at his side
    and Axle before him, on his feet. Nobody waits on the course: a rival still out on it has the time he was running at */
-const KGL_BACK = { ms: 2600 };
+const KGL_BACK = { ms: 2600, x: 29570, y: 13300 };   // (by the karts, Tipsey in the middle: Sir, 2026-12-30, "closer to the carts tipsye in the middle")
 function kglBack(scene){
   const D = rkD(), P = rkPlan(D), RV = RK.rival, ow = scene.ow, now = scene.time.now;
   if(!RV.done){ RV.done = true; const s0 = P.st.s, v = Math.max(100, (RV.s - s0)/Math.max(1, RK.el)), fin = RK.finT != null ? RK.total : RK.el; RV.t = fin + Math.max(0.1, Math.min(60, (P.fin.s - RV.s)/v)); }
+  KGL.ax = null; { const T = KGL.tip; if(T){ T.x = KGL_BACK.x; T.y = KGL_BACK.y; if(KGL.gid){ const q = kglGidSpot({ px: T.x, py: T.y }), H = kglAxBy(T.x, T.y); KGL.gid = { pts: [q], t0: 0, ms: 0, th: Math.atan2(H.y - q.y, H.x - q.x) }; } } }
   RK.conf = null; RK.stage = 'done'; RK.finTalk = true; kglHome(scene); ow.vel = 0;
   const to = kglAxBy(ow.px, ow.py), W = KGL.ax = meetWalk(ow, { x: to.x, y: to.y }, now - 1e5, 1, scene); W.walkMs = 1; W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
   const beaten = rkBeaten(), by = rkGapText(Math.abs(RK.total - RV.t));
@@ -288208,7 +288209,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
-kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "Gideon's go-kart", blurb: "Gideon's go-kart is his to drive, parked by Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "Gideon's go-kart", blurb: "Gideon's go-kart is at Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
   rival: kglRivalOf({ v: 897, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague(), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { get first(){ return kglStory() && !kglAsGideon() ? "Five laps round the pond. Who's in?" : "Five laps round the pond. You in?"; }, again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
