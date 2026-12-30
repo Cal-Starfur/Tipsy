@@ -6309,6 +6309,15 @@
 "deps": [],
 "status": "blocked",
 "note": "The dangers (a letter's swing dropping the load, gusts, things in the air, hard landings) come in with the later ones: Sir, 2026-12-29, \"in the future we will have all the dangers\". Planned as each hood is built. Sir, 2026-12-29: \"we should probably have 3 heavy drone missions per hood\""
+},
+{
+"id": "people-look",
+"title": "The people redrawn: smooth hand-shaped bodies, small drawn faces, a thin ink line (look 3)",
+"spec": "docs/kits/people.md",
+"group": "People",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i think 3 is the winner\", \"start building the new people into the game\". People kit P24."
 }
 ],
 "meta": {

@@ -12,7 +12,7 @@
    a rough one: a review list, not a gate. Each fault is the pair: what was there, what went over it (the body's part marks,
    drawPersonHullBody's this._pTag), and its size in pixels.
 
-   node tools/review/people_depth.js [--rev <git ref>] [--look name] [--png dir] [--scale 3] [--lod 0] [--list]      a review list, exits 0
+   node tools/review/people_depth.js [--rev <git ref>] [--look name,name] [--png dir] [--scale 3] [--lod 0] [--list]      a review list, exits 0
 
    THE GATE (Sir, 2026-11-20: "create the corresponding tool to keep the consistancy from here forward for all people"):
    node tools/review/people_depth.js --gate      compares every case (look, pose, facing, what was under and what went over) with
@@ -31,7 +31,7 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
   ['gideonA', 0, { hat: 'cap', packStyle: 'jet', apron: 'vest', neck: 'scarf' }], ['gideonB', 0, { hat: 'cowboy', packStyle: 'satchel', apron: 'cape', neck: 'chain' }],
   ['gideonC', 0, { hat: 'tophat', packStyle: 'wings', apron: 'coat', neck: 'bandana' }], ['gideonD', 0, { hat: 'hardhat', packStyle: 'solar', apron: 'toolbelt', neck: 'collar' }],
   ['gideonE', 0, { hat: 'bucket', packStyle: 'backpack', apron: 'poncho', neck: 'lanyard' }], ['gideonF', 0, { hat: 'crown', packStyle: 'dish', apron: 'harness', neck: 'ascot' }],
-  ['nightOut', 23, { type: 'nightOut' }], ['nightWalker', 24, { type: 'nightWalker' }], ['homeless', 25, { type: 'homeless' }]].filter(l => !ONLY || l[0] === ONLY);
+  ['nightOut', 23, { type: 'nightOut' }], ['nightWalker', 24, { type: 'nightWalker' }], ['homeless', 25, { type: 'homeless' }]].filter(l => !ONLY || ONLY.split(',').includes(l[0]));
 (async () => {
   const h = await H.open({ rev: REV || null }); await h.boot();
   const res = await h.page.evaluate(async ({ LOOKS, png, S, LOD, DBG }) => {
@@ -52,7 +52,8 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
     const recent = new Map(), key = (x, y) => Math.round(x*2) + ',' + Math.round(y*2);
     sc.W = function(x, y, z){ const p = W0.call(this, x, y, z); if(rec){ const d = x + y + (z || 0); try { p.__d = d; } catch(e){} const k = key(p.x, p.y); let L = recent.get(k); if(!L) recent.set(k, L = []); L.push([p.x, p.y, d]); if(L.length > 6) L.shift(); } return p; };
     sc.quadOn = function(g, pts, color, alpha = 1){
-      if(rec && alpha >= 0.3 && pts && pts.length >= 3){
+      if(rec && sc._pMute && pts && pts.length >= 3 && alpha >= 0.3) rec[rec.length - 1].paint.push(pts.map(p => [p.x, p.y, 0]));
+      if(rec && !sc._pMute && alpha >= 0.3 && pts && pts.length >= 3){
         const q = []; let ok = true;
         for(const p of pts){ let d = p.__d;
           if(d == null){ let best = 1e9;   // (a point copied from one the drawer made -- grown half a pixel: the NEAREST made point's depth, never just the first one near)
@@ -64,6 +65,10 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
       }
       return Q0.call(this, g, pts, color, alpha); };
     sc._pTag = t => { tag = t; };
+    /* (the people's look, folkKit: a piece is laid as flat shapes with no depth of their own -- its silhouette, its shadow side -- so it hands its
+       real surface here instead, face by face. What it lays is kept as the piece's paint: only a pixel really painted counts, its depth the nearest
+       of the surface there -- the inside of a hair shell, seen through the face's opening, is not painted) */
+    sc._pMesh = faces => { if(!rec) return; const M = faces.filter(f => f.every(p => p.__d != null)).map(f => f.map(p => [p.x, p.y, p.__d])); rec.push({ mesh: M, paint: [], q: M[0] || [], tag, n: rec.length, hull: false }); };
     const sv = { camX: sc.camX, camY: sc.camY, camZ: sc.camZ, K: sc.K, cx: sc.cx, cy: sc.cy, lod: sc._pLodFix };
     const out = [], pngs = [], dbg = [];
     for(const [name, seed, opts] of LOOKS){
@@ -99,10 +104,18 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
                 const w1 = ((B[1] - C[1])*(X - C[0]) + (C[0] - B[0])*(Y - C[1]))/den, w2 = ((C[1] - A[1])*(X - C[0]) + (A[0] - C[0])*(Y - C[1]))/den, w3 = 1 - w1 - w2;
                 if(w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
                 fn(py*CW + px, w1*A[2] + w2*B[2] + w3*C[2], px + x0, py + y0); } } };
+          /* a painted outline may be hollow (hair round a face), so it is filled by its crossings, never as a fan */
+          const fill = (q, fn) => { let y0f = 1e9, y1f = -1e9; for(const p of q){ y0f = Math.min(y0f, p[1]); y1f = Math.max(y1f, p[1]); }
+            for(let py = Math.max(0, Math.floor(y0f - y0)); py <= Math.min(CH - 1, Math.ceil(y1f - y0)); py++){ const Y = py + y0 + 0.5, xs = [];
+              for(let i = 0; i < q.length; i++){ const a = q[i], b = q[(i + 1) % q.length]; if((a[1] <= Y) !== (b[1] <= Y)) xs.push([a[0] + (Y - a[1])/(b[1] - a[1])*(b[0] - a[0]), a[1] < b[1] ? 1 : -1]); }
+              xs.sort((a, b) => a[0] - b[0]); let w = 0;
+              for(let i = 0; i < xs.length - 1; i++){ w += xs[i][1]; if(!w) continue; for(let px = Math.max(0, Math.ceil(xs[i][0] - x0 - 0.5)); px <= Math.min(CW - 1, Math.floor(xs[i + 1][0] - x0 - 0.5)); px++) fn(py*CW + px); } } };
           for(const f of R){
             if(f.hull){ closePiece(); hullPx = new Set(); hullTag = f.tag; hullN = f.n;
               raster(f.q, i => { hullPx.add(i); O[i] = -2 - f.n; Z[i] = -1e9; F[i] = -1; }); continue; }   // (its silhouette: no depth of its own -- what it covers is hidden, what covers it is judged by its faces)
             if(hullPx && f.tag !== hullTag) closePiece();
+            if(f.mesh){ const near = new Map(), laid = new Set(); for(const q of f.paint) fill(q, i => laid.add(i)); for(const q of f.mesh) raster(q, (i, d) => { const v = near.get(i); if(v == null || d > v) near.set(i, d); });
+              for(const [i, d] of near){ if(!laid.has(i)) continue; F[i] = (O[i] >= 0 && Z[i] > d + TOL) ? O[i] : -1; Z[i] = d; O[i] = f.n; } continue; }
             raster(f.q, (i, d, X, Y) => {
               F[i] = (O[i] >= 0 && O[i] !== f.n && Z[i] > d + TOL) ? O[i] : -1;   // (a fault while it shows: what it was laid over, nearer; anything laid over it later decides again)
               Z[i] = d; O[i] = f.n; }); }
@@ -124,7 +137,7 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
         pngs.push([name, cv.toDataURL('image/png')]); }
       sc.textures.remove('__pd');
     }
-    sc.W = W0; sc.quadOn = Q0; sc._pTag = null; window.convexHull = CH0;
+    sc.W = W0; sc.quadOn = Q0; sc._pTag = null; sc._pMesh = null; window.convexHull = CH0;
     Object.assign(sc, { camX: sv.camX, camY: sv.camY, camZ: sv.camZ, K: sv.K, cx: sv.cx, cy: sv.cy }); sc._pLodFix = sv.lod; sc._roomPerson = false;
     return { out, pngs, dbg };
   }, { LOOKS, png: !!PNG, S: SCALE, LOD, DBG: arg('--dbg') });
@@ -149,7 +162,7 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
     const base = JSON.parse(fs.readFileSync(BASE, 'utf8')).cases, bad = [];
     for(const [k, px] of Object.entries(now)){ const b = base[k] || 0; if(px > b*1.25 + 40) bad.push([k, b, px]); }
     let better = 0; for(const [k, b] of Object.entries(base)) if((now[k] || 0) < b*0.8 - 20) better++;
-    if(bad.length){ console.log('\nGATE FAIL: ' + bad.length + ' depth faults new or grown (was -> now px):'); for(const [k, b, px] of bad.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1])).slice(0, 40)) console.log('  ' + k.padEnd(52) + String(b).padStart(6) + ' -> ' + px);
+    if(bad.length){ console.log('\nGATE FAIL: ' + bad.length + ' depth faults new or grown (was -> now px):'); for(const [k, b, px] of bad.sort((x, y) => (y[2] - y[1]) - (x[2] - x[1])).slice(0, ONLY ? 1e4 : 40)) console.log('  ' + k.padEnd(52) + String(b).padStart(6) + ' -> ' + px);
       console.log('look at them: --png <dir> --look <name>; fix them, or --update only once Sir agrees'); process.exit(1); }
     console.log('\nGATE PASS: no depth fault new or grown' + (better ? '; ' + better + ' cases better than the baseline -- --update to lock them in' : '')); }
 })();

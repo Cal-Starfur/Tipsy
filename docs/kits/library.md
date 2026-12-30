@@ -17,7 +17,7 @@ variations are good but the draw issues can be cut down"):
    visitors (`walkinStaff`, `walkinLife`).
 
 **The database:** `docs/kits/library.json`, built from the game by `node tools/library_index.js` (rerun it after adding something). One
-entry per thing: people (the standard body), every dog breed and cat, every car and van kind, every street prop kind, the door looks --
+entry per thing: people (the standard body, in the people's look: people kit P24, `folkKit` / `folkBody`), every dog breed and cat, every car and van kind, every street prop kind, the door looks --
 each with its build numbers (length, width, roof or height; 124 is a person), its colours (coats, paints), its marks or add-ons, and its
 size measured off its own drawing (`measured`: how far it rises on screen, its silhouette, and that against a person); then every drawer,
 look function and table with its line in `game/index.html`. To start something new, look up its nearest relative there and build to its
