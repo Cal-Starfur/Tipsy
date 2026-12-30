@@ -6327,7 +6327,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"a water scoop using this heavy lift drone but the fire fighter version and it picks up large buckets of water from the lakes and dumps them on a forest fire\". Details still to settle with Sir before it is built."
+"note": "Sir, 2026-12-30: \"a water scoop using this heavy lift drone but the fire fighter version and it picks up large buckets of water from the lakes and dumps them on a forest fire\". Details still to settle with Sir before it is built. DRONE MISSION 2. WHERE: Season 1, Sugar Hill 4 (opened by Pier Light today): the mountain lake, the fire above the scout camp. UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Letters on the Hill is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-tower-topper",
@@ -6336,7 +6336,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"i like tower topper, wind farm, high and dry\". The hood is my suggestion; it needs map-downtown."
+"note": "Sir, 2026-12-30: \"i like tower topper, wind farm, high and dry\". DRONE MISSION 9. WHERE: Season 4, Scooter Row downtown: the tallest tower (map-downtown). UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Cliffhanger is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-wind-farm",
@@ -6345,7 +6345,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"i like tower topper, wind farm, high and dry\". The hood is my suggestion; it goes with edge-wind-farm."
+"note": "Sir, 2026-12-30: \"i like tower topper, wind farm, high and dry\". DRONE MISSION 7. WHERE: Season 4, The Bluffs: the east ridge (edge-wind-farm). UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Stuck Cable Car is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-high-dry",
@@ -6354,7 +6354,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"high and dry could be multiple search and rescue type missions\"; all six rescues: \"All of them for now in the queue\". Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"high and dry could be multiple search and rescue type missions\"; all six rescues: \"All of them for now in the queue\". DRONE MISSION 4. WHERE: Season 2, Old Town: the river. UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Whale Watch is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-cliffhanger",
@@ -6363,7 +6363,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. DRONE MISSION 8. WHERE: Season 4, the cliff by the hang-glider launch (edge-hang-gliding). UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Wind Farm is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-cable-car",
@@ -6372,7 +6372,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. DRONE MISSION 6. WHERE: Season 3, Meridian Hts.: Cable Car Square. UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Snowed In is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-whale-watch",
@@ -6381,7 +6381,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. DRONE MISSION 3. WHERE: Season 1, University D (opened by Vet School today): the west beach by the pier. UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Water Drop is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-man-overboard",
@@ -6390,7 +6390,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. DRONE MISSION 10. WHERE: Season 5, Little Harbor: off the harbour mouth (map-river-harbour). UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and Tower Topper is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "hl-snowed-in",
@@ -6399,7 +6399,7 @@
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. DRONE MISSION 5. WHERE: Season 2, Old Town: a lodge by Lake Palma. UNLOCK: only once the slice it is in is open (opened by that slice's own mission, never by this one) and High and Dry is won. Sir, 2026-12-30: \"the next drone mission won't unlock unless the slice it's in is unlocked\"; the order: \"I like the order\"."
 },
 {
 "id": "people-look",
