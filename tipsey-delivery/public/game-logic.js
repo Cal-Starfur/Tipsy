@@ -209232,17 +209232,12 @@ function cplDrawUnhook(scene, g, x, y, z, now){
   cplDrawRig(scene, g, o, Math.min(1, q*7));
   if(o.ring.z < z - 40) cplDrawLine(scene, g, x, y, z, o.ring);
 }
-/* the outline over the pegs he is lowering to: white, green once the letter hangs true over it */
-function cplDrawGuide(scene, g, L, ok){
-  for(const sq of cplGlyph(L.ch)){ const pts = sq.map(([u, v]) => scene.W(L.xc + u - CPL_PLAN.W/2, L.yf, L.z0 + v));
-    g.fillStyle(ok ? 0x4fd07e : 0xffffff, ok ? 0.5 : 0.3); g.fillPoints(pts, true); }
-}
 /* ==================== THE AIM MARK ====================
    (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters"; 2026-12-30: "its still not clear why the
    letter and the lift dont line up visually ... the target on the placement is moving as the drone goes up")
    On the screen, higher and farther back look the same, so the mark shows the two apart, and it stands still in the world:
-   ACROSS: a disc on the letter's top (or on the pegs), and a line straight down from what hangs under the drone to a dot at that same height: the dot on
-   the disc is over it, whatever his height. The disc goes green.
+   ACROSS: a disc on the letter's top (or on the pegs), green once he is over it. (No line down from the drone and no shape on the pegs: Sir, 2026-12-30,
+   "remove the white line helper and the ghost A. Keep the orange A and it turns green instead")
    HEIGHT: a ring where the drone's rotors are to be, and with a letter on, its outline where it is to hang: up or down into it (the height bar has the
    same height on it). The ring goes green at the height; the outline when both are true. */
 const CPL_AIM = { r: 176, rotor: 76, spot: 44, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
@@ -209265,8 +209260,8 @@ function cplAim(){
 /* a letter's outline, edge by edge */
 const _cplEdges = {};
 function cplGlyphEdge(ch){ return _cplEdges[ch] || (_cplEdges[ch] = cplGlyphOf(ch).loops.reduce((o, L) => o.concat(L.map((a, i) => [a, L[(i + 1) % L.length]])), [])); }
-/* the ring at the rotors' height, its line down to the disc on the place, and the drone's own line down (from: where it starts) to its dot */
-function cplDrawAimRing(scene, g, A, from){
+/* the ring at the rotors' height, the disc on the place, and over a truck the dashed line between them */
+function cplDrawAimRing(scene, g, A){
   const C = CPL_AIM, K = scene.K, N = 40, zr = A.z + C.rotor, cR = A.up ? C.off : C.ok, cD = A.at ? C.ok : C.off;
   const pt = (x, y, r, a, z) => scene.W(x + Math.cos(a)*r, y + Math.sin(a)*r, z), disc = (x, y, r, z) => { const o = []; for(let k = 0; k < N; k++) o.push(pt(x, y, r, k*Math.PI*2/N, z)); return o; };
   const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y), loop = P => { for(let k = 0; k < P.length; k++) seg(P[k], P[(k + 1) % P.length]); };
@@ -209277,12 +209272,8 @@ function cplDrawAimRing(scene, g, A, from){
     const w = dark ? 11 : 6, al = dark ? 0.5 : 1;
     pen(w, dark ? C.dark : cR, al); loop(ring);
     pen(w, dark ? C.dark : cD, al); loop(spot);
-    if(!A.letter && !A.at) for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
+    if(!A.letter) for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
   }
-  if(A.letter && Math.abs(flyTerrainZ(scene, from.x, from.y) - A.foot) > 40) return;       // (not yet over the letters' own shelf: the dot would hang in the air)
-  const p = scene.W(from.x, from.y, Math.max(from.z, A.foot)), q = scene.W(from.x, from.y, A.foot + 1);
-  for(const dark of [true, false]){ pen(dark ? 10 : 5, dark ? C.dark : A.at ? C.ok : 0xffffff, dark ? 0.5 : 1); seg(p, q); }        // (true: his line is the mark's, one line, green)
-  g.fillStyle(C.dark, 0.6); g.fillPoints(disc(from.x, from.y, 19, A.foot + 1), true); g.fillStyle(0xffffff, 1); g.fillPoints(disc(from.x, from.y, 13, A.foot + 1), true);
 }
 /* a letter's foot, hung under the drone at height z */
 function cplHungFoot(z){ return z - CPL_RIG.ringDrop - CPL_RIG.hang; }
@@ -209296,9 +209287,8 @@ function cplDrawAimLetter(scene, g, A, z){
 }
 function cplQueueAim(scene, vq, now){
   const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, A.z + 300)) return;
-  const o = A.letter ? cplLoadAt(ow.px, ow.py, ow.z) : null, from = { x: ow.px, y: ow.py, z: o ? o.bz : ow.z - 40 };
-  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, from) });
-  if(A.letter && !(CPL.u > 0)) vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, cplHungFoot(A.z)) });      // (where it is to hang; on the way down the pegs' own shape has it)
+  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A) });
+  if(A.letter && !(CPL.u > 0)) vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, cplHungFoot(A.z)) });      // (where it is to hang: orange, green once it is there)
 }
 /* the loan ends: he is Tipsey again on the bay; the drone flies itself home, south past the view's edge */
 function cplLoanEnd(scene){
@@ -209681,10 +209671,6 @@ function cplQueueStory(scene, vq){
   if(scene.ow) cplQueueAim(scene, vq, now);
   cplQueueBits(scene, vq, now);
   const ow = scene.ow, sp = ow && CPL.stage === 'fly' && CPL.u > 0 && CPL.carry;      // (on its way down to the pegs: sorted among the letters)
-  if(CPL.stage === 'fly' && CPL.carry && ow){
-    const i = CPL.u > 0 && CPL.slot >= 0 ? CPL.slot : cplNearGap(ow);
-    if(i >= 0){ const L = cplLetters()[i], ok = cplTrue(ow, i); vq.push({ depth: L.xc + L.yf - 0.5, fn: (g) => cplDrawGuide(scene, g, L, ok) }); }
-  }
   if(sp && scene.visWorldPt(ow.px, ow.py, 600, 1400)){
     vq.push({ depth: ow.px + ow.py - 0.3, fn: (g) => cplDrawLoad(scene, g, ow.px, ow.py, ow.z) });      // (under the drone, itself at px + py)
   }
