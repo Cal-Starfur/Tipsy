@@ -68054,7 +68054,7 @@ setInterval(() => { const P = PSPRINT; if(P.st === 'idle') return; const sc = ty
 /* the start's beacon (the award's item, as a challenge's start floats its own), the finish's flag while he runs */
 SEASON_HOOKS.bays.push(scene => { const S = psSite(), P = PSPRINT; if(!S || scene._inside) return null;
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, S.finish, { icon: 'flag' });
-  if(!psOpen() || storiesHidden() || FU.run) return null;
+  if(!psOpen() || storyDone('palmline-sprint') || storiesHidden() || FU.run) return null;   // (won: its trigger gone, the painted line still starts a run)
   return Object.assign({}, S.start, { icon: 'racenumber' }); });
 
 /* ---- FAVOUR: BETTER BALANCE (fv-balance, docs/favours-plan.md; Sir, 2026-12-28: "Better balance so his tip meter would be less sensitive") ----
@@ -68264,7 +68264,7 @@ SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside || !rrOpen()) return;
 });
 SEASON_HOOKS.bays.push(scene => { if(scene._inside) return null; const P = RIPPLE;
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, rrFinish(), { icon: 'flag', beaconOnly: true });
-  if(!rrOpen() || storiesHidden() || FU.run) return null;
+  if(!rrOpen() || storyDone('ripple-run') || storiesHidden() || FU.run) return null;   // (won: its trigger gone, a stop at the start still runs it)
   return Object.assign({}, rrStart(), { icon: 'sanddollar' }); });
 
 /* ---- FAVOUR: FROZEN CARRY (fv-frozen, docs/favours-plan.md; Sir, 2026-12-28: "Frozen carry would work too ... Maybe he can't get anything from
@@ -289249,9 +289249,18 @@ function kgPlan(id){
   const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
   for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > HW + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
   const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
-  const out = (_kgPlans[key] = { key, over, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
+  const out = (_kgPlans[key] = { key, over, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, lamps: [], F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); kgLamps(out, KT, far); if(!id) _kgPlan = out;
   return out;
 }
+/* THE TRACK'S LAMPS (Sir, 2026-12-30: "if its nighttime can the race be night time too?"): the street's own lamp (drawLampHull) down one side of the road and then the other, its arm out over it, clear of the paddock, the pit lane, the tyres, the trees and
+   the bank; solid as a tree is. Seen from the city (kgQueue) and in the race (kgvLamp). a: the way the arm points */
+const KG_LAMP = { gap: 540, off: 100 };
+function kgLamps(P, KT, far){ const c = Math.cos, clear = (L, x, y, r) => L.every(o => Math.hypot(o.x - x, o.y - y) > r); let sd = 1;
+  for(let u = 300; u < P.L - 200; u += KG_LAMP.gap){ const bend = owWrapAngle(kgAt(P, u + 260, 0).th - kgAt(P, u - 260, 0).th), out = -Math.sign(bend);   // (on a bend its outside only: on the inside the race's camera swings past it)
+    for(const [k, o] of Math.abs(bend) > 0.2 ? [[out, 0], [out, 90]] : [[sd, 0], [-sd, 0]]){ const q = kgAt(P, u, 0), v = k*(P.half + KG_LAMP.off + o), x = q.x - Math.sin(q.th)*v, y = q.y + c(q.th)*v;
+      if((q.z || 0) > 0 || !indIn(P.F, x, y) || far(x, y) < P.half + KG_LAMP.off - 12 || (KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 60) || (x > 29200 && x < 30140 && y > 11400 && y < 13900)) continue;
+      if(!clear(P.trees, x, y, 120) || !clear(P.tyres, x, y, 80) || !clear(P.fence, x, y, 60) || !clear(P.lamps, x, y, 300)) continue;
+      P.lamps.push({ x, y, a: Math.atan2(q.y - y, q.x - x), seed: 0x1a40 + P.lamps.length*77 }); sd = -k; break; } } }
 /* a place on the line: s along it (it goes round), v across it */
 function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
   const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
@@ -289369,6 +289378,8 @@ function kgQueue(scene, vq){
   P.fence.forEach((f, i) => { if(scene.visWorldPt(f.x, f.y, 180, 120)) vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "kg|f|" + i, f.x, f.y, gb => kgFence(scene, gb, f)) }); });
   P.tyres.forEach((T, i) => { if(scene.visWorldPt(T.x, T.y, 60, 60)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|t|" + i, T.x, T.y, gb => kgTyres(scene, gb, T)) }); });
   P.trees.forEach((t, i) => { if(scene.visWorldPt(t.x, t.y, 200, 380)) vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kg|tr|" + i, t.x, t.y, gb => scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null)) }); });
+  P.lamps.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 420)) return; const c = Math.cos(t.a), q = Math.sin(t.a), W = (a, b, z) => scene.W(t.x + b*c + a*q, t.y + b*q - a*c, z), hz = { lampSeed: t.seed };   // (its frame: b out along the arm; the post an image, its light live)
+    vq.push({ depth: t.x + t.y, fn: (g, now) => { scene.bcDraw(g, "kg|lp|" + i, t.x, t.y, gb => scene.drawLampHull(gb, W, 0, hz)); if(nightLevel() > 0.02){ scene._lampGlowOnly = true; scene.drawLampHull(scene.g, W, now, hz); scene._lampGlowOnly = false; } } }); });
   { const W = KG.wall, n = Math.round((W.y1 - W.y0)/100); for(let i = 0; i < n; i++){ const y0 = W.y0 + (W.y1 - W.y0)*i/n, y1 = W.y0 + (W.y1 - W.y0)*(i + 1)/n, y = (y0 + y1)/2; if(scene.visWorldPt(W.x, y, 80, 60)) vq.push({ depth: W.x + y, fn: g => scene.bcDraw(g, "kg|w|" + i, W.x, y, gb => { const o = { x: W.x, y, yaw: 0 }; fbBox(scene, gb, o, -10, 10, y0 - y, y1 - y, 0, 32, 0xcfcabd); fbBox(scene, gb, o, -12, 12, y0 - y, y1 - y, 32, 38, i % 2 ? KG.white : KG.red); }) }); } }
   /* the lights over the line: a post each side, the beam in four */
   { const y = KG.line - 40, V = KG.half + 28, x = 30300; if(scene.visWorldPt(x, y, 260, 320)){
@@ -289402,6 +289413,7 @@ function kgSolidAt(x, y, R){
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
+  for(const t of P.lamps) if(Math.hypot(x - t.x, y - t.y) < 9 + R) return FU_BLK;
   const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if((i !== 1 && i !== 3 || !ktrOut()) && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
@@ -289546,10 +289558,11 @@ function kglAxTick(scene, ow, D){
     return; }
   KGL.axGo = null; kglAxBack();
   { const x = ow.px - p.x, y = ow.py - p.y, e = Math.hypot(x, y), r = D.rival.stand; if(e < r && e > 0.01 && !(ow.jumpZ > 40)){ ow.px += x/e*(r - e); ow.py += y/e*(r - e); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } }
-  if(RK.snooze === D.id && d > H.leave) RK.snooze = null;
-  if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || !owMatContains(scene, kglPad().mat) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
+  /* the bay is the mission's, gone once it is won (Sir, 2026-12-30: "after beating the race the mission trigger is still there"); after that he stops beside Axle at his kart for a race, as with any rival */
+  const story = kglStory(), near = Math.hypot(ow.px - p.x, ow.py - p.y); if(RK.snooze === D.id && (story ? d > H.leave : near > 260)) RK.snooze = null;
+  if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || (story ? !owMatContains(scene, kglPad().mat) : near > 150 || !p.work) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
-SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
+SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
@@ -290094,8 +290107,9 @@ kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-pa
    under it. The stick steers him left and right off his own nose, the gas is on by itself, pulled back brakes and backs him (kgvDrive). */
 var KGV = { on: false, gl: null, yaw: 0, puffs: [], meshes: {}, scenes: {} };
 const KGV_CAM = { back: 345, up: 228, look: 270, lookZ: 10, fov: 58, follow: 0.0062, steer: 1.45, far: 26000 };
-const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;void main(){vec4 w=M*vec4(p,1.0);vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
-const KGV_FS = "precision mediump float;varying vec4 k;varying float d;uniform vec4 T;uniform vec3 F;void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);gl_FragColor=vec4(mix(k.rgb*T.rgb,F,f),k.a*T.a);}";
+const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;varying vec3 q;void main(){vec4 w=M*vec4(p,1.0);q=w.xyz;vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
+/* the night (Sir, 2026-12-30: "if its nighttime can the race be night time too?"): the city's own night multiply (N, a: how much of a night), warmed where a kart's headlights fall (H: where from and which way, Z how high). G: 0 lit by them, 1 a light itself, 2 a card */
+const KGV_FS = "precision highp float;varying vec4 k;varying float d;varying vec3 q;uniform vec4 T;uniform vec3 F;uniform vec4 N;uniform float G;uniform vec4 H[7];uniform float Z[7];void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);vec3 m=N.rgb;if(G==1.0){m=vec3(1.0);f*=1.0-N.a;}else if(N.a>0.0&&G==0.0){float l=0.0;for(int i=0;i<7;i++){vec2 v=q.xy-H[i].xy;float a=dot(v,H[i].zw),b=abs(v.x*H[i].w-v.y*H[i].z);l=max(l,clamp(a/70.0,0.0,1.0)*clamp(1.0-a/900.0,0.0,1.0)*clamp((46.0+a*0.36-b)/(24.0+a*0.2),0.0,1.0)*clamp(1.6-abs(q.z-Z[i])/90.0,0.0,1.0));}m=mix(m,vec3(1.22,1.13,0.94),l*N.a);}gl_FragColor=vec4(mix(k.rgb*T.rgb*m,F,f),k.a*T.a);}";
 /* a mesh under build: its triangles, each with its normal and color */
 function kgvMesh(){ const a = [], tri = (p, q, r, n, c, al) => { for(const v of [p, q, r]) a.push(v[0], v[1], v[2], n[0], n[1], n[2], (c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, al == null ? 1 : al); };
   const M = { a, tri,
@@ -290178,6 +290192,12 @@ function kgvTown(F, far, G){
   row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
   return out; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
+/* the street's lamp in the round (LAMP: its sizes and colors), its arm out along q.a; its light and pool are the night's (kgvDraw) */
+function kgvLamp(M, q){ const L = LAMP, o = { x: q.x, y: q.y, yaw: q.a }, H = L.height; M.box(o, -10, 10, -10, 10, 0, 3, L.base); M.cyl(o, 0, 0, 3, 14, 9.5, 8.5, 8, L.base); M.cyl(o, 0, 0, 14, 17, 9, 9, 8, L.base); M.cyl(o, 0, 0, 17, H + 3, 8, 6.5, 8, L.pole); M.cyl(o, 0, 0, H + 3, H + 7, 7.2, 3.5, 8, L.pole);
+  M.box(o, 6, 76, -3, 3, H - 9, H - 3, L.pole); M.box(o, 74, 102, -12, 12, H - 13, H - 5, L.head, 3); M.box(o, 78, 98, -8, 8, H - 17, H - 13, L.glassDay); }
+/* the night's stars and moon, about the eye */
+function kgvStars(){ return kgvMover('stars', (M, o) => { const rr = mulberry32(0x57a2), R = 15000; for(let i = 0; i < 260; i++){ const a = rr()*6.2832, e = 0.06 + rr()*0.75, r = 16 + rr()*rr()*34, c = Math.cos(a), s = Math.sin(a), x = c*Math.cos(e)*R, y = s*Math.cos(e)*R, z = Math.sin(e)*R; M.quad([x - s*r, y + c*r, z], [x, y, z - r], [x + s*r, y - c*r, z], [x, y, z + r], rr() < 0.3 ? 0xffe9c0 : 0xdfe8ff, 0.5 + rr()*0.5); }
+  const a = -1.9; M.ball(o, Math.cos(a)*14000, Math.sin(a)*14000, 5200, 620, 0xf4ecd2, 620, 28); }); }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
   if(KGV.scenes[id]) return KGV.scenes[id];
@@ -290205,11 +290225,14 @@ function kgvScene(id){
   kgvOwn(U, KG.kiosk.x, KG.kiosk.y, (S, g) => { kgKiosk(S, g, true); kgKiosk(S, g, false); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
   if(T.stand) T.stand(M, P, dot); if(T.own) T.own(U);
+  /* the lamps: the track's own, and the street's along its near and far pavements */
+  const lamps = P.lamps.slice(); for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0])/l, uy = (q[1] - p[1])/l; for(let u = 350, n = 0; u < l - 200; u += 620, n++){ const m = [p[0] + ux*u, p[1] + uy*u], sg = indIn(F, m[0] + uy*30, m[1] - ux*30) ? -1 : 1, v = (n % 2 ? 960 : 160)*sg, a = Math.atan2(-ux*sg, uy*sg) + (n % 2 ? Math.PI : 0); lamps.push({ x: m[0] + uy*v, y: m[1] - ux*v, a }); } }
+  for(const q of lamps) kgvLamp(M, q);
   /* the city round it, the hills behind, clouds */
   const town = kgvTown(F, far, G);
   for(let i = 0; i < 22; i++){ const k = i % 2, x = 12000 + i*2000, r = 2600 + rr()*1500; const h = 1300 + rr()*1100, y = -6200 - (1 - k)*2500; for(let j = 0; j < 5; j++){ const c = q => [Math.cos(q/5*Math.PI/2)*r, Math.sin(q/5*Math.PI/2)*h], [r0, z0] = c(j), [r1, z1] = c(j + 1); U.cyl(O, x, y, z0, z1, r0, r1, 18, k ? 0x7fa583 : 0x98b89c); } }   // (flat, one tone a row, paler behind)
   for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) U.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xf4f6f4, 330, 14); }
-  return (KGV.scenes[id] = { deck: K && kgvBuf(K), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
+  return (KGV.scenes[id] = { deck: K && kgvBuf(K), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), lamps, trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
 /* THE BANK AND THE BRIDGE (a layout's `over`): the road up on a grassed bank between low stone walls, over its own road on a stone arch (docs/kits/bridges.md: the road whole, walls, edge, shadow).
    K: what stands, drawn with depth; G: the ground, for its shadow. Toned here for the light the city has (from +y and a touch of -x) */
 function kglDeck(K, G, P, T){ const O = KGL_OVER, ss = P.ss, N = P.N, H = P.half, W0 = H + O.wallAt, W = W0 + O.wallW, S0 = P.over.s, rr = mulberry32(0x51de), ST = 0xc9c0ad, SD = 0xa89f8d, CAP = 0xe2dac8;
@@ -290278,7 +290301,7 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   let cx, cy; { const o = clip(0, 0, 14); cw = o[3]; cx = o[0]/cw; cy = o[1]/cw; cz = o[2]/cw; if(q.gz > 0){ const d = Math.min(110, cw*0.5), A = V[2]*V[3] + V[6]*V[7] + V[10]*V[11]; cz = (o[2] - A*d)/(cw - d); } }   // (up on the bank its depth is a little nearer: the slope never cuts a wheel off a flat card)
   /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
   const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
+    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
   if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '')){ lay(); return; }
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = (g, Q, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };
@@ -290516,7 +290539,7 @@ function kgvInit(){
   const gl = c.getContext('webgl', { antialias: true, alpha: false }); if(!gl){ KGV.no = true; return false; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
-  KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
+  KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F', 'N', 'G', 'H', 'Z']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
   document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
@@ -290600,12 +290623,13 @@ function kgvDraw(scene, ow, dt, now){
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
-  const sky = [0.77, 0.85, 0.87]; gl.clearColor(0.58, 0.77, 0.86, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
+  const nl = nightLevel(), nx = (a, b) => a.map((v, i) => v + (b[i] - v)*nl), sky = nx([0.77, 0.85, 0.87], [0.17, 0.22, 0.37]); gl.clearColor(...nx([0.58, 0.77, 0.86], [0.07, 0.10, 0.21]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform4f(U.N, ...nx([1, 1, 1], [16, 8, 0].map(b => (NIGHT_MULT >> b & 255)/255)), nl); let gw = 0;   // (gw: what is laid now is a light)
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
-  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform1f(U.G, gw); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
-  gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
+  if(nl > 0.02){ const q = [], z = []; for(const [x, y, zz, th] of [[ow.px, ow.py, A0.gz || 0, ow.yaw], ...(RK.rival ? [[RK.rival.x, RK.rival.y, RK.rival.gz || 0, RK.rival.th]] : []), ...KGL.field.map(w => [w.x, w.y, w.gz || 0, w.th])].slice(0, 7)){ const c = Math.cos(th), s = Math.sin(th); q.push(x + c*40 - E[0], y + s*40 - E[1], c, s); z.push(zz + 10 - E[2]); } while(z.length < 7){ q.push(0, 0, 0, 0); z.push(1e6); } gl.uniform4fv(U.H, q); gl.uniform1fv(U.Z, z); }
+  gl.disable(gl.DEPTH_TEST); if(nl > 0.02){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, nl]); gw = 0; } put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
   const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0);
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
@@ -290621,6 +290645,8 @@ function kgvDraw(scene, ow, dt, now){
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); /* (a shadow lies on the road under it: on the flat laid with the ground, on the bank and the bridge after them) */
   const shs = []; for(const q of cars) shs.push([q.x, q.y, q.gz || 0, q.yaw, q.gr || 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - (q.z - (q.gz || 0))/400)]);
   const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) shs.push([b.x, b.y, b.z || 0, 0, 0, 0.33]); for(const q of IT) if(!q.flat && !(q.z - (q.gz || 0) > 70)) shs.push([q.x, q.y, q.gz || 0, 0, 0, 0.36*q.s/1.25]); for(const q of SH) shs.push([q.x, q.y, q.z || 0, q.yaw, q.gr || 0, 0.36]); const shLay = hi => { for(const [x, y, z, yw, g, k] of shs) if(z > 3 === hi) put(sd, mat(x, y, hi ? z + 3 : 0, yw, 0, Math.atan(g), k), 0); }; shLay(false);
+  const LP = nl > 0.02 ? S.lamps.filter(q => { const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; return w > -400 && w < 9000 && Math.abs(dy*fx - dx*fy) < (w + 400)*Math.tan(vf/2)*asp*1.2 + 300; }) : [];
+  if(LP.length){ gw = 1; gl.blendFunc(gl.SRC_ALPHA, gl.ONE); const b = kgvMover('pool', M => { const e = (i, r) => [Math.cos(i/32*6.2832)*r, Math.sin(i/32*6.2832)*r, 0], fade = r => 0.36*(1 - r)*(1 - r)*(1 + 2*r), C = [1, 0.85, 0.56], v = (i, r) => M.a.push(...e(i, r), 0, 0, 1, ...C, fade(r)); for(let k = 0; k < 8; k++) for(let i = 0; i < 32; i++){ const p = k/8, q = (k + 1)/8; v(i, p); v(i, q); v(i + 1, q); v(i, p); v(i + 1, q); v(i + 1, p); } }); for(const q of LP) put(b, mat(q.x + Math.cos(q.a)*150, q.y + Math.sin(q.a)*150, 0, 0, 0, 0, 330), 0, [1, 1, 1, nl]); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gw = 0; }   // (the lamps' pools on the ground)
   gl.enable(gl.DEPTH_TEST); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); kgvPads(put, mat, PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); kgvPads(put, mat, PD, now, 1); kglPitDraw(put, mat, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*fx + (b.y - E[1])*fy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 0.74*q.u), 0.75); }
   kglBalloonFly(put, mat, now); kglSliceDraw(put, mat, now);
@@ -290631,18 +290657,20 @@ function kgvDraw(scene, ow, dt, now){
     for(const q of cars.filter(q => q.live && q.w > 70 && q.w < 5200).sort((a, b) => b.w - a.w)) kgvBuild(scene, q, E, V, vw, vh, k, now, I); kglNets(scene, put, mat, cars, now, E); }
   /* the trees, the people and the flowers, each a card of the game's own (kgvCard), far to near: a tree that comes between him and the camera goes faint, the last drawn */
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, faint = [], card = (c, t, tn) => { const dx = t.x - E[0], dy = t.y - E[1], dz = (t.z || 0) - E[2], w = dx*f[0] + dy*f[1] + dz*f[2], q = (t.s || 1)*0.86; gl.bindBuffer(gl.ARRAY_BUFFER, c.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-      gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
+      gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform1f(U.G, 2); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
   S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: 'tree|' + S.id + i, draw: (Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null) })); for(const c of S.cards) up1.push(c); for(const c of IT) up1.push(c);
   const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*fx + dy*fy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*fx - dx*fy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
   for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
-  const fire = (key, on, x, y, z, yaw, sc, g0, gr, big) => kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now, g0, gr, big);
-  gl.depthMask(false); kgvPads(put, mat, PD, now, 2); gl.depthMask(true); kglBalloonDraw(gl, put, mat, now, E);
+  const fire = (key, on, x, y, z, yaw, sc, g0, gr, big) => { gw = 1; kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now, g0, gr, big); gw = 0; };
+  gl.depthMask(false); gw = 1; kgvPads(put, mat, PD, now, 2);
+  if(LP.length){ const b = kgvMover('bulb', (M, o) => M.ball(o, 0, 0, 0, 1, 0xffe9c0, 1, 12)); for(const q of LP){ const x = q.x + Math.cos(q.a)*88, y = q.y + Math.sin(q.a)*88; for(const [r, a] of [[10, 1], [15, 0.2], [21, 0.12], [28, 0.08], [36, 0.05]]) put(b, mat(x, y, 300, 0, 0, 0, r), 0, [1, 1, 1, a*nl]); } }
+  gw = 0; gl.depthMask(true); kglBalloonDraw(gl, put, mat, now, E);
   const push = now < (KGL.pushT || 0); if(boost || push) KGV.fk = boost ? 1 : KGP.fire;
   fire('me', boost || push, ow.px, ow.py, (A0.gz || 0) + (ow.jumpZ || 0) + hz, ow.yaw, SKIN.build ? 0.64 : 0.4, A0.gz || 0, A0.gr || 0, KGV.fk || 1);   // (his own body: half a kart's length)
   /* the smoke puffs lying on the road; a charge pack's flames and a full battery's glow on the others */
-  { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); for(const [z, s, a] of [[41, 0.4, 0.22], [50, 0.6, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke' && now >= d.t){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, (d.z || 0) + 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
+  { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); gw = 1; for(const [z, s, a] of [[41, 0.4, 0.22], [50, 0.6, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); gw = 0; } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke' && now >= d.t){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, (d.z || 0) + 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
     for(const w of KGL.it ? kglAll() : []) if(w.id !== 'me') fire(w.id, now < (w.o.boostT || 0) || now < (w.o.fullT || 0) || (w.o === RK.rival && w.o.padT > RK.el), w.x, w.y, w.z + kglLiftZ(w.o, now), w.th, 0.64, w.z, w.gr);
     if(KGL.it && RK.stage === 'live' && KGV.puffs.length < 90 && now > (KGV.auT || 0)){ KGV.auT = now + 70; for(const w of kglAll()){ const c = now < (w.o.fullT || 0) ? [0.4, 0.95, 0.5] : now < (w.o.shieldT || 0) ? [0.45, 0.86, 1] : kglMasked(w.o, now) ? [0.3, 0.26, 0.42] : null; if(c){ const a = now/130 % 6.2832; for(const b of [0, 3.14]) KGV.puffs.push({ x: w.x + Math.cos(a + b)*52, y: w.y + Math.sin(a + b)*52, z: w.z + 16 + (now/9 % 40), l: 0.7, c }); } } } }
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;

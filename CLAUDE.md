@@ -122,6 +122,10 @@
 - A mission's end is a card, never a toast or a line at the top (Sir, 2026-12-22): the DELIVERED receipt's cream sheet at the bottom --
   `tpDeliveredCard` (a paid delivery), `tpDoneCard` (a story's end, what it opened), `#heartWin` (a trophy, skin and tip won). No other card style, and no buttons on it: a tap or a few seconds puts it away;
   claiming and wearing a skin happens only in the garage.
+- A done mission's trigger is gone (Sir, 2026-12-30: "after beating the race the mission trigger is still there we need to make a rule this keeps
+  a happening"): the moment a mission, race or challenge is won, its start trigger -- bay, mat, beacon, floating icon -- comes down for good, and the
+  code that shows it asks `storyDone(id)`. If it can be played again, that starts from the person or the place itself (stop beside the rival, at the painted
+  line), never from the mission's trigger. Test it by finishing the mission and looking at its start; `node tools/review/triggers.js` must PASS.
 - Every trophy is an item (Sir, 2026-12-23: "write this up as a rule ... so when we build a mission it knows to make this type of trophy"):
   `docs/kits/trophies.md` (TR1-TR12). Every new mission, race or challenge is built with its own item, a thing from its story, never a cup:
   drawn once as a solid floating icon (`SHOP_ICONS`), named in `KEY_ITEMS`, tied in `KEEPSAKES` (a mission) or `AWARDS` (a race, challenge
