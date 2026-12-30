@@ -31410,7 +31410,7 @@ const GARDEN = (() => {
     ['well', -34, 34, -34, 34, 70], ['shed', 250, 340, -270, -180, 150],
     ['bin', 270, 330, 100, 160, 50], ['bin', 270, 330, 170, 230, 50], ['bin', 270, 330, 240, 300 - 10, 50],
     ['greenhouse', -340, -220, -280, -180, 120], ['hive', -340, -300, 140, 180, 44], ['hive', -340, -300, 190, 230, 44], ['hive', -340, -300, 240, 280, 44],
-    ['table', -260, -190, 110, 190, 40], ['bench', 150, 200, -50, 40, 44], ['bench', -200, -150, -50, 40, 44],
+    ['table', -258, -132, 94, 226, 56], ['bench', 147, 203, -90, 66, 90], ['bench', -203, -147, -90, 66, 90],
     ['barrel', 150, 190, 215, 255, 46], ['barrel', 150, 190, 262, 302, 46], ['wheelbarrow', -130, -70, 230, 290, 40]
   ];
   return { ox, oy, A0: -720, A1: 720, B0: 330, B1: 730, GAP, beds, rects, fence, ground };
@@ -31535,7 +31535,7 @@ function almsFolkList(){
   groute('man',    0x43d7, [[40, -655], [40, -340]], 0.024, 5000, 0.40);
   gstand('woman',  0x43d8, -280, -150, -280, -220);                                                                 // by the glasshouse
   gstand('elderMan', 0x43d9, -280, 210, -320, 210);                                                                 // watching the hives
-  gstand('kid',    0x43da, -225, 230, -225, 190);                                                                   // at the picnic table
+  gstand('kid',    0x43da, -195, 246, -195, 200);                                                                   // at the picnic table
   gstand('elderWoman', 0x43db, 120, 0, 40, 0);                                                                      // on the bench by the well
   groute('woman',  0x43dc, [[-128, 0], [-90, 120], [90, 120], [118, 60]], 0.022, 3000, 0.30);                       // round the well
   return (_almsFolk = L);
@@ -233106,7 +233106,7 @@ class WorldScene extends Phaser.Scene {
     item("well", 0, 0, ({ P, q, sh, box, post, bar }) => {
       box(-34, 34, -34, 34, 0, 30, sh(0xb8ad98, 1.08), 0xb8ad98, 0x968b78);
       q([P(-22, -22, 30.4), P(22, -22, 30.4), P(22, 22, 30.4), P(-22, 22, 30.4)], 0x4f86a8);
-      post(-30, 30, 3, 30, 80, wood); post(30, 30, 3, 30, 80, wood); post(-30, -30, 3, 30, 80, wood); post(30, -30, 3, 30, 80, wood);
+      post(-30, -30, 3, 30, 80, wood); post(30, -30, 3, 30, 80, wood); post(-30, 30, 3, 30, 80, wood); post(30, 30, 3, 30, 80, wood);
       q([P(-40, 40, 80), P(40, 40, 80), P(40, 0, 104), P(-40, 0, 104)], 0x8c9aa0); q([P(40, -40, 80), P(40, 40, 80), P(40, 0, 104)], 0x6e7a80); q([P(-40, -40, 80), P(40, -40, 80), P(40, 0, 104), P(-40, 0, 104)], 0x7a878d);
     });
     item("shed", 295, -225, ({ P, q, sh, box }) => {
@@ -233139,22 +233139,19 @@ class WorldScene extends Phaser.Scene {
       q([P(a0, b1, 100), P(a1, b1, 100), P(a1, bm, 128), P(a0, bm, 128)], 0xd2ecf2, 0.45);
     });
     [160, 210, 260].forEach((b, k) => item("hive" + k, -320, b, ({ P, q, sh, box }) => {
+      box(-338, -302, b - 18, b + 18, 0, 12, sh(wood, 1.0), wood, woodD);                                              // (its stand first)
       box(-340, -300, b - 20, b + 20, 12, 40, sh(0xf3efe2, 1.05), 0xf3efe2, 0xd8d2c0); box(-344, -296, b - 24, b + 24, 40, 46, 0x8a8f94, 0x7a8086, 0x6a7076);
-      box(-336, -304, b - 6, b + 6, 14, 18, 0x3a3a3a, 0x2a2a2a, 0x2a2a2a); box(-338, -302, b - 18, b + 18, 0, 12, sh(wood, 1.0), wood, woodD);
+      q([P(-299.6, b - 9, 18), P(-299.6, b + 9, 18), P(-299.6, b + 9, 14), P(-299.6, b - 9, 14)], 0x2a2a2a);            // (the way in, on its east face)
     }));
-    item("table", -225, 150, ({ P, q, sh, box }) => {
-      box(-260, -190, 110, 190, 30, 36, sh(wood, 1.15), wood, woodD);
-      for(const [a, b] of [[-254, 116], [-196, 116], [-254, 184], [-196, 184]]) box(a - 3, a + 3, b - 3, b + 3, 0, 30, wood, wood, woodD);
-      box(-264, -186, 102, 110, 14, 18, sh(wood, 1.05), wood, woodD); box(-264, -186, 190, 198, 14, 18, sh(wood, 1.05), wood, woodD);
-    });
-    for(const [k, a0, a1, b0, b1] of [[0, 150, 200, -50, 40], [1, -200, -150, -50, 40]]) item("bench" + k, (a0 + a1)/2, (b0 + b1)/2, ({ P, q, sh, box }) => {
-      box(a0, a1, b0, b1, 18, 24, sh(wood, 1.15), wood, woodD); box(k ? a0 : a1 - 6, k ? a0 + 6 : a1, b0, b1, 24, 52, sh(wood, 1.05), wood, woodD);
-      for(const b of [b0 + 8, b1 - 14]) box(a0 + 3, a1 - 3, b, b + 6, 0, 18, 0x5d646b, 0x4f555b, 0x40454a);
-    });
+    /* (the table and the two benches are the parks' own: drawPicnicTable, drawBenchProp -- the hand-made ones had their legs and far bench laid
+       over their tops; Sir, 2026-12-30: "some items that have draw order issues here") */
+    item("table", -195, 160, ({ g }) => this.drawPicnicTable(g, ox - 195, oy + 160, DIRV[1]));
+    item("bench0", 175, -12, ({ g }) => this.drawBenchProp(g, ox + 203, oy - 12, DIRV[1]));
+    item("bench1", -175, -12, ({ g }) => this.drawBenchProp(g, ox - 203, oy - 12, DIRV[3]));
     [215, 262].forEach((b, k) => item("barrel" + k, 170, b + 20, ({ post }) => { post(170, b + 20, 17, 0, 46, 0x3f6f9a); post(170, b + 20, 15, 46, 48, 0x7fb8e0); }));
     item("barrow", -100, 260, ({ P, q, sh, box, post }) => {
-      box(-130, -70, 230, 290, 14, 30, 0x4f9a4f, 0x3f7a3f, 0x336633); post(-130, 260, 3, 0, 14, 0x40454a); post(-70, 260, 3, 0, 14, 0x40454a);
-      post(-92, 240, 6, 0, 8, 0x2b3036); post(-92, 280, 6, 0, 8, 0x2b3036);
+      post(-92, 240, 6, 0, 14, 0x2b3036); post(-124, 260, 3, 0, 14, 0x40454a); post(-76, 260, 3, 0, 14, 0x40454a); post(-92, 280, 6, 0, 14, 0x2b3036);
+      box(-130, -70, 230, 290, 14, 30, 0x4f9a4f, 0x3f7a3f, 0x336633);                                                 // (on its wheels and legs: laid after them)
     });
     /* a bean teepee in the commons (the scarecrow: in its bed, above) */
     /* (its poles far to near, a bean wound up each: vgPlant's tiers) */
