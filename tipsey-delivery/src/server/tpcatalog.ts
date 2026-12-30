@@ -524,6 +524,14 @@ export const TS_GOODWILL_TROPHIES: Record<
  *  and TIX_TOPUP in game/index.html. */
 export const TS_ARCADE = {grantCredits: 30, topupCredits: 10, topupCents: 500}
 
+/** The police's fines, by what the ticket is for. Keep in step with
+ *  POLICE_CALL.cost.fineCents in game/index.html. */
+export const TS_TICKET_FINES: Readonly<Record<string, number>> = {
+  car: 500,
+  rider: 500,
+  pile: 1000,
+}
+
 /** THE STREET CREW (game/index.html CREW, Season One): one price for every
  *  crew robot, tips only, and the most he can run; what one delivery by a
  *  crew robot can pay (tipMaxCents) and the most one robot can pay in a UTC

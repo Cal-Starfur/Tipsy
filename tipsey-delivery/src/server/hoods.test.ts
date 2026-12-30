@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {beforeEach, test} from 'node:test'
 import {redis} from '@devvit/web/server'
-import {dbGetTpProfile, dbPurchaseHood, dbRecordLost, setHoodStoreClosed} from './db.ts'
+import {dbGetTpProfile, dbPurchaseHood, dbRecordLost, dbTicket, setHoodStoreClosed} from './db.ts'
 import {tsSuccessPct} from './tpcatalog.ts'
 
 /* in-memory hashes: just the Redis calls the hood store path touches */
@@ -112,6 +112,13 @@ test('lost orders are counted, clamped to what one tip can lose', async () => {
   assert.equal(await dbRecordLost('u', 0), 6)
   assert.equal(await dbRecordLost('u', Number.NaN), 7)
   assert.equal((await dbGetTpProfile('u')).lost, 7)
+})
+
+test('a ticket takes its fine, never past an empty wallet, and counts a run', async () => {
+  seed(1200, 9)
+  assert.deepEqual(await dbTicket('u', 'pile'), {fined: 1000, walletCents: 200, lost: 1})
+  assert.deepEqual(await dbTicket('u', 'car'), {fined: 200, walletCents: 0, lost: 2})
+  assert.deepEqual(await dbTicket('u', 'toString'), {fined: 0, walletCents: 0, lost: 2})
 })
 
 test('a hood under its success bar is refused and nothing is charged', async () => {

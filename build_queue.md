@@ -1052,3 +1052,4 @@ graph LR
 - [?] `plants-palmline` Palmline Nursery: varied trees, shrubs and flowering pots on the staging (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [Palmline Nursery]
 - [?] `plants-sugarhill` Sugar Hill plant nursery: real seedlings and flowers in the tunnels' trays (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [ED_BUILD.nursery]
 - [?] `plants-yards` House yards: the veg beds, tomato cages, bean canes, hollyhocks and cutting beds in the garden's detail (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [HOUSE_YARD, the room yards]
+- [?] `ticket-costs` Police tickets cost him: a fine from his tips, a run off his success %, and shop and town goodwill (Sir, 2026-12-30: "all of the above". $5 a crash, $10 for five down; a delivery made works a ticket off the town's goodwill.) [POLICE_CALL.cost]

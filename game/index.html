@@ -6673,9 +6673,7 @@ function fleetCur(){
               over"): it never tips, and a slow bump into a car just stops
               it. A HARD hit on a moving car or a scooter rider brings the
               police (POLICE_CALL): a cruiser pulls up, an officer walks
-              over and writes a ticket. Tickets only, no fine (Sir: the
-              wallet is the Reddit server's, and a fine taken here would not
-              stick).
+              over and writes a ticket, which costs him (POLICE_CALL.cost).
      D     -- OW_D with its ctl over it (speed, turning).
    step  -- (Gideon, the humanoid, Sir 2026-11-14: "he needs to not get stuck by the sidewalk curb") he walks up and down the kerb
               anywhere: no kerb wall from the road, no kick or drop crossing it.
@@ -7704,7 +7702,8 @@ const FLEET_CTRL = {
       let blocked = blk(ow.px + stX, ow.py + stY, Rm);
       if(!blocked){ ow.px += stX; ow.py += stY; }
       else {
-        const fx = !blk(ow.px + stX, ow.py, Rm), fy = !blk(ow.px, ow.py + stY, Rm);
+        const solid = isFinite(FLY_HIT.h), fx = !blk(ow.px + stX, ow.py, Rm), fy = !blk(ow.px, ow.py + stY, Rm);
+        if(hung && solid) fl.smack = { hill: flyTerrainZ(scene, ow.px + stX, ow.py + stY) > gHere + 0.1, v: fx ? Math.abs(fl.vy) : fy ? Math.abs(fl.vx) : Math.hypot(fl.vx, fl.vy), vx: fl.vx, vy: fl.vy };       // (how hard its load went into it)
         if(fx && Math.abs(stX) > 1e-6){ ow.px += stX; fl.vy *= 0.2; }
         else if(fy && Math.abs(stY) > 1e-6){ ow.py += stY; fl.vx *= 0.2; }
         else { fl.vx *= 0.2; fl.vy *= 0.2; }
@@ -7939,10 +7938,18 @@ if(typeof window !== "undefined"){
    stopped, an officer gets out and walks up to him face to face (meetWalk /
    meetTick), says their piece (hospSayCard) and writes a ticket; then
    back to the cruiser and away. One at a time, and not again for
-   coolMs. The ticket goes on his record (tpProfile.tickets). */
+   coolMs. The ticket goes on his record (tpProfile.tickets) and costs him (cost). */
 const POLICE_CALL = {
   hardV: 0.09,            // ~40% of his top speed: a hard hit, not a nudge
   coolMs: 20000,
+  /* WHAT A TICKET COSTS HIM (Sir, 2026-12-30: "all of the above"), all three:
+     FINE      cents out of his tips, never below nothing. The server takes it too (api/tipsy/profile/ticket: keep fineCents in
+               step with TS_TICKET_FINES in tpcatalog.ts)
+     SUCCESS   one run against his success % (tpProfile.lost), as an order lost
+     GOODWILL  a point off the shop whose order he is carrying (the five-down ticket's shop loses its point when the tow loses
+               the order: owRescue), and one off the town's (tpCollect.ticketGw, at most gwMax); each delivery made works one off
+     Seed it from the console: scn().policeTicket('car') */
+  cost: { fineCents: { car: 500, rider: 500, pile: 1000 }, gwMax: 5 },
   officers: ["Officer Reyes", "Officer Chen", "Officer Okafor", "Officer Bell"],
   why: { car: "Reckless driving: collision with a vehicle", rider: "Reckless driving: struck a scooter rider", pile: "Reckless driving: ran down five pedestrians" },
   /* FIVE DOWN OUT IN THE STREET (Sir, 2026-11-06: "if we run over 5 people the cops come and stop us and then the
@@ -64007,7 +64014,7 @@ const GDW = { set: null, scanT: 0, chatT: 0, porch: null };
 function gdwFriends(){ return tpCollect.friends || (tpCollect.friends = []); }
 function gdwCount(){ return gdwFriends().length; }
 /* (the town's goodwill: his friends, and the shops' standing -- SHOP GOODWILL, shopGwCredit) */
-function gdwScore(){ return Math.max(0, gdwCount() + (typeof shopGwCredit === 'function' ? shopGwCredit() : 0)); }
+function gdwScore(){ return Math.max(0, gdwCount() + (typeof shopGwCredit === 'function' ? shopGwCredit() : 0) - (tpCollect.ticketGw || 0)); }   // (ticketGw: the police's tickets not yet worked off, POLICE_CALL.cost)
 function gdwK(){ return GOODWILL.kMax*Math.min(1, gdwScore()/GOODWILL.kFull); }
 function gdwLevel(n){ n = n == null ? gdwScore() : n; let i = 0; GOODWILL.lv.forEach((L, k) => { if(n >= L.at) i = k; }); return i; }
 function gdwKeySet(){ if(!GDW.set){ GDW.set = new Set(); for(const f of gdwFriends()) GDW.set.add(f.k + '#' + f.i); } return GDW.set; }
@@ -211362,6 +211369,7 @@ function cplTick(scene, ow){
     case 'fly': {
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!(fl && fl.ph === 'air') || !R.carry) return;
+      { const K = fl.smack; fl.smack = null; if(K && K.v >= CPL_BREAK.v && !(R.u > 0)){ cplBreak(scene, ow, now, K); return; } }
       const i = cplNearGap(ow);
       /* by the gap its height is his, as at the truck: down (or up) to the ring, till the letter fills its outline */
       if(!(R.u > 0)){ const n = cplGapNearest(ow), S = n >= 0 ? cplSlot(n) : null; if(S && Math.hypot(ow.px - S.x, ow.py - S.y) < CPL_RUN.winch.zone) cplCrewGo(now, n); fl.work = S ? cplWork(ow, S.x, S.y, 0) : null; cplView(!!fl.work && fl.work.near); }
@@ -211392,6 +211400,7 @@ function cplTick(scene, ow){
       }
       return;
     }
+    case 'broke': cplBrokeTick(scene, ow, now, dtW); return;
     case 'set':
       if(now > R.boltT0 + CPL_RUN.boltMs){
         R.up = new Set(R.up); R.up.add(R.slot); R.carry = null; R.u = 0; R.slot = -1; R.boltT0 = 0;
@@ -211415,6 +211424,150 @@ function cplTick(scene, ow){
       }
       return;
   }
+}
+/* ==================== THE LETTER BREAKS ====================
+   (Sir, 2026-12-30: "if they hit the hill side with the letter it cracks and breaks and thats a fail"): flown into the hill, or anything else that stands, at
+   v or more, it cracks from where it hit, comes apart along the cracks and its pieces tumble down to the ground; then the fail card. Eased up against it,
+   slower than that (as when he lines it up), it only stops. */
+const CPL_BREAK = { v: 0.075, crackMs: 620, cardMs: 3000, g: 0.0017, seeds: [3, 4], crack: 0x4d5359, side: 0xc3c8cb, raw: 0xd8d2c2 };
+/* a letter's pieces when it breaks: its plate cut into cells round scattered points; what of a cell hangs together is one piece ({ u, v: its middle,
+   polys }), and the cuts are the cracks (segs) */
+const _cplShards = {};
+function cplShards(ch){
+  if(_cplShards[ch]) return _cplShards[ch];
+  const P = CPL_PLAN, [nu, nv] = CPL_BREAK.seeds, S = [], out = [], segs = [], h = (i, k) => { const x = Math.sin(i*12.9898 + ch.charCodeAt(0)*78.233 + k*37.719)*43758.5453; return x - Math.floor(x); };
+  for(let j = 0; j < nv; j++) for(let i = 0; i < nu; i++) S.push([(i + 0.15 + 0.7*h(S.length, 1))*P.W/nu, (j + 0.15 + 0.7*h(S.length, 2))*P.H/nv]);
+  const cut = (poly, a, b) => { const nx = b[0] - a[0], ny = b[1] - a[1], m = (nx*(a[0] + b[0]) + ny*(a[1] + b[1]))/2, f = q => nx*q[0] + ny*q[1] - m, o = [];     // (what of it is nearer a than b)
+    for(let i = 0; i < poly.length; i++){ const p = poly[i], q = poly[(i + 1) % poly.length], x = f(p), y = f(q); if(x <= 0) o.push(p); if((x < 0 && y > 0) || (x > 0 && y < 0)){ const t = x/(x - y); o.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } } return o; };
+  const area = p => { let A = 0; for(let i = 0; i < p.length; i++){ const q = p[(i + 1) % p.length]; A += p[i][0]*q[1] - q[0]*p[i][1]; } return Math.abs(A/2); };
+  S.forEach((a, i) => {
+    const polys = [];
+    for(const c of cplGlyph(ch)){ let q = c; S.forEach((b, j) => { if(j !== i && q.length > 2) q = cut(q, a, b); }); if(q.length > 2 && area(q) > 4) polys.push(q); }
+    for(const q of polys) for(let k = 0; k < q.length; k++){ const A = q[k], B = q[(k + 1) % q.length], m = [(A[0] + B[0])/2, (A[1] + B[1])/2], d0 = Math.hypot(m[0] - a[0], m[1] - a[1]);
+      if(S.some((b, j) => j > i && Math.abs(Math.hypot(m[0] - b[0], m[1] - b[1]) - d0) < 0.3)) segs.push([A, B]); }
+    /* what touches is one piece */
+    const grp = polys.map((_, k) => k), find = k => grp[k] === k ? k : (grp[k] = find(grp[k]));
+    const near = (p, A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], t = Math.max(0, Math.min(1, ((p[0] - A[0])*dx + (p[1] - A[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(p[0] - A[0] - dx*t, p[1] - A[1] - dy*t) < 0.6; };
+    const on = (x, y) => x.some(p => y.some((A, k) => near(p, A, y[(k + 1) % y.length])));
+    for(let x = 0; x < polys.length; x++) for(let y = 0; y < x; y++) if(find(x) !== find(y) && (on(polys[x], polys[y]) || on(polys[y], polys[x]))) grp[find(x)] = find(y);
+    const by = new Map(); polys.forEach((q, k) => { const g = find(k); if(!by.has(g)) by.set(g, []); by.get(g).push(q); });
+    for(const L of by.values()){ let A = 0, u = 0, v = 0; for(const q of L){ const w = area(q), n = q.length; A += w; for(const c of q){ u += c[0]*w/n; v += c[1]*w/n; } } if(A > 60) out.push({ u: u/A, v: v/A, polys: L.map(q => q.map(c => [c[0] - u/A, c[1] - v/A])) }); }
+  });
+  return (_cplShards[ch] = { shards: out, segs });
+}
+/* it hits: everything holds, the cracks run */
+function cplBreak(scene, ow, now, hit){
+  const R = CPL, o = cplLoadAt(ow.px, ow.py, ow.z), l = Math.hypot(hit.vx, hit.vy) || 1;
+  R.broke = { t0: now, ch: R.carry.ch, o, d: { x: hit.vx/l, y: hit.vy/l }, bits: null, dust: [], hill: hit.hill };
+  R.stage = 'broke'; R.held = false; R.u = 0; R.slot = -1; ow.fly.work = null; ow.fly.vx = ow.fly.vy = 0; ow.fly.hold = { x: ow.px, y: ow.py, z: ow.z };
+  cplView(true);
+  if(typeof sfxThump === "function") sfxThump(0.9);
+  if(typeof sfxHoopClank === "function") sfxHoopClank(0.5);
+}
+function cplBrokeTick(scene, ow, now, dt){
+  const R = CPL, B = R.broke, C = CPL_BREAK, G = CPL_PLAN, gz = (x, y) => flyTerrainZ(scene, x, y);
+  if(!B) return;
+  if(!B.bits && now > B.t0 + C.crackMs){
+    /* apart: each piece from where it hung, knocked back off the hill and out from the middle, turning as it falls */
+    const o = B.o, ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
+    B.bits = cplShards(B.ch).shards.map((S, i) => { const uu = S.u - G.W/2, k = Math.sin(i*7.3), m = Math.cos(i*4.1);
+      return { S, col: [0xf7f6f0, 0xe4e5e1, 0xeeeee9][i % 3], x: o.bx + uu*ct - S.v*st, y: o.by, z: o.bz + S.v*ct + uu*st, vx: -B.d.x*0.05 + uu*0.0006 + k*0.03, vy: -B.d.y*0.05 + 0.03 + m*0.035, vz: 0.02 + 0.05*Math.abs(k), a: o.tilt, va: k*0.0024, phi: Math.PI/2, vp: -0.0016 - 0.0008*Math.abs(m), n: 0 }; });
+    R.carry = null;
+    if(typeof sfxThump === "function"){ sfxThump(1); setTimeout(() => sfxThump(0.7), 260); setTimeout(() => sfxThump(0.5), 520); }
+  }
+  if(B.bits) for(let left = Math.min(60, dt); left > 0; left -= 12){ const h = Math.min(12, left);
+    for(const q of B.bits){
+      if(q.rest) continue;
+      const g0 = gz(q.x, q.y), sx = (gz(q.x + 12, q.y) - gz(q.x - 12, q.y))/24, sy = (gz(q.x, q.y + 12) - gz(q.x, q.y - 12))/24, low = g0 + G.D*0.5 + 2;
+      q.vz -= C.g*h; q.x += q.vx*h; q.y += q.vy*h; q.z += q.vz*h; q.a += q.va*h; q.phi = Math.max(0, q.phi + q.vp*h);
+      if(q.z <= low){
+        if(!q.n++) B.dust.push({ x: q.x, y: q.y, z: g0, t: now });
+        q.z = low; q.vz = q.vz < -0.12 ? -q.vz*0.22 : 0;
+        q.vp = -0.005; q.vx += -sx*0.0011*h; q.vy += -sy*0.0011*h;                       // (down the slope it lies on)
+        const f = Math.pow(0.9955, h); q.vx *= f; q.vy *= f; q.va *= f;
+        if(q.phi === 0 && Math.hypot(q.vx, q.vy) < 0.004 && Math.hypot(sx, sy) < 0.05) q.rest = true;
+      }
+    } }
+  if(!B.card && now > B.t0 + C.cardMs){ B.card = true; cplFailCard(scene); }
+}
+/* the plate a point (u, v) of it, d 0 front or 1 back: piece q as it lies */
+function cplBitAt(scene, q){ const D = CPL_PLAN.D, c = Math.cos(q.phi), s = Math.sin(q.phi), ca = Math.cos(q.a), sa = Math.sin(q.a);
+  return (u, v, d) => { const U = u*ca - v*sa, V = u*sa + v*ca, e = d ? -D/2 : D/2; return scene.W(q.x + U, q.y - V*c + e*s, q.z + V*s + e*c); }; }
+function cplDrawBit(scene, g, q){
+  const at = cplBitAt(scene, q), o = at(0, 0, 0), ou = at(100, 0, 0), ov = at(0, 100, 0), bk = at(0, 0, 1), fx = bk.x - o.x, fy = bk.y - o.y, C = CPL_BREAK;
+  const face = (ou.x - o.x)*(ov.y - o.y) - (ou.y - o.y)*(ov.x - o.x) < 0, fill = (P, col) => { g.fillStyle(col, 1); g.fillPoints(P, true); };
+  for(const L of q.S.polys) for(let i = 0; i < L.length; i++){ const a = L[i], b = L[(i + 1) % L.length], A = at(a[0], a[1], 0), B = at(b[0], b[1], 0);
+    if(((B.x - A.x)*fy - (B.y - A.y)*fx > 0)) fill([A, B, at(b[0], b[1], 1), at(a[0], a[1], 1)], i & 1 ? C.raw : C.side); }
+  for(const L of q.S.polys) fill(L.map(([u, v]) => at(u, v, face ? 0 : 1)), face ? q.col : 0xb4b8bb);
+}
+/* under the drone: the letter cracking on its rig, then the rig alone, folding up */
+function cplDrawBroke(scene, g, x, y, z, now){
+  const B = CPL.broke, C = CPL_BREAK, t = now - B.t0, P = CPL_PLAN;
+  if(t < C.crackMs || !B.bits){
+    const j = 7*Math.exp(-t/170)*Math.sin(t/17), o = Object.assign({}, B.o, { bx: B.o.bx - B.d.x*j, by: B.o.by - B.d.y*j }), ct = Math.cos(o.tilt), st = Math.sin(o.tilt), K = scene.K, reach = 40 + 620*Math.min(1, t/(C.crackMs*0.8));
+    cplDrawPanel(scene, g, o.bx, o.by, o.bz, Math.PI/2, o.tilt, B.ch);
+    g.lineStyle(Math.max(1.4, 4*K), C.crack, 1);
+    const at = ([u, v]) => { const uu = u - P.W/2; return scene.W(o.bx + uu*ct - v*st, o.by, o.bz + v*ct + uu*st); };
+    for(const [a, b] of cplShards(B.ch).segs) if(Math.hypot((a[0] + b[0])/2 - P.W*0.55, (a[1] + b[1])/2) < reach){ const p = at(a), q = at(b); g.lineBetween(p.x, p.y, q.x, q.y); }
+    cplDrawRig(scene, g, B.o, 0);
+  } else {
+    const o = Object.assign({}, B.o, { bar: Object.assign({}, B.o.bar) }), u = Math.max(0, Math.min(1, (t - C.crackMs)/900)), e = u*u*(3 - 2*u);
+    cplFold(o, e); cplDrawRig(scene, g, o, Math.min(1, (t - C.crackMs)/160));
+  }
+  cplDrawLine(scene, g, x, y, z, B.o.ring);
+}
+/* the pieces and the dust they raise, on the ground: there till he starts again, or till no one sees them */
+function cplQueueBits(scene, vq, now){
+  const B = CPL.broke; if(!B || !B.bits) return;
+  for(const q of B.bits) if(scene.visWorldPt(q.x, q.y, 160, q.z + 100)) vq.push({ depth: q.x + q.y + 2*Math.max(0, q.z - flyTerrainZ(scene, q.x, q.y) - 30), fn: (g) => cplDrawBit(scene, g, q) });
+  for(const d of B.dust){ const u = (now - d.t)/900; if(u < 0 || u >= 1) continue;
+    vq.push({ depth: d.x + d.y + 30, fn: (g) => { for(let k = 0; k < 5; k++){ const a = k*1.26 + d.x, r = 18 + 46*u, p = scene.W(d.x + Math.cos(a)*r, d.y + Math.sin(a)*r, d.z + 8 + 26*u); g.fillStyle(0xcbb893, 0.42*(1 - u)); g.fillCircle(p.x, p.y, (13 + 17*u)*scene.K); } } }); }
+}
+/* THE FAIL CARD (a race's: Try again only, a tap anywhere else puts it away) */
+function cplFailCard(scene){
+  const card = document.createElement('div'); card.id = 'cplCard';
+  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  card.style.cssText = "position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
+  card.innerHTML =
+    `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
+       <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),#d9541a;border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 15px/1 system-ui,sans-serif;color:#fff;letter-spacing:.5px">BROKEN</div>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #5a6470">The letter broke</h2>
+     </div>
+     <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
+       <button id="cplAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
+     </div>
+     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
+       ${row('Letters on the Hill')}
+       ${row('<span style="color:#6b6558;font-weight:600">The ' + CPL.broke.ch + (CPL.broke.hill ? ' hit the hillside' : ' hit a building') + '</span>')}
+     </div>`;
+  document.body.appendChild(card); cardRetryDock(card);
+  document.body.classList.add('slFailUp');
+  let gone = false;
+  const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); cplBrokeDone(scn(), again); };
+  card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'cplAgain')) close(false); });
+  document.getElementById('cplAgain').onclick = () => close(true);
+}
+/* the card put away. The first truck is back at the kerb with its letter and the crew at their posts, as at his yes. Try again: he is the drone, by the truck.
+   Else the job is over: the drone flies home, he is Tipsey on the bay, and they ask again once he has driven off it and back */
+function cplBrokeDone(scene, again){
+  const R = CPL; if(!scene || R.stage !== 'broke') return;
+  const now = scene.time.now, ow = scene.ow, P = R.park, C = CPL_RUN.call;
+  cplView(false); cplConvoyReset(); R.trucks[0].st = 'parked';
+  Object.assign(R, { broke: null, up: new Set(), carry: null, slot: -1, u: 0, held: false, hookT: 0, boltT0: 0, crew: null, rig: null, tags: null });
+  Object.assign(R.sw, { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 });
+  if(again && P && ow.fly){
+    const fl = ow.fly, x = P.x + C.off.x, y = P.y + C.off.y, items = scene.items;
+    owStandUpAt(scene, x, y, -Math.PI/2); scene.items = items || [];
+    ow.fly = fl; ow.z = Math.max(flyTerrainZ(scene, x, y) + FLEET.dronelift.ctl.fly.cruiseZ, flySurfaceZ(scene, x, y) + FLEET.dronelift.ctl.fly.clear);
+    Object.assign(fl, { ph: 'air', spin: 1, hold: null, work: null, wz: null, zt: null, vx: 0, vy: 0, vz: 0, needZ: 0, needT: 0, smack: null, hopZ: null }); fl.zHold = ow.z;
+    cplView(true); R.t0 = now; R.flyT0 = now; R.stage = 'site'; cplCrewNext(now);
+    return;
+  }
+  if(ow.fly) ow.fly.hold = null;
+  cplLoanEnd(scene);
+  R.stage = 'idle'; R.snooze = CPL_RUN.gate; if(R.out) R.out.no = true;
+  NIGHT_HOLD.ms = CPL_RUN.sky.back; NIGHT_HOLD.t = performance.now();
+  cplNavClear(scene);
 }
 /* THE DRONE'S SHADOW OVER THE TRUCK (Sir, 2026-12-30: "if you look at the shadow thats not over the A"): straight down onto the deck round the letter's
    foot, painted between the deck and the letter; what misses the deck lies on the road, under the truck (cplShadowDepth), never over it */
@@ -211445,6 +211598,7 @@ function cplQueueStory(scene, vq){
       scene.drawProp(g, "dronelift", B.x, B.y, t || now, f, 0, 0, 7, { hover: hz, rot: B.rot, spin: 1, pitch: B.pitch, noShadow: true, cargo: 'panel' }); } });
   }
   if(scene.ow) cplQueueAim(scene, vq, now);
+  cplQueueBits(scene, vq, now);
   const ow = scene.ow, sp = ow && CPL.stage === 'fly' && CPL.u > 0 && CPL.carry;      // (on its way down to the pegs: sorted among the letters)
   if(CPL.stage === 'fly' && CPL.carry && ow){
     const i = CPL.u > 0 && CPL.slot >= 0 ? CPL.slot : cplNearGap(ow);
@@ -211470,6 +211624,7 @@ function cplQueueStory(scene, vq){
 /* slung under the drone, raised or flown (the drone's own draw calls it first, with its x, y, z: it goes over the line's top) */
 function cplDrawSlung(scene, g, x, y, z){
   if(CPL.stage === 'set' || CPL.stage === 'hook' || ((CPL.stage === 'site' || CPL.stage === 'fly') && CPL.u > 0)) return;                 // (drawn by cplQueueStory: among what is under it)
+  if(CPL.stage === 'broke' && CPL.broke) return cplDrawBroke(scene, g, x, y, z, scene.time.now);
   if(CPL.carry) return cplDrawLoad(scene, g, x, y, z);
   if(z - flySurfaceZ(scene, x, y) > 90) cplDrawRig(scene, g, cplRigAt(scene.ow, x, y, z, scene.time.now), 1);        // (stood at the hangar it is up inside its legs)
 }
@@ -273256,25 +273411,33 @@ class WorldScene extends Phaser.Scene {
     const t = this.time.now, C = POLICE_CALL;
     const plan = rescueVanPlan(this, x, y);
     const seed = (Math.random()*4294967296) >>> 0;
-    if(!plan){ this.policeTicket(why); this._policeCoolT = t; if(why === "pile") this.policeImpound(); return true; }   // nowhere for a cruiser to stand: the ticket comes by post
+    if(!plan){ this.policeTicket(why); this._policeCoolT = t; if(why === "pile") this.policeImpound(true); return true; }   // nowhere for a cruiser to stand: the ticket comes by post
     this._police = { plan, t0: t, ts: t, u0: 0, rate: 1, crew: { leaveMs: 1e12 }, route: this.route, why, car, seed,
                      name: C.officers[seed % C.officers.length], M: null, card: false };
     return true;
   }
   /* the crew come for him (battDie's tow): held where he stands till they do */
-  policeImpound(){
+  policeImpound(quiet){   // (quiet: the ticket's toast, what it cost him, was put up this moment)
     const ow = this.ow;
     if(!ow || !ow.on || this.state !== "play") return;
     this.state = "dead"; this.speed = 0; this.throttle = 0; ow.vel = 0; ow.failHold = true;
     owSendCrew(this, true);
-    tpToast("Impounded. The Tipsy Crew is on the way.");
+    if(!quiet) tpToast("Impounded. The Tipsy Crew is on the way.");
   }
   policeTicket(why){
     const C = POLICE_CALL, list = tpProfile.tickets || (tpProfile.tickets = []);
-    list.push({ t: Date.now(), why, kind: fleetCur() });
+    const R = this.route, shop = why !== "pile" && this.mode === "delivery" && R && tpCarryHeld(this).length ? (R.pickupShopReq || R.pickupShopName || null) : null;
+    const was = { pct: tpSuccessPct(), gw: gdwLevel(), shop, tier: shop && !shopGwBanned(shop) ? shopGwTier(shop) : null };
+    const fine = Math.min(Math.max(0, tpProfile.walletCents || 0), C.cost.fineCents[why]);
+    list.push({ t: Date.now(), why, kind: fleetCur(), fine });
     if(list.length > 50) list.splice(0, list.length - 50);
-    tpSaveProfile();
-    tpToast("\u{1F3AB} Ticket: " + C.why[why] + " \u00b7 " + list.length + " on record");
+    tpProfile.walletCents = (tpProfile.walletCents || 0) - fine;
+    tpProfile.lost = (tpProfile.lost || 0) + 1;
+    if(was.tier){ const r = shopGwRec(shop); r.p = Math.max(SHOP_GW.pMin, r.p - 1); }
+    tpCollect.ticketGw = Math.min(C.cost.gwMax, (tpCollect.ticketGw || 0) + 1);
+    collectSave(); tpSaveProfile(); tpRender();
+    tpSubmitTicket(why);
+    tpToast("\u{1F3AB} Ticket: " + C.why[why] + ". " + (fine ? tpMoney(fine) + " fine. " : "") + tpLossStanding(was));
   }
   /* WHERE THE OFFICER STANDS: a big vehicle is no Tipsey to stand beside --
      its trailer would hide them, and it would not turn on the spot to face
@@ -302978,6 +303141,7 @@ function tpBankDayTip(payout){
   /* lifetime count (the rating's half; hoods are no longer sold -- HOOD SLICES) */
   TP_WIN_WAS.pct = tpSuccessPct(); TP_WIN_WAS.gw = typeof gdwLevel === "function" ? gdwLevel() : 0;   // (before this delivery: tpWinStanding)
   tpProfile.deliveries += 1;
+  if(tpCollect.ticketGw > 0){ tpCollect.ticketGw -= 1; collectSave(); }   // (a delivery made works a ticket off the town's goodwill: POLICE_CALL.cost)
   tpSaveProfile();
 }
 /* THE DELIVERY'S STANDING, the loss toast's other half (toast rule; Sir 2026-12-15: "it should match the loss toast"): a row on
@@ -303163,7 +303327,7 @@ function tpBusinessCards(grid){
   { const sr = document.createElement("div");
     sr.className = "tpSuccessRow";
     const l = tpProfile.lost || 0;
-    sr.innerHTML = `Success <b>${tpSuccessPct()}%</b> \u00b7 ${tpProfile.deliveries} delivered \u00b7 ${l} lost to tip-overs`;
+    sr.innerHTML = `Success <b>${tpSuccessPct()}%</b> \u00b7 ${tpProfile.deliveries} delivered \u00b7 ${l} lost or ticketed`;
     grid.appendChild(sr); }
   crewStoreCards(grid);   // THE STREET CREW (CREW)
   chargeStoreCards(grid);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
@@ -303599,6 +303763,22 @@ function tpRecordLost(n){
   })
     .then(rsp => rsp.ok ? rsp.json() : null)
     .then(data => { if(data && typeof data.lost === "number"){ tpProfile.lost = data.lost; tpSaveProfile(); } })
+    .catch(() => {});
+}
+/* A POLICE TICKET (policeTicket): already taken here; the server takes the same fine and the run against his success % */
+function tpSubmitTicket(why){
+  if(!IS_DEVVIT_BUILD) return;
+  fetch("api/tipsy/profile/ticket", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ why })
+  })
+    .then(rsp => rsp.ok ? rsp.json() : null)
+    .then(data => {
+      if(!data || typeof data.walletCents !== "number" || typeof data.lost !== "number") return;
+      tpProfile.walletCents = data.walletCents; tpProfile.lost = data.lost;
+      tpSaveProfile(); tpRender();
+    })
     .catch(() => {});
 }
 function tpSubmitHoodPurchase(hoodIndex){
@@ -306764,7 +306944,7 @@ requestTpProfile();
     const tk = (tpProfile.tickets || []).slice().reverse();
     if (!tk.length) return `<div class="grRow" style="opacity:.75;font-size:13px;padding:2px 4px">No tickets. A clean record.</div>`;
     const nm = k => (FLEET[k] || { name: 'Tipsey' }).name;
-    const rows = tk.slice(0, 5).map(x => `<div style="font-size:13px;padding:3px 4px">\u{1F3AB} ${POLICE_CALL.why[x.why] || 'Ticket'} <span style="opacity:.7">\u00b7 ${nm(x.kind)} \u00b7 ${new Date(x.t).toLocaleDateString()}</span></div>`).join('');
+    const rows = tk.slice(0, 5).map(x => `<div style="font-size:13px;padding:3px 4px">\u{1F3AB} ${POLICE_CALL.why[x.why] || 'Ticket'} <span style="opacity:.7">\u00b7 ${nm(x.kind)}${x.fine ? ' \u00b7 ' + tpMoney(x.fine) + ' fine' : ''} \u00b7 ${new Date(x.t).toLocaleDateString()}</span></div>`).join('');
     return `<div style="font-size:13px;font-weight:700;padding:2px 4px">${tk.length} ticket${tk.length === 1 ? '' : 's'} on record</div>${rows}`;
   }
   /* FLEET PICTOGRAMS (2026-10-24): little side views in the fleet's own
