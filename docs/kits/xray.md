@@ -9,7 +9,7 @@
 | X1 | **Tipsey ghosts at 5 of 5 rays** (3 of 5 on a mat), never at 0. The ghost is off in the garage, in cut-away rooms and behind glass. | 31 | K | ✅ (no stands on mats, decks or in the lift yet) |
 | X1h | **Coverage reaches the tallest declared height**, marching in steps of 8. | 4 | K | ✅ |
 | X1w | **The rays span his width (±34)**, so a gap you can see him through keeps the ghost off. | 4 | K | ✅ |
-| X3 | **Only the covered part ghosts.** Props are clipped at their cover line, and people are tested at the head (z + 125). | 9 | K | ☐ |
+| X3 | **Only the covered part ghosts.** Props are clipped at their cover line, and people are tested at the head (z + 125), and only ghost if their knees are hidden too: legs in plain view mean only something overhead (a sign, an awning) is over them (Sir, 2026-12-29). | 9 | K | ☐ |
 | X4 | **One x-ray test for everyone:** people, props, mats, rugs, customers and room furniture. | 11 | part (mats, customers and furniture opt in themselves) | ☐ |
 | X5 | **A ghost is plain teal** (`XRAY.col` 0x8fe3d0) built from the object's own shapes. | 7 | C (hand strokes) | ☐ palette |
 | X6 | **No pop or pulse:** the ghost eases, and features grow in. | 5 | K | ☐ stability |
