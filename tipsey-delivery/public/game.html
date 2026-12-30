@@ -1327,6 +1327,13 @@
   #tdReceipt .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;
     font-weight:800;color:#ff7a1a;text-transform:uppercase;margin-bottom:7px;}
   #tdReceipt .tdrHead.tdrLost{color:#c2452e;}
+  /* a fail card's sheet (failSheet): the receipt's own, in the card */
+  .failSheet{position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
+    padding:12px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,0.28);animation:failSheetUp .28s ease;}
+  @keyframes failSheetUp{from{transform:translateY(115%);}to{transform:none;}}
+  .failSheet .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;font-weight:800;color:#c2452e;text-transform:uppercase;margin-bottom:7px;}
+  .failSheet b, .failSheet .fsName{color:#b5540e !important;}
+  .failSheet .fsNote{text-align:center;font-weight:700;font-size:13px;line-height:1.25;margin:4px auto 0;max-width:94%;color:#5b6170;}
 
   /* ---------- HYDRANT CHALLENGE overlay ---------- */
   .hjHidden{display:none !important;}
@@ -1813,6 +1820,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=78d382f20289"></script>
+<script src="game-logic.js?v=2d49d8bf90c7"></script>
 </body>
 </html>

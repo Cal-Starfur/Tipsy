@@ -1326,6 +1326,13 @@
   #tdReceipt .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;
     font-weight:800;color:#ff7a1a;text-transform:uppercase;margin-bottom:7px;}
   #tdReceipt .tdrHead.tdrLost{color:#c2452e;}
+  /* a fail card's sheet (failSheet): the receipt's own, in the card */
+  .failSheet{position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;
+    padding:12px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,0.28);animation:failSheetUp .28s ease;}
+  @keyframes failSheetUp{from{transform:translateY(115%);}to{transform:none;}}
+  .failSheet .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;font-weight:800;color:#c2452e;text-transform:uppercase;margin-bottom:7px;}
+  .failSheet b, .failSheet .fsName{color:#b5540e !important;}
+  .failSheet .fsNote{text-align:center;font-weight:700;font-size:13px;line-height:1.25;margin:4px auto 0;max-width:94%;color:#5b6170;}
 
   /* ---------- HYDRANT CHALLENGE overlay ---------- */
   .hjHidden{display:none !important;}
@@ -66933,7 +66940,7 @@ function gpCard(scene){
   const [msg, sub] = GP.fail === 'beaten' ? ["Sigma wins.", GP.myS < gpPlan().fin.s ? "Home and parked. Again?" : "By " + gap + ". Again?"] : GP.fail === 'tipped over' ? ["Over you go.", "Number 4's all right. Ease off in the turns."]
     : GP.fail === 'left the course' ? ["Off the course.", "Keep inside the straw."] : ["Out of time.", "They're packing up the straw."];
   document.getElementById('gpCard')?.remove();
-  const card = document.createElement('div'); card.id = 'gpCard';
+  const card = document.createElement('div'); card.id = 'gpCard'; card.dataset.name = 'The Grand Prix';
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px";
   card.innerHTML = `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${msg}</h2>
     <p style="font-size:16px;line-height:1.5;max-width:330px;margin:5px 0;text-shadow:0 2px 3px #1d4d33;transform:translateY(-150px)">${sub}</p>
@@ -205838,7 +205845,7 @@ function blpCard(scene){
   card.innerHTML =
     `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
        <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),${ring};border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 ${m ? 17 : 13}px/1 system-ui,sans-serif;color:#2e3138;letter-spacing:.5px">${word}</div>
-       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${R.score} points</h2>
+       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #b5540e">${m ? "" : "No medal: "}${R.score} points</h2>
        <p style="font-size:16px;line-height:1.4;margin:2px 0;max-width:330px;text-shadow:0 2px 3px #b5540e">${m ? (m[0] === 'gold' ? "Top marks over the basin." : next ? (next[1] - R.score) + " more for " + next[0] + "." : "") : (next ? next[1] - R.score + " more for bronze." : "")}</p>
      </div>
      <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
@@ -205850,7 +205857,7 @@ function blpCard(scene){
        ${row(`<span style="color:#6b6558;font-weight:600">bronze ${BLP_PLAN.medals[2][1]} &middot; silver ${BLP_PLAN.medals[1][1]} &middot; gold ${BLP_PLAN.medals[0][1]}</span>`)}
        ${isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${best0}</span>`)}
      </div>`;
-  document.body.appendChild(card); cardRetryDock(card);
+  document.body.appendChild(card); cardRetryDock(card, !!m);
   document.body.classList.add('slFailUp');
   let gone = false;
   const close = () => { gone = true; card.remove(); document.body.classList.remove('slFailUp'); };
@@ -281367,11 +281374,27 @@ function hjwDrawSnap(scene, g, tau, f){
 /* TRY AGAIN SITS ON THE SCORE STRIP (Sir, 2026-12-16: "our try again is right in the middle of the screen and its taking away from the fail";
    "it should be every score strip"): a race's or challenge's finish card has its Try again just above the strip along its foot, clear of
    the crash in the middle of the screen -- set from the strip's own height, so a strip of two rows or three sits it right */
-function cardRetryDock(card){
+function cardRetryDock(card, won){
   if(!card) return;
-  const btn = card.querySelector('.slRetryBtn'), box = btn && btn.parentElement, strip = [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
+  const btn = card.querySelector('.slRetryBtn'), box = btn && btn.parentElement, strip = btn && !won ? failSheet(card) : [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
   if(!box || box === card || !strip) return;
   box.style.top = 'auto'; box.style.bottom = (strip.offsetHeight + 16) + 'px';
+}
+/* EVERY FAIL CARD IS THE LOST CARD'S SHEET (Sir, 2026-12-30, on a card's ball and floating title: "This doesn't look like our game"; then "switch the race
+   fail cards to this sheet too"): nothing floats over the game. The card's title (h2) is the sheet's red heading, its strip's rows the sheet's, the
+   line under the title a small note at its foot -- "By 4.6s. Again?" goes where the rival's time is on the sheet already */
+function failSheet(card){
+  const h = card.querySelector('h2'), p = card.querySelector('p'), div = (c, t) => { const e = document.createElement('div'); e.className = c; e.textContent = t; return e; };
+  let S = [...card.children].reverse().find(e => e.style && e.style.bottom === '0px');
+  if(!S){ S = document.createElement('div'); card.appendChild(S); }
+  const beat = S.children.length > 1; S.removeAttribute('style'); S.className = 'failSheet';
+  if(card.dataset.name) S.prepend(div('sheetRow', card.dataset.name));
+  const name = S.children[0]; if(name){ name.classList.add('fsName'); name.style.cssText = 'text-align:center;font-weight:800;font-size:15px;line-height:1.1'; }
+  const note = p ? p.textContent.replace(/\s*Again\?$/, '').trim() : '';
+  if(note && !(beat && /^By [\d.]+s\.$/.test(note))) S.append(div('fsNote', note));
+  if(h) S.prepend(div('tdrHead', h.textContent.trim().replace(/\.$/, '')));
+  const top = h && h.parentElement; if(top && top !== card) top.remove(); else { if(h) h.remove(); if(p) p.remove(); }
+  return S;
 }
 /* the original's meter (#hjUI: the bar, its green band, the TAP buttons), up while he is on the course */
 function hjwMeter(on){
