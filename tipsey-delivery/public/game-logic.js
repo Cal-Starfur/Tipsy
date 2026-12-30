@@ -2968,9 +2968,6 @@ function partyPose(c, t){
   } else if(c.anim === 'ride'){                              // MOTO RUSH: hands on the bars, leaning into the bends
     const ln = Math.sin(t*0.0016 + ph) + 0.4*Math.sin(t*0.0041 + ph*2);
     o.lift = c.racer ? [0.72, 0.72] : [1.05, 1.05]; o.bend = c.racer ? 0.2 : 0.35; o.da = 5*ln;   // (the racer down on his clip-ons, the chopper's arms up to its bars) o.th += 0.12*ln; o.dz = -2 + 0.8*Math.abs(Math.sin(t*0.02 + ph));
-  } else if(c.anim === 'aim'){                               // BUCK RIDGE: both arms up the rifle at the screen, a kick now and then
-    const u = (t*0.0009 + ph) % 1, kick = u < 0.06 ? 1 - u/0.06 : 0;
-    o.lift = [1.3 + 0.12*kick, 1.38 + 0.18*kick]; o.bend = [0.35, 0.05]; o.dz = -kick; o.th += 0.08*Math.sin(t*0.0013 + ph);
   } else if(c.anim === 'paddle'){                            // air hockey: the mallet hand darting about
     o.lift = [0.25, 1.0 + 0.18*Math.sin(t*0.013 + ph)]; o.bend = 0.3; o.da = 6*Math.sin(t*0.009 + ph);
   } else if(c.anim === 'shoot'){                             // pop-a-shot: up, shoot, down for the next ball
@@ -3040,15 +3037,14 @@ function partyPose(c, t){
   return o;
 }
 /* what a guest's near hand holds, at its screen point p (K the zoom) */
-/* HELD IN TWO HANDS (P28; Sir, 2026-12-30: "Trumpet rifle clarinet are all examples of a certain type that is currently wrong"): a thing played or aimed
-   goes where it is used -- a horn's mouthpiece to the lips, a rifle's butt in the shoulder -- and BOTH HANDS GO TO IT: it says where on it each hand
+/* HELD IN TWO HANDS (P28; Sir, 2026-12-30: "Trumpet rifle clarinet are all examples of a certain type that is currently wrong"): a thing played or swept with
+   goes where it is used -- a horn's mouthpiece to the lips, a drum on its sling at the waist -- and BOTH HANDS GO TO IT: it says where on it each hand
    is (near, far: [out to that hand's side, b, z], cm, in its own kit), and the arms are bent to reach them whatever the pose's lift says (twArm,
    the person drawer). frame: where it is on them; o: its kit's. A new one: a row here, drawn with twoKit, and its hold's `two` set from it */
 const TWO_HOLDS = {
   trumpet:  { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.12] }), o: { way: 'point', big: 1.1 }, near: [1.6, 0.5, 20], far: [1.6, 1.5, 13] },
   trombone: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.22] }), o: { way: 'point', big: 1 }, near: [0.8, 2.5, 26], far: [1.6, 2, 7] },
   clarinet: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 0.62, -0.78] }), o: { way: 'point', big: 1 }, near: [0.8, 0.4, 37], far: [0.8, 0.4, 20] },
-  rifle:    { frame: at => ({ a: at.side*(at.torsoW/2 - 1)*0.62, hand: [at.chest + 21, at.shoulderZ - 1.5], d: [0, 1, 0] }), o: { big: 1 }, near: [0.4, -4.5, -1.5], far: [0.4, 14, 2.4] },
   /* (a drum hung at the waist on its sling, a stick in each hand: the pose's lifts are its beats, twoBeat) */
   snare:    { frame: at => ({ a: 0, hand: [at.chest + 14, at.hipH - 3] }), o: { both: true }, near: at => [10, -8, 21 + 5*twoBeat(at, 1)], far: at => [10, -8, 21 + 5*twoBeat(at, 0)] },
   /* (swept with: the pole before the middle of them, a hand above the other on it; TWO_POLE its ends, cm from the hand's height and the floor) */
@@ -3071,13 +3067,6 @@ const PARTY_HOLD = {
   },
   /* (P26: each in its own shape, round where it is round, held by its stem, its foot, its handle) */
   flute(g, p, K, at){ heldKit(g, p, K, at).wine(0, 0, -4.4, { flute: true, drink: 0xf0d27c }); },
-  /* a light-gun rifle (the arcade's BUCK RIDGE): stock to the shoulder, the
-     barrel out past the hand toward the screen, orange plastic, a cable */
-  rifle(g, p, K, at){
-    if(!at) return;
-    const H = twoKit(g, p, K, at, 'rifle'), O = 0xff8a3a; if(!H) return;
-    const stock = () => { H.solid([[-1.6, -26, -1], [1.6, -26, -1], [1.6, -26, 9], [-1.6, -26, 9], [-1.4, -8, 2], [1.4, -8, 2], [1.4, -8, 6], [-1.4, -8, 6]], 0x8a5a34); H.box(-1.8, 1.8, -27.4, -26, -1.4, 9.4, 0x2a2c30); }, body = () => { H.solid([[-1.2, -6, -5], [1.2, -6, -5], [1.2, -2, 3], [-1.2, -2, 3], [1.2, -9, -4], [-1.2, -9, -4], [1.2, -7, 3], [-1.2, -7, 3]], 0x8a5a34); H.box(-2, 2, -9, 10, 1.6, 7, O).seam('x', 0.05, 0.5, 0.95, 0.5, 0xb85c1a, 0.5); H.box(-1, 1, -3, 7, 7.4, 9.6, 0x2a2c30); }, barrel = () => { H.box(-1.9, 1.9, 10, 26, 1.4, 5, 0x8a5a34); H.rod([0, 10, 5.4], [0, 44, 5.4], 1.1, O); H.rod([0, 43, 5.4], [0, 46, 5.4], 1.4, 0x2a2c30); H.rod([0, 41, 6.6], [0, 41, 8.4], 0.4, 0x2a2c30); };
-    H.sort([[[0, -20, 0], stock], [[0, 0, 0], body], [[0, 28, 0], barrel]]); },
   wine(g, p, K, at){ heldKit(g, p, K, at).wine(0, 0, -4.4, {}); },
   beer(g, p, K, at){ heldKit(g, p, K, at).glass(0, 0, -3, { h: 16, drink: 0xd99a2b, foam: true }); },
   shaker(g, p, K, at){ const H = heldKit(g, p, K, at); H.turn(0, 0, [[-9, 3.4], [6, 4.4, 0xb9c0c6]], { gloss: true }); H.turn(0, 0, [[5.6, 4.6], [6.6, 4.6, 0xd5dade], [11, 2.6], [11.6, 2.4]], { gloss: true }); H.turn(0, 0, [[11.4, 2.1], [14.4, 1.7, 0xb9c0c6]], { gloss: true }); },
@@ -173265,16 +173254,16 @@ function houseCanopy(fn){
            light-gun hunting cabinet in place of the front row's last two --
            one wide screen (fx 'buck': a ridge at dusk, bucks crossing, the
            two players' crosshairs), a lit orange header with a pair of
-           antlers on it, the gun ledge with its two holsters, camo on the
-           kick plate. Two players stand back from it, rifles up. */
+           antlers on it, the ledge with its two control pods, camo on the
+           kick plate. Two players at it, hands on the pods (no rifles: Sir, 2026-12-30, "why don't we just remove rifle from the game"). */
         fit(5574, 5754, 266, 360, 280, 1, z => {
           const cam = ['#3d5a32', '#5a6a3a', '#2e3f26', '#6a5a3a'];
           box(5578, 5750, 270, 330, z, z + 200, '#2e3f26', '#3d5a32', '#26341f');
           for(let k = 0; k < 9; k++){ const a = 5584 + k*18; F(a, a + 14 + (k % 3)*4, z + 8 + (k % 2)*10, z + 30 + (k % 3)*8, cam[k % 4], null, 0, 330.3); }   // camo
           F(5590, 5738, z + 84, z + 178, '#0b0d12', null, 0, 330.3);                                      // the screen (fx)
           F(5586, 5742, z + 178, z + 184, '#ff8a3a', null, 0, 330.4); F(5586, 5742, z + 78, z + 84, '#ff8a3a', null, 0, 330.4);
-          box(5578, 5750, 330, 358, z + 66, z + 76, '#1a1d21', '#23272c', '#141619');                      // the gun ledge
-          for(const ha of [5618, 5710]) box(ha - 12, ha + 12, 336, 352, z + 76, z + 90, '#2b3138', '#23292f', '#1c2126');   // holsters
+          box(5578, 5750, 330, 358, z + 66, z + 76, '#1a1d21', '#23272c', '#141619');                      // the ledge
+          for(const ha of [5618, 5710]) box(ha - 12, ha + 12, 336, 352, z + 76, z + 90, '#2b3138', '#23292f', '#1c2126');   // the control pods
           box(5574, 5754, 266, 336, z + 200, z + 240, '#ff8a3a', '#e0702a', '#c05e22');                    // the header
           F(5580, 5748, z + 206, z + 234, '#ffb070', null, 0, 336.3);
           blockWordIn('BUCK RIDGE', 5590, 5738, z + 210, z + 232, 336.6, '#2a1a10', null, 4);
@@ -173283,8 +173272,8 @@ function houseCanopy(fn){
             tube(ab + s2*24, 300, zt + 28, ab + s2*22, 300, zt + 50, 2, '#d8c49a'); tube(ab + s2*30, 300, zt + 34, ab + s2*44, 300, zt + 48, 2, '#d8c49a'); }
           box(5652, 5676, 290, 310, z + 236, z + 246, '#6a4a2a', '#5a3e22', '#4a321c');
         }, { fx: { kind: 'buck', a: 0, b: 0 } });
-        upItem(5664, 420, { live: [{ a: 5622, b: 420, z: Z2, th: -Math.PI/2, seed: 0xb0c, kind: 'dad', anim: 'aim', hold: 'rifle', ph: 0 },
-                                   { a: 5708, b: 420, z: Z2, th: -Math.PI/2, seed: 0xb1d, kind: 'kid', anim: 'aim', hold: 'rifle', ph: 0.45 }] });
+        upItem(5664, 388, { live: [{ a: 5622, b: 388, z: Z2, th: -Math.PI/2, seed: 0xb0c, kind: 'dad', anim: 'play', ph: 0 },
+                                   { a: 5708, b: 384, z: Z2, th: -Math.PI/2, seed: 0xb1d, kind: 'kid', anim: 'play', ph: 0.45 }] });
         /* MOTO RUSH (Sir, 2026-10-15: "a motorcycle racing game here its two
            side by side so players can race"): a twin sit-down racer -- a
            shared lit header over two screen towers, each screen running its
