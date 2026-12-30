@@ -1333,7 +1333,10 @@
   @keyframes failSheetUp{from{transform:translateY(115%);}to{transform:none;}}
   .failSheet .tdrHead{text-align:center;font-size:12px;letter-spacing:1.4px;font-weight:800;color:#c2452e;text-transform:uppercase;margin-bottom:7px;}
   .failSheet b, .failSheet .fsName{color:#b5540e !important;}
-  .slRetryBtn.fsNot{position:static;transform:none;width:min(200px,52vw);padding:10px 0;font-size:15px;letter-spacing:.5px;background:#f0ece0;color:#2e3138;box-shadow:0 3px 0 #b9b3a3;}
+  /* (the fail cards' Not now is the answer he turns a mission down with: #docNo's -- Sir, 2026-12-30: "Make it dark like the in game version") */
+  .fsNot{border:0;border-radius:14px;background:#3a3f4a;color:#e8eaef;font:800 14px/1.2 system-ui,-apple-system,sans-serif;padding:9px 13px 10px;
+    box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;}
+  .fsNot:active{background:#2a2e36;}
   .failSheet .fsNote{text-align:center;font-weight:700;font-size:13px;line-height:1.25;margin:4px auto 0;max-width:94%;color:#5b6170;}
 
   /* ---------- HYDRANT CHALLENGE overlay ---------- */
@@ -1821,6 +1824,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=39e4e6462084"></script>
+<script src="game-logic.js?v=0f905ce335da"></script>
 </body>
 </html>

@@ -279561,10 +279561,10 @@ function cardRetryDock(card, won){
   if(!won) failNotNow(box);
   box.style.top = 'auto'; box.style.bottom = (strip.offsetHeight + 16) + 'px';
 }
-/* NOT NOW (Sir, 2026-12-30: "Do we get an option to not try again?"; "yes add the not now under try again"): a small cream button under Try again. It does
+/* NOT NOW (Sir, 2026-12-30: "Do we get an option to not try again?"; "yes add the not now under try again"): the dark answer he turns a mission down with, under Try again. It does
    what a tap anywhere else on the card does -- the card's own pointerdown puts it away -- so it needs no handler of its own */
 function failNotNow(box){
-  const b = document.createElement('button'); b.className = 'slRetryBtn fsNot'; b.textContent = 'Not now';
+  const b = document.createElement('button'); b.className = 'fsNot'; b.textContent = 'Not now';
   box.style.gap = '12px'; box.append(b);
 }
 /* EVERY FAIL CARD IS THE LOST CARD'S SHEET (Sir, 2026-12-30, on a card's ball and floating title: "This doesn't look like our game"; then "switch the race
