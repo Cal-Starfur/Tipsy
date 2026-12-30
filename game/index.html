@@ -210438,7 +210438,7 @@ function cplHandAt(now){
     if(CPL.hw){ const w = hospWalkAt(CPL.hw, now); if(w) return w; }
   }
   const pts = cplHandPath(), L = walkPathLen({ pts }), T = L/CPL_HAND.v, per = 2*(T + CPL_HAND.rest);
-  if(typeof fsShown === "function" && fsShown()){ const p = walkPathPoint(pts, 0); return { x: p.x, y: p.y, z: p.z, th: Math.PI/2, moving: false }; }   // (Sir, 2026-12-05: "when the race is on there should not be this person walking on it": the Scramble's course crosses his shelf path -- he waits at the stair's foot till it is packed up)
+  if((typeof CPL !== "undefined" && CPL.crewOn) || (typeof fsShown === "function" && fsShown())){ const p = walkPathPoint(pts, 0); return { x: p.x, y: p.y, z: p.z, th: Math.PI/2, moving: false }; }   // (Sir, 2026-12-05: "when the race is on there should not be this person walking on it": the Scramble's course crosses his shelf path -- he waits at the stair's foot till it is packed up; and while the letters' crews are out no one walks the hill: cplCrewAt)
   let t = now % per, d, back = false, moving = true;
   if(t < CPL_HAND.rest){ d = 0; moving = false; }
   else if(t < CPL_HAND.rest + T) d = (t - CPL_HAND.rest)*CPL_HAND.v;
@@ -210544,7 +210544,7 @@ CITY_PEOPLE.add({ name: 'Costa Palma letters', where: "the hillside letters behi
    letters are all up and lit every night (cplDone). Nothing of a run is saved (R10): a reload starts it again at the bay. */
 const CPL = { stage: 'idle', rw: null, M: null, hw: null, park: null, call: null, bot: null, t0: 0, flyT0: 0, boltT0: 0, litT0: 0,
               kidsOn: false, crewOn: false, snooze: null, gate: false, handAtYard: false, atGate: false,
-              trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, crew: null, wrongT: 0, boss: null, rig: null,
+              trucks: null, cur: 0, up: new Set(), carry: null, slot: -1, turn: [0, 0, 0], wrongT: 0, boss: null, rig: null,
               u: 0, held: false, hookT: 0, zoom0: null,
               navKey: null, out: null,                                                  // (the first truck's crew getting out: cplCrewOut)
               sw: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 } };           // (the load's swing under the drone: cplSwingTick)                              // (THE WINCH: how far this lower or raise has gone, 0..1; the button held)
@@ -210573,8 +210573,7 @@ const CPL_RUN = {
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
   rigger: { x: 29740, y: -600 },            // Wren Ochoa's place: the pavement by the trailer, near where the cables come down
   botV: 0.22,                               // the drone's own pace flying home (its vMax)
-  crew: [{ name: 'Pilar Quintero', post: [30760, -3470], shelf: 2, seed: 0xc7c52, sex: 'f' },
-         { name: 'Lowell Duarte', post: [30900, -3480], shelf: 2, seed: 0xc7c94 }],
+  crew: [{ seed: 0xc7c52, sex: 'f' }, { seed: 0xc7c94, sex: 'm' }, { seed: 0xc7d13, sex: 'm' }, { seed: 0xc7d27, sex: 'f' }, { seed: 0xc7d3b, sex: 'f' }, { seed: 0xc7d4f, sex: 'm' }],   // (two at each gap: cplCrewAt)
   people: { boss: { seed: 0xc7c31, sex: 'm' }, rigger: { seed: 0xc7c73, sex: 'f' } }
 };
 function cplBusy(){ return CPL.stage !== 'idle'; }
@@ -210694,14 +210693,14 @@ function cplTagTick(ow, now, dt){
   if(!CPL.tags || CPL.tags.i !== i){ CPL.tags = [0, 1].map(() => ({ st: 'idle', q: 0, r: 0, hand: null })); CPL.tags.i = i; }
   const o = CPL.stage === 'fly' && CPL.carry ? cplLoadAt(ow.px, ow.py, ow.z) : null, len = CPL_RIG.tag, w = CPL.sw;
   for(const k of [0, 1]){
-    const T = CPL.tags[k], S = cplCrewSpot(k, i), W = CPL.crew && CPL.crew[k], at = W && W.gap === i && W.leave == null && walkPathAt(W, now), hz = S.z + C.up;
+    const T = CPL.tags[k], S = cplCrewSpot(k, i), hz = S.z + C.up;
     if(o){
       const a = cplTagFoot(o, k), f = Math.max(0, Math.min(1, (a.z - hz)/len)); T.a = a; T.lx = a.x + w.x*0.9*f; T.ly = a.y + w.y*0.9*f;
     }
     if(!T.a) continue;
     const ld = Math.hypot(T.lx - S.x, T.ly - S.y) || 1; T.dx = (T.lx - S.x)/ld; T.dy = (T.ly - S.y)/ld;
     const run = Math.max(1, ld - C.ahead), away = q => { const e = ld - C.ahead - run*q; return Math.hypot(T.lx - T.dx*e - T.a.x, T.ly - T.dy*e - T.a.y, hz - T.a.z); };   // (how far their hands are from the foot, q of the way in)
-    const go = o && at && at.there && CPL.u > 0.02 && ld < C.from && T.a.z - len < hz - 14, step = C.v*dt/run, q0 = T.q;
+    const go = o && CPL.crewOn && CPL.u > 0.02 && ld < C.from && T.a.z - len < hz - 14, step = C.v*dt/run, q0 = T.q;
     if(!go || (T.st === 'hold' && away(1) > len)) T.st = 'idle';
     else if(T.st === 'idle') T.st = 'in';
     if(T.st === 'in'){ T.q = Math.min(1, T.q + step); if(T.q >= 1){ T.st = 'hold'; T.r = 1; } }
@@ -210897,57 +210896,28 @@ function cplKidAt(k, now){
   const q = CPL_KIDS[k], ch = CPL.litT0 > 0 && now > CPL.litT0;
   return { x: q[0], y: q[1], th: ch ? -Math.PI*0.75 + (k - 2.5)*0.08 : -Math.PI/2 + Math.sin(now/1900 + k)*0.5, moving: false, cheer: ch };
 }
-/* THE HILLSIDE CREW: at their posts on the second shelf, or walking to the gap they work and back (the shelf's height along
-   the way), catching (arms up) and bolting (busy hands) there, facing the letter */
-function cplCrewPost(k){ const C = CPL_RUN.crew[k]; return { x: C.post[0], y: C.post[1], z: cplShelfZ(C.shelf) }; }
+/* THE HILLSIDE CREW (Sir, 2026-12-30: "I don't want to see the crew moving around on the hill side they should be there waiting on the launch of the
+   mission"): two at each gap, at their own feet of it from before he starts to the end (k: the gap's place in MISSING, two by two). They look down to
+   the street for him, turn to the gap as its letter comes over it (CPL.turn), and only step in to take their line and to bolt it */
 function cplCrewSpot(k, i){ const L = cplLetters()[i]; return { x: L.xc + (k ? 175 : -175), y: L.yf + 70, z: L.z0 }; }
-function cplCrewFor(i){ return [0, 1]; }
-/* THEIR WAY (Sir, 2026-12-30: "the crew isnt staying on the path they are walking through the letters"): along each shelf in front of its letters and their
-   floodlights -- the first shelf's gravel path (CPL_PLAN.PATH), the same strip on the second -- and between the two by the dirt trail past COSTA's last A;
-   in to a gap, or out from it, only straight across at their own side of it, where nothing stands */
-const CPL_CREW = { lane: { 1: -2590, 2: -3480 }, trail: [[29700, -3420], [29610, -3320], [29590, -3200], [29600, -3040], [29600, -2760]], v: 0.13, vMax: 0.17, ms: 22000 };
-function cplCrewPath(from, to){
-  const C = CPL_CREW, shelf = p => p.z > (cplShelfZ(1) + cplShelfZ(2))/2 ? 2 : 1, a = shelf(from), b = shelf(to), out = [], add = (x, y) => {
-    const q = out[out.length - 1] || from, n = Math.max(1, Math.ceil(Math.hypot(x - q.x, y - q.y)/80)); for(let i = 1; i <= n; i++){ const X = q.x + (x - q.x)*i/n, Y = q.y + (y - q.y)*i/n; out.push({ x: X, y: Y, z: miradorGroundZ(X, Y) }); } };
-  out.push(from); add(from.x, C.lane[a]);
-  if(a !== b){ const T = a === 2 ? C.trail : C.trail.slice().reverse(); add(T[0][0], C.lane[a]); for(const [x, y] of T) add(x, y); add(T[T.length - 1][0], C.lane[b]); }
-  add(to.x, C.lane[b]); add(to.x, to.y); out[out.length - 1] = to;
-  return out.filter((p, i) => !i || Math.hypot(p.x - out[i - 1].x, p.y - out[i - 1].y) > 0.5);
-}
 function cplCrewAt(k, now){
   if(!CPL.crewOn) return null;
-  const W = CPL.crew && CPL.crew[k];
-  if(W){ const p = walkPathAt(W, now); if(p){ const L = W.gap >= 0 ? cplLetters()[W.gap] : null;
-    if(p.there && L) p.th = Math.atan2(L.yf - p.y, L.xc - p.x);
-    const T = p.there && W.leave == null && CPL.tags && CPL.tags.i === W.gap ? CPL.tags[k] : null;                  // (on their tag line: cplTagTick)
-    if(T && T.x != null && (T.q > 0 || T.st !== 'idle')){ p.x = T.x; p.y = T.y; p.th = T.th; p.moving = T.mv; }
-    const g = T ? (T.st === 'hold' ? 1 : T.st === 'in' ? Math.max(0, (T.q - 0.4)/0.6) : T.r) : 0;
-    p.jog = p.moving && !T;
-    return Object.assign(p, { work: g > 0 ? 'line' : p.there && CPL.slot === W.gap && CPL.stage === 'set' && !(T && T.q > 0) ? 'bolt' : null, grab: g }); }
-    CPL.crew[k] = null; }
-  const P = cplCrewPost(k), F = cplLetters()[CPL_PLAN.MISSING[1]];
-  return { x: P.x, y: P.y, z: P.z, th: lhGlance(Math.atan2(F.yf - P.y, F.xc - P.x), now, 11 + k), moving: false };
+  const q = k >> 1, side = k & 1, i = CPL_PLAN.MISSING[q], S = cplCrewSpot(side, i), L = cplLetters()[i], Kb = CPL_RUN.kerb, u = CPL.turn[q];
+  const p = { x: S.x, y: S.y, z: S.z, moving: false, there: true }, a = lhGlance(Math.atan2(Kb.y - S.y, Kb.x - S.x), now, 11 + k), b = Math.atan2(L.yf - S.y, L.xc - S.x);
+  p.th = a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*u*u*(3 - 2*u);
+  const T = CPL.tags && CPL.tags.i === i ? CPL.tags[side] : null;                          // (on their tag line: cplTagTick)
+  if(T && T.x != null && (T.q > 0 || T.st !== 'idle')){ p.x = T.x; p.y = T.y; p.th = T.th; p.moving = T.mv; }
+  const g = T ? (T.st === 'hold' ? 1 : T.st === 'in' ? Math.max(0, (T.q - 0.4)/0.6) : T.r) : 0;
+  return Object.assign(p, { work: g > 0 ? 'line' : CPL.slot === i && CPL.stage === 'set' && !(T && T.q > 0) ? 'bolt' : null, grab: g });
 }
+/* each two's turn to their gap and back */
+function cplCrewTurn(dt){ CPL_PLAN.MISSING.forEach((i, q) => { const on = CPL.slot === i && (CPL.stage === 'fly' || CPL.stage === 'set'); CPL.turn[q] = Math.max(0, Math.min(1, CPL.turn[q] + (on ? dt : -dt)/550)); }); }
 function cplCrewLook(k){
   const key = 'crew' + k;
   if(_cplLooks[key]) return _cplLooks[key];
   const C = CPL_RUN.crew[k], U = MAINT_UNIFORM, B = streetLook(C.seed, { adult: true, aid: 'none', type: C.sex === 'f' ? 'woman' : 'man', sex: C.sex || 'm' });
   return (_cplLooks[key] = Object.assign({}, B, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
 }
-/* the gap the next letter goes to: the crew are off to it as soon as they are done with the last, to be there by the time he has the letter
-   (Sir, 2026-12-30: "they should be there waiting for me by the time i pick up the letter") */
-function cplCrewNext(now){ const T = CPL.trucks && CPL.trucks[CPL.cur], g = T ? cplGapsFor(T.ch) : []; if(g.length) cplCrewGo(now, g[0]); else cplCrewHome(now); }
-function cplCrewGo(now, i){
-  CPL.crew = CPL.crew || [null, null];
-  if(CPL.crew.every(W => W && W.gap === i && W.leave == null)) return;                 // (on their way to it, or there)
-  for(const k of cplCrewFor(i)){
-    const p = cplCrewAt(k, now) || cplCrewPost(k), to = cplCrewSpot(k, i), L = cplLetters()[i];
-    const pts = cplCrewPath({ x: p.x, y: p.y, z: p.z || 0 }, to), v = Math.max(CPL_CREW.v, Math.min(CPL_CREW.vMax, walkPathLen({ pts })/CPL_CREW.ms));
-    CPL.crew[k] = { pts, v, t0: now, leave: null, th0: p.th, faceTh: Math.atan2(L.yf - to.y, L.xc - to.x), gap: i };
-  }
-}
-function cplCrewThere(now, i){ return cplCrewFor(i).every(k => { const W = CPL.crew && CPL.crew[k]; const p = W && walkPathAt(W, now); return p && p.there; }); }
-function cplCrewHome(now){ if(CPL.crew) for(const W of CPL.crew) if(W && W.leave == null) W.leave = now; }
 /* the drone on its own: called in (come: braking to a stop, its nose up as it does), or home after the loan */
 function cplBotAt(now){
   const B = CPL.bot;
@@ -211029,7 +210999,7 @@ function cplCallTick(scene, ow, now){
   ow.fly = fl; ow.z = P.z; fl.ph = 'air'; fl.spin = 1; fl.rot = P.rot; fl.zHold = P.z;
   CPL.park = { x: Q.x, y: Q.y, a: Q.a }; CPL.bot = null; CPL.call = null;
   Object.assign(CPL.sw, { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 });
-  CPL.stage = 'site'; CPL.flyT0 = now; cplCrewNext(now);
+  CPL.stage = 'site'; CPL.flyT0 = now;
 }
 function cplDecline(){
   const scene = scn();
@@ -211277,13 +211247,13 @@ function cplTick(scene, ow){
   /* who is where in its hours, moved only while unseen (R13): the kids on the playground; the kerb's people and the crew */
   if(!scene.visWorldPt(23700, -900, 900, 200)) R.kidsOn = cplBusy() && R.stage !== 'ask' && R.stage !== 'pull';
   const duskOn = !cplDone() && (cplBusy() || missionInWindow(MISSIONS['letters-on-hill'].window));
-  if(!R.crew && !R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -3200, 1500, 700) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
+  if(!R.boss && !R.rig && !cplBusy() && !scene.visWorldPt(29900, -2700, 1900, 1200) && !scene.visWorldPt(CPL_RUN.kerb.x, CPL_RUN.kerb.y, 1400, 600)){
     R.crewOn = duskOn;
     R.trucks = null; R.out = null;                         // (the kerb is empty till he stops: cplConvoyStart)
   }
   cplConvoyTick(now);
+  cplCrewTurn(Math.min(50, scene._frameDt || 16));
   cplNavTick(scene);
-  if(R.crew && R.crew.every(W => !W || (W.leave != null && !walkPathAt(W, now)))) R.crew = null;
   if(scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.snooze && !owMatContains(scene, R.snooze.mat)) R.snooze = null;
   const armed = B => !R.snooze && matHighlightState(scene, B.mat, scene.mode) === "armed";
@@ -211353,7 +211323,6 @@ function cplTick(scene, ow){
       T.letter = false; R.carry = { ch: T.ch }; R.u = 0; R.hookT = 0; R.stage = 'lift';
       ow.fly.hold = { x: D.x, y: D.y, z: cplPickZ() };                   // (over the letter, to draw it straight up)
       if(R.cur === 0) scene.npcSay('cplRig', () => cplRiggerAt(scene.time.now), "She's on! Easy, she swings in this wind.", 2800);
-      const g = cplGapsFor(T.ch); if(g.length) cplCrewGo(now, g[0]);
       if(typeof sfxThump === "function") sfxThump(0.3);
       return;
     }
@@ -211372,7 +211341,7 @@ function cplTick(scene, ow){
       { const K = fl.smack; fl.smack = null; if(K && K.v >= CPL_BREAK.v && !(R.u > 0)){ cplBreak(scene, ow, now, K); return; } }
       const i = cplNearGap(ow);
       /* by the gap its height is his, as at the truck: down (or up) to the ring, till the letter fills its outline */
-      if(!(R.u > 0)){ const n = cplGapNearest(ow), S = n >= 0 ? cplSlot(n) : null; if(S && Math.hypot(ow.px - S.x, ow.py - S.y) < CPL_RUN.winch.zone) cplCrewGo(now, n); fl.work = S ? cplWork(ow, S.x, S.y, 0) : null; cplView(!!fl.work && fl.work.near); }
+      if(!(R.u > 0)){ const n = cplGapNearest(ow), S = n >= 0 ? cplSlot(n) : null; fl.work = S ? cplWork(ow, S.x, S.y, 0) : null; cplView(!!fl.work && fl.work.near); }
       if(i < 0){
         /* strayed off with the letter part down: it winds itself back in */
         if(R.u > 0) R.u = Math.max(0, R.u - dtW/1600);
@@ -211388,7 +211357,7 @@ function cplTick(scene, ow){
       R.slot = i;
       if(R.held && (R.u > 0 || cplTrue(ow, i))){
         /* it goes down as he holds; the last of it only true over the pegs, with the crew there to take it */
-        const S = cplSlot(i), ok = cplTrue(ow, i) && cplCrewThere(now, i) && !!CPL.tags && CPL.tags.every(T => T.st === 'hold');   // (each with their line)
+        const S = cplSlot(i), ok = cplTrue(ow, i) && !!CPL.tags && CPL.tags.every(T => T.st === 'hold');   // (each with their line)
         fl.work = { k: Wn.k, z: S.z };
         const top = ok || R.u > Wn.stop ? 1 : Wn.stop;
         if(ow.z > S.z - 60) R.u = Math.min(top, R.u + dtW/Wn.setMs);       // (up at its height first: room for the letter to hang)
@@ -211404,7 +211373,7 @@ function cplTick(scene, ow){
     case 'set':
       if(now > R.boltT0 + CPL_RUN.boltMs){
         R.up = new Set(R.up); R.up.add(R.slot); R.carry = null; R.u = 0; R.slot = -1; R.boltT0 = 0;
-        cplCrewNext(now);
+       
         if(ow.fly) ow.fly.hold = null;
         if(cplOpenGaps().length){ R.stage = 'site'; cplView(false); }           // (the last one's lights seen wide)
         else { R.stage = 'lights'; R.skyT = now; R.skyV0 = NIGHT_HOLD.v != null ? NIGHT_HOLD.v : nightLevel(); R.litT0 = now + CPL_RUN.sky.lit; }
@@ -211569,14 +211538,14 @@ function cplBrokeDone(scene, again){
   const R = CPL; if(!scene || R.stage !== 'broke') return;
   const now = scene.time.now, ow = scene.ow, P = R.park, C = CPL_RUN.call;
   cplView(false); cplConvoyReset(); R.trucks[0].st = 'parked';
-  Object.assign(R, { broke: null, up: new Set(), carry: null, slot: -1, u: 0, held: false, hookT: 0, boltT0: 0, crew: null, rig: null, tags: null });
+  Object.assign(R, { broke: null, up: new Set(), carry: null, slot: -1, u: 0, held: false, hookT: 0, boltT0: 0, rig: null, tags: null });
   Object.assign(R.sw, { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0 });
   if(again && P && ow.fly){
     const fl = ow.fly, x = P.x + C.off.x, y = P.y + C.off.y, items = scene.items;
     owStandUpAt(scene, x, y, -Math.PI/2); scene.items = items || [];
     ow.fly = fl; ow.z = Math.max(flyTerrainZ(scene, x, y) + FLEET.dronelift.ctl.fly.cruiseZ, flySurfaceZ(scene, x, y) + FLEET.dronelift.ctl.fly.clear);
     Object.assign(fl, { ph: 'air', spin: 1, hold: null, work: null, wz: null, zt: null, vx: 0, vy: 0, vz: 0, needZ: 0, needT: 0, smack: null, hopZ: null }); fl.zHold = ow.z;
-    cplView(true); R.t0 = now; R.flyT0 = now; R.stage = 'site'; cplCrewNext(now);
+    cplView(true); R.t0 = now; R.flyT0 = now; R.stage = 'site';
     return;
   }
   if(ow.fly) ow.fly.hold = null;
