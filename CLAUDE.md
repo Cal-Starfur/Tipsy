@@ -71,9 +71,11 @@
 - Anyone who walks up to Tipsey to talk, hand something over or give a card meets him
   FACE TO FACE: they come up with `meetWalk(ow, from, t0, side)` and every frame they
   stand there call `meetTick(scene, ow, M)`, which turns Tipsey to them and holds him.
-  They stand side by side across the screen, each turned straight to the other (Sir, 2026-12-15: "its important
-  that they face each other not that we see both faces": `MEET.cheat` 0, no turn toward the camera). Pick `side`
-  (-1 left, +1 right) so neither stands behind a pole, wing or wall.
+  They stop IN FRONT of him the way he already faces, never past him, so he need not turn (Sir, 2026-12-28: "they
+  shouldn't go past tipsey and make him turn"; 2026-12-30: "switch all the other missions to the walk up rule"):
+  `meetTo` picks the spot for every walk-up (`meetWalk`, `fmMeetWalk`, a rival after a finish) -- never work one out by
+  hand. `side` (-1 left, +1 right) is only for when there is no room ahead of him. They face each other straight
+  (Sir, 2026-12-15: `MEET.cheat` 0, no turn toward the camera). `node tools/review/walkups.js` must PASS.
 - Rivals (the Chief, Sprocket, Atlas, Dash, any new one): Tipsey is never moved for the talk -- he stays where he
   stopped and the two turn to face each other (`rivalFaceSpot` / `rivalFaceTick`); the rival turns back to the street
   after. Screenshot the meeting to confirm they face each other.
