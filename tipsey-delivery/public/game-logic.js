@@ -287847,13 +287847,18 @@ function kglGidWay(a, b, ow){
   const y0 = Math.min(ow.py, H.y) - 135, y1 = Math.max(ow.py, H.y) + 135, x0 = Math.min(ow.px, H.x) - 60, x1 = Math.max(ow.px, H.x) + 60;
   const W = [[a, b], [a, { x: (x0 + x1)/2, y: y1 }, b], [a, { x: (x0 + x1)/2, y: y0 }, b], [a, { x: x0, y: y1 }, { x: x1, y: y1 }, b], [a, { x: x0, y: y0 }, { x: x1, y: y0 }, b]];
   return W.find(Q => room(Q) > 85) || W.reduce((m, Q) => room(Q) > room(m) ? Q : m); }
-/* his place: at Tipsey's side, the two of them facing Axle: behind Tipsey across the screen and a little up it, so he hides nobody and nobody's words hide him */
+/* his place: abreast of Tipsey, a touch back, the two of them facing Axle (Sir, 2026-12-30: "when Gideon pulls in he makes sense with this new rule too": nobody goes past Tipsey or makes him turn, and he is not left behind his back):
+   the side of him where, across the screen, he hides neither of them nor stands behind them, the nearer the gate first. (f: which way they face) */
 function kglGidSpot(ow){
-  const H = kglAxBy(ow.px, ow.py), d = Math.hypot(H.x - ow.px, H.y - ow.py) || 1, ux = (H.x - ow.px)/d, uy = (H.y - ow.py)/d, at = (k, up) => ({ x: ow.px - ux*k - up, y: ow.py - uy*k - up });
-  return [at(135, 45), at(135, 0), at(20, 100), at(20, -100)].find(p => p.x > KG.gate.x + 70 && p.x < 29600 && !kgSolidAt(p.x, p.y, 30)) || at(135, 45); }
+  const H = kglAxBy(ow.px, ow.py), f = Math.atan2(H.y - ow.py, H.x - ow.px), ux = Math.cos(f), uy = Math.sin(f), G = KG.gate; let best = null;
+  for(const sd of [1, -1]) for(const lat of [105, 130]) for(const back of [10, 40, 70, 100]){
+    const x = ow.px - ux*back - uy*sd*lat, y = ow.py - uy*back + ux*sd*lat, across = o => Math.abs((x - o.x) - (y - o.y));
+    const hid = Math.max(0, 95 - across({ x: ow.px, y: ow.py })) + Math.max(0, 95 - across(H)), bad = !(x > G.x + 70 && x < 29600) || kgSolidAt(x, y, 30) ? 1e5 : 0;
+    const v = bad + hid*10 + back + (lat - 105) + Math.hypot(x - G.x, y - G.y)*0.1; if(!best || v < best.v) best = { x, y, f, v }; }
+  return best; }
 function kglGidUp(ow, now){
-  const G = KG.gate, gate = { x: G.x + 60, y: G.y - 20 }, end = kglGidSpot(ow), W = kglGidWay(gate, end, ow); KGL.gid = null;
-  kglGidWalk([{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }, ...W], now + 250); }
+  const G = KG.gate, gate = { x: G.x + 60, y: G.y - 20 }, end = kglGidSpot(ow), pre = { x: end.x - Math.cos(end.f)*70, y: end.y - Math.sin(end.f)*70 }, W = kglGidWay(gate, pre.x > G.x + 60 ? pre : end, ow); KGL.gid = null; if(pre.x > G.x + 60) W.push(end);
+  kglGidWalk([{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }, ...W], now + 250); KGL.gid.face = end.f; }   // (the last of it the way they face: he draws up level, already looking at Axle)
 /* Tipsey's answer: "Umm...", said, no buttons (Sir, 2026-12-29: "should be regular text and he shouldnt get a not [n]ow"), brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
    consent in the situation"): Yes, and off to his kart and the race; Not now, and no race */
 function kglGidGo(go, no){
@@ -287863,7 +287868,7 @@ function kglGidGo(go, no){
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
   const L = KGL_DRIVERS.gideon.look(), at = out ? null : kglGidAt(now);
-  if(at && at.moving) G.th = rivalFaceEase(G.th, at.th, 60);
+  if(at && (at.moving || G.face != null)) G.th = rivalFaceEase(G.th, at.moving ? at.th : G.face, 60);
   if(at && G.foot) fbPerson(scene, keyQueue, layerFor, { x: at.x, y: at.y, th: G.th, moving: at.moving }, L);   // (on his feet after the race, the scooter by his kart till he goes)
   const park = out || G.foot, p = park ? KGL_GID : at, th = park ? 0 : G.th; if(!scene.visProp("people", p.x, p.y)) return;
   keyQueue(p.x, p.y, () => scene.drawScooterRider(layerFor(p.x, p.y), p.x, p.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, gscBrand(), t, 0, p.moving ? t*0.02 : null, park, L.uniform)); });
