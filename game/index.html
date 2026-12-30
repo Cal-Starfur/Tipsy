@@ -289683,7 +289683,7 @@ SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid;
   if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(G.off || RK.talk === 'picnic-park') go(); return; }
   if(rkHome() && !RK.talk && Math.hypot(ow.px - KTR_RIVAL.host.x, ow.py - KTR_RIVAL.host.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
 /* AXLE AT WORK, AND THE TRIGGER (Sir, 2026-12-29: "lets have a trigger. but axel is working on his cart and when we trigger he comes over to us"): a pickup bay just in from the gate, the mission's icon over it. Axle is bent over
-   his kart with a drill; Tipsey stops on the bay, he leaves it and jogs over, stops face to face with him, and only then asks. Answered, he goes back to his kart, and the race waits till he is at it (KGL.axGo).
+   his kart with a drill; Tipsey stops on the bay, he leaves it and jogs over, stops in front of him the way he already faces, never past him (meetAhead: Sir, 2026-12-30), and only then asks. Answered, he goes back to his kart, and the race waits till he is at it (KGL.axGo).
    KGL.ax: his walk (meetWalk), null at his kart */
 const KGL_AX = { x: 29738, y: 13362, th: Math.PI/2, v: 0.21, kit: { x: 29716, y: 13524 } };
 let _kglPad; function kglPad(){ return _kglPad || (_kglPad = hospBay(KTR_RIVAL.host.x, KTR_RIVAL.host.y)); }
@@ -289708,7 +289708,7 @@ function kglAxTick(scene, ow, D){
   /* the bay is the mission's, gone once it is won (Sir, 2026-12-30: "after beating the race the mission trigger is still there"); after that he stops beside Axle at his kart for a race, as with any rival */
   const story = kglStory(), near = Math.hypot(ow.px - p.x, ow.py - p.y); if(RK.snooze === D.id && (story ? d > H.leave : near > 260)) RK.snooze = null;
   if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || (story ? !owMatContains(scene, kglPad().mat) : near > 150 || !p.work) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
-  RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
+  RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
 SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
