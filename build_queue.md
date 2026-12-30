@@ -346,6 +346,7 @@ graph LR
   pt1 --> pt1b
   r2b --> r3
   people-arms --> people-arms-sweep
+  people-look --> people-images
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1033,6 +1034,7 @@ graph LR
 - [?] `people-arms-sweep` People's arms sweep: every people type (street looks, rosters, mission and story people, race drivers, riders, workers in the open) checked for hands out at nothing, beyond the room census; fix any still miming (Sir, 2026-12-29: "go through all the people types and see if any are still doing it")
 - [?] `people-look` The people redrawn: smooth hand-shaped bodies, small drawn faces, a thin ink line (look 3) (Sir, 2026-12-30: "i think 3 is the winner", "start building the new people into the game". People kit P24.) [docs/kits/people.md]
 - [?] `field-joggers` Ferris Field: no joggers; its strollers keep to the paths, clear of the beds (Sir, 2026-12-30: "joggers running through the planters", then "pull the joggers from this park its not for joggers".) [tools/review/folk_routes.js]
+- [?] `people-images` The street's people drawn from saved images (folkDraw) (Sir, 2026-12-30: "yes go with the saved images". Pavement, boardwalk, parks, garden, beach homes, shoppers, food trucks.) [docs/kits/people.md]
 
 ## Flats consistency audit
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)

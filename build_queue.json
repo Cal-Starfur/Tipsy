@@ -6327,6 +6327,17 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"joggers running through the planters\", then \"pull the joggers from this park its not for joggers\"."
+},
+{
+"id": "people-images",
+"title": "The street's people drawn from saved images (folkDraw)",
+"spec": "docs/kits/people.md",
+"group": "People",
+"deps": [
+"people-look"
+],
+"status": "built",
+"note": "Sir, 2026-12-30: \"yes go with the saved images\". Pavement, boardwalk, parks, garden, beach homes, shoppers, food trucks."
 }
 ],
 "meta": {

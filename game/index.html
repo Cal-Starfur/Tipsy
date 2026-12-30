@@ -5974,6 +5974,11 @@ const FLEET_OUTLINE = 0x30343d;   // Tipsey's stock outline, round the autonomou
 const TRAFFIC_SPRITE = { headings: 48, fine: 360, gentle: 0.0005, max: 480, spin: 5, turn: 96 };
 /* the steps a heading is taken in: the coarse ones where it falls on one (the lattice's quarter turns), else a degree each (a plan street's
    own angle: 7.5 degrees off would sit a car askew in its lane) */
+/* THE STREET'S PEOPLE FROM IMAGES (Sir, 2026-12-30: "yes go with the saved images"): scene.folkDraw. steps: a stride's images; hold: frames at one
+   heading before any is painted; per: painted a frame at most; maxPx: the store's own cap (64 MB); keep: frames an image is safe from making room
+   (ss: painted this many times the size and laid small -- an image's edges are not antialiased as the live drawing's are, and their faces were lost)
+   -- a store full of people all in view draws the rest live, never paints round and round. on: false draws everyone live (a side-by-side) */
+const FOLK_SPRITE = { on: true, steps: 24, hold: 5, per: 2, ss: 2, maxPx: 16e6, keep: 240 };
 let _strideIds = 0;   // (whose stride images: strideDraw's keys)
 function trafficHeadN(fdir){ const N = TRAFFIC_SPRITE.headings, q = fdir*N/4; return Math.abs(q - Math.round(q)) < 0.01 ? N : TRAFFIC_SPRITE.fine; }
 /* a turning car's front wheels (see ITS FRONT WHEELS INTO A TURN): how far ahead its turn is read (ms), its wheelbase, gain (the
@@ -227618,8 +227623,8 @@ function parkWalkQueue(scene, t, queuePerson, layerFor){
     if(!p || !scene.visProp("people", p.x, p.y)) continue;
     const L = p.look, px = p.x, py = p.y, mv = p.moving;
     queuePerson(px, py, () => {
-      const gg = layerFor(px, py), thW = p.th - Math.PI/2;
-      scene.drawPersonHull(gg, px, py, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(px, py, p.stride || 1, p.ph || 0) : 0, mv, 0, 0, null, L.uniform, false,
+      const gg = layerFor(px, py);
+      scene.folkDraw(gg, "park|" + w.seed + "|" + (w._sidL === L ? w._sidK : (w._sidL = L, w._sidK = ++_strideIds)), w, px, py, p.th, L, mv, () => walkAt(px, py, p.stride || 1, p.ph || 0),
         Object.assign({ dress: L.dress }, p.jog ? { run: 1 } : null));                   // (a jogger runs as the boardwalk's do: pose.run)
     });
   }
@@ -233966,12 +233971,14 @@ class WorldScene extends Phaser.Scene {
       const occ = sc.__occ; sc.__occ = null; sc.__holes = null; sc.clear();
       return { tiles: new Map(), bx, by, w, hh, ox: C - bx, oy: C - by, C, occ, holes, px: 0, used: 0 };
     }
-    const rt = this.make.renderTexture({ x: 0, y: 0, width: w, height: hh }, false);
+    const q = this._bcSS || 1;                                                      // (painted q times the size, laid at 1/q: folkDraw's smooth edges)
+    const rt = this.make.renderTexture({ x: 0, y: 0, width: w*q, height: hh*q }, false);
     rt.setOrigin(0, 0);
-    this.bcDrawHoled(rt, sc, -bx, -by);
+    if(q !== 1){ sc.setScale(q); try { rt.draw(sc, -bx*q, -by*q); } finally { sc.setScale(1); } }
+    else this.bcDrawHoled(rt, sc, -bx, -by);
     sc.clear();
     const occ = sc.__occ; sc.__occ = null;
-    return { rt, ox: C - bx, oy: C - by, C, occ, holes, px: w*hh, used: 0 };
+    return { rt, ox: C - bx, oy: C - by, C, occ, holes, px: w*hh*q*q, used: 0 };
   }
   /* A TILED BUILDING (one over maxSide -- the mall): the tiles of it on
      screen, each painted by running the building's draw again with the
@@ -234239,8 +234246,7 @@ class WorldScene extends Phaser.Scene {
       if(!q || !this.visProp("people", q.x, q.y, 0)) continue;
       vq.push({ depth: q.x + q.y, fn: (g, tt) => {
         const L = q.who ? folkLook(q.who) : streetLook(d.seed, { adult: true });
-        this.drawPersonHull(g, q.x, q.y, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-          q.moving ? walkAt(q.x, q.y, 1, d.seed % 97) : 0, q.moving, 0, 0, null, L.uniform, false, L.dress ? { dress: L.dress } : null);
+        this.folkDraw(g, "nss|" + (q.who ? "w" + (typeof q.who === 'object' ? q.who._sid || (q.who._sid = ++_strideIds) : q.who) : d.seed), d, q.x, q.y, q.th, L, q.moving, () => walkAt(q.x, q.y, 1, d.seed % 97), L.dress ? { dress: L.dress } : null);
       } });
     }
   }
@@ -234445,8 +234451,7 @@ class WorldScene extends Phaser.Scene {
       if(!this.visProp("people", q.x, q.y, 0)) continue;
       vq.push({ depth: q.x + q.y, fn: (g, tt) => {
         const L = bwLook(p);
-        this.drawPersonHull(g, q.x, q.y, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-          q.moving ? walkAt(q.x, q.y, q.stride, p.seed % 97) : 0, q.moving, 0, 0, null, L.uniform, false,
+        this.folkDraw(g, "bw|" + p.seed, p, q.x, q.y, q.th, L, q.moving, () => walkAt(q.x, q.y, q.stride, p.seed % 97),
           p.kind === 'jogger' ? (L.dress ? { dress: L.dress, run: 1 } : { run: 1 }) : (L.dress ? { dress: L.dress } : null));   // a jogger runs (pose.run)
       } });
     }
@@ -234463,8 +234468,7 @@ class WorldScene extends Phaser.Scene {
       if(gd !== undefined && q.x > 25760 && q.x < 27416 && q.y > 10100 && q.y < 11776 && dp > gd - 0.02) dp = gd - 0.02;
       vq.push({ depth: dp, fn: (g, tt) => {
         const L = almsLook(p), ph = p.seed % 97;
-        this.drawPersonHull(g, q.x, q.y, 0, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe,
-          q.moving ? walkAt(q.x, q.y, p.run ? BW_STROLL.kinds.find(k => k[0] === 'jogger')[3] : 1, ph) : 0, q.moving, 0, 0, null, L.uniform, false,
+        this.folkDraw(g, "alms|" + p.seed, p, q.x, q.y, q.th, L, q.moving, () => walkAt(q.x, q.y, p.run ? BW_STROLL.kinds.find(k => k[0] === 'jogger')[3] : 1, ph),
           p.run && q.moving ? (L.dress ? { dress: L.dress, run: 1 } : { run: 1 }) : (L.dress ? { dress: L.dress } : null));
       } });
     }
@@ -239681,11 +239685,8 @@ class WorldScene extends Phaser.Scene {
       }
       queuePerson(m.x, m.y, (g, tt) => {
         const L = crowdLook(sp, 0x5b0b, sp.dog ? { adult: true, aid: 'dog' } : null);   // (by whether they have a dog, not whether it is on screen: the look must not change)
-        if(!dogOn && !sp.carry){                                                         // (from images: strideDraw, stoodDraw -- not with a lead or something in their hands)
-          const key = "shp|" + (sp._sid || (sp._sid = ++_strideIds)), ds = L.dress ? { dress: L.dress } : null, lg = layerFor(m.x, m.y);
-          const at = (gg, th, wp, mv) => this.drawPersonHull(gg, m.x, m.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, mv, 0, 0, null, L.uniform, false, ds);
-          if(m.moving) this.strideDraw(key, sp, m.x, m.y, m.th, 1, 0, true, () => at(lg, m.th, walkAt(m.x, m.y), true), (gg, th, wp) => at(gg, th, wp, true));
-          else this.stoodDraw(lg, key + "|" + Math.round(m.x) + "," + Math.round(m.y) + "|" + Math.round(m.th*40), sp, m.x, m.y, false, gg => at(gg, m.th, 0, false));
+        if(!dogOn && !sp.carry){                                                         // (from images: folkDraw -- not with a lead or something in their hands)
+          this.folkDraw(layerFor(m.x, m.y), "shp|" + (sp._sid || (sp._sid = ++_strideIds)), sp, m.x, m.y, m.th, L, m.moving, () => walkAt(m.x, m.y), L.dress ? { dress: L.dress } : null);
           return; }
         this.drawPersonHull(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, m.moving ? walkAt(m.x, m.y) : 0, m.moving,
           0, dogOn ? DOG_PAIR.liftT : 0, leash, L.uniform, false, sp.carry ? Object.assign({ dress: L.dress }, sp.carry) : L.dress ? { dress: L.dress } : null);   // (sp.carry: what they came out of a shop's room holding -- WALKIN_STREET)
@@ -239751,7 +239752,7 @@ class WorldScene extends Phaser.Scene {
       if(!m || sp.knock || !this.visProp("people", m.x, m.y)) continue;             // (knocked down: drawn as they fall, updateKnocks)
       queuePerson(m.x, m.y, (g, tt) => {
         const L = streetLook(sp.seed ^ 0x7ac0);
-        this.drawPersonHull(layerFor(m.x, m.y), m.x, m.y, 0, m.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, m.moving ? walkAt(m.x, m.y) : 0, m.moving, 0, 0, null, L.uniform, false, L.dress ? { dress: L.dress } : null);
+        this.folkDraw(layerFor(m.x, m.y), "vend|" + sp.seed, sp, m.x, m.y, m.th, L, m.moving, () => walkAt(m.x, m.y), L.dress ? { dress: L.dress } : null);
       });
     }
     /* THE SCOOTER SEEKERS (SEEKERS): walking up, then riding off on it */
@@ -260204,6 +260205,40 @@ class WorldScene extends Phaser.Scene {
     this.spriteLay(ts, e, x, y, z);
     return true;
   }
+  /* SOMEONE OF THE STREET (FOLK_SPRITE): walking, one image a step of their stride at their heading, painted once and laid wherever they have got to;
+     standing, one. M: their own record; key: who and in what; walk(): their stride's phase now (walkAt or walkSin, which leave
+     its angle in _gaitAng); L their look; pose: dress and run only. Live as ever while they turn, are part hidden, or matter to play */
+  folkDraw(g, key, M, x, y, th, L, moving, walk, pose){
+    const at = (gg, a, wp, mv) => this.drawPersonHull(gg, x, y, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, wp, mv, 0, 0, null, L.uniform, false, pose);
+    const F = FOLK_SPRITE, bc = this._bc, A = Math.PI*2, wp = moving ? walk() : 0, ang = _gaitAng;
+    if(!F.on || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._photoNoPeople || this._keyP > 0 || this._ghostP || this._xrayMode || this._xrayCap || this._bcPainting || this._bcLiveIn || (CP_FOLK.down.length && cpFolkDown(x, y, null))) return at(g, th, wp, moving);
+    const tq = Math.round(th/A*120), same = M._fkT === tq; M._fkT = tq; M._fkN = same ? (M._fkN || 0) + 1 : 0;
+    if(displacedAt(this, x, y, 0) || this.behindRoomSet(x, y) || this.personVis(x, y, 0, null) !== 0) return at(g, th, wp, moving);
+    const ts = this._fsp || (this._fsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0, px: 0, done: 0 });
+    if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; ts.done = 0; }
+    let k = key;
+    if(BEND.on){ const r = bendTurn(x, y, th), h = 60, sl = (a, c) => Math.round((a - c)/(2*h)*50);
+      k += "|b" + Math.round(Math.atan2(r.s, r.c)*60/Math.PI) + (BEND.lift ? "," + sl(hillLiftAt(x + h, y), hillLiftAt(x - h, y)) + "," + sl(hillLiftAt(x, y + h), hillLiftAt(x, y - h)) : ""); }
+    const i = moving ? ((Math.round(ang/A*F.steps) % F.steps) + F.steps) % F.steps : -1;            // (-1: stood)
+    k += "|" + tq + "|" + i + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
+    let e = ts.map.get(k);
+    if(e){ ts.map.delete(k); ts.map.set(k, e); }                                    // (the map's order is the order of use: its first is the oldest)
+    else {
+      const A0 = this.W(x, y, 0), P = PERSON_DRAW, hw = P.hw*this.K;
+      if(M._fkN < F.hold || ts.done >= F.per || bc.budget <= 0 || A0.x + hw < 0 || A0.x - hw > this.vpW() || A0.y < 0 || A0.y - P.top*this.K > this.vpH()) return at(g, th, wp, moving);
+      while(ts.px > F.maxPx){ const [k0, v] = ts.map.entries().next().value; if(bc.frame - v.used < F.keep) return at(g, th, wp, moving);
+        v.rt.destroy(); if(this.textures.exists(v.tk)) this.textures.remove(v.tk); ts.px -= v.px; ts.map.delete(k0); }
+      const t0 = performance.now(); let p;
+      this._bcSS = F.ss; try { p = this.bcPaint(x, y, gg => at(gg, tq/120*A, moving ? walkSin(i/F.steps*A) : 0, moving)); } finally { this._bcSS = 0; }
+      const dt = performance.now() - t0;
+      bc.budget -= dt; bc.painted++; bc.paintMs += dt; ts.done++;
+      if(!p || !p.rt) return at(g, th, wp, moving);
+      const tk = "__fsp" + (ts.n++); p.rt.saveTexture(tk);
+      e = { tk, rt: p.rt, ox: p.ox, oy: p.oy, C: p.C, occ: p.occ, px: p.px, ss: F.ss, used: bc.frame };
+      ts.map.set(k, e); ts.px += p.px;
+    }
+    this.spriteLay(ts, e, x, y, 0);
+  }
   /* a painted sprite into the store (p: bcPaint's), and one laid at (x, y, z) in the world's order */
   spriteKeep(ts, key, p){
     const bc = this._bc, tk = "__tsp" + (ts.n++);
@@ -260226,6 +260261,7 @@ class WorldScene extends Phaser.Scene {
     if(!im){ im = this.make.image({ x: 0, y: 0, key: e.tk }, false).setOrigin(0, 0); ts.pool.push(im); }
     ts.used++;
     if(im.texture.key !== e.tk) im.setTexture(e.tk);
+    if(im.scaleX !== 1/(e.ss || 1)) im.setScale(1/(e.ss || 1));
     if(rot){ im.setOrigin(e.ox/im.width, e.oy/im.height).setRotation(rot).setPosition(A.x, A.y); im._rot = 1; }
     else { if(im._rot){ im.setOrigin(0, 0).setRotation(0); im._rot = 0; } im.setPosition(X - e.ox, Y - e.oy); }
     this.worldSegs.list.push(im);
@@ -261852,6 +261888,11 @@ class WorldScene extends Phaser.Scene {
         this._personKick = ang;
         try { this.drawPersonHull(g, data.kickX, data.kickY, z, data.kickTh - Math.PI/2, build, pSkin, pShirt, pPants, pHair, pShoe, 0, false, 0); }
         finally { this._personKick = 0; }
+      } else if(!flee && !z && !startleAlpha && data){
+        /* (from images, at their own bent place as every other walker: not moved whole with the prop's anchor, which is not where they are) */
+        const rb = this._bendRigid; this._bendRigid = null;
+        try { this.folkDraw(g, "ppl|" + pSeed + "|" + Math.round(x) + "," + Math.round(y), data, ax, ay, thW + Math.PI/2, L, moving, () => walkPhase, pPose); }
+        finally { this._bendRigid = rb; }
       } else
       this.drawPersonHull(g, ax, ay, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe, walkPhase, moving, startleAlpha, 0, null, L.uniform, false, pPose);
     } else if(kind === "william"){
