@@ -289464,7 +289464,7 @@ function kglLostSay(D, by){
   const say = (k, at, t, ms, last) => { const T = s.time.now; s.npcSay(k, () => ({ x: at.x, y: at.y, h: 152, keep: true }), t, ms); if(last) KGL.bye = T + ms; };       // (they go once the last word is said, however slow the frames)
   const line = (KGL.hand && KGL.hand.mown && D.say.mown || D.say.lost).replace('%', by);     // (the mowers only if he hit one -- Sir, 2026-12-30: "It only makes sense if I hit a mower")
   s.time.delayedCall(250, () => say('kglAx', { x: W.to.x, y: W.to.y }, line, 2300, !G));
-  if(G) s.time.delayedCall(2300, () => say('kglGid', { x: G.x, y: G.y }, "I'll be faster next time, Tipsey!", 2300, true)); }
+  if(G) s.time.delayedCall(2300, () => say('kglGid', { x: G.x, y: G.y }, "I'll be faster next time!", 2300, true)); }
 const kglByeNow = now => !!KGL.bye && now < KGL.bye;
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
