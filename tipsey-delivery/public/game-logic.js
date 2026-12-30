@@ -2636,6 +2636,14 @@ const FACE_HAIR_M = [[0.5, null], [0.64, 'stubble'], [0.76, 'mustache'], [0.87, 
    past how far its top runs up past the shoulder -- so its top meets the trunk's shoulder line, never a block standing up off it */
 const PERSON_SHOULDER = { inset: 1, past: 1, dome: 0.3, lid: 1, front: 0.5, swing: 0.1 };   // (Sir, 2026-12-17: "fix this shoulder draw issue once and for all": a flat end 2 past the trunk's top stood the caps up as blocks; now flush with it (past), then bevelled in (dome, of the cap's width) to a small lid -- a bevel starting below the trunk's top dips into it and paints over its lid)
 const PERSON_CAP = { crown: 0.68, bill: 0.4, droop: 0.5 };   // (Sir, 2026-12-17: "security guard should have a face": 0.52 / 0.6 / 2.8 hid every capped face under the bill)
+/* THE PEOPLE'S LOOK (folkKit): the ink's colour, how far a piece's own colour goes to it, its width (of a unit; never under inkMin px), the
+   shadow side's colour and how deep. on: false draws everyone the old faceted way (a side-by-side) */
+const PERSON_FOLK = { on: true, ink: 0.3, inkMin: 0.5, inkCol: 0x1a1420, inkMix: 0.72, shCol: 0x2a2350, sh: 0.2 };
+const _FOLK_TONE = new Map();
+/* a ring's points, round (e 1) or squarer, kept by how many and how square */
+const _FOLK_RINGS = new Map();
+function folkRing(n, e){ const k = n + e; let t = _FOLK_RINGS.get(k); if(!t){ const p = v => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e); t = _FOLK_RING[n].map(c => [p(c[0]), p(c[1])]); _FOLK_RINGS.set(k, t); } return t; }
+const _FOLK_RING = {}; for(const n of [6, 10, 16, 20, 28]) _FOLK_RING[n] = Array.from({ length: n }, (_, i) => [Math.cos((i + 0.5)/n*Math.PI*2), Math.sin((i + 0.5)/n*Math.PI*2)]);
 const FACE_ROLLS = new Map();
 function faceRoll(seed, her, kid, elder, light){
   const key = seed + '|' + (her ? 1 : 0) + (kid ? 1 : 0) + (elder ? 1 : 0) + (light ? 1 : 0);
@@ -247537,6 +247545,299 @@ class WorldScene extends Phaser.Scene {
     this._pLod = this._pLodFix != null ? this._pLodFix : this.K >= P.lodK1 ? P.nearLod : this.K >= P.lodK2 ? 1 : 2;
     try { return this.drawPersonHullBodyAt(...a); } finally { this._pLod = l0; }
   }
+  /* ---- THE PEOPLE'S LOOK (PERSON_FOLK; Sir, 2026-12-30: "the faces and geometry looks to procedrual", look 3 of the mock-ups: "i think 3 is
+     the winner", then "start building the new people into the game") ----
+     Every person who is not a robot is laid with these: each piece one smooth form (rings lofted together, no facets), one clean shadow side to
+     the right of the screen in a cool dark, and a thin ink line of its own colour round it. The skeleton, the poses and the draw order are the
+     hull's (drawPersonHullBodyAt); only what is laid at each step is new. G: the hull's own point, read every time (a turned head has its own).
+       loft(rings, col, o)  the form through rings { c: [a, b, h], u, v, ru, rv }; o.e the ring's squareness, o.T where the shadow starts,
+                            o.noInk, o.flat (no shadow), o.band (a ring round another piece: only its near arc)
+       form(st, col, o)     upright rings, st [a, b, h, ra, rb];  tube(st, col, o)  a limb along a path, st [a, b, h, across, through]
+       poly / line          a flat patch / a stroke on a surface, its points already on screen */
+  folkKit(g, G0, lod){
+    const S = this, FT = PERSON_FOLK, kit = { LX: null };
+    const G = (a, b, h) => { const X = kit.LX; if(X && X.on){ const da = a - X.a0, dh = h - X.h0; a = X.a0 + da*X.c - dh*X.s; h = X.h0 + da*X.s + dh*X.c; } return G0(a, b, h); };
+    const q = (p, c, al) => S.quadOn(g, p, c, al == null ? 1 : al);
+    const NR0 = lod === 2 ? 6 : lod ? 10 : 20, inked = lod < 2;
+    /* the eye and the screen's right in the piece's own frame, measured where it is (a bent waist, a turned head) */
+    /* (kit.rigid: nothing bent, turned or swung out -- every piece of him has the one frame, measured once) */
+    let B0 = null;
+    const basis = c => { if(kit.rigid && !(kit.LX && kit.LX.on)) return B0 || (B0 = basis0(c)); return basis0(c); };
+    const basis0 = c => { const O = G(c[0], c[1], c[2]), A = G(c[0] + 1, c[1], c[2]), B = G(c[0], c[1] + 1, c[2]), H = G(c[0], c[1], c[2] + 1);
+      const ux = [A.x - O.x, B.x - O.x, H.x - O.x], uy = [A.y - O.y, B.y - O.y, H.y - O.y];
+      const e = [ux[1]*uy[2] - ux[2]*uy[1], ux[2]*uy[0] - ux[0]*uy[2], ux[0]*uy[1] - ux[1]*uy[0]], l = Math.hypot(e[0], e[1], e[2]) || 1, xl = Math.hypot(ux[0], ux[1], ux[2]) || 1;
+      return { e: [e[0]/l, e[1]/l, e[2]/l], x: [ux[0]/xl, ux[1]/xl, ux[2]/xl], xl }; };
+    const dot = (m, n) => m[0]*n[0] + m[1]*n[1] + m[2]*n[2];
+    const inkW = xl => Math.max(FT.inkMin, FT.ink*xl);
+    const offset = (p, w) => { const n = p.length, o = new Array(n); let ar = 0; for(let i = 0; i < n; i++){ const a = p[i], b = p[(i + 1) % n]; ar += a.x*b.y - b.x*a.y; }
+      const s = ar > 0 ? 1 : -1;
+      for(let i = 0; i < n; i++){ const a = p[(i + n - 1) % n], c = p[i], b = p[(i + 1) % n]; let x0 = c.x - a.x, y0 = c.y - a.y, x1 = b.x - c.x, y1 = b.y - c.y;
+        const l0 = Math.hypot(x0, y0) || 1, l1 = Math.hypot(x1, y1) || 1; let nx = (y0/l0 + y1/l1)*s, ny = -(x0/l0 + x1/l1)*s; const l = Math.hypot(nx, ny) || 1, k = Math.min(1.6, 2/l);
+        o[i] = { x: c.x + nx/l*w*k, y: c.y + ny/l*w*k }; }
+      return o; };
+    const pw = (v, e) => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e);
+    /* the ring's point at parameter f; where on it a normal at angle t (round u, v) sits */
+    const rpt = (r, c, s, k) => { const x = c*(r.ru + (k || 0)), y = s*(r.rv + (k || 0)); return G(r.c[0] + r.u[0]*x + r.v[0]*y, r.c[1] + r.u[1]*x + r.v[1]*y, r.c[2] + r.u[2]*x + r.v[2]*y); };
+    const npt = (r, t, e, k) => { const pe = e === 1 ? 1 : 1/(2 - e), a = pw(Math.cos(t)*r.ru, pe), b = pw(Math.sin(t)*r.rv, pe), l = Math.hypot(a, b) || 1; return rpt(r, e === 1 ? a/l : pw(a/l, e), e === 1 ? b/l : pw(b/l, e), k); };
+    const wrapTo = (a, c) => { while(a - c > Math.PI) a -= Math.PI*2; while(a - c < -Math.PI) a += Math.PI*2; return a; };
+    const seenArc = (r, B) => { const m = Math.atan2(dot(r.v, B.e), dot(r.u, B.e)); return [m - Math.PI/2, m + Math.PI/2]; };
+    const shadeArc = (r, B, T) => { const X = dot(r.u, B.x) - 0.25*r.u[2], Y = dot(r.v, B.x) - 0.25*r.v[2], A = Math.hypot(X, Y); if(A <= T) return null;
+      const ph = Math.atan2(Y, X), d = Math.acos(T/A), ps = wrapTo(Math.atan2(dot(r.v, B.e), dot(r.u, B.e)), ph), lo = Math.max(ph - d, ps - Math.PI/2), hi = Math.min(ph + d, ps + Math.PI/2);
+      return hi - lo > 0.06 ? [lo, hi] : null; };
+    const strip = (rs, arcs, e, k) => { const n = rs.length, m = lod ? 5 : 8, o = []; if(n < 2) return null;   // (one shape: up one edge, across the last ring, down the other, back across the first)
+      for(let i = 0; i < n; i++) o.push(npt(rs[i], arcs[i][0], e, k));
+      for(let j = 1; j < m; j++) o.push(npt(rs[n - 1], arcs[n - 1][0] + (arcs[n - 1][1] - arcs[n - 1][0])*j/m, e, k));
+      for(let i = n - 1; i >= 0; i--) o.push(npt(rs[i], arcs[i][1], e, k));
+      for(let j = m - 1; j > 0; j--) o.push(npt(rs[0], arcs[0][0] + (arcs[0][1] - arcs[0][0])*j/m, e, k));
+      return o; };
+    const tone = col => { let t = _FOLK_TONE.get(col); if(!t){ t = { ink: _pmix(col, FT.inkCol, FT.inkMix), sh: _pmix(col, FT.shCol, FT.sh) }; if(_FOLK_TONE.size > 4000) _FOLK_TONE.clear(); _FOLK_TONE.set(col, t); } return t; };
+    /* (the depth checker's own view of a piece: tools/review/people_depth.js sets _pMesh and is handed its real surface, face by face -- the flat
+       shapes laid here have no depth of their own; null in the game) */
+    const solid = (R, draw, caps) => { const M = []; for(let i = 0; i < R.length - 1; i++) for(let j = 0, m = R[i].length; j < m - (caps ? 0 : 1); j++){ const k = (j + 1) % m; M.push([R[i][j], R[i][k], R[i + 1][k], R[i + 1][j]]); }
+      if(caps) M.push(R[0], R[R.length - 1]); S._pMesh(M); S._pMute = true; try { draw(); } finally { S._pMute = false; } };
+    const loft = (rs, col, o) => { if(!S._pMesh) return loft0(rs, col, o); const e = o && o.e || 1, B = basis(rs[rs.length >> 1].c), bd = o && o.band;
+      solid(rs.map(r => { if(!bd) return folkRing(20, e).map(c => rpt(r, c[0], c[1])); const a = seenArc(r, B), p = []; for(let i = 0; i <= 12; i++) p.push(npt(r, a[0] + (a[1] - a[0])*i/12, e)); return p; }), () => loft0(rs, col, o), !bd); };
+    const loft0 = (rs, col, o) => { o = o || {}; const e = o.e || 1, n = rs.length, NR = lod || Math.max(rs[0].ru, rs[n >> 1].ru) < 11 ? NR0 : 28, B = basis(rs[n >> 1].c), t = tone(col), sh = o.sh != null ? o.sh : t.sh, T = o.T == null ? 0.3 : o.T;
+      if(o.band){ const arcs = rs.map(r => seenArc(r, B)), P = strip(rs, arcs, e); if(!P) return;
+        for(let i = 1; i < n; i++) arcs[i][0] = wrapTo(arcs[i][0], arcs[0][0]);
+        if(inked && !o.noInk) q(offset(P, inkW(B.xl)*0.8), t.ink); q(P, col); }
+      else {
+        const TB = folkRing(NR, e), R = new Array(n), ring = k => R[k] || (R[k] = TB.map(c => rpt(rs[k], c[0], c[1]))), side = k => { const a = seenArc(rs[k], B), o = []; for(const d of [-0.24, 0, 0.24]) o.push(npt(rs[k], a[0] + d, e), npt(rs[k], a[1] + d, e)); return o; };   // (a ring between two others shows only its two sides)
+        /* the outline: neighbouring rings whose form bulges (never hollows) go down as one silhouette, or a pair at a time */
+        const Hs = []; let i = 0;
+        while(i < n - 1){ let j = i + 1;
+          while(j + 1 < n){ const a = rs[j - 1], b = rs[j], c = rs[j + 1], d0 = [0, 1, 2].map(k => b.c[k] - a.c[k]), d1 = [0, 1, 2].map(k => c.c[k] - b.c[k]), l0 = Math.hypot(d0[0], d0[1], d0[2]) || 1e-6, l1 = Math.hypot(d1[0], d1[1], d1[2]) || 1e-6, u = l0/(l0 + l1);
+            if(dot(d0, d1)/(l0*l1) < 0.985 || b.ru < a.ru + (c.ru - a.ru)*u - 0.06 || b.rv < a.rv + (c.rv - a.rv)*u - 0.06) break; j++; }
+          let P = []; for(let k = i; k <= j; k++) P = P.concat(k === i || k === j ? ring(k) : side(k));
+          Hs.push(convexHull(P).slice()); i = j; }   // (a face, not a base coat for faces to cover)
+        if(inked && !o.noInk) for(const h of Hs) q(offset(h, inkW(B.xl)), o.ink != null ? o.ink : t.ink);
+        for(const h of Hs) q(h, col);
+      }
+      if(o.flat || lod === 2 && o.small) return;
+      let run = [], ra = []; const out = () => { if(run.length > 1) q(strip(run, ra, e), sh); run = []; ra = []; };
+      for(const r of rs){ const a = shadeArc(r, B, T); if(!a){ out(); continue; } if(ra.length){ const s = wrapTo(a[0], ra[ra.length - 1][0]) - a[0]; a[0] += s; a[1] += s; } run.push(r); ra.push(a); }
+      out(); };
+    const cr = (a, b, c, d, t) => 0.5*(2*b + (c - a)*t + (2*a - 5*b + 4*c - d)*t*t + (3*b - a - 3*c + d)*t*t*t);
+    const smooth = (st, sub) => { if(lod) sub = Math.max(1, Math.ceil(sub/2)); if(sub < 2) return st; const o = []; for(let i = 0; i < st.length - 1; i++) for(let k = 0; k < sub; k++){ const p = [st[Math.max(0, i - 1)], st[i], st[i + 1], st[Math.min(st.length - 1, i + 2)]];
+      o.push(p[1].map((v, j) => { const w = cr(p[0][j], p[1][j], p[2][j], p[3][j], k/sub); return j > 2 ? Math.max(0.05, w) : w; })); } o.push(st[st.length - 1]); return o; };
+    const UA = [1, 0, 0], UB = [0, 1, 0], UH = [0, 0, 1];
+    const form = (st, col, o) => loft(smooth(st, o && o.sub || 3).map(s => ({ c: s, u: UA, v: UB, ru: s[3], rv: s[4] })), col, o);
+    const tubeRings = (st, o) => { const Q = smooth(st, o && o.sub || 2), n = Q.length, out = []; let pu = null;
+      for(let i = 0; i < n; i++){ const p = Q[Math.max(0, i - 1)], s = Q[Math.min(n - 1, i + 1)]; let t = [s[0] - p[0], s[1] - p[1], s[2] - p[2]]; const l = Math.hypot(t[0], t[1], t[2]) || 1; t = t.map(v => v/l);
+        const ref = o && o.level ? UH : pu || (Math.abs(t[0]) > 0.94 ? UB : UA), d = dot(ref, t); let u = [ref[0] - t[0]*d, ref[1] - t[1]*d, ref[2] - t[2]*d]; const ul = Math.hypot(u[0], u[1], u[2]) || 1; u = u.map(v => v/ul); pu = o && o.level ? null : u;
+        const v = [t[1]*u[2] - t[2]*u[1], t[2]*u[0] - t[0]*u[2], t[0]*u[1] - t[1]*u[0]]; out.push({ c: Q[i], u, v, ru: Q[i][3], rv: Q[i][4] }); }
+      return out; };
+    const tube = (st, col, o) => loft(tubeRings(st, o), col, o);
+    const line = (p, w, col, al) => { const n = p.length; if(n < 2) return; const L = [], R = [];
+      for(let i = 0; i < n; i++){ const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy/l*w/2, ny = dx/l*w/2; L.push({ x: p[i].x + nx, y: p[i].y + ny }); R.push({ x: p[i].x - nx, y: p[i].y - ny }); }
+      q(L.concat(R.reverse()), col, al); };
+    const inkPoly = (p, col, xl, k) => { if(inked) q(offset(p, inkW(xl)*(k || 1)), tone(col).ink); q(p, col); };
+    return Object.assign(kit, { G, q, solid, basis, dot, offset, inkW, tone, loft, form, tube, line, inkPoly, smooth, inked, wrapTo });
+  }
+  /* THE BODY IN THAT LOOK: the pieces the hull's drawer lays, in its order, on its skeleton. D: what the drawer knows (its build, colours,
+     heights, hash); every point in the hull's own frame, a across, b forward, h up */
+  folkBody(F, D){
+    const { build, hipH, shoulderH, hash, shoeH, lod, uniform } = D, RA = build.torsoW/2, RB = build.torsoD/2, TH = build.torsoH, hv = !!build.heavy, her = build.hairStyle === 'long', kid = build.legH < 40;
+    const { G, q, form, tube, line, loft } = F, mix = _pmix, UA = [1, 0, 0], UB = [0, 1, 0];
+    const SK = D.skin, dk = (c, k) => mix(c, PERSON_FOLK.shCol, k);
+    /* ---- the trunk ---- [height off the hips / torsoH, across / RA, through / RB, forward] */
+    /* how much of a seat (Sir, 2026-12-30: "they currently dont really have a butt", then "vary its size so its not always looking like a bbl"): each
+       person's own, from nearly flat to a modest curve, most of them slight */
+    const hip = (() => { const v = mulberry32((hash ^ 0x5ea7b0) >>> 0)(); return (kid ? 0.3 : 1)*(0.08 + 0.82*v*v + (her ? 0.1 : 0)); })();
+    const TS = hv ? [[-0.06, 0.82, 1.02 + 0.06*hip, 0.02 - 0.09*hip], [0.08, 0.85, 1.11, 0.09 - 0.05*hip], [0.34, 0.82, 1.16, 0.15], [0.62, 0.78, 1.05, 0.07], [0.83, 0.75, 0.94, 0], [0.945, 0.62, 0.76, 0], [1.02, 0.36, 0.5, 0]]
+      : her ? [[-0.06, 0.83, 0.98 + 0.08*hip, 0.02 - 0.12*hip], [0.08, 0.83, 1.03 + 0.03*hip, 0.02 - 0.07*hip], [0.34, 0.73, 0.92, 0.02], [0.62, 0.77, 1.04, 0.04], [0.83, 0.76, 0.95, 0], [0.945, 0.62, 0.78, 0], [1.02, 0.4, 0.55, 0]]
+      : [[-0.06, 0.78, 0.98 + 0.06*hip, -0.09*hip], [0.08, 0.78, 1.03 + 0.02*hip, -0.05*hip], [0.34, 0.75, 1.0, 0], [0.62, 0.77, 1.03, 0], [0.83, 0.77, 0.96, 0], [0.945, 0.64, 0.79, 0], [1.02, 0.4, 0.58, 0]];   // (slim enough that the arms hang beside it, never laid over it)
+    const TR = TS.map(s => [0, s[3]*RB, hipH + s[0]*TH, s[1]*RA, s[2]*RB]), TE = 2/2.6, TF = F.smooth(TR, 6);
+    const at = h => { let i = 0; while(i < TF.length - 2 && TF[i + 1][2] < h) i++; const p = TF[i], n = TF[i + 1], t = Math.max(0, Math.min(1, (h - p[2])/((n[2] - p[2]) || 1))); return p.map((v, k) => v + (n[k] - v)*t); };
+    const pw = (v, e) => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e);
+    /* a point on the trunk: round it by t (0 the front, + toward +a), at height h, k off the cloth */
+    const onT = (t, h, k) => { const s = at(h); return [pw(Math.sin(t), TE)*(s[3] + (k || 0)), s[1] + pw(Math.cos(t), TE)*(s[4] + (k || 0)), h]; };
+    const acr = (a, h) => { const s = at(h); return Math.asin(pw(Math.max(-1, Math.min(1, a/s[3])), 1/TE)); };   // (a across the chest -> round it)
+    const tSeen = (t, B, h) => { const s = at(h), x = pw(Math.sin(t), 2 - TE)/s[3], y = pw(Math.cos(t), 2 - TE)/s[4], l = Math.hypot(x, y) || 1; return (x*B.e[0] + y*B.e[1])/l > 0.04; };
+    const tBand = (z0, z1, k0, k1, col, o) => { const n = o && o.n || 3, rs = []; for(let i = 0; i <= n; i++){ const h = z0 + (z1 - z0)*i/n, s = at(h), k = k0 + (k1 - k0)*i/n; rs.push({ c: [0, s[1], h], u: UA, v: UB, ru: s[3] + k, rv: s[4] + k }); } loft(rs, col, Object.assign({ e: TE, band: true }, o || {})); };
+    const tStroke = (pts, w, col) => { const B = F.basis([0, 0, hipH + TH/2]); let run = []; const out = () => { if(run.length > 1) line(run, w*B.xl, col); run = []; };
+      for(const [t, h, k] of pts){ if(!tSeen(t, B, h)) out(); else run.push(G(...onT(t, h, k || 0.2))); } out(); };
+    const tPatch = (pts, col) => { const B = F.basis([0, 0, hipH + TH/2]); if(pts.some(p => tSeen(p[0], B, p[1]))){ const P = pts.filter(p => tSeen(p[0], B, p[1])); if(P.length > 2) q(P.map(p => G(...onT(p[0], p[1], p[2] || 0.3))), col); } };
+    const torso = (shirt, pants, dress, seated) => { if(seated && dress) dress = null, pants = shirt;   // (sat down, the bodice comes right down to the lap: lap)
+      if(!dress) form([[0, 0, hipH - 6, RA*0.68, RB*0.9], [0, 0, hipH, RA*0.77, RB*0.96]], pants, { sub: 1, e: TE });
+      loft((dress ? F.smooth([at(hipH + TH*0.27), ...TR.slice(3)], 3) : F.smooth(TR, lod ? 2 : 3)).map(s => ({ c: s, u: UA, v: UB, ru: s[3], rv: s[4] })), shirt, { e: TE });
+      if(build.bump) form([[0, RB*0.7, hipH + 1, RA*0.55, RB*0.7], [0, RB*0.95, hipH + TH*0.22, RA*0.8, RB*1.05], [0, RB*0.8, hipH + TH*0.45, RA*0.68, RB*0.85], [0, RB*0.4, hipH + TH*0.62, RA*0.4, RB*0.5]], shirt, { sub: 3 });
+      if(lod === 0 && !dress && !(uniform && (uniform.vest || uniform.print))) tStroke([[-0.75, hipH + TH*0.22], [-0.5, hipH + TH*0.18], [-0.3, hipH + TH*0.19]], 0.55, dk(shirt, 0.2)); };
+    const neck = (col, shirt, tank) => { form([[0, 0, shoulderH + 0.3, hv ? 6.6 : 5.4, hv ? 6.2 : 5.2], [0, 0, shoulderH + 6, hv ? 6.2 : 5, hv ? 6 : 4.9]], col, { sub: 1, T: -0.15 });
+      if(!tank && lod < 2){ const c = dk(shirt, 0.2), w = hv ? 7.6 : 6.5; loft([{ c: [0, 0.6, shoulderH - 0.7], u: UA, v: UB, ru: w, rv: w*0.98 }, { c: [0, 0.4, shoulderH + 1.1], u: UA, v: UB, ru: w*0.93, rv: w*0.92 }], c, { band: true, flat: true, noInk: true }); } };
+    const skirt = (dress, sw) => { const z = dress.long ? 0.5 : hipH*0.46, m = z + (hipH - z)*0.5, f = dress.long ? 1.12 : 1;
+      form([[-sw*1.2, 0, z, RA*1.13*f, RB*(1.42 + Math.abs(sw)*0.16)*f], [0, -RB*0.05*hip, m, RA*0.97, RB*1.27], [0, -RB*0.15*hip, hipH - 4, RA*0.9, RB*1.17], [0, -RB*0.08*hip, hipH + 4, RA*0.83, RB*1.06], [0, 0, hipH + TH*0.3, RA*0.74, RB*0.92]], dress.c, { e: 0.95, sub: 3 });
+      const B = F.basis([0, 0, z]); if(lod === 0 && B.e[1] > 0.22) for(const x of [-0.4, 0.24]) line([G(x*RA*1.2, RB*1.32*f, z + 2), G(x*RA, RB*1.2, m + 2)], 0.55*B.xl, dk(dress.c, 0.2)); };
+    /* the seat: low behind the hips, over the tops of the legs from behind and behind them from the front, so the caller lays it before the legs or
+       after. No line down it or under it (Sir: "the ink in the middle makes it look like a but crack"): from behind only its outline shows, at the side.
+       step 0: whole, before the legs, facing the eye; from behind 1: its outline, before them; 2: its cloth, over their tops */
+    const seat = (col, step) => { const c = -RB*0.32*hip, l = build.legH/52, d = 0.76 + 0.07*hip;
+      form([[0, c*0.3, hipH - 19*l, RA*0.6, RB*0.5], [0, c*0.75, hipH - 13*l, RA*0.69, RB*0.68], [0, c, hipH - 7*l, RA*0.75, RB*d], [0, c*0.85, hipH - 2*l, RA*0.77, RB*(d + 0.06)], [0, c*0.4, hipH + 3*l, RA*0.7, RB*0.88]], col, { sub: 2, e: 0.92, noInk: step === 2 }); };
+    /* ---- a sleeve, the arm in it and the hand: S the shoulder, E the elbow, W the wrist */
+    const mid = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t, p[2] + (n[2] - p[2])*t], AK = build.armW/7;
+    const arm = (side, S0, E, W, o) => { o = o || {}; const d = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, un = d.map(v => v/dl), add = (p, k) => [p[0] + un[0]*k, p[1] + un[1]*k, p[2] + un[2]*k];
+      const u = [E[0] - S0[0], E[1] - S0[1], E[2] - S0[2]], ul = Math.hypot(u[0], u[1], u[2]) || 1, down = Math.max(0, -u[2]/ul), S = [S0[0] + side*(hv ? 1.6 : 1.3)*down, S0[1], S0[2] - 5.6*down*AK], K = AK*(hv ? 1.14 : 1);
+      const B = F.basis(W), out = F.dot(un, B.e) > 0.1, up = o.sleeve, ln = o.long, cut = o.tank ? 0 : ln ? 1 : 0.62;
+      const T = (c, a, b) => [c[0], c[1], c[2], a*K, b*K];
+      const fr = Math.abs(un[2]) > 0.75 ? (un[2] > 0 ? [-side, 0, 0] : [-side*0.35, 0.94, 0]) : [-side*0.5, 0, 0.8];   // (the thumb: forward of a hanging hand, inside and up on one held out)
+      const palm = [T(W, 2.75, 3.0), T(add(W, 2), 3.0, 3.5), T(add(W, 4), 3.15, 3.7), T(add(W, 6.4), 2.0, 2.4)], bareF = !ln;   // (a bare arm and its hand are one skin, one outline)
+      const hand = () => { if(lod < 1){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; tube([tb(0.6, 2.2, 1.2), tb(3.4, 3.8, 1.35), tb(5.2, 4, 0.9)], SK, { flat: true }); }
+        if(!bareF) tube([T(add(W, -1.6), 2.7, 2.9), ...palm.slice(1)], SK); };
+      const bend = F.dot(u.map(v => v/ul), un), ex = 1.6;
+      const elbow = bend > 0.97 ? [T(E, 3.85, 4.05)] : [T(mid(E, S, 0.16*ex), 4.05, 4.25), T([0, 1, 2].map(i => E[i]*0.86 + (mid(E, S, 0.2)[i] + mid(E, W, 0.2)[i])*0.07), 4.0, 4.2), T(mid(E, W, 0.16*ex), 3.85, 4.05)];
+      const fore = () => tube([...(o.tank ? [[S[0] - side*4.6*down, S[1], S[2] + 5.2*down, 1.9*K, 2.3*K], [S[0] - side*2*down, S[1], S[2] + 3.4*down, 3.6*K, 4.1*K], T(S, 4.5, 5), T(mid(S, E, 0.5), 4.2, 4.5)] : [T(mid(S, E, out ? 0.61 : 0.5), 4.3, 4.6)]), ...elbow, T(mid(E, W, 0.6), 3.4, 3.7), ...(bareF ? palm : [palm[0]])], ln ? up : SK);
+      const cuff = () => { if(ln && lod < 1) tube([T(mid(E, W, 0.87), 3.6, 3.9), T(mid(E, W, 1.03), 3.4, 3.7)], mix(up, 0xffffff, 0.12)); };
+      const sleeve = () => { if(o.tank) return;
+        const bk = u.map(v => -v/ul), cap = (x, z, k) => [S[0] - side*x*down + bk[0]*k*(1 - down), S[1] + bk[1]*k*(1 - down), S[2] + z*down + bk[2]*k*(1 - down)];
+        tube([T(mid(S, E, cut === 1 ? 0.8 : cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7), T(mid(S, E, 0.3), 5.2, 5.8), T(S, 5.2, 6), T(cap(2.6, 3.9, 3.5), 3.9, 4.7), T(cap(5.4, 5.9, 5), 1.7, 2.2)], up); };
+      if(o.from != null){   // (only what is out past the body's front: from there along the arm)
+        if(E[1] <= o.from && W[1] <= o.from) return; const c = (p, n) => n[1] - p[1] > 0.01 ? Math.max(0, Math.min(0.97, (o.from - p[1])/(n[1] - p[1]))) : 0;
+        if(E[1] > o.from){ const t = Math.max(0.15, c(S, E)); tube([T(mid(S, E, t), 4.3, 4.6), ...elbow, T(mid(E, W, 0.6), 3.4, 3.7), ...(bareF ? palm : [palm[0]])], ln ? up : SK); if(!o.tank && t < cut) tube([T(mid(S, E, t), 5.2, 5.8), T(mid(S, E, cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7)], up); }
+        else tube([T(mid(E, W, c(E, W)), 3.7, 3.9), T(mid(E, W, 0.6 + 0.35*c(E, W)), 3.3, 3.6), ...(bareF ? palm : [palm[0]])], ln ? up : SK);
+        cuff(); hand(); return; }
+      if(out){ sleeve(); fore(); cuff(); hand(); } else { hand(); fore(); cuff(); sleeve(); } };
+    /* ---- a leg: H the hip, K the knee, A the ankle, each [b, h] at a across; what: 'all', 'thigh', 'shin' */
+    const LW = build.legW*0.59*(her && !hv ? 0.94 : 1), leg = (side, aH, aK, aA, H, K, A, o) => { const P = (a, p, x, y) => [a, p[0], p[1], x, y], m2 = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t];
+      const v0 = [K[0] - H[0], K[1] - H[1]], v1 = [A[0] - K[0], A[1] - K[1]], c = (v0[0]*v1[0] + v0[1]*v1[1])/((Math.hypot(v0[0], v0[1])*Math.hypot(v1[0], v1[1])) || 1), bare = o.bare, w = LW*(bare ? 0.82 : 1)*(o.seat ? 0.93 : 1), am = (a, b2, t) => a + (b2 - a)*t;
+      const knee = c > 0.97 ? [P(aK, K, w*0.93, w)] : (() => { const p0 = m2(K, H, 0.24), p2 = m2(K, A, 0.24), k = Math.max(0.55, 0.5 + 0.5*Math.max(0, c)*0.9), pm = [K[0]*k + (p0[0] + p2[0])/2*(1 - k), K[1]*k + (p0[1] + p2[1])/2*(1 - k)]; return [P(aK, p2, w*0.92, w*0.98), P(aK, pm, w*0.95, w*1.02), P(aK, p0, w*0.98, w*1.06)]; })();
+      const shin = [P(aA, A, w*(bare ? 0.66 : 0.88), w*(bare ? 0.68 : 0.95)), P(am(aA, aK, 0.5), m2(A, K, 0.5), w*0.88, w*0.96)], thigh = [P(am(aK, aH, 0.55), m2(K, H, 0.55), w*1.05, w*1.13), P(aH, H, w*1.06*(hv ? 1.08 : 1), w*1.24)]; if(o.seat) thigh.push(P(aH, [H[0] - 3.4, H[1] - 0.4], w*0.98, w*1.0), P(aH, [H[0] - 5.4, H[1] - 0.8], w*0.5, w*0.5));
+      const shorts = () => { const e = m2(K, H, 0.1); tube([P(am(aK, aH, 0.1), e, LW*1.06, LW*1.14), P(am(aK, aH, 0.55), m2(K, H, 0.55), LW*1.1, LW*1.18), P(aH*0.97, [H[0], H[1] + 1.5], LW*1.14, LW*1.26)], o.shorts); };
+      const what = o.what || 'all';
+      if(what === 'thigh') tube([P(aK, K, w*0.95, w), ...thigh], o.thigh); else if(what === 'shin') tube([...shin, P(aK, K, w*0.94, w)], o.shin);
+      else if(o.shorts && F.dot([(aK - aH)/8, v0[0], v0[1]], F.basis([aK, K[0], K[1]]).e) > 0.1*Math.hypot(v0[0], v0[1])){ shorts(); tube([...shin, ...knee, P(am(aK, aH, 0.14), m2(K, H, 0.14), w*0.98, w*1.04)], o.shin); return; }   // (the knee toward the eye: the leg out of the shorts, over their end)
+      else if(o.shin === o.thigh || o.shorts) tube([...shin, ...knee, ...thigh], o.shin);
+      else { tube([...shin, ...knee], o.shin); tube([P(aK, K, w*0.98, w*1.04), ...thigh], o.thigh); }
+      if(o.shorts && what !== 'shin') shorts(); };
+    /* ---- a skirt sat in: one piece over both thighs, H the hip to K the knee [b, h] (a long one on down the shins to A) */
+    const lap = (dress, H, K, A) => { const w = build.hipW*0.3 + LW*1.12, t = LW*1.16, rg = (p, k, m) => [0, p[0], p[1], w*k, t*m], m2 = (p, n, s) => [p[0] + (n[0] - p[0])*s, p[1] + (n[1] - p[1])*s];
+      const over = [rg([H[0] - 3, H[1] - 0.5], 0.8, 0.8), rg(H, 0.98, 1.08), rg(m2(H, K, 0.6), 1, 1.02)];
+      tube(dress.long ? [...over, rg(m2(H, K, 0.92), 1.02, 1), rg(m2(K, A, 0.12), 1.03, 1), rg(m2(K, A, 0.5), 1.05, 1.05), rg(m2(K, A, 1.02), 1.1, 1.15)] : [...over, rg(m2(H, K, 1.04), 1.02, 0.98), rg([K[0] + 3.4, K[1] - 1.6], 0.98, 0.86)], dress.c, { sub: 2 }); };
+    /* ---- a shoe on the ankle A [b, h], turned with the shin by ph; its kind and its colours as the drawer picked them */
+    const shoe = (a, A, ph, k, C) => { const s = build.legW/10, v = shoeH/8/(k === 'platform' ? 1.3 : 1), c = Math.cos(ph), z = Math.sin(ph), X = (x, y, h, ra, rb) => { const b = y*s, hh = h*v - shoeH; return [a + x, A[0] + b*c - hh*z, A[1] + b*z + hh*c, ra*s, rb*s]; };
+      const uB = [0, c, z], put = (st, col, o) => loft(st.map(p => ({ c: p, u: UA, v: uB, ru: p[3], rv: p[4] })), col, Object.assign({ e: 0.86, small: true }, o || {}));
+      const bare = k === 'sandal' || k === 'bare', low = k === 'flat' || k === 'heel', hi = k === 'boot' ? 15 : k === 'chelsea' ? 12.5 : k === 'hightop' ? 11 : k === 'platform' ? 14 : low ? 6.6 : 9, st = k === 'platform' ? 4.4 : k === 'dress' || low ? 1.2 : 2.1;
+      const under = F.dot([0, -z, c], F.basis([a, A[0], A[1]]).e) < 0, sole = () => { if(k !== 'bare') put([X(0, 2.6, 0, 5.3, 9.3), X(0, 2.6, st, 5.5, 9.5)], C.sole); };   // (the heel lifted, its sole to the eye: over the shoe)
+      if(!under) sole();
+      const up = bare ? SK : C.up;
+      put([X(0, 2.4, st, 5.1, 8.9), X(0, 2.0, st + 2.4, 4.9, 8.2), X(0, 0.5, st + 4.6, 4.4, 6.3), X(0, -0.7, Math.max(st + 5.2, bare ? 8.5 : hi), 4.2, 4.6)], up); if(under) sole();
+      if(lod === 0){ const B = F.basis([a, A[0], A[1]]), top = (x, y, h) => { const p = X(x, y, h, 1, 1); return G(p[0], p[1], p[2]); };
+        if(B.e[2] > 0.2){ if(k === 'sandal') for(const y of [3, 6.4]) line([top(-4.6, y, st + 2.2), top(0, y + 0.4, st + 5.2 - (y - 3)*0.45), top(4.6, y, st + 2.2)], 1.7*B.xl, C.up);
+          else if(C.lace != null && B.e[1] > -0.1) for(const i of [0, 1]) line([top(-1.7, 6.6 - i*2.1, st + 4.4 + i), top(1.7, 6.6 - i*2.1, st + 4.4 + i)], 0.7*B.xl, C.lace); } } };
+    /* ---- THE HEAD ---- heights over the chin in fourteenths of headR (HS: [forward, up, across, through]) */
+    const r = build.headR, sc = r/14, z0 = shoulderH + r*0.28 - 0.5*sc, jw = hv ? 1.2 : kid ? 1.06 : 1;
+    const HS = [[0.4, 0, 4.8*jw, 4.8], [0.5, 1.6, 8*jw, 7.7], [0.4, 6, 11.7*Math.sqrt(jw), 11.2], [0, 12, 13.4, 13], [-0.2, 18, 13.2, 13], [-0.4, 23, 10.4, 10.4], [-0.4, 25.6, 5, 5]].map(p => [0, p[0], p[1], p[2], p[3]]), HF = F.smooth(HS, 6);
+    const hAt = h => { let i = 0; while(i < HF.length - 2 && HF[i + 1][2] < h) i++; const p = HF[i], n = HF[i + 1], t = Math.max(0, Math.min(1, (h - p[2])/((n[2] - p[2]) || 1))); return p.map((v, k) => v + (n[k] - v)*t); };
+    const rAt = zz => { const p = hAt(Math.max(uniform && uniform.hoodUp ? 6 : 0, (zz - z0)/sc)); return (p[3] + p[4])/2*sc; };
+    const onH = (an, h, k) => { const p = hAt(h); return G(Math.sin(an)*(p[3] + (k || 0))*sc, (p[1] + Math.cos(an)*(p[4] + (k || 0)))*sc, z0 + h*sc); };
+    const HB = () => F.basis([0, 0, z0 + 12*sc]), seenH = (an, B, m) => Math.sin(an)*B.e[0] + Math.cos(an)*B.e[1] > (m == null ? 0.12 : m);
+    const ear = sd => form([[sd*12.6, -0.8, 7.2, 1.3, 1.6], [sd*13.7, -1, 9.5, 1.7, 2.5], [sd*13.9, -1.2, 12, 1.6, 2.6], [sd*13, -1.2, 13.8, 0.8, 1.2]].map(p => [p[0]*sc, p[1]*sc, z0 + p[2]*sc, p[3]*sc, p[4]*sc]), SK, { sub: 1, flat: true });
+    let earN = 0;   // (the near ear's side, when it shows)
+    const skull = (col, ears) => { const B = HB(), nr = B.e[0] >= 0 ? 1 : -1; earN = ears && lod < 2 && Math.abs(B.e[0]) > 0.12 ? nr : 0; if(ears && lod < 2){ ear(-nr); if(!earN) ear(nr); }
+      loft(F.smooth(HS, 3).map(p => ({ c: [0, p[1]*sc, z0 + p[2]*sc], u: UA, v: UB, ru: p[3]*sc, rv: p[4]*sc })), col, { e: 0.93 }); if(earN) ear(nr); };
+    /* A SHELL OVER THE HEAD (hair, a beard): the part of it the eye sees, as one shape -- its edge on the skin where that edge faces the eye
+       (edge: points round the head) and the shell's own outline the rest of the way round it. all: its points; apex: which way round */
+    const cover = (edge, all, apex, col, B, o) => { o = o || {}; if(edge.length < 2) return null; const H = convexHull(all).slice(), n = H.length; if(n < 4) return null;
+      const near = p => { let b = 0, bd = 1e9; for(let i = 0; i < n; i++){ const d = (H[i].x - p.x)*(H[i].x - p.x) + (H[i].y - p.y)*(H[i].y - p.y); if(d < bd){ bd = d; b = i; } } return b; };
+      const i0 = near(edge[edge.length - 1]), i1 = near(edge[0]), walk = s => { const w = []; let i = i0; for(let c = 0; c <= n; c++){ w.push(H[i]); if(i === i1) break; i = (i + s + n) % n; } return w; };
+      const c0 = { x: (edge[0].x + edge[edge.length - 1].x)/2, y: (edge[0].y + edge[edge.length - 1].y)/2 }, sco = w => { let m = -1e9; for(const p of w) m = Math.max(m, (p.x - c0.x)*(apex.x - c0.x) + (p.y - c0.y)*(apex.y - c0.y)); return m; };
+      const a = walk(1), b = walk(-1); let w = i0 === i1 ? H.slice(i0).concat(H.slice(0, i0)) : sco(a) > sco(b) + 0.01 ? a : sco(b) > sco(a) + 0.01 ? b : a.length > b.length ? a : b;
+      if(o.curl){ const st = o.curl*2.4*B.xl, W2 = []; for(let i = 0; i < w.length - 1; i++){ const p = w[i], m = w[i + 1], dx = m.x - p.x, dy = m.y - p.y, l = Math.hypot(dx, dy), k = Math.max(1, Math.round(l/st)); let nx = dy/(l || 1), ny = -dx/(l || 1); if((p.x + dx/2 - c0.x)*nx + (p.y + dy/2 - c0.y)*ny < 0){ nx = -nx; ny = -ny; }
+          for(let j = 0; j < k; j++){ W2.push({ x: p.x + dx*j/k, y: p.y + dy*j/k }); W2.push({ x: p.x + dx*(j + 0.5)/k + nx*o.curl*B.xl*0.55, y: p.y + dy*(j + 0.5)/k + ny*o.curl*B.xl*0.55 }); } } W2.push(w[w.length - 1]); w = W2; }
+      F.inkPoly(edge.concat(w), col, B.xl); return w; };
+    const wrapA = an => Math.atan2(Math.sin(an), Math.cos(an)), blend = (an, L) => { const a = wrapA(an); let i = 0; while(i < L.length - 2 && L[i + 1][0] < a) i++; const t = Math.max(0, Math.min(1, (a - L[i][0])/(L[i + 1][0] - L[i][0]))), s = t*t*(3 - 2*t); return L[i][1] + (L[i + 1][1] - L[i][1])*s; };
+    /* the hair over the head: L its line round the face and the nape [angle, height], lift how full, up how far over the crown */
+    const shell = (L, lift, o, inner) => { o = o || {}; const B = HB(), up = o.up || 0, cut = o.cut, top = 26.2 + up, NA = lod === 2 ? 28 : 56, NH = lod ? 12 : 18, col = o.col != null ? o.col : D.hair, FL0 = typeof lift === 'function' ? lift : () => lift, FL = cut != null ? (a, u) => Math.min(1.2, FL0(a, u)) : FL0;
+      const pt = (an, u) => { const h0 = blend(an, L); let h = h0 + (top - h0)*Math.sin(u*Math.PI/2); const s = hAt(Math.max(o.wide ? 7 : 0, Math.min(25.6, h*25.6/top))), pf = FL(an, u)*(0.35 + 0.65*Math.min(1, u*5)), k = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, h - 12)/(14.4 + up), 2)));
+        let ra = h > 12 ? (13.4 + pf)*k : s[3] + pf, rb = h > 12 ? (13 + pf)*k : s[4] + pf, sh = o.shift ? o.shift(u) : [0, 0]; if(h > 12 && cut == null && !o.shift){ const m = hAt(Math.min(25.6, h)); ra = Math.max(ra, (m[3] + pf*0.6)*(h > 25.6 ? k : 1)); rb = Math.max(rb, (m[4] + pf*0.6)*(h > 25.6 ? k : 1)); } if(cut != null && h > cut) h = cut; return G((Math.sin(an)*ra + sh[0])*sc, (Math.cos(an)*rb - 0.3 + sh[1])*sc, z0 + (h + 1.2*u)*sc); };
+      if(this._pMesh && !inner){ const R = []; for(let k = 0; k <= 10; k++){ const p = []; for(let i = 0; i < 40; i++) p.push(pt(i/40*Math.PI*2, k/10)); R.push(p); } F.solid(R.concat([R[10]]), () => shell(L, lift, o, true), true); return; }
+      /* the line's stretch toward the eye, end to end */
+      const c0 = Math.atan2(B.e[0], B.e[1]), eab = Math.hypot(B.e[0], B.e[1]); let edge = [], ans = [];
+      if(eab < 0.12) for(let i = 0; i <= NA; i++) ans.push(-Math.PI + i/NA*Math.PI*2); else for(let i = 0; i <= NA/2; i++) ans.push(c0 - Math.PI/2 + i/(NA/2)*Math.PI);
+      for(const a of ans) edge.push(pt(a, 0));
+      const all = edge.slice(); all.push(pt(0, 1)); for(const u of [0.2, 0.44, 0.66, 0.86]) for(let i = 0; i < NH; i++) all.push(pt((i + (u*50 | 0) % 2/2)/NH*Math.PI*2, u));
+      const w = cover(edge, all, pt(0, 1), col, B, { curl: o.curl }); if(!w) return;
+      if(lod === 2) return;
+      /* its shadow side: from the terminator, up from the line to where it leaves the crown, out to the outline and back along the line */
+      const T = 0.36, ph = Math.atan2(B.x[0], B.x[1]), Ax = Math.hypot(B.x[0], B.x[1]), lf = []; let lo0 = null;
+      const dir = Math.sin(ph - c0) >= 0 ? 1 : -1;   // (round the head which way the shade lies from what faces the eye)
+      for(const u of [0, 0.12, 0.26, 0.4, 0.54, 0.66, 0.76, 0.84]){ const b = u*u*1.35, cb = Math.cos(b), sb = Math.sin(b), m = (T + 0.32*sb)/(Ax*cb || 1); if(m >= 0.995) break; const a = ph - dir*Math.acos(m); if(u === 0) lo0 = a; lf.push(pt(a, u)); }
+      if(lf.length < 2 || eab < 0.12) return;
+      const tp = lf[lf.length - 1], xr = B.x, rgt = p => (p.x - tp.x) > 0, eR = dir > 0 ? edge.length - 1 : 0, base = [];
+      for(let i = 0; i < ans.length; i++) if(dir > 0 ? ans[i] > F.wrapTo(lo0, c0) : ans[i] < F.wrapTo(lo0, c0)) base.push(edge[i]);
+      if(base.length < 2) return; if(dir < 0) base.reverse();   // (from the terminator out to the outline)
+      let path = w.slice(); const last = base[base.length - 1]; if(Math.hypot(path[0].x - last.x, path[0].y - last.y) > Math.hypot(path[path.length - 1].x - last.x, path[path.length - 1].y - last.y)) path.reverse();   // (from the line's shaded end up)
+      const P2 = []; let out = false; for(const p of path){ if(rgt(p)) out = true; else if(out) break; P2.push(p); }
+      q(lf.concat(P2.reverse(), base.slice().reverse()), F.tone(col).sh); };
+    /* THE CREST (a mohawk; Sir, 2026-12-30, its back circled on a man facing the eye: "the mowhawk is off on this guy"): one fin along the middle of the
+       head, brow to nape, its foot on the skull. seen: only the stretch of it on the side toward the eye, over the head; the whole of it goes down before
+       the skull, so past the crown just its top shows */
+    const crest = seen => { const B = HB(), rs = [], N = lod ? 9 : 17;
+      for(let i = 0; i <= N; i++){ const t = (0.5 + 3.05*i/N), c = Math.cos(t), s = Math.sin(t); if(seen && c*B.e[1] + s*B.e[2] < 0.02) continue;
+        const u = i/N, hh = 1.3 + 6.4*Math.pow(Math.sin(Math.PI*Math.min(1, 0.1 + u*0.86)), 0.7), r0 = 11.6, m = r0 + (hh + 1.6)/2;
+        rs.push({ c: [0, (c*m - 0.3)*sc, z0 + (13 + s*m)*sc], u: UA, v: [0, c, s], ru: 2.1*sc, rv: (hh + 1.6)/2*sc }); }
+      if(rs.length > 1) loft(rs, D.hair, { T: 0.42 }); };
+    const strand = (P, k, col) => { const B = HB(); if(lod || P.some(p => !seenH(p[0], B, 0.3))) return; line(P.map(p => onH(p[0], p[1], p[2])), 0.6*B.xl, k ? mix(col, 0xffffff, 0.2) : dk(col, 0.28)); };
+    const LN = { crop: [[-3.15, 3], [-1.75, 5.5], [-1.5, 13], [-1.05, 14.5], [-0.85, 18.6], [0, 18], [0.85, 18.6], [1.05, 14.5], [1.5, 13], [1.75, 5.5], [3.15, 3]],
+      sweep: [[-3.15, 3], [-1.75, 5], [-1.45, 13], [-0.95, 15.5], [-0.5, 18.8], [0.35, 20.4], [0.95, 17.5], [1.45, 13], [1.75, 5], [3.15, 3]],
+      part: [[-3.15, 3], [-1.75, 5], [-1.45, 12.5], [-1, 15], [-0.45, 17.4], [0.3, 19.4], [0.62, 20.6], [0.95, 17], [1.45, 12.5], [1.75, 5], [3.15, 3]],
+      mop: [[-3.15, 2], [-1.7, 4], [-1.3, 8.5], [-1, 11.5], [-0.7, 15.6], [-0.42, 14.6], [-0.15, 17], [0.15, 15.2], [0.45, 17.4], [0.75, 14.6], [1, 12], [1.3, 8.5], [1.7, 4], [3.15, 2]],
+      bob: [[-3.15, -1], [-1.5, -0.6], [-1.02, 0.4], [-0.86, 9], [-0.6, 15.5], [0.1, 18.4], [0.42, 19.6], [0.72, 14.5], [0.9, 8], [1.05, 0.4], [1.5, -0.6], [3.15, -1]],
+      long: [[-3.15, -13], [-2.3, -12.6], [-1.6, -9], [-1.12, -3], [-0.9, 8], [-0.6, 15.5], [0.1, 18.8], [0.42, 19.8], [0.72, 14.8], [0.92, 8], [1.12, -3], [1.6, -9], [2.3, -12.6], [3.15, -13]],
+      pony: [[-3.15, 5], [-1.75, 7], [-1.35, 12], [-0.8, 17], [0, 19.4], [0.8, 17], [1.35, 12], [1.75, 7], [3.15, 5]],
+      bun: [[-3.15, 5], [-1.75, 6], [-1.3, 9.5], [-0.9, 14], [-0.3, 18], [0, 19.6], [0.3, 18], [0.9, 14], [1.3, 9.5], [1.75, 6], [3.15, 5]] };
+    const flip = L => L.map(p => [-p[0], p[1]]).reverse(), ps = hash % 2 ? 1 : -1, sd2 = L => ps > 0 ? L : flip(L);
+    const hF = pts => pts.map(p => [p[0]*sc, p[1]*sc, z0 + p[2]*sc, p[3]*sc, p[4]*sc]);
+    const hair = (pass, st, cut) => { const col = D.hair, B = HB(), front = B.e[1] > 0, late = !front, c = cut != null ? (cut - z0)/sc : null, dn = c == null ? 0 : 1;
+      /* what stands off behind the head: before the body with the face to the eye, after the head with the back */
+      if(pass === 'low'){
+        if(st === 'pony'){ const k = dn ? -9 : 0, s = ps; form(hF([[s*8, -13, -5 + k*0.4, 0.8, 0.8], [s*7, -15, 4 + k*0.6, 3.4, 3.2], [s*6.6, -16, 13 + k, 5.2, 4.6], [s*4, -14.5, 21 + k, 4.8, 4.4], [s*1.5, -11, 24.5 + k, 3, 3]]), col, { sub: 3 }); }
+        if(st === 'bun'){ const k = dn ? -15 : 0, b = dn ? -5 : 0; form(hF([[0, -8 + b, 20 + k, 4, 4], [0, -9.4 + b, 24 + k, 6, 6], [0, -9.4 + b, 28 + k, 5.4, 5.4], [0, -9 + b, 30.6 + k, 2, 2]]), col, { sub: 2 }); }
+        if(st === 'long' && front) form(hF([[0, -7, -14, 9, 3], [0, -8, -8, 13.4, 5], [0, -5, 4, 15, 9], [0, -3, 12, 14.6, 11]]), dk(col, 0.12), { sub: 2, flat: true });
+        return; }
+      const O = { cut: c };
+      switch(st){
+        case 'quiff': shell(sd2(LN.sweep), (an, u) => 2 + 1.8*Math.max(0, Math.cos(an + 0.5*ps))*u, { ...O, up: 2.8, shift: u => [-1.8*ps*u*u, 1.8*u] }); if(front && !dn) strand([[0.45*ps, 21.5, 2.6], [0.05*ps, 22.6, 3.6], [-0.5*ps, 21, 3.2]], 0, col); break;
+        case 'part': shell(sd2(LN.part), 2, { ...O, up: 2.4 }); if(front && !dn){ strand([[0.62*ps, 20.8, 1.8], [0.6*ps, 23, 2], [0.7*ps, 24.6, 1.8]], 0, col); strand([[0.4*ps, 22.4, 2], [-0.1*ps, 21.6, 2], [-0.62*ps, 18.8, 1.9]], 1, col); } break;
+        case 'buzz': shell(LN.crop, 0.5, { ...O, up: 0.7, col: mix(col, SK, 0.35) }); break;
+        case 'curls': shell(LN.mop, 2.6, { ...O, up: 2.6, curl: dn ? 0 : 1.7 }); break;
+        case 'curlsBig': shell(LN.bob.map(p => [p[0]*1.06, p[1]]), 5, { ...O, up: 4.4, curl: dn ? 0 : 2.1 }); break;
+        case 'long': shell(sd2(LN.long), (an, u) => 2 + 1.2*(1 - u), { ...O, up: 1.6, wide: true }); if(front && !dn) strand([[0.42*ps, 20, 2.4], [0.44*ps, 22.4, 2.4], [0.5*ps, 24, 2]], 0, col); break;
+        case 'bob': shell(sd2(LN.bob), (an, u) => 2.2 + 1.3*(1 - u), { ...O, up: 1.6 }); if(front && !dn){ strand([[0.42*ps, 19.8, 2.4], [0.44*ps, 22.4, 2.4], [0.5*ps, 24, 2]], 0, col); strand([[0.2*ps, 21, 2.4], [-0.4*ps, 18.6, 2.5], [-0.85*ps, 12.5, 2.9]], 1, col); } break;
+        case 'pony': shell(LN.pony, 1, { ...O, up: 0.8 }); break;
+        case 'bun': shell(LN.bun, 1.8, { ...O, up: 1 }); if(front && !dn) for(const s of [-1, 1]) strand([[s*0.1, 20.2, 2.1], [s*0.5, 19, 2.2], [s*0.95, 16, 2.2]], 1, col); break;
+        case 'mohawk': shell(LN.crop, 0.3, { ...O, up: 0.4, col: mix(col, SK, 0.62) }); if(!dn) crest(true); break;
+        default: shell(kid ? LN.mop : LN.crop, kid ? 2.2 : 1.6, { ...O, up: kid ? 2.2 : 1.6 }); }
+      if(earN && !['long', 'bob', 'curls', 'curlsBig'].includes(st) && !(kid && !['quiff', 'part', 'buzz', 'pony', 'bun', 'mohawk'].includes(st))) ear(earN);   // (the near ear stands out past short hair: over it)
+    };
+    /* ---- THE FACE ---- small and drawn: two eyes, their brows, a nose, a line of a mouth; what differs is the face roll's (faceRoll) */
+    const face = (R, o) => { if(lod === 2) return; const B = HB(); if(!seenH(0, B, -0.35) && !seenH(0.6, B) && !seenH(-0.6, B)) return;
+      const ez = 11, sp = 0.38 + (R.sep - 0.365)*0.6, ink = mix(SK, 0x20131a, 0.86), xl = B.xl*sc;
+      const blob = (an, h, rw, rh, c, al, lift) => { if(!seenH(an, B)) return; const p = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; p.push(onH(an + Math.cos(t)*rw/13, h + Math.sin(t)*rh, lift || 0.2)); } q(p, c, al); };
+      const pen = (P, w, c, lift) => { if(P.every(p => seenH(p[0], B))) line(P.map(p => onH(p[0], p[1], lift || 0.25)), Math.max(0.7, w*xl), c); };
+      const lipC = mix(SK, 0x5a1c22, 0.75), kind = o.mad ? 'frown' : R.mouth, mk = kind === 'frown' ? [[-0.13, 5.1], [0, 5.8], [0.13, 5.1]] : kind === 'flat' ? [[-0.1, 5.5], [0.1, 5.5]] : kind === 'small' ? [[-0.07, 5.6], [0, 5.3], [0.07, 5.6]] : kind === 'smirk' ? [[-0.1*R.smirk, 5.4], [0.03*R.smirk, 5.4], [0.15*R.smirk, 6.1]] : [[-0.13, 5.95], [0, 5.3], [0.13, 5.95]];
+      const mouth = lift => { if(kind === 'grin' && lod === 0){ if(seenH(0, B)) q([[-0.14, 6.2], [0, 5.9], [0.14, 6.2], [0.09, 4.9], [0, 4.6], [-0.09, 4.9]].map(p => onH(p[0], p[1], lift || 0.3)), mix(SK, 0x4a1820, 0.85)); return; } pen(mk, R.lip ? 0.95 : 0.62, R.lip ? mix(R.lip, SK, 0.15) : (o.only || o.fhair === 'beard') && o.beardC != null ? mix(o.beardC, 0x20131a, 0.6) : lipC, lift); };
+      if(o.only === 'mouth'){ mouth(1.4); return; }
+      if(lod === 0){ if(R.blush) for(const s of [-1, 1]) blob(s*0.62, 7.8, 1.9, 1.25, 0xe8604c, 0.2);
+        if(R.freckles) for(const p of R.freckles) blob(p[0], ez - 3 + p[1]*8, 0.35, 0.35, dk(SK, 0.3), 0.55); }
+      for(const s of [-1, 1]){ const k = R.eyeK*(R.eye === 'wide' ? 1.12 : 1); if(R.eye === 'sleepy') pen([[s*sp - 0.1, ez + 0.2], [s*sp, ez - 0.5], [s*sp + 0.1, ez + 0.2]], 1, ink); else blob(s*sp, ez, 1.15*k, (R.eye === 'almond' ? 1.45 : 1.75)*k, ink);
+        if(lod === 0 && R.lash) pen([[s*(sp + 0.07), ez + 1.1], [s*(sp + 0.17), ez + 1.9]], 0.6, ink);
+        const d = o.mad ? [-1.5, -0.4, 0.4] : R.brow === 'arch' ? [0, 0.7, -0.9] : R.brow === 'soft' ? [-0.2, 0.1, -0.7] : [0, 0.3, -0.9]; pen([[s*(sp - 0.1), ez + 4.1 + d[0]], [s*(sp + 0.04), ez + 4.1 + d[1]], [s*(sp + 0.17), ez + 4.1 + d[2]]], (R.brow === 'thick' ? 1.15 : 0.85)*(her ? 0.85 : 1), o.brow); }
+      if(lod === 0 && R.lines) for(const s of [-1, 1]) pen([[s*0.2, 7.6], [s*0.26, 6.2]], 0.4, dk(SK, 0.32));
+      const bd = o.fhair; if(bd === 'beard') beard(o.beardC); else if(bd === 'goatee'){ if(seenH(0, B)) q([[-0.2, 6.8], [0, 7.4], [0.2, 6.8], [0.18, 3], [0.09, 0.6], [-0.09, 0.6], [-0.18, 3]].map(p => onH(p[0], p[1], 0.7)), o.beardC); } else if(bd === 'stubble' && lod === 0) for(const s of [0]) if(seenH(0.5, B) && seenH(-0.5, B)) q([[-0.5, 6.4], [0, 7], [0.5, 6.4], [0.45, 1.6], [0, 0.6], [-0.45, 1.6]].map(p => onH(p[0], p[1], 0.2)), o.beardC, 0.2);
+      if(bd === 'mustache' && seenH(0, B)) q([[-0.24, 6.1], [-0.12, 7.4], [0, 7.1], [0.12, 7.4], [0.24, 6.1], [0, 6.4]].map(p => onH(p[0], p[1], 0.8)), o.beardC);
+      mouth(bd === 'beard' ? 1.4 : bd === 'goatee' ? 0.9 : 0);
+      if(seenH(0, B, 0)){ const n = R.nose === 'broad' ? 1.25 : R.nose === 'button' ? 0.9 : 1.05, y = hAt(8)[4]; form(hF([[0, y - 0.4, 7.4, 1.5*n, 1.1], [0, y + 0.6, 8.3, 1.75*n, 1.7], [0, y + 0.3, 9.5, 1.3*n, 1.4], [0, y - 0.5, 10.8, 0.7, 0.7]]), mix(SK, 0xd8553c, 0.16), { sub: 1, noInk: true, T: 0.4 }); } };
+    const beard = (col, inner) => { const B = HB(), L = [[-1.5, 11.5], [-0.8, 7], [-0.32, 7.2], [0, 7.6], [0.32, 7.2], [0.8, 7], [1.5, 11.5]], c0 = Math.atan2(B.e[0], B.e[1]), edge = [], all = [], pt = (an, u) => { const h = blend(an, L)*(1 - u) - 1.6*u*Math.cos(an); return onH(an, Math.max(0, h), 0.2 + 1.1*Math.sin(Math.min(1, u*4)*Math.PI/2)); };
+      if(this._pMesh && !inner){ const R = []; for(let k = 0; k <= 8; k++){ const p = []; for(let i = 0; i <= 20; i++) p.push(pt(-1.5 + i*0.15, k/8)); R.push(p); } F.solid(R, () => beard(col, true), false); return; }
+      if(Math.abs(wrapA(c0)) > 2.6) return; const lo = Math.max(-1.45, c0 - Math.PI/2), hi = Math.min(1.45, c0 + Math.PI/2); if(hi - lo < 0.15) return;
+      for(let i = 0; i <= 12; i++) edge.push(pt(lo + (hi - lo)*i/12, 0)); all.push(...edge); for(const u of [0.3, 0.6, 0.85, 1]) for(let i = 0; i <= 8; i++) all.push(pt(lo + (hi - lo)*i/8, u));
+      const g0 = onH(c0, 0, -4), low = { x: 2*g0.x - onH(c0, 8, 0).x, y: 2*g0.y - onH(c0, 8, 0).y }, w = cover(edge, all, low, col, B); if(!w || lod) return; };
+    const glasses = (col, lens) => { const B = HB(); if(lod === 2) return; for(const s of [-1, 1]){ if(!seenH(s*0.6, B) || !seenH(s*0.2, B)) continue; const p = []; for(let i = 0; i < 16; i++){ const t = i/16*Math.PI*2; p.push(onH(s*0.38 + Math.cos(t)*0.25, 11 + Math.sin(t)*3, 0.9)); } const w = F.offset(p, 0.8*B.xl); q(w, col); if(lens.al < 1) q(p, SK); q(p, lens.c, lens.al); if(lens.al < 1) for(const k of [0]) { const e = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; e.push(onH(s*0.38 + Math.cos(t)*0.085, 11 + Math.sin(t)*1.6, 0.9)); } q(e, mix(SK, 0x20131a, 0.86)); } }
+      if(seenH(0, B)) line([onH(-0.14, 11.4, 1), onH(0, 12, 1.2), onH(0.14, 11.4, 1)], 0.75*B.xl, col); for(const s of [-1, 1]) if(seenH(s*0.72, B) && seenH(s*1.3, B)) line([onH(s*0.64, 11.6, 0.9), onH(s*1.35, 12, 1)], 0.7*B.xl, col); };
+    /* a hood down: a soft roll round the back of the neck */
+    const hood = c => { const st = [], td = RB; for(let i = 0; i <= 8; i++){ const u = i/8, th = Math.PI*(1.12 + 0.76*u), m = Math.sin(Math.PI*u), R = r*0.62; st.push([Math.cos(th)*(R + 1.6), -td*0.16 + Math.sin(th)*(R*0.86 + m*1.4), shoulderH + 0.4 - m*r*0.26, 1.7 + m*2.4, 2 + m*r*0.36]); } tube(st, c, { level: true }); };
+    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
+  }
   drawPersonHullBodyAt(g, ax, ay, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe, walkPhase, moving, startleAlpha=0, liftT=0, onBeforeCarryArm=null, uniform=null, bothArms=false, pose=null){
     const cs = Math.cos(thW), sn = Math.sin(thW), LOD = this._pLod || 0, far = LOD === 2;
     const PT = this._pTag || null;   // (the people checker's part marks, tools/review/people_hull.js: what is drawn from here on is that part; null in the game)
@@ -247632,8 +247933,16 @@ class WorldScene extends Phaser.Scene {
        ramp, every face its own tone, and the trunk read as vertical stripes; with both chamfers one tone it reads as a front, a turn and a
        side -- Sir, 2026-11-20, "the shoulder and shirt body ... not looking great") */
     const TRI = t => t < 0.2 ? 0 : t > 0.8 ? 8 : 4;
+    /* (a person who is not a robot is laid in the people's look: folkKit, folkBody; the steps below are the same) */
+    const FK = !RB && PERSON_FOLK.on ? this.folkKit(g, (a, b, h) => G(a, b, h), LOD) : null; let FB = null;
     const prism = (aC, bC, ra, rb, z0, z1, col, o) => {
       o = o || {};
+      if(FK){ const kT = o.top == null ? 1 : o.top, kB = o.bot == null ? 1 : o.bot, st = (z, k) => ({ c: [aC, bC, z], u: [1, 0, 0], v: [0, 1, 0], ru: Math.max(0.05, ra*k), rv: Math.max(0.05, rb*k) }), dh = z1 - z0;
+        if(o.ring){ FK.loft([st(z0, kB), st(z1, kT)], col.c, { band: true }); return; }
+        if(!o.noTop && kT < 0.9 && kT > 0.4 && dh > 5 && !o.flatTop){ const w = (kT - 0.4)*0.5; FK.loft([[0, 1], [0.35, 0.98], [0.6, 0.88], [0.8, 0.7], [0.93, 0.46], [1, 0.22]].map(p => st(z0 + dh*p[0], kB*(p[1] + (1 - p[1])*w))), col.c); return; }   // (a soft crown)
+        FK.loft([st(z0, kB), st(z1, kT)], col.c, { small: dh < 4 });
+        if(!o.noTop && kT >= 0.9 && ra*kT > 3 && sees3(0, 0, 1) && LOD < 2){ const top = []; for(const q of _FOLK_RING[16]) top.push(G(aC + q[0]*ra*kT, bC + q[1]*rb*kT, z1)); this.quadOn(g, top, _pmix(o.topCol != null ? o.topCol : col.c, 0xffffff, 0.1)); }
+        return; }
       const T = hullTones(col), kT = o.top == null ? 1 : o.top, kB = o.bot == null ? 1 : o.bot, R = o.n === 6 ? _HULL_RING6 : o.n === 12 ? _HULL_RING12 : _HULL_RING, n = R.length;
       /* (o.jit: a factor a vertex, the plan made lumpy; o.ztop: a lift a vertex of the top ring, the top made uneven -- hair) */
       const P = (i, k, zz, top) => { const q = R[i % n], j = o.jit ? o.jit[i % n] : 1, fb = o.botB && !top && zz === z0 ? o.botB : 1; return G(aC + q[0]*ra*k*j, bC + q[1]*rb*k*j*fb, zz + (top && o.ztop ? o.ztop[i % n] : 0)); };   // (o.botB: the bottom ring carried out front and back only -- the seated shirt's hem draped onto the lap, hemOver)
@@ -247689,7 +247998,8 @@ class WorldScene extends Phaser.Scene {
       const rampOf = pair => { const T = hullTones(pair); return [T.lt, _pmix(T.lt, T.c, 0.5), T.c].concat(T.steps.slice(1)); };   // eleven: the lit top .. the dark side
       const ramp = rampOf(hairPair);
       const hr = mulberry32(((hairHash + 1)*2654435761) >>> 0), partSide = hr() < 0.5 ? 1 : -1, curlPh = hr()*6;
-      const cut = hat ? (uniform.hat && !uniform.cap ? z0 + Hh*0.5 + r*0.5 + 1 : z0 + Hh*(uniform.bucket ? 0.78 : 0.5)) : null, earZ = z0 + Hh*0.38;
+      const cut = hat ? (uniform.hat && !uniform.cap ? z0 + Hh*0.5 + r*0.5 + 1 : z0 + Hh*(uniform.bucket ? 0.78 : 0.5)) : null; if(FB){ if(pass === 'high' || !(uniform && uniform.hoodUp)) FB.hair(pass, hairStyle, cut == null ? null : cut + (uniform.cap || uniform.beanie ? Hh*0.3 : uniform.hat ? r*0.24 : 0)); return; }
+      const earZ = z0 + Hh*0.38;
       /* UNDER A HAT, A TAIL'S GATHER OR A BUN SITS UNDER ITS BAND (Sir, 2026-11-24, a propeller cap over a red ponytail: "im missing a piece in this
          womans hair"): cut at the band they were an open ring -- the shell's side with no top, the floor seen through it (a flat lid there was the
          dark circle on the back of every hat, 2026-10-28). Moved down by what rose over the band, they come out from under it, whole */
@@ -247830,9 +248140,11 @@ class WorldScene extends Phaser.Scene {
     /* THE STRIDE (Sir, 2026-10-14: give the people the humanoid's walk): see gaitKit */
     const shoeH = Math.max(5, build.legH*0.13)*(pShoe && pShoe.platform ? 1.9 : 1);   // a platform boot's sole (the mall's goths)
     const runK = moving && pose && pose.run && !aidK ? pose.run : 0;   // (a jogger: see gaitKit's run, and the arms below)
-    const { limb, ball, along, STR, wk, dz: gdz, LX } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
+    const { limb: limb0, ball, along, STR, wk, dz: gdz, LX } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
       (pShirt.c|0)*31 + (pPants.c|0)*17 + (pSkin.c|0)*7 + (pHair|0), aidK === 'walker' ? 0.55 : aidK === 'cane' ? 0.7 : aidK === 'crutches' ? 0.75 : 1, runK, pose && Array.isArray(pose.legs) ? { [-faceA]: pose.legs[0], [faceA]: pose.legs[1] } : pose && pose.legs);   // (a shorter step on an aid; pose.legs: posed, drawFallenHull; an array is [far, near], the climb's -- gaitKit reads it by side)
     dz = gdz;
+    const limb = FK ? (aC, p0, p1, ha, hb, col, colSide, taper = 1, caps = 3, fill = true) => FK.tube([[aC, p0[0], p0[1], ha*1.06, hb*1.06], [aC, p1[0], p1[1], ha*1.06*taper, hb*1.06*taper]], col, { band: !fill }) : limb0;
+    if(FK){ FK.LX = LX; FK.rigid = !xf && !(pose && (pose.headTilt || pose.headTurn)); FB = this.folkBody(FK, { build, hipH, shoulderH, hash: hairHash, shoeH, lod: LOD, uniform, skin: pSkin.c, hair: hairPair.c }); }
     /* THE SHOE (shoeOf): a kind a person -- the pair's own (pShoe.kind), the uniform's (shoeKind), the goths' platform, else
        off their seed (SHOES_M / SHOES_W). Built at the ankle A [b, h] from a sole, an upper on it and, for some, a toe forward,
        a heel block under the back, a cuff up the shin, a strap over a bare foot. Drawn before the leg, so the shin goes down
@@ -247846,7 +248158,13 @@ class WorldScene extends Phaser.Scene {
       const sr = mulberry32((hairHash ^ 0x5b0e5) >>> 0)();
       if(shoeKind === 'sneaker' && sr < 0.6) shoeKind = SHOES_SHOP[Math.floor(sr/0.2)];
       else if(shoeKind === 'boot' && sr < 0.4) shoeKind = 'chelsea'; }
-    const shoeOf = (aC, A, legW, legD, mode) => {   // mode 0: all of it (seated); 1: before the leg -- the sole (a flat slab the leg STANDS on: its top face must be under the leg) and, with his back to the eye, the toe (behind the leg); 2: over the leg -- the upper (a sleeve round the shin, from either side) and, facing the eye, the toe (nearer than the shin)
+    /* (the shoe in the people's look, turned with the shin by the foot's own lift; its colours as below, on the same roll) */
+    const folkShoe = (aC, A, ph) => { const S = pShoe, K = shoeKind, PAL = SS_SHOE, cr = mulberry32((hairHash ^ 0x5c0105) >>> 0), r1 = cr(), r2 = cr(), r3 = cr(), shop = PEOPLE_SHOP_SHOE[K];
+      const up = !shop || K === 'boot' ? S.c : K === 'chelsea' ? (r1 < 0.35 ? S.c : SS_BOOTC[Math.floor(r2*SS_BOOTC.length)]) : r1 < (K === 'sandal' ? 0.3 : 0.45) ? S.c : PAL[Math.floor(r2*PAL.length)];
+      const sole = K === 'boot' ? (r3 < 0.6 ? 0x2a2a2e : 0x4a3424) : !shop ? _pdk(S.c, 0.62) : K === 'chelsea' ? 0x2a2826 : r3 < 0.55 ? 0xf2f0ec : r3 < 0.72 ? 0xb8875a : r3 < 0.88 ? 0x2a2a2e : 0xe8dcc0;
+      FB.shoe(aC, A, ph || 0, K, { up, sole, lace: K === 'sneaker' || K === 'hightop' || K === 'runner' ? (up > 0xb0b0b0 ? _pdk(up, 0.7) : 0xf2f0ec) : K === 'dress' || K === 'boot' ? _pdk(up, 0.6) : null }); };
+    const footTurn = side => { if(sit != null) return 0; const SL = STR[side], sA = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]); return sA*Math.min(1, 0.25 + 0.75*Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4)))); };
+    const shoeOf = (aC, A, legW, legD, mode) => { if(FB){ if(mode !== 2) folkShoe(aC, A, footTurn(Math.sign(aC) || 1)); return; }   // mode 0: all of it (seated); 1: before the leg -- the sole (a flat slab the leg STANDS on: its top face must be under the leg) and, with his back to the eye, the toe (behind the leg); 2: over the leg -- the upper (a sleeve round the shin, from either side) and, facing the eye, the toe (nearer than the shin)
       const late = mode === 2;
       const b0 = A[0], h0 = A[1], S = pShoe, K = shoeKind, soleH = Math.max(1.5, shoeH*0.32), white = { c: _pmix(S.c, 0xf4f2ec, 0.78), dk: _pmix(S.dk, 0xd6d3ca, 0.65) };
       const sole = (bOff, hb, hh, col) => late ? 0 : limb(aC, [b0 + bOff, h0 - shoeH], [b0 + bOff, h0 - shoeH + hh], legW*1.25, hb, col.c, col.dk, 1, 3);
@@ -247941,7 +248259,18 @@ class WorldScene extends Phaser.Scene {
     const leg = side => { lxOn(side, pose && pose.legOut, side*build.hipW*0.3, hipH); legDraw(side);
       if(!(aid && aid.cast === side)) shoeOf(side*build.hipW*0.3, STR[side].A, build.legW*0.55, build.legW*0.6, 2);   // (facing the eye: the shoe over the foot of the leg, its toe nearer than the shin -- Sir, 2026-11-07, "the shoes are drawn over by the legs")
       LX.on = false; };
+    /* (what a leg wears: the trousers down it, shorts, or bare under a skirt; the shoe under a trouser's hem, over a bare ankle) */
+    const legWear = () => pPants.shorts && !dress ? { shin: pSkin.c, thigh: pSkin.c, bare: true, shorts: pPants.c } : dress ? { shin: pSkin.c, thigh: pose && pose.drop ? dress.c : pSkin.c, bare: true } : { shin: pPants.c, thigh: pPants.c };
     const legDraw = side => {
+      if(FB){ const aC = side*build.hipW*0.3, { K, A } = STR[side], W = legWear(), ph = footTurn(side), tall = shoeKind === 'boot' && W.bare, late = tall;
+        const pros = aidK === 'prosthetic' && side === (aid.side || 1), H = [0, hipH], lw = build.legW*0.55;
+        if(aid && aid.cast === side){ limb(aC, [A[0] + 4, A[1] - 3], [A[0] - 3, A[1] - 3], lw*1.3, lw*1.3, PLASTER.c, PLASTER.dk, 1.1); limb(aC, [A[0], A[1] - 2], ext(K, A, -1), lw*1.25, lw*1.3, PLASTER.c, PLASTER.dk, 1.1); if(!(dress && dress.long)) FB.leg(side, aC, aC, aC, H, K, A, { ...W, what: 'thigh' }); return; }
+        if(!late || (dress && dress.long)) folkShoe(aC, A, ph);
+        if(dress && dress.long) return;
+        if(pros){ const Sk = ext(K, A, -7); limb(aC, [A[0], A[1] - 1], ext(Sk, K, -1), lw*0.42, lw*0.42, AID_METAL.c, AID_METAL.dk, 1); limb(aC, Sk, [K[0], K[1] + lw*0.9], lw*1.02, lw*1.02, AID_DARK.c, AID_DARK.dk, 1); FB.leg(side, aC, aC, aC, H, K, A, { ...W, what: 'thigh' }); }
+        else { const L = Math.hypot(K[0] - A[0], K[1] - A[1]) || 1, d = W.bare ? 0.6 : 1.6; FB.leg(side, aC, aC, aC, H, K, [A[0] - (K[0] - A[0])/L*d, A[1] - (K[1] - A[1])/L*d], W); }
+        if(late) folkShoe(aC, A, ph);
+        return; }
       const legW = build.legW*0.55, legD = build.legW*0.6, aC = side*build.hipW*0.3, { K: K_, A } = STR[side], LS = RB && build.limbShape, lsS = LS ? LS.shin : 1, lsT = LS ? LS.thigh : 1, lsK = LS ? LS.knee : 1, KJ = RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].kneeJoint;   // (KJ: Ironclad's shin and thigh stop short of the knee, the joint between them)   // (a maker's limbs: GD_BODY)
       /* the shin and the thigh meet at the knee at one width (kneeW), the shin run on past it under the thigh and down
          into the shoe; bare legs (shorts, a short dress) a little slimmer */
@@ -247994,6 +248323,7 @@ class WorldScene extends Phaser.Scene {
        hipH - 1.5, in toward the waist) */
     const hemOver = () => {
       if(dress || RB || pose.astride) return;   // (a robot's shell has no shirt to fall)
+      if(FB){ const z1 = hipH + 5, z0 = hipH - 1, ve = uniform && uniform.vest; FB.tBand(z0, z1, 0.9, 0.2, pShirt.c, { noInk: true }); FB.tStroke([-1.4, -1, -0.5, 0, 0.5, 1, 1.4].map(a => [a, z0, 1]), 0.45, FK.tone(pShirt.c).ink); if(ve) FB.tBand(hipH + build.torsoH*0.16, Math.max(z1, hipH + build.torsoH*0.3), 0.9, 0.7, ve.c, { noInk: true }); return; }
       /* (up to under a vest's hem, where one is worn: the vest is nearer, drawn before; draped: its bottom edge lying on the thighs' tops, a unit over hipH, and flared out from the body to there -- cloth falling onto the
          lap, nearer than the thighs' roots it covers; a band stood straight down the body's own face was behind them, and painted over them) */
       const hv = build.heavy, zm = hipH + build.torsoH*0.42, zb = hipH - 1.5, z0 = hipH + 0.5, vest = uniform && uniform.vest, deep = hipH + 0.5 + 8.5*Math.max(1, build.torsoD/19), z1 = vest ? hipH + (hv ? build.torsoH*0.16 + 0.3 : 5) : Math.min(zm + 1, deep), b0 = hv ? 0.93 : 0.9, bt = hv ? 1.1 : 0.86, kz = z => b0 + (bt - b0)*(z - zb)/(zm + 1 - zb);
@@ -248021,6 +248351,13 @@ class WorldScene extends Phaser.Scene {
         const dx = A[0], dy = A[1] - hC, d = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(L1 + L2 - 0.5, Math.hypot(dx, dy))), ang = Math.atan2(dy, dx),
           al = Math.acos(Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2)/(2*L1*d))));
         Kp = [L1*Math.cos(ang + al), hC + L1*Math.sin(ang + al)]; }
+      if(FB){ const W = legWear(), part = pose.part, cast = aid && aid.cast === side; if(cast) A = [thL + 22, hipH - shin*0.45];
+        const hf = bDir.x + bDir.y > -0.2 && !pose.astride ? (build.heavy ? 1 : 0.72)*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf], ph = pose.astride ? -0.15 : 0, C = dress ? { shin: dress.long ? dress.c : pSkin.c, thigh: pose.astride || dress.long ? dress.c : pSkin.c, bare: !dress.long } : W, draw = what => FB.leg(side, aC, aC, aC, H0, Kp, [A[0], A[1] - (W.bare ? 0 : 1.4)], { ...C, what, seat: true });
+        if(cast){ limb(aC, [A[0], A[1] - 2], ext(Kp, A, -1), legW*1.3, legD*1.3, PLASTER.c, PLASTER.dk, 1.1); draw('thigh'); return; }
+        if(part !== 'upper') folkShoe(aC, A, ph);
+        if(dress && !pose.astride){ if(part !== 'upper' && !dress.long) draw(part === 'shins' ? 'shin' : 'all'); else if(part === 'shins') draw('shin'); if(side === nearSide && part !== 'shins') FB.lap(dress, H0, Kp, A); return; }
+        if(part === 'upper') draw('thigh'); else if(part === 'shins') draw('shin'); else draw('all');
+        return; }
       const thC = dress || pPants, shC = dress ? (dress.long ? dress : pSkin) : pPants;
       if(pose.part !== 'upper'){
         if(aid && aid.cast === side){ A = [thL + 22, hipH - shin*0.45];                       // (in plaster: the leg out straight in front, the heel down)
@@ -248040,7 +248377,7 @@ class WorldScene extends Phaser.Scene {
     };
     /* A DRESS (pose.dress), standing: a skirt flared from the waist, to the
        floor or the knee, its two faces to the eye as the torso's are */
-    const skirt = () => {
+    const skirt = () => { if(FB){ FB.skirt(dress, wk*Math.sin(STR[1].p)); return; }
       const ra = build.torsoW/2*0.92, rb = build.torsoD/2*1.02, z1 = hipH + 6, z0 = dress.long ? 0.5 : hipH*0.45;
       const fa = dress.long ? 1.5 : 1.22, fb = dress.long ? 1.9 : 1.4;
       prism(0, 0, ra, rb*(fb/fa), z0, z1, dress, { bot: fa, top: 1, topCol: hullTones(dress).dk, n: 12 });   // flared from the waist, round (its top closed: open, its silhouette lay there as a lid beside the waist -- people_depth.js)
@@ -248185,6 +248522,10 @@ class WorldScene extends Phaser.Scene {
       } else run([]);   // (no pack: the cape alone, if he wears one)
     };
     const torso = () => {
+      if(FB){ FB.torso(pShirt.c, pPants.c, dress, sit != null);
+        if(uniform && uniform.print && !far){ const pr = uniform.print, rr = mulberry32(((pr.seed || 0) ^ 0x11) >>> 0);   // (a loud shirt: blooms in its two colours, held to the cloth the eye sees)
+          for(let i = 0; i < 18; i++){ const an = rr()*Math.PI*2, zc = hipH + 4 + rr()*(build.torsoH - 11), s2 = 1.7 + rr()*1.5, P = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2, w = s2*(k % 2 ? 1 : 0.62); P.push([an + Math.cos(t)*w/(build.torsoW*0.4), zc + Math.sin(t)*w]); } FB.tPatch(P, i % 2 ? pr.p2 : pr.p1); } }
+        return; }
       const ra = build.torsoW/2, rb = build.torsoD/2;
       const zm = hipH + build.torsoH*0.42;                                                            // the waist
       /* A MAKER'S BLOCK TRUNK (GD_MAKER blocks -- Sir, 2026-12-01, "the proportions are different and the shapes are different"): Ironclad's chest slab
@@ -248283,7 +248624,7 @@ class WorldScene extends Phaser.Scene {
        up at the shoulder, past the arm's own end. One for people and the humanoid alike, turned with the arm (capAng): the robot's in its
        joint colour, where it had been an upright block that never moved ("his shoulders don't ever move") */
     let shoulderLate = false;
-    const shoulderCap = side => { const P = RB ? jointP : pSleeve; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].noCaps) return;   // (Silkline: no shoulder caps)
+    const shoulderCap = side => { if(FB) return; const P = RB ? jointP : pSleeve; if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].noCaps) return;   // (Silkline: no shoulder caps)
       /* (a maker's pauldron -- Ironclad's plate in his shell, Barrelworks' round joint, bigger: GD_MAKER -- the same cap on the arm's own line, wider and longer) */
       const MK = RB && GD_MAKER[RB.frame], pw = MK && MK.pauldron ? MK.pauldron : 1, PP = MK && MK.jointCol != null ? { c: MK.jointCol, dk: _pdk(MK.jointCol, 0.75) } : MK && MK.pauldronShell ? { c: pSkin.c, dk: pSkin.dk } : P;
       if(MK && (MK.capsule || MK.roundShoulder)){ if(side === -nearSide && !shoulderLate) return;   /* (the far shoulder's ball goes on after the trunk -- torso()'s motorsLate: it stands out at its top corner; drawn with the far arm, before the trunk, it popped behind it as he turned. The near one stays with its arm, over the arm's top: drawn before the near arm, the arm's end showed on it -- Sir, 2026-12-01) */
@@ -248454,6 +248795,8 @@ class WorldScene extends Phaser.Scene {
         PT && PT('farArm'); if(farArmLate) arm(-nearSide, false); else { capAng = -(0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p); shoulderCap(-nearSide); capAng = 0; } PT && PT('nearArm'); }
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
+    /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
+    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
       const shoulderAx = side*(build.torsoW/2 - 1); _armAC = shoulderAx;
@@ -248477,7 +248820,7 @@ class WorldScene extends Phaser.Scene {
         const hingeL = elbowW*Math.min(1.1, Math.tan(Math.abs(bend)/2)) + 0.3;
         /* (with the sleeve: in the far arm's 'back' half, behind the torso -- drawn with the forearm in front of it, it stuck out beside the
            forearm's root, Sir, 2026-11-20, "the far elbow ie not aligned properly") */
-        if(!far && back && !RB) ball(shoulderAx, E, elbowW, elbowW, hingeP.c, hingeP.dk);   // (the elbow a ball under both: was a hinge block along the bend, hingeL)
+        if(!far && back && !RB && !FB) ball(shoulderAx, E, elbowW, elbowW, hingeP.c, hingeP.dk);   // (the elbow a ball under both: was a hinge block along the bend, hingeL)
         /* (a robot's elbow the same, in its joint colour: the hinge the arm's full width, a corner the bend's size, was a dark block at every
            bend -- Sir, 2026-11-29, "our joints ... are way to big") */
         if(RB && !far && back) ball(shoulderAx, E, elbowW, elbowW, hingeP.c, hingeP.dk);   // (a ball under both, in the joint colour: only its rim at the bend's outside shows)
@@ -248514,7 +248857,7 @@ class WorldScene extends Phaser.Scene {
            upper arm is the nearer: the forearm's elbow end had shown through it (Sir, 2026-11-15, "the bottom of the lower arm drawn
            through the upper arm"). There, nearer is which reaches further toward the eye, the hand or the elbow) */
         const foreNear = (atHead ? (Hd[0] - E[0]) : ((E[0] + Hd[0])/2 - E[0]/2))*faceB > 0, crosses = foreNear && Math.cos(bend) < 0.75;   // (bent past ~40 degrees toward the eye: the forearm lies across the elbow's front)
-        if(!front){ upper(); fore(); return raised ? false : undefined; }   // (the far arm's 'back' half: the sleeve, and the forearm whole -- the torso covers what is behind it; what is past its front is drawn again after it)                       // (the 'back' half: the sleeve, its shoulder by arm())
+        if(FB) folkArm(side, E, Hd, !back); if(!front){ if(!FB){ upper(); fore(); } return raised ? false : undefined; }   // (the far arm's 'back' half: the sleeve, and the forearm whole -- the torso covers what is behind it; what is past its front is drawn again after it)                       // (the 'back' half: the sleeve, its shoulder by arm())
         /* (a forearm across the elbow's front hides the sleeve's end: no hem there -- drawn under it, its band stood out round the forearm's root as a
            dark lump, Sir, 2026-11-20, "the elbow piece ... still causing issues") */
         /* (the far arm lifted toward the eye, its 'front' half: the sleeve's lower part too, where it has come out past the body's front --
@@ -248525,7 +248868,7 @@ class WorldScene extends Phaser.Scene {
           if(RB){ const w0 = build.armW*sleeveW*(1 - 0.14*t0); limb(shoulderAx, along(S, ang, Math.max(SLV0, L0)), ext(E, S, ELB), w0, w0, pSleeve.c, pSleeve.dk, 0.86/(1 - 0.14*t0), 0); return; }
           const w0 = skinW*(1 - 0.1*t0); limb(shoulderAx, along(S, ang, Math.max(SLV0, L0)), ext(E, S, ELB), w0, w0, pSkin.c, pSkin.dk, 0.9/(1 - 0.1*t0), 0);
           if(L0 < SLE) sleeveOn(along(S, ang, Math.max(SLV0, L0)), along(S, ang, SLE)); };
-        if(!back){ upperOut(); if(crosses) fore(); else { fore(); hem(); } }                // (the 'front' half, over the torso)
+        if(FB) ; else if(!back){ upperOut(); if(crosses) fore(); else { fore(); hem(); } }                // (the 'front' half, over the torso)
         else if(foreNear){ upper(); if(crosses) fore(); else { fore(); hem(); } } else { fore(); upper(); hem(); }
         aidHand(side, shoulderAx, Hd, ang + bend, E);
         /* (pose.holdRaised: what the hand holds stays in it with the arm raised -- a kettlebell swung up to the eyes, Sir, 2026-11-24, Surfside
@@ -248553,6 +248896,7 @@ class WorldScene extends Phaser.Scene {
         if(!back) return;                                                                 // (never split: see arm())
         const sw = -(0.42 + 0.25*runK)*wk*Math.sin(STR[side].p), S = [0, shoulderZ], E = along(S, sw, sleeveLen), fa = sw + (0.18 + 1.25*runK)*wk, Hd = along(E, fa, foreLen); capAng = sw;
         const hingeL = elbowW*Math.min(1.1, Math.tan(Math.abs(fa - sw)/2)) + 0.3;   // (the bend's length: see the posed arm's)
+        if(FB){ folkArm(side, E, Hd); aidHand(side, shoulderAx, Hd, fa, E); return; }
         if(!far) limb(shoulderAx, along(E, (sw + fa)/2, -hingeL), along(E, (sw + fa)/2, hingeL), elbowW*0.98, elbowW*0.98, hingeP.c, hingeP.dk, 1, 0);   // the elbow, a rounded hinge along the arm, under both segments
         if(RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].clamp) clampHand(shoulderAx, E, Hd, fa);   // (Longstride: a clamp, two jaws off a wrist block)
         else limb(shoulderAx, along(E, fa, foreLen - 1.5), along(Hd, fa, 5.5), wristW, wristW, handP.c, handP.dk, 0.85, 1);   // the hand, from the wrist: first, the forearm over its top (rule 2c)
@@ -248575,6 +248919,7 @@ class WorldScene extends Phaser.Scene {
          1 in the lab. */
       const theta = liftT * LIFT_MAX_ANGLE; capAng = theta;
       const cT = Math.cos(theta), sT = Math.sin(theta);
+      if(FB){ const S = [0, shoulderZ], E = along(S, theta, sleeveLen); folkArm(side, E, along(E, theta, foreLen), !back); return theta > RAISED ? false : undefined; }
       const armCorner = (aOff, p, perp) => G(shoulderAx + aOff, p*sT + perp*cT, shoulderZ - p*cT + perp*sT);
       /* caps: 1 the far end, 2 the near. Only the arm's OUTER ends get one (Sir, 2026-10-11: "a weird elbow joint") */
       const seg = (p0, p1, ha, hb, cSide, cFront, cCap, caps = 3, taper = 1) => ringSeg(armCorner, cT, sT, p0, p1, ha, hb, cSide, cFront, cCap, caps, taper);
@@ -248615,7 +248960,8 @@ class WorldScene extends Phaser.Scene {
       }
       const r = build.headR, z0 = shoulderH + r*0.28, z1 = headH, hz = z0 + (z1 - z0)*0.52, long = build.hairStyle === "long";
       const HS = build.headShape || null, hx = HS ? HS.hx : 1, hy = HS ? HS.hy : 1;   // (a maker's head: GD_HEAD)
-      if(!(RB && GD_MAKER[RB.frame] && (GD_MAKER[RB.frame].head === 'cube' || GD_MAKER[RB.frame].head === 'bar'))) prism(0, 0, r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : uniform && uniform.hoodUp ? { c: uniform.hoodUp.dk, dk: _pdk(uniform.hoodUp.dk, 0.8) } : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
+      if(FB) FB.neck(uniform && uniform.hoodUp ? uniform.hoodUp.dk : pSkin.c, pShirt.c, !!pShirt.tank);
+      else if(!(RB && GD_MAKER[RB.frame] && (GD_MAKER[RB.frame].head === 'cube' || GD_MAKER[RB.frame].head === 'bar'))) prism(0, 0, r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), r*(build.heavy ? 0.56 : RB && GD_MAKER[RB.frame] && GD_MAKER[RB.frame].neck || 0.42), shoulderH - 2.5, z0 + 1, RB ? jointP : uniform && uniform.hoodUp ? { c: uniform.hoodUp.dk, dk: _pdk(uniform.hoodUp.dk, 0.8) } : { c: hullTones(pSkin).mid, dk: pSkin.dk }, { noTop: true });   // (Bareframe has its own thin neck: GD_MAKER head 'cube')   // the neck, in the chin's shadow (full on a heavier build)
       const zj = z0 + (z1 - z0)*0.42;                                                                      // the jaw line
       /* A MAKER'S HEAD THAT IS NOT A HEAD (GD_MAKER head): Ironclad's ring, its hole right through and its light round the inside; Longstride's sensor bar.
          No ears, face, glasses or hat on them */
@@ -248668,7 +249014,7 @@ class WorldScene extends Phaser.Scene {
           if(sees3(na, nb, nh)) this.quadOn(g, [IN[i], IN[j], OUT[j], OUT[i]], EAR[Math.round((1 - nh)*4)]); }
         if(sees3(sd, 0, 0)){ this.quadOn(g, OUT, EAR[1]); this.quadOn(g, DOT, RB.joint); }
       };
-      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sR = r*hx*1.04, sC = z0 + sR*0.9, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - sC)/sR, 2))),   /* (a true ball: as tall as it is wide, its middle up off the neck -- it had been squeezed into the head's own height, a flattened circle: Sir, 2026-12-01) */ rAt = zz => (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : HS && HS.dome ? r*(tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - Math.pow((zz - zj)/(z1 - zj), 2)))) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
+      const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sR = r*hx*1.04, sC = z0 + sR*0.9, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - sC)/sR, 2))),   /* (a true ball: as tall as it is wide, its middle up off the neck -- it had been squeezed into the head's own height, a flattened circle: Sir, 2026-12-01) */ rAt = zz => FB ? FB.rAt(zz) + 0.4 : (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : HS && HS.dome ? r*(tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - Math.pow((zz - zj)/(z1 - zj), 2)))) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
       /* GIDEON'S HEADPHONES (gd4b), one side at a time: the cup and its half of the band. The FAR side goes down before the head (as the far ear does) so the head
          covers it; the near side over it */
       const phones = (sd, part) => { const hz2 = fz - r*0.05, HC = RB.hatCol != null ? RB.hatCol : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
@@ -248688,10 +249034,10 @@ class WorldScene extends Phaser.Scene {
       /* (under a rubber mask there is no head to draw: the mask is his face -- its colour the head's own, no face beneath, and with the hood up no hair -- Sir, 2026-12-28: "can we just build him with the mask
          as his face and the hood so no hair") */
       const hSkin = !RB && uniform && uniform.rubber ? { c: RUBBER_C[uniform.rubber] || 0xece4d4, dk: _pdk(RUBBER_C[uniform.rubber] || 0xece4d4, 0.86) } : pSkin;
-      prism(0, 0, r*hx, r*hy, z0, zj, hSkin, { bot: kc, noTop: true, n: 12, soft: !RB });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
+      if(FB){ if(hairStyle === 'mohawk' && !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie || uniform.cap || uniform.hat || uniform.bucket))) FB.crest(); FB.skull(hSkin.c, !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie)) && !['long', 'bob', 'curlsBig'].includes(hairStyle)); } else { prism(0, 0, r*hx, r*hy, z0, zj, hSkin, { bot: kc, noTop: true, n: 12, soft: !RB });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
       if(HS && HS.dome){ const K = 6, dm = t => tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - t*t));   // (a dome: the crown in bands, rounding over to its lid)
         for(let i = 0; i < K; i++){ const fA = dm(i/K), fB = dm((i + 1)/K); prism(0, 0, r*hx*fA, r*hy*fA, zj + (z1 - zj)*i/K, zj + (z1 - zj)*(i + 1)/K, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
-      else prism(0, 0, r*hx, r*hy, zj, z1, hSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12, soft: true }); }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
+      else prism(0, 0, r*hx, r*hy, zj, z1, hSkin, RB ? { top: tp, edge: false, n: 12, topCol: hullTones(pSkin).c } : { top: 0.7, edge: false, n: 12, soft: true }); } }   // the head, a crown under the hair (a robot's lid in its shell's own tone)
       /* wrap(from, to, zA, zB, col, lift): a strip round the face at the head's own radius at its height, angles round from
          the front (+b) toward +a, each piece drawn only while it faces the eye -- the robot's screen, a beard */
       const wrap = (an0, an1, zA, zB, col, lift) => {
@@ -248715,6 +249061,7 @@ class WorldScene extends Phaser.Scene {
         const light = pSkin.c === 0xf0c8a0 || pSkin.c === 0xd9a774;
         const fseed = ((pShirt.c|0)*2654435761 ^ (pPants.c|0)*40503 ^ (pSkin.c|0)*9973 ^ (hairPair.c|0)*31337 ^ ((pShoe && pShoe.c)|0)*7919) >>> 0;
         const F = faceRoll(fseed, her, kid, elder, light), mad = !!(uniform && uniform.mood === 'mad');
+        if(FB){ FB.face(F, { mad, only, brow: elder ? _pmix(hairPair.c, 0x6b6b6b, 0.3) : _pmix(hairPair.c, 0x20131a, 0.45), fhair: uniform && (uniform.beard || uniform.mask) ? null : F.fhair, beardC: uniform && uniform.beard != null && only ? uniform.beard : _pdk(hairPair.c, 0.92) }); return; }
         const P = (an, zz, lift) => { const k = rAt(zz); return G(Math.sin(an)*(k*hx + lift), Math.cos(an)*(k*hy + lift), zz); };
         const poly = (pts, col, al, lift) => { let lo = Infinity, hi = -Infinity; for(const q of pts){ if(q[0] < lo) lo = q[0]; if(q[0] > hi) hi = q[0]; }
           if(!seenAt(lo) || !seenAt(hi)) return; this.quadOn(g, pts.map(q => P(q[0], q[1], lift == null ? 0.35 : lift)), col, al == null ? 1 : al); };
@@ -248833,7 +249180,7 @@ class WorldScene extends Phaser.Scene {
       const HW = RB ? (RB.hat && RB.hat !== 'none' ? { hat: RB.hat, col: RB.hatCol } : null) : uniform && uniform.hat ? { hat: uniform.hat.kind, col: uniform.hat.col, band: uniform.hat.band, mini: !!uniform.hat.mini } : null;
       if(HW){
         const HC = HW.col != null ? HW.col : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, HP2 = { c: _pdk(HC, 0.84), dk: _pdk(HC, 0.64) }, ST = { c: 0x9aa4ad, dk: 0x6e757c };
-        const zb = fz + r*(RB ? 0.58 : 0.5), rr = rAt(zb)*1.06*Math.max(hx, hy) + (RB ? 0 : 1.4), zt = z1, hh = HW.hat, quadC = (pts, c) => this.quadOn(g, pts, c);
+        const zb = fz + r*(RB ? 0.58 : FB ? 0.74 : 0.5), rr = rAt(zb)*1.06*Math.max(hx, hy) + (RB ? 0 : FB ? (HW.hat === 'visor' ? 0.6 : 1) : 1.4), zt = z1, hh = HW.hat, quadC = (pts, c) => this.quadOn(g, pts, c);
         /* THE BILL grows out of the crown's own rim: a fan from the crown's front arc out to a rounded edge, tipped down a touch, with a lip under it
            (it was a separate slab stood on the head) */
         /* (part 'far' / 'near': split round the crown by depth, as the people's caps -- whole, before or after the crown by which way he faced,
@@ -248841,6 +249188,10 @@ class WorldScene extends Phaser.Scene {
         const bill = (len, top, edge, part) => { const N = 12, inn = [], out = [], out2 = [], dep = [];
           for(let i = 0; i <= N; i++){ const an = -1.15 + 2.3*i/N, c = Math.cos(an), sn2 = Math.sin(an), ro = rr*1.01 + 0.8 + len*Math.pow(Math.max(0, Math.cos(an*1.36)), 0.6);
             inn.push(G(sn2*rr*0.93, c*rr*0.93, zb + 1.4));   /* (its root tucked inside the crown's twelve flats, which stand in at 0.966 of rr: at 1.01 it stopped short of them and a gap showed round its sides -- Sir, 2026-11-30, "their is a gap in his ball cap") */ out.push(G(sn2*ro, c*ro, zb - 0.5)); out2.push(G(sn2*ro, c*ro, zb - 1.7)); dep.push(sn2*ro*(cs + sn) + c*ro*(cs - sn)); }
+          if(FK){ const TOPC = top.c;
+            const runs = []; let cu = null; for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))){ cu = null; continue; } if(!cu) runs.push(cu = [i]); cu[1] = i + 1; }
+            for(const [i0, i1] of runs){ const lip = out.slice(i0, i1 + 1).concat(out2.slice(i0, i1 + 1).reverse()), tp = inn.slice(i0, i1 + 1).concat(out.slice(i0, i1 + 1).reverse()), xl = FK.basis([0, 0, zb]).xl; if(LOD < 2) FK.line(out.slice(i0, i1 + 1), 2*FK.inkW(xl), FK.tone(TOPC).ink); this.quadOn(g, lip, FK.tone(TOPC).ink); this.quadOn(g, tp, TOPC); }
+            return; }
           for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))) continue;
             this.quadOn(g, grow4([inn[i], inn[i + 1], out[i + 1], out[i]]), i % 2 ? top.c : _pmix(top.c, top.dk, 0.25));
             this.quadOn(g, [out[i], out[i + 1], out2[i + 1], out2[i]], edge.dk); }
@@ -248853,7 +249204,7 @@ class WorldScene extends Phaser.Scene {
            crown to one side over the hair. The brim, the crown standing on it ring by ring, the band a ring round its foot, a fedora's pinch, a
            cloche's silk flower toward the eye */
         const shopHat = () => { const Pr = HT_PROF[hh], mini = HW.mini, u = (mini ? 1 : rr*0.96/5.8)*5.8/(Pr.unit || 5.8);
-          const cx = mini ? r*0.3 : 0, cy = mini ? r*0.06 : 0, z = mini ? z1 + r*0.3 : zb - 0.6 - (Pr.drop || 0)*u*0.6, bk = mini ? 1 : 0.85;   // (a mini on the hair's top, not sunk in it; a full brim a touch in from the shelf's, so a sun straw stays within the shoulders)
+          const cx = mini ? r*0.3 : 0, cy = mini ? r*0.06 : 0, z = mini ? z1 + r*0.3 : zb - 0.6 - (Pr.drop || 0)*u*(FB ? 0.3 : 0.6), bk = mini ? 1 : FB ? (Pr.droop ? 0.68 : 0.78) : 0.85;   // (a mini on the hair's top, not sunk in it; a full brim a touch in from the shelf's, so a sun straw stays within the shoulders)
           const BC = HW.band != null ? HW.band : _pdk(HC, 0.6), BP = { c: BC, dk: _pdk(BC, 0.78) }, SB = Pr.straw ? { c: _pdk(HC, 0.94), dk: _pdk(HC, 0.74) } : HP2;
           const th = Math.max(1.1, 1.2*u);
           if(Pr.brim) prism(cx, cy, Pr.brim*u*bk, Pr.brim*u*bk, z - (Pr.droop ? 1.6*u : th*0.6), z + (Pr.droop ? 0.2 : th*0.4), SB, Pr.droop ? { n: 12, top: 0.5 } : { n: 12 });
@@ -248919,7 +249270,8 @@ class WorldScene extends Phaser.Scene {
       }
       /* WILLIAM'S FACE (uniform.beard): a beard round the jaw from ear to ear, up over the lip -- no shades, no eyes (Sir,
          2026-10-27): the face bare as everyone's. Wrapped (wrap), so it turns with the head and never shows through it */
-      if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6);  personFace('mouth'); }
+      if(FB && uniform && uniform.beard){ FB.beard(uniform.beard); personFace('mouth'); }
+      else if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6);  personFace('mouth'); }
       /* A FACE MASK (uniform.mask: a surgeon's, a coughing patient's -- HOSP_FOLK): over the nose and mouth, its pleats,
          the loops back to the ears */
       /* (uniform.gaiter: the mask a neck gaiter pulled up over the nose -- the porch pirates': down over the chin, no pleats, no loops) */
@@ -248993,23 +249345,25 @@ class WorldScene extends Phaser.Scene {
         }
       }
       /* a headband round the brow, over the hair (uniform.band: the joggers) */
-      if(uniform && uniform.band) prism(0, 0, r*1.1, r*1.1, z0 + (z1 - z0)*0.66, z0 + (z1 - z0)*0.76, uniform.band, { noTop: true, n: 12, ring: true });
+      if(uniform && uniform.band) prism(0, 0, r*(FB ? 1.06 : 1.1), r*(FB ? 1.05 : 1.1), z0 + (z1 - z0)*0.66, z0 + (z1 - z0)*0.76, uniform.band, { top: FB ? 0.97 : 1, noTop: true, n: 12, ring: true });
       /* WHAT THE MALL'S KIDS WEAR (MALL_KIDS, mallLook): a beanie pulled
          down over the hair, its turned-up band; glasses across the face
          (the face is forward, b, and only drawn when it is toward the eye) */
       if(uniform && uniform.beanie){
         const bn = uniform.beanie, r = build.headR*1.12;
-        prism(0, 0, r*1.04, r*1.04, z0 + (z1 - z0)*0.62, z1 + 6, bn, { top: 0.52, n: 12 });   // (its foot the band's width, so the band's top meets it -- narrower, the band's corners stood out beside it as tabs)
-        prism(0, 0, r*1.04, r*1.04, z0 + (z1 - z0)*0.48, z0 + (z1 - z0)*0.66, { c: bn.dk, dk: _pdk(bn.dk, 0.8) }, { noTop: true, ring: true, n: 12 });   // (the turned-up band: a ring round the crown, only its faces toward the eye -- filled, its hull lay over the crown above it as a disc, Sir, 2026-11-20, "the base of this hat is still drawing through the top")
+        prism(0, 0, r*1.04, r*1.04, z0 + (z1 - z0)*(FB ? 0.76 : 0.62), z1 + (FB ? 8 : 6), bn, { top: 0.52, n: 12 });   // (its foot the band's width, so the band's top meets it -- narrower, the band's corners stood out beside it as tabs)
+        prism(0, 0, r*1.04, r*1.04, z0 + (z1 - z0)*(FB ? 0.66 : 0.48), z0 + (z1 - z0)*(FB ? 0.84 : 0.66), { c: bn.dk, dk: _pdk(bn.dk, 0.8) }, { noTop: true, ring: true, n: 12 });   // (the turned-up band: a ring round the crown, only its faces toward the eye -- filled, its hull lay over the crown above it as a disc, Sir, 2026-11-20, "the base of this hat is still drawing through the top")
       }
       /* A PARTY HAT (Shelly's): a cone on the crown, its pompom */
       if(uniform && uniform.partyHat){
         const ph = uniform.partyHat, r = build.headR*0.7, zb = z1 + 1, zt = z1 + build.headR*1.5;
+        if(FB) prism(0, 0, r*0.95, r*0.95, zb - 2, zt, ph, { top: 0.06 }); else {
         this.quadOn(g, [G(-r, 0, zb), G(0, -r*0.4, zb), G(r, 0, zb), G(0, 0, zt)], ph.dk);
-        this.quadOn(g, [G(-r, 0, zb), G(0, r*0.4, zb), G(r, 0, zb), G(0, 0, zt)], ph.c);
+        this.quadOn(g, [G(-r, 0, zb), G(0, r*0.4, zb), G(r, 0, zb), G(0, 0, zt)], ph.c); }
         const tp = G(0, 0, zt + 1); g.fillStyle(0xffffff, 1); g.fillCircle(tp.x, tp.y, 2.2*this.K);
       }
-      if(uniform && uniform.glasses && faceB > 0){
+      if(FB && uniform && uniform.glasses){ const ln = uniform.lens; FB.glasses(uniform.glasses, ln != null ? { c: ln, al: 1 } : { c: 0xcfe6ee, al: 0.35 }); }
+      else if(uniform && uniform.glasses && faceB > 0){
         const gr = build.headR*1.01, ez = z0 + (z1 - z0)*0.42;
         this.quadOn(g, [G(-gr*0.86, gr, ez + 4), G(gr*0.86, gr, ez + 4), G(gr*0.86, gr, ez - 1.5), G(-gr*0.86, gr, ez - 1.5)], uniform.glasses);
         const ln = uniform.lens != null ? uniform.lens : 0x9fc4d4;   // (uniform.lens: dark for sunglasses)
@@ -249028,7 +249382,7 @@ class WorldScene extends Phaser.Scene {
          the head at exactly those headings. */
       if(uniform && uniform.cap){
         const cap = uniform.cap;
-        const cz0 = z0 + (z1-z0)*PERSON_CAP.crown, cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5);       // (a hard hat: a taller, rounder crown)
+        const cz0 = z0 + (z1-z0)*(FB ? 0.79 : PERSON_CAP.crown), cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5) + (FB ? 2.5 : 0);       // (a hard hat: a taller, rounder crown)
         const cR = build.headR*1.12;
         const peakB = (cap.back ? -1 : 1)*(cR + build.headR*0.55);   // worn backwards (cap.back: the mall's gangsters)
         const drawCrown = () => {
@@ -249055,6 +249409,10 @@ class WorldScene extends Phaser.Scene {
           for(let i = 0; i <= N; i++){ const an = -1.15 + 2.3*i/N, c = Math.cos(an)*dir, sn2 = Math.sin(an), ro = rr*1.01 + 0.5 + len*Math.pow(Math.max(0, Math.cos(an*1.36)), 0.6);
             inn.push(G(sn2*rr*0.97, c*rr*0.97, zb + 0.4)); out.push(G(sn2*ro, c*ro, zb - PERSON_CAP.droop)); out2.push(G(sn2*ro, c*ro, zb - PERSON_CAP.droop - 1.2));
             dep.push(sn2*ro*(cs + sn) + c*ro*(cs - sn)); }   // (its depth against the crown's middle, the world's a + b)
+          if(FK){ const TOPC = HP2.c;
+            const runs = []; let cu = null; for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))){ cu = null; continue; } if(!cu) runs.push(cu = [i]); cu[1] = i + 1; }
+            for(const [i0, i1] of runs){ const lip = out.slice(i0, i1 + 1).concat(out2.slice(i0, i1 + 1).reverse()), top = inn.slice(i0, i1 + 1).concat(out.slice(i0, i1 + 1).reverse()), xl = FK.basis([0, 0, zb]).xl; if(LOD < 2) FK.line(out.slice(i0, i1 + 1), 2*FK.inkW(xl), FK.tone(TOPC).ink); this.quadOn(g, lip, FK.tone(TOPC).ink); this.quadOn(g, top, TOPC); }
+            return; }
           for(let i = 0; i < N; i++){ if(part && ((dep[i] + dep[i + 1] > 0) !== (part === 'near'))) continue;
             this.quadOn(g, grow4([inn[i], inn[i + 1], out[i + 1], out[i]]), i % 2 ? HP2.c : _pmix(HP2.c, HP2.dk, 0.25));
             this.quadOn(g, [out[i], out[i + 1], out2[i + 1], out2[i]], HP.dk); } };
@@ -249095,7 +249453,8 @@ class WorldScene extends Phaser.Scene {
          back of the head. Now a soft roll round the back of the neck from shoulder to shoulder, deepest and hanging
          lowest at the middle of the back, its top kept under the hairline: a ring of a five-point section lofted round
          the neck, each face drawn when toward the eye, toned by which way it faces, the far ones first */
-      if(uniform && uniform.hood){ const r = build.headR, hd = hullTones(uniform.hood), td = build.torsoD/2, N = 10, R0 = r*0.7, cb = -td*0.2, ring = [];
+      if(FB && uniform && uniform.hood) FB.hood(uniform.hood.c);
+      else if(uniform && uniform.hood){ const r = build.headR, hd = hullTones(uniform.hood), td = build.torsoD/2, N = 10, R0 = r*0.7, cb = -td*0.2, ring = [];
         for(let i = 0; i <= N; i++){ const u = i/N, th = Math.PI*(1.2 + 0.6*u), mid = Math.sin(Math.PI*u), ca = Math.cos(th), sb = Math.sin(th);
           /* (it lies on the back: its roll no further out behind than the back itself and a little -- at r*0.52 it stood ten out behind the
              back and, seen from the front's side, hung beside the shoulder as a fan; Sir, 2026-11-20, the hood "looks bad") */
@@ -249147,17 +249506,22 @@ class WorldScene extends Phaser.Scene {
     if(kickAng){
       leg(-nearSide);
       const cT = Math.cos(kickAng), sT = Math.sin(kickAng), hipAx = nearSide*build.hipW*0.3;
+      if(FB){ const W = legWear(), H = [0, hipH], K = along(H, kickAng, hipH*0.5), A = along(K, kickAng, hipH*0.5 - shoeH); folkShoe(hipAx, A, kickAng); FB.leg(nearSide, hipAx, hipAx, hipAx, H, K, A, W); if(dress) skirt(); } else {
       const LC = (aOff, p, perp) => G(hipAx + aOff, p*sT + perp*cT, hipH - p*cT + perp*sT);
       const seg = (p0, p1, ha, hb, cSide, cFront, cCap, taper = 1, caps = 1) => ringSeg(LC, cT, sT, p0, p1, ha, hb, cSide, cFront, cCap, caps, taper);
       const lw = build.legW*0.55, knee = hipH*0.48, thigh = hipH - knee, shin = knee - 5;
       seg(thigh - 2.5, thigh + shin + 2, lw, lw, pPants.shorts ? pSkin.dk : pPants.dk, pPants.shorts ? pSkin.c : pPants.c, pPants.c, 0.87, 0);
       seg(0, thigh + 2.5, lw*1.18, lw*1.18, pPants.dk, pPants.c, pPants.c, 0.85, 0);
-      seg(thigh + shin, thigh + shin + 9, lw*1.1, lw*1.3, pShoe.dk, pShoe.c, pShoe.c, 0.9, 1);
-    } else if(sit == null && !(pose && pose.noLegs)){ PT && PT('legs'); aidDraw('back'); leg(-nearSide); leg(nearSide); if(dress) skirt(); }   // (pose.noLegs: a patient in bed, the blanket the shape of them)
+      seg(thigh + shin, thigh + shin + 9, lw*1.1, lw*1.3, pShoe.dk, pShoe.c, pShoe.c, 0.9, 1); }
+    } else if(sit == null && !(pose && pose.noLegs)){ PT && PT('legs'); aidDraw('back');
+      /* (seen head on, front or back, the leg swung toward the eye goes over the other; from any other side the near one does) */
+      const bs = bDir.x + bDir.y, l1 = FB && Math.abs(aDir.x + aDir.y) < 0.4*Math.abs(bs) && (STR[-nearSide].A[0] - STR[nearSide].A[0])*bs > 1 ? -nearSide : nearSide;
+      const seatCol = FB && !dress && !(pose && pose.drop) ? pPants.c : null, rear = bs < -0.2; if(seatCol != null) FB.seat(seatCol, rear ? 1 : 0);
+      leg(-l1); leg(l1); if(seatCol != null && rear) FB.seat(seatCol, 2); if(dress && !FB) skirt(); }   // (pose.noLegs: a patient in bed, the blanket the shape of them)
     if(sit != null) aidDraw('back');
     if(pose && pose.part === 'shins'){ if(sit != null){ if(!pose.astride) seatLeg(-nearSide); seatLeg(nearSide); } return; }
     /* seated facing the eye the thighs come out over the lap: after the body */
-    const lapLate = sit != null && faceB > 0;
+    const lapLate = sit != null && (FB ? bDir.x + bDir.y > 0.2 : faceB > 0);
     /* (pose.between(g, G): what stands BETWEEN the legs -- an exercise bike's frame: after the far leg, before the near one, so the far leg is
        behind the bike and the near one in front of it. Sir, 2026-11-23, Surfside Fitness: "the far leg should not be drawing over the bike") */
     const between = st => { if(pose && pose.between) pose.between(g, G, st || 'mid'); };   // (st 'under': before the far leg -- its pedal under its foot)
@@ -249174,7 +249538,8 @@ class WorldScene extends Phaser.Scene {
     PT && PT('farArm');
     capLateSkip = !RB && !noArms && !noNear && !(pose && (pose.lift || pose.armOut || pose.crewArms)) && liftT <= 0.001 && !bothArms && Math.abs(aDir.x + aDir.y) < PERSON_SHOULDER.front*Math.abs(bDir.x + bDir.y);   // (see BOTH SHOULDER CAPS, below)
     farArmLate = capLateSkip && (0.42 + 0.25*runK)*wk*Math.sin(STR[-nearSide].p)*faceB < PERSON_SHOULDER.swing;   // (head on, the far arm whole with the near one -- unless it swings away from the eye, behind the body: then only its cap)
-    if(!noArms && !(farFront && farLate) && !farArmLate) arm(-nearSide, false, farFront ? 'back' : null);   // (head on, farArmLate: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
+    const skirtNow = () => { if(FB && dress && sit == null && !(pose && (pose.noLegs || pose.kick))){ PT && PT('legs'); skirt(); PT && PT('farArm'); } }; if(farFront) skirtNow();   // (the people's look: the skirt flares out past the far arm hanging beside it, so over it)
+    if(!noArms && !(farFront && farLate) && !farArmLate) arm(-nearSide, false, farFront ? 'back' : null); if(!farFront) skirtNow();   // (head on, farArmLate: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
     const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
@@ -249215,7 +249580,10 @@ class WorldScene extends Phaser.Scene {
     /* stab vest: over the torso, under the arms — so it reads as worn
        rather than painted on. Uses the hull's own box() so it inherits
        the same face-selection as everything else. */
-    if(uniform && uniform.vest){
+    if(FB && uniform && uniform.vest){ const V = uniform.vest.c, zA = hipH + build.torsoH*0.1, zB = uniform.hivis ? shoulderH + 0.4 : shoulderH - build.torsoH*0.07;
+      FB.tBand(zA, zB, 1.0, 0.6, V, { n: 6 }); if(uniform.hivis) for(const zb of [hipH + build.torsoH*0.2, hipH + build.torsoH*0.5]) FB.tBand(zb, zb + 2.6, 1.15, 1.15, 0xd6dade, { noInk: true });
+      if(LOD === 0) FB.tStroke([[0, zA, 1.15], [0, (zA + zB)/2, 1.15], [0, zB - 2, 1]], 0.5, FK.tone(V).ink); }
+    else if(uniform && uniform.vest){
       /* (as wide as the body, 1.01: at 1.07 it reached out over the far arm, which hangs at the body's side, and left a sliver of its shoulder
          down the vest's edge -- Sir, 2026-11-20, "fix the shoulder scraps"; people_hull.js. It stands out front and back, 1.14, where nothing hangs) */
       /* (the body's own profile, a little outside it: in to the waist and out to the chest, twelve-sided as it is -- one straight cone of eight
@@ -249242,7 +249610,8 @@ class WorldScene extends Phaser.Scene {
           for(const zb of [zA + 2, zm + 3]){ const k0 = sAt(zb), k1 = sAt(zb + 2); prism(0, 0, ra*k0*1.01, rb*k0*1.01, zb, zb + 2, SIL, { top: k1/k0, noTop: true, ring: true, n: 12 }); } } }   // (a ring round the torso: its hull would lay a disc across the neck, D-FILL)
     }
     /* a chain hung round the neck, a V down the chest (uniform.chain) */
-    if(uniform && uniform.chain && faceB > 0){
+    if(FB && uniform && uniform.chain){ const zt = shoulderH - 1, zb = shoulderH - build.torsoH*0.4, V = []; for(let i = -6; i <= 6; i++){ const u = Math.abs(i)/6, h = zb + (zt - zb)*Math.pow(u, 1.5); V.push([FB.acr(i/6*build.torsoW*0.27, h), h, 0.4]); } FB.tStroke(V, 1.5, uniform.chain); }
+    else if(uniform && uniform.chain && faceB > 0){
       /* (each strand laid on the chest's curve at its height, a hair off it -- on a flat plane in front of the chest it stood off the body at
          the sides and showed past its edge; Sir, 2026-11-20, "fix ... the punk chain") */
       const hv = build.heavy, zm = hipH + build.torsoH*0.42, kz = zz => (hv ? 1.1 : 0.86) + ((hv ? 0.9 : 1) - (hv ? 1.1 : 0.86))*(zz - zm)/(shoulderH - zm);
