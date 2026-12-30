@@ -4876,8 +4876,8 @@ const TWO_HOLDS = {
   trumpet:  { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.12] }), o: { way: 'point', big: 1.1 }, near: [1.6, 0.5, 20], far: [1.6, 1.5, 13] },
   trombone: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.22] }), o: { way: 'point', big: 1 }, near: [0.8, 2.5, 26], far: [1.6, 2, 7] },
   clarinet: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 0.62, -0.78] }), o: { way: 'point', big: 1 }, near: [0.8, 0.4, 37], far: [0.8, 0.4, 20] },
-  /* (up at the cheek, its butt down in the shoulder: over both shoulders, so the arms come up to it from under and never lie across it) */
-  rifle:    { frame: at => ({ a: at.side*(at.torsoW/2 - 1)*0.6, hand: [at.chest + 14.5, at.mouth[1] - 4.5], d: [0, 1, 0] }), o: { big: 1 }, near: [0.4, -4.5, -2], far: [0.2, 11, -0.6], under: true },
+  /* (its butt against the shoulder on its own side, the barrel just over the shoulders, so the arms come up to it from under and never lie across it) */
+  rifle:    { frame: at => ({ a: at.side*(at.torsoW/2 + 0.4), hand: [at.chest + 9, at.shoulderZ + 0.5], d: [0, 1, 0] }), o: { big: 1 }, near: [0.4, -4.5, -2], far: [0.2, 11, -0.6], under: true },
   /* (a drum hung at the waist on its sling, a stick in each hand: the pose's lifts are its beats, twoBeat) */
   snare:    { frame: at => ({ a: 0, hand: [at.chest + 14, at.hipH - 3] }), o: { both: true }, near: at => [10, -8, 21 + 5*twoBeat(at, 1)], far: at => [10, -8, 21 + 5*twoBeat(at, 0)] },
   /* (swept with: the pole before the middle of them, a hand above the other on it; TWO_POLE its ends, cm from the hand's height and the floor) */
