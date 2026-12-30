@@ -76,8 +76,8 @@ Every other slice opens in two steps (Sir, 2026-12-30: "maybe the follow ups are
 | Pelican Harbor | Catch of the Day (Flats 1) | Nell's fish comes off a boat at the quay | Pier Fry (moved) |
 | Sierra Vista | Luna's Uniform (Flats 2) | none | Night Watch |
 | | Harbour Survey (Pelican Harbor) | the finished chart goes up to the security post | |
-| Flats 2 | The Cake Run, First Bump (Flats 1) | none | Teaching Hospital (moved) |
-| Flats 3 | Adoption Day (Flats 1) | banner from Seabreeze Trophies, treats from Dune Home & Garden | Vet School (moved) |
+| Flats 2 | The Cake Run, First Bump (Flats 1) | none | Teaching Hospital (BUILT 2026-12-30: the lab van by the Tidewater Museum) |
+| Flats 3 | Adoption Day (Flats 1) | BUILT 2026-12-30: banner from Seabreeze Trophies, treats from Brew & Bolt next door (Dune Home & Garden made it over 6 minutes) | Vet School (BUILT 2026-12-30: the clinic's van on block 0,3) |
 | Flats 4 | Kerb Climb (Flats 2) | none (it drives through to the skate park) | Campus Grand Prix (moved) |
 | | Fourth Place (Flats 3) | Gerald the engraver is at the Veterans Memorial | |
 | Flats 5 | Ambush (Flats 2) | none | Prize Counter (moved) |
@@ -103,6 +103,8 @@ area at a time as they are built, never as one long list.
 Past that ring, proposed and not yet agreed: Sugar Hill 1 opens 4, 4 opens 7, 2 opens 5, 5 opens 8, 3 opens 6; University A opens D, D opens F, B opens C and E --
 each by a mission inside the slice before it.
 Drone missions open nothing: each waits for its slice to be open and the drone mission before it to be won (queue `hl-*`).
+
+The slices themselves are not cut yet: till they are, Teaching Hospital still opens University B and Vet School University D when won (`SLICES`).
 
 To settle before it is built: the six new follow-ups; the order rules (`sideAfter`, `needs`) that would hold a way in back; the outer nine's missions; the stories that drive through slices still shut (a `lane` open while they
 run, or a new route); enough shops and customers for orders in Flats 1 alone; saves already under way keep the whole Flats.

@@ -21428,6 +21428,7 @@ function kerbCarsOf(grid, W){
         myDrives.push({ al0: Math.min(m[0].al, m[1].al), al1: Math.max(m[0].al, m[1].al) });
       }
       const myClear = kerbClearOf(grid, blk, ei);
+      const fuVan = [TH, VS].some(q => q.blk[0] === blk.i && q.blk[1] === blk.j && q.edge === ei);   // (a follow-up's van stands at this kerb's middle: fuKerbSite)
       for(let k = 0; k < n; k++){
         const rng = mulberry32(hashStr("kerb|" + key0 + "|" + ei + "|" + k));
         const filled = rng() < KERB_PARK.fill;          // (an empty slot is kept too: a car may pull into it -- KERB VISITS)
@@ -21436,6 +21437,7 @@ function kerbCarsOf(grid, W){
         if(myClear.some(([ca, cl]) => Math.abs(ca - al) < half + cl)) continue;          // (beside a hydrant or a tree grate: KERB_PARK.clear)
         const x = e.ox + e.dv.x*al + e.rv.x*out, y = e.oy + e.dv.y*al + e.rv.y*out;
         if(Math.hypot(x - (16376 + KTDE_VAN.a), y - (27416 + out)) < KERB_PARK.pitch*0.9) continue;   // (KTDE's own van's place: no kerb car on it)
+        if(fuVan && Math.abs(al - e.len*0.5) < 340) continue;   // (...nor on a follow-up van's, or where its worker comes round from behind it)
         let ok = road(x, y);
         for(const [sa, sb] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
           if(!ok) break;
@@ -26730,7 +26732,7 @@ function shopTakesOrders(name){ if(typeof shopGwBlocksOrders === 'function' && s
 const BAKER_SEED = 0xb4ce;
 function staffLook(seed){ return rosterBody(seed); }   // (off the roster: rosterBody)
 const SHOP_STAFF = { [CAKE_SHOP]: { U: BAKER_UNIFORM, seed: BAKER_SEED, name: 'Hugh' } };   // (name: who the pickup says brought it out -- pickupWorker)
-/* (ADOPTION DAY's printer and pet shop clerk are their shops' own: SHOP_STAFF['Pelican Photo'], ['Pelican Pets'], set beside them) */
+/* (Pelican Photo's printer and Pelican Pets' clerk are their shops' own: SHOP_STAFF['Pelican Photo'], ['Pelican Pets'], set beside them) */
 /* A SHOP'S PICKUP WORKER IS ITS OWN NAMED PERSON (Sir, 2026-12-03: "when tipsey does a pick up at any shop a specific named person, that shop's
    own worker, brings the goods out"). One lookup, pickupWorker(shop), is who walks out with the order everywhere the pickup picks a body (the
    walk and the hand-over, drawPickupUnit; the camera's arm target; CITY_PEOPLE 'pickup worker') and whose name the pickup says (its toasts,
@@ -64237,14 +64239,14 @@ const MISSIONS = {
                    sorryBack: "The pod home to the market's yard", sorry: 'Nell' })[FMR.stage] || "Stop on the bay in front of the Pelican Fish Market",
     start: () => ({ x: FM_PLAN.KERB.x, y: FM_PLAN.KERB.y, name: 'Pelican Fish Market' }) },
   /* ADOPTION DAY (PAW POINT DOG PARK): the banner, the treats, and Biscuit walked over by the fleet's humanoid */
-  'adoption-day': { name: 'Adoption Day', giver: 'Maeve Ashby, Costa Palma Animal Shelter', window: 'shops', places: ['Costa Palma Animal Shelter', 'Pelican Photo', 'Pelican Pets', 'Paw Point Dog Park'],
-    steps: ["Stop on the bay outside the animal shelter", "The banner from Pelican Photo", "The treats from Pelican Pets", "Back to the shelter: Biscuit", "Walk Biscuit to Paw Point on her lead, slowly", "Her family at the gate", "Maeve, under the banner", "The humanoid back to Tipsey"],
+  'adoption-day': { name: 'Adoption Day', giver: 'Maeve Ashby, Costa Palma Animal Shelter', window: 'shops', places: ['Costa Palma Animal Shelter', 'Seabreeze Trophies', 'Brew & Bolt', 'Paw Point Dog Park'],
+    steps: ["Stop on the bay outside the animal shelter", "The banner from Seabreeze Trophies", "The treats from Brew & Bolt", "Back to the shelter: Biscuit", "Walk Biscuit to Paw Point on her lead, slowly", "Her family at the gate", "Maeve, under the banner", "The humanoid back to Tipsey"],
     reward: { trophy: 'adoption-day', skin: 'pawprint', wear: true, item: 'rescuetag' },   // (the humanoid is lent for the run only; he is kept by MINDING THE SHOP)
     lock: () => adUnlocked() ? null : "After " + AD_RUN.need + " dogs at the shelter (" + Math.min(AD_RUN.need, (tpProfile && tpProfile.dogsSheltered) || 0) + " so far)",
     busy: () => adBusy(),
     item: () => ADOPT.carry === 'banner' ? { id: 'banner', name: 'banner', tip: 'crewReturns' } : ADOPT.carry === 'both' ? { id: 'banner', name: 'banner and treats', tip: 'crewReturns' }
               : ADOPT.loan && ADOPT.dog && ADOPT.dog.st !== 'kid' ? { id: 'biscuit', name: "Biscuit's lead", tip: 'keep' } : null,
-    next: () => ({ ask: 'Hear Maeve out', press: 'Pelican Photo: the banner', pets: 'Pelican Pets: the treats',
+    next: () => ({ ask: 'Hear Maeve out', press: 'Seabreeze Trophies: the banner', pets: 'Brew & Bolt: the treats',
                    back: 'Back to the animal shelter', backTalk: 'Maeve', call: 'The humanoid is on its way', biscuit: 'Biscuit', escort: 'Walk Biscuit to Paw Point, slowly', bolt: 'Biscuit bolted: ease up to her',
                    adopt: 'Her family', toPav: 'In through the gates to the pavilion', thanks: 'Maeve', home: 'The humanoid back to Tipsey at the shelter' })[ADOPT.stage] || "Stop on the bay outside the animal shelter",
     start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: SHELTER.name }) },
@@ -66074,18 +66076,19 @@ MISSIONS['campus-radio'] = { name: 'Campus Radio', giver: 'Ollie, outside Tidewa
   item: () => FU.run && FU.run.id === 'campus-radio' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'record', name: 'the record', tip: 'spill', drop: fuSpill } : null,
   next: () => { const R = FU.run; return R && R.id === 'campus-radio' ? ({ ask: 'Hear Ollie out', run: 'KQAD 88.7, University', hand: 'The DJ' })[R.stage] || 'Campus Radio' : "Stop on the bay outside Tidewater & Co."; },
   start: () => { const K = crKid(); return K ? { x: K.bay.x, y: K.bay.y, name: 'Tidewater & Co.' } : null; } };
-/* ---- TEACHING HOSPITAL (after The Heart Run; opens University B): Dr. Okafor's samples to the campus lab's van ----
+/* ---- TEACHING HOSPITAL (after The Heart Run; opens University B): Dr. Okafor's samples to the lab's van ----
    Dr. Okafor comes out of Marina General's main doors to him on a bay along the frontage (thBay; HOSP_DOC's door) with a cooler of
-   samples; the lab's courier van stands at a kerb in University B, its tech in scrubs coming round from behind it. */
-const TH = { blk: [3, 9], edge: 1 };
+   samples; the lab's courier van stands at the kerb by the Tidewater Museum, in the hospital's own slice (Flats 2), its tech in scrubs coming round from behind it (moved in
+   from the University, 2026-12-30: a slice's follow-up is done inside it -- docs/unlock-plan.md, The Season 1 mission tree). */
+const TH = { blk: [3, 0], edge: 1 };
 /* (its own bay, along the frontage east of the Heart Run's: that one is the Heart Run's to replay) */
 function thBay(){ return thBay.c || (thBay.c = hospBay(HOSP.entrance[0] + 760, HOSP.podium.y1 + 150)); }
 function thSite(){ return fuKerbSite(TH.blk, TH.edge); }
 function thGiverAt(n){ const R = FU.run, M = R && R.id === 'teaching-hospital' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
 function thTechLook(){ return thTechLook.c || (thTechLook.c = streetLook(0x7e51, { adult: true, aid: 'none', type: 'scrubs', sex: 'm' })); }
 FU_DEFS['teaching-hospital'] = {
-  name: 'Teaching Hospital', icon: 'cross', giverName: "Dr. Okafor", takerName: "The lab tech", destName: "Campus lab van, University",
-  askLine: "These samples need the campus lab before they warm. Can you run them?", askBtn: "On it.",
+  name: 'Teaching Hospital', icon: 'cross', giverName: "Dr. Okafor", takerName: "The lab tech", destName: "Lab van, The Flats",
+  askLine: "These samples need the lab van before they warm. Can you run them?", askBtn: "On it.",
   goLine: "Keep the lid shut. Go.", goBtn: "Will do.",
   doneLine: "Still cold. Nice driving.", doneBtn: "Anytime!",
   spillToast: "The samples went over. Dr. Okafor has a fresh set.",
@@ -66101,12 +66104,12 @@ FU_DEFS['teaching-hospital'] = {
   queue: (scene, vq) => fuTruckQueue(scene, vq, thSite(), "labvan", "th"),
   solidAt: (x, y, R) => fuTruckSolid(thSite(), x, y, R),
 };
-MISSIONS['teaching-hospital'] = { name: 'Teaching Hospital', giver: 'Dr. Okafor, Marina General', window: 'day', needs: 'heart-run', places: ['Marina General', 'Campus lab van, University'],
-  steps: ["Stop on the bay outside Marina General's main doors", "Dr. Okafor's samples to the campus lab's van in the University", "The lab tech"],
+MISSIONS['teaching-hospital'] = { name: 'Teaching Hospital', giver: 'Dr. Okafor, Marina General', window: 'day', needs: 'heart-run', places: ['Marina General', 'Lab van, The Flats'],
+  steps: ["Stop on the bay outside Marina General's main doors", "Dr. Okafor's samples to the lab's van", "The lab tech"],
   reward: {},
   busy: () => !!(FU.run && FU.run.id === 'teaching-hospital' && FU.run.stage !== 'gone'),
   item: () => FU.run && FU.run.id === 'teaching-hospital' && (FU.run.stage === 'run' || FU.run.stage === 'hand') ? { id: 'samples', name: 'cooler of samples', tip: 'spill', drop: fuSpill } : null,
-  next: () => { const R = FU.run; return R && R.id === 'teaching-hospital' ? ({ ask: 'Hear Dr. Okafor out', run: 'Campus lab van, University', hand: 'The lab tech' })[R.stage] || 'Teaching Hospital' : "Stop on the bay outside Marina General's main doors"; },
+  next: () => { const R = FU.run; return R && R.id === 'teaching-hospital' ? ({ ask: 'Hear Dr. Okafor out', run: 'Lab van, The Flats', hand: 'The lab tech' })[R.stage] || 'Teaching Hospital' : "Stop on the bay outside Marina General's main doors"; },
   start: () => { const B = thBay(); return { x: B.x, y: B.y, name: 'Marina General' }; } };
 /* ---- A CART BEHIND HIM (three follow-ups: the Holloways' bell cart, the fire crew's hose cart, the shelter's wagon) ----
    A def with `cart: { kind, spot }` has a cart standing at its spot while it is offered (latched: it comes and goes unseen); taken on,
@@ -66396,11 +66399,11 @@ MISSIONS['dorm-drill'] = { name: 'Dorm Drill', giver: 'Captain Dana Brennan, The
   item: () => ddRun() && ddRun().stage !== 'ask' && ddRun().stage !== 'gone' ? { id: 'hosecart', name: 'hose cart', tip: 'spill', drop: fuSpill, towed: true } : null,
   next: () => { const R = ddRun(); return R ? ({ ask: 'Hear Captain Brennan out', run: 'Fire engine, University halls', hand: 'Lieutenant Moss', drill: R.flag < 3 ? 'The hose drill: flag ' + ((R.flag | 0) + 1) : 'The burn barrel', spray: 'The burn barrel', thanks: 'Lieutenant Moss' })[R.stage] || 'Dorm Drill' : "Stop on the bay outside The Flats Fire Station"; },
   start: () => ({ x: OH_PLAN.start.x, y: OH_PLAN.start.y, name: 'The Flats Fire Station' }) };
-/* ---- VET SCHOOL (after Adoption Day; opens University D): Waffles the corgi to the campus pet clinic for her check-up, and home ----
+/* ---- VET SCHOOL (after Adoption Day; opens University D): Waffles the corgi to the pet clinic's van for her check-up, and home ----
    Maeve comes down the shelter's path to him (ADOPTION DAY's own walk: ADOPT.mgr), Waffles sat in the shelter's wagon, which he tows. The
-   clinic's van stands at a kerb in University D; its vet comes round from behind it, goes over to the wagon and has a look at her
+   clinic's van stands at a kerb in Flats 3, a street from the beach (moved in from the University, 2026-12-30: docs/unlock-plan.md); its vet comes round from behind it, goes over to the wagon and has a look at her
    (exam), and he takes her home again: Maeve, at the shelter. */
-const VS = { blk: [0, 12], edge: 2, seed: 0x5a17, examMs: 2600 };
+const VS = { blk: [0, 3], edge: 1, seed: 0x5a17, examMs: 2600 };
 function vsRun(){ return FU.run && FU.run.id === 'vet-school' ? FU.run : null; }
 function vsSite(){ return fuKerbSite(VS.blk, VS.edge); }
 function vsDog(){ return vsDog.c || (vsDog.c = dogLookOf(VS.seed & ~1, DOG_BREEDS[5])); }
@@ -66416,8 +66419,8 @@ function vsHomeQueue(scene, vq){
 /* the vet, by the wagon: the side of it she is on */
 function vsBeside(p){ const C = FU_CART, a = C.yaw + Math.PI/2, d = Math.sign((p.x - C.x)*Math.cos(a) + (p.y - C.y)*Math.sin(a)) || 1; return { x: C.x + Math.cos(a)*62*d, y: C.y + Math.sin(a)*62*d }; }
 FU_DEFS['vet-school'] = {
-  name: 'Vet School', icon: 'paw', giverName: "Maeve Ashby, shelter manager", takerName: "The campus vet", destName: "Pet clinic, University",
-  askLine: "Waffles is due her check-up at the campus clinic. Take her there and back?", askBtn: "Hop in, Waffles!",
+  name: 'Vet School', icon: 'paw', giverName: "Maeve Ashby, shelter manager", takerName: "The vet", destName: "Pet clinic van, The Flats",
+  askLine: "Waffles is due her check-up at the pet clinic's van. Take her there and back?", askBtn: "Hop in, Waffles!",
   goLine: "No sharp turns. She slides.", goBtn: "Will do.",
   doneLine: "Hello, Waffles. Let's have a look at you.", doneBtn: "She's a good girl.",
   spillToast: "The wagon went over. Waffles is fine: she's run home to Maeve.",
@@ -66429,7 +66432,7 @@ FU_DEFS['vet-school'] = {
   giverM: () => ADOPT.mgr, giverPath: vsMeet,
   giverWalk: (scene, ow, now) => { ADOPT.mgr = adMgrMeet(scene, ow, now); return { mgr: true }; },
   giverLeave: now => { if(ADOPT.mgr) ADOPT.mgr.leave = now; },
-  navStart: scene => { fuCartHitch('vet-school'); fuNav(scene, vsSite().bay, "Pet clinic, University"); },
+  navStart: scene => { fuCartHitch('vet-school'); fuNav(scene, vsSite().bay, "Pet clinic van, The Flats"); },
   takerLook: vsVetLook,
   takerWalk: (scene, ow, now) => { const S = vsSite(); return fmMeetWalk(ow, [S.back, S.gap], now, fuCartSide(ow, S.gap, scene)); },
   handOk: scene => { const R = vsRun(), now = scene.time.now, p = walkPathAt(R.taker, now), q = vsBeside(p); hospSayCard(null);
@@ -66443,7 +66446,7 @@ FU_DEFS['vet-school'] = {
       return; }
     if(R.stage === 'well'){ const M = R.taker, p = walkPathAt(M, now); ow.vel = 0; meetTick(scene, ow, M);
       if(!M.card && p && p.there){ M.card = true;
-        hospSayCard({ who: "The campus vet", btn: "Home we go!", at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Strong heart, clean teeth. Take her home.", ok: () => {
+        hospSayCard({ who: "The vet", btn: "Home we go!", at: n => { const q = walkPathAt(M, n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; }, say: "Strong heart, clean teeth. Take her home.", ok: () => {
           const n = scene.time.now, q = walkPathAt(M, n) || S.gap; hospSayCard(null); cineBars(false);
           R.vet = { pts: [{ x: q.x, y: q.y }, S.gap, S.back], t0: n, th0: q.th }; R.taker = null; R.stage = 'home'; fuNav(scene, AD_PLAN.shelter, SHELTER.name); } }); }
       return; }
@@ -66456,12 +66459,12 @@ FU_DEFS['vet-school'] = {
   queue: (scene, vq) => { vsHomeQueue(scene, vq); fuTruckQueue(scene, vq, vsSite(), "vetvan", "vs"); },
   solidAt: (x, y, R) => fuTruckSolid(vsSite(), x, y, R),
 };
-MISSIONS['vet-school'] = { name: 'Vet School', giver: 'Maeve Ashby, Costa Palma Animal Shelter', window: 'shops', needs: 'adoption-day', places: ['Costa Palma Animal Shelter', 'Pet clinic, University'],
-  steps: ["Stop on the bay outside the Costa Palma Animal Shelter", "Waffles to the pet clinic's van in the University", "Her check-up", "Waffles home to the shelter"],
+MISSIONS['vet-school'] = { name: 'Vet School', giver: 'Maeve Ashby, Costa Palma Animal Shelter', window: 'shops', needs: 'adoption-day', places: ['Costa Palma Animal Shelter', 'Pet clinic van, The Flats'],
+  steps: ["Stop on the bay outside the Costa Palma Animal Shelter", "Waffles to the pet clinic's van", "Her check-up", "Waffles home to the shelter"],
   reward: {},
   busy: () => !!(vsRun() && vsRun().stage !== 'gone'),
   item: () => vsRun() && vsRun().stage !== 'ask' && vsRun().stage !== 'gone' ? { id: 'waffles', name: 'Waffles', tip: 'spill', drop: fuSpill, towed: true } : null,
-  next: () => { const R = vsRun(); return R ? ({ ask: 'Hear Maeve out', run: 'Pet clinic, University', hand: 'The campus vet', exam: "Waffles' check-up", well: 'The campus vet', home: 'Waffles home to the shelter', maeve: 'Maeve' })[R.stage] || 'Vet School' : "Stop on the bay outside the Costa Palma Animal Shelter"; },
+  next: () => { const R = vsRun(); return R ? ({ ask: 'Hear Maeve out', run: 'Pet clinic van, The Flats', hand: 'The vet', exam: "Waffles' check-up", well: 'The vet', home: 'Waffles home to the shelter', maeve: 'Maeve' })[R.stage] || 'Vet School' : "Stop on the bay outside the Costa Palma Animal Shelter"; },
   start: () => ({ x: AD_PLAN.shelter.x, y: AD_PLAN.shelter.y, name: 'Costa Palma Animal Shelter' }) };
 /* THE BAND STRIKES UP (Carousel Lights): a bright march -- the horns' tune over a tuba's oom-pah and the snare */
 function sfxBandTune(){
@@ -211663,9 +211666,10 @@ function ppQueue(scene, t, queuePerson, keyQueue, layerFor){
      idle     the bay on the shelter's pavement (AD_PLAN.shelter: the stories' bay and its beacon): stopped on it, the
               shelter manager comes out of its door and down its path to him, face to face (meetWalk + meetTick: the
               meet kit's spot on the pavement, clear of the canopy posts and the ADOPT ME signs), and asks; Accept / Not now
-     press    Pelican Photo (3,1): its own pickup rug; stopped there the printer comes out of the door
-              (it opens for her: shopDoorWalkers) with the banner rolled under her arm, face to face, hands it over
-     pets     Pelican Pets (3,1): its own pickup rug (realPickupMat), the clerk out of the door with the treats
+     press    Seabreeze Trophies (1,4), who print too: in at its door (SHOP_STEP), its clerk over with the banner rolled in his arms
+     pets     Brew & Bolt, next door (1,4): Gideon over with the treats
+              (both in Flats 3, the slice this mission takes him into, 2026-12-30: docs/unlock-plan.md. They were Pelican Photo and
+              Pelican Pets, by the mall)
      back     the shelter's bay again: the manager takes the banner and the treats; Biscuit will only come to a robot,
               but a lead needs hands -- so Tipsey calls the fleet's humanoid, who walks in from past the view's edge to
               his side; the manager brings Biscuit out on her lead, and Biscuit goes to it
@@ -211706,25 +211710,16 @@ function adBannerK(now){
 }
 function adNav(scene, to, name){ if(typeof gpsNavTo === "function" && scene.mode === "freeroam" && gpsNavTo(scene, "adoption", name, to.x, to.y) && typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); }
 function adNavClear(scene){ if(typeof gpsNav !== "undefined" && gpsNav && gpsNav.id === "adoption"){ gpsNavClear(); if(typeof tpSyncOrderCard === "function") tpSyncOrderCard(scene); } }
-/* the shops' bays: each its own pickup rug (realPickupMat), the door just behind it -- Pelican Photo's (its large-format
-   printer runs the banner) and Pelican Pets', round the corner of the same block (3,1). (Tidewater Press, down on 1,6,
-   was the first choice: the run came to 14 minutes on the GPS -- Sir's ceiling for a story is 6) */
+/* the two shops, side by side on block 1,4's south street: one drive there and one back, about four minutes on the GPS (Sir's ceiling for a
+   story is 6; Dune Home & Garden for the treats came to 6 and a half) */
+const AD_PRINT_SHOP = 'Seabreeze Trophies', AD_TREAT_SHOP = 'Brew & Bolt';
+/* a shop's bay on its pavement: its own pickup rug (realPickupMat), the door just behind it (Minding the Shop's) */
 function adShopBay(scene, name){
   const grid = scene && scene.route && scene.route.grid, sh = grid && getPickupShops(grid).find(s => s.name === name);
   if(!sh) return null;
   const m = realPickupMat(sh);
   return { ax: m.ax, ay: m.ay, dv: m.dv, rv: m.rv, mat: owMatFrame(m.ax, m.ay, m.dv, m.rv), x: m.ax + m.rv.x*T2/2, y: m.ay + m.rv.y*T2/2,
            door: { x: m.ax - m.rv.x*40, y: m.ay - m.rv.y*40 }, shopDoor: shopDoorOf(scene, name) };
-}
-const AD_PRINT_SHOP = 'Pelican Photo';
-function adPress(scene){ return ADOPT._press || (ADOPT._press = adShopBay(scene, AD_PRINT_SHOP)); }
-function adPets(scene){
-  if(ADOPT._pets) return ADOPT._pets;
-  const grid = scene && scene.route && scene.route.grid, sh = grid && getPickupShops(grid).find(s => s.name === 'Pelican Pets');
-  if(!sh) return null;
-  const m = realPickupMat(sh);
-  return (ADOPT._pets = { ax: m.ax, ay: m.ay, dv: m.dv, rv: m.rv, mat: owMatFrame(m.ax, m.ay, m.dv, m.rv), x: m.ax + m.rv.x*T2/2, y: m.ay + m.rv.y*T2/2,
-                          door: { x: m.ax - m.rv.x*40, y: m.ay - m.rv.y*40 }, shopDoor: shopDoorOf(scene, 'Pelican Pets') });
 }
 const PRINTER_UNIFORM = { shirt: { c:0x3a4a5a, dk:0x2a3642 }, pants: { c:0x2f3640, dk:0x22272f }, shoe: { c:0x2a2a2a, dk:0x1a1a1a },
   vest: { c:0x5a6a3a, dk:0x44522a }, shoeKind: 'boot' };                                  // a slate work shirt, the ink-dark canvas apron
@@ -211790,11 +211785,11 @@ function adAccept(){
   adShopStep(scene, 'press');
   if(typeof sfxThump === "function") sfxThump(0.3);
 }
-/* THE BANNER AND THE TREATS, INSIDE (SHOP_STEP): in at Pelican Photo's door, its keeper over with the banner; then Pelican Pets', the treats */
+/* THE BANNER AND THE TREATS, INSIDE (SHOP_STEP): in at Seabreeze Trophies' door, its keeper over with the banner; then Brew & Bolt's, the treats */
 function adShopStep(scene, st){
-  const press = st === 'press', shop = press ? AD_PRINT_SHOP : 'Pelican Pets', who = shopStepName(shop);
+  const press = st === 'press', shop = press ? AD_PRINT_SHOP : AD_TREAT_SHOP, who = shopStepName(shop);
   shopStepGo(scene, Object.assign({ shop, live: () => ADOPT.stage === st, done: sc => adShopDone(sc, st), nav: adNav, navClear: adNavClear }, press
-    ? { has: 'banner', btn: "I'll tell her!", say: "Maeve's banner, still warm off the printer. Give her a hug from me." }
+    ? { has: 'banner', btn: "I'll tell her!", say: "Maeve's banner, all done. Give her a hug from me." }
     : { has: 'treats', btn: "Thanks, " + who + "!", say: "Adoption day treats, on the house. Give Biscuit one from me." }));
 }
 function adShopDone(scene, st){
@@ -211950,9 +211945,9 @@ function ppTick(scene, ow){
     }
     case 'ask':
       if(R.mgr && R.mgr.leave == null) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Don't worry, I know what to do.", ok: adAccept, no: { btn: "Not now", ok: adDecline }, at: adMgrAt,
-        say: "Tipsey! It's adoption day, and nothing's ready. The banner's at Pelican Photo, the treats are at Pelican Pets, and Biscuit won't come out of her kennel." }));
+        say: "Tipsey! It's adoption day, and nothing's ready. The banner's at Seabreeze Trophies, the treats are at Brew & Bolt, and Biscuit won't come out of her kennel." }));
       return;
-    case 'press': case 'pets': return;                                 // (inside Pelican Photo and Pelican Pets: SHOP_STEP)
+    case 'press': case 'pets': return;                                 // (inside Seabreeze Trophies and Brew & Bolt: SHOP_STEP)
     case 'back':
       if(!armed(AD_PLAN.shelter)) return;
       R.stage = 'backTalk'; ow.vel = 0; cineBars(true);
@@ -240707,7 +240702,7 @@ class WorldScene extends Phaser.Scene {
       }
       if(B && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon);
     }
-    /* ADOPTION DAY's bay (adBayNow): the shelter's pavement to start and back, Pelican Photo's rug, Pelican Pets' rug, the
+    /* ADOPTION DAY's bay (adBayNow): the shelter's pavement to start and back (the two shops' steps are inside: SHOP_STEP), the
        foot of Paw Point's path, the bay by its pavilion, and home beside Tipsey -- the stories' bay, cached, its ring and
        beacon live (R7) */
     { const B = adBayNow(this);
