@@ -6349,12 +6349,57 @@
 },
 {
 "id": "hl-high-dry",
-"title": "High and Dry: search and rescue with the heavy-lift drone, a series of missions; the first a flood, animals carried off rooftops and islands in a big basket",
+"title": "Search and rescue 1, High and Dry: a flood; goats, a cow and a calm horse lifted off rooftops and little islands in a big basket, trip after trip",
 "spec": "",
 "group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"high and dry could be multiple search and rescue type missions\". Which rescues, and which hoods, still to settle with Sir."
+"note": "Sir, 2026-12-30: \"high and dry could be multiple search and rescue type missions\"; all six rescues: \"All of them for now in the queue\". Its hood still to settle with Sir."
+},
+{
+"id": "hl-cliffhanger",
+"title": "Search and rescue 2, Cliffhanger: hikers stuck on a ledge, brought up one at a time in a rescue seat, close to the rock face",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+},
+{
+"id": "hl-cable-car",
+"title": "Search and rescue 3, Stuck Cable Car: the line has stopped halfway; passengers taken from each swaying car to the station in a rescue seat",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+},
+{
+"id": "hl-whale-watch",
+"title": "Search and rescue 4, Whale Watch: a stranded whale kept wet with buckets of seawater, then carried back to the sea in a sling",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+},
+{
+"id": "hl-man-overboard",
+"title": "Search and rescue 5, Man Overboard: a ferry is sinking; life rafts dropped first, then people lifted to the harbor in the basket",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
+},
+{
+"id": "hl-snowed-in",
+"title": "Search and rescue 6, Snowed In: a mountain lodge is cut off; food and firewood flown up in crates, then the guests brought down in the basket",
+"spec": "",
+"group": "Waiting on your decision -- Heavy-lift drone missions (three to each hood but the Flats)",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2026-12-30: \"All of them for now in the queue\". Several trips, as every heavy-lift mission. Its hood still to settle with Sir."
 },
 {
 "id": "people-look",
