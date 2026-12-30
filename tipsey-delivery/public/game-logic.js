@@ -84532,9 +84532,39 @@ function houseYardRun(f, col, axis, fixed, u0, u1, ext, capEnd, decoOnly){   // 
 /* how far in from the back of the lot each style's rear run stands, and
    its half-thickness: thin fences hug the lot line, solid ones sit in */
 const HOUSE_YARD_BACK = { picket:[2,2], iron:[2,2], bamboo:[2,2], wattle:[2,2], hedge:[6,5], wall:[6,5] };
+/* THE NEAR WALLS IN PIECES, EACH AT ITS OWN DEPTH (Sir, 2026-12-30, the Ciftcis' gate: "why is tipsey drawing over this wall"): a Sierra
+   Vista house is one image keyed at its lot's middle, so whoever stood behind its front garden wall was painted over the wall, and in
+   front of the wall's west end under it. With state.wallOut set (LIB.setWallOut) the house is drawn without its front garden wall and
+   near yard side, and the scene queues these instead: the same run (yardFence.join), cut on its straight stretches into lengths of
+   about `len`, each front corner whole (the corner rule). What hangs at an inner end (the entry's gatePost) goes with that end's piece.
+   Each: { a0, a1, b0, b1, h, draw }, in the entry's own units. join.solo: a front segment that meets no corner (the casita's by its drive). */
+function houseWallPieces(sh, len){
+  const f = sh.yardFence, J = f && f.join; if(!J || f.style !== 'wall') return [];
+  const c = () => sh.liv[state.pal % sh.liv.length], W = sh.ww || HOUSE_SINGLE, D = sh.dd || HOUSE_DEPTH_LAB;
+  const aL = 7, aR = W - 7, jb = J.b, sb = jb - 30, bR = -(D - HOUSE_YARD_BACK[f.style][0]), ct = J.capT != null ? J.capT : J.t + 1, out = [];
+  const cut = (u0, u1) => { const n = Math.max(1, Math.round(Math.abs(u1 - u0)/len)); return Array.from({ length: n + 1 }, (_, i) => u0 + (u1 - u0)*i/n); };
+  const lay = (pts, ends, whole) => {
+    const run = legs => { const k = c(), c1 = k[f.col] || f.col, cp = k[f.cap] || f.cap;
+      pathRun(pts, J.t, 0, f.h, shade(c1,1.04), c1, shade(c1,.8), legs);
+      if(cp) pathRun(pts, ct, f.h, f.h + 4, cp, shade(cp,.9), shade(cp,.75), legs); };
+    for(let i = 0; i < pts.length - 1; ){ let j = i + 1; while(whole && j < pts.length - 1 && whole(j)) j++;
+      const legs = [], q = pts.slice(i, j + 1), A = q.map(p => p[0]), B = q.map(p => p[1]), post = i === 0 && ends;
+      for(let k = i; k < j; k++) legs.push(k);
+      out.push({ a0: Math.min(...A) - ct, a1: Math.max(...A) + ct, b0: Math.min(...B) - ct, b1: Math.max(...B) + ct, h: f.h + 4,
+        draw: () => { if(post === 'near' && sh.gatePost) sh.gatePost(c(), 'near'); run(legs); if(post === 'far' && sh.gatePost) sh.gatePost(c(), 'far'); } });
+      i = j; } };
+  const front = (a, corner, end) => { const pts = (a != null ? cut(a, corner).map(x => [x, jb]) : [[corner, jb]]).concat(cut(sb, corner === aR ? bR : sb - 1).map(b => [corner, b]));
+    if(corner === aL) pts.pop();                                                        // (the far side behind its front stretch is the house's own)
+    const k = pts.findIndex(p => p[0] === corner); lay(pts, end, j => j === k && k > 0); };
+  front(J.far, aL, 'far');
+  if(J.solo) lay(cut(J.solo[0], J.solo[1]).map(x => [x, jb]));
+  front(J.near, aR, 'near');
+  return out;
+}
 function houseYardFence(sh, c, part){
   const f = sh.yardFence; if(!f) return;
   if(part === 'near' && f.sideDoor && !f.sideDoor.done){ f.sideDoor.done = true; f.sideDoor.draw(); }   // (its side door on the wall behind this run: before it -- HOUSE APART)
+  if(part === 'near' && state.wallOut && !state.back && f.join) return;   // (drawn by the scene, in pieces: houseWallPieces)
   const col = k => (k && c[k]) || k;
   const W = sh.ww || HOUSE_SINGLE, D = sh.dd || HOUSE_DEPTH_LAB;
   /* (f.front: the back face of the house's own front garden wall -- the sides end against it face to face, their cap at its cap, not
@@ -196776,7 +196806,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   head:'Two-storey Spanish revival: tile hip roofs, garage wing, arched door',
   desc:'Starter double. Two-storey stucco block with a single-storey garage wing and driveway; low garden wall with a gap for the path; arched delivery door under a tiled hood; iron balconette above it.',
   tags:['double','two-storey','garage','tile roof'],
-  yardFence:{ style:'wall', h:26, col:'wall', cap:'roof', front:-10 , join:{ b:-6, far:null, near:570, t:4, capT:5 } },
+  yardFence:{ style:'wall', h:26, col:'wall', cap:'roof', front:-10 , join:{ b:-6, far:null, near:570, t:4, capT:5, solo:[280, 430] } },
   door:[500, -60],
   liv:[ { wall:'#f2e6d2', trim:'#6b4a36', roof:'#c0613f', leaf:'#5a3a28', iron:'#2a2a2e', gar:'#e6dccb' },
         { wall:'#f4d8c4', trim:'#3f5a4a', roof:'#b85a3c', leaf:'#3f5a4a', iron:'#2a2a2e', gar:'#efe4d4' },
@@ -196800,7 +196830,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(let b = -54; b < 0; b += 11) poly([P(430,b,0.8), P(570,b,0.8)], null, '#a8825f', 1);
   },
   gwall(c){                                                    // low stucco garden wall, tile cap
-    for(const [a0,a1] of [[280,430]]){                         // (its east segment: one piece with the yard wall -- yardFence.join)
+    if(!state.wallOut) for(const [a0,a1] of [[280,430]]){      // (its east segment: one piece with the yard wall -- yardFence.join; wallOut: houseWallPieces)
       box(a0, a1, -10, -2, 0, 26, shade(c.wall,.95), c.wall, shade(c.wall,.8));
       box(a0-1, a1+1, -11, -1, 26, 30, shade(c.roof,1.05), c.roof, shade(c.roof,.8));
     }
@@ -196913,6 +196943,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseFace(g(60), [405,-310,90], shade(c.wall,.78), shade(c.wall,.6));
     houseFace(g(750), [405,-310,90], shade(c.wall,.78), shade(c.wall,.6));
   },
+  gatePost(c, end){ const a = end === 'far' ? 372 : 432; F(a, a + 6, 0, 44, c.trim, null, 0, -9); },   // (the gate's two, at the wall's inner ends)
   arcade(c){
     const b = -84, z1 = 140, rise = 24;
     const piers = [[60,70],[140,170],[240,270],[340,365],[445,470],[540,570],[640,670],[740,750]];
@@ -196932,7 +196963,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* (the near side of the yard fence before the front garden wall it ends against -- W37) */
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
     /* (its front garden wall: one piece with the yard wall, drawn by houseYardFence -- yardFence.join) */
-    F(372, 378, 0, 44, c.trim, null, 0, -9); F(432, 438, 0, 44, c.trim, null, 0, -9);
+    if(!state.wallOut){ this.gatePost(c, 'far'); this.gatePost(c, 'near'); }
     for(const [nm, aa] of [['pot L', 300], ['pot R', 520]])
       houseProp(nm, () => { ball(aa, -50, 18, 16, '#b86a4a'); cyl(aa, -50, 26, 36, 9, '#a55a3c'); ball(aa, -50, 44, 10, '#6b9a5a'); });
   },
@@ -202831,6 +202862,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     depotMural(key){ return DEPOT_MURALS[key] || null; },   // (a depot's own mural on its back walls: DEPOT_MURALS)
     /* which of a house's own liveries (its `liv`) the next draw uses */
     setLivery(i){ state.pal = i || 0; },
+    /* a house drawn without its front garden wall and near yard side, and those in pieces for the scene to sort (houseWallPieces) */
+    setWallOut(v){ state.wallOut = !!v; },
+    wallPieces(name, len){ const sh = BY_NAME.get(name); return sh && sh.liv ? houseWallPieces(sh, len) : []; },
     /* the scene's sidewalk palette (its d: pave, paveB, paveEdge as numbers) */
     setCityPave(d){
       const css = n => '#' + ((1 << 24) + n).toString(16).slice(1);
@@ -230346,9 +230380,25 @@ class WorldScene extends Phaser.Scene {
       const _hp = lt.garage && !lt.lib ? null : pocketHiding(nm), _sk = Math.min(_hp ? pocketShellK(this, _hp) : 1, shellGhostK(this, nm),
         this._inside && lt._ext ? frontGhostK(this, 'sv|' + Math.round(lt.x0) + ',' + Math.round(lt.yF), lt._ext, lt.z, lt._h) : 1);
       if(_sk < 0.002) continue;
-      const _sv = { depth: cx + cy, fn: null };
+      const _sv = { depth: cx + cy, fn: null }, _disp = displacedLib(this, nm);
       bodies.push(_sv);
-      if(displacedLib(this, nm)) _sv.depth = -1e8 + (cx + cy)*1e-6;
+      /* ITS FRONT GARDEN WALL AND NEAR YARD SIDE, each length its own item (houseWallPieces), so he, the family and the plants sort against
+         the wall and not the lot's middle; the house under them, and under him too when he is out in front of it */
+      if(lt._walls === undefined) lt._walls = lt.rot || lt.garage ? [] : LIB.wallPieces(nm, 100).map(w => {
+        const x0 = lt.x0 + w.a0*lt.sc, x1 = lt.x0 + w.a1*lt.sc, y0 = lt.yF + w.b0*lt.sc, y1 = lt.yF + w.b1*lt.sc;
+        return { w, x: (x0 + x1)/2, y: (y0 + y1)/2, _fp: { x0, x1, y0, y1, z1: w.h*lt.sc*1.5 } }; }).sort((p, q) => p.x + p.y - q.x - q.y);   // (back to front: the keys below keep that order)
+      if(_disp) _sv.depth = -1e8 + (cx + cy)*1e-6;
+      else if(lt._walls.length && lt._ext && !this._inside && this.botY >= lt._ext[3]){
+        if(!lt._dit) lt._dit = { _fp: { x0: lt._ext[0], x1: lt._ext[1], y0: lt._ext[2], y1: lt._ext[3], z1: lt._h } };
+        _sv.depth = this.lmDepth(cx + cy, lt._dit, null); }
+      lt._walls.forEach((q, i) => {
+        const key = Math.max(cx + cy + 0.5 + i*0.01, q.x + q.y);   // (all placed by the lot's one corner: placed each by its own, they round apart and the cap steps)
+        const dep = _disp ? -1e8 + key*1e-6 : this.lmDepth(key, q, null);
+        if(!_disp && dep <= _sv.depth) _sv.depth = dep - 0.01;                          // (a length gone under him takes the house under it too)
+        bodies.push({ depth: dep, fn: (g0) => {
+          const put = () => this.bcDraw(g0, svKey + "|wall" + i, lt.x0, lt.yF, (gg) => { LIB.setLivery(lt.liv);
+            try { LIB.drawItem(nm, gg, (a, b, h) => this.W(lt.x0 + a, lt.yF + b, lt.z + h), this.K, q.w); } finally { LIB.setLivery(0); } });
+          if(_sk < 1) this.withFade(g0, _sk, put); else put(); } }); });
       _sv.fn = (g0) => this.bcDraw(g0, svKey, lt.x0, lt.yF, (gg) => {
         const G = lt.rot ? (a, b, h) => this.W(lt.ox + b, lt.oy + a, lt.z + h)     // a turned lot (see THE GRAND ESTATE)
                          : (a, b, h) => this.W(lt.x0 + a, lt.yF + b, lt.z + h);
@@ -230357,7 +230407,8 @@ class WorldScene extends Phaser.Scene {
         if(sh) sh._walk = lt.walk || 0;                                       // its front path's run to the sidewalk (see yard)
         if(sh) sh._host = lt.host || null;                                    // a garage's house (see SIERRA VISTA'S GARAGES)
         if(sh) sh._paved = !!lt.paved;                                        // the estate laid its drive (see THE CASITA HAS ITS OWN)
-        LIB.draw(nm, gg, G, undefined, this.K, null, true, false);
+        LIB.setWallOut(lt._walls.length > 0);
+        try { LIB.draw(nm, gg, G, undefined, this.K, null, true, false); } finally { LIB.setWallOut(false); }
         LIB.setLivery(0);
         /* THE BLOCKS STAND IN FRONT (Sir, 2026-09-25, at the split-level's
            garage: "the garage is painting over the retaing wall"). A
