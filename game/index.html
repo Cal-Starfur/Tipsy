@@ -249767,7 +249767,7 @@ class WorldScene extends Phaser.Scene {
        shapes laid here have no depth of their own; null in the game) */
     const solid = (R, draw, caps) => { const M = []; for(let i = 0; i < R.length - 1; i++) for(let j = 0, m = R[i].length; j < m - (caps ? 0 : 1); j++){ const k = (j + 1) % m; M.push([R[i][j], R[i][k], R[i + 1][k], R[i + 1][j]]); }
       if(caps) M.push(R[0], R[R.length - 1]); S._pMesh(M); S._pMute = true; try { draw(); } finally { S._pMute = false; } };
-    const loft = (rs, col, o) => { if(!S._pMesh) return loft0(rs, col, o); const e = o && o.e || 1, B = basis(rs[rs.length >> 1].c), bd = o && o.band;
+    const loft = (rs, col, o) => { if(!S._pMesh) return loft0(rs, col, o); if(o && o.lineOnly) return; const e = o && o.e || 1, B = basis(rs[rs.length >> 1].c), bd = o && o.band;
       solid(rs.map(r => { if(!bd) return folkRing(20, e).map(c => rpt(r, c[0], c[1])); const a = seenArc(r, B), p = []; for(let i = 0; i <= 12; i++) p.push(npt(r, a[0] + (a[1] - a[0])*i/12, e)); return p; }), () => loft0(rs, col, o), !bd); };
     const loft0 = (rs, col, o) => { o = o || {}; const e = o.e || 1, n = rs.length, NR = lod || Math.max(rs[0].ru, rs[n >> 1].ru) < 11 ? NR0 : 28, B = basis(rs[n >> 1].c), t = tone(col), sh = o.sh != null ? o.sh : t.sh, T = o.T == null ? 0.3 : o.T;
       if(o.band){ const arcs = rs.map(r => seenArc(r, B)), P = strip(rs, arcs, e); if(!P) return;
@@ -249853,7 +249853,10 @@ class WorldScene extends Phaser.Scene {
       const T = (c, a, b) => [c[0], c[1], c[2], a*K, b*K];
       const fr = Math.abs(un[2]) > 0.75 ? (un[2] > 0 ? [-side, 0, 0] : [-side*0.35, 0.94, 0]) : [-side*0.5, 0, 0.8];   // (the thumb: forward of a hanging hand, inside and up on one held out)
       const palm = o.fist ? [T(W, 2.75, 3.0), T(add(W, 1.6), 2.6, 2.9), T(add(W, 3), 1.7, 1.9)] : [T(W, 2.75, 3.0), T(add(W, 2), 3.0, 3.5), T(add(W, 4), 3.15, 3.7), T(add(W, 6.4), 2.0, 2.4)], bareF = !ln;   // (a bare arm and its hand are one skin, one outline)
-      const hand = () => { if(lod < 1 && !o.held){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; tube([tb(0.6, 2.2, 1.2), tb(3.4, 3.8, 1.35), tb(5.2, 4, 0.9)], SK, { flat: true }); }
+      const hand = () => { if(lod < 1 && !o.held){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; 
+          /* (its line only round its tip and down its sides: its root runs into the palm, never a line right round it -- Sir, 2026-12-30, "I don't like
+             the thumb being completely outline it makes it seem disconnected from the hand") */
+          if(inkOn) tube([tb(3.1, 3.65, 1.33), tb(4.2, 3.95, 1.25), tb(5.2, 4, 0.9)], SK, { flat: true, lineOnly: true }); tube([tb(0.6, 2.2, 1.2), tb(3.4, 3.8, 1.35), tb(5.2, 4, 0.9)], SK, { flat: true, noInk: true }); }
         if(!bareF) tube([T(add(W, -1.6), 2.7, 2.9), ...palm.slice(1)], SK); };
       const bend = F.dot(u.map(v => v/ul), un), ex = 1.6;
       const elbow = bend > 0.97 ? [T(E, 3.85, 4.05)] : [T(mid(E, S, 0.16*ex), 4.05, 4.25), T([0, 1, 2].map(i => E[i]*0.86 + (mid(E, S, 0.2)[i] + mid(E, W, 0.2)[i])*0.07), 4.0, 4.2), T(mid(E, W, 0.16*ex), 3.85, 4.05)];
@@ -249866,18 +249869,19 @@ class WorldScene extends Phaser.Scene {
         if(E[1] <= o.from && W[1] <= o.from) return; const c = (p, n) => n[1] - p[1] > 0.01 ? Math.max(0, Math.min(0.97, (o.from - p[1])/(n[1] - p[1]))) : 0;
         if(E[1] > o.from){ const t = Math.max(0.15, c(S, E)); tube([T(mid(S, E, t), 4.3, 4.6), ...elbow, T(mid(E, W, 0.6), 3.4, 3.7), ...(bareF ? palm : [palm[0]])], ln ? up : SK); if(!o.tank && t < cut) tube([T(mid(S, E, t), 5.2, 5.8), T(mid(S, E, cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7)], up); }
         else { const t0 = c(E, W), e0 = bend > 0.97 ? 0 : 0.256, u0 = t => Math.max(0, (t - e0)/(0.6 - e0)), ra = t => t < 0.6 ? 3.85 - 0.45*u0(t) : 3.4 - 1.625*(t - 0.6), rb = t => t < 0.6 ? 4.05 - 0.35*u0(t) : 3.7 - 1.75*(t - 0.6), at = t => T(mid(E, W, t), ra(t), rb(t)), t1 = t0 + (1 - t0)*0.5, col = ln ? up : SK;
-          const piece = [at(t0), at(t1), ...(bareF ? palm : [palm[0]])]; tube(piece, col);
-          /* (its cut end is the arm going on behind: no line across the wrist there, Sir, 2026-12-30, "I also don't like the outline that separates the hand and arm") */
-          if(t0 > 0.02 && inkOn){ tube([at(Math.max(0, t0 - 1.5*Math.max(0, 1 - 1.1*Math.abs(un[1]))*K/dl)), at(t0), at(Math.min(1, t0 + 2.6*K/dl))], col, { noInk: true, sub: 1 }); if(out) tube(piece, col, { noInk: true }); } }   // (coming at the eye, the hand is the nearer: over the join)
+          /* (its cut end is the arm going on behind: no line across the arm there, Sir, 2026-12-30, "I also don't like the outline that separates the
+             hand and arm" -- the line starts past the cut, and the skin is laid whole over that) */
+          const rest = [at(t1), ...(bareF ? palm : [palm[0]])], cutIn = t0 > 0.02 && inkOn;
+          tube([at(cutIn ? Math.min(t0 + 1.8*K/dl, (t0 + t1)/2) : t0), ...rest], col, { lineOnly: cutIn }); if(cutIn){ tube([at(Math.max(0, t0 - 1.5*Math.max(0, 1 - 1.1*Math.abs(un[1]))*K/dl)), at(t0), at(Math.min(1, t0 + 2.6*K/dl))], col, { noInk: true, sub: 1 }); tube([at(t0), ...rest], col, { noInk: true }); } }
         cuff(); hand(); return; }
       if(out){ sleeve(); fore(); cuff(); hand(); } else { hand(); fore(); cuff(); sleeve(); } };
     /* ---- the hand closed round what is held (P26): P the hand [a, b, h], I what it is (heldInfo). ONE smooth shape, never fingers drawn one by one
        (Sir, 2026-12-30, the butcher's fist: "I don't think we need individual fingers like this it doesn't look right"). In the near hand: a fist round it.
        Before them in both hands (or a small thing in one): the fingers from its side round its front edge, or along its side when it is deep; the
        thumb over its top edge when that is near */
-    const grip = (P, I, o) => { const K = AK, r = 1.2*K;
-      const finger = (pts, k) => tube(pts.map(p => [p[0], p[1], p[2], r*(k || 1), r*(k || 1)]), SK, { flat: lod > 0, sub: 3 });
-      if(I.flat){ const a = P[0], f = P[1] + I.b1; if(o.bV > 0) finger([[a - 1, f - 1, P[2] - 2.6*K], [a - 0.6, f + 1.1, P[2] - 0.6*K], [a, f + 1, P[2] + 3.4*K]], 1.25); return; }
+    const grip = (P, I, o) => { const K = AK;
+      if(I.flat){ const a = P[0], f = P[1] + I.b1; if(o.bV > 0){ const w = 1.5*K, t = pts => pts.map(p => [p[0], p[1], p[2], w, w]); if(inkOn) tube(t([[a - 0.6, f + 1.1, P[2] - 0.6*K], [a - 0.3, f + 1.1, P[2] + 1.4*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0 });
+        tube(t([[a - 1, f - 1, P[2] - 2.6*K], [a - 0.6, f + 1.1, P[2] - 0.6*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0, sub: 3, noInk: true }); } return; }   // (its root open into the hand, as the resting thumb's)
       if(I.raw || !I.c || o.fist){ const ra = Math.min(I.raw ? 1.4 : I.c ? I.w : I.ra, 3.1) + 1.4*K, rb = Math.min(I.raw ? 1.4 : I.long ? 1.6 : I.c ? (I.b1 - I.b0)/2 : I.rb, 3.1) + 1.4*K, a = P[0], b = P[1], z = P[2] + (I.raw ? 0 : Math.min(0, I.z1 - 1));
         const ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
         loft([[-3.5, 0.3], [-3.1, 0.68], [-2.2, 0.93], [-0.8, 1.04], [0.8, 1.04], [2.2, 0.93], [3.1, 0.68], [3.5, 0.3]].map(q => ringAt(z + q[0]*K, q[1])), SK);
