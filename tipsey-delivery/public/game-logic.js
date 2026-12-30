@@ -287340,7 +287340,7 @@ function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 
 /* his kart waits in its bay: the story still to be won, or just won and Tipsey not gone yet (never two of him) */
 function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
 /* HE ROLLS UP (Sir, 2026-12-29: "have gideon walk up", then "lets take a beat like tipsy knows hes going to lose so he has to say .. umm... then gideon walks up and thats why he delivers the line"; "land on tipseys side"; "for speed purpusons have him
-   roll in on his scooter"): Tipsey's first answer is "Umm..."; Gideon comes along the pavement and in at the gate on his own white scooter (Sir, 2026-12-29: "lets have him ride his own white scooter"), stops at Tipsey's side, and only then has Tipsey his line.
+   roll in on his scooter"): Tipsey can only say "Umm..."; Gideon comes along the pavement and in at the gate on his own white scooter (Sir, 2026-12-29: "lets have him ride his own white scooter"), stops at Tipsey's side, and only then has Tipsey his line.
    Told so, he rides over to his kart, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
 function kglGidHere(){ return !!KGL.gid && kglGidKart(); }
 function kglGidWalk(pts, now, go){
@@ -287365,11 +287365,11 @@ function kglGidSpot(ow){
 function kglGidUp(ow, now){
   const G = KG.gate, gate = { x: G.x + 60, y: G.y - 20 }, end = kglGidSpot(ow), W = kglGidWay(gate, end, ow); KGL.gid = null;
   kglGidWalk([{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }, ...W], now + 250); }
-/* Tipsey's answer: "Umm..." brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
+/* Tipsey's answer: "Umm...", said, no buttons (Sir, 2026-12-29: "should be regular text and he shouldnt get a not [n]ow"), brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
    consent in the situation"): Yes, and off to his kart and the race; Not now, and no race */
 function kglGidGo(go, no){
   const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; }
-  if(!KGL.gid){ kglGidUp(ow, now); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "Gideon can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
+  if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "Gideon can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
   const p = kglGidAt(now); kglGidWalk(kglGidWay({ x: p.x, y: p.y }, KGL_GID, ow), now, go); }
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
@@ -287847,7 +287847,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go, no) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "Umm..." : "You're on!", reply: () => kglStory() && !kglAsGideon() && KGL.gid ? KGL_GID.says : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, pick: (go, no) => kglStory() ? kglGidGo(go, no) : kglPick(go, no), yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 2.4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => who === 'r' ? KTR_OUT(to) : [{ x: 29880, y: 13010 }].concat(KTR_OUT(to).slice(1)),
     on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
