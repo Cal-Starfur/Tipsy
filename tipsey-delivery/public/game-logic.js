@@ -4885,7 +4885,7 @@ function fleetBody(){
    shop columns, the monument -- solid to it still (the rest it flies over) */
 const FLY_TALL = new Set(['lamp', 'palm', 'palmDwarf', 'parktree', 'signalpost', 'column', 'monument']);
 function fleetPhys(){
-  { const sc = typeof scn === "function" ? scn() : null; if(sc && sc.ow && sc.ow.scoot) return SCOOTR.phys(!!(gscUp(sc) && gscUp(sc).motor)); }   // (HIM ON A SCOOTER: scootHop)
+  { const sc = typeof scn === "function" ? scn() : null; if(sc && gktOn(sc.ow)) return GKT.phys(); if(sc && sc.ow && sc.ow.scoot) return SCOOTR.phys(!!(gscUp(sc) && gscUp(sc).motor)); }   // (HIM ON A SCOOTER: scootHop)
   const F = FLEET[fleetCur()];
   if(!fleetCur() && typeof SKIN !== "undefined" && SKIN.upMotor) return TP_PHYS_MOTOR.D ? TP_PHYS_MOTOR : (TP_PHYS_MOTOR.D = Object.assign({}, OW_D, { vMax: OW_D.vMax*GSC_UP.motorV, accel: OW_D.accel*GSC_UP.motorA }), TP_PHYS_MOTOR);   // (Tipsey's Speed Motor)
   if(!F || !F.phys) return FLEET_PHYS_NONE;
@@ -5337,6 +5337,7 @@ function gideonStart(s){
   if(!s || !s.ow || FLEET_LOAN || fleetCur() !== 'humanoid') return;
   if(s._inside && s._inside.name === BB_IN.name) return;
   const pk = POCKETS.find(q => q.name === BB_IN.name); if(!pk) return;
+  gktSet(null);   // (his go-kart back by the shop: GKT)
   sceneDissolve(s, 600, () => {
     const items = s.items;
     owStandUpAt(s, pk.x0 + BB_IN.PAD.a, pk.y0 + BB_IN.PAD.b, Math.PI/2);
@@ -210550,11 +210551,29 @@ function hornTap(sc, cx, cy){
 function knockFast(sc){ const u = gscUp(sc); return !!(sc && sc.speed > STREET_RIDER.knockV) && !(u && u.bell) && !tpBellOn(sc) && !(performance.now() - HORN.t < HORN.holdMs); }
 /* the ones he has set down stay where they are, through a reload */
 function scootSave(){ try { localStorage.setItem(SCOOTR_KEY, JSON.stringify(SCOOTR.down.slice(-12))); } catch(e){} }
+/* GIDEON'S GO-KART (Sir, 2026-12-30: "this should unlock the gocart for gideon to use in the world"): his from the day Picnic Park is won. It stands by Brew & Bolt, across the door from the rack; the humanoid hops on
+   (scootHop, a ride of the scooters' kind: ow.scoot.kart), drives it anywhere, and it stays where he leaves it (saved), back by the shop each time he sets out from his pad */
+const GKT = { KEY: 'tipsy.gideonKart', a: -290, b: 80, near: 120, R: 58, off: 86, vMul: 2.1, brand: { n: 'kart', name: 'kart', kart: true }, at: (() => { try { const d = JSON.parse(localStorage.getItem('tipsy.gideonKart') || 'null'); return d && isFinite(d.x) && isFinite(d.y) ? d : null; } catch(e){ return null; } })(),
+  phys(){ return this._p || (this._p = { noTip: true, D: Object.assign({}, OW_D, { vMax: OW_D.vMax*this.vMul, accel: OW_D.accel*1.9, turnVPeak: OW_D.turnVPeak*1.5, leanGain: OW_D.leanGain*0.3, clipThresh: OW_D.clipThresh*20 }) }); } };   // (low and wide: it never goes over, as in the league)
+function gktOwned(){ return storyDone('picnic-park'); }
+function gktOn(ow){ return !!(ow && ow.scoot && ow.scoot.kart); }
+function gktSpot(){ if(GKT.at) return GKT.at; if(GKT.home) return GKT.home; const G = typeof bbRackGeo === 'function' ? bbRackGeo() : null; if(!G) return null; const q = G.at(GKT.a, GKT.b); return (GKT.home = { x: q.x, y: q.y, th: Math.atan2(-G.uy, -G.ux) }); }
+function gktSet(at){ GKT.at = at; try { if(at) localStorage.setItem(GKT.KEY, JSON.stringify(at)); else localStorage.removeItem(GKT.KEY); } catch(e){} }
+function gktRide(){ return kglParkRide(KGL_RACERS.find(r => r.id === 'gideon')); }
+/* off it: it stands where he stopped, and he is on his feet beside it, whichever side is clear */
+function gktOff(s, a){ const ow = s.ow; ow.scoot = null; ow.vel = 0; if(!a) return; gktSet({ x: Math.round(a.x), y: Math.round(a.y), th: +(+a.th).toFixed(3) });
+  if(s._inside || s._garage || Math.hypot(ow.px - a.x, ow.py - a.y) > 20) return;
+  for(const [u, v] of [[0, 1], [0, -1], [-1.2, 0], [1.2, 0]]){ const x = a.x + (Math.cos(a.th)*u - Math.sin(a.th)*v)*GKT.off, y = a.y + (Math.sin(a.th)*u + Math.cos(a.th)*v)*GKT.off; if(ow.world && ow.world.solidAt(x, y, 20)) continue; ow.px = x; ow.py = y; s.botX = x; s.botY = y; return; } }
+SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside || !gktOwned() || gktOn(scene.ow)) return; const p = gktSpot(); if(!p || !scene.visProp("car", p.x, p.y)) return;
+  vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "gkt|" + p.x + "|" + p.y + "|" + p.th, p.x, p.y, gb => kglRideCity(scene, gb, 0, p.x, p.y, p.th, KGL_GID.kart)) }); });
+/* (solid to whoever is on the street) */
+SEASON_HOOKS.tick.push((scene, ow) => { if(!ow || !ow.on || scene._inside || scene._garage || !gktOwned() || gktOn(ow) || ow.jumpZ > 40) return; const p = gktSpot(); if(!p) return; const x = ow.px - p.x, y = ow.py - p.y, d = Math.hypot(x, y); if(d < GKT.R && d > 0.01){ ow.px += x/d*(GKT.R - d); ow.py += y/d*(GKT.R - d); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } });
 /* he is off it where he last was out of doors (a door he went in by, a loan that ended, a respawn): it stands there */
 function scootDrop(s, at){
   const ow = s && s.ow; if(!ow || !ow.scoot) return;
   if(ow.scoot.garagePreview){ ow.scoot = null; return; }                               // (the garage's preview of his own: nothing to set down)
   const a = at || (s._inside || s._garage ? SCOOTR.last : { x: ow.px, y: ow.py, th: ow.yaw });
+  if(ow.scoot.kart){ gktOff(s, a); return; }
   /* (one off Brew & Bolt's rack, set down by it: back in its slot -- BB_RACK) */
   const rk = ow.scoot.rack, G = rk && typeof bbRackGeo === 'function' ? bbRackGeo() : null;
   if(rk && G && a && Math.hypot(a.x - G.cx, a.y - G.cy) < 220){ rk.taken = false; ow.scoot = null; ow.vel = 0; return; }
@@ -210573,6 +210592,7 @@ function scootNearest(s){
   for(const d of SCOOTR.down) eat(d.x, d.y, { down: d }, d.brand);
   for(const pr of bbRackFree()) eat(pr.slot.x, pr.slot.y, { pp: pr }, pr.brand);   // (one docked at Brew & Bolt's rack: taken off it, pp.taken)
   { const g = gscOwned() ? gscRecord() : null; if(g && !g.taken) eat(g.slot.x, g.slot.y, { pp: g }, gscBrand()); }   // (his own, in the rack's fourth slot: GSC)
+  if(gktOwned()){ const p = gktSpot(); if(p) eat(p.x, p.y, { kart: p }, GKT.brand); }
   return best;
 }
 function scootHop(s){
@@ -210583,6 +210603,7 @@ function scootHop(s){
     return;
   }
   const n = scootNearest(s); if(!n) return;
+  if(n.kart){ ow.scoot = { kart: true, brand: GKT.brand }; ow.vel = 0; ow.px = n.x; ow.py = n.y; ow.yaw = n.kart.th; s.botX = ow.px; s.botY = ow.py; if(typeof sfxThump === "function") sfxThump(0.25); return; }   // (his go-kart: GKT)
   if(n.pp) n.pp.taken = true;                                // (a rider's, stood by the kerb: gone from it, and out of the props' loop)
   if(n.pr) n.pr.taken = true;                                // (not given back to the street: no _scootTaken)
   if(n.down){ SCOOTR.down.splice(SCOOTR.down.indexOf(n.down), 1); scootSave(); }
@@ -210732,7 +210753,7 @@ function gscTick(s){
   if(on && !GSC.on){ GSC.ride = 0; GSC.last = null;                                   // a Gideon mission under way: its ride from nothing
     if(gscOwned()){ const r = gscRecord(); if(r && !(ow.scoot && ow.scoot.rack === r)){ r.taken = false; SCOOTR.down = SCOOTR.down.filter(d => !(d.brand && d.brand.gideon)); scootSave(); } } }
   GSC.on = on;
-  if(on && ow.scoot && !s._inside){ const p = { x: ow.px, y: ow.py };
+  if(on && ow.scoot && !ow.scoot.kart && !s._inside){ const p = { x: ow.px, y: ow.py };
     if(GSC.last){ const d = Math.hypot(p.x - GSC.last.x, p.y - GSC.last.y); if(d < 400) GSC.ride += d; }   // (a jump -- a door, a respawn -- is not a ride)
     GSC.last = p; } else GSC.last = null;
 }
@@ -261289,6 +261310,8 @@ class WorldScene extends Phaser.Scene {
     }
     if(kind === "humanoid" && this.ow && this.ow.scoot){       // HIM ON A SCOOTER (scootHop): the scooter's own art under the humanoid's body and robot skin, hands on the bar
       const sp2 = Math.abs(this.speed || 0);
+      if(this.ow.scoot.kart){ this._scootWheel = ((this._scootWheel || 0) + sp2*d*0.03) % 6283; const Z = Object.create(this); Z.W = (u, v, w) => this.W(x + u, y + v, z + (w || 0));   // (his go-kart: GKT)
+        kglRideDraw(Z, g, t, this.ow.yaw, Object.assign({ steer: Math.max(-0.5, Math.min(0.5, (this.ow.steer || 0)*1.6)), wheelPhase: this._scootWheel, moving: sp2 > 0.01 }, gktRide())); return; }
       this._scootWheel = ((this._scootWheel || 0) + sp2*d*0.05) % 6283;
       const GL = gideonParts();
       this.drawScooterRider(g, x, y, z, f*Math.PI/2 - Math.PI/2, GL.build || HUMANOID_BUILD, GL.shell, GL.shell, GL.pants, GL.shell, GL.foot,
@@ -283052,6 +283075,7 @@ function rkFinishBegin(scene, now){
   if(!D.heats) csSay(won ? "Home first! " + csTimeText(RK.total) : "Home. " + csTimeText(RK.total));
 }
 function rkFinishTick(scene, ow, now, dt){
+  if(rkD().racer && now - RK.finT > KGL_BACK.ms){ kglBack(scene); return; }
   const D = rkD(), P = rkPlan(D), dtS = dt/1000, RV = RK.rival, q = P.fin;
   { const RO = RK.runTo || (RK.runTo = { x: q.x + Math.cos(q.th)*D.runOut + q.nx*D.lane, y: q.y + Math.sin(q.th)*D.runOut + q.ny*D.lane });
     const dx = RO.x - ow.px, dy = RO.y - ow.py, d = Math.hypot(dx, dy), e = walkinAng(Math.atan2(dy, dx) - ow.yaw);
@@ -283119,9 +283143,9 @@ function rkCard(scene){
   if(newSkin) tpProfile.owned.add(D.skin);
   if(newRide || newSkin){ tpSaveProfile(); tpRender(); if(IS_DEVVIT_BUILD && D.trophy) Promise.resolve(claim).catch(() => {}).then(() => tpSubmitClaim(D.trophy)).catch(() => {}); }
   let msg, sub;
-  if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase()].filter(Boolean);
+  if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase(), D.gift && newRide && D.gift.name.toUpperCase()].filter(Boolean);
     msg = got.length ? "\u{1F3C6} " + got.join(" + ") : "You beat " + N + ".";
-    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage."].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + (paid ? ": the week's tips are yours." : "."); }   // (paid once a day: nothing to say on a second win)
+    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage.", D.gift && newRide && D.gift.blurb].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + (paid ? ": the week's tips are yours." : "."); }   // (paid once a day: nothing to say on a second win)
   else if(RK.fail === 'beaten'){ msg = N + " wins."; sub = (D.heats ? RK.hw[1] + " - " + RK.hw[0] : "By " + (RK.total - RV.t).toFixed(1) + "s") + ". Again?"; }
   else { [msg, sub] = (D.fails && D.fails[RK.fail]) || RK_FAILS[RK.fail] || ["Out of it.", ""]; if(RK.fail === 'ran out of time') sub = "Par is " + P.par + "s."; }
   const C = D.col || {}, sh = C.shade || '#2b2f38', ink = C.ink || '#1f7c79', noTime = RK.fail && RK.fail !== 'ran out of time' && RK.fail !== 'beaten';
@@ -287655,8 +287679,18 @@ function kglAxTick(scene, ow, D){
   RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
 SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
-function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
+function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
+/* AFTER THE RACE (Sir, 2026-12-30: "let[']s not have them meet up on the course they can meet back up where they orig[i]nally talked by tipsy"): over the line, the confetti as he rolls on, and it cuts back to Tipsey at the bay, Gideon at his side
+   and Axle before him, on his feet. Nobody waits on the course: a rival still out on it has the time he was running at */
+const KGL_BACK = { ms: 2600 };
+function kglBack(scene){
+  const D = rkD(), P = rkPlan(D), RV = RK.rival, ow = scene.ow, now = scene.time.now;
+  if(!RV.done){ RV.done = true; const s0 = P.st.s, v = Math.max(100, (RV.s - s0)/Math.max(1, RK.el)), fin = RK.finT != null ? RK.total : RK.el; RV.t = fin + Math.max(0.1, Math.min(60, (P.fin.s - RV.s)/v)); }
+  RK.conf = null; RK.stage = 'done'; RK.finTalk = true; kglHome(scene); ow.vel = 0;
+  const to = kglAxBy(ow.px, ow.py), W = KGL.ax = meetWalk(ow, { x: to.x, y: to.y }, now - 1e5, 1, scene); W.walkMs = 1; W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
+  const beaten = rkBeaten(), by = rkGapText(Math.abs(RK.total - RV.t));
+  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by), ...(KGL.story && KGL.gid ? KGL_GID.says : null), at: () => ({ x: W.to.x, y: W.to.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }), ok: () => { hospSayCard(null); rkCard(scn()); } }); }
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
 /* THE LEAGUE'S RIVAL (Sir, 2026-12-29, of Dash: "this is the wrong rival to have here i thought we were going with the other humanoid robot that has his cart?"): Axle, who has the paddock; raced as Axle himself, Sterling takes his
@@ -288174,7 +288208,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
-kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', linkAt: { x: 29080, y: 13040 },
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "Gideon's go-kart", blurb: "Gideon's go-kart is his to drive, parked by Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
   rival: kglRivalOf({ v: 897, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague(), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { get first(){ return kglStory() && !kglAsGideon() ? "Five laps round the pond. Who's in?" : "Five laps round the pond. You in?"; }, again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
