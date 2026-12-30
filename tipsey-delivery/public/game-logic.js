@@ -31467,7 +31467,7 @@ function almsFolkList(){
   const stand = (kind, seed, a, b, face, extra) => { const q = W(a, b), f = W(face[0], face[1]);
     L.push(Object.assign({ kind, seed, still: true, x: q.x, y: q.y, th: Math.atan2(f.y - q.y, f.x - q.x), look: null }, extra || {})); };
   /* ---- THE COURT: its residents ---- */
-  const R = 215;
+  const R = 200;                                              // (215 clipped the court's benches: folk_routes.js)
   route('elderWoman', 0x41a1, [[GM - R, CM - R], [GM + R, CM - R], [GM + R, CM + R], [GM - R, CM + R], [GM - R, CM - R]], 0.020, 5000, 0.10);    // her morning turn about the fountain
   route('cane',       0x41a2, [[GM - 40, A.CB1 - A.RD - 70], [GM - 40, CM + 150]], 0.016, 7000, 0.55);                                           // out from the carriage arch to the fountain on her stick
   route('walker',     0x41a3, [[A.CA0 + A.RD + 70, CM + 240], [A.CA0 + A.RD + 70, CM + 480]], 0.014, 9000, 0.30);                                  // along the front of the dwellings
@@ -31490,10 +31490,8 @@ function almsFolkList(){
   };
   const wstand = (kind, seed, dx, dy, fx, fy, extra) => { const q = P(dx, dy); L.push(Object.assign({ kind, seed, still: true, x: q.x, y: q.y, th: Math.atan2(fy - dy, fx - dx), look: null }, extra || {})); };
   const M = 330;                                              // round the monument's plaza
-  /* (Sir, 2026-12-15: the joggers "seemed off": they ran in pose.run at a walker's 0.085 and 0.080, their legs going faster than the ground
-     they covered -- now a jogger's pace, the boardwalk's (BW_STROLL 'jogger', 0.21 +-15%), and their stride the boardwalk's: queueAlmsFolk) */
-  wroute('jogger', 0x42b1, [[-812, -812], [812, -812], [812, 812], [-812, 812], [-812, -812]], 0.19, 800, 0.05, { run: true });   // a jogger round the lawn's edge, outside the plots' fences
-  wroute('jogger', 0x42b2, [[806, 806], [-806, 806], [-806, -806], [806, -806], [806, 806]], 0.22, 800, 0.60, { run: true });
+  /* (no joggers here: Sir, 2026-12-30: "pull the joggers from this park its not for joggers". Every route here is held clear of what is solid by
+     tools/review/folk_routes.js) */
   wroute('yoga',   0x42b3, [[-M, -M], [M, -M], [M, M], [-M, M], [-M, -M]], 0.034, 3000, 0.15);
   wroute('woman',  0x42b4, [[M, -M], [M, M], [-M, M], [-M, -M], [M, -M]], 0.030, 3500, 0.50);
   wroute('tourist', 0x42b7, [[0, -400], [0, -770]], 0.030, 6000, 0.25);                                            // up the north plot's path
@@ -31505,10 +31503,10 @@ function almsFolkList(){
   wstand('business', 0x42c1, 330, -250, 250, -250);                                                                 // lunch on the grass
   wstand('elderWoman', 0x42c2, 300, -340, 330, -300);
   wstand('elderMan',   0x42c3, 340, -330, 300, -340);
-  wroute('woman',  0x44a1, [[-70, -400], [-70, -770]], 0.022, 6000, 0.30);                                          // a gardener with a basket, picking along the north path
-  wroute('elderWoman', 0x44a2, [[70, 400], [70, 770]], 0.016, 7000, 0.55);                                          // ...and an elder strolling the south one
-  wroute('man',    0x44a3, [[400, -70], [770, -70]], 0.024, 5000, 0.10);
-  wroute('woman',  0x44a4, [[-400, 70], [-770, 70]], 0.024, 5500, 0.85);
+  wroute('woman',  0x44a1, [[-40, -400], [-40, -770]], 0.022, 6000, 0.30);                                          // a gardener with a basket, picking along the north path
+  wroute('elderWoman', 0x44a2, [[40, 400], [40, 770]], 0.016, 7000, 0.55);                                          // ...and an elder strolling the south one
+  wroute('man',    0x44a3, [[400, -40], [770, -40]], 0.024, 5000, 0.10);
+  wroute('woman',  0x44a4, [[-400, 40], [-770, 40]], 0.024, 5500, 0.85);
   wroute('kid',    0x44a5, [[-330, -330], [330, -330], [330, 330], [-330, 330], [-330, -330]], 0.055, 1500, 0.40);   // a child running the ring walk
   /* ---- THE COMMUNITY GARDEN, on the lawn behind the almshouses (GARDEN): its gardeners, on the paths and at the beds ---- */
   const gx = GARDEN.ox, gy = GARDEN.oy;
@@ -31519,7 +31517,7 @@ function almsFolkList(){
   groute('elderWoman', 0x43c1, [[0, 340], [0, 720]], 0.016, 6000, 0.15);                                           // up and down the south path with her trug
   groute('woman',  0x43c2, [[-560, 530], [-80, 530]], 0.026, 4000, 0.45);
   groute('man',    0x43c3, [[80, 530], [560, 530]], 0.026, 4500, 0.80);
-  groute('kid',    0x43c4, [[-60, 340], [-60, 720]], 0.060, 2500, 0.60);                                           // a child with a watering can
+  groute('kid',    0x43c4, [[-44, 340], [-44, 720]], 0.060, 2500, 0.60);                                           // a child with a watering can
   gstand('elderMan', 0x43c5, -345, 530, -345, 480);
   gstand('woman',  0x43c6, 345, 530, 345, 590);
   gstand('man',    0x43c7, 0, 790, 0, 650);                                                                         // at the south gate, off the back lane
@@ -31529,12 +31527,12 @@ function almsFolkList(){
   groute('man',    0x43d4, [[420, 0], [760, 0]], 0.026, 4500, 0.20);
   groute('woman',  0x43d5, [[-560, -530], [-80, -530]], 0.026, 4000, 0.55);                                        // the north plot's cross path
   groute('elderMan',   0x43d6, [[80, -530], [560, -530]], 0.018, 6000, 0.90);
-  groute('man',    0x43d7, [[60, -720], [60, -340]], 0.024, 5000, 0.40);
+  groute('man',    0x43d7, [[40, -655], [40, -340]], 0.024, 5000, 0.40);
   gstand('woman',  0x43d8, -280, -150, -280, -220);                                                                 // by the glasshouse
   gstand('elderMan', 0x43d9, -280, 210, -320, 210);                                                                 // watching the hives
   gstand('kid',    0x43da, -225, 230, -225, 190);                                                                   // at the picnic table
   gstand('elderWoman', 0x43db, 120, 0, 40, 0);                                                                      // on the bench by the well
-  groute('woman',  0x43dc, [[-150, 0], [-90, 120], [90, 120], [150, 0]], 0.022, 3000, 0.30);                       // round the well
+  groute('woman',  0x43dc, [[-128, 0], [-90, 120], [90, 120], [118, 60]], 0.022, 3000, 0.30);                       // round the well
   return (_almsFolk = L);
 }
 function almsLook(p){ return p.look || (p.look = streetLook(p.seed, p.kind === 'kid' ? { type: 'kid' } : { type: p.kind })); }

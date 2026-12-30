@@ -6318,6 +6318,15 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"i think 3 is the winner\", \"start building the new people into the game\". People kit P24."
+},
+{
+"id": "field-joggers",
+"title": "Ferris Field: no joggers; its strollers keep to the paths, clear of the beds",
+"spec": "tools/review/folk_routes.js",
+"group": "People",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"joggers running through the planters\", then \"pull the joggers from this park its not for joggers\"."
 }
 ],
 "meta": {
