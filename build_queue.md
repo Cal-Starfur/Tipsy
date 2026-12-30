@@ -1043,3 +1043,10 @@ graph LR
 - [-] `hl-flats` Heavy-lift drone missions, The Flats: none (Dropped. Sir, 2026-12-29: "lets not do any heavey lift in the flats. will do 3 in all the other hoods")
 - [!] `hl-sugar` Heavy-lift drone missions, Sugar Hill: two more to build (Letters on the Hill is the first. Waiting on Sir for the stories. Sir, 2026-12-29: "we should probably have 3 heavy drone missions per hood")
 - [!] `hl-hoods` Heavy-lift drone missions, every other hood but the Flats: three each (The dangers (a letter's swing dropping the load, gusts, things in the air, hard landings) come in with the later ones: Sir, 2026-12-29, "in the future we will have all the dangers". Planned as each hood is built. Sir, 2026-12-29: "we should probably have 3 heavy drone missions per hood")
+
+## Fixes from testing
+- [?] `plants-florist` Seabreeze Florist: the garden's detailed flowers in its buckets, vases and bouquet (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [FL_IN]
+- [?] `plants-market` Lagoon Market Hall: its produce stalls laid out with real fruit and veg (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [Lagoon Market Hall]
+- [?] `plants-palmline` Palmline Nursery: varied trees, shrubs and flowering pots on the staging (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [Palmline Nursery]
+- [?] `plants-sugarhill` Sugar Hill plant nursery: real seedlings and flowers in the tunnels' trays (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [ED_BUILD.nursery]
+- [?] `plants-yards` House yards: the veg beds, tomato cages, bean canes, hollyhocks and cutting beds in the garden's detail (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [HOUSE_YARD, the room yards]

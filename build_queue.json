@@ -6327,6 +6327,51 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"joggers running through the planters\", then \"pull the joggers from this park its not for joggers\"."
+},
+{
+"id": "plants-florist",
+"title": "Seabreeze Florist: the garden's detailed flowers in its buckets, vases and bouquet",
+"spec": "FL_IN",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-market",
+"title": "Lagoon Market Hall: its produce stalls laid out with real fruit and veg",
+"spec": "Lagoon Market Hall",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-palmline",
+"title": "Palmline Nursery: varied trees, shrubs and flowering pots on the staging",
+"spec": "Palmline Nursery",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-sugarhill",
+"title": "Sugar Hill plant nursery: real seedlings and flowers in the tunnels' trays",
+"spec": "ED_BUILD.nursery",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-yards",
+"title": "House yards: the veg beds, tomato cages, bean canes, hollyhocks and cutting beds in the garden's detail",
+"spec": "HOUSE_YARD, the room yards",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
 }
 ],
 "meta": {
