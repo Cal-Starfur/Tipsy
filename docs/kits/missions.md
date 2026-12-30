@@ -139,6 +139,10 @@
 - `['campus-grand-prix','the-fence','caldwells-yard'].forEach(id => tpProfile.missionsCompleted.add(id)); tpSaveProfile(); sliceSync()` (all three done: their slices open)
 - A shop step straight away (R22, SHOP_STEP), each from its story's accept: `ANNIV.stage='flowers'; annivShopStep(scn(),'flowers')` (Gus's roses), `ADOPT.stage='press'; adShopStep(scn(),'press')` (Adoption Day's banner), `RL.stage='ask'; rlAccept()` (Request Line's record), `NIGHT_CLOCK.time = 19; SS.stage='ask'; ssAccept()` (Sunset Salute's brass plate at the Veterans Hall), `KW.stage='nursery'; kwGotWheels()` (Number 4's racing red), `VD.stage='ask'; vdAccept()` (Volcano Day's baking soda); then the GPS to the shop's door
 
+## A van at the kerb (the follow-ups' vans)
+- Its worker (Sir, 2026-12-30: "Let's not have them xray and have them exit the door either as the driver or passenger") sits at the wheel, gets out by the driver's door, comes round the van's end nearer the eye to Tipsey, and gets back in the same way: `fuVanOut` (`fuVanHome` for a walk home of its own), and the look passed to `fuTruckQueue`. Never from behind the van, never drawn x-rayed.
+- It stands where a parked car could: `fuKerbAl` keeps it off the tree grates, hydrants and drives (the Flats' lattice kerbs).
+
 ## A cart behind him (the follow-ups' `cart`)
 - A follow-up that is towed, not carried: `cart: { kind: 'bell' | 'hose' | 'wagon', spot, dog }` on its def; `fuCartHitch(id)` in `navStart`, `fuCartSide` for the side his meeting comes to, and `towed: true` on its item (so it is not drawn in his lid).
 - A follow-up of more than one hand-over: `handOk` (in place of `fuFinish`), `stageTick` (its own stages), `bayNow` (their bays), `people` (others standing by).
