@@ -249535,7 +249535,7 @@ class WorldScene extends Phaser.Scene {
       const B = F.basis(W), out = F.dot(un, B.e) > 0.1, up = o.sleeve, ln = o.long, cut = o.tank ? 0 : ln ? 1 : 0.62;
       const T = (c, a, b) => [c[0], c[1], c[2], a*K, b*K];
       const fr = Math.abs(un[2]) > 0.75 ? (un[2] > 0 ? [-side, 0, 0] : [-side*0.35, 0.94, 0]) : [-side*0.5, 0, 0.8];   // (the thumb: forward of a hanging hand, inside and up on one held out)
-      const palm = o.fist ? [T(W, 2.75, 3.0), T(add(W, 1.6), 2.6, 2.9), T(add(W, 3), 1.7, 1.9)] : [T(W, 2.75, 3.0), T(add(W, 2), 3.0, 3.5), T(add(W, 4), 3.15, 3.7), T(add(W, 6.4), 2.0, 2.4)], bareF = !ln;   // (a bare arm and its hand are one skin, one outline)
+      const palm = o.fist === 2 ? [T(W, 2.75, 3.0), T(add(W, 0.4), 1.5, 1.7)] : o.fist ? [T(W, 2.75, 3.0), T(add(W, 1.6), 2.6, 2.9), T(add(W, 3), 1.7, 1.9)] : [T(W, 2.75, 3.0), T(add(W, 2), 3.0, 3.5), T(add(W, 4), 3.15, 3.7), T(add(W, 6.4), 2.0, 2.4)], bareF = !ln;   // (a bare arm and its hand are one skin, one outline)
       const hand = () => { if(lod < 1 && !o.held){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; 
           /* (its line only round its tip and down its sides: its root runs into the palm, never a line right round it -- Sir, 2026-12-30, "I don't like
              the thumb being completely outline it makes it seem disconnected from the hand") */
@@ -249561,10 +249561,14 @@ class WorldScene extends Phaser.Scene {
     /* ---- the hand closed round what is held (P26): P the hand [a, b, h], I what it is (heldInfo). ONE smooth shape, never fingers drawn one by one
        (Sir, 2026-12-30, the butcher's fist: "I don't think we need individual fingers like this it doesn't look right"). In the near hand: a fist round it.
        Before them in both hands: the same fist at each side of it */
-    const fistAt = (P, a, b, z, ra, rb) => { const K = AK, ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
+    const fistAt = (P, a, b, z, ra, rb, W) => { const K = AK, ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
+      /* (W, in both hands: the wrist it grows from. The hand is set over to the thing's side, so the wrist is carried on into it, one outline and no
+         gap: never a ball off the arm's end) */
+      const wr = W && (t => [W[0] + (a - W[0])*t, W[1] + (b - W[1])*t, W[2] + (z - W[2])*t]), wt = (t, w) => [...wr(t), w*K, w*1.08*K]; if(W && inkOn) tube([wt(0.12, 1.9), wt(0.5, 2.8), wt(1, 2.7)], SK);
       loft([[-3.5, 0.3], [-3.1, 0.68], [-2.2, 0.93], [-0.8, 1.04], [0.8, 1.04], [2.2, 0.93], [3.1, 0.68], [3.5, 0.3]].map(q => ringAt(z + q[0]*K, q[1])), SK);
       /* (the arm runs into it: no line between the hand and the arm) */
-      if(P.d && inkOn){ const d = P.d, R = Math.hypot(ra*d[0], rb*d[1], 3.5*K*d[2]), at = (k, w) => { const t = Math.min(1, k/R); return [a + (P[0] - a)*t - d[0]*k, b + (P[1] - b)*t - d[1]*k, z + (P[2] - z)*t - d[2]*k, w*K, w*1.08*K]; }; tube([at(R + 2.4*K, 2.95), at(R, 2.8), at(R*0.72, 2.6)], SK, { noInk: true, sub: 1 }); } };
+      if(W && inkOn){ const d = P.d; tube([[W[0] - d[0]*3*K, W[1] - d[1]*3*K, W[2] - d[2]*3*K, 2.85*K, 3.05*K], wt(0, 2.72), wt(0.5, 2.8), wt(1, 2.5)], SK, { noInk: true, sub: 2 }); }
+      else if(P.d && inkOn){ const d = P.d, R = Math.hypot(ra*d[0], rb*d[1], 3.5*K*d[2]), at = (k, w) => { const t = Math.min(1, k/R); return [a + (P[0] - a)*t - d[0]*k, b + (P[1] - b)*t - d[1]*k, z + (P[2] - z)*t - d[2]*k, w*K, w*1.08*K]; }; tube([at(R + 2.4*K, 2.95), at(R, 2.8), at(R*0.72, 2.6)], SK, { noInk: true, sub: 1 }); } };
     const grip = (P, I, o) => { const K = AK;
       if(I.flat){ const a = P[0], f = P[1] + I.b1; if(o.bV > 0){ const w = 1.5*K, t = pts => pts.map(p => [p[0], p[1], p[2], w, w]); if(inkOn) tube(t([[a - 0.6, f + 1.1, P[2] - 0.6*K], [a - 0.3, f + 1.1, P[2] + 1.4*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0 });
         tube(t([[a - 1, f - 1, P[2] - 2.6*K], [a - 0.6, f + 1.1, P[2] - 0.6*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0, sub: 3, noInk: true }); } return; }   // (its root open into the hand, as the resting thumb's)
@@ -249574,7 +249578,7 @@ class WorldScene extends Phaser.Scene {
          tray and the papers: "His hand shape is wrong I like the other more standard simple shape") */
       for(const s of o.one ? [o.nearSide] : [-o.nearSide, o.nearSide]){ const x0 = o.x || 0, w = Math.min(I.w, Math.abs(P[0] - x0) + 0.5), f0 = P[1], f1 = P[1] + I.b1, deep = I.b1 > 9, half = Math.min((I.z1 - I.z0)/2, 2.4*K), z = Math.max(P[2] + I.z0 + half, Math.min(P[2] + I.z1 - half, P[2] + 1));
         if((s !== o.nearSide && o.aV > 0.25*Math.abs(o.bV) && (deep || I.b1 - I.b0 > 3.5 && I.z1 - I.z0 > 9)) !== !!o.behind) continue;   // (the hand on its far side is laid before the thing, which covers the most of it: heldNow)
-        const Q = [x0 + s*Math.abs(P[0] - x0), P[1], P[2]]; Q.d = P.d && [P.d[0]*s*o.nearSide, P.d[1], P.d[2]]; fistAt(Q, x0 + s*(w + (deep ? 0.3 : 0.9)*K), deep ? f0 + 3.4*K : Math.min(f0 + 0.6*K, f1 - 1.6*K), z, 3.1*K, 3.6*K); } };
+        const Q = [x0 + s*Math.abs(P[0] - x0), P[1], P[2]]; Q.d = P.d && [P.d[0]*s*o.nearSide, P.d[1], P.d[2]]; fistAt(Q, x0 + s*(w + (deep ? 0.3 : 0.9)*K), deep ? f0 + 2*K : Math.min(f0 + 0.6*K, f1 - 1.6*K), z, 3.1*K, 3.6*K, Q.d && [Q[0] + s*1.3 - Q.d[0]*HELD.palm, Q[1] - Q.d[1]*HELD.palm, Q[2] - Q.d[2]*HELD.palm]); } };
     /* ---- a leg: H the hip, K the knee, A the ankle, each [b, h] at a across; what: 'all', 'thigh', 'shin' */
     const LW = build.legW*0.59*(her && !hv ? 0.94 : 1), leg = (side, aH, aK, aA, H, K, A, o) => { const P = (a, p, x, y) => [a, p[0], p[1], x, y], m2 = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t];
       const v0 = [K[0] - H[0], K[1] - H[1]], v1 = [A[0] - K[0], A[1] - K[1]], c = (v0[0]*v1[0] + v0[1]*v1[1])/((Math.hypot(v0[0], v0[1])*Math.hypot(v1[0], v1[1])) || 1), bare = o.bare, w = LW*(bare ? 0.82 : 1)*(o.seat ? 0.93 : 1), am = (a, b2, t) => a + (b2 - a)*t;
@@ -250698,7 +250702,7 @@ class WorldScene extends Phaser.Scene {
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
-    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
+    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear) && (HB && !heldFist && (!heldNear || !HI.raw) ? 2 : 1),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
       from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
