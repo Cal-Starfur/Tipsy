@@ -79,12 +79,12 @@
 },
 {
 "id": "ul-tree",
-"title": "The Season 1 mission tree: the Flats cut into nine slices, Pelican Harbor and Sierra Vista slices of their own, the game opening with Flats 1 alone; each slice opened by a mission in a slice beside it, several with two ways in",
+"title": "The Season 1 mission tree: the Flats cut into nine slices, Pelican Harbor and Sierra Vista slices of their own, the game opening with Flats 1 alone; each slice let into by a mission whose route drives him there from a slice beside it (12 rerouted), then fully open (shops' orders, its depot) by a follow-up inside it (9 moved, 6 new)",
 "spec": "docs/unlock-plan.md (The Season 1 mission tree), docs/city-plan/mission-tree.png",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "status": "blocked",
-"note": "Sir, 2026-12-30: \"that will give us a tighter boundaries when the game first launches which I think is good\". Not to be built yet: \"I'm still trying to finish season one and work out how the slices open and work as a season\". To settle: three new stories, the outer nine slices' missions, stories that cross shut slices, orders in Flats 1 alone."
+"note": "Sir, 2026-12-30: \"yes save it as the plan\". Not to be built yet: \"I'm still trying to finish season one and work out how the slices open and work as a season\". Go through it with Sir one area at a time. To settle: the six new follow-ups (Flats 6, Flats 9, Sugar Hill 1-3, University B), the outer nine slices' missions, stories that cross shut slices, orders in Flats 1 alone."
 },
 {
 "id": "ul-sugar-missions",

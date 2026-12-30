@@ -64,31 +64,45 @@ Sir: "the flats is opening to much on its own the missions that unlock adjacent 
 probably slice up the flats too"; "give the opening multiple directions it can happen and overlap with missions in a sort of mission tree"; the harbor and
 Sierra Vista in it too; "that will give us a tighter boundaries when the game first launches which I think is good".
 Picture: `docs/city-plan/mission-tree.png`. The Flats is nine slices (3 x 3 blocks each, numbered as on the picture); Pelican Harbor and Sierra Vista are
-slices of their own. The game opens with Flats 1 alone. A slice is opened by a mission that starts in a slice beside it; any one of the missions listed does it.
+slices of their own. The game opens with Flats 1 alone, fully open.
 
-| Slice | Opened by (from) |
-|---|---|
-| Flats 1 (home) | open at launch |
-| Pelican Harbor | Catch of the Day (Flats 1) |
-| Sierra Vista | The Lighthouse Run or Harbour Survey (Pelican Harbor); Gus's Anniversary (Flats 2) |
-| Flats 2 | The Cake Run (Flats 1) |
-| Flats 3 | Adoption Day (Flats 1) |
-| Flats 4 | Fourth Place (Flats 3); Kerb Climb (Flats 2) |
-| Flats 5 | The Heart Run or High Tide's Door (Flats 2) |
-| Flats 7 | Sunset Session or Minding the Shop (Flats 3) |
-| Flats 6 | Sunset Salute (Flats 4); NEW STORY (Flats 5) |
-| Flats 8 | Open House (Flats 7); NEW STORY (Flats 4) |
-| Flats 9 | Request Line (Flats 8); NEW STORY (Flats 6) |
-| Sugar Hill 1 | Volcano Day (Flats 5) |
-| Sugar Hill 2 | Honeymoon Suite (Flats 6) |
-| Sugar Hill 3 | The Getaway (Flats 9) |
-| University A | Feeding Time or Dorm Drill (Flats 7) |
-| University B | Campus Radio (Flats 8) |
-| Warehouse W | The Caldwells' Yard (Flats 9; Ray asks, in Sierra Vista) |
+Every other slice opens in two steps (Sir, 2026-12-30: "maybe the follow ups are need to completely open a slice"; "yes that's the split"):
+1. The way in: a mission that starts in one slice and whose route drives him into the next (Sir: "do these missions cross us into that slice via routing so
+   it feels organic"; "We may need to reroute some missions to make this work"). Any one of those listed does it. Its streets and missions open.
+2. The follow-up, done inside that slice: it opens fully -- its shops give orders and its charging depot can be leased.
+
+| Slice | Way in (from) | New stop needed | Follow-up |
+|---|---|---|---|
+| Pelican Harbor | Catch of the Day (Flats 1) | Nell's fish comes off a boat at the quay | Pier Fry (moved) |
+| Sierra Vista | Luna's Uniform (Flats 2) | none | Night Watch |
+| | Harbour Survey (Pelican Harbor) | the finished chart goes up to the security post | |
+| Flats 2 | The Cake Run, First Bump (Flats 1) | none | Teaching Hospital (moved) |
+| Flats 3 | Adoption Day (Flats 1) | banner from Seabreeze Trophies, treats from Dune Home & Garden | Vet School (moved) |
+| Flats 4 | Kerb Climb (Flats 2) | none (it drives through to the skate park) | Campus Grand Prix (moved) |
+| | Fourth Place (Flats 3) | Gerald the engraver is at the Veterans Memorial | |
+| Flats 5 | Ambush (Flats 2) | none | Prize Counter (moved) |
+| Flats 7 | Two on One (Flats 3) | none | Pro-Am (moved) |
+| | Sunset Session (Flats 3) | the boards from Palmline Surf Co.'s shop, not its beach stand | |
+| Flats 6 | Sunset Salute (Flats 4) | Breakwater Ironworks on the way to the Veterans Hall | NEW |
+| | The Gauntlet (Flats 5) | same ends, the route laid through Flats 6 | |
+| Flats 8 | Open House (Flats 7) | the junior firefighter is at the skate park | Dorm Drill (moved) |
+| | Carousel Lights (Flats 4) | the band is at KTDE | |
+| Flats 9 | Ollie (Flats 8) | none | NEW |
+| | The Getaway (Flats 6) | turned round: from the motor lodge, the passports to the airfield | |
+| Sugar Hill 1 | Volcano Day (Flats 5) | the baking soda from a Sugar Hill 1 shop | NEW |
+| Sugar Hill 2 | Honeymoon Suite (Flats 6) | none | NEW |
+| Sugar Hill 3 | Runway Drag (Flats 9) | the finish moves east over the line | NEW |
+| University A | Feeding Time (Flats 7) | none | Tide Pool Rescue (moved) |
+| University B | Campus Radio (Flats 8) | none | NEW |
+| Warehouse W | The Caldwells' Yard (Ray, Sierra Vista; drives in through Sugar Hill 3) | none | The Fence (moved) |
+
+"Moved": the follow-up drives out to Sugar Hill, University or the coast today and has to finish inside its own slice; most end at a parked van or truck, so
+mostly it is where that parks. Every other mission, race and challenge is still there to play but opens nothing. The new stops are gone through with Sir one
+area at a time as they are built, never as one long list.
 
 Past that ring, proposed and not yet agreed: Sugar Hill 1 opens 4, 4 opens 7, 2 opens 5, 5 opens 8, 3 opens 6; University A opens D, D opens F, B opens C and E --
 each by a mission inside the slice before it.
 Drone missions open nothing: each waits for its slice to be open and the drone mission before it to be won (queue `hl-*`).
 
-To settle before it is built: the three new stories; the outer nine's missions; the stories that drive through slices still shut (a `lane` open while they
+To settle before it is built: the six new follow-ups; the order rules (`sideAfter`, `needs`) that would hold a way in back; the outer nine's missions; the stories that drive through slices still shut (a `lane` open while they
 run, or a new route); enough shops and customers for orders in Flats 1 alone; saves already under way keep the whole Flats.
