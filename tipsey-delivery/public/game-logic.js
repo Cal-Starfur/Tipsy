@@ -209613,7 +209613,8 @@ function cplTick(scene, ow){
 }
 /* ==================== THE LETTER BREAKS ====================
    (Sir, 2026-12-30: "if they hit the hill side with the letter it cracks and breaks and thats a fail"): flown into the hill, or anything else that stands, at
-   v or more, it cracks from where it hit, comes apart along the cracks and its pieces tumble down to the ground; then the fail card. Eased up against it,
+   v or more, it cracks where it hit and that part breaks off and goes to dust (Sir, 2026-12-30: "the part that falls off goes to dust not the whole letter");
+   the rest stays on the rig; then the fail card. Eased up against it,
    slower than that (as when he lines it up), it only stops. */
 const CPL_BREAK = { v: 0.075, crackMs: 620, cardMs: 3000, g: 0.0017, seeds: [3, 4], crack: 0x4d5359, side: 0xc3c8cb, raw: 0xd8d2c2 };
 /* a letter's pieces when it breaks: its plate cut into cells round scattered points; what of a cell hangs together is one piece ({ u, v: its middle,
@@ -209641,10 +209642,29 @@ function cplShards(ch){
   });
   return (_cplShards[ch] = { shards: out, segs });
 }
+/* what breaks off: the low corner on the side it hit (side -1 left, 1 right, 0 the smaller of the two), and anything that no longer hangs from the top.
+   { off: the shards that fall, segs: the cracks round them, polys: what is left, edges: its outer edges, raw where it broke } */
+function cplSnap(ch, side){
+  if(!side){ const a = cplSnap(ch, -1), b = cplSnap(ch, 1); return a.off.length <= b.off.length ? a : b; }
+  const key = ch + side, P = CPL_PLAN; if(cplSnap[key]) return cplSnap[key];
+  const { shards, segs } = cplShards(ch), abs = shards.map(S => S.polys.map(q => q.map(c => [c[0] + S.u, c[1] + S.v])));
+  const inP = (x, y, q) => { let on = false; for(let i = 0, j = q.length - 1; i < q.length; j = i++) if((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0])*(y - q[i][1])/(q[j][1] - q[i][1]) + q[i][0]) on = !on; return on; };
+  /* each edge in short lengths, with the shard on its far side (-1: the letter's own outline) */
+  const E = []; abs.forEach((L, i) => L.forEach((q, k) => { let A = 0; q.forEach((a, n) => { const b = q[(n + 1) % q.length]; A += a[0]*b[1] - b[0]*a[1]; }); const w = A > 0 ? 1 : -1;
+    q.forEach((a, n) => { const b = q[(n + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if(l < 0.01) return; const N = Math.max(1, Math.ceil(l/25)), ox = (b[1] - a[1])/l*w, oy = -(b[0] - a[0])/l*w;
+      for(let t = 0; t < N; t++){ const c = f => [a[0] + (b[0] - a[0])*f, a[1] + (b[1] - a[1])*f], m = c((t + 0.5)/N), x = m[0] + ox, y = m[1] + oy;
+        E.push({ i, to: abs.findIndex((M, j) => M.some((z, h) => (j !== i || h !== k) && inP(x, y, z))), a: c(t/N), b: c((t + 1)/N), up: Math.max(0, oy) }); } }); }));
+  const fall = new Set(shards.map((S, i) => i).filter(i => shards[i].v < P.H*0.36 && (shards[i].u - P.W/2)*side > 0));
+  const top = shards.reduce((m, S, i) => S.v > shards[m].v ? i : m, 0), hung = new Set([top]), go = [top];
+  while(go.length){ const i = go.pop(); for(const e of E) if(e.i === i && e.to >= 0 && !hung.has(e.to) && !fall.has(e.to)){ hung.add(e.to); go.push(e.to); } }
+  const off = shards.filter((S, i) => !hung.has(i)), near = E.filter(e => !hung.has(e.i) && e.to >= 0 && e.to !== e.i);
+  return (cplSnap[key] = { off, segs: near.map(e => [e.a, e.b]), polys: [].concat(...abs.filter((L, i) => hung.has(i))), edges: E.filter(e => hung.has(e.i) && !hung.has(e.to)).map(e => ({ a: e.a, b: e.b, up: e.up, raw: e.to >= 0 })) });
+}
 /* it hits: everything holds, the cracks run */
 function cplBreak(scene, ow, now, hit){
   const R = CPL, o = cplLoadAt(ow.px, ow.py, ow.z), l = Math.hypot(hit.vx, hit.vy) || 1;
   R.broke = { t0: now, ch: R.carry.ch, o, d: { x: hit.vx/l, y: hit.vy/l }, bits: null, dust: [], hill: hit.hill };
+  R.broke.snap = cplSnap(R.carry.ch, Math.abs(R.broke.d.x) > 0.4 ? Math.sign(R.broke.d.x) : 0);
   R.stage = 'broke'; R.held = false; R.u = 0; R.slot = -1; ow.fly.work = null; ow.fly.vx = ow.fly.vy = 0; ow.fly.hold = { x: ow.px, y: ow.py, z: ow.z };
   cplView(true);
   if(typeof sfxThump === "function") sfxThump(0.9);
@@ -209654,9 +209674,9 @@ function cplBrokeTick(scene, ow, now, dt){
   const R = CPL, B = R.broke, C = CPL_BREAK, G = CPL_PLAN, gz = (x, y) => flyTerrainZ(scene, x, y);
   if(!B) return;
   if(!B.bits && now > B.t0 + C.crackMs){
-    /* apart: each piece from where it hung, knocked back off the hill and out from the middle, turning as it falls */
+    /* the broken part: each piece from where it hung, knocked back off the hill, turning as it falls */
     const o = B.o, ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
-    B.bits = cplShards(B.ch).shards.map((S, i) => { const uu = S.u - G.W/2, k = Math.sin(i*7.3), m = Math.cos(i*4.1);
+    B.bits = B.snap.off.map((S, i) => { const uu = S.u - G.W/2, k = Math.sin(i*7.3), m = Math.cos(i*4.1);
       return { S, col: [0xf7f6f0, 0xe4e5e1, 0xeeeee9][i % 3], x: o.bx + uu*ct - S.v*st, y: o.by, z: o.bz + S.v*ct + uu*st, vx: -B.d.x*0.05 + uu*0.0006 + k*0.03, vy: -B.d.y*0.05 + 0.03 + m*0.035, vz: 0.02 + 0.05*Math.abs(k), a: o.tilt, va: k*0.0024, phi: Math.PI/2, vp: -0.0016 - 0.0008*Math.abs(m), n: 0 }; });
     R.carry = null;
     if(typeof sfxThump === "function"){ sfxThump(1); setTimeout(() => sfxThump(0.7), 260); setTimeout(() => sfxThump(0.5), 520); }
@@ -209664,15 +209684,10 @@ function cplBrokeTick(scene, ow, now, dt){
   if(B.bits) for(let left = Math.min(60, dt); left > 0; left -= 12){ const h = Math.min(12, left);
     for(const q of B.bits){
       if(q.rest) continue;
-      const g0 = gz(q.x, q.y), sx = (gz(q.x + 12, q.y) - gz(q.x - 12, q.y))/24, sy = (gz(q.x, q.y + 12) - gz(q.x, q.y - 12))/24, low = g0 + G.D*0.5 + 2;
+      const g0 = gz(q.x, q.y);
       q.vz -= C.g*h; q.x += q.vx*h; q.y += q.vy*h; q.z += q.vz*h; q.a += q.va*h; q.phi = Math.max(0, q.phi + q.vp*h);
-      if(q.z <= low){
-        if(!q.n++) B.dust.push({ x: q.x, y: q.y, z: g0, t: now });
-        q.z = low; q.vz = q.vz < -0.12 ? -q.vz*0.22 : 0;
-        q.vp = -0.005; q.vx += -sx*0.0011*h; q.vy += -sy*0.0011*h;                       // (down the slope it lies on)
-        const f = Math.pow(0.9955, h); q.vx *= f; q.vy *= f; q.va *= f;
-        if(q.phi === 0 && Math.hypot(q.vx, q.vy) < 0.004 && Math.hypot(sx, sy) < 0.05) q.rest = true;
-      }
+      if(now - (q.shed || 0) > 70){ q.shed = now; B.dust.push({ x: q.x, y: q.y, z: q.z, t: now, r: 0.5 }); }      // (crumbling as it goes)
+      if(q.z <= g0 + G.D*0.5 + 2){ q.rest = true; B.dust.push({ x: q.x, y: q.y, z: g0, t: now, r: 1.3 }); }            // (and nothing but dust where it lands)
     } }
   if(!B.card && now > B.t0 + C.cardMs){ B.card = true; cplFailCard(scene); }
 }
@@ -209686,50 +209701,51 @@ function cplDrawBit(scene, g, q){
     if(((B.x - A.x)*fy - (B.y - A.y)*fx > 0)) fill([A, B, at(b[0], b[1], 1), at(a[0], a[1], 1)], i & 1 ? C.raw : C.side); }
   for(const L of q.S.polys) fill(L.map(([u, v]) => at(u, v, face ? 0 : 1)), face ? q.col : 0xb4b8bb);
 }
-/* under the drone: the letter cracking on its rig, then the rig alone, folding up */
+/* what is left of it on the rig: its outer edges, then its face (as cplDrawPanel stands it, square to the hill) */
+function cplDrawRest(scene, g, o, S){
+  const P = CPL_PLAN, ct = Math.cos(o.tilt), st = Math.sin(o.tilt), C = CPL_BREAK;
+  const at = (u, v, d) => { const uu = u - P.W/2; return scene.W(o.bx + uu*ct - v*st, o.by - (d ? P.D : 0), o.bz + v*ct + uu*st); };
+  const fill = (L, col) => { g.fillStyle(col, 1); g.fillPoints(L, true); }, O = at(0, 0, 0), K = at(0, 0, 1), fx = K.x - O.x, fy = K.y - O.y, X = at(100, 0, 0), Y = at(0, 100, 0), w = (X.x - O.x)*(Y.y - O.y) - (X.y - O.y)*(Y.x - O.x) < 0 ? 1 : -1;
+  for(const e of S.edges){ const A = at(e.a[0], e.a[1], 0), B = at(e.b[0], e.b[1], 0);
+    if(((B.x - A.x)*fy - (B.y - A.y)*fx)*w <= 0) continue;                                    // (turned away)
+    fill([A, B, at(e.b[0], e.b[1], 1), at(e.a[0], e.a[1], 1)], e.raw ? C.raw : e.up > 0.5 ? 0xe2e4e2 : 0xb3b9bd); }
+  for(const q of S.polys) fill(q.map(([u, v]) => at(u, v, 0)), 0xf7f6f0);
+}
+/* under the drone: the letter cracking on its rig, then what is left of it */
 function cplDrawBroke(scene, g, x, y, z, now){
   const B = CPL.broke, C = CPL_BREAK, t = now - B.t0, P = CPL_PLAN;
   if(t < C.crackMs || !B.bits){
     const j = 7*Math.exp(-t/170)*Math.sin(t/17), o = Object.assign({}, B.o, { bx: B.o.bx - B.d.x*j, by: B.o.by - B.d.y*j }), ct = Math.cos(o.tilt), st = Math.sin(o.tilt), K = scene.K, reach = 40 + 620*Math.min(1, t/(C.crackMs*0.8));
     cplDrawPanel(scene, g, o.bx, o.by, o.bz, Math.PI/2, o.tilt, B.ch);
     g.lineStyle(Math.max(1.4, 4*K), C.crack, 1);
-    const at = ([u, v]) => { const uu = u - P.W/2; return scene.W(o.bx + uu*ct - v*st, o.by, o.bz + v*ct + uu*st); };
-    for(const [a, b] of cplShards(B.ch).segs) if(Math.hypot((a[0] + b[0])/2 - P.W*0.55, (a[1] + b[1])/2) < reach){ const p = at(a), q = at(b); g.lineBetween(p.x, p.y, q.x, q.y); }
+    const at = ([u, v]) => { const uu = u - P.W/2; return scene.W(o.bx + uu*ct - v*st, o.by, o.bz + v*ct + uu*st); }, s0 = B.snap.off[0] || { u: P.W/2 };
+    for(const [a, b] of B.snap.segs) if(Math.hypot((a[0] + b[0])/2 - s0.u, (a[1] + b[1])/2) < reach){ const p = at(a), q = at(b); g.lineBetween(p.x, p.y, q.x, q.y); }
     cplDrawRig(scene, g, B.o, 0);
   } else {
-    const o = Object.assign({}, B.o, { bar: Object.assign({}, B.o.bar) }), u = Math.max(0, Math.min(1, (t - C.crackMs)/900)), e = u*u*(3 - 2*u);
-    cplFold(o, e); cplDrawRig(scene, g, o, Math.min(1, (t - C.crackMs)/160));
+    cplDrawRest(scene, g, B.o, B.snap); cplDrawRig(scene, g, B.o, 0);
   }
   cplDrawLine(scene, g, x, y, z, B.o.ring);
 }
-/* the pieces and the dust they raise, on the ground: there till he starts again, or till no one sees them */
+/* the pieces as they fall, and the dust they go to */
 function cplQueueBits(scene, vq, now){
   const B = CPL.broke; if(!B || !B.bits) return;
-  for(const q of B.bits) if(scene.visWorldPt(q.x, q.y, 160, q.z + 100)) vq.push({ depth: q.x + q.y + 2*Math.max(0, q.z - flyTerrainZ(scene, q.x, q.y) - 30), fn: (g) => cplDrawBit(scene, g, q) });
-  for(const d of B.dust){ const u = (now - d.t)/900; if(u < 0 || u >= 1) continue;
-    vq.push({ depth: d.x + d.y + 30, fn: (g) => { for(let k = 0; k < 5; k++){ const a = k*1.26 + d.x, r = 18 + 46*u, p = scene.W(d.x + Math.cos(a)*r, d.y + Math.sin(a)*r, d.z + 8 + 26*u); g.fillStyle(0xcbb893, 0.42*(1 - u)); g.fillCircle(p.x, p.y, (13 + 17*u)*scene.K); } } }); }
+  for(const q of B.bits) if(!q.rest && scene.visWorldPt(q.x, q.y, 160, q.z + 100)) vq.push({ depth: q.x + q.y + 2*Math.max(0, q.z - flyTerrainZ(scene, q.x, q.y) - 30), fn: (g) => cplDrawBit(scene, g, q) });
+  for(const d of B.dust){ const u = (now - d.t)/(1000*d.r + 500); if(u < 0 || u >= 1) continue;
+    vq.push({ depth: d.x + d.y + 30, fn: (g) => { for(let k = 0; k < 6; k++){ const a = k*1.05 + d.x, R = (14 + 52*Math.sqrt(u))*d.r, p = scene.W(d.x + Math.cos(a)*R, d.y + Math.sin(a)*R, d.z + 8 + (12 + 9*(k % 3))*u*d.r); g.fillStyle(k & 1 ? 0xf1efe8 : 0xd9d5ca, 0.6*(1 - u)); g.fillCircle(p.x, p.y, (12 + 20*u)*d.r*scene.K); } } }); }
 }
-/* THE FAIL CARD (a race's: Try again only, a tap anywhere else puts it away) */
+/* THE FAIL CARD (Sir, 2026-12-30, a race card's ball and floating title circled: "This doesn't look like our game"): the LOST card's own sheet along the
+   foot (tdShowReceipt), what is left of the letter clear above it, and Try again just over the sheet; a tap anywhere else puts it away */
 function cplFailCard(scene){
-  const card = document.createElement('div'); card.id = 'cplCard';
-  const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
-  card.style.cssText = "position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
-  card.innerHTML =
-    `<div style="transform:translateY(-130px);display:flex;flex-direction:column;align-items:center">
-       <div style="width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0,#fff0 45%),#d9541a;border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:900 15px/1 system-ui,sans-serif;color:#fff;letter-spacing:.5px">BROKEN</div>
-       <h2 style="font-size:28px;margin:10px 0 4px;text-shadow:0 2px 3px #5a6470">The letter broke</h2>
-     </div>
-     <div style="position:absolute;left:50%;top:54%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px">
-       <button id="cplAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button>
-     </div>
-     <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
-       ${row('Letters on the Hill')}
-       ${row('<span style="color:#6b6558;font-weight:600">The ' + CPL.broke.ch + (CPL.broke.hill ? ' hit the hillside' : ' hit a building') + '</span>')}
-     </div>`;
-  document.body.appendChild(card); cardRetryDock(card);
+  const card = document.createElement('div'), B = CPL.broke; card.id = 'cplCard';
+  tdShowReceipt('<div class="sheetRow"><b>Letters on the Hill</b></div><div class="sheetRow" style="color:#5b6170;font-size:13px">The ' + B.ch + (B.hill ? ' hit the hillside' : ' hit a building') + '</div>', 'Broken');
+  clearTimeout(tdShowReceipt._t);                                           // (it stays till he chooses)
+  const sheet = document.getElementById('tdReceipt');
+  card.style.cssText = "position:fixed;inset:0;z-index:70";
+  card.innerHTML = '<button id="cplAgain" class="slRetryBtn" style="top:auto;bottom:' + ((sheet ? sheet.offsetHeight : 90) + 16) + 'px">Try again</button>';
+  document.body.appendChild(card);
   document.body.classList.add('slFailUp');
   let gone = false;
-  const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); cplBrokeDone(scn(), again); };
+  const close = again => { if(gone) return; gone = true; card.remove(); tdHideReceipt(); document.body.classList.remove('slFailUp'); cplBrokeDone(scn(), again); };
   card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'cplAgain')) close(false); });
   document.getElementById('cplAgain').onclick = () => close(true);
 }
