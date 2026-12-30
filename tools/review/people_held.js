@@ -5,7 +5,7 @@
 const H = require('./harness.js'), fs = require('fs'), path = require('path');
 const i0 = process.argv.indexOf('--png'), out = i0 > 0 ? process.argv[i0 + 1] : null;
 /* (drawn up to the mouth, an icon, worn, or placed by its own room) */
-const KNOWN = 'PARTY.mic PARTY.trophy PARTY.cup1 PARTY.cup2 PARTY.cup3 PARTY.trumpet PARTY.trombone PARTY.clarinet PARTY.snare PARTY.sling FIGHT.drill pb.bike po.frame lr.lp lr.guitarBack lr.guitar lb.cape'.split(' ');
+const KNOWN = 'PARTY.mic PARTY.trophy PARTY.cup1 PARTY.cup2 PARTY.cup3 PARTY.sling FIGHT.drill pb.bike po.frame lr.lp lr.guitarBack lr.guitar lb.cape'.split(' ');
 const o0 = process.argv.indexOf('--only'), only = o0 > 0 ? process.argv[o0 + 1].split(',') : null;
 (async()=>{const h=await H.open();await h.boot();
 const names=[...fs.readFileSync(H.ROOT+'/game/index.html','utf8').matchAll(/^function ([a-zA-Z]+Hold)\((s?)\)/gm)].map(m=>m[1]);
@@ -27,7 +27,7 @@ const r=await h.page.evaluate(async([names,only])=>{
  { const g=sc.add.graphics(),L=streetLook(11,{type:'man'});sc._roomPerson=true;for(const [n,f] of items){let hit=0;const w=(gg,p,K,at)=>{if(at&&!at._rec)hit++;return f(gg,p,K,at)};
    try{sc.drawPersonHullBody(g,0,0,0,-0.8,L.build,L.skin,L.shirt,L.pants,L.hair,L.shoe,0,false,0,0,null,L.uniform,false,{dress:L.dress,lift:[.1,.6],bend:[.3,.7],hold:w})}catch(e){}
    g.clear();if(!hit)bad.push(n+' gone when the arm is raised')}g.destroy(); }
- Object.assign(sc,sv);sc._roomPerson=false;sc._pLodFix=null;return{raw:items.filter(i=>heldInfo(i[1]).raw).map(i=>i[0]),n:items.length,names:items.map(i=>i[0]),bad,pngs}},[names,only]);
+ Object.assign(sc,sv);sc._roomPerson=false;sc._pLodFix=null;return{raw:items.filter(i=>!i[1].two&&heldInfo(i[1]).raw).map(i=>i[0]),n:items.length,names:items.map(i=>i[0]),bad,pngs}},[names,only]);
 if(out){ fs.mkdirSync(out, { recursive: true }); r.pngs.forEach((d, i) => fs.writeFileSync(path.join(out, 'held' + i + '.png'), Buffer.from(d.split(',')[1], 'base64'))); }
 const raw = r.raw.filter(n => !KNOWN.includes(n)), bad = r.bad.filter(b => !b.startsWith('lostHold')), fail = raw.length || bad.length || h.errs.length;
 console.log(r.n + ' things held'); if(raw.length) console.log('not fitted to the hand: ' + raw.join(' ')); if(bad.length) console.log('throws: ' + bad.join(', ')); if(h.errs.length) console.log(h.errs);

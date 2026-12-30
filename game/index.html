@@ -4864,6 +4864,26 @@ function partyPose(c, t){
   return o;
 }
 /* what a guest's near hand holds, at its screen point p (K the zoom) */
+/* HELD IN TWO HANDS (P28; Sir, 2026-12-30: "Trumpet rifle clarinet are all examples of a certain type that is currently wrong"): a thing played or aimed
+   goes where it is used -- a horn's mouthpiece to the lips, a rifle's butt in the shoulder -- and BOTH HANDS GO TO IT: it says where on it each hand
+   is (near, far: [out to that hand's side, b, z], cm, in its own kit), and the arms are bent to reach them whatever the pose's lift says (twArm,
+   the person drawer). frame: where it is on them; o: its kit's. A new one: a row here, drawn with twoKit, and its hold's `two` set from it */
+const TWO_HOLDS = {
+  trumpet:  { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.12] }), o: { way: 'point', big: 1.1 }, near: [1.6, 0.5, 20], far: [1.6, 1.5, 13] },
+  trombone: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 1, -0.22] }), o: { way: 'point', big: 1 }, near: [0.8, 2.5, 26], far: [1.6, 2, 7] },
+  clarinet: { frame: at => ({ a: 0, hand: [at.mouth[0] + 1, at.mouth[1] - 1], d: [0, 0.62, -0.78] }), o: { way: 'point', big: 1 }, near: [0.8, 0.4, 37], far: [0.8, 0.4, 20] },
+  rifle:    { frame: at => ({ a: at.side*(at.torsoW/2 - 1)*0.62, hand: [at.chest + 21, at.shoulderZ - 1.5], d: [0, 1, 0] }), o: { big: 1 }, near: [0.4, -4.5, -1.5], far: [0.4, 14, 2.4] },
+  /* (a drum hung at the waist on its sling, a stick in each hand: the pose's lifts are its beats, twoBeat) */
+  snare:    { frame: at => ({ a: 0, hand: [at.chest + 14, at.hipH - 3] }), o: { both: true }, near: at => [10, -8, 21 + 5*twoBeat(at, 1)], far: at => [10, -8, 21 + 5*twoBeat(at, 0)] },
+  /* (swept with: the pole before the middle of them, a hand above the other on it; TWO_POLE its ends, cm from the hand's height and the floor) */
+  broom:    { frame: at => ({ a: 0, hand: at.hand }), o: { both: true }, near: at => twoPole(at, 'broom', 0.16), far: at => twoPole(at, 'broom', 0.42) },
+  mop:      { frame: at => ({ a: 0, hand: at.hand }), o: { both: true }, near: at => twoPole(at, 'mop', 0.12), far: at => twoPole(at, 'mop', 0.4) } };
+const TWO_POLE = { broom: [[0, -7.5, 20], [0, 18.4, 14]], mop: [[0, -4.6, 18], [0, 27, 6/0.76]] };
+function twoPole(at, k, t){ const [A, B] = TWO_POLE[k], z = B[2] - at.hand[1]/0.76; return [0.6, A[1] + (B[1] - A[1])*t, A[2] + (z - A[2])*t]; }
+function twoBeat(at, i){ const l = at.pose && at.pose.lift ? at.pose.lift[i] || 0 : 0; return Math.max(0, Math.min(1, (l - 0.35)/0.15)); }
+function twoHold(k, fn){ fn.two = twoHands(k); return fn; }
+function twoKit(g, p, K, at, k){ if(at.shoulderZ == null) return null; const T = TWO_HOLDS[k]; return heldKit(g, p, K, Object.assign({ G: at.G }, T.frame(at)), T.o); }
+function twoHands(k){ return at => { const H = twoKit({}, null, 1, at, k), T = TWO_HOLDS[k], q = (v, s) => { if(typeof v === 'function') v = v(at); return H.v(v[0]*s, v[1], v[2]); }; return { near: q(T.near, at.side), far: q(T.far, -at.side) }; }; }
 const PARTY_HOLD = {
   /* a handheld microphone: its handle out of the fist toward the mouth,
      the grille at the end (at: the hull's hand and mouth, drawPersonHull) */
@@ -4879,7 +4899,7 @@ const PARTY_HOLD = {
      barrel out past the hand toward the screen, orange plastic, a cable */
   rifle(g, p, K, at){
     if(!at) return;
-    const H = heldKit(g, p, K, { a: at.a*0.7, hand: at.hand, G: at.G, _rec: at._rec }, { big: 1 }), O = 0xff8a3a;
+    const H = twoKit(g, p, K, at, 'rifle'), O = 0xff8a3a; if(!H) return;
     const stock = () => { H.solid([[-1.6, -26, -1], [1.6, -26, -1], [1.6, -26, 9], [-1.6, -26, 9], [-1.4, -8, 2], [1.4, -8, 2], [1.4, -8, 6], [-1.4, -8, 6]], 0x8a5a34); H.box(-1.8, 1.8, -27.4, -26, -1.4, 9.4, 0x2a2c30); }, body = () => { H.solid([[-1.2, -6, -5], [1.2, -6, -5], [1.2, -2, 3], [-1.2, -2, 3], [1.2, -9, -4], [-1.2, -9, -4], [1.2, -7, 3], [-1.2, -7, 3]], 0x8a5a34); H.box(-2, 2, -9, 10, 1.6, 7, O).seam('x', 0.05, 0.5, 0.95, 0.5, 0xb85c1a, 0.5); H.box(-1, 1, -3, 7, 7.4, 9.6, 0x2a2c30); }, barrel = () => { H.box(-1.9, 1.9, 10, 26, 1.4, 5, 0x8a5a34); H.rod([0, 10, 5.4], [0, 44, 5.4], 1.1, O); H.rod([0, 43, 5.4], [0, 46, 5.4], 1.4, 0x2a2c30); H.rod([0, 41, 6.6], [0, 41, 8.4], 0.4, 0x2a2c30); };
     H.sort([[[0, -20, 0], stock], [[0, 0, 0], body], [[0, 28, 0], barrel]]); },
   wine(g, p, K, at){ heldKit(g, p, K, at).wine(0, 0, -4.4, {}); },
@@ -4900,20 +4920,24 @@ const PARTY_HOLD = {
      hand and mouth, as the microphone's) */
   trumpet(g, p, K, at){
     if(!at) return;
-    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 1, -0.12], _rec: at._rec }, { way: 'point', big: 1.1 }), B = 0xe0b44a, D = 0xb88a2a;   // (the bell out along its line: z)
+    const H = twoKit(g, p, K, at, 'trumpet'), B = 0xe0b44a, D = 0xb88a2a; if(!H) return;   // (the bell out along its line: z)
     const tube = () => { H.loop([[0, 4, 9], [0, 4, 29], [0, 0, 31]], 0.75, D); H.rod([0, 0, 0], [0, 0, 32], 0.8, B); for(const z of [15, 18.4, 21.8]) H.rod([0, 4.6, z], [0, -4, z], 1.25, B).rod([0, -4, z], [0, -5.6, z], 0.5, 0xf4f1ea); H.turn(0, 0, [[-1, 1.5], [2, 0.8, 0xe8c96a]]); }, bell = () => H.turn(0, 0, [[31, 0.9], [38, 1.8, B], [43, 3.6], [46, 6.4]], { open: D, rim: 0.7 });
     H.sort([[[0, 0, 16], tube], [[0, 0, 40], bell]]); },
   trombone(g, p, K, at){
     if(!at) return;
-    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 1, -0.22], _rec: at._rec }, { way: 'point', big: 1 }), B = 0xe0b44a, D = 0xb88a2a;
+    const H = twoKit(g, p, K, at, 'trombone'), B = 0xe0b44a, D = 0xb88a2a; if(!H) return;
     const slide = () => { H.rod([0, 0, -2], [0, 0, 62], 0.75, B); H.rod([0, 5, 6], [0, 5, 62], 0.75, B); H.loop([[0, 0, 62], [0, 2.5, 64.4], [0, 5, 62]], 0.75, D); H.rod([0, 0, 24], [0, 5, 24], 0.6, D); H.turn(0, 0, [[-3, 1.8], [1, 0.9, 0xe8c96a]]); }, bell = () => { H.rod([-5, 2, -14], [-5, 2, 26], 0.9, B); H.turn(-5, 2, [[25, 1], [33, 2.4, B], [39, 5], [42.5, 9]], { open: D, rim: 0.9 }); H.rod([-5, 2, 4], [0, 2, 4], 0.6, D); };
     H.sort([[[0, 0, 32], slide], [[-5, 2, 20], bell]]); },
   clarinet(g, p, K, at){
     if(!at) return;
-    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 0.62, -0.78], _rec: at._rec }, { way: 'point', big: 1 }), C = 0x2a2a30, M = 0xc3cad0;
+    const H = twoKit(g, p, K, at, 'clarinet'), C = 0x2a2a30, M = 0xc3cad0; if(!H) return;
     H.rod([0, 0, -1], [0, 0, 6], 0.8, 0x17171a, { rB: 1.3 }); H.rod([0, 0, 6], [0, 0, 50], 1.35, C); H.turn(0, 0, [[49, 1.4], [54, 2.2, C], [59, 3.8]], { open: 0x17171a, rim: 0.6 }); if(H.fine){ for(const z of [6.4, 14, 32, 49]) H.rod([0, 0, z], [0, 0, z + 0.9], 1.6, M, { flat: true }); for(const z of [18, 21.4, 24.8, 36, 39.4, 42.8]) H.ball(0, -1.4, z, 0.85, M); H.loop([[1, -1, 16], [1, -1, 30]], 0.25, M); } },
+  /* (hung at the waist on its sling, the sticks from the hands to its head: TWO_HOLDS) */
   snare(g, p, K, at){ if(!at){ g.fillStyle(0xb8322a, 1); g.fillRect(p.x - 3*K, p.y + 4*K, 18*K, 7*K); g.fillStyle(0xf4f2ec, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 18*K, 8*K); return; }
-    const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -11] }); H.turn(0, 0, [[0, 16.6], [1.8, 16.6, 0xc3cad0], [12, 16, 0xb8322a], [14, 16.6, 0xc3cad0]], { open: 0xf6f3ea, rim: 1.2, flat: true }); if(H.fine) for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2, x = Math.cos(t)*16.4, b = Math.sin(t)*16.4; if(x*H.eye[0] + b*H.eye[1] > 2) H.rod([x, b, 2], [x, b, 12], 0.45, 0xe2e6e9, { flat: true }); } },
+    const H = twoKit(g, p, K, at, 'snare'); if(!H) return; const cm = (b, h) => [(b - H.at.hand[0])/H.s, (h - H.at.hand[1])/H.s], top = cm(at.chest*0.8, at.shoulderZ - 1), mid = cm(at.chest + 1.6, at.shoulderZ - 14);
+    for(const d of [-1, 1]) H.loop([[d*8, top[0], top[1]], [d*9, mid[0], mid[1]], [d*11, -12, 13]], 1.1, 0xf1ede2);
+    H.turn(0, 0, [[0, 16.6], [1.8, 16.6, 0xc3cad0], [12, 16, 0xb8322a], [14, 16.6, 0xc3cad0]], { open: 0xf6f3ea, rim: 1.2, flat: true }); if(H.fine) for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2, x = Math.cos(t)*16.4, b = Math.sin(t)*16.4; if(x*H.eye[0] + b*H.eye[1] > 2) H.rod([x, b, 2], [x, b, 12], 0.45, 0xe2e6e9, { flat: true }); }
+    H.sort([1, 0].map(i => { const d = i ? at.side : -at.side, u = twoBeat(at, i); return [[d*8, 0, 0], () => { const T = [d*3, 5, 15.4 + 13*u]; H.rod([d*11, -12.5, 21.6 + 5*u], T, 0.7, 0xc99a5e, { rB: 0.45 }); H.ball(T[0], T[1], T[2], 0.95, 0xdcb478); }]; })); },
   glass(g, p, K, at){ heldKit(g, p, K, at, { big: 1.3 }).glass(0, 0, -2.6, { h: 13, r: 3.8, drink: 0xa9cfe0, fill: 0.7 }); },
   /* MARINA GENERAL'S HALL CAST (HOSP_CAST): a visitor's bouquet -- its paper cone down from the fist, the blooms up out
      of it -- the clipboard a nurse or a paramedic carries, and a patient's drip stand rolled along beside them (its
@@ -4955,6 +4979,7 @@ const PARTY_HOLD = {
       g.fillStyle(0x3fa66a, 1); g.fillPoints([Q(a - 8.5, f - 1.3, top - 11), Q(a - 5.5, f - 1.3, top - 11), Q(a - 5.5, f - 1.3, top - 16), Q(a - 8.5, f - 1.3, top - 16)], true); }
   }
 };
+for(const k in TWO_HOLDS) if(PARTY_HOLD[k]) PARTY_HOLD[k].two = twoHands(k);
 const MEDIC_UNIFORM = {
   shirt: { c:0x2f4a78, dk:0x223658 },
   pants: { c:0x2f4a78, dk:0x223658 },
@@ -37310,7 +37335,7 @@ const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
                           drawn as it is }
      heldPaint            the thing drawn at the hand: its ink first (every part's outline, _heldInk), then its colours
    HELD: grow, how much bigger a small thing is drawn ([up to this size, times]) -- a cup at its true size was lost in the hand */
-const HELD = { grow: [[8, 1.45], [13, 1.25], [20, 1.12]], round: 5, palm: 3.2, one: 4.6, fist: ['mic', 'trophy', 'cup1', 'cup2', 'cup3', 'trumpet', 'trombone', 'clarinet'] };   // (fist: drawn as they are -- up to the mouth, or an icon -- and still closed on)
+const HELD = { grow: [[8, 1.45], [13, 1.25], [20, 1.12]], round: 5, palm: 3.2, one: 4.6, fist: ['mic', 'trophy', 'cup1', 'cup2', 'cup3'] };   // (fist: drawn as they are -- up to the mouth, or an icon -- and still closed on)
 function heldBox(x0, x1, b0, b1, z0, z1){ const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]);
   const dx = Math.abs(x1 - x0), db = Math.abs(b1 - b0), dz = Math.abs(z1 - z0); o.bx = [Math.min(x0, x1), Math.max(x0, x1), Math.min(b0, b1), Math.max(b0, b1), Math.min(z0, z1), Math.max(z0, z1)];
   o.rd = Math.abs(dx - db) < 0.35 && dx > 1.4 && dx <= HELD.round*2 && dz > 0.3; return o; }
@@ -42574,8 +42599,8 @@ function lbHold(s){
     shears: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.45, at: [0, 0, 1] }), M = 0xd8dde2; for(const s of [-1, 1]) H.loop([[0, s*0.6, 2], [0, s*3.4, 0.6], [0, s*3.6, -2], [0, s*1.4, -3.4], [0, s*0.4, -1.4], [0, s*0.6, 2]], 0.45, 0x3a3f45);
       H.plate('bz', [[-0.9, 3], [0.7, 3.4], [2.6, 14.6], [2.1, 14.8]], -0.2, 0.3, 0xaab2b9); H.plate('bz', [[0.9, 3], [-0.7, 3.4], [-2.6, 14.6], [-2.1, 14.8]], 0.2, 0.3, M); H.ball(0, 0, 4.8, 0.65, 0x6a7076); },
     /* the broom: its handle from the hand down to the floor ahead, the head across, its bristles */
-    broom: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), f = -at.hand[1]/HELD_CM, B = 20, Z = f + 10; H.box(-15, 15, B - 3.4, B + 3.4, f + 0.4, f + 7, 0xc9a86a); for(let k = 1; k < 10; k++) H.seam('b', k/10, 0, k/10, 1, 0x9a7a44, 0.4); for(const u of [0.33, 0.66]) H.seam('x', u, 0, u, 1, 0x9a7a44, 0.4);
-      H.box(-15.5, 15.5, B - 3, B + 3, f + 7, Z, 0x7a4a2a); H.rod([0, B, Z - 0.6], [0, B - 1.8, Z + 4.6], 1.9, 0x5a3a24); H.rod([0, B - 1.6, Z + 4], [0, -7.5, 20], 1.25, 0xb98a5c); H.rod([0, -7, 18.6], [0, -7.7, 20.6], 1.4, 0xc2452e); },
+    broom: twoHold('broom', (g, p, K, at) => { if(!at) return; const H = twoKit(g, p, K, at, 'broom'); if(!H) return; const f = -at.hand[1]/HELD_CM, B = 20, Z = f + 10; H.box(-15, 15, B - 3.4, B + 3.4, f + 0.4, f + 7, 0xc9a86a); for(let k = 1; k < 10; k++) H.seam('b', k/10, 0, k/10, 1, 0x9a7a44, 0.4); for(const u of [0.33, 0.66]) H.seam('x', u, 0, u, 1, 0x9a7a44, 0.4);
+      H.box(-15.5, 15.5, B - 3, B + 3, f + 7, Z, 0x7a4a2a); H.rod([0, B, Z - 0.6], [0, B - 1.8, Z + 4.6], 1.9, 0x5a3a24); H.rod([0, B - 1.6, Z + 4], [0, -7.5, 20], 1.25, 0xb98a5c); H.rod([0, -7, 18.6], [0, -7.7, 20.6], 1.4, 0xc2452e); }),
     /* a little paper bag at their side, the shop's navy band on it, the tin's lid showing at its top */
     bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), c = 0xf2ead8, far = H.eye[0] > 0 ? -1 : 1, hd = s => H.loop([[s*4, -3, -8], [s*1, -1.6, -0.6], [s*1, 1.6, -0.6], [s*4, 3, -8]], 0.38, 0x24435a); hd(far);
       const F = heldB_open(H, 0, 0, -25, 4, 6.5, -8, 4, 6.5, c, 0xb8ae96, () => { H.turn(0, 0, [[-13, 3.5], [-7.6, 3.5, 0x24435a], [-7.4, 3.7], [-5.8, 3.7, 0xc9a24a]]); }); for(const f of ['x', 'b']){ F(f, 0, 1, 0.3, 0.62, 0x24435a); } F('x', 0.36, 0.64, 0.38, 0.54, 0xc9a24a); F('b', 0.49, 0.51, 0, 0.3, 0xcfc6b0); F('b', 0.49, 0.51, 0.62, 1, 0xcfc6b0); hd(-far); },
@@ -45466,9 +45491,8 @@ function mfHold(s){
     parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11.5, -6] }), S = 0xf0e6d0, c = 0xb88e5a; H.box(-15, 15, -10.5, 10.5, 0, 16, c); H.seam('x', 0, 0, 0.5, 0.4, H.sh(c), 0.3).seam('x', 1, 0, 0.5, 0.4, H.sh(c), 0.3).seam('x', 0, 1, 0.5, 0.6, H.sh(c), 0.3).seam('x', 1, 1, 0.5, 0.6, H.sh(c), 0.3); H.mark('b', 0.56, 0.92, 0.2, 0.72, 0xf8f4ea, { only: 1 }).mark('b', 0.82, 0.9, 0.5, 0.68, 0xd8443a, { only: 1 }).seam('b', 0.6, 0.5, 0.78, 0.5, 0x6a6a66, 0.4, 1).seam('b', 0.6, 0.36, 0.74, 0.36, 0x6a6a66, 0.4, 1);
       H.mark('b', 0.485, 0.515, 0, 1, S).mark('x', 0.48, 0.52, 0, 1, S).mark('z', 0.485, 0.515, 0, 1, S).mark('z', 0, 1, 0.48, 0.52, S); for(const q of [-1, 1]) H.loop([[0, 0, 16.2], [q*2, 1, 18], [q*3.8, 1.4, 17.4], [q*3, 0.6, 16.4], [0, 0, 16.2]], 0.3, S); H.ball(0, 0, 16.4, 0.8, S); },
     /* Lena's mop: the pole from her hands down to the floor before her, its strands spread on the floor (its foot stays on the floor: z from there) */
-    mop: (g, p, K, at) => { if(!at) return; if(at._rec){ const f = at.hand[0], h = at.hand[1]; heldHull(g, at, [[-0.9, f - 2, h + 10], [0.9, f - 2, h + 10], [-0.9, f + 20.5, 5], [0.9, f + 20.5, 5]], 0xc49a64); heldHull(g, at, heldBox(-8, 8, f + 15, f + 29, 0, 5), 0xe6e2d6); return; }   // (its measure: the pole alone at the hand, so the one fist closes on it)
-      const H = heldKit(g, p, K, at, { both: true }), F = z => z/HELD_CM - at.hand[1]/HELD_CM, L = []; H.rod([0, -2.6, 14], [0, 27, F(6)], 1.1, 0xc49a64);
-      for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2, x = Math.cos(t)*(k % 2 ? 11 : 8.6), b = 29 + Math.sin(t)*(k % 2 ? 9 : 7); L.push([[x, b, 0], () => H.loop([[Math.cos(t)*1.6, 28.6 + Math.sin(t)*1.4, F(6)], [x*0.7, 29 + (b - 29)*0.7, F(3.6)], [x, b, F(0.9)]], 1.25, k % 2 ? 0xe6e2d6 : 0xcfcabc)]); } H.sort(L); H.turn(0, 28.4, [[F(4.6), 2.8], [F(7.4), 1.8, 0x5a8aa0], [F(9), 1.6]]); H.rod([0, 23, F(14)], [0, 27.4, F(8)], 1.1, 0xc49a64); },
+    mop: twoHold('mop', (g, p, K, at) => { if(!at) return; const H = twoKit(g, p, K, at, 'mop'); if(!H) return; const F = z => z/HELD_CM - at.hand[1]/HELD_CM, L = []; H.rod([0, -4.6, 18], [0, 27, F(6)], 1.1, 0xc49a64);
+      for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2, x = Math.cos(t)*(k % 2 ? 11 : 8.6), b = 29 + Math.sin(t)*(k % 2 ? 9 : 7); L.push([[x, b, 0], () => H.loop([[Math.cos(t)*1.6, 28.6 + Math.sin(t)*1.4, F(6)], [x*0.7, 29 + (b - 29)*0.7, F(3.6)], [x, b, F(0.9)]], 1.25, k % 2 ? 0xe6e2d6 : 0xcfcabc)]); } H.sort(L); H.turn(0, 28.4, [[F(4.6), 2.8], [F(7.4), 1.8, 0x5a8aa0], [F(9), 1.6]]); H.rod([0, 23, F(14)], [0, 27.4, F(8)], 1.1, 0xc49a64); }),
     /* Theo's yellow duster in his hand: the cloth bunched in it, its corners hanging, the red stitching along its hem */
     duster: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), Y = 0xf2cc4a, X = (Q, k, c) => H.plate('xz', Q, k, 0.6, c), n = H.eye[1] > 0 ? 1 : -1; X([[-2.4, 1], [2.4, 1], [4.4, -13], [0, -15.6], [-4.6, -13.4]], -n*0.8, H.sh(Y)); X([[-3, 1], [0, 1], [-1.6, -13], [-6.6, -17.6], [-9, -10.4]], 0, Y); X([[0, 1], [3, 1], [9.4, -9.6], [7.4, -17], [2, -12.6]], n*0.8, Y);
       if(H.fine){ H.loop([[-2, n, -12.4], [-6.4, n, -16.4], [-8.2, n, -10.6]], 0.28, 0xd8443a).loop([[2.4, n*1.6, -11.8], [7, n*1.6, -15.8], [8.6, n*1.6, -9.8]], 0.28, 0xd8443a); H.loop([[-1.6, n, -4], [-4, n, -11]], 0.25, H.sh(Y)).loop([[2, n*1.6, -4], [5, n*1.6, -11]], 0.25, H.sh(Y)); } H.sort([[-2.6, 0, 3], [2.6, 0, 3.6], [0, 0, 5]].map(q => [[q[0], 0, 0], () => H.ball(q[0], 0, q[2], 2.8, q[0] ? Y : H.lt(Y))])); } });
@@ -249720,7 +249744,7 @@ class WorldScene extends Phaser.Scene {
       if(seenH(0, B)) line([onH(-0.14, 11.4, 1), onH(0, 12, 1.2), onH(0.14, 11.4, 1)], 0.75*B.xl, col); for(const s of [-1, 1]) if(seenH(s*0.72, B) && seenH(s*1.3, B)) line([onH(s*0.64, 11.6, 0.9), onH(s*1.35, 12, 1)], 0.7*B.xl, col); };
     /* a hood down: a soft roll round the back of the neck */
     const hood = c => { const st = [], td = RB; for(let i = 0; i <= 8; i++){ const u = i/8, th = Math.PI*(1.12 + 0.76*u), m = Math.sin(Math.PI*u), R = r*0.62; st.push([Math.cos(th)*(R + 1.6), -td*0.16 + Math.sin(th)*(R*0.86 + m*1.4), shoulderH + 0.4 - m*r*0.26, 1.7 + m*2.4, 2 + m*r*0.36]); } tube(st, c, { level: true }); };
-    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, grip, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
+    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, grip, fist: fistAt, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
   }
   drawPersonHullBodyAt(g, ax, ay, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe, walkPhase, moving, startleAlpha=0, liftT=0, onBeforeCarryArm=null, uniform=null, bothArms=false, pose=null){
     const cs = Math.cos(thW), sn = Math.sin(thW), LOD = this._pLod || 0, far = LOD === 2;
@@ -250679,13 +250703,19 @@ class WorldScene extends Phaser.Scene {
       const H = along(along([0, shoulderZ], ang, sleeveLen), ang + bd, foreLen + (HI.raw ? 0 : HELD.palm)), o = pose.armOut ? pose.armOut[1] : 0, a0 = nearSide*(build.torsoW/2 - 1), dh = H[1] - shoulderZ, c = Math.cos(nearSide*o), s = Math.sin(nearSide*o);
       const f = along([0, 0], ang + bd, 1), R = o ? [a0 - dh*s, H[0], shoulderZ + dh*c] : [a0, H[0], H[1]]; R.d = [o ? -f[1]*s : 0, f[0], o ? f[1]*c : f[1]]; return R; };
     const HP = HI && FB && !pose.holdBoth && !pose.part ? heldHand() : null, aV = Math.abs(aDir.x + aDir.y), bV = bDir.x + bDir.y;
-    const heldSlot = !HP ? null : HB && HP[1]*bV < 0 || !HB && Math.abs(HP[0])*aV + HP[1]*bV < 0 ? 'pre' : HB && !heldOne && aV > 0.8*Math.abs(bV) ? 'mid' : faceB > 0 ? 'late' : 'arm';
+    /* (TW: a thing in both hands that says where they go -- TWO_HOLDS -- and the arm bent to it: shoulder, elbow down and out, wrist, hand) */
+    const twAt = HP && pose.hold.two ? { side: nearSide, pose, hand: [HP[1], HP[2]], hipH, torsoW: build.torsoW, chest: build.torsoD/2, shoulderZ, mouth: [build.headR + 1, shoulderH + build.headR*0.6] } : null, TW = twAt && pose.hold.two(Object.assign({ G }, twAt));
+    const twArm = side => { const S = [side*(build.torsoW/2 - 1), 0, shoulderZ], T = side === nearSide ? TW.near : TW.far, v = T.map((q, i) => q - S[i]), D0 = Math.hypot(v[0], v[1], v[2]) || 1, u = v.map(q => q/D0), l1 = sleeveLen, l2 = foreLen + HELD.palm;
+      const D = Math.max(Math.abs(l1 - l2) + 1, Math.min(D0, (l1 + l2)*0.99)), x = (l1*l1 - l2*l2 + D*D)/(2*D), hh = Math.sqrt(Math.max(0, l1*l1 - x*x)), n = [side*0.6, -0.2, -1], nu = n[0]*u[0] + n[1]*u[1] + n[2]*u[2], w = n.map((q, i) => q - nu*u[i]), wl = Math.hypot(w[0], w[1], w[2]) || 1;
+      const E = S.map((q, i) => q + u[i]*x + w[i]/wl*hh), H = S.map((q, i) => q + u[i]*D), d = H.map((q, i) => (q - E[i])/l2); return { E, W: E.map((q, i) => q + d[i]*foreLen), H, d }; };
+    const twFist = side => { if(LOD > 1) return; const A = twArm(side), P = A.H.slice(); P.d = A.d; FB.fist(P, A.H[0], A.H[1], A.H[2], 3.0, 3.3, A.W); };
+    const heldSlot = TW ? faceB < 0 ? 'pre' : aV > 1.1*bV ? 'mid' : 'late' : !HP ? null : HB && HP[1]*bV < 0 || !HB && Math.abs(HP[0])*aV + HP[1]*bV < 0 ? 'pre' : HB && !heldOne && aV > 0.8*Math.abs(bV) ? 'mid' : faceB > 0 ? 'late' : 'arm';
     const heldGrip = behind => { if(LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (!HI.raw || HELD.fist.some(k => PARTY_HOLD[k] === pose.hold))) FB.grip(HP, HI, { nearSide, one: heldNear, fist: heldFist, x: hgX, aV, bV, behind }); };
     /* (held before the middle of them, but in the one hand -- the other down, or busy elsewhere -- and that arm too level to swing in to it, a
        net or a hammer up high: it goes out to the hand, not left in the air before them) */
     const heldFist = !!(HP && HB && HI.w < HELD.one), heldNear = heldOne || !!(HP && HB && (pose.lift[0] == null || Math.abs(pose.lift[0] - pose.lift[1]) > 0.2)),   // (a small thing is in the one fist, always; a wide one in the near hand alone when the other is elsewhere)
       heldGap = HP && HB && heldNear ? Math.max(0, Math.abs(HP[0]) - HI.w - 1.6) : 0, hgX = heldFist ? HP[0] : heldGap > 0.8 ? Math.sign(HP[0])*heldGap : 0;
-    const heldNow = () => { if(!HP) return; if(HI.under) heldGrip(); else if(HB && !heldFist && !heldNear) heldGrip(true);
+    const heldNow = () => { if(!HP) return; if(TW){ heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, Object.assign({ G, a: HP[0], hand: [HP[1], HP[2]], skin: handP, pose, faceB }, twAt), null, LOD < 2); if(heldSlot !== 'pre') twFist(-nearSide); if(heldSlot === 'late') twFist(nearSide); return; } if(HI.under) heldGrip(); else if(HB && !heldFist && !heldNear) heldGrip(true);
       heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G: hgX ? (x, y, z) => G(x + hgX, y, z) : G, a: HP[0], hand: [HP[1], HP[2]], d: HP.d, skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
       if(!HI.under) heldGrip(); };
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
@@ -250703,7 +250733,7 @@ class WorldScene extends Phaser.Scene {
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
-    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear) && (HB && !heldFist && (!heldNear || !HI.raw) ? 2 : 1),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
+    const folkArm = (side, E, W, front) => { if(TW){ const A = twArm(side); FB.arm(side, [side*(build.torsoW/2 - 1), 0, shoulderZ], A.E, A.W, { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: true, fist: LOD < 2 ? 2 : 0, from: front ? build.torsoD*0.46 : null }); if(heldSlot !== 'late' && side === nearSide) twFist(side); return; } const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear) && (HB && !heldFist && (!heldNear || !HI.raw) ? 2 : 1),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
       from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
@@ -251453,7 +251483,7 @@ class WorldScene extends Phaser.Scene {
     if(!noArms && !(farFront && farLate) && !farArmLate) arm(-nearSide, false, farFront ? 'back' : null); if(!farFront) skirtNow();   // (head on, farArmLate: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
-    const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0;
+    const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0 || !!TW && faceB < 0 && aV < -0.9*bV;   // (TW: both hands out in front of them, their back to the eye: the body covers the arms)
     if(nearAway){ PT && PT('nearArm'); arm(nearSide, true); }
     /* BOTH SHOULDER CAPS OVER THE TRUNK, FACING THE EYE (Sir, 2026-12-17: "they are looking diffent from the front"): front or back on, the two
        shoulders are alike, so they are drawn alike -- the far cap after the trunk and its clothes too (capLateSkip, just before the near arm), as the near one is with its
