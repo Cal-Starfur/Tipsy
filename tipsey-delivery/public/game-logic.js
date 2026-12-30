@@ -280562,10 +280562,11 @@ function csDrift(scene, ow, D, dt, err, mag){
   else if(fr < 0.25 || (Math.abs(walkinAng(dr.dir - ow.yaw)) < 0.06 && errDeg < 20)){ if(dr.on && P.push && (dr.t || 0) > P.pushMs && fr > 0.25) ow.vel = Math.min(D.vMax, ow.vel*P.push); dr.on = false; }
   dr.t = dr.on ? (dr.t || 0) + dt : 0;                                          // (how long he has held it: DRIFT_TUNE's push off the end)
   if(dr.on && mag > 0) ow.yaw = owWrapAngle(ow.yaw + Math.sign(err)*Math.min(Math.abs(err), P.spin*dt));   // (the tail comes round)
-  const e = walkinAng(ow.yaw - dr.dir), g = (dr.on ? P.gripOn : P.gripOff)*(0.5 + fr);
+  const lg = KGL.on && rkLive() ? KGP.grip : null, mx = lg ? lg.max : P.max;      // (a league kart bites harder in a drift: KGP.grip)
+  const e = walkinAng(ow.yaw - dr.dir), g = (dr.on ? P.gripOn*(lg ? lg.on : 1) : P.gripOff)*(0.5 + fr);
   dr.dir = owWrapAngle(dr.dir + Math.sign(e)*Math.min(Math.abs(e), g*dt));
-  const sl = Math.max(-P.max, Math.min(P.max, walkinAng(dr.dir - ow.yaw)));
-  if(Math.abs(walkinAng(dr.dir - ow.yaw)) > P.max) dr.dir = owWrapAngle(ow.yaw + sl);
+  const sl = Math.max(-mx, Math.min(mx, walkinAng(dr.dir - ow.yaw)));
+  if(Math.abs(walkinAng(dr.dir - ow.yaw)) > mx) dr.dir = owWrapAngle(ow.yaw + sl);
   dr.slip = sl;
   if(dr.on) ow.vel *= 1 - P.scrub*dt*Math.abs(sl);
   return sl;
@@ -288452,7 +288453,7 @@ kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-pa
    layout, built once; racers and hazards are small meshes moved. Up from the count to the talk after the finish (kgvWant); the city is not drawn
    under it. The stick steers him left and right off his own nose, the gas is on by itself, pulled back brakes and backs him (kgvDrive). */
 var KGV = { on: false, gl: null, yaw: 0, puffs: [], meshes: {}, scenes: {} };
-const KGV_CAM = { back: 345, up: 228, look: 270, lookZ: 10, fov: 58, follow: 0.0062, steer: 1.45, far: 26000 };
+const KGV_CAM = { back: 345, up: 228, look: 270, lookZ: 10, fov: 58, follow: 0.0088, steer: 1.45, far: 26000 };
 const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;varying vec3 q;void main(){vec4 w=M*vec4(p,1.0);q=w.xyz;vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
 /* the night (Sir, 2026-12-30: "if its nighttime can the race be night time too?"): the city's own night multiply (N, a: how much of a night), warmed where a kart's headlights fall (H: where from and which way, Z how high). G: 0 lit by them, 1 a light itself, 2 a card */
 const KGV_FS = "precision highp float;varying vec4 k;varying float d;varying vec3 q;uniform vec4 T;uniform vec3 F;uniform vec4 N;uniform float G;uniform vec4 H[7];uniform float Z[7];void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);vec3 m=N.rgb;if(G==1.0){m=vec3(1.0);f*=1.0-N.a;}else if(N.a>0.0&&G==0.0){float l=0.0;for(int i=0;i<7;i++){vec2 v=q.xy-H[i].xy;float a=dot(v,H[i].zw),b=abs(v.x*H[i].w-v.y*H[i].z);l=max(l,clamp(a/70.0,0.0,1.0)*clamp(1.0-a/900.0,0.0,1.0)*clamp((46.0+a*0.36-b)/(24.0+a*0.2),0.0,1.0)*clamp(1.6-abs(q.z-Z[i])/90.0,0.0,1.0));}m=mix(m,vec3(1.22,1.13,0.94),l*N.a);}gl_FragColor=vec4(mix(k.rgb*T.rgb*m,F,f),k.a*T.a);}";
@@ -288896,7 +288897,7 @@ function kgvWant(){ if(!KGL.on || !rkShown()) return false; const s = RK.stage; 
    hop to item [be]c[u]z we will trigger the ... item b[y] touching it still"): right thumb the pad, left thumb four round buttons (Sir, 2026-12-29: "the controls are reversed the dpad should be on the right") -- GAS held at the bottom, BRAKE left (then backwards), HOP right, LOOK
    BACK on top. A thumb lying over two presses both. The item in hand is its own button (kglSlot): the pad held down (or LOOK BACK) throws it back, held up drops it ahead. Down on the pad is also the brake, then reverse (Sir, 2026-12-30). Hop, and kept down through a bend, he
    drifts: sharper round, sparks as it builds, and a push when it is let go. Keys: the arrows or WASD (up gas, down brake), Shift hop, C look back, Space the item */
-const KGP = { on: false, l: 0, r: 0, u: 0, d: 0, gas: 0, brake: 0, hop: 0, look: 0, key: {}, s: 0, steer: 1.2, drift: [1.02, 0.66], ease: 0.0085, coast: 0.0003, stop: 0.0026, hopMs: 330, hopZ: 34, charge: [520, 1100], fire: 0.5, push: [550, 1050] };
+const KGP = { on: false, l: 0, r: 0, u: 0, d: 0, gas: 0, brake: 0, hop: 0, look: 0, key: {}, s: 0, steer: 1.08, drift: [1.02, 0.66], ease: [0.0058, 0.026], grip: { on: 1.35, max: 0.78 }, coast: 0.0003, stop: 0.0026, hopMs: 330, hopZ: 34, charge: [520, 1100], fire: 0.5, push: [550, 1050] };
 const KGP_BTN = [['look', 146, 46, 46, '#8a5cd6', 'Look back', '<path d="M4 27c10-16 34-16 44 0-10 16-34 16-44 0z" fill="#fff"/><circle cx="26" cy="27" r="8" fill="#8a5cd6"/>'], ['brake', 46, 146, 46, '#d8352a', 'Brake', '<rect x="12" y="10" width="28" height="32" rx="6" fill="#fff"/><path d="M18 19h16M18 26h16M18 33h16" stroke="#d8352a" stroke-width="4"/>'],
   ['hop', 246, 146, 46, '#1fa8a0', 'Hop', '<path d="M8 40c0-22 14-26 26-26V5l13 15-13 15V26c-10 0-18 3-26 14z" fill="#fff"/>'], ['gas', 146, 246, 53, '#ff7a1a', 'Gas', '<path d="M10 28l16-16 16 16M10 42l16-16 16 16" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>']];   // (what, its middle, its radius, its colour, its name, its sign)
 const kgpHas = k => !!(KGP[k] || KGP.key[k]) || (k === 'brake' && !!KGP.d);   // (down on the pad brakes, then backs up: Sir, 2026-12-30, "the down arrow on the d pad needs to be reverse")
@@ -288933,7 +288934,8 @@ function kgvDrive(ow){ if(!KGV.on || RK.stage !== 'live') return null; const f =
 function kgpGas(){ const n = scn().time.now; return (kgpHas('gas') && !kgpHas('brake')) || n < kglFast() || n < ((KGL.hand || {}).fullT || 0); }
 function kgpHopZ(now){ const h = KGL.hop, u = h ? (now - h.t)/KGP.hopMs : 1; return u > 0 && u < 1 ? KGP.hopZ*4*u*(1 - u) : 0; }
 /* what the buttons do, a frame: the wheel eased over, coasting and braking, the hop and the drift out of it */
-function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0); KGP.s += Math.max(-KGP.ease*dt, Math.min(KGP.ease*dt, x - KGP.s)); if(kglUp(KGL.hand, now) || KGL.hand.pit){ KGL.hop = null; KGP.jam = 0; return; }
+function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0); { const e = KGP.ease[x && x*KGP.s >= 0 ? 0 : 1]*dt; KGP.s += Math.max(-e, Math.min(e, x - KGP.s)); }   /* (Sir, 2026-12-30: "the steering is to loose for our new speed": turned in smoothly, so a tap is a nudge; let go, or the other way, and it snaps straight) */
+  if(kglUp(KGL.hand, now) || KGL.hand.pit){ KGL.hop = null; KGP.jam = 0; return; }
   if(ow.vel < -KGL_PLAN.rev) ow.vel = -KGL_PLAN.rev;
   if(kgpHas('brake') && ow.vel > 0) ow.vel = Math.max(0, ow.vel - KGP.stop*dt); else if(!kgpGas() && ow.vel) ow.vel = Math.sign(ow.vel)*Math.max(0, Math.abs(ow.vel) - KGP.coast*dt);
   /* nose into a wall with the gas on: his nose eased back round to the road, so he drives off it */
