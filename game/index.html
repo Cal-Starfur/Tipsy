@@ -4135,11 +4135,8 @@ const FIGHT_MOVES = {
    its battery under it, the body over the fist pointing forward, the chuck and the bit out in front -- the bit's end first when it points away
    from the eye, the body first when it points toward it. The bit's flutes turn (live: he only holds it in the fight) */
 const FIGHT_HOLD = (() => {
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r]); } return o; };
   const BODY = 0xe0b22a, BODY_DK = 0xa8841c, GRIP = 0x2a2d31, BATT = 0x3a3e44, CHUCK = 0x4a4f56, BIT = 0xb8bec4, BIT_DK = 0x7c8288;
   return {
@@ -4867,8 +4864,9 @@ const PARTY_HOLD = {
     g.fillStyle(0x5f646b, 1); g.fillCircle(q.x, q.y, 4.2*K);
     g.fillStyle(0xb9bec4, 1); g.fillCircle(q.x - 1.1*K, q.y - 1.1*K, 2.5*K);
   },
-  flute(g, p, K){ g.fillStyle(0xe9eef0, 1); g.fillRect(p.x - 0.5*K, p.y - 5*K, 1*K, 5*K);
-    g.fillStyle(0xf3d98a, 1); g.fillRect(p.x - 1.5*K, p.y - 13*K, 3*K, 8*K); g.fillStyle(0xfff6d8, 1); g.fillRect(p.x - 1.5*K, p.y - 13*K, 3*K, 1.4*K); },
+  /* (P25: each in its own shape, round where it is round, held by its stem, its foot, its handle) */
+  flute(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(2.1, 2.1, -4.4, -3.8, 0xdde6ea); C(0.5, 0.5, -3.8, 3, 0xdde6ea); C(0.8, 1.9, 3, 12, 0xf0d27c); C(1.9, 1.8, 11, 12.4, 0xfff6d8); },
   /* a light-gun rifle (the arcade's BUCK RIDGE): stock to the shoulder, the
      barrel out past the hand toward the screen, orange plastic, a cable */
   rifle(g, p, K, at){
@@ -4878,37 +4876,22 @@ const PARTY_HOLD = {
     g.lineStyle(3.4*K, 0xff8a3a, 1); g.lineBetween(m.x, m.y, e.x, e.y);
     g.fillStyle(0x1a1a1a, 1); g.fillCircle(e.x, e.y, 1.6*K);
   },
-  wine(g, p, K){ g.fillStyle(0xe9eef0, 1); g.fillRect(p.x - 0.5*K, p.y - 5*K, 1*K, 5*K);
-    g.fillStyle(0xeef3f5, 0.9); g.fillTriangle(p.x - 3*K, p.y - 11*K, p.x + 3*K, p.y - 11*K, p.x, p.y - 4.5*K);
-    g.fillStyle(0x7a1a28, 1); g.fillTriangle(p.x - 2*K, p.y - 8.5*K, p.x + 2*K, p.y - 8.5*K, p.x, p.y - 5.2*K); },
-  beer(g, p, K){ g.fillStyle(0xd99a2b, 1); g.fillRect(p.x - 2.4*K, p.y - 10*K, 4.8*K, 10*K); g.fillStyle(0xfbf6e8, 1); g.fillRect(p.x - 2.4*K, p.y - 11.5*K, 4.8*K, 2*K); },
-  shaker(g, p, K){ g.fillStyle(0xb9c0c6, 1); g.fillRect(p.x - 2.6*K, p.y - 12*K, 5.2*K, 13*K); g.fillStyle(0xe5e8eb, 1); g.fillRect(p.x - 1.8*K, p.y - 15*K, 3.6*K, 3.5*K); },
+  wine(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(2.4, 2.4, -4.4, -3.8, 0xdde6ea); C(0.5, 0.5, -3.8, 2.6, 0xdde6ea); C(1, 3.3, 2.6, 6.4, 0x7a1a28); C(3.3, 2.7, 6.4, 10.4, 0xe6eef1); },
+  beer(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(2.3, 3, -4.5, 6, 0xd99a2b); C(3.1, 3.2, 6, 8.2, 0xfbf6e8); },
+  shaker(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(2.4, 3.1, -5.5, 5, 0xb9c0c6); C(3.1, 2, 5, 8.4, 0xd5dade); C(1.4, 1.2, 8.4, 10.6, 0xb9c0c6); },
   /* a silver tray up on the hand, three flutes of champagne on it */
-  tray(g, p, K){
-    g.fillStyle(0x8d959c, 1); g.fillEllipse(p.x, p.y - 1.2*K, 28*K, 12*K);
-    g.fillStyle(0xd4dadf, 1); g.fillEllipse(p.x, p.y - 2.4*K, 26*K, 10.5*K);
-    for(const [dx, dy] of [[-7, 0.5], [0, -2], [7, 0.5]]){
-      const x = p.x + dx*K, y = p.y + (dy - 2.4)*K;
-      g.fillStyle(0xe9eef0, 1); g.fillRect(x - 0.5*K, y - 4*K, 1*K, 4*K);
-      g.fillStyle(0xf3d98a, 1); g.fillRect(x - 1.5*K, y - 11*K, 3*K, 7*K);
-      g.fillStyle(0xfff6d8, 1); g.fillRect(x - 1.5*K, y - 11*K, 3*K, 1.3*K);
-    }
-  },
+  tray(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6);
+    for(const [dx, df] of [[-5.5, -4], [5, -4.5], [0, 5]]){ C(1.8, 1.8, 4.7, 5.1, 0xdde6ea, 1, dx, df); C(0.5, 0.5, 5.1, 9, 0xdde6ea, 1, dx, df); C(0.8, 1.7, 9, 15.5, 0xf0d27c, 1, dx, df); } },
   /* the kitchen's runners (KITCHEN): a silver tray of canapés going up, and
      the tray empty coming back down */
-  canapes(g, p, K){
-    g.fillStyle(0x8d959c, 1); g.fillEllipse(p.x, p.y - 1.2*K, 28*K, 12*K);
-    g.fillStyle(0xd4dadf, 1); g.fillEllipse(p.x, p.y - 2.4*K, 26*K, 10.5*K);
-    for(const [dx, dy, c] of [[-8, 0, 0xe9c46a], [-2, -2.5, 0xd8573a], [4, 0.5, 0x8fbf6a], [9, -1.5, 0xe9c46a], [1, 1.8, 0xf4e6c8]]){
-      const x = p.x + dx*K, y = p.y + (dy - 3.4)*K;
-      g.fillStyle(0xf2e2b8, 1); g.fillRect(x - 2.4*K, y - 1*K, 4.8*K, 2.2*K);
-      g.fillStyle(c, 1); g.fillCircle(x, y - 1.6*K, 1.6*K);
-    }
-  },
-  trayEmpty(g, p, K){
-    g.fillStyle(0x8d959c, 1); g.fillEllipse(p.x, p.y - 1.2*K, 28*K, 12*K);
-    g.fillStyle(0xd4dadf, 1); g.fillEllipse(p.x, p.y - 2.4*K, 26*K, 10.5*K);
-  },
+  canapes(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6);
+    for(const [dx, df, c] of [[-6.5, -4, 0xe9c46a], [2, -7, 0xd8573a], [7.5, -1, 0x8fbf6a], [-2, 1, 0xf4e6c8], [-6, 5, 0xd8573a], [3.5, 6.5, 0xe9c46a]]){ C(2.3, 2.3, 4.7, 6.2, 0xf2e2b8, 1, dx, df); C(1.6, 0.9, 6.2, 8, c, 1, dx, df); } },
+  trayEmpty(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al); C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6); },
   trophy(g, p, K){ fourthTrophyIcon(g, p.x, p.y + 2*K, K, true); },
   cup1(g, p, K){ derbyCupIcon(g, p.x, p.y + 2*K, K, 0xf2c23a, 0xc8962a, 0xffe58a); },   // the derby's top three (DERBY_RACE)
   cup2(g, p, K){ derbyCupIcon(g, p.x, p.y + 2*K, K, 0xc3c9d1, 0x9aa1aa, 0xeef1f5); },
@@ -4936,21 +4919,16 @@ const PARTY_HOLD = {
     g.fillStyle(0xb8322a, 1); g.fillRect(p.x - 3*K, p.y + 4*K, 18*K, 7*K); g.fillStyle(0xe8e5dc, 1); g.fillEllipse(p.x + 6*K, p.y + 11*K, 18*K, 6*K);
     g.fillStyle(0xf4f2ec, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 18*K, 8*K); g.fillStyle(0xd8d4ca, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 14*K, 5.5*K);
   },
-  glass(g, p, K){ g.fillStyle(0xdfe8ee, 0.9); g.fillRect(p.x - 2.2*K, p.y - 9*K, 4.4*K, 8*K); g.fillStyle(0xffffff, 1); g.fillRect(p.x - 3.2*K, p.y - 3*K, 6.4*K, 4*K); },
+  glass(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(2.1, 2.5, -4, 3.4, 0xa9cfe0); C(2.5, 2.7, 3.4, 6, 0xe6eef1); },
   /* MARINA GENERAL'S HALL CAST (HOSP_CAST): a visitor's bouquet -- its paper cone down from the fist, the blooms up out
      of it -- the clipboard a nurse or a paramedic carries, and a patient's drip stand rolled along beside them (its
      five-legged base on the floor, the pole up past the head, the bag on its hook; with the pharmacy's paper bag on
      the hook too, ivPoleBag) */
-  flowers(g, p, K){
-    const S = 1.7*K;
-    g.fillStyle(0xe9d8c4, 1); g.fillTriangle(p.x - 5.5*S, p.y - 3*S, p.x + 5.5*S, p.y - 3*S, p.x, p.y + 7*S);
-    g.fillStyle(0xcdb89f, 1); g.fillTriangle(p.x, p.y - 3*S, p.x + 5.5*S, p.y - 3*S, p.x, p.y + 7*S);
-    g.fillStyle(0x4f8a3e, 1); g.fillCircle(p.x - 3*S, p.y - 4.5*S, 2.6*S); g.fillCircle(p.x + 3.2*S, p.y - 4.2*S, 2.4*S);
-    for(const [dx, dy, c] of [[-2.6, -7.5, 0xe0435a], [2.4, -8.2, 0xf2c94c], [0, -10.4, 0xf28fb0], [-4.4, -10, 0xffffff], [4.2, -11, 0xe0435a], [0.6, -6.4, 0xb05ad0]]){
-      g.fillStyle(c, 1); g.fillCircle(p.x + dx*S, p.y + dy*S, 2.3*S);
-      g.fillStyle(0xfff3c4, 0.9); g.fillCircle(p.x + dx*S, p.y + dy*S, 0.8*S);
-    }
-  },
+  flowers(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    C(1.6, 6.4, -9, 6, 0xe9d8c4);
+    for(const [dx, df, z, r, c] of [[-5, -2, 7, 2.6, 0x4f8a3e], [5, -2, 7, 2.6, 0x4f8a3e], [0, -4, 11, 2.7, 0xffffff], [-4.4, -1, 10, 2.8, 0xf2c94c], [4.4, -1, 10.4, 2.8, 0xf28fb0], [0, 1, 12.4, 2.8, 0xb05ad0], [-2.8, 3.6, 8.4, 2.9, 0xe0435a], [3, 3.6, 8.4, 2.9, 0xe0435a]]){
+      C(r*0.6, r, z - r*0.8, z, c, 1, dx, df); C(r, r*0.55, z, z + r*0.8, c, 1, dx, df); if(r > 2.65) C(0.9, 0.7, z + r*0.8, z + r*0.8 + 0.5, 0xfff3c4, 1, dx, df); } },
   clipboard(g, p, K, at){
     if(at){ const a = at.a, f = at.hand[0] + 2, z = at.hand[1], Q = (aa, ff, zz) => at.G(aa, ff, zz);
       const quad = (pts, c) => { g.fillStyle(c, 1); g.fillPoints(pts, true); };
@@ -4963,23 +4941,22 @@ const PARTY_HOLD = {
   ivPole(g, p, K, at){ PARTY_HOLD._iv(g, p, K, at, false); },
   /* THE WAITING ROOMS' (HOSP_FOLK): a phone to look at, a magazine open, a baby in a blanket, an arm in a sling (its
      cradle under the forearm, the strap up round the neck), an ice pack held to the face */
-  toolbox(g, p, K){ g.fillStyle(0xc8352e, 1); g.fillRect(p.x - 7*K, p.y + 1*K, 14*K, 8*K); g.fillStyle(0x962620, 1); g.fillRect(p.x - 7*K, p.y + 6.5*K, 14*K, 2.5*K);
-    g.fillStyle(0x3a3f45, 1); g.fillRect(p.x - 3.5*K, p.y - 1.5*K, 7*K, 2.5*K); },
-  phone(g, p, K){ g.fillStyle(0x1d2126, 1); g.fillRect(p.x - 2.4*K, p.y - 7.5*K, 4.8*K, 8.5*K); g.fillStyle(0x7fc4e8, 1); g.fillRect(p.x - 1.7*K, p.y - 6.8*K, 3.4*K, 6.4*K); },
-  magazine(g, p, K){
-    g.fillStyle(0xf4f2ec, 1); g.fillTriangle(p.x - 10*K, p.y - 9*K, p.x, p.y - 7*K, p.x, p.y + 1*K); g.fillTriangle(p.x - 10*K, p.y - 9*K, p.x - 10*K, p.y - 1*K, p.x, p.y + 1*K);
-    g.fillStyle(0xe3dfd6, 1); g.fillTriangle(p.x + 10*K, p.y - 9*K, p.x, p.y - 7*K, p.x, p.y + 1*K); g.fillTriangle(p.x + 10*K, p.y - 9*K, p.x + 10*K, p.y - 1*K, p.x, p.y + 1*K);
-    g.fillStyle(0xd8573a, 1); g.fillRect(p.x - 8*K, p.y - 6.5*K, 5*K, 3.5*K); g.fillStyle(0x4f7fb8, 1); g.fillRect(p.x + 3*K, p.y - 6*K, 5*K, 2.2*K);
-    g.fillStyle(0x9aa0a8, 1); g.fillRect(p.x + 3*K, p.y - 3*K, 5*K, 0.8*K); g.fillRect(p.x - 8*K, p.y - 2*K, 5*K, 0.8*K);
-  },
-  baby(g, p, K){
-    const S = 1.55*K;
-    g.fillStyle(0xbcd8ee, 1); g.fillEllipse(p.x - 1*S, p.y - 3*S, 17*S, 9*S);
-    g.fillStyle(0x9cc0de, 1); g.fillEllipse(p.x - 2*S, p.y - 1.5*S, 13*S, 5*S);
-    g.fillStyle(0xf0c8a0, 1); g.fillCircle(p.x + 6.5*S, p.y - 5*S, 3.6*S);
-    g.fillStyle(0xbcd8ee, 1); g.fillEllipse(p.x + 6.5*S, p.y - 7.6*S, 7*S, 3*S);
-  },
-  icepack(g, p, K){ g.fillStyle(0xf4f2ec, 1); g.fillRect(p.x - 4.5*K, p.y - 8*K, 9*K, 8*K); g.fillStyle(0x7fb8e0, 1); g.fillRect(p.x - 3.6*K, p.y - 7*K, 7.2*K, 6*K); g.fillStyle(0xc4e2f4, 1); g.fillRect(p.x - 2.6*K, p.y - 6.2*K, 3*K, 2*K); },
+  toolbox(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    B(x - 3.8, x + 3.8, f - 9, f + 9, h - 13, h - 5.5, 0xc8352e); B(x - 4, x + 4, f - 9.2, f + 9.2, h - 7.2, h - 5, 0xa82c26);
+    B(x - 0.8, x + 0.8, f - 5.4, f - 4, h - 5, h - 0.4, 0x3a3f45); B(x - 0.8, x + 0.8, f + 4, f + 5.4, h - 5, h - 0.4, 0x3a3f45); B(x - 1, x + 1, f - 5.4, f + 5.4, h - 0.8, h + 1, 0x3a3f45); },
+  phone(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    B(x - 2.7, x + 2.7, f - 0.7, f + 0.7, h - 2.5, h + 8.5, 0x23272d);
+    if(heldEye(A.G, x, f, h)[1] < 0) B(x - 2.2, x + 2.2, f - 0.9, f - 0.7, h - 1.6, h + 7.6, 0x7fc4e8); else B(x + 0.6, x + 1.9, f + 0.7, f + 0.9, h + 5.8, h + 7.4, 0x8d959c); },
+  magazine(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    for(const s of [-1, 1]){ const pg = (u0, u1, d, z0, z1) => [[u0, z0], [u1, z0], [u1, z1], [u0, z1]].map(([u, z]) => [s*u, f + 4 - u*0.22 + d - z*0.12, h + z]);
+      heldHull(g, A, pg(0, 9, 0, -3, 10).concat(pg(0, 9, 0.5, -3, 10)), s < 0 ? 0xd8573a : 0x4f7fb8);
+      const front = heldEye(A.G, 0, f, h)[1] > 0, k = front ? 0.7 : -0.2; heldHull(g, A, pg(1.6, 7.4, k, front ? 6.4 : 5, 8.6), front ? 0xf4f2ec : 0xc9c4b8); if(front) heldHull(g, A, pg(2, 7, k, -1.4, 4.6), s < 0 ? 0xf2c94c : 0xe9f0f4); } },
+  baby(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    const R = (xx, r, z) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([xx, f + 2 + Math.cos(t)*r, h + z + Math.sin(t)*r]); } return o; };
+    heldHull(g, A, R(-9.5, 2, 2).concat(R(-6, 4, 3), R(3, 4.8, 3.6)), 0xbcd8ee);
+    heldHull(g, A, R(4.2, 3.2, 5).concat(R(7, 4.4, 5), R(9.8, 2.8, 5)), 0xf0c8a0); heldHull(g, A, R(5.4, 4.7, 5.4).concat(R(3.6, 4.9, 4.4)), 0x9cc0de); },
+  icepack(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
+    B(x - 4.6, x + 4.6, f - 1.4, f + 1.4, h - 3, h + 6, 0x7fb8e0); B(x - 4.8, x + 4.8, f - 1.6, f + 1.6, h + 4.4, h + 6.4, 0xf4f2ec); },
   sling(g, p, K, at){
     if(!at) return;
     const a = at.a, h0 = at.hand[0], hz = at.hand[1], Q = (aa, ff, zz) => at.G(aa, ff, zz);
@@ -24011,11 +23988,8 @@ function shopStepDrop(scene){
 function storyBoxHold(body, band, top, w, d, h){
   w = w || 10; d = d || 7; h = h || 12;
   const draw = (g, at, close) => {
-    const hull = (pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-      for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-      for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-      lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-    const box = (x0, x1, f0, f1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const f of [f0, f1]) for(const z of [z0, z1]) o.push([x, f, z]); return o; };
+    const hull = (pts, c) => heldHull(g, at, pts, c);
+    const box = heldBox;
     const b = d/2, f = close ? at.hand[0] - b + 1 : at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2;   // (close: between the forearms, its front at the hands)
     hull(box(-a, a, f - b, f + b, hz, hz + h), body);
     if(band != null) hull(box(-a - 0.1, a + 0.1, f - b - 0.1, f + b + 0.1, hz + h*0.42, hz + h*0.71), band);
@@ -37340,6 +37314,99 @@ function walkinDayTicks(scene){
    body a little forward, the forearms bent up level onto the counter or the work -- hands at its top, not over it */
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
 /* -- slot people-arms -- */
+/* -- slot held-things -- */
+/* WHAT PEOPLE HOLD, AND THE HAND ON IT (people kit P25; Sir, 2026-12-30: "now that they have hands we need to work on how they old things and
+   if the things that they hold need to be upgraded"). A thing in the hand (pose.hold) is laid in the people's own look -- its faces toned (the
+   top light, the side to the right in shade), what is round drawn round, a thin ink line round the whole of it -- and it is HELD: a fist closed
+   round a handle, a bottle, a bag's top; the fingers of both hands round the edges of a box, a book, a tray, the arms brought in to it.
+     heldBox / heldHull   a thing's parts (every *Hold table's `box` and `hull`): x across, b forward, z up; a small square one is laid round
+     heldInfo(fn)         what a hold is, read off what it draws: { c: before the middle of them (both hands) or in the near hand, w its half
+                          width, b0..b1, z0..z1 from the hand, ra, rb how thick where the hand closes, raw: up to the mouth or not measurable --
+                          drawn as it is }
+     heldPaint            the thing drawn at the hand: its ink first (every part's outline, _heldInk), then its colours
+   HELD: grow, how much bigger a small thing is drawn ([up to this size, times]) -- a cup at its true size was lost in the hand */
+const HELD = { grow: [[8, 1.45], [13, 1.25], [20, 1.12]], round: 5, palm: 3.2, one: 4.6, fist: ['mic', 'trophy', 'cup1', 'cup2', 'cup3', 'trumpet', 'trombone', 'clarinet'] };   // (fist: drawn as they are -- up to the mouth, or an icon -- and still closed on)
+function heldBox(x0, x1, b0, b1, z0, z1){ const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]);
+  const dx = Math.abs(x1 - x0), db = Math.abs(b1 - b0), dz = Math.abs(z1 - z0); o.bx = [Math.min(x0, x1), Math.max(x0, x1), Math.min(b0, b1), Math.max(b0, b1), Math.min(z0, z1), Math.max(z0, z1)];
+  o.rd = Math.abs(dx - db) < 0.35 && dx > 1.4 && dx <= HELD.round*2 && dz > 0.3; return o; }
+function heldHull(g, at, pts, c, al){
+  if(at._rec){ at._rec.push(pts.map(q => [q[0], q[1], q[2]])); return; }
+  const a = al == null ? 1 : al, G = at.G, ink = g._heldInk, fill = (P, col) => { g.fillStyle(col, a); g.fillPoints(P, true); };
+  if(ink && a < 0.6) return;
+  const bx = pts.bx, sh = _pmix(c, PERSON_FOLK.shCol, PERSON_FOLK.sh), lt = _pmix(c, 0xffffff, 0.16);
+  if(!bx){ const H = convexHull(pts.map(q => G(q[0], q[1], q[2]))); fill(H, c); if(!ink){ const S = heldRight(H, 0.64); if(S) fill(S, sh); } return; }
+  const [x0, x1, b0, b1, z0, z1] = bx;
+  if(pts.rd){ const n = 14, cx = (x0 + x1)/2, cb = (b0 + b1)/2, r = (x1 - x0)/2*1.06, ring = z => { const o = []; for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; o.push(G(cx + Math.cos(t)*r, cb + Math.sin(t)*r, z)); } return o; };
+    const T = ring(z1), B = ring(z0), H = convexHull(T.concat(B)); fill(H, c); if(ink) return;
+    const S = heldRight(H, 0.62); if(S) fill(S, sh);
+    if(heldEye(G, cx, cb, z1)[2] > 0) fill(T, lt); return; }
+  if(ink){ fill(convexHull(pts.map(q => G(q[0], q[1], q[2]))), c); return; }
+  const e = heldEye(G, x0, b0, z0), F = [], f = q => q.map(v => G(v[0], v[1], v[2]));
+  F.push(e[0] > 0 ? f([[x1, b0, z0], [x1, b1, z0], [x1, b1, z1], [x1, b0, z1]]) : f([[x0, b0, z0], [x0, b1, z0], [x0, b1, z1], [x0, b0, z1]]));
+  F.push(e[1] > 0 ? f([[x0, b1, z0], [x1, b1, z0], [x1, b1, z1], [x0, b1, z1]]) : f([[x0, b0, z0], [x1, b0, z0], [x1, b0, z1], [x0, b0, z1]]));
+  const mx = P => (P[0].x + P[1].x + P[2].x + P[3].x)/4, dark = mx(F[0]) > mx(F[1]) ? 0 : 1;
+  fill(convexHull(pts.map(q => G(q[0], q[1], q[2]))), c); fill(F[dark], sh);   // (whole first: no seam between its faces)
+  const zt = e[2] > 0 ? z1 : z0; fill(f([[x0, b0, zt], [x1, b0, zt], [x1, b1, zt], [x0, b1, zt]]), e[2] > 0 ? lt : sh);
+}
+/* which way the eye is, in the thing's own frame (> 0: that axis's far end faces it) */
+function heldEye(G, a, b, h){ const O = G(a, b, h), A = G(a + 1, b, h), B = G(a, b + 1, h), H = G(a, b, h + 1), ux = [A.x - O.x, B.x - O.x, H.x - O.x], uy = [A.y - O.y, B.y - O.y, H.y - O.y];
+  return [ux[1]*uy[2] - ux[2]*uy[1], ux[2]*uy[0] - ux[0]*uy[2], ux[0]*uy[1] - ux[1]*uy[0]]; }
+/* the right of an outline, past k of its width: its shadow side */
+function heldRight(H, k){ let x0 = 1e9, x1 = -1e9; for(const p of H){ if(p.x < x0) x0 = p.x; if(p.x > x1) x1 = p.x; } const X = x0 + (x1 - x0)*k, o = [];
+  for(let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length], ia = a.x >= X, ib = b.x >= X; if(ia) o.push(a); if(ia !== ib){ const t = (X - a.x)/(b.x - a.x); o.push({ x: X, y: a.y + (b.y - a.y)*t }); } }
+  return o.length > 2 ? o : null; }
+/* a level ring of a round thing's outline; and a hand's own frame for a thing laid at a screen point alone */
+function heldRing(x, b, z, r){ const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, b + Math.sin(t)*r, z]); } return o; }
+function heldFlatAt(p, K){ return { a: 0, hand: [0, 0], G: (a, b, h) => ({ x: p.x + (a - b)*0.7*K, y: p.y + (a + b)*0.35*K - h*0.86*K }) }; }
+/* THE INK: a stand-in for the layer that lays whatever is drawn on it a line's width bigger, in the ink of its own colour */
+function heldInkOn(g, w){
+  let col = 0, on = true, lc = 0, lw = 1, lon = true; const ink = c => _pmix(c, PERSON_FOLK.inkCol, PERSON_FOLK.inkMix), F = () => g.fillStyle(col, 1), noop = () => K;
+  const grow = P => { let cx = 0, cy = 0; const H = convexHull(P.map(q => ({ x: q.x, y: q.y }))), n = H.length; if(n < 3) return H; for(const q of H){ cx += q.x/n; cy += q.y/n; }
+    return convexHull(H.flatMap(q => [[w, 0], [w*0.7, w*0.7], [0, w], [-w*0.7, w*0.7], [-w, 0], [-w*0.7, -w*0.7], [0, -w], [w*0.7, -w*0.7]].map(d => ({ x: q.x + d[0], y: q.y + d[1] })))); };
+  const K = { _heldInk: true, fillStyle: (c, a) => { col = ink(c); on = a == null || a >= 0.6; return K; }, lineStyle: (l, c, a) => { lw = l; lc = ink(c); lon = a == null || a >= 0.6; return K; },
+    fillPoints: P => { if(on && P.length > 2){ F(); g.fillPoints(grow(P), true); } return K; }, fillRect: (x, y, a, b) => { if(on){ F(); g.fillRect(x - w, y - w, a + 2*w, b + 2*w); } return K; },
+    fillCircle: (x, y, r) => { if(on){ F(); g.fillCircle(x, y, r + w); } return K; }, fillEllipse: (x, y, a, b) => { if(on){ F(); g.fillEllipse(x, y, a + 2*w, b + 2*w); } return K; },
+    fillTriangle: (a, b, c, d, e, f) => K.fillPoints([{ x: a, y: b }, { x: c, y: d }, { x: e, y: f }]),
+    lineBetween: (a, b, c, d) => { if(lon){ g.lineStyle(lw + 2*w, lc, 1); g.lineBetween(a, b, c, d); } return K; }, strokeCircle: (x, y, r) => { if(lon){ g.lineStyle(lw + 2*w, lc, 1); g.strokeCircle(x, y, r); } return K; } };
+  return new Proxy(K, { get: (t, k) => k in t ? t[k] : noop });
+}
+/* what a hold is, measured once off its own drawing */
+const _HELD_INFO = new WeakMap();
+function heldInfo(fn){
+  let I = _HELD_INFO.get(fn); if(I) return I;
+  const A = 100, B = 20, H = 60, rec = [], loose = [], g = new Proxy({}, { get: () => () => g });
+  const at = { a: A, hand: [B, H], mouth: [3000, 3000], pose: {}, skin: { c: 0, dk: 0 }, faceB: 1, _rec: rec, G: (a, b, h) => { loose.push([a, b, h]); return { x: a - b, y: (a + b)/2 - h }; } };
+  try { fn(g, { x: 0, y: 0 }, 1, at); } catch(e){}
+  const all = rec.concat(loose.length ? [loose] : []), P = all.flat(); I = { raw: true, s: 1 };
+  if(fn !== FIGHT_HOLD.drill && P.length && !P.some(q => !(Math.abs(q[1] - B) < 150 && Math.abs(q[2] - H) < 150))){
+    const mm = (Q, k) => [Math.min(...Q.map(q => q[k])), Math.max(...Q.map(q => q[k]))], Y = mm(P, 1), Z = mm(P, 2); let X = mm(P, 0);
+    /* (a pole that leans -- a broom, a mop: where it is at the hand's height, not the middle of its lean) */
+    const pole = all.find(Q => { const z = mm(Q, 2), x = mm(Q, 0); return z[1] - z[0] > 25 && z[0] < H - 4 && z[1] > H - 3 && x[1] - x[0] > 5 && Q.length < 40; });
+    let xc = (X[0] + X[1])/2;
+    if(pole){ const z = mm(pole, 2), mean = v => { const q = pole.filter(q => Math.abs(q[2] - v) < 2); return q.reduce((s, r) => s + r[0], 0)/q.length; }, m0 = mean(z[0]), m1 = mean(z[1]); if(Math.abs(m1 - m0) > 3) xc = m0 + (m1 - m0)*Math.max(0, Math.min(1, (H - z[0])/(z[1] - z[0]))); }
+    if(xc > -25 && xc < A + 25){ const k = xc < 25 ? 0 : xc > A - 25 ? 1 : Math.round(xc/A*20)/20, c = k < 1, o = k*A;   // (k: where across, 0 the middle of them, 1 the hand)
+      const lean = pole && Math.abs(xc - (X[0] + X[1])/2) > 1; if(k && c) for(const Q of all) for(const q of Q) q[0] -= o;
+      X = lean ? [(c ? 0 : A) - 1.4, (c ? 0 : A) + 1.4] : mm(P, 0); const m0 = c ? 0 : A, w = Math.max(Math.abs(X[0] - m0), Math.abs(X[1] - m0));
+      I = { raw: false, c, k: c ? k : 0, w, b0: Y[0] - B, b1: Y[1] - B, z0: Z[0] - H, z1: Z[1] - H, ra: 1.2, rb: 1.2, s: 1 };
+      /* where the hand is on it: in the fist, the part it closes on; in both hands, the part that reaches the sides */
+      const part = all.map(Q => ({ x: mm(Q, 0), y: mm(Q, 1), z: mm(Q, 2) }));
+      if(lean){ I.b0 = -1.4; I.b1 = 1.4; I.z0 = -8; I.z1 = 8; I.pole = true; } else if(c){ const near = part.filter(q => q.z[0] < H + 3 && q.z[1] > H - 3), N = near.length ? near : part; I.w = Math.max(...N.map(q => Math.max(-q.x[0], q.x[1])));   // (at the hands' own height: a bunch by its stems, not its blooms)
+        const E = N.filter(q => Math.max(-q.x[0], q.x[1]) > I.w - 1.6); I.b0 = Math.min(...E.map(q => q.y[0])) - B; I.b1 = Math.max(...E.map(q => q.y[1])) - B; I.z0 = Math.min(...E.map(q => q.z[0])) - H; I.z1 = Math.max(...E.map(q => q.z[1])) - H; }
+      else for(const q of part) if(q.z[0] < H + 1 && q.z[1] > H - 4){ I.ra = Math.max(I.ra, (q.x[1] - q.x[0])/2); I.rb = Math.max(I.rb, (q.y[1] - q.y[0])/2); }
+      if(!c){ I.under = part.some(q => q.z[0] > H + 1 && q.z[0] < H + 7 && (q.x[1] - q.x[0]) > 13 && (q.y[1] - q.y[0]) > 13);   // (a tray up on the hand: the hand is under it)
+        I.flat = !I.under && I.ra > 4.2 && I.rb < 3.2; }                                       // (a board: by its foot, the thumb up over its face)
+      const size = Math.max(X[1] - X[0], Y[1] - Y[0], Z[1] - Z[0]), gr = HELD.grow.find(q => size <= q[0]); if(gr){ I.s = gr[1]; for(const k of ['w', 'b0', 'b1', 'z0', 'z1', 'ra', 'rb']) I[k] *= I.s; } if(I.flat){ I.dz = -1 - I.z0; I.z1 += I.dz; I.z0 = -1; } } }
+  /* (a small thing in the one hand: seated in the palm -- its middle at the hand, its foot under it -- not out past the fingertips; Sir's pub, a pint) */
+  if(I.c && I.w < HELD.one && !I.pole && Math.max(I.z1 - I.z0, I.b1 - I.b0) < 24){ const db = -(I.b0 + I.b1)/2, dz = I.z1 - I.z0 > 5 && I.z0 > -3.5 ? -3.5 - I.z0 : 0; I.db = db; I.dz = dz; I.b0 += db; I.b1 += db; I.z0 += dz; I.z1 += dz; }
+  _HELD_INFO.set(fn, I); return I;
+}
+/* the thing at the hand p (at: the hull's own frame), grown about it, its ink and then its colours */
+function heldPaint(g, fn, p, K, at, I, inked){
+  let A = at; const s = I && !I.raw ? I.s : 1;
+  if(s !== 1 || I && (I.dz || I.db || I.k)){ const o = I.c ? 0 : at.a, b = at.hand[0], h = at.hand[1] , up = I.dz || 0, fw = I.db || 0, sh = I.k ? at.a*I.k : 0, G = at.G; A = Object.assign({}, at, { G: (x, y, z) => G(o + (x - sh - o)*s, b + (y - b)*s + fw, h + (z - h)*s + up) }); }
+  if(inked && PERSON_FOLK.on) fn(heldInkOn(g, Math.max(PERSON_FOLK.inkMin, PERSON_FOLK.ink*K)), p, K, A);
+  fn(g, p, K, A);
+}
 /* WHERE A POSED HAND IS, in the world (people-arms-sweep): the near hand (i 1) or the far (i 0) of a person at (ax, ay) turned thW in this pose, as
    armsHands places it -- for what is drawn apart from the body and must leave from the hand: a carry's callback (carryCall), a kite's line.
    null: the pose does not set that arm */
@@ -38291,11 +38358,8 @@ const PG_FAMILY = (() => {
 const PG_SEATS = [];   // (nobody waits in the shop: they drop the car off and go -- the chairs stand there)
 function pgHold(s){
   if(s._pgH && s._pgH.v === s.visit) return s._pgH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._pgH = { v: s.visit,
     /* the car keys on their fob, hanging from the hand at their side */
     keys: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -38543,11 +38607,8 @@ const PS_SEATS = [
 ];
 function psHold(s){
   if(s._psH && s._psH.v === s.visit) return s._psH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._psH = { v: s.visit,
     /* an envelope, held at their side by its end: 9 by 5, thin, the bank's sea-grey band */
     env: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -38746,11 +38807,8 @@ function bkHold(s){
      forearms. Screen-pixel rectangles at the hand were a stamp a tenth of their size) */
   const col = BK_BOOK_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % BK_BOOK_COLS.length], pg = 0xf4eedc, line = 0xbdb196;
   const quad = (g, at, pts, c) => { g.fillStyle(c, 1); g.fillPoints(pts.map(q => { const r = at.G(q[0], q[1], q[2]); return new Phaser.Geom.Point(r.x, r.y); }), true); };
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._bkH = { v: s.visit,
     /* open, in both hands before them: 22 across, 15 tall, its foot at their hands and leant back toward their face */
     open: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1] - 1, W = 11, T = 15;
@@ -38919,11 +38977,8 @@ function moHold(s){
   if(s._moH && s._moH.v === s.visit) return s._moH;
   const col = MO_FRAME_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % MO_FRAME_COLS.length];
   const quad = (g, at, pts, c, a) => { g.fillStyle(c, a == null ? 1 : a); g.fillPoints(pts.map(q => { const r = at.G(q[0], q[1], q[2]); return new Phaser.Geom.Point(r.x, r.y); }), true); };
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   /* one pair, across them at (x, f, h): two rims round two lenses, the bridge, the temples back toward the holder */
   const pair = (g, at, x, f, h, c) => { const rim = (cx, r, cc, a) => { const pts = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; pts.push([cx + Math.cos(t)*r, f, h + Math.sin(t)*r*0.8]); } quad(g, at, pts, cc, a); };
     rim(x - 4.4, 3.6, c); rim(x + 4.4, 3.6, c); rim(x - 4.4, 2.5, 0xdcecf2, 0.85); rim(x + 4.4, 2.5, 0xdcecf2, 0.85);
@@ -39121,11 +39176,8 @@ const LC_BAG_COLS = [0x2f7f86, 0xc8553d, 0xc9a24a, 0x3f6b4a, 0x6b3348];
 function lcHold(s){
   if(s._lcH && s._lcH.v === s.visit) return s._lcH;
   const col = LC_BAG_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % LC_BAG_COLS.length];
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* one cup standing at (x, f, h): its body tapering to the foot, the sleeve, the lid */
   const cup = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 4, h + 6, 2.4, 3.2), 0xf4f2ec); hull(g, at, ring(x, f, h - 1, h + 3, 2.75, 3.05), 0x2f7f86);
@@ -39286,11 +39338,8 @@ const SB_SEATS = SB_TABLES.flatMap(([ta, tb], i) => [
    box, smaller); a baguette in its paper sleeve at their side; a croissant at the chest; Wren's tray of loaves */
 function sbHold(s){
   if(s._sbH && s._sbH.v === s.visit) return s._sbH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const loafs = [0xc98a4a, 0xb87a3c, 0xd49a58];
   return (s._sbH = { v: s.visit,
     /* the bag, 7 by 4, 13 tall, by its folded top */
@@ -39447,11 +39496,8 @@ const FL_BLOOMS = [0xd98a9e, 0xe8c34a, 0xc2452e, 0xf4f6ee, 0xb48ad0, 0xf0a060];
    the chest; the same wrapped in a cone of kraft paper tied with seafoam; a potted plant before them in both hands; Rowan's bucket of stems */
 function flHold(s){
   if(s._flH && s._flH.v === s.visit) return s._flH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, c0 = FL_BLOOMS[seed % FL_BLOOMS.length], c1 = FL_BLOOMS[(seed >>> 4) % FL_BLOOMS.length];
   /* the heads of a bunch: five blooms over the stems' top, the back ones first (far, then near: a head never over one in front of it) */
@@ -39602,11 +39648,8 @@ const LT_JUICE = [0xf29b3a, 0x9ccf4a, 0xe86a8a, 0xf2c230, 0xb44a7a];
    domed lid and a straw, at the chest; a bottle of juice at their side, by its neck; Kai's crate of oranges before him in both hands */
 function ltHold(s){
   if(s._ltH && s._ltH.v === s.visit) return s._ltH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, c0 = LT_JUICE[seed % LT_JUICE.length], c1 = LT_JUICE[(seed >>> 5) % LT_JUICE.length];
   return (s._ltH = { v: s.visit,
@@ -39770,11 +39813,8 @@ const SF_SEATS = [
    before him in both hands */
 function sfHold(s){
   if(s._sfH && s._sfH.v === s.visit) return s._sfH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, towel = [0xfbfaf6, 0xe2574c, 0xdfe4e2][seed % 3];
   return (s._sfH = { v: s.visit,
@@ -40003,11 +40043,8 @@ function dfItem(s){ const r = (((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e377
    stacked before her in both hands */
 function dfHold(s){
   if(s._dfH && s._dfH.v === s.visit) return s._dfH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, cc = DF_CUSH[(seed >>> 6) % DF_CUSH.length], vc = [0x7fa39a, 0x4d6a86, 0xe8e2d4][(seed >>> 9) % 3];
   /* a cushion before them: its body, its piped edge round the near face, its middle button */
@@ -40324,11 +40361,8 @@ function ssItem(s){ const r = (((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e377
    two shoeboxes stacked before him in both hands */
 function ssHold(s){
   if(s._ssH && s._ssH.v === s.visit) return s._ssH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, pick = ssShoeAt(seed >>> 5);
   /* a shoe across them, its toe to their right: the shop's own drawer (ssShoeDraw), in their frame, a little smaller than on the shelf */
   const shoe = (g, at, f, h, kind, k) => ssShoeDraw(kind, ssShoeCols(kind, k), (u, w, z) => at.G(u*0.86, f + w, h + z*0.8 - 3),
@@ -40481,11 +40515,8 @@ function ttSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    their side; Freya's stack of two boxed toys */
 function ttHold(s){
   if(s._ttH && s._ttH.v === s.visit) return s._ttH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r, n) => { const o = []; for(let k = 0; k < (n || 10); k++){ const t = k/(n || 10)*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r*0.4, h + Math.sin(t)*r*0.9]); o.push([x + Math.cos(t)*r, f - Math.sin(t)*r*0.4, h + Math.sin(t)*r*0.9]); } return o; };
   const seed = ttSeed(s), bc = TT_BOX[(seed >>> 5) % TT_BOX.length], fc = TT_BEAR[(seed >>> 9) % TT_BEAR.length];
   /* a boxed toy across them: its body, the window in its face, the band over it */
@@ -40629,11 +40660,8 @@ function cpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    before them in both hands, in the glaze it was picked in; Nico's ware board, three cups of greenware on it */
 function cpHold(s){
   if(s._cpH && s._cpH.v === s.visit) return s._cpH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   /* a level ring (a pot's section at height h): hulled with another, a round body between them */
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const seed = cpSeed(s), gc = CP_GLAZE[(seed >>> 5) % CP_GLAZE.length], in_ = _pdk(gc, 0.6), cl = 0xd8ccb6;
@@ -40773,11 +40801,8 @@ function peSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    a bag of food, a tin, a ball or a rope toy, a round dog bed in their arms; Pavel's net; Kasia's sack of feed */
 function peHold(s){
   if(s._peH && s._peH.v === s.visit) return s._peH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
   const seed = peSeed(s), pc = PE_PACK[(seed >>> 5) % PE_PACK.length];
@@ -40930,11 +40955,8 @@ function ccSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    sundae glasses */
 function ccHold(s){
   if(s._ccH && s._ccH.v === s.visit) return s._ccH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
   const seed = ccSeed(s), c1 = CC_SCOOP[(seed >>> 5) % CC_SCOOP.length], c2 = CC_SCOOP[(seed >>> 9) % CC_SCOOP.length];
@@ -41073,11 +41095,8 @@ function pbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    by its bars (its wheels, frame, saddle and bars), a helmet by its strap, a bottle, an inner tube's box; Leo's wheel */
 function pbHold(s){
   if(s._pbH && s._pbH.v === s.visit) return s._pbH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
   /* (a disc stood in the plane across them -- a wheel: forward f, up h) */
@@ -41217,11 +41236,8 @@ function poSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    edge, an album before them, a camera's box, the envelope of prints; Tunde's portrait carried to the window */
 function poHold(s){
   if(s._poH && s._poH.v === s.visit) return s._poH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = poSeed(s), pc = PO_TINT[(seed >>> 5) % PO_TINT.length];
   return (s._poH = { v: s.visit,
     /* a frame held by its edge at their side, upright: its moulding, the picture's mount */
@@ -41356,11 +41372,8 @@ function lrSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    their arm at their side; Jade's crate of records; Otis's guitar (its body, the sound hole, the neck to his left, the head) */
 function lrHold(s){
   if(s._lrH && s._lrH.v === s.visit) return s._lrH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const disc = (x, f, h, rx, rz, w) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*rx, f - w, h + Math.sin(t)*rz], [x + Math.cos(t)*rx, f + w, h + Math.sin(t)*rz]); } return o; };
   const seed = lrSeed(s), pc = LR_TINT[(seed >>> 5) % LR_TINT.length];
   return (s._lrH = { v: s.visit,
@@ -41548,11 +41561,8 @@ function suSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    them in both hands (its rim, the folded clothes standing in it), a box of soap; Mai's empty basket */
 function suHold(s){
   if(s._suH && s._suH.v === s.visit) return s._suH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = suSeed(s), pc = SU_TINT[(seed >>> 5) % SU_TINT.length], pc2 = SU_TINT[(seed >>> 9) % SU_TINT.length];
   const basket = full => (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 7;
     if(full){ hull(g, at, box(-11, 11, f - 7, f + 7, h + 6, h + 12), pc); hull(g, at, box(-10, 2, f - 6, f + 6, h + 11, h + 14), pc2); }
@@ -41682,11 +41692,8 @@ function foSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    hands (brown card, a band of tape over it, its white label); a letter at their side; a bundle of letters in a red band; a book of stamps */
 function foHold(s){
   if(s._foH && s._foH.v === s.visit) return s._foH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = foSeed(s), big = (seed >>> 4) % 3 === 0, w = big ? 12 : 9, d = big ? 9 : 7, t = big ? 15 : 10;
   return (s._foH = { v: s.visit,
     parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 6;
@@ -41821,11 +41828,8 @@ function grSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    side; a paper bag of groceries before them in both hands (greens and a loaf standing up out of it); a crate of oranges in both hands */
 function grHold(s){
   if(s._grH && s._grH.v === s.visit) return s._grH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = grSeed(s), loaf = (seed >>> 3) % 2 === 0;
   return (s._grH = { v: s.visit,
     basket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -41947,11 +41951,8 @@ function bhSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    side by its bail; a boxed tool before them in both hands; a small paper bag of fixings; the staff's carton of stock */
 function bhHold(s){
   if(s._bhH && s._bhH.v === s.visit) return s._bhH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const can = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   const seed = bhSeed(s), PAINT = [0x3f7fb0, 0xd85a3a, 0x6aa84e, 0xf2c14e, 0xe8e2d4, 0x2f4a6b][(seed >>> 3) % 6], BOX = [0xe8743b, 0x3f7fb0, 0xc2452e][(seed >>> 5) % 3];
   return (s._bhH = { v: s.visit,
@@ -42074,11 +42075,8 @@ function tgSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    a back issue before them in both hands, opened; Tunde's bundle of papers tied with string */
 function tgHold(s){
   if(s._tgH && s._tgH.v === s.visit) return s._tgH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._tgH = { v: s.visit,
     /* today's paper folded in the hand at their side: the fold, the masthead's black band showing */
     paper: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -42204,11 +42202,8 @@ const SPH_SEATS = [
    their side; a programme, its burgundy cover; a glass of red wine held at the chest; Rosie's armful of programmes; Julian's glass and cloth */
 function sphHold(s){
   if(s._sphH && s._sphH.v === s.visit) return s._sphH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const glass = (g, at, x, f, h) => {                                                       // (a wine glass: its foot, the stem, the bowl, the wine in it)
     hull(g, at, box(x - 2.2, x + 2.2, f - 2.2, f + 2.2, h, h + 0.8), 0xdfe8ec); hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h + 0.8, h + 6), 0xdfe8ec);
     hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h + 6, h + 12), 0xd4e2e8); hull(g, at, box(x - 2.3, x + 2.3, f - 2.3, f + 2.3, h + 6.4, h + 9.6), 0x7a1a2a); };
@@ -42412,11 +42407,8 @@ function spaCue(id, now){
    black ring binder open on its pages) in the hand at his side or held up before him; Priya's clipboard before her in both hands */
 function spaHold(){
   if(spaHold._h) return spaHold._h;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (spaHold._h = {
     /* the script at his side, closed: its black cover, the pages' edge */
     script: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -42522,11 +42514,8 @@ function lbInChair(R, k){ return !!(R && R.people.some(o => o._m && !o._gone && 
    stripe from the collar over their lap, drawn before them below the chin */
 function lbHold(s){
   if(s._lbH && s._lbH.v === s.visit) return s._lbH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const bar = (x0, f0, z0, x1, f1, z1, r) => { const o = []; for(const [x, f, z] of [[x0, f0, z0], [x1, f1, z1]]) for(const dx of [-r, r]) for(const df of [-r, r]) o.push([x + dx, f + df, z]); return o; };
   return (s._lbH = { v: s.visit,
     /* the scissors in the hand, blades forward: the two blades, the finger rings */
@@ -42676,11 +42665,8 @@ function caRx(s){ return (caSeed(s) >>> 3) % 5 < 3; }
    the white paper bag with the green cross at their side; Ines's pestle, its head down in the mortar on the counter */
 function caHold(s){
   if(s._caH && s._caH.v === s.visit) return s._caH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   const tc = [0x2f6f5a, 0x8a2a2a, 0x2a4a6a, 0xb8862a][caSeed(s) % 4];
   return (s._caH = { v: s.visit,
@@ -42829,11 +42815,8 @@ function mpRx(s){ return (mpSeed(s) >>> 3) % 5 < 2; }
    sun cream held before them; the white paper bag with the coral cross at their side */
 function mpHold(s){
   if(s._mpH && s._mpH.v === s.visit) return s._mpH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   return (s._mpH = { v: s.visit,
     /* a bottle of water in the hand before them: the clear blue body, its label, the cap */
@@ -42990,11 +42973,8 @@ function nbAway(s){ return nbSeed(s) % 4 === 0; }
    noodles across Wei's two hands */
 function nbHold(s){
   if(s._nbH && s._nbH.v === s.visit) return s._nbH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* one bowl standing at (x, f, h): the white bowl flaring from its foot, its teal band, the broth and noodles in it */
   const bowl = (g, at, x, f, h) => { hull(g, at, ring(x, f, h, h + 4, 2.6, 5), 0xf6f4ee); hull(g, at, ring(x, f, h + 2.6, h + 3.4, 4.3, 4.7), 0x2f6f7a);
@@ -43147,11 +43127,8 @@ function tvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    both hands (the set printed on its side); Stan's soldering iron */
 function tvHold(s){
   if(s._tvH && s._tvH.v === s.visit) return s._tvH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = tvSeed(s), TR = [0xc2452e, 0x2f8a8f, 0xe8c34a, 0xf0ece2][(seed >>> 3) % 4];
   return (s._tvH = { v: s.visit,
     /* the valve radio: its walnut case, the cloth grille and the dial on its front face (forward), two knobs */
@@ -43314,11 +43291,8 @@ function sdAway(s){ return sdSeed(s) % 5 === 0; }
    cup; Lucy's two plates on her forearms and her coffee pot; Frank's spatula */
 function sdHold(s){
   if(s._sdH && s._sdH.v === s.visit) return s._sdH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* a plate at (x, f, h), r across: the white plate and its aqua rim; on it a burger and its fries, or a stack of pancakes */
   const plate = (g, at, x, f, h, r, what) => { hull(g, at, ring(x, f, h, h + 1, r*0.7, r), 0xf6f4ee); hull(g, at, ring(x, f, h + 0.9, h + 1.1, r*0.92, r*0.92), 0x2fa0b0);
@@ -43494,11 +43468,8 @@ function picSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d
    before them, its drink in its paper cup at their side; Sal's steel scoop; Nico's torch */
 function picHold(s){
   if(s._picH && s._picH.v === s.visit) return s._picH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* the tub at (x, f, h): red, flaring to its rim, a white band round it, the popcorn heaped over the rim */
   const tub = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 6, h + 5, 3.2, 4.3), 0xc8323a); hull(g, at, ring(x, f, h - 2.4, h + 1.4, 3.75, 4.05), 0xf6f4ee);
@@ -43728,11 +43699,8 @@ const FS_SHOW = ['engine', 'gear', 'heritage'];
    side; Teo's chamois; Marco's pen over the log */
 function fsHold(s){
   if(s._fsH && s._fsH.v === s.visit) return s._fsH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._fsH = { v: s.visit,
     /* the calendar rolled in the hand at their side: its red cover, the station's cream band round it */
     calendar: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -43883,10 +43851,7 @@ function htWearOf(s){ return htPickOf(s).wear; }
 function htHold(s){
   if(s._htH && s._htH.v === s.visit) return s._htH;
   const P0 = htPickOf(s), Pr = HT_PROF[P0.kind], col = P0.col, dk = _pdk(col, P0.mini || !Pr.straw ? 0.78 : 0.94), u = (P0.mini ? 1 : HT_FULL)*5.8/(Pr.unit || 5.8);
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
+  const hull = heldHull;
   /* a round body standing up at (x, f): rings of [h, r] */
   const turn = (rings, x, f) => { const o = []; for(const [h, r] of rings) for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const brimR = Pr.brim*u;
@@ -44036,11 +44001,8 @@ function twpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1
    printing by its string at their side; a rolled poster in the hand at their side; Pia's ream of paper before her in both hands */
 function twpHold(s){
   if(s._twpH && s._twpH.v === s.visit) return s._twpH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._twpH = { v: s.visit,
     /* the parcel by its string at their side: the string up to the hand, the brown paper block, the string round it both ways */
     parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -44184,11 +44146,8 @@ function ghSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    handle; Liam's stack of white towels before him in both hands */
 function ghHold(s){
   if(s._ghH && s._ghH.v === s.visit) return s._ghH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   const LEAF = [0x4d7f95, 0xe0b83a, 0xc2452e, 0x3f8a6a][ghSeed(s) % 4];
   return (s._ghH = { v: s.visit,
@@ -44340,11 +44299,8 @@ function cfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    hands; Tamsin's roll of wrapping paper */
 function cfHold(s){
   if(s._cfH && s._cfH.v === s.visit) return s._cfH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   const big = cfSeed(s) % 3 === 0;
   return (s._cfH = { v: s.visit,
@@ -44492,11 +44448,8 @@ function pcAway(s){ return pcSeed(s) % 5 === 0; }
    of plates and bottles; Tomás's long knife for the trompo */
 function pcHold(s){
   if(s._pcH && s._pcH.v === s.visit) return s._pcH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* a taco lying on a plate, along x: the folded tortilla (its far half, the filling, its near half) */
   const taco = (g, at, x, f, h, fill) => { hull(g, at, box(x - 3.4, x + 3.4, f + 0.2, f + 1.6, h, h + 3.6), 0xe8c88a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.8, h + 1.6, h + 4.2), fill);
@@ -44657,11 +44610,8 @@ function tnSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x6c8e9cf5)
    bundle of papers tied with string; Kieran's carton of stock */
 function tnHold(s){
   if(s._tnH && s._tnH.v === s.visit) return s._tnH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = tnSeed(s), MAG = [0xd8443a, 0x2a8ab0, 0xe8a83a, 0x7a4ab0, 0x3a9a5a][(seed >>> 3) % 5];
   return (s._tnH = { v: s.visit,
     /* today's paper, folded in four, by its fold at their side: the newsprint, the masthead's band, the headline */
@@ -44834,11 +44784,8 @@ function saSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5b2d9e47)
    half of cider; a glass of red wine; a dart up by the ear; Kerry's tray of pints; Moira's glass under the pump */
 function saHold(s){
   if(s._saH && s._saH.v === s.visit) return s._saH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* a pint glass at (x, f, h): the beer (ale amber, lager gold, cider pale), its head of foam, the glass's rim over the top */
   const pint = (g, at, x, f, h, beer, tall) => { const t = tall || 9; hull(g, at, ring(x, f, h, h + t*0.82, 2.2, 2.7), beer); hull(g, at, ring(x, f, h + t*0.82, h + t, 2.7, 2.9), 0xf6efdc); };
@@ -44989,11 +44936,8 @@ function swSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b4ed1)
    of fudge tied with ribbon; a bar of fudge in wax paper; Poppy's scoop of sweets; Wilf's fudge knife */
 function swHold(s){
   if(s._swH && s._swH.v === s.visit) return s._swH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r], [x + Math.cos(t)*r, f + 0.6, z + Math.sin(t)*r]); } return o; };
   const seed = swSeed(s), LOL = [[0xe2574c, 0xf6f2ea], [0x4aa8c4, 0xf6f2ea], [0x7ac48a, 0xf2d040]][(seed >>> 3) % 3];
   return (s._swH = { v: s.visit,
@@ -45160,11 +45104,8 @@ function tcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b4ed1)
    handle before them; a twin-bell alarm clock in one hand; a pocket watch on its chain; Edwin's loupe and screwdriver; Tom's winding key */
 function tcHold(s){
   if(s._tcH && s._tcH.v === s.visit) return s._tcH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r], [x + Math.cos(t)*r, f + 0.6, z + Math.sin(t)*r]); } return o; };
   const seed = tcSeed(s), BELL = [0xc9a24a, 0xb8bcc2, 0x2c5a6b][(seed >>> 3) % 3];
   return (s._tcH = { v: s.visit,
@@ -45316,11 +45257,8 @@ function iwSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    bar stock over his shoulder */
 function iwHold(s){
   if(s._iwH && s._iwH.v === s.visit) return s._iwH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const IRON = 0x34383c, IRONL = 0x5a6066, GLOW = 0xf08a3a, HOT = 0xfcd27a, WOOD = 0x8a6038;
   return (s._iwH = { v: s.visit,
     /* a horseshoe in the hand, its toe down: the two branches and the toe, short bars round the U */
@@ -45472,11 +45410,8 @@ function sgSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x6c8e9cf5)
    a ring box; a transistor radio by its strap; a brass telescope; Manny's loupe; Luis's tagging gun */
 function sgHold(s){
   if(s._sgH && s._sgH.v === s.visit) return s._sgH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const BRASS = 0xc9a24a, BRASSD = 0x9a7a30, CASE = 0x2a2a2e, CASEL = 0x3e3e44, RED = 0x8a2a34;
   return (s._sgH = { v: s.visit,
     /* a guitar in its hard case, carried by the handle at their side: the body end behind, the neck end forward, the handle over */
@@ -45627,11 +45562,8 @@ function mfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b3d17)
    letters in one hand; a parcel in brown paper and string before them in both; Lena's mop, its head on the floor before her; Theo's duster */
 function mfHold(s){
   if(s._mfH && s._mfH.v === s.visit) return s._mfH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._mfH = { v: s.visit,
     /* a bundle of letters in the hand at their side: the white envelopes, a blue airmail one on top, a band round them */
     letters: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
@@ -45764,11 +45696,8 @@ function sunSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    at his side; Leo's bucket of coins at his side */
 function sunHold(s){
   if(s._sunH && s._sunH.v === s.visit) return s._sunH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* (a disc stood up across them, rx across, rz up, d thick) */
   const disc = (x, f, h, rx, rz, d) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*rx, f - d/2, h + Math.sin(t)*rz], [x + Math.cos(t)*rx, f + d/2, h + Math.sin(t)*rz]); } return o; };
@@ -45918,11 +45847,8 @@ function cbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x1b873593)
    steel tray of sausages before him in both hands */
 function cbHold(s){
   if(s._cbH && s._cbH.v === s.visit) return s._cbH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const big = cbSeed(s) % 3 === 0;
   return (s._cbH = { v: s.visit,
     /* the parcel, by its fold at their side: white paper round the meat, the string round it, its folded end */
@@ -46064,11 +45990,8 @@ function fbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)
    the little paper bag of notions; Nora's shears; Liam's bolt carried across him in both hands */
 function fbHold(s){
   if(s._fbH && s._fbH.v === s.visit) return s._fbH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = fbSeed(s), CL = [0xe8a13a, 0x4aa8c4, 0xc2452e, 0x7ac48a, 0xe2748c, 0x2f8a8a];
   const c1 = CL[seed % 6], c2 = CL[(seed >>> 4) % 6], c3 = CL[(seed >>> 8) % 6];
   return (s._fbH = { v: s.visit,
@@ -46233,11 +46156,8 @@ function lkSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    sticks); the reel of line (its hoop, the line wound on it, its handle); the windsock folded in its little bag; Rui's spar; Bea's box kite */
 function lkHold(s){
   if(s._lkH && s._lkH.v === s.visit) return s._lkH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = lkSeed(s), CL = [0xe86a4a, 0xf2b544, 0x4a9bb0, 0x7ac48a, 0xe2748c, 0x6a5aa8];
   const c1 = CL[seed % 6], c2 = CL[(seed >>> 4) % 6] === c1 ? CL[(seed % 6 + 2) % 6] : CL[(seed >>> 4) % 6];
   /* a box kite in both hands before them: its far cell faces, the near ones, the sticks (far first) */
@@ -46403,11 +46323,8 @@ function bwtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491
    worms with its lid; the little red tackle box by its handle; the frozen squid in its pack; Angus's reel; Callum's bait bucket */
 function bwtHold(s){
   if(s._bwtH && s._bwtH.v === s.visit) return s._bwtH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = bwtSeed(s), CL = [0x2f6b8a, 0x5f7a62, 0x8a5a2b, 0x26324a, 0xc94f3a, 0x3a3a40];
   const c1 = CL[seed % 6];
   return (s._bwtH = { v: s.visit,
@@ -46590,11 +46507,8 @@ function psrSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491
    a brown paper bag, its ticket stapled on; a tin of polish; a card of laces; Tibor's hammer; Bence's boot off the patcher */
 function psrHold(s){
   if(s._psrH && s._psrH.v === s.visit) return s._psrH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = psrSeed(s), CL = [0x2a2224, 0x6a2a22, 0x8a5a2b, 0x26324a, 0xc8a070];
   const c1 = CL[seed % 5];
   return (s._psrH = { v: s.visit,
@@ -46751,11 +46665,8 @@ function daSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    a candlestick; a teapot before them; a little gilt picture under the arm; a writing box in both hands; Jasper's polishing rag; Pippa's duster */
 function daHold(s){
   if(s._daH && s._daH.v === s.visit) return s._daH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const rnd = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; for(const z of [z0, z1]) o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const GOLD = 0xc9a24a, GOLDD = 0x9a7a30, SILV = 0xc8ccd0, SILVD = 0x9aa0a6, BLUE = 0x2e4a8a, WHITE = 0xf4f2ec;
   return (s._daH = { v: s.visit,
@@ -46923,11 +46834,8 @@ function mtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    from its hook; a shirt in its box before them; a tie in its slim box; Aurelio's shears; Teo's clothes brush */
 function mtHold(s){
   if(s._mtH && s._mtH.v === s.visit) return s._mtH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const NAVY = 0x23324a, NAVYL = 0x34486a, GOLD = 0xc9a24a, WHITE = 0xf4f2ec, CARD = 0xe8dcc0;
   return (s._mtH = { v: s.visit,
     /* a suit in its navy garment bag, hung from its hook in one hand at their side: the hook, the bag's shoulders, the bag, its gold label */
@@ -47075,11 +46983,8 @@ function pmSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x27d4eb2d)
    round paper tag; a glossy brochure; Leila's clipboard; Karim's yellow cloth */
 function pmHold(s){
   if(s._pmH && s._pmH.v === s.visit) return s._pmH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const SEA = 0x2f9e8f, WHITE = 0xf4f4f0;
   return (s._pmH = { v: s.visit,
     /* the keys, held up before them in one hand: the black fob, the steel ring, the round sea-green tag hanging under it */
@@ -47241,11 +47146,8 @@ function tqAgua(s){ return (tqSeed(s) >>> 5) % 3 === 0; }
    spatula; Chela's stack of fresh tortillas in their striped cloth */
 function tqHold(s){
   if(s._tqH && s._tqH.v === s.visit) return s._tqH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* a taco lying in the basket, along x: the folded tortilla's far half, the filling and its slaw, its near half */
   const taco = (g, at, x, f, h, fill) => { hull(g, at, box(x - 3.4, x + 3.4, f + 0.2, f + 1.6, h, h + 3.6), 0xe8c88a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.8, h + 1.6, h + 4.2), fill);
@@ -47409,11 +47311,8 @@ function wnSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)
    pour */
 function wnHold(s){
   if(s._wnH && s._wnH.v === s.visit) return s._wnH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   const seed = wnSeed(s), FOIL = [0x8a1a2a, 0xc9a24a, 0x2a2a2a, 0xe8e0d0][(seed >>> 4) % 4], GLASS = [0x2a3a22, 0x3a2418, 0x5a6a3a][(seed >>> 6) % 3];
   const WOOD = 0xc49a64, WOODD = 0xa07a48, INK = 0x5a2430;
@@ -47568,11 +47467,8 @@ function spfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    board, its window cut) and Saga's length of moulding */
 function spfHold(s){
   if(s._spfH && s._spfH.v === s.visit) return s._spfH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = spfSeed(s), ART = [0x6aa8c4, 0xe8b06a, 0x7ac48a, 0xe2748c, 0x8a7ac4][(seed >>> 4) % 5], FR = [0xc9a24a, 0x2a2a2a, 0x8a5a34, 0xf2eee6][(seed >>> 6) % 4];
   const KRAFT = 0xc49a64, KRAFTD = 0xa07a48, TAPE = 0xe8e0c8;
   return (s._spfH = { v: s.visit,
@@ -47731,11 +47627,8 @@ function mtvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    sea-blue, its white band, before them at the chest; a glossy brochure held open by its spine at their side; Graça's armful of brochures */
 function mtvHold(s){
   if(s._mtvH && s._mtvH.v === s.visit) return s._mtvH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = mtvSeed(s), COV = [0x4aa8c4, 0xe8a13a, 0x7ac48a, 0xe2748c, 0x2f6b8a][(seed >>> 4) % 5];
   return (s._mtvH = { v: s.visit,
     /* the ticket wallet before them in both hands: the wallet, its white band, the gilt plane on it */
@@ -47884,11 +47777,8 @@ function ltmSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995
    handle at their side; a book of piano music before them; a pair of drumsticks in one hand; a packet of strings; Rory's string winder */
 function ltmHold(s){
   if(s._ltmH && s._ltmH.v === s.visit) return s._ltmH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = ltmSeed(s), CASE = [0x2a2a2e, 0x3a2418, 0x2c4a4a][seed % 3], BOOK = [0xc9a24a, 0x2f6a6b, 0xa8482a, 0xe8ddc8][(seed >>> 3) % 4];
   return (s._ltmH = { v: s.visit,
     /* a guitar in its hard case (sgHold's), carried by the handle at their side: the body end behind, the neck end forward, the handle over */
@@ -48046,11 +47936,8 @@ const MOF_SHOW = ['charts', 'tides', 'scope', 'anchor'];
    a chart rolled at their side; Callum's black deed box before him in both hands */
 function mofHold(s){
   if(s._mofH && s._mofH.v === s.visit) return s._mofH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._mofH = { v: s.visit,
     /* the service record folded in the hand at their side: the paper, the hall's blue band across its head */
     permit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -48182,11 +48069,8 @@ function clSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    on its card; a small safe in its carton; Tomas's red toolbox at his side; Petra's brass plate */
 function clHold(s){
   if(s._clH && s._clH.v === s.visit) return s._clH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._clH = { v: s.visit,
     /* the new key on its ring, hung from the hand at their side: the ring, the key's bow, its blade */
     key: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -48334,11 +48218,8 @@ function tdcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d
    bunch of stems */
 function tdcHold(s){
   if(s._tdcH && s._tdcH.v === s.visit) return s._tdcH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const NAVY = 0x2c4a6b, GOLD = 0xc9a24a;
   return (s._tdcH = { v: s.visit,
     /* the store's carrier bag hung from the hand at their side: its navy body, the gold band, the cord handles up to the hand */
@@ -48500,11 +48381,8 @@ function crSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    their stride, its spiralled end forward; a folded rug held before them, its fringe hanging; a little woven mat at their side */
 function crHold(s){
   if(s._crH && s._crH.v === s.visit) return s._crH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = crSeed(s), RUG = [0xa83a3a, 0x2f5f6b, 0xc9922f, 0x6b4a7a, 0x3f6b4a, 0x7a2e2a][seed % 6], RUG2 = [0xe8d8b0, 0x1e2a4a, 0xc9922f, 0xf2e8d4][(seed >>> 3) % 4];
   const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r]); } return o; };
   return (s._crH = { v: s.visit,
@@ -48645,11 +48523,8 @@ function pscSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x45d9f3b)
    rail, its nose forward (its deck, the stripe across it, the stringer); a folded wetsuit held before them, its coloured panel; a bar of wax */
 function pscHold(s){
   if(s._pscH && s._pscH.v === s.visit) return s._pscH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = pscSeed(s), BRD = SURF_BOARD_COLS[seed % SURF_BOARD_COLS.length], ACC = [0x2fa8c8, 0xe8705a, 0xf2c14e, 0x1e2a4a][(seed >>> 3) % 4];
   const SUIT = [[0x1a1a1e, 0x48c2c0], [0x1a1a1e, 0xe8705a], [0x22303a, 0xf2c14e]][(seed >>> 5) % 3];
   /* a board's outline on its rail, f along it (tail -30 to nose +34), z across it (its width, 14) */
@@ -48805,11 +48680,8 @@ function gpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3b9f6a51)
    map held open to a guest */
 function gpHold(s){
   if(s._gpH && s._gpH.v === s.visit) return s._gpH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const CASE = [0x6a4428, 0x1f5f7a, 0x7a2e2a, 0x3a3e44][gpSeed(s) % 4];
   return (s._gpH = { v: s.visit,
     /* a suitcase by its handle, hung at their side: the case, its two straps, the handle up to the hand */
@@ -49074,11 +48946,8 @@ function dcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d)
    top, the comic's board showing at its mouth; a graphic novel under the arm along their stride; a boxed figure before them, its window to the front */
 function dcHold(s){
   if(s._dcH && s._dcH.v === s.visit) return s._dcH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = dcSeed(s), COV = [0xe2453a, 0xf2c33a, 0x4aa8c4, 0x7ac48a, 0xe2748c, 0x8a5ac4][seed % 6];
   return (s._dcH = { v: s.visit,
     /* a paper bag at their side by its top: the bag (the shop's blue), its folded lip, the comic's board at its mouth */
@@ -49239,11 +49108,8 @@ function pzCase(s){ return (pzSeed(s) >>> 6) % 2 === 0; }
    its long handle forward and a pie on its blade */
 function pzHold(s){
   if(s._pzH && s._pzH.v === s.visit) return s._pzH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   /* a pie lying flat: its crust, the sauce and cheese, slices of salami and a leaf or two of basil */
   const pie = (g, at, x, f, h, r) => { hull(g, at, ring(x, f, h, h + 1.2, r, r), 0xd89a58); hull(g, at, ring(x, f, h + 1.2, h + 1.4, r*0.84, r*0.84), 0xc8452e);
@@ -49415,11 +49281,8 @@ function pdcLook(s){ return (pdcSeed(s) >>> 4) % 3 === 0; }
    (its colour through the film, the paper shoulder cover, the ticket) */
 function pdcHold(s){
   if(s._pdcH && s._pdcH.v === s.visit) return s._pdcH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = pdcSeed(s), COL = [0x23324a, 0x6a2a3a, 0x3e4046, 0xd8c48a, 0x4a6a4a, 0xf2ece0][seed % 6], COL2 = [0x8aa8c8, 0xf4f2ec, 0xc8452e, 0x3a5a7a][(seed >>> 5) % 4];
   return (s._pdcH = { v: s.visit,
     /* the bundle before them in both arms: folded trousers, a shirt on them, a jacket over the top with a sleeve hanging down its front */
@@ -49568,11 +49431,8 @@ function swdParcel(s){ return swdSeed(s) % 2 === 0; }
    preserves in one hand at their side */
 function swdHold(s){
   if(s._swdH && s._swdH.v === s.visit) return s._swdH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = swdSeed(s), JAR = [0x4a7a3a, 0xa8302e, 0xd89a2e][seed % 3];
   return (s._swdH = { v: s.visit,
     /* the parcel before them in both hands: the paper block, its folded end, the string round it both ways */
@@ -49720,11 +49580,8 @@ const SWC_SHOW = ['fire', 'books'];
    a brief -- a fold of papers tied with pink tape -- before them in both hands (Owen's, and a client's brief back) */
 function swcHold(s){
   if(s._swcH && s._swcH.v === s.visit) return s._swcH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._swcH = { v: s.visit,
     /* the long envelope in the hand at their side: the paper, the dark seal on its flap */
     letter: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -49846,11 +49703,8 @@ const DWL_SHOW = ['lockers', 'boards'];
    side; a parcel -- a carton, its brown tape and white label -- before them in both hands (Jojo's, and a resident's from the desk); Gus's spanner */
 function dwlHold(s){
   if(s._dwlH && s._dwlH.v === s.visit) return s._dwlH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._dwlH = { v: s.visit,
     /* the small box in the hand at their side: the carton, its tape across the top */
     box: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
@@ -50250,11 +50104,8 @@ function glSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    seam along its top -- Ned's the full 25 kilo one */
 function glHold(s){
   if(s._glH && s._glH.v === s.visit) return s._glH;
-  const hull = (g, at, pts, c, al) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, al == null ? 1 : al); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const seed = glSeed(s), pc = GL_TINT[(seed >>> 5) % GL_TINT.length];
   const sack = (big, c) => (g, p, K, at) => { if(!at) return; const w = big ? 12 : 9, f = at.hand[0] + (big ? 8 : 6), h = at.hand[1] - (big ? 10 : 7), t = big ? 30 : 22;
@@ -50398,11 +50249,8 @@ function sbdSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1
    held by their ribbons, sole to sole */
 function sbdHold(s){
   if(s._sdH) return s._sdH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._sdH = {
     /* the slippers: the far one, its sole's edge, the near one, the ribbon looped over the hand */
     shoes: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 12;
@@ -50536,11 +50384,8 @@ function kiInChair(R, k){ return !!(R && R.people.some(o => o._m && !o._gone && 
    grip, the frame and coils, the cord trailing back), a wad of paper towel in the other; the little black aftercare bag at a client's side */
 function kiHold(s){
   if(s._kiH && s._kiH.v === s.visit) return s._kiH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   return (s._kiH = { v: s.visit,
     /* the machine in the hand, needle forward and down: the grip, the frame over it, the two coils, the cord's first length back */
     machine: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
@@ -50673,11 +50518,8 @@ function smSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    (its white end band, the art on its lid), the big one a boxed ship; a little paper bag of paint pots */
 function smHold(s){
   if(s._smH && s._smH.v === s.visit) return s._smH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = smSeed(s), c = SM_TINT[(seed >>> 5) % SM_TINT.length];
   const kit = (w, d, t, col) => (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
     hull(g, at, box(-w, w, f - d, f + d, h, h + t), 0xf4f0e6); hull(g, at, box(-w + 1.5, w - 1.5, f - d + 1, f + d - 1, h + t, h + t + 0.4), col);
@@ -50813,11 +50655,8 @@ function sbsSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x85ebca6b
    a pen (or a box of pencils) in its slim box */
 function sbsHold(s){
   if(s._sbsH && s._sbsH.v === s.visit) return s._sbsH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = sbsSeed(s), c = SBS_TINT[(seed >>> 5) % SBS_TINT.length];
   return (s._sbsH = { v: s.visit,
     /* the ream: its wrapper, the coloured paper showing at its end, the label */
@@ -50968,11 +50807,8 @@ function lgtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x85ebca6b
    book; a record in its sleeve at their side */
 function lgtHold(s){
   if(s._lgtH && s._lgtH.v === s.visit) return s._lgtH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const seed = lgtSeed(s), c = LGT_TINT[(seed >>> 5) % LGT_TINT.length], c2 = LGT_TINT[(seed >>> 9) % LGT_TINT.length];
   /* a garment hung from its hook in the hand, along their stride: the hook, the hanger, the garment (len down from the shoulders), a collar */
   const garment = (len, col, collar) => (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] + 6;
@@ -51168,11 +51004,8 @@ function sySeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x27d4eb2f)
    arm along their stride; a water bottle; a folded tee before them; a cup of tea on its saucer; Kai's stack of cork blocks */
 function syHold(s){
   if(s._syH && s._syH.v === s.visit) return s._syH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const roll = (x, f0, f1, h, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; for(const f of [f0, f1]) o.push([x + Math.cos(t)*r, f, h + Math.sin(t)*r]); } return o; };
   const seed = sySeed(s), c = SY_TINT[(seed >>> 5) % SY_TINT.length];
   return (s._syH = { v: s.visit,
@@ -235683,6 +235516,7 @@ class WorldScene extends Phaser.Scene {
   /* what the market's people carry, at a hand's world point: a crate of fish on ice, the three orders stacked, or
      Marco's covered plate */
   drawFmCarry(g, x, y, z, kind){
+    this.heldInkPass(g, G => this.drawFmCarry(G, x, y, z, kind));   // (P25)
     const K = this.K, W = (a, b, c) => this.W(x + a, y + b, z + c);
     const quad = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
     const crate = (dz, w, d, h) => {
@@ -237091,6 +236925,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* what a chandlery customer comes out with: a coil of rope, a lifejacket, a bag with the shop's band on it */
   drawHarborBuy(g, x, y, z, kind){
+    this.heldInkPass(g, G => this.drawHarborBuy(G, x, y, z, kind));   // (P25)
     const P = (a, b, h) => this.W(x + a, y + b, z + h);
     const box = (r, d, h0, h1, top, front, side) => {
       this.quadOn(g, [P(-r, d, h1), P(r, d, h1), P(r, d, h0), P(-r, d, h0)], front);
@@ -250018,7 +249853,7 @@ class WorldScene extends Phaser.Scene {
       const T = (c, a, b) => [c[0], c[1], c[2], a*K, b*K];
       const fr = Math.abs(un[2]) > 0.75 ? (un[2] > 0 ? [-side, 0, 0] : [-side*0.35, 0.94, 0]) : [-side*0.5, 0, 0.8];   // (the thumb: forward of a hanging hand, inside and up on one held out)
       const palm = [T(W, 2.75, 3.0), T(add(W, 2), 3.0, 3.5), T(add(W, 4), 3.15, 3.7), T(add(W, 6.4), 2.0, 2.4)], bareF = !ln;   // (a bare arm and its hand are one skin, one outline)
-      const hand = () => { if(lod < 1){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; tube([tb(0.6, 2.2, 1.2), tb(3.4, 3.8, 1.35), tb(5.2, 4, 0.9)], SK, { flat: true }); }
+      const hand = () => { if(lod < 1 && !o.held){ const tb = (k, f, r) => { const p = add(W, k); return [p[0] + fr[0]*f, p[1] + fr[1]*f, p[2] + fr[2]*f, r*K, r*K]; }; tube([tb(0.6, 2.2, 1.2), tb(3.4, 3.8, 1.35), tb(5.2, 4, 0.9)], SK, { flat: true }); }
         if(!bareF) tube([T(add(W, -1.6), 2.7, 2.9), ...palm.slice(1)], SK); };
       const bend = F.dot(u.map(v => v/ul), un), ex = 1.6;
       const elbow = bend > 0.97 ? [T(E, 3.85, 4.05)] : [T(mid(E, S, 0.16*ex), 4.05, 4.25), T([0, 1, 2].map(i => E[i]*0.86 + (mid(E, S, 0.2)[i] + mid(E, W, 0.2)[i])*0.07), 4.0, 4.2), T(mid(E, W, 0.16*ex), 3.85, 4.05)];
@@ -250033,6 +249868,23 @@ class WorldScene extends Phaser.Scene {
         else tube([T(mid(E, W, c(E, W)), 3.7, 3.9), T(mid(E, W, 0.6 + 0.35*c(E, W)), 3.3, 3.6), ...(bareF ? palm : [palm[0]])], ln ? up : SK);
         cuff(); hand(); return; }
       if(out){ sleeve(); fore(); cuff(); hand(); } else { hand(); fore(); cuff(); sleeve(); } };
+    /* ---- the fingers round what is held (P25): P the hand [a, b, h], I what it is (heldInfo). In the near hand: a fist, the fingers a ring round it.
+       Before them in both hands (or a small thing in one): the fingers from its side round its front edge, or along its side when it is deep; the
+       thumb over its top edge when that is near */
+    const grip = (P, I, o) => { const K = AK, r = 1.2*K;
+      const finger = (pts, k) => tube(pts.map(p => [p[0], p[1], p[2], r*(k || 1), r*(k || 1)]), SK, { flat: lod > 0, sub: 3 });
+      if(I.flat){ const a = P[0], f = P[1] + I.b1; if(o.bV > 0) finger([[a - 1, f - 1, P[2] - 2.6*K], [a - 0.6, f + 1.1, P[2] - 0.6*K], [a, f + 1, P[2] + 3.4*K]], 1.25); return; }
+      if(I.raw || !I.c){ const ra = Math.min(I.raw ? 1.4 : I.ra, 3.4) + 1.5*K, rb = Math.min(I.raw ? 1.4 : I.rb, 3.4) + 1.5*K, a = P[0], b = P[1], n = lod ? 1 : 3, hz = 2.3*K, z = P[2] + (I.raw ? 0 : Math.min(0, I.z1 - 1));
+        const ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
+        for(let i = 0; i < n; i++){ const h0 = z + (lod ? -3.2*K : (i - 1.5)*hz), h1 = h0 + (lod ? 6.4*K : hz); loft([ringAt(h0, 0.93), ringAt((h0 + h1)/2, 1.04), ringAt(h1, 0.93)], SK, { band: true }); }
+        return; }
+      for(const s of o.one ? [o.nearSide] : [-o.nearSide, o.nearSide]){ const w = Math.min(I.w, Math.abs(P[0]) + 0.5), f0 = P[1], f1 = P[1] + I.b1, deep = I.b1 > 9, zt = P[2] + I.z1, zb = P[2] + I.z0, tall = I.z1 - I.z0, len = Math.min(w*(o.one ? 1.5 : 0.5), 4.6*K), n = lod ? 1 : Math.max(1, Math.min(3, Math.floor(tall/2.1)));
+        const zm = Math.max(zb + Math.min(tall/2, 2.4*K), Math.min(zt - Math.min(tall/2, 2.4*K), P[2] + 1));
+        if(deep && s !== o.nearSide && o.aV > 0.25*Math.abs(o.bV)) continue;   // (its far side: the thing covers the hand)
+        for(let i = 0; i < n; i++){ const z = zm + (i - (n - 1)/2)*2.05*K;
+          if(deep) finger([[s*(w + 1.1), f0 - 2.5, z], [s*(w + 1.2), f0 + 2, z], [s*(w + 0.9), f0 + 6*K, z]]);
+          else finger([[s*(w + 1.2), Math.max(f0 - 2, f1 - 6*K), z], [s*(w + 1.2), f1 - 0.4, z], [s*(w - 0.6), f1 + 1.1, z], [s*(w - len), f1 + 0.9, z]]); }
+        if(tall < 12 && !o.one) finger([[s*(w + 1.3), f0 - 1.5, zt - 1.2], [s*(w + 0.4), f0 - 0.5, zt + 0.9], [s*(w - 3.4*K), f0 + 1, zt + 0.9]], 1.12); } };
     /* ---- a leg: H the hip, K the knee, A the ankle, each [b, h] at a across; what: 'all', 'thigh', 'shin' */
     const LW = build.legW*0.59*(her && !hv ? 0.94 : 1), leg = (side, aH, aK, aA, H, K, A, o) => { const P = (a, p, x, y) => [a, p[0], p[1], x, y], m2 = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t];
       const v0 = [K[0] - H[0], K[1] - H[1]], v1 = [A[0] - K[0], A[1] - K[1]], c = (v0[0]*v1[0] + v0[1]*v1[1])/((Math.hypot(v0[0], v0[1])*Math.hypot(v1[0], v1[1])) || 1), bare = o.bare, w = LW*(bare ? 0.82 : 1)*(o.seat ? 0.93 : 1), am = (a, b2, t) => a + (b2 - a)*t;
@@ -250173,7 +250025,7 @@ class WorldScene extends Phaser.Scene {
       if(seenH(0, B)) line([onH(-0.14, 11.4, 1), onH(0, 12, 1.2), onH(0.14, 11.4, 1)], 0.75*B.xl, col); for(const s of [-1, 1]) if(seenH(s*0.72, B) && seenH(s*1.3, B)) line([onH(s*0.64, 11.6, 0.9), onH(s*1.35, 12, 1)], 0.7*B.xl, col); };
     /* a hood down: a soft roll round the back of the neck */
     const hood = c => { const st = [], td = RB; for(let i = 0; i <= 8; i++){ const u = i/8, th = Math.PI*(1.12 + 0.76*u), m = Math.sin(Math.PI*u), R = r*0.62; st.push([Math.cos(th)*(R + 1.6), -td*0.16 + Math.sin(th)*(R*0.86 + m*1.4), shoulderH + 0.4 - m*r*0.26, 1.7 + m*2.4, 2 + m*r*0.36]); } tube(st, c, { level: true }); };
-    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
+    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, grip, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
   }
   drawPersonHullBodyAt(g, ax, ay, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe, walkPhase, moving, startleAlpha=0, liftT=0, onBeforeCarryArm=null, uniform=null, bothArms=false, pose=null){
     const cs = Math.cos(thW), sn = Math.sin(thW), LOD = this._pLod || 0, far = LOD === 2;
@@ -251009,11 +250861,19 @@ class WorldScene extends Phaser.Scene {
       else if(aidK === 'cane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.1 + 0.08*(moving ? walkPhase : 0); pose.bend = [0, 0]; pose.bend[aidIdx] = 0.12; }   // the cane hand, a touch forward
       else if(aidK === 'whiteCane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.42; pose.bend = [0, 0]; pose.bend[aidIdx] = -0.1; }   // the cane hand out ahead
     }
+    const RAISED = 0.5;
     /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyBoxHold; people kit P23): the
        arms swung in from the shoulders (pose.armOut, inward) till each hand is at the box's side, not in the air a hand's width past it */
-    if(pose && pose.hold && pose.hold.grip != null && !pose.armOut && pose.lift){ const sa = build.torsoW/2 - 1, gp = pose.hold.grip;
-      if(sa > gp + 1){ const o = [0, 1].map(i => { const l = pose.lift[i]; if(l == null) return 0; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[i] : (pose.bend || 0);
-          const dh = sleeveLen*Math.cos(ang) + foreLen*Math.cos(ang + bd); return -Math.asin(Math.min(0.8, (sa - gp)/Math.max(12, dh))); });
+    /* (and to anything else held before the middle of them, P25: its half width read off the thing itself, heldInfo; a small one -- a cup, a cone --
+       is in the near hand alone, the other arm, if it was only its mirror, let down) */
+    const HI = pose && pose.hold && !RB && PERSON_FOLK.on && !aid ? heldInfo(pose.hold) : null, HB = HI && !HI.raw && HI.c && !pose.holdBoth;
+    let heldOne = false;
+    if(HB && pose.lift && HI.w < HELD.one && pose.lift[1] != null && !pose.reach){ const b0 = Array.isArray(pose.bend) ? pose.bend : [pose.bend || 0, pose.bend || 0];
+      if(pose.lift[0] == null) heldOne = true;
+      else if(Math.abs(pose.lift[0] - pose.lift[1]) < 0.16 && Math.abs(b0[0] - b0[1]) < 0.4){ heldOne = true; pose = Object.assign({}, pose, { lift: [null, pose.lift[1]] }); } }
+    if(pose && pose.hold && (pose.hold.grip != null || HB) && !pose.armOut && pose.lift){ const sa = build.torsoW/2 - 1, gp = HB ? HI.w + 1.6 : pose.hold.grip;
+      if(sa > gp + 1 || HB && gp > sa + 1){ const o = [0, 1].map(i => { const l = pose.lift[i]; if(l == null) return 0; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[i] : (pose.bend || 0);
+          const dh = sleeveLen*Math.cos(ang) + foreLen*Math.cos(ang + bd); return -Math.asin(Math.max(-0.4, Math.min(0.8, (sa - gp)/Math.max(12, dh)))); });
         pose = Object.assign({}, pose, { armOut: o }); } }
     const F = aid && aid.frame || AID_METAL, chairHand = {};                                            // (the hands as the arms left them, for the rim)
     const aidDraw = pass => {
@@ -251117,10 +250977,22 @@ class WorldScene extends Phaser.Scene {
       }
     };
     let heldLate = null, capLateSkip = false, farArmLate = false, farCapDone = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
+    /* THE THING IN THE HAND AND THE HAND ON IT (P25; heldInfo): when it is laid -- 'pre', out before them with their back to the eye: before the body,
+       which covers it; 'mid', between their hands seen side on: over the body, under the near arm; 'arm', in the near hand, after that arm;
+       'late', they face the eye: over everything, the head too -- and then the fingers round it */
+    const heldHand = () => { const l = pose && pose.lift ? pose.lift[1] : null; if(l == null) return null; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[1] : (pose.bend || 0);
+      if(Math.abs(ang) > RAISED && !pose.holdRaised) return null;
+      const H = along(along([0, shoulderZ], ang, sleeveLen), ang + bd, foreLen + (HI.raw ? 0 : HELD.palm)), o = pose.armOut ? pose.armOut[1] : 0, a0 = nearSide*(build.torsoW/2 - 1), dh = H[1] - shoulderZ, c = Math.cos(nearSide*o), s = Math.sin(nearSide*o);
+      return o ? [a0 - dh*s, H[0], shoulderZ + dh*c] : [a0, H[0], H[1]]; };
+    const HP = HI && FB && !pose.holdBoth && !pose.part ? heldHand() : null, aV = Math.abs(aDir.x + aDir.y), bV = bDir.x + bDir.y;
+    const heldSlot = !HP ? null : HB && HP[1]*bV < 0 || !HB && Math.abs(HP[0])*aV + HP[1]*bV < 0 ? 'pre' : HB && !heldOne && aV > 0.8*Math.abs(bV) ? 'mid' : faceB > 0 ? 'late' : 'arm';
+    const heldGrip = () => { if(LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (!HI.raw || HELD.fist.some(k => PARTY_HOLD[k] === pose.hold))) FB.grip(HP, HI, { nearSide, one: heldOne, aV, bV }); };
+    const heldNow = () => { if(!HP) return; if(HI.under) heldGrip();
+      heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G, a: HP[0], hand: [HP[1], HP[2]], skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
+      if(!HI.under) heldGrip(); };
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
        bar) runs its sleeve back into the torso instead, so no lid shows beside the collar (Sir, 2026-10-24, "we see the top face") */
-    const RAISED = 0.5;
     /* (pose.armOut / pose.legOut [far, near]: each arm swung out to the side from its shoulder, each leg from its hip -- LX) */
     const lxOn = (side, out, a0, h0) => { const v = out ? out[side === nearSide ? 1 : 0] : 0; if(!v) return; const th = side*v; LX.on = true; LX.a0 = a0; LX.h0 = h0; LX.c = Math.cos(th); LX.s = Math.sin(th); };
     /* (phase: the far arm lifted forward while they face the eye is drawn in two -- 'back', the sleeve and its shoulder, before the torso,
@@ -251133,7 +251005,7 @@ class WorldScene extends Phaser.Scene {
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
-    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, from: front ? build.torsoD*0.46 : null }); };
+    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldOne), from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
       const shoulderAx = side*(build.torsoW/2 - 1); _armAC = shoulderAx;
@@ -251212,13 +251084,14 @@ class WorldScene extends Phaser.Scene {
            Fitness: "only has the kettle bell at the bottom of the rep". Without it a raised hand holds nothing, as before) */
         if(raised && !pose.holdRaised) return false;
         /* what it holds: over the face when they face the eye (after the head) */
-        if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
+        if(FB && HI && isCarryArm && !pose.holdBoth && !pose.part){ if(heldSlot === 'late') (heldLate || (heldLate = [])).push(null); else if(heldSlot === 'arm') heldNow(); }   // (P25: heldNow)
+        else if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
           /* (swung out to the side -- pose.armOut, LX -- the hand is where the arm put it: the crossing guard's STOP paddle stayed at her hip
              with her arm out and up, Sir, 2026-12-29: "the arm should be more out not bent and up") */
           let ha = shoulderAx, hh = Hd[1]; if(LX.on){ const da = ha - LX.a0, dh = hh - LX.h0; ha = LX.a0 + da*LX.c - dh*LX.s; hh = LX.h0 + da*LX.s + dh*LX.c; }
           const hp = G(ha, Hd[0], hh), at = { G, a: ha, hand: [Hd[0], hh], skin: handP, pose, mouth: [build.headR + 1, shoulderH + build.headR*0.6] };
-          if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else pose.hold(g, hp, this.K, at);
+          if(faceB > 0) (heldLate || (heldLate = [])).push([hp, at]); else heldPaint(g, pose.hold, hp, this.K, at, null, LOD < 2);
         }
         return raised ? false : undefined;
       }
@@ -251836,10 +251709,11 @@ class WorldScene extends Phaser.Scene {
 
     if(pose && pose.part === 'head'){ head(); if(faceB < 0){ hairBack(); veil(); } veilBand(); return; }
     if(onlyArms){ if(pose.part === 'armNear') arm(nearSide, true); else arm(-nearSide, false);
-                  if(heldLate) for(const q of heldLate) pose.hold(g, q[0], this.K, q[1]); return; }
+                  if(heldLate) for(const q of heldLate) if(q) heldPaint(g, pose.hold, q[0], this.K, q[1], null, LOD < 2); else heldNow(); return; }
     /* A KICK (this._personKick, set by a kicker's draw -- see PED_KICK): the
        near leg hinged at the hip into the forward plane, William's kickLeg */
     const kickAng = this._personKick || 0;
+    if(heldSlot === 'pre') heldNow();
     if(kickAng){
       leg(-nearSide);
       const cT = Math.cos(kickAng), sT = Math.sin(kickAng), hipAx = nearSide*build.hipW*0.3;
@@ -252009,6 +251883,7 @@ class WorldScene extends Phaser.Scene {
     /* a hand raised in front of the face (pose.armLate: the singer's
        microphone) goes over the head when they face the eye */
     const armLate = !!(pose && (pose.armLate || pose.armsLate) && faceB > 0);
+    if(heldSlot === 'mid') heldNow();
     PT && PT('nearArm');
     if(!armLate && !noNear && !nearAway && !armDone) arm(nearSide, true);
     PT && PT('aid'); aidDraw('front');
@@ -252020,7 +251895,7 @@ class WorldScene extends Phaser.Scene {
     if(farLate && !noArms){ PT && PT('farArmFront'); arm(-nearSide, false); }
     if(armLate && !noNear){ PT && PT('nearArm'); arm(nearSide, true); }
     PT && PT('held');
-    if(heldLate) for(const q of heldLate) pose.hold(g, q[0], this.K, q[1]);
+    if(heldLate) for(const q of heldLate) if(q) heldPaint(g, pose.hold, q[0], this.K, q[1], null, LOD < 2); else heldNow();
 
     if(startleAlpha > 0){
       const hp = G(0, 0, headH + build.headR + 4);
@@ -253488,7 +253363,15 @@ class WorldScene extends Phaser.Scene {
   /* GUS'S ANNIVERSARY (ANNIV): what is carried, at the hand hp --
      'flowers' ten red roses in kraft paper, a sprig of lavender;
      'note' a little blush envelope, sealed with a heart */
+  /* (P25: the ink of a thing drawn at a hand's place in the world -- draw(G) draws it on the ink's stand-in, heldInkOn; its colours follow) */
+  heldInkPass(g, draw){
+    if(g._heldInk || !PERSON_FOLK.on || this.K <= PERSON_DRAW.lodK2) return;
+    const own = Object.prototype.hasOwnProperty.call(this, 'quadOn') ? this.quadOn : null, G = heldInkOn(g, Math.max(PERSON_FOLK.inkMin, PERSON_FOLK.ink*this.K));
+    this.quadOn = (q, P, c, a) => { G.fillStyle(c, a); G.fillPoints(P); };
+    try { draw(G); } finally { if(own) this.quadOn = own; else delete this.quadOn; }
+  }
   drawHandGift(g, hp, kind){
+    if(kind !== 'flatsown') this.heldInkPass(g, G => this.drawHandGift(G, hp, kind));   // (its ink first: P25)
     const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), K = this.K;
     if(kind === 'flatsown'){ const p = this.W(hp.x, hp.y, hp.z); awardInHand(g, p.x, p.y + 2*K, K, 'goldtipsey'); return; }   // (the town's thanks, from number 4: SPECIAL DELIVERY)
     if(kind === 'soda' || kind === 'drawing'){ vdDrawHeld(this, g, hp, kind); return; }   // (VOLCANO DAY's box of baking soda and Mia's drawing)
@@ -297020,11 +296903,8 @@ const CHD_SHOW = ['lanterns', 'jackets', 'rope', 'shelves', 'charts'];
 const CHD_TAKE = { lanterns: 'lantern', jackets: 'jacket', rope: 'rope', shelves: 'tin' };
 function chdHold(s){
   if(s._chdH && s._chdH.v === s.visit) return s._chdH;
-  const hull = (g, at, pts, c) => { const P = pts.map(q => at.G(q[0], q[1], q[2])).sort((p, q) => p.x - q.x || p.y - q.y), cr = (o, a, b) => (a.x - o.x)*(b.y - o.y) - (a.y - o.y)*(b.x - o.x), lo = [], hi = [];
-    for(const p of P){ while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-    for(let i = P.length - 1; i >= 0; i--){ const p = P[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-    lo.pop(); hi.pop(); g.fillStyle(c, 1); g.fillPoints(lo.concat(hi).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (x0, x1, b0, b1, z0, z1) => { const o = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) o.push([x, b, z]); return o; };
+  const hull = heldHull;
+  const box = heldBox;
   const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   return (s._chdH = { v: s.visit,
     /* a brass lantern by its ring, at their side: the base, the glass, the cap, the ring */

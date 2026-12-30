@@ -346,6 +346,7 @@ graph LR
   pt1 --> pt1b
   r2b --> r3
   people-arms --> people-arms-sweep
+  people-arms-sweep --> people-held
   people-look --> people-images
 ```
 
@@ -1032,6 +1033,7 @@ graph LR
 ## People
 - [?] `people-arms` People's arms: no miming in the air -- every arm pose that uses or holds something shows the thing in the hand or stands at it; otherwise a plain standing pose (Sir, 2026-12-28: "they are miming in the air but not really doing anything"). Audit every pose and post, fix, add a rule to the people kit and a check
 - [?] `people-arms-sweep` People's arms sweep: every people type (street looks, rosters, mission and story people, race drivers, riders, workers in the open) checked for hands out at nothing, beyond the room census; fix any still miming (Sir, 2026-12-29: "go through all the people types and see if any are still doing it")
+- [?] `people-held` People hold things in their hands: fists and fingers round what they carry, and the held things redrawn in the people's look (Sir, 2026-12-30: "now that they have hands we need to work on how they old things and if the things that they hold need to be upgraded") [docs/kits/people.md (P25)]
 - [?] `people-look` The people redrawn: smooth hand-shaped bodies, small drawn faces, a thin ink line (look 3) (Sir, 2026-12-30: "i think 3 is the winner", "start building the new people into the game". People kit P24.) [docs/kits/people.md]
 - [?] `field-joggers` Ferris Field: no joggers; its strollers keep to the paths, clear of the beds (Sir, 2026-12-30: "joggers running through the planters", then "pull the joggers from this park its not for joggers".) [tools/review/folk_routes.js]
 - [?] `people-images` The street's people drawn from saved images (folkDraw) (Sir, 2026-12-30: "yes go with the saved images". Pavement, boardwalk, parks, garden, beach homes, shoppers, food trucks.) [docs/kits/people.md]
