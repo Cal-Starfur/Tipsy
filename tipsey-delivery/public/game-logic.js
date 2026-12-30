@@ -5838,7 +5838,9 @@ const FLEET_CTRL = {
          the UP / DOWN buttons (or Q / E, Space / Shift) work: auto, they raise or lower its cruise (fl.cruiseAdd);
          manual, they set the height itself (fl.zHold). Pushed into something it can clear, it hops over (fl.hopZ). */
       const sp = Math.hypot(fl.vx, fl.vy), under = flySurfaceZ(scene, ow.px, ow.py);
-      const climbIn = fl.man || FLY_KEYS.v;              // (the UP / DOWN buttons, or the keys)
+      /* (fl.work with lo / hi: LINING UP A LOAD -- the height is his alone: UP / DOWN move it, slowly (kz), and it stays where he leaves it) */
+      const climbBtn = fl.man || FLY_KEYS.v, ownZ = !!fl.work && fl.work.lo != null && !fl.hold, climbIn = ownZ ? 0 : climbBtn;              // (the UP / DOWN buttons, or the keys)
+      if(!ownZ) fl.wz = null;
       /* AHEAD: the tallest thing on its path, out as far as it needs to climb over the tallest it could meet at its
          speed (the climb's time at that speed, plus a margin), along its middle and either side of its width */
       let ahead = under;
@@ -5866,7 +5868,8 @@ const FLEET_CTRL = {
         if(fl.hopZ != null) zt = Math.max(zt, fl.hopZ);
         fl.zHold = null;
       }
-      if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z; else if(fl.loadZ) zt = Math.max(zt, hillZ + fl.loadZ);   // (loadZ: a load hung under it, kept clear of the ground)
+      if(ownZ){ fl.wz = Math.max(fl.work.lo, Math.min(fl.work.hi, (fl.wz == null ? ow.z : fl.wz) + climbBtn*C.climb*fl.work.kz*dt)); zt = fl.wz; if(fl.zHold != null) fl.zHold = zt; }
+      else if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z; else if(fl.loadZ) zt = Math.max(zt, hillZ + fl.loadZ);   // (loadZ: a load hung under it, kept clear of the ground)
       zt = Math.min(CEIL, zt);
       fl.zt = zt;
       { const vzT = Math.max(-C.climb*0.8, Math.min(C.climb, (zt - ow.z)*0.006));
@@ -6038,7 +6041,7 @@ function flyUiTick(){
   btn.classList.toggle("hidden", !verb);
   if(verb && btn.textContent !== verb) btn.textContent = verb;
   /* the height controls: whenever it is up (in either mode) */
-  const winch = typeof cplWinchOut === "function" && cplWinchOut();              // (its height is kept while the winch works)
+  const winch = typeof cplHeightKept === "function" && cplHeightKept();          // (its height is kept while the winch works, and with a load on till it is by its place)
   const up = !!(play && C && fl && !winch && (fl.ph === "air" || fl.ph === "takeoff" || fl.ph === "land"));
   alt.classList.toggle("hidden", !up);
   if(!up && fl && fl.man){ fl.man = 0; for(const b of alt.querySelectorAll("button.on")) b.classList.remove("on"); }
@@ -6051,7 +6054,7 @@ function flyBarTick(){
   if(!alt || alt.classList.contains("hidden")) return;
   const s = scn(), ow = s && s.ow, fl = ow && ow.fly, C = flyCtl();
   if(!fl || !C) return;
-  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), lz = flyStopLift(ow.px, ow.py), top = (C.ceilZ + lz)*1.12;
+  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), lz = flyStopLift(ow.px, ow.py), aim = typeof cplAimBar === "function" ? cplAimBar() : null, top = aim ? 1300 : (C.ceilZ + lz)*1.12;
   const y = z => Math.max(0, Math.min(Hh, (z - g)/top*Hh));
   const set = (sel, k, v) => { const el = bar.querySelector(sel); const t = v.toFixed(0) + "px"; if(el.style[k] !== t) el.style[k] = t; return el; };
   set(".fbCeil", "bottom", 3 + y(C.ceilZ + lz + g) - 1);
@@ -6060,6 +6063,9 @@ function flyBarTick(){
   aEl.classList.toggle("over", ah + 12 > C.ceilZ + lz + g);
   set(".fbTgt", "bottom", 3 + y(fl.zt != null ? fl.zt : ow.z));
   set(".fbCraft", "bottom", 3 + y(ow.z) - 8);
+  { const el = bar.querySelector(".fbAim"); el.style.display = aim ? "block" : "none";
+    if(aim){ const a = y(aim.z - aim.tol), h = Math.max(14, y(aim.z + aim.tol) - a); set(".fbAim", "bottom", 3 + (y(aim.z) - h/2)); set(".fbAim", "height", h); el.classList.toggle("ok", aim.d === 0); }
+    document.getElementById("flyUp").classList.toggle("want", !!aim && aim.d > 0); document.getElementById("flyDn").classList.toggle("want", !!aim && aim.d < 0); }
   const m = Math.max(0, Math.round((ow.z - g)*1.75/PERSON_H)) + " m", mEl = bar.querySelector(".fbM");
   if(mEl.textContent !== m) mEl.textContent = m;
 }
@@ -66240,7 +66246,7 @@ setInterval(() => { const P = PSPRINT; if(P.st === 'idle') return; const sc = ty
 /* the start's beacon (the award's item, as a challenge's start floats its own), the finish's flag while he runs */
 SEASON_HOOKS.bays.push(scene => { const S = psSite(), P = PSPRINT; if(!S || scene._inside) return null;
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, S.finish, { icon: 'flag' });
-  if(!psOpen() || storiesHidden() || FU.run) return null;
+  if(!psOpen() || storyDone('palmline-sprint') || storiesHidden() || FU.run) return null;   // (won: its trigger gone, the painted line still starts a run)
   return Object.assign({}, S.start, { icon: 'racenumber' }); });
 
 /* ---- FAVOUR: BETTER BALANCE (fv-balance, docs/favours-plan.md; Sir, 2026-12-28: "Better balance so his tip meter would be less sensitive") ----
@@ -66450,7 +66456,7 @@ SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside || !rrOpen()) return;
 });
 SEASON_HOOKS.bays.push(scene => { if(scene._inside) return null; const P = RIPPLE;
   if(P.st === 'run' || P.st === 'count') return Object.assign({}, rrFinish(), { icon: 'flag', beaconOnly: true });
-  if(!rrOpen() || storiesHidden() || FU.run) return null;
+  if(!rrOpen() || storyDone('ripple-run') || storiesHidden() || FU.run) return null;   // (won: its trigger gone, a stop at the start still runs it)
   return Object.assign({}, rrStart(), { icon: 'sanddollar' }); });
 
 /* ---- FAVOUR: FROZEN CARRY (fv-frozen, docs/favours-plan.md; Sir, 2026-12-28: "Frozen carry would work too ... Maybe he can't get anything from
@@ -208692,8 +208698,9 @@ const CPL_RUN = {
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the rig's
      guide line comes down to Wren's hands, on the pavement by the trailer's side; takeMs: her hauling it on; near: how close to a gap it can
-     start; upNear: how near the truck it goes up to its hover; over: how near over the letter the rig can start down; tol: how true over the pegs the letter must hang to go onto them; stop: how far down it waits till it is */
-  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, upNear: 1500, over: 150, near: 320, tol: 38, stop: 0.9, k: 0.35 },
+     start; zone: how near the truck or a gap the height is his to set (UP / DOWN) and the view wide; pick: the drone's height over the deck to put the rig
+     down (its folded rig just clear of the letter's top); tol, tolZ: how true he must be, across and in height, to start the rig or the letter down; stop: how far down it waits till it is */
+  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, zone: 1400, pick: 710, near: 320, tol: 38, tolZ: 38, stop: 0.9, k: 0.35 },
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
      end (clear of the corner's zebra), facing west with the traffic of the near lane; in from the east past the view's edge,
      away west past it. The hood lock lets the kerb lane and the park in (CPL_ANNEX) */
@@ -208701,6 +208708,7 @@ const CPL_RUN = {
   kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900,   // (v: a truck's cruise, under the cars' 0.32)
           first: { ms: 3200, vMax: 0.62, brakeMs: 900 } },    // (the first one, which he is waiting for: Sir, 2026-12-28, "it takes to long to roll in" -- at the kerb in about ms from where it comes into view)
   load: ['A', 'S', 'A'],
+  carry: 1160,                              // its height over the ground on the way with a letter on: he comes down from it to the gap's
   hover: 880,                               // the drone's hover over a trailer, and its height over the ground with a letter on: the letter hangs 600 under it
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
   rigger: { x: 29740, y: -600 },            // Wren Ochoa's place: the pavement by the trailer, near where the cables come down
@@ -208939,7 +208947,9 @@ function cplQueueConvoy(scene, vq){
     if(!p || !scene.visWorldPt(p.x, p.y, 520, 560)) continue;
     const wp = p.moving ? ((p.x/40) % 1000) : 0, seed = 0x5e7 + T.k*977, drv = trafficDriverData("semiflat", seed);
     /* the letter goes with the trailer (data.load: drawn with it, turned as it is) */
+    const shd = T.st === 'parked' ? cplShadowAt() : null;
     const load = (gg, tx, ty, tf) => {
+      if(shd) cplDrawDeckShadow(scene, gg, shd);
       if(T.letter){ const Lp = cplDeckLetter(tx, ty, tf), K = scene.K, cy = Math.cos(Lp.yaw), sy = Math.sin(Lp.yaw), W = (dx, dy, z) => scene.W(Lp.x + dx*cy - dy*sy, Lp.y + dx*sy + dy*cy, z);
         /* the A-frame behind it: two raked posts and a ridge, the letter standing against them */
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
@@ -208953,7 +208963,7 @@ function cplQueueConvoy(scene, vq){
     if(cab){                                                                     // (Hollis and Wren in it, or getting out: live, the letter over its deck)
       vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed, joint);
     }
-    else if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
+    else if(p.moving || shd) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
     else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi4|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
@@ -209158,15 +209168,31 @@ function cplDecline(){
 /* ==================== THE WINCH ==================== */
 /* what the button does now (held), or null: the rig down over the letter, the letter up off its truck, the letter down onto its pegs */
 function cplVerb(scene){
-  const ow = scene && scene.ow, R = CPL, Wn = CPL_RUN.winch;
+  const ow = scene && scene.ow, R = CPL;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air') return null;
-  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.over)) ? 'Lower rig' : null;
+  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && cplAligned(ow, cplOver().x, cplOver().y, cplPickZ()).ok)) ? 'Lower rig' : null;
   if(R.stage === 'lift') return 'Raise letter';
-  if(R.stage === 'fly') return R.u > 0 || cplNearGap(ow) >= 0 ? 'Lower letter' : null;
+  if(R.stage === 'fly'){ const i = cplNearGap(ow); return R.u > 0 || (i >= 0 && cplTrue(ow, i)) ? 'Lower letter' : null; }
   return null;
 }
 /* the cables or the letter are out: the drone's height is kept for it */
 function cplWinchOut(){ const s = scn(), f = s && s.ow && s.ow.fly; return FLEET_LOAN === 'dronelift' && !!f && !!(f.hold || f.work || f.loadZ); }
+/* its height is not his: held, winding, or on the way with a letter */
+function cplHeightKept(){ const s = scn(), f = s && s.ow && s.ow.fly; return cplWinchOut() && !(f.work && f.work.lo != null && !f.hold); }
+/* LINING UP (Sir, 2026-12-30: "i want the player to have to align not only the target properly but also the height of the drone"): across (at) and
+   in height (up: 0 there, else the way to go), each its own; the button comes up only when both are */
+function cplPickZ(){ return cplOver().z + CPL_RUN.winch.pick; }
+function cplAligned(ow, x, y, z){ const Wn = CPL_RUN.winch, at = Math.hypot(ow.px - x, ow.py - y) < Wn.tol, dz = z - ow.z, up = Math.abs(dz) < Wn.tolZ ? 0 : Math.sign(dz); return { at, up, ok: at && !up }; }
+/* by the place at (x, y): the stick slower the nearer he is, the height his between lo and hi */
+function cplWork(ow, x, y, lo, hi){ const d = Math.hypot(ow.px - x, ow.py - y); return d < CPL_RUN.winch.zone ? { k: Math.max(0.4, Math.min(1, d/600)), kz: 0.7, lo, hi } : null; }
+/* the open gap for the letter he carries that he is nearest to, whatever the distance, or -1 */
+function cplGapNearest(ow){
+  let best = -1, bd = Infinity;
+  if(CPL.carry) for(const i of cplGapsFor(CPL.carry.ch)){ const S = cplSlot(i), d = Math.hypot(ow.px - S.x, ow.py - S.y); if(d < bd){ bd = d; best = i; } }
+  return best;
+}
+/* for the height bar: the height to be at, how near is near enough, and which way (0 there) */
+function cplAimBar(){ const s = scn(), f = s && s.ow && s.ow.fly; if(!f || !f.work || f.work.lo == null || f.hold) return null; const A = cplAim(); return A ? { z: A.z, tol: CPL_RUN.winch.tolZ, d: A.up } : null; }
 /* the open gap of the letter he carries that he is near enough to lower at (its index), or -1 */
 function cplNearGap(ow){
   if(!CPL.carry) return -1;
@@ -209180,7 +209206,7 @@ function cplView(on){
   else if(CPL.zoom0 != null){ if(zoomDepth === 3){ zoomDepth = CPL.zoom0; zoomApply(); } CPL.zoom0 = null; }
 }
 /* it hangs true over the pegs of gap i */
-function cplTrue(ow, i){ const S = cplSlot(i), t = CPL_RUN.winch.tol; return Math.abs(ow.px - S.x) < t && Math.abs(ow.py - S.y) < t; }
+function cplTrue(ow, i){ const S = cplSlot(i); return cplAligned(ow, S.x, S.y, S.z).ok; }
 (function cplWinchBind(){
   if(typeof document === "undefined") return;
   const bind = () => {
@@ -209264,45 +209290,54 @@ function cplDrawGuide(scene, g, L, ok){
     g.fillStyle(ok ? 0x4fd07e : 0xffffff, ok ? 0.5 : 0.3); g.fillPoints(pts, true); }
 }
 /* ==================== THE AIM MARK ====================
-   (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters. the target is a flag thats on the
-   ground but thats no help because you cant see it from where you need to land the letter")
-   What is on the ground is hundreds of units down the screen from the drone over it, so the mark is up where the drone is: a ring straight over the
-   truck's letter, at the hover it comes up to there, or over the gap at its own height, a line down from it to the place, and, with a letter on, the letter's outline hanging where
-   it must hang, at the height it hangs now. At one height, together on the screen is together in the world. Amber; green once he is true. */
-const CPL_AIM = { r: 178, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
+   (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters"; 2026-12-30: "its still not clear why the
+   letter and the lift dont line up visually ... the target on the placement is moving as the drone goes up")
+   On the screen, higher and farther back look the same, so the mark shows the two apart, and it stands still in the world:
+   ACROSS: a disc on the letter's top (or on the pegs), and a line straight down from what hangs under the drone to a dot at that same height: the dot on
+   the disc is over it, whatever his height. The disc goes green.
+   HEIGHT: a ring where the drone's rotors are to be, and with a letter on, its outline where it is to hang: up or down into it (the height bar has the
+   same height on it). The ring goes green at the height; the outline when both are true. */
+const CPL_AIM = { r: 176, rotor: 76, spot: 44, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
 let _cplAimNear = false;
-/* where he is to be now: { x, y, foot (the place's own height), ok, letter (its gap, with one on), near }, or null */
+/* where he is to be now: { x, y, z, foot (the place's own height), at, up, ok (cplAligned), letter (its gap, with one on), near }, or null */
 function cplAim(){
   const s = scn(), ow = s && s.ow, R = CPL;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air'){ _cplAimNear = false; return null; }
   let A = null;
-  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, z: CPL_RUN.hover, foot: D.z + CPL_PLAN.H, ok: !!cplVerb(s) && Math.hypot(ow.px - D.x, ow.py - D.y) < 60 && Math.abs(ow.z - CPL_RUN.hover) < 60, letter: null }; }
+  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, z: cplPickZ(), foot: D.z + CPL_PLAN.H, letter: null }; }
   else if(R.stage === 'fly' && R.carry){
-    const g = cplGapsFor(R.carry.ch), n = R.u > 0 && R.slot >= 0 ? R.slot : cplNearGap(ow), i = n >= 0 ? n : g.length ? g[0] : -1;
-    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, z: ow.z, foot: S.L.z0, ok: cplTrue(ow, i), letter: S.L }; }
+    const i = R.u > 0 && R.slot >= 0 ? R.slot : cplGapNearest(ow);
+    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, z: S.z, foot: S.L.z0, letter: S.L }; }
   }
   if(!A){ _cplAimNear = false; return null; }
   { const q = s.W(A.x, A.y, A.z), m = (_cplAimNear ? -0.02 : 0.1), w = s.vpW(), h = s.vpH();      // (near: the ring in the picture, whatever his view)
     _cplAimNear = Math.hypot(ow.px - A.x, ow.py - A.y) < 2400 && q.x > w*m && q.x < w*(1 - m) && q.y > h*m && q.y < h*(1 - m); }
-  A.near = _cplAimNear; return A;
+  A.near = _cplAimNear; return Object.assign(A, cplAligned(ow, A.x, A.y, A.z));
 }
 /* a letter's outline, edge by edge */
 const _cplEdges = {};
 function cplGlyphEdge(ch){ return _cplEdges[ch] || (_cplEdges[ch] = cplGlyphOf(ch).loops.reduce((o, L) => o.concat(L.map((a, i) => [a, L[(i + 1) % L.length]])), [])); }
-/* the ring at the drone's height and the line down from it (under the drone) */
-function cplDrawAimRing(scene, g, A, z, now){
-  const C = CPL_AIM, K = scene.K, N = 40, col = A.ok ? C.ok : C.off, pt = (r, a) => scene.W(A.x + Math.cos(a)*r, A.y + Math.sin(a)*r, z);
-  const ring = []; for(let k = 0; k < N; k++) ring.push(pt(C.r, k*Math.PI*2/N));
-  g.fillStyle(col, A.ok ? 0.26 : 0.14); g.fillPoints(ring, true);
-  const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y);
-  const a = scene.W(A.x, A.y, z), b = scene.W(A.x, A.y, A.foot), n = Math.max(2, Math.round(Math.abs(b.y - a.y)/Math.max(6, 34*K)));
-  for(const [w, c, al] of [[11, C.dark, 0.5], [6, col, 1]]){
-    g.lineStyle(Math.max(w > 8 ? 3.5 : 1.8, w*K), c, al);
-    for(let k = 0; k < N; k++) seg(ring[k], ring[(k + 1) % N]);
-    for(let k = 0; k < 4; k++) seg(pt(C.r - 46, k*Math.PI/2), pt(C.r, k*Math.PI/2));
-    for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
+/* the ring at the rotors' height, its line down to the disc on the place, and the drone's own line down (from: where it starts) to its dot */
+function cplDrawAimRing(scene, g, A, from){
+  const C = CPL_AIM, K = scene.K, N = 40, zr = A.z + C.rotor, cR = A.up ? C.off : C.ok, cD = A.at ? C.ok : C.off;
+  const pt = (x, y, r, a, z) => scene.W(x + Math.cos(a)*r, y + Math.sin(a)*r, z), disc = (x, y, r, z) => { const o = []; for(let k = 0; k < N; k++) o.push(pt(x, y, r, k*Math.PI*2/N, z)); return o; };
+  const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y), loop = P => { for(let k = 0; k < P.length; k++) seg(P[k], P[(k + 1) % P.length]); };
+  const pen = (w, c, al) => g.lineStyle(Math.max(w > 8 ? 3.5 : 1.8, w*K), c, al);
+  const ring = disc(A.x, A.y, C.r, zr), spot = disc(A.x, A.y, C.spot, A.foot + 1), a = scene.W(A.x, A.y, zr), b = scene.W(A.x, A.y, A.foot), n = Math.max(2, Math.round(Math.abs(b.y - a.y)/Math.max(6, 34*K)));
+  g.fillStyle(cR, 0.12); g.fillPoints(ring, true); g.fillStyle(cD, 0.45); g.fillPoints(spot, true);
+  for(const dark of [true, false]){
+    const w = dark ? 11 : 6, al = dark ? 0.5 : 1;
+    pen(w, dark ? C.dark : cR, al); loop(ring);
+    pen(w, dark ? C.dark : cD, al); loop(spot);
+    if(!A.letter) for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
   }
+  if(A.letter && Math.abs(flyTerrainZ(scene, from.x, from.y) - A.foot) > 40) return;       // (not yet over the letters' own shelf: the dot would hang in the air)
+  const p = scene.W(from.x, from.y, Math.max(from.z, A.foot)), q = scene.W(from.x, from.y, A.foot + 1);
+  for(const dark of [true, false]){ pen(dark ? 10 : 5, dark ? C.dark : 0xffffff, dark ? 0.5 : 1); seg(p, q); }
+  g.fillStyle(C.dark, 0.6); g.fillPoints(disc(from.x, from.y, 19, A.foot + 1), true); g.fillStyle(0xffffff, 1); g.fillPoints(disc(from.x, from.y, 13, A.foot + 1), true);
 }
+/* a letter's foot, hung under the drone at height z */
+function cplHungFoot(z){ return z - CPL_RIG.ringDrop - CPL_RIG.hang; }
 /* the outline the letter is to fill, its foot at z (over the letter, so it is never lost behind it) */
 function cplDrawAimLetter(scene, g, A, z){
   const C = CPL_AIM, K = scene.K, L = A.letter, E = cplGlyphEdge(L.ch), P = ([u, v]) => scene.W(L.xc + u - CPL_PLAN.W/2, L.yf, z + v);
@@ -209312,9 +209347,10 @@ function cplDrawAimLetter(scene, g, A, z){
   }
 }
 function cplQueueAim(scene, vq, now){
-  const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, ow.z + 300)) return;
-  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, A.z + 12, now) });
-  if(A.letter){ const o = cplLoadAt(ow.px, ow.py, ow.z); vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, Math.max(A.foot, o.bz)) }); }
+  const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, A.z + 300)) return;
+  const o = A.letter ? cplLoadAt(ow.px, ow.py, ow.z) : null, from = o ? { x: o.bx, y: o.by, z: o.bz } : { x: ow.px, y: ow.py, z: ow.z - 40 };
+  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, from) });
+  if(A.letter && !(CPL.u > 0)) vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, cplHungFoot(A.z)) });      // (where it is to hang; on the way down the pegs' own shape has it)
 }
 /* the loan ends: he is Tipsey again on the bay; the drone flies itself home, south past the view's edge */
 function cplLoanEnd(scene){
@@ -209377,7 +209413,7 @@ function cplTick(scene, ow){
   if(FLEET_LOAN === 'dronelift' && ow.fly){
     const fl = ow.fly, load = !!R.carry && (R.stage === 'lift' || R.stage === 'fly');
     cplSwingTick(ow, now, dtW); cplTagTick(ow, now, dtW);
-    fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.hover : 0;
+    fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.carry : 0;
     if(fl.hold || fl.work || load) fl.ceilUp = 260; else if(fl.ceilUp) fl.ceilUp = Math.max(0, fl.ceilUp - dtW*0.12);   // (room for the letter under it; let down easily after)
   }
   switch(R.stage){
@@ -209414,13 +209450,12 @@ function cplTick(scene, ow){
       /* by the trailer, in the air, the truck parked: he holds the button, the rig comes down over the letter and Wren walks out to its guide line */
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!fl || fl.ph !== 'air') return;
-      /* up at its hover on the way in, over the letter's top: at its cruise it came in level with the letter's middle, and lined up it stood in the letter
-         (Sir, 2026-12-30: "visually the alignment doesnt make sense") */
-      if(!fl.hold) fl.work = Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.upNear ? { k: 1, z: CPL_RUN.hover } : null;
+      /* by the truck its height is his: up to the ring, over the letter. It never comes down into the letter: over it, its floor is the letter's top */
+      if(!fl.hold){ const D = cplOver(), d = Math.hypot(ow.px - D.x, ow.py - D.y); fl.work = cplWork(ow, D.x, D.y, 260 + (D.z + CPL_PLAN.H + 90 - 260)*Math.max(0, Math.min(1, (460 - d)/200)), 1200); }
       if(!fl.hold) cplView(!!fl.work);                      // (wide: the drone over the letter, and the truck under it, all in the picture)
       if(R.held && cplVerb(scene)){
         fl.work = null;
-        { const D = cplOver(); fl.hold = { x: D.x, y: D.y, z: CPL_RUN.hover }; }
+        { const D = cplOver(); fl.hold = { x: D.x, y: D.y, z: cplPickZ() }; }
         R.u = Math.min(1, R.u + dtW/Wn.cableMs);
         if(!R.rig){
           const p = cplRiggerAt(now) || CPL_RUN.rigger, to = { x: Wn.hook.x + 24, y: Wn.hook.y - 14 };
@@ -209438,7 +209473,7 @@ function cplTick(scene, ow){
       const T = R.trucks[R.cur], D = cplOver();
       if(R.rig) R.rig.leave = now;
       T.letter = false; R.carry = { ch: T.ch }; R.u = 0; R.hookT = 0; R.stage = 'lift';
-      ow.fly.hold = { x: D.x, y: D.y, z: CPL_RUN.hover };                   // (over the letter, to draw it straight up)
+      ow.fly.hold = { x: D.x, y: D.y, z: cplPickZ() };                   // (over the letter, to draw it straight up)
       if(R.cur === 0) scene.npcSay('cplRig', () => cplRiggerAt(scene.time.now), "She's on! Easy, she swings in this wind.", 2800);
       const g = cplGapsFor(T.ch); if(g.length) cplCrewGo(now, g[0]);
       if(typeof sfxThump === "function") sfxThump(0.3);
@@ -209446,6 +209481,7 @@ function cplTick(scene, ow){
     }
     case 'lift':
       if(R.held) R.u = Math.min(1, R.u + dtW/CPL_RUN.winch.liftMs);
+      if(ow.fly && ow.fly.hold) ow.fly.hold.z = cplPickZ() + (CPL_RUN.hover - cplPickZ())*R.u;      // (the drone rises with it)
       if(R.u >= 1){
         R.stage = 'fly'; R.u = 0; R.held = false; if(ow.fly) ow.fly.hold = null; cplView(false);
         /* the empty truck pulls away; the next one comes once it is on its way */
@@ -209456,10 +209492,12 @@ function cplTick(scene, ow){
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!(fl && fl.ph === 'air') || !R.carry) return;
       const i = cplNearGap(ow);
+      /* by the gap its height is his, as at the truck: down (or up) to the ring, till the letter fills its outline */
+      if(!(R.u > 0)){ const n = cplGapNearest(ow), S = n >= 0 ? cplSlot(n) : null; fl.work = S ? cplWork(ow, S.x, S.y, S.z - 170, S.z + 420) : null; cplView(!!fl.work); }
       if(i < 0){
         /* strayed off with the letter part down: it winds itself back in */
         if(R.u > 0) R.u = Math.max(0, R.u - dtW/1600);
-        if(!(R.u > 0)){ fl.work = null; R.slot = -1; cplView(false); }
+        if(!(R.u > 0)) R.slot = -1;
         for(const j of cplOpenGaps()){
           const S = cplSlot(j);
           if(Math.hypot(ow.px - S.x, ow.py - S.y) >= 260 || cplLetters()[j].ch === R.carry.ch || now - R.wrongT <= 6000) continue;
@@ -209470,10 +209508,9 @@ function cplTick(scene, ow){
       }
       R.slot = i;
       if(!(R.crew && R.crew.some(W => W && W.gap === i && W.leave == null))) cplCrewGo(now, i);
-      if(R.held){
+      if(R.held && (R.u > 0 || cplTrue(ow, i))){
         /* it goes down as he holds; the last of it only true over the pegs, with the crew there to take it */
         const S = cplSlot(i), ok = cplTrue(ow, i) && cplCrewThere(now, i) && !!CPL.tags && CPL.tags.every(T => T.st === 'hold');   // (each with their line)
-        if(!fl.work) cplView(true);
         fl.work = { k: Wn.k, z: S.z };
         const top = ok || R.u > Wn.stop ? 1 : Wn.stop;
         if(ow.z > S.z - 60) R.u = Math.min(top, R.u + dtW/Wn.setMs);       // (up at its height first: room for the letter to hang)
@@ -209482,7 +209519,7 @@ function cplTick(scene, ow){
           R.stage = 'set'; R.held = false; R.boltT0 = now; fl.work = null; fl.hold = { x: ow.px, y: ow.py, z: S.z };
           if(typeof sfxThump === "function") sfxThump(0.4);
         }
-      } else if(!(R.u > 0)){ fl.work = null; cplView(false); }
+      }
       return;
     }
     case 'set':
@@ -209508,6 +209545,20 @@ function cplTick(scene, ow){
       }
       return;
   }
+}
+/* THE DRONE'S SHADOW OVER THE TRUCK (Sir, 2026-12-30: "if you look at the shadow thats not over the A"): straight down onto the deck round the letter's
+   foot, painted between the deck and the letter; what misses the deck lies on the road, under the truck (cplShadowDepth), never over it */
+function cplShadowAt(){
+  const s = scn(), ow = s && s.ow; if(FLEET_LOAN !== 'dronelift' || !ow || !flyAirborne(ow)) return null;
+  const D = cplOver(); return Math.abs(ow.px - D.x) < 620 && Math.abs(ow.py - D.y) < 420 ? { x: ow.px, y: ow.py, z: ow.z } : null;
+}
+function cplShadowDepth(d0){ const T = CPL.trucks && CPL.trucks[CPL.cur]; return T && T.st === 'parked' && cplShadowAt() ? Math.min(d0, CPL_RUN.kerb.x + CPL_RUN.kerb.y - 0.5) : d0; }
+function cplDrawDeckShadow(scene, g, S){
+  const Kb = CPL_RUN.kerb, Dk = rigDeck('semiflat'), hw = 52, z = Dk.h + 1, x0 = Kb.x - Dk.a1, x1 = Kb.x - Dk.a0, lift = S.z - z, r = DRONES.dronelift.ARMR*0.62*(1 + Math.min(lift, 900)/1100), a = 0.2*Math.max(0.3, 1 - lift/1500);
+  const cl = (v, p, q) => Math.max(p, Math.min(q, v));
+  for(const [rr, aa] of [[1.05, a*1.2], [0.8, a*1.5]]){ const R = r*rr; if(S.x + R < x0 || S.x - R > x1 || S.y + R < Kb.y - hw || S.y - R > Kb.y + hw) continue;
+    const P = []; for(let i = 0; i < 40; i++){ const h = i/40*Math.PI*2; P.push(scene.W(cl(S.x + Math.cos(h)*R, x0, x1), cl(S.y + Math.sin(h)*R, Kb.y - hw, Kb.y + hw), z)); }
+    g.fillStyle(0x000000, aa); g.fillPoints(P, true); }
 }
 /* the story's live pieces in the world: the convoy, the drone flying home on its own, the letter while it is set, the one
    being bolted, Tipsey parked on the bay while he flies */
@@ -239907,7 +239958,7 @@ class WorldScene extends Phaser.Scene {
       const hidden = roof && this._visBlocks && this.xrayCoverageAt(sx, sy, sz + 4, this._visBlocks, this._visLots, false) > 0;
       if(lift > 3 && !hidden){
         const d0 = this.botX + this.botY;
-        worldVQ.push({ depth: roof ? d0 + this.flyDepthLift() - 0.3 : Math.max(d0, this.ow.on ? duneDepthAt(r.grid, sx, sy) : -Infinity) - 0.3,
+        worldVQ.push({ depth: roof ? d0 + this.flyDepthLift() - 0.3 : cplShadowDepth(Math.max(d0, this.ow.on ? duneDepthAt(r.grid, sx, sy) : -Infinity) - 0.3),
                        fn: (gg) => this.inRoomCoords(() => this.drawFlyShadow(gg, sx, sy, sz, lift)) });
       }
     }
@@ -283188,12 +283239,13 @@ function rkCard(scene){
   else { [msg, sub] = (D.fails && D.fails[RK.fail]) || RK_FAILS[RK.fail] || ["Out of it.", ""]; if(RK.fail === 'ran out of time') sub = "Par is " + P.par + "s."; }
   const C = D.col || {}, sh = C.shade || '#2b2f38', ink = C.ink || '#1f7c79', noTime = RK.fail && RK.fail !== 'ran out of time' && RK.fail !== 'beaten';
   const row = h => `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;line-height:1.1;margin-top:3px">${h}</div>`;
+  const up = D.racer ? 'min(156px, 19vh)' : '-150px';   // (a league race's words go under the three of them by the karts, never over their heads)
   document.getElementById('rkCard')?.remove();
   const card = document.createElement('div'); card.id = 'rkCard';
   card.style.cssText = "position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,20,26,0);color:#fff;text-align:center;padding:24px";
   card.innerHTML =
-    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px ${sh};transform:translateY(-150px);color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
-     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px ${sh};transform:translateY(-150px)">${sub}</p>
+    `<h2 style="font-size:28px;margin:0 0 8px;text-shadow:0 2px 3px ${sh};transform:translateY(${up});color:${won ? '#7fe08a' : '#fff'}">${msg}</h2>
+     <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px ${sh};transform:translateY(${up})">${sub}</p>
      ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px"><button id="rkAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
        ${row(D.name)}
@@ -287422,9 +287474,18 @@ function kgPlan(id){
   const rr = mulberry32(0x6b61), trees = [], T = [[29200, 14500], [29900, 14620], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [31150, 11330], [31000, 13600], [31500, 13420], [32700, 13500], [33250, 13150], [32900, 11500], [33000, 10900], [35700, 10500], [36250, 10350], [36000, 10800], [29400, 10550], [29250, 11050]];
   for(const [x, y] of KT ? KT.trees : T) if(indIn(F, x, y) && far(x, y) > HW + 150 && !(KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 70)) trees.push({ x, y, h: 0.95 + rr()*0.3, col: rr() < 0.5 ? 0x4f8f3f : 0x5c9a48, seed: (rr()*1e9) | 0 });
   const xs = F.map(p => p[0]), ys = F.map(p => p[1]), K = i => ({ s: L*(0.06 + i*0.235), lat: (i % 2 ? 1 : -1)*52, want: (i % 2 ? 1 : -1)*52, v: 0, top: 0.40 + 0.022*((i*3) % 4), i });
-  const out = (_kgPlans[key] = { key, over, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); if(!id) _kgPlan = out;
+  const out = (_kgPlans[key] = { key, over, half: HW, sx: SX, b, ss, L, N, tyres, fence, trees, lamps: [], F, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], karts: [0, 1, 2, 3].map(K) }); kgLamps(out, KT, far); if(!id) _kgPlan = out;
   return out;
 }
+/* THE TRACK'S LAMPS (Sir, 2026-12-30: "if its nighttime can the race be night time too?"): the street's own lamp (drawLampHull) down one side of the road and then the other, its arm out over it, clear of the paddock, the pit lane, the tyres, the trees and
+   the bank; solid as a tree is. Seen from the city (kgQueue) and in the race (kgvLamp). a: the way the arm points */
+const KG_LAMP = { gap: 540, off: 100 };
+function kgLamps(P, KT, far){ const c = Math.cos, clear = (L, x, y, r) => L.every(o => Math.hypot(o.x - x, o.y - y) > r); let sd = 1;
+  for(let u = 300; u < P.L - 200; u += KG_LAMP.gap){ const bend = owWrapAngle(kgAt(P, u + 260, 0).th - kgAt(P, u - 260, 0).th), out = -Math.sign(bend);   // (on a bend its outside only: on the inside the race's camera swings past it)
+    for(const [k, o] of Math.abs(bend) > 0.2 ? [[out, 0], [out, 90]] : [[sd, 0], [-sd, 0]]){ const q = kgAt(P, u, 0), v = k*(P.half + KG_LAMP.off + o), x = q.x - Math.sin(q.th)*v, y = q.y + c(q.th)*v;
+      if((q.z || 0) > 0 || !indIn(P.F, x, y) || far(x, y) < P.half + KG_LAMP.off - 12 || (KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 60) || (x > 29200 && x < 30140 && y > 11400 && y < 13900)) continue;
+      if(!clear(P.trees, x, y, 120) || !clear(P.tyres, x, y, 80) || !clear(P.fence, x, y, 60) || !clear(P.lamps, x, y, 300)) continue;
+      P.lamps.push({ x, y, a: Math.atan2(q.y - y, q.x - x), seed: 0x1a40 + P.lamps.length*77 }); sd = -k; break; } } }
 /* a place on the line: s along it (it goes round), v across it */
 function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
   const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
@@ -287542,6 +287603,8 @@ function kgQueue(scene, vq){
   P.fence.forEach((f, i) => { if(scene.visWorldPt(f.x, f.y, 180, 120)) vq.push({ depth: f.x + f.y, fn: g => scene.bcDraw(g, "kg|f|" + i, f.x, f.y, gb => kgFence(scene, gb, f)) }); });
   P.tyres.forEach((T, i) => { if(scene.visWorldPt(T.x, T.y, 60, 60)) vq.push({ depth: T.x + T.y, fn: g => scene.bcDraw(g, "kg|t|" + i, T.x, T.y, gb => kgTyres(scene, gb, T)) }); });
   P.trees.forEach((t, i) => { if(scene.visWorldPt(t.x, t.y, 200, 380)) vq.push({ depth: t.x + t.y, fn: g => scene.bcDraw(g, "kg|tr|" + i, t.x, t.y, gb => scene.drawShadeTree(gb, t.x, t.y, t.h, t.col, mulberry32(t.seed), null)) }); });
+  P.lamps.forEach((t, i) => { if(!scene.visWorldPt(t.x, t.y, 200, 420)) return; const c = Math.cos(t.a), q = Math.sin(t.a), W = (a, b, z) => scene.W(t.x + b*c + a*q, t.y + b*q - a*c, z), hz = { lampSeed: t.seed };   // (its frame: b out along the arm; the post an image, its light live)
+    vq.push({ depth: t.x + t.y, fn: (g, now) => { scene.bcDraw(g, "kg|lp|" + i, t.x, t.y, gb => scene.drawLampHull(gb, W, 0, hz)); if(nightLevel() > 0.02){ scene._lampGlowOnly = true; scene.drawLampHull(scene.g, W, now, hz); scene._lampGlowOnly = false; } } }); });
   { const W = KG.wall, n = Math.round((W.y1 - W.y0)/100); for(let i = 0; i < n; i++){ const y0 = W.y0 + (W.y1 - W.y0)*i/n, y1 = W.y0 + (W.y1 - W.y0)*(i + 1)/n, y = (y0 + y1)/2; if(scene.visWorldPt(W.x, y, 80, 60)) vq.push({ depth: W.x + y, fn: g => scene.bcDraw(g, "kg|w|" + i, W.x, y, gb => { const o = { x: W.x, y, yaw: 0 }; fbBox(scene, gb, o, -10, 10, y0 - y, y1 - y, 0, 32, 0xcfcabd); fbBox(scene, gb, o, -12, 12, y0 - y, y1 - y, 32, 38, i % 2 ? KG.white : KG.red); }) }); } }
   /* the lights over the line: a post each side, the beam in four */
   { const y = KG.line - 40, V = KG.half + 28, x = 30300; if(scene.visWorldPt(x, y, 260, 320)){
@@ -287575,6 +287638,7 @@ function kgSolidAt(x, y, R){
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
   for(const t of P.trees) if(Math.hypot(x - t.x, y - t.y) < 24 + R) return FU_BLK;
+  for(const t of P.lamps) if(Math.hypot(x - t.x, y - t.y) < 9 + R) return FU_BLK;
   const W = KG.wall; if(seg([W.x, W.y0], [W.x, W.y1], R + 12) || box(KG.tower, 64, 64) || box(KG.kiosk, KG.kiosk.hw + 12, KG.kiosk.hd + 4)) return FU_BLK;
   for(const sd of [-1, 1]) if(Math.hypot(x - KG.gate.x, y - KG.gate.y - sd*KG.gate.half) < R + 11 || Math.hypot(x - P.sx - sd*(P.half + (KGL.on ? 14 : 28)), y - KG.line + 40) < R + 12) return FU_BLK;
   for(let i = 0; i < KG.bays.length; i++) if((i !== 1 && i !== 3 || !ktrOut()) && box({ x: 29752, y: KG.bays[i] }, 70, 36)) return FU_BLK;
@@ -287652,13 +287716,13 @@ function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.ti
    roll in on his scooter"): Tipsey can only say "Umm..."; Gideon comes along the pavement and in at the gate on his own white scooter (Sir, 2026-12-29: "lets have him ride his own white scooter"), stops at Tipsey's side, and only then has Tipsey his line.
    Told yes, it cuts to the grid, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
 function kglGidHere(){ return !!KGL.gid && kglGidKart(); }
-function kglGidWalk(pts, now, go){
+function kglGidWalk(pts, now, go, v = KGL_GID.v){
   for(let k = 0; k < 3; k++){ const o = [pts[0]]; for(let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], m = f => ({ x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f }); if(i > 1) o.push(m(0.25)); if(i < pts.length - 1) o.push(m(0.75)); } o.push(pts[pts.length - 1]); pts = o; }   // (round the corners)
   let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-  const br = Math.min(KGL_GID.brake, L); KGL.gid = { pts, t0: now, L, br, ms: (L + br)/KGL_GID.v, go, th: KGL.gid ? KGL.gid.th : Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) }; }
+  const br = Math.min(KGL_GID.brake, L); KGL.gid = { pts, t0: now, L, br, v, ms: (L + br)/v, go, th: KGL.gid ? KGL.gid.th : Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) }; }
 function kglGidAt(now){
   const G = KGL.gid; if(!G) return null; const Q = G.pts, e = Q[Q.length - 1], t = Math.max(0, now - G.t0); if(t >= G.ms || Q.length < 2) return { x: e.x, y: e.y, moving: false };
-  let d = t*KGL_GID.v; if(d > G.L - G.br){ const u = Math.min(1, (d - G.L + G.br)/(2*G.br)); d = G.L - G.br + G.br*(2*u - u*u); }
+  let d = t*G.v; if(d > G.L - G.br){ const u = Math.min(1, (d - G.L + G.br)/(2*G.br)); d = G.L - G.br + G.br*(2*u - u*u); }
   for(let i = 1; i < Q.length; i++){ const a = Q[i - 1], b = Q[i], l = Math.hypot(b.x - a.x, b.y - a.y); if(d < l) return { x: a.x + (b.x - a.x)*d/l, y: a.y + (b.y - a.y)*d/l, th: Math.atan2(b.y - a.y, b.x - a.x), moving: true }; d -= l; }
   return { x: e.x, y: e.y, moving: false }; }
 /* the way from one place to another clear of Tipsey and Axle: straight, else round one side of them or the other */
@@ -287682,12 +287746,19 @@ function kglGidGo(go, no){
   go(); }   // (straight to the start: Sir, 2026-12-30, "we dont need to see them get in the cars and pull up it should cut to the start of the race from there")
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
-  const p = out ? KGL_GID : kglGidAt(now); if(!scene.visProp("people", p.x, p.y)) return;
-  if(!out && p.moving) G.th = rivalFaceEase(G.th, p.th, 60);
-  const L = KGL_DRIVERS.gideon.look(), th = out ? 0 : G.th;
-  keyQueue(p.x, p.y, () => scene.drawScooterRider(layerFor(p.x, p.y), p.x, p.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, gscBrand(), t, 0, p.moving ? t*0.02 : null, out, L.uniform)); });
+  const L = KGL_DRIVERS.gideon.look(), at = out ? null : kglGidAt(now);
+  if(at && at.moving) G.th = rivalFaceEase(G.th, at.th, 60);
+  if(at && G.foot) fbPerson(scene, keyQueue, layerFor, { x: at.x, y: at.y, th: G.th, moving: at.moving }, L);   // (on his feet after the race, the scooter by his kart till he goes)
+  const park = out || G.foot, p = park ? KGL_GID : at, th = park ? 0 : G.th; if(!scene.visProp("people", p.x, p.y)) return;
+  keyQueue(p.x, p.y, () => scene.drawScooterRider(layerFor(p.x, p.y), p.x, p.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, gscBrand(), t, 0, p.moving ? t*0.02 : null, park, L.uniform)); });
+/* HE GOES (Sir, 2026-12-30: "Gideon not on his scooter until he leaves"): the card put away, he walks round to his scooter, hops on, and is out at the gate and off along the pavement; the bay asks nobody anything till he is gone (G.off) */
+function kglGidLeave(ow, now){
+  const G = KG.gate, a = kglGidAt(now), S = KGL_GID, w = KGL_BACK.gid.x, W = kglGidWay({ x: w, y: S.y - 20 }, { x: G.x + 60, y: G.y - 20 }, ow);
+  kglGidWalk([{ x: a.x, y: a.y }, { x: w + 20, y: S.y }, { x: S.x, y: S.y }], now, () => { kglGidWalk([{ x: S.x, y: S.y }, ...W, { x: G.x - 145, y: G.y + 10 }, { x: G.x - 150, y: G.y + 1500 }], scn().time.now + 350, () => { KGL.gid = null; }); KGL.gid.off = true; }, KGL_AX.v);
+  KGL.gid.foot = KGL.gid.off = true; }
 SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid; if(!G) return;
-  if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(RK.talk === 'picnic-park') go(); return; }
+  if(G.foot && !G.off && !rkShown() && !RK.talk && !RACER_OUT){ kglGidLeave(ow, now + 500); return; }
+  if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(G.off || RK.talk === 'picnic-park') go(); return; }
   if(rkHome() && !RK.talk && Math.hypot(ow.px - KTR_RIVAL.host.x, ow.py - KTR_RIVAL.host.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
 /* AXLE AT WORK, AND THE TRIGGER (Sir, 2026-12-29: "lets have a trigger. but axel is working on his cart and when we trigger he comes over to us"): a pickup bay just in from the gate, the mission's icon over it. Axle is bent over
    his kart with a drill; Tipsey stops on the bay, he leaves it and jogs over, stops face to face with him, and only then asks. Answered, he goes back to his kart, and the race waits till he is at it (KGL.axGo).
@@ -287712,22 +287783,23 @@ function kglAxTick(scene, ow, D){
     return; }
   KGL.axGo = null; kglAxBack();
   { const x = ow.px - p.x, y = ow.py - p.y, e = Math.hypot(x, y), r = D.rival.stand; if(e < r && e > 0.01 && !(ow.jumpZ > 40)){ ow.px += x/e*(r - e); ow.py += y/e*(r - e); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } }
-  if(RK.snooze === D.id && d > H.leave) RK.snooze = null;
-  if(RK.talk || RK.snooze === D.id || !owMatContains(scene, kglPad().mat) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
+  /* the bay is the mission's, gone once it is won (Sir, 2026-12-30: "after beating the race the mission trigger is still there"); after that he stops beside Axle at his kart for a race, as with any rival */
+  const story = kglStory(), near = Math.hypot(ow.px - p.x, ow.py - p.y); if(RK.snooze === D.id && (story ? d > H.leave : near > 260)) RK.snooze = null;
+  if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || (story ? !owMatContains(scene, kglPad().mat) : near > 150 || !p.work) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
-SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
+SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
 /* AFTER THE RACE (Sir, 2026-12-30: "let[']s not have them meet up on the course they can meet back up where they orig[i]nally talked by tipsy"): over the line, the confetti as he rolls on, and it cuts back to Tipsey by the karts, Gideon at his side
    and Axle before him, on his feet. Nobody waits on the course: a rival still out on it has the time he was running at */
-const KGL_BACK = { ms: 2600, x: 29570, y: 13300 };   // (by the karts, Tipsey in the middle: Sir, 2026-12-30, "closer to the carts tipsye in the middle")
+const KGL_BACK = { ms: 2600, x: 29572, y: 13292, gid: { x: 29610, y: 13165 }, ax: { x: 29610, y: 13455 } };   // (Sir, 2026-12-30: "closer to the carts tipsye in the middle", "put them each by [t]heir own carts": Gideon and Axle each behind his own, Tipsey between)
 function kglBack(scene){
   const D = rkD(), P = rkPlan(D), RV = RK.rival, ow = scene.ow, now = scene.time.now;
   if(!RV.done){ RV.done = true; const s0 = P.st.s, v = Math.max(100, (RV.s - s0)/Math.max(1, RK.el)), fin = RK.finT != null ? RK.total : RK.el; RV.t = fin + Math.max(0.1, Math.min(60, (P.fin.s - RV.s)/v)); }
-  KGL.ax = null; { const T = KGL.tip; if(T){ T.x = KGL_BACK.x; T.y = KGL_BACK.y; if(KGL.gid){ const q = kglGidSpot({ px: T.x, py: T.y }), H = kglAxBy(T.x, T.y); KGL.gid = { pts: [q], t0: 0, ms: 0, th: Math.atan2(H.y - q.y, H.x - q.x) }; } } }
+  KGL.ax = null; { const T = KGL.tip; if(T){ T.x = KGL_BACK.x; T.y = KGL_BACK.y; if(KGL.gid){ const q = KGL_BACK.gid; KGL.gid = { pts: [q], t0: 0, ms: 0, foot: true, th: Math.atan2(T.y - q.y, T.x - q.x) }; } } }
   RK.conf = null; RK.stage = 'done'; RK.finTalk = true; kglHome(scene); ow.vel = 0;
-  const to = kglAxBy(ow.px, ow.py), W = KGL.ax = meetWalk(ow, { x: to.x, y: to.y }, now - 1e5, 1, scene); W.walkMs = 1; W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
+  const W = KGL.ax = meetWalk(ow, { x: KGL_AX.x, y: KGL_AX.y }, now - 1e5, KGL_BACK.ax, scene); W.way = [W.from, { x: 29650, y: 13378 }, W.to]; W.walkMs = meetWalkMs(walkPathLen({ pts: W.way })); W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
   const beaten = rkBeaten(), by = rkGapText(Math.abs(RK.total - RV.t));
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by), ...(KGL.story && KGL.gid ? KGL_GID.says : null), at: () => ({ x: W.to.x, y: W.to.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }), ok: () => { hospSayCard(null); rkCard(scn()); } }); }
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
@@ -288260,8 +288332,9 @@ kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-pa
    under it. The stick steers him left and right off his own nose, the gas is on by itself, pulled back brakes and backs him (kgvDrive). */
 var KGV = { on: false, gl: null, yaw: 0, puffs: [], meshes: {}, scenes: {} };
 const KGV_CAM = { back: 345, up: 228, look: 270, lookZ: 10, fov: 58, follow: 0.0062, steer: 1.45, far: 26000 };
-const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;void main(){vec4 w=M*vec4(p,1.0);vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
-const KGV_FS = "precision mediump float;varying vec4 k;varying float d;uniform vec4 T;uniform vec3 F;void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);gl_FragColor=vec4(mix(k.rgb*T.rgb,F,f),k.a*T.a);}";
+const KGV_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;uniform float lit;varying vec4 k;varying float d;varying vec3 q;void main(){vec4 w=M*vec4(p,1.0);q=w.xyz;vec3 m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);float s=0.64+0.30*max(0.0,dot(m,vec3(-0.42,0.46,0.78)))+0.10*m.z;k=vec4(c.rgb*mix(1.0,s,lit),c.a);gl_Position=V*w;d=gl_Position.w;}";
+/* the night (Sir, 2026-12-30: "if its nighttime can the race be night time too?"): the city's own night multiply (N, a: how much of a night), warmed where a kart's headlights fall (H: where from and which way, Z how high). G: 0 lit by them, 1 a light itself, 2 a card */
+const KGV_FS = "precision highp float;varying vec4 k;varying float d;varying vec3 q;uniform vec4 T;uniform vec3 F;uniform vec4 N;uniform float G;uniform vec4 H[7];uniform float Z[7];void main(){float f=clamp((d-3800.0)/17000.0,0.0,0.85);vec3 m=N.rgb;if(G==1.0){m=vec3(1.0);f*=1.0-N.a;}else if(N.a>0.0&&G==0.0){float l=0.0;for(int i=0;i<7;i++){vec2 v=q.xy-H[i].xy;float a=dot(v,H[i].zw),b=abs(v.x*H[i].w-v.y*H[i].z);l=max(l,clamp(a/70.0,0.0,1.0)*clamp(1.0-a/900.0,0.0,1.0)*clamp((46.0+a*0.36-b)/(24.0+a*0.2),0.0,1.0)*clamp(1.6-abs(q.z-Z[i])/90.0,0.0,1.0));}m=mix(m,vec3(1.22,1.13,0.94),l*N.a);}gl_FragColor=vec4(mix(k.rgb*T.rgb*m,F,f),k.a*T.a);}";
 /* a mesh under build: its triangles, each with its normal and color */
 function kgvMesh(){ const a = [], tri = (p, q, r, n, c, al) => { for(const v of [p, q, r]) a.push(v[0], v[1], v[2], n[0], n[1], n[2], (c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, al == null ? 1 : al); };
   const M = { a, tri,
@@ -288344,6 +288417,12 @@ function kgvTown(F, far, G){
   row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
   return out; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
+/* the street's lamp in the round (LAMP: its sizes and colors), its arm out along q.a; its light and pool are the night's (kgvDraw) */
+function kgvLamp(M, q){ const L = LAMP, o = { x: q.x, y: q.y, yaw: q.a }, H = L.height; M.box(o, -10, 10, -10, 10, 0, 3, L.base); M.cyl(o, 0, 0, 3, 14, 9.5, 8.5, 8, L.base); M.cyl(o, 0, 0, 14, 17, 9, 9, 8, L.base); M.cyl(o, 0, 0, 17, H + 3, 8, 6.5, 8, L.pole); M.cyl(o, 0, 0, H + 3, H + 7, 7.2, 3.5, 8, L.pole);
+  M.box(o, 6, 76, -3, 3, H - 9, H - 3, L.pole); M.box(o, 74, 102, -12, 12, H - 13, H - 5, L.head, 3); M.box(o, 78, 98, -8, 8, H - 17, H - 13, L.glassDay); }
+/* the night's stars and moon, about the eye */
+function kgvStars(){ return kgvMover('stars', (M, o) => { const rr = mulberry32(0x57a2), R = 15000; for(let i = 0; i < 260; i++){ const a = rr()*6.2832, e = 0.06 + rr()*0.75, r = 16 + rr()*rr()*34, c = Math.cos(a), s = Math.sin(a), x = c*Math.cos(e)*R, y = s*Math.cos(e)*R, z = Math.sin(e)*R; M.quad([x - s*r, y + c*r, z], [x, y, z - r], [x + s*r, y - c*r, z], [x, y, z + r], rr() < 0.3 ? 0xffe9c0 : 0xdfe8ff, 0.5 + rr()*0.5); }
+  const a = -1.9; M.ball(o, Math.cos(a)*14000, Math.sin(a)*14000, 5200, 620, 0xf4ecd2, 620, 28); }); }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
   if(KGV.scenes[id]) return KGV.scenes[id];
@@ -288371,11 +288450,14 @@ function kgvScene(id){
   kgvOwn(U, KG.kiosk.x, KG.kiosk.y, (S, g) => { kgKiosk(S, g, true); kgKiosk(S, g, false); });
   for(const t of P.trees){ dot(t.x + 26, t.y - 20, 104*t.h, 92*t.h, 0x1c3a1c, 0.24); }
   if(T.stand) T.stand(M, P, dot); if(T.own) T.own(U);
+  /* the lamps: the track's own, and the street's along its near and far pavements */
+  const lamps = P.lamps.slice(); for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0])/l, uy = (q[1] - p[1])/l; for(let u = 350, n = 0; u < l - 200; u += 620, n++){ const m = [p[0] + ux*u, p[1] + uy*u], sg = indIn(F, m[0] + uy*30, m[1] - ux*30) ? -1 : 1, v = (n % 2 ? 960 : 160)*sg, a = Math.atan2(-ux*sg, uy*sg) + (n % 2 ? Math.PI : 0); lamps.push({ x: m[0] + uy*v, y: m[1] - ux*v, a }); } }
+  for(const q of lamps) kgvLamp(M, q);
   /* the city round it, the hills behind, clouds */
   const town = kgvTown(F, far, G);
   for(let i = 0; i < 22; i++){ const k = i % 2, x = 12000 + i*2000, r = 2600 + rr()*1500; const h = 1300 + rr()*1100, y = -6200 - (1 - k)*2500; for(let j = 0; j < 5; j++){ const c = q => [Math.cos(q/5*Math.PI/2)*r, Math.sin(q/5*Math.PI/2)*h], [r0, z0] = c(j), [r1, z1] = c(j + 1); U.cyl(O, x, y, z0, z1, r0, r1, 18, k ? 0x7fa583 : 0x98b89c); } }   // (flat, one tone a row, paler behind)
   for(let i = 0; i < 26; i++){ const a = i/26*6.2832 + rr()*0.2, x = 32500 + Math.cos(a)*(15000 + rr()*4000), y = 13000 + Math.sin(a)*(15000 + rr()*4000), z = 4300 + rr()*2600; for(let k = 0; k < 4; k++) U.ball(O, x + (k - 1.5)*620*Math.sin(a), y - (k - 1.5)*620*Math.cos(a), z + (k % 2)*160, 620 + rr()*240, 0xf4f6f4, 330, 14); }
-  return (KGV.scenes[id] = { deck: K && kgvBuf(K), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
+  return (KGV.scenes[id] = { deck: K && kgvBuf(K), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), lamps, trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
 /* THE BANK AND THE BRIDGE (a layout's `over`): the road up on a grassed bank between low stone walls, over its own road on a stone arch (docs/kits/bridges.md: the road whole, walls, edge, shadow).
    K: what stands, drawn with depth; G: the ground, for its shadow. Toned here for the light the city has (from +y and a touch of -x) */
 function kglDeck(K, G, P, T){ const O = KGL_OVER, ss = P.ss, N = P.N, H = P.half, W0 = H + O.wallAt, W = W0 + O.wallW, S0 = P.over.s, rr = mulberry32(0x51de), ST = 0xc9c0ad, SD = 0xa89f8d, CAP = 0xe2dac8;
@@ -288444,7 +288526,7 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   let cx, cy; { const o = clip(0, 0, 14); cw = o[3]; cx = o[0]/cw; cy = o[1]/cw; cz = o[2]/cw; if(q.gz > 0){ const d = Math.min(110, cw*0.5), A = V[2]*V[3] + V[6]*V[7] + V[10]*V[11]; cz = (o[2] - A*d)/(cw - d); } }   // (up on the bank its depth is a little nearer: the slope never cuts a wheel off a flat card)
   /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
   const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
+    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
   if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '')){ lay(); return; }
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = (g, Q, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };
@@ -288682,7 +288764,7 @@ function kgvInit(){
   const gl = c.getContext('webgl', { antialias: true, alpha: false }); if(!gl){ KGV.no = true; return false; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
-  KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
+  KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F', 'N', 'G', 'H', 'Z']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
   document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
@@ -288766,12 +288848,13 @@ function kgvDraw(scene, ow, dt, now){
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
-  const sky = [0.77, 0.85, 0.87]; gl.clearColor(0.58, 0.77, 0.86, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
+  const nl = nightLevel(), nx = (a, b) => a.map((v, i) => v + (b[i] - v)*nl), sky = nx([0.77, 0.85, 0.87], [0.17, 0.22, 0.37]); gl.clearColor(...nx([0.58, 0.77, 0.86], [0.07, 0.10, 0.21]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform4f(U.N, ...nx([1, 1, 1], [16, 8, 0].map(b => (NIGHT_MULT >> b & 255)/255)), nl); let gw = 0;   // (gw: what is laid now is a light)
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
-  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform1f(U.G, gw); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
-  gl.disable(gl.DEPTH_TEST); put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
+  if(nl > 0.02){ const q = [], z = []; for(const [x, y, zz, th] of [[ow.px, ow.py, A0.gz || 0, ow.yaw], ...(RK.rival ? [[RK.rival.x, RK.rival.y, RK.rival.gz || 0, RK.rival.th]] : []), ...KGL.field.map(w => [w.x, w.y, w.gz || 0, w.th])].slice(0, 7)){ const c = Math.cos(th), s = Math.sin(th); q.push(x + c*40 - E[0], y + s*40 - E[1], c, s); z.push(zz + 10 - E[2]); } while(z.length < 7){ q.push(0, 0, 0, 0); z.push(1e6); } gl.uniform4fv(U.H, q); gl.uniform1fv(U.Z, z); }
+  gl.disable(gl.DEPTH_TEST); if(nl > 0.02){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, nl]); gw = 0; } put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
   const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0);
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
@@ -288787,6 +288870,8 @@ function kgvDraw(scene, ow, dt, now){
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); /* (a shadow lies on the road under it: on the flat laid with the ground, on the bank and the bridge after them) */
   const shs = []; for(const q of cars) shs.push([q.x, q.y, q.gz || 0, q.yaw, q.gr || 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - (q.z - (q.gz || 0))/400)]);
   const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) shs.push([b.x, b.y, b.z || 0, 0, 0, 0.33]); for(const q of IT) if(!q.flat && !(q.z - (q.gz || 0) > 70)) shs.push([q.x, q.y, q.gz || 0, 0, 0, 0.36*q.s/1.25]); for(const q of SH) shs.push([q.x, q.y, q.z || 0, q.yaw, q.gr || 0, 0.36]); const shLay = hi => { for(const [x, y, z, yw, g, k] of shs) if(z > 3 === hi) put(sd, mat(x, y, hi ? z + 3 : 0, yw, 0, Math.atan(g), k), 0); }; shLay(false);
+  const LP = nl > 0.02 ? S.lamps.filter(q => { const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; return w > -400 && w < 9000 && Math.abs(dy*fx - dx*fy) < (w + 400)*Math.tan(vf/2)*asp*1.2 + 300; }) : [];
+  if(LP.length){ gw = 1; gl.blendFunc(gl.SRC_ALPHA, gl.ONE); const b = kgvMover('pool', M => { const e = (i, r) => [Math.cos(i/32*6.2832)*r, Math.sin(i/32*6.2832)*r, 0], fade = r => 0.36*(1 - r)*(1 - r)*(1 + 2*r), C = [1, 0.85, 0.56], v = (i, r) => M.a.push(...e(i, r), 0, 0, 1, ...C, fade(r)); for(let k = 0; k < 8; k++) for(let i = 0; i < 32; i++){ const p = k/8, q = (k + 1)/8; v(i, p); v(i, q); v(i + 1, q); v(i, p); v(i + 1, q); v(i + 1, p); } }); for(const q of LP) put(b, mat(q.x + Math.cos(q.a)*150, q.y + Math.sin(q.a)*150, 0, 0, 0, 0, 330), 0, [1, 1, 1, nl]); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gw = 0; }   // (the lamps' pools on the ground)
   gl.enable(gl.DEPTH_TEST); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); kgvPads(put, mat, PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); kgvPads(put, mat, PD, now, 1); kglPitDraw(put, mat, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*fx + (b.y - E[1])*fy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 0.74*q.u), 0.75); }
   kglBalloonFly(put, mat, now); kglSliceDraw(put, mat, now);
@@ -288797,18 +288882,20 @@ function kgvDraw(scene, ow, dt, now){
     for(const q of cars.filter(q => q.live && q.w > 70 && q.w < 5200).sort((a, b) => b.w - a.w)) kgvBuild(scene, q, E, V, vw, vh, k, now, I); kglNets(scene, put, mat, cars, now, E); }
   /* the trees, the people and the flowers, each a card of the game's own (kgvCard), far to near: a tree that comes between him and the camera goes faint, the last drawn */
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, faint = [], card = (c, t, tn) => { const dx = t.x - E[0], dy = t.y - E[1], dz = (t.z || 0) - E[2], w = dx*f[0] + dy*f[1] + dz*f[2], q = (t.s || 1)*0.86; gl.bindBuffer(gl.ARRAY_BUFFER, c.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-      gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
+      gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform1f(U.G, 2); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
   S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: 'tree|' + S.id + i, draw: (Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null) })); for(const c of S.cards) up1.push(c); for(const c of IT) up1.push(c);
   const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*fx + dy*fy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*fx - dx*fy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
   for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
-  const fire = (key, on, x, y, z, yaw, sc, g0, gr, big) => kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now, g0, gr, big);
-  gl.depthMask(false); kgvPads(put, mat, PD, now, 2); gl.depthMask(true); kglBalloonDraw(gl, put, mat, now, E);
+  const fire = (key, on, x, y, z, yaw, sc, g0, gr, big) => { gw = 1; kgvFire(gl, put, KGV.fire || (KGV.fire = {}), key, on, x, y, z, yaw, sc, dt, now, g0, gr, big); gw = 0; };
+  gl.depthMask(false); gw = 1; kgvPads(put, mat, PD, now, 2);
+  if(LP.length){ const b = kgvMover('bulb', (M, o) => M.ball(o, 0, 0, 0, 1, 0xffe9c0, 1, 12)); for(const q of LP){ const x = q.x + Math.cos(q.a)*88, y = q.y + Math.sin(q.a)*88; for(const [r, a] of [[10, 1], [15, 0.2], [21, 0.12], [28, 0.08], [36, 0.05]]) put(b, mat(x, y, 300, 0, 0, 0, r), 0, [1, 1, 1, a*nl]); } }
+  gw = 0; gl.depthMask(true); kglBalloonDraw(gl, put, mat, now, E);
   const push = now < (KGL.pushT || 0); if(boost || push) KGV.fk = boost ? 1 : KGP.fire;
   fire('me', boost || push, ow.px, ow.py, (A0.gz || 0) + (ow.jumpZ || 0) + hz, ow.yaw, SKIN.build ? 0.64 : 0.4, A0.gz || 0, A0.gr || 0, KGV.fk || 1);   // (his own body: half a kart's length)
   /* the smoke puffs lying on the road; a charge pack's flames and a full battery's glow on the others */
-  { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); for(const [z, s, a] of [[41, 0.4, 0.22], [50, 0.6, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke' && now >= d.t){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, (d.z || 0) + 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
+  { const cl = kgvMover('cloud', (M, o) => M.ball(o, 0, 0, 0, 40, 0xffffff, 40, 16)); gl.depthMask(false); for(const q of BX){ const k = kglBoxAt(q.b, now), g = 0.85 + 0.15*Math.sin(now/180 + q.b.i); gw = 1; for(const [z, s, a] of [[41, 0.4, 0.22], [50, 0.6, 0.1]]) put(cl, mat(q.b.x, q.b.y, k.z + z, 0, 0, 0, s*q.u*g), 0, [1, 0.93, 0.55, a]); gw = 0; } if(KGL.it) for(const d of KGL.it.drop) if(d.kind === 'smoke' && now >= d.t){ const u = (now - d.t)/KGL_ITEMS.smoke.life, a = Math.min(1, (now - d.t)/300)*Math.min(1, (1 - u)*4); for(let i = 0; i < 15; i++){ const t = i*2.4, r = 28*Math.sqrt(i)*Math.min(1, 0.35 + (now - d.t)/500), c = i % 3 ? 0.9 : 0.8; put(cl, mat(d.x + Math.cos(t)*r, d.y + Math.sin(t)*r, (d.z || 0) + 34 + (i % 4)*24 + Math.sin(now/600 + i)*6, 0, 0, 0, 1.1 + (i % 3)*0.28), 0, [c, c, c + 0.02, 0.5*a]); } } gl.depthMask(true);
     for(const w of KGL.it ? kglAll() : []) if(w.id !== 'me') fire(w.id, now < (w.o.boostT || 0) || now < (w.o.fullT || 0) || (w.o === RK.rival && w.o.padT > RK.el), w.x, w.y, w.z + kglLiftZ(w.o, now), w.th, 0.64, w.z, w.gr);
     if(KGL.it && RK.stage === 'live' && KGV.puffs.length < 90 && now > (KGV.auT || 0)){ KGV.auT = now + 70; for(const w of kglAll()){ const c = now < (w.o.fullT || 0) ? [0.4, 0.95, 0.5] : now < (w.o.shieldT || 0) ? [0.45, 0.86, 1] : kglMasked(w.o, now) ? [0.3, 0.26, 0.42] : null; if(c){ const a = now/130 % 6.2832; for(const b of [0, 3.14]) KGV.puffs.push({ x: w.x + Math.cos(a + b)*52, y: w.y + Math.sin(a + b)*52, z: w.z + 16 + (now/9 % 40), l: 0.7, c }); } } } }
   const pf = KGV.puffs, slide = Math.abs(owWrapAngle(ow.yaw - Math.atan2(ow.py - (KGV.ly || ow.py), ow.px - (KGV.lx || ow.px)))) > 0.22 && Math.abs(ow.vel) > 0.2; KGV.lx = ow.px; KGV.ly = ow.py;
