@@ -1,4 +1,4 @@
-/* WHAT PEOPLE HOLD (people kit P25): every hold in the game (each *Hold table, PARTY_HOLD, STORY_HOLDS) drawn in a person's hand.
+/* WHAT PEOPLE HOLD (people kit P26): every hold in the game (each *Hold table, PARTY_HOLD, STORY_HOLDS) drawn in a person's hand.
    node tools/review/people_held.js [--png <dir>]   FAILS on one that throws, a page error, or one the hand cannot be fitted to (heldInfo raw)
    that is not in KNOWN. --png writes the sheets: look for a hand off its thing */
 const H = require('./harness.js'), fs = require('fs'), path = require('path');
@@ -20,6 +20,10 @@ const r=await h.page.evaluate(async names=>{
    try{sc.drawPersonHullBody(g,0,0,0,(i%3===0?-0.6:-1.1)+0.25,L.build,L.skin,L.shirt,L.pants,L.hair,L.shoe,0,false,0,0,null,L.uniform,false,{dress:L.dress,lift:[.24,.28],bend:[1.15,1.15],hold:f})}catch(e){if(n!=='lr.guitar')bad.push(n+'!'+e.message.slice(0,60))}});
   const k='__s'+p;g.generateTexture(k,CW*COLS,CH*ROWS);g.destroy();const d=sc.textures.getBase64(k);sc.textures.remove(k);
   const im=new Image();await new Promise(r=>{im.onload=r;im.src=d});const c=document.createElement('canvas');c.width=CW*COLS;c.height=CH*ROWS;const x=c.getContext('2d');x.drawImage(im,0,0);x.font='13px sans-serif';x.fillStyle='#000';page.forEach(([n],i)=>x.fillText(n,CW*(i%COLS)+6,CH*Math.floor(i/COLS)+CH-5));pngs.push(c.toDataURL());}
+ /* a raised hand keeps what it holds (a sip, a dart, a cleaver coming up): each drawn again with the arm up */
+ { const g=sc.add.graphics(),L=streetLook(11,{type:'man'});sc._roomPerson=true;for(const [n,f] of items){let hit=0;const w=(gg,p,K,at)=>{if(at&&!at._rec)hit++;return f(gg,p,K,at)};
+   try{sc.drawPersonHullBody(g,0,0,0,-0.8,L.build,L.skin,L.shirt,L.pants,L.hair,L.shoe,0,false,0,0,null,L.uniform,false,{dress:L.dress,lift:[.1,.6],bend:[.3,.7],hold:w})}catch(e){}
+   g.clear();if(!hit)bad.push(n+' gone when the arm is raised')}g.destroy(); }
  Object.assign(sc,sv);sc._roomPerson=false;sc._pLodFix=null;return{raw:items.filter(i=>heldInfo(i[1]).raw).map(i=>i[0]),n:items.length,names:items.map(i=>i[0]),bad,pngs}},names);
 if(out){ fs.mkdirSync(out, { recursive: true }); r.pngs.forEach((d, i) => fs.writeFileSync(path.join(out, 'held' + i + '.png'), Buffer.from(d.split(',')[1], 'base64'))); }
 const raw = r.raw.filter(n => !KNOWN.includes(n)), bad = r.bad.filter(b => !b.startsWith('lostHold')), fail = raw.length || bad.length || h.errs.length;

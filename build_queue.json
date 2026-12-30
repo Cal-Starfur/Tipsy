@@ -6279,7 +6279,7 @@
 {
 "id": "people-held",
 "title": "People hold things in their hands: fists and fingers round what they carry, and the held things redrawn in the people's look (Sir, 2026-12-30: \"now that they have hands we need to work on how they old things and if the things that they hold need to be upgraded\")",
-"spec": "docs/kits/people.md (P25)",
+"spec": "docs/kits/people.md (P26)",
 "group": "People",
 "deps": [
 "people-arms-sweep"

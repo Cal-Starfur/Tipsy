@@ -3050,7 +3050,7 @@ const PARTY_HOLD = {
     g.fillStyle(0x5f646b, 1); g.fillCircle(q.x, q.y, 4.2*K);
     g.fillStyle(0xb9bec4, 1); g.fillCircle(q.x - 1.1*K, q.y - 1.1*K, 2.5*K);
   },
-  /* (P25: each in its own shape, round where it is round, held by its stem, its foot, its handle) */
+  /* (P26: each in its own shape, round where it is round, held by its stem, its foot, its handle) */
   flute(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
     C(2.1, 2.1, -4.4, -3.8, 0xdde6ea); C(0.5, 0.5, -3.8, 3, 0xdde6ea); C(0.8, 1.9, 3, 12, 0xf0d27c); C(1.9, 1.8, 11, 12.4, 0xfff6d8); },
   /* a light-gun rifle (the arcade's BUCK RIDGE): stock to the shoulder, the
@@ -35501,7 +35501,7 @@ function walkinDayTicks(scene){
 const WALKIN_WORK = { lift: [0.38, 0.38], bend: [1.1, 1.0] };
 /* -- slot people-arms -- */
 /* -- slot held-things -- */
-/* WHAT PEOPLE HOLD, AND THE HAND ON IT (people kit P25; Sir, 2026-12-30: "now that they have hands we need to work on how they old things and
+/* WHAT PEOPLE HOLD, AND THE HAND ON IT (people kit P26; Sir, 2026-12-30: "now that they have hands we need to work on how they old things and
    if the things that they hold need to be upgraded"). A thing in the hand (pose.hold) is laid in the people's own look -- its faces toned (the
    top light, the side to the right in shade), what is round drawn round, a thin ink line round the whole of it -- and it is HELD: a fist closed
    round a handle, a bottle, a bag's top; the fingers of both hands round the edges of a box, a book, a tray, the arms brought in to it.
@@ -43031,7 +43031,7 @@ function saPose(s, m, now, P){
       return; }
     /* Moira at the pumps: one hand drawing the handle down, the glass in the other under the spout */
     if(s.id === 'pumps' && m.work && !m.path){ const w = Math.sin(now*0.004);
-      P.lift = [0.3, 0.5 + 0.14*w]; P.bend = [1.0, 0.7]; P.headTilt = 0.2; P.headTurn = 0; P.hold = H.fill; return; }
+      P.lift = [0.5 + 0.14*w, 0.3]; P.bend = [0.7, 1.0]; P.headTilt = 0.2; P.headTurn = 0; P.hold = H.fill; return; }
     /* Kerry: the tray always, round the tables and back to the bar */
     if(s.id === 'glasses'){ P.lift = [0.28, 0.28]; P.bend = [1.1, 1.15]; P.hold = H.tray; return; }
     P.lift = [0.06, 0.08]; P.bend = [0.2, 0.25]; return;
@@ -233702,7 +233702,7 @@ class WorldScene extends Phaser.Scene {
   /* what the market's people carry, at a hand's world point: a crate of fish on ice, the three orders stacked, or
      Marco's covered plate */
   drawFmCarry(g, x, y, z, kind){
-    this.heldInkPass(g, G => this.drawFmCarry(G, x, y, z, kind));   // (P25)
+    this.heldInkPass(g, G => this.drawFmCarry(G, x, y, z, kind));   // (P26)
     const K = this.K, W = (a, b, c) => this.W(x + a, y + b, z + c);
     const quad = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
     const crate = (dz, w, d, h) => {
@@ -235111,7 +235111,7 @@ class WorldScene extends Phaser.Scene {
   }
   /* what a chandlery customer comes out with: a coil of rope, a lifejacket, a bag with the shop's band on it */
   drawHarborBuy(g, x, y, z, kind){
-    this.heldInkPass(g, G => this.drawHarborBuy(G, x, y, z, kind));   // (P25)
+    this.heldInkPass(g, G => this.drawHarborBuy(G, x, y, z, kind));   // (P26)
     const P = (a, b, h) => this.W(x + a, y + b, z + h);
     const box = (r, d, h0, h1, top, front, side) => {
       this.quadOn(g, [P(-r, d, h1), P(r, d, h1), P(r, d, h0), P(-r, d, h0)], front);
@@ -248054,7 +248054,7 @@ class WorldScene extends Phaser.Scene {
         else tube([T(mid(E, W, c(E, W)), 3.7, 3.9), T(mid(E, W, 0.6 + 0.35*c(E, W)), 3.3, 3.6), ...(bareF ? palm : [palm[0]])], ln ? up : SK);
         cuff(); hand(); return; }
       if(out){ sleeve(); fore(); cuff(); hand(); } else { hand(); fore(); cuff(); sleeve(); } };
-    /* ---- the fingers round what is held (P25): P the hand [a, b, h], I what it is (heldInfo). In the near hand: a fist, the fingers a ring round it.
+    /* ---- the fingers round what is held (P26): P the hand [a, b, h], I what it is (heldInfo). In the near hand: a fist, the fingers a ring round it.
        Before them in both hands (or a small thing in one): the fingers from its side round its front edge, or along its side when it is deep; the
        thumb over its top edge when that is near */
     const grip = (P, I, o) => { const K = AK, r = 1.2*K;
@@ -249050,7 +249050,7 @@ class WorldScene extends Phaser.Scene {
     const RAISED = 0.5;
     /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyBoxHold; people kit P23): the
        arms swung in from the shoulders (pose.armOut, inward) till each hand is at the box's side, not in the air a hand's width past it */
-    /* (and to anything else held before the middle of them, P25: its half width read off the thing itself, heldInfo; a small one -- a cup, a cone --
+    /* (and to anything else held before the middle of them, P26: its half width read off the thing itself, heldInfo; a small one -- a cup, a cone --
        is in the near hand alone, the other arm, if it was only its mirror, let down) */
     const HI = pose && pose.hold && !RB && PERSON_FOLK.on && !aid ? heldInfo(pose.hold) : null, HB = HI && !HI.raw && HI.c && !pose.holdBoth;
     let heldOne = false;
@@ -249163,18 +249163,20 @@ class WorldScene extends Phaser.Scene {
       }
     };
     let heldLate = null, capLateSkip = false, farArmLate = false, farCapDone = false;   // (capLateSkip: the far shoulder's cap left for after the trunk -- BOTH SHOULDER CAPS)
-    /* THE THING IN THE HAND AND THE HAND ON IT (P25; heldInfo): when it is laid -- 'pre', out before them with their back to the eye: before the body,
+    /* THE THING IN THE HAND AND THE HAND ON IT (P26; heldInfo): when it is laid -- 'pre', out before them with their back to the eye: before the body,
        which covers it; 'mid', between their hands seen side on: over the body, under the near arm; 'arm', in the near hand, after that arm;
        'late', they face the eye: over everything, the head too -- and then the fingers round it */
     const heldHand = () => { const l = pose && pose.lift ? pose.lift[1] : null; if(l == null) return null; const ang = l*LIFT_MAX_ANGLE, bd = Array.isArray(pose.bend) ? pose.bend[1] : (pose.bend || 0);
-      if(Math.abs(ang) > RAISED && !pose.holdRaised) return null;
       const H = along(along([0, shoulderZ], ang, sleeveLen), ang + bd, foreLen + (HI.raw ? 0 : HELD.palm)), o = pose.armOut ? pose.armOut[1] : 0, a0 = nearSide*(build.torsoW/2 - 1), dh = H[1] - shoulderZ, c = Math.cos(nearSide*o), s = Math.sin(nearSide*o);
       return o ? [a0 - dh*s, H[0], shoulderZ + dh*c] : [a0, H[0], H[1]]; };
     const HP = HI && FB && !pose.holdBoth && !pose.part ? heldHand() : null, aV = Math.abs(aDir.x + aDir.y), bV = bDir.x + bDir.y;
     const heldSlot = !HP ? null : HB && HP[1]*bV < 0 || !HB && Math.abs(HP[0])*aV + HP[1]*bV < 0 ? 'pre' : HB && !heldOne && aV > 0.8*Math.abs(bV) ? 'mid' : faceB > 0 ? 'late' : 'arm';
     const heldGrip = () => { if(LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (!HI.raw || HELD.fist.some(k => PARTY_HOLD[k] === pose.hold))) FB.grip(HP, HI, { nearSide, one: heldOne, aV, bV }); };
+    /* (held before the middle of them, but in the one hand -- the other down, or busy elsewhere -- and that arm too level to swing in to it, a
+       net or a hammer up high: it goes out to the hand, not left in the air before them) */
+    const heldGap = HP && HB && (heldOne || pose.lift[0] == null || Math.abs(pose.lift[0] - pose.lift[1]) > 0.2) ? Math.max(0, Math.abs(HP[0]) - HI.w - 1.6) : 0, hgX = heldGap > 0.8 ? Math.sign(HP[0])*heldGap : 0;
     const heldNow = () => { if(!HP) return; if(HI.under) heldGrip();
-      heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G, a: HP[0], hand: [HP[1], HP[2]], skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
+      heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G: hgX ? (x, y, z) => G(x + hgX, y, z) : G, a: HP[0], hand: [HP[1], HP[2]], skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
       if(!HI.under) heldGrip(); };
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
@@ -249267,10 +249269,11 @@ class WorldScene extends Phaser.Scene {
         else if(foreNear){ upper(); if(crosses) fore(); else { fore(); hem(); } } else { fore(); upper(); hem(); }
         aidHand(side, shoulderAx, Hd, ang + bend, E);
         /* (pose.holdRaised: what the hand holds stays in it with the arm raised -- a kettlebell swung up to the eyes, Sir, 2026-11-24, Surfside
-           Fitness: "only has the kettle bell at the bottom of the rep". Without it a raised hand holds nothing, as before) */
-        if(raised && !pose.holdRaised) return false;
+           Fitness: "only has the kettle bell at the bottom of the rep". Without it a raised hand held nothing: a glass gone at every sip, a dart thrown empty handed, a cleaver
+           gone as it came up. A person's hand keeps what it holds however high it goes, P26) */
+        if(raised && !pose.holdRaised && !(FB && HI)) return false;
         /* what it holds: over the face when they face the eye (after the head) */
-        if(FB && HI && isCarryArm && !pose.holdBoth && !pose.part){ if(heldSlot === 'late') (heldLate || (heldLate = [])).push(null); else if(heldSlot === 'arm') heldNow(); }   // (P25: heldNow)
+        if(FB && HI && isCarryArm && !pose.holdBoth && !pose.part){ if(heldSlot === 'late') (heldLate || (heldLate = [])).push(null); else if(heldSlot === 'arm') heldNow(); }   // (P26: heldNow)
         else if((isCarryArm || pose.holdBoth) && pose.hold){   // (pose.holdBoth: one in each hand -- a pair of kettlebells)
           /* where the hand is, and the mouth (for a microphone held up to it) */
           /* (swung out to the side -- pose.armOut, LX -- the hand is where the arm put it: the crossing guard's STOP paddle stayed at her hip
@@ -251549,7 +251552,7 @@ class WorldScene extends Phaser.Scene {
   /* GUS'S ANNIVERSARY (ANNIV): what is carried, at the hand hp --
      'flowers' ten red roses in kraft paper, a sprig of lavender;
      'note' a little blush envelope, sealed with a heart */
-  /* (P25: the ink of a thing drawn at a hand's place in the world -- draw(G) draws it on the ink's stand-in, heldInkOn; its colours follow) */
+  /* (P26: the ink of a thing drawn at a hand's place in the world -- draw(G) draws it on the ink's stand-in, heldInkOn; its colours follow) */
   heldInkPass(g, draw){
     if(g._heldInk || !PERSON_FOLK.on || this.K <= PERSON_DRAW.lodK2) return;
     const own = Object.prototype.hasOwnProperty.call(this, 'quadOn') ? this.quadOn : null, G = heldInkOn(g, Math.max(PERSON_FOLK.inkMin, PERSON_FOLK.ink*this.K));
@@ -251557,7 +251560,7 @@ class WorldScene extends Phaser.Scene {
     try { draw(G); } finally { if(own) this.quadOn = own; else delete this.quadOn; }
   }
   drawHandGift(g, hp, kind){
-    if(kind !== 'flatsown') this.heldInkPass(g, G => this.drawHandGift(G, hp, kind));   // (its ink first: P25)
+    if(kind !== 'flatsown') this.heldInkPass(g, G => this.drawHandGift(G, hp, kind));   // (its ink first: P26)
     const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), K = this.K;
     if(kind === 'flatsown'){ const p = this.W(hp.x, hp.y, hp.z); awardInHand(g, p.x, p.y + 2*K, K, 'goldtipsey'); return; }   // (the town's thanks, from number 4: SPECIAL DELIVERY)
     if(kind === 'soda' || kind === 'drawing'){ vdDrawHeld(this, g, hp, kind); return; }   // (VOLCANO DAY's box of baking soda and Mia's drawing)
