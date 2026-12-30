@@ -1037,7 +1037,7 @@ graph LR
 - [?] `people-look` The people redrawn: smooth hand-shaped bodies, small drawn faces, a thin ink line (look 3) (Sir, 2026-12-30: "i think 3 is the winner", "start building the new people into the game". People kit P24.) [docs/kits/people.md]
 - [?] `field-joggers` Ferris Field: no joggers; its strollers keep to the paths, clear of the beds (Sir, 2026-12-30: "joggers running through the planters", then "pull the joggers from this park its not for joggers".) [tools/review/folk_routes.js]
 - [?] `people-images` The street's people drawn from saved images (folkDraw) (Sir, 2026-12-30: "yes go with the saved images". Pavement, boardwalk, parks, garden, beach homes, shoppers, food trucks.) [docs/kits/people.md]
-- [?] `walk-up-rule` Everyone who walks up to Tipsey stops in front of him the way he faces, never past him (Sir, 2026-12-30: "yes switch all the other missions to the walk up rule". One spot picker, meetTo; node tools/review/walkups.js.) [CLAUDE.md, People who talk to Tipsey]
+- [?] `walk-up-rule` Everyone who walks up to Tipsey stops in front of him the way he faces, never past him (Sir, 2026-12-30: "yes switch all the other missions to the walk up rule". The rule for everyone, police, security and rivals too, over at a jog. One spot picker, meetAhead; node tools/review/walkups.js and meet_front.js.) [CLAUDE.md, People who talk to Tipsey]
 
 ## Flats consistency audit
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)

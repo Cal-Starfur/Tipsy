@@ -68,17 +68,20 @@
 - Anything bigger than a block culls what is off screen (`inView`, as the mall's bays do).
 
 ## People who talk to Tipsey
-- Anyone who walks up to Tipsey to talk, hand something over or give a card meets him
-  FACE TO FACE: they come up with `meetWalk(ow, from, t0, side)` and every frame they
-  stand there call `meetTick(scene, ow, M)`, which turns Tipsey to them and holds him.
-  They stop IN FRONT of him the way he already faces, never past him, so he need not turn (Sir, 2026-12-28: "they
-  shouldn't go past tipsey and make him turn"; 2026-12-30: "switch all the other missions to the walk up rule"):
-  `meetTo` picks the spot for every walk-up (`meetWalk`, `fmMeetWalk`, a rival after a finish) -- never work one out by
-  hand. `side` (-1 left, +1 right) is only for when there is no room ahead of him. They face each other straight
-  (Sir, 2026-12-15: `MEET.cheat` 0, no turn toward the camera). `node tools/review/walkups.js` must PASS.
-- Rivals (the Chief, Sprocket, Atlas, Dash, any new one): Tipsey is never moved for the talk -- he stays where he
-  stopped and the two turn to face each other (`rivalFaceSpot` / `rivalFaceTick`); the rival turns back to the street
-  after. Screenshot the meeting to confirm they face each other.
+- THE RULE (Sir, 2026-12-30: "make it standard that the people go to where tipsy is to talk to him like in the hill top letters mission";
+  "lets make this the rule"; "include police security and rivals"): whoever talks to Tipsey COMES TO HIM, wherever he stopped, and stands
+  IN FRONT of him, the way he already faces, so he need not turn. Never past him, never him to them; one stop on a trigger is enough.
+  Everyone: mission greetings, pickups, handovers and thank-yous, owners at their doors, shopkeepers, residents, guards, police, rivals.
+  Hollis in Letters on the Hill is the exemplar. Left as they are: someone who stays behind their counter or desk, and an order's own
+  worker or customer at the bin.
+- How: they come up with `meetWalk(ow, from, t0, side, scene)` (`fmMeetWalk` along a laid way) and every frame they stand there call
+  `meetTick(scene, ow, M)`. The spot is `meetAhead`'s, on its own: clear ground, not the road, not behind a pole, wing or wall, not square
+  between him and the camera, not on someone already with him. `side` (-1, +1, 0) only decides when nothing in front of him is clear;
+  force one with `{ side: 1 }` only for a reason written beside it. Never work out a spot by hand: read `M.to`. Over at a jog
+  (`MEET_JOG`), back at a walk. Face to face, each turned straight to the other (`MEET.cheat` 0).
+- Rivals (the Chief, Sprocket, Atlas, Dash, any new one): Tipsey is never moved for the talk; the rival rolls round to in front of him,
+  has his word once he is there, and rolls back to his spot after (`rivalFaceSpot` with the card, `rivalFaceTick`, `rivalHomeStep`).
+- `node tools/review/meet_front.js` and `node tools/review/walkups.js` must PASS after any change to a meeting; screenshot a new one to confirm they face each other.
 
 ## Mission talk (keep it short)
 - Mission speech is a line or two a bubble: only what is needed to move on. No backstory, no

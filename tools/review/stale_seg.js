@@ -6,11 +6,12 @@
    and how many commands that segment held then; when the item ends, a segment that has grown since was drawn into under the image.
    Reported per site -- the line of the bcDraw call that laid the image, and the item's own line -- with how often and where.
    node tools/review/stale_seg.js [--step 2000] [--wait 500] [--rooms] [--area x0,y0,x1,y1] [--rev <git ref>]
-     --rooms   also stand in every room (POCKETS) a while
+     --rooms   also stand in every room (POCKETS) a while; --part i/n takes a share of them
    Exit 1 on any finding. */
 const H = require('./harness.js');
 const args = process.argv.slice(2), arg = (k, d) => args.includes(k) ? args[args.indexOf(k) + 1] : d;
 const STEP = +arg('--step', 2000), WAIT = +arg('--wait', 500), AREA = (arg('--area', '-22000,-22000,32000,12000')).split(',').map(Number);
+const PART = arg('--part', '1/1').split('/').map(Number);   // (a share of the rooms, to run side by side)
 (async () => {
   const h = await H.open({ rev: arg('--rev', null) }); await h.boot();
   await h.page.evaluate(() => {
@@ -45,7 +46,7 @@ const STEP = +arg('--step', 2000), WAIT = +arg('--wait', 500), AREA = (arg('--ar
     if(i % 50 === 0) console.log('stop ' + i + '/' + stops.length);
   }
   if(args.includes('--rooms')){
-    const rooms = await h.page.evaluate(() => POCKETS.map(p => ({ name: p.name, x: p.x0 + p.w/2, y: p.y0 + p.d/2 })));
+    const rooms = (await h.page.evaluate(() => POCKETS.map(p => ({ name: p.name, x: p.x0 + p.w/2, y: p.y0 + p.d/2 })))).filter((_, i) => i % PART[1] === PART[0] - 1);
     for(const r of rooms){ await h.page.evaluate(([x, y]) => { try { owStandUpAt(game.scene.getScene('world'), x, y, Math.PI); } catch(e){} }, [r.x, r.y]); await h.page.waitForTimeout(WAIT*3); }
     console.log(rooms.length + ' rooms');
   }

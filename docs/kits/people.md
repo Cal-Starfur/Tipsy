@@ -19,7 +19,7 @@
 | P6 | **Shared pace:** `PEOPLE_WALK_V` with a role factor allowed, eased only at the start and stop. Joggers run. | 11 | C | ✅ pace |
 | P7a | **One body:** every human in every view is `drawPersonHull` on a roster look, laid in the people's look (P24), with a small drawn face. | 13 | C | ☐ drawer check |
 | P7b | **The caller passes the heading** and the kit turns it (−π/2 for humans, not for dogs). | 9 | C (60 sites) | ☐ heading vs motion |
-| P8 | **Talking to Tipsey:** `meetWalk` + `meetTick`, from their own side, in the front arc, turning the short way round, with nothing between them and the eye, and both faces showing. | 9 | K spot / C call | ☐ meeting check |
+| P8 | **Talking to Tipsey:** `meetWalk` + `meetTick`, over to him at a jog, in front of him the way he already faces (`meetAhead`), turning the short way round, with nothing between them and the eye, and both faces showing. | 9 | K spot / C call | ☐ meeting check |
 | P9 | **Nobody stands in anybody.** Keep body r 15 apart from each other, r 30 from Tipsey, and off every solid. Groups walk offset (in a line with a step), never stacked. | 18 | C | ✅ overlap census (people) |
 | P10 | **A path is checked against solids over its whole length**, not just at the spawn point. Route, art and hitbox read one position function. | 8 | C | ☐ |
 | P11 | **Motion drives animation.** Legs step from distance walked and wheels turn from distance rolled. Turning and facing run on one clock. | 11 | C (leg phase is a clock) | ☐ stride vs speed |

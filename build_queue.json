@@ -6410,7 +6410,7 @@
 "group": "People",
 "deps": [],
 "status": "built",
-"note": "Sir, 2026-12-30: \"yes switch all the other missions to the walk up rule\". One spot picker, meetTo; node tools/review/walkups.js."
+"note": "Sir, 2026-12-30: \"yes switch all the other missions to the walk up rule\". The rule for everyone, police, security and rivals too, over at a jog. One spot picker, meetAhead; node tools/review/walkups.js and meet_front.js."
 }
 ],
 "meta": {

@@ -22,12 +22,12 @@ const H = require('./harness.js'), fs = require('fs'), path = require('path');
     const k0 = [ow.px, ow.py, ow.yaw]; let n = 0, still = 0, room = 0;
     for(const [key, b] of at){ ow.px = b.x; ow.py = b.y;
       for(let i = 0; i < 8; i++) for(let j = 0; j < 8; j++){ ow.yaw = W(i*Math.PI/4); const c = j*Math.PI/4 + 0.3, from = { x: b.x + Math.cos(c)*420, y: b.y + Math.sin(c)*420 };
-        MEET_TAKEN.length = 0; const q = meetAhead(ow, from, s); n++; if(!q) continue; room++;
-        MEET_TAKEN.length = 0; const M = meetWalk(ow, from, s.time.now, 1, s), a = Math.atan2(M.to.y - ow.py, M.to.x - ow.px), past = Math.abs(W(a - c))*D, turn = Math.abs(W(a - ow.yaw))*D;
+        MEET_NEAR.list.length = 0; const q = meetAhead(ow, from, s); n++; if(!q) continue; room++;
+        MEET_NEAR.list.length = 0; const M = meetWalk(ow, from, s.time.now, 1, s), a = Math.atan2(M.to.y - ow.py, M.to.x - ow.px), past = Math.abs(W(a - c))*D, turn = Math.abs(W(a - ow.yaw))*D;
         if(past > 82) bad.push(key + ': stops ' + Math.round(past) + ' degrees past him'); if(turn < 6) still++;
-        else if(Math.abs(W(ow.yaw - c)) < 1.35 && Math.abs(W(ow.yaw - Math.PI/4)) > 0.45){ const x = b.x + Math.cos(ow.yaw)*MEET.gap, y = b.y + Math.sin(ow.yaw)*MEET.gap; if(owSpotClear(s, x, y, 30) && owSpotClear(s, (x + b.x)/2, (y + b.y)/2, 12) && ow.world.surfaceAt(x, y) !== 'road' && !meetCoverAt(s, x, y, 0) && !meetHiddenBy(s, { x, y }, meetAvoidNear(s, ow))) bad.push(key + ': turned ' + Math.round(turn) + ' degrees with the way ahead clear'); }
+        else if(Math.abs(W(ow.yaw - c)) < 1.35 && Math.abs(W(ow.yaw - Math.PI/4)) > 0.6){ const x = b.x + Math.cos(ow.yaw)*MEET.gap, y = b.y + Math.sin(ow.yaw)*MEET.gap; if(owSpotClear(s, x, y, 30) && owSpotClear(s, (x + b.x)/2, (y + b.y)/2, 12) && ow.world.surfaceAt(x, y) !== 'road' && !meetCoverAt(s, x, y, 0) && !meetHiddenBy(s, { x, y }, meetAvoidNear(s, ow))) bad.push(key + ': turned ' + Math.round(turn) + ' degrees with the way ahead clear'); }
         const M2 = meetWalk(ow, { x: from.x + 40, y: from.y + 40 }, s.time.now, -1, s); if(Math.hypot(M2.to.x - M.to.x, M2.to.y - M.to.y) < 55) bad.push(key + ': two stop on one spot'); } }
-    [ow.px, ow.py, ow.yaw] = k0; MEET_TAKEN.length = 0; MEET_DOOR.live.length = 0;
+    [ow.px, ow.py, ow.yaw] = k0; MEET_NEAR.list.length = 0; MEET_DOOR.live.length = 0;
     const c = {}; for(const b of bad) c[b] = (c[b] || 0) + 1; return { bad: Object.entries(c), n, room, still, bays: at.size };
   }, names);
   await h.close();
