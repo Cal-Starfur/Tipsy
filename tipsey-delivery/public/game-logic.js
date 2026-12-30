@@ -3044,41 +3044,30 @@ const PARTY_HOLD = {
   /* a handheld microphone: its handle out of the fist toward the mouth,
      the grille at the end (at: the hull's hand and mouth, drawPersonHull) */
   mic(g, p, K, at){
-    let q = { x: p.x, y: p.y - 9*K };
-    if(at){ const f = 0.75, b = at.hand[0] + (at.mouth[0] - at.hand[0])*f, z = at.hand[1] + (at.mouth[1] - at.hand[1])*f;
-            q = at.G(at.a*(1 - f*0.7), b, z); }
-    g.lineStyle(3*K, 0x1f2024, 1); g.lineBetween(p.x, p.y + 2*K, q.x, q.y);
-    g.fillStyle(0x5f646b, 1); g.fillCircle(q.x, q.y, 4.2*K);
-    g.fillStyle(0xb9bec4, 1); g.fillCircle(q.x - 1.1*K, q.y - 1.1*K, 2.5*K);
+    if(!at){ g.lineStyle(3*K, 0x1f2024, 1); g.lineBetween(p.x, p.y + 2*K, p.x, p.y - 9*K); g.fillStyle(0xb9bec4, 1); g.fillCircle(p.x, p.y - 9*K, 4.2*K); return; }
+    const f = 0.75, b = at.hand[0] + (at.mouth[0] - at.hand[0])*f, z = at.hand[1] + (at.mouth[1] - at.hand[1])*f, A = [at.a, at.hand[0], at.hand[1]], T = [at.a*(1 - f*0.7), b, z], L = Math.hypot(T[0] - A[0], T[1] - A[1], T[2] - A[2]) || 1, u = [0, 1, 2].map(i => (T[i] - A[i])/L);
+    const H = heldKit(g, p, K, { a: 0, hand: [0, 0], G: at.G, _rec: at._rec }, { big: 1.3 }), q = t => [0, 1, 2].map(i => (A[i] + u[i]*t)/H.s), len = Math.max(L, 9);   // (from the fist to the mouth)
+    H.rod(q(-4), q(len - 3), 1.35, 0x2a2c32, { rB: 1.9 }); H.rod(q(len - 3.4), q(len - 2), 2.5, 0x4a4f56); const c = q(len); H.ball(c[0], c[1], c[2], 3.1, 0xb9bec4, { gloss: true }); if(H.fine) H.rod(q(1.5), q(3), 1.5, 0x5fd27a, { flat: true });
   },
   /* (P26: each in its own shape, round where it is round, held by its stem, its foot, its handle) */
-  flute(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(2.1, 2.1, -4.4, -3.8, 0xdde6ea); C(0.5, 0.5, -3.8, 3, 0xdde6ea); C(0.8, 1.9, 3, 12, 0xf0d27c); C(1.9, 1.8, 11, 12.4, 0xfff6d8); },
+  flute(g, p, K, at){ heldKit(g, p, K, at).wine(0, 0, -4.4, { flute: true, drink: 0xf0d27c }); },
   /* a light-gun rifle (the arcade's BUCK RIDGE): stock to the shoulder, the
      barrel out past the hand toward the screen, orange plastic, a cable */
   rifle(g, p, K, at){
     if(!at) return;
-    const s = at.G(at.a*0.4, at.hand[0] - 16, at.hand[1] + 5), m = at.G(at.a*0.7, at.hand[0] + 4, at.hand[1] + 1), e = at.G(at.a*0.8, at.hand[0] + 30, at.hand[1] + 2);
-    g.lineStyle(5*K, 0x6a4a2a, 1); g.lineBetween(s.x, s.y, m.x, m.y);
-    g.lineStyle(3.4*K, 0xff8a3a, 1); g.lineBetween(m.x, m.y, e.x, e.y);
-    g.fillStyle(0x1a1a1a, 1); g.fillCircle(e.x, e.y, 1.6*K);
-  },
-  wine(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(2.4, 2.4, -4.4, -3.8, 0xdde6ea); C(0.5, 0.5, -3.8, 2.6, 0xdde6ea); C(1, 3.3, 2.6, 6.4, 0x7a1a28); C(3.3, 2.7, 6.4, 10.4, 0xe6eef1); },
-  beer(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(2.3, 3, -4.5, 6, 0xd99a2b); C(3.1, 3.2, 6, 8.2, 0xfbf6e8); },
-  shaker(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(2.4, 3.1, -5.5, 5, 0xb9c0c6); C(3.1, 2, 5, 8.4, 0xd5dade); C(1.4, 1.2, 8.4, 10.6, 0xb9c0c6); },
+    const H = heldKit(g, p, K, { a: at.a*0.7, hand: at.hand, G: at.G, _rec: at._rec }, { big: 1 }), O = 0xff8a3a;
+    const stock = () => { H.solid([[-1.6, -26, -1], [1.6, -26, -1], [1.6, -26, 9], [-1.6, -26, 9], [-1.4, -8, 2], [1.4, -8, 2], [1.4, -8, 6], [-1.4, -8, 6]], 0x8a5a34); H.box(-1.8, 1.8, -27.4, -26, -1.4, 9.4, 0x2a2c30); }, body = () => { H.solid([[-1.2, -6, -5], [1.2, -6, -5], [1.2, -2, 3], [-1.2, -2, 3], [1.2, -9, -4], [-1.2, -9, -4], [1.2, -7, 3], [-1.2, -7, 3]], 0x8a5a34); H.box(-2, 2, -9, 10, 1.6, 7, O).seam('x', 0.05, 0.5, 0.95, 0.5, 0xb85c1a, 0.5); H.box(-1, 1, -3, 7, 7.4, 9.6, 0x2a2c30); }, barrel = () => { H.box(-1.9, 1.9, 10, 26, 1.4, 5, 0x8a5a34); H.rod([0, 10, 5.4], [0, 44, 5.4], 1.1, O); H.rod([0, 43, 5.4], [0, 46, 5.4], 1.4, 0x2a2c30); H.rod([0, 41, 6.6], [0, 41, 8.4], 0.4, 0x2a2c30); };
+    H.sort([[[0, -20, 0], stock], [[0, 0, 0], body], [[0, 28, 0], barrel]]); },
+  wine(g, p, K, at){ heldKit(g, p, K, at).wine(0, 0, -4.4, {}); },
+  beer(g, p, K, at){ heldKit(g, p, K, at).glass(0, 0, -3, { h: 16, drink: 0xd99a2b, foam: true }); },
+  shaker(g, p, K, at){ const H = heldKit(g, p, K, at); H.turn(0, 0, [[-9, 3.4], [6, 4.4, 0xb9c0c6]], { gloss: true }); H.turn(0, 0, [[5.6, 4.6], [6.6, 4.6, 0xd5dade], [11, 2.6], [11.6, 2.4]], { gloss: true }); H.turn(0, 0, [[11.4, 2.1], [14.4, 1.7, 0xb9c0c6]], { gloss: true }); },
   /* a silver tray up on the hand, three flutes of champagne on it */
-  tray(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6);
-    for(const [dx, df] of [[-5.5, -4], [5, -4.5], [0, 5]]){ C(1.8, 1.8, 4.7, 5.1, 0xdde6ea, 1, dx, df); C(0.5, 0.5, 5.1, 9, 0xdde6ea, 1, dx, df); C(0.8, 1.7, 9, 15.5, 0xf0d27c, 1, dx, df); } },
+  tray(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1, at: [0, 0, 4.4] }); H.tray(0, 0, 0, { r: 17, c: 0xc3cad0, floor: 0xdde2e6 }); H.sort([[-7, -5], [7, -5], [0, 7]].map(q => [[q[0], q[1], 0], () => H.wine(q[0], q[1], 1, { flute: true, drink: 0xf0d27c })])); },
   /* the kitchen's runners (KITCHEN): a silver tray of canapés going up, and
      the tray empty coming back down */
-  canapes(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6);
-    for(const [dx, df, c] of [[-6.5, -4, 0xe9c46a], [2, -7, 0xd8573a], [7.5, -1, 0x8fbf6a], [-2, 1, 0xf4e6c8], [-6, 5, 0xd8573a], [3.5, 6.5, 0xe9c46a]]){ C(2.3, 2.3, 4.7, 6.2, 0xf2e2b8, 1, dx, df); C(1.6, 0.9, 6.2, 8, c, 1, dx, df); } },
-  trayEmpty(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al); C(12.5, 13, 3.6, 4.6, 0xc3cad0); C(11.4, 11.4, 4.6, 4.7, 0xdde2e6); },
+  canapes(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1, at: [0, 0, 4.4] }); H.tray(0, 0, 0, { r: 17, c: 0xc3cad0, floor: 0xdde2e6 });
+    H.sort([[-9, -6, 0xe9c46a], [2, -10, 0xd8573a], [10, -2, 0x8fbf6a], [-2, 1, 0xf4e6c8], [-8, 7, 0xd8573a], [5, 9, 0xe9c46a]].map(q => [[q[0], q[1], 0], () => { H.turn(q[0], q[1], [[1, 3], [2.6, 3, 0xe8c88a]]); H.turn(q[0], q[1], [[2.6, 2.3], [4.2, 1.6, q[2]]]); H.ball(q[0], q[1], 4.8, 0.8, 0x5f9a48); }])); },
+  trayEmpty(g, p, K, at){ heldKit(g, p, K, at, { big: 1, at: [0, 0, 4.4] }).tray(0, 0, 0, { r: 17, c: 0xc3cad0, floor: 0xdde2e6 }); },
   trophy(g, p, K){ fourthTrophyIcon(g, p.x, p.y + 2*K, K, true); },
   cup1(g, p, K){ derbyCupIcon(g, p.x, p.y + 2*K, K, 0xf2c23a, 0xc8962a, 0xffe58a); },   // the derby's top three (DERBY_RACE)
   cup2(g, p, K){ derbyCupIcon(g, p.x, p.y + 2*K, K, 0xc3c9d1, 0x9aa1aa, 0xeef1f5); },
@@ -3087,63 +3076,36 @@ const PARTY_HOLD = {
      hand and mouth, as the microphone's) */
   trumpet(g, p, K, at){
     if(!at) return;
-    const m = at.G(at.a*0.25, at.mouth[0] + 1, at.mouth[1] - 1), e = at.G(at.a*0.25, at.mouth[0] + 30, at.mouth[1] - 4);
-    g.lineStyle(2.6*K, 0xc9a24a, 1); g.lineBetween(m.x, m.y, e.x, e.y); g.lineBetween(p.x, p.y, (m.x + e.x)/2, (m.y + e.y)/2);
-    g.fillStyle(0xe0bc5a, 1); g.fillEllipse(e.x, e.y, 5.5*K, 7*K); g.fillStyle(0x7a5a1a, 1); g.fillEllipse(e.x + 0.6*K, e.y, 3*K, 4.5*K);
-  },
+    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 1, -0.12], _rec: at._rec }, { way: 'point', big: 1.1 }), B = 0xe0b44a, D = 0xb88a2a;   // (the bell out along its line: z)
+    const tube = () => { H.loop([[0, 4, 9], [0, 4, 29], [0, 0, 31]], 0.75, D); H.rod([0, 0, 0], [0, 0, 32], 0.8, B); for(const z of [15, 18.4, 21.8]) H.rod([0, 4.6, z], [0, -4, z], 1.25, B).rod([0, -4, z], [0, -5.6, z], 0.5, 0xf4f1ea); H.turn(0, 0, [[-1, 1.5], [2, 0.8, 0xe8c96a]]); }, bell = () => H.turn(0, 0, [[31, 0.9], [38, 1.8, B], [43, 3.6], [46, 6.4]], { open: D, rim: 0.7 });
+    H.sort([[[0, 0, 16], tube], [[0, 0, 40], bell]]); },
   trombone(g, p, K, at){
     if(!at) return;
-    const m = at.G(at.a*0.25, at.mouth[0] + 1, at.mouth[1] - 1), e = at.G(at.a*0.25, at.mouth[0] + 26, at.mouth[1] - 2), s = at.G(at.a*0.25, at.mouth[0] + 52, at.mouth[1] - 14);
-    g.lineStyle(2.2*K, 0xc9a24a, 1); g.lineBetween(m.x, m.y, e.x, e.y); g.lineStyle(1.4*K, 0xd9b45a, 1); g.lineBetween(m.x, m.y + 3*K, s.x, s.y);
-    g.fillStyle(0xe0bc5a, 1); g.fillEllipse(e.x, e.y, 7*K, 8.5*K); g.fillStyle(0x7a5a1a, 1); g.fillEllipse(e.x + 0.8*K, e.y, 4*K, 5.5*K);
-  },
+    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 1, -0.22], _rec: at._rec }, { way: 'point', big: 1 }), B = 0xe0b44a, D = 0xb88a2a;
+    const slide = () => { H.rod([0, 0, -2], [0, 0, 62], 0.75, B); H.rod([0, 5, 6], [0, 5, 62], 0.75, B); H.loop([[0, 0, 62], [0, 2.5, 64.4], [0, 5, 62]], 0.75, D); H.rod([0, 0, 24], [0, 5, 24], 0.6, D); H.turn(0, 0, [[-3, 1.8], [1, 0.9, 0xe8c96a]]); }, bell = () => { H.rod([-5, 2, -14], [-5, 2, 26], 0.9, B); H.turn(-5, 2, [[25, 1], [33, 2.4, B], [39, 5], [42.5, 9]], { open: D, rim: 0.9 }); H.rod([-5, 2, 4], [0, 2, 4], 0.6, D); };
+    H.sort([[[0, 0, 32], slide], [[-5, 2, 20], bell]]); },
   clarinet(g, p, K, at){
     if(!at) return;
-    const m = at.G(at.a*0.25, at.mouth[0] + 1, at.mouth[1] - 1), e = at.G(at.a*0.25, at.mouth[0] + 16, at.mouth[1] - 30);
-    g.lineStyle(2.4*K, 0x1e1e22, 1); g.lineBetween(m.x, m.y, e.x, e.y); g.fillStyle(0x2a2a2e, 1); g.fillEllipse(e.x, e.y, 4.5*K, 3*K);
-  },
-  snare(g, p, K){
-    g.fillStyle(0xb8322a, 1); g.fillRect(p.x - 3*K, p.y + 4*K, 18*K, 7*K); g.fillStyle(0xe8e5dc, 1); g.fillEllipse(p.x + 6*K, p.y + 11*K, 18*K, 6*K);
-    g.fillStyle(0xf4f2ec, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 18*K, 8*K); g.fillStyle(0xd8d4ca, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 14*K, 5.5*K);
-  },
-  glass(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(2.1, 2.5, -4, 3.4, 0xa9cfe0); C(2.5, 2.7, 3.4, 6, 0xe6eef1); },
+    const H = heldKit(g, p, K, { a: at.a*0.25, hand: [at.mouth[0] + 1, at.mouth[1] - 1], G: at.G, d: [0, 0.62, -0.78], _rec: at._rec }, { way: 'point', big: 1 }), C = 0x2a2a30, M = 0xc3cad0;
+    H.rod([0, 0, -1], [0, 0, 6], 0.8, 0x17171a, { rB: 1.3 }); H.rod([0, 0, 6], [0, 0, 50], 1.35, C); H.turn(0, 0, [[49, 1.4], [54, 2.2, C], [59, 3.8]], { open: 0x17171a, rim: 0.6 }); if(H.fine){ for(const z of [6.4, 14, 32, 49]) H.rod([0, 0, z], [0, 0, z + 0.9], 1.6, M, { flat: true }); for(const z of [18, 21.4, 24.8, 36, 39.4, 42.8]) H.ball(0, -1.4, z, 0.85, M); H.loop([[1, -1, 16], [1, -1, 30]], 0.25, M); } },
+  snare(g, p, K, at){ if(!at){ g.fillStyle(0xb8322a, 1); g.fillRect(p.x - 3*K, p.y + 4*K, 18*K, 7*K); g.fillStyle(0xf4f2ec, 1); g.fillEllipse(p.x + 6*K, p.y + 4*K, 18*K, 8*K); return; }
+    const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -11] }); H.turn(0, 0, [[0, 16.6], [1.8, 16.6, 0xc3cad0], [12, 16, 0xb8322a], [14, 16.6, 0xc3cad0]], { open: 0xf6f3ea, rim: 1.2, flat: true }); if(H.fine) for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2, x = Math.cos(t)*16.4, b = Math.sin(t)*16.4; if(x*H.eye[0] + b*H.eye[1] > 2) H.rod([x, b, 2], [x, b, 12], 0.45, 0xe2e6e9, { flat: true }); } },
+  glass(g, p, K, at){ heldKit(g, p, K, at, { big: 1.3 }).glass(0, 0, -2.6, { h: 13, r: 3.8, drink: 0xa9cfe0, fill: 0.7 }); },
   /* MARINA GENERAL'S HALL CAST (HOSP_CAST): a visitor's bouquet -- its paper cone down from the fist, the blooms up out
      of it -- the clipboard a nurse or a paramedic carries, and a patient's drip stand rolled along beside them (its
      five-legged base on the floor, the pole up past the head, the bag on its hook; with the pharmacy's paper bag on
      the hook too, ivPoleBag) */
-  flowers(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    C(1.6, 6.4, -9, 6, 0xe9d8c4);
-    for(const [dx, df, z, r, c] of [[-5, -2, 7, 2.6, 0x4f8a3e], [5, -2, 7, 2.6, 0x4f8a3e], [0, -4, 11, 2.7, 0xffffff], [-4.4, -1, 10, 2.8, 0xf2c94c], [4.4, -1, 10.4, 2.8, 0xf28fb0], [0, 1, 12.4, 2.8, 0xb05ad0], [-2.8, 3.6, 8.4, 2.9, 0xe0435a], [3, 3.6, 8.4, 2.9, 0xe0435a]]){
-      C(r*0.6, r, z - r*0.8, z, c, 1, dx, df); C(r, r*0.55, z, z + r*0.8, c, 1, dx, df); if(r > 2.65) C(0.9, 0.7, z + r*0.8, z + r*0.8 + 0.5, 0xfff3c4, 1, dx, df); } },
-  clipboard(g, p, K, at){
-    if(at){ const a = at.a, f = at.hand[0] + 2, z = at.hand[1], Q = (aa, ff, zz) => at.G(aa, ff, zz);
-      const quad = (pts, c) => { g.fillStyle(c, 1); g.fillPoints(pts, true); };
-      quad([Q(a - 7, f, z + 13), Q(a + 7, f, z + 13), Q(a + 7, f + 3, z - 4), Q(a - 7, f + 3, z - 4)], 0x8a6440);
-      quad([Q(a - 5.5, f + 0.2, z + 10.5), Q(a + 5.5, f + 0.2, z + 10.5), Q(a + 5.5, f + 2.8, z - 2.5), Q(a - 5.5, f + 2.8, z - 2.5)], 0xf6f4ee);
-      quad([Q(a - 2.5, f - 0.2, z + 14), Q(a + 2.5, f - 0.2, z + 14), Q(a + 2.5, f + 0.2, z + 11), Q(a - 2.5, f + 0.2, z + 11)], 0xb9c0c6);
-      return; }
-    g.fillStyle(0x8a6440, 1); g.fillRect(p.x - 5*K, p.y - 12*K, 10*K, 13*K); g.fillStyle(0xf6f4ee, 1); g.fillRect(p.x - 4*K, p.y - 10*K, 8*K, 10*K);
-  },
+  flowers(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.12 }); H.turn(0, 0, [[-14, 2], [12, 9.5, 0xe9d8c4]], { open: 0x4f8a48, rim: 0.2 }); H.bunch(0, 0, 15, 12, [0xe0435a, 0xf2c94c, 0xf28fb0, 0xffffff, 0xb05ad0, 0xe0435a, 0xf2c94c, 0xf28fb0, 0xffffff, 0xb05ad0, 0xe0435a]); H.band(0, 0, -3, 5.4, 0, 6.2, 0xd9735a); },
+  clipboard(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1, lean: 0.08, at: [0, 0, 1] }); H.box(-11.5, 11.5, -0.5, 0.5, -4, 28, 0x8a6440); H.mark('b', 0.09, 0.91, 0.05, 0.88, 0xf6f4ee); if(H.fine) for(let k = 0; k < 5; k++) H.seam('b', 0.18, 0.74 - k*0.1, k % 2 ? 0.62 : 0.82, 0.74 - k*0.1, 0xa8a294, 0.6); const f = H.eye[1] > 0 ? 1 : -1; H.box(-4.4, 4.4, f*0.5, f*1.4, 24.4, 27.4, 0xb9c0c6); H.box(-2, 2, f*0.2, f*1, 27, 30, 0x9aa2a8); },
   ivPole(g, p, K, at){ PARTY_HOLD._iv(g, p, K, at, false); },
   /* THE WAITING ROOMS' (HOSP_FOLK): a phone to look at, a magazine open, a baby in a blanket, an arm in a sling (its
      cradle under the forearm, the strap up round the neck), an ice pack held to the face */
-  toolbox(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    B(x - 3.8, x + 3.8, f - 9, f + 9, h - 13, h - 5.5, 0xc8352e); B(x - 4, x + 4, f - 9.2, f + 9.2, h - 7.2, h - 5, 0xa82c26);
-    B(x - 0.8, x + 0.8, f - 5.4, f - 4, h - 5, h - 0.4, 0x3a3f45); B(x - 0.8, x + 0.8, f + 4, f + 5.4, h - 5, h - 0.4, 0x3a3f45); B(x - 1, x + 1, f - 5.4, f + 5.4, h - 0.8, h + 1, 0x3a3f45); },
-  phone(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    B(x - 2.7, x + 2.7, f - 0.7, f + 0.7, h - 2.5, h + 8.5, 0x23272d);
-    if(heldEye(A.G, x, f, h)[1] < 0) B(x - 2.2, x + 2.2, f - 0.9, f - 0.7, h - 1.6, h + 7.6, 0x7fc4e8); else B(x + 0.6, x + 1.9, f + 0.7, f + 0.9, h + 5.8, h + 7.4, 0x8d959c); },
-  magazine(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    for(const s of [-1, 1]){ const pg = (u0, u1, d, z0, z1) => [[u0, z0], [u1, z0], [u1, z1], [u0, z1]].map(([u, z]) => [s*u, f + 4 - u*0.22 + d - z*0.12, h + z]);
-      heldHull(g, A, pg(0, 9, 0, -3, 10).concat(pg(0, 9, 0.5, -3, 10)), s < 0 ? 0xd8573a : 0x4f7fb8);
-      const front = heldEye(A.G, 0, f, h)[1] > 0, k = front ? 0.7 : -0.2; heldHull(g, A, pg(1.6, 7.4, k, front ? 6.4 : 5, 8.6), front ? 0xf4f2ec : 0xc9c4b8); if(front) heldHull(g, A, pg(2, 7, k, -1.4, 4.6), s < 0 ? 0xf2c94c : 0xe9f0f4); } },
-  baby(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    const R = (xx, r, z) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([xx, f + 2 + Math.cos(t)*r, h + z + Math.sin(t)*r]); } return o; };
-    heldHull(g, A, R(-9.5, 2, 2).concat(R(-6, 4, 3), R(3, 4.8, 3.6)), 0xbcd8ee);
-    heldHull(g, A, R(4.2, 3.2, 5).concat(R(7, 4.4, 5), R(9.8, 2.8, 5)), 0xf0c8a0); heldHull(g, A, R(5.4, 4.7, 5.4).concat(R(3.6, 4.9, 4.4)), 0x9cc0de); },
-  icepack(g, p, K, at){ const A = at || heldFlatAt(p, K), x = A.a, f = A.hand[0], h = A.hand[1], B = (x0, x1, b0, b1, z0, z1, c, al) => heldHull(g, A, heldBox(x0, x1, b0, b1, z0, z1), c, al), C = (r0, r1, z0, z1, c, al, dx, df) => heldHull(g, A, heldRing(x + (dx || 0), f + (df || 0), h + z0, r0).concat(heldRing(x + (dx || 0), f + (df || 0), h + z1, r1)), c, al);
-    B(x - 4.6, x + 4.6, f - 1.4, f + 1.4, h - 3, h + 6, 0x7fb8e0); B(x - 4.8, x + 4.8, f - 1.6, f + 1.6, h + 4.4, h + 6.4, 0xf4f2ec); },
+  toolbox(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1 }); H.box(-8, 8, -19, 19, -23, -9, 0xc8352e); H.box(-8.4, 8.4, -19.5, 19.5, -10.5, -6.5, 0xa82c26).seam('x', 0, 0, 1, 0, 0x6a1a16, 0.5); for(const f of [0.22, 0.7]) H.mark('x', f, f + 0.08, -0.5, 0.5, 0xc3cad0); H.arch([0, -8, -6.5], [0, 8, -6.5], 6.5, 0.9, 0x3a3f45); },
+  phone(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1.4, lean: 0.15, at: [0, 0, 1.4] }); H.box(-3.6, 3.6, -0.5, 0.5, -3, 12, 0x23272d); H.mark('b', 0.08, 0.92, 0.05, 0.95, 0x7fc4e8, { only: -1 }).mark('b', 0.16, 0.84, 0.62, 0.86, 0xdff2fa, { only: -1 }).mark('b', 0.16, 0.6, 0.4, 0.5, 0xdff2fa, { only: -1 }); H.dot('b', 0.76, 0.88, 0.9, 0x8d959c, 1); },
+  magazine(g, p, K, at){ heldKit(g, p, K, at, { both: true }).openBook(3, -5, { w: 19, h: 26, c: 0xd8573a, t: 0.5, page: 0xf8f6f0, pic: [1, 0x5f9ac0], cover: (u, F) => { if(u > 0){ F(0.1, 0.9, 0.76, 0.92, 0xf8f6f0); F(0.14, 0.86, 0.12, 0.68, 0xf2c94c); F(0.32, 0.68, 0.18, 0.58, 0x4f7fb8); } else { F(0.14, 0.86, 0.14, 0.5, 0xf8f6f0); F(0.14, 0.6, 0.6, 0.66, 0xf8f6f0); } } }); },
+  baby(g, p, K, at){ const H = heldKit(g, p, K, at, { both: true, at: [2, 3, 3] }), BL = 0xbcd8ee; H.sort([[[-14, 0, 0], () => { H.rod([-19, 0, -1], [-6, 0, 1], 4.4, BL, { rB: 7.6 }); H.rod([-6, 0, 1], [6, 0, 2], 7.6, BL, { rB: 7.8 }); }], [[12, 0, 0], () => { H.ball(12.4, 0, 3.4, 7.4, 0xd4e8f6); H.ball(13, 2.6, 4.2, 5.4, 0xf0c8a0); if(H.fine){ H.ball(13.4, 4.4, 8.6, 1.5, 0x8a5a3a); for(const d of [-2, 2]) H.loop([[13 + d - 0.8, 8, 4.6], [13 + d, 8, 4.1], [13 + d + 0.8, 8, 4.6]], 0.22, 0x5a3a2a); H.ball(13, 8, 2.4, 0.5, 0xd8707a); } }]]);
+    if(H.fine) H.loop([[-10, 7, 5], [-2, 8, -1], [6, 7.6, 6.4]], 0.4, 0x8fb4d0); },
+  icepack(g, p, K, at){ const H = heldKit(g, p, K, at, { big: 1.25 }); H.box(-6, 6, -1.8, 1.8, -4, 9, 0x7fb8e0).mark('b', 0.14, 0.86, 0.16, 0.8, 0xa8d4f0).dot('b', 0.34, 0.6, 1.3, 0xe6f4fb).dot('b', 0.62, 0.72, 1, 0xe6f4fb).dot('b', 0.66, 0.42, 1.2, 0xe6f4fb); H.box(-6.4, 6.4, -2, 2, 9, 11.4, 0xf4f2ec); },
   sling(g, p, K, at){
     if(!at) return;
     const a = at.a, h0 = at.hand[0], hz = at.hand[1], Q = (aa, ff, zz) => at.G(aa, ff, zz);
@@ -22180,36 +22142,29 @@ function shopStepDrop(scene){
 }
 /* WHAT THEY BRING (pose.hold, in the hand's frame: x across, f forward, h up -- as the taqueria's basket): a box of the story's colours, as
    Volcano Day's baking soda -- its body, a band, its top; w across, d deep, h tall */
-function storyBoxHold(body, band, top, w, d, h){
-  w = w || 10; d = d || 7; h = h || 12;
-  const draw = (g, at, close) => {
-    const hull = (pts, c) => heldHull(g, at, pts, c);
-    const box = heldBox;
-    const b = d/2, f = close ? at.hand[0] - b + 1 : at.hand[0] + 4, hz = at.hand[1] - 2, a = w/2;   // (close: between the forearms, its front at the hands)
-    hull(box(-a, a, f - b, f + b, hz, hz + h), body);
-    if(band != null) hull(box(-a - 0.1, a + 0.1, f - b - 0.1, f + b + 0.1, hz + h*0.42, hz + h*0.71), band);
-    hull(box(-a, a, f - b, f + b, hz + h, hz + h + 0.2), top);
-  };
-  const hold = (g, p, K, at) => { if(at) draw(g, at, false); }, close = (g, p, K, at) => { if(at) draw(g, at, true); };
-  hold.grip = close.grip = w/2 + 1;   // (held in both hands at its sides: the drawer brings the hands in to it -- P23)
-  hold.close = close;                 // (carried against the body, the forearms under and round it: STORY_CARRY)
+function storyHold(w, d, draw){
+  const at0 = (g, p, K, at, close) => { if(at) draw(heldKit(g, p, K, at, { both: true, at: [0, close ? 1 - d/2 : d/2 + 1, -3] })); };   // (close: between the forearms, its front at the hands)
+  const hold = (g, p, K, at) => at0(g, p, K, at, false), close = (g, p, K, at) => at0(g, p, K, at, true);
+  hold.grip = close.grip = w*0.38 + 1;        // (held in both hands at its sides: the drawer brings the hands in to it -- P23)
+  hold.thing = draw; hold.close = close;      // (carried against the body, the forearms under and round it: STORY_CARRY)
   return hold;
 }
+/* (each the thing itself, P27: Sir, 2026-12-30, "I'm not sure all the items are properly proportioned and the art isn't up to par" -- they had all been one banded box) */
 const STORY_HOLDS = {
-  soda:    storyBoxHold(0xf2842e, 0xfbf8f0, 0xf7a65a),                     // (Volcano Day: the baking soda's orange box)
-  roses:   storyBoxHold(0xf3ead8, 0xc8283a, 0xd23a48, 9, 6, 16),          // (Gus's Anniversary: the roses, wrapped in paper, red at the top)
-  cake:    storyBoxHold(0xfbf6ee, 0xe59ab0, 0xfdfaf4, 14, 12, 9),         // (a cake box, its pink ribbon)
-  banner:  storyBoxHold(0xf4f1ea, 0x2f7f86, 0xf8f6f0, 18, 5, 5),          // (Adoption Day: the banner, rolled)
-  treats:  storyBoxHold(0xc98e4e, 0xf2c14b, 0xd8a262, 10, 6, 12),         // (a paper bag of biscuits)
-  parcel:  storyBoxHold(0xc08a50, 0xd8432f, 0xd9a869, 20, 14, 13),       // (a crew delivery in Sterling's arms: STJ)
-  parts:   storyBoxHold(0x8a929a, 0xd8432f, 0x9aa2aa, 11, 8, 7),          // (Minding the Shop: the hardware's parts box)
-  record:  storyBoxHold(0x1e1e24, 0xe8c96a, 0x2a2a32, 13, 2, 13),         // (Request Line: the seven-inch in its sleeve)
-  roll:    storyBoxHold(0x26355a, 0xe8c96a, 0x31426c, 9, 3, 12),          // (Sunset Salute: the 1952 roll, bound navy)
-  plate:   storyBoxHold(0xc9a54a, null, 0xe8c96a, 12, 2, 5),              // (the brass plate)
-  wreath:  storyBoxHold(0x3f7a46, 0xb8322a, 0x4f8a56, 14, 4, 14),         // (the wreath: laurel, a red ribbon)
-  paint:   storyBoxHold(0xb8322a, 0xf4f1ea, 0xc9c9c9, 9, 9, 10),          // (Number 4: a tin of racing red)
-  wheels:  storyBoxHold(0x2a2a2e, 0x9aa2aa, 0x35353a, 14, 7, 8),          // (a wheel set)
-  cakeTop: storyBoxHold(0xfbf6ee, 0xc8283a, 0xfdfaf4, 15, 13, 11)         // (the Cake Run's top tier, boxed)
+  soda:    storyHold(16, 7, H => { H.box(-8, 8, -3.5, 3.5, 0, 23, 0xf2842e).mark('b', 0, 1, 0.34, 0.68, 0xfbf8f0).mark('x', 0, 1, 0.34, 0.68, 0xfbf8f0).dot('b', 0.5, 0.51, 2.6, 0xc8352e).mark('b', 0.2, 0.8, 0.78, 0.9, 0xfbf8f0).seam('z', 0, 0.5, 1, 0.5, 0xb85c1a, 0.4); }),   // (Volcano Day: the baking soda's orange box)
+  roses:   storyHold(17, 14, H => HELD_THINGS.roses(H, -9)),                // (Gus's Anniversary: the roses, wrapped in paper)
+  cake:    storyHold(26, 26, H => H.lidBox(0, 0, 0, { w: 26, d: 26, h: 14, c: 0xfbf6ee, lid: 0xfdfaf4, ribbon: 0xe59ab0 })),   // (a cake box, its pink ribbon)
+  banner:  storyHold(46, 9, H => HELD_THINGS.roll(H, 'x', 22, 4, 4.4, 0xf4f1ea, 0x2f7f86, 0x2f7f86)),   // (Adoption Day: the banner, rolled)
+  treats:  storyHold(17, 10, H => { H.bag(0, 0, -2, { w: 17, d: 10, h: 26, c: 0xc98e4e, side: true }); H.dot('b', 0.5, -4.6, 2, 0x7a4a2a, 1); }),   // (a paper bag of biscuits)
+  parcel:  storyHold(38, 28, H => { H.carton(0, 0, 0, { w: 38, d: 28, h: 24, c: 0xc08a50, label: 0xf6f1e6 }); H.mark('b', 0.08, 0.34, 0.24, 0.56, 0xd8432f); }),   // (a crew delivery in Sterling's arms: STJ)
+  parts:   storyHold(26, 18, H => { H.box(-13, 13, -9, 9, 0, 13, 0x8a929a).mark('b', 0, 1, 0.2, 0.44, 0xd8432f); H.box(-13.4, 13.4, -9.4, 9.4, 13, 16, 0xa4acb4); H.mark('b', 0.42, 0.58, -0.7, 0.6, 0x4a4f56, { only: 1 }); H.arch([-5, 0, 16], [5, 0, 16], 4, 0.7, 0x4a4f56); }),   // (Minding the Shop: the hardware's parts box)
+  record:  storyHold(18.5, 1, H => { const O = r => H.ring(0, 9.2, 0, r, 20).map(q => [q[0], q[1]]); H.plate('xz', [[-9.2, 0], [9.2, 0], [9.2, 18.4], [-9.2, 18.4]], 0, 0.8, 0xe9c46a); H.on('xz', O(5.4), 0, 0.9, 0x1e1e24, { only: 1 }); H.on('xz', O(3.8), 0, 1, 0xc8352e, { only: 1 }); H.on('xz', O(1), 0, 1.1, 0xe9c46a, { only: 1 }); }),   // (Request Line: the seven-inch in its sleeve)
+  roll:    storyHold(26, 5, H => { H.box(-13, 13, -2.4, 2.4, 0, 32, 0x26355a); H.mark('b', 0.05, 0.1, 0.03, 0.97, 0xe8c96a).mark('b', 0.9, 0.95, 0.03, 0.97, 0xe8c96a).mark('b', 0.26, 0.74, 0.62, 0.78, 0xe8c96a, { only: 1 }).mark('b', 0.34, 0.66, 0.3, 0.36, 0xe8c96a, { only: 1 }); H.mark('x', 0.18, 0.82, 0.01, 0.99, 0xf4eedc); }),   // (Sunset Salute: the 1952 roll, bound navy)
+  plate:   storyHold(30, 1.4, H => { H.plate('xz', [[-15, 0], [15, 0], [15, 11], [-15, 11]], 0, 1.2, 0xc9a54a); H.on('xz', [[-13.6, 1.4], [13.6, 1.4], [13.6, 9.6], [-13.6, 9.6]], 0, 1.3, 0xe8c96a); for(const [a, h] of [[10, 6.2], [6.5, 3.6]]) H.on('xz', [[-a, h], [a, h], [a, h + 1.2], [-a, h + 1.2]], 0, 1.4, 0x7a5a1e, { only: 1 }); }),   // (the brass plate)
+  wreath:  storyHold(34, 6, H => HELD_THINGS.wreath(H, 14, 14)),            // (the wreath: laurel, a red ribbon)
+  paint:   storyHold(17, 17, H => HELD_THINGS.paint(H, 0, 0xb8322a)),        // (Number 4: a tin of racing red)
+  wheels:  storyHold(22, 22, H => HELD_THINGS.wheels(H, 0)),                 // (a wheel set, tied)
+  cakeTop: storyHold(28, 28, H => H.lidBox(0, 0, 0, { w: 28, d: 28, h: 20, c: 0xfbf6ee, lid: 0xfdfaf4, ribbon: 0xc8283a }))   // (the Cake Run's top tier, boxed)
 };
 function shopDropClearCheck(){
   const out = [];
@@ -35601,9 +35556,9 @@ function heldInfo(fn){
       else for(const q of part) if(q.z[0] < H + 1 && q.z[1] > H - 4){ I.ra = Math.max(I.ra, (q.x[1] - q.x[0])/2); I.rb = Math.max(I.rb, (q.y[1] - q.y[0])/2); }
       if(!c){ I.under = part.some(q => q.z[0] > H + 1 && q.z[0] < H + 7 && (q.x[1] - q.x[0]) > 13 && (q.y[1] - q.y[0]) > 13);   // (a tray up on the hand: the hand is under it)
         I.flat = !I.under && I.ra > 4.2 && I.rb < 3.2; }                                       // (a board: by its foot, the thumb up over its face)
-      const size = Math.max(X[1] - X[0], Y[1] - Y[0], Z[1] - Z[0]), gr = HELD.grow.find(q => size <= q[0]); if(gr){ I.s = gr[1]; for(const k of ['w', 'b0', 'b1', 'z0', 'z1', 'ra', 'rb']) I[k] *= I.s; } if(I.flat){ I.dz = -1 - I.z0; I.z1 += I.dz; I.z0 = -1; } } }
+      const size = Math.max(X[1] - X[0], Y[1] - Y[0], Z[1] - Z[0]), gr = at._kit ? null : HELD.grow.find(q => size <= q[0]); if(gr){ I.s = gr[1]; for(const k of ['w', 'b0', 'b1', 'z0', 'z1', 'ra', 'rb']) I[k] *= I.s; } if(I.flat){ I.dz = -1 - I.z0; I.z1 += I.dz; I.z0 = -1; } } }
   /* (a small thing in the one hand: seated in the palm -- its middle at the hand, its foot under it -- not out past the fingertips; Sir's pub, a pint) */
-  if(I.c && I.w < HELD.one && !I.pole && Math.max(I.z1 - I.z0, I.b1 - I.b0) < 24){ const long = I.b1 - I.b0 > 7 && I.b1 - I.b0 > 1.15*(I.z1 - I.z0), db = long ? -3 - I.b0 : -(I.b0 + I.b1)/2, dz = I.z1 - I.z0 > 5 && I.z0 > -2.6 ? -2.6 - I.z0 : 0; I.long = long; I.db = db; I.dz = dz; I.b0 += db; I.b1 += db; I.z0 += dz; I.z1 += dz; }
+  if(I.c && !at._kit && I.w < HELD.one && !I.pole && Math.max(I.z1 - I.z0, I.b1 - I.b0) < 24){ const long = I.b1 - I.b0 > 7 && I.b1 - I.b0 > 1.15*(I.z1 - I.z0), db = long ? -3 - I.b0 : -(I.b0 + I.b1)/2, dz = I.z1 - I.z0 > 5 && I.z0 > -2.6 ? -2.6 - I.z0 : 0; I.long = long; I.db = db; I.dz = dz; I.b0 += db; I.b1 += db; I.z0 += dz; I.z1 += dz; }
   _HELD_INFO.set(fn, I); return I;
 }
 /* the thing at the hand p (at: the hull's own frame), grown about it, its ink and then its colours */
@@ -35613,6 +35568,167 @@ function heldPaint(g, fn, p, K, at, I, inked){
   if(inked && PERSON_FOLK.on) fn(heldInkOn(g, Math.max(PERSON_FOLK.inkMin, PERSON_FOLK.ink*K)), p, K, A);
   fn(g, p, K, A);
 }
+/* ---- THE PROP KIT (P27; Sir, 2026-12-30: "do a pass on what's being held I'm not sure all the items are properly proportioned and the art isn't up to
+   par"): a held thing is drawn in CENTIMETRES, its real size, from where the hand is on it (x across, b forward, z up; 0, 0, 0 the hand).
+     const H = heldKit(g, p, K, at, o)     o.both    before the middle of them, in both hands (else in the near hand)
+                                           o.big     drawn this much over its true size (default by how it is held: 1.25 in one hand, 1 in both) -- a
+                                                     thing under 12 cm may go to 1.45, nothing else is ever drawn bigger to be seen
+                                           o.way     'up' (default) stands upright whatever the arm does: a cup, a bag, a box
+                                                     'grip' its length across the fist, as a hammer's handle: +z out of the thumb side
+                                                     'point' its length on along the arm: +z out past the knuckles (a key, a torch, a dart)
+                                           o.at      [x, b, z] cm, moved from the hand;  o.lean  radians, its top tipped away from them
+     PARTS (each toned, shaded on the right, inked): box, turn (round: a cup, a bottle), rod (a handle, a stick), plate (a flat shape with a
+     thickness), ball, loop (a wire or strap handle), sort (parts drawn far to near); on a part's faces: mark (a label, a window), seam (a fold, a line)
+     (the fist hides about 4 cm above and below the hand: what makes the thing what it is goes clear of it -- a drink's foot is at -2 or -3, never its middle at the hand; a long thing is held near its end)
+     WHOLE THINGS: cup mug glass wine bottle can jar pot plateOf tray bag carrier carton lidBox book openBook sheet folded bunch
+   Real sizes: a takeaway cup 12 x 8.5, a pint 15 x 8.5, a wine bottle 30 x 7.5, a water bottle 21 x 6.5, a paperback 20 x 13 x 2.5, a phone 15 x 7,
+   a shoe box 33 x 20 x 12, a pizza box 34 x 34 x 4, a lunch bag 24 x 13 x 8, a carrier 32 x 26 x 11, a letter 22 x 11, A4 30 x 21, a hammer 32 */
+const HELD_CM = 0.76;
+class HeldKit {
+  constructor(g, p, K, at, o){
+    o = o || {}; at = at || heldFlatAt(p, K); this.g = g; this.K = K; this.at = at; this.rec = at._rec || null; this.ink = !!g._heldInk; if(this.rec) at._kit = true;
+    this.s = HELD_CM*(o.big || (o.both ? 1 : 1.25)); this.fine = K > 0.95 && !this.ink && !this.rec; this.o = o.at || [0, 0, 0];
+    this.x0 = o.both ? 0 : at.a; const d = at.d || [0, 1, 0]; let n = Math.hypot(d[1], d[2]) || 1, d1 = d[1]/n, d2 = d[2]/n;
+    const way = o.way || 'up', ln = o.lean || 0; let Bx = [1, 0], Zx = [0, 1];   // (b and z of the thing, each [forward, up])
+    if(way === 'grip'){ Bx = [d1, d2]; Zx = [-d2, d1]; } else if(way === 'point'){ Zx = [d1, d2]; Bx = [d2, -d1]; }
+    if(ln){ const c = Math.cos(ln), s = Math.sin(ln), b = Bx, z = Zx; Bx = [b[0]*c - z[0]*s, b[1]*c - z[1]*s]; Zx = [z[0]*c + b[0]*s, z[1]*c + b[1]*s]; }
+    this.Bx = Bx; this.Zx = Zx; if(this.rec && o.both){ this.eye = [0.58, 0.58, 0.58]; this.px = 1; return; }   // (being measured for both hands: only its own parts count)
+    const O = this.v(0, 0, 0), e = heldEye(at.G, O[0], O[1], O[2]), m = Math.hypot(e[0], e[1], e[2]) || 1;
+    this.eye = [e[0]/m, (e[1]*Bx[0] + e[2]*Bx[1])/m, (e[1]*Zx[0] + e[2]*Zx[1])/m];   // (toward the eye, in the thing's own axes)
+    const S0 = this.pt(0, 0, 0), S1 = this.pt(10, 0, 0), S2 = this.pt(0, 10, 0), S3 = this.pt(0, 0, 10); this.px = Math.max(Math.hypot(S1.x - S0.x, S1.y - S0.y), Math.hypot(S2.x - S0.x, S2.y - S0.y), Math.hypot(S3.x - S0.x, S3.y - S0.y))/10 || 1; }
+  v(x, b, z){ const s = this.s, o = this.o, B = (b + o[1])*s, Z = (z + o[2])*s, A = this.at; return [this.x0 + (x + o[0])*s, A.hand[0] + B*this.Bx[0] + Z*this.Zx[0], A.hand[1] + B*this.Bx[1] + Z*this.Zx[1]]; }
+  pt(x, b, z){ const q = this.v(x, b, z); return this.at.G(q[0], q[1], q[2]); }
+  P(Q){ return Q.map(q => this.pt(q[0], q[1], q[2])); }
+  note(Q){ this.rec.push(Q.map(q => this.v(q[0], q[1], q[2]))); }
+  fill(P, c, al){ this.g.fillStyle(c, al == null ? 1 : al); this.g.fillPoints(P, true); }
+  sh(c){ return _pmix(c, PERSON_FOLK.shCol, PERSON_FOLK.sh); }
+  lt(c, k){ return _pmix(c, 0xffffff, k == null ? 0.18 : k); }
+  /* parts far to near: [[x, b, z], draw] */
+  sort(L){ const e = this.eye, d = q => q[0]*e[0] + q[1]*e[1] + q[2]*e[2]; for(const q of L.map(q => [d(q[0]), q[1]]).sort((a, b) => a[0] - b[0])) q[1](); return this; }
+  /* any solid by its corners: its outline, the right of it in shade */
+  solid(Q, c, al){ if(this.rec){ this.note(Q); return this; } const H = convexHull(this.P(Q)); this.fill(H, c, al); if(!this.ink){ const S = heldRight(H, 0.62); if(S) this.fill(S, this.sh(c), al); } return this; }
+  /* a box; its faces kept for mark and seam. o.top: its top another colour */
+  box(x0, x1, b0, b1, z0, z1, c, o){ const Q = []; for(const x of [x0, x1]) for(const b of [b0, b1]) for(const z of [z0, z1]) Q.push([x, b, z]);
+    if(this.rec){ this.note(Q); return this; } o = o || {}; const e = this.eye, X = e[0] > 0 ? x1 : x0, B = e[1] > 0 ? b1 : b0, Z = e[2] > 0 ? z1 : z0; this.bx = [x0, x1, b0, b1, z0, z1];
+    this.fill(convexHull(this.P(Q)), c, o.al); if(this.ink) return this;
+    const fx = this.P([[X, b0, z0], [X, b1, z0], [X, b1, z1], [X, b0, z1]]), fb = this.P([[x0, B, z0], [x1, B, z0], [x1, B, z1], [x0, B, z1]]), m = P => P[0].x + P[1].x + P[2].x + P[3].x; this.dark = m(fx) > m(fb) ? 'x' : 'b';
+    this.fill(this.dark === 'x' ? fx : fb, this.sh(c), o.al); this.fill(this.P([[x0, b0, Z], [x1, b0, Z], [x1, b1, Z], [x0, b1, Z]]), e[2] > 0 ? (o.top != null ? o.top : this.lt(c)) : this.sh(c), o.al); return this; }
+  /* on the last box's face 'b' (front or back, whichever the eye sees), 'x' (the side it sees) or 'z' (the top): u, v 0..1 across and up it.
+     o.only: 1 or -1, on that end alone (a label on the front, never on the back) */
+  at2(f, u, v){ const q = this.bx, e = this.eye, L = (a, b, t) => a + (b - a)*t; return f === 'b' ? this.pt(L(q[0], q[1], u), e[1] > 0 ? q[3] : q[2], L(q[4], q[5], v)) : f === 'x' ? this.pt(e[0] > 0 ? q[1] : q[0], L(q[2], q[3], u), L(q[4], q[5], v)) : this.pt(L(q[0], q[1], u), L(q[2], q[3], v), q[5]); }
+  sees(f, only){ const e = f === 'b' ? this.eye[1] : f === 'x' ? this.eye[0] : this.eye[2]; return f === 'z' ? e > 0.05 : only ? e*only > 0.05 : Math.abs(e) > 0.05; }
+  mark(f, u0, u1, v0, v1, c, o){ if(this.rec || this.ink || !this.sees(f, o && o.only)) return this; this.fill([this.at2(f, u0, v0), this.at2(f, u1, v0), this.at2(f, u1, v1), this.at2(f, u0, v1)], f === this.dark ? this.sh(c) : c, o && o.al); return this; }
+  seam(f, u0, v0, u1, v1, c, w, only){ if(!this.fine || !this.sees(f, only)) return this; const a = this.at2(f, u0, v0), b = this.at2(f, u1, v1); this.g.lineStyle(Math.max(0.6, (w || 0.35)*this.px), c, 1); this.g.lineBetween(a.x, a.y, b.x, b.y); return this; }
+  dot(f, u, v, r, c, only){ if(!this.fine || !this.sees(f, only)) return this; const O = this.at2(f, u, v), U = this.at2(f, u + 0.01, v), V = this.at2(f, u, v + 0.01), q = this.bx, w = (f === 'x' ? q[3] - q[2] : q[1] - q[0])*0.01, h = (f === 'z' ? q[3] - q[2] : q[5] - q[4])*0.01, P = [];
+    for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2, a = Math.cos(t)*r/w, b = Math.sin(t)*r/h; P.push({ x: O.x + (U.x - O.x)*a + (V.x - O.x)*b, y: O.y + (U.y - O.y)*a + (V.y - O.y)*b }); } this.fill(P, f === this.dark ? this.sh(c) : c); return this; }
+  ring(x, b, z, r, n){ const o = []; n = n || (r > 8 ? 28 : 16); for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; o.push([x + Math.cos(t)*r, b + Math.sin(t)*r, z]); } return o; }
+  /* round, standing at (x, b): S its outline from the foot up, [z, r, the colour of the stretch below it]. o.open: its mouth, the colour in it (null: closed),
+     o.gloss: a light down its left, o.al: see-through */
+  turn(x, b, S, o){ o = o || {}; const R = S.map(q => this.ring(x, b, q[0], Math.max(0.05, q[1]))); if(this.rec){ this.note(R.flat()); return this; }
+    const e2 = this.eye[2], W = R.map(r => this.P(r)), n = S.length, C = S.map(q => this.pt(x, b, q[0])), I = []; for(let k = 1; k < n; k++) I.push(k); if(e2 < 0) I.reverse(); let c = S[1][2];
+    const wide = k => { let m = 0; for(const p of W[k]) m = Math.max(m, Math.abs(p.x - C[k].x)); return m || 0.1; }, cut = (k, f) => { const X = C[k].x + wide(k)*f, P = W[k], q = []; for(let i = 0; i < P.length; i++){ const a = P[i], d = P[(i + 1) % P.length], ia = a.x >= X, id = d.x >= X; if(ia) q.push(a); if(ia !== id){ const t = (X - a.x)/(d.x - a.x); q.push({ x: X, y: a.y + (d.y - a.y)*t }); } } return q; };
+    const col = []; { let l = c; for(let k = 1; k < n; k++){ if(S[k][2] != null) l = S[k][2]; col[k] = l; } }
+    for(const k of I){ this.fill(convexHull(W[k - 1].concat(W[k])), col[k], o.al); if(this.ink) continue;
+      const D = cut(k - 1, 0.3).concat(cut(k, 0.3)); if(D.length > 2) this.fill(convexHull(D), this.sh(col[k]), o.al);
+      if(o.gloss && this.fine){ const y = (j, f) => { let m = null; for(const p of W[j]) if(p.x >= C[j].x + wide(j)*(f - 0.2) && p.x <= C[j].x + wide(j)*(f + 0.2) && (!m || p.y > m.y)) m = p; return { x: C[j].x + wide(j)*f, y: m ? m.y : C[j].y }; }; this.fill([y(k - 1, -0.66), y(k - 1, -0.44), y(k, -0.44), y(k, -0.66)], this.lt(col[k], 0.42), 0.8); } }
+    if(this.ink) return this; const t = e2 > 0 ? n - 1 : 0, cc = col[e2 > 0 ? n - 1 : 1], end = o.lid != null && e2 > 0 ? o.lid : null;
+    if(Math.abs(e2) > 0.05){ this.fill(W[t], end != null ? end : e2 > 0 ? this.lt(cc) : this.sh(cc), o.al); if(o.open != null && e2 > 0){ const z = S[t][0], r = Math.max(0.1, S[t][1] - (o.rim == null ? 0.5 : o.rim)); this.fill(this.P(this.ring(x, b, z, r)), o.open); if(this.fine && !o.flat) this.fill(this.P(this.ring(x, b, z, r)).filter(p => p.y <= C[t].y + 0.01), this.sh(o.open)); } }
+    return this; }
+  /* a band round a turn's outline from z0 to z1 (a sleeve, a label), its radii there; o.part: a label only on its front, this wide (0..1) */
+  band(x, b, z0, r0, z1, r1, c, o){ if(this.rec || this.ink) return this; o = o || {};   // (only its front, from edge to edge: what it wraps stands up out of it)
+    const A = this.P(this.ring(x, b, z0, r0, 32)), B = this.P(this.ring(x, b, z1, r1, 32)), ca = this.pt(x, b, z0), cb = this.pt(x, b, z1), wd = (P, C) => { let w = 0; for(const p of P) w = Math.max(w, Math.abs(p.x - C.x)); return w; }, wa = wd(A, ca), wb = wd(B, cb), s = this.eye[2] >= 0 ? 1 : -1, low = (P, C, w, f) => { const X = C.x + w*f; let y = null; for(let i = 0; i < P.length; i++){ const a = P[i], d = P[(i + 1) % P.length], lo = Math.min(a.x, d.x), hi = Math.max(a.x, d.x); if(X < lo - 1e-6 || X > hi + 1e-6) continue; const Y = hi - lo < 1e-6 ? Math.max(a.y*s, d.y*s)*s : a.y + (d.y - a.y)*(X - a.x)/(d.x - a.x); if(y == null || Y*s > y*s) y = Y; } return { x: X, y: y == null ? C.y : y }; };
+    const strip = (f0, f1, col) => { const U = [], V = [], n = 8; for(let k = 0; k <= n; k++){ const f = f0 + (f1 - f0)*k/n; U.push(low(A, ca, wa, f)); V.unshift(low(B, cb, wb, f)); } this.fill(U.concat(V), col, o.al); }, q = o.part || 0.995; strip(-q, q, c); if(q > 0.32) strip(0.3, q, this.sh(c)); return this; }
+  /* a stick from A to B, r thick (rB at its far end); o.flat: no shade */
+  rod(A, B, r, c, o){ o = o || {}; const rB = o.rB == null ? r : o.rB; if(this.rec){ const Q = []; for(const [q, w] of [[A, r], [B, rB]]) for(const d of [-w, w]) Q.push([q[0] + d, q[1], q[2]], [q[0], q[1] + d, q[2]]); this.note(Q); return this; }
+    const a = this.pt(A[0], A[1], A[2]), b = this.pt(B[0], B[1], B[2]), ra = Math.max(0.45, r*this.px), rb = Math.max(0.35, rB*this.px), Q = []; for(const [p, w] of [[a, ra], [b, rb]]) for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; Q.push({ x: p.x + Math.cos(t)*w, y: p.y + Math.sin(t)*w }); }
+    this.fill(convexHull(Q), c); if(this.ink || o.flat || !this.fine) return this; const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; let nx = -dy/l, ny = dx/l; if(nx + ny*0.6 < 0){ nx = -nx; ny = -ny; }
+    this.fill([{ x: a.x + nx*ra*0.2, y: a.y + ny*ra*0.2 }, { x: b.x + nx*rb*0.2, y: b.y + ny*rb*0.2 }, { x: b.x + nx*rb, y: b.y + ny*rb }, { x: a.x + nx*ra, y: a.y + ny*ra }], this.sh(c)); return this; }
+  /* a run of sticks through these points (a wire handle, a strap, a cable) */
+  loop(Q, r, c){ for(let k = 1; k < Q.length; k++) this.rod(Q[k - 1], Q[k], r, c, { flat: true }); return this; }
+  /* an arch of n points from A over the top to B, h high */
+  arch(A, B, h, r, c){ const Q = []; for(let k = 0; k <= 8; k++){ const t = k/8, u = Math.sin(t*Math.PI); Q.push([A[0] + (B[0] - A[0])*t, A[1] + (B[1] - A[1])*t, A[2] + (B[2] - A[2])*t + h*Math.pow(u, 0.6)]); } return this.loop(Q, r, c); }
+  /* a flat shape t thick: Q its outline (bulging, no hollows) [u, v] in the plane 'xz' (facing forward), 'bz' (facing across) or 'xb' (lying down), k where that plane is */
+  plate(pl, Q, k, t, c, o){ const V = d => Q.map(q => pl === 'xz' ? [q[0], k + d, q[1]] : pl === 'bz' ? [k + d, q[0], q[1]] : [q[0], q[1], k + d]); if(this.rec){ this.note(V(-t/2).concat(V(t/2))); return this; }
+    this.fill(convexHull(this.P(V(-t/2).concat(V(t/2)))), this.ink ? c : this.sh(c), o && o.al); if(this.ink) return this; const e = this.eye[pl === 'xz' ? 1 : pl === 'bz' ? 0 : 2]; this.fill(this.P(V(e > 0 ? t/2 : -t/2)), o && o.face != null ? o.face : c, o && o.al); return this; }
+  /* something flat on that plate's near face; o.only as mark's */
+  on(pl, Q, k, t, c, o){ const e = this.eye[pl === 'xz' ? 1 : pl === 'bz' ? 0 : 2]; if(this.rec || this.ink || o && o.only && e*o.only <= 0.03) return this; const d = e > 0 ? t/2 : -t/2; this.fill(this.P(Q.map(q => pl === 'xz' ? [q[0], k + d, q[1]] : pl === 'bz' ? [k + d, q[0], q[1]] : [q[0], q[1], k + d])), c, o && o.al); return this; }
+  ball(x, b, z, r, c, o){ if(this.rec){ this.note([[x - r, b, z], [x + r, b, z], [x, b - r, z], [x, b + r, z], [x, b, z - r], [x, b, z + r]]); return this; } const p = this.pt(x, b, z), w = r*this.px, P = f => { const q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2; q.push({ x: p.x + Math.cos(t)*w*f, y: p.y + Math.sin(t)*w*f }); } return q; }, H = P(1);
+    this.fill(H, c); if(this.ink) return this; const S = heldRight(H, 0.64); if(S) this.fill(S, this.sh(c)); if(o && o.gloss && this.fine) this.fill(P(0.22).map(q => ({ x: q.x - w*0.38, y: q.y - w*0.38 })), this.lt(c, 0.5)); return this; }
+  /* ---- WHOLE THINGS, standing at (x, b), their foot at z (all cm) ---- */
+  cup(x, b, z, o){ o = o || {}; const h = o.h || 12.5, r = o.r || 4.2, q = r*0.74, c = o.c == null ? 0xf6f3ea : o.c, R = t => q + (r - q)*t;   // (a takeaway cup: its sleeve, its lid)
+    this.turn(x, b, [[z, q], [z + h, r, c]]); if(o.sleeve != null) this.band(x, b, z + h*0.24, R(0.24) + 0.15, z + h*0.74, R(0.74) + 0.15, o.sleeve); if(o.mark != null) this.band(x, b, z + h*0.4, R(0.4) + 0.2, z + h*0.62, R(0.62) + 0.2, o.mark, { part: 0.42 });
+    if(o.dome){ this.turn(x, b, [[z + h, r + 0.3], [z + h + 0.7, r + 0.3, 0xe9eef0], [z + h + 2.6, r*0.86, 0xe9eef0], [z + h + 3.6, r*0.5, 0xe9eef0]], { gloss: true }); if(o.dome !== true && this.fine) this.band(x, b, z + h + 1, r*0.98, z + h + 2.4, r*0.84, o.dome, { part: 0.7, al: 0.7 }); } else if(o.lid !== null) this.turn(x, b, [[z + h - 0.2, r + 0.35], [z + h + 0.7, r + 0.35, o.lid == null ? 0x4a4038 : o.lid], [z + h + 1.6, r*0.82]]);
+    if(o.straw != null) this.rod([x + 0.6, b + 0.4, z + h + (o.dome ? 3.2 : 1.4)], [x + 1.8, b + 1.2, z + h + 9], 0.42, o.straw); return this; }
+  mug(x, b, z, o){ o = o || {}; const h = o.h || 9.5, r = o.r || 4.1, c = o.c == null ? 0xf6f3ea : o.c, s = o.side || 1; const hd = () => this.loop([[x + s*(r - 0.4), b, z + h*0.8], [x + s*(r + 2.2), b, z + h*0.78], [x + s*(r + 2.6), b, z + h*0.45], [x + s*(r - 0.3), b, z + h*0.22]], 0.55, c), bd = () => { this.turn(x, b, [[z, r*0.9], [z + 1, r, c], [z + h, r]], { open: o.drink == null ? 0x4a2a18 : o.drink }); if(o.band != null) this.band(x, b, z + h*0.35, r + 0.1, z + h*0.62, r + 0.1, o.band); };
+    if(this.eye[0]*s > 0){ bd(); hd(); } else { hd(); bd(); } return this; }
+  /* a straight or flared glass: o.drink its colour, o.fill how full, o.foam */
+  glass(x, b, z, o){ o = o || {}; const h = o.h || 15, r = o.r || 4.2, q = o.q || r*0.76, f = o.fill == null ? 0.82 : o.fill, R = t => q + (r - q)*t, G = 0xe3eef1, S = [[z, q], [z + 1, R(0.07), G]]; if(o.drink != null && f > 0) S.push([z + h*f, R(f), o.drink]); if(o.foam) S.push([z + h*(f + 0.11), R(f + 0.11), 0xfbf5e4]);
+    const top = S[S.length - 1]; if(h - (top[0] - z) > 0.6) S.push([z + h, r, G]); return this.turn(x, b, S, { gloss: true, open: o.foam ? 0xfffaf0 : o.drink != null ? _pmix(o.drink, G, 0.3) : 0xc9d8dc, rim: 0.4, flat: true }); }
+  wine(x, b, z, o){ o = o || {}; const G = 0xe3eef1, d = o.drink == null ? 0x7a1a28 : o.drink, t = o.flute; this.turn(x, b, [[z, 3.5], [z + 0.5, 3.2, G]]); this.rod([x, b, z + 0.5], [x, b, z + 9], 0.45, G); return this.turn(x, b, t ? [[z + 8.5, 0.8], [z + 11, 2.1, d], [z + 18, 2.7, d], [z + 21, 2.5, G]] : [[z + 8.5, 0.9], [z + 10.5, 3.2, d], [z + 13.5, 4.1, d], [z + 18.5, 3.2, G]], { gloss: true, open: 0xc9d8dc, rim: 0.35, flat: true }); }
+  /* o.c its glass, o.r, o.h, o.neck where the shoulder starts (0..1), o.label, o.cap; o.drink: a clear bottle and what is in it */
+  bottle(x, b, z, o){ o = o || {}; const h = o.h || 24, r = o.r || 3.3, n = o.neck || 0.62, c = o.c == null ? 0x2f5a3a : o.c, k = o.nr || Math.max(1.15, r*0.36), l = o.label, cp = o.cap == null ? 0xc9a24a : o.cap; this.turn(x, b, [[z, r*0.94], [z + 0.8, r, c], [z + h*n, r], [z + h*(n + 0.13), k + (r - k)*0.35], [z + h*(n + 0.2), k], [z + h*0.94, k]], { gloss: true });
+    if(o.air != null) this.turn(x, b, [[z + h*n, r], [z + h*(n + 0.13), k + (r - k)*0.35, o.air], [z + h*(n + 0.2), k], [z + h*0.94, k]]); this.turn(x, b, [[z + h*0.93, k + 0.25], [z + h, k + 0.25, cp]]); if(l != null){ this.band(x, b, z + h*0.16, r + 0.12, z + h*(n - 0.1), r + 0.12, l); if(o.stamp != null) this.band(x, b, z + h*0.26, r + 0.18, z + h*(n - 0.22), r + 0.18, o.stamp, { part: 0.5 }); } return this; }
+  can(x, b, z, o){ o = o || {}; const h = o.h || 12, r = o.r || 3.3, c = o.c == null ? 0xc8352e : o.c, M = 0xcfd5d9; this.turn(x, b, [[z, r*0.84], [z + 0.7, r, M], [z + h - 1, r, c], [z + h, r*0.84, M]], { gloss: true, open: 0xb4bcc1, rim: 0.4, flat: true }); if(o.band != null) this.band(x, b, z + h*0.34, r + 0.1, z + h*0.62, r + 0.1, o.band); return this; }
+  jar(x, b, z, o){ o = o || {}; const h = o.h || 12, r = o.r || 3.9, c = o.c == null ? 0xe0a83a : o.c; this.turn(x, b, [[z, r*0.92], [z + 0.8, r, c], [z + h*0.74, r], [z + h*0.83, r*0.82, 0xe3eef1]], { gloss: true }); this.turn(x, b, [[z + h*0.82, r*0.92], [z + h, r*0.92, o.lid == null ? 0xc9a24a : o.lid]]); if(o.label != null) this.band(x, b, z + h*0.2, r + 0.1, z + h*0.58, r + 0.1, o.label, { part: 0.72 }); return this; }
+  /* a plate or a dish: r across, o.rim its edge */
+  plateOf(x, b, z, r, o){ o = o || {}; const c = o.c == null ? 0xf6f3ea : o.c; this.turn(x, b, [[z, r*0.6], [z + 1.6, r, c]]); if(this.rec || this.ink) return this; if(o.rim != null) this.fill(this.P(this.ring(x, b, z + 1.6, r*0.94)), o.rim); this.fill(this.P(this.ring(x, b, z + 1.6, r*0.8)), this.sh(c)); this.fill(this.P(this.ring(x, b, z + 1.3, r*0.74)), c); return this; }
+  /* a tray, round (o.r) or square (o.w by o.d), its foot at z: its lip, its floor. What stands on it goes on after, at z + 1 */
+  tray(x, b, z, o){ const c = o.c == null ? 0xb98a5c : o.c, fl = o.floor == null ? this.sh(c) : o.floor; if(o.r) return this.turn(x, b, [[z, o.r*0.95], [z + 1.9, o.r, c]], { open: fl, rim: 0.9, flat: true }); const w = o.w/2, d = o.d/2; this.box(x - w, x + w, b - d, b + d, z, z + 2.2, c); return this.mark('z', 0.9/o.w, 1 - 0.9/o.w, 0.9/o.d, 1 - 0.9/o.d, fl); }
+  /* a paper bag, its top folded over twice (in the fist when z is its foot at minus its height): o.w, o.d, o.h, o.c, o.label. o.side: its broad face across them */
+  bag(x, b, z, o){ o = o || {}; const w = (o.w || 13)/2, d = (o.d || 8)/2, h = o.h || 22, c = o.c == null ? 0xc49a64 : o.c, X = o.side ? w : d, Y = o.side ? d : w, f = o.side ? 'b' : 'x', T = z + h, ln = this.sh(c);
+    if(this.rec || this.ink) return this.box(x - X, x + X, b - Y, b + Y, z, T - 5, c).solid([[x - X, b - Y, T - 5], [x + X, b - Y, T - 5], [x + X, b + Y, T - 5], [x - X, b + Y, T - 5], ...(o.side ? [[x - X*0.92, b - 0.8, T], [x + X*0.92, b + 0.8, T]] : [[x - 0.8, b - Y*0.92, T], [x + 0.8, b + Y*0.92, T]])], c);
+    this.solid(o.side ? [[x - X, b - Y, T - 5], [x + X, b - Y, T - 5], [x + X, b + Y, T - 5], [x - X, b + Y, T - 5], [x - X*0.92, b - 0.8, T - 1], [x + X*0.92, b + 0.8, T - 1]] : [[x - X, b - Y, T - 5], [x + X, b - Y, T - 5], [x + X, b + Y, T - 5], [x - X, b + Y, T - 5], [x - 0.8, b - Y*0.92, T - 1], [x + 0.8, b + Y*0.92, T - 1]], c);
+    this.box(x - X, x + X, b - Y, b + Y, z, T - 5, c, { top: c }); if(o.label != null){ this.mark(f, 0.2, 0.8, 0.28, 0.74, o.label); if(o.stamp != null) this.mark(f, 0.32, 0.68, 0.42, 0.6, o.stamp); } const s = o.side ? 'x' : 'b'; this.seam(s, 0.5, 0.05, 0.5, 1, ln, 0.3).seam(s, 0, 0.18, 0.5, 0.02, ln, 0.25).seam(s, 1, 0.18, 0.5, 0.02, ln, 0.25).seam(f, 0, 0.06, 1, 0.06, ln, 0.25);
+    return o.side ? this.box(x - X*0.94, x + X*0.94, b - 1, b + 1, T - 2.4, T, this.lt(c, 0.08)) : this.box(x - 1, x + 1, b - Y*0.94, b + Y*0.94, T - 2.4, T, this.lt(c, 0.08)); }
+  /* a shop's carrier: open topped, its two cord handles up into the fist at 0; o.w, o.d, o.h, o.c, o.label, o.in the tissue in it */
+  carrier(x, b, o){ o = o || {}; const w = (o.w || 25)/2, d = (o.d || 10)/2, h = o.h || 28, dr = o.drop || 9, c = o.c == null ? 0xf4f1e8 : o.c, z1 = -dr, z0 = -dr - h, X = o.side ? w : d, Y = o.side ? d : w, f = o.side ? 'b' : 'x', cd = o.cord == null ? 0x8a6a42 : o.cord, far = this.eye[o.side ? 1 : 0] > 0 ? -1 : 1;
+    const hd = s => o.side ? this.loop([[x - w*0.42, b + s*Y, z1], [x - w*0.2, b + s*Y*0.3, -1], [x + w*0.2, b + s*Y*0.3, -1], [x + w*0.42, b + s*Y, z1]], 0.35, cd) : this.loop([[x + s*X, b - w*0.42, z1], [x + s*X*0.3, b - w*0.2, -1], [x + s*X*0.3, b + w*0.2, -1], [x + s*X, b + w*0.42, z1]], 0.35, cd);
+    hd(far); if(o.in != null) this.box(x - X*0.75, x + X*0.75, b - Y*0.75, b + Y*0.75, z1 - 3, z1 + 2.5, o.in); this.box(x - X, x + X, b - Y, b + Y, z0, z1, c, { top: this.sh(this.sh(c)) }); if(o.in != null) this.mark('z', 0.12, 0.88, 0.12, 0.88, o.in);
+    if(o.label != null){ this.mark(f, 0.2, 0.8, 0.34, 0.72, o.label); if(o.stamp != null) this.mark(f, 0.32, 0.68, 0.46, 0.6, o.stamp); } const ln = this.sh(c), s = o.side ? 'x' : 'b'; this.seam(s, 0.5, 0, 0.5, 1, ln, 0.3); hd(-far); return this; }
+  /* a carton, taped: its label, its tape over the top and down the near end */
+  carton(x, b, z, o){ const w = o.w/2, d = o.d/2, h = o.h, c = o.c == null ? 0xc89a62 : o.c, t = o.tape === undefined ? 0xe6cf9e : o.tape; this.box(x - w, x + w, b - d, b + d, z, z + h, c); if(t != null){ const k = Math.min(0.12, 2.4/o.d); this.mark('z', 0, 1, 0.5 - k, 0.5 + k, t).mark('x', 0.5 - k, 0.5 + k, 0.72, 1, t); } this.seam('z', 0, 0.5, 1, 0.5, this.sh(c), 0.25);
+    if(o.band != null) this.mark('b', 0, 1, 0.3, 0.66, o.band).mark('x', 0, 1, 0.3, 0.66, o.band); if(o.label != null){ this.mark('b', 0.56, 0.9, 0.3, 0.74, o.label, { only: 1 }); this.seam('b', 0.61, 0.6, 0.85, 0.6, 0x8a8a86, 0.3, 1).seam('b', 0.61, 0.46, 0.78, 0.46, 0x8a8a86, 0.3, 1); } return this; }
+  /* a box with a lid on it (shoes, a cake, a gift): o.lid its colour, o.lh how deep; o.ribbon round it both ways and its bow */
+  lidBox(x, b, z, o){ const w = o.w/2, d = o.d/2, h = o.h, c = o.c, l = o.lid == null ? this.lt(c, 0.25) : o.lid, lh = o.lh || Math.max(2, h*0.26); this.box(x - w, x + w, b - d, b + d, z, z + h - lh, c); if(o.label != null) this.mark('b', 0.3, 0.7, 0.2, 0.8, o.label); this.box(x - w - 0.5, x + w + 0.5, b - d - 0.5, b + d + 0.5, z + h - lh, z + h, l);
+    if(o.ribbon != null){ const r = o.ribbon, k = 0.06; this.mark('b', 0.5 - k, 0.5 + k, -(h - lh)/lh, 1, r).mark('x', 0.5 - k, 0.5 + k, -(h - lh)/lh, 1, r).mark('z', 0.5 - k, 0.5 + k, 0, 1, r).mark('z', 0, 1, 0.5 - k, 0.5 + k, r); const T = z + h; for(const s of [-1, 1]) this.solid([[x, b, T], [x + s*3.4, b - 1.2, T + 0.6], [x + s*3.4, b + 1.2, T + 0.6], [x + s*3, b, T + 2.8]], r); this.ball(x, b, T + 1, 0.9, this.sh(r)); } return this; }
+  /* a shut book: o.w (spine to edge), o.h (head to foot), o.t. lay 'flat' (z its foot), 'side' (upright in the fist, its cover across them), 'front' (its cover away from them) */
+  book(x, b, z, o){ const w = o.w || 13, h = o.h || 20, t = o.t || 2.6, c = o.c, L = o.lay || 'side', pg = 0xf4eedc, st = o.stamp == null ? this.lt(c, 0.5) : o.stamp, k = 0.35;
+    const Q = L === 'flat' ? [-w/2, w/2, -h/2, h/2, 0, t] : L === 'side' ? [-t/2, t/2, -w/2, w/2, 0, h] : [-w/2, w/2, -t/2, t/2, 0, h], ax = L === 'flat' ? 2 : L === 'side' ? 0 : 1, B = (i, j, col) => { const q = Q.slice(); q[ax*2] = Q[ax*2] + i*t; q[ax*2 + 1] = Q[ax*2] + j*t; this.box(x + q[0], x + q[1], b + q[2], b + q[3], z + q[4], z + q[5], col); }, bd = Math.min(0.24, 0.45/t);
+    if(this.rec || this.ink){ B(0, 1, c); return this; } const e = this.eye[ax], pages = () => { const q = Q.slice(); q[ax*2] += t*bd; q[ax*2 + 1] -= t*bd; if(L === 'side'){ q[2] += 0; q[3] -= k; q[5] -= k; q[4] += k; } else { q[0] += 0; q[1] -= k; if(L === 'flat'){ q[2] += k; q[3] -= k; } else { q[4] += k; q[5] -= k; } } this.box(x + q[0], x + q[1], b + q[2], b + q[3], z + q[4], z + q[5], pg); }, spine = () => { const q = Q.slice(); if(L === 'side') q[3] = q[2] + 0.5; else q[1] = q[0] + 0.5; this.box(x + q[0], x + q[1], b + q[2], b + q[3], z + q[4], z + q[5], c); };
+    const side = L === 'side' ? this.eye[1] < 0 : this.eye[0] < 0; if(e > 0) B(0, bd, c); else B(1 - bd, 1, c); if(side){ pages(); spine(); } else { spine(); pages(); } if(e > 0) B(1 - bd, 1, c); else B(0, bd, c);
+    const f = L === 'flat' ? 'z' : L === 'side' ? 'x' : 'b'; if(o.plain !== true){ this.mark(f, 0.2, 0.8, 0.62, 0.8, st).seam(f, 0.3, 0.3, 0.7, 0.3, st, 0.4); } return this; }
+  /* an open book, a paper, a map before them in both hands: W each half's width, T its height, tipped away; the pages to them, the cover to the world */
+  openBook(b, z, o){ const W = o.w || 14, T = o.h || 20, c = o.c, pg = o.page == null ? 0xf6f0e0 : o.page, ln = o.line == null ? 0xb9ad94 : o.line, th = o.t == null ? 1 : o.t, tilt = o.tilt == null ? 0.55 : o.tilt, V = o.v == null ? 0.2 : o.v, cs = Math.cos(tilt), sn = Math.sin(tilt), P = (s, u, v, d) => [s*u*W, b + v*T*sn - u*W*V*cs + d*cs, z + v*T*cs + u*W*V*sn - d*sn];   // (d: out past its back)
+    const near = this.eye[1]*cs - this.eye[2]*sn > 0, S = this.eye[0] > 0 ? [-1, 1] : [1, -1]; for(const s of S){ const q = (u0, u1, v0, v1, d) => [P(s, u0, v0, d), P(s, u1, v0, d), P(s, u1, v1, d), P(s, u0, v1, d)], full = q(0, 1, 0, 1, th).concat(q(0, 1, 0, 1, 0));
+      if(this.rec){ this.note(full); continue; } if(this.ink){ this.fill(convexHull(this.P(full)), c); continue; } const cc = s*S[1] > 0 ? c : this.sh(c), pp = s > 0 ? this.sh(pg) : pg, L = (u0, v0, u1, v1, d, col, w) => { if(!this.fine) return; const A = this.pt(...P(s, u0, v0, d)), B = this.pt(...P(s, u1, v1, d)); this.g.lineStyle(Math.max(0.6, w*this.px), col, 1); this.g.lineBetween(A.x, A.y, B.x, B.y); };
+      this.fill(convexHull(this.P(full)), near ? cc : pp); if(near){ this.fill(this.P(q(0, 1, 0, 1, th)), cc); if(o.cover) o.cover(s, (u0, u1, v0, v1, col) => this.fill(this.P(q(u0, u1, v0, v1, th)), s*S[1] > 0 ? col : this.sh(col))); }
+      else { this.fill(this.P(q(0, 1, 0, 1, 0)), cc); this.fill(this.P(q(0, 0.95, 0.03, 0.97, 0)), pp); if(o.pic && s === o.pic[0]) this.fill(this.P(q(0.14, 0.84, 0.5, 0.88, 0)), o.pic[1]); for(let k = 1; k < 8; k++) if(!(o.pic && s === o.pic[0] && k > 3)) L(0.14, k/8, k % 4 === 1 ? 0.6 : 0.84, k/8, 0, ln, 0.35); } }
+    if(this.fine){ const A = this.pt(...P(1, 0, 0, near ? th : 0)), B = this.pt(...P(1, 0, 1, near ? th : 0)); this.g.lineStyle(Math.max(0.8, 0.7*this.px), this.sh(near ? c : pg), 1); this.g.lineBetween(A.x, A.y, B.x, B.y); } return this; }
+  /* a sheet of paper, a letter, a card: upright in the fist, its face across them ('bz') or away ('xz'), foot at z */
+  sheet(pl, u, z, w, h, c, o){ o = o || {}; const t = o.t || 0.5, Q = [[u - w/2, z], [u + w/2, z], [u + w/2, z + h], [u - w/2, z + h]]; this.plate(pl, Q, o.k || 0, t, c); const L = (a, b, p, q, col) => this.on(pl, [[u + (a - 0.5)*w, z + p*h], [u + (b - 0.5)*w, z + p*h], [u + (b - 0.5)*w, z + q*h], [u + (a - 0.5)*w, z + q*h]], o.k || 0, t, col);
+    if(o.lines && this.fine) for(let k = 0; k < o.lines; k++) L(0.14, k === o.lines - 1 ? 0.55 : 0.86, 0.78 - k*0.62/o.lines, 0.78 - k*0.62/o.lines + 0.045, o.ink == null ? 0xa8a294 : o.ink); if(o.stamp != null) L(0.76, 0.93, 0.62, 0.9, o.stamp); if(o.band != null) L(0, 1, 0.86, 1, o.band); return this; }
+  /* cloth folded flat: n layers of t, its folds showing on the front */
+  folded(x, b, z, o){ const w = o.w/2, d = o.d/2, n = o.n || 3, t = o.t || 1.8, c = o.c; for(let k = 0; k < n; k++){ const cc = Array.isArray(c) ? c[k % c.length] : k % 2 ? _pdk(c, 0.93) : c; this.box(x - w, x + w, b - d, b + d, z + k*t, z + (k + 1)*t, cc); this.seam('b', 0, 0.5, 1, 0.5, this.sh(cc), 0.25); } return this; }
+  /* flowers: the heads [col, ...] in a round bunch over (x, b, z), r across; green under them */
+  bunch(x, b, z, r, C, o){ if(this.rec) return this; const L = []; const n = C.length; this.turn(x, b, [[z - r*0.9, r*0.3], [z, r*0.82, 0x4f8a48], [z + r*0.35, r*0.6]]); for(let k = 0; k < n; k++){ const t = k*2.399, q = Math.sqrt((k + 0.4)/n)*r*0.82, X = x + Math.cos(t)*q, B = b + Math.sin(t)*q, Z = z + r*0.62*(1 - (q/r)*(q/r)) + 0.8, s = r*(n < 7 ? 0.42 : 0.34); L.push([[X, B, Z*0.4], () => { this.ball(X, B, Z, s, C[k]); if(this.fine) this.ball(X, B, Z + s*0.5, s*0.36, o && o.eye != null ? o.eye : 0xfff0b8); }]); } return this.sort(L); }
+}
+function heldKit(g, p, K, at, o){ return new HeldKit(g, p, K, at, o); }
+/* the same kit for what is carried at a hand's place in the world (hp, handWorldPos) and drawn before the arm: its ink, then its colours. draw(H) draws it, square to the world (b south, x east) */
+function heldAtHand(scene, g, hp, draw, o){ const at = { a: 0, hand: [0, 0], G: (a, b, h) => scene.W(hp.x + a, hp.y + b, hp.z + h) }, go = q => draw(heldKit(q, null, scene.K, at, o));
+  if(!g._heldInk && PERSON_FOLK.on && scene.K > PERSON_DRAW.lodK2) go(heldInkOn(g, Math.max(PERSON_FOLK.inkMin, PERSON_FOLK.ink*scene.K))); go(g); }
+/* things the stories share, drawn from both: roses in paper, a note, a rolled banner, a wreath, a tin of paint, wheels tied in a stack */
+const HELD_THINGS = {
+  roses(H, z){ H.turn(0, 0, [[z, 2], [z + 26, 9.5, 0xc9a26e]], { open: 0x3f7f45, rim: 0.2 }); H.bunch(0, 0, z + 29, 11.5, [0xd8283c, 0xb81a30, 0xd8283c, 0xc8202e, 0x8f7fc8, 0xd8283c, 0xb81a30, 0xd8283c, 0xc8202e, 0xb81a30], { eye: 0x8a1022 }); H.band(0, 0, z + 9, 4.8, z + 12, 5.7, 0x8f7fc8); },
+  note(H, z){ H.sheet('xz', 0, z, 16, 11, 0xf7e1e6); H.on('xz', [[-8, z + 11], [8, z + 11], [0, z + 4.4]], 0, 0.7, 0xecc4ce, { only: 1 }); for(const x of [-0.8, 0.8]) H.on('xz', H.ring(x, z + 5.6, 0, 1.1, 10).map(q => [q[0], q[1]]), 0, 0.9, 0xc8202e, { only: 1 }); H.on('xz', [[-1.75, z + 5.2], [1.75, z + 5.2], [0, z + 3]], 0, 0.9, 0xc8202e, { only: 1 }); },
+  /* a roll from -w to w across ('x') or forward ('b'), its two ends coloured */
+  roll(H, ax, w, z, r, c, end, tie){ const P = t => ax === 'x' ? [t, 0, z] : [0, t, z], e = H.eye[ax === 'x' ? 0 : 1] > 0 ? 1 : -1, disc = (t, q) => H.P(H.ring(0, 0, 0, q).map(v => ax === 'x' ? [t, v[0], z + v[1]] : [v[0], t, z + v[1]])); const D = (t, q) => H.ring(0, 0, 0, q).map(v => ax === 'x' ? [t, v[0], z + v[1]] : [v[0], t, z + v[1]]), run = (a, b, q, col) => H.solid(D(a, q).concat(D(b, q)), col); run(-w, w, r, c); if(H.rec || H.ink) return; const low = Q => { const A = H.P(D(Q[0], r + 0.1)), B = H.P(D(Q[1], r + 0.1)), h = convexHull(A.concat(B)); H.fill(h, Q[2]); };
+    if(end != null) for(const k of [-e, e]) low([k*w, k*(w - 5), end]); if(tie != null) low([-1.1, 1.1, tie]); if(tie != null) H.fill(disc(e*1.1, r), c); if(end != null) H.fill(disc(e*(w - 5), 0.01), end); run(e*2, e*(end != null ? w - 5 : w), r, c); if(end != null) low([e*(w - 5), e*w, end]); H.fill(disc(e*w, r), end != null ? H.lt(end) : H.lt(c)); H.fill(disc(e*w, r*0.62), H.sh(H.lt(c))); H.fill(disc(e*w, r*0.3), H.lt(c)); },
+  /* a laurel wreath standing across them, its red bow at its foot */
+  wreath(H, z, R){ const n = 18, L = []; for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2, x = Math.cos(t)*R, h = z + Math.sin(t)*R; L.push(() => H.ball(x, 0, h, R*0.26, 0x3f7a46)); } L.forEach(f => f()); if(H.fine) for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2 + 0.1; for(const q of [0.87, 1.1]) H.rod([Math.cos(t)*R*q, 0.6, z + Math.sin(t)*R*q], [Math.cos(t + 0.24)*R*(q + 0.06), 0.6, z + Math.sin(t + 0.24)*R*(q + 0.06)], R*0.055, 0x6aa85a, { flat: true }); }
+    const f = z - R; for(const k of [-1, 1]){ H.solid([[0, 1.6, f], [k*5.4, 1.6, f + 2.8], [k*5.4, 1.6, f - 1.6]], 0xc8262c); H.solid([[0, 1.6, f], [k*1.2, 1.6, f - 7], [k*4, 1.6, f - 6]], 0xa81e24); } H.ball(0, 1.8, f, 1.3, 0xd8443a); },
+  paint(H, z, c, up){ H.arch([-7.6, 0, z + 15], [7.6, 0, z + 15], up || 8, 0.4, 0x8f969d); H.turn(0, 0, [[z, 8], [z + 0.8, 8.3, 0xa9b0b6], [z + 17, 8.3, 0xa9b0b6], [z + 18, 8.6, 0xc3cad0]], { gloss: true, open: 0xb4bcc1, rim: 1.2 }); H.band(0, 0, z + 2, 8.4, z + 15.6, 8.4, 0xf4f1ea); H.band(0, 0, z + 4.4, 8.5, z + 13, 8.5, c); if(H.fine) H.rod([3, 7.8, z + 17.6], [3.6, 8.2, z + 11], 0.8, c, { flat: true }); },
+  wheels(H, z){ for(let k = 0; k < 4; k++){ const h = z + k*4.6; H.turn(0, 0, [[h, 10], [h + 1, 11, 0x26262a], [h + 3.4, 11], [h + 4.4, 10]], { open: 0xc9ccd2, rim: 3 }); } if(H.fine) H.fill(H.P(H.ring(0, 0, z + 18.3, 2.2)), 0x5a6168); H.loop([[0, 11.2, z], [0, 11.2, z + 18.4], [0, -11.2, z + 18.4]], 0.45, 0xd9b98a); }
+};
 /* WHERE A POSED HAND IS, in the world (people-arms-sweep): the near hand (i 1) or the far (i 0) of a person at (ax, ay) turned thW in this pose, as
    armsHands places it -- for what is drawn apart from the body and must leave from the hand: a carry's callback (carryCall), a kite's line.
    null: the pose does not set that arm */
@@ -36564,18 +36680,15 @@ const PG_FAMILY = (() => {
 const PG_SEATS = [];   // (nobody waits in the shop: they drop the car off and go -- the chairs stand there)
 function pgHold(s){
   if(s._pgH && s._pgH.v === s.visit) return s._pgH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._pgH = { v: s.visit,
-    /* the car keys on their fob, hanging from the hand at their side */
-    keys: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 1.6, f + 1.6, h - 5.5, h - 0.5), 0x2a2c30); hull(g, at, box(x - 0.5, x + 0.5, f - 0.6, f + 0.6, h - 9, h - 5.5), 0xb8bec4); hull(g, at, box(x - 1, x + 1, f - 1, f + 1, h - 3.5, h - 2.5), 0x3c7fa0); },
+    /* the car keys, hanging by their ring from the hand at their side: the fob, two keys */
+    keys: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }); H.loop([[0, -1, -3], [0, -1.6, -4.4], [0, 0, -5.6], [0, 1.6, -4.4], [0, 1, -3]], 0.25, 0xb8bec4);
+      H.plate('bz', [[-3, -10.5], [-1.4, -10.5], [-1, -5.6], [-2.6, -5.6]], -0.5, 0.4, 0xb8bec4); H.plate('bz', [[-0.6, -11.5], [0.9, -11.5], [0.9, -5.6], [-0.6, -5.6]], 0, 0.4, 0xd5dade); H.box(-0.8, 0.8, 1, 4.2, -11, -5.4, 0x2a2c30).mark('x', 0.25, 0.75, 0.55, 0.8, 0x3c7fa0); },
     /* the car's wheel, carried in both hands before him (the service: Danny to the tyre changer and back) */
-    wheel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 12, h = at.hand[1] + 8, ring = (r, f0, f1) => { const o = []; for(let k = 0; k < 12; k++){ const ph = k/12*Math.PI*2; o.push([Math.cos(ph)*r, f0, h + Math.sin(ph)*r], [Math.cos(ph)*r, f1, h + Math.sin(ph)*r]); } return o; };
-      hull(g, at, ring(19, f - 5, f + 5), 0x1d1f23); hull(g, at, ring(12, f + 5.1, f + 5.3), 0xb8bec4); hull(g, at, ring(4, f + 5.4, f + 5.6), 0x6a7076); },
-    /* a paper cup of the waiting area's coffee, held at the chest */
-    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] + 1;
-      hull(g, at, box(-2.6, 2.6, f - 2.6, f + 2.6, h - 4, h + 5), 0xf4f2ec); hull(g, at, box(-2.8, 2.8, f - 2.8, f + 2.8, h + 5, h + 6.2), 0x3c7fa0); } });
+    wheel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 16, 8] }), R = (q, n) => H.ring(0, 0, 0, q, n || 24).map(v => [v[0], v[1]]); H.plate('xz', R(25), 0, 17, 0x24262b); H.on('xz', R(20), 0, 17, 0x17181b); H.on('xz', R(17.5), 0, 17.2, 0xc3cad0); H.on('xz', R(15.5), 0, 17.2, 0x5a6168);
+      for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2 + 0.3, c = Math.cos(t), n = Math.sin(t); H.on('xz', [[-n*2, c*2], [n*2, -c*2], [c*16.6 + n*2.6, n*16.6 - c*2.6], [c*16.6 - n*2.6, n*16.6 + c*2.6]], 0, 17.4, 0xc3cad0); } H.on('xz', R(4.4, 12), 0, 17.6, 0xe2e6e9); },
+    /* a paper cup of the waiting area's coffee */
+    cup: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at).cup(0, 0, -1.8, { mark: 0x3c7fa0, lid: 0x3c7fa0 }); } });
 }
 /* (a garage's visit: in to the counter to drop the car off -- the keys handed over, and out to wait elsewhere -- or to collect it, paid, and out
    with the keys; now and then a look along the tyres first. Nobody waits in the shop: Sir, 2026-11-20) */
@@ -36813,15 +36926,11 @@ const PS_SEATS = [
 ];
 function psHold(s){
   if(s._psH && s._psH.v === s.visit) return s._psH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._psH = { v: s.visit,
-    /* an envelope, held at their side by its end: 9 by 5, thin, the bank's sea-grey band */
-    env: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 4.5, f + 4.5, h - 6, h + 0.5), 0xf6f3ea); hull(g, at, box(x - 0.7, x + 0.7, f - 4.6, f + 4.6, h - 2.4, h - 1.4), 0x6f8f96); },
-    /* a navy folder of papers, held before them at the chest */
-    folder: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, box(-6, 6, f - 1.2, f + 1.2, h - 2, h + 13), 0x2c3a52); hull(g, at, box(-5.4, 5.4, f + 1.2, f + 1.4, h + 0.5, h + 11), 0xf4f2ec); } });
+    /* an envelope, held by its end: the flap's fold, the bank's sea-grey band */
+    env: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.sheet('bz', 7, -6, 22, 12, 0xf8f4e8, { band: 0x6f8f96 }); H.on('bz', [[-3.6, 4.4], [17.6, 4.4], [7, -1.2]], 0, 0.6, 0xe6e0cf); },
+    /* a navy folder of papers, held before them */
+    folder: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, -6], lean: 0.25 }); H.box(-15, 15, -1.2, 0, 0, 23, 0x2c3a52); H.box(-14, 14, 0, 1.2, 0.6, 24.4, 0xf6f3ea); H.box(-15, 15, 1.2, 1.8, 0, 22, 0x34466a).mark('b', 0.3, 0.7, 0.5, 0.7, 0xf6f3ea, { only: 1 }); } });
 }
 function psBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -37011,38 +37120,14 @@ function bkHold(s){
      person's own frame (at.G: across them, forward, up -- the hull's), a real book's size against them, held in both hands: open, tilted
      up to their face, its two pages between their hands; closed, upright in the hand at their side; the staff's stack across both
      forearms. Screen-pixel rectangles at the hand were a stamp a tenth of their size) */
-  const col = BK_BOOK_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % BK_BOOK_COLS.length], pg = 0xf4eedc, line = 0xbdb196;
-  const quad = (g, at, pts, c) => { g.fillStyle(c, 1); g.fillPoints(pts.map(q => { const r = at.G(q[0], q[1], q[2]); return new Phaser.Geom.Point(r.x, r.y); }), true); };
-  const hull = heldHull;
-  const box = heldBox;
+  const col = BK_BOOK_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % BK_BOOK_COLS.length];
   return (s._bkH = { v: s.visit,
-    /* open, in both hands before them: 22 across, 15 tall, its foot at their hands and leant back toward their face */
-    open: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1] - 1, W = 11, T = 15;
-      /* (tipped AWAY from the reader, 45 degrees from where it was -- its foot at their hands, its top out past them, the pages turned up to
-         their eyes, as a book is read: Sir, 2026-11-18, "it needs to rotate away from the reader 45 degrees". It leant back toward the face) */
-      const c = (x, u) => [x, f - 1 + T*0.34*u, h - 1 + T*0.94*u];   // (45 off where it leant -- 25 back toward the face -- so 20 forward of upright: at 45 forward it stood edge-on to the camera for a reader facing east, all four corners on one line)
-      /* (WHICH SIDE THE EYE SEES -- Sir, 2026-11-18: "the pages still are facing away from the reader": the pages face the reader, so the
-         camera sees them only from behind or over a shoulder; from in front it sees the book's back, its covers and spine. Which, by
-         the way the page face winds on screen) */
-      const A = at.G(...c(-W, 0)), B = at.G(...c(W, 0)), Cq = at.G(...c(-W, 1));
-      if((B.x - A.x)*(Cq.y - A.y) - (B.y - A.y)*(Cq.x - A.x) < 0){
-        quad(g, at, [c(-W - 1, -0.05), c(W + 1, -0.05), c(W + 1, 1.05), c(-W - 1, 1.05)], col);                     // its back: the covers
-        quad(g, at, [c(-1.2, -0.05), c(1.2, -0.05), c(1.2, 1.05), c(-1.2, 1.05)], _pdk(col, 0.7));                // the spine
-        quad(g, at, [c(-W + 1, 1.05), c(W - 1, 1.05), c(W - 1, 1.12), c(-W + 1, 1.12)], pg);                      // the pages' top edge
-        return; }
-      quad(g, at, [c(-W - 1, -0.05), c(W + 1, -0.05), c(W + 1, 1.05), c(-W - 1, 1.05)], col);                        // the cover, round the pages
-      quad(g, at, [c(-W, 0), c(-0.6, 0), c(-0.6, 1), c(-W, 1)], pg); quad(g, at, [c(0.6, 0), c(W, 0), c(W, 1), c(0.6, 1)], 0xece4cf);
-      for(let k = 1; k < 5; k++){ const u = k/5.5; quad(g, at, [c(-W + 2, u), c(-2, u), c(-2, u + 0.04), c(-W + 2, u + 0.04)], line); quad(g, at, [c(2, u), c(W - 2, u), c(W - 2, u + 0.04), c(2, u + 0.04)], line); }
-      quad(g, at, [c(-0.6, 0), c(0.6, 0), c(0.6, 1), c(-0.6, 1)], _pdk(col, 0.7)); },
-    /* closed, upright in the hand at their side: 4 thick, 15 long, 20 tall */
-    shut: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 7.5, f + 7.5, h - 12, h + 8), col);
-      hull(g, at, box(x - 1.6, x + 1.6, f + 6.2, f + 7.6, h - 11.4, h + 7.4), pg); },
+    /* open, in both hands before them, tipped AWAY from the reader (Sir, 2026-11-18): the pages to them, the covers and spine to anyone in front */
+    open: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true }).openBook(3, -5, { w: 14.5, h: 21, c: col, t: 1.4, cover: (u, F) => { if(u > 0){ F(0.18, 0.82, 0.6, 0.8, 0xf4eedc); F(0.3, 0.7, 0.24, 0.3, 0xf4eedc); } } }); },
+    /* closed, in the hand at their side by its foot, its cover out */
+    shut: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { way: 'grip', at: [0, 0, -6] }).book(0, 0, 0, { w: 14, h: 21, t: 3, c: col }); },
     /* the staff's stack, three books across both forearms */
-    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 1, h = at.hand[1];
-      [[0x7a2e2a, 0, 0], [0x2f4f6a, 1.5, 4.5], [0xc9b48a, -1, 9]].forEach(([c, dx, z]) => { const z0 = h + z;
-        hull(g, at, box(-11 + dx, 11 + dx, f - 8, f + 8, z0, z0 + 4.5), c);
-        hull(g, at, box(-10.4 + dx, 10.4 + dx, f - 7.4, f + 7.4, z0 + 4.3, z0 + 4.6), _pdk(c, 1.25)); }); } });   // (each a block, its board lighter on top)
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -4] }); H.book(0, 0, 0, { lay: 'flat', w: 25, h: 18, t: 4, c: 0x7a2e2a }); H.book(1.4, 0.6, 4, { lay: 'flat', w: 22, h: 16, t: 3.2, c: 0x2f4f6a }); H.book(-1, -0.4, 7.2, { lay: 'flat', w: 20, h: 14, t: 3.6, c: 0xc9a24a }); } });
 }
 /* how far into their armchair they are drawn (0 standing by it .. 1 sat), sitting down or getting up, eased */
 function bkSeatK(m, now){
@@ -37382,27 +37467,16 @@ const LC_BAG_COLS = [0x2f7f86, 0xc8553d, 0xc9a24a, 0x3f6b4a, 0x6b3348];
 function lcHold(s){
   if(s._lcH && s._lcH.v === s.visit) return s._lcH;
   const col = LC_BAG_COLS[((s.seed >>> 0) + (s.visit || 0)*3) % LC_BAG_COLS.length];
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* one cup standing at (x, f, h): its body tapering to the foot, the sleeve, the lid */
-  const cup = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 4, h + 6, 2.4, 3.2), 0xf4f2ec); hull(g, at, ring(x, f, h - 1, h + 3, 2.75, 3.05), 0x2f7f86);
-    hull(g, at, ring(x, f, h + 6, h + 7.4, 3.5, 3.1), 0xe2ded6); hull(g, at, ring(x, f, h + 7.4, h + 7.9, 1.2, 1.0), 0x3a3634); };
   return (s._lcH = { v: s.visit,
-    /* held before them at the chest, in the hand, its lid up */
-    cup: (g, p, K, at) => { if(!at) return; cup(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] + 1); },
-    /* a bag of beans by its rolled top, hanging from the hand at their side: 7 by 5, 13 tall */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 3.6, f + 3.6, h - 14, h - 1.5), 0xb08a5a); hull(g, at, box(x - 2.2, x + 2.2, f - 3.4, f + 3.4, h - 1.6, h + 0.8), 0x9a7448);
-      hull(g, at, box(x - 2.8, x + 2.8, f - 2.4, f + 2.4, h - 10, h - 5), col); },
+    /* a takeaway cup in the hand, its teal sleeve, its lid up */
+    cup: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at).cup(0, 0, -1.8, { sleeve: 0x2f7f86 }); },
+    /* a bag of beans by its rolled top, hanging from the hand at their side */
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -23, { w: 13, d: 8, h: 25, c: 0xb08a5a, label: col, stamp: 0xf6f1e6 }); },
     /* the bag held up before them, its label read, once taken down */
-    bagUp: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-3.6, 3.6, f - 2.6, f + 2.6, h - 4, h + 9), 0xb08a5a); hull(g, at, box(-3.4, 3.4, f - 2.4, f + 2.4, h + 9, h + 11), 0x9a7448);
-      hull(g, at, box(-2.6, 2.6, f - 2.8, f + 2.8, h, h + 5), col); },
+    bagUp: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15, at: [0, 3, 0] }).bag(0, 0, -6, { w: 13, d: 8, h: 25, c: 0xb08a5a, label: col, stamp: 0xf6f1e6, side: true }); },
     /* Tiago's tray: a round teal tray across both forearms, three cups on it */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 1.6, 11, 11), 0x24565c); hull(g, at, ring(0, f, h + 1.5, h + 1.8, 10, 10), 0xd8d4cc);
-      [[-5, -3], [5, -3], [0, 5]].forEach(([dx, df]) => cup(g, at, dx, f + df, h + 5.8)); } });
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -1] }); H.tray(0, 0, 0, { r: 17, c: 0x2f7f86, floor: 0x24565c });
+      H.sort([[-7, -5], [7, -5], [0, 7]].map(q => [[q[0], q[1], 0], () => H.cup(q[0], q[1], 1, { sleeve: 0x2f7f86 })])); } });
 }
 /* how far into their seat they are drawn (0 standing by it .. 1 sat), sitting down or getting up, eased (as Marina Optical's) */
 function lcSeatK(m, now){
@@ -37544,33 +37618,23 @@ const SB_SEATS = SB_TABLES.flatMap(([ta, tb], i) => [
    box, smaller); a baguette in its paper sleeve at their side; a croissant at the chest; Wren's tray of loaves */
 function sbHold(s){
   if(s._sbH && s._sbH.v === s.visit) return s._sbH;
-  const hull = heldHull;
-  const box = heldBox;
-  const loafs = [0xc98a4a, 0xb87a3c, 0xd49a58];
+  const CR = 0xd0914c, CD = 0xa8682e, CL = 0xe6b878;   // (crust, its dark, its cuts)
+  /* a long loaf from A to B, r thick: its ends rounded, the cuts across its top */
+  const loaf = (H, A, B, r, n) => { const q = t => [0, 1, 2].map(i => A[i] + (B[i] - A[i])*t); H.rod(q(0), q(0.12), r*0.6, CD, { rB: r*0.95 }).rod(q(1), q(0.88), r*0.6, CD, { rB: r*0.95 }).rod(q(0.08), q(0.92), r, CR); if(H.fine) for(let k = 1; k <= n; k++){ const c = q(k/(n + 1)), u = q(k/(n + 1) + 0.035); H.rod([c[0] - r*0.3, c[1], c[2] + r*0.3], [u[0] + r*0.3, u[1], u[2] + r*0.5], r*0.16, CL, { flat: true }); } };
   return (s._sbH = { v: s.visit,
-    /* the bag, 7 by 4, 13 tall, by its folded top */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 3.6, f + 3.6, h - 14, h - 1.5), 0xf6f1e6); hull(g, at, box(x - 2, x + 2, f - 3.4, f + 3.4, h - 1.6, h + 0.8), 0xe4dccb);
-      hull(g, at, box(x - 2.6, x + 2.6, f - 3.7, f + 3.7, h - 9, h - 6), 0xd9735a); },
-    /* the cake box before them, 15 square, 10 tall, its ribbon both ways and a bow */
-    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      hull(g, at, box(-7.5, 7.5, f - 7.5, f + 7.5, h, h + 10), 0xf6f3ec); hull(g, at, box(-7.5, 7.5, f - 7.5, f + 7.5, h + 10, h + 10.4), 0xffffff);
-      hull(g, at, box(-1.2, 1.2, f - 7.7, f + 7.7, h, h + 10.6), 0xe48aac); hull(g, at, box(-7.7, 7.7, f - 1.2, f + 1.2, h, h + 10.6), 0xe48aac);
-      hull(g, at, box(-2.6, 2.6, f - 1.6, f + 1.6, h + 10.4, h + 12.4), 0xc9708f); },
+    /* the bag by its folded top */
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -23, { w: 14, d: 8, h: 25, c: 0xf6f1e6, label: 0xd9735a, stamp: 0xf6f1e6 }); },
+    /* the cake box before them, its ribbon both ways and a bow */
+    box: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true, at: [0, 11, -5] }).lidBox(0, 0, 0, { w: 24, d: 24, h: 13, c: 0xf6f3ec, lid: 0xfdfbf6, ribbon: 0xe48aac }); },
     /* a baguette upright at their side, its lower half in a paper sleeve */
-    loaf: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.7, x + 1.7, f - 1.7, f + 1.7, h - 10, h + 14), 0xc98a4a); hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h + 14, h + 16), 0xb87a3c);
-      hull(g, at, box(x - 2.1, x + 2.1, f - 2.1, f + 2.1, h - 11, h + 3), 0xefe6d2); },
+    loaf: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, lean: 0.12 }); loaf(H, [0, 0, -14], [0, 0, 42], 3.1, 5); H.turn(0, 0, [[-15, 2.6], [12, 4, 0xefe6d2]], { open: CR, rim: 0.2, flat: true }); if(H.fine) H.band(0, 0, -5, 3.2, 2, 3.7, 0xd9735a, { part: 0.5 }); loaf(H, [0, 0, 12], [0, 0, 42], 3.1, 3); },
     /* the loaf held up before them, once taken down */
-    loafUp: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-11, 11, f - 1.8, f + 1.8, h, h + 3.6), 0xc98a4a); hull(g, at, box(-12, -10, f - 1.4, f + 1.4, h + 0.4, h + 3.2), 0xb87a3c); },
-    /* a croissant at the chest */
-    croissant: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] + 1;
-      hull(g, at, box(-4.5, 4.5, f - 2, f + 2, h, h + 3), 0xd49a58); hull(g, at, box(-2.4, 2.4, f - 2.4, f + 2.4, h + 0.4, h + 3.8), 0xc98a4a); },
-    /* Wren's tray: a wooden tray across both forearms, four loaves on it */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-12, 12, f - 8, f + 8, h, h + 1.6), 0x946a42); hull(g, at, box(-11, 11, f - 7, f + 7, h + 1.6, h + 2.4), 0xb98a5c);
-      [[-6, -3.5], [6, -3.5], [-6, 3.5], [6, 3.5]].forEach(([dx, df], k) => hull(g, at, box(dx - 4.5, dx + 4.5, f + df - 3, f + df + 3, h + 2.4, h + 7), loafs[k % 3])); } });
+    loafUp: (g, p, K, at) => { if(!at) return; loaf(heldKit(g, p, K, at, { both: true, at: [0, 4, 1] }), [-25, 0, 0], [25, 0, 0], 3.3, 6); },
+    /* a croissant, its horns and its turns */
+    croissant: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3, at: [0, 3.5, 4] }), Q = [[-6.4, 1.6, 1.2], [-4.6, 0.2, 2.3], [-2.2, -0.6, 3], [0, -0.9, 3.4], [2.2, -0.6, 3], [4.6, 0.2, 2.3], [6.4, 1.6, 1.2]]; H.sort(Q.map((q, k) => [[q[0], q[1], 0], () => H.ball(q[0], q[1], q[2]*0.5, q[2], k % 2 ? CR : 0xdca25c)])); },
+    /* Wren's tray: a wooden tray across both forearms, four round loaves on it */
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }); H.tray(0, 0, 0, { w: 38, d: 26, c: 0xb98a5c, floor: 0x946a42 });
+      H.sort([[-9, -6], [9, -6], [-9, 6], [9, 6]].map(q => [[q[0], q[1], 0], () => { H.turn(q[0], q[1], [[1, 5.6], [3.4, 6.6, CR], [6, 5.6], [7.6, 3]]); for(const d of [-1.6, 1.6]) if(H.fine) H.rod([q[0] - 2.6, q[1] + d, 7.2], [q[0] + 2.6, q[1] + d, 7.2], 0.4, CL, { flat: true }); }])); } });
 }
 function sbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -37698,33 +37762,58 @@ function flFloristAway(){
    bucket of fresh stems from the cooler to the stands */
 const FL_SHELVES = ['standA', 'standB', 'tall', 'plants'];
 const FL_BLOOMS = [0xd98a9e, 0xe8c34a, 0xc2452e, 0xf4f6ee, 0xb48ad0, 0xf0a060];
+/* an open box and what is in it (a crate, a basket: group A's holds): its walls c, its inside inn, fill() draws what stands in it -- laid before its
+   near walls, so it stands IN it -- face() then marks its sides (mark, seam) */
+function heldA_open(H, x0, x1, b0, b1, z0, z1, c, inn, fill, face){
+  const t = 0.9; H.box(x0, x1, b0, b1, z0, z1, c, { top: H.lt(c) }); const dk = H.dark; H.mark('z', t/(x1 - x0), 1 - t/(x1 - x0), t/(b1 - b0), 1 - t/(b1 - b0), inn); if(!H.rec && !H.ink) H.fill(H.P([[x0 + t, b0 + t, z0 + 1], [x1 - t, b0 + t, z0 + 1], [x1 - t, b1 - t, z0 + 1], [x0 + t, b1 - t, z0 + 1]]), H.sh(inn));
+  if(fill) fill(); if(H.rec) return H; const ex = H.eye[0] > 0, eb = H.eye[1] > 0; H.box(x0, x1, eb ? b1 - t : b0, eb ? b1 : b0 + t, z0, z1, c).box(ex ? x1 - t : x0, ex ? x1 : x0 + t, b0, b1, z0, z1, c);
+  H.bx = [x0, x1, b0, b1, z0, z1]; H.dark = dk; if(face) face(); return H;
+}
+/* a round outline for plate and on: r across (ru by rv, an oval) */
+function heldA_oval(u, v, ru, rv, n){ const o = []; n = n || 18; for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; o.push([u + Math.cos(t)*ru, v + Math.sin(t)*(rv == null ? ru : rv)]); } return o; }
+/* a square pad stuffed full (a cushion): w across, t thick, its piped seam round the middle; up: stood on its edge before them, else lying, its foot at z */
+function heldA_cushion(H, z, w, t, c, up){
+  const h = w/2, q = h*0.9, k = h*0.66, V = (u, v, d) => up ? [u, d, z + h + v] : [u, v, z + t/2 + d], sq = (r, d) => [[-r, -r*0.93], [-r*0.93, -r], [r*0.93, -r], [r, -r*0.93], [r, r*0.93], [r*0.93, r], [-r*0.93, r], [-r, r*0.93]].map(p => V(p[0], p[1], d)), dk = _pdk(c, 0.78);
+  H.solid(sq(h, 0).concat(sq(k, t/2), sq(k, -t/2)), c); if(H.rec || H.ink) return H; const s = (up ? H.eye[1] : H.eye[2]) > 0 ? 1 : -1; const O = (f, d) => heldA_oval(0, 0, h*f, h*f, 24).map(v => V(v[0], v[1], d)); if(up){ H.fill(H.P(O(0.84, s*t*0.3)), H.lt(c, 0.09)); H.fill(H.P(O(0.6, s*t*0.45)), H.lt(c, 0.17)); }
+  const E = sq(h, 0); for(let i = 0; i < 8; i++) H.rod(E[i], E[(i + 1) % 8], 0.5, dk, { flat: true }); if(!up){ H.solid(O(0.7, t/2).concat(sq(q, t*0.14)), c); H.fill(H.P(O(0.72, t*0.42)), H.lt(c, 0.16)); }
+  const m = V(0, 0, s*t/2); if(H.fine) for(const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) H.rod(V(a*1.4, b*1.4, s*t/2), V(a*k*0.62, b*k*0.62, s*t/2), 0.22, H.sh(c), { flat: true }); H.ball(m[0], m[1], m[2], 1.1, dk); return H;
+}
+/* a band or a label laid round a round thing (a hoop, a tie, a glaze line): only its side toward the eye, the right of it in shade; q: how much of
+   the front it takes (1: right round) */
+function heldA_hoop(H, x, b, z0, r0, z1, r1, c, q){
+  if(H.rec || H.ink) return H; const e = H.eye, l = Math.hypot(e[0], e[1]); if(l < 0.05) return H; const u = [e[0]/l, e[1]/l]; let v = [-u[1], u[0]]; if(H.pt(x + v[0], b + v[1], z0).x < H.pt(x, b, z0).x) v = [-v[0], -v[1]];
+  const P = (s, r, z) => { const w = Math.sqrt(Math.max(0, 1 - s*s)); return [x + (v[0]*s + u[0]*w)*r, b + (v[1]*s + u[1]*w)*r, z]; }, run = (s0, s1, col) => { const A = [], B = [], a0 = Math.asin(s0), a1 = Math.asin(s1); for(let k = 0; k <= 10; k++){ const s = Math.sin(a0 + (a1 - a0)*k/10); A.push(P(s, r0, z0)); B.unshift(P(s, r1, z1)); } H.fill(H.P(A.concat(B)), col); };
+  const w = q || 1; run(-w, w, c); if(w > 0.32) run(0.3, w, H.sh(c)); return H;
+}
+/* a pad of folded cloth: its corners and its folded edges round, its foot at z; hem: a stripe near its two ends */
+function heldA_pad(H, x, b, z, w, d, t, c, hem){
+  const X = w/2, B = d/2, O = (k, zz) => { const p = X - k, q = B - k, r = 2.2, o = []; for(const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) for(let i = 0; i < 4; i++){ const a = (sx > 0 ? sy > 0 ? 0 : 1.5 : sy > 0 ? 0.5 : 1)*Math.PI + i/3*Math.PI/2; o.push([x + sx*(p - r) + Math.cos(a)*r, b + sy*(q - r) + Math.sin(a)*r, zz]); } return o; };
+  H.solid(O(0.7, z).concat(O(0, z + t*0.3), O(0, z + t*0.7), O(0.7, z + t)), c); if(H.rec || H.ink) return H; H.fill(H.P(O(0.7, z + t)), H.lt(c)); if(hem != null) for(const s of [-1, 1]) H.on('xb', [[x + s*(X - 3), b - B + 0.8], [x + s*(X - 4.6), b - B + 0.8], [x + s*(X - 4.6), b + B - 0.8], [x + s*(X - 3), b + B - 0.8]], z + t, 0, hem);
+  if(H.fine){ const L = O(0, z + t*0.45), e = H.eye; for(let i = 0; i < L.length; i++){ const p = L[i], q = L[(i + 1) % L.length], nx = q[1] - p[1], nb = p[0] - q[0]; if(nx*e[0] + nb*e[1] > 0) H.rod(p, q, 0.16, H.sh(H.sh(c)), { flat: true }); } } return H;
+}
+/* the kit for a small thing before the middle of them in ONE hand (a mug, a tin): measured by its parts alone, not by the kit's own first look at the
+   view's scale, so heldInfo sees how small it is, seats it in the near hand and lets the other down */
+function heldA_one(g, p, K, at, o){ let q = at; if(at._rec){ at._kit = true; q = Object.assign({}, at, { G: (a, b, h) => ({ x: a - b, y: (a + b)/2 - h }) }); } return heldKit(g, p, K, q, Object.assign({ both: true }, o)); }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a loose bunch, stems down at
    the chest; the same wrapped in a cone of kraft paper tied with seafoam; a potted plant before them in both hands; Rowan's bucket of stems */
 function flHold(s){
   if(s._flH && s._flH.v === s.visit) return s._flH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
-  const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, c0 = FL_BLOOMS[seed % FL_BLOOMS.length], c1 = FL_BLOOMS[(seed >>> 4) % FL_BLOOMS.length];
-  /* the heads of a bunch: five blooms over the stems' top, the back ones first (far, then near: a head never over one in front of it) */
-  const heads = (g, at, x, f, z) => { [[-4.2, 2.6, 0.6], [4.2, 2.6, 0.8], [0, 2.2, 3.2], [-4.4, -1.4, 2.2], [4.4, -1.4, 2.6], [-2, -3.2, 0.4], [2.2, -3.2, 0.6]].forEach(([dx, df, dz], k) =>
-    hull(g, at, ring(x + dx, f + df, z + dz, 3.4).concat(ring(x + dx, f + df, z + dz + 3, 2.4)), k % 2 ? c1 : c0)); };
+  const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, c0 = FL_BLOOMS[seed % FL_BLOOMS.length], c1 = FL_BLOOMS[(seed >>> 4) % FL_BLOOMS.length], W = 0xfbf8ee, B = n => Array.from({ length: n }, (_, k) => k % 4 === 3 ? W : k % 2 ? c1 : c0), eye = 0xf6d774;
+  /* a leaf from A to its tip B, w across, its rib */
+  const leaf = (H, A, Q, w, c) => { const m = [0, 1, 2].map(i => A[i] + (Q[i] - A[i])*0.55), dx = Q[0] - A[0], db = Q[1] - A[1], l = Math.hypot(dx, db) || 1, nx = -db/l*w, nb = dx/l*w; H.solid([A, [m[0] + nx, m[1] + nb, m[2] + 1], Q, [m[0] - nx, m[1] - nb, m[2] + 1]], c); if(H.fine) H.rod(A, Q, 0.18, H.lt(c, 0.3), { flat: true }); };
   return (s._flH = { v: s.visit,
-    /* a loose bunch, upright at the chest: the stems, the heads over them */
-    bunch: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-2.4, 2.4, f - 1.8, f + 1.8, h - 10, h + 16), 0x4f7a4a); heads(g, at, 0, f, h + 16); },
+    /* a loose bunch, upright at the chest: the cut stems out under the fist, their leaves, the heads over them (measured a touch narrower than drawn: a wide thing just over the hand is read as a tray on it) */
+    bunch: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.12 }); [[-3, 1, 3], [2.6, -2, -3], [-1, -3, 1.6], [3.4, 2, -2], [0, 3, 0]].forEach((q, k) => H.rod([q[0], q[1], -17 + k % 3], [q[2], -q[1], 11], 0.55, k % 2 ? 0x4f7a4a : 0x6a9a55));
+      for(const q of [[-1, -7, 9], [1, 8, 7], [-6, 1, 8], [6, -1, 10]]) leaf(H, [0, 0, 2], q, 1.8, 0x4f8a48); H.bunch(0, 0, 14, H.rec ? 9 : 10.5, B(11), { eye }); },
     /* the same wrapped: a cone of kraft paper from the hand up, its seafoam tie, the heads in its mouth */
-    wrap: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, ring(0, f, h - 10, 1.8).concat(ring(0, f, h + 18, 9.4)), 0xc8a676); heads(g, at, 0, f, h + 16);
-      hull(g, at, ring(0, f + 0.3, h + 1, 4.4).concat(ring(0, f + 0.3, h + 3, 5.2)), 0x4f9e8a); },
-    /* a potted plant before them in both hands: a terracotta pot, its leaves over it */
-    pot: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 3;
-      hull(g, at, ring(0, f, h, 4.2).concat(ring(0, f, h + 9, 5.6)), 0xb86a4a); hull(g, at, ring(0, f, h + 9, 6).concat(ring(0, f, h + 10.4, 6.2)), 0xa25a3c);
-      hull(g, at, ring(0, f, h + 10, 6.4).concat(ring(0, f, h + 20, 4.4)), 0x4f8f58); hull(g, at, ring(-1.5, f - 1, h + 16, 3.4).concat(ring(-1.5, f - 1, h + 23, 1.8)), 0x3f7a4a); },
-    /* Rowan's bucket: a galvanised bucket before him in both hands, stems standing in it, the heads over them */
-    bucket: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
-      hull(g, at, box(-3.4, 3.4, f - 2.6, f + 2.6, h + 10, h + 30), 0x4f7a4a); heads(g, at, 0, f, h + 30);
-      hull(g, at, ring(0, f, h, 7).concat(ring(0, f, h + 16, 8.6)), 0xa8aeb0); hull(g, at, ring(0, f, h + 15, 8.8).concat(ring(0, f, h + 16.4, 8.8)), 0xc8ccd0); } });
+    wrap: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.12 }); for(const q of [[-1, 1], [1.2, -0.6], [0, 0]]) H.rod([q[0]*1.6, q[1]*1.6, -19], [q[0]*0.5, q[1]*0.5, -12], 0.55, 0x5f8f4a); H.turn(0, 0, [[-15, 2], [4, 3.7, 0xc8a676], [13, 10.2, 0xc8a676], [15, 11, 0xdcc094]], { open: 0x4f8a48, rim: 0.3 });
+      if(H.fine) for(const u of [-0.55, 0.1, 0.6]) H.rod([u*3.7, 3.7*Math.sqrt(1 - u*u), 4.4], [u*11, 10.6*Math.sqrt(1 - u*u), 14], 0.16, 0xa88858, { flat: true }); H.bunch(0, 0, 16, H.rec ? 9 : 11.5, B(11), { eye }); heldA_hoop(H, 0, 0, -8.6, 2.9, -5.8, 3.2, 0x4f9e8a); for(const d of [-1, 1]) H.rod([0, 3, -7], [d*3.4, 4, -13], 0.5, 0x4f9e8a, { flat: true }); },
+    /* a potted plant before them in both hands: a terracotta pot, its rolled rim, the soil, its broad leaves over it */
+    pot: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 10, -8] }); H.turn(0, 0, [[0, 6], [11, 8.4, 0xb86a4a]]).turn(0, 0, [[10.4, 9.3], [14, 9.6, 0xc87a56]], { open: 0x4a3426, rim: 1.1 });
+      H.sort(Array.from({ length: 17 }, (_, k) => { const t = k*2.4, r = k < 11 ? 14 - (k % 3)*1.6 : 7, z = k < 11 ? 19 + (k % 4)*2.6 : 29 + (k % 3)*2.4; return [[Math.cos(t)*r*0.6, Math.sin(t)*r*0.6, z*0.3], () => leaf(H, [Math.cos(t)*1.2, Math.sin(t)*1.2, 14], [Math.cos(t)*r, Math.sin(t)*r, z], 4.6, k % 3 ? k % 2 ? 0x4f8f58 : 0x3f7a4a : 0x69a862)]; })); },
+    /* Rowan's bucket: a galvanised bucket before him in both hands, its hoops and its bail down, stems standing in it, the heads over them */
+    bucket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -12] }); H.turn(0, 0, [[0, 9.4], [1.2, 9.6, 0x9aa2a6], [25, 12.6, 0xb4bcc0]], { open: 0x3f5a3c, rim: 0.7 }); for(const z of [6.6, 16.6]) heldA_hoop(H, 0, 0, z, 9.8 + z*0.126, z + 1.2, 9.9 + z*0.13, 0xd8dee1); heldA_hoop(H, 0, 0, 23.4, 12.7, 25.2, 12.9, 0xdde2e5); H.loop([[-12.4, 0, 22], [-10.6, 8, 15], [-4, 13.4, 11], [4, 13.4, 11], [10.6, 8, 15], [12.4, 0, 22]], 0.45, 0x6a7278);
+      H.sort([[-5, -4], [5, -5], [-6, 4], [6, 3], [0, 1], [0, 6]].map((q, k) => [[q[0], q[1], 0], () => H.rod([q[0]*0.7, q[1]*0.7, 21], [q[0]*1.3, q[1]*1.3, 33], 0.6, k % 2 ? 0x4f7a4a : 0x6a9a55)])); H.bunch(0, 0, 34, 13.5, B(15), { eye }); } });
 }
 function flBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -37854,24 +37943,17 @@ const LT_JUICE = [0xf29b3a, 0x9ccf4a, 0xe86a8a, 0xf2c230, 0xb44a7a];
    domed lid and a straw, at the chest; a bottle of juice at their side, by its neck; Kai's crate of oranges before him in both hands */
 function ltHold(s){
   if(s._ltH && s._ltH.v === s.visit) return s._ltH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, c0 = LT_JUICE[seed % LT_JUICE.length], c1 = LT_JUICE[(seed >>> 5) % LT_JUICE.length];
   return (s._ltH = { v: s.visit,
-    /* the smoothie: its juice in the cup, the clear cup over it, the dome, the straw out of it */
-    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, ring(0, f, h, 2.6).concat(ring(0, f, h + 10, 3.4)), c0); hull(g, at, ring(0, f, h - 0.3, 2.8).concat(ring(0, f, h + 11, 3.6)), 0xffffff, 0.3);
-      hull(g, at, ring(0, f, h + 11, 3.6).concat(ring(0, f, h + 13, 2.2)), 0xf4f6f6, 0.85); hull(g, at, box(0.6, 1.4, f - 0.4, f + 0.4, h + 12, h + 19), 0x8cc63f); },
-    /* a bottle at their side: its juice, its white cap */
-    bottle: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 15, 2.4).concat(ring(x, f, h - 3, 2.4)), c1); hull(g, at, ring(x, f, h - 3, 2.4).concat(ring(x, f, h + 1, 1.2)), 0xe8eef0, 0.8);
-      hull(g, at, ring(x, f, h + 1, 1.3).concat(ring(x, f, h + 2.6, 1.3)), 0xfbfaf6); },
+    /* the smoothie: thick in its clear cup, the shop's round mark, the dome, the lime straw out of it */
+    cup: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.cup(0, 0, -2.2, { h: 15.5, r: 4.7, c: c0, dome: _pmix(c0, 0xffffff, 0.35), straw: 0x8cc63f }); heldA_hoop(H, 0, 0, 6.4, 4.45, 9.6, 4.6, 0xf6f3ea, 0.5); },
+    /* a bottle at their side by its neck: its juice, its label, its white cap */
+    bottle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); H.bottle(0, 0, -20, { h: 25, r: 3.6, neck: 0.6, nr: 1.7, c: c1, air: 0xe3eef1, cap: 0xfbfaf6 }); heldA_hoop(H, 0, 0, -16.4, 3.75, -9.6, 3.75, 0xfbfaf6); heldA_hoop(H, 0, 0, -14.8, 3.8, -11.2, 3.8, 0x8cc63f, 0.5); },
     /* Kai's crate: a slatted wooden crate before him in both hands, heaped with oranges */
-    crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 4;
-      hull(g, at, box(-10, 10, f - 7, f + 7, h, h + 9), 0xb98a5c); hull(g, at, box(-9, 9, f - 6, f + 6, h + 9, h + 9.6), 0x946a42);
-      [[-5, -3], [5, -3], [0, 0], [-5, 3], [5, 3]].forEach(([dx, df], k) => hull(g, at, ring(dx, f + df, h + 9, 3).concat(ring(dx, f + df, h + 13, 2.2)), k % 2 ? 0xf29b3a : 0xe8862a));
-      hull(g, at, box(-10, 10, f + 6.6, f + 7.2, h + 1, h + 4), 0xc9a26a); hull(g, at, box(-10, 10, f + 6.6, f + 7.2, h + 5.5, h + 8.5), 0xc9a26a); } });
+    crate: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15, -8] }); heldA_open(H, -19, 19, -13.5, 13.5, 0, 15, 0xc09462, 0x6f4c2c,
+      () => { const L = []; for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) L.push([-13 + i*8.7, -8.2 + j*8.2, 13]); for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) L.push([-8.8 + i*8.7, -4.2 + j*8.4, 19]);
+        H.sort(L.map((q, k) => [[q[0], q[1], q[2]*1.4], () => { H.ball(q[0], q[1], q[2], 4.3, k % 3 ? 0xf29b3a : 0xe8862a, { gloss: true }); if(H.fine && k % 2) H.ball(q[0] + 0.6, q[1], q[2] + 3.2, 0.55, 0x4f7a3a); }])); },
+      () => { for(const f of ['b', 'x']){ H.mark(f, 0, 1, 0.28, 0.36, 0x6f4c2c).mark(f, 0, 1, 0.63, 0.71, 0x6f4c2c); for(const u of [0, 0.93]) H.mark(f, u, u + 0.07, 0, 1, 0xa87c4e); } }); } });
 }
 /* the patio's customers (the kiosk's LIB entry, patioSets): who sits at each of its four tables -- side -1 the stool at b - 24, +1 at b + 24 --
    the street's own adults (streetLook), each with a smoothie from the bar on the table before them, made once */
@@ -38019,35 +38101,26 @@ const SF_SEATS = [
    before him in both hands */
 function sfHold(s){
   if(s._sfH && s._sfH.v === s.visit) return s._sfH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
-  const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, towel = [0xfbfaf6, 0xe2574c, 0xdfe4e2][seed % 3];
+  const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, towel = [0xfbfaf6, 0xe2574c, 0xdfe4e2][seed % 3], trim = towel === 0xe2574c ? 0xfbfaf6 : 0xe2574c;
   return (s._sfH = { v: s.visit,
-    /* the towel: folded over the hand, hanging either side of it */
-    towel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 4.2, f + 4.2, h - 13, h + 1.2), towel); hull(g, at, box(x - 2.6, x + 2.6, f - 4.4, f + 4.4, h - 0.6, h + 1.4), _pdk(towel, 0.88)); },
+    /* the towel: caught up in the fist by its middle, its two ends hanging, a stripe over each hem */
+    towel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), end = (x, z, c) => { H.plate('bz', [[-3, 4], [3, 4], [6.6, -5], [8.4, z], [-8.4, z], [-6.6, -5]], x, 1.6, c); H.on('bz', [[-8.1, z + 5.6], [8.1, z + 5.6], [8.25, z + 3], [-8.25, z + 3]], x, 1.7, trim); if(H.fine) for(const u of [-2.6, 2.4]) H.on('bz', [[u*0.5, -2], [u*0.5 + 0.4, -2], [u + 0.4, z + 6.5], [u, z + 6.5]], x, 1.7, H.sh(c)); };
+      H.sort([[[-1, 0, 0], () => end(-1, -31, _pdk(towel, 0.93))], [[1, 0, 0], () => end(1, -26, towel)]]); },
     /* a hex dumbbell across the hand: the far head, the handle, the near head */
-    bell: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1], hd = 0x2a2e32;
+    bell: (g, p, K, at) => { if(!at) return;
       /* (the grip across the hand, crossways to the forearm -- Sir, 2026-11-24: "the dumb bell isnt oriented to the arm correctly it needs to rotate
          90 degrees": the inner head first, then the grip, then the outer head) */
-      const sd = x < 0 ? -1 : 1;
-      hull(g, at, box(x - sd*9, x - sd*4, f - 2.6, f + 2.6, h - 3.6, h + 3.6), hd); hull(g, at, box(x - 4, x + 4, f - 0.9, f + 0.9, h - 0.9, h + 0.9), 0xb8bec2);
-      hull(g, at, box(x + sd*4, x + sd*9, f - 2.6, f + 2.6, h - 3.6, h + 3.6), hd); },
-    /* a kettlebell from the hand: its handle, the bell under it */
+      const H = heldKit(g, p, K, at, { big: 1.15 }), hex = (x, r) => [0, 1, 2, 3, 4, 5].map(k => { const t = (k + 0.5)/6*Math.PI*2; return [x, Math.cos(t)*r, Math.sin(t)*r]; }), c = 0x3a3f45, sd = H.eye[0] > 0 ? 1 : -1;
+      const head = d => () => { const a = d*5.4, b = d*11.6; H.solid(hex(a, 4.6).concat(hex(d*6, 5.4), hex(d*11, 5.4), hex(b, 4.6)), c); if(H.rec || H.ink) return; const o = sd > 0 ? Math.max(a, b) : Math.min(a, b); H.fill(H.P(hex(o, 4.6)), 0x565d65); H.fill(H.P(hex(o, 2.6)), 0xc9ced2); };
+      H.sort([[[-8, 0, 0], head(-1)], [[0, 0, 0], () => H.rod([-6, 0, 0], [6, 0, 0], 1.5, 0xb8bec2)], [[8, 0, 0], head(1)]]); },
     /* a kettlebell from the hand (Sir, 2026-11-24: "the handle is wrong"): the bell under the fist, then the handle's two posts up out of its
        shoulders and the grip across the fist between them */
-    kb: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 10, 5.4).concat(ring(x, f, h - 6, 4.6), ring(x, f, h - 14.5, 3.6)), 0xe2574c);
-      hull(g, at, box(x - 3.6, x - 2.6, f - 0.6, f + 0.6, h - 6.5, h), 0x2a2e32); hull(g, at, box(x + 2.6, x + 3.6, f - 0.6, f + 0.6, h - 6.5, h), 0x2a2e32);
-      hull(g, at, box(x - 3.6, x + 3.6, f - 0.8, f + 0.8, h - 0.4, h + 1.2), 0x2a2e32); },
-    /* a bottle of water at their side: the water, its blue cap */
-    bottle: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 15, 2.4).concat(ring(x, f, h - 3, 2.4)), 0xbfe0ea, 0.9); hull(g, at, ring(x, f, h - 3, 2.4).concat(ring(x, f, h + 1, 1.2)), 0xe8eef0, 0.8);
-      hull(g, at, ring(x, f, h + 1, 1.3).concat(ring(x, f, h + 2.6, 1.3)), 0x3a8ac8); },
+    kb: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }); H.turn(0, 0, [[-25, 5.6], [-23.4, 7.4, 0xe2574c], [-20.6, 9], [-17.4, 9.5], [-14.2, 9.2], [-11.4, 7.9], [-9.2, 5.8], [-8, 4]], { gloss: true }); heldA_hoop(H, 0, 0, -20, 9.3, -14.4, 9.4, 0xfbfaf6, 0.4);
+      H.loop([[-5.4, 0, -10], [-6.2, 0, -4.5], [-4.8, 0, -0.6], [-3, 0, 0], [3, 0, 0], [4.8, 0, -0.6], [6.2, 0, -4.5], [5.4, 0, -10]], 1.25, 0x3a3f45); if(H.fine) H.loop([[-5.8, 0.4, -9], [-6.5, 0.4, -4.5]], 0.35, 0x7a828a).loop([[5.2, 0.4, -9], [5.8, 0.4, -4.5]], 0.35, 0x7a828a); },
+    /* a bottle of water at their side by its neck: the water, its label, its blue cap */
+    bottle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); H.bottle(0, 0, -20, { h: 25, r: 3.5, neck: 0.66, nr: 1.5, c: 0xa6d4e6, air: 0xe3eef1, cap: 0x3a8ac8 }); heldA_hoop(H, 0, 0, -16.4, 3.65, -9.8, 3.65, 0x3a8ac8); heldA_hoop(H, 0, 0, -14.4, 3.7, -11.8, 3.7, 0xfbfaf6, 0.5); },
     /* Teo's towels: a stack of five folded, before him in both hands */
-    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 3;
-      for(let k = 0; k < 5; k++) hull(g, at, box(-8, 8, f - 6, f + 6, h + k*3.2, h + k*3.2 + 3), k % 2 ? 0xe2574c : 0xfbfaf6); } });
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -5] }); for(let k = 0; k < 5; k++){ const c = k % 2 ? 0xe2574c : 0xfbfaf6; heldA_pad(H, (k % 3 - 1)*0.4, (k % 2)*0.5, k*3.7, 34 - (k % 3)*0.8, 23 - (k % 2), 3.8, c, k === 4 ? 0xe2574c : null); } } });
 }
 /* (two in five take a bottle of water out of the fridge on the way out) */
 function sfTakesWater(s){ return (((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0) % 5 < 2; }
@@ -38249,27 +38322,18 @@ function dfItem(s){ const r = (((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e377
    stacked before her in both hands */
 function dfHold(s){
   if(s._dfH && s._dfH.v === s.visit) return s._dfH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, cc = DF_CUSH[(seed >>> 6) % DF_CUSH.length], vc = [0x7fa39a, 0x4d6a86, 0xe8e2d4][(seed >>> 9) % 3];
-  /* a cushion before them: its body, its piped edge round the near face, its middle button */
-  const cushion = (g, at, f, h, c) => { hull(g, at, box(-9, 9, f - 3.2, f + 3.2, h, h + 17), c); hull(g, at, box(-9.4, 9.4, f + 2.9, f + 3.5, h - 0.2, h + 17.2), _pdk(c, 0.82));
-    hull(g, at, box(-1.2, 1.2, f + 3.4, f + 3.9, h + 7.3, h + 9.7), _pdk(c, 0.7)); };
   return (s._dfH = { v: s.visit,
-    cushion: (g, p, K, at) => { if(!at) return; cushion(g, at, at.hand[0] + 4, at.hand[1] - 6, cc); },
-    /* the vase by its neck: the body under the hand, the shoulder, the neck in the fist, the lip over it */
-    vase: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 22, 3.4).concat(ring(x, f, h - 12, 5.4)), vc); hull(g, at, ring(x, f, h - 12, 5.4).concat(ring(x, f, h - 4, 2.2)), _pdk(vc, 0.92));
-      hull(g, at, ring(x, f, h - 4, 1.9).concat(ring(x, f, h + 1, 1.9)), vc); hull(g, at, ring(x, f, h + 1, 2.6).concat(ring(x, f, h + 2.2, 2.6)), _pdk(vc, 1.08)); },
-    /* the basket hanging from the hand: its body, the rim, the handle's two posts up into the fist (an arch across it) */
-    basket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 22, 5.6).concat(ring(x, f, h - 10, 7.2)), 0xc9a877); hull(g, at, ring(x, f, h - 10.6, 7.4).concat(ring(x, f, h - 9.4, 7.4)), 0xa8875a);
-      hull(g, at, box(x - 0.6, x + 0.6, f - 6.4, f - 5.4, h - 10, h), 0x8a6a42); hull(g, at, box(x - 0.6, x + 0.6, f + 5.4, f + 6.4, h - 10, h), 0x8a6a42);
-      hull(g, at, box(x - 0.8, x + 0.8, f - 6.4, f + 6.4, h - 0.6, h + 1), 0x8a6a42); },
+    /* a cushion before them: stuffed full, its piped edge, its middle button */
+    cushion: (g, p, K, at) => { if(!at) return; heldA_cushion(heldKit(g, p, K, at, { both: true, at: [0, 7, -12], lean: 0.12 }), 0, 38, 13, cc, true); },
+    /* the vase by its neck: the bare clay foot, the glazed body under the hand, the shoulder, the neck in the fist, the lip over it */
+    vase: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }); H.turn(0, 0, [[-27, 4.4], [-25, 5, 0xc9a884], [-21.6, 7, vc], [-18, 8.3, vc], [-14.6, 8.5], [-11.4, 7.6], [-8.4, 5.6], [-6, 3.6], [-4, 2.6], [2.5, 2.4], [5.5, 4.2, _pmix(vc, 0xffffff, 0.2)]], { gloss: true, open: 0x3a3530, rim: 0.7 }); heldA_hoop(H, 0, 0, -14.4, 8.4, -12.6, 8.5, _pdk(vc, 0.7)); heldA_hoop(H, 0, 0, -19, 7.8, -18.2, 8.2, _pdk(vc, 0.7)); },
+    /* the basket hanging from the hand: its woven rounds, the rolled rim, the handle an arch up into the fist */
+    basket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), S = [], R = [10.4, 11.8, 12.8, 13.2, 13.4, 13.3, 13]; R.forEach((r, k) => S.push([-35 + k*3.2, r, k % 2 ? 0xc9a877 : 0xb8945f])); H.turn(0, 0, S, { open: 0x7a5c38, rim: 1 });
+      if(H.fine) for(let k = 0; k < 6; k++) for(let j = 0; j < 9; j++){ const t = (j + (k % 2)*0.5)/9*Math.PI*2, r = (R[k] + R[k + 1])/2 + 0.1, x = Math.cos(t)*r, b = Math.sin(t)*r; if(x*H.eye[0] + b*H.eye[1] > 3) H.rod([x, b, -34.6 + k*3.2], [x, b, -32.4 + k*3.2], 0.32, 0x94713f, { flat: true }); }
+      H.turn(0, 0, [[-16.4, 13.4], [-14.6, 13.6, 0xa8875a]], { open: 0x7a5c38, rim: 1.3 }); H.arch([0, -12.6, -15.5], [0, 12.6, -15.5], 15.5, 0.95, 0x8a6a42); },
     /* Tess's three cushions, stacked, before her in both hands */
-    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 4;
-      for(let k = 0; k < 3; k++){ const c = DF_CUSH[k + 1]; hull(g, at, box(-9, 9, f - 8, f + 8, h + k*5, h + k*5 + 4.6), c); hull(g, at, box(-9.3, 9.3, f + 7.8, f + 8.3, h + k*5, h + k*5 + 4.6), _pdk(c, 0.84)); } } });
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 19, -6] }); for(let k = 0; k < 3; k++) heldA_cushion(H, k*8.6, 36 - k, 10, DF_CUSH[k + 1], false); } });
 }
 function dfBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -38567,26 +38631,17 @@ function ssItem(s){ const r = (((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e377
    two shoeboxes stacked before him in both hands */
 function ssHold(s){
   if(s._ssH && s._ssH.v === s.visit) return s._ssH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, pick = ssShoeAt(seed >>> 5);
-  /* a shoe across them, its toe to their right: the shop's own drawer (ssShoeDraw), in their frame, a little smaller than on the shelf */
-  const shoe = (g, at, f, h, kind, k) => ssShoeDraw(kind, ssShoeCols(kind, k), (u, w, z) => at.G(u*0.86, f + w, h + z*0.8 - 3),
-    (pts, c, l) => { g.fillStyle(l < 0.999 ? _pdk(c, l) : c, 1); g.fillPoints(pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true); }, 3.6);
+  /* a shoe across them, its toe to their right: the shop's own drawer (ssShoeDraw), in their frame, a real shoe's 28 long */
+  const shoe = (g, p, K, at, kind, k) => { const H = heldKit(g, p, K, at, { both: true, at: [0, 6, -4] }); ssShoeDraw(kind, ssShoeCols(kind, k), (u, w, z) => H.pt(u*1.28, w*1.28, z*1.1), (pts, c, l) => { g.fillStyle(l < 0.999 ? _pdk(c, l) : c, 1); g.fillPoints(pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true); }, 3.7); };
   return (s._ssH = { v: s.visit,
-    shoe: (g, p, K, at) => { if(!at) return; shoe(g, at, at.hand[0] + 3, at.hand[1] - 1, pick.kind, pick.col); },
+    shoe: (g, p, K, at) => { if(!at) return; shoe(g, p, K, at, pick.kind, pick.col); },
     /* the bag hanging from the hand: its body, the coral band, the box's lid in its mouth, the handles' two loops up into the fist */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 3.2, x + 3.2, f - 9, f + 9, h - 30, h - 8), 0x24435a); hull(g, at, box(x - 3.4, x + 3.4, f - 9.2, f + 9.2, h - 18, h - 14.5), 0xe2574c);
-      hull(g, at, box(x - 2.6, x + 2.6, f - 7.6, f + 7.6, h - 8.4, h - 6.8), 0xe2874a);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 5, f - 4, h - 8, h), 0x1a2e40); hull(g, at, box(x - 0.5, x + 0.5, f + 4, f + 5, h - 8, h), 0x1a2e40);
-      hull(g, at, box(x - 0.7, x + 0.7, f - 5, f + 5, h - 0.6, h + 0.9), 0x1a2e40); },
-    /* Malik's two shoeboxes, stacked, before him in both hands: each its body, the lid's band round its top, the end label */
-    boxes: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 3;
-      [[0xe2874a, 0], [0x24435a, 9]].forEach(([c, dz]) => { hull(g, at, box(-11, 11, f - 6.5, f + 6.5, h + dz, h + dz + 8.6), c); hull(g, at, box(-11.3, 11.3, f - 6.8, f + 6.8, h + dz + 6, h + dz + 8.8), _pdk(c, 0.86));
-        hull(g, at, box(-4, 4, f + 6.6, f + 7, h + dz + 1.5, h + dz + 5), 0xf2f0ec); }); },
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.carrier(0, 0, { w: 35, d: 15, h: 29, c: 0x2f5470, cord: 0xe8ddc8, label: 0xe2574c, stamp: 0xf6f3ea, in: 0xe2874a }); },
+    /* Malik's two shoeboxes, stacked, before him in both hands: each its body, its lid down over it, the end label */
+    boxes: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -6] }); [[0xe2874a, 0, 0, 0xf09a5c], [0x2f5470, 1, 12.4, 0x44708f]].forEach(([c, d, z, l]) => { H.lidBox(d*1.2, d*-0.8, z, { w: 33, d: 20, h: 12, lh: 4, c, lid: l }); H.bx = [d*1.2 - 16.5, d*1.2 + 16.5, -10 - d*0.8, 10 - d*0.8, z, z + 8]; H.mark('b', 0.6, 0.92, 0.16, 0.84, 0xf2f0ec, { only: 1 }).mark('b', 0.64, 0.74, 0.28, 0.72, 0x2a2c30, { only: 1 }).seam('b', 0.78, 0.6, 0.89, 0.6, 0x8a8a86, 0.4, 1).seam('b', 0.78, 0.38, 0.87, 0.38, 0x8a8a86, 0.4, 1); }); },
     /* Kai's display shoe: the same sneaker, in the shop's coral */
-    show: (g, p, K, at) => { if(!at) return; shoe(g, at, at.hand[0] + 3, at.hand[1] - 1, 'runner', 6); } });
+    show: (g, p, K, at) => { if(!at) return; shoe(g, p, K, at, 'runner', 6); } });
 }
 function ssBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -38721,32 +38776,28 @@ function ttSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    their side; Freya's stack of two boxed toys */
 function ttHold(s){
   if(s._ttH && s._ttH.v === s.visit) return s._ttH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r, n) => { const o = []; for(let k = 0; k < (n || 10); k++){ const t = k/(n || 10)*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r*0.4, h + Math.sin(t)*r*0.9]); o.push([x + Math.cos(t)*r, f - Math.sin(t)*r*0.4, h + Math.sin(t)*r*0.9]); } return o; };
   const seed = ttSeed(s), bc = TT_BOX[(seed >>> 5) % TT_BOX.length], fc = TT_BEAR[(seed >>> 9) % TT_BEAR.length];
-  /* a boxed toy across them: its body, the window in its face, the band over it */
-  const toy = (g, at, f, h, c, w, t) => { hull(g, at, box(-w, w, f - 3.5, f + 3.5, h, h + t), c); hull(g, at, box(-w + 2, w - 2, f + 3.5, f + 3.8, h + 2, h + t - 5), 0xdcecf2);
-    hull(g, at, box(-w, w, f + 3.5, f + 3.9, h + t - 4, h + t - 1), _pdk(c, 0.7)); };
+  /* a boxed toy across them, its foot at z: its card, the clear window with the toy in it, the band over it */
+  const toy = (H, z, w, d, h, c, tc) => { H.box(-w/2, w/2, -d/2, d/2, z, z + h, c); const m = (u0, u1, v0, v1, col) => H.mark('b', u0, u1, v0, v1, col, { only: 1 }); H.mark('b', 0, 1, 0.8, 0.95, 0xf6f3ea).mark('x', 0, 1, 0.8, 0.95, 0xf6f3ea); m(0.1, 0.9, 0.08, 0.72, 0xdcecf2);
+    m(0.36, 0.64, 0.24, 0.48, tc); m(0.41, 0.59, 0.5, 0.67, _pmix(tc, 0xffffff, 0.35)); m(0.24, 0.33, 0.28, 0.46, tc); m(0.67, 0.76, 0.28, 0.46, tc); m(0.38, 0.47, 0.11, 0.22, _pdk(tc, 0.75)); m(0.53, 0.62, 0.11, 0.22, _pdk(tc, 0.75)); H.dot('b', 0.45, 0.59, w*0.022, 0x2a2c30, 1).dot('b', 0.55, 0.59, w*0.022, 0x2a2c30, 1);
+    if(H.fine && H.eye[1] > 0) H.fill([H.at2('b', 0.14, 0.4), H.at2('b', 0.14, 0.54), H.at2('b', 0.27, 0.69), H.at2('b', 0.34, 0.69)], 0xffffff, 0.55); };
   return (s._ttH = { v: s.visit,
-    /* a bear before them, its back to them: the body, the head over it, the two ears, the muzzle away from them */
-    bear: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
-      hull(g, at, ring(0, f, h + 5, 6), fc); hull(g, at, ring(-4, f, h + 14, 2.2), _pdk(fc, 0.85)); hull(g, at, ring(4, f, h + 14, 2.2), _pdk(fc, 0.85));
-      hull(g, at, ring(0, f, h + 11.5, 4.4), fc); hull(g, at, ring(0, f + 3.6, h + 10.5, 1.8), _pdk(fc, 1.12)); },
-    box: (g, p, K, at) => { if(!at) return; toy(g, at, at.hand[0] + 3, at.hand[1] - 4, bc, 9, 16); },
-    /* a board game: flat and wide, its lid's band */
-    game: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2; hull(g, at, box(-12, 12, f - 2, f + 2, h, h + 16), bc); hull(g, at, box(-12.2, 12.2, f + 2, f + 2.3, h + 10, h + 15), 0xf2f0ec); },
-    /* a bucket and spade by the handle at their side: the bucket's body, its rim, the handle into the fist, the spade's blade beside it */
-    bucket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 4.5, f + 4.5, h - 16, h - 6), bc); hull(g, at, box(x - 4.4, x + 4.4, f - 5, f + 5, h - 7, h - 5.6), _pdk(bc, 0.8));
-      hull(g, at, box(x - 0.4, x + 0.4, f - 4.5, f + 4.5, h - 6, h + 0.6), 0x3a3a3e); hull(g, at, box(x + 4.6, x + 5.2, f + 2, f + 6, h - 20, h - 10), 0xf2c230); },
+    /* a bear sat before them, its back to them: its legs out with their pads, the body and its pale tummy, the arms, the head, ears, muzzle, eyes */
+    bear: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -1] }), lt = _pmix(fc, 0xffffff, 0.45), dk = _pdk(fc, 0.8), L = [], q = (x, b, z, r, c, o) => L.push([[x, b, z], () => H.ball(x, b, z, r, c, o)]);
+      q(0, 0, 0, 7.6, fc); q(0, 2.6, 0.2, 5.6, lt); for(const d of [-1, 1]){ q(d*5.6, 4.6, -5.2, 3.5, fc); q(d*6.4, 7, -5, 3.3, fc); q(d*6.7, 9.2, -4.8, 2, lt); q(d*7.6, 1.6, 2.6, 2.9, fc); q(d*8.8, 3.2, -0.2, 2.6, dk); }
+      H.sort(L); L.length = 0; for(const d of [-1, 1]){ q(d*5, -0.6, 17.2, 2.8, fc); q(d*5.2, 0.8, 17.3, 1.6, lt); } q(0, 0, 12, 6.8, fc); q(0, 4.6, 10.4, 3, lt); q(0, 7, 11.4, 1.1, 0x2a2420); for(const d of [-1, 1]) q(d*2.6, 5.8, 13.6, 0.95, 0x2a2420); H.sort(L);
+      for(const d of [-1, 1]) H.solid([[0, 5.6, 5.8], [d*4.2, 5.2, 7.4], [d*4.2, 5.2, 4]], 0xc8342a); H.ball(0, 6, 5.8, 1, 0xa82a22); },
+    box: (g, p, K, at) => { if(!at) return; toy(heldKit(g, p, K, at, { both: true, at: [0, 6.5, -8] }), 0, 24, 11, 30, bc, bc === 0xf2c230 || bc === 0xe07a2a ? 0x2f86c9 : 0xf2a03a); },
+    /* a board game: flat and wide, its lid down over it, the board and its counters on the cover */
+    game: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -3], lean: 0.18 }); H.lidBox(0, 0, 0, { w: 38, d: 26, h: 6.4, lh: 4.4, c: 0xf2f0ec, lid: bc }); H.mark('b', 0.06, 0.94, 0.2, 0.8, 0xf6f3ea); H.mark('z', 0.05, 0.95, 0.72, 0.92, 0xf6f3ea).mark('z', 0.28, 0.72, 0.1, 0.66, 0xf6f3ea);
+      for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++) if((i + j) % 2) H.mark('z', 0.29 + i*0.105, 0.395 + i*0.105, 0.12 + j*0.13, 0.25 + j*0.13, _pdk(bc, 0.7)); H.dot('z', 0.15, 0.4, 2.2, 0xf6f3ea).dot('z', 0.15, 0.4, 1.3, 0xd0342c).dot('z', 0.85, 0.4, 2.2, 0xf6f3ea).dot('z', 0.85, 0.4, 1.3, 0x3fa85c); },
+    /* a bucket and spade by the handle at their side: the bucket's ribbed body, its rim, the handle up into the fist, the spade stood in it */
+    bucket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), hd = bc === 0xf2c230 ? 0xd0342c : 0xf2c230; H.turn(0, 0, [[-29, 6.2], [-27.4, 6.6, _pdk(bc, 0.85)], [-13, 9, bc], [-11.6, 9.8, H.lt(bc, 0.25)]], { open: _pdk(bc, 0.6), rim: 1 }); heldA_hoop(H, 0, 0, -24, 7.35, -18, 8.35, 0xfbf8ee, 0.42);
+      const sp = () => { H.rod([0, 4, -14], [0, 12, -1], 0.95, hd); H.loop([[0, 12, -1], [0, 10.6, 2.6], [0, 13, 5.6], [0, 16.2, 3.6], [0, 15, 0], [0, 12, -1]], 0.85, hd); }, bail = () => H.loop([[0, -9.4, -12], [0, -8.4, -5], [0, -4, -0.6], [0, 0, 0], [0, 4, -0.6], [0, 8.4, -5], [0, 9.4, -12]], 0.6, hd === 0xf2c230 ? 0xfbf8ee : hd); sp(); bail(); },
     /* the bag hanging from the hand: its body, the yellow band, the handles' two loops up into the fist */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 3.2, x + 3.2, f - 9, f + 9, h - 30, h - 8), 0x2f86c9); hull(g, at, box(x - 3.4, x + 3.4, f - 9.2, f + 9.2, h - 20, h - 16), 0xf2c230);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 5, f - 4, h - 8, h), 0x1e5a8a); hull(g, at, box(x - 0.5, x + 0.5, f + 4, f + 5, h - 8, h), 0x1e5a8a);
-      hull(g, at, box(x - 0.7, x + 0.7, f - 5, f + 5, h - 0.6, h + 0.9), 0x1e5a8a); },
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.carrier(0, 0, { w: 30, d: 12, h: 30, c: 0x2f86c9, cord: 0xf2c230, in: 0xfbf8ee }); for(const f of ['x', 'b']) H.mark(f, 0, 1, 0.12, 0.24, 0xf2c230); H.dot('x', 0.5, 0.58, 6.4, 0xf2c230).dot('x', 0.37, 0.74, 2.6, 0xf2c230).dot('x', 0.63, 0.74, 2.6, 0xf2c230).dot('x', 0.42, 0.62, 0.9, 0x24435a).dot('x', 0.58, 0.62, 0.9, 0x24435a).dot('x', 0.5, 0.52, 1.5, 0x24435a); },
     /* Freya's stack: two boxed toys, one on the other */
-    stack: (g, p, K, at) => { if(!at) return; toy(g, at, at.hand[0] + 3, at.hand[1] - 4, 0xe07a2a, 10, 12); toy(g, at, at.hand[0] + 3, at.hand[1] + 8, 0x3fa85c, 8, 11); } });
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 8.5, -8] }); toy(H, 0, 30, 15, 19, 0xe07a2a, 0x2f86c9); toy(H, 19, 23, 12, 17, 0x3fa85c, 0xf2c230); } });
 }
 function ttBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -38866,27 +38917,17 @@ function cpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    before them in both hands, in the glaze it was picked in; Nico's ware board, three cups of greenware on it */
 function cpHold(s){
   if(s._cpH && s._cpH.v === s.visit) return s._cpH;
-  const hull = heldHull;
-  const box = heldBox;
-  /* a level ring (a pot's section at height h): hulled with another, a round body between them */
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const seed = cpSeed(s), gc = CP_GLAZE[(seed >>> 5) % CP_GLAZE.length], in_ = _pdk(gc, 0.6), cl = 0xd8ccb6;
+  const seed = cpSeed(s), gc = CP_GLAZE[(seed >>> 5) % CP_GLAZE.length], in_ = _pdk(gc, 0.62), cl = 0xd8ccb6, clay = 0xc49a72, lip = _pmix(gc, 0xffffff, 0.28);
   return (s._cpH = { v: s.visit,
-    /* a mug: its body, the dark of its inside at the rim, the handle on its side */
-    mug: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, ring(0, f, h, 4.2).concat(ring(0, f, h + 9, 4.4)), gc); hull(g, at, ring(0, f, h + 9, 3.4), in_);
-      hull(g, at, box(4.2, 6.8, f - 0.8, f + 0.8, h + 2, h + 7.5), _pdk(gc, 0.85)); },
-    /* a bowl: its foot, the flared body, the inside */
-    bowl: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
-      hull(g, at, ring(0, f, h - 1, 3.6).concat(ring(0, f, h + 5, 8.4)), gc); hull(g, at, ring(0, f, h + 5, 7.2), in_); },
-    /* a vase: the body to its shoulder, the neck over it, the lip */
-    vase: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 9;
-      hull(g, at, ring(0, f, h, 3.8).concat(ring(0, f, h + 8, 6.6), ring(0, f, h + 15, 3.6)), gc);
-      hull(g, at, ring(0, f, h + 14, 2.4).concat(ring(0, f, h + 21, 2.4)), _pdk(gc, 0.92)); hull(g, at, ring(0, f, h + 21, 3.6).concat(ring(0, f, h + 22.5, 3.6)), gc); },
+    /* a mug: its bare clay foot, the glaze, the dark of its inside at the rim, the handle out of the fist */
+    mug: (g, p, K, at) => { if(!at) return; const H = heldA_one(g, p, K, at, { big: 1.3, at: [0, 0, -2.6] }), sd = at.a > 0 ? -1 : 1, hd = () => { if(!H.rec) H.loop([[sd*3.8, 0, 8.4], [sd*6.6, 0, 8.4], [sd*7.2, 0, 5.4], [sd*6, 0, 2.6], [sd*3.7, 0, 2]], 0.8, _pdk(gc, 0.88)); }, bd = () => { H.turn(0, 0, [[0, 3.6], [1.4, 4, clay], [9.4, 4.1, gc], [10.6, 4.2, lip]], { gloss: true, open: in_, rim: 0.6 }); }; if(H.eye[0]*sd > 0){ bd(); hd(); } else { hd(); bd(); } },
+    /* a bowl: its clay foot, the flared body, the thrown rings in it */
+    bowl: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.1, at: [0, 9, -4] }); H.turn(0, 0, [[0, 4], [1.4, 4, clay], [3.4, 7.2, gc], [7.6, 9.7, gc], [8.6, 10, lip]], { gloss: true, open: in_, rim: 0.8 }); if(H.fine){ H.on('xb', heldA_oval(0, 0, 6.4), 7, 0, _pmix(in_, gc, 0.4)); H.on('xb', heldA_oval(0, 0, 3.4), 6, 0, _pmix(in_, gc, 0.85)); } },
+    /* a vase: its clay foot, the glazed body to its shoulder, two dark rings, the neck over it, the lip */
+    vase: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -9] }); H.turn(0, 0, [[0, 5], [2, 5.4, clay], [6, 8, gc], [9.5, 9.2, gc], [12.6, 9.4, gc], [15.6, 8.5, gc], [18.4, 6.4, gc], [20.6, 4.1, gc], [22.4, 3, gc], [27, 2.8, gc], [29.4, 4.6, lip]], { gloss: true, open: 0x3a3530, rim: 0.7 }); heldA_hoop(H, 0, 0, 10.6, 9.35, 12.8, 9.45, in_); heldA_hoop(H, 0, 0, 7.6, 8.5, 8.4, 8.8, in_); },
     /* Nico's ware board: the plank, three cups of greenware stood on it */
-    board: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1];
-      hull(g, at, box(-17, 17, f - 5.5, f + 5.5, h - 1.2, h + 1.2), 0xb08a5e);
-      for(const x of [-11, 0, 11]){ hull(g, at, ring(x, f, h + 1.2, 3.2).concat(ring(x, f, h + 9, 3.6)), cl); hull(g, at, ring(x, f, h + 9, 2.8), 0xa89c88); } } });
+    board: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9.5, -1] }); H.box(-24, 24, -8.5, 8.5, 0, 2.2, 0xb08a5e).seam('z', 0, 0.3, 1, 0.34, 0x94713f, 0.25).seam('z', 0, 0.66, 1, 0.62, 0x94713f, 0.25);
+      H.sort([-15.5, 0, 15.5].map(x => [[x, 0, 0], () => { H.turn(x, 0, [[2.2, 4], [3.4, 4.5, 0xc4b69c], [12, 4.9, cl], [13, 5.1]], { open: 0x9a8d78, rim: 0.7 }); heldA_hoop(H, x, 0, 6, 4.7, 6.7, 4.75, 0xb8a98e); heldA_hoop(H, x, 0, 9, 4.8, 9.6, 4.85, 0xb8a98e); }])); } });
 }
 function cpBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -39007,33 +39048,33 @@ function peSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    a bag of food, a tin, a ball or a rope toy, a round dog bed in their arms; Pavel's net; Kasia's sack of feed */
 function peHold(s){
   if(s._peH && s._peH.v === s.visit) return s._peH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
   const seed = peSeed(s), pc = PE_PACK[(seed >>> 5) % PE_PACK.length];
+  /* a paw's print on a face of the last box, r its pad */
+  const paw = (H, f, u, v, r, c, only) => { const q = H.bx, w = f === 'x' ? q[3] - q[2] : q[1] - q[0], h = f === 'z' ? q[3] - q[2] : q[5] - q[4]; H.dot(f, u, v, r, c, only); for(const [a, b] of [[-1.25, 0.75], [-0.45, 1.45], [0.45, 1.45], [1.25, 0.75]]) H.dot(f, u + a*r/w, v + b*r/h, r*0.42, c, only); };
   return (s._peH = { v: s.visit,
-    /* a fish in its bag: the bag's water, the fish in it, the knot and its twist of plastic up into the hand */
-    fish: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 16;
-      hull(g, at, ballP(0, f, h + 5, 6), 0x9ccfe0, 0.85); hull(g, at, box(-2.6, 2.2, f - 1, f + 1, h + 3.6, h + 6.4), 0xe8822a); hull(g, at, box(2.2, 3.8, f - 0.6, f + 0.6, h + 3, h + 7), 0xd06a1a);
-      hull(g, at, ring(0, f, h + 10.6, 3.6).concat(ring(0, f, h + 13, 1.2)), 0xd8ecf2, 0.9); hull(g, at, box(-0.7, 0.7, f - 0.7, f + 0.7, h + 13, h + 16), 0xe8f2f6); },
-    /* a bag of food before them in both hands: the bag, its printed band, the folded top */
-    bag: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 6;
-      hull(g, at, box(-8, 8, f - 4, f + 4, h, h + 22), pc); hull(g, at, box(-8.2, 8.2, f + 4, f + 4.3, h + 8, h + 15), 0xf2f0ec); hull(g, at, box(-7, 7, f - 3, f + 3, h + 22, h + 25), _pdk(pc, 0.8)); },
-    tin: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, ring(0, f, h, 3.6).concat(ring(0, f, h + 6, 3.6)), 0xc8ccd0); hull(g, at, ring(0, f, h + 2, 3.7).concat(ring(0, f, h + 4.6, 3.7)), pc); },
-    ball: (g, p, K, at) => { if(!at) return; hull(g, at, ballP(0, at.hand[0] + 3, at.hand[1] + 1, 3.6), pc); },
-    rope: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(-7, 7, f - 1.4, f + 1.4, h - 1.4, h + 1.4), 0xe8dcc0); hull(g, at, box(-9, -6, f - 2.4, f + 2.4, h - 2.4, h + 2.4), pc); hull(g, at, box(6, 9, f - 2.4, f + 2.4, h - 2.4, h + 2.4), pc); },
-    /* a round dog bed in their arms: its outer roll, the cushion in it */
-    bed: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 10, h = at.hand[1] - 6;
-      hull(g, at, ring(0, f, h, 15).concat(ring(0, f, h + 8, 15)), pc); hull(g, at, ring(0, f, h + 8, 11), 0xe8dcc8); },
-    /* Pavel's net: its long handle up from the hand, the hoop and its mesh */
-    net: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, ballP(0, f, h, 0.9).concat(ballP(0, f + 24, h + 20, 0.9)), 0x3a6a5a); hull(g, at, ring(0, f + 27, h + 22, 6), 0x2a4a40); hull(g, at, ring(0, f + 27, h + 22, 5), 0x9cc8bc, 0.6); },
-    /* Kasia's sack of feed in her arms */
-    sack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 8;
-      hull(g, at, box(-10, 10, f - 6, f + 6, h, h + 24), 0xd8c49a); hull(g, at, box(-10.2, 10.2, f + 6, f + 6.3, h + 8, h + 16), 0x3fa85c); } });
+    /* a fish in its bag: the bag full of water, the fish in it, the neck twisted up into the hand under its knot */
+    fish: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); H.turn(0, 0, [[-25, 3.4], [-23, 6.4, 0x8cc8de], [-17, 7.4], [-11.5, 6.6, 0x9fd4e6], [-7.5, 4, 0xdcf0f6], [-3, 1.2, 0xdcf0f6], [3.5, 0.9]], { gloss: true }); H.turn(0, 0, [[3.4, 0.9], [7, 2.6, 0xe8f4f8]], { open: 0xc4dfe8, rim: 0.3 }); 
+      const e = H.eye, x = e[0] > 0 ? 3.4 : -3.4, b = e[1] > 0 ? 3.4 : -3.4, d = e[0]*e[1] > 0 ? 1 : -1, F = u => [x - d*u*0.7, b + u*0.7]; if(H.fine){ H.on('xb', heldA_oval(0, 0, 5.4), -11.6, 0, 0xc2e6f0); }
+      const V = (u, z) => [...F(u), z]; H.solid([V(-2.6, -17), V(-6, -14.6), V(-6, -19.4)], 0xf6b04a).solid([V(-3.2, -17), V(-1, -14.9), V(2, -14.9), V(3.8, -16.8), V(2, -18.9), V(-1, -18.9)], 0xf08a2a).solid([V(-1.4, -15), V(0.6, -13), V(1.6, -15)], 0xf6b04a); if(H.fine){ const q = V(2.2, -16.4); H.ball(q[0], q[1], q[2], 0.55, 0x2a2420); } },
+    /* a bag of food before them in both hands: the bag, its label and the paw on it, the crimped top */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 6.5, -13] }), ln = _pdk(pc, 0.72); H.solid([[-12, -5, 30], [12, -5, 30], [12, 5, 30], [-12, 5, 30], [-12, -0.8, 34], [12, 0.8, 34]], pc); H.box(-12, 12, -5.5, 5.5, 0, 30, pc, { top: pc }); H.mark('b', 0.12, 0.88, 0.2, 0.74, 0xf6f3ea).mark('b', 0.12, 0.88, 0.2, 0.3, 0xf2c230).mark('x', 0, 1, 0.2, 0.3, 0xf2c230); paw(H, 'b', 0.5, 0.45, 3, ln); H.seam('x', 0.5, 0.02, 0.5, 1, ln, 0.35);
+      H.box(-12, 12, -0.8, 0.8, 32.5, 37, H.lt(pc, 0.12)); H.seam('b', 0, 0.36, 1, 0.36, ln, 0.35).seam('b', 0, 0.66, 1, 0.66, ln, 0.35); },
+    /* a tin: its ribbed ends, the label, the ring on its lid */
+    tin: (g, p, K, at) => { if(!at) return; const H = heldA_one(g, p, K, at, { big: 1.4, at: [0, 0, -2] }); H.turn(0, 0, [[0, 3.8], [1, 3.8, 0xc3cad0], [1.1, 3.6], [9.6, 3.6, pc], [9.7, 3.8], [10.7, 3.8, 0xc3cad0]], { gloss: true, open: 0xa9b1b7, rim: 0.5, flat: true }); heldA_hoop(H, 0, 0, 5.4, 3.65, 8.6, 3.65, 0xf6f3ea, 0.62); if(H.fine) H.loop([[0, 0, 10.8], [1.2, 1, 11.2], [0.6, 2.4, 11.2], [-0.8, 1.6, 11.2], [0, 0, 10.8]], 0.25, 0xe6eaed); },
+    /* a rubber ball, its pale band round it */
+    ball: (g, p, K, at) => { if(!at) return; const H = heldA_one(g, p, K, at, { big: 1.45, at: [0, 1, 5] }); H.ball(0, 0, 0, 3.9, pc, { gloss: true }); if(H.fine){ const e = H.eye, L = []; for(let k = 0; k <= 10; k++){ const t = (k/10 - 0.5)*2.5, u = Math.sin(t)*3.55, w = Math.cos(t)*3.4, l = Math.hypot(e[0], e[1]) || 1; L.push([-e[1]/l*u + e[0]/l*w*0.78, e[0]/l*u + e[1]/l*w*0.78, w*0.5 + 1.2]); } H.loop(L, 0.55, 0xfbf8ee); } },
+    /* a rope toy: the twisted rope through the fist, a knot at each end, its frayed tails */
+    rope: (g, p, K, at) => { if(!at) return; const H = heldA_one(g, p, K, at, { big: 1.15 }), cr = 0xefe4cb, S = [[0, 0, -13], [0, 0.5, -6], [0, 0, 0], [0, -0.5, 6], [0, 0, 11]]; for(const d of [-1, 1]) for(const u of [-1, 0, 1]) H.rod([0, 0, d*14], [u*1.5, u*1.8, d*19.5], 0.75, u ? cr : pc); H.loop(S, 1.5, cr); if(H.fine) for(let k = -5; k <= 4; k++) H.rod([-1.2, 1, k*2.4 + 0.2], [1.2, 1, k*2.4 + 1.7], 0.42, pc, { flat: true });
+      for(const d of [-1, 1]){ H.ball(0, 0, d*12.6, 3, cr); H.rod([-2.2, 1.2, d*12.6 - 1.4], [2.2, 1.2, d*12.6 + 1.4], 0.8, pc, { flat: true }); } },
+    /* a round dog bed in their arms: its fat outer roll, the soft cushion down in it, its paw */
+    bed: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 25, -7] }), cu = 0xf0e6d2; H.turn(0, 0, [[0, 20], [2.5, 23.6, pc], [8.5, 24, pc], [12, 21.4, pc]], { open: _pdk(pc, 0.7), rim: 5.2 }); if(!H.rec && !H.ink){ H.on('xb', heldA_oval(0, 0, 15.6, 15.6, 24), 11, 0, cu); if(H.fine){ for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; H.rod([Math.cos(t)*17, Math.sin(t)*17, 12.2], [Math.cos(t)*21, Math.sin(t)*21, 12], 0.25, H.sh(pc), { flat: true }); }
+      const c = _pdk(cu, 0.8); H.on('xb', heldA_oval(0, 1.5, 4, 3.4), 11, 0, c); for(const q of [[-5, -2.6], [-1.8, -5.2], [1.8, -5.2], [5, -2.6]]) H.on('xb', heldA_oval(q[0], q[1], 1.6), 11, 0, c); } } },
+    /* Pavel's net: its long handle out along the arm, the wire hoop, the mesh bag hung from it */
+    net: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.1 }), M = 0x8fc4b4; H.rod([0, 0, -4], [0, 0, 20], 0.95, 0x3a6a5a).rod([0, 0, 20], [0, 0, 27], 0.45, 0xc3cad0); const R = [[-6.5, 0, 27], [6.5, 0, 27], [7.5, 0, 40], [-7.5, 0, 40]]; H.solid(R.concat([[-3.6, -8, 30], [3.6, -8, 30], [3.6, -8, 37], [-3.6, -8, 37]]), M, 0.72);
+      if(H.fine) for(let k = 1; k < 5; k++){ H.rod([-6.5 + k*2.7, 0, 27], [-3.6 + k*1.45, -8, 30], 0.14, 0x4f8a7a, { flat: true }).rod([-7, 0, 27 + k*2.6], [-3.6, -8, 30 + k*1.4], 0.14, 0x4f8a7a, { flat: true }).rod([7, 0, 27 + k*2.6], [3.6, -8, 30 + k*1.4], 0.14, 0x4f8a7a, { flat: true }); } H.loop(R.concat([R[0]]), 0.5, 0xc3cad0); },
+    /* Kasia's sack of feed in her arms: the woven sack, its green band, the stitched top */
+    sack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 10, -15] }), c = 0xd8c49a, ln = 0xb09a6c; H.solid([[-17, -8, 32], [17, -8, 32], [17, 8, 32], [-17, 8, 32], [-16, -1, 40], [16, 1, 40]], c); H.box(-17, 17, -8.5, 8.5, 0, 32, c, { top: c }); H.mark('b', 0, 1, 0.24, 0.8, 0x3fa85c).mark('x', 0, 1, 0.24, 0.8, 0x3fa85c); H.mark('b', 0.26, 0.74, 0.32, 0.72, 0xf6f3ea); paw(H, 'b', 0.5, 0.46, 3, 0x2f7a46);
+      H.box(-16.6, 16.6, -0.8, 0.8, 37, 42, H.lt(c, 0.1)); H.seam('b', 0, 0.35, 1, 0.35, 0xb8452e, 0.4); for(const u of [0.12, 0.88]) H.seam('b', u, -1.1, u + (u < 0.5 ? 0.06 : -0.06), -0.1, ln, 0.35); } });
 }
 function peBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -39161,31 +39202,24 @@ function ccSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    sundae glasses */
 function ccHold(s){
   if(s._ccH && s._ccH.v === s.visit) return s._ccH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
   const seed = ccSeed(s), c1 = CC_SCOOP[(seed >>> 5) % CC_SCOOP.length], c2 = CC_SCOOP[(seed >>> 9) % CC_SCOOP.length];
-  const cone = (g, at, x, f, h) => { hull(g, at, ring(x, f, h, 3.2).concat([[x, f, h - 11]]), 0xd8a860); hull(g, at, ring(x, f, h, 3.4).concat(ring(x, f, h + 1.2, 3.4)), 0xc8944c);
-    hull(g, at, ballP(x, f, h + 3, 3.6), c1); hull(g, at, ballP(x, f, h + 8, 3.1), c2); };
+  /* a scoop: the ball and the ruffled skirt it sits in */
+  const scoop = (H, x, b, z, r, c) => { H.turn(x, b, [[z - r*0.62, r*0.8], [z - r*0.34, r*1.1, c], [z - r*0.05, r*0.96]]); H.ball(x, b, z + r*0.12, r, c, { gloss: true }); };
+  const cone = (g, p, K, at, o) => { const H = heldKit(g, p, K, at, Object.assign({ big: 1.3 }, o)), W = 0xdca85c, D = 0xb07a38; H.turn(0, 0, [[-8.5, 0.4], [6.6, 3.7, W]]); if(H.fine) for(const [u, v] of [[-0.75, 0.1], [-0.3, 0.6], [0.2, 0.95], [-0.1, -0.75], [0.35, -0.3], [0.8, 0.2]]){ const a = z => 0.4 + 3.3*(z + 8.5)/15.1, e = H.eye, l = Math.hypot(e[0], e[1]) || 1, q = (k, z) => { const r = a(z), w = Math.sqrt(Math.max(0, 1 - k*k))*r; return [-e[1]/l*k*r + e[0]/l*w, e[0]/l*k*r + e[1]/l*w, z]; }; H.rod(q(u, 6.2), q(v, -5), 0.22, D, { flat: true }); }
+    H.turn(0, 0, [[5.8, 3.7], [7.4, 4, 0xc8944c]]); scoop(H, 0, 0, 10, 4, c1); scoop(H, 0.3, 0, 15.6, 3.6, c2); };
   return (s._ccH = { v: s.visit,
-    cone: (g, p, K, at) => { if(!at) return; cone(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] + 3); },
+    cone: (g, p, K, at) => { if(!at) return; cone(g, p, K, at); },
     /* (held up at the mouth, a lick: the same cone, higher and nearer) */
-    lick: (g, p, K, at) => { if(!at) return; cone(g, at, at.a*0.3, at.hand[0] + 1.5, at.hand[1] + 4); },
-    cup: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, ring(x, f, h - 2, 2.8).concat(ring(x, f, h + 4, 3.6)), 0xf4b8c8); hull(g, at, ring(x, f, h + 4, 3.6).concat(ring(x, f, h + 4.6, 3.6)), 0xf6f4ee);
-      hull(g, at, ballP(x, f, h + 6, 3.3), c1); hull(g, at, box(x + 1, x + 1.6, f - 0.4, f + 0.4, h + 6, h + 11), 0xf4e27a); },
-    shake: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1] - 3;
-      hull(g, at, ring(x, f, h, 2.6).concat(ring(x, f, h + 12, 3.4)), 0xf6f4ee); hull(g, at, ring(x, f, h + 4, 3.0).concat(ring(x, f, h + 9, 3.25)), c1);
-      hull(g, at, ballP(x, f, h + 13.5, 3.2), 0xfdfaf2); hull(g, at, box(x + 0.6, x + 1.4, f - 0.4, f + 0.4, h + 12, h + 20), 0xd84860); },
-    pint: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, ring(0, f, h, 4).concat(ring(0, f, h + 8, 4.3)), 0xf6f4ee); hull(g, at, ring(0, f, h + 2.5, 4.1).concat(ring(0, f, h + 5.5, 4.2)), c1);
-      hull(g, at, ring(0, f, h + 8, 4.5).concat(ring(0, f, h + 9, 4.5)), 0x4a9fd1); },
-    /* Marco's tray: round, across both forearms, two sundae glasses on it */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, ring(0, f, h, 11).concat(ring(0, f, h + 1.6, 11)), 0x4a9fd1); hull(g, at, ring(0, f, h + 1.5, 10).concat(ring(0, f, h + 1.8, 10)), 0xf6f4ee);
-      for(const [dx, df] of [[-4, -2], [4, 3]]){ hull(g, at, ring(dx, f + df, h + 1.8, 1.4).concat(ring(dx, f + df, h + 5, 0.6)), 0xdcecf2);
-        hull(g, at, ring(dx, f + df, h + 5, 1.2).concat(ring(dx, f + df, h + 10, 3.2)), 0xdcecf2); hull(g, at, ballP(dx, f + df, h + 11, 2.8), c2); } } });
+    lick: (g, p, K, at) => { if(!at) return; cone(g, p, K, at, { at: [0, -1, 1.5] }); },
+    /* a tub of ice cream: two scoops in it, its wafer, its spoon */
+    cup: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.35 }); H.turn(0, 0, [[-2.4, 3.6], [6.6, 5, 0xf4b8c8], [7.4, 5.2, 0xf6f4ee]], { open: 0xf6f4ee, rim: 0.4 }); heldA_hoop(H, 0, 0, 3.6, 4.6, 4.8, 4.75, 0xf6f4ee); const q = H.eye[0] > 0 ? 1 : -1, L = [[-1.9*q, -0.6, c2, 9.4], [1.7*q, 0.8, c1, 9]]; H.rod([-q*2, -2.4, 8], [-q*4.4, -4, 16.4], 0.5, 0xf4e27a, { rB: 0.75 }); H.sort(L.map(v => [[v[0], v[1], 0], () => scoop(H, v[0], v[1], v[3], 3.1, v[2])])); },
+    /* a shake: the tall clear cup, the cream piled on it, the cherry, the red straw */
+    shake: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.glass(0, 0, -3, { h: 17, r: 4.4, q: 3.1, drink: c1, fill: 0.94 });  H.rod([1.8, -1.2, 14], [4, -2.4, 24], 0.5, 0xd84860); H.turn(0, 0, [[13.6, 4.2], [15.2, 4.6, 0xfdfaf2], [16.6, 3.4, 0xf2ecde], [17.8, 3.5, 0xfdfaf2], [19, 2, 0xf2ecde], [20.4, 0.7, 0xfdfaf2]]); H.ball(-0.2, 0.4, 20.8, 1.3, 0xc8203a, { gloss: true }); },
+    /* a pint tub: its flavour's band, the blue lid */
+    pint: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.35, at: [0, 0, 1] }); H.turn(0, 0, [[-2.2, 3.9], [8, 4.8, 0xf6f4ee]]); heldA_hoop(H, 0, 0, 3.4, 4.45, 6.4, 4.7, c1); H.turn(0, 0, [[7.8, 5.1], [9.8, 5.1, 0x4a9fd1]], { open: 0x6ab4de, rim: 0.7, flat: true }); if(H.fine) H.on('xb', heldA_oval(0, 0, 2.6), 9.9, 0, 0xf6f4ee); },
+    /* Marco's tray: round, across both forearms, two sundae glasses on it: the foot, the stem, the ice cream in its layers, the scoop, a cherry */
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -1] }), G = 0xdfeaee; H.tray(0, 0, 0, { r: 17, c: 0x4a9fd1, floor: 0xf0eee6 });
+      H.sort([[-6.5, -4, c2, c1], [6.5, 4.5, c1, c2]].map(q => [[q[0], q[1], 0], () => { const x = q[0], b = q[1]; H.turn(x, b, [[1, 3.4], [1.8, 3, G]]).turn(x, b, [[1.8, 0.7], [4.4, 0.7, G]]); H.turn(x, b, [[4.2, 1], [6.5, 2.5, 0xb8323a], [10, 3.7, q[2]], [12.5, 4.2, 0xfdfaf2], [14, 4.7, G]], { gloss: true, open: 0xfdfaf2, rim: 0.4, flat: true }); scoop(H, x, b, 15.8, 3.4, q[3]); H.turn(x, b, [[18.2, 2.3], [19.2, 1.8, 0xfdfaf2], [20.4, 0.6]]); H.ball(x, b, 21, 1.1, 0xc8203a); H.solid([[x - 1.6, b + 1.6, 16], [x - 3, b + 2.6, 22], [x - 4.6, b + 1.4, 21]], 0xdca85c); }])); } });
 }
 /* how far into their seat they are drawn (Lagoon Coffee Roasters' lcSeatK) */
 function ccSeatK(m, now){ return lcSeatK(m, now); }
@@ -39301,33 +39335,25 @@ function pbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    by its bars (its wheels, frame, saddle and bars), a helmet by its strap, a bottle, an inner tube's box; Leo's wheel */
 function pbHold(s){
   if(s._pbH && s._pbH.v === s.visit) return s._pbH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const ballP = (x, f, h, r) => ring(x, f, h - r*0.7, r*0.7).concat(ring(x, f, h, r), ring(x, f, h + r*0.7, r*0.7));
-  /* (a disc stood in the plane across them -- a wheel: forward f, up h) */
-  const disc = (x, f, h, r, w) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x - w, f + Math.cos(t)*r, h + Math.sin(t)*r], [x + w, f + Math.cos(t)*r, h + Math.sin(t)*r]); } return o; };
-  const rod = (x, p0, p1, r) => ballP(x, p0[0], p0[1], r).concat(ballP(x, p1[0], p1[1], r));
   const seed = pbSeed(s), pc = PB_PAINT[(seed >>> 5) % PB_PAINT.length];
+  /* an open wheel, its hub at (x, b, z), R out to the tyre, in the plane 'bz' (at their side) or 'xz' (before them): the spokes, the rim, the tyre, the hub */
+  const wheel = (H, x, b, z, R, pl, tr) => { const q = (r, t) => pl === 'bz' ? [x, b + Math.cos(t)*r, z + Math.sin(t)*r] : [x + Math.cos(t)*r, b, z + Math.sin(t)*r], ring = (r, w, c) => { const L = []; for(let k = 0; k <= 30; k++) L.push(q(r, k/30*Math.PI*2)); H.loop(L, w, c); };
+    if(!H.ink && !H.rec) for(let k = 0; k < 16; k++) H.rod(q(1.6, k/16*Math.PI*2 + (k % 2 ? 0.7 : -0.7)), q(R - 3, k/16*Math.PI*2), 0.17, 0xd5dade, { flat: true }); ring(R - 3.2, 0.95, 0xb8bec4); ring(R - 1.3, tr || 1.6, 0x2a2c30); H.ball(x, b, z, 2.4, 0x7a8288); };
   return (s._pbH = { v: s.visit,
-    /* the bike at their side, its bars in the hand: back wheel, front wheel (tyre, rim), the frame, the seatpost and saddle, the bars */
-    bike: (g, p, K, at) => { if(!at) return; const x = at.a*1.6, f = at.hand[0], h0 = at.hand[1] - 66, R = 21, fA = f - 34, fB = f + 28;
-      for(const fw of [fA, fB]){ hull(g, at, disc(x, fw, h0 + R, R, 1.2), 0x24262a); hull(g, at, disc(x, fw, h0 + R, R - 3.4, 1.3), 0xb8bcc0); hull(g, at, disc(x, fw, h0 + R, R - 5, 1.4), 0xe8e4dc); }
-      const bb = [f - 6, h0 + 20], sc = [f - 16, h0 + 56], ht = [f + 18, h0 + 60], hb = [f + 21, h0 + 48];
-      for(const [p0, p1] of [[bb, hb], [bb, sc], [sc, ht], [ht, hb], [bb, [fA, h0 + R]], [sc, [fA, h0 + R]], [hb, [fB, h0 + R]]]) hull(g, at, rod(x, p0, p1, 1.4), pc);
-      hull(g, at, rod(x, sc, [f - 18, h0 + 64], 0.9), 0x2a2c30); hull(g, at, box(x - 2.4, x + 2.4, f - 26, f - 12, h0 + 64, h0 + 67), 0x2a2c30);
-      hull(g, at, rod(x, ht, [f + 14, h0 + 66], 0.9), 0x2a2c30); hull(g, at, box(x - 9, x + 9, f + 13, f + 15, h0 + 65, h0 + 67.4), 0x2a2c30); },
-    /* a helmet by its strap: the shell, its vents, the strap up to the hand */
-    helmet: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] - 16;
-      hull(g, at, ring(x, f, h, 8).concat(ring(x, f, h + 5, 7.4), ring(x, f, h + 9, 4.6)), pc); hull(g, at, box(x - 1, x + 1, f - 7, f + 7, h + 6, h + 8.5), 0x2a2c30);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h, h + 16), 0x2a2c30); },
-    bottle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] - 4, x = at.a*0.4;
-      hull(g, at, ring(x, f, h, 3.2).concat(ring(x, f, h + 14, 3.2)), pc); hull(g, at, ring(x, f, h + 14, 2.6).concat(ring(x, f, h + 17, 1.4)), 0x2a2c30); },
-    tube: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, box(-6, 6, f - 2.5, f + 2.5, h, h + 9), 0xf2c14e); hull(g, at, box(-6.2, 6.2, f + 2.5, f + 2.8, h + 3, h + 6), 0x2a2c30); },
-    /* Leo's wheel before him in both hands: the tyre, the rim, the hub */
-    wheel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 4;
-      hull(g, at, disc(0, f, h, 20, 1.2), 0x24262a); hull(g, at, disc(0, f, h, 16.6, 1.3), 0xb8bcc0); hull(g, at, disc(0, f, h, 15, 1.4), 0xe8e4dc); hull(g, at, disc(0, f, h, 2.4, 2.4), 0x6a7076); } });
+    /* the bike at their side, its bars in the hand: back wheel, front wheel (tyre, rim, spokes), the frame, the chain, cranks, the seatpost and saddle, the bars */
+    bike: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [at.a*0.6/HELD_CM, 0, -66/HELD_CM] }), R = 29.5, A = [0, -48, R], F = [0, 38, R], bb = [0, -9, 27], sc = [0, -20, 72], ht = [0, 22, 79], hb = [0, 26, 65], T = 0x2a2c30, S = 0xb8bec4, tube = (a, b, r, c) => H.rod(a, b, r || 1.6, c == null ? pc : c);
+      wheel(H, 0, A[1], R, R, 'bz'); wheel(H, 0, F[1], R, R, 'bz'); tube(bb, A, 1.1); tube(sc, A, 1); tube(hb, F, 1.3); tube(bb, sc); tube(bb, hb, 1.9); tube([0, -18.5, 68], ht); tube(ht, hb, 2.1);
+      const e = H.eye[0] > 0 ? 1 : -1; H.rod([e*2, A[1], R + 2.6], [e*2, bb[1], bb[2] + 5], 0.4, 0x4a5056, { flat: true }).rod([e*2, A[1], R - 2.6], [e*2, bb[1], bb[2] - 5], 0.4, 0x4a5056, { flat: true }); H.plate('bz', heldA_oval(bb[1], bb[2], 5), e*2, 0.5, S); H.rod([e*3, bb[1], bb[2]], [e*4, bb[1] + 9, bb[2] - 13], 0.9, 0x5a6168); H.box(Math.min(e*3.4, e*11), Math.max(e*3.4, e*11), bb[1] + 5.5, bb[1] + 13, bb[2] - 14.6, bb[2] - 12.6, T);
+      tube(sc, [0, -23, 84], 1.1, S); H.solid([[-1.3, -10, 85], [1.3, -10, 85], [-1.3, -10, 86.6], [1.3, -10, 86.6], [-2, -20, 84.8], [2, -20, 84.8]], T).solid([[-2.2, -20, 84.8], [2.2, -20, 84.8], [-2.2, -20, 87], [2.2, -20, 87], [-6, -28, 86], [6, -28, 86], [-5.4, -33, 87.6], [5.4, -33, 87.6], [-3.5, -34, 88], [3.5, -34, 88]], T); tube(ht, [0, 20, 87], 1.1, S); H.rod([-19, 19, 87.4], [19, 19, 87.4], 1.05, S); for(const d of [-1, 1]) H.rod([d*11, 18.6, 87.4], [d*20.5, 17.4, 87.4], 1.7, T); },
+    /* a helmet by its strap, hung from the hand: the shell, its dark vents, the pale liner under its edge, the two straps up into the fist */
+    helmet: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }), E = (z, rb, rx, b) => heldA_oval(0, b || 0, rx, rb, 20).map(q => [q[0], q[1], z]), T = 0x2a2c30, st = x => H.loop([[x*9, 3, -24], [x*9.6, 1, -14], [x*3, 0, -3], [0, 0, 1]], 0.42, 0x4a5056), n = H.eye[0] > 0 ? 1 : -1; st(-n); H.solid(E(-26, 12.6, 8.9).concat(E(-23.5, 13.4, 9.6)), 0xe8e4dc); H.solid(E(-24, 14, 10.2).concat(E(-19.5, 13.6, 9.8, -0.4), E(-15, 10.6, 7.6, -0.8), E(-12.4, 6, 4, -1)), pc);
+      if(!H.rec && !H.ink) for(const x of [0, 5, -5]){ const y = (b, X) => -24 + 12.6*Math.sqrt(Math.max(0.02, 1 - Math.pow((b + 0.6)/14.2, 2) - Math.pow(X/10.4, 2))), L = x ? 8 : 10; for(const [b0, b1] of [[-L, -0.8], [0.8, L]]){ const bs = [0, 0.25, 0.75, 1].map(k => b0 + (b1 - b0)*k), W = [0.35, 1.15, 1.15, 0.35]; H.fill(H.P(bs.map((b, k) => [x - W[k], b, y(b, x - W[k])]).concat(bs.map((b, k) => [x + W[k], b, y(b, x + W[k])]).reverse())), pc === T ? 0x6a7076 : T); } } st(n); },
+    /* a rider's bottle: the squeezy body and its waist, the dark cap, the spout */
+    bottle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at), T = pc === 0x2a2c30 ? 0xc2452e : 0x2a2c30; H.turn(0, 0, [[-3, 3.5], [-2.2, 3.8, pc], [5, 3.8], [6.2, 3.3], [7.6, 3.3], [8.8, 3.8], [13, 3.8], [14, 3.2]], { gloss: true }); heldA_hoop(H, 0, 0, 9.4, 3.85, 12.4, 3.85, pc === 0xe8ddc8 ? 0xc2452e : 0xf6f3ea); H.turn(0, 0, [[13.4, 3.7], [15.8, 3.7, T], [17.4, 1.9]]).turn(0, 0, [[17.2, 1.3], [19.6, 1.1, 0xe3eef1], [20.4, 1.4, 0xe3eef1]]); },
+    /* an inner tube in its box: the dark band, the tube's ring printed on it */
+    tube: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.4, at: [0, 5.6, -1.6] }); H.box(-2.4, 2.4, -5.5, 5.5, 0, 13.4, 0xf2c14e); for(const f of ['x', 'b']) H.mark(f, 0, 1, 0.92, 1, 0x2a2c30); H.dot('x', 0.54, 0.6, 3.2, 0x2a2c30).dot('x', 0.54, 0.6, 2.1, 0xf2c14e).dot('b', 0.5, 0.5, 2, 0x2a2c30).dot('b', 0.5, 0.5, 1.25, 0xf2c14e); H.seam('z', 0, 0.12, 1, 0.12, 0xb8893a, 0.3); },
+    /* Leo's wheel before him in both hands: the tyre, the rim, the spokes, the hub */
+    wheel: (g, p, K, at) => { if(!at) return; wheel(heldKit(g, p, K, at, { both: true, at: [0, 4, 9] }), 0, 0, 0, 27, 'xz', 1.9); } });
 }
 function pbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -39442,25 +39468,21 @@ function poSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    edge, an album before them, a camera's box, the envelope of prints; Tunde's portrait carried to the window */
 function poHold(s){
   if(s._poH && s._poH.v === s.visit) return s._poH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = poSeed(s), pc = PO_TINT[(seed >>> 5) % PO_TINT.length];
+  const seed = poSeed(s), pc = PO_TINT[(seed >>> 5) % PO_TINT.length], ac = pc === 0xe8ddc8 ? 0x4d6a86 : 0xe8ddc8;
   return (s._poH = { v: s.visit,
-    /* a frame held by its edge at their side, upright: its moulding, the picture's mount */
-    frame: (g, p, K, at) => { if(!at) return; const x = at.a*1.3, f = at.hand[0], h = at.hand[1] - 22;
-      hull(g, at, box(x - 1.4, x + 1.4, f - 11, f + 11, h, h + 26), pc); hull(g, at, box(x - 1.6, x + 1.6, f - 8, f + 8, h + 3, h + 23), 0xe8ddc8); },
-    /* an album before them in both hands: its cover and the pages' edge */
-    album: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, box(-8, 8, f - 2.5, f + 2.5, h, h + 18), pc); hull(g, at, box(-7.4, 7.4, f + 2.5, f + 2.8, h + 1, h + 17), 0xf4f2ee); },
-    /* a camera's box before them in a hand */
-    camera: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, box(-6, 6, f - 4, f + 4, h, h + 10), 0xe8ddc8); hull(g, at, box(-6.2, 6.2, f + 4, f + 4.3, h + 3, h + 7), 0xc2452e); },
-    /* the envelope of prints in a hand */
-    prints: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] - 4;
-      hull(g, at, box(-5, 5, f - 0.8, f + 0.8, h, h + 13), 0xd8c49a); hull(g, at, box(-5.2, 5.2, f + 0.8, f + 1.0, h + 9, h + 12), 0x4d6a86); },
-    /* Tunde's portrait before him in both hands, face out */
-    portrait: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 6;
-      hull(g, at, box(-12, 12, f - 1.5, f + 1.5, h, h + 30), 0x2a2c30); hull(g, at, box(-9.5, 9.5, f + 1.5, f + 1.8, h + 3, h + 27), 0x9aa8b4); } });
+    /* a frame held by its edge at their side, upright: its moulding, the picture's mount, the picture (a shore under a low sun) */
+    frame: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [at.a*0.3/HELD_CM, 0, -29] }), o = { only: at.a < 0 ? -1 : 1 }, m = (u0, u1, v0, v1, c) => H.mark('x', u0, u1, v0, v1, c, o); H.box(-1.2, 1.2, -14.5, 14.5, 0, 34, pc); m(0.07, 0.93, 0.06, 0.94, _pdk(pc, 0.7)); m(0.1, 0.9, 0.085, 0.915, 0xf6f3ea); m(0.24, 0.76, 0.22, 0.78, 0xf0c890); m(0.24, 0.76, 0.22, 0.42, 0x4d7f96); m(0.24, 0.76, 0.22, 0.29, 0xd8c49a); H.dot('x', 0.6, 0.56, 2, 0xf6f3ea, o.only);
+      if(H.eye[0]*o.only < -0.05) H.mark('x', 0.08, 0.92, 0.07, 0.93, 0xb08a5e).mark('x', 0.4, 0.6, 0.07, 0.6, 0x94713f); },
+    /* an album in the hand by its foot: its cover, the photograph let into it, the thick pages */
+    album: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1, at: [0, 1, -7] }); H.book(0, 0, 0, { w: 23, h: 27, t: 4.2, c: pc, plain: true }); H.bx = [-2.1, 2.1, -11.5, 11.5, 0, 27]; H.mark('x', 0.26, 0.88, 0.52, 0.9, ac).mark('x', 0.3, 0.84, 0.56, 0.86, 0x9ec4d4).mark('x', 0.3, 0.84, 0.56, 0.67, 0x6a9a62); H.seam('x', 0.12, 0, 0.12, 1, _pdk(pc, 0.7), 0.4); },
+    /* a camera's box up on the hand: its red band, the camera's picture on its front */
+    camera: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [0, 1, 4.2] }); H.box(-9.2, 9.2, -8.8, 8.8, 0, 15, 0xf0e8d8); H.mark('b', 0, 1, 0, 0.16, 0xc2452e).mark('x', 0, 1, 0, 0.16, 0xc2452e); for(const f of ['b', 'x']){ H.mark(f, 0.2, 0.8, 0.3, 0.7, 0x2a2c30).mark(f, 0.4, 0.6, 0.7, 0.8, 0x2a2c30).mark(f, 0.2, 0.8, 0.6, 0.66, 0x9aa1a6); H.dot(f, 0.5, 0.48, 2.7, 0x9aa1a6).dot(f, 0.5, 0.48, 1.9, 0x3c5f7a).dot(f, 0.46, 0.54, 0.6, 0xe3eef1); } H.seam('z', 0, 0.5, 1, 0.5, 0xc8bca4, 0.35); },
+    /* the envelope of prints in a hand: its flap in the shop's blue, the prints standing out of it */
+    prints: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25, at: [0, 6.5, -3] }); H.plate('bz', [[-6, 6], [7.4, 4.4], [8.6, 17], [-4.8, 18.6]], -0.5, 0.4, 0xfbf8ee).plate('bz', [[-7, 6], [6.6, 6], [6.6, 17.6], [-7, 17.6]], 0, 0.4, 0xfbf8ee); H.on('bz', [[-6.1, 7], [5.7, 7], [5.7, 16.6], [-6.1, 16.6]], 0, 0.5, 0x8ab8d8).on('bz', [[-6.1, 7], [5.7, 7], [5.7, 13.6], [-6.1, 12.4]], 0, 0.5, 0xd8924a); H.plate('bz', [[-9, 0], [9, 0], [9, 13], [-9, 13]], 0, 1.6, 0xd8c49a); H.on('bz', [[-9, 9.4], [9, 9.4], [9, 13], [-9, 13]], 0, 1.7, 0x4d6a86).on('bz', [[2, 2.4], [7.4, 2.4], [7.4, 6.6], [2, 6.6]], 0, 1.7, 0xf6f3ea); },
+    /* Tunde's portrait before him in both hands, face out: the dark moulding, the mount, the sitter; its board and wire behind */
+    portrait: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 4, -13], lean: 0.1 }), N = { only: 1 }, on = (Q, c) => H.on('xz', Q, 0, 3.1, c, N), rc = (w, z0, z1, c) => on([[-w, z0], [w, z0], [w, z1], [-w, z1]], c); H.box(-17, 17, -1.5, 1.5, 0, 43, 0x3a3530); H.mark('b', 0.03, 0.97, 0.025, 0.975, 0x5a5048, N); rc(14.2, 2.8, 40.2, 0xf6f3ea); rc(10.6, 6.6, 36.4, 0x9ab0bc);
+      on([[-9.4, 6.6], [9.4, 6.6], [8.6, 13], [4.6, 16.6], [-4.6, 16.6], [-8.6, 13]], 0xc2452e); on([[-1.9, 15], [1.9, 15], [1.9, 20], [-1.9, 20]], 0x86583a); on(heldA_oval(0, 26, 5.7, 6.6), 0x2a1c16); on(heldA_oval(0, 23.6, 4.5, 5.6), 0xa8744e); on([[-1.6, 21.2], [1.6, 21.2], [0, 20.4]], 0x7a3a2a); for(const d of [-1, 1]) on(heldA_oval(d*1.8, 24.4, 0.55, 0.7, 8), 0x2a1c16);
+      if(H.eye[1] < -0.05){ H.mark('b', 0.06, 0.94, 0.05, 0.95, 0xb08a5e); H.seam('b', 0.1, 0.72, 0.5, 0.78, 0x6a5a48, 0.4).seam('b', 0.5, 0.78, 0.9, 0.72, 0x6a5a48, 0.4); } } });
 }
 function poBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -39583,12 +39605,12 @@ function lrHold(s){
   const disc = (x, f, h, rx, rz, w) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*rx, f - w, h + Math.sin(t)*rz], [x + Math.cos(t)*rx, f + w, h + Math.sin(t)*rz]); } return o; };
   const seed = lrSeed(s), pc = LR_TINT[(seed >>> 5) % LR_TINT.length];
   return (s._lrH = { v: s.visit,
-    /* a record in its sleeve under the arm, upright at their side */
-    lp: (g, p, K, at) => { if(!at) return; const x = at.a*1.25, f = at.hand[0] - 2, h = at.hand[1] + 4;
-      hull(g, at, box(x - 1, x + 1, f - 12, f + 12, h, h + 24), pc); hull(g, at, box(x - 1.2, x + 1.2, f - 5, f + 5, h + 7, h + 17), 0xf2ece0); },
-    /* Jade's crate of records before her in both hands: the crate, the sleeves' tops standing out of it */
-    crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
-      hull(g, at, box(-13, 13, f - 8, f + 8, h, h + 12), 0xb8945f); for(let k = 0; k < 4; k++) hull(g, at, box(-11, 11, f - 6 + k*3.4, f - 5 + k*3.4, h + 12, h + 16), LR_TINT[k + 1]); },
+    /* a record in its sleeve under the arm, upright at their side: the sleeve's picture, the black disc a little out of its mouth */
+    lp: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [at.a*0.25/HELD_CM, -2/HELD_CM, 4/HELD_CM] }), a2 = pc === 0xe8c34a ? 0xe0483c : 0xe8c34a, dk = pc === 0x2a2c30 ? 0x4aa3e0 : 0x2a2c30; H.plate('bz', heldA_oval(3.6, 15.7, 15, 15, 28), 0, 0.4, 0x24262a).on('bz', heldA_oval(3.6, 15.7, 13, 13, 24), 0, 0.5, 0x3a3e44); H.box(-0.8, 0.8, -15.7, 15.7, 0, 31.4, pc); H.dot('x', 0.5, 0.52, 11, dk).dot('x', 0.5, 0.52, 7.6, a2).dot('x', 0.5, 0.52, 4, pc); H.mark('x', 0.06, 0.94, 0.88, 0.95, 0xf2ece0); },
+    /* Jade's crate of records before her in both hands: the wooden crate, its hand hole, the sleeves standing in it */
+    crate: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15, -10] }); heldA_open(H, -18, 18, -13.5, 13.5, 0, 22, 0xc09a62, 0x5c4226,
+      () => H.sort(Array.from({ length: 11 }, (_, k) => { const b = -11.6 + k*2.2, c = LR_TINT[(k*3 + 1) % LR_TINT.length], h = 29 + (k*7 % 5)*0.7, x = (k*5 % 3) - 1; return [[0, b, 0], () => { H.box(-15.7 + x, 15.7 + x, b, b + 1.3, 1, h, c); H.mark('b', 0.12, 0.88, 0.84, 0.9, _pmix(c, c === 0xf2ece0 ? 0x2a2c30 : 0xffffff, 0.5)); }]; })),
+      () => { for(const f of ['b', 'x']){ H.mark(f, 0, 1, 0.31, 0.36, 0x6f5230).mark(f, 0, 1, 0.65, 0.7, 0x6f5230); for(const u of [0, 0.93]) H.mark(f, u, u + 0.07, 0, 1, 0xa8824e); } H.mark('b', 0.36, 0.64, 0.78, 0.9, 0x4a3420).mark('x', 0.34, 0.66, 0.78, 0.9, 0x4a3420); }); },
     /* OTIS'S GUITAR, held to play (Sir, 2026-11-29: "the strumming arm should draw over the guitar body and the hand on the neck should be
        making contact with the neck"): his pose.hip, so the drawer lays it over his body and UNDER his near arm -- the strumming forearm over the
        guitar's body -- with his far hand (lifted toward the eye) on after it. Laid out from his hips: the body flat against his front, a touch
@@ -39767,16 +39789,16 @@ function suSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    them in both hands (its rim, the folded clothes standing in it), a box of soap; Mai's empty basket */
 function suHold(s){
   if(s._suH && s._suH.v === s.visit) return s._suH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = suSeed(s), pc = SU_TINT[(seed >>> 5) % SU_TINT.length], pc2 = SU_TINT[(seed >>> 9) % SU_TINT.length];
-  const basket = full => (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 7;
-    if(full){ hull(g, at, box(-11, 11, f - 7, f + 7, h + 6, h + 12), pc); hull(g, at, box(-10, 2, f - 6, f + 6, h + 11, h + 14), pc2); }
-    hull(g, at, box(-13, 13, f - 9, f + 9, h, h + 10), 0x8ab8d8); hull(g, at, box(-13.4, 13.4, f + 9, f + 9.4, h + 7.5, h + 10), 0x6a98b8); };
+  const seed = suSeed(s), pc = SU_TINT[(seed >>> 5) % SU_TINT.length], pc2 = SU_TINT[(seed >>> 9) % SU_TINT.length], C = 0x8ab8d8, D = 0x4f7f9e;
+  /* the basket: its slotted sides, the rolled rim, the folded clothes standing in it */
+  const basket = full => (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 16.5, -13] });
+    heldA_open(H, -22, 22, -15.5, 15.5, 0, 19, C, 0x5f8fae, full ? () => { const L = [[-10.5, -7, pc], [10.5, -7, 0xf6f3ea], [-10.5, 7.5, 0xf6f3ea], [10.5, 7.5, pc2]]; H.sort(L.map((q, i) => [[q[0], q[1], 0], () => H.folded(q[0], q[1], 12, { w: 20, d: 14, n: 4 + (i % 2), t: 2.7, c: [q[2], _pmix(q[2], 0xffffff, 0.3), q[2], i % 2 ? pc : pc2] })])); } : null,
+      () => { for(const f of ['b', 'x']){ const n = f === 'b' ? 9 : 6; for(let j = 0; j < 2; j++) for(let k = 0; k < n; k++) H.mark(f, (k + 0.28)/n, (k + 0.72)/n, 0.12 + j*0.34, 0.38 + j*0.34, D); } });
+    if(H.rec) return; const ex = H.eye[0] > 0, eb = H.eye[1] > 0, rim = () => { H.box(-22.8, 22.8, eb ? 15 : -16.3, eb ? 16.3 : -15, 16.6, 19.2, 0xa4cbe4); H.box(ex ? 21.6 : -22.8, ex ? 22.8 : -21.6, -16.3, 16.3, 16.6, 19.2, 0xa4cbe4); }; rim(); };
   return (s._suH = { v: s.visit,
     basket: basket(true), empty: basket(false),
-    soap: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, box(-5, 5, f - 3, f + 3, h, h + 13), 0xf2c14e); hull(g, at, box(-5.2, 5.2, f + 3, f + 3.3, h + 4, h + 9), 0x2f8a8f); } });
+    /* a box of soap powder in the hand: the teal label, the bubbles on it, its torn-back lid's line */
+    soap: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1, at: [0, 3, -2.5] }), c = 0xf2c14e, t = 0x2f8a8f; H.box(-3.2, 3.2, -7.5, 7.5, 0, 22, c); H.mark('x', 0, 1, 0.42, 0.84, t).mark('b', 0, 1, 0.42, 0.84, t); H.dot('x', 0.42, 0.68, 2.7, 0xf6f3ea).dot('x', 0.7, 0.74, 1.7, 0xf6f3ea).dot('x', 0.72, 0.55, 1.3, 0xf6f3ea).dot('x', 0.37, 0.72, 0.8, 0xbfe0ea); H.dot('b', 0.5, 0.62, 1.8, 0xf6f3ea); H.seam('x', 0, 0.92, 1, 0.92, 0xb8893a, 0.3).seam('b', 0, 0.92, 1, 0.92, 0xb8893a, 0.3).seam('z', 0.5, 0, 0.5, 1, 0xb8893a, 0.3); } });
 }
 function suBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -39898,19 +39920,19 @@ function foSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    hands (brown card, a band of tape over it, its white label); a letter at their side; a bundle of letters in a red band; a book of stamps */
 function foHold(s){
   if(s._foH && s._foH.v === s.visit) return s._foH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = foSeed(s), big = (seed >>> 4) % 3 === 0, w = big ? 12 : 9, d = big ? 9 : 7, t = big ? 15 : 10;
+  const seed = foSeed(s), big = (seed >>> 4) % 3 === 0, w = big ? 34 : 26, d = big ? 25 : 19, t = big ? 21 : 14;
+  /* a stamp on a face lying across them, its corner at (b, z) */
+  const stamp = (H, b, z, r, c, k, th) => { H.on('bz', [[b, z], [b + r, z], [b + r, z + r*1.2], [b, z + r*1.2]], k, th, 0xfbf8ee).on('bz', [[b + r*0.14, z + r*0.14], [b + r*0.86, z + r*0.14], [b + r*0.86, z + r*1.06], [b + r*0.14, z + r*1.06]], k, th, c); };
   return (s._foH = { v: s.visit,
-    parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 6;
-      hull(g, at, box(-w, w, f - d, f + d, h, h + t), 0xb8895a); hull(g, at, box(-w - 0.2, w + 0.2, f - 1.6, f + 1.6, h + t - 0.4, h + t + 0.3), 0xe0cfa0);
-      hull(g, at, box(-w*0.5, w*0.3, f + d, f + d + 0.4, h + t*0.35, h + t*0.75), 0xf4f0e6); },
-    letter: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 6, f + 6, h - 9, h + 1), 0xf4f0e6); },
-    letters: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 6, f + 6, h - 9, h + 1), 0xf0e6d0); hull(g, at, box(x - 1.8, x + 1.8, f - 1, f + 1, h - 9.2, h + 1.2), 0xc2452e); },
-    stamps: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 3.5, f + 3.5, h - 5, h + 1), 0xb22234); } });
+    /* a parcel: brown card, its tape over the top and down, its white label */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, d/2 + 2, -6] }); H.carton(0, 0, 0, { w, d, h: t, c: 0xc49660, label: 0xf4f0e6 }); H.mark('z', 0.12, 0.42, 0.1, 0.36, 0xf4f0e6).mark('z', 0.34, 0.4, 0.24, 0.34, 0xc2452e).seam('z', 0.15, 0.2, 0.3, 0.2, 0x8a8a86, 0.3).seam('z', 0.15, 0.27, 0.27, 0.27, 0x8a8a86, 0.3); },
+    /* a letter at their side: its address, its stamp */
+    letter: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.sheet('bz', 7, -6, 22, 12, 0xf8f4e8, { t: 0.6 }); stamp(H, 13.4, 1, 3.4, 0xc2452e, 0, 0.7); if(H.fine) for(const [z, u] of [[-0.6, 11.6], [-2.6, 12.4], [-4.4, 9.6]]) H.on('bz', [[4.8, z], [u, z], [u, z + 0.5], [4.8, z + 0.5]], 0, 0.7, 0x6a6f7a); },
+    /* a bundle of letters: five envelopes on edge, a red band round them */
+    letters: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.sort([[0, 0xf8f4e8], [1, 0xe6d6b4], [2, 0xf8f4e8], [3, 0xc9dbe6], [4, 0xf8f4e8]].map(([k, c]) => { const x = -1.2 + k*0.6; return [[x, 0, 0], () => H.sheet('bz', 7 + (k % 3)*0.7, -6 - (k % 2)*0.5, 22, 12 + (k % 2)*0.6, c, { k: x, t: 0.55 })]; })); const x = H.eye[0] > 0 ? 1.2 : -1.2; if(!H.rec && !H.ink){ stamp(H, 14.2, 1, 3.2, 0x2f6f9a, x, 0.6); for(const [z, u] of [[-1.6, 9.6], [-3.6, 8.6]]) H.on('bz', [[5, z], [u, z], [u, z + 0.5], [5, z + 0.5]], x, 0.6, 0x6a6f7a); }
+      H.box(-1.7, 1.7, 11, 11.9, -6.8, 6.6, 0xc2452e); },
+    /* a book of stamps, open in the hand: its red cover, the leaf of stamps in two rows */
+    stamps: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }); H.sheet('bz', 7.2, -4.4, 16.6, 9.4, 0xb22234, { t: 0.7 }); H.on('bz', [[4.7, -3.7], [14.7, -3.7], [14.7, 4.3], [4.7, 4.3]], 0, 0.8, 0xfbf8ee); for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) H.on('bz', [[5.2 + i*3.2, -3.2 + j*3.9], [7.7 + i*3.2, -3.2 + j*3.9], [7.7 + i*3.2, -0.1 + j*3.9], [5.2 + i*3.2, -0.1 + j*3.9]], 0, 0.8, [0x3c6f9a, 0xc2452e, 0x3f7a5a][(i + j) % 3]); } });
 }
 function foBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40032,23 +40054,45 @@ const GR_SHOW = ['produce', 'island', 'chiller', 'shelf'];
 function grSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0; }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a red wire basket at their
    side; a paper bag of groceries before them in both hands (greens and a loaf standing up out of it); a crate of oranges in both hands */
+/* (held things, group B: what several of these tables share -- a flat disc; a box wider at its top; an open one with goods in it, its near walls over their
+   feet; a hoop; the popcorn; a newspaper open; a chemist's bag) */
+function heldB_disc(H, x, b, z, r, c){ if(!H.rec && !H.ink) H.fill(H.P(H.ring(x, b, z, r)), c); return H; }
+/* a band right round something round, the half of it toward the eye */
+function heldB_hoop(H, x, b, z0, r0, z1, r1, c){ if(H.rec || H.ink) return H; const a0 = Math.atan2(H.eye[1], H.eye[0]), N = 18, A = [], B = []; for(let k = 0; k <= N; k++){ const t = a0 + (k/N - 0.5)*Math.PI, u = Math.cos(t), v = Math.sin(t); A.push(H.pt(x + u*r0, b + v*r0, z0)); B.push(H.pt(x + u*r1, b + v*r1, z1)); }
+  const m = H.pt(x, b, z0).x, w = Math.max(...A.map(p => Math.abs(p.x - m))), D = A.map((p, k) => k).filter(k => A[k].x > m + w*0.3), arc = (L, col) => { if(L.length > 1) H.fill(L.map(k => A[k]).concat(L.slice().reverse().map(k => B[k])), col); }; arc(A.map((p, k) => k), c); arc(D, H.sh(c)); return H; }
+/* w, d half across and half deep at the foot (0) and the top (1); gives back F(face, u0, u1, v0, v1, colour) to paint on its two near faces */
+function heldB_taper(H, x, b, z0, w0, d0, z1, w1, d1, c, top){ const Q = (w, d, z) => [[x - w, b - d, z], [x + w, b - d, z], [x + w, b + d, z], [x - w, b + d, z]], A = Q(w0, d0, z0).concat(Q(w1, d1, z1));
+  if(H.rec || H.ink){ H.solid(A, c); return () => {}; } const sx = H.eye[0] > 0 ? 1 : -1, sb = H.eye[1] > 0 ? 1 : -1, L = (f, u, v) => { const z = z0 + (z1 - z0)*v, w = w0 + (w1 - w0)*v, d = d0 + (d1 - d0)*v; return f === 'b' ? H.pt(x + (2*u - 1)*w, b + sb*d, z) : H.pt(x + sx*w, b + (2*u - 1)*d, z); };
+  const dark = L('x', 0.5, 0.5).x > L('b', 0.5, 0.5).x ? 'x' : 'b', F = (f, u0, u1, v0, v1, col) => H.fill([L(f, u0, v0), L(f, u1, v0), L(f, u1, v1), L(f, u0, v1)], f === dark ? H.sh(col) : col);
+  H.fill(convexHull(H.P(A)), c); F('x', 0, 1, 0, 1, c); F('b', 0, 1, 0, 1, c); H.fill(H.P(Q(w1, d1, z1)), H.lt(c)); H.fill(H.P(Q(w1 - 0.8, d1 - 0.8, z1)), top == null ? H.sh(H.sh(c)) : top); return F; }
+function heldB_open(H, x, b, z0, w0, d0, z1, w1, d1, c, dark, goods){ const F = heldB_taper(H, x, b, z0, w0, d0, z1, w1, d1, c, dark); goods(); F('x', 0, 1, 0, 1, c); F('b', 0, 1, 0, 1, c); return F; }
+function heldB_corn(H, x, b, z, r){ const C = [0xf8eab4, 0xfff6d6, 0xf0d890], L = []; H.turn(x, b, [[z - 1, r*0.9], [z + 0.8, r*0.86, 0xe6cd88], [z + r*0.4, r*0.4]]); for(let k = 0; k < 17; k++){ const q = Math.sqrt((k + 0.3)/17)*r*0.92, t = k*2.399, X = x + Math.cos(t)*q, B = b + Math.sin(t)*q, Z = z + 0.6 + r*0.5*(1 - (q/r)*(q/r)); L.push([[X, B, Z], () => H.ball(X, B, Z, r*0.23, C[k % 3])]); } return H.sort(L); }
+/* a newspaper open in both hands: its front page (masthead, picture, columns) and its back to anyone in front, print inside */
+function heldB_news(H, o){ const I = 0x9a968c, K = 0x2a2a30; return H.openBook(o.b, o.z, { w: 21, h: 30, c: o.c, page: o.c, line: I, t: 0.5, v: 0.14, tilt: 0.42, pic: [1, 0xa8a69c], cover: (s, F) => {
+  if(s > 0){ F(0.08, 0.92, 0.84, 0.94, K); F(0.08, 0.92, 0.79, 0.805, K); F(0.08, 0.56, 0.44, 0.74, 0x8f9498); F(0.16, 0.4, 0.44, 0.62, 0x5f666c); for(let k = 0; k < 5; k++) F(0.62, 0.92, 0.7 - k*0.06, 0.72 - k*0.06, I); for(let k = 0; k < 6; k++){ F(0.08, 0.46, 0.37 - k*0.055, 0.39 - k*0.055, I); F(0.54, 0.92, 0.37 - k*0.055, 0.39 - k*0.055, I); } }
+  else { F(0.08, 0.92, 0.08, 0.36, 0xb8b4a6); F(0.14, 0.5, 0.13, 0.31, 0x8f9498); for(let k = 0; k < 8; k++){ F(0.08, 0.46, 0.9 - k*0.06, 0.92 - k*0.06, I); F(0.54, 0.92, 0.9 - k*0.06, 0.92 - k*0.06, I); } } } }); }
+/* a chemist's white paper bag by its folded top, the shop's cross on its broad side */
+function heldB_rxBag(H, c){ H.bag(0, 0, -23, { w: 14, d: 8, h: 25, c: 0xf6f6f2 }); H.bx = [-4, 4, -7, 7, -23, -3]; return H.mark('x', 0.41, 0.59, 0.2, 0.76, c).mark('x', 0.23, 0.77, 0.39, 0.57, c); }
 function grHold(s){
   if(s._grH && s._grH.v === s.visit) return s._grH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = grSeed(s), loaf = (seed >>> 3) % 2 === 0;
+  /* a milk carton at (x, b, z): its gable, its blue band */
+  const milk = (H, x, b, z) => { H.box(x - 3.4, x + 3.4, b - 3.4, b + 3.4, z, z + 17, 0xf6f6f2).mark('b', 0, 1, 0.45, 0.85, 0x4a86c0).mark('x', 0, 1, 0.45, 0.85, 0x4a86c0); H.solid([[x - 3.4, b - 3.4, z + 17], [x + 3.4, b - 3.4, z + 17], [x + 3.4, b + 3.4, z + 17], [x - 3.4, b + 3.4, z + 17], [x - 3.4, b, z + 20.5], [x + 3.4, b, z + 20.5]], 0xe6ecee); H.box(x - 3.4, x + 3.4, b - 0.4, b + 0.4, z + 20, z + 22, 0xf6f6f2); };
+  const leaves = (H, x, b, z, r) => H.sort([[-0.5, -0.4], [0.5, -0.4], [0, 0.55], [0, 0]].map((q, k) => [[x + q[0]*r, b + q[1]*r, z], () => H.ball(x + q[0]*r, b + q[1]*r, z + (k === 3 ? r*0.4 : 0), r*0.72, [0x5a9a3a, 0x7cb342, 0x6aa83e, 0x9acb5c][k])]));
   return (s._grH = { v: s.visit,
-    basket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 1, f + 1, h - 4, h + 1), 0x8a2a1c);                                   // (the handle in the hand)
-      hull(g, at, box(x - 5, x + 5, f - 8, f + 8, h - 15, h - 4), 0xc2452e); hull(g, at, box(x - 5.2, x + 5.2, f - 8.2, f + 8.2, h - 5.4, h - 4), 0x9a3020);
-      hull(g, at, box(x - 3, x + 3, f - 5, f + 1, h - 6, h - 2), 0x7cb342); },                                     // (a head of lettuce in it)
-    bag: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 8;
-      hull(g, at, box(-5, 1, f - 3, f + 3, h + 12, h + 27), 0x5a9a3a);                                              // (greens up out of it)
-      if(loaf) hull(g, at, box(2, 5, f - 2, f + 1, h + 14, h + 33), 0xd8a85a);                                     // (a long loaf)
-      hull(g, at, box(-8, 8, f - 6, f + 6, h, h + 21), 0xc49a64); hull(g, at, box(-8.2, 8.2, f - 6.2, f + 6.2, h + 19.6, h + 21), 0xb08550); },
-    crate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 6;
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 11), 0xb98a5c); hull(g, at, box(-10, 10, f - 7, f + 7, h + 10, h + 14), 0xf29b3a);
-      hull(g, at, box(-11.2, 11.2, f + 7.8, f + 8.2, h + 4, h + 7), 0x946a42); } });
+    /* the shop's red basket by its two handles: its slotted sides, a lettuce, a carton of milk and a loaf in it */
+    basket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), c = 0xc2452e, far = H.eye[0] > 0 ? -1 : 1, hd = s => H.loop([[s*11, -10, -9], [s*1, -6, 0], [s*1, 6, 0], [s*11, 10, -9]], 0.6, 0x3a2a26); hd(far);
+      const F = heldB_open(H, 0, 0, -29, 9.5, 16.5, -9, 11.5, 19, c, 0x5a1c14, () => H.sort([[[0, 10, 0], () => leaves(H, 0, 10, -9, 7)], [[-3, -3, 0], () => milk(H, -3, -3, -23)], [[2, -11, 0], () => H.rod([2, -13, -12], [2, -11, 1], 3.2, 0xd0914c)]]));
+      for(const f of ['x', 'b']){ if(H.fine) for(let k = 0; k < 6; k++) for(const v of [0.16, 0.48]) F(f, 0.09 + k*0.145, 0.16 + k*0.145, v, v + 0.24, 0x8a2a1c); F(f, 0, 1, 0.86, 1, 0xd8604a); } hd(-far); },
+    /* the week's shop in a brown paper bag, in both arms: greens and milk up out of it, a long loaf or not */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 10, -13] }), c = 0xc49a64;
+      const F = heldB_open(H, 0, 0, 0, 13, 8.5, 30, 13.6, 9, c, 0x7a5a34, () => H.sort([[[-7, 1, 0], () => leaves(H, -6.5, 1, 31, 6.4)], [[6, 3, 0], () => milk(H, 5, 3, 18)], [[8, -5, 0], () => { if(loaf){ H.rod([7, -4, 24], [9.5, -5, 47], 3.2, 0xd0914c); if(H.fine) for(const k of [0, 1, 2]) H.rod([6.8 + k*0.6, -2.4, 36 + k*3.6], [9.2 + k*0.6, -2.4, 37.5 + k*3.6], 0.45, 0xe6b878, { flat: true }); } }]]));
+      F('b', 0, 1, 0.92, 1, 0xd2ab76); F('x', 0, 1, 0.92, 1, 0xd2ab76); F('x', 0.49, 0.51, 0, 0.92, 0xa8844e); F('b', 0, 1, 0.1, 0.112, 0xa8844e); F('b', 0.32, 0.68, 0.34, 0.68, 0x5a9a3a); F('b', 0.4, 0.6, 0.44, 0.58, 0xf2ead8); },
+    /* a slatted crate of oranges before them, heaped over its top */
+    crate: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -9] }), c = 0xb98a5c, O = [];
+      for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) O.push([-12.6 + i*8.4, -8 + j*8, 14.5]); for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) O.push([-8.4 + i*8.4, -4 + j*8, 19.5]);
+      const F = heldB_open(H, 0, 0, 0, 19, 13, 16, 19, 13, c, 0x5a3f26, () => { for(const z of [14.5, 19.5]) H.sort(O.filter(q => q[2] === z).map((q, k) => [q, () => { H.ball(q[0], q[1], q[2], 4.1, k % 3 ? 0xf29b3a : 0xea8a2a, { gloss: true }); }])); });
+      for(const f of ['b', 'x']){ F(f, 0, 1, 0.28, 0.36, 0x5a3f26); F(f, 0, 1, 0.64, 0.72, 0x5a3f26); F(f, 0, 0.07, 0, 1, 0xcfa272); F(f, 0.93, 1, 0, 1, 0xcfa272); } } });
 }
 function grBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40157,23 +40201,18 @@ function bhSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    side by its bail; a boxed tool before them in both hands; a small paper bag of fixings; the staff's carton of stock */
 function bhHold(s){
   if(s._bhH && s._bhH.v === s.visit) return s._bhH;
-  const hull = heldHull;
-  const box = heldBox;
-  const can = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   const seed = bhSeed(s), PAINT = [0x3f7fb0, 0xd85a3a, 0x6aa84e, 0xf2c14e, 0xe8e2d4, 0x2f4a6b][(seed >>> 3) % 6], BOX = [0xe8743b, 0x3f7fb0, 0xc2452e][(seed >>> 5) % 3];
   return (s._bhH = { v: s.visit,
-    tin: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 4, h - 4, h + 0.5), 0x5a5e62);                                    // (the bail in the hand)
-      hull(g, at, can(x, f, h - 16, h - 4, 5.5), 0xb8bcc0); hull(g, at, can(x, f, h - 13, h - 7, 5.6), PAINT);          // (the tin, its label)
-      hull(g, at, can(x, f, h - 4.6, h - 4, 5.3), 0x9aa0a6); },                                                     // (its lid)
-    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 8;
-      hull(g, at, box(-10, 10, f - 6, f + 6, h, h + 16), BOX); hull(g, at, box(-10.2, 10.2, f - 6.2, f + 6.2, h + 5, h + 10), 0x2a2c30);   // (a boxed drill, its band)
-      hull(g, at, box(-6, 6, f + 6, f + 6.4, h + 6, h + 9), 0xf4f0e6); },
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 3, f + 3, h - 14, h + 1), 0xc49a64); hull(g, at, box(x - 4.1, x + 4.1, f - 3.1, f + 3.1, h - 1, h + 1), 0xb08550); },
-    carton: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 6;
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 14), 0xc8a26e); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 12.6, h + 14), 0xa8844e);
-      hull(g, at, box(-2, 2, f - 8.2, f + 8.2, h + 13.6, h + 14.2), 0xd8c49a); } });                                // (the tape across its lid)
+    /* a tin of paint by its wire bail: the bright tin, its label with the colour on it, the pressed lid */
+    tin: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }), M = 0xc3c9ce; H.turn(0, 0, [[-28, 8], [-27.2, 8.3, 0x8f979e], [-10.4, 8.3, M], [-9.4, 8.5, 0xdfe4e8]], { open: 0x8f979e, rim: 1, flat: true }); heldB_disc(H, 0, 0, -9.4, 6.4, M); heldB_disc(H, 0, 0, -9.3, 2.2, PAINT);
+      heldB_hoop(H, 0, 0, -25.6, 8.4, -12.6, 8.4, 0xf4f0e6); heldB_hoop(H, 0, 0, -23.8, 8.45, -16.4, 8.45, PAINT); H.arch([0, -8.4, -12], [0, 8.4, -12], 12, 0.42, 0x6a7076); H.rod([0, -3, -0.2], [0, 3, -0.2], 0.9, 0x2a2c30); for(const b of [-8.5, 8.5]) if(H.eye[1]*b > 0) H.ball(0, b, -12, 0.9, 0x8f979e); },
+    /* a boxed drill, before them: its band, the drill printed on its front */
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 7, -9] }); H.box(-16, 16, -6, 6, 0, 25, BOX).mark('b', 0, 1, 0, 0.16, 0x2a2c30).mark('x', 0, 1, 0, 0.16, 0x2a2c30).mark('z', 0.34, 0.66, 0.36, 0.64, 0x2a2c30);
+      const F = (a, b, c, d, col) => H.mark('b', a, b, c, d, col); F(0.08, 0.92, 0.25, 0.92, 0xf4f0e6); F(0.26, 0.66, 0.64, 0.84, 0x2a2c30); F(0.26, 0.4, 0.64, 0.84, 0xe8b83a); F(0.66, 0.73, 0.68, 0.8, 0x6a7076); F(0.73, 0.88, 0.725, 0.755, 0x9aa0a6); F(0.31, 0.42, 0.42, 0.64, 0x2a2c30); F(0.26, 0.5, 0.3, 0.42, 0xe8b83a); H.mark('x', 0.2, 0.8, 0.5, 0.8, 0xf4f0e6); },
+    /* a little brown bag of screws and such by its folded top, the shop's stamp on it */
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -19, { w: 13, d: 7.5, h: 21, c: 0xc49a64, label: 0x3f7fb0, stamp: 0xf4f0e6 }); },
+    /* a carton of stock, taped */
+    carton: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -9] }); H.carton(0, 0, 0, { w: 36, d: 26, h: 23, c: 0xc8a26e, tape: 0xe6d6b0, label: 0xf4f0e6 }); } });
 }
 function bhBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40281,20 +40320,17 @@ function tgSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    a back issue before them in both hands, opened; Tunde's bundle of papers tied with string */
 function tgHold(s){
   if(s._tgH && s._tgH.v === s.visit) return s._tgH;
-  const hull = heldHull;
-  const box = heldBox;
+  /* a folded front page on that face: the masthead, the picture, its columns */
+  const front = (H, f) => { H.mark(f, 0.08, 0.92, 0.83, 0.94, 0x1c1e22).mark(f, 0.08, 0.56, 0.42, 0.76, 0x7f868c); for(let k = 0; k < 4; k++) H.seam(f, 0.63, 0.74 - k*0.09, 0.92, 0.74 - k*0.09, 0x9a968c, 0.45); for(let k = 0; k < 4; k++) H.seam(f, 0.08, 0.34 - k*0.08, 0.92, 0.34 - k*0.08, 0x9a968c, 0.45); };
   return (s._tgH = { v: s.visit,
     /* today's paper folded in the hand at their side: the fold, the masthead's black band showing */
-    paper: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.2, x + 1.2, f - 6, f + 6, h - 14, h + 3), 0xf0ead8); hull(g, at, box(x - 1.3, x + 1.3, f - 6, f + 6, h - 1, h + 3), 0x1c1e22); },
+    paper: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.1, at: [0, 0, -7] }); H.box(-1.1, 1.1, -9.5, 9.5, 0, 29, 0xf0ead8); front(H, 'x'); for(const u of [0.3, 0.6]) H.seam('b', u, 0, u, 1, 0xb8b09a, 0.3).seam('z', u, 0, u, 1, 0xb8b09a, 0.3); },
     /* a back issue held open before them in both hands: the two pages, a column of print on each, the fold */
-    issue: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 4;
-      hull(g, at, box(-15, 15, f - 1, f + 1, h, h + 22), 0xe8dcc0); hull(g, at, box(-12, -2, f - 1.2, f + 1.2, h + 4, h + 18), 0xc8bca4);
-      hull(g, at, box(2, 12, f - 1.2, f + 1.2, h + 4, h + 18), 0xc8bca4); hull(g, at, box(-0.4, 0.4, f - 1.3, f + 1.3, h, h + 22), 0xb0a48c); },
+    issue: (g, p, K, at) => { if(!at) return; heldB_news(heldKit(g, p, K, at, { both: true }), { b: 3, z: -6, c: 0xe8dcc0 }); },
     /* a bundle of papers before them in both hands: the stack, its string round it both ways */
-    bundle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 8, h = at.hand[1] - 6;
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 12), 0xece4d0); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 11.4, h + 12), 0xd8cfb8);
-      hull(g, at, box(-1, 1, f - 8.3, f + 8.3, h - 0.2, h + 12.3), 0x8a6a44); hull(g, at, box(-11.3, 11.3, f - 1, f + 1, h - 0.2, h + 12.3), 0x8a6a44); } });
+    bundle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -7] }), T = 0x8a5a30; H.box(-18, 18, -13, 13, 0, 17, 0xece4d0, { top: 0xf6f0e0 }); for(let k = 1; k < 9; k++) H.seam('b', 0, k/9, 1, k/9, 0xb8ae96, 0.35).seam('x', 0, k/9, 1, k/9, 0xa8a088, 0.35);
+      H.mark('z', 0.08, 0.92, 0.1, 0.24, 0x1c1e22).mark('z', 0.08, 0.44, 0.32, 0.86, 0x7f868c); for(let k = 0; k < 6; k++) H.seam('z', 0.56, 0.36 + k*0.1, 0.92, 0.36 + k*0.1, 0x9a968c, 0.45);
+      for(const [f, u] of [['b', 0.5], ['x', 0.5], ['z', 0.5]]) H.mark(f, u - 0.014, u + 0.014, 0, 1, T); H.mark('z', 0, 1, 0.48, 0.52, T); H.loop([[0, 0, 17.2], [-3, 1.6, 18.6], [-3.4, -1, 17.8], [0, 0, 17.4], [3, 1.4, 18.6], [3.4, -1, 17.8], [0, 0, 17.4]], 0.35, T); } });
 }
 function tgBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40408,25 +40444,19 @@ const SPH_SEATS = [
    their side; a programme, its burgundy cover; a glass of red wine held at the chest; Rosie's armful of programmes; Julian's glass and cloth */
 function sphHold(s){
   if(s._sphH && s._sphH.v === s.visit) return s._sphH;
-  const hull = heldHull;
-  const box = heldBox;
-  const glass = (g, at, x, f, h) => {                                                       // (a wine glass: its foot, the stem, the bowl, the wine in it)
-    hull(g, at, box(x - 2.2, x + 2.2, f - 2.2, f + 2.2, h, h + 0.8), 0xdfe8ec); hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h + 0.8, h + 6), 0xdfe8ec);
-    hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h + 6, h + 12), 0xd4e2e8); hull(g, at, box(x - 2.3, x + 2.3, f - 2.3, f + 2.3, h + 6.4, h + 9.6), 0x7a1a2a); };
+  const B = 0x7c2038, G = 0xd8b45a, P = 0xe8dcc0;
   return (s._sphH = { v: s.visit,
     /* the tickets and a programme together in the hand at their side: the programme's burgundy cover, its gold title, the tickets tucked in it */
-    programme: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.1, x + 1.1, f - 5, f + 5, h - 13, h + 2), 0x7c2038); hull(g, at, box(x - 1.2, x + 1.2, f - 3.5, f + 3.5, h - 4, h - 2), 0xc9a24a);
-      hull(g, at, box(x - 0.8, x + 0.8, f - 4, f + 2, h + 1, h + 4), 0xf2ead8); },
-    /* a glass of red wine before them at the chest */
-    drink: (g, p, K, at) => { if(!at) return; glass(g, at, 0, at.hand[0] + 2, at.hand[1] - 2); },
+    programme: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', at: [0, 0, -6] }); H.plate('bz', [[-3.4, 8], [3, 8], [2.2, 25.5], [-4.2, 24.6]], 0, 0.3, 0xf6e6b8); H.on('bz', [[-3.9, 21], [2.4, 21.8], [2.3, 23], [-4, 22.2]], 0, 0.3, 0xc2452e); H.plate('bz', [[0, 8], [6, 8], [6.6, 24], [0.6, 24.8]], 0.3, 0.3, 0xf2ead8); H.on('bz', [[0.6, 21.4], [6.5, 20.6], [6.6, 21.8], [0.6, 22.6]], 0.3, 0.3, 0xc2452e);
+      H.box(-0.6, 0.6, -7.5, 7.5, 0, 21, B).mark('x', 0.12, 0.88, 0.78, 0.9, G).mark('x', 0.26, 0.74, 0.7, 0.74, G).mark('x', 0.06, 0.94, 0.03, 0.055, G); H.seam('b', 0.5, 0, 0.5, 1, P, 0.4); H.dot('x', 0.5, 0.45, 2.8, G); H.dot('x', 0.5, 0.45, 1.9, B); },
+    /* a glass of red wine by its stem at the chest */
+    drink: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at).wine(0, 0, -4.4, {}); },
     /* Rosie's armful of programmes before her, in both hands: the stack, the top one's gold title */
-    progs: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 3;
-      hull(g, at, box(-7, 7, f - 5, f + 5, h, h + 8), 0x7c2038); hull(g, at, box(-7.1, 7.1, f - 5.1, f + 5.1, h + 2.6, h + 3.2), 0xe8dcc0);
-      hull(g, at, box(-7.1, 7.1, f - 5.1, f + 5.1, h + 5.4, h + 6), 0xe8dcc0); hull(g, at, box(-4, 4, f - 2, f + 2, h + 8, h + 8.3), 0xc9a24a); },
+    progs: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9.5, -4] }); for(let k = 0; k < 9; k++){ const x = [0, 0.7, -0.5, 0.3, -0.8, 0.5, -0.2, 0.8, 0][k], b = [0, -0.4, 0.5, 0.2, -0.3, 0.4, -0.5, 0.1, 0][k]; H.box(x - 10.5, x + 10.5, b - 7.5, b + 7.5, k*1.15, k*1.15 + 1.15, B).seam('b', 0, 0.5, 1, 0.5, P, 0.45).seam('x', 0, 0.5, 1, 0.5, P, 0.45); }
+      H.mark('z', 0.14, 0.86, 0.14, 0.3, G).mark('z', 0.28, 0.72, 0.36, 0.42, G).mark('z', 0.05, 0.95, 0.93, 0.96, G); H.dot('z', 0.5, 0.68, 2.6, G); H.dot('z', 0.5, 0.68, 1.7, B); },
     /* Julian's glass held up to be polished, a white cloth round it */
-    polish: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      glass(g, at, 0, f, h - 2); hull(g, at, box(-3.4, 3.4, f - 1, f + 3.6, h + 3, h + 9), 0xf4f2ec); } });
+    polish: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.2, at: [0, 2.5, -5] }), sd = at.a > 0 ? -1 : 1, x = -sd*2.6; H.turn(x, 0, [[0, 3.6], [0.5, 3.3, 0xe3eef1]]); H.rod([x, 0, 0.5], [x, 0, 9], 0.45, 0xe3eef1); H.turn(x, 0, [[8.5, 0.9], [10.5, 3.2, 0xdce9ee], [13.5, 4.1], [18.5, 3.2]], { gloss: true, open: 0xc9d8dc, rim: 0.35, flat: true });
+      const W = 0xf4f2ec; H.solid([[-sd*1.6, 3.8, 14], [sd*2, 3.4, 17], [sd*6, 1, 14], [sd*7, 1, 6], [sd*1, 3.8, 9]], W); H.solid([[sd*0.6, 3.6, 13], [sd*6.4, 0.6, 13], [sd*8, 1, 1], [sd*5.6, 2.4, -3], [sd*3, 3, 0], [sd*1.6, 3.4, -4]], W); if(H.fine) for(const q of [[2, 13, 2.6, -1], [4, 13.6, 5, 0], [5.6, 12.6, 6.8, 1]]) H.rod([sd*q[0], 3.4 - q[0]*0.4, q[1]], [sd*q[2], 3.4 - q[2]*0.3, q[3]], 0.25, 0xc4c1b6, { flat: true }); } });
 }
 function sphBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40613,20 +40643,15 @@ function spaCue(id, now){
    black ring binder open on its pages) in the hand at his side or held up before him; Priya's clipboard before her in both hands */
 function spaHold(){
   if(spaHold._h) return spaHold._h;
-  const hull = heldHull;
-  const box = heldBox;
   return (spaHold._h = {
     /* the script at his side, closed: its black cover, the pages' edge */
-    script: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 6, f + 6, h - 16, h + 1), 0x1c1c20); hull(g, at, box(x - 1.7, x + 1.7, f - 5, f + 5.4, h - 15, h - 0.5), 0xf2ead8); },
+    script: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { way: 'grip', big: 1.05, at: [0, 0, -7] }).book(0, 0, 0, { w: 21, h: 28, t: 2.6, c: 0x34343c, stamp: 0xf2ead8 }); },
     /* the script held open before him, reading it: the binder's two halves, the pages on them */
-    read: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
-      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 1.6), 0x1c1c20); hull(g, at, box(-8.2, 8.2, f - 5.2, f + 5.2, h + 1.6, h + 2.4), 0xf6f2e6);
-      hull(g, at, box(-0.4, 0.4, f - 5.2, f + 5.2, h + 2.4, h + 2.8), 0x8a8478); },
+    read: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true }).openBook(3, -6, { w: 20, h: 27, c: 0x34343c, page: 0xf6f2e6, line: 0x8a8478, t: 1.6, cover: (u, F) => { if(u > 0){ F(0.2, 0.8, 0.56, 0.78, 0xf2ead8); F(0.3, 0.7, 0.69, 0.72, 0x8a8478); F(0.36, 0.64, 0.62, 0.65, 0x8a8478); } } }); },
     /* Priya's clipboard: the board, the sheets, the clip */
-    clip: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-6.5, 6.5, f - 5, f + 5, h, h + 1.4), 0x8a6446); hull(g, at, box(-5.8, 5.8, f - 4.4, f + 4.2, h + 1.4, h + 2), 0xf6f4ee);
-      hull(g, at, box(-2.4, 2.4, f + 3, f + 4.8, h + 2, h + 3.2), 0xc8ccd0); } });
+    clip: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 2, -3], lean: 1.12 }), up = H.eye[1] < 0;
+      const board = () => H.box(-11.5, 11.5, 0, 0.8, 0, 32, 0x9a6f4a), sheets = () => { H.box(-10.4, 10.4, -0.6, 0, 1, 29, 0xf6f4ee); for(let k = 0; k < 7; k++) H.seam('b', 0.12, 0.8 - k*0.1, k % 3 === 2 ? 0.6 : 0.88, 0.8 - k*0.1, k === 0 ? 0x4a4a50 : 0xa8a49a, k === 0 ? 0.9 : 0.5, -1); }, clip = () => { H.box(-5, 5, -1.6, -0.4, 28, 31.5, 0xc8ccd0); H.box(-2.2, 2.2, -1.8, -0.6, 31, 33, 0x9aa0a6); };
+      if(up){ board(); sheets(); clip(); } else { clip(); sheets(); board(); } } });
 }
 /* their pose (walkinLife's pose hook): what each act looks like -- the arms (lift / bend: the far arm, the near), the head */
 function spaPose(s, m, now, P){
@@ -40720,27 +40745,23 @@ function lbInChair(R, k){ return !!(R && R.people.some(o => o._m && !o._gone && 
    stripe from the collar over their lap, drawn before them below the chin */
 function lbHold(s){
   if(s._lbH && s._lbH.v === s.visit) return s._lbH;
-  const hull = heldHull;
-  const box = heldBox;
-  const bar = (x0, f0, z0, x1, f1, z1, r) => { const o = []; for(const [x, f, z] of [[x0, f0, z0], [x1, f1, z1]]) for(const dx of [-r, r]) for(const df of [-r, r]) o.push([x + dx, f + df, z]); return o; };
   return (s._lbH = { v: s.visit,
     /* the scissors in the hand, blades forward: the two blades, the finger rings */
-    shears: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, bar(x - 0.6, f, h + 1, x - 0.4, f + 8, h + 2.5, 0.45), 0xd8dde2); hull(g, at, bar(x + 0.6, f, h + 1, x + 0.4, f + 8, h + 0.4, 0.45), 0xc4cad0);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 2.4, f - 0.2, h - 0.2, h + 2), 0x2a2c30); },
+    shears: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.45, at: [0, 0, 1] }), M = 0xd8dde2; for(const s of [-1, 1]) H.loop([[0, s*0.6, 2], [0, s*3.4, 0.6], [0, s*3.6, -2], [0, s*1.4, -3.4], [0, s*0.4, -1.4], [0, s*0.6, 2]], 0.45, 0x3a3f45);
+      H.plate('bz', [[-0.9, 3], [0.7, 3.4], [2.6, 14.6], [2.1, 14.8]], -0.2, 0.3, 0xaab2b9); H.plate('bz', [[0.9, 3], [-0.7, 3.4], [-2.6, 14.6], [-2.1, 14.8]], 0.2, 0.3, M); H.ball(0, 0, 4.8, 0.65, 0x6a7076); },
     /* the broom: its handle from the hand down to the floor ahead, the head across, its bristles */
-    broom: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, bar(x, f - 2, h + 14, x * 0.4, f + 16, 6, 0.9), 0x8a6a44); hull(g, at, box(x*0.4 - 11, x*0.4 + 11, f + 14, f + 19, 3, 7), 0x3a2a1c);
-      hull(g, at, box(x*0.4 - 11.5, x*0.4 + 11.5, f + 13.5, f + 19.5, 0, 3.2), 0x9a8058); },
+    broom: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), f = -at.hand[1]/HELD_CM, B = 20, Z = f + 10; H.box(-15, 15, B - 3.4, B + 3.4, f + 0.4, f + 7, 0xc9a86a); for(let k = 1; k < 10; k++) H.seam('b', k/10, 0, k/10, 1, 0x9a7a44, 0.4); for(const u of [0.33, 0.66]) H.seam('x', u, 0, u, 1, 0x9a7a44, 0.4);
+      H.box(-15.5, 15.5, B - 3, B + 3, f + 7, Z, 0x7a4a2a); H.rod([0, B, Z - 0.6], [0, B - 1.8, Z + 4.6], 1.9, 0x5a3a24); H.rod([0, B - 1.6, Z + 4], [0, -7.5, 20], 1.25, 0xb98a5c); H.rod([0, -7, 18.6], [0, -7.7, 20.6], 1.4, 0xc2452e); },
     /* a little paper bag at their side, the shop's navy band on it, the tin's lid showing at its top */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 3.4, f + 3.4, h - 11, h - 1), 0xf2ead8); hull(g, at, box(x - 2.1, x + 2.1, f - 3.5, f + 3.5, h - 7, h - 5), 0x24435a);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 2.6, f + 2.6, h - 1, h + 0.6), 0xc9a24a); },
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), c = 0xf2ead8, far = H.eye[0] > 0 ? -1 : 1, hd = s => H.loop([[s*4, -3, -8], [s*1, -1.6, -0.6], [s*1, 1.6, -0.6], [s*4, 3, -8]], 0.38, 0x24435a); hd(far);
+      const F = heldB_open(H, 0, 0, -25, 4, 6.5, -8, 4, 6.5, c, 0xb8ae96, () => { H.turn(0, 0, [[-13, 3.5], [-7.6, 3.5, 0x24435a], [-7.4, 3.7], [-5.8, 3.7, 0xc9a24a]]); }); for(const f of ['x', 'b']){ F(f, 0, 1, 0.3, 0.62, 0x24435a); } F('x', 0.36, 0.64, 0.38, 0.54, 0xc9a24a); F('b', 0.49, 0.51, 0, 0.3, 0xcfc6b0); F('b', 0.49, 0.51, 0.62, 1, 0xcfc6b0); hd(-far); },
     /* the cape: from the collar round the neck down over the chest and lap to past the knees, its stripes; (hands under it, in the lap) */
-    cape: (g, p, K, at) => { if(!at || !at.mouth) return; const hr = at.mouth[0] - 1, sh = at.mouth[1] - hr*0.6, hip = sh - 38;   // (the body's own shoulder line, from its mouth)
-      hull(g, at, box(-12, 12, -4, 6, sh - 16, sh - 10).concat(box(-16, 16, -4, 33, hip - 16, hip + 2)), 0xf4f2ec);                       // (round them like a poncho: shoulders to past the knees)
-      hull(g, at, box(-16.3, 16.3, 29.6, 33.4, hip - 16.2, hip - 12.4), 0x24435a);                                                    // (its navy hem over the knees)
-      hull(g, at, box(-6, 6, -2, 6.4, sh - 12, sh - 9.5), 0x24435a); } });
+    cape: (g, p, K, at) => { if(!at || !at.mouth) return; const hr = at.mouth[0] - 1, sh = at.mouth[1] - hr*0.6, hip = sh - 38, box = heldBox, N = 0x24435a;   // (the body's own shoulder line, from its mouth)
+      heldHull(g, at, box(-12, 12, -4, 6, sh - 16, sh - 10).concat(box(-16, 16, -4, 33, hip - 16, hip + 2)), 0xf4f2ec);                       // (round them like a poncho: shoulders to past the knees)
+      if(!at._rec && !g._heldInk){ const G = at.G, q = (P, c) => { g.fillStyle(c, 1); g.fillPoints(P.map(v => G(v[0], v[1], v[2])), true); };                      // (its stripes, down the chest, over the lap and down past the knees)
+        for(let k = -2; k <= 2; k++){ const a = k*4.4, b = k*6, w = 0.45; q([[a - w, 6.1, sh - 10], [a + w, 6.1, sh - 10], [b + w, 33.1, hip + 2], [b - w, 33.1, hip + 2]], 0x8fa3b2); q([[b - w, 33.1, hip + 2], [b + w, 33.1, hip + 2], [b + w, 33.1, hip - 12.4], [b - w, 33.1, hip - 12.4]], 0x7d92a2); } }
+      heldHull(g, at, box(-16.3, 16.3, 29.6, 33.4, hip - 16.2, hip - 12.4), N);                                                    // (its navy hem over the knees)
+      heldHull(g, at, box(-6, 6, -2, 6.4, sh - 12, sh - 9.5), N); } });
 }
 function lbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -40868,24 +40889,17 @@ function caSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
 function caBuys(s){ return caSeed(s) % 3 === 0; }
 function caRx(s){ return (caSeed(s) >>> 3) % 5 < 3; }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a tin of tea held before them;
-   the white paper bag with the green cross at their side; Ines's pestle, its head down in the mortar on the counter */
+   the white paper bag with the green cross at their side; Ines's mortar held before her, the pestle going round in it */
 function caHold(s){
   if(s._caH && s._caH.v === s.visit) return s._caH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   const tc = [0x2f6f5a, 0x8a2a2a, 0x2a4a6a, 0xb8862a][caSeed(s) % 4];
   return (s._caH = { v: s.visit,
     /* a tin of tea in the hand before them: its body in the blend's colour, a cream label, the lid */
-    tin: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, ring(at.a*0.4, f, h - 3, h + 6, 2.8), tc); hull(g, at, ring(at.a*0.4, f, h - 0.5, h + 3, 2.9), 0xf2ead8); hull(g, at, ring(at.a*0.4, f, h + 6, h + 7.4, 3.0), 0xc9a24a); },
+    tin: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25 }); H.turn(0, 0, [[-3, 4], [-2.4, 4.2, tc], [10.4, 4.2]], { gloss: true }); H.band(0, 0, 4, 4.3, 8.8, 4.3, 0xf2ead8, { part: 0.8 }); H.band(0, 0, 5.6, 4.35, 7.2, 4.35, tc, { part: 0.4 }); H.turn(0, 0, [[10, 4.45], [12.6, 4.45, 0xc9a24a], [13.2, 3.9]]); H.turn(0, 0, [[13, 1.2], [14.2, 1.2, 0xe0c070]]); },
     /* the white paper bag by its folded top at their side, the green cross on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 3.6, f + 3.6, h - 13, h - 1), 0xf6f6f2); hull(g, at, box(x - 1.8, x + 1.8, f - 3.4, f + 3.4, h - 1.2, h + 0.8), 0xe4e4de);
-      hull(g, at, box(x - 2.1, x + 2.1, f - 0.9, f + 0.9, h - 10, h - 4), 0x3fae9f); hull(g, at, box(x - 2.1, x + 2.1, f - 3, f + 3, h - 7.9, h - 6.1), 0x3fae9f); },
-    /* the pestle in her hand, its head down in the mortar before her */
-    pestle: (g, p, K, at) => { if(!at) return; const f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(-1.2, 1.2, f + 1, f + 3.4, h - 6, h + 4), 0xe8e2d4); hull(g, at, box(-2, 2, f + 0.6, f + 3.8, h - 9, h - 5), 0xd8d0c0); } });
+    bag: (g, p, K, at) => { if(!at) return; heldB_rxBag(heldKit(g, p, K, at, { big: 1.15 }), 0x3fae9f); },
+    /* the mortar held before her, the pestle going round in the leaves in it */
+    pestle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.1, at: [0, 7.5, -5] }), t = performance.now()*0.009, S = 0xb9b4a8, sd = at.a > 0 ? 1 : -1, x = Math.cos(t)*1.6, b = Math.sin(t)*1.6; H.turn(0, 0, [[0, 5], [1.4, 5.2, S], [2.6, 4.4], [6, 7.2], [10.6, 8.2]], { open: 0x7f7a70, rim: 1.3 }); heldB_disc(H, 0, 0, 10.4, 5, 0x6f8a4e); H.rod([x, b, 10.4], [sd*4.4 - x*0.4, -1.4 - b*0.4, 23], 1.5, 0xe8e2d4, { rB: 1.3 }); H.ball(sd*4.5 - x*0.4, -1.5 - b*0.4, 23.6, 1.9, 0xf2ede0, { gloss: true }); } });
 }
 function caBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41021,20 +41035,14 @@ function mpRx(s){ return (mpSeed(s) >>> 3) % 5 < 2; }
    sun cream held before them; the white paper bag with the coral cross at their side */
 function mpHold(s){
   if(s._mpH && s._mpH.v === s.visit) return s._mpH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z0], [x + Math.cos(t)*r, f + Math.sin(t)*r, z1]); } return o; };
   return (s._mpH = { v: s.visit,
     /* a bottle of water in the hand before them: the clear blue body, its label, the cap */
-    drink: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, ring(at.a*0.4, f, h - 5, h + 7, 2.4), 0x9ac8e8); hull(g, at, ring(at.a*0.4, f, h - 1, h + 3, 2.5), 0x2a6aa8); hull(g, at, ring(at.a*0.4, f, h + 7, h + 9.5, 1.3), 0x2a6aa8); },
-    /* a tube of sun cream: the orange tube, its white cap down */
-    sun: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, box(at.a*0.4 - 2.6, at.a*0.4 + 2.6, f - 1.2, f + 1.2, h - 2, h + 8), 0xf2a23a); hull(g, at, box(at.a*0.4 - 1.6, at.a*0.4 + 1.6, f - 1.2, f + 1.2, h - 4.5, h - 2), 0xf6f6f2); },
+    drink: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.bottle(0, 0, -3, { h: 21, r: 3.3, neck: 0.66, nr: 1.5, c: 0x9ac8e8, air: 0xd4e8f2, cap: 0x2a6aa8 }); H.band(0, 0, 2.6, 3.42, 8.4, 3.42, 0x2a6aa8); H.band(0, 0, 4.4, 3.46, 6.8, 3.46, 0xf6f6f2, { part: 0.6 }); },
+    /* a tube of sun cream: the orange tube flat at its crimped top, a white sun on it, its white cap down */
+    sun: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3 }), c = 0xf2a23a; H.turn(0, 0, [[-7.6, 2.4], [-4.4, 2.6, 0xf6f6f2]]); H.solid(H.ring(0, 0, -4.4, 2.9).concat([[-0.35, -3.6, 10], [0.35, -3.6, 10], [0.35, 3.6, 10], [-0.35, 3.6, 10]]), c); H.box(-0.35, 0.35, -3.7, 3.7, 10, 11.6, 0xe08a22);
+      const k = (H.eye[0] > 0 ? 1 : -1)*0.9; H.on('bz', H.ring(0, 6.6, 0, 1.7, 14).map(q => [q[0], q[1]]), k, 0, 0xfff6d6); H.on('bz', H.ring(0, 6.6, 0, 1.1, 12).map(q => [q[0], q[1]]), k, 0, 0xf6cf4a); },
     /* the white paper bag by its folded top at their side, the coral cross on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 3.6, f + 3.6, h - 13, h - 1), 0xf6f6f2); hull(g, at, box(x - 1.8, x + 1.8, f - 3.4, f + 3.4, h - 1.2, h + 0.8), 0xe4e4de);
-      hull(g, at, box(x - 2.1, x + 2.1, f - 0.9, f + 0.9, h - 10, h - 4), 0xe2574c); hull(g, at, box(x - 2.1, x + 2.1, f - 3, f + 3, h - 7.9, h - 6.1), 0xe2574c); } });
+    bag: (g, p, K, at) => { if(!at) return; heldB_rxBag(heldKit(g, p, K, at, { big: 1.15 }), 0xe2574c); } });
 }
 function mpBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41179,29 +41187,22 @@ function nbAway(s){ return nbSeed(s) % 4 === 0; }
    noodles across Wei's two hands */
 function nbHold(s){
   if(s._nbH && s._nbH.v === s.visit) return s._nbH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* one bowl standing at (x, f, h): the white bowl flaring from its foot, its teal band, the broth and noodles in it */
-  const bowl = (g, at, x, f, h) => { hull(g, at, ring(x, f, h, h + 4, 2.6, 5), 0xf6f4ee); hull(g, at, ring(x, f, h + 2.6, h + 3.4, 4.3, 4.7), 0x2f6f7a);
-    hull(g, at, ring(x, f, h + 3.7, h + 3.8, 4.6, 4.6), 0xc8843a); hull(g, at, ring(x - 0.8, f - 0.6, h + 3.9, h + 3.95, 2.4, 2.4), 0xf2e2b0); };
+  const T = 0x2f6f7a, W = 0xf6f4ee, ND = 0xf2e2b0;
+  /* one bowl of ramen standing at (x, b, z), r across its mouth: the white bowl flaring from its foot, its teal band, the broth, noodles, an egg, the greens, a sheet of nori in it */
+  const bowl = (H, x, b, z, r) => { const k = r/10, Z = z + 8*k; H.turn(x, b, [[z, 4*k], [z + 1*k, 4.2*k, W], [z + 4.6*k, 8.4*k], [z + 6*k, 9.3*k, T], [Z, r, W]], { open: 0xc8843a, rim: 0.7*k + 0.2 }); if(H.rec || H.ink) return;
+    heldB_disc(H, x - 2*k, b + 0.6*k, Z, 5.4*k, ND); if(H.fine) for(const q of [2.2, 3.6]) H.loop(H.ring(x - 2*k, b + 0.6*k, Z + 0.1, q*k, 10), 0.16, 0xd2b878); H.solid([[x - 6*k, b - 7*k, Z - 1], [x - 1*k, b - 8.4*k, Z - 1], [x - 1.4*k, b - 8.4*k, Z + 4*k], [x - 6.4*k, b - 7*k, Z + 4*k]], 0x2a4038);
+    for(const q of [[4.6, -2.6], [5, 2.2]]){ H.ball(x + q[0]*k, b + q[1]*k, Z, 2*k, 0xfdfaf2); heldB_disc(H, x + q[0]*k, b + q[1]*k, Z + 1*k, 1*k, 0xf0a030); } for(const q of [[-1, 6], [1.2, 4.8], [-3.6, 5.6], [0.6, -5]]) heldB_disc(H, x + q[0]*k, b + q[1]*k, Z, 0.8*k, 0x5fa044); };
   return (s._nbH = { v: s.visit,
-    /* the bowl up before them at the chest, the chopsticks in the other hand rising out of it */
-    bowl: (g, p, K, at, now) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1, t = performance.now(), up = 3 + 3*Math.abs(Math.sin(t*0.004 + (s.seed & 7)));
-      bowl(g, at, 0, f, h);
-      hull(g, at, [[1.0, f, h + 3], [1.6, f, h + 3], [2.6, f + 1.6, h + 3 + up + 8], [3.2, f + 1.6, h + 3 + up + 8]], 0x8a5a2a);
-      hull(g, at, [[-0.2, f, h + 3], [0.4, f, h + 3], [2.0, f + 1.2, h + 3 + up + 8], [2.6, f + 1.2, h + 3 + up + 8]], 0x9a6a36); },
+    /* the bowl up before them at the chest, the chopsticks rising out of it with the noodles */
+    bowl: (g, p, K, at, now) => { if(!at) return; const t = performance.now(), u = 3 + 3*Math.abs(Math.sin(t*0.004 + (s.seed & 7))), H = heldKit(g, p, K, at, { both: true, at: [0, 11, -3] }), sd = at.a > 0 ? 1 : -1; bowl(H, 0, 0, 0, 10);
+      for(const x of [-1.2, 0, 1.2]) H.rod([sd*-2 + x, 1, 8], [sd*-1.6 + x*0.5, 1, 9.5 + u], 0.34, x ? ND : 0xfaf2da, { flat: true }); for(const d of [-0.7, 0.9]) H.rod([sd*-2.6, 1 + d, 9 + u], [sd*12, -4 + d*1.8, 17 + u], 0.34, d < 0 ? 0x8a3a24 : 0xa8482c, { rB: 0.5, flat: true }); },
     /* a takeaway carton by its wire handle, hanging at their side: white, its flaps folded shut, the shop's teal stamp */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 3.4, f + 3.4, h - 11, h - 4), 0xf8f6f0); hull(g, at, [[x - 2.8, f - 3.6, h - 4], [x + 2.8, f - 3.6, h - 4], [x - 2.8, f + 3.6, h - 4], [x + 2.8, f + 3.6, h - 4], [x - 1, f, h - 2], [x + 1, f, h - 2]], 0xe8e4da);
-      hull(g, at, box(x - 2.7, x + 2.7, f - 1.4, f + 1.4, h - 9, h - 6.5), 0x2f6f7a); hull(g, at, box(x - 0.3, x + 0.3, f - 2.4, f + 2.4, h - 2.2, h + 0.4), 0x9aa0a6); },
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25 }), Z = -8, c = 0xf8f6f0; const F = heldB_taper(H, 0, 0, Z - 11, 3.8, 4.8, Z, 4.8, 6, c, 0xfdfcf8); F('x', 0.3, 0.7, 0.26, 0.68, T); F('x', 0.4, 0.6, 0.4, 0.54, c); F('b', 0, 1, 0.82, 0.835, 0xcac6ba);
+      H.solid([[-4.8, -6, Z], [4.8, -6, Z], [4.8, 6, Z], [-4.8, 6, Z], [-0.8, -4.4, Z + 2.6], [0.8, -4.4, Z + 2.6], [0.8, 4.4, Z + 2.6], [-0.8, 4.4, Z + 2.6]], 0xeeebe2); H.box(-0.9, 0.9, -2.2, 2.2, Z + 2, Z + 3.2, c); H.arch([0, -6, Z - 1.5], [0, 6, Z - 1.5], 9.6, 0.3, 0x8a9096); },
     /* Jade's tray: a round black lacquer tray across both forearms, two bowls on it */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 1.6, 11, 11), 0x1c1a18); hull(g, at, ring(0, f, h + 1.5, h + 1.7, 10, 10), 0x8a2a24);
-      bowl(g, at, -4.5, f - 1, h + 1.7); bowl(g, at, 4.5, f + 1, h + 1.7); },
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }); H.tray(0, 0, 0, { r: 18.5, c: 0x34302e, floor: 0x8a2a24 }); H.sort([[-8.4, -1.6], [8.4, 1.6]].map(q => [[q[0], q[1], 0], () => bowl(H, q[0], q[1], 1, 8)])); },
     /* the hank of noodles between Wei's hands: a sag of pale strands */
-    hank: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1], w = Math.max(3, Math.abs(at.a)*0.9);
-      for(let k = 0; k < 3; k++) hull(g, at, [[-w, f, h + 0.6 - k*0.5], [w, f, h + 0.6 - k*0.5], [-w, f, h - 0.2 - k*0.5], [w, f, h - 0.2 - k*0.5], [0, f, h - 5 - k*1.2], [0, f, h - 4.2 - k*1.2]], k % 2 ? 0xf2e6c4 : 0xfaf2da); } });
+    hank: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, 1] }); for(let k = 0; k < 9; k++){ const b = ((k*4) % 9 - 4)*0.45, d = 9 + k*1.1, w = 17 - (k % 3)*0.5, Q = []; for(let i = 0; i <= 10; i++){ const u = i/5 - 1; Q.push([u*w, b, 1 - d*Math.pow(1 - u*u, 0.72)]); } H.loop(Q, 0.42, [0xfaf2da, 0xe6d5a6, 0xf2e6c4][k % 3]); } } });
 }
 function nbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41333,30 +41334,20 @@ function tvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    both hands (the set printed on its side); Stan's soldering iron */
 function tvHold(s){
   if(s._tvH && s._tvH.v === s.visit) return s._tvH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = tvSeed(s), TR = [0xc2452e, 0x2f8a8f, 0xe8c34a, 0xf0ece2][(seed >>> 3) % 4];
   return (s._tvH = { v: s.visit,
     /* the valve radio: its walnut case, the cloth grille and the dial on its front face (forward), two knobs */
-    set: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 6;
-      hull(g, at, box(-10, 10, f - 6, f + 6, h, h + 13), 0x7a4a2a); hull(g, at, box(-10.2, 10.2, f - 6.2, f + 6.2, h + 12, h + 13.4), 0x9a6a3e);
-      hull(g, at, box(-8, 1, f + 6, f + 6.4, h + 2, h + 11), 0xc8b48a); hull(g, at, box(3, 8, f + 6, f + 6.4, h + 7, h + 11), 0xf2e2b0);
-      hull(g, at, box(4, 5.4, f + 6, f + 6.8, h + 2.5, h + 4.5), 0x2a2420); hull(g, at, box(6.4, 7.8, f + 6, f + 6.8, h + 2.5, h + 4.5), 0x2a2420); },
+    set: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9.5, -8] }), F = (a, b, c, d, col) => H.mark('b', a, b, c, d, col, { only: 1 }); H.box(-16, 16, -8, 8, 0, 1.6, 0x4a2c18); H.box(-17, 17, -8.5, 8.5, 1.6, 22, 0x7a4a2a, { top: 0x9a6a3e });
+      F(0.05, 0.95, 0.07, 0.93, 0x9a6a3e); F(0.09, 0.56, 0.14, 0.86, 0xcdb888); for(const u of [0.18, 0.28, 0.38, 0.48]) F(u - 0.012, u + 0.012, 0.14, 0.86, 0x7a4a2a); H.seam('b', 0.09, 0.5, 0.56, 0.5, 0x7a4a2a, 0.7, 1); F(0.61, 0.91, 0.5, 0.86, 0xf8e8b0); for(let k = 0; k < 5; k++) H.seam('b', 0.65 + k*0.055, 0.7, 0.65 + k*0.055, 0.8, 0x7a5a34, 0.35, 1); H.seam('b', 0.72, 0.53, 0.8, 0.83, 0xc2452e, 0.5, 1);
+      for(const u of [0.68, 0.84]) H.dot('b', u, 0.28, 2.1, 0x2a2420, 1).dot('b', u, 0.28, 1.1, 0xc9a24a, 1); H.mark('b', 0.1, 0.9, 0.12, 0.88, 0x3a2a1c, { only: -1 }); for(const v of [0.3, 0.5, 0.7]) H.seam('b', 0.2, v, 0.8, v, 0x6a4a30, 0.6, -1); },
     /* a transistor radio by its strap: the body, its grille, the dial, the aerial folded down its side */
-    radio: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.3, x + 0.3, f - 2, f + 2, h - 3, h + 0.5), 0x2a2420);
-      hull(g, at, box(x - 1.8, x + 1.8, f - 5, f + 5, h - 12, h - 3), TR); hull(g, at, box(x + 1.8, x + 2.1, f - 4, f + 1, h - 11, h - 5), 0xd8d4cc);
-      hull(g, at, box(x + 1.8, x + 2.1, f + 2, f + 4, h - 9, h - 6), 0xf2e2b0); hull(g, at, box(x - 0.3, x + 0.3, f + 4, f + 5, h - 3, h + 6), 0xc8ccd0); },
+    radio: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }), cr = 0xd8d4cc; H.rod([0, 9, -7], [0, -4, 9], 0.32, 0xc8ccd0, { flat: true }); H.ball(0, -4, 9, 0.6, 0xe8ecf0); H.box(-3, 3, -10.5, 10.5, -21, -7, TR).mark('x', 0.03, 0.97, 0.05, 0.95, cr).mark('x', 0.06, 0.94, 0.09, 0.91, TR);
+      H.mark('x', 0.1, 0.58, 0.16, 0.84, 0x3a3f45); for(let k = 1; k < 6; k++) H.seam('x', 0.1, 0.16 + k*0.113, 0.58, 0.16 + k*0.113, cr, 0.5); H.mark('x', 0.64, 0.92, 0.58, 0.84, 0xf8e8b0).seam('x', 0.8, 0.58, 0.8, 0.84, 0xc2452e, 0.5); H.dot('x', 0.78, 0.33, 2, 0x3a3f45).dot('x', 0.78, 0.33, 1.1, cr); H.arch([0, -8.6, -7], [0, 8.6, -7], 7, 0.6, 0x3a2a24); },
     /* a television's carton before them in both hands: the brown card, the set printed on its side, the tape over its lid */
-    tvbox: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 9, h = at.hand[1] - 9;
-      hull(g, at, box(-13, 13, f - 10, f + 10, h, h + 20), 0xc49a64); hull(g, at, box(-13.2, 13.2, f - 10.2, f + 10.2, h + 19.4, h + 20), 0xb08550);
-      hull(g, at, box(-9, 7, f + 10, f + 10.4, h + 4, h + 16), 0x2a2e34); hull(g, at, box(-7, 5, f + 10, f + 10.6, h + 6, h + 14), 0x5aa0c0);
-      hull(g, at, box(-2, 2, f - 10.3, f + 10.3, h + 19.8, h + 20.3), 0xe0cfa0); },
-    /* Stan's soldering iron: its grip in his hand, the barrel and the hot tip forward and down */
-    iron: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, [[x - 0.9, f - 2, h], [x + 0.9, f - 2, h], [x - 0.9, f + 3, h - 1], [x + 0.9, f + 3, h - 1], [x, f - 2, h + 1.2], [x, f + 3, h + 0.2]], 0xc2452e);
-      hull(g, at, [[x - 0.3, f + 3, h - 1], [x + 0.3, f + 3, h - 1], [x - 0.2, f + 8, h - 3], [x + 0.2, f + 8, h - 3]], 0xb8bcc0);
-      hull(g, at, [[x - 0.2, f + 8, h - 3], [x + 0.2, f + 8, h - 3], [x, f + 9.5, h - 3.8]], 0x8a5a2a); } });
+    tvbox: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -13] }), F = (f, a, b, c, d, col) => H.mark(f, a, b, c, d, col); H.carton(0, 0, 0, { w: 44, d: 24, h: 34, c: 0xc49a64, tape: 0xe6d6b0 });
+      F('b', 0.14, 0.86, 0.26, 0.84, 0x2a2e34); F('b', 0.18, 0.82, 0.32, 0.79, 0x5aa0c0); F('b', 0.24, 0.42, 0.52, 0.72, 0xa8d4e6); F('b', 0.44, 0.56, 0.2, 0.26, 0x2a2e34); F('b', 0.34, 0.66, 0.16, 0.2, 0x2a2e34); F('x', 0.28, 0.42, 0.18, 0.4, 0x8a6236); F('x', 0.58, 0.72, 0.18, 0.4, 0x8a6236); },
+    /* Stan's soldering iron: its grip in his hand, the barrel and the hot tip forward and down, its flex behind */
+    iron: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.4 }); H.loop([[0, 0, -4], [0, 0.6, -6], [0, 3, -7]], 0.35, 0x3a3f45); H.rod([0, 0, -4], [0, 0, 10.6], 1.6, 0xc2452e, { rB: 1.35 }); H.rod([0, 0, 10.2], [0, 0, 11.2], 2.1, 0x3a3f45); H.rod([0, 0, 11.2], [0, 0, 16.6], 0.8, 0xc3c9ce); H.rod([0, 0, 16.6], [0, 0, 19.4], 0.55, 0xd88a3a, { rB: 0.16 }); H.ball(0, 0, 19.4, 0.4, 0xffd27a); } });
 }
 function tvBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41497,48 +41488,34 @@ function sdAway(s){ return sdSeed(s) % 5 === 0; }
    cup; Lucy's two plates on her forearms and her coffee pot; Frank's spatula */
 function sdHold(s){
   if(s._sdH && s._sdH.v === s.visit) return s._sdH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* a plate at (x, f, h), r across: the white plate and its aqua rim; on it a burger and its fries, or a stack of pancakes */
-  const plate = (g, at, x, f, h, r, what) => { hull(g, at, ring(x, f, h, h + 1, r*0.7, r), 0xf6f4ee); hull(g, at, ring(x, f, h + 0.9, h + 1.1, r*0.92, r*0.92), 0x2fa0b0);
-    if(what === 'cakes'){ for(let k = 0; k < 3; k++) hull(g, at, ring(x, f, h + 1 + k*1.3, h + 2.2 + k*1.3, r*0.6, r*0.6), k % 2 ? 0xd89a4a : 0xe8b060); hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h + 5, h + 6), 0xf8f0c8); return; }
-    hull(g, at, ring(x - r*0.25, f, h + 1, h + 2.4, r*0.42, r*0.42), 0xe0a050); hull(g, at, ring(x - r*0.25, f, h + 2.4, h + 3.6, r*0.4, r*0.4), 0x6a3a22);
-    hull(g, at, ring(x - r*0.25, f, h + 3.6, h + 5.4, r*0.42, r*0.3), 0xe8a858);
-    for(let k = 0; k < 4; k++) hull(g, at, box(x + r*0.3 + k*0.8, x + r*0.3 + k*0.8 + 0.7, f - r*0.3, f + r*0.3, h + 1, h + 2.2 + (k % 2)), 0xf0c860); };
+  const AQ = 0x2fa0b0;
+  /* the burger, r its bun, its foot at z: the bun, the patty, the cheese and lettuce over its edge, the top bun and its seeds */
+  const burg = (H, x, b, z, r) => { const k = r/5.6; H.turn(x, b, [[z, r*0.9], [z + 0.6*k, r, 0xe0a050], [z + 2*k, r]]); H.turn(x, b, [[z + 1.9*k, r*1.06], [z + 3.6*k, r*1.06, 0x5a2e1a]]); H.box(x - r*0.86, x + r*0.86, b - r*0.86, b + r*0.86, z + 3.5*k, z + 4*k, 0xf2c43a); H.turn(x, b, [[z + 3.9*k, r*1.12], [z + 4.7*k, r*1.16, 0x7ab84e]]);
+    H.turn(x, b, [[z + 4.6*k, r*1.02], [z + 6*k, r*1.02, 0xdc9444], [z + 7.8*k, r*0.82], [z + 9*k, r*0.42]], { gloss: true }); if(H.fine) for(const q of [[0, 0.1], [0.45, 0.35], [-0.42, 0.4], [0.3, -0.4], [-0.35, -0.3], [0.05, 0.68]]) H.ball(x + q[0]*r, b + q[1]*r, z + (9 - 1.9*Math.hypot(q[0], q[1]))*k, 0.38*k, 0xfbeecb); };
+  const stack = (H, x, b, z, r) => { for(let k = 0; k < 4; k++) H.turn(x + [0, 0.4, -0.3, 0.2][k], b, [[z + k*1.6, r*0.95], [z + k*1.6 + 0.5, r, k % 2 ? 0xc98438 : 0xd89a4a], [z + k*1.6 + 1.6, r*0.97, 0xf0cc8a]]); const T = z + 6.5; heldB_disc(H, x + 0.6, b + 1, T, r*0.72, 0x9a4a1a); if(H.fine) for(const u of [-0.5, 0.25, 0.7]) H.rod([x + r*u, b + r*Math.sqrt(1 - u*u)*0.72, T], [x + r*u*1.02, b + r*Math.sqrt(1 - u*u)*1.02, T - 2.6 - u*1.4], 0.6, 0x9a4a1a, { flat: true }); H.box(x - 1.5, x + 1.5, b - 1.5, b + 1.5, T, T + 1.3, 0xfaf0b8); };
+  /* a plate at (x, b, z), r across: the white plate and its aqua rim; on it a burger and its fries, or a stack of pancakes */
+  const plate = (H, x, b, z, r, what) => { H.plateOf(x, b, z, r, { rim: AQ }); if(what === 'cakes') return stack(H, x, b, z + 1.4, r*0.62); const L = [[[x - r*0.28, b, 0], () => burg(H, x - r*0.28, b, z + 1.4, r*0.44)]];
+    for(let k = 0; k < 9; k++){ const X = x + r*(0.36 + (k % 3)*0.17), B = b + r*(-0.34 + Math.floor(k/3)*0.32); L.push([[X, B, 0], () => H.rod([X - 1.2, B - 1.6, z + 2], [X + (k % 2 ? 1.4 : -0.6), B + 1.8, z + 3.4 + (k*7 % 4)], 0.55, k % 2 ? 0xf0c860 : 0xe4b448, { flat: true })]); } H.sort(L); };
   const seed = sdSeed(s);
   return (s._sdH = { v: s.visit, eat: ['burger', 'cakes', 'mug', 'burger', 'mug'][(seed >>> 4) % 5], away: (seed >>> 7) % 3 ? 'bag' : 'shake',
     /* a burger up before them in both hands: the bun, the patty, the cheese and lettuce over its edge, the top bun */
-    burger: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] + 1;
-      hull(g, at, ring(0, f, h, h + 2, 4.6, 4.8), 0xe0a050); hull(g, at, ring(0, f, h + 2, h + 3.4, 5, 5), 0x6a3a22); hull(g, at, ring(0, f, h + 3.2, h + 3.8, 5.6, 5.6), 0x6aa84a);
-      hull(g, at, box(-4.6, 4.6, f - 4.6, f + 4.6, h + 3.4, h + 4), 0xf2c43a); hull(g, at, ring(0, f, h + 3.8, h + 6.6, 5, 3.2), 0xe8a858); },
-    /* the plate of pancakes on the near hand, a fork in the other going to it */
-    cakes: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1, t = performance.now(), up = 2 + 2*Math.abs(Math.sin(t*0.004 + (s.seed & 7)));
-      plate(g, at, 0, f, h, 6.5, 'cakes'); hull(g, at, [[2, f + 1, h + 4], [2.5, f + 1, h + 4], [3.2, f - 1, h + 4 + up + 6], [3.7, f - 1, h + 4 + up + 6]], 0xc8ccd0); },
+    burger: (g, p, K, at) => { if(!at) return; burg(heldKit(g, p, K, at, { both: true, big: 1.3, at: [0, 3.5, -4] }), 0, 0, 0, 6.2); },
+    /* the plate of pancakes before them, a fork going to it */
+    cakes: (g, p, K, at) => { if(!at) return; const t = performance.now(), up = 2 + 2*Math.abs(Math.sin(t*0.004 + (s.seed & 7))), H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }), sd = at.a > 0 ? 1 : -1, M = 0xc8ccd0; plate(H, 0, 0, 0, 12, 'cakes');
+      const q = (u, d) => [sd*(2 + u*0.8), 2 - u*0.5 + d, 8.4 + up + u*0.62]; for(const d of [-0.8, 0, 0.8]) H.rod(q(0, d), q(3.6, d), 0.2, M, { flat: true }); H.rod(q(3.4, 0), q(5.4, 0), 1.1, M, { rB: 0.5 }); H.rod(q(5, 0), q(18, 0), 0.42, M, { rB: 0.75 }); },
     /* the white diner mug up at the chest, its handle out to the side */
-    mug: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1] + 1;
-      hull(g, at, ring(x, f, h - 3, h + 4, 2.6, 2.8), 0xf6f4ee); hull(g, at, ring(x, f, h + 3.6, h + 3.7, 2.3, 2.3), 0x4a2a18);
-      hull(g, at, box(x + 2.6, x + 3.8, f - 0.5, f + 0.5, h - 1.5, h + 2.5), 0xe8e6e0); },
+    mug: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.3 }).mug(0, 0, -2, { h: 10, r: 4.3, band: AQ, side: at.a > 0 ? -1 : 1 }); },
     /* a paper bag by its rolled top at their side, the diner's aqua stamp on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 4, f + 4, h - 13, h - 2), 0xc49a64); hull(g, at, box(x - 2.2, x + 2.2, f - 3.8, f + 3.8, h - 2.2, h + 0.6), 0xb08550);
-      hull(g, at, box(x - 2.7, x + 2.7, f - 2, f + 2, h - 9, h - 5), 0x2fa0b0); },
-    /* a shake in its paper cup at their side, the lid and the red straw */
-    shake: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 1, h = at.hand[1] - 4;
-      hull(g, at, ring(x, f, h - 6, h + 5, 2.4, 3.2), 0xf6f4ee); hull(g, at, ring(x, f, h - 2, h + 2, 2.8, 3.0), 0xe2748c);
-      hull(g, at, ring(x, f, h + 5, h + 6.2, 3.4, 3.0), 0xe8e6e0); hull(g, at, [[x - 0.4, f, h + 6], [x + 0.4, f, h + 6], [x + 0.8, f + 0.6, h + 11], [x + 1.6, f + 0.6, h + 11]], 0xc2452e); },
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -23, { w: 14, d: 8.5, h: 25, c: 0xc49a64, label: AQ, stamp: 0xf6f4ee }); },
+    /* a shake in its paper cup at their side, its domed lid, the cream under it and the red straw */
+    shake: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.2 }).cup(0, 0, -3, { h: 15, r: 4.6, c: 0xf6f4ee, sleeve: 0xe2748c, dome: 0xf6c4d0, straw: 0xc2452e }); },
     /* Lucy's two plates, one on each forearm before her: a burger and fries, and pancakes */
-    plates: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      plate(g, at, -5.5, f - 1, h, 6.5, 'burger'); plate(g, at, 5.5, f + 1, h, 6.5, 'cakes'); },
-    /* her coffee pot at her side: the glass bowl, the coffee in it, the orange neck of the decaf or the black of the regular, its handle */
-    pot: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, ring(x, f, h - 12, h - 6, 2.4, 4.2), 0x4a2a18); hull(g, at, ring(x, f, h - 6, h - 2.5, 4.2, 2.4), 0xd8e4e8);
-      hull(g, at, ring(x, f, h - 2.6, h + 0.4, 2.4, 2.6), 0x24221e); hull(g, at, box(x - 0.6, x + 0.6, f - 4.4, f - 2.4, h - 8, h - 1), 0x24221e); },
+    plates: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12.5, -1] }); H.sort([[-11, -1, 'burger'], [11, 1, 'cakes']].map(q => [[q[0], q[1], 0], () => plate(H, q[0], q[1], 0, 10.8, q[2])])); },
+    /* her coffee pot at her side: the glass bowl, the coffee in it, the orange neck of the decaf, its handle in her hand */
+    pot: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), B = 11.5, O = 0xe07a2a, G = 0xdce9ee, hd = () => { H.rod([0, B - 5, 4.4], [0, 0.4, 4.6], 0.9, O); H.rod([0, 0, 4.8], [0, 0, -7.5], 1.2, O); H.rod([0, 0.2, -7.2], [0, B - 7, -8.6], 0.7, O); }, pot = () => { H.turn(0, B, [[-13, 5.4], [-12.2, 6.6, 0xb8bcc0], [-9, 7.6, 0x3a2014], [-5, 7.4], [-3.4, 6.7, 0x5a3420], [0.6, 4.4, G], [2.4, 4.2]], { gloss: true }); H.turn(0, B, [[2.2, 4.6], [5, 4.8, O]], { open: 0x2a2420, rim: 0.7 }); H.solid([[-1.4, B + 4.2, 5], [1.4, B + 4.2, 5], [0, B + 7, 5.2], [0, B + 4.4, 2.6]], O); H.turn(0, B, [[5, 3.6], [6, 3.2, 0x24221e]]); };
+      if(H.eye[1] > 0){ hd(); pot(); } else { pot(); hd(); } },
     /* Frank's spatula: its black grip in his hand, the steel blade forward and down to the griddle */
-    spat: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 2, f + 3, h - 0.8, h + 0.8), 0x24221e);
-      hull(g, at, [[x - 0.3, f + 3, h - 0.4], [x + 0.3, f + 3, h - 0.4], [x - 0.3, f + 6, h - 2], [x + 0.3, f + 6, h - 2]], 0xb8bcc0);
-      hull(g, at, [[x - 2.6, f + 6, h - 2], [x + 2.6, f + 6, h - 2], [x - 2.6, f + 11, h - 3.4], [x + 2.6, f + 11, h - 3.4]], 0xc8ccd0); } });
+    spat: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.05, at: [0, 0, 2] }), M = 0xc8ccd0; H.rod([0, 0, -8], [0, 0, 6], 1.3, 0x3a3834); H.rod([0, 0, 6], [0, 0.4, 16], 0.55, 0x9aa0a6); const k = 0.6; H.plate('xz', [[-2.4, 15], [2.4, 15], [4.6, 18.5], [5, 29], [-5, 29], [-4.6, 18.5]], k, 0.4, M); if(H.fine) for(const x of [-2.5, 0, 2.5]) H.on('xz', [[x - 0.45, 19.5], [x + 0.45, 19.5], [x + 0.45, 26], [x - 0.45, 26]], k, 0.4, 0x6a7076); } });
 }
 function sdBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41674,28 +41651,23 @@ function picSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d
    before them, its drink in its paper cup at their side; Sal's steel scoop; Nico's torch */
 function picHold(s){
   if(s._picH && s._picH.v === s.visit) return s._picH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* the tub at (x, f, h): red, flaring to its rim, a white band round it, the popcorn heaped over the rim */
-  const tub = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 6, h + 5, 3.2, 4.3), 0xc8323a); hull(g, at, ring(x, f, h - 2.4, h + 1.4, 3.75, 4.05), 0xf6f4ee);
-    hull(g, at, ring(x, f, h + 5, h + 6.4, 4.4, 4.2), 0xf0e0a0); hull(g, at, ring(x, f, h + 6.4, h + 8.6, 3.8, 1.6), 0xf8eab4);
-    for(const [dx, df] of [[-2, -1.6], [1.6, -2.2], [0.4, 0.8]]) hull(g, at, box(x + dx - 0.8, x + dx + 0.8, f + df - 0.8, f + df + 0.8, h + 6.6, h + 8.4), 0xfff4c8); };
+  const R = 0xc8323a, W = 0xf6f4ee;
+  /* the tub standing at (x, b, z): red and white stripes, flaring to its rim, the popcorn heaped over it */
+  const tub = (H, x, b, z, r, h) => { const q = r*0.76, N = 18, e = H.eye; H.turn(x, b, [[z, q], [z + h, r, R]], { open: 0xe6cd88 }); if(!H.rec && !H.ink){ const cx = H.pt(x, b, z).x, L = [];
+      for(let k = 0; k < N; k += 2){ const a = k/N*Math.PI*2, c = (k + 1)/N*Math.PI*2, m = (a + c)/2; if(Math.cos(m)*e[0] + Math.sin(m)*e[1] < 0.03) continue; const P = H.P([[x + Math.cos(a)*q, b + Math.sin(a)*q, z], [x + Math.cos(c)*q, b + Math.sin(c)*q, z], [x + Math.cos(c)*r, b + Math.sin(c)*r, z + h], [x + Math.cos(a)*r, b + Math.sin(a)*r, z + h]]); L.push([P, (P[0].x + P[1].x)/2 - cx > q*H.px*0.3]); }
+      for(const [P, d] of L) H.fill(P, d ? H.sh(W) : W); } heldB_corn(H, x, b, z + h, r*0.96); };
   /* the drink: its paper cup, the house's teal band, the lid and the straw */
-  const cup = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 7, h + 4, 2.2, 3.0), 0xf6f4ee); hull(g, at, ring(x, f, h - 3, h + 0.5, 2.55, 2.8), 0x2a7a8c);
-    hull(g, at, ring(x, f, h + 4, h + 5.2, 3.2, 2.9), 0xe8e6e0); hull(g, at, [[x - 0.4, f, h + 5], [x + 0.4, f, h + 5], [x + 0.6, f + 0.4, h + 10], [x + 1.4, f + 0.4, h + 10]], 0xc8323a); };
+  const cup = (H, x, b, z) => H.cup(x, b, z, { h: 16, r: 4.5, c: W, sleeve: 0x2a7a8c, lid: 0xe8e6e0, straw: R });
   return (s._picH = { v: s.visit,
     /* the tub up before them in both hands */
-    tub: (g, p, K, at) => { if(!at) return; tub(g, at, 0, at.hand[0] + 3.5, at.hand[1] + 1); },
-    /* the tub on the near hand, the drink in the other at their side */
-    snack: (g, p, K, at) => { if(!at) return; cup(g, at, at.a, at.hand[0] + 1, at.hand[1] - 3); tub(g, at, -at.a*0.3, at.hand[0] + 3.5, at.hand[1] + 1); },
+    tub: (g, p, K, at) => { if(!at) return; tub(heldKit(g, p, K, at, { both: true, big: 1.1, at: [0, 9, -8] }), 0, 0, 0, 8.6, 18); },
+    /* the tub on one hand, the drink in the other, side by side before them */
+    snack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 8.5, -7] }), s = at.a > 0 ? 1 : -1; H.sort([[[-s*5, 0, 0], () => tub(H, -s*5, 0, 0, 8.2, 17)], [[s*8.6, 1, 0], () => cup(H, s*8.6, 1, -0.5)]]); },
     /* Sal's scoop: its black grip, the steel scoop forward, popcorn in it */
-    scoop: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 2, f + 3, h - 0.8, h + 0.8), 0x24221e);
-      hull(g, at, ring(x, f + 7, h - 2, h + 1.5, 2.6, 3.6), 0xc4c9ce); hull(g, at, ring(x, f + 7, h + 1.4, h + 2.6, 3.0, 1.6), 0xf8eab4); },
+    scoop: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), M = 0xc4c9ce; const grip = () => { H.rod([0, -5, 0.6], [0, 7, 0.2], 1.4, 0x3a3834); H.rod([0, 7, 0.2], [0, 15, 0], 0.9, M); }, bowl = () => { const Q = []; for(let k = 0; k <= 8; k++){ const t = Math.PI*(1 + k/8); Q.push([Math.cos(t)*6.4, 11, 3 + Math.sin(t)*6.4]); } const lip = [[-5.2, 27, 0.6], [-3.4, 27.6, -1.6], [3.4, 27.6, -1.6], [5.2, 27, 0.6]]; H.solid(Q.concat(lip), M); if(!H.rec && !H.ink) H.fill(H.P([Q[0], Q[8], lip[3], lip[2], lip[1], lip[0]]), 0x7d868d); heldB_corn(H, 0, 16.4, 1.8, 5.2); H.loop([Q[8], lip[3], lip[2], lip[1], lip[0], Q[0]], 0.4, 0xe4e8eb); }; if(H.eye[1] > 0){ grip(); bowl(); } else { bowl(); grip(); } },
     /* Nico's torch: a black barrel, its lit lens forward */
-    torch: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1, x + 1, f - 2, f + 6, h - 1, h + 1), 0x24221e); hull(g, at, ring(x, f + 6.5, h - 1.6, h + 1.6, 1.8, 1.8), 0xfff3c4); } });
+    torch: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.3 }), D = 0x3a3d42, parts = [[-8, () => H.turn(0, 0, [[-8, 1.7], [-6.8, 1.9, 0x24221e], [6, 1.9, D]])], [6, () => H.turn(0, 0, [[6, 1.9], [6.8, 2.1, 0xc9a24a], [9.4, 3.1, D], [12.6, 3.2]], { open: 0xfff3c4, rim: 0.5, flat: true })]]; if(H.eye[2] < 0) parts.reverse(); for(const q of parts) q[1](); if(H.fine) for(const z of [-5, 3.8, 4.8]) heldB_hoop(H, 0, 0, z, 1.95, z + 0.4, 1.95, 0x6a7076);
+      if(H.eye[2] > 0.05) heldB_disc(H, 0, 0, 12.6, 1.4, 0xffffff); } });
 }
 function picBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -41905,15 +41877,12 @@ const FS_SHOW = ['engine', 'gear', 'heritage'];
    side; Teo's chamois; Marco's pen over the log */
 function fsHold(s){
   if(s._fsH && s._fsH.v === s.visit) return s._fsH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._fsH = { v: s.visit,
-    /* the calendar rolled in the hand at their side: its red cover, the station's cream band round it */
-    calendar: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 1.6, f + 1.6, h - 16, h + 4), 0xb8322a); hull(g, at, box(x - 1.7, x + 1.7, f - 1.7, f + 1.7, h - 7, h - 4), 0xe8ddc8); },
-    /* Teo's chamois, a yellow cloth bunched in the near hand */
-    chamois: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 1, f + 4, h - 2.4, h + 2.4), 0xe8c24a); }, });
+    /* the calendar rolled in the hand at their side: its red cover, the station's cream band round it, the sheets curled in its end */
+    calendar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { lean: 0.14, big: 1.1 }); H.turn(0, 0, [[-8, 2.7], [26, 2.7, 0xb8322a]], { open: 0xf6f0e2, rim: 0.35, flat: true, gloss: true }); heldB_disc(H, 0.3, 0.2, 26, 1.7, 0xd6cdb8); heldB_disc(H, 0.3, 0.2, 26, 1.2, 0x6a5a4a); heldB_hoop(H, 0, 0, 11, 2.85, 15.5, 2.85, 0xe8ddc8); heldB_hoop(H, 0, 0, 23.6, 2.8, 24.6, 2.8, 0xe8ddc8); },
+    /* Teo's chamois, a yellow cloth bunched in the near hand, its corners hanging */
+    chamois: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), c = 0xe8c24a, d = 0xc79c2e; H.plate('bz', [[-3, 1], [2, 1], [7, -13], [3, -19], [-2, -12]], -1.2, 0.8, 0xd8b03c); H.plate('bz', [[-2.4, 1.4], [2.6, 1.4], [3.4, -12], [-3.4, -21], [-7.4, -13]], 0.4, 1, c); if(H.fine){ const x = 0.4 + (H.eye[0] > 0 ? 0.6 : -0.6); H.rod([x, -0.8, -2], [x, -3.6, -17], 0.3, d, { flat: true }); H.rod([x, 0.8, -2], [x, 0.8, -12], 0.3, d, { flat: true }); H.rod([x, -1.8, -3], [x, -5.6, -12.4], 0.26, d, { flat: true }); }
+      H.solid([[-2, -3, 1], [2, -3, 1], [2, 3.4, 1], [-2, 3.4, 1], [-1.4, -4, 4.4], [1.4, 1, 6], [0, 4.4, 4.6]], c); } });
 }
 function fsBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42056,31 +42025,22 @@ function htWearOf(s){ return htPickOf(s).wear; }
    side (its body, then its lid on top: a big one for a full hat, a small one for a mini); Remy's two boxes stacked in his arms */
 function htHold(s){
   if(s._htH && s._htH.v === s.visit) return s._htH;
-  const P0 = htPickOf(s), Pr = HT_PROF[P0.kind], col = P0.col, dk = _pdk(col, P0.mini || !Pr.straw ? 0.78 : 0.94), u = (P0.mini ? 1 : HT_FULL)*5.8/(Pr.unit || 5.8);
-  const hull = heldHull;
-  /* a round body standing up at (x, f): rings of [h, r] */
-  const turn = (rings, x, f) => { const o = []; for(const [h, r] of rings) for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
-  const brimR = Pr.brim*u;
-  const hat = (g, at, x, f, h) => { if(brimR) hull(g, at, turn([[h, brimR], [h + 0.9*u/1.6, brimR]], x, f), dk);
-    hull(g, at, turn(Pr.crown.map(([dh, r]) => [h + 0.5 + dh*u, r*u]), x, f), col);
-    const [br, b0, b1] = Pr.band; ringFront(g, at, x, f, br*u, h + 0.5 + b0*u, h + 0.5 + b1*u, P0.band); };
-  /* a band round the crown: a ring, only its front arc (the half lower on the screen) -- filled whole it laid a disc over the crown */
-  const ringFront = (g, at, x, f, r, h0, h1, c) => { const N = 16, A = [], B = [], c0 = at.G(x, f, h0);
-    for(let k = 0; k < N; k++){ const t = k/N*Math.PI*2; A.push(at.G(x + Math.cos(t)*r, f + Math.sin(t)*r, h0)); B.push(at.G(x + Math.cos(t)*r, f + Math.sin(t)*r, h1)); }
-    let k0 = 0; for(let k = 0; k < N; k++) if(A[k].y < c0.y && A[(k + 1) % N].y >= c0.y){ k0 = (k + 1) % N; break; }
-    const lo = [], hi = []; for(let j = 0; j <= N; j++){ const k = (k0 + j) % N; if(A[k].y < c0.y - 0.01 && j > 0) { lo.push(A[k]); hi.push(B[k]); break; } lo.push(A[k]); hi.push(B[k]); }
-    if(lo.length < 3) return; g.fillStyle(c, 1); g.fillPoints(lo.concat(hi.reverse()).map(p => new Phaser.Geom.Point(p.x, p.y)), true); };
-  const box = (g, at, x, f, h0, r, hh, c, lid) => { hull(g, at, turn([[h0, r], [h0 + hh, r]], x, f), c); hull(g, at, turn([[h0 + hh - 1.6, r*1.06], [h0 + hh + 0.4, r*1.06]], x, f), lid); };
+  const P0 = htPickOf(s), Pr = HT_PROF[P0.kind], col = P0.col, dk = _pdk(col, P0.mini || !Pr.straw ? 0.78 : 0.94), u = (P0.mini ? 1 : HT_FULL)*5.8/(Pr.unit || 5.8), brimR = Pr.brim*u, U = u/HELD_CM;   // (the hat's own size, from its table: U its unit in cm)
+  /* the hat standing at (0, 0, 0): its brim (a sun hat's drooping), the crown, its ribbon, a bow to the side */
+  const hat = H => { const r0 = Pr.crown[0][1]*U, bz = 0.55*U, rb = brimR/HELD_CM; if(rb){ if(Pr.droop) H.turn(0, 0, [[-1.6*U, rb], [-1.3*U, rb, dk], [bz, r0*1.05, col]]); else { H.turn(0, 0, [[0, rb*0.97], [bz, rb, dk]]); heldB_disc(H, 0, 0, bz, rb*0.95, col); if(Pr.straw && H.fine) for(const f of [0.86, 0.76]) H.loop(H.ring(0, 0, bz, rb*f, 28), 0.2, dk); } }
+    const cr = Pr.crown.map(q => [bz + q[0]*U, q[1]*U]); cr[1][2] = col; H.turn(0, 0, cr); if(Pr.straw && H.fine) for(const f of [0.62, 0.84]){ const T = cr[1][0]*f, q = r0 + (cr[1][1] - r0)*f; H.band(0, 0, T, q + 0.1, T + 0.4, q + 0.1, dk, { part: 0.98 }); }
+    const [br, b0, b1] = Pr.band; heldB_hoop(H, 0, 0, bz + b0*U, br*U, bz + b1*U, br*U, P0.band); const top = cr[cr.length - 1]; if(Pr.pinch) heldB_disc(H, 0, 0, top[0] + 0.05, top[1]*0.6, dk);
+    const sd = H.eye[0] > 0 ? 1 : -1, bx = sd*br*U*0.36, bb = br*U*0.93, zb = bz + (b0 + b1)/2*U; if(Pr.flower){ for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; H.ball(bx + Math.cos(t)*1.3*U*sd, bb - Math.cos(t)*0.5*U, zb + Math.sin(t)*1.3*U, 0.95*U, H.lt(P0.band, 0.25)); } H.ball(bx*1.05, bb*1.05, zb, 0.7*U, 0xf2c94c); }
+    else for(const q of [-1, 1]) H.solid([[bx, bb, zb], [bx + q*sd*1.6*U, bb - q*0.6*U, zb + 1*U], [bx + q*sd*1.6*U, bb - q*0.6*U, zb - 1*U]], H.sh(H.sh(P0.band))); };
+  /* a round hat box standing at (0, b, z): its stripes, its lid, the cord hole */
+  const box = (H, b, z, r, h, c, lid) => { H.turn(0, b, [[z, r], [z + h, r, c]]); heldB_hoop(H, 0, b, z + h*0.12, r + 0.1, z + h*0.17, r + 0.1, lid); H.band(0, b, z + h*0.3, r + 0.1, z + h*0.62, r + 0.1, 0xf4ead8, { part: 0.42 }); H.band(0, b, z + h*0.38, r + 0.15, z + h*0.54, r + 0.15, c, { part: 0.3 }); H.turn(0, b, [[z + h - 3, r*1.05], [z + h + 0.5, r*1.05, lid]]); heldB_disc(H, 0, b, z + h + 0.5, r*0.9, H.lt(lid, 0.3)); };
   return (s._htH = { v: s.visit,
     /* held up before them in both hands, at their chest */
-    hat: (g, p, K, at) => { if(!at) return; hat(g, at, 0, Math.max(at.hand[0] + 4, 10 + (brimR || 7.4*u)*0.7), at.hand[1] + 2); },
+    hat: (g, p, K, at) => { if(!at) return; hat(heldKit(g, p, K, at, { both: true, at: [0, Math.max(4, 10 + (brimR || 7.4*u)*0.7 - at.hand[0])/HELD_CM, 2/HELD_CM] })); },
     /* the hat box by its cord at their side: rose, the gold lid */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, [[x - 0.3, f - 0.3, h - 4], [x + 0.3, f + 0.3, h - 4], [x - 0.3, f - 0.3, h + 1], [x + 0.3, f + 0.3, h + 1]], 0x8a6a3a);
-      if(P0.mini) box(g, at, x, f, h - 17, 7.2, 12, 0xc26a7e, 0xc9a24a); else box(g, at, x, f + 4, h - 24, 15, 19, 0xc26a7e, 0xc9a24a); },
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), m = P0.mini, r = m ? 9.6 : 18.5, h = m ? 14 : 24, b = m ? 0 : 4, T = -7; box(H, b, T - h, r, h, 0xc26a7e, 0xc9a24a); H.loop([[0, b - r*0.72, T + 0.8], [0, -1.6, 0.4], [0, 1.6, 0.4], [0, b + r*0.72, T + 0.8]], 0.42, 0x8a6a3a); },
     /* Remy's two boxes, stacked, before him in both hands */
-    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      box(g, at, 0, f + 5, h - 6, 15, 14, 0x4a7a6a, 0xe8d9c0); box(g, at, 0, f + 5, h + 8.6, 8, 8, 0xc26a7e, 0xc9a24a); } });   // (a big box for a full hat, a little one on it for a mini)
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15, -8] }); box(H, 0, 0, 18.5, 18, 0x4a7a6a, 0xe8d9c0); box(H, 0, 18.6, 10, 10, 0xc26a7e, 0xc9a24a); } });   // (a big box for a full hat, a little one on it for a mini)
 }
 function htBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42207,20 +42167,14 @@ function twpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1
    printing by its string at their side; a rolled poster in the hand at their side; Pia's ream of paper before her in both hands */
 function twpHold(s){
   if(s._twpH && s._twpH.v === s.visit) return s._twpH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._twpH = { v: s.visit,
     /* the parcel by its string at their side: the string up to the hand, the brown paper block, the string round it both ways */
-    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.3, x + 0.3, f - 0.3, f + 0.3, h - 3, h + 1), 0xe8ddc8);
-      hull(g, at, box(x - 3.2, x + 3.2, f - 7, f + 7, h - 13, h - 3), 0xb08a5a); hull(g, at, box(x - 3.3, x + 3.3, f - 7.1, f + 7.1, h - 3.6, h - 3), 0xc29c6a);
-      hull(g, at, box(x - 3.4, x + 3.4, f - 0.5, f + 0.5, h - 13.1, h - 2.9), 0xe8ddc8); hull(g, at, box(x - 3.4, x + 3.4, f - 7.2, f + 7.2, h - 8.5, h - 7.5), 0xe8ddc8); },
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), S = 0xf2e8d2, c = 0xb08a5a, ln = 0x8a6840; H.box(-5, 5, -13, 13, -23, -6, c); H.seam('b', 0, 1, 0.5, 0.62, ln, 0.4).seam('b', 1, 1, 0.5, 0.62, ln, 0.4).seam('b', 0, 0, 0.5, 0.38, ln, 0.4).seam('b', 1, 0, 0.5, 0.38, ln, 0.4).seam('b', 0.5, 0.38, 0.5, 0.62, ln, 0.4).seam('z', 0.72, 0, 0.72, 1, ln, 0.35);
+      H.mark('x', 0.1, 0.4, 0.56, 0.86, 0xf6f0e2).seam('x', 0.14, 0.75, 0.34, 0.75, 0x6a6458, 0.4).seam('x', 0.14, 0.66, 0.29, 0.66, 0x6a6458, 0.4); H.mark('x', 0.48, 0.52, 0, 1, S).mark('z', 0, 1, 0.48, 0.52, S).mark('x', 0, 1, 0.46, 0.51, S).mark('b', 0, 1, 0.46, 0.51, S); H.loop([[0, 0, -6], [0, -2.2, -2.6], [0, -1.4, 0.4], [0, 1.4, 0.4], [0, 2.2, -2.6], [0, 0, -6]], 0.4, S); H.ball(0, 0, -5.6, 0.9, 0xe0d4ba); },
     /* a poster rolled up, held at their side: the roll along their arm, its pale ends */
-    roll: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 1.6, f + 1.6, h - 16, h + 8), 0xe8dcc0); hull(g, at, box(x - 1.7, x + 1.7, f - 1.7, f + 1.7, h - 2, h + 1), 0xc2452e); },
+    roll: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, lean: 0.14 }); H.turn(0, 0, [[-11, 2.9], [40, 2.9, 0xe8dcc0]], { open: 0xfaf4e4, rim: 0.4, flat: true }); heldB_disc(H, 0.3, 0.2, 40, 1.9, 0xcabd9e); heldB_disc(H, 0.3, 0.2, 40, 1.4, 0x5a4a3a); if(H.fine) H.band(0, 0, -11, 2.95, 40, 2.95, 0xc9bb98, { part: 0.04 }); for(const z of [10, 31]) heldB_hoop(H, 0, 0, z, 3.05, z + 3, 3.05, 0xc2452e); },
     /* Pia's ream before her in both hands: its wrapper, the label band */
-    ream: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 3;
-      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 6), 0xf4f0e4); hull(g, at, box(-9.1, 9.1, f - 6.1, f + 6.1, h + 1.6, h + 4.4), 0x5a8a8c); } });
+    ream: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11.5, -4] }), T = 0x5a8a8c; for(const k of [0, 1]){ H.box(-15, 15, -10.5, 10.5, k*5.6, k*5.6 + 5.4, 0xf4f0e4); H.mark('b', 0.28, 0.72, 0, 1, T).mark('b', 0.36, 0.64, 0.3, 0.7, 0xf4f0e4); H.seam('x', 0, 0, 0.5, 0.5, 0xb8b2a0, 0.35).seam('x', 1, 0, 0.5, 0.5, 0xb8b2a0, 0.35).seam('x', 0, 1, 0.5, 0.5, 0xb8b2a0, 0.35).seam('x', 1, 1, 0.5, 0.5, 0xb8b2a0, 0.35); } H.mark('z', 0.28, 0.72, 0, 1, T).mark('z', 0.34, 0.66, 0.24, 0.76, 0xf4f0e4).mark('z', 0.4, 0.6, 0.36, 0.64, T); } });
 }
 function twpBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42352,31 +42306,20 @@ function ghSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    handle; Liam's stack of white towels before him in both hands */
 function ghHold(s){
   if(s._ghH && s._ghH.v === s.visit) return s._ghH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   const LEAF = [0x4d7f95, 0xe0b83a, 0xc2452e, 0x3f8a6a][ghSeed(s) % 4];
   return (s._ghH = { v: s.visit,
     /* the saucer, then the cup on it (white, a blue band), the tea's face */
-    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 0.8, 5.4, 5.6), 0xf4f2ec); hull(g, at, ring(0, f, h + 0.8, h + 5, 2.4, 3.4), 0xf8f6f0);
-      hull(g, at, ring(0, f, h + 3, h + 3.8, 3.1, 3.25), 0x4d7f95); hull(g, at, ring(0, f, h + 4.9, h + 5, 3.1, 3.1), 0x9a6a3a); },
+    cup: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.25, at: [0, 6, -2] }), W = 0xf8f6f0, B = 0x4d7f95; H.plateOf(0, 0, 0, 7.6, { rim: B }); const sd = at.a > 0 ? 1 : -1, hd = () => H.loop([[sd*4, 0, 6.6], [sd*6.6, 0, 6.6], [sd*6.4, 0, 4], [sd*3.4, 0, 3]], 0.42, W), cp = () => { H.turn(0, 0, [[1.3, 2.4], [2, 2.6, W], [4.6, 4], [5, 4.15], [6.2, 4.45, B], [7.8, 4.7, W]], { open: 0x9a5a2a, rim: 0.45 }); };
+      if(H.eye[0]*sd > 0){ cp(); hd(); } else { hd(); cp(); } },
     /* the paper open before them: its two leaves in a shallow V, the column rules, the masthead */
-    paper: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 6;
-      hull(g, at, [[-12, f + 2, h], [0, f + 4, h], [-12, f + 2, h + 18], [0, f + 4, h + 18]], 0xece8dc);
-      hull(g, at, [[0, f + 4, h], [12, f + 2, h], [0, f + 4, h + 18], [12, f + 2, h + 18]], 0xf6f2e6);
-      for(let k = 0; k < 3; k++) hull(g, at, [[2, f + 4.1, h + 3 + k*4], [10, f + 2.4, h + 3 + k*4], [2, f + 4.1, h + 3.6 + k*4], [10, f + 2.4, h + 3.6 + k*4]], 0x9a968c);
-      hull(g, at, [[2, f + 4.1, h + 15], [10, f + 2.4, h + 15], [2, f + 4.1, h + 16.4], [10, f + 2.4, h + 16.4]], 0x2a2a30); },
+    paper: (g, p, K, at) => { if(!at) return; heldB_news(heldKit(g, p, K, at, { both: true }), { b: 3, z: -6, c: 0xf6f2e6 }); },
     /* a leaflet folded in three, in the hand at their side */
-    leaf: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.3, x + 0.3, f - 2.2, f + 2.2, h - 9, h + 1), 0xf6f2e6); hull(g, at, box(x - 0.4, x + 0.4, f - 2.2, f + 2.2, h - 4, h), LEAF); },
+    leaf: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.2, at: [0, 0, -5] }), C = 0xf6f2e6, sd = H.eye[0] > 0 ? 1 : -1; for(const k of [-1, 0, 1]) H.solid([[k*sd*0.9 - 0.7, -5, 0], [k*sd*0.9 - 0.7, -5, 21], [k*sd*0.9 + 0.5, 5, 21], [k*sd*0.9 + 0.5, 5, 0]], k < 1 ? 0xe2dcc8 : C); const x = sd*0.9, q = (a, b, c, d, col) => { if(!H.rec && !H.ink) H.fill(H.P([[a, c], [b, c], [b, d], [a, d]].map(v => [x + v[0]*0.12, v[0], v[1]])), col); };
+      q(-5, 5, 16.6, 21, LEAF); q(-4, 4, 8.6, 15.4, H.lt(LEAF, 0.45)); q(-4, 4, 8.6, 10.8, H.sh(LEAF)); if(H.fine) for(const z of [6.6, 5.2]) q(-4, z > 6 ? 4 : 1.6, z, z + 0.6, 0x9a968c); },
     /* Nora's teapot by its handle at her side: the brown pot, its lid and knob, the spout forward */
-    pot: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 3, h = at.hand[1] - 9;
-      hull(g, at, ring(x, f, h - 4, h + 2, 4.6, 5.4), 0x6a3a22); hull(g, at, ring(x, f, h + 2, h + 4, 5.2, 3.2), 0x5a2e1a); hull(g, at, ring(x, f, h + 4, h + 5.2, 1, 0.8), 0x7a4a2e);
-      hull(g, at, [[x - 0.8, f + 4.6, h - 1], [x + 0.8, f + 4.6, h - 1], [x - 0.6, f + 9, h + 3.4], [x + 0.6, f + 9, h + 3.4]], 0x6a3a22); },
+    pot: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }), B = 11, C = 0x87492a, sx = at.a > 0 ? -1 : 1, D = 0x5a2e1a, parts = [[-1, () => H.loop([[0, B - 6.6, 2], [0, 2, 3.8], [0, -0.4, 1.6], [0, -0.4, -4], [0, 2, -7], [0, B - 7.4, -7]], 1.05, C)], [0, () => { H.turn(0, B, [[-12.4, 4.8], [-11, 6.6, C], [-7.5, 8.4], [-3.4, 8.3], [0.2, 6.4], [2, 4.6]], { gloss: true }); heldB_hoop(H, 0, B, -6.4, 8.5, -4.6, 8.5, 0xe0c49a); H.turn(0, B, [[1.8, 4.9], [2.6, 4.9, D], [4.2, 2.6]]); H.ball(0, B, 5.2, 1.5, C, { gloss: true }); }], [1, () => { H.rod([sx*4.4, B + 4.6, -8], [sx*9.4, B + 8.6, -3.4], 2.4, C, { rB: 1.7 }); H.rod([sx*9.4, B + 8.6, -3.4], [sx*12.4, B + 11, 3], 1.7, C, { rB: 1.35 }); H.ball(sx*12.6, B + 11.2, 3.4, 0.9, 0x2a1810); }]]; if(H.eye[1] < 0) parts.reverse(); for(const q of parts) q[1](); },
     /* Liam's towels, folded and stacked before him: four white, a blue one on top */
-    towels: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      for(let k = 0; k < 5; k++){ const c = k === 4 ? 0x8ab0d0 : 0xf6f4ee; hull(g, at, box(-9, 9, f - 6, f + 6, h + k*3.2, h + k*3.2 + 3), c); hull(g, at, box(-9.2, 9.2, f + 5.8, f + 6.2, h + k*3.2 + 0.4, h + k*3.2 + 2.6), _pdk(c, 0.86)); } } });
+    towels: (g, p, K, at) => { if(!at) return; const W = 0xf6f4ee, H = heldKit(g, p, K, at, { both: true, at: [0, 12, -5] }); for(let k = 0; k < 5; k++){ const c = k === 4 ? 0x8ab0d0 : k % 2 ? 0xece8de : W, w = 16.5 - (k % 2)*0.6, d = 11 - (k % 2)*0.4; H.box(-w, w, -d, d, k*4.2, k*4.2 + 4.1, c).seam('b', 0, 0.5, 1, 0.5, H.sh(H.sh(c)), 0.4).seam('x', 0.04, 0.33, 1, 0.33, H.sh(H.sh(c)), 0.3).seam('x', 0.04, 0.67, 1, 0.67, H.sh(H.sh(c)), 0.3); H.seam('b', 0, 0, 1, 0, H.sh(H.sh(c)), 0.35).seam('x', 0, 0, 1, 0, H.sh(H.sh(c)), 0.35); } H.mark('z', 0, 1, 0.68, 0.74, 0xf6f4ee).mark('z', 0, 1, 0.8, 0.84, 0xf6f4ee); } });
 }
 function ghBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42505,25 +42448,23 @@ function cfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    hands; Tamsin's roll of wrapping paper */
 function cfHold(s){
   if(s._cfH && s._cfH.v === s.visit) return s._cfH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
   const big = cfSeed(s) % 3 === 0;
+  /* a mackerel lying along x at (0, b, z), its head to +x: the silver belly, the blue back and its bars, the eye, the tail */
+  const fish = (H, x, b, z, c) => { const n = 0.86; H.plate('xb', [[x - 11, b], [x - 14.5, b - 2.8], [x - 13.6, b], [x - 14.5, b + 2.8]].filter((q, k) => k !== 2), z, 0.5, 0x4a6a7a); H.solid([[x - 11.5, b, z], [x - 6, b - 2.2, z], [x + 4, b - 2.7, z], [x + 9, b - 1.8, z], [x + 12, b, z], [x + 9, b + 1.8, z], [x + 4, b + 2.7, z], [x - 6, b + 2.2, z], [x - 4, b, z + 2.6], [x + 6, b, z + 2.8]], 0xc9d6dc); if(H.rec || H.ink) return;
+      H.fill(H.P([[x - 11, b, z + 0.8], [x - 5, b - 1.9, z + 1.5], [x + 5, b - 2.2, z + 1.7], [x + 10.4, b - 0.8, z + 1], [x + 6, b + 0.5, z + 2.8], [x - 4, b + 0.4, z + 2.6]]), c); if(H.fine) for(let k = 0; k < 6; k++) H.rod([x - 6 + k*2.1, b - 1.7*n, z + 1.9], [x - 5.4 + k*2.1, b + 0.2, z + 2.7], 0.24, 0x2f4a58, { flat: true }); H.ball(x + 9, b + 0.6, z + 1.5, 0.65, 0xf4f0d8); H.ball(x + 9.1, b + 0.7, z + 1.6, 0.34, 0x1c1e22); };
   return (s._cfH = { v: s.visit,
-    /* the parcel, by its fold at their side: white paper round the fish, the blue tape round it, its folded end */
-    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1], L = big ? 12 : 9;
-      hull(g, at, box(x - 2.6, x + 2.6, f - L, f + L, h - 7, h), 0xf6f4ee); hull(g, at, box(x - 2.7, x + 2.7, f - 1.4, f + 1.4, h - 7.1, h + 0.1), 0x2a7f9e);
-      hull(g, at, box(x - 2.4, x + 2.4, f + L - 0.4, f + L + 0.4, h - 6, h - 1), 0xdcd8cc); },
+    /* the parcel, by its fold at their side: white paper round the fish, the blue tape round it, its folded top, the tail out of its end */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), L = big ? 17 : 14, W = 0xf6f4ee, T = 0x2a7f9e, ln = 0xb9b5a6, parts = [[-1, () => { H.box(-4.2, 4.2, -L, L, -15, -5, W); H.seam('x', 0.2, 1, 0.34, 0, ln, 0.35).seam('x', 0.74, 1, 0.62, 0, ln, 0.35).seam('b', 0, 1, 0.5, 0.55, ln, 0.4).seam('b', 1, 1, 0.5, 0.55, ln, 0.4).seam('b', 0, 0, 0.5, 0.45, ln, 0.4).seam('b', 1, 0, 0.5, 0.45, ln, 0.4); for(const u of [0.14, 0.76]) H.mark('x', u, u + 0.09, 0, 1, T).mark('z', 0, 1, u, u + 0.09, T);
+        H.solid([[-4.2, -L, -5], [4.2, -L, -5], [4.2, L, -5], [-4.2, L, -5], [-0.8, -L*0.8, -1.4], [0.8, -L*0.8, -1.4], [0.8, L*0.8, -1.4], [-0.8, L*0.8, -1.4]], 0xeceae0); H.box(-0.9, 0.9, -L*0.8, L*0.8, -1.8, 0.8, W); }],
+        [1, () => { H.solid([[-3, L, -13.4], [3, L, -13.4], [3, L, -7], [-3, L, -7], [-0.9, L + 5, -11], [0.9, L + 5, -11], [0.9, L + 5, -8.8], [-0.9, L + 5, -8.8]], 0x8fb0c0); for(const q of [[-7.6, -2, 0x5f8a9e], [-12.4, -18, 0x4a7084]]) H.plate('bz', [[L + 4.4, -9], [L + 4.4, -11], [L + 9.6, q[1]], [L + 7.6, q[0]]], 0, 0.8, q[2]); }]]; if(H.eye[1] < 0) parts.reverse(); for(const q of parts) q[1](); },
     /* the jar before them in both hands: the glass with the herring in it, its lid */
-    jar: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 9, 3.4, 3.4), 0xd8e4e2); hull(g, at, ring(0, f, h + 0.8, h + 7.6, 2.9, 2.9), 0xc8c49a); hull(g, at, ring(0, f, h + 9, h + 10.6, 3.6, 3.6), 0xc23a2e); },
+    jar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.3, at: [0, 3.5, -5] }), G = 0xd8e4e2; H.turn(0, 0, [[0, 4.8], [0.9, 5.2, G], [9.4, 5.2, 0xc8cba8], [10.6, 5.2, G], [11.8, 4.3, G]], { gloss: true }); if(H.fine){ const a0 = Math.atan2(H.eye[1], H.eye[0]), f = (u, z) => [Math.cos(a0 + u*0.85)*5.2, Math.sin(a0 + u*0.85)*5.2, z]; for(const q of [[2.6, -0.1, 1, 0x6f93a6], [5.1, 0.12, -1, 0x86a4b2], [7.6, -0.06, 1, 0x6f93a6]]){ const [z, o, m, c] = q; H.fill(H.P([f(o - m*0.55, z), f(o - m*1, z + 1.2), f(o - m*1, z - 1.2)]), c); H.fill(H.P([f(o - m*0.7, z), f(o - m*0.1, z + 1.15), f(o + m*0.55, z + 0.8), f(o + m*0.85, z), f(o + m*0.55, z - 0.8), f(o - m*0.1, z - 1.15)]), 0xe8eeee); H.fill(H.P([f(o - m*0.7, z), f(o - m*0.1, z + 1.15), f(o + m*0.55, z + 0.8), f(o + m*0.85, z)]), c); } } H.turn(0, 0, [[11.6, 4.9], [13.8, 4.9, 0xc23a2e], [14.2, 4.6]]); },
     /* Jack's tray of fish before him: the steel tray, the ice, three mackerel on it */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 9, h = at.hand[1];
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 2.4), 0xa8b0b6); hull(g, at, box(-10, 10, f - 7, f + 7, h + 2.4, h + 3.6), 0xeaf4f6);
-      for(let k = 0; k < 3; k++){ const ff = f - 4.5 + k*4.5; hull(g, at, box(-8, 7, ff - 1.4, ff + 1.4, h + 3.6, h + 5.6), k === 1 ? 0x7a9aaa : 0x5f7f90); hull(g, at, [[7, ff, h + 4.6], [10, ff - 2, h + 4.6], [10, ff + 2, h + 4.6], [7, ff, h + 5]], 0x4a6a7a); } },
-    /* Tamsin's roll of white paper, under her arm before her */
-    roll: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] + 2;
-      hull(g, at, [[-12, f - 2.6, h - 2.6], [12, f - 2.6, h - 2.6], [-12, f + 2.6, h - 2.6], [12, f + 2.6, h - 2.6], [-12, f - 2.6, h + 2.6], [12, f - 2.6, h + 2.6], [-12, f + 2.6, h + 2.6], [12, f + 2.6, h + 2.6]], 0xf4f2ec); } });
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }), M = 0xa8b0b6; const F = heldB_open(H, 0, 0, 0, 18, 11.5, 3.4, 19, 12.5, M, 0xeaf4f6, () => { if(H.fine) for(let k = 0; k < 16; k++){ const x = ((k*7) % 16 - 7.5)*2.2, b = ((k*5) % 11 - 5)*2; H.box(x - 1, x + 1, b - 0.8, b + 0.8, 3, 4.2, k % 2 ? 0xffffff : 0xcfe4ea); } H.sort([-7, 0, 7].map((b, k) => [[0, b, 0], () => fish(H, k === 1 ? 1.5 : 0, b, 3.8, k === 1 ? 0x5a86a0 : 0x3f6f88)])); }); F('b', 0, 1, 0.75, 1, 0xd4dade); F('x', 0, 1, 0.75, 1, 0xd4dade); },
+    /* Tamsin's roll of white paper, across both hands before her: its core, its loose end */
+    roll: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 5, 5] }), W = 0xf7f5ef, r = 5.4, L = 23, C = (x, q) => H.ring(0, 0, 0, q, 20).map(v => [x, v[0], v[1]]), x = H.eye[0] > 0 ? L : -L, S = (t0, t1, c, X0, X1) => H.fill(H.P([t0, t1].flatMap((t, k) => { const q = [[X0, Math.cos(t)*r, Math.sin(t)*r], [X1, Math.cos(t)*r, Math.sin(t)*r]]; return k ? q.reverse() : q; })), c); if(H.rec || H.ink){ H.solid(C(-L, r).concat(C(L, r)), W); H.solid([[-L, r, 0], [L, r, 0], [L, r*1.08, -10], [-L, r*1.08, -10]], W); return; }
+      H.fill(convexHull(H.P(C(-L, r).concat(C(L, r)))), 0xe6e3d9); S(0.2, 1.2, W, -L, L); S(1.2, 1.75, 0xffffff, -L, L); const E = [[-L, r*0.98, 1], [L, r*0.98, 1], [L, r*1.08, -10], [-L, r*1.08, -10]]; H.fill(H.P(E), 0xf1eee4); H.fill(H.P([[-L, r*1.01, -1.4], [L, r*1.01, -1.4], [L, r*1.05, -4], [-L, r*1.05, -4]]), 0xdedacd); H.loop([[-L, r*1.08, -9.7], [L, r*1.08, -9.7]], 0.3, 0xc4bfb0);
+      H.fill(H.P(C(x, r)), 0xd9d5c8); for(const q of [4.4, 3.5]) H.loop(C(x, q), 0.16, 0xaaa494); H.fill(H.P(C(x, 2.3)), 0xb08a5a); H.fill(H.P(C(x, 1.6)), 0x4a3826); } });
 }
 function cfBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42649,46 +42590,43 @@ const PC_SEATS = PC_STOOLS.map((a, k) => ({ id: 'st' + k, stand: [a, 238, -Math.
 function pcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3a8f05c5)) >>> 0; }
 /* (one in five takes it away) */
 function pcAway(s){ return pcSeed(s) % 5 === 0; }
+/* (the prop kit's extras for the shops from Pelican Cantina on: a round outline for a plate, a shape of several pieces in one thickness -- their sides
+   first, then their faces, so no joint shows -- a rectangle turned about the hand, a soft taco, an open carton, a bucket, a box kite) */
+function heldC_round(u, v, ru, rv, n){ const o = []; n = n || 20; for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; o.push([u + Math.cos(t)*ru, v + Math.sin(t)*(rv || ru)]); } return o; }
+function heldC_slab(H, L, k, t, c){ for(const Q of L) H.plate('bz', Q, k, t, c); for(const Q of L) H.on('bz', Q, k, t, c); }
+function heldC_turned(u0, u1, v0, v1, an, u, v){ const c = Math.cos(an), s = Math.sin(an); return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(q => [(u || 0) + q[0]*c + q[1]*s, (v || 0) - q[0]*s + q[1]*c]); }
+function heldC_taco(H, x, b, z, fill){ const arc = (r, z0) => { const o = []; for(let k = 0; k <= 10; k++){ const t = k/10*Math.PI; o.push([x + Math.cos(t)*r, z0 + Math.sin(t)*r*0.86]); } return o; }, s = H.eye[1] > 0 ? 1 : -1;
+  H.plate('xz', arc(5.4, z), b - s*1.3, 0.5, 0xdcb670); for(let k = 0; k < 7; k++){ const t = (0.08 + k/6*0.84)*Math.PI, X = x + Math.cos(t)*4.3, Z = z + Math.sin(t)*4.3; H.ball(X, b, Z, 1.25, fill); if(H.fine) H.ball(X + 0.3, b, Z + 0.8, 0.6, [0x5a9a3e, 0xf6f0e6, 0xe0564a][k % 3]); }
+  H.plate('xz', arc(5.4, z), b + s*1.3, 0.5, 0xf2d692); if(H.fine) for(const q of [[-2.4, 1.6], [1, 2.8], [2.8, 1]]) H.on('xz', heldC_round(x + q[0], z + q[1], 0.7, 0.45, 8), b + s*1.3, 0.6, 0xc8924a); }
+function heldC_openBox(H, w, d, h, c, inside, put){ const X = w/2, Y = d/2, sx = H.eye[0] > 0 ? 1 : -1, sb = H.eye[1] > 0 ? 1 : -1, F = 8, fx = s => H.solid([[s*X, -Y, h], [s*X, Y, h], [s*(X + F*0.8), -Y + 1, h - F*0.55], [s*(X + F*0.8), Y - 1, h - F*0.55]], H.lt(c, 0.14)), fb = s => H.solid([[-X, s*Y, h], [X, s*Y, h], [-X + 1, s*(Y + F*0.7), h - F*0.65], [X - 1, s*(Y + F*0.7), h - F*0.65]], H.lt(c, 0.14));
+  fx(-sx); fb(-sb); H.box(-X, X, -Y, Y, 0, h, c); H.mark('z', 0.03, 0.97, 0.04, 0.96, inside); H.seam('b', 0, 0.12, 1, 0.12, H.sh(c), 0.25).seam('x', 0, 0.12, 1, 0.12, H.sh(c), 0.25); put(); fx(sx); fb(sb); }
+function heldC_bucket(H, h, r, c, o){ const T = -8, q = r*0.8, arch = (a, z) => H.arch([-r + 0.4, 0, T - 1], [r - 0.4, 0, T - 1], 9.6, 0.4, o.wire); H.turn(0, 0, [[T - h, q], [T - 1.4, r, c], [T, r + 0.5, o.rim == null ? c : o.rim]], { open: o.in, rim: 1, gloss: true }); if(o.band != null) H.band(0, 0, T - h*0.66, q + (r - q)*0.36 + 0.1, T - h*0.3, q + (r - q)*0.74 + 0.1, o.band); if(o.put) o.put(T); arch(); for(const s of [-1, 1]) H.ball(s*r, 0, T - 1, 0.8, o.wire); }
+/* a box kite, 26 across and 40 tall: two open cells of cloth on four sticks, the far faces seen through the near ones' gap */
+function heldC_boxKite(H, ca, cb){ const w = 13, sx = H.eye[0] > 0 ? 1 : -1, sb = H.eye[1] > 0 ? 1 : -1, W = 0xd8c49a, st = (x, b) => H.rod([x, b, -2], [x, b, 42], 0.55, W), cell = (z, near) => { const s = near ? 1 : -1, cx = near ? ca : H.sh(ca), c2 = near ? cb : H.sh(cb); H.plate('bz', [[-w, z], [w, z], [w, z + 13], [-w, z + 13]], s*sx*w, 0.3, cx, { face: cx }); H.plate('xz', [[-w, z], [w, z], [w, z + 13], [-w, z + 13]], s*sb*w, 0.3, c2, { face: c2 }); };
+  st(-sx*w, -sb*w); cell(0, false); cell(27, false); st(-sx*w, sb*w); st(sx*w, -sb*w); H.rod([-w, -w, 20], [w, w, 20], 0.45, W).rod([-w, w, 20], [w, -w, 20], 0.45, W); cell(0, true); cell(27, true); st(sx*w, sb*w); }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a plate of three tacos on one
    hand; a beer bottle with its lime up at the chest; a tall glass of horchata; a paper bag by its rolled top at their side; Mateo's round tray
    of plates and bottles; Tomás's long knife for the trompo */
 function pcHold(s){
   if(s._pcH && s._pcH.v === s.visit) return s._pcH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* a taco lying on a plate, along x: the folded tortilla (its far half, the filling, its near half) */
-  const taco = (g, at, x, f, h, fill) => { hull(g, at, box(x - 3.4, x + 3.4, f + 0.2, f + 1.6, h, h + 3.6), 0xe8c88a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.8, h + 1.6, h + 4.2), fill);
-    hull(g, at, box(x - 2.2, x + 2.2, f - 0.4, f + 0.4, h + 3.6, h + 4.6), 0x6aa84a); hull(g, at, box(x - 3.4, x + 3.4, f - 1.6, f - 0.2, h, h + 3.4), 0xf0d498); };
-  /* a plate at (x, f, h), r across: the white plate and its coral rim, three tacos on it, a wedge of lime */
-  const plate = (g, at, x, f, h, r) => { hull(g, at, ring(x, f, h, h + 1, r*0.7, r), 0xf6f4ee); hull(g, at, ring(x, f, h + 0.9, h + 1.1, r*0.92, r*0.92), 0xd9735a);
-    for(let k = 0; k < 3; k++) taco(g, at, x, f - r*0.45 + k*r*0.45, h + 1.1, [0xc8542e, 0x8a4a2a, 0xd88a3a][k]);
-    hull(g, at, box(x + r*0.55, x + r*0.8, f - 1, f + 1, h + 1, h + 2.6), 0x8ac44a); };
-  /* a beer bottle at (x, f, h): amber glass, its label, the neck, the lime wedge pushed in its mouth */
-  const bottle = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 5, h + 4, 1.9, 1.9), 0xb87a2a); hull(g, at, ring(x, f, h - 3, h + 1, 1.95, 1.95), 0xf2e2b0);
-    hull(g, at, ring(x, f, h + 4, h + 8, 1.9, 0.9), 0xb87a2a); hull(g, at, box(x - 1, x + 1, f - 1, f + 1, h + 8, h + 9.4), 0x8ac44a); };
-  const seed = pcSeed(s);
+  const seed = pcSeed(s), FILL = [0xb8512c, 0x8a4a2a, 0xd8843a];
+  /* a plate of three tacos, a wedge of lime at its edge */
+  const plate = (H, x, b, z, r) => { H.plateOf(x, b, z, r, { rim: 0xd9735a }); H.sort([-1, 0, 1].map(k => [[x, b + k*r*0.45, 0], () => heldC_taco(H, x - 0.6, b + k*r*0.45, z + 1.2, FILL[k + 1])])); H.ball(x + r*0.72, b + r*0.2, z + 2.4, 1.6, 0x8ac44a); };
+  /* a beer: amber glass, a cream label, the lime pushed in its mouth */
+  const bottle = (H, x, b, z) => { H.bottle(x, b, z, { h: 23, r: 3.1, c: 0xa8641e, label: 0xf2e2b0, stamp: 0xd9735a, cap: 0xc88a3a }); H.solid([[x - 0.8, b, z + 22.6], [x + 0.8, b, z + 22.6], [x - 1.7, b + 0.5, z + 24.6], [x + 2, b - 0.5, z + 25.8], [x + 0.4, b, z + 25.8]], 0x8ac44a); if(H.fine) H.rod([x - 0.4, b, z + 23.6], [x + 1, b, z + 25], 0.4, 0xdcee9a, { flat: true }); };
   return (s._pcH = { v: s.visit, eat: ['tacos', 'beer', 'tacos', 'horchata', 'beer', 'tacos'][(seed >>> 4) % 6],
-    /* a plate of tacos on the near hand before them */
-    tacos: (g, p, K, at) => { if(!at) return; plate(g, at, 0, at.hand[0] + 4, at.hand[1] - 1, 7); },
+    /* a plate of tacos before them in both hands */
+    tacos: (g, p, K, at) => { if(at) plate(heldKit(g, p, K, at, { both: true, at: [0, 11, -1] }), 0, 0, 0, 11); },
     /* the beer up at the chest, the bottle in the hand */
-    beer: (g, p, K, at) => { if(!at) return; bottle(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] + 2); },
-    /* a tall glass of horchata, its cinnamon on the top, a straw */
-    horchata: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1] + 1;
-      hull(g, at, ring(x, f, h - 4, h + 6, 2.2, 2.8), 0xf4eedc); hull(g, at, ring(x, f, h + 5.8, h + 6, 2.6, 2.6), 0xc8925a);
-      hull(g, at, [[x + 0.8, f, h + 5], [x + 1.4, f, h + 5], [x + 2, f + 0.4, h + 11], [x + 2.6, f + 0.4, h + 11]], 0xd9735a); },
-    /* a paper bag by its rolled top at their side, the cantina's coral pelican stamped on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 4, f + 4, h - 13, h - 2), 0xc49a64); hull(g, at, box(x - 2.2, x + 2.2, f - 3.8, f + 3.8, h - 2.2, h + 0.6), 0xb08550);
-      hull(g, at, box(x - 2.7, x + 2.7, f - 2, f + 2, h - 9, h - 5), 0xd9735a); },
+    beer: (g, p, K, at) => { if(at) bottle(heldKit(g, p, K, at, { big: 1.15 }), 0, 0, -3); },
+    /* a tall glass of horchata, a stick of cinnamon and a straw in it */
+    horchata: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.glass(0, 0, -3, { h: 16, r: 4, drink: 0xf0dcb4, fill: 0.9 }); H.on('xb', heldC_round(0, 0, 1.8), 11.5, 0, 0xc8925a); H.rod([-1, 0, 11.6], [-3, 0.5, 18], 0.55, 0x9a5a30).rod([1, 0, 11.6], [3, 1, 20.5], 0.45, 0xd9735a); },
+    /* a paper bag by its rolled top at their side, the cantina's coral stamped on it */
+    bag: (g, p, K, at) => { if(at) heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -23, { w: 14, d: 9, h: 25, c: 0xc49a64, label: 0xd9735a, stamp: 0xf6e8d0 }); },
     /* Mateo's round tray across his forearms: a plate of tacos and two beers */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 1.4, 12, 12), 0x5a3a24); hull(g, at, ring(0, f, h + 1.3, h + 1.6, 11, 11), 0x7a5234);
-      bottle(g, at, -6, f - 4, h + 6.6); bottle(g, at, -2, f - 6, h + 6.6); plate(g, at, 4, f + 3, h + 1.6, 6.5); },
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -1] }); H.tray(0, 0, 0, { r: 20, c: 0x5a3a24, floor: 0x7a5234 }); H.sort([[[-11, -6, 0], () => bottle(H, -11, -6, 1)], [[-4, -13, 0], () => bottle(H, -4, -13, 1)], [[5, 4, 0], () => plate(H, 5, 4, 1, 10.5)]]); },
     /* Tomás's long knife, its black handle in his hand, the blade up the trompo */
-    knife: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 3, h - 0.8, h + 0.8), 0x24221e);
-      hull(g, at, [[x - 0.3, f + 3, h - 0.6], [x + 0.3, f + 3, h - 0.6], [x - 0.3, f + 4, h + 12], [x + 0.3, f + 4, h + 12], [x - 0.3, f + 5.4, h + 10], [x + 0.3, f + 5.4, h - 0.2]], 0xd0d4d8); } });
+    knife: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1 }); H.plate('bz', [[-1.3, 6], [2, 6], [2.4, 30], [0.6, 34], [-1.3, 35]], 0, 0.4, 0xd0d6da); H.on('bz', [[1.2, 6], [2, 6], [2.4, 30], [0.6, 34], [1.2, 30]], 0, 0.5, 0xf2f5f6); H.box(-1, 1, -1.5, 1.7, -7, 6.4, 0x2e2b27); H.dot('x', 0.5, 0.2, 0.4, 0xc3cad0).dot('x', 0.5, 0.85, 0.4, 0xc3cad0); H.box(-1.1, 1.1, -1.6, 2.2, 6, 7.2, 0x9aa0a6); } });
 }
 function pcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42816,38 +42754,28 @@ function tnSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x6c8e9cf5)
    bundle of papers tied with string; Kieran's carton of stock */
 function tnHold(s){
   if(s._tnH && s._tnH.v === s.visit) return s._tnH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = tnSeed(s), MAG = [0xd8443a, 0x2a8ab0, 0xe8a83a, 0x7a4ab0, 0x3a9a5a][(seed >>> 3) % 5];
   return (s._tnH = { v: s.visit,
-    /* today's paper, folded in four, by its fold at their side: the newsprint, the masthead's band, the headline */
-    paper: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.4, x + 1.4, f - 7, f + 7, h - 12, h + 1), 0xece8dc); hull(g, at, box(x - 1.5, x + 1.5, f - 6, f + 6, h - 2.6, h - 0.6), 0x2a4a5a);
-      hull(g, at, box(x - 1.5, x + 1.5, f - 6, f + 2, h - 6, h - 4.4), 0x4a4a4a); },
-    /* a glossy magazine in the near hand before them, its cover */
-    mag: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 5.5, x + 5.5, f - 0.8, f + 0.8, h - 3, h + 12), MAG); hull(g, at, box(x - 5, x + 5, f + 0.6, f + 1, h + 8, h + 11), 0xf6f4ee); },
-    /* a card in its envelope, held up a little */
-    card: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 0.5, f + 0.5, h - 1, h + 8), 0xf2ecd8); hull(g, at, box(x - 3.6, x + 3.6, f + 0.4, f + 0.8, h + 4, h + 7.6), 0xe8d8b0); },
-    /* three postcards fanned in the hand: the beach, the sea, the lighthouse's red */
-    post: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      [[0x4ab0d8, -2.4], [0xe8c060, 0], [0xd8543a, 2.4]].forEach(([c, d]) => hull(g, at, box(x + d - 3, x + d + 3, f - 0.3 + d*0.1, f + 0.3 + d*0.1, h + Math.abs(d)*0.2, h + 5 - Math.abs(d)*0.2), c)); },
-    /* a bag of crisps by its top at their side, puffed */
-    crisps: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 4, f + 4, h - 10, h - 1), [0x3a6ad8, 0xd83a3a, 0x3a9a4a][seed % 3]); hull(g, at, box(x - 2.5, x + 2.5, f - 2.2, f + 2.2, h - 7, h - 4), 0xf2d040);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 4, f + 4, h - 1.2, h + 0.4), 0xd8d8d8); },
-    /* an ice lolly on its stick up at the chest: the stick, the ice in its stripes */
-    lolly: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 0.3, f + 0.3, h, h + 4), 0xd8b880); hull(g, at, box(x - 2.2, x + 2.2, f - 1.2, f + 1.2, h + 4, h + 8), 0xe8443a);
-      hull(g, at, box(x - 2.2, x + 2.2, f - 1.2, f + 1.2, h + 8, h + 11), 0xf6f2e6); hull(g, at, box(x - 2.2, x + 2.2, f - 1.2, f + 1.2, h + 11, h + 14), 0xf2a83a); },
-    /* Frank's bundle of papers before him in both hands, the string round it twice */
-    bundle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      hull(g, at, box(-8, 8, f - 5, f + 5, h, h + 9), 0xece8dc); hull(g, at, box(-8.1, 8.1, f - 0.5, f + 0.5, h - 0.1, h + 9.1), 0xc8a060);
-      hull(g, at, box(-3.5, -2.5, f - 5.1, f + 5.1, h - 0.1, h + 9.1), 0xc8a060); hull(g, at, box(2.5, 3.5, f - 5.1, f + 5.1, h - 0.1, h + 9.1), 0xc8a060); },
-    /* Kieran's carton of stock before him in both hands, its flaps open, sweets in it */
-    carton: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 3;
-      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 10), 0xc49a64); hull(g, at, box(-8, 8, f - 5, f + 5, h + 9, h + 10.4), 0xe8443a); hull(g, at, box(-2, 6, f - 4, f + 3, h + 10, h + 11.4), 0xf2d040); } });
+    /* today's paper, folded in four, by its fold at their side: the masthead's band, the picture, the columns */
+    paper: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), I = 0x6a6a66; H.box(-1.2, 1.2, -10, 10, -27, 2, 0xece8dc); H.mark('x', 0.06, 0.94, 0.68, 0.78, 0x2a4a5a).mark('x', 0.08, 0.5, 0.36, 0.6, 0x8d9a9e); H.seam('x', 0.08, 0.64, 0.92, 0.64, 0x3a3a3a, 0.7); for(let k = 0; k < 5; k++) H.seam('x', 0.57, 0.58 - k*0.05, 0.92, 0.58 - k*0.05, I, 0.35); for(let k = 0; k < 6; k++) H.seam('x', 0.08, 0.3 - k*0.045, 0.46, 0.3 - k*0.045, I, 0.35).seam('x', 0.54, 0.3 - k*0.045, 0.92, 0.3 - k*0.045, I, 0.35); H.seam('b', 0.36, 0, 0.36, 0.97, 0xb8b2a2, 0.25).seam('b', 0.66, 0, 0.66, 0.97, 0xb8b2a2, 0.25); },
+    /* a glossy magazine by its foot, its cover out: the title's band, a face, the lines beside it */
+    mag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [0, 2.5, -1], lean: 0.16 }), W = 0xf6f4ee; H.sheet('xz', 0, 0, 21, 28, MAG, { t: 0.9 }); const O = (Q, c) => H.on('xz', Q, 0, 0.9, c); O([[-9, 21.5], [9, 21.5], [9, 26.2], [-9, 26.2]], W); O([[-4, 0], [9.5, 0], [8, 6], [5.4, 11], [0.4, 11], [-2.6, 6]], H.sh(MAG)); O(heldC_round(2.8, 14.4, 3.7, 4.4), 0xe8b890); O([[-1.2, 15.4], [6.8, 15.4], [6, 19], [3, 20.4], [0, 19.2]], 0x4a3428); for(const v of [17, 14.6, 12.2]) O([[-9, v], [-3.4, v], [-3.4, v + 0.9], [-9, v + 0.9]], 0xf2d040); },
+    /* a birthday card half out of its envelope, held up a little */
+    card: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { at: [0, 2.5, -1], lean: 0.18 }); H.sheet('xz', 0, 1, 11.4, 18, 0xe86a7a, { t: 0.4 }); for(const q of [[-1.5, 14.5, 1.9], [1.5, 14.5, 1.9]]) H.on('xz', heldC_round(q[0], q[1], q[2]), 0, 0.4, 0xfdf6ee); H.on('xz', [[-3.2, 13.8], [3.2, 13.8], [0, 10.4]], 0, 0.4, 0xfdf6ee); H.sheet('xz', 0, 0, 12.6, 9.6, 0xf2e6c8, { t: 0.8 }); H.on('xz', [[-6.3, 9.6], [6.3, 9.6], [0, 4.6]], 0, 0.8, 0xdccca4); },
+    /* three postcards fanned in the hand: the beach, the sea, the lighthouse */
+    post: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2, at: [0, 2.5, -1], lean: 0.12 }), s1 = H.eye[1] > 0 ? 1 : -1;
+      [[-0.5, 0x8ed0ea, 0xecc878, 0x4ab0d8], [0, 0xf6c89a, 0x2f7fa6, 0x3f98c0], [0.5, 0xa8dcf0, 0x5a9a5a, 0x4ab0d8]].forEach(([an, sky, low, mid], k) => { const q = (a, b, c, d) => heldC_turned(a, b, c, d, an), z = s1*(k - 1)*0.4; H.plate('xz', q(-5, 5, 0, 15), z, 0.3, 0xfbf8f0); H.on('xz', q(-4.4, 4.4, 0.6, 14.4), z, 0.3, sky); H.on('xz', q(-4.4, 4.4, 0.6, 8.6), z, 0.3, mid); H.on('xz', q(-4.4, 4.4, 0.6, 5.4), z, 0.3, low);
+        const at2 = heldC_turned(0, 1, k === 2 ? 9 : 11.2, 12, an)[0]; if(k === 2){ H.on('xz', q(-1.2, 1.2, 5, 11.6), z, 0.3, 0xf6f4ee); H.on('xz', q(-1.2, 1.2, 6.6, 8.4), z, 0.3, 0xd8443a); H.on('xz', q(-1.3, 1.3, 10.2, 12.6), z, 0.3, 0xd8443a); } else H.on('xz', heldC_round(at2[0], at2[1], 1.3), z, 0.3, k ? 0xf28a4a : 0xfff0a8); }); },
+    /* a bag of crisps by its top seal at their side, puffed out, a crisp on its label */
+    crisps: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at), c = [0x3a6ad8, 0xd83a3a, 0x3a9a4a][seed % 3], n = H.eye[0] > 0 ? 1 : -1, Q = []; for(const [z, x, b] of [[-19, 0.5, 6.6], [-16, 2.4, 6.4], [-9, 3.2, 6.2], [-3.4, 2, 6.4], [-1, 0.5, 6.6]]) for(const i of [-1, 1]) for(const j of [-1, 1]) Q.push([i*x, j*b*(x > 1 ? 0.9 : 1), z], [i*x*0.3, j*b, z]);
+      H.solid(Q, c); H.plate('bz', heldC_round(0, -10.6, 4.9, 4.4), n*3, 0.3, 0xf2d040); H.plate('bz', heldC_round(0.4, -10.8, 3, 2.3), n*3.1, 0.3, 0xe0a030); if(H.fine) H.on('bz', heldC_round(-0.4, -10.3, 1.6, 1), n*3.1, 0.3, 0xf6cc6a); for(const z of [-20.4, -1.2]) H.box(-0.5, 0.5, -6.6, 6.6, z, z + 2, 0xd8dce0).seam('x', 0, 0.5, 1, 0.5, 0xa8aeb4, 0.3); },
+    /* an ice lolly on its stick up at the chest: the ice in its three stripes */
+    lolly: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }); H.rod([0, 0, -4], [0, 0, 6], 0.55, 0xdcbc84); H.turn(0, 0, [[5, 1.7], [5.8, 2.3, 0xe8443a], [9, 2.3, 0xe8443a], [12, 2.2, 0xf6f2e6], [14.6, 1.8, 0xf2a83a], [15.8, 0.9]], { gloss: true }); },
+    /* Frank's bundle of papers before him in both hands, the string round it both ways, the top one's front page up */
+    bundle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14.5, -5] }), S = 0xc8a060; H.box(-18, 18, -13, 13, 0, 14, 0xe6e1d2, { top: 0xf2eee2 }); for(let k = 1; k < 8; k++) H.seam('b', 0, k/8, 1, k/8, 0xaca594, 0.3).seam('x', 0, k/8, 1, k/8, 0xaca594, 0.3); H.mark('z', 0.06, 0.94, 0.06, 0.24, 0x2a4a5a).mark('z', 0.08, 0.42, 0.36, 0.86, 0x8d9a9e); for(let k = 0; k < 6; k++) H.seam('z', 0.6, 0.36 + k*0.09, 0.92, 0.36 + k*0.09, 0x6a6a66, 0.4);
+      H.mark('b', 0.48, 0.52, 0, 1, S).mark('z', 0.48, 0.52, 0, 1, S).mark('x', 0.47, 0.53, 0, 1, S).mark('z', 0, 1, 0.47, 0.53, S); H.ball(0, 0, 14.6, 1.1, S); },
+    /* Kieran's carton of stock before him in both hands, its flaps open, the sweets' boxes in it */
+    carton: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -9] }); heldC_openBox(H, 34, 26, 20, 0xc89a62, 0x8a6438, () => H.sort([[-10, -5, 6, 5, 0xe8443a, 5], [5, -6, 7, 5, 0xf2d040, 3.4], [-7, 6, 8, 5, 0x3a8ac0, 3], [9, 6, 6, 5, 0x5ab06a, 5.6]].map(q => [[q[0], q[1], 0], () => H.box(q[0] - q[2], q[0] + q[2], q[1] - q[3], q[1] + q[3], 17, 19.5 + q[5], q[4]).mark('z', 0.2, 0.8, 0.3, 0.7, 0xfbf6ea)]))); } });
 }
 function tnBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -42990,32 +42918,21 @@ function saSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5b2d9e47)
    half of cider; a glass of red wine; a dart up by the ear; Kerry's tray of pints; Moira's glass under the pump */
 function saHold(s){
   if(s._saH && s._saH.v === s.visit) return s._saH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* a pint glass at (x, f, h): the beer (ale amber, lager gold, cider pale), its head of foam, the glass's rim over the top */
-  const pint = (g, at, x, f, h, beer, tall) => { const t = tall || 9; hull(g, at, ring(x, f, h, h + t*0.82, 2.2, 2.7), beer); hull(g, at, ring(x, f, h + t*0.82, h + t, 2.7, 2.9), 0xf6efdc); };
-  const seed = saSeed(s);
+  const ALE = 0xa8601e, LAGER = 0xe0a83a, CIDER = 0xe8c860, seed = saSeed(s), pint = (g, p, K, at, c, o) => { if(at) heldKit(g, p, K, at, o).glass(0, 0, -3, { h: 16, drink: c, foam: true }); };
   return (s._saH = { v: s.visit, drink: ['pint', 'pint', 'cider', 'wine', 'pint', 'lager'][(seed >>> 4) % 6],
-    /* a pint of ale up at the chest, the glass in the hand */
-    pint: (g, p, K, at) => { if(!at) return; pint(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] - 2, 0xa8601e); },
-    lager: (g, p, K, at) => { if(!at) return; pint(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] - 2, 0xe0a83a); },
-    /* a half of cider: the smaller glass */
-    cider: (g, p, K, at) => { if(!at) return; pint(g, at, at.a*0.4, at.hand[0] + 2.5, at.hand[1] - 1, 0xe8c860, 6); },
-    /* a glass of red wine by its stem: the foot, the stem, the bowl and the wine in it */
-    wine: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, ring(x, f, h - 3, h - 2.6, 2, 2), 0xe4ecee); hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 3, h + 1.5), 0xe4ecee);
-      hull(g, at, ring(x, f, h + 1.5, h + 4, 1.4, 2.6), 0x8a1e2a); hull(g, at, ring(x, f, h + 4, h + 6.4, 2.6, 2.4), 0xe8f0f2); },
-    /* a dart up by the ear, its point forward: the flights, the barrel, the point */
-    dart: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.4, x + 1.4, f - 3.5, f - 2.4, h - 0.2, h + 1.6), 0xc8342a); hull(g, at, box(x - 0.4, x + 0.4, f - 2.4, f + 2, h - 0.4, h + 0.4), 0x9aa0a6);
-      hull(g, at, box(x - 0.15, x + 0.15, f + 2, f + 4.2, h - 0.15, h + 0.15), 0xd8dce0); },
+    /* a pint in the hand: its head of foam up in the glass */
+    pint: (g, p, K, at) => pint(g, p, K, at, ALE), lager: (g, p, K, at) => pint(g, p, K, at, LAGER),
+    /* a half of cider: the smaller glass, no head */
+    cider: (g, p, K, at) => { if(at) heldKit(g, p, K, at, { big: 1.35 }).glass(0, 0, -2.6, { h: 12, r: 3.6, drink: CIDER }); },
+    /* a glass of red wine by its stem */
+    wine: (g, p, K, at) => { if(at) heldKit(g, p, K, at).wine(0, 0, -4.4, {}); },
+    /* a dart along the arm, its point forward: the flights, the barrel, the point */
+    dart: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.45, at: [0, 0, 5] }); H.plate('bz', [[-1.8, -7.6], [1.8, -7.6], [1.8, -4.6], [0, -3], [-1.8, -4.6]], 0, 0.3, 0xc8342a); H.plate('xz', [[-1.8, -7.6], [1.8, -7.6], [1.8, -4.6], [0, -3], [-1.8, -4.6]], 0, 0.3, 0xe0564a); H.rod([0, 0, -4], [0, 0, 1], 0.35, 0x3a3f45); H.rod([0, 0, 1], [0, 0, 7.5], 0.75, 0x9aa0a6); H.rod([0, 0, 7.5], [0, 0, 11], 0.26, 0xd8dce0); },
     /* Kerry's round tray across her forearms: three pints and a half */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, ring(0, f, h, h + 1.2, 11, 11), 0x9a7a30); hull(g, at, ring(0, f, h + 1.1, h + 1.4, 10, 10), 0xc9a24a);
-      pint(g, at, -5, f - 4, h + 1.4, 0xa8601e); pint(g, at, 4, f - 4, h + 1.4, 0xe0a83a); pint(g, at, -4, f + 4, h + 1.4, 0xa8601e); pint(g, at, 5, f + 4, h + 1.4, 0xe8c860, 6); },
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -1] }); H.tray(0, 0, 0, { r: 18, c: 0xc9a24a, floor: 0x9a7a30 });
+      H.sort([[-7, -6, ALE], [7, -6, LAGER], [-7, 7, ALE], [7, 7, CIDER]].map(q => [[q[0], q[1], 0], () => H.glass(q[0], q[1], 1, q[2] === CIDER ? { h: 11, r: 3.5, drink: CIDER } : { drink: q[2], foam: true })])); },
     /* the glass Moira fills under the pump, held up before her */
-    fill: (g, p, K, at) => { if(!at) return; pint(g, at, at.a*0.3, at.hand[0] + 3, at.hand[1] - 1, 0xa8601e); } });
+    fill: (g, p, K, at) => pint(g, p, K, at, ALE) });
 }
 function saBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43142,42 +43059,27 @@ function swSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b4ed1)
    of fudge tied with ribbon; a bar of fudge in wax paper; Poppy's scoop of sweets; Wilf's fudge knife */
 function swHold(s){
   if(s._swH && s._swH.v === s.visit) return s._swH;
-  const hull = heldHull;
-  const box = heldBox;
-  const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r], [x + Math.cos(t)*r, f + 0.6, z + Math.sin(t)*r]); } return o; };
   const seed = swSeed(s), LOL = [[0xe2574c, 0xf6f2ea], [0x4aa8c4, 0xf6f2ea], [0x7ac48a, 0xf2d040]][(seed >>> 3) % 3];
   return (s._swH = { v: s.visit,
-    /* a striped paper bag of pick and mix by its rolled top at their side: the bag, its coral stripes, the fold */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 4, f + 4, h - 12, h - 1), 0xfbf6f0);
-      for(const d of [-2.6, 0.4, 3.2]) hull(g, at, box(x - 2.1, x + 2.1, f + d - 0.8, f + d + 0.8, h - 12, h - 2.4), 0xe2574c);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 4, f + 4, h - 1.8, h + 0.2), 0xe8ded4); },
-    /* a quarter of humbugs in a white paper bag, its corners twisted, held up a little */
-    quarter: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 3.5, x + 3.5, f - 1.6, f + 1.6, h - 2, h + 6), 0xf6f4ee); hull(g, at, box(x - 4.5, x - 3, f - 0.8, f + 0.8, h + 4.5, h + 7), 0xe8e4da);
-      hull(g, at, box(x + 3, x + 4.5, f - 0.8, f + 0.8, h + 4.5, h + 7), 0xe8e4da); hull(g, at, box(x - 3, x + 3, f + 1.4, f + 1.8, h + 1, h + 3), 0x7cc8b8); },
-    /* a stick of rock up before them: pink, its white end with the letters through it */
-    rock: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h - 4, h + 14), 0xf28aa8); hull(g, at, box(x - 1.35, x + 1.35, f - 1.35, f + 1.35, h + 13, h + 14.4), 0xfbf6f0);
-      hull(g, at, box(x - 1.35, x + 1.35, f + 1.2, f + 1.4, h, h + 10), 0xe2574c); },
-    /* a swirl lollipop on its stick up at the chest: the stick, the disc turned to face forward, its swirl in two colours, the middle */
-    lolly: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 2.5, h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 2, h + 8), 0xf2ece0);
-      hull(g, at, disc(x, f, h + 13, 6), LOL[0]); hull(g, at, disc(x, f + 0.7, h + 13, 4.2), LOL[1]); hull(g, at, disc(x, f + 1.4, h + 13, 2.6), LOL[0]); hull(g, at, disc(x, f + 2.1, h + 13, 1.1), LOL[1]); },
+    /* a striped paper bag of pick and mix by its rolled top at their side */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); H.bag(0, 0, -20, { w: 13, d: 7, h: 22, c: 0xfbf6f0 }); H.bx = [-3.5, 3.5, -6.5, 6.5, -20, -3]; for(let k = 0; k < 4; k++) H.mark('x', 0.04 + k*0.25, 0.17 + k*0.25, 0, 1, 0xe2574c); for(let k = 0; k < 2; k++) H.mark('b', 0.12 + k*0.5, 0.38 + k*0.5, 0, 1, 0xe2574c); },
+    /* a quarter of humbugs in a white paper bag, its two corners twisted, held up a little */
+    quarter: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { at: [0, 2.5, -1] }), W = 0xf8f6f0, Q = [], n = H.eye[1] > 0 ? 1 : -1; for(const [z, b, x] of [[0, 2, 5], [3, 2.8, 5.8], [9, 2.6, 5.8], [13, 0.6, 6]]) for(const i of [-1, 1]) for(const j of [-1, 1]) Q.push([j*x, i*b, z]); for(const j of [-1, 1]) H.solid([[j*5.2, 0, 11.6], [j*6, 0, 10.4], [j*8.8, 0.6, 14.4], [j*7.2, -0.6, 15.6], [j*9, 0, 13]], 0xe6e1d4);
+      H.solid(Q, W); H.plate('xz', heldC_round(0, 8, 3.6), n*2.7, 0.2, 0x7cc8b8); for(const a of [-1.3, 0, 1.3]) H.on('xz', heldC_turned(-0.4, 0.4, a ? -1.8 : -2.7, a ? 1.8 : 2.7, 0.4, a, 8), n*2.7, 0.2, 0x2f2a26); if(H.fine) H.rod([-5.4, n*0.8, 12], [5.4, n*0.8, 12], 0.2, 0xc8c2b2, { flat: true }); },
+    /* a stick of rock up before them: pink, white under its wrapper's red band, the red heart through its end */
+    rock: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.4 }); H.turn(0, 0, [[-7, 1.45], [5.4, 1.45, 0xf28aa8], [6.4, 1.45, 0xfbf6f0], [8.4, 1.45, 0xe2574c], [9.4, 1.45, 0xfbf6f0], [16, 1.45, 0xf28aa8]], { open: 0xfbf6f0, rim: 0.28, flat: true, gloss: true }); H.on('xb', heldC_round(0, 0, 0.6, 0.6, 10), 16, 0, 0xe2574c); },
+    /* a swirl lollipop on its stick up at the chest, its disc facing forward, its swirl in two colours */
+    lolly: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3 }), z = 14, r = 5.4; H.rod([0, 0, -7], [0, 0, 9.4], 0.45, 0xf2ece0); H.plate('xz', heldC_round(0, z, r, r, 24), 0, 1.5, LOL[0]);
+      for(let k = 0; k < 5; k++){ const Q = [], a = k/5*Math.PI*2, w = Math.PI/5; for(let i = 0; i <= 6; i++){ const f = i/6, t = a + f*1.5; Q.push([Math.cos(t)*r*f, z + Math.sin(t)*r*f]); } for(let i = 6; i > 0; i--){ const f = i/6, t = a + f*1.5 + w; Q.push([Math.cos(t)*r*f, z + Math.sin(t)*r*f]); } H.on('xz', Q, 0, 1.5, LOL[1]); } },
     /* a box of fudge tied with coral ribbon, before them in both hands */
-    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-6, 6, f - 3.5, f + 3.5, h, h + 4), 0xf4ead0); hull(g, at, box(-0.8, 0.8, f - 3.6, f + 3.6, h - 0.1, h + 4.2), 0xe2574c);
-      hull(g, at, box(-6.1, 6.1, f - 0.6, f + 0.6, h - 0.1, h + 4.2), 0xe2574c); hull(g, at, box(-2, 2, f - 1.4, f + 1.4, h + 4, h + 5.4), 0xec7a70); },
-    /* a bar of fudge in wax paper, in the hand at the chest */
-    bar: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 3.4, x + 3.4, f - 1.4, f + 1.4, h, h + 2.6), 0xc89a5a); hull(g, at, box(x - 3.6, x + 3.6, f - 1.5, f + 1.5, h + 2.4, h + 3), 0xf4f0e2); },
-    /* Poppy's steel scoop, a heap of sweets in it */
-    scoop: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 3, f, h - 0.6, h + 0.6), 0x9aa0a6); hull(g, at, box(x - 3, x + 3, f, f + 6, h - 1, h + 2.4), 0xc4c9ce);
-      hull(g, at, box(x - 2.4, x + 2.4, f + 1, f + 5.4, h + 2, h + 3.6), [0xe2574c, 0xf2d040, 0x7ac48a][seed % 3]); },
-    /* Wilf's fudge knife: the wooden handle, the long blade forward and down */
-    knife: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.7, x + 0.7, f - 1, f + 4, h - 0.7, h + 0.7), 0x6a4a2a); hull(g, at, box(x - 0.25, x + 0.25, f + 4, f + 15, h - 2.4, h + 0.6), 0xd8dce0); } });
+    box: (g, p, K, at) => { if(at) heldKit(g, p, K, at, { both: true, at: [0, 7.5, -3] }).lidBox(0, 0, 0, { w: 19, d: 13, h: 5.5, lh: 2.4, c: 0xe6d6ae, lid: 0xf4ead0, ribbon: 0xe2574c }); },
+    /* a bar of fudge, its wax paper turned down off the top half */
+    bar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 0.5, 0] }), F = 0xc08a4a, D = 0x946030; H.box(-2.6, 2.6, -1.4, 1.4, -4, 6.4, 0xf4f0e2, { top: 0xdcd6c2 }); H.solid([[-2.6, -1.4, 6.4], [2.6, -1.4, 6.4], [-2.6, 1.4, 6.4], [2.6, 1.4, 6.4], [-3.3, -2, 4.8], [3.3, -2, 4.8], [-3.3, 2, 4.8], [3.3, 2, 4.8]], 0xfdfaf0); H.box(-2.3, 2.3, -1.1, 1.1, 6.4, 13.6, F); H.seam('b', 0.5, 0, 0.5, 1, D, 0.35).seam('b', 0, 0.33, 1, 0.33, D, 0.35).seam('b', 0, 0.67, 1, 0.67, D, 0.35).seam('z', 0.5, 0, 0.5, 1, D, 0.35); },
+    /* Poppy's steel scoop held level before her, a heap of sweets in it */
+    scoop: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at), M = 0xc4cbd0, C = [0xe2574c, 0xf2d040, 0x7ac48a, 0xf28aa8, 0x4aa8c4]; H.rod([0, -5, 0], [0, 6, 0], 1.1, 0x9aa2a8); H.solid([[-3.6, 5.5, -1], [3.6, 5.5, -1], [-4.4, 5.5, 3], [4.4, 5.5, 3], [-3, 6, -2.4], [3, 6, -2.4], [-3.4, 17, -2.4], [3.4, 17, -2.4], [-4.4, 15, 3], [4.4, 15, 3]], M); H.on('xb', [[-3.7, 6.2], [3.7, 6.2], [3.7, 14.6], [-3.7, 14.6]], 3, 0.1, 0x8d959b);
+      const L = []; for(let k = 0; k < 9; k++){ const x = (k % 3 - 1)*2.4, b = 7.8 + Math.floor(k/3)*2.7, z = 3.2 + (k === 4 ? 1.6 : k % 2 ? 0.8 : 0); L.push([[x, b, z], () => H.ball(x, b, z, 1.5, C[(k*3 + seed) % 5], { gloss: true })]); } H.sort(L); },
+    /* Wilf's fudge knife: the wooden handle, the long blade on along his arm, its edge down */
+    knife: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.1, at: [0, 0, 2] }); H.plate('bz', [[-1.4, 6], [2.4, 6], [2.6, 27], [0.4, 29], [-1.4, 28]], 0, 0.4, 0xccd2d6); H.on('bz', [[1.4, 6], [2.4, 6], [2.6, 27], [1.6, 28]], 0, 0.5, 0xf4f6f7); H.box(-1, 1, -1.5, 1.7, -7, 6.4, 0x7a5430); H.dot('x', 0.5, 0.86, 0.4, 0xe2c46a).dot('x', 0.5, 0.16, 0.4, 0xe2c46a); H.box(-1.1, 1.1, -1.6, 1.9, 6, 7, 0xc9a24a); } });
 }
 function swBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43310,31 +43212,21 @@ function tcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b4ed1)
    handle before them; a twin-bell alarm clock in one hand; a pocket watch on its chain; Edwin's loupe and screwdriver; Tom's winding key */
 function tcHold(s){
   if(s._tcH && s._tcH.v === s.visit) return s._tcH;
-  const hull = heldHull;
-  const box = heldBox;
-  const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r], [x + Math.cos(t)*r, f + 0.6, z + Math.sin(t)*r]); } return o; };
-  const seed = tcSeed(s), BELL = [0xc9a24a, 0xb8bcc2, 0x2c5a6b][(seed >>> 3) % 3];
+  const seed = tcSeed(s), BELL = [0xc9a24a, 0xb8bcc2, 0x2c5a6b][(seed >>> 3) % 3], BR = 0xc9a24a, BRD = 0x9a7a30, BRL = 0xe2c46a, DIAL = 0xf6f0dc, INK = 0x2b3138;
+  /* a dial on a plate's face at (u, v): its rim, the marks round it, its two hands */
+  const dial = (H, pl, u, v, r, k, t, rim) => { H.on(pl, heldC_round(u, v, r), k, t, rim); H.on(pl, heldC_round(u, v, r*0.86), k, t, DIAL); const L = (a, r0, r1, w) => { const c = Math.sin(a), n = Math.cos(a); H.on(pl, [[u + c*r0 - n*w, v + n*r0 + c*w], [u + c*r0 + n*w, v + n*r0 - c*w], [u + c*r1 + n*w, v + n*r1 - c*w], [u + c*r1 - n*w, v + n*r1 + c*w]], k, t, INK); }; if(H.fine) for(let i = 0; i < 12; i++) L(i*Math.PI/6, r*(i % 3 ? 0.7 : 0.62), r*0.78, r*0.03); L(-1.05, -r*0.1, r*0.42, r*0.05); L(1.05, -r*0.1, r*0.62, r*0.04); };
   return (s._tcH = { v: s.visit,
-    /* a brass carriage clock before them in both hands: its case, the glass front with the white dial behind it, the handle over the top */
-    carriage: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-4.5, 4.5, f - 3, f + 3, h, h + 10), 0xc9a24a); hull(g, at, box(-5, 5, f - 3.4, f + 3.4, h + 10, h + 11.4), 0x9a7a30);
-      hull(g, at, disc(0, f + 3.1, h + 5.4, 3.2), 0xf6f0dc); hull(g, at, box(-0.3, 0.3, f + 3.6, f + 3.9, h + 5.2, h + 7.6), 0x2b3138);
-      hull(g, at, box(-3.6, 3.6, f - 0.5, f + 0.5, h + 13, h + 14), 0xe2c46a); hull(g, at, box(-3.6, -2.8, f - 0.5, f + 0.5, h + 11, h + 14), 0xe2c46a); hull(g, at, box(2.8, 3.6, f - 0.5, f + 0.5, h + 11, h + 14), 0xe2c46a); },
-    /* a twin-bell alarm clock in the hand at the chest: the drum, the dial on its face, the two bells and the hammer between */
-    alarm: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, disc(x, f - 1.4, h + 4, 4.4).concat(disc(x, f + 1.2, h + 4, 4.4)), BELL); hull(g, at, disc(x, f + 1.9, h + 4, 3.6), 0xf6f0dc);
-      hull(g, at, box(x - 0.25, x + 0.25, f + 2.6, f + 2.9, h + 4, h + 6.6), 0x2b3138);
-      for(const d of [-3, 3]) hull(g, at, disc(x + d, f - 0.2, h + 9, 2.2), 0xe2c46a); hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h + 8, h + 10.6), 0x6a6e72); },
-    /* a pocket watch on its chain in the hand, its case open toward them: the gold case, the white dial, the bow and the chain hanging */
-    watch: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, disc(x, f, h + 4, 3.2), 0xd8b450); hull(g, at, disc(x, f + 0.7, h + 4, 2.6), 0xf6f0dc);
-      hull(g, at, box(x - 0.8, x + 0.8, f - 0.3, f + 0.3, h + 7, h + 8.4), 0xd8b450); hull(g, at, box(x - 0.3, x + 0.3, f - 0.3, f + 0.3, h - 4, h + 1), 0xe2c46a); },
-    /* Edwin's loupe in one hand and a fine screwdriver */
-    driver: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 4, h - 0.8, h + 0.8), 0x2c5a6b); hull(g, at, box(x - 0.25, x + 0.25, f + 4, f + 10, h - 1.6, h + 0.2), 0xd8dce0); },
-    /* Tom's brass winding key, its crank */
-    key: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f, f + 6, h - 0.6, h + 0.6), 0xc9a24a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.6, h - 0.8, h + 0.8), 0xe2c46a); } });
+    /* a brass carriage clock before them in both hands: its plinth, its glass sides, the dial, the handle over the top */
+    carriage: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 7, -6] }), G = 0x4a4436; H.box(-8.6, 8.6, -6.6, 6.6, 0, 2.6, BR); H.box(-7.4, 7.4, -5.6, 5.6, 2.6, 17, BR); H.mark('x', 0.14, 0.86, 0.08, 0.92, G).mark('x', 0.2, 0.32, 0.12, 0.88, 0x8aa0a4).mark('b', 0.1, 0.9, 0.06, 0.94, H.eye[1] > 0 ? 0xefe6cc : G); if(H.eye[1] > 0) dial(H, 'xz', 0, 10.4, 4.9, 0, 11.3, BRD); H.box(-8.6, 8.6, -6.6, 6.6, 17, 19.4, BR); H.arch([-6.4, 0, 19.4], [6.4, 0, 19.4], 5, 0.7, BRL); for(const x of [-6.4, 6.4]) H.ball(x, 0, 19.6, 1, BR); },
+    /* a twin-bell alarm clock in the hand at the chest: the drum on its feet, the dial, the two bells and the hammer between */
+    alarm: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.35, at: [0, 2.5, 1] }), z = 5.2; for(const x of [-3, 3]) H.rod([x*0.8, 0, 1], [x*1.25, 0, -1.4], 0.55, 0x6a6e72); H.arch([-3, 0, 11], [3, 0, 11], 3.8, 0.35, 0x8a8e92); H.rod([0, 0, 9.6], [0, 0, 12.6], 0.35, 0x6a6e72).ball(0, 0, 12.8, 0.9, 0x6a6e72); H.plate('xz', heldC_round(0, z, 5.2, 5.2, 24), 0, 5, BELL); if(H.eye[1] > 0) dial(H, 'xz', 0, z, 4.5, 0, 5.2, H.lt(BELL, 0.4)); else { H.on('xz', heldC_round(0, z, 4.2), 0, 5, H.sh(BELL)); H.on('xz', heldC_round(0, z, 1.1, 1.1, 10), 0, 5.1, BRL); }
+      for(const x of [-3.2, 3.2]) H.rod([x, 0, z + 4], [x*1.05, 0, z + 6], 0.4, 0x6a6e72).turn(x*1.05, 0, [[z + 5.2, 2.5], [z + 6.4, 2.3, BRL], [z + 7.4, 1.4], [z + 7.8, 0.5]], { gloss: true }); },
+    /* a pocket watch held up on its open palm: the gold case, the white dial, its bow, the chain hanging down from it */
+    watch: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 2.4, 2] }), z = 5.2, G = 0xd8b450; H.loop([[0, 0, 9.8], [1.6, -1, 9.2], [2.8, -2, 5], [2.9, -2.4, -1], [2.4, -2.4, -8], [1.8, -2.2, -10.5]], 0.3, G); H.plate('xz', heldC_round(0, z, 3.6, 3.6, 24), 0, 1.3, G); if(H.eye[1] > 0) dial(H, 'xz', 0, z, 3.4, 0, 1.4, BRL); else H.on('xz', heldC_round(0, z, 2.6), 0, 1.4, BRL); H.rod([0, 0, z + 3.4], [0, 0, z + 4.5], 0.6, BRL); H.arch([-0.9, 0, z + 4.2], [0.9, 0, z + 4.2], 1.6, 0.25, G); },
+    /* Edwin's fine screwdriver, on along his arm: the turned handle, its brass collar, the steel */
+    driver: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.4, at: [0, 0, 4] }); H.rod([0, 0, 7], [0, 0, 14.4], 0.36, 0xd8dce0); H.solid([[-0.8, -0.2, 15.6], [0.8, -0.2, 15.6], [-0.8, 0.2, 15.6], [0.8, 0.2, 15.6], [-0.3, 0, 13.8], [0.3, 0, 13.8]], 0xeef1f3); H.turn(0, 0, [[-7, 0.9], [-6.2, 1.3, 0x3c7488], [4, 1.1, 0x3c7488], [5.4, 0.9, 0x3c7488], [7.4, 0.7, BRL]], { gloss: true }); },
+    /* Tom's brass winding key: its cross bar in his fist, the shaft on to its square socket */
+    key: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.2 }); H.rod([0, 0, 0], [0, 0, 15], 0.95, BR); H.box(-1.5, 1.5, -1.5, 1.5, 13.5, 18, BRD, { top: 0x3a3226 }); H.turn(0, 0, [[4.8, 1.5], [6.4, 1.5, BRL]]); H.rod([-8, 0, 0], [8, 0, 0], 1, BRL); for(const x of [-8, 8]) H.ball(x, 0, 0, 1.7, BR, { gloss: true }); } });
 }
 function tcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43463,33 +43355,21 @@ function iwSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    bar stock over his shoulder */
 function iwHold(s){
   if(s._iwH && s._iwH.v === s.visit) return s._iwH;
-  const hull = heldHull;
-  const box = heldBox;
-  const IRON = 0x34383c, IRONL = 0x5a6066, GLOW = 0xf08a3a, HOT = 0xfcd27a, WOOD = 0x8a6038;
+  const IRON = 0x3e4348, IRONL = 0x6a7178, GLOW = 0xf08a3a, HOT = 0xfcd27a, WOOD = 0xa87a48;
   return (s._iwH = { v: s.visit,
-    /* a horseshoe in the hand, its toe down: the two branches and the toe, short bars round the U */
-    shoe: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      for(let k = 0; k < 7; k++){ const t0 = Math.PI*(0.05 + k/7*0.9), t1 = Math.PI*(0.05 + (k + 1)/7*0.9);
-        hull(g, at, [[x + Math.cos(t0)*4.4, f, h + 5 - Math.sin(t0)*5.4], [x + Math.cos(t1)*4.4, f, h + 5 - Math.sin(t1)*5.4], [x + Math.cos(t0)*4.4, f + 1.2, h + 5 - Math.sin(t0)*5.4], [x + Math.cos(t1)*4.4, f + 1.2, h + 5 - Math.sin(t1)*5.4],
-          [x + Math.cos(t0)*2.6, f, h + 5 - Math.sin(t0)*3.4], [x + Math.cos(t1)*2.6, f, h + 5 - Math.sin(t1)*3.4]], k % 2 ? IRON : IRONL); } },
-    /* a poker from the fire irons, held by its twisted handle, the rod down by their leg */
-    poker: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 0.6, f + 0.6, h - 34, h), IRON); hull(g, at, box(x - 1.6, x + 1.6, f - 0.7, f + 0.7, h, h + 6), IRONL);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 0.5, f + 2.4, h - 34, h - 32), IRON); },
-    /* a bar of three coat hooks in both hands before them */
-    hooks: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-9, 9, f, f + 1.2, h, h + 2.4), IRON);
-      for(const x of [-6, 0, 6]){ hull(g, at, box(x - 0.6, x + 0.6, f + 1, f + 4, h - 0.5, h + 0.7), IRONL); hull(g, at, box(x - 0.6, x + 0.6, f + 3.4, f + 4.4, h + 0.4, h + 3.2), IRONL); } },
-    /* Jack's hammer: the ash handle, the head across its end */
-    hammer: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.7, x + 0.7, f - 1, f + 9, h - 0.7, h + 0.7), WOOD); hull(g, at, box(x - 1.8, x + 1.8, f + 8, f + 11, h - 1.8, h + 2.6), IRON); },
-    /* the tongs, the bar in their jaws, its end glowing */
-    tongs: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 1, f + 14, h - 0.6, h + 0.2), IRON); hull(g, at, box(x - 0.5, x + 0.5, f - 1, f + 14, h + 0.6, h + 1.4), IRONL);
-      hull(g, at, box(x - 0.8, x + 0.8, f + 14, f + 22, h - 0.4, h + 1.2), GLOW); hull(g, at, box(x - 0.7, x + 0.7, f + 19, f + 23, h - 0.3, h + 1.1), HOT); },
-    /* Kit's length of bar over his shoulder */
-    bar: (g, p, K, at) => { if(!at) return; const x = at.a*0.9, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.9, x + 0.9, f - 22, f + 18, h + 1, h + 2.8), IRONL); } });
+    /* a horseshoe by its toe, its two branches up: the groove round it, the nail holes in it */
+    shoe: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3, at: [0, 2, 5.4] }), P = (t, r) => { const a = Math.PI*(-0.24 + t*1.48) + Math.PI; return [Math.cos(a)*r*0.92, 5.6 + Math.sin(a)*r]; }, L = []; for(let k = 0; k < 12; k++) L.push([P(k/12, 6.2), P((k + 1)/12, 6.2), P((k + 1)/12, 3.7), P(k/12, 3.7)]);
+      for(const Q of L) H.plate('xz', Q, 0, 1.3, IRONL); for(const Q of L) H.on('xz', Q, 0, 1.3, IRONL); for(let k = 1; k < 11; k++) H.on('xz', [P(k/12, 5.4), P((k + 1)/12, 5.4), P((k + 1)/12, 4.7), P(k/12, 4.7)], 0, 1.3, IRON); if(H.fine) for(const t of [0.17, 0.28, 0.39, 0.61, 0.72, 0.83]){ const q = P(t, 5.05); H.on('xz', heldC_round(q[0], q[1], 0.42, 0.42, 8), 0, 1.4, 0xd8dce0); } },
+    /* a poker from the fire irons, held by its twisted handle, the rod down by their leg to its spur */
+    poker: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.rod([0, 0, -50], [0, 0, -6], 0.7, IRON); H.rod([0, 0, -46], [0, 4.4, -49.5], 0.65, IRON, { rB: 0.3 }); H.turn(0, 0, [[-7.6, 1.5], [-6.4, 1.5, 0xc9a24a]]); H.rod([0, 0, -6.4], [0, 0, 8], 1.15, IRONL); if(H.fine) for(let k = 0; k < 9; k++) H.rod([-1, 0.4, -5.6 + k*1.5], [1, 0.4, -4.8 + k*1.5], 0.24, IRON, { flat: true }); H.arch([0, -1.6, 7.6], [0, 1.6, 7.6], 4, 0.6, IRONL); },
+    /* a rail of three coat hooks in both hands before them */
+    hooks: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 2.5, -2] }), hk = x => { H.rod([x, 1, 4.6], [x, 4.4, 7.6], 0.6, IRONL).ball(x, 4.6, 7.8, 1.1, IRONL); H.loop([[x, 1, 2.4], [x, 3.4, 0.4], [x, 5.4, -0.2], [x, 6.6, 1.2], [x, 6.8, 3]], 0.6, IRONL); H.ball(x, 6.8, 3.4, 1, IRONL); }, put = () => { for(const x of [-14, 0, 14]) hk(x); }; if(H.eye[1] < 0) put(); H.box(-22, 22, 0, 1.2, 0, 6.4, IRON); H.mark('b', 0.02, 0.98, 0.1, 0.9, 0x51585e); for(const u of [0.06, 0.34, 0.66, 0.94]) H.dot('b', u, 0.5, 0.6, 0xc3cad0); if(H.eye[1] >= 0) put(); },
+    /* Jack's hammer: the ash handle across his fist, the head at its end, flat one side and drawn to a peen the other */
+    hammer: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1 }); H.rod([0, 0, -9], [0, 0, 24], 1.35, WOOD, { rB: 1.1 }); const pe = () => H.solid([[-2.3, -2.5, 20], [2.3, -2.5, 20], [-2.3, -2.5, 25], [2.3, -2.5, 25], [-2.3, -7.4, 22], [2.3, -7.4, 22], [-2.3, -7.4, 23], [2.3, -7.4, 23]], IRON), hd = () => { H.box(-2.6, 2.6, -2.6, 5, 19.6, 25.4, IRON); H.box(-2.9, 2.9, 5, 7, 19.3, 25.7, IRONL); }; if(H.eye[1] > 0){ pe(); hd(); } else { hd(); pe(); } H.box(-0.8, 0.8, -1, 1, 25.4, 26.2, H.lt(WOOD)); },
+    /* the tongs on along his arm: the two reins, the rivet, the bar in the jaws, its end glowing */
+    tongs: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1 }); H.box(-1, 1, -1, 1, 25, 34, GLOW); H.box(-1, 1, -1, 1, 34, 41, HOT); H.rod([0, 1.4, -4], [0, 0.6, 18], 0.7, IRONL).rod([0, -1.4, -4], [0, -0.6, 18], 0.7, IRON); H.loop([[0, -0.6, 18], [0, 2, 22], [0, 1.8, 29]], 0.85, IRON).loop([[0, 0.6, 18], [0, -2, 22], [0, -1.8, 29]], 0.85, IRONL); H.ball(0, 0, 18.6, 1.6, IRON).ball(0, 0, 18.6, 0.7, 0xc3cad0); },
+    /* Kit's length of bar over his shoulder, its cut ends bright */
+    bar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [0, 0, 2.5] }); H.box(-1.5, 1.5, -40, 28, -1.5, 1.5, IRONL).mark('b', 0.12, 0.88, 0.12, 0.88, 0xc3cad0); H.seam('x', 0, 0.5, 1, 0.5, IRON, 0.35); } });
 }
 function iwBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43616,36 +43496,22 @@ function sgSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x6c8e9cf5)
    a ring box; a transistor radio by its strap; a brass telescope; Manny's loupe; Luis's tagging gun */
 function sgHold(s){
   if(s._sgH && s._sgH.v === s.visit) return s._sgH;
-  const hull = heldHull;
-  const box = heldBox;
-  const BRASS = 0xc9a24a, BRASSD = 0x9a7a30, CASE = 0x2a2a2e, CASEL = 0x3e3e44, RED = 0x8a2a34;
+  const BRASS = 0xc9a24a, BRASSD = 0x9a7a30, CASE = 0x3a363a, CASEL = 0x5a545a, RED = 0x8a2a34;
   return (s._sgH = { v: s.visit,
-    /* a guitar in its hard case, carried by the handle at their side: the body end behind, the neck end forward, the handle over */
-    guitar: (g, p, K, at) => { if(!at) return; const x = at.a*0.9, f = at.hand[0], h = at.hand[1];
-      const oval = (fc, zc, rf, rz) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; for(const dx of [-2.6, 2.6]) o.push([x + dx, fc + Math.cos(t)*rf, zc + Math.sin(t)*rz]); } return o; };
-      hull(g, at, oval(f - 9, h - 12, 13, 11).concat(box(x - 2.6, x + 2.6, f + 2, f + 20, h - 15, h - 4)), CASE);                     // (the body end, rounded, and the neck)
-      hull(g, at, oval(f + 21, h - 9.5, 4, 5), CASE);                                                                                   // (the head end)
-      hull(g, at, oval(f - 9, h - 12, 12, 0.8).concat(box(x - 2.8, x + 2.8, f + 2, f + 22, h - 10.2, h - 9.2)), CASEL);               // (the seam round its middle)
-      hull(g, at, box(x - 0.8, x + 0.8, f - 4, f + 4, h - 2, h + 0.6), BRASSD); },
-    /* a ring box, open in the hand: the red box, its lid up, the ring's glint */
-    ring: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 1.8, x + 1.8, f - 1.8, f + 1.8, h, h + 2.2), RED); hull(g, at, box(x - 1.8, x + 1.8, f - 2.2, f - 1.6, h + 2.2, h + 5), RED);
-      hull(g, at, box(x - 0.7, x + 0.7, f - 0.6, f + 0.6, h + 2.2, h + 3.4), 0xf2d27a); },
-    /* a transistor radio by its strap: the case, the grille, the dial */
-    radio: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 6, f + 6, h - 12, h - 4), 0x6a8a86); hull(g, at, box(x - 2.2, x + 2.2, f - 5, f - 0.5, h - 11, h - 5), 0xd8d2c0);
-      hull(g, at, box(x - 2.2, x + 2.2, f + 1.5, f + 4.5, h - 10, h - 7), BRASS); hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 4, h), 0x2a2420); },
-    /* a brass telescope, closed, in one hand along the forearm */
-    scope: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 6, f + 8, h - 1.6, h + 1.6), BRASS); hull(g, at, box(x - 2, x + 2, f + 8, f + 12, h - 2, h + 2), BRASSD);
-      hull(g, at, box(x - 1.2, x + 1.2, f - 10, f - 6, h - 1.2, h + 1.2), 0x5a3a24); },
-    /* Manny's loupe, a little black barrel at his eye's height in his hand */
-    loupe: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 1.2, x + 1.2, f - 1, f + 1.6, h - 1.2, h + 1.2), 0x1c1c1e); },
-    /* Luis's tagging gun and a strip of tags */
-    tagger: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 1, x + 1, f - 1, f + 5, h, h + 3), 0xc8c2b4); hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 1.4, h - 4, h), 0x3a3e44);
-      hull(g, at, box(x - 0.3, x + 0.3, f + 5, f + 7, h + 0.5, h + 2.5), 0xf4f0e8); } });
+    /* a guitar in its hard case, carried by the handle at their side: the body end behind, the neck and head forward, its lid's seam and its latches */
+    guitar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), T = 11, L = [heldC_round(-29, -22, 17, 18, 28), heldC_round(-6, -22, 13, 14.5, 24), [[-30, -5.5], [-6, -8.5], [-6, -35.5], [-30, -38.5]], [[0, -16], [38, -17.5], [38, -27], [0, -29.5]], heldC_round(41, -22, 8, 7.4)], n = H.eye[0] > 0 ? 1 : -1;
+      heldC_slab(H, L, 0, T, CASE); H.on('bz', heldC_round(-29, -22, 14.4, 15.4, 28), 0, T, CASEL); H.on('bz', heldC_round(-29, -22, 13.6, 14.6, 28), 0, T, CASE); if(H.fine) H.loop([[n*2, -44, -13], [n*2, -36, -5.4], [n*2, -30, -4], [n*2, -14, -7], [n*2, -4, -7.6], [n*2, 5, -13.5], [n*2, 14, -16.4], [n*2, 36, -17.2], [n*2, 44, -15.6]].map(q => [n*5.6, q[1], q[2] - 1.6]), 0.3, 0x8a828a);
+      for(const [b, z] of [[-34, -8], [-13, -10.6], [16, -18.6]]) H.plate('bz', [[b - 1.6, z - 2], [b + 1.6, z - 2], [b + 1.6, z + 2.4], [b - 1.6, z + 2.4]], n*5.6, 0.6, BRASS); H.arch([0, -8, -7.6], [0, 5, -8.6], 7.6, 1.1, 0x1e1b1e); for(const b of [-8, 5]) H.ball(0, b, -7.4, 1.2, BRASS); },
+    /* a ring box, open in the hand: the red box, its white satin, the ring stood in it */
+    ring: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 3, 2] }), lid = () => { H.box(-3, 3, -3.6, -2, 3.4, 8.6, RED); H.mark('b', 0.12, 0.88, 0.1, 0.86, 0xf6f0e8, { only: 1 }); }, bx = () => { H.box(-3, 3, -2.6, 2.8, 0, 3.4, RED); H.mark('z', 0.1, 0.9, 0.1, 0.9, 0xf6f0e8); H.arch([-1.3, 0, 3.4], [1.3, 0, 3.4], 2.6, 0.32, 0xf2c24a); H.solid([[-0.9, 0, 6.6], [0.9, 0, 6.6], [0, 0, 5.8], [-0.5, 0, 7.3], [0.5, 0, 7.3]], 0xd8f2fa); }; if(H.eye[1] > 0){ lid(); bx(); } else { bx(); lid(); } },
+    /* a transistor radio by its handle: the grille, the dial, its two knobs, the aerial up */
+    radio: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), C = 0x6a8a86; H.rod([0, -9.5, -6], [0, -13, 8], 0.35, 0xc3cad0).ball(0, -13, 8.2, 0.6, 0xc3cad0); H.box(-3.2, 3.2, -11.5, 11.5, -21, -6, C); H.mark('x', 0.05, 0.56, 0.1, 0.9, 0xd8d2c0); for(let k = 1; k < 7; k++) H.seam('x', 0.08, 0.1 + k*0.115, 0.53, 0.1 + k*0.115, 0x8a8474, 0.4); H.mark('x', 0.61, 0.95, 0.6, 0.88, 0xf6ecc8); H.seam('x', 0.7, 0.62, 0.7, 0.86, 0xc8342a, 0.5); H.dot('x', 0.69, 0.32, 1.7, BRASS).dot('x', 0.87, 0.32, 1.7, BRASS); H.mark('b', 0, 1, 0.92, 1, BRASSD).mark('x', 0, 1, 0.92, 1, BRASSD); H.arch([0, -8, -6], [0, 8, -6], 6.2, 0.75, 0x3a302a); },
+    /* a brass telescope, half drawn, on along the arm: the eyepiece, the leather, the big glass at its end */
+    scope: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.1 }); H.turn(0, 0, [[-12, 1.9], [-10.6, 1.9, BRASSD], [-10.2, 1.4], [-3, 1.4, BRASS], [-2.8, 2], [-1.6, 2, BRASSD], [-1.4, 1.8], [6, 1.8, BRASS], [6.2, 2.5], [7.6, 2.5, BRASSD], [17, 2.5, 0x6a3a24], [18.6, 2.6, BRASSD], [21, 3.1, BRASS]], { gloss: true, open: 0xa8ccd8, rim: 0.5 }); },
+    /* Manny's loupe, swung out of its steel cover, up between finger and thumb: the black barrel, its rim, the glass */
+    loupe: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 1, 2] }), z = 7.4, D = 0x33353a; H.plate('xz', [[-1.4, -2], [1.4, -2], [2, 4], [1, 5.4], [-1, 5.4], [-2, 4]], 0, 0.8, 0xc3cad0); H.plate('xz', heldC_round(0, z, 3.1), 0, 2.4, D); H.on('xz', heldC_round(0, z, 2.6), 0, 2.4, 0xc3cad0); H.on('xz', heldC_round(0, z, 2.2), 0, 2.4, 0xb4def0); H.on('xz', [[-1.4, z + 0.3], [-0.2, z + 1.6], [0.6, z + 1.6], [-1.4, z - 0.6]], 0, 2.4, 0xf4fcff); },
+    /* Luis's tagging gun: the grip in his fist, the body over it with its roll of tags, one coming out at the front */
+    tagger: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }), n = H.eye[0] > 0 ? 1 : -1, C = 0xd8a43a; H.box(-1.3, 1.3, -2, 1.8, -7, 4.6, 0x3a3e44); H.rod([0, 4.4, 4.4], [0, 3.4, -0.6], 0.6, 0x5a6068); H.plate('bz', heldC_round(-1.6, 11.4, 4.4), 0, 2.6, 0xf4f0e8); H.on('bz', heldC_round(-1.6, 11.4, 2), 0, 2.6, 0xc8443a); H.plate('bz', [[-5.6, 4.4], [11, 4.4], [12.6, 6.2], [12, 8.4], [4, 10], [-5.6, 8.6]], 0, 3.8, C); H.on('bz', [[2, 5.6], [9, 5.6], [9, 7.6], [2, 7.6]], 0, 3.8, 0x3a3e44); H.box(-1.4, 1.4, 12.2, 16.6, 5, 5.5, 0xfbf8f0); H.seam('z', 0.3, 0.6, 0.7, 0.6, 0xc8443a, 0.6); } });
 }
 function sgBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43768,24 +43634,20 @@ function mfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2f6b3d17)
    letters in one hand; a parcel in brown paper and string before them in both; Lena's mop, its head on the floor before her; Theo's duster */
 function mfHold(s){
   if(s._mfH && s._mfH.v === s.visit) return s._mfH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._mfH = { v: s.visit,
-    /* a bundle of letters in the hand at their side: the white envelopes, a blue airmail one on top, a band round them */
-    letters: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 4, f + 4, h - 1, h + 7), 0xf4f0e6); hull(g, at, box(x - 0.9, x + 0.9, f - 3.6, f + 3.6, h + 3, h + 7.4), 0xa8c8e8);
-      hull(g, at, box(x - 1, x + 1, f - 0.6, f + 0.6, h - 1.1, h + 7.5), 0xc2452e); },
-    /* a parcel before them in both hands: the brown paper box, the string both ways round it */
-    parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      hull(g, at, box(-8, 8, f - 6, f + 6, h, h + 9), 0xb08a5a); hull(g, at, box(-8.1, 8.1, f - 6.1, f + 6.1, h + 8.4, h + 9), 0xc29c6a);
-      hull(g, at, box(-0.6, 0.6, f - 6.2, f + 6.2, h - 0.1, h + 9.1), 0xe8ddc8); hull(g, at, box(-8.2, 8.2, f - 0.6, f + 0.6, h - 0.1, h + 9.1), 0xe8ddc8); },
-    /* Lena's mop: the pole from her hands down to the floor before her, the grey head on the floor */
-    mop: (g, p, K, at) => { if(!at) return; const f = at.hand[0], h = at.hand[1];
-      hull(g, at, [[-0.9, f - 2, h + 10], [0.9, f - 2, h + 10], [-0.9, f + 22, 3], [0.9, f + 22, 3]], 0xb8946a);
-      hull(g, at, box(-8, 8, f + 18, f + 26, 0, 3.5), 0xc8c4b8); hull(g, at, box(-1.6, 1.6, f + 20.5, f + 23.5, 3, 6), 0x5a8aa0); },
-    /* Theo's yellow duster in his hand */
-    duster: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 2.4, f + 2.4, h - 2, h + 2), 0xe8c84a); } });
+    /* a bundle of letters by its foot: the white envelopes, a blue airmail one on the outside, a red band round them */
+    letters: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 2.4, -1], lean: 0.12 }), n = H.eye[1] > 0 ? 1 : -1, k = n*2, O = (Q, c) => H.on('xz', Q, k, 0.4, c); H.box(-6, 6, -1.8, 1.8, 0, 20.4, 0xf4f0e6); for(let i = 1; i < 5; i++) H.seam('x', i/5, 0, i/5, 1, 0xb4ac98, 0.25).seam('z', 0, i/5, 1, i/5, 0xb4ac98, 0.25); H.sheet('xz', 0.4, 0.4, 11.6, 21, 0xb4d4ec, { k, t: 0.4 }); for(let i = 0; i < 6; i++) for(const x of [-5.4, 6.2]) O([[x - 0.7, 1.4 + i*3.4], [x, 1.4 + i*3.4], [x, 3 + i*3.4], [x - 0.7, 3 + i*3.4]], i % 2 ? 0x2f5f9a : 0xd8443a); O([[2.2, 17], [4.8, 17], [4.8, 20.4], [2.2, 20.4]], 0xe0a83a); if(H.fine) for(const v of [15, 13.4, 11.8]) O([[-3.6, v], [v < 12 ? 0.6 : 2.6, v], [v < 12 ? 0.6 : 2.6, v + 0.5], [-3.6, v + 0.5]], 0x5a6a7a);
+      H.box(-6.4, 6.6, -2.4, 2.4, 6.8, 8, 0xc2452e); },
+    /* a parcel before them in both hands: brown paper, the string both ways round it and its knot, the label and its stamp */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11.5, -6] }), S = 0xf0e6d0, c = 0xb88e5a; H.box(-15, 15, -10.5, 10.5, 0, 16, c); H.seam('x', 0, 0, 0.5, 0.4, H.sh(c), 0.3).seam('x', 1, 0, 0.5, 0.4, H.sh(c), 0.3).seam('x', 0, 1, 0.5, 0.6, H.sh(c), 0.3).seam('x', 1, 1, 0.5, 0.6, H.sh(c), 0.3); H.mark('b', 0.56, 0.92, 0.2, 0.72, 0xf8f4ea, { only: 1 }).mark('b', 0.82, 0.9, 0.5, 0.68, 0xd8443a, { only: 1 }).seam('b', 0.6, 0.5, 0.78, 0.5, 0x6a6a66, 0.4, 1).seam('b', 0.6, 0.36, 0.74, 0.36, 0x6a6a66, 0.4, 1);
+      H.mark('b', 0.485, 0.515, 0, 1, S).mark('x', 0.48, 0.52, 0, 1, S).mark('z', 0.485, 0.515, 0, 1, S).mark('z', 0, 1, 0.48, 0.52, S); for(const q of [-1, 1]) H.loop([[0, 0, 16.2], [q*2, 1, 18], [q*3.8, 1.4, 17.4], [q*3, 0.6, 16.4], [0, 0, 16.2]], 0.3, S); H.ball(0, 0, 16.4, 0.8, S); },
+    /* Lena's mop: the pole from her hands down to the floor before her, its strands spread on the floor (its foot stays on the floor: z from there) */
+    mop: (g, p, K, at) => { if(!at) return; if(at._rec){ const f = at.hand[0], h = at.hand[1]; heldHull(g, at, [[-0.9, f - 2, h + 10], [0.9, f - 2, h + 10], [-0.9, f + 20.5, 5], [0.9, f + 20.5, 5]], 0xc49a64); heldHull(g, at, heldBox(-8, 8, f + 15, f + 29, 0, 5), 0xe6e2d6); return; }   // (its measure: the pole alone at the hand, so the one fist closes on it)
+      const H = heldKit(g, p, K, at, { both: true }), F = z => z/HELD_CM - at.hand[1]/HELD_CM, L = []; H.rod([0, -2.6, 14], [0, 27, F(6)], 1.1, 0xc49a64);
+      for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2, x = Math.cos(t)*(k % 2 ? 11 : 8.6), b = 29 + Math.sin(t)*(k % 2 ? 9 : 7); L.push([[x, b, 0], () => H.loop([[Math.cos(t)*1.6, 28.6 + Math.sin(t)*1.4, F(6)], [x*0.7, 29 + (b - 29)*0.7, F(3.6)], [x, b, F(0.9)]], 1.25, k % 2 ? 0xe6e2d6 : 0xcfcabc)]); } H.sort(L); H.turn(0, 28.4, [[F(4.6), 2.8], [F(7.4), 1.8, 0x5a8aa0], [F(9), 1.6]]); H.rod([0, 23, F(14)], [0, 27.4, F(8)], 1.1, 0xc49a64); },
+    /* Theo's yellow duster in his hand: the cloth bunched in it, its corners hanging, the red stitching along its hem */
+    duster: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), Y = 0xf2cc4a, X = (Q, k, c) => H.plate('xz', Q, k, 0.6, c), n = H.eye[1] > 0 ? 1 : -1; X([[-2.4, 1], [2.4, 1], [4.4, -13], [0, -15.6], [-4.6, -13.4]], -n*0.8, H.sh(Y)); X([[-3, 1], [0, 1], [-1.6, -13], [-6.6, -17.6], [-9, -10.4]], 0, Y); X([[0, 1], [3, 1], [9.4, -9.6], [7.4, -17], [2, -12.6]], n*0.8, Y);
+      if(H.fine){ H.loop([[-2, n, -12.4], [-6.4, n, -16.4], [-8.2, n, -10.6]], 0.28, 0xd8443a).loop([[2.4, n*1.6, -11.8], [7, n*1.6, -15.8], [8.6, n*1.6, -9.8]], 0.28, 0xd8443a); H.loop([[-1.6, n, -4], [-4, n, -11]], 0.25, H.sh(Y)).loop([[2, n*1.6, -4], [5, n*1.6, -11]], 0.25, H.sh(Y)); } H.sort([[-2.6, 0, 3], [2.6, 0, 3.6], [0, 0, 5]].map(q => [[q[0], 0, 0], () => H.ball(q[0], 0, q[2], 2.8, q[0] ? Y : H.lt(Y))])); } });
 }
 function mfBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -43902,26 +43764,16 @@ function sunSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    at his side; Leo's bucket of coins at his side */
 function sunHold(s){
   if(s._sunH && s._sunH.v === s.visit) return s._sunH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* (a disc stood up across them, rx across, rz up, d thick) */
-  const disc = (x, f, h, rx, rz, d) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*rx, f - d/2, h + Math.sin(t)*rz], [x + Math.cos(t)*rx, f + d/2, h + Math.sin(t)*rz]); } return o; };
   const PL = [[0x6ac0e8, 0x4a9ac8], [0xe878a8, 0xc85a88], [0xf2d04a, 0xd0ae2a], [0x9a8ae0, 0x7a6ac0]][sunSeed(s) % 4];
   return (s._sunH = { v: s.visit,
-    plush: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] + 6;
-      hull(g, at, [[-1.4, f, h + 5], [1.4, f, h + 5], [-1, f, h + 13], [1.6, f, h + 13], [-1.4, f + 1.2, h + 5], [1.6, f + 1.2, h + 13]], PL[1]);   // its dorsal fin, up
-      hull(g, at, [[-1.4, f, h - 5], [1.4, f, h - 5], [-1, f, h - 13], [1.6, f, h - 13], [-1.4, f + 1.2, h - 5], [1.6, f + 1.2, h - 13]], PL[1]);   // its anal fin, down
-      hull(g, at, box(-9, -6.5, f - 1.2, f + 1.2, h - 5, h + 5), PL[1]);                                                                  // the clipped tail
-      hull(g, at, disc(0, f, h, 7.5, 7, 3), PL[0]);                                                                                     // the body
-      hull(g, at, disc(3.6, f + 1.8, h + 1.5, 1.3, 1.3, 0.4), 0xf6f4ee); hull(g, at, disc(3.8, f + 2.1, h + 1.5, 0.7, 0.7, 0.3), 0x1a1a22); },
-    driver: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1, x + 1, f - 1, f + 5, h - 1, h + 1), 0xf2c43a); hull(g, at, box(x - 0.3, x + 0.3, f + 5, f + 12, h - 0.3, h + 0.3), 0xb8bec4); },
-    toolbox: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 2, f + 2, h - 3, h), 0x2a2a30);
-      hull(g, at, box(x - 3, x + 3, f - 8, f + 8, h - 13, h - 3), 0xc8323a); hull(g, at, box(x - 3.1, x + 3.1, f - 8.1, f + 8.1, h - 8.4, h - 7.6), 0x8a2228); },
-    bucket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, ring(x, f, h - 13, h - 2, 4, 5), 0xa8aeb4); hull(g, at, ring(x, f, h - 2.6, h - 2, 4.8, 4.8), 0xe0c068); } });
+    /* the plush sunfish before them in both hands: its round body, the tall fin up and the one down, its frilled tail, a pale belly, its eyes */
+    plush: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 6.5, 9] }), X = (Q, k, t, c) => H.plate('xz', Q, k, t, c), n = H.eye[1] > 0 ? 1 : -1; X([[-6, 7], [1, 9], [-2.6, 23], [-5, 23.6], [-6.6, 21]], 0, 2.6, PL[1]); X([[-6, -7], [1, -9], [-2.6, -20], [-5, -20.6], [-6.6, -18]], 0, 2.6, PL[1]); for(const z of [-6.4, 0, 6.4]) X(heldC_round(-12.6, z, 3.2, 4), 0, 3, PL[1]);
+      X(heldC_round(0, 0, 13, 11.6, 28), 0, 5, PL[0]); X(heldC_round(0.4, 0, 11.4, 10, 28), 0, 8.6, PL[0]); X(heldC_round(1.4, 0.4, 8.6, 7.4, 24), 0, 11, PL[0]); const O = (Q, c) => H.on('xz', Q, 0, 11, c); O([[-5.4, -3.4], [8.8, -3.4], [7, -5.4], [3, -7], [-1, -6.6], [-3.8, -5.2]], H.lt(PL[0], 0.5)); O(heldC_round(-4, 0.6, 3, 1.9, 14), PL[1]); O(heldC_round(5, 2.8, 2.3), 0xfbf8f0); O(heldC_round(5.5, 2.6, 1.3), 0x1e1c26); O(heldC_round(5.1, 3.2, 0.45, 0.45, 8), 0xffffff); O([[7.4, -0.6], [9.8, -0.2], [9.8, 0.7], [7.4, 0.3]], 0x4a3a4a); },
+    /* Danny's screwdriver on along his arm: the yellow handle, its black grip, the long steel */
+    driver: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.25, at: [0, 0, 4] }); H.rod([0, 0, 7], [0, 0, 18.6], 0.45, 0xb8bec4); H.solid([[-0.9, -0.2, 20], [0.9, -0.2, 20], [-0.9, 0.2, 20], [0.9, 0.2, 20], [-0.4, 0, 18], [0.4, 0, 18]], 0xe2e6e9); H.turn(0, 0, [[-7, 1.4], [-6, 1.9, 0xf2c43a], [3, 1.7, 0xf2c43a], [5.6, 1.8, 0x3a3a40], [7.4, 1, 0x3a3a40]], { gloss: true }); },
+    toolbox: (g, p, K, at) => { if(at) PARTY_HOLD.toolbox(g, p, K, at); },
+    /* Leo's bucket of coins, by its wire at his side */
+    bucket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); heldC_bucket(H, 19, 10, 0xb4bbc1, { wire: 0x6a7076, rim: 0xd2d8dc, band: 0xd8443a, in: 0xc99a34, put: T => { const L = []; for(let k = 0; k < 15; k++){ const t = k*2.4, r = Math.sqrt((k + 0.5)/15)*7, x = Math.cos(t)*r, b = Math.sin(t)*r; L.push([[x, b, 0], () => H.turn(x, b, [[T - 0.4 + (14 - k)*0.1, 1.9], [T + 0.2 + (14 - k)*0.1, 1.9, k % 3 ? 0xe8c050 : 0xd2d8dc]])]); } H.sort(L); } }); } });
 }
 function sunBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44053,26 +43905,18 @@ function cbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x1b873593)
    steel tray of sausages before him in both hands */
 function cbHold(s){
   if(s._cbH && s._cbH.v === s.visit) return s._cbH;
-  const hull = heldHull;
-  const box = heldBox;
   const big = cbSeed(s) % 3 === 0;
   return (s._cbH = { v: s.visit,
-    /* the parcel, by its fold at their side: white paper round the meat, the string round it, its folded end */
-    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1], L = big ? 11 : 8;
-      hull(g, at, box(x - 3, x + 3, f - L, f + L, h - 8, h), 0xf6f4ee); hull(g, at, box(x - 3.1, x + 3.1, f - 0.8, f + 0.8, h - 8.1, h + 0.1), 0x2f5f7a);
-      hull(g, at, box(x - 2.8, x + 2.8, f + L - 0.4, f + L + 0.4, h - 7, h - 1), 0xdcd8cc); },
-    /* the pack of skewers before them in both hands: the black tray, the skewers on it (meat, pepper, onion), the film's sheen */
-    pack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1];
-      hull(g, at, box(-8, 8, f - 5, f + 5, h, h + 2.2), 0x1e1e22);
-      for(let k = 0; k < 3; k++){ const ff = f - 3 + k*3; hull(g, at, box(-6.5, 6.5, ff - 1.1, ff + 1.1, h + 2.2, h + 4.2), [0x9a4a2e, 0xc8502e, 0x8a4228][k]); hull(g, at, box(-2, 0.4, ff - 1.2, ff + 1.2, h + 2.4, h + 4.4), k === 1 ? 0x4a8a3a : 0xe2483d); }
-      hull(g, at, box(-8.2, 8.2, f - 5.2, f + 5.2, h + 4.4, h + 4.8), 0xe8eef0); },
-    /* Ray's cleaver: the wooden handle in his hand, the broad blade on from it */
-    cleaver: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 5, h - 1, h + 1), 0x5a3a24); hull(g, at, box(x - 0.4, x + 0.4, f + 5, f + 14, h - 1.5, h + 5), 0xc8ced2); },
-    /* Owen's steel tray of sausages before him: the tray, the links in rows */
-    tray: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 9, h = at.hand[1];
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 2.4), 0xa8b0b6);
-      for(let k = 0; k < 4; k++){ const ff = f - 5.4 + k*3.6; hull(g, at, box(-9, 9, ff - 1.3, ff + 1.3, h + 2.4, h + 4.6), k % 2 ? 0xc87a6a : 0xd88a78); } } });
+    /* the parcel by its string at their side: white paper round the meat, its folds at the end, the blue-and-white string both ways round it */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }), L = big ? 15 : 11.5, S = 0x3a7090, z1 = -5; H.box(-5.5, 5.5, -L, L, z1 - 11, z1, 0xf8f6f0); for(const f of ['b']) H.seam(f, 0, 0, 0.5, 0.45, 0xb8b2a4, 0.35).seam(f, 1, 0, 0.5, 0.45, 0xb8b2a4, 0.35).seam(f, 0, 1, 0.5, 0.55, 0xb8b2a4, 0.35).seam(f, 1, 1, 0.5, 0.55, 0xb8b2a4, 0.35).seam(f, 0.2, 0.5, 0.8, 0.5, 0xb8b2a4, 0.35);
+      const w = 0.45/L; for(const u of big ? [0.24, 0.5, 0.76] : [0.3, 0.7]) H.mark('x', u - w, u + w, 0, 1, S).mark('z', 0, 1, u - w, u + w, S); H.mark('x', 0, 1, 0.46, 0.54, S); H.mark('z', 0.46, 0.54, 0, 1, S); H.loop([[0, -5, z1], [0, -1.6, -0.6], [0, 1.6, -0.6], [0, 5, z1]], 0.4, S); },
+    /* the pack of skewers before them in both hands: the black tray, the skewers on it (meat, pepper, onion), the film's sheen over them */
+    pack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -2] }), C = [0x9a4a2e, 0xe2483d, 0xa85434, 0xf2e4cc, 0x9a4a2e, 0x5a9a4a, 0xa85434]; H.box(-13, 13, -8.5, 8.5, 0, 3, 0x33333a); H.mark('z', 0.03, 0.97, 0.05, 0.95, 0x1e1e24); H.sort([-5.4, -1.8, 1.8, 5.4].map((b, j) => [[0, b, 0], () => { H.rod([-12, b, 3.2], [11.8, b, 3.2], 0.3, 0xd8bc86); const q = []; for(let k = 0; k < 7; k++){ const x = -8.8 + k*2.9; q.push([[x, 0, 0], () => H.box(x - 1.25, x + 1.25, b - 1.4, b + 1.4, 2, 4.8, C[(k + j*2) % 7])]); } H.sort(q); }]));
+      H.bx = [-13, 13, -8.5, 8.5, 0, 5]; H.mark('z', 0, 1, 0, 1, 0xffffff, { al: 0.14 }).mark('z', 0.08, 0.2, 0, 1, 0xffffff, { al: 0.4 }).mark('z', 0.26, 0.3, 0, 1, 0xffffff, { al: 0.4 }).mark('b', 0.62, 0.92, 0.1, 0.56, 0xf2d040, { only: 1 }); },
+    /* Ray's cleaver: the wooden handle in his hand, the broad blade on from it, its edge down and its hole at the corner */
+    cleaver: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.05 }); H.plate('bz', [[-2, 7], [7.2, 7], [7.8, 25], [-2, 25]], 0, 0.6, 0xc4cbd0); H.on('bz', [[5.6, 7], [7.2, 7], [7.8, 25], [6.2, 25]], 0, 0.7, 0xf2f5f6); H.on('bz', heldC_round(0, 23, 0.9, 0.9, 12), 0, 0.7, 0x5a6066); H.box(-1.2, 1.2, -1.9, 1.7, -6.5, 7, 0x7a5030); for(const v of [0.1, 0.88]) H.dot('x', 0.5, v, 0.5, 0xe2c46a); H.box(-1.3, 1.3, -2, 2, 6.6, 8, 0x8d959b); },
+    /* Owen's steel tray of sausages before him: the links in their rows, pinched where they are tied */
+    tray: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15, -1] }); H.tray(0, 0, 0, { w: 42, d: 28, c: 0xc0c8cd, floor: 0x8d979e }); H.sort([-9.6, -4.8, 0, 4.8, 9.6].map((b, j) => [[0, b, 0], () => { for(const x of [-12.4, 0, 12.4]){ const c = j % 2 ? 0xc87868 : 0xdc9080; H.rod([x - 4.4, b, 3], [x + 4.4, b, 3], 1.95, c); if(H.fine) H.rod([x - 4, b - 0.3, 4.2], [x + 3, b - 0.3, 4.2], 0.3, H.lt(c, 0.45), { flat: true }); if(x < 12) H.rod([x + 5.6, b, 3], [x + 6.8, b, 3], 0.6, 0xe8c0a8, { flat: true }); } }])); } });
 }
 function cbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44196,31 +44040,21 @@ function fbSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)
    the little paper bag of notions; Nora's shears; Liam's bolt carried across him in both hands */
 function fbHold(s){
   if(s._fbH && s._fbH.v === s.visit) return s._fbH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = fbSeed(s), CL = [0xe8a13a, 0x4aa8c4, 0xc2452e, 0x7ac48a, 0xe2748c, 0x2f8a8a];
   const c1 = CL[seed % 6], c2 = CL[(seed >>> 4) % 6], c3 = CL[(seed >>> 8) % 6];
   return (s._fbH = { v: s.visit,
-    /* the paper bag by its handles at their side: the bag, its coral stripes, the folded length showing at its top */
-    length: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.2, x + 2.2, f - 6, f + 6, h - 16, h - 3), 0xfbf4ea);
-      for(const d of [-3.6, 0, 3.6]) hull(g, at, box(x - 2.3, x + 2.3, f + d - 0.9, f + d + 0.9, h - 16, h - 3.4), 0xd9786a);
-      hull(g, at, box(x - 1.8, x + 1.8, f - 5, f + 5, h - 3.4, h - 1.2), c1);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 4, f - 3, h - 3, h + 0.4), 0xc8b8a0); hull(g, at, box(x - 0.4, x + 0.4, f + 3, f + 4, h - 3, h + 0.4), 0xc8b8a0); },
+    /* the paper bag by its cords at their side: its coral stripes, the folded length showing at its top */
+    length: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.carrier(0, 0, { w: 25, d: 11, h: 26, c: 0xfbf4ea, in: c1 }); H.bx = [-5.5, 5.5, -12.5, 12.5, -35, -9]; for(let k = 0; k < 5; k++) H.mark('x', 0.05 + k*0.2, 0.15 + k*0.2, 0, 1, 0xd9786a); for(const u of [0.12, 0.62]) H.mark('b', u, u + 0.26, 0, 1, 0xd9786a); },
     /* the bundle of fat quarters before them: three folded squares stacked, a ribbon round them and its bow */
-    bundle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-6, 6, f - 5, f + 5, h, h + 1.6), c1); hull(g, at, box(-6, 6, f - 5, f + 5, h + 1.6, h + 3.2), c2); hull(g, at, box(-6, 6, f - 5, f + 5, h + 3.2, h + 4.8), c3);
-      hull(g, at, box(-0.8, 0.8, f - 5.1, f + 5.1, h - 0.1, h + 4.9), 0xf6efe0); hull(g, at, box(-2.2, 2.2, f - 1, f + 1, h + 4.8, h + 6), 0xf6efe0); },
-    /* the little paper bag of notions, held up a little: its folded top, a card of buttons showing */
-    notion: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 3, x + 3, f - 1.4, f + 1.4, h - 2, h + 6), 0xe8dcc4); hull(g, at, box(x - 3, x + 3, f - 1.5, f + 1.5, h + 5, h + 6.4), 0xd4c4a8);
-      hull(g, at, box(x - 1.8, x + 1.8, f + 1.4, f + 1.7, h + 0.5, h + 3.5), 0xf6f2ea); hull(g, at, box(x - 1, x + 1, f + 1.7, f + 2, h + 1.4, h + 2.6), c2); },
-    /* Nora's shears: the black handles in her hand, the long steel blades on from them */
-    shears: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.4, x + 1.4, f - 2, f + 2, h - 1, h + 1), 0x1e1e22); hull(g, at, box(x - 0.6, x + 0.6, f + 2, f + 14, h - 0.6, h + 0.8), 0xc8ced2); },
-    /* Liam's bolt, across him in both hands: the board wrapped in its cloth, the end's paler fold */
-    bolt: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1];
-      hull(g, at, box(-12, 12, f - 3, f + 3, h, h + 14), c2); hull(g, at, box(-12.2, -11.4, f - 3.1, f + 3.1, h - 0.1, h + 14.1), 0xe8dcc4); } });
+    bundle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 9, -4] }), R = 0xf6efe0; H.folded(0, 0, 0, { w: 22, d: 16, n: 3, t: 3, c: [c1, c2 === c1 ? 0xf2e6cc : c2, c3 === c2 ? 0x3a5a78 : c3] }); H.bx = [-11, 11, -8, 8, 0, 9]; for(const q of [[0.15, 0.2], [0.35, 0.3], [0.2, 0.75], [0.36, 0.8], [0.66, 0.24], [0.86, 0.3], [0.68, 0.72], [0.86, 0.82]]) H.dot('z', q[0], q[1], 0.9, 0xfdf8ee); H.mark('b', 0.45, 0.55, 0, 1, R).mark('x', 0.44, 0.56, 0, 1, R).mark('z', 0.45, 0.55, 0, 1, R).mark('z', 0, 1, 0.44, 0.56, R);
+      for(const q of [-1, 1]) H.solid([[0, 0, 9], [q*4, -1.5, 9.8], [q*4, 1.5, 9.8], [q*3.4, 0, 12.4]], R); H.ball(0, 0, 10, 1.1, H.sh(R)); },
+    /* the little paper bag of notions, held up a little: a card of buttons standing out of it, a reel of thread beside it */
+    notion: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { at: [0, 2.8, -1] }), B = c2, n = H.eye[0] > 0 ? 1 : -1, m = H.eye[1] > 0 ? 1 : -1, W = 0xe8d6b2; H.box(-5, 5, -2.4, 2.4, 0, 10, 0xd8c39c, { top: 0x8a7650 }); H.sheet('xz', -1.2, 5, 6.8, 13, 0xfbf8f0, { t: 0.4 }); for(const q of [[-2.8, 16], [0.4, 16], [-2.8, 12.6], [0.4, 12.6]]){ H.on('xz', heldC_round(q[0], q[1], 1.2, 1.2, 12), 0, 0.4, B); if(H.fine) H.on('xz', heldC_round(q[0], q[1], 0.35, 0.35, 8), 0, 0.4, 0xfbf8f0); } H.turn(3.4, 0, [[8, 1.3], [12.6, 1.3, c1], [13.6, 1.6, 0xc49a64]]);
+      H.plate('bz', [[-2.4, 0], [2.4, 0], [2.4, 10], [-2.4, 10]], n*4.9, 0.2, W, { face: H.dark === 'x' ? H.sh(W) : W }); H.plate('xz', [[-5, 0], [5, 0], [5, 10], [-5, 10]], m*2.3, 0.2, W, { face: H.dark === 'b' ? H.sh(W) : W }); H.on('xz', heldC_round(0, 6.4, 2.4), m*2.3, 0.2, 0xd9786a); },
+    /* Nora's shears on along her arm: the black bows either side of her fist, the pivot, the two long blades */
+    shears: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.15, at: [0, 0, 4] }), D = 0x34343c; const bow = s => H.loop([[0, s*0.6, 6], [0, s*2.6, 3], [0, s*3.6, -2], [0, s*3, -6], [0, s*1.6, -7.4], [0, s*0.8, -5], [0, s*1, 0]], 0.75, D); bow(-1); bow(1); H.plate('bz', [[-1.2, 6], [1, 5.6], [3, 23], [2.4, 23.6], [-0.8, 11]], -0.25, 0.4, 0xaab2b8); H.plate('bz', [[1.2, 6], [-1, 5.6], [-3, 23], [-2.4, 23.6], [0.8, 11]], 0.25, 0.4, 0xd6dce0); H.ball(0.5, 0, 8, 0.8, 0xc9a24a); },
+    /* Liam's bolt, across him in both hands: the cloth wound round its board, the board's end showing, the loose edge down its front */
+    bolt: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 6, -7] }), c = c2, l = H.lt(c, 0.55); H.box(-23, 23, -4.5, 4.5, 0, 20, c); for(let i = 0; i < 8; i++) for(let j = 0; j < 3; j++) H.dot('b', 0.07 + i*0.125 + (j % 2)*0.05, 0.2 + j*0.3, 1.1, l); H.seam('b', 0, 0.06, 1, 0.06, H.sh(H.sh(c)), 0.5); H.mark('x', 0.12, 0.88, 0.06, 0.94, H.sh(c)).mark('x', 0.24, 0.76, 0.12, 0.88, H.lt(c, 0.3)).mark('x', 0.36, 0.64, 0.17, 0.83, 0xefe2c4); H.seam('z', 0, 0.35, 1, 0.35, H.sh(c), 0.35).seam('z', 0, 0.68, 1, 0.68, H.sh(c), 0.35); } });
 }
 function fbBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44362,37 +44196,21 @@ function lkSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491)
    sticks); the reel of line (its hoop, the line wound on it, its handle); the windsock folded in its little bag; Rui's spar; Bea's box kite */
 function lkHold(s){
   if(s._lkH && s._lkH.v === s.visit) return s._lkH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = lkSeed(s), CL = [0xe86a4a, 0xf2b544, 0x4a9bb0, 0x7ac48a, 0xe2748c, 0x6a5aa8];
   const c1 = CL[seed % 6], c2 = CL[(seed >>> 4) % 6] === c1 ? CL[(seed % 6 + 2) % 6] : CL[(seed >>> 4) % 6];
-  /* a box kite in both hands before them: its far cell faces, the near ones, the sticks (far first) */
-  const boxKite = (g, at, f, h, ca, cb) => { const w = 4.5;
-    hull(g, at, box(-w, w, f + w - 0.6, f + w, h, h + 5), ca); hull(g, at, box(-w, w, f + w - 0.6, f + w, h + 10, h + 15), ca);
-    hull(g, at, box(-w, w, f - w, f - w + 0.6, h, h + 5), cb); hull(g, at, box(-w, w, f - w, f - w + 0.6, h + 10, h + 15), cb);
-    for(const x of [-w, w]) hull(g, at, box(x - 0.4, x + 0.4, f - w - 0.4, f - w + 0.4, h - 1, h + 16), 0xd8c49a); };
+  const boxKite = (g, p, K, at, ca, cb) => heldC_boxKite(heldKit(g, p, K, at, { both: true, at: [0, 14, -13] }), ca, cb);
   return (s._lkH = { v: s.visit,
-    /* the kite rolled in its sleeve, under the arm along their side: the sleeve, its drawstring end, the spars' tips out of it */
-    kite: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 14, f + 10, h + 1, h + 4.2), c1);
-      hull(g, at, box(x - 1.7, x + 1.7, f + 8, f + 10.2, h + 0.9, h + 4.3), c2);
-      hull(g, at, box(x - 0.3, x + 0.3, f + 10, f + 13, h + 2.2, h + 2.8), 0x2a2a2e); },
-    boxkite: (g, p, K, at) => { if(!at) return; boxKite(g, at, at.hand[0] + 5, at.hand[1] - 6, c1, c2); },
-    /* the reel of line held up a little: the hoop, the white line wound on it, the handle */
-    reel: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 4.5, f + 4.5, h - 1, h + 8), 0x2a2a2e);
-      hull(g, at, box(x - 1.1, x + 1.1, f - 3.2, f + 3.2, h + 0.4, h + 6.6), 0xf4f2ec);
-      hull(g, at, box(x - 1.4, x + 1.4, f - 1, f + 1, h + 2.6, h + 4.4), c1); },
-    /* the windsock folded in its little drawstring bag, by its cord at their side */
-    sock: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 3.4, f + 3.4, h - 11, h - 2), c1);
-      for(const d of [-2, 1]) hull(g, at, box(x - 2.5, x + 2.5, f - 3.5, f + 3.5, h - 9 + d*2.6, h - 8 + d*2.6), 0xf4ead8);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.5, f + 0.5, h - 2, h + 0.4), 0xf4ead8); },
-    /* Rui's spar: a carbon rod, from his hand forward */
-    spar: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 18, h - 0.5, h + 0.5), 0x26282c); },
+    /* the kite rolled in its sleeve, along their side: the sleeve, its two bands, its mouth drawn in on its cord, the spars' tips out of it */
+    kite: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), R = [[0, -28, 0], [0, 26, 0]], ends = [() => { for(const x of [-0.9, 0.9]) H.rod([x, 30, 0.6], [x, 37, 0.8], 0.45, 0x3a3a40).ball(x, 37, 0.8, 0.6, 0xf4ead8); H.rod([0, 25, 0], [0, 31, 0], 3.4, c1, { rB: 1.8 }); H.rod([0, 29.4, 0], [0, 30.4, 0], 2.3, 0xf4ead8); }, () => { H.rod(R[0], R[1], 3.4, c1); for(const b of [-24, 18]) H.rod([0, b, 0], [0, b + 4, 0], 3.6, c2); }]; if(H.eye[1] < 0) ends.reverse(); ends[1](); ends[0](); if(H.fine) H.loop([[0, 30, -2], [0, 31, -6], [0.6, 29.6, -9]], 0.25, 0xf4ead8); },
+    boxkite: (g, p, K, at) => { if(at) boxKite(g, p, K, at, c1, c2); },
+    /* the reel of line by its handle, up at the chest: the white line wound between its two cheeks, its end hanging */
+    reel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }), n = H.eye[0] > 0 ? 1 : -1, z = 11.5; H.rod([0, 0, -7], [0, 0, 6], 1.3, 0xb8854c); H.plate('bz', heldC_round(0, z, 7, 7, 24), -n*2.8, 0.8, c1); H.plate('bz', heldC_round(0, z, 5.6, 5.6, 24), 0, 5, 0xf4f2ec); H.plate('bz', heldC_round(0, z, 7, 7, 24), n*2.8, 0.8, c1); H.on('bz', heldC_round(0, z, 4.4, 4.4, 20), n*2.8, 0.8, H.lt(c1, 0.35)); H.on('bz', heldC_round(0, z, 1.5, 1.5, 12), n*2.8, 0.9, 0x34343a); H.loop([[0, 5.6, z], [0, 7.6, z - 4], [0, 7.8, z - 9], [0, 8.8, z - 13]], 0.22, 0xf4f2ec); },
+    /* the windsock in its little drawstring bag, by its cord at their side: its stripes, its gathered neck */
+    sock: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), W = 0xf4ead8; H.loop([[0, -1, -6.4], [0, -1.6, -1], [0, 1.6, -1], [0, 1, -6.4]], 0.35, W); H.turn(0, 0, [[-25, 4.4], [-23.4, 5.8, c1], [-19, 6.2, c1], [-16, 6.2, W], [-12.6, 6, c1], [-10, 5, W], [-7.4, 2, c1]]); H.turn(0, 0, [[-7.6, 1.7], [-6.8, 1.7, W], [-4.6, 3.2, c1]], { open: H.sh(c1) }); },
+    /* Rui's spar: a carbon rod held level from his hand forward, its two pale ferrules */
+    spar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.rod([0, -4, 0], [0, 54, 0], 0.75, 0x44484e); H.rod([0, 17, 0], [0, 20.5, 0], 0.95, 0xd8dce0).rod([0, 52, 0], [0, 54.6, 0], 0.95, 0xe86a4a); },
     /* Bea's box kite, to the stand or back */
-    bkite: (g, p, K, at) => { if(!at) return; boxKite(g, at, at.hand[0] + 5, at.hand[1] - 6, 0xe86a4a, 0xf2b544); } });
+    bkite: (g, p, K, at) => { if(at) boxKite(g, p, K, at, 0xe86a4a, 0xf2b544); } });
 }
 function lkBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44529,50 +44347,27 @@ function bwtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491
    worms with its lid; the little red tackle box by its handle; the frozen squid in its pack; Angus's reel; Callum's bait bucket */
 function bwtHold(s){
   if(s._bwtH && s._bwtH.v === s.visit) return s._bwtH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = bwtSeed(s), CL = [0x2f6b8a, 0x5f7a62, 0x8a5a2b, 0x26324a, 0xc94f3a, 0x3a3a40];
+  const seed = bwtSeed(s), CL = [0x2f6b8a, 0x5f7a62, 0x8a5a2b, 0x3a4a70, 0xc94f3a, 0x55555e];
   const c1 = CL[seed % 6];
   return (s._bwtH = { v: s.visit,
-    /* the rod in its sleeve, held upright at their side: the sleeve, its cord tie, the butt's cap under the hand */
-    rod: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h - 8, h + 46), c1);
-      hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h + 40, h + 42), 0xefe6cf);
-      hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h - 10, h - 7), 0x2a2a2e); },
-    /* a blister card of lures: the card, its coloured header, the lure in its bubble */
-    card: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 4, f + 4, h - 1, h + 11), 0xf4f2ec);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 4, h + 8, h + 11), 0xc94f3a);
-      hull(g, at, box(x - 1, x + 1, f - 2.4, f + 2.4, h + 2, h + 5.4), 0x9ad0e0); },
-    /* the bag of live bait: the water in it (a pale blue drop), the tie at its neck */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 3.2, x + 3.2, f - 3.2, f + 3.2, h - 10, h - 3), 0x9ac8d8);
-      hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h - 3, h + 0.6), 0xd8eaf0);
-      hull(g, at, box(x - 1.4, x + 1.4, f - 1.4, f + 1.4, h - 0.6, h + 0.8), 0xc94f3a); },
-    /* the tub of worms, its lid, the label round it */
-    tub: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h, h + 4.4), 0xf4f2ec);
-      hull(g, at, box(x - 2.7, x + 2.7, f - 2.7, f + 2.7, h + 1.2, h + 3), 0x5f7a62);
-      hull(g, at, box(x - 2.8, x + 2.8, f - 2.8, f + 2.8, h + 4.4, h + 5.4), 0x2f4632); },
-    /* the little tackle box by its handle at their side */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.2, x + 2.2, f - 6, f + 6, h - 9, h - 2), 0xc94f3a);
-      hull(g, at, box(x - 2.3, x + 2.3, f - 6.1, f + 6.1, h - 4, h - 3), 0x8f3527);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 2.5, f + 2.5, h - 2, h + 0.4), 0x2a2a2e); },
-    /* a frozen pack of squid: the white tray, the blue band */
-    frozen: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1] - 1;
-      hull(g, at, box(x - 3.6, x + 3.6, f - 2.4, f + 2.4, h, h + 2.2), 0xe8eef2);
-      hull(g, at, box(x - 3.7, x + 3.7, f - 1, f + 1, h + 0.2, h + 2.4), 0x2f6b8a); },
-    /* Angus's reel: the body, the spool of line, the handle */
-    reel: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 2.4, f + 2.4, h - 1, h + 3), 0x3a3a40);
-      hull(g, at, box(x - 2.2, x + 2.2, f + 1.6, f + 4.4, h - 1.4, h + 3.4), 0xd8dcdc);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.5, f + 0.5, h + 3, h + 6), 0x2a2a2e); },
-    /* Callum's bait bucket: a white bucket by its handle */
-    bucket: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 4, f + 4, h - 13, h - 3), 0xf2f2ee);
-      hull(g, at, box(x - 4.1, x + 4.1, f - 4.1, f + 4.1, h - 4.5, h - 3), 0x2f6b8a);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 3, h + 0.5), 0x5a5e64); } });
+    /* the rod in its cloth sleeve, held upright at their side: the butt's cork out of its foot, the cord tied round, the flap at its top */
+    rod: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, lean: 0.1 }), W = 0xefe6cf; H.turn(0, 0, [[-19, 1.7], [-17.6, 2, 0x34343a], [-9, 1.7, 0xd2a870]]); H.turn(0, 0, [[-10, 2.5], [50, 2.3, c1], [58, 2, c1], [59.6, 1.2]]); for(const z of [16, 44]) H.band(0, 0, z, 2.6, z + 2.2, 2.6, W); H.loop([[0, 2.6, 45], [0, 4.4, 41], [0, 3.6, 37.4]], 0.3, W); },
+    /* a blister card of lures: its red header and the hole it hung by, the lure in its bubble with its two trebles */
+    card: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2, at: [0, 2.5, -1], lean: 0.12 }), O = (Q, c, o) => H.on('xz', Q, 0, 0.5, c, o), z = 11.6; H.sheet('xz', 0, 0, 11, 20, 0xf4f2ec); O([[-5.5, 16.4], [5.5, 16.4], [5.5, 20], [-5.5, 20]], 0xc94f3a); O(heldC_round(0, 18.2, 0.9, 0.9, 10), 0x4a2a24); O([[-4.7, 6.8], [4.7, 6.8], [4.7, 15.6], [-4.7, 15.6]], 0xbfe0ea);
+      O([[2, z], [4.4, z + 1.7], [4.4, z - 1.7]], 0x3a8a6a); O(heldC_round(-0.6, z, 3.6, 1.8, 16), 0xf2b544); O(heldC_round(-0.6, z + 0.9, 2.8, 0.8, 14), 0x3a8a6a); O(heldC_round(-2.7, z + 0.2, 0.6, 0.6, 8), 0x22262a); if(H.fine){ const n = (H.eye[1] > 0 ? 1 : -1)*0.4; for(const x of [-1.6, 1.4]) for(const d of [-1, 1]) H.loop([[x, n, z - 1.6], [x, n, z - 3], [x + d*0.9, n, z - 3.6], [x + d*1.2, n, z - 2.7]], 0.2, 0x4a5056); } O([[-4.3, 14], [-1.4, 15.2], [0, 15.2], [-4.3, 13]], 0xffffff, { al: 0.7 }); },
+    /* the clear bag of live bait by its tied neck: the water in it, the shrimp swimming, the red tie */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }), A = 0x9fd4e4; H.turn(0, 0, [[-21, 3.6], [-19.4, 5.8, A], [-14, 6.6, A], [-10, 5.6, A], [-7, 3.4, 0xe2f0f4], [-4.4, 1.1, 0xe2f0f4]], { gloss: true }); if(H.fine){ const n = H.eye[0] > 0 ? 1 : -1; for(const [b, z] of [[-2.6, -16], [1.6, -13.6], [1.4, -17.6]]) H.loop([[n*4, b - 1.3, z - 0.6], [n*4, b - 0.4, z + 0.3], [n*4, b + 0.7, z + 0.3], [n*4, b + 1.5, z - 0.5]], 0.5, 0xe8826a).ball(n*4, b + 1.4, z - 0.1, 0.3, 0x22262a); } H.turn(0, 0, [[-4.6, 1.5], [-3.2, 1.5, 0xc94f3a]]); H.turn(0, 0, [[-3.2, 1], [3.4, 3, 0xe2f0f4]], { open: 0xc4dce4 }); },
+    /* the tub of worms: its green lid, the label round it */
+    tub: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3, at: [0, 1.5, 0] }); H.turn(0, 0, [[-3, 4.6], [5, 5.4, 0xf4f2ec]]); H.band(0, 0, -1, 4.95, 3.6, 5.35, 0x6f9070); H.turn(0, 0, [[4.8, 5.9], [6.2, 5.9, 0x3a5a40], [6.8, 5.3]], { open: 0x4f7a56, rim: 0.6, flat: true }); if(H.fine) H.loop([[-2.4, -0.6, 6.9], [-1, 1, 6.9], [0.6, -0.8, 6.9], [2.4, 0.8, 6.9]], 0.55, 0xe89a8a); },
+    /* the little tackle box by its handle at their side: its lid's line, its two latches */
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), C = 0xc94f3a; H.box(-7, 7, -14, 14, -21, -11, C); H.box(-7.4, 7.4, -14.4, 14.4, -11, -6, H.lt(C, 0.1)); H.seam('x', 0, 0, 1, 0, 0x7a2a1e, 0.6).seam('b', 0, 0, 1, 0, 0x7a2a1e, 0.6); for(const u of [0.2, 0.7]) H.mark('x', u, u + 0.1, -0.5, 0.36, 0xd8dce0); H.mark('x', 0.42, 0.58, -1.5, -0.7, 0xf4f0e6); H.arch([0, -6, -6], [0, 6, -6], 6, 0.9, 0x34343a); },
+    /* a frozen pack of squid, held by its foot: the frosted bag, the blue header, the white squid in it */
+    frozen: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 2.6, -1] }), O = (Q, c) => H.on('xz', Q, 0, 2.6, c); H.box(-7, 7, -1.3, 1.3, 0, 21, 0xbcd6e4); H.mark('x', 0, 1, 0.8, 1, 0x2f6b8a).mark('b', 0, 1, 0.8, 1, 0x2f6b8a); O(heldC_round(0, 10, 5.8, 5.6, 20), 0x8ab4ca); const S = 0xfbf4f0; O([[-3.2, 12.4], [0, 16.4], [3.2, 12.4]], 0xf0c4c4); O([[-1.7, 8.4], [1.7, 8.4], [1.5, 13], [0, 16], [-1.5, 13]], S); O(heldC_round(0, 7.6, 1.6, 1.4, 12), S); for(const b of [-1.3, -0.45, 0.45, 1.3]) O([[b - 0.3, 7], [b + 0.3, 7], [b*1.7 + 0.25, 4.2], [b*1.7 - 0.25, 4.2]], S); for(const b of [-0.7, 0.7]) O(heldC_round(b, 7.8, 0.36, 0.36, 8), 0x22262a); H.box(-7, 7, -1.5, 1.5, 20.4, 21.4, 0xe2eef4); },
+    /* Angus's reel, by its foot: the body, the spool of line with its bright lip, the crank and its knob */
+    reel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.4, at: [0, 2, 2] }), D = 0x4a4e56, M = 0xd8dcdc, X = (b, r, t, c) => H.plate('xz', heldC_round(0, 6, r, r, 18), b, t, c), L = [[[0, -3, 0], () => { H.plate('bz', [[-4, 4.4], [2, 3], [2, 9], [-2.6, 9], [-4, 7.4]], 0, 3.4, D); H.on('bz', heldC_round(-0.8, 6, 1.7, 1.7, 12), 0, 3.4, M); }], [[0, 4, 0], () => { const S = [() => X(2.6, 3.7, 1.4, D), () => X(5, 2.8, 3.6, 0xf2d890), () => X(7.2, 3.6, 0.9, M)]; if(H.eye[1] < 0) S.reverse(); S.forEach(f => f()); if(H.eye[1] > 0) H.on('xz', heldC_round(0, 6, 1.2, 1.2, 10), 7.2, 1, 0xc94f3a); }]], n = H.eye[0] > 0 ? 1 : -1;
+      H.rod([0, -1, 4], [0, 0, -1], 0.7, D).rod([0, -4, -1.6], [0, 5, -1.6], 0.6, D); H.sort(L); H.loop([[n*1.8, -0.8, 6], [n*3.4, -0.8, 6], [n*3.6, -4.4, 8.8]], 0.4, M).ball(n*4.6, -4.4, 8.8, 1.1, 0xc94f3a); },
+    /* Callum's bait bucket: white, a blue band, by its wire */
+    bucket: (g, p, K, at) => { if(at) heldC_bucket(heldKit(g, p, K, at, { big: 1 }), 21, 11, 0xf2f2ee, { wire: 0x6a7076, band: 0x2f6b8a, in: 0x86bccb }); } });
 }
 function bwtBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44713,36 +44508,21 @@ function psrSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2545f491
    a brown paper bag, its ticket stapled on; a tin of polish; a card of laces; Tibor's hammer; Bence's boot off the patcher */
 function psrHold(s){
   if(s._psrH && s._psrH.v === s.visit) return s._psrH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = psrSeed(s), CL = [0x2a2224, 0x6a2a22, 0x8a5a2b, 0x26324a, 0xc8a070];
+  const seed = psrSeed(s), CL = [0x4a3c40, 0x7a342a, 0x9a6632, 0x34466a, 0xc8a070];
   const c1 = CL[seed % 5];
   return (s._psrH = { v: s.visit,
-    /* the mended pair in a brown paper bag at their side by its folded top: the bag, the fold, the ticket stapled on, a toe showing */
-    shoes: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 3, x + 3, f - 6.5, f + 6.5, h - 15, h - 1), 0xc49a64);
-      hull(g, at, box(x - 3.1, x + 3.1, f - 6.6, f + 6.6, h - 3, h + 0.6), 0xa8804e);
-      hull(g, at, box(x - 3.2, x + 3.2, f - 1.6, f + 2.4, h - 8, h - 4), 0xf4f0e6);
-      hull(g, at, box(x - 1.8, x + 1.8, f + 2, f + 5.6, h - 1, h + 1.6), c1); },
-    /* a round tin of polish before them: the tin, its lid, the lid's colour */
-    polish: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 2.8, x + 2.8, f - 2.8, f + 2.8, h, h + 1.6), 0x8a9298);
-      hull(g, at, box(x - 2.9, x + 2.9, f - 2.9, f + 2.9, h + 1.6, h + 2.6), c1 === 0xc8a070 ? 0xd8c8a0 : c1);
-      hull(g, at, box(x - 1.2, x + 1.2, f - 1.2, f + 1.2, h + 2.6, h + 2.9), 0xc9a24a); },
-    /* a card of laces: the card, the laces coiled on it */
-    laces: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 3.4, f + 3.4, h - 1, h + 10), 0xf4f0e6);
-      hull(g, at, box(x - 0.6, x + 0.6, f - 2.4, f + 2.4, h + 1, h + 6.4), c1);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 3.4, f + 3.4, h + 7.6, h + 10), 0x7a2e28); },
-    /* Tibor's hammer: the handle, its head across the top */
-    hammer: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.7, x + 0.7, f - 0.7, f + 0.7, h - 2, h + 9), 0xa8784a);
-      hull(g, at, box(x - 0.9, x + 0.9, f - 3.6, f + 2.4, h + 8, h + 10.4), 0x3a3e42); },
-    /* Bence's boot, carried by its shaft: the shaft, the foot, the sole */
-    boot: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 3, f + 2, h - 12, h), 0x4a2a1c);
-      hull(g, at, box(x - 2.4, x + 2.4, f - 3, f + 8, h - 16, h - 11), 0x5a3422);
-      hull(g, at, box(x - 2.5, x + 2.5, f - 3.2, f + 8.2, h - 17.4, h - 16), 0x1e1814); } });
+    /* the mended pair in a brown paper bag by its cords at their side: its ticket on the front, the two toes up out of it */
+    shoes: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), C = 0xc49a64, far = H.eye[0] > 0 ? -1 : 1, cord = s => H.loop([[s*6, -5.6, -13], [s*2, -2.6, -1], [s*2, 2.6, -1], [s*6, 5.6, -13]], 0.38, 0x8a6a42), toe = b => { const sl = () => H.solid([[-3.2, b - 3, -16], [3.2, b - 3, -16], [-3.2, b - 4.2, -16], [3.2, b - 4.2, -16], [-2.8, b - 2.4, -5.6], [2.8, b - 2.4, -5.6], [-2.6, b - 3.8, -5], [2.6, b - 3.8, -5]], 0xe0c08a), up = () => H.turn(0, b, [[-16, 3.7], [-8.6, 3.7, c1], [-6, 3], [-4.6, 1.6]], { gloss: true }); if(H.eye[1] < 0){ up(); sl(); } else { sl(); up(); } };
+      cord(far); H.box(-6.2, 6.2, -13.5, 13.5, -40, -13, C, { top: 0x6e5230 }); H.sort([-7.4, 5].map(b => [[0, b, 0], () => toe(b)])); H.bx = [-6.2, 6.2, -13.5, 13.5, -40, -13]; const n = -far; H.plate('bz', [[-13.5, -40], [13.5, -40], [13.5, -13], [-13.5, -13]], n*6.1, 0.2, C, { face: H.dark === 'x' ? H.sh(C) : C }); H.plate('xz', [[-6.2, -40], [6.2, -40], [6.2, -13], [-6.2, -13]], (H.eye[1] > 0 ? 1 : -1)*13.4, 0.2, C, { face: H.dark === 'b' ? H.sh(C) : C }); H.seam('b', 0.5, 0, 0.5, 1, H.sh(H.sh(C)), 0.3); H.mark('x', 0.3, 0.72, 0.5, 0.84, 0xf8f4ea).mark('x', 0.34, 0.68, 0.72, 0.78, 0xc8443a); H.seam('x', 0.36, 0.64, 0.66, 0.64, 0x8a8a86, 0.4).seam('x', 0.36, 0.57, 0.56, 0.57, 0x8a8a86, 0.4); cord(n); },
+    /* a round tin of polish, held up by its edge: its lid's colour, the gold ring and the boot-black dab in the middle, the turnkey at its side */
+    polish: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 2, 2.6] }), n = H.eye[1] > 0 ? 1 : -1, c = c1 === 0xc8a070 ? 0xd8c8a0 : c1, z = 5; H.plate('xz', heldC_round(0, z, 4.3, 4.3, 24), -n*0.5, 2, 0xb8c0c6); H.plate('xz', heldC_round(0, z, 4.5, 4.5, 24), n*0.8, 1.2, c); H.on('xz', heldC_round(0, z, 3.6), n*0.8, 1.2, 0xe2c46a); H.on('xz', heldC_round(0, z, 3.2), n*0.8, 1.2, c); H.on('xz', heldC_round(0, z, 1.7, 1.1, 14), n*0.8, 1.2, 0xf6ecc8); H.box(4, 5.6, -0.5, 0.5, z - 1.1, z + 1.1, 0xe2c46a); },
+    /* a card of laces: its red header, the pair wound across it, their ends hanging with their tips */
+    laces: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25, at: [0, 2.5, -1], lean: 0.12 }), b = (H.eye[1] > 0 ? 1 : -1)*0.6; H.sheet('xz', 0, 0, 9, 19, 0xf6f2e8, { t: 0.5 }); H.on('xz', [[-4.5, 15], [4.5, 15], [4.5, 19], [-4.5, 19]], 0, 0.5, 0x9a3a30); H.on('xz', heldC_round(0, 17.2, 0.8, 0.8, 10), 0, 0.5, 0x4a1a16); for(let k = 0; k < 5; k++) H.rod([-3.4, b, 7.8 + k*1.3], [3.4, b, 7.8 + k*1.3], 0.52, k % 2 ? H.lt(c1, 0.16) : c1, { flat: true }); H.rod([0, b*1.6, 7.2], [0, b*1.6, 13.6], 0.8, H.lt(c1, 0.3), { flat: true }); H.loop([[3.4, b, 7.8], [5.4, b, 6], [5.6, b, 0]], 0.4, c1).rod([5.6, b, 0], [5.6, b, -1.6], 0.36, 0xe2e6e9); },
+    /* Tibor's hammer: the handle across his fist, the broad round face and the long curved tail of its head */
+    hammer: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.15 }), D = 0x5a6067; H.rod([0, 0, -8], [0, 0, 17], 1.05, 0xb8864e, { rB: 0.85 }); const tail = () => H.loop([[0, -1, 17], [0, -4.4, 16.8], [0, -7.4, 15], [0, -8.8, 12.8]], 0.75, D), face = () => { H.rod([0, 0.5, 17], [0, 4, 17], 1.2, D); H.plate('xz', heldC_round(0, 17, 2.5, 2.5, 16), 5, 1.8, 0x8a9198); }; H.sort([[[0, -5, 0], tail], [[0, 0, 0], () => H.box(-1.4, 1.4, -1.6, 1.6, 15.4, 18.6, D)], [[0, 5, 0], face]]); },
+    /* Bence's boot, carried by the top of its shaft: the laces up its front, the toecap, the new pale sole and its heel */
+    boot: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), C = 0x7a4a30, T = 9, L = [[[-5.5, -20], [6, -20], [5, 1.5], [-5, 1.5]], [[-6, -27], [6, -27], [6, -14], [-5.6, -14]], [[4, -27], [20.6, -27], [21, -23.6], [18.4, -20.6], [12, -18.4], [5.4, -13]]], n = H.eye[0] > 0 ? 1 : -1; H.plate('bz', [[-6.4, -29], [21.4, -29], [21.6, -26.8], [-6.4, -26.8]], 0, T + 1, 0xd8b078); H.plate('bz', [[-6.4, -31.6], [1.6, -31.6], [2, -28.8], [-6.4, -28.8]], 0, T + 0.6, 0x3a2e2a);
+      heldC_slab(H, L, 0, T, C); H.on('bz', [[14.4, -27], [20.6, -27], [21, -23.6], [18.4, -20.6], [14.4, -19.2]], 0, T, H.sh(C)); H.on('bz', [[-5.5, -1], [5.2, -1], [5, 1.5], [-5, 1.5]], 0, T, H.lt(C, 0.3)); if(H.fine){ for(let k = 0; k < 5; k++) H.rod([n*4.6, 2.6, -6 - k*3], [n*4.6, 5.6 + (k > 3 ? 1.4 : 0), -7 - k*3], 0.35, 0xe8dcc4, { flat: true }); H.loop([[n*4.6, -6, -18], [n*4.6, 0, -19], [n*4.6, 3, -26.4]], 0.25, H.sh(H.sh(C))); } } });
 }
 function psrBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -44869,41 +44649,49 @@ const DA_BUY = { dresser: 'jug', cabinet: 'decanter', chest: 'candle', vitrine: 
 function daSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)) >>> 0; }
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up), a real size against them: a jug by its handle; a decanter;
    a candlestick; a teapot before them; a little gilt picture under the arm; a writing box in both hands; Jasper's polishing rag; Pippa's duster */
+/* (group D: what several of these shops' held things share) */
+/* a round outline for a plate: at (u, v), r across, r2 its height if not round */
+function heldD_round(u, v, r, n, r2){ const o = []; n = n || 14; for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; o.push([u + Math.cos(t)*r, v + Math.sin(t)*(r2 || r)]); } return o; }
+/* a point on the near face of something round: its height, its radius there, w round from the middle of what the eye sees (-1.2 .. 1.2) */
+function heldD_face(H, b, z, r, w){ const t = Math.atan2(H.eye[1], H.eye[0]) + w; return [Math.cos(t)*r, b + Math.sin(t)*r, z]; }
+/* a cloth bunched in the fist: its gather up out of it, its folds and corners hanging under */
+function heldD_cloth(H, c){ const d = _pdk(c, 0.86), l = H.lt(c, 0.2), lobe = (x, b, w, z, n) => [[x - 1.4, b - 2.4, 0], [x + 1.4, b - 2.4, 0], [x + 1.4, b + 2.4, 0], [x - 1.4, b + 2.4, 0], ...[-1, -0.5, 0, 0.5, 1].flatMap(u => [[x - 1, b*2 + u*w, z + u*u*3 + u*n], [x + 1, b*2 + u*w, z + u*u*3 + u*n]])];
+  H.sort([[-0.8, -2, 5.4, -13, -1, d], [0.6, 2.2, 5.4, -12, 1.4, d], [1.4, 0.2, 5, -16, 0.6, c]].map(q => [[q[0], q[1], 0], () => { H.solid(lobe(...q.slice(0, 5)), q[5]); if(H.fine) for(const u of [-0.45, 0.3]) H.rod([q[0] + 1.2, q[1] + u*2, -4], [q[0] + 1.1, q[1]*2 + u*q[2], q[3] + 2.6], 0.22, _pdk(q[5], 0.85), { flat: true }); }]));
+  H.solid([[-2, -2.4, 2], [2, -2.4, 2], [2, 2.4, 2], [-2, 2.4, 2], [-2.4, -4, 5], [2, -2.4, 6.6], [2, 1.4, 7], [0, 4.6, 5.2]], l); if(H.fine) for(const b of [-1, 1.2]) H.rod([1.8, b*0.5, 2.4], [1.6, b*1.5, 6.4], 0.22, d, { flat: true }); }
+/* a picture on a plate's near face (a painting, a print, a brochure's cover): sky, a sun, hills, the sea or a field */
+function heldD_view(H, pl, u0, u1, v0, v1, k, t, c, o){ o = o || {}; const U = a => u0 + (u1 - u0)*a, V = a => v0 + (v1 - v0)*a, on = (Q, cc) => H.on(pl, Q.map(q => [U(q[0]), V(q[1])]), k, t, cc, o), w = u1 - u0, h = v1 - v0;
+  on([[0, 0], [1, 0], [1, 1], [0, 1]], c); H.on(pl, heldD_round(U(0.7), V(0.76), Math.min(w, h)*0.11), k, t, 0xfbe9b0, o); on([[0, 0.3], [0, 0.44], [0.24, 0.64], [0.52, 0.42], [0.6, 0.3]], _pdk(c, 0.72)); on([[0.36, 0.3], [0.7, 0.52], [1, 0.4], [1, 0.3]], _pdk(c, 0.84)); on([[0, 0], [1, 0], [1, 0.34], [0, 0.3]], o.land == null ? 0x4a7a6a : o.land); }
+/* (end group D) */
 function daHold(s){
   if(s._daH && s._daH.v === s.visit) return s._daH;
-  const hull = heldHull;
-  const box = heldBox;
-  const rnd = (x, f, z0, z1, r) => { const o = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; for(const z of [z0, z1]) o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, z]); } return o; };
-  const GOLD = 0xc9a24a, GOLDD = 0x9a7a30, SILV = 0xc8ccd0, SILVD = 0x9aa0a6, BLUE = 0x2e4a8a, WHITE = 0xf4f2ec;
+  const GOLD = 0xc9a24a, GOLDD = 0x9a7a30, SILV = 0xc8ccd0, BLUE = 0x2e4a8a, WHITE = 0xf4f2ec, G = 0xdbe8ec;
   return (s._daH = { v: s.visit,
-    /* a blue-and-white jug by its handle at their side: the belly, the neck, the lip, the blue band */
-    jug: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, rnd(x, f, h - 13, h - 3, 4.4), WHITE); hull(g, at, rnd(x, f, h - 3, h + 1, 3.2), WHITE);
-      hull(g, at, rnd(x, f, h - 9, h - 6, 4.6), BLUE); hull(g, at, box(x - 0.6, x + 0.6, f - 5.6, f - 3.6, h - 10, h - 2), WHITE); },
-    /* a cut-glass decanter before them: the body, the shoulder, the stopper */
-    decanter: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, rnd(x, f, h, h + 9, 3.6), 0xb8d0d8); hull(g, at, rnd(x, f, h + 9, h + 12, 1.6), 0xc8dce2); hull(g, at, rnd(x, f, h + 12, h + 15, 2), 0xd8e6ea);
-      hull(g, at, rnd(x, f, h + 2, h + 7, 2.6), 0x8a3a2a); },
-    /* a brass candlestick upright in one hand: the foot, the stem, the cup */
-    candle: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, rnd(x, f, h - 4, h - 3, 3.4), GOLDD); hull(g, at, rnd(x, f, h - 3, h + 9, 0.9), GOLD); hull(g, at, rnd(x, f, h + 9, h + 11, 2.2), GOLD); },
-    /* a silver teapot before them in both hands: the body, the lid and its knob, the spout */
-    teapot: (g, p, K, at) => { if(!at) return; const x = at.a*0.3, f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f + 3, f + 8, h + 2, h + 7), SILVD); hull(g, at, rnd(x, f, h, h + 7, 4.6), SILV);
-      hull(g, at, rnd(x, f, h + 7, h + 8.4, 2.6), SILVD); hull(g, at, rnd(x, f, h + 8.4, h + 10, 0.8), 0x2a2420); },
-    /* a little gilt picture under the arm, on edge: the frame, the canvas */
-    frame: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 8, f + 8, h - 12, h + 2), GOLD); hull(g, at, box(x - 1, x + 1, f - 6, f + 6, h - 10, h), 0x4a6a5a); },
-    /* a mahogany writing box in both hands: the box, its brass escutcheon */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a*0.3, f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(x - 6, x + 6, f - 4, f + 4, h - 1, h + 5), 0x6a2e1e); hull(g, at, box(x - 6.1, x + 6.1, f - 4.1, f + 4.1, h + 3.6, h + 5.2), 0x7e3a26);
-      hull(g, at, box(x - 0.8, x + 0.8, f + 4, f + 4.3, h + 1.4, h + 3), GOLD); },
-    /* Jasper's polishing rag */
-    rag: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 2, f + 3, h - 2, h + 1), 0xe8dcc0); },
-    /* Pippa's feather duster: the handle, the plume */
-    duster: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 0.6, f + 0.6, h - 2, h + 9), 0x6a4a2a); hull(g, at, rnd(x, f, h + 9, h + 17, 3.4), 0x8a6a5a); } });
+    /* a blue-and-white jug by its handle at their side: the belly, the neck, the lip, the blue bands and sprigs */
+    jug: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 12, -4] });
+      H.sort([[[0, -9, 0], () => H.loop([[0, -4.4, 8], [0, -8.6, 9], [0, -11.6, 7], [0, -12, 1], [0, -9.6, -4], [0, -6.4, -6.4]], 0.9, WHITE)], [[0, 0, 0], () => { H.turn(0, 0, [[-14, 4.6], [-13, 5, BLUE], [-9, 7.2, WHITE], [-4.6, 7.4], [0.6, 5.3], [2, 5, BLUE], [5.6, 4.7, WHITE], [7.6, 5.4], [8.4, 5.7, BLUE], [9.2, 6, WHITE]], { gloss: true, open: 0xc6ccd6, rim: 0.7 });
+        if(H.fine) for(const w of [-0.8, 0, 0.8]){ const q = (z, d) => heldD_face(H, 0, z, 7.5, w + d); H.rod(q(-9, 0), q(-3.4, 0), 0.4, BLUE, { flat: true }); for(const z of [-7.6, -5.4]) H.loop([q(z + 1.4, -0.2), q(z, 0), q(z + 1.4, 0.2)], 0.4, BLUE); } }], [[0, 6, 9], () => H.solid([[-2, 5.4, 9], [2, 5.4, 9], [0, 8.6, 9.9], [0, 5.4, 6]], WHITE)]]); },
+    /* a cut-glass decanter by its neck: the port in it, its cut diamonds, the neck's ring, the faceted stopper */
+    decanter: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 0, -16] }); H.turn(0, 0, [[-3, 5.2], [-2, 5.7, G], [7, 5.7, 0x8a2f2a], [10.4, 5.4, G], [13.4, 2, G], [20.6, 1.7], [21.4, 2.7]], { gloss: true, open: 0xc9d8dc, rim: 0.4 });
+      if(H.fine) for(const w of [-0.9, -0.3, 0.3]) for(const [a, b] of [[0, 0.6], [0.6, 0]]) H.rod(heldD_face(H, 0, 1.4, 5.8, w + a), heldD_face(H, 0, 9.4, 5.8, w + b), 0.2, 0xe9c8c4, { flat: true });
+      H.band(0, 0, 14.4, 2.2, 15.4, 2.2, WHITE, { part: 1 }); H.turn(0, 0, [[21.2, 1.2], [22.6, 2.7, G], [25, 2.9, 0xeef6f8], [27.4, 1.1, G]], { gloss: true }); },
+    /* a brass candlestick by its stem: the foot, the knops, the drip pan, a stub of candle in it */
+    candle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }); H.turn(0, 0, [[-10.4, 5.8], [-9.4, 5.8, GOLDD], [-7.6, 3.4, GOLD], [-6, 1.2], [6, 1.1], [7.4, 2.5], [9, 1.2], [11, 1.4]], { gloss: true });
+      H.turn(0, 0, [[11, 1.4], [12, 3.8, GOLD], [12.6, 3.8]], { open: GOLDD }); H.turn(0, 0, [[12.2, 1.9], [15, 2.1, GOLD]], { gloss: true }); H.turn(0, 0, [[15, 1.35], [21.4, 1.3, 0xf6f0dc]]); H.rod([0, 0, 21.4], [0.2, 0, 23], 0.24, 0x3a3228, { flat: true }); },
+    /* a silver teapot before them in both hands: the body, the spout, the ebony handle, the lid and its knob */
+    teapot: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11, -4] });
+      H.sort([[[-5, -9, 6], () => H.loop([[-4, -6, 11], [-6.6, -9.8, 12.4], [-8, -12, 8.6], [-6.8, -10.4, 4.6], [-4, -6, 3.4]], 0.85, 0x2a2420)], [[0, 0, 6], () => { H.turn(0, 0, [[0, 5.2], [1, 5.2, 0x9aa0a6], [1.8, 4.2], [5, 8.4, SILV], [7.8, 8.8], [8.7, 8.8, 0x9aa0a6], [12, 6.4, SILV], [13, 5.4]], { gloss: true }); H.turn(0, 0, [[12.8, 5.8], [13.6, 5.8, 0xdde1e4], [15.4, 3], [16, 1]], { gloss: true }); H.ball(0, 0, 17, 1.3, 0x2a2420, { gloss: true }); }],
+        [[5, 9, 6], () => { H.rod([3.8, 6.2, 5], [6.4, 11, 8], 2.1, SILV, { rB: 1.4 }).rod([6.4, 11, 8], [7.8, 13.6, 13], 1.4, SILV, { rB: 1.15 }); H.ball(7.8, 13.6, 13.2, 0.8, 0x5a6066); }]]); },
+    /* a little gilt picture by its top edge at their side: the moulded frame, the slip, a landscape in it */
+    frame: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), R = (u, a, b) => [[-u, a], [u, a], [u, b], [-u, b]]; H.plate('bz', R(16, -24, 1.6), 0, 3, GOLD); H.on('bz', R(14.6, -22.6, 0.2), 0, 3, 0xe2c272); H.on('bz', R(13.2, -21.2, -1.2), 0, 3, GOLDD); H.on('bz', R(12.4, -20.4, -2), 0, 3, 0xf0e6cc); heldD_view(H, 'bz', -11.4, 11.4, -19.4, -3, 0, 3, 0x9cc0cc, { land: 0x5a7a4a });
+      for(const u of [-1, 1]) for(const z of [-22.8, 0.4]) H.on('bz', heldD_round(u*14.8, z, 1.5, 8), 0, 3.2, 0xf0d890); },
+    /* a mahogany writing box in both hands: the lid's line, its brass corners, the escutcheon, the plate let into the top */
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -6] }); H.box(-16, 16, -11, 11, 0, 13, 0x7a3522); for(const f of ['b', 'x']) H.seam(f, 0, 0.62, 1, 0.62, 0x3a160e, 0.6); for(const u of [[0, 0.07], [0.93, 1]]) for(const v of [[0, 0.16], [0.84, 1]]) for(const f of ['b', 'x']) H.mark(f, u[0], u[1], v[0], v[1], GOLD);
+      H.mark('b', 0.46, 0.54, 0.46, 0.74, GOLD).dot('b', 0.5, 0.6, 0.5, 0x2a1a10); H.mark('z', 0.05, 0.95, 0.07, 0.93, 0x9a4a30).mark('z', 0.07, 0.93, 0.1, 0.9, 0x86402a).mark('z', 0.4, 0.6, 0.38, 0.62, GOLD); },
+    /* Jasper's polishing rag, bunched in his fist, the polish on it */
+    rag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); heldD_cloth(H, 0xe8dcc0); if(H.fine){ H.ball(2.5, 1.4, -10.4, 1.2, 0xb08a5a); H.ball(2.5, -1.6, -8, 0.7, 0xb08a5a); } },
+    /* Pippa's feather duster: the turned handle, the ferrule, the plume of ostrich feathers */
+    duster: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.05 }), F = 0x9a7662; H.rod([0, 0, -8], [0, 0, 8], 0.85, 0x6a4a2a); H.ball(0, 0, -8.4, 1.3, 0x6a4a2a); H.turn(0, 0, [[7, 1.2], [9, 1.5, GOLD]]);
+      const L = [[0, 0, 27, 0, 0]]; for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2; L.push([Math.cos(t)*5.4, Math.sin(t)*5.4, 21.5, t, 1]); } H.sort(L.map((q, k) => [[q[0], q[1], q[2]*0.2], () => { const c = k % 2 ? F : _pdk(F, 0.86); H.solid([[0, 0, 8.6], [q[0]*0.4, q[1]*0.4, 9], ...[[2.6, 0], [0, 2.6], [-2.6, 0], [0, -2.6]].flatMap(d => [[q[0] + d[0], q[1] + d[1], q[2] - 4], [q[0]*0.9 + d[0]*0.8, q[1]*0.9 + d[1]*0.8, q[2] + 3]]), [q[0]*0.8, q[1]*0.8, q[2] + 5.4]], c); if(H.fine) H.rod([q[0]*0.3, q[1]*0.3, 10], [q[0]*0.95, q[1]*0.95, q[2] + 3], 0.3, 0xc4a690, { flat: true }); }])); } });
 }
 function daBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45040,28 +44828,21 @@ function mtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    from its hook; a shirt in its box before them; a tie in its slim box; Aurelio's shears; Teo's clothes brush */
 function mtHold(s){
   if(s._mtH && s._mtH.v === s.visit) return s._mtH;
-  const hull = heldHull;
-  const box = heldBox;
-  const NAVY = 0x23324a, NAVYL = 0x34486a, GOLD = 0xc9a24a, WHITE = 0xf4f2ec, CARD = 0xe8dcc0;
+  const NAVY = 0x23324a, NAVYL = 0x3a5078, GOLD = 0xc9a24a, WHITE = 0xf4f2ec;
   return (s._mtH = { v: s.visit,
-    /* a suit in its navy garment bag, hung from its hook in one hand at their side: the hook, the bag's shoulders, the bag, its gold label */
-    suit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 4, h + 2), 0x8a8e94);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 9, f + 9, h - 50, h - 4), NAVY); hull(g, at, box(x - 1.7, x + 1.7, f - 7, f + 7, h - 8, h - 4), NAVYL);
-      hull(g, at, box(x - 1.8, x + 1.8, f - 3, f + 3, h - 16, h - 12), GOLD); },
-    /* a shirt in its box before them in both hands: the box, its lid, the navy band round it */
-    shirt: (g, p, K, at) => { if(!at) return; const x = at.a*0.3, f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(x - 7, x + 7, f - 5, f + 5, h - 1, h + 3), WHITE); hull(g, at, box(x - 7.2, x + 7.2, f - 5.2, f + 5.2, h + 2, h + 3.4), 0xe6e2d8);
-      hull(g, at, box(x - 1.4, x + 1.4, f - 5.3, f + 5.3, h - 1, h + 3.5), NAVY); },
-    /* a tie in its slim box, in one hand before them: the box, the gold lettering's band */
-    tie: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 8, f + 8, h - 1, h + 2), NAVY); hull(g, at, box(x - 2.5, x + 2.5, f - 2, f + 2, h + 1.6, h + 2.2), GOLD); },
-    /* Aurelio's shears: the blades forward, the bows in his hand */
-    shears: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f, f + 12, h - 0.6, h + 0.6), 0xb8bcc2); hull(g, at, box(x - 1.6, x + 1.6, f - 3, f + 1, h - 1, h + 1), 0x1e1e22); },
-    /* Teo's clothes brush */
-    brush: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 4, f + 4, h - 1, h + 1.6), 0x6a4a2a); hull(g, at, box(x - 1.4, x + 1.4, f - 3.6, f + 3.6, h - 3, h - 1), CARD); } });
+    /* a suit in its navy garment bag, hung from its hook in one hand at their side: the hook, the sloped shoulders, the zip, its gold label */
+    suit: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.loop([[0, 0, -7], [0, 0, -1], [0, 1.6, 1.6], [0, 0.4, 3.4]], 0.5, 0xb8bec4); H.plate('bz', [[-21, -52], [21, -52], [22, -16], [18, -11], [4, -6], [-4, -6], [-18, -11], [-22, -16]], 0, 5.5, NAVY); H.on('bz', [[-22, -16], [22, -16], [18, -11], [4, -6], [-4, -6], [-18, -11]], 0, 5.5, NAVYL);
+      H.on('bz', [[-21, -52], [21, -52], [21.1, -49], [-21.1, -49]], 0, 5.5, NAVYL); H.on('bz', [[-0.6, -50], [0.6, -50], [0.6, -8], [-0.6, -8]], 0, 5.5, 0x9aa8bc); H.on('bz', [[-1.2, -15], [1.2, -15], [1.2, -11], [-1.2, -11]], 0, 5.5, 0xd5dade); for(const u of [-12, 11]) H.on('bz', [[u, -47], [u + 1.4, -47], [u + 0.6, -22], [u, -22]], 0, 5.5, _pdk(NAVY, 0.8)); H.on('bz', [[5, -30], [16, -30], [16, -23], [5, -23]], 0, 5.5, GOLD); H.on('bz', [[7, -27.2], [14, -27.2], [14, -26], [7, -26]], 0, 5.5, NAVY); },
+    /* a shirt in its box before them in both hands: the box, its lid, the navy band round it, the gold seal */
+    shirt: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -3] }); H.lidBox(0, 0, 0, { w: 34, d: 25, h: 6.5, c: 0xe2ddd0, lid: WHITE, lh: 3.6 }); H.mark('z', 0.4, 0.6, 0, 1, NAVY).mark('b', 0.4, 0.6, -0.8, 1, NAVY); H.dot('z', 0.5, 0.5, 2.6, GOLD); },
+    /* a tie in its slim box, held by its foot: the navy box, the silk tie through its window */
+    tie: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.15 }), T = [0xa8322a, 0xe8d8a8]; H.box(-1.6, 1.6, -4.6, 4.6, -5, 31, NAVY); H.mark('x', 0.16, 0.84, 0.3, 0.95, 0xf0ead8); const v = z => (z + 5)/36, u = b => (b + 4.6)/9.2; if(!H.rec && !H.ink && H.sees('x')){ const P = (b, z) => H.at2('x', u(b), v(z)), k = c => H.dark === 'x' ? H.sh(c) : c, w = z => 2.6 - (z - 11)*0.065;
+        H.fill([P(0, 6.8), P(2.6, 10.4), P(w(26), 26), P(-w(26), 26), P(-2.6, 10.4)], k(T[0])); for(const z of [12, 17, 22]) H.fill([P(-w(z), z), P(w(z + 2), z + 2), P(w(z + 3), z + 3), P(-w(z), z + 1)], k(T[1])); H.fill([P(-1.6, 26), P(1.6, 26), P(2, 28.6), P(-2, 28.6)], k(_pdk(T[0], 0.8))); } H.mark('b', 0, 1, 0.3, 0.33, GOLD).mark('x', 0, 1, 0.24, 0.27, GOLD); },
+    /* Aurelio's shears: the black bows in his hand, the pivot, the long steel blades a little open */
+    shears: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.15, at: [0, 0, 6.5] }), BK = 0x2a2a30; H.loop([[0, 0.4, 5], [0, 4.4, 2], [0, 5.4, -3], [0, 3.4, -7], [0, 1, -5], [0, 0.6, 1]], 0.95, BK); H.loop([[0, -0.4, 5], [0, -3.8, 2], [0, -4.6, -2.4], [0, -2.8, -5.6], [0, -0.8, -3.6]], 0.95, BK);
+      H.plate('bz', [[-0.6, 5], [1.6, 5], [1.3, 9], [-2.2, 26], [-2.8, 26]], -0.3, 0.5, 0xb8bec6, { face: 0xc9ced4 }); H.plate('bz', [[-1.6, 5], [0.6, 5], [2.8, 26], [2.2, 26], [-1.3, 9]], 0.3, 0.5, 0xc9ced4, { face: 0xe2e6ea }); H.on('bz', heldD_round(0, 7.4, 0.9, 10), 0, 1.4, GOLD); },
+    /* Teo's clothes brush: the beech handle and back, the bristles under it */
+    brush: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.2 }); H.rod([0, 0, -6], [0, 0, 7], 1.3, 0x8a5a34); H.box(-2.6, 2.6, 0.8, 3.8, 6.4, 20, 0x2e2620); H.box(-2.6, 2.6, 0.8, 2, 6.4, 20, 0xe8dcc0); H.box(-2.9, 2.9, -1.2, 0.8, 5.6, 21, 0x8a5a34); H.seam('x', 0.5, 0.06, 0.5, 0.94, 0xb98a5c, 0.4); } });
 }
 function mtBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45189,24 +44970,18 @@ function pmSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x27d4eb2d)
    round paper tag; a glossy brochure; Leila's clipboard; Karim's yellow cloth */
 function pmHold(s){
   if(s._pmH && s._pmH.v === s.visit) return s._pmH;
-  const hull = heldHull;
-  const box = heldBox;
-  const SEA = 0x2f9e8f, WHITE = 0xf4f4f0;
+  const SEA = 0x2f9e8f, WHITE = 0xf4f4f0, ST = 0xc9ced3;
   return (s._pmH = { v: s.visit,
-    /* the keys, held up before them in one hand: the black fob, the steel ring, the round sea-green tag hanging under it */
-    keys: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 1.4, x + 1.4, f - 2.4, f + 2.4, h - 1, h + 4), 0x1e2024); hull(g, at, box(x - 0.4, x + 0.4, f - 1.6, f + 1.6, h - 3, h - 1), 0xc9ced3);
-      hull(g, at, box(x - 0.3, x + 0.3, f - 3.4, f + 3.4, h - 10, h - 3.4), SEA); hull(g, at, box(x - 0.35, x + 0.35, f - 2, f + 2, h - 8, h - 5), WHITE); },
-    /* a glossy brochure in the hand at their side: its white cover, the car's photo in sea green */
-    brochure: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 5, f + 5, h - 2, h + 12), WHITE); hull(g, at, box(x - 0.7, x + 0.7, f - 4, f + 4, h + 3, h + 9), SEA); },
-    /* Leila's clipboard, before her in one hand: the board, its paper, the clip */
-    clip: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(x - 6, x + 6, f - 1, f + 1, h - 2, h + 14), 0x8a6a4a); hull(g, at, box(x - 5, x + 5, f + 0.8, f + 1.4, h - 1, h + 11), WHITE);
-      hull(g, at, box(x - 2, x + 2, f - 1.4, f + 1.6, h + 12, h + 15), 0xc9ced3); },
+    /* the keys, held up before them in one hand: the steel ring, the black fob and its buttons, the blade, the round sea-green tag */
+    keys: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }); H.loop([[0, -1, -2.6], [0, -1.9, -4.2], [0, 0, -5.8], [0, 1.9, -4.2], [0, 1, -2.6]], 0.28, ST); H.rod([-0.6, 1, -5.4], [-0.6, 2.8, -7.6], 0.2, 0xe8e4d8, { flat: true }); H.plate('bz', heldD_round(4.4, -10.4, 3.3, 18), -0.6, 0.4, SEA); H.on('bz', heldD_round(4.4, -10.4, 2.3), -0.6, 0.4, WHITE); H.on('bz', [[3, -10.8], [5.8, -10.8], [5.8, -10], [3, -10]], -0.6, 0.4, 0x24665c);
+      H.plate('bz', [[-3.1, -16], [-2.3, -16.8], [-1.4, -16], [-1.4, -10], [-3.1, -10]], 0.4, 0.4, ST); H.box(-0.2, 1.1, -3.9, -0.5, -11, -5.2, 0x25282d); H.mark('x', 0.22, 0.78, 0.58, 0.82, 0x8d959c).mark('x', 0.22, 0.78, 0.26, 0.46, 0x5f676e); },
+    /* a glossy brochure held by its foot at their side: its white cover, the car in its photo, the stapled fold */
+    brochure: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.1 }), O = (Q, c) => H.on('bz', Q, 0, 1, c); H.plate('bz', [[-9, -6], [12, -6], [12, 23.5], [-9, 23.5]], 0, 1, WHITE); O([[-9, 6], [12, 6], [12, 20.5], [-9, 20.5]], SEA); O([[-9, 6], [12, 6], [12, 9], [-9, 9]], 0x3c4248); O([[-6.6, 8.6], [10, 8.6], [10, 12], [8.6, 13], [-6, 13]], 0xf2c23a); O([[-3.6, 13], [6.4, 13], [4, 16.4], [-1.6, 16.4]], 0xf2c23a); O([[-2.6, 13.2], [5, 13.2], [3.4, 15.5], [-1, 15.5]], 0x24565c);
+      for(const u of [-3.4, 6.6]){ O(heldD_round(u, 8.7, 1.7, 12), 0x1e2024); O(heldD_round(u, 8.7, 0.8, 8), ST); } O([[-6.6, 21.4], [3, 21.4], [3, 22.5], [-6.6, 22.5]], 0x24565c); O([[-9, -6], [-8.3, -6], [-8.3, 23.5], [-9, 23.5]], 0xcfd2cc); },
+    /* Leila's clipboard, held by its foot, its form out: the board, the lines of it, the steel clip */
+    clip: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, lean: 0.1 }), O = (a, b, c, d, col, t) => H.on('bz', [[a, c], [b, c], [b, d], [a, d]], 0, t || 0.8, col); H.plate('bz', [[-8, -6], [15, -6], [15, 26], [-8, 26]], 0, 0.8, 0x9a7048); O(-6.8, 13.8, -4.8, 23.6, WHITE); O(-5, 12, 17.4, 19.6, SEA); if(H.fine) for(let k = 0; k < 6; k++) O(-5, k % 3 === 2 ? 5 : 12, 14.4 - k*2.6, 15.2 - k*2.6, 0xa8aca8); H.box(-1.3, 1.3, -1.6, 8.6, 22.4, 26.4, ST); H.mark('x', 0.36, 0.64, 0.62, 1.4, ST).dot('x', 0.5, 1, 0.8, 0x6a7178); },
     /* Karim's yellow cloth, bunched in his hand */
-    cloth: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 3, f + 3, h - 2.4, h + 2.4), 0xe8c84a); } });
+    cloth: (g, p, K, at) => { if(!at) return; heldD_cloth(heldKit(g, p, K, at, { big: 1.2 }), 0xe8c84a); } });
 }
 function pmBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45352,34 +45127,28 @@ function tqAgua(s){ return (tqSeed(s) >>> 5) % 3 === 0; }
    spatula; Chela's stack of fresh tortillas in their striped cloth */
 function tqHold(s){
   if(s._tqH && s._tqH.v === s.visit) return s._tqH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* a taco lying in the basket, along x: the folded tortilla's far half, the filling and its slaw, its near half */
-  const taco = (g, at, x, f, h, fill) => { hull(g, at, box(x - 3.4, x + 3.4, f + 0.2, f + 1.6, h, h + 3.6), 0xe8c88a); hull(g, at, box(x - 3, x + 3, f - 0.6, f + 0.8, h + 1.6, h + 4.2), fill);
-    hull(g, at, box(x - 2.2, x + 2.2, f - 0.4, f + 0.4, h + 3.6, h + 4.6), 0xb8d88a); hull(g, at, box(x - 3.4, x + 3.4, f - 1.6, f - 0.2, h, h + 3.4), 0xf0d498); };
-  /* the red plastic basket, its checked paper, two tacos (a fish one and one of carne asada) and a lime wedge */
-  const basket = (g, at, x, f, h) => { hull(g, at, box(x - 6.5, x + 6.5, f - 4.8, f + 4.8, h, h + 3.2), 0xd8402e); hull(g, at, box(x - 5.8, x + 5.8, f - 4.1, f + 4.1, h + 3.1, h + 3.3), 0xf4efe2);
-    taco(g, at, x - 0.6, f - 1.8, h + 1.4, 0xe8b04a); taco(g, at, x - 0.6, f + 1.9, h + 1.4, 0x8a4a2a); hull(g, at, box(x + 3.6, x + 5.4, f - 1, f + 1, h + 2.6, h + 4.4), 0x8ac44a); };
-  /* a clear cup of agua fresca, its colour, the straw */
+  /* a taco standing in the basket, along x: the folded tortilla's far half, the filling and its slaw, its near half, toasted */
+  const taco = (H, x, b, z, fill) => { const half = (d, c) => { const Q = []; for(let k = 0; k <= 8; k++){ const t = k/8*Math.PI; Q.push([x - Math.cos(t)*7, z + 0.6 + Math.sin(t)*6]); } H.plate('xz', Q, b + d, 0.7, c); }, n = H.eye[1] > 0 ? 1 : -1; half(-1.5*n, 0xe0b870);
+    if(!H.rec){ for(const u of [-4.4, -2.2, 0, 2.2, 4.4]) H.ball(x + u, b, z + 6 - Math.abs(u)*0.42, 1.6, fill); if(H.fine) for(const [u, c] of [[-3.4, 0x9ac46a], [-1, 0xd84a3a], [1.2, 0xf4efe2], [3.2, 0x9ac46a]]) H.ball(x + u, b + 0.4*n, z + 7.4 - Math.abs(u)*0.4, 0.85, c); }
+    half(1.4*n, 0xf0d08a); for(const u of [-3, 0.6, 3.4]) H.on('xz', heldD_round(x + u, z + 3 - Math.abs(u)*0.2, 0.7, 7), b + 1.4*n, 0.8, 0xcf9a52); };
+  /* the red plastic basket, its checked paper, two tacos (a fish one and one of carne asada) and a lime wedge; the cup stood in at its side */
   const seed = tqSeed(s), AG = [0xf2ead6, 0xa8203a, 0x9a6a3a, 0xf06a7a][(seed >>> 7) % 4];
-  const cup = (g, at, x, f, h) => { hull(g, at, ring(x, f, h - 4, h + 4, 1.9, 2.4), AG); hull(g, at, ring(x, f, h + 4, h + 5.4, 2.4, 2.5), 0xe4eef2);
-    hull(g, at, [[x + 0.6, f, h + 4], [x + 1.2, f, h + 4], [x + 1.6, f + 0.3, h + 10], [x + 2.2, f + 0.3, h + 10]], 0x2a6b5e); };
+  const basket = (H, cx) => { H.turn(0, 0, [[0, 9], [0.8, 9.6, 0xd8402e], [5, 12.4]], { open: 0xf4efe2, rim: 0.9, flat: true }); if(H.fine) for(const w of [-1.1, -0.66, -0.22, 0.22, 0.66, 1.1]) H.rod(heldD_face(H, 0, 1.4, 10, w), heldD_face(H, 0, 3.7, 11.6, w), 0.38, 0x9a2418, { flat: true });
+    if(!H.rec && !H.ink) for(let i = -4; i < 4; i++) for(let j = -4; j < 4; j++) if((i + j) % 2 && Math.hypot(i + 0.5, j + 0.5) < 3.9) H.fill(H.P([[i*2.7, j*2.7, 5], [i*2.7 + 2.7, j*2.7, 5], [i*2.7 + 2.7, j*2.7 + 2.7, 5], [i*2.7, j*2.7 + 2.7, 5]]), 0xe88a7a);
+    const x = cx ? -cx*0.45 : 0, L = [[[x, -4, 0], () => taco(H, x, -4, 2.6, 0xe8b04a)], [[x, 2.6, 0], () => taco(H, x, 2.6, 2.6, 0x8a4a2a)]]; if(!cx) L.push([[4, 8, 0], () => { H.solid([[1.6, 7.6, 4.8], [7, 6.6, 4.8], [4.4, 9.4, 4.8], [4.2, 7.4, 7.6]], 0x8ac44a); H.solid([[2.6, 7.8, 5.2], [6, 7.2, 5.2], [4.2, 7.6, 7]], 0xd4ec9a); }]);
+    else L.push([[cx, 0, 0], () => H.glass(cx, 0, 2, { h: 13.5, r: 4, drink: AG }).rod([cx + 0.6, 0, 15], [cx + 2, 0.8, 21.5], 0.45, 0x2a6b5e)]); H.sort(L); };
   return (s._tqH = { v: s.visit,
-    /* the basket on both hands before them; the cup in the near hand beside it, if they filled one */
-    meal: (g, p, K, at) => { if(!at) return; basket(g, at, 0, at.hand[0] + 4, at.hand[1] - 1); },
-    mealCup: (g, p, K, at) => { if(!at) return; basket(g, at, -2, at.hand[0] + 4, at.hand[1] - 1); cup(g, at, at.a*0.9, at.hand[0] + 2.5, at.hand[1] + 2); },
+    /* the basket on both hands before them; the cup stood in it at the near side, if they filled one */
+    meal: (g, p, K, at) => { if(!at) return; basket(heldKit(g, p, K, at, { both: true, at: [0, 12, -3] }), 0); },
+    mealCup: (g, p, K, at) => { if(!at) return; basket(heldKit(g, p, K, at, { both: true, at: [0, 12, -3] }), at.a < 0 ? -7 : 7); },
     /* a paper bag by its rolled top at their side, the shop's marigold taco stamped on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 4, f + 4, h - 13, h - 2), 0xc49a64); hull(g, at, box(x - 2.2, x + 2.2, f - 3.8, f + 3.8, h - 2.2, h + 0.6), 0xb08550);
-      hull(g, at, box(x - 2.7, x + 2.7, f - 2.4, f + 2.4, h - 9, h - 5.6), 0xe2a03a); },
-    /* Rubén's spatula, its black handle in his hand, the steel blade out flat before him */
-    spatula: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.7, x + 0.7, f - 1, f + 5, h - 0.7, h + 0.7), 0x24221e); hull(g, at, box(x - 3, x + 3, f + 5, f + 11, h - 1.6, h - 1), 0xd0d4d8); },
-    /* Chela's fresh tortillas in their cloth before her, in both hands: the stack, the striped cloth folded over it */
-    cloth: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 1;
-      hull(g, at, ring(0, f, h, h + 4, 6.4, 6.4), 0xf0dca4); hull(g, at, box(-7, 7, f - 7, f + 7, h + 3.6, h + 5), 0xe2a03a);
-      hull(g, at, box(-2, 2, f - 7.1, f + 7.1, h + 3.7, h + 5.1), 0x2a6b5e); } });
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }); H.bag(0, 0, -22, { w: 16, d: 9, h: 24, c: 0xc49a64 }); if(!H.rec && !H.ink){ const X = H.eye[0] > 0 ? 4.55 : -4.55, F = (Q, c) => H.fill(H.P(Q.map(q => [X, q[0], q[1]])), c), T = []; for(let k = 0; k <= 8; k++){ const t = k/8*Math.PI; T.push([-Math.cos(t)*4.6, -15 + Math.sin(t)*4.2]); } F(heldD_round(0, -13, 6.2, 18), 0xf6ead0); for(const u of [-3, -1, 1, 3]) F(heldD_round(u, -11.9 - Math.abs(u)*0.5, 1.7, 10), 0x4f8a48); F(T.map(q => [q[0], q[1] - 0.9]), 0xe2a03a); F(T.map(q => [q[0]*0.8, (q[1] + 15)*0.7 - 15.3]), 0xf0bc62); } },
+    /* Rubén's spatula, its black handle in his hand, the steel blade out flat before him, slotted */
+    spatula: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.15, lean: 0.12 }); H.rod([0, 0, -7], [0, 0, 8], 1.15, 0x2c2a28); H.rod([0, 0, 8], [0, 0.6, 16], 0.5, 0xb0b6bb); H.plate('xz', [[-3.4, 15], [3.4, 15], [4.8, 18], [4.8, 27], [-4.8, 27], [-4.8, 18]], 0.7, 0.4, 0xc3c9ce, { face: 0xdde1e4 }); for(const u of [-2.4, 0, 2.4]) H.on('xz', [[u - 0.45, 18.4], [u + 0.45, 18.4], [u + 0.45, 24.6], [u - 0.45, 24.6]], 0.7, 0.4, 0x6a7076); },
+    /* Chela's fresh tortillas in their cloth before her, in both hands: the striped cloth, the stack, a corner folded over it */
+    cloth: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -3] }), M = 0xe2a03a, GR = 0x2a6b5e; H.box(-12, 12, -11, 11, -1, 0.6, M); for(const u of [0.1, 0.82]) H.mark('z', u, u + 0.08, 0, 1, GR); H.solid([[-9, 11, 0.6], [9, 11, 0.6], [-9, 11, -1], [9, 11, -1], [0, 12, -8]], M); H.solid([[-3, 11.4, -1.4], [3, 11.4, -1.4], [0, 12, -5.6]], GR);
+      for(let k = 0; k < 5; k++) H.turn(0, 0, [[0.6 + k*1.2, 8.6 - k%2*0.3], [1.8 + k*1.2, 8.8 - k%2*0.3, k % 2 ? 0xe6cc8c : 0xf2dfa8]]); if(H.fine) for(const [a, b, r] of [[2, 3, 1.1], [-3, 4.6, 0.8], [5, -1, 0.8], [-4.6, 0.6, 1], [0, 6.6, 0.7]]) H.fill(H.P(H.ring(a, b, 6.62, r, 8)), 0xcf9a52);
+      H.solid([[-10, -11, 0], [10, -11, 0], [-9.4, -3, 7], [9.4, -3, 7], [-6, 0, 6.8], [6, 0, 6.8], [-9.6, -9, 7], [9.6, -9, 7]], M); if(!H.rec && !H.ink && H.eye[2] > 0) for(const u of [-7, 5]) H.fill(H.P([[u, -9, 7.05], [u + 2, -9, 7.05], [u + 2, -2, 7.05], [u, -2, 7.05]]), GR); } });
 }
 function tqBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45517,29 +45286,18 @@ function wnSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372)
    pour */
 function wnHold(s){
   if(s._wnH && s._wnH.v === s.visit) return s._wnH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  const seed = wnSeed(s), FOIL = [0x8a1a2a, 0xc9a24a, 0x2a2a2a, 0xe8e0d0][(seed >>> 4) % 4], GLASS = [0x2a3a22, 0x3a2418, 0x5a6a3a][(seed >>> 6) % 3];
-  const WOOD = 0xc49a64, WOODD = 0xa07a48, INK = 0x5a2430;
+  const seed = wnSeed(s), FOIL = [0x8a1a2a, 0xc9a24a, 0x3a3a3e, 0xe8e0d0][(seed >>> 4) % 4], GLASS = [0x2a3a22, 0x3a2418, 0x5a6a3a][(seed >>> 6) % 3];
+  const WOOD = 0xd0a870, WOODD = 0xa87f4c, INK = 0x6a2a38, PAP = 0xb48a58;
   return (s._wnH = { v: s.visit,
-    /* the bottle in its brown paper bag, held by the neck at their side: the bag twisted round the neck, the neck and its foil out of it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h - 26, h - 6), 0xb48a58); hull(g, at, ring(x, f, h - 6, h - 2, 2.4, 1.2), 0x9a7446);
-      hull(g, at, ring(x, f, h - 2, h + 2, 0.9, 0.9), GLASS); hull(g, at, ring(x, f, h + 2, h + 4, 1.0, 1.0), FOIL); },
-    /* a wooden case of six before them in both hands: its pale deal body, the stencilled mark, the end battens, six foils on top */
-    case: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 2;
-      hull(g, at, box(-10, 10, f - 1, f + 12, h - 4, h + 8), WOOD); hull(g, at, box(-10.2, -8.6, f - 1.2, f + 12.2, h - 4, h + 8), WOODD); hull(g, at, box(8.6, 10.2, f - 1.2, f + 12.2, h - 4, h + 8), WOODD);
-      hull(g, at, box(-5, 5, f - 1.3, f - 1.1, h - 1, h + 5), INK);
-      for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++) hull(g, at, ring(-6 + c*6, f + 3 + r*5.5, h + 8, h + 9.6, 1.1, 1.1), FOIL); },
-    /* a tasting glass of red at the chest: the foot, the stem, the wine in the bowl, the bowl's glass round it */
-    glass: (g, p, K, at) => { if(!at) return; const x = at.a*0.4, f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, ring(x, f, h - 7, h - 6.6, 2.2, 2.2), 0xdce8ec); hull(g, at, box(x - 0.3, x + 0.3, f - 0.3, f + 0.3, h - 6.6, h - 1.5), 0xdce8ec);
-      hull(g, at, ring(x, f, h - 1.5, h + 1.4, 1.2, 2.5), 0x6a1a2a); hull(g, at, ring(x, f, h + 1.4, h + 4.6, 2.5, 2.2), 0xe4eef2); },
-    /* Henri's bottle, held out to pour: the bottle along his forearm, its neck down a little, the foil cut, his other hand under it */
-    pour: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 2, f + 9, h - 1.2, h + 2.2), 0x2a3a22); hull(g, at, box(x - 0.7, x + 0.7, f + 9, f + 14, h - 2.4, h - 0.6), 0x2a3a22);
-      hull(g, at, box(x - 0.8, x + 0.8, f + 12, f + 14.6, h - 2.6, h - 0.6), 0x8a1a2a); hull(g, at, box(x - 1.7, x + 1.7, f + 1, f + 5, h - 1.3, h + 2.3), 0xf2ead6); } });
+    /* the bottle in its brown paper bag, held by the neck at their side: the bag's creases, twisted round the neck, the neck and its foil out of it */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15 }); H.turn(0, 0, [[-25, 4.6], [-24, 4.9, PAP], [-9, 5], [-3.6, 2.4], [-1, 2]]); if(H.fine) for(const [w, a, b, d] of [[-0.7, -23, -9, 0.1], [-0.1, -20, -6, -0.2], [0.35, -24, -14, 0.15], [0.8, -17, -7, -0.2]]) H.rod(heldD_face(H, 0, a, 4.9, w), heldD_face(H, 0, b, b > -8 ? 3.6 : 5, w + d), 0.25, 0x8f6a3e, { flat: true }); H.turn(0, 0, [[-1, 1.5], [6, 1.45, GLASS]], { gloss: true }); H.turn(0, 0, [[-0.4, 2.1], [2.4, 3, 0xc9a06c]], { open: 0x8f6a3e }); H.turn(0, 0, [[2, 1.4], [5.2, 1.4, GLASS], [5.4, 1.65, FOIL], [9.6, 1.65]], { gloss: true }); },
+    /* a wooden case of six before them in both hands: its pale deal boards, the stencilled bunch of grapes, the end battens, six foils on top */
+    case: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 12, -13] }); H.box(-15, 15, -10.5, 10.5, 0, 24, WOOD, { top: WOODD }); H.mark('z', 0.06, 0.94, 0.08, 0.92, 0x5a4028); for(const f of ['b', 'x']) for(const v of [0.33, 0.67]) H.seam(f, 0, v, 1, v, 0x7a5a34, 0.4); H.mark('b', 0, 0.07, 0, 1, WOODD).mark('b', 0.93, 1, 0, 1, WOODD); for(const u of [0.035, 0.965]) for(const v of [0.16, 0.5, 0.84]) H.dot('b', u, v, 0.4, 0x5a4028);
+      for(const [i, j] of [[-1, 1], [0, 1], [1, 1], [-0.5, 0], [0.5, 0], [0, -1]]) H.dot('b', 0.5 + i*0.085, 0.44 + j*0.09, 1.3, INK); H.seam('b', 0.5, 0.6, 0.53, 0.72, INK, 0.7); const L = []; for(let r = 0; r < 2; r++) for(let c = 0; c < 3; c++) L.push([[-9 + c*9, -4.6 + r*9.2, 0], () => { H.turn(-9 + c*9, -4.6 + r*9.2, [[21.6, 1.6], [24.6, 1.5, GLASS], [24.7, 1.7, FOIL], [29, 1.7]], { gloss: true }); }]); H.sort(L); },
+    /* a tasting glass of red by its stem */
+    glass: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at).wine(0, 0, -2.8, {}); },
+    /* Henri's bottle, held out to pour: the bottle along his forearm, its neck down a little, the foil cut */
+    pour: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { way: 'point', big: 1.1, lean: 0.22 }).bottle(0, 0, -7, { h: 31, r: 3.8, c: 0x2f4426, label: 0xf2ead6, stamp: 0x8a1a2a, cap: 0x8a1a2a, neck: 0.6 }); } });
 }
 function wnBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45673,28 +45431,20 @@ function spfSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    board, its window cut) and Saga's length of moulding */
 function spfHold(s){
   if(s._spfH && s._spfH.v === s.visit) return s._spfH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = spfSeed(s), ART = [0x6aa8c4, 0xe8b06a, 0x7ac48a, 0xe2748c, 0x8a7ac4][(seed >>> 4) % 5], FR = [0xc9a24a, 0x2a2a2a, 0x8a5a34, 0xf2eee6][(seed >>> 6) % 4];
-  const KRAFT = 0xc49a64, KRAFTD = 0xa07a48, TAPE = 0xe8e0c8;
+  const seed = spfSeed(s), ART = [0x6aa8c4, 0xe8b06a, 0x7ac48a, 0xe2748c, 0x8a7ac4][(seed >>> 4) % 5], FR = [0xc9a24a, 0x3a3a3e, 0x8a5a34, 0xf2eee6][(seed >>> 6) % 4];
+  const KRAFT = 0xc49a64, KRAFTD = 0x9a7444, TAPE = 0xe8e0c8, R = (u, a, b) => [[-u, a], [u, a], [u, b], [-u, b]];
   return (s._spfH = { v: s.visit,
-    /* a framed picture in its brown paper, by its top edge at their side: the parcel on its edge along their stride, the tape round it */
-    parcel: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.6, x + 1.6, f - 12, f + 12, h - 30, h + 1), KRAFT); hull(g, at, box(x - 1.7, x + 1.7, f - 12.1, f + 12.1, h - 17, h - 14), TAPE);
-      hull(g, at, box(x - 1.7, x + 1.7, f - 1.5, f + 1.5, h - 30, h + 1.1), KRAFTD); },
-    /* a print in its clear sleeve before them in both hands: the sleeve's card back, the print on it, the sleeve's sheen */
-    print: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-11, 11, f, f + 0.6, h - 6, h + 22), 0xf2eee6); hull(g, at, box(-8, 8, f + 0.7, f + 0.9, h - 3, h + 17), ART);
-      hull(g, at, box(-8, 1, f + 1, f + 1.1, h + 8, h + 16), 0xf4f8fa); },
-    /* a framed picture before them in both hands, its face to them (the one off an easel): the frame, the mat, the art */
-    frame: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-12, 12, f, f + 2, h - 6, h + 22), FR); hull(g, at, box(-9, 9, f + 2.1, f + 2.3, h - 3, h + 19), 0xf4f0e6); hull(g, at, box(-6, 6, f + 2.4, f + 2.6, h, h + 16), ART); },
-    /* the framer's mount board, its window cut, before him in both hands */
-    mat: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-13, 13, f, f + 0.8, h - 6, h + 24), 0xe8e2d2); hull(g, at, box(-8, 8, f + 0.9, f + 1.1, h, h + 18), 0x6a6e72); },
-    /* Saga's length of moulding, over her shoulder along her stride: the stick, its gilt lip */
-    stick: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.4, x + 1.4, f - 34, f + 30, h + 2, h + 5), 0x8a5a34); hull(g, at, box(x - 1.5, x + 1.5, f - 34.2, f + 30.2, h + 4.6, h + 5.4), 0xc9a24a); } });
+    /* a framed picture in its brown paper, by its top edge at their side: the parcel on its edge along their stride, its folds, the tape, the string */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.box(-2.4, 2.4, -25, 25, -40, 1, KRAFT); for(const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) H.seam('x', u, v, u ? 0.84 : 0.16, v ? 0.8 : 0.2, KRAFTD, 0.4); H.seam('x', 0.16, 0.2, 0.84, 0.2, KRAFTD, 0.35).seam('x', 0.16, 0.8, 0.84, 0.8, KRAFTD, 0.35).mark('x', 0.12, 0.2, 0.44, 0.56, TAPE).mark('x', 0.8, 0.88, 0.44, 0.56, TAPE);
+      H.seam('x', 0, 0.5, 1, 0.5, 0xf4efe2, 0.7).seam('x', 0.5, 0, 0.5, 1, 0xf4efe2, 0.7).seam('z', 0, 0.5, 1, 0.5, 0xf4efe2, 0.7).dot('x', 0.5, 0.5, 1.2, 0xf4efe2); H.mark('x', 0.62, 0.8, 0.08, 0.17, 0xf6f3ea); },
+    /* a print in its clear sleeve before them in both hands: the white margin, the print on it, the sleeve's sheen and its flap */
+    print: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, 0], lean: 0.1 }), O = (Q, c, o) => H.on('xz', Q, 0, 0.8, c, o); H.plate('xz', R(15.5, -15, 25), 0, 0.8, 0xe3edf0); O(R(14.6, -14, 22.6), 0xf8f5ee); heldD_view(H, 'xz', -11, 11, -8.5, 19, 0, 0.8, ART, { only: 1, land: _pdk(ART, 0.6) }); O([[-11, 2], [-11, -6], [8, 19], [2, 19]], 0xffffff, { al: 0.28 }); O(R(15.5, 23.2, 24), 0xb9ccd2); },
+    /* a framed picture before them in both hands, its face out (the one off an easel): the frame, the mat, the art */
+    frame: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, 0], lean: 0.1 }), O = (Q, c) => H.on('xz', Q, 0, 2.6, c, { only: 1 }); H.plate('xz', R(17, -17, 25), 0, 2.6, FR); O(R(16, -16, 24), H.lt(FR, 0.22)); O(R(15, -15, 23), _pdk(FR, 0.82)); O(R(14.2, -14.2, 22.2), 0xf4f0e6); O(R(9.8, -9.4, 17.8), 0xd8d0be); heldD_view(H, 'xz', -9.2, 9.2, -8.8, 17.2, 0, 2.6, ART, { only: 1, land: _pdk(ART, 0.6) }); H.on('xz', R(16, -16, 24), 0, 2.6, 0xb08a5a, { only: -1 }); },
+    /* the framer's mount board, its window cut clean through, before him in both hands: the bevel white round it */
+    mat: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, 0], lean: 0.1 }), M = 0xd8cfb8, Q = [R(19, -18, -10), [[-19, -10], [-11, -10], [-11, 18], [-19, 18]], [[11, -10], [19, -10], [19, 18], [11, 18]], R(19, 18, 26)]; for(const q of Q) H.plate('xz', q, 0, 0.7, M); for(const q of Q) H.on('xz', q, 0, 0.7, M); for(const q of [R(11, -10, -9), R(11, 17, 18), [[-11, -10], [-10.1, -10], [-10.1, 18], [-11, 18]], [[10.1, -10], [11, -10], [11, 18], [10.1, 18]]]) H.on('xz', q, 0, 0.7, 0xfdfbf4); },
+    /* Saga's length of moulding, over her shoulder along her stride: the stepped stick, its gilt lip */
+    stick: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.box(-2.6, 2.6, -56, 48, 1.4, 5, 0x8a5a34); H.mark('x', 0, 1, 0.42, 0.58, 0x5a3820); H.box(-1.5, 1.5, -56, 48, 5, 6.8, 0xd8b25a); } });
 }
 function spfBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45833,21 +45583,15 @@ function mtvSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3c6ef372
    sea-blue, its white band, before them at the chest; a glossy brochure held open by its spine at their side; Graça's armful of brochures */
 function mtvHold(s){
   if(s._mtvH && s._mtvH.v === s.visit) return s._mtvH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = mtvSeed(s), COV = [0x4aa8c4, 0xe8a13a, 0x7ac48a, 0xe2748c, 0x2f6b8a][(seed >>> 4) % 5];
+  const seed = mtvSeed(s), COLS = [0x4aa8c4, 0xe8a13a, 0x7ac48a, 0xe2748c, 0x2f6b8a], COV = COLS[(seed >>> 4) % 5], R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
   return (s._mtvH = { v: s.visit,
-    /* the ticket wallet before them in both hands: the wallet, its white band, the gilt plane on it */
-    wallet: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-6, 6, f, f + 1.4, h - 2, h + 13), 0x2f6b8a); hull(g, at, box(-6.1, 6.1, f + 1.4, f + 1.6, h + 4, h + 6.5), 0xf4f2ec);
-      hull(g, at, box(-2, 2, f + 1.6, f + 1.8, h + 8.5, h + 10.5), 0xc9a24a); },
-    /* a brochure by its spine at their side, along their stride: the glossy cover, the white pages' edge */
-    brochure: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 5, f + 5, h - 13, h + 1), COV); hull(g, at, box(x - 0.9, x + 0.9, f + 4.2, f + 5.1, h - 12.5, h + 0.5), 0xf4f2ec); },
-    /* Graça's armful of brochures before her: a stack of them, a band of colours down its side */
-    stack: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-6, 6, f, f + 8, h - 1, h + 5), 0xf4f2ec);
-      [0x4aa8c4, 0xe8a13a, 0x7ac48a, 0xe2748c].forEach((c, k) => hull(g, at, box(-6.1, 6.1, f + k*2, f + k*2 + 1.6, h + 5, h + 5.6), c)); } });
+    /* the ticket wallet before them in both hands: the tickets out of its top, its white band, the gilt plane on it */
+    wallet: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 2.6, -4], lean: 0 }), O = (Q, c, o) => H.on('xz', Q, 1.3, 0.7, c, o), SEA = 0x2f6b8a; H.plate('xz', R(-11.5, 11.5, 0, 12.4), 0, 0.7, SEA); H.plate('xz', R(-10.4, 8.6, 1, 15), 0.45, 0.3, 0xf6f0e0); H.on('xz', R(4.4, 8.6, 12, 15), 0.45, 0.3, 0xe8a13a); H.plate('xz', R(-8.6, 10.4, 1, 13.9), 0.85, 0.3, 0xfdfbf4); H.on('xz', R(-8.6, 10.4, 12.7, 13.4), 0.85, 0.3, 0xc85a4a);
+      H.plate('xz', R(-11.5, 11.5, 0, 11.6), 1.3, 0.7, SEA); const G = 0xe8c46a; O(R(-11.5, 11.5, 1.6, 2.8), 0xf4f2ec, { only: 1 }); for(const Q of [[[-6, 5.6], [5, 6.7], [6.2, 7.2], [5, 7.7], [-6, 7.6]], [[-0.4, 7], [2, 7.2], [-2.6, 10.8], [-3.8, 10.8]], [[-0.4, 6.4], [2, 6.8], [-2.8, 3.7], [-4, 3.7]], [[-6.2, 6], [-4, 6.6], [-6.6, 9.4], [-7.6, 9.4]]]) O(Q, G, { only: 1 }); },
+    /* a brochure by its spine at their side, along their stride: the glossy cover's sun, hills and sea, the white band of its title */
+    brochure: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }); H.plate('bz', R(-10, 11, -26, 2.6), 0, 1.1, 0xf4f2ec); heldD_view(H, 'bz', -9.6, 10.6, -25.6, 2.2, 0, 1.1, COV, { land: _pdk(COV, 0.62) }); H.on('bz', R(-9.6, 10.6, -25.6, -20), 0, 1.1, 0xf4f2ec); H.on('bz', R(-7.6, 4, -24, -22), 0, 1.1, _pdk(COV, 0.7)); },
+    /* Graça's armful of brochures before her: the stack of them, a cover of each colour, the white of their pages between */
+    stack: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15.5, -4] }); for(let k = 0; k < 6; k++){ const c = COLS[(k + 1) % 5], dx = [0, 0.7, -0.6, 0.4, -0.8, 0][k], db = [0, -0.5, 0.6, 0, 0.7, -0.3][k]; H.box(-11 + dx, 11 + dx, -14 + db, 14 + db, k*1.7, k*1.7 + 1.1, 0xf4f2ec); H.box(-11 + dx, 11 + dx, -14 + db, 14 + db, k*1.7 + 1.1, k*1.7 + 1.7, c); } H.mark('z', 0.1, 0.9, 0.3, 0.92, 0xf6e3b0).mark('z', 0.1, 0.9, 0.3, 0.52, 0x2f6b8a).dot('z', 0.62, 0.66, 2.6, 0xe8a13a).mark('z', 0.2, 0.8, 0.12, 0.2, 0xf4f2ec); } });
 }
 function mtvBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -45983,30 +45727,21 @@ function ltmSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995
    handle at their side; a book of piano music before them; a pair of drumsticks in one hand; a packet of strings; Rory's string winder */
 function ltmHold(s){
   if(s._ltmH && s._ltmH.v === s.visit) return s._ltmH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = ltmSeed(s), CASE = [0x2a2a2e, 0x3a2418, 0x2c4a4a][seed % 3], BOOK = [0xc9a24a, 0x2f6a6b, 0xa8482a, 0xe8ddc8][(seed >>> 3) % 4];
+  const seed = ltmSeed(s), CASE = [0x34343a, 0x4a2e1e, 0x2c4a4a][seed % 3], BOOK = [0xc9a24a, 0x2f6a6b, 0xa8482a, 0xe8ddc8][(seed >>> 3) % 4], GOLD = 0xc9a24a;
   return (s._ltmH = { v: s.visit,
-    /* a guitar in its hard case (sgHold's), carried by the handle at their side: the body end behind, the neck end forward, the handle over */
-    case: (g, p, K, at) => { if(!at) return; const x = at.a*0.9, f = at.hand[0], h = at.hand[1];
-      const oval = (fc, zc, rf, rz) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; for(const dx of [-2.6, 2.6]) o.push([x + dx, fc + Math.cos(t)*rf, zc + Math.sin(t)*rz]); } return o; };
-      hull(g, at, oval(f - 9, h - 12, 13, 11).concat(box(x - 2.6, x + 2.6, f + 2, f + 20, h - 15, h - 4)), CASE);
-      hull(g, at, oval(f + 21, h - 9.5, 4, 5), CASE);
-      hull(g, at, oval(f - 9, h - 12, 12, 0.8).concat(box(x - 2.8, x + 2.8, f + 2, f + 22, h - 10.2, h - 9.2)), 0x4a4a50);
-      hull(g, at, box(x - 0.8, x + 0.8, f - 4, f + 4, h - 2, h + 0.6), 0x9a7a30); },
-    /* a book of piano music held before them: its cover, the pages' edge, a title band */
-    book: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-6, 6, f, f + 1.6, h - 3, h + 13), BOOK); hull(g, at, box(-5.6, 5.6, f + 1.6, f + 2.4, h - 2.6, h + 12.6), 0xf4f0e2);
-      hull(g, at, box(-4, 4, f - 0.2, f, h + 7, h + 9.5), 0x1e1c1a); },
-    /* a pair of drumsticks in the hand at their side, along their stride */
-    sticks: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      for(const d of [-0.9, 0.9]) hull(g, at, box(x + d - 0.5, x + d + 0.5, f - 1, f + 1, h - 18, h + 3), 0xd8b47a); },
-    /* a packet of strings at the chest: the card sleeve, its window */
-    strings: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 4, f + 4, h - 1, h + 8), 0x2f6a6b); hull(g, at, box(x - 0.6, x + 0.6, f - 2.6, f + 2.6, h + 1.4, h + 5.6), 0xc9a24a); },
-    /* Rory's string winder: its crank and knob */
-    winder: (g, p, K, at) => { if(!at) return; const x = at.a*0.5, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f, f + 6, h - 0.6, h + 0.6), 0x2a2a2e); hull(g, at, box(x - 1.4, x + 1.4, f + 6, f + 8, h - 1.4, h + 1.4), 0xc9a24a); } });
+    /* a guitar in its hard case, carried by the handle at their side: the body end behind, the neck end forward, the binding, the brass catches */
+    case: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 0.95 }), S = d => [heldD_round(-27, -23, 19.5 - d, 26), heldD_round(-4, -21, 15 - d, 24), [[-30, -40 + d], [-2, -34 + d*0.7], [-2, -7 - d], [-30, -5 - d]], [[4, -30 + d], [46, -27 + d], [46, -15 - d], [4, -12 - d]], [[42, -28.5 + d], [57 - d, -27 + d], [58 - d, -21], [57 - d, -15 - d], [42, -13.5 - d]]];
+      for(const Q of S(0)) H.plate('bz', Q, 0, 11, CASE); for(const Q of S(0)) H.on('bz', Q, 0, 11, CASE); for(const Q of S(1.5)) H.on('bz', Q, 0, 11, H.lt(CASE, 0.3)); for(const Q of S(2.3)) H.on('bz', Q, 0, 11, CASE); H.on('bz', heldD_round(-19, -22, 3.6, 16), 0, 11, H.lt(CASE, 0.14));
+      for(const [b, z] of [[-26, -4], [-9, -6.6], [22, -13], [40, -14.4]]) H.box(-1.2, 1.2, b - 1.6, b + 1.6, z - 1, z + 1, GOLD); H.arch([0, -6, -6.6], [0, 7, -8], 7.2, 1.1, 0x1e1c1a); },
+    /* a book of piano music held before them: its cover, the title band, a stave across it */
+    book: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 3, -9], lean: 0.15 }), I = BOOK === 0xa8482a || BOOK === 0x2f6a6b ? 0xf4eedc : 0x2a2624; H.book(0, 0, 0, { lay: 'front', w: 23, h: 30, t: 1.8, c: BOOK, plain: true }); H.mark('b', 0.12, 0.88, 0.7, 0.86, I, { only: 1 }).mark('b', 0.16, 0.84, 0.73, 0.83, BOOK, { only: 1 }); for(let k = 0; k < 5; k++) H.seam('b', 0.12, 0.34 + k*0.05, 0.88, 0.34 + k*0.05, I, 0.3, 1);
+      for(const [u, v] of [[0.3, 0.37], [0.48, 0.45], [0.7, 0.4]]) H.dot('b', u, v, 1, I, 1).seam('b', u + 0.04, v, u + 0.04, v + 0.17, I, 0.45, 1); },
+    /* a pair of drumsticks in the hand at their side: the taper, the bead at each tip */
+    sticks: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.1, at: [0, 0, -4] }); for(const d of [-1, 1]){ H.rod([d*1.1, d*0.6, -3], [d*0.6, d*1.6, 26], 0.8, 0xd8b47a); H.rod([d*0.6, d*1.6, 26], [d*0.5, d*2, 33], 0.75, 0xd8b47a, { rB: 0.4 }); H.ball(d*0.5, d*2, 33.8, 0.8, 0xf0dcb0); } },
+    /* a packet of strings, held by its foot: the card sleeve, the coiled string in its window */
+    strings: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.4, at: [0, 3.4, 1] }), O = (Q, c) => H.on('bz', Q, 0, 0.9, c); H.plate('bz', [[-5.6, -2.4], [5.6, -2.4], [5.6, 10.6], [-5.6, 10.6]], 0, 0.9, 0x2f6a6b); O([[-5.6, 9.2], [5.6, 9.2], [5.6, 10.6], [-5.6, 10.6]], GOLD); const c = [0, 4.6]; for(const [r, k] of [[4, 0xf4eedc], [3.4, GOLD], [3, 0xf4eedc], [2.5, GOLD], [2.1, 0xf4eedc]]) O(heldD_round(c[0], c[1], r, 18), k); },
+    /* Rory's string winder: its grip, the crank, the head over the tuning peg */
+    winder: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.45 }); H.rod([0, 0, -4], [0, 0, 5.4], 1, 0x3a3a40); H.rod([0, 0, 5], [0, -4, 6.2], 0.55, 0xb8bec4); H.rod([0, -4, 6], [0, -4, 9], 0.5, 0xb8bec4); H.box(-1.2, 1.2, -5.8, -2.2, 8.6, 12.6, GOLD).mark('x', 0.32, 0.68, 0.45, 1, 0x4a3a18); } });
 }
 function ltmBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46142,20 +45877,14 @@ const MOF_SHOW = ['charts', 'tides', 'scope', 'anchor'];
    a chart rolled at their side; Callum's black deed box before him in both hands */
 function mofHold(s){
   if(s._mofH && s._mofH.v === s.visit) return s._mofH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._mofH = { v: s.visit,
-    /* the service record folded in the hand at their side: the paper, the hall's blue band across its head */
-    permit: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.1, x + 1.1, f - 5, f + 5, h - 12, h + 3), 0xf4f0e4); hull(g, at, box(x - 1.2, x + 1.2, f - 5, f + 5, h - 1, h + 3), 0x2f5a6b); },
-    /* a chart rolled at their side, held at its middle: the cream roll, a blue end and a ribbon round it */
-    chart: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.2, x + 2.2, f - 2.2, f + 2.2, h - 22, h + 16), 0xece2c8); hull(g, at, box(x - 2.3, x + 2.3, f - 2.3, f + 2.3, h + 13, h + 16), 0x6a8aa0);
-      hull(g, at, box(x - 2.4, x + 2.4, f - 2.4, f + 2.4, h - 1, h + 1.5), 0xa8322a); },
-    /* a black japanned deed box before him in both hands: the box, its lid's lip, the white number on its end, the brass handle */
-    deed: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 5;
-      hull(g, at, box(-12, 12, f - 7, f + 7, h, h + 12), 0x1e2024); hull(g, at, box(-12.4, 12.4, f - 7.4, f + 7.4, h + 10, h + 12.6), 0x2e3236);
-      hull(g, at, box(-4, 4, f + 7.1, f + 7.4, h + 4, h + 8), 0xe8e4d8); hull(g, at, box(-3, 3, f - 7.6, f - 7.1, h + 12.6, h + 14), 0xc9a24a); } });
+    /* the service record folded in the hand at their side: the paper's lines, the hall's blue band across its head, the red seal */
+    permit: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 3, 0] }); H.sheet('bz', 0, -19, 15, 22, 0xe2dcca, { k: -0.7 }); H.sheet('bz', 0.8, -20, 15, 22, 0xf6f2e6, { k: 0.1, lines: 7, band: 0x2f5a6b }); const u = 5, z = -16.4; H.on('bz', heldD_round(u, z, 1.9, 12), 0.1, 0.5, 0xb8322a); H.on('bz', heldD_round(u, z, 1, 8), 0.1, 0.5, 0xe0705a); H.on('bz', [[-6.7, -9.4], [8.3, -9.4], [8.3, -9], [-6.7, -9]], 0.1, 0.5, 0xd4ccb6); },
+    /* a chart rolled at their side, held at its middle: the cream roll, its blue edge, a ribbon round it, the curl of its end */
+    chart: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.05 }), C = 0xece2c8; H.turn(0, 0, [[-27, 3], [-24, 3, 0x6a8aa0], [7.4, 3, C], [7.4, 3.3, C], [10, 3.3, 0xb8322a], [10, 3, C], [24, 3, C], [27, 3, 0x6a8aa0]], { gloss: true, open: 0xcabf9f, rim: 0.7 }); if(!H.rec && !H.ink){ const z = H.eye[2] > 0 ? 27 : -27; H.fill(H.P(H.ring(0, 0, z, 2.3)), 0xcabf9f); H.fill(H.P(H.ring(0.2, 0.2, z, 1.7)), C); H.fill(H.P(H.ring(0.2, 0.2, z, 1.1)), 0x8a7f62); } H.sort([[[0, 3, 9], () => { const q = heldD_face(H, 0, 9, 3.4, 0.2); H.ball(q[0], q[1], 9, 1, 0xd0483a); H.rod(q, [q[0], q[1] + 1, 4.6], 0.5, 0xb8322a, { rB: 0.8 }); H.rod(q, [q[0], q[1] + 1, 13.6], 0.5, 0xb8322a, { rB: 0.8 }); }]]); },
+    /* a black japanned deed box before him in both hands: its gilt lines, the lid's lip, the white panel on its front, the hasp, the brass handle */
+    deed: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -9] }), GOLD = 0xc9a24a; H.box(-18, 18, -12.5, 12.5, 0, 16.4, 0x2a2e34); for(const f of ['b', 'x']) H.seam(f, 0.05, 0.1, 0.95, 0.1, GOLD, 0.35).seam(f, 0.05, 0.9, 0.95, 0.9, GOLD, 0.35).seam(f, 0.05, 0.1, 0.05, 0.9, GOLD, 0.35).seam(f, 0.95, 0.1, 0.95, 0.9, GOLD, 0.35); H.mark('b', 0.12, 0.34, 0.28, 0.66, 0xf0ece0);
+      H.box(-18.7, 18.7, -13.2, 13.2, 15.6, 20.4, 0x3a4048, { top: 0x4a515a }); H.seam('z', 0.04, 0.05, 0.96, 0.05, GOLD, 0.35).seam('z', 0.04, 0.95, 0.96, 0.95, GOLD, 0.35).seam('z', 0.04, 0.05, 0.04, 0.95, GOLD, 0.35).seam('z', 0.96, 0.05, 0.96, 0.95, GOLD, 0.35); H.mark('b', 0.46, 0.54, -0.7, 0.7, GOLD).dot('b', 0.5, -0.3, 0.6, 0x2a1e10); H.arch([-6, 0, 20.4], [6, 0, 20.4], 4.4, 0.8, GOLD); } });
 }
 function mofBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46275,28 +46004,20 @@ function clSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    on its card; a small safe in its carton; Tomas's red toolbox at his side; Petra's brass plate */
 function clHold(s){
   if(s._clH && s._clH.v === s.visit) return s._clH;
-  const hull = heldHull;
-  const box = heldBox;
+  const BR = 0xe0bc4e, BRD = 0x9a7a2a, ST = 0xc3c9ce, RED = 0xc83a2e;
   return (s._clH = { v: s.visit,
-    /* the new key on its ring, hung from the hand at their side: the ring, the key's bow, its blade */
-    key: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 2.4, f + 2.4, h - 4, h + 0.6), 0x9aa0a8); hull(g, at, box(x - 0.6, x + 0.6, f - 2, f + 2, h - 8, h - 4), 0xd8b64a);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 0.8, f + 0.8, h - 15, h - 8), 0xd8b64a); },
-    /* a padlock on its card in the hand at their side: the card, the lock's brass body, its steel shackle */
-    padlock: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 5, f + 5, h - 14, h + 2), 0xc83a2e); hull(g, at, box(x - 1.6, x + 1.6, f - 3, f + 3, h - 11, h - 5), 0xd8b64a);
-      hull(g, at, box(x - 1.2, x + 1.2, f - 2.2, f + 2.2, h - 5, h - 1), 0xb8bec6); },
-    /* a small safe in its carton before them in both hands: the brown carton, its printed band, the black safe drawn on its side */
-    safe: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 7, h = at.hand[1] - 6;
-      hull(g, at, box(-11, 11, f - 8, f + 8, h, h + 16), 0xb08a5a); hull(g, at, box(-11.2, 11.2, f - 8.2, f + 8.2, h + 11, h + 14), 0x2a3448);
-      hull(g, at, box(-5, 5, f + 8.1, f + 8.4, h + 2, h + 10), 0x1e2024); },
-    /* Tomas's red toolbox at his side by its handle */
-    tools: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 10, f + 10, h - 14, h - 3), 0xb8322a); hull(g, at, box(x - 4.1, x + 4.1, f - 10.1, f + 10.1, h - 6, h - 4.6), 0x8a2620);
-      hull(g, at, box(x - 1, x + 1, f - 5, f + 5, h - 3, h + 1), 0x2a2e34); },
-    /* Petra's brass plate, held before her to the light */
-    plate: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-7, 7, f - 0.6, f + 0.6, h - 1, h + 7), 0xd8b64a); hull(g, at, box(-5, 5, f + 0.6, f + 0.8, h + 2, h + 4), 0x6a5420); } });
+    /* the new key on its ring, hung from the hand at their side: the ring, the key's round bow, its cut blade */
+    key: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }); H.loop([[0, -0.8, -2.4], [0, -2.1, -4.2], [0, -1.4, -6], [0, 1.4, -6], [0, 2.1, -4.2], [0, 0.8, -2.4]], 0.28, ST); H.plate('bz', [[-0.8, -15.6], [0.4, -16.6], [1, -15.6], [1, -9], [-0.8, -9]], 0, 0.5, BR); for(const z of [-15, -13.4, -11.8]) H.plate('bz', [[-1.7, z], [-0.7, z - 0.4], [-0.7, z + 0.9]], 0, 0.5, BR); H.on('bz', [[0.1, -15.4], [0.5, -15.4], [0.5, -10], [0.1, -10]], 0, 0.5, BRD);
+      H.plate('bz', heldD_round(0, -7.4, 2.7), 0, 0.6, BR); H.on('bz', heldD_round(0, -7.6, 1.9), 0, 0.6, 0xf0d890); H.on('bz', heldD_round(0, -6.1, 0.75, 10), 0, 0.6, 0x5a4a2a); H.loop([[0.4, -0.8, -5.8], [0.4, 0.4, -6.2]], 0.28, ST); },
+    /* a padlock on its card in the hand at their side: the card, the steel shackle, the brass body and its keyhole */
+    padlock: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25, at: [0, 1, 0] }), w = H.eye[0] > 0 ? 1 : -1; H.plate('bz', [[-5.6, -17], [5.6, -17], [5.6, 2.4], [-5.6, 2.4]], 0, 0.4, RED); H.on('bz', [[-5.6, -17], [5.6, -17], [5.6, -14.8], [-5.6, -14.8]], 0, 0.4, 0xf4efe2); H.on('bz', [[-4.8, -13.8], [4.8, -13.8], [4.8, -2.4], [-4.8, -2.4]], 0, 0.4, 0xf4efe2);
+      H.loop([[w*1.2, -2, -8.4], [w*1.2, -2, -5.4], [w*1.2, -1.2, -4], [w*1.2, 0, -3.5], [w*1.2, 1.2, -4], [w*1.2, 2, -5.4], [w*1.2, 2, -8.4]], 0.55, 0x9aa2a9); H.box(w > 0 ? 0.3 : -2.2, w > 0 ? 2.2 : -0.3, -3.5, 3.5, -13, -7.4, BR); H.mark('x', 0, 1, 0.82, 1, 0xf0d890).dot('x', 0.5, 0.5, 0.85, 0x4a3a18).mark('x', 0.45, 0.55, 0.16, 0.5, 0x4a3a18); },
+    /* a small safe in its carton before them in both hands: the brown carton, its tape, the black safe printed on its side */
+    safe: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 15, -12] }); H.carton(0, 0, 0, { w: 34, d: 28, h: 27, c: 0xb98f5c }); H.mark('b', 0, 1, 0.86, 1, 0x2a3448).mark('x', 0, 0.41, 0.86, 1, 0x2a3448).mark('x', 0.59, 1, 0.86, 1, 0x2a3448); for(const f of ['b', 'x']){ H.mark(f, 0.24, 0.76, 0.12, 0.76, 0x23272d).mark(f, 0.29, 0.71, 0.18, 0.7, 0x59616a).mark(f, 0.31, 0.69, 0.21, 0.67, 0x23272d); H.dot(f, 0.42, 0.46, 2.6, 0xd5dade).dot(f, 0.42, 0.46, 1.4, 0x59616a); H.mark(f, 0.56, 0.6, 0.34, 0.56, 0xd5dade); } },
+    /* Tomas's red toolbox at his side by its handle: the tray's lid, its two steel catches */
+    tools: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.box(-9, 9, -20, 20, -25, -10, 0xb8322a); H.seam('x', 0.04, 0.12, 0.96, 0.12, 0x7a1f1a, 0.4); H.box(-9.4, 9.4, -20.5, 20.5, -11.5, -6.5, 0xcf4438).seam('x', 0, 0, 1, 0, 0x6a1a16, 0.6); for(const f of [0.2, 0.72]) H.mark('x', f, f + 0.08, -0.6, 0.55, ST).mark('x', f + 0.02, f + 0.06, -0.3, 0.1, 0x7d858c); H.arch([0, -8, -6.5], [0, 8, -6.5], 6.5, 1, 0x3a3f45); },
+    /* Petra's brass plate, held before her to the light: its engraved border and lines, a screw hole at each corner */
+    plate: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 2.4, -6] }), O = (a, b, c, d, col) => H.on('xz', [[a, c], [b, c], [b, d], [a, d]], 0, 0.7, col), E = 0x6a5420; H.plate('xz', [[-13, 0], [13, 0], [13, 16], [-13, 16]], 0, 0.7, BR); H.on('xz', [[-13, 3], [-13, 0], [-4, 0], [9, 16], [2, 16]], 0, 0.7, 0xf0d890); O(-11.4, 11.4, 1.4, 2, E); O(-11.4, 11.4, 14, 14.6, E); O(-11.4, -10.8, 1.4, 14.6, E); O(10.8, 11.4, 1.4, 14.6, E); O(-6, 6, 9.4, 11, E); O(-4.4, 4.4, 5.6, 6.8, E); for(const u of [-9.4, 9.4]) for(const z of [3.4, 12.6]) H.on('xz', heldD_round(u, z, 0.6, 8), 0, 0.7, 0x3a2e14); } });
 }
 function clBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46424,27 +46145,19 @@ function tdcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d
    bunch of stems */
 function tdcHold(s){
   if(s._tdcH && s._tdcH.v === s.visit) return s._tdcH;
-  const hull = heldHull;
-  const box = heldBox;
   const NAVY = 0x2c4a6b, GOLD = 0xc9a24a;
   return (s._tdcH = { v: s.visit,
-    /* the store's carrier bag hung from the hand at their side: its navy body, the gold band, the cord handles up to the hand */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.4, x + 2.4, f - 8, f + 8, h - 26, h - 6), NAVY); hull(g, at, box(x - 2.5, x + 2.5, f - 8.1, f + 8.1, h - 12, h - 9), GOLD);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f - 3, h - 6, h + 0.5), 0x1a2a3e); hull(g, at, box(x - 0.5, x + 0.5, f + 3, f + 4, h - 6, h + 0.5), 0x1a2a3e); },
-    /* a bunch in kraft paper held before them in the crook of an arm: the paper cone, the heads out of its top */
-    bunch: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1];
-      hull(g, at, [[-2, f - 2, h - 10], [2, f - 2, h - 10], [-7, f + 2, h + 10], [7, f + 2, h + 10], [-7, f + 6, h + 10], [7, f + 6, h + 10]], 0xc8a070);
-      hull(g, at, box(-6, -1, f + 1, f + 6, h + 9, h + 15), 0xd84a5a); hull(g, at, box(1, 6, f + 1, f + 6, h + 9, h + 15), 0xf2e6c8); hull(g, at, box(-2.5, 2.5, f + 3, f + 7, h + 11, h + 17), 0xe8a0b0); },
-    /* the little jewellery box in one hand before them: navy, a gold ribbon round it */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 2, h = at.hand[1];
-      hull(g, at, box(x - 3, x + 3, f - 3, f + 3, h - 1, h + 4), NAVY); hull(g, at, box(x - 0.6, x + 0.6, f - 3.1, f + 3.1, h - 1, h + 4.2), GOLD); hull(g, at, box(x - 3.1, x + 3.1, f - 0.6, f + 0.6, h - 1, h + 4.2), GOLD); },
-    /* Hugo's tester: a little square bottle, its gold cap */
-    tester: (g, p, K, at) => { if(!at) return; const x = at.a*0.6, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 2, f + 2, h - 2, h + 5), 0xe8c8a0); hull(g, at, box(x - 1, x + 1, f - 1, f + 1, h + 5, h + 8), GOLD); },
-    /* Rosa's stems, carried from the buckets: green stems, red and white heads */
-    stems: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-2, 2, f - 1, f + 1, h - 12, h + 14), 0x4a7a3e); hull(g, at, box(-6, 0, f - 2, f + 3, h + 12, h + 18), 0xc83a3a); hull(g, at, box(0, 6, f - 2, f + 3, h + 13, h + 19), 0xf4f0e6); } });
+    /* the store's carrier bag hung from the hand at their side: its navy body, the gold band, the tissue in it, the cord handles up to the hand */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.carrier(0, 0, { w: 28, d: 11, h: 31, drop: 9, c: NAVY, cord: GOLD, in: 0xf6ead0 }); for(const f of ['b', 'x']) H.mark(f, 0, 1, 0.6, 0.72, GOLD).mark(f, 0, 1, 0.55, 0.57, GOLD); H.dot('x', 0.5, 0.3, 3, GOLD).dot('x', 0.5, 0.3, 2.2, NAVY); },
+    /* a bunch in kraft paper held in the crook of an arm: the paper cone, its ribbon, the heads out of its top */
+    bunch: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.12 }), C = [0xd84a5a, 0xf2e6c8, 0xe8a0b0]; H.rod([0, 0, -17], [0, 0, -12], 1.6, 0x4a7a3e); H.turn(0, 0, [[-14, 2.2], [13, 10, 0xc8a070]], { open: 0x4f8a48, rim: 0.2 }); if(H.fine) for(const w of [-0.6, 0.5]) H.rod(heldD_face(H, 0, -10, 3.4, w), heldD_face(H, 0, 12, 9.8, w*1.2), 0.25, 0x9a744a, { flat: true }); H.bunch(0, 0, 15.6, 12, [0, 1, 2, 0, 1, 2, 0, 2, 1, 0, 2].map(k => C[k])); H.band(0, 0, -7, 4.6, -4.4, 5.4, 0xd84a5a, { part: 1 }); },
+    /* the little jewellery box in one hand before them: navy, a gold ribbon round it and its bow */
+    box: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.4, at: [0, 5, 2] }).lidBox(0, 0, 0, { w: 9.4, d: 9.4, h: 7, c: NAVY, lid: 0x3a5f88, lh: 2.4, ribbon: 0xe0bc5e }); },
+    /* Hugo's tester: a little square bottle of scent, its clear shoulders, its gold cap */
+    tester: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 0.6, 1.4] }); H.box(-2, 2, -3.2, 3.2, -3, 7.6, 0xe8a860, { top: 0xe6eef0 }); for(const f of ['b', 'x']) H.mark(f, 0, 1, 0.88, 1, 0xe6eef0).mark(f, 0, 0.09, 0, 1, 0xe6eef0).mark(f, 0.91, 1, 0, 1, 0xe6eef0).mark(f, 0.18, 0.28, 0.1, 0.8, 0xf8dcb4); H.turn(0, 0, [[7.6, 1], [8.4, 1, 0xb8bec4]]); H.box(-1.3, 1.3, -1.3, 1.3, 8.4, 11.6, GOLD); },
+    /* Rosa's stems, carried from the buckets by their middle: the green stems and leaves, red and white heads */
+    stems: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05, lean: 0.12 }), L = [[-5, -2, 25, 0], [4.6, -4, 26, 1], [0, 1, 30, 0], [-6, 5, 22, 1], [6, 4, 22.5, 0], [0, 7.4, 23, 1]]; for(const q of L) H.rod([-q[0]*0.5, -q[1]*0.5, -22 + Math.abs(q[0])*0.4], [q[0], q[1], q[2] - 1], 0.45, 0x4a7a3e); H.sort([[-3, 2, 11], [3, -2, 13], [2.6, 4, 9]].map(q => [q, () => H.solid([[q[0]*0.4, q[1]*0.4, q[2] - 3], [q[0]*1.6, q[1]*1.2, q[2] - 0.6], [q[0]*2.4, q[1]*1.8, q[2] + 4], [q[0]*1, q[1]*1, q[2] + 1.6]], 0x5f9a48)]));
+      H.sort(L.map(q => [q, () => { const c = q[3] ? 0xf4f0e6 : 0xc83a3a; H.turn(q[0], q[1], [[q[2] - 4, 0.8], [q[2] - 1.6, 2.4, 0x4a7a3e]]); H.ball(q[0], q[1], q[2], 3.3, c); if(H.fine){ H.ball(q[0], q[1], q[2] + 0.9, 1.9, _pdk(c, 0.9)); H.ball(q[0], q[1], q[2] + 1.4, 0.9, _pdk(c, 0.78)); } }])); } });
 }
 function tdcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46587,24 +46300,16 @@ function crSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x5bd1e995)
    their stride, its spiralled end forward; a folded rug held before them, its fringe hanging; a little woven mat at their side */
 function crHold(s){
   if(s._crH && s._crH.v === s.visit) return s._crH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = crSeed(s), RUG = [0xa83a3a, 0x2f5f6b, 0xc9922f, 0x6b4a7a, 0x3f6b4a, 0x7a2e2a][seed % 6], RUG2 = [0xe8d8b0, 0x1e2a4a, 0xc9922f, 0xf2e8d4][(seed >>> 3) % 4];
-  const disc = (x, f, z, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f, z + Math.sin(t)*r]); } return o; };
+  const seed = crSeed(s), RUG = [0xa83a3a, 0x2f5f6b, 0xc9922f, 0x6b4a7a, 0x3f6b4a, 0x7a2e2a][seed % 6], RUG2 = [0xe8d8b0, 0x1e2a4a, 0xc9922f, 0xf2e8d4][((seed >>> 3) % 4 === 2 && seed % 6 === 2) ? 0 : (seed >>> 3) % 4], FRG = 0xefe6d0;
   return (s._crH = { v: s.visit,
-    /* a rolled rug under the arm: the roll along their stride (its back behind them, its end forward), the spiral of its end, a tie round it */
-    roll: (g, p, K, at) => { if(!at) return; const x = at.a*0.85, f = at.hand[0], h = at.hand[1] + 7;
-      hull(g, at, disc(x, f - 30, h, 5.6).concat(disc(x, f + 24, h, 5.6)), RUG);
-      hull(g, at, disc(x, f - 4, h, 5.8).concat(disc(x, f - 1, h, 5.8)), RUG2);
-      hull(g, at, disc(x, f + 24.2, h, 5.4), _pdk(RUG, 0.78)); hull(g, at, disc(x, f + 24.4, h, 2.4), RUG2); },
-    /* a folded rug held before them: the fold's face, a border band, the fringe hanging under it */
-    folded: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-9, 9, f, f + 7, h - 3, h + 9), RUG); hull(g, at, box(-9.2, 9.2, f + 7, f + 7.6, h + 1, h + 5), RUG2);
-      hull(g, at, box(-8, 8, f + 2, f + 5, h - 7, h - 3), 0xefe6d0); },
-    /* a little woven mat at their side by its edge: the mat, its stripe, the fringe at its foot */
-    mat: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 9, f + 9, h - 16, h + 1), RUG); hull(g, at, box(x - 0.8, x + 0.8, f - 9, f + 9, h - 9, h - 6), RUG2);
-      hull(g, at, box(x - 0.6, x + 0.6, f - 8, f + 8, h - 19, h - 16), 0xefe6d0); } });
+    /* a rolled rug under the arm: the roll along their stride (its back behind them, its end forward), the spiral of its end, its borders, the two ties */
+    roll: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [0, 0, 9] }), R = (b, r) => heldD_round(0, 0, r, 18).map(q => [q[0], b, q[1]]), seg = (a, b, r, c) => H.solid(R(a, r).concat(R(b, r)), c); const f = H.eye[1] > 0; const S = [[-46, -41, 7.8, FRG], [-41, -36, 8, RUG2], [-36, -22, 8, RUG], [-22, -20, 8.3, 0xd8c49a], [-20, 20, 8, RUG], [20, 22, 8.3, 0xd8c49a], [22, 34, 8, RUG], [34, 39, 8, RUG2], [39, 44, 7.8, FRG]]; for(const q of f ? S : S.slice().reverse()) seg(...q);
+      const e = f ? 44 : -46; if(!H.rec && !H.ink) for(const [r, c, d] of [[7.6, RUG, 0], [6.3, FRG, 0.3], [5.7, RUG, 0.4], [4.4, FRG, 0.2], [3.8, RUG, 0], [2.3, FRG, 0], [1.6, _pdk(RUG, 0.6), 0]]) H.fill(H.P(heldD_round(d, -d, r, 18).map(q => [q[0], e, q[1]])), c); },
+    /* a folded rug held before them: its folds at the front, the border and medallion on top, the fringe at its ends */
+    folded: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 16.5, -5] }); for(let k = 0; k < 3; k++){ H.box(-20, 20, -15, 15, k*4, k*4 + 3.8, k === 1 ? _pdk(RUG, 0.9) : RUG); H.mark('b', 0, 0.08, 0, 1, RUG2).mark('b', 0.92, 1, 0, 1, RUG2).seam('b', 0, 0.02, 1, 0.02, _pdk(RUG, 0.55), 0.5).seam('x', 0, 0.02, 1, 0.02, _pdk(RUG, 0.55), 0.5); if(H.fine) for(let j = 0; j < 10; j++) H.seam('x', 0.05 + j*0.1, 0.2, 0.05 + j*0.1, 0.9, FRG, 0.6); }
+      H.mark('z', 0.05, 0.95, 0.07, 0.93, RUG2).mark('z', 0.1, 0.9, 0.14, 0.86, RUG); if(!H.rec && !H.ink){ const F = (a, b, c) => H.fill(H.P([[-a, 0, 11.8], [0, -b, 11.8], [a, 0, 11.8], [0, b, 11.8]]), c); F(12, 9, RUG2); F(8.4, 6.2, RUG); F(4, 3, RUG2); } },
+    /* a little woven mat at their side by its edge: its stripes, the diamonds down the middle, the fringe at its foot */
+    mat: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), O = (a, b, c) => H.on('bz', [[-19, a], [19, a], [19, b], [-19, b]], 0, 1.4, c); for(let k = 0; k < 13; k++) H.rod([0, -18 + k*3, -46], [0, -18.3 + k*3.05, -50.5], 0.6, FRG, { flat: true }); H.plate('bz', [[-19, -46], [19, -46], [19, 1], [-19, 1]], 0, 1.4, RUG); for(const [a, b] of [[-44, -41], [-39.6, -38.6], [-6.4, -5.4], [-4, -1]]) O(a, b, RUG2); O(-33, -12, _pdk(RUG, 0.82)); for(const u of [-12.4, 0, 12.4]){ const D = (r, c) => H.on('bz', [[u - r*0.62, -22.5], [u, -22.5 - r], [u + r*0.62, -22.5], [u, -22.5 + r]], 0, 1.4, c); D(9, RUG2); D(5.4, RUG); D(2.4, RUG2); } } });
 }
 function crBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46729,25 +46434,18 @@ function pscSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x45d9f3b)
    rail, its nose forward (its deck, the stripe across it, the stringer); a folded wetsuit held before them, its coloured panel; a bar of wax */
 function pscHold(s){
   if(s._pscH && s._pscH.v === s.visit) return s._pscH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = pscSeed(s), BRD = SURF_BOARD_COLS[seed % SURF_BOARD_COLS.length], ACC = [0x2fa8c8, 0xe8705a, 0xf2c14e, 0x1e2a4a][(seed >>> 3) % 4];
-  const SUIT = [[0x1a1a1e, 0x48c2c0], [0x1a1a1e, 0xe8705a], [0x22303a, 0xf2c14e]][(seed >>> 5) % 3];
-  /* a board's outline on its rail, f along it (tail -30 to nose +34), z across it (its width, 14) */
-  const OUT = [[-30, 1], [-30, 9], [-20, 12], [8, 13], [26, 10], [34, 6], [26, 1.5], [8, -0.5], [-20, -0.5]];
+  const SUIT = [[0x2a2a30, 0x48c2c0], [0x2a2a30, 0xe8705a], [0x2c3c48, 0xf2c14e]][(seed >>> 5) % 3];
+  /* a board's half width along it (tail to nose), cm */
+  const OUT = [[-74, 8], [-66, 14.5], [-48, 20], [-20, 23.5], [8, 24], [34, 20.5], [56, 13], [70, 6], [76, 1.4]], W = b => { for(let k = 1; k < OUT.length; k++) if(b <= OUT[k][0]){ const p = OUT[k - 1], q = OUT[k]; return p[1] + (q[1] - p[1])*(b - p[0])/(q[0] - p[0]); } return 1; };
   return (s._pscH = { v: s.visit,
-    /* a shortboard under the arm: the board on its rail along their stride, its nose forward; the stripe across it, the stringer down it */
-    board: (g, p, K, at) => { if(!at) return; const x = at.a*0.95, f = at.hand[0], h = at.hand[1] - 3, O = (dx, sh) => OUT.map(([u, w]) => [x + dx, f + u, h + w*sh]);
-      hull(g, at, O(-1.4, 1).concat(O(1.4, 1)), BRD);
-      hull(g, at, [[x - 1.5, f - 2, h - 0.5], [x + 1.5, f - 2, h - 0.5], [x - 1.5, f + 3, h - 0.5], [x + 1.5, f + 3, h - 0.5], [x - 1.5, f - 2, h + 13], [x + 1.5, f - 2, h + 13], [x - 1.5, f + 3, h + 13], [x + 1.5, f + 3, h + 13]], ACC);
-      hull(g, at, [[x - 1.5, f - 30, h + 5.6], [x + 1.5, f - 30, h + 5.6], [x - 1.5, f + 34, h + 5.6], [x + 1.5, f + 34, h + 5.6], [x - 1.5, f - 30, h + 6.4], [x + 1.5, f - 30, h + 6.4], [x - 1.5, f + 34, h + 6.4], [x + 1.5, f + 34, h + 6.4]], 0xe8e2d4); },
-    /* a wetsuit folded before them: the black fold, its coloured chest panel, the zip's tab */
-    suit: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1];
-      hull(g, at, box(-8, 8, f, f + 7, h - 3, h + 8), SUIT[0]); hull(g, at, box(-8.2, 8.2, f + 7, f + 7.6, h + 2, h + 5), SUIT[1]);
-      hull(g, at, box(-1, 1, f + 7.6, f + 8, h - 2, h + 1), 0xc9ced2); },
-    /* a bar of wax in the hand: its paper wrap, the label */
-    wax: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 1.8, x + 1.8, f - 3.5, f + 3.5, h - 2, h + 2), 0xf4ecd6); hull(g, at, box(x - 1.9, x + 1.9, f - 1.5, f + 1.5, h - 2.1, h + 2.1), ACC); } });
+    /* a shortboard at their side, their hand over its upper rail (all of it, and the arm, seen): along their stride, its nose forward; the band across it, the stringer down it, the grip pad and fin at its tail */
+    board: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [0, 2, -20.5] }), O = (Q, c) => H.on('bz', Q, 0, 5.4, c), cut = (a, b) => [[a, -W(a)], [b, -W(b)], [b, W(b)], [a, W(a)]]; H.plate('bz', OUT.map(q => [q[0], -q[1]]).concat(OUT.slice().reverse()), 0, 5.4, BRD); O(cut(12, 22), ACC); O(cut(25, 28), ACC); O([[56, -13], [70, -6], [76, -1.4], [76, 1.4], [70, 6], [56, 13]], ACC); O([[-68, -7], [-48, -9], [-48, 9], [-68, 7]], 0x4a5058); for(const z of [-4.5, 0, 4.5]) O([[-66, z - 0.5], [-50, z - 0.5], [-50, z + 0.5], [-66, z + 0.5]], 0x6d757e); O([[-74, -0.45], [76, -0.45], [76, 0.45], [-74, 0.45]], 0xc9a878); },
+    /* a wetsuit folded before them: the black folds, its coloured chest panel, the arms laid over, the zip and its tab */
+    suit: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13.5, -4] }), N = SUIT[0]; for(let k = 0; k < 3; k++){ H.box(-16, 16, -12, 12, k*3, k*3 + 2.9, k === 1 ? H.lt(N, 0.1) : N); H.seam('b', 0, 0.04, 1, 0.04, 0x8a9098, 0.3).seam('x', 0, 0.04, 1, 0.04, 0x8a9098, 0.3); if(k === 1) H.mark('b', 0, 1, 0.3, 0.7, SUIT[1]).mark('x', 0, 1, 0.3, 0.7, SUIT[1]); } H.mark('z', 0.08, 0.92, 0.42, 0.94, SUIT[1]); H.mark('z', 0.47, 0.53, 0.08, 0.98, 0x14161a).mark('z', 0.49, 0.51, 0.08, 0.98, 0xc9ced2);
+      for(const w of [-1, 1]) H.box(w*8 - 3.4, w*8 + 3.4, -11, 5, 9, 10.6, H.lt(N, 0.08)).mark('b', 0, 1, 0, 1, SUIT[1]); H.rod([0.4, 9, 9], [1.6, 13.4, 7.6], 0.6, SUIT[1]); },
+    /* a bar of wax in the hand: its paper wrap, the label, the wax bare at its top */
+    wax: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45, at: [0, 2.6, 1.6] }); H.box(-1.4, 1.4, -4, 4, 4, 8.6, 0xf6d8dc); H.seam('x', 0.2, 0.8, 0.8, 0.8, 0xe0b4bc, 0.3); H.box(-1.7, 1.7, -4.3, 4.3, -2.6, 6, 0xf4ecd6); H.mark('x', 0, 1, 0.34, 0.92, ACC).mark('b', 0, 1, 0.34, 0.92, ACC).dot('x', 0.5, 0.68, 1.5, 0xf4ecd6); } });
 }
 function pscBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -46884,31 +46582,52 @@ function gpSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x3b9f6a51)
 /* what is in their hands, drawn in their own frame (at.G: across them, forward, up -- the hull's), a real size against them: a suitcase by its
    handle at their side; the concierge's map folded in the hand; the paper open in both hands (sat); Freddie's case the same; Bernard's
    map held open to a guest */
+/* the held things' small helpers, group E (gp .. chd): a drawing on the last box's face f (Q its outline, 0..1 across and up it); a disc lying at z; a roll
+   along b from b0 to b1, its open end coiled; a teacup on its saucer; a shoe standing toe out; what hangs from a hanger in the fist */
+function heldE_art(H, f, Q, c, only){ if(!H.rec && !H.ink && H.sees(f, only)) H.fill(Q.map(q => H.at2(f, q[0], q[1])), f === H.dark ? H.sh(c) : c); }
+function heldE_disc(H, x, b, z, r, c){ if(!H.rec && !H.ink) H.fill(H.P(H.ring(x, b, z, r)), c); }
+function heldE_roll(H, b0, b1, r, c, end, bands){ const R = (b, q) => H.ring(0, 0, 0, q, 18).map(v => [v[0], b, v[1]]), e = H.eye[1] > 0 ? 1 : -1, x = H.eye[0] > 0 ? 1 : -1; if(H.rec || H.ink){ H.solid(R(b0, r).concat(R(b1, r)), c); return; }   // (its stretches far to near, the under side of each in shade)
+  const S = [[b0, b1, c]]; for(const q of bands || []){ const l = S.pop(); S.push([l[0], q[0], c], q, [q[1], b1, c]); } if(e < 0) S.reverse(); const lo = b => [0, 1, 2, 3, 4, 5].map(k => { const t = (k*0.2 + 0.32); return [x*Math.cos(t)*r, b, -Math.sin(t)*r]; });
+  for(const q of S){ H.fill(convexHull(H.P(R(q[0], r).concat(R(q[1], r)))), q[2]); H.fill(convexHull(H.P(lo(q[0]).concat(lo(q[1])))), H.sh(q[2])); } const E = e > 0 ? b1 : b0; H.fill(H.P(R(E, r)), H.lt(c, 0.12)); for(const q of end) H.fill(H.P(R(E, r*q[0])), q[1]); }
+function heldE_teacup(H, x, b, z, c, tea, band){ H.turn(x, b, [[z, 4.4], [z + 1.5, 8, c]], { open: H.sh(c), rim: 1.2, flat: true }); heldE_disc(H, x, b, z + 1.5, 4.6, c);
+  const hd = () => H.loop([[x + 3.8, b, z + 6.4], [x + 6.2, b, z + 6.2], [x + 6, b, z + 4], [x + 3, b, z + 3]], 0.45, c), bd = () => { H.turn(x, b, [[z + 1, 2.3], [z + 1.7, 2.5, c], [z + 4, 3.9], [z + 7.6, 4.6]], { open: tea, rim: 0.45, flat: true, gloss: true }); if(band != null) H.band(x, b, z + 5, 4.15, z + 6.3, 4.4, band); };
+  if(H.eye[0] > 0){ bd(); hd(); } else { hd(); bd(); } }
+function heldE_shoe(H, x, b, z, c, sole){ const u = (w, B, h) => [[x - w, B, h], [x + w, B, h]];   // (the sole and its heel, the upper low over the toe and up round the ankle, its mouth, the laces)
+  H.box(x - 4, x + 4, b - 13.5, b - 6, z, z + 2, sole); H.solid([].concat(u(4, -13.8, 1.6), u(4.6, 6, 1.4), u(2.6, 14.4, 1.4), u(4, -13.8, 2.8), u(4.6, 6, 2.6), u(2.6, 14.4, 2.6)).map(q => [q[0], q[1] + b, q[2] + z]), sole);
+  H.solid([].concat(u(4.2, 0, 2.6), u(4.4, 6, 2.6), u(2.4, 13.6, 2.6), u(3, 1, 7.6), u(2.8, 8, 5.6), u(1.8, 12.6, 4.4)).map(q => [q[0], q[1] + b, q[2] + z]), c);
+  H.solid([].concat(u(3.8, -13.2, 2.8), u(4.2, 1.5, 2.6), u(3, -13, 9.6), u(3, 1.5, 7.8)).map(q => [q[0], q[1] + b, q[2] + z]), c); if(H.rec || H.ink) return;
+  H.fill(H.P([[x - 2.4, b - 12.2, z + 9.6], [x + 2.4, b - 12.2, z + 9.6], [x + 2.4, b + 0.6, z + 7.9], [x - 2.4, b + 0.6, z + 7.9]]), 0x2a2420); if(H.fine) for(const q of [[2.6, 7.4], [4.6, 6.7], [6.6, 6.1]]) H.rod([x - 1.9, b + q[0], z + q[1]], [x + 1.9, b + q[0], z + q[1]], 0.35, 0xf4f0e6, { flat: true }); }
+/* (the hook over the fist, the hanger's slope at the shoulders, the garment down from them: kind 'dress' (straps, a waist, a skirt), 'coat' (lapels, a button line,
+   pockets, long sleeves), 'shirt' (a collar, a placket, short sleeves); len its real length, never onto the ground; o.film: the cleaner's cover over it, its paper cape and ticket) */
+function heldE_garment(H, kind, len, c, o){ o = o || {}; const W = kind === 'dress' ? 15 : 19, lo = -Math.min(len + 7, H.at.hand[1]/H.s - 10), D = _pdk(c, 0.78), tr = o.trim == null ? D : o.trim, L = lo + 7, z = v => -7 + v*L, T = 3;
+  const pl = (Q, k, t, col, q) => H.plate('bz', Q, k, t, col, q), on = (Q, col, k, t) => H.on('bz', Q, k || 0, t || T, col);
+  H.loop([[0, 1.6, 1.6], [0, 0.4, 2.8], [0, -1.4, 1.6], [0, -0.6, -1], [0, 0, -5]], 0.32, 0xa9b0b6); H.loop([[0, -W + 2, -10.5], [0, 0, -5], [0, W - 2, -10.5]], 0.5, 0xa88458);
+  if(kind === 'dress'){ const w = z(0.4); for(const s of [-1, 1]) pl([[s*9.5, z(0.1)], [s*7, z(0.1)], [s*6.4, -7.6], [s*8.6, -8.6]], 0, 1, c); pl([[-13, z(0.09)], [13, z(0.09)], [9, w], [-9, w]], 0, T, c); pl([[-9, w], [9, w], [21, lo], [-21, lo]], 0, T + 0.8, c);
+    for(const q of [[-0.5, -10], [0.05, 1.5], [0.5, 12]]) on([[q[0]*6 - 0.3, w], [q[0]*6 + 0.5, w], [q[1] + 1.6, lo], [q[1] - 1, lo]], D, 0, T + 0.8); on([[-9.2, w + 1.4], [9.2, w + 1.4], [9.2, w - 1.4], [-9.2, w - 1.4]], tr, 0, T + 0.9); on([[-19.4, lo + 3.4], [19.4, lo + 3.4], [20.4, lo + 1.4], [-20.4, lo + 1.4]], tr, 0, T + 0.8); }
+  else { const coat = kind === 'coat', e = coat ? z(0.68) : z(0.36), sw = coat ? 4 : 6.4; pl([[-5, -6.6], [5, -6.6], [W, -11], [W - 1.5, lo], [-W + 1.5, lo], [-W, -11]], 0, T, c);
+    for(const s of [-1, 1]){ const x = s*(W - 1); pl([[x - s*3.4, -10], [x + s*0.6, -11], [x + s*(coat ? 3.6 : 6), e + 1], [x - s*(sw - 2.4), e]], 0, T + 1.4, coat ? c : _pdk(c, 0.94)); on([[x - s*2.8, -12.5], [x - s*2.2, -12.5], [x - s*(sw - 2.9), e], [x - s*(sw - 2.3), e]], D, 0, T + 1.4); if(coat) on([[x + s*3.5, e + 5], [x + s*3.6, e + 1], [x - s*1.6, e], [x - s*1.6, e + 4]], tr, 0, T + 1.4); }
+    if(coat){ on([[0, -7], [6, -7.4], [7.6, z(0.12)], [0.6, z(0.38)]], tr); on([[0, -7], [-6, -7.4], [-7.6, z(0.12)], [-0.6, z(0.38)]], tr); on([[-2.4, -6.8], [2.4, -6.8], [0, z(0.22)]], o.shirt == null ? _pdk(c, 0.55) : o.shirt); on([[-0.3, z(0.36)], [0.5, z(0.36)], [0.5, lo], [-0.3, lo]], D); for(const s of [-1, 1]) on([[s*5, z(0.6)], [s*12, z(0.6)], [s*12, z(0.64)], [s*5, z(0.64)]], D);
+      if(H.fine) for(const v of [0.42, 0.52, 0.62]) on(H.ring(2, z(v), 0, 0.9, 10), o.button == null ? 0xe8d8b0 : o.button); }
+    else { on([[-1.4, -8], [1.4, -8], [1.4, lo], [-1.4, lo]], _pdk(c, 0.9)); on([[0, z(0.1)], [0.6, -6.6], [6.6, -6.8], [6, z(0.11)]], tr); on([[0, z(0.1)], [-0.6, -6.6], [-6.6, -6.8], [-6, z(0.11)]], tr); if(H.fine) for(const v of [0.2, 0.38, 0.56, 0.74]) on(H.ring(0, z(v), 0, 0.7, 10), 0xf4f0e6); } }
+  if(o.film){ pl([[-4.4, -5.6], [4.4, -5.6], [W + 0.6, -10.4], [W + 0.4, z(0.13)], [-W - 0.4, z(0.13)], [-W - 0.6, -10.4]], 0, T + 2.2, 0xf4f2ec); pl([[-3, -4], [3, -4], [W + 4, -10], [W + 4.4, lo - 2], [-W - 4.4, lo - 2], [-W - 4, -10]], 0, T + 3.4, 0xe8f2f6, { al: 0.26 });
+    on([[-W + 1, z(0.2)], [-W + 3, z(0.2)], [-W + 6, lo + 5], [-W + 4, lo + 5]], 0xffffff, 0, T + 3.6); on([[6, z(0.26)], [7.2, z(0.26)], [10, z(0.7)], [8.8, z(0.7)]], 0xffffff, 0, T + 3.6); pl([[1, -5], [8, -7], [8, -13.5], [1, -13.5]], 0, T + 4, o.film); on([[2.2, -9], [6.8, -9], [6.8, -10], [2.2, -10]], 0xfdf6ea, 0, T + 4); on([[2.2, -11], [5.4, -11], [5.4, -12], [2.2, -12]], 0xfdf6ea, 0, T + 4); } }
 function gpHold(s){
   if(s._gpH && s._gpH.v === s.visit) return s._gpH;
-  const hull = heldHull;
-  const box = heldBox;
   const CASE = [0x6a4428, 0x1f5f7a, 0x7a2e2a, 0x3a3e44][gpSeed(s) % 4];
   return (s._gpH = { v: s.visit,
-    /* a suitcase by its handle, hung at their side: the case, its two straps, the handle up to the hand */
-    case: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 3.2, x + 3.2, f - 12, f + 12, h - 30, h - 3), CASE);
-      for(const df of [-6, 6]) hull(g, at, box(x - 3.3, x + 3.3, f + df - 0.9, f + df + 0.9, h - 30, h - 3), _pdk(CASE, 0.7));
-      hull(g, at, box(x - 0.6, x + 0.6, f - 3, f + 3, h - 3, h + 0.4), 0x2a2a2e); },
-    /* the map, folded, in the hand at their side: cream, the sea's blue on its face */
-    map: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.3, x + 0.3, f - 3, f + 3, h - 10, h + 1), 0xf2ead8); hull(g, at, box(x - 0.4, x + 0.4, f - 3, f + 1, h - 6, h - 1), 0x4a8aa8); },
-    /* the map open before them in both hands (Bernard, showing a guest the way): its two leaves, the coast, a road */
-    mapOpen: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 4;
-      hull(g, at, [[-11, f + 2, h], [11, f + 2, h], [-11, f + 3, h + 15], [11, f + 3, h + 15]], 0xf2ead8);
-      hull(g, at, [[-11, f + 3.1, h + 8], [2, f + 3.1, h + 15], [-11, f + 3.1, h + 15]], 0x4a8aa8);
-      hull(g, at, [[-6, f + 3.2, h + 1], [-4.6, f + 3.2, h + 1], [6, f + 3.2, h + 13], [4.6, f + 3.2, h + 13]], 0xc8503a); },
-    /* the paper open before them: its two leaves in a shallow V, the column rules, the masthead (Sandpiper Guest House's) */
-    paper: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 6;
-      hull(g, at, [[-12, f + 2, h], [0, f + 4, h], [-12, f + 2, h + 18], [0, f + 4, h + 18]], 0xece8dc);
-      hull(g, at, [[0, f + 4, h], [12, f + 2, h], [0, f + 4, h + 18], [12, f + 2, h + 18]], 0xf6f2e6);
-      for(let k = 0; k < 3; k++) hull(g, at, [[2, f + 4.1, h + 3 + k*4], [10, f + 2.4, h + 3 + k*4], [2, f + 4.1, h + 3.6 + k*4], [10, f + 2.4, h + 3.6 + k*4]], 0x9a968c);
-      hull(g, at, [[2, f + 4.1, h + 15], [10, f + 2.4, h + 15], [2, f + 4.1, h + 16.4], [10, f + 2.4, h + 16.4]], 0x2a2a30); } });
+    /* a suitcase by its handle, hung at their side: the case, its lid's seam, two straps and their buckles, the brass corners, the handle up to the hand */
+    case: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1, at: [Math.sign(at.a)*2, 0, 0] }), S = _pmix(CASE, 0xf0d8a8, 0.42); H.box(-7, 7, -20, 20, -33, -4, CASE).mark('b', 0.46, 0.54, 0, 1, _pdk(CASE, 0.7));
+      for(const u of [0.2, 0.72]){ H.mark('x', u, u + 0.08, 0, 1, S).mark('z', 0, 1, u, u + 0.08, S).mark('x', u - 0.015, u + 0.095, 0.7, 0.8, 0xd8b45a); } for(const u of [0, 0.93]) for(const v of [0, 0.9]) H.mark('x', u, u + 0.07, v, v + 0.1, 0xd8b45a); for(const u of [0, 0.8]) for(const v of [0, 0.9]) H.mark('b', u, u + 0.2, v, v + 0.1, 0xd8b45a);
+      H.mark('z', 0.46, 0.54, 0, 1, _pdk(CASE, 0.7)).mark('x', 0.44, 0.56, 0.84, 0.94, 0xd8b45a).loop([[0, -6, -4], [0, -5, -0.6], [0, 5, -0.6], [0, 6, -4]], 1, 0x2a2420); },
+    /* the map, folded, held by its end: cream, its folds, the sea's blue and a red road on its face */
+    map: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at), q = (a, b, c, d, col) => H.on('bz', [[a, c], [b, c], [b, d], [a, d]], 0, 1.4, col); H.plate('bz', [[-3, -7], [20, -7], [20, 6], [-3, 6]], 0, 1.4, 0xf2ead8);
+      H.on('bz', [[8, 6], [20, 6], [20, -1], [15, 1.6]], 0, 1.4, 0x4a8aa8); H.on('bz', [[-3, 3.4], [-3, 4.6], [9, 0.4], [16, -7], [14.4, -7], [8, -0.8]], 0, 1.4, 0xc8503a); q(4, 6, -6, -3.4, 0x8fb878); for(const u of [5, 12.6]) q(u, u + 0.4, -7, 6, 0xcfc2a4); },
+    /* the map open before them in both hands (Bernard, showing a guest the way): its folds, the sea, the parks, a road through */
+    mapOpen: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true }); H.openBook(3, -10, { w: 24, h: 34, c: 0xf2ead8, page: 0xf2ead8, line: 0xc8bc9c, t: 0.5, v: 0.12, tilt: 0.4, pic: [1, 0x4a8aa8], cover: (u, F) => { if(u < 0){ F(0.3, 1, 0.66, 1, 0x4a8aa8); F(0.62, 1, 0.5, 0.67, 0x4a8aa8); F(0.1, 0.34, 0.12, 0.3, 0x8fb878); F(0.5, 0.56, 0, 0.44, 0xc8503a); F(0, 0.56, 0.38, 0.44, 0xc8503a); } else { F(0.62, 1, 0.8, 1, 0x4a8aa8); F(0.5, 0.86, 0.12, 0.34, 0x8fb878); F(0, 0.42, 0.38, 0.44, 0xc8503a); F(0.36, 0.42, 0.44, 1, 0xc8503a); F(0.12, 0.16, 0, 0.38, 0xc8bc9c); }
+      F(0.49, 0.505, 0, 1, 0xcfc2a4); F(0, 1, 0.5, 0.512, 0xcfc2a4); } }); },
+    /* the paper open before them: its two leaves in a shallow V, the masthead, the front page's picture, its columns (Sandpiper Guest House's) */
+    paper: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true }), G = 0xa8a498; H.openBook(3, -11, { w: 24, h: 36, c: 0xf2eee2, page: 0xf4f0e4, line: G, t: 0.4, v: 0.18, tilt: 0.4, pic: [-1, 0x9aa0a4], cover: (u, F) => { if(u > 0){ F(0.1, 0.9, 0.86, 0.94, 0x2a2a30); F(0.1, 0.9, 0.82, 0.83, 0x2a2a30); F(0.1, 0.62, 0.46, 0.76, 0x7f8a92); F(0.1, 0.62, 0.46, 0.55, 0x5a656c); for(let k = 0; k < 6; k++) F(0.68, 0.9, 0.74 - k*0.05, 0.755 - k*0.05, G); }
+      else { F(0.1, 0.9, 0.88, 0.93, 0x5a5a5e); F(0.52, 0.9, 0.1, 0.36, 0x8f9aa0); for(let k = 0; k < 6; k++) F(0.52, 0.9, 0.8 - k*0.06, 0.82 - k*0.06, G); } for(let k = 0; k < (u > 0 ? 6 : 12); k++) F(0.1, 0.46, (u > 0 ? 0.38 : 0.8) - k*0.06, (u > 0 ? 0.4 : 0.82) - k*0.06, G); if(u > 0) for(let k = 0; k < 6; k++) F(0.54, 0.9, 0.38 - k*0.06, 0.4 - k*0.06, G); } }); } });
 }
 function gpBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -47152,22 +46871,17 @@ function dcSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x2c1b3c6d)
    top, the comic's board showing at its mouth; a graphic novel under the arm along their stride; a boxed figure before them, its window to the front */
 function dcHold(s){
   if(s._dcH && s._dcH.v === s.visit) return s._dcH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = dcSeed(s), COV = [0xe2453a, 0xf2c33a, 0x4aa8c4, 0x7ac48a, 0xe2748c, 0x8a5ac4][seed % 6];
+  const star = (u, v, w, h) => { const Q = []; for(let k = 0; k < 16; k++){ const t = k/16*Math.PI*2, r = k % 2 ? 0.55 : 1; Q.push([u + Math.cos(t)*w*r, v + Math.sin(t)*h*r]); } return Q; };   // (a burst, as a cover's)
   return (s._dcH = { v: s.visit,
-    /* a paper bag at their side by its top: the bag (the shop's blue), its folded lip, the comic's board at its mouth */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 7, f + 7, h - 18, h), 0x3f6fb0); hull(g, at, box(x - 0.9, x + 0.9, f - 7, f + 7, h - 2.5, h), 0x2c5488);
-      hull(g, at, box(x - 0.5, x + 0.5, f - 5.5, f + 5.5, h, h + 2.5), 0xf6f2e8); },
-    /* a graphic novel under the arm along their stride: the cover, the pages' edge, a band of colour on the spine */
-    book: (g, p, K, at) => { if(!at) return; const x = at.a*0.85, f = at.hand[0], h = at.hand[1] + 6;
-      hull(g, at, box(x - 1.4, x + 1.4, f - 8, f + 8, h - 11, h + 1), COV); hull(g, at, box(x - 1.5, x + 1.5, f + 6.6, f + 8.1, h - 10, h), 0xf6f2e8);
-      hull(g, at, box(x - 1.5, x + 1.5, f - 8.1, f - 6.6, h - 11, h + 1), _pdk(COV, 0.7)); },
-    /* a boxed figure before them in both hands: the box, its window, the figure's head and chest in it */
-    figure: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-6, 6, f, f + 5, h - 4, h + 14), COV); hull(g, at, box(-4.2, 4.2, f + 5, f + 5.3, h - 1, h + 10), 0xd8e8f0);
-      hull(g, at, box(-1.8, 1.8, f + 5.3, f + 5.6, h + 4, h + 8), 0xe8b48a); hull(g, at, box(-2.6, 2.6, f + 5.3, f + 5.6, h - 0.5, h + 4), 0x2c5488); } });
+    /* a flat paper bag at their side by its top: the bag (the shop's blue), its burst, the comics' tops at its mouth */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }); H.box(-0.4, 0.4, -8.6, 8.6, -26, 3.4, 0xf6f2e8).mark('x', 0, 1, 0.9, 0.96, COV); H.box(-1.2, 1.2, -10, 10, -29, -0.6, 0x3f6fb0).mark('x', 0, 1, 0.93, 1, 0x2c5488); heldE_art(H, 'x', star(0.5, 0.45, 0.36, 0.25), 0xf2c33a); heldE_art(H, 'x', star(0.5, 0.45, 0.2, 0.14), 0xf6f2e8); },
+    /* a graphic novel in the hand at their side: its cover's title, the burst, the pages' edge */
+    book: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.15, at: [0, 6, -4.6] }), D = _pdk(COV, 0.6); H.book(0, 0, 0, { w: 17, h: 26, t: 2.2, c: COV, plain: true }); H.mark('x', 0.1, 0.9, 0.8, 0.93, 0xf6f2e8).mark('x', 0.1, 0.9, 0.08, 0.72, D); heldE_art(H, 'x', star(0.52, 0.5, 0.36, 0.25), 0xf6f2e8); heldE_art(H, 'x', star(0.52, 0.5, 0.21, 0.15), 0xf2a03a); },
+    /* a boxed figure before them in both hands: the box, its title, the window, the figure stood in it on its base */
+    figure: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 7, -7] }), m = (a, b, c, d, col) => H.mark('b', a, b, c, d, col, { only: 1 }), SK = 0xe8b48a, BL = 0x2c5488; H.box(-8.5, 8.5, -5, 5, 0, 25, COV).mark('b', 0.14, 0.86, 0.3, 0.8, _pdk(COV, 0.7), { only: -1 }).mark('x', 0.2, 0.8, 0.2, 0.74, _pdk(COV, 0.72)).mark('x', 0.2, 0.8, 0.82, 0.92, 0xf6f2e8);
+      m(0.12, 0.88, 0.85, 0.95, 0xf6f2e8); m(0.1, 0.9, 0.07, 0.8, 0xd8e8f0); m(0.2, 0.8, 0.07, 0.12, 0x3a3e44); m(0.36, 0.47, 0.12, 0.3, 0x3a3e44); m(0.53, 0.64, 0.12, 0.3, 0x3a3e44); m(0.34, 0.66, 0.28, 0.52, BL); m(0.23, 0.33, 0.3, 0.52, BL); m(0.67, 0.77, 0.3, 0.52, BL); m(0.23, 0.33, 0.26, 0.31, SK); m(0.67, 0.77, 0.26, 0.31, SK); m(0.34, 0.66, 0.3, 0.33, 0xf2c33a);
+      heldE_art(H, 'b', [[0.42, 0.46], [0.5, 0.38], [0.58, 0.46]], 0xf2c33a, 1); m(0.36, 0.64, 0.53, 0.68, SK); m(0.34, 0.66, 0.65, 0.74, 0x4a2e1e); heldE_art(H, 'b', [[0.74, 0.8], [0.82, 0.8], [0.6, 0.07], [0.52, 0.07]].map(q => [q[0] + 0.06, q[1]]), 0xeaf4f8, 1); } });
 }
 function dcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -47314,33 +47028,24 @@ function pzCase(s){ return (pzSeed(s) >>> 6) % 2 === 0; }
    its long handle forward and a pie on its blade */
 function pzHold(s){
   if(s._pzH && s._pzH.v === s.visit) return s._pzH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, z0, z1, r0, r1) => { const o = []; for(let k = 0; k < 14; k++){ const t = k/14*Math.PI*2; o.push([x + Math.cos(t)*r0, f + Math.sin(t)*r0, z0], [x + Math.cos(t)*r1, f + Math.sin(t)*r1, z1]); } return o; };
-  /* a pie lying flat: its crust, the sauce and cheese, slices of salami and a leaf or two of basil */
-  const pie = (g, at, x, f, h, r) => { hull(g, at, ring(x, f, h, h + 1.2, r, r), 0xd89a58); hull(g, at, ring(x, f, h + 1.2, h + 1.4, r*0.84, r*0.84), 0xc8452e);
-    hull(g, at, ring(x - r*0.1, f + r*0.05, h + 1.4, h + 1.6, r*0.62, r*0.62), 0xf4dc9a);
-    for(const [dx, df, c] of [[-0.4, -0.3, 0xa82a22], [0.35, -0.25, 0xa82a22], [0.05, 0.4, 0xa82a22], [-0.2, 0.15, 0x3f8a3a], [0.4, 0.25, 0x3f8a3a]]) hull(g, at, ring(x + dx*r, f + df*r, h + 1.6, h + 1.8, r*0.15, r*0.15), c); };
+  /* a pie lying flat: its raised crust, the sauce, the cheese run over it, slices of salami, a few leaves of basil, its cuts */
+  const pie = (H, x, b, z, r) => { H.turn(x, b, [[z, r*0.95], [z + 2, r, 0xd89a58]], { open: 0xc8452e, rim: r*0.13, flat: true }); const T = z + 2; for(const q of [[-0.3, -0.25, 0.42], [0.32, -0.3, 0.38], [0, 0.34, 0.44], [-0.45, 0.25, 0.3], [0.48, 0.2, 0.3], [0, 0, 0.36]]) heldE_disc(H, x + q[0]*r, b + q[1]*r, T, q[2]*r, 0xf4dc9a);
+    if(H.fine) for(let k = 0; k < 4; k++){ const t = k*Math.PI/4 + 0.2, c = Math.cos(t)*r*0.86, n = Math.sin(t)*r*0.86; H.rod([x - c, b - n, T], [x + c, b + n, T], 0.22, 0xc99a50, { flat: true }); }
+    for(const q of [[-0.45, -0.38], [0.02, -0.56], [0.5, -0.28], [-0.58, 0.18], [0.08, 0.02], [-0.14, 0.56], [0.46, 0.4]]){ heldE_disc(H, x + q[0]*r, b + q[1]*r, T, r*0.15, 0xa82a22); if(H.fine) heldE_disc(H, x + q[0]*r, b + q[1]*r, T, r*0.1, 0xc4483a); } for(const q of [[-0.22, -0.16], [0.3, 0.1], [-0.3, 0.38]]) heldE_disc(H, x + q[0]*r, b + q[1]*r, T, r*0.085, 0x3f8a3a); };
   const seed = pzSeed(s), SODA = [0xc8452e, 0xe8a23a, 0x3f8a3a, 0x6a3a22][(seed >>> 7) % 4];
   return (s._pzH = { v: s.visit,
     /* the pie on its round steel tray before them, in both hands */
-    pie: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 1;
-      hull(g, at, ring(0, f, h, h + 0.8, 10.5, 10.5), 0xb4bac0); pie(g, at, 0, f, h + 0.8, 9.2); },
-    /* a slice up in the near hand, its point toward them: the crust's edge, the cheese, a slice of salami */
-    slice: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0], h = at.hand[1] + 1;
-      hull(g, at, [[x - 3.4, f + 6, h], [x + 3.4, f + 6, h], [x - 3.4, f + 6, h + 1.4], [x + 3.4, f + 6, h + 1.4], [x, f - 1, h], [x, f - 1, h + 1]], 0xd89a58);
-      hull(g, at, [[x - 2.6, f + 5, h + 1], [x + 2.6, f + 5, h + 1], [x, f, h + 1], [x, f, h + 1.4], [x - 2.6, f + 5, h + 1.5], [x + 2.6, f + 5, h + 1.5]], 0xf4dc9a);
-      hull(g, at, ring(x, f + 3.4, h + 1.5, h + 1.7, 0.9, 0.9), 0xa82a22); },
-    /* a pizza box flat on both hands: the box, its lid's red print */
-    box: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1;
-      hull(g, at, box(-9.5, 9.5, f, f + 19, h, h + 3), 0xf0e4c8); hull(g, at, box(-9.5, 9.5, f, f + 19, h + 2.6, h + 3), 0xf8f0dc);
-      hull(g, at, box(-4, 4, f + 5.5, f + 13.5, h + 3, h + 3.2), 0xb8463a); hull(g, at, box(-2.4, 2.4, f + 7.1, f + 11.9, h + 3.2, h + 3.4), 0xf4dc9a); },
-    /* a bottle of soda by its neck at their side */
-    soda: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, ring(x, f, h - 12, h - 3, 1.9, 1.9), SODA); hull(g, at, ring(x, f, h - 3, h + 1, 1.9, 0.8), SODA); hull(g, at, ring(x, f, h - 9, h - 5, 2, 2), 0xf4ead2); },
-    /* Enzo's peel: its long ash handle out before him, the blade and a pie on it */
-    peel: (g, p, K, at) => { if(!at) return; const f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(-0.8, 0.8, f - 4, f + 24, h - 0.6, h + 0.6), 0xc8a06a); hull(g, at, ring(0, f + 33, h - 0.6, h, 10, 10), 0xd8b47a); pie(g, at, 0, f + 33, h, 8.4); } });
+    pie: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }); H.tray(0, 0, 0, { r: 18, c: 0xb4bac0, floor: 0x9aa2a9 }); pie(H, 0, 0, 0.8, 16); },
+    /* a slice in the near hand by its crust, its point in toward them: the crust, the cheese, the salami, a leaf of basil */
+    slice: (g, p, K, at) => { if(!at) return; const d = -(Math.sign(at.a) || 1), H = heldKit(g, p, K, at, { big: 1.25, at: [0, 2.5, 2.4] }), X = q => [q[0]*d, q[1]]; H.plate('xb', [[-1, -6], [-1, 6.4], [17, 0.6], [17, -0.4]].map(X), 0, 1.2, 0xe8b878, { face: 0xc8452e }); H.on('xb', [[1.6, -4.9], [1.6, 5.3], [15.8, 0.5], [15.8, -0.3]].map(X), 0, 1.2, 0xf4dc9a);
+      if(H.eye[2] > 0) for(const q of [[4.6, -1.8, 1.7, 0xa82a22], [6.4, 2, 1.7, 0xa82a22], [10.6, 0, 1.5, 0xa82a22], [8, -1.3, 0.9, 0x3f8a3a], [3, 2.6, 0.9, 0x3f8a3a]]) heldE_disc(H, q[0]*d, q[1], 0.7, q[2], q[3]); H.rod([-1.4*d, -6, 0.6], [-1.4*d, 6.4, 0.6], 1.7, 0xd89a58); },
+    /* a pizza box flat on both hands: its lid's front flap, the vents, the red print */
+    box: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 18, -1.5] }); H.box(-17, 17, -17, 17, 0, 4.4, 0xf0e4c8, { top: 0xf8f0dc }).seam('b', 0, 0.62, 1, 0.62, 0xc4b48e, 0.3).seam('x', 0, 0.62, 1, 0.62, 0xc4b48e, 0.3).mark('b', 0.4, 0.6, 0.2, 0.62, 0xd8c8a0).mark('x', 0.2, 0.26, 0.2, 0.45, 0x8a6a44).mark('x', 0.74, 0.8, 0.2, 0.45, 0x8a6a44).mark('z', 0.04, 0.96, 0.04, 0.07, 0xb8463a).mark('z', 0.04, 0.96, 0.93, 0.96, 0xb8463a);
+      heldE_disc(H, 0, 0, 4.4, 10.4, 0xb8463a); heldE_disc(H, 0, 0, 4.4, 9, 0xf4dc9a); if(!H.rec && !H.ink) H.fill(H.P([[-5.4, -4.6, 4.4], [5.4, -4.6, 4.4], [0, 6.8, 4.4]]), 0xb8463a); if(H.fine) for(const q of [[-1.8, -2.2], [2, -1.6], [0, 1.8]]) heldE_disc(H, q[0], q[1], 4.4, 1.1, 0xf4dc9a); },
+    /* a glass bottle of soda by its neck at their side */
+    soda: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.25 }).bottle(0, 0, -20, { h: 23, r: 3.2, neck: 0.5, c: SODA, label: 0xf4ead2, stamp: _pdk(SODA, 0.75), cap: 0xd5dade }); },
+    /* Enzo's peel: its long ash handle level out before him, the blade and a pie on it */
+    peel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }); H.sort([[[0, 14, 0], () => H.box(-1.7, 1.7, -14, 34, -1, 1, 0xc8a06a)], [[0, 47, 0], () => { H.turn(0, 47, [[-0.8, 17], [0.4, 17, 0xd8b47a]]); pie(H, 0, 47.6, 0.4, 14); }]]); } });
 }
 /* (how far into their seat they are drawn: Lagoon Coffee Roasters' lcSeatK) */
 function pzBrowseNext(R, s, m, now, bot){
@@ -47380,7 +47085,7 @@ function pzPose(s, m, now, P){
       return; }
     /* Enzo: at the oven's mouth the peel in and out; down at the flour sacks, bent to them */
     if(s.id === 'oven' && m.work && !m.path){
-      if(ti === 0){ const w = Math.sin(now*0.0022); P.lift = [0.3, 0.32 + 0.04*w]; P.bend = [0.75 + 0.15*w, 0.75 + 0.15*w]; P.headTilt = 0.15; P.headTurn = 0; P.hold = H.peel; return; }
+      if(ti === 0){ const w = Math.sin(now*0.0022); P.lift = [0.06, 0.32 + 0.04*w]; P.bend = [0.2, 0.75 + 0.15*w]; P.headTilt = 0.15; P.headTurn = 0; P.hold = H.peel; return; }
       const w = Math.max(0, Math.sin(now*0.0025)); P.lift = [0.16 + 0.08*w, 0.16 + 0.08*w]; P.bend = [0.9, 0.9]; P.headTilt = 0.45; P.headTurn = 0; return; }
     /* Luca: at the make line both hands stretching the dough round; at the pass a pie on its tray held out */
     if(s.id === 'dough' && m.work && !m.path){
@@ -47487,21 +47192,14 @@ function pdcLook(s){ return (pdcSeed(s) >>> 4) % 3 === 0; }
    (its colour through the film, the paper shoulder cover, the ticket) */
 function pdcHold(s){
   if(s._pdcH && s._pdcH.v === s.visit) return s._pdcH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = pdcSeed(s), COL = [0x23324a, 0x6a2a3a, 0x3e4046, 0xd8c48a, 0x4a6a4a, 0xf2ece0][seed % 6], COL2 = [0x8aa8c8, 0xf4f2ec, 0xc8452e, 0x3a5a7a][(seed >>> 5) % 4];
+  const seed = pdcSeed(s), COL = [0x23324a, 0x6a2a3a, 0x3e4046, 0xd8c48a, 0x4a6a4a, 0xf2ece0][seed % 6], COL2 = [0x8aa8c8, 0xf4f2ec, 0xc8452e, 0x3a5a7a][(seed >>> 5) % 4], CD = seed % 6 > 2 ? _pdk(COL, 0.8) : _pmix(COL, 0xffffff, 0.16);
   return (s._pdcH = { v: s.visit,
-    /* the bundle before them in both arms: folded trousers, a shirt on them, a jacket over the top with a sleeve hanging down its front */
-    bundle: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-8, 8, f - 5, f + 6, h, h + 3.5), COL2); hull(g, at, box(-7, 7.5, f - 4.5, f + 5.5, h + 3.5, h + 6.5), 0xf4f2ec);
-      hull(g, at, box(-8.5, 8.5, f - 5.5, f + 6.5, h + 6.5, h + 9.5), COL); hull(g, at, box(-7, -3, f + 6, f + 7.5, h - 4, h + 9), _pdk(COL, 0.85)); },
-    /* the cleaned garment hung from its hook at their side: the hook, the coat in its colour, the paper shoulder cover, the film over it all,
-       the ticket stapled at the hook */
-    garment: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.4, x + 0.4, f - 0.4, f + 0.4, h - 4, h + 2), 0x8a8e94);
-      hull(g, at, box(x - 1.4, x + 1.4, f - 8.5, f + 8.5, h - 44, h - 5), COL); hull(g, at, box(x - 1.5, x + 1.5, f - 8, f + 8, h - 9, h - 4), 0xf4f2ec);
-      hull(g, at, box(x - 1.9, x + 1.9, f - 9.5, f + 9.5, h - 47, h - 4), 0xe8f2f6, 0.38);
-      hull(g, at, box(x - 2, x + 2, f + 1, f + 4, h - 7, h - 3), 0xe86a4a); } });
+    /* the bundle before them in both arms: folded trousers, a shirt on them, a jacket over the top, its lapels up and a sleeve hanging down its front */
+    bundle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 14, -3] }); H.folded(0, 0, 0, { w: 35, d: 25, n: 2, t: 2.4, c: COL2 }); H.folded(0.8, 0, 4.8, { w: 32, d: 24, n: 2, t: 1.9, c: 0xf4f2ec }); H.box(-18, 18, -13, 13, 8.6, 13, COL).seam('b', 0, 0.5, 1, 0.5, CD, 0.4);
+      heldE_art(H, 'z', [[0.36, 1], [0.5, 0.3], [0.64, 1]], 0xf4f2ec); heldE_art(H, 'z', [[0.22, 1], [0.24, 0.6], [0.5, 0.12], [0.5, 0.36], [0.38, 1]], CD); heldE_art(H, 'z', [[0.78, 1], [0.76, 0.6], [0.5, 0.12], [0.5, 0.36], [0.62, 1]], CD);
+      if(H.eye[1] > 0) H.plate('xz', [[-14, 12.4], [-6, 12.4], [-6.6, -7], [-13, -8]], 14, 2, COL).on('xz', [[-13.2, -4.6], [-6.5, -3.8], [-6.6, -5], [-13.1, -5.8]], 14, 2, CD); },
+    /* the cleaned garment hung from its hook at their side: the coat in its colour, the paper shoulder cover, the film over it all, the ticket at the hook */
+    garment: (g, p, K, at) => { if(!at) return; heldE_garment(heldKit(g, p, K, at, { big: 1 }), 'coat', 78, COL, { trim: CD, shirt: 0xf4f2ec, film: 0xe86a4a }); } });
 }
 function pdcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -47637,21 +47335,15 @@ function swdParcel(s){ return swdSeed(s) % 2 === 0; }
    preserves in one hand at their side */
 function swdHold(s){
   if(s._swdH && s._swdH.v === s.visit) return s._swdH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = swdSeed(s), JAR = [0x4a7a3a, 0xa8302e, 0xd89a2e][seed % 3];
   return (s._swdH = { v: s.visit,
-    /* the parcel before them in both hands: the paper block, its folded end, the string round it both ways */
-    parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 1;
-      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 7), 0xd8c49a); hull(g, at, box(-9.2, 9.2, f - 6.2, f + 6.2, h + 6, h + 7.4), 0xe6d4ac);
-      hull(g, at, box(-0.6, 0.6, f - 6.4, f + 6.4, h - 0.2, h + 7.6), 0xf2ece0); hull(g, at, box(-9.4, 9.4, f - 0.6, f + 0.6, h - 0.2, h + 7.6), 0xf2ece0); },
-    /* the paper bag hung from the hand at their side: the bag, its folded-over top, the green band printed on it */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 4, x + 4, f - 7, f + 7, h - 24, h - 3), 0xf4f0e6); hull(g, at, box(x - 4.2, x + 4.2, f - 7.2, f + 7.2, h - 4, h + 1), 0xe6e0d0);
-      hull(g, at, box(x - 4.3, x + 4.3, f - 7.3, f + 7.3, h - 16, h - 11), 0x2f5a46); },
+    /* the parcel before them in both hands: butcher's paper, its folded ends, the string round it both ways and its bow */
+    parcel: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11, -4] }), S = 0xfbf7ec, F = 0xb49c6c; H.box(-14, 14, -10, 10, 0, 10, 0xd8c49a, { top: 0xe6d4ac }); H.seam('x', 0, 1, 0.5, 0.42, F, 0.4).seam('x', 1, 1, 0.5, 0.42, F, 0.4).seam('x', 0, 0, 0.5, 0.42, F, 0.4).seam('x', 1, 0, 0.5, 0.42, F, 0.4).seam('z', 0, 0.3, 1, 0.3, F, 0.4);
+      H.mark('b', 0.47, 0.53, 0, 1, S).mark('z', 0.47, 0.53, 0, 1, S).mark('z', 0, 1, 0.46, 0.54, S).mark('x', 0.46, 0.54, 0, 1, S); for(const d of [-1, 1]){ H.loop([[0, 0, 10.4], [d*3, -1.6, 12.4], [d*4.6, 0, 11.6], [d*3, 1.4, 10.6], [0, 0, 10.4]], 0.4, S); H.rod([0, 0, 10.4], [d*2.6, 4.4, 10.4], 0.4, S, { flat: true }); } H.ball(0, 0, 10.8, 0.9, S); },
+    /* the paper bag hung from the hand at their side: its folded-over top, the shop's green label */
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.15 }).bag(0, 0, -25, { w: 16, d: 10, h: 27, c: 0xf4f0e6, label: 0x2f5a46, stamp: 0xf4f0e6 }); },
     /* a jar in the hand: the glass with what is in it, the lid */
-    jar: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2.6, x + 2.6, f - 2.6, f + 2.6, h - 6, h + 2), JAR); hull(g, at, box(x - 2.8, x + 2.8, f - 2.8, f + 2.8, h + 2, h + 3.6), 0xc9a24a); } });
+    jar: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.4 }); H.jar(0, 0, -3, { h: 13.5, r: 4.3, c: JAR }); if(H.fine) for(const q of [[-0.5, 5], [0.1, 5.6], [-0.15, 3.6], [0.5, 4.4]]){ const e = Math.hypot(H.eye[0], H.eye[1]) || 1, x = H.eye[0]/e, b = H.eye[1]/e; H.ball((x*0.9 - b*q[0])*3.6, (b*0.9 + x*q[0])*3.6, q[1], 0.9, _pmix(JAR, 0xffffff, 0.24)); } } });
 }
 function swdBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -47786,16 +47478,12 @@ const SWC_SHOW = ['fire', 'books'];
    a brief -- a fold of papers tied with pink tape -- before them in both hands (Owen's, and a client's brief back) */
 function swcHold(s){
   if(s._swcH && s._swcH.v === s.visit) return s._swcH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._swcH = { v: s.visit,
-    /* the long envelope in the hand at their side: the paper, the dark seal on its flap */
-    letter: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.9, x + 0.9, f - 4.5, f + 4.5, h - 14, h + 3), 0xf2ead6); hull(g, at, box(x - 1, x + 1, f - 1.4, f + 1.4, h - 2, h + 0.8), 0x8a2a26); },
-    /* a brief before them in both hands: the fold of white papers, the pink tape round it both ways */
-    brief: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 5, h = at.hand[1] - 2;
-      hull(g, at, box(-10, 10, f - 4, f + 4, h, h + 4), 0xf4f2ea); hull(g, at, box(-10.2, 10.2, f - 4.2, f + 4.2, h + 3.4, h + 4.4), 0xe8e4d8);
-      hull(g, at, box(-0.7, 0.7, f - 4.4, f + 4.4, h - 0.2, h + 4.6), 0xe07a9a); hull(g, at, box(-10.4, 10.4, f - 0.7, f + 0.7, h - 0.2, h + 4.6), 0xe07a9a); } });
+    /* the long envelope by its end in the hand at their side: the paper, its flap, the dark wax seal on it */
+    letter: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at); H.sheet('bz', 10, -6, 24, 12, 0xf2ead6, { t: 0.8 }); H.on('bz', [[-2, 6], [22, 6], [13, -1.6]], 0, 0.8, 0xd9ceb0); H.on('bz', [[-1, 6], [21, 6], [13, -0.8]], 0, 0.8, 0xf8f2e2); H.on('bz', H.ring(13, 0, 0, 2.3, 14), 0, 0.9, 0x8a2a26); H.on('bz', H.ring(13, 0, 0, 1.3, 12), 0, 0.9, 0xb04a42); },
+    /* a brief before them in both hands: the fold of white papers, their edges, the pink tape round it both ways and its bow */
+    brief: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 8, -3] }), T = 0xe07a9a, E = 0xc4beae; H.box(-16.5, 16.5, -6.5, 6.5, 0, 4.6, 0xf4f2ea).seam('b', 0, 0.28, 1, 0.28, E, 0.3).seam('b', 0, 0.52, 1, 0.52, E, 0.3).seam('b', 0, 0.76, 1, 0.76, E, 0.3).seam('x', 0, 0.35, 1, 0.35, E, 0.3).seam('x', 0, 0.68, 1, 0.68, E, 0.3).seam('z', 0.08, 0.3, 0.36, 0.3, E, 0.35).seam('z', 0.08, 0.7, 0.36, 0.7, E, 0.35).seam('z', 0.64, 0.7, 0.92, 0.7, E, 0.35).seam('z', 0.64, 0.3, 0.92, 0.3, E, 0.35);
+      H.mark('b', 0.475, 0.525, 0, 1, T).mark('z', 0.475, 0.525, 0, 1, T).mark('z', 0, 1, 0.44, 0.56, T).mark('x', 0.44, 0.56, 0, 1, T); for(const d of [-1, 1]){ H.solid([[0, 0, 4.6], [d*4, -1.3, 5], [d*4, 1.3, 5], [d*3.4, 0, 7]], T); H.rod([0, 0, 5], [d*2.6, 4.6, 4.9], 0.5, T, { flat: true }); } H.ball(0, 0, 5.4, 1, _pdk(T, 0.85)); } });
 }
 function swcBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -47909,19 +47597,14 @@ const DWL_SHOW = ['lockers', 'boards'];
    side; a parcel -- a carton, its brown tape and white label -- before them in both hands (Jojo's, and a resident's from the desk); Gus's spanner */
 function dwlHold(s){
   if(s._dwlH && s._dwlH.v === s.visit) return s._dwlH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._dwlH = { v: s.visit,
-    /* the small box in the hand at their side: the carton, its tape across the top */
-    box: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 3, x + 3, f - 4.5, f + 4.5, h - 6, h + 1), 0xc49a64); hull(g, at, box(x - 3.1, x + 3.1, f - 0.8, f + 0.8, h + 0.4, h + 1.2), 0x9a7040); },
-    /* a parcel before them in both hands: the carton, the tape along its top and down its face, the white label */
-    parcel: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 6, h = at.hand[1] - 2;
-      hull(g, at, box(-9, 9, f - 6, f + 6, h, h + 10), 0xc49a64); hull(g, at, box(-9.1, 9.1, f - 6.1, f + 6.1, h + 9.4, h + 10), 0xd2aa74);
-      hull(g, at, box(-9.2, 9.2, f - 1, f + 1, h + 9, h + 10.2), 0x9a7040); hull(g, at, box(-4, 3, f + 6.05, f + 6.3, h + 3, h + 7), 0xf6f4ee); },
-    /* Gus's spanner in his raised hand: the steel bar, its jaw */
-    spanner: (g, p, K, at) => { if(!at) return; const x = at.a*0.8, f = at.hand[0] + 1, h = at.hand[1];
-      hull(g, at, box(x - 0.8, x + 0.8, f - 1, f + 1, h - 1, h + 9), 0x8a9298); hull(g, at, box(x - 1.6, x + 1.6, f - 2.2, f + 2.2, h + 8, h + 11), 0x9aa2a8); } });
+    /* the small box up on the near hand: the carton, its tape across the top and down its end, the label */
+    box: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { big: 1.1, at: [0, 1.5, 3.2] }).carton(0, 0, 0, { w: 17, d: 16, h: 11, c: 0xc49a64, label: 0xf6f4ee }); },
+    /* a parcel before them in both hands: the carton, the tape along its top and down its end, the white label */
+    parcel: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true, at: [0, 13, -5] }).carton(0, 0, 0, { w: 32, d: 24, h: 18, c: 0xc49a64, label: 0xf6f4ee }); },
+    /* Gus's spanner in his raised hand: its ring below the fist, the steel shank, the open jaw */
+    spanner: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'grip', big: 1.3 }), S = 0xaab3b9; H.plate('bz', H.ring(0, -7.4, 0, 2.7, 14), 0, 1.3, S); H.on('bz', H.ring(0, -7.4, 0, 1.4, 12), 0, 1.4, 0x3a4046); H.plate('bz', [[-1.3, -5.6], [1.3, -5.6], [1.5, 14], [-1.5, 14]], 0, 1, S); H.on('bz', [[-0.5, 5], [0.5, 5], [0.6, 12], [-0.6, 12]], 0, 1, 0x7f898f);
+      H.plate('bz', [[-1.5, 12.6], [1.5, 12.6], [3.6, 15], [3.4, 16.6], [-3.4, 16.6], [-3.6, 15]], 0, 1.6, S); H.plate('bz', [[-3.6, 15.4], [-1.4, 16.4], [-1.4, 20.4], [-2.8, 20.6], [-4, 18]], 0, 1.6, S); H.plate('bz', [[3.6, 15.4], [1.4, 16.4], [1.6, 19.6], [3, 19.8], [4, 17.6]], 0, 1.6, S); } });
 }
 function dwlBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -48310,22 +47993,20 @@ function glSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    seam along its top -- Ned's the full 25 kilo one */
 function glHold(s){
   if(s._glH && s._glH.v === s.visit) return s._glH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   const seed = glSeed(s), pc = GL_TINT[(seed >>> 5) % GL_TINT.length];
-  const sack = (big, c) => (g, p, K, at) => { if(!at) return; const w = big ? 12 : 9, f = at.hand[0] + (big ? 8 : 6), h = at.hand[1] - (big ? 10 : 7), t = big ? 30 : 22;
-    hull(g, at, box(-w, w, f - w*0.6, f + w*0.6, h, h + t), 0xdcc89c); hull(g, at, box(-w - 0.2, w + 0.2, f + w*0.6, f + w*0.6 + 0.3, h + t*0.35, h + t*0.68), c);
-    hull(g, at, box(-w + 1, w - 1, f - w*0.5, f + w*0.5, h + t, h + t + 2.4), 0xc4b084); };
+  /* a sack of feed upright in both arms: full and round-cornered, drawn in to its stitched top; the print on its front (an ear of corn) */
+  const sack = (w, d, z, h, c) => (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, d + 1, z] }), S = 0xdcc89c, V = [[0, 0.88, 0.8], [0.06, 0.98, 0.96], [0.3, 1, 1], [0.62, 0.98, 0.96], [0.8, 0.95, 0.74], [0.9, 0.93, 0.34], [0.935, 0.92, 0.08], [1, 0.95, 0.08]], q = (u, k) => Math.sign(u)*Math.pow(Math.abs(u), k), R = V.map(v => H.ring(0, 0, 0, 1, 32).map(r => [q(r[0], 0.42)*w*v[1], q(r[1], 0.42)*d*v[2], v[0]*h])), bk = H.eye[1] < 0;
+    if(H.rec || H.ink){ for(let k = 1; k < R.length; k++) H.solid(R[k - 1].concat(R[k]), S); return; }
+    const X = v => { let k = 1; while(k < V.length - 1 && V[k][0] < v) k++; const A = V[k - 1], B = V[k], t = (v - A[0])/(B[0] - A[0]); return [A[1] + (B[1] - A[1])*t, A[2] + (B[2] - A[2])*t]; }, F = (Q, k) => H.fill(H.P(Q.map(r => { const m = X(r[1]); return [r[0]*w*m[0], (bk ? -1 : 1)*d*m[1], r[1]*h]; })), H.dark === 'b' ? H.sh(k) : k), lv = [0.12, 0.2, 0.3, 0.4, 0.5, 0.62, 0.7], pan = (u, a, b, k) => { const L = [a, ...lv.filter(v => v > a && v < b), b]; F(L.map(v => [-u, v]).concat(L.slice().reverse().map(v => [u, v])), k); };
+    H.box(-w*0.9, w*0.9, -d*0.9, d*0.9, h*0.1, h*0.6, S); const side = H.eye[0] > 0 ? 1 : -1, dk = H.dark; for(let k = 1; k < R.length; k++){ const two = R[k - 1].concat(R[k]), top = k > 3 && k < 6; H.fill(convexHull(H.P(two)), top ? H.lt(S, 0.14) : S); const sh = two.filter(r => dk === 'x' ? r[0]*side > w*0.86 : r[1]*(bk ? -1 : 1) > d*V[k][2]*0.8); if(!top && sh.length > 2) H.fill(convexHull(H.P(sh)), H.sh(S)); }
+    pan(0.84, 0.12, 0.72, c); pan(0.64, 0.19, 0.65, 0xf4ecd4); F([[0, 0.6], [-0.15, 0.53], [-0.17, 0.4], [0, 0.28], [0.17, 0.4], [0.15, 0.53]], 0xe0b03a); F([[0, 0.22], [-0.24, 0.34], [-0.3, 0.5], [-0.08, 0.36]], 0x4f8a48); F([[0, 0.22], [0.24, 0.34], [0.3, 0.5], [0.08, 0.36]], 0x4f8a48); if(H.fine){ for(const v of [0.38, 0.45, 0.52]) F([[-0.12, v], [0.12, v], [0.12, v + 0.01], [-0.12, v + 0.01]], 0xb8862a); for(let k = 0; k < 10; k++) F([[-0.9 + k*0.185, 0.955], [-0.8 + k*0.185, 0.955], [-0.8 + k*0.185, 0.97], [-0.9 + k*0.185, 0.97]], c); } };
   return (s._glH = { v: s.visit,
-    /* a kraft bag of seed before them in both hands: the bag, its printed band, the folded top */
-    bag: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 5;
-      hull(g, at, box(-6.5, 6.5, f - 3.5, f + 3.5, h, h + 18), 0xc8a676); hull(g, at, box(-6.7, 6.7, f + 3.5, f + 3.8, h + 7, h + 12), pc); hull(g, at, box(-6, 6, f - 2.4, f + 2.4, h + 18, h + 21), 0xb08e5e); },
-    /* a tub of grit: the tub, its label round it, the lid */
-    tub: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 4, h = at.hand[1] - 4;
-      hull(g, at, ring(0, f, h, 6).concat(ring(0, f, h + 11, 6.4)), 0xe8e4da); hull(g, at, ring(0, f, h + 3, 6.3).concat(ring(0, f, h + 8, 6.3)), pc); hull(g, at, ring(0, f, h + 11, 6.8).concat(ring(0, f, h + 13, 6.8)), _pdk(pc, 0.8)); },
-    sack: sack(false, pc),
-    big: sack(true, 0x2f5a3a) });
+    /* a kraft bag of seed before them in both hands: the bag, its printed label, the folded top */
+    bag: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true, at: [0, 7, -9] }).bag(0, 0, 0, { side: true, w: 20, d: 12, h: 31, c: 0xc8a676, label: pc, stamp: 0xf4ecd4 }); },
+    /* a tub of grit: the tub, its label round it, the lid, its wire handle down */
+    tub: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11, -7] }); H.turn(0, 0, [[0, 8.6], [18, 10, 0xe8e4da]]); H.band(0, 0, 4, 9.05, 13, 9.75, pc); H.band(0, 0, 6.4, 9.3, 10.8, 9.65, 0xf4ecd4, { part: 0.5 }); H.turn(0, 0, [[17.4, 10.7], [20, 10.7, _pdk(pc, 0.8)]], { open: H.lt(_pdk(pc, 0.8), 0.24), rim: 1.4, flat: true }); if(H.eye[1] > 0) H.loop([[-10.4, 2, 16.6], [-8, 8, 14.6], [0, 11.2, 13.8], [8, 8, 14.6], [10.4, 2, 16.6]], 0.35, 0x8a9298); },
+    sack: sack(16, 8.5, -17, 42, pc),
+    big: sack(20, 11, -25, 54, 0x2f5a3a) });
 }
 function glBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -48455,13 +48136,13 @@ function sbdSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1
    held by their ribbons, sole to sole */
 function sbdHold(s){
   if(s._sdH) return s._sdH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._sdH = {
-    /* the slippers: the far one, its sole's edge, the near one, the ribbon looped over the hand */
-    shoes: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 12;
-      hull(g, at, box(-4, -0.5, f - 2.5, f + 2.5, h, h + 13), 0xe8b4b8); hull(g, at, box(-0.5, 0.5, f - 2.2, f + 2.2, h + 0.5, h + 12.5), 0xc89a9c);
-      hull(g, at, box(0.5, 4, f - 2.5, f + 2.5, h, h + 13), 0xf2c4c6); hull(g, at, box(-1.5, 1.5, f - 0.4, f + 0.4, h + 12, h + 15), 0xf6d2d4); } });
+    /* the slippers hung by their ribbons from the hand, toes down: each its satin, the sole, the mouth at the heel, the flat of its toe */
+    shoes: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }), R = 0xf8dcde, one = (x, b, z, c) => { const S = _pdk(c, 0.72), q = (w, b0, b1, v) => [[x - w, b + b0, z - v], [x + w, b + b0, z - v], [x + w*0.8, b + b1, z - v], [x - w*0.8, b + b1, z - v]], P = Q => Q.map(v => [x + v[0], b + v[1], z - v[2]]);
+        const back = () => H.solid(P([[-1.6, -3, 1], [1.6, -3, 1], [1.6, -2.7, 16], [-1.6, -2.7, 16]]), 0xb98a72), front = () => { H.solid(P([[-1.9, 2.7, 2.6], [1.9, 2.7, 2.6], [2.4, 3, 7], [1.8, 3.2, 11], [0, 3.3, 13], [-1.8, 3.2, 11], [-2.4, 3, 7]]), S); };
+        if(H.eye[1] < 0) front(); H.solid(q(2.6, -3, 2.4, 0).concat(q(3.3, -3, 2.9, 8)), c); H.solid(q(3.3, -3, 2.9, 8).concat(q(3.6, -2.8, 2.9, 14), q(2.5, -2, 2, 23)), c); H.solid(q(3.1, -2.45, 2.5, 18.6).concat(q(2.5, -2, 2, 23)), H.lt(c, 0.4)); if(H.eye[1] > 0) front(); else back();
+        for(const d of [-1, 1]) H.loop([[x + d*2.8, b - 0.6, z - 2.4], [x*0.4 + d*1.2, b*0.4, -5], [0, 0, 0]], 0.65, R); };
+      H.sort([[[-3.6, -1, 0], () => one(-3.6, -2, -10, 0xe8a8b0)], [[3.6, 1, 0], () => one(3.6, 2, -12.4, 0xf2bcc2)]]); H.loop([[0, 0, 0], [0, 3.4, -4], [0, 4.6, -9]], 0.6, R); } });
 }
 function sbdBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -48590,19 +48271,13 @@ function kiInChair(R, k){ return !!(R && R.people.some(o => o._m && !o._gone && 
    grip, the frame and coils, the cord trailing back), a wad of paper towel in the other; the little black aftercare bag at a client's side */
 function kiHold(s){
   if(s._kiH && s._kiH.v === s.visit) return s._kiH;
-  const hull = heldHull;
-  const box = heldBox;
   return (s._kiH = { v: s.visit,
-    /* the machine in the hand, needle forward and down: the grip, the frame over it, the two coils, the cord's first length back */
-    machine: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.9, x + 0.9, f - 1, f + 6, h - 1.4, h + 0.4), 0x8a9096);
-      hull(g, at, box(x - 1.4, x + 1.4, f - 2, f + 3, h + 0.4, h + 3.4), 0x2a2a30);
-      hull(g, at, box(x - 1.2, x + 1.2, f - 1.6, f + 0.6, h + 3.4, h + 6), 0xc9a24a); hull(g, at, box(x - 1.2, x + 1.2, f + 1, f + 3.2, h + 3.4, h + 6), 0xc9a24a);
-      hull(g, at, box(x - 0.4, x + 0.4, f - 7, f - 2, h + 1, h + 1.8), 0x1a1a1e); },
-    /* the little black bag, the shop's coral band, the balm's tin showing at its top */
-    bag: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 2, x + 2, f - 3.4, f + 3.4, h - 11, h - 1), 0x1e1e24); hull(g, at, box(x - 2.1, x + 2.1, f - 3.5, f + 3.5, h - 7, h - 5), 0xe2574c);
-      hull(g, at, box(x - 1.6, x + 1.6, f - 2.6, f + 2.6, h - 1, h + 0.6), 0xb8bec4); } });
+    /* the machine in the hand, needle forward and down: the tube and its grip through the fist, the frame over it, the two wound coils, the armature, the cord's first length back */
+    machine: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.45 }), M = 0xb4bcc2, G = 0xc9a24a, coil = b => () => { H.turn(0, b, [[4.8, 1.2], [5.4, 1.2, M], [5.4, 1.5], [8.6, 1.5, G], [8.6, 1.1], [9.4, 1.1, M]]); if(H.fine) for(const z of [6.2, 7, 7.8]) H.rod([-1.1, b + 0.9, z], [1.3, b + 0.9, z], 0.14, 0x8a6420, { flat: true }); };
+      H.loop([[0, -4, 4.6], [0, -7, 4], [0, -9, 0.6], [0, -9.4, -4]], 0.42, 0x2a2a30); H.rod([0, 0.6, 3.6], [0, 4.4, -4.6], 1.1, M); H.rod([0, 1.6, 1.4], [0, 3.8, -3.4], 1.7, 0x3a3a42); H.rod([0, 4.4, -4.6], [0, 5.8, -7.6], 0.75, M, { rB: 0.4 }); H.rod([0, 5.8, -7.6], [0, 6.5, -9.2], 0.22, 0xe8ecee, { flat: true });
+      H.box(-1.4, 1.4, -4.4, 3.4, 3.6, 4.8, 0x3a3a42); H.box(-1.2, 1.2, -4.8, -3.6, 4.6, 10, 0x3a3a42); H.sort([[[0, -1.8, 0], coil(-1.8)], [[0, 1.6, 0], coil(1.6)]]); H.box(-0.9, 0.9, -4.8, 3.6, 9.6, 10.4, 0xe2574c); H.rod([0, 3, 9.6], [0, 3, 3.6], 0.25, M); },
+    /* the little black bag by its cords, the shop's coral label, the tissue at its top */
+    bag: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.2 }); H.carrier(0, 0, { w: 15, d: 8, h: 18, drop: 8, c: 0x34343e, label: 0xe2574c, stamp: 0xf4ecd8, cord: 0xe2574c, in: 0xf4ecd8 }); } });
 }
 function kiBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -48724,17 +48399,16 @@ function smSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x9e3779b1)
    (its white end band, the art on its lid), the big one a boxed ship; a little paper bag of paint pots */
 function smHold(s){
   if(s._smH && s._smH.v === s.visit) return s._smH;
-  const hull = heldHull;
-  const box = heldBox;
   const seed = smSeed(s), c = SM_TINT[(seed >>> 5) % SM_TINT.length];
-  const kit = (w, d, t, col) => (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-    hull(g, at, box(-w, w, f - d, f + d, h, h + t), 0xf4f0e6); hull(g, at, box(-w + 1.5, w - 1.5, f - d + 1, f + d - 1, h + t, h + t + 0.4), col);
-    hull(g, at, box(-w*0.3, w*0.4, f - d*0.4, f + d*0.3, h + t + 0.4, h + t + 0.7), 0xf4f0e6); };
+  /* a model kit's box flat before them: its deep lid, the picture over the top of it (the sky, the ground, the model across it), the kit's band down its front */
+  const kit = (w, d, h, col, plane) => (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, d/2 + 1, -2] }), W = 0xf4f0e6, D = _pdk(col, 0.55), a = (Q, k) => heldE_art(H, 'z', Q, k); H.box(-w/2 + 0.4, w/2 - 0.4, -d/2 + 0.4, d/2 - 0.4, 0, h*0.4, 0xc8b48c); H.box(-w/2, w/2, -d/2, d/2, h*0.22, h, W).mark('b', 0.06, 0.6, 0.24, 0.76, col).mark('x', 0.1, 0.9, 0.24, 0.76, col);
+    a([[0.04, 0.06], [0.96, 0.06], [0.96, 0.94], [0.04, 0.94]], _pmix(col, 0xffffff, 0.35)); a([[0.04, 0.72], [0.96, 0.6], [0.96, 0.94], [0.04, 0.94]], _pmix(col, 0x2a3a2a, 0.3)); a([[0.06, 0.09], [0.5, 0.09], [0.5, 0.24], [0.06, 0.24]], W);
+    if(plane){ a([[0.16, 0.52], [0.24, 0.44], [0.78, 0.4], [0.88, 0.47], [0.78, 0.56], [0.24, 0.58]], W); a([[0.44, 0.45], [0.58, 0.44], [0.5, 0.84], [0.4, 0.85]], W); a([[0.46, 0.43], [0.58, 0.42], [0.6, 0.26], [0.52, 0.27]], W); a([[0.16, 0.52], [0.24, 0.52], [0.2, 0.32], [0.12, 0.34]], D); a([[0.62, 0.44], [0.74, 0.42], [0.78, 0.47], [0.62, 0.49]], D); a([[0.89, 0.36], [0.905, 0.36], [0.905, 0.6], [0.89, 0.6]], D); }
+    else { a([[0.12, 0.48], [0.12, 0.7], [0.88, 0.62], [0.88, 0.4], [0.72, 0.36], [0.7, 0.42]], D); a([[0.18, 0.33], [0.4, 0.31], [0.4, 0.5], [0.18, 0.52]], D); a([[0.22, 0.37], [0.35, 0.36], [0.35, 0.45], [0.22, 0.46]], W); a([[0.66, 0.44], [0.73, 0.43], [0.73, 0.28], [0.66, 0.28]], D); a([[0.12, 0.58], [0.88, 0.5], [0.88, 0.54], [0.12, 0.62]], 0xe8c34a); for(const u of [0.22, 0.38, 0.54, 0.7, 0.82]) heldE_art(H, 'z', H.ring(0, 0, 0, 1, 12).map(q => [u + q[0]*0.05, 0.735 - u*0.1 + q[1]*0.075]), 0x2a2a2e); } };
   return (s._smH = { v: s.visit,
-    kit: kit(8, 6, 3.4, c), big: kit(11, 7, 5, 0x2f5f8a),
-    /* the paper bag of pots: the bag, its folded top, the shop's blue band */
-    pots: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 9;
-      hull(g, at, box(-4, 4, f - 2.6, f + 2.6, h, h + 11), 0xe8dcc0); hull(g, at, box(-4.2, 4.2, f + 2.6, f + 2.9, h + 4, h + 7), 0x2f5f8a); hull(g, at, box(-3.6, 3.6, f - 2, f + 2, h + 11, h + 13), 0xd4c6a6); } });
+    kit: kit(28, 19, 5.5, c, true), big: kit(40, 27, 8, 0x2f5f8a, false),
+    /* the paper bag of pots: the bag, its folded top, the shop's blue label */
+    pots: (g, p, K, at) => { if(!at) return; heldKit(g, p, K, at, { both: true, at: [0, 6, -7] }).bag(0, 0, 0, { side: true, w: 17, d: 10, h: 23, c: 0xe8dcc0, label: 0x2f5f8a, stamp: 0xf4f0e6 }); } });
 }
 function smBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -48861,28 +48535,21 @@ function sbsSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x85ebca6b
    a pen (or a box of pencils) in its slim box */
 function sbsHold(s){
   if(s._sbsH && s._sbsH.v === s.visit) return s._sbsH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = sbsSeed(s), c = SBS_TINT[(seed >>> 5) % SBS_TINT.length];
+  const seed = sbsSeed(s), c = SBS_TINT[(seed >>> 5) % SBS_TINT.length], INK = 0x3a3a5a, W = 0xf4f0e6;
   return (s._sbsH = { v: s.visit,
-    /* the ream: its wrapper, the coloured paper showing at its end, the label */
-    ream: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(-7, 7, f - 5, f + 5, h, h + 5), 0xf4f0e6); hull(g, at, box(-7.1, -5.6, f - 5.1, f + 5.1, h + 0.2, h + 4.8), c); hull(g, at, box(-3, 3, f - 3, f + 2, h + 5, h + 5.3), 0x3a3a5a); },
-    /* a notebook held before them: its cover, the elastic band, the page block's edge */
-    book: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(-5, 5, f - 3.5, f + 3.5, h, h + 1.6), c); hull(g, at, box(-5.1, 5.1, f + 3.5, f + 3.7, h + 0.2, h + 1.4), 0xf4f0e6); hull(g, at, box(3, 3.8, f - 3.6, f + 3.6, h + 1.6, h + 1.8), 0x1e1e22); },
-    pad: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(-6, 6, f - 4, f + 4, h, h + 1.2), 0xf2e66a); hull(g, at, box(-6, 6, f - 4, f - 2.6, h + 1.2, h + 1.6), 0x3a3a5a); },
-    /* a card in its cellophane, by its edge at their side */
-    card: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.5, x + 0.5, f - 4, f + 4, h - 11, h + 1), c); hull(g, at, box(x - 0.6, x + 0.6, f - 2.6, f + 2.6, h - 9, h - 3), 0xf8f6f0); },
-    /* the roll of wrapping paper under the arm, along their stride: the roll, its pattern's bands, the ends */
-    roll: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] + 4;
-      hull(g, at, box(x - 2.4, x + 2.4, f - 22, f + 18, h - 2.4, h + 2.4), c);
-      for(let k = -18; k < 16; k += 8) hull(g, at, box(x - 2.5, x + 2.5, f + k, f + k + 2.4, h - 2.5, h + 2.5), 0xf4f0e6); },
-    /* a pen in its slim box before them */
-    pen: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1;
-      hull(g, at, box(-6, 6, f - 1.6, f + 1.6, h, h + 1.6), 0x3a3a5a); hull(g, at, box(-5, 5, f - 0.6, f + 0.6, h + 1.6, h + 1.9), 0xc9a24a); } });
+    /* the ream: its wrapper torn open at one end, the coloured paper showing there, its label */
+    ream: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11.5, -2] }), E = _pdk(c, 0.86); H.sort([[[-12.5, 0, 0], () => H.box(-15, -9, -10.2, 10.2, 0.3, 5.2, c).seam('b', 0, 0.3, 1, 0.3, E, 0.25).seam('b', 0, 0.6, 1, 0.6, E, 0.25).seam('x', 0, 0.3, 1, 0.3, E, 0.25).seam('x', 0, 0.6, 1, 0.6, E, 0.25)], [[3, 0, 0], () => H.box(-10, 15, -10.6, 10.6, 0, 5.6, W).mark('z', 0.24, 0.84, 0.2, 0.8, INK).mark('z', 0.32, 0.76, 0.52, 0.68, W).mark('z', 0.32, 0.6, 0.32, 0.4, c).mark('b', 0.2, 0.8, 0.28, 0.72, INK).mark('x', 0.36, 0.64, 0.28, 0.72, c)]]); },
+    /* a notebook held before them: its cover, its label, the elastic band, the page block's edge, the marker's tail */
+    book: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11.5, -1] }); H.book(0, 0, 0, { lay: 'flat', w: 16, h: 22, t: 2.2, c, plain: true }); H.mark('z', 0.2, 0.66, 0.56, 0.8, W).seam('z', 0.27, 0.72, 0.59, 0.72, INK, 0.35).seam('z', 0.27, 0.64, 0.5, 0.64, INK, 0.35).mark('z', 0.82, 0.88, 0, 1, _pdk(c, 0.45)); if(H.eye[1] > 0) H.solid([[-1, 11, 1.6], [0, 11, 1.6], [0.4, 12, -2.6], [-1.4, 12, -2.2]], 0xc8352e); },
+    /* a legal pad before them: its bound head, the ruled yellow sheets, the margin, the board under it */
+    pad: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1] }); H.box(-10, 10, -12.5, 12.5, 0, 0.5, 0xb89a6a); H.box(-10, 10, -12.5, 12.5, 0.5, 2, 0xf2e66a).mark('z', 0, 1, 0.88, 1, INK).mark('b', 0, 1, 0, 1, INK, { only: 1 }).mark('z', 0.17, 0.19, 0, 0.88, 0xd8604a); for(let k = 0; k < 9; k++) H.seam('z', 0.04, 0.07 + k*0.085, 0.96, 0.07 + k*0.085, 0xb8ac3a, 0.25); },
+    /* a card and its envelope in their cellophane, by its foot at their side: a flower on it */
+    card: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.3, at: [0, 2, 1.4] }), o = (Q, k) => H.on('bz', Q, 0, 0.9, k), d = (u, z, r, k) => o(H.ring(u, z, 0, r, 14), k), P = _pdk(c, 0.8); H.plate('bz', [[-2, -4], [12.6, -4], [12.6, 15], [-2, 15]], 0, 0.6, W); H.plate('bz', [[-3, -5], [10.6, -5], [10.6, 14], [-3, 14]], 0, 0.9, c); o([[-1.8, -3.8], [9.4, -3.8], [9.4, 12.8], [-1.8, 12.8]], 0xf8f6f0); o([[3.4, -2.4], [4.2, -2.4], [4.2, 6], [3.4, 6]], 0x4f8a48); o([[4, 0], [7.6, 2.6], [6.6, 0]], 0x4f8a48);
+      for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2 + 0.3; d(3.8 + Math.cos(t)*2.6, 9 + Math.sin(t)*2.6, 1.8, k % 2 ? P : c); } d(3.8, 9, 1.5, 0xf2c94c); H.plate('bz', [[-3.6, -5.6], [13.2, -5.6], [13.2, 15.8], [-3.6, 15.8]], 0, 1.2, 0xe8f2f6, { al: 0.2 }); o([[10.6, 15], [11.4, 15], [10.2, 8], [9.4, 8]], 0xffffff); },
+    /* the roll of wrapping paper along their stride: the roll, its pattern's bands, the coiled end */
+    roll: (g, p, K, at) => { if(!at) return; const B = []; for(let k = -34; k < 32; k += 8) B.push([k, k + 2.8, W]); heldE_roll(heldKit(g, p, K, at, { big: 1 }), -36, 36, 3.4, c, [[0.86, W], [0.68, _pdk(c, 0.8)], [0.5, 0x5a4a3a]], B); },
+    /* a pen in its slim box before them, the lid off: the lining, the pen, its gold clip and nib */
+    pen: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, big: 1.2, at: [0, 3.4, -1] }), T = 2.6; H.box(-9, 9, -2.8, 2.8, 0, T, INK).mark('z', 0.05, 0.95, 0.13, 0.87, W); H.rod([-6.8, 0, T + 0.3], [6, 0, T + 0.3], 1.15, _pdk(c, 0.7)); H.rod([6, 0, T + 0.3], [7.6, 0, T + 0.3], 0.9, 0xd8b45a, { rB: 0.2 }); H.rod([-0.2, -0.9, T + 0.8], [-0.2, 0.9, T + 0.8], 0.35, 0xd8b45a, { flat: true }); H.rod([-6.6, 0.3, T + 1], [-2.4, 0.3, T + 1], 0.3, 0xd8b45a, { flat: true }); } });
 }
 function sbsBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -49013,31 +48680,21 @@ function lgtSeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x85ebca6b
    book; a record in its sleeve at their side */
 function lgtHold(s){
   if(s._lgtH && s._lgtH.v === s.visit) return s._lgtH;
-  const hull = heldHull;
-  const box = heldBox;
-  const seed = lgtSeed(s), c = LGT_TINT[(seed >>> 5) % LGT_TINT.length], c2 = LGT_TINT[(seed >>> 9) % LGT_TINT.length];
-  /* a garment hung from its hook in the hand, along their stride: the hook, the hanger, the garment (len down from the shoulders), a collar */
-  const garment = (len, col, collar) => (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] + 6;
-    hull(g, at, box(x - 0.3, x + 0.3, f - 0.3, f + 0.3, h - 5, h + 1), 0x8a8478); hull(g, at, box(x - 0.6, x + 0.6, f - 8, f + 8, h - 6, h - 5), 0x8a8478);
-    hull(g, at, box(x - 1.2, x + 1.2, f - 8.5, f + 8.5, h - 6 - len, h - 5.5), col);
-    if(collar) hull(g, at, box(x - 1.3, x + 1.3, f - 3, f + 3, h - 9, h - 5.4), collar); };
+  const seed = lgtSeed(s), c = LGT_TINT[(seed >>> 5) % LGT_TINT.length], c2 = LGT_TINT[(seed >>> 9) % LGT_TINT.length], W = 0xf4f0e6;
+  /* a garment hung from its hook in the hand, along their stride (heldE_garment) */
+  const garment = (kind, len, col, trim) => (g, p, K, at) => { if(!at) return; heldE_garment(heldKit(g, p, K, at, { big: 1 }), kind, len, col, { trim }); };
   return (s._lgtH = { v: s.visit,
-    dress: garment(30, c, null), coat: garment(26, 0x6a4a2e, 0x4a3220), shirt: garment(17, c2, 0xf4f0e6),
-    /* a pair of shoes held before them, toes out: each its sole and upper */
-    shoes: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      for(const x of [-3.2, 3.2]){ hull(g, at, box(x - 2.4, x + 2.4, f - 5, f + 5, h, h + 1), 0x2a2420); hull(g, at, box(x - 2.2, x + 2.2, f - 4.6, f + 3, h + 1, h + 4), c); } },
+    dress: garment('dress', 92, c, _pdk(c, 0.68)), coat: garment('coat', 92, 0x6a4a2e, 0x4a3220), shirt: garment('shirt', 68, c2, W),
+    /* a pair of shoes held before them, toes out */
+    shoes: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 10, -3] }); H.sort([-5.6, 5.6].map(x => [[x, 0, 0], () => heldE_shoe(H, x, 0, 0, c, 0x2a2420)])); },
     /* a cup on its saucer before them */
-    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-3.6, 3.6, f - 3.6, f + 3.6, h, h + 0.8), 0xf4f0e6); hull(g, at, box(-2, 2, f - 2, f + 2, h + 0.8, h + 4.4), 0xf8f6f0); hull(g, at, box(-1.6, 1.6, f - 1.6, f + 1.6, h + 2, h + 3.4), c); },
-    /* a vase in both hands */
-    vase: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 3;
-      hull(g, at, box(-2.4, 2.4, f - 2.4, f + 2.4, h, h + 2), c); hull(g, at, box(-3.6, 3.6, f - 3.6, f + 3.6, h + 2, h + 9), c); hull(g, at, box(-1.6, 1.6, f - 1.6, f + 1.6, h + 9, h + 14), c); hull(g, at, box(-2.4, 2.4, f - 2.4, f + 2.4, h + 13, h + 14.4), 0xf4f0e6); },
+    cup: (g, p, K, at) => { if(!at) return; heldE_teacup(heldKit(g, p, K, at, { both: true, at: [0, 6, -1] }), 0, 0, 0, 0xf8f6f0, 0xd8d0c0, c); },
+    /* a vase in both hands: its foot, its belly and the band round it, the neck and the lip */
+    vase: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 7, -8] }); H.turn(0, 0, [[0, 4.6], [1.6, 4.8, c], [7, 8], [12, 8.6], [16, 7], [20, 3.6], [24, 3.2], [27, 4.8]], { gloss: true, open: 0x2a2420, rim: 0.8, flat: true }); H.band(0, 0, 15.6, 7.3, 17.4, 5.95, W); H.band(0, 0, 25.6, 4.2, 27, 4.95, W); },
     /* a book before them: its cover, the page block's edge */
-    book: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, box(-5, 5, f - 3.5, f + 3.5, h, h + 2.4), c2); hull(g, at, box(-4.8, 4.8, f + 3.5, f + 3.7, h + 0.3, h + 2.1), 0xf0e8d4); },
-    /* a record in its sleeve, by its edge at their side */
-    record: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1];
-      hull(g, at, box(x - 0.6, x + 0.6, f - 7, f + 7, h - 13, h + 1), c); hull(g, at, box(x - 0.7, x + 0.7, f - 3, f + 3, h - 9, h - 3), 0x1e1e22); } });
+    book: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 11, -2] }); H.book(0, 0, 0, { lay: 'flat', w: 16, h: 22, t: 3.6, c: c2, plain: true }); H.mark('z', 0.12, 0.88, 0.08, 0.92, _pmix(c2, 0xffffff, 0.45)).mark('z', 0.16, 0.84, 0.11, 0.89, c2).mark('z', 0.28, 0.72, 0.6, 0.76, W).mark('z', 0.4, 0.6, 0.24, 0.3, W); },
+    /* a record in its sleeve, by its edge at their side: the disc pictured on it, the title's line */
+    record: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1 }), o = (r, k) => H.on('bz', H.ring(0, -14.6, 0, r, 26), 0, 1, k); H.plate('bz', [[-15.7, -30], [15.7, -30], [15.7, 1], [-15.7, 1]], 0, 1, c); o(12, 0x26262c); o(10, 0x3e3e46); o(9.4, 0x26262c); o(7.4, 0x3e3e46); o(6.8, 0x26262c); o(4.4, W); o(1, 0x26262c); H.on('bz', [[-13.6, -2], [13.6, -2], [13.6, -2.9], [-13.6, -2.9]], 0, 1, W); } });
 }
 function lgtBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -49210,26 +48867,18 @@ function sySeed(s){ return ((s.seed >>> 0) ^ Math.imul(s.visit || 0, 0x27d4eb2f)
    arm along their stride; a water bottle; a folded tee before them; a cup of tea on its saucer; Kai's stack of cork blocks */
 function syHold(s){
   if(s._syH && s._syH.v === s.visit) return s._syH;
-  const hull = heldHull;
-  const box = heldBox;
-  const roll = (x, f0, f1, h, r) => { const o = []; for(let k = 0; k < 8; k++){ const t = k/8*Math.PI*2; for(const f of [f0, f1]) o.push([x + Math.cos(t)*r, f, h + Math.sin(t)*r]); } return o; };
-  const seed = sySeed(s), c = SY_TINT[(seed >>> 5) % SY_TINT.length];
+  const seed = sySeed(s), c = SY_TINT[(seed >>> 5) % SY_TINT.length], D = _pdk(c, 0.7);
   return (s._syH = { v: s.visit,
-    /* the mat rolled, under the arm at their side along their stride: its roll, the spiral's end on the near side */
-    mat: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] + 4;
-      hull(g, at, roll(x, f - 14, f + 14, h, 4.2), c); hull(g, at, roll(x, f + 14, f + 14.4, h, 4.2), _pdk(c, 0.8)); hull(g, at, roll(x, f + 14.4, f + 14.6, h, 1.4), _pdk(c, 0.6)); },
-    /* a water bottle in the hand: the body, the cap */
-    bottle: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0] + 1, h = at.hand[1] - 4;
-      hull(g, at, box(x - 1.8, x + 1.8, f - 1.8, f + 1.8, h, h + 13), c); hull(g, at, box(x - 1.3, x + 1.3, f - 1.3, f + 1.3, h + 13, h + 16), 0xe8e8e4); },
-    /* a folded tee before them in both hands */
-    tee: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 1;
-      hull(g, at, box(-6, 6, f - 4.5, f + 4.5, h, h + 2.6), c); hull(g, at, box(-5.6, 5.6, f + 4.5, f + 4.7, h + 0.4, h + 2.2), _pdk(c, 0.82)); },
+    /* the mat rolled, in the hand at their side along their stride: its roll, the two straps round it, the spiral on its near end */
+    mat: (g, p, K, at) => { if(!at) return; heldE_roll(heldKit(g, p, K, at, { big: 1, at: [Math.sign(at.a)*2, 0, -4] }), -31, 31, 6.4, c, [[0.84, D], [0.72, _pmix(c, 0xffffff, 0.3)], [0.54, D], [0.42, _pmix(c, 0xffffff, 0.3)], [0.22, _pdk(c, 0.45)]], [[-20, -17.4, 0xf4ecd8], [17.4, 20, 0xf4ecd8]]); },
+    /* a steel water bottle in the hand: its body, the bare band at its foot, the cap and its spout */
+    bottle: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.25 }); H.turn(0, 0, [[-11, 3.2], [-10.4, 3.5, 0xcfd5d9], [-9, 3.5], [5.6, 3.5, c], [8, 2.4]], { gloss: true }); H.turn(0, 0, [[8, 2.7], [10.6, 2.7, 0xe8e8e4], [11.2, 2.2]]); H.turn(0, 0, [[11.2, 1.1], [13.4, 1.3, D]]); },
+    /* a folded tee before them in both hands: its folds, the neck on the top one, a small print */
+    tee: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 13, -1.5] }), e = (r, k) => heldE_art(H, 'z', H.ring(0, 0, 0, 1, 20).map(q => [0.5 + q[0]*r, 0.02 + Math.max(0, q[1])*r*1.1]), k); H.folded(0, 0, 0, { w: 27, d: 24, n: 3, t: 1.6, c }); e(0.27, D); e(0.21, _pdk(c, 0.5)); H.seam('z', 0.12, 0, 0.16, 1, D, 0.35).seam('z', 0.88, 0, 0.84, 1, D, 0.35); heldE_art(H, 'z', H.ring(0, 0, 0, 1, 14).map(q => [0.5 + q[0]*0.13, 0.66 + q[1]*0.14]), 0xf4ecd8); },
     /* a cup of tea on its saucer before them */
-    cup: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1];
-      hull(g, at, box(-3.6, 3.6, f - 3.6, f + 3.6, h, h + 0.8), 0xf4f0e6); hull(g, at, box(-2, 2, f - 2, f + 2, h + 0.8, h + 4.4), 0xf8f6f0); hull(g, at, box(-1.6, 1.6, f - 1.6, f + 1.6, h + 2, h + 3.4), 0xb89a5a); },
+    cup: (g, p, K, at) => { if(!at) return; heldE_teacup(heldKit(g, p, K, at, { both: true, at: [0, 6, -1] }), 0, 0, 0, 0xf8f6f0, 0xb89a5a, 0x8fae9a); },
     /* Kai's cork blocks, three stacked before him */
-    blocks: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      for(let j = 0; j < 3; j++) hull(g, at, box(-7, 7, f - 4.5, f + 4.5, h + j*3.6, h + j*3.6 + 3.4), j % 2 ? 0xc8a070 : 0xd4ae7e); } });
+    blocks: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 8.5, -6] }); for(let j = 0; j < 3; j++){ const q = [0, 0.7, -0.5][j], k = j % 2 ? 0xc8a070 : 0xd4ae7e, D = _pdk(k, 0.72); H.box(-11.5 + q, 11.5 + q, -7.5, 7.5, j*7.8, j*7.8 + 7.4, k); for(const v of [[0.12, 0.3], [0.3, 0.7], [0.47, 0.25], [0.62, 0.6], [0.8, 0.35], [0.9, 0.75]]) H.dot('b', v[0], v[1], 0.42, D).dot('x', v[1], v[0]*0.8 + 0.1, 0.42, D).dot('z', v[0], v[1], 0.42, D); } } });
 }
 function syBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
@@ -203473,23 +203122,9 @@ MISSION_CARRY_ART.soda = [{ hx: 6, hy: 4, h: 12, c: [0xf7a65a, 0xf2842e, 0xc96a2
 /* WHAT THEY HOLD (the hand's point hp, drawn with the body: drawHandGift sends these here) -- 'soda' a box of baking soda, orange with a
    white band; 'drawing' a sheet of paper held up to him, a volcano and a little white robot on it */
 function vdDrawHeld(scene, g, hp, kind){
-  const P = (a, b, z) => scene.W(hp.x + a, hp.y + b, z), Q = (pts, c) => scene.quadOn(g, pts, c);
-  if(kind === 'soda'){
-    const z0 = hp.z - 12, z1 = hp.z + 3, hx = 6, hy = 4;
-    Q([P(hx, -hy, z0), P(hx, hy, z0), P(hx, hy, z1), P(hx, -hy, z1)], 0xc96a22);                 // its end (+x)
-    Q([P(-hx, hy, z0), P(hx, hy, z0), P(hx, hy, z1), P(-hx, hy, z1)], 0xf2842e);                 // its face to the eye (+y)
-    Q([P(-hx, hy, z0 + 5), P(hx, hy, z0 + 5), P(hx, hy, z0 + 9), P(-hx, hy, z0 + 9)], 0xfbf8f0);  // the band
-    Q([P(hx, -hy, z0 + 5), P(hx, hy, z0 + 5), P(hx, hy, z0 + 9), P(hx, -hy, z0 + 9)], 0xdcd6c8);
-    Q([P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, hy, z1), P(-hx, hy, z1)], 0xf7a65a);               // the top
-    return;
-  }
-  if(kind === 'drawing'){
-    const z0 = hp.z - 4, z1 = hp.z + 12;
-    Q([P(-10, 3, z0), P(10, 3, z0), P(10, 3, z1), P(-10, 3, z1)], 0xfbf8f0);
-    Q([P(-7, 3.2, z0 + 3), P(-1, 3.2, z0 + 10), P(1, 3.2, z0 + 10), P(5, 3.2, z0 + 3)], 0x8a5a3a);
-    Q([P(-1, 3.3, z0 + 10), P(0, 3.3, z0 + 14), P(0, 3.3, z0 + 14), P(1, 3.3, z0 + 10)], 0xe8742a);
-    Q([P(5.5, 3.2, z0 + 2), P(8.5, 3.2, z0 + 2), P(8.5, 3.2, z0 + 6), P(5.5, 3.2, z0 + 6)], 0xe9ecef);
-  }
+  if(kind === 'soda') return heldAtHand(scene, g, hp, STORY_HOLDS.soda.thing, { big: 1, at: [0, 0, -17] });
+  if(kind === 'drawing') heldAtHand(scene, g, hp, H => { H.sheet('xz', 0, -5, 28, 21, 0xfbf8f0); const Q = (P, c) => H.on('xz', P, 0, 0.7, c); Q([[-12, -3], [12, -3], [12, -1], [-12, -1]], 0x7fae5a); Q([[-9, -2], [3.4, -2], [-0.8, 8], [-4.6, 8]], 0x8a5a3a); Q([[-4.6, 8], [-0.8, 8], [-1.6, 12.4], [-3.8, 12.4]], 0xe8742a); Q([[-6, 11.6], [0.6, 11.6], [-0.6, 13.6], [-4.8, 13.6]], 0xf2c14b);
+    Q([[5.6, -2], [10.6, -2], [10.6, 4], [5.6, 4]], 0xc9d0d6); Q([[6.4, 1.4], [9.8, 1.4], [9.8, 3], [6.4, 3]], 0x2a3a4a); }, { big: 1 });
 }
 /* THE VOLCANO (on the picnic table's top, TZ 56): a painted board, the cone (only its faces toward the eye, back to front, lit by
    which way each faces), its crater; after it has gone up, the foam dried down its front and pooled on the board (grow: 0..1, how far
@@ -233772,31 +233407,13 @@ class WorldScene extends Phaser.Scene {
   /* what the market's people carry, at a hand's world point: a crate of fish on ice, the three orders stacked, or
      Marco's covered plate */
   drawFmCarry(g, x, y, z, kind){
-    this.heldInkPass(g, G => this.drawFmCarry(G, x, y, z, kind));   // (P26)
-    const K = this.K, W = (a, b, c) => this.W(x + a, y + b, z + c);
-    const quad = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts, true); };
-    const crate = (dz, w, d, h) => {
-      quad([W(-w, -d, dz + h), W(w, -d, dz + h), W(w, d, dz + h), W(-w, d, dz + h)], 0xf7f8f8);
-      quad([W(-w, d, dz), W(w, d, dz), W(w, d, dz + h), W(-w, d, dz + h)], 0xe3e7e8);
-      quad([W(w, -d, dz), W(w, d, dz), W(w, d, dz + h), W(w, -d, dz + h)], 0xd1d6d8);
-      quad([W(-w*0.7, -d*0.6, dz + h + 0.5), W(w*0.7, -d*0.6, dz + h + 0.5), W(w*0.7, d*0.6, dz + h + 0.5), W(-w*0.7, d*0.6, dz + h + 0.5)], 0xcfe3ec);
-    };
-    if(kind === 'tacos'){                                                           // a plate of three tacos
-      const rim = []; for(let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; rim.push(W(Math.cos(a)*15, Math.sin(a)*15, 0)); }
-      quad(rim, 0xf6f6f2);
-      for(const d of [-7, 0, 7]){ quad([W(d - 3, -10, 1), W(d + 3, -10, 1), W(d + 3, 10, 6), W(d - 3, 10, 6)], 0xe3b26a);
-        quad([W(d - 2, -8, 3), W(d + 2, -8, 3), W(d + 2, 8, 7), W(d - 2, 8, 7)], 0x6aa84f); }
-      return;
-    }
-    if(kind === 'crate') crate(-6, 16, 11, 12);
-    else if(kind === 'crates'){ for(let k = 0; k < 3; k++) crate(-10 + k*11, 15, 10, 10); }
-    else if(kind === 'plate'){
-      const rim = [], dome = [];
-      for(let k = 0; k < 14; k++){ const a = k/14*Math.PI*2; rim.push(W(Math.cos(a)*13, Math.sin(a)*13, 0)); dome.push(W(Math.cos(a)*10, Math.sin(a)*10, 1)); }
-      quad(rim, 0xf6f6f2); quad(dome, 0xc9d0d3);
-      const top = W(0, 0, 10); g.fillStyle(0xdfe5e8, 1); g.fillEllipse(top.x, top.y + 2*K, 18*K, 12*K);
-      g.fillStyle(0x8d979c, 1); g.fillCircle(top.x, top.y - 4*K, 2*K);
-    }
+    const at = (draw, o) => heldAtHand(this, g, { x, y, z }, draw, o || { big: 1.2 });   // (P27)
+    const crate = (H, h, k) => { H.box(-18, 18, -12, 12, h, h + 12, 0xe9edee).seam('b', 0, 0.5, 1, 0.5, 0xb4bcc1, 0.5).seam('x', 0, 0.5, 1, 0.5, 0xb4bcc1, 0.5); H.mark('b', 0.38, 0.62, 0.66, 0.84, 0x5a6b74).mark('x', 0.34, 0.66, 0.66, 0.84, 0x5a6b74).mark('z', 0.05, 0.95, 0.07, 0.93, 0xd4e8f0); if(k) return;
+      for(const [a, b] of [[-8, -5], [6, -4], [-5, 5], [9, 5]]){ H.solid([[a - 6, b, h + 12.6], [a - 3, b - 2, h + 13.4], [a + 3, b - 1.4, h + 13.4], [a + 3, b + 1.4, h + 13], [a - 3, b + 2, h + 13]], 0x7f9fb4); H.solid([[a + 2.6, b, h + 13], [a + 6, b - 2.2, h + 13], [a + 6, b + 2.2, h + 13]], 0x5f7f96); } };
+    if(kind === 'tacos') return at(H => { H.plateOf(0, 0, -1.6, 14, { rim: 0x3c7fa0 }); for(const a of [-7, 0, 7]){ H.solid([[a - 2.6, -8, 0.4], [a - 2.6, 8, 0.4], [a - 3, -4, 5], [a - 3, 4, 5], [a - 2, 0, 6.6]], 0xd89a4a); for(const b of [-5, -1.6, 1.8, 5.2]) H.ball(a, b, 5 - Math.abs(b)*0.3, 1.9, b > 0 === a > 0 ? 0x6aa84f : 0xd8452e); H.solid([[a + 2.4, -8, 0.4], [a + 2.4, 8, 0.4], [a + 2.8, -4, 4.4], [a + 2.8, 4, 4.4], [a + 2.2, 0, 5.8]], 0xe8b868); } });   // a plate of three tacos
+    if(kind === 'crate') at(H => crate(H, -6));
+    else if(kind === 'crates') at(H => { for(let k = 0; k < 3; k++) crate(H, -10 + k*12, k < 2); });
+    else if(kind === 'plate') at(H => { H.plateOf(0, 0, -1.6, 15, {}); H.turn(0, 0, [[0, 11.8], [1, 12, 0xc3cad0], [5, 11], [8.4, 7.6], [10, 3]], { gloss: true }); H.rod([0, 0, 10], [0, 0, 11.4], 0.7, 0x9aa2a8); H.ball(0, 0, 12.4, 1.5, 0xc3cad0); });
   }
   /* THE FLATS FIRE TRAINING YARD (FY_PLAN): every still piece its own cached image at its own depth ('fy|' + what +
      where), the fence in pieces of 300 or less; the tower whole (one building: 300 square), its windows lit at night in
@@ -235181,24 +234798,10 @@ class WorldScene extends Phaser.Scene {
   }
   /* what a chandlery customer comes out with: a coil of rope, a lifejacket, a bag with the shop's band on it */
   drawHarborBuy(g, x, y, z, kind){
-    this.heldInkPass(g, G => this.drawHarborBuy(G, x, y, z, kind));   // (P26)
-    const P = (a, b, h) => this.W(x + a, y + b, z + h);
-    const box = (r, d, h0, h1, top, front, side) => {
-      this.quadOn(g, [P(-r, d, h1), P(r, d, h1), P(r, d, h0), P(-r, d, h0)], front);
-      this.quadOn(g, [P(r, -d, h1), P(r, d, h1), P(r, d, h0), P(r, -d, h0)], side);
-      this.quadOn(g, [P(-r, -d, h1), P(r, -d, h1), P(r, d, h1), P(-r, d, h1)], top);
-    };
-    if(kind === 'rope'){
-      const ring = (rad, col, w) => { const pts = []; for(let i = 0; i <= 14; i++){ const t = i/14*Math.PI*2; pts.push(P(Math.cos(t)*rad*0.5, Math.cos(t)*rad*0.5, -14 + Math.sin(t)*rad)); }
-        g.lineStyle(Math.max(1, w*this.K), col, 1); g.strokePoints(pts, false); };
-      ring(15, 0xb98a4e, 7); ring(10, 0xd8b276, 4);
-    } else if(kind === 'lifejacket'){
-      box(13, 5, -34, -2, 0xff8a3a, 0xf06a1e, 0xc9551a);
-      this.quadOn(g, [P(-13, 5.5, -12), P(13, 5.5, -12), P(13, 5.5, -16), P(-13, 5.5, -16)], 0xe8e2d4);
-    } else {
-      box(10, 6, -30, -2, 0xd9b98a, 0xc49a64, 0xa8834f);
-      this.quadOn(g, [P(-10, 6.5, -16), P(10, 6.5, -16), P(10, 6.5, -21), P(-10, 6.5, -21)], 0x2f6f7e);
-    }
+    const at = (draw, o) => heldAtHand(this, g, { x, y, z }, draw, o || { big: 1.1 });   // (P27)
+    if(kind === 'rope') at(H => { const C = (R, k, c) => { const Q = []; for(let i = 0; i <= 26; i++){ const t = i/26*Math.PI*2 + Math.PI/2; Q.push([Math.cos(t)*R*0.62 + k, -Math.cos(t)*R*0.3 + k, -R*1.1 + Math.sin(t)*R*1.1]); } H.loop(Q, 1.5, c); }; C(15, -1.6, 0xb98a4e); C(14, 0, 0xd8b276); C(15, 1.6, 0xc99c5e); H.rod([-3.4, 1, -4], [3.4, 1, -4], 2.1, 0x2f6f7e); });
+    else if(kind === 'lifejacket') at(H => { for(const s of [-1, 1]){ const a = s < 0 ? -15 : 1, b = s < 0 ? -1 : 15; H.box(a, b, -4, 4, -44, -10, 0xf27a2a).mark('b', 0, 1, 0.56, 0.68, 0xf4f1ea).mark('x', 0, 1, 0.56, 0.68, 0xf4f1ea).seam('b', 0, 0.36, 1, 0.36, 0xb8521a, 0.5); H.solid([[s*3.4, -4, -10], [s*13.6, -4, -10], [s*3.4, 4, -10], [s*13.6, 4, -10], [s*5, -3.4, -2], [s*11.4, -3.4, -2], [s*5, 1, -2], [s*11.4, 1, -2]], 0xf27a2a); } for(const h of [-20, -36]){ H.rod([-15, 4.4, h], [15, 4.4, h], 1, 0x2a2c30, { flat: true }); H.solid([[-2, 5, h - 1.8], [2, 5, h - 1.8], [2, 5, h + 1.8], [-2, 5, h + 1.8]], 0xd9b24a); } });
+    else at(H => H.carrier(0, 0, { w: 26, d: 11, h: 30, drop: 8, side: true, c: 0xd9b98a, label: 0x2f6f7e, stamp: 0xf4f1ea }));
   }
   /* a park picnic table (Sea Lion Point's seating spot): the table top and its two benches, slatted, on A-frame legs;
      along x, the benches either side in y */
@@ -248133,24 +247736,21 @@ class WorldScene extends Phaser.Scene {
       if(out){ sleeve(); fore(); cuff(); hand(); } else { hand(); fore(); cuff(); sleeve(); } };
     /* ---- the hand closed round what is held (P26): P the hand [a, b, h], I what it is (heldInfo). ONE smooth shape, never fingers drawn one by one
        (Sir, 2026-12-30, the butcher's fist: "I don't think we need individual fingers like this it doesn't look right"). In the near hand: a fist round it.
-       Before them in both hands (or a small thing in one): the fingers from its side round its front edge, or along its side when it is deep; the
-       thumb over its top edge when that is near */
+       Before them in both hands: the same fist at each side of it */
+    const fistAt = (P, a, b, z, ra, rb) => { const K = AK, ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
+      loft([[-3.5, 0.3], [-3.1, 0.68], [-2.2, 0.93], [-0.8, 1.04], [0.8, 1.04], [2.2, 0.93], [3.1, 0.68], [3.5, 0.3]].map(q => ringAt(z + q[0]*K, q[1])), SK);
+      /* (the arm runs into it: no line between the hand and the arm) */
+      if(P.d && inkOn){ const d = P.d, R = Math.hypot(ra*d[0], rb*d[1], 3.5*K*d[2]), at = (k, w) => { const t = Math.min(1, k/R); return [a + (P[0] - a)*t - d[0]*k, b + (P[1] - b)*t - d[1]*k, z + (P[2] - z)*t - d[2]*k, w*K, w*1.08*K]; }; tube([at(R + 2.4*K, 2.95), at(R, 2.8), at(R*0.72, 2.6)], SK, { noInk: true, sub: 1 }); } };
     const grip = (P, I, o) => { const K = AK;
       if(I.flat){ const a = P[0], f = P[1] + I.b1; if(o.bV > 0){ const w = 1.5*K, t = pts => pts.map(p => [p[0], p[1], p[2], w, w]); if(inkOn) tube(t([[a - 0.6, f + 1.1, P[2] - 0.6*K], [a - 0.3, f + 1.1, P[2] + 1.4*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0 });
         tube(t([[a - 1, f - 1, P[2] - 2.6*K], [a - 0.6, f + 1.1, P[2] - 0.6*K], [a, f + 1, P[2] + 3.4*K]]), SK, { flat: lod > 0, sub: 3, noInk: true }); } return; }   // (its root open into the hand, as the resting thumb's)
       if(I.raw || !I.c || o.fist){ const ra = Math.min(I.raw ? 1.4 : I.c ? I.w : I.ra, 3.1) + 1.4*K, rb = Math.min(I.raw ? 1.4 : I.long ? 1.6 : I.c ? (I.b1 - I.b0)/2 : I.rb, 3.1) + 1.4*K, a = P[0], b = P[1], z = P[2] + (I.raw ? 0 : Math.min(0, I.z1 - 1));
-        const ringAt = (h, u) => ({ c: [a, b, h], u: UA, v: UB, ru: ra*u, rv: rb*u });
-        loft([[-3.5, 0.3], [-3.1, 0.68], [-2.2, 0.93], [-0.8, 1.04], [0.8, 1.04], [2.2, 0.93], [3.1, 0.68], [3.5, 0.3]].map(q => ringAt(z + q[0]*K, q[1])), SK);
-        /* (the arm runs into it: no line between the hand and the arm) */
-        if(P.d && inkOn){ const d = P.d, R = Math.hypot(ra*d[0], rb*d[1], 3.5*K*d[2]), at = (k, w) => [a - d[0]*k, b - d[1]*k, z - d[2]*k + (P[2] - z)*Math.min(1, k/R), w*K, w*1.08*K]; tube([at(R + 2.4*K, 2.95), at(R, 2.8), at(R*0.72, 2.6)], SK, { noInk: true, sub: 1 }); }
-        return; }
-      for(const s of o.one ? [o.nearSide] : [-o.nearSide, o.nearSide]){ const x0 = o.x || 0, w = Math.min(I.w, Math.abs(P[0] - (o.x || 0)) + 0.5), f0 = P[1], f1 = P[1] + I.b1, deep = I.b1 > 9, zt = P[2] + I.z1, zb = P[2] + I.z0, tall = I.z1 - I.z0, len = Math.min(w*(o.one ? 1.5 : 0.5), 4.6*K), hv2 = Math.max(2.1*K, Math.min(3.1*K, tall/2 + 0.4)), mitt = pts => tube(pts.map(p => [p[0], p[1], p[2], 1.35*K, hv2]), SK, { flat: lod > 0, sub: 3 });
-        const zm = Math.max(zb + Math.min(tall/2, 2.4*K), Math.min(zt - Math.min(tall/2, 2.4*K), P[2] + 1));
-        if(deep && s !== o.nearSide && o.aV > 0.25*Math.abs(o.bV)) continue;   // (its far side: the thing covers the hand)
-        { const z = zm;
-          if(deep) mitt([[x0 + s*(w + 1.1), f0 - 2.5, z], [x0 + s*(w + 1.2), f0 + 2, z], [x0 + s*(w + 0.9), f0 + 6*K, z]]);
-          else mitt([[x0 + s*(w + 1.2), Math.max(f0 - 2, f1 - 6*K), z], [x0 + s*(w + 1.2), f1 - 0.4, z], [x0 + s*(w - 0.6), f1 + 1.1, z], [x0 + s*(w - len), f1 + 0.9, z]]);
-          if(P.d && inkOn && s === o.nearSide){ const d = P.d, e = [x0 + s*(w + 1.1), deep ? f0 : Math.max(f0 - 1, f1 - 5*K), z], w0 = Math.min(hv2, 2.5*K); tube([[P[0] - d[0]*3*K, P[1] - d[1]*3*K, P[2] - d[2]*3*K, 2.4*K, 2.5*K], [P[0], P[1], P[2], 2.2*K, 2.4*K], [e[0], e[1], e[2], 1.2*K, w0]], SK, { noInk: true, sub: 1 }); } } } };
+        fistAt(P, a, b, z, ra, rb); return; }
+      /* (before them in both hands: the same plain closed hand at each side of it, over its edge -- never a thumb and a mitt of its own; Sir, 2026-12-30, the
+         tray and the papers: "His hand shape is wrong I like the other more standard simple shape") */
+      for(const s of o.one ? [o.nearSide] : [-o.nearSide, o.nearSide]){ const x0 = o.x || 0, w = Math.min(I.w, Math.abs(P[0] - x0) + 0.5), f0 = P[1], f1 = P[1] + I.b1, deep = I.b1 > 9, half = Math.min((I.z1 - I.z0)/2, 2.4*K), z = Math.max(P[2] + I.z0 + half, Math.min(P[2] + I.z1 - half, P[2] + 1));
+        if((s !== o.nearSide && o.aV > 0.25*Math.abs(o.bV) && (deep || I.b1 - I.b0 > 3.5 && I.z1 - I.z0 > 9)) !== !!o.behind) continue;   // (the hand on its far side is laid before the thing, which covers the most of it: heldNow)
+        const Q = [x0 + s*Math.abs(P[0] - x0), P[1], P[2]]; Q.d = P.d && [P.d[0]*s*o.nearSide, P.d[1], P.d[2]]; fistAt(Q, x0 + s*(w + (deep ? 0.3 : 0.9)*K), deep ? f0 + 3.4*K : Math.min(f0 + 0.6*K, f1 - 1.6*K), z, 3.1*K, 3.6*K); } };
     /* ---- a leg: H the hip, K the knee, A the ankle, each [b, h] at a across; what: 'all', 'thigh', 'shin' */
     const LW = build.legW*0.59*(her && !hv ? 0.94 : 1), leg = (side, aH, aK, aA, H, K, A, o) => { const P = (a, p, x, y) => [a, p[0], p[1], x, y], m2 = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t];
       const v0 = [K[0] - H[0], K[1] - H[1]], v1 = [A[0] - K[0], A[1] - K[1]], c = (v0[0]*v1[0] + v0[1]*v1[1])/((Math.hypot(v0[0], v0[1])*Math.hypot(v1[0], v1[1])) || 1), bare = o.bare, w = LW*(bare ? 0.82 : 1)*(o.seat ? 0.93 : 1), am = (a, b2, t) => a + (b2 - a)*t;
@@ -249128,7 +248728,7 @@ class WorldScene extends Phaser.Scene {
       else if(aidK === 'whiteCane'){ pose.lift = [null, null]; pose.lift[aidIdx] = 0.42; pose.bend = [0, 0]; pose.bend[aidIdx] = -0.1; }   // the cane hand out ahead
     }
     const RAISED = 0.5;
-    /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyBoxHold; people kit P23): the
+    /* A BOX IN BOTH HANDS (pose.hold.grip: half the width of what is held before them -- a story's box, storyHold; people kit P23): the
        arms swung in from the shoulders (pose.armOut, inward) till each hand is at the box's side, not in the air a hand's width past it */
     /* (and to anything else held before the middle of them, P26: its half width read off the thing itself, heldInfo; a small one -- a cup, a cone --
        is in the near hand alone, the other arm, if it was only its mirror, let down) */
@@ -249251,13 +248851,13 @@ class WorldScene extends Phaser.Scene {
       const f = along([0, 0], ang + bd, 1), R = o ? [a0 - dh*s, H[0], shoulderZ + dh*c] : [a0, H[0], H[1]]; R.d = [o ? -f[1]*s : 0, f[0], o ? f[1]*c : f[1]]; return R; };
     const HP = HI && FB && !pose.holdBoth && !pose.part ? heldHand() : null, aV = Math.abs(aDir.x + aDir.y), bV = bDir.x + bDir.y;
     const heldSlot = !HP ? null : HB && HP[1]*bV < 0 || !HB && Math.abs(HP[0])*aV + HP[1]*bV < 0 ? 'pre' : HB && !heldOne && aV > 0.8*Math.abs(bV) ? 'mid' : faceB > 0 ? 'late' : 'arm';
-    const heldGrip = () => { if(LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (!HI.raw || HELD.fist.some(k => PARTY_HOLD[k] === pose.hold))) FB.grip(HP, HI, { nearSide, one: heldNear, fist: heldFist, x: hgX, aV, bV }); };
+    const heldGrip = behind => { if(LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (!HI.raw || HELD.fist.some(k => PARTY_HOLD[k] === pose.hold))) FB.grip(HP, HI, { nearSide, one: heldNear, fist: heldFist, x: hgX, aV, bV, behind }); };
     /* (held before the middle of them, but in the one hand -- the other down, or busy elsewhere -- and that arm too level to swing in to it, a
        net or a hammer up high: it goes out to the hand, not left in the air before them) */
     const heldFist = !!(HP && HB && HI.w < HELD.one), heldNear = heldOne || !!(HP && HB && (pose.lift[0] == null || Math.abs(pose.lift[0] - pose.lift[1]) > 0.2)),   // (a small thing is in the one fist, always; a wide one in the near hand alone when the other is elsewhere)
       heldGap = HP && HB && heldNear ? Math.max(0, Math.abs(HP[0]) - HI.w - 1.6) : 0, hgX = heldFist ? HP[0] : heldGap > 0.8 ? Math.sign(HP[0])*heldGap : 0;
-    const heldNow = () => { if(!HP) return; if(HI.under) heldGrip();
-      heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G: hgX ? (x, y, z) => G(x + hgX, y, z) : G, a: HP[0], hand: [HP[1], HP[2]], skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
+    const heldNow = () => { if(!HP) return; if(HI.under) heldGrip(); else if(HB && !heldFist && !heldNear) heldGrip(true);
+      heldPaint(g, pose.hold, G(HP[0], HP[1], HP[2]), this.K, { G: hgX ? (x, y, z) => G(x + hgX, y, z) : G, a: HP[0], hand: [HP[1], HP[2]], d: HP.d, skin: handP, pose, faceB, mouth: [build.headR + 1, shoulderH + build.headR*0.6] }, HI, LOD < 2);
       if(!HI.under) heldGrip(); };
     let farHand = null;   // (the far arm's hand, where it was posed -- [across, forward, up] in G's frame, its outward swing on it: for pose.hip to meet, Otis's guitar neck in his fretting hand)
     /* the shoulder's dome only on an arm that hangs or swings: an arm swung up past ~30 degrees (a cane held out, a hand on a
@@ -249274,7 +248874,7 @@ class WorldScene extends Phaser.Scene {
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
-    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: side === nearSide && LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && (heldFist || !HB && !HI.flat && !HI.raw),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
+    const folkArm = (side, E, W, front) => { const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
       from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
@@ -251579,18 +251179,7 @@ class WorldScene extends Phaser.Scene {
   /* the heart's cooler hanging from a carrying hand (the medic's, then Dr. Okafor's): white, a red lid, a red cross */
   drawHeartCooler(g, d, thW, build, liftT, Z){
     const hp = this.handWorldPos(d.x, d.y, thW, build, liftT);
-    const hx = 9, hy = 7, z1 = hp.z - 3 + (Z || 0), z0 = z1 - 15;
-    const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z);
-    this.quadOn(g, [P(-hx, hy, z1), P(hx, hy, z1), P(hx, hy, z0), P(-hx, hy, z0)], 0xe6e9ec);     // the face to the camera (+y)
-    this.quadOn(g, [P(hx, -hy, z1), P(hx, hy, z1), P(hx, hy, z0), P(hx, -hy, z0)], 0xc4c9cf);     // its end (+x)
-    this.quadOn(g, [P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, hy, z1), P(-hx, hy, z1)], 0xd8282f);   // the red lid
-    this.quadOn(g, [P(-hx, hy, z1), P(hx, hy, z1), P(hx, hy, z1 - 3), P(-hx, hy, z1 - 3)], 0xb01e26);
-    this.quadOn(g, [P(hx, -hy, z1), P(hx, hy, z1), P(hx, hy, z1 - 3), P(hx, -hy, z1 - 3)], 0x8e1620);
-    const cz = (z0 + z1 - 3)/2;                                                                  // the red cross on its face
-    this.quadOn(g, [P(-1.6, hy, cz + 5), P(1.6, hy, cz + 5), P(1.6, hy, cz - 5), P(-1.6, hy, cz - 5)], 0xd8282f);
-    this.quadOn(g, [P(-5, hy, cz + 1.6), P(5, hy, cz + 1.6), P(5, hy, cz - 1.6), P(-5, hy, cz - 1.6)], 0xd8282f);
-    const hl = P(0, 0, z1), hr = P(0, 0, hp.z + (Z || 0));                                       // the handle up to his hand
-    g.lineStyle(Math.max(1.5, 2*this.K), 0x3a3f46, 1); g.lineBetween(hl.x, hl.y, hr.x, hr.y);
+    heldAtHand(this, g, { x: hp.x, y: hp.y, z: hp.z + (Z || 0) }, H => { H.box(-13, 13, -9.5, 9.5, -25, -8, 0xeef1f3).mark('b', 0.4, 0.6, 0.12, 0.88, 0xd8282f).mark('b', 0.24, 0.76, 0.38, 0.62, 0xd8282f); H.box(-13.6, 13.6, -10.1, 10.1, -8, -4, 0xd8282f).mark('z', 0.08, 0.92, 0.1, 0.9, 0xe0474a); H.arch([-8, 0, -4], [8, 0, -4], 4, 0.8, 0xf4f1ea); });   // (P27)
   }
   /* THE HEART RUN'S FLIGHT MEDIC (HOSP_MEDIC): the people hull in
      MEDIC_UNIFORM, the heart's cooler hanging from his carrying hand till
@@ -251619,14 +251208,7 @@ class WorldScene extends Phaser.Scene {
     }
     const box = d.has ? () => {
       const hp = this.handWorldPos(d.x, d.y, thW, build, liftT);
-      const h = 11, z1 = hp.z + 4, z0 = z1 - 20;
-      const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z);
-      this.quadOn(g, [P(-h, h, z1), P(h, h, z1), P(h, h, z0), P(-h, h, z0)], 0xf6f3ec);           // its face to the camera (+y)
-      this.quadOn(g, [P(h, -h, z1), P(h, h, z1), P(h, h, z0), P(h, -h, z0)], 0xd9d5cb);           // its end (+x)
-      this.quadOn(g, [P(-h, -h, z1), P(h, -h, z1), P(h, h, z1), P(-h, h, z1)], 0xffffff);         // the lid
-      this.quadOn(g, [P(-1.8, h, z1), P(1.8, h, z1), P(1.8, h, z0), P(-1.8, h, z0)], 0xe48aac);   // the ribbon
-      this.quadOn(g, [P(-h, -1.8, z1 + 0.2), P(h, -1.8, z1 + 0.2), P(h, 1.8, z1 + 0.2), P(-h, 1.8, z1 + 0.2)], 0xe48aac);
-      this.quadOn(g, [P(h, -1.8, z1), P(h, 1.8, z1), P(h, 1.8, z0), P(h, -1.8, z0)], 0xc9708f);
+      heldAtHand(this, g, hp, H => H.lidBox(0, 0, -20, { w: 28, d: 28, h: 24, c: 0xf6f3ec, lid: 0xffffff, ribbon: 0xe48aac }), { big: 1.1 });
     } : null;
     this.drawPersonHull(g, d.x, d.y, 0, thW, build, skin, U.shirt, U.pants, hair, U.shoe,
       d.moving ? walkAt(d.x, d.y) : 0, d.moving, 0, liftT, box, U);
@@ -251642,101 +251224,34 @@ class WorldScene extends Phaser.Scene {
     try { draw(G); } finally { if(own) this.quadOn = own; else delete this.quadOn; }
   }
   drawHandGift(g, hp, kind){
-    if(kind !== 'flatsown') this.heldInkPass(g, G => this.drawHandGift(G, hp, kind));   // (its ink first: P26)
-    const P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), K = this.K;
+    const K = this.K;
     if(kind === 'flatsown'){ const p = this.W(hp.x, hp.y, hp.z); awardInHand(g, p.x, p.y + 2*K, K, 'goldtipsey'); return; }   // (the town's thanks, from number 4: SPECIAL DELIVERY)
     if(kind === 'soda' || kind === 'drawing'){ vdDrawHeld(this, g, hp, kind); return; }   // (VOLCANO DAY's box of baking soda and Mia's drawing)
+    const held = (draw, big, at) => heldAtHand(this, g, hp, draw, { big: big || 1, at });   // (all on the prop kit, P27)
     /* REQUEST LINE: a seven-inch in its sleeve (the notes are Rosa's note's: 'note', below) */
-    if(kind === 'record'){ const z = hp.z; this.quadOn(g, [P(-9, -1, z - 9), P(9, -1, z - 9), P(9, -1, z + 9), P(-9, -1, z + 9)], 0xe9c46a);
-      this.quadOn(g, [P(-5, -1.3, z - 5), P(5, -1.3, z - 5), P(5, -1.3, z + 5), P(-5, -1.3, z + 5)], 0x1a1a1e);
-      this.quadOn(g, [P(-1.6, -1.5, z - 1.6), P(1.6, -1.5, z - 1.6), P(1.6, -1.5, z + 1.6), P(-1.6, -1.5, z + 1.6)], 0xc8352e); return; }
+    if(kind === 'record') return held(STORY_HOLDS.record.thing, 1.2, [0, 1, -6]);
     /* NIGHT WATCH: Luna's gate fob, a black fob dangling from its purple lanyard */
-    if(kind === 'fob'){
-      const t = this.W(hp.x, hp.y, hp.z + 2), b = this.W(hp.x, hp.y, hp.z - 10);
-      g.lineStyle(Math.max(1, 1.4*K), 0x7a4ab8, 1); g.lineBetween(t.x, t.y, b.x, b.y);
-      g.fillStyle(0x23272c, 1); g.fillRect(b.x - 3.2*K, b.y, 6.4*K, 8*K);
-      g.fillStyle(0x5fd27a, 1); g.fillCircle(b.x + 1.6*K, b.y + 6*K, 0.9*K);
-      return;
-    }
+    if(kind === 'fob') return held(H => { H.loop([[-0.6, 0, 1], [-1, 0, -8], [0, 0, -11]], 0.5, 0x7a4ab8); H.loop([[0.8, 0, 1], [1, 0, -8], [0, 0, -11]], 0.5, 0x9468d0); H.box(-2.3, 2.3, -0.8, 0.8, -18, -11, 0x23272c).dot('b', 0.5, 0.35, 1.1, 0x5fd27a).seam('b', 0.2, 0.75, 0.8, 0.75, 0x5a6168, 0.4); }, 1.4);
     /* ADOPTION DAY: the banner rolled (a white roll, teal edges), the treats (a kraft bag, a paw on it), or both */
-    if(kind === 'banner' || kind === 'both'){
-      const z = hp.z + 2, r = 3.4;
-      for(const [b0, b1, c] of [[-16, -13, 0x2f8a8a], [-13, 13, 0xf4f2ec], [13, 16, 0x2f8a8a]]){
-        this.quadOn(g, [P(-r, b0, z + r), P(-r, b1, z + r), P(r, b1, z - r), P(r, b0, z - r)], c);
-        this.quadOn(g, [P(r, b0, z - r), P(r, b1, z - r), P(r, b1, z + r), P(r, b0, z + r)], c === 0xf4f2ec ? 0xd8d4ca : 0x226a6a); }
-      if(kind === 'banner') return;
-    }
-    if(kind === 'treats' || kind === 'both'){
-      const ox = kind === 'both' ? 8 : 0, z0 = hp.z - 16, z1 = hp.z + 2;
-      this.quadOn(g, [P(ox - 8, 5, z0), P(ox + 8, 5, z0), P(ox + 8, 5, z1), P(ox - 8, 5, z1)], 0xc9a26e);
-      this.quadOn(g, [P(ox + 8, -5, z0), P(ox + 8, 5, z0), P(ox + 8, 5, z1), P(ox + 8, -5, z1)], 0xa8854f);
-      this.quadOn(g, [P(ox - 8, 5, z1), P(ox + 8, 5, z1), P(ox + 8, 5, z1 + 3), P(ox - 8, 5, z1 + 3)], 0xb8945e);
-      const c = P(ox, 5.5, (z0 + z1)/2); g.fillStyle(0x8c5a3a, 1); g.fillCircle(c.x, c.y + 1*K, 2.2*K);
-      for(const [a, dz] of [[-2.6, 2.4], [-0.9, 3.4], [0.9, 3.4], [2.6, 2.4]]){ const q = P(ox + a, 5.5, (z0 + z1)/2 + dz); g.fillCircle(q.x, q.y, 0.9*K); }
-      return;
-    }
-    /* 'roll' a paper roll, a paper scroll tied with red; 'plate' the brass plate; 'wreath' a small
-       laurel wreath and its red bow; 'coin' Walt's lucky coin */
-    if(kind === 'roll'){ const a = this.W(hp.x - 10, hp.y + 4, hp.z - 4), b = this.W(hp.x + 10, hp.y - 4, hp.z - 4);
-      g.lineStyle(7*K, 0xe8dcb8, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.fillStyle(0xd2c294, 1); g.fillEllipse(b.x, b.y, 5*K, 7*K);
-      const m = this.W(hp.x, hp.y, hp.z - 4); g.fillStyle(0xb8322a, 1); g.fillRect(m.x - 1*K, m.y - 3.6*K, 2*K, 7.2*K); return; }
-    if(kind === 'plate'){ const t = this.W(hp.x, hp.y + 3, hp.z + 2), b = this.W(hp.x, hp.y + 3, hp.z - 10);
-      g.fillStyle(0x8a6a24, 1); g.fillRect(t.x - 9*K, t.y, 18*K, b.y - t.y); g.fillStyle(0xd9b04a, 1); g.fillRect(t.x - 8*K, t.y + 1*K, 16*K, b.y - t.y - 2*K);
-      g.fillStyle(0x6a4e1a, 1); g.fillRect(t.x - 6*K, t.y + 3.5*K, 12*K, 1*K); g.fillRect(t.x - 4*K, t.y + 6.5*K, 8*K, 1*K); return; }
-    if(kind === 'wreath'){ const c = this.W(hp.x, hp.y + 4, hp.z - 6);
-      g.lineStyle(5*K, 0x2f5a2e, 1); g.strokeCircle(c.x, c.y, 9*K); g.lineStyle(3*K, 0x4f8a48, 1); g.strokeCircle(c.x - 0.6*K, c.y - 0.6*K, 8.4*K);
-      g.fillStyle(0xc8262c, 1); g.fillTriangle(c.x - 4*K, c.y + 12*K, c.x, c.y + 8*K, c.x + 4*K, c.y + 12*K); g.fillCircle(c.x, c.y + 8.5*K, 1.8*K); return; }
+    if(kind === 'banner' || kind === 'both') held(H => HELD_THINGS.roll(H, 'b', 22, 1, 4.4, 0xf4f2ec, 0x2f8a8a, 0x2f8a8a));
+    if(kind === 'treats' || kind === 'both') return held(H => { H.bag(0, 0, -25, { w: 17, d: 10, h: 27, c: 0xc9a26e, side: true }); H.box(-8.5, 8.5, -5, 5, -25, -3, 0xc9a26e, { top: 0xc9a26e }); H.solid([[-8.5, -5, -3], [8.5, -5, -3], [8.5, 5, -3], [-8.5, 5, -3], [-8, -0.8, 1], [8, 0.8, 1]], 0xc9a26e);
+      H.box(-8.5, 8.5, -5, 5, -25, -3, 0xc9a26e, { top: 0xc9a26e }); H.dot('b', 0.5, 0.4, 2.8, 0x8c5a3a); for(const [u, v] of [[0.28, 0.56], [0.42, 0.66], [0.58, 0.66], [0.72, 0.56]]) H.dot('b', u, v, 1.15, 0x8c5a3a); }, 1, kind === 'both' ? [10, 0, 0] : null);
+    if(kind === 'banner') return;
+    /* 'roll' a paper roll tied with red; 'plate' the brass plate; 'wreath' a small laurel wreath and its red bow; 'coin' Walt's lucky coin */
+    if(kind === 'roll') return held(H => HELD_THINGS.roll(H, 'x', 15, 0, 3, 0xe8dcb8, null, 0xb8322a), 1.1);
+    if(kind === 'plate') return held(STORY_HOLDS.plate.thing, 1, [0, 1, -7]);
+    if(kind === 'wreath') return held(H => HELD_THINGS.wreath(H, -13, 13));
     /* OPEN HOUSE: the captain's stopwatch (a chrome case, its white face and hand); the prize helmet, fire red with its
        gold shield (Tipsey's keepsake, given to a junior firefighter) */
-    if(kind === 'stopwatch'){ const c = this.W(hp.x, hp.y, hp.z + 3); g.fillStyle(0xa9b0b6, 1); g.fillCircle(c.x, c.y, 4.6*K); g.fillRect(c.x - 1*K, c.y - 6.4*K, 2*K, 1.8*K);
-      g.fillStyle(0xf4f2ec, 1); g.fillCircle(c.x, c.y, 3.4*K); g.fillStyle(0x26282c, 1); g.fillRect(c.x - 0.4*K, c.y - 2.8*K, 0.8*K, 2.8*K); return; }
-    if(kind === 'helmet'){ const c = this.W(hp.x, hp.y, hp.z + 5); g.fillStyle(0x9e1a16, 1); g.fillEllipse(c.x, c.y + 2.4*K, 21*K, 6.4*K);
-      g.fillStyle(0xc8231e, 1); g.fillEllipse(c.x, c.y - 1.6*K, 13.5*K, 11.5*K); g.fillStyle(0xf2c14b, 1); g.fillRect(c.x - 2.6*K, c.y - 4.2*K, 5.2*K, 4.6*K); return; }
-    if(kind === 'coin'){ const c = this.W(hp.x, hp.y, hp.z + 3); g.fillStyle(0x8a6a24, 1); g.fillEllipse(c.x, c.y, 9*K, 9.5*K); g.fillStyle(0xd9b24a, 1); g.fillEllipse(c.x - 0.4*K, c.y - 0.4*K, 7.4*K, 7.8*K); return; }
+    if(kind === 'stopwatch') return held(H => { const O = (r, n) => H.ring(0, 4, 0, r, n || 18).map(q => [q[0], q[1]]); H.box(-0.9, 0.9, -0.6, 0.6, 7.4, 9.6, 0xc3cad0); H.plate('xz', O(4), 0, 1.6, 0xa9b0b6); H.on('xz', O(3.2), 0, 1.7, 0xf4f2ec); H.on('xz', [[-0.3, 4], [0.3, 4], [0.2, 6.8], [-0.2, 6.8]], 0, 1.8, 0xc8231e); H.on('xz', O(0.5, 8), 0, 1.9, 0x26282c); }, 1.45);
+    if(kind === 'helmet') return held(H => { H.solid(H.ring(0, 3, 0, 15).map(q => [q[0]*0.86, q[1], 0]).concat(H.ring(0, 3, 1.2, 15).map(q => [q[0]*0.86, q[1], 1.2])), 0x9e1a16); H.turn(0, 0, [[1, 10.4], [6, 10.2, 0xc8231e], [10, 8.2], [13, 4.6], [14, 1.5]], { gloss: true }); for(const x of [-4, 0, 4]) if(H.fine) H.loop([[x*1.5, 9, 5], [x, 6, 10.6], [x*0.4, 0, 14]], 0.35, 0x8e1612);
+      H.plate('xz', [[-3.4, 4], [0, 2], [3.4, 4], [3.6, 10.6], [0, 12.6], [-3.6, 10.6]], 10.4, 0.7, 0xf2c14b); H.on('xz', [[-1.8, 5.6], [1.8, 5.6], [1.8, 9.4], [-1.8, 9.4]], 10.4, 0.8, 0xc8231e); });
+    if(kind === 'coin') return held(H => { const O = (r, n) => H.ring(0, 4, 0, r, n || 18).map(q => [q[0], q[1]]); H.plate('xz', O(2.6), 0, 0.5, 0xd9b24a); H.on('xz', O(2), 0, 0.6, 0xb88a2a); H.on('xz', O(1.6), 0, 0.7, 0xe8c96a); }, 1.45, [0, 0, 1]);
     /* NUMBER 4 BUILDS A WINNER: 'wheels' a set of four pram wheels, tied in a stack; 'paint' a tin of racing red */
-    if(kind === 'wheels'){
-      for(let k = 0; k < 4; k++){ const z = hp.z - 14 + k*5.2, c = this.W(hp.x, hp.y, z);
-        g.fillStyle(0x1e1e22, 1); g.fillEllipse(c.x, c.y, 22*K, 11*K);
-        g.fillStyle(0x2a2a2e, 1); g.fillEllipse(c.x, c.y - 1.6*K, 22*K, 11*K);
-        g.fillStyle(0xc9ccd2, 1); g.fillEllipse(c.x, c.y - 1.6*K, 9*K, 4.5*K); }
-      return;
-    }
-    if(kind === 'paint'){
-      const z0 = hp.z - 16, z1 = hp.z + 2, b = this.W(hp.x, hp.y, z0), t = this.W(hp.x, hp.y, z1);
-      g.fillStyle(0xc23a2e, 1); g.fillRect(b.x - 7*K, t.y, 14*K, b.y - t.y);
-      g.fillStyle(0xf2ece0, 1); g.fillRect(b.x - 7*K, t.y + (b.y - t.y)*0.35, 14*K, (b.y - t.y)*0.3);
-      g.fillStyle(0xd8352a, 1); g.fillEllipse(t.x, t.y, 14*K, 7*K);
-      g.fillStyle(0x8f969d, 1); g.fillEllipse(t.x, t.y, 10*K, 5*K);
-      g.lineStyle(Math.max(1, 1.2*K), 0x5e646b, 1); g.beginPath(); g.arc(t.x, t.y - 4*K, 7*K, Math.PI, 0, false); g.strokePath();
-      return;
-    }
-    if(kind === 'flowers'){
-      const z0 = hp.z - 14, z1 = hp.z + 10;
-      this.quadOn(g, [P(-2, 4, z0), P(2, 4, z0), P(9, 4, z1), P(-9, 4, z1)], 0xc9a26e);       // the paper cone
-      this.quadOn(g, [P(2, -2, z0), P(2, 4, z0), P(9, 4, z1), P(9, -6, z1)], 0xa8854f);
-      g.fillStyle(0x3f7f45, 1);
-      const L = P(-6, 0, z1 + 5); g.fillCircle(L.x, L.y, 2.2*K);                             // leaves
-      const L2 = P(7, 2, z1 + 4); g.fillCircle(L2.x, L2.y, 2.2*K);
-      g.fillStyle(0x8f7fc8, 1);                                                               // lavender
-      for(let k = 0; k < 4; k++){ const q = P(-3, -1, z1 + 6 + k*2.4); g.fillCircle(q.x, q.y, 1.3*K); }
-      const R = [[-4, 2, 5], [0, 3, 7], [4, 2, 5], [-2, -1, 8], [2, -1, 8], [-5, -2, 6], [5, -1, 6], [0, -3, 10]];
-      for(const [a, b, dz] of R){
-        const q = P(a, b, z1 + dz);
-        g.fillStyle(0x9e1426, 1); g.fillCircle(q.x, q.y, 2.6*K);
-        g.fillStyle(0xd8283c, 1); g.fillCircle(q.x - 0.5*K, q.y - 0.6*K, 1.6*K);
-      }
-      return;
-    }
-    if(kind === 'note'){
-      const z0 = hp.z - 4, z1 = hp.z + 10;
-      this.quadOn(g, [P(-9, 2, z0), P(9, 2, z0), P(9, 2, z1), P(-9, 2, z1)], 0xf7e1e6);
-      g.lineStyle(Math.max(1, 1.1*K), 0xd29aa8, 1);
-      const a = P(-9, 2, z1), m = P(0, 2, (z0 + z1)/2 + 1), b = P(9, 2, z1);
-      g.lineBetween(a.x, a.y, m.x, m.y); g.lineBetween(m.x, m.y, b.x, b.y);
-      const h = P(0, 2.2, (z0 + z1)/2);
-      g.fillStyle(0xc8202e, 1); g.fillCircle(h.x - 1*K, h.y - 0.6*K, 1.3*K); g.fillCircle(h.x + 1*K, h.y - 0.6*K, 1.3*K);
-      g.fillTriangle(h.x - 2.2*K, h.y - 0.3*K, h.x + 2.2*K, h.y - 0.3*K, h.x, h.y + 2.2*K);
-    }
+    if(kind === 'wheels') return held(H => HELD_THINGS.wheels(H, -19));
+    if(kind === 'paint') return held(H => HELD_THINGS.paint(H, -23, 0xc23a2e));
+    if(kind === 'flowers') return held(H => HELD_THINGS.roses(H, -14));
+    if(kind === 'note') return held(H => HELD_THINGS.note(H, -2), 1.25);
   }
   /* A TEAR OR TWO (ANNIV: Gus reads Rosa's note): drops that well at each
      eye and run down the cheek, for a while after el = 0. Only on a face
@@ -252710,17 +252225,11 @@ class WorldScene extends Phaser.Scene {
     const xu = pz < 1 && !p.ride && room === MALL_HERE && mallUnderUpper(a, b) && mallUnderSlab(this) ? 1 : 0;   // (on, not his own flickering cover: a person handing him something doesn't blink)
     const fn = (g, tt) => this.inRoomCoords(() => {
       const thW = th - Math.PI/2, lift = carry === 'cone' ? 0.7 : carry === 'pizza' ? 0.55 : carry === 'plush' ? 0.6 : carry ? 0.35 : 0;
-      const bag = carry === 'plush' ? () => { const hp = this.handWorldPos(p.x, p.y, thW, L.build, lift), c = this.W(hp.x, hp.y, hp.z + pz + 6), K = this.K, col = opt && opt.plush || 0xe8a0b8;   // a prize: a little bear
-        g.fillStyle(col, 1); g.fillCircle(c.x, c.y, 6*K); g.fillCircle(c.x, c.y - 8*K, 4.6*K); g.fillCircle(c.x - 3.6*K, c.y - 11.5*K, 1.8*K); g.fillCircle(c.x + 3.6*K, c.y - 11.5*K, 1.8*K); } :
-        carry === 'pizza' ? () => { const hp = this.handWorldPos(p.x, p.y, thW, L.build, lift), P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), z1 = hp.z + pz + 4, z0 = z1 - 5;
-          this.quadOn(g, [P(-15, 15, z1), P(15, 15, z1), P(15, 15, z0), P(-15, 15, z0)], 0xc8a878); this.quadOn(g, [P(15, -15, z1), P(15, 15, z1), P(15, 15, z0), P(15, -15, z0)], 0xb08f60);
-          this.quadOn(g, [P(-15, -15, z1), P(15, -15, z1), P(15, 15, z1), P(-15, 15, z1)], 0xeadcc0);
-          this.quadOn(g, [P(-7, -7, z1 + 0.2), P(7, -7, z1 + 0.2), P(7, 7, z1 + 0.2), P(-7, 7, z1 + 0.2)], 0x8f2d2a); } :
-        carry === 'cone' ? () => { const hp = this.handWorldPos(p.x, p.y, thW, L.build, lift), c = this.W(hp.x, hp.y, hp.z + pz + 12), K = this.K;
-        g.fillStyle(0xe0b27a, 1); g.fillTriangle(c.x - 4*K, c.y, c.x + 4*K, c.y, c.x, c.y + 11*K); g.fillStyle(0xf28ab8, 1); g.fillCircle(c.x, c.y - 2*K, 5*K); } :
-        carry ? () => { const hp = this.handWorldPos(p.x, p.y, thW, L.build, lift), P = (a, b, z) => this.W(hp.x + a, hp.y + b, z), z1 = hp.z + pz + 2, z0 = z1 - 22;
-        this.quadOn(g, [P(-9, 7, z1), P(9, 7, z1), P(9, 7, z0), P(-9, 7, z0)], 0xf6f0e4); this.quadOn(g, [P(9, -7, z1), P(9, 7, z1), P(9, 7, z0), P(9, -7, z0)], 0xd6ccbb);
-        this.quadOn(g, [P(-6, 7.2, z1 - 4), P(6, 7.2, z1 - 4), P(6, 7.2, z1 - 14), P(-6, 7.2, z1 - 14)], 0xf28ab8); } : null;
+      const own = (draw, big, up) => () => { const hp = this.handWorldPos(p.x, p.y, thW, L.build, lift); heldAtHand(this, g, { x: hp.x, y: hp.y, z: hp.z + pz + (up || 0) }, draw, { big }); }, bear = opt && opt.plush || 0xe8a0b8;   // (P27)
+      const bag = carry === 'plush' ? own(H => { for(const s of [-1, 1]) H.ball(s*4.6, 4, -4.6, 3, bear); H.ball(0, 0, 0, 7, bear); H.ball(0, 5, 0, 3.8, H.lt(bear, 0.4)); for(const s of [-1, 1]) H.ball(s*6.6, 2, 2, 2.6, bear); for(const s of [-1, 1]) H.ball(s*4.6, 0, 15.4, 2.5, bear); H.ball(0, 0, 10.6, 6, bear); H.ball(0, 5, 9, 2.6, H.lt(bear, 0.4)); if(H.fine){ H.ball(0, 7.4, 9.8, 0.9, 0x3a2a2a); for(const s of [-1, 1]) H.ball(s*2.4, 5.6, 12, 0.7, 0x2a2222); } }, 1.25, 4) :   // a prize: a little bear
+        carry === 'pizza' ? own(H => { H.box(-17, 17, -17, 17, 0, 4.4, 0xeadcc0).seam('b', 0, 0.55, 1, 0.55, 0xb08f60, 0.4).seam('x', 0, 0.55, 1, 0.55, 0xb08f60, 0.4); H.dot('z', 0.5, 0.5, 11, 0xc0302a); H.dot('z', 0.5, 0.5, 8.6, 0xeadcc0); H.dot('z', 0.5, 0.5, 7, 0xc0302a); }, 1.1) :
+        carry === 'cone' ? own(H => { H.turn(0, 0, [[-9, 0.4], [3, 3.1, 0xd9a25c]]); if(H.fine) H.loop([[-2, 2, 1], [0.6, 1.4, -5]], 0.2, 0xb07a3a).loop([[2, 2, 1], [-0.6, 1.4, -5]], 0.2, 0xb07a3a); H.ball(0, 0, 5.4, 3.9, 0xf28ab8, { gloss: true }); H.ball(0, 0, 10, 3.3, 0xfbf1dc, { gloss: true }); }, 1.4, 6) :
+        carry ? own(H => H.carrier(0, 0, { w: 26, d: 11, h: 30, drop: 8, side: true, c: 0xf6f0e4, label: 0xf28ab8, cord: 0xc9708f }), 1.1) : null;
       this.drawPersonHull(g, p.x, p.y, pz, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, moving ? walkAt(p.x, p.y, 1, ph) : 0, moving, 0, lift, bag, L.uni || L.uniform, false, opt && opt.pose ? Object.assign({}, L.dress ? { dress: L.dress } : null, opt.pose) : L.dress ? { dress: L.dress } : null);
     });
     if(xu) vq.push({ depth: M.x0 + M.y0 + mallRoomA1(room) + M.SF1 + 4 + dk*1e-6 + sx + sy, fn: (g, tt) => this.xrayOnly(xu, () => fn(this._gSink || (this._gSink = this.add.graphics().setVisible(false)), tt)) });
@@ -252800,9 +252309,8 @@ class WorldScene extends Phaser.Scene {
       return;
     }
     const L = partyLook(m.seed, m.kind), lift = m.carry ? 0.62 : 0;
-    const pizza = m.carry ? () => { const h = this.handWorldPos(x, y, thW, L.build, lift), p = this.W(h.x, h.y, z + h.z + 4);
-      g.fillStyle(0xd8762e, 1); g.fillEllipse(p.x, p.y, 34*K, 17*K); g.fillStyle(0xe8b54a, 1); g.fillEllipse(p.x, p.y - 1*K, 28*K, 13*K);
-      g.fillStyle(0xc0302a, 1); for(const [dx, dy] of [[-6, -1], [5, 1], [0, -3], [-1, 3]]) g.fillCircle(p.x + dx*K, p.y + dy*K, 1.8*K); } : null;
+    const pizza = m.carry ? () => { const h = this.handWorldPos(x, y, thW, L.build, lift);
+      heldAtHand(this, g, { x: h.x, y: h.y, z: z + h.z + 1 }, H => { H.tray(0, 0, 0, { r: 19, c: 0xa9b0b6, floor: 0xc3cad0 }); H.turn(0, 0, [[1.6, 15.6], [3.6, 16.6, 0xd8963e]], { open: 0xf0bf52, rim: 2.2, flat: true }); if(!H.fine) return; for(let k = 0; k < 4; k++){ const t = k/4*Math.PI, c = Math.cos(t)*16, n = Math.sin(t)*16; H.loop([[-c, -n, 3.8], [c, n, 3.8]], 0.25, 0xc98a34); } for(const [a, b] of [[-8, -4], [5, -9], [9, 3], [-2, 4], [-9, 7], [3, 11], [0, -3]]) H.fill(H.P(H.ring(a, b, 3.9, 2.3)), 0xc0302a); }, { big: 1.1 }); } : null;
     this.drawPersonHull(g, x, y, z, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walk, q.moving, 0, lift, pizza, L.uniform, false, L.dress ? { dress: L.dress } : null);
   }
   drawPieceFx(g, fx, x0, y0, sb, t){
@@ -295278,23 +294786,18 @@ const CHD_SHOW = ['lanterns', 'jackets', 'rope', 'shelves', 'charts'];
 const CHD_TAKE = { lanterns: 'lantern', jackets: 'jacket', rope: 'rope', shelves: 'tin' };
 function chdHold(s){
   if(s._chdH && s._chdH.v === s.visit) return s._chdH;
-  const hull = heldHull;
-  const box = heldBox;
-  const ring = (x, f, h, r) => { const o = []; for(let k = 0; k < 12; k++){ const t = k/12*Math.PI*2; o.push([x + Math.cos(t)*r, f + Math.sin(t)*r, h]); } return o; };
   return (s._chdH = { v: s.visit,
-    /* a brass lantern by its ring, at their side: the base, the glass, the cap, the ring */
-    lantern: (g, p, K, at) => { if(!at) return; const x = at.a, f = at.hand[0], h = at.hand[1] - 20;
-      hull(g, at, box(x - 4, x + 4, f - 4, f + 4, h, h + 2.5), 0x3b4248); hull(g, at, box(x - 3.2, x + 3.2, f - 3.2, f + 3.2, h + 2.5, h + 13), 0xf4ce78);
-      hull(g, at, box(x - 4.4, x + 4.4, f - 4.4, f + 4.4, h + 13, h + 15.5), 0xc9a64a); hull(g, at, box(x - 0.5, x + 0.5, f - 0.5, f + 0.5, h + 15.5, h + 20), 0xc9a64a); },
-    /* a lifejacket held up before them, orange, its white band */
-    jacket: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 8;
-      hull(g, at, box(-8, 8, f - 2.5, f + 2.5, h, h + 22), 0xff8a3a); hull(g, at, box(-8.2, 8.2, f + 2.5, f + 2.8, h + 15, h + 18), 0xe8e2d4); },
-    /* a coil of rope over the forearm */
-    rope: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 3, h = at.hand[1] - 2;
-      hull(g, at, ring(0, f, h - 3, 9).concat(ring(0, f, h + 3, 9)), 0xd8b276); hull(g, at, ring(0, f, h + 3.2, 4.5), 0xb98a4e); },
-    /* a tin of varnish in a hand */
-    tin: (g, p, K, at) => { if(!at) return; const f = at.hand[0] + 2.5, h = at.hand[1] - 4;
-      hull(g, at, ring(0, f, h, 3.6).concat(ring(0, f, h + 9, 3.6)), 0x2f6f7e); hull(g, at, ring(0, f, h + 9, 3.6).concat(ring(0, f, h + 10, 3.2)), 0xc9a64a); } });
+    /* a ship's lantern by its bail, at their side: the oil base, the lit glass in its guard, the vented cap, the bail up to the hand */
+    lantern: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.1 }), B = 0xc9a64a, I = 0x4a545c; H.loop([[0, -7.4, -13], [0, -6.4, -5], [0, -2.4, 0], [0, 2.4, 0], [0, 6.4, -5], [0, 7.4, -13]], 0.45, B); H.turn(0, 0, [[-32, 7.6], [-31, 7.8, I], [-28, 7.4], [-26.4, 4.6, B]]); const bar = d => () => H.rod([d[0]*6, d[1]*6, -27], [d[0]*6, d[1]*6, -13.6], 0.5, B), P = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(d => [[d[0], d[1], 0], bar(d)]), E = H.eye, near = q => q[0][0]*E[0] + q[0][1]*E[1] > 0;
+      for(const q of P) if(!near(q)) q[1](); H.turn(0, 0, [[-27, 4], [-21, 5.6, 0xf4ce78], [-14, 4]], { gloss: true }); if(!H.rec && !H.ink){ const f = (r, z, k) => H.ball(0, 0, z, r, k); f(2.4, -21.4, 0xffeeb4); f(1.3, -21.8, 0xff9a3a); } for(const q of P) if(near(q)) q[1](); H.turn(0, 0, [[-14.4, 7.4], [-13, 7.4, B], [-10.6, 4.2]]); H.turn(0, 0, [[-10.6, 3.2], [-8.4, 3.2, I], [-7, 4.2, B], [-6, 2]]); },
+    /* a lifejacket held up before them, orange: its two halves and the collar behind the neck, the reflective bands, the belt and its buckle */
+    jacket: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { both: true, at: [0, 5, -18] }), O = 0xff8a3a, W = 0xf4eedc, D = 0xc45a1e, e = H.eye[1] > 0 ? 1 : -1; const col = () => H.plate('xz', [[-10, 40], [10, 40], [12, 48], [8, 54], [-8, 54], [-12, 48]], -3, 4, O).on('xz', [[-6, 40], [6, 40], [7, 46], [4, 50], [-4, 50], [-7, 46]], -3, 4, D), half = () => { for(const d of [-1, 1]){ H.plate('xz', [[d*0.8, 0], [d*19, 0], [d*20, 24], [d*16, 46], [d*8, 46], [d*0.8, 27]], 0, 6, O); H.on('xz', [[d*0.8, 25], [d*19.9, 25], [d*19, 30], [d*2.8, 30]], 0, 6, W); H.on('xz', [[d*16.4, 45], [d*8.4, 45], [d*8, 41], [d*17, 41]], 0, 6, W); H.on('xz', [[d*10, 0], [d*10.7, 0], [d*10.7, 25], [d*10, 25]], 0, 6, D); H.on('xz', [[d*0.8, 9], [d*19.4, 9], [d*19.6, 12], [d*0.8, 12]], 0, 6, 0x2f3a44); } H.on('xz', [[-3, 8.4], [3, 8.4], [3, 12.6], [-3, 12.6]], 0, 6.2, 0xd5dade); H.on('xz', [[-1.4, 9.6], [1.4, 9.6], [1.4, 11.4], [-1.4, 11.4]], 0, 6.2, 0x2f3a44); };
+      if(e > 0){ col(); half(); } else { half(); col(); } },
+    /* a coil of rope hung from the hand: its turns, the last ones whipped round the head of the coil */
+    rope: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.05 }), turn = (x, r, h, c) => { const Q = []; for(let k = 0; k <= 18; k++){ const t = k/18*Math.PI*2; Q.push([x + Math.sin(t*2)*0.5, Math.sin(t)*r*(0.75 - 0.25*Math.cos(t)), -h/2 - 1 + Math.cos(t)*h/2]); } H.loop(Q, 1.25, c); };
+      const L = [[-2.2, 12.6, 31, 0xb98a4e], [-1.1, 14.4, 34, 0xd8b276], [0, 13.4, 32.6, 0xc49c60], [1.1, 14.8, 35, 0xe2c08a], [2.2, 13, 31.6, 0xc49c60]]; H.sort(L.map(q => [[q[0], 0, 0], () => turn(...q)])); H.turn(0, 0, [[-9.4, 3.4], [-7.6, 3.8, 0xb98a4e], [-5.8, 3.8, 0xe2c08a], [-4, 3.6, 0xb98a4e]]); },
+    /* a tin of varnish in a hand: the tin, its label, the pressed lid in its rim, the wire handle, a run of varnish */
+    tin: (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { big: 1.35 }); H.turn(0, 0, [[-5, 4.7], [-4.2, 4.9, 0xc3cad0], [6.4, 4.9, 0x2f6f7e], [7.4, 4.9, 0xc3cad0]], { gloss: true, open: 0xc9a64a, rim: 0.9, flat: true }); H.band(0, 0, 3.6, 5, 5, 5, 0xf4eedc); heldE_disc(H, 0, 0, 7.4, 2.6, 0xe0c070); H.arch([0, -4.9, 6], [0, 4.9, 6], 6.5, 0.32, 0x9aa2a8); } });
 }
 function chdBrowseNext(R, s, m, now, bot){
   if(s.look !== 'visitor') return false;
