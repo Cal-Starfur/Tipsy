@@ -19614,7 +19614,7 @@ function kerbCarsOf(grid, W){
         myDrives.push({ al0: Math.min(m[0].al, m[1].al), al1: Math.max(m[0].al, m[1].al) });
       }
       const myClear = kerbClearOf(grid, blk, ei);
-      const fuVan = [TH, VS].some(q => q.blk[0] === blk.i && q.blk[1] === blk.j && q.edge === ei) ? fuKerbAl(grid, blk, ei) : null;   // (a follow-up's van stands at this kerb: fuKerbSite)
+      const fuVan = [TH, VS].some(q => q.blk[0] === blk.i && q.blk[1] === blk.j && q.edge === ei) ? fuKerbAl(grid, blockEdgesOf(blk)[ei], blk, ei) : null;   // (a follow-up's van stands at this kerb: fuKerbSite)
       for(let k = 0; k < n; k++){
         const rng = mulberry32(hashStr("kerb|" + key0 + "|" + ei + "|" + k));
         const filled = rng() < KERB_PARK.fill;          // (an empty slot is kept too: a car may pull into it -- KERB VISITS)
@@ -62157,7 +62157,21 @@ const HOSP_HEART = hospBay(HOSP.entrance[0] + 100, HOSP.podium.y1 + 150);
    and its step are x -82..-34, y +24..+72 of its middle), clear of the wing */
 const HOSP_HEART_AIR = hospBay(AIR.heartPlane.x - 100, AIR.heartPlane.y + 170);
 /* the doctor: out of the main doors to beside the bay, and back */
-const HOSP_DOC = { door: { x: HOSP.entrance[0] + 230, y: HOSP.podium.y1 + 10 } };
+/* OUT BY THE MAIN DOORS (2026-12-30: whoever came out was painted over the canopy and its sign, which are the building's own picture): inside the
+   glass they are laid just under that picture, seen through its open doorway; under the canopy, cut off at its fascia's foot; past it, whole */
+function hospFrontAt(x, y){
+  const P = HOSP.podium, e = HOSP.entrance, yF = P.y1 + 96;                                 // (the fascia's line: the canopy's 96 out, its foot 177 up: the picture's 118)
+  if(y < P.y1 - 420 || y > yF || x + yF - y < e[0] - 24 || x + yF - y > e[1] + 24) return null;
+  return y < P.y1 + 2 ? { under: hospTileD(x - P.x0, HOSP_IN.D - 1) - 0.7 } : { cut: [[e[0] - 900, yF, 177], [e[1] + 900, yF, 177], [e[1] + 900, yF, -500], [e[0] - 900, yF, -500]] };
+}
+function hospFrontPush(scene, vq, x, y, draw){
+  const F = hospFrontAt(x, y);
+  vq.push({ depth: F && F.under != null ? F.under : x + y, fn: (g, tt) => {
+    if(!F) return scene.keyPerson(() => draw(tt));
+    const c0 = scene.drawClip, st0 = scene._seenThrough; scene._seenThrough = true; if(F.cut) scene.drawClip = F.cut.map(q => { const w = scene.W(q[0], q[1], q[2]); return { x: w.x, y: w.y }; });
+    try { draw(tt); } finally { scene.drawClip = c0; scene._seenThrough = st0; } } });
+}
+const HOSP_DOC = { door: { x: HOSP.entrance[0] + 230, y: HOSP.podium.y1 - 90 } };   // (inside the glass: she is seen coming out through the doors)
 /* the flight medic: down the twin's cabin step (AIR.heartPlane's door, x
    -82..-34, y +24..+72 of its middle) to him on the bay, and back */
 /* the heart's twin's wing (drawAircraft's twin: a -12..92 along its nose, b
@@ -63140,6 +63154,7 @@ function fuQueue(scene, t, queuePerson, keyQueue, layerFor){
     const p = walkPathAt(M, now); if(!p) return false;
     if(!scene.visProp("people", p.x, p.y)) return true;
     const x = p.x, y = p.y, th = p.th, mv = !!p.moving;
+    if(!M.van && hospFrontAt(x, y)) return true;   // (coming out under the hospital's canopy: fuQueuePieces lays them)
     keyQueue(x, y, (g, tt) => { const gg = layerFor(x, y), thW = th - Math.PI/2;
       const st0 = scene._seenThrough; if(M.van || (R && M === R.taker)) scene._seenThrough = true;   // (hidden by what is in front of them, never the x-ray's ghost)
       try { scene.drawPersonHull(gg, x, y, 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, pose || null)); } finally { scene._seenThrough = st0; } });
@@ -63153,7 +63168,11 @@ function fuQueue(scene, t, queuePerson, keyQueue, layerFor){
   if(R.giver && D.giverLook && !one(R.giver, D.giverLook())) R.giver = null;
   if(R.taker && !one(R.taker, D.takerLook())) R.taker = null;
 }
-function fuQueuePieces(scene, vq){ for(const id in FU_DEFS){ const f = FU_DEFS[id].queue; if(f) f(scene, vq); } }
+function fuQueuePieces(scene, vq){
+  const M = !scene._inside && FU.run && FU.run.giver, D = M && fuDef(FU.run.id), p = M && D.giverLook && walkPathAt(M, scene.time.now);
+  if(p && hospFrontAt(p.x, p.y)) hospFrontPush(scene, vq, p.x, p.y, () => { const L = D.giverLook(), g = scene.g;
+    scene.drawPersonHull(g, p.x, p.y, 0, p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, p.moving ? walkAt(p.x, p.y) : 0, !!p.moving, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+  for(const id in FU_DEFS){ const f = FU_DEFS[id].queue; if(f) f(scene, vq); } }
 function fuSolidAt(x, y, R){
   for(const id in FU_DEFS){ const f = FU_DEFS[id].solidAt; if(f){ const b = f(x, y, R); if(b) return b; } }
   const T = FU.run && FU.run.taker && scn() ? walkPathAt(FU.run.taker, scn().time.now) : null;
@@ -63174,17 +63193,28 @@ const PF = { blk: [10, 1], edge: 3 };
 /* A TRUCK AT A BLOCK'S KERB (the follow-ups' vendor trucks): parked along the edge's middle, its hatch to the pavement; the bay on the
    pavement just past its hatch; gap: where its worker comes up onto the pavement, round its end (fuVanWay) */
 const FU_KERB = new Map();
-/* WHERE ALONG A FLATS KERB THE VAN STANDS: nearest its edge's middle that keeps the parked cars' own rules (KERB_PARK.clear: clear of the
-   hydrants and the tree grates; off the drives), with nothing of the kerb row where its worker comes up onto the pavement, round its end (fuVanWay) */
-function fuKerbAl(grid, blk, ei){
-  const e = blockEdgesOf(blk)[ei], mid = e.len*0.5, half = 125, end = fuVanEnd(e)*(half + 32), C = kerbClearOf(grid, blk, ei), ent = (grid._cfEdges || []).find(q => q.blk === blk && q.fi === ei);
+/* WHERE ALONG A KERB THE VAN STANDS: nearest where it is wanted (its edge's middle) that keeps the parked cars' own rules (KERB_PARK.clear:
+   off the hydrants and the tree grates; off the drives) and FU_CLEAR's posts, with nothing of the kerb row where its worker comes up onto the
+   pavement, round its end (fuVanWay). The Flats' kerbs and the street plan's alike (2026-12-30: the plan's were never asked, and four vans
+   stood hard against a street tree). tools/review/handovers.js holds it */
+const FU_CLEAR = { lamp: 14, bin: 22 };
+function fuKerbRow(grid, e, blk, ei){                                          // the kerb row beside an edge: [along, clear (0: only in the way on foot)]
+  const out = [], add = (t, x, y) => { const lat = (x - e.ox)*e.rv.x + (y - e.oy)*e.rv.y, al = (x - e.ox)*e.dv.x + (y - e.oy)*e.dv.y;
+    if(lat > SIDEWALK_W - 2*T2 && lat < SIDEWALK_W + 20 && al > -200 && al < e.len + 200) out.push([al, KERB_PARK.clear[t] || FU_CLEAR[t] || 0]); };
+  if(blk){ cityFurnEdgeIndex(grid); const ent = (grid._cfEdges || []).find(q => q.blk === blk && q.fi === ei);
+    if(ent) for(const p of cityFurnitureForEdgeCached(grid, ent)) if(p.wx !== undefined) add(p.type, p.wx, p.wy); }
+  else if(grid.plan) for(const p of plFurniture(grid).list) add(p.type, p.wx, p.wy);
+  return out;
+}
+function fuKerbAl(grid, e, blk, ei, want){
+  const mid = want != null ? want : e.len*0.5, half = 125, end = fuVanEnd(e)*(half + 32), row = fuKerbRow(grid, e, blk, ei);
   const at = p => ({ al: (p.x - e.ox)*e.dv.x + (p.y - e.oy)*e.dv.y, lat: (p.x - e.ox)*e.rv.x + (p.y - e.oy)*e.rv.y });
-  const row = (ent ? cityFurnitureForEdgeCached(grid, ent) : []).filter(p => p.wx !== undefined).map(p => at({ x: p.wx, y: p.wy })).filter(q => q.lat > SIDEWALK_W - 2*T2);
-  const D = hoodDrivewaysOf(grid).map(d => [d.al0, d.al1].map(a => at(edgePt(d.e, a, SIDEWALK_W)))).filter(m => m.every(q => Math.abs(q.lat - SIDEWALK_W) < T2));
+  const D = blk ? hoodDrivewaysOf(grid).map(d => [d.al0, d.al1].map(a => at(edgePt(d.e, a, SIDEWALK_W)))).filter(m => m.every(q => Math.abs(q.lat - SIDEWALK_W) < T2)) : [];
+  const drive = al => !blk && [-half, 0, half].some(a => { const q = edgePt(e, al + a, SIDEWALK_W - T2); return fleetPlanOnDrive(grid.plan, q.x, q.y); });
   for(let k = 0; k <= 40; k++) for(const m of k ? [1, -1] : [1]){
     const al = mid + m*k*10; if(al < 400 || al > e.len - 300) continue;
-    if(C.some(([a, c]) => Math.abs(a - al) < half + c) || row.some(q => Math.abs(q.al - (al + end)) < 60) || C.some(([a]) => Math.abs(a - (al + end)) < 74)) continue;
-    if(D.some(d => al + half > Math.min(d[0].al, d[1].al) - KERB_PARK.drivePad && al - half < Math.max(d[0].al, d[1].al) + KERB_PARK.drivePad)) continue;
+    if(row.some(([a, c]) => (c && Math.abs(a - al) < half + c) || Math.abs(a - (al + end)) < Math.max(60, c + 30))) continue;
+    if(drive(al) || D.some(d => al + half > Math.min(d[0].al, d[1].al) - KERB_PARK.drivePad && al - half < Math.max(d[0].al, d[1].al) + KERB_PARK.drivePad)) continue;
     return al; }
   return mid;
 }
@@ -63212,15 +63242,15 @@ function fuCabAt(S, now){
   if(back != null && now > back + 1500){ S.cab = null; return { in: true, door: 0 }; }
   return { in: now < out || (back != null && now >= back), door: vanCabDoorK(now, out, back) };
 }
-function fuKerbSite(blkIJ, edge){
-  const k = blkIJ[0] + "," + blkIJ[1] + "," + edge;
+function fuKerbSite(blkIJ, edge, mid){                                     // (mid: at the edge's own middle, its set laid round it: Dorm Drill's)
+  const k = blkIJ[0] + "," + blkIJ[1] + "," + edge + (mid ? ",m" : "");
   if(FU_KERB.has(k)) return FU_KERB.get(k);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid;
   if(!g) return null;
   const blk = (g.blocks || []).find(b => b.i === blkIJ[0] && b.j === blkIJ[1]);
   const e = blk ? blockEdgesOf(blk)[edge] : fuPlanEdge(g, blkIJ, edge);
   if(!e) return null;
-  const al = blk ? fuKerbAl(g, blk, edge) : e.len*0.5, T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
+  const al = mid ? e.len*0.5 : fuKerbAl(g, e, blk, edge), T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x);
   const bay = edgePt(e, al + (Math.abs(e.dv.x + e.dv.y) < 0.6 ? fuVanEnd(e)*250 : 40), SIDEWALK_W*0.5), gap = edgePt(e, al + fuVanEnd(e)*157, SIDEWALK_W - 30);   // (a van broadside to the eye would hide him behind it: the bay out past its end)
   const c = { e, al, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), gap };
   FU_KERB.set(k, c);
@@ -63298,7 +63328,7 @@ MISSIONS['pier-fry'] = { name: 'Pier Fry', giver: 'Nell, Pelican Fish Market', w
    (the plan had the booth at Carousel Square, but that park is Sugar Hill 4's: Taffy Grove is the park in Sugar Hill 2.) Marisol comes
    out of the mall's west pair of doors, over the planting to him on the pavement before the atrium; the truck stands at the grove's
    west kerb, its attendant in High Tide's purple getting out at its driver's door. */
-const PC = { blk: [11, 4], edge: 3, bay: { x: 3*BLOCK + 4692, y: -736 + 190 }, door: { x: 3*BLOCK + 4452, y: -1000 } };
+const PC = { blk: [11, 4], edge: 3, bay: { x: 3*BLOCK + 4692, y: -736 + 190 }, door: { x: 3*BLOCK + 4452, y: -1190 } };   // (door: inside its glass, so she is seen coming out through it)
 function pcSite(){ return fuKerbSite(PC.blk, PC.edge); }
 function pcBay(){ return pcBay.c || (pcBay.c = hospBay(PC.bay.x, PC.bay.y)); }
 function pcGiverAt(n){ const R = FU.run, M = R && R.id === 'prize-counter' ? R.giver : null, p = M && walkPathAt(M, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; }
@@ -63429,6 +63459,7 @@ function clPlanSite(){
   /* the van past the walk's mouth, on the side away from the band, its kerb on the plan's road */
   let al = e.len*0.5 + 320;
   for(const d of [320, 420, 240, -320, -420]){ const T = edgePt(e, e.len*0.5 + d, KERB_CAR_OUT); if(planSurface(P, T.x, T.y) === 'road'){ al = e.len*0.5 + d; break; } }
+  al = fuKerbAl(s.route.grid, e, null, 0, al);
   const T = edgePt(e, al, KERB_CAR_OUT), yaw = Math.atan2(e.dv.y, e.dv.x), sd = Math.sign(al - e.len*0.5);
   const bay = edgePt(e, al + 40, SIDEWALK_W*0.5), back = edgePt(e, al - 175*sd, KERB_CAR_OUT), gap = edgePt(e, al - 175*sd, SIDEWALK_W - 30);
   return (clPlanSite.c = { e, al, sd, truck: { x: T.x, y: T.y, yaw }, bay: hospBay(bay.x, bay.y), back, gap });
@@ -64514,7 +64545,7 @@ const DD_SET = { on: null, wet: false };                        // the engine, t
 function ddRun(){ return FU.run && FU.run.id === 'dorm-drill' ? FU.run : null; }
 function ddSite(){
   if(ddSite.c) return ddSite.c;
-  const S = fuKerbSite(DD.blk, DD.edge); if(!S) return null;
+  const S = fuKerbSite(DD.blk, DD.edge, true); if(!S) return null;
   const s = scn(), lot = !!(s.route.grid.plan), P = (al, lat) => edgePt(S.e, S.al + al, lat);
   const back = P(-480, KERB_CAR_OUT), gap = P(-480, SIDEWALK_W - 30);
   /* (she and the watchers stand clear of the straight lines he drives: engine, flags, barrel)
@@ -64894,7 +64925,7 @@ function gpTick(scene, ow){
     if(!GP.me) gpGrid();
     if(!fbArmed(scene, P.bay)) return;
     R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
-    const from = P.at(-250, 40); GP.walk = fmMeetWalk(ow, [from, P.at(-330, ROAD_HALF + 40)], now, meetSide(ow, P.at(-330, ROAD_HALF + 40), scene) || 1);
+    const from = gpPost(); GP.walk = Object.assign(fmMeetWalk(ow, [from], now, meetSide(ow, from, scene) || 1), { th0: from.th });
     return;
   }
   if(R.stage === 'fb:meet'){
@@ -64972,8 +65003,13 @@ function gpKartDraw(scene, g, k, C, driver, t){
 }
 function gpLooks(){ return gpLooks.c || (gpLooks.c = { kid: partyLook(KW_RUN.look, 'kid'), driver: streetLook(0x6e91, { adult: true, aid: 'none', type: 'cyclist', sex: 'f' }),
   cap: Object.assign({}, streetLook(0x6e94, { adult: true, aid: 'none', type: 'skater', sex: 'm' }), { shirt: { c: 0x2f7a50, dk: 0x1d4d33 }, uniform: { hood: { c: 0x2f7a50, dk: 0x1d4d33 } } }) }); }
+/* the club's caller stands at the kerb by the grid, watching the karts, from before he comes till after he goes: over to him from there and
+   back to it (2026-12-30: he came from nothing, out on the road) */
+function gpPost(){ const P = gpPlan(), p = P.at(-215, ROAD_HALF + 62); return { x: p.x, y: p.y, th: Math.atan2(P.t.y - p.y, P.t.x - p.x) }; }
 function gpQueuePeople(scene, t, queuePerson, keyQueue, layerFor){
-  if(scene._inside || !GP.walk) return;
+  if(scene._inside) return;
+  if((gpOn() || GP.hold) && GP.me && (!GP.walk || GP.kidOut || !walkPathAt(GP.walk, scene.time.now))) fbPerson(scene, keyQueue, layerFor, gpPost(), gpLooks().cap);
+  if(!GP.walk) return;
   const p = walkPathAt(GP.walk, scene.time.now); if(!p){ if(GP.walk.leave != null && !GP.kidOut) GP.walk = null; return; }
   fbPerson(scene, keyQueue, layerFor, p, GP.kidOut ? gpLooks().kid : gpLooks().cap);
 }
@@ -65266,7 +65302,7 @@ function fvoStart(){ const g = fvoGate(); return { x: g.x, y: g.y + 60 }; }
    Ollie from the call to its end); home at the Hayashis' otherwise (the room's roster: away while not home) -- never in two places at once */
 function fvoJulesPark(){ const h = walkinClockHour(); return h >= SK_PLAN.hours[0] && h < SK_PLAN.hours[1]; }
 function fvoJulesHome(){
-  if(fvoJulesPark() || FV_OLLIE.d.st !== 'in' || FV_OLLIE.walk || fbRun('fv-ollie')) return false;
+  if(JULES_WAIT.on || fvoJulesPark() || FV_OLLIE.d.st !== 'in' || FV_OLLIE.walk || fbRun('fv-ollie')) return false;
   if(typeof KC !== 'undefined' && (KC.walk || fbRun('kerb-climb'))) return false;
   return true;
 }
@@ -65302,6 +65338,17 @@ function fvoDanaAt(now){
   const D = R.dana, d = Math.max(0, (now || 0) - D.t)*PEOPLE_WALK_V, q = walkinPolyAt(D.Q, d), mv = d > 0 && d < D.Q.len;
   return { x: pk.x0 + q.a, y: pk.y0 + q.b, th: mv ? q.th : D.face, moving: mv };
 }
+/* JULES WAITS INSIDE THE GATE (2026-12-30: they came from nothing on the open pavement of the park): while one of their stories is on its way to them,
+   or theirs to start, they stand in the park just in from the gate, looking out to the street; they walk from there to him and back to it. Latched:
+   they come and go only while nobody sees the spot */
+const JULES_WAIT = { on: false };
+function julesSpot(){ const g = fvoGate(); return { x: g.x, y: g.y - 170, th: Math.PI/2 }; }
+function julesWaitTick(scene){
+  const a = fbRun('kerb-climb'), b = fbRun('fv-ollie'), S = julesSpot();
+  const want = !!((a && a.stage !== 'fb:ask') || (b && b.stage !== 'fb:deck' && b.stage !== 'fb:dana') || KC.walk || FV_OLLIE.walk || FV_OLLIE.d.st !== 'in' || (!FU.run && fvoJulesPark() && fuOffered('fv-ollie')));
+  if(JULES_WAIT.on !== want && !scene.visWorldPt(S.x, S.y, 60, 170)) JULES_WAIT.on = want;
+}
+function julesWaitAt(now){ return JULES_WAIT.on && !(KC.walk && walkPathAt(KC.walk, now)) && !(FV_OLLIE.walk && walkPathAt(FV_OLLIE.walk, now)) && !fvoJulesAt(now) ? julesSpot() : null; }
 function fvoJulesAt(now){
   const D = FV_OLLIE.d; if(D.st === 'in') return null;
   if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
@@ -65330,7 +65377,7 @@ function fvoCallTick(scene, ow, now){
   if(D.st === 'in'){
     if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie') || !fvoJulesPark()) return;
     if(bd > KC_CALL.see || (ow.py - dr.y) < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
-    D.W1 = { from: { x: dr.x, y: dr.y - 50 }, to: { x: dr.x, y: dr.y + 120 }, t0: now, walkMs: meetWalkMs(170), leave: null, card: false, face: { x: ow.px, y: ow.py } };
+    D.W1 = { from: { x: dr.x, y: dr.y - 170 }, to: { x: dr.x, y: dr.y + 120 }, t0: now, walkMs: meetWalkMs(290), leave: null, card: false, face: { x: ow.px, y: ow.py } };
     D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
   }
   if(D.st === 'call'){
@@ -65453,9 +65500,10 @@ MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', wi
   next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:deck': 'The Hayashi house', 'fb:dana': 'Dana', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:hop': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
   start: () => { const d = fvoStart(); return { x: d.x, y: d.y, name: 'Driftwood Skate Park' }; } };
 SEASON_HOOKS.tick.push(fvoTick);
+SEASON_HOOKS.tick.push(julesWaitTick);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   const now = scene.time.now;
-  { const p = fvoJulesAt(now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER)
+  { const p = fvoJulesAt(now) || julesWaitAt(now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER)
   if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else FV_OLLIE.walk = null; });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); if(!R) return null;
   if(R.stage === 'fb:deck' && !scene._inside){ const B = fvoHouseBay(); return B ? { x: B.x, y: B.y, icon: 'flag', beaconOnly: true } : null; }
@@ -66693,6 +66741,11 @@ function meetDoors(scene){
     if(q && isFinite(q.x) && isFinite(q.ox)){ const n = Math.hypot(q.ox, q.oy) || 1; L.push({ x: q.x, y: q.y, ox: q.ox/n, oy: q.oy/n, half: pk.doors[0].half || 50 }); } }
   return (MEET_DOOR.list = L);
 }
+/* the street door someone at p stands inside behind, lined up with its doorway; null if none */
+function meetDoorBehind(p, scene){
+  for(const e of meetDoors(scene)){ const fx = p.x - e.x, fy = p.y - e.y, o = fx*e.ox + fy*e.oy; if(o < -2 && o > -MEET_DOOR.depth && Math.abs(fx*e.oy - fy*e.ox) < e.half) return e; }
+  return null;
+}
 function meetDoorVia(from, to, scene){
   /* (the door they are inside behind and that is on their way -- a back door away from him is the long way round; then, if their straight
      way already goes out through it, no step) */
@@ -66720,7 +66773,7 @@ function meetDoorWalkers(scene, t){
   for(let i = L.length - 1; i >= 0; i--){ const W = L[i];
     if(t - W.t0 > 600000){ L.splice(i, 1); continue; }
     if(W.live || W.P) continue;
-    let q = null; try { q = hospWalkAt(W, t); } catch(e){ q = null; }
+    let q = null; try { q = W.pts ? walkPathAt(W, t) : hospWalkAt(W, t); } catch(e){ q = null; }
     if(!q){ L.splice(i, 1); continue; }
     if(q.moving) out.push({ x: q.x, y: q.y, th: q.th, moving: true, kind: 'mission' }); }
   return out;
@@ -68892,6 +68945,7 @@ function hospEdoorTick(a, b, dt, on, now){
     if(HOSP_RESCUE.f === 1) for(const c of hospRescueCrewAt(now) || []) ppl.push([c.a, c.b]); }
   /* (and the heart run's doctor and flight medic, out at the main doors to Tipsey and back in: HOSP_RUN) */
   if(now != null) for(const f of [hospDocAt, hospMedicAt]){ const q = f(now); if(q && !q.hidden && isFinite(q.x)) ppl.push([q.x - HOSP.podium.x0, q.y - HOSP.podium.y0]); }
+  if(now != null) for(const q of meetDoorWalkers(scn(), now)) ppl.push([q.x - HOSP.podium.x0, q.y - HOSP.podium.y0]);   // (and a follow-up's: MEET_DOOR)
   for(const E of HOSP_EDOORS){
     const bm = (E.b0 + E.b1)/2, near = (p, R) => Math.hypot(p[0] - E.a1, p[1] - bm) < R;
     const want = (on && near([a, b], HOSP_EDOOR.reachR)) || ppl.some(p => near(p, HOSP_EDOOR.walkR)) ? 1 : 0, st = dt/HOSP_EDOOR.rateMs;
@@ -204724,8 +204778,10 @@ function fmPairAt(W, p){
 function fmMeetWalk(ow, pts, now, side){
   const sc = scn(), last = pts[pts.length - 1], to = meetAhead(ow, last, sc) || { x: ow.px + side*MEET.gap/Math.SQRT2, y: ow.py - side*MEET.gap/Math.SQRT2 };   // (in front of him; side: where nothing there is clear)
   const leg = streetWay(sc, last, to, ow), way = pts.concat(leg ? leg.slice(1) : [to]);
-  return meetNear(ow, { pts: way, t0: now, leave: null, card: false, to, ...(walkPathLen({ pts: way }) > MEET_JOG.min ? { v: MEET_JOG.v, jogIn: true } : {}),
-           faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw });
+  const M = { pts: way, t0: now, leave: null, card: false, to, ...(walkPathLen({ pts: way }) > MEET_JOG.min ? { v: MEET_JOG.v, jogIn: true } : {}),
+           faceTh: meetCheat(Math.atan2(ow.py - to.y, ow.px - to.x)), botTh: meetCheat(Math.atan2(to.y - ow.py, to.x - ow.px)), botTh0: ow.yaw };
+  if(meetDoorBehind(way[0], sc)){ MEET_DOOR.live.push(M); if(MEET_DOOR.live.length > 60) MEET_DOOR.live.shift(); }   // (out of a building: its door parts for them)
+  return meetNear(ow, M);
 }
 /* ==================== THE BAIT & TACKLE (Sir, 2026-11-16: "i want people to be patronizing the bait and tackle shop ...
    it needs ... a worker ... the customers need a life too so we need them to be coming from parked cars and trucks and id
@@ -239266,7 +239322,7 @@ class WorldScene extends Phaser.Scene {
     {
       const dc = this.ow && this.ow.on ? hospDocAt(this.time.now) : null;
       if(dc && this.visProp("chargestation", dc.x, dc.y))
-        hazVQ.push({ depth: dc.x + dc.y, fn: (gg, tt) => this.keyPerson(() => this.drawHospDoctor(layerFor(dc.x, dc.y), dc, tt || this.time.now)) });
+        hospFrontPush(this, hazVQ, dc.x, dc.y, tt => this.drawHospDoctor(layerFor(dc.x, dc.y), dc, tt || this.time.now));
     }
     /* the heart run's flight medic, down from the twin to him and back (hospMedicAt) */
     {

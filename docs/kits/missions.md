@@ -141,7 +141,9 @@
 
 ## A van at the kerb (the follow-ups' vans)
 - Its worker (Sir, 2026-12-30: "Let's not have them xray and have them exit the door either as the driver or passenger") sits at the wheel, gets out by the driver's door, comes round the van's end nearer the eye to Tipsey, and gets back in the same way: `fuVanOut` (`fuVanHome` for a walk home of its own), and the look passed to `fuTruckQueue`. Never from behind the van, never drawn x-rayed.
-- It stands where a parked car could: `fuKerbAl` keeps it off the tree grates, hydrants and drives (the Flats' lattice kerbs).
+- It stands where a parked car could: `fuKerbAl` keeps it off the tree grates, hydrants, posts and drives, on the Flats' lattice kerbs and on the street plan's.
+- Whoever comes over comes from somewhere: already standing there, out of the cab, or from inside a building (the walk's first point behind its street door: `meetDoorBehind` parts the door for them), never drawn from nothing. At Marina General's main doors, `hospFrontPush` lays them under the canopy.
+- `node tools/review/handovers.js` (`--part 1/3`, `2/3`, `3/3` side by side) must PASS: it plays every follow-up's greeting and hand-over and checks its van. A follow-up with stages of its own goes in its `OWN` table; `--sites` lists the big stories' meetings it does not play.
 
 ## A cart behind him (the follow-ups' `cart`)
 - A follow-up that is towed, not carried: `cart: { kind: 'bell' | 'hose' | 'wagon', spot, dog }` on its def; `fuCartHitch(id)` in `navStart`, `fuCartSide` for the side his meeting comes to, and `towed: true` on its item (so it is not drawn in his lid).

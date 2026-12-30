@@ -81,7 +81,7 @@
   (`MEET_JOG`), back at a walk. Face to face, each turned straight to the other (`MEET.cheat` 0).
 - Rivals (the Chief, Sprocket, Atlas, Dash, any new one): Tipsey is never moved for the talk; the rival rolls round to in front of him,
   has his word once he is there, and rolls back to his spot after (`rivalFaceSpot` with the card, `rivalFaceTick`, `rivalHomeStep`).
-- `node tools/review/meet_front.js` and `node tools/review/walkups.js` must PASS after any change to a meeting; screenshot a new one to confirm they face each other.
+- `node tools/review/meet_front.js`, `node tools/review/walkups.js` and `node tools/review/handovers.js` must PASS after any change to a meeting; screenshot a new one to confirm they face each other.
 
 ## Mission talk (keep it short)
 - Mission speech is a line or two a bubble: only what is needed to move on. No backstory, no
