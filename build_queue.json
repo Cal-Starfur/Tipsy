@@ -429,7 +429,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Story, then exhibition (Sir, 2026-12-29; built for Picnic Park): in the story the race is Gideon's, who rolls up on his white scooter after Tipsey's \"Umm...\" and says yes or not now himself, no pick; it opens after Minding the Shop; once won, every race after has the pick sheet with all 24. 2026-12-29: his helper waves him in with a tire sign (landed); the boost flames cut to under half and every racer given a trail of their own (landed). Box items, first pass (landed): turtle for slow, rabbit for the long boost, a drone icon, the paint can made a water balloon, lobbed, leaving a puddle; the pizza box made a cheesy slice dropped on the road. Open: which of the other box items next. Picnic Park is in the game (1 of 6), re-laid with an overpass (Sir, 2026-12-29: the lap climbs a bank, crosses over itself on a stone bridge and runs under it; any track can have one: `over`, races.md RK25), raced against Axle (Sir, 2026-12-29, in the place of Dash; he stands in the paddock, his kart in its bay), with the chase view and the league's engine (pads, rough, shortcut, a field of three, spin-outs). Pickups are in, one set for every track (Sir, 2026-12-29: his street pickups and the shops' orders, out of delivery boxes, two in hand, and tip envelopes on the road: KGL_ITEMS, races.md RK25; each new track names its own rows). The sheet and the grid are 24: eighteen townspeople and the six humanoid robots, each in a kart of their own (Sir, 2026-12-28: KGL_OWN), not Tipsey or his builds. Sir, 2026-12-28: the buildings round a track are the game's own, never plain blocks (done for Picnic Park). Roads 460 wide, karts the game's own builds drawn live (kgvBuild), a field of four with drivers (robots or townspeople) on every track (done: two people and two robots drawn from KGL_CAST each race). He picks who races, all 16 open: standard Tipsey, every build, Silverline, Gideon in a kart (kglPick, done for every track). Pit stops are built (2026-12-29, KGL_PIT, races.md RK25): five laps (Sir: \"The race should be longer\"), about 2:45, and one stop a race (go by it and a tire goes flat or the engine gives out), tires wear and slow a kart, and each racer has a helper of their own (KGL_CREW, all different) who stays in the pit lane and changes the tires; the drone stays in the boxes (the porch pirate is a mask the racer pulls on). Its race controls are built, laid out as the first Mario Kart's were (Sir: \"no gass is not automatic see how the original mario cart buttons were thats the type of configuration i want\"): a direction pad steers; gas held at the bottom, brake left, hop (held, a drift) right, look back on top; no shoulder buttons, the item used by touching it; in our own look. Left, one at a time: Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover, Prism Skyway (a floating road of light that crosses over itself, no walls). Same paddock, grid and start line for all; lines and features in docs/kart-league/layouts.json. The garage shelf is now full (74 of 74): the next track's item needs more room made first (TR10). The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
+"note": "2026-12-30 (built): a go-kart icon and trophy, Gideon's Yes cuts to the grid, the race ends back at the bay, and winning gives Gideon his go-kart to drive in town. Story, then exhibition (Sir, 2026-12-29; built for Picnic Park): in the story the race is Gideon's, who rolls up on his white scooter after Tipsey's \"Umm...\" and says yes or not now himself, no pick; it opens after Minding the Shop; once won, every race after has the pick sheet with all 24. 2026-12-29: his helper waves him in with a tire sign (landed); the boost flames cut to under half and every racer given a trail of their own (landed). Box items, first pass (landed): turtle for slow, rabbit for the long boost, a drone icon, the paint can made a water balloon, lobbed, leaving a puddle; the pizza box made a cheesy slice dropped on the road. Open: which of the other box items next. Picnic Park is in the game (1 of 6), re-laid with an overpass (Sir, 2026-12-29: the lap climbs a bank, crosses over itself on a stone bridge and runs under it; any track can have one: `over`, races.md RK25), raced against Axle (Sir, 2026-12-29, in the place of Dash; he stands in the paddock, his kart in its bay), with the chase view and the league's engine (pads, rough, shortcut, a field of three, spin-outs). Pickups are in, one set for every track (Sir, 2026-12-29: his street pickups and the shops' orders, out of delivery boxes, two in hand, and tip envelopes on the road: KGL_ITEMS, races.md RK25; each new track names its own rows). The sheet and the grid are 24: eighteen townspeople and the six humanoid robots, each in a kart of their own (Sir, 2026-12-28: KGL_OWN), not Tipsey or his builds. Sir, 2026-12-28: the buildings round a track are the game's own, never plain blocks (done for Picnic Park). Roads 460 wide, karts the game's own builds drawn live (kgvBuild), a field of four with drivers (robots or townspeople) on every track (done: two people and two robots drawn from KGL_CAST each race). He picks who races, all 16 open: standard Tipsey, every build, Silverline, Gideon in a kart (kglPick, done for every track). Pit stops are built (2026-12-29, KGL_PIT, races.md RK25): five laps (Sir: \"The race should be longer\"), about 2:45, and one stop a race (go by it and a tire goes flat or the engine gives out), tires wear and slow a kart, and each racer has a helper of their own (KGL_CREW, all different) who stays in the pit lane and changes the tires; the drone stays in the boxes (the porch pirate is a mask the racer pulls on). Its race controls are built, laid out as the first Mario Kart's were (Sir: \"no gass is not automatic see how the original mario cart buttons were thats the type of configuration i want\"): a direction pad steers; gas held at the bottom, brake left, hop (held, a drift) right, look back on top; no shoulder buttons, the item used by touching it; in our own look. Left, one at a time: Tidepool Cove, Crate Rush, Breakfast Run, Moon Rover, Prism Skyway (a floating road of light that crosses over itself, no walls). Same paddock, grid and start line for all; lines and features in docs/kart-league/layouts.json. The garage shelf is now full (74 of 74): the next track's item needs more room made first (TR10). The standings board, Sprocket as champion and Champion Tune carry over from the first plan unless Sir says otherwise."
 },
 {
 "id": "look-3d",
@@ -6327,6 +6327,51 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"joggers running through the planters\", then \"pull the joggers from this park its not for joggers\"."
+},
+{
+"id": "plants-florist",
+"title": "Seabreeze Florist: the garden's detailed flowers in its buckets, vases and bouquet",
+"spec": "FL_IN",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-market",
+"title": "Lagoon Market Hall: its produce stalls laid out with real fruit and veg",
+"spec": "Lagoon Market Hall",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-palmline",
+"title": "Palmline Nursery: varied trees, shrubs and flowering pots on the staging",
+"spec": "Palmline Nursery",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-sugarhill",
+"title": "Sugar Hill plant nursery: real seedlings and flowers in the tunnels' trays",
+"spec": "ED_BUILD.nursery",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "plants-yards",
+"title": "House yards: the veg beds, tomato cages, bean canes, hollyhocks and cutting beds in the garden's detail",
+"spec": "HOUSE_YARD, the room yards",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
 },
 {
 "id": "people-images",

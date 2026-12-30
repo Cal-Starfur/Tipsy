@@ -4890,7 +4890,7 @@ function fleetBody(){
    shop columns, the monument -- solid to it still (the rest it flies over) */
 const FLY_TALL = new Set(['lamp', 'palm', 'palmDwarf', 'parktree', 'signalpost', 'column', 'monument']);
 function fleetPhys(){
-  { const sc = typeof scn === "function" ? scn() : null; if(sc && sc.ow && sc.ow.scoot) return SCOOTR.phys(!!(gscUp(sc) && gscUp(sc).motor)); }   // (HIM ON A SCOOTER: scootHop)
+  { const sc = typeof scn === "function" ? scn() : null; if(sc && gktOn(sc.ow)) return GKT.phys(); if(sc && sc.ow && sc.ow.scoot) return SCOOTR.phys(!!(gscUp(sc) && gscUp(sc).motor)); }   // (HIM ON A SCOOTER: scootHop)
   const F = FLEET[fleetCur()];
   if(!fleetCur() && typeof SKIN !== "undefined" && SKIN.upMotor) return TP_PHYS_MOTOR.D ? TP_PHYS_MOTOR : (TP_PHYS_MOTOR.D = Object.assign({}, OW_D, { vMax: OW_D.vMax*GSC_UP.motorV, accel: OW_D.accel*GSC_UP.motorA }), TP_PHYS_MOTOR);   // (Tipsey's Speed Motor)
   if(!F || !F.phys) return FLEET_PHYS_NONE;
@@ -5342,6 +5342,7 @@ function gideonStart(s){
   if(!s || !s.ow || FLEET_LOAN || fleetCur() !== 'humanoid') return;
   if(s._inside && s._inside.name === BB_IN.name) return;
   const pk = POCKETS.find(q => q.name === BB_IN.name); if(!pk) return;
+  gktSet(null);   // (his go-kart back by the shop: GKT)
   sceneDissolve(s, 600, () => {
     const items = s.items;
     owStandUpAt(s, pk.x0 + BB_IN.PAD.a, pk.y0 + BB_IN.PAD.b, Math.PI/2);
@@ -9283,6 +9284,7 @@ const SHOP_ICONS = {
   neonsign: { col: 0x2a2433, s: [["c",0x2a2433,0,0,12.5],["c",0xff5fc8,0,0,9.6,"f"],["c",0x2a2433,0,0,6.6,"f"],["r",0xffe6f6,-1,-9.2,2,1.6,"f"],["r",0x5ee8d8,-7,-0.9,14,1.8,"f"]] },
   orderticket: { col: 0xb9ae98, s: [["r",0xf7f2e4,-7,-12,14,24],["r",0xd8352a,-7,-12,14,5,"f"],["r",0x2b2e33,-4.6,-4.6,9.2,1.6,"f"],["r",0x2b2e33,-4.6,-1.4,6.2,1.6,"f"],["r",0x2b2e33,-4.6,1.8,7.8,1.6,"f"],["c",0x1f6b4a,2,7.4,2.9,"f"],["r",0xf7f2e4,0.8,6.8,2.4,1.2,"f"]] },
   picnicbasket: { col: 0xb98046, s: [["p",0x7a4c22,[-10,-1,-8,-9,-3.5,-12.5,3.5,-12.5,8,-9,10,-1,7,-1,5.4,-7.4,2.4,-9.6,-2.4,-9.6,-5.4,-7.4,-7,-1]],["p",0xb98046,[-12,0,12,0,10,11.5,-10,11.5]],["r",0x8f5e2c,-11,4,22,1.6,"f"],["r",0x8f5e2c,-10.4,8,20.8,1.6,"f"],["r",0xd8352a,-13,-2.6,26,4.2],["p",0xd8352a,[-1,1,8,1,6.5,6.6,1,8]],["r",0xf6f2e8,1.4,2.4,2.2,2.2,"f"],["r",0xf6f2e8,4.4,2.4,2.2,2.2,"f"]] },
+  gokart:    { col: 0xe0402f, s: [["r",0x8a929a,-12.4,-3.6,4.4,5],["p",0x2b2e33,[-6.4,1,-7.8,-8.4,-4.4,-9,-2.2,-1.8,2.4,-1.8,2.4,1]],["p",0x8a929a,[6,-0.8,3.2,-5.2,4.5,-6,7.8,-0.8]],["p",0xe0402f,[-10,4.8,-10,-0.6,1,-0.6,4.6,-2.4,9,-0.8,14,3.4,14,5.8,-10,5.8]],["c","W",3.4,2.2,2.6,"f"],["p",0x26262c,[0.4,-4.2,6.2,-8.6,7,-7.4,1.2,-3]],["c",0x24262c,-7.6,4.8,5.6],["c",0xf2c230,-7.6,4.8,2.6,"f"],["c",0x24262c,9.6,5.7,4.7],["c",0xf2c230,9.6,5.7,2.1,"f"]] },   // (the go-kart track's own: over its trigger, and its trophy: Sir, 2026-12-30, "use an icon for this site specifically", "this will be the trophy for beating this mission")
   kartwheel: { col: 0x2b2e33, s: [["c",0x24262c,0,0,11.5],["c",0xe6e1d4,0,0,8.4,"f"],["r",0x3b4048,-9,-2,18,4],["r",0x3b4048,-2,-1,4,10],["c",0x2f6fd0,0,0,4.2,"f"],["c",0xf4f2ec,0,0,1.9,"f"],["r",0xe0402f,-1.6,-11.4,3.2,3]] },
   propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
   oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
@@ -61314,7 +61316,7 @@ const KEY_ITEMS = [
   { id: 'sprocketgear', name: "Sprocket's gear", icon: 'sprocketgear', key: true, where: "Cone Slalom · off Sprocket" },
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
-  { id: 'picnicbasket', name: "Picnic basket", icon: 'picnicbasket', key: true, where: "Go-Kart Track · Picnic Park" },
+  { id: 'gokart', name: "Go-kart", icon: 'gokart', key: true, where: "Go-Kart Track · Picnic Park" },
   { id: 'orderticket', name: "The duel's order ticket", icon: 'orderticket', key: true, where: "Lagoon Coffee Roasters · off Sprocket" },
   { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
   { id: 'sandtrack', name: "Sandy's sand track", icon: 'sandtrack', key: true, where: "Sunset Shore · off Sandy" },
@@ -61332,6 +61334,7 @@ const KEY_ITEMS = [
   { id: 'racenumber', name: "Dario's race number", icon: 'racenumber', key: true, where: "Palmline Sprint · inside par" },
   { id: 'surfwax', name: "Mele's surf wax", icon: 'surfwax', key: true, where: "Better Balance · from Mele" },
   { id: 'sanddollar', name: "Sand dollar", icon: 'sanddollar', key: true, where: "Ripple Run · inside par" },
+  { id: 'picnicbasket', name: "Picnic basket", icon: 'picnicbasket', key: true, later: true, where: "Not given yet" },   // (Picnic Park's, till its go-kart)
   { id: 'purpleflag', name: "Purple Flag", icon: 'purpleflag', key: true, later: true, where: "Not given yet" }   // (later: ready for a mission or award to come, Sir, 2026-12-23; nothing gives it, so nobody has it)
 ];
 /* WHAT EACH MISSION GIVES HIM (Sir, 2026-12-23: things in place of the generic cups): mission -> its item and the trophy whose cup it stands
@@ -61368,7 +61371,7 @@ const KEEPSAKES = {
 const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
-  'pier-pressure': 'seashell', 'picnic-park': 'picnicbasket', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  'pier-pressure': 'seashell', 'picnic-park': 'gokart', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -83848,6 +83851,93 @@ function labTree(ta, tb, o){
   if(o.form === 'olive') for(const q of Q) if(lit(q) > 0.98) for(let k = 0; k < 3; k++){ const a = rnd()*Math.PI*2, d = rnd()*q.r*0.55;
     disc(q.x - q.r*0.2 + Math.cos(a)*d, q.y - q.r*0.25 + Math.sin(a)*d*0.8, Math.max(0.8, q.r*0.07), '#c4ccae'); }
 }
+/* ================= FLOWERS AND VEGETABLES IN THE KIT (kitFlower, kitVeg, kitStems, kitBed, kitHeap) =================
+   (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order") The community garden's own plants (the scene's flPlant,
+   vgPlant and flVine) drawn in the kit's frame (P, ctx, K), so a shop's bucket, a stall's crate and a yard's bed grow what the garden grows.
+   PLG is the few Graphics calls they make, laid on ctx (so a run's clip cuts them as it does everything else); a plant wholly off the clip
+   in force is skipped. Seeded off where it stands, never time. Plants of one bunch or bed go down far to near on screen.
+     kitFlower(a, b, z, kind, h, col, u, dk)   one flower: flPlant's kinds       kitVeg(a, b, z, kind, h, u, dk, o)   one vegetable: vgPlant's
+     kitVine(a, b, z, kind, col, u, dk)        a climber's clump (flVine)
+     kitPosy(a, b, z, r, kind, n, h, cols, seed)   n of one flower (or of a list) in a ring r out: a pot, a vase, a bucket
+     kitStems(a, b, z, r, kind, seed)          a florist's bucket's stems: 0 one kind, 1 mixed, 2 sunflowers, 3 eucalyptus, 4 gladioli
+     kitBed(a0, a1, b0, b1, z, rows, o)        a bed's planting: each row (along a; o.alongB: along b) one crop off KIT_CROP or [flower, colours, h]
+     kitHeap(a0, a1, b0, b1, z, kind, r)       a heap of fruit or veg in a crate or on a stall
+     kitCanes(a, b, z0, z1, ra, rb, col)       a wigwam of canes, runner beans up it */
+const PLG = { _c: 0, _w: 1,
+  fillStyle(c){ this._c = c; }, lineStyle(w, c){ this._w = w; this._c = c; },
+  _p(q){ ctx.beginPath(); ctx.moveTo(q[0], q[1]); for(let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]); ctx.closePath(); ctx.fillStyle = this._c; ctx.fill(); },
+  fillTriangle(a, b, c, d, e, f){ this._p([a, b, c, d, e, f]); },
+  fillRect(x, y, w, h){ this._p([x, y, x + w, y, x + w, y + h, x, y + h]); },
+  fillEllipse(x, y, w, h){ const n = w > 9 ? 14 : 9, q = []; for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2; q.push(x + Math.cos(t)*w/2, y + Math.sin(t)*h/2); } this._p(q); },
+  fillCircle(x, y, r){ this.fillEllipse(x, y, r*2, r*2); },
+  lineBetween(a, b, c, d){ ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.strokeStyle = this._c; ctx.lineWidth = this._w; ctx.stroke(); } };
+const plHex = c => typeof c === 'number' ? c : parseInt(c.slice(1), 16);
+const plU = (a, b, n) => { const v = Math.sin(a*12.9898 + b*78.233 + (n || 0)*37.719)*43758.5453; return v - Math.floor(v); };
+function plOff(a, b, z, h){   // (above the cut, or wholly off the clip in force)
+  if(CUT !== null && z > CUT) return true;
+  const c = ctx.__state && ctx.__state.clip; if(!c) return false;
+  const p = P(a, b, z), t = P(a, b, z + h), r = 24*K; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(const q of c){ if(q.x < x0) x0 = q.x; if(q.x > x1) x1 = q.x; if(q.y < y0) y0 = q.y; if(q.y > y1) y1 = q.y; }
+  return p.x + r < x0 || p.x - r > x1 || p.y + r < y0 || t.y - r > y1;
+}
+const plThis = m => ({ K: K*(m || 1), vgBeanTier: WorldScene.prototype.vgBeanTier });
+function kitFlower(a, b, z, kind, h, col, u, dk){ P(a, b, z + h); if(!plOff(a, b, z, h)) WorldScene.prototype.flPlant.call(plThis(), PLG, P, a, b, z, kind, h, plHex(col), !!dk, u != null ? u : plU(a, b)); }
+function kitVeg(a, b, z, kind, h, u, dk, o){ P(a, b, z + h); if(!plOff(a, b, z, h)) WorldScene.prototype.vgPlant.call(plThis(o && o.s), PLG, P, a, b, z, kind, h, !!dk, u != null ? u : plU(a, b), o); }
+function kitVine(a, b, z, kind, col, u, dk){ if(!plOff(a, b, z, 8)) WorldScene.prototype.flVine.call(plThis(), PLG, P, a, b, z, kind, plHex(col), u != null ? u : plU(a, b, z), !!dk); }
+/* the cutting flowers and their colours, their height in a bucket, how many fill one */
+const KIT_CUT = { rose: [['#e07a94', '#c2303a', '#f6efe0', '#f0a060', '#f2c14e'], 22, 5], tulip: [['#f0c43a', '#d23a34', '#b884d4', '#f49ab4', '#f6efe0'], 25, 8], zinnia: [['#e8506e', '#f0862e', '#d23a34', '#e86ab0'], 26, 8],
+  daisy: [['#f8f6ee'], 20, 6], cosmos: [['#e88ac0', '#f4dcea', '#c23a7a'], 28, 6], lavender: [['#8a70c8'], 25, 5], delphinium: [['#5a78d4', '#8f7ad8', '#b8c4f0'], 42, 6], marigold: [['#f09a1e', '#f2c430'], 15, 6], poppy: [['#dc3a2a', '#f0862e'], 26, 7], sweetpea: [['#e89ac0', '#b48ad8', '#f6dce6'], 30, 6],
+  gladiolus: [['#e86a8a', '#f08a5a', '#f6e8d8', '#c23a6a'], 66, 6], eucalyptus: [['#8fb0a0'], 62, 6] };
+function plFarNear(L){ for(const q of L) q.k = P(q.a, q.b, 0).y; return L.sort((p, q) => p.k - q.k); }
+function kitPosy(a, b, z, r, kind, n, h, cols, seed){
+  const L = [], x0 = P(a, b, z).x; for(let i = 0; i < n; i++){ const t = (i + plU(seed, i)*0.5)/n*Math.PI*2, d = i === 0 && n > 4 ? 0 : r*(0.55 + plU(seed, i, 2)*0.4); L.push({ a: a + Math.cos(t)*d, b: b + Math.sin(t)*d, i }); }
+  for(const q of plFarNear(L)){ const kd = Array.isArray(kind) ? kind[q.i % kind.length] : kind, C = cols || KIT_CUT[kd][0], hh = (h || KIT_CUT[kd][1])*(0.86 + plU(seed, q.i, 5)*0.26);
+    kitFlower(q.a, q.b, z, kd, hh, C[Math.floor(plU(seed, q.i, 7)*C.length)], plU(seed, q.i, 9), P(q.a, q.b, z).x > x0 + r*0.45*K); } }
+const KIT_CUT_ONE = ['rose', 'tulip', 'zinnia', 'lavender', 'daisy', 'rose', 'delphinium', 'cosmos', 'tulip'];
+function kitStems(a, b, z, r, kind, seed){
+  if(kind === 2){ const L = [0, 1, 2].map(i => ({ a: a + Math.cos(i*2.1 + seed)*r*0.62, b: b + Math.sin(i*2.1 + seed)*r*0.62, i })); for(const q of plFarNear(L)) kitVeg(q.a, q.b, z, 'sunflower', 54 + q.i*9, plU(seed, q.i), false); return; }
+  if(kind === 1) return kitPosy(a, b, z, r*0.72, ['zinnia', 'rose', 'delphinium', 'daisy', 'cosmos', 'tulip'], 7, 0, null, seed);
+  const kd = kind === 3 ? 'eucalyptus' : kind === 4 ? 'gladiolus' : KIT_CUT_ONE[seed % KIT_CUT_ONE.length], q = KIT_CUT[kd]; kitPosy(a, b, z, r*0.72, kd, q[2], 0, kind === 3 ? q[0] : [q[0][Math.floor(seed/3) % q[0].length]], seed);
+}
+/* a crop's spacing along its row, the row's own width, its height */
+const KIT_CROP = { lettuce: [20, 19, 10], cabbage: [27, 25, 12], carrot: [10.5, 14, 19], tomato: [27, 27, 60], sunflower: [25, 27, 84], corn: [22, 22, 80], pumpkin: [32, 27, 16], beans: [23, 25, 66], pepper: [22, 22, 32], okra: [26, 24, 62], collard: [25, 24, 22],
+  kale: [22, 22, 22], herb: [15, 15, 11], strawberry: [18, 17, 9], seedling: [9, 10, 8] };
+function kitBed(a0, a1, b0, b1, z, rows, o){
+  o = o || {}; const ab = !!o.alongB, u0 = ab ? b0 : a0, u1 = ab ? b1 : a1, v0 = ab ? a0 : b0, v1 = ab ? a1 : b1, L = [], W = rows.map(r => Array.isArray(r) ? 14 : KIT_CROP[typeof r === 'string' ? r : r.k][1]), sum = W.reduce((m, w) => m + w, 0);
+  let v = v0; rows.forEach((r, j) => { const w = W[j]*(v1 - v0)/sum, vm = v + w/2; v += w; const fl = Array.isArray(r), Q = fl ? null : typeof r === 'string' ? { k: r } : r, gap = fl ? 13 : (Q.gap || KIT_CROP[Q.k][0]), n = Math.max(1, Math.floor((u1 - u0)/gap));
+    for(let i = 0; i < n; i++){ const u = u0 + (u1 - u0)*(i + 0.5)/n + (plU(i, vm) - 0.5)*gap*0.16, vv = vm + (plU(i, vm, 3) - 0.5)*Math.min(4, w*0.16), a = ab ? vv : u, b = ab ? u : vv; L.push({ a, b, fl: fl ? r : null, Q, u: plU(a, b), i }); } });
+  const xs = [P(a0, b0, z).x, P(a1, b0, z).x, P(a0, b1, z).x, P(a1, b1, z).x], xd = Math.min(...xs) + (Math.max(...xs) - Math.min(...xs))*0.8;
+  for(const q of plFarNear(L)){ const dk = P(q.a, q.b, z).x > xd; if(q.fl) kitFlower(q.a, q.b, z, q.fl[0], q.fl[2]*(0.88 + q.u*0.22), q.fl[1][Math.floor(plU(q.a, q.b, 4)*q.fl[1].length)], q.u, dk);
+    else { const oo = Object.assign({}, q.Q.o); if(q.Q.k === 'lettuce' && q.i % 3 === 1) oo.red = true; if(q.Q.k === 'pumpkin' && q.Q.fruit !== false && q.i % 3 === 1) oo.fruit = true; kitVeg(q.a, q.b, z, q.Q.k, (q.Q.h || KIT_CROP[q.Q.k][2])*(0.92 + q.u*0.16), q.u, dk, oo); } }
+}
+/* a heap: round fruit in two courses, far to near, each its shaded side, its lit side, a glint and its own mark (a tomato's star, an apple's stalk, a lemon's
+   tip, an aubergine's cap); heads (cabbage, lettuce) stood in rows; carrots and corn laid across in bunches */
+const KIT_FRUIT = { tomato: 0xdc3a2a, orange: 0xf0902a, lemon: 0xf2d23a, lime: 0x7cb342, apple: 0xc8302c, greenapple: 0x9cc850, aubergine: 0x4a2a5a, potato: 0xb8946a, onion: 0xc88a4a, pepper: 0xd8322a, yellowpepper: 0xf0b428, plum: 0x6a3a6a, peach: 0xf0a468, melon: 0x8ab060, mango: 0xf0a83a };
+function kitHeap(a0, a1, b0, b1, z, kind, r){
+  const g = PLG, sh = parkPlantShade, mix = parkPlantMix, ell = (x, y, rx, ry, c) => { g._c = c; g.fillEllipse(x, y, rx*2*K, ry*2*K); };
+  if(kind === 'cabbage' || kind === 'lettuce'){ const w = kind === 'cabbage' ? 20 : 17, na = Math.max(1, Math.round((a1 - a0)/w)), nb = Math.max(1, Math.round((b1 - b0)/w)), L = []; for(let i = 0; i < na; i++) for(let j = 0; j < nb; j++) L.push({ a: a0 + (a1 - a0)*(i + 0.5)/na, b: b0 + (b1 - b0)*(j + 0.5)/nb, i, j });
+    for(const q of plFarNear(L)) kitVeg(q.a, q.b, z, kind, 10, plU(q.a, q.b), false, { red: (q.i + q.j) % 3 === 1 }); return; }
+  if(kind === 'carrot' || kind === 'corn' || kind === 'leek'){ const st = kind === 'corn' ? 4.6 : 3.4, L = []; for(let c = 0; c < 2; c++) for(let b = b0 + 2 + c*st*0.5; b < b1 - 1 - c*2; b += st) L.push({ b, c });
+    L.sort((p, q) => p.c - q.c); const am = (a0 + a1)/2, hl = (a1 - a0)/2 - 1;
+    for(const q of L){ const zz = z + 2 + q.c*3.4, j = (plU(q.b, a0) - 0.5)*3, p = P(am - hl + j, q.b, zz), m = P(am + hl*0.25 + j, q.b, zz), e = P(am + hl + j, q.b, zz + 1), ln = (x, y, w, c) => { g.lineStyle(Math.max(1, w*K), c); g.lineBetween(x.x, x.y, y.x, y.y); };
+      if(kind === 'carrot'){ ln(p, m, 3, 0xd8701e); ln({ x: p.x, y: p.y - 0.6*K }, { x: m.x, y: m.y - 0.6*K }, 1.3, 0xf49a44); for(const d of [-2, 0, 2]) ln(m, { x: e.x, y: e.y + d*K }, 1.2, d ? 0x4f8a3e : 0x6db04c); }
+      else if(kind === 'leek'){ ln(p, m, 3, 0xe4ead2); ln({ x: p.x, y: p.y - 0.6*K }, { x: m.x, y: m.y - 0.6*K }, 1.2, 0xfaf8ec); for(const d of [-1.6, 0, 1.6]) ln(m, { x: e.x, y: e.y + d*K }, 2, d ? 0x4f8a5a : 0x74a86c); }
+      else { ln(p, m, 4.2, 0xe0b030); ln({ x: p.x, y: p.y - 0.9*K }, { x: m.x, y: m.y - 0.9*K }, 1.8, 0xf6d85c); ln(m, e, 4, 0x7cac4c); ln({ x: m.x, y: m.y - 0.8*K }, { x: e.x, y: e.y - 0.8*K }, 1.5, 0xa2cc6c); } } return; }
+  const c0 = KIT_FRUIT[kind] || 0xdc3a2a, L = []; for(let c = 0; c < 2; c++){ const p = c*r*0.95, na = Math.max(1, Math.floor((a1 - a0 - p*2)/(r*1.86))), nb = Math.max(1, Math.floor((b1 - b0 - p*2)/(r*1.86))); for(let i = 0; i < na; i++) for(let j = 0; j < nb; j++){ const a = a0 + p + (a1 - a0 - p*2)*(i + 0.5)/na + (plU(i, j, c) - 0.5)*r*0.35, b = b0 + p + (b1 - b0 - p*2)*(j + 0.5)/nb; L.push({ a, b, c, z: z + r*(0.6 + c*1.05) }); } }
+  plFarNear(L).sort((p, q) => p.c - q.c || p.k - q.k); const long = kind === 'aubergine' || kind === 'lemon' || kind === 'mango' || kind === 'potato' ? 1.24 : 1;
+  for(const q of L){ if(plOff(q.a, q.b, q.z, r)) continue; const s = P(q.a, q.b, q.z), v = plU(q.a, q.b, 8), c = kind === 'tomato' && v > 0.86 ? 0xe88a3a : kind === 'apple' && v > 0.7 ? 0xd8584a : sh(c0, 0.94 + v*0.12), rx = r*long;
+    ell(s.x, s.y, rx, r, sh(c, 0.7)); ell(s.x - rx*0.16*K, s.y - r*0.18*K, rx*0.8, r*0.78, sh(c, 1.04)); ell(s.x - rx*0.38*K, s.y - r*0.42*K, rx*0.22, r*0.18, mix(c, 0xffffff, 0.6));
+    if(kind === 'tomato' || kind === 'pepper' || kind === 'yellowpepper'){ g._c = 0x3f7a34; const y = s.y - r*0.6*K; g.fillTriangle(s.x - r*0.55*K, y, s.x + r*0.55*K, y, s.x, y + r*0.34*K); g.fillTriangle(s.x - r*0.12*K, y, s.x + r*0.16*K, y, s.x + r*0.1*K, y - r*0.4*K); }
+    else if(kind === 'apple' || kind === 'greenapple' || kind === 'melon'){ g.lineStyle(Math.max(1, 0.7*K), 0x5a4024); g.lineBetween(s.x, s.y - r*0.6*K, s.x + r*0.25*K, s.y - r*1.1*K); }
+    else if(kind === 'aubergine'){ g._c = 0x5a8a42; g.fillTriangle(s.x + rx*0.55*K, s.y - r*0.7*K, s.x + rx*1.15*K, s.y - r*0.3*K, s.x + rx*0.45*K, s.y + r*0.1*K); }
+    else if(kind === 'lemon' || kind === 'lime') ell(s.x + rx*0.95*K, s.y + r*0.1*K, r*0.22, r*0.18, sh(c, 0.86)); }
+}
+function kitCanes(a, b, z0, z1, ra, rb, col){
+  const at = (i, f) => { const t = i/4*Math.PI*2 + 0.785; return [a + Math.cos(t)*ra*1.41*(1 - f), b + Math.sin(t)*rb*1.41*(1 - f)]; }, C = plFarNear([0, 1, 2, 3].map(i => { const q = at(i, 0); return { a: q[0], b: q[1], i }; }));
+  for(const q of C){ tube(q.a, q.b, z0, a, b, z1, 0.9, '#c4a470'); const n = Math.max(3, Math.round((z1 - z0)/11)); for(let k = 0; k < n; k++){ const f = 0.05 + k/n*0.9, p = at(q.i, f); kitVine(p[0], p[1], z0 + (z1 - z0)*f, 'sweetpea', col || '#e0402e', plU(q.i, k, a), P(p[0], p[1], 0).x > P(a, b, 0).x + 2*K); } }
+}
+/* a crate of slats, o.g its boards' colour, heaped (kitHeap) */
+function kitCrate(a0, a1, b0, b1, z, h, kind, r, col){ const c = col || '#c49a62'; box(a0, a1, b0, b1, z, z + h, shade(c, 0.5), c, shade(c, 0.8)); for(let k = 1; k < 3; k++){ F(a0, a1, z + h*k/3 - 0.4, z + h*k/3 + 0.4, shade(c, 0.6), null, 0, b1 + 0.1); S(a1 + 0.1, b0, b1, z + h*k/3 - 0.4, z + h*k/3 + 0.4, shade(c, 0.5)); }
+  kitHeap(a0 + 1.5, a1 - 1.5, b0 + 1.5, b1 - 1.5, z + h - 1, kind, r); }
 /* ================= THE CACTUS KIT (houseCactus) =================
    (Sir, 2026-12-02: "the catus themselves could use an improvement pass so if we use them elsewhere they are up to par with our
    other trees") Built off the house kit's tree (the crown in three coats: the whole mass in shade, each part's body, its lit face),
@@ -93988,11 +94078,9 @@ function houseCanopy(fn){
     items.push({ a: 970, b: 1070, z: 0, solids: [solid(950, 990, 1046, 1088, 40, 'chair')], draw: adir(970, 1070, '#e8c94a', false) });
     items.push({ a: 1000, b: 1170, z: 0, solids: [solid(984, 1024, 1150, 1190, 40, 'chair')], draw: adir(994, 1170, '#f4f0e6', true) });
     /* (the raised beds along the south wall, runs: the board box, its soil, the tomatoes in their wire cages -- low, under the near wall's cut) */
-    runPiece(items, 690, 1120, 1386, 1440, 66, (s0, s1) => [solid(s0, s1, 1386, 1440, 26, 'raised bed')], () => {
+    runPiece(items, 690, 1120, 1386, 1440, 78, (s0, s1) => [solid(s0, s1, 1386, 1440, 26, 'raised bed')], () => {
       box(690, 1120, 1386, 1440, 0, 24, '#a8845a', '#98744a', '#86643e'); T(694, 1116, 1390, 1436, 22, '#5a4632');
-      for(let a = 712; a < 1110; a += 46){ for(const [da, db, z, r] of [[-6, -4, 34, 10], [6, 2, 40, 10], [0, 6, 50, 8]]) ball(a + da, 1413 + db, z, r, '#4a7a3e');
-        for(const [da, db, z] of [[-8, 4, 36], [7, -2, 44], [2, 8, 30]]) ball(a + da, 1413 + db, z, 3.4, '#d0402f');
-        for(const [da, db] of [[-12, -10], [12, -10], [-12, 10], [12, 10]]) tube(a + da, 1413 + db, 22, a + da*0.8, 1413 + db*0.8, 64, 0.5, '#9aa0a6'); }
+      kitBed(698, 1112, 1391, 1435, 21, [{ k: 'tomato', h: 44 }, 'herb']);
     }, { pad: 3 });
     /* (the picnic table: its far bench, the table on its A-frames, its near bench, each its own piece; a kettle grill; the wheelbarrow of cuttings) */
     const pbench = b0 => () => { for(const a of [1012, 1108]) box(a, a + 5, b0 + 1, b0 + 11, 0, 18, '#a8845a', '#98744a', '#86643e'); box(1004, 1116, b0, b0 + 12, 18, 22, '#c49a6a', '#a8845a', '#8a6a42'); };
@@ -94464,7 +94552,7 @@ function houseCanopy(fn){
       tube(204, 1056, 26, 220, 1068, 26, 1.6, '#8a6644'); tube(208, 1058, 52, 212, 1062, 27, 1.6, '#a07a52'); box(206, 214, 1058, 1062, 50, 60, '#8a8e94', '#7a7e84', '#6a6e74'); } });
     const bed = (b0) => { items.push({ a: 170, b: b0 + 30, z: 0, solids: [solid(60, 280, b0, b0 + 60, 30, 'raised bed')], draw: () => {
       box(60, 280, b0, b0 + 60, 0, 26, '#a08060', '#8a6a4c', '#76583c'); T(64, 276, b0 + 4, b0 + 56, 24, '#4a3a2a');
-      for(let a = 76; a < 270; a += 22) for(const db of [16, 40]){ const bb = b0 + db; tube(a, bb, 24, a - 4, bb - 2, 36, 1.2, '#4e8a3a'); tube(a, bb, 24, a + 4, bb + 1, 38, 1.2, '#5e9a44'); ball(a, bb, 38, 5, (a + db) % 3 ? '#5e9a44' : cranL); } } }); };
+      kitBed(66, 274, b0 + 5, b0 + 55, 24, b0 < 1200 ? ['kale', 'carrot', 'lettuce'] : ['cabbage', 'strawberry']); } }); };
     bed(1150); bed(1270);
     items.push({ a: 510, b: 1260, z: 0, solids: [solid(484, 536, 1234, 1286, 22, 'fire pit')], draw: () => {
       cyl(510, 1260, 0, 18, 26, '#8a8478', '#9a9488'); plateCircle(510, 1260, 18.1, 20, '#2a2420', null, 0);
@@ -95255,7 +95343,7 @@ function houseCanopy(fn){
     /* ======== THE YARD (open to the sky: raised beds, a driftwood woodpile, a fire pit, two Adirondack chairs) ======== */
     const bed = (a0, a1, b0, b1) => () => {
       box(a0, a1, b0, b1, 0, 22, '#a8603a', '#a8603a', '#8a4e2e'); T(a0 + 4, a1 - 4, b0 + 4, b1 - 4, 20, '#4a3a28');
-      for(let a = a0 + 14, k = 0; a < a1 - 8; a += 18, k++) for(let b = b0 + 16; b < b1 - 8; b += 26){ ball(a, b, 25, 7, k % 3 === 2 ? '#c8352e' : '#6a9a48'); ball(a + 4, b + 3, 28, 5, '#7aaa58'); } };
+      kitBed(a0 + 5, a1 - 5, b0 + 5, b1 - 5, 20, a0 < 200 ? [{ k: 'tomato', h: 46 }, 'carrot', 'lettuce'] : ['kale', 'cabbage', 'strawberry']); };
     items.push({ a: 140, b: 150, z: 0, dk: 120, solids: [solid(60, 220, 70, 150, 26, 'raised bed')], draw: bed(60, 220, 70, 150) });
     items.push({ a: 340, b: 150, z: 0, dk: 320, solids: [solid(260, 420, 70, 150, 26, 'raised bed')], draw: bed(260, 420, 70, 150) });
     items.push({ a: 700, b: 100, z: 0, dk: 640, solids: [solid(640, 760, 60, 110, 44, 'woodpile')], draw: () => {
@@ -98764,8 +98852,7 @@ function houseCanopy(fn){
     }
     for(const b0 of [1060, 1190]) runPiece(items, 80, 300, b0, b0 + 60, 40, (s0, s1) => [solid(s0, s1, b0, b0 + 60, 30, 'bed')], () => {
       box(80, 300, b0, b0 + 60, 0, 26, walnutL, walnut, walnutD); T(84, 296, b0 + 4, b0 + 56, 24, '#4a3a2a');
-      for(let a = 94; a < 292; a += 16) for(const db of [16, 42]){ const bb = b0 + db, c = ((a/16 + db) | 0) % 3 === 0 ? '#6ab04a' : ((a/16 + db) | 0) % 3 === 1 ? '#4e8a3a' : '#8a5a8a';
-        for(const [da, dbb] of [[-4, -3], [3, 2], [0, -1]]) tube(a, bb, 24, a + da, bb + dbb, 36 + (a % 5), 1.1, c); ball(a, bb, 38, 5, c); }
+      kitBed(85, 295, b0 + 5, b0 + 55, 24, [{ k: 'herb', o: { c: 0x4e8a3a } }, { k: 'herb', o: { c: 0x8a5a8a, fl: 0xc88ad0 } }, { k: 'herb', o: { c: 0x6ab04a } }]);
     }, { pad: 3 });
     items.push({ a: 520, b: 1080, z: 0, solids: [solid(492, 548, 1052, 1108, 62, 'water jar')], draw: () => {
       cyl(520, 1080, 0, 10, 20, '#6a3a1a'); cyl(520, 1080, 10, 48, 28, '#7a4a24'); cyl(520, 1080, 48, 58, 22, '#6a3a1a'); cyl(520, 1080, 58, 62, 18, '#8a5a30', '#2a3a4a');
@@ -101827,7 +101914,7 @@ function houseCanopy(fn){
       box(1040, 1260, 1000, 1070, 0, 28, '#a8845a', '#8a6a44', '#6e5434'); T(1046, 1254, 1006, 1064, 26, '#5a4028');
     }, { pad: 3 });
     items.push({ a: 1261, b: 1071, z: 0, draw: () => {
-      for(let a = 1058; a < 1250; a += 24) for(const b of [1018, 1050]){ const c = ['#6a9a4a', '#8aaa6a', '#5a8a5a', '#9a8ac0'][(a/24 + (b > 1030 ? 1 : 0)) % 4 | 0]; tube(a, b, 26, a, b, 32, 0.8, '#4a7a3a'); ball(a, b, 34, 7, c); } } });
+      kitBed(1048, 1252, 1008, 1062, 26, [['lavender', ['#8a70c8'], 22], { k: 'herb', o: { c: 0x5a8a5a } }, { k: 'herb', o: { c: 0x8aaa6a, fl: 0xf4f0f6 } }]); } });
     /* (two Adirondack chairs at a fire bowl: the north chair facing south -- its slatted back on the far side, the seat, the arms; the fire bowl and
        its logs; the east chair facing west -- the seat, the arms, its back on the near side) */
     items.push({ a: 1380, b: 1090, z: 0, solids: [solid(1350, 1410, 1060, 1116, 50, 'chair')], draw: () => {
@@ -102311,9 +102398,10 @@ function houseCanopy(fn){
     items.push({ a: 412, b: 160, z: 0, dk: 296, solids: [solid(394, 422, 150, 172, 40, 'cooler')], draw: () => { box(394, 422, 150, 172, 0, 22, '#f4f2ec', '#2a4aa0', '#22408a'); box(394, 422, 150, 172, 22, 26, '#f4f2ec', '#f4f2ec', '#d8d4cc'); } });
     /* (tomato cages down the strip beside the garage, behind the hall: a wire cone of rings, the vines, the red fruit) */
     for(const b of [400, 470, 540, 610]) items.push({ a: 512, b: b + 14, z: 0, solids: [solid(486, 514, b - 14, b + 14, 90, 'tomatoes')], draw: () => {
-      for(let k = 0; k < 9; k++){ const t = k*2.1, r = 10 + (k % 3)*2; poly([P(500, b, 0), P(500 + r*Math.cos(t), b + r*Math.sin(t), 40 + k*5), P(500 + (r - 4)*Math.cos(t + 0.6), b + (r - 4)*Math.sin(t + 0.6), 60 + k*3)], k % 2 ? '#4a8a3e' : '#3a7a34', '#2a5a26', 0.6); }
+      kitVeg(500, b, 0, 'tomato', 86);
+      for(const t of [0.3, 2.4, 4.5]) tube(500 + 6*Math.cos(t), b + 6*Math.sin(t), 0, 500 + 13*Math.cos(t), b + 13*Math.sin(t), 88, 0.5, '#9aa0a6');
       for(const z of [30, 60, 88]){ const q = []; for(let i = 0; i < 14; i++){ const t = i/14*Math.PI*2, r = 6 + z*0.08; q.push(P(500 + r*Math.cos(t), b + r*Math.sin(t), z)); } poly(q, null, '#9aa0a6', 0.8); }
-      for(const [da, db, z] of [[6, 8, 46], [-5, 9, 62], [8, -2, 74], [2, 10, 30]]) ball(500 + da, b + db, z, 3.4, '#c8342a'); } });
+      } });
 
     /* ---- THE FRONT DOOR (H3, doors D13): it stands open, swung in against the front wall's inside on its hinge (the doorway's west jamb), from
        inside a half door cut to the front wall's height, its panels on the face the eye sees (east); from the street, through the doorway, the
@@ -102459,7 +102547,7 @@ function houseCanopy(fn){
     T(-1, W + 1, -1, HB0 - GW, 0.5, dirt); T(HE1, GA0 - GW, HB0 - GW, D, 0.5, dirt); T(GA0 - GW, W + 1, HB0 - GW, GB0 - GW, 0.5, dirt);
     for(const [a0, a1, b0, b1] of [[20, 140, 40, 120], [300, 460, 60, 150], [HE1 + 6, GA0 - GW - 6, 700, 760], [HE1 + 6, GA0 - GW - 6, 1260, 1400], [880, 960, 560, 640]]) T(a0, a1, b0, b1, 0.6, grass);
     /* (the vegetable rows behind the garage, flat on the ground: dark tilled soil, cabbages and dill in lines) */
-    for(let b = 150; b < 560; b += 70){ T(660, 940, b, b + 40, 0.6, '#6a5a3c'); for(let a = 676; a < 930; a += 26) plateCircle(a, b + 20, 0.7, b < 360 ? 11 : 6, b < 360 ? '#8ab060' : '#6a9a48', b < 360 ? '#5a7a3a' : null, 0.8); }
+    for(let b = 150; b < 560; b += 70){ T(660, 940, b, b + 40, 0.6, '#6a5a3c'); for(let a = 676; a < 930; a += b < 360 ? 26 : 15) kitVeg(a, b + 20, 0.7, b < 360 ? 'cabbage' : 'carrot', b < 360 ? 12 : 24); }
     for(let a = 40; a < 440; a += 60) T(a, a + 30, 180, 210, 0.6, '#a8a296');   // (the stepping stones behind the house)
     T(GA0, W, GB0, D, 0.5, '#a19c90'); for(const b of [980, 1240]) T(GA0, W, b, b + 0.8, 0.7, '#8a867c');
     plateCircle(815, 1310, 0.8, 26, '#8a857a', null, 0); plateCircle(920, 840, 0.8, 18, '#c89a4a', null, 0);   // (an oil stain; honey spilt under the extractor)
@@ -105205,10 +105293,9 @@ function houseCanopy(fn){
       plateCircle(560, 1060, 34.1, 23, '#4a3424', null, 0); tube(560, 1060, 34, 562, 1058, 100, 2.4, '#6a4e32');
       for(const [da, db, dz] of [[-18, -6, 130], [16, -8, 124], [-12, 10, 112], [14, 8, 104], [0, -4, 146], [-20, 2, 106], [20, 0, 138], [4, 6, 118]]) ball(560 + da, 1060 + db, dz, 13, (da + dz) % 3 ? '#3e7a34' : '#4e8a3e');
       for(const [da, db, dz] of [[-14, 6, 118], [10, 10, 108], [18, -2, 134], [-6, -8, 150], [-22, 4, 110]]) ball(560 + da, 1060 + db + 8, dz, 4, '#f4d42a'); } });
-    runPiece(items, 60, 340, 1290, 1340, 40, (s0, s1) => [solid(s0, s1, 1290, 1340, 30, 'raised bed')], () => {
+    runPiece(items, 60, 340, 1290, 1340, 62, (s0, s1) => [solid(s0, s1, 1290, 1340, 30, 'raised bed')], () => {
       box(60, 340, 1290, 1340, 0, 22, '#9a7a56', '#8a6a48', '#6e5438'); T(64, 336, 1294, 1336, 22.1, '#5a4430');
-      for(let a = 76, k = 0; a < 330; a += 24, k++){ for(const [da, db, dz] of [[-5, -4, 32], [4, -2, 36], [0, 4, 30], [-3, 2, 40]]) ball(a + da, 1315 + db, dz, 5, '#4e8a3e');
-        for(const [da, db, dz] of [[-4, 4, 30], [5, 3, 34]]) ball(a + da, 1315 + db + 4, dz, 2.6, k % 3 ? red : '#e8742a'); }
+      kitBed(66, 334, 1295, 1335, 22, [{ k: 'pepper', o: { c: 0xd8322a } }, { k: 'pepper', h: 26, o: { c: 0xe8742a } }]);
     }, { pad: 3 });
     items.push({ a: 515, b: 176, z: 0, solids: [solid(470, 560, 130, 176, 64, 'bins')], draw: () => {
       for(const [a, c] of [[492, '#2e5a3a'], [538, '#2a4a7a']]){ box(a - 18, a + 18, 134, 174, 0, 56, shade(c, 1.08), c, shade(c, .78)); box(a - 20, a + 20, 132, 176, 56, 62, shade(c, 1.15), shade(c, .9), shade(c, .7)); } } });
@@ -108795,8 +108882,7 @@ function houseCanopy(fn){
       box(60, 420, 168, 200, 0, 14, '#8a6a42', '#7a5a38', '#5e442a'); T(64, 416, 172, 196, 14.1, '#5a4030');
       for(let a = 84; a < 410; a += 46){
         for(const z of [24, 44, 64]) { const q = ring(a, 184, z, 9 + (z - 24)*0.08, 12); poly(q.concat([q[0]]), null, '#8a8e94', 0.8); }
-        for(const [da, db, dz, r] of [[0, 0, 30, 8], [-4, 2, 46, 7], [4, -2, 58, 6], [0, 3, 68, 5]]) ball(a + da, 184 + db, dz, r, '#4a7a3a');
-        for(const [da, dz, col] of [[-5, 36, '#c83a2e'], [6, 50, '#d84a2a'], [-3, 60, '#e8a03a']]) ball(a + da, 192, dz, 3.4, col);
+        kitVeg(a, 184, 14, 'tomato', 56);
         for(const da of [-9, 9]) tube(a + da, 184, 14, a + da, 184, 68, 0.6, '#8a8e94'); } } });
     for(const b of [430, 600]) items.push({ a: 555, b: b + 14, z: 0, solids: [solid(541, 569, b - 14, b + 14, 44, 'gardenia')], draw: () => {
       cyl(555, b, 0, 18, 12, '#e8e4dc'); plateCircle(555, b, 18, 12, '#f0ece4', '#c8c4bc', 0.8); for(const [da, db, dz] of [[-4, -3, 26], [4, -2, 28], [0, 4, 32], [0, 0, 38]]) ball(555 + da, b + db, dz, 7, '#2e5a32');
@@ -114243,9 +114329,7 @@ function houseCanopy(fn){
        peppers, far row then near) */
     runPiece(items, 900, 1240, 980, 1040, 60, (s0, s1) => [solid(s0, s1, 980, 1040, 24, 'bed')], () => {
       box(900, 1240, 980, 1040, 0, 22, cypL, cyp, cypD); T(904, 1236, 984, 1036, 22.1, '#5a4430');
-      for(const pb of [998, 1022]) for(let a = 920; a < 1236; a += 36){ const s = ((a*7 + pb) % 5)/10 + 0.8;
-        tube(a, pb, 22, a, pb, 22 + 22*s, 1, '#3a6a2a'); ball(a - 4, pb, 22 + 26*s, 8*s, '#3a7a32', '#5a9a42'); ball(a + 5, pb + 2, 22 + 30*s, 7*s, '#3a7a32', '#5a9a42');
-        for(const [da, dz, c] of [[-6, 18, pep], [6, 22, pepO], [0, 28, pep]]) ball(a + da, pb + 6, 22 + dz*s, 2.4, (a + pb) % 3 ? c : '#f2d23a'); }
+      kitBed(906, 1234, 986, 1034, 22, [{ k: 'pepper', o: { c: 0xd8322a } }, { k: 'pepper', h: 28, o: { c: 0xf28a1a } }]);
     }, { pad: 3 });
     /* (Jamie's pepper-drying rack in the sun (a 1196..1244, b 1180..1260): its far legs, three screened trays of peppers bottom to top, the near leg) */
     items.push({ a: 1220, b: 1220, z: 0, solids: [solid(1192, 1248, 1176, 1264, 90, 'drying rack')], draw: () => {
@@ -114474,12 +114558,8 @@ function houseCanopy(fn){
       chairPieces(items, a, b, th, base, back, [solid(a - 19, a + 19, b - 19, b + 19, 60, 'chair')], { off: 16, under }); };
     /* (an okra plant: its stalk, its broad leaves far to near, the pods standing up, a pale yellow flower; a collard: its big blue-green leaves round
        its heart; a marigold: its stem, three orange heads) */
-    const okra = (a, b, z) => { tube(a, b, z, a, b, z + 46, 1.4, '#5a7a3a');
-      for(const [da, db, dz] of [[-8, -5, 30], [7, -6, 38], [-6, 6, 22], [8, 5, 28], [0, 0, 46]]) ball(a + da, b + db, z + dz, 7, '#4f8a3e', '#62a04e');
-      for(const [da, db, dz] of [[-4, 5, 34], [4, 6, 40], [1, 7, 26]]) tube(a + da, b + db, z + dz, a + da, b + db, z + dz + 8, 1.8, '#6aa04a');
-      ball(a + 3, b + 8, z + 48, 3.4, '#f4e890'); };
-    const collard = (a, b, z) => { for(const [da, db, dz, r] of [[-6, -6, 8, 8], [6, -5, 10, 8], [-7, 5, 6, 8], [6, 6, 7, 8], [0, 0, 14, 6]]) ball(a + da, b + db, z + dz, r, '#4a7a6a', '#5e9080'); };
-    const marigold = (a, b, z) => { tube(a, b, z, a, b, z + 12, 0.8, '#4a6a2a'); for(const [da, db] of [[-4, -2], [3, 1], [0, 4]]) ball(a + da, b + db, z + 14, 4.4, '#f0a020', '#f8c040'); };
+    const okra = (a, b, z) => kitVeg(a, b, z, 'okra', 56), collard = (a, b, z) => kitVeg(a, b, z, 'collard', 22);
+    const marigold = (a, b, z) => { for(const [da, db] of [[-4, -7], [4, 0], [-3, 7]]) kitFlower(a + da, b + db, z, 'marigold', 14, da > 0 ? '#f2c430' : '#f09a1e'); };
 
     /* ---- THE FLOOR: the cottage's cypress boards laid front to back (their joints along b, staggered butts), the front room's floor painted in a grey-
        and-cream check, the kitchen's slate; the garage's concrete; the yard's earth and grass; the bocce court's crushed shell; the hall's boards through
@@ -115420,16 +115500,14 @@ function houseCanopy(fn){
     items.push({ a: 160, b: 112, z: 0, dk: 70, solids: [solid(60, 200, 50, 110, 40, 'cold frame')], draw: () => {
       box(60, 200, 50, 60, 0, 40, '#b89060', '#a88050', '#886030');
       box(60, 64, 60, 110, 0, 30, '#b89060', '#a88050', '#886030');
-      for(let b = 70; b < 104; b += 16) for(let a = 74; a < 196; a += 22){ ball(a, b, 4, 6, '#7ab84a'); ball(a + 2, b - 1, 7, 3.6, '#9ad86a'); }
+      kitBed(66, 194, 62, 104, 0, ['lettuce', 'lettuce']);
       box(64, 196, 106, 110, 0, 22, '#b89060', '#a88050', '#886030'); box(196, 200, 60, 110, 0, 30, '#b89060', '#a88050', '#886030');
       poly([P(60, 50, 40), P(200, 50, 40), P(200, 110, 22), P(60, 110, 22)], 'rgba(205,228,232,.35)', '#e8e4dc', 1); for(const a of [106, 152]) poly([P(a, 50, 40), P(a, 110, 22)], null, '#e8e4dc', 1.2); } });
     for(const ca of [90, 160, 230]) items.push({ a: ca, b: 230, z: 0, dk: 70, solids: [solid(ca - 16, ca + 16, 196, 226, 140, 'beans')], draw: () => {
       const cb = 211, tz = 140;
-      for(const da of [-16, 16]) tube(ca + da, cb - 14, 0, ca, cb, tz, 1, '#b8a070');
-      for(let k = 0; k < 14; k++){ const t = k/14, a = ca + (k % 2 ? -1 : 1)*(1 - t)*13, b = cb + ((k >> 1) % 2 ? -1 : 1)*(1 - t)*11; ball(a, b, 10 + t*120, 6 - t*2, k % 3 ? '#4a8a3a' : '#5a9a46'); if(k % 4 === 1) ball(a + 2, b + 3, 12 + t*120, 2, '#d84a2a'); }
-      for(const da of [-16, 16]) tube(ca + da, cb + 14, 0, ca, cb, tz, 1, '#b8a070'); } });
+      kitCanes(ca, cb, 0, tz, 15, 13); } });
     for(const [ca, cb] of [[270, 70], [320, 96]]) items.push({ a: ca, b: cb + 14, z: 0, dk: 70, solids: [solid(ca - 14, ca + 14, cb - 14, cb + 14, 26, 'cloche')], draw: () => {
-      ball(ca, cb, 4, 7, '#7ab84a'); ball(ca, cb, 2, 14, 'rgba(220,235,240,.35)'); ball(ca, cb, 16, 2.4, 'rgba(240,248,250,.7)'); } });
+      kitVeg(ca, cb, 0, 'lettuce', 10); ball(ca, cb, 2, 14, 'rgba(220,235,240,.35)', 'rgba(240,248,250,.25)'); ball(ca, cb, 16, 2.4, 'rgba(240,248,250,.7)', 'rgba(255,255,255,.8)'); } });
     items.push({ a: 380, b: 176, z: 0, dk: 70, solids: [solid(366, 394, 144, 172, 130, 'bird table')], draw: () => {
       box(370, 390, 148, 168, 0, 4, '#7a5a3a', '#6a4a30', '#4e3622'); tube(380, 158, 4, 380, 158, 104, 2.6, '#8a6a46');
       for(const a of [366, 394]) tube(a, 144, 108, a, 144, 126, 1, '#8a6a46');
@@ -115985,7 +116063,7 @@ function houseCanopy(fn){
     } });
     const bed = (a0, a1, b0, b1, kind) => () => {
       box(a0, a1, b0, b1, 0, 30, cedarL, cedar, cedarD); T(a0 + 4, a1 - 4, b0 + 4, b1 - 4, 30.1, '#5a4030');
-      for(let a = a0 + 14; a < a1 - 8; a += 22) for(let b = b0 + 14; b < b1 - 8; b += 22){ if(kind) { for(const [da, db] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) ball(a + da, b + db, 36, 5, '#3a5a4a', '#5a7a5a'); } else ball(a, b, 34, 6, '#5a8a3e', '#7aaa5a'); }
+      kitBed(a0 + 5, a1 - 5, b0 + 5, b1 - 5, 30, kind ? ['kale', 'kale', 'collard', 'kale', 'strawberry'] : [['lavender', ['#8a70c8'], 24], { k: 'herb', o: { c: 0x5a8a3e } }, { k: 'herb', o: { c: 0x8aa86a, fl: 0xf4f0f6 } }, { k: 'herb', o: { c: 0x4f8a5a } }, 'lettuce', { k: 'herb', o: { c: 0x7aaa5a, fl: 0x9a7ad0 } }]);
     };
     items.push({ a: 760, b: 210, z: 0, solids: [solid(680, 840, 140, 280, 30, 'raised bed')], draw: bed(680, 840, 140, 280, 0) });
     items.push({ a: 760, b: 1150, z: 0, solids: [solid(680, 840, 1080, 1220, 30, 'raised bed')], draw: bed(680, 840, 1080, 1220, 1) });
@@ -116655,14 +116733,11 @@ function houseCanopy(fn){
     runPiece(items, PA0, PA1, PB1 - 4, PB1, PZ, (s0, s1) => [solid(s0, s1, PB1 - 4, PB1, PZ, 'pen')], () => rail(PA0, PA1, PB1 - 4, PB1), { pad: 2 });
     /* ---- HOLLYHOCKS along the yard's west edge (a 20, b 1000..1400): tall stalks, broad leaves low down, cups of bloom up the spire to a bud tip ---- */
     for(let b = 1010, k = 0; b < 1400; b += 48, k++) items.push({ a: 20, b: b, z: 0, solids: [{ name: 'hollyhock', c: [20, b], r: 8, h: 150 }], draw: () => {
-      const h = 120 + (k*17) % 34, col = ['#e8748c', '#c83a5a', '#f4e8d8', '#b84a8a', '#f0b0c0'][k % 5]; tube(20, b, 0, 20, b, h, 1.4, '#4a7a2a');
-      for(const z of [16, 34]){ ball(14, b - 4, z, 7, '#4a7a3a', '#5a8a4a'); ball(26, b + 4, z + 6, 7, '#4a7a3a', '#5a8a4a'); }
-      for(let z = 54; z < h - 6; z += 11){ const d = ((z/11) % 2) ? 1 : -1; ball(21, b + d*4, z, 5.4 - (z - 54)/(h - 54)*2, col, shade(col, 1.15)); ball(22, b + d*4, z + 0.6, 1.4, '#f2d84a'); }
-      ball(20, b, h, 2.6, '#6a9a4a', '#7aaa5a'); } });
+      const h = 120 + (k*17) % 34, col = ['#e8748c', '#c83a5a', '#f4e8d8', '#b84a8a', '#f0b0c0'][k % 5]; kitFlower(20, b, 0, 'hollyhock', h, col); } });
     /* ---- A RAISED STRAWBERRY BED (a 300..460, b 1290..1350), A WHEELBARROW (a 520, b 1260), A GARDEN BENCH (a 420..540, b 1060..1090), THE BINS ---- */
     items.push({ a: 380, b: 1350, z: 0, solids: [solid(300, 460, 1290, 1350, 30, 'bed')], draw: () => {
       box(300, 460, 1290, 1350, 0, 24, woodL, wood, woodD); T(304, 456, 1294, 1346, 24.1, '#5a4a30');
-      T(304, 456, 1294, 1346, 24.2, '#d8c48a'); for(let a = 316, k = 0; a < 450; a += 22, k++) for(const b of [1306, 1330]){ ball(a, b, 28, 6, ['#3a7a2a', '#4a8a3a'][k % 2], '#6aa04a'); ball(a + 4, b + 4, 26, 2, '#d8323a', '#f04a4a'); if(k % 2) ball(a - 4, b + 5, 25.6, 1.8, '#d8323a', '#f04a4a'); } } });
+      T(304, 456, 1294, 1346, 24.2, '#d8c48a'); kitBed(306, 454, 1295, 1345, 24, ['strawberry', 'strawberry', 'strawberry']); } });
     items.push({ a: 520, b: 1280, z: 0, solids: [solid(486, 556, 1246, 1290, 40, 'wheelbarrow')], draw: () => {
       for(const [a, b] of [[500, 1250], [500, 1286]]) tube(a, b, 0, a + 6, b, 24, 1.2, '#3a3a3e');
       poly([P(492, 1250, 24), P(544, 1250, 26), P(552, 1268, 40), P(484, 1268, 40)], '#3a7a6a', '#2a5a4a', 0.8);
@@ -123258,19 +123333,18 @@ function houseCanopy(fn){
     }, { keyStart: true, pad: 3 });
     /* ---- on it, its own piece: tomatoes up their canes with their red fruit, chiles hung with red and green pods, a row of basil ---- */
     items.push({ a: 514, b: 56, z: 40, draw: () => {
-      for(const a of [350, 386, 422]){ tube(a, 24, 40, a, 24, 150, 1, '#b89a6a'); for(let z = 54; z < 146; z += 12) ball(a + ((z/12|0) % 2 ? 6 : -6), 24 + ((z/12|0) % 3) - 1, z, 7, leafD, leafG); for(const [da, dz] of [[4, 70], [-5, 92], [6, 112], [-3, 128]]) ball(a + da, 30, dz, 3.6, '#d8302a', '#f04a3a'); }
-      for(const a of [452, 482]){ for(const [da, db, dz, r] of [[0, 0, 62, 13], [-6, 4, 74, 9], [6, -2, 76, 9]]) ball(a + da, 30 + db, dz, r, leafD, leafG); for(const [da, dz, c] of [[-6, 58, '#c8202a'], [4, 54, '#c8202a'], [8, 66, '#3a8a2a'], [-2, 68, '#c8202a']]) tube(a + da, 36, dz + 6, a + da + 1, 37, dz - 2, 1.4, c); }
-      for(let a = 344; a < 508; a += 12) ball(a, 46, 46, 4.4, '#5aa040', '#78c058');
+      for(const a of [350, 386, 422]) kitVeg(a, 22, 40, 'tomato', 98); for(const a of [452, 486]) kitVeg(a, 26, 40, 'pepper', 36);
+      for(let a = 344; a < 508; a += 13) kitVeg(a, 44, 40, 'herb', 11, null, false, { c: 0x5aa040 });
     } });
     /* ---- THE SEEDLING BENCH (a 420..510, b 100..142, open under: runs along a): its legs, a shelf of pots, the top with three trays of seedlings
        in their cells ---- */
-    runPiece(items, 420, 510, 100, 142, 72, (s0, s1) => [solid(s0, s1, 100, 142, 64, 'bench')], () => {
+    runPiece(items, 420, 510, 100, 142, 76, (s0, s1) => [solid(s0, s1, 100, 142, 64, 'bench')], () => {
       for(const a of [424, 506]) box(a - 2, a + 2, 102, 106, 0, 60, pineL, pine, pineD);
       box(422, 508, 106, 138, 14, 18, pineL, pine, pineD); for(const a of [436, 458, 480]) cyl(a, 122, 18, 30, 7, '#b8603a', '#c8704a');
       for(const a of [424, 506]) box(a - 2, a + 2, 136, 140, 0, 60, pineL, pine, pineD);
       box(420, 510, 100, 142, 60, 64, pineL, pine, pineD);
       for(const [a0, a1] of [[424, 452], [454, 482], [484, 508]]){ box(a0, a1, 104, 138, 64, 68, '#2a2a2e', '#2a2a2e', '#1a1a1e');
-        for(let a = a0 + 4; a < a1 - 2; a += 6) for(let b = 108; b < 136; b += 6) ball(a + 1, b + 1, 70, 2.2, '#6ab04a', '#8ad06a'); }
+        for(let b = 109; b < 136; b += 8) for(let a = a0 + 5; a < a1 - 3; a += 8) kitVeg(a, b, 68, 'seedling', 6); }
     }, { pad: 5 });
 
     /* ======== THE LIVING ROOM (b 164..560) ======== */
@@ -125733,9 +125807,7 @@ function houseCanopy(fn){
        zucchini lying -- in runs along b) */
     runPiece(items, 985, 1125, 600, 860, 40, (s0, s1) => [solid(985, 1125, s0, s1, 26, 'bed')], () => {
       box(985, 1125, 600, 860, 0, 24, '#9a7a52', '#8a6a44', '#6e5234'); T(990, 1120, 605, 855, 24.1, '#4a3420');
-      for(let b = 630, j = 0; b < 850; b += 46, j++) for(let a = 1005 + (j % 2)*22; a < 1115; a += 44){
-        for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2 + j; const q = []; for(let i = 0; i <= 10; i++){ const u = i/10*Math.PI*2; q.push(P(a + Math.cos(t)*12 + Math.cos(u)*11, b + Math.sin(t)*10 + Math.sin(u)*8, 34 + Math.sin(u)*2)); } poly(q, k % 2 ? '#3e7a34' : '#4f8a3e', '#2e5a28', 0.6); }
-        ball(a, b, 40, 4, '#f2b43a', '#e89a20'); }
+      kitBed(994, 1116, 610, 832, 24, [0, 1, 2, 3].map(() => ({ k: 'pumpkin', fruit: false, gap: 34, h: 16, o: { s: 1.7 } })), { alongB: true });
       tube(1040, 846, 26, 1066, 850, 26, 4, '#3e6a2a');
     }, { alongB: true, pad: 3 });
     /* (two urns of geraniums at the back of the gap, and the little statue of the Madonna on her plinth between them) */
@@ -126936,7 +127008,7 @@ function houseCanopy(fn){
       poly([P(fa - dir*0.5*s, bb + 0.02, fz + 1.8*s), P(fa + dir*1.5*s, bb + 0.02, fz + 1.8*s), P(fa - dir*1.5*s, bb + 0.02, fz + 4*s)], shade(c, 0.88)); faceCircle(fa + dir*2.4*s, bb + 0.04, fz + 0.5*s, 0.55*s, '#1c1c1e'); };
     const plantF = (pa, bb, z0, h, c) => { for(let k = -2; k <= 2; k++){ const lean = k*2.2, tip = h*(0.7 + 0.3*Math.cos(k)); poly([P(pa + k*1.2 - 0.9, bb, z0), P(pa + k*1.2 + 0.9, bb, z0), P(pa + k*1.2 + lean, bb, z0 + tip)], k % 2 ? c : shade(c, 1.15)); } };
     /* (a head of lettuce or a herb on a bed's top: its outer leaves in shade, the lit heart) */
-    const lettuce = (a, b, z, r, c) => { ball(a, b, z + r*0.5, r, shade(c, 0.85), c); ball(a + 0.6, b + 0.6, z + r*0.9, r*0.55, shade(c, 1.2), shade(c, 1.4)); };
+    const lettuce = (a, b, z, r, c, herb) => kitVeg(a, b, z, herb ? 'herb' : 'lettuce', r*1.7, null, false, { s: r/(herb ? 5.6 : 9), c: parseInt(c.slice(1), 16), red: /^#[89]/.test(c) });
     /* (the furniture showroom's sofa -- 'Driftwood Home Interior''s sofa: feet, base, back on its far side, arms, two cushions, pillows -- turned to face east,
        its back on the west: the north arm before the cushions, the south arm after) */
     const sofaE = (a0, a1, b0, b1, S0, pc) => {
@@ -127012,7 +127084,7 @@ function houseCanopy(fn){
     } });
     /* ---- THE GROW CHANNELS along the glass east of the lane (a 340..514, b 8..52: a rack of two tiers, runs along a, keyStart): its back posts,
        the high channel and its herbs, the front posts, the low channel and its herbs, the return pipe ---- */
-    runPiece(items, 340, 514, 8, 52, 96, (s0, s1) => [solid(s0, s1, 8, 52, 96, 'grow rack')], () => {
+    runPiece(items, 340, 514, 8, 52, 102, (s0, s1) => [solid(s0, s1, 8, 52, 96, 'grow rack')], () => {
       for(const a of [344, 428, 510]) box(a - 2, a + 2, 12, 16, 0, 88, steelL, steel, steelD);
       box(340, 514, 14, 26, 82, 90, '#f4f4f0', '#e8e8e4', '#cfcfca'); for(let a = 350, k = 0; a < 508; a += 16, k++) lettuce(a, 20, 90, k % 2 ? 5 : 6, k % 3 ? '#4a8a3a' : '#6aa84a');
       for(const a of [344, 428, 510]) box(a - 2, a + 2, 42, 46, 0, 54, steelL, steel, steelD);
@@ -127357,9 +127429,9 @@ function houseCanopy(fn){
     items.push({ a: 690, b: 900, z: 0, solids: [solid(644, 736, 854, 946, 70, 'herb spiral')], draw: () => {
       const TI = [[690, 900, 0, 14, 46], [684, 894, 14, 28, 34], [678, 888, 28, 42, 23], [674, 884, 42, 54, 12]];
       for(const [a, b, z0, z1, r] of TI){ cyl(a, b, z0, z1, r, '#a8a090', soil); for(let k = 0; k < Math.round(r/3); k++){ const t = Math.PI*0.05 + k/Math.round(r/3)*Math.PI*0.9; ball(a + r*Math.cos(t)*0.98, b + r*Math.sin(t)*0.98, z0 + 4 + (k % 2)*5, 3.2, '#9a9282', '#b8b0a0'); } }
-      for(let i = 0; i < TI.length - 1; i++){ const [a, b, , z1, r] = TI[i], r2 = TI[i + 1][4]; for(let k = 0; k < 4; k++){ const t = Math.PI*(0.1 + k*0.25), rr = (r + r2)/2 + 2;
-        lettuce(a + rr*Math.cos(t), b + rr*Math.sin(t), z1, 5 - i*0.6, ['#6a9a5a', '#8aa86a', '#5a8a6a', '#9a7ab0'][(i + k) % 4]); } }
-      lettuce(674, 884, 54, 6, '#7a9a6a');
+      for(let i = 0; i < TI.length - 1; i++){ const [a, b, , z1, r] = TI[i], r2 = TI[i + 1][4]; for(let k = 0; k < 9 - i; k++){ const t = Math.PI*(0.04 + k*0.92/(8 - i)), rr = (r + r2)/2 + 2;
+        lettuce(a + rr*Math.cos(t), b + rr*Math.sin(t), z1, 5 - i*0.6, ['#6a9a5a', '#8aa86a', '#5a8a6a', '#9a7ab0'][(i + k) % 4], true); } }
+      lettuce(674, 884, 54, 6, '#7a9a6a', true);
     } });
     /* ---- THE JUNIPER at the back of the yard (a 700, b 1160): its shaggy trunk, the dark blue-green head, its blue berries ---- */
     items.push({ a: 700, b: 1160, z: 0, solids: [solid(686, 714, 1146, 1174, 180, 'tree')], draw: () => {
@@ -127570,18 +127642,7 @@ function houseCanopy(fn){
     const bucket = (a, b, z, r, h, kind, seed) => {
       cyl(a, b, z, z + h, r, galv, galvL); cyl(a, b, z + h - 0.6, z + h, r - 1.4, water, water);
       F(a - r*0.7, a + r*0.7, z + h*0.62, z + h*0.62 + 1.2, galvD, null, 0, b + r*0.72);
-      const tall = kind >= 2, n = tall ? 4 : 6, heads = [];
-      for(let j = 0; j < n; j++){ const t = (j/n)*Math.PI*2 + hsh(seed*7 + j)*0.8, rr = r*(0.25 + 0.4*hsh(seed*11 + j));
-        const fa = a + Math.cos(t)*rr*1.3, fb = b + Math.sin(t)*rr, fz = z + h + (tall ? 70 + hsh(seed + j*5)*30 : 14 + hsh(seed + j*5)*10);
-        heads.push([fa, fb, fz, j]); }
-      heads.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
-      for(const [fa, fb, fz] of heads) tube(a + (fa - a)*0.3, b + (fb - b)*0.3, z + h - 1, fa, fb, fz, tall ? 1.3 : 0.9, leafD);
-      for(const [fa, fb, fz, j] of heads){
-        if(kind === 2){ cyl(fa, fb, fz, fz + 2, 7, '#d8a830', '#e8c34a'); cyl(fa, fb, fz + 2, fz + 2.6, 3.4, '#5a3a1e', '#6a4424'); continue; }
-        if(kind === 3){ for(let k = 0; k < 4; k++) ball(fa + (k % 2 ? 1.5 : -1.5), fb, fz - k*7, 2.6, '#8fb0a0', '#a8c4b6'); continue; }
-        if(kind === 4){ for(let k = 0; k < 4; k++) ball(fa, fb, fz - k*6, 2.8 - k*0.2, blooms[(seed + 6) % blooms.length], '#f6c8d6'); continue; }
-        const c = kind === 0 ? blooms[seed % blooms.length] : blooms[(seed + j) % blooms.length];
-        ball(fa, fb, fz, 4.2, c, shade(c, 1.18)); }
+      kitStems(a, b, z + h - 1, r, kind, seed);                                                        // (the garden's own flowers: kitStems)
     };
     /* A FRONT-LOADER, its front to +b (the laundromat's `machine`, Sandpiper Suds): the white box, the control strip, the door's steel ring, the glass, the
        washing in the drum */
@@ -127975,10 +128036,7 @@ function houseCanopy(fn){
        boards, the soil, rows of marigolds, zinnias and cosmos far to near ---- */
     for(const [a0, a1] of [[490, 560], [610, 680]]) runPiece(items, a0, a1, 580, 840, 57, (s0, s1) => [solid(a0, a1, s0, s1, 24, 'bed')], () => {
       box(a0, a1, 580, 840, 0, 22, woodL, wood, woodD); T(a0 + 4, a1 - 4, 584, 836, 22.1, '#5a3e2a');
-      for(let b = 596; b < 834; b += 18) for(let a = a0 + 12, k = 0; a < a1 - 6; a += 16, k++){ const kd = ((b/18 | 0) + k + (a0 > 600 ? 1 : 0)) % 3, h = [16, 26, 34][kd];
-        tube(a, b, 22, a, b, 22 + h, 0.8, leafD); ball(a - 2, b, 22 + h*0.5, 2.6, leaf);
-        if(kd === 0) ball(a, b, 22 + h, 4, mari, '#f8c040'); else if(kd === 1) ball(a, b, 22 + h, 3.8, ['#e86a8a', red, '#f0a060'][(b/18 | 0) % 3], '#f8b0c0');
-        else { for(let q = 0; q < 5; q++){ const t = q/5*Math.PI*2; ball(a + Math.cos(t)*2.6, b + Math.sin(t)*1.6, 22 + h, 1.6, '#f4c8e0'); } ball(a, b, 22 + h + 0.5, 1.2, gold); } }
+      kitBed(a0 + 5, a1 - 5, 586, 834, 22, a0 < 600 ? [['cosmos', ['#f4c8e0', '#e88ac0'], 34], ['zinnia', ['#e86a8a', '#d23a34', '#f0a060'], 27], ['daisy', ['#f8f6ee'], 18], ['marigold', ['#f09a1e', '#f2c430'], 14]] : [['delphinium', ['#5a78d4', '#8f7ad8'], 34], ['poppy', ['#dc3a2a', '#f0862e'], 28], ['zinnia', ['#e86ab0', '#f2c14e'], 25], ['marigold', ['#f2c430'], 14]], { alongB: true });
     }, { alongB: true, keyStart: true, pad: 3 });
     for(const [a, b, kind, h] of [[672, 530, 'barrel', 26], [460, 1400, 'barrel', 30], [500, 1100, 'barrel', 24]])
       items.push({ a, b, z: 0, solids: [solid(a - 16, a + 16, b - 16, b + 16, h + 10, 'cactus')], draw: () => houseCactus(a, b, h, '#5f8a4f', 0, { kind }) });
@@ -131044,8 +131102,7 @@ function houseCanopy(fn){
     for(const [b0, b1, k0] of [[150, 330, 0], [560, 840, 1]]) runPiece(items, 612, 688, b0, b1, 68, (s0, s1) => [solid(612, 688, s0, s1, 36, 'bed')], () => {
       box(612, 688, b0, b1, 0, 34, '#c8ccd0', '#b4b8bc', '#9aa0a6'); for(let a = 614; a < 688; a += 6) F(a, a + 2, 2, 32, '#8a9096', null, 0, b1 + 0.1); for(let b = b0 + 2; b < b1; b += 6) S(688.1, b, b + 2, 2, 32, '#8a9096');
       box(611, 689, b0 - 1, b1 + 1, 34, 36, '#d8dcdc', '#c8ccd0', '#b4b8bc'); T(615, 685, b0 + 3, b1 - 3, 33.5, '#4a3a2a');
-      for(let b = b0 + 16; b < b1 - 8; b += 22) for(const a of [630, 670]){ const kale = ((b/22 | 0) + k0 + (a > 650 ? 1 : 0)) % 2 === 0;
-        for(let q = 0; q < 6; q++){ const t = q/6*Math.PI*2; tube(a, b, 34, a + Math.cos(t)*7, b + Math.sin(t)*5, 34 + 20 + (q % 3)*6, kale ? 1.6 : 0.9, kale ? '#3a6a4a' : '#d83a4a'); ball(a + Math.cos(t)*8, b + Math.sin(t)*6, 34 + 22 + (q % 3)*6, kale ? 5 : 6, kale ? '#3f6a54' : '#4a8a3a', kale ? '#5a8a6a' : '#68a850'); } }
+      kitBed(617, 683, b0 + 5, b1 - 5, 34, k0 ? ['collard', 'kale', 'strawberry'] : ['kale', 'collard', 'lettuce'], { alongB: true });
     }, { alongB: true, keyStart: true, pad: 3 });
     /* ---- THE TRUCK-WHEEL FIRE PIT in the side yard (a 560, b 700): the steel rim and its holes, the ash, the logs and embers; three log stumps round it ---- */
     for(const [a, b] of [[500, 690], [560, 760], [520, 630]]) items.push({ a, b, z: 0, solids: [solid(a - 13, a + 13, b - 13, b + 13, 34, 'stump')], draw: () => { cyl(a, b, 0, 32, 12, '#7e5634', '#c8a070'); for(const r of [8, 4]) ellT(a, b, 32.1, r, r, null, '#a8784a', 0.6); } });
@@ -134186,7 +134243,8 @@ function houseCanopy(fn){
     /* ======== THE YARD (open to the sky) ======== */
     /* ---- THE POLLINATOR BED at the front of the side yard (a 480..690, b 40..110): the planter kit's raised bed, in bloom ---- */
     items.push({ a: 585, b: 75, z: 0, solids: [solid(480, 690, 40, 110, 50, 'bed')], draw: () => {
-      kitPlanter(480, 690, 40, 110, 0, 24, { kind: 'bed', mat: 'timber', col: '#7a5a3c', plant: 'flower', group: 'kapoor pollinator' }); } });
+      kitPlanter(480, 690, 40, 110, 0, 24, { kind: 'bed', mat: 'timber', col: '#7a5a3c', plant: 'none' });
+      kitBed(486, 684, 46, 104, 20, [['delphinium', ['#5a78d4', '#8f7ad8'], 44], ['cosmos', ['#e88ac0', '#f4dcea'], 30], ['lavender', ['#8a70c8'], 24], ['daisy', ['#f8f6ee'], 16]]); } });
     /* ---- REESE'S BIRD FEEDERS on their pole in the side yard (a 600, b 760): the pole and its arms, two tube feeders of seed hung from them, the tray, a
        finch or two ---- */
     items.push({ a: 600, b: 760, z: 0, solids: [solid(588, 612, 748, 772, 170, 'feeder')], draw: () => {
@@ -134207,11 +134265,12 @@ function houseCanopy(fn){
     /* ---- THE VEGETABLE BEDS behind the garage (a 220..460, b 980..1050 and a 30..200, b 990..1060): the planter kit's raised beds, and a BEAN TEEPEE in the
        west one (its canes, the runners climbing them, red flowers) ---- */
     items.push({ a: 340, b: 1015, z: 0, solids: [solid(220, 460, 980, 1050, 40, 'bed')], draw: () => {
-      kitPlanter(220, 460, 980, 1050, 0, 30, { kind: 'bed', mat: 'timber', col: '#7a5a3c', plant: 'mound', group: 'kapoor veg' }); } });
+      kitPlanter(220, 460, 980, 1050, 0, 30, { kind: 'bed', mat: 'timber', col: '#7a5a3c', plant: 'none' });
+      kitBed(226, 454, 986, 1044, 26, [{ k: 'tomato', h: 50 }, 'carrot', 'lettuce']); } });
     items.push({ a: 115, b: 1025, z: 0, solids: [solid(30, 200, 990, 1060, 140, 'bed')], draw: () => {
       kitPlanter(30, 200, 990, 1060, 0, 30, { kind: 'bed', mat: 'timber', col: '#7a5a3c', plant: 'none' });
       T(36, 194, 996, 1054, 26, '#4a3a2a');
-      for(const [a, b] of [[100, 1000], [86, 1030], [132, 1030], [115, 1050]]){ tube(a, b, 26, 115, 1025, 140, 0.9, '#c8b078'); for(let z = 40; z < 128; z += 12){ const t = (z - 26)/114, aa = a + (115 - a)*t, bb = b + (1025 - b)*t; ball(aa, bb, z, 5, leafG, leafL); if(z % 36 === 4) ball(aa + 2, bb + 2, z + 3, 2, '#d0342a'); } } } });
+      kitCanes(115, 1024, 26, 140, 20, 18); for(const [a, b] of [[46, 1010], [46, 1042], [70, 1046], [168, 1008], [184, 1036], [158, 1046]]) kitVeg(a, b, 26, 'lettuce', 10); } });
     /* ---- THE BIRD BATH (a 220, b 1190): its stone foot, the column, the bowl and the water in it, a sparrow on its rim ---- */
     items.push({ a: 220, b: 1190, z: 0, solids: [solid(200, 240, 1170, 1210, 64, 'bird bath')], draw: () => {
       cyl(220, 1190, 0, 6, 14, '#b8b2a6', '#c8c2b6'); cyl(220, 1190, 6, 52, 6, '#b8b2a6', '#c8c2b6'); cyl(220, 1190, 52, 62, 22, '#b8b2a6', '#c8c2b6');
@@ -136766,8 +136825,8 @@ function houseCanopy(fn){
       /* (inside: the seedling bench against the far side -- its legs, its slats, trays of seedlings -- and three tomatoes on their stakes) */
       for(const a of [1010, 1110]) box(a - 2, a + 2, 1092, 1096, 0, 40, cedL, ced, cedD);
       box(1000, 1120, 1088, 1112, 40, 44, cedL, ced, cedD);
-      for(const a of [1008, 1046, 1084]){ box(a, a + 32, 1090, 1110, 44, 48, '#2a2a2e', '#323236', '#1e1e22'); for(let da = 4; da < 30; da += 6) for(const db of [5, 13]) ball(a + da, 1090 + db, 50, 2.4, '#6aaa4a', '#8aca6a'); }
-      for(const [a, b] of [[1000, 1170], [1060, 1196], [1120, 1170]]){ tube(a, b, 0, a, b, 92, 0.8, '#c8a878'); for(let z = 20; z < 90; z += 14){ ball(a + ((z/14) % 2 ? 6 : -6), b, z, 9, '#4a7a3a', '#6a9a4a'); if(z > 30 && z < 80) ball(a + ((z/14) % 2 ? -4 : 4), b + 6, z - 4, 3.6, '#d0302a', '#f05a3a'); } }
+      for(const a of [1008, 1046, 1084]){ box(a, a + 32, 1090, 1110, 44, 48, '#2a2a2e', '#323236', '#1e1e22'); for(const db of [5, 14]) for(let da = 5; da < 30; da += 7.5) kitVeg(a + da, 1090 + db, 48, 'seedling', 7); }
+      for(const [a, b] of [[1000, 1170], [1060, 1196], [1120, 1170]]){ kitVeg(a, b, 0, 'tomato', 90); }
       for(const tr of tris) if(near(tr)) pane(tr, 'rgba(210,232,224,.26)');
       for(const tr of tris) if(near(tr)) struts(tr, '#f4f0e8');
       sill(true);
@@ -144631,7 +144690,7 @@ function houseCanopy(fn){
     const items = [];
     const solid = (a0, a1, b0, b1, h, name) => ({ name: name || 'fixture', poly: volRect(a0, a1, b0, b1), h });
     /* (the shared planter: kitPlanter's pot, its plant a mound of that green, or that bloom on a mound) */
-    const pot = (ca, cb, z0, r, hh, col) => kitPlanter(ca - r, ca + r, cb - r, cb + r, z0, hh, { kind: 'pot', mat: 'terracotta', col: clay, plant: !col ? 'none' : /^#(c26a7e|e8c34a)$/.test(col) ? 'flower' : 'mound', bloom: col, pal: 'garden', plantH: r*1.6 });
+    const pot = (ca, cb, z0, r, hh, col) => kitPlanter(ca - r, ca + r, cb - r, cb + r, z0, hh, { kind: 'pot', mat: 'terracotta', col: clay, plant: 'none' }) || (col && (/^#(c26a7e|e8c34a)$/.test(col) ? kitPosy(ca, cb, z0 + hh - 1, r*0.55, col === '#e8c34a' ? 'marigold' : 'tulip', r > 6 ? 5 : 3, r*2.2, col === '#e8c34a' ? null : ['#e07a94', '#f49ab4'], Math.round(ca + cb)) : kitVeg(ca, cb, z0 + hh - 1, 'herb', r*1.5, null, false, { s: r/6.4, c: parseInt(col.slice(1), 16), fl: col === '#568a5e' ? 0x9a7ad0 : 0 })));
     const GREENS = ['#4e8058', '#3f6b4a', '#568a5e', '#c26a7e', '#e8c34a'];
     const palm = (ca, cb) => {
       kitPlanter(ca - 15, ca + 15, cb - 15, cb + 15, 0, 30, { kind: 'pot', mat: 'terracotta', col: '#8a5a3a', plant: 'palm', trunk: 96, frond: 34, fronds: 8, trunkCol: '#6b5a3a', leaf: '#4e8058' });   // (the shared planter, a potted palm)
@@ -144702,7 +144761,7 @@ function houseCanopy(fn){
       box(12, 52, 96, 160, 72, 77, oakL, oak, oakF);
       for(const [ca, cb] of [[24, 106], [40, 108], [24, 124], [38, 126]]) pot(ca, cb, 77, 7, 13, GREENS[(ca + cb) % 5]);
       box(16, 24, 132, 136, 77, 79, '#9aa3a8', '#7d868b', '#6a7378');                                              // a trowel (north of the tray: first)
-      box(18, 46, 138, 154, 77, 81, '#7a6a52', '#5f5240', '#4d4333'); for(let k = 0; k < 4; k++) for(let j = 0; j < 2; j++) ball(23 + k*7.5, 143 + j*8, 85, 3.4, '#4e8058');   // a seed tray
+      box(18, 46, 138, 154, 77, 81, '#7a6a52', '#5f5240', '#4d4333'); for(let j = 0; j < 2; j++) for(let k = 0; k < 4; k++) kitVeg(22 + k*7, 143 + j*7, 81, 'seedling', 7);   // a seed tray
     }});
     /* a watering can on the floor beside it (a 62, b 150) */
     items.push({ a: 62, b: 150, z: 0, solids: [{ name: 'watering can', c: [62, 150], r: 9, h: 24 }], draw: () => {
@@ -147276,25 +147335,15 @@ function houseCanopy(fn){
     const bucket = (a, b, z, r, h, kind, seed) => {
       cyl(a, b, z, z + h, r, galv, galvL); cyl(a, b, z + h - 0.6, z + h, r - 1.4, water, water);
       F(a - r*0.7, a + r*0.7, z + h*0.62, z + h*0.62 + 1.2, galvD, null, 0, b + r*0.72);              // (its band, on the face we see)
-      const tall = kind >= 2, n = tall ? 4 : 6, heads = [];
-      for(let j = 0; j < n; j++){ const t = (j/n)*Math.PI*2 + hsh(seed*7 + j)*0.8, rr = r*(0.25 + 0.4*hsh(seed*11 + j));
-        const fa = a + Math.cos(t)*rr*1.3, fb = b + Math.sin(t)*rr, fz = z + h + (tall ? 70 + hsh(seed + j*5)*30 : 14 + hsh(seed + j*5)*10);
-        heads.push([fa, fb, fz, j]); }
-      heads.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
-      for(const [fa, fb, fz] of heads) tube(a + (fa - a)*0.3, b + (fb - b)*0.3, z + h - 1, fa, fb, fz, tall ? 1.3 : 0.9, leafD);
-      for(const [fa, fb, fz, j] of heads){
-        if(kind === 2){ cyl(fa, fb, fz, fz + 2, 7, '#d8a830', '#e8c34a'); cyl(fa, fb, fz + 2, fz + 2.6, 3.4, '#5a3a1e', '#6a4424'); continue; }
-        if(kind === 3){ for(let k = 0; k < 4; k++) ball(fa + (k % 2 ? 1.5 : -1.5), fb, fz - k*7, 2.6, '#8fb0a0', '#a8c4b6'); continue; }
-        if(kind === 4){ for(let k = 0; k < 4; k++) ball(fa, fb, fz - k*6, 2.8 - k*0.2, blooms[(seed + 6) % blooms.length], '#f6c8d6'); continue; }
-        const c = kind === 0 ? blooms[seed % blooms.length] : blooms[(seed + j) % blooms.length];
-        ball(fa, fb, fz, 4.2, c, shade(c, 1.18)); }
+      kitStems(a, b, z + h - 1, r, kind, seed);                                                        // (the garden's own flowers: kitStems)
     };
-    /* a terracotta pot, its plant: 0 a fern, 1 a succulent, 2 an orchid, 3 a little palm */
+    /* a terracotta pot, its plant: 0 a fern, 1 a succulent, 2 tulips, 3 lavender */
     const pot = (a, b, z, r, kind) => {
       cyl(a, b, z, z + r*1.3, r*0.82, terra, terraT); cyl(a, b, z + r*1.3 - 2.4, z + r*1.3, r, terraD, terraT); cyl(a, b, z + r*1.3 - 0.4, z + r*1.3, r - 1.6, '#5a3e2a', '#5a3e2a');
       const zt = z + r*1.3;
       if(kind === 1){ for(let k = 0; k < 5; k++){ const t = k/5*Math.PI*2; ball(a + Math.cos(t)*r*0.45, b + Math.sin(t)*r*0.35, zt + 3, r*0.38, '#7fa88a', '#9cc4a6'); } ball(a, b, zt + 5, r*0.42, '#8fb89a', '#acd0b4'); return; }
-      if(kind === 2){ tube(a, b, zt, a, b, zt + 34, 0.8, leafD); for(let k = 0; k < 4; k++) ball(a + 2 + k*1.6, b, zt + 34 - k*6, 3.2, '#f4f0f6', '#fbf8fc'); box(a - 6, a + 6, b - 2, b + 2, zt, zt + 3, leaf, leaf, leafD); return; }
+      if(kind === 2){ kitPosy(a, b, zt, r*0.6, 'tulip', 6, 22, ['#e07a94', '#f6efe0'], Math.round(a)); return; }                                  // (tulips in a pot)
+      if(kind === 3){ kitPosy(a, b, zt, r*0.55, 'lavender', 4, 22, null, Math.round(a)); return; }
       const nl = kind === 3 ? 6 : 9;
       for(let k = 0; k < nl; k++){ const t = k/nl*Math.PI*2; tube(a, b, zt, a + Math.cos(t)*r*1.4, b + Math.sin(t)*r*1.0, zt + (kind === 3 ? 30 : 14) + (k % 3)*5, kind === 3 ? 1.6 : 2.2, k % 2 ? leaf : leafL); }
     };
@@ -147415,12 +147464,11 @@ function houseCanopy(fn){
       const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       on(56, [32, 84, 256, 294, 92], () => { poly([P(32, 262, zT + 0.3), P(80, 256, zT + 0.3), P(84, 292, zT + 0.3), P(36, 294, zT + 0.3)], kraftL);
         for(let k = 0; k < 7; k++) tube(42, 276 + k*1.4, zT + 2, 66, 272 + k*2.6, zT + 2, 0.9, leafD);
-        [[66, 270], [70, 278], [66, 286], [74, 274], [74, 284]].forEach(([fa, fb], k) => ball(fa, fb, zT + 4, 4, blooms[(k*2) % blooms.length], shade(blooms[(k*2) % blooms.length], 1.18))); });
+        [[64, 268, 'rose', '#e07a94'], [62, 278, 'zinnia', '#f0862e'], [72, 272, 'daisy', '#f8f6ee'], [64, 288, 'rose', '#c2303a'], [74, 282, 'delphinium', '#8f7ad8'], [72, 288, 'rose', '#f6efe0']].forEach(([fa, fb, kd, c], k) => kitFlower(fa, fb, zT + 1, kd, kd === 'daisy' ? 8 : 11, c, (k*0.37 + 0.1) % 1)); });
       on(104, [94, 114, 262, 290, 86], () => { cyl(102, 270, zT, zT + 5, 6, sea, seaL); cyl(102, 270, zT + 5, zT + 5.5, 2, '#f4f6ee');
         tube(96, 284, zT + 0.6, 112, 288, zT + 0.6, 0.8, galvD); ball(95, 283, zT + 0.8, 1.6, '#e8382e'); });
       on(128, [120, 136, 266, 286, 124], () => { cyl(128, 276, zT, zT + 16, 5.5, 'rgba(176,214,208,.6)', 'rgba(200,232,226,.75)');
-        for(let k = 0; k < 4; k++){ const t = k/4*Math.PI*2; tube(128, 276, zT + 15, 128 + Math.cos(t)*5, 276 + Math.sin(t)*3, zT + 40, 0.8, leafD);
-          for(let j = 0; j < 3; j++) ball(128 + Math.cos(t)*(2 + j*1.2), 276 + Math.sin(t)*(1.2 + j*0.7), zT + 22 + j*6, 2.2, '#8fb0a0', '#a8c4b6'); } });
+        kitPosy(128, 276, zT + 14, 2.6, 'eucalyptus', 5, 34, null, 5); });
     }
 
     /* ---- TWO TIERED STANDS: three whitewashed steps rising to the back, a bucket of stems on each step; in runs (34 on 60), keyed down its
@@ -147452,9 +147500,7 @@ function houseCanopy(fn){
       const on = (oa, fp, fn) => items.push({ a: oa, b: (B0 + B1)/2, z: lcOnZ(A0, A1, 30, fp[0], fp[1], oa), fpLab: { a0: fp[0], a1: fp[1], b0: fp[2], b1: fp[3], z1: fp[4] }, solids: [], draw: fn });
       /* a vase of red roses */
       on(664, [654, 674, 314, 336, 140], () => { cyl(664, 325, zT, zT + 24, 6, 'rgba(176,214,208,.55)', 'rgba(200,232,226,.7)');
-        const hd = []; for(let k = 0; k < 7; k++){ const t = k/7*Math.PI*2; hd.push([664 + Math.cos(t)*6, 325 + Math.sin(t)*4, zT + 46 + (k % 3)*4]); }
-        hd.sort((p, q) => p[1] - q[1]); for(const h of hd) tube(664, 325, zT + 22, h[0], h[1], h[2], 0.8, leafD);
-        for(const h of hd) ball(h[0], h[1], h[2], 4, '#c2252e', '#d8434a'); });
+        kitPosy(664, 325, zT + 21, 5.5, 'rose', 5, 22, ['#c2252e', '#d8434a'], 3); });
       /* the kraft roll on its holder, the paper drawn off over the counter's front */
       on(716, [690, 742, 306, 330, 100], () => { for(const la of [694, 738]) box(la - 2, la + 2, 312, 322, zT, zT + 16, galvD, galvD, shade(galvD, 0.8));
         tube(694, 317, zT + 12, 738, 317, zT + 12, 6, kraft); poly([P(696, 323, zT + 8), P(736, 323, zT + 8), P(736, 330, zT + 0.4), P(696, 330, zT + 0.4)], kraftL); });
@@ -162455,12 +162501,7 @@ function houseCanopy(fn){
     const bucket = (a, b, z, r, h, kind, seed) => {
       cyl(a, b, z, z + h, r, galv, galvL); cyl(a, b, z + h - 0.6, z + h, r - 1.4, water, water);
       F(a - r*0.7, a + r*0.7, z + h*0.62, z + h*0.62 + 1.2, galvD, null, 0, b + r*0.72);
-      const heads = [];
-      for(let j = 0; j < 6; j++){ const t = (j/6)*Math.PI*2 + hsh(seed*7 + j)*0.8, rr = r*(0.25 + 0.4*hsh(seed*11 + j));
-        heads.push([a + Math.cos(t)*rr*1.3, b + Math.sin(t)*rr, z + h + 14 + hsh(seed + j*5)*10, j]); }
-      heads.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
-      for(const [fa, fb, fz] of heads) tube(a + (fa - a)*0.3, b + (fb - b)*0.3, z + h - 1, fa, fb, fz, 0.9, leafD);
-      for(const [fa, fb, fz, j] of heads){ const c = kind === 0 ? blooms[seed % blooms.length] : blooms[(seed + j) % blooms.length]; ball(fa, fb, fz, 4.2, c, shade(c, 1.18)); }
+      kitStems(a, b, z + h - 1, r, kind, seed);                                                        // (the garden's own flowers: kitStems)
     };
     /* A WREATH hung on the wall (a face toward +b): its ring of greens, the red berries in it, a red bow at its foot */
     const wreathN = (a, z, r) => {
@@ -162585,7 +162626,7 @@ function houseCanopy(fn){
     /* ---- THE FLOWER STAND against the north wall (a 540..830, b 0..48): oak in two tiers, the back one high; the back tier and its buckets west to
        east, then the front tier and its buckets. In runs keyed at each stretch's start (against the wall) ---- */
     { const A0 = 540, A1 = 830, B0 = 0, B1 = 48, zT = 102;
-      runPiece(items, A0, A1, B0, B1, zT, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'flower stand')], () => {
+      runPiece(items, A0, A1, B0, B1, 120, (s0, s1) => [solid(s0, s1, B0, B1, zT, 'flower stand')], () => {
         box(A0, A1, B0, 24, 0, 56, oakT, oak, oakS);
         for(let i = 0; i < 11; i++) bucket(A0 + 14 + i*(A1 - A0 - 28)/10, 12, 56, 10, 20, i % 3 === 1 ? 1 : 0, i*5 + 3);
         box(A0, A1, 24, B1, 0, 28, oakT, oak, oakS); F(A0, A1, 0, 4, oakS, null, 0, B1 + 0.2);
@@ -170780,9 +170821,8 @@ function houseCanopy(fn){
       fish:   { sign: 'FISH',   top: (a0, a1, B) => { box(a0 + 6, a1 - 6, B + 62, B + 80, 74, 78, '#dfe7ea', '#c0ccd1', '#a9b6bc');
                   for(let k = 0; k < 4; k++){ box(a0 + 10 + k*13, a0 + 20 + k*13, B + 66, B + 76, 78, 82, '#aab8c0', '#8fa0a9', '#788791'); ball(a0 + 12 + k*13, B + 66, 80, 1.2, '#2b3236'); } },
                 shelf: (a0, a1, b, z) => { for(let k = 0; k < 7; k++){ F(a0 + 6 + k*9, a0 + 13 + k*9, z, z + 6, '#aab8c0', null, 0, b); F(a0 + 13 + k*9, a0 + 15 + k*9, z + 1, z + 5, '#788791', null, 0, b); } } },
-      greens: { sign: 'GREENS', top: (a0, a1, B) => { for(let k = 0; k < 3; k++){ box(a0 + 6 + k*21, a0 + 24 + k*21, B + 62, B + 80, 74, 86, '#b98a52', '#9a6e3c', '#82592f');
-                  for(let j = 0; j < 2; j++) ball(a0 + 12 + k*21 + j*7, B + 71, 89, 4.6, ['#c2452e', '#4e8058', '#e8a43a'][(k + j) % 3]); } },
-                shelf: (a0, a1, b, z) => { for(let k = 0; k < 6; k++) F(a0 + 6 + k*10, a0 + 14 + k*10, z, z + 7, ['#c2452e', '#4e8058', '#e8a43a', '#7a4a8a', '#4e8058', '#c2452e'][k], null, 0, b); } },
+      greens: { sign: 'GREENS', top: (a0, a1, B) => { for(let k = 0; k < 3; k++) kitCrate(a0 + 4 + k*21.4, a0 + 24 + k*21.4, B + 60, B + 82, 74, 8, ['tomato', 'lemon', 'aubergine'][k], 3.2); },
+                shelf: (a0, a1, b, z) => { const lo = z < 50; for(let k = 0; k < 3; k++){ const x = a0 + 5 + k*21; if(lo) kitHeap(x, x + 18, b - 8, b, z, ['potato', 'orange', 'onion'][k], 3); else kitHeap(x, x + 18, b - 8, b, z, ['apple', 'lime', 'peach'][k], 3); } } },
       baker:  { sign: 'BREAD',  top: (a0, a1, B) => { for(let k = 0; k < 4; k++){ box(a0 + 8 + k*15, a0 + 20 + k*15, B + 64, B + 78, 74, 82, '#d9a55a', '#b88436', '#9a6b28'); box(a0 + 10 + k*15, a0 + 18 + k*15, B + 66, B + 76, 82, 83, '#e8c07a', '#d9a55a', '#b88436'); } },
                 shelf: (a0, a1, b, z) => { for(let k = 0; k < 5; k++){ F(a0 + 6 + k*12, a0 + 15 + k*12, z, z + 8, '#d9a55a', null, 0, b); F(a0 + 8 + k*12, a0 + 13 + k*12, z + 5, z + 7, '#e8c07a', null, 0, b + 0.3); } } },
       cheese: { sign: 'CHEESE', top: (a0, a1, B) => { for(let k = 0; k < 3; k++){ cyl(a0 + 14 + k*21, B + 71, 74, 84, 9, '#e8c34a'); plateCircle(a0 + 14 + k*21, B + 71, 84, 8, '#f2dc7a', '#f2dc7a', 1); }
@@ -170810,8 +170850,7 @@ function houseCanopy(fn){
 
     /* ---- BY THE DOOR: crates west (a 16..46, b 1450..1490), barrels east ---- */
     items.push({ a: 31, b: 1470, z: 0, solids: [solid(16, 46, 1450, 1490, 54, 'crates')], draw: () => {
-      box(16, 46, 1450, 1490, 0, 28, '#b98a52', '#9a6e3c', '#82592f'); box(20, 42, 1454, 1486, 28, 52, '#c99a5e', '#a97e48', '#8f6a3a');
-      for(let k = 0; k < 3; k++) ball(26 + k*8, 1470, 55, 4.6, ['#c2452e', '#e8a43a', '#4e8058'][k]);
+      box(16, 46, 1450, 1490, 0, 28, '#b98a52', '#9a6e3c', '#82592f'); kitCrate(20, 42, 1454, 1486, 28, 22, 'apple', 3.8);
     }});
     for(const [ca, cb] of [[228, 1466], [212, 1494]]) items.push({ a: ca, b: cb, z: 0, solids: [{ name: 'barrel', c: [ca, cb], r: 14, h: 42 }], draw: () => {
       cyl(ca, cb, 0, 40, 13, '#7a5a3a'); plateHoop(ca, cb, 10, 13.4, '#3a3e44', 2); plateHoop(ca, cb, 30, 13.4, '#3a3e44', 2); plateCircle(ca, cb, 40, 11, '#8a6a46', '#6f5236', 1);
@@ -181906,8 +181945,10 @@ function houseCanopy(fn){
       const bm = (b0+b1)/2;
       poly([P(a0,bm,rz),P(a1,bm,rz),P(a1,b1,ez),P(a0,b1,ez)], 'rgba(180,214,204,.34)', shade(trim,1.05), 2);
       box(a0, a1, b1, b0, 0, 26, shade(trim,.95), shade(wall,.86), shade(wall,.70));   // dwarf wall
-      for(const aa of [a0, a1])
-        poly([P(aa,b0,26),P(aa,b0,ez),P(aa,bm,rz),P(aa,b1,ez),P(aa,b1,26)], pane, shade(trim,1.2), 2);
+      const gable = aa => poly([P(aa,b0,26),P(aa,b0,ez),P(aa,bm,rz),P(aa,b1,ez),P(aa,b1,26)], pane, shade(trim,1.2), 2), GE = P(a1,bm,0).y > P(a0,bm,0).y ? [a0, a1] : [a1, a0];
+      gable(GE[0]);                                                // (the far gable, what grows inside, then the near gable over it)
+      if(state.props) kitBed(a0+18, a1-18, b1+30, b0-24, 27, ['tomato', 'lettuce', 'tomato', 'strawberry', 'pepper', 'lettuce', 'pepper', 'herb', 'kale', 'marigold'].map(k => k === 'marigold' ? ['marigold', ['#f09a1e', '#f2c430'], 14] : k === 'tomato' ? { k, h: 44 } : k));   // (under glass: kitBed)
+      gable(GE[1]);
       poly([P(a0,b0,26),P(a1,b0,26),P(a1,b0,ez),P(a0,b0,ez)], 'rgba(180,214,204,.44)', shade(trim,1.2), 2);
       poly([P(a0,b0,ez),P(a1,b0,ez),P(a1,bm,rz),P(a0,bm,rz)], 'rgba(180,214,204,.58)', shade(trim,1.2), 2);
       for(let k=1;k<7;k++){                                        // glazing bars
@@ -181923,7 +181964,8 @@ function houseCanopy(fn){
     /* ---- the stock the block added, all behind the hut: the back rows
        of shrubs, the tree fields down each side of the glasshouses ---- */
     const shrub = (sa, sb, c) => items.push({ a: sa, b: sb, draw: () => {
-      kitPlanter(sa - 12, sa + 12, sb - 12, sb + 12, 0, 18, { kind: 'pot', col: '#9a8a68', mat: 'concrete', plantH: 18, group: 'nursery' + (c % 5) });   // (the shared planter: kitPlanter)
+      kitPlanter(sa - 13, sa + 13, sb - 13, sb + 13, 0, 20, { kind: 'pot', mat: 'terracotta', col: '#a86444', plant: 'none' });
+      const kd = ['rose', 'lavender', 'cosmos', 'sweetpea', 'delphinium'][c % 5], C = KIT_CUT[kd][0]; kitPosy(sa, sb, 18, 8.5, kd, 6, KIT_CUT[kd][1] + 8, [C[c % C.length], C[(c + 1) % C.length]], c + 3);   // (garden flowers in a pot: kitPosy)
     } });
     if(state.props){
       for(let r=0;r<3;r++) for(let c=0;c<20;c++){
@@ -181942,10 +181984,18 @@ function houseCanopy(fn){
        rule the glasshouse's own slopes and the staging ranks follow;
        the hut is simply another thing in the queue rather than a
        backdrop the props are laid on. */
+    /* (Sir, 2026-12-30: real stock, a kind to a row -- oranges, olives, pink blossom, lemons, clipped cypress, jacaranda, a red maple -- each in its
+       pot (kitPlanter), its crown the shared tree's (labTree), its fruit or blossom on the crown's near side) */
+    const NT = [['#4e8a4a', 'fruit', 0xf0902a], ['#8a9a78', 'olive'], ['#6a9a5a', 'bloom', 0xf0a8c4], ['#5a944a', 'fruit', 0xf2d23a], ['#3f7a4e', 'cypress'], ['#6a8a6a', 'bloom', 0x9a78d0], ['#b0503a', 'leaf'], ['#548c46', 'bloom', 0xf4f0e6]];
     const tree = (ta, tb, th) => items.push({ a: ta, b: tb, draw: () => {
-      cyl(ta, tb, 0, 22, 14, '#9a8a68');
-      plateCircle(ta, tb, 22, 11, '#5a4a30');
-      labTree(ta, tb, { z0: 22, zt: th - 14, tr: 3.4, R: 14, zr: th - 6, br: 14, zc: th + 6, cr: 15, n: 5, leaf: '#4e8058' });   // (a standard in its tub: labTree)
+      const [leaf, how, fc] = NT[Math.round(-tb/110) % NT.length], v = plU(ta, tb), g = PLG;
+      kitPlanter(ta-14, ta+14, tb-14, tb+14, 0, 24, { kind: 'pot', mat: 'terracotta', col: ['#b86a4a', '#8a8478', '#a85c3e'][Math.round(-tb/110) % 3], plant: 'none' });
+      if(how === 'cypress'){ for(let i=0;i<18;i++){ const f = i/17, z = 32 + f*(th - 34), r = 17*(1 - f*f*0.4 - f*0.44)*(i ? 1 : .8), q = P(ta, tb, z), d = (x, y, rr, c) => { g._c = c; g.fillEllipse(q.x + x*K, q.y + y*K, rr*2*K, rr*2.3*K); };
+          d(1, 0, r, 0x2a5238); d(-r*.18, -r*.1, r*.8, 0x3f7a4e); d(-r*.38, -r*.3, r*.42, 0x5a9a62); for(let j=0;j<4;j++){ const w = plU(ta + j, tb, i); d((w - .5)*r*1.3, (plU(tb, j, i) - .5)*r, 1.3, w < .5 ? 0x6cae70 : 0x32623f); } } return; }
+      labTree(ta, tb, { z0: 22, zt: th - 14, tr: 3.4, R: 15 + v*3, zr: th - 6, br: 15, zc: th + 7 + v*5, cr: 16, n: 6, leaf, form: how === 'olive' ? 'olive' : undefined });   // (a standard in its tub: labTree)
+      const n = how === 'fruit' ? 9 : 34;
+      if(fc) for(let i=0;i<n;i++){ const t = plU(ta, tb, i + 1)*6.28, d = Math.sqrt(plU(ta, tb, i + 40)), q = P(ta, tb, th + 2), x = q.x + Math.cos(t)*d*25*K, y = q.y + Math.sin(t)*d*19*K, dk = x > q.x + 6*K, r = (how === 'fruit' ? 3.1 : 2)*K;
+        g._c = parkPlantShade(fc, dk ? .66 : .8); g.fillCircle(x, y, r); g._c = dk ? parkPlantShade(fc, .86) : fc; g.fillCircle(x - r*.2, y - r*.22, r*.74); if(!dk){ g._c = parkPlantMix(fc, 0xffffff, .5); g.fillCircle(x - r*.36, y - r*.4, r*.26); } }
     } });
     const hA0 = 355+OA, hA1 = 695+OA, hB0 = -220, hB1 = -500, hH = 150, FB = hB0 + 0.5;   // (wk5: 340 x 280, so the room inside is 280 x 220 -- NURSERY_IN)
     /* the tree fields down the sides, behind the cross walk */
@@ -182029,9 +182079,13 @@ function houseCanopy(fn){
         items.push({ a: 870+o, b: bb, draw: () => {
         slab(720+o, 1020+o, 42, 50, bb+22, bb-22, tim, null, shade(tim,1.18));
         for(const la of [734+o, 870+o, 1006+o]) cyl(la, bb, 0, 42, 6, shade(tim,.8));
-        for(let i=0;i<7;i++){
-          const sa = 740 + o + i*45;
-          kitPlanter(sa - 11, sa + 11, bb - 11, bb + 11, 50, 18, { kind: 'pot', col: '#9a8a68', mat: 'concrete', plantH: 14, group: 'nursery' + ((i + r) % 5) });   // (the shared planter: kitPlanter)
+        /* (a rank to a kind, its pots in two of its colours; the last two veg and herbs to plant out -- kitPosy, kitVeg) */
+        const kd = ['lavender', 'marigold', 'tulip', 'rose', 'daisy', 'zinnia', 'cosmos', 'veg', 'delphinium', 'poppy', 'herb', 'rose'][r*2 + (o > OA ? 1 : 0)], C = (KIT_CUT[kd] || [['#fff']])[0];
+        for(let i=0;i<8;i++){
+          const sa = 740 + o + i*37;
+          kitPlanter(sa - 13, sa + 13, bb - 13, bb + 13, 50, 17, { kind: 'pot', mat: 'terracotta', col: i % 3 === 2 ? '#8a5038' : '#b86a4a', plant: 'none' });
+          if(kd === 'veg') kitVeg(sa, bb, 65, ['tomato', 'pepper', 'strawberry', 'kale'][i % 4], [36, 28, 10, 20][i % 4]); else if(kd === 'herb') kitVeg(sa, bb, 65, 'herb', 14, null, false, { s: 1.5, c: [0x6a9a58, 0x8aa86a, 0x4f8a4a][i % 3], fl: i % 3 === 1 ? 0x9a7ad0 : 0 });
+          else kitPosy(sa, bb, 65, 8, kd, 5, 0, [C[(r + (i >> 1)) % C.length]], r*8 + i);
         }
         } });
       }
@@ -189435,22 +189489,20 @@ marinaParkingInteriorEntry(),
     for(let k=0;k<9;k++) T(YA0, YA1, YB1 - 40 - k*292, YB1 - 26 - k*292, 0.9, shade('#a89b86',.9));
     /* (the rows, the rail and the gate, the stalls: each a piece of its own, placed in the lot's frame) */
     for(const ra of [700, 1560]) items.push(Object.assign(K(ra, -1200), { z: 0, fadeUnder: FU, draw: M(() => {   // two covered rows
-      for(let k=0;k<8;k++){
-        const rb = -160 - k*270;
-        for(const [pa,pb] of [[ra-150,rb-90],[ra+150,rb-90],[ra-150,rb+90],[ra+150,rb+90]])
-          cyl(pa, pb, 0, 150, 7, '#8a7a5a');
-      }
-      poly([P(ra-170,-70,150),P(ra+170,-70,150),P(ra+170,-2300,150),P(ra-170,-2300,150)], '#b8a882');
-      for(let k=0;k<16;k++)
-        poly([P(ra-176, -70-k*140, 152),P(ra+176, -70-k*140, 152),
-              P(ra+176, -70-k*140-70, 152),P(ra-176, -70-k*140-70, 152)],
-             k%2 ? '#c2452e' : '#e8ddc8');
-      for(let k=0;k<8;k++){
-        const rb = -180 - k*270;
-        slab(ra-120, ra+120, 58, 64, rb+70, rb-70, '#8a7a5a');
-        for(let m=0;m<4;m++)
-          box(ra-110+m*58, ra-70+m*58, rb-30, rb+30, 64, 92,
-              ['#c2452e','#e8c34a','#3f8f5a','#7a5a3a'][(k+m)%4], null, null);
+      /* (Sir, 2026-12-30: eight stalls a row, far to near -- each a striped canopy on its four posts, sloped to its front, and before it the
+         trestle with its crates of real fruit and veg: a back row raised on a step, a front row; kitCrate, kitHeap) */
+      const G = ['tomato', 'cabbage', 'orange', 'carrot', 'lemon', 'lettuce', 'apple', 'corn', 'aubergine', 'greenapple', 'leek', 'peach', 'potato', 'yellowpepper', 'onion', 'lime'];
+      for(let k=7;k>=0;k--){
+        const rb = -180 - k*270, c = ['#c2452e', '#3f8f5a', '#d8a83a', '#2f7f86'][(k + (ra > 1000 ? 2 : 0)) % 4], z0 = 128, z1 = 146, f = rb + 6, bk = rb - 74;
+        for(const pb of [bk + 4, f - 4]) for(const pa of [ra-126, ra+126]) cyl(pa, pb, 0, pb < rb ? z1 - 2 : z0, 4, '#8a7a5a');
+        for(let m=0;m<11;m++){ const x0 = ra - 132 + m*24, col = m%2 ? '#efe6d2' : c;
+          poly([P(x0, bk, z1), P(x0+24, bk, z1), P(x0+24, f, z0), P(x0, f, z0)], col);
+          poly([P(x0, f, z0), P(x0+24, f, z0), P(x0+24, f, z0-10), P(x0+12, f, z0-15), P(x0, f, z0-10)], shade(col, .86)); }
+        for(const pa of [ra-108, ra+100]) for(const pb of [rb+18, rb+72]) box(pa, pa+8, pb, pb+8, 0, 54, '#9a8a66', '#8a7a5a', '#6e6046');
+        box(ra-120, ra+120, rb+12, rb+88, 54, 60, '#a89570', '#8a7a5a', '#6e6046');
+        box(ra-118, ra+118, rb+14, rb+48, 60, 72, '#9a8a66', '#80714f', '#665a40');
+        for(let m=0;m<4;m++) kitCrate(ra-114+m*58, ra-62+m*58, rb+16, rb+47, 72, 11, G[(k*5 + m*3 + (ra > 1000 ? 7 : 0)) % 16], 5.4);
+        for(let m=0;m<4;m++) kitCrate(ra-114+m*58, ra-62+m*58, rb+52, rb+85, 60, 11, G[(k*5 + m*3 + 8 + (ra > 1000 ? 7 : 0)) % 16], 5.4);
       }
     }) }));
     /* the boundary rail and its gate go LAST, because at b 6 they are
@@ -189479,12 +189531,12 @@ marinaParkingInteriorEntry(),
          flanking, at b 0..28, so screen-a runs 2..228. */
       for(const sa of [88, 326]) items.push(Object.assign(K(sa + 23, 14), { z: 0, fadeUnder: FU, draw: M(() => {
         const col = sa < 200 ? '#c2452e' : '#3f8f5a';
-        for(const [la,lb] of [[sa+3,3],[sa+43,3],[sa+3,25],[sa+43,25]])
-          cyl(la, lb, 0, 44, 2.4, '#8a7a5a');
-        slab(sa, sa+46, 44, 48, 2, 26, '#8a7a5a');
-        poly([P(sa,2,64),P(sa+46,2,64),P(sa+46,26,54),P(sa,26,54)], col, shade(trim,.9), 1.5);
-        poly([P(sa,26,54),P(sa+46,26,54),P(sa+46,26,48),P(sa,26,48)], shade(col,.75));
-        for(let k=0;k<3;k++) ball(sa+10+k*13, 15, 50, 5, ['#c2452e','#e8c34a','#3f8f5a'][k]);
+        for(const la of [sa+2, sa+44]) cyl(la, 2, 0, 96, 1.8, '#8a7a5a');
+        for(const [la,lb] of [[sa+3,8],[sa+43,8],[sa+3,25],[sa+43,25]]) cyl(la, lb, 0, 38, 2, '#8a7a5a');
+        box(sa, sa+46, 6, 28, 38, 42, '#a89570', '#8a7a5a', '#6e6046');
+        /* (its produce: two crates of fruit and one of greens; the striped awning behind and over, clear of them) */
+        for(let k=0;k<3;k++) kitCrate(sa+1.5+k*14.7, sa+14.7+k*14.7, 8, 27, 42, 6, (sa < 200 ? ['tomato','lemon','apple'] : ['orange','greenapple','aubergine'])[k], 2.7);
+        for(let k=0;k<6;k++){ const x0 = sa - 1 + k*8, c = k%2 ? '#efe6d2' : col; poly([P(x0,0,100),P(x0+8,0,100),P(x0+8,13,90),P(x0,13,90)], c); poly([P(x0,13,90),P(x0+8,13,90),P(x0+8,13,85),P(x0+4,13,83),P(x0,13,85)], shade(c,.84)); }
       }) }));
     }
     depthSort(items);
@@ -202855,7 +202907,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
     splitAt(it){ return houseSplitAt(it); },
-    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade }); },
+    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed }); },
     yardKit(g, G, k, fn){
       if(!ctx) ctx = makeCtx2Phaser();
       K = k || 1; SC = 1; ZSCALE = 1; MIRROR = 0; BOFF = 0; AOFF = 0; SEE = false; FLANK_RIGHT = true; SHOP_SLOT = { G };
@@ -208640,8 +208692,8 @@ const CPL_RUN = {
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the rig's
      guide line comes down to Wren's hands, on the pavement by the trailer's side; takeMs: her hauling it on; near: how close to a gap it can
-     start; tol: how true over the pegs the letter must hang to go onto them; stop: how far down it waits till it is */
-  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, near: 320, tol: 38, stop: 0.9, k: 0.35 },
+     start; upNear: how near the truck it goes up to its hover; over: how near over the letter the rig can start down; tol: how true over the pegs the letter must hang to go onto them; stop: how far down it waits till it is */
+  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, upNear: 1500, over: 150, near: 320, tol: 38, stop: 0.9, k: 0.35 },
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
      end (clear of the corner's zebra), facing west with the traffic of the near lane; in from the east past the view's edge,
      away west past it. The hood lock lets the kerb lane and the park in (CPL_ANNEX) */
@@ -209074,7 +209126,7 @@ function cplAccept(){
   NIGHT_HOLD.v = nightLevel(); NIGHT_HOLD.t = 0; NIGHT_HOLD.ms = 2500;   // (the sky keeps its daylight till the last letter is on: R4)
   ow.vel = 0; CPL.stage = 'call';
   CPL.call = { x: ow.px, y: ow.py, a: ow.yaw, fl: flyNew(ow) }; CPL.bot = null;
-  flyViewUp(CPL.call.fl);                                                 // (the view it is flown in, from now: no change as he becomes it)
+  flyViewUp(CPL.call.fl); cplView(true);                                  // (the view he works the truck in, from now: no change as he becomes it, nor as the rig goes down)
   { const F = FLEET.dronelift.ctl.fly, x = ow.px + C.off.x, y = ow.py + C.off.y, z = Math.max(flyTerrainZ(scene, x, y) + F.cruiseZ, flySurfaceZ(scene, x, y) + F.clear);
     const from = cplBotOffscreen(scene, x, y), d = from.y - y;
     CPL.bot = { a: { x: from.x, y: from.y, z: z + 260 }, b: { x, y, z }, t0: now + C.waitMs, ms: Math.max(C.minMs, Math.min(C.maxMs, d/C.v)), come: true }; }
@@ -209108,7 +209160,7 @@ function cplDecline(){
 function cplVerb(scene){
   const ow = scene && scene.ow, R = CPL, Wn = CPL_RUN.winch;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air') return null;
-  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < 260)) ? 'Lower rig' : null;
+  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.over)) ? 'Lower rig' : null;
   if(R.stage === 'lift') return 'Raise letter';
   if(R.stage === 'fly') return R.u > 0 || cplNearGap(ow) >= 0 ? 'Lower letter' : null;
   return null;
@@ -209214,8 +209266,8 @@ function cplDrawGuide(scene, g, L, ok){
 /* ==================== THE AIM MARK ====================
    (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters. the target is a flag thats on the
    ground but thats no help because you cant see it from where you need to land the letter")
-   What is on the ground is hundreds of units down the screen from the drone over it, so the mark is up where the drone is: a ring at its own
-   height straight over the truck's letter or the gap, a line down from it to the place, and, with a letter on, the letter's outline hanging where
+   What is on the ground is hundreds of units down the screen from the drone over it, so the mark is up where the drone is: a ring straight over the
+   truck's letter, at the hover it comes up to there, or over the gap at its own height, a line down from it to the place, and, with a letter on, the letter's outline hanging where
    it must hang, at the height it hangs now. At one height, together on the screen is together in the world. Amber; green once he is true. */
 const CPL_AIM = { r: 178, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
 let _cplAimNear = false;
@@ -209224,13 +209276,13 @@ function cplAim(){
   const s = scn(), ow = s && s.ow, R = CPL;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air'){ _cplAimNear = false; return null; }
   let A = null;
-  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, foot: D.z + CPL_PLAN.H, ok: !!cplVerb(s), letter: null }; }
+  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, z: CPL_RUN.hover, foot: D.z + CPL_PLAN.H, ok: !!cplVerb(s) && Math.hypot(ow.px - D.x, ow.py - D.y) < 60 && Math.abs(ow.z - CPL_RUN.hover) < 60, letter: null }; }
   else if(R.stage === 'fly' && R.carry){
     const g = cplGapsFor(R.carry.ch), n = R.u > 0 && R.slot >= 0 ? R.slot : cplNearGap(ow), i = n >= 0 ? n : g.length ? g[0] : -1;
-    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, foot: S.L.z0, ok: cplTrue(ow, i), letter: S.L }; }
+    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, z: ow.z, foot: S.L.z0, ok: cplTrue(ow, i), letter: S.L }; }
   }
   if(!A){ _cplAimNear = false; return null; }
-  { const q = s.W(A.x, A.y, ow.z), m = (_cplAimNear ? -0.02 : 0.1), w = s.vpW(), h = s.vpH();      // (near: the ring in the picture, whatever his view)
+  { const q = s.W(A.x, A.y, A.z), m = (_cplAimNear ? -0.02 : 0.1), w = s.vpW(), h = s.vpH();      // (near: the ring in the picture, whatever his view)
     _cplAimNear = Math.hypot(ow.px - A.x, ow.py - A.y) < 2400 && q.x > w*m && q.x < w*(1 - m) && q.y > h*m && q.y < h*(1 - m); }
   A.near = _cplAimNear; return A;
 }
@@ -209261,7 +209313,7 @@ function cplDrawAimLetter(scene, g, A, z){
 }
 function cplQueueAim(scene, vq, now){
   const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, ow.z + 300)) return;
-  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, ow.z + 12, now) });
+  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, A.z + 12, now) });
   if(A.letter){ const o = cplLoadAt(ow.px, ow.py, ow.z); vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, Math.max(A.foot, o.bz)) }); }
 }
 /* the loan ends: he is Tipsey again on the bay; the drone flies itself home, south past the view's edge */
@@ -209362,8 +209414,12 @@ function cplTick(scene, ow){
       /* by the trailer, in the air, the truck parked: he holds the button, the rig comes down over the letter and Wren walks out to its guide line */
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!fl || fl.ph !== 'air') return;
+      /* up at its hover on the way in, over the letter's top: at its cruise it came in level with the letter's middle, and lined up it stood in the letter
+         (Sir, 2026-12-30: "visually the alignment doesnt make sense") */
+      if(!fl.hold) fl.work = Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.upNear ? { k: 1, z: CPL_RUN.hover } : null;
+      if(!fl.hold) cplView(!!fl.work);                      // (wide: the drone over the letter, and the truck under it, all in the picture)
       if(R.held && cplVerb(scene)){
-        if(!fl.hold) cplView(true);
+        fl.work = null;
         { const D = cplOver(); fl.hold = { x: D.x, y: D.y, z: CPL_RUN.hover }; }
         R.u = Math.min(1, R.u + dtW/Wn.cableMs);
         if(!R.rig){
@@ -210500,11 +210556,29 @@ function hornTap(sc, cx, cy){
 function knockFast(sc){ const u = gscUp(sc); return !!(sc && sc.speed > STREET_RIDER.knockV) && !(u && u.bell) && !tpBellOn(sc) && !(performance.now() - HORN.t < HORN.holdMs); }
 /* the ones he has set down stay where they are, through a reload */
 function scootSave(){ try { localStorage.setItem(SCOOTR_KEY, JSON.stringify(SCOOTR.down.slice(-12))); } catch(e){} }
+/* GIDEON'S GO-KART (Sir, 2026-12-30: "this should unlock the gocart for gideon to use in the world"): his from the day Picnic Park is won. It stands by Brew & Bolt, across the door from the rack; the humanoid hops on
+   (scootHop, a ride of the scooters' kind: ow.scoot.kart), drives it anywhere, and it stays where he leaves it (saved), back by the shop each time he sets out from his pad */
+const GKT = { KEY: 'tipsy.gideonKart', a: -290, b: 80, near: 120, R: 58, off: 86, vMul: 2.1, brand: { n: 'kart', name: 'kart', kart: true }, at: (() => { try { const d = JSON.parse(localStorage.getItem('tipsy.gideonKart') || 'null'); return d && isFinite(d.x) && isFinite(d.y) ? d : null; } catch(e){ return null; } })(),
+  phys(){ return this._p || (this._p = { noTip: true, D: Object.assign({}, OW_D, { vMax: OW_D.vMax*this.vMul, accel: OW_D.accel*1.9, turnVPeak: OW_D.turnVPeak*1.5, leanGain: OW_D.leanGain*0.3, clipThresh: OW_D.clipThresh*20 }) }); } };   // (low and wide: it never goes over, as in the league)
+function gktOwned(){ return storyDone('picnic-park'); }
+function gktOn(ow){ return !!(ow && ow.scoot && ow.scoot.kart); }
+function gktSpot(){ if(GKT.at) return GKT.at; if(GKT.home) return GKT.home; const G = typeof bbRackGeo === 'function' ? bbRackGeo() : null; if(!G) return null; const q = G.at(GKT.a, GKT.b); return (GKT.home = { x: q.x, y: q.y, th: Math.atan2(-G.uy, -G.ux) }); }
+function gktSet(at){ GKT.at = at; try { if(at) localStorage.setItem(GKT.KEY, JSON.stringify(at)); else localStorage.removeItem(GKT.KEY); } catch(e){} }
+function gktRide(){ return kglParkRide(KGL_RACERS.find(r => r.id === 'gideon')); }
+/* off it: it stands where he stopped, and he is on his feet beside it, whichever side is clear */
+function gktOff(s, a){ const ow = s.ow; ow.scoot = null; ow.vel = 0; if(!a) return; gktSet({ x: Math.round(a.x), y: Math.round(a.y), th: +(+a.th).toFixed(3) });
+  if(s._inside || s._garage || Math.hypot(ow.px - a.x, ow.py - a.y) > 20) return;
+  for(const [u, v] of [[0, 1], [0, -1], [-1.2, 0], [1.2, 0]]){ const x = a.x + (Math.cos(a.th)*u - Math.sin(a.th)*v)*GKT.off, y = a.y + (Math.sin(a.th)*u + Math.cos(a.th)*v)*GKT.off; if(ow.world && ow.world.solidAt(x, y, 20)) continue; ow.px = x; ow.py = y; s.botX = x; s.botY = y; return; } }
+SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside || !gktOwned() || gktOn(scene.ow)) return; const p = gktSpot(); if(!p || !scene.visProp("car", p.x, p.y)) return;
+  vq.push({ depth: p.x + p.y, fn: g => scene.bcDraw(g, "gkt|" + p.x + "|" + p.y + "|" + p.th, p.x, p.y, gb => kglRideCity(scene, gb, 0, p.x, p.y, p.th, KGL_GID.kart)) }); });
+/* (solid to whoever is on the street) */
+SEASON_HOOKS.tick.push((scene, ow) => { if(!ow || !ow.on || scene._inside || scene._garage || !gktOwned() || gktOn(ow) || ow.jumpZ > 40) return; const p = gktSpot(); if(!p) return; const x = ow.px - p.x, y = ow.py - p.y, d = Math.hypot(x, y); if(d < GKT.R && d > 0.01){ ow.px += x/d*(GKT.R - d); ow.py += y/d*(GKT.R - d); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } });
 /* he is off it where he last was out of doors (a door he went in by, a loan that ended, a respawn): it stands there */
 function scootDrop(s, at){
   const ow = s && s.ow; if(!ow || !ow.scoot) return;
   if(ow.scoot.garagePreview){ ow.scoot = null; return; }                               // (the garage's preview of his own: nothing to set down)
   const a = at || (s._inside || s._garage ? SCOOTR.last : { x: ow.px, y: ow.py, th: ow.yaw });
+  if(ow.scoot.kart){ gktOff(s, a); return; }
   /* (one off Brew & Bolt's rack, set down by it: back in its slot -- BB_RACK) */
   const rk = ow.scoot.rack, G = rk && typeof bbRackGeo === 'function' ? bbRackGeo() : null;
   if(rk && G && a && Math.hypot(a.x - G.cx, a.y - G.cy) < 220){ rk.taken = false; ow.scoot = null; ow.vel = 0; return; }
@@ -210523,6 +210597,7 @@ function scootNearest(s){
   for(const d of SCOOTR.down) eat(d.x, d.y, { down: d }, d.brand);
   for(const pr of bbRackFree()) eat(pr.slot.x, pr.slot.y, { pp: pr }, pr.brand);   // (one docked at Brew & Bolt's rack: taken off it, pp.taken)
   { const g = gscOwned() ? gscRecord() : null; if(g && !g.taken) eat(g.slot.x, g.slot.y, { pp: g }, gscBrand()); }   // (his own, in the rack's fourth slot: GSC)
+  if(gktOwned()){ const p = gktSpot(); if(p) eat(p.x, p.y, { kart: p }, GKT.brand); }
   return best;
 }
 function scootHop(s){
@@ -210533,6 +210608,7 @@ function scootHop(s){
     return;
   }
   const n = scootNearest(s); if(!n) return;
+  if(n.kart){ ow.scoot = { kart: true, brand: GKT.brand }; ow.vel = 0; ow.px = n.x; ow.py = n.y; ow.yaw = n.kart.th; s.botX = ow.px; s.botY = ow.py; if(typeof sfxThump === "function") sfxThump(0.25); return; }   // (his go-kart: GKT)
   if(n.pp) n.pp.taken = true;                                // (a rider's, stood by the kerb: gone from it, and out of the props' loop)
   if(n.pr) n.pr.taken = true;                                // (not given back to the street: no _scootTaken)
   if(n.down){ SCOOTR.down.splice(SCOOTR.down.indexOf(n.down), 1); scootSave(); }
@@ -210682,7 +210758,7 @@ function gscTick(s){
   if(on && !GSC.on){ GSC.ride = 0; GSC.last = null;                                   // a Gideon mission under way: its ride from nothing
     if(gscOwned()){ const r = gscRecord(); if(r && !(ow.scoot && ow.scoot.rack === r)){ r.taken = false; SCOOTR.down = SCOOTR.down.filter(d => !(d.brand && d.brand.gideon)); scootSave(); } } }
   GSC.on = on;
-  if(on && ow.scoot && !s._inside){ const p = { x: ow.px, y: ow.py };
+  if(on && ow.scoot && !ow.scoot.kart && !s._inside){ const p = { x: ow.px, y: ow.py };
     if(GSC.last){ const d = Math.hypot(p.x - GSC.last.x, p.y - GSC.last.y); if(d < 400) GSC.ride += d; }   // (a jump -- a door, a respawn -- is not a ride)
     GSC.last = p; } else GSC.last = null;
 }
@@ -215952,7 +216028,7 @@ const HOUSE_YARD_KIND = {
 };
 /* THE PIECES, one drawer each for the room and the street (the room's own code, moved here whole: its numbers taken off its origin) */
 function yardKitPiece(Y, k, a, b, o){
-  const { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade } = Y; o = o || {};
+  const { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed } = Y; o = o || {};
   if(k === 'breadfruit'){   // (the Mensahs': its trunk, the broad head of big lobed leaves far to near, the green fruit)
     labTree(a, b, { zt: 110, tr: 8, R: 40, zr: 150, br: 50, zc: 180, cr: 46, n: 6, leaf: '#3f7a3e', bark: '#6b5038' });
     for(const [da, db, dz] of [[-24, 30, 140], [20, 36, 150], [36, 10, 130], [-36, 6, 156], [4, 44, 170]]) ball(a + da, b + db, dz, 7, '#9ac05a', '#b0d070');
@@ -216041,8 +216117,7 @@ function yardKitPiece(Y, k, a, b, o){
     return; }
   if(k === 'hibiscus'){   // (red hibiscus in a terracotta pot centred at (a, b): the pot, its earth, the bush far to near, the flowers and their gold stamens)
     cyl(a, b, 0, 22, 13, '#c8704a', '#b8603a'); plateCircle(a, b, 22.1, 11, '#4a3424', null, 0);
-    for(const [da, db, dz, r] of [[-6, -4, 40, 12], [6, -2, 46, 12], [0, 6, 52, 12], [-4, 4, 62, 9]]) ball(a + da, b + db, dz, r, '#3f8a3e', '#56a04e');
-    for(const [da, db, dz] of [[-10, 4, 52], [8, 6, 58], [2, 10, 66], [10, -2, 44]]){ ball(a + da, b + db, dz, 4.4, '#e8202a'); ball(a + da, b + db + 1.6, dz + 1, 1.4, '#f2c94a'); }
+    for(let i = 0; i < 26; i++){ const t = i*2.4, f = i/26, r = 12*Math.sqrt(1 - f*0.7)*(0.5 + (i % 3)*0.25); kitVine(a + r*Math.cos(t), b + r*Math.sin(t), 26 + f*40, 'rose', '#e8202a', (i*0.31) % 1, Math.cos(t) > 0.6); }
     return; }
   if(k === 'batball'){   // (the cricket bat laid down about (a, b), its handle; the tennis ball off by the stumps)
     poly([P(a - 20, b - 2, 0.8), P(a + 24, b - 8, 0.8), P(a + 26, b, 0.8), P(a - 18, b + 6, 0.8)], '#f0dcae', '#c8b480', 0.8); poly([P(a + 24, b - 5, 0.9), P(a + 48, b - 8, 0.9)], null, '#2a2a2e', 2.4);
@@ -216050,8 +216125,7 @@ function yardKitPiece(Y, k, a, b, o){
     return; }
   if(k === 'vegbed'){   // (the Mensahs' pigeon-pea and sweet-potato bed from (a, b), 180 x 110: its board sides on the faces the eye sees, the earth, the bushes far to near)
     box(a, a + 180, b, b + 110, 0, 16, '#9a7a52', '#8a6a42', '#6a4e30'); T(a + 4, a + 176, b + 4, b + 106, 16.1, '#5a4030');
-    for(let bb = b + 20; bb < b + 100; bb += 26) for(let aa = a + 16; aa < a + 100; aa += 26){ tube(aa, bb, 16, aa, bb, 34, 1, '#5a7a3a'); ball(aa, bb, 40, 10, '#5a8a3a', '#6aa04a'); for(const [da, dz] of [[-4, 36], [5, 42]]) ball(aa + da, bb + 6, dz, 1.8, '#8a6a3a'); }
-    for(let bb = b + 22; bb < b + 100; bb += 22) for(let aa = a + 116; aa < a + 172; aa += 22){ ball(aa, bb, 22, 7, '#4a7a3a', '#5e9048'); ball(aa + 3, bb + 4, 26, 5, '#7a4a7a'); }
+    kitBed(a + 6, a + 104, b + 6, b + 104, 16, [{ k: 'beans', h: 48 }, { k: 'beans', h: 44 }, { k: 'beans', h: 40 }, 'pepper']); kitBed(a + 108, a + 174, b + 6, b + 104, 16, [{ k: 'pumpkin', fruit: false }, { k: 'pumpkin', fruit: false }, 'collard', { k: 'pumpkin', fruit: false }]);
     return; }
   if(k === 'grill'){   // (the Mensahs' oil-drum grill from (a, b), 60 x 40: its welded legs, the lid propped open behind, the half drum, the grate)
     for(const [da, db] of [[2, 4], [58, 4], [2, 36], [58, 36]]) box(a + da - 1.5, a + da + 1.5, b + db - 1.5, b + db + 1.5, 0, 44, '#3a3a3e', '#2e2e32', '#242428');
@@ -216099,9 +216173,8 @@ function yardKitPiece(Y, k, a, b, o){
     if(o.alongA){ if(o.part !== 'e') F(a, a + len, 0, 8, '#8a6a44', null, 0, b + 44); }
     else if(o.part !== 'e') S(a + 44, b, b + len, 0, 8, '#8a6a44');
     for(let u = 10, k2 = 0; u < len - 6; u += 18, k2++) for(const dv of [10, 30]){ if(!half(u)) continue;
-      const h = 84 + ((k2*7 + dv + 596) % 5)*9, c = hcol[(k2 + (dv > 14 ? 3 : 0)) % hcol.length], x = o.alongA ? a + u : a + dv, y = o.alongA ? b + dv : b + u, lx = o.alongA ? 0 : 3, ly = o.alongA ? 3 : 0;
-      tube(x, y, 4, x, y, h, 1.1, '#4f7a4a'); for(const z of [24, 40]) ball(x + lx, y + ly, z, 5, '#4f7a4a', '#6a9a5a');
-      for(let z = h*0.5; z < h; z += 9) ball(x, y, z, 4.2 - (z - h*0.5)/h*3, c); ball(x, y, h + 2, 2, '#7aaa5a'); }
+      const h = 84 + ((k2*7 + dv + 596) % 5)*9, c = hcol[(k2 + (dv > 14 ? 3 : 0)) % hcol.length], x = o.alongA ? a + u : a + dv, y = o.alongA ? b + dv : b + u;
+      kitFlower(x, y, 4, 'hollyhock', h - 2, c); }
     return; }
   if(k === 'arbour'){   // (the Moreaus' rose arbour and its bench centred at (a, b): the far posts, the bench (its legs, the seat, its back), the near posts, the arch over them and the roses climbing it)
     const oak = '#9a7048', oakL = '#b08458', oakD = '#7a5636';
@@ -216113,7 +216186,8 @@ function yardKitPiece(Y, k, a, b, o){
     for(const x of [a - 60, a + 56]) box(x, x + 4, b + 21, b + 25, 0, 150, '#f4f1ea', '#e6e2d8', '#d4d0c4');
     for(const y of [b - 23, b + 23]){ const q = []; for(let i = 0; i <= 12; i++){ const t = Math.PI*i/12; q.push(P(a - 58*Math.cos(t), y, 150 + 26*Math.sin(t))); } poly(q, null, '#f4f1ea', 3); }
     for(let i = 1; i < 12; i += 2){ const t = Math.PI*i/12; tube(a - 58*Math.cos(t), b - 23, 150 + 26*Math.sin(t), a - 58*Math.cos(t), b + 23, 150 + 26*Math.sin(t), 1, '#e6e2d8'); }
-    for(const [da, db, z] of [[-58, 23, 60], [-56, 25, 96], [58, 23, 74], [56, 25, 120], [-40, 15, 166], [0, 5, 178], [40, 15, 166], [-20, 23, 172], [22, 23, 172], [58, 25, 140], [-58, 25, 130]]){ ball(a + da, b + db, z, 6, '#4f7a4a', '#6a9a5a'); ball(a + da + 2, b + db + 2, z + 2, 3, '#e2748c'); }
+    for(const x of [-58, 58]) for(let z = 14, n = 0; z < 150; z += 9, n++) kitVine(a + x + (n % 2 ? 3 : -3), b + 25, z, 'rose', ['#e2748c', '#f4b8c8'][n % 3 ? 0 : 1], (n*0.37 + (x > 0 ? 0.2 : 0)) % 1, x > 0);
+    for(let i = 0; i <= 26; i++){ const t = Math.PI*i/26; kitVine(a - 58*Math.cos(t), b + (i % 2 ? 25 : 10), 151 + 26*Math.sin(t) + (i % 3), 'rose', ['#e2748c', '#f4b8c8'][i % 3 ? 0 : 1], (i*0.29) % 1, i > 20); }
     return; }
 }
 /* the house's lot, or (garage) its garage's -- the unit beside it in its row, hosted by it: its row's unit and the mapping its kit entry is drawn
@@ -232845,6 +232919,23 @@ class WorldScene extends Phaser.Scene {
         g.fillStyle(dk ? sh(c, 0.85) : c, 1); g.fillEllipse(t.x, t.y - R*0.6, R*2.2, R*0.9, 10);
         g.fillStyle(0x1e1a1c, 1); g.fillCircle(t.x, t.y - R*0.6, R*0.3);
         break; }
+      case 'hollyhock': {   // broad leaves low down, a tall spire of open cups, smaller to its budded tip
+        const t = T(h, (ux(1) - 0.5)*4); stem(B.x, B.y, t.x, t.y, 1.8);
+        for(let k = 0; k < 5; k++){ const z = 4 + k*h*0.075, sd = k % 2 ? 1 : -1, p = T(z, sd*(6.5 - k*0.5)), R = (7.6 - k*0.8)*K; g.fillStyle(sh(0x4f8a42, dk ? 0.56 : 0.7), 1); g.fillEllipse(p.x, p.y, R*2, R*1.35, 12); g.fillStyle(sh(0x4f8a42, dk ? 0.82 : 1.06), 1); g.fillEllipse(p.x - R*0.16, p.y - R*0.2, R*1.6, R*0.95, 12); }
+        for(let z = h*0.36, i = 0; z < h*0.9; z += 7.6, i++){ const f = (z - h*0.36)/(h*0.54), sd = i % 2 ? 1 : -1, m = B.x + (t.x - B.x)*(z/h), p = T(z); disc(m + sd*(3.6 - f*1.8)*K, p.y, 4.9 - f*2.1, i % 3 === 1 ? mix(c, 0xffffff, 0.16) : c, f < 0.75 ? 0xf0dc7a : null); }
+        for(let i = 0; i < 3; i++){ const z = h*(0.92 + i*0.04); g.fillStyle(sh(0x7aa85a, dk ? 0.8 : 1), 1); g.fillCircle(B.x + (t.x - B.x)*(z/h) + (i % 2 ? 1 : -1)*K, T(z).y, (2 - i*0.35)*K); }
+        break; }
+      case 'gladiolus': {   // sword leaves, a one-sided spike of ruffled florets opening from the bottom, green buds at its tip
+        const ln = (ux(1) - 0.5)*7, t = T(h, ln);
+        leaf(B.x, B.y, B.x - 5*K, B.y - h*0.62*K, 1.7*K, 0x5a9048); leaf(B.x, B.y, B.x + 4*K, B.y - h*0.52*K, 1.5*K, 0x5a9048);
+        stem(B.x, B.y, t.x, t.y, 1.2);
+        for(let z = h*0.95, i = 0; z > h*0.42; z -= 5, i++){ const x = B.x + (t.x - B.x)*(z/h), y = T(z).y; if(i < 2){ g.fillStyle(sh(0x7aa85a, dk ? 0.8 : 1), 1); g.fillCircle(x, y, 1.5*K); } else head(x + (i % 2 ? 1.3 : -1)*K, y, Math.min(3.6, 1.6 + i*0.34), c, i % 2 === 0); }
+        break; }
+      case 'eucalyptus': {   // a bowed stem, its silver-green coin leaves in pairs up it, smaller to the tip
+        const t = T(h, (ux(1) - 0.5)*20); stem(B.x, B.y, t.x, t.y, 0.9, dk ? 0x6a7a64 : 0x8a9a7e);
+        for(let f = 0.2, i = 0; f <= 1; f += 0.09, i++){ const x = B.x + (t.x - B.x)*f, y = B.y + (t.y - B.y)*f, r = (3.7 - f*1.7)*K, lc = i % 2 ? 0x8fb0a0 : 0xa3c0b0;
+          for(const sd of [-1, 1]){ g.fillStyle(sh(lc, (dk ? 0.78 : 1)*(sd < 0 ? 1.04 : 0.84)), 1); g.fillEllipse(x + sd*r*1.05, y - r*0.2, r*1.9, r*1.35, 10); } }
+        break; }
       case 'cosmos': {   // fine branching stems, feathery leaves, open flat flowers nodding at different heights
         for(let k = 0; k < 3; k++){ const hh = h*(0.7 + ux(k + 1)*0.3), t = T(hh, (k - 1)*5 + (ux(k + 4) - 0.5)*4);
           stem(B.x, B.y, t.x, t.y, 0.7); const mx = B.x + (t.x - B.x)*0.5, my = B.y + (t.y - B.y)*0.5;
@@ -232980,6 +233071,40 @@ class WorldScene extends Phaser.Scene {
         for(const f of [0.66, -0.66, 0.34, -0.34, 0]) { ell(B.x + f*r*K, cy, r*(0.36 - Math.abs(f)*0.1), r*(0.76 - Math.abs(f)*0.24), lit(col, 0.72)); ell(B.x + f*r*K - 0.5*K, cy - 0.4*K, r*(0.29 - Math.abs(f)*0.1), r*(0.71 - Math.abs(f)*0.24), lit(col, 1.04 - f*0.2)); }
         ell(B.x, cy - r*0.62*K, r*0.24, r*0.1, lit(col, 0.6)); line(B.x, cy - r*0.6*K, B.x + 1.8*K, cy - r*0.98*K, 2.2, lit(0x6a8a42, 1)); line(B.x + 1.6*K, cy - r*0.96*K, B.x + 7*K, cy - r*0.8*K, 0.9, lit(0x5a8a42, 1));
         lf(-r*0.95, 1.5, 6.4, 5);
+        break; }
+      case 'pepper': {   // a small bush on one stem, its peppers hanging out of it (o.c their colour)
+        const c = 0x44803c, pc = (o && o.c) || 0xd8322a, t = T(h*0.6); line(B.x, B.y, t.x, t.y, 1.5, lit(0x4f7a3a, 1));
+        for(const [dx, f, r] of [[-4.6, 0.46, 6], [4.8, 0.5, 5.8], [0, 0.78, 6.6]]){ const q = T(h*f, dx); puff(q.x, q.y, r, c); leaf(q.x, q.y, q.x - r*1.25*K, q.y + r*0.5*K, 2.2, 0x5a9648); leaf(q.x, q.y, q.x + r*1.25*K, q.y + r*0.6*K, 2.2, 0x4f8a42); leaf(q.x, q.y, q.x + (ux(r) - 0.5)*6*K, q.y - r*1.05*K, 2, 0x68a552); }
+        for(let i = 0; i < 4; i++){ const q = T(h*(0.4 + ux(i + 3)*0.36), (i - 1.5)*4 + ux(i)*1.6), pcx = i === 3 ? 0x86b048 : pc, l = 6.4*K, w = 1.9*K; line(q.x, q.y - 1.6*K, q.x, q.y, 0.7, lit(0x3f7434, 1));
+          g.fillStyle(lit(pcx, 0.74), 1); g.fillTriangle(q.x - w, q.y, q.x + w, q.y, q.x + w*0.2, q.y + l); g.fillCircle(q.x, q.y + 0.4*K, w); g.fillStyle(lit(pcx, 1.1), 1); g.fillTriangle(q.x - w, q.y, q.x + w*0.2, q.y, q.x - w*0.1, q.y + l*0.9); }
+        break; }
+      case 'okra': {   // a tall stalk, big lobed leaves on long stems, pods standing up out of it, a pale yellow flower near the top
+        const c = 0x4f8a40, t = T(h, (ux(1) - 0.5)*3); line(B.x, B.y, t.x, t.y, 1.8, lit(0x6a8a44, 1));
+        for(let i = 0; i < 6; i++){ const f = 0.2 + i*0.15, sd = (i + (u > 0.5 ? 1 : 0)) % 2 ? 1 : -1, x = B.x + (t.x - B.x)*f, y = B.y + (t.y - B.y)*f, w = 12 - i*1.1, ex = x + sd*w*0.6*K, ey = y - 3*K; line(x, y, ex, ey, 0.7, lit(0x7a9a50, 1));
+          for(const [dx, dy] of [[1, 0.1], [0.55, -0.7], [0.5, 0.75]]) leaf(ex, ey, ex + sd*dx*w*0.62*K, ey + dy*w*0.5*K, 2.6 - i*0.15, c, true); }
+        for(let i = 0; i < 3; i++){ const f = 0.55 + i*0.15, sd = i % 2 ? 1 : -1, x = B.x + (t.x - B.x)*f + sd*2.2*K, y = B.y + (t.y - B.y)*f; g.fillStyle(lit(0x86b04a, sd < 0 ? 1.08 : 0.86), 1); g.fillTriangle(x - 1.4*K, y, x + 1.4*K, y, x + sd*1.4*K, y - 8*K); }
+        ell(t.x, t.y, 3.4, 2.2, lit(0xf2e08a, 0.86)); ell(t.x - 0.4*K, t.y - 0.4*K, 2.8, 1.7, lit(0xf6eaa6, 1)); ell(t.x, t.y, 1, 0.8, lit(0x8a2a3a, 1)); break; }
+      case 'kale': case 'collard': {   // leaves on pale stalks fanned out of the crown, the far ones first: kale's frilled at the edge, a collard's broad and ribbed
+        const col = kind === 'collard', c = col ? 0x4f8a6c : 0x4a7a5e, L = []; for(let k = 0; k < 10; k++){ const an = (k + ux(k)*0.5)/10*Math.PI*2; L.push([Math.cos(an), Math.sin(an), h*(0.55 + ux(k + 4)*0.3), k]); }
+        ell(B.x, B.y, 7, 3.8, 0x37271a); L.sort((x, y) => x[1] - y[1]); L.push([0.12, 0.1, h, 10], [-0.3, 0.2, h*0.86, 11]);
+        for(const [cx, cy, z, k] of L){ const q = T(z), x = q.x + cx*h*0.42*K, y = q.y + cy*h*0.22*K, cc = k % 2 ? c : mix(c, 0x9ac08a, 0.18); line(B.x, B.y - 1*K, x, y, 0.9, lit(0xb8cfa0, 0.9));
+          if(col){ ell(x, y, 5.4, 4, lit(cc, 0.72)); ell(x - 0.5*K, y - 0.6*K, 4.7, 3.2, lit(cc, 1.08)); line(x - cx*3.4*K, y - cy*2*K, x + cx*3.8*K, y + cy*2.4*K, 0.6, lit(0xc8dcb8, 1)); }
+          else { for(let j = 0; j < 6; j++){ const an = j/6*Math.PI*2; ell(x + Math.cos(an)*3.1*K, y + Math.sin(an)*2.2*K, 1.9, 1.6, lit(cc, 0.76)); } ell(x - 0.3*K, y - 0.5*K, 3.3, 2.4, lit(cc, 1.1)); for(let j = 0; j < 3; j++) ell(x + (j - 1.4)*1.8*K, y - 2.1*K, 1.1, 0.9, lit(cc, 1.26)); } }
+        break; }
+      case 'strawberry': {   // a low tuft of three-part leaves, a white flower or two, berries hanging red at its edge
+        const c = 0x4a8a3e; ell(B.x + 0.6*K, B.y + 0.6*K, 8, 4.4, 0x3a2a1c);
+        for(let i = 0; i < 6; i++){ const an = i/6*Math.PI*2 + ux(1), x = B.x + Math.cos(an)*4.8*K, y = B.y - (3 + ux(i)*h*0.4)*K + Math.sin(an)*2.6*K; line(B.x, B.y, x, y, 0.5, lit(0x86a85a, 1)); for(let j = 0; j < 3; j++){ const a2 = -Math.PI/2 + (j - 1)*1.9, xx = x + Math.cos(a2)*2.2*K, yy = y + Math.sin(a2)*1.5*K; ell(xx, yy, 2.3, 1.7, lit(c, 0.76)); ell(xx - 0.3*K, yy - 0.3*K, 1.8, 1.2, lit(c, 1.14)); } }
+        for(let i = 0; i < 3; i++){ const x = B.x + (i - 1)*5*K + (ux(i + 6) - 0.5)*2*K, y = B.y + (1.4 + (i === 1 ? 1.4 : 0))*K, bc = i === 2 && u > 0.6 ? 0xe8d8a0 : 0xd8262e; g.fillStyle(lit(bc, 0.8), 1); g.fillTriangle(x - 2.1*K, y - 1*K, x + 2.1*K, y - 1*K, x, y + 2.8*K); g.fillCircle(x, y - 0.8*K, 1.9*K); g.fillStyle(lit(bc, 1.14), 1); g.fillCircle(x - 0.6*K, y - 0.9*K, 1.1*K); g.fillStyle(lit(0x4a8a3e, 1), 1); g.fillTriangle(x - 2*K, y - 2.4*K, x + 2*K, y - 2.4*K, x, y - 0.9*K); }
+        if(u < 0.55){ const x = B.x - 2.6*K, y = B.y - (h*0.75)*K; for(let j = 0; j < 5; j++){ const an = j/5*Math.PI*2; ell(x + Math.cos(an)*1.5*K, y + Math.sin(an)*1.1*K, 1.1, 0.9, lit(0xf8f6ee, 1)); } ell(x, y, 0.8, 0.7, lit(0xe8c030, 1)); }
+        break; }
+      case 'herb': {   // a bushy low herb: sprigs of small paired leaves out of one cushion (o.c its green; some in purple flower)
+        const c = (o && o.c) || 0x6a9a58, q = T(3.5); puff(q.x, q.y, 5.6, c);
+        for(let i = 0; i < 6; i++){ const an = (i - 2.5)*0.36, hh = h*(0.8 + ux(i)*0.3), tx = q.x + Math.sin(an)*hh*0.8*K, ty = q.y - Math.cos(an)*hh*0.7*K; line(q.x, q.y, tx, ty, 0.5, lit(c, 0.8));
+          for(const f of [0.45, 0.72, 1]){ const x = q.x + (tx - q.x)*f, y = q.y + (ty - q.y)*f; ell(x - 1.2*K, y, 1.5, 0.9, lit(c, 1.16)); ell(x + 1.2*K, y, 1.5, 0.9, lit(c, 0.9)); } if(o && o.fl && i % 2) ell(tx, ty - 0.8*K, 1.3, 1.5, lit(o.fl, 1)); }
+        break; }
+      case 'seedling': {   // two or three pairs of small leaves on a thread of stem, a bead of colour on some (o.fl)
+        const c = (o && o.c) || 0x6fae48, t = T(h, (ux(1) - 0.5)*2); line(B.x, B.y, t.x, t.y, 0.7, lit(c, 0.7)); for(const f of h > 9 ? [0.45, 0.75, 1] : [0.6, 1]){ const x = B.x + (t.x - B.x)*f, y = B.y + (t.y - B.y)*f, l = (5.4 - f*1.6)*K; leaf(x, y, x - l, y - 1.6*K, 1.7, c); leaf(x, y, x + l, y - 1.2*K, 1.7, c); } ell(t.x, t.y - 0.6*K, 1.5, 1.1, lit(c, 1.3));
+        if(o && o.fl){ ell(t.x, t.y - 1.4*K, 2.6, 1.9, lit(o.fl, 0.8)); ell(t.x - 0.3*K, t.y - 1.8*K, 2.1, 1.3, lit(o.fl, 1)); ell(t.x, t.y - 1.6*K, 0.8, 0.6, lit(0xf0c040, 1)); }
         break; }
       case 'beans': {   // a pole, the vine wound up it, leaves in threes, pods hanging, small white flowers
         const t = T(h), c = 0x559444; line(B.x, B.y, t.x, t.y, 1.5, lit(0xa07c4e, 1));
@@ -261223,6 +261348,8 @@ class WorldScene extends Phaser.Scene {
     }
     if(kind === "humanoid" && this.ow && this.ow.scoot){       // HIM ON A SCOOTER (scootHop): the scooter's own art under the humanoid's body and robot skin, hands on the bar
       const sp2 = Math.abs(this.speed || 0);
+      if(this.ow.scoot.kart){ this._scootWheel = ((this._scootWheel || 0) + sp2*d*0.03) % 6283; const Z = Object.create(this); Z.W = (u, v, w) => this.W(x + u, y + v, z + (w || 0));   // (his go-kart: GKT)
+        kglRideDraw(Z, g, t, this.ow.yaw, Object.assign({ steer: Math.max(-0.5, Math.min(0.5, (this.ow.steer || 0)*1.6)), wheelPhase: this._scootWheel, moving: sp2 > 0.01 }, gktRide())); return; }
       this._scootWheel = ((this._scootWheel || 0) + sp2*d*0.05) % 6283;
       const GL = gideonParts();
       this.drawScooterRider(g, x, y, z, f*Math.PI/2 - Math.PI/2, GL.build || HUMANOID_BUILD, GL.shell, GL.shell, GL.pants, GL.shell, GL.foot,
@@ -282826,7 +282953,7 @@ function rkHostTick(scene, ow, D){
 function rkAsk(D, at){
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: D.yes ? D.yes() : "You're on!", ...(D.reply ? D.reply() : null), say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
     at: () => { const H = at(); return { x: H.x, y: H.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }; },
-    ok: () => { hospSayCard(null); const go = () => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
+    ok: () => { hospSayCard(null); const go = cut => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, cut !== true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -282986,6 +283113,7 @@ function rkFinishBegin(scene, now){
   if(!D.heats) csSay(won ? "Home first! " + csTimeText(RK.total) : "Home. " + csTimeText(RK.total));
 }
 function rkFinishTick(scene, ow, now, dt){
+  if(rkD().racer && now - RK.finT > KGL_BACK.ms){ kglBack(scene); return; }
   const D = rkD(), P = rkPlan(D), dtS = dt/1000, RV = RK.rival, q = P.fin;
   { const RO = RK.runTo || (RK.runTo = { x: q.x + Math.cos(q.th)*D.runOut + q.nx*D.lane, y: q.y + Math.sin(q.th)*D.runOut + q.ny*D.lane });
     const dx = RO.x - ow.px, dy = RO.y - ow.py, d = Math.hypot(dx, dy), e = walkinAng(Math.atan2(dy, dx) - ow.yaw);
@@ -283053,9 +283181,9 @@ function rkCard(scene){
   if(newSkin) tpProfile.owned.add(D.skin);
   if(newRide || newSkin){ tpSaveProfile(); tpRender(); if(IS_DEVVIT_BUILD && D.trophy) Promise.resolve(claim).catch(() => {}).then(() => tpSubmitClaim(D.trophy)).catch(() => {}); }
   let msg, sub;
-  if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase()].filter(Boolean);
+  if(won){ const got = [newRide && N.toUpperCase(), newSkin && skin.displayName.toUpperCase(), newUp && U.name.toUpperCase(), D.gift && newRide && D.gift.name.toUpperCase()].filter(Boolean);
     msg = got.length ? "\u{1F3C6} " + got.join(" + ") : "You beat " + N + ".";
-    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage."].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + (paid ? ": the week's tips are yours." : "."); }   // (paid once a day: nothing to say on a second win)
+    sub = got.length ? [newUp && U.blurb, (newRide || newSkin) && "The ride and the paint are in your garage.", D.gift && newRide && D.gift.blurb].filter(Boolean).join(" ") : (D.heats ? RK.hw.join(" - ") : "By " + (RV.t - total).toFixed(1) + "s") + (paid ? ": the week's tips are yours." : "."); }   // (paid once a day: nothing to say on a second win)
   else if(RK.fail === 'beaten'){ msg = N + " wins."; sub = (D.heats ? RK.hw[1] + " - " + RK.hw[0] : "By " + (RK.total - RV.t).toFixed(1) + "s") + ". Again?"; }
   else { [msg, sub] = (D.fails && D.fails[RK.fail]) || RK_FAILS[RK.fail] || ["Out of it.", ""]; if(RK.fail === 'ran out of time') sub = "Par is " + P.par + "s."; }
   const C = D.col || {}, sh = C.shade || '#2b2f38', ink = C.ink || '#1f7c79', noTime = RK.fail && RK.fail !== 'ran out of time' && RK.fail !== 'beaten';
@@ -287522,7 +287650,7 @@ function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 
 function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
 /* HE ROLLS UP (Sir, 2026-12-29: "have gideon walk up", then "lets take a beat like tipsy knows hes going to lose so he has to say .. umm... then gideon walks up and thats why he delivers the line"; "land on tipseys side"; "for speed purpusons have him
    roll in on his scooter"): Tipsey can only say "Umm..."; Gideon comes along the pavement and in at the gate on his own white scooter (Sir, 2026-12-29: "lets have him ride his own white scooter"), stops at Tipsey's side, and only then has Tipsey his line.
-   Told so, he rides over to his kart, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
+   Told yes, it cuts to the grid, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
 function kglGidHere(){ return !!KGL.gid && kglGidKart(); }
 function kglGidWalk(pts, now, go){
   for(let k = 0; k < 3; k++){ const o = [pts[0]]; for(let i = 1; i < pts.length; i++){ const a = pts[i - 1], b = pts[i], m = f => ({ x: a.x + (b.x - a.x)*f, y: a.y + (b.y - a.y)*f }); if(i > 1) o.push(m(0.25)); if(i < pts.length - 1) o.push(m(0.75)); } o.push(pts[pts.length - 1]); pts = o; }   // (round the corners)
@@ -287551,7 +287679,7 @@ function kglGidUp(ow, now){
 function kglGidGo(go, no){
   const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; }
   if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "Gideon can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
-  kglAxBack(); const p = kglGidAt(now); kglGidWalk(kglGidWay({ x: p.x, y: p.y }, KGL_GID, ow), now, go); }
+  go(); }   // (straight to the start: Sir, 2026-12-30, "we dont need to see them get in the cars and pull up it should cut to the start of the race from there")
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
   const p = out ? KGL_GID : kglGidAt(now); if(!scene.visProp("people", p.x, p.y)) return;
@@ -287587,10 +287715,21 @@ function kglAxTick(scene, ow, D){
   if(RK.snooze === D.id && d > H.leave) RK.snooze = null;
   if(RK.talk || RK.snooze === D.id || !owMatContains(scene, kglPad().mat) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, 1, scene); W.walkMs = Math.max(700, (W.walkMs - MEET_WALK.easeMs)*PEOPLE_WALK_V/KGL_AX.v + MEET_WALK.easeMs); }
-SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: storyIcon('picnic-park', 'flag') }); });
+SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
-function kglOut(scene, ow, drive){ KGL.story = kglStory(); if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
+function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
+/* AFTER THE RACE (Sir, 2026-12-30: "let[']s not have them meet up on the course they can meet back up where they orig[i]nally talked by tipsy"): over the line, the confetti as he rolls on, and it cuts back to Tipsey by the karts, Gideon at his side
+   and Axle before him, on his feet. Nobody waits on the course: a rival still out on it has the time he was running at */
+const KGL_BACK = { ms: 2600, x: 29570, y: 13300 };   // (by the karts, Tipsey in the middle: Sir, 2026-12-30, "closer to the carts tipsye in the middle")
+function kglBack(scene){
+  const D = rkD(), P = rkPlan(D), RV = RK.rival, ow = scene.ow, now = scene.time.now;
+  if(!RV.done){ RV.done = true; const s0 = P.st.s, v = Math.max(100, (RV.s - s0)/Math.max(1, RK.el)), fin = RK.finT != null ? RK.total : RK.el; RV.t = fin + Math.max(0.1, Math.min(60, (P.fin.s - RV.s)/v)); }
+  KGL.ax = null; { const T = KGL.tip; if(T){ T.x = KGL_BACK.x; T.y = KGL_BACK.y; if(KGL.gid){ const q = kglGidSpot({ px: T.x, py: T.y }), H = kglAxBy(T.x, T.y); KGL.gid = { pts: [q], t0: 0, ms: 0, th: Math.atan2(H.y - q.y, H.x - q.x) }; } } }
+  RK.conf = null; RK.stage = 'done'; RK.finTalk = true; kglHome(scene); ow.vel = 0;
+  const to = kglAxBy(ow.px, ow.py), W = KGL.ax = meetWalk(ow, { x: to.x, y: to.y }, now - 1e5, 1, scene); W.walkMs = 1; W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
+  const beaten = rkBeaten(), by = rkGapText(Math.abs(RK.total - RV.t));
+  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: beaten ? "Next time!" : "Good race!", say: (beaten ? D.say.lost : D.say.won).replace('%', by), ...(KGL.story && KGL.gid ? KGL_GID.says : null), at: () => ({ x: W.to.x, y: W.to.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }), ok: () => { hospSayCard(null); rkCard(scn()); } }); }
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
 /* THE LEAGUE'S RIVAL (Sir, 2026-12-29, of Dash: "this is the wrong rival to have here i thought we were going with the other humanoid robot that has his cart?"): Axle, who has the paddock; raced as Axle himself, Sterling takes his
@@ -288055,7 +288194,7 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, rollV: 620, lineGap: 240, pick: (go, no) => { const g = () => { kglAxBack(); KGL.axGo = go; }; if(kglStory()) kglGidGo(g, no); else { kglAxBack(); kglPick(g, no); } }, yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 3.12, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, rollV: 620, lineGap: 240, pick: (go, no) => { const g = () => { kglAxBack(); KGL.axGo = go; }; if(kglStory()) kglGidGo(() => { KGL.ax = KGL.axGo = null; KGL.cut = true; go(true); }, no); else { kglAxBack(); kglPick(g, no); } }, yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 3.12, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => KTR_OUT(to, who === 'r' ? KTR_RIVAL.from : KGL_BAY),
     on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
@@ -288108,7 +288247,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
-kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', linkAt: { x: 29080, y: 13040 },
+kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "Gideon's go-kart", blurb: "Gideon's go-kart is at Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
   rival: kglRivalOf({ v: 897, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague(), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { get first(){ return kglStory() && !kglAsGideon() ? "Five laps round the pond. Who's in?" : "Five laps round the pond. You in?"; }, again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Mind the mowers!" } });
@@ -288604,15 +288743,16 @@ function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 
     for(const v of [-W, W]) for(let i = 0; i < (lv ? 2 : 1); i++) KGV.puffs.push({ x: ow.px - cy*(L + Math.random()*16) - sy*(v + (Math.random() - 0.5)*18), y: ow.py - sy*(L + Math.random()*16) + cy*(v + (Math.random() - 0.5)*18), z: z + 5 + Math.random()*(lv ? 20 : 8), l: lv ? 0.75 : 0.6, c }); } }
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
-  if(KGL.on && RK.stage === 'lineup' && kgvInit()) kgvWarm();
-  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
+  if(((KGL.on && RK.stage === 'lineup') || (KGL.gid && RK.talk === 'picnic-park')) && kgvInit()) kgvWarm();   // (or while they talk: Gideon's cuts straight to it)
+  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
-  if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
+  if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = KGL.cut ? 'none' : 'opacity .35s'; KGV.cut = KGL.cut ? 2 : 0; KGL.cut = false; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
+  else if(KGV.cut === 2){ KGV.cut = 1; KGV.t0 = RK.countT0 = now; }   // (cut to: the count starts once the first picture is up, however long that took)
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
-  kgvDraw(scene, ow, Math.min(dt, 50), now); return now - KGV.t0 > 400; }
+  kgvDraw(scene, ow, Math.min(dt, 50), now); return !!KGV.cut || now - KGV.t0 > 400; }
 /* made ready while they drive to the grid: the scene, then a shop a frame */
-function kgvWarm(){ const S = KGV.scenes[KGL.on]; if(!S){ kgvScene(KGL.on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
+function kgvWarm(){ const on = KGL.on || 'picnic', S = KGV.scenes[on]; if(!S){ kgvScene(on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
 function kgvTownMesh(b){ return kgvMover('shop|' + b.n + '|' + b.lod, M => kgvShop(M, b.n, b.lod)); }
 function kgvDraw(scene, ow, dt, now){
   const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
@@ -289050,13 +289190,15 @@ function edTunnel(scene, g, T, a, b, far){
   const { x, w, h } = T, N = 12, at = (i, y) => { const q = Math.PI*(1 - i/N); return [x + Math.cos(q)*w, y, Math.pow(Math.sin(q), 0.8)*h]; }, m = Math.round(N*0.42), rr = mulberry32((x*7 + Math.round(a)) >>> 0);
   const skin = (i0, i1) => { for(let i = i0; i < i1; i++) edQ(scene, g, [at(i, a), at(i + 1, a), at(i + 1, b), at(i, b)], _pmix(0xe9f2ee, 0xb8cfc6, i/N), 0.34); };
   const hoop = (i0, i1, y) => { g.lineStyle(Math.max(1, 3*scene.K), 0xaeb8b4, 1); for(let i = i0; i < i1; i++){ const p = at(i, y), q = at(i + 1, y), P = scene.W(...p), Q = scene.W(...q); g.lineBetween(P.x, P.y, Q.x, Q.y); } };
-  const bench = u0 => { edBx(scene, g, x + u0, x + u0 + 62, a, b, 30, 35, 0xb7a888); for(let y = a + 8; y < b - 16; y += 24) for(let u = 5; u < 56; u += 19){ const c = scene.W(x + u0 + u + 8, y + 10, 41), k = [0x5f9a48, 0x79ad52, 0x4d8a4a][Math.floor(rr()*3)]; edBx(scene, g, x + u0 + u, x + u0 + u + 14, y, y + 18, 35, 40, 0x3a3d40); g.fillStyle(_pdk(k, 0.75), 1); g.fillCircle(c.x, c.y, 8.5*scene.K); g.fillStyle(k, 1); g.fillCircle(c.x - 1.6*scene.K, c.y - 2*scene.K, 6.6*scene.K); if(rr() < T.fl){ g.fillStyle(T.col[Math.floor(rr()*T.col.length)], 1); g.fillCircle(c.x - 1*scene.K, c.y - 3.4*scene.K, 3*scene.K); } } };
+  const bench = u0 => { edBx(scene, g, x + u0, x + u0 + 62, a, b, 30, 35, 0xb7a888); for(let y = a + 8; y < b - 16; y += 24) for(let u = 5; u < 56; u += 19){ edBx(scene, g, x + u0 + u, x + u0 + u + 14, y, y + 18, 35, 40, 0x3a3d40);
+    /* (a tray's plugs, far to near: this tunnel's flowers, or seedlings to plant out -- the garden's plants, flPlant and vgPlant) */
+    const P = (p, q, z) => scene.W(p, q, z), f = rr() < T.fl + 0.25, F = T.pl[Math.floor(rr()*T.pl.length)], v = [0x5f9a48, 0x79ad52, 0x4d8a4a][Math.floor(rr()*3)]; for(const [du, dy] of [[7, 5], [7, 13]]) f ? scene.flPlant(g, P, x + u0 + u + du, y + dy, 40, F[0], F[1], F[2][Math.floor(rr()*F[2].length)], false, rr()) : scene.vgPlant(g, P, x + u0 + u + du, y + dy, 40, F[3] || 'seedling', 11, false, rr(), { c: v }); } };
   if(far){ for(const y of [a + 10, b - 10]) edBx(scene, g, x - w + 18, x - w + 22, y - 2, y + 2, 0, 30, 0x8a8f8c); hoop(0, m, a); skin(0, m); bench(-w + 14); return; }
   bench(w - 76); hoop(m, N, a); skin(m, N); if(b >= T.y1 - 1) hoop(0, N, b);
 }
 ED_BUILD.nursery = (k, E) => {
   const rr = mulberry32(0x5a71), Y1 = EDGE.y1, G1 = 0x5f9a48, FL = [0xe25a86, 0xf4c63a, 0xffffff, 0xd8402f, 0x9a6ad0];
-  const TN = [[34960, [FL[0], FL[2]], 0.5], [35400, [FL[1], FL[3]], 0.6], [35840, [FL[4], FL[2]], 0.35]].map(([x, col, fl]) => ({ x, w: 165, h: 150, y0: -2640, y1: -1700, col, fl }));
+  const TN = [[34960, [['zinnia', 20, [FL[0], 0xf08a3a]], ['daisy', 14, [FL[2]]], ['tulip', 20, [FL[0], FL[2]]]], 0.5], [35400, [['marigold', 14, [0xf09a1e, FL[1]]], ['poppy', 20, [FL[3]]], ['rose', 18, [FL[1], FL[3]]]], 0.5], [35840, [['lavender', 20, [FL[4]], 'lettuce'], ['cosmos', 22, [FL[2], 0xe88ac0], 'herb']], 0.3]].map(([x, pl, fl]) => ({ x, w: 165, h: 150, y0: -2640, y1: -1700, pl, fl }));
   for(const T of TN){ const n = 10, st = (T.y1 - T.y0)/n; for(let i = 0; i < n; i++){ const a = T.y0 + i*st, b = a + st, y = (a + b)/2;
       k.put(T.x - T.w/2, y, 170, 180, (s, g) => edTunnel(s, g, T, a, b, true), T.x - T.w + y); k.put(T.x + T.w/2, y, 170, 180, (s, g) => edTunnel(s, g, T, a, b, false), T.x + T.w - 40 + y); }
     k.box(T.x - T.w - 4, T.x - T.w + 74, T.y0, T.y1); k.box(T.x + T.w - 74, T.x + T.w + 4, T.y0, T.y1); }
@@ -300402,7 +300544,7 @@ const TP_SIDE_MISSIONS = [
     pin(){ const H = RK_RACES['delivery-duel'].rival.host; return { x: H.x, y: H.y }; } },
   { id:"picnic-park", name:"Picnic Park",
     desc:"Gideon races Axle and the karts over five laps of Picnic Park, laid on the go-kart track.",
-    card:"five laps round the pond", par:"Beat Axle for the picnic basket",
+    card:"five laps round the pond", par:"Beat Axle for the go-kart",
     status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
     pin(){ const H = RK_RACES['picnic-park'].rival.host; return { x: H.x, y: H.y }; } },
