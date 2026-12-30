@@ -6372,6 +6372,15 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"i really like this levele of detail\", \"do them all in order\"."
+},
+{
+"id": "ticket-costs",
+"title": "Police tickets cost him: a fine from his tips, a run off his success %, and shop and town goodwill",
+"spec": "POLICE_CALL.cost",
+"group": "Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-30: \"all of the above\". $5 a crash, $10 for five down; a delivery made works a ticket off the town's goodwill."
 }
 ],
 "meta": {

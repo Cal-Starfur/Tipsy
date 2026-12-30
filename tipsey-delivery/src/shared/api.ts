@@ -129,6 +129,11 @@ export type PurchaseHoodRsp = TpProfileRsp
  *  lifetime total. */
 export type RecordLostReq = {count: number}
 export type RecordLostRsp = {lost: number}
+/** A police ticket (policeTicket in game/index.html). why picks the fine
+ *  from the server's own TS_TICKET_FINES; the ticket also counts as one
+ *  run lost. */
+export type TicketReq = {why: string}
+export type TicketRsp = {fined: number; walletCents: number; lost: number}
 /** skinId must already be owned (dbEquipSkin checks tpOwnedKey; 'classic'
  *  is always a valid target). */
 export type EquipSkinReq = {skinId: string}
@@ -265,6 +270,7 @@ export const Endpoint = {
   PurchaseSkin: 'api/tipsy/profile/purchase',
   PurchaseHood: 'api/tipsy/profile/purchase-hood',
   RecordLost: 'api/tipsy/profile/lost',
+  Ticket: 'api/tipsy/profile/ticket',
   EquipSkin: 'api/tipsy/profile/equip',
   ClaimTrophyReward: 'api/tipsy/profile/claim',
   CompleteMission: 'api/tipsy/mission/complete',
@@ -292,6 +298,7 @@ export const EndpointMethod = {
   [Endpoint.PurchaseSkin]: 'POST',
   [Endpoint.PurchaseHood]: 'POST',
   [Endpoint.RecordLost]: 'POST',
+  [Endpoint.Ticket]: 'POST',
   [Endpoint.EquipSkin]: 'POST',
   [Endpoint.ClaimTrophyReward]: 'POST',
   [Endpoint.CompleteMission]: 'POST',

@@ -41,6 +41,8 @@ import {
   type PurchaseHoodRsp,
   type RecordLostReq,
   type RecordLostRsp,
+  type TicketReq,
+  type TicketRsp,
   type RecordShelterReq,
   type RecordShelterRsp,
   type PurchaseSkinReq,
@@ -76,6 +78,7 @@ import {
   dbMarkAnnounced,
   dbPurchaseHood,
   dbRecordLost,
+  dbTicket,
   dbRecordShelter,
   dbPurchaseSkin,
   dbRecordMission,
@@ -105,6 +108,7 @@ type AnyRsp =
   | ClaimGiftTipRsp
   | ClaimDogRescueRsp
   | ClaimLostReturnRsp
+  | TicketRsp
   | UiResponse
   | TriggerResponse
   | ErrorRsp
@@ -157,6 +161,9 @@ async function route(
         break
       case Endpoint.RecordLost:
         rsp = await routeRecordLost(reqMsg)
+        break
+      case Endpoint.Ticket:
+        rsp = await routeTicket(reqMsg)
         break
       case Endpoint.EquipSkin:
         rsp = await routeEquipSkin(reqMsg)
@@ -378,6 +385,14 @@ async function routeRecordLost(
   const user = await getCurrentUserRetrying()
   const username = user?.username ?? 'anonymous'
   return {lost: await dbRecordLost(username, req?.count)}
+}
+
+/** A police ticket -- see dbTicket. */
+async function routeTicket(reqMsg: IncomingMessage): Promise<TicketRsp> {
+  const req = await readJson<TicketReq>(reqMsg)
+  const user = await getCurrentUserRetrying()
+  const username = user?.username ?? 'anonymous'
+  return await dbTicket(username, req?.why)
 }
 
 async function routeEquipSkin(

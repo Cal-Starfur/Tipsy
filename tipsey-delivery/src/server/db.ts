@@ -4,6 +4,7 @@ import {KIT_RACES} from '../shared/api.ts'
 import {
   TS_ARCADE,
   TS_CREW,
+  TS_TICKET_FINES,
   TS_STATIONS,
   tsStationHood,
   tsStationNow,
@@ -1028,6 +1029,30 @@ async function dbGetDeliveries(username: string, stored: string | undefined): Pr
 export async function dbRecordLost(username: string, count: number): Promise<number> {
   const n = Number.isInteger(count) ? Math.min(3, Math.max(1, count)) : 1
   return await redis.hIncrBy(tpProfileKey(username), 'lost', n)
+}
+
+/** A police ticket: its fine out of the wallet, as much of it as is there,
+ *  and one run against success %. The debit is one hIncrBy; what it takes
+ *  past zero is put back. An unknown ticket costs nothing. */
+export async function dbTicket(
+  username: string,
+  why: string,
+): Promise<{fined: number; walletCents: number; lost: number}> {
+  const key = tpProfileKey(username)
+  if (typeof why !== 'string' || !Object.hasOwn(TS_TICKET_FINES, why)) {
+    const p = await redis.hGetAll(key)
+    return {
+      fined: 0,
+      walletCents: Number.parseInt(p.walletCents ?? '0', 10) || 0,
+      lost: Number.parseInt(p.lost ?? '0', 10) || 0,
+    }
+  }
+  const fine = TS_TICKET_FINES[why] ?? 0
+  let walletCents = await redis.hIncrBy(key, 'walletCents', -fine)
+  const short = Math.min(fine, Math.max(0, -walletCents))
+  if (short > 0) walletCents = await redis.hIncrBy(key, 'walletCents', short)
+  const lost = await redis.hIncrBy(key, 'lost', 1)
+  return {fined: fine - short, walletCents, lost}
 }
 
 /** The hood store is closed (HOOD SLICES, Sir 2026-12-16). Exported for

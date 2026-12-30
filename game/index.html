@@ -6667,9 +6667,7 @@ function fleetCur(){
               over"): it never tips, and a slow bump into a car just stops
               it. A HARD hit on a moving car or a scooter rider brings the
               police (POLICE_CALL): a cruiser pulls up, an officer walks
-              over and writes a ticket. Tickets only, no fine (Sir: the
-              wallet is the Reddit server's, and a fine taken here would not
-              stick).
+              over and writes a ticket, which costs him (POLICE_CALL.cost).
      D     -- OW_D with its ctl over it (speed, turning).
    step  -- (Gideon, the humanoid, Sir 2026-11-14: "he needs to not get stuck by the sidewalk curb") he walks up and down the kerb
               anywhere: no kerb wall from the road, no kick or drop crossing it.
@@ -7933,10 +7931,18 @@ if(typeof window !== "undefined"){
    stopped, an officer gets out and walks up to him face to face (meetWalk /
    meetTick), says their piece (hospSayCard) and writes a ticket; then
    back to the cruiser and away. One at a time, and not again for
-   coolMs. The ticket goes on his record (tpProfile.tickets). */
+   coolMs. The ticket goes on his record (tpProfile.tickets) and costs him (cost). */
 const POLICE_CALL = {
   hardV: 0.09,            // ~40% of his top speed: a hard hit, not a nudge
   coolMs: 20000,
+  /* WHAT A TICKET COSTS HIM (Sir, 2026-12-30: "all of the above"), all three:
+     FINE      cents out of his tips, never below nothing. The server takes it too (api/tipsy/profile/ticket: keep fineCents in
+               step with TS_TICKET_FINES in tpcatalog.ts)
+     SUCCESS   one run against his success % (tpProfile.lost), as an order lost
+     GOODWILL  a point off the shop whose order he is carrying (the five-down ticket's shop loses its point when the tow loses
+               the order: owRescue), and one off the town's (tpCollect.ticketGw, at most gwMax); each delivery made works one off
+     Seed it from the console: scn().policeTicket('car') */
+  cost: { fineCents: { car: 500, rider: 500, pile: 1000 }, gwMax: 5 },
   officers: ["Officer Reyes", "Officer Chen", "Officer Okafor", "Officer Bell"],
   why: { car: "Reckless driving: collision with a vehicle", rider: "Reckless driving: struck a scooter rider", pile: "Reckless driving: ran down five pedestrians" },
   /* FIVE DOWN OUT IN THE STREET (Sir, 2026-11-06: "if we run over 5 people the cops come and stop us and then the
@@ -64001,7 +64007,7 @@ const GDW = { set: null, scanT: 0, chatT: 0, porch: null };
 function gdwFriends(){ return tpCollect.friends || (tpCollect.friends = []); }
 function gdwCount(){ return gdwFriends().length; }
 /* (the town's goodwill: his friends, and the shops' standing -- SHOP GOODWILL, shopGwCredit) */
-function gdwScore(){ return Math.max(0, gdwCount() + (typeof shopGwCredit === 'function' ? shopGwCredit() : 0)); }
+function gdwScore(){ return Math.max(0, gdwCount() + (typeof shopGwCredit === 'function' ? shopGwCredit() : 0) - (tpCollect.ticketGw || 0)); }   // (ticketGw: the police's tickets not yet worked off, POLICE_CALL.cost)
 function gdwK(){ return GOODWILL.kMax*Math.min(1, gdwScore()/GOODWILL.kFull); }
 function gdwLevel(n){ n = n == null ? gdwScore() : n; let i = 0; GOODWILL.lv.forEach((L, k) => { if(n >= L.at) i = k; }); return i; }
 function gdwKeySet(){ if(!GDW.set){ GDW.set = new Set(); for(const f of gdwFriends()) GDW.set.add(f.k + '#' + f.i); } return GDW.set; }
@@ -273216,25 +273222,33 @@ class WorldScene extends Phaser.Scene {
     const t = this.time.now, C = POLICE_CALL;
     const plan = rescueVanPlan(this, x, y);
     const seed = (Math.random()*4294967296) >>> 0;
-    if(!plan){ this.policeTicket(why); this._policeCoolT = t; if(why === "pile") this.policeImpound(); return true; }   // nowhere for a cruiser to stand: the ticket comes by post
+    if(!plan){ this.policeTicket(why); this._policeCoolT = t; if(why === "pile") this.policeImpound(true); return true; }   // nowhere for a cruiser to stand: the ticket comes by post
     this._police = { plan, t0: t, ts: t, u0: 0, rate: 1, crew: { leaveMs: 1e12 }, route: this.route, why, car, seed,
                      name: C.officers[seed % C.officers.length], M: null, card: false };
     return true;
   }
   /* the crew come for him (battDie's tow): held where he stands till they do */
-  policeImpound(){
+  policeImpound(quiet){   // (quiet: the ticket's toast, what it cost him, was put up this moment)
     const ow = this.ow;
     if(!ow || !ow.on || this.state !== "play") return;
     this.state = "dead"; this.speed = 0; this.throttle = 0; ow.vel = 0; ow.failHold = true;
     owSendCrew(this, true);
-    tpToast("Impounded. The Tipsy Crew is on the way.");
+    if(!quiet) tpToast("Impounded. The Tipsy Crew is on the way.");
   }
   policeTicket(why){
     const C = POLICE_CALL, list = tpProfile.tickets || (tpProfile.tickets = []);
-    list.push({ t: Date.now(), why, kind: fleetCur() });
+    const R = this.route, shop = why !== "pile" && this.mode === "delivery" && R && tpCarryHeld(this).length ? (R.pickupShopReq || R.pickupShopName || null) : null;
+    const was = { pct: tpSuccessPct(), gw: gdwLevel(), shop, tier: shop && !shopGwBanned(shop) ? shopGwTier(shop) : null };
+    const fine = Math.min(Math.max(0, tpProfile.walletCents || 0), C.cost.fineCents[why]);
+    list.push({ t: Date.now(), why, kind: fleetCur(), fine });
     if(list.length > 50) list.splice(0, list.length - 50);
-    tpSaveProfile();
-    tpToast("\u{1F3AB} Ticket: " + C.why[why] + " \u00b7 " + list.length + " on record");
+    tpProfile.walletCents = (tpProfile.walletCents || 0) - fine;
+    tpProfile.lost = (tpProfile.lost || 0) + 1;
+    if(was.tier){ const r = shopGwRec(shop); r.p = Math.max(SHOP_GW.pMin, r.p - 1); }
+    tpCollect.ticketGw = Math.min(C.cost.gwMax, (tpCollect.ticketGw || 0) + 1);
+    collectSave(); tpSaveProfile(); tpRender();
+    tpSubmitTicket(why);
+    tpToast("\u{1F3AB} Ticket: " + C.why[why] + ". " + (fine ? tpMoney(fine) + " fine. " : "") + tpLossStanding(was));
   }
   /* WHERE THE OFFICER STANDS: a big vehicle is no Tipsey to stand beside --
      its trailer would hide them, and it would not turn on the spot to face
@@ -302938,6 +302952,7 @@ function tpBankDayTip(payout){
   /* lifetime count (the rating's half; hoods are no longer sold -- HOOD SLICES) */
   TP_WIN_WAS.pct = tpSuccessPct(); TP_WIN_WAS.gw = typeof gdwLevel === "function" ? gdwLevel() : 0;   // (before this delivery: tpWinStanding)
   tpProfile.deliveries += 1;
+  if(tpCollect.ticketGw > 0){ tpCollect.ticketGw -= 1; collectSave(); }   // (a delivery made works a ticket off the town's goodwill: POLICE_CALL.cost)
   tpSaveProfile();
 }
 /* THE DELIVERY'S STANDING, the loss toast's other half (toast rule; Sir 2026-12-15: "it should match the loss toast"): a row on
@@ -303123,7 +303138,7 @@ function tpBusinessCards(grid){
   { const sr = document.createElement("div");
     sr.className = "tpSuccessRow";
     const l = tpProfile.lost || 0;
-    sr.innerHTML = `Success <b>${tpSuccessPct()}%</b> \u00b7 ${tpProfile.deliveries} delivered \u00b7 ${l} lost to tip-overs`;
+    sr.innerHTML = `Success <b>${tpSuccessPct()}%</b> \u00b7 ${tpProfile.deliveries} delivered \u00b7 ${l} lost or ticketed`;
     grid.appendChild(sr); }
   crewStoreCards(grid);   // THE STREET CREW (CREW)
   chargeStoreCards(grid);   // THE CHARGING STATIONS FOR SALE (CHARGE_FOR_SALE)
@@ -303559,6 +303574,22 @@ function tpRecordLost(n){
   })
     .then(rsp => rsp.ok ? rsp.json() : null)
     .then(data => { if(data && typeof data.lost === "number"){ tpProfile.lost = data.lost; tpSaveProfile(); } })
+    .catch(() => {});
+}
+/* A POLICE TICKET (policeTicket): already taken here; the server takes the same fine and the run against his success % */
+function tpSubmitTicket(why){
+  if(!IS_DEVVIT_BUILD) return;
+  fetch("api/tipsy/profile/ticket", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ why })
+  })
+    .then(rsp => rsp.ok ? rsp.json() : null)
+    .then(data => {
+      if(!data || typeof data.walletCents !== "number" || typeof data.lost !== "number") return;
+      tpProfile.walletCents = data.walletCents; tpProfile.lost = data.lost;
+      tpSaveProfile(); tpRender();
+    })
     .catch(() => {});
 }
 function tpSubmitHoodPurchase(hoodIndex){
@@ -306724,7 +306755,7 @@ requestTpProfile();
     const tk = (tpProfile.tickets || []).slice().reverse();
     if (!tk.length) return `<div class="grRow" style="opacity:.75;font-size:13px;padding:2px 4px">No tickets. A clean record.</div>`;
     const nm = k => (FLEET[k] || { name: 'Tipsey' }).name;
-    const rows = tk.slice(0, 5).map(x => `<div style="font-size:13px;padding:3px 4px">\u{1F3AB} ${POLICE_CALL.why[x.why] || 'Ticket'} <span style="opacity:.7">\u00b7 ${nm(x.kind)} \u00b7 ${new Date(x.t).toLocaleDateString()}</span></div>`).join('');
+    const rows = tk.slice(0, 5).map(x => `<div style="font-size:13px;padding:3px 4px">\u{1F3AB} ${POLICE_CALL.why[x.why] || 'Ticket'} <span style="opacity:.7">\u00b7 ${nm(x.kind)}${x.fine ? ' \u00b7 ' + tpMoney(x.fine) + ' fine' : ''} \u00b7 ${new Date(x.t).toLocaleDateString()}</span></div>`).join('');
     return `<div style="font-size:13px;font-weight:700;padding:2px 4px">${tk.length} ticket${tk.length === 1 ? '' : 's'} on record</div>${rows}`;
   }
   /* FLEET PICTOGRAMS (2026-10-24): little side views in the fleet's own
