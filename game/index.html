@@ -626,6 +626,10 @@
   #flyBar .fbAhead{position:absolute;left:12px;right:3px;bottom:3px;height:0;border-radius:3px;background:#c9ccd2;opacity:.9;}
   #flyBar .fbAhead.over{background:#e5484d;}
   #flyBar .fbCeil{position:absolute;left:-3px;right:-3px;height:3px;border-radius:2px;background:#e5484d;}
+  #flyBar .fbAim{position:absolute;left:-5px;right:-5px;border-radius:4px;box-sizing:border-box;border:2.5px solid #ffb02e;background:rgba(255,176,46,.35);}
+  #flyBar .fbAim.ok{border-color:#35e07a;background:rgba(53,224,122,.6);}
+  #flyUD button.want{animation:flyWant 0.9s ease-in-out infinite;}
+  @keyframes flyWant{0%,100%{box-shadow:0 3px 10px rgba(0,0,0,.32),0 0 0 0 rgba(255,255,255,.95);}50%{box-shadow:0 3px 10px rgba(0,0,0,.32),0 0 0 7px rgba(255,255,255,.95);}}
   #flyBar .fbTgt{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.55);}
   #flyBar .fbCraft{position:absolute;left:-9px;width:0;height:0;margin-top:-8px;border:8px solid transparent;border-left:11px solid #ff7a1a;border-right:0;}
   #flyBar .fbM{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;color:#fff;
@@ -1756,7 +1760,7 @@
 <button id="amrLoadBtn" class="hidden">Set down</button>
 <button id="ollieBtn" class="hidden">Ollie</button>
 <button id="boostBtn" class="hidden">Boost</button>
-<div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
+<div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbAim" style="display:none"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
 <div id="miniBtn" class="hidden" role="button" aria-label="Minimap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8eaef" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><polygon points="3,6.5 9,4 15,6.5 21,4 21,17.5 15,20 9,17.5 3,20"/><line x1="9" y1="4" x2="9" y2="17.5"/><line x1="15" y1="6.5" x2="15" y2="20"/></svg></div>
 <div id="bootLoader">
  <div id="blInner">
@@ -7642,7 +7646,9 @@ const FLEET_CTRL = {
          the UP / DOWN buttons (or Q / E, Space / Shift) work: auto, they raise or lower its cruise (fl.cruiseAdd);
          manual, they set the height itself (fl.zHold). Pushed into something it can clear, it hops over (fl.hopZ). */
       const sp = Math.hypot(fl.vx, fl.vy), under = flySurfaceZ(scene, ow.px, ow.py);
-      const climbIn = fl.man || FLY_KEYS.v;              // (the UP / DOWN buttons, or the keys)
+      /* (fl.work with lo / hi: LINING UP A LOAD -- the height is his alone: UP / DOWN move it, slowly (kz), and it stays where he leaves it) */
+      const climbBtn = fl.man || FLY_KEYS.v, ownZ = !!fl.work && fl.work.lo != null && !fl.hold, climbIn = ownZ ? 0 : climbBtn;              // (the UP / DOWN buttons, or the keys)
+      if(!ownZ) fl.wz = null;
       /* AHEAD: the tallest thing on its path, out as far as it needs to climb over the tallest it could meet at its
          speed (the climb's time at that speed, plus a margin), along its middle and either side of its width */
       let ahead = under;
@@ -7670,7 +7676,8 @@ const FLEET_CTRL = {
         if(fl.hopZ != null) zt = Math.max(zt, fl.hopZ);
         fl.zHold = null;
       }
-      if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z; else if(fl.loadZ) zt = Math.max(zt, hillZ + fl.loadZ);   // (loadZ: a load hung under it, kept clear of the ground)
+      if(ownZ){ fl.wz = Math.max(fl.work.lo, Math.min(fl.work.hi, (fl.wz == null ? ow.z : fl.wz) + climbBtn*C.climb*fl.work.kz*dt)); zt = fl.wz; if(fl.zHold != null) fl.zHold = zt; }
+      else if(fl.hold) zt = fl.hold.z; else if(fl.work) zt = fl.work.z; else if(fl.loadZ) zt = Math.max(zt, hillZ + fl.loadZ);   // (loadZ: a load hung under it, kept clear of the ground)
       zt = Math.min(CEIL, zt);
       fl.zt = zt;
       { const vzT = Math.max(-C.climb*0.8, Math.min(C.climb, (zt - ow.z)*0.006));
@@ -7842,7 +7849,7 @@ function flyUiTick(){
   btn.classList.toggle("hidden", !verb);
   if(verb && btn.textContent !== verb) btn.textContent = verb;
   /* the height controls: whenever it is up (in either mode) */
-  const winch = typeof cplWinchOut === "function" && cplWinchOut();              // (its height is kept while the winch works)
+  const winch = typeof cplHeightKept === "function" && cplHeightKept();          // (its height is kept while the winch works, and with a load on till it is by its place)
   const up = !!(play && C && fl && !winch && (fl.ph === "air" || fl.ph === "takeoff" || fl.ph === "land"));
   alt.classList.toggle("hidden", !up);
   if(!up && fl && fl.man){ fl.man = 0; for(const b of alt.querySelectorAll("button.on")) b.classList.remove("on"); }
@@ -7855,7 +7862,7 @@ function flyBarTick(){
   if(!alt || alt.classList.contains("hidden")) return;
   const s = scn(), ow = s && s.ow, fl = ow && ow.fly, C = flyCtl();
   if(!fl || !C) return;
-  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), lz = flyStopLift(ow.px, ow.py), top = (C.ceilZ + lz)*1.12;
+  const bar = alt.querySelector("#flyBar"), Hh = 194, g = flyTerrainZ(s, ow.px, ow.py), lz = flyStopLift(ow.px, ow.py), aim = typeof cplAimBar === "function" ? cplAimBar() : null, top = aim ? 1300 : (C.ceilZ + lz)*1.12;
   const y = z => Math.max(0, Math.min(Hh, (z - g)/top*Hh));
   const set = (sel, k, v) => { const el = bar.querySelector(sel); const t = v.toFixed(0) + "px"; if(el.style[k] !== t) el.style[k] = t; return el; };
   set(".fbCeil", "bottom", 3 + y(C.ceilZ + lz + g) - 1);
@@ -7864,6 +7871,9 @@ function flyBarTick(){
   aEl.classList.toggle("over", ah + 12 > C.ceilZ + lz + g);
   set(".fbTgt", "bottom", 3 + y(fl.zt != null ? fl.zt : ow.z));
   set(".fbCraft", "bottom", 3 + y(ow.z) - 8);
+  { const el = bar.querySelector(".fbAim"); el.style.display = aim ? "block" : "none";
+    if(aim){ const a = y(aim.z - aim.tol), h = Math.max(14, y(aim.z + aim.tol) - a); set(".fbAim", "bottom", 3 + (y(aim.z) - h/2)); set(".fbAim", "height", h); el.classList.toggle("ok", aim.d === 0); }
+    document.getElementById("flyUp").classList.toggle("want", !!aim && aim.d > 0); document.getElementById("flyDn").classList.toggle("want", !!aim && aim.d < 0); }
   const m = Math.max(0, Math.round((ow.z - g)*1.75/PERSON_H)) + " m", mEl = bar.querySelector(".fbM");
   if(mEl.textContent !== m) mEl.textContent = m;
 }
@@ -210496,8 +210506,9 @@ const CPL_RUN = {
   /* THE WINCH (Sir, 2026-12-28: "an option to lower our stuff and have the ground crew hook it up and then raise it back up manually then
      once we get to placement we should have to lower it in the proper position"): ms of holding the button for each; hook: where the rig's
      guide line comes down to Wren's hands, on the pavement by the trailer's side; takeMs: her hauling it on; near: how close to a gap it can
-     start; upNear: how near the truck it goes up to its hover; over: how near over the letter the rig can start down; tol: how true over the pegs the letter must hang to go onto them; stop: how far down it waits till it is */
-  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, upNear: 1500, over: 150, near: 320, tol: 38, stop: 0.9, k: 0.35 },
+     start; zone: how near the truck or a gap the height is his to set (UP / DOWN) and the view wide; pick: the drone's height over the deck to put the rig
+     down (its folded rig just clear of the letter's top); tol, tolZ: how true he must be, across and in height, to start the rig or the letter down; stop: how far down it waits till it is */
+  winch: { cableMs: 2800, liftMs: 3600, setMs: 4800, hook: { x: 29868, y: -470 }, takeMs: 2400, zone: 1400, pick: 710, near: 320, tol: 38, tolZ: 38, stop: 0.9, k: 0.35 },
   /* THE CONVOY: three semiflats, one letter each, parked in turn at the north kerb of the top street beside the park's west
      end (clear of the corner's zebra), facing west with the traffic of the near lane; in from the east past the view's edge,
      away west past it. The hood lock lets the kerb lane and the park in (CPL_ANNEX) */
@@ -210505,6 +210516,7 @@ const CPL_RUN = {
   kerb: { x: 29500, y: -300, fdir: 2, inFrom: 6500, outTo: 7000, v: 0.28, gapD: 900,   // (v: a truck's cruise, under the cars' 0.32)
           first: { ms: 3200, vMax: 0.62, brakeMs: 900 } },    // (the first one, which he is waiting for: Sir, 2026-12-28, "it takes to long to roll in" -- at the kerb in about ms from where it comes into view)
   load: ['A', 'S', 'A'],
+  carry: 1160,                              // its height over the ground on the way with a letter on: he comes down from it to the gap's
   hover: 880,                               // the drone's hover over a trailer, and its height over the ground with a letter on: the letter hangs 600 under it
   boss: { x: 29560, y: -560 },              // Hollis Vance's place: the pavement by the park's path in, watching the kerb
   rigger: { x: 29740, y: -600 },            // Wren Ochoa's place: the pavement by the trailer, near where the cables come down
@@ -210743,7 +210755,9 @@ function cplQueueConvoy(scene, vq){
     if(!p || !scene.visWorldPt(p.x, p.y, 520, 560)) continue;
     const wp = p.moving ? ((p.x/40) % 1000) : 0, seed = 0x5e7 + T.k*977, drv = trafficDriverData("semiflat", seed);
     /* the letter goes with the trailer (data.load: drawn with it, turned as it is) */
+    const shd = T.st === 'parked' ? cplShadowAt() : null;
     const load = (gg, tx, ty, tf) => {
+      if(shd) cplDrawDeckShadow(scene, gg, shd);
       if(T.letter){ const Lp = cplDeckLetter(tx, ty, tf), K = scene.K, cy = Math.cos(Lp.yaw), sy = Math.sin(Lp.yaw), W = (dx, dy, z) => scene.W(Lp.x + dx*cy - dy*sy, Lp.y + dx*sy + dy*cy, z);
         /* the A-frame behind it: two raked posts and a ridge, the letter standing against them */
         gg.lineStyle(Math.max(1, 4*K), 0x5f666c, 1);
@@ -210757,7 +210771,7 @@ function cplQueueConvoy(scene, vq){
     if(cab){                                                                     // (Hollis and Wren in it, or getting out: live, the letter over its deck)
       vanCabQueue(scene, vq, "semiflat", { x: p.x, y: p.y, f: p.fdir, z: 0, wheel: wp }, { rider: drv && drv.cabin.rider, passenger: cab.passenger, door: 0, doorP: cab.doorP }, seed, joint);
     }
-    else if(p.moving) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
+    else if(p.moving || shd) vq.push({ depth: p.x + p.y, fn: (g, t) => draw(g, t || now) });
     else vq.push({ depth: p.x + p.y, fn: (g) => scene.bcDraw(g, "cpl|semi4|" + T.k + "|" + (T.letter ? T.ch : "-"), p.x, p.y, gg => draw(gg, 0)) });
   }
 }
@@ -210962,15 +210976,31 @@ function cplDecline(){
 /* ==================== THE WINCH ==================== */
 /* what the button does now (held), or null: the rig down over the letter, the letter up off its truck, the letter down onto its pegs */
 function cplVerb(scene){
-  const ow = scene && scene.ow, R = CPL, Wn = CPL_RUN.winch;
+  const ow = scene && scene.ow, R = CPL;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air') return null;
-  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.over)) ? 'Lower rig' : null;
+  if(R.stage === 'site') return R.u < 1 && (R.u > 0 || (cplTruckReady() && cplAligned(ow, cplOver().x, cplOver().y, cplPickZ()).ok)) ? 'Lower rig' : null;
   if(R.stage === 'lift') return 'Raise letter';
-  if(R.stage === 'fly') return R.u > 0 || cplNearGap(ow) >= 0 ? 'Lower letter' : null;
+  if(R.stage === 'fly'){ const i = cplNearGap(ow); return R.u > 0 || (i >= 0 && cplTrue(ow, i)) ? 'Lower letter' : null; }
   return null;
 }
 /* the cables or the letter are out: the drone's height is kept for it */
 function cplWinchOut(){ const s = scn(), f = s && s.ow && s.ow.fly; return FLEET_LOAN === 'dronelift' && !!f && !!(f.hold || f.work || f.loadZ); }
+/* its height is not his: held, winding, or on the way with a letter */
+function cplHeightKept(){ const s = scn(), f = s && s.ow && s.ow.fly; return cplWinchOut() && !(f.work && f.work.lo != null && !f.hold); }
+/* LINING UP (Sir, 2026-12-30: "i want the player to have to align not only the target properly but also the height of the drone"): across (at) and
+   in height (up: 0 there, else the way to go), each its own; the button comes up only when both are */
+function cplPickZ(){ return cplOver().z + CPL_RUN.winch.pick; }
+function cplAligned(ow, x, y, z){ const Wn = CPL_RUN.winch, at = Math.hypot(ow.px - x, ow.py - y) < Wn.tol, dz = z - ow.z, up = Math.abs(dz) < Wn.tolZ ? 0 : Math.sign(dz); return { at, up, ok: at && !up }; }
+/* by the place at (x, y): the stick slower the nearer he is, the height his between lo and hi */
+function cplWork(ow, x, y, lo, hi){ const d = Math.hypot(ow.px - x, ow.py - y); return d < CPL_RUN.winch.zone ? { k: Math.max(0.4, Math.min(1, d/600)), kz: 0.7, lo, hi } : null; }
+/* the open gap for the letter he carries that he is nearest to, whatever the distance, or -1 */
+function cplGapNearest(ow){
+  let best = -1, bd = Infinity;
+  if(CPL.carry) for(const i of cplGapsFor(CPL.carry.ch)){ const S = cplSlot(i), d = Math.hypot(ow.px - S.x, ow.py - S.y); if(d < bd){ bd = d; best = i; } }
+  return best;
+}
+/* for the height bar: the height to be at, how near is near enough, and which way (0 there) */
+function cplAimBar(){ const s = scn(), f = s && s.ow && s.ow.fly; if(!f || !f.work || f.work.lo == null || f.hold) return null; const A = cplAim(); return A ? { z: A.z, tol: CPL_RUN.winch.tolZ, d: A.up } : null; }
 /* the open gap of the letter he carries that he is near enough to lower at (its index), or -1 */
 function cplNearGap(ow){
   if(!CPL.carry) return -1;
@@ -210984,7 +211014,7 @@ function cplView(on){
   else if(CPL.zoom0 != null){ if(zoomDepth === 3){ zoomDepth = CPL.zoom0; zoomApply(); } CPL.zoom0 = null; }
 }
 /* it hangs true over the pegs of gap i */
-function cplTrue(ow, i){ const S = cplSlot(i), t = CPL_RUN.winch.tol; return Math.abs(ow.px - S.x) < t && Math.abs(ow.py - S.y) < t; }
+function cplTrue(ow, i){ const S = cplSlot(i); return cplAligned(ow, S.x, S.y, S.z).ok; }
 (function cplWinchBind(){
   if(typeof document === "undefined") return;
   const bind = () => {
@@ -211068,45 +211098,54 @@ function cplDrawGuide(scene, g, L, ok){
     g.fillStyle(ok ? 0x4fd07e : 0xffffff, ok ? 0.5 : 0.3); g.fillPoints(pts, true); }
 }
 /* ==================== THE AIM MARK ====================
-   (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters. the target is a flag thats on the
-   ground but thats no help because you cant see it from where you need to land the letter")
-   What is on the ground is hundreds of units down the screen from the drone over it, so the mark is up where the drone is: a ring straight over the
-   truck's letter, at the hover it comes up to there, or over the gap at its own height, a line down from it to the place, and, with a letter on, the letter's outline hanging where
-   it must hang, at the height it hangs now. At one height, together on the screen is together in the world. Amber; green once he is true. */
-const CPL_AIM = { r: 178, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
+   (Sir, 2026-12-29: "its hard to tell where the drone needs to be when picking up and landing the letters"; 2026-12-30: "its still not clear why the
+   letter and the lift dont line up visually ... the target on the placement is moving as the drone goes up")
+   On the screen, higher and farther back look the same, so the mark shows the two apart, and it stands still in the world:
+   ACROSS: a disc on the letter's top (or on the pegs), and a line straight down from what hangs under the drone to a dot at that same height: the dot on
+   the disc is over it, whatever his height. The disc goes green.
+   HEIGHT: a ring where the drone's rotors are to be, and with a letter on, its outline where it is to hang: up or down into it (the height bar has the
+   same height on it). The ring goes green at the height; the outline when both are true. */
+const CPL_AIM = { r: 176, rotor: 76, spot: 44, off: 0xffb02e, ok: 0x35e07a, dark: 0x16201a };
 let _cplAimNear = false;
-/* where he is to be now: { x, y, foot (the place's own height), ok, letter (its gap, with one on), near }, or null */
+/* where he is to be now: { x, y, z, foot (the place's own height), at, up, ok (cplAligned), letter (its gap, with one on), near }, or null */
 function cplAim(){
   const s = scn(), ow = s && s.ow, R = CPL;
   if(FLEET_LOAN !== 'dronelift' || !ow || !ow.fly || ow.fly.ph !== 'air'){ _cplAimNear = false; return null; }
   let A = null;
-  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, z: CPL_RUN.hover, foot: D.z + CPL_PLAN.H, ok: !!cplVerb(s) && Math.hypot(ow.px - D.x, ow.py - D.y) < 60 && Math.abs(ow.z - CPL_RUN.hover) < 60, letter: null }; }
+  if(R.stage === 'site' && !(R.u > 0)){ const D = cplOver(); A = { x: D.x, y: D.y, z: cplPickZ(), foot: D.z + CPL_PLAN.H, letter: null }; }
   else if(R.stage === 'fly' && R.carry){
-    const g = cplGapsFor(R.carry.ch), n = R.u > 0 && R.slot >= 0 ? R.slot : cplNearGap(ow), i = n >= 0 ? n : g.length ? g[0] : -1;
-    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, z: ow.z, foot: S.L.z0, ok: cplTrue(ow, i), letter: S.L }; }
+    const i = R.u > 0 && R.slot >= 0 ? R.slot : cplGapNearest(ow);
+    if(i >= 0){ const S = cplSlot(i); A = { x: S.x, y: S.y, z: S.z, foot: S.L.z0, letter: S.L }; }
   }
   if(!A){ _cplAimNear = false; return null; }
   { const q = s.W(A.x, A.y, A.z), m = (_cplAimNear ? -0.02 : 0.1), w = s.vpW(), h = s.vpH();      // (near: the ring in the picture, whatever his view)
     _cplAimNear = Math.hypot(ow.px - A.x, ow.py - A.y) < 2400 && q.x > w*m && q.x < w*(1 - m) && q.y > h*m && q.y < h*(1 - m); }
-  A.near = _cplAimNear; return A;
+  A.near = _cplAimNear; return Object.assign(A, cplAligned(ow, A.x, A.y, A.z));
 }
 /* a letter's outline, edge by edge */
 const _cplEdges = {};
 function cplGlyphEdge(ch){ return _cplEdges[ch] || (_cplEdges[ch] = cplGlyphOf(ch).loops.reduce((o, L) => o.concat(L.map((a, i) => [a, L[(i + 1) % L.length]])), [])); }
-/* the ring at the drone's height and the line down from it (under the drone) */
-function cplDrawAimRing(scene, g, A, z, now){
-  const C = CPL_AIM, K = scene.K, N = 40, col = A.ok ? C.ok : C.off, pt = (r, a) => scene.W(A.x + Math.cos(a)*r, A.y + Math.sin(a)*r, z);
-  const ring = []; for(let k = 0; k < N; k++) ring.push(pt(C.r, k*Math.PI*2/N));
-  g.fillStyle(col, A.ok ? 0.26 : 0.14); g.fillPoints(ring, true);
-  const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y);
-  const a = scene.W(A.x, A.y, z), b = scene.W(A.x, A.y, A.foot), n = Math.max(2, Math.round(Math.abs(b.y - a.y)/Math.max(6, 34*K)));
-  for(const [w, c, al] of [[11, C.dark, 0.5], [6, col, 1]]){
-    g.lineStyle(Math.max(w > 8 ? 3.5 : 1.8, w*K), c, al);
-    for(let k = 0; k < N; k++) seg(ring[k], ring[(k + 1) % N]);
-    for(let k = 0; k < 4; k++) seg(pt(C.r - 46, k*Math.PI/2), pt(C.r, k*Math.PI/2));
-    for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
+/* the ring at the rotors' height, its line down to the disc on the place, and the drone's own line down (from: where it starts) to its dot */
+function cplDrawAimRing(scene, g, A, from){
+  const C = CPL_AIM, K = scene.K, N = 40, zr = A.z + C.rotor, cR = A.up ? C.off : C.ok, cD = A.at ? C.ok : C.off;
+  const pt = (x, y, r, a, z) => scene.W(x + Math.cos(a)*r, y + Math.sin(a)*r, z), disc = (x, y, r, z) => { const o = []; for(let k = 0; k < N; k++) o.push(pt(x, y, r, k*Math.PI*2/N, z)); return o; };
+  const seg = (a, b) => g.lineBetween(a.x, a.y, b.x, b.y), loop = P => { for(let k = 0; k < P.length; k++) seg(P[k], P[(k + 1) % P.length]); };
+  const pen = (w, c, al) => g.lineStyle(Math.max(w > 8 ? 3.5 : 1.8, w*K), c, al);
+  const ring = disc(A.x, A.y, C.r, zr), spot = disc(A.x, A.y, C.spot, A.foot + 1), a = scene.W(A.x, A.y, zr), b = scene.W(A.x, A.y, A.foot), n = Math.max(2, Math.round(Math.abs(b.y - a.y)/Math.max(6, 34*K)));
+  g.fillStyle(cR, 0.12); g.fillPoints(ring, true); g.fillStyle(cD, 0.45); g.fillPoints(spot, true);
+  for(const dark of [true, false]){
+    const w = dark ? 11 : 6, al = dark ? 0.5 : 1;
+    pen(w, dark ? C.dark : cR, al); loop(ring);
+    pen(w, dark ? C.dark : cD, al); loop(spot);
+    if(!A.letter) for(let k = 0; k < n; k++) seg({ x: a.x + (b.x - a.x)*(k + 0.2)/n, y: a.y + (b.y - a.y)*(k + 0.2)/n }, { x: a.x + (b.x - a.x)*(k + 0.75)/n, y: a.y + (b.y - a.y)*(k + 0.75)/n });
   }
+  if(A.letter && Math.abs(flyTerrainZ(scene, from.x, from.y) - A.foot) > 40) return;       // (not yet over the letters' own shelf: the dot would hang in the air)
+  const p = scene.W(from.x, from.y, Math.max(from.z, A.foot)), q = scene.W(from.x, from.y, A.foot + 1);
+  for(const dark of [true, false]){ pen(dark ? 10 : 5, dark ? C.dark : 0xffffff, dark ? 0.5 : 1); seg(p, q); }
+  g.fillStyle(C.dark, 0.6); g.fillPoints(disc(from.x, from.y, 19, A.foot + 1), true); g.fillStyle(0xffffff, 1); g.fillPoints(disc(from.x, from.y, 13, A.foot + 1), true);
 }
+/* a letter's foot, hung under the drone at height z */
+function cplHungFoot(z){ return z - CPL_RIG.ringDrop - CPL_RIG.hang; }
 /* the outline the letter is to fill, its foot at z (over the letter, so it is never lost behind it) */
 function cplDrawAimLetter(scene, g, A, z){
   const C = CPL_AIM, K = scene.K, L = A.letter, E = cplGlyphEdge(L.ch), P = ([u, v]) => scene.W(L.xc + u - CPL_PLAN.W/2, L.yf, z + v);
@@ -211116,9 +211155,10 @@ function cplDrawAimLetter(scene, g, A, z){
   }
 }
 function cplQueueAim(scene, vq, now){
-  const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, ow.z + 300)) return;
-  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, A.z + 12, now) });
-  if(A.letter){ const o = cplLoadAt(ow.px, ow.py, ow.z); vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, Math.max(A.foot, o.bz)) }); }
+  const A = cplAim(), ow = scene.ow; if(!A || !scene.visWorldPt(A.x, A.y, 400, A.z + 300)) return;
+  const o = A.letter ? cplLoadAt(ow.px, ow.py, ow.z) : null, from = o ? { x: o.bx, y: o.by, z: o.bz } : { x: ow.px, y: ow.py, z: ow.z - 40 };
+  vq.push({ depth: Math.max(ow.px + ow.py - 0.35, A.x + A.y + 2), fn: (g) => cplDrawAimRing(scene, g, A, from) });
+  if(A.letter && !(CPL.u > 0)) vq.push({ depth: 1e7, fn: (g) => cplDrawAimLetter(scene, g, A, cplHungFoot(A.z)) });      // (where it is to hang; on the way down the pegs' own shape has it)
 }
 /* the loan ends: he is Tipsey again on the bay; the drone flies itself home, south past the view's edge */
 function cplLoanEnd(scene){
@@ -211181,7 +211221,7 @@ function cplTick(scene, ow){
   if(FLEET_LOAN === 'dronelift' && ow.fly){
     const fl = ow.fly, load = !!R.carry && (R.stage === 'lift' || R.stage === 'fly');
     cplSwingTick(ow, now, dtW); cplTagTick(ow, now, dtW);
-    fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.hover : 0;
+    fl.loadZ = load && R.stage === 'fly' ? CPL_RUN.carry : 0;
     if(fl.hold || fl.work || load) fl.ceilUp = 260; else if(fl.ceilUp) fl.ceilUp = Math.max(0, fl.ceilUp - dtW*0.12);   // (room for the letter under it; let down easily after)
   }
   switch(R.stage){
@@ -211218,13 +211258,12 @@ function cplTick(scene, ow){
       /* by the trailer, in the air, the truck parked: he holds the button, the rig comes down over the letter and Wren walks out to its guide line */
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!fl || fl.ph !== 'air') return;
-      /* up at its hover on the way in, over the letter's top: at its cruise it came in level with the letter's middle, and lined up it stood in the letter
-         (Sir, 2026-12-30: "visually the alignment doesnt make sense") */
-      if(!fl.hold) fl.work = Math.hypot(ow.px - cplOver().x, ow.py - cplOver().y) < Wn.upNear ? { k: 1, z: CPL_RUN.hover } : null;
+      /* by the truck its height is his: up to the ring, over the letter. It never comes down into the letter: over it, its floor is the letter's top */
+      if(!fl.hold){ const D = cplOver(), d = Math.hypot(ow.px - D.x, ow.py - D.y); fl.work = cplWork(ow, D.x, D.y, 260 + (D.z + CPL_PLAN.H + 90 - 260)*Math.max(0, Math.min(1, (460 - d)/200)), 1200); }
       if(!fl.hold) cplView(!!fl.work);                      // (wide: the drone over the letter, and the truck under it, all in the picture)
       if(R.held && cplVerb(scene)){
         fl.work = null;
-        { const D = cplOver(); fl.hold = { x: D.x, y: D.y, z: CPL_RUN.hover }; }
+        { const D = cplOver(); fl.hold = { x: D.x, y: D.y, z: cplPickZ() }; }
         R.u = Math.min(1, R.u + dtW/Wn.cableMs);
         if(!R.rig){
           const p = cplRiggerAt(now) || CPL_RUN.rigger, to = { x: Wn.hook.x + 24, y: Wn.hook.y - 14 };
@@ -211242,7 +211281,7 @@ function cplTick(scene, ow){
       const T = R.trucks[R.cur], D = cplOver();
       if(R.rig) R.rig.leave = now;
       T.letter = false; R.carry = { ch: T.ch }; R.u = 0; R.hookT = 0; R.stage = 'lift';
-      ow.fly.hold = { x: D.x, y: D.y, z: CPL_RUN.hover };                   // (over the letter, to draw it straight up)
+      ow.fly.hold = { x: D.x, y: D.y, z: cplPickZ() };                   // (over the letter, to draw it straight up)
       if(R.cur === 0) scene.npcSay('cplRig', () => cplRiggerAt(scene.time.now), "She's on! Easy, she swings in this wind.", 2800);
       const g = cplGapsFor(T.ch); if(g.length) cplCrewGo(now, g[0]);
       if(typeof sfxThump === "function") sfxThump(0.3);
@@ -211250,6 +211289,7 @@ function cplTick(scene, ow){
     }
     case 'lift':
       if(R.held) R.u = Math.min(1, R.u + dtW/CPL_RUN.winch.liftMs);
+      if(ow.fly && ow.fly.hold) ow.fly.hold.z = cplPickZ() + (CPL_RUN.hover - cplPickZ())*R.u;      // (the drone rises with it)
       if(R.u >= 1){
         R.stage = 'fly'; R.u = 0; R.held = false; if(ow.fly) ow.fly.hold = null; cplView(false);
         /* the empty truck pulls away; the next one comes once it is on its way */
@@ -211260,10 +211300,12 @@ function cplTick(scene, ow){
       const Wn = CPL_RUN.winch, fl = ow.fly;
       if(!(fl && fl.ph === 'air') || !R.carry) return;
       const i = cplNearGap(ow);
+      /* by the gap its height is his, as at the truck: down (or up) to the ring, till the letter fills its outline */
+      if(!(R.u > 0)){ const n = cplGapNearest(ow), S = n >= 0 ? cplSlot(n) : null; fl.work = S ? cplWork(ow, S.x, S.y, S.z - 170, S.z + 420) : null; cplView(!!fl.work); }
       if(i < 0){
         /* strayed off with the letter part down: it winds itself back in */
         if(R.u > 0) R.u = Math.max(0, R.u - dtW/1600);
-        if(!(R.u > 0)){ fl.work = null; R.slot = -1; cplView(false); }
+        if(!(R.u > 0)) R.slot = -1;
         for(const j of cplOpenGaps()){
           const S = cplSlot(j);
           if(Math.hypot(ow.px - S.x, ow.py - S.y) >= 260 || cplLetters()[j].ch === R.carry.ch || now - R.wrongT <= 6000) continue;
@@ -211274,10 +211316,9 @@ function cplTick(scene, ow){
       }
       R.slot = i;
       if(!(R.crew && R.crew.some(W => W && W.gap === i && W.leave == null))) cplCrewGo(now, i);
-      if(R.held){
+      if(R.held && (R.u > 0 || cplTrue(ow, i))){
         /* it goes down as he holds; the last of it only true over the pegs, with the crew there to take it */
         const S = cplSlot(i), ok = cplTrue(ow, i) && cplCrewThere(now, i) && !!CPL.tags && CPL.tags.every(T => T.st === 'hold');   // (each with their line)
-        if(!fl.work) cplView(true);
         fl.work = { k: Wn.k, z: S.z };
         const top = ok || R.u > Wn.stop ? 1 : Wn.stop;
         if(ow.z > S.z - 60) R.u = Math.min(top, R.u + dtW/Wn.setMs);       // (up at its height first: room for the letter to hang)
@@ -211286,7 +211327,7 @@ function cplTick(scene, ow){
           R.stage = 'set'; R.held = false; R.boltT0 = now; fl.work = null; fl.hold = { x: ow.px, y: ow.py, z: S.z };
           if(typeof sfxThump === "function") sfxThump(0.4);
         }
-      } else if(!(R.u > 0)){ fl.work = null; cplView(false); }
+      }
       return;
     }
     case 'set':
@@ -211312,6 +211353,20 @@ function cplTick(scene, ow){
       }
       return;
   }
+}
+/* THE DRONE'S SHADOW OVER THE TRUCK (Sir, 2026-12-30: "if you look at the shadow thats not over the A"): straight down onto the deck round the letter's
+   foot, painted between the deck and the letter; what misses the deck lies on the road, under the truck (cplShadowDepth), never over it */
+function cplShadowAt(){
+  const s = scn(), ow = s && s.ow; if(FLEET_LOAN !== 'dronelift' || !ow || !flyAirborne(ow)) return null;
+  const D = cplOver(); return Math.abs(ow.px - D.x) < 620 && Math.abs(ow.py - D.y) < 420 ? { x: ow.px, y: ow.py, z: ow.z } : null;
+}
+function cplShadowDepth(d0){ const T = CPL.trucks && CPL.trucks[CPL.cur]; return T && T.st === 'parked' && cplShadowAt() ? Math.min(d0, CPL_RUN.kerb.x + CPL_RUN.kerb.y - 0.5) : d0; }
+function cplDrawDeckShadow(scene, g, S){
+  const Kb = CPL_RUN.kerb, Dk = rigDeck('semiflat'), hw = 52, z = Dk.h + 1, x0 = Kb.x - Dk.a1, x1 = Kb.x - Dk.a0, lift = S.z - z, r = DRONES.dronelift.ARMR*0.62*(1 + Math.min(lift, 900)/1100), a = 0.2*Math.max(0.3, 1 - lift/1500);
+  const cl = (v, p, q) => Math.max(p, Math.min(q, v));
+  for(const [rr, aa] of [[1.05, a*1.2], [0.8, a*1.5]]){ const R = r*rr; if(S.x + R < x0 || S.x - R > x1 || S.y + R < Kb.y - hw || S.y - R > Kb.y + hw) continue;
+    const P = []; for(let i = 0; i < 40; i++){ const h = i/40*Math.PI*2; P.push(scene.W(cl(S.x + Math.cos(h)*R, x0, x1), cl(S.y + Math.sin(h)*R, Kb.y - hw, Kb.y + hw), z)); }
+    g.fillStyle(0x000000, aa); g.fillPoints(P, true); }
 }
 /* the story's live pieces in the world: the convoy, the drone flying home on its own, the letter while it is set, the one
    being bolted, Tipsey parked on the bay while he flies */
@@ -241718,7 +241773,7 @@ class WorldScene extends Phaser.Scene {
       const hidden = roof && this._visBlocks && this.xrayCoverageAt(sx, sy, sz + 4, this._visBlocks, this._visLots, false) > 0;
       if(lift > 3 && !hidden){
         const d0 = this.botX + this.botY;
-        worldVQ.push({ depth: roof ? d0 + this.flyDepthLift() - 0.3 : Math.max(d0, this.ow.on ? duneDepthAt(r.grid, sx, sy) : -Infinity) - 0.3,
+        worldVQ.push({ depth: roof ? d0 + this.flyDepthLift() - 0.3 : cplShadowDepth(Math.max(d0, this.ow.on ? duneDepthAt(r.grid, sx, sy) : -Infinity) - 0.3),
                        fn: (gg) => this.inRoomCoords(() => this.drawFlyShadow(gg, sx, sy, sz, lift)) });
       }
     }

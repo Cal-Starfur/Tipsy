@@ -627,6 +627,10 @@
   #flyBar .fbAhead{position:absolute;left:12px;right:3px;bottom:3px;height:0;border-radius:3px;background:#c9ccd2;opacity:.9;}
   #flyBar .fbAhead.over{background:#e5484d;}
   #flyBar .fbCeil{position:absolute;left:-3px;right:-3px;height:3px;border-radius:2px;background:#e5484d;}
+  #flyBar .fbAim{position:absolute;left:-5px;right:-5px;border-radius:4px;box-sizing:border-box;border:2.5px solid #ffb02e;background:rgba(255,176,46,.35);}
+  #flyBar .fbAim.ok{border-color:#35e07a;background:rgba(53,224,122,.6);}
+  #flyUD button.want{animation:flyWant 0.9s ease-in-out infinite;}
+  @keyframes flyWant{0%,100%{box-shadow:0 3px 10px rgba(0,0,0,.32),0 0 0 0 rgba(255,255,255,.95);}50%{box-shadow:0 3px 10px rgba(0,0,0,.32),0 0 0 7px rgba(255,255,255,.95);}}
   #flyBar .fbTgt{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.55);}
   #flyBar .fbCraft{position:absolute;left:-9px;width:0;height:0;margin-top:-8px;border:8px solid transparent;border-left:11px solid #ff7a1a;border-right:0;}
   #flyBar .fbM{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;color:#fff;
@@ -1757,7 +1761,7 @@
 <button id="amrLoadBtn" class="hidden">Set down</button>
 <button id="ollieBtn" class="hidden">Ollie</button>
 <button id="boostBtn" class="hidden">Boost</button>
-<div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
+<div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbAim" style="display:none"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
 <div id="miniBtn" class="hidden" role="button" aria-label="Minimap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8eaef" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><polygon points="3,6.5 9,4 15,6.5 21,4 21,17.5 15,20 9,17.5 3,20"/><line x1="9" y1="4" x2="9" y2="17.5"/><line x1="15" y1="6.5" x2="15" y2="20"/></svg></div>
 <div id="bootLoader">
  <div id="blInner">
@@ -1808,6 +1812,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=5c6b6fcb133a"></script>
+<script src="game-logic.js?v=b5861d74701d"></script>
 </body>
 </html>
