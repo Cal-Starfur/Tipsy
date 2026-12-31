@@ -25014,7 +25014,26 @@ function pickupWorker(shop){
    the room just now (their own away(): Gideon while he is the player, or MINDING THE SHOP has him) does not bring the order out -- another of
    the shop's named crew does, or its cover (PICKUP_STAFF_COVER: a name, the body off the roster, as a shop with no room) */
 const PICKUP_STAFF_COVER = { 'Brew & Bolt': 'Nell f' };
+/* ONE WORKER A PICKUP, START TO END (Sir, 2026-12-31, Brew & Bolt: "this person disappeared and Gideon then took their place"): whoever came out
+   with the bag -- the staff member, or the cover because they were away -- is the one who hands it over and walks back in, till the walk is over
+   and the door shut. Gideon called Tipsey over from his door (Lid Lock), the order started, the call was dropped and he walked back in: Nell
+   came out to cover, and the moment he was in, away() went false and the pickup drew HIM on her spot, her line over his head. Asked each frame,
+   the answer was right for who is in the shop, wrong for who is already out at the bin. */
+let PICKUP_HELD = null;
+function pickupWorkerLive(shop){
+  const sc = typeof scn === 'function' ? scn() : null, r = sc && sc.route;
+  return !!r && sc.mode === 'delivery' && r.pickupShopName === shop && !!r.pickupSpot && ((sc.pickupWalk || 0) > 0.001 || (!r.pickupHouse && (sc.doorSwing || 0) > 0.02)) ? r : null;   // (pickupWorkerOutNow's test: the walk, or the door still open)
+}
 function pickupWorkerCover(W){
+  const r = pickupWorkerLive(W.shop);
+  if(!r) return pickupWorkerCoverNow(W);
+  const H = PICKUP_HELD;
+  if(H && H.route === r && H.shop === W.shop) return H.W;
+  const C = pickupWorkerCoverNow(W);
+  PICKUP_HELD = { route: r, shop: W.shop, W: C };
+  return C;
+}
+function pickupWorkerCoverNow(W){
   const s = W.staff;
   if(!s || typeof s.away !== 'function' || !s.away()) return W;
   const key = W.shop + '|cover';
@@ -57205,10 +57224,26 @@ POCKETS.push({ name: BBR.name, from: 'Brew & Bolt', x0: BBR.x0, y0: BBR.y0, w: B
    room. Two customers at their tables' look points (a room of 700,000 square: staff of one, a few visitors) */
 const GIDEON_UNIFORM = { shirt: { c:0x6b4a32, dk:0x4f3624 }, pants: { c:0x2a2e34, dk:0x1c1f23 }, shoe: { c:0x1c1f23, dk:0x101214 },
   vest: { c:0xd9892b, dk:0xb06f20 }, shoeKind: 'dress' };
+/* WHERE GIDEON IS WHILE HIS STORY HAS HIM (walkinStaff 'gideon' awayAt; Sir, 2026-12-31, Brew & Bolt: "this person disappeared and Gideon then took
+   their place"): while he walks out of or in at his door (MS.gid: Lid Lock's call, Minding the Shop) the room keeps him at his walk's own place
+   inside the doorway, in the room's frame (the street's less the view), so when the walk ends in there the room takes him on from where he
+   stands, on to his posts -- he was parked at -90000 and never came back to his shop, his last walk in ending at nothing. Off in the street or
+   the player he is nowhere in the room (not drawn: no awayDrawn) */
+/* where his walk out of the door starts and his walk back in ends (Lid Lock's call): in the room, in from the doorway and past the palms, toward
+   his counter -- not 40 in, where he stood in the doorway after, in the way of whoever came out or went in next (Nell, covering the pickup) */
+function bbGideonIn(){ const v = BB_PK.view && BB_PK.view(); return v ? { x: BB_IN.x0 + 448 + v.dx, y: BB_IN.y0 + 740 + v.dy } : null; }
+function bbGideonAwayAt(now){
+  const p = typeof msGidAt === 'function' ? msGidAt(now) : null;
+  if(p){ const v = BB_PK.view(), x = p.x - v.dx, y = p.y - v.dy, a = x - BB_IN.x0, b = y - BB_IN.y0;
+    BB_IN._gidIn = a > 0 && a < BB_IN.W && b > 0 && b < BB_IN.D ? { x, y, th: -Math.PI/2, moving: false } : null;   // (in the room's floor: just in at the door)
+    return BB_IN._gidIn || { x: -90000, y: -90000, th: 0 }; }
+  const q = BB_IN._gidIn; BB_IN._gidIn = null;   // (his walk just ended -- msGidAt let it go: where it ended, once; still away after that, nowhere)
+  return q || { x: -90000, y: -90000, th: 0 };
+}
 walkinStaff(BB_IN.name, [
   { id: 'gideon', name: 'G1D30N', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
     /* (THE COUNTER, 2026-11-06: home behind it at the till, a hand on the machine now and then, back to his dock and the roaster) */
-    away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: () => ({ x: -90000, y: -90000, th: 0 }),   // (MINDING THE SHOP has him: out in the street, or he is the player)
+    away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: now => bbGideonAwayAt(now),   // (MINDING THE SHOP has him: out in the street, or he is the player)
     posts: [[522, 340, 0, 16000, true], [522, 120, 0, 9000, true], [522, 230, 0, 7000, true], [124, 266, Math.PI/2, 8000, true], [90, 150, -Math.PI/2, 9000, true]],
     /* (GIDEON IS THE GAME'S OWN HUMANOID -- Tipsey's walking sibling, drawHumanoid's body and skin -- no apron, his chest band copper) */
     lookFn: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } },   // (his own look: gd4)
@@ -66515,8 +66550,8 @@ function fvlCallTick(scene, ow, now){
     if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fvlFree() || !fuOffered('fv-lidlock')) return;
     if(bd > KC_CALL.see || (ow.px - dr.x)*dr.ox + (ow.py - dr.y)*dr.oy < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
     msBay(scene);                                                              // (his door's place, for msDoorWalkers)
-    const from = { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };
-    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(160), leave: null, card: false, face: { x: ow.px, y: ow.py }, fvl: true };
+    const from = bbGideonIn() || { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };   // (from in the room, past the palms: his walk in ends off the doorway -- bbGideonIn)
+    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(Math.hypot(to.x - from.x, to.y - from.y)), leave: null, card: false, face: { x: ow.px, y: ow.py }, fvl: true };
     MEET_DOOR.live.push(D.W1);                                                 // (the door parts for him: doorPeople)
     MS.gid = D.W1;
     D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
@@ -201661,7 +201696,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
           glaze(w0, w1, 22, 104, null, o.glass || 'rgba(120,150,166,.30)');
           for(let k=1;k<3;k++){ const m = w0 + (w1-w0)*k/3; F(m-2.5, m+2.5, 22, 104, shade(wall,1.25), null,0,0.8); }
         }
-        if(!o.noDoor) shopDoor(o.doorA != null ? o.doorA + GR : o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, trim, null, WW, undefined, o.doorOpts ? o.doorOpts : o.doorW ? { w: o.doorW, pair: true } : undefined);   // (doorOpts: the door kit's own options -- a walk-in's pair, its look; noDoor: a leg of a room whose way in is another's -- Brew & Bolt East; doorA: the door's middle by hand, a narrow front whose end has no room for a pair and its frame -- Pelican Shoe Repair)
+        if(!o.noDoor) shopDoor(o.doorA != null ? o.doorA + GR : o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, o.doorTrim || trim, null, WW, undefined, o.doorOpts ? o.doorOpts : o.doorW ? { w: o.doorW, pair: true } : undefined);   // (doorTrim: the leaves' own wood, not the shop's trim -- Brew & Bolt's oak pair; doorOpts: the door kit's own options -- a walk-in's pair, its look; noDoor: a leg of a room whose way in is another's -- Brew & Bolt East; doorA: the door's middle by hand, a narrow front whose end has no room for a pair and its frame -- Pelican Shoe Repair)
         /* the fascia: a board proud of the band, two name panels and the emblem between */
         slab(12, WW-12, 128, 152, 6, 0, sign);
         const mid = WW/2;
@@ -202197,6 +202232,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
             blockWordIn('BREW & BOLT', 54, WW - 54, 136, 144, 7.3, '#f1e6cf', null, 5.2);
           } finally { MIRROR = m0; } } };
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
+        /* ITS DOORS ARE WOOD (Sir, 2026-12-31: "The doors on brew and bolt should be wooden not sliding glass"): the kit's panelled pair (doors D15,
+           'panel': two raised panels under the fanlight, a brass knob), oiled oak, swinging IN as a walk-in's do (D13), each leaf its own piece (D12),
+           a half door from inside -- no longer the sliding glass pair */
+        doorOpts: { w: 90/1.3, pair: true, panes: 'rgba(196,214,206,.42)', look: 'panel' }, doorTrim: '#8a5a36',
         fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
         /* ITS VOLUME (W32, flats #16): the shell as drawn, grown 30 past its lot on every side (W22), as the east leg's -- a the lot's, b the art's,
            its front at b 0 -- with THE DOORWAY OPEN through the front wall: he is taken into the room in it, not held 64 out on the pavement */

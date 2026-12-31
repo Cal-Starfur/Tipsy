@@ -6742,6 +6742,33 @@
 ],
 "status": "pending",
 "note": "OPEN decision"
+},
+{
+"id": "bb-pickup-one-worker",
+"title": "Brew & Bolt: one worker a pickup, start to end -- Nell (covering while Gideon walked back in from his Lid Lock call) is no longer swapped for Gideon on her spot with her line; Gideon is taken on by his room just inside the door, not lost off the map",
+"spec": "Sir, 2026-12-31: \"This is a bug this person disappeared and Gideon then took their place\"",
+"group": "Built, awaiting your test -- Brew & Bolt: Minding the Shop",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4700,15500&view=2"
+},
+{
+"id": "bb-wood-doors",
+"title": "Brew & Bolt: its front pair wooden (the kit's panelled 'panel' leaves, oiled oak), swinging in, a leaf a piece, a half door from inside -- no longer the sliding glass pair",
+"spec": "Sir, 2026-12-31: \"The doors on brew and bolt should be wooden not sliding glass\"",
+"group": "Built, awaiting your test -- Brew & Bolt: Minding the Shop",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=4700,15500&view=2"
+},
+{
+"id": "bb-delivery-room-blank",
+"title": "Brew & Bolt (seen in a stepped-clock clip): driving into the shop while a delivery from it is running leaves the screen blank sky ('Head outside') -- same on the commit before these changes; to look into",
+"spec": "found 2026-12-31 recording the pickup fix",
+"group": "Brew & Bolt: Minding the Shop",
+"deps": [],
+"status": "pending",
+"note": "OPEN: needs a check in the real game (may be the headless clip only)"
 }
 ],
 "meta": {
