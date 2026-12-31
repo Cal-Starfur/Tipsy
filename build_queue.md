@@ -100,6 +100,7 @@ graph LR
   ul-s2 --> edge-amphitheatre
   ul-s2 --> map-city-hall
   ul-s2 --> ul-s3
+  ul-s3 --> sunset-hill-homes
   ul-s3 --> driftwood-school
   ul-s3 --> map-south-boardwalk
   ul-s3 --> ul-s4
@@ -529,6 +530,7 @@ graph LR
 
 ## Season 3 -- Unlock: Season 3
 - [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
+- [!] `sunset-hill-homes` Sunset Terrace hill neighbourhood: houses built up a slope like Sierra Vista -- a road he can drive climbing past houses on their own shelves, each with its drive, in the hood's sunset colours. Site still to choose: Sunset Terrace has no hillside of its own on the plan yet (Sir, 2026-12-31: "I think we have one planned for sunset terrace"; none was written down, "Yes add it to the queue". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan).) [docs/kits/library.md (A hill road and houses on the slope), docs/city-plan.md]
 
 ## Season 3 -- Lost to the plan
 - [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]

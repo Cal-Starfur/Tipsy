@@ -1157,6 +1157,18 @@
 "orig_group": "Unlock: Season 3"
 },
 {
+"id": "sunset-hill-homes",
+"title": "Sunset Terrace hill neighbourhood: houses built up a slope like Sierra Vista -- a road he can drive climbing past houses on their own shelves, each with its drive, in the hood's sunset colours. Site still to choose: Sunset Terrace has no hillside of its own on the plan yet",
+"spec": "docs/kits/library.md (A hill road and houses on the slope), docs/city-plan.md",
+"group": "Season 3 -- Unlock: Season 3",
+"deps": [
+"ul-s3"
+],
+"status": "blocked",
+"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan).",
+"orig_group": "Unlock: Season 3"
+},
+{
 "id": "driftwood-school",
 "title": "Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18",
 "spec": "docs/kits/streets.md (Lost to the plan)",
