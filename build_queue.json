@@ -625,7 +625,19 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism)."
+"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33)."
+},
+{
+"id": "picnic-park-land",
+"title": "Picnic Park: the empty lawn past the last bend",
+"spec": "Sir, 2026-12-31, of the lawn behind the pits and the last bend: \"There seems to be a lot of unused land here\". Open: run the track out through it (a longer lap), or make it park.",
+"deps": [
+"kart-track-art"
+],
+"status": "blocked",
+"group": "Season 1: to build -- Robot races",
+"orig_group": "Robot races",
+"note": "Asked Sir which."
 },
 {
 "id": "rr-midnight",
@@ -1166,6 +1178,18 @@
 ],
 "status": "blocked",
 "note": "waits for the season before it",
+"orig_group": "Unlock: Season 3"
+},
+{
+"id": "sunset-hill-homes",
+"title": "Sunset Terrace hill neighbourhood: houses built up a slope like Sierra Vista -- a road he can drive climbing past houses on their own shelves, each with its drive, in the hood's sunset colours. Site still to choose: Sunset Terrace has no hillside of its own on the plan yet",
+"spec": "docs/kits/library.md (A hill road and houses on the slope), docs/city-plan.md",
+"group": "Season 3 -- Unlock: Season 3",
+"deps": [
+"ul-s3"
+],
+"status": "blocked",
+"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan).",
 "orig_group": "Unlock: Season 3"
 },
 {

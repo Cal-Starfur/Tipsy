@@ -3252,7 +3252,7 @@ const WILLIAM_FITS = [
     shorts:{ c:0xc8b48a, dk:0xa08e6a } }
 ];
 /* the rubber masks' own colours (uniform.rubber: the porch pirates') */
-const RUBBER_C = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xd8d6cc, frog: 0x5a7a38 };
+const RUBBER_C = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xd8d6cc, frog: 0x5a7a38, bear: 0x9a6a40, bala: 0x1e2024 };
 /* WILLIAM ON THE PEOPLE'S BODY (Sir, 2026-10-27: "he uses the old flat body ... give him the new body"): the heavier
    man's build (PEOPLE_HEAVY, or the fit's own body) in his fit -- the loud shirt with its print (uniform.print), bermudas of the same, the
    clashing bucket hat (uniform.bucket), beard (uniform.beard), the gold chain, white sneakers.
@@ -220583,93 +220583,93 @@ const SHIFT_GANGS = (() => {
   return {
     kickstand: { shift: 'nw-kickstand-works', name: 'The Yard Crew', crew: [
       { who: 'Fence cutter', base: 'man', sex: 'm', takes: 'the fence', how: 'snips a hole at the back fence with bolt cutters',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Van driver', base: 'man', sex: 'm', takes: 'scooters and crates', how: 'backs a plain van up to the gate',
-        wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { cap: cap(0x2a2e36), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { cap: cap(0x2a2e36), mask: 0x3a3428, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
       { who: 'Rack climber', base: 'woman', sex: 'f', takes: 'batteries', how: 'climbs the racks and drops packs down',
         wear: { shirt: C(0x3a4658), pants: C(0x1a1a1e), uniform: { vest: C(0xff7a1a), hivis: true, hat: hat('hardhat', 0xe8c15a), mask: 0x3a3f46, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } } ],
       critters: [] },
     campus: { shift: 'nw-campus', name: 'Northgate pranksters', colors: [0x2a6a3a, 0xe8c15a], crew: [
       { who: 'Mascot snatcher', base: 'teen', sex: 'm', takes: 'the mascot costume', how: 'runs off with the costume over a shoulder',
-        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { vest: C(0x2a6a3a), cap: cap(0x2a6a3a, 0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { vest: C(0x2a6a3a), rubber: 'bear' }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
       { who: 'Tower painter', base: 'teen', sex: 'f', takes: 'the bell tower', how: 'paints NORTHGATE on its face',
-        wear: { shirt: C(0x2a6a3a), pants: C(0x3a4658), uniform: { band: C(0xe8c15a) }, shoe: [0xe2483d, 'sneaker'], hair: 'pony' } },
+        wear: { shirt: C(0x2a6a3a), pants: C(0x3a4658), uniform: { domino: 0xe8c15a }, shoe: [0xe2483d, 'sneaker'], hair: 'pony' } },
       { who: 'Statue dresser', base: 'teen', sex: 'm', takes: 'the founder\'s statue', how: 'puts a party hat and a scarf on it',
-        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { partyHat: C(0x2a6a3a), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
+        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { hockey: true, beanie: C(0x2a6a3a) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
       { who: 'TP thrower', base: 'teen', sex: 'f', takes: 'the quad\'s trees', how: 'throws toilet paper up into them',
-        wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a6a3a), beanie: C(0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
+        wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a6a3a), beanie: C(0xe8c15a), mask: 0xe8c15a, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
       critters: [] },
     fairground: { shift: 'nw-fairground', name: 'The Midway kids', crew: [
       { who: 'Carousel rider', base: 'kid', sex: 'm', takes: 'the carousel', how: 'sneaks on and gets it turning',
-        wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { cap: cap(0x4f9ad8) }, shoe: [0xf6f6f2, 'sneaker'] } },
+        wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { domino: 0xe2483d }, shoe: [0xf6f6f2, 'sneaker'] } },
       { who: 'Gondola climber', base: 'kid', sex: 'f', takes: 'a Ferris wheel gondola', how: 'climbs into the bottom car',
-        wear: { shirt: C(0xffb02e), pants: C(0x5a5e66), uniform: { band: C(0xff4fa3) }, shoe: [0xe2483d, 'sneaker'] } },
+        wear: { shirt: C(0xffb02e), pants: C(0x5a5e66), uniform: { rubber: 'bear' }, shoe: [0xe2483d, 'sneaker'] } },
       { who: 'Prize grabber', base: 'teen', sex: 'm', takes: 'the arcade\'s prize booth', how: 'reaches over for the big bear',
-        wear: { shirt: C(0x7fd36a), pants: C(0x2b2d33), uniform: { hood: hood(0x7fd36a) }, shoe: [0x4f9ad8, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0x7fd36a), pants: C(0x2b2d33), uniform: { hood: hood(0x7fd36a), mask: 0x2a2e36, gaiter: true }, shoe: [0x4f9ad8, 'sneaker'], hair: 'crop' } } ],
       critters: [['raccoon', true], ['gull', false]] },
     market: { shift: 'nw-market', name: 'Stall raiders', light: true, crew: [
       { who: 'Fruit lifter', base: 'man', sex: 'm', takes: 'a crate of fruit', how: 'lifts it off the stall under the awning',
-        wear: { shirt: C(0x6b4a34), pants: C(0x3a4658), uniform: { hat: hat('bucket', 0x4a4a40) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x6b4a34), pants: C(0x3a4658), uniform: { hat: hat('bucket', 0x4a4a40), mask: 0x6b4a34, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Spice sneak', base: 'woman', sex: 'f', takes: 'a spice sack', how: 'drags it off along the back of the stalls',
         wear: { shirt: C(0x8a2a24), pants: C(0x2b2d33), uniform: { hood: hood(0x8a2a24), mask: 0x3a3428, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'long' } },
       { who: 'Cheese roller', base: 'man', sex: 'm', takes: 'a cheese wheel', how: 'rolls it off down the aisle',
-        wear: { shirt: C(0xe8c15a), pants: C(0x5a5444), uniform: { beanie: C(0x2a5a3a), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+        wear: { shirt: C(0xe8c15a), pants: C(0x5a5444), uniform: { beanie: C(0x2a5a3a), domino: 0x1a1a1e }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
       critters: [['raccoon', true], ['possum', true], ['gull', false], ['cat', true]] },
     boatyard: { shift: 'nw-boatyard', name: 'Dockside crew', crew: [
       { who: 'Motor thief', base: 'man', sex: 'm', takes: 'an outboard motor', how: 'unbolts it off a boat on its stand',
         wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Dinghy borrower', base: 'woman', sex: 'f', takes: 'a dinghy', how: 'drags it to the slip',
-        wear: { shirt: C(0x23304a), pants: C(0x3a4658), uniform: { beanie: C(0xe2483d) }, shoe: [0x1a1a1e, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x23304a), pants: C(0x3a4658), uniform: { rubber: 'bala', rubC: 0x23304a }, shoe: [0x1a1a1e, 'boot'], hair: 'pony' } },
       { who: 'Rope snatcher', base: 'man', sex: 'm', takes: 'rope and buoys', how: 'piles them in a handcart',
-        wear: { shirt: C(0x3a3f2e), pants: C(0x5a5444), uniform: { cap: cap(0x23304a), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } } ],
+        wear: { shirt: C(0x3a3f2e), pants: C(0x5a5444), uniform: { cap: cap(0x23304a), vest: C(0x1e2024), mask: 0x3a3f2e, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } } ],
       critters: [['sea lion', false], ['gull', false], ['otter', false]] },
     glasshouses: { shift: 'nw-glasshouses', name: 'Party crashers', crew: [
       { who: 'Deck crasher', base: 'man', sex: 'm', takes: 'a deck', how: 'turns its speaker up and dances',
-        wear: { shirt: C(0xff7aa8), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { glasses: 0x1c1e24, chain: 0xe8c15a }, shoe: [0x3a2e24, 'sandal'], hair: 'crop' } },
+        wear: { shirt: C(0xff7aa8), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { domino: 0xe8c15a, chain: 0xe8c15a }, shoe: [0x3a2e24, 'sandal'], hair: 'crop' } },
       { who: 'Hot-tub sneak', base: 'woman', sex: 'f', takes: 'a hot tub', how: 'climbs the deck rail to get in',
-        wear: { shirt: Object.assign(C(0x2fbfae), { tank: true }), pants: Object.assign(C(0x1a1a1e), { shorts: true }), uniform: { hat: hat('sunhat', 0xf2e6c8) }, shoe: [0xe2483d, 'sandal'], hair: 'long' } },
+        wear: { shirt: Object.assign(C(0x2fbfae), { tank: true }), pants: Object.assign(C(0x1a1a1e), { shorts: true }), uniform: { hat: hat('sunhat', 0xf2e6c8), domino: 0xff4fa3 }, shoe: [0xe2483d, 'sandal'], hair: 'long' } },
       { who: 'Bonfire starter', base: 'man', sex: 'm', takes: 'the beach under the decks', how: 'lights a fire on the sand',
-        wear: { shirt: C(0x4f9ad8), pants: C(0x2b3a4a), uniform: { hood: hood(0x4f9ad8), partyHat: C(0xffd34a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+        wear: { shirt: C(0x4f9ad8), pants: C(0x2b3a4a), uniform: { hood: hood(0x4f9ad8), hockey: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
       critters: [['sea lion', false], ['crab', false]] },
     vineyard: { shift: 'nw-vineyard', name: 'Moonlight pickers', crew: [
       { who: 'Night picker', base: 'woman', sex: 'f', takes: 'bunches off the vines', how: 'fills a picking tub down a row',
         wear: { shirt: C(0x3a4a6a), pants: C(0x5a5444), uniform: { hat: hat('sunhat', 0xd8c49a), mask: 0x6a1a28, gaiter: true }, shoe: [0x5c4530, 'boot'], hair: 'long' } },
       { who: 'Crate loader', base: 'man', sex: 'm', takes: 'crates at the crush shed', how: 'loads them on a pickup',
-        wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { hat: hat('cowboy', 0x3a2e24) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { hat: hat('cowboy', 0x3a2e24), mask: 0x8a2a24, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Barrel roller', base: 'man', sex: 'm', takes: 'a wine barrel', how: 'rolls it out of the tasting room',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x6a1a28), vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { rubber: 'bala', rubC: 0x6a1a28, vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
       critters: [['raccoon', true], ['deer', true]] },
     golf: { shift: 'nw-golf', name: 'Back nine joyriders', crew: [
       { who: 'Cart joyrider', base: 'teen', sex: 'm', takes: 'a golf cart', how: 'drives it round the greens',
-        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { hat: hat('visor', 0xe2483d) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { hat: hat('visor', 0xe2483d), domino: 0x1a1a1e }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
       { who: 'Flag thief', base: 'teen', sex: 'f', takes: 'the pin flags', how: 'pulls them out hole by hole',
-        wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { cap: cap(0xf6f6f2) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
+        wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { cap: cap(0xf6f6f2), mask: 0xf6f6f2, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
       { who: 'Ball snatcher', base: 'man', sex: 'm', takes: 'the range\'s balls', how: 'scoops them into a bucket',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x3a3f46, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
       critters: [['gopher', false], ['goose', false]] },
     solar: { shift: 'nw-solar', name: 'Copper cutters', crew: [
       { who: 'Cable cutter', base: 'man', sex: 'm', takes: 'copper cable', how: 'cuts it from under the panel rows',
-        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { rubber: 'bala', rubC: 0x3a3f2e }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Panel lifter', base: 'woman', sex: 'f', takes: 'a solar panel', how: 'unbolts it and carries it off',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Van driver', base: 'man', sex: 'm', takes: 'the haul', how: 'waits on the service track, lights off',
-        wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { cap: cap(0x1e2024), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { cap: cap(0x1e2024), mask: 0x1e2024, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
       critters: [['coyote', true], ['owl', false]] },
     storage: { shift: 'nw-storage', name: 'Unit burglars', crew: [
       { who: 'Bolt cutter', base: 'man', sex: 'm', takes: 'a unit\'s padlock', how: 'cuts it and rolls the door up',
-        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { beanie: C(0x1a1a1e), mask: 0x1e2024, gaiter: true, glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
       { who: 'Dolly pusher', base: 'man', sex: 'm', takes: 'a unit\'s boxes', how: 'wheels them out on a dolly',
-        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { cap: cap(0x3a4658), vest: C(0x2a2c30), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
-        wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { hood: hood(0x5a1e22), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
+        wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { hood: hood(0x5a1e22), hockey: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
       critters: [['raccoon', true]] },
     sunset: { shift: 'nw-sunset-terrace', name: 'Doorstep pirates', crew: [
       { who: 'Parcel grabber', base: 'man', sex: 'm', takes: 'a holiday parcel', how: 'runs up the path and off with it',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x2a2c30, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } },
       { who: 'Fake courier', base: 'woman', sex: 'f', takes: 'parcels on the step', how: 'walks up as if delivering, walks off with them',
-        wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a), mask: 0x33363c, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Lookout on a bike', base: 'teen', sex: 'm', takes: 'the street', how: 'circles the block and whistles',
-        wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { beanie: C(0x1a1a1e) }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { beanie: C(0x1a1a1e), domino: 0xe2483d }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
       critters: [['dog', true], ['raccoon', true]] },
   };
 })();
@@ -220684,6 +220684,8 @@ function shiftGangLook(gid, i){
   { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5];
     out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8) }, W.hair ? { style: W.hair } : {})
       : { c: hc, dk: _pdk(hc, 0.8), style: W.hair || (m.sex === 'f' ? 'pony' : 'crop') }; }   // (a bare colour from the roll: an elder's grey)
+  { const U = out.uniform; if(U.rubber){ const mc = U.rubC || RUBBER_C[U.rubber]; out.hair = { c: _pdk(mc, 0.86), dk: _pdk(mc, 0.7), style: 'buzz' };
+    if(U.rubber === 'bala' && !U.cap && !U.hat && !U.hood) out.uniform = Object.assign({}, U, { beanie: _pcol(mc) }); } }   // (the balaclava's knit crown: the head's top is the skin's under a buzz cut, so its own knit over it)   // (under a pull-over mask the head is the mask's: no hair out of it, as nwPirateLook's)
   return (C[key] = out);
 }
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
@@ -224256,14 +224258,7 @@ const schoolPole = (g, x, y0, y1, K) => { g.fillStyle(0x6b6f74, 1); g.fillRect(x
 const SCHOOL_STOP_PADDLE = (g, p, K) => { const r = 19*K, top = p.y - 34*K; schoolPole(g, p.x, top + r*0.6, p.y + 3*K, K); schoolStopSign(g, p.x, top, K); };
 const schoolStopSign = (g, x, top, K) => { const r = 19*K;
   const oct = R => { const pts = []; for(let i = 0; i < 8; i++){ const a = Math.PI/8 + i*Math.PI/4; pts.push({ x: x + Math.cos(a)*R, y: top + Math.sin(a)*R }); } return pts; };
-  g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true);
-  /* STOP in white block letters across it: each letter a box of strokes (w wide, h high, t thick) */
-  const w = r*0.29, h = r*0.52, t = r*0.085, gap = r*0.07, y0 = top - h/2, R = (lx, ly, lw, lh) => g.fillRect(lx, ly, lw, lh);
-  let lx = x - (4*w + 3*gap)/2; g.fillStyle(0xffffff, 1);
-  R(lx, y0, w, t); R(lx, y0, t, h/2); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0 + h/2, t, h/2); R(lx, y0 + h - t, w, t); lx += w + gap;   // S
-  R(lx, y0, w, t); R(lx + w/2 - t/2, y0, t, h); lx += w + gap;                                                                          // T
-  R(lx, y0, w, t); R(lx, y0 + h - t, w, t); R(lx, y0, t, h); R(lx + w - t, y0, t, h); lx += w + gap;                                   // O
-  R(lx, y0, t, h); R(lx, y0, w, t); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0, t, h/2); };                                         // P
+  g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true); };   // (no word on it, as the street's: Sir, 2026-12-31)
 CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementary's yard while the school is open: the crossing guard by the west gate, the teacher on yard duty, the PE class at the hoops, tetherball and hopscotch, and at recess the swings, the slide, the dome, the sandbox, jump rope, four-square and the benches", solid: false,
   knock: { kind: 'stroller',
     test(p, scene){ if((p.z || 0) > TPE_KO.zMax) return false;
@@ -250326,7 +250321,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       else {
       /* (under a rubber mask there is no head to draw: the mask is his face -- its colour the head's own, no face beneath, and with the hood up no hair -- Sir, 2026-12-28: "can we just build him with the mask
          as his face and the hood so no hair") */
-      const hSkin = !RB && uniform && uniform.rubber ? { c: RUBBER_C[uniform.rubber] || 0xece4d4, dk: _pdk(RUBBER_C[uniform.rubber] || 0xece4d4, 0.86) } : pSkin;
+      const hSkin = !RB && uniform && uniform.rubber ? { c: uniform.rubC || RUBBER_C[uniform.rubber] || 0xece4d4, dk: _pdk(uniform.rubC || RUBBER_C[uniform.rubber] || 0xece4d4, 0.86) } : pSkin;   // (rubC: a knit balaclava's own colour)
       if(FB){ if(hairStyle === 'mohawk' && !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie || uniform.cap || uniform.hat || uniform.bucket))) FB.crest(); FB.skull(hSkin.c, !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie)) && !['long', 'bob', 'curlsBig'].includes(hairStyle)); } else { prism(0, 0, r*hx, r*hy, z0, zj, hSkin, { bot: kc, noTop: true, n: 12, soft: !RB });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
       if(HS && HS.dome){ const K = 6, dm = t => tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - t*t));   // (a dome: the crown in bands, rounding over to its lid)
         for(let i = 0; i < K; i++){ const fA = dm(i/K), fB = dm((i + 1)/K); prism(0, 0, r*hx*fA, r*hy*fA, zj + (z1 - zj)*i/K, zj + (z1 - zj)*(i + 1)/K, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
@@ -250589,11 +250584,22 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         const RUBC = RUBBER_C, fwd = faceB > -0.15, hb = r*hy + 0.8;
         const disc = (cx2, yy, cz, rw, rh, col) => { const pts = []; for(let i = 0; i < 10; i++){ const an = i/10*Math.PI*2; pts.push(G(cx2 + Math.cos(an)*rw, yy, cz + Math.sin(an)*rh)); } this.quadOn(g, pts, col); };
         /* (hoodless, the mask is the whole head, a rubber pull-over: round the back and over the crown in its own colour, then its face) */
-        if(!uniform.hoodUp){ const mc = RUBC[rk] || 0xece4d4, md = _pdk(mc, 0.78);
+        if(!uniform.hoodUp){ const mc = uniform.rubC || RUBC[rk] || 0xece4d4, md = _pdk(mc, 0.78);
           wrap(1.2, Math.PI*2 - 1.2, z0 - 0.6, z1 + 0.6, rk === 'frog' ? 0x3a5424 : rk === 'gull' ? 0xa3a9b2 : md, r*0.12);
         }   // (its crown: the buzz cut under it laid in the mask's colour, close to the head -- nwPirateLook, NW_RUB_TOP)
-        wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, RUBC[rk] || 0xece4d4, 0.7);
-        if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
+        wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, uniform.rubC || RUBC[rk] || 0xece4d4, 0.7);
+        /* (the shift gangs' full-head masks, Sir, 2026-12-31: "they need to have masks they don't all need to be animals like or scary": 'bala' a knit
+           balaclava in its own colour (uniform.rubC), its eye slot open on the skin and the eyes in it, a ribbed rim round the slot; 'bear' a friendly
+           mascot bear, round ears on the crown, a pale muzzle stood out, a button nose) */
+        if(rk === 'bala'){ const kc = uniform.rubC || 0x1e2024;
+          wrap(-0.8, 0.8, fz - r*0.1, fz + r*0.24, _pdk(kc, 1.3), 0.75); wrap(-0.68, 0.68, fz - r*0.05, fz + r*0.19, pSkin.c, 0.8);   // the slot's rib, the skin in it (under the knit crown's rim)
+          for(const sd of [-1, 1]){ wrap(sd*0.18, sd*0.48, fz - r*0.01, fz + r*0.15, 0xf4f2ec, 0.85); wrap(sd*0.27, sd*0.39, fz + r*0.01, fz + r*0.13, ink, 0.9); } }   // the eyes
+        else if(rk === 'bear'){ const bc = RUBC.bear;
+          for(const sd of [-1, 1]){ disc(sd*r*0.62, 0, z1 + r*0.05, r*0.3, r*0.3, _pdk(bc, 0.86)); if(fwd) disc(sd*r*0.62, r*0.2, z1 + r*0.05, r*0.16, r*0.16, 0xe8c8a0); }   // the ears, their insides
+          for(const sd of [-1, 1]) wrap(sd*0.24, sd*0.5, fz + r*0.12, fz + r*0.3, ink, 0.85);   // the eye holes
+          if(fwd){ disc(0, hb + 0.8, fz - r*0.22, r*0.42, r*0.3, 0xe8c8a0); disc(0, hb + 1.6, fz - r*0.12, r*0.14, r*0.1, 0x2a1a12);   // the muzzle, the nose
+            this.quadOn(g, [G(-r*0.16, hb + 1.4, fz - r*0.34), G(r*0.16, hb + 1.4, fz - r*0.34), G(0, hb + 1.5, fz - r*0.42)], 0x6a3a2a); } }   // a smile
+        else if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
           wrap(-1.05, 1.05, fz - r*0.52, fz - r*0.3, 0x1a0306, 0.9); for(let k = -4; k <= 4; k++) wrap(k*0.2 - 0.05, k*0.2 + 0.05, fz - r*0.4, fz - r*0.3, 0xe8e4c8, 0.95); }   // (made scary: swamp-dark, the mouth split wide on needle teeth)                                            // the frog's green crown, pale chin, its wide mouth
         else if(rk === 'pig'){ for(const sd of [-1, 1]){ wrap(sd*0.22, sd*0.62, fz + r*0.08, fz + r*0.32, ink, 0.85); wrap(sd*0.36, sd*0.46, fz + r*0.16, fz + r*0.24, 0xc0281e, 0.9); }   // deep eye holes, a red eye far in (made scary)
           wrap(-0.5, 0.5, fz - r*0.64, fz - r*0.4, 0x120202, 0.85); for(const sd of [-1, 1]) wrap(sd*0.34, sd*0.46, fz - r*0.5, fz - r*0.18, 0xe8d690, 0.95);   // the dropped jaw, its tusks
@@ -250625,6 +250631,16 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         /* (lifted off the face, Sir, 2026-12-22: "just the hats were too low it was covering their faces": the crown from the brow up, its rim over it) */
         prism(0, -r*0.03, r*hx*1.2, r*hy*1.2, z1 - hz*0.16, z1 + 3.8, hu, { top: 0.8, n: 12 });               // its crown, round and close, out past the brow (short of it, the bare forehead stood out in front, seen from behind and the side)
         wrap(-1.22, 1.22, z1 + 0.2, z1 + 1.8, hu.dk, r*0.14); }                                              // its edge, over the brow
+      /* THE FRONT-ONLY MASKS (the shift gangs, Sir, 2026-12-31): their face shows round them, the head and hair their own. uniform.domino a
+         band across the eyes in its colour, open round each eye (the real eyes show through); uniform.hockey a white goalie's mask over the face,
+         its eye holes, a few breathing holes and a red stripe up its middle */
+      if(uniform && uniform.domino && !RB && faceB > -0.6){ const dc = uniform.domino, ink2 = _pdk(dc, 0.6), zA = fz + r*0.02, zB = fz + r*0.38;
+        for(const [a0, a1] of [[-1.12, -0.6], [-0.18, 0.18], [0.6, 1.12]]) wrap(a0, a1, zA, zB, dc, 0.8);
+        wrap(-0.6, 0.6, zB - r*0.08, zB, dc, 0.8); wrap(-0.6, 0.6, zA, zA + r*0.07, dc, 0.8); wrap(-1.12, 1.12, zA - r*0.03, zA, ink2, 0.8); }
+      if(uniform && uniform.hockey && !RB && faceB > -0.6){ const hc = uniform.hockey === true ? 0xf2f0ea : uniform.hockey, ink3 = 0x181818;
+        wrap(-1.0, 1.0, fz - r*0.72, fz + r*0.56, hc, 0.9); wrap(-0.12, 0.12, fz - r*0.72, fz + r*0.56, 0xc0281e, 0.95);   // the mask, its stripe
+        for(const sd of [-1, 1]){ wrap(sd*0.22, sd*0.6, fz + r*0.08, fz + r*0.3, ink3, 0.95);   // the eye holes
+          for(const [ax, az] of [[0.3, -0.18], [0.5, -0.32], [0.3, -0.46], [0.66, -0.06]]) wrap(sd*ax - 0.04, sd*ax + 0.04, fz + r*az - 0.5, fz + r*az + 0.5, ink3, 0.95); } }   // its breathing holes
       if(uniform && uniform.rubber === 'frog' && !RB && faceB > -0.15){ const hb = r*hy + 0.8;   // (the frog's eyes, stood out over the brow: after the hood, whose rim they sit on)
         for(const sd of [-1, 1]){ const e = G(sd*r*0.42, hb - 0.6, fz + r*0.62), pu = G(sd*r*0.42, hb + 1.4, fz + r*0.62);
           g.fillStyle(0x2a3a16, 1); g.fillCircle(e.x, e.y, r*0.34*this.K); g.fillStyle(0xf0c828, 1); g.fillCircle(e.x, e.y, r*0.26*this.K); g.fillStyle(0x050505, 1); g.fillEllipse(pu.x, pu.y, r*0.1*this.K, r*0.42*this.K); } }   // (yellow, a black slit)
@@ -261095,14 +261111,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // its back skin: the edge round the face
         this.quadOn(g, oct(aN, R), 0xf3f1ec);                 // the white border
         this.quadOn(g, oct(aN, R*0.86), 0xc8202a);            // the red
-        /* STOP in white, the shops' block font, reading left to right on screen */
-        const word = "STOP", n = word.length, px = (R*1.34)/(n*6 - 1), L = (n*6 - 1)*px;
-        const dir = W(aN, 1, zc).x > W(aN, 0, zc).x ? 1 : -1, zT = zc + 3.5*px;
-        g.fillStyle(0xf6f4ef, 1);
-        for(let i = 0; i < n; i++) for(const [c0, c1, r0, r1] of LIB.glyphRects(word[i])){
-          const u0 = -dir*L/2 + dir*(i*6 + c0)*px, u1 = -dir*L/2 + dir*(i*6 + c1)*px;
-          g.fillPoints([W(aN, u0, zT - r0*px), W(aN, u1, zT - r0*px), W(aN, u1, zT - r1*px), W(aN, u0, zT - r1*px)], true);
-        }
+        /* no word on it (Sir, 2026-12-31: "take the stop off the stop signs it's illegible anyway a red sign is good enough") */
       } else {
         this.quadOn(g, oct(aN, R), 0xb9bfc3);                 // the face skin, seen at its rim
         this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // the back, bare aluminium
@@ -288796,7 +288805,8 @@ function kglDraw4(){ const T = kglT(), me = kglMe().id, rv = kglRv().id, take = 
 /* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
    the race, his own pick or standing in the paddock already (Axle, his kart in the open bay) */
 const KGL_PARK = ['sofia', 'malia', 'enzo', 'ironclad', 'ines', 'hazel', 'nell'];
-function kglParked(){ const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1 && !(i === 3 && (KGL.on || kglGidKart()))).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
+function kglParked(){ if(KGL.on) return [];   /* (none of them there while a race is on: Sir, 2026-12-31, "There should not be these other carts in pit row either") */
+  const me = kglMe().id, out = KGL.on ? KGL.who || [] : [], L = KGL_PARK.filter(id => id !== me && !out.some(w => w.id === id)); return KG.bays.filter((y, i) => i !== 1 && !(i === 3 && (KGL.on || kglGidKart()))).map((y, i) => ({ x: 29752, y, r: KGL_RACERS.find(r => r.id === L[i]) })); }
 /* THE FOUR LAPPING BETWEEN RACES (Sir, 2026-12-28: "yes replace those four with our racers too"): off the pick sheet as well, never his own pick nor one in a bay; each its color on the timing tower */
 const KGL_LAPS = [['brennan', 0xd8352a], ['hana', 0x2f9a6a], ['sterling', 0xc9ced3], ['otis', 0x3f66b0], ['hank', 0xe8b32a]];
 function kglLaps(){ const me = kglMe().id; if(!KGL.laps || KGL.lapsMe !== me){ KGL.lapsMe = me; KGL.laps = KGL_LAPS.filter(([id]) => id !== me).slice(0, 4).map(([id, c]) => Object.assign(KGL_RACERS.find(r => r.id === id), { board: c })); } return KGL.laps; }
@@ -289085,23 +289095,79 @@ function kglPitJob(p, now){ const K = KGL_PIT, u = p.t == null ? -1 : now - p.t,
 function kglPitCrews(){ const L = [{ id: kglMe().id, o: KGL.hand }, { id: kglRv().id, o: RK.rival }]; for(const k of KGL.field) L.push({ id: (kglWho(k.i) || {}).id, o: k }); return L.map((q, i) => Object.assign(q, { i, y: kglPK().boxes[i] })).filter(q => q.id && q.o); }
 const kglCrewCol = id => { const r = KGL_RACERS.find(q => q.id === id); return r && r.c || 0xff7a5c; };
 /* their cards: each helper beside the box, a tire held ready, or down at a wheel; a tire over his own box, and over the way in, once his are worn */
+/* THE CREW, BUSY WHILE THEY WAIT (Sir, 2026-12-31: "Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting"): never a statue with a tire held out. Each at his own post (never off it), at his own
+   work in his own order: KGL_ACTS -- spins a tire over, looking for wear; tosses one up and catches it; rolls one along and back; loosens up; looks down the road for his racer; keeps warm on his toes. His racer going by on the
+   straight, he has the tire over his head and shouts him past; on the grid he is up on his toes, watching the lights; his racer in the lane, he is down ready with the tire. A pose is numbers (KGL_STAND's names),
+   so one goes into the next without a jump: h, how far down on his knees; l0 l1, b0 b1, each arm's lift and bend; the tire t*: ahead, beside, up, turned, spun */
+const KGL_STAND = { x: 0, y: 0, yaw: 0.25, h: 0, waist: 0, l0: 0.3, l1: 0.3, b0: 0.95, b1: 0.95, o0: 0, o1: 0, tilt: 0, head: 0, hop: 0, g: 1, fly: 0, tf: 24, ts: 0, tz: 13, ty: 1.571, tp: 0, tr: 0 }, kgl01 = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); };
+/* (g: the tire in his hands, wherever those numbers put them (kglHands), or 0, stood on the ground at t*; fly: how far over them) */
+const KGL_LAID = { g: 0, tf: 12, ts: 23, tz: 13, ty: 0.35, tp: 0 };
+const KGL_ACTS = {
+  spin: [4400, (t, A) => { const k = kgl01(t/650)*kgl01((4400 - t)/550), r = Math.max(0, Math.min(t - 700, 2900)), w = Math.sin(t/110)*0.1*k; return { h: 0.98*k, waist: 0.3*k, l0: 0.3 + 0.12*k + w, l1: 0.3 + 0.12*k - w, b0: 0.95 - 0.85*k, b1: 0.95 - 0.85*k, o0: -0.3*k, o1: -0.3*k, g: 1 - k, tf: 25, ty: 1.571*(1 - k), tp: -(r/120 + 0.8*Math.sin(r/430)) }; }],
+  toss: [3900, (t, A) => { const T = 1300, n = Math.floor(t/T), u = (t % T)/T, f = Math.max(0, Math.min(1, (u - 0.3)/0.5)), z = 4*f*(1 - f), dip = u < 0.3 ? Math.sin(u/0.3*Math.PI) : u > 0.8 ? Math.sin((u - 0.8)/0.2*Math.PI)*0.7 : 0; return { h: 0.34*dip, l0: 0.3 - 0.12*dip + 0.22*Math.min(1, z*2), l1: 0.3 - 0.12*dip + 0.22*Math.min(1, z*2), fly: 46*z, tilt: -0.34*z, tp: (n + kgl01(f))*6.2832, hop: u > 0.24 && u < 0.4 ? 3*Math.sin((u - 0.24)/0.16*Math.PI) : 0 }; }],
+  bounce: [4000, (t, A) => { const T = 1000, u = (t % T)/T, f = Math.max(0, Math.min(1, (u - 0.18)/0.64)), z = 1 - Math.abs(1 - 2*f)**2, dip = u < 0.18 ? Math.sin(u/0.18*3.1416) : u > 0.82 ? Math.sin((u - 0.82)/0.18*3.1416) : 0, l = 0.3 - 0.1*dip; return { l0: l, l1: l, h: 0.16*dip + 0.1*z, waist: 0.14, tilt: 0.24*z, fly: -(0.86*A.hand - 13)*z }; }],
+  pace: [5600, (t, A) => { const k = kgl01(t/350)*kgl01((5600 - t)/350), u = Math.max(0, Math.min(1, (t - 350)/4900)), y = (1 - Math.cos(u*6.2832))*0.5*40, v = Math.sin(u*6.2832), e = kgl01(Math.abs(v)*2.6); return { y: -y, x: 7*k, yaw: 0.25 + (-1.571*Math.sign(v || 1) - 0.25)*k*e, walk: k*Math.min(1, Math.abs(v)*2.2), ph: y/8.5*Math.sign(v || 1), head: 0.5*k*Math.sin(t/760)*(1 - e), hop: 0 }; }],
+  loose: [4600, (t, A) => { const k = kgl01(t/450)*kgl01((4600 - t)/450), u = (t - 450)/3700, w = Math.sin(u*12.566), up = kgl01(u*5)*kgl01((1 - u)*5); return Object.assign(kglMixT(k), { l0: 0.3*(1 - k) + 1.88*up, l1: 0.3*(1 - k) + 1.88*up, b0: 0.95*(1 - k) + 0.12, b1: 0.95*(1 - k) + 0.12, o0: 0.18*w*up, o1: -0.18*w*up, waist: 0.1*w*up, yaw: 0.25 + 0.42*w*up, h: 0.12*Math.abs(w)*up, tilt: -0.2*up }); }],
+  look: [4400, (t, A) => { const k = kgl01(t/500)*kgl01((4400 - t)/450), g = Math.sin((t - 500)/520)*0.22; return Object.assign(kglMixT(k), { x: 9*k, yaw: 0.25 + (A.up - 0.25)*k, waist: 0.12*k, head: g*k, l0: 0.3*(1 - k) + 1.05*k, b0: 0.95*(1 - k) + 2*k, l1: 0.3*(1 - k) + 0.12*k, b1: 0.95*(1 - k) + 0.35*k, h: 0.06*k*(1 + Math.sin(t/300)), hop: 2.5*k*Math.max(0, Math.sin(t/300)) }); }],
+  warm: [3400, (t, A) => { const k = kgl01(t/300)*kgl01((3400 - t)/300), b = Math.abs(Math.sin(t/125)); return { hop: 7*k*b, h: 0.24*k*(1 - b), l0: 0.3 + 0.05*k*b, l1: 0.3 + 0.05*k*b, yaw: 0.25 + 0.2*k*Math.sin(t/800), head: 0.3*k*Math.sin(t/520), ty: 1.571 + 0.25*k*Math.sin(t/250) }; }] };
+/* he is a flat card, painted as the city's eye sees him: what he holds out toward us is painted lower on it than it stands from here. The tire goes where his hands are painted */
+function kglCardLift(N){ const E = KGV.eye; if(!E) return 0; const dx = E[0] - N.wx, dy = E[1] - N.wy, d = Math.hypot(dx, dy) || 1, f = ((N.at[0] - N.wx)*dx + (N.at[1] - N.wy)*dy)/d; return -f*(0.707 - Math.min(0.9, (E[2] - 50)/d))*N.g; }
+/* the tire let down beside him, k of the way */
+function kglMixT(k){ const o = {}; for(const n in KGL_LAID) o[n] = KGL_STAND[n] + (KGL_LAID[n] - KGL_STAND[n])*k; return o; }
+/* where his hands are for those numbers, ahead of him and up: the drawer's own arm (LIFT_MAX_ANGLE a lift, the elbow on from there), let down by his knees and turned by his waist */
+function kglHands(N, B){ let f = 0, z = 0; for(const [l, b] of [[N.l0, N.b0], [N.l1, N.b1]]){ const a = l*LIFT_MAX_ANGLE; f += (Math.sin(a)*0.48 + Math.sin(a + b)*0.52)*B.armLen/2; z -= (Math.cos(a)*0.48 + Math.cos(a + b)*0.52)*B.armLen/2; } z += B.torsoH - 1; const c = Math.cos(N.waist), s = Math.sin(N.waist); return [(f*c + z*s)*0.86, (B.legH*Math.cos(N.h) + z*c - f*s)*0.86]; }
+const KGL_ACT_ORDER = [['toss', 'spin', 'look', 'warm', 'pace', 'loose'], ['spin', 'loose', 'pace', 'bounce', 'look', 'warm'], ['look', 'pace', 'warm', 'spin', 'loose', 'toss'], ['loose', 'bounce', 'spin', 'pace', 'warm', 'look'], ['pace', 'warm', 'toss', 'look', 'spin', 'loose'], ['warm', 'look', 'loose', 'bounce', 'pace', 'spin']];
+/* where his racer is */
+function kglCrewOf(q){ const s = scn(), o = q.o; return q.i === 0 ? { x: s.ow.px, y: s.ow.py } : { x: o.x, y: o.y }; }
+/* one helper, as he is now: his numbers, and what he is about (md) */
+function kglCrewAt(q, now){ const K = kglPK(), W = KGL.crewS || (KGL.crewS = {}), w = W[q.i + q.id] || (W[q.i + q.id] = { n: 0, i: q.i, t0: now - q.i*730, md: '' }), hx = K.bx - K.wheel[1] - 47, r = kglCrewOf(q), dx = r.x - hx, dy = r.y - q.y, d = Math.hypot(dx, dy), to = Math.atan2(dy, dx), p = q.o.pit, me = !q.i && kglHelperAt(now), L = kglCrewLook(q.id).build; let md, S;
+  const beat = now/1000*6.2832, past = RK.stage === 'live' && !p && r.x > 30060 && r.x < 30700 && dy < 620 && dy > -520;
+  if(p && p.t == null && !p.out){ md = 'ready'; const b = Math.sin(beat*1.5); S = { x: 4, yaw: Math.max(-0.4, Math.min(1.3, to)), h: 0.42 + 0.07*b, waist: 0.16, l0: 0.34, l1: 0.34, b0: 0.8, b1: 0.8, hop: Math.max(0, b)*2 }; }
+  else if(me){ md = 'wave'; const v = Math.sin(beat*1.9); S = Object.assign(kglMixT(1), { yaw: to, l0: 1.72 + 0.1*v, o0: 0.34 + 0.34*v, b0: 0.12, l1: 0.5 + 0.18*Math.sin(beat*1.1), b1: 0.9 + 0.5*Math.sin(beat*1.1), hop: 3*Math.max(0, Math.sin(beat*1.9)), h: 0.1*(1 - Math.max(0, v)) }); }
+  else if(RK.stage === 'finish' || past || (RK.stage === 'live' && now - (KGL.goT || (KGL.goT = now)) < 1700)){ md = 'cheer'; const b = Math.abs(Math.sin(beat*1.15)), l = 1.72 + 0.16*b; S = { yaw: Math.max(-1.2, Math.min(1.35, to)), l0: l, l1: l, b0: 0.12, b1: 0.12, hop: 9*b, h: 0.3*(1 - b), tilt: -0.14, tp: 0.4*Math.sin(beat*0.6) }; }
+  else if(RK.stage === 'count'){ md = 'grid'; const b = Math.sin(beat*1.05 + q.i*1.1); S = { yaw: Math.max(-1, Math.min(1.2, to)), hop: 2.5*Math.max(0, b), h: 0.12*(1 - b)*0.5, l0: 0.3 + 0.03*b, l1: 0.3 + 0.03*b, head: 0.12*Math.sin(beat*0.31 + q.i) }; }
+  else { const O = KGL_ACT_ORDER[(q.i + (q.id.length*5)) % 6]; if(w.md !== 'act'){ w.t0 = now; w.n++; } let a = O[w.n % 6]; while(now - w.t0 > KGL_ACTS[a][0]){ w.t0 += KGL_ACTS[a][0]; w.n++; a = O[w.n % 6]; } md = 'act'; w.act = a; S = KGL_ACTS[a][1](now - w.t0, { hand: kglHands(KGL_STAND, L)[1]/0.86, up: Math.max(-1.45, Math.min(1.5, to)) }); }
+  S = Object.assign({}, KGL_STAND, S); if(w.md !== md){ w.from = w.now && Object.assign({}, w.now); w.mt = now; w.md = md; }
+  if(w.from && now - w.mt < 380){ const u = kgl01((now - w.mt)/380); for(const n in KGL_STAND) S[n] = w.from[n] + (n === 'yaw' ? owWrapAngle(S[n] - w.from[n]) : n === 'tp' ? Math.atan2(Math.sin(S[n] - w.from[n]), Math.cos(S[n] - w.from[n])) : S[n] - w.from[n])*u; }
+  return (w.now = kglTireAt(S, hx + S.x, q.y + S.y, L)); }
+/* he is stood there, and the tire is there: in his hands, on the ground by him, or between the two */
+function kglTireAt(N, x, y, B){ const [f, z] = kglHands(N, B), c = Math.cos(N.yaw), s = Math.sin(N.yaw), F = N.tf + (f - N.tf)*N.g, S = N.ts*(1 - N.g); N.wx = x; N.wy = y; N.at = [x + c*F - s*S, y + s*F + c*S, N.tz + (z + N.fly + N.hop - N.tz)*N.g]; return N; }
+/* his body for those numbers: arms and legs by the side they are on (the drawer asks far, near), his soles on the ground while he is down */
+function kglCrewBody(S, g, a, L, N, now){ const th = a - Math.PI/2, near = Math.cos(th) + Math.sin(th) >= 0 ? 1 : 0, two = (p, m) => near ? [m, p] : [p, m], pose = { dress: L.dress, noShadow: true, lift: two(N.l0, N.l1), bend: two(N.b0, N.b1) };
+  if(N.h > 0.01){ pose.drop = L.build.legH*(1 - Math.cos(N.h)); pose.legs = [[N.h, N.h*2], [N.h, N.h*2]]; } if(Math.abs(N.waist) > 0.01) pose.waist = N.waist; if(Math.abs(N.o0) + Math.abs(N.o1) > 0.01) pose.armOut = two(N.o0, N.o1); if(Math.abs(N.tilt) > 0.01) pose.headTilt = N.tilt; if(Math.abs(N.head) > 0.01) pose.headTurn = N.head;
+  const walk = N.walk > 0.15; S.drawPersonHull(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, walk ? Math.sin(N.ph)*N.walk : 0, walk, 0, 0, null, L.uniform, !walk, pose); }
 function kglPitCards(o, now){ if(RK.stage !== 'live' && RK.stage !== 'count' && RK.stage !== 'finish') return; const K = kglPK();
-  for(const q of kglPitCrews()){ const Q = q.i ? null : kglHelperAt(now), J = q.o.pit ? kglPitJob(q.o.pit, now) : { at: null }, u = J.at ? J.at[0] : 0, v = J.at ? J.at[1] : -(K.wheel[1] + 47), yaw = Q ? Q.yaw : J.at ? J.face - Math.PI/2 : q.o.pit && q.o.pit.t == null ? 0.7 : 0.25, f = Q ? Math.floor(now/170) % 2 : J.walk ? Math.floor(now/62) % 8 : J.work >= 0 ? Math.floor(J.k/70) % 2 : J.wave ? Math.floor(now/120) % 2 : 0, md = Q ? Q.md : J.walk ? 'w' : J.work >= 0 ? 'k' : J.wave ? 'v' : 's';
-    o.push({ x: Q ? Q.x : K.bx + v, y: Q ? Q.y : q.y - u, z: Q ? Q.z : 0, gz: 0, yaw, s: 1, flat: false, key: 'crew|' + q.id + '|' + md + f, draw: (S, g, a) => { const L = kglCrewLook(q.id), pose = { dress: L.dress, noShadow: true }; if(md === 'k'){ pose.drop = L.build.legH*0.4; pose.legs = [[0.95, 1.9], [0.95, 1.9]]; pose.waist = 0.3; pose.lift = f ? [0.95, 0.8] : [0.8, 0.95]; pose.bend = [0.35, 0.35]; } else if(md === 'v'){ pose.lift = f ? [1.75, 0] : [1.55, 0]; pose.bend = [0.3, 0]; } else if(md === 's'){ pose.lift = [0.55, 0.55]; pose.bend = [0.75, 0.75]; } else { pose.lift = [0.5, 0.5]; pose.bend = [0.9, 0.9]; }
-      S.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, md === 'w' ? Math.sin(f/8*6.2832) : 0, md === 'w', 0, 0, null, L.uniform, md !== 'w', pose); } }); }
+  for(const q of kglPitCrews()){ const J = q.o.pit ? kglPitJob(q.o.pit, now) : { at: null }, L = kglCrewLook(q.id), card = (x, y, z, yaw, N) => o.push({ x, y, z, gz: 0, yaw, s: 1, flat: false, key: 'crew' + q.i, live: true, draw: (S, g, a) => kglCrewBody(S, g, a, L, N, now) });
+    if(!J.at){ const N = kglCrewAt(q, now); card(N.wx, N.wy, N.hop, N.yaw, N); continue; }
+    /* at work on him: the wheel off, the gun on it, the fresh one on; walked round with it; the last one on, he waves him away */
+    const w = KGL.crewS && KGL.crewS[q.i + q.id]; if(w) w.md = 'job'; const N = Object.assign({}, KGL_STAND); let hop = 0; if(J.work >= 0){ const u = J.k, b = Math.sin(u/24)*0.035; Object.assign(N, { h: 0.95, waist: 0.3, b0: 0.35, b1: 0.35, l0: (u < 170 ? 0.72 + 0.2*kgl01(u/70) - 0.2*kgl01((u - 90)/70) : 0.88) + b, l1: (u < 170 ? 0.72 + 0.2*kgl01(u/70) - 0.2*kgl01((u - 90)/70) : 0.92) - b, tilt: 0.12 }); }
+    else if(J.wave){ const v = Math.sin(now/1000*6.2832*2.1); hop = 4*Math.max(0, v); Object.assign(N, { l0: 1.66 + 0.16*v, b0: 0.15, o0: 0.25, l1: 0.35, b1: 1.1 + 0.2*v, h: 0.1*(1 - Math.max(0, v)) }); }
+    else Object.assign(N, { walk: 1, ph: now/79 }); if(w) w.now = kglTireAt(Object.assign(N, { x: J.at[1] + K.wheel[1] + 47, y: -J.at[0], yaw: J.face - Math.PI/2 }), K.bx + J.at[1], q.y - J.at[0], L.build);
+    card(K.bx + J.at[1], q.y - J.at[0], hop, J.face - Math.PI/2, N); }
   const H = KGL.hand; if(RK.stage === 'live' && H && !H.pit && !H.pitted && (H.wear || 0) > 0.42 && kglPitOpen(RK.myS || 0)) for(const [x, y, z, s] of [...(KGL.sign ? [] : [[30070, 13960 + kglOy(), 120, 1.5]]), [K.bx, K.boxes[0], 150, 1.1]]) o.push({ x, y, z: z + Math.sin(now/240)*9, gz: 0, s: s*(1 + 0.06*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) });
   if(KGL.sign){ const q = kglSignAt(now); o.push({ x: q.x, y: q.y, z: q.h, gz: 0, s: 3.3*(1 + 0.05*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) }); } }
 /* the sign, stood on its own at the way in, turned to him */
 function kglSignAt(now){ const K = kglPK(), ow = scn().ow; return { x: K.sign[0], y: K.sign[1], yaw: Math.atan2(K.sign[1] - ow.py, K.sign[0] - ow.px), h: K.signH }; }
 function kglTireIcon(g){ const c = (r, k, x, y) => { g.fillStyle(k, 1); g.fillCircle(x || 0, y || 0, r); }; c(31, 0xffffff); c(28, 0x1b1d22); for(let i = 0; i < 14; i++){ const a = i/14*6.2832; c(2.2, 0x4a4e57, Math.cos(a)*25, Math.sin(a)*25); } c(17, 0xff7a1a); c(14.5, 0xf4f2ec); for(let i = 0; i < 5; i++){ const a = i/5*6.2832 - 1.57; c(2.7, 0x2b2e33, Math.cos(a)*8.6, Math.sin(a)*8.6); } c(3.4, 0x2b2e33); }
+/* a tire on its rim: treaded, five spokes in its racer's color, a white stripe on its wall, so it is seen to turn */
+function kglTireMesh(M, o, c){ M.wheel(o, 0, 0, 0, 12.4, 10.4, 0x17181d, 0x2b2e34); const P = (r, a, y) => [Math.cos(a)*r, y, Math.sin(a)*r]; for(let i = 0; i < 12; i++){ const a = i/12*6.2832, b = a + 0.3; for(const [y0, y1] of [[-5.6, -0.8], [0.8, 5.6]]){ M.quad(P(13.2, a, y0), P(13.2, a, y1), P(13.2, b, y1), P(13.2, b, y0), 0x25272d); for(const k of [a, b]) M.quad(P(12.2, k, y0), P(12.2, k, y1), P(13.2, k, y1), P(13.2, k, y0), 0x0e0f12); } }
+  for(const sd of [-1, 1]){ const y = sd*5.7; for(let i = 0; i < 14; i++){ const a = i/14*6.2832, b = (i + 1)/14*6.2832; M.quad(P(8, a, y), P(8, b, y), P(6.6, b, y), P(6.6, a, y), c); if(i < 3 || (i > 6 && i < 10)) M.quad(P(11, a, y), P(11, b, y), P(9.9, b, y), P(9.9, a, y), 0xf4f1e8); }
+    for(let i = 0; i < 5; i++){ const a = i/5*6.2832; M.quad(P(1.5, a - 0.9, y + sd*0.2), P(1.5, a + 0.9, y + sd*0.2), P(7, a + 0.17, y + sd*0.2), P(7, a - 0.17, y + sd*0.2), c); } } }
+/* his tools, by the post: a rolling chest in his racer's color, its drawers to the lane, the wheel gun and a rag on top; the air bottle behind it, its hose coiled over */
+function kglChest(M, o, c){ const st = 0xc9ced4, dk = 0x2b2f38; for(const x of [-10, 10]) for(const y of [-17, 17]) M.cyl(o, x, y, 0, 6, 3.6, 3.6, 8, 0x1b1d22); M.box(o, -15, 15, -23, 23, 6, 50, c); M.box(o, -16, 16, -24, 24, 50, 53, st); M.box(o, -16, 16, -24, 24, 5, 8, dk);
+  for(const [z0, z1] of [[10, 22], [24, 35], [37, 47]]){ M.box(o, 15, 16.2, -20, 20, z0, z1, _pdk(c, 0.82)); M.box(o, 16.2, 18, -12, 12, z1 - 4, z1 - 2, st); }
+  M.box(o, -4, 9, 2, 8, 53, 60, 0x2b2f38); M.box(o, 9, 15, 3.5, 6.5, 55, 58, st); M.box(o, -4, 1, 3, 7, 60, 62, 0xf2a02e); M.box(o, -8, 4, -18, -6, 53, 55, 0xf4f1e8);
+  M.cyl(o, -6, -36, 0, 44, 8.5, 8.5, 12, 0x3f7fd0); M.ball(o, -6, -36, 44, 8.5, 0x3f7fd0, 5, 12); M.cyl(o, -6, -36, 47, 53, 2.4, 2.4, 8, st); for(let i = 0; i < 10; i++){ const a = i/10*6.2832, b = (i + 1)/10*6.2832, r = 9; kgvBar(M, [o.x + 3.5, o.y - 36 + Math.cos(a)*r, 28 + Math.sin(a)*r], [o.x + 3.5, o.y - 36 + Math.cos(b)*r, 28 + Math.sin(b)*r], 1.8, 0xf2a02e); } }
 /* the boxes in the round: 0, the mat on the lane in its racer's color; 1, the tires stacked by it, the old ones laid down, the one in the helper's hands */
-function kglPitDraw(put, mat, now, step){ if(step && KGL.sign){ const q = kglSignAt(now); put(kgvMover('pitPole', (M, o) => M.cyl(o, 0, 0, 0, KGL_PIT.signH, 4.6, 4.6, 10, 0xf4f2ec)), mat(q.x, q.y, 0, q.yaw, 0, 0), 1); } const K = KGL_PIT, TR = (c, r) => kgvMover('pitTire' + c, (M, o) => M.wheel(o, 0, 0, 0, 13, 11, 0x17181d, c)), hex = c => [(c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, 1];
+function kglPitDraw(put, mat, now, step){ if(step && KGL.sign){ const q = kglSignAt(now); put(kgvMover('pitPole', (M, o) => M.cyl(o, 0, 0, 0, KGL_PIT.signH, 4.6, 4.6, 10, 0xf4f2ec)), mat(q.x, q.y, 0, q.yaw, 0, 0), 1); } const K = KGL_PIT, TR = (c, r) => kgvMover('pitTire' + c, (M, o) => kglTireMesh(M, o, c)), hex = c => [(c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, 1], lum = c => ((c >> 16 & 255)*0.3 + (c >> 8 & 255)*0.59 + (c & 255)*0.11)/255;
   for(const q of kglPitCrews()){ const c = kglCrewCol(q.id);
-    if(step === 0){ put(kgvMover('pitEdge', M => M.fan([[-70, -44], [70, -44], [70, 44], [-70, 44]], 0xf4f1e8)), mat(K.bx, q.y, 0, -Math.PI/2), 0); put(kgvMover('pitMat', M => M.fan([[-65, -39], [65, -39], [65, 39], [-65, 39]], 0xffffff)), mat(K.bx, q.y, 0, -Math.PI/2), 0, hex(c)); if(!q.i && !(q.o.pit && q.o.pit.t != null && !q.o.pit.out)) put(kgvMover('pitArrow', M => { for(const u of [-46, -6]) for(const sd of [-1, 1]) M.fan([[u, sd*28], [u + 18, sd*28], [u + 42, 0], [u + 24, 0]], 0xffffff); }), mat(K.bx, q.y, 0, -Math.PI/2), 0, [1, 1, 1, 0.75]); continue; }
+    if(step === 0){ put(kgvMover('pitEdge', M => M.fan([[-70, -44], [70, -44], [70, 44], [-70, 44]], 0xf4f1e8)), mat(K.bx, q.y, 0, -Math.PI/2), 0); put(kgvMover('pitMat', M => M.fan([[-65, -39], [65, -39], [65, 39], [-65, 39]], 0xffffff)), mat(K.bx, q.y, 0, -Math.PI/2), 0, hex(c)); if(q.i){ const no = String(KGL_RACERS.findIndex(r => r.id === q.id) + 2); put(kgvMover('pitNo' + no, M => { const px = 8, w = (no.length*6 - 1)*px; for(let i = 0; i < no.length; i++) for(const [c0, c1, r0, r1] of globalThis.blockGlyphRects(no[i])) M.fan([[28 - r1*px, -w/2 + (i*6 + c0)*px], [28 - r0*px, -w/2 + (i*6 + c0)*px], [28 - r0*px, -w/2 + (i*6 + c1)*px], [28 - r1*px, -w/2 + (i*6 + c1)*px]], 0xffffff); }), mat(K.bx, q.y, 0, -Math.PI/2), 0, lum(c) > 0.72 ? [0.17, 0.18, 0.22, 0.9] : [1, 1, 1, 0.9]); }
+    if(!q.i && !(q.o.pit && q.o.pit.t != null && !q.o.pit.out)) put(kgvMover('pitArrow', M => { for(const u of [-46, -6]) for(const sd of [-1, 1]) M.fan([[u, sd*28], [u + 18, sd*28], [u + 42, 0], [u + 24, 0]], 0xffffff); }), mat(K.bx, q.y, 0, -Math.PI/2), 0, [1, 1, 1, 0.75]); continue; }
+    put(kgvMover('pitChest' + q.id, (M, o) => kglChest(M, o, c)), mat(29744, q.y - 32, 0, 0, 0, 0), 1);
     const J = q.o.pit ? kglPitJob(q.o.pit, now) : { n: 0, at: null }, out = q.o.pit && q.o.pit.out ? now - q.o.pit.out : 0, T = TR(c), sx = 29772, sy = q.y + 34;
     for(let i = 0; i < 4 - (out > 500 ? 0 : J.n); i++) put(T, mat(sx, sy, 6 + i*11.5, 0, Math.PI/2, 0), 1);
     const W = [[1, -1], [-1, -1], [-1, 1], [1, 1]]; if(J.at && !(out > 500)) for(let i = 0; i < J.n; i++){ const done = i < J.n - 1 || J.k > 170 || J.work < 0; if(done) put(T, mat(K.bx + W[i][1]*(K.wheel[1] + 26), q.y - W[i][0]*(K.wheel[0] + 34), 6, i, Math.PI/2, 0), 1); }
-    if(!J.at && !q.i && kglHelperAt(now)) continue; if(!J.at) put(T, mat(K.bx - K.wheel[1] - 47 + 19, q.y + 4, 47, Math.PI/2 + 0.25, 0, 0), 1); else if(J.walk && J.n < 4){ const f = J.face, u = J.at[0] + Math.cos(f)*17, v = J.at[1] + Math.sin(f)*17; put(T, mat(K.bx + v, q.y - u, 46, -Math.PI/2 + f + Math.PI/2, 0, 0), 1); }
+    { const w = KGL.crewS && KGL.crewS[q.i + q.id], N = w && w.now; if(N && N.at && (!J.at || (J.walk && J.n < 4))) put(T, mat(N.at[0], N.at[1], N.at[2] + kglCardLift(N), N.yaw + N.ty, N.tr, N.tp), 1); }
     if(!q.o.pit || q.o.pit.t == null) continue; if(J.lift > 1) put(kgvMover('pitJack', (M, o) => { M.box(o, -5, 5, -6, 6, 0, 4, 0xd8352a, 1); M.cyl(o, 0, 0, 4, 12, 3, 3, 10, 0xc9ced4); }), mat(K.bx, q.y, 0, -Math.PI/2), 1); } }
 /* his place along the course while he is on the shortcut: from where it leaves to where it comes back, on the lap he is on */
 /* or, on the grass: the nearest of the road at his height within KGL_SKIP of a lap either way. He was only looked for a little way round his last place, so a wider cut inside a bend left him "still in the grass" on the road
@@ -289117,7 +289183,7 @@ function kglNear(P, ow){ const T = kglT(); if(!T || T.free) return null; if(rkNe
 function kglSolid(P, x, y, R){ const T = kglT(); return !!(T && T.solid && T.solid(P, x, y, R)) || kglBankAt(P, x, y, R); }
 /* THE FIELD: the rest of the grid (KGL_FIELD), in front of the two of them, so he comes up through them, racing at their own pace round the same line; each a body he bumps (raceBump) */
 function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kglNearS(P, C.st.x, C.st.y).s; KGL.pk = (C.fin.s - C.st.s)/(D.laps*P.L + ((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2 < 0 ? 1 : -1)*Math.abs((s0 - kglNearS(P, C.fin.x, C.fin.y).s + P.L*1.5) % P.L - P.L/2));   // (their way along the line to his way along the course)
-  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); KGL.pitS = KGL.sign = null; const last = kglPitLast(), sk = Math.random() < KGL_PIT.skips ? Math.floor(Math.random()*KGL.field.length) : -1; KGL.field.forEach((k, i) => { k.stops = [i === sk ? last + 1 : Math.max(1, last - (i + sk + 1) % 2)]; k.skip = i === sk; }); if(RK.rival) RK.rival.stops = [Math.max(1, last - (Math.random() < 0.5 ? 1 : 0))]; }   // (one stop each, on the last safe lap or the one before; now and then one of the four goes by it, and pays)
+  KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); KGL.pitS = KGL.sign = null; KGL.crewS = null; KGL.goT = 0; const last = kglPitLast(), sk = Math.random() < KGL_PIT.skips ? Math.floor(Math.random()*KGL.field.length) : -1; KGL.field.forEach((k, i) => { k.stops = [i === sk ? last + 1 : Math.max(1, last - (i + sk + 1) % 2)]; k.skip = i === sk; }); if(RK.rival) RK.rival.stops = [Math.max(1, last - (Math.random() < 0.5 ? 1 : 0))]; }   // (one stop each, on the last safe lap or the one before; now and then one of the four goes by it, and pays)
 /* wide of the track he is held at the edge of the grass, never out of the race (nothing walls the pit lane's mouths) */
 const KGL_HOLD = 640;   // (880 inside a bend he may cut across: the middle of its lawn is that far from the road both ways; and by a layout's own tyre wall, which is what stops him there)
 function kglHold(ow, P, dt){ if((KGL.hand && KGL.hand.pit) || kglT().free) return; const m = kglNear(P, ow) || rkNearest(P, ow.px, ow.py, RK.ti), far = m.d > KGL_HOLD && kglFair(P, ow.px, ow.py, 50), over = m.d - (far && far.d < 1150 || kgPlan(KGL.on).tyres.some(t => t.mid && Math.hypot(t.x - ow.px, t.y - ow.py) < 420) ? 880 : KGL_HOLD), q = P.ss[m.i]; if(!(over > 0) || !q || kglPitPath().near(ow.px, ow.py).d < 200) return;
@@ -289778,6 +289844,10 @@ function kglDeck(K, G, P, T){ const O = P.over.open ? Object.assign({}, KGL_OVER
    person), painted once by the game's own drawer in the city's view and stood up facing the race's camera, never modeled again. draw(Z, g, a): a, how it is turned as seen from here */
 function kgvCard(key, draw, a){ return KGV.meshes[key] || (KGV.meshes[key] = (() => { const Z = Object.create(scn()), g = kgvPaint(), A = []; Z.K = 1; Z.W = (u, v, z) => ({ x: u - v, y: (u + v)/2 - (z || 0) }); Z.ptsOnScreen = () => true; Z.quadOn = (h, Q, c, al) => { g.fillStyle(c, al == null ? 1 : al); g.fillPoints(Q); }; draw(Z, g, a || 0);
   kgvTris(g.L, (p, r, gg, b, al) => A.push(p.x, -p.y, 0, 0, 0, 1, r, gg, b, al)); return kgvBuf({ a: A }); })()); }
+/* ONE THAT MOVES: painted again as it goes (near him every other frame, farther off every fourth), into a mesh of its own */
+function kgvCardLive(t, E){ const L = KGV.live || (KGV.live = {}), B = L[t.key] || (L[t.key] = { age: t.key.charCodeAt(4) & 3 }), gl = KGV.gl; if(B.m && ++B.age % (t.w < 900 ? 2 : 4)) return B.m;
+  const Z = Object.create(scn()), g = kgvPaint(), A = []; Z.K = 1; Z.W = (u, v, z) => ({ x: u - v, y: (u + v)/2 - (z || 0) }); Z.ptsOnScreen = () => true; Z.quadOn = (h, Q, c, al) => { g.fillStyle(c, al == null ? 1 : al); g.fillPoints(Q); }; t.draw(Z, g, owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75));
+  kgvTris(g.L, (p, r, gg, b, al) => A.push(p.x, -p.y, 0, 0, 0, 1, r, gg, b, al)); if(!B.m) return (B.m = kgvBuf({ a: A })); gl.bindBuffer(gl.ARRAY_BUFFER, B.m.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); B.m.n = A.length/10; return B.m; }
 /* painted faces as triangles, back to front */
 function kgvTris(L, pt){ for(let i = 0; i < L.length; i += 3){ const P = L[i], col = L[i + 1], al = L[i + 2], r = (col >> 16 & 255)/255, gg = (col >> 8 & 255)/255, b = (col & 255)/255; let up = 0, dn = 0;
     if(P.length > 3) for(let j = 0; j < P.length; j++){ const u = P[j], v = P[(j + 1) % P.length], w = P[(j + 2) % P.length], t = (v.x - u.x)*(w.y - v.y) - (v.y - u.y)*(w.x - v.x); if(t > 0.05) up = 1; else if(t < -0.05) dn = 1; }
@@ -290506,6 +290576,7 @@ function kgvDraw(scene, ow, dt, now){
   /* the ground, laid in order; the shadows on it */
   if(nl > 0.02){ const q = [], z = []; for(const [x, y, zz, th] of [[ow.px, ow.py, A0.gz || 0, ow.yaw], ...(RK.rival ? [[RK.rival.x, RK.rival.y, RK.rival.gz || 0, RK.rival.th]] : []), ...KGL.field.map(w => [w.x, w.y, w.gz || 0, w.th])].slice(0, 7)){ const c = Math.cos(th), s = Math.sin(th); q.push(x + c*40 - E[0], y + s*40 - E[1], c, s); z.push(zz + 10 - E[2]); } while(z.length < 7){ q.push(0, 0, 0, 0); z.push(1e6); } gl.uniform4fv(U.H, q); gl.uniform1fv(U.Z, z); }
   gl.disable(gl.DEPTH_TEST); if(nl > 0.02 || T.stars){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, T.stars ? 1 : nl]); gw = 0; } if(S.far){ gw = 1; put(S.far, mat(E[0], E[1], 0, 0), 0); gw = 0; } put(S.ground, null, 0, T.tone || [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
+  KGV.eye = E;
   const PD = T.pads ? kglPadList(P, T) : []; const SO = !!T.drop; /* (a road up in the air is laid solid, and what lies on it after it) */ if(!SO){ kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0); }
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = KSo0;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
@@ -290539,7 +290610,7 @@ function kgvDraw(scene, ow, dt, now){
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, faint = [], card = (c, t, tn) => { const dx = t.x - E[0], dy = t.y - E[1], dz = (t.z || 0) - E[2], w = dx*f[0] + dy*f[1] + dz*f[2], q = (t.s || 1)*0.86; gl.bindBuffer(gl.ARRAY_BUFFER, c.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
       gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform1f(U.G, 2); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
   S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: t.key || 'tree|' + S.id + i, draw: t.draw || ((Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null)) })); for(const c of S.cards) up1.push(c); for(const c of IT) up1.push(c);
-  const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*ux + dy*uy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*ux - dx*uy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
+  const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*ux + dy*uy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*ux - dx*uy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.live) return kgvCardLive(t, E); if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
   for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
   /* the boost's flames, dust off the rough and the drift, the confetti */
@@ -298766,7 +298837,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     else if(o.rest === s){ hd = [13, s*9, zc - 1]; bend = [0, s, -0.5]; }
     rodArm(sh, hd, 11, bend, () => claw(hd[0], hd[1], hd[2], o.rest === s)); };
   if(o.world){ const ph = o.walk || 0, k0 = S.kScale(), p0 = S.P(0, 0, 0); g.fillStyle(0x000000, 0.18); g.fillEllipse(p0.x, p0.y, 36*k0, 18*k0);
-    const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, ft = [st, s*5.5, 6 + lift]; rodArm([0, s*5, zf + 2], ft, 10, [1, 0, 0], () => pc(5.5, 3.8, ft[0] + 1.5, s*5.5, ft[2] - 6, ft[2], R.dark, 1)); };
+    const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, y = s*6.5, ft = [st, y, 7 + lift];   // (Sir, 2026-12-31: "What's up with Rusty's feet?" -- the legs had been all but hidden under him, the boots one dark lump: now longer, apart, and a boot each with a sole, a toe cap and a steel ankle)
+      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { pc(4.6, 3, ft[0] + 2, y, ft[2] - 7, ft[2] - 5.5, [0x1e2024, 0x1e2024, 0x16181b], 0.6); pc(4.2, 2.7, ft[0] + 1.6, y, ft[2] - 5.5, ft[2] - 1, R.dark, 1.2); pc(2, 2.5, ft[0] + 4.2, y, ft[2] - 5.5, ft[2] - 2.2, R.steel, 1); joint([ft[0], y, ft[2]], 2.2, R.steel); }); };
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
@@ -299036,7 +299108,7 @@ function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of m
    box and in they go (the cart hitched behind: mnCartDraw). Out at the Traverse Lookout he hops down in front of him, thanks him, says goodbye
    and walks back to his wagon, left on that adit's rails, where he stays (his bot stays broken down at the first). After the win, Go in at either adit (the place
    itself) takes him in again, Rusty along */
-const MN_RU = { adit: 0, leg: 16, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
+const MN_RU = { adit: 0, leg: 25, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
 MN.ru = { stage: 'wait', M: null, armed: true };
 function mnRuHome(i){ const A = mnAdits()[i]; return A ? { x: A.mx + MN_RU.home[0], y: A.my + MN_RU.home[1], z: A.z } : null; }
 function mnRuBay(){ const A = mnAdits()[MN_RU.adit]; return A ? { x: A.mx + MN_RU.cartU, y: A.my, z: A.z } : null; }   // (HIS CART IS THE TRIGGER, as a rival is -- Sir, 2026-12-31: "Let's make Rusty's cart the rival. So it will be the trigger": the lamp over it, stop beside it)
