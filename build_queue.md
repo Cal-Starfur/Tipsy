@@ -53,6 +53,10 @@ graph LR
   sugar-fairgrounds --> fair-games
   sugar-fairgrounds --> fair-food
   sugar-fairgrounds --> fair-bigtop
+  fair-bigtop --> josie
+  josie --> josie-m1
+  josie-m1 --> josie-m2
+  josie-m2 --> josie-m3
   ul-boardwalk --> map-pier-plaza
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
@@ -446,6 +450,10 @@ graph LR
 - [?] `fair-games` Fairgrounds: the games row along the midway, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
 - [?] `fair-food` Fairgrounds: the food court and the toilets, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
 - [?] `fair-bigtop` Fairgrounds: a circus big top on the picnic lawn, with a show inside he can drive in and watch (Sir, 2026-12-31: "Is there a circus big top anywhere with a show inside?"; "Is there room for one?". "I don't think we need the second restrooms"; "I think that works" (the footprint). Built: BTP / BTO* (outside), BTI* (inside, six acts round a five-minute clock); the second restrooms out, the path from the north gate ends at the tent, the picnic tables by the games row and the food court) [docs/city-plan/fairgrounds.png]
+- [!] `josie` Josie Bellamy, the big top's pony rider: her name, and her home the blue Bridgetown Chattel House south of the fairgrounds (plan home at 53111, 10618) (Sir, 2026-12-31: "we need to name the girl on the horse figure out where she lives and build missions with her for this hood". Name, home and stories proposed by the build; waiting on his yes)
+- [!] `josie-m1` Josie 1, Showtime: her plumes left at home; from her cottage to the ring before the ponies go on (Proposed, waiting on his yes. Item: a pony's plume)
+- [!] `josie-m2` Josie 2, Loose Pony: the grey pony is out in Sugar Hill; find her by what she has eaten and knocked over, and lead her home with apples (Proposed, waiting on his yes. Item: her horseshoe)
+- [!] `josie-m3` Josie 3, Center Ring: Tipsey goes on in the show with Josie standing on his lid, a mini game of laps, hoops and holding her balance (Proposed, waiting on his yes. Item: her gold sash)
 - [ ] `sugar-midrise` The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first [docs/city-plan.md]
 
 ## Season 1: to build -- City map: planned landmarks (by season)

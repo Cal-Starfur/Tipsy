@@ -489,6 +489,50 @@
 "note": "Sir, 2026-12-31: \"Is there a circus big top anywhere with a show inside?\"; \"Is there room for one?\". \"I don't think we need the second restrooms\"; \"I think that works\" (the footprint). Built: BTP / BTO* (outside), BTI* (inside, six acts round a five-minute clock); the second restrooms out, the path from the north gate ends at the tent, the picnic tables by the games row and the food court"
 },
 {
+"id": "josie",
+"title": "Josie Bellamy, the big top's pony rider: her name, and her home the blue Bridgetown Chattel House south of the fairgrounds (plan home at 53111, 10618)",
+"deps": [
+"fair-bigtop"
+],
+"note": "Sir, 2026-12-31: \"we need to name the girl on the horse figure out where she lives and build missions with her for this hood\". Name, home and stories proposed by the build; waiting on his yes",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "blocked"
+},
+{
+"id": "josie-m1",
+"title": "Josie 1, Showtime: her plumes left at home; from her cottage to the ring before the ponies go on",
+"deps": [
+"josie"
+],
+"note": "Proposed, waiting on his yes. Item: a pony's plume",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "blocked"
+},
+{
+"id": "josie-m2",
+"title": "Josie 2, Loose Pony: the grey pony is out in Sugar Hill; find her by what she has eaten and knocked over, and lead her home with apples",
+"deps": [
+"josie-m1"
+],
+"note": "Proposed, waiting on his yes. Item: her horseshoe",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "blocked"
+},
+{
+"id": "josie-m3",
+"title": "Josie 3, Center Ring: Tipsey goes on in the show with Josie standing on his lid, a mini game of laps, hoops and holding her balance",
+"deps": [
+"josie-m2"
+],
+"note": "Proposed, waiting on his yes. Item: her gold sash",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "blocked"
+},
+{
 "id": "sugar-midrise",
 "title": "The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first",
 "spec": "docs/city-plan.md",
