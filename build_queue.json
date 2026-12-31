@@ -450,7 +450,7 @@
 ],
 "status": "built",
 "orig_group": "Edge lands",
-"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES; \"Barn show should be closed at night\": open ten till six (shbOpen)"
 },
 {
 "id": "fair-games",
@@ -478,15 +478,15 @@
 },
 {
 "id": "fair-bigtop",
-"title": "Fairgrounds: a circus big top on the picnic lawn, with a show inside he can drive in and watch (proposed; Sir to say)",
+"title": "Fairgrounds: a circus big top on the picnic lawn, with a show inside he can drive in and watch",
 "spec": "docs/city-plan/fairgrounds.png",
 "group": "Season 1: to build -- Edge lands",
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "Sir, 2026-12-31: \"Is there a circus big top anywhere with a show inside?\"; \"Is there room for one?\". Measured: a round tent of radius about 600 at (52100, 1950), no path moved; the six picnic tables would go by the food court. Waiting on his yes"
+"note": "Sir, 2026-12-31: \"Is there a circus big top anywhere with a show inside?\"; \"Is there room for one?\". \"I don't think we need the second restrooms\"; \"I think that works\" (the footprint). Built: BTP / BTO* (outside), BTI* (inside, six acts round a five-minute clock); the second restrooms out, the path from the north gate ends at the tent, the picnic tables by the games row and the food court"
 },
 {
 "id": "sugar-midrise",

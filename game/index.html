@@ -294949,7 +294949,8 @@ function frCrowd(o){
     return { dt, now, seen, fresh, want }; };
   C.each = fn => { for(const P of all()) for(const p of P.who) if(!p.knock) fn(P, p, C.foot(P, p)); };
   SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !fwOn() || !scene.visWorldPt(FAIR.at[0], FAIR.at[1] - 1200, 4200, 400)) return;
-    C.each((P, p, q) => { if(P.here || !scene.visProp("people", q.x, q.y, q.z)) return; queuePerson(q.x, q.y, () => frDraw(scene, layerFor(q.x, q.y), p.L, q.x, q.y, q.z, P.mv ? q.th : q.th + p.turn, P.mv, p.pose || {})); }); });
+    C.each((P, p, q) => { if(P.here || !scene.visProp("people", q.x, q.y, q.z)) return; const in_ = o.indoors && o.indoors(q.x, q.y);   // (o.indoors: gone in under a roof -- hidden by it, not ghosted through it)
+      queuePerson(q.x, q.y, () => { const nx = scene._seenThrough; if(in_) scene._seenThrough = true; try { frDraw(scene, layerFor(q.x, q.y), p.L, q.x, q.y, q.z, P.mv ? q.th : q.th + p.turn, P.mv, p.pose || {}); } finally { scene._seenThrough = nx; } }); }); });
   CITY_PEOPLE.add({ name: o.name, where: o.where, solid: false, each(scene, t, fn){ if(!fwOn()) return; C.each((P, p, q) => { if(P.here || o.hidden && o.hidden(q.x, q.y)) return; fn(cpEntry(this, { x: q.x, y: q.y, z: 0, th: q.th, moving: !!P.mv, kind: p.L.kind, kid: p.L.kind === 'kid', look: p.L, ref: p, hold: () => {} })); }); } });
   return C; }
 /* the rides' marks on a map: T a world point to the map's, c its canvas */
@@ -296089,7 +296090,7 @@ FAIR_RIDES.push({ id: 'bigtop', name: 'Big Top', clear: [[BTP.x, BTP.y, 960, 480
   } });
 /* THOSE GOING IN AND COMING OUT: a queue at the booth, a party in at a time through the doorway and round inside it out of sight, and the same people out again a while after */
 const BTO_ST = { in: [], t: 0 }, BTO_DOOR = [[BTP.x + 1080, BTP.y + 6], [BTP.x + BTP.front - 40, BTP.y + 6], [BTP.x + 880, BTP.y + 60], [BTP.x + 850, BTP.y + 150]];
-const BTO_Q = frCrowd({ name: 'The big top', where: "the fairgrounds' big top, 10 to 10: the queue at its booth, and those going in and coming out", at: [BTP.x + 1160, BTP.y + 60, 420, 420], max: 6, every: 5200, gap: 80,
+const BTO_Q = frCrowd({ name: 'The big top', where: "the fairgrounds' big top, 10 to 10: the queue at its booth, and those going in and coming out", at: [BTP.x + 1160, BTP.y + 60, 420, 420], max: 6, indoors: (x, y) => x < BTP.x + BTP.front + 4 && Math.abs(y - BTP.y) < 260, every: 5200, gap: 80,
   hidden: (x, y) => x < BTP.x + BTP.front - 10 && x > BTP.x, homes: [[[53830, 1700], [53890, 2230], [53560, 2790], [53330, 3560], [53250, 4100]], [[53840, 1680], [53900, 2230], [54000, 2900], [54700, 3260], [54750, 4400]], [[53820, 1720], [53890, 2230], [53300, 3000], [51900, 2890], [50700, 2590]]],
   line: [[53800, 1640], [53770, 1480], [53750, 1330], [53700, 1290]] });
 SEASON_HOOKS.tick.push(scene => { const S = BTO_ST, r = BTO_Q.tick(scene); if(!r){ S.in = []; return; } S.t -= r.dt; for(const P of BTO_Q.on.slice()) if(P.here){ BTO_Q.gone(P); P.t = 25000 + Math.random()*70000; S.in.push(P); if(S.in.length > 9) S.in.shift(); }
@@ -296183,7 +296184,7 @@ const btiMixP = (P, Q, u) => { const o = Object.assign({}, u > 0.5 ? P : Q, u > 
 const btiUp = (t, a, b, r) => fgE((t - a)/(r || 0.5))*fgE((b - t)/(r || 0.5));
 const btiWide = { lift: [0, 0], bend: [0.12, 0.12], armOut: [1.75, 1.75], gest: true }, btiOut2 = { lift: [0, 0], bend: [0.05, 0.05], armOut: [1.45, 1.45], gest: true };
 const btiWave = (t, k) => ({ lift: [0, 0], bend: [0, 0.35 + 0.3*Math.sin(t*7 + k)], armOut: [0.12, 2.5 + 0.12*Math.sin(t*7 + k)], gest: true });
-const btiBow = u => ({ waist: 0.95*u, headTilt: 0.2*u, lift: [0.1*u, 0.5*u], bend: [0.1*u, 1.5*u], armOut: [0.5*u, -0.1*u], gest: true });
+const btiBow = u => ({ waist: 0.6*u, headTilt: 0.04*u, lift: [0.1*u, 0.5*u], bend: [0.1*u, 1.5*u], armOut: [0.5*u, -0.1*u], gest: true });
 const btiClap = (B, t, k) => Object.assign(BTI_BOTH(B, 1.4 + 3.6*Math.abs(Math.sin(t*9 + k)), 15.5, -B.torsoH*0.24), { gest: true });
 
 /* ---- JUGGLING: three things, each hand throwing every P: a throw is up for F, then sits in the other hand for D (F + D = 1.5 P). The hands go where the
@@ -296296,7 +296297,7 @@ function btiAir(t, S, add){ const A = BTI_AIR, W = btiWays(), t0 = BTI_A.air, F 
   else if(t > drop + 9 || n > 2) btiNetFall(t - drop, S, add, F, A, put, TH);
   const f = S.A[S.A.length - 1]; if(f){ S.focus = [f.x, f.y, f.z + 90]; S.spots.push([f.x, f.y, 90]); } S.spots.push([btiQ(A.cq, 0)[0], btiQ(A.cq, 0)[1], 84]); }
 const btiCth = u => { const A = BTI_AIR; return u <= A.tc ? 0.26*Math.cos(A.w*(u - A.tc)) : A.amp*Math.cos(A.w*(u - A.tc) + A.d); };
-const btiAirJoin = i => 1.6 + i*1.2, btiAirBow = t => { const u = btiUp(t, BTI_A.par - 4.2, BTI_A.par - 1.4, 0.8); return u > 0.01 ? { waist: 0.85*u, headTilt: 0.15*u, lift: [0, 0], bend: [0.05, 0.05], armOut: [0.9*u, 0.9*u], gest: true } : t > BTI_A.par - 7.5 && t < BTI_A.par - 4.2 ? btiMixP({}, btiWave(t, 1), btiUp(t, BTI_A.par - 7.5, BTI_A.par - 4.4, 0.4)) : {}; };
+const btiAirJoin = i => 1.6 + i*1.2, btiAirBow = t => { const u = btiUp(t, BTI_A.par - 4.2, BTI_A.par - 1.4, 0.8); return u > 0.01 ? { waist: 0.6*u, headTilt: 0.04*u, lift: [0, 0], bend: [0.05, 0.05], armOut: [0.9*u, 0.9*u], gest: true } : t > BTI_A.par - 7.5 && t < BTI_A.par - 4.2 ? btiMixP({}, btiWave(t, 1), btiUp(t, BTI_A.par - 7.5, BTI_A.par - 4.4, 0.4)) : {}; };
 /* into the net on her back, two bounces, over the edge of it and down */
 function btiNetFall(u, S, add, F, A, put, TH){ const c = btiCth(A.tc + 2.5), L = A.cL + 108 + 134 - 72, q0 = A.cq + L*Math.sin(c), z0 = A.z - L*Math.cos(c), w = -A.w*A.amp*Math.sin(A.w*2.5 + A.d), vq = w*L*Math.cos(c)*0.6, vz = w*L*Math.sin(c), zn = 84, T = (vz + Math.sqrt(vz*vz + 980*(z0 - zn)))/490, B = F.build, b1 = 0.86, b2 = 0.5, t1 = T + 0.24, t2 = t1 + b1 + 0.2, t3 = t2 + b2 + 0.2; let q = q0 + vq*Math.min(u, T), z, al, P = {}, sag = 0; const lie = -Math.PI/2;
   if(u < T){ z = z0 + vz*u - 245*u*u; al = c + (lie - c)*fgE(u/T); P = { lift: [1.6 - 0.8*u/T, 1.6 - 0.8*u/T], bend: [0.1, 0.1], armOut: [0.5, 0.5], gest: true }; } else { const hop = (a, b, h) => { const v = (u - a)/(b - a); return h*4*v*(1 - v); }; z = zn; al = lie; if(u < t1){ sag = Math.sin((u - T)/0.24*Math.PI)*26; } else if(u < t1 + b1) z += hop(t1, t1 + b1, 90); else if(u < t2) sag = Math.sin((u - t1 - b1)/0.2*Math.PI)*16; else if(u < t2 + b2) z += hop(t2, t2 + b2, 30); else if(u < t3) sag = Math.sin((u - t2 - b2)/0.2*Math.PI)*8; z -= sag; q += Math.min(1, (u - T)/2)*16; P = { lift: [0.3, 0.3], bend: [0.2, 0.2], armOut: [0.8, 0.8], gest: true }; }
