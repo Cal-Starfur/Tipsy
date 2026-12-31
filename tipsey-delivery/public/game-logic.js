@@ -294621,7 +294621,7 @@ function fhMap(toScreen, ctx){
    The mine has its own small shader (MINE_VS/FS): dark rock lit by the lanterns near the eye and his own lamp, fog to black. Fixed numbers
    and the course's own layout (MINE_COURSE): never random per frame */
 const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0.0021 }, hop: { vz: 0.6, g: 0.0017 }, gauge: 32, fork: 230,
-  W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 2100, fall: 1300, chunk: 1600, ahead: 5200, behind: 900,
+  W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 2100, fall: 1300, lever: 140, chunk: 1600, ahead: 5200, behind: 900,
   cam: { back: 360, up: 165, look: 340, lookZ: 40, fov: 64, side: 70 }, tip: 1.14, rockR: 44, rockZ: 36,
   rock: [0x5a4a3c, 0x4f4134, 0x63533f, 0x574536], floor: 0x40372f, tie: 0x6b4f33, rail: 0x8e949a, railTop: 0xc8ccd0, post: 0x75573a, cap: 0x86663f,
   glass: 0xffd27a, crystal: [0x7fd8ff, 0xb48cff, 0x8fffd0], water: 0x16324a, gold: 0xf2c14e, goldDk: 0xc7932c };
@@ -294668,7 +294668,7 @@ function mnTrack(){
     for(const at of P.cp || []) cps.push(s0 + at);
     for(const at of P.beam || []) beams.push({ s: s0 + at });
     if(!P.cp && !P.fork) cps.push(s0 + 60);   // (a lantern post at the head of every piece: a fall costs one stretch, not the run)
-    if(P.fork) forks.push({ s0, s1: s0 + P.len });
+    if(P.fork) forks.push({ s0, s1: s0 + P.len, def: forks.length % 2 ? 1 : -1 });
     if(P.lim) lims.push({ s0, s1: s0 + P.len, v: P.lim });
   });
   ss.push(Object.assign({}, ss[ss.length - 1], { x, y, s }));
@@ -294884,24 +294884,48 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     S.quadOn(g, q, R.steel[1]); S.quadOn(g, [q[0], q[1], { x: P1.x + nx*0.1, y: P1.y + ny*0.1 }, { x: P0.x + nx*0.1, y: P0.y + ny*0.1 }], R.steel[2]);   // (quadOn: in the cut pass clipped to the box's opening -- the forearm seen going down into him)
     const qo = S.drawClip ? clipConvex(q, S.drawClip) : q; if(qo){ g.lineStyle(1.3*k, 0x2a2d33, 1); g.strokePoints(qo, true); } return !t0; };
   const joint = (p, r, C) => pc(r, r, p[0], p[1], p[2] - dz - r, p[2] - dz + r, C || R.dark, r*0.45);
-  const rodArm = (sh, hd, seg, bend, grip) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
+  const rodArm = (sh, hd, seg, bend, grip, fromEl) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
-    const shSeen = cut || sh[2] >= zc + 0.5; rod(sh, el); if(cut || el[2] >= zc + 0.5) joint(el, 3.6); rod(el, hd); if(shSeen) joint(sh, 4, R.steel); grip(); };
+    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
-  const reach = () => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [1, sd*11 + sw*0.3, zc + 12 + dz];
-    rodArm(sh, [2, hy, hz], -0.38, [-0.45, sd*0.25, -1], () => pc(3, 2.6, 2, hy - sd*0.4, hz - dz - 3.2, hz - dz + 3.2, R.dark, 1)); };
+  const reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
+    rodArm(sh, [2, hy, hz], -0.38, [-0.45, sd*0.25, -1], () => claw(2, hy - sd*0.4, hz, false), fromEl); };
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
-  const fx = BODY.hx - 4, fy = -sd*9, frontArm = () => rodArm([1, -sd*11 + sw*0.3, zc + 12 + dz], [fx, fy, zc + 2.5], 15, [0, -sd, 0.35], () => pc(3, 3.2, fx, fy, zc + 0.5 - dz, zc + 4.5 - dz, R.dark, 1));
+  /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
+  const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
+  /* THE THROW (the switch: mnLeverDraw): his rim hand goes out over the side to the lever, takes it, pulls it back as Tipsey passes, and returns */
+  const fx = BODY.hx - 4, fy = -sd*9, rim = [fx, fy, zc + 2.5], thr = o.thr || 0, ly = -sd*46, out = [9, ly, zc - 3], pull = [-15, ly, zc - 3], lp = (a, b, t) => a.map((v, i) => v + (b[i] - v)*Math.min(1, Math.max(0, t)));
+  const hand = !thr ? rim : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
+  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 27 : 15, [0, -sd, thr ? 0.9 : 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
-  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(); S._mnReach = null; } : null;
+  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(true); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the forearm and hand; on the far side his head again over them)
   const late = !!S._mnReach;
   const shut = A < 0.35;   // (lid mostly down: he is under it, no arms out)
-  if(!near && (cut || !late) && !shut) reach(); if(!front && !shut) frontArm();
-  pc(8, 10, 0, sw*0.4, zf, zc + 13, R.body, 2.5); if(!front) pc(2.6, 7, -9.5, sw*0.4, zc - 2, zc + 10, R.dark); if(front && !shut) frontArm();
+  const fNear = -sd === eyeY;   // (the rim arm's side turned to the eye: it is drawn after his body)
+  if(!near && !shut) reach(); if(!fNear && !shut) frontArm();
+  /* HIS ART PASS (Sir, 2026-12-31): rust and rivets on his yellow, a gauge on his chest, two round eye lights, a miner's helmet and
+     a big lamp that throws a little beam. Marks on a face only when that face is turned to the eye; above the rim only in the uncut pass */
+  const P3 = (x, y, z) => S.P(lox + x, y, z + dz), k3 = S.kScale(), vis = (a, b, c) => { const w = S.R(a, b, c); return w.x + w.y + w.z > 0; };
+  const mark = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
+  const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
+  const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
+  const beam = () => { if(cut) return; const L0 = [10.5, sw, zc + 33.5], ends = [[52, sw - 13, zc + 24], [52, sw + 13, zc + 24]]; S.quadOn(g, [P3(...L0), P3(...ends[0]), P3(...ends[1])], 0xfff0b8, 0.16); S.quadOn(g, [P3(...L0), P3(32, sw - 5, zc + 28), P3(32, sw + 5, zc + 28)], 0xfff6d0, 0.22); };
+  if(!front) beam();
+  pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
+  if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]);
+    pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
+    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); }
+  for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
+  if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by, zc + 5.5, 3.4, 0x3a3e44); dot(8.2, by, zc + 5.5, 2.7, 0xf4efe0);
+    if(cut || zc + 5.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by, zc + 5.5), c1 = P3(8.25, by - 1.8, zc + 6.8); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
+  if(near && !shut) reach(); if(fNear && !shut) frontArm();
+  const head = () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
-  const ha = o.askew ? 3.5 : 0; pc(9.5, 9.5, 0.5, sw + ha, zc + 28, zc + 31.5, R.hat, 1.5); pc(7.5, 7.5, 0, sw + ha*1.3, zc + 31.5, zc + 37, R.hat, 3);
-  if(front){ pc(1.4, 2.6, 9.4, sw + ha, zc + 29, zc + 34, [0xfff2b0, 0xffe08a, 0xd9b45a]); pc(0.8, 6, 7.6, sw, zc + 20, zc + 25, [0x7fe6ff, 0x5fc6e0, 0x3a8aa0]); }
-  if(near && (cut || !late) && !shut) reach(); }
+  if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
+  else if(vis(0, 1, 0) || vis(0, -1, 0)){ const y = vis(0, 1, 0) ? 8.05 : -8.05; dot(0, sw + y, zc + 22, 1.6, R.dark[1]); }   // (his ear bolt)
+  const ha = o.askew ? 3.5 : 0; pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
+  if(front){ pc(1.8, 3.2, 9.6, sw + ha, zc + 30.5, zc + 36.5, R.dark); dot(11.5, sw + ha, zc + 33.5, 2.4, 0xfff2b0); dot(11.6, sw + ha, zc + 33.5, 1.3, 0xffffff); beam(); } };
+  head(); }
 /* HIS CART, broken down and towed behind Tipsey on a bar: an ore tub of the mine's brown with iron bands, a heap of ore and gold in it, three good
    wheels and one splinted with a plank (it wobbles); x forward, its hitch at the front */
 function mnCartMesh(M, o){
@@ -294920,6 +294944,12 @@ function mnCartDraw(T, S, now, put, mat){
   /* the tow bar from its hitch to his back */
   const h = mnAt(T, cs + 58, S.ln), m = mnAt(T, S.s - 27*sz, S.ln), A = [h.x, h.y, h.z + z + 21], B = [m.x, m.y, m.z + S.z + 22*sz], d = [(B[0] - A[0])/2, (B[1] - A[1])/2, (B[2] - A[2])/2], l = Math.hypot(d[0], d[1]) || 1, Y = [-d[1]/l*2.4, d[0]/l*2.4, 0];
   put(mnMesh('bar', (Mm, o) => Mm.box(o, -1, 1, -1, 1, -1, 1, 0x3d4349)), [d[0], d[1], d[2], 0, Y[0], Y[1], 0, 0, 0, 0, 2.4, 0, A[0] + d[0], A[1] + d[1], A[2] + d[2], 1], 0); }
+/* THE SWITCH LEVER: a timber block by the rails on the left, an iron lever in it with a red grip, thrown over (toward the branch it sets) as Rusty's
+   hand takes it; a short rod out to the points */
+function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
+  const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - 200)/160)) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
+  put(mnMesh('levBase', (M, o) => { M.box(o, -14, 14, -9, 9, 0, 12, 0x5a3d26, 2); M.box(o, -12, 12, -7, 7, 12, 15, 0x3d4349); M.box(o, -4, 4, -lat + 12, -8, 3, 7, 0x3d4349); }), mat(x, y, a.z, a.th), 0);
+  put(mnMesh('levArm', (M, o) => { M.box(o, -1.6, 1.6, -1.6, 1.6, 0, 40, 0x2e3238); M.box(o, -2.6, 2.6, -2.6, 2.6, 36, 48, 0xc8402e, 1); }), mat(x, y, a.z + 14, a.th, ang), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
@@ -294969,7 +294999,7 @@ function mnQuit(scene){ MN.on = false; kgpShow(false); mnHud(false); document.bo
 /* START: in at adit `from` (0 the river lookout's, 1 the Traverse Lookout's) */
 function mnStart(from){
   const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; const T = mnTrack();
-  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, fails: 0, lat: 0, ko: null, tipT: 0, duck: 0, lean: 0, cheer: -1e9, bonk: -1e9 }; MN.px = []; MN.zh = [];
+  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, fails: 0, lat: 0, ko: null, sw: {}, want: null, thr: -1e9, tipT: 0, duck: 0, lean: 0, cheer: -1e9, bonk: -1e9 }; MN.px = []; MN.zh = [];
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode');
   mnHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
 /* his stick does nothing up here while he is down there */
@@ -294993,12 +295023,19 @@ function mnStep(scene, dt, now){
   /* THE BUTTONS (Sir, 2026-12-31): orange on, red the brake, teal the hop, purple look back; the pad down ducks the miner into him and shuts the lid,
      left and right pick a switch's branch and lean him into a bend */
   const brk = !!(KGP.brake || KGP.key.b), dk = !!(KGP.d || KGP.key.brake); S.look = kgpHas('look');
-  S.duck = Math.max(0, Math.min(1, S.duck + (dk ? 1 : -1)*dt/170));
+  S.duck = Math.max(0, Math.min(1, S.duck + (dk ? 1 : -1)*dt/(dk ? 120 : 170)));
   const want = brk ? M.v.brake : kgpHas('gas') ? M.v.gas : M.v.cruise, a = mnAt(T, S.s, S.ln);
   S.v += Math.max(-M.v.ease*dt*1.6, Math.min(M.v.ease*dt, want - S.v)); if(S.z <= 0.01) S.v = Math.max(0.2, S.v - a.sl*M.v.slope*dt*8);
   const s0 = S.s; S.s += S.v*dt;
   /* the switch: the pad picks the branch on the way up to it */
-  const fk = T.forks.find(f => S.s > f.s0 - 900 && S.s < f.s1); if(fk){ if(S.s < fk.s0 + 300){ if(kgpHas('l')) S.pick = 1; if(kgpHas('r')) S.pick = -1; S.ln = S.pick; } } else S.ln = 0;
+  /* THE SWITCH (Sir, 2026-12-31: "he has to hit the switches we need to include him in that move"): a lever by the rails before each split. Left or right
+     on the pad tells Rusty which way; as Tipsey passes the lever he reaches out and throws it, if the lid is up. Shut in the box, he can't: the
+     points stay as they were set (fk.def, then whatever he last threw) */
+  const fk = T.forks.find(f => S.s > f.s0 - 900 && S.s < f.s1); S.sw = S.sw || {};
+  if(fk){ const fi = T.forks.indexOf(fk), lev = fk.s0 - MINE.lever; if(S.sw[fi] == null) S.sw[fi] = fk.def; if(S.want == null) S.want = S.sw[fi];
+    if(S.s < lev){ if(kgpHas('l')) S.want = 1; if(kgpHas('r')) S.want = -1; }
+    if(s0 < lev && S.s >= lev && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
+    S.ln = S.sw[fi]; } else { S.ln = 0; S.want = null; }
   /* the hop */
   const held = kgpHas('hop'); if(held && !S.was && S.z <= 0.01){ S.vz = M.hop.vz; if(typeof sfxThump === "function") sfxThump(0.1); } S.was = held;
   if(S.z > 0 || S.vz > 0){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; if(S.z <= 0){ if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = Math.min(S.vz, -0.1); S.ko = { kind: 'gap', t1: now, sd: 1 }; return; } S.z = 0; S.vz = 0; S.land = now; if(typeof sfxThump === "function") sfxThump(0.12); } }
@@ -295009,7 +295046,7 @@ function mnStep(scene, dt, now){
   /* a low beam: only with the miner ducked in and the lid shut, and on the rails */
   for(const b of T.beams) if(s0 <= b.s + 26 && S.s >= b.s - 26 && (S.duck < 0.92 || S.z > 6)){   // (crossed this frame, however far it came)
  mnKo(S, 'beam', now, 1); return; }
-  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && ((lt > 0 && kgpHas('l')) || (lt < 0 && kgpHas('r')));
+  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && S.duck < 0.5 && ((lt > 0 && kgpHas('l')) || (lt < 0 && kgpHas('r')));   // (only with the lid up: shut in, Rusty can't lean)
   S.lean = lean ? Math.sign(lt) : 0; if(lm && S.v > lm.v*M.tip*(lean ? 1.12 : 1) && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.tipT = 0; mnKo(S, 'tip', now, lt > 0 ? -1 : 1); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
   if(S.s > T.len - 260){ S.stage = 'out'; S.t1 = now; }
 }
@@ -295037,7 +295074,7 @@ function mnDraw(scene, dt, now){
   for(let c = c0; c <= c1; c++){ if(!ch[c]){ if(built++ && c > Math.floor(S.s/M.chunk) + 1) continue; ch[c] = mnChunk(T, c); } put(ch[c].b, null, 0); if(ch[c].glow) put(ch[c].glow, null, 1, [0.85, 0.85, 0.85, 1]); }
   /* the low beams in sight, and the lanterns swinging before them */
   T.beams.forEach((B, i) => { if(B.s < S.s - M.behind || B.s > S.s + M.ahead || (S.s > B.s - 12 && S.s - MINE.cam.back < B.s + 30 && !S.look)) return; const a = mnAt(T, B.s, 0); put(mnLowBeamMesh(T, i), mat(a.x, a.y, a.z, a.th), 0); });
-  mnWarnDraw(T, S, now, put, mat);
+  mnWarnDraw(T, S, now, put, mat); mnLeverDraw(T, S, now, put, mat);
   /* the rockfalls */
   const rk = mnMesh('rock', mnRockMesh); for(const q of T.rocks) if(q.s > S.s - 300 && q.s < S.s + M.ahead){ const a = mnAt(T, q.s, q.ln); put(rk, mat(a.x, a.y, a.z, a.th), 0); }
   /* the lanterns' glass: lights themselves; the daylight at each end */
@@ -295049,7 +295086,7 @@ function mnDraw(scene, dt, now){
     MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x + ux*lat, y: me.y + uy*lat, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: ko && ko.m ? 2.2 + 0.25*Math.sin((now - S.t1)/70)*Math.exp(-(now - S.t1)/400) : MN_RIDER.lid*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (thrown wide as he flies out)
     // (he pulls it shut over him as he goes down)
   lidFlip: MN_RIDER.flip,
-      rider: ko && ko.m ? null : { dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
+      rider: ko && ko.m ? null : { thr: now - S.thr < 520 ? (now - S.thr)/520 : 0, dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
   }
   gl.useProgram(MN.pr); gl.enable(gl.DEPTH_TEST); mnCartDraw(T, S, now, put, mat); if(S.ko && S.ko.m && (S.stage === 'crash')) mnKoDraw(T, S, now, put, mat);
   mnFx(T, S, dt, now, me); const chs = []; for(let c = c0; c <= c1; c++) if(ch[c]) chs.push(ch[c]); mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day);
