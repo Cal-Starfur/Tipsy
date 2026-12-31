@@ -299154,25 +299154,27 @@ const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0
    under the rails), lim (a bend's top speed: faster tips him), fork (a switch: two branches side by side, L and R), and what is on it, each at
    its distance into the piece: gap [at, len] (the lane's: L, R, or both), rock, nug [at, n, over (height), lane], cp (a lantern post he comes
    back to) */
+/* (Sir, 2026-12-31: "Make the course have more twists and turns": wig [a, k] -- an S-bend laid over a piece, its heading off by a*sin(k*pi*u),
+   back square at its end; kept under the tightest turn's bend so the camera stays in the drift) */
 const MINE_COURSE = [
   { len: 900, cp: [80], beam: [760] },
-  { len: 1400, turn: -0.7 },
-  { len: 1600, dz: -240, beam: [1150] },
-  { len: 1300, gap: [[620, 260]] },
-  { len: 1500, turn: 1.0, beam: [1100] },
-  { len: 1400, rock: [[650]] },
-  { len: 2600, cave: 1, bridge: 1, cp: [60], gap: [[900, 300], [1750, 340]] },
-  { len: 1100, cp: [200], beam: [850] },
+  { len: 1400, turn: -0.9 },
+  { len: 1600, dz: -240, beam: [1150], wig: [0.38, 2] },
+  { len: 1300, turn: 0.5, gap: [[620, 260]] },
+  { len: 1500, turn: 1.3, beam: [1100] },
+  { len: 1400, rock: [[650]], wig: [0.34, 2] },
+  { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]] },
+  { len: 1100, cp: [200], beam: [850], wig: [0.3, 1] },
   { len: 3400, fork: 1,
     rock: [[1400, 'L']], gap: [[900, 280, 'R'], [1680, 320, 'R'], [2500, 300, 'R']] },
-  { len: 1600, dz: 260, beam: [1000] },
-  { len: 1400, dz: -420 },
+  { len: 1600, dz: 260, beam: [1000], turn: -0.8 },
+  { len: 1400, dz: -420, wig: [0.34, 2] },
   { len: 1000, turn: -1.6, lim: 1 },
-  { len: 1900, cp: [80], rock: [[500], [1100]], gap: [[1500, 280]] },
-  { len: 1400, turn: 0.9, beam: [1050] },
-  { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]] },
-  { len: 900, turn: -0.4, lim: 1.08 },
-  { len: 1300, beam: [800] }
+  { len: 1900, cp: [80], rock: [[500], [1100]], gap: [[1500, 280]], turn: 1.1 },
+  { len: 1400, turn: 0.9, beam: [1050], wig: [0.25, 1] },
+  { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]], wig: [0.4, 2] },
+  { len: 900, turn: -0.8, lim: 1.08 },
+  { len: 1300, beam: [800], wig: [0.28, 1] }
 ];
 var MN = { on: false, st: null, T: null, gl: null };
 /* the course laid out: samples every MINE.step along its line (x, y, z, th, slope, which piece, cave, bridge, the switch's spread w),
@@ -299185,7 +299187,7 @@ function mnTrack(){
     for(let i = 0; i < n; i++){ const u = i/n, e = u*u*(3 - 2*u), du = 1/n, de = (6*u - 6*u*u)*du;
       const zz = z0 + (P.dz || 0)*e, sl = (P.dz || 0)*de/M.step, fw = P.fork ? Math.min(1, u*P.len/700, (1 - u)*P.len/700) : 0, F = fw*fw*(3 - 2*fw);
       ss.push({ x, y, z: zz, th, sl, s, pi, cave: P.cave ? Math.min(1, u*P.len/500, (1 - u)*P.len/500) : 0, bridge: !!P.bridge, w: F });
-      th += (P.turn || 0)/n; x += Math.cos(th)*M.step; y += Math.sin(th)*M.step; s += M.step; }
+      th += (P.turn || 0)/n + (P.wig ? P.wig[0]*(Math.sin(P.wig[1]*Math.PI*(i + 1)/n) - Math.sin(P.wig[1]*Math.PI*i/n)) : 0); x += Math.cos(th)*M.step; y += Math.sin(th)*M.step; s += M.step; }
     z = z0 + (P.dz || 0);
     const lanes = l => l === 'L' ? [1] : l === 'R' ? [-1] : P.fork ? [1, -1] : [0];
     for(const [at, len, l] of P.gap || []) for(const ln of lanes(l)) gaps.push({ s0: s0 + at, s1: s0 + at + len, ln });
@@ -299488,8 +299490,15 @@ function mnCartDraw(T, S, now, put, mat){
    hand takes it; a short rod out to the points */
 function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
   const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - 200)/160)) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
-  put(mnMesh('levBase', (M, o) => { M.box(o, -14, 14, -9, 9, 0, 12, 0x5a3d26, 2); M.box(o, -12, 12, -7, 7, 12, 15, 0x3d4349); M.box(o, -4, 4, -lat + 12, -8, 3, 7, 0x3d4349); }), mat(x, y, a.z, a.th), 0);
-  put(mnMesh('levArm', (M, o) => { M.box(o, -1.6, 1.6, -1.6, 1.6, 0, 40, 0x2e3238); M.box(o, -2.6, 2.6, -2.6, 2.6, 36, 48, 0xc8402e, 1); }), mat(x, y, a.z + 14, a.th, ang), 0); }); }
+  /* THE WAY IT'S SET (Sir, 2026-12-31: "make the switches more obvious"): a board on a post by the lever, facing him as he comes, a lit arrow on
+     it pointing down the branch the points are set to, flipped the moment Rusty throws it, a lamp over it; the lever itself made big */
+  { const sx = a.x + ux*(lat + 26), sy = a.y + uy*(lat + 26), dir = S.thrA === set && t < 0.5 ? -set : set;   // (the old way till the lever is halfway over)
+    put(mnMesh('swPost', (M, o) => { M.box(o, -4, 4, -4, 4, 0, 150, 0x5a3d26, 1); M.box(o, -3, 3, -34, 34, 96, 150, 0x2a2420, 2); M.box(o, -3.6, 3.6, -36, 36, 94, 98, 0x3d4349); M.box(o, -3.6, 3.6, -36, 36, 148, 152, 0x3d4349); }), mat(sx, sy, a.z, a.th), 0);
+    put(mnMesh(dir > 0 ? 'swArrL' : 'swArrR', (M, o) => { const d = dir; M.box(o, -4.4, -3.2, d < 0 ? -10 : -24, d < 0 ? 24 : 10, 118, 128, 0xffd24a);
+      for(const [y0, y1, h] of [[10, 15, 17], [15, 20, 13], [20, 25, 9], [25, 29, 5]]) M.box(o, -4.4, -3.2, d > 0 ? y0 : -y1, d > 0 ? y1 : -y0, 123 - h, 123 + h, 0xffd24a); }), mat(sx, sy, a.z, a.th), 1);
+    put(mnMesh('swLamp', (M, o) => { M.ball(o, 0, 0, 160, 7, 0xfff0b0, 7, 6); }), mat(sx, sy, a.z, a.th), 1); }
+  put(mnMesh('levBase', (M, o) => { M.box(o, -14, 14, -9, 9, 0, 12, 0x5a3d26, 2); M.box(o, -12, 12, -7, 7, 12, 15, 0x3d4349); M.box(o, -4, 4, -lat + 12, -8, 3, 7, 0x3d4349); }), mat(x, y, a.z, a.th, 0, 0, 1.5), 0);
+  put(mnMesh('levArm', (M, o) => { M.box(o, -1.6, 1.6, -1.6, 1.6, 0, 40, 0x2e3238); M.box(o, -2.6, 2.6, -2.6, 2.6, 36, 48, 0xc8402e, 1); }), mat(x, y, a.z + 21, a.th, ang, 0, 1.5), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
