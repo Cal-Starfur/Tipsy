@@ -295250,7 +295250,7 @@ const BTI_PLAN = walkinDefine({ name: BTI.name, from: 'Big Top', x0: BTI.x0, y0:
 const BTI_PK = POCKETS[POCKETS.length - 1], btiAt = (r, d) => [BTI.c + r*Math.cos(d*Math.PI/180), BTI.c + r*Math.sin(d*Math.PI/180)];
 Object.assign(BTI_PK, { displace: true, place: 'The big top',
   /* view 2 takes in the ring and its rig with him at the side of it: its own scale and how far the camera leans to him */
-  camK: s => Math.max(0.5, Math.min(0.7, s.vpW()/1950, s.vpH()/1330)), get camF(){ const s = scn(); return s && s.vpW() < 900 ? 0.5 : 0.35; },
+  camK: s => Math.max(0.5, Math.min(0.7, s.vpW()/1950, s.vpH()/1330)), get camF(){ const s = scn(); return s && s.vpW() < 900 ? 0.36 : 0.35; },
   hours: [BTP.open, BTP.shut],
   /* what of the square is the tent: its round floor to the near wall's height, the far canvas and its roof, the passage */
   outline: () => { const o = [], ring = (r, z, d0, d1) => { for(let d = d0; d <= d1; d += 7.5){ const q = btiAt(r, d); o.push([q[0], q[1], z]); } }; ring(BTI.wall + 9, 0, -45, 135); ring(BTI.wall + 9, BTI.LH, -45, 135); ring(BTI.wall, BTI.H, 135, 315); ring(BTI.roofR, BTI.H + 212, 135, 315);
