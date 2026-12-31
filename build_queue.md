@@ -1044,6 +1044,7 @@ graph LR
 - [?] `people-images` The street's people drawn from saved images (folkDraw) (Sir, 2026-12-30: "yes go with the saved images". Pavement, boardwalk, parks, garden, beach homes, shoppers, food trucks.) [docs/kits/people.md]
 - [?] `walk-up-rule` Everyone who walks up to Tipsey stops in front of him the way he faces, never past him (Sir, 2026-12-30: "yes switch all the other missions to the walk up rule". The rule for everyone, police, security and rivals too, over at a jog. One spot picker, meetAhead; node tools/review/walkups.js and meet_front.js.) [CLAUDE.md, People who talk to Tipsey]
 - [?] `held-faces` Held things: faces shown, held by the handle or edge, small tools clear of the fist (Sir, 2026-12-30: "Let's fix all groups". The 41 held things of the concerns sheet (P29).) [docs/kits/people.md]
+- [?] `kids-play` Children at play really play: the school yard's swings, tag, dome, sandbox, hopscotch, jump rope, tetherball, basketball and soccer (Sir, 2026-12-30: "I noticed there is scenes in the game of children at play but they don't seem to be doing what the scene suggests" (P30).) [docs/kits/people.md]
 
 ## Flats consistency audit
 - [ ] `flats-13-bb-vol` Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)

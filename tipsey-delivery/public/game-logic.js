@@ -31201,22 +31201,22 @@ function tpeVol(){
   for(const [ta, tb] of P.trees) solids.push({ name: 'tree', c: [ta, tb], r: 20, h: 300, prop: true });
   solids.push({ name: 'flagpole', c: P.flag, r: 6, h: 300, prop: true });
   /* the yard's furniture: the sign wall, the swing set's frame, the sandbox, the slide's tower and its chute, the dome, the hoops'
-     poles, the tetherball pole, the racks and the planters (each as it is drawn) */
+     poles, the tetherball pole, the racks and the planters (each as it is drawn); thru: a frame the eye sees through, never cover for the x-ray, as the railings */
   { const F0 = P.field, S = P.sign, W = P.swing, D = P.sand, L = P.slide, [da, db, dr] = P.dome;
-    for(const sd of [-1, 1]) solids.push({ name: 'goal', poly: R(F0.cx + sd*(F0.rx - F0.tw - 90) - 22, F0.cx + sd*(F0.rx - F0.tw - 90) + 22, F0.cy - 62, F0.cy + 62), h: 80, prop: true });
+    for(const sd of [-1, 1]) solids.push({ name: 'goal', thru: true, poly: R(F0.cx + sd*(F0.rx - F0.tw - 90) - 22, F0.cx + sd*(F0.rx - F0.tw - 90) + 22, F0.cy - 62, F0.cy + 62), h: 80, prop: true });
     for(const [ba, bb] of P.beds) solids.push({ name: 'garden bed', poly: R(ba - 56, ba + 56, bb - 24, bb + 24), h: 40, prop: true });
     for(const [q0, q1, r0, r1] of P.portables) solids.push({ name: 'portable classroom', poly: R(q0, q1, r0, r1), h: 130 });
     for(const ta of P.backTrees) solids.push({ name: 'tree', c: [ta, P.FBK + 60], r: 20, h: 300, prop: true });
     solids.push({ name: 'school sign', poly: R(S.a0, S.a1, S.b0, S.b1), h: S.h, prop: true },
-      { name: 'swing set', poly: R(W.a0 - 6, W.a1 + 6, W.b - 40, W.b + 40), h: 130, prop: true },
+      { name: 'swing set', thru: true, poly: R(W.a0 - 6, W.a1 + 6, W.b - 40, W.b + 40), h: 130, prop: true },
       { name: 'sandbox', poly: R(D.a0, D.a1, D.b0, D.b1), h: 22, prop: true },
       { name: 'slide tower', poly: R(L.a - 30, L.a + 30, L.b - 30, L.b + 30), h: 150, prop: true },
       { name: 'slide chute', poly: R(L.a + 30, L.a + 150, L.b - 18, L.b + 18), h: 100, prop: true },
-      { name: 'climbing dome', c: [da, db], r: dr, h: 100, prop: true },
-      { name: 'tetherball', c: P.tether, r: 5, h: 170, prop: true });
-    for(const [ha, hb] of P.hoops) solids.push({ name: 'hoop', c: [ha, hb], r: 6, h: 170, prop: true });
+      { name: 'climbing dome', thru: true, c: [da, db], r: dr, h: 100, prop: true },
+      { name: 'tetherball', thru: true, c: P.tether, r: 5, h: 170, prop: true });
+    for(const [ha, hb] of P.hoops) solids.push({ name: 'hoop', thru: true, c: [ha, hb], r: 6, h: 170, prop: true });
     solids.push({ name: 'picnic table', poly: R(P.picnic[0] - 66, P.picnic[0] + 66, P.picnic[1] - 56, P.picnic[1] + 56), h: 60, prop: true });   // (VOLCANO DAY's: vdQueue draws it)
-    for(const [ra, rb] of P.racks) solids.push({ name: 'bike rack', poly: R(ra - 8, ra + 62, rb - 16, rb + 16), h: 34, prop: true });
+    for(const [ra, rb] of P.racks) solids.push({ name: 'bike rack', thru: true, poly: R(ra - 8, ra + 62, rb - 16, rb + 16), h: 34, prop: true });
     for(const [pa, pb] of P.planters) solids.push({ name: 'planter', poly: R(pa - 34, pa + 34, pb - 14, pb + 14), h: 40, prop: true }); }
   for(const a of P.benches) solids.push({ name: 'bench', poly: R(a - 62, a + 62, bb - 15, bb + 12), h: 50, prop: true });
   /* the mass is the range, wings and all, to the wings' height; the main
@@ -191434,6 +191434,7 @@ marinaParkingInteriorEntry(),
   slideDoors: [{ a: (TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 - TPE_IN.DOOR, w: 2*TPE_IN.DOOR, b: TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2 + 0.2, z0: 0, z1: 210,
                  glass: 'rgba(150,190,206,.38)', over: 'canopy', shell: true }],
   doorDraw(i, u){ slidePairDraw(this.slideDoors[i], u, '#2b3138'); },
+  groundAt: -2600,   // (its ground under everything on it, wherever he is in it: keyed at the pavement it painted over him, the sandbox and the dome once he was in the playground)
   head:'Tide Pool Elementary, three rim lots wide along the top of The Flats',
   tags:['three-lot footprint','long shallow site','yard to the street','painted courts','bellcote','chain-link railing'],
   desc:'The school takes the whole north rim strip -- the two perimeter parks and the commercial lot between them -- as one site. The world edge is 980 out from the pavement, so the range runs long instead of deep: classrooms across the back, the yard and its courts in front of them, railed to the pavement with two gates.',
@@ -191753,6 +191754,7 @@ marinaParkingInteriorEntry(),
       /* ---- THE YARD'S FURNITURE (the redesign): the monument sign, the playground (a swing set, a sandbox, a slide, a climbing dome),
          the basketball hoops, a tetherball pole, the bike racks, the planters by the porch. Each its own piece, `occ`-ordered
          against him, a solid in tpeVol where it stands. ---- */
+      const inGame = !!state.emit;   // (read now, while the pieces are listed: they are drawn later)
       const poleC = '#2f7f86', stl = '#7d8785', stlL = '#aeb6ba', red = '#c2452e', yel = '#e8b54a';
       { const S = PL.sign;
         add([S.a0 - 6, S.a1 + 6, S.b0 - 6, S.b1 + 6], () => {
@@ -191763,15 +191765,18 @@ marinaParkingInteriorEntry(),
           T(S.a0 - 4, S.a1 + 4, S.b0 - 4, S.b1 + 4, S.h, shade(brick, .72)); }); }
       { const S = PL.swing;
         add([S.a0 - 14, S.a1 + 14, S.b - 44, S.b + 44], () => {
-          for(const ae of [S.a0, S.a1]) for(const sd of [-1, 1]) tube(ae, S.b + sd*36, 0, ae, S.b, 128, 4.5, poleC);
+          for(const sd of [-1, 1]) tube(S.a0, S.b + sd*36, 0, S.a0, S.b, 128, 4.5, poleC);   // (its near end is a piece of its own, below: over whoever swings beside it)
           tube(S.a0, S.b, 128, S.a1, S.b, 128, 5, poleC);
-          for(let k = 0; k < 3; k++){ const sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, dz = k === 1 ? 12 : 0;
+          if(!inGame) for(let k = 0; k < 3; k++){ const sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, dz = k === 1 ? 12 : 0;   // (in the game the seats swing: tpeSwingDraw, live)
             for(const ch of [-9, 9]) tube(sa + ch, S.b, 126, sa + ch, S.b + dz*0.4, 34 + dz, 0.9, '#9aa0a6');
-            box(sa - 12, sa + 12, S.b + dz*0.4 - 5, S.b + dz*0.4 + 7, 30 + dz, 35 + dz, yel, '#c79a2e', '#a67e22'); } }); }
+            box(sa - 12, sa + 12, S.b + dz*0.4 - 5, S.b + dz*0.4 + 7, 30 + dz, 35 + dz, yel, '#c79a2e', '#a67e22'); } });
+        add([S.a1 - 6, S.a1 + 14, S.b - 44, S.b + 44], () => { for(const sd of [-1, 1]) tube(S.a1, S.b + sd*36, 0, S.a1, S.b, 128, 4.5, poleC); }); }
       { const S = PL.sand;
         add([S.a0 - 6, S.a1 + 6, S.b0 - 6, S.b1 + 6], () => {
           box(S.a0, S.a1, S.b0, S.b1, 0, 22, '#8a6a46', '#7a5a38', '#654a2e'); T(S.a0 + 6, S.a1 - 6, S.b0 + 6, S.b1 - 6, 20, '#e6d29a');
-          cyl(S.a0 + 34, (S.b0 + S.b1)/2 - 10, 20, 34, 7, '#e0674e', '#f08a6a'); ball(S.a1 - 34, S.b0 + 34, 24, 5, '#4ea0b6'); }); }
+          /* the two pupils' sandcastle between them: four corner towers, the keep, a paper flag; their bucket by it */
+          { const ca = (S.a0 + S.a1)/2, cb = (S.b0 + S.b1)/2, sd = '#d9bf80', sl = '#efdca8'; for(const [u, v] of [[-11, -11], [11, -11], [-11, 11]]) cyl(ca + u, cb + v, 20, 31, 5, sd, sl); cyl(ca, cb, 20, 40, 9, sd, sl); cyl(ca + 11, cb + 11, 20, 31, 5, sd, sl); tube(ca, cb, 40, ca, cb, 54, 0.7, '#8a6a46'); poly([P(ca, cb, 54), P(ca + 9, cb, 51), P(ca, cb, 48)], red); }
+          cyl(S.a0 + 22, S.b0 + 16, 20, 32, 6, '#e0674e', '#f08a6a'); }); }
       { const L = PL.slide;
         add([L.a - 38, L.a + 160, L.b - 38, L.b + 38], () => {
           poly([P(L.a + 30, L.b - 16, 106), P(L.a + 30, L.b - 16, 118), P(L.a + 150, L.b - 16, 26), P(L.a + 150, L.b - 16, 14)], shade(poleC, .8));         // the chute's far wall
@@ -191813,7 +191818,7 @@ marinaParkingInteriorEntry(),
       for(const ta of PL.backTrees) add([ta - 30, ta + 30, PL.FBK + 30, PL.FBK + 90], () => {
         labTree(ta, PL.FBK + 60, { zt: 230, tr: 15, R: 58, zr: 206, br: 62, zc: 254, cr: 58, n: 6, leaf: '#4e8058' }); });
       { const [ta, tb] = PL.tether;
-        add([ta - 30, ta + 30, tb - 30, tb + 30], () => { cyl(ta, tb, 0, 170, 4, stl, stlL); tube(ta, tb, 166, ta + 26, tb + 12, 70, 0.7, '#e8e4d6'); ball(ta + 26, tb + 12, 64, 8, yel, '#f6d27a'); }); }
+        add([ta - 30, ta + 30, tb - 30, tb + 30], () => { cyl(ta, tb, 0, 170, 4, stl, stlL); if(!inGame){ tube(ta, tb, 166, ta + 26, tb + 12, 70, 0.7, '#e8e4d6'); ball(ta + 26, tb + 12, 64, 8, yel, '#f6d27a'); } }); }   // (in the game its ball flies: tpeTether, live)
       for(const [ra, rb] of PL.racks) add([ra - 10, ra + 66, rb - 18, rb + 18], () => {
         for(let k = 0; k < 4; k++){ const a = ra + k*18; tube(a, rb - 13, 0, a, rb - 13, 28, 1.6, stl); tube(a, rb - 13, 28, a, rb + 13, 28, 1.6, stl); tube(a, rb + 13, 28, a, rb + 13, 0, 1.6, stl); } });
       for(const [pa, pb] of PL.planters) add([pa - 38, pa + 38, pb - 18, pb + 18], () => {
@@ -223154,8 +223159,8 @@ CITY_PEOPLE.add({ name: 'Sunset Shore Surf School', where: "Sunset Shore's sand 
    While the school is open (8 to 4, its place card's hours: walkinOpenNow of TPE_PK) its yard has its people, live, in the world's
    order, each on the apparatus the yard's furniture draws (TPE_PLAN): a crossing guard on the pavement by the west gate, a
    teacher on yard duty walking the promenade, and the pupils at play -- two on the swings, two up the slide's ladder and down its
-   chute (half a cycle apart), four playing tag along the playground's lanes with a teacher pacing them, two on the dome, one in the sandbox, three at jump rope (the rope turned between two of them), four at four-square, two at
-   tetherball, one hopscotching, four at basketball, two on the benches. Two cohorts: the PE class (basketball, tetherball, hopscotch,
+   chute (half a cycle apart), four playing tag round the dome, a teacher pacing by, two on the dome, two building a castle in the sandbox, three at jump rope (the rope turned between two of them), four at four-square, two at
+   tetherball, two taking turns at hopscotch, four at basketball, two on the benches. Two cohorts: the PE class (basketball, tetherball, hopscotch,
    the duty teacher) is out all day, the rest only at recess (10 to 10:30, lunch 12 to 1, 2:30 to 2:50) and the first and last
    quarter hour; the sets change only while the yard is off the screen (nobody pops: LOOK_RULES 7). They are scenery -- not solid to him. */
 const TPE_Y = { open: null, rec: null, list: null };
@@ -223171,6 +223176,153 @@ function tpeShuttle(a0, b0, a1, b1, T, dwell, ph){
     return { a, b, z: 0, th, moving: mv, dir: fwd };
   };
 }
+/* ==================== THE YARD'S GAMES (Sir, 2026-12-30: "there is scenes in the game of children at play but they don't seem to be doing what the
+   scene suggests") ====================
+   Every game in the yard is PLAYED: it has its ball or its rope, the one who has it uses it, the rest watch it or go for it. A game is one clock
+   (tpeGameNow) for everyone in it and their ball: Tipsey knocks one of them down and the whole game stops where it is, the ball let drop, till they are
+   up. Two kinds:
+     a PLAY    (tpePlay: basketball, soccer) a loop of T ms. kids: { id: [[t, a, b], ...] } where each is when, straight runs between, rounded off;
+               ball: [[t, id]] they have it from t (dribbling as they run, held as they stand); [t, id, t1, id2, h, how] it leaves id at t and reaches
+               id2 (or a point [a, b, z]) at t1, h its height over the line between; how 'pass' | 'shot' | 'kick' | 'throw' | 'drop'
+     a TURN    (tag, tetherball, hopscotch, the rope, four-square) its own few lines */
+function tpeGameNow(G, now){
+  const down = tpeYardCast().some(p => p.s.game === G && p.knock);
+  if(down){ if(G.held == null) G.held = now; } else if(G.held != null){ G.dly = (G.dly || 0) + now - G.held; G.held = null; }
+  return (G.held != null ? G.held : now) - (G.dly || 0);
+}
+const tpeMod = (t, T) => ((t % T) + T) % T;
+function tpeTrack(K, T, t0){ const t = tpeMod(t0, T); let i = 0; while(i < K.length - 1 && K[i + 1][0] <= t) i++;
+  const p = K[i], q = i < K.length - 1 ? K[i + 1] : [T, K[0][1], K[0][2]], u = t < p[0] ? 0 : Math.min(1, (t - p[0])/Math.max(1, q[0] - p[0])); return [p[1] + (q[1] - p[1])*u, p[2] + (q[2] - p[2])*u]; }
+/* where one of a play is at t: their run rounded off, how fast, and which way */
+function tpeRun(G, id, t){ const K = G.kids[id]; let a = 0, b = 0; for(const d of [-200, -100, 0, 100, 200]){ const q = tpeTrack(K, G.T, t + d); a += q[0]/5; b += q[1]/5; }
+  const p = tpeTrack(K, G.T, t - 230), q = tpeTrack(K, G.T, t + 230), va = (q[0] - p[0])/460, vb = (q[1] - p[1])/460, v = Math.hypot(va, vb); return { a: a + G.o[0], b: b + G.o[1], v, th: v > 0.025 ? Math.atan2(vb, va) : null }; }
+/* the ball's leg at t, and where it is */
+function tpeLeg(G, t0){ const t = tpeMod(t0, G.T); let L = G.ball[G.ball.length - 1]; for(const l of G.ball){ if(l[0] > t) break; L = l; } return { L, t }; }
+function tpeAim(G, id, t){ const w = tpeRun(G, id, t), g = G.goal(t, id); return w.th != null ? w.th : Math.atan2(g[1] - w.b, g[0] - w.a); }
+function tpeAtHand(G, id, t, up){ const w = tpeRun(G, id, t), th = tpeAim(G, id, t); return [w.a + Math.cos(th)*G.reach, w.b + Math.sin(th)*G.reach, up]; }
+function tpeBallAt(G, t0){
+  const { L, t } = tpeLeg(G, t0);
+  if(L.length === 2){ const w = tpeRun(G, L[1], t), th = tpeAim(G, L[1], t), k = Math.min(1, (t - L[0])/250), nx = G.ball[G.ball.indexOf(L) + 1], k1 = Math.min(1, ((nx ? nx[0] : G.T) - t)/250), run = w.v > 0.03 && !(G.hands && G.hands === L[1]);
+    if(G.foot && !(G.hands === L[1])) return [w.a + Math.cos(th)*(G.reach + (run ? 9*Math.abs(Math.sin(t/190)) : 0)), w.b + Math.sin(th)*(G.reach + (run ? 9*Math.abs(Math.sin(t/190)) : 0)), G.r];
+    const hi = 58, z = run ? G.r + (46 - G.r)*Math.abs(Math.cos(t/150)) : hi, m = Math.min(k, k1); return tpeAtHand(G, L[1], t, hi + (z - hi)*m); }
+  const [ta, A, tb, B, h, how] = L, u = Math.max(0, Math.min(1, (t - ta)/(tb - ta))), hz = (id, q) => G.foot && G.hands !== id ? G.r : how === 'shot' && q === 0 ? 118 : 58;
+  const P = Array.isArray(A) ? [A[0] + G.o[0], A[1] + G.o[1], A[2]] : tpeAtHand(G, A, ta, hz(A, 0)), Q = Array.isArray(B) ? [B[0] + G.o[0], B[1] + G.o[1], B[2]] : tpeAtHand(G, B, tb, hz(B, 1));
+  if(how === 'drop') return [P[0] + (Q[0] - P[0])*u, P[1] + (Q[1] - P[1])*u, u < 0.45 ? P[2] + (G.r - P[2])*(u/0.45)*(u/0.45) : G.r + (Q[2] - G.r)*Math.sin((u - 0.45)/0.55*Math.PI/2)];
+  return [P[0] + (Q[0] - P[0])*u, P[1] + (Q[1] - P[1])*u, P[2] + (Q[2] - P[2])*u + h*4*u*(1 - u)];
+}
+function tpeGameKid(G, id, t0){
+  const { L, t } = tpeLeg(G, t0), w = tpeRun(G, id, t), B = tpeBallAt(G, t), run = w.v > 0.03, near = Math.hypot(B[0] - w.a, B[1] - w.b);
+  let th = w.th != null ? w.th : L.length === 2 && L[1] === id ? tpeAim(G, id, t) : Math.atan2(B[1] - w.b, B[0] - w.a), z = 0, pose = run ? { run: w.v > 0.1 ? 1 : 0 } : null, moving = run;
+  const since = t - L[0], left = L.length > 2 ? L[2] - t : 1e9, X = (G.act && G.act(id, t, w, B)) || null;
+  if(X){ if(X.z) z = X.z; if(X.pose) pose = X.pose; if(X.th != null) th = X.th; if(X.still) moving = false; if(X.da) w.a += X.da; if(X.db) w.b += X.db; }
+  else if(L.length === 2 && L[1] === id && !(G.foot && G.hands !== id)){ const c = Math.abs(Math.cos(t/150)); pose = run ? { lift: [0.12, 0.42 + 0.16*c], bend: [0.6, 0.35 + 0.65*c], at: 'ball' } : { lift: [0.4, 0.4], bend: [1.0, 1.0], at: 'ball' }; }
+  else if(L.length > 2 && L[1] === id && since < 420){ const q = since/420; th = Math.atan2(B[1] - w.b, B[0] - w.a);
+    if(L[5] === 'kick'){ moving = false; pose = { legs: [[-0.12, 0.25], [1.15*Math.sin(Math.PI*Math.min(1, q*1.3 + 0.2)), 0.25]], waist: -0.08, lift: [0.35, 0.1], bend: [0.4, 0.3], armOut: [0.5, 0.4] , gest: true }; }
+    else if(L[5] === 'shot'){ moving = false; z = 16*Math.sin(Math.PI*q); pose = { lift: [1.6, 1.7], bend: [0.25, 0.15], at: 'ball' }; }
+    else pose = { lift: [0.85, 0.85], bend: [0.1, 0.1], at: 'ball' }; }
+  else if(L.length > 2 && L[3] === id && left < 380 && !(G.foot && G.hands !== id)) pose = { lift: [0.62, 0.62], bend: [0.6, 0.6], at: 'ball' };
+  return { a: w.a, b: w.b, z, th, moving, pose };
+}
+/* BASKETBALL, two a side up and down the court: a pass in, a pass back, the shot over the one guarding, down through the net to the other side, and the
+   same again the other way (the second half is the first turned round, the sides changed over) */
+const TPE_HOOPS = (() => { const H = 8000, M = { 'hoop-1': 'hoop-3', 'hoop-2': 'hoop-4', 'hoop-3': 'hoop-1', 'hoop-4': 'hoop-2' };
+  const K = { 'hoop-1': [[0, -270, 17], [2300, 10, 47], [4500, 250, 57], [5000, 280, 49], [6500, 285, 45]], 'hoop-2': [[0, -260, -58], [2700, 70, -63], [4300, 205, -60], [5700, 262, -56]],
+    'hoop-3': [[0, -50, 27], [2300, 130, 37], [4900, 322, 31], [6300, 326, 26], [7000, 348, 4]], 'hoop-4': [[0, -70, -48], [2600, 160, -44], [4500, 275, -30], [6700, 285, -36]] };
+  const kids = {}; for(const id of Object.keys(K)) kids[id] = K[id].map(q => q.slice()).concat(K[M[id]].map(q => [q[0] + H, -q[1], q[2]]));
+  const half = (o, sd, n) => [[o, n[0]], [o + 2400, n[0], o + 2950, n[1], 22, 'pass'], [o + 2950, n[1]], [o + 4300, n[1], o + 4850, n[0], 22, 'pass'], [o + 4850, n[0]], [o + 5650, n[0], o + 6450, [sd*382, 0, 196], 92, 'shot'],
+    [o + 6450, [sd*382, 0, 190], o + 7150, n[2], 0, 'drop'], [o + 7150, n[2]]];
+  return { id: 'hoop', T: 2*H, o: [7690, -167], reach: 21, r: 9, col: 0xd9772e, kids, ball: half(0, 1, ['hoop-1', 'hoop-2', 'hoop-3']).concat(half(H, -1, ['hoop-3', 'hoop-4', 'hoop-1'])),
+    goal: t => [7690 + (tpeMod(t, 2*H) < 7150 || tpeMod(t, 2*H) > 15150 ? 382 : -382), -167],
+    act: (id, t0) => { const t = t0 % H, q = (t - 5700)/480, g = t0 < H ? 'hoop-3' : 'hoop-1'; return id === g && q > -0.5 && q < 1.2 ? { still: true, z: q > 0 && q < 1 ? 15*Math.sin(Math.PI*q) : 0, pose: { lift: [1.55, 1.65], bend: [0.1, 0.1], gest: true } } : null; } }; })();
+/* SOCCER on the back field's pitch, at the east goal: up the wing, across, back for the shot, the keeper down to it, and thrown out to go again */
+const TPE_SOCCER = { id: 'soccer', T: 13000, foot: true, hands: 'keeper', o: [TPE_PLAN.field.cx, TPE_PLAN.field.cy], reach: 17, r: 7.5, col: 0xf6f6f2,
+  kids: { 'soccer-1': [[0, -250, 60], [2600, -20, 120], [4900, 196, 88], [5500, 222, 78], [6100, 226, 78], [9200, -60, 60], [10200, -120, 40]], 'soccer-2': [[0, -210, -110], [3200, 60, -84], [4300, 150, -54], [6300, 190, -40], [9000, -40, -120], [11600, -210, -110]],
+    'soccer-3': [[0, 40, 50], [2400, 86, 92], [3500, 128, -34], [4700, 214, 4], [5600, 262, 48], [6600, 262, 48], [9400, 80, 60], [11800, 40, 50]], 'soccer-4': [[0, 130, -100], [3000, 146, -118], [5000, 236, -2], [6500, 244, -6], [9600, 140, -70], [11800, 130, -100]],
+    keeper: [[0, 338, 6], [2600, 338, 22], [4000, 338, -22], [5000, 338, 6], [5700, 338, 10], [6100, 338, 34], [7000, 338, 34], [7900, 322, 10], [9500, 338, 6]] },
+  ball: [[0, 'soccer-1'], [2600, 'soccer-1', 3300, 'soccer-2', 14, 'kick'], [3300, 'soccer-2'], [4400, 'soccer-2', 5050, 'soccer-1', 10, 'kick'], [5050, 'soccer-1'], [5620, 'soccer-1', 6080, 'keeper', 8, 'kick'], [6080, 'keeper'], [8000, 'keeper', 9200, 'soccer-1', 60, 'throw'], [9200, 'soccer-1']],
+  goal: (t, id) => id === 'keeper' ? [TPE_PLAN.field.cx - 200, TPE_PLAN.field.cy] : [TPE_PLAN.field.cx + 375, TPE_PLAN.field.cy],
+  act: (id, t, w, B) => { if(id !== 'keeper') return null; if(t > 5700 && t < 6600){ const q = Math.min(1, (t - 5700)/380), d = Math.min(1, Math.max(0, (6600 - t)/300)); return { still: true, th: Math.PI, pose: { drop: 20*q*d, waist: 0.35*q*d, legs: [[0.5*q*d, 1*q*d], [0.5*q*d, 1*q*d]], lift: [0.55, 0.55], bend: [0.35, 0.35], at: 'ball' } }; }
+    if(t < 5700 || t > 9200) return { th: Math.atan2(B[1] - w.b, B[0] - w.a), pose: { drop: 6, legs: [[0.25, 0.45], [0.25, 0.45]], lift: [0.3, 0.3], bend: [0.7, 0.7], armOut: [-0.5, -0.5], gest: true } }; return null; } };
+/* TETHERBALL: struck across and back, out round the pole's near side and up as it goes */
+const TPE_TETHER = { id: 'tether' };
+function tpeTetherAt(now){ const T = 1250, k = Math.floor(now/T), from = tpeMod(k, 2); return { from, to: 1 - from, u: (now - k*T)/T }; }
+function tpeTetherBall(now, on){ const [a, b] = TPE_PLAN.tether, R0 = 172; if(!on) return [a + 12, b + 5, 250 - R0]; const q = tpeTetherAt(now), th = q.from ? Math.PI*q.u : Math.PI*(1 - q.u), r = 46 + 34*Math.sin(Math.PI*q.u); return [a + Math.cos(th)*r, b + 6 + Math.sin(th)*r, 250 - Math.sqrt(R0*R0 - r*r)]; }
+/* HOPSCOTCH, turn about: one foot, two feet, up the squares and back, while the other waits by the first and claps */
+const TPE_HOP = { id: 'hop' };
+function tpeHopAt(i, now){
+  const H = 430, N = 7, T = 2*(2*N + 5)*H, t = tpeMod(now + i*T/2, T), a0 = 3846, b0 = -134, x = k => a0 + 40*Math.max(-1, Math.min(N, k)), W = [a0 - 46, b0 - 34], n = t/H, end = 2*N + 4;
+  if(n >= end + 1) return { a: W[0], b: W[1], z: 0, th: 0.35, moving: false, pose: { lift: [0.42, 0.42], bend: [1.0 + 0.15*Math.sin(now/110), 1.0 + 0.15*Math.sin(now/110)], gest: true } };
+  if(n < 1) return { a: W[0] + (x(-1) - W[0])*n, b: W[1] + (b0 - W[1])*n, z: 0, th: Math.atan2(b0 - W[1], x(-1) - W[0]), moving: true };
+  if(n >= end) return { a: x(-1) + (W[0] - x(-1))*(n - end), b: b0 + (W[1] - b0)*(n - end), z: 0, th: Math.atan2(W[1] - b0, W[0] - x(-1)), moving: true };
+  const m = n - 1, out = m < N + 1, k = Math.floor(out ? m : m - N - 1), u = (out ? m : m - N - 1) - k, e = Math.min(1, u/0.7), from = out ? k - 1 : N - k, to = out ? k : N - k - 1, two = to % 3 === 2 || to < 0 || to >= N, air = Math.sin(Math.PI*e);
+  return { a: x(from) + (x(to) - x(from))*e, b: b0, z: 15*air, th: out ? 0 : Math.PI, moving: false, pose: { legs: two ? [[0.25*air, 0.7*air], [0.25*air, 0.7*air]] : [[0.1*air, 0.3*air], [0.25, 1.7]], lift: [0.2 + 0.3*air, 0.2 + 0.3*air], bend: [0.3, 0.3], armOut: [-0.9, -0.9], gest: true } };
+}
+/* TAG, round the dome: whoever is it runs down the next one ahead, a hand out, and touches them -- and they are it, after the one ahead of them */
+const TPE_TAG = { id: 'tag', leg: 5200, v: 0.17, c: [810, -335], h: [240, 128], R: 90 };
+function tpeTagLoop(s){ const { c, h, R } = TPE_TAG, w = 2*(h[0] - R), d = 2*(h[1] - R), q = Math.PI*R/2, S = [w, q, d, q, w, q, d, q], L = 2*(w + d) + 4*q; s = tpeMod(s, L); let x = c[0] - h[0] + R, y = c[1] - h[1], th = 0;
+  for(let i = 0; i < 8; i++){ const u = Math.min(s, S[i]); if(i % 2){ const g = u/R, cx = x - Math.sin(th)*R, cy = y + Math.cos(th)*R; x = cx + Math.sin(th + g)*R; y = cy - Math.cos(th + g)*R; th += g; } else { x += Math.cos(th)*u; y += Math.sin(th)*u; } s -= u; if(s <= 0) break; } return { x, y, th, L }; }
+function tpeTagAt(i, now){
+  const G = TPE_TAG, T = G.leg, L = tpeTagLoop(0).L, r = 32, t = tpeMod(now, 4*T), hi = L/2 - r, gap = k => { const q = tpeMod(t - k*T, 4*T); return q < T ? hi + (r - hi)*q/T : r + (hi - r)*(q - T)/(3*T); };
+  const g = [0, 1, 2, 3].map(gap), base = -(3*g[0] + 2*g[1] + g[2])/4, off = [0, g[0], g[0] + g[1], g[0] + g[1] + g[2]][i] + base, P = tpeTagLoop(now*G.v + off), it = Math.floor(t/T) === i, q = tpeMod(t, T)/T, was = Math.floor(tpeMod(t - T, 4*T)/T) === i;
+  return { a: P.x, b: P.y, z: 0, th: P.th, moving: true, pose: it && q > 0.62 ? { run: 1, lift: [null, 0.5 + 0.5*Math.min(1, (q - 0.62)/0.25)], bend: [0, 0.1], gest: true } : was && q < 0.14 ? { run: 1, lift: [1.5, 1.5], bend: [0.3, 0.3], gest: true } : { run: 1 } };
+}
+/* THE JUMP ROPE: turned from both ends, the jumper up as it comes under their feet */
+const TPE_ROPE = { id: 'rope', a: 5900, b: -205, w: 160, ms: 760, z: 53, rise: 9, sag: 56, hop: 17 };
+const tpeRopePh = now => now/TPE_ROPE.ms*Math.PI*2;   // (cos -1: the rope under them)
+function tpeRopeKid(i, now){ const G = TPE_ROPE, ph = tpeRopePh(now), c = Math.cos(ph), n = Math.sin(ph);
+  if(i < 2) return { a: G.a + (i ? G.w : 0), b: G.b, z: 0, th: i ? Math.PI : 0, moving: false, pose: { lift: [0.05, 0.42 + 0.1*c], bend: [0.15, 0.85 + 0.25*c], at: 'rope' } };
+  const up = Math.max(0, -c - 0.1)/0.9; return { a: G.a + G.w/2, b: G.b + 4, z: G.hop*up, th: Math.PI/2, moving: false, pose: { legs: [[0.35*up, 0.8*up], [0.35*up, 0.8*up]], lift: [0.12, 0.12], bend: [0.7 + 0.1*n, 0.7 + 0.1*n] } }; }
+const TPE_FOUR_G = { id: 'four' };
+/* THE SWINGS: a true swing -- the seat on its chains about the bar, the one on it leaning with it, back as they go forward */
+const TPE_SW = { top: 192, len: 140, sit: 50, amp: [0.62, 0.42, 0.55], ms: [2500, 2380, 2600] };
+function tpeSwingPhi(k, now, on){ return on ? TPE_SW.amp[k]*Math.sin(now/TPE_SW.ms[k]*Math.PI*2 + k*2.1) : 0; }
+function tpeSwingKid(k, now){ const S = TPE_PLAN.swing, w = TPE_SW, f = tpeSwingPhi(k, now, true), l = w.len + w.sit, up = Math.max(0, Math.cos(now/w.ms[k]*Math.PI*2 + k*2.1));
+  return { a: S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, b: S.b + l*Math.sin(f), z: w.top - l*Math.cos(f), th: Math.PI/2, moving: false, pose: { sit: w.sit, pitch: -f - 0.12*up, lift: [0.5, 0.5], bend: [1.55, 1.55], armOut: [-0.12, -0.12], at: 'chains' } }; }
+/* (sd -1 what is behind the one sat on it, 1 what is before them, 0 an empty seat, all of it) */
+function tpeSwingDraw(scene, g, k, f, sd){
+  const S = TPE_PLAN.swing, w = TPE_SW, F = tpeYardFr(), sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, K = scene.K, at = (u, l, v) => { const q = F.toWorld(sa + u, S.b + l*Math.sin(f) + (v || 0)*Math.cos(f)); return scene.W(q.x, q.y, w.top - l*Math.cos(f) + (v || 0)*Math.sin(f)); };
+  if(sd <= 0){ const top = [at(-17, w.len, -8), at(17, w.len, -8), at(17, w.len, 9), at(-17, w.len, 9)], lo = [at(-17, w.len + 5, 9), at(17, w.len + 5, 9)]; g.fillStyle(0xb98d28, 1); g.fillPoints(convexHull(top.concat(lo)), true); g.fillStyle(0xe8b54a, 1); g.fillPoints(top, true); }
+  for(const u of sd < 0 ? [-16] : sd > 0 ? [16] : [-16, 16]){ const a = at(u, 0), b = at(u, w.len); g.lineStyle(Math.max(1, 2.2*K), 0x6f767c, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(Math.max(0.6, 0.9*K), 0xc3cad0, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+}
+/* hand over hand up a ladder or the dome: n, how far along */
+function tpeClimbPose(n){ const q = Math.sin(n*Math.PI/2); return { waist: 0.16, legs: [[0.55 + 0.4*q, 1.0 + 0.45*q], [0.55 - 0.4*q, 1.0 - 0.45*q]], drop: 5, lift: [1.02 - 0.28*q, 1.02 + 0.28*q], bend: [0.35, 0.35], at: 'rungs' }; }
+/* the sandbox's spade, blade down into the sand */
+const TPE_SPADE = (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, { way: 'point', big: 1.3 }); H.rod([0, 0, -3], [0, 0, 13], 0.9, 0xc2452e); H.plate('xz', [[-3.4, 12], [3.4, 12], [3.6, 20], [0, 24], [-3.6, 20]], 0, 0.6, 0x4ea0b6); };
+function tpeYardFr(){ return tpeYardFr.c || (tpeYardFr.c = hoodRimFrame(HOOD_RIM_SITES.find(s => s.name === 'Tide Pool Elementary'))); }
+/* where one in the yard goes in the paint order: the site's pieces are ordered against Tipsey, not by a point (queueExteriorLot's occDepth), so a
+   child is ordered against each piece as he is: under every one they are on the far side of, over the rest (on it or in it is over it: the dome,
+   the sandbox, a seat; back: behind the piece they are in, as up the slide's ladder and under its roof) */
+function tpeKey(scene, x, y, back){
+  const F = tpeYardFr(), S = tpeKey.S || (tpeKey.S = HOOD_RIM_SITES.find(s => s.name === 'Tide Pool Elementary')), own = x + y, items = scene._lmItems && scene._lmItems.get("rim|" + S.name); if(!items) return own;
+  const O = tpeKey.of === items ? tpeKey.O : (tpeKey.of = items, tpeKey.O = items.map((it, n) => [it.occ, n, it]).filter(q => q[0] && !q[2].pt && !q[2].floor));
+  const p = F.toLab(x, y), bp = F.toLab(scene.botX, scene.botY), bd = scene.botX + scene.botY, base = F.ox + F.oy, near = bp.a > -600 && bp.a < S.to - S.from + 600 && bp.b > -S.depth - 600 && bp.b < 600, U = near ? Math.min(base, bd - 0.5) : base, s = p.a - p.b;
+  let lo = U + 1e-4, hi = Infinity;
+  for(const [o, n] of O){ if(s < o[0] - o[3] - 50 || s > o[1] - o[2] + 50) continue;
+    const k = (near && !(bp.a > o[1] || bp.b > o[3]) ? bd + 0.5 : U) + n*1e-3, inn = p.a > o[0] && p.b > o[2] && p.a <= o[1] && p.b <= o[3];
+    if(p.a > o[1] || p.b > o[3] || (inn && !back)) lo = Math.max(lo, k); else hi = Math.min(hi, k); }
+  const e = (own - base)*1e-8; return Math.min(Math.max(own, lo + 4e-4 + e), hi - 4e-4 + e);
+}
+/* what the games are played with, live in the world's order: the balls and their shadows, the tether, the rope, the empty swings */
+function tpePlayQueue(scene, now, Y, queuePerson, layerFor){
+  const F = tpeYardFr(), K = scene.K, list = tpeYardCast(), W = (a, b, z) => { const q = F.toWorld(a, b); return scene.W(q.x, q.y, z); };
+  const qp = queuePerson; queuePerson = (x, y, fn) => qp(x + tpeKey(scene, x, y) - x - y, y, fn);
+  const ball = (lg, x, y, z, r, c, kind) => { const p = scene.W(x, y, z), s = scene.W(x, y, 0), k = Math.max(0.45, 1 - z/420); lg.fillStyle(0x000000, 0.2*k); lg.fillEllipse(s.x, s.y, 2.1*r*K, 1.05*r*K);
+    lg.fillStyle(_pmix(c, PERSON_FOLK.inkCol, PERSON_FOLK.inkMix), 1); lg.fillCircle(p.x, p.y, r*K + 0.7); lg.fillStyle(c, 1); lg.fillCircle(p.x, p.y, r*K); lg.fillStyle(0xffffff, 0.3); lg.fillCircle(p.x - 0.32*r*K, p.y - 0.34*r*K, 0.32*r*K);
+    if(kind === 'hoop'){ lg.lineStyle(Math.max(0.7, 0.9*K), 0x6b3414, 0.9); lg.lineBetween(p.x - r*K*0.92, p.y + r*K*0.2, p.x + r*K*0.92, p.y - r*K*0.2); lg.lineBetween(p.x - r*K*0.2, p.y - r*K*0.92, p.x + r*K*0.2, p.y + r*K*0.92); }
+    if(kind === 'soccer'){ lg.fillStyle(0x2b2f33, 1); lg.fillCircle(p.x + 0.1*r*K, p.y + 0.12*r*K, 0.3*r*K); for(const a of [0.4, 2.4, 4.3]) lg.fillCircle(p.x + Math.cos(a)*0.74*r*K, p.y + Math.sin(a)*0.74*r*K, 0.17*r*K); } };
+  const put = (G, a, b, z, r, c, kind) => { const w = F.toWorld(a, b); if(G.held != null) z = r; if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y, () => ball(layerFor(w.x, w.y), w.x, w.y, z, r, c, kind)); };
+  const open = !!Y.open, rec = open && !!Y.rec;
+  if(open) for(const G of [TPE_HOOPS, TPE_SOCCER]){ const b = tpeBallAt(G, tpeGameNow(G, now)); put(G, b[0], b[1], b[2], G.r, G.col, G.id); }
+  if(rec){ const b = tpeFourBall(tpeGameNow(TPE_FOUR_G, now)); put(TPE_FOUR_G, b[0], b[1], b[2] + 2, 7, 0xd8432f, 'four'); }
+  { const on = open && (tpeGameNow(TPE_TETHER, now), TPE_TETHER.held == null), b = tpeTetherBall(tpeGameNow(TPE_TETHER, now), on), w = F.toWorld(b[0], b[1]), T = TPE_PLAN.tether;   // (the tether down from the pole's top)
+    if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y, () => { const lg = layerFor(w.x, w.y), a = W(T[0], T[1], 250), c = W(b[0], b[1], b[2]); lg.lineStyle(Math.max(1, 1.5*K), 0xe8e4d6, 1); lg.lineBetween(a.x, a.y, c.x, c.y); ball(lg, w.x, w.y, b[2], 10, 0xe8b54a); }); }
+  { const S = TPE_PLAN.swing; for(let k = 0; k < 3; k++){ const p = list.find(q => q.s.swing === k); if(rec && !p.knock) continue; const w = F.toWorld(S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, S.b); if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y, () => tpeSwingDraw(scene, layerFor(w.x, w.y), k, 0, 0)); } }
+  if(rec && !list.some(p => p.knock && (p.id === 'rope-1' || p.id === 'rope-2'))){   // (a turner knocked down lets go of it: no rope)
+    const R = TPE_ROPE, at = tpeGameNow(R, now), ph = R.held != null ? Math.PI : tpeRopePh(at),   // (the jumper down: let hang to the ground)
+      n = Math.sin(ph), c = Math.cos(ph), m = F.toWorld(R.a + R.w/2, R.b + 4 + (n > 0 ? 10 : -10));   // (before them as it comes round the near side, behind them the far)
+    if(scene.visProp("people", m.x, m.y, 0)) queuePerson(m.x, m.y, () => { const lg = layerFor(m.x, m.y), pts = []; for(let k = 0; k <= 16; k++){ const u = k/16, q = Math.pow(Math.sin(Math.PI*u), 0.8); pts.push(W(R.a + 22 + (R.w - 44)*u, R.b + 40*q*n, R.z + (R.rise + R.sag*c)*q)); } lg.lineStyle(Math.max(1.2, 2.4*K), 0xe0674e, 1); lg.strokePoints(pts, false); });
+  }
+}
 const tpeStill = (a, b, th, o) => () => Object.assign({ a, b, z: 0, th, moving: false }, o || null);
 function tpeYardCast(){
   if(TPE_Y.list) return TPE_Y.list;
@@ -223180,54 +223332,47 @@ function tpeYardCast(){
   /* ... the pavement's crossing guard, at the kerb by the west gate; the duty teacher on the promenade */
   add('guard', 'A', { U: SCHOOL_GUARD_UNIFORM, seed: 0x7ea1 }, t => ({ a: PL.GATES[0][1] + 150, b: 150, z: 0, th: 1.2, moving: false, pose: (t/1000) % SCHOOL_GUARD_CYCLE.all < SCHOOL_GUARD_CYCLE.up
     ? { lift: [0.1, 2.0], bend: [0.2, 0.05], hold: SCHOOL_STOP_PADDLE, holdRaised: true, armLate: true } : { lift: [0.1, 0.12], bend: [0.2, 0.25], hold: SCHOOL_STOP_PADDLE_REST } }));
+  /* (o.game: the game they are in -- one clock for all in it and their ball, tpeGameNow) */
   add('duty', 'A', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea2 }, tpeShuttle(3300, -120, 6000, -112, 52000, 0.1, 0));
   /* the PE class: basketball, tetherball, hopscotch */
-  kid('hoop-1', 'A', tpeShuttle(7350, -215, 7600, -120, 9000, 0.12, 0));
-  kid('hoop-2', 'A', tpeShuttle(7800, -110, 7500, -215, 11000, 0.1, 2500));
-  kid('hoop-3', 'A', tpeShuttle(7950, -215, 7650, -100, 10000, 0.1, 5200));
-  kid('hoop-4', 'A', tpeShuttle(7380, -110, 7500, -160, 7000, 0.2, 800));
-  kid('tether-1', 'A', tpeStill(PL.tether[0] - 36, PL.tether[1], 0, { pose: { lift: [1.0, 1.0], bend: [0.35, 0.35] } }));
-  kid('tether-2', 'A', tpeStill(PL.tether[0] + 36, PL.tether[1], Math.PI, { pose: { lift: [0.9, 1.0], bend: [0.35, 0.3] } }));
-  { const hop = tpeShuttle(3830, -134, 4090, -134, 12000, 0.1, 0); kid('hopscotch', 'A', now => { const q = hop(now); return Object.assign(q, { z: q.moving ? 7*Math.abs(Math.sin(now/170)) : 0 }); }); }
+  for(const G of [TPE_HOOPS, TPE_SOCCER]) for(const id of Object.keys(G.kids)) kid(id, 'A', now => tpeGameKid(G, id, now), { game: G });
+  [0, 1].forEach(i => kid('tether-' + (i + 1), 'A', now => { const q = tpeTetherAt(now), hit = (q.from === i && q.u < 0.2) || (q.to === i && q.u > 0.8), sd = i ? 1 : -1;
+    return { a: PL.tether[0] + sd*74, b: PL.tether[1] + 6, z: hit ? 5*Math.sin(Math.PI*(q.u > 0.5 ? (1 - q.u)/0.2 : q.u/0.2)) : 0, th: i ? Math.PI : 0, moving: false, pose: hit ? { lift: [0.15, 1.25], bend: [0.5, 0.15], at: 'ball', waist: 0.1 } : { lift: [0.1, 0.18], bend: [0.6, 0.7], drop: 4, legs: [[0.2, 0.3], [-0.15, 0.3]] } }; }, { game: TPE_TETHER }));
+  [0, 1].forEach(i => kid('hopscotch' + (i ? '-2' : ''), 'A', now => tpeHopAt(i, now), { game: TPE_HOP }));
   /* recess: the swings (still, sat on the cached seats, a sway), the slide, the dome, the sandbox, jump rope, four-square, the benches */
-  { const S = PL.swing; [0, 1, 2].forEach(k => { const sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3;
-      kid('swing-' + k, 'B', now => ({ a: sa, b: S.b + 2.5*Math.sin(now/1500 + k*2), z: 3 + 1.2*Math.sin(now/750 + k*2), th: Math.PI/2, moving: false, pose: { sit: 50, lift: [0.55, 0.55], bend: [0.9, 0.9] } })); }); }
+  [0, 1, 2].forEach(k => kid('swing-' + k, 'B', now => tpeSwingKid(k, now), { swing: k }));
   { const Sl = PL.slide, T = 15000;
     [['slide', 0], ['slide-2', 7000]].forEach(([sid, off]) => kid(sid, 'B', now0 => {
       const now = now0 + off, t = ((now % T) + T) % T;
-      if(t < 3200){ const k = t/3200; return { a: Sl.a - 40 + 12*k, b: Sl.b, z: 150*k, th: 0, moving: false, pose: { lift: [1.1, 1.1], bend: [0.3, 0.3] } }; }
-      if(t < 4400) return { a: Sl.a, b: Sl.b, z: 159, th: 0, moving: false };
-      if(t < 6000){ const k = (t - 4400)/1600; return { a: Sl.a + 30 + 118*k, b: Sl.b, z: 159 - 136*k, th: 0, moving: false, pose: { sit: 6, lift: [0.6, 0.6], bend: [0.5, 0.5] } }; }
+      if(t < 3200){ const k = t/3200; return { a: Sl.a - 40 + 12*k, b: Sl.b, z: 150*k, th: 0, moving: false, back: true, pose: tpeClimbPose(t/260) }; }
+      if(t < 4400) return { a: Sl.a, b: Sl.b, z: 159, th: 0, moving: false, back: true };
+      if(t < 6000){ const k = (t - 4400)/1600; return { a: Sl.a + 30 + 118*k, b: Sl.b, z: 159 - 136*k, th: 0, moving: false, pose: { sit: 6, lift: [1.7, 1.75], bend: [0.1, 0.1], gest: true } }; }
       if(t < 9400){ const k = (t - 6000)/3400, s = k*k*(3 - 2*k); return { a: Sl.a + 175 - 215*s, b: Sl.b + 50*Math.sin(Math.PI*s), z: 0, th: Math.PI, moving: true }; }
       return { a: Sl.a - 40, b: Sl.b, z: 0, th: 0, moving: false };
     })); }
   { const [da, db, R] = PL.dome;
-    kid('dome-1', 'B', now => ({ a: da + 0.8*R, b: db - 14, z: 2 + 52 + 1.5*Math.sin(now/900), th: Math.PI*1.1, moving: false, pose: { lift: [1.6, 1.4], bend: [0.25, 0.25] } }));
-    kid('dome-2', 'B', now => { const az = 1.9 + 0.5*Math.sin(now/5200), el = 0.55 + 0.3*Math.sin(now/3100 + 1); return { a: da + R*0.95*Math.cos(el)*Math.cos(az), b: db + R*0.95*Math.cos(el)*Math.sin(az), z: 1.5*(3 + R*1.1*Math.sin(el)) - 6, th: az + Math.PI, moving: false, pose: { lift: [1.3, 1.5], bend: [0.3, 0.3] } }; }); }
-  { const S = PL.sand; kid('sand-2', 'B', now => ({ a: S.a1 - 30, b: S.b0 + 24, z: 0, th: Math.PI*0.8, moving: false, pose: { sit: 14, lift: [0.5, 0.5], bend: [1.0, 1.0] } }));
-    kid('sand', 'B', now => ({ a: S.a0 + 34, b: S.b1 + 22, z: 0, th: -Math.PI/2*0.9, moving: false, pose: { sit: 14, lift: [0.5, 0.5], bend: [1.0, 1.0] } })); }
+    /* up the dome hand over hand, a sit on the top with a wave, and down again; the other works round its side */
+    const on = (az, el, o) => Object.assign({ a: da + (R + 7)*Math.cos(el)*Math.cos(az), b: db + (R + 7)*Math.cos(el)*Math.sin(az), z: 1.5*(R*1.1*Math.sin(el)), th: az + Math.PI, moving: false }, o);
+    kid('dome-1', 'B', now => { const T = 17000, t = ((now % T) + T) % T, az = 0.55, sm = v => v*v*(3 - 2*v);
+      if(t < 1500) return on(az, 0, { pose: tpeClimbPose(0) });
+      if(t < 6000) return on(az, 0.95*(t - 1500)/4500, { pose: tpeClimbPose(t/300) });
+      if(t < 12000) return { a: da + 6, b: db + 4, z: 1.5*(3 + R*1.1) - 2, th: az, moving: false, pose: { sit: 6, lift: [0.1, t > 7500 && t < 10000 ? 1.75 : 0.1], bend: [0.2, t > 7500 && t < 10000 ? 0.35 + 0.3*Math.sin(t/130) : 0.2], gest: true } };
+      return on(az, 0.95*(1 - sm((t - 12000)/5000)), { pose: tpeClimbPose(t/300) }); });
+    kid('dome-2', 'B', now => { const u = now/5200, az = 1.4 + 0.35*Math.sin(u), el = 0.34 + 0.14*Math.sin(now/3100 + 1); return on(az, el, { pose: tpeClimbPose(Math.sin(u)*9) }); }); }
+  /* in the sandbox, either side of the castle: one digs with the spade, one pats a tower smooth */
+  { const S = PL.sand, ca = (S.a0 + S.a1)/2, cb = (S.b0 + S.b1)/2;
+    kid('sand-2', 'B', now => { const w = Math.max(0, Math.sin(now/420)); return { a: ca + 40, b: cb - 12, z: 28, th: Math.PI*0.94, moving: false, pose: { sit: 10, waist: 0.3 + 0.06*w, lift: [0.55 + 0.1*w, 0.55 + 0.1*w], bend: [0.35, 0.35], at: 'castle' } }; });
+    kid('sand', 'B', now => { const u = (now/1500) % 1, d = Math.sin(Math.PI*2*u); return { a: ca - 40, b: cb + 12, z: 28, th: -0.12, moving: false, pose: { sit: 10, waist: 0.24 + 0.16*d, lift: [0.1, 0.55 - 0.2*d], bend: [0.4, 0.5 - 0.25*d], hold: TPE_SPADE } }; }); }
   /* tag on the playground's open floor: four chasing along its lanes, and a teacher pacing the middle one */
-  kid('tag-0', 'B', tpeShuttle(200, -190, 1060, -215, 9000, 0.03, 0));
-  kid('tag-1', 'B', tpeShuttle(200, -190, 1060, -215, 9000, 0.03, 1300));
-  kid('tag-2', 'B', tpeShuttle(150, -850, 1050, -880, 10000, 0.03, 0));
-  kid('tag-3', 'B', tpeShuttle(520, -470, 1070, -480, 8000, 0.03, 3000));
-  add('duty-2', 'B', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea3 }, tpeShuttle(300, -430, 1000, -440, 40000, 0.2, 9000));
-  { const ja = 5900, jb = -205, ph = now => (now/620)*Math.PI*2;                       // jump rope: two turners (their hands at the rope's ends) and the jumper between them
-    kid('rope-1', 'B', tpeStill(ja, jb, 0, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
-    kid('rope-2', 'B', tpeStill(ja + 150, jb, Math.PI, { pose: { lift: [0.5, 0.5], bend: [0.9, 0.9], at: 'rope' } }));
-    kid('rope-3', 'B', now => ({ a: ja + 75, b: jb + 6, z: Math.max(0, 14*Math.sin(ph(now) + 1.2)), th: Math.PI/2, moving: false, pose: { lift: [0.15, 0.15], bend: [0.4, 0.4] } }));   // (the jumper's arms in at the sides, bent a little: P23)
-    TPE_Y.rope = { a: ja, b: jb, w: 150, ph }; }
+  [0, 1, 2, 3].forEach(i => kid('tag-' + i, 'B', now => tpeTagAt(i, now), { game: TPE_TAG }));
+  add('duty-2', 'B', { U: SCHOOL_TEACHER2_UNIFORM, seed: 0x7ea3 }, tpeShuttle(420, -760, 900, -770, 40000, 0.2, 9000));
+  [0, 1, 2].forEach(i => kid('rope-' + (i + 1), 'B', now => tpeRopeKid(i, now), { game: TPE_ROPE }));
   { const c = [[6595, -195], [6665, -195], [6595, -125], [6665, -125]];
-    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: tpeFourPose(i, now) }))); }   // (hands to the ball when it is theirs, low while it is not: tpeFourPose, P23)
+    c.forEach(([a, b], i) => kid('four-' + i, 'B', now => ({ a: a + 2*Math.sin(now/1900 + i), b: b + 2*Math.cos(now/2300 + i), z: 0, th: Math.atan2(-160 - b, 6630 - a), moving: false, pose: tpeFourPose(i, now) }), { game: TPE_FOUR_G })); }   // (hands to the ball when it is theirs, low while it is not: tpeFourPose, P23)
   /* the back field: two runners round the track (the PE class), a pickup game on the pitch, a keeper, and at recess two at the garden beds */
   { const F0 = PL.field, rxm = F0.rx - F0.tw/2, rym = F0.ry - F0.tw/2, W0 = 0.14/560;
     [0, 2.3].forEach((th0, i) => kid('run-' + i, 'A', now => { const t = now*W0*(i ? 0.82 : 1) + th0;
       return { a: F0.cx + rxm*Math.cos(t), b: F0.cy + rym*Math.sin(t), z: 0, th: Math.atan2(rym*Math.cos(t), -rxm*Math.sin(t)), moving: true }; }));
-    kid('soccer-1', 'A', tpeShuttle(F0.cx - 330, F0.cy - 120, F0.cx - 60, F0.cy + 110, 11000, 0.08, 0));
-    kid('soccer-2', 'A', tpeShuttle(F0.cx + 60, F0.cy + 90, F0.cx - 280, F0.cy - 100, 10500, 0.1, 4200));
-    kid('soccer-3', 'A', tpeShuttle(F0.cx + 340, F0.cy - 100, F0.cx + 90, F0.cy + 120, 12500, 0.08, 7000));
-    kid('soccer-4', 'A', tpeShuttle(F0.cx + 180, F0.cy + 40, F0.cx + 380, F0.cy - 60, 9000, 0.12, 1500));
-    kid('keeper', 'A', now => ({ a: F0.cx + F0.rx - F0.tw - 120, b: F0.cy + 30*Math.sin(now/2300), z: 0, th: Math.PI, moving: false, pose: { lift: [0.7, 0.7], bend: [0.5, 0.5] } }));
   }
   PL.benches.slice(1, 3).forEach((ba, i) => kid('bench-' + i, 'B', tpeStill(ba - 24 + i*48, PL.BB1 + PL.WALL + 34, Math.PI/2, { pose: { sit: 44, lift: [0.15, 0.15], bend: [0.5, 0.5] } })));
   return (TPE_Y.list = L);
@@ -223243,14 +223388,14 @@ function tpeYardOpen(scene){
 }
 function tpeYardAt(scene, p, now){
   const fr = tpeYardAt.fr || (tpeYardAt.fr = hoodRimFrame(HOOD_RIM_SITES.find(s => s.name === 'Tide Pool Elementary')));
-  const q = p.at(now - (p._dly || 0)), w = fr.toWorld(q.a, q.b);   // (_dly: their clock held while they were knocked down -- TPE_KO)
-  return { x: w.x, y: w.y, z: q.z || 0, th: q.th, moving: !!q.moving, pose: q.pose || null, gait: now*PEOPLE_ART.walkSpeed*(/^(hoop|run|soccer|tag)/.test(p.id) ? 1.6 : 1) };
+  const q = p.at(p.s.game ? tpeGameNow(p.s.game, now) : now - (p._dly || 0)), w = fr.toWorld(q.a, q.b); if(p.s.game && p.s.game.held != null) q.moving = false;   // (_dly: their clock held while they were knocked down -- TPE_KO)
+  return { x: w.x, y: w.y, z: q.z || 0, th: q.th, back: q.back, moving: !!q.moving, pose: q.pose || null, gait: now*PEOPLE_ART.walkSpeed*(/^(hoop|run|soccer|tag)/.test(p.id) ? 1.6 : 1) };
 }
 function tpeQueue(scene, t, queuePerson, layerFor){
   if(scene._inside) return;
   const fr = hoodRimFrame(HOOD_RIM_SITES.find(s => s.name === 'Tide Pool Elementary')), c = fr.toWorld(4700, -800);
   if(!scene.visWorldPt(c.x, c.y, 4800, 1300)) return;
-  const Y = tpeYardOpen(scene);
+  const Y = tpeYardOpen(scene); tpePlayQueue(scene, scene.time.now, Y, queuePerson, layerFor);
   if(!Y.open) return;
   const now = scene.time.now, list = tpeYardCast();
   for(const p of list){
@@ -223258,30 +223403,13 @@ function tpeQueue(scene, t, queuePerson, layerFor){
     if(p.knock) continue;                                                          // (down: queueKnocks draws them)
     const d = tpeYardAt(scene, p, now);
     if(!scene.visProp("people", d.x, d.y, d.z)) continue;
-    /* (the back field's people are behind the range: under its pieces, over the site's ground -- the site's own order, not x + y) */
-    const behind = d.y + 736 < TPE_PLAN.BB0 - 20;
-    queuePerson(behind ? fr.ox + fr.oy + 0.0004 : d.x, behind ? 0 : d.y, (g, tt) => {
+    const own = d.x + d.y, key = tpeKey(scene, d.x, d.y, d.back);
+    queuePerson(d.x + key - own, d.y, (g, tt) => {
       const T0 = tt || now, L = walkinStaffLook(p.s), lg = layerFor(d.x, d.y), thW = d.th - Math.PI/2;
+      if(p.s.swing != null) tpeSwingDraw(scene, lg, p.s.swing, tpeSwingPhi(p.s.swing, T0 - (p._dly || 0), true), -1);
       scene.drawPersonHull(lg, d.x, d.y, d.z, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, d.moving ? walkAt(d.x, d.y, (/^(hoop|run|soccer|tag)/.test(p.id) ? 1.6 : 1)) : 0, d.moving, 0, 0, null, L.uniform || null, false,
         Object.assign({ dress: L.dress }, d.pose || null));
-    });
-  }
-  /* the jump rope, between the two turners' hands, over the jumper */
-  if(Y.rec && TPE_Y.rope && !list.some(p => p.knock && (p.id === 'rope-1' || p.id === 'rope-2'))){   // (a turner knocked down lets go of it: no rope)
-    const R = TPE_Y.rope, a = fr.toWorld(R.a, R.b), mx = a.x + R.w/2;
-    if(scene.visProp("people", mx, a.y, 0)) queuePerson(mx, a.y + 8, (g, tt) => {
-      const lg = layerFor(mx, a.y), phv = R.ph(tt || now), pts = [];
-      for(let k = 0; k <= 10; k++){ const u = k/10, s = Math.sin(Math.PI*u); pts.push(scene.W(a.x + R.w*u, a.y + 6 + 52*s*Math.sin(phv), 44 + 52*s*Math.cos(phv))); }
-      lg.lineStyle(Math.max(1, 1.8*scene.K), 0xe0674e, 1); lg.strokePoints(pts, false);
-    });
-  }
-  /* the four-square ball (tpeFourBall: kid to kid, a bounce between), its shadow on the court */
-  if(Y.rec && !list.some(p => p.knock && /^four-/.test(p.id))){
-    const B = tpeFourBall(now), w = fr.toWorld(B[0], B[1]);
-    if(scene.visProp("people", w.x, w.y, 0)) queuePerson(w.x, w.y + 2, (g, tt) => {
-      const b = tpeFourBall(tt || now), q = fr.toWorld(b[0], b[1]), lg = layerFor(q.x, q.y), K = scene.K, sh = scene.W(q.x, q.y, 0), p = scene.W(q.x, q.y, b[2] + 7);
-      lg.fillStyle(0x000000, 0.18); lg.fillEllipse(sh.x, sh.y, 11*K, 5*K);
-      lg.fillStyle(0xd8432f, 1); lg.fillCircle(p.x, p.y, 6.5*K); lg.fillStyle(0xffffff, 0.35); lg.fillCircle(p.x - 2*K, p.y - 2*K, 2.2*K);
+      if(p.s.swing != null) tpeSwingDraw(scene, lg, p.s.swing, tpeSwingPhi(p.s.swing, T0 - (p._dly || 0), true), 1);
     });
   }
 }
