@@ -83674,10 +83674,13 @@ function houseFrontGable(a0, a1, bf, bb, He, Hr, o, roof, wall, dir, opts){
      ridge stop at different depths, where each meets that slope */
   const bE = e.valley ? e.valley[0] : Bb, bR = e.valley ? e.valley[1] : Bb;
   const L = [[A0,Bf,zE],[A0,bE,zE],[am,bR,Hr],[am,Bf,Hr]], R = [[A1,Bf,zE],[A1,bE,zE],[am,bR,Hr],[am,Bf,Hr]];
-  if(houseFace(L, ctr, roof)) houseCourses(L[0], L[3], L[1], L[2], cc);
-  if(houseFace(R, ctr, roof)) houseCourses(R[0], R[3], R[1], R[2], cc);
+  const seenL = houseFace(L, ctr, roof); if(seenL) houseCourses(L[0], L[3], L[1], L[2], cc);
+  const seenR = houseFace(R, ctr, roof); if(seenR) houseCourses(R[0], R[3], R[1], R[2], cc);
   const Bx = d > 0 ? Bf + 0.3 : Bb - 0.3, bc = e.barge || shade(roof,.66);
   if(d > 0 || !e.back0){
+    /* (a slope turned away from the eye shows its overhang's underside past the wall, or its barge board hangs in the air: a lot turned well
+       round -- Sir, 2026-12-31) */
+    if(Math.abs(Bx - face) > 1) for(const [ok, A] of [[seenL, A0], [seenR, A1]]) if(!ok) poly([P(A,face,zE), P(A,Bx,zE), P(am,Bx,Hr), P(am,face,Hr)], shade(roof,.6));
     poly([P(A0,Bx,zE), P(am,Bx,Hr), P(am,Bx,Hr-8), P(A0,Bx,zE-8)], bc);
     poly([P(A1,Bx,zE), P(am,Bx,Hr), P(am,Bx,Hr-8), P(A1,Bx,zE-8)], bc);
   }
@@ -84500,6 +84503,7 @@ function houseWallPieces(sh, len){
 function houseYardFence(sh, c, part){
   const f = sh.yardFence; if(!f) return;
   if(part === 'near' && f.sideDoor && !f.sideDoor.done){ f.sideDoor.done = true; f.sideDoor.draw(); }   // (its side door on the wall behind this run: before it -- HOUSE APART)
+  if(state.openLot) return;   // (a plan house: its fence, when it has a yard, is the scene's -- planYardFence)
   if(part === 'near' && state.wallOut && !state.back && f.join) return;   // (drawn by the scene, in pieces: houseWallPieces)
   const col = k => (k && c[k]) || k;
   const W = sh.ww || HOUSE_SINGLE, D = sh.dd || HOUSE_DEPTH_LAB;
@@ -84560,6 +84564,32 @@ function houseYardFence(sh, c, part){
   }
   if(part === 'far'){ if(!state.back){ rear(); side(farA); } else side(farA); }
   else { if(!state.back) side(nearA); else { side(nearA); rear(); } }
+}
+/* A YARD FENCE ON ANY LINE (the street plan's yards, planYardFence: lots at every angle, their backs cut to the block): the kit's own styles
+   (picket, iron, hedge, wall) along a path of points, in world units about its own place, so nothing leans on a square lot -- which faces are
+   seen is asked of P. pts the whole path, legs the ones this piece draws (pathRun's: mitred at every corner, cut on the straight), s the
+   house's scale, zk its height scale, posts: a post at each corner and at the path's ends */
+function planFenceRun(f, c, pts, legs, s, zk){
+  const col = k => (k && c[k]) || k, c1 = col(f.col), h = f.h*zk, L = legs.map(i => { const p = pts[i], q = pts[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return { i, p, q, l, d: [(q[0] - p[0])/l, (q[1] - p[1])/l], y: P((p[0] + q[0])/2, (p[1] + q[1])/2, 0).y }; }).sort((x, y) => x.y - y.y);
+  const at = (e, u, z, n) => P(e.p[0] + e.d[0]*u - e.d[1]*(n || 0), e.p[1] + e.d[1]*u + e.d[0]*(n || 0), z);
+  if(f.style === 'hedge' || f.style === 'wall'){
+    const t = (f.style === 'hedge' ? 5.5 : 4.5)*s; pathRun(pts, t, 0, h, shade(c1,1.04), c1, shade(c1,.8), legs);
+    for(const e of L){
+      if(f.style === 'hedge'){ const n = Math.max(1, Math.round(e.l/(16*s))), B = Array.from({ length: n }, (_, k) => (k + 0.5)*e.l/n); if(at(e, 1, 0).y < at(e, 0, 0).y) B.reverse();
+        for(const u of B) ball(e.p[0] + e.d[0]*u, e.p[1] + e.d[1]*u, h, 6*s, c1); }
+      else { const sd = at(e, 0, 0, 1).y > at(e, 0, 0, 0).y ? 1 : -1, n = Math.max(1, Math.floor(e.l/(13*s))), w = e.l/n;   // (its stones, on the face the eye sees)
+        for(let k = 0; k < n; k++){ const z0 = (4 + (k % 3)*3)*zk, z1 = z0 + 7*zk, u = k*w + w*0.18, v = u + w*0.62; poly([at(e, u, z0, sd*(t + 0.4)), at(e, v, z0, sd*(t + 0.4)), at(e, v, z1, sd*(t + 0.4)), at(e, u, z1, sd*(t + 0.4))], shade(c1,.8)); } } }
+    return; }
+  const iron = f.style === 'iron', rail = (e, z0, z1, cl) => poly([at(e, 0, z0), at(e, e.l, z0), at(e, e.l, z1), at(e, 0, z1)], cl);
+  const post = (e, u) => { const t = (f.pier ? 6 : iron ? 2.6 : 3.4)*s, pc = f.pier ? col(f.pier) : iron ? shade(c1,1.3) : c1, m = [e.p[0] + e.d[0]*u, e.p[1] + e.d[1]*u];
+    pathRun([[m[0] - e.d[0]*t, m[1] - e.d[1]*t], [m[0] + e.d[0]*t, m[1] + e.d[1]*t]], t, 0, h + (f.pier ? 8 : iron ? 3 : 6)*zk, shade(pc,1.05), pc, shade(pc,.8)); };
+  for(const e of L){
+    if(iron){ rail(e, 6*zk, 8*zk, c1); rail(e, h - 6*zk, h - 3*zk, c1); } else { rail(e, h*0.28, h*0.28 + 3*zk, shade(c1,.86)); rail(e, h*0.66, h*0.66 + 3*zk, shade(c1,.86)); }
+    const n = Math.max(1, Math.round(e.l/((iron ? 7 : 10.5)*s))), w = e.l/n, pw = (iron ? 1.6 : 5)*s, tip = (iron ? 4 : 3)*zk;
+    for(let k = 0; k < n; k++){ const u = (k + 0.5)*w - pw/2; poly([at(e, u, 0), at(e, u + pw, 0), at(e, u + pw, h - (iron ? 0 : tip)), at(e, u + pw/2, h + (iron ? tip : 0)), at(e, u, h - (iron ? 0 : tip))], c1, iron ? null : shade(c1,.7), 0.8); }
+    const ends = [0]; if(e.i === pts.length - 2) ends.push(e.l); if(at(e, 1, 0).y < at(e, 0, 0).y) ends.reverse();
+    for(const u of ends) post(e, u); }
 }
 /* the fence's collision, added to an entry's vol when HOUSES loads */
 function houseYardSolids(sh){
@@ -197380,7 +197410,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(let b = -70; b < 0; b += 9) poly([P(160,b,0.7), P(300,b,0.7)], null, '#8f5038', 1);
   },
   stonewall(){
-    for(const [a0, a1] of [[12, 160], [300, 448]]){
+    if(!state.openLot) for(const [a0, a1] of [[12, 160], [300, 448]]){
       box(a0, a1, -10, -2, 0, 22, '#b3ada2', '#a19b90', '#8a857b');
       for(let a = a0 + 6; a < a1; a += 13) F(a, a+8, 4 + (a % 3)*3, 11 + (a % 3)*3, '#8f897e', null, 0, -1.6);
     }
@@ -197464,7 +197494,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseFrontGable(186, 274, -96, -110, 102, 122, 4, c.roof, c.trim, 1, { back0:true, barge:c.trim });
     /* (the near side of the yard fence before the front garden wall it ends against -- W37) */
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
-    for(const [a0, a1] of [[6, 195], [265, 454]]){
+    if(!state.openLot) for(const [a0, a1] of [[6, 195], [265, 454]]){
       // (the wall itself: one piece with the yard wall -- yardFence.join; its stones here)
       for(let a = a0 + 6; a < a1; a += 13) F(a, a+8, 4 + (a % 3)*3, 11 + (a % 3)*3, '#8f897e', null, 0, -1.6);
     }
@@ -198660,7 +198690,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseSideWins(60, 400, -160, -480, [[36,96],[146,206]], c.trim);
   },
   hedgeBalls(){
-    for(const [a0, a1] of [[6, 190], [270, 454]]){
+    if(!state.openLot) for(const [a0, a1] of [[6, 190], [270, 454]]){
       // (the hedge itself: one piece with the yard hedge -- yardFence.join; its balls here)
       for(let a = a0 + 8; a < a1; a += 16) ball(a, -12, 24, 7, '#5c8a4c');
     }
@@ -198755,11 +198785,11 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
+    for(const aa of [192, 268]) poly([P(aa,-109,100), P(aa,-89,110), P(aa,-109,110)], c.trim);   // (the brackets under the hood: before it)
     slab(188, 272, 110, 116, -88, -110, shade(c.roof,.85));
-    for(const aa of [192, 268]) poly([P(aa,-109,100), P(aa,-89,110), P(aa,-109,110)], c.trim);
     /* (the near side of the yard fence before the front garden wall it ends against -- W37) */
     if(!state.back) houseYardFence(this, this.liv[state.pal % this.liv.length], 'near');
-    for(const [a0, a1] of [[6, 195], [265, 454]]){
+    if(!state.openLot) for(const [a0, a1] of [[6, 195], [265, 454]]){
       // (the hedge itself: one piece with the yard hedge -- yardFence.join; its balls here)
       for(let a = a0 + 8; a < a1; a += 16) ball(a, -12, 24, 7, '#5c8a4c');
     }
@@ -198826,7 +198856,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     T(212, 400, -80, -40, 1.2, shade(c.trim,.86));
   },
   fence(c){
-    for(const [a0, a1] of [[12, 240], [360, 448]]){
+    if(!state.openLot) for(const [a0, a1] of [[12, 240], [360, 448]]){
       F(a0, a1, 26, 29, '#2a2a2e', null, 0, -6);
       F(a0, a1, 6, 8, '#2a2a2e', null, 0, -6);
       for(let a = a0 + 3; a < a1; a += 7) poly([P(a,-6,0), P(a+1.6,-6,0), P(a+1.6,-6,30), P(a+0.8,-6,34), P(a,-6,30)], '#2a2a2e');
@@ -198930,7 +198960,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    for(const [a0, a1] of [[4, 195], [265, 456]]){
+    if(!state.openLot) for(const [a0, a1] of [[4, 195], [265, 456]]){
       housePickets(a0, a1, -5, 36, '#f7f5ee');
       for(const aa of [a0 + 4, a1 - 4]) housePost(aa, -5, 42, '#f7f5ee');
     }
@@ -199014,7 +199044,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     for(const aa of [362, 448]){ cyl(aa, -84, 2, 114, 6, c.trim, shade(c.trim,1.02)); cyl(aa, -84, 110, 114, 8, shade(c.trim,.95)); }
     box(346, 464, -90, -76, 114, 124, c.trim, shade(c.trim,.92), shade(c.trim,.8));
     houseFrontGable(346, 464, -76, -120, 124, 150, 4, c.roof, c.trim, 1, { back0:true, barge:c.trim });
-    for(const [a0, a1] of [[6, 365], [445, 804]]){
+    if(!state.openLot) for(const [a0, a1] of [[6, 365], [445, 804]]){
       F(a0, a1, 30, 33, c.iron, null, 0, -6); F(a0, a1, 8, 10, c.iron, null, 0, -6);
       for(let a = a0 + 3; a < a1; a += 7) poly([P(a,-6,0), P(a+1.6,-6,0), P(a+1.6,-6,34), P(a+0.8,-6,38), P(a,-6,34)], c.iron);
       for(let a = a0 + 6; a < a1; a += 118) box(a-6, a+6, -12, 0, 0, 44, shade(c.brick,1.08), c.brick, shade(c.brick,.8));
@@ -199090,7 +199120,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
     this.garden(c);
-    for(const [a0, a1] of [[4, 180], [250, 456]]) housePickets(a0, a1, -5, 36, '#f4efe4');
+    if(!state.openLot) for(const [a0, a1] of [[4, 180], [250, 456]]) housePickets(a0, a1, -5, 36, '#f4efe4');
     for(const aa of [180, 250]) box(aa-4, aa+4, -9, -1, 0, 78, '#8a6848', '#7a5a3c', '#6a4e34');
     const arch = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*k/12; arch.push(P(215 + 35*Math.cos(t), -5, 78 + 22*Math.sin(t))); }
     for(let k = 0; k < 12; k++) poly([arch[k], arch[k+1]], null, '#7a5a3c', 4);
@@ -199187,7 +199217,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseHip(214, 326, -64, -110, 104, 120, 5, c.roof, { lo:false, hi:false });
   },
   fence(){
-    for(const [a0, a1] of [[4, 234], [306, 456]]){
+    if(!state.openLot) for(const [a0, a1] of [[4, 234], [306, 456]]){
       housePickets(a0, a1, -5, 36, '#f7f4ec');
       for(const aa of [a0 + 4, a1 - 4]) housePost(aa, -5, 42, '#f7f4ec');
     }
@@ -199438,7 +199468,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const c = this.liv[state.pal % this.liv.length];
     for(const aa of [36, 130, 230, 330, 424]) box(aa-3, aa+3, -69, -63, 3, 108, c.trim, shade(c.trim,.9), shade(c.trim,.76));
     houseProfileRoof(30, 430, this.prof, 10, c.roof, c.wall, { noEnds:true });
-    for(const [a0, a1] of [[4, 145], [215, 456]]){
+    if(!state.openLot) for(const [a0, a1] of [[4, 145], [215, 456]]){
       F(a0, a1, 26, 29, '#2a2a2e', null, 0, -5); F(a0, a1, 6, 8, '#2a2a2e', null, 0, -5);
       for(let a = a0 + 3; a < a1; a += 7) poly([P(a,-5,0), P(a+1.6,-5,0), P(a+1.6,-5,30), P(a+0.8,-5,34), P(a,-5,30)], '#2a2a2e');
     }
@@ -199596,7 +199626,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseFrontGable(222, 588, -68, -170, 254, 320, 8, c.roof, c.trim, 1, { valley:[-170, bR], barge:c.trim, gable:shade(c.trim,.96) });
     faceCircle(405, -67.6, 280, 13, c.trim, shade(c.trim,.7), 1);
     faceCircle(405, -67.4, 280, 9, '#34424b');
-    for(const [a0, a1] of [[8, 370], [440, 802]]){
+    if(!state.openLot) for(const [a0, a1] of [[8, 370], [440, 802]]){
       box(a0, a1, -20, -8, 0, 22, '#4f7a42', '#426a38', '#3a5e32');
       for(let a = a0 + 8; a < a1; a += 16) ball(a, -14, 22, 7, '#4f7a42');
     }
@@ -199770,7 +199800,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
   },
   fore(p){
     const c = this.liv[state.pal % this.liv.length];
-    for(const [a0, a1] of [[6, 365], [445, 804]]){
+    if(!state.openLot) for(const [a0, a1] of [[6, 365], [445, 804]]){
       F(a0, a1, 26, 29, c.iron, null, 0, -5); F(a0, a1, 6, 8, c.iron, null, 0, -5);
       for(let a = a0 + 3; a < a1; a += 7) poly([P(a,-5,0), P(a+1.6,-5,0), P(a+1.6,-5,30), P(a+0.8,-5,34), P(a,-5,30)], c.iron);
     }
@@ -199828,7 +199858,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
         poly([P(a+2,b+0.4,z0+5), P(a+6,b+0.4,z0+5), P(a2-2,b+0.4,z1-5), P(a2-6,b+0.4,z1-5)], c.timber); } }
   },
   hedge(){
-    for(const [a0, a1] of [[16, 200], [360, 792]]){
+    if(!state.openLot) for(const [a0, a1] of [[16, 200], [360, 792]]){
       box(a0, a1, -18, -6, 0, 26, '#5c8a4c', '#4f7a42', '#426a38');
       for(let a = a0 + 8; a < a1; a += 16) ball(a, -12, 26, 7, '#5c8a4c');
     }
@@ -200031,22 +200061,26 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const k = 80/120, zE = 110 - 12*k;
     this.fret(98, 362, d > 0 ? -117.6 : -432.4, zE - 7, c);
   },
-  fore(p){
-    const c = this.liv[state.pal % this.liv.length];
-    houseFrontGable(190, 270, -116, -130, 104, 124, 4, c.roof, c.trim, 1, { back0:true, barge:c.trim });
+  /* (the clothesline stands past the house's far side: before the house from the street and from behind, never in fore(), which goes over its
+     roof -- Sir, 2026-12-31, the flags on the roof) */
+  line(){
     for(const aa of [30]) for(const b of [-200, -360]) cyl(aa, b, 0, 100, 2.5, '#8a6848');
     poly([P(30,-200,96), P(30,-280,90), P(30,-360,96)], null, '#e8e4da', 1);
     for(const [b, col] of [[-230,'#e0602a'],[-262,'#f7f4ec'],[-300,'#3f6bd6'],[-330,'#f2d36a']]) S(30, b-12, b+12, 70, 91, col);
+  },
+  fore(p){
+    const c = this.liv[state.pal % this.liv.length];
+    houseFrontGable(190, 270, -116, -130, 104, 124, 4, c.roof, c.trim, 1, { back0:true, barge:c.trim });
     houseProp('breadfruit', () => { labTree(400, -80, { zt: 90, tr: 6, R: 18, zr: 118, br: 30, zc: 142, cr: 30, n: 5, leaf: '#3f7a3e', bark: '#6b5038' }); for(const [x, z] of [[392,118],[412,132],[384,140]]) ball(x, -60, z, 5, '#9ac05a'); });
   },
   draw(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.yard(c);
+    this.yard(c); this.line();
     this.body(c, 1);
   },
   back(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.yard(c); this.fore(p);
+    this.yard(c); this.line(); this.fore(p);
     this.body(c, -1);
     houseProp('barrel', () => { cyl(370, -440, 0, 40, 12, '#3f5a3a', '#4f6a48'); });
   }
@@ -202821,6 +202855,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     setLivery(i){ state.pal = i || 0; },
     /* a house drawn without its front garden wall and near yard side, and those in pieces for the scene to sort (houseWallPieces) */
     setWallOut(v){ state.wallOut = !!v; },
+    /* a plan house: drawn with none of the kit's own fence, front or yard (planHomes) */
+    setOpenLot(v){ state.openLot = !!v; },
+    planFence(g, G, k, f, c, pts, legs, s, zk){ this.yardKit(g, G, k, () => planFenceRun(f, c, pts, legs, s, zk)); },
     wallPieces(name, len){ const sh = BY_NAME.get(name); return sh && sh.liv ? houseWallPieces(sh, len) : []; },
     /* the scene's sidewalk palette (its d: pave, paveB, paveEdge as numbers) */
     setCityPave(d){
@@ -245624,7 +245661,7 @@ class WorldScene extends Phaser.Scene {
       const still = p.kind === "shrub" || p.kind === "bed" || p.kind === "tree" || p.kind === "bench";
       const sit = p.kind === "bench" ? parkBenchSitters(p) : null;                    // (who sits on it now: PARK BENCH SITTERS)
       const pk = "pp|" + p.kind + "|" + Math.round(x) + "," + Math.round(y) + (sit ? "|s" + sit.map(q => q.seed).join(".") : "");
-      vq.push({ depth: x + y, fn: (g0, t) => {
+      vq.push({ depth: p.key !== undefined ? p.key : x + y, fn: (g0, t) => {
         const g1 = this.propLayer(g0, x, y);
         const body = (g) => {
         const K = this.K;
@@ -247193,17 +247230,43 @@ class WorldScene extends Phaser.Scene {
   /* the plan's houses and their garages (planHomes), each one cached unit in its hood's paint */
   queuePlanHomes(vq, cullSpan){
     const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
+    const near = [], bx = this.botX, by = this.botY, fix = new Map(), he = [[bx - 6, by - 6], [bx + 6, by - 6], [bx + 6, by + 6], [bx - 6, by + 6]], on = this.ow && this.ow.on && !this.ow.deck;
+    const see = p => { p.key = p.key0; near.push(p); }, yards = [];   // (each frame from the settled keys: planOrder)
     for(const h of planHomes(grid).list){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
+      if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, 420)) see(h);
+      if(!h.yard) continue; yards.push(h);
+      for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
+      for(const p of h.yard.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) see(p);
+    }
+    const plants = planHomes(grid).garden.filter(p => Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400); for(const p of plants) see(p);
+    /* (what he is before goes under him, what he is behind over him, and the rest kept in order round them) */
+    if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
+        if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
+      if(fix.size) planSettle(near, fix, 12, new Set(near)); }
+    for(const h of near){ if(!h.lib) continue;
       const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
       const flank = (e.dv.x + e.dv.y) > 0, rear = (e.rv.x + e.rv.y) < 0, key = "plh|" + h.lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + h.paint;
       if(!h.path && !h.host) planHomePathOf(grid, h);
-      this.queueUnitStrips(vq, ux, uy, e.dv, e.rv, h.u.w, h.sh.dd*h.sc, 0, (g) => this.bcDraw(g, key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
+      if(this._unitKeys){ const xs = h.quad.map(q => q[0]), ys = h.quad.map(q => q[1]); this._unitKeys.push({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), k: h.key }); }
+      vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
         this.planHomePath(gg, h);
-        const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0);
-        try { LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear); } finally { sh._host = h0; } })));
+        const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0); LIB.setOpenLot(true);
+        try { LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear); } finally { sh._host = h0; LIB.setOpenLot(false); } })) });
     }
-    this.queueParkPlants(vq, planHomes(grid).garden.filter(p => Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400));
+    for(const h of yards) this.queuePlanYard(vq, h);
+    this.queueParkPlants(vq, plants);
+  }
+  /* a plan house's yard: its fence a run at a time (planFenceRun, in the house's own paint), its pieces, and the slabs under them -- flat, so before all */
+  queuePlanYard(vq, h){
+    const Y = h.yard, tag = Math.round(h.ux) + "," + Math.round(h.uy), c = planHomeLiv(h.lib, h.hood, h.paint) || {}, zk = h.sc*(h.sh.zs === undefined ? 1.5 : h.sh.zs);
+    for(const p of Y.flats) if(this.visWorldPt(p.x, p.y, 120, 20)) vq.push({ depth: p.x + p.y - 1500, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyf|" + tag + "|" + Math.round(p.x), p.x, p.y, gg => {
+      const W = (a, b) => this.W(p.x + p.c*a - p.s*b, p.y + p.s*a + p.c*b, 0.4), [a0, a1, b0, b1] = p.box, q = (x0, x1, y0, y1, col) => this.quadOn(gg, [W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col);
+      q(a0, a1, b0, b1, 0xa29c90); q(a0, a1, b0, b1 - 1.4, 0xc9c3b6); for(let a = a0 + 20; a < a1 - 4; a += 20) q(a, a + 1, b0, b1 - 1.4, 0xa8a296); for(let b = b0 + 20; b < b1 - 4; b += 20) q(a0, a1, b, b + 1, 0xa8a296); }) });
+    for(const p of Y.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyr|" + tag + "|" + p.leg, p.x, p.y, gg =>
+      LIB.planFence(gg, (a, b, z) => this.W(p.x + a, p.y + b, z), this.K, Y.f, c, Y.fence.map(q => [q[0] - p.x, q[1] - p.y]), [p.leg], h.sc, zk)) });
+    for(const p of Y.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyp|" + tag + "|" + p.k + p.n + "|" + Math.round(p.ox) + "," + Math.round(p.oy), p.x, p.y, gg =>
+      LIB.yardKit(gg, (a, b, z) => this.W(p.ox + p.c*a - p.s*b, p.oy + p.s*a + p.c*b, z), this.K, p.draw)) });
   }
   /* the front path carried on from the lot's front to the walk, where the outline bows off it (planHomePathOf) */
   planHomePath(g, h){
@@ -290413,10 +290476,23 @@ function plLots(P){
      2. a COTTAGE (the same kit houses at PLAN_HOMES.small, their doors still the true size) where a full lot does not fit;
      3. a CORNER HOUSE across a corner or a tight bend, facing out of it (cornerBow), its path carried on to the walk;
      4. what is left inside is the block's shared garden: trees and shrubs (planHomeGarden).
+   YARDS (Sir, 2026-12-31: "certain houses have a yard and others don't and the ones that do will have it fenced in"; "you'll have to adjust the
+   kit these lots are all irregular"): a house with free ground behind it may have a yard (PLAN_HOMES.yard), run back as far as the block lets it,
+   its back line slanted where the ground is; ONE fence runs round the whole lot, open only at the front path (planYardFence, the kit's
+   planFenceRun: any line, any heading). Every other house stands open, with no fence at all: the kit's own are never drawn here (setOpenLot).
+   THE ORDER on lots at every angle: planOrder -- by which really stands in front, never by middles alone.
    Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
    (hoodShopLab: e, u.start), its scale h.sh.sc. */
-const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.22, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 }, hoods: {
+const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.22, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
+  /* most: how far back a yard may run; least: less than this is no yard; slant: how much deeper one side may be; clear: kept from any other lot;
+     share: how many of the houses with the room have one */
+  yard: { most: 440, first: 260, least: 130, slant: 220, clear: 28, share: 0.85, inset: 9 },
+  /* (a kit house with no fence of its own: what it has when it has a yard) */
+  fence: { "Bywater Shotgun": { style: "iron", h: 32, col: "#2a2a2e" }, "Bridgetown Chattel House": { style: "picket", h: 36, col: "trim" }, "Harvest Farmhouse": { style: "picket", h: 36, col: "trim" },
+           "Watch Hill Shingle Cottage": { style: "picket", h: 36, col: "trim" }, "Driftwood Craftsman": { style: "hedge", h: 24, col: "#5c8a4c" }, "Pasadena Airplane Bungalow": { style: "wall", h: 22, col: "#b3ada2" } },
+  hoods: {
   "Sugar Hill": {
+    yard: ["vegbed", "clothesline", "table", "gnomes", "rainbarrel", "hibiscus", "pbench", "hollyhocks", "hives"],
     one: ["Gingerbread Victorian", "Bywater Shotgun", "Marigny Creole Cottage", "Rosewood Queen Anne", "Wickham Gothic Cottage", "Bridgetown Chattel House", "Gambrel Dutch Colonial"],
     two: ["Harvest Farmhouse", "Magnolia Greek Revival", "Watch Hill Shingle Cottage"],
     trim: "#fffdf8",
@@ -290425,6 +290501,7 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.2
              { wall: "#ff9f6b", alt: "#ffe2b8", door: "#7a2f6a", roof: "#5e4152" }, { wall: "#b04f9e", alt: "#ffd0ea", door: "#2f7fc4", roof: "#46395a" } ],
     keep: ["plb46510,9062"] },
   "University": {
+    yard: ["grill", "table", "quarterpipe", "compost", "vegbed", "clothesline", "rainbarrel", "pbench", "hops"],
     one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Cranberry Saltbox", "Nantucket Cape", "Hollyhock Storybook", "Gambrel Dutch Colonial"],
     two: ["Beacon Hill Georgian", "Heron Tudor", "Pasadena Airplane Bungalow", "Lafayette Second Empire"],
     trim: "#eadfbe",
@@ -290521,18 +290598,130 @@ function planHomes(grid){
       return { got, taken, cover, corners }; };
     let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; }
     best.corners(); out.push(...best.got);
+    planYards(best.got, best.taken, inside, apart, S, mulberry32(seed ^ 0x7a2d));
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
     const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = [], lots = best.taken, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
     for(let t = Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
       if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
       const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
       mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }
+    for(const h of best.got) if(h.yard) mine.push(...h.yard.trees);
+    planOrder(best.got, mine);
     garden.push(...mine);
   }
   const H = new Map(), GH = new Map(), put = (M, h, r) => { for(let i = Math.floor((h.cx - r)/BLOCK); i <= Math.floor((h.cx + r)/BLOCK); i++) for(let j = Math.floor((h.cy - r)/BLOCK); j <= Math.floor((h.cy + r)/BLOCK); j++){
     const k = i + "," + j; if(!M.has(k)) M.set(k, []); M.get(k).push(h); } };
-  for(const h of out) put(H, h, h.r); for(const p of garden){ p.cx = p.x; p.cy = p.y; put(GH, p, 60); }
+  for(const h of out) put(H, h, h.r + (h.yard ? h.yard.deep : 0)); for(const p of garden){ p.cx = p.x; p.cy = p.y; put(GH, p, 60); }
   return (P._homes = { list: out, H, garden, GH });
+}
+/* THE YARDS of one block's houses (PLAN_HOMES.yard): h.yard = { eL, eR (how far back past the lot, at its low and its high side), fence (the
+   path, world), runs (its pieces, each its own item), pieces (HOUSE_YARD_KIND's, on the street's own angle), flats, trees } */
+function planYards(list, taken, inside, apart, S, R){
+  const Y = PLAN_HOMES.yard, at = (h, a, b) => [h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b], D = h => h.sh.dd*h.sc;
+  const quad = (h, eL, eR, m) => { const Q = [at(h, -m, -D(h)), at(h, h.u.w + m, -D(h)), at(h, h.u.w + m, -D(h) - eR - m), at(h, -m, -D(h) - eL - m)];
+    const x = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0])/4, y = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1])/4; Q.m = [x, y, Math.max(...Q.map(q => Math.hypot(q[0] - x, q[1] - y)))]; return Q; };
+  const got = [], fits = (h, eL, eR, mine) => { const Q = quad(h, eL, eR, Y.clear); return inside(quad(h, eL, eR, 4)) && !taken.some(t => t !== mine && t !== h.lotQ && !apart(t, Q)); };
+  const homes = list.filter(h => !h.host).map(h => ({ h, k: R() })).sort((p, q) => p.k - q.k).map(p => p.h);
+  for(const h of homes) h.lotQ = taken.find(t => { const c = [h.cx, h.cy], m = [(t[0][0] + t[2][0])/2, (t[0][1] + t[2][1])/2]; return Math.hypot(c[0] - m[0], c[1] - m[1]) < 3; });
+  for(const h of homes){ if(R() > Y.share) continue;
+    let eL = 0, eR = 0; while(eL < Y.first && fits(h, eL + 20, eR + 20, null)) eL = eR = eL + 20;
+    /* (one side deeper than the other, where the block or the next lot cuts across) */
+    for(const side of R() < 0.5 ? [0, 1] : [1, 0]) for(;;){ const l = eL + (side ? 0 : 20), r = eR + (side ? 20 : 0); if(Math.max(l, r) > Y.first || Math.abs(l - r) > Y.slant || !fits(h, l, r, null)) break; eL = l; eR = r; }
+    if((eL + eR)/2 < Y.least) continue;
+    const q = quad(h, eL, eR, 0); taken.push(q); got.push({ h, eL, eR, q }); }
+  /* (then each on into what is still free) */
+  for(const g of got){ const grow = (l, r) => Math.max(l, r) <= Y.most && Math.abs(l - r) <= Y.slant && fits(g.h, l, r, g.q) && (g.eL = l, g.eR = r, true);
+    while(grow(g.eL + 20, g.eR + 20)); while(grow(g.eL + 20, g.eR)); while(grow(g.eL, g.eR + 20));
+    const q = quad(g.h, g.eL, g.eR, 0); taken[taken.indexOf(g.q)] = q; g.q = q; }
+  for(const { h, eL, eR } of got) h.yard = planYardOf(h, eL, eR, at, D(h), S, R);
+}
+function planYardOf(h, eL, eR, at, D, S, R){
+  const i = PLAN_HOMES.yard.inset, w = h.u.w, sc = h.sc, e = LIB.get(h.lib), f = e.yardFence || PLAN_HOMES.fence[h.lib] || { style: "picket", h: 36, col: "trim" };
+  /* the way in: the gap the kit's own front fence leaves for the path, or the door's width of one */
+  const mir = (h.e.dv.x + h.e.dv.y) <= 0 && h.sh.mirror !== false, so = LIB.vol(h.lib).solids, end = (re, k) => { const q = so.find(v => re.test(v.name || "") && v.poly); return q ? Math[k](...q.poly.map(p => p[0])) : null; };
+  let g0 = end(/^(fence|hedge|wall) L$/, "max"), g1 = end(/^(fence|hedge|wall) R$/, "min"); if(g0 === null || g1 === null){ g0 = e.door[0] - 42; g1 = e.door[0] + 42; }
+  if(mir) [g0, g1] = [h.sh.ww - g1, h.sh.ww - g0]; g0 *= sc; g1 *= sc;
+  { const m = (g0 + g1)/2, k = Math.max((g1 - g0)/2, 44); g0 = m - k; g1 = m + k; }   // (never narrower than he is: a cottage's)
+  const b0 = -9*sc, C = [[g1, b0], [w - i, b0], [w - i, -(D + eR) + i], [i, -(D + eL) + i], [i, b0], [g0, b0]], fence = [], runs = [];
+  for(let k = 0; k < C.length - 1; k++){ const p = C[k], q = C[k + 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/150)); for(let t = 0; t < n; t++) fence.push(at(h, p[0] + (q[0] - p[0])*t/n, p[1] + (q[1] - p[1])*t/n)); }
+  fence.push(at(h, C[5][0], C[5][1]));
+  for(let k = 0; k < fence.length - 1; k++){ const p = fence[k], q = fence[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*7, ny = (q[0] - p[0])/l*7;
+    runs.push({ leg: k, x: (p[0] + q[0])/2, y: (p[1] + q[1])/2, quad: [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]] }); }
+  /* what is in it: a tree and two or three things of a family's, clear of the fence, the house and each other, square to the lot (turned by quarters
+     so its faces are the ones the eye sees) */
+  const Y = { eL, eR, deep: Math.max(eL, eR), f, fence, runs, pieces: [], flats: [], trees: [], solids: [] };
+  let th = Math.atan2(h.e.dv.y, h.e.dv.x); while(th > Math.PI/4) th -= Math.PI/2; while(th <= -Math.PI/4) th += Math.PI/2;
+  const c = Math.cos(th), sn = Math.sin(th), used = [], lab = (x, y) => [(x - h.ux)*h.e.dv.x + (y - h.uy)*h.e.dv.y, (x - h.ux)*h.e.rv.x + (y - h.uy)*h.e.rv.y];
+  const inY = (x, y, m) => { const [a, b] = lab(x, y); return a > i + m && a < w - i - m && b < -D + 10 - m*0.4 && b > -(D + eL + (eR - eL)*a/w) + i + m; };
+  const spot = (B, m) => { for(let t = 0; t < 60; t++){ const [x, y] = at(h, 30 + R()*(w - 60), -D - R()*Math.max(eL, eR)), W = (a, b) => [x + c*a - sn*b, y + sn*a + c*b];
+      const Q = [[B[0], B[2]], [B[1], B[2]], [B[1], B[3]], [B[0], B[3]]].map(q => W(q[0], q[1])), r = Math.hypot(B[1] - B[0], B[3] - B[2])/2, mx = (Q[0][0] + Q[2][0])/2, my = (Q[0][1] + Q[2][1])/2;
+      if(!Q.every(q => inY(q[0], q[1], m)) || used.some(u => Math.hypot(u[0] - mx, u[1] - my) < u[2] + r + 14)) continue;
+      used.push([mx, my, r]); return { x, y, W, Q }; } return null; };
+  const lay = (k, x, y, o) => { const K = HOUSE_YARD_KIND[k], W = (a, b) => [x + c*a - sn*b, y + sn*a + c*b];
+    K.parts.forEach((p, n) => { const [kx, ky] = W(p.key[0], p.key[1]), B = planYardBox(K), hw = K.parts.length > 1 ? [n ? 0 : B[0], n ? B[1] : 0] : [B[0], B[1]];
+      Y.pieces.push({ k, n, x: kx, y: ky, ox: x, oy: y, c, s: sn, h: K.h || 100, draw: V => p.draw(V, o || {}), quad: [[hw[0], B[2]], [hw[1], B[2]], [hw[1], B[3]], [hw[0], B[3]]].map(q => W(q[0], q[1])) }); });
+    for(const q of K.solid) if(q.length === 3){ const v = W(q[0], q[1]); Y.solids.push([v[0], v[1], v[0], v[1], q[2]]); }
+      else { const hb = Math.min(q[1] - q[0], q[3] - q[2])/2, am = (q[0] + q[1])/2, bm = (q[2] + q[3])/2, long = q[1] - q[0] > q[3] - q[2];   // (a box as a thick line down its middle)
+        const u = long ? W(q[0] + hb, bm) : W(am, q[2] + hb), v = long ? W(q[1] - hb, bm) : W(am, q[3] - hb); Y.solids.push([u[0], u[1], v[0], v[1], hb]); } };
+  for(const p of runs) Y.solids.push([fence[p.leg][0], fence[p.leg][1], fence[p.leg + 1][0], fence[p.leg + 1][1], 6]);
+  const L = S.yard.slice(), n = 2 + (R() < 0.5 ? 1 : 0); let put = 0;
+  while(L.length && put < n){ const k = L.splice(Math.floor(R()*L.length), 1)[0], table = k === "table", B = table ? [-70, 70, -34, 34] : planYardBox(HOUSE_YARD_KIND[k]), p = spot(B, 16); if(!p) continue; put++;
+    if(table){ lay("ptable", p.x, p.y); for(const [a, t] of [[-48, 0], [48, Math.PI]]) lay("chair", p.x + c*a, p.y + sn*a, { th: t }); } else lay(k, p.x, p.y);
+    if(table || k === "grill") Y.flats.push({ x: p.x, y: p.y, c, s: sn, box: [B[0] - 6, B[1] + 6, B[2] - 6, B[3] + 6] }); }
+  const t = spot([-50, 50, -50, 50], 20); if(t) Y.trees.push({ kind: "tree", x: t.x, y: t.y, h: 0.75 + R()*0.2, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: R() < 0.4 ? "young" : "mature", R: 20 });
+  return Y;
+}
+/* what a yard kind covers, about its own place: [a0, a1, b0, b1] */
+function planYardBox(K){
+  const B = [Infinity, -Infinity, Infinity, -Infinity];
+  for(const q of K.solid.concat(K.foot || [])){ const v = q.length === 3 ? [q[0] - q[2], q[0] + q[2], q[1] - q[2], q[1] + q[2]] : q; B[0] = Math.min(B[0], v[0]); B[1] = Math.max(B[1], v[1]); B[2] = Math.min(B[2], v[2]); B[3] = Math.max(B[3], v[3]); }
+  for(const p of K.parts){ B[2] = Math.min(B[2], p.key[1] - 16); B[3] = Math.max(B[3], p.key[1] + 16); }
+  return B;
+}
+/* WHICH STANDS IN FRONT, on lots at any angle. A key is one number, and a lot's middle only orders lots that stand square to the world: turned, or
+   beside one of another depth, the garage nearer the eye went under its neighbour's fence (Sir, 2026-12-31). So each thing's ground (quad) is
+   measured against each other's that it can cover on screen: a line along a side of either with the two on either side of it says which is in
+   front (1: B in front of A; -1: behind; 0: they never cover each other), and the keys are moved until every such pair is in order. */
+function planFront(A, B){
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity; for(const q of A){ const t = q[0] - q[1]; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const q of B){ const t = q[0] - q[1]; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
+  if(a1 <= b0 + 1 || b1 <= a0 + 1) return 0;
+  let got = 0;
+  for(const [P, Q, sg] of [[A, B, 1], [B, A, -1]]){ const n = P.length; let ar = 0; for(let i = 0; i < n; i++){ const p = P[i], q = P[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }
+    for(let i = 0; n > 1 && i < n; i++){ const p = P[i], q = P[(i + 1) % n]; let nx = q[1] - p[1], ny = p[0] - q[0]; if(ar < 0){ nx = -nx; ny = -ny; } const l = Math.hypot(nx, ny) || 1, f = (nx + ny)/l;
+      if(Math.abs(f) < 0.02 || !Q.every(v => (v[0] - p[0])*nx + (v[1] - p[1])*ny > -2*l)) continue;
+      const d = (f > 0 ? 1 : -1)*sg; if(got && got !== d) return 0; got = d; } }
+  return got;
+}
+function planOrder(homes, plants){
+  const I = [];
+  for(const h of homes){ const v = LIB.vol(h.lib).foot, sh = h.sh, as = v.map(p => p[0]), a0 = Math.min(...as), a1 = Math.max(...as), W = (a, b) => { const q = hoodShopWorld(h.e, h.u, sh, a, b); return [q.x, q.y]; };
+    const bs = v.map(p => p[1]), b0 = h.host ? Math.min(...bs) : -(sh.dd - 10), b1 = h.host ? Math.max(...bs) : -15; h.quad = [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)];
+    /* (its key begins at its front line's own, so whoever is on the walk before it is before it) */
+    const eb = h.e.rv.x + h.e.rv.y, k0 = h.ux + h.uy, k1 = k0 + (h.e.dv.x + h.e.dv.y)*h.u.w; h.key = eb > 0 ? Math.min(h.cx + h.cy, k0, k1) : Math.max(h.cx + h.cy, k0, k1); h.big = 1; I.push(h);
+    if(h.yard) for(const p of h.yard.runs.concat(h.yard.pieces)){ p.key = p.x + p.y; I.push(p); } }
+  for(const p of plants){ p.quad = [[p.x - 8, p.y - 8], [p.x + 8, p.y - 8], [p.x + 8, p.y + 8], [p.x - 8, p.y + 8]]; p.key = p.x + p.y; I.push(p); }
+  for(const p of I){ p.front = []; p.back = []; p.qr = Math.max(...p.quad.map(q => Math.hypot(q[0] - p.quad[0][0], q[1] - p.quad[0][1]))); }
+  for(let i = 0; i < I.length; i++) for(let j = i + 1; j < I.length; j++){ const A = I[i], B = I[j]; if(Math.hypot(A.quad[0][0] - B.quad[0][0], A.quad[0][1] - B.quad[0][1]) > 700 + A.qr + B.qr) continue;
+    const d = planFront(A.quad, B.quad); if(d > 0){ A.front.push(B); B.back.push(A); } else if(d < 0){ B.front.push(A); A.back.push(B); } }
+  planSettle(I, null, 200); for(const p of I) p.key0 = p.key;
+}
+/* the keys moved until each thing is under what stands in front of it; fix: a Map of keys not to move (what he is before or behind). A small thing gives way to a house;
+   only: the ones in play (a frame's: the rest keep their keys) */
+function planSettle(I, fix, most, only){
+  const free = p => !(fix && fix.has(p));
+  for(let n = 0; n < most; n++){ let moved = false;
+    for(const A of I) for(const B of A.front){ if(only && !only.has(B)) continue; const d = A.key + 1 - B.key; if(d <= 0) continue; const fa = free(A), fb = free(B); if(!fa && !fb) continue; moved = true;
+      const wa = !fa ? 0 : !fb ? 1 : A.big === B.big ? 0.5 : A.big ? 0 : 1; A.key -= d*wa + (wa ? 0.01 : 0); B.key += d*(1 - wa) + (wa < 1 ? 0.01 : 0); }
+    if(!moved) return n; }
+  return -1;
+}
+/* a plan house's volume: the kit's without its own fences (its yard's are planYards') */
+const _planVol = new Map();
+function planHomeVol(lib){
+  let v = _planVol.get(lib); if(v) return v; v = LIB.vol(lib);
+  const solids = v.solids.filter(q => !/^(yard fence|fence [LR]$|hedge [LR]$|wall [LR]$)/.test(q.name || ""));
+  if(solids.length !== v.solids.length){ v = Object.assign({}, v, { solids }); v.bound = volBoundary(v); v.boundN = null; }
+  _planVol.set(lib, v); return v;
 }
 /* THE PLAN'S HOUSES' DRIVES (hoodDrivewaysOf's records, so the apron, the way up, the car on it and the clear kerb are the Flats' own):
    each garage's, out over the walk to the kerb line that runs past it, which is dropped there (plDriveCut). The frame is moved out so
@@ -290559,7 +290748,7 @@ function planHomeAt(grid, x, y, m, fn){
   if(!grid || !grid.plan) return null;
   const L = planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
   for(const h of L){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
-    const sh = h.sh, q = hoodShopLab(h.e, h.u, sh, x, y), v = LIB.vol(h.lib), M = m/q.SC;
+    const sh = h.sh, q = hoodShopLab(h.e, h.u, sh, x, y), v = planHomeVol(h.lib), M = m/q.SC;
     if(q.a < v.lot.a0 - M || q.a > v.lot.a1 + M || q.b < v.lot.b0 - M || q.b > v.lot.b1 + M) continue;
     const r = fn(h, sh, v, q); if(r !== null) return r; }
   return null;
@@ -290567,6 +290756,8 @@ function planHomeAt(grid, x, y, m, fn){
 function planHomeSolidAt(grid, x, y, R){
   if(!grid || !grid.plan) return null;
   for(const p of planHomes(grid).GH.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
+  for(const h of planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
+    for(const q of h.yard.solids) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
   return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
 }
 const PLAN_HOME_PLANT = { type: "housing", plant: true };

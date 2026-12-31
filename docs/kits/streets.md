@@ -308,6 +308,13 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   square to the frontages that bend gently; cottages (the same kit houses at scale 1.0, doors true size) where a full lot does not fit; corner houses facing
   out of a corner or bend; shared gardens in what is left. A garage takes only its own depth. Each hood has its own houses and its own paint,
   never the Flats' colours; a new hood is a line in `PLAN_HOMES.hoods`. Blocks the city plan map gives to a school, campus or dorms are in `keep`.
+- **Yards (2026-12-31; Sir: "certain houses have a yard and others don't and the ones that do will have it fenced in"; "you'll have to adjust the kit these lots are all irregular")** (`PLAN_HOMES.yard`,
+  `planYards`). A house with free ground behind it may have a yard, run back as far as the block lets it, its back line slanted where the ground is; one fence runs round the
+  whole lot, open only at the front path (`LIB.planFence`: the kit's picket, iron, hedge and wall along any line). Every other house has no fence at all: the kit's own are
+  never drawn on the plan (`LIB.setOpenLot`), nor solid (`planHomeVol`).
+- **Order on lots at any angle** (`planFront`, `planOrder`): never by middles. A line along a side of either thing with the two on either side of it says which is in front, and the
+  keys are moved until every pair that can cover each other is in order; each frame he, too, is measured against what is near him the same way. A kit house on a turned lot also
+  needs its overhangs' undersides, its brackets before its hoods, and nothing of its far side in `fore()`.
 - **Not built yet on the plan (stage 6):** (Sugar Hill's and University's houses apart) its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
