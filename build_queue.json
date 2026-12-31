@@ -5671,6 +5671,27 @@
 "orig_group": "Season One: The Flats (build in order)"
 },
 {
+"id": "kerb-climb-lesson",
+"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the mini game -- he rolls at the ledge and two taps of the street cluster's orange kerb climb button (or Space) lift the front, then the back, as each pair of wheels meets the step; a miss bumps him back to the mat, two clean climbs win, Jules comes over (\"You got it!\") and the end card. After it Jules skates the ledge, and the snapped-board Ollie waits a cool-down (KC_COOL: 5 min, then away from the park and back)",
+"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "built",
+"orig_group": "Season One: The Flats (build in order)",
+"test": "?test=kerb-climb"
+},
+{
+"id": "street-button-cluster",
+"title": "The street cluster (Sir, 2026-12-31: \"let's make it the go button from the bottom and give tipsy his break button too ... the look behind button but give it the view changes ... The hop button will be visible but ghosted until you earn it and so will the curb climb button\"): the races' four round buttons bottom right while he drives in the open -- orange KERB CLIMB (no longer automatic: one press as he meets a shop's step or the park's ledge; ghosted till he has it; the lesson's two taps), red BRAKE (from the start), purple eye CYCLE VIEW (1-2-3), teal HOP = the Ollie (ghosted till won; replaces the pink Ollie pill). Keys: Space climb, Shift hop, C view, down/S brake. The action pills sit above it while it shows",
+"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
+"deps": [
+"kerb-climb-lesson"
+],
+"status": "built",
+"orig_group": "Season One: The Flats (build in order)"
+},
+{
 "id": "so-trophies",
 "title": "Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward)",
 "spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",

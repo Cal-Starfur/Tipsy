@@ -23734,7 +23734,8 @@ function hoodShopYardSolidAt(grid, x, y, R){
    A step across a walk-in's doorway (an entry's `fsteps`: lab a0..a1 along the frontage, b0..b1 out onto the pavement, z its top, in draw()'s
    own frame -- the box draw() stands there) was open: he drove through it flat. Placed once per grid (hoodShopWorld, as the posts are), filed by
    cell. Till he has Kerb Climb (kerbClimbHas, the side mission's record) it is solid (hoodShopStepSolidAt, in solidAt) -- the road kerbs never
-   are; with it he rides up onto it and down (hoodShopStepZAt -> ow.stepZ, kerbStepTick, in botZ's stack). */
+   are; with it, still solid till he presses the street cluster's kerb climb button as he meets it (KERB CLIMB BY THE BUTTON: kerbClimbPress,
+   Sir 2026-12-31), then he rides up onto it and down (hoodShopStepZAt -> ow.stepZ, kerbStepTick, in botZ's stack). */
 let _hstGrid = null, _hoodSteps = null;
 function hoodShopStepsOf(grid){
   if(_hstGrid === grid && _hoodSteps) return _hoodSteps;
@@ -23775,7 +23776,8 @@ function hoodShopStepsNear(grid, x, y, R){
 }
 /* solid to him till he has Kerb Climb (or a story under way takes him in there: kerbStepOpen) */
 function hoodShopStepSolidAt(grid, x, y, R){
-  for(const r of hoodShopStepsNear(grid, x, y, R)) if(!kerbStepOpen(r.lib)) return r;
+  const has = kerbClimbHas();
+  for(const r of hoodShopStepsNear(grid, x, y, R)){ if(!kerbStepOpen(r.lib)) return r; if(has && !kerbClimbOpen(r.h)) return r; }   // (with the skill: up it by the button -- KERB CLIMB BY THE BUTTON, kerbClimbOpen)
   return null;
 }
 /* the step's height under his wheels (the highest tread they are on), 0 off them */
@@ -65526,6 +65528,13 @@ const KC = { walk: null, declined: false };
 const KC_SHOP = 'Palmline Bikes';
 /* the bay on the skate park's street pavement, a little west of its gate (SK_PLAN.GX0..GX1 on the south fence), facing south as both stand */
 function kcBay(){ return kcBay.c || (kcBay.c = hospBay((SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 150, SK_PLAN.Y1 + SIDEWALK_W*0.5)); }
+/* JULES IS THE TRIGGER, NOT A BAY (Sir, 2026-12-31: "Let's make Jules the trigger not this flag"): with the wheel aboard, Jules waits in the park
+   just in from its street gate (JULES_WAIT, julesSpot), the beacon over him; Tipsey stopped on the pavement out in front of the gate (within
+   KC_GATE.r of kcGateOut, the GPS's end) brings Jules out of the gate to him */
+const KC_GATE = { r: 200 };
+function kcGateOut(){ return { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.Y1 + SIDEWALK_W*0.5 }; }
+/* stopped near a point, playing (Jules's own triggers: the gate, the ledge's run-up) */
+function kcStoppedNear(scene, ow, p, r){ return !!p && scene.state === "play" && Math.abs(ow.vel) < KC_CALL.stopV && !ow.jump && Math.hypot(ow.px - p.x, ow.py - p.y) < r; }
 /* Jules: a skater off the people's roll (streetLook's skater kind, a seed of their own) */
 function kcJulesLook(){ return kcJulesLook.c || (kcJulesLook.c = streetLook(0x5a8c3, { type: 'skater' })); }
 /* where the story starts, for the map and for the stories that wait for it (storyPoint): the bike shop's door */
@@ -65553,7 +65562,7 @@ function kcAccept(){
   const sc = scn(), R = FU.run; if(!sc || !R || R.id !== 'kerb-climb') return;
   hospSayCard(null); cineBars(false);
   R.stage = 'fb:out'; KC.walk = null; KC.d.W2.leave = sc.time.now; KC.d.st = 'back'; KC.d.backT = sc.time.now;
-  fuNav(sc, kcBay(), "Driftwood Skate Park");
+  fuNav(sc, kcGateOut(), "Driftwood Skate Park");
 }
 function kcDecline(){
   const sc = scn(), R = FU.run; if(!sc) return;
@@ -65611,48 +65620,426 @@ function kcFinish(scene){
   const R = FU.run; if(!R || R.id !== 'kerb-climb') return;
   hospSayCard(null); cineBars(false); fuNavClear(scene);
   if(KC.walk && KC.walk.leave == null) KC.walk.leave = scene.time.now;
+  /* Jules back to his spot and off skating the ledge (KC.after); his next story waits out its cool-down (KC_COOL) */
+  { const M = KC.J && KC.J.meet; if(M && M.leave == null) M.leave = scene.time.now; KC.after = M ? { M } : null; if(!M) KC.J = null; }
+  KC.L = null; kcIdea(null);
   const first = !kerbClimbHas();
+  if(first) kcCoolSave({ t: Date.now(), away: false });
   R.stage = 'gone';
   missionComplete('kerb-climb');
   const shops = kerbStepShops();
   /* what it opened: the shops behind a step (their doors), and the stories that start inside them */
   const stories = KERB_GATED.filter(id => MISSIONS[id] && !storyDone(id)).map(id => MISSIONS[id].name);
-  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a shop's step now",
+  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a step now: the orange button, as he meets it",
     first && shops.length ? "Open to you: " + shops.join(", ") + (stories.length ? ". Stories inside: " + stories.join(", ") : "") : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
 }
 function kcTick(scene, ow){
-  const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now);
-  if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
-  if(R.stage === 'fb:out'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
+  const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now); kcCoolTick(ow); kcAfterTick(scene, now);
+  if(!R){ if(KC.J && !KC.after && !FU.run){ const p = kcJulesAt(now); if(!p || !scene.visWorldPt(p.x, p.y, 80, 180)){ KC.J = null; KC.L = null; kcIdea(null); } } return; }   // (a run let go of: Jules gone once nobody sees)
+  if(R.stage === 'fb:show' || R.stage === 'fb:lesson'){ if(!ow || !ow.on || scene.state === "tipped" || scene._inside){ kcLessonAbort(scene); return; } }
+  if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
+  if(R.stage === 'fb:out'){ if(!JULES_WAIT.on || ow.py < SK_PLAN.FY1 || !kcStoppedNear(scene, ow, kcGateOut(), KC_GATE.r)) return;   // (Jules there, and him stopped out in front of the gate)
     const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
     R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
     KC.walk = fmMeetWalk(ow, [{ x: gate.x, y: gate.y - 170 }, gate, { x: gate.x - 60, y: gate.y + 60 }], now, meetSide(ow, gate, scene) || 1); return; }
   if(R.stage === 'fb:meet'){
-    const at = n => { const p = walkPathAt(KC.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
-    fbMeet(scene, ow, KC.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My wheel! Thanks, Tipsey.",
-      ok: () => hospSayCard({ who: "Jules", btn: "Ooh, can I try?", at, say: "Nose up, then the back. That's how I get up steps.",
-        ok: () => kcFinish(scn()) }) });
+    fbMeet(scene, ow, KC.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "My wheel! Thanks, Tipsey.", ok: kcHandOver });   // (then he shows him: THE LESSON)
+    return;
+  }
+  kcLessonTick(scene, ow, R, now);
+}
+/* ---- THE LESSON (Sir, 2026-12-31: "I brought Jules the wheel, then he tells me nose up then back, but that needs to be a mini game in the park
+   that Jules shows Tipsey how to do it") ----
+   The skill is shown, then learned, never told. Given his wheel, Jules walks back in at the gate with his board, drops it and rides over to the
+   park's LEDGE (KC_LEDGE: a low concrete ledge in the open south-east corner, kerb height, its riser to the south) and waits beside its run-up.
+   Tipsey stopped by Jules at the run-up (KC_MAT's spot: no mat, Jules is the trigger), Jules rides at the ledge and pops up it, nose then back, rolls off its end and stands by to watch.
+   Tipsey's idea comes over his head ("Ooh, can I try?"); then the run is his:
+     each try   he rolls at the riser on his own (KC_RUN.v) and the player times two taps of the street cluster's kerb climb button (GAS's orange one: STREET_PAD; or Space): the first lifts
+                his front wheels as they meet the step, the second his back wheels as theirs do -- the kerb climbers' mount (owCurbMount's
+                ow.drop, dr.up) when he is up, his height on ow.stepZ and the nose's pitch on ow.dropPitch, as a shop's step
+     a miss     too soon (the wheels come down before the step) or too late (they meet it): he bumps, rolls back to the mat, and Jules has a word
+     a climb    on top a moment, Jules cheers; he backs down off it to the mat (the kerb drop's bounce)
+   KC_RUN.need clean climbs win: Jules picks up his board and comes to him (meetWalk / meetTick), his line, then kcFinish. After it he skates the
+   ledge (KC.after) till nobody sees him, and his next story (fv-ollie, the snapped board) waits for KC_COOL. Between tries the run is the
+   player's own: drive off and the lesson waits; stop on the mat again and it goes on. Till he has Kerb Climb the ledge is solid to him
+   (FU_DEFS 'kerb-climb'.solidAt); with it he rides up and down it as a shop's step (kcLedgeTick) */
+const KC_LEDGE = { x0: 17720, x1: 17920, y0: 20866, y1: 20916, H: 10, n: 3 };
+const KC_LANE = { tip: 17862, jul: 17758 };                    // (the run-up's lane for him, and Jules's own beside it)
+const KC_MAT = hospBay(KC_LANE.tip, 21060);
+const KC_RUN = { y0: 21060, v: 0.075, back: 0.07, roll: 0.09, wh: 20, early: 36, late: -2, need: 2, liftMs: 120, fallMs: 300, rest: 650, lineMs: 380, topMs: 800 };
+const KC_JW = { x: KC_LANE.jul, y: 21090 }, KC_JS = { x: 17690, y: 20990 }, KC_RIDE_V = 0.14;
+/* the demo's line (and, after, the loop Jules skates): north up the riser in his lane, along the top, off its west end, round to his spot */
+const KC_DEMO = [KC_JW, { x: KC_LANE.jul, y: 20885 }, { x: 17724, y: 20872 }, { x: 17688, y: 20884 }, { x: 17668, y: 20940 }, KC_JS];
+const KC_LOOP = [KC_JS, { x: 17700, y: 21070 }, { x: 17745, y: 21112 }].concat(KC_DEMO);
+/* WHAT JULES CARRIES (pose.hold, P23): his board, in both forearms, and after Kerb Climb, till the Ollie, the two halves of it, snapped */
+const KC_HOLDS = {
+  deck: storyHold(60, 16, H => { H.box(-30, 30, -8, 8, 0, 2.2, 0xc49a62); H.box(-28, 28, -7, 7, 2.2, 3, 0x2a2b30); }),
+  snapped: storyHold(34, 16, H => { H.box(-17, 13, -8, 8, 0, 2.2, 0xc49a62); H.box(-15, 11, -7, 7, 2.2, 3, 0x2a2b30);
+    H.box(-13, 17, -8, 8, 3, 5.2, 0xb88c56); H.box(-11, 15, -7, 7, 5.2, 6, 0x2a2b30); H.mark('x', 0.1, 0.9, 0.2, 0.8, 0xe8d2a8); })
+};
+function kcHoldPose(H, moving){ return moving ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
+/* what Jules holds walking or standing (outside the lesson's riding): his board through Kerb Climb; the snapped one from then till the Ollie */
+function julesPose(moving){
+  if(fbRun('kerb-climb')) return kcHoldPose(KC_HOLDS.deck, moving);
+  if(kerbClimbHas() && !fuDone('fv-ollie') && !KC.after){ const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:hop') return kcHoldPose(KC_HOLDS.snapped, moving); }
+  return null;
+}
+/* the ledge's height under a point: its top, a little lift just off its riser (a wheel coming up it), 0 elsewhere */
+function kcLedgeZ(x, y){
+  const E = KC_LEDGE; if(x < E.x0 || x > E.x1) return 0;
+  if(y >= E.y0 && y <= E.y1) return E.H;
+  if(y > E.y1 && y < E.y1 + 16) return (E.H + 3)*(1 - (y - E.y1)/16);
+  return 0;
+}
+function kcOnLedge(x, y, m){ const E = KC_LEDGE; m = m || 0; return x > E.x0 - m && x < E.x1 + m && y > E.y0 - m && y < E.y1 + m; }
+/* THE COOL-DOWN BEFORE THE SNAPPED BOARD (Sir, 2026-12-31: "there should be some sort of cool down so it doesn't fire automatically when we just
+   finish that first wheel delivery. Jules needs time to snap the board"): Kerb Climb won stamps the time (saved on the device, tpKcCool); the
+   Ollie's ask waits till KC_COOL.ms have passed AND, after that, he has been well away from the park (KC_COOL.away from its middle) -- he comes
+   back to find Jules there with the halves. No stamp (won before this, or a fresh device) is no wait.
+   Seed: localStorage.removeItem('tpKcCool') (no wait)  or  localStorage.setItem('tpKcCool', JSON.stringify({ t: Date.now(), away: false })) */
+const KC_COOL = { ms: 5*60*1000, away: 2400, key: 'tpKcCool' };
+function kcCoolRec(){ if(kcCoolRec.c !== undefined) return kcCoolRec.c; let r = null; try { r = JSON.parse(localStorage.getItem(KC_COOL.key) || 'null'); } catch(e){} return (kcCoolRec.c = r); }
+function kcCoolSave(r){ kcCoolRec.c = r; try { if(r) localStorage.setItem(KC_COOL.key, JSON.stringify(r)); else localStorage.removeItem(KC_COOL.key); } catch(e){} }
+function kcCoolOver(){ const r = kcCoolRec(); return !r || !!r.away; }
+function kcCoolTick(ow){
+  const r = kcCoolRec(); if(!r || r.away || !ow || Date.now() - r.t < KC_COOL.ms) return;
+  if(Math.hypot(ow.px - SK_PLAN.CX, ow.py - SK_PLAN.CY) > KC_COOL.away) kcCoolSave({ t: r.t, away: true });
+}
+/* JULES THROUGH THE LESSON (KC.J): a list of legs -- walk (a way, his board in his arms), ride (a way on his board), stand (on the board or by
+   it) -- or a meeting (meet: meetWalk's, walked by hospWalkAt), or the loop he skates after (loop). Where he is now: x, y, z, th (the way he
+   faces), moving, board (its tail's and nose's heights and heading) or null, pose */
+function kcLegs(legs, t0){ let t = t0; for(const L of legs){ if(L.pts){ L.len = walkPathLen({ pts: L.pts }); L.ms = L.len/(L.v || PEOPLE_WALK_V); } if(L.ms == null) L.ms = Infinity; L.t0 = t; t += L.ms; } return { legs, t0, last: legs[legs.length - 1].t0 }; }
+function kcRideAt(pts, d, len){
+  const p = walkPathPoint(pts, Math.max(0, Math.min(len, d))), a = walkPathPoint(pts, Math.max(0, d - 20)), b = walkPathPoint(pts, Math.min(len, d + 20));
+  const hd = (b.x !== a.x || b.y !== a.y) ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI/2;
+  return { x: p.x, y: p.y, hd };
+}
+function kcBoardAt(x, y, hd){ const c = Math.cos(hd), s = Math.sin(hd), zA = kcLedgeZ(x - c*20, y - s*20), zB = kcLedgeZ(x + c*20, y + s*20); return { zA, zB, hd, z: (zA + zB)/2 + 7 }; }
+function kcJulesAt(now){
+  const J = KC.J; if(!J) return null;
+  if(J.meet){ const p = hospWalkAt(J.meet, now); if(!p) return null; return Object.assign({}, p, { z: 0, pose: kcHoldPose(KC_HOLDS.deck, p.moving) }); }
+  if(J.loop){ const L = J.loop, d = ((now - L.t0)*KC_RIDE_V) % L.len, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd);
+    return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: true, board: B, ride: true }; }
+  let L = J.legs[J.legs.length - 1];
+  for(const l of J.legs) if(now < l.t0 + l.ms){ L = l; break; }
+  const k = Math.max(0, now - L.t0);
+  if(L.k === 'walk'){ const q = kcRideAt(L.pts, k*PEOPLE_WALK_V, L.len), mv = k < L.ms; return { x: q.x, y: q.y, z: 0, th: q.hd, moving: mv, pose: kcHoldPose(KC_HOLDS.deck, mv) }; }
+  if(L.k === 'ride'){ const q = kcRideAt(L.pts, k*L.v, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true }; }
+  /* stand: on the board (its heading hd, he side-on to it, facing th) or with it lying beside him while he gets on */
+  const B = L.board ? kcBoardAt(L.at.x, L.at.y, L.hd) : null;
+  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B };
+}
+/* DRAWN: Jules (and his board under him), keyed over the ledge while he is on or just off it */
+function kcLedgeKeys(){ const E = KC_LEDGE, w = (E.x1 - E.x0)/E.n, ym = (E.y0 + E.y1)/2, out = []; for(let i = 0; i < E.n; i++){ const xm = E.x0 + w*(i + 0.5); out.push({ i, x0: E.x0 + w*i, x1: E.x0 + w*(i + 1), xm, ym, key: xm + ym }); } return out; }
+function kcDrawBoard(scene, g, x, y, B){
+  const c = Math.cos(B.hd), s = Math.sin(B.hd), K = scene.K;
+  const at = (a, b, h) => scene.W(x + c*a - s*b, y + s*a + c*b, B.z + (B.zB - B.zA)*a/40 + h);
+  const hl = 30, hw = 8, kick = 26;
+  for(const a of [-20, 20]) for(const b of [-6.5, 6.5]){ const w = at(a, b, -4.2); g.fillStyle(0xeee8d8, 1); g.fillCircle(w.x, w.y, 2.6*K); }
+  for(const a of [-20, 20]){ const t0 = at(a, -6, -2.6), t1 = at(a, 6, -2.6); g.lineStyle(Math.max(1, 2.2*K), 0x9aa3ad, 1); g.lineBetween(t0.x, t0.y, t1.x, t1.y); }
+  const deck = (hz, col) => { g.fillStyle(col, 1); g.fillPoints([at(-hl, -hw, hz + 3), at(-kick, -hw, hz), at(kick, -hw, hz), at(hl, -hw, hz + 3), at(hl, hw, hz + 3), at(kick, hw, hz), at(-kick, hw, hz), at(-hl, hw, hz + 3)], true); };
+  deck(-1.6, 0xc49a62); deck(0, 0x2a2b30);
+}
+function kcDrawJules(scene, queuePerson, layerFor, p){
+  if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;
+  const L = kcJulesLook(), base = p.x + p.y, near = kcOnLedge(p.x, p.y, 34);
+  const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : base;
+  queuePerson(d/2, d/2, () => {
+    const gg = layerFor(p.x, p.y);
+    if(p.board) kcDrawBoard(scene, gg, p.x, p.y, p.board);
+    const pose = p.ride ? (p.moving ? { drop: 7, lift: [0.55, 0.55], bend: [0.35, 0.35], gest: true } : { lift: [0.12, 0.12], bend: [0.15, 0.15] }) : (p.pose || {});   // (riding: arms out for his balance, a gesture -- P23)
+    scene.drawPersonHull(gg, p.x, p.y, p.board ? p.board.z : (p.z || 0), p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, !p.ride && p.moving ? walkAt(p.x, p.y) : 0, !p.ride && p.moving, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, pose));
+  });
+}
+/* THE LEDGE, DRAWN: in KC_LEDGE.n pieces along it, each its own cached image keyed at its own middle (he rides along it); under him while he is
+   on it. Only the faces the eye sees: the top, the riser (south), the east end; steel angle along the riser's top edge */
+function kcLedgeDraw(scene, g, q){
+  const E = KC_LEDGE, P = (x, y, z) => scene.W(x, y, z), H = E.H, last = q.i === E.n - 1;
+  scene.quadOn(g, [P(q.x0, E.y1, 0.4), P(q.x1 + (last ? 4 : 0), E.y1, 0.4), P(q.x1 + (last ? 4 : 0), E.y1 + 5, 0.4), P(q.x0, E.y1 + 5, 0.4)], 0x8f8a80, 0.35);   // (its foot's shadow)
+  if(last) scene.quadOn(g, [P(E.x1, E.y0, 0), P(E.x1, E.y1, 0), P(E.x1, E.y1, H), P(E.x1, E.y0, H)], 0xa8a398);
+  scene.quadOn(g, [P(q.x0, E.y1, 0), P(q.x1, E.y1, 0), P(q.x1, E.y1, H), P(q.x0, E.y1, H)], 0xb4afa4);
+  scene.quadOn(g, [P(q.x0, E.y1, H - 2), P(q.x1, E.y1, H - 2), P(q.x1, E.y1, H), P(q.x0, E.y1, H)], 0x7d848b);
+  scene.quadOn(g, [P(q.x0, E.y0, H), P(q.x1, E.y0, H), P(q.x1, E.y1, H), P(q.x0, E.y1, H)], 0xcdc8bd);
+  scene.quadOn(g, [P(q.x0, E.y1 - 3, H + 0.2), P(q.x1, E.y1 - 3, H + 0.2), P(q.x1, E.y1, H + 0.2), P(q.x0, E.y1, H + 0.2)], 0x9aa1a8);
+}
+function kcLedgeQueue(scene, vq){
+  const E = KC_LEDGE; if(scene._inside || !scene.visWorldPt((E.x0 + E.x1)/2, (E.y0 + E.y1)/2, 160, 40)) return;
+  const bot = scene.ow && scene.ow.on && kcOnLedge(scene.botX, scene.botY, 24) ? scene.botX + scene.botY : null;
+  for(const q of kcLedgeKeys()) vq.push({ depth: bot != null ? Math.min(q.key, bot - 0.5) : q.key, fn: g => scene.bcDraw(g, "kcl|" + q.i, q.xm, q.ym, gg => kcLedgeDraw(scene, gg, q)) });
+}
+/* solid to him till he has the skill, except while a try is under way (the lesson has him) */
+function kcLedgeSolid(x, y, R){ if((KC.L && KC.L.st !== 'idle') || (kerbClimbHas() && kerbClimbOpen(KC_LEDGE.H))) return null; return kcOnLedge(x, y, R*0.8) ? FU_BLK : null; }   // (with the skill: up it by the button, as a shop's step)
+/* with the skill: up onto it and down as his wheels cross it (as a shop's step: kerbStepTick), after the shops' own; in a try, the lesson's */
+function kcLedgeTick(scene, ow){
+  if(!ow || !ow.on) return;
+  if(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb')){ ow.stepZ = Math.max(ow.stepZ || 0, KC.L.z || 0); ow.dropPitch = (ow.dropPitch || 0) + (KC.L.pitch || 0); return; }
+  const want = kerbClimbHas() && !scene._inside && kcOnLedge(ow.px, ow.py, 12) ? KC_LEDGE.H : 0, now = scene.time.now;
+  const dt = Math.min(0.1, Math.max(0, now - (KC.lzT == null ? now : KC.lzT))/1000); KC.lzT = now;
+  KC.lz = Math.abs(want - (KC.lz || 0)) < 0.3 ? want : (KC.lz || 0) + (want - (KC.lz || 0))*Math.min(1, dt*22);
+  if(KC.lz) ow.stepZ = Math.max(ow.stepZ || 0, KC.lz);
+}
+/* TIPSEY'S IDEA over his head (as Fourth Place's: a thought bubble, placed over him each frame) */
+function kcIdea(text){
+  let el = document.getElementById("kcIdea");
+  if(!text){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement("div"); el.id = "kcIdea"; document.body.appendChild(el); }
+  el.style.cssText = "position:fixed;left:50%;top:40%;transform:translate(-50%,-100%);z-index:64;max-width:min(220px,70vw);box-sizing:border-box;pointer-events:none;"
+    + "background:#fff;color:#3a3e46;border-radius:16px;box-shadow:0 3px 12px rgba(0,0,0,.35);padding:9px 14px 10px;font:italic 500 14px/1.3 system-ui,-apple-system,sans-serif;animation:dcPop .22s ease-out;";
+  const dot = (sz, b) => '<span style="position:absolute;left:calc(50% - ' + sz/2 + 'px);bottom:' + b + 'px;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25)"></span>';
+  el.innerHTML = '<div>' + text + '</div>' + dot(12, -16) + dot(7, -27);
+}
+function kcIdeaPlace(scene){
+  const el = document.getElementById("kcIdea"); if(!el) return;
+  const cv = scene.game && scene.game.canvas, r = cv && cv.getBoundingClientRect(); if(!r) return;
+  const sp = scene.W(scene.botX, scene.botY, 120), kx = r.width/scene.scale.width, ky = r.height/scene.scale.height;
+  const w = el.offsetWidth || 200, h = el.offsetHeight || 40, vw = window.innerWidth;
+  el.style.left = Math.round(Math.max(w/2 + 8, Math.min(vw - w/2 - 8, r.left + sp.x*kx))) + "px"; el.style.top = Math.round(Math.max(h + 8, r.top + sp.y*ky - 30)) + "px";
+}
+/* a tap: the front's first, then the back's (once each a try); in time is within KC_RUN.early of the step, before they meet it */
+function kcTap(){
+  const L = KC.L; if(!L || L.st !== 'run') return;
+  const sc = scn(), now = sc ? sc.time.now : 0, E = KC_LEDGE, dF = (L.y - KC_RUN.wh) - E.y1, dB = (L.y + KC_RUN.wh) - E.y1;
+  if(!L.tapF){ L.tapF = now; L.goodF = dF <= KC_RUN.early; if(typeof sfxThump === "function") sfxThump(0.12); return; }
+  if(L.fOn && !L.tapB){ L.tapB = now; L.goodB = dB <= KC_RUN.early; if(typeof sfxThump === "function") sfxThump(0.12); }
+}
+const KC_SAYS = { miss: ["Almost!", "So close!", "Again!"], climb: ["Yes!", "Nice!"] };
+function kcJulesSay(scene, text){ scene.npcSay(KC, () => { const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, z: p.z || 0, h: 175 } : null; }, text, 1500); }
+/* one try, every frame (KC.L.st 'idle' | 'line' | 'run' | 'over' | 'top' | 'back' | 'bump' | 'roll'); false while the player has him */
+function kcRunTick(scene, ow, now, dt){
+  const L = KC.L, E = KC_LEDGE, Rn = KC_RUN, x = KC_LANE.tip;
+  if(L.st === 'idle'){ L.z = 0; L.pitch = 0; return false; }
+  const ease = (v, to, ms) => v + (to - v)*Math.min(1, dt/ms);
+  const dF = () => (L.y - Rn.wh) - E.y1, dB = () => (L.y + Rn.wh) - E.y1;
+  const drop = v => { ow.drop = { t: 0, v01: v, sq: 1 }; if(typeof sfxThump === "function") sfxThump(0.2 + 0.3*v); };
+  const bump = () => { L.st = 'bump'; L.t = now; L.misses++; ow.drop = { t: 0, v01: 0.5, sq: 1 }; if(typeof sfxThump === "function") sfxThump(0.45);
+    kcJulesSay(scene, KC_SAYS.miss[(L.misses - 1) % KC_SAYS.miss.length]); };
+  if(L.st === 'line'){
+    const u = Math.min(1, (now - L.t)/Rn.lineMs), e = u*u*(3 - 2*u), dy = Math.atan2(Math.sin(-Math.PI/2 - L.syaw), Math.cos(-Math.PI/2 - L.syaw));
+    ow.px = L.sx + (x - L.sx)*e; ow.py = L.sy + (Rn.y0 - L.sy)*e; ow.yaw = L.syaw + dy*e; L.y = ow.py;
+    if(u >= 1){ L.st = 'run'; L.t = now; }
+  } else {
+    if(L.st === 'run'){
+      L.y -= Rn.v*dt;
+      if(!L.fOn){ if(L.fLift > 0.85 && dF() <= 0) L.fOn = true; else if(dF() <= Rn.late) bump(); }
+      else if(!L.bOn){ if(L.bLift > 0.85 && dB() <= 0){ L.bOn = true; L.st = 'over'; ow.drop = { t: 0, v01: 0.55, sq: 1, up: true }; if(typeof sfxThump === "function") sfxThump(0.35); }   // (up: the kerb climbers' mount, owCurbMount's)
+        else if(dB() <= Rn.late) bump(); }
+    } else if(L.st === 'over'){
+      L.y -= Rn.v*dt; const top = E.y0 + Rn.wh + 4;
+      if(L.y <= top){ L.y = top; L.st = 'top'; L.t = now; L.wins++; if(L.wins < Rn.need) kcJulesSay(scene, KC_SAYS.climb[(L.wins - 1) % KC_SAYS.climb.length]); }
+    } else if(L.st === 'top'){ if(now - L.t > Rn.topMs){ L.st = 'back'; L.t = now; } }
+    else if(L.st === 'back' || L.st === 'roll'){
+      L.y = Math.min(Rn.y0, L.y + (L.st === 'roll' ? Rn.roll : Rn.back)*dt);
+      if(L.bOn && dB() > 0){ L.bOn = false; L.bLift = 0; drop(0.35); }
+      if(L.fOn && dF() > 0){ L.fOn = false; L.fLift = 0; drop(0.3); }
+      if(L.y >= Rn.y0){ L.st = 'idle'; L.readyT = now + Rn.rest; ow.vel = 0; }
+    } else if(L.st === 'bump'){ if(now - L.t > 260){ L.st = 'roll'; L.t = now; L.tapF = L.tapB = 0; } }
+    ow.px = x; ow.py = L.y; ow.yaw = -Math.PI/2;
+  }
+  /* the wheels' heights: on the top, or lifted (held while the tap was in time, dropped again after fallMs if it was too soon) */
+  const lifting = (tap, good) => tap && (good || now - tap < Rn.fallMs) && L.st === 'run' ? 1 : 0;   // (only on the way at it: never again backing down or rolling back)
+  L.fLift = ease(L.fLift, L.fOn ? 1 : lifting(L.tapF, L.goodF), Rn.liftMs); L.bLift = ease(L.bLift, L.bOn ? 1 : lifting(L.tapB, L.goodB), Rn.liftMs);
+  const zF = L.fOn ? E.H : L.fLift*(E.H + 3), zB = L.bOn ? E.H : L.bLift*(E.H + 3);
+  L.z = (zF + zB)/2; L.pitch = Math.atan((zF - zB)/(2*Rn.wh));
+  ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py;
+  L.hot = L.st === 'run' && ((!L.tapF && dF() <= Rn.early) || (L.fOn && !L.tapB && dB() <= Rn.early));
+  return true;
+}
+/* THE LESSON, every frame (kcTick's stages after the hand-over: fb:ledge, fb:show, fb:lesson, fb:win) */
+function kcLessonTick(scene, ow, R, now){
+  const dt = Math.min(40, Math.max(0, now - (KC.lt || now))); KC.lt = now;
+  /* the wheel given: his walk back in done, he drops his board inside the gate and rides over to wait by the ledge's run-up */
+  if(!KC.J && !KC.walk){ const S = julesSpot();
+    KC.J = kcLegs([{ k: 'stand', at: S, hd: 0, board: true, ms: 450 }, { k: 'ride', v: KC_RIDE_V, pts: [S, { x: 17480, y: 21030 }, { x: 17680, y: 21070 }, { x: 17745, y: 21112 }, KC_JW] },
+                   { k: 'stand', at: KC_JW, hd: -Math.PI/2, board: true }], now); }
+  if(R.stage === 'fb:ledge'){
+    if(!kcStoppedNear(scene, ow, KC_MAT, 190) || !KC.J || !KC.J.legs || now < KC.J.last) return;   // (stopped by Jules at the run-up)
+    fuNavClear(scene); ow.vel = 0;
+    if(KC.shown){ R.stage = 'fb:lesson'; KC.L = { st: 'idle', readyT: now, wins: 0, misses: 0 }; return; }
+    R.stage = 'fb:show'; R.t = now; cineBars(true);
+    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_DEMO }, { k: 'stand', at: KC_JS, hd: Math.atan2(KC_RUN.y0 - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2, board: true }], now + 500);
+    return;
+  }
+  if(R.stage === 'fb:show'){
+    ow.vel = 0; kcIdeaPlace(scene);
+    const t = now - KC.J.last;
+    if(t > 400 && !R.idea){ R.idea = now; kcIdea("Ooh, can I try?"); if(typeof sfxThump === "function") sfxThump(0.2); }
+    if(R.idea && now - R.idea > 1900){ kcIdea(null); cineBars(false); KC.shown = true; R.stage = 'fb:lesson'; KC.L = { st: 'idle', readyT: now + 300, wins: 0, misses: 0 }; }
+    return;
+  }
+  if(R.stage === 'fb:lesson'){
+    const L = KC.L;
+    if(L.st === 'idle'){
+      if(L.wins >= KC_RUN.need){ R.stage = 'fb:win'; cineBars(true); const p = kcJulesAt(now), from = { x: p.x, y: p.y };
+        KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene) }; return; }
+      if(now >= L.readyT && kcStoppedNear(scene, ow, KC_MAT, 150)) Object.assign(L, { st: 'line', t: now, sx: ow.px, sy: ow.py, syaw: ow.yaw, y: ow.py, fLift: 0, bLift: 0, fOn: false, bOn: false, tapF: 0, tapB: 0, goodF: false, goodB: false });
+    }
+    kcRunTick(scene, ow, now, dt);
+    return;
+  }
+  if(R.stage === 'fb:win'){
+    const M = KC.J && KC.J.meet; if(!M) return;
+    fbMeet(scene, ow, M, (W, n) => hospWalkAt(W, n), { who: "Jules", say: "You got it!", btn: "Thanks, Jules!", ok: () => kcFinish(scn()) });
   }
 }
+/* a try or the lesson given up (knocked over, gone in): back to the ledge's mat, Jules where he is */
+function kcLessonAbort(scene){
+  const R = fbRun('kerb-climb'); kcIdea(null);
+  if(KC.L){ KC.L.st = 'idle'; KC.L.z = 0; KC.L.pitch = 0; }
+  if(R && (R.stage === 'fb:show' || R.stage === 'fb:lesson')){ hospSayCard(null); cineBars(false); R.stage = 'fb:ledge'; R.idea = 0;
+    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shown ? KC_JS : KC_JW, hd: KC.shown ? Math.atan2(KC_RUN.y0 - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2 : -Math.PI/2, board: true }], scene.time.now);
+    if(scene) fuNav(scene, KC_MAT, "Driftwood Skate Park"); }
+}
+/* AFTER KERB CLIMB: Jules walks back to his spot from talking with him, drops the board and skates the ledge, round and round, till nobody sees
+   him (then he is home: fvoJulesHome) */
+function kcAfterTick(scene, now){
+  const A = KC.after; if(!A) return;
+  if(A.M){ if(hospWalkAt(A.M, now)) return; A.M = null; KC.J = kcLegs([{ k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 450 }], now); A.loopT = now + 450; return; }
+  if(KC.J && !KC.J.loop && now >= A.loopT){ const len = walkPathLen({ pts: KC_LOOP }); KC.J = { loop: { pts: KC_LOOP, len, t0: now } }; }
+  const p = kcJulesAt(now);
+  if(p && !scene.visWorldPt(p.x, p.y, 80, 180) && !scene.visWorldPt(KC_JS.x, KC_JS.y, 300, 180)){ KC.after = null; KC.J = null; }
+}
+/* ==================== THE STREET CLUSTER (Sir, 2026-12-31: "let's make it the go button from the bottom and give tipsy his break button too
+   automatically then we can also give him the look behind button but give it the view changes ... The hop button will be visible but ghosted until
+   you earn it and so will the curb climb button") ====================
+   The races' four round buttons (KGP_BTN: their colours, signs, size and places in the cluster's 292 x 320 box, bottom right; KGP_ROUND: their look
+   and press) drive him on the street, wherever he drives on his own wheels in the open -- never inside, in a race (its own cluster), on a fleet
+   craft, behind a card or a panel, or while a lesson's demo or an idea has the screen:
+     GAS's (bottom, orange)   KERB CLIMB: up a shop's front step, or the skate park's ledge -- pressed as he meets it (kerbClimbPress); ghosted
+                              till he has the skill; in Kerb Climb's lesson, its two taps (kcTap)
+     BRAKE's (left, red)      his brake, held (streetPadTick), from the start
+     LOOK's (top, purple)     the next view, 1 -> 2 -> 3 -> 1 (zoomCycle: the VIEW chip's own); no number on it
+     HOP's (right, teal)      the Ollie (ollieGo); ghosted till he has it
+   Keys (the races' own where the street's driving leaves them free): Space kerb climb, the down arrow or S brakes as ever, C the view, Shift hop.
+   The action pills (Hop on, Use keypad, Boost) sit over the cluster while it shows (body.tpPad) */
+const STREET_PAD = { on: false, brake: 0, k: 0 };
+const STREET_PAD_DO = { gas: 'climb', brake: 'brake', look: 'view', hop: 'ollie' };
+function streetPadScene(){ return typeof scn === "function" ? scn() : null; }
+/* it shows: him on his own wheels in the open, playing, nothing over the screen */
+function streetPadWant(s){
+  const ow = s && s.ow; if(!ow || !ow.on || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
+  if(fleetCur() || ow.deck || ow.lift || ow.scoot || ow.rescue || ow.splash || ow.cliff || (typeof KGP !== "undefined" && KGP.on) || ollieRaceOn()) return false;
+  const bc = document.body.classList; if(bc.contains("tpPanelOpen") || bc.contains("tpGarage") || bc.contains("attractBare") || bc.contains("kgvMode")) return false;
+  if(typeof tpMapUp === "function" && tpMapUp()) return false;
+  { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }   // (somebody talking to him)
+  { const rc = document.getElementById("tdReceipt"), hw = document.getElementById("heartWin"); if((rc && rc.classList.contains("show")) || (hw && !hw.classList.contains("hidden"))) return false; }   // (an end card up: DELIVERED, a story's, a trophy's)
+  if(document.getElementById("kcIdea")) return false;
+  { const R = fbRun('kerb-climb'); if(R && (R.stage === 'fb:show' || R.stage === 'fb:win')) return false; }
+  return true;
+}
+/* a button live or ghosted (visible, dimmed, does nothing) */
+function streetPadLive(k){
+  if(k === 'gas') return kerbClimbHas() || !!(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb'));
+  if(k === 'hop') return ollieHas();
+  return true;
+}
+function streetPadBuild(){
+  let e = document.getElementById("tpPad"); if(e) return e;
+  const st = document.createElement("style");
+  st.textContent = "#tpPad{--k:1;position:fixed;z-index:60;right:calc(max(14px,env(safe-area-inset-right)) + 4px);bottom:calc(34px + env(safe-area-inset-bottom));width:calc(292px*var(--k));height:calc(320px*var(--k));pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}"
+    + "#tpPad.hidden{display:none}#tpPad .b{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:opacity .2s}" + KGP_ROUND("#tpPad .b")
+    + "#tpPad .b.ghost{opacity:.38;filter:saturate(.35);cursor:default}#tpPad .b.ghost.on{transform:none;filter:saturate(.35)}#tpPad .b.hot{box-shadow:0 0 0 calc(12px*var(--k)) rgba(255,255,255,.6),0 4px 0 rgba(20,22,30,.35),0 3px 12px rgba(0,0,0,.3)}"
+    /* the action pills over the cluster while it shows */
+    + "body.tpPad #scootBtn,body.tpPad #boostBtn{bottom:calc(46px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}body.tpPad #gatePadBtn{bottom:calc(110px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}";
+  document.head.appendChild(st);
+  e = document.createElement("div"); e.id = "tpPad"; e.className = "hidden";
+  const px = v => `calc(${v}px*var(--k))`;
+  for(const [k, x, y, r, c, name, svg] of KGP_BTN){
+    const b = document.createElement("div"); b.className = "b"; b.dataset.k = k; b.setAttribute("role", "button");
+    b.setAttribute("aria-label", { gas: "Kerb climb", brake: "Brake", look: "Change view", hop: "Hop" }[k] || name);
+    b.style.cssText = `left:${px(x - r)};top:${px(y + 20 - r)};width:${px(r*2)};height:${px(r*2)};background:${c}`;
+    b.innerHTML = `<svg viewBox="0 0 52 52">${svg}</svg>`;
+    const up = () => { b.classList.remove("on"); if(k === 'brake') STREET_PAD.brake = 0; };
+    b.addEventListener("pointerdown", q => { q.preventDefault(); q.stopPropagation(); try { b.setPointerCapture(q.pointerId); } catch(_){} if(b.classList.contains("ghost")) return; b.classList.add("on"); streetPadPress(k); });
+    for(const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up);
+    for(const ev of ["touchstart", "touchmove", "mousedown"]) b.addEventListener(ev, q => q.stopPropagation(), { passive: true });
+    b.addEventListener("contextmenu", q => q.preventDefault());
+    e.appendChild(b);
+  }
+  document.body.appendChild(e);
+  return e;
+}
+function streetPadPress(k){
+  const s = streetPadScene(); if(!s || !STREET_PAD.on || !streetPadLive(k)) return;
+  const what = STREET_PAD_DO[k];
+  if(what === 'brake'){ STREET_PAD.brake = 1; return; }
+  if(what === 'view'){ zoomCycle(); return; }
+  if(what === 'ollie'){ ollieGo(s); return; }
+  if(what === 'climb'){ if(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb')) kcTap(); else kerbClimbPress(s); }
+}
+/* every frame: shown or not, ghosted or live, lit while pressed (the lesson's ring when a tap would land); his brake while held */
+function streetPadTick(scene, ow){
+  const want = streetPadWant(scene), e = want || document.getElementById("tpPad") ? streetPadBuild() : null;
+  if(e){
+    if(STREET_PAD.on !== want){ STREET_PAD.on = want; e.classList.toggle("hidden", !want); document.body.classList.toggle("tpPad", want); if(!want){ STREET_PAD.brake = 0; for(const b of e.children) b.classList.remove("on"); } }
+    const k = kgpScale().toFixed(3); if(STREET_PAD.k !== k){ STREET_PAD.k = k; e.style.setProperty("--k", k); document.body.style.setProperty("--kp", k); }
+    if(want) for(const b of e.children){ const kk = b.dataset.k; b.classList.toggle("ghost", !streetPadLive(kk)); b.classList.toggle("hot", kk === 'gas' && !!(KC.L && KC.L.hot && fbRun('kerb-climb'))); }
+  }
+  if(want && STREET_PAD.brake && ow && ow.on){   // (the races' brake: down to a stop, held against the stick)
+    const now = scene.time.now, dt = Math.min(40, Math.max(0, now - (STREET_PAD.bt || now))); STREET_PAD.bt = now;
+    const d = (OW_D.brake + OW_D.accel)*dt; ow.vel = ow.vel > 0 ? Math.max(0, ow.vel - d) : Math.min(0, ow.vel + d);
+  } else STREET_PAD.bt = null;
+}
+addEventListener("keydown", q => {
+  if(!STREET_PAD.on || q.repeat || q.metaKey || q.ctrlKey || q.altKey) return; const t = q.target; if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  const k = q.key === ' ' ? 'gas' : q.key === 'Shift' ? 'hop' : (q.key === 'c' || q.key === 'C') ? 'look' : null; if(!k) return;
+  q.preventDefault(); const b = document.querySelector('#tpPad .b[data-k="' + k + '"]'); if(b && !b.classList.contains("ghost")){ b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 120); }
+  streetPadPress(k);
+});
+/* KERB CLIMB BY THE BUTTON (Sir, 2026-12-31: kerb climb is the go button, not automatic): with the skill, a step (a shop's front step, the park's
+   ledge) stays solid till he presses as he meets it -- one press within KERB_PRESS.reach of it opens it to him for KERB_PRESS.ms (or till he is
+   up), and he climbs it nose then back, the kerb climbers' mount (owCurbMount's ow.drop, dr.up); up on it he drives along and off it freely. The
+   two-tap timing is Kerb Climb's lesson (kcTap); in the town one press is enough */
+const KERB_PRESS = { t: -1e9, ms: 1300, reach: 90 };
+function kerbClimbNear(s){
+  const ow = s && s.ow, g = s && s.route && s.route.grid; if(!ow) return false;
+  if(g && hoodShopStepsNear(g, ow.px, ow.py, KERB_PRESS.reach).length) return true;
+  return kcOnLedge(ow.px, ow.py, KERB_PRESS.reach);
+}
+function kerbClimbPress(s){
+  if(!kerbClimbHas() || !s || !s.ow || !kerbClimbNear(s) || (s.ow.stepZ || 0) > 3) return false;
+  KERB_PRESS.t = s.time.now; s.ow.drop = { t: 0, v01: 0.55, sq: 1, up: true };   // (nose up: owCurbMount's)
+  if(typeof sfxThump === "function") sfxThump(0.3);
+  return true;
+}
+/* a step lets him up now: pressed a moment ago, or he is already up on it (stepZ: he drives along it and off) */
+function kerbClimbOpen(h){ const s = streetPadScene(), ow = s && s.ow; if(!ow) return false; return (s.time.now - KERB_PRESS.t < KERB_PRESS.ms) || (ow.stepZ || 0) >= (h || 6) - 3; }
+/* the wheel given: Jules walks back in at the gate (KC.walk's way back), and the lesson starts at the ledge */
+function kcHandOver(){
+  const sc = scn(), R = fbRun('kerb-climb'); if(!sc || !R) return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:ledge'; R.idea = 0; if(KC.walk && KC.walk.leave == null) KC.walk.leave = sc.time.now;
+  KC.J = null; KC.L = null; KC.shown = false; KC.lt = 0;
+  fuNav(sc, KC_MAT, "Driftwood Skate Park");
+}
 FU_DEFS['kerb-climb'] = {
+  solidAt: (x, y, R) => kcLedgeSolid(x, y, R),   // (the park's ledge, till he has the skill: THE LESSON)
   name: 'Kerb Climb', icon: 'skatewheel', giverName: "Dario", destName: "Driftwood Skate Park",
-  start: () => null, dest: () => kcBay(),   // (Dario calls him over from the shop's door: kcCallTick)
+  start: () => null, dest: () => kcGateOut(),   // (Dario calls him over from the shop's door: kcCallTick; Jules is the trigger at the park: kcGateOut)
 };
 MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', window: 'any', places: ['Palmline Bikes', 'Driftwood Skate Park'],
   steps: ["Dario, at Palmline Bikes", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('kerb-climb'),
   item: () => { const R = fbRun('kerb-climb'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'wheels', name: 'skate wheel', tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, at Palmline Bikes"; },
+  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:ledge': 'The ledge', 'fb:show': 'Jules', 'fb:lesson': 'The ledge', 'fb:win': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, at Palmline Bikes"; },
   start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
 /* the stories behind a shop's step wait for it (the board's "After ..."; their offers ask kerbClimbHas / kerbStepOpen) */
 for(const id of ['cake-run', 'mall-password', 'the-fence']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
 SEASON_HOOKS.tick.push(kcTick);
 SEASON_HOOKS.tick.push(kerbStepTick);
+SEASON_HOOKS.tick.push(kcLedgeTick);    // (after the shops' steps: the park's ledge -- THE LESSON)
+SEASON_HOOKS.tick.push(streetPadTick);  // (THE STREET CLUSTER)
+SEASON_HOOKS.queue.push(kcLedgeQueue);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   { const p = kcDarioAt(scene.time.now), L = p && kcDarioLook(); if(L) fbPerson(scene, keyQueue, layerFor, p, L); }   // (Dario, out of his door: DARIO CALLS HIM OVER)
-  if(!KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else KC.walk = null; });
-SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); return R && R.stage === 'fb:out' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
+  { const p = kcJulesAt(scene.time.now); if(p) kcDrawJules(scene, queuePerson, layerFor, p); }   // (Jules in the lesson, and skating after it: THE LESSON)
+  if(!KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(p.moving) }), kcJulesLook()); else KC.walk = null; });
+/* the beacon over Jules, never a bay: waiting in from the gate while the wheel is aboard, then by the ledge's run-up (THE LESSON) */
+SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); if(!R || scene._inside) return null;
+  if(R.stage === 'fb:out'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: 'flag', beaconOnly: true } : null; }
+  if(R.stage === 'fb:ledge' || (R.stage === 'fb:lesson' && KC.L && KC.L.st === 'idle' && KC.L.wins < KC_RUN.need && !kcStoppedNear(scene, scene.ow, KC_MAT, 150))){
+    const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: 'flag', beaconOnly: true } : null; }
+  return null; });
 /* its beacon over the bike shop's door while it is his to start (found on the map and the street; Dario's call starts it) */
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || KC.d.st !== 'in' || !fuOffered('kerb-climb')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('kerb-climb', 'skatewheel'), beaconOnly: true } : null; });
 
@@ -65677,7 +66064,7 @@ function fvoStart(){ const g = fvoGate(); return { x: g.x, y: g.y + 60 }; }
 function fvoJulesPark(){ const h = walkinClockHour(); return h >= SK_PLAN.hours[0] && h < SK_PLAN.hours[1]; }
 function fvoJulesHome(){
   if(JULES_WAIT.on || fvoJulesPark() || FV_OLLIE.d.st !== 'in' || FV_OLLIE.walk || fbRun('fv-ollie')) return false;
-  if(typeof KC !== 'undefined' && (KC.walk || fbRun('kerb-climb'))) return false;
+  if(typeof KC !== 'undefined' && (KC.walk || KC.J || KC.after || fbRun('kerb-climb'))) return false;   // (in Kerb Climb's lesson, or skating after it)
   return true;
 }
 /* the Hayashis' house: its room, its street door (and the beacon's spot before it) */
@@ -65722,7 +66109,7 @@ function julesWaitTick(scene){
   const want = !!((a && a.stage !== 'fb:ask') || (b && b.stage !== 'fb:deck' && b.stage !== 'fb:dana') || KC.walk || FV_OLLIE.walk || FV_OLLIE.d.st !== 'in' || (!FU.run && fvoJulesPark() && fuOffered('fv-ollie')));
   if(JULES_WAIT.on !== want && !scene.visWorldPt(S.x, S.y, 60, 170)) JULES_WAIT.on = want;
 }
-function julesWaitAt(now){ return JULES_WAIT.on && !(KC.walk && walkPathAt(KC.walk, now)) && !(FV_OLLIE.walk && walkPathAt(FV_OLLIE.walk, now)) && !fvoJulesAt(now) ? julesSpot() : null; }
+function julesWaitAt(now){ return JULES_WAIT.on && !(KC.walk && walkPathAt(KC.walk, now)) && !kcJulesAt(now) && !(FV_OLLIE.walk && walkPathAt(FV_OLLIE.walk, now)) && !fvoJulesAt(now) ? julesSpot() : null; }   // (never two of him: kcJulesAt, Kerb Climb's lesson)
 function fvoJulesAt(now){
   const D = FV_OLLIE.d; if(D.st === 'in') return null;
   if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
@@ -65749,7 +66136,7 @@ function fvoCallTick(scene, ow, now){
   if(!D.armed && bd > KC_CALL.away) D.armed = true;
   const play = scene.state === "play" && ow.on && !scene._inside && owTripMode(scene.mode);
   if(D.st === 'in'){
-    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie') || !fvoJulesPark()) return;
+    if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fuOffered('fv-ollie') || !fvoJulesPark() || !JULES_WAIT.on) return;   // (only from where he really stands, inside the gate: JULES_WAIT -- never out of nothing)
     if(bd > KC_CALL.see || (ow.py - dr.y) < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
     D.W1 = { from: { x: dr.x, y: dr.y - 170 }, to: { x: dr.x, y: dr.y + 120 }, t0: now, walkMs: meetWalkMs(290), leave: null, card: false, face: { x: ow.px, y: ow.py } };
     D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
@@ -65865,6 +66252,7 @@ function fvoTick(scene, ow){
 }
 FU_DEFS['fv-ollie'] = {
   name: 'Ollie', icon: 'skatesticker', giverName: "Jules", destName: "Driftwood Skate Park",
+  ready: () => kcCoolOver(),   // (not straight after Kerb Climb: its cool-down, and him away from the park and back -- KC_COOL)
   start: () => null, dest: () => kcBay(),   // (Jules calls him over from the park's gate: fvoCallTick)
 };
 MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', window: 'any', needs: 'kerb-climb', places: ['Driftwood Skate Park', 'Hayashi House'],
@@ -65877,8 +66265,8 @@ SEASON_HOOKS.tick.push(fvoTick);
 SEASON_HOOKS.tick.push(julesWaitTick);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   const now = scene.time.now;
-  { const p = fvoJulesAt(now) || julesWaitAt(now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER)
-  if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, p, kcJulesLook()); else FV_OLLIE.walk = null; });
+  { const p = fvoJulesAt(now) || julesWaitAt(now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(!!p.moving) }), kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER; the snapped board in his arms -- julesPose)
+  if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(p.moving) }), kcJulesLook()); else FV_OLLIE.walk = null; });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); if(!R) return null;
   if(R.stage === 'fb:deck' && !scene._inside){ const B = fvoHouseBay(); return B ? { x: B.x, y: B.y, icon: 'flag', beaconOnly: true } : null; }
   return R.stage === 'fb:back' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
@@ -65886,7 +66274,7 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); if(!R) return nul
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_OLLIE.d.st !== 'in' || !fuOffered('fv-ollie') || !fvoJulesPark()) return null; const d = fvoStart(); return { x: d.x, y: d.y, icon: storyIcon('fv-ollie', 'skatesticker'), beaconOnly: true }; });
 
 /* ==================== THE OLLIE (fv-ollie's skill; OLLIE_JUMP) ====================
-   A jump on demand: the Ollie button (the action pill, #ollieBtn) while he drives freely on his own wheels -- never inside, aboard a fleet
+   A jump on demand: the street cluster's HOP (STREET_PAD: the races' round teal button; Shift) while he drives freely on his own wheels -- never inside, aboard a fleet
    craft, on the garage's deck or lift, in a race or a challenge (ollieRaceOn: none of the races' RK rules allows it), mid-meeting or tipped.
    It is the jump kit's arc (owJumpTick: ow.jump, type 'ollie'): v0 straight up, his heading and speed held, no steering till he lands; the
    jump kit's nose-up pitch (owJumpPitch) tips him back as he pops and brings the nose down coming in; the shadow stays on the ground. Unlike
@@ -65957,19 +66345,6 @@ function ollieAir(scene, ow, objs, j, dt, pv){
     if(typeof tpToast === "function") tpToast("Bad landing!");
   } else { const v = Math.min(1, Math.abs(j.vz)/260); ow.drop = { t: 0, v01: 0.5*v, sq: 1 }; sfxThump(0.2 + 0.3*v); }
 }
-function ollieUiTick(){
-  const s = (typeof scn === "function") ? scn() : null, btn = document.getElementById("ollieBtn");
-  if(!btn) return;
-  btn.classList.toggle("hidden", !ollieCan(s));
-}
-setInterval(ollieUiTick, 200);
-(function ollieBind(){
-  const btn = document.getElementById("ollieBtn");
-  if(!btn){ setTimeout(ollieBind, 300); return; }
-  btn.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); const s = scn(); if(s) ollieGo(s); });
-  for(const ev of ["touchstart", "mousedown"]) btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("contextmenu", e => e.preventDefault());
-})();
 
 /* ---- FAVOUR: SPEED BOOST (fv-speed, docs/favours-plan.md; Sir, 2026-12-28: "A speed boost would be one") ----
    After Kerb Climb, Dario at Palmline Bikes knows him. Tipsey driving past the shop brings Dario out of the door again (the same call as
@@ -290613,13 +290988,19 @@ function kgvWant(){ if(!KGL.on || !rkShown()) return false; const s = RK.stage; 
 const KGP = { on: false, l: 0, r: 0, u: 0, d: 0, gas: 0, brake: 0, hop: 0, look: 0, key: {}, s: 0, steer: 1.08, drift: [1.02, 0.66], ease: [0.0058, 0.026], grip: { on: 1.35, max: 0.78 }, coast: 0.0003, stop: 0.0026, hopMs: 330, hopZ: 34, charge: [520, 1100], fire: 0.5, push: [550, 1050] };
 const KGP_BTN = [['look', 146, 46, 46, '#8a5cd6', 'Look back', '<path d="M4 27c10-16 34-16 44 0-10 16-34 16-44 0z" fill="#fff"/><circle cx="26" cy="27" r="8" fill="#8a5cd6"/>'], ['brake', 46, 146, 46, '#d8352a', 'Brake', '<rect x="12" y="10" width="28" height="32" rx="6" fill="#fff"/><path d="M18 19h16M18 26h16M18 33h16" stroke="#d8352a" stroke-width="4"/>'],
   ['hop', 246, 146, 46, '#1fa8a0', 'Hop', '<path d="M8 40c0-22 14-26 26-26V5l13 15-13 15V26c-10 0-18 3-26 14z" fill="#fff"/>'], ['gas', 146, 246, 53, '#ff7a1a', 'Gas', '<path d="M10 28l16-16 16 16M10 42l16-16 16 16" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>']];   // (what, its middle, its radius, its colour, its name, its sign)
+/* THE CLUSTER'S ROUND BUTTON, SHARED (Sir, 2026-12-31: "The button for Ollie should be like the button in the races cluster for hop so its uniform in game how
+   to hop"): the cluster's look (KGP_ROUND: its .b -- round, the white rim, the drop shadow, the press) and its HOP (KGP_BTN's colour and sign, at its size
+   and place, bottom right) are the street's too: the whole cluster drives him on the street (STREET_PAD) -- KERB CLIMB on GAS's button, his brake on BRAKE's,
+   the views on LOOK's, the Ollie on HOP's. Not the action pill */
+const KGP_ROUND = sel => `${sel}{box-sizing:border-box;border-radius:50%;border:calc(5px*var(--k)) solid #fff;box-shadow:0 4px 0 rgba(20,22,30,.35),0 3px 12px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}${sel} svg{width:56%;height:56%}${sel}.on{transform:scale(.93);filter:brightness(1.18)}`;
+function kgpScale(){ return Math.max(0.6, Math.min(1, innerWidth/900, innerHeight/760)); }
 const kgpHas = k => !!(KGP[k] || KGP.key[k]) || (k === 'brake' && !!KGP.d);   // (down on the pad brakes, then backs up: Sir, 2026-12-30, "the down arrow on the d pad needs to be reverse")
 function kgpClear(){ for(const k of ['l', 'r', 'u', 'd', 'gas', 'brake', 'hop', 'look']) KGP[k] = 0; KGP.key = {}; }
 function kgpBuild(){ let e = document.getElementById('kgPad'); if(e) return e; e = document.createElement('div'); e.id = 'kgPad';
   const css = document.createElement('style'); css.textContent = `#kgPad{--k:1;position:fixed;inset:0;z-index:61;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#kgPad .z{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 #kgPad .dp{left:calc(max(20px,env(safe-area-inset-left)) + 8px);bottom:calc(20px + env(safe-area-inset-bottom));width:calc(230px*var(--k));height:calc(230px*var(--k))}#kgPad .dp svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 0 rgba(20,22,30,.35))}
 #kgPad .dp path{transition:fill .06s}#kgPad .dp .on{fill:#e0401f}#kgPad .bt{right:calc(max(14px,env(safe-area-inset-right)) + 4px);bottom:calc(20px + env(safe-area-inset-bottom));width:calc(292px*var(--k));height:calc(320px*var(--k))}
-#kgPad .b{position:absolute;box-sizing:border-box;border-radius:50%;border:calc(5px*var(--k)) solid #fff;box-shadow:0 4px 0 rgba(20,22,30,.35),0 3px 12px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;pointer-events:none}#kgPad .b svg{width:56%;height:56%}#kgPad .b.on{transform:scale(.93);filter:brightness(1.18)}
+#kgPad .b{position:absolute;pointer-events:none}${KGP_ROUND('#kgPad .b')}
 #kgPad .t{position:absolute;white-space:nowrap;width:calc(110px*var(--k));text-align:center;color:#fff;font:800 calc(8px + 10px*var(--k))/1 system-ui;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none;transition:opacity .9s ease-out}#kgPad.go .t{opacity:0}@keyframes kgpP{50%{box-shadow:0 0 0 calc(14px*var(--k)) rgba(255,176,90,.55),0 4px 0 rgba(20,22,30,.35)}}#kgPad .b.ask{animation:kgpP .9s infinite}`; e.appendChild(css);
   const dp = document.createElement('div'); dp.className = 'z dp'; dp.innerHTML = '<svg viewBox="0 0 230 230"><path d="M80 20q0-14 14-14h42q14 0 14 14v60h60q14 0 14 14v42q0 14-14 14h-60v60q0 14-14 14h-42q-14 0-14-14v-60h-60q-14 0-14-14v-42q0-14 14-14h60z" fill="#f4f1e8" stroke="#fff" stroke-width="5"/><g fill="#ff7a1a"><path data-k="u" d="M115 24l20 26h-40z"/><path data-k="d" d="M115 206l20-26h-40z"/><path data-k="l" d="M24 115l26-20v40z"/><path data-k="r" d="M206 115l-26-20v40z"/></g><g class="hub"><circle cx="115" cy="115" r="27" fill="#26262c"/><rect x="98" y="106" width="9" height="18" rx="4.5" fill="#7fe0ff"/><rect x="123" y="106" width="9" height="18" rx="4.5" fill="#7fe0ff"/></g></svg>';
   const bt = document.createElement('div'); bt.className = 'z bt'; const px = v => `calc(${v}px*var(--k))`;
@@ -290636,7 +291017,7 @@ function kgpBuild(){ let e = document.getElementById('kgPad'); if(e) return e; e
   return e; }
 function kgpLit(){ const e = document.getElementById('kgPad'); if(e) for(const q of e.querySelectorAll('[data-k]')) q.classList.toggle('on', kgpHas(q.dataset.k)); }
 function kgpShow(on){ if(!on){ if(KGP.on){ KGP.on = false; kgpClear(); const e = document.getElementById('kgPad'); if(e) e.remove(); } return; }
-  const e = kgpBuild(); if(!KGP.on){ KGP.on = true; KGP.s = 0; KGP.used = false; KGL.hop = null; } const k = Math.max(0.6, Math.min(1, innerWidth/900, innerHeight/760)).toFixed(3); if(KGP.k !== k || e._k !== k){ KGP.k = e._k = k; e.style.setProperty('--k', k); document.body.style.setProperty('--kgk', k); }
+  const e = kgpBuild(); if(!KGP.on){ KGP.on = true; KGP.s = 0; KGP.used = false; KGL.hop = null; } const k = kgpScale().toFixed(3); if(KGP.k !== k || e._k !== k){ KGP.k = e._k = k; e.style.setProperty('--k', k); document.body.style.setProperty('--kgk', k); }
   e.classList.toggle('go', RK.stage === 'live');   // (their names are up for the countdown and fade as the race starts: Sir, 2026-12-29)
   if(kgpHas('gas')) KGP.used = true; const g = e.querySelector('[data-k="gas"]'); g.classList.toggle('ask', !KGP.used && RK.stage === 'live' && RK.el > 0.6); }
 for(const [ev, v] of [['keydown', 1], ['keyup', 0]]) addEventListener(ev, e => { if(!KGP.on) return; const k = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'gas', w: 'gas', arrowdown: 'brake', s: 'brake', shift: 'hop', c: 'look' }[(e.key || '').toLowerCase()]; if(k){ KGP.key[k] = v; kgpLit(); } });

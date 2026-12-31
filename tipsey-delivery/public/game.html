@@ -657,13 +657,7 @@
   body.tpPanelOpen #amrLoadBtn, body.tpGarage #amrLoadBtn, body.attractBare #amrLoadBtn, body.tpPanelOpen #amrPickBtn, body.tpGarage #amrPickBtn, body.attractBare #amrPickBtn{display:none;}
   #trailerBtn.hidden{display:none;}
   /* THE OLLIE (fv-ollie: OLLIE_JUMP): the action pill, skate pink, where the flyer's Take off sits (never both: the Ollie is Tipsey's own, the flyer a fleet craft's) */
-  #ollieBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;
-    min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#d8457a;color:#fff;
-    font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
-    -webkit-tap-highlight-color:transparent;touch-action:none;}
-  #ollieBtn:active{transform:scale(0.96);}
-  #ollieBtn.hidden{display:none;}
-  body.tpPanelOpen #ollieBtn, body.tpGarage #ollieBtn, body.attractBare #ollieBtn{display:none !important;}
+  /* (THE OLLIE's button is the street cluster's HOP now: STREET_PAD, Sir 2026-12-31) */
   /* THE SPEED BOOST (fv-speed: SPEED_BOOST): the action pill, electric blue, beside the Ollie's (to its left, as the warehouse robot's Pick up sits); grey while it cools */
   #boostBtn{position:fixed;right:calc(max(16px, env(safe-area-inset-right)) + 128px);bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;
     min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#2f6fe0;color:#fff;
@@ -1773,7 +1767,6 @@
 <button id="trailerBtn" class="hidden">Drop trailer</button>
 <button id="amrPickBtn" class="hidden">Pick up</button>
 <button id="amrLoadBtn" class="hidden">Set down</button>
-<button id="ollieBtn" class="hidden">Ollie</button>
 <button id="boostBtn" class="hidden">Boost</button>
 <div id="flyAlt" class="hidden"><div id="flyBar" aria-hidden="true"><div class="fbCeil"></div><div class="fbAhead"></div><div class="fbUnder"></div><div class="fbAim" style="display:none"></div><div class="fbTgt"></div><div class="fbCraft"></div><div class="fbM">0 m</div></div><div id="flyUD"><button id="flyUp" aria-label="Climb"><span></span></button><button id="flyDn" aria-label="Descend"><span></span></button></div></div>
 <div id="miniBtn" class="hidden" role="button" aria-label="Minimap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8eaef" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><polygon points="3,6.5 9,4 15,6.5 21,4 21,17.5 15,20 9,17.5 3,20"/><line x1="9" y1="4" x2="9" y2="17.5"/><line x1="15" y1="6.5" x2="15" y2="20"/></svg></div>
@@ -1826,6 +1819,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=a8dc41b3af14"></script>
+<script src="game-logic.js?v=0163247d62c2"></script>
 </body>
 </html>
