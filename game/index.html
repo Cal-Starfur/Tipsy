@@ -19855,7 +19855,10 @@ function walkinAwayDoor(scene){
   const rec = LIB.doorOf(lib), L = landmarkLabWorld(lib), ent = LIB.get(lib);
   /* (not an entry whose pairs slide live, its slideDoors: those are its doors from inside and out -- a kit door recorded on its street
      front was taken for one facing away and drawn a second time, full height, over him in the doorway: the museum, 2026-11-26) */
-  if(rec && rec.length && L && ent && !ent.slideDoors && !shopDoorsOf(grid).some(d => d.lib === lib)){
+  /* (nor one whose pair swings in live, its swingDoors with an inward kit door: the Animal Shelter's -- its street door, from inside its half door
+     (hlSwingPair); taken for one facing away it stood whole and shut in the doorway as he drove out through it: flats #16) */
+  const _swIn = ent && ent.swingDoors && ent.swingDoors.some(d => { const r = LIB.doorNear(lib, d.a); return !!(r && r.inward); });
+  if(rec && rec.length && L && ent && !ent.slideDoors && !_swIn && !shopDoorsOf(grid).some(d => d.lib === lib)){
     const dr = rec.find(r => r.see && r.pair) || null;
     if(dr){
       const SC = ent.sc || 1, o = L(0, 0), pa = L(1, 0), pb = L(0, 1), na = Math.hypot(pa.x - o.x, pa.y - o.y) || 1, nb = Math.hypot(pb.x - o.x, pb.y - o.y) || 1;
@@ -26344,7 +26347,8 @@ const POCKETS = [
        taken when he is at the wall (glass: the door's mark is its face,
        not 70 out as the mall's) and out clear of it (clear) */
     /* (half 100: the grand pair's 200, Sir 2026-12-15 -- it was 80, a doorway wider than the 66 door drawn in it) */
-    doors: [ { id: 'front',   mark: 'door',             side: 's', at: 800,  seamless: true, half: 100, glass: 45, clear: 44, spawn: [800, 1500],  yaw: -Math.PI/2 } ] },
+    doors: [ { id: 'front',   mark: 'door',             side: 's', at: 800,  seamless: true, half: 100, glass: -14, clear: 44, holdShut: true, spawn: [800, 1500],  yaw: -Math.PI/2,
+                 keep: true, out: (a, b) => b > 1596 + 74 && Math.abs(a - 800) < 140 } ] },   // (keep: he lands where he stands in the doorway; out on the pavement, never pushed there from it -- flats #16)   // (glass < 0: in the doorway, between the grand pair, before he is taken in -- W32, flats #16; holdShut: held at it without the pass, walkinDoorBlock)
   /* the BASEMENT under it (BASE): the same square, and the vault out under
      the east pavement (to ax1). A scene of its own -- the city is not drawn
      round it, the city's underside is (its LIB entry). No doors: the
@@ -26515,7 +26519,7 @@ function pocketDoorStep(scene){
    the kit takes him 14 past its leaves' plane (WorldScene.slideDoorPlane), its doorway open through the wall to there (slideDoorwayOpen)) */
 function pocketDoorGlass(scene, door, d){
   const pk = door._pk !== undefined ? door._pk : (door._pk = POCKETS.find(q => q.doors && q.doors.includes(door)) || null);
-  const sp = pk && pk.walkin && pk.doors[0] === door ? WorldScene.prototype.slideDoorPlane(pk) : null;
+  const sp = pk && pk.walkin && !door.link ? WorldScene.prototype.slideDoorPlane(pk, door) : null;   // (every street door of the room, not only its first -- the lobbies' second pairs, flats #16)
   const g = sp ? Math.min(sp.lat - 14, door.glass != null ? door.glass : 0) : door.glass != null ? door.glass : -20, W = scene && scene.ow && scene.ow.world;
   if(!W || !W.solidAt) return g;
   const R = ((typeof fleetPhys === 'function' && fleetPhys().D) || OW_D).botR || 0;
@@ -35627,7 +35631,7 @@ POCKETS.push({ name: TROPHY_IN.name, from: 'Seabreeze Trophies', x0: TROPHY_IN.x
   /* (open late for him while Fourth Place needs its engraver: walkinShut) */
   late: () => typeof FOURTH !== 'undefined' && ['shop', 'engrave', 'engraved'].includes(FOURTH.stage),
   doors: [{ id: 'front', world: trophyDoorWorld, side: 's', at: (TROPHY_IN.DOOR[0] + TROPHY_IN.DOOR[1])/2, seamless: true, nofade: true, keep: true,
-            half: (TROPHY_IN.DOOR[1] - TROPHY_IN.DOOR[0])/2, glass: 60, clear: 50,   // (the shop's front holds him 44 off its door line: taken by 60)
+            half: (TROPHY_IN.DOOR[1] - TROPHY_IN.DOOR[0])/2, glass: -14, clear: 50,   // (glass < 0: in the doorway, past the door's plane, before he is taken in -- W32; its doorway open through the front, the entry's vol.opens -- flats #16)
             spawn: [(TROPHY_IN.DOOR[0] + TROPHY_IN.DOOR[1])/2, TROPHY_IN.D - 120], yaw: -Math.PI/2,
             /* out past the apron (keep: he comes in standing on it, up to 60 past the wall -- the default test, 10 past it,
                put him straight back out: the hospital's own door.out) */
@@ -37047,8 +37051,17 @@ function walkinDoorBlock(x, y, r){
     /* (a house garage's big door, locked, is shut: held outside it, his body short of its face -- not in under its head, where its doorway's
        walkable cut let him stand (Sir, 2026-12-23, the Wijayas' east bay: "If tipsy is inside it should change to the interior view") -- queueGarageDoor) */
     const big = dr === pk.doors[0] && pk.houseOf && LIB.get(pk.from) && LIB.get(pk.from)._apartBig;
-    const lat = (x - d.x)*d.ox + (y - d.y)*d.oy, acr = Math.abs((x - d.x)*-d.oy + (y - d.y)*d.ox), stop = big ? (r || 0) + 4 : Math.min(dr.glass != null ? dr.glass : 60, 46) + 2;
+    const lat = (x - d.x)*d.ox + (y - d.y)*d.oy, acr = Math.abs((x - d.x)*-d.oy + (y - d.y)*d.ox), stop = big ? (r || 0) + 4 : Math.max(0, Math.min(dr.glass != null ? dr.glass : 60, 46)) + 2;   // (never past the door's plane: a door taking him in the doorway, glass < 0, held at it shut -- flats #16)
     if(lat < stop && lat > -200 && acr < (dr.half || 60) + 14) return OW_DECK_BLOCK;
+  }
+  /* (a room's door that its gate keeps shut to him (door.holdShut: the Seabreeze Ballroom's, its doorway open in the hall's volume for the
+     doorman's pass -- flats #16): held at it, short of its plane, till the gate lets him) */
+  for(const pk of POCKETS) for(const dr of pk.doors){
+    if(!dr.holdShut) continue;
+    const gate = POCKET_GATES[pk.from + "|" + dr.id], d = gate && !gate(sc, pk, dr) ? pocketOutsideDoor(pk, dr) : null;
+    if(!d || Math.abs(x - d.x) > 400 || Math.abs(y - d.y) > 400) continue;
+    const lat = (x - d.x)*d.ox + (y - d.y)*d.oy, acr = Math.abs((x - d.x)*-d.oy + (y - d.y)*d.ox);
+    if(lat < 2 && lat > -200 && acr < (dr.half || 60) + 14) return OW_DECK_BLOCK;
   }
   return null;
 }
@@ -37856,7 +37869,7 @@ walkinLife('Seabreeze Trophies Interior', { keep: [[340, 420, 0, 600]], looks: [
    the staff door at its end), reception east of the lane in front of the supplies, a play pen and the cat tree west, the adoption
    board on the west wall. Staff: the receptionist (behind her counter), a kennel hand (the kennels, the pen); one visitor. */
 const SHELTER_IN = walkinDefine({ name: 'Costa Palma Animal Shelter Interior', from: 'Costa Palma Animal Shelter', x0: 510000, y0: 400000,
-  lab: [1164, 1964, -1500, -736], body: [SHELTER_BODY], door: { a: 1564, b: -736, half: 58 }, H: 315, out: 60, apron: 60, glass: 45,
+  lab: [1164, 1964, -1500, -736], body: [SHELTER_BODY], door: { a: 1564, b: -736, half: 58 }, H: 315, out: 60, apron: 60, glass: -14,
   /* (seen into from the street, W11: its glazed double door and the four windows either side -- SHELTER_WIN, the exterior's) */
   openings: [{ lab: [[1506, -706], [1622, -706]], z: [0, 134] },
              ...SHELTER_WIN.map(c => ({ lab: [[c - 44, -706], [c + 44, -706]], z: [56, 130], glass: true }))],
@@ -37883,7 +37896,7 @@ walkinLife(SHELTER_IN.name, { keep: [[340, 460, 0, 764]], looks: [
   { id: 'waiting', spots: [[220, 640, Math.PI]] },
 ] });
 const PELICAN_IN = walkinDefine({ name: 'Pelican Drug Interior', from: 'Pelican Drug', x0: 450000, y0: 410000,
-  lab: [523.6, 1063.6, -1240, -880], door: { a: 636.6, b: -810, half: 61 }, H: 348, out: 40, apron: 70, glass: 4,
+  lab: [523.6, 1063.6, -1240, -880], door: { a: 636.6, b: -810, half: 61 }, H: 348, out: 97, apron: 70, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the tower, across the car park between the parked cars to the
      pavement, and along it round either corner) */
   street: { to: [0, 1024], routes: [[[-820, 1024], [-820, -3600]], [[1203, 1024], [1203, -3600]]] },
@@ -37917,7 +37930,7 @@ walkinLife('Pelican Drug Interior', { keep: [[73, 153, 0, 360]], looks: [
    SA0..SA1 x SB1..SB0, 720 x 510), the shell (store box, dock and entrance tower: one `shell` piece) fading round him as he
    goes in at the tower's sliding pair (one pair, 150 across, door lane 320..470 in the room), the apron the tower's 64. */
 const DUNE_IN = walkinDefine({ name: 'Dune Home & Garden Interior', from: 'Dune Home & Garden', x0: 520000, y0: 410000,
-  lab: [343.6, 1063.6, -1390, -880], door: { a: 738.6, b: -786, half: 91 }, H: 232, out: 64, apron: 94, glass: 4,
+  lab: [343.6, 1063.6, -1390, -880], door: { a: 738.6, b: -786, half: 91 }, H: 232, out: 121, apron: 94, glass: -14,
   /* (seen through, W11: the tower's glass, the gap the wall leaves at the door: 182 across, and the shopfront's two glazed runs, on
      the body's front face 30 out from the floor's) */
   openings: [{ lab: [[647.6, -784.8], [829.6, -784.8]], z: [20, 158] }, { lab: [[479.6, -842.5], [621.6, -842.5]], z: [20, 146], glass: true },
@@ -37953,7 +37966,7 @@ const SALT_EDOORS = [[90, 290, 0], [500, 600, 34], [650, 750, 34], [800, 900, 34
    sliding pair (120 across between its two windows, lane 611..731 in the room), the apron the frontage's 36. The doorway, the tap
    room's two windows and the wing's four show the room (walkinThrough). */
 const SALT_IN = walkinDefine({ name: 'Saltwater Brewing Interior', from: 'Saltwater Brewing', x0: 530000, y0: 400000,
-  lab: [54, 933.6, -1050, -70], door: { a: 724.6, b: -33.4, half: 60 }, H: 300, out: 36, apron: 36, glass: 4,
+  lab: [54, 933.6, -1050, -70], door: { a: 724.6, b: -33.4, half: 60 }, H: 300, out: 62, apron: 36, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, onto the pavement and along it round either corner of the lot) */
   street: { to: [0, 150], routes: [[[-820, 150], [-820, 1600]], [[1050, 150], [1050, 1600]]] },
   /* (seen through, W11: the doorway and the two tap-room windows -- the shell's z in the entry's units) */
@@ -37989,7 +38002,7 @@ walkinLife('Saltwater Brewing Interior', { keep: [[600, 740, 0, 980]], looks: [
    drum: one `shell` piece) fading round him as he goes in at the front portal's sliding pair (76 across, centred, lane 316..412 in
    the room), the apron the portal's recess and wall (36). The doorway shows the hall (walkinThrough). */
 const LAGOON_IN = walkinDefine({ name: 'Lagoon Baths Interior', from: 'Lagoon Baths', x0: 540000, y0: 400000,
-  lab: [463.6, 1192.4, -888.8, -160], door: { a: 828, b: -141.2, half: 38 }, H: 336, out: 36, apron: 36, glass: 4,
+  lab: [463.6, 1192.4, -888.8, -160], door: { a: 828, b: -141.2, half: 38 }, H: 336, out: 43, apron: 36, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: down the front walk to the pavement and along it round either corner of the block) */
   street: { to: [0, 250], routes: [[[-923, 250], [-923, 1600]], [[947, 250], [947, 1600]]] },
   /* (seen through, W11: the portal's doorway -- the shell's z in the entry's units) */
@@ -38018,7 +38031,7 @@ walkinLife('Lagoon Baths Interior', { keep: [[316, 412, 0, 729]], looks: [
    spire: one `shell` piece) fades round him as he goes in at the west front's great door (76 across, centred, lane 95..175 in the
    room); the door's plane is 6 back of the front (b -176, the wall's 30 round it). The doorway shows the nave (walkinThrough). */
 const CHAPEL_IN = walkinDefine({ name: 'Driftwood Chapel Interior', from: 'Driftwood Chapel', x0: 550000, y0: 400000,
-  lab: [693.6, 963.6, -800, -200], door: { a: 828.6, b: -176, half: 38 }, H: 300, out: 36, apron: 30, glass: 4,
+  lab: [693.6, 963.6, -800, -200], door: { a: 828.6, b: -176, half: 38 }, H: 300, out: 52, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: down the west walk to the pavement and along it round either corner of the block) */
   street: { to: [0, 290], routes: [[[-925, 290], [-925, 1600]], [[925, 290], [925, 1600]]] },
   /* (seen through, W11: the great door's opening -- the shell's z in the entry's units) */
@@ -38045,7 +38058,7 @@ walkinLife('Driftwood Chapel Interior', { keep: [[95, 175, 0, 600]], looks: [
    piece) fades round him as he goes in at its front doorway (76 across, on the gate's axis, lane 100..180 in the room); the doorway's
    plane is 6 back of the front (b -226, the wall's 30 round it). The doorway and the two front windows show the shop (walkinThrough). */
 const NURSERY_IN = walkinDefine({ name: 'Palmline Nursery Interior', from: 'Palmline Nursery', x0: 560000, y0: 400000,
-  lab: [688.6, 968.6, -470, -250], door: { a: 828.6, b: -226, half: 38 }, H: 150, out: 36, apron: 30, glass: 4,
+  lab: [688.6, 968.6, -470, -250], door: { a: 828.6, b: -226, half: 38 }, H: 150, out: 46, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, through the front gate and along the pavement round either corner of the block) */
   street: { to: [0, 340], routes: [[[-925, 340], [-925, 1600]], [[925, 340], [925, 1600]]] },
   /* (seen through, W11: the doorway and the two windows -- the shell's z in the entry's units) */
@@ -38072,7 +38085,7 @@ walkinLife('Palmline Nursery Interior', { keep: [[100, 180, 0, 220]], looks: [] 
    the gable's middle, draw a 175..285 = a 2107..2217 here, the plane 8 back of the front); the doorway shows the nave (walkinThrough). */
 const HALL_BODY = [2392 - 460, 2392, -2392, 0];   // (the hall in its draw frame, before the entry's 0.6923: the exterior's foot and the room's W22 check both read it)
 const HALL_IN = walkinDefine({ name: 'Lagoon Market Hall Interior', from: 'Lagoon Market Hall', x0: 570000, y0: 400000,
-  lab: [1975.33, 2348.67, -2348.67, -43.33], body: [HALL_BODY], door: { a: 2162, b: -8, half: 38.1 }, H: 374, out: 36, apron: 30, glass: 4,
+  lab: [1975.33, 2348.67, -2348.67, -43.33], body: [HALL_BODY], door: { a: 2162, b: -8, half: 38.1 }, H: 374, out: 53, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the great door, across the pavement and along it round either corner of the lot --
      the lot's west edge 159 from the door, its east 1497) */
   street: { to: [0, 184], routes: [[[-343, 184], [-343, -3600]], [[1681, 184], [1681, -3600]]] },
@@ -38118,7 +38131,7 @@ const CTG_IN = walkinDefine({ name: 'Ferris Taylor Cottage Interior', from: 'Fer
      L of W27. Room frame (a east, b south, a = 2362 - lab a, b = lab b + 1434): 508 x 668, the notch a > 204 and b < 464. */
   lab: [1854, 2362, -1434, -766], notch: [1700, 2158, -1600, -970],
   body: [[ALMS_PLAN.CTG.a0, ALMS_PLAN.CTG.a1, ALMS_PLAN.CTG.b0, ALMS_PLAN.CTG.b1], [ALMS_PLAN.CTG.a1, ALMS_PLAN.CA1, ALMS_PLAN.SG1, ALMS_PLAN.CTG.b1]],
-  door: { a: 2036.8, b: -742, half: 31 }, H: 280, out: 36, apron: 30, glass: 4,
+  door: { a: 2036.8, b: -742, half: 31 }, H: 280, out: 52, apron: 30, glass: -14,
   night: P => walkinNightBoxesL(P.W, P.D, P.H, 66, P.door, P.notch),
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, across the pavement and along it round either corner of the lot -- the lot's
      west edge 355 from the door, its east 1301, the side street's pavement 184 beyond) */
@@ -38429,7 +38442,7 @@ walkinLife(GWB.name, { keep: [[0, 800, 150, 260]], looks: [], pose: gwbPose, dra
    the door is at a 228..322, the lane to the back wall. */
 const CVC_IN = walkinDefine({ name: 'Seaglass Coffee Interior', from: 'Cove Grove West Tower', x0: 590000, y0: 400000,
   lab: [COVE.coffee.x0, COVE.coffee.x1, 25024 - COVE.coffee.y1, 25024 - COVE.coffee.y0], body: COVE.towers.filter(T => T.cvc).map(T => [T.x0, T.x1, 25024 - T.y1 - COVE.coffee.out, 25024 - T.y0]), door: { a: COVE.coffee.door, b: 25024 - 27232 - COVE.coffee.out, half: COVE.coffee.half },
-  H: 280, out: 36, apron: 30, glass: 4,
+  H: 280, out: 52, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, across the forecourt to the pavement and along it either way) */
   street: { to: [0, 62], routes: [[[-1100, 62]], [[1100, 62]]] },
   /* (seen through, W11: the doorway, and the glass over the bulkhead either side of it -- the shell's z in the entry's units) */
@@ -38482,7 +38495,7 @@ const CGN_IN = walkinDefine({ name: CGN.name, from: 'Cove Grove North Tower', x0
   rise: CGN.rise,
   lab: [CGN.A(CGN.x0), CGN.A(CGN.x1), CGN.B(CGN.y1), CGN.B(CGN.y0)], body: [[CGN.A(CGN.T.x0), CGN.A(CGN.T.x1), CGN.B(CGN.T.y1), CGN.B(CGN.T.y0)]],
   door: { a: CGN.A(CGN.doors[0]), b: CGN.B(CGN.T.y1 - CGN.set), half: CGN.half },
-  H: 280, out: 36, apron: 30, glass: 4,
+  H: 280, out: 52, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the west pair onto the walk, down it across the podium to its corner, and off along
      the walk's west arm to the west tower, or east across the deck and down the east ramp to the street) */
   street: { to: [0, 260], routes: [[[0, 2480], [-2200, 2480]], [[0, 2360], [1100, 2360]]] },
@@ -58187,7 +58200,7 @@ houseSplitAll();   // (HOUSE APART: every home with a houseSplit line laid out a
 const PT_IN = (() => { const P = PALMLINE_PLAN;
   return walkinDefine({ name: 'Palmline Tower Lobby', from: 'Palmline Tower', x0: 660000, y0: 400000,
     lab: [P.LOB0 + 30, P.LOB1 - 30, P.PB + 30, P.PF - 30], body: [[P.PA0, P.PA1, P.PB, P.PF]],
-    door: { a: P.DPS[0], b: P.PF, half: P.DH }, H: 285, out: 70, apron: 30, glass: 36,   // (taken in with his nose at the glass: the podium's foot holds him there)
+    door: { a: P.DPS[0], b: P.PF, half: P.DH }, H: 285, out: 70, apron: 30, glass: -14,   // (taken in with his nose at the glass: the podium's foot holds him there)
     /* (its way to and from the street, THE ROOM'S DAY: out of the west pair onto the pavement, and along it either way) */
     street: { to: [0, 90], routes: [[[-1600, 90]], [[1600, 90]]] },
     /* (seen through, W11: the whole glass wall, the pairs and the drum in it -- z in the entry's units) */
@@ -58211,7 +58224,7 @@ const PT_SHOP = (() => { const P = PALMLINE_PLAN, out = {};
     const [a0, a1] = palmlineStoreSpan(st), dm = (a0 + a1)/2, g0 = a0 + 22, g1 = a1 - 22, name = st.name + ' Interior';
     const plan = walkinDefine({ name, from: 'Palmline Tower', x0: st.side === 'W' ? 700000 : 720000, y0: 400000,
       lab: [a0 + 30, a1 - 30, P.PB + 30, P.PF - 30], body: [[P.PA0, P.PA1, P.PB, P.PF]],
-      door: { a: dm, b: P.PF, half: 47 }, H: 285, out: 70, apron: 30, glass: 36,
+      door: { a: dm, b: P.PF, half: 47 }, H: 285, out: 70, apron: 30, glass: -14,
       street: { to: [0, 90], routes: [[[-1600, 90]], [[1600, 90]]] },
       openings: [{ lab: [[g0, P.PF], [dm - 52, P.PF]], z: [14, 112], glass: true }, { lab: [[dm - 47, P.PF], [dm + 47, P.PF]], z: [0, 115] },
                  { lab: [[dm + 52, P.PF], [g1, P.PF]], z: [14, 112], glass: true }] });
@@ -58488,7 +58501,7 @@ walkinLife('Palmline Tower Lobby', { keep: [[42, 122, 640, 810], [278, 358, 640,
    day (THE ROOM'S DAY; a short stagger, so they pour in and out), the janitor (keys) unlocks and locks. */
 const TPE_PK = walkinDefine({ name: TPE_IN.name, from: 'Tide Pool Elementary', x0: TPE_IN.x0, y0: TPE_IN.y0,
   lab: [TPE_PLAN.WA, TPE_PLAN.WB, TPE_PLAN.BB0, TPE_PLAN.BB1], door: { a: (TPE_PLAN.MA0 + TPE_PLAN.MA1)/2, b: TPE_PLAN.BB1 + TPE_PLAN.WALL, half: TPE_IN.DOOR },
-  H: TPE_IN.H, out: 60, apron: 90, glass: 60, stagger: 420,
+  H: TPE_IN.H, out: 60, apron: 90, glass: -14, stagger: 420,
   /* (its front doors' opening, in the site's frame (the kit door's, on the reveal: the entry's slideDoors) -- from the street the entrance hall
      is seen through the glass, W11 / doors D17) */
   openings: [{ lab: [[(TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 - TPE_IN.DOOR, TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2], [(TPE_PLAN.MA0 + TPE_PLAN.MA1)/2 + TPE_IN.DOOR, TPE_PLAN.BB1 + TPE_PLAN.WALL + 1.2]], z: [0, 210] }],
@@ -58826,7 +58839,7 @@ function ktdeOutline(n){
    way through, the record library, Studio B (the engineer's console, a vocal mic) and the newsroom with its couch for
    guests, seen from the side street through its three windows. Open round the clock (the place card's 0-24) */
 const KTDE_IN = walkinDefine({ name: 'KTDE 98.1 The Tide Studios', from: KTDE.name, x0: 500000, y0: 440000,
-  lab: [70, 1586, -1586, -70], body: [[KTDE.B.a0, KTDE.B.a1, KTDE.B.b0, KTDE.B.b1]], door: { a: 605, b: -72, half: 45 }, H: 180, out: 40, apron: 40, glass: 45,
+  lab: [70, 1586, -1586, -70], body: [[KTDE.B.a0, KTDE.B.a1, KTDE.B.b0, KTDE.B.b1]], door: { a: 605, b: -72, half: 45 }, H: 180, out: 40, apron: 40, glass: -14,
   street: { to: [0, 120], routes: [[[-500, 120], [-500, 1600]], [[1300, 120], [1300, 1600]]] },
   openings: [{ lab: [[560, -39.4], [650, -39.4]], z: [0, 100] }, { lab: [[900, -39.4], [1340, -39.4]], z: [16, 110], glass: true },
              { lab: [[244, -39.4], [476, -39.4]], z: [33, 97], glass: true },
@@ -58942,7 +58955,7 @@ function kwYardO(){
 function kwStandStage(){ return typeof KW !== 'undefined' ? KW.stand : 'bare'; }
 /* THE ROOM (the walk-in kit): the barn's lab rect, its roll-up's middle on the gable's foot */
 const KW_POCKET = walkinDefine({ name: KW_IN.name, from: KW_PLAN.name, x0: KW_IN.x0, y0: KW_IN.y0,
-  lab: [KW_PLAN.WALL, KW_PLAN.WW - KW_PLAN.WALL, -(KW_PLAN.DD - KW_PLAN.WALL), -KW_PLAN.WALL], body: [[0, KW_PLAN.WW, -KW_PLAN.DD, 0]], door: { a: (KW_PLAN.DOOR[0] + KW_PLAN.DOOR[1])/2, b: 0, half: KW_IN.door.half }, H: KW_IN.H, out: 60, glass: 60,
+  lab: [KW_PLAN.WALL, KW_PLAN.WW - KW_PLAN.WALL, -(KW_PLAN.DD - KW_PLAN.WALL), -KW_PLAN.WALL], body: [[0, KW_PLAN.WW, -KW_PLAN.DD, 0]], door: { a: (KW_PLAN.DOOR[0] + KW_PLAN.DOOR[1])/2, b: 0, half: KW_IN.door.half }, H: KW_IN.H, out: 60, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the roll-up onto the east pavement's walking line, and along
      it round either corner of the block -- the north street west, the south street west past the depot) */
   street: { to: [184, 0], routes: [[[184, -564], [-3600, -564]], [[184, 1460], [-3600, 1460]]] },
@@ -58993,7 +59006,7 @@ const BB_IN = { name: 'Brew & Bolt Interior', x0: 460000, y0: 430000, W: 836, D:
 /* GIDEON'S OWN CHARGING PAD (docs/gideon-dock.md), the room's frame: where he starts as the player */
 BB_IN.PAD = { a: 124, b: 266 };
 const BB_PK = walkinDefine({ name: BB_IN.name, from: 'Brew & Bolt', x0: BB_IN.x0, y0: BB_IN.y0,
-  lab: [0, 836/1.3, -836/1.3, 0], body: ['lot', 'Brew & Bolt East'], door: { a: 418/1.3, b: 30/1.3, half: 50 }, H: BB_IN.H, out: 60, apron: 90, glass: 30,   // (W22: the shell stands 30 out past the floor: the door on its front, b +30/1.3)
+  lab: [0, 836/1.3, -836/1.3, 0], body: ['lot', 'Brew & Bolt East'], door: { a: 418/1.3, b: 30/1.3, half: 50 }, H: BB_IN.H, out: 60, apron: 90, glass: -14,   // (W22: the shell stands 30 out past the floor: the door on its front, b +30/1.3)
   /* (its way to and from the street, THE ROOM'S DAY: straight out onto the south pavement, and along it round either corner) */
   street: { to: [0, 184], routes: [[[-1400, 184], [-1400, -3600]], [[580, 184], [580, -3600]]] },
   /* (seen through, W11: the glazed pair, the south wall's two windows -- flatsShop's, lab x1.3, z x1.95 -- and the east leg's one in the east wall) */
@@ -59099,7 +59112,7 @@ POCKETS.push({ name: MUS_IN.name, from: 'Tidewater Museum', x0: MUS_IN.x0, y0: M
   openings: museumOpenings,
   night: walkinNightBoxes(MUS_IN.W, MUS_IN.D, MUS_IN.H, 72),   // (kf-night: the kit's, as the rest -- the portico bay box reached 100 over the near wall and lit its outer face)
   doors: [{ id: 'front', world: museumDoorWorld, side: 's', at: (MUS_IN.DOOR[0] + MUS_IN.DOOR[1])/2, seamless: true, nofade: true, keep: true,
-            half: (MUS_IN.DOOR[1] - MUS_IN.DOOR[0])/2, glass: 60, clear: 50,
+            half: (MUS_IN.DOOR[1] - MUS_IN.DOOR[0])/2, glass: -14, clear: 50,
             spawn: [(MUS_IN.DOOR[0] + MUS_IN.DOOR[1])/2, MUS_IN.D - 120], yaw: -Math.PI/2,
             out: (a, b) => b > MUS_IN.D + MUS_IN.OUT + 15 && a > MUS_IN.BAY[0] && a < MUS_IN.BAY[1] }] });
 /* its people (1460 x 856, a hall of 1.25 M square: one at the desk, a guard to each gallery, three visitors at the
@@ -60583,7 +60596,7 @@ const AIR = (() => {
    a 410..610, the lane to the back wall. */
 const TERM_IN = walkinDefine({ name: 'Sun Deck Airfield Terminal Interior', from: 'Sun Deck Airfield Terminal', x0: 590000, y0: 410000,
   lab: [AIR.termIn.x0 - 25024, AIR.termIn.x1 - 25024, 18768 - AIR.termIn.y1, 18768 - AIR.termIn.y0], body: [[AIR.terminal.x0 - 25024, AIR.terminal.x1 - 25024, 18768 - AIR.terminal.y1, 18768 - AIR.terminal.y0]], door: { a: AIR.termIn.door - 25024, b: 18768 - 21154, half: AIR.termIn.half },
-  H: 300, out: 36, apron: 30, glass: 4,
+  H: 300, out: 52, apron: 30, glass: -14,
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, across the pavement and along it either way) */
   street: { to: [0, 210], routes: [[[-1100, 210]], [[1100, 210]]] },
   /* (seen through, W11: the doorway, and the glass over the bulkhead either side of it -- the shell's z in the entry's units) */
@@ -192086,10 +192099,13 @@ marinaParkingInteriorEntry(),
   vol: { foot: volRect(736, 2392, -2392, -736), h: 480,
          solids: [{ name:'canopy post L', c:[736 + 828 - 350 + 30, -736 + 150 - 12], r: 15, h: 222 },
                   { name:'canopy post R', c:[736 + 828 + 350 - 30, -736 + 150 - 12], r: 15, h: 222 }],   // (222: the canopy raised 80 over the grand doors; r 15 its plinths -- 2026-12-15)
-         marks: { door: [736 + 828, -736] } },
+         marks: { door: [736 + 828, -736] },
+         /* (THE DOORWAY OPEN through the front wall, the grand pair's 200 (flats #16 / W32): he drives in between the leaves and is taken in there;
+            shut to him without the cake pass -- its door holdShut, walkinDoorBlock) */
+         opens: [{ name: 'doorway', poly: volRect(736 + 828 - 100, 736 + 828 + 100, -736 - 90, -734), walk: true }] },
   /* its front door swings (recorded by doorF, drawn live by the landmark's queue): open for him once he may go in (the cake pass), and for anyone
      listed who comes up to it; a, b the door's place in the lab (the door mark), sense how far out in front it feels them */
-  swingDoors: [{ a: 736 + 828, b: -736, sense: 70, cut: 50/1.5, gate: () => cakePassOwned() }],   // (cut: from inside, the room's front wall's 50, in this entry's kit units)
+  swingDoors: [{ a: 736 + 828, b: -736, sense: 24, cut: 50/1.5, gate: () => cakePassOwned() }],   // (cut: from inside, the room's front wall's 50, in this entry's kit units; sense 24: its reach (125) covers the doorway too, where he is now taken in (W32, flats #16) -- sensed 70 out they shut on him in it)
   wTodo:'a FULL block cell -- BLOCK 3128 with ROAD_HALF 368 each side, so 1656 square of buildable ground, and the hall fills all of it',
   cTodo:'the hall and the two canopy posts are volumes; the canopy soffit is at 148, which is 222 game units, so it clears',
   head:'A block cell filled edge to edge: one hall, great arched windows all round',
@@ -192749,7 +192765,10 @@ marinaParkingInteriorEntry(),
       foot: [[0,0],[0,0],[0,0]],
       h: H,
       solids: [
-        bx('shelter', SHELTER_BODY[0], SHELTER_BODY[1], SHELTER_BODY[2], SHELTER_BODY[3], H),
+        /* (THE DOORWAY OPEN through the front wall, flats #16 / W32: the body in three, west and east of the glazed pair full depth and the
+           middle behind the doorway -- he drives in between the leaves and is taken into the room there, not held 60 out on the path) */
+        bx('shelter', SHELTER_BODY[0], 1506, SHELTER_BODY[2], SHELTER_BODY[3], H), bx('shelter', 1622, SHELTER_BODY[1], SHELTER_BODY[2], SHELTER_BODY[3], H),
+        bx('shelter', 1506, 1622, SHELTER_BODY[2], SHELTER_BODY[3] - 90, H),
         bx('canopy post W', 1452, 1464, -658, -646, 150, true), bx('canopy post E', 1664, 1676, -658, -646, 150, true),
         ...run('west', 780, 1100), ...run('east', 2028, 2348)
       ],
@@ -192758,7 +192777,11 @@ marinaParkingInteriorEntry(),
   })(),
   /* its glazed double door swings (recorded by shopDoor): for the worker who brings a lost dog home or out to him, and the dog after them
      (lostDogAtDoor), and for anyone listed who walks up to it */
-  swingDoors: [{ a: 1564, b: -706, sense: 70, gate: () => false, also: t => lostDogAtDoor(t) }],   // (not for him: there is no way in)
+  /* (an inward pair, the Ballroom's way (flats #16): open for him while the room is open to him, each leaf its own piece (D12), sensed 24 out so
+     its reach covers the doorway he is now taken in in (W32); from inside the same leaves cut to the room's front wall, the half door (D13:
+     cut, the room's 66 in this entry's kit units) -- not walkinAwayDoor's, whose door is whole: a far wall's) */
+  swingDoors: [{ a: 1564, b: -706, sense: 24, cut: 66/1.5, gate: () => { const s = typeof scn === 'function' ? scn() : null, pk = typeof SHELTER_IN !== 'undefined' && POCKETS.find(q => q.name === SHELTER_IN.name);
+    return !!(s && pk && !walkinLocked(s, pk)); }, also: t => lostDogAtDoor(t) }],
   see: true,   // (its glazed door and its four windows show the room inside: walkinThrough, SHELTER_IN's openings)
   head:'A low shelter, its canopy and double door on the street, dog runs either side',
   tags:['block landmark','the real BLOCK, 3128','animal shelter','dog runs','symmetric about 1564'],
@@ -192824,7 +192847,7 @@ marinaParkingInteriorEntry(),
       /* the double door, glazed, a push bar on each leaf: the kit's (shopDoor, a glazed pair), set back to the front by BOFF, so
          it swings (swingDoors: LIB.drawDoorOpen) for the worker bringing a dog home and for anyone coming up to it */
       { const b0 = BOFF; BOFF = b0 + FB;
-        try { shopDoor(GM, wall, trimD, glass, 3128, 0, { w: 116, h: 134, pair: true, glazed: true }); } finally { BOFF = b0; } }
+        try { shopDoor(GM, wall, trimD, glass, 3128, 0, { w: 116, h: 134, pair: true, panes: 'rgba(176,214,206,.42)', look: 'lite', inward: true }); } finally { BOFF = b0; } }   // (its leaves frames round their lights, D17, swinging in: flats #16)
       /* the fascia and its lettering, a paw on the front */
       slab(A0 + 70, A1 - 70, 156, 196, FB + 6, FB, trim, trimD);
       word('ANIMAL SHELTER', A0 + 100, A1 - 100, 162, 190, FB + 6, '#ffffff', trimD, 6);
@@ -203818,6 +203841,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* (its door a pair, 92.3 lab -- 120 in the world, the room's own door: TROPHY_IN.DOOR; the shop's single 86 was
        a squeeze for him and did not match the room -- the review, 2026-10-30) */
     SHOPS.push(flatsShop({ name:'Seabreeze Trophies', base:'Trophy shop', ww:820/1.3, dd:660/1.3, doorMid:true, doorW: 120/1.3, see: true,   // (its door and windows show the room: W11)
+      /* ITS VOLUME (W32, flats #16): the shop itself with THE DOORWAY OPEN through the front wall's thickness -- he drives into it, and is taken
+         into the room only once he is in it (TROPHY_IN's door, glass < 0); the lot's solid held him 44 out and he was taken in from the pavement */
+      vol: { foot: volRect(0, 820/1.3, -660/1.3, 0), h: 160, opens: [{ name: 'doorway', poly: volRect(410/1.3 - 60/1.3, 410/1.3 + 60/1.3, -90, 2), walk: true }] },
       head:'Gold, silver and bronze cups on shelves in the window, a gold cup on the fascia, engraving bench out back',
       desc:'Trophies, plaques and engraving: every cup the town hands out is made here',
       tags:['trophy shelves','gold cup sign','engraving'],
@@ -203961,6 +203987,9 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
           } finally { MIRROR = m0; } } };
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
         fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
+        /* ITS VOLUME (W32, flats #16): the shell as drawn, grown 30 past its lot on every side (W22), as the east leg's -- a the lot's, b the art's,
+           its front at b 0 -- with THE DOORWAY OPEN through the front wall: he is taken into the room in it, not held 64 out on the pavement */
+        vol: { foot: volRect(-30/1.3, (836 + 30)/1.3, -(420 + 60)/1.3, 0), h: BB.H, opens: [{ name: 'doorway', poly: volRect(418/1.3 - 45/1.3, 418/1.3 + 45/1.3, -90, 2), walk: true }] },
         lamps:[64, 836/1.3 - 64].map(a => ({ a, b:15, z:158, r:110 })) }, BB)));
       /* (NO DOOR, ON PURPOSE (Sir, 2026-12-28: "brew and bold east should have no door"): the east leg of Brew & Bolt's room, its way in Brew & Bolt's
          own pair round the corner -- so `noDoor` on the entry too (the census's KC2 passes it), and no pickup or anyone comes out of it (HOOD_SHOP_LEGS).
@@ -204827,7 +204856,8 @@ function walkinInDoorway(pk, x, y){
 }
 function xrayAtRoomDoor(x, y){
   if(!_xrDoors){ if(typeof POCKETS === 'undefined' || typeof pocketOutsideDoor !== 'function') return false;
-    _xrDoors = []; for(const pk of POCKETS){ let o = null; try { o = pocketOutsideDoor(pk); } catch(e){ o = null; } if(o && isFinite(o.x)) _xrDoors.push(o); } }
+    _xrDoors = []; for(const pk of POCKETS) for(const dr of pk.doors && pk.doors.length ? pk.doors : [null]){ if(dr && dr.link) continue;   // (every street door of a room: the lobbies' second pairs too -- flats #16)
+      let o = null; try { o = pocketOutsideDoor(pk, dr || undefined); } catch(e){ o = null; } if(o && isFinite(o.x)) _xrDoors.push(o); } }
   for(const o of _xrDoors) if(Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 70 && Math.hypot(o.x - x, o.y - y) < 70) return true;
   return false;
 }
@@ -247742,6 +247772,14 @@ class WorldScene extends Phaser.Scene {
         const _dsp = displacedLib(this, _hl);
         const _ovr = /^Kickstand Scooter Co./.test(_hl) && this._inside && this._inside.name === 'Kickstand Scooter Co. Hall Interior';
         let _hOverD = null;   // (a canopy over its live doors, overDoors: they go just under it -- the swing doors below)
+        /* HIM IN ITS DOORWAY (W32, flats #16: taken in only once he is in it): the shell -- its front, the painted door in it -- goes under him
+           there, its front beside him, not over him (as the x-ray stands down there: xrayAtRoomDoor); past the front's plane he was inside
+           the piece's box and it painted its shut door, or the room seen through it, over him till he was taken in. Only its pieces keyed
+           behind him: a canopy over the doors (overDoors) and the columns and lamps out in front keep their own order */
+        const _hDw = _hsk >= 0.998 && !this._inside && this.ow && !this.ow.deck && (pocketsHidingAll(_hl).length ? pocketsHidingAll(_hl) : [_hp].filter(Boolean)).some(pk => pk.doors.some(dr => {
+          if(dr.link) return false; const o = pocketOutsideDoor(pk, dr); if(!o) return false;
+          const lat = (this.botX - o.x)*o.ox + (this.botY - o.y)*o.oy, acr = (this.botX - o.x)*-o.oy + (this.botY - o.y)*o.ox;
+          return lat < 60 && lat > -80 && Math.abs(acr) < (dr.half || 60); }));   // (from 60 out: a front stood out past its door's mark -- the Animal Shelter's, 30 in front of it -- is a doorway that deep)
         items.forEach((it, n) => {
           if(it.shell && _cut <= 0 && _hsk < 0.002) return;   // (its inside stands there: POCKET_VIEW)
           if(it.shell && it.cutTop && _cut > 0 && _cut < it.cutTop) return;   // (whole or not at all: the ER's canopy)
@@ -247757,7 +247795,7 @@ class WorldScene extends Phaser.Scene {
              drawing over the hospital") */
           /* (...and never before the paving of their own cell: put before it, a cell's ground laid after them painted the
              street's paving over the podium's roof south of the tower -- Sir, 2026-10-28, from floor 3 up) */
-          (it.shell && _hp ? this.walkinShellQ(vq, _hp, _hpx) : vq).push({ depth: _ct ? (it.wing ? Math.min(q.x + q.y, this.botX + this.botY - 1) : Math.max(_cutDep, blk.i*BLOCK + blk.j*BLOCK + 0.5)) : it.depth !== undefined ? it.depth : it.wardFront && _wardDep !== null ? _wardDep
+          (it.shell && _hp ? this.walkinShellQ(vq, _hp, _hpx) : vq).push({ depth: _hDw && it.shell && !it.overDoors && q.x + q.y < this.botX + this.botY ? Math.min(it.depth !== undefined ? it.depth : q.x + q.y + (it.z || 0), this.botX + this.botY - 0.5) : _ct ? (it.wing ? Math.min(q.x + q.y, this.botX + this.botY - 1) : Math.max(_cutDep, blk.i*BLOCK + blk.j*BLOCK + 0.5)) : it.depth !== undefined ? it.depth : it.wardFront && _wardDep !== null ? _wardDep
                          : _ls && it.deckAB ? garageDeckDepthLab(it.deckAB[0], it.deckAB[1], _ls)
                          : it.liftTower && _ltShell !== null ? (it.liftTower === 'car' ? _ltCar : _ltShell)
                          : this.lmDepth(q.x + q.y + (it.z || 0), it, gg => LIB.drawItem(_hl, gg, G, this.K, it, fr.flank)), fn: (g) => { if(_fa || _fu < 1) this._bcAlpha = (_fa ? _hsk : 1)*_fu; try { this.bcDraw(g, _lk + _dk + "|" + n + (_ct ? "|cut" + Math.round(_cut) : ""), q.x, q.y,
@@ -253881,18 +253919,22 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      across it) and its half width -- or null for a walk-in without one. The pair nearest the door's middle (Palmline Tower has four); an
      entry whose slideDoors are in its lot's world units rather than its draw frame (the Market Hall's, x its 0.6923) is read in both and the
      one that lands on the door taken. Once per room */
-  slideDoorPlane(pk){
-    if(pk._slp !== undefined) return pk._slp;
-    const ent = pk.walkin && pk.from && typeof LIB !== 'undefined' ? LIB.get(pk.from) : null, door = pk.doors && pk.doors[0];
-    const d = ent && ent.slideDoors && door && !door.link ? pocketOutsideDoor(pk, door) : null, L = d ? landmarkLabWorld(pk.from) : null;
-    if(!L) return (pk._slp = null);
+  /* (door: which of its street doors -- the first when left out; each its own pair, the one nearest its own middle: the Cove Grove North Tower's
+     and Palmline Tower's lobbies have two, flats #16 -- cached on the door) */
+  slideDoorPlane(pk, door){
+    door = door || (pk.doors && pk.doors[0]);
+    if(!door) return null;
+    if(door._slp !== undefined) return door._slp;
+    const ent = pk.walkin && pk.from && typeof LIB !== 'undefined' ? LIB.get(pk.from) : null;
+    const d = ent && ent.slideDoors && !door.link ? pocketOutsideDoor(pk, door) : null, L = d ? landmarkLabWorld(pk.from) : null;
+    if(!L) return (door._slp = null);
     const q0 = L(0, 0), q1 = L(1, 0), s = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1;
     let best = null;
     for(const sd of ent.slideDoors) for(const k of s > 0.999 && s < 1.001 ? [1] : [1, s]){
       const q = sd.side === 'e' ? L(sd.a/k, (sd.s0 + sd.w/2)/k) : L((sd.a + sd.w/2)/k, sd.b/k), lat = (q.x - d.x)*d.ox + (q.y - d.y)*d.oy, along = (q.x - d.x)*-d.oy + (q.y - d.y)*d.ox;   // (side 'e': a pair in an east face)
       if(!best || Math.abs(along) < Math.abs(best.along)) best = { lat, along, half: sd.w/2*(k === 1 ? s : 1), k };
     }
-    return (pk._slp = best && Math.abs(best.along) < 60 && Math.abs(best.lat) < 80 ? Object.assign(best, { d }) : null);
+    return (door._slp = best && Math.abs(best.along) < 60 && Math.abs(best.lat) < 80 ? Object.assign(best, { d }) : null);
   }
   /* THE DOORWAY IS OPEN THROUGH THE WALL (W32): a walk-in's sliding pair stood in a front the street read as solid -- the block's cell, or the
      building's foot -- so he was stopped short of its leaves and taken in from out there (KTDE, the Motor Lodge: 30 out). The kit opens a
@@ -253901,10 +253943,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
   slideDoorwayOpen(x, y, R){
     const C = WorldScene._sdWays || (WorldScene._sdWays = { n: -1, list: [] });
     if(C.n !== POCKETS.length){ C.n = POCKETS.length; C.list = POCKETS.filter(pk => pk.walkin && pk.view && pk.doors && pk.doors[0] && !pk.doors[0].link); }
-    for(const pk of C.list){
-      const dw = pk.doors[0]._out;                                              // (where its door is, once asked: pocketOutsideDoor)
+    for(const pk of C.list) for(const door of pk.doors){                      // (each of its street doors: the lobbies' second pairs too, flats #16)
+      if(door.link) continue;
+      const dw = door._out;                                                     // (where its door is, once asked: pocketOutsideDoor)
       if(!dw || Math.abs(x - dw.x) > 140 || Math.abs(y - dw.y) > 140) continue;
-      const sp = this.slideDoorPlane(pk);
+      const sp = this.slideDoorPlane(pk, door);
       if(!sp) continue;
       const lat = (x - dw.x)*dw.ox + (y - dw.y)*dw.oy - sp.lat, al = (x - dw.x)*-dw.oy + (y - dw.y)*dw.ox - sp.along;
       if(lat > 40 || lat < -44 || Math.abs(al) > Math.max(8, sp.half - R - 2)) continue;
@@ -274202,7 +274245,13 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      painted door is the door. From inside (D13), the same leaves cut to the room's front wall (d.cut, kit units), shut or swinging */
   hlSwingPair(vq, hl, key, fr, G, ent, d, rec, hsk, overD){
     const inside = hsk < 1, sb = d.b + (hsk < 0.5 ? -1 : 1)*(d.sense || 0), qo = fr.toWorld(d.a, sb);
-    const u = this.shopDoorOpen(key, qo.x, qo.y, d.also ? near => { const w = d.also(this.time.now); return !!w && near(w.x, w.y); } : null, !d.gate || d.gate(), true);
+    /* (held open while the shell fades round him going in or out: taken in in the doorway (W32) he is just past the leaves, and shut on
+       him there they painted over him till the shell was gone -- flats #16) */
+    const _fd = hsk > 0.002 && hsk < 0.998 && !!(d.gate ? d.gate() : true);
+    /* (and from inside, for him on his way out: the room he is in stands off the map, so he is put on the street's lines -- its view -- to ask) */
+    const _pi = inside && this._inside && this._inside.view && [].concat(this._inside.hides || this._inside.from || []).includes(hl) ? this._inside.view() : null;
+    const u = this.shopDoorOpen(key, qo.x, qo.y, near => _fd || (!!_pi && near(this.botX + _pi.dx + (_pi.rise || 0), this.botY + _pi.dy + (_pi.rise || 0))) ||
+      (d.also ? (w => !!w && near(w.x, w.y))(d.also(this.time.now)) : false), !d.gate || d.gate(), true);
     const mir = fr.flank === false && ent.mirror !== false, la = a => mir ? (ent.ww || 230) - a : a;
     const ang = SHOPDOOR_ART.openAngle*Math.max(0, Math.min(1, u)), ca = Math.cos(ang), sa = Math.sin(ang), mA = (rec.a0 + rec.a1)/2;
     const leaves = [[0, rec.a0 + 2, 1, mA - 1 - (rec.a0 + 2)], [1, rec.a1 - 2, -1, rec.a1 - 2 - (mA + 1)]];
@@ -274215,13 +274264,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const it = { _fp: { x0: Math.min(c0.x, c1.x) - 2, x1: Math.max(c0.x, c1.x) + 2, y0: Math.min(c0.y, c1.y) - 2, y1: Math.max(c0.y, c1.y) + 2, z1: zTop } };
       return { pick, m, depth: this.lmDepth(m.x + m.y, it, null) };
     });
-    /* outside: the full door, while anyone is at it */
-    if(hsk > 0.002 && u > 0.001){
+    /* outside: the full door, while anyone is at it -- and shut too on an entry seen into (`see`: the Animal Shelter's, flats #16), whose painted
+       door is cut out of the building's piece for the room behind it */
+    if(hsk > 0.002 && (u > 0.001 || ent.see)){
       const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v, fade = (g, fn) => hsk < 1 ? this.withAlpha(g, hsk, fn) : fn();
-      const q = fr.toWorld(d.a, d.b), held = u > 0.999;   // (held open: through the cache, as a still thing; live only while it moves)
+      const q = fr.toWorld(d.a, d.b), held = u > 0.999 || u < 0.001, st = u < 0.001 ? "|shut|" : "|open|";   // (held open or shut: through the cache, as a still thing; live only while it moves)
       const put = (g, k2, x, y, fn) => held ? (hsk < 1 ? (this._bcAlpha = hsk, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn)) : fade(g, () => fn(g));
-      vq.push({ depth: cap(Math.min(legs[0].depth, legs[1].depth)) - 2e-3, fn: (g) => put(g, key + "|open|dark", q.x, q.y, draw(-1, u)) });
-      legs.forEach(L => vq.push({ depth: cap(L.depth), fn: (g) => put(g, key + "|open|" + L.pick, L.m.x, L.m.y, draw(L.pick, u)) }));
+      if(!ent.see) vq.push({ depth: cap(Math.min(legs[0].depth, legs[1].depth)) - 2e-3, fn: (g) => put(g, key + st + "dark", q.x, q.y, draw(-1, u)) });   // (the opening's dark: none where the room is seen through it)
+      legs.forEach(L => vq.push({ depth: cap(L.depth), fn: (g) => put(g, key + st + L.pick, L.m.x, L.m.y, draw(L.pick, u)) }));
     }
     /* inside: the half door */
     if(inside && d.cut != null) legs.forEach(L => {
@@ -298008,7 +298058,7 @@ const PORT_ROOM = { W: PH_PLAN.HA1 - PH_PLAN.HA0 - 60, D: -(PH_PLAN.HBB + 30) + 
 const PH_HALL_WINS = (() => { const o = [], P = PH_PLAN; for(let a = P.HA0 + 120; a + 140 < P.HA1; a += 250){ if(a + 140 > P.PA0 - 20 && a < P.PA1 + 20) continue; o.push([a, a + 120, 40, 150], [a + 10, a + 110, 210, 300]); } return o; })();
 const PORT_IN = walkinDefine({ name: 'Pelican Port Office Interior', from: 'Pelican Harbor', x0: 640000, y0: 400000,
   lab: [PH_PLAN.HA0 + 30, PH_PLAN.HA1 - 30, PH_PLAN.HBB + 30, PH_PLAN.HB - 30],
-  door: { a: (PH_PLAN.PA0 + PH_PLAN.PA1)/2, b: PH_PLAN.PB, half: 85 }, H: 340, out: 160, apron: 170, glass: 4,
+  door: { a: (PH_PLAN.PA0 + PH_PLAN.PA1)/2, b: PH_PLAN.PB, half: 85 }, H: 340, out: 195, apron: 170, glass: -14,
   body: [[PH_PLAN.HA0, PH_PLAN.HA1, PH_PLAN.HBB, PH_PLAN.HB]],
   /* (seen through, W11: the pair, its transom and the pavilion's sidelights, then the hall's own windows along the front, both floors) */
   openings: (() => { const P = PH_PLAN, ac = (P.PA0 + P.PA1)/2, ob = (a0, a1, z0, z1, b, glass) => ({ lab: [[a0, b + 0.6], [a1, b + 0.6]], z: [z0, z1], glass: !!glass });
@@ -298436,7 +298486,7 @@ function harborGeo(){
   const strip = { x0: bldg.x0 + PH_PLAN.WA0, x1: bldg.x0 + PH_PLAN.HA0, y0: bldg.y1 + PH_PLAN.HB, y1: H.PLAZA_Y0 };
   /* ...and the Port Office's: the paving before the pavilion's doors, from its face (PB) to the plaza's edge, the steps on it (PORT_IN) */
   const strip2 = { x0: bldg.x0 + PH_PLAN.PA0 - 20, x1: bldg.x0 + PH_PLAN.PA1 + 20, y0: bldg.y1 + PH_PLAN.PB, y1: H.PLAZA_Y0 };
-  const strip3 = { x0: bldg.x0 + (PH_PLAN.PA0 + PH_PLAN.PA1)/2 - 100, x1: bldg.x0 + (PH_PLAN.PA0 + PH_PLAN.PA1)/2 + 100, y0: bldg.y1 + PH_PLAN.PB - 30, y1: bldg.y1 + PH_PLAN.PB };   // (and the pair's own lane, a hand's depth in: he is taken in at the glass)
+  const strip3 = { x0: bldg.x0 + (PH_PLAN.PA0 + PH_PLAN.PA1)/2 - 85, x1: bldg.x0 + (PH_PLAN.PA0 + PH_PLAN.PA1)/2 + 85, y0: bldg.y1 + PH_PLAN.HB + 4, y1: bldg.y1 + PH_PLAN.PB };   // (and the pair's own lane, the pavilion's floor in through its doorway to the hall's front: he drives in between the leaves and is taken into the Port Office there -- W32, flats #16)
   /* THE ISLAND'S PIER (Sir, 2026-11-12: "the island needs a pier for boats"): a plank dock out from the landing's east side toward the
      basin, planked and piled as the finger docks are (it is one: harborPosts, the deck, the seams), a skiff tied up along its far (north)
      side, as the marina's boats lie on a dock's far side (islandBoat, drawn with the day's boats but no slip of its own: no delivery goes to it, the fleet's roll is untouched),  (no bollards: Sir, 2026-11-12). Added after the slips and bollards so neither knows of it */

@@ -6602,11 +6602,21 @@
 },
 {
 "id": "flats-16-doorway",
-"title": "Flats #16 (parked): 22 first-generation walk-ins taken in before the doorway (door.glass > 0, W32) -- bring each to glass -14, doorway open in its vol, half door from inside; fix the outward snap on the way out (clear 50)",
+"title": "Flats #16: 22 first-generation walk-ins (and the Ballroom) take Tipsey in in the doorway (W32, glass -14), doorway open in the vol, half door from inside; let out on the pavement, no outward snap",
 "group": "Flats consistency audit",
 "deps": [],
+"status": "built",
+"note": "Built 2026-12-31 (Sir: \"the second one is better for sure\"). Every street door of a walk-in is opened through its wall (slideDoorPlane / slideDoorwayOpen per door: the North Tower and Palmline lobbies' second pairs); glass -14 on all 22 + the Ballroom; vols with the doorway open for Seabreeze Trophies and Brew & Bolt (still locked without Kerb Climb); the Animal Shelter's solid split at its doorway and its door an inward panes pair like the Ballroom's (half door from inside, not walkinAwayDoor's whole one); the Port Office pavilion's floor walkable in through its doorway (harborGeo strip3); swing pairs sensed 24 out, held open while the shell fades, and a landmark's shell under him in its doorway; each room's `out` raised so he leaves on the pavement (Pelican Drug 97, Dune 121, Saltwater 62, Baths 43, Chapel/Terminal 52, Nursery 46, Market Hall 53, Ferris Taylor/Seaglass/North Tower 52, Port Office 195; the Ballroom keeps his place in its doorway and lets him out at 74). Drive check (scratchpad f16/check.js): all 25 doors taken in 22 inside the doorway, 0 jump in, under 8 out."
+},
+{
+"id": "flats-16-followups",
+"title": "Flats #16 follow-ups: the North Tower lobby's second door clips him for a frame in its doorway; check the Animal Shelter's east leaf from inside",
+"group": "Flats consistency audit",
+"deps": [
+"flats-16-doorway"
+],
 "status": "pending",
-"note": "Parked 2026-12-31: Sir saw no visible gain in the Seabreeze Trophies before/after, so the other 21 were not done (the Trophies change was dropped too). Measured: most sliding-pair rooms already take him in 14 past their leaves (the 2026-12-15 kit fix); really early are the Animal Shelter, Brew & Bolt, Kart Works, Port Office, the Ballroom and the second doors of the North Tower and Palmline lobbies; several rooms push him 30-66 outward on the way out. Drive check: scratchpad f16/check.js."
+"note": "Seen in the #16 clips (2026-12-31): crossing the Cove Grove North Tower lobby's front-e doorway (lat about -12, just before he is taken in) Tipsey is drawn cut along a diagonal for a frame or two (the room's floor over his far side); the lobby's first door does not do it. And the Animal Shelter's half door from inside: its east leaf may swing toward the street rather than into the room -- look at it on the iPad."
 },
 {
 "id": "flats-16-ghost",
