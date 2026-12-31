@@ -96,6 +96,12 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
   (houses, shops, park), the same sidewalk rim. No grey "built" plate.
 - **A street ending on a rim street (2026-12-31; "end of road cuts into the side walk")**: the plan's asphalt (street strips, the disc at each node, rings) is laid AFTER the lattice's gutters and kerbs, and past
   the rim those are never laid again, so every piece of it goes through `spOffLattice`: cut back to the gutter's lip of whatever the lattice keeps (`spLatticeHold`: its cells and the ground off the map). Lay new plan asphalt with `road(pts)`, never a bare quad.
+- **Where streets run together** (Sir, 2026-12-31: "This interaction is off fix it and then find other places with this issue"): two streets meeting at a sliver,
+  or running nearly side by side, fold a face's kerb out over the road. `plKerbOff` finds such a face (its kerb anywhere in the union of the roads, along its lines and
+  not only at its corners), and `plKerbTrace` traces the real edge of the asphalt instead; a piece too small to stand on is paved (`P._fills`). A block whose lawn
+  folded out the same way takes a traced outline (`plBlockOutline`), or goes if it is all sidewalk. It takes seconds, so it is baked: after any change to the
+  streets run `node tools/bake_homes.js` (twice if it says so); `--check` fails if any kerb is worked out live. Signs, lights and crossings there need pavement
+  under them (`planPosts`, `planCrossings`, `X.ok`).
 - **The seam.** Every Flats street carries on out into the plan: each lattice street end on the Flats' rim seeds a street square to the
   rim (`flatsRun`, spaced as the Flats are). The field squares up by the Flats and eases to the land's grain over `STREETPLAN.ease`
   (2.6 blocks); hills turn it only past that. The rim counts as a street of the family running along it, and other plan streets keep

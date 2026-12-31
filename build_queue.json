@@ -174,7 +174,7 @@
 "id": "sp-stray-kerbs",
 "title": "Stray kerbs lying across the road where two plan streets meet close together (about 67 stretches; worst at 0,81192, 75728,81309, 29443,56771, 4080,65761): a block's kerb line inside another street's road is not laid",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "found 2026-12-31 in the scan for road ends cutting into the sidewalk",
 "spec": "docs/kits/streets.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
