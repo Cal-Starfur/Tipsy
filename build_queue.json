@@ -6643,7 +6643,7 @@
 "mt-mine"
 ],
 "status": "pending",
-"note": " Art pass done (Sir, 2026-12-31: \"do all eight\"): rock in seams with veins and wet under the lanterns, loose rock at the walls, a ballast bed and stones, ties out of true, lantern-lit rail tops, caged lanterns with a glow, gem-cut nuggets with glints and a pop, sparks/dust/drips/motes and his lamp's beam, the lakes see-through with the crystals in them and mist, cool light up to the roof, daylight shafts at both mouths; at the adits scree, spare timbers, OLD SEAM on the board, a buffer stop, grass at the knoll's foot. Whisker (the mouse rail bot) taken out altogether (Sir, 2026-12-31: \"lets get rid of him altogether\"): the adits keep an ore tub and a buffer stop; the run is Tipsey alone. The ore tub taken out too (Sir, 2026-12-31: \"get rid of the cart too\"): the adits keep their rails and buffer stop. OPEN: what each button does in the run (Sir: \"will have to think out what all the buttons do\")."
+"note": " Art pass done (Sir, 2026-12-31: \"do all eight\"): rock in seams with veins and wet under the lanterns, loose rock at the walls, a ballast bed and stones, ties out of true, lantern-lit rail tops, caged lanterns with a glow, gem-cut nuggets with glints and a pop, sparks/dust/drips/motes and his lamp's beam, the lakes see-through with the crystals in them and mist, cool light up to the roof, daylight shafts at both mouths; at the adits scree, spare timbers, OLD SEAM on the board, a buffer stop, grass at the knoll's foot. Whisker (the mouse rail bot) taken out altogether (Sir, 2026-12-31: \"lets get rid of him altogether\"): the adits keep an ore tub and a buffer stop; the run is Tipsey alone. The ore tub taken out too (Sir, 2026-12-31: \"get rid of the cart too\"): the adits keep their rails and buffer stop. OPEN: what each button does in the run (Sir: \"will have to think out what all the buttons do\"). The robot miner (Sir, 2026-12-31: \"i want the miner to be a robot miner he has a cart that broke down so thats attached to tipsey\"; \"he ducks down and closes the lid when needed\"): he rides in Tipsey's box, his broken cart towed behind; low beams with a swinging lantern before each; pad down ducks him in and shuts the lid, red brakes, teal hops, orange on, purple looks back, left/right pick a switch and lean into a bend. Nuggets taken out (Sir, 2026-12-31: \"get rid of the gold nuggets on the tracks it's not that kind of game\"): no pickups, no count; the end card says where he came out."
 },
 {
 "id": "carousel-riders",
@@ -6671,6 +6671,28 @@
 "deps": [],
 "status": "built",
 "note": "Flagged, not deleted."
+},
+{
+"id": "mt-mine-miner-world",
+"title": "Old Seam Mine: the robot miner and his broken cart at the adit in the city -- he comes to Tipsey (meet rule), a line or two, Tipsey's answer offers the lift, in he climbs; at the far adit he climbs out, unhitches his cart and rolls off",
+"spec": "Sir, 2026-12-31: the miner and his broken-down cart",
+"group": "mt",
+"deps": [
+"mt-mine"
+],
+"status": "pending",
+"note": ""
+},
+{
+"id": "mt-mine-up",
+"title": "Old Seam Mine: what UP on the pad does (proposed: the miner stands tall and reaches up for gold hanging from the roof)",
+"spec": "Sir, 2026-12-31: \"then up can be somthing but what?\"",
+"group": "mt",
+"deps": [
+"mt-mine"
+],
+"status": "pending",
+"note": "OPEN decision"
 }
 ],
 "meta": {
