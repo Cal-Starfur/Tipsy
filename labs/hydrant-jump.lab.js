@@ -1,3 +1,4 @@
+/* @OLD: NOT IN THE GAME, the first Hydrant Jump (the live one is HJW in game/index.html). Never read, edit or copy from this one. */
 /* ===========================================================================
    HYDRANT JUMP TUNER — loads in labs/_bench.html  (?lab=hydrant-jump)
    ===========================================================================

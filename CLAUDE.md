@@ -113,6 +113,11 @@
   stand off Tipsey's level; `hospSayCardPlace` and `hospReplyPlace` measure from the ground the two stand on, never from 0.
 
 ## Other rules
+- Old versions are walled off (Sir, 2026-12-31: "flag and fire wall off the old versions of the game so you dont get confused in the future"):
+  a function under an `@OLD` line, or a file with one at its top, is not in the game. Never read one to learn how the game works, report on it, edit it,
+  copy from it or call it; its line names the live one. Search the game with `node tools/review/old_code.js --find <text>`, which leaves them out.
+  When a build replaces something, delete the old one, or flag it `@OLD` with `oldWall()` at its way in, in the same commit.
+  `node tools/review/old_code.js` (a second) must PASS on every landing.
 - No popping in doorways (Sir, 2026-12-29: "Ray is appearing and disappearing in the door way"): anyone who comes out of or goes into a
   building starts or ends their walk inside it and is seen through the open doorway, clipped to its opening, between the shell and the
   leaves (`nwQueue`'s guard, the shops' `inDoor`) -- never drawn from nothing in the doorway or dropped at its threshold. Record a clip of

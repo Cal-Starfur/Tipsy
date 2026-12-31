@@ -1,3 +1,4 @@
+/* @OLD: NOT IN THE GAME, the first Cone Slalom (the live one is CS in game/index.html). Never read, edit or copy from this one. */
 /* ===========================================================================
    CONE SLALOM — bench harness
    ===========================================================================

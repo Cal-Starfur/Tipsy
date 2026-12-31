@@ -14725,6 +14725,12 @@ const HOUSE_WRAP_PALETTES = [
 ];
 const HOUSE_DEPTH = T2 * 3; // exactly 3 tiles deep — real footprint, not a thin cutout
 
+/* THE WALL ROUND THE OLD VERSIONS (Sir, 2026-12-31: "flag and fire wall off the old versions of the game so you dont get confused in the future"):
+   a function under an "@OLD" line is a version the game no longer runs. It is never read to learn how the game works, edited, copied from or
+   called; its line names the live one. The ways in stop here. `node tools/review/old_code.js` lists them and must PASS;
+   `node tools/review/old_code.js --find <text>` searches the game without them */
+function oldWall(name){ console.warn("[old version] " + name + " is not in the game"); return true; }
+
 /* ---------- LEGACY HOUSE ART ----------
    Sir, 2026-09-21: "do the same thing we did with the shops for the
    houses ... we can start by turning off the current houses. then we
@@ -226603,6 +226609,7 @@ class WorldScene extends Phaser.Scene {
      into. The route is a normal Flats route with one straight leg
      reserved for the course (see generateRoute's findCourseLeg). */
   /* one press of the tap button (or A/S/D), per-source deduped */
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjTap(now, src){
     if(this.mode !== "challenge" || this.hjAir || this.state === "tipped") return;
     const t = now === undefined ? performance.now() : now;
@@ -226617,6 +226624,7 @@ class WorldScene extends Phaser.Scene {
      below cannot drift from what a real thumb does — they were two
      copies of the same line for about five minutes and that is exactly
      how a bench ends up measuring something the game does not do. */
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjAddCharge(){
     this.hjCharge = Math.min(HJ_CH.chargeMax, this.hjCharge + HJ_CH.add);
   }
@@ -226624,6 +226632,7 @@ class WorldScene extends Phaser.Scene {
   /* the jump, in ROUTE space. botS is already a 1-D along-axis, so the
      lab's run-space maths port straight onto it — no second coordinate
      system, and the arc rides the real street's grade. */
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjSim(dt, ch){
     if(!ch) return;
     /* THE RUN IS OVER AND WON. Everything below this line exists to end
@@ -226882,6 +226891,7 @@ class WorldScene extends Phaser.Scene {
     this.edgeOn(g, top, HJ_SLABC.topDk, 1.5);
   }
 
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjBuildCourse(level){
     const ch = this.route && this.route.challenge; if(!ch) return;
     const T = T2;
@@ -227337,6 +227347,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjResetRun(){
     const ch = this.route && this.route.challenge; if(!ch) return;
     this.hjBuildCourse(this.hjLevel);
@@ -227576,6 +227587,7 @@ class WorldScene extends Phaser.Scene {
     this._annT = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjSaveProgress(){
     tpProfile.hjLevel = this.hjLevel;
     tpProfile.hjBest  = Math.max(tpProfile.hjBest || 0, this.hjBest || 0);
@@ -227584,6 +227596,7 @@ class WorldScene extends Phaser.Scene {
     if(tpProfile.hjBest > 0) tpSubmitMission("jump-hydrant", tpProfile.hjBest);
   }
 
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
   hjClear(){
     this.hjBest = Math.max(this.hjBest, this.hjLevel);
     /* ONE reward, at the END. The Chief used to land at jump 8 with the
@@ -227646,7 +227659,8 @@ class WorldScene extends Phaser.Scene {
     this.hjSaveProgress();          // bank every cleared jump
   }
 
-  loadChallenge(){
+  /* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
+  loadChallenge(){ if(oldWall("loadChallenge")) return;
     this.mode = "challenge";
     this.hjCharge = 0; this.hjChargeSm = 0; this.hjAir = null;
     this.hjLocked = null; this.hjLevel = 1; this.hjBest = 0;
@@ -241218,6 +241232,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   drawHouseUnit(g, ox, oy, dv, rv, w, seed, isAddress=false, part='all', a0=0, a1=w, b0=null, b1=null){
     if(!HOUSE_ART_LEGACY) return;                // see HOUSE_ART_LEGACY
     const rng = mulberry32(seed);
@@ -241397,6 +241412,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   drawStoreUnit(g, ox, oy, dv, rv, w, seed, isFirst, isLast, part='all', a0=0, a1=w, opts=null, b0=null, b1=null){
     if(!SHOP_ART_LEGACY) return;                 // see SHOP_ART_LEGACY
     const rng = mulberry32(seed);
@@ -241556,6 +241572,7 @@ class WorldScene extends Phaser.Scene {
      iso camera resolve which wall wins. Under that camera a block's SE
      corner shows the chamfer door head-on, NE/SW are edge-on, NW is
      roof-side -- the same reality every facade in the city lives with. */
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   drawCornerStoreUnit(g, ox, oy, dv, rv, w, seed, cornerAtStart, part='all', a0=0, a1=w, b0=null, b1=null){
     /* THE DEPTH WINDOW, three weeks late (2026-08-28, Sir: "somthing
        weve done with the other buidings is coliding with the art of the
@@ -241902,6 +241919,7 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   drawFenceGap(g, ox, oy, dv, rv, w, seed, a0=0, a1=w){
     if(!YARD_FENCE_LEGACY) return;               // see YARD_FENCE_LEGACY
     if(w < 8) return;
@@ -242279,6 +242297,7 @@ class WorldScene extends Phaser.Scene {
      block, so unlike houses they don't have a corner-overlap problem
      and can safely run edge-to-edge) — the grass stays, this is just
      the yard boundary instead of a row of houses. */
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   drawSolidFenceRow(g, ox, oy, dv, rv, w, seed, a0=0, a1=w){
     if(!YARD_FENCE_LEGACY) return;               // see YARD_FENCE_LEGACY
     const margin = T2*0.4, iw = w - margin*2;
@@ -243014,6 +243033,7 @@ class WorldScene extends Phaser.Scene {
     }
     return out;
   }
+  /* @OLD generic-art: NOT IN THE GAME. Shops and houses are drawn from the libraries (LIB, the house kit); switched off by the _LEGACY flags. */
   queueCornerUnit(vq, blk, cu){
     if(!CORNER_ART_LEGACY) return;               // see CORNER_ART_LEGACY
     const hseed = ((Math.round(cu.hx)*7919) ^ (Math.round(cu.hy)*104729)) >>> 0;
@@ -276962,7 +276982,8 @@ function slFindChain(route){
   };
 }
 
-function tpSlalomOn(){
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
+function tpSlalomOn(){ if(oldWall("tpSlalomOn")) return;
   const scene = game.scene.scenes.find(s => s.route);
   if (!scene) { console.log('no scene with a route yet'); return; }
 
@@ -279244,7 +279265,8 @@ function slalomMapSelect(){
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   gpsNavToMission("cone-slalom");
 }
-function slalomMapSelectOld(){
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
+function slalomMapSelectOld(){ if(oldWall("slalomMapSelectOld")) return;
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   { const sA = scn(); if(sA && sA.attractStop) sA.attractStop(); }
   hide("failOverlay"); hide("winOverlay");
@@ -283801,7 +283823,8 @@ function tpSlalomStart(){
   if(CS.stage !== 'idle' || CS.snooze) return;
   csStart(scn());
 }
-function tpSlalomStartOld(){
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
+function tpSlalomStartOld(){ if(oldWall("tpSlalomStartOld")) return;
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   { const sA = scn(); if(sA && sA.attractStop) sA.attractStop(); }
   hide("failOverlay"); hide("winOverlay"); hide("titleOverlay");
@@ -283841,6 +283864,7 @@ function tpSlalomStartOld(){
    permanent trap: nothing else ever restored hjChrome or the daily
    route, so the player would be stuck in slalom chrome with no way
    back into the game at all. */
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
 function tpSlalomUI(s){
   document.getElementById("tpSlCount")?.remove();
   document.getElementById("tpSlTimer")?.remove();
@@ -283891,6 +283915,7 @@ function tpSlalomUI(s){
    route and shows the title screen -- the wrong destination when the
    player asked for the other challenge). No second copy: tpSlalomQuit
    calls this, it does not repeat it. */
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
 function tpSlalomTeardown(){
   const s = scn();
   clearInterval(tpSlTick);
@@ -283901,6 +283926,7 @@ function tpSlalomTeardown(){
   if(s && s._slRestore) s._slRestore();
   hjChrome(false);
 }
+/* @OLD slalom-v1: NOT IN THE GAME. The Cone Slalom's live one is CS (csStart, csCard). */
 function tpSlalomQuit(){
   tpSlalomTeardown();
   const s = scn();
@@ -283930,7 +283956,8 @@ function hjStart(){
   tpCloseDetail(); tpCloseMissions(); tpCloseProfile();
   gpsNavToMission("jump-hydrant");
 }
-function hjStartOld(){
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
+function hjStartOld(){ if(oldWall("hjStartOld")) return;
   /* Close the profile chrome FIRST. tpCloseDetail() only dismisses the
      little detail sheet — the Side Missions panel and the profile panel
      behind it stay open and sit on top of the route map, so the map was
@@ -283962,6 +283989,7 @@ function hjStartOld(){
 }
 /* GO on the challenge map: now the delivery chrome goes away and the
    tap meter comes up. */
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
 function hjBegin(){
   /* hide the map here rather than relying on the caller — the GO handler
      did it, so anything else calling hjBegin() left the title overlay up
@@ -283973,6 +284001,7 @@ function hjBegin(){
   s.hjResetRun();
   s.state = "play";
 }
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
 function hjQuit(){
   const sc = scn();
   if(sc.mode === "challenge" && sc.hjSaveProgress) sc.hjSaveProgress();
@@ -284005,6 +284034,7 @@ const hjScn = () => scn();
    challenge's: Retry goes back to the SAME jump you were on, Menu banks
    your progress and leaves. Nothing auto-restarts. */
 /* UI paint only -- no server report, no side effects beyond the DOM. */
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
 function hjPaintCrash(s){
   /* a side mission keeps Retry (Sir, 2026-08-28: "side missions get
      retry still"). */
@@ -284021,6 +284051,7 @@ function hjPaintCrash(s){
   const mb = document.getElementById("failMenuBtn");
   if(mb) mb.classList.remove("hidden");
 }
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
 function hjShowCrash(s){
   hjPaintCrash(s);
   show("failOverlay");
@@ -284046,6 +284077,7 @@ function hjShowCrash(s){
    rule, which does not exist yet; crediting the wallet client-side
    would just be healed away by the next profile sync. Flagged for Sir.
    =========================================================================== */
+/* @OLD hydrant-v1: NOT IN THE GAME. The Hydrant Jump's live one is HJW (hjwStart, hjwCard). */
 function hjShowWin(s){
   const old = document.getElementById("hjWinCard");
   if(old) old.remove();

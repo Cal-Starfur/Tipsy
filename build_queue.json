@@ -6642,6 +6642,15 @@
 "deps": [],
 "status": "built",
 "orig_group": "People"
+},
+{
+"id": "old-wall",
+"title": "Old versions flagged and walled off: the first Cone Slalom, the first Hydrant Jump, the generic shop and house art, and the old game files (tools/review/old_code.js)",
+"spec": "Sir, 2026-12-31: \"lets flag and fire wall off the old versions of the game so you dont get confused in the future\"",
+"group": "Built, awaiting your test -- Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "Flagged, not deleted."
 }
 ],
 "meta": {
