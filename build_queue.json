@@ -6986,14 +6986,14 @@
 },
 {
 "id": "nw-sunset-terrace",
-"title": "Sunset Terrace night shift: nothing on the map there to guard yet -- OPEN decision: which site (proposed: a gated villa row on the slope, as Sierra Vista)",
+"title": "Neighbourhood watch night shift (Sunset Terrace): a watch hut on Vista Green over the slope, the houses' doorbell cams as the cameras; porch pirates after holiday parcels on the doorsteps, dogs and raccoons in the bins",
 "spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
 "group": "Night Watch shifts in the new hoods",
 "deps": [
 "t-watch"
 ],
-"status": "blocked",
-"note": "OPEN decision (Sir to choose the site)."
+"status": "pending",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks (the watch's volunteer), its own control shack (the watch hut on Vista Green), its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own framings: each feed a doorbell cam's fish-eye view of a porch. Gang to design: porch pirates (a parcel grabber, a fake courier, a lookout on a bike); dogs and raccoons at the bins. Sir, 2026-12-31: \"Go with the neighbourhood watch with doorbell cams\"."
 },
 {
 "id": "museum-night",
