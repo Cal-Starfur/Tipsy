@@ -281651,6 +281651,14 @@ const FAIL_SAY = {
   'svl3': [["% Marisol has another on the bench.", "Easy does it and it's home in one piece."]], 'svl4': [["% Joss will pack them again.", "The Flats is hungry, and you're fast."]],
   'svl5': [["% Margot has the box. Try again tonight.", "Sterling's quick. You're quicker."]],
   'medal': [["No medal. % more points would have done it.", "Those balloons won't pop themselves."]],
+  'mine-tip': [["Too quick round the bend. Over you both went.", "Lean the other way and the rails hold you."],
+    ["Tipped in the turn. The miner took the scenic route out.", "Ease off before the bend and he stays aboard."]],
+  'mine-rock': [["You met a rock. The rock is fine.", "A hop clears it with room to spare."],
+    ["Rock, one. Rails, nothing.", "Up and over, and leave it lying there."]],
+  'mine-beam': [["Bonk. The beam didn't budge.", "Tuck him in under the stripes."],
+    ["The beam won. His helmet has a new dent.", "Down on the pad, and the lid comes with him."]],
+  'mine-gap': [["The rails stopped. You didn't.", "Hop a beat sooner and you're across."],
+    ["You found the gap, all the way down.", "Jump it, and the far rails catch you."]],
   'hill': [["The % hit the hillside.", "A little higher and it sails right over."]], 'wall': [["The % hit a building.", "Go up and over. The view's better there anyway."]]
 };
 /* the pair for this card: each kind goes through all it has before one comes round again */
@@ -296438,7 +296446,7 @@ function fhMap(toScreen, ctx){
    The mine has its own small shader (MINE_VS/FS): dark rock lit by the lanterns near the eye and his own lamp, fog to black. Fixed numbers
    and the course's own layout (MINE_COURSE): never random per frame */
 const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0.0021 }, hop: { vz: 0.6, g: 0.0017 }, gauge: 32, fork: 230,
-  W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 1100, fall: 1100, chunk: 1600, ahead: 5200, behind: 900,
+  W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 2100, fall: 1300, chunk: 1600, ahead: 5200, behind: 900,
   cam: { back: 360, up: 165, look: 340, lookZ: 40, fov: 64, side: 70 }, tip: 1.14, rockR: 44, rockZ: 36,
   rock: [0x5a4a3c, 0x4f4134, 0x63533f, 0x574536], floor: 0x40372f, tie: 0x6b4f33, rail: 0x8e949a, railTop: 0xc8ccd0, post: 0x75573a, cap: 0x86663f,
   glass: 0xffd27a, crystal: [0x7fd8ff, 0xb48cff, 0x8fffd0], water: 0x16324a, gold: 0xf2c14e, goldDk: 0xc7932c };
@@ -296679,7 +296687,7 @@ function mnWarnDraw(T, S, now, put, mat){ const gb = mnMesh('glass', (Mm, o) => 
    floor zf, its rim zc and the opening's point PL): first everything cut to the opening (what is inside the box), then again only what stands
    above the rim, uncut. Back to front: the far arm, his body, his pack when his back is to the eye, the near arm, his head, helmet, its lamp
    when his front is. o (MN_RIDER's, the run's): dz (down into the box: ducked), sway (his lean into a bend), askew (his helmet knocked over) */
-const MN_RIDER = { flip: false, lid: 1.75, sink: 48,   // (lid: held just past upright by his hand on its edge, off to the side the run's eye is on, its inside and his hand turned to the eye)
+const MN_RIDER = { name: 'Rusty', flip: false, lid: 1.75, sink: 48,   // (lid: held just past upright by his hand on its edge, off to the side the run's eye is on, its inside and his hand turned to the eye)
   body: [0xe8b13a, 0xd9a030, 0xb07e22], steel: [0xc4ccd4, 0xa7b0ba, 0x7f8892], dark: [0x5a6068, 0x4a4f56, 0x3a3e44], hat: [0xffd24a, 0xf2c14e, 0xc7932c] };
 /* the cut pass draws everything of him through the box's opening only -- fills, outlines, the arms' rods alike (clipGraphics): never through Tipsey's walls */
 function mnRiderDraw(S, g, zf, zc, o, cut){ if(!cut || !S.drawClip) return mnRiderDraw0(S, g, zf, zc, o, cut);
@@ -296737,10 +296745,56 @@ function mnCartDraw(T, S, now, put, mat){
   /* the tow bar from its hitch to his back */
   const h = mnAt(T, cs + 58, S.ln), m = mnAt(T, S.s - 27*sz, S.ln), A = [h.x, h.y, h.z + z + 21], B = [m.x, m.y, m.z + S.z + 22*sz], d = [(B[0] - A[0])/2, (B[1] - A[1])/2, (B[2] - A[2])/2], l = Math.hypot(d[0], d[1]) || 1, Y = [-d[1]/l*2.4, d[0]/l*2.4, 0];
   put(mnMesh('bar', (Mm, o) => Mm.box(o, -1, 1, -1, 1, -1, 1, 0x3d4349)), [d[0], d[1], d[2], 0, Y[0], Y[1], 0, 0, 0, 0, 2.4, 0, A[0] + d[0], A[1] + d[1], A[2] + d[2], 1], 0); }
+/* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
+   a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
+   once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
+   the fail card (mnFailCard). Track terms: s along, lat across, h up off the floor */
+function mnKo(S, kind, now, sd){
+  const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, v = S.v, bk = kind === 'beam';
+  S.stage = 'crash'; S.t1 = now; S.land = now; S.bonk = now; S.tipT = 0;
+  const m = { s: S.s + (bk ? -4 : 6), lat: S.lat || 0, h: 46*sz, vs: bk ? -0.1 : 0.12 + v*0.12, vl: sd*(bk ? 0.03 : 0.07), vz: bk ? 0.42 : 0.55, ang: 0, spin: bk ? -0.011 : 0.014, rest: false, back: bk, sz };
+  const h = Object.assign({}, m, { h: m.h + 30*sz, vz: m.vz + 0.16, vl: m.vl*1.6 + sd*0.04, spin: m.spin*1.8, hat: true });
+  S.ko = { kind, t1: now, sd, m, h }; if(typeof sfxThump === "function") sfxThump(0.32); }
+function mnKoStep(T, q, dt, now){ if(q.rest){ if(q.hat && q.roll > 0){ q.roll = Math.max(0, q.roll - dt*0.0009); q.s += q.vs*dt; q.vs *= 0.96; } return; }
+  q.vz -= MINE.hop.g*dt; q.s += q.vs*dt; q.lat = Math.max(-mnHalf(T, q.s) + 40, Math.min(mnHalf(T, q.s) - 40, q.lat + q.vl*dt)); q.h += q.vz*dt; q.ang += q.spin*dt;
+  if(q.h <= 0){ q.h = 0; if(q.vz < -0.22){ q.vz = -q.vz*0.32; q.vs *= 0.45; q.vl *= 0.5; q.spin *= 0.4; if(typeof sfxThump === "function") sfxThump(0.12); } else { q.rest = true; q.tr = now; q.vs *= 0.4; q.roll = q.hat ? 1 : 0; } } }
+/* his roll as he goes over: onto his side under its weight, then a bounce back off it that dies away; a beam only rocks him */
+function mnKoRoll(K, t){ if(K.kind === 'beam') return 0.1*Math.sin(t/60)*Math.exp(-t/300); const R = Math.PI/2*0.98, a = Math.min(1, t/330);
+  return K.sd*(t < 330 ? R*a*a : R - 0.2*Math.abs(Math.sin((t - 330)/85))*Math.exp(-(t - 330)/220)); }
+function mnKoBump(K, t){ return K.kind === 'beam' || t < 330 ? 0 : 7*Math.abs(Math.sin((t - 330)/85))*Math.exp(-(t - 330)/180); }
+/* the miner out of the box, and his helmet: his build without its helmet (mnRiderMesh), the helmet its own; lying, he is on his back (pitch +pi/2,
+   raised by his half-depth); round his head, three stars once he is down */
+function mnRiderMesh(M, o){ const R = MN_RIDER;
+  M.box(o, -8, 8, -10, 10, 0, 31, R.body[1], 2.5); for(const sd of [-1, 1]) M.box(o, -3, 3, sd*12.5 - 2.6, sd*12.5 + 2.6, 10, 28, R.steel[1]);
+  M.box(o, -9.5, -6.9, -7, 7, 8, 26, R.dark[1]); M.box(o, -3, 3, -3, 3, 31, 34, R.dark[1]); M.box(o, -7.5, 7.5, -8, 8, 34, 47, R.steel[1], 3); M.box(o, 7.5, 8.4, -6, 6, 39, 44, 0x5fc6e0); }
+function mnHatMesh(M, o){ const R = MN_RIDER; M.box(o, -9.5, 9.5, -9.5, 9.5, 0, 3.5, R.hat[1], 1.5); M.box(o, -7.5, 7.5, -7.5, 7.5, 3.5, 9, R.hat[0], 3); M.box(o, 7.6, 9, -2.6, 2.6, 4, 8, 0xffe08a); }
+function mnKoDraw(T, S, now, put, mat){ const K = S.ko;
+  for(const q of [K.m, K.h]){ if(!q) continue; const a = mnAt(T, q.s, S.ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), sz = q.sz;
+    const lie = q.rest && !q.hat ? Math.PI/2 : q.ang, up = q.rest ? (q.hat ? 0 : 9*sz) : 0, x = a.x + ux*q.lat, y = a.y + uy*q.lat, z = a.z + q.h + up;
+    if(q.hat){ const rk = q.rest ? Math.PI/2*0 + 0.5*Math.sin((now - q.tr)/90)*q.roll : q.ang; put(mnMesh('mnHat', mnHatMesh), mat(x, y, z, a.th + (q.rest ? 0.9 : 0), q.rest ? Math.PI*0.5*0 + rk : q.ang*0.7, q.rest ? 0 : q.ang, sz), 0); continue; }
+    put(mnMesh('mnRider', mnRiderMesh), mat(x, y, z, a.th + (q.back ? Math.PI : 0), 0, lie, sz), 0);
+    if(q.rest){ const hx = x - Math.cos(a.th + (q.back ? Math.PI : 0))*40*sz, hy = y - Math.sin(a.th + (q.back ? Math.PI : 0))*40*sz, st = mnMesh('mnStar', (Mm, o) => { Mm.box(o, -2.6, 2.6, -0.6, 0.6, -0.6, 0.6, 0xffe27a); Mm.box(o, -0.6, 0.6, -2.6, 2.6, -0.6, 0.6, 0xffe27a); Mm.box(o, -0.6, 0.6, -0.6, 0.6, -2.6, 2.6, 0xffe27a); });
+      for(let i = 0; i < 3; i++){ const w = (now - q.tr)/260 + i*2.094; put(st, mat(hx + Math.cos(w)*14*sz, hy + Math.sin(w)*14*sz, z + 16*sz + 2*Math.sin(w*2), w, w*0.7, 0, sz), 2); } } } }
+/* THE FAIL CARD (the game's: one line on the cream sheet, Try again just over it, Not now under that): Try again puts him back at the last lantern
+   post with the miner in the box; Not now (or a tap anywhere else) takes him back out the way he came in */
+function mnFailCard(scene, kind){
+  const card = document.createElement('div'); card.id = 'mnCard'; failSay(card, 'mine-' + kind);
+  card.style.cssText = "position:fixed;inset:0;z-index:70";
+  card.innerHTML = '<div style="position:absolute;left:50%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="mnAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>';
+  document.body.appendChild(card); cardRetryDock(card); document.body.classList.add('slFailUp'); kgpShow(false);
+  let gone = false; const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(!sc || !MN.on) return; again ? mnRetry(sc) : mnQuit(sc); };
+  card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'mnAgain')) close(false); });
+  document.getElementById('mnAgain').onclick = () => close(true); }
+function mnRetry(scene){ const S = MN.st, T = mnTrack(), M = MINE, c = T.cps.filter(q => q <= S.s - 40).pop() || 0;
+  Object.assign(S, { s: c, v: M.v.cruise*0.5, z: 0, vz: 0, lat: 0, ko: null, duck: 0, tipT: 0, stage: 'run', fails: S.fails + 1 }); S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; MN.zh = []; }
+/* back out at the adit he went in by, on its pad */
+function mnQuit(scene){ MN.on = false; kgpShow(false); mnHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!MN.on && !KGV.on) cv.style.display = 'none'; }, 480); }
+  if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
+  const A = mnAdits()[MN.from], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.yaw = 0; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py; } }
 /* START: in at adit `from` (0 the river lookout's, 1 the Traverse Lookout's) */
 function mnStart(from){
   const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; const T = mnTrack();
-  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, fails: 0, tipT: 0, duck: 0, lean: 0, cheer: -1e9, bonk: -1e9 }; MN.px = []; MN.zh = [];
+  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, fails: 0, lat: 0, ko: null, tipT: 0, duck: 0, lean: 0, cheer: -1e9, bonk: -1e9 }; MN.px = []; MN.zh = [];
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode');
   mnHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
 /* his stick does nothing up here while he is down there */
@@ -296752,8 +296806,12 @@ function mnFrame(scene, dt){
 function mnStep(scene, dt, now){
   const T = mnTrack(), M = MINE, S = MN.st; kgpShow(S.stage === 'run' || S.stage === 'in'); { const e = document.getElementById('kgPad'); if(e) e.classList.toggle('go', S.stage === 'run'); }
   if(S.stage === 'in'){ if(now - S.t0 > 1300){ S.stage = 'run'; S.v = M.v.cruise*0.5; } }
-  else if(S.stage === 'crash' || S.stage === 'fall'){ if(S.stage === 'fall'){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; S.s += S.v*dt*0.6; } else { S.v = Math.max(0, S.v - 0.002*dt); S.s += S.v*dt; }
-    if(now - S.t1 > (S.stage === 'fall' ? M.fall : M.crash)){ const c = T.cps.filter(q => q <= S.s - 40).pop() || 0; S.s = c; S.v = M.v.cruise*0.5; S.z = 0; S.vz = 0; S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; S.stage = 'run'; S.fails++; } return; }
+  else if(S.stage === 'crash' || S.stage === 'fall'){ const K = S.ko || (S.ko = { kind: 'tip', t1: S.t1, sd: 1 }), t = now - S.t1;
+    if(S.stage === 'fall'){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; S.s += S.v*dt*0.6; }
+    else { S.v = Math.max(0, S.v - (K.kind === 'rock' ? 0.0042 : K.kind === 'beam' ? 0.0016 : 0.0024)*dt); S.s += S.v*dt;
+      if(K.kind !== 'beam') S.lat = Math.max(-70, Math.min(70, (S.lat || 0) + K.sd*0.11*Math.max(0, 1 - t/650)*dt)); }   // (off the rails sideways as he goes over)
+    if(K.m) mnKoStep(T, K.m, dt, now); if(K.h) mnKoStep(T, K.h, dt, now);
+    if(t > (S.stage === 'fall' ? M.fall : M.crash) && !K.card){ K.card = true; mnFailCard(scene, K.kind); } return; }
   else if(S.stage === 'out'){ S.s += S.v*dt; if(now - S.t1 > 900) mnEnd(scene); return; }
   if(S.stage !== 'run') return;
   /* the speed it wants: cruise, pressed on, held back; the slope pulls him down it */
@@ -296768,16 +296826,16 @@ function mnStep(scene, dt, now){
   const fk = T.forks.find(f => S.s > f.s0 - 900 && S.s < f.s1); if(fk){ if(S.s < fk.s0 + 300){ if(kgpHas('l')) S.pick = 1; if(kgpHas('r')) S.pick = -1; S.ln = S.pick; } } else S.ln = 0;
   /* the hop */
   const held = kgpHas('hop'); if(held && !S.was && S.z <= 0.01){ S.vz = M.hop.vz; if(typeof sfxThump === "function") sfxThump(0.1); } S.was = held;
-  if(S.z > 0 || S.vz > 0){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; if(S.z <= 0){ if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = Math.min(S.vz, -0.1); return; } S.z = 0; S.vz = 0; S.land = now; if(typeof sfxThump === "function") sfxThump(0.12); } }
-  else if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = -0.05; return; }
+  if(S.z > 0 || S.vz > 0){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; if(S.z <= 0){ if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = Math.min(S.vz, -0.1); S.ko = { kind: 'gap', t1: now, sd: 1 }; return; } S.z = 0; S.vz = 0; S.land = now; if(typeof sfxThump === "function") sfxThump(0.12); } }
+  else if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = -0.05; S.ko = { kind: 'gap', t1: now, sd: 1 }; return; }
   /* a rockfall on the rails, unless he is over it */
-  for(const r of T.rocks) if(Math.abs(S.s - r.s) < M.rockR && r.ln === S.ln && S.z < M.rockZ){ S.stage = 'crash'; S.t1 = now; S.land = now; if(typeof sfxThump === "function") sfxThump(0.3); return; }
+  for(const r of T.rocks) if(Math.abs(S.s - r.s) < M.rockR && r.ln === S.ln && S.z < M.rockZ){ mnKo(S, 'rock', now, (r.s*7) % 2 < 1 ? 1 : -1); return; }
   /* a tight bend too fast: tipped off */
   /* a low beam: only with the miner ducked in and the lid shut, and on the rails */
   for(const b of T.beams) if(s0 <= b.s + 26 && S.s >= b.s - 26 && (S.duck < 0.92 || S.z > 6)){   // (crossed this frame, however far it came)
- S.stage = 'crash'; S.t1 = now; S.bonk = now; S.land = now; if(typeof sfxThump === "function") sfxThump(0.3); return; }
+ mnKo(S, 'beam', now, 1); return; }
   const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && ((lt > 0 && kgpHas('l')) || (lt < 0 && kgpHas('r')));
-  S.lean = lean ? Math.sign(lt) : 0; if(lm && S.v > lm.v*M.tip*(lean ? 1.12 : 1) && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.stage = 'crash'; S.t1 = now; S.tipT = 0; S.tip = 1; if(typeof sfxThump === "function") sfxThump(0.3); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
+  S.lean = lean ? Math.sign(lt) : 0; if(lm && S.v > lm.v*M.tip*(lean ? 1.12 : 1) && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.tipT = 0; mnKo(S, 'tip', now, lt > 0 ? -1 : 1); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
   if(S.s > T.len - 260){ S.stage = 'out'; S.t1 = now; }
 }
 function mnDraw(scene, dt, now){
@@ -296786,7 +296844,7 @@ function mnDraw(scene, dt, now){
   const me = mnAt(T, S.s, S.ln), lb = S.look && S.stage === 'run', back = mnAt(T, lb ? S.s + C.back : Math.max(-200, S.s - C.back), S.ln), ahead = mnAt(T, lb ? S.s - C.look : S.s + C.look, S.ln), sk = S.stage === 'crash' ? Math.sin(now/40)*6*Math.max(0, 1 - (now - S.t1)/500) : 0;
   /* a little off to his left (C.side), never square behind: the build is painted as the city sees it, a side and his back, so the eye is put where
      that side is really in view (dead behind, the side it paints is folded away and shows as a sliver over his back) */
-  const sx = -Math.sin(back.th)*C.side, sy = Math.cos(back.th)*C.side, E = [back.x + sk + sx, back.y + sy, Math.max(back.z, me.z) + C.up + (S.stage === 'fall' ? 0 : S.z*0.5)], L = [ahead.x - sx*C.look/C.back, ahead.y - sy*C.look/C.back, ahead.z + C.lookZ + S.z*0.4];   // (him in the middle all the same)
+  const sx = -Math.sin(back.th)*C.side, sy = Math.cos(back.th)*C.side, E = [back.x + sk + sx, back.y + sy, Math.min(Math.max(back.z, me.z) + C.up + (S.stage === 'fall' ? 0 : S.z*0.5), back.z + M.H*0.72)], L = [ahead.x - sx*C.look/C.back, ahead.y - sy*C.look/C.back, ahead.z + C.lookZ + S.z*0.4];   // (him in the middle all the same)   // (the eye: Sir, 2026-12-31, uphill, "the roof hides our view" -- never above the roof over its own spot)
   if(S.s - C.back < 0){ const a0 = mnAt(T, 0, 0); E[0] = a0.x + Math.cos(a0.th)*(S.s - C.back); E[1] = a0.y + Math.sin(a0.th)*(S.s - C.back); }
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + 8*Math.max(0, S.v - M.v.cruise))*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 20, z = 9000;
@@ -296812,12 +296870,13 @@ function mnDraw(scene, dt, now){
   const dayQ = mnMesh('day', (Mm, o) => Mm.quad([0, -900, -200], [0, 900, -200], [0, 900, 1100], [0, -900, 1100], 0xfff4da)); { const a0 = mnAt(T, 0, 0), a1 = mnAt(T, T.len, 0); const cs = S.s - (S.look ? -C.back : C.back); if(cs > -80) put(dayQ, mat(a0.x - Math.cos(a0.th)*120, a0.y - Math.sin(a0.th)*120, a0.z, a0.th), 2); if(cs < T.len + 20) put(dayQ, mat(a1.x + Math.cos(a1.th)*60, a1.y + Math.sin(a1.th)*60, a1.z, a1.th), 2); }   // (never with the eye out past it: it would fill the view)
   /* HIM: his own build, as the race draws it (kgvBuild, in the race's own light) */
   gl.useProgram(KGV.prog); gl.uniform3f(KGV.u.F, ...fog); gl.uniform4f(KGV.u.N, 0.78 + day*0.2, 0.74 + day*0.24, 0.68 + day*0.3, 0);
-  { const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, roll = S.stage === 'crash' ? Math.min(1.4, (now - S.t1)/300)*(S.tip ? 1 : 0.4) : S.tipT/260*0.35*(S.tip || 1), dz = S.stage === 'fall' ? S.z : S.z, nx = mnAt(T, S.s + 20, S.ln);
-    MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x, y: me.y, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: MN_RIDER.lid*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (he pulls it shut over him as he goes down)
+  { const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, ko = S.stage === 'crash' && S.ko, roll = ko ? mnKoRoll(ko, now - S.t1) : S.tipT/260*0.35, lat = S.lat || 0, dz = S.z + (ko ? mnKoBump(ko, now - S.t1) : 0), nx = mnAt(T, S.s + 20, S.ln), ux = -Math.sin(me.th), uy = Math.cos(me.th);
+    MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x + ux*lat, y: me.y + uy*lat, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: ko && ko.m ? 2.2 + 0.25*Math.sin((now - S.t1)/70)*Math.exp(-(now - S.t1)/400) : MN_RIDER.lid*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (thrown wide as he flies out)
+    // (he pulls it shut over him as he goes down)
   lidFlip: MN_RIDER.flip,
-      rider: { dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
+      rider: ko && ko.m ? null : { dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
   }
-  gl.useProgram(MN.pr); gl.enable(gl.DEPTH_TEST); mnCartDraw(T, S, now, put, mat);
+  gl.useProgram(MN.pr); gl.enable(gl.DEPTH_TEST); mnCartDraw(T, S, now, put, mat); if(S.ko && S.ko.m && (S.stage === 'crash')) mnKoDraw(T, S, now, put, mat);
   mnFx(T, S, dt, now, me); const chs = []; for(let c = c0; c <= c1; c++) if(ch[c]) chs.push(ch[c]); mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day);
   /* the fade in and out */
   cv.style.filter = day > 0.01 ? `brightness(${1 + day*1.6})` : ''; }
