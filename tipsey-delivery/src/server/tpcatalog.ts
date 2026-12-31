@@ -160,6 +160,23 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   /* the Kart Track Race: out of the game (2026-12-29), its row kept for the saves that hold it */
   'kart-race': {bestMax: 1, completeAt: 1},
   'picnic-park': {bestMax: 1, completeAt: 1},
+  /* the Midnight Racing Club's eleven and the kart championship's five, pass/fail */
+  'club-sugar': {bestMax: 1, completeAt: 1},
+  'club-oldtown': {bestMax: 1, completeAt: 1},
+  'club-scooter': {bestMax: 1, completeAt: 1},
+  'club-univ': {bestMax: 1, completeAt: 1},
+  'club-ware': {bestMax: 1, completeAt: 1},
+  'club-sunset': {bestMax: 1, completeAt: 1},
+  'club-bluffs': {bestMax: 1, completeAt: 1},
+  'club-meridian': {bestMax: 1, completeAt: 1},
+  'club-market': {bestMax: 1, completeAt: 1},
+  'club-harbor': {bestMax: 1, completeAt: 1},
+  'club-palm': {bestMax: 1, completeAt: 1},
+  'cup-cove': {bestMax: 1, completeAt: 1},
+  'cup-crate': {bestMax: 1, completeAt: 1},
+  'cup-breakfast': {bestMax: 1, completeAt: 1},
+  'cup-moon': {bestMax: 1, completeAt: 1},
+  'cup-prism': {bestMax: 1, completeAt: 1},
   /* the Delivery Duel: beat Sprocket, pass/fail */
   'delivery-duel': {bestMax: 1, completeAt: 1},
   /* the Flats Street Circuit: beat Neon, pass/fail */
