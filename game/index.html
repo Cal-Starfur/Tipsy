@@ -299270,23 +299270,25 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const ha = o.askew ? 3.5 : 0; pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
   if(front){ pc(1.8, 3.2, 9.6, sw + ha, zc + 30.5, zc + 36.5, R.dark); dot(11.5, sw + ha, zc + 33.5, 2.4, 0xfff2b0); dot(11.6, sw + ha, zc + 33.5, 1.3, 0xffffff); beam(); } };
   head(); }
-/* RUSTY'S CART (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange with a dark iron band,
-   open at the top with a heap of ore in it, on two axles out to four flanged iron rail wheels on the gauge (MINE.gauge), the broken one splinted with
-   a plank; towed behind Tipsey on a bar. x forward, its hitch at the front. Its world twin: mnCartWorld */
+/* RUSTY'S BOT (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange, no lid, on rail
+   wheels, broken down at the river lookout's adit (mnCartWorld). Its wagon is what Tipsey tows (Sir: "Rusty's bot needs a wagon that we will tow to
+   the other side for him"): an ore wagon of the mine's brown with iron bands, ore heaped in it, four flanged rail wheels on the gauge; x forward, its
+   hitch at the front. Its world twin: mnWagonWorld */
 const MN_CART_SKIN = { bodyTop: 0xc0803f, bodyRight: 0xa56a33, bodyLeft: 0x84532a, outline: 0x2e1e12, stripe: 0x3d4349, stripeDk: 0x2b2e34, lidInner: 0x6a4a32,
   cavityWall: 0x6a4a32, cavityFloor: 0x3d2a1a, belly: 0x2b2e34, visor: 0x2a2420, eye: 0x3a3430, eyeAlert: 0x3a3430 };
-function mnCartMesh(M, o){
-  const G = MINE.gauge; for(const u of [-16, 16]) M.box(o, u - 2.5, u + 2.5, -G, G, 12, 18, 0x2b2e34);
-  for(const [u, v, br] of [[-16, -G, 0], [16, -G, 0], [-16, G, 0], [16, G, 1]]){ M.wheel(o, u, v, 15, 9, 4, 0x3d4349, 0x8e949a); M.wheel(o, u, v - Math.sign(v)*3, 15, 12, 1.6, 0x2b2e34, 0x2b2e34); if(br) M.box(o, u - 15, u + 15, v + 2.5, v + 5.5, 9, 21, 0x9a7a4a); }
-  M.box(o, -26, 26, -20, 20, 17, 57, MN_CART_SKIN.bodyTop, 3); M.box(o, -26.6, 26.6, -20.6, 20.6, 26, 31, 0x3d4349); M.box(o, -22, 22, -16, 16, 57, 57.6, 0x3d2a1a);
-  const rr = mulberry32(0xca27); for(let i = 0; i < 7; i++) M.ball(o, -12 + (i % 3)*12 + (rr() - 0.5)*5, -7 + Math.floor(i/3)*7 + (rr() - 0.5)*4, 57 + rr()*4, 6 + rr()*3, MINE_STONE[i % 5], 6 + rr()*2, 6);
-  M.box(o, 26, 54, -3, 3, 22, 27, 0x3d4349); M.cyl(o, 56, 0, 20, 28, 5, 5, 8, 0x2b2e34); }
+function mnWagonMesh(M, o){
+  const G = MINE.gauge; for(const u of [-24, 24]) M.box(o, u - 2.5, u + 2.5, -G, G, 10, 15, 0x2b2e34);
+  for(const u of [-24, 24]) for(const v of [-G, G]){ M.wheel(o, u, v, 12, 9, 4, 0x3d4349, 0x8e949a); M.wheel(o, u, v - Math.sign(v)*3, 12, 12, 1.6, 0x2b2e34, 0x2b2e34); }
+  M.box(o, -36, 36, -3, 3, 9, 14, 0x3d4349); M.box(o, -40, 40, -27, 27, 15, 52, 0x6a4a32, 3);
+  for(const z of [21, 43]) M.box(o, -41, 41, -28, 28, z, z + 4, 0x3d4349); M.box(o, -36, 36, -23, 23, 50, 52.5, 0x2a1f17);
+  const rr = mulberry32(0xca27); for(let i = 0; i < 9; i++) M.ball(o, -26 + (i % 3)*26 + (rr() - 0.5)*8, -12 + Math.floor(i/3)*12 + (rr() - 0.5)*6, 52 + rr()*5, 8 + rr()*5, MINE_STONE[i % 5], 6 + rr()*3, 6);
+  M.box(o, 40, 54, -4, 4, 18, 24, 0x3d4349); M.cyl(o, 56, 0, 17, 25, 5, 5, 8, 0x2b2e34); }
 /* where his cart is: MINE_RIDER's tow back along the line, up off it as he was (his height there a moment ago: it hops the gaps he hopped) */
 function mnCartDraw(T, S, now, put, mat){
   const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, tow = 104 + 26*sz, cs = S.s - tow, H = MN.zh || (MN.zh = []); H.push([S.s, S.z]); while(H.length > 2 && H[1][0] < cs - 40) H.shift();
   let z = 0; for(let i = H.length - 1; i >= 0; i--) if(H[i][0] <= cs){ z = H[i][1]; break; }
   if(S.stage === 'fall' && cs > (T.gaps.find(g => S.s > g.s0 && S.s < g.s1 + 300) || { s0: 1e9 }).s0) z = S.z;
-  const a = mnAt(T, cs, S.ln), b = mnAt(T, cs + 20, S.ln), wob = S.v > 0.05 ? 0.045*Math.sin(now/70) : 0, cart = mnMesh('cart2', mnCartMesh);
+  const a = mnAt(T, cs, S.ln), b = mnAt(T, cs + 20, S.ln), wob = S.v > 0.05 ? 0.045*Math.sin(now/70) : 0, cart = mnMesh('wagon', mnWagonMesh);
   put(cart, mat(a.x, a.y, a.z + z, a.th, wob, Math.atan2(b.z - a.z, 20)), 0);
   /* the tow bar from its hitch to his back */
   const h = mnAt(T, cs + 58, S.ln), m = mnAt(T, S.s - 27*sz, S.ln), A = [h.x, h.y, h.z + z + 21], B = [m.x, m.y, m.z + S.z + 22*sz], d = [(B[0] - A[0])/2, (B[1] - A[1])/2, (B[2] - A[2])/2], l = Math.hypot(d[0], d[1]) || 1, Y = [-d[1]/l*2.4, d[0]/l*2.4, 0];
@@ -299496,12 +299498,14 @@ function mnQueue(S, vq){
     vq.push({ depth: A.mx + A.my, fn: g => S.bcDraw(g, "mn|adit|" + A.mx, A.mx, A.my, gg => S.hillLift(A.z, () => mnDrawAdit(S, gg, A))) });
   }   // (no buffer stop at the rails' end: Sir, 2026-12-31, "let's remove the end cap on the rails")
   /* Rusty's cart (cached: it stands still) and Rusty (live) */
+  { const Wg = mnRuWagon(), A = Wg && mnAdits()[Wg.i]; if(A && Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) < 9000) vq.push({ depth: A.mx + Wg.u + A.my + 20, fn: g => S.bcDraw(g, "mn|wagon|" + Wg.i + "|" + Wg.u, A.mx + Wg.u, A.my, gg => mnWagonWorld(S, gg, A, Wg.u)) }); }
   const C = mnRuCart(), A = C && mnAdits()[C.i]; if(A && Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) < 9000) vq.push({ depth: A.mx + MN_RU.cartU + A.my + 20, fn: g => S.bcDraw(g, "mn|cart|" + C.i + C.k, A.mx + MN_RU.cartU, A.my, gg => mnCartWorld(S, gg, A, C.k)) });
   const now = S.time.now, P = mnRuAt(now); if(P && Math.abs(P.x - S.camX) + Math.abs(P.y - S.camY) < 4000) vq.push({ depth: P.x + P.y + (P.hz ? 40 : 0), fn: g => mnRustyDraw(S, S.g, P, now) }); }
 /* (solidAt) the knoll, and the buffer stop on the rails */
 function mnSolidAt(x, y, R){ if(!WORLDGEN_COAST || y > -1500 || !_mtTrails) return false; for(const A of mnAdits()){ if(!A) continue; const u = x - A.mx, v = y - A.my;
     if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; }
-  { const C = mnRuCart(), A = C && mnAdits()[C.i]; if(A){ const u = x - A.mx - MN_RU.cartU, v = y - A.my; if(Math.abs(u) < 28 + R && Math.abs(v) < 34 + R) return true; } } return false; }
+  { const C = mnRuCart(), A = C && mnAdits()[C.i]; if(A){ const u = x - A.mx - MN_RU.cartU, v = y - A.my; if(Math.abs(u) < 28 + R && Math.abs(v) < 34 + R) return true; }
+    const Wg = mnRuWagon(), B = Wg && mnAdits()[Wg.i]; if(B){ const u = x - B.mx - Wg.u, v = y - B.my; if(Math.abs(u) < 42 + R && Math.abs(v) < 34 + R) return true; } } return false; }
 /* is an adit's knoll within m (the planting kept off it) */
 function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of mnAdits()) if(A && x > A.mx - 470 - m && x < A.mx + MN_ADIT.rails + m && Math.abs(y - A.my) < 300 + m) return true; return false; }
 /* RUSTY AT THE ADIT (Sir, 2026-12-31: "The robot should be greeting us outside of the mine"; "Give rusty a western miners disposition and speech
@@ -299509,14 +299513,16 @@ function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of m
    run"). Till the run is won he waits by the river lookout's adit beside his cart, a wheel off it on the ground, under the miner's lamp (the beacon).
    Tipsey stops by the lamp: Rusty comes over to in front of him (the meet rule), says what's wrong, Tipsey offers the tow, Rusty hops up into his
    box and in they go (the cart hitched behind: mnCartDraw). Out at the Traverse Lookout he hops down in front of him, thanks him, says goodbye
-   and walks back to his cart, set on that adit's rails with its wheel splinted, where he stays. After the win, Go in at either adit (the place
+   and walks back to his wagon, left on that adit's rails, where he stays (his bot stays broken down at the first). After the win, Go in at either adit (the place
    itself) takes him in again, Rusty along */
-const MN_RU = { adit: 0, leg: 16, cartU: 205, home: [168, 76], near: 175, again: 320, hopMs: 650 };
+const MN_RU = { adit: 0, leg: 16, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
 MN.ru = { stage: 'wait', M: null, armed: true };
 function mnRuHome(i){ const A = mnAdits()[i]; return A ? { x: A.mx + MN_RU.home[0], y: A.my + MN_RU.home[1], z: A.z } : null; }
 function mnRuBay(){ const A = mnAdits()[MN_RU.adit]; return A ? { x: A.mx + MN_RU.cartU, y: A.my, z: A.z } : null; }   // (HIS CART IS THE TRIGGER, as a rival is -- Sir, 2026-12-31: "Let's make Rusty's cart the rival. So it will be the trigger": the lamp over it, stop beside it)
-/* which adit his cart stands at, and how: 'off' (a wheel on the ground), 'splint'; null while it is towed through */
-function mnRuCart(){ const R = MN.ru, won = storyDone('old-seam'); if(R.stage === 'ride') return null; return won || R.stage === 'out' || R.stage === 'bye' ? { i: 1 - MN_RU.adit, k: 'splint' } : { i: MN_RU.adit, k: 'off' }; }
+/* his bot: which adit, and how ('off': a wheel on the ground) */
+function mnRuCart(){ return { i: MN_RU.adit, k: 'off' }; }   // (his bot: broken down where it is, for good)
+/* and his wagon: hitched behind the bot till Tipsey tows it through; then at the far adit */
+function mnRuWagon(){ const R = MN.ru, won = storyDone('old-seam'); if(R.stage === 'ride') return null; return won || R.stage === 'out' || R.stage === 'thanks' || R.stage === 'bye' || R.stage === 'done' ? { i: 1 - MN_RU.adit, u: MN_RU.wagU1 } : { i: MN_RU.adit, u: MN_RU.wagU0 }; }
 /* where Rusty is, this frame: { x, y, z, th, moving, hz (up off the ground in a hop), wave, rest } or null (in Tipsey's box) */
 function mnRuAt(now){
   const R = MN.ru, sc = scn(), ow = sc && sc.ow; if(!WORLDGEN_COAST || !_mtTrails) return null; const zA = i => (mnAdits()[i] || {}).z || 0;
@@ -299525,7 +299531,7 @@ function mnRuAt(now){
     return { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: H.z, hz: Math.sin(u*Math.PI)*70 + (R.stage === 'board' ? u : 1 - u)*30, th: H.th, moving: false }; }
   if(R.M && (R.stage === 'ask' || R.stage === 'back' || R.stage === 'thanks')){ const p = hospWalkAt(R.M, now); if(p) return Object.assign({}, p, { z: zA(R.stage === 'thanks' ? 1 - MN_RU.adit : MN_RU.adit), wave: R.stage === 'thanks' && R.bye ? 1 : 0 }); }
   if(R.stage === 'bye' && R.W){ const p = hospWalkAt(R.W, now); if(p) return Object.assign({}, p, { z: zA(1 - MN_RU.adit), rest: p.moving ? 0 : -1 }); }
-  const won = storyDone('old-seam'), i = won || R.stage === 'bye' ? 1 - MN_RU.adit : MN_RU.adit, h = mnRuHome(i); if(!h) return null;
+  const won = storyDone('old-seam'), i = won || R.stage === 'bye' ? 1 - MN_RU.adit : MN_RU.adit, h = mnRuHome(i); if(!h) return null;   // (by his bot; after, by his wagon at the far adit)
   return { x: h.x, y: h.y, z: h.z, th: -Math.PI/2, moving: false, rest: -1 };   // (at his cart, facing it, a hand on its rim)
 }
 /* the run is his to start while he waits: his lamp over the bay (a beacon only: the trigger) */
@@ -299542,7 +299548,7 @@ function mnRuTick(scene, ow){
       const h = mnRuHome(MN_RU.adit); R.stage = 'ask'; ow.vel = 0; cineBars(true);
       R.M = Object.assign(meetWalk(ow, { x: h.x, y: h.y }, now, 0, scene), { th0: -Math.PI/2 }); if(typeof sfxThump === "function") sfxThump(0.2); return; }
     case 'ask': if(R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Rusty", btn: "Hop in, I'll tow her through!", ok: mnRuAccept, no: { btn: "Not now", ok: mnRuDecline }, at: mnRuAt,
-        say: "Well, howdy, partner! Name's Rusty. My ol' cart done throwed a wheel, and my load's gotta get through to the far side." })); return;
+        say: "Well, howdy, partner! Name's Rusty. My ol' bot done throwed a wheel, and this wagon's gotta get through to the far side." })); return;
     case 'back': if(!hospWalkAt(R.M, now)){ R.stage = 'wait'; R.M = null; } return;
     case 'board': ow.vel = 0; if(now - R.hop.t0 >= MN_RU.hopMs){ R.stage = 'ride'; cineBars(false); mnStart(MN_RU.adit); } return;
     case 'out': ow.vel = 0; if(now - R.hop.t0 >= MN_RU.hopMs){ R.stage = 'thanks'; R.M.t0 = now - R.M.walkMs - 1; R.M.card = false; } return;
@@ -299567,9 +299573,27 @@ function mnRuWalkOff(scene, now){ const R = MN.ru, p = hospWalkAt(R.M, now) || R
 function mnRustyDraw(S, g, P, now){ const fwd = { x: Math.cos(P.th || 0), y: Math.sin(P.th || 0) };
   S.drawNpcRobotBody(g, now, { x: P.x, y: P.y, z: (P.z || 0) + (P.hz || 0), fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0,
     only: Q => mnRiderDraw0(Q, g, MN_RU.leg, MN_RU.leg + 18, { world: true, walk: P.moving ? now/95 : 0, wave: P.wave || 0, rest: P.rest || 0, now }, true) }); }
-/* HIS CART, as the city sees it (its run twin: mnCartMesh): on the adit's rails by the buffer stop, facing out; the far wheels and axle ends, the
+/* HIS WAGON, as the city sees it (its run twin: mnWagonMesh): on an adit's rails facing out, hitch to the east -- far wheels, the axles' far
+   ends, the tub's faces the eye sees (its west end never), its two iron bands round them, the ore heaped in its top, the near axle ends and
+   wheels, the hitch bar */
+function mnWagonWorld(S, g, A, u0){
+  const cx = A.mx + u0, cy = A.my, cz = A.z, W = (u, v, z) => S.W(cx + u, cy + v, cz + z), G = MINE.gauge, zc = 12, D = MN_ADIT;
+  const disc = (u, v, r, c) => { const pts = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; pts.push(W(u + Math.cos(a)*r, v, zc + Math.sin(a)*r)); } S.quadOn(g, pts, c); };
+  const wheel = (u, v) => { disc(u, v - 3, 12, 0x2b2e34); disc(u, v, 9, 0x4a5058); disc(u, v + 0.5, 3, 0x8e949a); };
+  const box = (a0, a1, b0, b1, z0, z1, top, south, east) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], south); S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], east); if(top != null) S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], top); };
+  for(const u of [-24, 24]) wheel(u, -G);
+  for(const u of [-24, 24]) box(u - 2.5, u + 2.5, -G, G - 3, 9, 15, 0x3d4349, 0x2b2e34, 0x2b2e34);
+  box(-40, 40, -27, 27, 15, 52, 0x2a1f17, 0x6a4a32, 0x5a3d26);
+  for(const z of [21, 43]) box(-41, 41, -28, 28, z, z + 4, null, 0x3d4349, 0x2e3238);
+  S.quadOn(g, [W(-40, -27, 52), W(40, -27, 52), W(40, 27, 52), W(-40, 27, 52)], 0x7a5a3e); S.quadOn(g, [W(-36, -23, 52.2), W(36, -23, 52.2), W(36, 23, 52.2), W(-36, 23, 52.2)], 0x2a1f17);
+  { const rk = (u, v, r, c) => { const h = 53 + r*0.7; S.quadOn(g, [W(u - r, v - r*0.8, h), W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u - r*0.6, v + r, h)], mnShade(c, 1.15)); S.quadOn(g, [W(u - r*0.6, v + r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 52), W(u - r*0.6, v + r, 52)], c); S.quadOn(g, [W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 52), W(u + r*0.7, v - r, 52)], mnShade(c, 0.82)); };
+    for(const [u, v, r, c] of [[-24, -12, 9, 0x6b5e50], [0, -13, 10, D.rockDk], [24, -11, 9, D.rock], [-22, 8, 10, D.rock], [2, 6, 11, 0x6b5e50], [25, 9, 9, D.rockDk]]) rk(u, v, r, c); }
+  for(const u of [-24, 24]) wheel(u, G + 3);
+  box(40, 54, -4, 4, 18, 24, 0x5a5f66, 0x3d4349, 0x2e3238);
+}
+/* HIS BOT, as the city sees it: on the adit's rails by the buffer stop, facing out; the far wheels and axle ends, the
    hull (Tipsey's, its lid, flag and tyres left off: drawNpcRobotBody's strip), the near axle ends and wheels, the ore heaped in its top. 'off': the
-   near front wheel lies on the ground, that axle end on a timber block; 'splint': a plank strapped along it */
+   near front wheel lies on the ground, that axle end on a timber block */
 function mnCartWorld(S, g, A, k){
   const cx = A.mx + MN_RU.cartU, cy = A.my, cz = A.z, W = (u, v, z) => S.W(cx + u, cy + v, cz + z), G = MINE.gauge, zc = 15, K = S.K;
   const disc = (u, v, r, c) => { const pts = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; pts.push(W(u + Math.cos(a)*r, v, zc + Math.sin(a)*r)); } S.quadOn(g, pts, c); };
@@ -299584,7 +299608,6 @@ function mnCartWorld(S, g, A, k){
     for(const [u, v, r, c] of [[-11, -7, 7, 0x6b5e50], [3, -8, 6, D.rockDk], [12, -5, 6, D.rock], [-8, 4, 7, D.rock], [6, 5, 7, 0x6b5e50]]) rk(u, v, r, c); }
   for(const u of [-16, 16]){ if(off && u > 0){ box(u - 7, u + 7, G - 8, G + 6, 0, 12, D.woodLt, D.wood, D.woodDk); box(u - 2.5, u + 2.5, 20, G, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); continue; }
     box(u - 2.5, u + 2.5, 20, G - 3, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); wheel(u, G + 3); }
-  if(k === 'splint') box(2, 30, G + 4, G + 7, 9, 21, D.woodLt, D.wood, D.woodDk);
 }
 /* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) -- once the run is won (till then it is Rusty's to start: mnRuTick) */
 function mnUiTick(){ const s = typeof scn === "function" ? scn() : null; let b = document.getElementById('mnBtn'); const ow = s && s.ow; let at = -1;
