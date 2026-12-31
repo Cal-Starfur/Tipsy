@@ -291598,7 +291598,7 @@ function frTent(s, g, F, u, v, hu, hv, z, h, n, A, B){ const cn = [[-1, -1], [1,
 const frLook = (kid, r) => streetLook(((r || Math.random)()*0xffffffff) >>> 0, kid ? { type: 'kid' } : { adult: true, heavy: false, aid: 'none', type: ['man', 'woman', 'tourist', 'woman', 'man', 'hipster'][Math.floor((r || Math.random)()*6)] });
 function frDraw(scene, g, L, x, y, z, th, mv, pose){ scene.drawPersonHull(g, x, y, z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y, 1) : 0, !!mv, 0, 0, null, L.uniform || null, false, Object.assign({ dress: L.dress }, pose)); }
 /* sat with a bar or a wheel before them (hands on it); wave: one hand up */
-function frSit(B, wave, now){ const lap = armsPut(B, B.shoulderW*0.3, 25, -B.torsoH*0.62, 0); return { sit: B.legH, waist: 0, lift: [lap[0], wave ? 1.75 : lap[0]], bend: [lap[1], wave ? 0.35 + 0.3*Math.sin((now || 0)/130) : lap[1]], armOut: [lap[2], wave ? 0.15 : lap[2]], at: 'bar', gest: !!wave }; }
+function frSit(B, wave, now){ const lap = armsPut(B, B.torsoW*0.3, 25, -B.torsoH*0.62, 0); return { sit: B.legH, waist: 0, lift: [lap[0], wave ? 1.75 : lap[0]], bend: [lap[1], wave ? 0.35 + 0.3*Math.sin((now || 0)/130) : lap[1]], armOut: [lap[2], wave ? 0.15 : lap[2]], at: 'bar', gest: !!wave }; }
 /* THE FAIR'S CROWDS, one a ride or stand: parties stroll in from out of sight to a queue's tail, stand in it, go on (or are served), and stroll off by one of
    the fair's ways, none ever dealt or dropped where it can be seen. o: { name, where; at: [x, y, r, h] what must be off the screen to deal afresh; open() ;
    homes: [[[x, y]...]...] ways off along the fair's paths, each beginning close by the queue's tail and ending far off (they come in by the same ones);
@@ -291640,6 +291640,175 @@ function frCrowd(o){
 /* the rides' marks on a map: T a world point to the map's, c its canvas */
 function frMarks(c, T){ for(const R of FAIR_RIDES) for(const [x, y, hu, hv, yaw, col] of R.map || []){ const F = frFrame(x, y, yaw || 0); c.beginPath(); [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].forEach((p, i) => { const q = T(...F.at(p[0], p[1])); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.fillStyle = col; c.fill(); } }
 /* ==================== FAIR: THE ROLLER COASTER ==================== */
+/* On the west lawn: a wooden coaster, a closed loop of about 7,300 round, run clockwise: out of the station west, up the chain lift north, a dip and round the banked far
+   turn high up at the west end, down the first drop beside the midway (toward the eye), over the hills down the east side by the walk and in on the brakes. CST.pts the plan's line
+   (from the station round), CST.hills its heights ([x, y, z of the rails]; 1: a straight slope up to it, the lift). cstPlan() lays it once: a frame every CST.ds.
+   Its speed is its height's (v v = 2 g (crest - z), less the drag), but on the lift and the brakes. The trestle, track, station and rail are the fair's cached
+   pieces: a bent (a frame of posts across the line), a bay (what runs between two), a length of track, each keyed at its own place, the car over all it stands on.
+   CST_ST: s how far round the train's middle is, v its speed, ph 'off' (they get down) | 'load' | 'bar' | 'run', t ms into it, cars the four parties (b: 0 on the deck .. 1 sat) */
+const CST = { at: [50680, 5370], yaw: 0.1, tv: -52, deck: 40, rz: 26, ds: 10, bent: 118, g: 520, drag: 18, lift: 130, brake: 170, gap: 122, wood: 0xf1e6cc, tie: 0xb99768, rail: 0xc02c22, seat: 23, foot: 0xb8b2a4, hall: 260, gateIn: [146, 254], gateOut: [-252, -158], rv: 150, eave: 262,
+  pts: [[50310, 5190], [50268, 5000], [50270, 4760], [50285, 4520], [50300, 4280], [50308, 4090], [50262, 3920], [50130, 3805], [49940, 3755], [49700, 3760], [49510, 3650], [49430, 3440], [49420, 3200], [49480, 2990], [49650, 2850], [49880, 2820], [50120, 2905], [50350, 3060], [50590, 3190], [50830, 3320], [51000, 3490], [51085, 3680], [51104, 3900], [51104, 4150], [51106, 4400], [51108, 4650], [51110, 4900], [51105, 5130], [51020, 5290]],
+  hills: [[50276, 5060, 34], [50312, 4040, 632, 1], [49940, 3754, 468], [49425, 3300, 526], [49600, 2875, 520], [50400, 3088, 92], [50850, 3335, 304], [51085, 3700, 112], [51105, 4080, 248], [51107, 4450, 96], [51109, 4770, 172], [51090, 5160, 40]] };
+const cstF = frFrame(CST.at[0], CST.at[1], CST.yaw), CST_CAR = [183, 61, -61, -183], cstCarU = i => -CST_CAR[i], CST_ST = { s: 0, v: 0, ph: 'load', t: 0, cars: [null, null, null, null], bar: 0 };
+let _cst = null;
+function cstPlan(){ if(_cst) return _cst; const D = CST.ds, st = [270, 180, 90, 0, -90, -180, -270].map(u => cstF.at(u, CST.tv)), R = st.concat(CST.pts), n = R.length;
+  const smooth = (A, sig, it) => { const w = [], h = Math.ceil(sig*3/D); let W = 0; for(let i = -h; i <= h; i++){ w.push(Math.exp(-0.5*(i*D/sig)**2)); W += w[w.length - 1]; } return A.map((_, i) => { let v = 0; for(let j = -h; j <= h; j++) v += w[j + h]*A[(i + j + A.length*2) % A.length]; return v/W; }); };
+  const even = L => { let T = 0; const S = [0], m = L.length; for(let i = 0; i < m; i++) S.push(T += Math.hypot(L[(i + 1) % m][0] - L[i][0], L[(i + 1) % m][1] - L[i][1])); const N = Math.round(T/D), o = []; for(let k = 0, i = 0; k < N; k++){ const s = k*T/N; while(S[i + 1] < s) i++; const u = (s - S[i])/(S[i + 1] - S[i] || 1), a = L[i], b = L[(i + 1) % m]; o.push([a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]); } return { L: o, T }; };
+  let Q = []; for(let i = 0; i < n; i++){ const p = [R[(i - 1 + n) % n], R[i], R[(i + 1) % n], R[(i + 2) % n]]; for(let k = 0; k < 24; k++){ const t = k/24, f = j => 0.5*(2*p[1][j] + (p[2][j] - p[0][j])*t + (2*p[0][j] - 5*p[1][j] + 4*p[2][j] - p[3][j])*t*t + (3*p[1][j] - p[0][j] - 3*p[2][j] + p[3][j])*t*t*t); Q.push([f(0), f(1)]); } }
+  Q = even(Q).L; { const xs = smooth(Q.map(q => q[0]), 55), ys = smooth(Q.map(q => q[1]), 55), c = cstF.inv; Q = Q.map((q, i) => { const e = c(xs[i], ys[i]); return Math.abs(e[0]) < 262 && Math.abs(e[1] - CST.tv) < 12 ? cstF.at(e[0], CST.tv) : [xs[i], ys[i]]; }); }
+  { let b = 0, bd = 1e9; const z = cstF.at(0, CST.tv); Q.forEach((q, i) => { const d = Math.hypot(q[0] - z[0], q[1] - z[1]); if(d < bd){ bd = d; b = i; } }); Q = Q.slice(b).concat(Q.slice(0, b)); }
+  const E = even(Q), L = E.L, N = L.length, T = E.T, near = (x, y) => { let b = 0, bd = 1e9; L.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - y); if(d < bd){ bd = d; b = i; } }); return b; };
+  /* the heights: from hill to dip on an easy curve, the lift straight, all of it eased */
+  const H = [[0, CST.rz], [Math.round(300/D), CST.rz]].concat(CST.hills.map(h => [near(h[0], h[1]), h[2], h[3]]), [[N - Math.round(300/D), CST.rz], [N, CST.rz]]), z0 = new Array(N);
+  for(let i = 1; i < H.length; i++) for(let k = H[i - 1][0]; k < H[i][0]; k++){ const t = (k - H[i - 1][0])/(H[i][0] - H[i - 1][0]), e = H[i][2] ? t : t*t*(3 - 2*t); z0[k] = H[i - 1][1] + (H[i][1] - H[i - 1][1])*e; }
+  const sz = smooth(z0, 62), Z = sz.map((z, i) => { const s = Math.min(i, N - i)*D; return s < 250 ? CST.rz : s < 420 ? CST.rz + (z - CST.rz)*(e => e*e*(3 - 2*e))((s - 250)/170) : z; });
+  const at = i => L[((i % N) + N) % N], tz = i => Z[((i % N) + N) % N], h0 = [], cv = []; for(let i = 0; i < N; i++){ const a = at(i - 1), b = at(i + 1); h0.push(Math.atan2(b[1] - a[1], b[0] - a[0])); }
+  for(let i = 0; i < N; i++) cv.push(clWrap(h0[(i + 3) % N] - h0[(i - 3 + N) % N])/(6*D));
+  const c0 = H[3][0]*D, top = Z[H[3][0]], M = { N, T, D: T/N, L, Z, H: h0, lift0: H[2][0]*D - 60, lift1: c0, top };
+  /* how fast it goes there of itself */
+  M.vAt = s => { s = ((s % T) + T) % T; const z = (cstZ(M, s) + cstZ(M, s - 150) + cstZ(M, s + 150))/3; if(s < c0) return CST.lift; return Math.min(Math.sqrt(Math.max(CST.lift**2, CST.lift**2 + 2*CST.g*(top - z) - 2*CST.drag*(s - c0))), Math.sqrt(2*CST.brake*(T - s) + 200)); };
+  M.B = smooth(cv.map((c, i) => { const v = M.vAt(i*M.D); return Math.max(-0.62, Math.min(0.62, -c*v*v/CST.g*0.8)); }), 90).map((b, i) => { const s = Math.min(i, N - i)*M.D; return b*Math.max(0, Math.min(1, (s - 330)/200)); });   // (its bank: +, its right side up)
+  M.off = s => 113 + 0.1*Math.max(0, cstZ(M, s));   // (the rail's distance from the line)
+  return (_cst = M); }
+const cstZ = (M, s) => { const N = M.N, f = (((s/M.D) % N) + N) % N, i = Math.floor(f), u = f - i; return M.Z[i] + (M.Z[(i + 1) % N] - M.Z[i])*u; };
+/* the line's frame at s: p the rails' middle, T on, R to the right of it, U up from the ties; q(t, r, u) a point in it */
+function cstAt(s, half){ const M = cstPlan(), N = M.N, f = (((s/M.D) % N) + N) % N, i = Math.floor(f), j = (i + 1) % N, u = f - i, P = i2 => [M.L[i2][0], M.L[i2][1], M.Z[i2]], lp = (a, b) => [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u, a[2] + (b[2] - a[2])*u]; let p = lp(P(i), P(j)), T;
+  if(half){ const a = cstPt(s + half), b = cstPt(s - half); p = [(a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2]; T = [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } else { const a = cstPt(s + 12), b = cstPt(s - 12); T = [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  return cstFrame(p, T, M.B[i] + (M.B[j] - M.B[i])*u); }
+const cstPt = s => { const M = cstPlan(), N = M.N, f = (((s/M.D) % N) + N) % N, i = Math.floor(f), j = (i + 1) % N, u = f - i; return [M.L[i][0] + (M.L[j][0] - M.L[i][0])*u, M.L[i][1] + (M.L[j][1] - M.L[i][1])*u, M.Z[i] + (M.Z[j] - M.Z[i])*u]; };
+function cstFrame(p, T, bank){ const l = Math.hypot(T[0], T[1], T[2]) || 1; T = [T[0]/l, T[1]/l, T[2]/l]; const h = Math.hypot(T[0], T[1]) || 1, r = [-T[1]/h, T[0]/h, 0], u = [-T[0]/h*T[2], -T[1]/h*T[2], h], c = Math.cos(bank), n = Math.sin(bank), R = [0, 1, 2].map(k => r[k]*c + u[k]*n), U = [0, 1, 2].map(k => u[k]*c - r[k]*n);
+  return { p, T, R, U, r, th: Math.atan2(T[1], T[0]), pitch: Math.asin(Math.max(-1, Math.min(1, T[2]))), bank, q: (t, a, b) => [p[0] + T[0]*t + R[0]*a + U[0]*b, p[1] + T[1]*t + R[1]*a + U[1]*b, p[2] + T[2]*t + R[2]*a + U[2]*b] }; }
+const cstEye = n => n[0] + n[1] + n[2], cstLit = n => Math.max(0.6, Math.min(1.02, 0.84 + 0.08*n[1] - 0.1*n[0] + 0.15*n[2]));   // (does a face look at the eye; its light)
+const cstQ = (s, g, P, col, a) => s.quadOn(g, P.map(p => s.W(p[0], p[1], p[2])), col, a == null ? 1 : a);
+/* a square timber from a to b (world), half w across `sd` (a unit way), half h the other way: the faces the eye sees */
+function cstBeam(s, g, a, b, w, h, sd, col){ const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; let v = [d[1]*sd[2] - d[2]*sd[1], d[2]*sd[0] - d[0]*sd[2], d[0]*sd[1] - d[1]*sd[0]]; const vl = Math.hypot(v[0], v[1], v[2])*1 || l; v = v.map(x => x/vl);
+  const P = (p, i, j) => [p[0] + sd[0]*w*i + v[0]*h*j, p[1] + sd[1]*w*i + v[1]*h*j, p[2] + sd[2]*w*i + v[2]*h*j];
+  for(const [n, m] of [[sd, 1], [v, 0]]){ const e = cstEye(n), k = e > 0 ? 1 : -1; if(Math.abs(e) < 0.02) continue; const nn = n.map(x => x*k); cstQ(s, g, m ? [P(a, k, -1), P(a, k, 1), P(b, k, 1), P(b, k, -1)] : [P(a, -1, k), P(a, 1, k), P(b, 1, k), P(b, -1, k)], _pdk(col, cstLit(nn))); } }
+/* a box in a frame: t0..t1 on, r0..r1 across, u0..u1 up */
+function cstBox(s, g, f, t0, t1, r0, r1, u0, u1, col){ const q = f.q, F = (n, sg, P) => { if(cstEye(n)*sg > 0.01) cstQ(s, g, P, _pdk(col, cstLit(n.map(x => x*sg)))); }, t = cstEye(f.T) > 0 ? t1 : t0, r = cstEye(f.R) > 0 ? r1 : r0, u = cstEye(f.U) > 0 ? u1 : u0;
+  F(f.T, t === t1 ? 1 : -1, [q(t, r0, u0), q(t, r1, u0), q(t, r1, u1), q(t, r0, u1)]); F(f.R, r === r1 ? 1 : -1, [q(t0, r, u0), q(t1, r, u0), q(t1, r, u1), q(t0, r, u1)]); F(f.U, u === u1 ? 1 : -1, [q(t0, r0, u), q(t1, r0, u), q(t1, r1, u), q(t0, r1, u)]); }
+/* the outer posts' distance across at height z, under a cap at height c: they lean in as they rise */
+const cstLean = (c, z) => 56 + 0.1*Math.max(0, c - z), CST_LV = 112;
+const cstDeep = z => Math.max(4, Math.min(18, z - 15));   // (how deep the stringers are: less where the track lies on the ground)
+/* a bent: its footings, two posts under the rails and two leaning ones outside, the ledgers across, crossed braces between, the cap the track lies on */
+function cstBent(s, g, f, lift){ const c = f.p[2] - 38, r = f.r, w = CST.wood, at = (a, z) => [f.p[0] + r[0]*a, f.p[1] + r[1]*a, z], al = [Math.cos(f.th), Math.sin(f.th), 0], cap = a => f.q(0, a, -36), near = r[0] + r[1] > 0 ? 1 : -1;
+  const o = [f.p[0], f.p[1]], foot = (a, k) => { const p = at(a, 0); fbBox(s, g, { x: p[0], y: p[1], yaw: 0 }, -k, k, -k, k, 0, 6, CST.foot); };
+  if(c < 14){ const h = f.p[2] - 14 - cstDeep(f.p[2]); if(h > 2) for(const a of near > 0 ? [-30, 30] : [30, -30]){ const p = at(a, 0); fbBox(s, g, { x: p[0], y: p[1], yaw: f.th }, -9, 9, -9, 9, 0, h, CST.foot); } return; }   // (down by the ground: its stringers on blocks)
+  if(c < 44){ for(const a of [-34, 34].sort((p, q) => (p - q)*near)){ foot(a, 9); cstBeam(s, g, at(a, 6), cap(a), 6, 6, r, w); } cstBeam(s, g, cap(-50), cap(50), 6, 6, al, w); return; }
+  const lv = []; for(let z = c - CST_LV; z > 50; z -= CST_LV) lv.push(z); const L = [c].concat(lv, [18]), b0 = cstLean(c, 0);
+  for(const a of [-b0*near, -30*near, 30*near, b0*near]){ foot(a, 10); const out = Math.abs(a) > 31; cstBeam(s, g, at(a, 6), cap(out ? Math.sign(a)*56 : a), 6, 6, r, w); }
+  for(let i = 1; i < L.length; i++){ const z1 = L[i - 1], z0 = L[i], A = cstLean(c, z0), B = cstLean(c, z1), up = (a, z) => i === 1 ? cap(a) : at(a, z); if(z1 - z0 > 45){ cstBeam(s, g, at(-A, z0), up(B, z1), 3, 4, al, _pdk(w, 0.9)); cstBeam(s, g, at(A, z0), up(-B, z1), 3, 4, al, _pdk(w, 0.94)); } if(i < L.length - 1 || z0 > 30) cstBeam(s, g, at(-A - 8, z0), at(A + 8, z0), 5, 5, al, w); }
+  cstBeam(s, g, cap(lift ? -100 : -64), cap(64), 6, 6, al, w); }
+/* what runs from a bent to the next: the ledgers along both sides at the bents' own levels, a brace on each side */
+function cstBay(s, g, f, h, k){ const near = f.r[0] + f.r[1] > 0 ? 1 : -1, w = CST.wood, cf = f.p[2] - 38, ch = h.p[2] - 38, at = (e, a, z) => [e.p[0] + e.r[0]*a, e.p[1] + e.r[1]*a, z], n = Math.floor((Math.min(cf, ch) - 50)/CST_LV); 
+  for(const sd of [-near, near]) { const col = sd === near ? w : _pdk(w, 0.88), T = [f.r[0]*sd, f.r[1]*sd, 0], pt = (e, c, j) => { const z = Math.max(18, c - j*CST_LV); return at(e, sd*cstLean(c, z), z); };
+    for(let j = 0; j <= n; j++){ if(j) cstBeam(s, g, pt(f, cf, j), pt(h, ch, j), 4, 4.5, T, col); const lo = j === n ? [at(f, sd*cstLean(cf, 18), 18), at(h, sd*cstLean(ch, 18), 18)] : [pt(f, cf, j + 1), pt(h, ch, j + 1)], hi = [pt(f, cf, j), pt(h, ch, j)]; if((j + k) % 2) cstBeam(s, g, lo[0], hi[1], 3, 3.5, T, _pdk(col, 0.94)); else cstBeam(s, g, lo[1], hi[0], 3, 3.5, T, _pdk(col, 0.94)); } } }
+/* a length of track, s0 to s1: two stringers, the ties, the red rails; up the lift its chain, and a walk with a handrail on the far side */
+function cstTrack(s, g, s0, s1, lift){ const n = Math.max(1, Math.round((s1 - s0)/30)), F = []; for(let i = 0; i <= n; i++) F.push(cstAt(s0 + (s1 - s0)*i/n)); const up = cstEye(F[n >> 1].U) > 0, m = Math.round((s1 - s0)/20), near = cstEye(F[0].R) > 0 ? 1 : -1, w = CST.wood;
+  const run = (r, u, hw, hh, c) => { for(let i = 0; i < n; i++) cstBeam(s, g, F[i].q(-0.8, r, u), F[i + 1].q(0.8, r, u), hw, hh, F[i].R, c); };
+  const steps = [() => { const d = cstDeep(Math.min(F[0].p[2], F[n].p[2]))/2; for(const r of [-30*near, 30*near]) run(r, -14 - d, 5, d, w); },
+    () => { for(let j = 0; j < m; j++){ const f = cstAt(s0 + (s1 - s0)*(j + 0.5)/m); cstBox(s, g, f, -5, 5, lift ? -56 : -46, 46, -14, -6, CST.tie); } },
+    () => { if(lift) run(0, -5, 3, 1.5, 0x4a4a4c); for(const r of [-26*near, 26*near]) run(r, -3, 3, 3.4, CST.rail); }];
+  if(!up) steps.reverse();
+  if(lift){ run(-76, -14, 20, 2, 0xd8bd8c); const L = F.map(f => [f.q(0, -95, -12), [f.p[0] - f.R[0]*95, f.p[1] - f.R[1]*95, f.q(0, -95, 40)[2]]]); cstBeam(s, g, L[0][0], L[0][1], 2.5, 2.5, F[0].R, w); for(let i = 0; i < n; i++){ cstBeam(s, g, L[i][1], L[i + 1][1], 2.5, 2.5, F[i].R, w); const mid = e => L[e][0].map((v, k) => (v + L[e][1][k])/2); cstBeam(s, g, mid(i), mid(i + 1), 1.8, 1.8, F[i].R, w); }
+    const b = s.W(L[0][1][0], L[0][1][1], L[0][1][2] + 7); g.fillStyle(0xfff0c0, 1); g.fillCircle(b.x, b.y, 4.5*s.K); }
+  for(const f of steps) f(); }
+/* its rail, all round: outside the line, square round the station; the points and the queue's two gaps */
+function cstRail(){ const M = cstPlan(); if(M.rail) return M.rail; const P = [cstF.at(400, 60), cstF.at(378, CST.rv), cstF.at(-300, CST.rv)], O = M.off; for(let s = 430; s < M.T - 640; s += 76){ const f = cstAt(s), d = -O(s); P.push([f.p[0] + f.r[0]*d, f.p[1] + f.r[1]*d]); }
+  const B = [Infinity, Infinity, -Infinity, -Infinity]; for(const p of P){ B[0] = Math.min(B[0], p[0]); B[1] = Math.min(B[1], p[1]); B[2] = Math.max(B[2], p[0]); B[3] = Math.max(B[3], p[1]); } return (M.rail = { P, B }); }
+/* inside the rail, or within R of it */
+function cstIn(x, y, R){ const { P, B } = cstRail(); if(x < B[0] - R || y < B[1] - R || x > B[2] + R || y > B[3] + R) return false; if(indIn(P, x, y)) return true; if(!R) return false; for(let i = 0; i < P.length; i++){ const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); if(Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < R) return true; } return false; }
+/* the height underfoot: the deck, its two flights of steps */
+function cstFootZ(x, y){ const [u, v] = cstF.inv(x, y); if(Math.abs(u) > CST.hall + 4 || v > 136 || v < -12) return 0; return CST.deck*Math.max(0, Math.min(1, (138 - v)/40)); }
+const cstW = (u, v) => cstF.at(u, v);
+const cstCrowd = frCrowd({ name: 'The roller coaster', where: "the fairgrounds' wooden coaster, 10 to 10: its queue by the south path, and those coming and going", at: [50300, 4100, 1700, 800], max: 5, every: 5200, gap: 84, z: cstFootZ, hidden: (x, y) => cstIn(x, y, 0),
+  line: [cstW(-168, 194), cstW(200, 194)], size: () => 2, kid: () => Math.random() < 0.3,
+  homes: [[[50380, 5660], [50700, 5705], [51300, 5700], [51820, 5690], [53240, 5830], [53255, 6480]], [[50380, 5690], [50700, 5730], [51300, 5715], [51760, 5660], [51790, 5000], [51780, 4300], [51880, 2960], [51300, 2790], [50600, 2560], [49800, 2160]], [[50400, 5640], [50700, 5680], [51300, 5670], [51840, 5600], [51820, 4800], [51800, 4300], [51840, 3050], [50980, 2700], [51250, 2000], [51430, 900]]] });
+/* car i's frame with the train's middle at s */
+const cstCar = i => cstAt(CST_ST.s + CST_CAR[i], 38);
+function cstTick(scene){ const S = CST_ST, C = cstCrowd, T = C.tick(scene); if(!T){ S.s = S.v = S.t = S.bar = 0; S.ph = 'load'; S.cars = [null, null, null, null]; return; }
+  const M = cstPlan(), dt = T.dt, r = Math.random; S.t += dt;
+  if(T.fresh){ const run = r() < 0.7; S.cars = [0, 1, 2, 3].map(() => run && r() < 0.92 ? Object.assign(C.party(2), { b: 1 }) : null); S.ph = run ? 'run' : 'load'; S.s = run ? M.T*r()*0.9 : 0; S.v = run ? M.vAt(S.s) : 0; S.bar = run ? 1 : 0; S.t = 0; if(!S.cars.some(Boolean)){ S.ph = 'load'; S.s = S.v = S.bar = 0; } return; }
+  if(S.ph === 'run'){ const v = M.vAt(S.s); S.v = S.s < 900 ? Math.min(v, S.v + 0.07*dt) : v; S.s += Math.max(12, S.v)*dt/1000; if(S.s >= M.T - 0.4){ S.s = S.v = 0; S.ph = 'off'; S.t = 0; } return; }
+  if(S.ph === 'off'){ S.bar = Math.max(0, S.bar - dt/700); if(S.bar > 0) return; let left = 0; S.cars.forEach((P, i) => { if(!P) return; left++; if(P.wt == null) P.wt = i*180 + r()*900; if((P.wt -= dt) > 0) return; if((P.b -= dt/1300) > 0) return; P.wt = null; S.cars[i] = null; P.in = false; const u = cstCarU(i); C.off(P, [cstW(u, 16), cstW(u - 12, 52 + r()*10), cstW(-196, 60), cstW(-206, 100), cstW(-206, 160), cstW(-250, 240)], r()*1500); });
+    if(!left && S.t > 1200){ S.ph = 'load'; S.t = 0; S.last = 0; } return; }
+  if(S.ph === 'load'){ const on = C.on; for(const P of on.slice()) if(P.here && P.car != null){ C.gone(P); P.b = 0; P.in = true; S.cars[P.car] = P; } for(const P of S.cars) if(P && P.b < 1) P.b = Math.min(1, P.b + dt/1300);
+    const i = [0, 1, 2, 3].find(i => !S.cars[i] && !on.some(P => P.car === i)), H = i != null && T.want && S.t > 900 ? C.head() : null; if(H){ const u = cstCarU(i); H.car = i; C.take(H, [cstW(200, 150), cstW(200, 104), cstW(i < 3 ? 188 : 194, 62), ...(i < 3 ? [cstW(u + 14, 56)] : []), cstW(u, 16)]); S.t = 0; }
+    const sat = S.cars.filter(P => P && P.b >= 1).length; if(sat && !on.length && S.cars.every(P => !P || P.b >= 1) && (sat === 4 ? S.t > 900 : S.t > (sat > 1 ? 11000 : 18000) || !T.want)){ S.ph = 'bar'; S.t = 0; } return; }
+  S.bar = Math.min(1, S.bar + dt/700); if(S.t > 1900){ S.ph = 'run'; S.t = 0; S.v = 0; S.s = 0; for(const P of S.cars) if(P){ P.car = null; for(const p of P.who) p.up = r() < 0.55; } } }
+SEASON_HOOKS.tick.push(cstTick);
+const cstSide = p => p.k ? -20 : 20;   // (the first of a pair sits on the far side from the deck: first in, last out)
+/* one of a pair in car i (frame f): sat, hands on the bar, or both thrown up down the drop; or stepping over from the deck (b: how far in) */
+function cstRider(scene, g, f, P, p, i, now, part){ const B = p.L.build, r = cstSide(p), hip = 34 + Math.max(0, 19 - B.torsoH*0.38), b = Math.max(0, Math.min(1, P.b*1.35 - (p.k ? 0.35 : 0))), e = b*b*(3 - 2*b); if((b < 0.45) !== (part === 'out')) return;
+  const sv = scene._seenThrough, lf = scene._pLodFix, lap = armsPut(B, B.torsoW*0.3, 25, 57 - hip - B.torsoH, 0); scene._seenThrough = true; if(CST_ST.ph === 'run' && lf == null) scene._pLodFix = scene.K >= PERSON_DRAW.lodK2 ? 1 : 2; try {   // (going by at speed: the plainer body)
+   
+    const steep = CST_ST.ph === 'run' && CST_ST.s > cstPlan().lift1 && f.pitch < -0.2 || (p._hu || 0) > now, hu = p.up && steep; if(hu && f.pitch < -0.2) p._hu = now + 260; p.h = Math.max(0, Math.min(1, (p.h || 0) + (hu ? 0.09 : -0.09)));
+    const wv = 0.1*Math.sin(now/90 + p.ph), hs = p.h, up = hs > 0 ? armsPut(B, B.torsoW/2 + 9, 4 + 40*wv, B.armLen*0.86, 0) : null, arm = k => up ? lap[k]*(1 - hs) + up[k]*hs : lap[k], sit = { sit: CST.seat, waist: 0, lift: [arm(0), arm(0)], bend: [arm(1), arm(1)], armOut: [arm(2), arm(2)], at: 'bar', gest: hs > 0 };
+    if(b >= 1){   // (down a drop they brace back in the seat)
+      const pt = Math.min(0.3, -f.pitch), rl = -f.bank, sg = Math.sign(rl) || 1, H = B.legH; let q = [0, H*Math.sin(pt), H*Math.cos(pt)]; if(Math.abs(rl) > 0.002){ const pa = -sg*12, cr = Math.cos(Math.abs(rl)), sr = Math.sin(Math.abs(rl)), da = q[0] - pa; q = [pa + da*cr - q[2]*sr*sg, q[1], da*sr*sg + q[2]*cr]; } const w = f.q(-13, r, hip), c = Math.cos(f.th), n = Math.sin(f.th);
+      frDraw(scene, g, p.L, w[0] - n*q[0] - c*q[1], w[1] + c*q[0] - n*q[1], w[2] - q[2] + B.legH - CST.seat, f.th, false, Object.assign(sit, { pitch: pt, roll: rl })); return; }
+    const w = f.q(-13, r, hip), d = cstW(cstCarU(i) + (p.k ? 21 : -21), 16), x = d[0] + (w[0] - d[0])*e, y = d[1] + (w[1] - d[1])*e, z = CST.deck + (w[2] - B.legH - CST.deck)*e + 26*Math.sin(Math.PI*e), th = CST_ST.ph === 'off' ? CST.yaw + Math.PI/2*(1 + e) : CST.yaw - Math.PI/2*(1 + e);
+    frDraw(scene, g, p.L, x, y, z + (b > 0.62 ? B.legH - CST.seat : 0), th, false, b > 0.62 ? sit : e > 0.03 ? { legs: [[0.2*e, 0.5*e], [1.1*e, 1.2*e]] } : {}); } finally { scene._seenThrough = sv; scene._pLodFix = lf; } }
+/* a car: wheels and frame, then its tub far side to near with its two in it; the first has the nose */
+function cstCarDraw(scene, g, i, now){ const f = cstCar(i), S = CST_ST, P = S.cars[i], K = scene.K, eT = cstEye(f.T) > 0 ? 1 : -1, eR = cstEye(f.R) > 0 ? 1 : -1, red = FAIR.red, cr = FAIR.cream, bx = (a, b, c, d, u, v, col) => cstBox(scene, g, f, a, b, c, d, u, v, col);
+  if(i) { const h = cstAt(S.s + CST_CAR[i] + 61, 6); const a = f.q(50, 0, 9), b = h.q(6, 0, 9); cstBeam(scene, g, a, b, 3, 3, f.R, 0x3a3a3c); }
+  for(const t of eT > 0 ? [-34, 34] : [34, -34]) for(const r of [-26*eR, 26*eR]) bx(t - 8, t + 8, r - 4, r + 4, 0, 12, 0x2f3033);
+  bx(-50, 50, -38, 38, 5, 10, 0x4a3a34);
+  const wall = sd => { const a = sd > 0 ? 38 : -42, b = a + 4; bx(-50, 50, a, b, 8, 50, red); if(sd !== eR) return; const o = sd > 0 ? 42.4 : -42.4, F = (t0, t1, u0, u1, c) => cstQ(scene, g, [f.q(t0, o, u0), f.q(t1, o, u0), f.q(t1, o, u1), f.q(t0, o, u1)], _pdk(c, cstLit(f.R.map(x => x*sd))*1.02)); F(-50, 50, 45, 50, FAIR.gilt); F(-44, 44, 19, 34, cr); F(-50, 50, 12, 14.5, FAIR.gilt); cstQ(scene, g, [0, 1, 2, 3, 4, 5, 6, 7].map(k => f.q(Math.cos(k*0.785)*5.5, o + sd*0.3, 26.5 + Math.sin(k*0.785)*5.5)), red); };
+  const nose = () => { const L = [[50, 60, 40, 9, 47, red], [60, 68, 34, 10, 40, cr], [68, 74, 24, 12, 31, red]]; if(eT < 0) L.reverse(); for(const [a, b, w, u, v, c] of L) bx(a, b, -w, w, u, v, c); if(eT > 0){ const N = 10, c = q => Array.from({ length: N }, (_, k) => f.q(74.5, Math.cos(k/N*6.283)*q, 21 + Math.sin(k/N*6.283)*q)); cstQ(scene, g, c(8), FAIR.gilt); cstQ(scene, g, c(5), 0xfff6d8); } };
+  const front = () => { bx(46, 50, -42, 42, 8, 52, red); if(!i) nose(); if(eT > 0 && i) cstQ(scene, g, [f.q(50.4, -36, 19), f.q(50.4, 36, 19), f.q(50.4, 36, 34), f.q(50.4, -36, 34)], _pdk(cr, 0.96)); }, back = () => { bx(-38, -31, -38, 38, 10, 80, _pdk(red, 0.8)); bx(-50, -46, -42, 42, 8, 50, red); if(eT < 0) cstQ(scene, g, [f.q(-50.4, -36, 19), f.q(-50.4, 36, 19), f.q(-50.4, 36, 34), f.q(-50.4, -36, 34)], _pdk(cr, 0.92)); };
+  const back1 = () => { bx(-50, -46, -42, 42, 8, 50, red); bx(-38, -31, -38, 38, 10, 80, _pdk(red, 0.8)); };
+  /* (the bar: up out of the way against the front while they get in, down over their laps) */
+  const bar = () => { const d = 1 - S.bar, t = 9 + 29*d, u = 53 + 16*d; for(const r of [-37, 37]) cstBeam(scene, g, f.q(42, r, 30), f.q(t, r, u), 1.8, 1.8, f.R, 0xb9bcc0); cstBeam(scene, g, f.q(t, -37, u), f.q(t, 37, u), 2.6, 2.6, f.U, 0xd6d9dc); };
+  if(!i && eT < 0) nose(); wall(-eR); if(eT > 0) back1(); else bx(46, 50, -42, 42, 8, 52, red); bx(-32, 2, -38, 38, 10, 30, 0x6a4a38);
+  if(eT < 0) bar(); if(P) for(const p of P.who.slice().sort((a, b) => (cstSide(a) - cstSide(b))*eR)) cstRider(scene, g, f, P, p, i, now, 'in'); if(eT > 0) bar();
+  if(eT > 0) front(); else { back(); }
+  wall(eR);
+  if(P && P.b < 1) for(const p of P.who) cstRider(scene, g, f, P, p, i, now, 'out'); }
+/* the station: its deck and steps, posts, a striped gable roof, the arch over the way in, the booth */
+function cstStation(k){ const F = cstF, H = CST.hall, o = { x: F.x, y: F.y, yaw: F.yaw }, put = (u, v, r, h, fn, d) => { const q = F.at(u, v); k.put(q[0], q[1], r, h, fn, q[0] + q[1] + (d || 0)); }, wd = 0xa87a4a;
+  for(let i = 0; i < 10; i++){ const a = -H + i*52, b = a + 52; put(a + 26, 44, 80, 60, (s, g) => { fbBox(s, g, o, a, b, -8, 95, 0, CST.deck, 0x8b6438); const q = (u0, u1, v0, v1, c) => s.quadOn(g, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(p => { const w = F.at(p[0], p[1]); return s.W(w[0], w[1], CST.deck); }), c); q(a, b, -8, 95, wd); q(a, b, -8, -3, FAIR.gilt); for(let v = 9; v < 95; v += 14) q(a, b, v, v + 1.4, 0x7d5832);
+      s.quadOn(g, [[a, 20], [b, 20], [b, 26], [a, 26]].map(p => { const w = F.at(p[0], 95.4); return s.W(w[0], w[1], p[1]); }), FAIR.cream); }, -170); }
+  for(const [a, b] of [CST.gateOut, CST.gateIn]) for(let j = 0; j < 3; j++) put((a + b)/2, 101 + j*13, 80, 50, (s, g) => fbBox(s, g, o, a, b, 95 + j*13, 108 + j*13, 0, 30 - j*10, 0x99703f), -160 + j);
+  for(const [a, b] of [[CST.gateOut[1], CST.gateIn[0]]]) for(let i = 0, n = 4; i < n; i++){ const p = F.at(a + (b - a)*i/n, 93), q = F.at(a + (b - a)*(i + 1)/n, 93); k.put((p[0] + q[0])/2, (p[1] + q[1])/2, 60, 110, (s, g) => { clFenPanel(s, g, { x: p[0], y: p[1] }, { x: q[0], y: q[1] }, CST.deck + 2, 40); }); }
+  for(const v of [-104, 90]) for(const u of [-H + 4, -155, -52, 52, 143, H - 4]) put(u, v, 30, 300, (s, g) => { const e = F.at(u, v), q = { x: e[0], y: e[1], yaw: F.yaw }; fbBox(s, g, q, -8, 8, -8, 8, 0, 10, CST.foot); for(let j = 0; j < 5; j++) fbBox(s, g, q, -5, 5, -5, 5, 10 + (CST.eave - 10)*j/5, 10 + (CST.eave - 10)*(j + 1)/5, j % 2 ? FAIR.red : FAIR.cream); }, v < 0 ? -460 : 0);
+  const E = H + 14, V0 = -122, V1 = 112, vr = (V0 + V1)/2, z0 = CST.eave, z1 = z0 + 88, n = 11, W = (s, u, v, z) => { const p = F.at(u, v); return s.W(p[0], p[1], z); };
+  for(let i = 0; i < n; i++){ const a = -E + 2*E*i/n, b = -E + 2*E*(i + 1)/n; put((a + b)/2, vr, 170, 380, (s, g) => { const m = (a + b)/2, c = (e, l) => _pdk(e ? FAIR.red : FAIR.cream, l);
+      for(const [u0, u1, e] of [[a, m, 1], [m, b, 0]]){ s.quadOn(g, [W(s, u0, V0, z0), W(s, u1, V0, z0), W(s, u1, vr, z1), W(s, u0, vr, z1)], c(e, 0.8)); s.quadOn(g, [W(s, u0, vr, z1), W(s, u1, vr, z1), W(s, u1, V1, z0), W(s, u0, V1, z0)], c(e, 0.98)); }
+      if(i === n - 1){ s.quadOn(g, [W(s, b, V0, z0), W(s, b, V1, z0), W(s, b, vr, z1)], _pdk(FAIR.red, 0.8)); s.quadOn(g, [W(s, b + 0.5, V0 + 34, z0 + 6), W(s, b + 0.5, V1 - 34, z0 + 6), W(s, b + 0.5, vr, z1 - 20)], _pdk(FAIR.cream, 0.84)); s.quadOn(g, Array.from({ length: 14 }, (_, j) => W(s, b + 1, vr + 12*Math.cos(j/14*6.283), z0 + 28 + 12*Math.sin(j/14*6.283))), FAIR.gilt); }
+      s.quadOn(g, [W(s, a, V1, z0 - 7), W(s, b, V1, z0 - 7), W(s, b, V1, z0 + 2), W(s, a, V1, z0 + 2)], _pdk(FAIR.gilt, 0.95)); for(let j = 0; j < 4; j++){ const u = a + (b - a)*j/4, w = (b - a)/4; s.quadOn(g, [W(s, u, V1, z0 - 7), W(s, u + w, V1, z0 - 7), W(s, u + w*0.8, V1, z0 - 17), W(s, u + w*0.2, V1, z0 - 17)], c(j % 2, 0.92)); }
+      for(let j = 0; j < 2; j++){ const p = W(s, a + (b - a)*(j + 0.5)/2, V1 + 1, z0 - 2); g.fillStyle(0xfff0c0, 1); g.fillCircle(p.x, p.y, 4*s.K); } fbBox(s, g, o, a, b, vr - 4, vr + 4, z1 - 3, z1 + 4, FAIR.gilt); }, (b - a)/2 + (V1 - vr) + 6); }
+  /* the arch over the way in, at the rail */
+  const [g0, g1] = CST.gateIn, v = CST.rv, a0 = g0 - 16, a1 = g1 + 16; for(const u of [g0 - 7, g1 + 7]) put(u, v, 40, 260, (s, g) => { const e = F.at(u, v), q = { x: e[0], y: e[1], yaw: F.yaw }; fbBox(s, g, q, -10, 10, -10, 10, 0, 12, FAIR.cap); for(let j = 0; j < 5; j++) fbBox(s, g, q, -7, 7, -7, 7, 12 + j*33, 45 + j*33, j % 2 ? FAIR.cream : FAIR.red); });
+  { const p = F.at(a0, v), e = [Math.cos(F.yaw), Math.sin(F.yaw)], nn = [-e[1], e[0]], L = a1 - a0; put((a0 + a1)/2, v, 110, 270, (s, g) => { const A = u => 26*Math.sin(Math.PI*Math.max(0, Math.min(1, u))), M = 12, f = (z0, z1, w, c, d) => { for(let j = 0; j < M; j++){ const u0 = a0 + d + (L - 2*d)*j/M, u1 = a0 + d + (L - 2*d)*(j + 1)/M; s.quadOn(g, [W(s, u0, v + w, z0), W(s, u1, v + w, z0), W(s, u1, v + w, z1 + A((j + 1)/M)), W(s, u0, v + w, z1 + A(j/M))], c); } };
+      for(let j = 0; j < M; j++){ const u0 = a0 + L*j/M, u1 = a0 + L*(j + 1)/M, h0 = 218 + A(j/M), h1 = 218 + A((j + 1)/M); s.quadOn(g, [W(s, u0, v - 7, h0), W(s, u1, v - 7, h1), W(s, u1, v + 7, h1), W(s, u0, v + 7, h0)], FAIR.gilt); } s.quadOn(g, [W(s, a1, v - 7, 174), W(s, a1, v + 7, 174), W(s, a1, v + 7, 218), W(s, a1, v - 7, 218)], _pdk(FAIR.red, 0.76));
+      f(174, 218, 7, FAIR.red, 0); f(180, 212, 7.4, FAIR.cream, 6); kwbWord(s, g, [p[0] + nn[0]*7.6, p[1] + nn[1]*7.6], e, nn, 15, L - 15, 181, 213, "COASTER", FAIR.red, [0, L]);
+      for(let j = 0; j <= 10; j++){ const c = W(s, a0 + 5 + (L - 10)*j/10, v + 7, 221 + A(j/10)); g.fillStyle(0xfff0c0, 1); g.fillCircle(c.x, c.y, 3.6*s.K); } }, L/2 + 10); }
+  frBooth(k, F, 322, 62); }
+const cstChunks = fn => { const M = cstPlan(), n = 30, o = []; for(let i = 0; i < n; i++){ const s = M.T*(i + 0.5)/n, a = cstPt(s - M.T/n/2), b = cstPt(s + M.T/n/2); o.push(fn((a[0] + b[0])/2, (a[1] + b[1])/2, Math.hypot(b[0] - a[0], b[1] - a[1])/2, Math.atan2(b[1] - a[1], b[0] - a[0]), s)); } return o; };
+FAIR_RIDES.push({ id: 'coaster', name: 'Roller coaster',
+  get clear(){ const v = cstChunks((x, y, h, th, s) => [x, y, h + 40, cstPlan().off(s) + 30, th]).concat([[...cstF.at(40, 60), 380, 170, CST.yaw]]); Object.defineProperty(this, 'clear', { value: v }); return v; },
+  get map(){ const v = cstChunks((x, y, h, th) => [x, y, h + 8, 26, th, '#8f3b2a']).concat([[...cstF.at(0, 0), CST.hall, 95, CST.yaw, '#c8342a']]); Object.defineProperty(this, 'map', { value: v }); return v; },
+  build(k){ const M = cstPlan(), nb = Math.round(M.T/CST.bent), B = M.T/nb, nt = nb*2, isL = s => s > M.lift0 && s < M.lift1 + 70, hall = s => s < 400 || s > M.T - 330 ? -450 : 0, F0 = frFrame(0, 0, 0);
+    for(let i = 0; i < nb; i++){ const s = (i + 0.5)*B, f = cstAt(s), h = cstAt(s + B), up = f.p[2], c = f.p[0] + f.p[1]; k.put(f.p[0], f.p[1], 90 + up*0.1, up + 20, (S, g) => cstBent(S, g, f, isL(s)), c - 140 + (Math.min(s, M.T - s) < 540 ? -450 : 0));
+      if(Math.min(up, h.p[2]) - 38 > 44) k.put((f.p[0] + h.p[0])/2, (f.p[1] + h.p[1])/2, 130 + up*0.1, Math.max(up, h.p[2]) + 20, (S, g) => cstBay(S, g, f, h, i), (c + h.p[0] + h.p[1])/2 - 140); }
+    for(let i = 0; i < nt; i++){ const a = i*M.T/nt, b = (i + 1)*M.T/nt, p = cstPt(a), q = cstPt(b); k.put((p[0] + q[0])/2, (p[1] + q[1])/2, 110, Math.max(p[2], q[2]) + 70, (S, g) => cstTrack(S, g, a, b, isL((a + b)/2)), Math.min(p[0] + p[1], q[0] + q[1]) - 45 + hall((a + b)/2)); }
+    /* the rail: along the station with its two gaps, then round the line */
+    { const v = CST.rv, G = [-300, CST.gateOut[0], CST.gateOut[1], CST.gateIn[0] - 14, CST.gateIn[1] + 14, 378]; for(let i = 0; i < 6; i += 2) frRail(k, cstF, [G[i], v], [G[i + 1], v]); const { P } = cstRail(); for(let i = 0; i < P.length; i++) if(i !== 1) frRail(k, F0, P[i], P[(i + 1) % P.length]); }
+    cstStation(k);
+    const h0 = k.hit; k.hit = (x, y, R) => cstIn(x, y, R) || !!h0 && h0(x, y, R);
+    /* the train, a car at a time, each over the track it stands on (in the station, under the deck's edge) */
+    k.live.push((s, vq) => { const now = s.time.now; for(let i = 0; i < 4; i++){ const a = CST_ST.s + CST_CAR[i], p = cstPt(a); if(!s.visWorldPt(p[0], p[1], 110, p[2] + 160)) continue; const c = cstPt(a + 58), d = cstPt(a - 58), m = ((a % M.T) + M.T) % M.T, e = Math.min(m, M.T - m), in1 = Math.max(0, Math.min(1, (345 - e)/90)), hi = Math.max(c[0] + c[1], d[0] + d[1]) + 4, lo = Math.min(c[0] + c[1], d[0] + d[1]) - 215;
+        vq.push({ depth: hi + (lo - hi)*in1, fn: g => cstCarDraw(s, g || s.g, i, now) }); } });
+    /* after dark: bulbs up the lift's handrail and over the crest, along the station's eave and round its arch */
+    const bulbs = []; for(let i = 0; i < nt; i++){ const a = i*M.T/nt; if(!isL(a + M.T/nt/2)) continue; const f = cstAt(a); bulbs.push([f.p[0] - f.R[0]*95, f.p[1] - f.R[1]*95, f.q(0, -95, 40)[2] + 7]); }
+    const sets = []; for(let i = 0; i < bulbs.length; i += 6) sets.push({ L: bulbs.slice(i, i + 6), r: 1, d: -44 }); const E = CST.hall + 14; sets.push({ L: Array.from({ length: 22 }, (_, i) => [...cstF.at(-E + 2*E*(i + 0.5)/22, 113), CST.eave - 2]), r: 0.8, d: 300 }); { const [a, b] = CST.gateIn; sets.push({ L: Array.from({ length: 11 }, (_, i) => [...cstF.at(a - 11 + (b - a + 22)*i/10, CST.rv + 7), 221 + 26*Math.sin(Math.PI*i/10)]), r: 0.75, d: 90 }); }
+    for(const S of sets){ const n = S.L.length, m = S.L[n >> 1]; S.x = m[0]; S.y = m[1]; S.z = Math.max(...S.L.map(p => p[2])); S.dp = S.d > 0 ? S.x + S.y + S.d : Math.min(...S.L.map(p => p[0] + p[1])) + 60; }
+    k.live.push((s, vq) => { const nl = nightLevel(); if(nl < 0.05 || !fwOpen()) return; for(const S of sets) if(s.visWorldPt(S.x, S.y, 300, S.z + 40)) vq.push({ depth: S.dp, fn: () => s.glowInWorld((gg, fill) => { const K = s.K; S.L.forEach((p, i) => { const c = s.W(p[0], p[1], p[2]); fill(gg, 0xffd890, 0.4*nl); gg.fillCircle(c.x, c.y, 19*K*S.r); fill(gg, 0xfff4d0, nl); gg.fillCircle(c.x, c.y, 6.5*K*S.r); }); }) }); }); },
+  /* its ground: the way in's paving to the path, the track's shadow over the grass */
+  paint(s, g){ if(!s.visWorldPt(50300, 4100, 1700, 100)) return; const M = cstPlan(), P = PARK_PATH.mats[0], q = (Q, c, z, a) => { const p = Q.map(e => s.W(e[0], e[1], z)); if(s.ptsOnScreen(p)) s.quadOn(g, p, c, a == null ? 1 : a); };
+    for(const [d, c, z] of [[0, P.edge, 0.32], [14, P.top, 0.36]]) for(let i = 0; i < 6; i++){ const a = -300 + d + (676 - 2*d)*i/6, b = -300 + d + (676 - 2*d)*(i + 1)/6; q([cstF.at(a, 90), cstF.at(b + 1.5, 90), cstF.at(b + 1.5, 262), cstF.at(a, 262)], c, z); }
+    const n = Math.round(M.T/60), sh = i => { const f = cstAt(M.T*i/n), z = f.p[2]; return [-52, 52].map(r => [f.p[0] + f.r[0]*r - z*0.1, f.p[1] + f.r[1]*r + z*0.34]); }; for(let i = 0; i < n; i++){ const a = sh(i), b = sh(i + 1), c = [(a[0][0] + b[1][0])/2, (a[0][1] + b[1][1])/2]; if(cstF.inv(c[0], c[1])[1] > 80 && c[1] > 5400 || !s.visWorldPt(c[0], c[1], 120, 20)) continue; q([a[0], b[0], b[1], a[1]], 0x1f3318, 0.2, 0.2); } } });
 /* ==================== (end: the roller coaster) ==================== */
 /* ==================== FAIR: THE SWING RIDE ==================== */
 /* ==================== (end: the swing ride) ==================== */
