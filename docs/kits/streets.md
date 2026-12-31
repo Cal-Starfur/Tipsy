@@ -336,7 +336,20 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   of one frontage on the coast street and laid out with the hoods' houses (`PLAN_HOMES.hoods["Strand: <hood>"]`: surf shacks, glass beach houses, boardwalk shop-houses, shingle cottages, mission villas). Clear of the
   access and cross walks, the pier's plaza, the river mouths and the harbour. Its drives cut the lattice's own kerb (`strandDriveOf`), clear of crossing ramps. Where a row stands the promenade, its lamps and
   benches give way, and no planting stands on a house (`strandTrim`). Baked with the rest.
-- **Not built yet on the plan (stage 6):** (Sugar Hill's and University's houses apart) its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
+- **Built (2026-12-31): the shops of the eleven hoods past the Flats** (`PLAN_SHOPS`, `planShops`, in `planHomes`' list, so they draw, block, sort and map as the houses do; the
+  whole list is `docs/plan-shops.md`). 1,145 on the shop blocks: a shop facing out over each corner, then rows square to the frontages. 81 kits, each with the hood's own name on
+  its board (`shopNameBoard`, never mirrored) and the hood's own paint over its walls and trim (`planShopTint`, `LIB.setTint`): a trade may repeat across the city, never a name.
+  A new trade is a line in `PLAN_SHOPS.kits`; a hood's names, favourite trades and paints are its line in `PLAN_SHOPS.hoods`. The boutique block behind Pier Plaza is `luxe`.
+  Blocks the city plan map gives to anything else are in `keep`, its fire, police and post fronts in `svc`. Fronts only: their rooms, orders and staff are queue `ul-shop-life`.
+- **The corner kit (2026-12-31; Sir, a corner shop's blank sides circled: "a special kit that gives them the ability to fill the blank corner space on either side of them")**
+  (`PLAN_WING`, `planCornerWings`, `planWingDraw`). A shop facing out over a corner fills the wedge each side of it with a wing of its own building, cut to the gap: its front on the
+  street line to its neighbour's, its walls against theirs, in its paint, cornice, band and board, its trade on the board. ONE BUILDING (Sir: "the roof of the new pieces don't match the original piece ... it should [be] unifying with the original build"): the wing takes the kit's own roof (`PLAN_SHOPS.roof`: height, deck colour, cornice), at its full height with floors of sashes over a tall one, and no coping where the two roofs meet (`ROOF_JOIN`). Three looks (striped awning,
+  lamps, painted panel). Where there is no wedge its bare side is dressed as a shopfront (`skin`). Wings are solid, x-rayed, mapped and ordered with the shops (`h.wings`).
+- **The corner's forecourt (2026-12-31; Sir, the bare triangle before the door circled: "Each should also work out a way to do something with the corner that is showing")**
+  (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
+  courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The
+  door's lane stays clear; pieces are solid and ordered with the shops (`h.court`). A street that only bends (under 60 deep) has none.
+- **Not built yet on the plan (stage 6):** the corner buildings, porches, lots and civic blocks are still to come, and
   junctions have no signals or giving way yet.
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
   measures the Flats): `round` (Old Town's roundabout), `otriv` (a bridge over the Palma River), `ovpass` (an overpass), `kworks` (Kickstand

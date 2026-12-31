@@ -171,6 +171,41 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
+"id": "ul-shops",
+"title": "The shops of all eleven hoods past the Flats (1,145 fronts, PLAN_SHOPS): 81 trades, repeated across the city but each hood with its own names and colours; the list is docs/plan-shops.md",
+"deps": [
+"ul-snap"
+],
+"status": "built",
+"note": "Sir, 2026-12-31: \"You can have duplicates in the city but they should have their own flavor\"; \"push once every hood is complete\". The corner kit (2026-12-31, \"fill the blank corner space on either side of them\"): planCornerWings, built; its roof the shop's own, and each corner's forecourt (planCourt), built.",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-shop-gaps",
+"title": "The bare ground left along the shop blocks (row ends, backs, corners and slots between shops): how to cover it, then cover it",
+"deps": [
+"ul-shops"
+],
+"status": "pending",
+"note": "Sir, 2026-12-31: \"hunt down all these little blank type [lots] from the city's shop builds and get a count? We will figure out how to cover them\". Counted by node tools/review/shop_gaps.js",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-shop-life",
+"title": "The shops past the Flats come alive: orders, shopkeepers, pins and walk-in rooms, hood by hood as each opens",
+"deps": [
+"ul-shops"
+],
+"status": "pending",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
 "id": "sp-stray-kerbs",
 "title": "Stray kerbs lying across the road where two plan streets meet close together (about 67 stretches; worst at 0,81192, 75728,81309, 29443,56771, 4080,65761): a block's kerb line inside another street's road is not laid",
 "deps": [],
@@ -191,7 +226,7 @@
 ],
 "status": "pending",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "Houses built 2026-12-31 (ul-s1-houses); shops, corner buildings and lots are left."
+"note": "Houses built 2026-12-31 (ul-s1-houses), shops 2026-12-31 (ul-shops); corner buildings and lots are left."
 },
 {
 "id": "ul-s1-junctions",
@@ -625,7 +660,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33)."
+"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road."
 },
 {
 "id": "picnic-park-land",
@@ -1182,14 +1217,14 @@
 },
 {
 "id": "sunset-hill-homes",
-"title": "Sunset Terrace hill neighbourhood: houses built up a slope like Sierra Vista -- a road he can drive climbing past houses on their own shelves, each with its drive, in the hood's sunset colours. Site still to choose: Sunset Terrace has no hillside of its own on the plan yet",
+"title": "Golden Steps, Sunset Terrace's hill neighbourhood: four terraces up block 114 (the old Vista Green), a lane that climbs them, golden steps, eight stucco houses in the hood's sunset colours",
 "spec": "docs/kits/library.md (A hill road and houses on the slope), docs/city-plan.md",
 "group": "Season 3 -- Unlock: Season 3",
 "deps": [
 "ul-s3"
 ],
-"status": "blocked",
-"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan).",
+"status": "built",
+"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan). Built ahead of its season, Sir, 2026-12-31: \"Let's start building all the hill side houses keep them different per community but similar with in the community. Also source the sunset terraces and build them too\" (HILL_TOWNS goldensteps).",
 "orig_group": "Unlock: Season 3"
 },
 {
@@ -1248,8 +1283,9 @@
 "edge-ground",
 "ul-s4"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season, Sir, 2026-12-31: \"Let's start building all the hill side houses\": Orchard Rise, two hills on the edge street (HILL_TOWNS orchardrise, orchardtop), seventeen fieldstone and red-roofed houses, no walk-ins yet."
 },
 {
 "id": "edge-orchard",
@@ -5671,6 +5707,27 @@
 "orig_group": "Season One: The Flats (build in order)"
 },
 {
+"id": "kerb-climb-lesson",
+"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the mini game -- he rolls at the ledge and two taps of the street cluster's orange kerb climb button (or Space) lift the front, then the back, as each pair of wheels meets the step; a miss bumps him back to the mat, two clean climbs win, Jules comes over (\"You got it!\") and the end card. After it Jules skates the ledge, and the snapped-board Ollie waits a cool-down (KC_COOL: 5 min, then away from the park and back)",
+"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
+"deps": [
+"so-kerb-climb"
+],
+"status": "built",
+"orig_group": "Season One: The Flats (build in order)",
+"test": "?test=kerb-climb"
+},
+{
+"id": "street-button-cluster",
+"title": "The street cluster (Sir, 2026-12-31: \"let's make it the go button from the bottom and give tipsy his break button too ... the look behind button but give it the view changes ... The hop button will be visible but ghosted until you earn it and so will the curb climb button\"): the races' four round buttons bottom right while he drives in the open -- orange KERB CLIMB (no longer automatic: one press as he meets a shop's step or the park's ledge; ghosted till he has it; the lesson's two taps), red BRAKE (from the start), purple eye CYCLE VIEW (1-2-3), teal HOP = the Ollie (ghosted till won; replaces the pink Ollie pill). Keys: Space climb, Shift hop, C view, down/S brake. The action pills sit above it while it shows",
+"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
+"deps": [
+"kerb-climb-lesson"
+],
+"status": "built",
+"orig_group": "Season One: The Flats (build in order)"
+},
+{
 "id": "so-trophies",
 "title": "Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward)",
 "spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
@@ -6451,12 +6508,12 @@
 },
 {
 "id": "fleet-spots",
-"title": "Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
+"title": "Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
 "spec": "found by test run",
 "deps": [],
 "status": "dead",
 "group": "Dropped -- Parked (waiting on Sir)",
-"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2",
+"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2",
 "orig_group": "Parked (waiting on Sir)"
 },
 {
@@ -7034,14 +7091,14 @@
 },
 {
 "id": "nw-sunset-terrace",
-"title": "Neighbourhood watch night shift (Sunset Terrace): a watch hut on Vista Green over the slope, the houses' doorbell cams as the cameras; porch pirates after holiday parcels on the doorsteps, dogs and raccoons in the bins",
+"title": "Neighbourhood watch night shift (Sunset Terrace): a watch hut on the green at the foot of Golden Steps (HILL_TOWNS; it was Vista Green), the houses' doorbell cams as the cameras; porch pirates after holiday parcels on the doorsteps, dogs and raccoons in the bins",
 "spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
 "group": "Night Watch shifts in the new hoods",
 "deps": [
 "t-watch"
 ],
 "status": "pending",
-"note": "A Night Watch-style overnight camera shift with its own guard who asks (the watch's volunteer), its own control shack (the watch hut on Vista Green), its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own framings: each feed a doorbell cam's fish-eye view of a porch. Gang to design: porch pirates (a parcel grabber, a fake courier, a lookout on a bike); dogs and raccoons at the bins. Sir, 2026-12-31: \"Go with the neighbourhood watch with doorbell cams\"."
+"note": "A Night Watch-style overnight camera shift with its own guard who asks (the watch's volunteer), its own control shack (the watch hut at the foot of Golden Steps), its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own framings: each feed a doorbell cam's fish-eye view of a porch. Gang to design: porch pirates (a parcel grabber, a fake courier, a lookout on a bike); dogs and raccoons at the bins. Sir, 2026-12-31: \"Go with the neighbourhood watch with doorbell cams\"."
 },
 {
 "id": "museum-night",
@@ -7076,6 +7133,26 @@
 "spec": "Sir, 2026-12-31: \"This dog is intersecting the fence that's an issue and they were there when I left to do the mission they should be there when I get back\"",
 "group": "Built, awaiting your test -- Driftwood Skate Park",
 "deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2"
+},
+{
+"id": "away-door-assist",
+"title": "Away-facing doors: a steer-in assist -- rolling at a walk-in's north or west door (its way out turned from the camera, the house between him and the eye), within 140 of the doorway and his nose within 40 deg of straight in, his steering eases him onto the doorway's line (stick bent, heading blended, a small slide, all growing as he nears); steering clearly away, reversing, a locked or gated door: none. Every such door from the rooms' own data (owDoorAssist, OW_DOOR_ASSIST)",
+"spec": "Sir, 2026-12-31: \"Getting into Jules home is tricky it's an away facing door we need something to make it less difficult\" (chosen: Steer-in assist)",
+"group": "Built, awaiting your test -- Built, awaiting your test",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=27010,22600&view=2"
+},
+{
+"id": "dog-walker-recover",
+"title": "Every dog walker: bumped, the dog runs off, its walker calls it by name (a bubble), walks to where it sat, clips the lead on and the two walk back onto their walk where it is nearest, going on from there; a lone walker gets up and walks back the same way; a second bump on the way starts over from where they are (recOf)",
+"spec": "Sir, 2026-12-31: \"So if I bump them they just hang out there? Why doesn't the owner say anything then go get his dog and they continue on?\"",
+"group": "Built, awaiting your test -- Driftwood Skate Park",
+"deps": [
+"skatepark-dog-fence"
+],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2"
 }

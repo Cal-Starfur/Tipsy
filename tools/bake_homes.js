@@ -7,12 +7,12 @@ const F = path.resolve(__dirname, '../game/index.html'), check = process.argv.in
 (async () => {
   const o = await H.open(); await o.boot();
   const r = await o.page.evaluate(check => { const g = scn().route.grid, P = g.plan;
-    if(check){ planHomes(g); return { miss: P._homeMiss || 0, n: planHomes(g).recs.length, kerb: P._kerbMiss || 0 }; }
+    if(check){ planHomes(g); return { miss: P._homeMiss || 0, n: planHomes(g).recs.filter(q => q.lots).length, kerb: P._kerbMiss || 0 }; }
     const ok = [], off = {}; for(const F of plFaces(P).filter(F => F.length > 2)){ const T = plKerbFace(P, F, true), k = plFaceKey(F); if(T) off[k] = [T[0] && T[0].map(Q => Q.flat()), T[1].map(Q => Q.flat())]; else ok.push(natStrSeed(k)); }
     const lawns = plBlockLawns(P), moved = (L => Object.keys(L).sort().map(k => k + L[k]).join())(lawns) !== (L => Object.keys(L).sort().map(k => k + L[k]).join())(PLAN_KERB_BAKE.lawns || {});
     PLAN_HOME_BAKE.lots = {}; delete P._homes; const libs = [], lots = {};
-    for(const q of planHomes(g).recs) lots[q.b.key] = [q.sig].concat(q.lots.map(l => { let i = libs.indexOf(l[0]); if(i < 0) i = libs.push(l[0]) - 1; return [i].concat(l.slice(1)); }));
-    return { lawns, moved, ok, off, libs, lots, n: planHomes(g).list.filter(h => !h.host).length }; }, check);
+    for(const q of planHomes(g).recs) if(q.lots) lots[q.b.key] = [q.sig].concat(q.lots.map(l => { let i = libs.indexOf(l[0]); if(i < 0) i = libs.push(l[0]) - 1; return [i].concat(l.slice(1)); }));
+    return { lawns, moved, ok, off, libs, lots, n: planHomes(g).list.filter(h => !h.host && !h.shop).length }; }, check);
   console.log(o.errs.length ? o.errs : 'no page errors'); await o.close();
   if(check){ console.log(r.kerb ? 'FAIL: ' + r.kerb + ' faces have their kerbs worked out live; run node tools/bake_homes.js' : 'PASS: kerbs baked'); console.log(r.miss ? 'FAIL: ' + r.miss + ' of ' + r.n + ' blocks are laid out live; run node tools/bake_homes.js' : 'PASS: ' + r.n + ' blocks baked'); process.exit(r.miss || r.kerb ? 1 : 0); }
   let s = fs.readFileSync(F, 'utf8'); { const A = '/*PLAN_KERB_BAKE>*/', B = '/*<PLAN_KERB_BAKE*/', i = s.indexOf(A), j = s.indexOf(B); if(i < 0 || j < i) throw new Error('no kerb bake marks');
