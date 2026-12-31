@@ -613,7 +613,19 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism)."
+"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33)."
+},
+{
+"id": "picnic-park-land",
+"title": "Picnic Park: the empty lawn past the last bend",
+"spec": "Sir, 2026-12-31, of the lawn behind the pits and the last bend: \"There seems to be a lot of unused land here\". Open: run the track out through it (a longer lap), or make it park.",
+"deps": [
+"kart-track-art"
+],
+"status": "blocked",
+"group": "Season 1: to build -- Robot races",
+"orig_group": "Robot races",
+"note": "Asked Sir which."
 },
 {
 "id": "rr-midnight",
