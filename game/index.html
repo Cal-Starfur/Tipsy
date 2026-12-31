@@ -241750,6 +241750,8 @@ class WorldScene extends Phaser.Scene {
         } }
       if(B){ const bx = B.x + hv.dx, by = B.y + hv.dy; if(this.visProp("chargestation", bx, by)) queueBeacon(bx, by, B.icon, undefined, B.depth); }
     }
+    /* RUSTY'S LAMP over the bay at the river lookout's adit (mnBayNow): up on the lookout's ground */
+    { const B = mnBayNow(this); if(B && Math.abs(B.x - this.camX) + Math.abs(B.y - this.camY) < 4000) queueBeacon(B.x, B.y, B.icon, { s: 1, a: 1, dz: B.z, spin: 0, shA: 0, shX: B.x, shY: B.y, sz: B.z }, B.x + B.y + 60); }   // (no shadow: it hangs over the cart)
     /* CATCH OF THE DAY's bay (fmBayNow): the forecourt to start, the yard's bay for the pod, each kitchen's, the pod's
        own bay home -- the stories' bay, cached, its ring and beacon live */
     if(WORLDGEN_COAST){ const B = fmBayNow(this);
@@ -264661,7 +264663,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     S._gearWP = undefined; S._flagWind = o.moving ? 1 : 0; S._flagT = t; S._lidClacked = true;
     const lidKeep = o.lidHelmet ? { ...LID } : null;   // (THE CHIEF'S FIRE HELMET: HJ_HELMET's lid for his draw, put back after)
     if(lidKeep){ Object.assign(LID, HJ_HELMET.LID); BODY._helmet = true; BODY._noFlag = true; }
-    try { S.drawBotBody(t, 16, true); }
+    try { if(o.only) o.only(S); else S.drawBotBody(t, 16, true); }   // (o.only: the pen set at its place and heading, and only that drawn -- Rusty on his own feet, mnRustyDraw)
     finally { if(lidKeep){ for(const k of Object.keys(LID)) if(!(k in lidKeep)) delete LID[k]; Object.assign(LID, lidKeep); delete BODY._helmet; delete BODY._noFlag; }
       for(const k of Object.keys(keep)) S[k] = keep[k]; for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, skin); }
   }
@@ -276266,7 +276268,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       giftWorldTick(this, this.ow);   // the day's gifts out in the world: the survey, the pick-up (GIFT_WORLD)
       pprTick(this);                  // THE PORCH PIRATES: every frame, down or not (they run off with it while he lies there -- PPR)
       if(HJW.skidV) hjwSkidTick(this, this.ow);
-      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); streetPudTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
+      if(this.state === "play"){ owStep(this, Math.min(dt, 40)); sierraGateStep(this, Math.min(dt, 40)); courtyardGateStep(this, Math.min(dt, 40)); rimGateStep(this, Math.min(dt, 40)); almsGateStep(this, Math.min(dt, 40)); airGateStep(this, Math.min(dt, 40)); fleetGateStep(this, Math.min(dt, 40)); pocketDoorStep(this); mallEscStep(this, Math.min(dt, 40)); mallCrowdStep(this, t, Math.min(dt, 40)); mallJailTick(this, this.ow); walkinBanTick(this, this.ow); houseShowInTick(this, this.ow); hospJailTick(this, this.ow); hospErMatTick(this); storeRepTick(this, this.ow); focusTick(this); cakeRunTick(this, this.ow); mallGuardTick(this, this.ow); annivTick(this, this.ow); gothTick(this, this.ow); lostDogTick(this, this.ow); lostItemTick(this, this.ow); gdwTick(this, this.ow); tixTick(this, this.ow); lhTick(this, this.ow); gwTick(this, this.ow); if(WORLDGEN_COAST){ fmTick(this, this.ow); btTick(this); mnRuTick(this, this.ow); } ppTick(this, this.ow); msTick(this, this.ow); twkTick(this, this.ow); defTick(this); fyTick(this, this.ow); csTick(this, this.ow); streetPudTick(this, this.ow); hjwTick(this, this.ow); hjrTick(this, this.ow); fsTick(this, this.ow); bdTick(this, this.ow); seasonHooksTick(this, this.ow); duneAirTick(this, this.ow); driftFxTick(this, this.ow); skTick(this, this.ow); cplTick(this, this.ow); if(WORLDGEN_COAST) spTick(this, this.ow); ssnTick(this, this.ow); ssTick(this, this.ow); kwTick(this, this.ow); rlTick(this, this.ow); buckTick(this, this.ow); fourthTick(this, this.ow); ballroomLifeTick(this); crewTick(this, t, Math.min(dt, 40)); chargeSaleNotice(this, t); navTick(this, t); }
       else {
         this.throttle = 0; owSplashTick(this, this.ow, Math.min(dt, 40)); owCliffSmoke(this, this.ow); owRespawnTick(this, t);
         /* the rescue crew's courtyard gate has to swing while he is down */
@@ -299115,7 +299117,7 @@ const MN_RIDER = { name: 'Rusty', flip: false, lid: 1.75, sink: 48,   // (lid: h
 function mnRiderDraw(S, g, zf, zc, o, cut){ if(!cut || !S.drawClip) return mnRiderDraw0(S, g, zf, zc, o, cut);
   const g0 = S.g, cg = clipGraphics(g, S.drawClip); S.g = cg; try { mnRiderDraw0(S, cg, zf, zc, o, cut); } finally { S.g = g0; } }
 function mnRiderDraw0(S, g, zf, zc, o, cut){
-  const R = MN_RIDER, dz = o.dz || 0, sw = (o.sway || 0)*3, lox = LID.ox || 0, eyeY = (() => { const w = S.R(0, 1, 0); return w.x + w.y + w.z > 0 ? 1 : -1; })(), front = (() => { const w = S.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
+  const R = MN_RIDER, dz = o.dz || 0, sw = (o.sway || 0)*3, lox = o.world ? 0 : LID.ox || 0, eyeY = (() => { const w = S.R(0, 1, 0); return w.x + w.y + w.z > 0 ? 1 : -1; })(), front = (() => { const w = S.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
   const pc = (hx, hy, ox, oy, z0, z1, C, ch) => { z0 += dz; z1 += dz; if(!cut){ if(z1 <= zc + 0.5) return; z0 = Math.max(z0, zc + 0.5); } S.drawHullPrism({ hx, hy, ox: lox + ox, oy, z0, z1, ch: ch || 1, cTop: C[0], cLt: C[1], cDk: C[2], cBottom: C[2], outline: true, topEdge: false }); };
   const arm = sd => pc(3, 2.6, 3, sd*12.5 + sw*0.3, zc - 4, zc + 9, R.steel);
   /* HIS HAND ON THE LID (Sir, 2026-12-31: "I'd like to see the robots hand on the lid so he can close and open it"): the arm on the hinge's side is a
@@ -299147,7 +299149,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
   if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(true); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the forearm and hand; on the far side his head again over them)
   const late = !!S._mnReach;
-  const shut = A < 0.35;   // (lid mostly down: he is under it, no arms out)
+  const shut = o.world || A < 0.35;   // (lid mostly down: he is under it, no arms out; on his own feet: his arms are wArm's)
   const fNear = -sd === eyeY;   // (the rim arm's side turned to the eye: it is drawn after his body)
   if(!near && !shut) reach(); if(!fNear && !shut) frontArm();
   /* HIS ART PASS (Sir, 2026-12-31): rust and rivets on his yellow, a gauge on his chest, two round eye lights, a miner's helmet and
@@ -299157,6 +299159,16 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
   const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
   const beam = () => { if(cut) return; const L0 = [10.5, sw, zc + 33.5], ends = [[52, sw - 13, zc + 24], [52, sw + 13, zc + 24]]; S.quadOn(g, [P3(...L0), P3(...ends[0]), P3(...ends[1])], 0xfff0b8, 0.16); S.quadOn(g, [P3(...L0), P3(32, sw - 5, zc + 28), P3(32, sw + 5, zc + 28)], 0xfff6d0, 0.22); };
+  /* ON HIS OWN FEET (o.world: mnRustyDraw, at the adit): his shadow, two jointed legs with dark boots (far one first, the stride from o.walk),
+     his arms down at his sides swinging opposite them -- one up and waving (o.wave: its side), or forward with its hand on his cart's rim (o.rest)
+     -- the far arm before his body, the near one after */
+  const wArm = s => { if(!o.world) return; const sg = o.walk ? Math.sin(o.walk)*5*s : 0, sh = [0, s*12.5, zc + 10]; let hd = [2 - sg, s*14, zc - 10], bend = [-1, s*0.4, 0];
+    if(o.wave === s){ hd = [7, s*17, zc + 30 + 2.5*Math.sin((o.now || 0)/110)]; bend = [0.3, s, -0.4]; }
+    else if(o.rest === s){ hd = [13, s*9, zc - 1]; bend = [0, s, -0.5]; }
+    rodArm(sh, hd, 11, bend, () => claw(hd[0], hd[1], hd[2], o.rest === s)); };
+  if(o.world){ const ph = o.walk || 0, k0 = S.kScale(), p0 = S.P(0, 0, 0); g.fillStyle(0x000000, 0.18); g.fillEllipse(p0.x, p0.y, 36*k0, 18*k0);
+    const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, ft = [st, s*5.5, 6 + lift]; rodArm([0, s*5, zf + 2], ft, 10, [1, 0, 0], () => pc(5.5, 3.8, ft[0] + 1.5, s*5.5, ft[2] - 6, ft[2], R.dark, 1)); };
+    leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
   if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]);
@@ -299165,7 +299177,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
   if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by, zc + 5.5, 3.4, 0x3a3e44); dot(8.2, by, zc + 5.5, 2.7, 0xf4efe0);
     if(cut || zc + 5.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by, zc + 5.5), c1 = P3(8.25, by - 1.8, zc + 6.8); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
-  if(near && !shut) reach(); if(fNear && !shut) frontArm();
+  if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world) wArm(eyeY);
   const head = () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
   if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
@@ -299173,20 +299185,23 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const ha = o.askew ? 3.5 : 0; pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
   if(front){ pc(1.8, 3.2, 9.6, sw + ha, zc + 30.5, zc + 36.5, R.dark); dot(11.5, sw + ha, zc + 33.5, 2.4, 0xfff2b0); dot(11.6, sw + ha, zc + 33.5, 1.3, 0xffffff); beam(); } };
   head(); }
-/* HIS CART, broken down and towed behind Tipsey on a bar: an ore tub of the mine's brown with iron bands, a heap of ore and gold in it, three good
-   wheels and one splinted with a plank (it wobbles); x forward, its hitch at the front */
+/* RUSTY'S CART (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange with a dark iron band,
+   open at the top with a heap of ore in it, on two axles out to four flanged iron rail wheels on the gauge (MINE.gauge), the broken one splinted with
+   a plank; towed behind Tipsey on a bar. x forward, its hitch at the front. Its world twin: mnCartWorld */
+const MN_CART_SKIN = { bodyTop: 0xc0803f, bodyRight: 0xa56a33, bodyLeft: 0x84532a, outline: 0x2e1e12, stripe: 0x3d4349, stripeDk: 0x2b2e34, lidInner: 0x6a4a32,
+  cavityWall: 0x6a4a32, cavityFloor: 0x3d2a1a, belly: 0x2b2e34, visor: 0x2a2420, eye: 0x3a3430, eyeAlert: 0x3a3430 };
 function mnCartMesh(M, o){
-  for(const [u, v, br] of [[-24, -22, 0], [24, -22, 0], [-24, 22, 1], [24, 22, 0]]){ if(br){ M.wheel(o, u, v, 10, 9, 5, 0x3a3e44, 0x6f747a); M.box(o, u - 14, u + 14, v - 4, v - 1, 6, 12, 0x8a6a40); M.box(o, u - 2, u + 2, v - 5, v + 4, 4, 18, 0x9a7a4a); } else M.wheel(o, u, v, 11, 11, 6, 0x2b2e34, 0x8e949a); }
-  M.box(o, -36, 36, -3, 3, 9, 14, 0x3d4349); M.box(o, -40, 40, -27, 27, 15, 52, 0x6a4a32, 3);
-  for(const z of [21, 43]) M.box(o, -41, 41, -28, 28, z, z + 4, 0x3d4349); M.box(o, -36, 36, -23, 23, 50, 52.5, 0x2a1f17);
-  const rr = mulberry32(0xca27); for(let i = 0; i < 9; i++) M.ball(o, -26 + (i % 3)*26 + (rr() - 0.5)*8, -12 + Math.floor(i/3)*12 + (rr() - 0.5)*6, 52 + rr()*5, 8 + rr()*5, i % 4 === 1 ? MINE.gold : MINE_STONE[i % 5], 6 + rr()*3, 6);
-  M.box(o, 40, 54, -4, 4, 18, 24, 0x3d4349); M.cyl(o, 56, 0, 17, 25, 5, 5, 8, 0x2b2e34); }
+  const G = MINE.gauge; for(const u of [-16, 16]) M.box(o, u - 2.5, u + 2.5, -G, G, 12, 18, 0x2b2e34);
+  for(const [u, v, br] of [[-16, -G, 0], [16, -G, 0], [-16, G, 0], [16, G, 1]]){ M.wheel(o, u, v, 15, 9, 4, 0x3d4349, 0x8e949a); M.wheel(o, u, v - Math.sign(v)*3, 15, 12, 1.6, 0x2b2e34, 0x2b2e34); if(br) M.box(o, u - 15, u + 15, v + 2.5, v + 5.5, 9, 21, 0x9a7a4a); }
+  M.box(o, -26, 26, -20, 20, 17, 57, MN_CART_SKIN.bodyTop, 3); M.box(o, -26.6, 26.6, -20.6, 20.6, 26, 31, 0x3d4349); M.box(o, -22, 22, -16, 16, 57, 57.6, 0x3d2a1a);
+  const rr = mulberry32(0xca27); for(let i = 0; i < 7; i++) M.ball(o, -12 + (i % 3)*12 + (rr() - 0.5)*5, -7 + Math.floor(i/3)*7 + (rr() - 0.5)*4, 57 + rr()*4, 6 + rr()*3, MINE_STONE[i % 5], 6 + rr()*2, 6);
+  M.box(o, 26, 54, -3, 3, 22, 27, 0x3d4349); M.cyl(o, 56, 0, 20, 28, 5, 5, 8, 0x2b2e34); }
 /* where his cart is: MINE_RIDER's tow back along the line, up off it as he was (his height there a moment ago: it hops the gaps he hopped) */
 function mnCartDraw(T, S, now, put, mat){
   const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, tow = 104 + 26*sz, cs = S.s - tow, H = MN.zh || (MN.zh = []); H.push([S.s, S.z]); while(H.length > 2 && H[1][0] < cs - 40) H.shift();
   let z = 0; for(let i = H.length - 1; i >= 0; i--) if(H[i][0] <= cs){ z = H[i][1]; break; }
   if(S.stage === 'fall' && cs > (T.gaps.find(g => S.s > g.s0 && S.s < g.s1 + 300) || { s0: 1e9 }).s0) z = S.z;
-  const a = mnAt(T, cs, S.ln), b = mnAt(T, cs + 20, S.ln), wob = S.v > 0.05 ? 0.045*Math.sin(now/70) : 0, cart = mnMesh('cart', mnCartMesh);
+  const a = mnAt(T, cs, S.ln), b = mnAt(T, cs + 20, S.ln), wob = S.v > 0.05 ? 0.045*Math.sin(now/70) : 0, cart = mnMesh('cart2', mnCartMesh);
   put(cart, mat(a.x, a.y, a.z + z, a.th, wob, Math.atan2(b.z - a.z, 20)), 0);
   /* the tow bar from its hitch to his back */
   const h = mnAt(T, cs + 58, S.ln), m = mnAt(T, S.s - 27*sz, S.ln), A = [h.x, h.y, h.z + z + 21], B = [m.x, m.y, m.z + S.z + 22*sz], d = [(B[0] - A[0])/2, (B[1] - A[1])/2, (B[2] - A[2])/2], l = Math.hypot(d[0], d[1]) || 1, Y = [-d[1]/l*2.4, d[0]/l*2.4, 0];
@@ -299242,7 +299257,8 @@ function mnRetry(scene){ const S = MN.st, T = mnTrack(), M = MINE, c = T.cps.fil
 /* back out at the adit he went in by, on its pad */
 function mnQuit(scene){ MN.on = false; kgpShow(false); mnHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!MN.on && !KGV.on) cv.style.display = 'none'; }, 480); }
   if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
-  const A = mnAdits()[MN.from], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.yaw = 0; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py; } }
+  const A = mnAdits()[MN.from], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.yaw = 0; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py; }
+  if(MN.ru.stage === 'ride'){ MN.ru.stage = storyDone('old-seam') ? 'done' : 'wait'; MN.ru.armed = false; } }   // (Rusty back by his cart)
 /* START: in at adit `from` (0 the river lookout's, 1 the Traverse Lookout's) */
 function mnStart(from){
   const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; const T = mnTrack();
@@ -299345,8 +299361,8 @@ function mnHud(on){ const e = document.getElementById('mnHud'); if(e) e.remove()
    its mouth facing east onto it (the city's view sees east and south faces); mx, my: the mouth's middle at the ground */
 function mnAdits(){ if(MN.ad) return MN.ad; const ts = mtTrails(), L = n => (ts.find(t => t.name === n) || {}).look; MN.ad = ['Long Plateau Trail', 'Traverse Lookout'].map(n => { const k = L(n); if(!k) return null; const mx = Math.round(k.x - k.r - 260), my = Math.round(k.y); return { mx, my, x: mx - 260, y: my, z: miradorGroundZ(mx, my) }; }); return MN.ad; }
 /* AN ADIT, AS THE CITY SEES IT: a rock knoll west of the lookout's pad, a timbered portal in its east face (two posts and a cap, a
-   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad, a buffer
-   stop at their end (mnDrawStop; their own item, keyed at their own place). Faces the eye sees (east, south, tops),
+   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad
+   (no buffer stop: Rusty's cart stands on them). Faces the eye sees (east, south, tops),
    back to front; lit from +y and a touch of -x */
 const MN_ADIT = { knoll: [[-30, -230], [8, -150], [12, 150], [-24, 230], [-200, 280], [-380, 230], [-450, 10], [-390, -220], [-210, -280]], mid: 0.74, top: 0.36, zMid: 230, zTop: 340,
   open: { v: 72, h: 170 }, post: { v: 86, w: 11, h: 186 }, cap: { v: 116, z0: 186, z1: 214 }, rails: 252, stop: 236,
@@ -299389,33 +299405,109 @@ function mnDrawAdit(S, g, A){
   /* the lantern off the cap's south end */
   { const v = C.v - 10, a = W(30, v, C.z0), b = W(30, v, C.z0 - 26); g.lineStyle(Math.max(1, 1.4*S.K), 0x2e2a26, 1); g.lineBetween(a.x, a.y, b.x, b.y); box(22, 38, v - 8, v + 8, C.z0 - 56, C.z0 - 26, 0x2e2a26, 0xffd27a, 0xf0b85a); box(20, 40, v - 10, v + 10, C.z0 - 60, C.z0 - 56, 0x2e2a26, 0x2e2a26, 0x2e2a26); }
 }
-/* THE BUFFER STOP where the adit's rails end (Sir, 2026-12-31: the mouse bot, "lets get rid of him altogether", then the tub, "get rid of
-   the cart too") -- far parts first */
-function mnDrawStop(S, g, A){
-  const D = MN_ADIT, W = (u, v, z) => S.W(A.mx + u, A.my + v, z), K = S.K;
-  const box = (a0, a1, b0, b1, z0, z1, top, south, east) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], south); S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], east); S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], top); };
-  const disc = (u, v, z, r, c, sq) => { const p = W(u, v, z); g.fillStyle(c, 1); g.fillEllipse(p.x, p.y, r*2*K, r*2*K*(sq || 1)); };
-  /* the buffer stop where the rails end: its braces back along each rail, the beam across them, its red board */
-  const b0 = D.stop; for(const v of [-32, 32]){ S.quadOn(g, [W(b0 - 30, v + 5, 6), W(b0, v + 5, 32), W(b0, v + 5, 24), W(b0 - 30, v + 5, 6)], D.woodDk); S.quadOn(g, [W(b0 - 30, v - 5, 7), W(b0, v - 5, 34), W(b0, v + 5, 34), W(b0 - 30, v + 5, 7)], D.wood); }
-  box(b0, b0 + 14, -46, 46, 6, 40, D.woodLt, D.wood, D.woodDk); box(b0 + 14, b0 + 17, -30, 30, 16, 34, 0xd64a3a, 0xb83a2e, 0xd64a3a);
-}
-/* the adits and their buffer stops into the world's queue */
+/* the adits into the world's queue */
 function mnQueue(S, vq){
   if(!WORLDGEN_COAST) return; for(const A of mnAdits()){ if(!A || Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) > 9000) continue;
     vq.push({ depth: A.mx + A.my, fn: g => S.bcDraw(g, "mn|adit|" + A.mx, A.mx, A.my, gg => S.hillLift(A.z, () => mnDrawAdit(S, gg, A))) });
-    vq.push({ depth: A.mx + MN_ADIT.stop + A.my + 30, fn: g => S.bcDraw(g, "mn|stop|" + A.mx, A.mx + MN_ADIT.stop, A.my, gg => S.hillLift(A.z, () => mnDrawStop(S, gg, A))) }); } }
+  }   // (no buffer stop at the rails' end: Sir, 2026-12-31, "let's remove the end cap on the rails")
+  /* Rusty's cart (cached: it stands still) and Rusty (live) */
+  const C = mnRuCart(), A = C && mnAdits()[C.i]; if(A && Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) < 9000) vq.push({ depth: A.mx + MN_RU.cartU + A.my + 20, fn: g => S.bcDraw(g, "mn|cart|" + C.i + C.k, A.mx + MN_RU.cartU, A.my, gg => mnCartWorld(S, gg, A, C.k)) });
+  const now = S.time.now, P = mnRuAt(now); if(P && Math.abs(P.x - S.camX) + Math.abs(P.y - S.camY) < 4000) vq.push({ depth: P.x + P.y + (P.hz ? 40 : 0), fn: g => mnRustyDraw(S, S.g, P, now) }); }
 /* (solidAt) the knoll, and the buffer stop on the rails */
 function mnSolidAt(x, y, R){ if(!WORLDGEN_COAST || y > -1500 || !_mtTrails) return false; for(const A of mnAdits()){ if(!A) continue; const u = x - A.mx, v = y - A.my;
-    if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; if(u > MN_ADIT.stop - 30 - R && u < MN_ADIT.stop + 17 + R && Math.abs(v) < 46 + R) return true; } return false; }
+    if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; }
+  { const C = mnRuCart(), A = C && mnAdits()[C.i]; if(A){ const u = x - A.mx - MN_RU.cartU, v = y - A.my; if(Math.abs(u) < 28 + R && Math.abs(v) < 34 + R) return true; } } return false; }
 /* is an adit's knoll within m (the planting kept off it) */
 function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of mnAdits()) if(A && x > A.mx - 470 - m && x < A.mx + MN_ADIT.rails + m && Math.abs(y - A.my) < 300 + m) return true; return false; }
-/* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) */
+/* RUSTY AT THE ADIT (Sir, 2026-12-31: "The robot should be greeting us outside of the mine"; "Give rusty a western miners disposition and speech
+   when he greets tipsy and says thanks and goodbye"; "We need to see Rusty's broken mine cart at the entrance when we show up and trigger the cave
+   run"). Till the run is won he waits by the river lookout's adit beside his cart, a wheel off it on the ground, under the miner's lamp (the beacon).
+   Tipsey stops by the lamp: Rusty comes over to in front of him (the meet rule), says what's wrong, Tipsey offers the tow, Rusty hops up into his
+   box and in they go (the cart hitched behind: mnCartDraw). Out at the Traverse Lookout he hops down in front of him, thanks him, says goodbye
+   and walks back to his cart, set on that adit's rails with its wheel splinted, where he stays. After the win, Go in at either adit (the place
+   itself) takes him in again, Rusty along */
+const MN_RU = { adit: 0, leg: 16, cartU: 205, home: [168, 76], near: 175, again: 320, hopMs: 650 };
+MN.ru = { stage: 'wait', M: null, armed: true };
+function mnRuHome(i){ const A = mnAdits()[i]; return A ? { x: A.mx + MN_RU.home[0], y: A.my + MN_RU.home[1], z: A.z } : null; }
+function mnRuBay(){ const A = mnAdits()[MN_RU.adit]; return A ? { x: A.mx + MN_RU.cartU, y: A.my, z: A.z } : null; }   // (HIS CART IS THE TRIGGER, as a rival is -- Sir, 2026-12-31: "Let's make Rusty's cart the rival. So it will be the trigger": the lamp over it, stop beside it)
+/* which adit his cart stands at, and how: 'off' (a wheel on the ground), 'splint'; null while it is towed through */
+function mnRuCart(){ const R = MN.ru, won = storyDone('old-seam'); if(R.stage === 'ride') return null; return won || R.stage === 'out' || R.stage === 'bye' ? { i: 1 - MN_RU.adit, k: 'splint' } : { i: MN_RU.adit, k: 'off' }; }
+/* where Rusty is, this frame: { x, y, z, th, moving, hz (up off the ground in a hop), wave, rest } or null (in Tipsey's box) */
+function mnRuAt(now){
+  const R = MN.ru, sc = scn(), ow = sc && sc.ow; if(!WORLDGEN_COAST || !_mtTrails) return null; const zA = i => (mnAdits()[i] || {}).z || 0;
+  if(R.stage === 'ride') return null;
+  if(R.stage === 'board' || R.stage === 'out'){ const H = R.hop, u = Math.min(1, (now - H.t0)/MN_RU.hopMs), a = R.stage === 'board' ? H.a : H.b, b = R.stage === 'board' ? H.b : H.a, e = u*u*(3 - 2*u);
+    return { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: H.z, hz: Math.sin(u*Math.PI)*70 + (R.stage === 'board' ? u : 1 - u)*30, th: H.th, moving: false }; }
+  if(R.M && (R.stage === 'ask' || R.stage === 'back' || R.stage === 'thanks')){ const p = hospWalkAt(R.M, now); if(p) return Object.assign({}, p, { z: zA(R.stage === 'thanks' ? 1 - MN_RU.adit : MN_RU.adit), wave: R.stage === 'thanks' && R.bye ? 1 : 0 }); }
+  if(R.stage === 'bye' && R.W){ const p = hospWalkAt(R.W, now); if(p) return Object.assign({}, p, { z: zA(1 - MN_RU.adit), rest: p.moving ? 0 : -1 }); }
+  const won = storyDone('old-seam'), i = won || R.stage === 'bye' ? 1 - MN_RU.adit : MN_RU.adit, h = mnRuHome(i); if(!h) return null;
+  return { x: h.x, y: h.y, z: h.z, th: -Math.PI/2, moving: false, rest: -1 };   // (at his cart, facing it, a hand on its rim)
+}
+/* the run is his to start while he waits: his lamp over the bay (a beacon only: the trigger) */
+function mnBayNow(scene){
+  const ow = scene.ow; if(!WORLDGEN_COAST || !_mtTrails || !ow || !ow.on || MN.on || storyDone('old-seam') || MN.ru.stage !== 'wait' || (typeof storiesHidden === "function" && storiesHidden('old-seam'))) return null;
+  const B = mnRuBay(); return B ? { x: B.x, y: B.y, z: B.z + 10, icon: storyIcon('old-seam', 'minelamp'), beaconOnly: true } : null; }   // (z: over the cart's top)
+function mnRuTick(scene, ow){
+  const R = MN.ru, now = scene.time.now; if(!WORLDGEN_COAST || !_mtTrails || !ow || MN.on) return;
+  const meet = (M, card) => { if(!M) return; meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
+  switch(R.stage){
+    case 'wait': { const B = mnBayNow(scene); if(!B) return; const d = Math.hypot(ow.px - B.x, ow.py - B.y);
+      if(!R.armed){ if(d > MN_RU.again) R.armed = true; return; }
+      if(d > MN_RU.near || scene._knockMeet) return;
+      const h = mnRuHome(MN_RU.adit); R.stage = 'ask'; ow.vel = 0; cineBars(true);
+      R.M = Object.assign(meetWalk(ow, { x: h.x, y: h.y }, now, 0, scene), { th0: -Math.PI/2 }); if(typeof sfxThump === "function") sfxThump(0.2); return; }
+    case 'ask': if(R.M.leave == null) meet(R.M, () => hospSayCard({ who: "Rusty", btn: "Hop in, I'll tow her through!", ok: mnRuAccept, no: { btn: "Not now", ok: mnRuDecline }, at: mnRuAt,
+        say: "Well, howdy, partner! Name's Rusty. My ol' cart done throwed a wheel, and my load's gotta get through to the far side." })); return;
+    case 'back': if(!hospWalkAt(R.M, now)){ R.stage = 'wait'; R.M = null; } return;
+    case 'board': ow.vel = 0; if(now - R.hop.t0 >= MN_RU.hopMs){ R.stage = 'ride'; cineBars(false); mnStart(MN_RU.adit); } return;
+    case 'out': ow.vel = 0; if(now - R.hop.t0 >= MN_RU.hopMs){ R.stage = 'thanks'; R.M.t0 = now - R.M.walkMs - 1; R.M.card = false; } return;
+    case 'thanks': if(!R.bye) meet(R.M, () => hospSayCard({ who: "Rusty", btn: "Anytime, Rusty!", ok: mnRuThanked, at: mnRuAt,
+        say: "Yee-haw! Through in one piece. I'm much obliged to ya, partner." })); else meetTick(scene, ow, R.M); if(R.bye && now - R.bye > 1300) mnRuWalkOff(scene, now); return;
+    case 'bye': if(R.W && now > R.W.t0 + R.W.walkMs + 700){ R.stage = 'done'; R.W = null; if(MN.last) mnDone(scene, MN.last); } return;
+  }
+}
+function mnRuAccept(){ const sc = scn(), R = MN.ru; if(!sc || R.stage !== 'ask') return; hospSayCard(null); const ow = sc.ow, now = sc.time.now, p = hospWalkAt(R.M, now) || R.M.to;
+  R.hop = { a: { x: p.x, y: p.y }, b: { x: ow.px, y: ow.py }, t0: now, z: (mnAdits()[MN_RU.adit] || {}).z || 0, th: Math.atan2(ow.py - p.y, ow.px - p.x) }; R.stage = 'board';
+  sc.npcSay(R, { x: p.x, y: p.y, z: R.hop.z }, "Much obliged!", 1400); }
+function mnRuDecline(){ const sc = scn(), R = MN.ru; if(!sc || R.stage !== 'ask') return; hospSayCard(null); cineBars(false); R.M.leave = sc.time.now; R.stage = 'back'; R.armed = false; }
+/* out at the far adit (mnEnd): up out of his box and down in front of him */
+function mnRuOut(scene){ const R = MN.ru, ow = scene.ow, now = scene.time.now; if(R.stage !== 'ride' || !ow) return false;
+  const M = meetWalk(ow, { x: ow.px + Math.cos(ow.yaw)*40, y: ow.py + Math.sin(ow.yaw)*40 }, now, 0, scene); M.walkMs = 1; R.M = M; R.bye = 0;
+  R.hop = { a: M.to, b: { x: ow.px, y: ow.py }, t0: now, z: (mnAdits()[1 - MN_RU.adit] || {}).z || 0, th: M.faceTh }; R.stage = 'out'; ow.vel = 0; cineBars(true); return true; }
+function mnRuThanked(){ const sc = scn(), R = MN.ru; if(!sc || R.stage !== 'thanks') return; hospSayCard(null); const p = hospWalkAt(R.M, sc.time.now) || R.M.to;
+  R.bye = sc.time.now; sc.npcSay(R, { x: p.x, y: p.y, z: (mnAdits()[1 - MN_RU.adit] || {}).z || 0 }, "Happy trails, partner!", 1800); }
+function mnRuWalkOff(scene, now){ const R = MN.ru, p = hospWalkAt(R.M, now) || R.M.to, h = mnRuHome(1 - MN_RU.adit); cineBars(false);
+  R.W = { from: { x: p.x, y: p.y }, to: { x: h.x, y: h.y }, t0: now, walkMs: meetWalkMs(Math.hypot(h.x - p.x, h.y - p.y)), leave: null, faceTh: -Math.PI/2, th0: R.M.faceTh }; R.M = null; R.stage = 'bye'; }
+/* RUSTY ON HIS FEET, drawn: the pen at his place and heading (drawNpcRobotBody's o.only), his own drawer (mnRiderDraw0, o.world) */
+function mnRustyDraw(S, g, P, now){ const fwd = { x: Math.cos(P.th || 0), y: Math.sin(P.th || 0) };
+  S.drawNpcRobotBody(g, now, { x: P.x, y: P.y, z: (P.z || 0) + (P.hz || 0), fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0,
+    only: Q => mnRiderDraw0(Q, g, MN_RU.leg, MN_RU.leg + 18, { world: true, walk: P.moving ? now/95 : 0, wave: P.wave || 0, rest: P.rest || 0, now }, true) }); }
+/* HIS CART, as the city sees it (its run twin: mnCartMesh): on the adit's rails by the buffer stop, facing out; the far wheels and axle ends, the
+   hull (Tipsey's, its lid, flag and tyres left off: drawNpcRobotBody's strip), the near axle ends and wheels, the ore heaped in its top. 'off': the
+   near front wheel lies on the ground, that axle end on a timber block; 'splint': a plank strapped along it */
+function mnCartWorld(S, g, A, k){
+  const cx = A.mx + MN_RU.cartU, cy = A.my, cz = A.z, W = (u, v, z) => S.W(cx + u, cy + v, cz + z), G = MINE.gauge, zc = 15, K = S.K;
+  const disc = (u, v, r, c) => { const pts = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; pts.push(W(u + Math.cos(a)*r, v, zc + Math.sin(a)*r)); } S.quadOn(g, pts, c); };
+  const wheel = (u, v) => { disc(u, v - 3, 12, 0x2b2e34); disc(u, v, 9, 0x4a5058); disc(u, v + 0.5, 3, 0x8e949a); };
+  const box = (a0, a1, b0, b1, z0, z1, top, south, east) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], south); S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], east); S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], top); };
+  const off = k === 'off', D = MN_ADIT;
+  if(off){ const pts = (r, z) => { const q = []; for(let i = 0; i < 16; i++){ const a = i/16*Math.PI*2; q.push(W(44 + Math.cos(a)*r, 62 + Math.sin(a)*r*0.9, z)); } return q; }; S.quadOn(g, pts(12, 1), 0x2b2e34); S.quadOn(g, pts(9, 4), 0x4a5058); S.quadOn(g, pts(3, 4.5), 0x8e949a); }
+  for(const u of [-16, 16]) wheel(u, -G);
+  for(const u of [-16, 16]) box(u - 2.5, u + 2.5, -G, -20, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34);
+  S.drawNpcRobotBody(g, 0, { loadout: MN_CART_SKIN, x: cx, y: cy, z: cz + 3, fwd: { x: 1, y: 0 }, side: { x: 0, y: 1 }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false, strip: { wheels: false, lid: false, flag: false } });
+  { const rk = (u, v, r, c) => { const h = 58 + r*0.6; S.quadOn(g, [W(u - r, v - r*0.8, h), W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u - r*0.6, v + r, h)], mnShade(c, 1.15)); S.quadOn(g, [W(u - r*0.6, v + r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 57), W(u - r*0.6, v + r, 57)], c); S.quadOn(g, [W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 57), W(u + r*0.7, v - r, 57)], mnShade(c, 0.82)); };
+    for(const [u, v, r, c] of [[-11, -7, 7, 0x6b5e50], [3, -8, 6, D.rockDk], [12, -5, 6, D.rock], [-8, 4, 7, D.rock], [6, 5, 7, 0x6b5e50]]) rk(u, v, r, c); }
+  for(const u of [-16, 16]){ if(off && u > 0){ box(u - 7, u + 7, G - 8, G + 6, 0, 12, D.woodLt, D.wood, D.woodDk); box(u - 2.5, u + 2.5, 20, G, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); continue; }
+    box(u - 2.5, u + 2.5, 20, G - 3, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); wheel(u, G + 3); }
+  if(k === 'splint') box(2, 30, G + 4, G + 7, 9, 21, D.woodLt, D.wood, D.woodDk);
+}
+/* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) -- once the run is won (till then it is Rusty's to start: mnRuTick) */
 function mnUiTick(){ const s = typeof scn === "function" ? scn() : null; let b = document.getElementById('mnBtn'); const ow = s && s.ow; let at = -1;
-  if(ow && !MN.on && WORLDGEN_COAST && s.state === 'play' && !document.body.classList.contains('tpGarage') && !(typeof missionBusy === "function" && missionBusy())) (MN.ad || []).forEach((A, i) => { if(A && ow.px > A.mx - 10 && ow.px < A.mx + 240 && Math.abs(ow.py - A.my) < 110) at = i; });
+  if(ow && !MN.on && WORLDGEN_COAST && s.state === 'play' && storyDone('old-seam') && (MN.ru.stage === 'done' || MN.ru.stage === 'wait') && !document.body.classList.contains('tpGarage') && !(typeof missionBusy === "function" && missionBusy())) (MN.ad || []).forEach((A, i) => { if(A && ow.px > A.mx - 10 && ow.px < A.mx + 240 && Math.abs(ow.py - A.my) < 110) at = i; });
   if(at < 0){ if(b) b.classList.add('hidden'); return; }
   if(!b){ b = document.createElement('button'); b.id = 'mnBtn'; b.textContent = 'Go in'; b.style.cssText = "position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#8a5a2b;color:#fff;font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none";
     const css = document.createElement('style'); css.textContent = "#mnBtn:active{transform:scale(0.96)}#mnBtn.hidden{display:none}"; document.head.appendChild(css);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(b._at >= 0) mnStart(b._at); b.classList.add('hidden'); }); for(const ev of ['touchstart', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(b); }
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(b._at >= 0 && mnStart(b._at)) MN.ru.stage = 'ride'; b.classList.add('hidden'); }); for(const ev of ['touchstart', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(b); }
   b._at = at; b.classList.remove('hidden'); }
 setInterval(mnUiTick, 200);
 /* THE RUN'S END: its card (tpDoneCard) -- where he came out; the first time through, the miner's lamp (AWARDS 'old-seam') */
@@ -299427,7 +299519,7 @@ function mnEnd(scene){
   const S = MN.st, T = mnTrack(); MN.on = false; kgpShow(false); mnHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!MN.on && !KGV.on) cv.style.display = 'none'; }, 480); }
   if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
   const A = mnAdits()[1 - MN.from], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.yaw = 0; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py; }
-  MN.last = { fails: S.fails, out: MN.from ? 0 : 1 }; if(typeof mnDone === "function") mnDone(scene, MN.last); }
+  MN.last = { fails: S.fails, out: MN.from ? 0 : 1 }; if(mnRuOut(scene)) return; if(typeof mnDone === "function") mnDone(scene, MN.last); }   // (Rusty along: his thanks first, the card once he is back at his cart)
 
 /* ==================== THE MOUNTAIN TRAILS (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a
    few key spots"; "build the trails one by one") ====================
@@ -299884,7 +299976,8 @@ function mtFurn(){
     /* the rail round the pad's front (its south half, toward the view), in three pieces each keyed at its own stretch */
     const arc = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*(0.08 + 0.84*k/12); arc.push({ x: Math.round(L.x + Math.cos(t)*(L.r - 26)), y: Math.round(L.y + Math.sin(t)*(L.r - 26)), z: L.z }); }
     for(const [a, b] of [[0, 4], [4, 8], [8, 12]]) out.push({ k: 'rail', ch: arc.slice(a, b + 1), x: arc[a].x, y: arc[a].y, z: L.z });
-    out.push({ k: 'bench', x: L.x - 40, y: L.y + 60, z: L.z }, { k: 'marker', x: L.x - L.r + 110, y: L.y - L.r + 120, z: L.z });
+    if(!['Long Plateau Trail', 'Traverse Lookout'].includes(m.name)) out.push({ k: 'bench', x: L.x - 40, y: L.y + 60, z: L.z });   // (none at the mine's two lookouts: the pad is Rusty's and Tipsey's -- Sir, 2026-12-31: "Lets remove that bench")
+    out.push({ k: 'marker', x: L.x - L.r + 110, y: L.y - L.r + 120, z: L.z });
   }
   for(const f of mtSigns()) out.push(f);                         // (MT_SIGN: a finger post at every meeting, benches by the lakes)
   return (mtFurn.c = out);
@@ -306186,6 +306279,12 @@ const TP_SIDE_MISSIONS = [
     par:"Ten jumps · clear all ten for the Fire Chief",
     status:"playable", trophyId:"hydrant-hop", icon:"hydrant", place:"The Flats Fire Station, The Flats",
     note:"The rug is in front of The Flats Fire Station's bays. Stop on it to start." },
+  { id:"old-seam", name:"Old Seam Mine",
+    desc:"Rusty, a robot miner, waits outside the Old Seam Mine by the river lookout with his broken-down cart.",
+    card:"the Old Seam Mine: Rusty's broken-down cart",
+    par:"Through to the Traverse Lookout",
+    status:"playable", trophyId:"old-seam", icon:"minelamp", place:"The river lookout, Long Plateau Trail",
+    note:"Rusty waits outside the mine at the river lookout, under the miner's lamp: drive up to him." },
   { id:"cone-slalom", name:"Cone Slalom",
     desc:"Race Sprocket, a rival delivery robot, down Sierra Vista's switchbacks: weave the flags (red: pass on its left, blue: on its right), hop the kicker, jump the ramps over the cone fences.",
     card:"down Sierra Vista: through the gates, over the ramps",
