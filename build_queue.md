@@ -39,6 +39,12 @@ graph LR
   edge-ground --> edge-observatory
   edge-ground --> edge-scout-camp
   edge-ground --> edge-ferris-trailhead
+  sugar-fairgrounds --> fair-coaster
+  sugar-fairgrounds --> fair-swing
+  sugar-fairgrounds --> fair-bumper
+  sugar-fairgrounds --> fair-barn
+  sugar-fairgrounds --> fair-games
+  sugar-fairgrounds --> fair-food
   ul-boardwalk --> map-pier-plaza
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
@@ -397,7 +403,14 @@ graph LR
 - [?] `edge-observatory` Observatory (north edge, Sugar Hill, Season 1; on the street, lawn x 41800-44000, y -3360--760): a white dome on the slope, a small car park; night visits [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [?] `edge-scout-camp` Scout camp (north edge, Sugar Hill, Season 1; plan blocks 402, 223 + lawn x 44381-48400, y -3560--760): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [?] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `sugar-fairgrounds` The fairgrounds (Sugar Hill, round Ferris Field and its carousel): one walled ground over plan blocks 224-228 and the streets between them, its own paths inside, parking on the two corners south of it (Waiting on Sir's yes to the drawing, then the city plan map changes first. Agreed: a wall round it at the kerb, no sidewalk outside it; the Ferris wheel in the middle of the midway, north of the carousel; it takes blocks 224-228 and the streets inside; the 32 shops, the mid-rise and the plaza planned there go, the mid-rise to another Sugar Hill block. Proposed on the drawing: roller coaster, swing ride, bumper cars, show barn, games row, food court, picnic lawn; the carousel and the band's lawn stay as they are; gates south (main), north (over from the trailhead), east, and one for deliveries on the west; the streets round it stay open. Parking: block 304 (30 cars; 8 planned houses go) and block 667 with the leftover triangle beside it, its short diagonal street closed (33 cars; 1 planned house goes). The charging depot for lease on 224 has to be re-sited. The Ferris Climb trailhead stays. The carousel stays here, so Carousel Lights does not move to the coast (ul-boardwalk)) [docs/city-plan/fairgrounds.png (drawn by fairgrounds.js beside it). Sir, 2026-12-30: "im thinking we make this the fair grounds"; "draw the fairgroudn here and even over the roadways the fairgroudns will have its ouwn paths inside of it and it will need parking"; "No side walk that should be a wall around the park"; "We need a Ferris wheel where the fountain is planned"]
+- [?] `sugar-fairgrounds` The fairgrounds (Sugar Hill, round the carousel): the wall, four gates, paths, two car parks and the Ferris wheel, over plan blocks 224-228 and the streets between them (Sir, 2026-12-31: "Let's build it". Agreed: a wall round it at the kerb, no sidewalk outside it; the Ferris wheel in the middle of the midway, north of the carousel. Parking on block 304 and block 667 with the triangle beside it. The streets round it and the top street by the Ferris Climb trailhead are open. The depot for lease on 224 moved. The rest of the drawing: fair-coaster, fair-swing, fair-bumper, fair-barn, fair-games, fair-food) [docs/city-plan/fairgrounds.png (drawn by fairgrounds.js beside it). Sir, 2026-12-30: "im thinking we make this the fair grounds"; "draw the fairgroudn here and even over the roadways the fairgroudns will have its ouwn paths inside of it and it will need parking"; "No side walk that should be a wall around the park"; "We need a Ferris wheel where the fountain is planned"]
+- [ ] `fair-coaster` Fairgrounds: the roller coaster, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `fair-swing` Fairgrounds: the swing ride, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `fair-bumper` Fairgrounds: the bumper cars, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `fair-barn` Fairgrounds: the show barn, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `fair-games` Fairgrounds: the games row along the midway, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `fair-food` Fairgrounds: the food court and the toilets, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [ ] `sugar-midrise` The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first [docs/city-plan.md]
 
 ## Season 1: to build -- City map: planned landmarks (by season)
 - [ ] `map-pier-plaza` Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]

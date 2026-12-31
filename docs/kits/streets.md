@@ -309,3 +309,6 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
   measures the Flats): `round` (Old Town's roundabout), `otriv` (a bridge over the Palma River), `ovpass` (an overpass), `kworks` (Kickstand
   Works); the check opens a spot's slice for its run (the lock turned him back to the Flats otherwise).
+- **Ground with no pavement (the Fairgrounds, 2026-12-31):** a ground over several blocks and the streets between them is made after the blocks are dealt (`fairMark`,
+  from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
+  street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.

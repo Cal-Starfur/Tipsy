@@ -36,6 +36,8 @@ game.events.on('prestep', () => { HV.cur = []; }); game.events.on('poststep', ()
       tpProfile.missionsCompleted = new Set(Object.keys(MISSIONS).filter(k => k !== id && !k.startsWith('svl'))); tpProfile.dogsSheltered = 9; zoomSet(2);
       const W = MISSION_WINDOWS[(MISSIONS[id] || {}).window]; NIGHT_CLOCK.time = W ? (W.from < W.to ? (W.from + W.to)/2 : (W.from + 1) % 24) : 12; }, id);
     if(VANS[id]) say(id, 'van', await p.evaluate(fn => { const S = window.eval(fn)(), s = game.scene.getScene('world'), g = s.route.grid, bad = []; if(!S) return { skip: 'no site' };
+      /* (stood on a ground of its own, off the street -- the band's, in the fairgrounds: nothing of the ground's through it) */
+      if(!S.e){ const T = S.truck, c = Math.cos(T.yaw), n = Math.sin(T.yaw); for(const E of edgeLand()) for(let u = -120; u <= 120; u += 40) for(let v = -50; v <= 50; v += 25) if(edgeKitSolid(E, T.x + c*u - n*v, T.y + n*u + c*v, 8)) bad.push('a piece of ' + E.id + ' through it'); return { bad, note: 'off the street' }; }
       const e = S.e, al = S.al, all = (g.plan ? plFurniture(g).list : []).slice(); cityFurnEdgeIndex(g); for(const E of g._cfEdges) if(Math.hypot(E.blk.x0 - S.truck.x, E.blk.y0 - S.truck.y) < 2*BLOCK) for(const q of cityFurnitureForEdgeCached(g, E)) if(q.wx !== undefined) all.push(q);
       for(const q of all){ const c = { hydrant: 90, palm: 40, palmDwarf: 40, lamp: 10, bin: 18 }[q.type]; if(!c) continue; const a = (q.wx - e.ox)*e.dv.x + (q.wy - e.oy)*e.dv.y - al, l = (q.wx - e.ox)*e.rv.x + (q.wy - e.oy)*e.rv.y;
         if(l > SIDEWALK_W - TILE*2 && l < SIDEWALK_W + 40 && Math.abs(a) < 125 + c) bad.push(q.type + ' against it at ' + Math.round(a)); }

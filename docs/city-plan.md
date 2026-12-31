@@ -64,7 +64,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   view or the far one in rear view, as the lattice's. 54 on the plan, 61 in all. More or fewer: change `DEPOT_PLAN.dense`.
 - **Built, now on the map** (Sir, 2026-12-22: "lets get all of these on our map"): the Flats' Driftwood Skate Park, Fire Training Yard,
   Paw Point Dog Park and Community Garden; the Letters' Park and Vista Ridge Security Post; Kickstand Works (its yards, buildings and
-  gates), Gantry Cemetery, Carousel Lights at Ferris Field, the plan's two test buildings, the four overpasses (deck dark, ramps grey),
+  gates), Gantry Cemetery, the Fairgrounds with Carousel Lights and the Ferris wheel, the plan's two test buildings, the four overpasses (deck dark, ramps grey),
   the Cone Slalom and Foothill Scramble courses (dashed), and on each hood's own map its parks by name. All read from the game's own plans.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
@@ -99,6 +99,12 @@ Each site is built INTO the city's edge, not as a box beside it:
   and the street past them stays open (the camp's block across the street is Pier's End, a park, and edge parks stay parks). The fence stands at
   y -930, behind the pavement's paving. The drive-in is its block alone (`own` in EDGE_SITES: no lawn, its
   streets open, a gate and driveway each side: `diDrives`), so the Foothill Scramble keeps its start and finish on the lawn over the street.
+- **The Fairgrounds** (Sir, 2026-12-31: "Let's build it"; the drawing docs/city-plan/fairgrounds.png; `FAIR` in `game/index.html`): Sugar Hill's blocks
+  224-228 and the streets between them are one walled ground (`fairMark`), no pavement round it, four gates (main south, north, east, deliveries west), its
+  own paths; the carousel stands where it did; the Ferris wheel (`FW`) in the middle of the midway. Parking: block 304 and block 667 with the triangle beside it
+  (the short street between them closed). Every other block keeps its number: `b.num`, no longer its place in `plBlocks(P).list`. The top street between
+  224 and the Ferris Climb trailhead is open again. The rides still to build are on the queue (`fair-*`). The mid-rise and the shops planned on 224-227 are off them;
+  the depot for lease on 224 moved to the hood's next free corner (`depotPlanLots`).
 - Gaps stay grass and trees. The golf course takes the old range, lookout, campground, storage and works yard lots (Sir, 2026-12-26); then the bike park, solar farm and gas station lots too;
   the gas station and diner go into the city (site to choose), the campground and storage to the east edge's south end; the bike park and solar
   farm go up in the east hills (Sir's sites), the works yard waits for a new site. The north-east corner and the east edge down to the orchard are
