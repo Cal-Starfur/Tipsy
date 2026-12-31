@@ -289528,7 +289528,9 @@ function kgLamps(P, KT, far){ const c = Math.cos, clear = (L, x, y, r) => L.ever
         x = q.x - Math.sin(q.th)*v, y = q.y + c(q.th)*v;
       if((q.z || 0) > 0 || !indIn(P.F, x, y) || far(x, y) < P.half + KG_LAMP.off - 12 || (KT && KT.cut && kglCut(KT, x, y).d < KT.cutHalf + 60) || (x > 29200 && x < 30140 && y > 11400 && y < 13900)) continue;
       if(!clear(P.trees, x, y, 120) || !clear(P.tyres, x, y, 80) || !clear(P.fence, x, y, 60) || !clear(P.lamps, x, y, 300)) continue;
-      P.lamps.push({ x, y, a: Math.atan2(q.y - y, q.x - x), seed: 0x1a40 + P.lamps.length*77 }); sd = -k; break; } } }
+      P.lamps.push({ x, y, a: Math.atan2(q.y - y, q.x - x), seed: 0x1a40 + P.lamps.length*77 }); sd = -k; break; } } 
+  /* (none where the pit lane meets the road: Sir, 2026-12-31, "there is a light ppost near the re entry to the track that i dont like") */
+  if(KT) P.lamps = P.lamps.filter(o => kglPitPath().near(o.x, o.y).d > 330); }
 /* a place on the line: s along it (it goes round), v across it */
 function kgAt(P, s, v){ s = ((s % P.L) + P.L) % P.L; let lo = 0, hi = P.N - 1; while(lo < hi){ const m = (lo + hi + 1) >> 1; if(P.ss[m].s <= s) lo = m; else hi = m - 1; }
   const a = P.ss[lo], c = P.ss[(lo + 1) % P.N], d = (lo + 1 < P.N ? c.s : P.L) - a.s, f = d > 0 ? (s - a.s)/d : 0; let dt = c.th - a.th; dt = Math.atan2(Math.sin(dt), Math.cos(dt)); const th = a.th + dt*f, x = a.x + (c.x - a.x)*f, y = a.y + (c.y - a.y)*f;
