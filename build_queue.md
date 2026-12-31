@@ -28,6 +28,9 @@ graph LR
   ul-s1-houses --> ul-s1-house-life
   ul-s1-houses --> ul-later-houses
   ul-s1-houses --> ul-s1-civic-ground
+  ul-snap --> ul-shops
+  ul-shops --> ul-shop-gaps
+  ul-shops --> ul-shop-life
   ul-snap --> ul-s1-blocks
   ul-boardwalk --> ul-s1-blocks
   ul-s1-blocks --> ul-s1-junctions
@@ -407,8 +410,11 @@ graph LR
 - [ ] `ul-s1-house-life` Season 1 houses lived in: deliveries to their doors, residents, addresses (planHomes' houses are buildings only today) [docs/unlock-plan.md]
 - [?] `ul-later-houses` The later hoods' houses: each hood its own theme, paint, kin and new styles (PLAN_HOMES, hoodHouses), fitted to its blocks (Sir, 2026-12-31: "start doing all the houses in the hoods ... Push each hood to main as you go". Built: Warehouse Dist, Old Town, Sunset Terrace, Meridian Hts, Market Dist, Scooter Row, The Bluffs, Little Harbor, Palm Gardens.) [docs/unlock-plan.md]
 - [ ] `ul-s1-civic-ground` Sugar Hill's and University's fire and police stations: houses stand on the frontages the city plan gives them (plb37283,13582, plb43756,17476; plb19966,42444, plb11098,45061) -- when a station is built, hold its ground (PLAN_HOMES hold) and re-bake (found 2026-12-31 while laying out the later hoods, whose stations' ground is already held) [docs/city-plan.md]
+- [?] `ul-shops` The shops of all eleven hoods past the Flats (1,145 fronts, PLAN_SHOPS): 81 trades, repeated across the city but each hood with its own names and colours; the list is docs/plan-shops.md (Sir, 2026-12-31: "You can have duplicates in the city but they should have their own flavor"; "push once every hood is complete". The corner kit (2026-12-31, "fill the blank corner space on either side of them"): planCornerWings, built; its roof the shop's own, and each corner's forecourt (planCourt), built.) [docs/plan-shops.md]
+- [ ] `ul-shop-gaps` The bare ground left along the shop blocks (row ends, backs, corners and slots between shops): how to cover it, then cover it (Sir, 2026-12-31: "hunt down all these little blank type [lots] from the city's shop builds and get a count? We will figure out how to cover them". Counted by node tools/review/shop_gaps.js) [docs/plan-shops.md]
+- [ ] `ul-shop-life` The shops past the Flats come alive: orders, shopkeepers, pins and walk-in rooms, hood by hood as each opens [docs/plan-shops.md]
 - [?] `sp-stray-kerbs` Stray kerbs lying across the road where two plan streets meet close together (about 67 stretches; worst at 0,81192, 75728,81309, 29443,56771, 4080,65761): a block's kerb line inside another street's road is not laid (found 2026-12-31 in the scan for road ends cutting into the sidewalk) [docs/kits/streets.md]
-- [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout (Houses built 2026-12-31 (ul-s1-houses); shops, corner buildings and lots are left.) [docs/unlock-plan.md]
+- [ ] `ul-s1-blocks` Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout (Houses built 2026-12-31 (ul-s1-houses), shops 2026-12-31 (ul-shops); corner buildings and lots are left.) [docs/unlock-plan.md]
 - [ ] `ul-s1-junctions` Season 1 junctions: signals and giving way on the plan streets of the Season 1 slices [docs/unlock-plan.md]
 - [ ] `ul-s1-civic` Season 1 civic blocks: each Season 1 hood's school, fire, police and post office from the city plan map (University's campus and dorms); with them the hood's market hall, apartments, mid-rises and parking garages where the city plan map shows them [docs/unlock-plan.md]
 - [ ] `ul-s1-rest` Season 1 hoods whole: the rest of Sugar Hill and University past the follow-up slices, built the same way, then opened [docs/unlock-plan.md]
@@ -1084,7 +1090,7 @@ graph LR
 
 ## Dropped -- Parked (waiting on Sir)
 - [-] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
-- [-] `fleet-spots` Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2) [found by test run]
+- [-] `fleet-spots` Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2) [found by test run]
 
 ## Dropped -- Walk-in interiors: Flats landmarks
 - [-] `wk-fuel-farm` Walk-in interior: Sun Deck Airfield Fuel Farm (block 8,8): the office by the drive-through hall (Fleet base F4 stands across it). Once it has its room and a keyholder it joins SHOP_DROP_SHOPS and the pickups (hoodExtraPickups at its walk-in door) (2026-12-21: no building with a door on the block -- the office was the F4 heavy hall, moved by Sir to the Warehouse District as Tipsey Fleet Heavy Yard) (Sir, 2026-12-11: every building in play) [docs/kits/walkin-shop-recipe.md]

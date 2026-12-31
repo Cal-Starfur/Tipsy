@@ -81583,6 +81583,8 @@ const LIB = (function(){
 /* a Phaser Graphics that swallows every call -- LIB.collect() runs an entry
    against it to build the entry's item list without drawing anything */
 const NULL_GFX = new Proxy(function(){}, { get: () => NULL_GFX, apply: () => NULL_GFX });
+/* A SHOP IN ANOTHER HOOD'S PAINT (planShopPainted): colour in, colour out, asked of every fill and line the kit lays; null, as drawn */
+let CTX_TINT = null;
 function makeCtx2Phaser(){
   const S = {
     g: null,
@@ -81707,7 +81709,7 @@ function makeCtx2Phaser(){
 
     /* ---- paint ---- */
     fill(){
-      const { c, a } = col(S.fillStyle);
+      const k0 = col(S.fillStyle), a = k0.a, c = CTX_TINT ? CTX_TINT(k0.c) : k0.c;
       for(const sp of S.subs){
         const p = S.clip ? clipTo(sp, S.clip) : sp;
         if(p.length < 3) continue;
@@ -81716,7 +81718,7 @@ function makeCtx2Phaser(){
       }
     },
     stroke(){
-      const { c, a } = col(S.strokeStyle);
+      const k0 = col(S.strokeStyle), a = k0.a, c = CTX_TINT ? CTX_TINT(k0.c) : k0.c;
       const w = Math.max(0.35, S.lineWidth * mscale());
       S.g.lineStyle(w, c, a);
       for(const sp of S.subs){
@@ -84207,6 +84209,19 @@ function blockWordIn(txt, a0, a1, z0, z1, bb, col, shadow, maxPx){
   blockWord(txt, (a0 + a1)/2, (z0 + z1)/2 + 3.5*px/ZSCALE, px, bb, col, shadow);
 }
 
+/* a plan shop's name on its kit's board: one board, or two either side of the emblem; each the hood's sign colour, its word fitted to it. A
+   street at any heading: where the kit's a runs right to left on the screen the word is laid the other way about, so it always reads */
+function shopNameBoard(N){
+  const was = CTX_TINT; CTX_TINT = null;
+  try { const B = N.boards, A0 = B[0], rev = P(A0[1], A0[4], A0[2]).x < P(A0[0], A0[4], A0[2]).x;
+    B.forEach(([a0, a1, z0, z1, b], i) => { F(a0 - 1.5, a1 + 1.5, z0 - 0.8, z1 + 0.8, N.board, null, 0, b + 0.3);
+      const txt = N.words[rev ? B.length - 1 - i : i].toUpperCase(), n = txt.length*6 - 1, px = Math.min((a1 - a0 - 8)/n, (z1 - z0 - 3)*ZSCALE/7), pz = px/ZSCALE;
+      if(px*SC*K < 0.7) return;
+      const l = (a0 + a1 - n*px)/2, top = (z0 + z1)/2 + 3.5*pz;
+      for(let c = 0; c < txt.length; c++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[c])){ const x0 = l + (c*6 + c0)*px, x1 = l + (c*6 + c1)*px;
+        F(rev ? a0 + a1 - x1 : x0, rev ? a0 + a1 - x0 : x1, top - r1*pz, top - r0*pz, N.ink, null, 0, b + 0.7); } }); }
+  finally { CTX_TINT = was; }
+}
 function shade(hex, m){
   const n = parseInt(hex.slice(1),16);
   const r = Math.min(255,Math.max(0,((n>>16)&255)*m))|0;
@@ -84406,6 +84421,7 @@ function roofPavers(a0, a1, b0, b1, z, col, o){
 /* A FLAT ROOF'S DECK (the roof pass): the plate body() and rearBody() lay, as a roof -- seeded, a pale membrane in
    sheets with its seams or a gravel ballast with its speckle and a paver walk (an entry's own colour kept), aged; a coping line round its edge
    and a dark drain in a corner either way. Seeded off its size and height (one shop, one deck, every frame alike). */
+let ROOF_JOIN = null;   // (a corner shop's while it is drawn: [how far back from the front its a0 side's roof carries on into a wing, and its a1 side's] -- no coping there)
 function roofDeck(a0, a1, b0, b1, z, wall, trim, given, o){
   /* (o, the roof pass part 2 -- the landmarks; a call without it is drawn exactly as before: o.win [a0, a1, b0, b1] only the
      part of the deck in it, every mark cut to it (a deck drawn in tiles: its seams, stains and coping meet across them);
@@ -84460,11 +84476,12 @@ function roofDeck(a0, a1, b0, b1, z, wall, trim, given, o){
   for(let i = 0; i < nst; i++){ const ca = a0 + w*(0.15 + 0.7*natHash(seed + 61 + i)), cb = b0 + dd*(0.15 + 0.7*natHash(seed + 67 + i)), r = 30 + natHash(seed + 71 + i)*Math.min(70, w*0.15);
     E(ca, cb, r*1.08, r*0.78, 'rgba(255,255,255,' + L.stain*0.7 + ')');                                    // the dried ring
     for(const f of [1, 0.7, 0.4]) E(ca, cb, r*f, r*0.7*f, 'rgba(18,20,18,' + L.stain/2 + ')'); }
-  Td(a0 + 6, a1, b1 - 18, b1 - 6.5, z, 'rgba(18,20,18,' + L.stain*0.8 + ')'); Td(a0 + 6.5, a0 + 18, b0, b1 - 6.5, z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
-  Td(a0 + 6, a1, b0, b0 + 12, z, 'rgba(18,20,18,' + L.stain*0.7 + ')'); Td(a1 - 12, a1, b0, b1 - 6.5, z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
+  const j0 = b1 - (ROOF_JOIN ? ROOF_JOIN[0] : 0), j1 = b1 - (ROOF_JOIN ? ROOF_JOIN[1] : 0);
+  Td(a0 + 6, a1, b1 - 18, b1 - 6.5, z, 'rgba(18,20,18,' + L.stain*0.8 + ')'); Td(a0 + 6.5, a0 + 18, b0, Math.min(j0, b1 - 6.5), z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
+  Td(a0 + 6, a1, b0, b0 + 12, z, 'rgba(18,20,18,' + L.stain*0.7 + ')'); Td(a1 - 12, a1, b0, Math.min(j1, b1 - 6.5), z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
   /* the coping: a lit lip along the edges (light on the near and left sides), a dark joint inside it */
-  Td(a0, a1, b1 - 5, b1, z, shade(base, 1.1)); Td(a0, a0 + 5, b0, b1, z, shade(base, 1.08));
-  Td(a0 + 5, a1, b1 - 6.5, b1 - 5, z, shade(base, .82)); Td(a0 + 5, a0 + 6.5, b0, b1 - 5, z, shade(base, .84));
+  Td(a0, a1, b1 - 5, b1, z, shade(base, 1.1)); Td(a0, a0 + 5, b0, j0, z, shade(base, 1.08));
+  Td(a0 + 5, a1, b1 - 6.5, b1 - 5, z, shade(base, .82)); Td(a0 + 5, a0 + 6.5, b0, Math.min(j0, b1 - 5), z, shade(base, .84));
   const ca = natHash(seed + 11) < 0.5 ? a0 + 26 : a1 - 34;                                                     // a drain
   Td(ca, ca + 8, b0 + 24, b0 + 30, z, shade(base, .55));
   if(o && kA > 3) for(let da = a0 + 700; da < a1 - 300; da += 800) for(let db = b0 + 400; db < b1 - 300; db += 800) Td(da, da + 8, db, db + 6, z, shade(base, .55));   // (a big deck's drains, on a grid)
@@ -204668,6 +204685,59 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
        either side -- what the street sees is the room the inside is */
     /* (its door a pair, 92.3 lab -- 120 in the world, the room's own door: TROPHY_IN.DOOR; the shop's single 86 was
        a squeeze for him and did not match the room -- the review, 2026-10-30) */
+    /* THE PLAN'S OWN TRADES (planShops, PLAN_SHOPS; Sir, 2026-12-31: "every possible shop we can plug into the rest of the hoods"): the trades the
+       Flats has none of, each the same front with its own emblem and window. Drawn only past the Flats, in their hood's paint, under their own names. */
+    { const row = (WW, a1, n, fn) => { for(let i = 0; i < n; i++) fn(26 + i*((a1 - 40)/(n - 1)), i); }, shelf = (a1, z, c) => slab(18, a1 - 6, z - 3, z, -6, -22, c, null, shade(c, 1.15));
+      const bin = WW => { wheelieBin(WW*0.14, '#4a5a4c', 0); crateStack(WW*0.36, '#a8845a', 2); }, add = o => SHOPS.push(flatsShop(Object.assign({ yard: bin, tags: ['plan shop'], inner: '#3a3430' }, o)));
+      add({ name:'Plan Donuts', base:'Donut shop', head:'Iced rings on two shelves, a big one on the fascia', wall:'#d58aa0', trim:'#fbf1e2', sign:'#7a3a4a', awn:['#fbf1e2','#7a3a4a'],
+        show(WW, a1){ for(const z of [36, 66]){ shelf(a1, z, '#c9a66b'); row(WW, a1, 5, (a, i) => { faceCircle(a, -8, z + 9, 8, ['#e58aa8','#6a3f2a','#f2d27a','#8ac8b0'][(i + z) % 4]); faceCircle(a, -7.6, z + 9, 2.6, '#3a3430'); }); } },
+        mark(WW, mid){ faceCircle(mid, 6.8, 140, 11, '#e58aa8', '#a8506e', 1); faceCircle(mid, 7.1, 140, 4, '#7a3a4a'); } });
+      add({ name:'Plan Sushi', base:'Sushi bar', head:'Red lanterns in the window, a roll on the fascia', wall:'#4a5458', trim:'#f0e6d0', sign:'#8a2a26',
+        show(WW, a1){ tube(18, -12, 101, a1 - 6, -12, 101, 0.8, '#2a2a2a'); row(WW, a1, 4, a => cyl(a, -12, 74, 94, 7, '#c23a2e')); shelf(a1, 44, '#8a6a4a'); row(WW, a1, 5, a => { box(a - 6, a + 6, -18, -9, 44, 49, '#f6f2e8', '#e6e0d2', '#d0cabc'); box(a - 6, a + 6, -18, -9, 49, 52, '#f0885a', '#d8703f', '#c05f30'); }); },
+        mark(WW, mid){ faceCircle(mid, 6.8, 140, 11, '#1f2a26'); faceCircle(mid, 7, 140, 8.6, '#f6f2e8'); faceCircle(mid, 7.2, 140, 3.6, '#f0885a'); } });
+      add({ name:'Plan Burgers', base:'Burger joint', head:'A stacked burger on the fascia, red stools behind the glass', wall:'#c9563a', trim:'#fbeecb', sign:'#3a2a22', awn:['#fbeecb','#c9563a'],
+        show(WW, a1){ slab(18, a1 - 6, 48, 54, -10, -24, '#d8dcdf', null, '#f0f2f4'); row(WW, a1, 4, a => { cyl(a, -7, 22, 38, 1.4, '#9aa0a6'); cyl(a, -7, 38, 42, 7, '#c2342a'); }); F(24, a1 - 14, 78, 98, '#2a2422', null, 0, -20); for(let i = 0; i < 4; i++) F(30 + i*24, 48 + i*24, 86, 89, '#f2e6c8', null, 0, -19.6); },
+        mark(WW, mid){ F(mid - 13, mid + 13, 131, 135, '#d89a4a', null, 0, 6.8); F(mid - 14, mid + 14, 135, 138.5, '#5a3222', null, 0, 6.9); F(mid - 14, mid + 14, 138.5, 141, '#f2c33a', null, 0, 6.9); F(mid - 14, mid + 14, 141, 143, '#6aa84f', null, 0, 6.9); F(mid - 12, mid + 12, 143, 149, '#d89a4a', null, 0, 6.8); } });
+      add({ name:'Plan Bubble Tea', base:'Bubble tea', ww:200, head:'Tall cups in a row, a cup and straw on the fascia', wall:'#a8c4a0', trim:'#fdf6ea', sign:'#4a6a52', awn:['#fdf6ea','#4a6a52'],
+        show(WW, a1){ shelf(a1, 48, '#e8dcc4'); row(WW, a1, 4, (a, i) => { cyl(a, -13, 48, 68, 6, ['#d8b48a','#c88aa8','#a8c87a','#e8c86a'][i]); tube(a, -13, 68, a + 3, -13, 80, 1, '#e2574c'); }); },
+        mark(WW, mid){ poly([P(mid-7,7,146),P(mid+7,7,146),P(mid+5,7,131),P(mid-5,7,131)], '#d8b48a'); for(const d of [-3, 0, 3]) faceCircle(mid + d, 7.2, 133.4, 1.3, '#3a2a22'); tube(mid + 1, 7.3, 146, mid + 4, 7.3, 151, 0.9, '#e2574c'); } });
+      add({ name:'Plan Candles', base:'Candle maker', ww:200, head:'Lit tapers in the window, a flame on the fascia', wall:'#b89a6a', trim:'#f6ecd4', sign:'#4a3a2a',
+        show(WW, a1){ for(const z of [32, 64]){ shelf(a1, z, '#6a4a30'); row(WW, a1, 5, (a, i) => { const h = 12 + (i*5 + z) % 9; cyl(a, -13, z, z + h, 3.4, ['#f2ead8','#c98a8a','#8aa8b8'][i % 3]); ball(a, -12.6, z + h + 3, 1.7, '#ffcf5a'); }); } },
+        mark(WW, mid){ cyl(mid, 7, 130, 140, 4, '#f2ead8'); poly([P(mid-3.4,7.4,142),P(mid,7.4,151),P(mid+3.4,7.4,142),P(mid,7.4,139.6)], '#ffb84a'); } });
+      add({ name:'Plan Spices', base:'Spice merchant', head:'Heaped sacks of color, a chilli on the fascia', wall:'#c07a3a', trim:'#f6e6c4', sign:'#6a2a22', awn:['#e2a03a','#6a2a22'],
+        show(WW, a1){ row(WW, a1, 5, (a, i) => { cyl(a, -15, 22, 42, 9, '#b89a70'); ball(a, -15, 43, 7, ['#c2341f','#e2a01f','#7a8a2a','#8a4a22','#d8702a'][i]); }); shelf(a1, 74, '#6a4a30'); row(WW, a1, 6, (a, i) => cyl(a, -14, 74, 86, 4.5, ['#c2341f','#e2a01f','#8a4a22'][i % 3])); },
+        mark(WW, mid){ poly([P(mid-12,7,144),P(mid-4,7,146),P(mid+6,7,141),P(mid+13,7,132),P(mid+2,7,135),P(mid-8,7,138)], '#d8402a'); tube(mid - 12, 7.2, 143, mid - 16, 7.2, 148, 1.2, '#6aa84f'); } });
+      add({ name:'Plan Cheese', base:'Cheesemonger', ww:200, head:'Wheels stacked in the window, a wedge on the fascia', wall:'#d8b85a', trim:'#fbf3dc', sign:'#5a4222',
+        show(WW, a1){ for(const z of [30, 62]){ shelf(a1, z, '#8a6a4a'); row(WW, a1, 4, (a, i) => { cyl(a, -14, z, z + 9, 9, i % 2 ? '#e8b84a' : '#c2452e'); cyl(a, -14, z + 9, z + 17, 8, '#f2dfa8'); }); } },
+        mark(WW, mid){ poly([P(mid-14,7,132),P(mid+13,7,132),P(mid+13,7,141),P(mid-14,7,136)], '#f2c33a'); poly([P(mid-14,7,136),P(mid+13,7,141),P(mid+4,7,147)], '#f8dc7a'); faceCircle(mid + 5, 7.3, 135.6, 1.8, '#c9962a'); faceCircle(mid - 3, 7.3, 134.4, 1.4, '#c9962a'); } });
+      add({ name:'Plan Hair', base:'Hair salon', head:'Mirrors and chairs behind the glass, scissors on the fascia', wall:'#7a5a7a', trim:'#f2e6ee', sign:'#3a2a3e',
+        show(WW, a1){ row(WW, a1, 3, a => { F(a - 9, a + 9, 58, 96, '#c9a24a', null, 0, -22); F(a - 7, a + 7, 60, 94, '#cfe0e6', null, 0, -21.6); cyl(a, -12, 22, 34, 2, '#9aa0a6'); box(a - 8, a + 8, -17, -8, 34, 40, '#2a2a30', '#222228', '#1a1a20'); }); },
+        mark(WW, mid){ tube(mid - 11, 7, 148, mid + 6, 7, 136, 1.2, '#f2e6ee'); tube(mid + 11, 7, 148, mid - 6, 7, 136, 1.2, '#f2e6ee'); faceCircle(mid - 8, 7.1, 134, 3.6, '#e58aa8'); faceCircle(mid + 8, 7.1, 134, 3.6, '#e58aa8'); } });
+      add({ name:'Plan Nails', base:'Nail bar', ww:180, head:'Rows of polish in the window, a bottle on the fascia', wall:'#d8a0a8', trim:'#fdf2f0', sign:'#8a3a52', awn:['#fdf2f0','#8a3a52'],
+        show(WW, a1){ const c = ['#c2344a','#e58aa8','#7a4a9a','#2f8a9a','#f2b84a','#3a3a4a']; for(const z of [34, 58, 82]){ shelf(a1, z, '#fdf2f0'); row(WW, a1, 6, (a, i) => { cyl(a, -13, z, z + 7, 3, c[(i + z) % 6]); cyl(a, -13, z + 7, z + 12, 1.3, '#2a2a2a'); }); } },
+        mark(WW, mid){ cyl(mid, 7, 131, 141, 5, '#e2405a'); cyl(mid, 7, 141, 150, 2, '#2a2a2a'); } });
+      add({ name:'Plan Vintage', base:'Vintage clothes', H:190, head:'Two dressed forms in the window, a coat hanger on the fascia, a flat over', wall:'#8a7a4a', trim:'#f2e4c0', sign:'#5a2f3a', awn:['#5a2f3a','#f2e4c0'],
+        show(WW, a1){ row(WW, a1, 3, (a, i) => { cyl(a, -14, 22, 44, 1.4, '#5a4030'); poly([P(a-10,-12,44),P(a+10,-12,44),P(a+5,-12,66),P(a+8,-12,84),P(a-8,-12,84),P(a-5,-12,66)], ['#b8463a','#2f6f7a','#e2a03a'][i]); ball(a, -12, 88, 3, '#d8c8a8'); }); },
+        mark(WW, mid){ poly([P(mid-15,7,134),P(mid+15,7,134),P(mid,7,143)], null, '#f2e4c0', 2.2); tube(mid, 7.3, 143, mid, 7.3, 149, 1.1, '#f2e4c0'); } });
+      add({ name:'Plan Phones', base:'Phone repair', ww:180, head:'Handsets on a lit rack, a phone on the fascia', wall:'#4a6a8a', trim:'#e8f0f4', sign:'#1f2a3a',
+        show(WW, a1){ F(18, a1 - 6, 30, 98, '#e8f0f4', null, 0, -20); for(const z of [36, 68]) row(WW, a1, 4, (a, i) => { F(a - 5, a + 5, z, z + 22, '#1a1e24', null, 0, -19.4); F(a - 4, a + 4, z + 3, z + 20, ['#4ac0e0','#f2b84a','#8ad07a','#e58aa8'][(i + (z > 40)) % 4], null, 0, -19); }); },
+        mark(WW, mid){ F(mid - 6, mid + 6, 130, 151, '#e8f0f4', null, 0, 6.8); F(mid - 4.6, mid + 4.6, 133, 149, '#4ac0e0', null, 0, 7.1); } });
+      add({ name:'Plan Board Games', base:'Board games', head:'Boxes stacked to the ceiling, a die on the fascia', wall:'#5a6a3a', trim:'#f2ead0', sign:'#2f2a4a', awn:['#e2a03a','#2f2a4a'],
+        show(WW, a1){ const c = ['#c2452e','#2f6fa8','#e2a03a','#4a8a4a','#7a4a8a']; row(WW, a1, 4, (a, i) => { for(let k = 0; k < 4 + i % 2; k++) box(a - 12, a + 12, -22, -8, 22 + k*12, 33 + k*12, shade(c[(i + k*2) % 5], 1.15), c[(i + k*2) % 5], shade(c[(i + k*2) % 5], .8)); }); },
+        mark(WW, mid){ F(mid - 9, mid + 9, 131, 149, '#f6f2e8', null, 0, 6.8); for(const [x, z] of [[-5, 145], [5, 145], [0, 140], [-5, 135], [5, 135]]) faceCircle(mid + x, 7.1, z, 1.8, '#2a2a2a'); } });
+      add({ name:'Plan Art', base:'Art supplies', H:190, head:'An easel and jars of brushes, a palette on the fascia, a studio over', wall:'#e6ddc8', trim:'#b8503a', sign:'#2a4a5a',
+        show(WW, a1){ const m = a1*0.4; tube(m - 16, -10, 22, m, -14, 98, 1.3, '#8a5a30'); tube(m + 16, -10, 22, m, -14, 98, 1.3, '#8a5a30'); F(m - 20, m + 20, 44, 84, '#f6f2e8', null, 0, -9); F(m - 17, m + 17, 47, 62, '#4a8aa8', null, 0, -8.7); F(m - 17, m + 17, 62, 81, '#f2c89a', null, 0, -8.7); faceCircle(m + 6, -8.4, 68, 5, '#e2574c'); for(let i = 0; i < 2; i++){ const a = a1 - 34 + i*18; cyl(a, -13, 22, 36, 5, '#c9b48e'); for(const d of [-2, 0, 2]) tube(a + d, -13, 36, a + d*1.8, -13, 52, 0.8, '#8a5a30'); } },
+        mark(WW, mid){ faceCircle(mid, 6.8, 140, 10.6, '#d8b48a'); [['#c2342a',-5,143],['#2f6fa8',0,146],['#e2b01f',5,143],['#4a8a4a',6,137]].forEach(([c, x, z]) => faceCircle(mid + x, 7.1, z, 2.1, c)); faceCircle(mid - 3, 7.1, 135, 2.2, '#2a4a5a'); } });
+      add({ name:'Plan Skate', base:'Skate shop', head:'Decks on the wall, a board on the fascia', wall:'#3a3f4a', trim:'#f2d23a', sign:'#1a1c22', awn:['#f2d23a','#1a1c22'],
+        show(WW, a1){ const c = ['#e2574c','#4ac0a0','#f2b84a','#7a6ad0','#e58aa8']; F(18, a1 - 6, 24, 100, '#c9b48e', null, 0, -20); row(WW, a1, 5, (a, i) => { F(a - 5.5, a + 5.5, 34, 92, c[i], null, 0, -19); faceCircle(a, -19, 92, 5.5, c[i]); faceCircle(a, -19, 34, 5.5, c[i]); F(a - 3, a + 3, 58, 68, '#f6f2e8', null, 0, -18.6); }); },
+        mark(WW, mid){ poly([P(mid-18,7,144),P(mid-14,7,140),P(mid+14,7,140),P(mid+18,7,144),P(mid+18,7,146),P(mid+13,7,142.4),P(mid-13,7,142.4),P(mid-18,7,146)], '#f2d23a'); faceCircle(mid - 9, 7.1, 136.6, 2.8, '#f6f2e8'); faceCircle(mid + 9, 7.1, 136.6, 2.8, '#f6f2e8'); } });
+      add({ name:'Plan Plants', base:'Plant shop', head:'Potted leaves in the window, a leaf on the fascia', wall:'#6a8a6a', trim:'#f2eeda', sign:'#2f4a36',
+        show(WW, a1){ row(WW, a1, 5, (a, i) => { const z = i % 2 ? 22 : 34; if(!(i % 2)) box(a - 9, a + 9, -22, -8, 22, 34, '#b8946a', '#a07e56', '#8a6a48'); cyl(a, -14, z, z + 12, 6, '#c9744a'); for(const [d, h] of [[-9, 20], [-4, 30], [4, 32], [9, 18]]) poly([P(a,-13,z+12),P(a+d*0.4-2,-13,z+12+h*0.6),P(a+d,-13,z+12+h),P(a+d*0.5+2,-13,z+12+h*0.5)], i % 2 ? '#4f8a45' : '#6aa050'); }); },
+        mark(WW, mid){ poly([P(mid-9,7,132),P(mid-8,7,142),P(mid,7,149),P(mid+10,7,149),P(mid+9,7,139),P(mid+2,7,132)], '#8ac46a'); tube(mid - 12, 7.2, 129.5, mid + 6, 7.2, 146, 0.8, '#2f4a36'); } });
+      add({ name:'Plan Jeweller', base:'Jeweller', ww:180, H:190, head:'Lit cushions of rings and pearls, a cut stone on the fascia, a workroom over', wall:'#2f4a4a', trim:'#e8d49a', sign:'#16282a', inner:'#1a1a22',
+        show(WW, a1){ for(const z of [32, 60]){ shelf(a1, z, '#e8e0d0'); row(WW, a1, 4, (a, i) => { box(a - 7, a + 7, -18, -9, z, z + 8, '#3a2a4a', '#30223e', '#281c34'); ball(a, -11, z + 11, 2.4, ['#e8c84a','#f2f2f6','#e2405a','#4ac0e0'][(i + (z > 40)) % 4]); }); } },
+        mark(WW, mid){ poly([P(mid-11,7,143),P(mid-6,7,149),P(mid+6,7,149),P(mid+11,7,143),P(mid,7,130)], '#8adcf0'); poly([P(mid-11,7,143),P(mid-4,7,143),P(mid,7,130)], '#5ab8d8'); poly([P(mid-4,7,143),P(mid+4,7,143),P(mid,7,149)], '#d8f6fc'); } });
+    }
     SHOPS.push(flatsShop({ name:'Seabreeze Trophies', base:'Trophy shop', ww:820/1.3, dd:660/1.3, doorMid:true, doorW: 120/1.3, see: true,   // (its door and windows show the room: W11)
       /* ITS VOLUME (W32, flats #16): the shop itself with THE DOORWAY OPEN through the front wall's thickness -- he drives into it, and is taken
          into the room only once he is in it (TROPHY_IN's door, glass < 0); the lot's solid held him 44 out and he was taken in from the pavement */
@@ -205476,6 +205546,11 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     setLivery(i){ state.pal = i || 0; },
     /* a house drawn without its front garden wall and near yard side, and those in pieces for the scene to sort (houseWallPieces) */
     setWallOut(v){ state.wallOut = !!v; },
+    /* a plan shop's own name, lettered on its kit's board (planShopPainted): { boards, words, board, ink }; null, the kit's own */
+    setName(v){ state.nameOn = v || null; },
+    /* its paint (CTX_TINT): fn(colour) => colour, or null; answers what it was */
+    setRoofJoin(v){ ROOF_JOIN = v || null; },   // (a corner shop's roof carried on into its wings: planShopPainted)
+    setTint(fn){ const was = CTX_TINT; CTX_TINT = fn || null; return was; },
     /* a plan house: drawn with none of the kit's own fence, front or yard (planHomes) */
     setOpenLot(v){ state.openLot = !!v; },
     planFence(g, G, k, f, c, pts, legs, s, zk){ this.yardKit(g, G, k, () => planFenceRun(f, c, pts, legs, s, zk)); },
@@ -205638,6 +205713,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
            back() already carries its own far-side pieces. */
         if(layer !== 'fore') (rear && shop.back ? shop.back : shop.draw).call(shop, pal || PAL[0]);
         if(layer !== 'body' && !(rear && shop.back) && shop.fore) shop.fore.call(shop, pal || PAL[0]);
+        if(state.nameOn && !rear) shopNameBoard(state.nameOn);
       }
       finally { SHOP_SLOT = null; MIRROR = 0; BOFF = 0; AOFF = 0; state.part = null; state.partW = null; state.partCol = null; state.back = false; state.rearNow = false; }
       return true;
@@ -239979,6 +240055,7 @@ class WorldScene extends Phaser.Scene {
       for(const b of plBlocks(r.grid.plan).list){ if(b.bb[2] < this.camX - cs || b.bb[0] > this.camX + cs || b.bb[3] < this.camY - cs || b.bb[1] > this.camY + cs) continue;
         this.planBlockGround(g, b); yield; }
       fleetPlanYardPaint(this, g, cs); }                  // (the fleet's heavy yard's aprons and drives, over its block and the walk: FLEET_HALL_F4)
+    if(r.grid.plan){ planCourtPaint(this, g, cullSpan); yield; }   // (the corner shops' forecourts)
     edgeGroundPaint(this, g);               // THE EDGE LANDS' sites: their gravel, paths and pads (ED_BUILD)
     yield;
     this.fillParkTrail(g);                  // Veterans Memorial Park's chips, over its grass (see vetTrailOf)
@@ -250016,6 +250093,8 @@ class WorldScene extends Phaser.Scene {
       for(const h of rec.homes){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
       if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, 420)) see(h);
+      if(h.wings) for(const w of h.wings) if(this.visWorldPt(w.x, w.y, w.r*2, Math.max(420, w.h + 60))){ see(w); w.of = h; }
+      if(h.court) for(const p of h.court.pieces) if(this.visWorldPt(p.x, p.y, 120, p.h)){ see(p); p.at = h; }
       if(!h.yard) continue; yards.push(h);
       for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
       for(const p of h.yard.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) see(p);
@@ -250025,11 +250104,15 @@ class WorldScene extends Phaser.Scene {
     if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
       if(fix.size) planSettle(near, fix, 12, new Set(near)); }
+    for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => planWingDraw(this, gg, w.of, w)) });   // (the corner kit's wings)
+    for(const p of near) if(p.at) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plc|" + p.at.shop.name + "|" + p.k + Math.round(p.x) + "," + Math.round(p.y), p.x, p.y, gg => planCourtDraw(this, gg, p.at, p)) });   // (a corner's forecourt)
     for(const h of near){ if(!h.lib) continue;
       const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
       const flank = (e.dv.x + e.dv.y) > 0, rear = (e.rv.x + e.rv.y) < 0, key = "plh|" + h.lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + h.paint;
-      if(!h.path && !h.host) planHomePathOf(grid, h);
+      if(!h.path && !h.host && !h.shop) planHomePathOf(grid, h);
       if(this._unitKeys){ const xs = h.quad.map(q => q[0]), ys = h.quad.map(q => q[1]); this._unitKeys.push({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), k: h.key }); }
+      if(h.shop){ vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), "pls|" + h.shop.name + "|" + Math.round(ux) + "," + Math.round(uy), ux, uy, gg =>
+        planShopPainted(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear))) }); continue; }
       vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
         this.planHomePath(gg, h);
         const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0); LIB.setOpenLot(true);
@@ -288898,7 +288981,7 @@ function mapFootprintsOf(grid){
     }
   } catch(e){ /* a row that will not give its houses up draws without them */ }
   /* the plan's houses */
-  if(grid.plan) for(const h of planHomes(grid).list) emit(LIB.vol(h.lib), (a, b) => hoodShopWorld(h.e, h.u, h.sh, a, b), "h");
+  if(grid.plan) for(const h of planHomes(grid).list) { emit(LIB.vol(h.lib), (a, b) => hoodShopWorld(h.e, h.u, h.sh, a, b), h.shop ? "s" : "h"); if(h.wings) for(const w of h.wings) out.push(["s", w.quad]); }
   /* the rim landmarks of The Flats (the mall, its garage, Palmline Tower...) */
   for(const site of HOOD_RIM_SITES){
     const cxw = (site.from + site.to)/2;
@@ -295591,6 +295674,7 @@ function plParks(P, list){
     for(const b of grid.blocks) if(b.type === "park" && (!spInPlan(b.cx/B, b.cy/B) || mapParkKind(b.cx, b.cy, { grid }) !== "park")){ const n = T.get(Math.round(b.cx) + "," + Math.round(b.cy)); if(n) held.add(n); } }
   if(typeof PARK_LANDMARKS === "object") for(const n in PARK_LANDMARKS) held.add(n);   // (a name a landmark is built on stays its own)
   for(const b of list) if(b.type === "park") b.type = "housing";
+  { const b = list.find(b => b.key === PLAN_SHOPS.luxe.block); if(b) b.type = "commercial"; }   // (the boutique block behind Pier Plaza, its fronts all shops: Sir, 2026-12-21)
   for(const [h, HB] of byHood){ if(HB.length < 8) continue;
     const ring = b => P.rings.some(([x, y]) => b.poly.some(q => Math.hypot(q[0] - x, q[1] - y) < RR + ROAD_HALF + SIDEWALK_W + 260));
     const lmC = HB.filter(b => b._cmp > PLAN_PARKS.lmCmp && deep(b)).sort((a, b) => b._lmS - a._lmS), lm = [];
@@ -295858,7 +295942,7 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
   /*HOODS*/} };
 /* THE LOTS, WORKED OUT (tools/bake_homes.js writes this between its marks; never by hand): each block's sig and its lots' records (planHomes'
    lotOf), so the boot does not lay out the whole city. A block whose sig no longer fits is laid out live: slower, never wrong. */
-/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Palm Springs Modern","Butterfly Modern","Sundial House","Sunset Ranch","Maple Split-Level","Glass Pavilion","Starlite Googie","Mesa Adobe","Taos Earthship","Founders Gable House","Lantern Row House","Coaching Inn House","Heron Tudor","Hollyhock Storybook","Fieldstone Cottage","Cranberry Saltbox","Beacon Hill Georgian","Kickstand Duplex","Miami Deco Tower House","Volt Loft","Solstice Eco House","Streamline Moderne","Sandpiper A-Frame","Cable Car Row House","Mountain Modern Terrace","Mountain Modern Tower","Mountain Modern Cantilever","Coastline Modern","Spice Shophouse","Oaxaca Casa de Colores","Bazaar Courtyard House","Marrakech Riad","Oia Cycladic House","Boardwalk Shop-House","Monterey Colonial","Nantucket Cape","Harbor Captain's House","Point Loma Lighthouse Cottage","Watch Hill Shingle Cottage","Pelican Stilt House","Net Loft House","Seabreeze Bungalow","Crestline Lookout","Rancho Hacienda","Driftwood Craftsman","Cliffside Lodge","Beach Modern Tower","Montalcino Tuscan Villa","Belvedere Italianate","Brenta Palladian Villa","San Gabriel Mission Revival","Oakpark Prairie","Ubud Bali Villa","Kauai Plantation Cottage","Banyan Bungalow","Orangery Villa","Palmline Casita","Lanai Tiki Bungalow","Gambrel Dutch Colonial","Pasadena Airplane Bungalow","Wickham Gothic Cottage","Rosewood Queen Anne","Lafayette Second Empire","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse","Surf Shack","Beach Modern Cantilever","Beach Modern Terrace"], lots: {
+/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Palm Springs Modern","Butterfly Modern","Sundial House","Sunset Ranch","Maple Split-Level","Glass Pavilion","Starlite Googie","Mesa Adobe","Taos Earthship","Founders Gable House","Lantern Row House","Coaching Inn House","Heron Tudor","Hollyhock Storybook","Fieldstone Cottage","Cranberry Saltbox","Beacon Hill Georgian","Kickstand Duplex","Miami Deco Tower House","Volt Loft","Solstice Eco House","Streamline Moderne","Sandpiper A-Frame","Cable Car Row House","Mountain Modern Terrace","Mountain Modern Tower","Mountain Modern Cantilever","Coastline Modern","Spice Shophouse","Oaxaca Casa de Colores","Bazaar Courtyard House","Marrakech Riad","Oia Cycladic House","Boardwalk Shop-House","Monterey Colonial","Nantucket Cape","Harbor Captain's House","Point Loma Lighthouse Cottage","Watch Hill Shingle Cottage","Pelican Stilt House","Net Loft House","Seabreeze Bungalow","Crestline Lookout","Rancho Hacienda","Driftwood Craftsman","Cliffside Lodge","Beach Modern Tower","Montalcino Tuscan Villa","Belvedere Italianate","Brenta Palladian Villa","San Gabriel Mission Revival","Oakpark Prairie","Ubud Bali Villa","Kauai Plantation Cottage","Banyan Bungalow","Orangery Villa","Palmline Casita","Lanai Tiki Bungalow","Gambrel Dutch Colonial","Pasadena Airplane Bungalow","Lafayette Second Empire","Rosewood Queen Anne","Wickham Gothic Cottage","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse","Surf Shack","Beach Modern Cantilever","Beach Modern Terrace"], lots: {
 "plb31126,39416":[-628575064,[0,0,1,1,312293,391129,-266132,0,0],[1,0,0,1,295106,398943,-240739,1,0]],
 "plb35690,38310":[2043364761],
 "plb27490,35301":[-555177246],
@@ -296215,36 +296299,35 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
 "plb1722,29875":[1977609350,[21,1,1,0,23910,289773,157137,1,0],[41,1,1,1,23904,299057,157137,0,0],[64,0,0,1,23899,308198,157137,1,0],[22,0,0,0,18027,313233,314114,5,0],[41,1,1,0,7863,289071,-1161,0,0],[22,1,0,1,7413,307496,-156983,3,0]],
 "plb7614,33849":[-1208661460,[22,1,2,1,68905,327997,-53,1,0],[21,1,1,0,68875,345422,-158293,2,0],[22,0,0,1,86848,335155,152785,1,0],[64,0,0,1,81715,344894,302690,0,0]],
 "plb6261,30112":[-1979722924,[21,1,1,0,39074,288951,264,0,0],[22,1,2,0,47914,288975,264,2,0],[64,1,1,0,62787,289014,264,3,0],[41,1,1,1,71874,289038,264,4,0],[21,0,0,1,81119,289062,264,5,0],[22,1,2,1,38719,312791,-156586,0,0],[21,1,1,1,86421,294719,156873,5,0],[64,1,1,1,86440,303988,156873,2,0],[41,1,1,1,78899,313217,314077,0,0],[21,1,1,1,69973,313224,314077,1,0],[41,1,1,1,61082,313232,314077,2,0],[21,1,1,0,52255,313239,314077,3,0]],
-"plb13929,30281":[162760033,[22,1,2,0,148872,289301,154965,4,0],[41,1,0,1,149187,304178,154965,5,0],[22,1,2,0,132604,311494,-157312,1,0],[64,1,0,1,132569,296314,-157312,5,0]],
+"plb13929,30281":[1161954673,[65,1,2,0,148872,289301,154965,4,0],[5,1,0,1,149187,304178,154965,5,0],[65,1,2,0,132604,311494,-157312,1,0],[64,1,0,1,132569,296314,-157312,5,0]],
 "plb14099,33143":[-333865626,[5,1,1,1,133650,327074,-3998,0,0],[50,1,0,0,142881,326709,3144,2,0]],
 "plb14775,35187":[160886264,[5,0,0,1,137682,356826,-179399,5,0]],
 "plb18702,32029":[-1378843124,[64,1,1,1,168699,344169,-180293,2,0],[65,1,2,1,166569,335162,-169557,0,0],[64,1,1,1,164726,320020,-162862,1,0],[65,1,2,1,164186,310691,-159126,3,0],[5,1,0,0,163877,295412,-158247,2,0],[50,1,1,0,171402,288904,197,3,0],[5,1,1,1,180107,288921,197,4,0],[50,1,1,0,189032,288939,197,5,0],[64,1,1,0,198372,288957,197,1,0],[5,0,0,0,209779,328073,-247112,5,0],[64,1,0,0,205806,324615,-279769,2,0],[5,1,0,1,199225,322409,313572,1,0],[64,1,0,0,192095,322570,275869,3,0],[50,1,0,1,185724,325262,241739,4,0],[64,0,0,0,180667,330104,209271,1,0],[50,1,1,1,211595,290587,153365,2,0],[64,1,1,1,211934,299698,153365,0,0],[50,1,1,0,212236,308745,149926,1,0]],
 "plb17961,36026":[970754120,[50,0,1,1,174935,358258,-39048,2,0]],
 "plb21658,35878":[1329524609,[64,0,1,1,216276,350442,122568,0,0]],
 "plb23094,40604":[815221836,[5,0,1,1,232154,409665,-270348,1,0]],
-"plb26176,40655":[-1881644611,[65,0,2,1,268429,403022,218446,4,0],[5,1,1,1,261265,413193,218446,2,0],[64,0,0,1,255944,420747,218446,3,0]],
-"plb19966,42444":[2080963732,[5,1,1,1,199310,434893,-309487,3,0],[65,1,0,1,202547,410397,188915,0,0],[64,1,0,1,199344,421097,179124,4,0]],
-"plb22863,47884":[-333322679],
+"plb26176,40655":[1831233715,[18,0,2,1,268429,403022,218446,4,0],[66,0,2,0,261265,413193,218446,2,0]],
+"plb19966,42444":[261859786,[19,1,1,1,199310,434893,-309487,3,0],[66,1,0,1,202547,410397,188915,0,0],[67,1,0,1,199344,421097,179124,4,0]],
+"plb22863,47884":[-585041345],
 "plb26418,50198":[1814996828],
-"plb23952,51759":[-753963405,[66,0,1,1,245295,518518,236835,0,0]],
+"plb23952,51759":[-753963405,[68,0,1,1,245295,518518,236835,0,0]],
 "plb18579,47849":[610690340,[67,0,1,1,185287,475795,19391,2,0]],
 "plb16362,48874":[-377525743],
-"plb14311,51210":[963824194,[19,1,1,1,139046,523017,-166541,1,0],[66,1,1,1,138261,514260,-152218,5,0],[19,1,1,1,138802,505150,-129625,3,0]],
-"plb12145,51578":[-999352622,[68,0,0,1,127844,489314,188305,3,0],[19,0,1,0,125291,497603,178601,5,0],[66,1,1,0,124259,524973,134010,3,0],[67,1,1,1,126405,533611,125028,2,0],[66,0,1,1,117074,541743,-199681,5,0],[19,0,0,1,112100,528212,-29762,0,0]],
+"plb14311,51210":[963824194,[19,1,1,1,139046,523017,-166541,1,0],[68,1,1,1,138261,514260,-152218,5,0],[19,1,1,1,138802,505150,-129625,3,0]],
+"plb12145,51578":[-999352622,[66,0,0,1,127844,489314,188305,3,0],[19,0,1,0,125291,497603,178601,5,0],[68,1,1,0,124259,524973,134010,3,0],[67,1,1,1,126405,533611,125028,2,0],[68,0,1,1,117074,541743,-199681,5,0],[19,0,0,1,112100,528212,-29762,0,0]],
 "plb7224,54713":[-2026442605,[67,0,0,0,80918,552731,-279819,2,0]],
 "plb8205,52315":[1403844422],
-"plb9865,48270":[-1626478917,[18,0,2,1,98794,492456,-182792,5,0],[66,0,1,0,95642,480220,-173064,3,0]],
+"plb9865,48270":[-1626478917,[18,0,2,1,98794,492456,-182792,5,0],[68,0,1,0,95642,480220,-173064,3,0]],
 "plb11098,45061":[1255877604],
-"plb4499,51024":[449123989,[19,0,1,1,49932,514635,-293843,5,0],[66,0,0,1,42294,513325,-304247,1,0]],
-"plb3549,49436":[184427236,[67,1,0,0,25515,487196,177656,2,0],[18,1,0,0,23881,493698,172492,0,0],[66,1,0,1,22481,504660,167081,5,0],[67,1,0,1,14387,512363,-313705,1,0],[19,0,0,1,7398,505093,-157102,2,0],[67,0,0,0,61126,492172,187073,0,1]],
+"plb4499,51024":[449123989,[19,0,1,1,49932,514635,-293843,5,0],[68,0,0,1,42294,513325,-304247,1,0]],
+"plb3549,49436":[184427236,[67,1,0,0,25515,487196,177656,2,0],[18,1,0,0,23881,493698,172492,0,0],[68,1,0,1,22481,504660,167081,5,0],[67,1,0,1,14387,512363,-313705,1,0],[19,0,0,1,7398,505093,-157102,2,0],[67,0,0,0,61126,492172,187073,0,1]],
 "plb2413,46441":[335946986,[67,1,1,1,28326,461002,162216,4,0]],
-"plb3127,42780":[260822747,[68,1,2,0,58241,398335,139069,3,0],[18,0,0,1,60945,413188,139069,2,0],[19,1,0,1,42110,419730,-164411,0,0],[67,1,1,0,41634,413248,-164411,5,0],[66,0,0,1,40967,404166,-164411,0,0],[67,0,0,1,46351,398809,-5419,3,0],[19,0,1,0,24125,440142,-224053,0,0],[66,0,0,0,54234,422760,308470,5,0],[19,1,1,0,40491,423843,157831,1,0],[67,0,1,1,36257,435731,311524,0,0],[66,1,0,0,18286,432331,-161793,3,0],[67,1,1,1,22760,421442,-6861,4,0]],
 "plb37283,13582":[-1362475838],
-"plb41990,13367":[-708681808,[44,1,2,1,432290,149787,313285,3,0],[66,1,1,1,416886,149922,313285,1,0],[44,0,2,1,401218,137347,-6889,4,0],[69,0,0,0,413873,136474,-6889,1,0],[66,1,1,0,420219,135658,-164760,3,0],[67,1,1,0,419574,126567,-170241,4,0],[69,0,1,1,431346,127995,115883,1,0],[67,0,0,1,434433,135057,115883,3,0],[69,0,0,0,419361,138719,-78789,5,1]],
-"plb32131,8255":[-67795650,[44,1,2,1,289490,70222,6040,5,0],[69,1,1,1,304558,71133,9755,4,0],[44,1,0,0,313639,72053,19188,5,0],[67,0,1,1,324888,74297,44626,4,0],[66,0,1,1,332190,78114,73775,3,0],[67,0,1,1,338058,83619,98151,0,0],[69,0,1,1,331529,90098,-293970,4,0],[66,1,1,1,324380,88624,-302829,2,0],[67,1,1,1,315532,87731,-307389,3,0],[69,1,1,0,306350,87213,-310496,4,0],[67,1,1,0,297468,86887,-310496,5,0]],
+"plb41990,13367":[-708681808,[44,1,2,1,432290,149787,313285,3,0],[68,1,1,1,416886,149922,313285,1,0],[44,0,2,1,401218,137347,-6889,4,0],[69,0,0,0,413873,136474,-6889,1,0],[68,1,1,0,420219,135658,-164760,3,0],[67,1,1,0,419574,126567,-170241,4,0],[69,0,1,1,431346,127995,115883,1,0],[67,0,0,1,434433,135057,115883,3,0],[69,0,0,0,419361,138719,-78789,5,1]],
+"plb32131,8255":[-67795650,[44,1,2,1,289490,70222,6040,5,0],[69,1,1,1,304558,71133,9755,4,0],[44,1,0,0,313639,72053,19188,5,0],[67,0,1,1,324888,74297,44626,4,0],[68,0,1,1,332190,78114,73775,3,0],[67,0,1,1,338058,83619,98151,0,0],[69,0,1,1,331529,90098,-293970,4,0],[68,1,1,1,324380,88624,-302829,2,0],[67,1,1,1,315532,87731,-307389,3,0],[69,1,1,0,306350,87213,-310496,4,0],[67,1,1,0,297468,86887,-310496,5,0]],
 "plb30662,4583":[1533675385,[44,1,2,0,307432,56426,-307869,2,0],[69,1,1,1,316299,42886,222724,3,0],[44,1,2,1,288953,54695,-156260,2,0],[69,1,1,0,296636,39263,4265,3,0]],
-"plb38634,10098":[-455174545,[66,1,1,1,388140,86891,112016,5,0],[67,1,1,1,391923,94709,112016,4,0],[66,0,1,0,382967,107674,-179806,1,0]],
-"plb35545,7273":[1249060333,[69,1,1,0,360059,56926,101836,3,0],[66,1,1,0,364610,64309,101836,0,0],[69,0,0,0,369323,71953,101836,2,0],[44,1,0,1,356388,84271,-214662,0,0],[69,1,1,1,350230,74796,-232225,1,0]],
+"plb38634,10098":[-455174545,[68,1,1,1,388140,86891,112016,5,0],[67,1,1,1,391923,94709,112016,4,0],[68,0,1,0,382967,107674,-179806,1,0]],
+"plb35545,7273":[1249060333,[69,1,1,0,360059,56926,101836,3,0],[68,1,1,0,364610,64309,101836,0,0],[69,0,0,0,369323,71953,101836,2,0],[44,1,0,1,356388,84271,-214662,0,0],[69,1,1,1,350230,74796,-232225,1,0]],
 "plb37769,4701":[202321715,[70,1,1,1,384491,41115,111308,2,0],[4,1,0,0,388394,49037,111308,3,0],[70,1,1,0,391495,55333,111308,4,0],[4,0,0,1,369780,33647,74301,3,0],[70,1,0,0,373536,37220,45594,0,0],[4,0,1,1,392281,66288,251151,1,0],[70,0,0,1,380935,62574,-211860,0,0],[71,0,0,1,378327,58300,-211860,4,0]],
 "plb40432,8330":[-885934703],
 "plb41219,9692":[-1243822065],
@@ -296259,19 +296342,19 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
 "plb45388,13434":[-583887412,[70,1,1,0,449204,130746,-63650,5,0]],
 "plb49238,12726":[-1969877112,[73,1,2,0,479929,120412,28613,0,0],[21,1,1,0,494590,124597,19783,1,0]],
 "plb48829,15184":[1831232618],
-"plb54113,18417":[402480019,[21,1,1,1,536652,201827,-161862,4,0],[73,1,2,0,536219,192788,-161862,5,0],[64,0,0,1,535483,177409,-161862,3,0],[66,0,1,1,545554,174875,151074,1,0]],
+"plb54113,18417":[402480019,[21,1,1,1,536652,201827,-161862,4,0],[73,1,2,0,536219,192788,-161862,5,0],[64,0,0,1,535483,177409,-161862,3,0],[68,0,1,1,545554,174875,151074,1,0]],
 "plb49937,19517":[-762713562],
 "plb53676,24971":[-907258726],
 "plb46409,17694":[-529340032,[21,0,1,1,461893,180497,-169603,5,0]],
-"plb49680,22722":[-277068224,[64,1,1,1,500899,218972,158557,5,0],[66,1,0,0,500764,228100,158557,0,0]],
-"plb47261,20035":[2100223631,[73,0,2,1,484417,186094,177172,3,0],[66,1,1,0,482053,198370,174656,4,0],[73,0,2,0,476381,209668,-312153,3,0]],
-"plb46975,23048":[-1019926228,[73,1,0,0,464700,238387,-158411,1,0],[21,0,1,0,478115,225248,168332,2,0],[66,0,0,1,476456,238854,-312093,0,0]],
+"plb49680,22722":[-277068224,[64,1,1,1,500899,218972,158557,5,0],[68,1,0,0,500764,228100,158557,0,0]],
+"plb47261,20035":[2100223631,[73,0,2,1,484417,186094,177172,3,0],[68,1,1,0,482053,198370,174656,4,0],[73,0,2,0,476381,209668,-312153,3,0]],
+"plb46975,23048":[-1019926228,[73,1,0,0,464700,238387,-158411,1,0],[21,0,1,0,478115,225248,168332,2,0],[68,0,0,1,476456,238854,-312093,0,0]],
 "plb43756,17476":[2051161967,[73,0,2,1,446936,179909,147229,1,0],[64,0,0,0,441895,197087,-157781,3,0]],
 "plb42396,25453":[1199795177,[73,0,0,0,419822,261148,-154635,4,0]],
 "plb39536,24495":[1771525460],
 "plb38048,26122":[-944931793,[21,1,1,1,389514,256167,164001,3,0],[73,1,0,1,388910,264884,164001,2,0],[64,1,1,0,371220,273659,-145161,3,0],[73,0,0,1,372285,264765,-145161,0,0]],
-"plb38065,20072":[-1987952729,[64,0,0,0,367849,203319,-156057,2,1],[66,0,0,0,390327,198976,162616,5,1]],
-"plb32935,25590":[-1564944741,[66,0,0,1,329517,254643,-50357,3,0]],
+"plb38065,20072":[-1987952729,[64,0,0,0,367849,203319,-156057,2,1],[68,0,0,0,390327,198976,162616,5,1]],
+"plb32935,25590":[-1564944741,[68,0,0,1,329517,254643,-50357,3,0]],
 "plb37911,16140":[-599558670],
 "strandw28452":[1683310830,[45,1,1,0,-7370,285101,157080,2,0],[74,1,1,1,-7370,294469,157080,0,0],[45,1,0,1,-7370,303631,157080,2,0]],
 "strandw31510":[1725216270,[45,1,1,1,-7370,315746,157080,0,0],[74,1,1,1,-7370,325486,157080,5,0],[45,1,1,1,-7370,335094,157080,3,0],[74,1,1,0,-7370,344277,157080,5,0],[45,1,1,1,-7370,353565,157080,1,0],[74,1,1,1,-7370,362540,157080,2,0]],
@@ -296373,6 +296456,410 @@ function strandTrim(grid, V){
   for(const M of [V.cells, V.solids]) for(const [k, L] of M) M.set(k, L.filter(it => !off(it)));
   V.prom = V.prom.flatMap(pts => { const out = []; let cur = []; for(const p of pts){ if(!p.arc && p.R && row(p.R.k === "w", p.s, m)){ if(cur.length > 1) out.push(cur); cur = []; } else cur.push(p); } if(cur.length > 1) out.push(cur); return out; });
 }
+/* a plan block as its rows are laid: its outline walked by length (at), its runs between corners, and what is inside it clear of the parks */
+function planOutline(b, parks, P){
+  const n = b.fr.length;
+  /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
+  const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
+  let s0 = 0; for(let k = 0; k < n; k++) if(turn(k) > turn(s0)) s0 = k;
+  const F = [], cum = [0], runs = []; for(let i = 0; i < n; i++){ const k = (s0 + i) % n; if(!i || turn(k) > 0.45) runs.push([cum[i], 0]); F.push(b.fr[k]); cum.push(cum[i] + b.fr[k].len); runs[runs.length - 1][1] = cum[i + 1]; }
+  const LEN = cum[n]; runs.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+  const at = u => { u = ((u % LEN) + LEN) % LEN; let i = 0; while(i < n - 1 && cum[i + 1] < u) i++; const f = F[i], t = u - cum[i]; return [f.ox + f.dv.x*t, f.oy + f.dv.y*t]; };
+  /* (in the block, not in a park or a site whose ground overlaps it, nor under a flyover's walls; paved: a lot on a dead end run into the block -- the houses' own tests) */
+  const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), PO = { overs: (P.overs || []).filter(o => { const G = spOverGeo(o, P); spOverST(G, 0, 0, 0); return G.bb[0] - 600 < b.bb[2] && G.bb[2] + 600 > b.bb[0] && G.bb[1] - 600 < b.bb[3] && G.bb[3] + 600 > b.bb[1]; }) },
+    inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y)) && !(PO.overs.length && spOverIn(PO, x, y, PLAN_HOMES.flyover));
+  const paved = Q => { for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const u = 0.02 + i*0.24, v = 0.16 + j*0.2, l = [Q[0][0] + (Q[3][0] - Q[0][0])*v, Q[0][1] + (Q[3][1] - Q[0][1])*v], r = [Q[1][0] + (Q[2][0] - Q[1][0])*v, Q[1][1] + (Q[2][1] - Q[1][1])*v];
+    if(planSurface(P, l[0] + (r[0] - l[0])*u, l[1] + (r[1] - l[1])*u)) return true; } return false; };
+  const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
+  return { runs, at, LEN, inB, inside, paved };
+}
+/* THE PLAN'S SHOPS (queue ul-s1-blocks and each later season's; Sir, 2026-12-31: "every possible shop we can plug into the rest of the hoods";
+   "You can have duplicates in the city but they should have their own flavor"): the city plan map's shop blocks in all eleven hoods past the
+   Flats, filled with rows of the shop library along their frontages, as planHomes lays the houses (planOutline, planOrder).
+     kits: which library front a trade is -- [its wall's colour, its trim's, its boards ([a0, a1, z0, z1, b], one, or two either side of an
+           emblem), what such a shop is called];
+     hoods: each one's own six paints ([wall, trim, board, lettering], none the Flats'), the first names its shops go by (no two hoods share
+           one, so no two shops in the city share a name), and the trades it is known for (`known`: three times as common);
+     keep: the shop blocks the map gives to something else (towers, City Hall, market halls, garages, mid-rises, warehouses, quays, fleet
+           depots, the landmarks); svc: the frontages it gives to a fire station, police or post office, left open for them.
+   A trade never stands twice within `apart` shops of itself in a hood. They are fronts, drawn shut: rooms, orders and staff come later. */
+const PLAN_SHOPS = { gap: [10, 34], step: 40, bow: 34, cornerBow: 300, deals: 2, apart: 9,
+  kits: {
+    "Marina Optical": ["#f2f2ee", "#1f6f9b", [[26, 204, 115, 127, -0.5]], ["Optical", "Eyewear", "Specs"]],
+    "Lagoon Coffee Roasters": ["#e7dfcf", "#2f7f86", [[24, 206, 144, 162, 4.6]], ["Coffee", "Roasters", "Espresso"]],
+    "Sandpiper Bakery": ["#e8d9bd", "#d9735a", [[53, 177, 263, 281, 3.4]], ["Bakery", "Bread", "Bakehouse"]],
+    "Seabreeze Florist": ["#f6f7f2", "#4f9e8a", [[24, 206, 113, 127, -0.5]], ["Florist", "Flowers", "Blooms"]],
+    "Surfside Fitness": ["#dfe4e2", "#e2574c", [[102, 302, 162, 186, -0.5]], ["Fitness", "Gym", "Boxing"]],
+    "Driftwood Home": ["#e4dccb", "#4d6a86", [[28, 376, 296, 316, -0.5]], ["Furniture", "Interiors", "Home"]],
+    "Sandpiper Shoes": ["#e8e6e2", "#24435a", [[100, 305, 245, 255, 4.2]], ["Shoes", "Footwear", "Sneakers"]],
+    "Sandcastle Toys": ["#f1e3c4", "#2f86c9", [[100, 305, 253, 265, -0.6]], ["Toys", "Toy Box", "Playthings"]],
+    "Cove Pottery": ["#ece6da", "#b8664a", [[24, 206, 143, 157, 4.6]], ["Pottery", "Ceramics", "Clayworks"]],
+    "Pelican Pets": ["#e0d3b8", "#3c7fa0", [[24, 206, 154.5, 163.5, -0.6]], ["Pets", "Pet Shop", "Aquatics"]],
+    "Cove Creamery": ["#fbf1d2", "#4a9fd1", [[24, 206, 127, 139, -0.6]], ["Creamery", "Ice Cream", "Gelato"]],
+    "Palmline Bikes": ["#3f7a5a", "#f2c14e", [[28, 202, 118, 138, -0.5]], ["Bikes", "Cycles", "Wheels"]],
+    "Pelican Photo": ["#eeece6", "#4d6a86", [[34, 204, 127.5, 141.5, -0.5]], ["Photo", "Portraits", "Cameras"]],
+    "Low Tide Records": ["#1f2f44", "#f2b134", [[24, 206, 126, 148, -0.6]], ["Records", "Vinyl", "Discs"]],
+    "Sandpiper Suds": ["#e4f1f0", "#2f8a8f", [[24, 206, 158.5, 169.5, -0.6]], ["Laundry", "Suds", "Washhouse"]],
+    "Seabreeze Grocer": ["#e8dcc0", "#3f8f6a", [[24, 206, 150.5, 161.5, -0.6]], ["Grocer", "Greens", "Produce"]],
+    "Breakwater Hardware": ["#d9c9a3", "#2f4a6b", [[28, 202, 140, 154, -0.6]], ["Hardware", "Tools", "Supply"]],
+    "Low Tide Barbers": ["#24435a", "#e9d7a8", [[17, 198, 130, 144, -0.6]], ["Barbers", "Cuts", "Shaves"]],
+    "Cove Apothecary": ["#f0f2f0", "#3f9e8a", [[22, 96, 126, 146, -0.6], [134, 208, 126, 146, -0.6]], ["Pharmacy", "Chemist", "Remedies"]],
+    "Lagoon Noodle Bar": ["#2f6f7a", "#f2d98c", [[20, 210, 160.5, 171.5, -0.6]], ["Noodles", "Ramen", "Pho"]],
+    "Low Tide TV & Radio": ["#9fb3b8", "#1f3f55", [[26, 204, 122, 140, -0.5]], ["Radio", "TV Repair", "Electric"]],
+    "Surfside Diner": ["#f2f0ea", "#2fa0b0", [[12, 176, 150, 158, -0.6]], ["Diner", "Grill", "Lunch"]],
+    "Seabreeze Picture House": ["#1f4a5e", "#e8b23a", [[82, 194, 185, 203, -0.5]], ["Cinema", "Pictures", "Bijou"], 1],
+    "Seabreeze Hats": ["#3f6f86", "#e8d9c0", [[37, 153, 143, 158, -0.5]], ["Hats", "Millinery", "Caps"]],
+    "Sandpiper Guest House": ["#dcd3c1", "#4d7f95", [[24, 206, 409, 419, -0.6]], ["Rooms", "Inn", "Lodgings"]],
+    "Cove Fish Co.": ["#eef2f3", "#2a7f9e", [[26, 204, 135, 147, -0.6]], ["Fish", "Seafood", "Oysters"]],
+    "Pelican Cantina": ["#f0d9b0", "#d9735a", [[24, 206, 141, 151, -0.6]], ["Cantina", "Taverna", "Tapas"]],
+    "Tidewater News": ["#3f7f8a", "#e8c34a", [[30, 200, 144, 158, -0.5]], ["News", "Magazines", "Kiosk"]],
+    "The Sandpiper Arms": ["#1f4a5e", "#d8c48a", [[28, 202, 148, 166, -0.5]], ["Arms", "Tavern", "Alehouse"]],
+    "Saltwater Sweets": ["#dff1f0", "#e2574c", [[20, 176, 132, 144, 4.6]], ["Sweets", "Candy", "Fudge"]],
+    "Tidewater Clocks": ["#2c5a6b", "#c9a24a", [[28, 168, 136, 156, -0.5]], ["Clocks", "Watches", "Timepiece"]],
+    "Breakwater Ironworks": ["#5a6a6e", "#c9a24a", [[30, 470, 186, 208, 4.6]], ["Ironworks", "Forge", "Metalwork"], 1],
+    "Sea Glass Exchange": ["#35555a", "#c9a24a", [[24, 120, 131, 153, -0.4]], ["Exchange", "Pawn", "Loans"]],
+    "Sunfish Arcade": ["#1f2f44", "#37e0d0", [[20, 210, 169, 179, -0.6]], ["Arcade", "Games", "Pinball"]],
+    "Cove Butchers": ["#f0ece2", "#2f5f7a", [[24, 206, 150.5, 159.5, -0.6]], ["Butchers", "Meats", "Sausages"]],
+    "Seabreeze Fabrics": ["#d98a7a", "#f0e2d0", [[28, 202, 133, 147, 4.6]], ["Fabrics", "Textiles", "Yarns"]],
+    "Lagoon Kite Co.": ["#4a9bb0", "#f4ead8", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Kites", "Kite Co.", "Flyers"]],
+    "Breakwater Bait & Tackle": ["#5f7a62", "#efe6cf", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Bait", "Tackle", "Angling"]],
+    "Pelican Shoe Repair": ["#8a5a44", "#ecdcc0", [[22, 70, 133, 147, 6.5], [110, 158, 133, 147, 6.5]], ["Cobbler", "Heels", "Soles"]],
+    "Driftwood Antiques": ["#5e7a82", "#d8c9a4", [[38, 569, 201, 229, -0.5]], ["Antiques", "Curios", "Auctions"], 1],
+    "Marina Tailors": ["#2c4a6b", "#d8c48a", [[20, 150, 122, 144, -0.6]], ["Tailors", "Suits", "Bespoke"]],
+    "Low Tide Tacos": ["#e2a03a", "#fbf1dc", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Tacos", "Taqueria", "Burritos"]],
+    "Tidewater Wine Merchant": ["#6a2f3a", "#ead9b8", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Wines", "Cellar", "Vintners"]],
+    "Sandpiper Frames": ["#d6cfc0", "#3c4a56", [[22, 80, 133, 147, 6.5], [120, 178, 133, 147, 6.5]], ["Frames", "Gallery", "Prints"]],
+    "Marina Travel": ["#f0f0ea", "#2f6b8a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Travel", "Tours", "Voyages"]],
+    "Low Tide Music": ["#2f6a6b", "#c9a24a", [[24, 206, 133, 147, 4.6]], ["Music", "Guitars", "Pianos"]],
+    "Cove Locksmith": ["#8f8a7e", "#c9a24a", [[22, 146, 122, 144, -0.5]], ["Locks", "Locksmith", "Keys"]],
+    "Cove Rugs": ["#3f6f86", "#e0c88a", [[24, 206, 170, 188, 4.6]], ["Rugs", "Carpets", "Weavers"]],
+    "Marina Chandlery": ["#24435a", "#c9b48e", [[24, 206, 119, 133, 4.6]], ["Chandlery", "Rope", "Outfitter"]],
+    "Driftwood Comics": ["#3f6fb0", "#f6e9c8", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Comics", "Panels", "Heroes"]],
+    "Cove Pizza": ["#b8463a", "#f4ead2", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Pizza", "Pizzeria", "Slices"]],
+    "Palmline Dry Cleaners": ["#e6e8e4", "#2f8a8a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Cleaners", "Pressing", "Garment"]],
+    "Seawall Deli": ["#2f5a46", "#f2e6c8", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Deli", "Sandwich", "Pickles"]],
+    "Seabreeze Stationers": ["#c9b8e0", "#3a3a5a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Paper", "Stationer", "Pens"]],
+    "Lagoon Thrift": ["#e8a87a", "#3a5a6a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Thrift", "Bargains", "Seconds"]],
+    "Surfside Yoga": ["#f2ede4", "#4a8a7a", [[22, 80, 133, 147, 6.5], [120, 178, 133, 147, 6.5]], ["Yoga", "Pilates", "Stretch"]],
+    "Sandcastle Models": ["#e8dcc0", "#2f5f8a", [[22, 208, 126, 144, -0.5]], ["Models", "Trains", "Hobbies"]],
+    "Seabreeze Dance": ["#bfe0dc", "#2f6f7a", [[24, 206, 145, 163, 4.6]], ["Dance", "Ballet", "Tango"]],
+    "Kelp & Ink": ["#1c3440", "#e2574c", [[20, 210, 201, 211, 4.4]], ["Ink", "Tattoo", "Needle"]],
+    "Gull Loft": ["#b9ae98", "#4d6a86", [[22, 208, 126, 142, 4.6]], ["Pigeons", "Bird Seed", "Feathers"]],
+    "Seawall Chambers": ["#dcd6c8", "#2c4a6b", [[132, 220, 126, 136, 6.5]], ["Law", "Chambers", "Accounts"]],
+    "Driftwood Lofts": ["#a89f90", "#4a3a30", [[134, 218, 109, 125, 5.2]], ["Lofts", "Studios", "Works"]],
+    "Driftwood Books": ["#9c9384", "#f3eee2", [[24, 206, 163, 175, -0.6]], ["Books", "Bookshop", "Pages"]],
+    "Palmline Savings": ["#f0ece2", "#6f8f96", [[140, 452, 389, 405, 28.4]], ["Bank", "Savings", "Credit"], 1],
+    "Palmline Garage": ["#e6e1d6", "#3c7fa0", [[26, 378, 131, 145, -0.5]], ["Garage", "Motors", "Auto"], 1],
+    "Plan Donuts": ["#d58aa0", "#fbf1e2", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Donuts", "Doughnuts", "Crullers"]],
+    "Plan Sushi": ["#4a5458", "#f0e6d0", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Sushi", "Maki", "Bento"]],
+    "Plan Burgers": ["#c9563a", "#fbeecb", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Burgers", "Patties", "Shakes"]],
+    "Plan Bubble Tea": ["#a8c4a0", "#fdf6ea", [[22, 80, 133, 147, 6.5], [120, 178, 133, 147, 6.5]], ["Boba", "Tea Bar", "Bubbles"]],
+    "Plan Candles": ["#b89a6a", "#f6ecd4", [[22, 80, 133, 147, 6.5], [120, 178, 133, 147, 6.5]], ["Candles", "Wax", "Tapers"]],
+    "Plan Spices": ["#c07a3a", "#f6e6c4", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Spices", "Pepper", "Saffron"]],
+    "Plan Cheese": ["#d8b85a", "#fbf3dc", [[22, 80, 133, 147, 6.5], [120, 178, 133, 147, 6.5]], ["Cheese", "Dairy", "Fromage"]],
+    "Plan Hair": ["#7a5a7a", "#f2e6ee", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Hair", "Salon", "Curls"]],
+    "Plan Nails": ["#d8a0a8", "#fdf2f0", [[22, 70, 133, 147, 6.5], [110, 158, 133, 147, 6.5]], ["Nails", "Polish", "Lacquer"]],
+    "Plan Vintage": ["#8a7a4a", "#f2e4c0", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Vintage", "Retro", "Wardrobe"]],
+    "Plan Phones": ["#4a6a8a", "#e8f0f4", [[22, 70, 133, 147, 6.5], [110, 158, 133, 147, 6.5]], ["Phones", "Gadgets", "Screens"]],
+    "Plan Board Games": ["#5a6a3a", "#f2ead0", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Dice", "Boards", "Puzzles"]],
+    "Plan Art": ["#e6ddc8", "#b8503a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Art", "Paints", "Easel"]],
+    "Plan Skate": ["#3a3f4a", "#f2d23a", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Skate", "Decks", "Boards Co"]],
+    "Plan Plants": ["#6a8a6a", "#f2eeda", [[22, 95, 133, 147, 6.5], [135, 208, 133, 147, 6.5]], ["Plants", "Greenery", "Ferns"]],
+    "Plan Jeweller": ["#2f4a4a", "#e8d49a", [[22, 70, 133, 147, 6.5], [110, 158, 133, 147, 6.5]], ["Jewels", "Gems", "Gold"]]
+  },
+  hoods: {
+    "Sugar Hill": { known: ["Saltwater Sweets", "Cove Creamery", "Sandpiper Bakery", "Plan Donuts", "Plan Candles", "Sandcastle Toys", "Seabreeze Florist"],
+      names: ["Molasses", "Hilltop", "Maple", "Caramel", "Honeycomb", "Bramble", "Toffee", "Orchard", "Ferris", "Carousel", "Taffy", "Cane", "Clover", "Juniper", "Plum", "Saltbox", "Sorghum", "Treacle", "Larkspur", "Buttercup", "Foxglove", "Hazel", "Marzipan", "Thistle"],
+      paint: [["#b98ad8", "#fff4d8", "#5a2f7a", "#fff4d8"], ["#f2a0b8", "#fffaf0", "#9a2f5a", "#fff4d8"], ["#8ac8a0", "#fff6dc", "#2f5f4a", "#fff0c0"], ["#f2c86a", "#fffaf0", "#8a4a6a", "#fff4d8"], ["#8ab0ea", "#fff6e8", "#2f3f7a", "#ffe8a0"], ["#e8886a", "#fff2dc", "#5a2f5a", "#ffe0c0"]] },
+    "University": { known: ["Driftwood Books", "Lagoon Coffee Roasters", "Cove Pizza", "Plan Bubble Tea", "Plan Board Games", "Driftwood Comics", "Lagoon Thrift", "Seabreeze Stationers", "Plan Phones"],
+      names: ["Quad", "Provost", "Scholars", "Campus", "Bell Tower", "Ivy", "Alumni", "Dean's", "Freshman", "Lecture", "Tenure", "Varsity", "Thesis", "Honors", "Laurel", "Bursar", "Sophomore", "Semester", "Mascot", "Chapter", "Rector", "Seminar", "Footnote", "Kestrel"],
+      paint: [["#7a2a3e", "#e8d49a", "#2a1a20", "#e8c86a"], ["#2a5a44", "#ecdcae", "#16302a", "#f0d48a"], ["#a87a3a", "#f4e8c8", "#5a1f34", "#f4e0a0"], ["#54407a", "#ead9a8", "#2a1f44", "#f0d48a"], ["#b8ae90", "#6a2438", "#6a2438", "#f4e8c8"], ["#8a4a34", "#f0e2c0", "#3a2a24", "#f0d090"]] },
+    "Warehouse Dist.": { known: ["Breakwater Hardware", "Surfside Diner", "Driftwood Lofts", "Cove Locksmith", "The Sandpiper Arms", "Plan Burgers", "Pelican Shoe Repair"],
+      names: ["Freight", "Pallet", "Dockside", "Crate", "Forklift", "Gantry", "Silo", "Cargo", "Rustwater", "Sparrow", "Loading Bay", "Girder", "Rivet", "Boxcar", "Foundry", "Hoist", "Ballast", "Tarpaulin", "Switchyard", "Overtime", "Night Shift", "Kiln", "Piston", "Smokestack"],
+      paint: [["#8a4a36", "#d8ccb4", "#2a2c2e", "#f2b43a"], ["#6a7278", "#e0d8c8", "#f2b43a", "#2a2c2e"], ["#a89478", "#3a4044", "#3a4044", "#f0e6d0"], ["#5a5a50", "#dcd2b8", "#c2542a", "#fff2dc"], ["#4e6470", "#e2dac8", "#1f2a30", "#f2c86a"], ["#b06a3a", "#ece0c6", "#3a2a22", "#f4e4c0"]] },
+    "Old Town": { known: ["Tidewater Clocks", "Marina Tailors", "Driftwood Books", "The Sandpiper Arms", "Pelican Shoe Repair", "Plan Candles", "Sea Glass Exchange", "Seabreeze Hats", "Cove Rugs"],
+      names: ["Founders", "Lantern", "Cobble", "Gaslight", "Archway", "Old Bell", "Tannery", "Printer's", "Almshouse", "Heritage", "Cornerstone", "Millwright", "Wagon Yard", "Turnpike", "Apothecary", "Candlewick", "Pewter", "Quill", "Hearth", "Ironmonger", "Parchment", "Steeple", "Cooper's", "Inkwell"],
+      paint: [["#5a3a32", "#d8c08a", "#1e1a18", "#e0b85a"], ["#3e4e3e", "#dcc890", "#1a221c", "#e0b85a"], ["#8a7258", "#efe2c4", "#3a2820", "#ecd094"], ["#3a4258", "#d8c490", "#181c28", "#e0b85a"], ["#9a5a40", "#ecdcb8", "#2e1e1a", "#f0d08a"], ["#c2b290", "#5a3a2a", "#4a2c22", "#f0dcae"]] },
+    "Scooter Row": { known: ["Palmline Bikes", "Sunfish Arcade", "Plan Skate", "Low Tide Records", "Plan Sushi", "Kelp & Ink", "Lagoon Noodle Bar", "Plan Phones"],
+      names: ["Volt", "Kickstand", "Charger", "Throttle", "Sprocket", "Ignition", "Torque", "Handlebar", "Freewheel", "Dynamo", "Halfshaft", "Turbo", "Neon", "Redline", "Gearbox", "Sidecar", "Two-Stroke", "Beryl", "Moped", "Amp", "Overdrive", "Clutch", "Chrome", "Flywheel"],
+      paint: [["#23262e", "#4ae0d0", "#0e1014", "#4af0e0"], ["#3a2a5a", "#ff6ab0", "#160f28", "#ff8ac8"], ["#d8dce0", "#e2344a", "#e2344a", "#ffffff"], ["#1f3a5a", "#f2e23a", "#0e1a2a", "#f8ec5a"], ["#e2622a", "#f4ece0", "#2a1a14", "#ffc85a"], ["#4a4e58", "#a0f05a", "#14161a", "#b0ff6a"]] },
+    "Sunset Terrace": { known: ["Tidewater Wine Merchant", "Plan Vintage", "Plan Art", "Cove Pottery", "Pelican Cantina", "Seabreeze Dance", "Sandpiper Frames"],
+      names: ["Golden Hour", "Vista", "Amber", "Sundial", "Horizon", "Dusk", "Twilight", "Marigold", "Copper Sky", "Afterglow", "Ember", "Sunflare", "Evening", "Saffron", "Apricot", "Vesper", "Westview", "Lamplight", "Rosewater", "Sienna", "Topaz", "Skyglow", "Firefly", "Lull"],
+      paint: [["#e2824a", "#fbe6c4", "#7a2f3a", "#ffdc9a"], ["#c25a5a", "#fbe2c0", "#4a1f34", "#ffcf8a"], ["#eab45e", "#fff2d6", "#8a3f2a", "#fff0c8"], ["#8a5a86", "#f8dcc0", "#3a2044", "#ffd08a"], ["#d89a8a", "#fff0de", "#6a2f44", "#ffe2b8"], ["#b87048", "#f8e4c4", "#3e2430", "#ffd890"]] },
+    "The Bluffs": { known: ["Marina Chandlery", "Plan Plants", "Surfside Yoga", "Lagoon Coffee Roasters", "Breakwater Bait & Tackle", "Pelican Photo", "Marina Travel"],
+      names: ["Crestline", "Overlook", "Switchback", "Windward", "Precipice", "Eagle's", "Ridge", "Cliffside", "Updraft", "Timberline", "Vantage", "Ladder", "Summerset", "Cairn", "Granite", "Falcon", "Headwall", "Alder", "Lichen", "Raven", "Scree", "High Pine", "Belay", "Basalt"],
+      paint: [["#7a8478", "#f0e8d4", "#2f3a34", "#f0dca0"], ["#8e6a4a", "#f2e6cc", "#3a2a20", "#f4dca8"], ["#5a6e84", "#ece6d8", "#24303c", "#f0dca0"], ["#b8b0a0", "#4a5448", "#3a443a", "#f2e8cc"], ["#4a5e4c", "#ecdfc0", "#1e2a22", "#ecc878"], ["#9a5444", "#f0e2cc", "#34221e", "#f6d8a4"]] },
+    "Meridian Hts.": { known: ["Driftwood Home", "Marina Optical", "Plan Sushi", "Surfside Fitness", "Plan Hair", "Palmline Dry Cleaners", "Plan Cheese"],
+      names: ["Meridian", "Summit", "Cable Car", "Highline", "Zenith", "Skyline", "Ascent", "Tramline", "Funicular", "Grip Line", "Cogwheel", "Turntable", "Belltop", "Gradient", "Penthouse", "Mezzanine", "Uptown", "Skylark", "Altitude", "Parapet", "Balcony", "Terminus", "Pulley", "Azimuth"],
+      paint: [["#e8e4da", "#1f5a5e", "#1f5a5e", "#f4ecd8"], ["#3e6a70", "#ece4d0", "#16292c", "#f0d898"], ["#c8ccd0", "#8a2f3a", "#8a2f3a", "#fbf0e0"], ["#a8b8b4", "#2a3a44", "#2a3a44", "#f0e8d4"], ["#d8c4a4", "#3a4a5a", "#3a4a5a", "#fbeccc"], ["#6a4a54", "#ecdcd0", "#2e1c24", "#f0c8b0"]] },
+    "Market Dist.": { known: ["Seabreeze Grocer", "Plan Spices", "Plan Cheese", "Cove Butchers", "Cove Fish Co.", "Seawall Deli", "Sandpiper Bakery", "Low Tide Tacos"],
+      names: ["Peddler's", "Barrel", "Bazaar", "Vendor's", "Stallkeeper", "Basket", "Farmstand", "Tradewind", "Awning", "Haggler's", "Bushel", "Cornucopia", "Weighbridge", "Costers", "Harvest", "Pantry", "Tin Scoop", "Paper Bag", "Two Baskets", "Pomelo", "Turnip", "Cardamom", "Larder", "Fig Tree"],
+      paint: [["#d0845a", "#f8ecd0", "#2f4a34", "#f8ecd0"], ["#c9a06a", "#fbf0d4", "#7a2f24", "#fbeec8"], ["#5a8a5a", "#fbf0d0", "#23382a", "#f8e08a"], ["#b84a3a", "#fbeacc", "#3a1e1a", "#f8dc9a"], ["#e2c26a", "#5a3a24", "#5a3a24", "#fbeec8"], ["#4a7a8a", "#f4e8cc", "#1e343c", "#f8dc9a"]] },
+    "Little Harbor": { known: ["Cove Fish Co.", "Marina Chandlery", "Breakwater Bait & Tackle", "The Sandpiper Arms", "Sandpiper Guest House", "Surfside Diner", "Sandpiper Suds"],
+      names: ["Anchor", "Gull Point", "Wharfside", "Skipper's", "Lighthouse", "Mooring", "Bosun's", "Keel", "Capstan", "Oyster Bed", "Barnacle", "Harbormast", "Starboard", "Fathom", "Net Loft", "Spindrift", "Dory", "Rigger's", "Cutlass", "Jetty", "Foghorn", "Trawler", "Ebb", "Kittiwake"],
+      paint: [["#8e989c", "#f4f2ea", "#1e3a50", "#f4f2ea"], ["#2e4e68", "#f2ecdc", "#c2402e", "#fff4e4"], ["#b8c4c0", "#a83a2c", "#a83a2c", "#fbf2e2"], ["#a43e32", "#f4ecdc", "#1c2e3e", "#f4e0b0"], ["#e0ddd0", "#24506a", "#24506a", "#f8f2e2"], ["#56706e", "#ece6d2", "#1c2e2e", "#f0d490"]] },
+    "Palm Gardens": { known: ["Plan Plants", "Seabreeze Florist", "Cove Creamery", "Low Tide Tacos", "Plan Nails", "Plan Bubble Tea", "Seabreeze Fabrics", "Surfside Yoga"],
+      names: ["Frond", "Coconut", "Shade", "Palmetto", "Oasis", "Banyan", "Hibiscus", "Canopy", "Bromeliad", "Fan Palm", "Orchid", "Mango", "Papaya", "Lanai", "Flamingo", "Plantain", "Guava", "Tamarind", "Heliconia", "Macaw", "Jacaranda", "Lagarto", "Veranda", "Hammock"],
+      paint: [["#f0a090", "#fff6e4", "#a04a3a", "#fff2dc"], ["#f6dcc0", "#c25a44", "#c25a44", "#fff4e0"], ["#7ac0b0", "#fff6e4", "#24564e", "#fff0c8"], ["#f2c060", "#fffaec", "#b04a4a", "#fff4dc"], ["#ea7a90", "#fff4e4", "#6a2444", "#ffe4c8"], ["#9ac87a", "#fffaea", "#345a34", "#fff4c8"]] }
+  },
+  luxe: { block: "plb3127,42780", known: ["Plan Jeweller", "Marina Tailors", "Seabreeze Hats", "Sandpiper Shoes", "Seabreeze Fabrics", "Tidewater Clocks", "Marina Optical", "Driftwood Home", "Saltwater Sweets", "Tidewater Wine Merchant", "Plan Candles", "Sandpiper Frames"],
+    names: ["Aurelie", "Beaumont", "Castellan", "Delacroix", "Esperanza", "Fontaine", "Giordano", "Hartwell", "Laurent", "Valmont"],
+    paint: [["#efe6d2", "#c9a24a", "#2a2622", "#e8c86a"], ["#2a3a4a", "#d8b45a", "#f4ecd8", "#2a3a4a"], ["#dcd0ba", "#b8923e", "#4a1f2a", "#f0d48a"], ["#3a2f3e", "#d8b45a", "#f4ecd8", "#3a2f3e"]] },
+  keep: ["plb55852,38047", "plb77804,4775", "plb28972,67823", "plb34946,70620", "plb40343,70612", "plb50583,67952", "plb60526,73340", "plb60292,69558", "plb53199,48136", "plb50603,43296", "plb64633,59966", "plb76835,68608", "plb93648,68628", "plb96658,70372", "plb84629,8773", "plb86796,7308", "plb90082,8496", "plb34549,51132", "plb44986,52186", "plb46058,48509", "plb35896,1264", "plb47921,27954", "plb44660,33553", "plb78296,21686", "plb28391,49418", "plb25204,46251", "plb104474,5018", "plb92088,35376", "plb74997,44292", "plb60875,57930", "plb58770,62667", "plb87812,4381", "plb82249,9706", "plb79972,10964", "plb3460,64268", "plb7321,71255", "plb10946,30095", "plb16939,42371", "plb18912,45417", "plb27498,42473", "plb28372,37284", "plb31428,41733", "plb36847,33545", "plb38127,38358", "plb34512,32144", "plb63564,64576", "plb41667,33659", "plb32037,75449", "plb97221,35004", "plb105818,22700", "plb105411,12814", "plb93123,1272", "plb93138,3520", "plb32560,47477", "plb56861,18602"],
+  /* each front's roof as its kit draws it: [its height, its deck's colour (null: roofDeck's own bare sheet), its cornice's top, front, back and colour, its door's place along it] */
+  roof: {
+    "Marina Optical": [166,"#9aa6ad",174,-1,-12,"#1f6f9b",172.0], "Lagoon Coffee Roasters": [210,"#8c9a98",220,4,0,"#ffffff",175.0], "Sandpiper Bakery": [252,null,262,4,0,null,185.0], "Seabreeze Florist": [156,"#a9b5ae",166,-1,-10,"#4f9e8a",180.0],
+    "Surfside Fitness": [210,"#a9b1af",222,-1,-12,"#ffffff",202.4], "Driftwood Home": [336,"#b4ad9c",348,-1,-12,"#4d6a86",202.4], "Sandpiper Shoes": [244,"#2f4a5e",256,4,0,"#24435a",326.0], "Sandcastle Toys": [252,"#d8c9a8",266,-1,-14,"#2f86c9",202.4],
+    "Cove Pottery": [200,"#6e422f",210,4,0,"#a5a198",180.0], "Pelican Pets": [154,"#a9b1ab",164,-1,-12,"#3c7fa0",185.0], "Cove Creamery": [140,"#e3dccb",150,4,0,null,160.0], "Palmline Bikes": [210,"#2c4a3a",220,-1,-12,"#f2c14e",184.0],
+    "Pelican Photo": [172,null,180,-1,-12,"#4d6a86",184.0], "Low Tide Records": [164,"#34404f",178,-1,-10,"#2e4666",164.0], "Sandpiper Suds": [158,"#aab4b2",170,-1,-10,"#2f8a8f",117.0], "Seabreeze Grocer": [150,"#b3ab98",162,-1,-10,"#968f7c",202.4],
+    "Breakwater Hardware": [180,"#a39a86",190,-1,-13,"#2f4a6b",180.0], "Low Tide Barbers": [176,"#36465a",186,4,0,null,155.0], "Cove Apothecary": [172,"#b3bcb8",180,-1,-12,"#3f9e8a",115.0], "Lagoon Noodle Bar": [160,"#2a4a52",172,-1,-10,"#1c4249",180.0],
+    "Low Tide TV & Radio": [158,"#7f9095",168,-1,-12,"#1f3f55",185.0], "Surfside Diner": [150,null,160,4,0,null,48.0], "Seabreeze Picture House": [210,"#1c3440",226,-1,-14,"#e8b23a",102.0], "Seabreeze Hats": [176,"#2f5566",186,-1,-12,"#2c4d5d",144.4],
+    "Sandpiper Guest House": [420,"#8a9699",436,-1,-12,"#9a9387",150.0], "Cove Fish Co.": [158,"#9fb0b5",170,-1,-12,"#2a7f9e",156.0], "Pelican Cantina": [152,"#c9b89a",164,-1,-12,"#94866d",152.0], "Tidewater News": [184,"#2e5a62",196,-1,-12,"#274e55",182.0],
+    "The Sandpiper Arms": [504,"#243a48",516,-1,-14,"#14303e",115.0], "Saltwater Sweets": [162,"#8fa8a6",172,4,0,"#e2574c",150.0], "Tidewater Clocks": [336,"#1f3f4a",346,-1,-12,"#3d7d95",150.0], "Breakwater Ironworks": [280,"#3f4b4f",292,4,0,"#75898f",420.0],
+    "Sea Glass Exchange": [176,"#2c4448",186,-1,-12,"#253b3e",133.0], "Sunfish Arcade": [168,"#26364a",180,-1,-12,"#3e5e88",150.0], "Cove Butchers": [150,"#aab2b4",160,-1,-12,"#2f5f7a",150.0], "Seabreeze Fabrics": [158,"#b8847a",168,4,0,"#f0e2d0",178.0],
+    "Lagoon Kite Co.": [160,"#3c7f90",170,4,0,"#f4ead8",183.5], "Breakwater Bait & Tackle": [160,"#4d6450",170,4,0,"#efe6cf",183.5], "Pelican Shoe Repair": [160,"#714937",170,4,0,"#ecdcc0",128.0], "Driftwood Antiques": [336,"#3f555c",350,-1,-16,"#41555b",389.0],
+    "Marina Tailors": [172,"#243850",180,-1,-12,"#1e334a",102.0], "Low Tide Tacos": [160,"#b9832f",170,4,0,"#fbf1dc",155.0], "Tidewater Wine Merchant": [196,"#56262f",206,4,0,"#ead9b8",183.5], "Sandpiper Frames": [160,"#afa99d",170,4,0,"#3c4a56",152.0],
+    "Marina Travel": [160,"#c4c4bf",170,4,0,"#2f6b8a",183.5], "Low Tide Music": [224,"#224a4b",234,4,0,"#c9a24a",178.0], "Cove Locksmith": [166,"#6f6b62",174,-1,-12,"#66635a",100.0], "Cove Rugs": [216,"#2f5566",226,4,0,"#2c4d5d",178.0],
+    "Marina Chandlery": [200,"#1f3548",210,4,0,"#c9b48e",178.0], "Driftwood Comics": [160,"#335b90",170,4,0,"#f6e9c8",183.5], "Cove Pizza": [160,"#96392f",170,4,0,"#f4ead2",183.5], "Palmline Dry Cleaners": [160,"#bcbeba",170,4,0,"#2f8a8a",183.5],
+    "Seawall Deli": [160,"#264939",170,4,0,"#f2e6c8",183.5], "Seabreeze Stationers": [190,"#a496b7",200,4,0,"#3a3a5a",183.5], "Lagoon Thrift": [160,"#be8964",170,4,0,"#3a5a6a",183.5], "Surfside Yoga": [184,"#c6c2ba",194,4,0,"#4a8a7a",150.0],
+    "Sandcastle Models": [160,"#b3a88f",170,-1,-12,"#2f5f8a",181.0], "Seabreeze Dance": [336,"#93b3b0",348,4,0,"#2f6f7a",178.0], "Kelp & Ink": [200,"#1a2c36",212,4,0,"#3d728c",178.0], "Gull Loft": [168,"#8f887a",178,4,0,"#4d6a86",178.0],
+    "Seawall Chambers": [450,"#8f969a",464,-1,-16,"#9e9a90",176.0], "Driftwood Lofts": [460,"#6f6a60",474,-1,-16,"#6e685f",176.0], "Driftwood Books": [336,"#b7b1a6",346,-1,-11,"#666157",172.0], "Palmline Savings": [460,"#b9bcb6",470,4,0,null,296.0],
+    "Palmline Garage": [158,"#9aa3a6",170,-1,-12,"#3c7fa0",354.68], "Plan Donuts": [160,"#ae7183",170,4,0,"#fbf1e2",183.5], "Plan Sushi": [160,"#3c4448",170,4,0,"#f0e6d0",183.5], "Plan Burgers": [160,"#a4462f",170,4,0,"#fbeecb",183.5],
+    "Plan Bubble Tea": [160,"#89a083",170,4,0,"#fdf6ea",160.0], "Plan Candles": [160,"#967e56",170,4,0,"#f6ecd4",160.0], "Plan Spices": [160,"#9d642f",170,4,0,"#f6e6c4",183.5], "Plan Cheese": [160,"#b19649",170,4,0,"#fbf3dc",160.0],
+    "Plan Hair": [160,"#644964",170,4,0,"#f2e6ee",183.5], "Plan Nails": [160,"#b18389",170,4,0,"#fdf2f0",140.0], "Plan Vintage": [190,"#71643c",200,4,0,"#f2e4c0",183.5], "Plan Phones": [160,"#3c5671",170,4,0,"#e8f0f4",140.0],
+    "Plan Board Games": [160,"#49562f",170,4,0,"#f2ead0",183.5], "Plan Art": [190,"#bcb5a4",200,4,0,"#b8503a",183.5], "Plan Skate": [160,"#2f333c",170,4,0,"#f2d23a",183.5], "Plan Plants": [160,"#567156",170,4,0,"#f2eeda",183.5],
+    "Plan Jeweller": [190,"#263c3c",200,4,0,"#e8d49a",140.0] },
+  svc: [[98635, 68006, 242], [98688, 10923, 251], [12046, 62312, 246], [52076, 14289, 244], [12289, 67226, 242], [10168, 33595, 281], [34030, 37845, 248], [69413, 67152, 243], [68767, 40800, 262], [92423, 48744, 250], [46502, 64133, 252]] };
+/* one hood's colours over a kit's own: whatever is the wall's colour, lighter or darker, turns the new wall's by as much, and the trim's the
+   new trim's; glass, goods, stone and iron stay */
+function planShopTint(from, to){
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, pairs = from.map((f, i) => [rgb(f), rgb(to[i])]), M = new Map();
+  return c => { let o = M.get(c); if(o !== undefined) return o; o = c;
+    const q = [c >> 16, c >> 8 & 255, c & 255];
+    if(c !== 0xffffff) for(const [f, t] of pairs){ const k = (q[0] + q[1] + q[2])/(f[0] + f[1] + f[2]); if(k < 0.45 || k > 1.45) continue;
+      if(Math.max(...f) - Math.min(...f) < 8 && k < 0.9) continue;                      // (a grey or white wall: its shades are everyone's stone)
+      if(f.some((v, i) => Math.abs(Math.min(255, v*k) - q[i]) > (k > 1 ? 4 : 2.5))) continue;
+      const v = t.map(x => Math.max(0, Math.min(255, Math.round(x*k)))); o = v[0] << 16 | v[1] << 8 | v[2]; break; }
+    M.set(c, o); return o; };
+}
+const planShopTone = S => S.tint || (S.tint = planShopTint([S.kit[0], S.kit[1]], [S.paint[0], S.paint[1]]));
+function planShopPainted(h, fn){
+  const S = h.shop, sh = LIB.get(h.lib), see = sh.see, was = LIB.setTint(planShopTone(S)); sh.see = false; LIB.setName(S); LIB.setLivery(0); LIB.setRoofJoin(h.join);
+  try { return fn(); } finally { LIB.setRoofJoin(null); LIB.setTint(was); sh.see = see; LIB.setName(null); }
+}
+/* THE CORNER KIT (Sir, 2026-12-31, a corner shop's two blank sides circled: "a special kit that gives them the ability to fill the blank corner
+   space on either side of them"). A shop facing out over a corner leaves a wedge of bare ground between each side of it and the first shop of
+   the row next to it: planCornerWings fills each with a WING of the corner shop's own building, cut to the gap -- its front along the street from
+   the corner shop's front to its neighbour's, its walls against theirs, its back wherever the wedge closes. In the shop's paint at the shop's
+   height (one storey of a tall one), its cornice, band and board carried on, its trade on the board. `look`: 0 windows under a striped awning, 1 windows with
+   lamps between, 2 a window and a painted panel. No neighbour in reach: a short wing with its own end wall. No
+   wedge at all: the bare side itself dressed as a shopfront (`skin`).
+   A wing: { quad (front start, front end, back end, back start; the street on the side `rv`), dv, rv, len, h, x, y, key, free, look, seed } on h.wings */
+const PLAN_WING = { least: 46, reach: 620, alone: 230, tall: 176, z: 1.95, win: 104, skin: 12 };
+const planRoofOf = h => PLAN_SHOPS.roof[h.lib] || [150, null, 160, 4, 0, null, 115];
+function planCornerWings(got, { at, LEN, inside, apart, taken }){
+  const L = got.slice().sort((p, q) => p.ua - q.ua), n = L.length, ok = Q => { for(let i = 0; i < 4; i++){ const a = Q[i], b = Q[(i + 1) % 4], c = Q[(i + 2) % 4]; if((b[0] - a[0])*(c[1] - b[1]) - (b[1] - a[1])*(c[0] - b[0]) < 1) return false; }
+    const m = [0, 1].map(k => (Q[0][k] + Q[1][k] + Q[2][k] + Q[3][k])/4), S = Q.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1; return [q[0] + (m[0] - q[0])*4/l, q[1] + (m[1] - q[1])*4/l]; });
+    return inside(S) && !taken.some(t => !apart(t, S)); };
+  const put = (c, side, Q, dv, rv, len, free, skin) => {
+      const w = { quad: Q, dv, rv, len, free, side, skin: !!skin, h: (skin ? Math.min(planRoofOf(c)[0], PLAN_WING.tall) : planRoofOf(c)[0])*PLAN_WING.z, x: (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0])/4, y: (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1])/4,
+        look: skin ? 1 + hashStr(c.shop.name + side) % 2 : hashStr(c.shop.name + side) % 3, seed: hashStr(c.shop.name + "|" + side) >>> 0, tag: c.shop.name + "|" + side }; w.r = Math.max(...Q.map(q => Math.hypot(q[0] - w.x, q[1] - w.y)));
+      if(!skin){ const k = side ? Q[3] : Q[2], d = -((k[0] - c.ux)*c.e.rv.x + (k[1] - c.uy)*c.e.rv.y)/c.sc, J = c.join || (c.join = [0, 0]), up = c.e.dv.x + c.e.dv.y > 0; J[(side ? 1 : 0) ^ (up ? 0 : 1)] = d; }   // (the shop's own coping stops where the wing's roof carries on: ROOF_JOIN)
+      (c.wings || (c.wings = [])).push(w); taken.push(Q); c.wr = Math.max(c.wr || 0, Math.hypot(w.x - c.cx, w.y - c.cy) + w.r); };
+  const D = h => h.sh.dd*h.sc, pt = (h, a, b) => [h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b];
+  for(let i = 0; i < n; i++) for(const side of [1, 0]){ const c = L[i]; if(!c.corner) continue;                       // (side 1: on past it; 0: before it)
+    const m = L[(i + (side ? 1 : n - 1)) % n], g = m === c ? Infinity : (((side ? m.ua - c.ub : c.ua - m.ub) % LEN) + LEN) % LEN, near = g < PLAN_WING.reach;
+    if(near && m.corner && !side) continue;                                                                            // (between two corners: the first's)
+    let long = PLAN_WING.alone;                                                                                       // (no shop of its own street next to it: on to whatever stands there -- the side of a shop round the next corner)
+    if(!near){ const u0 = side ? c.ub : c.ua, sg = side ? 1 : -1, p0 = at(u0), p1 = at(u0 + sg*60), l1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, d = [(p1[0] - p0[0])/l1, (p1[1] - p0[1])/l1], nx = -d[1]*sg, ny = d[0]*sg;
+      for(let t = 80; t <= PLAN_WING.reach; t += 10){ const q = at(u0 + sg*t), hit = [30, 80].some(k => { const x = q[0] + nx*k, y = q[1] + ny*k, B = [[x - 2, y - 2], [x + 2, y - 2], [x + 2, y + 2], [x - 2, y + 2]]; return taken.some(T => !apart(T, B)); });
+        if(Math.abs((q[0] - p0[0])*d[1] - (q[1] - p0[1])*d[0]) > 30) break; if(hit){ long = t - 8; break; } } }
+    let done = false;
+    for(const go of near ? [0] : [long, long - 30, long - 70, 230, 170, 120, 80]){ if(!near && (go > long || go < 80)) continue;
+    const cf = pt(c, side ? c.u.w : 0, 0), cb = f => pt(c, side ? c.u.w : 0, -D(c)*f); let mf, mb;
+    if(near){ mf = pt(m, side ? 0 : m.u.w, 0); mb = q => { const t = -((q[0] - mf[0])*m.e.rv.x + (q[1] - mf[1])*m.e.rv.y), k = Math.max(40, Math.min(D(m) - 4, t)); return [mf[0] - m.e.rv.x*k, mf[1] - m.e.rv.y*k]; }; }
+    else { mf = at(side ? c.ub + go : c.ua - go); mb = null; if((mf[0] - cf[0])*c.e.rv.x + (mf[1] - cf[1])*c.e.rv.y > 12) continue; }   // (never out past the shop's own front)
+    const A = side ? cf : mf, B = side ? mf : cf, len = Math.hypot(B[0] - A[0], B[1] - A[1]); if(len < PLAN_WING.least) continue;
+    const dv = { x: (B[0] - A[0])/len, y: (B[1] - A[1])/len }, rv = { x: dv.y, y: -dv.x };
+    if(!mb) mb = q => { const t = Math.max(120, -((q[0] - mf[0])*rv.x + (q[1] - mf[1])*rv.y)); return [mf[0] - rv.x*t, mf[1] - rv.y*t]; };
+    for(const f of [0.98, 0.8, 0.62, 0.45, 0.3, 0.18]){ const ck = cb(f), mk = mb(ck), Q = side ? [A, B, mk, ck] : [A, B, ck, mk]; if(!ok(Q)) continue;
+put(c, side, Q, dv, rv, len, !near); done = true; break; }
+    if(done) break; }
+    /* (no wedge to fill, its side stands open to the walk: the side dressed as a shopfront, a front PLAN_WING.skin deep down the wall) */
+    if(!done && (!near || g > 200)){ const k = side ? 1 : -1, o = PLAN_WING.skin, a = side ? c.u.w : 0, out = { x: c.e.dv.x*k, y: c.e.dv.y*k }, len = D(c) - 6, P0 = b => pt(c, a + k*o, b), P1 = b => pt(c, a + k*0.5, b);
+      const Q = side ? [P0(-1), P0(-1 - len), P1(-1 - len), P1(-1)] : [P0(-1 - len), P0(-1), P1(-1), P1(-1 - len)]; if(ok(Q)) put(c, side, Q, { x: -out.y, y: out.x }, out, len, true, true); } }
+}
+/* the wing a point is in or within R of (or null) */
+function planWingAt(h, x, y, R){
+  for(const w of h.wings || []) if(Math.hypot(x - w.x, y - w.y) < w.r + R){ if(indIn(w.quad, x, y)) return w;
+    if(R > 0) for(let i = 0; i < 4; i++){ const p = w.quad[i], q = w.quad[(i + 1) % 4]; if(volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d < R) return w; } }
+  return null;
+}
+/* one wing drawn: its roof, then the walls the eye sees, back to front */
+function planWingDraw(s, g, h, w){
+  const hex = c => parseInt(c.slice(1), 16), [wall, trim, board, ink] = h.shop.paint.map(hex), z1 = w.h, Z = v => v*PLAN_WING.z, Q = w.quad, R = mulberry32(w.seed), wide = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const face = (a, b) => { const l = wide(a, b) || 1, dx = (b[0] - a[0])/l, dy = (b[1] - a[1])/l, at = (t, z, o) => s.W(a[0] + dx*t + dy*o, a[1] + dy*t - dx*o, z);
+    return { l, sees: dy - dx > 0.02, at, q: (t0, t1, za, zb, col, o, al) => s.quadOn(g, [at(t0, za, o || 0), at(t1, za, o || 0), at(t1, zb, o || 0), at(t0, zb, o || 0)], col, al === undefined ? 1 : al),
+      lid: (t0, t1, z, o0, o1, col) => s.quadOn(g, [at(t0, z, o0), at(t1, z, o0), at(t1, z, o1), at(t0, z, o1)], col) }; };
+  const F = [0, 1, 2, 3].map(i => face(Q[i], Q[(i + 1) % 4])), light = _pdk(wall, 1.16), RF = planRoofOf(h), tone = c => planShopTone(h.shop)(hex(c)), roof = RF[1] ? tone(RF[1]) : 0xb9b6ac, cc = RF[5] ? tone(RF[5]) : _pdk(trim, 0.95);
+  /* the roof: the shop's own deck carried on -- its height, its colour, no line where they meet (ROOF_JOIN), its coping along the open edges only */
+  const mine = w.side ? 3 : 1, over = (q, t) => { const l = wide(q, [h.cx, h.cy]) || 1; return [q[0] + (h.cx - q[0])*t/l, q[1] + (h.cy - q[1])*t/l]; };   // (mine: the side against the shop)
+  s.quadOn(g, Q.map((q, i) => { const p = !w.skin && (i === mine || i === (mine + 1) % 4) ? over(q, 3) : q; return s.W(p[0], p[1], z1); }), w.skin ? _pdk(trim, 0.95) : roof);
+  if(!w.skin){ const f = F[0]; f.lid(0, f.l, z1, -6.5, 0, _pdk(roof, 1.1)); f.lid(0, f.l, z1, -8.5, -6.5, _pdk(roof, 0.82));
+    for(const i of [1, 2, 3]) if(i !== mine && (i === 2 || w.free) && F[i].l > 24){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.08)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.84)); }
+    if(w.r > 110){ const L = f.l; for(let t = 125; t < L - 60; t += 125){ const n = Math.min(60, w.r*0.45); f.lid(t - 1, t + 1, z1, -n, -9, _pdk(roof, 0.9)); } } }
+  /* the back and the ends */
+  for(const i of [2, 1, 3]){ const f = F[i]; if(!f.sees || f.l < 3) continue; const k = i === 2 ? 0.86 : 0.78; f.q(0, f.l, 0, z1, _pdk(wall, k)); f.q(0, f.l, 0, 16, _pdk(wall, k*0.7));
+    if((i === 2 || w.free) && f.l > 110){ const m = f.l/2; f.q(m - 34, m + 34, Z(84), Z(130), _pdk(wall, 0.6), 0.4); f.q(m - 29, m + 29, Z(87), Z(127), 0x4a5a64, 0.6); f.q(m - 1.5, m + 1.5, Z(87), Z(127), _pdk(wall, 0.6), 0.8); f.lid(m - 38, m + 38, Z(84), 0.8, 6, _pdk(wall, 1.1)); }
+    f.q(0, f.l, z1 - 9, z1, _pdk(trim, 0.8), 0.5); }
+  const f = F[0], L = f.l; if(!f.sees) return;
+  /* the front: riser, band, glass, board and cornice at the corner shop's own heights */
+  f.q(0, L, 0, z1, wall); f.q(0, L, 0, Z(122), light, 4); f.lid(0, L, Z(122), 0, 4, _pdk(trim, 1.08)); f.q(0, L, 0, Z(16), _pdk(wall, 0.72), 4.4);
+  const m0 = 16, span = L - 2*m0, panel = w.look === 2 && span > 190 ? Math.min(150, span*0.42) : 0, ws = span - panel, n = Math.max(1, Math.round(ws/(PLAN_WING.win + 14))), pw = (ws - (n - 1)*14)/n, px0 = w.side ? L - m0 - panel : m0, x0 = w.side ? m0 : m0 + panel + (panel ? 14 : 0);
+  const goods = [trim, ink, 0xd98a5a, 0x6f9fae, 0xe0c27a, 0xa8564e];
+  if(span > 30) for(let k = 0; k < n; k++){ const a = x0 + k*(pw + 14), b = a + pw - (panel ? 14/n : 0), z0 = Z(24), zt = Z(104), o = 4.6; if(b - a < 18) continue;
+    f.q(a - 5, b + 5, z0 - 6, zt + 6, _pdk(trim, 0.92), o); f.q(a, b, z0, zt, 0x34302c, o + 0.2);
+    f.q(a, b, zt - 30, zt, 0x28241f, o + 0.3);                                                                        // (the room's dark over the lamps' reach)
+    for(const [sz, sh] of [[z0, 0], [z0 + Z(38), 1]]){ f.q(a, b, sz, sz + 6, 0x7a6450, o + 0.4); let t = a + 5; while(t < b - 13){ const gw = Math.min(b - 5 - t, 10 + R()*12), gh = (sh ? 16 : 24) + R()*20; f.q(t, t + gw, sz + 6, sz + 6 + gh, _pdk(goods[Math.floor(R()*goods.length)], 0.86), o + 0.5); t += gw + 4 + R()*7; } }
+    f.q(a, b, z0, zt, 0x9fc0cc, o + 0.6, 0.2); const sl = pw*0.22; s.quadOn(g, [f.at(a + sl, z0, o + 0.7), f.at(a + sl*1.8, z0, o + 0.7), f.at(Math.min(b, a + sl*3), zt, o + 0.7), f.at(a + sl*2.2, zt, o + 0.7)], 0xffffff, 0.12);
+    if(pw > 70) f.q((a + b)/2 - 2, (a + b)/2 + 2, z0, zt, light, o + 0.8);
+    f.lid(a - 6, b + 6, z0 - 6, o, o + 5, _pdk(trim, 1.1)); f.q(a - 6, b + 6, z0 - 11, z0 - 6, _pdk(trim, 0.8), o + 5); }
+  /* a word in the kit's block letters, fitted between t0 and t1, za and zb: the way about that reads */
+  const word = (txt, t0, t1, za, zb, col, o) => { const N = txt.length*6 - 1, u = Math.min((t1 - t0)/N, (zb - za)/7), rev = f.at(L, 0, 0).x < f.at(0, 0, 0).x; if(u*s.K < 0.7) return;
+    const l = (t0 + t1 - N*u)/2, top = (za + zb)/2 + 3.5*u; for(let c = 0; c < txt.length; c++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[c])){ const a = l + (c*6 + c0)*u, b = l + (c*6 + c1)*u; f.q(rev ? t0 + t1 - b : a, rev ? t0 + t1 - a : b, top - r1*u, top - r0*u, col, o); } };
+  const what = h.shop.kit[3][0].toUpperCase();
+  if(panel){ f.q(px0, px0 + panel, Z(22), Z(108), board, 4.8); f.q(px0 + 5, px0 + panel - 5, Z(22) + 5, Z(108) - 5, _pdk(board, 1.18), 5); word(what, px0 + 12, px0 + panel - 12, Z(52), Z(80), ink, 5.2); f.q(px0 + 18, px0 + panel - 18, Z(46), Z(48), ink, 5.2); f.q(px0 + 18, px0 + panel - 18, Z(84), Z(86), ink, 5.2); }
+  const b0 = Math.min(z1 - Z(24), Z(128)), b1 = Math.min(z1 - Z(5), b0 + Z(22)); f.lid(12, L - 12, b1, 0, 8, _pdk(board, 1.25)); f.q(12, L - 12, b0, b1, board, 8); if(!panel) word(what, 22, L - 22, b0 + 9, b1 - 9, ink, 8.4);
+  if(w.look === 1) for(let k = 0; k <= n; k++){ const t = Math.max(10, Math.min(L - 10, x0 - 7 + k*(pw + 14))); f.q(t - 1.5, t + 1.5, Z(100), Z(112), 0x2a2d32, 8); f.q(t - 6, t + 6, Z(90), Z(101), 0xffe2a0, 9); f.q(t - 7, t + 7, Z(100), Z(103), 0x2a2d32, 9.4); }
+  if(w.look === 0 && span > 60){ const N = Math.max(4, Math.round((L - 20)/26)), za = Z(120), zb = Z(98), O = 34; for(let k = 0; k < N; k++){ const t0 = 10 + (L - 20)*k/N, t1 = 10 + (L - 20)*(k + 1)/N, col = k % 2 ? _pdk(trim, 1.02) : board;
+      s.quadOn(g, [f.at(t0, za, 5), f.at(t1, za, 5), f.at(t1, zb, O), f.at(t0, zb, O)], col); f.q(t0, t1, zb - 11, zb, _pdk(col, 0.78), O); } }
+  /* the floors over the shop: a belt course over the ground floor, then rows of sashes in the trim */
+  if(z1 > Z(240)){ f.q(0, L, Z(158), Z(166), cc, 5); f.lid(0, L, Z(166), 0, 5, _pdk(cc, 1.1)); const top = z1/PLAN_WING.z, N = Math.max(1, Math.round((top - 172)/92)), H = (top - 172)/N, n = Math.max(1, Math.floor((L - 30)/78)), st = (L - 30)/n;
+    for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
+      f.q(a - 5, b + 5, za - 4, zb + 6, _pdk(trim, 0.92), 1); f.q(a, b, za, zb, 0x55707e, 1.4); f.q(a, b, m, zb, 0x6d8a98, 1.5); f.q(t - 1.2, t + 1.2, za, zb, trim, 2); f.q(a, b, m - 1.6, m + 1.6, trim, 2); f.lid(a - 7, b + 7, za - 4, 1, 6, _pdk(trim, 1.1)); f.q(a - 7, b + 7, za - 9, za - 4, _pdk(trim, 0.82), 6); } }
+  /* the cornice: the shop's own, its colour, height and set, run a little on past each end so the two are one */
+  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));
+}
+/* THE CORNER'S FORECOURT (Sir, 2026-12-31, the bare triangle before a corner shop's door circled: "Each should also work out a way to do something with
+   the corner that is showing"): the ground between a corner shop's front and its block's two street edges, laid as the shop's own -- a border in its
+   board's colour, courses fanning out from its door -- and furnished by its trade: `cafe` tables, one under a parasol in its colours; `stand` its goods
+   out on a stepped stand; or `green` a tree in a ring seat, `clock` a street clock, dealt by its name; `tubs` where there is no room. Tubs and a board
+   fill in only where they stand well apart (PLAN_COURT.gap); nothing in the lane to its door (PLAN_COURT.lane). h.court = { poly, door, kind, pieces: [{ k, x, y, yaw, r, h, quad }] } */
+const PLAN_COURT = { deep: 300, lane: 54, off: 22, gap: 18, over: 14, least: 4000,
+  cafe: ["Lagoon Coffee Roasters", "Sandpiper Bakery", "Cove Creamery", "Lagoon Noodle Bar", "Pelican Cantina", "The Sandpiper Arms", "Low Tide Tacos", "Tidewater Wine Merchant", "Cove Pizza", "Seawall Deli", "Plan Donuts", "Plan Sushi", "Plan Burgers", "Plan Bubble Tea", "Surfside Diner", "Saltwater Sweets"],
+  stand: { "Seabreeze Grocer": 0, "Plan Spices": 0, "Plan Cheese": 0, "Cove Fish Co.": 0, "Cove Butchers": 0, "Seabreeze Florist": 1, "Plan Plants": 1, "Driftwood Books": 2, "Driftwood Comics": 2, "Tidewater News": 2, "Low Tide Records": 2, "Plan Vintage": 2, "Lagoon Thrift": 2, "Cove Pottery": 3, "Breakwater Hardware": 3, "Breakwater Bait & Tackle": 3, "Seabreeze Fabrics": 3, "Cove Rugs": 3 },
+  goods: [[0xd8553a, 0xe8b23a, 0x7aa84a, 0xe07a2a, 0x8a4a7a], [0xe86a8a, 0xf2c83a, 0xf4f0ea, 0xb07ad8, 0xe85a4a], [0x3a5a8a, 0xb8453a, 0xd8b45a, 0x3f7a5a, 0x7a4a6a], [0xb8664a, 0x4a7a9a, 0xe0d2b0, 0x5a8a6a, 0xc9963a]],
+  size: { table: [30, 30, 10], chair: [15, 15, 6], stand: [60, 32, 0], tub: [23, 23, 0], tree: [46, 46, 0], clock: [16, 16, 0], board: [21, 17, 0] } };
+function planCourt(h){
+  const w = h.u.w, dv = h.e.dv, rv = h.e.rv, C = PLAN_COURT, RF = planRoofOf(h), R = mulberry32(hashStr(h.shop.name + "|court") >>> 0), at = (a, b) => [h.ux + dv.x*a + rv.x*b, h.uy + dv.y*a + rv.y*b];
+  const clip = (Q, f) => { const o = []; for(let i = 0; i < Q.length; i++){ const p = Q[i], q = Q[(i + 1) % Q.length], a = f(p), b = f(q); if(a >= 0) o.push(p); if(a*b < 0) o.push([p[0] + (q[0] - p[0])*a/(a - b), p[1] + (q[1] - p[1])*a/(a - b)]); } return o; };
+  let P = h.blk.poly.map(q => [(q[0] - h.ux)*dv.x + (q[1] - h.uy)*dv.y, (q[0] - h.ux)*rv.x + (q[1] - h.uy)*rv.y]); for(const f of [p => p[1], p => p[0], p => w - p[0], p => C.deep - p[1]]) P = clip(P, f);
+  P = P.filter((p, i) => { const q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5; }); let ar = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; ar += p[0]*q[1] - q[0]*p[1]; }); if(P.length < 3 || Math.abs(ar)/2 < C.least || Math.max(...P.map(p => p[1])) < 60) return;   // (a street that only bends: no corner to speak of)
+  const door = dv.x + dv.y > 0 ? RF[6]*h.sc : w - RF[6]*h.sc, top = Math.max(...P.map(p => p[1])), side = door > w/2 ? -1 : 1, mid = side < 0 ? door*0.44 : door + (w - door)*0.56, used = [], pieces = [], sol = [], yaw = Math.atan2(dv.y, dv.x);
+  /* a clear place for a thing hu by hv, as near (a, b) as there is one */
+  const spot = (hu, hv, a, b) => { let best = null, bd = Infinity; for(let x = hu; x <= w - hu; x += 9) for(let y = C.off + hv; y <= top - hv; y += 9){ const d = Math.hypot(x - a, y - b); if(d >= bd || Math.abs(x - door) < C.lane + hu) continue;
+      if(![[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([i, j]) => (y + j*hv < 8 || indIn(P, x + i*Math.max(4, hu - C.over), y + j*Math.max(4, hv - C.over)))) || used.some(u => Math.abs(u[0] - x) < u[2] + hu + C.gap && Math.abs(u[1] - y) < u[3] + hv + C.gap)) continue; best = [x, y]; bd = d; } return best; };
+  const lay = (k, a, b, o) => { const [hu, hv] = C.size[k], [x, y] = at(a, b); pieces.push(Object.assign({ k, x, y, yaw, h: k === "tree" ? 300 : k === "clock" ? 260 : 180, quad: [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([i, j]) => at(a + i, b + j)), seed: Math.floor(R()*1e9) }, o));
+    if(hu > hv*1.4){ const p = at(a - hu + hv, b), q = at(a + hu - hv, b); sol.push([p[0], p[1], q[0], q[1], hv]); } else sol.push([x, y, x, y, k === "tree" ? hu : Math.min(hu, hv)]); };
+  const put = (k, a, b, o) => { const [hu, hv] = C.size[k], q = spot(hu, hv, a, b); if(!q) return null; used.push([q[0], q[1], hu, hv]); lay(k, q[0], q[1], o); return q; };
+  const set = (a, b, par) => { const q = spot(58, 28, a, b); if(!q) return null; used.push([q[0], q[1], 58, 28]); lay("table", q[0], q[1], { par }); lay("chair", q[0] - 45, q[1], { back: -1 }); lay("chair", q[0] + 45, q[1], { back: 1 }); return q; };
+  const tr = C.stand[h.lib]; let kind = C.cafe.includes(h.lib) ? "cafe" : tr !== undefined ? "stand" : ["green", "clock", "tubs"][hashStr(h.shop.name) % 3], did = null;
+  if(kind === "cafe"){ did = set(mid, top*0.42, true); if(did) set(w - mid, top*0.42, false) || set(mid, top*0.75, false); }
+  if(kind === "stand") did = put("stand", mid, C.off + 32, { goods: tr });
+  if(kind === "green") did = put("tree", mid, top*0.5);
+  if(kind === "clock") did = put("clock", mid, top*0.55);
+  if(!did) kind = "tubs";   // (no room for it, or none dealt: the tubs and the board alone. No bench: Sir, 2026-12-31, "to much crammed into the space")
+  put("board", door + side*(C.lane + 28), top*0.55); put("tub", w*0.5, top); put("tub", side < 0 ? 0 : w, 60); if(R() < 0.6) put("tub", side < 0 ? w : 0, 60);
+  h.court = { poly: P.map(p => at(p[0], p[1])), door: at(door, 0), kind, pieces, sol, r: Math.max(...P.map(p => Math.hypot(p[0] - w/2, p[1]))) }; h.wr = Math.max(h.wr || 0, h.sh.dd*h.sc/2 + top + 20);
+}
+/* the forecourts' paving, in the ground's own cached pass */
+function planCourtPaint(s, g, cs){
+  const P = s.route.grid.plan, hex = c => parseInt(c.slice(1), 16);
+  for(const h of planHomes(s.route.grid).list){ const c = h.court; if(!c || Math.abs(h.cx - s.camX) > cs + 500 || Math.abs(h.cy - s.camY) > cs + 500) continue;
+    const m = [0, 1].map(k => c.poly.reduce((t, q) => t + q[k], 0)/c.poly.length), ins = d => c.poly.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1, k = Math.max(0, 1 - d/l*1.25); return [m[0] + (q[0] - m[0])*k, m[1] + (q[1] - m[1])*k]; }), lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col);
+    const edge = _pmix(hex(h.shop.paint[2]), 0x6e6a64, 0.45), stone = _pmix(hex(h.shop.paint[1]), 0xb9b2a4, 0.62), dark = _pmix(hex(h.shop.paint[0]), 0xa49c8e, 0.6);
+    lay(c.poly, edge); const Q = ins(9), [dx, dy] = [c.door[0] + h.e.rv.x*2, c.door[1] + h.e.rv.y*2]; lay(Q, stone);
+    /* (the courses: rays from the door, every other one a shade of the walls', and two bands across them) */
+    const N = 12, pt = t => { t = ((t % 1) + 1) % 1*Q.length; const i = Math.floor(t) % Q.length, f = t - Math.floor(t), p = Q[i], q = Q[(i + 1) % Q.length]; return [p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f]; };
+    const th = q => Math.atan2((q[0] - dx)*h.e.dv.x + (q[1] - dy)*h.e.dv.y, (q[0] - dx)*h.e.rv.x + (q[1] - dy)*h.e.rv.y), rim = []; for(let k = 0; k < 240; k++){ const q = pt(k/240), a = th(q); if(Math.abs(a) < 1.5) rim.push([a, q]); } rim.sort((p, q) => p[0] - q[0]);
+    for(let k = 0; k < N; k += 2){ const a0 = -1.45 + 2.9*k/N, a1 = -1.45 + 2.9*(k + 1)/N, B = rim.filter(q => q[0] >= a0 && q[0] < a1).map(q => q[1]); if(B.length > 1) lay([[dx, dy]].concat(B), dark); }
+    for(const f of [0.36, 0.7]) for(let k = 1; k < rim.length; k++){ const [p, q] = [rim[k - 1][1], rim[k][1]], A = (v, e) => [dx + (v[0] - dx)*e, dy + (v[1] - dy)*e]; if(Math.hypot(p[0] - q[0], p[1] - q[1]) < 40) lay([A(p, f), A(q, f), A(q, f + 0.035), A(p, f + 0.035)], _pdk(stone, 0.84)); }
+    const F = []; for(let k = 0; k <= 12; k++){ const a = -1.5 + 3*k/12, ux = h.e.dv.x*Math.sin(a) + h.e.rv.x*Math.cos(a), uy = h.e.dv.y*Math.sin(a) + h.e.rv.y*Math.cos(a); let r = 44; while(r > 4 && !indIn(c.poly, dx + ux*(r + 4), dy + uy*(r + 4))) r -= 4; F.push([dx + ux*r, dy + uy*r]); } lay(F, edge); lay(F.map(q => [dx + (q[0] - dx)*0.84, dy + (q[1] - dy)*0.84]), _pdk(stone, 1.06)); }
+}
+/* one thing on a forecourt */
+function planCourtDraw(s, g, h, p){
+  const [wall, trim, board, ink] = h.shop.paint.map(c => parseInt(c.slice(1), 16)), R = mulberry32(p.seed), c = Math.cos(p.yaw), sn = Math.sin(p.yaw), W = (u, v, z) => s.W(p.x + c*u - sn*v, p.y + sn*u + c*v, z), dep = (u, v) => (c + sn)*u + (c - sn)*v;   // (u along the shop's front, v back toward it)
+  const boxes = L => { L.sort((a, b) => a[7] - b[7] || dep((a[0] + a[1])/2, (a[2] + a[3])/2) - dep((b[0] + b[1])/2, (b[2] + b[3])/2)); for(const b of L) fbBox(s, g, p, b[0], b[1], b[2], b[3], b[4], b[5], b[6]); };
+  const ring = (r, z, n) => Array.from({ length: n || 18 }, (_, i) => s.W(p.x + Math.cos(i/(n || 18)*Math.PI*2)*r, p.y + Math.sin(i/(n || 18)*Math.PI*2)*r, z)), disc = (r, z, col, n) => s.quadOn(g, ring(r, z, n), col);
+  const drum = (r, z0, z1, col) => { const N = 9; for(let i = 0; i < N; i++){ const a0 = -Math.PI/4 + i*Math.PI/N, a1 = a0 + Math.PI/N, m = (a0 + a1)/2, q = (a, z) => s.W(p.x + Math.cos(a)*r, p.y + Math.sin(a)*r, z); s.quadOn(g, [q(a0, z0), q(a1, z0), q(a1, z1), q(a0, z1)], _pdk(col, 0.84 + 0.1*Math.sin(m - Math.PI/4))); } };
+  const iron = 0x3a3d42, wood = 0xa9784e;
+  if(p.k === "table"){ disc(13, 0.5, iron); boxes([[-2.5, 2.5, -2.5, 2.5, 0, 50, iron, 0]]); drum(27, 50, 54, _pdk(trim, 0.9)); disc(27, 54, _pmix(trim, 0xffffff, 0.2)); if(!p.par){ boxes([[-4, 4, -4, 4, 54, 64, _pmix(board, 0xffffff, 0.15), 0]]); return; }
+    boxes([[-2, 2, -2, 2, 54, 150, 0xe8e2d4, 0]]); const N = 10, r = 66, rim = i => [p.x + Math.cos(i/N*Math.PI*2)*r, p.y + Math.sin(i/N*Math.PI*2)*r], I = Array.from({ length: N }, (_, i) => i).sort((a, b) => { const q = i => { const m = (i + 0.5)/N*Math.PI*2; return Math.cos(m) + Math.sin(m); }; return q(a) - q(b); });
+    for(const i of I){ const a = rim(i), b = rim(i + 1), m = (i + 0.5)/N*Math.PI*2, k = Math.cos(m) + Math.sin(m), near = [16, 8, 0].every(q => Math.abs((trim >> q & 255) - (board >> q & 255)) < 48), col = i % 2 ? near ? 0xf4efe2 : trim : board; s.quadOn(g, [s.W(a[0], a[1], 134), s.W(b[0], b[1], 134), s.W(p.x, p.y, 164)], _pdk(col, 0.98 + 0.05*(Math.sin(m) - Math.cos(m)))); if(k > 0) s.quadOn(g, [s.W(a[0], a[1], 126), s.W(b[0], b[1], 126), s.W(b[0], b[1], 134), s.W(a[0], a[1], 134)], _pdk(col, 0.82)); }
+    boxes([[-2.5, 2.5, -2.5, 2.5, 164, 170, 0xe8e2d4, 0]]); return; }
+  if(p.k === "chair"){ const L = []; for(const u of [-10, 10]) for(const v of [-10, 10]) L.push([u - 1.5, u + 1.5, v - 1.5, v + 1.5, 0, 35, iron, 0]); L.push([-13, 13, -13, 13, 35, 39, board, 1]); const e = p.back*11.5; L.push([e - 1.5, e + 1.5, -12, -9, 39, 76, iron, 2], [e - 1.5, e + 1.5, 9, 12, 39, 76, iron, 2], [e - 1.2, e + 1.2, -9, 9, 56, 74, board, 2]); boxes(L); return; }
+  if(p.k === "stand"){ const G = PLAN_COURT.goods[p.goods], L = [[-56, 56, 2, 29, 0, 56, wood, 0], [-56, 56, -29, 2, 0, 30, _pdk(wood, 1.06), 0]]; for(const [v0, v1, z] of [[2, 29, 56], [-29, 2, 30]]) for(let k = 0; k < 3; k++) L.push([-55 + k*37.4, -20 + k*37.4, v0 + 1, v1 - 1, z, z + 9, _pmix(trim, wood, 0.55), 1]);
+    L.sort((a, b) => dep((a[0] + a[1])/2, (a[2] + a[3])/2) - dep((b[0] + b[1])/2, (b[2] + b[3])/2));
+    for(const [v0, v1, z] of c - sn > 0 ? [[-29, 2, 30], [2, 29, 56]] : [[2, 29, 56], [-29, 2, 30]]){ fbBox(s, g, p, -56, 56, v0, v1, 0, z, z > 40 ? wood : _pdk(wood, 1.06)); const K = c + sn > 0 ? [0, 1, 2] : [2, 1, 0];
+      for(const k of K){ const u0 = -54 + k*37, u1 = u0 + 34, col = G[(k + (z > 40 ? 2 : 0) + p.seed) % G.length]; fbBox(s, g, p, u0, u1, v0 + 2, v1 - 2, z, z + 9, _pmix(trim, wood, 0.5));
+        if(p.goods === 2 || p.goods === 3){ let t = u0 + 3; const S = []; while(t < u1 - 5){ const d = 4 + R()*4; S.push([t, Math.min(t + d, u1 - 2), v0 + 6, v1 - 6, z + 9, z + 18 + R()*9, G[Math.floor(R()*G.length)], 0]); t += d + 0.6; } boxes(S); continue; }
+        const S = []; for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) S.push([u0 + 5 + i*8, v0 + 7 + j*7]); S.sort((a, b) => dep(a[0], a[1]) - dep(b[0], b[1])); for(const [u, v] of S){ const f = p.goods === 1, zz = z + (f ? 20 + R()*10 : 11), q = W(u, v, zz), r = (f ? 5.5 : 5)*s.K; if(f) s.quadOn(g, [W(u - 1, v, z + 8), W(u + 1, v, z + 8), W(u + 1, v, zz), W(u - 1, v, zz)], 0x4f7a42);
+          g.fillStyle(_pdk(col, 0.84), 1); g.fillCircle(q.x, q.y, r); g.fillStyle(_pmix(col, 0xffffff, 0.12), 1); g.fillCircle(q.x - r*0.15, q.y - r*0.2, r*0.7); } } } return; }
+  if(p.k === "tub"){ edPlant(s, g, { k: "shrub", x: p.x, y: p.y, pot: 19, ph: 30, pc: board, h: 23, col: 0x5a8f45, bloom: [0xf2d27a, 0xe8705a, 0xf4f0ea, 0xe88ab0][p.seed % 4], seed: p.seed }); return; }
+  if(p.k === "tree"){ drum(45, 0, 34, _pdk(wood, 0.8)); disc(45, 34, wood, 24); for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2, q = (r, b) => s.W(p.x + Math.cos(b)*r, p.y + Math.sin(b)*r, 34.2); s.quadOn(g, [q(29, a - 0.02), q(45, a - 0.013), q(45, a + 0.013), q(29, a + 0.02)], _pdk(wood, 0.78)); }
+    disc(29, 34.4, _pdk(board, 0.9), 20); disc(26, 34.6, 0x4a3626, 20); edPlant(s, g, { x: p.x, y: p.y, pot: 0, h: 0.62, col: [0x5a8f45, 0x4f8440, 0x679a4e][p.seed % 3], seed: p.seed }); return; }
+  if(p.k === "clock"){ boxes([[-12, 12, -12, 12, 0, 14, _pdk(board, 0.9), 0], [-8, 8, -8, 8, 14, 30, board, 1], [-3.5, 3.5, -3.5, 3.5, 30, 176, board, 2], [-9, 9, -7, 7, 176, 182, _pdk(board, 1.1), 3], [-27, 27, -9, 9, 182, 236, board, 4], [-30, 30, -11, 11, 236, 241, trim, 5], [-4, 4, -4, 4, 241, 250, trim, 6]]);
+    const v = c - sn > 0 ? 9.3 : -9.3, F = r => Array.from({ length: 20 }, (_, i) => W(Math.cos(i/20*Math.PI*2)*r, v, 209 + Math.sin(i/20*Math.PI*2)*r)), sg = v > 0 ? -1 : 1; s.quadOn(g, F(23), trim); s.quadOn(g, F(20), 0xf8f4e8);
+    for(const [a, l, t] of [[-0.95, 11, 1.8], [1.05, 16, 1.2]]){ const x = Math.sin(a)*l*sg, z = Math.cos(a)*l, nx = Math.cos(a)*t*sg, nz = -Math.sin(a)*t; s.quadOn(g, [W(-nx, v, 209 - nz), W(nx, v, 209 + nz), W(x + nx*0.5, v, 209 + z + nz*0.5), W(x - nx*0.5, v, 209 + z - nz*0.5)], 0x24262a); } return; }
+  if(p.k === "board"){ const near = c - sn > 0 ? 1 : -1, P = (u, z, e) => W(u, near*e*(1 - z/66)*15, z); s.quadOn(g, [P(-19, 0, -1), P(19, 0, -1), P(19, 64, -1), P(-19, 64, -1)], _pdk(wood, 0.6)); const sd = c + sn > 0 ? 19 : -19;
+    s.quadOn(g, [P(-19, 0, 1), P(19, 0, 1), P(19, 64, 1), P(-19, 64, 1)], wood); s.quadOn(g, [P(-16, 8, 1), P(16, 8, 1), P(16, 60, 1), P(-16, 60, 1)], 0x2c332f); for(const [z, l] of [[50, 11], [40, 13], [32, 9], [22, 12]]) s.quadOn(g, [P(-l, z, 1), P(l, z, 1), P(l, z + 3, 1), P(-l, z + 3, 1)], z === 50 ? 0xf2c86a : 0xe8e4d8); }
+}
+function planShops(P, out, recs, { apart, parks, held }){
+  const PS = PLAN_SHOPS, byHood = new Map(), all = Object.keys(PS.kits).filter(k => LIB.get(k)), used = new Set();
+  const svc = PS.svc.map(([x, y, l]) => { const r = l/2 + 20; return [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; });
+  for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, lux = b.key === PS.luxe.block;
+    if(!PS.hoods[hood] || !(b.type === "commercial" || lux) || b.park || b.gap || b.edge || b.fair || b.landmark || PS.keep.includes(b.key)) continue;
+    if(!byHood.has(hood)) byHood.set(hood, []); byHood.get(hood).push(b); }
+  for(const [hood, blocks] of byHood){ const HR = mulberry32((0x5b0f ^ Math.imul(HOODS.findIndex(q => q.n === hood) + 1, 0x9e3779b1)) >>> 0);
+    const bagOf = L => { let bag = []; const last = []; return { last, next(fits){   // (the trades dealt out like cards, the hood's own three to one, none again within `apart`)
+        for(let turn = 0; turn < 2; turn++){
+          let i = bag.findIndex(k => !last.includes(k) && fits(k)); if(i < 0){ const more = L.slice(); for(let q = more.length - 1; q > 0; q--){ const j = Math.floor(HR()*(q + 1)); [more[q], more[j]] = [more[j], more[q]]; } bag = bag.concat(more); i = bag.findIndex(k => !last.includes(k) && fits(k)); }
+          if(i >= 0) return bag.splice(i, 1)[0]; last.length = 0; }
+        return null; } }; };
+    const H0 = PS.hoods[hood], common = bagOf(all.filter(k => !PS.kits[k][4]).concat(H0.known, H0.known)), one = all.filter(k => PS.kits[k][4]);   // (one: at most one to a hood -- a bank, a picture house)
+    const nameOf = (k, S) => { const nouns = PS.kits[k][3], n0 = Math.floor(HR()*S.names.length), m0 = Math.floor(HR()*nouns.length);
+      for(let i = 0; i < S.names.length*nouns.length; i++){ const w = [S.names[(n0 + i) % S.names.length], nouns[(m0 + Math.floor(i/S.names.length) + i) % nouns.length]], nm = w.join(" "); if(!used.has(nm)){ used.add(nm); return w; } }
+      return [S.names[n0], nouns[m0]]; };
+    blocks.sort((p, q) => p.cx + p.cy - q.cx - q.cy).forEach((b, bi) => { const lux = b.key === PS.luxe.block, S = lux ? PS.luxe : H0, bag = lux ? bagOf(S.known) : common;
+      const { runs, at, LEN, inside, paved } = planOutline(b, parks, P), got = [], taken = held.concat(svc).filter(Q => Q.some(q => q[0] > b.bb[0] - 400 && q[0] < b.bb[2] + 400 && q[1] > b.bb[1] - 400 && q[1] < b.bb[3] + 400));
+      let lp = Math.floor(HR()*S.paint.length);
+      const place = (u, lib, bow) => { const w = hoodShopW(lib), D = hoodShopD(lib), A = at(u), B = at(u + w), far = bow > PS.bow; let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(far ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
+        const rv = { x: dy, y: -dx }; let lo = 0, hi = 0;
+        for(let t = 1; t < 16; t++){ const q = at(u + w*t/16), v = (q[0] - A[0])*rv.x + (q[1] - A[1])*rv.y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        if(hi - lo > bow) return 0;
+        for(let o = far ? hi - 2 : lo - 1; o >= lo - (far ? 200 : 9); o -= far ? 16 : 8){
+          const ox = (A[0] + B[0])/2 - dx*w/2 + rv.x*o, oy = (A[1] + B[1])/2 - dy*w/2 + rv.y*o, Q = [[1, 0], [w - 1, 0], [w - 1, -D], [1, -D]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
+          if(taken.some(t => !apart(t, Q))){ if(far) continue; return 0; }
+          if(!inside(Q) || paved(Q)) continue;
+          lp = (lp + 1 + Math.floor(HR()*(S.paint.length - 1))) % S.paint.length;
+          const kit = PS.kits[lib], words = nameOf(lib, S), paint = S.paint[lp], name = words.join(" "), sh = LIB.get(lib), e = { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true };
+          got.push({ lib, hood, ua: u, ub: u + w, paint: lp, sc: sh.sc || 1, sh: Object.assign({}, sh, { ww: sh.ww || 230, dd: sh.dd || 276, sc: sh.sc || 1 }), e, u: { start: 0, w, shop: { lib, name } }, ux: ox, uy: oy, blk: b, corner: far,
+                     shop: { name, kit, paint, boards: kit[2], words: kit[2].length > 1 ? words : [name], board: paint[2], ink: paint[3] },
+                     cx: ox + dx*w/2 - rv.x*D/2, cy: oy + dy*w/2 - rv.y*D/2, r: Math.hypot(w/2, D/2) });
+          taken.push(Q); bag.last.push(lib); if(bag.last.length > PS.apart) bag.last.shift(); return w; }
+        return 0; };
+      /* the corners first, a shop facing out over each, then the rows between them; a front too wide for what is left gives way to a narrower */
+      const corner = r => { for(const bow of [160, PS.cornerBow]) for(const d of [-130, -160, -100, -190]){ const k = bag.next(q => hoodShopW(q) < 320); if(k && place(r + d, k, bow)) return; } };
+      for(const [r0] of runs) if(runs.length > 1) corner(r0);
+      for(const [r0, r1] of runs){ let u = r0 + 4;
+        while(u < r1 - 230){ let w = 0;
+          if(one.length && !lux && r1 - u > 1100 && HR() < 0.25){ const k = one[one.length - 1]; if((w = place(u, k, PS.bow))) one.pop(); }
+          for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
+          u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
+      planCornerWings(got, { at, LEN, inside, apart, taken }); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
+      if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
+  }
+}
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
   if(P._homes) return P._homes;
@@ -296462,6 +296949,7 @@ function planHomes(grid){
     for(const h of got) if(h.yard) mine.push(...h.yard.trees);
     planOrder(got, mine); };
   }
+  planShops(P, out, recs, { apart, parks, held: depots.concat(tests) });
   const C = new Map(); for(const q of recs) for(let i = Math.floor((q.b.bb[0] - 60)/BLOCK); i <= Math.floor((q.b.bb[2] + 60)/BLOCK); i++) for(let j = Math.floor((q.b.bb[1] - 60)/BLOCK); j <= Math.floor((q.b.bb[3] + 60)/BLOCK); j++){
     const k = i + "," + j; if(!C.has(k)) C.set(k, []); C.get(k).push(q); }
   return (P._homes = { list: out, recs, C });
@@ -296566,7 +297054,9 @@ function planOrder(homes, plants){
     const bs = v.map(p => p[1]), b0 = h.host ? Math.min(...bs) : -(sh.dd - 10), b1 = h.host ? Math.max(...bs) : -15; h.quad = [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)];
     /* (its key begins at its front line's own, so whoever is on the walk before it is before it) */
     const eb = h.e.rv.x + h.e.rv.y, k0 = h.ux + h.uy, k1 = k0 + (h.e.dv.x + h.e.dv.y)*h.u.w; h.key = eb > 0 ? Math.min(h.cx + h.cy, k0, k1) : Math.max(h.cx + h.cy, k0, k1); h.big = 1; I.push(h);
-    if(h.yard) for(const p of h.yard.runs.concat(h.yard.pieces)){ p.key = p.x + p.y; I.push(p); } }
+    if(h.yard) for(const p of h.yard.runs.concat(h.yard.pieces)){ p.key = p.x + p.y; I.push(p); }
+    if(h.wings) for(const p of h.wings){ p.key = p.x + p.y; I.push(p); }
+    if(h.court) for(const p of h.court.pieces){ p.key = p.x + p.y; I.push(p); } }
   for(const p of plants){ p.quad = [[p.x - 8, p.y - 8], [p.x + 8, p.y - 8], [p.x + 8, p.y + 8], [p.x - 8, p.y + 8]]; p.key = p.x + p.y; I.push(p); }
   for(const p of I){ p.front = []; p.back = []; p.qr = Math.max(...p.quad.map(q => Math.hypot(q[0] - p.quad[0][0], q[1] - p.quad[0][1]))); }
   for(let i = 0; i < I.length; i++) for(let j = i + 1; j < I.length; j++){ const A = I[i], B = I[j]; if(Math.hypot(A.quad[0][0] - B.quad[0][0], A.quad[0][1] - B.quad[0][1]) > 700 + A.qr + B.qr) continue;
@@ -296588,6 +297078,7 @@ function planSettle(I, fix, most, only){
 const _planVol = new Map();
 function planHomeVol(lib){
   let v = _planVol.get(lib); if(v) return v; v = LIB.vol(lib);
+  if(PLAN_SHOPS.kits[lib]){ v = volOf({ ww: LIB.get(lib).ww, dd: LIB.get(lib).dd, vol: { foot: v.foot, h: LIB.get(lib).xh || v.h } }, null, { W: 230, D: 276 }); _planVol.set(lib, v); return v; }   // (a plan shop is its front and walls: no doorway open through them)
   const solids = v.solids.filter(q => !/^(yard fence|fence [LR]$|hedge [LR]$|wall [LR]$)/.test(q.name || ""));
   if(solids.length !== v.solids.length){ v = Object.assign({}, v, { solids }); v.bound = volBoundary(v); v.boundN = null; }
   _planVol.set(lib, v); return v;
@@ -296627,11 +297118,13 @@ function planHomeSolidAt(grid, x, y, R){
   for(const rec of N) for(const p of rec.plants) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
   for(const rec of N) for(const h of rec.homes){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
     for(const q of h.yard.solids) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
+  for(const rec of N) for(const h of rec.homes){ if(h.wings && planWingAt(h, x, y, R)) return h.blk; if(h.court) for(const q of h.court.sol) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
   return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
 }
 const PLAN_HOME_PLANT = { type: "housing", plant: true };
 /* how tall it is there (the x-ray's march): its roof, as hoodShopHeightAt answers a Flats house */
 function planHomeHeightAt(grid, x, y){
+  if(grid && grid.plan) for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ const w = h.wings && planWingAt(h, x, y, 0); if(w) return w.h; }
   return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
     if(z > 0){ const rz = LIB.roofAt(h.lib, q.a, q.b); if(rz !== null) z = Math.min(z, rz); }
     return z*q.SC*(sh.zs === undefined ? 1.5 : sh.zs); });

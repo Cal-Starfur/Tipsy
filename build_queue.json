@@ -171,6 +171,41 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
+"id": "ul-shops",
+"title": "The shops of all eleven hoods past the Flats (1,145 fronts, PLAN_SHOPS): 81 trades, repeated across the city but each hood with its own names and colours; the list is docs/plan-shops.md",
+"deps": [
+"ul-snap"
+],
+"status": "built",
+"note": "Sir, 2026-12-31: \"You can have duplicates in the city but they should have their own flavor\"; \"push once every hood is complete\". The corner kit (2026-12-31, \"fill the blank corner space on either side of them\"): planCornerWings, built; its roof the shop's own, and each corner's forecourt (planCourt), built.",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-shop-gaps",
+"title": "The bare ground left along the shop blocks (row ends, backs, corners and slots between shops): how to cover it, then cover it",
+"deps": [
+"ul-shops"
+],
+"status": "pending",
+"note": "Sir, 2026-12-31: \"hunt down all these little blank type [lots] from the city's shop builds and get a count? We will figure out how to cover them\". Counted by node tools/review/shop_gaps.js",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-shop-life",
+"title": "The shops past the Flats come alive: orders, shopkeepers, pins and walk-in rooms, hood by hood as each opens",
+"deps": [
+"ul-shops"
+],
+"status": "pending",
+"spec": "docs/plan-shops.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
 "id": "sp-stray-kerbs",
 "title": "Stray kerbs lying across the road where two plan streets meet close together (about 67 stretches; worst at 0,81192, 75728,81309, 29443,56771, 4080,65761): a block's kerb line inside another street's road is not laid",
 "deps": [],
@@ -191,7 +226,7 @@
 ],
 "status": "pending",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "Houses built 2026-12-31 (ul-s1-houses); shops, corner buildings and lots are left."
+"note": "Houses built 2026-12-31 (ul-s1-houses), shops 2026-12-31 (ul-shops); corner buildings and lots are left."
 },
 {
 "id": "ul-s1-junctions",
@@ -6472,12 +6507,12 @@
 },
 {
 "id": "fleet-spots",
-"title": "Spots now point at the real hall centres from FLEET_HALL_DEFS (F3 1020/2226,21031; F4 26280,26588; F2b -5500,-12546; F7h 27990,20420), but no bays draw anywhere because FLEET_BAYS_BUILT=false (game/index.html:5191) switches all fleet halls off. Needs Sir: flip it on (re-test) or leave the bays out. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
+"title": "Fleet test spots (Marina Parking bays 1600,21300; fuel farm hall 26280,26800; harbour boathouse -5500,-12150) frame a garage ramp, fuel tanks and a yacht, not fleet bays; no bay doors/pads/big-vehicle bays visible in any photo, so item 1-2 could not be judged. Needs Sir to give the real bay coordinates. (Sir, 2026-11-05: the depots stay off; 2026-12-21 the heavy hall came back on its own as Tipsey Fleet Heavy Yard, Warehouse Dist.)",
 "spec": "found by test run",
 "deps": [],
 "status": "dead",
 "group": "Dropped -- Parked (waiting on Sir)",
-"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=26280,26588&view=2",
+"test": "https://cal-starfur.github.io/Tipsy/consistency-pass/?go=1600,21300&view=2",
 "orig_group": "Parked (waiting on Sir)"
 },
 {
