@@ -226083,14 +226083,7 @@ const schoolPole = (g, x, y0, y1, K) => { g.fillStyle(0x6b6f74, 1); g.fillRect(x
 const SCHOOL_STOP_PADDLE = (g, p, K) => { const r = 19*K, top = p.y - 34*K; schoolPole(g, p.x, top + r*0.6, p.y + 3*K, K); schoolStopSign(g, p.x, top, K); };
 const schoolStopSign = (g, x, top, K) => { const r = 19*K;
   const oct = R => { const pts = []; for(let i = 0; i < 8; i++){ const a = Math.PI/8 + i*Math.PI/4; pts.push({ x: x + Math.cos(a)*R, y: top + Math.sin(a)*R }); } return pts; };
-  g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true);
-  /* STOP in white block letters across it: each letter a box of strokes (w wide, h high, t thick) */
-  const w = r*0.29, h = r*0.52, t = r*0.085, gap = r*0.07, y0 = top - h/2, R = (lx, ly, lw, lh) => g.fillRect(lx, ly, lw, lh);
-  let lx = x - (4*w + 3*gap)/2; g.fillStyle(0xffffff, 1);
-  R(lx, y0, w, t); R(lx, y0, t, h/2); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0 + h/2, t, h/2); R(lx, y0 + h - t, w, t); lx += w + gap;   // S
-  R(lx, y0, w, t); R(lx + w/2 - t/2, y0, t, h); lx += w + gap;                                                                          // T
-  R(lx, y0, w, t); R(lx, y0 + h - t, w, t); R(lx, y0, t, h); R(lx + w - t, y0, t, h); lx += w + gap;                                   // O
-  R(lx, y0, t, h); R(lx, y0, w, t); R(lx, y0 + h/2 - t/2, w, t); R(lx + w - t, y0, t, h/2); };                                         // P
+  g.fillStyle(0xffffff, 1); g.fillPoints(oct(r), true); g.fillStyle(0xd0202a, 1); g.fillPoints(oct(r*0.84), true); };   // (no word on it, as the street's: Sir, 2026-12-31)
 CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementary's yard while the school is open: the crossing guard by the west gate, the teacher on yard duty, the PE class at the hoops, tetherball and hopscotch, and at recess the swings, the slide, the dome, the sandbox, jump rope, four-square and the benches", solid: false,
   knock: { kind: 'stroller',
     test(p, scene){ if((p.z || 0) > TPE_KO.zMax) return false;
@@ -262922,14 +262915,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // its back skin: the edge round the face
         this.quadOn(g, oct(aN, R), 0xf3f1ec);                 // the white border
         this.quadOn(g, oct(aN, R*0.86), 0xc8202a);            // the red
-        /* STOP in white, the shops' block font, reading left to right on screen */
-        const word = "STOP", n = word.length, px = (R*1.34)/(n*6 - 1), L = (n*6 - 1)*px;
-        const dir = W(aN, 1, zc).x > W(aN, 0, zc).x ? 1 : -1, zT = zc + 3.5*px;
-        g.fillStyle(0xf6f4ef, 1);
-        for(let i = 0; i < n; i++) for(const [c0, c1, r0, r1] of LIB.glyphRects(word[i])){
-          const u0 = -dir*L/2 + dir*(i*6 + c0)*px, u1 = -dir*L/2 + dir*(i*6 + c1)*px;
-          g.fillPoints([W(aN, u0, zT - r0*px), W(aN, u1, zT - r0*px), W(aN, u1, zT - r1*px), W(aN, u0, zT - r1*px)], true);
-        }
+        /* no word on it (Sir, 2026-12-31: "take the stop off the stop signs it's illegible anyway a red sign is good enough") */
       } else {
         this.quadOn(g, oct(aN, R), 0xb9bfc3);                 // the face skin, seen at its rim
         this.quadOn(g, oct(aF, R), 0x9aa2a7);                 // the back, bare aluminium
