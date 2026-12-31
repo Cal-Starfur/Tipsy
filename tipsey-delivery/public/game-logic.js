@@ -7766,6 +7766,8 @@ function owBuildWorld(route){
     { const fb = fleetBaySolidAt(x, y, R); if(fb) return fb; if(fb === false) return null; }
     /* a charge depot on the plan: its walls and room (planDepotSolidAt) */
     { const pd = planDepotSolidAt(g2, x, y, R); if(pd) return pd; if(pd === false) return null; }
+    /* THE PLAN'S HOUSES, their garages and fences (planHomeSolidAt) */
+    { const ph = planHomeSolidAt(g2, x, y, R); if(ph) return ph; }
     /* THE PELICAN FISH MARKET: its posts, beds, counters, tables, store, truck and people; its open ground open */
     { const fm = fmSolidAt(x, y, R); if(fm) return fm; if(fm === false) return null; }
     /* THE FOLLOW-UPS' set pieces (Pier Fry's truck) and their people (fuSolidAt) */
@@ -23810,7 +23812,7 @@ function cityDriveApron(S, g, d, P, FL, SW){
   const lo = Math.min(d.al0, d.al1), hi = Math.max(d.al0, d.al1), w = hi - lo, am = (lo + hi)/2;
   const wings = d.wings !== false, conc = !d.lane;
   /* a lane's run-on laps back 8 over the lot's own tarmac: butted at the lot line, the paving showed through the join */
-  const L0 = d.lane ? -8 : 0;
+  const L0 = d.lane ? -8 : -(d.back || 0);   // (back: a plan house's lot stands that far in from the block's line)
   const quad = (a0, l0, a1, l1, col, al) => S.quadOn(g, [P(a0, l0), P(a1, l0), P(a1, l1), P(a0, l1)], col, al);
   /* THE MOUTH AND ITS FLARES, AS A CROSSING'S (Sir, 2026-11-25: "that wedge needs to match first ... add a short slope at
      the mouth"). The last MB (= T2) of the apron before the kerb is the mouth's run, falling from the walk to the gutter as
@@ -24040,6 +24042,8 @@ function hoodDrivewaysOf(grid){
   /* ...and the fleet's bays (FLEET_BAY_DRIVES), on whichever street their doors face */
   for(const dw of FLEET_BAY_DRIVES)
     out.push({ col: "#a9a7a0", lines: false, arrows: "none", lane: true, blockKey: "fleet", edge: -1, e: dw.e, al0: dw.al0, al1: dw.al1 });
+  /* ...and the garages of the plan's houses (planHomeDrives) */
+  if(grid.plan) out.push(...planHomeDrives(grid));
   driveJoin(out);
   return (grid._drives = out);
 }
@@ -228533,6 +228537,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.deck && (this.ow.deck.name === HOSP_GARAGE_SITE || this.ow.deck.name === MARINA_GARAGE_SITE)){ const h = garageDeckHeightAt(x, y); if(h !== null) return h; }
     { const fh = fleetBayBuiltHeight(x, y, this._garage && this._garage.key); if(fh !== null) return fh; }   // a fleet hall (fleetBayBuiltHeight)
     { const _pg = this.route && this.route.grid, pd = planDepotAt(_pg, x, y, 0); if(pd){ const dh = depotBuiltHeight(pd, x, y); if(dh !== null) return dh; } }   // a charge depot on the plan
+    { const ph = planHomeHeightAt(this.route && this.route.grid, x, y); if(ph !== null) return ph; }   // the plan's houses
     { const fm = fmHeightAt(x, y); if(fm !== null) return fm; }                                            // THE PELICAN FISH MARKET's roof (open while he is under it)
     { const pp = ppHeightAt(x, y); if(pp !== null) return pp; }
     { const fy = fyHeightAt(x, y); if(fy !== null) return fy; }
@@ -238149,6 +238154,7 @@ class WorldScene extends Phaser.Scene {
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
     this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
     this.queuePlanLots(blockVQ, cullSpan);        // THE STREET PLAN'S BUILDINGS (plLots: the first test)
+    this.queuePlanHomes(blockVQ, cullSpan);       // the plan's houses (planHomes)
     this.queuePlanDepots(blockVQ, cullSpan);      // THE PLAN'S CHARGE DEPOTS (depotPlanLots)
     this.queueHillside(blockVQ);            // THE CITY CARRIED UP INTO THE NORTH HILLS: the hillside planting, the street up to Sierra Vista
     this.queueFlatsDriveCars(blockVQ);      // THE FLATS' DRIVEWAY CARS
@@ -247183,6 +247189,28 @@ class WorldScene extends Phaser.Scene {
       this.queueUnitStrips(vq, L.ux, L.uy, e.dv, e.rv, L.u.w, L.D, 0, (g) => this.bcDraw(g, key, L.ux, L.uy, gg => {
         LIB.setLivery(L.pal); try { LIB.draw(L.lib, gg, G, null, this.K, null, flank, rear); } finally { LIB.setLivery(0); } }));
     }
+  }
+  /* the plan's houses and their garages (planHomes), each one cached unit in its hood's paint */
+  queuePlanHomes(vq, cullSpan){
+    const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
+    for(const h of planHomes(grid).list){
+      if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
+      const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
+      const flank = (e.dv.x + e.dv.y) > 0, rear = (e.rv.x + e.rv.y) < 0, key = "plh|" + h.lib + "|" + Math.round(ux) + "," + Math.round(uy) + "|" + h.paint;
+      if(!h.path && !h.host) planHomePathOf(grid, h);
+      this.queueUnitStrips(vq, ux, uy, e.dv, e.rv, h.u.w, h.sh.dd*h.sc, 0, (g) => this.bcDraw(g, key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
+        this.planHomePath(gg, h);
+        const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0);
+        try { LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear); } finally { sh._host = h0; } })));
+    }
+    this.queueParkPlants(vq, planHomes(grid).garden.filter(p => Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400));
+  }
+  /* the front path carried on from the lot's front to the walk, where the outline bows off it (planHomePathOf) */
+  planHomePath(g, h){
+    const p = h.path; if(!p || !(p.out > 3)) return;
+    const e = h.e, at = (a, b) => this.W(h.ux + e.dv.x*a + e.rv.x*b, h.uy + e.dv.y*a + e.rv.y*b, 0.4);
+    for(let b0 = -4; b0 < p.out; b0 += 46){ const b1 = Math.min(p.out, b0 + 46);
+      this.quadOn(g, [at(p.a - 30, b0), at(p.a + 30, b0), at(p.a + 30, b1), at(p.a - 30, b1)], 0xb9b2a4); this.quadOn(g, [at(p.a - 27, b0 + 1.5), at(p.a + 27, b0 + 1.5), at(p.a + 27, b1 - 1.5), at(p.a - 27, b1 - 1.5)], 0xc9c3b6); }
   }
   queueStreetFurniture(vq, blk, excludeEdges = null){
     this.queueCityFurniture(vq, blk);
@@ -285913,6 +285941,8 @@ function mapFootprintsOf(grid){
       emit(LIB.vol(u.shop.lib), (a, b) => hoodShopWorld(row.e, u, sh, a, b), "h");
     }
   } catch(e){ /* a row that will not give its houses up draws without them */ }
+  /* the plan's houses */
+  if(grid.plan) for(const h of planHomes(grid).list) emit(LIB.vol(h.lib), (a, b) => hoodShopWorld(h.e, h.u, h.sh, a, b), "h");
   /* the rim landmarks of The Flats (the mall, its garage, Palmline Tower...) */
   for(const site of HOOD_RIM_SITES){
     const cxw = (site.from + site.to)/2;
@@ -290372,6 +290402,180 @@ function plLots(P){
   }
   return (P._lots = out);
 }
+/* THE PLAN'S HOUSES (queue ul-s1-blocks; the city plan map's house blocks): rows of the house kit along the frontages of Season 1's two
+   hoods, Sugar Hill and University. Each hood has its own houses (`one` the singles, each with its garage; `two` the doubles) and its own
+   PAINT, never the Flats' colours: `wall` (body, second colour, door and shutters, roof). `keep`: the housing blocks the map gives to
+   something else (school, campus, dorms); a park, a gap, an edge land's block and a depot's lot are kept clear on their own.
+   FITTED TO THE BLOCK'S SHAPE (Sir, 2026-12-31: "work out how best to fill these spaces by identifying ways to fit houses that work with the
+   shape"): a house stands square to a chord of the outline, inside the block and clear of every other, by four ways in turn --
+     1. rows along the frontages that bend gently (bow: how far the line may stand off its chord), house and garage each taking only its own
+        ground (a garage is half as deep as a house, so it goes where the next street's yards leave no room for a house);
+     2. a COTTAGE (the same kit houses at PLAN_HOMES.small, their doors still the true size) where a full lot does not fit;
+     3. a CORNER HOUSE across a corner or a tight bend, facing out of it (cornerBow), its path carried on to the walk;
+     4. what is left inside is the block's shared garden: trees and shrubs (planHomeGarden).
+   Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
+   (hoodShopLab: e, u.start), its scale h.sh.sc. */
+const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.22, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 }, hoods: {
+  "Sugar Hill": {
+    one: ["Gingerbread Victorian", "Bywater Shotgun", "Marigny Creole Cottage", "Rosewood Queen Anne", "Wickham Gothic Cottage", "Bridgetown Chattel House", "Gambrel Dutch Colonial"],
+    two: ["Harvest Farmhouse", "Magnolia Greek Revival", "Watch Hill Shingle Cottage"],
+    trim: "#fffdf8",
+    paint: [ { wall: "#9d8fe6", alt: "#f6d9ff", door: "#5a2f8a", roof: "#4b4468" }, { wall: "#7fb8f2", alt: "#fff0a8", door: "#c2387f", roof: "#3c4f74" },
+             { wall: "#e79be8", alt: "#b9e3ff", door: "#3b4fb0", roof: "#5b3f63" }, { wall: "#b7e07a", alt: "#fff3c4", door: "#7a3fa8", roof: "#3f5a4c" },
+             { wall: "#ff9f6b", alt: "#ffe2b8", door: "#7a2f6a", roof: "#5e4152" }, { wall: "#b04f9e", alt: "#ffd0ea", door: "#2f7fc4", roof: "#46395a" } ],
+    keep: ["plb46510,9062"] },
+  "University": {
+    one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Cranberry Saltbox", "Nantucket Cape", "Hollyhock Storybook", "Gambrel Dutch Colonial"],
+    two: ["Beacon Hill Georgian", "Heron Tudor", "Pasadena Airplane Bungalow", "Lafayette Second Empire"],
+    trim: "#eadfbe",
+    paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
+             { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
+             { wall: "#7f8f2f", alt: "#e0d08e", door: "#4b2a5c", roof: "#40392f" }, { wall: "#16707f", alt: "#dcc98c", door: "#c9572a", roof: "#30383a" } ],
+    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] } } };
+/* a kit house's livery in a hood's paint: the kit's own keys, so every drawer takes it; what is stone, iron, floor or a bloom stays */
+const _planLiv = new Map();
+function planHomeLiv(lib, hood, k){
+  const H = PLAN_HOMES.hoods[hood], e = LIB.get(lib); if(!H || !e || !e.liv) return null;
+  const key = lib + "|" + hood + "|" + k; let L = _planLiv.get(key); if(L) return L;
+  const c = H.paint[k % H.paint.length], to = { wall: c.wall, upper: c.alt, gable: c.alt, accent: c.door, band: c.door, shut: c.door, leaf: c.door, roof: c.roof, top: c.roof, trim: H.trim };
+  L = Object.assign({}, e.liv[k % e.liv.length]); for(const q in to) if(L[q] !== undefined) L[q] = to[q];
+  if(L.brick !== undefined && L.wall === undefined) L.brick = c.wall;             // (a brick house: its brick is its body)
+  if(L.stucco !== undefined) L.stucco = c.alt;
+  _planLiv.set(key, L); return L;
+}
+/* fn with a kit house wearing a hood's paint (put back after: the Flats' houses are the same entries) */
+function planHomePainted(lib, hood, k, sc, fn){
+  const e = LIB.get(lib), L = planHomeLiv(lib, hood, k); if(!L) return fn();
+  const was = e.liv, sc0 = e.sc; e.liv = [L]; if(sc) e.sc = sc; try { return fn(); } finally { e.liv = was; e.sc = sc0; }
+}
+/* how far straight out of a lot's front (e, along al) the kerb's paving line is */
+function planKerbOut(kerbs, e, al){
+  let best = Infinity; const x = e.ox + e.dv.x*al, y = e.oy + e.dv.y*al;
+  for(const K of kerbs){ if(x < K.bb[0] - 400 || x > K.bb[2] + 400 || y < K.bb[1] - 400 || y > K.bb[3] + 400) continue;
+    for(let k = 0; k < K.pts.length; k++){ const p = K.pts[k], q = K.pts[(k + 1) % K.pts.length], a = (p[0] - x)*e.dv.x + (p[1] - y)*e.dv.y, c = (q[0] - x)*e.dv.x + (q[1] - y)*e.dv.y;
+      if((a > 0) === (c > 0)) continue; const b0 = (p[0] - x)*e.rv.x + (p[1] - y)*e.rv.y, b1 = (q[0] - x)*e.rv.x + (q[1] - y)*e.rv.y, l = b0 + (b1 - b0)*a/(a - c); if(l > 0 && l < best) best = l; } }
+  return best;
+}
+/* a garage's drive out to the kerb: its two edges along the lot's front and how far the kerb stands past the walk's width (back), or null where
+   the kerb runs askew of it */
+function planDriveOf(kerbs, e, start, gar){
+  const sh = LIB.get(gar), dr = sh.drive[0], SC = sh.sc, mir = (e.dv.x + e.dv.y) <= 0 && sh.mirror !== false;
+  const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W;
+  return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
+}
+function planHomes(grid){
+  const P = grid && grid.plan; if(!P) return null;
+  if(P._homes) return P._homes;
+  const out = [], garden = [], HM = PLAN_HOMES, DEP = depotGeom().DD, G1 = "Street Garage", G2 = "Street Double Garage", HD = hoodShopD(G1), GD = 300*PLAN_HOMES.full, kerbs = plKit(P).kerbs;
+  const depots = depotsOf(grid).filter(d => d.plan).map(d => [[-60, 60], [d.cu.w + 60, 60], [d.cu.w + 60, -DEP - 60], [-60, -DEP - 60]].map(([a, b]) => { const q = depotWorld(d.cu, a, b); return [q.x, q.y]; }));
+  const tests = plLots(P).map(L => [[0, 0], [L.u.w, 0], [L.u.w, -hoodShopD(L.lib)], [0, -hoodShopD(L.lib)]].map(([a, b]) => [L.ux + L.e.dv.x*a + L.e.rv.x*b, L.uy + L.e.dv.y*a + L.e.rv.y*b]));
+  const mid = Q => Q.m || (Q.m = [(Q[0][0] + Q[2][0])/2, (Q[0][1] + Q[2][1])/2, Math.hypot(Q[0][0] - Q[2][0], Q[0][1] - Q[2][1])/2]);
+  const apart = (A, B) => { const ma = mid(A), mb = mid(B), dx = ma[0] - mb[0], dy = ma[1] - mb[1], rr = ma[2] + mb[2]; if(dx*dx + dy*dy > rr*rr) return true;
+    for(const Q of [A, B]) for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4], nx = q[1] - p[1], ny = p[0] - q[0];
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
+      if(a1 <= b0 || b1 <= a0) return true; } return false; };
+  const parks = plBlocks(P).list.filter(b => b.park || b.gap || b.edge);
+  for(const b of plBlocks(P).list){
+    const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood];
+    if(!S || b.type !== "housing" || b.park || b.gap || b.edge || S.keep.includes(b.key)) continue;
+    const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
+    /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
+    const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
+    let s0 = 0; for(let k = 0; k < n; k++) if(turn(k) > turn(s0)) s0 = k;
+    const F = [], cum = [0], runs = []; for(let i = 0; i < n; i++){ const k = (s0 + i) % n; if(!i || turn(k) > 0.45) runs.push([cum[i], 0]); F.push(b.fr[k]); cum.push(cum[i] + b.fr[k].len); runs[runs.length - 1][1] = cum[i + 1]; }
+    const kerbN = kerbs.filter(K => K.bb[0] < b.bb[2] + 400 && K.bb[2] > b.bb[0] - 400 && K.bb[1] < b.bb[3] + 400 && K.bb[3] > b.bb[1] - 400), LEN = cum[n]; runs.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+    const at = u => { u = ((u % LEN) + LEN) % LEN; let i = 0; while(i < n - 1 && cum[i + 1] < u) i++; const f = F[i], t = u - cum[i]; return [f.ox + f.dv.x*t, f.oy + f.dv.y*t]; };
+    /* (in the block, and not in a park or a site whose ground overlaps it) */
+    const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y));
+    const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
+    const deal = R => { const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
+      /* T: [house, scale, garage or null]; across the outline from u, its chord w wide; bow: how far the outline may stand off it */
+      const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw, D = HD*T[1]/PLAN_HOMES.full;
+        const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
+        const rv = { x: dy, y: -dx }; let lo = 0, hi = 0;
+        for(let t = 1; t < 16; t++){ const q = at(u + w*t/16), v = (q[0] - A[0])*rv.x + (q[1] - A[1])*rv.y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        if(hi - lo > bow) return 0;
+        /* (a chord shorter than the lot is wide -- across a corner -- slides in or out until the front fits) */
+        for(let o = (bow > HM.bow ? hi - 2 : lo - 1); o >= lo - (bow > HM.bow ? 200 : 9); o -= bow > HM.bow ? 16 : 8){
+          const ox = (A[0] + B[0])/2 - dx*w/2 + rv.x*o, oy = (A[1] + B[1])/2 - dy*w/2 + rv.y*o, e = { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true };
+          const quad = (a0, a1, d) => [[a0, 0], [a1, 0], [a1, -d], [a0, -d]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
+          const hs = gw && left ? gw : 0, gs = left ? 0 : hw, Q = [quad(hs + 2, hs + hw - 2, D)]; if(gw) Q.push(quad(gs + 2, gs + gw - 2, GD));
+          if(taken.some(t => Q.some(q => !apart(t, q)))){ if(bow > HM.bow) continue; return 0; }
+          if(!Q.every(inside)) continue;
+          if(gw && !planDriveOf(kerbN, e, gs, T[2])) return 0;
+          let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
+          const put = (lib, start, w1, sc, host) => { const sh = Object.assign({}, LIB.get(lib), { sc }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc;
+            got.push({ lib, host, hood, paint: k, sc, sh, e, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: bow > HM.bow,
+                       cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
+          put(T[0], hs, hw, T[1], null); if(gw) put(T[2], gs, gw, PLAN_HOMES.full, T[0]);
+          taken.push(...Q); cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
+        return 0; };
+      const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
+      for(const [r0, r1] of order){ let u = r0 + 10 + R()*HM.gap[0];
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(R() < HM.two){ const d = pick(S.two); T.unshift([d, big, G2]); }
+          let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
+          u += w ? w + HM.gap[0] + R()*(HM.gap[1] - HM.gap[0]) : HM.step; } }
+      /* the corners and bends (once, for the deal that is kept) */
+      const corners = () => { for(const bow of [80, 160, HM.cornerBow]) for(let u = 0; u < LEN; u += 60){ const one = pick(S.one); for(const t of [[one, big, null], [one, sm, null]]) if(place(u, t, false, bow)) break; } };
+      return { got, taken, cover, corners }; };
+    let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; }
+    best.corners(); out.push(...best.got);
+    /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
+    const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = [], lots = best.taken, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
+    for(let t = Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
+      if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
+      const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
+      mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }
+    garden.push(...mine);
+  }
+  const H = new Map(), GH = new Map(), put = (M, h, r) => { for(let i = Math.floor((h.cx - r)/BLOCK); i <= Math.floor((h.cx + r)/BLOCK); i++) for(let j = Math.floor((h.cy - r)/BLOCK); j <= Math.floor((h.cy + r)/BLOCK); j++){
+    const k = i + "," + j; if(!M.has(k)) M.set(k, []); M.get(k).push(h); } };
+  for(const h of out) put(H, h, h.r); for(const p of garden){ p.cx = p.x; p.cy = p.y; put(GH, p, 60); }
+  return (P._homes = { list: out, H, garden, GH });
+}
+/* THE PLAN'S HOUSES' DRIVES (hoodDrivewaysOf's records, so the apron, the way up, the car on it and the clear kerb are the Flats' own):
+   each garage's, out over the walk to the kerb line that runs past it, which is dropped there (plDriveCut). The frame is moved out so
+   the walk's width ends on the kerb; `back` is how far that left the lot behind (planDriveOf: no garage is placed where the kerb runs askew) */
+function planHomeDrives(grid){
+  const P = grid.plan; if(P._homeDrives) return P._homeDrives;
+  const out = [], kerbs = plKit(P).kerbs;
+  for(const h of planHomes(grid).list){ if(!h.host) continue;
+    const { e, u } = h, D = planDriveOf(kerbs, e, u.start, h.lib); if(!D) continue;
+    const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
+    plDriveCut(kerbs, K(al0), K(al1));
+    out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
+  }
+  return (P._homeDrives = out);
+}
+/* a house's front path past its lot: where along the front its door is, and how far out the walk begins */
+function planHomePathOf(grid, h){
+  const a = houseDoorOf(h.e, { shop: h.u.shop, w: h.u.w }).al*h.sc/(LIB.get(h.lib).sc || 1); let o = 0;
+  while(o < 420 && indIn(h.blk.poly, h.ux + h.e.dv.x*a + h.e.rv.x*o, h.uy + h.e.dv.y*a + h.e.rv.y*o)) o += 4;
+  h.path = { a, out: o };
+}
+/* the plan's houses whose lot (grown by m) holds a point: fn(home, lab a, lab b, scale) until it answers */
+function planHomeAt(grid, x, y, m, fn){
+  if(!grid || !grid.plan) return null;
+  const L = planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
+  for(const h of L){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
+    const sh = h.sh, q = hoodShopLab(h.e, h.u, sh, x, y), v = LIB.vol(h.lib), M = m/q.SC;
+    if(q.a < v.lot.a0 - M || q.a > v.lot.a1 + M || q.b < v.lot.b0 - M || q.b > v.lot.b1 + M) continue;
+    const r = fn(h, sh, v, q); if(r !== null) return r; }
+  return null;
+}
+function planHomeSolidAt(grid, x, y, R){
+  if(!grid || !grid.plan) return null;
+  for(const p of planHomes(grid).GH.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
+  return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
+}
+const PLAN_HOME_PLANT = { type: "housing", plant: true };
+/* how tall it is there (the x-ray's march): its roof, as hoodShopHeightAt answers a Flats house */
+function planHomeHeightAt(grid, x, y){
+  return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
+    if(z > 0){ const rz = LIB.roofAt(h.lib, q.a, q.b); if(rz !== null) z = Math.min(z, rz); }
+    return z*q.SC*(sh.zs === undefined ? 1.5 : sh.zs); });
+}
 /* which of the plan's blocks a point is in (or null): point in its outline */
 function plBlockAt(P, x, y){
   const L = plBlocks(P).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
@@ -290426,6 +290630,7 @@ function plFurniture(grid){
     for(let u = step*0.5; u < L.len; u += step*2.5){ if(R() > 0.35) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
       propSpawnState("bin", place("bin", sp), R, () => {}); }
   });
+  { const HD = planHomeDrives(grid); for(let i = out.length - 1; i >= 0; i--) if(HD.some(d => { const q = driveFrame(d, out[i].wx, out[i].wy); return q.al > d.al0 - T2 - 60 && q.al < d.al1 + T2 + 60 && q.lat > -20 && q.lat < SIDEWALK_W + 20; })) out.splice(i, 1); }   // (off the houses' drives)
   { const DD = diDrives(); for(let i = out.length - 1; i >= 0; i--) if(DD.some(D => { const dx = out[i].wx - D.x, dy = out[i].wy - D.y; return Math.abs(dx*D.e[0] + dy*D.e[1]) < D.w + T2 + 80 && Math.abs(dx*D.n[0] + dy*D.n[1]) < SIDEWALK_W + 60; })) out.splice(i, 1); }   // (off the drive-in's driveways; taken out after, so every other prop keeps its place and key)
   const H = new Map(); for(const pr of out){ const k = Math.floor(pr.wx/BLOCK) + "," + Math.floor(pr.wy/BLOCK); if(!H.has(k)) H.set(k, []); H.get(k).push(pr); }
   return (P._furn = { list: out, H });

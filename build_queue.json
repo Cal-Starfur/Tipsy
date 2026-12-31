@@ -124,6 +124,42 @@
 "note": "Renamed Sugar Hill in the game 2026-12-28. Sir, 2026-12-28: \"sugar hill should open with other missions that work into it with slices.\" So the eight seaside follow-ups go to the coast and stop opening Sugar Hill; the coast sites (eight short stretches of the Strand, the Flats' south edge to Pier Plaza, is the build's suggestion) go on the city map first. After ul-sugar-missions, or nothing would open Sugar Hill."
 },
 {
+"id": "ul-s1-houses",
+"title": "Season 1 houses: Sugar Hill's and University's house blocks filled (planHomes): rows, cottages, corner houses and shared gardens fitted to each block's shape, each hood in its own colours, never the Flats'",
+"deps": [
+"ul-snap"
+],
+"status": "built",
+"note": "Sir, 2026-12-31: \"they need to be different colors from the ones in the flats\"; \"identifying ways to fit houses that work with the shape\".",
+"spec": "docs/unlock-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-s1-house-life",
+"title": "Season 1 houses lived in: deliveries to their doors, residents, addresses (planHomes' houses are buildings only today)",
+"deps": [
+"ul-s1-houses"
+],
+"status": "pending",
+"spec": "docs/unlock-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
+"id": "ul-later-houses",
+"title": "The later hoods' houses: a kit list and paint set a hood in PLAN_HOMES, when each season comes up, none in another hood's colours",
+"deps": [
+"ul-s1-houses",
+"ul-s1-rest"
+],
+"status": "blocked",
+"note": "waits for the season before it",
+"spec": "docs/unlock-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
 "id": "ul-s1-blocks",
 "title": "Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout",
 "spec": "docs/unlock-plan.md",
@@ -133,7 +169,8 @@
 "ul-boardwalk"
 ],
 "status": "pending",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "Houses built 2026-12-31 (ul-s1-houses); shops, corner buildings and lots are left."
 },
 {
 "id": "ul-s1-junctions",

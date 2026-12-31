@@ -304,7 +304,11 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   (`PLAN_GAPS`, `planGap(grid, name)`; the kept sites' missing rim is laid again in `spKeepCut`), last in `plBlocks(P).list` so no block's number moved; the track
   is `KG`, the car wash `CW`.
 - **Fixed already:** the follow-ups' van sites (`fuPlanEdge`, 2026-12-17). Gifts still survey the plan's hoods.
-- **Not built yet on the plan (stage 6):** its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
+- **Built (2026-12-31): the houses of Sugar Hill and University** (`PLAN_HOMES`, `planHomes`). Fitted to each block's shape, in this order: rows
+  square to the frontages that bend gently; cottages (the same kit houses at scale 1.0, doors true size) where a full lot does not fit; corner houses facing
+  out of a corner or bend; shared gardens in what is left. A garage takes only its own depth. Each hood has its own houses and its own paint,
+  never the Flats' colours; a new hood is a line in `PLAN_HOMES.hoods`. Blocks the city plan map gives to a school, campus or dorms are in `keep`.
+- **Not built yet on the plan (stage 6):** (Sugar Hill's and University's houses apart) its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
   measures the Flats): `round` (Old Town's roundabout), `otriv` (a bridge over the Palma River), `ovpass` (an overpass), `kworks` (Kickstand
