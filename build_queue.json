@@ -6587,8 +6587,8 @@
 "deps": [
 "mt-byways"
 ],
-"status": "pending",
-"note": "Decided (Sir, 2026-12-30): a timbered adit at each lookout (timber portal into a rock face, rails coming out, a lantern). A new robot works the line: an autonomous rail mine bot (\"auto mouse rail mine bot\"), and Tipsey can drive the rails too. ON HOLD (Sir, 2026-12-30: \"Hold off on the mine I want it to be 3d like the race corse and feel like a donkey Kong level how it plays\"): when built it is a 3D run like the kart league's course, playing as a mine-cart rail run -- jumps over broken track, ducking, switching rails, speed dips -- our own level and look, not a copy of any game's."
+"status": "built",
+"note": "Decided (Sir, 2026-12-30): a timbered adit at each lookout (timber portal into a rock face, rails coming out, a lantern). A new robot works the line: an autonomous rail mine bot (\"auto mouse rail mine bot\"), and Tipsey can drive the rails too. ON HOLD (Sir, 2026-12-30: \"Hold off on the mine I want it to be 3d like the race corse and feel like a donkey Kong level how it plays\"): when built it is a 3D run like the kart league's course, playing as a mine-cart rail run -- jumps over broken track, ducking, switching rails, speed dips -- our own level and look, not a copy of any game's. BUILT (Sir, 2026-12-30: \"lets dive into this build\"): the Old Seam Mine (MINE, MINE_COURSE): timbered adits at both lookouts with Whisker and its tub (Go in), a 3D rail run with gaps, rockfalls, a tight bend that tips him if taken fast, a switch, two cavern trestles over a lake, 130 nuggets, lantern checkpoints; out at the other adit; the miner's lamp the first time through."
 },
 {
 "id": "flats-16-doorway",
@@ -6613,6 +6613,17 @@
 "deps": [],
 "status": "built",
 "note": "The fifth (Cone Slalom's Retry) was in a retired copy nobody can open; the live race already has Try again and Not now."
+},
+{
+"id": "mt-mine-more",
+"title": "Old Seam Mine follow-ups: play it on the iPad and tune the course (speed, gaps, checkpoints), sounds (rails, the hop, nuggets, the cavern), the adits' lanterns lit at night",
+"spec": "From building the mine run",
+"group": "mt",
+"deps": [
+"mt-mine"
+],
+"status": "pending",
+"note": ""
 }
 ],
 "meta": {
