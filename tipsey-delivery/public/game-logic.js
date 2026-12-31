@@ -248191,7 +248191,7 @@ class WorldScene extends Phaser.Scene {
     const hip = (() => { const v = mulberry32((hash ^ 0x5ea7b0) >>> 0)(); return (kid ? 0.3 : 1)*(0.08 + 0.82*v*v + (her ? 0.1 : 0)); })();
     const TS = hv ? [[-0.06, 0.82, 1.02 + 0.06*hip, 0.02 - 0.09*hip], [0.08, 0.85, 1.11, 0.09 - 0.05*hip], [0.34, 0.82, 1.16, 0.15], [0.62, 0.78, 1.05, 0.07], [0.83, 0.73, 0.94, 0], [0.945, 0.59, 0.75, 0], [1.02, 0.36, 0.5, 0]]
       : her ? [[-0.06, 0.83, 0.98 + 0.08*hip, 0.02 - 0.12*hip], [0.08, 0.83, 1.03 + 0.03*hip, 0.02 - 0.07*hip], [0.34, 0.73, 0.92, 0.02], [0.62, 0.74, 1.04, 0.04], [0.83, 0.68, 0.93, 0], [0.945, 0.53, 0.75, 0], [1.02, 0.36, 0.53, 0]]
-      : [[-0.06, 0.78, 0.98 + 0.06*hip, -0.09*hip], [0.08, 0.78, 1.03 + 0.02*hip, -0.05*hip], [0.34, 0.75, 1.0, 0], [0.62, 0.76, 1.03, 0], [0.83, 0.73, 0.95, 0], [0.945, 0.59, 0.77, 0], [1.02, 0.38, 0.56, 0]];   // (slim enough that the arms hang beside it, never laid over it)
+      : [[-0.06, 0.78, 0.98 + 0.06*hip, -0.09*hip], [0.08, 0.78, 1.03 + 0.02*hip, -0.05*hip], [0.34, 0.75, 1.0, 0], [0.62, 0.75, 1.03, 0], [0.83, 0.7, 0.95, 0], [0.945, 0.59, 0.77, 0], [1.02, 0.38, 0.56, 0]];   // (slim enough that the arms hang beside it, never laid over it)
     const TR = TS.map(s => [0, s[3]*RB, hipH + s[0]*TH, s[1]*RA, s[2]*RB]), TE = 2/2.6, TF = F.smooth(TR, 6);
     const at = h => { let i = 0; while(i < TF.length - 2 && TF[i + 1][2] < h) i++; const p = TF[i], n = TF[i + 1], t = Math.max(0, Math.min(1, (h - p[2])/((n[2] - p[2]) || 1))); return p.map((v, k) => v + (n[k] - v)*t); };
     const pw = (v, e) => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e);
@@ -248221,7 +248221,7 @@ class WorldScene extends Phaser.Scene {
     /* ---- a sleeve, the arm in it and the hand: S the shoulder, E the elbow, W the wrist */
     const mid = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t, p[2] + (n[2] - p[2])*t], AK = build.armW/7;
     /* (shoulders in proportion, a woman's smaller than a man's: Sir, 2026-12-31, "femails can have smaller shoulders too", "the mens shoulders should be down sized too they are huge": how far the arm is set in, and how full its cap is) */
-    const SHN = kid ? 1 : her ? 2.4 : 1.4, SHK = (kid ? 0.86 : her ? 0.76 : 0.8)*(hv ? 0.92 : 1); let trunkH = null, torsoDone = false; const farCaps = [];
+    const SHN = kid ? 1 : her ? 2.4 : 1.8, SHK = (kid ? 0.86 : her ? 0.76 : 0.8)*(hv ? 0.92 : 1); let trunkH = null, torsoDone = false; const farCaps = [];
     /* THE SHOULDER RUNS INTO THE BODY (Sir, 2026-12-31: "improve the way the shoulder meets the body so its not got a seperationg line", then "i dont think it needs that new shape you added in"): sleeve and shirt are one cloth. The top of the sleeve takes the shirt's own tone
        where they meet (lit on the lit side, in shade on the other) and its outline is laid only where it stands outside the trunk; the trunk's own only where it is outside a far sleeve laid before it. Nothing is laid over the join */
     const trunkTop = () => trunkH || (trunkH = (() => { const P = []; for(const r of TF) if(r[2] > hipH + TH*0.74) for(let i = 0; i < 12; i++) P.push(G(...onT(i/12*Math.PI*2, r[2], 0))); return convexHull(P).slice(); })());
