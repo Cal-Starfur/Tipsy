@@ -1158,3 +1158,6 @@ graph LR
 
 ## Ideas
 - [!] `museum-night` Night at the museum (Tidewater Museum, The Flats): a story set in the museum after dark -- IDEA only, not a guard shift (the Flats keeps Night Watch as its one shift) (IDEA only (Sir, 2026-12-31: "We don't need a second in the flats but I would like a night at the museum mission to happen but that will have to just be an idea for now"). Its daytime story is docs/museum-mission.md (The Last Bone).) [Sir, 2026-12-31: "I would like a night at the museum mission to happen"]
+
+## Built, awaiting your test -- Driftwood Skate Park
+- [?] `skatepark-dog-fence` Driftwood Skate Park's pavement (and every street): a bumped dog or walker runs off only as far as there is room -- along the pavement, short of the park's glass fence, a wall or a shop front -- never into it, and lies down clear of it (fleeRoom); the pair stay where they were left while he is away [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2) [Sir, 2026-12-31: "This dog is intersecting the fence that's an issue and they were there when I left to do the mission they should be there when I get back"]

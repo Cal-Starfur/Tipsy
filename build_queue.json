@@ -7057,6 +7057,15 @@
 "deps": [],
 "status": "pending",
 "note": "The gangs themselves are SHIFT_GANGS / shiftGangLook (built 2026-12-31; line-up: node tools/review/shift_gangs.js --png dir)."
+},
+{
+"id": "skatepark-dog-fence",
+"title": "Driftwood Skate Park's pavement (and every street): a bumped dog or walker runs off only as far as there is room -- along the pavement, short of the park's glass fence, a wall or a shop front -- never into it, and lies down clear of it (fleeRoom); the pair stay where they were left while he is away",
+"spec": "Sir, 2026-12-31: \"This dog is intersecting the fence that's an issue and they were there when I left to do the mission they should be there when I get back\"",
+"group": "Built, awaiting your test -- Driftwood Skate Park",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2"
 }
 ],
 "meta": {
