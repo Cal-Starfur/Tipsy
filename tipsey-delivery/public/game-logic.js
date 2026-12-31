@@ -297618,7 +297618,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     else if(o.rest === s){ hd = [13, s*9, zc - 1]; bend = [0, s, -0.5]; }
     rodArm(sh, hd, 11, bend, () => claw(hd[0], hd[1], hd[2], o.rest === s)); };
   if(o.world){ const ph = o.walk || 0, k0 = S.kScale(), p0 = S.P(0, 0, 0); g.fillStyle(0x000000, 0.18); g.fillEllipse(p0.x, p0.y, 36*k0, 18*k0);
-    const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, ft = [st, s*5.5, 6 + lift]; rodArm([0, s*5, zf + 2], ft, 10, [1, 0, 0], () => pc(5.5, 3.8, ft[0] + 1.5, s*5.5, ft[2] - 6, ft[2], R.dark, 1)); };
+    const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, y = s*6.5, ft = [st, y, 7 + lift];   // (Sir, 2026-12-31: "What's up with Rusty's feet?" -- the legs had been all but hidden under him, the boots one dark lump: now longer, apart, and a boot each with a sole, a toe cap and a steel ankle)
+      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { pc(4.6, 3, ft[0] + 2, y, ft[2] - 7, ft[2] - 5.5, [0x1e2024, 0x1e2024, 0x16181b], 0.6); pc(4.2, 2.7, ft[0] + 1.6, y, ft[2] - 5.5, ft[2] - 1, R.dark, 1.2); pc(2, 2.5, ft[0] + 4.2, y, ft[2] - 5.5, ft[2] - 2.2, R.steel, 1); joint([ft[0], y, ft[2]], 2.2, R.steel); }); };
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
@@ -297888,7 +297889,7 @@ function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of m
    box and in they go (the cart hitched behind: mnCartDraw). Out at the Traverse Lookout he hops down in front of him, thanks him, says goodbye
    and walks back to his wagon, left on that adit's rails, where he stays (his bot stays broken down at the first). After the win, Go in at either adit (the place
    itself) takes him in again, Rusty along */
-const MN_RU = { adit: 0, leg: 16, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
+const MN_RU = { adit: 0, leg: 25, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
 MN.ru = { stage: 'wait', M: null, armed: true };
 function mnRuHome(i){ const A = mnAdits()[i]; return A ? { x: A.mx + MN_RU.home[0], y: A.my + MN_RU.home[1], z: A.z } : null; }
 function mnRuBay(){ const A = mnAdits()[MN_RU.adit]; return A ? { x: A.mx + MN_RU.cartU, y: A.my, z: A.z } : null; }   // (HIS CART IS THE TRIGGER, as a rival is -- Sir, 2026-12-31: "Let's make Rusty's cart the rival. So it will be the trigger": the lamp over it, stop beside it)
