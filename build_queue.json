@@ -583,15 +583,15 @@
 },
 {
 "id": "rr-midnight",
-"title": "Midnight Racing Club: eleven street races, one on the streets of each hood past the Flats, shut to traffic for the race; five laps, an overpass in each, no shortcuts",
-"spec": "Sir, 2026-12-31: \"we will need 11 that fit the hoods ... let's plot tracts in the ho[o]ds that are fun and if we need to a[dd] over passes or hairpins we can because very little is set in [st]one on the map\"; \"It should be real streets but also feel free to make adjustments to make it work ... shut down to traffic on race day\"; \"No short cuts in the tracks that's lame\"; \"each hood gets a race\"; then, of the eleven plotted: \"These are to be part of the midnight racing club.\"",
+"title": "Midnight Racing Club, run by Axle, only at night: eleven street races, one on the streets of each hood past the Flats, shut to traffic for the race; five laps, an overpass in each, no shortcuts",
+"spec": "Sir, 2026-12-31: \"we will need 11 that fit the hoods ... let's plot tracts in the ho[o]ds that are fun and if we need to a[dd] over passes or hairpins we can because very little is set in [st]one on the map\"; \"It should be real streets but also feel free to make adjustments to make it work ... shut down to traffic on race day\"; \"No short cuts in the tracks that's lame\"; \"each hood gets a race\"; then, of the eleven plotted: \"These are to be part of the midnight racing club.\" Then: \"yes only at night and axle runs it\".",
 "deps": [
 "gap-kart-race"
 ],
 "status": "blocked",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "2026-12-31 (plotted, not built): Eleven hood tracks, street courses shut to traffic on race day, plotted and waiting on Sir (docs/kart-league/hood-tracks.png, the lines in hood-tracks.json, working names): Sugar Switchback (Sugar Hill), Cobble River (Old Town), Kickstand Cross (Scooter Row), Roundabout Run (University), Freight Line (Warehouse Dist.), Golden Eight (Sunset Terrace), Cliffside Climb (The Bluffs), Summit Bridges (Meridian Hts.), Grocer Gauntlet (Market Dist.), Harbor Hop (Little Harbor), Palm Flyover (Palm Gardens); each crosses over itself once, four of them on the city's own overpass (Scooter Row, Warehouse Dist., The Bluffs, Palm Gardens), with new road where the lap needs it. Raced in the league's engine and chase view (rr-league, races.md RK25). Open for Sir: whether the club races only at night; who runs it, and where in each hood its race starts."
+"note": "2026-12-31 (plotted, not built): Eleven hood tracks, street courses shut to traffic on race day, plotted and waiting on Sir (docs/kart-league/hood-tracks.png, the lines in hood-tracks.json, working names): Sugar Switchback (Sugar Hill), Cobble River (Old Town), Kickstand Cross (Scooter Row), Roundabout Run (University), Freight Line (Warehouse Dist.), Golden Eight (Sunset Terrace), Cliffside Climb (The Bluffs), Summit Bridges (Meridian Hts.), Grocer Gauntlet (Market Dist.), Harbor Hop (Little Harbor), Palm Flyover (Palm Gardens); each crosses over itself once, four of them on the city's own overpass (Scooter Row, Warehouse Dist., The Bluffs, Palm Gardens), with new road where the lap needs it. Raced in the league's engine and chase view (rr-league, races.md RK25). Axle runs it, and it races only at night: he is there, and a race can be started, after dark only. Open for Sir: which track is built first, and Axle's place in each hood."
 },
 {
 "id": "look-3d",
