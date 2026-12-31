@@ -26647,14 +26647,21 @@ function pocketHandOff(scene, pk, door, enter){
   if(!enter && (pk.houseApart || pk.houseOf) && (door.remap || pk.houseOf)){ const hp = pk.houseOf ? POCKETS.find(q => q.name === pk.houseOf) : pk; if(hp) scene._homeYard = { pk: hp, x: nx, y: ny }; }
   /* the camera by the offset alone, not by his step through the doorway:
      the street holds still on the screen and he moves through the door */
-  /* (a turned room: the camera by his own step between the frames -- and the bend at his street place, which the room's frame takes in
-     drawWorld and the street's camera carries) */
+  /* (a turned room: the camera by his own step between the frames -- and, any room, the bend at his street place, which the street's camera
+     carries and the room's, off the map, does not: carried by the offset alone the camera glided after him the bend's width as he was taken in
+     -- 130 px at the Animal Shelter, 220 at the North Tower's east pair, Sir 2026-12-31: "why does everything move") */
   let bx = 0, by = 0;
-  if(T && BEND.on){ const sx = enter ? ow.px : tx, sy = enter ? ow.py : ty, q = bendXY(sx, sy); bx = (q.x - sx)*(enter ? -1 : 1); by = (q.y - sy)*(enter ? -1 : 1); }
-  const cx = T ? tx - ow.px + bx : enter ? -sh.dx - rz : sh.dx + rz, cy = T ? ty - ow.py + by : enter ? -sh.dy - rz : sh.dy + rz;
+  if(BEND.on){ const sx = enter ? ow.px : tx, sy = enter ? ow.py : ty, rx = enter ? tx : ow.px, ry = enter ? ty : ow.py;   // (his street place and his room place)
+    const q = bendXY(sx, sy), qsx = q.x - sx, qsy = q.y - sy, r = bendXY(rx, ry), qrx = r.x - rx, qry = r.y - ry;   // (bendXY's answer is one shared object: read before the next)
+    bx = (qrx - qsx)*(enter ? 1 : -1); by = (qry - qsy)*(enter ? 1 : -1); }
+  const cx = (T ? tx - ow.px : enter ? -sh.dx - rz : sh.dx + rz) + bx, cy = (T ? ty - ow.py : enter ? -sh.dy - rz : sh.dy + rz) + by;
   ow.px = nx; ow.py = ny;
   ow.sfcCommit = null; ow.solidOn = new Set(); ow.flatOn = new Set(); ow.inContact = false;
   scene.botX = nx; scene.botY = ny; scene.camX += cx + jx; scene.camY += cy + jy;
+  /* (a room up on a shelf: his height steps by its rise as the camera's x and y do, so the camera's height is carried by his step too -- left to
+     glide after it, he dropped 66 px on the screen as he crossed the North Tower's doors and rose back: the "step down", 2026-12-31; moved here,
+     with the x and y, as the snap they are -- the frame's queued ease is dropped for it) */
+  if(rz && Number.isFinite(scene.camZ)) scene.camZ += enter ? -rz : rz;
   scene._inside = enter ? pk : null;
   if(typeof document !== "undefined") document.body.classList.toggle("tpInside", enter);
   pocketInsideChanged(scene);
@@ -38502,8 +38509,11 @@ const CGN = (() => {
     x0: sh.span[0] + 30, x1: sh.span[1] - 30, y1: T.y1 - 30, y0: T.y1 - 30 - 740, rise: COVE.H*1.5,
     name: 'Cove Grove North Tower Lobby', lifts: [82, 190, 298], liftHalf: 44, liftDeep: 110 };
   R.A = x => x - ox; R.B = y => oy - y;
-  /* (the doorways' floor, at the podium's height: 30 into the tower's face -- coveZ) */
-  R.porch = [sh.span[0], sh.span[1], T.y1 - R.deep - 2, T.y1 + 1];
+  /* (the doorways' floor, at the podium's height, 30 into the tower's face, and on under the lobby, whose floor is the podium's too -- coveZ.
+     It stopped at the doorways' 30: taken in 22 past the glass now (W32, flats #16), his nose's slope sample 24 ahead read the tower's foot
+     at the street's 0 behind them, and he pitched 0.42 nose-down as he crossed either pair, the frame he was taken in (Sir, 2026-12-31:
+     "a step down in this entrance") -- the tower is solid there to all but him) */
+  R.porch = [sh.span[0], sh.span[1], R.y0, T.y1 + 1];
   return R;
 })();
 /* the north tower's solids in its cell's lab: the tower whole but at its two pairs, each a doorway 30 deep (the room's own wall) so he drives up
@@ -60306,7 +60316,7 @@ function coveZ(x, y){
   }
   for(const r of COVE.podium) if(_inR(r, x, y)) return Hw;
   if(_inR(CGN.porch, x, y)) return Hw;                            // (the north tower lobby's doorways, 30 into its face: wk-cove-north)
-  if(x >= GWB.X1 - 2 && x <= GWB.face && Math.abs(y - GWB.door) <= GWB.half + 2) return Hw;   // (the Grove Wine Bar's doorway, cut into the tower at the deck's height: wk-cove-plaza)
+  if(x >= GWB.X0 && x <= GWB.face && Math.abs(y - GWB.door) <= GWB.half + 2) return Hw;   // (the Grove Wine Bar's doorway, cut into the tower at the deck's height: wk-cove-plaza -- and on under its room's lane, as the north tower's porch, so he does not nod down the frame he is taken in 22 past the glass)
   return 0;
 }
 function coveSlope(x, y, yaw){
@@ -274400,17 +274410,24 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     });
     /* outside: the full door, while anyone is at it -- and shut too on an entry seen into (`see`: the Animal Shelter's, flats #16), whose painted
        door is cut out of the building's piece for the room behind it */
+    /* (THE CROSS-FADE, going in or out (Sir, 2026-12-31: the Shelter's leaves "paint over the wall and east window"): the full door, cut to the
+       opening, holds full while the shell is still mostly there (oa) and the half door comes in only once it is mostly gone (ia) -- the half door
+       is not cut to the opening (from inside the room is open round it), so laid over the street at full strength its leaves, swung in behind
+       the front wall, stood on the wall and the east window beside the doorway) */
+    const oa = Math.min(1, 3*hsk), ia = Math.max(0, 1 - 3*hsk);
+    const putA = (g, a, held, k2, x, y, fn) => held ? (a < 1 ? (this._bcAlpha = a, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn))
+      : (a < 1 ? this.withAlpha(g, a, () => fn(g)) : fn(g));
     if(hsk > 0.002 && (u > 0.001 || ent.see)){
-      const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v, fade = (g, fn) => hsk < 1 ? this.withAlpha(g, hsk, fn) : fn();
+      const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v;
       const q = fr.toWorld(d.a, d.b), held = u > 0.999 || u < 0.001, st = u < 0.001 ? "|shut|" : "|open|";   // (held open or shut: through the cache, as a still thing; live only while it moves)
-      const put = (g, k2, x, y, fn) => held ? (hsk < 1 ? (this._bcAlpha = hsk, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn)) : fade(g, () => fn(g));
+      const put = (g, k2, x, y, fn) => putA(g, oa, held, k2, x, y, fn);
       if(!ent.see) vq.push({ depth: cap(Math.min(legs[0].depth, legs[1].depth)) - 2e-3, fn: (g) => put(g, key + st + "dark", q.x, q.y, draw(-1, u)) });   // (the opening's dark: none where the room is seen through it)
       legs.forEach(L => vq.push({ depth: cap(L.depth), fn: (g) => put(g, key + st + L.pick, L.m.x, L.m.y, draw(L.pick, u)) }));
     }
     /* inside: the half door */
-    if(inside && d.cut != null) legs.forEach(L => {
+    if(inside && d.cut != null && ia > 0.001) legs.forEach(L => {
       const fn = draw(L.pick, u, d.cut);
-      vq.push({ depth: L.depth, fn: (g) => (u < 0.001 || u > 0.999) ? this.bcDraw(g, key + "|half|" + L.pick + "|" + (u > 0.5 ? 1 : 0), L.m.x, L.m.y, fn) : fn(g) });
+      vq.push({ depth: L.depth, fn: (g) => putA(g, ia, u < 0.001 || u > 0.999, key + "|half|" + L.pick + "|" + (u > 0.5 ? 1 : 0), L.m.x, L.m.y, fn) });
     });
   }
   shopDoorLeafKeys(d, k){

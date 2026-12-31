@@ -6659,13 +6659,13 @@
 },
 {
 "id": "flats-16-followups",
-"title": "Flats #16 follow-ups: the North Tower lobby's second door clips him for a frame in its doorway; check the Animal Shelter's east leaf from inside",
+"title": "Flats #16 follow-ups: the Animal Shelter's pair no longer over its wall and east window going in or out; the North Tower's doors level (no nod or drop), and no camera slide taken in under the bend",
 "group": "Flats consistency audit",
 "deps": [
 "flats-16-doorway"
 ],
-"status": "pending",
-"note": "Seen in the #16 clips (2026-12-31): crossing the Cove Grove North Tower lobby's front-e doorway (lat about -12, just before he is taken in) Tipsey is drawn cut along a diagonal for a frame or two (the room's floor over his far side); the lobby's first door does not do it. And the Animal Shelter's half door from inside: its east leaf may swing toward the street rather than into the room -- look at it on the iPad."
+"status": "built",
+"note": "Built 2026-12-31. THE SHELTER'S PAIR (Sir: \"the door draws over the exterior\"): both leaves always swung in (measured: free edges inside the front plane, up-right of their jambs); what stood on the wall and the east window was the half door from inside, which is not cut to the opening, laid over the street at full strength while the shell faded. hlSwingPair now cross-fades: the full door (cut to the opening) holds while the shell is over a third there, the half door comes in only below that; the Ballroom's pair the same. THE NORTH TOWER'S STEP DOWN: coveZ's raised doorway floor (CGN.porch) stopped 30 into the face; taken in 22 past the glass, his slope sample 24 ahead read the tower's foot at 0 and he nodded 0.42 nose-down at either pair; the porch now runs on under the lobby (and the Grove Wine Bar's under its lane). The drop: pocketHandOff moved the camera's x and y by the room's rise but left its height to glide (66 px down and back); it now steps camZ by the rise too. THE CAMERA SLIDE: the street's camera carries the bend at his place, the room's does not; the hand-off moved it by the room's offset alone (turned rooms aside), so the camera slid the bend's width after him (130 px at the Shelter, 220 at the North Tower's east pair); it now adds the bend for every room. The diagonal at the North Tower's second door is the jamb and the parked leaf in front of his rear corner as he crosses the door's plane (the same at the first door): real occlusion, left."
 },
 {
 "id": "flats-16-ghost",
