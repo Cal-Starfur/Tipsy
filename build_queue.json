@@ -6624,6 +6624,24 @@
 ],
 "status": "pending",
 "note": ""
+},
+{
+"id": "carousel-riders",
+"title": "Carousel riders (Sir, 2026-12-31: \"The carousel should at the appropriate time have riders\"): once Carousel Lights is won, 10 am to 10 pm two lots of eight take turns riding, getting on and off at each stop; in along the pavement at opening, home at closing",
+"spec": "docs/kits/people.md",
+"group": "People",
+"deps": [],
+"status": "built",
+"orig_group": "People"
+},
+{
+"id": "swing-hands",
+"title": "Swing hands (Sir, 2026-12-31: \"hands don't stay on the line how they should\"): the children on the Tide Pool Elementary swings hold their chains the whole way",
+"spec": "docs/kits/people.md",
+"group": "People",
+"deps": [],
+"status": "built",
+"orig_group": "People"
 }
 ],
 "meta": {

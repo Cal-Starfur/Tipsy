@@ -37602,6 +37602,16 @@ const HELD_THINGS = {
 /* WHERE A POSED HAND IS, in the world (people-arms-sweep): the near hand (i 1) or the far (i 0) of a person at (ax, ay) turned thW in this pose, as
    armsHands places it -- for what is drawn apart from the body and must leave from the hand: a carry's callback (carryCall), a kite's line.
    null: the pose does not set that arm */
+/* A HAND PUT ON SOMETHING (Sir, 2026-12-31, the swings: "the kids hands don't stay on the line how they should"): the [lift, bend, out] that lay an
+   arm's hand at a (out from the middle, + its own side), b (forward), h (over the shoulder, + up), in the body's frame; w: the waist's bend, whose
+   turn is taken off first; grip: a closed fist (pose.clasp), its middle nearer the wrist. Feed it the chain, the pole, the rail -- never a pose tried by eye */
+function armsPut(build, a, b, h, w, grip){
+  if(w){ const dh = build.torsoH - 1 + h, c = Math.cos(w), n = Math.sin(w), b0 = b*c - dh*n; h = b*n + dh*c - (build.torsoH - 1); b = b0; }
+  const S1 = build.armLen*0.48, F1 = build.armLen*0.52 + (grip ? 1.4 : ARMS_USE.hand), da = a - (build.torsoW/2 - 1), hp = -Math.hypot(da, h)*(h > 0 && Math.abs(da) < 1 ? -1 : 1), out = Math.abs(da) < 1 ? 0 : Math.atan2(da, -h);
+  const c1 = v => Math.max(-1, Math.min(1, v)), d = Math.min(Math.max(Math.hypot(b, hp), Math.abs(S1 - F1) + 0.5), S1 + F1 - 0.5), th = Math.atan2(b, -hp);
+  const al = Math.acos(c1((S1*S1 + d*d - F1*F1)/(2*S1*d))), be = Math.acos(c1((F1*F1 + d*d - S1*S1)/(2*F1*d)));
+  return [(th - al)/LIFT_MAX_ANGLE, al + be, out];
+}
 function armsHandAt(ax, ay, thW, build, pose, i){
   const A = pose && pose.lift && pose.lift[i] != null ? armsHands(pose, build, null) : null, q = A && A[i]; if(!q) return null;
   const cs = Math.cos(thW), sn = Math.sin(thW), side = (Math.sign(cs + sn) || 1)*(i ? 1 : -1), sa = side*Math.abs(q.a), hb = q.b - ARMS_USE.hand*0.5;
@@ -65446,7 +65456,7 @@ function clSolid(x, y, R){
    rounding board and up the canopy's ribs, glowing at night (glowInWorld). Round, as the Sierra Vista fountain is: only the faces
    toward the eye; one piece keyed at its middle (nothing stands in it: solid to the deck's edge), painted back to front -- the deck
    (cached), the far horses (live), the column (cached), the near horses (live), the canopy (cached), the bulbs (live). */
-const CL_CAR = { R: 250, deck: 22, Rh: [190, 128], n: [12, 8], col: 44, eave: 226, band: 30, Rc: 272, apex: 322, N: 24, turnMs: 15000 };
+const CL_CAR = { R: 250, deck: 22, Rh: [190, 128], n: [12, 8], col: 44, eave: 272, band: 30, Rc: 272, apex: 368, N: 24, turnMs: 15000 };
 const CL_CAR_ST = { ang: 0, spd: 0, t: 0 };
 function clCar(){
   if(clCar.c) return clCar.c;
@@ -65480,19 +65490,116 @@ function clCarPlan(g){
 }
 function clCarOpen(){ return clDone() || (clRunning() && FU.run.stage === 'gone'); }
 function clCarTurning(){ const h = walkinClockHour(); return clCarOpen() && h >= 10 && h < 22; }
-function clCarLit(){ const h = walkinClockHour(); return clCarOpen() && (h >= 18 && h < 22 || nightLevel() > 0.3 && h >= 17); }
-/* the turn, eased up to speed and down to a stop (never jumps) */
+function clCarLit(){ const h = walkinClockHour(); return clCarOpen() && (h >= 18 && h < 22 || nightLevel() > 0.3 && h >= 17 || CL_RIDE.folk.length > 0 && (h >= 18 || h < 6)); }   // (and till the last ride's people are out)
+/* THE RIDES (Sir, 2026-12-31: "The carousel should at the appropriate time have riders"): while it is open (10 to 10) it runs by the ride. Two lots of
+   eight take turns: one lot up on the outer horses, a hand or both on the brass pole; the other stood inside the fence round the deck, watching. Three
+   turns, it eases to a stop, the riders climb down and go to their places, the ones waiting go up, and it is off again -- children for the most part by
+   day, grown-ups in the evening (CL_RD.kids). Nobody appears or goes in sight: a lot is dealt only while the carousel is off the screen; opened in front
+   of him they walk in along the pavement and up the gate's walk, from out of sight; after the last ride they walk out the way they came.
+   Each lot has its side of each horse to stand (7.5 degrees either way), so the ones getting down never cross the ones going up.
+   CL_RIDE: ph 'shut' | 'ride' | 'off' | 'on' | 'out', t ms into it, cur the lot riding (null: nobody yet), folk each { g, i the horse, L, m what they are
+   doing, s ms or, walking the long way, how far along it } */
+const CL_RD = { n: 8, turns: 3, ease: 2500, side: Math.PI/24, stand: 292, foot: 219, seat: [-10, 17], lean: -0.14, hop: 750, gap: 260, v: 0.065, kids: [0.7, 0.3], eve: 17, near: 74 };
+const CL_RIDE = { ph: 'shut', t: 0, cur: null, folk: [], key: null };
+const clRideMs = () => CL_RD.turns*CL_CAR.turnMs + CL_RD.ease;
+/* how far round it is, t into a ride: eased up to speed and down to a stop, whole turns -- it stops where it started, so a horse has its own place to be got on at */
+function clRideAng(t){ const T = clRideMs(), E = CL_RD.ease, w = 2*Math.PI/CL_CAR.turnMs, u = Math.max(0, Math.min(T, t)); return w*(u < E ? u*u/(2*E) : u > T - E ? T - E - (T - u)*(T - u)/(2*E) : u - E/2); }
+/* the horses got on at: the outer ring's, but those by the gate and its leaves */
+function clRideSlots(seed){ const C = clCar(), n = CL_CAR.n[0], ok = [], pr = mulberry32(seed >>> 0);
+  for(let i = 0; i < n; i++){ const d = Math.abs(((i/n*2*Math.PI - C.ga + Math.PI*5) % (Math.PI*2)) - Math.PI); if(d > 0.42) ok.push([pr(), i]); }
+  return ok.sort((p, q) => p[0] - q[0]).slice(0, CL_RD.n).map(q => q[1]); }
+function clRideKey(){ return Math.floor(scn().time.now/600000) + (walkinClockHour() >= CL_RD.eve ? 'e' : 'd'); }
+function clRideDeal(m){
+  const R = CL_RIDE, eve = walkinClockHour() >= CL_RD.eve, seed = hashStr('carousel ' + (R.key = clRideKey())), pr = mulberry32(seed); R.folk = [];
+  const slots = clRideSlots(seed);
+  for(let g = 0; g < 2; g++) for(const i of slots){ const sd = (seed + (g*16 + i)*0x9e3779b1) >>> 0, kid = pr() < CL_RD.kids[eve ? 1 : 0];
+    R.folk.push({ g, i, m, s: 0, wave: pr() < 0.35, ph: pr()*6.28, L: streetLook(sd, kid ? { type: 'kid' } : { adult: true, heavy: false, aid: 'none', type: ['man', 'woman', 'tourist', 'woman', 'man', 'hipster'][Math.floor(pr()*6)] }) }); }
+}
+const clRideEnd = C => { const w = (C.walks || []).slice().sort((p, q) => { const f = v => Math.abs(((Math.atan2(v[1] - C.y, v[0] - C.x) - C.ga + Math.PI*5) % (Math.PI*2)) - Math.PI); return f(p) - f(q); })[0]; return w ? { x: w[0], y: w[1] } : { x: C.x + 900*Math.cos(C.ga), y: C.y + 900*Math.sin(C.ga) }; };
+const clRideTh = p => p.i/CL_CAR.n[0]*2*Math.PI + (p.g ? 1 : -1)*CL_RD.side;   // where they stand, round the deck
+/* on from the end of the gate's walk, along the park's pavement (its block's own edge, half a pavement out), d +1 or -1 the way round, len on */
+function clPavement(C, E, d, len){ const P = C.blk && C.blk.poly; if(!P) return [];
+  const n = P.length, seg = P.map((a, k) => { const b = P[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0])/L, (b[1] - a[1])/L]; let m = [u[1], -u[0]]; if((C.x - a[0])*m[0] + (C.y - a[1])*m[1] > 0) m = [-m[0], -m[1]];
+    const q = Math.max(0, Math.min(L, (E.x - a[0])*u[0] + (E.y - a[1])*u[1])); return { a, u, m, L, q, off: Math.hypot(a[0] + u[0]*q - E.x, a[1] + u[1]*q - E.y) }; });
+  let k = seg.reduce((b, g, i) => g.off < seg[b].off ? i : b, 0), q = seg[k].q, left = len; const w = SIDEWALK_W*0.5, at = (g, v) => ({ x: g.a[0] + g.u[0]*v + g.m[0]*w, y: g.a[1] + g.u[1]*v + g.m[1]*w }), out = [at(seg[k], q)];
+  for(let i = 0; i < 12 && left > 0; i++){ const g = seg[k], go = Math.min(left, d > 0 ? g.L - q : q); out.push(at(g, q + d*go)); left -= go; if(left <= 0) break; k = (k + d + n) % n; q = d > 0 ? 0 : seg[k].L; out.push(at(seg[k], q)); }
+  return out; }
+/* the long way: from their place round inside the fence to the gate, out of it, down its walk and off along the pavement (p.d which way) */
+function clRideWay(p){ if(p.way) return p.way; const C = clCar(), t0 = clRideTh(p), d = ((C.ga - t0 + Math.PI*5) % (Math.PI*2)) - Math.PI, n = Math.max(1, Math.ceil(Math.abs(d)/0.15)), P = [];
+  for(let k = 0; k <= n; k++){ const t = t0 + d*k/n; P.push({ x: C.x + CL_RD.stand*Math.cos(t), y: C.y + CL_RD.stand*Math.sin(t) }); } P.push({ x: C.x + 372*Math.cos(C.ga), y: C.y + 372*Math.sin(C.ga) }, clRideEnd(C)); const gk = P.length - 2; P.push(...clPavement(C, P[P.length - 1], p.d || 1, 2600));
+  let L = 0; for(let k = 1; k < P.length; k++) P[k].s = (L += Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y)); P[0].s = 0; P.L = L; P.gate = P[gk].s; P.ring = Math.abs(d); return (p.way = P); }
+function clWayAt(P, s){ s = Math.max(0, Math.min(P.L, s)); let k = 1; while(k < P.length - 1 && P[k].s < s) k++; const a = P[k - 1], b = P[k], u = (s - a.s)/Math.max(1e-6, b.s - a.s); return { x: a.x + (b.x - a.x)*u, y: a.y + (b.y - a.y)*u, th: Math.atan2(b.y - a.y, b.x - a.x) }; }
+function clHorseAt(i){ const C = clCar(), T = CL_CAR, t = CL_CAR_ST.ang + i/T.n[0]*2*Math.PI, r = T.Rh[0]; return { x: C.x + r*Math.cos(t), y: C.y + r*Math.sin(t), hd: t + Math.PI/2, z: T.deck + 64 + 14*Math.sin(CL_CAR_ST.ang*3 + i*Math.PI/2) }; }
+const clSeatAt = h => ({ x: h.x + Math.cos(h.hd)*CL_RD.seat[0], y: h.y + Math.sin(h.hd)*CL_RD.seat[0], z: h.z + CL_RD.seat[1], th: h.hd });   // the hips' place on the saddle
+/* where one of them is: null up on a horse (clRiderOn has them); deck: on the deck or getting up, drawn among the horses */
+function clFolkAt(p){
+  const C = clCar(), D = CL_RD, now = scn().time.now; if(p.m === 'ride') return null;
+  if(p.m === 'in' || p.m === 'out'){ const W = clRideWay(p), q = clWayAt(W, p.s); if(p.m === 'in') q.th += Math.PI; return { x: q.x, y: q.y, z: 0, th: q.th, moving: !p.held }; }
+  const t1 = clRideTh(p), A = { x: C.x + D.stand*Math.cos(t1), y: C.y + D.stand*Math.sin(t1) };
+  if(p.m === 'stand') return { x: A.x, y: A.y, z: 0, th: t1 + Math.PI, moving: false };
+  /* up: over to their horse's side and onto it; down: the same the other way */
+  const t2 = p.i/CL_CAR.n[0]*2*Math.PI, B = { x: C.x + D.foot*Math.cos(t2), y: C.y + D.foot*Math.sin(t2) }, len = Math.hypot(B.x - A.x, B.y - A.y), wk = len/D.v, s = p.m === 'on' ? p.s : wk + D.hop - p.s;
+  if(s <= 0) return { x: A.x, y: A.y, z: 0, th: t1 + Math.PI, moving: false };
+  if(s < wk){ const u = s/wk, x = A.x + (B.x - A.x)*u, y = A.y + (B.y - A.y)*u, r = Math.hypot(x - C.x, y - C.y); return { x, y, z: CL_CAR.deck*Math.max(0, Math.min(1, (CL_CAR.R + 9 - r)/14)), th: Math.atan2(B.y - A.y, B.x - A.x) + (p.m === 'on' ? 0 : Math.PI), moving: true, deck: r < CL_CAR.Rc - 4 }; }
+  const u = Math.min(1, (s - wk)/D.hop), e = u*u*(3 - 2*u), S = clSeatAt(clHorseAt(p.i)), z1 = S.z - p.L.build.legH, a0 = t2 + Math.PI, da = ((S.th - a0 + Math.PI*5) % (Math.PI*2)) - Math.PI;
+  return { x: B.x + (S.x - B.x)*e, y: B.y + (S.y - B.y)*e, z: CL_CAR.deck + (z1 - CL_CAR.deck)*Math.min(1, e*1.25) + 8*Math.sin(Math.PI*u), th: a0 + da*e, moving: false, deck: true, hop: Math.sin(Math.PI*u) };
+}
+const clFolkMs = p => { const C = clCar(), t1 = clRideTh(p), t2 = p.i/CL_CAR.n[0]*2*Math.PI, D = CL_RD; return Math.hypot(D.stand*Math.cos(t1) - D.foot*Math.cos(t2), D.stand*Math.sin(t1) - D.foot*Math.sin(t2))/D.v + D.hop; };
+function clRiderOn(i){ return CL_RIDE.folk.find(p => p.m === 'ride' && p.i === i) || null; }
+/* one up on their horse (h: the horse as it is drawn): astride, both hands round the pole, or one of them waving */
+function clRiderDraw(scene, g, h, now){
+  const p = h.up, L = p.L, B = L.build, S = clSeatAt(h), q = armsPut(B, 1.5, -CL_RD.seat[0], -B.torsoH*0.34, CL_RD.lean, true), wv = p.wave && Math.sin(now/2900 + p.ph) > 0.45;
+  scene.drawPersonHull(g, S.x, S.y, S.z - B.legH, S.th - Math.PI/2, B, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform || null, false,
+    { sit: B.legH, astride: true, waist: CL_RD.lean, dress: L.dress, lift: [q[0], wv ? 1.75 : q[0]], bend: [q[1], wv ? 0.35 + 0.3*Math.sin(now/130) : q[1]], armOut: [q[2], wv ? 0.15 : q[2]], at: 'pole', clasp: !wv, gest: wv });
+}
+function clFolkDraw(scene, g, p, q, now){
+  const L = p.L, clap = p.m === 'stand' && p.wave && Math.sin(now/2300 + p.ph) > 0.4, c = clap ? armsPut(L.build, 1.6 + 2.4*Math.abs(Math.sin(now/115)), 15, -L.build.torsoH*0.3) : null;
+  const pose = q.hop ? { lift: [0.8, 0.8], bend: [0.5, 0.5], at: 'horse', legs: [[0.2*q.hop, 0.5*q.hop], [0.9*q.hop, 1.1*q.hop]], legOut: [0, 0.4*q.hop] } : clap ? { lift: [c[0], c[0]], bend: [c[1], c[1]], armOut: [c[2], c[2]], gest: true } : {};
+  scene.drawPersonHull(g, q.x, q.y, q.z, q.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, q.moving ? walkAt(q.x, q.y, 1) : 0, !!q.moving, 0, 0, null, L.uniform || null, false, Object.assign(pose, { dress: L.dress }));
+}
+/* the ones off the deck, in the world's order: stood round it (cached while they only watch), and coming in or going home */
+function clFolkQueue(scene, t, queuePerson, keyQueue, layerFor){
+  if(scene._inside || !CL_RIDE.folk.length) return; const now = scene.time.now;
+  for(const p of CL_RIDE.folk){ if(p.knock) continue; const q = clFolkAt(p); if(!q || q.deck || !scene.visProp("people", q.x, q.y, q.z)) continue;
+    queuePerson(q.x, q.y, () => clFolkDraw(scene, layerFor(q.x, q.y), p, q, now)); }
+}
+/* the turn, and who is on it */
 function clCarTick(scene){
-  const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (CL_CAR_ST.t || now))); CL_CAR_ST.t = now;
-  const want = clCarTurning() ? 1 : 0;
-  CL_CAR_ST.spd += Math.sign(want - CL_CAR_ST.spd)*Math.min(Math.abs(want - CL_CAR_ST.spd), dt/2500);
-  CL_CAR_ST.ang = (CL_CAR_ST.ang + dt*CL_CAR_ST.spd*2*Math.PI/CL_CAR.turnMs) % (2*Math.PI);
+  const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (CL_CAR_ST.t || now))), R = CL_RIDE, D = CL_RD, C = clCar(); CL_CAR_ST.t = now; if(!C) return;
+  const want = clCarTurning(), vis = (x, y, r) => !scene._inside && scene.visWorldPt(x, y, r, 400), seen = vis(C.x, C.y, CL_CAR.Rc + 90) || R.folk.some(p => { if(p.m !== 'in' && p.m !== 'out') return false; const q = clFolkAt(p); return vis(q.x, q.y, 60); });
+  if(!seen){
+    if(!want){ if(R.ph !== 'shut'){ R.ph = 'shut'; R.folk = []; R.cur = null; } }
+    else if((!R.folk.length || R.key !== clRideKey()) && !R.folk.some(p => p.knock)){ clRideDeal('stand'); R.ph = 'ride'; R.cur = 0; R.t = clRideMs()*0.2; for(const p of R.folk) if(!p.g) p.m = 'ride'; }
+  }
+  if(R.ph === 'shut'){ if(want){ R.ph = 'ride'; R.t = 0; R.cur = null; } else { CL_CAR_ST.ang = 0; return; } }
+  /* opened with him there: in they come, the ones for the far side first */
+  if(want && !R.folk.length && R.ph === 'ride'){
+    for(const d of [1, -1]){ const W = clRideWay({ g: 0, i: 0, d }), hid = v => { const q = clWayAt(W, v); return !vis(q.x, q.y, 70); }, room = 50*CL_RD.n*2; let far = null;   // (how far past the gate the first stretch out of sight is, long enough for them all)
+      for(let v = W.gate + 60; v < W.L - room && far == null; v += 60){ let ok = true; for(let e = 0; e <= room && ok; e += 60) ok = hid(v + e); if(ok) far = v - W.gate; }
+      if(far == null) continue;
+      clRideDeal('in'); for(const p of R.folk) p.d = d; R.folk.sort((p, q) => clRideWay(q).ring - clRideWay(p).ring); R.folk.forEach((p, k) => { p.s = clRideWay(p).gate + far + k*50; }); break; } }
+  /* the ones walking, each held while Tipsey is in the way of them, or whoever goes before them is */
+  { const go = R.folk.filter(p => p.m === 'in' || p.m === 'out'); go.forEach((p, k) => { const W = clRideWay(p), q = clFolkAt(p), sg = p.m === 'in' ? -1 : 1, a = Math.atan2(scene.botY - q.y, scene.botX - q.x) - q.th, f = k && go[k - 1].m === p.m ? go[k - 1] : null, behind = f ? -sg*(p.s - W.gate - f.s + clRideWay(f).gate) : 1e9;   // (behind: how far he is behind whoever goes before him, by the way to the gate)
+      p.held = !!p.knock || Math.hypot(scene.botX - q.x, scene.botY - q.y) < D.near && Math.cos(a) > 0 || behind < 48;
+      if(!p.held) p.s += sg*D.v*dt;
+      if(p.m === 'in' && p.s <= 0){ p.m = 'stand'; p.s = 0; } if(p.m === 'out' && p.s >= W.L){ p.s = W.L; p.held = true; } });
+    if(R.ph === 'out'){ R.folk = R.folk.filter(p => { if(p.knock || p.s < clRideWay(p).gate) return true; const q = clFolkAt(p); return vis(q.x, q.y, 70); }); if(!R.folk.length){ R.ph = 'shut'; R.t = 0; } } }   // (home, once out of sight)
+  R.t += dt; const next = (ph, m) => { R.ph = ph; R.t = 0; if(m) R.folk.filter(p => p.g === R.cur).forEach((p, k) => { p.m = m; p.s = -k*D.gap; }); };
+  if(R.ph === 'ride'){ CL_CAR_ST.ang = clRideAng(R.t);
+    if(R.t >= clRideMs()){ CL_CAR_ST.ang = 0;
+      if(R.cur != null) next('off', 'off');
+      else if(R.folk.length && R.folk.every(p => p.m === 'stand')){ R.cur = 0; next('on', 'on'); }
+      else if(!want) R.ph = 'shut'; else R.t = 0; } }
+  else if(R.ph === 'off' || R.ph === 'on'){ let busy = false; for(const p of R.folk) if(p.m === R.ph){ p.s += dt; if(p.s >= clFolkMs(p)){ p.m = R.ph === 'on' ? 'ride' : 'stand'; p.s = 0; } else busy = true; }
+    if(!busy){ if(R.ph === 'on') next('ride');
+      else if(want){ R.cur = 1 - R.cur; next('on', 'on'); }
+      else { R.ph = 'out'; R.cur = null; R.folk.sort((p, q) => clRideWay(p).ring - clRideWay(q).ring); R.folk.forEach((p, k) => { p.m = 'out'; p.s = 0; p.d = k % 2 ? 1 : -1; p.way = null; }); } } }
 }
 const CL_HORSES = [[0xf4f1ea, 0xc8342a, 0xe8c96a], [0x2a2524, 0x2f6fb0, 0xf4f1ea], [0xd9a85a, 0x3f8a4a, 0xf4f1ea], [0x9aa0a6, 0x7e3f8a, 0x2a2524]];   // coat, saddle cloth, mane
 /* one carved horse on its brass pole, lofted as the seals and dogs are (rings along each part, only the faces toward the eye, shaded by
    their normals), its parts painted back to front: a jumper -- front legs tucked, hind legs stretched back, an arched neck, a flowing
    mane and tail, a raised saddle on its cloth with gilt trappings (breast collar, bridle, reins), gilt hooves */
-function clHorse(scene, g, x, y, z, hd, k, bob){
+function clHorse(scene, g, x, y, z, hd, k, bob, rider){
   const K = scene.K, cs = Math.cos(hd), sn = Math.sin(hd), C = CL_HORSES[k % 4];
   const SC = 1.18, G = (a, b, h) => scene.W(x + (a*cs - b*sn)*SC, y + (a*sn + b*cs)*SC, z + h*SC);
   const depthAt = (a, b, h) => (a*cs - b*sn) + (a*sn + b*cs) + h*0.4;
@@ -65586,6 +65693,7 @@ function clHorse(scene, g, x, y, z, hd, k, bob){
       const n = G(47, sd*2.2, 22.4); g.fillStyle(_pdk(COAT, 0.45), 1); g.fillEllipse(n.x, n.y, 1.6*K, 1.2*K);
       L([44, sd*3.4, 22.5], [4, sd*8.6, 13.5], 0xe8c96a, 1.1);                                                                // (the rein back to the pommel)
       L([44, sd*3.4, 23], [34.4, sd*4.6, 33], 0xb8822a, 0.9); } } });                                                         // (the cheek strap)
+  if(rider) parts.push({ d: Math.max(depthAt(-6, 0, 0), depthAt(-2, 0, 0) + 0.002), fn: rider });                             // (whoever is up on it: over its back, under its neck when it comes toward the eye)
   parts.push({ d: depthAt(0, 0, 0) + 0.005, fn: () => pole(z + 15*SC, CL_CAR.eave) });                                         // (the pole above the saddle: over the body, under a neck toward the eye)
   parts.sort((p, q) => p.d - q.d).forEach(p => p.fn());
 }
@@ -65597,7 +65705,7 @@ function clCarQueue(scene, vq){
     const K = scene.K, at = (r, t, h) => scene.W(C.x + r*Math.cos(t), C.y + r*Math.sin(t), h);
     let gi = null;
     const Q = (pts, col) => scene.quadOn(gi, pts, col);
-    const seen = t => Math.cos(t) + Math.sin(t) > 0;
+    const seen = t => at(T.R, t - 0.01, 0).x > at(T.R, t + 0.01, 0).x;   // (toward the eye, as the bend turns it: by the axes alone the rim began late, in a red spike)
     const shade = (col, t) => hillShade(col, 0.82 + 0.18*Math.cos(t - Math.PI/4));
     const ring = (r, h) => Array.from({ length: T.N }, (_, i) => at(r, i/T.N*2*Math.PI, h));
     const band = (r, h0, h1, colOf) => { for(let i = 0; i < T.N; i++){ const t0 = i/T.N*2*Math.PI, t1 = (i + 1)/T.N*2*Math.PI, tm = (t0 + t1)/2;
@@ -65614,15 +65722,17 @@ function clCarQueue(scene, vq){
     /* the horses, back to front, split about the column */
     const hs = [];
     T.Rh.forEach((r, ri) => { for(let i = 0; i < T.n[ri]; i++){ const t = CL_CAR_ST.ang + i/T.n[ri]*2*Math.PI + ri*0.26, k = i + ri*3, bob = CL_CAR_ST.ang*3 + i*Math.PI/2;
-      const x = C.x + r*Math.cos(t), y = C.y + r*Math.sin(t); hs.push({ x, y, d: x + y, hd: t + Math.PI/2, z: T.deck + 64 + 14*Math.sin(bob), k, bob }); } });
+      const x = C.x + r*Math.cos(t), y = C.y + r*Math.sin(t); hs.push({ x, y, d: x + y, hd: t + Math.PI/2, z: T.deck + 64 + 14*Math.sin(bob), k, bob, up: ri ? null : clRiderOn(i) }); } });
+    const horse = h => h.fn ? h.fn() : clHorse(scene, scene.g, h.x, h.y, h.z, h.hd, h.k, h.bob, h.up && (() => clRiderDraw(scene, scene.g, h, now)));
+    for(const p of CL_RIDE.folk){ const q = clFolkAt(p); if(q && q.deck) hs.push({ d: q.x + q.y, fn: () => clFolkDraw(scene, scene.g, p, q, now) }); }   // (getting on and off: among the horses)
     hs.sort((a, b) => a.d - b.d);
     const mid = C.x + C.y;
-    for(const h of hs) if(h.d < mid) clHorse(scene, scene.g, h.x, h.y, h.z, h.hd, h.k, h.bob);
+    for(const h of hs) if(h.d < mid) horse(h);
     /* the centre column: mirrors between gilt pilasters, its cap */
     scene.bcDraw(scene.g, "cl|car|col|" + C.x + "," + C.y, C.x, C.y, gc => { gi = gc;
       band(T.col, T.deck, T.eave - T.band, i => i % 2 ? 0xe8c96a : 0x9fc4d8); band(T.col + 6, T.eave - T.band - 14, T.eave - T.band, () => 0xb8322a); });
     gi = scene.g;
-    for(const h of hs) if(h.d >= mid) clHorse(scene, scene.g, h.x, h.y, h.z, h.hd, h.k, h.bob);
+    for(const h of hs) if(h.d >= mid) horse(h);
     /* the canopy: the rounding board (red and cream panels), its scallops, the striped roof far to near, the finial and pennant */
     scene.bcDraw(scene.g, "cl|car|top|" + C.x + "," + C.y, C.x, C.y, gt => { gi = gt;
       const z0 = T.eave - T.band, z1 = T.eave;
@@ -65710,7 +65820,7 @@ function clFenceQueue(scene, vq){
       if(A.last){ const p1 = wp(F.R, A.t1); clFenPost(scene, gb, p1.x, p1.y, F.kerb + F.H + 6); } }) });
   }
   /* the gate: its pillars and lamps, the two leaves (in while it turns), the arch and its board */
-  const half = F.gw/F.R, Lp = wp(F.R, C.ga - half), Rp = wp(F.R, C.ga + half), G0 = wp(F.R, C.ga), open = clCarTurning();
+  const half = F.gw/F.R, Lp = wp(F.R, C.ga - half), Rp = wp(F.R, C.ga + half), G0 = wp(F.R, C.ga), open = clCarTurning() || CL_RIDE.folk.length > 0;
   vq.push({ depth: G0.x + G0.y, fn: (g) => {
     scene.bcDraw(g, "cl|gate|" + (open ? "o" : "c") + "|" + C.x + "," + C.y, G0.x, G0.y, gb => {
       const leaf = (P, sg) => { const ch = { x: G0.x - P.x, y: G0.y - P.y }, l = Math.hypot(ch.x, ch.y), L = l - 9;
@@ -66141,6 +66251,7 @@ MISSIONS['carousel-lights'] = { name: 'Carousel Lights', giver: 'Walt, at the Ve
   start: () => { const B = ssBay(); return B ? { x: B.x, y: B.y, name: 'the Veterans Memorial' } : null; } };
 SEASON_HOOKS.tick.push(scene => { clLatch(scene); clCarTick(scene); });
 SEASON_HOOKS.people.push(clQueue);
+SEASON_HOOKS.people.push(clFolkQueue);
 /* ---- CAMPUS RADIO (after Request Line; opens University A): Ollie's record to KQAD 88.7, the campus station's late show ----
    Maya's at the University now; the late show is playing her song for her tonight, and its DJ hasn't got it. Ollie comes out of
    Tidewater & Co. to him on his old spot's bay (his place no longer draws him after Request Line: the kit draws him -- giverLook);
@@ -225132,15 +225243,20 @@ function tpeRopeKid(i, now){ const G = TPE_ROPE, ph = tpeRopePh(now), c = Math.c
   const up = Math.max(0, -c - 0.1)/0.9; return { a: G.a + G.w/2, b: G.b + 4, z: G.hop*up, th: Math.PI/2, moving: false, pose: { legs: [[0.35*up, 0.8*up], [0.35*up, 0.8*up]], lift: [0.12, 0.12], bend: [0.7 + 0.1*n, 0.7 + 0.1*n] } }; }
 const TPE_FOUR_G = { id: 'four' };
 /* THE SWINGS: a true swing -- the seat on its chains about the bar, the one on it leaning with it, back as they go forward */
-const TPE_SW = { top: 192, len: 140, sit: 50, amp: [0.62, 0.42, 0.55], ms: [2500, 2380, 2600] };
+const TPE_SW = { top: 192, len: 140, fwd: 10, grip: 6, amp: [0.62, 0.42, 0.55], ms: [2500, 2380, 2600] };   // (fwd: the chains this far before the shoulders; grip: the hands this far over them)
+function tpeSwingBuild(k){ const c = tpeSwingBuild.c || (tpeSwingBuild.c = []); return c[k] || (c[k] = walkinStaffLook(tpeYardCast().find(p => p.s.swing === k).s).build); }
+const tpeSwingHalf = k => tpeSwingBuild(k).torsoW/2 - 1 + 1.3;   // (a seat's chains, as far apart as the hands that hold them)
 function tpeSwingPhi(k, now, on){ return on ? TPE_SW.amp[k]*Math.sin(now/TPE_SW.ms[k]*Math.PI*2 + k*2.1) : 0; }
-function tpeSwingKid(k, now){ const S = TPE_PLAN.swing, w = TPE_SW, f = tpeSwingPhi(k, now, true), l = w.len + w.sit, up = Math.max(0, Math.cos(now/w.ms[k]*Math.PI*2 + k*2.1));
-  return { a: S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, b: S.b + l*Math.sin(f), z: w.top - l*Math.cos(f), th: Math.PI/2, moving: false, pose: { sit: w.sit, pitch: -f - 0.12*up, lift: [0.5, 0.5], bend: [1.55, 1.55], armOut: [-0.12, -0.12], at: 'chains' } }; }
-/* (sd -1 what is behind the one sat on it, 1 what is before them, 0 an empty seat, all of it) */
+/* (they turn with the chains about the bar: hips on the seat, the body's own frame the chains' frame, so a hand laid on the chain once is on it the
+   whole way; leaning back from the hips as they go forward, the hands staying where they hold) */
+function tpeSwingKid(k, now){ const S = TPE_PLAN.swing, w = TPE_SW, B = tpeSwingBuild(k), f = tpeSwingPhi(k, now, true), l = w.len + B.legH - 1, back = -0.2*Math.max(0, Math.cos(now/w.ms[k]*Math.PI*2 + k*2.1)), q = armsPut(B, B.torsoW/2 - 1, w.fwd, w.grip, back, true);
+  return { a: S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, b: S.b + l*Math.sin(f) - w.fwd*Math.cos(f), z: w.top - l*Math.cos(f) - w.fwd*Math.sin(f), th: Math.PI/2, moving: false, pose: { sit: B.legH, pitch: -f, waist: back, lift: [q[0], q[0]], bend: [q[1], q[1]], at: 'chains', clasp: true } }; }
+/* (sd -1 what is behind the one sat on it, 1 what is before them, 0 an empty seat, all of it; the near chain is let through the fist that holds it) */
 function tpeSwingDraw(scene, g, k, f, sd){
-  const S = TPE_PLAN.swing, w = TPE_SW, F = tpeYardFr(), sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, K = scene.K, at = (u, l, v) => { const q = F.toWorld(sa + u, S.b + l*Math.sin(f) + (v || 0)*Math.cos(f)); return scene.W(q.x, q.y, w.top - l*Math.cos(f) + (v || 0)*Math.sin(f)); };
-  if(sd <= 0){ const top = [at(-17, w.len, -8), at(17, w.len, -8), at(17, w.len, 9), at(-17, w.len, 9)], lo = [at(-17, w.len + 5, 9), at(17, w.len + 5, 9)]; g.fillStyle(0xb98d28, 1); g.fillPoints(convexHull(top.concat(lo)), true); g.fillStyle(0xe8b54a, 1); g.fillPoints(top, true); }
-  for(const u of sd < 0 ? [-16] : sd > 0 ? [16] : [-16, 16]){ const a = at(u, 0), b = at(u, w.len); g.lineStyle(Math.max(1, 2.2*K), 0x6f767c, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(Math.max(0.6, 0.9*K), 0xc3cad0, 1); g.lineBetween(a.x, a.y, b.x, b.y); }
+  const S = TPE_PLAN.swing, w = TPE_SW, F = tpeYardFr(), B = tpeSwingBuild(k), hw = tpeSwingHalf(k), sa = S.a0 + (S.a1 - S.a0)*(k + 0.5)/3, K = scene.K, at = (u, l, v) => { const q = F.toWorld(sa + u, S.b + l*Math.sin(f) + (v || 0)*Math.cos(f)); return scene.W(q.x, q.y, w.top - l*Math.cos(f) + (v || 0)*Math.sin(f)); };
+  if(sd <= 0){ const top = [at(-hw - 2, w.len, -14), at(hw + 2, w.len, -14), at(hw + 2, w.len, 5), at(-hw - 2, w.len, 5)], lo = [at(-hw - 2, w.len + 5, 5), at(hw + 2, w.len + 5, 5)]; g.fillStyle(0xb98d28, 1); g.fillPoints(convexHull(top.concat(lo)), true); g.fillStyle(0xe8b54a, 1); g.fillPoints(top, true); }
+  const hold = w.len - (B.torsoH - 1 + w.grip), run = (u, l0, l1) => { const a = at(u, l0), b = at(u, l1); g.lineStyle(Math.max(1, 2.2*K), 0x6f767c, 1); g.lineBetween(a.x, a.y, b.x, b.y); g.lineStyle(Math.max(0.6, 0.9*K), 0xc3cad0, 1); g.lineBetween(a.x, a.y, b.x, b.y); };
+  for(const u of sd < 0 ? [-hw] : sd > 0 ? [hw] : [-hw, hw]){ if(sd > 0){ run(u, 0, hold - 3.5); run(u, hold + 3.5, w.len); } else run(u, 0, w.len); }
 }
 /* hand over hand up a ladder or the dome: n, how far along */
 function tpeClimbPose(n){ const q = Math.sin(n*Math.PI/2); return { waist: 0.16, legs: [[0.55 + 0.4*q, 1.0 + 0.45*q], [0.55 - 0.4*q, 1.0 - 0.45*q]], drop: 5, lift: [1.02 - 0.28*q, 1.02 + 0.28*q], bend: [0.35, 0.35], at: 'rungs' }; }
@@ -225339,6 +225455,11 @@ CITY_PEOPLE.add({ name: 'Tide Pool Elementary yard', where: "Tide Pool Elementar
         ref: p, ap: TPE_KO.ap.test(p.id), hold: dt => { p._dly = (p._dly || 0) + dt; } }));
     }
   } });
+/* THE CAROUSEL'S RIDERS (CL_RIDE: out on the walk he can run into them, as anyone on foot; inside the fence he can't get to them) */
+CITY_PEOPLE.add({ name: 'The carousel', where: "Carousel Lights' carousel, while it is open: two lots of eight, one riding, one waiting round it inside the fence", solid: false,
+  each(scene, t, fn){ const C = CL_RIDE.folk.length && clCar(); if(!C) return;
+    for(const p of CL_RIDE.folk){ if(p.knock || p.m !== 'in' && p.m !== 'out') continue; const q = clFolkAt(p); if(Math.hypot(q.x - C.x, q.y - C.y) < CL_FEN.R + 20) continue;
+      fn(cpEntry(this, { x: q.x, y: q.y, z: 0, th: q.th, moving: q.moving, kind: p.L.kind, kid: p.L.kind === 'kid', look: p.L, ref: p, hold: () => {} })); } } });
 /* ==================== PELICAN HARBOR, OPEN (Sir, 2026-11-01: "the shop itself should be active") ====================
    The harbor house keeps the chandlery's hours (TP_PLACE_COPY's Chandlery: 8 to 6; the harbour office's are the same):
      open   the chandlery's lights on behind its windows and OPEN hung in the east one (the house's cached piece has an
@@ -250496,7 +250617,8 @@ class WorldScene extends Phaser.Scene {
        hipH - 1.5, in toward the waist) */
     const hemOver = () => {
       if(dress || RB || pose.astride) return;   // (a robot's shell has no shirt to fall)
-      if(FB){ const z1 = hipH + 5, z0 = hipH - 1, ve = uniform && uniform.vest; FB.tBand(z0, z1, 0.9, 0.2, pShirt.c, { noInk: true }); FB.tStroke([-1.4, -1, -0.5, 0, 0.5, 1, 1.4].map(a => [a, z0, 1]), 0.45, FK.tone(pShirt.c).ink); if(ve) FB.tBand(hipH + build.torsoH*0.16, Math.max(z1, hipH + build.torsoH*0.3), 0.9, 0.7, ve.c, { noInk: true }); return; }
+      if(FB){ const z1 = hipH + 5 + (pose.pitch != null ? 3 + 9*Math.max(0, pose.pitch) : 0), z0 = hipH - 1, ve = uniform && uniform.vest;   // (tipped forward on a swing the thighs' roots come up past it)
+        FB.tBand(z0, z1, 0.9, 0.2, pShirt.c, { noInk: true }); FB.tStroke([-1.4, -1, -0.5, 0, 0.5, 1, 1.4].map(a => [a, z0, 1]), 0.45, FK.tone(pShirt.c).ink); if(ve) FB.tBand(hipH + build.torsoH*0.16, Math.max(z1, hipH + build.torsoH*0.3), 0.9, 0.7, ve.c, { noInk: true }); return; }
       /* (up to under a vest's hem, where one is worn: the vest is nearer, drawn before; draped: its bottom edge lying on the thighs' tops, a unit over hipH, and flared out from the body to there -- cloth falling onto the
          lap, nearer than the thighs' roots it covers; a band stood straight down the body's own face was behind them, and painted over them) */
       const hv = build.heavy, zm = hipH + build.torsoH*0.42, zb = hipH - 1.5, z0 = hipH + 0.5, vest = uniform && uniform.vest, deep = hipH + 0.5 + 8.5*Math.max(1, build.torsoD/19), z1 = vest ? hipH + (hv ? build.torsoH*0.16 + 0.3 : 5) : Math.min(zm + 1, deep), b0 = hv ? 0.93 : 0.9, bt = hv ? 1.1 : 0.86, kz = z => b0 + (bt - b0)*(z - zb)/(zm + 1 - zb);
@@ -250998,7 +251120,7 @@ class WorldScene extends Phaser.Scene {
       lxOn(side, pose && pose.armOut, side*(build.torsoW/2 - 1), shoulderZ); capAng = 0; const r = armOf(side, isCarryArm, phase);
       if(phase !== 'front' && (r !== false || RB)  && !(capLateSkip && !farArmLate && side !== nearSide)) shoulderCap(side); LX.on = false; };   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces"; the cap inside LX: an arm swung out takes its shoulder with it) */   /* (a robot keeps its shoulder joint with the arm raised -- it is a joint, not a sleeve's lid: Sir, 2026-11-19, "when he's reaching he is losing his shoulder pieces") */
     /* (the arm in the people's look: whole, or -- 'front' -- only what of it has come out past the body's front) */
-    const folkArm = (side, E, W, front) => { if(TW){ const A = twArm(side); FB.arm(side, [side*(build.torsoW/2 - 1), 0, shoulderZ], A.E, A.W, { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: true, fist: LOD < 2 ? 2 : 0, from: front ? build.torsoD*0.46 : null }); if(heldSlot !== 'late' && side === nearSide) twFist(side); return; } const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear) && (HB && !heldFist && (!heldNear || !HI.raw) ? 2 : 1),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
+    const folkArm = (side, E, W, front) => { if(TW){ const A = twArm(side); FB.arm(side, [side*(build.torsoW/2 - 1), 0, shoulderZ], A.E, A.W, { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: true, fist: LOD < 2 ? 2 : 0, from: front ? build.torsoD*0.46 : null }); if(heldSlot !== 'late' && side === nearSide) twFist(side); return; } const a = side*(build.torsoW/2 - 1), o = side*(build.heavy ? 1.6 : 1.3); FB.arm(side, [a, 0, shoulderZ], [a + o, E[0], E[1]], [a + o, W[0], W[1]], { sleeve: pSleeve.c, long: !!pShirt.long && !pShirt.tank, tank: !!pShirt.tank, held: pose && pose.clasp || heldSlot && heldSlot !== 'mid' && (side === nearSide || HB && !heldNear), fist: pose && pose.clasp && LOD < 2 ? 1 : LOD < 2 && (heldSlot === 'late' || heldSlot === 'arm') && !HI.raw && (side === nearSide ? HB || !HI.flat : HB && !heldNear) && (HB && !heldFist && (!heldNear || !HI.raw) ? 2 : 1),   // (fist: the closed hand is laid round the thing after -- the open one stops inside it)
       from: front ? build.torsoD*0.46 : null }); };
     const armOf = (side, isCarryArm, phase) => {
       const back = phase !== 'front', front = phase !== 'back';
@@ -251748,7 +251870,7 @@ class WorldScene extends Phaser.Scene {
     if(!noArms && !(farFront && farLate) && !farArmLate) arm(-nearSide, false, farFront ? 'back' : null); if(heldSlot === 'pre' && TW && TW.under) heldNow(); if(!farFront) skirtNow();   // (head on, farArmLate: drawn with the near arm instead)   // (lifted toward the eye: only its sleeve and shoulder here, behind the torso -- see arm())
     /* (the near arm reaching forward while the back is to the eye: in front of the body, so behind it from here -- drawn before the torso, which
        covers all but what shows beside it; it had painted over his back -- Sir, 2026-11-23, "his right arm is drawing over") */
-    const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0 || !!TW && faceB < 0 && aV < -0.9*bV;   // (TW: both hands out in front of them, their back to the eye: the body covers the arms)
+    const nearAway = !noNear && !!(pose && pose.lift && pose.lift[1] != null && pose.lift[1] > 0.15 && pose.crewArms) && faceB < 0 || !noNear && !!(pose && pose.clasp) && bV < -0.7*Math.abs(aV) || !!TW && faceB < 0 && aV < -0.9*bV;   // (TW: both hands out in front of them, their back to the eye: the body covers the arms)
     if(nearAway){ PT && PT('nearArm'); arm(nearSide, true); }
     /* BOTH SHOULDER CAPS OVER THE TRUNK, FACING THE EYE (Sir, 2026-12-17: "they are looking diffent from the front"): front or back on, the two
        shoulders are alike, so they are drawn alike -- the far cap after the trunk and its clothes too (capLateSkip, just before the near arm), as the near one is with its
