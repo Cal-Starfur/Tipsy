@@ -222544,20 +222544,46 @@ const SHIFT_GANGS = (() => {
       critters: [['dog', true], ['raccoon', true]] },
   };
 })();
-function shiftGangLook(gid, i){
-  const C = shiftGangLook.c || (shiftGangLook.c = {}), key = gid + ':' + i; if(C[key]) return C[key];
-  const G = SHIFT_GANGS[gid], m = G && G.crew[i]; if(!m) return null;
+/* A GANG MEMBER, ROLLED FROM THE GANG'S MENU (Sir, 2026-12-31: "each gang is a set of 3 and they all look identical let's make each member have a
+   different look they can have the same mask but also they can have different masks"): the crew's wear is the gang's menu, not three fixed
+   people -- each member picks their own mask (with its gaiter), headwear (or none), extra (a vest, a chain, glasses, or none), top, trousers,
+   shoes and body (the crew's bases and sexes), each pick on its own roll off the member's seed, so no two come out alike and a mask can be
+   shared or not. Who they are and what they go for (crew[].who / takes / how) stays with the gang's jobs. */
+function shiftGangMenu(gid){
+  const C = shiftGangMenu.c || (shiftGangMenu.c = {}); if(C[gid]) return C[gid];
+  const G = SHIFT_GANGS[gid]; if(!G) return null;
+  const pickKeys = (U, ks) => { const o = {}; let any = false; for(const k of ks) if(U[k] != null){ o[k] = U[k]; any = true; } return any ? o : null; };
+  const M = { masks: [], heads: [null], extras: [null], shirts: [], pants: [], shoes: [], bodies: [] }, key = o => JSON.stringify(o);
+  const add = (arr, o) => { if(o && !arr.some(q => key(q) === key(o))) arr.push(o); };
+  for(const m of G.crew){ const W = m.wear, U = W.uniform || {};
+    add(M.masks, pickKeys(U, ['face', 'rubber', 'rubC', 'rubC2', 'mask', 'gaiter']));
+    add(M.heads, pickKeys(U, ['cap', 'beanie', 'hat', 'hood', 'band']));
+    add(M.extras, pickKeys(U, ['vest', 'hivis', 'chain', 'glasses']));
+    add(M.shirts, W.shirt); add(M.pants, W.pants); add(M.shoes, W.shoe); add(M.bodies, { base: m.base, sex: m.sex, hair: W.hair || null }); }
+  return (C[gid] = M);
+}
+function shiftGangLook(gid, seed){
+  const C = shiftGangLook.c || (shiftGangLook.c = {}), key = gid + ':' + seed; if(C[key]) return C[key];
+  const M = shiftGangMenu(gid); if(!M) return null;
   let h = 0x5e1a0; for(const ch of key) h = (h*31 + ch.charCodeAt(0)) >>> 0;
-  const L = m.base === 'kid' ? Object.assign({}, partyLook(h, 'kid')) : streetLook(h, { adult: m.base !== 'teen', aid: 'none', type: m.base, sex: m.sex }), W = m.wear;
-  const out = Object.assign({}, L, { shirt: W.shirt || L.shirt, pants: W.pants || L.pants, dress: null, uniform: Object.assign({}, W.uniform) });
-  if(W.shoe) out.shoe = Object.assign(_pcol(W.shoe[0]), { kind: W.shoe[1] });
+  /* (the seed mixed hard first -- seeds 0, 1, 2 hash close and a bare xorshift off them rolls alike -- then a few rolls thrown away) */
+  let st = h ^ 0x9e3779b9; st = Math.imul(st ^ (st >>> 16), 0x85ebca6b) >>> 0; st = Math.imul(st ^ (st >>> 13), 0xc2b2ae35) >>> 0; st = (st ^ (st >>> 16)) >>> 0 || 1;
+  const rnd = () => { st ^= st << 13; st >>>= 0; st ^= st >>> 17; st ^= st << 5; st >>>= 0; return st/4294967296; }; for(let k = 0; k < 4; k++) rnd();
+  const pick = a => a[Math.floor(rnd()*a.length) % a.length];
+  const B = pick(M.bodies), mask = pick(M.masks), head = pick(M.heads), extra = pick(M.extras);
+  /* (a shirt or trousers now and then a shade off the menu's, so two who picked the same are not twins) */
+  const shade = c => { const k = rnd(); return k < 0.6 ? c : Object.assign(_pcol(_pdk(c.c, k < 0.8 ? 0.82 : 1.15)), c.tank ? { tank: true } : {}, c.shorts ? { shorts: true } : {}); };
+  const L = B.base === 'kid' ? Object.assign({}, partyLook(h, 'kid')) : streetLook(h, { adult: B.base !== 'teen', aid: 'none', type: B.base, sex: B.sex });
+  const U = Object.assign({}, head || {}, extra || {}, mask || {});
+  if(U.rubber) delete U.band;   // (no headband round a pull-over mask)
+  const out = Object.assign({}, L, { shirt: shade(pick(M.shirts)), pants: shade(pick(M.pants)), dress: null, uniform: U });
+  const sh = pick(M.shoes); if(sh) out.shoe = Object.assign(_pcol(sh[0]), { kind: sh[1] });
   /* (their hair a dark or plain one of the town's, never the street roll's red: under a cap or a beanie it is the band round the back of the head) */
-  { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5];
-    out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8) }, W.hair ? { style: W.hair } : {})
-      : { c: hc, dk: _pdk(hc, 0.8), style: W.hair || (m.sex === 'f' ? 'pony' : 'crop') }; }   // (a bare colour from the roll: an elder's grey)
-  { const U = out.uniform; if(U.rubber){ const mc = U.rubC || RUBBER_C[U.rubber]; out.hair = { c: _pdk(mc, 0.86), dk: _pdk(mc, 0.7), style: 'buzz' };
+  { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5], hs = B.hair || (B.sex === 'f' ? pick(['pony', 'long', 'bun']) : pick(['crop', 'buzz']));
+    out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8), style: hs }) : { c: hc, dk: _pdk(hc, 0.8), style: hs }; }
+  if(U.rubber){ const mc = U.rubC || RUBBER_C[U.rubber]; out.hair = { c: _pdk(mc, 0.86), dk: _pdk(mc, 0.7), style: 'buzz' };
     if(U.rubber === 'ski') out.hair = { c: mc, dk: _pdk(mc, 0.8), style: 'crop' };   // (the ski mask's knit crown: a close solid cap of its own colour, the stripes left showing)
-    if(U.rubber === 'bala' && !U.cap && !U.hat && !U.hood) out.uniform = Object.assign({}, U, { beanie: _pcol(mc) }); } }   // (the balaclava's knit crown: the head's top is the skin's under a buzz cut, so its own knit over it)   // (under a pull-over mask the head is the mask's: no hair out of it, as nwPirateLook's)
+    if(U.rubber === 'bala' && !U.cap && !U.hat && !U.hood) out.uniform = Object.assign({}, U, { beanie: _pcol(mc) }); }   // (the balaclava's knit crown)
   return (C[key] = out);
 }
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
