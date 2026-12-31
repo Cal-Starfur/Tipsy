@@ -5728,6 +5728,17 @@
 "orig_group": "Season One: The Flats (build in order)"
 },
 {
+"id": "skateboard-riding",
+"title": "The skateboard and how people ride it (Sir, 2026-12-31: \"Let's fix the skateboard and the way the people ride it\"): one board for the whole game (skbPaint: kicked nose and tail, grip, maple edge, the underside's graphic, two trucks and four wheels, turning with its heading, tilting with a ramp or a carve) under every rider, rolled off on its own, carried at the side by its edge, held in both arms, snapped; riders side on to it, knees bent, arms a little out for balance, regular or goofy off their roll, pushing on the flat, leaning into turns, square to the bowl's walls and ramps, a kick turn under the quarter pipe. Driftwood Skate Park's skaters keep speed as riders do (slower up, quicker down, a push when they slow) and ride up the bowl's walls; Jules pops an ollie up the ledge in Kerb Climb's demo, steps on and pushes, and the demo's camera now sits between Tipsey and the ledge so Jules is seen",
+"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
+"deps": [
+"kerb-climb-lesson"
+],
+"status": "built",
+"orig_group": "Season One: The Flats (build in order)",
+"test": "?test=kerb-climb"
+},
+{
 "id": "so-trophies",
 "title": "Trophies for the 10 stories: The Cake Run, Gus's Anniversary, High Tide's Door, The Lighthouse Run, Request Line, Sunset Salute, Fourth Place, Minding the Shop, Tweaker Trouble, Night Watch (TP_TROPHIES and the server's reward)",
 "spec": "https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e",
