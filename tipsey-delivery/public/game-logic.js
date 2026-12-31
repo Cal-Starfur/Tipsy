@@ -11418,6 +11418,54 @@ function owTrailer(ow, SV){
   if(!T || Math.hypot(T.kx - kx, T.ky - ky) > 300) T = ow.trailer = { yaw: ow.yaw, kx, ky };
   return T;
 }
+/* ==================== THE AWAY-DOOR ASSIST -- owDoorAssist (Sir, 2026-12-31: "Getting into Jules home is tricky it's an away facing door we need
+   something to make it less difficult"; chosen: a steer-in assist, for every away-facing door) ====================
+   A walk-in's street door on a north or west face (its way out, ox/oy, turned from the camera: the camera looks up-left, toward -x -y) is driven at
+   blind, the building between him and the eye (the x-ray ghosts it, as ever). While he rolls forward at one, within `r` of its doorway, his nose and
+   the stick both within their cones of straight in, his steering is eased onto the doorway's centre line: the stick bent toward a point on the line
+   `look` ahead of him (so owStep does not fight it), his heading blended toward it, and a small sideways slide toward the line (never into a solid).
+   All of it grows as he nears (0 at `r`, full at `near`). The stick pointed clearly elsewhere (out of `stick`), reversing, or slower than `vMin`: none
+   of it, at once. A door locked to him (walkinLocked: shut, banned, a home not open to him -- H13 -- or behind a step he can't climb yet, KERB CLIMB),
+   gated (POCKET_GATES) or resting after letting him out (door._rest) gets none. The doors are the game's own: every pocket's street door
+   (pocketOutsideDoor, the HOUSE APART mapped doors included), never a list. Off: OW_DOOR_ASSIST.on = false. */
+const OW_DOOR_ASSIST = { on: true, r: 140, near: 24, cone: 40, stick: 55, vMin: 0.03, away: -0.2, look: 90, bend: 0.9, yawK: 0.004, latK: 0.0025, latMax: 1.6, wide: 80 };
+let _owDoorAssistList = null, _owDoorAssistN = -1;
+function owDoorAssist(scene, ow, w, mag, gf, D, dt){
+  const A = OW_DOOR_ASSIST;
+  ow._doorAssist = 0;
+  if(!A.on || gf || !mag || !(ow.vel > A.vMin) || ow.reversing || scene._inside || scene._pocketFade || flyAirborne(ow)) return;
+  if(_owDoorAssistN !== POCKETS.length){ _owDoorAssistN = POCKETS.length; _owDoorAssistList = [];
+    for(const q of POCKETS) for(const door of q.doors || []) if(!door.link) _owDoorAssistList.push([q, door]); }
+  const wantYaw = Math.atan2(w.y, w.x), cone = A.cone*Math.PI/180, sCone = A.stick*Math.PI/180;
+  let best = null;
+  for(const [q, door] of _owDoorAssistList){
+    const d = pocketOutsideDoor(q, door);
+    if(!d || Math.abs(ow.px - d.x) > A.r + 160 || Math.abs(ow.py - d.y) > A.r + 160) continue;
+    if((d.ox + d.oy)*Math.SQRT1_2 > A.away) continue;                                     // (facing the camera or side on: he sees his way in)
+    const rx = ow.px - d.x, ry = ow.py - d.y, lat = rx*d.ox + ry*d.oy, acr = rx*-d.oy + ry*d.ox;
+    if(lat < -10 || lat > A.r || Math.abs(acr) > (door.half || 40) + A.wide) continue;
+    const inYaw = Math.atan2(-d.oy, -d.ox);
+    if(Math.abs(owWrapAngle(ow.yaw - inYaw)) > cone || Math.abs(owWrapAngle(wantYaw - inYaw)) > sCone) continue;
+    if(door._rest || !pocketDoorFloorOk(door, ow)) continue;
+    if(q.walkin && walkinLocked(scene, q)) continue;
+    const gate = POCKET_GATES[q.from + "|" + door.id];
+    if(gate && !gate(scene, q, door)) continue;
+    if(!best || lat < best.lat) best = { d, lat, acr };
+  }
+  if(!best) return;
+  const { d, lat, acr } = best;
+  let s = Math.max(0, Math.min(1, (A.r - lat)/(A.r - A.near)));
+  s = s*s*(3 - 2*s);
+  ow._doorAssist = s;
+  /* the point on the centre line `look` ahead of him (never further in than the doorway's own depth) */
+  const la = Math.max(-40, lat - A.look), tx = d.x + d.ox*la, ty = d.y + d.oy*la, aim = Math.atan2(ty - ow.py, tx - ow.px);
+  const m = Math.hypot(w.x, w.y), nw = wantYaw + owWrapAngle(aim - wantYaw)*s*A.bend;
+  w.x = Math.cos(nw)*m; w.y = Math.sin(nw)*m;
+  ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(aim - ow.yaw)*Math.min(1, s*A.yawK*dt));
+  /* the slide toward the line, only onto clear ground */
+  const sl = Math.max(-A.latMax, Math.min(A.latMax, -acr*s*A.latK*dt)), nx = ow.px + -d.oy*sl, ny = ow.py + d.ox*sl, Wd = ow.world;
+  if(sl && !(Wd && Wd.solidAt && Wd.solidAt(nx, ny, D.botR || 0))){ ow.px = nx; ow.py = ny; }
+}
 function owStep(scene, dt){
   if(scene.ow && scene.ow.cliff){ owCliffTick(scene, scene.ow, dt); return; }   // (tumbling down off the high plateau: PLATEAU_EDGE)
   if(typeof window !== "undefined" && window.tpLookForCurrent) window.tpLookForCurrent();   // (the look of the vehicle he is in, swapped in as he changes)
@@ -11468,6 +11516,7 @@ function owStep(scene, dt){
   const _gf = kgvDrive(ow, sx, sy) || owGeofenceTick(scene, ow, D, dt) || gothAutoTick(scene, ow, dt);   // (and Luna's mission's autopilot: GOTH)
   if(_gf) mag = _gf.mag;
   const w = _gf ? _gf.w : pkTurnStick(scene, owScreenToWorld(sx, sy));
+  owDoorAssist(scene, ow, w, mag, _gf, D, dt);   // (an away-facing door: eased onto its doorway's line -- OW_DOOR_ASSIST)
   const wantYaw = mag > 0 ? Math.atan2(w.y, w.x) : ow.yaw;
 
   /* RAW error against the requested heading, measured nose-forward. This

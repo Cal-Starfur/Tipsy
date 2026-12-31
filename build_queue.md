@@ -815,6 +815,7 @@ graph LR
 - [?] `t-museum` Tidewater Museum (no drive, dimmer lanterns) [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=10948,2700,0.73&view=3) [docs/state/CONSISTENCY_PASS.md]
 - [?] `t-trophies` Seabreeze Trophies + Pelican Drug walk-ins [docs/state/CONSISTENCY_PASS.md]
 - [?] `t-rules` Shared rules: one door rule, meet walk, crew pace, no fades, order/solids/cache [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=shops&view=2) [docs/state/CONSISTENCY_PASS.md]
+- [?] `away-door-assist` Away-facing doors: a steer-in assist -- rolling at a walk-in's north or west door (its way out turned from the camera, the house between him and the eye), within 140 of the doorway and his nose within 40 deg of straight in, his steering eases him onto the doorway's line (stick bent, heading blended, a small slide, all growing as he nears); steering clearly away, reversing, a locked or gated door: none. Every such door from the rooms' own data (owDoorAssist, OW_DOOR_ASSIST) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=27010,22600&view=2) [Sir, 2026-12-31: "Getting into Jules home is tricky it's an away facing door we need something to make it less difficult" (chosen: Steer-in assist)]
 
 ## Built, awaiting your test -- Fixes from testing
 - [?] `vista-footprint` Vista Ridge Security Post: red footprint ends ~45px (~55 units) short of the shell's east wall; rest matches [test](https://cal-starfur.github.io/Tipsy/consistency-pass/?go=9090,-6090&view=2) [found by test run]

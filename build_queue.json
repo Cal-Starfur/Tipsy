@@ -7134,6 +7134,15 @@
 "deps": [],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2"
+},
+{
+"id": "away-door-assist",
+"title": "Away-facing doors: a steer-in assist -- rolling at a walk-in's north or west door (its way out turned from the camera, the house between him and the eye), within 140 of the doorway and his nose within 40 deg of straight in, his steering eases him onto the doorway's line (stick bent, heading blended, a small slide, all growing as he nears); steering clearly away, reversing, a locked or gated door: none. Every such door from the rooms' own data (owDoorAssist, OW_DOOR_ASSIST)",
+"spec": "Sir, 2026-12-31: \"Getting into Jules home is tricky it's an away facing door we need something to make it less difficult\" (chosen: Steer-in assist)",
+"group": "Built, awaiting your test -- Built, awaiting your test",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=27010,22600&view=2"
 }
 ],
 "meta": {
