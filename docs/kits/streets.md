@@ -94,6 +94,8 @@ GPS on and under it.
 Nothing in the Flats moves; the plan round it meets it as a real city would.
 - **Map style.** The Flats are drawn as the plan is: streets as road-wide lines along the lattice, blocks coloured by what they hold
   (houses, shops, park), the same sidewalk rim. No grey "built" plate.
+- **A street ending on a rim street (2026-12-31; "end of road cuts into the side walk")**: the plan's asphalt (street strips, the disc at each node, rings) is laid AFTER the lattice's gutters and kerbs, and past
+  the rim those are never laid again, so every piece of it goes through `spOffLattice`: cut back to the gutter's lip of whatever the lattice keeps (`spLatticeHold`: its cells and the ground off the map). Lay new plan asphalt with `road(pts)`, never a bare quad.
 - **The seam.** Every Flats street carries on out into the plan: each lattice street end on the Flats' rim seeds a street square to the
   rim (`flatsRun`, spaced as the Flats are). The field squares up by the Flats and eases to the land's grain over `STREETPLAN.ease`
   (2.6 blocks); hills turn it only past that. The rim counts as a street of the family running along it, and other plan streets keep

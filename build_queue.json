@@ -171,6 +171,16 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
+"id": "sp-stray-kerbs",
+"title": "Stray kerbs lying across the road where two plan streets meet close together (about 67 stretches; worst at 0,81192, 75728,81309, 29443,56771, 4080,65761): a block's kerb line inside another street's road is not laid",
+"deps": [],
+"status": "pending",
+"note": "found 2026-12-31 in the scan for road ends cutting into the sidewalk",
+"spec": "docs/kits/streets.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+},
+{
 "id": "ul-s1-blocks",
 "title": "Season 1 blocks built: houses, shops, corner buildings and lots along every frontage of the Season 1 slices (streets.md stage 6), in the order their follow-ups unlock; the city plan map is the layout",
 "spec": "docs/unlock-plan.md",
