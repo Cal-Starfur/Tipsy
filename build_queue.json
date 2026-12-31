@@ -6589,6 +6589,21 @@
 ],
 "status": "pending",
 "note": "Decided (Sir, 2026-12-30): a timbered adit at each lookout (timber portal into a rock face, rails coming out, a lantern). A new robot works the line: an autonomous rail mine bot (\"auto mouse rail mine bot\"), and Tipsey can drive the rails too. ON HOLD (Sir, 2026-12-30: \"Hold off on the mine I want it to be 3d like the race corse and feel like a donkey Kong level how it plays\"): when built it is a 3D run like the kart league's course, playing as a mine-cart rail run -- jumps over broken track, ducking, switching rails, speed dips -- our own level and look, not a copy of any game's."
+},
+{
+"id": "flats-16-doorway",
+"title": "Flats #16 (parked): 22 first-generation walk-ins taken in before the doorway (door.glass > 0, W32) -- bring each to glass -14, doorway open in its vol, half door from inside; fix the outward snap on the way out (clear 50)",
+"group": "Flats consistency audit",
+"deps": [],
+"status": "pending",
+"note": "Parked 2026-12-31: Sir saw no visible gain in the Seabreeze Trophies before/after, so the other 21 were not done (the Trophies change was dropped too). Measured: most sliding-pair rooms already take him in 14 past their leaves (the 2026-12-15 kit fix); really early are the Animal Shelter, Brew & Bolt, Kart Works, Port Office, the Ballroom and the second doors of the North Tower and Palmline lobbies; several rooms push him 30-66 outward on the way out. Drive check: scratchpad f16/check.js."
+},
+{
+"id": "flats-16-ghost",
+"title": "Flats #16: a room's ghosted neighbours drawn under the room, never over it -- Brew & Bolt no longer faint over Seabreeze Trophies' and Tidewater Kart Works' rooms (displacedLib for every room's ghosts, not only displacing rooms)",
+"group": "Flats consistency audit",
+"deps": [],
+"status": "built"
 }
 ],
 "meta": {

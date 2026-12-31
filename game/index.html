@@ -33853,9 +33853,14 @@ function houseWalkinRoom(pk){
   const s = houseWalkinRoom.rooms || (houseWalkinRoom.rooms = new Set(HOUSE_WALKINS.map(w => w.room)));
   return s.has(pk.name);
 }
+/* (AND A ROOM THAT DOES NOT DISPLACE lays its ghosts under it too -- Sir, 2026-12-31, Seabreeze Trophies: "I can still see the brew and bolt
+   ghosted over the trophy shop". Its ghosts (W26: Brew & Bolt's two legs for the Trophies and the Kart Works, the almshouses' gatehouse for the
+   Ferris Taylor Cottage) were eased to SHELL_GHOST but kept their place in the sort, so a neighbour in front of the room -- east or south, drawn
+   after it -- laid its faint walls and roof over the room's floor, its people and him. Under everything, the room's floor and walls cover it
+   wherever they overlap on screen and only what lies outside the room's outline shows, faint: the shop recipe's "no outsider drawn over the room") */
 function displacedLib(scene, lib){
   const pk = scene && (scene._inside || scene._dimPk);
-  return !!(pk && pk.displace && ghostListed(pk.ghosts, lib));
+  return !!(pk && ghostListed(pk.ghosts, lib));
 }
 /* a world point under the room he is in, when that room displaces what stands there (pk.displace): its yard props, its alley gates
    and a depot there are not drawn while he is in it */
