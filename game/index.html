@@ -223009,7 +223009,7 @@ const SHIFT_GANGS = (() => {
       { who: 'Flag thief', base: 'teen', sex: 'f', takes: 'the pin flags', how: 'pulls them out hole by hole',
         wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { mask: 0xf6f6f2, gaiter: true, cap: cap(0xf6f6f2) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
       { who: 'Ball snatcher', base: 'man', sex: 'm', takes: 'the range\'s balls', how: 'scoops them into a bucket',
-        wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x5a5e66, hood: hood(0x2a2e36) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
+        wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { rubber: 'bala3', rubC: 0x5a5e66, hood: hood(0x2a2e36) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
       critters: [['gopher', false], ['goose', false]] },
     solar: { shift: 'nw-solar', name: 'Copper cutters', crew: [
       { who: 'Cable cutter', base: 'man', sex: 'm', takes: 'copper cable', how: 'cuts it from under the panel rows',
@@ -223023,7 +223023,7 @@ const SHIFT_GANGS = (() => {
       { who: 'Bolt cutter', base: 'man', sex: 'm', takes: 'a unit\'s padlock', how: 'cuts it and rolls the door up',
         wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
       { who: 'Dolly pusher', base: 'man', sex: 'm', takes: 'a unit\'s boxes', how: 'wheels them out on a dolly',
-        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { face: { k: 'bandana', c: 0x1a1a1e }, cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { rubber: 'bala3', rubC: 0x2a2c30, cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
         wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { face: { k: 'hockey', c: 0xe8e4dc, c2: 0x1a1a1e }, hood: hood(0x5a1e22) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
       critters: [['raccoon', true]] },
@@ -223090,8 +223090,7 @@ function shiftGangLook(gid, seed){
   { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5], hs = B.hair || (B.sex === 'f' ? pick(['pony', 'long', 'bun']) : pick(['crop', 'buzz']));
     out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8), style: hs }) : { c: hc, dk: _pdk(hc, 0.8), style: hs }; }
   if(U.rubber){ const mc = U.rubC || RUBBER_C[U.rubber]; out.hair = { c: _pdk(mc, 0.86), dk: _pdk(mc, 0.7), style: 'buzz' };
-    if(U.rubber === 'ski') out.hair = { c: mc, dk: _pdk(mc, 0.8), style: 'crop' };   // (the ski mask's knit crown: a close solid cap of its own colour, the stripes left showing)
-    if(U.rubber === 'bala' && !U.cap && !U.hat && !U.hood) out.uniform = Object.assign({}, U, { beanie: _pcol(mc) }); }   // (the balaclava's knit crown)
+    if(U.rubber === 'ski' || U.rubber === 'bala' || U.rubber === 'bala3') out.hair = { c: mc, dk: _pdk(mc, 0.8), style: 'crop' }; }   // (a knit mask's crown: a close solid cap of its own colour, smooth over the head -- no beanie on it)
   return (C[key] = out);
 }
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
@@ -253023,9 +253022,17 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         const k2 = uniform.rubC2, mc0 = uniform.rubC || RUBC[rk] || 0xece4d4;
         const tri = (pts, col) => this.quadOn(g, pts.map(q => G(q[0], q[1], q[2])), col);
         const holes = (zc, w0, w1, col) => { for(const sd of [-1, 1]) wrap(sd*w0, sd*w1, zc - r*0.13, zc + r*0.13, col, 0.8); };
-        if(rk === 'bala'){ const kc = mc0;
-          wrap(-0.8, 0.8, fz - r*0.1, fz + r*0.24, _pdk(kc, 1.3), 0.75); wrap(-0.68, 0.68, fz - r*0.05, fz + r*0.19, pSkin.c, 0.8);   // the slot's rib, the skin in it (under the knit crown's rim)
-          mEyes(fz + r*0.07); }
+        /* THE SHIESTY (rubber 'bala'; Sir, 2026-12-31: "do you know what a shiesty is?"): a snug knit balaclava over the whole head, one wide rounded
+           opening from the brow to the middle of the nose -- the eyes, the brows and the bridge of the nose showing -- a ribbed rim round it; and
+           THE THREE-HOLE ('bala3'): the same knit, two eye holes and a mouth hole, each ribbed */
+        if(rk === 'bala'){ const kc = mc0, rib = _pmix(kc, 0xffffff, 0.14), sh = _pdk(pSkin.c, 0.82);
+          wrap(-0.9, 0.9, fz - r*0.2, fz + r*0.5, rib, 0.72); wrap(-0.84, 0.84, fz - r*0.14, fz + r*0.44, pSkin.c, 0.76);   // the rim, the opening's skin
+          for(const sd of [-1, 1]){ wrap(sd*0.76, sd*0.9, fz - r*0.14, fz - r*0.02, rib, 0.77); wrap(sd*0.76, sd*0.9, fz + r*0.34, fz + r*0.44, rib, 0.77); wrap(sd*0.18, sd*0.52, fz + r*0.33, fz + r*0.39, _pdk(hairPair.c || 0x2a2420, 0.9), 0.8); }   // its rounded corners; the brows
+          wrap(-0.07, 0.07, fz - r*0.12, fz + r*0.08, sh, 0.8); mEyes(fz + r*0.17); }   // the bridge of the nose, the eyes
+        else if(rk === 'bala3'){ const kc = mc0, rib = _pmix(kc, 0xffffff, 0.14);
+          for(const sd of [-1, 1]){ wrap(sd*0.14, sd*0.56, fz + r*0.02, fz + r*0.34, rib, 0.72); wrap(sd*0.18, sd*0.52, fz + r*0.05, fz + r*0.31, pSkin.c, 0.76); }
+          mEyes(fz + r*0.18);
+          wrap(-0.3, 0.3, fz - r*0.6, fz - r*0.32, rib, 0.72); wrap(-0.26, 0.26, fz - r*0.56, fz - r*0.36, pSkin.c, 0.76); wrap(-0.18, 0.18, fz - r*0.48, fz - r*0.44, _pdk(pSkin.c, 0.55), 0.8); }
         else if(rk === 'ski'){   // a striped ski mask: bands round it, two eye holes and a mouth hole on the skin
           for(const [zA, zB] of [[z1 - hz*0.34, z1 - hz*0.24], [fz - r*0.28, fz - r*0.2]]) wrap(-1.35, 1.35, zA, zB, k2 || 0xf6f6f2, 0.75);
           holes(fz + r*0.17, 0.16, 0.52, pSkin.c); mEyes(fz + r*0.17);
