@@ -595,7 +595,7 @@ function topoSlope(x, y, yaw){
    (down, bled off as drag over the crest). Out of it indoors, on the soapbox/skate ramps and Sierra Vista's (their own grades). */
 const TOPO_FEEL = { g: 0.0018, up: 2.4, down: 1.6, lo: 0.7, hi: 1.18 };
 function owTownGrade(scene, ow){
-  if(!ow || scene._inside || flyAirborne(ow) || (typeof MALL_LVL !== "undefined" && MALL_LVL !== 0)) return 0;
+  if(!ow || KGL_OFF(ow.py) || scene._inside || flyAirborne(ow) || (typeof MALL_LVL !== "undefined" && MALL_LVL !== 0)) return 0;
   if(sierraSlope(ow.px, ow.py, ow.yaw) || coveSlope(ow.px, ow.py, ow.yaw)) return 0;
   if(BEND.on && BEND.lift){ const c = Math.cos(ow.yaw), s2 = Math.sin(ow.yaw);   // (the hills as drawn: the grade he is seen on)
     return (hillLiftAt(ow.px + c*48, ow.py + s2*48) - hillLiftAt(ow.px - c*48, ow.py - s2*48))/96; }
@@ -751,13 +751,14 @@ function sliceCellBox(gc, gr, grid, pad){
    hood is his (HOOD_LOCK.owned), so opening a hood opens its content with nothing else to change. Letters on the Hill and
    the Foothill Scramble are Sugar Hill's (1), the Boardwalk Dash University's (4). ?race=boardwalk owns Dash's for the session.
    CONSOLE, to see them: HOOD_LOCK.owned.add(1); HOOD_LOCK.owned.add(4) */
-const SEASON_HOOD_OF = { 'picnic-park': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
+const SEASON_HOOD_OF = { 'club-sugar': 1, 'club-oldtown': 2, 'club-scooter': 3, 'club-univ': 4, 'club-ware': 5, 'club-sunset': 6, 'club-bluffs': 7, 'club-meridian': 8, 'club-market': 9, 'club-harbor': 10, 'club-palm': 11, 'picnic-park': 1, 'letters-on-hill': 1, 'foothill-scramble': 1, 'boardwalk-dash': 4 };
 /* (slices: content held for a hood plays once the slice its start stands in is open -- SEASON_AT, else the whole hood) */
 const SEASON_AT = {
   'letters-on-hill': () => typeof CPL_RUN !== "undefined" && CPL_RUN.gate,
   'picnic-park':     () => typeof RK_RACES !== "undefined" && RK_RACES['picnic-park'] && RK_RACES['picnic-park'].rival.host,
   'boardwalk-dash':  () => typeof DASH !== "undefined" && DASH.host,
 };
+for(const k in SEASON_HOOD_OF) if(k.startsWith('club-')) SEASON_AT[k] = () => { const S = kglClubSite(k); return S && S.host; };   // (the Midnight Racing Club: each in its own hood)
 function seasonHeld(id){
   const h = SEASON_HOOD_OF[id]; if(h == null || !HOOD_LOCK.active || HOOD_LOCK.owned.has(h)) return false;
   let p = null; try { p = SEASON_AT[id] ? SEASON_AT[id]() : null; } catch(e){ p = null; }
@@ -773,7 +774,7 @@ function hoodCellAt(x, y){
   return { c, r, idx: r*DISTRICT_COLS + c };
 }
 function hoodLockAllows(x, y){
-  if(!HOOD_LOCK.active) return true;
+  if(!HOOD_LOCK.active || KGL_OFF(y)) return true;
   /* THE COSTA PALMA LETTERS' ANNEX (Sir, 2026-11-02: "this is going to break the rules and pull this out of the Flats but i
      think that its fine"): the letters' park on the rim lot east of Tide Pool Elementary, its pavement and the hill behind
      it stand past the Flats' line, x 28560, and are played from the Flats */
@@ -9306,6 +9307,24 @@ const SHOP_ICONS = {
   orderticket: { col: 0xb9ae98, s: [["r",0xf7f2e4,-7,-12,14,24],["r",0xd8352a,-7,-12,14,5,"f"],["r",0x2b2e33,-4.6,-4.6,9.2,1.6,"f"],["r",0x2b2e33,-4.6,-1.4,6.2,1.6,"f"],["r",0x2b2e33,-4.6,1.8,7.8,1.6,"f"],["c",0x1f6b4a,2,7.4,2.9,"f"],["r",0xf7f2e4,0.8,6.8,2.4,1.2,"f"]] },
   picnicbasket: { col: 0xb98046, s: [["p",0x7a4c22,[-10,-1,-8,-9,-3.5,-12.5,3.5,-12.5,8,-9,10,-1,7,-1,5.4,-7.4,2.4,-9.6,-2.4,-9.6,-5.4,-7.4,-7,-1]],["p",0xb98046,[-12,0,12,0,10,11.5,-10,11.5]],["r",0x8f5e2c,-11,4,22,1.6,"f"],["r",0x8f5e2c,-10.4,8,20.8,1.6,"f"],["r",0xd8352a,-13,-2.6,26,4.2],["p",0xd8352a,[-1,1,8,1,6.5,6.6,1,8]],["r",0xf6f2e8,1.4,2.4,2.2,2.2,"f"],["r",0xf6f2e8,4.4,2.4,2.2,2.2,"f"]] },
   gokart:    { col: 0xe0402f, s: [["r",0x8a929a,-12.4,-3.6,4.4,5],["p",0x2b2e33,[-6.4,1,-7.8,-8.4,-4.4,-9,-2.2,-1.8,2.4,-1.8,2.4,1]],["p",0x8a929a,[6,-0.8,3.2,-5.2,4.5,-6,7.8,-0.8]],["p",0xe0402f,[-10,4.8,-10,-0.6,1,-0.6,4.6,-2.4,9,-0.8,14,3.4,14,5.8,-10,5.8]],["c","W",3.4,2.2,2.6,"f"],["p",0x26262c,[0.4,-4.2,6.2,-8.6,7,-7.4,1.2,-3]],["c",0x24262c,-7.6,4.8,5.6],["c",0xf2c230,-7.6,4.8,2.6,"f"],["c",0x24262c,9.6,5.7,4.7],["c",0xf2c230,9.6,5.7,2.1,"f"]] },   // (the go-kart track's own: over its trigger, and its trophy: Sir, 2026-12-30, "use an icon for this site specifically", "this will be the trophy for beating this mission")
+  /* THE CLUB'S AND THE CHAMPIONSHIP'S TROPHIES (AWARDS, by the race's id): the Midnight Racing Club's eleven courses, a thing from each one's hood, then the
+     championship's five, a thing from each track */
+  lollipop: { col: 0xd84a7c, s: [["r",0xf6f0e2,-1.3,2,2.6,12],["c",0xe8447c,0,-4.6,9.4],["p",0xfff2f4,[0,-4.6,1.48,-4.33,2.81,-3.54,3.86,-2.28,4.51,-0.64,4.65,1.28,4.23,3.35,-1.25,4.31,0.31,2.89,1.32,1.25,1.76,-0.46,1.65,-2.09,1.04,-3.51],"f"],["p",0xfff2f4,[0,-4.6,0.2,-3.11,-0.14,-1.6,-1.01,-0.22,-2.38,0.91,-4.16,1.64,-6.25,1.87,-8.86,-3.04,-7.03,-1.99,-5.16,-1.54,-3.4,-1.65,-1.87,-2.26,-0.71,-3.28],"f"],["p",0xfff2f4,[0,-4.6,-1.35,-3.95,-2.89,-3.81,-4.48,-4.21,-5.97,-5.16,-7.22,-6.63,-8.09,-8.55,-4.23,-12.55,-4.65,-10.48,-4.51,-8.56,-3.86,-6.92,-2.81,-5.66,-1.48,-4.87],"f"],["p",0xfff2f4,[0,-4.6,-1.04,-5.69,-1.65,-7.11,-1.76,-8.74,-1.32,-10.45,-0.31,-12.09,1.25,-13.51,6.25,-11.07,4.16,-10.84,2.38,-10.11,1.01,-8.98,0.14,-7.6,-0.2,-6.09],"f"],["p",0xfff2f4,[0,-4.6,0.71,-5.92,1.87,-6.94,3.4,-7.55,5.16,-7.66,7.03,-7.21,8.86,-6.16,8.09,-0.65,7.22,-2.57,5.97,-4.04,4.48,-4.99,2.89,-5.39,1.35,-5.25],"f"],["r",0x3fb8a8,-4.6,5.4,3.2,3.4],["r",0x3fb8a8,1.4,5.4,3.2,3.4],["r",0x2f9488,-1.6,5.8,3.2,2.6]] },
+  cobblestone: { col: 0x7a8088, s: [["p",0x6a7078,[-13,12,-13,4.6,-11,2.6,-2.4,2.6,-0.6,4.6,-0.6,12]],["p",0x848b94,[0.6,12,0.6,4.6,2.4,2.6,11,2.6,13,4.6,13,12]],["p",0xa4abb3,[-8.6,2.4,-9.4,-5,-7,-8.4,5.6,-9,9,-6,9.4,0,8,2.4]],["p",0xc6ccd2,[-7.4,-5,-5.8,-6.8,3.6,-7.3,2.4,-5.4],"f"],["p",0x7c838c,[2,-2.6,4,-1.4,3.4,1,5.4,2.4,4,2.4,2.2,1.2,2.6,-1],"f"],["p",0x6f9a4a,[-9.1,-2,-6.6,-1,-5.6,1,-6.4,2.4,-8.6,2.4],"f"],["p",0x6f9a4a,[-13,7,-10.6,8,-10,10,-11,12,-13,12],"f"],["p",0x585e66,[-9,4.4,-3.6,4.4,-3.6,5.8,-9,5.8],"f"]] },
+  scooterlamp: { col: 0x3f9a88, s: [["r",0xb4bcc4,-10,-7.6,20,2.6],["r",0x26282e,-14,-8.6,5.4,4.6],["r",0x26282e,8.6,-8.6,5.4,4.6],["r",0xb4bcc4,-7.8,-13,1.4,6],["c",0x8ea0ac,-7.1,-12.4,2.9],["c",0xd6e8f2,-7.1,-12.4,1.9,"f"],["p",0x5cc4ae,[-3.4,-9,3.4,-9,5.4,-5,7,3,6,12.4,-6,12.4,-7,3,-5.4,-5]],["c",0xc4ccd4,0,0.6,6],["c",0xfff0b4,0,0.6,4.6,"f"],["c",0xffffff,-1.4,-0.8,1.5,"f"],["r",0xf4f0e4,-3.6,8.6,7.2,2,"f"]] },
+  roundaboutsign: { col: 0x2a62b8, s: [["r",0x9aa2aa,-1.4,6,2.8,7],["c",0xf2f4f6,0,-3.4,10.6],["c",0x2a62b8,0,-3.4,9.4,"f"],["p",0xffffff,[6.39,-1.07,5.66,0.36,4.62,1.59,3.32,2.54,1.83,3.15,0.24,3.4,0.15,1,1.18,0.84,2.15,0.44,2.99,-0.17,3.66,-0.97,4.13,-1.9],"f"],["p",0xffffff,[0.1,-0.4,0.29,4.8,-3.2,1.44],"f"],["p",0xffffff,[-5.21,0.97,-6.09,-0.38,-6.63,-1.89,-6.8,-3.49,-6.59,-5.09,-6,-6.59,-3.88,-5.47,-4.26,-4.49,-4.4,-3.46,-4.29,-2.43,-3.94,-1.44,-3.37,-0.57],"f"],["p",0xffffff,[-2.65,-4.81,-7.24,-7.25,-2.59,-8.59],"f"],["p",0xffffff,[-1.18,-10.1,0.43,-10.19,2.01,-9.9,3.48,-9.24,4.76,-8.26,5.77,-7,3.73,-5.73,3.08,-6.54,2.25,-7.18,1.3,-7.6,0.28,-7.79,-0.76,-7.73],"f"],["p",0xffffff,[2.54,-4.99,6.95,-7.75,5.79,-3.04],"f"],["r",0x4a5058,-5,11.4,10,2]] },
+  handtruck: { col: 0xc83a2a, s: [["p",0xd8402e,[-9.6,-13.6,-3.6,-13.6,-3.6,-11,-7,-11,-7,8,-9.6,8]],["r",0x26282e,-4.6,-14,5,3.4],["r",0xb8783e,-6.6,-6,14,9],["r",0xe8d8a8,-1,-6,2.8,9,"f"],["r",0xd09a5a,-6.6,3,16,6],["r",0x7a4c24,3.4,4.4,4,1.6,"f"],["r",0x7a4c24,3.4,6.8,4,0.9,"f"],["r",0xd8402e,-9.6,9,21.6,2.2],["c",0x26282e,-7.8,9.4,4.6],["c",0xf2c230,-7.8,9.4,1.9,"f"]] },
+  goldeneight: { col: 0xd0961e, s: [["r",0x6a3f2a,-8.4,9.6,16.8,3.8],["c",0xf2be34,0,-6.4,6.9],["c",0xf2be34,0,4.2,8],["c",0xe8622e,0,-6.4,3.1,"f"],["c",0xe8622e,0,4.2,3.9,"f"],["p",0xffe89a,[-5.7,-6.4,-5.45,-8.07,-4.73,-9.59,-3.59,-10.83,-2.14,-11.68,-0.5,-12.08,-0.38,-10.78,-1.65,-10.48,-2.77,-9.82,-3.65,-8.86,-4.21,-7.69,-4.4,-6.4],"f"],["p",0xffe89a,[-6.7,5.38,-6.79,3.76,-6.49,2.16,-5.81,0.67,-4.81,-0.61,-3.82,0.38,-4.62,1.4,-5.15,2.58,-5.39,3.85,-5.32,5.14],"f"]] },
+  carabiner: { col: 0x2f86b8, s: [["r",0xe8762c,-3.4,5.4,3,8.8],["r",0xe8762c,1.2,5.4,3,8.8],["r",0xf6ecd8,-3.4,11.4,3,1.2,"f"],["r",0xf6ecd8,1.2,11.4,3,1.2,"f"],["p",0x35a0d0,[-6.4,7,-7.6,3,-6.4,-8,-3.6,-12.4,1,-13.6,6,-11.8,8.2,-7.6,7.8,-3.6,4.8,-4.2,5.2,-7,3.8,-9.6,0.6,-10.6,-2.2,-9.2,-3.4,-6.4,-4.4,3,-3.4,5.6,-0.6,6.6,2,5.4,3,2.8,5.8,3.4,4.6,7.4,1.2,9.8,-3,9.6]],["p",0xd4dae0,[4.8,-4.6,7.8,-4,5.9,3.8,2.9,3.2]],["r",0xb8541a,-4.4,8.8,9.6,2.2],["p",0x9ce0f4,[-5.4,-7,-4.6,-7,-5.8,2.4,-6.6,2.4],"f"]] },
+  summitbridge: { col: 0xb8402c, s: [["p",0x7a8a72,[-14,13,-14,7,-10.4,3,-7,6,-3.4,13]],["p",0x7a8a72,[14,13,14,7,10.4,3,7,6,3.4,13]],["p",0xf0e2c0,[-14,1,-7.4,-10.6,-7.4,-8.4,-13,1.4]],["p",0xf0e2c0,[14,1,7.4,-10.6,7.4,-8.4,13,1.4]],["p",0xf0e2c0,[-7,-10.6,-3.6,-4.8,0,-2.8,3.6,-4.8,7,-10.6,7,-8.2,3.8,-3,0,-1,-3.8,-3,-7,-8.2]],["r",0xf0e2c0,-3.4,-3.4,1,5],["r",0xf0e2c0,2.4,-3.4,1,5],["r",0xd84a32,-8.6,-13,3.2,23],["r",0xd84a32,5.4,-13,3.2,23],["r",0x4a525c,-14,1,28,3.4],["r",0xf2c230,-12,2.2,4,1,"f"],["r",0xf2c230,-2,2.2,4,1,"f"],["r",0xf2c230,8,2.2,4,1,"f"]] },
+  grocerscale: { col: 0x3f8a4e, s: [["c",0xe0402f,-4.4,-10.6,3.2],["c",0xf2a02c,3.6,-10.8,3.4],["c",0xe0402f,-0.4,-11.2,3.2],["r",0x9aa2aa,-1.4,-6,2.8,4],["p",0xd4dae0,[-12,-9,12,-9,9,-5,-9,-5]],["p",0x46985a,[-6,-3,6,-3,10.4,9.6,-10.4,9.6]],["r",0x2f6e3e,-11.6,9.4,23.2,3.4],["c",0xfbf6e8,0,3.6,5.2,"f"],["p",0xd8301f,[-0.8,4.2,0.8,4.2,2.9,-0.4],"f"],["c",0x26282e,0,3.8,1.1,"f"],["r",0x26282e,-4.4,3.2,1.6,0.8,"f"],["r",0x26282e,2.8,3.2,1.6,0.8,"f"],["r",0x26282e,-0.4,-1,0.8,1.6,"f"]] },
+  lifering: { col: 0xd83a2a, s: [["p",0xf8f6ee,[10.9,4.52,9.81,6.56,8.34,8.34,6.56,9.81,4.52,10.9,2.14,5.17,3.11,4.66,3.96,3.96,4.66,3.11,5.17,2.14]],["p",0xe0402f,[4.52,10.9,2.3,11.57,0,11.8,-2.3,11.57,-4.52,10.9,-2.14,5.17,-1.09,5.49,0,5.6,1.09,5.49,2.14,5.17]],["p",0xf8f6ee,[-4.52,10.9,-6.56,9.81,-8.34,8.34,-9.81,6.56,-10.9,4.52,-5.17,2.14,-4.66,3.11,-3.96,3.96,-3.11,4.66,-2.14,5.17]],["p",0xe0402f,[-10.9,4.52,-11.57,2.3,-11.8,0,-11.57,-2.3,-10.9,-4.52,-5.17,-2.14,-5.49,-1.09,-5.6,0,-5.49,1.09,-5.17,2.14]],["p",0xf8f6ee,[-10.9,-4.52,-9.81,-6.56,-8.34,-8.34,-6.56,-9.81,-4.52,-10.9,-2.14,-5.17,-3.11,-4.66,-3.96,-3.96,-4.66,-3.11,-5.17,-2.14]],["p",0xe0402f,[-4.52,-10.9,-2.3,-11.57,-0,-11.8,2.3,-11.57,4.52,-10.9,2.14,-5.17,1.09,-5.49,-0,-5.6,-1.09,-5.49,-2.14,-5.17]],["p",0xf8f6ee,[4.52,-10.9,6.56,-9.81,8.34,-8.34,9.81,-6.56,10.9,-4.52,5.17,-2.14,4.66,-3.11,3.96,-3.96,3.11,-4.66,2.14,-5.17]],["p",0xe0402f,[10.9,-4.52,11.57,-2.3,11.8,-0,11.57,2.3,10.9,4.52,5.17,2.14,5.49,1.09,5.6,-0,5.49,-1.09,5.17,-2.14]]] },
+  flamingo: { col: 0xe05c90, s: [["r",0x9aa2aa,-1.8,4,1.3,9],["r",0x9aa2aa,1.8,4,1.3,9],["p",0x5fae4e,[-8,14,-6.6,10.6,-4.6,12.4,-2,10.4,0,12.2,2.8,10.4,4.8,12.4,7,10.8,8,14]],["p",0xe85a92,[4,0,12.6,-3.6,13,0,8,4]],["p",0xf57ab0,[9.6,1,8.81,3.08,6.59,4.75,3.38,5.68,-0.18,5.68,-3.39,4.75,-5.61,3.08,-6.4,1,-5.61,-1.08,-3.39,-2.75,-0.18,-3.68,3.38,-3.68,6.59,-2.75,8.81,-1.08]],["p",0xf57ab0,[-6.4,1.4,-7.8,-2,-6.6,-5,-3.8,-7.6,-4.2,-9.8,-6,-10,-7,-8.8,-9.4,-10,-8.4,-12.6,-5.4,-13.8,-2.2,-12.8,-0.8,-9.8,-1.4,-6.6,-3.8,-4,-4.2,-2,-2,-0.6]],["p",0xf6ecd8,[-7,-8.8,-9.4,-10.2,-11.4,-8.6,-10.4,-7.4]],["p",0x26282e,[-11.4,-8.6,-10.2,-7.6,-11,-5.2,-12.4,-6.2]],["c",0x26282e,-5.6,-11.2,0.95,"f"],["p",0xd84480,[-1.6,-0.4,5,-1.8,9,0.4,4.6,3.4,0,2.8],"f"]] },
+  tidecrab: { col: 0xd8502c, s: [["p",0xc83c22,[-6,6,-10.4,7.6,-12,12.6,-10,12.4,-8.6,9.4,-5,8.4]],["p",0xc83c22,[-3,7,-6,9,-7,13,-5,13,-4,10,-2,9]],["p",0xd84a2a,[-6,2.6,-8.6,-2,-10.8,-1,-8.6,4.6]],["p",0xf0623a,[-8.6,-1.4,-6.4,-6,-7,-10.6,-9.6,-12.6,-9.4,-8,-11,-7.4,-12,-11.6,-13.8,-8,-13.4,-4,-11.4,-1.2]],["r",0xd84a2a,-3.1,-4.4,1.4,4.4],["c",0xffffff,-2.4,-5.4,2.1],["c",0x26282e,-2.4,-5.2,1.1,"f"],["p",0xc83c22,[6,6,10.4,7.6,12,12.6,10,12.4,8.6,9.4,5,8.4]],["p",0xc83c22,[3,7,6,9,7,13,5,13,4,10,2,9]],["p",0xd84a2a,[6,2.6,8.6,-2,10.8,-1,8.6,4.6]],["p",0xf0623a,[8.6,-1.4,6.4,-6,7,-10.6,9.6,-12.6,9.4,-8,11,-7.4,12,-11.6,13.8,-8,13.4,-4,11.4,-1.2]],["r",0xd84a2a,1.7,-4.4,1.4,4.4],["c",0xffffff,2.4,-5.4,2.1],["c",0x26282e,2.4,-5.2,1.1,"f"],["p",0xf0623a,[-9.6,3.6,-8,0,-4,-2,4,-2,8,0,9.6,3.6,7.6,8,3.6,10,-3.6,10,-7.6,8]],["p",0xffa27a,[-6.4,1.4,-3.6,-0.4,1.4,-0.6,-2,0.8,-5.6,3],"f"],["p",0x7a2412,[3.17,5.88,2.4,6.95,1.29,7.65,0,7.9,-1.29,7.65,-2.4,6.95,-3.17,5.88,-2.18,5.41,-1.65,6.15,-0.89,6.63,0,6.8,0.89,6.63,1.65,6.15,2.18,5.41],"f"]] },
+  slungcrate: { col: 0xc08a3e, s: [["c",0xc4ccd4,0,-11.6,2.6],["c",0x3a4048,0,-11.6,1.1,"f"],["p",0x3a4048,[-1.2,-10,0,-9.4,-8.6,-1.6,-10.4,-1.6]],["p",0x3a4048,[1.2,-10,0,-9.4,8.6,-1.6,10.4,-1.6]],["r",0xd8a050,-11,-2.4,22,15.6],["r",0xa86e2c,-8.4,0.4,16.8,10,"f"],["p",0xe8b868,[-8.4,0.4,-5.8,0.4,8.4,8.9,8.4,10.4,5.8,10.4,-8.4,1.9],"f"],["p",0xe8b868,[8.4,0.4,5.8,0.4,-8.4,8.9,-8.4,10.4,-5.8,10.4,8.4,1.9],"f"],["c",0x5a3a18,-9.7,-1,0.7,"f"],["c",0x5a3a18,-9.7,11.8,0.7,"f"],["c",0x5a3a18,9.7,-1,0.7,"f"],["c",0x5a3a18,9.7,11.8,0.7,"f"]] },
+  eggplate: { col: 0x3f7ec0, s: [["c",0x4a8ed4,0,0,12.6],["c",0xf4f8fc,0,0,10.8,"f"],["c",0xc8daea,0,0,8.7,"f"],["p",0xffffff,[-7.4,-1,-6,-5.4,-2.4,-6.6,1,-5.6,4.6,-6.4,6.4,-3.4,5,0,6,3,2.6,4.4,-0.6,3.4,-4,4.8,-6.4,2.4],"f"],["c",0xf2a01c,-0.8,-1.2,3.1,"f"],["c",0xffd468,-1.8,-2.2,0.95,"f"],["p",0xa83224,[-6.6,5,-3.4,6.4,0,5.2,3.4,6.4,6.8,5,6.8,7.2,3.4,8.6,0,7.4,-3.4,8.6,-6.6,7.2],"f"],["p",0xf4b090,[-6.6,5.8,-3.4,7.2,0,6,3.4,7.2,6.8,5.8,6.8,6.5,3.4,7.9,0,6.7,-3.4,7.9,-6.6,6.5],"f"]] },
+  moonrock: { col: 0x8a90a4, s: [["r",0x2c3150,-8.6,9.6,17.2,3.8],["r",0xf2c23a,-3.4,10.7,6.8,1.5,"f"],["r",0xd9ab3e,-6.6,6.4,2.2,3.6],["r",0xd9ab3e,4.4,6.4,2.2,3.6],["p",0xb4bacb,[-10.4,1,-9.4,-6,-4.6,-11,2.4,-12.2,8.4,-8.8,11,-2.4,9.4,4.4,4.6,8,-4,8,-8.8,5.4]],["p",0xdce0ea,[-8,-5.4,-4,-9.6,1.6,-10.8,-1.6,-8.6,-5.4,-5,-7.4,-1.6],"f"],["c",0x8288a0,3.6,-4.6,3.4,"f"],["c",0x9aa0b4,4.1,-4.1,2.4,"f"],["c",0x8288a0,-3.6,1.4,2.7,"f"],["c",0x9aa0b4,-3.2,1.8,1.9,"f"],["c",0x8288a0,4.8,3.6,1.7,"f"],["c",0x8288a0,-1.4,-5,1.2,"f"]] },
+  prism: { col: 0x6a8ad8, s: [["p",0xfffbe6,[-14,3.4,-4,-1.4,-4,0.8,-14,5.8]],["p",0xe8402f,[2,-3.6,14,-3.2,14,-0.7,2,-2.5]],["p",0xf28a2a,[2,-2.5,14,-0.7,14,1.8,2,-1.4]],["p",0xf6d030,[2,-1.4,14,1.8,14,4.3,2,-0.3]],["p",0x4cc05a,[2,-0.3,14,4.3,14,6.8,2,0.8]],["p",0x3a8ae0,[2,0.8,14,6.8,14,9.3,2,1.9]],["p",0x8a4fd8,[2,1.9,14,9.3,14,11.8,2,3]],["p",0xa8d8ee,[-0.4,-12.4,1.2,-12.4,10.4,10.6,9.6,12,-9.6,12,-10.4,10.6]],["p",0xd8f2fc,[0.4,-8.8,7.4,9.4,-7.4,9.4],"f"],["p",0xffffff,[-0.6,-6.4,0.6,-5.4,-4.4,7.4,-6.2,7.4],"f"],["p",0xe8402f,[0.2,-1.6,3.4,-1.6,3.8,-0.5,0.2,-0.8],"f"],["p",0xf28a2a,[0.2,-0.8,3.82,-0.5,4.22,0.6,0.2,0],"f"],["p",0xf6d030,[0.2,0,4.24,0.6,4.64,1.7,0.2,0.8],"f"],["p",0x4cc05a,[0.2,0.8,4.66,1.7,5.06,2.8,0.2,1.6],"f"],["p",0x3a8ae0,[0.2,1.6,5.08,2.8,5.48,3.9,0.2,2.4],"f"],["p",0x8a4fd8,[0.2,2.4,5.5,3.9,5.9,5,0.2,3.2],"f"]] },
   kartwheel: { col: 0x2b2e33, s: [["c",0x24262c,0,0,11.5],["c",0xe6e1d4,0,0,8.4,"f"],["r",0x3b4048,-9,-2,18,4],["r",0x3b4048,-2,-1,4,10],["c",0x2f6fd0,0,0,4.2,"f"],["c",0xf4f2ec,0,0,1.9,"f"],["r",0xe0402f,-1.6,-11.4,3.2,3]] },
   propeller: { col: 0xa87c28, s: [["p",0xd0a040,[2.13,-12.82,3.81,-11.32,4.48,-8.66,3.95,-5.56,2.35,-2.84,0.13,-1.24,-2.13,-1.18,-3.81,-2.68,-4.48,-5.34,-3.95,-8.44,-2.35,-11.16,-0.13,-12.76]],["p",0xd0a040,[10.04,8.25,7.9,8.96,5.26,8.21,2.84,6.2,1.28,3.46,1.0,0.73,2.08,-1.25,4.22,-1.96,6.86,-1.21,9.28,0.8,10.84,3.54,11.12,6.27]],["p",0xd0a040,[-12.17,4.57,-11.71,2.36,-9.74,0.45,-6.79,-0.64,-3.64,-0.62,-1.14,0.5,0.04,2.43,-0.41,4.64,-2.38,6.55,-5.34,7.64,-8.49,7.62,-10.99,6.5]],["p",0xf0cc78,[1.3,-11.17,1.74,-10.47,1.71,-9.0,1.22,-7.15,0.41,-5.43,-0.52,-4.29,-1.3,-4.03,-1.74,-4.73,-1.71,-6.2,-1.22,-8.05,-0.41,-9.77,0.52,-10.91],"f"],["p",0xf0cc78,[9.02,6.71,8.2,6.74,6.94,5.98,5.59,4.63,4.5,3.07,3.97,1.69,4.14,0.89,4.97,0.86,6.22,1.62,7.58,2.97,8.66,4.53,9.19,5.91],"f"],["p",0xf0cc78,[-10.32,4.46,-9.94,3.73,-8.65,3.02,-6.81,2.52,-4.9,2.36,-3.45,2.59,-2.84,3.14,-3.23,3.87,-4.52,4.58,-6.36,5.08,-8.26,5.24,-9.71,5.01],"f"],["c",0xb8c2cc,0,0,4],["c",0x3a4048,0,0,1.6,"f"]] },
   oldletter: { col: 0x8c979f, s: [["p",0xd3dce2,[-3,-12.5,1.6,-12.5,-6.8,12,-12,12]],["p",0xd3dce2,[-1.6,-12.5,3,-12.5,12,12,6.8,12]],["r",0xd3dce2,-6.6,2.4,13.2,4.4],["p",0xb8703a,[-11,9.4,-8,8.6,-6.4,10.6,-6.8,12,-12,12],"f"],["p",0xb8703a,[8,9,10.6,8.4,12,12,7.6,12],"f"],["c",0xffd24a,0,-9.6,1.1,"f"],["c",0xffd24a,-2.4,-4.6,1.1,"f"],["c",0xffd24a,2.4,-4.6,1.1,"f"],["c",0xffd24a,-4.6,0.6,1.1,"f"],["c",0xffd24a,4.6,0.6,1.1,"f"],["c",0xffd24a,0,4.6,1.1,"f"],["c",0xffd24a,-7.2,6.4,1.1,"f"],["c",0xffd24a,7.2,6.4,1.1,"f"]] },
@@ -11578,7 +11597,7 @@ function owStep(scene, dt){
     const Lw = fleetBoatLaunchAt(scene, fleetCur());
     if(Lw){ const items = scene.items; owStandUpAt(scene, Lw.x, Lw.y, Lw.a); scene.items = items || []; return; }
   }
-  const blockAt0 = (x, y, ox, oy) => SAIL ? sailBlock(x, y) : ow.deck ? ((garageDeckBlocked(x, y, D.botR) || (ow.deck.name === HOSP_GARAGE_SITE && hospDoorBlocks(x, y, D.botR))) ? OW_DECK_BLOCK : null) :
+  const blockAt0 = (x, y, ox, oy) => KGL_OFF(y) ? kgSolidAt(x, y, D.botR) : SAIL ? sailBlock(x, y) : ow.deck ? ((garageDeckBlocked(x, y, D.botR) || (ow.deck.name === HOSP_GARAGE_SITE && hospDoorBlocks(x, y, D.botR))) ? OW_DECK_BLOCK : null) :
                             pocketAt(x, y) ? (W.solidAt(x, y, D.botR) || CITY_PEOPLE.blockAt('pocket', x, y, D.botR) || (liftBankBlocks(x, y, D.botR) ? OW_DECK_BLOCK : null)) :   // (the glass lift's doorways: HOSP_LIFTS)
                             ow.ovp && !FP.fly ? (ovpBlocks(scene, ow, x, y, D.botR) ? OW_CURB_BLOCK : null) :   // UP AN OVERPASS's deck: its barriers alone -- the ground's people, poles and kerbs are under him (SP17)
                             W.solidAt(x, y, D.botR) ||
@@ -11639,7 +11658,7 @@ function owStep(scene, dt){
   if(!FP.fly && !SAIL && owCliffCheck(scene, ow, stepX, stepY)) return;   // (off the high plateau's edge: over he goes -- PLATEAU_EDGE)
   const _full = blockAt(ow.px + stepX, ow.py + stepY, _ox, _oy);
   /* the harbor's edge is a kerb at a crawl, and over the side at speed */
-  if(_full === OW_CURB_BLOCK && !FP.fly && !SAIL) owSplashCheck(scene, ow, D);
+  if(_full === OW_CURB_BLOCK && !FP.fly && !SAIL && !KGL_OFF(ow.py)) owSplashCheck(scene, ow, D);
   if(!FP.fly && !SAIL && !ow.splash && typeof motelPoolCheck === "function") motelPoolCheck(scene, ow, D);   // (Sun Deck Motor Lodge's pool: too close and he is in it)
   if(!_full){
     ow.px += stepX; ow.py += stepY;
@@ -60989,6 +61008,23 @@ const KEY_ITEMS = [
   { id: 'trailmarker', name: "Trail marker", icon: 'trailmarker', key: true, where: "Foothill Scramble · off Atlas" },
   { id: 'seashell', name: "Pier shell", icon: 'seashell', key: true, where: "Boardwalk Dash · off Dash" },
   { id: 'gokart', name: "Go-kart", icon: 'gokart', key: true, where: "Go-Kart Track · Picnic Park" },
+  /* THE CLUB'S AND THE CHAMPIONSHIP'S TROPHIES */
+  { id: 'lollipop', name: "Swirl lollipop", icon: 'lollipop', key: true, where: "Sugar Switchback · Sugar Hill" },
+  { id: 'cobblestone', name: "Loose cobblestone", icon: 'cobblestone', key: true, where: "Cobble River · Old Town" },
+  { id: 'scooterlamp', name: "Scooter headlamp", icon: 'scooterlamp', key: true, where: "Kickstand Cross · Scooter Row" },
+  { id: 'roundaboutsign', name: "Roundabout sign", icon: 'roundaboutsign', key: true, where: "Roundabout Run · University" },
+  { id: 'handtruck', name: "Red hand truck", icon: 'handtruck', key: true, where: "Freight Line · Warehouse District" },
+  { id: 'goldeneight', name: "Golden eight", icon: 'goldeneight', key: true, where: "Golden Eight · Sunset Terrace" },
+  { id: 'carabiner', name: "Climbing carabiner", icon: 'carabiner', key: true, where: "Cliffside Climb · The Bluffs" },
+  { id: 'summitbridge', name: "Summit bridge", icon: 'summitbridge', key: true, where: "Summit Bridges · Meridian Heights" },
+  { id: 'grocerscale', name: "Grocer's scale", icon: 'grocerscale', key: true, where: "Grocer Gauntlet · Market District" },
+  { id: 'lifering', name: "Harbor life ring", icon: 'lifering', key: true, where: "Harbor Hop · Little Harbor" },
+  { id: 'flamingo', name: "Lawn flamingo", icon: 'flamingo', key: true, where: "Palm Flyover · Palm Gardens" },
+  { id: 'tidecrab', name: "Tidepool crab", icon: 'tidecrab', key: true, where: "Tidepool Cove" },
+  { id: 'slungcrate', name: "Crane crate", icon: 'slungcrate', key: true, where: "Crate Rush" },
+  { id: 'eggplate', name: "Egg on a plate", icon: 'eggplate', key: true, where: "Breakfast Run" },
+  { id: 'moonrock', name: "Moon rock", icon: 'moonrock', key: true, where: "Moon Rover" },
+  { id: 'prism', name: "Glass prism", icon: 'prism', key: true, where: "Prism Skyway" },
   { id: 'orderticket', name: "The duel's order ticket", icon: 'orderticket', key: true, where: "Lagoon Coffee Roasters · off Sprocket" },
   { id: 'neonsign', name: "Neon's zero", icon: 'neonsign', key: true, where: "The Flats · off Neon" },
   { id: 'sandtrack', name: "Sandy's sand track", icon: 'sandtrack', key: true, where: "Sunset Shore · off Sandy" },
@@ -61045,6 +61081,11 @@ const AWARDS = {
   'first-run': 'goldparcel', 'regular': 'punchcard', 'streak5': 'daycalendar', 'bigtip': 'tipjar', 'speedrun': 'stopwatch', 'highroller': 'goldpiggy',
   'dog-rescuer': 'tennisball', 'good-samaritan': 'lostbox', 'good-neighbour': 'pie', 'slalom-master': 'sprocketgear', 'trail-boss': 'trailmarker',
   'pier-pressure': 'seashell', 'picnic-park': 'gokart', 'first-to-the-door': 'orderticket', 'night-lap': 'neonsign', 'dune-topper': 'sandtrack', 'green-light': 'startlight', 'quay-to-win': 'towhook', 'wake-rider': 'propeller', 'balloon-pop': 'balloondog', 'stunt-jump': 'stunthelmet', 'flats-own': 'goldtipsey',
+  /* THE CLUB'S AND THE CHAMPIONSHIP'S TROPHIES: by the race's own id */
+  'club-sugar': 'lollipop', 'club-oldtown': 'cobblestone', 'club-scooter': 'scooterlamp', 'club-univ': 'roundaboutsign',
+  'club-ware': 'handtruck', 'club-sunset': 'goldeneight', 'club-bluffs': 'carabiner', 'club-meridian': 'summitbridge',
+  'club-market': 'grocerscale', 'club-harbor': 'lifering', 'club-palm': 'flamingo', 'cup-cove': 'tidecrab',
+  'cup-crate': 'slungcrate', 'cup-breakfast': 'eggplate', 'cup-moon': 'moonrock', 'cup-prism': 'prism',
   'sprint-master': 'racenumber', 'ripple-rider': 'sanddollar', 'old-seam': 'minelamp'
 };
 /* a trophy's item: every trophy has one (Night Watch's other two are the same night's) */
@@ -62739,7 +62780,8 @@ const SEASON_ONE = {
   order: STORY_ORDER,                                                                            // (one order: STORY_ORDER)
   chapters: [[0, 'New in Town'], [4, 'Neighbours'], [8, 'The Fleet'], [13, 'Big Days'], [19, 'After Dark']],
   sideAfter: { 'lost-dogs': 'fourth-place', 'jump-hydrant': 'mall-password', 'cone-slalom': 'minding-the-shop',
-               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'picnic-park': 'minding-the-shop', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'balloon-pop': 'lighthouse-run', 'stunt-jump': 'open-house', 'boat-race': 'harbour-survey', 'picnic-park': 'minding-the-shop', 'cup-cove': ['club-sugar', 'club-oldtown', 'club-scooter', 'club-univ', 'club-ware', 'club-sunset', 'club-bluffs', 'club-meridian', 'club-market', 'club-harbor', 'club-palm'], 'cup-crate': 'cup-cove', 'cup-breakfast': 'cup-crate', 'cup-moon': 'cup-breakfast', 'cup-prism': 'cup-moon', 'delivery-duel': 'street-circuit', 'street-circuit': 'night-watch', 'dune-scramble': 'sunset-session', 'runway-drag': 'the-getaway', 'quay-sprint': 'harbour-survey',
+               'club-sugar': 'picnic-park', 'club-oldtown': 'picnic-park', 'club-scooter': 'picnic-park', 'club-univ': 'picnic-park', 'club-ware': 'picnic-park', 'club-sunset': 'picnic-park', 'club-bluffs': 'picnic-park', 'club-meridian': 'picnic-park', 'club-market': 'picnic-park', 'club-harbor': 'picnic-park', 'club-palm': 'picnic-park',
                'palmline-sprint': 'fv-speed', 'ripple-run': 'fv-balance' }
 };
 /* SEASON ONE'S OWN HOOKS: each new piece of the season (the Stunt Jump, Balloon Pop, the boat stories and race, the Street Crew, the
@@ -62776,7 +62818,7 @@ function seasonSideOpen(key){
   if(key === GO_LINK_SIDE) return true;
   if(seasonHeld(key)) return false;                                      // (another hood's season: SEASON_HOOD_OF)
   const a = SEASON_ONE.sideAfter[key];
-  return !a || storyDone(a);
+  return !a || (Array.isArray(a) ? a.every(storyDone) : storyDone(a));
 }
 /* the beacon over a story's start: what it gives (KEEPSAKES), on its own (Sir, 2026-12-23: "change the mission flag to these icons too", then "lets
    lose the purple flag for now"). A story with no item yet: the violet flag. A Silverline run's keeps a small silver flag up behind it */
@@ -80606,11 +80648,14 @@ function plateCircle(a,b,z,r,fill,stroke,lw){ if(CUT !== null && z > CUT) return
    the flank. The hospital's collectibles (COLLECT) stand on them in their
    own colours as he stashes them, the top plank first (the lower two are
    behind him when he is on the pad). */
-const STASH_SHELF = { Z: [74, 42, 10], A0: 58, A1: 280, D: 18, slots: [82],
+const STASH_SHELF = { Z: [106, 74, 42, 10], top: 74, A0: 58, A1: 280, D: 18, slots: [82],
   /* the missions' items (KEEPSAKES) in the order he got them: the two planks in plain sight first, then on along the top one and round
      the corner over the trophies (its far end is under the garage's buttons) */
   things: [...[42, 10].flatMap(z => [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(i => ({ z, a: 68 + 14.29*i }))), ...[250, 268].map(a => ({ z: 74, a })),
-    ...[10, 42, 74].flatMap(z => z === 10 ? [9,8,7,6,4,3,2,1,0].map(i => ({ z, b: -216 + 17.7*i })) : [10,9,8,7,6,5,4,3,2,1,0].map(i => ({ z, b: -216 + 15.93*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order; the two planks in plain sight 13 to a plank, 16.67 apart, for Better Balance's wax and the Ripple Run's sand dollar; the corner's rows 10 to a row, 17.7 apart, for Frozen Carry's scoop, the gap on the bottom one kept where it was; 15 to a plank, 14.29 apart, and 11 to each of the corner's upper rows, 15.93 apart, for the robot races' items, 2026-12-28)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+    ...[10, 42, 74].flatMap(z => z === 10 ? [9,8,7,6,4,3,2,1,0].map(i => ({ z, b: -216 + 17.7*i })) : [10,9,8,7,6,5,4,3,2,1,0].map(i => ({ z, b: -216 + 15.93*i }))), ...[230, 217, 204, 190, 177, 164, 151, 138, 124, 111, 98].map(a => ({ z: 74, a })),
+    ...[10,9,8,7,6].map(i => ({ z: 106, b: -216 + 15.93*i })), ...[268, 250, 232, 214, 196, 178].map(a => ({ z: 106, a })), ...[5,4,3,2,1,0].map(i => ({ z: 106, b: -216 + 15.93*i })), ...[160, 142, 124, 106, 88, 70].map(a => ({ z: 106, a }))] };   // (106: Kerb Climb's wheel, 2026-12-26 -- TR10; then 16 apart for the Ollie's sticker, 2026-12-28, and 13.2 apart from 230 to 98 for the Speed Boost's bottle and the Palmline Sprint's race number, the Ollie's keeping its place in the order; the two planks in plain sight 13 to a plank, 16.67 apart, for Better Balance's wax and the Ripple Run's sand dollar; the corner's rows 10 to a row, 17.7 apart, for Frozen Carry's scoop, the gap on the bottom one kept where it was; 15 to a plank, 14.29 apart, and 11 to each of the corner's upper rows, 15.93 apart, for the robot races' items, 2026-12-28)   // down with the trophy wall's (TROPHY_WALL): all three rows in the garage's view; filled from the top row, the one with nothing over it
+/* (A FOURTH PLANK, 106, 2026-12-31: room for the club's and the championship's sixteen and seven more, over the stripe on the wall, round the corner like the
+   rest; filled from its two near ends, the part of it the garage's view shows. The hospital's things keep the old top plank: `top`) */
 function depotStashShelf(st){
   const SS = STASH_SHELF, B0 = DEPOT_GEOM.ROOM.b0, D = SS.D, TW = TROPHY_WALL;
   const WOOD = ['#8a6446', '#6e4f38', '#5b412e'];
@@ -80626,7 +80671,7 @@ function depotStashShelf(st){
     if(st) for(const [b0, b1] of TW.GROUPS) if(b0 !== B0) box(TW.A, TW.A + TW.depth, b0, b1, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     if(cg) pathRun([[TW.A + TW.depth/2, cg[1]], [TW.A + TW.depth/2, B0 + D/2], [SS.A1, B0 + D/2]], D/2, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
     else box(SS.A0, SS.A1, B0, B0 + D, z, z + 4, WOOD[0], WOOD[1], WOOD[2]);
-    COLLECT.forEach((c, i) => { if(SS.Z[0] === z && got.includes(c.id)) stashThing(c, SS.slots[i % SS.slots.length], B0 + D/2, z + 4); });
+    COLLECT.forEach((c, i) => { if(SS.top === z && got.includes(c.id)) stashThing(c, SS.slots[i % SS.slots.length], B0 + D/2, z + 4); });
     let k = 0; const row = [];
     for(const id of got){ if(!KEY_ITEMS.some(c => c.id === id)) continue;
       if(id === 'goldparcel'){ if(st && st[0] && TW.first.z === z + 4) row.push({ id, q: TW.first }); continue; }   // (its own place: FOURTH PLACE takes it from there)
@@ -84432,6 +84477,7 @@ function houseRailRing(a0, a1, b0, b1, z, h, col, o){
   bars(t => F(t, t+1.4, z, z + h, col, null, 0, farB), a0, a1);
   S(farA, b0, b1, z + h - 2, z + h, col);
   bars(t => S(farA, t, t+1.4, z, z + h, col), b0, b1);
+  if(o && o.mid) o.mid();   // (o.mid: what stands inside it)
   /* (o.gapNear [g0, g1]: the seen end open there -- a stair's landing: the container house's deck) */
   const gn = o && o.gapNear, runs = gn ? [[b0, gn[0]], [gn[1], b1]] : [[b0, b1]];
   for(const [q0, q1] of runs) if(q1 - q0 > 1){
@@ -84464,6 +84510,276 @@ function houseHalfCone(ac, b, r, n, z0, z1, roof){
   }
 }
 
+
+/* ================= THE HOODS' OWN HOUSES (Sir, 2026-12-31: "if we need more house styles draft them and plug them in as well ... Feel free to
+   ad new house styles for the hoods the coast and the hills") =================
+   The styles the city past the Flats adds to the kit, a few to a hood (PLAN_HOMES.hoods says which hood builds which). Each is a list of
+   PARTS, [box, draw]: its box [a0, a1, b0, b1, z0, z1] is what it fills, and houseInOrder lays them back to front as the eye sees them, so
+   one list serves the street, the back and every turn of a lot (W37). A part's draw is handed d: 1 seen from the front, -1 from behind.
+   Liveries by the kit's keys (wall, upper, trim, roof, leaf, accent ...), so a hood's paint takes them (planHomeLiv). */
+function houseInOrder(parts, d){
+  const o = P(0, 0, 0), pa = P(1, 0, 0), pb = P(0, 1, 0), sa = Math.sign(pa.y - o.y) || 1, sb = Math.sign(pb.y - o.y) || 1;
+  const eye = q => [sa > 0 ? q[0] : -q[1], sa > 0 ? q[1] : -q[0], sb > 0 ? q[2] : -q[3], sb > 0 ? q[3] : -q[2], q[4], q[5]];
+  const L = parts.filter(Boolean).map(p => ({ e: eye(p[0]), fn: p[1] })), behind = (A, B) => A[1] <= B[0] + 0.01 || A[3] <= B[2] + 0.01 || A[5] <= B[4] + 0.01;
+  while(L.length){ let k = L.findIndex(m => !L.some(n => n !== m && behind(n.e, m.e) && !behind(m.e, n.e))); if(k < 0) k = 0; L.splice(k, 1)[0].fn(d); }
+}
+/* a mass with its windows: rows [z0, z1] on the seen end; front and rear dress their own faces */
+function houseBlockPart(a0, a1, bf, bb, z0, z1, wall, trim, o){
+  const e = o || {};
+  return [[a0, a1, bb, bf, z0, z1], d => {
+    houseMass(a0, a1, bf, bb, z1, wall, d, z0); if(e.side) e.side(d);
+    if(e.rows) houseSideWins(a0, a1, bf, bb, e.rows, trim, e.wo);
+    if(d > 0){ if(e.front) e.front(); } else if(e.rear) e.rear();
+    if(e.top) T(a0, a1, bb, bf, z1, e.top); }];
+}
+/* a square post */
+function housePostPart(a, b, z0, z1, r, col){ return [[a - r, a + r, b - r, b + r, z0, z1], () => box(a - r, a + r, b - r, b + r, z0, z1, shade(col, 1.06), col, shade(col, .8))]; }
+/* steel-framed glazing: n lights across, m up */
+function houseSteelWin(a0, a1, z0, z1, b, frame, d, n, m){
+  F(a0 - 3, a1 + 3, z0 - 3, z1 + 3, frame, shade(frame, .7), 1, b + 0.3*d); F(a0, a1, z0, z1, '#34424b', null, 0, b + 0.5*d); F(a0, a1, z1 - (z1 - z0)*0.4, z1, 'rgba(170,205,220,.38)', null, 0, b + 0.6*d);
+  for(let k = 1; k < n; k++){ const a = a0 + (a1 - a0)*k/n; F(a - 1, a + 1, z0, z1, frame, null, 0, b + 0.8*d); } for(let k = 1; k < m; k++){ const z = z0 + (z1 - z0)*k/m; F(a0, a1, z - 1, z + 1, frame, null, 0, b + 0.8*d); }
+}
+function houseLantern(a, b, z){ return [[a - 5, a + 5, b, b + 12, z - 4, z + 16], d => { if(d < 0) return; box(a - 4, a + 4, b + 2, b + 10, z, z + 12, '#2a2a2e', '#ffe2a0', '#e8c47a'); T(a - 5, a + 5, b + 1, b + 11, z + 13, '#2a2a2e'); }]; }
+/* an entry off its parts (o.parts(c) with this the entry); its path from the door to the lot's front */
+function houseOfParts(o){
+  const [da, db] = o.door, dbl = o.tier === 'double';
+  return Object.assign({ sc: CITY_HOUSE_SC, ww: dbl ? HOUSE_DOUBLE : HOUSE_SINGLE, dd: HOUSE_DEPTH_LAB, tags: [o.tier], desc: o.head,
+    yard(c){ T(da - 35, da + 35, db, 0, 0.6, c.pave || '#b9b2a4'); }, fore(){},
+    draw(p){ const c = this.liv[state.pal % this.liv.length]; this.yard(c); houseInOrder(this.parts(c), 1); },
+    back(p){ const c = this.liv[state.pal % this.liv.length]; this.yard(c); houseInOrder(this.parts(c), -1); } }, o,
+    { vol: Object.assign({ marks: { door: [da, db], mat: [da, db + 35.4] }, solids: [] }, o.vol) });
+}
+function hoodHouses(){
+  const SC1 = CITY_HOUSE_SC, rect = (a0, a1, bf, bb) => [[a0, bf], [a1, bf], [a1, bb], [a0, bb]], BLK = houseBlockPart;
+  const sash = (c, L, b, d, o) => { for(const [a0, a1, z0, z1] of L) houseWin(a0, a1, z0, z1, b, c.trim, c.trim, d, o); };
+  const post = (n, a, b, r, h) => ({ name: n, c: [a, b], r, h });
+  return [
+  /* ---- WAREHOUSE DISTRICT: works made over into homes ---- */
+  houseOfParts({ name: 'Sawtooth Loft', hood: 'Warehouse Dist.', tier: 'single', door: [118, -70], head: 'Brick works loft: sawtooth roof, steel-framed glazing, a canopy on chains',
+    liv: [{ wall: '#9c4f3a', trim: '#2b2f33', roof: '#5a6066', leaf: '#d9a72e', accent: '#d9a72e' }],
+    vol: { foot: rect(32, 428, -70, -500), h: 262 },
+    parts(c){ const W = c.wall, H = 186, bay = 430/3, teeth = [0, 1, 2].map(k => { const f = -70 - k*bay, b = f - bay;
+        return [[28, 432, b, f, H, H + 74], () => houseProfileRoof(32, 428, [[f, H + 70], [b, H]], 0, c.roof, W, { ext0: false, ext1: false, seams: 26, onFront: () => houseSteelWin(46, 414, H + 14, H + 60, f, c.trim, 1, 10, 2) })]; });
+      return [ BLK(32, 428, -70, -500, 0, H, W, c.trim, { rows: [[30, 82], [112, 164]], wo: { w: 56, pitch: 104 },
+        front: () => { houseBrick(32, 428, 10, H - 2, -69.8, W); F(32, 428, 92, 100, shade(W, .74), null, 0, -69.5); houseSteelWin(196, 292, 24, 84, -70, c.trim, 1, 4, 3); houseSteelWin(318, 406, 24, 84, -70, c.trim, 1, 4, 3);
+          for(const a of [54, 180, 306]) houseSteelWin(a, a + 100, 112, 168, -70, c.trim, 1, 4, 3); houseDoorway(118, -70, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(32, 428, 10, H - 2, -500.2, W, -1); houseSteelWin(210, 400, 24, 84, -500, c.trim, -1, 7, 3); houseSteelWin(60, 400, 112, 168, -500, c.trim, -1, 12, 3); rearDoor(110, W, c.leaf, 500, 92); } }), ...teeth,
+        [[66, 170, -70, -34, 102, 110], () => box(66, 170, -70, -34, 102, 110, shade(c.accent, 1.05), c.accent, shade(c.accent, .8))],
+        [[334, 386, -528, -500, 0, 36], () => acUnit(360, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Silo House', hood: 'Warehouse Dist.', tier: 'single', door: [170, -96], head: 'Corrugated shed house with a grain silo for its stair tower',
+    liv: [{ wall: '#8a9096', trim: '#f0ede4', roof: '#5f666c', leaf: '#c8402f', accent: '#c8402f', silo: '#b9bec4' }],
+    vol: { foot: rect(36, 300, -96, -500), h: 232, solids: [{ name: 'silo', poly: houseRing(362, -240, 62, 12), h: 330 }] },
+    parts(c){ const ring = houseRing(362, -240, 60, 12);
+      return [ BLK(36, 300, -96, -500, 0, 130, c.wall, c.trim, { rows: [[36, 92]], wo: { pitch: 110 },
+        front: () => { houseCorrugated(36, 300, 10, 130, -95.7, c.wall); sash(c, [[60, 108, 34, 92], [228, 278, 34, 92]], -96, 1, { plain: true }); houseDoorway(170, -96, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseCorrugated(36, 300, 10, 130, -500.3, c.wall, -1); sash(c, [[60, 130, 34, 92]], -500, -1); rearDoor(220, c.wall, c.leaf, 500, 92); } }),
+        [[26, 310, -510, -86, 130, 236], d => { houseFrontGable(36, 300, -96, -500, 130, 232, 10, c.roof, c.wall, d, { barge: c.trim }); const b = d > 0 ? -96 : -500; houseSteelWin(136, 200, 142, 186, b, c.trim, d, 3, 2); }],
+        [[302, 422, -300, -180, 0, 336], () => { const seen = housePrism(ring, 0, 266, c.silo, { top: false }); for(const f of seen){ for(const z of [60, 128, 196, 258]) houseFaceWin(f, 0, 1, z, z + 4, shade(c.silo, .72), { band: true }); if(Math.abs(f.nb) > 0.9) for(const z of [84, 152, 214]) houseFaceWin(f, 0.12, 0.88, z, z + 30, c.trim, { plain: true }); }
+          houseCone(362, -240, 66, 12, 266, 326, c.roof); ball(362, -240, 330, 5, c.accent); }],
+        [[74, 126, -528, -500, 0, 36], () => acUnit(100, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Foundry House', hood: 'Warehouse Dist.', tier: 'double', door: [405, -70], head: 'Old foundry hall: arched windows, a clerestory along the ridge, its brick stack',
+    liv: [{ wall: '#a35a40', trim: '#efe6d2', roof: '#4e555b', leaf: '#23404e', accent: '#23404e' }],
+    vol: { foot: rect(36, 774, -70, -500), h: 262, solids: [] },
+    parts(c){ const W = c.wall, H = 128, arch = [80, 180, 280, 494, 594, 694], stack = z => houseRing(640, -400, 30 - z*0.03, 8);
+      return [ BLK(36, 774, -70, -500, 0, H, W, c.trim, { rows: [[30, 100]], wo: { w: 44, pitch: 100 },
+        front: () => { houseBrick(36, 774, 10, H - 2, -69.8, W); for(const a of arch) houseArchWin(a - 30, a + 30, 28, 108, -70, c.trim, 1); houseArch(405, -70, 94, 46, 22, shade(c.trim, .96)); houseDoorway(405, -70, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(36, 774, 10, H - 2, -500.2, W, -1); for(const a of arch.slice(1)) houseArchWin(a - 30, a + 30, 28, 108, -500, c.trim, -1); rearDoor(100, W, c.leaf, 500, 92); } }),
+        [[26, 784, -510, -60, H, 204], () => houseGableRoof(36, 774, -70, -500, H, 204, 10, c.roof, W)],
+        [[200, 610, -340, -230, 204, 262], d => { houseMass(200, 610, -235, -335, 232, W, d, 190); for(let a = 216; a < 590; a += 46) houseSteelWin(a, a + 34, 206, 226, d > 0 ? -235 : -335, c.trim, d, 2, 1); houseGableRoof(200, 610, -235, -335, 232, 260, 7, c.roof, W); }],
+        [[612, 672, -432, -368, 204, 380], () => { housePrism(stack(0), 150, 352, shade(W, .92)); housePrism(houseRing(640, -400, 32, 8), 352, 364, c.trim); housePrism(houseRing(640, -400, 22, 8), 364, 368, '#2b2624'); }],
+        [[474, 526, -528, -500, 0, 36], () => acUnit(500, 0, 500)] ]; } }),
+  /* ---- OLD TOWN: the founders' streets ---- */
+  houseOfParts({ name: 'Founders Gable House', hood: 'Old Town', tier: 'single', door: [230, -64], head: 'Stepped gable to the street, arched door, shutters and a lantern',
+    liv: [{ wall: '#8e3f32', trim: '#efe6d2', roof: '#3f3b3a', leaf: '#1f4a3a', shut: '#1f4a3a', accent: '#1f4a3a' }],
+    vol: { foot: rect(72, 388, -64, -500), h: 366 },
+    parts(c){ const W = c.wall, H = 206, n = 5, gable = (b0, b1) => { const w = 158/n; for(let k = 0; k < n; k++){ const z0 = H + k*30, z1 = z0 + 30, a0 = 72 + k*w, a1 = 388 - k*w; box(a0, a1, b0, b1, z0, z1, c.trim, W, shade(W, .8)); if(k){ T(a0 - w, a0, b0, b1, z0, c.trim); T(a1, a1 + w, b0, b1, z0, c.trim); } } };
+      return [ BLK(72, 388, -64, -500, 0, H, W, c.trim, { rows: [[34, 90], [126, 184]], wo: { pitch: 100 },
+        front: () => { houseBrick(72, 388, 10, H, -63.8, W); F(72, 388, 106, 112, c.trim, null, 0, -63.5); sash(c, [[100, 146, 36, 90], [314, 360, 36, 90], [100, 146, 128, 184], [207, 253, 128, 184], [314, 360, 128, 184]], -64, 1, { shutter: c.shut }); houseArch(230, -64, 94, 46, 14, c.trim); houseDoorway(230, -64, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(72, 388, 10, H, -500.2, W, -1); sash(c, [[100, 146, 128, 184], [207, 253, 128, 184], [314, 360, 128, 184], [100, 146, 36, 90]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        [[64, 396, -484, -80, H, 340], d => houseFrontGable(80, 380, -80, -484, H, 334, 6, c.roof, W, d, { front0: true })],
+        [[72, 388, -500, -484, H, 360], () => gable(-500, -484)],
+        [[72, 388, -80, -64, H, 360], d => { gable(-80, -64); if(d > 0){ houseArchWin(207, 253, 228, 284, -64, c.trim, 1); F(214, 246, 306, 326, c.trim, null, 0, -63.6); } }],
+        houseLantern(282, -64, 78), [[94, 146, -528, -500, 0, 36], () => acUnit(120, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Lantern Row House', hood: 'Old Town', tier: 'single', door: [140, -80], head: 'Three-storey brick town house: end chimneys, dormers, a railed stoop',
+    liv: [{ wall: '#a8543f', trim: '#f4eedf', roof: '#43474c', leaf: '#1d3557', shut: '#1d3557', accent: '#1d3557' }],
+    vol: { foot: rect(64, 396, -80, -490), h: 372 },
+    parts(c){ const W = c.wall, H = 268, slope = { bf: -80, He: H, k: 84/205 }, chim = (a0, a1, b) => [[a0, a1, b - 24, b + 24, H, 390], () => { box(a0, a1, b - 24, b + 24, H, 380, c.trim, shade(W, .95), shade(W, .75)); box(a0 + 5, a1 - 5, b - 15, b + 15, 380, 390, '#5a4a42', '#6b5148', '#54403a'); }];
+      return [ BLK(64, 396, -80, -490, 0, H, W, c.trim, { rows: [[34, 88], [120, 174], [204, 250]], wo: { pitch: 130 },
+        front: () => { houseBrick(64, 396, 10, H - 8, -79.8, W); F(64, 396, H - 10, H, c.trim, shade(c.trim, .8), 1, -79); F(64, 396, 104, 109, c.trim, null, 0, -79.5);
+          sash(c, [[222, 264, 34, 90], [318, 360, 34, 90], [119, 161, 122, 178], [222, 264, 122, 178], [318, 360, 122, 178], [119, 161, 206, 250], [222, 264, 206, 250], [318, 360, 206, 250]], -80, 1, { shutter: c.shut }); houseDoorway(140, -80, SC1, c.trim, c.leaf, 1); F(96, 184, 98, 104, c.trim, shade(c.trim, .7), 1, -78.6); },
+        rear: () => { houseBrick(64, 396, 10, H, -490.2, W, -1); for(const z of [122, 206]) sash(c, [[100, 142, z, z + 48], [210, 252, z, z + 48], [318, 360, z, z + 48]], -490, -1); rearDoor(330, W, c.leaf, 490, 92); } }),
+        chim(64, 96, -285), [[96, 364, -498, -72, H, 356], () => houseGableRoof(64, 396, -80, -490, H, 352, 8, c.roof, W)], [[110, 340, -180, -79, 290, 354], d => { if(d > 0) for(const a of [120, 260]) houseDormer(a, a + 78, -102, 318, 340, slope, c.trim, c.roof, c.trim); }], chim(364, 396, -285),
+        [[196, 200, -80, -34, 0, 34], () => { S(200, -80, -34, 31, 34, '#232326'); for(let b = -78; b < -33; b += 8) S(200, b, b + 1.6, 0, 32, '#232326'); }], houseLantern(196, -80, 74), [[114, 166, -518, -490, 0, 36], () => acUnit(140, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Fieldstone Cottage', hood: 'Old Town', tier: 'single', door: [250, -100], head: 'Fieldstone walls under a steep slate roof, a great end chimney, ivy by the door',
+    liv: [{ wall: '#b3a68f', trim: '#6b4e38', roof: '#565a5e', leaf: '#7a2e3a', accent: '#7a2e3a', stone: '#9c907c' }],
+    vol: { foot: rect(70, 420, -100, -490), h: 300, solids: [{ name: 'chimney', poly: rect(34, 70, -240, -330), h: 340 }] },
+    parts(c){ const W = c.wall, stones = (b, d) => { for(let z = 8, r = 0; z < 104; z += 15, r++) for(let a = 74 + (r % 2)*13; a < 402; a += 28){ const h = natHash((r*911 + Math.round(a)*31) >>> 0); if(h > 0.25) F(a, a + 14 + h*8, z, z + 11, shade(c.stone, .88 + h*.3), null, 0, b + 0.2*d); } };
+      return [ [[34, 70, -330, -240, 0, 344], () => { box(34, 70, -330, -240, 0, 150, shade(c.stone, 1.1), c.stone, shade(c.stone, .8)); box(40, 70, -312, -258, 150, 330, shade(c.stone, 1.1), shade(c.stone, 1.02), shade(c.stone, .82)); box(37, 72, -316, -254, 330, 340, '#7d7568', '#6f685c', '#5e584e'); }],
+        BLK(70, 420, -100, -490, 0, 108, W, c.trim, { rows: [[34, 88]], wo: { pitch: 110 },
+        front: () => { stones(-99.8, 1); sash(c, [[104, 164, 36, 88], [332, 392, 36, 88]], -100, 1, { lead: true, box: '#6b4e38' }); houseArch(250, -100, 94, 48, 14, shade(c.stone, 1.16)); houseDoorway(250, -100, SC1, c.trim, c.leaf, 1); for(let k = 0; k < 18; k++) ball(196 + (k*7) % 22, -98, 12 + k*5.4, 6 + (k % 3), k % 2 ? '#3f6b3a' : '#527f45'); },
+        rear: () => { stones(-490.2, -1); sash(c, [[104, 164, 36, 88], [330, 390, 36, 88]], -490, -1); rearDoor(250, W, c.leaf, 490, 92); } }),
+        [[60, 430, -500, -90, 108, 304], () => houseGableRoof(70, 420, -100, -490, 108, 300, 10, c.roof, W)],
+        [[100, 400, -250, -110, 130, 260], d => { if(d > 0) for(const a of [112, 292]) houseDormer(a, a + 84, -128, 186, 214, { bf: -100, He: 108, k: 192/195 }, shade(W, 1.06), c.roof, c.trim); }],
+        [[334, 386, -518, -490, 0, 36], () => acUnit(360, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Coaching Inn House', hood: 'Old Town', tier: 'double', door: [190, -90], head: 'Half-timbered coaching inn: a jettied storey, the carriage arch, lanterns',
+    liv: [{ wall: '#efe4c9', brick: '#8e4a3a', trim: '#3a2a20', roof: '#4b3f3a', leaf: '#6b1f2a', accent: '#6b1f2a' }],
+    vol: { foot: rect(40, 770, -90, -500), h: 330 },
+    parts(c){ const W = c.wall, B = c.brick, studs = (b, d) => { const z0 = 116, z1 = 206, L = (a, w) => F(a, a + w, z0, z1, c.trim, null, 0, b + 0.3*d); for(let a = 36; a <= 770; a += 61) L(a, 5); for(const z of [z0, 160, z1 - 5]) F(36, 774, z, z + 5, c.trim, null, 0, b + 0.4*d); for(let a = 41; a < 760; a += 244) poly([P(a, b + .35*d, z0), P(a + 6, b + .35*d, z0), P(a + 56, b + .35*d, 160), P(a + 50, b + .35*d, 160)], c.trim); };
+      return [ BLK(40, 770, -90, -500, 0, 110, B, c.trim, { rows: [[34, 86]], wo: { pitch: 120 },
+        front: () => { houseBrick(40, 770, 10, 110, -89.8, B); sash(c, [[68, 124, 36, 88], [252, 308, 36, 88], [584, 640, 36, 88], [686, 742, 36, 88]], -90, 1, { lead: true }); houseDoorway(190, -90, SC1, c.trim, c.leaf, 1);
+          houseArch(446, -90, 74, 72, 24, shade(B, 1.3)); { const pts = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*k/12; pts.push(P(446 + 62*Math.cos(t), -89.4, 74 + 18*Math.sin(t))); } pts.push(P(384, -89.4, 0), P(508, -89.4, 0)); poly(pts, c.leaf); } for(const a of [400, 416, 432, 460, 476, 492]) F(a - .8, a + .8, 2, 78, shade(c.leaf, .7), null, 0, -89); F(444.5, 447.5, 0, 90, '#1c1512', null, 0, -88.9); },
+        rear: () => { houseBrick(40, 770, 10, 110, -500.2, B, -1); sash(c, [[90, 150, 36, 88], [560, 620, 36, 88]], -500, -1); rearDoor(360, B, c.leaf, 500, 92); } }),
+        BLK(36, 774, -76, -506, 110, 212, W, c.trim, { rows: [[132, 184]], wo: { pitch: 120 }, front: () => { studs(-76, 1); for(const a of [104, 226, 409, 592, 653]) houseWin(a, a + 46, 130, 188, -76, c.trim, c.trim, 1, { lead: true }); }, rear: () => { studs(-506, -1); for(const a of [104, 287, 470, 653]) houseWin(a, a + 46, 130, 188, -506, c.trim, c.trim, -1, { lead: true }); } }),
+        [[24, 786, -518, -64, 212, 332], () => houseGableRoof(36, 774, -76, -506, 212, 328, 11, c.roof, W)],
+        [[610, 660, -316, -266, 296, 384], () => { box(610, 660, -314, -268, 296, 372, shade(B, 1.1), B, shade(B, .78)); for(const a of [622, 646]) cyl(a, -291, 372, 384, 7, '#a8604a'); }],
+        [[340, 552, -300, -75, 226, 330], d => { if(d > 0) houseFrontGable(376, 516, -76, -190, 206, 300, 6, c.roof, W, 1, { back0: true, barge: c.trim, valley: [-90, -250] }); }],
+        houseLantern(250, -90, 78), houseLantern(530, -90, 78), [[634, 686, -528, -500, 0, 36], () => acUnit(660, 0, 500)] ]; } }),
+  /* ---- SUNSET TERRACE ---- */
+  houseOfParts({ name: 'Sundial House', hood: 'Sunset Terrace', tier: 'single', door: [230, -76], head: 'Stepped terraces to the west: roof gardens, a pergola and one great round window',
+    liv: [{ wall: '#e8895a', trim: '#fff1d6', roof: '#f2d2a0', leaf: '#7a2f5a', accent: '#7a2f5a', sun: '#ffcf5a' }],
+    vol: { foot: rect(40, 420, -76, -500), h: 262 },
+    parts(c){ const W = c.wall, deck = (a0, a1, bf, bb, z) => [[a0, a1, bb, bf, z, z + 14], () => houseParapetRoof(a0, a1, bf, bb, z, 14, 8, c.trim)], tub = (a0, a1, b, z) => [[a0, a1, b - 9, b + 9, z, z + 34], () => { box(a0, a1, b - 9, b + 9, z, z + 10, '#7a5a3e', c.trim, shade(c.trim, .8)); for(let a = a0 + 8; a < a1 - 4; a += 13) ball(a, b, z + 15 + (a % 3)*2, 9, (a/13 | 0) % 3 ? '#5f8f4a' : c.sun); }];
+      return [ BLK(40, 420, -76, -500, 0, 104, W, c.trim, { rows: [[36, 86]], wo: { pitch: 110, plain: true }, front: () => { for(const a of [62, 304]) { houseWin(a, a + 94, 32, 86, -76, c.trim, c.trim, 1, { plain: true }); } houseDoorway(230, -76, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[70, 160, 34, 86]], -500, -1, { plain: true }); rearDoor(320, W, c.leaf, 500, 92); } }), 
+        deck(40, 420, -76, -500, 104), tub(58, 196, -96, 104), tub(264, 402, -96, 104),
+        BLK(76, 384, -170, -500, 104, 188, shade(W, 1.05), c.trim, { rows: [[126, 170]], wo: { pitch: 110, plain: true }, front: () => { faceCircle(230, -169.6, 146, 33, c.trim, null, 0); faceCircle(230, -169.3, 146, 27, c.sun, shade(c.sun, .7), 1.4); faceCircle(230, -169, 146, 14, shade(c.sun, 1.12), null, 0); for(const a of [98, 300]) houseWin(a, a + 62, 122, 170, -170, c.trim, c.trim, 1, { plain: true }); }, rear: () => sash(c, [[110, 200, 124, 170], [260, 350, 124, 170]], -500, -1, { plain: true }) }),
+        deck(76, 384, -170, -500, 188), tub(92, 368, -190, 188),
+        ...[[150, -270], [310, -270], [150, -430], [310, -430]].map(([a, b]) => housePostPart(a, b, 188, 246, 4, c.leaf)), [[136, 324, -446, -254, 246, 256], () => { for(let b = -440; b <= -260; b += 20) box(136, 324, b - 3, b + 3, 246, 254, shade(c.leaf, 1.2), c.leaf, shade(c.leaf, .8)); }],
+        [[180, 232, -528, -500, 0, 36], () => acUnit(206, 0, 500)] ]; } }),
+  /* ---- MERIDIAN HEIGHTS ---- */
+  houseOfParts({ name: 'Cable Car Row House', hood: 'Meridian Hts.', tier: 'single', door: [318, -96], head: 'Hill-street row house: a two-storey bay, bracketed cornice, a tall false front',
+    liv: [{ wall: '#6f9fb8', upper: '#f0e2b8', trim: '#fbf8ee', roof: '#474d57', leaf: '#8a2f3f', accent: '#8a2f3f' }],
+    vol: { foot: rect(76, 384, -96, -500), h: 304, solids: [{ name: 'bay', poly: [[104, -96], [242, -96], [212, -50], [134, -50]], h: 254 }] },
+    parts(c){ const W = c.wall, foot = [[104, -96], [134, -50], [212, -50], [242, -96]], fish = (z0, z1) => { for(let z = z0; z < z1; z += 9) F(76, 384, z, z + 1.2, shade(W, .88), null, 0, -95.7); };
+      return [ BLK(76, 384, -96, -500, 0, 262, W, c.trim, { rows: [[36, 88], [120, 172], [198, 244]], wo: { pitch: 130 }, top: shade(c.roof, 1.05),
+        front: () => { fish(12, 258); sash(c, [[290, 346, 122, 176], [290, 346, 198, 244]], -96, 1); houseDoorway(318, -96, SC1, c.trim, c.leaf, 1); F(270, 366, 98, 105, c.accent, shade(c.accent, .7), 1, -94.6); },
+        rear: () => { sash(c, [[110, 160, 122, 176], [300, 350, 122, 176], [110, 160, 198, 244], [300, 350, 198, 244]], -500, -1); rearDoor(230, W, c.leaf, 500, 92); } }),
+        [[76, 384, -500, -114, 262, 274], () => houseParapetRoof(76, 384, -114, -500, 262, 12, 7, c.trim)], [[180, 280, -400, -300, 274, 292], () => box(180, 280, -400, -300, 264, 288, '#a9c6d2', c.trim, shade(c.trim, .8))],
+        [[76, 384, -112, -84, 262, 306], d => { slab(76, 384, 262, 296, -96, -110, c.upper || W, shade(W, .8), c.trim); if(d > 0){ F(96, 364, 270, 288, W, null, 0, -95.5); for(let a = 104; a < 360; a += 34) F(a, a + 18, 273, 285, c.accent, null, 0, -95.2); } slab(68, 392, 296, 304, -84, -112, c.trim); }],
+        [[76, 392, -96, -84, 250, 262], d => { if(d > 0) for(let a = 84; a < 382; a += 26) box(a, a + 6, -96, -86, 248, 262, c.trim, c.trim, shade(c.trim, .8)); }],
+        [[104, 242, -96, -46, 0, 258], () => { const seen = housePrism(foot, 0, 244, shade(W, 1.05), { top: c.trim }); for(const f of seen) if(Math.abs(f.nb) > 0.2){ for(const z of [34, 122, 196]) houseFaceWin(f, 0.16, 0.84, z, z + (z > 190 ? 40 : 54), c.trim); for(const z of [104, 180]) houseFaceWin(f, 0, 1, z, z + 7, c.upper || c.trim, { band: true }); houseFaceWin(f, 0, 1, 238, 244, c.trim, { band: true }); } }],
+        [[124, 176, -528, -500, 0, 36], () => acUnit(150, 0, 500)] ]; } }),
+  /* ---- MARKET DISTRICT ---- */
+  houseOfParts({ name: 'Spice Shophouse', hood: 'Market Dist.', tier: 'single', door: [230, -120], head: 'Trader\'s house: living rooms over a columned arcade, tall louvred shutters, a tiled roof',
+    liv: [{ wall: '#e8b13a', upper: '#e8b13a', trim: '#fff6e0', roof: '#a8482e', leaf: '#1f6f6a', shut: '#1f6f6a', accent: '#1f6f6a' }],
+    vol: { foot: rect(40, 420, -120, -500), h: 290, solids: [post('column 1', 52, -72, 9, 110), post('column 2', 172, -72, 9, 110), post('column 3', 288, -72, 9, 110), post('column 4', 408, -72, 9, 110)] },
+    parts(c){ const W = c.wall, col = a => [[a - 9, a + 9, -81, -63, 0, 110], () => { box(a - 9, a + 9, -81, -63, 0, 12, shade(c.trim, .9), shade(c.trim, .86), shade(c.trim, .7)); box(a - 6.5, a + 6.5, -78, -66, 12, 98, c.trim, c.trim, shade(c.trim, .8)); box(a - 9, a + 9, -81, -63, 98, 110, c.trim, c.accent, shade(c.accent, .8)); }];
+      return [ BLK(40, 420, -120, -500, 0, 110, shade(W, .92), c.trim, { rows: [[34, 88]], wo: { pitch: 120 }, front: () => { F(40, 420, 0, 34, c.accent, null, 0, -119.7); for(let a = 44; a < 418; a += 13) F(a, a + 1.2, 2, 32, shade(c.accent, 1.3), null, 0, -119.5); sash(c, [[70, 146, 40, 88], [314, 390, 40, 88]], -120, 1, { plain: true }); houseDoorway(230, -120, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[90, 150, 36, 88]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        ...[52, 172, 288, 408].map(col),
+        BLK(40, 420, -60, -500, 110, 216, W, c.trim, { rows: [[132, 190]], wo: { pitch: 110 }, front: () => { F(40, 420, 110, 120, c.trim, null, 0, -59.6); for(const a of [70, 186, 302]){ F(a + 3, a + 85, 122, 199, c.trim, shade(c.trim, .7), 1, -59.6); for(const [s0, s1] of [[a + 8, a + 43], [a + 45, a + 80]]){ F(s0, s1, 126, 194, c.shut, shade(c.shut, .7), 1, -59.3); for(let z = 130; z < 190; z += 6) F(s0 + 3, s1 - 3, z, z + 1.6, shade(c.shut, 1.25), null, 0, -59.1); } F(a + 4, a + 84, 120, 126, c.accent, null, 0, -59); } }, rear: () => sash(c, [[80, 140, 134, 190], [200, 260, 134, 190], [320, 380, 134, 190]], -500, -1, { shutter: c.shut }) }),
+        [[30, 430, -510, -50, 216, 292], () => houseHipRoof(40, 420, -60, -500, 216, 288, 12, c.roof)],
+        [[154, 206, -528, -500, 0, 36], () => acUnit(180, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Bazaar Courtyard House', hood: 'Market Dist.', tier: 'double', door: [405, -80], head: 'Merchant\'s courtyard house: a tiled gate arch between two wings, wind towers, awnings',
+    liv: [{ wall: '#d9793a', upper: '#f2c878', trim: '#fff0d0', roof: '#b0472e', leaf: '#23407a', shut: '#23407a', accent: '#23407a' }],
+    vol: { foot: rect(40, 770, -80, -500), h: 210 },
+    parts(c){ const W = c.wall, wing = (a0, a1) => [ BLK(a0, a1, -80, -500, 0, 190, W, c.trim, { rows: [[36, 88], [124, 168]], wo: { pitch: 110 }, front: () => { const m = (a0 + a1)/2; for(const s of [-1, 1]){ houseArchWin(m + s*62 - 28, m + s*62 + 28, 34, 92, -80, c.trim, 1); houseWin(m + s*62 - 24, m + s*62 + 24, 124, 168, -80, c.trim, c.trim, 1, { shutter: c.shut, plain: true }); } F(a0, a1, 104, 110, c.accent, null, 0, -79.6); for(let a = a0 + 6; a < a1 - 8; a += 18) F(a, a + 9, 105, 109, c.trim, null, 0, -79.4); }, rear: () => { const m = (a0 + a1)/2; sash(c, [[m - 30, m + 30, 124, 168]], -500, -1); if(a0 < 100) rearDoor(m, W, c.leaf, 500, 92); } }),
+          [[a0, a1, -500, -80, 190, 206], () => houseParapetRoof(a0, a1, -80, -500, 190, 16, 9, c.trim)] ];
+      const wind = a => [[a - 34, a + 34, -324, -256, 190, 292], d => { houseMass(a - 32, a + 32, -258, -322, 278, c.upper, d, 190); for(const k of [-18, 0, 18]) F(a + k - 5, a + k + 5, 226, 268, '#3a2a24', null, 0, (d > 0 ? -258 : -322) + 0.4*d); const e = FLANK_RIGHT ? a + 32 : a - 32, s = FLANK_RIGHT ? .4 : -.4; for(const k of [-18, 0, 18]) S(e + s, -290 + k - 5, -290 + k + 5, 226, 268, '#33251f'); box(a - 36, a + 36, -326, -254, 278, 288, c.trim, c.trim, shade(c.trim, .8)); }];
+      return [ ...wing(40, 300), ...wing(510, 770), wind(130), wind(680),
+        BLK(300, 510, -110, -440, 0, 148, c.upper, c.trim, { front: () => { houseArch(405, -110, 96, 74, 36, c.accent); houseArch(405, -109.6, 96, 62, 27, c.trim); for(let k = 0; k <= 10; k++){ const t = Math.PI*k/10; faceCircle(405 + 68*Math.cos(t), -109, 96 + 31*Math.sin(t), 3.4, '#f2c23a', null, 0); } }, rear: () => sash(c, [[340, 470, 40, 96]], -440, -1, { plain: true }) }),
+        [[300, 510, -440, -110, 148, 162], () => houseParapetRoof(300, 510, -110, -440, 148, 14, 9, c.trim)],
+        [[340, 470, -110, -79, 0, 97], d => { if(d > 0) { houseMass(352, 458, -80, -110, 104, c.trim, 1); T(352, 458, -110, -80, 104, shade(c.trim, .94)); houseDoorway(405, -80, SC1, c.trim, c.leaf, 1); } else houseMass(352, 458, -80, -110, 104, c.trim, -1); }],
+        [[614, 666, -528, -500, 0, 36], () => acUnit(640, 0, 500)] ]; } }),
+  /* ---- SCOOTER ROW ---- */
+  houseOfParts({ name: 'Volt Loft', hood: 'Scooter Row', tier: 'single', door: [130, -110], head: 'Stacked black boxes edged in light, a glazed workshop, panels on the roof',
+    liv: [{ wall: '#2b2f38', upper: '#3a3f4b', trim: '#11141a', roof: '#22252c', leaf: '#23e0d0', accent: '#23e0d0' }],
+    vol: { foot: rect(40, 420, -110, -500), h: 256, solids: [{ name: 'charger', poly: rect(396, 416, -40, -58), h: 60, prop: true }] },
+    parts(c){ const W = c.wall, U = c.upper, N = c.accent, edge = (a0, a1, z, b, d) => { F(a0, a1, z, z + 4, N, null, 0, b + .5*d); F(a0, a1, z - 3, z, 'rgba(255,255,255,.35)', null, 0, b + .4*d); };
+      return [ BLK(40, 420, -110, -500, 0, 118, W, c.trim, { rows: [[36, 90]], wo: { pitch: 140, plain: true }, front: () => { houseSteelWin(196, 396, 10, 100, -110, c.trim, 1, 5, 2); houseDoorway(130, -110, SC1, c.trim, c.leaf, 1); edge(84, 176, 100, -110, 1); }, rear: () => { houseSteelWin(200, 390, 30, 96, -500, c.trim, -1, 5, 2); rearDoor(110, W, shade(N, .7), 500, 92); }, top: shade(W, 1.15) }),
+        BLK(70, 440, -60, -420, 118, 226, U, c.trim, { rows: [[144, 200]], wo: { pitch: 120, plain: true, w: 56 }, front: () => { houseSteelWin(96, 290, 140, 206, -60, c.trim, 1, 4, 1); for(let k = 0; k < 4; k++) F(316 + k*28, 330 + k*28, 134, 212, k % 2 ? N : shade(U, 1.3), null, 0, -59.5); edge(70, 440, 118, -60, 1); edge(70, 440, 220, -60, 1); }, rear: () => { houseSteelWin(120, 380, 142, 202, -420, c.trim, -1, 6, 1); edge(70, 440, 220, -420, -1); }, side: () => { const e = FLANK_RIGHT ? 440 : 70, s = FLANK_RIGHT ? .5 : -.5; S(e + s, -420, -60, 118, 122, N); S(e + s, -420, -60, 220, 224, N); }, top: shade(c.roof, 1.1) }),
+        ...[0, 1, 2].map(k => { const b = -130 - k*100; return [[110, 400, b - 70, b, 226, 254], () => { const q = [[110, b, 230], [400, b, 230], [400, b - 66, 252], [110, b - 66, 252]]; houseFace([[110, b - 66, 226], [400, b - 66, 226], [400, b - 66, 252], [110, b - 66, 252]], [255, b - 30, 230], '#3a3f46'); poly(q.map(p => P(p[0], p[1], p[2])), '#1f3558', '#8fa3b8', 1.4); for(let t = 1; t < 6; t++){ const a = 110 + 290*t/6; poly([P(a, b, 230.4), P(a, b - 66, 252.4)], null, '#8fa3b8', 1); } }]; }),
+        [[396, 416, -58, -40, 0, 62], () => { box(398, 414, -56, -42, 0, 56, N, '#e9edf2', '#c3c9d2'); F(401, 411, 34, 48, '#1a2430', null, 0, state.back ? -56.3 : -41.7); }],
+        [[154, 206, -528, -500, 0, 36], () => acUnit(180, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Kickstand Duplex', hood: 'Scooter Row', tier: 'double', door: [300, -90], head: 'Two bright boxes leaning on a stair of glass, scooters under the overhang',
+    liv: [{ wall: '#2b2f38', upper: '#ff3f8e', trim: '#f4f6fa', roof: '#2a2d35', leaf: '#ffd23f', accent: '#ffd23f' }],
+    vol: { foot: rect(40, 770, -90, -500), h: 244 },
+    parts(c){ const W = c.wall, U = c.upper, N = c.accent;
+      return [ BLK(40, 770, -90, -500, 0, 112, W, c.trim, { rows: [[34, 88]], wo: { pitch: 130, plain: true }, front: () => { houseSteelWin(70, 210, 14, 92, -90, c.trim, 1, 4, 2); houseDoorway(300, -90, SC1, c.trim, c.leaf, 1); F(520, 750, 0, 100, shade(W, .7), null, 0, -89.6); for(let k = 0; k < 4; k++){ const a = 540 + k*52; F(a, a + 30, 16, 20, k % 2 ? U : N, null, 0, -88.8); F(a + 26, a + 30, 16, 52, '#c9ced6', null, 0, -88.7); F(a + 18, a + 34, 50, 54, '#c9ced6', null, 0, -88.6); faceCircle(a + 3, -88.6, 9, 7, '#15181d', '#c9ced6', 1.6); faceCircle(a + 30, -88.5, 9, 7, '#15181d', '#c9ced6', 1.6); } }, rear: () => { houseSteelWin(100, 300, 30, 92, -500, c.trim, -1, 5, 2); houseSteelWin(520, 700, 30, 92, -500, c.trim, -1, 5, 2); rearDoor(410, W, shade(N, .8), 500, 92); }, top: shade(c.roof, 1.2) }),
+        BLK(40, 340, -56, -440, 112, 216, U, c.trim, { rows: [[138, 190]], wo: { pitch: 120, plain: true, w: 54 }, front: () => { houseSteelWin(74, 306, 136, 194, -56, c.trim, 1, 4, 1); F(40, 340, 112, 117, c.trim, null, 0, -55.6); }, rear: () => houseSteelWin(80, 300, 138, 192, -440, c.trim, -1, 4, 1), top: shade(c.roof, 1.1) }),
+        BLK(340, 440, -120, -400, 112, 236, '#4a6272', c.trim, { front: () => houseSteelWin(346, 434, 118, 230, -120, c.trim, 1, 3, 4), rear: () => houseSteelWin(346, 434, 118, 230, -400, c.trim, -1, 3, 4), top: shade(c.roof, 1.2) }),
+        BLK(440, 770, -44, -470, 112, 202, c.trim, W, { rows: [[134, 180]], wo: { pitch: 120, plain: true, w: 54 }, front: () => { houseSteelWin(470, 610, 132, 182, -44, W, 1, 3, 1); for(let k = 0; k < 5; k++) F(640 + k*22, 652 + k*22, 122, 192, [U, N, W, U, N][k], null, 0, -43.5); }, rear: () => houseSteelWin(480, 730, 134, 182, -470, W, -1, 5, 1), top: shade(c.roof, 1.1) }),
+        [[304, 356, -528, -500, 0, 36], () => acUnit(330, 0, 500)] ]; } }),
+  /* ---- THE BLUFFS: the hills' big houses ---- */
+  houseOfParts({ name: 'Cliffside Lodge', hood: 'The Bluffs', tier: 'double', door: [250, -100], head: 'Hillside lodge: stone and cedar, a glazed prow under a great gable, a stone chimney',
+    liv: [{ wall: '#8a5f42', trim: '#3a2c22', roof: '#3f4a4a', leaf: '#8a2f24', accent: '#8a2f24', stone: '#9a958a' }],
+    vol: { foot: rect(40, 770, -100, -500), h: 280, solids: [{ name: 'prow', poly: rect(360, 640, -40, -100), h: 230 }] },
+    parts(c){ const W = c.wall, stone = (a0, a1, b, d) => { F(a0, a1, 0, 44, c.stone, null, 0, b + .2*d); for(let z = 3, r = 0; z < 40; z += 13, r++) for(let a = a0 + 3 + (r % 2)*14; a < a1 - 20; a += 30) F(a, a + 22, z, z + 9, shade(c.stone, .86 + .3*natHash((r*77 + Math.round(a)) >>> 0)), null, 0, b + .4*d); }, logs = (a0, a1, z0, z1, b, d) => { for(let z = z0; z < z1; z += 9) F(a0, a1, z, z + 1.4, shade(W, .8), null, 0, b + .2*d); };
+      const chim = [[660, 716, -340, -276, 150, 344], () => { box(660, 716, -338, -278, 150, 330, shade(c.stone, 1.12), c.stone, shade(c.stone, .8)); box(656, 720, -342, -274, 330, 340, '#6f6a60', '#625d54', '#544f47'); }];
+      return [ BLK(40, 770, -100, -500, 0, 150, W, c.trim, { rows: [[56, 108]], wo: { pitch: 110 }, front: () => { logs(40, 770, 46, 150, -100, 1); stone(40, 770, -100, 1); sash(c, [[78, 160, 56, 112], [672, 740, 56, 112]], -100, 1); houseDoorway(250, -100, SC1, c.trim, c.leaf, 1); }, rear: () => { logs(40, 770, 46, 150, -500, -1); stone(40, 770, -500, -1); sash(c, [[90, 190, 56, 112], [400, 500, 56, 112], [600, 700, 56, 112]], -500, -1); rearDoor(290, W, c.leaf, 500, 92); } }),
+        [[24, 786, -516, -84, 150, 266], () => houseGableRoof(40, 770, -100, -500, 150, 262, 15, c.roof, W)], chim,
+        ...[[180, -62], [318, -62]].map(([a, b]) => housePostPart(a, b, 0, 116, 6, c.trim)), [[166, 332, -100, -50, 116, 150], () => { houseProfileRoof(170, 328, [[-52, 118], [-100, 140]], 0, c.roof, W, { ext0: false, ext1: false, noEnds: true, noStrips: true, seams: 22 }); }],
+        BLK(360, 640, -40, -100, 0, 140, W, c.trim, { front: () => { stone(360, 640, -40, 1); houseSteelWin(384, 616, 48, 138, -40, c.trim, 1, 4, 1); } }),
+        [[340, 660, state.back ? -84 : -300, -20, 140, 290], d => { if(d < 0){ houseFrontGable(360, 640, -40, -100, 140, 276, 16, c.roof, W, -1); return; } houseFrontGable(360, 640, -40, -100, 140, 276, 16, c.roof, W, 1, { back0: true, barge: c.trim, gable: '#3f525c', valley: [-100, -300] }); for(const [a, z] of [[384, 164], [442, 220], [500, 270], [558, 220], [616, 164]]) F(a - 2.5, a + 2.5, 140, z - 2, c.trim, null, 0, -39); F(364, 636, 140, 147, c.trim, null, 0, -38.8); poly([P(404, -39.2, 150), P(438, -39.2, 150), P(438, -39.2, 210), P(404, -39.2, 176)], 'rgba(200,228,238,.3)'); poly([P(504, -39.2, 150), P(554, -39.2, 150), P(554, -39.2, 216), P(504, -39.2, 262)], 'rgba(200,228,238,.22)'); }],
+        [[540, 592, -528, -500, 0, 36], () => acUnit(550, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Crestline Lookout', hood: 'The Bluffs', tier: 'single', door: [150, -110], head: 'Shingled cottage with a lookout tower: a glazed room up top under a pointed roof',
+    liv: [{ wall: '#a9b4b0', trim: '#fbf8ef', roof: '#46525a', leaf: '#23506b', accent: '#23506b', stone: '#a39c8e' }],
+    vol: { foot: rect(36, 290, -110, -490), h: 236, solids: [{ name: 'tower', poly: houseRing(352, -200, 72, 8), h: 400 }] },
+    parts(c){ const W = c.wall, R8 = r => houseRing(352, -200, r, 8);
+      return [ BLK(36, 290, -110, -490, 0, 124, W, c.trim, { rows: [[36, 92]], wo: { pitch: 110 }, front: () => { for(let z = 12; z < 122; z += 8) F(36, 290, z, z + 1, shade(W, .87), null, 0, -109.7); sash(c, [[52, 92, 38, 92], [212, 266, 38, 92]], -110, 1); houseDoorway(150, -110, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[70, 130, 38, 92]], -490, -1); rearDoor(220, W, c.leaf, 490, 92); } }),
+        [[24, 300, -502, -98, 124, 238], () => houseHipRoof(36, 290, -110, -490, 124, 234, 11, c.roof)],
+        [[272, 432, -280, -120, 0, 404], () => { for(const f of housePrism(R8(72), 0, 34, c.stone, { top: false })) houseFaceWin(f, 0, 1, 30, 34, c.trim, { band: true }); for(const f of housePrism(R8(70), 34, 236, W, { top: false })){ for(let z = 44; z < 230; z += 9) houseFaceWin(f, 0, 1, z, z + 1, shade(W, .84), { band: true }); if(Math.abs(f.nb) > 0.5) for(const z of [66, 154]) houseFaceWin(f, 0.24, 0.76, z, z + 50, c.trim); }
+          housePrism(R8(82), 236, 244, c.trim); for(const f of housePrism(R8(68), 244, 302, c.trim, { top: false })) houseFaceWin(f, 0.12, 0.88, 252, 294, c.trim, { plain: true }); houseCone(352, -200, 88, 8, 302, 388, c.roof); ball(352, -200, 394, 5, c.accent); }],
+        [[38, 90, -518, -490, 0, 36], () => acUnit(64, 0, 490)] ]; } }),
+  /* ---- LITTLE HARBOR ---- */
+  houseOfParts({ name: 'Harbor Captain\'s House', hood: 'Little Harbor', tier: 'single', door: [230, -90], head: 'Captain\'s square house: a columned door, a low hip and a widow\'s walk to watch the boats from',
+    liv: [{ wall: '#dfe5e3', trim: '#ffffff', roof: '#48525a', leaf: '#1f3f63', shut: '#1f3f63', accent: '#1f3f63' }],
+    vol: { foot: rect(52, 408, -90, -480), h: 318 },
+    parts(c){ const W = c.wall, H = 208, lap = (b, d) => { for(let z = 12; z < H - 8; z += 7) F(52, 408, z, z + 1, shade(W, .89), null, 0, b + .2*d); };
+      return [ BLK(52, 408, -90, -480, 0, H, W, c.trim, { rows: [[34, 90], [124, 178]], wo: { pitch: 110 }, front: () => { lap(-90, 1); F(52, 408, H - 12, H, c.trim, shade(c.trim, .8), 1, -89.4); for(const a of [52, 400]) F(a, a + 8, 10, H - 12, c.trim, null, 0, -89.3); sash(c, [[90, 136, 36, 92], [324, 370, 36, 92], [90, 136, 124, 180], [207, 253, 124, 180], [324, 370, 124, 180]], -90, 1, { shutter: c.shut }); houseDoorway(230, -90, SC1, c.trim, c.leaf, 1); }, rear: () => { lap(-480, -1); sash(c, [[90, 136, 124, 180], [207, 253, 124, 180], [324, 370, 124, 180], [90, 136, 36, 92]], -480, -1); rearDoor(290, W, c.leaf, 480, 92); } }),
+        housePostPart(180, -56, 0, 100, 5, c.trim), housePostPart(280, -56, 0, 100, 5, c.trim), [[168, 292, -83, -46, 100, 114], () => box(168, 292, -83, -46, 100, 112, shade(c.roof, 1.1), c.trim, shade(c.trim, .8))],
+        [[38, 422, -494, -76, H, 262], () => houseMansard(40, 420, -78, -492, H, 262, 108, c.roof, shade(c.roof, 1.15))],
+        [[148, 312, -384, -186, 262, 324], d => houseRailRing(150, 310, -382, -188, 262, 18, c.trim, { mid: () => { houseMass(200, 260, -254, -316, 292, c.trim, d, 262); houseWin(212, 248, 268, 286, d > 0 ? -254 : -316, c.trim, c.trim, d, { plain: true }); houseHipRoof(200, 260, -254, -316, 292, 316, 6, c.roof); } })],
+        [[164, 216, -508, -480, 0, 36], () => acUnit(190, 0, 480)] ]; } }),
+  houseOfParts({ name: 'Net Loft House', hood: 'Little Harbor', tier: 'single', door: [118, -84], head: 'Boatshed home: board and batten, the loft\'s hoist beam, floats hung on the wall',
+    liv: [{ wall: '#b8432f', trim: '#f7f3e8', roof: '#59616a', leaf: '#1f3f63', accent: '#1f3f63' }],
+    vol: { foot: rect(56, 404, -84, -500), h: 306, solids: [{ name: 'traps', poly: rect(336, 396, -40, -72), h: 40, prop: true }] },
+    parts(c){ const W = c.wall, bat = (b, d, z1) => { for(let a = 62; a < 402; a += 15) F(a, a + 2, 10, z1, shade(W, .82), null, 0, b + .2*d); };
+      return [ BLK(56, 404, -84, -500, 0, 142, W, c.trim, { rows: [[40, 96]], wo: { pitch: 110 }, front: () => { bat(-84, 1, 142); houseDoorway(118, -84, SC1, c.trim, c.leaf, 1); F(190, 330, 0, 108, c.trim, shade(c.trim, .7), 1, -83.6); for(const a of [196, 262]){ F(a, a + 62, 4, 102, c.accent, shade(c.accent, .7), 1, -83.3); poly([P(a + 4, -83, 8), P(a + 10, -83, 8), P(a + 58, -83, 98), P(a + 52, -83, 98)], c.trim); }
+            [['#f2c23a', 30], ['#f7f3e8', 52], ['#e8703a', 76], ['#f2c23a', 98]].forEach(([k, z], i) => { faceCircle(352 + (i % 2)*24, -83, z, 8.5, k, shade(k, .7), 1.2); }); }, rear: () => { bat(-500, -1, 142); sash(c, [[90, 150, 40, 96]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        [[44, 416, -512, -72, 142, 304], d => { houseFrontGable(56, 404, -84, -500, 142, 300, 11, c.roof, W, d, { barge: c.trim }); const b = d > 0 ? -84 : -500; for(let a = 92; a < 372; a += 15){ const h = 158*(1 - Math.abs(a - 230)/174); F(a, a + 2, 142, 142 + h - 8, shade(W, .82), null, 0, b + .3*d); } houseWin(200, 260, 172, 228, b, c.trim, c.trim, d); }],
+        [[225, 235, -84, -36, 252, 262], d => { if(d > 0){ box(225, 235, -84, -38, 252, 262, '#7a5a40', '#6b4d36', '#583f2c'); F(229, 231, 206, 252, '#3a3a3e', null, 0, -42); ball(230, -42, 204, 4, '#3a3a3e'); } }],
+        [[336, 396, -72, -40, 0, 42], () => { for(const [a, z] of [[336, 0], [368, 0], [352, 20]]){ box(a, a + 28, -70, -44, z, z + 19, '#c2a56a', '#a88c56', '#8f7646'); } }],
+        [[174, 226, -528, -500, 0, 36], () => acUnit(200, 0, 500)] ]; } }),
+  /* ---- PALM GARDENS ---- */
+  houseOfParts({ name: 'Orangery Villa', hood: 'Palm Gardens', tier: 'double', door: [405, -90], head: 'Garden villa: two tiled wings either side of a domed glass orangery',
+    liv: [{ wall: '#f2a7a0', trim: '#fff6e8', roof: '#b8523a', leaf: '#1f7a6a', shut: '#1f7a6a', accent: '#1f7a6a' }],
+    vol: { foot: rect(40, 770, -90, -490), h: 236 },
+    parts(c){ const W = c.wall, wing = (a0, a1) => [ BLK(a0, a1, -90, -490, 0, 168, W, c.trim, { rows: [[34, 90], [112, 156]], wo: { pitch: 110 }, front: () => { const m = (a0 + a1)/2; for(const s of [-1, 1]){ houseArchWin(m + s*58 - 26, m + s*58 + 26, 30, 92, -90, c.trim, 1); houseWin(m + s*58 - 20, m + s*58 + 20, 116, 156, -90, c.trim, c.trim, 1, { shutter: c.shut }); } F(a0, a1, 101, 106, c.trim, null, 0, -89.6); }, rear: () => { const m = (a0 + a1)/2; sash(c, [[m - 70, m - 26, 114, 156], [m + 26, m + 70, 114, 156]], -490, -1); if(a0 < 100) rearDoor(m, W, c.leaf, 490, 92); } }),
+          [[a0 - 11, a1 + 11, -501, -79, 168, 238], () => houseHipRoof(a0, a1, -90, -490, 168, 234, 11, c.roof)] ];
+      return [ ...wing(40, 290), ...wing(520, 770),
+        BLK(290, 520, -90, -430, 0, 124, c.trim, c.trim, { front: () => { for(const a of [326, 484]) houseArchWin(a - 24, a + 24, 16, 106, -90, c.accent, 1); houseArch(405, -90, 94, 46, 18, c.accent); houseDoorway(405, -90, SC1, c.trim, c.leaf, 1); F(290, 520, 116, 124, shade(c.trim, .92), shade(c.trim, .7), 1, -89.4); }, rear: () => { for(const a of [340, 405, 470]) houseArchWin(a - 24, a + 24, 16, 106, -430, c.accent, -1); }, top: shade(c.trim, .95) }),
+        [[303, 507, -362, -158, 124, 262], () => { housePrism(houseRing(405, -260, 98, 12), 124, 140, c.accent); houseDome(405, -260, 92, 100, 5, 12, c.trim, () => true, 140); ball(405, -260, 244, 5, c.accent); }],
+        [[640, 692, -518, -490, 0, 36], () => acUnit(640, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Banyan Bungalow', hood: 'Palm Gardens', tier: 'single', door: [230, -130], head: 'Deep-verandaed garden bungalow: a tall two-pitch roof, a vent cupola, ferns on the rail',
+    liv: [{ wall: '#6fc2a8', trim: '#fffaf0', roof: '#8a4a3a', leaf: '#d9487a', accent: '#d9487a', deck: '#b98a5e' }],
+    vol: { foot: rect(76, 384, -130, -470), h: 262, solids: [46, 138, 322, 414].map((a, i) => post('post ' + i, a, -60, 6, 100)) },
+    parts(c){ const W = c.wall, fern = a => [[a - 12, a + 12, -72, -48, 62, 92], () => { for(let k = 0; k < 5; k++) ball(a - 8 + k*4, -60, 70 + (k % 2)*6, 7, k % 2 ? '#4f8f4a' : '#63a558'); }];
+      return [ [[36, 424, -510, -50, 0, 6], () => box(36, 424, -510, -50, 0, 5, c.deck, shade(c.deck, .8), shade(c.deck, .66))],
+        BLK(76, 384, -130, -470, 6, 124, W, c.trim, { rows: [[40, 94]], wo: { pitch: 100 }, front: () => { for(let a = 82; a < 382; a += 12) F(a, a + 1.4, 12, 122, shade(W, .86), null, 0, -129.7); sash(c, [[98, 158, 38, 94], [302, 362, 38, 94]], -130, 1, { shutter: c.leaf }); houseDoorway(230, -130, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[98, 158, 38, 94], [210, 260, 38, 94]], -470, -1); rearDoor(320, W, c.leaf, 470, 92); } }),
+        ...[[46, -500], [414, -500], [46, -280], [414, -280], [46, -60], [138, -60], [322, -60], [414, -60]].map(([a, b]) => housePostPart(a, b, 5, 104, 4.5, c.trim)),
+        ...[[50, 134], [326, 410]].map(([a0, a1]) => [[a0, a1, -62, -58, 5, 40], () => { F(a0, a1, 36, 40, c.trim, null, 0, -60); for(let a = a0 + 4; a < a1; a += 9) F(a, a + 2, 6, 37, c.trim, null, 0, -60); }]), fern(92), fern(368),
+        [[30, 430, -516, -44, 104, 150], () => houseMansard(32, 428, -46, -514, 104, 142, 70, c.roof, shade(c.roof, .9))],
+        [[100, 360, -446, -114, 142, 250], () => houseHip(106, 354, -120, -440, 144, 246, 0, shade(c.roof, 1.04))],
+        [[206, 254, -304, -256, 232, 282], d => { houseMass(212, 248, -262, -298, 262, c.trim, d, 232); for(const z of [240, 247, 254]) F(216, 244, z, z + 3, shade(c.accent, .8), null, 0, (d > 0 ? -262 : -298) + .4*d); houseHipRoof(212, 248, -262, -298, 262, 280, 5, c.roof); }] ]; } }),
+  /* ---- THE STRAND: the coast rows ---- */
+  houseOfParts({ name: 'Surf Shack', hood: 'University', tier: 'single', door: [300, -120], head: 'Beach shack: one tilted tin roof, bright boards, surfboards on the wall',
+    liv: [{ wall: '#3aa6a0', upper: '#ffe08a', trim: '#fffaf0', roof: '#c9ced2', leaf: '#ff6f4f', accent: '#ff6f4f', deck: '#c49a68' }],
+    vol: { foot: rect(70, 390, -120, -440), h: 176, solids: [post('post 1', 84, -56, 5, 120), post('post 2', 376, -56, 5, 120)] },
+    parts(c){ const W = c.wall, bds = (b, d, z1) => { for(let z = 14, i = 0; z < z1; z += 13, i++) F(70, 390, z, z + 1.4, shade(W, .84), null, 0, b + .2*d); };
+      return [ [[66, 394, -120, -46, -1, 0], () => box(66, 394, -120, -46, 0, 5, c.deck, shade(c.deck, .8), shade(c.deck, .66))],
+        [[70, 390, -440, -120, 0, 118], d => { houseMass(70, 390, -120, -440, 112, W, d); houseSideWins(70, 390, -120, -440, [[40, 92]], c.trim, { pitch: 110 }); if(d > 0){ F(70, 390, 112, 158, c.upper, shade(c.upper, .7), 1, -119.9); bds(-120, 1, 112); houseWin(96, 196, 40, 96, -120, c.trim, c.trim, 1, { box: c.accent }); houseDoorway(300, -120, SC1, c.trim, c.leaf, 1); [['#ffd23f', 212], ['#ff6f4f', 232]].forEach(([k, a]) => { const pts = []; for(let i = 0; i <= 14; i++){ const t = i/14*Math.PI*2; pts.push(P(a + 8*Math.sin(t), -119, 52 + 42*Math.cos(t))); } poly(pts, k, shade(k, .7), 1); F(a - 1, a + 1, 14, 90, '#fffaf0', null, 0, -118.8); }); } else { bds(-440, -1, 112); sash(c, [[100, 180, 40, 92]], -440, -1); rearDoor(300, W, c.leaf, 440, 92); } }],
+        housePostPart(84, -56, 5, 146, 4, c.trim), housePostPart(376, -56, 5, 146, 4, c.trim),
+        [[52, 408, -458, -40, 112, 180], () => houseProfileRoof(70, 390, [[-44, 172], [-440, 112]], 14, c.roof, c.upper, { seams: 24, noStrips: true, barge: c.accent })] ]; } }),
+  houseOfParts({ name: 'Boardwalk Shop-House', hood: 'Market Dist.', tier: 'single', door: [110, -60], head: 'Home over the shop: a striped awning, a big window, a curved gable against the sky',
+    liv: [{ wall: '#e88a5a', upper: '#fff0cc', trim: '#fffaf0', roof: '#6a5a58', leaf: '#23627a', accent: '#23627a' }],
+    vol: { foot: rect(30, 430, -60, -500), h: 262 },
+    parts(c){ const W = c.wall;
+      return [ BLK(30, 430, -60, -500, 0, 212, W, c.trim, { rows: [[36, 88], [134, 186]], wo: { pitch: 120 }, top: shade(c.roof, 1.1), front: () => { F(30, 430, 0, 112, c.accent, null, 0, -59.8); F(174, 410, 28, 88, c.trim, shade(c.trim, .7), 1, -59.6); F(180, 404, 32, 84, '#34424b', null, 0, -59.4); F(180, 404, 62, 84, 'rgba(170,205,220,.38)', null, 0, -59.3); for(const a of [254, 330]) F(a - 1.5, a + 1.5, 32, 84, c.trim, null, 0, -59.2); houseDoorway(110, -60, SC1, c.trim, c.leaf, 1); for(const a of [66, 194, 322]) houseWin(a, a + 72, 134, 190, -60, c.trim, c.trim, 1, { box: c.accent }); }, rear: () => { sash(c, [[80, 150, 134, 186], [300, 370, 134, 186]], -500, -1); rearDoor(230, W, c.leaf, 500, 92); } }),
+        [[30, 430, -500, -76, 212, 224], () => houseParapetRoof(30, 430, -76, -500, 212, 12, 8, c.trim)], [[180, 280, -380, -280, 224, 240], () => box(180, 280, -380, -280, 214, 238, '#a9c6d2', c.trim, shade(c.trim, .8))],
+        [[30, 430, -76, -60, 212, 266], d => { const pts = []; for(let k = 0; k <= 16; k++){ const t = k/16; pts.push([30 + 400*t, 218 + 44*Math.pow(Math.sin(Math.PI*t), 1.6)]); } const b = d > 0 ? -60 : -76; for(let k = 0; k < 16; k++) poly([P(pts[k][0], -60, pts[k][1]), P(pts[k + 1][0], -60, pts[k + 1][1]), P(pts[k + 1][0], -76, pts[k + 1][1]), P(pts[k][0], -76, pts[k][1])], c.trim); poly([P(30, b, 212), ...pts.map(p => P(p[0], b, p[1])), P(430, b, 212)], d > 0 ? c.upper : shade(W, .93), shade(W, .6), 1.2); if(d > 0) faceCircle(230, -59.4, 236, 12, c.accent, c.trim, 2); }],
+        [[164, 420, -60, -14, 88, 114], d => { if(d < 0) return; const n = 10, w = 256/n; for(let k = 0; k < n; k++){ const a = 164 + k*w, q = k % 2 ? c.trim : c.leaf; poly([P(a, -59, 112), P(a + w, -59, 112), P(a + w, -16, 96), P(a, -16, 96)], q, null); F(a, a + w, 88, 96, shade(q, .9), null, 0, -16); } const e = FLANK_RIGHT ? 420 : 164; poly([P(e, -59, 112), P(e, -16, 96), P(e, -59, 96)], shade(c.trim, .8)); }],
+        [[84, 136, -528, -500, 0, 36], () => acUnit(110, 0, 500)] ]; } }),
+  ];
+}
 
 /* ================= THE YARD FENCE (bulk fix, 2026-09-21) =================
    Sir: "houses with fences don't have a fence around their entire yard."
@@ -200537,6 +200853,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseProp('ac unit', () => acUnit(320, 0, 480));
   }
 },
+...hoodHouses(),   // (the city past the Flats: THE HOODS' OWN HOUSES)
 {
   name:'Oia Cycladic House', hood:'The Flats', tier:'single', sc:CITY_HOUSE_SC, ww:HOUSE_SINGLE, dd:HOUSE_DEPTH_LAB,
   head:'Cycladic: whitewashed cubes, blue dome, outside stair, roof terrace',
@@ -245515,7 +245832,7 @@ class WorldScene extends Phaser.Scene {
   beachVergeGround(g){
     const grid = this.route && this.route.grid;
     if(!WORLDGEN_COAST || !grid) return;
-    const V = this.beachVergeGeo(grid);
+    const V = this.beachVergeGeo(grid); if(!V.trim) strandTrim(grid, V);
     if(!V.runs.length) return;
     const reach = (this.vpW() + this.vpH())/this.K + 1200, SEG = 160, Wd = V.W, d = this.d;
     const q = (P, col, al) => { if(this.ptsOnScreen(P)) this.quadOn(g, P, col, al == null ? 1 : al); };
@@ -245613,7 +245930,7 @@ class WorldScene extends Phaser.Scene {
   queueBeachVerge(vq){
     const grid = this.route && this.route.grid;
     if(!WORLDGEN_COAST || !grid) return;
-    const V = this.beachVergeGeo(grid);
+    const V = this.beachVergeGeo(grid); if(!V.trim) strandTrim(grid, V);
     if(!V.cells.size) return;
     /* the view's reach on the ground (as queueHillPlanting) */
     const o = this.W(0, 0, 0), ex = this.W(1, 0, 0), ey = this.W(0, 1, 0), ez = this.W(0, 0, 1);
@@ -245671,7 +245988,7 @@ class WorldScene extends Phaser.Scene {
   /* (solidAt) the lamp posts, palm trunks, benches and bins -- off the cache the verge was built into (null before it is) */
   beachVergeSolidAt(x, y, R){
     const C = WorldScene._beach, V = C && C.geo;
-    if(!V || !V.solids.size || !WORLDGEN_COAST) return null;
+    if(!V || !V.solids.size || !WORLDGEN_COAST) return null; if(!V.trim) strandTrim(C.grid, V);
     const B = V.blk;
     if(x < B.x0 - R - 100 || y > B.y1 + R + 100 || (x > -V.IN + R + 60 && y < B.y1 - V.W - R - 60)) return null;
     const CS = V.CELL, i0 = Math.floor((x - R - 80)/CS), i1 = Math.floor((x + R + 80)/CS), j0 = Math.floor((y - R - 80)/CS), j1 = Math.floor((y + R + 80)/CS);
@@ -247290,15 +247607,18 @@ class WorldScene extends Phaser.Scene {
   queuePlanHomes(vq, cullSpan){
     const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
     const near = [], bx = this.botX, by = this.botY, fix = new Map(), he = [[bx - 6, by - 6], [bx + 6, by - 6], [bx + 6, by + 6], [bx - 6, by + 6]], on = this.ow && this.ow.on && !this.ow.deck;
-    const see = p => { p.key = p.key0; near.push(p); }, yards = [];   // (each frame from the settled keys: planOrder)
-    for(const h of planHomes(grid).list){
+    const see = p => { p.key = p.key0; near.push(p); }, yards = [], plants = [], span = cullSpan + 1200;   // (each frame from the settled keys: planOrder)
+    for(const rec of planHomes(grid).recs){ const bb = rec.b.bb; if(bb[0] > this.camX + span || bb[2] < this.camX - span || bb[1] > this.camY + span || bb[3] < this.camY - span) continue;
+      if(rec.dress) rec.dress();
+      for(const p of rec.plants) if(Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400) plants.push(p);
+      for(const h of rec.homes){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
       if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, 420)) see(h);
       if(!h.yard) continue; yards.push(h);
       for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
       for(const p of h.yard.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) see(p);
-    }
-    const plants = planHomes(grid).garden.filter(p => Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400); for(const p of plants) see(p);
+    } }
+    for(const p of plants) see(p);
     /* (what he is before goes under him, what he is behind over him, and the rest kept in order round them) */
     if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
@@ -283593,9 +283913,9 @@ function rkHostTick(scene, ow, D){
 }
 /* what he asks, over his head (at: where he is) */
 function rkAsk(D, at){
-  hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: D.yes ? D.yes() : "You're on!", ...(D.reply ? D.reply() : null), say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
+  hospSayCard({ who: (D.asker || D.rival.name) + " · " + (D.asker ? KTR_RIVAL.role : D.rival.role), btn: D.yes ? D.yes() : "You're on!", ...(D.reply ? D.reply() : null), say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
     at: () => { const H = at(); return { x: H.x, y: H.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }; },
-    ok: () => { hospSayCard(null); const go = cut => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), D.id, cut !== true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
+    ok: () => { hospSayCard(null); const go = cut => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), (D.racer && KGL.trk) || D.id, cut !== true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
@@ -283842,7 +284162,7 @@ function rkCard(scene){
      <p style="font-size:16px;line-height:1.5;color:#fff;max-width:330px;margin:5px 0;text-shadow:0 2px 3px ${sh};transform:translateY(${up})">${sub}</p>
      ${won ? '' : `<div style="position:absolute;left:50%;top:40%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center;gap:10px"><button id="rkAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>`}
      <div style="position:absolute;left:0;right:0;bottom:0;background:#f0ece0;color:#2e3138;border-radius:0 0 20px 20px;padding:12px 16px calc(10px + env(safe-area-inset-bottom))">
-       ${row(D.name)}
+       ${row(D.name)}${D.cardRow ? D.cardRow(won) : ''}
        ${row(`${D.heats ? 'best run' : 'time'}&nbsp;<b style="color:${ink}">${noTime ? '--' : total.toFixed(2) + 's'}</b>&nbsp;&middot;&nbsp;par&nbsp;<b style="color:${ink}">${P.par}s</b>` + (won && paid ? `&nbsp;&middot;&nbsp;${N}'s tips&nbsp;<b style="color:${ink}">${tpMoney(paid)}</b>` : ''))}
        ${row(`<span style="color:#6b6558;font-weight:600">${N}&nbsp;${D.heats && RK.times.length ? Math.min(...RK.times.map(t => t[1])).toFixed(2) + 's' : RV.done ? RV.t.toFixed(2) + 's' : 'still on the course'}</span>`)}
        ${won ? (isBest ? row('<span style="color:#3f7d43">★ new best</span>') : row(`<span style="color:#6b6558;font-weight:600">best ${(rec.best/1000).toFixed(2)}s</span>`)) : ''}
@@ -284163,11 +284483,11 @@ const KTR_RIVAL = { key: 'axle', name: "Axle", role: "track regular", v: 633, R:
 /* the laps, one after the other, a corner every 160 of the track's line: from behind the grid, over the line, round, and over it again */
 function ktrLaps(P, laps){
   if(!P) return null;
-  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - P.sx) + Math.abs(q.y - KG.line) < Math.abs(m.x - P.sx) + Math.abs(m.y - KG.line) ? q : m).s, out = [[P.sx, KTR.grid + 60 + (P.key === 'base' ? 0 : KGL_PLAN.behind)]];   // (a league race: from the back of the grid)
+  const s0 = P.ss.reduce((m, q) => Math.abs(q.x - P.sx) + Math.abs(q.y - KG.line - (P.oy || 0)) < Math.abs(m.x - P.sx) + Math.abs(m.y - KG.line - (P.oy || 0)) ? q : m).s, out = [[P.sx, (P.oy || 0) + KTR.grid + 60 + (P.key === 'base' ? 0 : KGL_PLAN.behind)]];   // (a league race: from the back of the grid)
   for(let u = 0; u < laps*P.L - 80; u += 160){ const q = kgAt(P, s0 + u, 0); out.push([q.x, q.y]); }
-  out.push([P.sx, KG.line - 40]); return out;
+  out.push([P.sx, KG.line + (P.oy || 0) - 40]); return out;
 }
-function ktrLeague(){ return !KGV.no && rkOpen(RK_RACES['picnic-park']); }
+function ktrLeague(){ return !KGV.no && (storyDone('picnic-park') || rkOpen(RK_RACES['picnic-park'])); }
 /* FROM A BAY STRAIGHT OUT ONTO THE GRID (Sir, 2026-12-29: "i dont like how the cars cant use the pit lane properly to get on the track"): they went the wrong way down the lane, round the wall's
    end in a hairpin and over the grass. Now the wall stops short of the back of the grid: out of the bay, over the lane, through past the wall's end, and one easy bend the way the race goes onto the spot */
 const KTR_OUT = (to, B) => {
@@ -288066,15 +288386,16 @@ function kgPlan(id){
   const key = id || 'base', KT = KGT[key], HW = KT && KT.half || KG.half, SX = KT && KT.sx || 30300;   // (half its road's width, and its start straight's x: a league layout's own)
   if(_kgPlans[key] !== undefined) return id ? _kgPlans[key] : (_kgPlan = _kgPlans[key]);
   const s = typeof scn === "function" ? scn() : null, g = s && s.route && s.route.grid; if(!g) return null;
-  const b = planGap(g, 'karts'); if(!b) return (_kgPlans[key] = null);
+  const b = KT && KT.free ? { poly: [[0, 0]] } : planGap(g, 'karts'); if(!b) return (_kgPlans[key] = null);
   /* the line: a closed Catmull-Rom through KG.pts, a sample about every 40, how far along and how hard it turns (+ to its right) */
-  const P = KT ? KT.pts : KG.pts, n = P.length, ss = []; let L = 0;
+  const P = KT ? KT.free ? kglFreePts(KT) : KT.pts : KG.pts, n = P.length, ss = []; let L = 0;
   for(let i = 0; i < n; i++){ const p0 = P[(i + n - 1) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n], m = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1])/40));
     for(let k = 0; k < m; k++){ const t = k/m, c = j => 0.5*(2*p1[j] + (p2[j] - p0[j])*t + (2*p0[j] - 5*p1[j] + 4*p2[j] - p3[j])*t*t + (3*p1[j] - p0[j] - 3*p2[j] + p3[j])*t*t*t); ss.push({ x: c(0), y: c(1) }); } }
   const N = ss.length;
   ss.forEach((q, i) => { const a = ss[(i + N - 1) % N], c = ss[(i + 1) % N]; q.th = Math.atan2(c.y - a.y, c.x - a.x); q.nx = -Math.sin(q.th); q.ny = Math.cos(q.th); q.s = L; L += Math.hypot(c.x - q.x, c.y - q.y); });
   ss.forEach((q, i) => { const a = ss[(i + N - 4) % N], c = ss[(i + 4) % N]; let d = c.th - a.th; d = Math.atan2(Math.sin(d), Math.cos(d)); q.k = d/(((c.s - a.s) % L + L) % L); });
   const over = KT && KT.over ? kglRaise(ss, L, KT.over) : null;   // (a layout with a bridge: how high its road is along it)
+  if(KT && KT.free) return (_kgPlans[key] = kglFreePlan(key, KT, { key, over, half: HW, sx: SX, b, ss, L, N }));
   /* the tyre walls: outside each corner, and on a little either side of it, clear of the pit lane's two ends */
   const at = (q, v) => ({ x: q.x + q.nx*v, y: q.y + q.ny*v }), tyres = [], F = kwbInset(b.poly, KG.inset);
   const far = (x, y) => { let m = Infinity; for(const q of ss) m = Math.min(m, Math.hypot(q.x - x, q.y - y) - (q.z || 0)*KGL_OVER.bank); return m; };
@@ -288136,12 +288457,13 @@ function kgTick(scene, ow){
 SEASON_HOOKS.tick.push(kgTick);
 /* THE GROUND (planBlockGround, on the block's lawn): the paddock's slabs, the pit lane, the circuit a sample at a time, its lines, kerbs, grid and line */
 /* where a league track's pit lane runs in or out over the road's edge: no kerb across it */
-const kgMouth = (q, sd, H) => kglPitPath().near(q.x - Math.sin(q.th)*sd*(H + 10), q.y + Math.cos(q.th)*sd*(H + 10)).d < 116;
+const kgMouth = (q, sd, H, T) => kglPitPath(T).near(q.x - Math.sin(q.th)*sd*(H + 10), q.y + Math.cos(q.th)*sd*(H + 10)).d < 116;
 function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase view)
   const P = kgPlan(id); if(!P) return;
   const q4 = (Q, col, z, a) => { const R = Q.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(R)) S.quadOn(g, R, col, a == null ? 1 : a); };
   const rect = (x0, y0, x1, y1, col, z) => { const nx = Math.max(1, Math.round((x1 - x0)/240)), ny = Math.max(1, Math.round((y1 - y0)/240)); for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const a = x0 + (x1 - x0)*i/nx, c = x0 + (x1 - x0)*(i + 1)/nx, b = y0 + (y1 - y0)*j/ny, d = y0 + (y1 - y0)*(j + 1)/ny; q4([[a, b], [c, b], [c, d], [a, d]], col, z); } };
   const line = (p, q, w, col, z) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/L*w, ny = (q[0] - p[0])/L*w; q4([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny], [q[0] + nx, q[1] + ny], [p[0] + nx, p[1] + ny]], col, z); };
+  const KT = KGT[P.key], FR = KT && KT.free, AS = KT && KT.road || KG.asph, ED = KT && KT.edge || KG.edge, KR = KT && KT.kerb || [KG.red, KG.white]; if(FR) kglFreeLay(P, KT, q4, line); else {
   const G = KG.gate, PT = KG.pit, X0 = 29090, Y0 = 11400, Y1 = 13900;
   rect(G.x - 2, G.y - G.half, X0, G.y + G.half, IND.conc, 0.3); rect(X0, Y0, PT.x - PT.half, Y1, IND.conc, 0.3);
   for(let x = X0 + 240; x < PT.x - PT.half; x += 240) for(let y = Y0; y < Y1; y += 250) line([x, y], [x, y + 250], 1.2, IND.joint, 0.4);
@@ -288153,27 +288475,27 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
   /* the way out onto the grid: past the wall's end, the lane and the track are one road (KTR_OUT) */
   rect(PT.x, KG.wall.y1, P.sx - P.half + 6, 13560, KG.asphP, 0.45);
   /* the circuit (a league layout's own ground under it, its strips over it: KGT); a league race's pit lane is wide enough to pass a racer in his box, PIT painted on the way in */
-  const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
+  if(KT && KT.under) KT.under(S, P, q4, line);
   if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45);
     /* (its way out swung onto the road in one sweep, both its edges smooth) */
     { const A = [[29808, 11560], [29826, 11400], [29876, 11270], [29956, 11150], [30060, 11040], [30180, 10930], [30330, 10795]], B = [[30044, 11560], [30048, 11440], [30075, 11330], [30120, 11240], [30185, 11150], [30300, 11050], [30420, 10900]]; for(let i = 0; i < A.length - 1; i++) q4([A[i], A[i + 1], B[i + 1], B[i]], KG.asphP, 0.46); }
     line([30042, KG.wall.y1], [30042, KG.wall.y0], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
     const G = kglPitPath(), d = G.near(30080, 13990).s, a = G.at(d - 20), b = G.at(d + 20), th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s = Math.sin(th), bar = (u0, u1, v0, v1) => q4([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const m = [(a.x + b.x)/2, (a.y + b.y)/2]; return [m[0] + c*u - s*v, m[1] + s*u + c*v]; }), KG.edge, 0.85);
-    bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); }
+    bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); } }
   const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
   const up = i => !!id && (ss[i].z > 0 || ss[(i + 1) % N].z > 0);
   for(let i = 0; i < N; i++){ if(up(i)) continue; const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], x = [c.x + (d.x - c.x)*0.06, c.y + (d.y - c.y)*0.06], w = { x: x[0], y: x[1], nx: c.nx, ny: c.ny };
-    q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], KG.asph, 0.6); }
+    q4([e(a, -H), e(w, -H), e(w, H), e(a, H)], AS, 0.6); }
   for(let i = 0; i < N; i++){ if(up(i)) continue; const a = ss[i], c = ss[(i + 1) % N];
     q4([e(a, -9), e(c, -9), e(c, 26), e(a, 26)], 0x4b4e55, 0.7, 0.35);                                     // (the rubbered line)
     const tight = Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900;
-    for(const sd of [-1, 1]){ if(tight && !(KT && kgMouth(a, sd, H))) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
-      else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], KG.edge, 0.8); } }
+    for(const sd of [-1, 1]){ if(tight && !(KT && kgMouth(a, sd, H, KT))) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], KR[k], 0.8); }
+      else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], ED, 0.8); } }
   /* the line, and the grid behind it: two by two, staggered */
-  const SX = P.sx, gl = KT ? KT.lane : 62, x0 = SX - H + 14, w = (2*H - 28)/10, y = KG.line;
+  const SX = P.sx, gl = KT ? KT.lane : 62, x0 = SX - H + 14, w = (2*H - 28)/10, y = KG.line + (P.oy || 0);
   for(let i = 0; i < 10; i++) for(let k = 0; k < 2; k++) q4([[x0 + i*w, y + k*24], [x0 + (i + 1)*w, y + k*24], [x0 + (i + 1)*w, y + k*24 + 24], [x0 + i*w, y + k*24 + 24]], (i + k) % 2 ? 0x1c1d22 : 0xf6f6f2, 0.9);
-  for(let i = 0; i < 8; i++){ const x = SX + (i % 2 ? gl : -gl), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, KG.edge, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, KG.edge, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, KG.edge, 0.9); }
-  for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, KG.edge, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, KG.edge, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, KG.edge, 0.6); }
+  for(let i = 0; i < 8; i++){ const x = SX + (i % 2 ? gl : -gl), yy = y + 90 + i*105; line([x - 44, yy], [x + 44, yy], 2.5, ED, 0.9); line([x - 44, yy], [x - 44, yy + 50], 2.5, ED, 0.9); line([x + 44, yy], [x + 44, yy + 50], 2.5, ED, 0.9); }
+  if(!FR) for(const b of KG.bays){ line([29690, b - 60], [29816, b - 60], 2.5, ED, 0.6); line([29690, b + 60], [29816, b + 60], 2.5, ED, 0.6); line([29690, b - 60], [29690, b + 60], 2.5, ED, 0.6); }
   if(KT) kglPads(P, KT, q4);
 }
 /* a run of tyre wall: stacks of three from a to b, every other one painted */
@@ -288260,7 +288582,7 @@ function kgQueue(scene, vq){
   for(const k of kglParked()) if(scene.visProp("car", k.x, k.y)) vq.push({ depth: k.x + k.y, fn: g => scene.bcDraw(g, "kg|pk|" + k.r.id + "|" + k.y, k.x, k.y, gb => kglRideCity(scene, gb, 0, k.x, k.y, 0, kglParkRide(k.r))) });
   { const B = KTR_RIVAL.from; if(!ktrOut() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|axle", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KTR_BAY)) }); }   // (Axle's own, nobody in it, while he works on it)
   { const B = KGL_AX.kit; if(rkHome() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|kit", B.x, B.y, gb => { const o = { x: B.x, y: B.y, yaw: 0 }; fbBox(scene, gb, o, -13, 13, -24, 24, 0, 17, 0xc8352b); fbBox(scene, gb, o, -13, 13, -24, 24, 17, 21, 0xe0483c); fbBox(scene, gb, o, -2, 2, -12, -9, 21, 28, 0x2b2e33); fbBox(scene, gb, o, -2, 2, 9, 12, 21, 28, 0x2b2e33); fbBox(scene, gb, o, -2, 2, -12, 12, 28, 31, 0x2b2e33); }) }); }   // (and his tool chest)
-  { const B = KGL_BAY; if(kglGidKart() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|gid", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KGL_GID.kart)) }); }   // (and Gideon's)
+  { const B = KGL_BAY; if(kglSite() === KGL_PIC && kglGidKart() && scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|pk|gid", B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, KGL_GID.kart)) }); }   // (and Gideon's)
   { const T = KGL.tip; if(T && T.skin && !rkHome() && scene.visProp("car", T.x, T.y)) vq.push({ depth: T.x + T.y, fn: (g, t) => { const f = { x: Math.cos(T.a), y: Math.sin(T.a) }; scene.drawNpcRobotBody(g, t || scene.time.now, { loadout: T.skin, x: T.x, y: T.y, z: 0, fwd: f, side: { x: -f.y, y: f.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }); } }); }   // (Tipsey, watching)
   for(const k of P.karts){ const q = kgKartAt(P, k); if(!scene.visProp("car", q.x, q.y)) continue; const w = KGL.on && KGL.field[k.i] ? kglWho(k.i) : null;   // (a league field: its own drivers)
     vq.push({ depth: q.x + q.y, fn: (g, t) => { if(w) kglRideCity(scene, g, t || scene.time.now, q.x, q.y, q.th, kglRide(w)); else { const go = !kgRacing() && k.v > 0.004;
@@ -288268,7 +288590,7 @@ function kgQueue(scene, vq){
 }
 SEASON_HOOKS.queue.push(kgQueue);
 function kgSolidAt(x, y, R){
-  const P = KGL.on ? kgPlan(KGL.on) : _kgPlan; if(!P) return null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
+  const P = KGL.on ? kgPlan(KGL.on) : _kgPlan; if(!P) return null; if(P.free) return KGL_OFF(y) && kglFreeSolid(P, x, y, R) ? FU_BLK : null; const B = P.bb; if(x < B[0] - 60 || x > B[2] + 60 || y < B[1] - 60 || y > B[3] + 60) return null;
   const seg = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; }, box = (c, w, d) => Math.abs(x - c.x) < w + R && Math.abs(y - c.y) < d + R;
   for(const f of P.fence) if(Math.abs(x - f.x) < 220 && Math.abs(y - f.y) < 220 && seg(f.a, f.b, R + 5)) return FU_BLK;
   for(const T of P.tyres) if(Math.abs(x - T.x) < 120 && Math.abs(y - T.y) < 120 && seg([T.a.x, T.a.y], [T.b.x, T.b.y], R + 18)) return FU_BLK;
@@ -288326,7 +288648,7 @@ const KGL_RACERS = [['axle', "Axle", () => KTR_RIVAL.loadout], ['sterling', "Ste
   ['walter', "Walter", 0x7a5c3c, 0xe8d9b0], ['ines', "Ines", 0xf4f2ec, 0xd8352a], ['linh', "Linh", 0x58b8e8, 0xffffff], ['pirate', "Porch Pirate", 0x34303f, 0xe8b23a], ['rusty', "Rusty", 0x8f5a3a, 0x7fd0c8], ['william', "William", 0x2f8f8a, 0xf2c14e]].map(([id, name, b, t]) => ({ id, name, c: typeof b === 'number' ? b : id === 'sterling' ? 0xc22a30 : 0x2f7fd0, load: () => typeof b === 'function' ? Object.assign({}, b()) : kglKart(id, b, t) }));
 const KGL_BOTS = ['axle', 'sterling', 'gideon', 'ironclad', 'bareframe', 'longstride'];
 /* the grid: three people and a robot at the wheel, none of them his own pick */
-function kglDraw4(){ const T = kglT(), me = kglMe().id, rv = kglRv().id, take = (L, n) => { const A = L.filter(w => w.id !== me && w.id !== rv), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; const bot = r => KGL_BOTS.includes(r.id), p = take(KGL_RACERS.filter(r => !bot(r)), 3), b = take(KGL_RACERS.filter(bot), 1); return [p[0], b[0], p[1], p[2]].map(r => ({ id: r.id, bot: r.load })); }
+function kglDraw4(){ const T = kglT(), me = kglMe().id, rv = kglRv().id, take = (L, n) => { const A = L.filter(w => w.id !== me && w.id !== rv), o = []; while(o.length < n) o.push(A.splice(Math.floor(Math.random()*A.length), 1)[0]); return o; }; if(T && T.field) return T.field; if(T && KGL_CUP[T.id]) return KGL_CUPPERS.concat('dottie').filter(w => w !== me && w !== rv).slice(0, 4).map(w => KGL_RACERS.find(r => r.id === w)).map(r => ({ id: r.id, bot: r.load })); const bot = r => KGL_BOTS.includes(r.id), p = take(KGL_RACERS.filter(r => !bot(r) && !r.top), 3), b = take(KGL_RACERS.filter(bot), 1); return [p[0], b[0], p[1], p[2]].map(r => ({ id: r.id, bot: r.load })); }
 /* THE BAYS (Sir, 2026-12-28: "lets replace these parked racers with options that the player can autally choose from"): three off the pick sheet, whoever is not in
    the race, his own pick or standing in the paddock already (Axle, his kart in the open bay) */
 const KGL_PARK = ['sofia', 'malia', 'enzo', 'ironclad', 'ines', 'hazel', 'nell'];
@@ -288343,10 +288665,12 @@ function kglRide(w){ return w.ride || (w.ride = { loadout: Object.assign({}, w.b
    drives: he waits where he stopped, and the view comes back to him at the end (kglOut, kglHome). ?race=picnic&story=1 opens it as the story again, story=0 as the exhibition, for that session */
 const KGL_BAY = { x: 29752, y: 13170, th: 0 }, KGL_GID = { x: 29730, y: 13080, v: 0.46, brake: 170, says: { replyAt: now => { const p = kglGidAt(now); return p && { x: p.x, y: p.y, h: 190 }; }, replyOver: true }, kart: { get loadout(){ return this.L || (this.L = Object.assign({}, KGL_RACERS.find(r => r.id === 'gideon').load(), { empty: true })); } } };
 const KGL_MODE = (() => { try { return new URLSearchParams(location.search).get('story'); } catch(e){ return null; } })();
-function kglStory(){ return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won['picnic-park'] : !storyDone('picnic-park'); }
+/* which league race it is: the one raced, else the one being offered, else the one whose Axle he is by (KGL.near) */
+function kglRid(){ return KGL.on ? (KGL.on === 'picnic' ? 'picnic-park' : KGL.on) : RK.talk && RK_RACES[RK.talk] && RK_RACES[RK.talk].racer ? RK.talk : KGL.near || 'picnic-park'; }
+function kglStory(){ const id = kglRid(); return KGL_MODE === '0' ? false : KGL_MODE === '1' ? !RK.won[id] : !storyDone(id); }
 function kglAsGideon(){ return typeof fleetCur === "function" && fleetCur() === 'humanoid'; }
 /* his kart waits in its bay: the story still to be won, or just won and Tipsey not gone yet (never two of him) */
-function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES['picnic-park']) && (KGL.on ? KGL.story : kglStory()))); }
+function kglGidKart(){ return rkHome() && !kglAsGideon() && !(KGL.tip && !KGL.tip.skin) && (KGL.gidStay || (rkHere(RK_RACES[kglRid()]) && (KGL.on ? KGL.story : kglStory()))); }
 /* HE ROLLS UP (Sir, 2026-12-29: "have gideon walk up", then "lets take a beat like tipsy knows hes going to lose so he has to say .. umm... then gideon walks up and thats why he delivers the line"; "land on tipseys side"; "for speed purpusons have him
    roll in on his scooter"): Tipsey can only say "Umm..."; Gideon comes along the pavement and in at the gate on his own white scooter (Sir, 2026-12-29: "lets have him ride his own white scooter"), stops at Tipsey's side, and only then has Tipsey his line.
    Told yes, it cuts to the grid, and the race is his (kglGidGo). He stays till Tipsey is well away. KGL.gid: his way (pts) from t0, eased to a stop; th his heading; go what follows at its end */
@@ -288369,15 +288693,15 @@ function kglGidWay(a, b, ow){
 /* his place: abreast of Tipsey, a touch back, the two of them facing Axle (Sir, 2026-12-30: "when Gideon pulls in he makes sense with this new rule too": nobody goes past Tipsey or makes him turn, and he is not left behind his back):
    the side of him where, across the screen, he hides neither of them nor stands behind them, the nearer the gate first. (f: which way they face) */
 function kglGidSpot(ow){
-  const H = kglAxBy(ow.px, ow.py), f = Math.atan2(H.y - ow.py, H.x - ow.px), ux = Math.cos(f), uy = Math.sin(f), G = KG.gate; let best = null;
+  const H = kglAxBy(ow.px, ow.py), f = Math.atan2(H.y - ow.py, H.x - ow.px), ux = Math.cos(f), uy = Math.sin(f), S = kglSite(), G = S.gate; let best = null;
   for(const sd of [1, -1]) for(const lat of [105, 130]) for(const back of [10, 40, 70, 100]){
     const x = ow.px - ux*back - uy*sd*lat, y = ow.py - uy*back + ux*sd*lat, across = o => Math.abs((x - o.x) - (y - o.y));
-    const hid = Math.max(0, 95 - across({ x: ow.px, y: ow.py })) + Math.max(0, 95 - across(H)), bad = !(x > G.x + 70 && x < 29600) || kgSolidAt(x, y, 30) ? 1e5 : 0;
+    const hid = Math.max(0, 95 - across({ x: ow.px, y: ow.py })) + Math.max(0, 95 - across(H)), bad = !S.ok(x, y) || kgSolidAt(x, y, 30) ? 1e5 : 0;
     const v = bad + hid*10 + back + (lat - 105) + Math.hypot(x - G.x, y - G.y)*0.1; if(!best || v < best.v) best = { x, y, f, v }; }
   return best; }
 function kglGidUp(ow, now){
-  const G = KG.gate, gate = { x: G.x + 60, y: G.y - 20 }, end = kglGidSpot(ow), pre = { x: end.x - Math.cos(end.f)*70, y: end.y - Math.sin(end.f)*70 }, W = kglGidWay(gate, pre.x > G.x + 60 ? pre : end, ow); KGL.gid = null; if(pre.x > G.x + 60) W.push(end);
-  kglGidWalk([{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }, ...W], now + 250); KGL.gid.face = end.f; }   // (the last of it the way they face: he draws up level, already looking at Axle)
+  const S = kglSite(), gate = S.gate, end = kglGidSpot(ow), pre = { x: end.x - Math.cos(end.f)*70, y: end.y - Math.sin(end.f)*70 }, ok = S.ok(pre.x, pre.y, 10), W = kglGidWay(gate, ok ? pre : end, ow); KGL.gid = null; if(ok) W.push(end);
+  kglGidWalk([...S.in, ...W], now + 250); KGL.gid.face = end.f; }   // (the last of it the way they face: he draws up level, already looking at Axle)
 /* Tipsey's answer: "Umm...", said, no buttons (Sir, 2026-12-29: "should be regular text and he shouldnt get a not [n]ow"), brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
    consent in the situation"): Yes, and off to his kart and the race; Not now, and no race */
 function kglGidGo(go, no){
@@ -288389,31 +288713,46 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(sce
   const L = KGL_DRIVERS.gideon.look(), at = out ? null : kglGidAt(now);
   if(at && (at.moving || G.face != null)) G.th = rivalFaceEase(G.th, at.moving ? at.th : G.face, 60);
   if(at && G.foot) fbPerson(scene, keyQueue, layerFor, { x: at.x, y: at.y, th: G.th, moving: at.moving }, L);   // (on his feet after the race, the scooter by his kart till he goes)
-  const park = out || G.foot, p = park ? KGL_GID : at, th = park ? 0 : G.th; if(!scene.visProp("people", p.x, p.y)) return;
+  const park = out || G.foot, S = kglSite(), p = park ? S.gid : at, th = park ? S.gid.th : G.th; if(!scene.visProp("people", p.x, p.y)) return;
   keyQueue(p.x, p.y, () => scene.drawScooterRider(layerFor(p.x, p.y), p.x, p.y, 0, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, gscBrand(), t, 0, p.moving ? t*0.02 : null, park, L.uniform)); });
 /* HE GOES (Sir, 2026-12-30: "Gideon not on his scooter until he leaves"): the card put away, he walks round to his scooter, hops on, and is out at the gate and off along the pavement; the bay asks nobody anything till he is gone (G.off) */
 function kglGidLeave(ow, now){
-  const G = KG.gate, a = kglGidAt(now), S = KGL_GID, w = KGL_BACK.gid.x, W = kglGidWay({ x: w, y: S.y - 20 }, { x: G.x + 60, y: G.y - 20 }, ow);
-  kglGidWalk([{ x: a.x, y: a.y }, { x: w + 20, y: S.y }, { x: S.x, y: S.y }], now, () => { kglGidWalk([{ x: S.x, y: S.y }, ...W, { x: G.x - 145, y: G.y + 10 }, { x: G.x - 150, y: G.y + 1500 }], scn().time.now + 350, () => { KGL.gid = null; }); KGL.gid.off = true; }, KGL_AX.v);
+  const C = kglSite(), G = C.gate, a = kglGidAt(now), S = C.gid, W = kglGidWay(C.off, G, ow);
+  kglGidWalk([{ x: a.x, y: a.y }, { x: S.x + (a.x - S.x)*0.2, y: S.y }, { x: S.x, y: S.y }], now, () => { kglGidWalk([{ x: S.x, y: S.y }, ...W, ...C.out], scn().time.now + 350, () => { KGL.gid = null; }); KGL.gid.off = true; }, KGL_AX.v);
   KGL.gid.foot = KGL.gid.off = true; }
 SEASON_HOOKS.tick.push((scene, ow) => { const now = scene.time.now, G = KGL.gid; if(!G) return;
   if(G.foot && !G.off && !kglByeNow(now) && !rkShown() && !RK.talk && !RACER_OUT){ kglGidLeave(ow, now + 500); return; }
-  if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(G.off || RK.talk === 'picnic-park') go(); return; }
-  if(rkHome() && !RK.talk && Math.hypot(ow.px - KTR_RIVAL.host.x, ow.py - KTR_RIVAL.host.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
+  if(G.go && now - G.t0 >= G.ms + 120){ const go = G.go; G.go = null; if(G.off || (RK.talk && RK_RACES[RK.talk].racer)) go(); return; }
+  if(rkHome() && !RK.talk && Math.hypot(ow.px - kglSite().host.x, ow.py - kglSite().host.y) > 2600){ KGL.gid = null; KGL.gidStay = false; } });
 /* AXLE AT WORK, AND THE TRIGGER (Sir, 2026-12-29: "lets have a trigger. but axel is working on his cart and when we trigger he comes over to us"): a pickup bay just in from the gate, the mission's icon over it. Axle is bent over
    his kart with a drill; Tipsey stops on the bay, he leaves it and jogs over, stops in front of him the way he already faces, never past him (meetAhead: Sir, 2026-12-30), and only then asks. Answered, he goes back to his kart, and the race waits till he is at it (KGL.axGo).
    KGL.ax: his walk (meetWalk), null at his kart */
 const KGL_AX = { x: 29738, y: 13362, th: Math.PI/2, v: 0.21, kit: { x: 29716, y: 13524 } };
-let _kglPad; function kglPad(){ return _kglPad || (_kglPad = hospBay(KTR_RIVAL.host.x, KTR_RIVAL.host.y)); }
-function kglAxAt(now){ if(KGL.ax){ const p = hospWalkAt(KGL.ax, now); if(p) return p; KGL.ax = null; } return { x: KGL_AX.x, y: KGL_AX.y, th: KGL_AX.th, moving: false, work: true }; }
+/* WHERE AXLE IS MET: at Picnic Park's track (KGL_PIC), or on a hood's own street, by its course's start, for the club (kglClubSite). host: the bay; ax: him at his kart; gate, in, out: G1D30N's way; ok: where he may stop; back: where they stand after, gid his scooter, sp the rival */
+const KGL_PIC = { host: KTR_RIVAL.host, ax: KGL_AX, gid: { x: KGL_GID.x, y: KGL_GID.y, th: 0 }, get gate(){ return { x: KG.gate.x + 60, y: KG.gate.y - 20 }; }, get in(){ const G = KG.gate; return [{ x: G.x - 150, y: G.y + 430 }, { x: G.x - 145, y: G.y + 10 }]; }, get out(){ const G = KG.gate; return [{ x: G.x - 145, y: G.y + 10 }, { x: G.x - 150, y: G.y + 1500 }]; },
+  ok: (x, y, m) => x > KG.gate.x + 70 - (m || 0) && x < 29600, get back(){ return KGL_BACK; }, get off(){ return { x: KGL_BACK.gid.x, y: KGL_GID.y - 20 }; }, way: { x: 29650, y: 13378 } };
+function kglSiteOf(id){ return KGL_CLUB[id] ? kglClubSite(id) || KGL_PIC : KGL_PIC; }
+function kglSite(){ return kglSiteOf(kglRid()); }
+/* a hood's: along a frontage that faces the eye, the nearest to its start line with 1000 of clear pavement (no lamp, tree, drive or door's mat in it), a park's for choice. al along it, lat out from the building line to the kerb */
+function kglClubSite(id){ const T = KGL_CLUB[id]; if(T.site !== undefined) return T.site; const s = scn(), g = s && s.route && s.route.grid, P = g && g.plan; if(!P) return null; const [X, Y] = T.src.start, F = plFurniture(g).list, own = hoodCellAt(X, Y).idx, D = []; let best = null;
+  for(const b of plBlocks(P).list){ if(Math.abs(b.cx - X) > 9000 || Math.abs(b.cy - Y) > 9000) continue; for(const f of b.fr){ if(f.len < 1500 || f.rv.x + f.rv.y < 0.6) continue; const at = (a, l) => edgePt(f, a, l), m = at(f.len/2, 150), d = Math.hypot(m.x - X, m.y - Y) - (b.park ? 2600 : 0); if(best && d >= best.d) continue; if(hoodCellAt(m.x, m.y).idx !== own) continue;
+    const near = F.filter(q => Math.abs(q.wx - m.x) < f.len && Math.abs(q.wy - m.y) < f.len).map(q => ({ al: (q.wx - f.ox)*f.dv.x + (q.wy - f.oy)*f.dv.y, lat: (q.wx - f.ox)*f.rv.x + (q.wy - f.oy)*f.rv.y })).filter(q => q.lat > -40 && q.lat < 400);
+    for(let a0 = 560; a0 < f.len - 820; a0 += 40){ if(near.some(q => q.al > a0 - 250 && q.al < a0 + 680 && q.lat < 330)) continue; let ok = true; for(let u = -520; u <= 760 && ok; u += 80) for(const l of [40, 180, 320]){ const q = at(a0 + u, l); if(!/sidewalk|curb/.test(planSurface(P, q.x, q.y) || '') || fleetPlanOnDrive(P, q.x, q.y)){ ok = false; break; } } if(ok){ best = { d, f, a0 }; break; } } } }
+  if(!best){ console.error("no place for the club:", id); return (T.site = null); }
+  const { f, a0 } = best, W = (a, l, th) => { const p = edgePt(f, a0 + a, l); return th == null ? { x: p.x, y: p.y } : { x: p.x, y: p.y, th }; }, A = Math.atan2(f.dv.y, f.dv.x), N = Math.atan2(f.rv.y, f.rv.x), al = (x, y) => (x - f.ox)*f.dv.x + (y - f.oy)*f.dv.y - a0, lat = (x, y) => (x - f.ox)*f.rv.x + (y - f.oy)*f.rv.y;
+  return (T.site = { host: Object.assign(W(-190, 200), { leave: 240 }), ax: W(190, 42, N), from: W(200, 122, A), top: W(500, 122, A), topAt: W(500, 42, N), gid: W(40, 110, A), gate: W(-430, 170), in: [W(-1150, 170), W(-800, 170)], out: [W(-800, 170), W(-1500, 170)], off: W(-40, 200),
+    ok: (x, y) => { const a = al(x, y), l = lat(x, y); return a > -480 && a < 90 && l > 50 && l < 330; }, back: { ms: KGL_BACK.ms, ...W(330, 250), gid: W(150, 235), ax: W(520, 225) }, way: W(420, 225) }); }
+const _kglPads = {}; function kglPad(id){ const H = kglSiteOf(id || kglRid()).host, k = H.x + '|' + H.y; return _kglPads[k] || (_kglPads[k] = hospBay(H.x, H.y)); }
+function kglAxAt(now){ if(KGL.ax){ const p = hospWalkAt(KGL.ax, now); if(p) return p; KGL.ax = null; } const A = kglSite().ax; return { x: A.x, y: A.y, th: A.th, moving: false, work: true }; }
 function kglAxBy(px, py){ return KGL.ax ? KGL.ax.to : { x: px + MEET.gap/Math.SQRT2, y: py - MEET.gap/Math.SQRT2 }; }      // (where he stands to talk to someone there)
 function kglAxBack(){ if(KGL.ax && KGL.ax.leave == null) KGL.ax.leave = scn().time.now; }
 function kglAxBody(scene){
   const p = kglAxAt(scene.time.now), t = scene.time.now, k = KGL.axK == null ? 1 : KGL.axK, j = Math.sin(t/900) > 0.2 ? 1 : 0;      // (the drill in, then out for a look)
   return { x: p.x, y: p.y, th: KGL.axTh != null ? KGL.axTh : p.th, moving: p.moving, pose: k > 0.02 ? { waist: (0.62 + 0.05*Math.sin(t/900))*k, lift: [(0.62 + 0.05*Math.sin(t/700))*k, (0.72 + j*0.02*Math.sin(t/28))*k], bend: [0.45*k, 0.5*k], armOut: [-0.12*k, -0.12*k], headTilt: 0.15*k, hold: FIGHT_HOLD.drill } : { hold: FIGHT_HOLD.drill } }; }
 function kglAxTick(scene, ow, D){
-  const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40), H = D.rival.host, d = Math.hypot(ow.px - H.x, ow.py - H.y), talk = RK.talk === D.id;
-  if(!talk && (d > 2500 || !rkHere(D))){ if(KGL.ax && d > 2500) KGL.ax = null; return; }
+  const now = scene.time.now, dt = Math.min(scene._frameDt || 16, 40), H = D.rival.host, d = Math.hypot(ow.px - H.x, ow.py - H.y), talk = RK.talk === D.id, mine = KGL.near === D.id || (!KGL.near && D.id === 'picnic-park');
+  if(!talk && (d > 2500 || !rkHere(D))){ if(mine && d > 2500) KGL.ax = KGL.near = null; return; }
+  if(!mine){ KGL.near = D.id; KGL.ax = KGL.axTh = KGL.axK = KGL.sp = null; }
   const p = kglAxAt(now); KGL.axTh = rivalFaceEase(KGL.axTh != null ? KGL.axTh : p.th, p.th, dt); KGL.axK = Math.max(0, Math.min(1, (KGL.axK == null ? 1 : KGL.axK) + (p.work ? dt : -dt)/320));
   if(talk){
     if(!rkOffered(scene, D)){ RK.talk = null; KGL.axGo = null; hospSayCard(null); kglAxBack(); return; }
@@ -288424,10 +288763,11 @@ function kglAxTick(scene, ow, D){
   KGL.axGo = null; if(!kglByeNow(now)) kglAxBack();
   { const x = ow.px - p.x, y = ow.py - p.y, e = Math.hypot(x, y), r = D.rival.stand; if(e < r && e > 0.01 && !(ow.jumpZ > 40)){ ow.px += x/e*(r - e); ow.py += y/e*(r - e); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } }
   /* the bay is the mission's, gone once it is won (Sir, 2026-12-30: "after beating the race the mission trigger is still there"); after that he stops beside Axle at his kart for a race, as with any rival */
+  { const S = kglSite(); if(S.from && !RK.talk) for(const c of [S.from, S.top]) for(const u of [-46, 46]){ const x = ow.px - c.x - Math.cos(c.th)*u, y = ow.py - c.y - Math.sin(c.th)*u, e = Math.hypot(x, y), r = 92; if(e < r && e > 0.01){ ow.px += x/e*(r - e); ow.py += y/e*(r - e); scene.botX = ow.px; scene.botY = ow.py; ow.vel *= 0.8; } } }   // (the two karts on the pavement)
   const story = kglStory(), near = Math.hypot(ow.px - p.x, ow.py - p.y); if(RK.snooze === D.id && (story ? d > H.leave : near > 260)) RK.snooze = null;
   if(RK.talk || RK.snooze === D.id || (KGL.gid && KGL.gid.off) || (story ? !owMatContains(scene, kglPad().mat) : near > 150 || !p.work) || Math.abs(ow.vel) > 0.06 || !rkOffered(scene, D)) return;
   RK.talk = D.id; ow.vel = 0; const W = KGL.ax = meetWalk(ow, { x: p.x, y: p.y }, now, meetAhead(ow, p, scene) || 1, scene); W.walkMs = Math.max(700, meetWayLen(W)/KGL_AX.v + MEET_WALK.easeMs); W.jogIn = false; }
-SEASON_HOOKS.bays.push(scene => { const D = RK_RACES['picnic-park']; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(), { icon: 'gokart' }); });
+SEASON_HOOKS.bays.push(scene => { const D = RK_RACES[kglRid()]; if(!D || scene._inside || !rkHere(D) || RK.talk || (KGL.gid && KGL.gid.off) || !kglStory() || !rkOffered(scene, D)) return null; return Object.assign({}, kglPad(D.id), { icon: collectItem(AWARDS[D.id]).icon }); });
 /* off to the race: Tipsey (or whoever he goes about as) left where he is, and the racer driven from the bay */
 function kglOut(scene, ow, drive){ KGL.story = kglStory(); KGL.ax = null; if(!KGL.tip) KGL.tip = { x: ow.px, y: ow.py, a: ow.yaw, skin: kglAsGideon() ? null : Object.assign({}, SKIN) }; RACER_OUT = true; kglDress(); if(KGL.story && KGL.tip.skin){ const T = KGL.tip, q = kglGidSpot({ px: T.x, py: T.y }); KGL.gid = { pts: [q], t0: 0, ms: 0, th: (H => Math.atan2(H.y - q.y, H.x - q.x))(kglAxBy(T.x, T.y)) }; }   // (back at Tipsey's side after)
   if(drive){ const items = scene.items, cx = scene.camX, cy = scene.camY; owStandUpAt(scene, KGL_BAY.x, KGL_BAY.y, KGL_BAY.th); scene.items = items || []; scene.camX = cx; scene.camY = cy; } }   // (the camera eases across)
@@ -288437,33 +288777,42 @@ const KGL_BACK = { ms: 2600, x: 29572, y: 13292, gid: { x: 29610, y: 13165 }, ax
 function kglBack(scene){
   const D = rkD(), P = rkPlan(D), RV = RK.rival, ow = scene.ow, now = scene.time.now;
   if(!RV.done){ RV.done = true; const s0 = P.st.s, v = Math.max(100, (RV.s - s0)/Math.max(1, RK.el)), fin = RK.finT != null ? RK.total : RK.el; RV.t = fin + Math.max(0.1, Math.min(60, (P.fin.s - RV.s)/v)); }
-  KGL.ax = null; { const T = KGL.tip; if(T){ T.x = KGL_BACK.x; T.y = KGL_BACK.y; if(KGL.gid){ const q = KGL_BACK.gid; KGL.gid = { pts: [q], t0: 0, ms: 0, foot: true, th: Math.atan2(T.y - q.y, T.x - q.x) }; } } }
+  KGL.ax = null; { const T = KGL.tip; if(T){ const B = kglSite().back; T.x = B.x; T.y = B.y; if(KGL.gid){ const q = B.gid; KGL.gid = { pts: [q], t0: 0, ms: 0, foot: true, th: Math.atan2(T.y - q.y, T.x - q.x) }; } } }
   RK.conf = null; RK.stage = 'done'; RK.finTalk = true; kglHome(scene); ow.vel = 0;
-  const W = KGL.ax = meetWalk(ow, { x: KGL_AX.x, y: KGL_AX.y }, now - 1e5, KGL_BACK.ax, scene); W.way = [W.from, { x: 29650, y: 13378 }, W.to]; W.walkMs = meetWalkMs(walkPathLen({ pts: W.way })); W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px); KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0;
+  const S = kglSite(), ax = kglRv(D.id).id === 'axle' && S === KGL_PIC, A = ax ? S.ax : S.topAt || S.ax, W = meetWalk(ow, { x: A.x, y: A.y }, now - 1e5, S.back.ax, scene); W.way = [W.from, { x: S.way.x, y: S.way.y }, W.to]; W.walkMs = meetWalkMs(walkPathLen({ pts: W.way })); W.said = true; ow.yaw = Math.atan2(W.to.y - ow.py, W.to.x - ow.px);
+  if(ax){ KGL.ax = W; KGL.axTh = Math.atan2(ow.py - W.to.y, ow.px - W.to.x); KGL.axK = 0; } else { KGL.sp = W; W.who = kglRv(D.id).id; }   // (a club race's rival has their own word; Axle is at his kart)
   const beaten = rkBeaten(), by = rkGapText(Math.abs(RK.total - RV.t));
   if(beaten){ hospSayCard(null); rkCard(scene); return; }                            // (lost: the fail card at once, no word from him first -- Sir, 2026-12-30: "we aren't getting a fail card here which I think we should")
   hospSayCard({ who: D.rival.name + " · " + D.rival.role, btn: "Good race!", say: D.say.won.replace('%', by), ...(KGL.story && KGL.gid ? KGL_GID.says : null), at: () => ({ x: W.to.x, y: W.to.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }), ok: () => { hospSayCard(null); rkCard(scn()); } }); }
 /* LOST, AND NOT AGAIN NOW (Sir, 2026-12-30: "if we choose not now gideons next time doesn't need to be tappable they just say their lines"): the fail card put away, Axle has his word and Gideon his, bubbles over their heads
    with nothing to tap, and only then does each go off (KGL.bye: till when they stand there) */
 function kglLostSay(D, by){
-  const s = scn(), now = s.time.now, W = KGL.ax, G = KGL.story && KGL.gid ? kglGidAt(now) : null; if(!W || !s.npcSay) return; KGL.bye = Infinity;
+  const s = scn(), now = s.time.now, W = KGL.sp || KGL.ax, G = KGL.story && KGL.gid ? kglGidAt(now) : null; if(!W || !s.npcSay) return; KGL.bye = Infinity;
   const say = (k, at, t, ms, last) => { const T = s.time.now; s.npcSay(k, () => ({ x: at.x, y: at.y, h: 152, keep: true }), t, ms); if(last) KGL.bye = T + ms; };       // (they go once the last word is said, however slow the frames)
   const line = (KGL.hand && KGL.hand.mown && D.say.mown || D.say.lost).replace('%', by);     // (the mowers only if he hit one -- Sir, 2026-12-30: "It only makes sense if I hit a mower")
   s.time.delayedCall(250, () => say('kglAx', { x: W.to.x, y: W.to.y }, line, 2300, !G));
   if(G) s.time.delayedCall(2300, () => say('kglGid', { x: G.x, y: G.y }, "I'll be faster next time!", 2300, true)); }
+/* A RACE'S RIVAL ON THEIR FEET at Axle's: by their own kart (a club race, at night), and before Tipsey after it (KGL.sp); the two karts on the pavement */
+function kglSpAt(now){ const W = KGL.sp; if(!W) return null; if(W.leave == null && !kglByeNow(now) && !rkShown() && !RK.talk) W.leave = now; const p = hospWalkAt(W, now); if(!p) KGL.sp = null; return p; }
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const D = RK_RACES[kglRid()], S = kglSite(); if(!rkHere(D) || !rkHome()) return; const who = KGL.sp ? KGL.sp.who : S.topAt && kglTop(D.id); if(!who || !KGL_DRIVERS[who]) return; const p = kglSpAt(scene.time.now) || (S.topAt ? { x: S.topAt.x, y: S.topAt.y, th: S.topAt.th, moving: false } : null); if(p) fbPerson(scene, keyQueue, layerFor, p, KGL_DRIVERS[who].look()); });
+SEASON_HOOKS.queue.push((scene, vq) => { if(scene._inside) return; const id = kglRid(), S = kglSite(); if(!S.from || !rkHere(RK_RACES[id]) || !rkHome()) return; const T = KGL_CLUB[id], K = T._kart || (T._kart = { loadout: Object.assign({}, kglKartOf(kglTop(id)), { empty: true }) }); for(const [B, o, n] of [[S.from, KTR_BAY, 'axle'], [S.top, K, id]]) if(scene.visProp("car", B.x, B.y)) vq.push({ depth: B.x + B.y, fn: g => scene.bcDraw(g, "kg|club|" + id + n, B.x, B.y, gb => kglRideCity(scene, gb, 0, B.x, B.y, B.th, o)) }); });
+SEASON_HOOKS.crowd.push((scene, t, out) => { const S = kglSite(); if(scene._inside || !S.from || !rkHere(RK_RACES[kglRid()]) || !rkHome()) return; for(const q of [S.from, S.top, S.ax, S.topAt, S.host]) out.push({ x: q.x, y: q.y, r: 70 }); });
+const kglKartOf = id => KGL_RACERS.find(r => r.id === id).load(), kglTop = id => KGL_CLUB[id] ? KGL_TOPS[id.slice(5)] : KGL_CUP[id] ? KGL_CUP[id].rival : 'axle';
 const kglByeNow = now => !!KGL.bye && now < KGL.bye;
 function kglHome(scene){ const T = KGL.tip; csSkinBack(); if(!RACER_OUT) return; RACER_OUT = false; if(T && scene && scene.ow) owStandUpAt(scene, T.x, T.y, T.a); }
 function kglMe(){ if(KGL.on ? KGL.story : kglStory()) return KGL_RACERS.find(r => r.id === 'gideon'); if(!KGL.me){ try { KGL.me = localStorage.getItem('kglMe'); } catch(e){} } return KGL_RACERS.find(r => r.id === KGL.me) || KGL_RACERS.find(r => r.id === 'brennan'); }
 /* THE LEAGUE'S RIVAL (Sir, 2026-12-29, of Dash: "this is the wrong rival to have here i thought we were going with the other humanoid robot that has his cart?"): Axle, who has the paddock; raced as Axle himself, Sterling takes his
    place on the grid */
-function kglRv(){ return KGL_RACERS.find(r => r.id === (KGL.on && kglMe().id === 'axle' ? 'sterling' : 'axle')); }
-function kglRivalOf(o){ return Object.defineProperties(o, { key: { get: () => kglRv().id }, name: { get: () => kglRv().name }, role: { get: () => kglRv().id === 'axle' ? KTR_RIVAL.role : "Silverline racer" }, loadout: { get: () => kglParkRide(kglRv()).loadout } }); }
+function kglRv(id){ const w = kglTop(id || kglRid()); return KGL_RACERS.find(r => r.id === (KGL.on && kglMe().id === w ? w === 'axle' ? 'sterling' : 'axle' : w)); }
+function kglRivalOf(o, id){ const R = () => kglRv(id), I = () => KGL_TOP_INFO[R().id]; return Object.defineProperties(o, { key: { get: () => R().id }, name: { get: () => R().name }, role: { get: () => R().id === 'axle' ? KTR_RIVAL.role : I() ? I().role : "Silverline racer" }, loadout: { get: () => kglParkRide(R()).loadout } }); }
 function kglDress(){ if(typeof tpApplySkin !== "function") return; tpSkinPreview = true; tpApplySkin('classic'); for(const k of Object.keys(SKIN)) if(!(k in SKIN_BASE)) delete SKIN[k]; const L = kglMe().load(); for(const k in L) if(L[k] !== undefined) SKIN[k] = L[k]; else delete SKIN[k]; }
 /* WHO'S RACING: the sheet between "You're on!" and the drive to the grid; a tap is the pick */
-function kglPick(go, no){ document.getElementById('kglPick')?.remove(); const scene = scn(), e = document.createElement('div'); e.id = 'kglPick';
+function kglPick(go, no){ KGL.trk = null; document.getElementById('kglPick')?.remove(); const scene = scn(), e = document.createElement('div'); e.id = 'kglPick';
   if(!document.getElementById('kglPickCss')){ const st = document.createElement('style'); st.id = 'kglPickCss'; st.textContent = "#kglPick{position:fixed;inset:0;z-index:67;display:flex;align-items:flex-end;touch-action:manipulation}#kglPick .kS{width:100%;box-sizing:border-box;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f0ece0;color:#2e3138;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.28);text-align:center;animation:hwUp .28s ease both}#kglPick .kH{font:800 13px/1 system-ui;letter-spacing:1.4px;color:#ff7a1a;margin-bottom:12px}#kglPick .kG{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;max-width:1100px;margin:0 auto}#kglPick button{border:3px solid transparent;border-radius:16px;background:#fffdf6;padding:6px 4px 9px;font:800 14px/1.1 system-ui;color:#2e3138;box-shadow:0 2px 6px rgba(0,0,0,.14);-webkit-tap-highlight-color:transparent}#kglPick button.on{border-color:#ff7a1a}#kglPick button:active{transform:scale(.96)}#kglPick canvas{display:block;width:112px;height:84px;margin:0 auto 4px}"; document.head.appendChild(st); }
   e.innerHTML = '<div class="kS"><div class="kH">WHO\'S RACING?</div><div class="kG"></div></div>'; const G = e.querySelector('.kG'), me = kglMe().id;
-  for(const r of KGL_RACERS){ const b = document.createElement('button'); b.dataset.id = r.id; if(r.id === me) b.className = 'on'; const c = document.createElement('canvas'); kglFace(scene, c, r); b.append(c, r.name); b.onclick = () => { KGL.me = r.id; try { localStorage.setItem('kglMe', r.id); } catch(e){} e.remove(); go(); }; G.appendChild(b); }
+  for(const r of KGL_RACERS.filter(kglOpen)){ const b = document.createElement('button'); b.dataset.id = r.id; if(r.id === me) b.className = 'on'; const c = document.createElement('canvas'); kglFace(scene, c, r); b.append(c, r.name); b.onclick = () => { KGL.me = r.id; try { localStorage.setItem('kglMe', r.id); } catch(e){} e.remove(); go(); }; G.appendChild(b); }
+  /* at the go-kart track, any of its races won: which one (Picnic Park, and the championship's) */
+  { const L = kglSite() === KGL_PIC ? ['picnic-park', ...Object.keys(KGL_CUP)].filter(id => id === 'picnic-park' || storyDone(id)) : []; if(L.length > 1){ const R = document.createElement('div'); R.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px'; for(const id of L){ const b = document.createElement('button'); b.textContent = RK_RACES[id].name; b.style.padding = '10px 14px'; b.dataset.trk = id; if(id === kglRid()) b.className = 'on'; b.onclick = () => { KGL.trk = id; for(const o of R.children) o.className = o === b ? 'on' : ''; }; R.appendChild(b); } G.before(R); } }
   const t0 = performance.now(); e.addEventListener('click', q => { if(q.target === e && performance.now() - t0 > 400){ e.remove(); no(); } }); document.body.appendChild(e); }
 /* a racer's picture: the game's own drawer, onto the button */
 function kglFace(scene, c, r){ c.width = 336; c.height = 252; const x = c.getContext('2d'), g = kgvPaint(), Z = Object.create(scene), K = 2.5; Z.K = K; Z.W = (u, v, z) => ({ x: (u - v)*K, y: ((u + v)/2 - (z || 0))*K }); Z.ptsOnScreen = () => true; Z.quadOn = (q, Q, col, a) => { g.fillStyle(col, a == null ? 1 : a); g.fillPoints(Q); };
@@ -288477,7 +288826,7 @@ function kglCut(T, x, y){ let L = 0, bd = Infinity, bu = 0; const C = T.cut;
    climbing in `up` and coming down in `down`. Every place of the plan has its height and grade (ss: z, gr). Who is on which level is told by how far round he is (the course's
    `pi`), never by the nearest road; what lies on the road keeps its z, and only meets who is at it (kglD). Level roads elsewhere: z 0, nothing changes */
 const KGL_OVER = { bank: 0.45, flat: 330, open: 280, wallAt: 24, wallW: 14, wallH: 34, slab: 34, step: 100, g: 0.0021, hill: 0.36 };
-function kglRaise(ss, L, O){ const at = (lo, hi) => ss.reduce((m, q) => q.s < lo || q.s >= hi ? m : !m || (q.x - O.at[0])**2 + (q.y - O.at[1])**2 < (m.x - O.at[0])**2 + (m.y - O.at[1])**2 ? q : m, null), lo = at(0, L/2), hi = at(L/2, L), e = 0.22, m = 1/(1 - e), F = KGL_OVER.flat;
+function kglRaise(ss, L, O){ if(O.two) return kglRaiseFree(ss, L, O); const at = (lo, hi) => ss.reduce((m, q) => q.s < lo || q.s >= hi ? m : !m || (q.x - O.at[0])**2 + (q.y - O.at[1])**2 < (m.x - O.at[0])**2 + (m.y - O.at[1])**2 ? q : m, null), lo = at(0, L/2), hi = at(L/2, L), e = 0.22, m = 1/(1 - e), F = KGL_OVER.flat;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u < e ? m*u*u/(2*e) : u > 1 - e ? 1 - m*(1 - u)*(1 - u)/(2*e) : m*(u - e/2);
   for(const q of ss){ const d = q.s - hi.s; q.z = O.h*ease(d < -F ? 1 + (d + F)/O.up : d > F ? 1 - (d - F)/O.down : 1); }
   ss.forEach((q, i) => { const a = ss[(i + ss.length - 1) % ss.length], c = ss[(i + 1) % ss.length]; q.gr = (c.z - a.z)/(((c.s - a.s) % L + L) % L); });
@@ -288492,11 +288841,11 @@ function kglLevels(ow, dt){ const P = kgPlan(KGL.on), C = rkPlan(rkD()), R = RK.
   if(R){ const q = kglSpot(P, R.x, R.y, pi(R.i)); R.pi = q.i; R.sp = q; fall(R, q.on ? q.z : 0, q.on ? q.gr : 0); }
   for(const k of KGL.field){ const q = kgAt(P, k.s, k.lat); k.pi = q.i; fall(k, q.z, q.gr); } }
 /* up on the bank or the bridge the walls keep him on it: he slides along them (nobody is shoved over) */
-function kglKeep(P, scene, ow, dt){ const E = P.half + KGL_OVER.wallAt - 44, A = KGL.at, R = RK.rival, back = (q, o, X, Y) => { const lo = !(q.z > 0), F = lo ? KGL_OVER.open - 64 : E; let d = Math.abs(q.v) - F; if(d <= 0 || (lo ? !P.over || Math.abs(q.s - P.over.lo) > P.half + 60 || d > 60 : !q.on)) return 0; if(q.z < 10) d = Math.min(d, dt*0.35); const t = P.ss[q.i], sg = Math.sign(q.v); o[X] -= -Math.sin(t.th)*sg*d; o[Y] -= Math.cos(t.th)*sg*d; q.v -= sg*d; return sg; };   // (at the bank's foot, and between the walls under the bridge, he is eased in the same way)
+function kglKeep(P, scene, ow, dt){ const drop = P.free && kglT().drop, E = P.half + KGL_OVER.wallAt - 44, A = KGL.at, R = RK.rival, back = (q, o, X, Y) => { const lo = !(q.z > 0); if(P.free){ if(drop && lo && o === ow) return 0; let d = Math.abs(q.v) - (lo ? kglWallV(P, q.s, q.v) - 44 : E); if(d <= 0 || o.pit) return 0; d = Math.min(d, dt*1.5); const t = P.ss[q.i], sg = Math.sign(q.v); o[X] -= -Math.sin(t.th)*sg*d; o[Y] -= Math.cos(t.th)*sg*d; q.v -= sg*d; return sg; } const F = lo ? KGL_OVER.open - 64 : E; let d = Math.abs(q.v) - F; if(d <= 0 || (lo ? !P.over || Math.abs(q.s - P.over.lo) > P.half + 60 || d > 60 : !q.on)) return 0; if(q.z < 10) d = Math.min(d, dt*0.35); const t = P.ss[q.i], sg = Math.sign(q.v); o[X] -= -Math.sin(t.th)*sg*d; o[Y] -= Math.cos(t.th)*sg*d; q.v -= sg*d; return sg; };   // (at the bank's foot, and between the walls under the bridge, he is eased in the same way)
   if(A){ const sg = back(A, ow, 'px', 'py'); if(sg){ scene.botX = ow.px; scene.botY = ow.py; const e = owWrapAngle(P.ss[A.i].th - ow.yaw); if(Math.sign(e) === -sg && Math.abs(e) < 1.3){ ow.yaw = owWrapAngle(ow.yaw + e*Math.min(1, dt*0.006)); ow.vel *= Math.exp(-dt*0.0005*Math.abs(e)); } } } if(R && R.sp) back(R.sp, R, 'x', 'y'); }
 /* its walls and banks, solid: to him on it, the walls; to him on the ground, all of it but the way under the bridge */
-function kglBankAt(P, x, y, R){ if(!P.over) return false; const O = KGL_OVER, i0 = KGL.at && KGL.at.i, q = kglSpot(P, x, y, i0), n = P.N, W = P.half + O.wallAt + O.wallW, L = P.L; if(q.z > 10 && Math.abs(q.v) > W - O.wallW - R && Math.abs(q.v) < W + q.z*O.bank + R) return true; if(q.up) return false;
-  for(let i = 0; i < n; i++){ const a = P.ss[i]; if(a.z <= 10 || Math.abs(a.s - P.over.s) <= O.open) continue; const g = Math.abs(i - q.i); if(Math.min(g, n - g) < 20) continue; const dx = x - a.x, dy = y - a.y, r = W + a.z*O.bank + R; if(Math.abs(dx) > r || Math.abs(dy) > r) continue; const c = Math.cos(a.th), s = Math.sin(a.th); if(Math.abs(dx*c + dy*s) < 20 + R && Math.abs(-dx*s + dy*c) < r) return true; } return false; }
+function kglBankAt(P, x, y, R){ if(!P.over || P.free) return false; const O = KGL_OVER, i0 = KGL.at && KGL.at.i, q = kglSpot(P, x, y, i0), n = P.N, W = P.half + O.wallAt + O.wallW, L = P.L; if(q.z > 10 && Math.abs(q.v) > W - O.wallW - R && Math.abs(q.v) < W + q.z*O.bank + R) return true; if(q.up) return false;
+  for(let i = 0; i < n; i++){ const a = P.ss[i]; if(a.z <= 10 || Math.abs(a.s - P.over.s) <= (P.over.open || O.open)) continue; const g = Math.abs(i - q.i); if(Math.min(g, n - g) < 20) continue; const dx = x - a.x, dy = y - a.y, r = W + a.z*O.bank + R; if(Math.abs(dx) > r || Math.abs(dy) > r) continue; const c = Math.cos(a.th), s = Math.sin(a.th); if(Math.abs(dx*c + dy*s) < 20 + R && Math.abs(-dx*s + dy*c) < r) return true; } return false; }
 /* how far apart two are: never near if one is on the bridge and the other under it */
 function kglD(a, b){ return Math.abs((a.z || 0) - (b.z || 0)) > KGL_OVER.step ? 1e9 : Math.hypot(a.x - b.x, a.y - b.y); }
 const kglApart = R => !!(KGL.on && KGL.at && R && Math.abs((KGL.at.gz || 0) - (R.gz || 0)) > KGL_OVER.step);
@@ -288511,7 +288860,7 @@ function kglPads(P, T, q4){ const B = KGL_PLAN.pad;
 function kglLay(scene, id){ if(KGL.on === id) return; KGL.on = id; KGL.field = []; KGL.it = null; kglSlot(false); kglSplat(false, 0); if(id) kgPlan(id); }
 function kglT(){ return KGL.on ? KGT[KGL.on] : null; }
 /* what he is on: 0 the track, 1 the shortcut's rough, 2 off it */
-function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; if(kglInPit(x, y)) return 0; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
+function kglSfc(x, y, hint){ const T = kglT(), P = rkPlan(rkD()); if(!T || !P || (T.free && !T.rough)) return 0; if(rkNearest(P, x, y, hint).d < T.half + 24) return 0; if(kglInPit(x, y)) return 0; if(T.free) return 1; return T.cut && kglCut(T, x, y).d < T.cutHalf + 14 ? 1 : 2; }
 /* a boost has him till then: a strip or a charge pack (padT, its full flames), or the push out of a drift (pushT, a small one: Sir, 2026-12-29, "Make the flames smaller on the drift hop") */
 const kglFast = () => Math.max(KGL.padT, KGL.pushT || 0);
 function kglPhys(D){ D.turnMax *= KGL_PLAN.turn; D.accel *= KGL_PLAN.pull; D.vRev = KGL_PLAN.rev; const B = KGL_PLAN, s = scn(), h = KGL.hand || {}, n = s ? s.time.now : 0; D.vMax *= (1 - KGL_OVER.hill*((KGL.at || {}).gr || 0))*kglWorn(h); if(!kgpGas() && !(kgpHas('brake') && s && s.ow.vel < 0.05)) D.accel = 0; D.vMax *= 1 + KGL_ITEMS.tips.vMul*(KGL.tips || 0); if(n < (h.fullT || 0)){ D.vMax *= 1.3; D.accel *= 2.4; D.leanGain *= 0.4; D.clipThresh *= 4; return; } if(n < (h.slowT || 0)) D.vMax *= 0.6; if(n < (h.netT || 0)) D.vMax *= 0.68; if(s && s.time.now < kglFast()){ D.vMax *= B.pad.vMul; D.accel *= B.pad.aMul; } D.leanGain *= 0.4; D.clipThresh *= 4; if(s && s.time.now < (KGL.dragT || 0)) D.vMax *= 0.45; if(s && s.time.now < kglFast()) return;   // (he keeps his feet: a knock or a hard bend never puts him over in a league race)
@@ -288534,13 +288883,13 @@ const KGL_CREW = { brennan: () => fyLook('ff0'), hank: () => PG_FAMILY.danny, ha
 function kglCrewWear(seed, sex, U){ return Object.assign({}, streetLook(seed, { adult: true, aid: 'none', type: sex === 'f' ? 'woman' : 'man', sex }), { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); }
 function kglCrewLook(id){ const C = kglCrewLook.c || (kglCrewLook.c = {}); return C[id] || (C[id] = (KGL_CREW[id] || KGL_CREW.axle)()); }
 /* the lane's line, a point every 20 or so: how far along, which way */
-function kglPitPath(){ if(kglPitPath.c) return kglPitPath.c; const P = KGL_PIT.path, ss = []; let L = 0; for(let i = 0; i < P.length - 1; i++){ const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], m = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1])/20));
+function kglPitPath(T){ T = T || kglT(); const FR = T && T.free, KP = kglPK(T); if(FR ? KP.lane : kglPitPath.c) return FR ? KP.lane : kglPitPath.c; const P = KP.path, ss = []; let L = 0; for(let i = 0; i < P.length - 1; i++){ const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], m = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1])/20));
     for(let k = 0; k < m; k++){ const t = k/m, f = j => 0.5*(2*b[j] + (c[j] - a[j])*t + (2*a[j] - 5*b[j] + 4*c[j] - d[j])*t*t + (3*b[j] - a[j] - 3*c[j] + d[j])*t*t*t); ss.push({ x: f(0), y: f(1) }); } }
   ss.push({ x: P[P.length - 1][0], y: P[P.length - 1][1] }); ss.forEach((q, i) => { if(i) L += Math.hypot(q.x - ss[i - 1].x, q.y - ss[i - 1].y); q.s = L; });
   const at = d => { d = Math.max(0, Math.min(L - 0.01, d)); let a = 0, b = ss.length - 1; while(b - a > 1){ const m = (a + b) >> 1; if(ss[m].s <= d) a = m; else b = m; } const u = (d - ss[a].s)/(ss[b].s - ss[a].s || 1); return { x: ss[a].x + (ss[b].x - ss[a].x)*u, y: ss[a].y + (ss[b].y - ss[a].y)*u }; };
   const near = (x, y) => { let m = null, e = 1e9; for(const q of ss){ const d = Math.hypot(q.x - x, q.y - y); if(d < e){ e = d; m = q; } } return { d: e, s: m.s }; };
-  return (kglPitPath.c = { ss, L, at, near, box: KGL_PIT.boxes.map(y => near(KGL_PIT.px, y).s) }); }
-const kglInPit = (x, y) => x < 30120 && y > 10800 && y < 14400 && x > 29780 && kglPitPath().near(x, y).d < 125;
+  const out = { ss, L, at, near, box: KP.boxes.map(y => near(KP.px, y).s) }; if(FR) KP.lane = out; else kglPitPath.c = out; return out; }
+const kglInPit = (x, y) => x < 30120 && y > 10800 + kglOy() && y < 14400 + kglOy() && x > 29780 && kglPitPath().near(x, y).d < 125;
 /* where along the course (rk) there is still a stop worth making: a lap and more to go */
 const kglPitOpen = s => { const C = rkPlan(rkD()), P = kgPlan(KGL.on); return !!C && !!P && C.fin.s - s > P.L*0.6; };
 function kglPitIn(o, x, y, v, box, now){ const G = kglPitPath(), n = G.near(x, y), c = G.at(n.s); o.pit = { d: n.s, d0: n.s, ox: x - c.x, oy: y - c.y, v: Math.max(0.3, v), box, t: null, out: 0, at: now }; o.wearT = o.netT = o.slowT = 0; }
@@ -288556,14 +288905,14 @@ function kglPitStep(o, dt, now){ const K = KGL_PIT, G = kglPitPath(), p = o.pit,
 /* him: in as he drives into it, and his own again as he comes out onto the road */
 /* WAVED IN (Sir, 2026-12-29: "have the helper wave us in with the tire sign"; then 2026-12-30: "I don't like the helper following us down pit row ... they should just stay at their post and wait for us"): from the last safe lap
    on, till he has stopped, the big tire stands on its pole at the lane's way in, and his helper, at his box the whole race, turns to him and waves. The sign is put out and taken in only while he is far from it: never seen to come or go */
-function kglSign(ow, now){ const K = KGL_PIT, H = KGL.hand, C = rkPlan(rkD()), me = RK.myS || 0, want = !H.pitted && rkD().laps - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L) >= kglPitLast() && kglPitOpen(me); if(want === !!KGL.sign || H.pit) return;
+function kglSign(ow, now){ const K = kglPK(), H = KGL.hand, C = rkPlan(rkD()), me = RK.myS || 0, want = !H.pitted && rkD().laps - Math.floor((C.fin.s - me)/kgPlan(KGL.on).L) >= kglPitLast() && kglPitOpen(me); if(want === !!KGL.sign || H.pit) return;
   if(Math.hypot(ow.px - K.sign[0], ow.py - K.sign[1]) > K.away && Math.hypot(ow.px - K.bx, ow.py - K.boxes[0]) > K.away) KGL.sign = want ? { t: now } : null; }
 /* his helper waving him in, from the box's side: null when at work, or nobody is wanted in */
-function kglHelperAt(now){ const K = KGL_PIT, H = KGL.hand, ow = scn().ow, x = K.bx - K.wheel[1] - 47, y = K.boxes[0]; if(!KGL.sign || H.pitted || (H.pit && H.pit.t != null)) return null; return { x, y, z: 0, yaw: Math.atan2(ow.py - y, ow.px - x), md: 'v' }; }
-function kglPitMe(scene, ow, dt, now){ const H = KGL.hand; if(RK.stage === 'live') kglSign(ow, now); if(!H.pit){ if(H.pitted || ow.px > 30040 || ow.py < 13150 || ow.py > 14150 || ow.vel < 0.1 || kglUp(H, now) || now < (H.liftT || 0) || !kglPitOpen(RK.myS || 0) || !kglInPit(ow.px, ow.py)) return; kglPitIn(H, ow.px, ow.py, ow.vel, 0, now); KGL.hop = null; KGL.pushT = KGL.padT = 0; ow.spin = null; ow._bk = null; }
+function kglHelperAt(now){ const K = kglPK(), H = KGL.hand, ow = scn().ow, x = K.bx - K.wheel[1] - 47, y = K.boxes[0]; if(!KGL.sign || H.pitted || (H.pit && H.pit.t != null)) return null; return { x, y, z: 0, yaw: Math.atan2(ow.py - y, ow.px - x), md: 'v' }; }
+function kglPitMe(scene, ow, dt, now){ const H = KGL.hand; if(RK.stage === 'live') kglSign(ow, now); if(!H.pit){ if(H.pitted || ow.px > 30040 || ow.py < 13150 + kglOy() || ow.py > 14150 + kglOy() || ow.vel < 0.1 || kglUp(H, now) || now < (H.liftT || 0) || !kglPitOpen(RK.myS || 0) || !kglInPit(ow.px, ow.py)) return; kglPitIn(H, ow.px, ow.py, ow.vel, 0, now); KGL.hop = null; KGL.pushT = KGL.padT = 0; ow.spin = null; ow._bk = null; }
   const out = kglPitStep(H, dt, now), p = H.pit; ow.px = p.x; ow.py = p.y; scene.botX = p.x; scene.botY = p.y; ow.yaw = owWrapAngle(ow.yaw + owWrapAngle(p.th - ow.yaw)*Math.min(1, dt*0.02)); ow.vel = 0; if(out){ ow.vel = p.v; H.pit = null; H.pitT = now; } }
 /* one of the others: his lap to stop on, as he comes to where the lane leaves the road */
-function kglPitTurn(o, was, s, L){ const e = KGL.pitS == null ? (KGL.pitS = kglNearS(kgPlan(KGL.on), ...KGL_PIT.path[0]).s) : KGL.pitS, g = (s - e + L) % L; if(g < 140 && (was - e + L) % L > L*0.5){ o.passes = (o.passes || 0) + 1; if(o.skip && o.passes === kglPitLast()) o.brkS = o.prog + L*(0.08 + Math.random()*0.3); return !!o.stops && o.stops.includes(o.passes); } return false; }
+function kglPitTurn(o, was, s, L){ const e = KGL.pitS == null ? (KGL.pitS = kglNearS(kgPlan(KGL.on), ...kglPK().path[0]).s) : KGL.pitS, g = (s - e + L) % L; if(g < 140 && (was - e + L) % L > L*0.5){ o.passes = (o.passes || 0) + 1; if(o.skip && o.passes === kglPitLast()) o.brkS = o.prog + L*(0.08 + Math.random()*0.3); return !!o.stops && o.stops.includes(o.passes); } return false; }
 function kglPitThem(P, F, dt, now){ const R = RK.rival; for(const k of F){ const w = k.ps; k.ps = k.s; if(!k.pit){ if(w == null || RK.stage !== 'live' || kglUp(k, now) || !kglPitTurn(k, w, k.s, P.L) || !kglPitOpen(k.prog)) continue; kglPitIn(k, k.x, k.y, k.v, k.i + 2, now); }
     const out = kglPitStep(k, dt, now), p = k.pit, q = kglOn(P, p.x, p.y, k.pi), ds = ((q.s - k.s + P.L*1.5) % P.L) - P.L/2; k.s = q.s; k.ps = q.s; k.lat = Math.max(-420, Math.min(420, q.v)); k.prog += Math.max(0, ds)*KGL.pk; k.x = p.x; k.y = p.y; k.th = p.th; k.v = p.v; if(out){ k.pit = null; k.want = kglT().lane*Math.sign(k.lat || 1); } } }
 /* the rival in the lane (his own driving otherwise): true while it has him */
@@ -288576,7 +288925,7 @@ const kglWorn = o => (1 - KGL_PIT.slow*((o && o.wear) || 0))*(!o || !o.broke ? 1
 /* the lap whose end is the last safe chance to stop */
 const kglPitLast = () => Math.ceil(rkD().laps/2);
 /* gone by it: where on the next lap it gives out, and then what goes */
-function kglBreaks(ow, P, dt, now){ const H = KGL.hand, C = rkPlan(rkD()), n = rkD().laps, me = RK.myS || 0; if(!H.pitted && !H.pit && H.brkS == null && n - Math.floor((C.fin.s - me)/P.L) > kglPitLast() && ow.px > 30100 && ow.py < 12300) H.brkS = me + P.L*(0.06 + Math.random()*0.3);
+function kglBreaks(ow, P, dt, now){ const H = KGL.hand, C = rkPlan(rkD()), n = rkD().laps, me = RK.myS || 0; if(!H.pitted && !H.pit && H.brkS == null && n - Math.floor((C.fin.s - me)/P.L) > kglPitLast() && ow.px > 30100 && (kglT().free ? kglPast(P, ow) : ow.py < 12300)) H.brkS = me + P.L*(0.06 + Math.random()*0.3);
   for(const w of kglAll()){ const o = w.o; if(o.brkS != null && !o.broke && !o.pit && !o.pitted && w.prog > o.brkS && !w.air){ o.broke = Math.random() < 0.5 ? 'flat' : 'engine'; o.brokeT = now; o.wear = 1; o.boostT = o.fullT = 0; if(w.id === 'me'){ KGL.padT = KGL.pushT = 0; KGL.hop = null; ow.vel *= 0.6; if(typeof sfxThump === "function") sfxThump(0.7); }
       if(KGV.on) for(let i = 0; i < 12; i++) KGV.puffs.push({ x: w.x + Math.cos(i*2.4)*(16 + i*4), y: w.y + Math.sin(i*2.4)*(16 + i*4), z: w.z + 14 + (i % 4)*14, l: 1.3, a: 0.6, g: 1.3, c: o.broke === 'flat' ? [0.3, 0.3, 0.33] : [0.13, 0.13, 0.15] }); }
     if(!o.broke || o.pit) continue; if(w.id === 'me' && o.broke === 'engine' && now - o.brokeT < KGL_PIT.stall) ow.vel *= Math.exp(-dt*0.0035);
@@ -288589,17 +288938,17 @@ function kglPitJob(p, now){ const K = KGL_PIT, u = p.t == null ? -1 : now - p.t,
   /* done: up, clear of him, and back to the box's side once he has gone */
   J.n = 4; const a = spot(3), g = p.out ? now - p.out - 420 : -1; if(g < 0){ J.at = [a[0], a[1] + 6]; J.face = -Math.PI/2; J.wave = true; return J; } if(g < 520) go([[a[0], a[1] + 6], home], g/520); return J; }
 /* who is at each box: him, his rival, the four */
-function kglPitCrews(){ const L = [{ id: kglMe().id, o: KGL.hand }, { id: kglRv().id, o: RK.rival }]; for(const k of KGL.field) L.push({ id: (kglWho(k.i) || {}).id, o: k }); return L.map((q, i) => Object.assign(q, { i, y: KGL_PIT.boxes[i] })).filter(q => q.id && q.o); }
+function kglPitCrews(){ const L = [{ id: kglMe().id, o: KGL.hand }, { id: kglRv().id, o: RK.rival }]; for(const k of KGL.field) L.push({ id: (kglWho(k.i) || {}).id, o: k }); return L.map((q, i) => Object.assign(q, { i, y: kglPK().boxes[i] })).filter(q => q.id && q.o); }
 const kglCrewCol = id => { const r = KGL_RACERS.find(q => q.id === id); return r && r.c || 0xff7a5c; };
 /* their cards: each helper beside the box, a tire held ready, or down at a wheel; a tire over his own box, and over the way in, once his are worn */
-function kglPitCards(o, now){ if(RK.stage !== 'live' && RK.stage !== 'count' && RK.stage !== 'finish') return; const K = KGL_PIT;
+function kglPitCards(o, now){ if(RK.stage !== 'live' && RK.stage !== 'count' && RK.stage !== 'finish') return; const K = kglPK();
   for(const q of kglPitCrews()){ const Q = q.i ? null : kglHelperAt(now), J = q.o.pit ? kglPitJob(q.o.pit, now) : { at: null }, u = J.at ? J.at[0] : 0, v = J.at ? J.at[1] : -(K.wheel[1] + 47), yaw = Q ? Q.yaw : J.at ? J.face - Math.PI/2 : q.o.pit && q.o.pit.t == null ? 0.7 : 0.25, f = Q ? Math.floor(now/170) % 2 : J.walk ? Math.floor(now/62) % 8 : J.work >= 0 ? Math.floor(J.k/70) % 2 : J.wave ? Math.floor(now/120) % 2 : 0, md = Q ? Q.md : J.walk ? 'w' : J.work >= 0 ? 'k' : J.wave ? 'v' : 's';
     o.push({ x: Q ? Q.x : K.bx + v, y: Q ? Q.y : q.y - u, z: Q ? Q.z : 0, gz: 0, yaw, s: 1, flat: false, key: 'crew|' + q.id + '|' + md + f, draw: (S, g, a) => { const L = kglCrewLook(q.id), pose = { dress: L.dress, noShadow: true }; if(md === 'k'){ pose.drop = L.build.legH*0.4; pose.legs = [[0.95, 1.9], [0.95, 1.9]]; pose.waist = 0.3; pose.lift = f ? [0.95, 0.8] : [0.8, 0.95]; pose.bend = [0.35, 0.35]; } else if(md === 'v'){ pose.lift = f ? [1.75, 0] : [1.55, 0]; pose.bend = [0.3, 0]; } else if(md === 's'){ pose.lift = [0.55, 0.55]; pose.bend = [0.75, 0.75]; } else { pose.lift = [0.5, 0.5]; pose.bend = [0.9, 0.9]; }
       S.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, md === 'w' ? Math.sin(f/8*6.2832) : 0, md === 'w', 0, 0, null, L.uniform, md !== 'w', pose); } }); }
-  const H = KGL.hand; if(RK.stage === 'live' && H && !H.pit && !H.pitted && (H.wear || 0) > 0.42 && kglPitOpen(RK.myS || 0)) for(const [x, y, z, s] of [...(KGL.sign ? [] : [[30070, 13960, 120, 1.5]]), [K.bx, K.boxes[0], 150, 1.1]]) o.push({ x, y, z: z + Math.sin(now/240)*9, gz: 0, s: s*(1 + 0.06*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) });
+  const H = KGL.hand; if(RK.stage === 'live' && H && !H.pit && !H.pitted && (H.wear || 0) > 0.42 && kglPitOpen(RK.myS || 0)) for(const [x, y, z, s] of [...(KGL.sign ? [] : [[30070, 13960 + kglOy(), 120, 1.5]]), [K.bx, K.boxes[0], 150, 1.1]]) o.push({ x, y, z: z + Math.sin(now/240)*9, gz: 0, s: s*(1 + 0.06*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) });
   if(KGL.sign){ const q = kglSignAt(now); o.push({ x: q.x, y: q.y, z: q.h, gz: 0, s: 3.3*(1 + 0.05*Math.sin(now/170)), key: 'icon|pitTire', icon: true, draw: (S, g) => kglTireIcon(g) }); } }
 /* the sign, stood on its own at the way in, turned to him */
-function kglSignAt(now){ const K = KGL_PIT, ow = scn().ow; return { x: K.sign[0], y: K.sign[1], yaw: Math.atan2(K.sign[1] - ow.py, K.sign[0] - ow.px), h: K.signH }; }
+function kglSignAt(now){ const K = kglPK(), ow = scn().ow; return { x: K.sign[0], y: K.sign[1], yaw: Math.atan2(K.sign[1] - ow.py, K.sign[0] - ow.px), h: K.signH }; }
 function kglTireIcon(g){ const c = (r, k, x, y) => { g.fillStyle(k, 1); g.fillCircle(x || 0, y || 0, r); }; c(31, 0xffffff); c(28, 0x1b1d22); for(let i = 0; i < 14; i++){ const a = i/14*6.2832; c(2.2, 0x4a4e57, Math.cos(a)*25, Math.sin(a)*25); } c(17, 0xff7a1a); c(14.5, 0xf4f2ec); for(let i = 0; i < 5; i++){ const a = i/5*6.2832 - 1.57; c(2.7, 0x2b2e33, Math.cos(a)*8.6, Math.sin(a)*8.6); } c(3.4, 0x2b2e33); }
 /* the boxes in the round: 0, the mat on the lane in its racer's color; 1, the tires stacked by it, the old ones laid down, the one in the helper's hands */
 function kglPitDraw(put, mat, now, step){ if(step && KGL.sign){ const q = kglSignAt(now); put(kgvMover('pitPole', (M, o) => M.cyl(o, 0, 0, 0, KGL_PIT.signH, 4.6, 4.6, 10, 0xf4f2ec)), mat(q.x, q.y, 0, q.yaw, 0, 0), 1); } const K = KGL_PIT, TR = (c, r) => kgvMover('pitTire' + c, (M, o) => M.wheel(o, 0, 0, 0, 13, 11, 0x17181d, c)), hex = c => [(c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, 1];
@@ -288616,7 +288965,7 @@ function kglPitDraw(put, mat, now, step){ if(step && KGL.sign){ const q = kglSig
    next is .3 and more, and that is never counted (kglHold keeps him from it). The line is only crossed on the road */
 const KGL_SKIP = 0.24;
 function kglFair(P, x, y, past){ const G = kgPlan(KGL.on), gz = (KGL.at || {}).gz || 0, n = Math.round(G.N*KGL_SKIP), t = RK.ti || 0; let b = 1e18, bi = -1; for(let i = Math.max(0, t - n), e = Math.min(P.ss.length - 1, t + n); i <= e; i++){ if(Math.abs(i - t) < past) continue; const q = P.ss[i], d = (q.x - x)**2 + (q.y - y)**2; if(d < b && q.pi != null && Math.abs((G.ss[q.pi].z || 0) - gz) < KGL_OVER.step){ b = d; bi = i; } } return bi < 0 ? null : { s: P.ss[bi].s, d: Math.sqrt(b), i: bi }; }
-function kglNear(P, ow){ const T = kglT(); if(!T) return null; if(rkNearest(P, ow.px, ow.py, RK.ti).d < T.half) return null; const c = T.cut ? kglCut(T, ow.px, ow.py) : { d: 1e9 };
+function kglNear(P, ow){ const T = kglT(); if(!T || T.free) return null; if(rkNearest(P, ow.px, ow.py, RK.ti).d < T.half) return null; const c = T.cut ? kglCut(T, ow.px, ow.py) : { d: 1e9 };
   if(c.d > T.cutHalf + 60){ const m = kglFair(P, ow.px, ow.py, 0); return m && { s: m.d < T.half ? m.s : Math.min(m.s, P.fin.s - 40), d: m.d, i: m.i }; }
   if(!P.cuts){ const A = T.cut[0], B = T.cut[T.cut.length - 1], lows = p => { const o = []; for(let i = 1; i < P.ss.length - 1; i++){ const d = j => Math.hypot(P.ss[j].x - p[0], P.ss[j].y - p[1]); if(d(i) < 160 && d(i) <= d(i - 1) && d(i) < d(i + 1)) o.push(i); } return o; }; const a = lows(A), b = lows(B); P.cuts = a.map(i => [i, b.find(j => j > i)]).filter(q => q[1]); }
   const w = P.cuts.reduce((m, q) => !m || Math.abs((q[0] + q[1])/2 - RK.ti) < Math.abs((m[0] + m[1])/2 - RK.ti) ? q : m, null); if(!w) return null;
@@ -288627,7 +288976,7 @@ function kglField(){ const P = kgPlan(KGL.on), D = rkD(), C = rkPlan(D), s0 = kg
   KGL.who = kglDraw4(); KGL.field = KGL_PLAN.tops.map((top, i) => { const back = -KGL_PLAN.gap*(KGL_PLAN.tops.length - i), lat = (i % 2 ? -1 : 1)*kglT().lane, q = kgAt(P, s0 - back, lat); return { i, s: s0 - back, prog: C.st.s - back, lat, want: lat, v: 0, top, x: q.x, y: q.y, th: q.th, talkT: 1e12 }; }); KGL.pitS = KGL.sign = null; const last = kglPitLast(), sk = Math.random() < KGL_PIT.skips ? Math.floor(Math.random()*KGL.field.length) : -1; KGL.field.forEach((k, i) => { k.stops = [i === sk ? last + 1 : Math.max(1, last - (i + sk + 1) % 2)]; k.skip = i === sk; }); if(RK.rival) RK.rival.stops = [Math.max(1, last - (Math.random() < 0.5 ? 1 : 0))]; }   // (one stop each, on the last safe lap or the one before; now and then one of the four goes by it, and pays)
 /* wide of the track he is held at the edge of the grass, never out of the race (nothing walls the pit lane's mouths) */
 const KGL_HOLD = 640;   // (880 inside a bend he may cut across: the middle of its lawn is that far from the road both ways; and by a layout's own tyre wall, which is what stops him there)
-function kglHold(ow, P, dt){ if(KGL.hand && KGL.hand.pit) return; const m = kglNear(P, ow) || rkNearest(P, ow.px, ow.py, RK.ti), far = m.d > KGL_HOLD && kglFair(P, ow.px, ow.py, 50), over = m.d - (far && far.d < 1150 || kgPlan(KGL.on).tyres.some(t => t.mid && Math.hypot(t.x - ow.px, t.y - ow.py) < 420) ? 880 : KGL_HOLD), q = P.ss[m.i]; if(!(over > 0) || !q || kglPitPath().near(ow.px, ow.py).d < 200) return;
+function kglHold(ow, P, dt){ if((KGL.hand && KGL.hand.pit) || kglT().free) return; const m = kglNear(P, ow) || rkNearest(P, ow.px, ow.py, RK.ti), far = m.d > KGL_HOLD && kglFair(P, ow.px, ow.py, 50), over = m.d - (far && far.d < 1150 || kgPlan(KGL.on).tyres.some(t => t.mid && Math.hypot(t.x - ow.px, t.y - ow.py) < 420) ? 880 : KGL_HOLD), q = P.ss[m.i]; if(!(over > 0) || !q || kglPitPath().near(ow.px, ow.py).d < 200) return;
   const dx = q.x - ow.px, dy = q.y - ow.py, l = Math.hypot(dx, dy) || 1, k = Math.min(over, dt*1.4)/l; ow.px += dx*k; ow.py += dy*k; if(Math.cos(ow.yaw)*dx + Math.sin(ow.yaw)*dy < 0) ow.vel *= Math.exp(-dt*0.004); }
 /* CLEAN ROUND HIM (Sir, 2026-12-31: "Sometimes the other carts seem jittery when around my cart"): they drove their lane as if he were not there, into him again and again, each touch a fresh wobble and a spring back into him, and changed lanes
    at a stroke. Now a side once taken is held a moment (kglSide); him ahead of one is gone round, and beside one is given room (kglRound); a shove leaves it where it was shoved to (kglTook), its lane steered back to; a light touch is only that (raceBump, soft) */
@@ -288639,7 +288988,7 @@ function kglRound(k, ow, T, now, want){ k.room = null; if(RK.stage !== 'live' ||
   return want; }
 function kglTook(k, T){ const b = k.bo; if(!b) return; const c = Math.cos(k.th), s = Math.sin(k.th), v = -b.x*s + b.y*c, e = T.half - 40, w = Math.max(-e, Math.min(e, k.lat + v)) - k.lat; k.lat += w; b.x += s*w; b.y -= c*w; }
 function kglTick(scene, ow, dt, C){ if(RK.stage === 'live') kglHold(ow, C, dt);
-  const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return; kglLevels(ow, go ? dt : 0); if(go) kglKeep(P, scene, ow, dt); if(RK.stage === 'live') kgpTick(ow, dt, now); if(go){ kglPitThem(P, F, dt, now); if(RK.stage === 'live'){ kglWear(ow, P, dt, now); kglBreaks(ow, P, dt, now); } }
+  const T = kglT(), P = kgPlan(KGL.on), F = KGL.field, now = scene.time.now, go = RK.stage === 'live' || RK.stage === 'finish'; if(!T || !P) return; kglLevels(ow, go ? dt : 0); if(go) kglKeep(P, scene, ow, dt); if(T.drop && RK.stage === 'live') kglFall(scene, ow, dt, now, P); if(RK.stage === 'finish' && !KGL.fin) KGL.fin = [[kglMe().id, 1e15], [kglRv().id, RK.rival.done ? 1e14 : RK.rival.s], ...F.map(k => [KGL.who[k.i].id, k.prog])].map((q, i) => i ? [q[0], (i === 1 ? RK.rival.s : q[1]) - RK.myS] : [q[0], 0]).sort((a, b) => b[1] - a[1]).map(q => q[0]); if(RK.stage === 'live') kgpTick(ow, dt, now); if(go){ kglPitThem(P, F, dt, now); if(RK.stage === 'live'){ kglWear(ow, P, dt, now); kglBreaks(ow, P, dt, now); } }
   if(go) for(const k of F){ if(k.pit) continue;
     let bend = 0; for(const d of [0, 140, 280]) bend = Math.max(bend, Math.abs(kgAt(P, k.s + d, 0).k));
     let want = k.top/(1 + Math.max(0, bend*260 - 0.25))*raceBumpSlow(k, RK.el)*(1 + 0.04*Math.sin(k.prog/900 + k.i*2)); { const g = k.prog - (RK.myS || 0); want *= (g > 700 ? 0.85 : g < -900 ? 1.1 : 1)*(1 - KGL_PLAN.tire*Math.max(0, Math.min(1, ((RK.myS || 0) - C.st.s)/(C.fin.s - C.st.s))))*kglWorn(k); }   // (they tire as it goes on: a clean run comes through them all)
@@ -288660,6 +289009,7 @@ function kglTick(scene, ow, dt, C){ if(RK.stage === 'live') kglHold(ow, C, dt);
       if(kglPadAt(P, T, ow.px, ow.py, (KGL.at || {}).gz)){ if(now > KGL.padT - KGL_PLAN.pad.ms + 300){ KGL.padT = now + KGL_PLAN.pad.ms; if(typeof sfxThump === "function") sfxThump(0.4); } }
       if(T.hazards && now - KGL.hitT > 1600 && !(now < ((KGL.hand || {}).fullT || 0))) for(const h of T.hazards(P)) if(Math.hypot(ow.px - h.x, ow.py - h.y) < h.r + 24){ KGL.hitT = now; if(KGL.hand) KGL.hand.mown = true; KGL.padT = KGL.pushT = 0; const dir = Math.random() < 0.5 ? 1 : -1;
         ow.spin = { t: 0, dur: 850, dir, rate: dir*Math.PI*4/850 }; ow.vel *= 0.3; ow._bk = { vx: (ow.px - h.x)/90*0.25, vy: (ow.py - h.y)/90*0.25 }; if(typeof sfxThump === "function") sfxThump(0.6); break; } } }
+  if(go) kglJumps(P, T, now, ow);
   kglItemsTick(scene, ow, dt, P, T, now);
   kglHud(RK.stage === 'live', C);
 }
@@ -288964,11 +289314,11 @@ function kglRival(scene, ow, R, C, dt){ const T = kglT(), P = kgPlan(KGL.on); if
 /* a layout's race: the kit's def with the league's parts in */
 function kglDefine(id, D){
   const T = KGT[id];
-  return rkDefine(Object.assign({ league: true, racer: true, rollV: 620, lineGap: 240, pick: (go, no) => { const g = () => { kglAxBack(); KGL.axGo = go; }; if(kglStory()) kglGidGo(() => { KGL.ax = KGL.axGo = null; KGL.cut = true; go(true); }, no); else { kglAxBack(); kglPick(g, no); } }, yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 4, hw: T.half, lane: T.lane, away: 900, parK: 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
+  return rkDefine(Object.assign({ league: true, racer: true, rollV: 620, lineGap: 240, pick: (go, no) => { const g = () => { kglAxBack(); KGL.axGo = go; }; if(kglStory()) kglGidGo(() => { KGL.ax = KGL.axGo = null; KGL.cut = true; go(true); }, no); else { kglAxBack(); kglPick(() => { if(!(KGL.trk ? KGL.trk !== 'picnic-park' : T.free)) return g(); [() => { KGL.ax = KGL.axGo = null; KGL.cut = true; go(true); }][0](); }, no); } }, yes: () => kglStory() && !kglAsGideon() ? KGL.gid ? "Yes!" : "" : "You're on!", reply: () => kglStory() && !kglAsGideon() ? KGL.gid ? KGL_GID.says : { auto: true } : null, dress: kglDress, link: id, laps: 5, gap: 74, skin: 'pit-lane', build: 'axle', vMul: 4, hw: T.half, lane: T.lane, away: 900, parK: T.free ? 2 : 2.8, runOut: 420, fillet: 60, stAt: 60, finAt: 40, ownLine: true, offered: () => !KGV.no,
     raw: () => ktrLaps(kgPlan(id), D.laps || 5), planOf: () => kgPlan(id), near: kglNear, off: (x, y) => kglSfc(x, y, RK.ti) > 0,
     lineup: (to, who) => KTR_OUT(to, who === 'r' ? KTR_RIVAL.from : KGL_BAY),
-    on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
-      quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; if(KGL.story && RK.won[id === 'picnic' ? 'picnic-park' : id]) KGL.gidStay = true; kglLay(scene, null); KGL.tip = null; if(ow && P && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
+    on: { start: (scene, ow, P, drive) => { kglOut(scene, ow, drive); kglLay(scene, id); KGL.fin = null; if(KGL.hand) KGL.hand.drop = null; ow.dropZ = 0; KGL.padT = KGL.pushT = 0; KGL.dragT = 0; KGL.sfc = 0; KGL.hitT = -1e9; kglField(); kglItemsLay(kgPlan(id), T); }, tick: kglTick, rival: kglRival, take: kglTake,
+      quit: scene => { kglHud(false); kglSlot(false); kglSplat(false, 0); KGL.lift = null; KGL.sfc = 0; KGL.padT = KGL.pushT = 0; const P = rkPlan(RK_RACES[id]), ow = scene && scene.ow; if(ow) ow.dropZ = 0; if(KGL.hand) KGL.hand.drop = null; if(KGL.story && RK.won[id === 'picnic' ? 'picnic-park' : id]) KGL.gidStay = true; kglLay(scene, null); KGL.tip = null; if(ow && P && !T.free && kgSolidAt(ow.px, ow.py, OW_D.botR)) owStandUpAt(scene, P.st.x, P.st.y, P.st.th); } } }, D)); }
 
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32060, 11300, 0], [32700, 14190, 3.1]], span: 400, period: 7.5,
@@ -288980,18 +289330,15 @@ const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cu
   over: { at: [32060, 11990], h: 320, up: 1450, down: 1750 },
   /* the tyre wall down the middle of the long lawn, the bridge's bank to the south fence: across it is half a lap (Sir, 2026-12-30: "yes put a tire wall down the middle") */
   wall: [[31600, 12420], [31590, 12900], [31590, 13300], [31630, 13700], [31740, 14100], [31850, 14450], [31870, 14880]],
-  pads: [[30332, 11850, 105], [33100, 12000, 0], [33700, 14340, -110]], items: [[30350, 11250], [32065, 12950], [34790, 13050], [31110, 13350]], cut: [[33350, 14370], [33800, 13900], [34180, 13200], [34200, 12140]],
+  pads: [[30332, 11850, 105], [33100, 12000, 0], [33700, 14340, -110]], items: [[30350, 11250], [32065, 12950], [34790, 13050], [31110, 13350]],
   trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11620], [31500, 11480], [31250, 11250], [32620, 11480], [33050, 11000], [33520, 11330], [32700, 10740], [32420, 10640], [32520, 13050], [32600, 13560], [33120, 13720], [33620, 13420], [33900, 12560], [34460, 12800], [34420, 13250], [34150, 13800], [31680, 12700], [31520, 13620], [31560, 14120], [31950, 14560], [31350, 14680], [32100, 14740], [35000, 14720], [34600, 14720], [35020, 11500], [34720, 11620], [34400, 11520], [34050, 11680], [34880, 11950], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
   lawn: 0x5e9e54, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot), own: U => pkpOwn(U), cards: () => pkpCards(),
   movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, s: 0.8, haz: true, key: 'mow' + m.i, live: pkpMowerRide(m) })),
   solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; return false; } } };
 /* its ground: the grass mown in stripes, the dirt path, the pond in its stone rim, rugs, flower beds */
 function pkpGround(S, P, q4, line){
-  const cut = KGT.picnic.cut, HF = KGT.picnic.cutHalf, F = P.F, dot = (x, y, r, col, z, a, n, ry) => { const Q = []; n = n || 9; for(let i = 0; i < n; i++) Q.push([x + Math.cos(i/n*Math.PI*2)*r, y + Math.sin(i/n*Math.PI*2)*(ry || r)]); q4(Q, col, z, a); };
+  const F = P.F, dot = (x, y, r, col, z, a, n, ry) => { const Q = []; n = n || 9; for(let i = 0; i < n; i++) Q.push([x + Math.cos(i/n*Math.PI*2)*r, y + Math.sin(i/n*Math.PI*2)*(ry || r)]); q4(Q, col, z, a); };
   for(let k = 0; k < 24; k += 2) for(let y = 10700; y < 14800; y += 160){ const x = 30560 + k*190, in4 = [[x, y], [x + 190, y], [x + 190, y + 160], [x, y + 160]]; if(in4.every(p => indIn(F, p[0], p[1]))) q4(in4, 0xc8e08a, 0.35, 0.05); }
-  const sm = []; for(let i = 0; i < cut.length - 1; i++) for(let k = 0; k < 12; k++) sm.push([cut[i][0] + (cut[i + 1][0] - cut[i][0])*k/12, cut[i][1] + (cut[i + 1][1] - cut[i][1])*k/12]); sm.push(cut[cut.length - 1]);
-  for(const [w, col, z] of [[HF + 14, 0x8c6a42, 0.4], [HF, 0xb98d55, 0.45]]){ for(const p of sm) dot(p[0], p[1], w, col, z, 1, 14); for(let i = 0; i < sm.length - 1; i++) line(sm[i], sm[i + 1], w, col, z); }
-  for(let i = 0; i < sm.length - 1; i++) for(const v of [-24, 24]){ const a = Math.atan2(sm[i + 1][1] - sm[i][1], sm[i + 1][0] - sm[i][0]), o = [-Math.sin(a)*v, Math.cos(a)*v]; line([sm[i][0] + o[0], sm[i][1] + o[1]], [sm[i + 1][0] + o[0], sm[i + 1][1] + o[1]], 8, 0x9a7344, 0.5); }
   const O = PKP.pond, ring = (k, col, z, a) => { const n = 48; for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2, u = (i + 1)/n*Math.PI*2; q4([[O.x, O.y], [O.x + Math.cos(t)*(O.rx + k), O.y + Math.sin(t)*(O.ry + k)], [O.x + Math.cos(u)*(O.rx + k), O.y + Math.sin(u)*(O.ry + k)]], col, z, a); } };
   ring(26, 0xb9b2a2, 0.5); ring(4, 0x8f897b, 0.55); ring(0, 0x3f86b4, 0.6); ring(-70, 0x4f9ac6, 0.65); ring(-190, 0x5fabd4, 0.7);
   for(const [u, v, r] of [[-0.62, 0.3, 30], [-0.5, 0.46, 22], [0.55, -0.42, 28], [0.66, -0.24, 20], [0.1, 0.72, 24], [-0.2, -0.7, 26]]){ dot(O.x + u*O.rx, O.y + v*O.ry, r, 0x4c9a52, 0.75, 1, 12); dot(O.x + u*O.rx + 4, O.y + v*O.ry - 4, r*0.3, 0xf2a7c4, 0.8, 1, 8); }
@@ -289018,7 +289365,7 @@ function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 }
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
 kglDefine('picnic', { id: 'picnic-park', name: "Picnic Park", trophy: 'picnic-park', ride: 'axle', gift: { name: "G1D30N's go-kart", blurb: "G1D30N's go-kart is at Brew & Bolt." }, linkAt: { x: 29080, y: 13040 },
-  rival: kglRivalOf({ v: 1130, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague(), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06*KGL_PLAN.pull; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
+  rival: kglRivalOf({ v: 1130, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host: Object.assign({}, KTR_RIVAL.host, { gone: () => !ktrLeague() || (!!kglCupNow() && !(rkShown() && RK.id === 'picnic-park')), tick: kglAxTick, body: kglAxBody }), pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06*KGL_PLAN.pull; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }),
   col: { band: 0x4e9a48, ink: '#2f7a3a', shade: '#14301a' },
   say: { first: "Five laps round the pond. You in?", again: "Five laps. Ready?", rematch: "Once more round the pond?", won: "By %! Nice driving.", lost: "By %. Good race!", mown: "By %. Mind the mowers!" } });
 /* ==================== THE CHASE VIEW (Sir, 2026-12-28: "the race will take place from a third person view ... from above and behind") ====================
@@ -289133,21 +289480,21 @@ function kgvWord(M, p, n, w, z0, z1, txt, col){ const e = [n[1], -n[0]], at = (x
 /* a board on two legs at (x, y), facing n: its back and edges dark, its face for the caller. Returns at(u, z): a point on its face, u to the right as it is read */
 function kgvBoard(M, x, y, n, w, z0, z1, col, legs){ const o = { x, y, yaw: Math.atan2(n[1], n[0]) }, e = [n[1], -n[0]]; if(legs !== false) for(const u of [-w*0.34, w*0.34]) M.box(o, -5, 0, u - 3, u + 3, 0, z0 + 4, 0x59616c); M.box(o, -4, 2, -w/2, w/2, z0, z1, 0x3d4349);
   const at = (u, z, d) => [x + n[0]*(d || 3) + e[0]*u, y + n[1]*(d || 3) + e[1]*u, z]; M.quad(at(-w/2 + 3, z0 + 3, 2.6), at(w/2 - 3, z0 + 3, 2.6), at(w/2 - 3, z1 - 3, 2.6), at(-w/2 + 3, z1 - 3, 2.6), col); return at; }
-function kgvRoadArt(P, T, G, K, rr, open){ const ss = P.ss, N = P.N, H = P.half, e = (q, v, z) => [q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v, z], sm = r => ss.map((q, i) => { let k = 0; for(let j = -r; j <= r; j++) k += ss[(i + j + N*2) % N].k; return k/(2*r + 1); });
+function kgvRoadArt(P, T, G, K, rr, open){ const q0 = T.free ? Math.round(P.L/22000) : 1, ED = T.edge || KG.edge, ss = P.ss, N = P.N, H = P.half, e = (q, v, z) => [q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v, z], sm = r => ss.map((q, i) => { let k = 0; for(let j = -r; j <= r; j++) k += ss[(i + j + N*2) % N].k; return k/(2*r + 1); });
   const strip = (a, c, a0, a1, c0, c1, col, al, dz) => { if((a.z > 0 || c.z > 0) && K) K.quad(e(a, a0, a.z + dz), e(c, c0, c.z + dz), e(c, c1, c.z + dz), e(a, a1, a.z + dz), col, al); else G.fan([e(a, a0), e(c, c0), e(c, c1), e(a, a1)], col, al); };
   /* a shape painted at s along the road and v across it: [along, across] */
   const lay = (s, v, Q, col, al, dz) => { const R = Q.map(([u, w]) => { const q = kgAt(P, s + u, 0); return e(q, v + w, (q.z || 0) + (dz || 1.3)); }); if(kgAt(P, s, 0).z > 0){ if(K) for(let i = 1; i < R.length - 1; i++) K.tri(R[0], R[i], R[i + 1], [0, 0, 1], col, al); } else G.fan(R, col, al); };
   /* grit, patches with their sealed edges, tar run along the cracks */
-  for(let i = 0; i < 1500; i++){ const s = rr()*P.L, v = (rr()*2 - 1)*(H - 18), r = 1.6 + rr()*2.4; if(kgAt(P, s, 0).z > 0) continue; lay(s, v, [[-r, -r], [r, -r*0.6], [r, r], [-r*0.7, r]], rr() < 0.55 ? 0x7b8088 : 0x1f2226, 0.35); }
-  for(let i = 0; i < 30; i++){ const s = (i + rr()*0.8)/30*P.L, l = 34 + rr()*52, w = 24 + rr()*30, v = (rr()*2 - 1)*(H - w - 24), t = (rr() - 0.5)*8, b = 1.8; if(ss.some(q => q.z > 0 && Math.abs(q.s - s) < l + 60)) continue; const Q = k => [[-l - k, -w - k + t], [0, -w - k], [l + k, -w - k - t], [l + k, w + k - t], [0, w + k], [-l - k, w + k + t]]; lay(s, v, Q(b), 0x2a2d32, 0.6); lay(s, v, Q(0), rr() < 0.5 ? 0x555960 : 0x3e4248, 0.7); }
-  for(let i = 0; i < 46; i++){ let s = rr()*P.L, v = (rr()*2 - 1)*(H - 50), a = (rr() - 0.5)*1.6; for(let j = 0; j < 7; j++){ a += (rr() - 0.5)*1.5; const l = 16 + rr()*22, u = Math.cos(a)*l, w = Math.sin(a)*l, m = Math.hypot(u, w), nx = -w/m*1.1, ny = u/m*1.1; if(Math.abs(v + w) > H - 22) break; if(kgAt(P, s, 0).z > 0) break; lay(s, v, [[nx, ny], [u + nx, w + ny], [u - nx, w - ny], [-nx, -ny]], 0x26292e, 0.65); s += u; v += w; } }
+  for(let i = 0; i < 1500*q0; i++){ const s = rr()*P.L, v = (rr()*2 - 1)*(H - 18), r = 1.6 + rr()*2.4; if(kgAt(P, s, 0).z > 0) continue; lay(s, v, [[-r, -r], [r, -r*0.6], [r, r], [-r*0.7, r]], rr() < 0.55 ? 0x7b8088 : 0x1f2226, 0.35); }
+  for(let i = 0; i < 30*q0; i++){ const s = (i + rr()*0.8)/(30*q0)*P.L, l = 34 + rr()*52, w = 24 + rr()*30, v = (rr()*2 - 1)*(H - w - 24), t = (rr() - 0.5)*8, b = 1.8; if(ss.some(q => q.z > 0 && Math.abs(q.s - s) < l + 60)) continue; const Q = k => [[-l - k, -w - k + t], [0, -w - k], [l + k, -w - k - t], [l + k, w + k - t], [0, w + k], [-l - k, w + k + t]]; lay(s, v, Q(b), T.road ? _pdk(T.road, 0.55) : 0x2a2d32, 0.6); lay(s, v, Q(0), T.road ? (rr() < 0.5 ? _pmix(T.road, 0xffffff, 0.1) : _pdk(T.road, 0.8)) : rr() < 0.5 ? 0x555960 : 0x3e4248, 0.7); }
+  for(let i = 0; i < 46*q0; i++){ let s = rr()*P.L, v = (rr()*2 - 1)*(H - 50), a = (rr() - 0.5)*1.6; for(let j = 0; j < 7; j++){ a += (rr() - 0.5)*1.5; const l = 16 + rr()*22, u = Math.cos(a)*l, w = Math.sin(a)*l, m = Math.hypot(u, w), nx = -w/m*1.1, ny = u/m*1.1; if(Math.abs(v + w) > H - 22) break; if(kgAt(P, s, 0).z > 0) break; lay(s, v, [[nx, ny], [u + nx, w + ny], [u - nx, w - ny], [-nx, -ny]], 0x26292e, 0.65); s += u; v += w; } }
   /* rubber: out wide going in, close by the middle of the bend, out again; two tires' width darker in it */
   const A = sm(7), B = sm(26), V = ss.map((q, i) => Math.max(-H + 78, Math.min(H - 78, A[i]*92000*1.5 - B[i]*92000*1.25))), S = V.map((v, i) => { let t = 0; for(let j = -5; j <= 5; j++) t += V[(i + j + N) % N]; return t/11; });
   for(let i = 0; i < N; i++){ const j = (i + 1) % N, a = ss[i], c = ss[j], w = Math.min(1, Math.abs(A[i])*700); for(const [r, al] of [[74, 0.1], [56, 0.1]]) strip(a, c, S[i] - r, S[i] + r, S[j] - r, S[j] + r, 0x15171b, al + w*0.06, 1.1); for(const u of [-34, 34]) strip(a, c, S[i] + u - 9, S[i] + u + 9, S[j] + u - 9, S[j] + u + 9, 0x101216, 0.13 + w*0.17, 1.2); }
   /* marks laid by locked tires, going in and coming out of the bends, and off the line */
   for(const b of kgvBends(P)) for(let m = 0; m < 5; m++){ const s0 = ss[b.i0].s - 260 + m*70 + rr()*90, l = 200 + rr()*240, v0 = S[b.i0]*0.7 + (rr() - 0.5)*150, dv = b.d*(-30 + rr()*90), n = 9; for(const u of [-31, 31]) for(let k = 0; k < n; k++){ const f = x => v0 + dv*x*x + u, p = k/n, q = (k + 1)/n, w = 6.5*Math.sin((p + 0.12)*2.8), al = 0.42*(1 - Math.abs(p - 0.45)*1.3); if(Math.abs(f(q)) > H - 16) continue; const c = kgAt(P, s0 + l*p, 0), d = kgAt(P, s0 + l*q, 0); strip(c, d, f(p) - w, f(p) + w, f(q) - w, f(q) + w, 0x0e1013, al, 1.4); } }
   /* a bent arrow before each bend, worn */
-  for(const b of kgvBends(P)){ const s = ss[b.i0].s - 330, d = b.d; if(Math.abs(kgAt(P, s, 0).k) > 1/900 || kgAt(P, s, 0).z > 0 || b.i1 - b.i0 < 7 || Math.abs(kgAt(P, s, 0).x - P.sx) < 20 && Math.abs(kgAt(P, s, 0).y - KG.line) < 1100) continue; for(const v of [-96, 96]){ lay(s, v, [[-80, -8*d], [22, -8*d], [40, 8*d], [-80, 8*d]], KG.edge, 0.72); lay(s, v, [[22, -8*d], [44, 34*d], [28, 34*d], [6, 4*d]], KG.edge, 0.72); lay(s, v, [[70, 30*d], [38, 68*d], [6, 30*d]], KG.edge, 0.72); } }
+  for(const b of kgvBends(P)){ const s = ss[b.i0].s - 330, d = b.d; if(Math.abs(kgAt(P, s, 0).k) > 1/900 || kgAt(P, s, 0).z > 0 || b.i1 - b.i0 < 7 || Math.abs(kgAt(P, s, 0).x - P.sx) < 20 && Math.abs(kgAt(P, s, 0).y - KG.line - (P.oy || 0)) < 1100) continue; for(const v of [-96, 96]){ lay(s, v, [[-80, -8*d], [22, -8*d], [40, 8*d], [-80, 8*d]], ED, 0.72); lay(s, v, [[22, -8*d], [44, 34*d], [28, 34*d], [6, 4*d]], ED, 0.72); lay(s, v, [[70, 30*d], [38, 68*d], [6, 30*d]], ED, 0.72); } }
   /* the edges: earth worn bare and grass thinned out beside the road, ragged; beyond it the verge mown in bands across */
   const edge = Array.from({ length: N*2 }, () => 10 + rr()*22);
   for(let i = 0; i < N; i++){ const j = (i + 1) % N, a = ss[i], c = ss[j]; if(a.z > 0 || c.z > 0) continue; for(const sd of [-1, 1]){ const at = v => e(a, sd*v), m = at(H + 44); if(!open(m[0], m[1], 14)) continue; const x = edge[i*2 + (sd > 0)], y = edge[j*2 + (sd > 0)], tight = Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900, o = tight ? 18 : -1;
@@ -289185,7 +289532,7 @@ function kgvDress(P, T, G, M, U, K, dot){ const ss = P.ss, N = P.N, H = P.half, 
     const E = [[0, 214], [16, 212], [32, 202], [43, 184], [48, 158], [47, 124], [43, 90], [36, 56]]; for(let k = 0; k < E.length - 1; k++) U.quad(pt(2, E[k][1]), pt(E[k][0], E[k][1]), pt(E[k + 1][0], E[k + 1][1]), pt(2, E[k + 1][1]), k % 3 === 2 ? 0xf6f2e8 : k > 3 ? _pdk(c, 0.92) : c); P.posts.push([p[0], p[1], 14]); dot(p[0] + 6, p[1] - 18, 12, 34, 0x10131a, 0.16); } }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
-  if(KGV.scenes[id]) return KGV.scenes[id];
+  if(KGV.scenes[id]) return KGV.scenes[id]; if(KGT[id].free) return (KGV.scenes[id] = kgvFreeScene(id));
   const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, N = kgvMesh() /* (the fence's netting, seen through: after all that stands) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
   const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
   G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
@@ -289221,31 +289568,31 @@ function kgvScene(id){
   return (KGV.scenes[id] = { deck: K && kgvBuf(K), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), lamps, posts, trees: P.trees, cards: T.cards ? T.cards() : [], town, id }); }
 /* THE BANK AND THE BRIDGE (a layout's `over`): the road up on a grassed bank between low stone walls, over its own road on a stone arch (docs/kits/bridges.md: the road whole, walls, edge, shadow).
    K: what stands, drawn with depth; G: the ground, for its shadow. Toned here for the light the city has (from +y and a touch of -x) */
-function kglDeck(K, G, P, T){ const O = KGL_OVER, ss = P.ss, N = P.N, H = P.half, W0 = H + O.wallAt, W = W0 + O.wallW, S0 = P.over.s, rr = mulberry32(0x51de), ST = 0xc9c0ad, SD = 0xa89f8d, CAP = 0xe2dac8;
+function kglDeck(K, G, P, T){ const O = P.over.open ? Object.assign({}, KGL_OVER, { open: P.over.open }) : KGL_OVER, AS = T.road || KG.asph, ED = T.edge || KG.edge, KR = T.kerb || [KG.red, KG.white], BK = T.bank || T.lawn, BU = T.flags || [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8], ss = P.ss, N = P.N, H = P.half, W0 = H + O.wallAt, W = W0 + O.wallW, S0 = P.over.s, rr = mulberry32(0x51de), [ST, SD, CAP] = T.stone || [0xc9c0ad, 0xa89f8d, 0xe2dac8];
   const e = (q, v, z) => [q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v, z], lite = (n, c) => _pdk(c, 0.9 + 0.1*(n[1]*0.86 - n[0]*0.5)), side = (q, sd) => [-Math.sin(q.th)*sd, Math.cos(q.th)*sd], back = (q, k) => [-Math.cos(q.th)*k, -Math.sin(q.th)*k];
   const spanOf = q => Math.abs(q.s - S0) <= O.open, i0 = ss.findIndex((q, i) => q.z <= 0 && ss[(i + 1) % N].z > 0), R = []; for(let k = 0; k < N; k++){ const a = ss[(i0 + k) % N], c = ss[(i0 + k + 1) % N]; if(a.z <= 0 && c.z <= 0) break; R.push([a, c, k]); }
   const cut = (d, h) => Object.assign(kgAt(P, S0 + d, 0), { z: kgAt(P, S0 + d, 0).z - (h || 0) });
   /* its shadow on the ground, away from the light */
   const sh = (q, k) => [q[0] + k*0.12, q[1] - k*0.5]; for(const [a, c] of R) for(const sd of [-1, 1]){ const A = e(a, sd*(W + a.z*O.bank), 0), B = e(c, sd*(W + c.z*O.bank), 0); if(Math.max(Math.abs(a.s - S0), Math.abs(c.s - S0)) > O.open) G.fan([A, B, sh(B, c.z*0.6 + 14), sh(A, a.z*0.6 + 14)], 0x10131a, 0.2); }
   { const q0 = kgAt(P, S0 - O.open, 0), q1 = kgAt(P, S0 + O.open, 0); for(const [g, al] of [[70, 0.16], [30, 0.2], [0, 0.2]]) G.fan([e(q0, -W - g*0.4, 0), e(q1, -W - g*0.4, 0), e(q1, W + 60 + g, 0), e(q0, W + 60 + g, 0)], 0x10131a, al); }
-  for(const [a, c] of R) K.quad(e(a, -W0, a.z), e(c, -W0, c.z), e(c, W0, c.z), e(a, W0, a.z), KG.asph);   // (the whole of it first: what is painted on it never meets a stretch not laid yet)
+  for(const [a, c] of R) K.quad(e(a, -W0, a.z), e(c, -W0, c.z), e(c, W0, c.z), e(a, W0, a.z), AS);   // (the whole of it first: what is painted on it never meets a stretch not laid yet)
   for(const [a, c, k] of R){ const span = Math.max(Math.abs(a.s - S0), Math.abs(c.s - S0)) <= O.open + 24, q = (v0, v1, dz, col, al) => K.quad(e(a, v0, a.z + dz), e(c, v0, c.z + dz), e(c, v1, c.z + dz), e(a, v1, a.z + dz), col, al);
     /* the road: as the ground's own (kgGroundPaint) */
     q(-9, 26, 1, 0x4b4e55, 0.35); const tight = Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900;
     for(const sd of [-1, 1]){ q(sd*H, sd*W0, 0.8, 0xb3ab9b);
-      if(tight){ const mz = (a.z + c.z)/2, m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, th: a.th + owWrapAngle(c.th - a.th)/2 }; for(const [p, r, zp, zr, col] of [[a, m, a.z, mz, KG.red], [m, c, mz, c.z, KG.white]]) K.quad(e(p, sd*(H - 4), zp + 1.6), e(r, sd*(H - 4), zr + 1.6), e(r, sd*(H + 20), zr + 1.6), e(p, sd*(H + 20), zp + 1.6), col); }
-      else q(sd*(H - 13), sd*(H - 8), 1.6, KG.edge);
+      if(tight){ const mz = (a.z + c.z)/2, m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, th: a.th + owWrapAngle(c.th - a.th)/2 }; for(const [p, r, zp, zr, col] of [[a, m, a.z, mz, KR[0]], [m, c, mz, c.z, KR[1]]]) K.quad(e(p, sd*(H - 4), zp + 1.6), e(r, sd*(H - 4), zr + 1.6), e(r, sd*(H + 20), zr + 1.6), e(p, sd*(H + 20), zp + 1.6), col); }
+      else q(sd*(H - 13), sd*(H - 8), 1.6, ED);
       /* the wall along it, stone by stone, capped */
       const n = side(a, sd), wall = Math.min(a.z, c.z) > 6, f = _pdk(ST, 0.95 + rr()*0.08), h = O.wallH; if(wall){ const L = (v, z0, z1, col) => K.quad(e(a, sd*v, a.z + z0), e(c, sd*v, c.z + z0), e(c, sd*v, c.z + z1), e(a, sd*v, a.z + z1), col); L(W0, 0, h, lite([-n[0], -n[1]], f)); L(W, -12, h, lite(n, f)); L(W0 - 0.6, h*0.48, h*0.54, lite([-n[0], -n[1]], SD)); L(W0 - 3, h, h + 6, lite([-n[0], -n[1]], CAP)); L(W + 3, h, h + 6, lite(n, CAP)); K.quad(e(a, sd*(W0 - 3), a.z + h + 6), e(c, sd*(W0 - 3), c.z + h + 6), e(c, sd*(W + 3), c.z + h + 6), e(a, sd*(W + 3), a.z + h + 6), CAP); if(k % 2) K.quad(e(a, sd*(W0 - 0.7), a.z), [...e(a, sd*(W0 - 0.7), a.z)].map((v, j) => v + (e(c, sd*(W0 - 0.7), c.z)[j] - v)*0.06), [...e(a, sd*(W0 - 0.7), a.z + h)].map((v, j) => v + (e(c, sd*(W0 - 0.7), c.z + h)[j] - v)*0.06), e(a, sd*(W0 - 0.7), a.z + h), lite([-n[0], -n[1]], SD)); }
       /* the bank: grass, mown in broad bands, a stone course at its head */
-      if(!span){ const g = lite(n, k % 6 < 3 ? T.lawn : _pmix(T.lawn, 0xffffff, 0.07)), F = q => e(q, sd*(W + q.z*O.bank), 0); K.quad(e(a, sd*W, a.z), e(c, sd*W, c.z), F(c), F(a), g); }
+      if(!span){ const g = lite(n, k % 6 < 3 ? BK : _pmix(BK, 0xffffff, 0.07)), F = q => e(q, sd*(W + q.z*O.bank), 0); K.quad(e(a, sd*W, a.z), e(c, sd*W, c.z), F(c), F(a), g); }
       /* where the wall begins and ends, and at the bridge's corners: a post */
       } }
   const post = (q, z, h) => { for(const sd of [-1, 1]){ const v = sd*(W0 + W)/2, p = e(q, v, 0), o = { x: p[0], y: p[1], yaw: q.th }; const Bx = (r, z0, z1, c) => { const c0 = Math.cos(q.th), s0 = Math.sin(q.th), A = K.at(o), b = [[-r, -r], [r, -r], [r, r], [-r, r]], N4 = [[s0, -c0], [c0, s0], [-s0, c0], [-c0, -s0]]; for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; K.quad(A(...b[i], z0), A(...b[j], z0), A(...b[j], z1), A(...b[i], z1), lite(N4[i], c)); } K.fan(b.map(t => A(...t, 0)), c, 1, z1); };
     Bx(15, z - 14, z + h, ST); Bx(19, z + h, z + h + 8, CAP); K.ball(o, 0, 0, z + h + 22, 15, CAP, 15, 12); } };
   const ends = R.filter(([a, c]) => Math.min(a.z, c.z) > 6); post(ends[0][0], ends[0][0].z, 44); post(ends[ends.length - 1][1], ends[ends.length - 1][1].z, 44); for(const d of [-O.open - 20, O.open + 20]){ const q = cut(d); post(q, q.z, 52); }
   /* the bridge: a stone arch over the road below, its edge band, the ring of its arch, its two ends' walls */
-  const crown = q => q.z - O.slab, X = O.open, A0 = 205, D = 104, inn = d => { const u = Math.max(0, (Math.abs(d) - A0)/(X - A0)); return D*(1 - Math.sqrt(Math.max(0, 1 - u*u))); }, st = []; for(let d = -X; d <= X; d += Math.abs(d + 1) >= A0 - 14 ? 7.5 : 22) st.push(d); if(st[st.length - 1] < X) st.push(X);
+  const crown = q => q.z - O.slab, X = O.open, A0 = X - 75, D = 104, inn = d => { const u = Math.max(0, (Math.abs(d) - A0)/(X - A0)); return D*(1 - Math.sqrt(Math.max(0, 1 - u*u))); }, st = []; for(let d = -X; d <= X; d += Math.abs(d + 1) >= A0 - 14 ? 7.5 : 22) st.push(d); if(st[st.length - 1] < X) st.push(X);
   for(let i = 0; i < st.length - 1; i++){ const p = cut(st[i]), q = cut(st[i + 1]), zp = crown(p) - inn(st[i]), zq = crown(q) - inn(st[i + 1]); K.quad(e(p, -W, zp), e(q, -W, zq), e(q, W, zq), e(p, W, zp), _pdk(SD, Math.abs(st[i]) > A0 ? 0.66 : 0.6));
     for(const sd of [-1, 1]){ const n = side(p, sd); K.quad(e(p, sd*W, zp), e(q, sd*W, zq), e(q, sd*W, q.z - 12), e(p, sd*W, p.z - 12), lite(n, ST)); } }
   /* the ring: each stone its own tone */
@@ -289254,7 +289601,7 @@ function kglDeck(K, G, P, T){ const O = KGL_OVER, ss = P.ss, N = P.N, H = P.half
     /* its courses */
     for(let r = 0; r*34 < z - 110; r++) for(let i = -5; i < 5; i++){ const v0 = Math.max(-W, (i + (r % 2)*0.5)*W/5), v1 = Math.min(W, (i + 1 + (r % 2)*0.5)*W/5) - 5, o = { x: q.x + nn[0]*0.8, y: q.y + nn[1]*0.8, th: q.th }; if(v1 > v0) K.quad(e(o, v0, r*34 + 3), e(o, v1, r*34 + 3), e(o, v1, r*34 + 31), e(o, v0, r*34 + 31), _pdk(lite(nn, ST), 0.7 + rr()*0.12)); } }
   /* bunting across both its faces */
-  for(const sd of [-1, 1]) for(let i = 0; i < 18; i++){ const d = -X + (i + 0.5)*X/9, p = cut(d - 13), q = cut(d + 13), m = cut(d), z = m.z + O.wallH - 6 - Math.sin(((i % 6) + 0.5)/6*Math.PI)*10; K.tri(e(p, sd*(W + 5), z), e(q, sd*(W + 5), z), e(m, sd*(W + 5), z - 26), [0, 0, 1], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
+  for(const sd of [-1, 1]) for(let i = 0; i < 18; i++){ const d = -X + (i + 0.5)*X/9, p = cut(d - 13), q = cut(d + 13), m = cut(d), z = m.z + O.wallH - 6 - Math.sin(((i % 6) + 0.5)/6*Math.PI)*10; K.tri(e(p, sd*(W + 5), z), e(q, sd*(W + 5), z), e(m, sd*(W + 5), z - 26), [0, 0, 1], BU[i % 4]); } }
 /* A CARD (Sir, 2026-12-28: "can we get the art style closer to the art in the game?"): what looks the same from all round (a tree, a shrub) or stands still (a
    person), painted once by the game's own drawer in the city's view and stood up facing the race's camera, never modeled again. draw(Z, g, a): a, how it is turned as seen from here */
 function kgvCard(key, draw, a){ return KGV.meshes[key] || (KGV.meshes[key] = (() => { const Z = Object.create(scn()), g = kgvPaint(), A = []; Z.K = 1; Z.W = (u, v, z) => ({ x: u - v, y: (u + v)/2 - (z || 0) }); Z.ptsOnScreen = () => true; Z.quadOn = (h, Q, c, al) => { g.fillStyle(c, al == null ? 1 : al); g.fillPoints(Q); }; draw(Z, g, a || 0);
@@ -289510,6 +289857,178 @@ const KGL_OWN = {
    runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
    In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
 KGL_OWN.keeper2 = KGL_OWN.keeper;
+/* THE CLUB'S TOP RACERS (Sir, 2026-12-31: "each race should have a new racer who is the top racer of the hood"): the Midnight Racing Club's fastest, one a hood, each new to the town, with a kart done up as what they do there, a helper, a trail, a color, all in the tables the
+   others are in (KGL_DRIVERS, KGL_RACERS, KGL_OWN, KGL_CREW, KGL_BOOST by KGL_TOP_BOOST), their numbers 26 on. top: the hood they hold; on the pick sheet only once beaten (kglOpen), never drawn for the grid (kglDraw4). KGL_TOPS: who holds which; KGL_TOP_INFO: their card. */
+const KGL_TOPS = { sugar: 'dottie', oldtown: 'percy', scooter: 'bex', univ: 'kofi', ware: 'hoist', sunset: 'imani', bluffs: 'magnus', meridian: 'delphine', market: 'saffron', harbor: 'barnaby', palm: 'sprig' };
+const KGL_TOP_INFO = {
+  dottie: { name: "Dottie", role: "Sugar Hill's fastest", say: { first: "There's a race through Sugar Hill tonight. You in?", won: "By %! Oh, that was fun, dear.", lost: "By %. Round we go again, dear?" } },
+  percy: { name: "Percy", role: "Old Town's fastest", say: { first: "There's a race through Old Town tonight. You in?", won: "By %! I make it a splendid time.", lost: "By %. Good race, right to the minute." } },
+  bex: { name: "Bex", role: "Scooter Row's fastest", say: { first: "There's a race through Scooter Row tonight. You in?", won: "By %! OK, that was cool.", lost: "By %. Loved it. Go again?" } },
+  kofi: { name: "Kofi", role: "The University's fastest", say: { first: "There's a race through the University tonight. You in?", won: "By %! Top marks.", lost: "By %. So close! Good race." } },
+  hoist: { name: "Hoist", role: "The Warehouse District's fastest", say: { first: "There's a race through the Warehouse District tonight. You in?", won: "By %! Special delivery.", lost: "By %. Good race, friend." } },
+  imani: { name: "Imani", role: "Sunset Terrace's fastest", say: { first: "There's a race through Sunset Terrace tonight. You in?", won: "By %! Pretty as a picture.", lost: "By %. You drive in color, I like it." } },
+  magnus: { name: "Magnus", role: "The Bluffs' fastest", say: { first: "There's a race through The Bluffs tonight. You in?", won: "By %! Ha! What a climb!", lost: "By %. Good legs on that kart!" } },
+  delphine: { name: "Delphine", role: "Meridian Heights' fastest", say: { first: "There's a race through Meridian Heights tonight. You in?", won: "By %! That's your stop, champion.", lost: "By %. Mind the step. Good race!" } },
+  saffron: { name: "Saffron", role: "The Market District's fastest", say: { first: "There's a race through the Market District tonight. You in?", won: "By %! Fresh! Very fresh!", lost: "By %. Have a peach, good race." } },
+  barnaby: { name: "Barnaby", role: "Little Harbor's fastest", say: { first: "There's a race through Little Harbor tonight. You in?", won: "By %! Smooth sailing, that.", lost: "By %. Fine race, sailor." } },
+  sprig: { name: "Sprig", role: "Palm Gardens' fastest", say: { first: "There's a race through Palm Gardens tonight. You in?", won: "By %! You grew on me.", lost: "By %. Lovely race!" } } };
+/* on the pick sheet: everyone, a hood's top racer once their race is won */
+const kglOpen = r => !r.top || !!RK.won['club-' + r.top] || storyDone('club-' + r.top);
+/* the people's hair, faces and one thing of their own (knownLook) */
+Object.assign(KNOWN_FOLK, {
+  dottie: { hair: [0xf0e6ea, 'curlsBig'], rise: 3, hoop: 0xe8483f, face: { eye: 'happy', brow: 'soft', mouth: 'grin', nose: 'button', lip: 0xd8405a, blush: true, crow: true } },
+  percy: { hair: [0xb8b2a8, 'short'], fh: 'walrus', fhc: 0xc9c4ba, face: { eye: 'oval', brow: 'thick', mouth: 'smile', nose: 'pointed', crow: true, iris: 0x4a7896 } },
+  bex: { hair: [0xff4fa3, 'mohawk'], stud: 0xe8ecf0, face: { eye: 'almond', brow: 'angled', mouth: 'smirk', nose: 'straight', smirk: 1, lip: 0x7a2a5a, lash: true, iris: 0x3f7a5a } },
+  kofi: { hair: [0x1c1512, 'curls'], rise: 2.6, face: { eye: 'wide', brow: 'thick', mouth: 'grin', nose: 'broad', iris: 0x3b2416 } },
+  imani: { hair: [0x241814, 'long'], rise: 2, band: 0xf6c62e, hoop: 0xf2c14b, face: { eye: 'almond', brow: 'arch', mouth: 'smile', nose: 'broad', lip: 0xa8344a, lash: true, iris: 0x4a2e1a } },
+  magnus: { hair: [0xc26a2c, 'crop'], fh: 'full', fhc: 0xc8702e, face: { eye: 'happy', brow: 'thick', mouth: 'grin', nose: 'broad', blush: true, iris: 0x3f7aa8 } },
+  delphine: { hair: [0x7a2f22, 'bob'], stud: 0xf2e6c8, face: { eye: 'almond', brow: 'arch', mouth: 'smile', nose: 'pointed', lip: 0xb8344a, lash: true, freckles: true, iris: 0x4a6b3a } },
+  saffron: { hair: [0x1a1412, 'bun'], rise: 1.6, flower: [0xff8a2a, 0xffd23e], stud: 0xf2c14b, face: { eye: 'almond', brow: 'thick', mouth: 'grin', nose: 'straight', lip: 0xa8384a, lash: true, crow: true, iris: 0x3b2416 } },
+  barnaby: { hair: [0x8f8a82, 'crop'], capUp: 0.12, fh: 'full', fhc: 0xa39d94, face: { eye: 'oval', brow: 'thick', mouth: 'smile', nose: 'broad', blush: true, crow: true, iris: 0x4a7896 } } });
+/* one of them: a build and a skin (0 the lightest), what they wear; made once. c: a color and its shade */
+const kglTopC = (c, k) => Object.assign({ c, dk: _pdk(c, 0.78) }, k);
+function kglTopLook(id){ const M = kglTopLook.c || (kglTopLook.c = {}); if(M[id]) return M[id]; const C = kglTopC, P = (her, skin, shirt, pants, shoe, U) => knownLook(id, { build: PEOPLE_BUILD[her], skin: C(skin), hair: { c: 0x3a2b20, dk: 0x2a2018, style: 'crop' }, shirt, pants, shoe: C(shoe), uniform: U, dress: null });
+  const bot = o => { const sv = GD_LIVE; GD_LIVE = o; try { return kglRobot(gideonParts()); } finally { GD_LIVE = sv; } };
+  return (M[id] = { dottie: () => P(1, 0xf0c8a8, C(0x9a86c8), C(0x4a5a86), 0xf4f0e8, { glasses: 0x2f8fa8, shoeKind: 'sneaker' }),
+    percy: () => P(0, 0xe6bc98, C(0xf4ecd8), C(0x4a4038), 0x3a2a1e, { vest: C(0x7a2f3a), hat: { kind: 'cap', col: 0x6a5a48 }, chain: 0xd9a441, shoeKind: 'boot' }),
+    bex: () => P(1, 0xe8bc98, C(0x24242a, { tank: true }), C(0x8a2a36), 0x1a1a1e, { chain: 0xc9ced2, shoeKind: 'boot' }),
+    kofi: () => P(0, 0x6a452e, C(0x2f7a58), C(0x3f5a86), 0xf2f0ea, { hood: C(0x2f7a58), glasses: 0x1c1e22, shoeKind: 'sneaker' }),
+    imani: () => P(1, 0x7a4e34, C(0xf6f4ee), C(0x2f4a72), 0xe8c23a, { vest: C(0x2a9a94), shoeKind: 'sneaker' }),
+    magnus: () => P(0, 0xe8b890, C(0xb8342e), C(0x5a4a38), 0x4a3424, { beanie: C(0x2f6a58), shoeKind: 'boot' }),
+    delphine: () => P(1, 0xf0c8a4, C(0xd8e6f0), C(0x26355a), 0x1c1c20, { vest: C(0x26355a), cap: { c: 0x26355a, dk: 0x1b2742, top: 0x33467a, badge: 0xe8c96a }, shoeKind: 'boot' }),
+    saffron: () => P(1, 0xb07a50, C(0x1f9aa4), C(0x6a3a5a), 0x5c4530, { vest: C(0xf6f0e0), shoeKind: 'flat' }),
+    barnaby: () => P(0, 0xd89a74, C(0x2a3d5c), C(0x4a5058), 0x22252a, { vest: C(0xf2c82a), cap: { c: 0x20242c, dk: 0x14171c, top: 0x2c323c, badge: 0xe8c96a }, shoeKind: 'boot' }),
+    hoist: () => bot({ frame: 'ironclad', shell: 'c:f2b62a', joint: 'c:3a3f46', hand: 'c:2f343a', shoeCol: 'c:2a2f36', eye: 'white', ear: 'c:3a3f46', band: 'none', screen: 'c:15171a' }),
+    sprig: () => bot({ frame: 'noggin', shell: 'c:f3ead2', joint: 'c:4f9a52', hand: 'c:4f9a52', shoeCol: 'c:6b4a34', eye: 'green', ear: 'c:4f9a52', band: 'none', screen: 'c:14291d', mouth: 'smile' }) }[id]()); }
+for(const id of Object.values(KGL_TOPS)) KGL_DRIVERS[id] = { look: () => kglTopLook(id) }; KGL_DRIVERS.hoist.big = 1.12;
+for(const [top, b, t] of [['sugar', 0xf9dd7a, 0xe23f5a], ['oldtown', 0x2f5f48, 0xd9a441], ['scooter', 0x8fd6bc, 0xf4f2ec], ['univ', 0x7a2436, 0xf0c04a], ['ware', 0x2a55c0, 0xf4f2ec], ['sunset', 0xf2966a, 0x5a3a7a], ['bluffs', 0x5a7486, 0xff8a2a], ['meridian', 0x6a3f72, 0xf2dcae], ['market', 0xf2a52a, 0x3f7a3a], ['harbor', 0xe0522a, 0xf4ead0], ['palm', 0xc4683f, 0x2f9fae]]){
+  const id = KGL_TOPS[top]; KGL_RACERS.push({ id, name: KGL_TOP_INFO[id].name, c: b, top, load: () => kglKart(id, b, t) }); }
+Object.assign(KGL_CREW, { dottie: () => kglTopCrew(0xd077, 'm', 'teen', { shirt: 0xf4f2ec, pants: 0x3a4a6a, vest: 0xe23f5a, hat: { kind: 'boater', col: 0xf0dca0 } }), percy: () => kglTopCrew(0x9e2c, 'f', 'woman', { shirt: 0x8a6a4a, pants: 0x3a3e46, vest: 0x2f5f48, glasses: 0xd9a441, shoeKind: 'boot' }),
+  bex: () => kglTopCrew(0xbe8, 'm', 'man', { shirt: 0x3f6fb0, pants: 0x3f6fb0, beanie: 0xf2c14e, shoeKind: 'boot' }), kofi: () => kglTopCrew(0x40f1, 'f', 'teen', { shirt: 0x7a2436, pants: 0xd8c8a0, glasses: 0x2b2e33 }), hoist: () => kglTopCrew(0x4015, 'f', 'worker', { shirt: 0x4a6c9c, pants: 0x3a4658, vest: 0xff7a1a, hivis: true, hat: { kind: 'hardhat', col: 0xf4f2ec }, shoeKind: 'boot' }),
+  imani: () => kglTopCrew(0x13a9, 'm', 'elderMan', { shirt: 0xf6e2c0, pants: 0x5a3a7a, hat: { kind: 'fedora', col: 0x5a3a7a } }), magnus: () => kglTopCrew(0x3a97, 'f', 'woman', { shirt: 0x2fa0b8, pants: 0x3a3f46, vest: 0xff8a2a, beanie: 0x3a4a6a, shoeKind: 'boot' }),
+  delphine: () => kglTopCrew(0xde1f, 'm', 'man', { shirt: 0xd8e6f0, pants: 0x26355a, vest: 0x6a3f72, cap: { c: 0x6a3f72, dk: 0x4c2c52, top: 0x7e5286, badge: 0xe8c96a } }), saffron: () => kglTopCrew(0x5aff, 'm', 'man', { shirt: 0x7a3a5a, pants: 0x3a3e46, vest: 0x3f7a3a }),
+  barnaby: () => kglTopCrew(0xba21, 'f', 'woman', { shirt: 0xf4f2ec, pants: 0x2b3a4a, vest: 0xe0522a, beanie: 0x24303c, shoeKind: 'boot' }), sprig: () => kglTopCrew(0x5921, 'f', 'elderWoman', { shirt: 0xf2a7b4, pants: 0x5a6a48, vest: 0x5f8f4a, hat: { kind: 'sunhat', col: 0xe8d8a8 }, shoeKind: 'boot' }) });
+/* a helper: a look off the street's roll in work clothes of their own (colors to pairs) */
+function kglTopCrew(seed, sex, type, W){ const L = streetLook(seed, { adult: true, aid: 'none', type, sex, heavy: false }), U = {}; for(const k in W) U[k] = typeof W[k] === 'number' && k !== 'glasses' ? kglTopC(W[k]) : W[k]; if(!U.shoeKind) U.shoeKind = 'sneaker'; return Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: kglTopC(U.shoeKind === 'boot' ? 0x4a3828 : 0xf2f0ea), uniform: U, dress: null }); }
+const KGL_TOP_BOOST = { dottie: [[0xffffff, 0xffd8e4, 0xf77aa0, 0xe23f5a], 'candy', [0xff7aa8, 0x7fd8c8, 0xffd34a]], percy: [[0xfffbe0, 0xffe08a, 0xd9a441, 0x2f5f48], 'clock', [0xfaf4e0]], bex: [[0xffffff, 0xd0ffe8, 0xff6ab0, 0x8a2a6a], 'target', [0xffffff]], kofi: [[0xfff8d8, 0xf0c04a, 0xb8465a, 0x5a1a2a], 'planet', [0xf0c04a, 0x9fd0f0, 0xe88a6a]],
+  hoist: [[0xffffff, 0xc8dcff, 0x4a7ae8, 0x1f3a90], 'pallet', [0xc99a62, 0xb5854e]], imani: [[0xfff6c0, 0xffb84a, 0xf2664a, 0x6a3a8a], 'sun', [0xffc83a]], magnus: [[0xffffff, 0xdcecf6, 0x9ab8cc, 0x4a6478], 'peak', [0x6a8498]], delphine: [[0xfff8dc, 0xf6d88a, 0xa868b4, 0x5a3062], 'bell', [0xf0c04a]],
+  saffron: [[0xfffbd0, 0xffcf4a, 0xf28a1e, 0x3f7a3a], 'fruit', [0xf28a1e, 0xe23c30, 0x9ac83a]], barnaby: [[0xffffff, 0xe0f0f8, 0x7ab8d8, 0x24506e], 'anchor', [0x24303c, 0xe0522a]], sprig: [[0xfcffe0, 0xc8f08a, 0x5fb84a, 0x2f6a3a], 'frond', [0x4fa04a, 0x86c85a]] };
+/* their trails' pieces (kglBit's own tools: M the mover, P a flat shape, D a round, R a rectangle) */
+function kglTopBit(kind, { M, o, P, D, R }){ const W = 0xffffff, IK = 0x1b1d22;
+  if(kind === 'candy'){ P([[-0.5, 0], [-1.25, 0.55], [-1.25, -0.55]]); P([[0.5, 0], [1.25, 0.55], [1.25, -0.55]]); D(0.62, 12, W, 0.22); R(-0.12, -0.55, 0.24, 1.1, 0xfff6ee, 0.26); } else if(kind === 'clock'){ D(1, 16, 0xd9a441); D(0.82, 16, W, 0.2); R(-0.07, -0.05, 0.14, 0.66, IK, 0.24); R(-0.05, -0.07, 0.5, 0.14, IK, 0.24); }
+  else if(kind === 'target'){ D(1, 16, 0x2f5fb8); D(0.7, 14, W, 0.2); D(0.38, 12, 0xe23a44, 0.24); } else if(kind === 'planet'){ P([[-1.3, -0.4], [-1.2, -0.62], [1.3, 0.4], [1.2, 0.62]], 0xf4ead0, 0.12); D(0.68, 14, W, 0.22); } else if(kind === 'pallet'){ for(const z of [-0.6, 0, 0.6]) R(-0.9, z - 0.2, 1.8, 0.4); for(const y of [-0.8, -0.1, 0.6]) R(y, -0.85, 0.2, 1.7, 0x8a6236, 0.12); }
+  else if(kind === 'sun'){ for(let i = 0; i < 8; i++){ const a = i*0.7854, c = Math.cos(a), s = Math.sin(a); P([[c*0.7 - s*0.2, s*0.7 + c*0.2], [c*1.2, s*1.2], [c*0.7 + s*0.2, s*0.7 - c*0.2]]); } D(0.64, 14, 0xffe88a, 0.2); } else if(kind === 'peak'){ P([[-1.1, -0.8], [1.1, -0.8], [0.1, 1]]); P([[-0.32, 0.3], [0, 0.12], [0.2, 0.34], [0.42, 0.24], [0.1, 1]], W, 0.22); }
+  else if(kind === 'bell'){ P([[-0.9, -0.55], [0.9, -0.55], [0.6, -0.2], [0.5, 0.5], [0, 0.95], [-0.5, 0.5], [-0.6, -0.2]]); D(0.22, 8, 0x8a6a1e, 0.2, 0, -0.7); } else if(kind === 'fruit'){ D(0.75, 14, W, 0.2, 0, -0.1); P([[0, 0.55], [0.3, 1.05], [0.8, 1], [0.45, 0.6]], 0x4f9a3a, 0.24); }
+  else if(kind === 'anchor'){ R(-0.13, -0.9, 0.26, 1.5); D(0.3, 10, null, 0.18, 0, 0.8); D(0.13, 8, W, 0.24, 0, 0.8); R(-0.5, 0.25, 1, 0.22); P([[-0.95, -0.2], [-0.75, -0.75], [0, -1.1], [0, -0.8], [-0.55, -0.5]]); P([[0.95, -0.2], [0.75, -0.75], [0, -1.1], [0, -0.8], [0.55, -0.5]]); } else if(kind === 'frond'){ R(-0.05, -1.1, 0.1, 2.1, 0x8a9a4a, 0.2); for(let i = 0; i < 4; i++) for(const s of [-1, 1]) P([[0, -0.6 + i*0.42], [s*(0.95 - i*0.17), -0.15 + i*0.42], [0, -0.35 + i*0.42]]); } }
+/* a round roof in two colors, its panels by turns, and the hem that hangs from it (r its foot, h0 the hem's, h1 the foot's, h2 the point's) */
+function kglTent(T, x, y, r, h0, h1, h2, A, B, n){ n = n || 16; for(let i = 0; i < n; i++){ const a = i/n*6.2832, b = (i + 1)/n*6.2832, m = (a + b)/2, c = i % 2 ? A : B, at = (u, k, h) => [x + Math.cos(u)*k, y + Math.sin(u)*k, h], cm = Math.cos(m), sm = Math.sin(m); if(T.vis(cm, sm, 0)) T.q([at(a, r, h1), at(b, r, h1), at(b, r, h0 + 0.8), at(m, r, h0), at(a, r, h0 + 0.8)], kglShade(T.S, c, [cm, sm, 0])); }
+  const F = []; for(let i = 0; i < n; i++){ const a = i/n*6.2832, b = (i + 1)/n*6.2832, m = (a + b)/2, N = [Math.cos(m)*(h2 - h1), Math.sin(m)*(h2 - h1), r]; if(T.vis(...N)) F.push([x + Math.cos(m), y + Math.sin(m), () => T.q([[x + Math.cos(a)*r, y + Math.sin(a)*r, h1], [x + Math.cos(b)*r, y + Math.sin(b)*r, h1], [x, y, h2]], kglShade(T.S, i % 2 ? A : B, N))]); } T.lay(F); }
+const kglNow = T => T.S.time ? T.S.time.now : 0;
+Object.assign(KGL_OWN, {
+  /* Dottie's, the Sugar Hill carousel she has always run: a small one going round, its horses up and down under a striped top; a lollipop on the nose */
+  dottie: { tail(T){ const { z, pipe } = T, X = -26.4, now = kglNow(T), t = now/1500, HC = [0xffffff, 0xf5a8c0, 0x9fdccc, 0xffffff, 0xc9b0ec];
+      T.turned(X, 0, [[9.4, z - 1], [9.4, z + 1.2, 0xffffff], [9.4, z + 2.6]], 0xe23f5a, 0xf6e6c4);
+      const horse = (a, c, k) => { const b = Math.sin(now/300 + k*2.1)*1.5, r = 6.6, x = X + Math.cos(a)*r, y = Math.sin(a)*r, ux = -Math.sin(a), uy = Math.cos(a), at = (u, h) => [x + ux*u, y + uy*u, z + 11 + b + h], D = _pdk(c, 0.84), M = 0xf2b23a;
+        for(const u of [-2, 1.7]) pipe(at(u, -0.6), at(u + (u > 0 ? 1.7 : -1.3), -4), 1.1, D); pipe(at(-2.4, 0.4), at(-3.8, -1.8), 1, M); pipe(at(-2.1, 0), at(2, 0.2), 3.3, c); pipe(at(1.8, 0.8), at(3, 3.7), 1.9, c); pipe(at(1.1, 1.8), at(2.3, 4.6), 0.8, M); pipe(at(3, 3.8), at(4.5, 3), 1.5, c); pipe(at(-0.6, 1.6), at(0.7, 1.6), 1.2, 0xe23f5a); pipe([x, y, z + 12.4 + b], [x, y, z + 23.4], 0.7, 0xf2c14b); pipe([x, y, z + 2.6], [x, y, z + 9.6 + b], 0.7, 0xf2c14b); };
+      const L = [[X, 0, () => { T.turned(X, 0, [[2.7, z + 2.6, 0xf6e6c4], [2.7, z + 9, 0xe23f5a], [2.7, z + 11, 0xf6e6c4], [2.7, z + 23]], 0xf6e6c4); }]]; for(let i = 0; i < 5; i++){ const a = t + i*1.25664; L.push([X + Math.cos(a)*6.6, Math.sin(a)*6.6, () => horse(a, HC[i], i)]); } T.lay(L);
+      kglTent(T, X, 0, 10.6, z + 21, z + 24.4, z + 32, 0xe23f5a, 0xfff8ec); for(let i = 0; i < 16; i++){ const a = i/16*6.2832; if(T.vis(Math.cos(a), Math.sin(a), 0)) T.dot(X + Math.cos(a)*10.7, Math.sin(a)*10.7, z + 24.2, 0.62, (i + Math.floor(now/260)) % 2 ? 0xffe27a : 0xffffff); }
+      pipe([X, 0, z + 31.6], [X, 0, z + 38], 0.8, 0xf2c14b); const f = Math.sin(now/200)*0.8; T.q([[X, 0, z + 38], [X, 0, z + 34.4], [X - 6, f, z + 36.2]], 0x2fa8b8); T.ball(X, 0, z + 38.4, 1, 0xf2c14b); },
+    deck(T){ const { z } = T; T.disc(25.4, 0, z + 0.1, 5, 0xe23f5a, 20); for(let i = 0; i < 6; i++){ const L = []; for(let k = 0; k <= 5; k++){ const r = k, a = i/6*6.2832 + k*0.32; L.push([25.4 + Math.cos(a)*r, Math.sin(a)*r, z + 0.12]); } for(let k = 5; k >= 0; k--){ const r = k, a = i/6*6.2832 + k*0.32 + 0.52; L.push([25.4 + Math.cos(a)*r, Math.sin(a)*r, z + 0.12]); } T.q(L, 0xfff8ec); } } },
+  /* Percy's, who keeps Old Town's clocks: its brick clock tower, the hands going round, a lantern lit on top; a gear on the nose */
+  percy: { tail(T){ const { z, box } = T, X = -26.4, now = kglNow(T), BR = 0xb0603f, ST = T.c3(0xe0d4b8), w = 6, d = 7.4, h0 = z + 4, h1 = z + 23;
+      box(w + 1.2, d + 2, X, 0, z - 1, h0, ST, 0.4); box(w, d, X, 0, h0, h1, T.c3(BR), 0.2);
+      for(let i = 0; i < 9; i++) for(let k = 0; k < 4; k++){ const y = -d + 0.8 + k*3.6 + (i % 2)*1.7, h = h0 + 0.7 + i*2; if((i*7 + k*5) % 3 === 0) continue; T.band(X - w - 0.03, Math.min(d - 0.4, y), Math.min(d - 0.2, y + 2.4), h, h + 1.1, i*k % 2 ? 0xc4714c : 0x9c5236); }
+      for(let i = 0; i < 9; i++) for(let k = 0; k < 3; k++){ const x = X - w + 0.6 + k*3.8 + (i % 2)*1.5, h = h0 + 0.7 + i*2; if((i*5 + k) % 3) T.side(d + 0.03, x, Math.min(X + w - 0.3, x + 2.4), h, h + 1.1, i % 2 ? 0x9c5236 : 0xa85a3c); }
+      const ft = T.vis(-1, 0, 0) ? -1 : 1, faceOn = (at, r) => { const o = (k, c, e) => { const L = []; for(let i = 0; i < 24; i++) L.push(at(Math.cos(i/24*6.2832)*k, Math.sin(i/24*6.2832)*k, e)); T.q(L, c); }; o(r*1.2, 0xd9a441, 0.1); o(r, 0xfdf6e0, 0.16); for(let i = 0; i < 12; i++){ const a = i/12*6.2832, c = Math.cos(a), s = Math.sin(a), k0 = i % 3 ? 0.8 : 0.68, v = i % 3 ? 0.22 : 0.36; T.q([at(c*r*k0 - s*v, s*r*k0 + c*v, 0.2), at(c*r*0.92 - s*v, s*r*0.92 + c*v, 0.2), at(c*r*0.92 + s*v, s*r*0.92 - c*v, 0.2), at(c*r*k0 + s*v, s*r*k0 - c*v, 0.2)], 0x24201c); }
+        for(const [a, l, v] of [[now/9000, 0.52, 0.5], [now/750, 0.82, 0.32]]){ const c = Math.sin(a), s = Math.cos(a); T.q([at(-c*0.8 - s*v, -s*0.8 + c*v, 0.24), at(c*r*l, s*r*l, 0.24), at(-c*0.8 + s*v, -s*0.8 - c*v, 0.24)], 0x24201c); } o(0.7, 0xb8342e, 0.28); };
+      faceOn((u, v, e) => [X + ft*(w + e), -ft*u, z + 14.6 + v], 5.4); faceOn((u, v, e) => [X + T.ns*-u, T.ns*(d + e), z + 14.6 + v], 4.4);
+      box(w + 1, d + 1, X, 0, h1, h1 + 1.8, ST, 0.2); const R0 = [w + 1.2, d + 1.2], ht = h1 + 9.4; T.lay([[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => T.vis(a*0.75, b*0.75, 0.66)).map(([a, b]) => [X + a, b, () => T.q(a ? [[X + a*R0[0], -R0[1], h1 + 1.8], [X + a*R0[0], R0[1], h1 + 1.8], [X + a*1.8, 1.8, ht], [X + a*1.8, -1.8, ht]] : [[X - R0[0], b*R0[1], h1 + 1.8], [X + R0[0], b*R0[1], h1 + 1.8], [X + 1.8, b*1.8, ht], [X - 1.8, b*1.8, ht]], kglShade(T.S, 0x3f7a68, [a*0.75, b*0.75, 0.66]))]));
+      box(2, 2, X, 0, ht, ht + 1, T.c3(0x2b2e33), 0.1); T.dot(X, 0, ht + 3.2, 5.6, 0xffd86a, 0.2 + 0.05*Math.sin(now/130)); T.turned(X, 0, [[1.7, ht + 1], [1.9, ht + 5]], 0xffe28a); T.turned(X, 0, [[2.6, ht + 5], [0.4, ht + 7.6]], 0x2b2e33); T.ball(X, 0, ht + 8, 0.7, 0xd9a441); },
+    deck(T){ const { z } = T, L = []; for(let i = 0; i < 10; i++) for(const [d, r] of [[-0.3, 4], [-0.18, 5.2], [0.18, 5.2], [0.3, 4]]){ const a = (i + d)/10*6.2832; L.push([25.2 + Math.cos(a)*r, Math.sin(a)*r, z + 0.1]); } T.q(L, 0xd9a441); T.disc(25.2, 0, z + 0.12, 2.6, 0x2f5f48); T.disc(25.2, 0, z + 0.14, 1, 0xf0cc78, 10); } },
+  /* Bex's, who does up scooters on Scooter Row: the back of one, its whitewall spare on a chrome rack, a fan of mirrors and lamps over it, two whips with a tail on each; the roundel on the nose */
+  bex: { tail(T){ const { z, box, pipe } = T, X = -27, CH = 0xe2e7eb, now = kglNow(T), bk = !T.front, hz = z + 12.6;
+      const base = () => { box(6.4, 9.4, X + 0.4, 0, z - 1, z + 2, T.c3(0x2b2e33), 0.8); }, rack = () => { for(const y of [-9, 9]){ pipe([X + 4.4, y, z + 1.6], [X + 4.4, y*0.92, z + 21], 1.7, CH); } pipe([X + 4.4, -8.4, z + 21], [X + 4.4, 8.4, z + 21], 1.8, CH); pipe([X + 4.4, -8.8, z + 12], [X + 4.4, 8.8, z + 12], 1.4, CH); };
+      const spare = () => { const C = []; for(let i = 0; i < 26; i++) C.push([Math.cos(i/26*6.2832)*10, hz + Math.sin(i/26*6.2832)*10]); const f = T.slab(X, 2.3, C, 0x24262b, 0x34373d), e = bk ? -0.06 : 0.06; for(const [r, c, k] of [[8.4, 0xf8f6f0, 1], [6.2, 0x24262b, 2], [5.8, 0xc9ced4, 3], [4.6, 0xeef1f4, 4], [2, 0xe23a44, 5], [1, 0xffffff, 6]]) T.wheel(f + e*k, 0, hz, r, c); for(let i = 0; i < 5; i++){ const a = i*1.2566 + 0.3; T.wheel(f + e*7, Math.cos(a)*3.3, hz + Math.sin(a)*3.3, 0.6, 0x5d646d, 8); } };
+      const fan = () => { const M = [[-1.2, 12.5], [-0.8, 14], [-0.4, 15], [0, 15.6], [0.4, 15], [0.8, 14], [1.2, 12.5]]; M.forEach(([a, l], i) => { const y = Math.sin(a)*l, h = z + 21 + Math.cos(a)*l, x = X + 4.4; pipe([x, Math.sin(a)*3.4, z + 21], [x, y, h], 0.9, CH); T.wheel(x - (bk ? -0.3 : 0.3), y, h, 3, 0x9aa2aa, 16); T.wheel(x + (bk ? -0.3 : 0.3), y, h, 3, CH, 16); T.wheel(x + (bk ? -0.4 : 0.4), y, h, 2.45, bk ? 0xa8d4ea : i % 2 ? 0xf6f4ec : 0xfff0b0, 16); if(bk) T.q([[x - 0.5, y - 1.6, h - 0.2], [x - 0.5, y - 0.4, h + 1.6], [x - 0.5, y + 0.5, h + 1.6], [x - 0.5, y - 1.2, h - 0.9]], 0xf2fafe); });
+        for(const y of [-5.2, 0, 5.2]){ const x = X + 5.4; if(!bk){ T.wheel(x, y, z + 20.6, 2.9, CH, 16); T.wheel(x + 0.1, y, z + 20.6, 2.3, 0xfff3c0, 16); } } };
+      const whips = () => T.lay([-1, 1].map(s => [X + 5, s*10, () => { const b = Math.sin(now/210 + s)*1.2, tx = X - 3 + b, ty = s*12.6; pipe([X + 5, s*9.6, z + 1], [tx, ty, z + 44], 0.8, 0xd8dde2); const L = [[tx, ty, z + 44], [tx - 4, ty + s*0.6, z + 43 + b*0.4], [tx - 8.6, ty + s*0.8 + b, z + 39.6], [tx - 10.6, ty + b, z + 35.6]]; for(let i = 0; i < 3; i++) pipe(L[i], L[i + 1], [2, 3.4, 2.4][i], i < 2 ? 0xe07a2a : 0xfaf4e8); }]));
+      base(); if(bk){ whips(); fan(); rack(); spare(); } else { spare(); rack(); fan(); whips(); } },
+    deck(T){ const { z } = T; T.disc(25.2, 0, z + 0.1, 5.2, 0x2f5fb8, 22); T.disc(25.2, 0, z + 0.12, 3.6, 0xffffff, 20); T.disc(25.2, 0, z + 0.14, 2, 0xe23a44); } },
+  /* Kofi's, up all night at the University's observatory: his telescope on a stack of books, looking about the sky; the Plough on the nose */
+  kofi: { tail(T){ const { z, box, pipe } = T, X = -26.4, now = kglNow(T), yaw = Math.PI*0.72 + Math.sin(now/1900)*0.42, el = 0.6, H = z + 25, c = Math.cos(yaw)*Math.cos(el), s = Math.sin(yaw)*Math.cos(el), v = Math.sin(el), at = l => [X + c*l, s*l, H + v*l];
+      [[7, 10.6, 0, 0.6, 4.4, 0x2f6a9a], [6.2, 9.6, 0.4, -0.5, 3.6, 0xe8a62a], [6.4, 8.6, -0.3, 0.7, 4, 0x3f8a5a]].reduce((h, [a, b, dx, dy, t, col]) => { const x = X + dx; box(a, b, x, dy, h, h + 0.8, T.c3(col), 0.2); box(a - 0.5, b - 0.5, x, dy, h + 0.8, h + t - 0.8, T.c3(0xf6f0de), 0.1); for(const k of [0.36, 0.64]) T.side(Math.abs(0) + b - 0.45 + T.ns*dy, x - a + 0.8, x + a - 0.8, h + t*k, h + t*k + 0.2, 0xcfc6ac); box(a, b, x, dy, h + t - 0.8, h + t, T.c3(col), 0.2); T.band(x - a - 0.02, dy - b, dy + b, h, h + t, col); T.band(x - a - 0.05, dy - b*0.5, dy + b*0.5, h + t*0.34, h + t*0.66, 0xf4e6b8); return h + t; }, z - 1);
+      const zb = z + 11, legs = near => { for(const a of [0.5, 2.6, 4.71]) if((T.vis(Math.cos(a), Math.sin(a), 0)) === near) pipe([X + Math.cos(a)*5, Math.sin(a)*5, zb], [X, 0, H - 2], 1.8, 0x8a5530); };
+      const tube = () => { const seg = [[-12, -9, 3, 0x2b2e33], [-9, -1, 5, 0xc9912e], [-1, 0.4, 6.6, 0x7a2436], [0.4, 12, 6.4, 0xe0ac44], [12, 15.6, 8, 0x7a2436]], up = T.vis(c, s, v); (up ? seg : seg.slice().reverse()).forEach(([a, b, w, col]) => pipe(at(a), at(b), w, col)); if(up){ const n = 16, L = k => { const o = []; for(let i = 0; i < n; i++){ const t = i/n*6.2832, p = Math.cos(t)*k, q = Math.sin(t)*k, e = at(15.7); o.push([e[0] - Math.sin(yaw)*p - Math.cos(yaw)*v*q, e[1] + Math.cos(yaw)*p - Math.sin(yaw)*v*q, e[2] + Math.cos(el)*q]); } return o; }; T.q(L(4), 0x4a1420); T.q(L(3.3), 0x9fd4f0); T.q(L(1.4), 0xe8f8ff); } };
+      legs(false); T.ball(X, 0, H - 2.4, 2.2, 0x2b2e33); legs(true); tube(); },
+    deck(T){ const { z } = T, P = [[21.4, -5], [22.6, -2.6], [23, 0], [24, 2.4], [23.8, 5], [27.2, 5], [27.4, 2.2]]; for(const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]){ const [x0, y0] = P[a], [x1, y1] = P[b], l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0)/l*0.2, ny = (x1 - x0)/l*0.2; T.q([[x0 + nx, y0 + ny, z + 0.1], [x1 + nx, y1 + ny, z + 0.1], [x1 - nx, y1 - ny, z + 0.1], [x0 - nx, y0 - ny, z + 0.1]], 0xf0c04a); }
+      for(const [x, y] of P){ const L = []; for(let i = 0; i < 10; i++){ const a = i/10*6.2832, r = i % 2 ? 0.5 : 1.25; L.push([x + Math.cos(a)*r, y + Math.sin(a)*r, z + 0.13]); } T.q(L, 0xffffff); } } },
+  /* Hoist's, off the Warehouse District's floor: a fork lift's mast and its forks, a crate going up and down on them, an amber lamp; a stripe across the nose */
+  hoist: { tail(T){ const { z, box, pipe } = T, now = kglNow(T), M = -20.6, YL = 0xf2b62a, u = (Math.sin(now/1100) + 1)/2, k = u*u*(3 - 2*u), h = z + 3.4 + k*9, WD = 0xc99a62;
+      const base = () => { box(4.4, 11, -20.6, 0, z - 1, z + 3, T.c3(0x3a3f46), 0.6); }, mast = () => { const O = [-T.ns, T.ns]; for(const s of O) box(1.4, 1.2, M, s*7.6, z + 3, z + 34, T.c3(0x2f343a), 0.1); for(const s of O) box(1, 0.8, M, s*5.4, h + 4, h + 25, T.c3(0x8d959c), 0.1); box(1.5, 8.6, M, 0, z + 33, z + 35, T.c3(YL), 0.2); pipe([M, 0, z + 4], [M, 0, h + 20], 1.8, 0xc9ced4); box(1.2, 7, M, 0, h + 23.4, h + 25, T.c3(0x8d959c), 0.1); };
+      const carr = () => { box(0.8, 8.8, M - 2.2, 0, h, h + 2, T.c3(YL), 0.1); box(0.8, 8.8, M - 2.2, 0, h + 7, h + 9, T.c3(YL), 0.1); }, forks = () => { for(const s of [-T.ns*4.4, T.ns*4.4]) box(6.4, 1.1, M - 8.6, s, h - 0.9, h, T.c3(0x565d65), 0.1); };
+      const crate = () => { const x = M - 9, a = 5.8, b = 8.6, t = 13, F = X => { T.band(X, -b + 1.4, b - 1.4, h + 1.6, h + t - 1.6, 0xb5854e); for(const q of [-3.4, 0, 3.4]) T.band(X - 0.03, q - 0.15, q + 0.15, h + 1.6, h + t - 1.6, 0x8a6236); if(T.vis(-1, 0, 0)) for(const y of [-3, 3]) T.q([[X - 0.06, y - 0.7, h + 3], [X - 0.06, y + 0.7, h + 3], [X - 0.06, y + 0.7, h + 6.4], [X - 0.06, y + 2, h + 6.4], [X - 0.06, y, h + 9.4], [X - 0.06, y - 2, h + 6.4], [X - 0.06, y - 0.7, h + 6.4]], 0xd8352a); }; box(a, b, x, 0, h, h + t, T.c3(WD), 0.2); F(x - a - 0.04); T.side(b + 0.04, x - a + 1.2, x + a - 1.2, h + 1.6, h + t - 1.6, 0xb5854e); T.side(b + 0.08, x - 0.8, x + 0.8, h + 1.6, h + t - 1.6, WD); for(const q of [-4.4, 0, 4.4]) T.q([[x - a, q - 0.12, h + t + 0.05], [x + a, q - 0.12, h + t + 0.05], [x + a, q + 0.12, h + t + 0.05], [x - a, q + 0.12, h + t + 0.05]], 0x8a6236); };
+      base(); if(T.front){ forks(); crate(); carr(); mast(); } else { mast(); carr(); forks(); crate(); } T.beacon(M, 0, z + 35, 0xffa51e); },
+    deck(T){ const { z } = T; for(let i = 0; i < 6; i++){ const y = -6.6 + i*2.3; T.q([[21.4, y, z + 0.1], [21.4, y + 1.2, z + 0.1], [27.6, y*0.9 + 2.9, z + 0.1], [27.6, y*0.9 + 1.7, z + 0.1]].map(p => [p[0], Math.max(-6.4, Math.min(6.4, p[1])), p[2]]), i % 2 ? 0xf4f2ec : 0xf2b62a); } } },
+  /* Imani's, who paints the evening from Sunset Terrace: her easel and today's sunset on it, her pots of color and brushes; a palette on the nose */
+  imani: { tail(T){ const { z, box, pipe } = T, X = -24.6, WD = 0xb07c48, now = kglNow(T), h0 = z + 10.4, h1 = z + 33, W = 11.6, f = X - 0.9;
+      const tray = () => box(7.2, 11.2, -26.4, 0, z - 1, z + 2, T.c3(0x8a5a34), 0.6), legs = () => { pipe([X + 5.4, 0, z + 2], [X + 0.8, 0, z + 38], 1.7, _pdk(WD, 0.85)); }, front = () => { for(const s of [-T.ns, T.ns]) pipe([X, s*9, z + 2], [X, s*2, z + 39.6], 1.8, WD); box(1.8, 10, X - 0.6, 0, z + 8.8, z + 10.4, T.c3(WD), 0.1); };
+      const canvas = () => { box(0.8, W, X, 0, h0, h1, T.c3(0xf4efe2), 0.05); if(!T.vis(-1, 0, 0)){ const x = X + 0.9; T.q([[x, -W, h0], [x, W, h0], [x, W, h1], [x, -W, h1]], 0xe6dcc4); for(const [a, b, c, d] of [[-W, W, h0, h0 + 1.4], [-W, W, h1 - 1.4, h1], [-W, -W + 1.4, h0, h1], [W - 1.4, W, h0, h1], [-0.7, 0.7, h0, h1]]) T.q([[x + 0.05, a, c], [x + 0.05, b, c], [x + 0.05, b, d], [x + 0.05, a, d]], WD); return; }
+        const S0 = [0x5a3a8a, 0x8a4a9a, 0xc85a8a, 0xf0705a, 0xff9a4a, 0xffc860], hz = h0 + 8.4, w = W - 0.9, dh = (h1 - 0.8 - hz)/6; S0.forEach((c, i) => T.band(f, -w, w, h1 - 0.8 - (i + 1)*dh, h1 - 0.8 - i*dh + (i ? 0.1 : 0), c)); const L = [], n = 18; for(let i = 0; i <= n; i++) L.push([f - 0.05, Math.cos(i/n*Math.PI)*5.8, hz + Math.sin(i/n*Math.PI)*5.8]); T.q(L, 0xfff0a0); const L2 = L.map(p => [f - 0.08, p[1]*0.8, hz + (p[2] - hz)*0.8]); T.q(L2, 0xffd84a);
+        T.band(f - 0.1, -w, w, h0 + 0.8, hz, 0x3a4a8a); for(const [y, hh, l, c] of [[0, 7, 4.8, 0xffd84a], [0.6, 5.6, 3.8, 0xff9a4a], [-0.5, 4.2, 2.8, 0xffc860], [0.4, 2.8, 1.8, 0xff9a4a], [-7.6, 5, 2, 0x5a6ab0], [7.4, 3.6, 2.2, 0x5a6ab0]]) T.band(f - 0.13, y - l, y + l, h0 + hh, h0 + hh + 0.7, c); T.q([[-w, 8.4], [-w, 13], [-w + 3, 12], [-w + 5.4, 9.6], [-w + 7, 8.4]].map(([y, h]) => [f - 0.13, y, h0 + h]), 0x3a2a5a); };
+      const pots = () => T.lay([[-31, -7.6, 0xe23a44, 1], [-31.4, -2.6, 0xffc83a, 0], [-31, 2.6, 0x2fa8b8, 0], [-31.4, 7.6, 0xf4f2ec, 2]].map(([x, y, c, br]) => [x, y, () => { T.turned(x, y, [[1.9, z + 2], [1.9, z + 5.6]], 0xdfe4e8, 0xb4bcc4); T.disc(x, y, z + 5.65, 1.5, br ? 0x4a5058 : c, 12); T.turned(x, y, [[1.95, z + 3], [1.95, z + 4.6]], c); if(br) for(const [dx, dy, l, k] of [[-0.6, -1, 7, 0xe23a44], [0.4, 0.2, 8.4, 0x5a3a7a], [-0.2, 1.2, 6.6, 0x2fa8b8]]){ pipe([x, y + dy*0.3, z + 5.4], [x + dx, y + dy, z + 5.4 + l*0.72], 0.7, 0xe8c890); pipe([x + dx, y + dy, z + 5.4 + l*0.72], [x + dx*1.3, y + dy*1.3, z + 5.4 + l], 1.3, k); } }]));
+      tray(); if(T.front){ pots(); front(); canvas(); legs(); } else { legs(); front(); canvas(); T.lay([[X - 0.6, 0, () => box(1.4, 3, X - 0.6, 0, h1, h1 + 1.6, T.c3(WD), 0.1)]]); pots(); } },
+    deck(T){ const { z } = T, L = []; for(let i = 0; i < 24; i++){ const a = i/24*6.2832; L.push([25 + Math.cos(a)*4.1 - (Math.abs(a - 4) < 0.5 ? -1.4 : 0), Math.sin(a)*6.2, z + 0.1]); } T.q(L, 0xe8c890); T.disc(23.4, -2.8, z + 0.12, 0.9, 0x5a3a7a, 10); [[26.8, -3.4, 0xe23a44], [27.6, -0.6, 0xffc83a], [27, 2.4, 0x3f9a5a], [24.8, 4.2, 0x2f7fd0], [22.6, 2.6, 0xffffff]].forEach(([x, y, c]) => T.disc(x, y, z + 0.13, 1.05, c, 10)); } },
+  /* Magnus's, the Bluffs' climber: his great pack stood up behind him, bedroll over it, his rope and two axes on its back, a flag for the top; a peak on the nose */
+  magnus: { tail(T){ const { z, box, pipe } = T, X = -26.2, now = kglNow(T), PK = 0xe8a52a, DK = 0xb87a1a, B = X - 6.3;
+      const flag = () => { const y = -T.ns*7.4, x = X + 4.4; pipe([x, y, z], [x, y, z + 46], 1.1, 0xe4e7ea); const n = 5, at = i => [x - i/n*10, y + Math.sin(now/170 - i)*1.1*(i/n), z + 45.6 - i*0.2]; for(let i = 0; i < n; i++){ const a = at(i), b = at(i + 1); T.q([a, b, [b[0], b[1], b[2] - 7], [a[0], a[1], a[2] - 7]], i % 2 ? 0xe8402e : 0xf2543e); } T.ball(x, y, z + 46.4, 0.9, 0xf2c14b); };
+      const pack = () => { box(6.2, 8.8, X, 0, z - 1, z + 24, T.c3(PK), 1.6); for(const s of [-T.ns, T.ns]) box(3.6, 1.5, X - 0.4, s*9.8, z + 1, z + 11, T.c3(DK), 0.6); T.side(8.85, X - 1, X + 0.2, z + 11, z + 24, 0x3a3f46); };
+      const lid = () => { box(6.9, 9.3, X, 0, z + 23, z + 27, T.c3(0x2f4a5a), 1.4); for(const y of [-5, 5]) { T.band(X - 6.95, y - 0.7, y + 0.7, z + 20.6, z + 26.6, 0x1f2a32); T.band(X - 7, y - 0.9, y + 0.9, z + 20.4, z + 21.8, 0xc9ced4); } };
+      const roll = () => { T.drumY(X, z + 30.6, 3.7, -10.6, 10.6, 0x3f9a8a, 0x5ab8a8); const n = T.ns; for(const r of [2.6, 1.3]) { const L = []; for(let i = 0; i < 14; i++) L.push([X + Math.cos(i/14*6.2832)*r, n*10.65, z + 30.6 + Math.sin(i/14*6.2832)*r]); T.q(L, r > 2 ? 0x3f9a8a : 0x5ab8a8); } for(const y of [-6, 6]) T.drumY(X, z + 30.6, 3.85, y - 0.7, y + 0.7, 0x1f2a32); };
+      const back = () => { if(!T.vis(-1, 0, 0)) return; T.band(B, -6.4, 6.4, z + 1, z + 5.4, DK); for(const s of [-1, 1]){ const p = (u, v) => [B - 0.3, s*(u), z + v]; T.q([p(8, 1.6), p(6.8, 1.6), p(5.4, 17), p(6.6, 17.2)], 0x7a4a2a); T.q([p(8.7, 13.2), p(7.6, 16.6), p(5.4, 18.9), p(1.2, 18.6), p(1.2, 17.2), p(5, 16.4)], 0xe8edf0); T.q([p(7.8, -0.4), p(7.2, -0.4), p(6.7, 2), p(8.1, 2)], 0xe8edf0); }
+        for(const [r, c] of [[5.6, 0xd8432e], [4.9, 0xf26a4a], [4.3, 0xd8432e], [3.7, 0xf26a4a], [3.1, 0xd8432e], [2.5, PK]]) T.wheel(B - 0.4 - (5.6 - r)*0.03, 0, z + 10.8, r, c); T.band(B - 0.6, -0.9, 0.9, z + 13, z + 16.8, 0xd8432e); T.band(B - 0.62, -0.9, 0.9, z + 14, z + 14.5, 0x9a2c1e); T.band(B - 0.62, -0.9, 0.9, z + 15.3, z + 15.8, 0x9a2c1e); };
+      flag(); pack(); back(); lid(); roll(); },
+    deck(T){ const { z } = T, q = (L, c, d) => T.q(L.map(([x, y]) => [50 - x, y, z + d]), c); q([[21, -6], [21, 6], [24.6, 3.4], [23.6, 2.4], [29, -0.6]], 0x2f4a5a, 0.1); q([[29, -0.6], [26, -2.5], [26.8, -1.2], [25.6, -0.3], [26.7, 0.5], [26, 1.3]], 0xffffff, 0.12); } },
+  /* Delphine's, who runs the cable car up Meridian Heights: the back of her car, its windows lit, its lamp and gong; the cable's slot down the nose */
+  delphine: { tail(T){ const { z, box, pipe } = T, X = -26.2, now = kglNow(T), CR = 0xf6e8c4, PL = 0x7e4a88, a = 6.6, b = 10.4, h0 = z - 1, h1 = z + 9, h2 = z + 20, GL = 0xffe9a8;
+      box(a + 0.6, b + 0.5, X, 0, h0, z + 1, T.c3(0x2b2e33), 0.4); box(a, b, X, 0, z + 1, h1, T.c3(PL), 0.5); T.band(X - a - 0.04, -b + 0.8, b - 0.8, z + 2.2, z + 2.9, 0xf2c14b); T.band(X - a - 0.04, -b + 0.8, b - 0.8, z + 7.4, z + 8.1, 0xf2c14b); T.side(b + 0.04, X - a + 0.8, X + a - 0.8, z + 2.2, z + 2.9, 0xf2c14b); T.side(b + 0.04, X - a + 0.8, X + a - 0.8, z + 7.4, z + 8.1, 0xf2c14b);
+      box(a - 0.1, b - 0.1, X, 0, h1, h2, T.c3(CR), 0.4); const e = X - a + 0.05; for(const [y0, y1] of [[-9.2, -3.6], [-2.8, 2.8], [3.6, 9.2]]){ T.band(e, y0, y1, h1 + 1.2, h2 - 1.4, 0x6a4a34); T.band(e - 0.04, y0 + 0.5, y1 - 0.5, h1 + 1.7, h2 - 1.9, GL); if(T.vis(-1, 0, 0)) T.q([[e - 0.08, y0 + 1, h1 + 3], [e - 0.08, y0 + 3.4, h2 - 2.4], [e - 0.08, y0 + 4.4, h2 - 2.4], [e - 0.08, y0 + 2, h1 + 3]], 0xfff8dc); }
+      for(const [x0, x1] of [[-5.6, -0.4], [0.4, 5.6]]){ T.side(b - 0.05, X + x0, X + x1, h1 + 1.2, h2 - 1.4, 0x6a4a34); T.side(b, X + x0 + 0.5, X + x1 - 0.5, h1 + 1.7, h2 - 1.9, GL); }
+      if(!T.front){ T.wheel(X - a - 0.2, 0, z + 5.2, 2.5, 0xd9a441, 16); T.wheel(X - a - 0.3, 0, z + 5.2, 1.9, 0xfff6d0, 16); }
+      box(a + 1.1, b + 1.3, X, 0, h2, h2 + 1.8, T.c3(PL), 0.8); box(a - 1.8, b - 2.2, X, 0, h2 + 1.8, h2 + 4.8, T.c3(CR), 0.3); for(let i = 0; i < 5; i++){ const y = -6.4 + i*3.2; T.band(X - a + 1.75, y - 1.1, y + 1.1, h2 + 2.5, h2 + 4.2, GL); } for(let i = 0; i < 2; i++) T.side(b - 2.15, X - 3.6 + i*4, X - 0.4 + i*4, h2 + 2.5, h2 + 4.2, GL); box(a - 0.8, b - 1.2, X, 0, h2 + 4.8, h2 + 6.2, T.c3(PL), 0.8);
+      const sw = Math.sin(now/210)*0.35, H = h2 + 13; pipe([X, -3, h2 + 6.2], [X, -3, H], 1.1, 0x6a4a34); pipe([X, 3, h2 + 6.2], [X, 3, H], 1.1, 0x6a4a34); pipe([X, -3.4, H], [X, 3.4, H], 1.2, 0x6a4a34); const y = Math.sin(sw)*3; T.turned(X, y, [[2.5, H - 5.4], [2, H - 4], [1.7, H - 2], [0.6, H - 0.7]], 0xe0a92e, 0xf6d77a); T.dot(X, y*1.5, H - 5.7, 0.7, 0x8a6a1e); },
+    deck(T){ const { z } = T; for(const [y, w, c] of [[-4.6, 0.5, 0xc9ced4], [4.6, 0.5, 0xc9ced4], [0, 1, 0x2b2e33]]) T.q([[20.6, y - w, z + 0.1], [28.8, y*0.94 - w, z + 0.1], [28.8, y*0.94 + w, z + 0.1], [20.6, y + w, z + 0.1]], c); T.q([[20.6, -0.3, z + 0.13], [28.8, -0.3, z + 0.13], [28.8, 0.3, z + 0.13], [20.6, 0.3, z + 0.13]], 0xf2c14b); } },
+  /* Saffron's stall on Grocer Avenue: its striped awning on four posts, oranges, limes, tomatoes and aubergines heaped under it; a slice of orange on the nose */
+  saffron: { tail(T){ const { z, box, pipe } = T, X = -26.4, G = 0x3f8a46, W = 0xfdf8ea, now = kglNow(T), w = 7.6, d = 11.4, hf = z + 34, hb = z + 28.4;
+      const posts = near => T.lay([[-6.6, -10.6], [6.6, -10.6], [-6.6, 10.6], [6.6, 10.6]].filter(([x, y]) => T.vis(x > 0 ? 0.4 : -0.4, y > 0 ? 1 : -1, 0) === near).map(([x, y]) => [X + x, y, () => pipe([X + x, y, z + 1], [X + x, y, x > 0 ? hf : hb + 0.6], 1.6, 0x9a6a3c)]));
+      const top = (x, y) => z + 8.6 + (x - X + 7)*0.32; const bench = () => { box(7.2, 11.2, X, 0, z - 1, z + 8, T.c3(0xb5854e), 0.4); for(const h of [2, 5]){ T.band(X - 7.24, -10.8, 10.8, z + h, z + h + 0.4, 0x8a6236); T.side(11.24, X - 6.8, X + 6.8, z + h, z + h + 0.4, 0x8a6236); } for(const y of [-5.6, 0, 5.6]) T.band(X - 7.28, y - 0.4, y + 0.4, z - 0.6, z + 7.6, 0x9a6a3c); };
+      const C = [0xf28a1e, 0x9ac83a, 0xe23c30, 0x7a4a9a], heap = () => { const L = []; for(let i = 0; i < 4; i++) for(let r = 0; r < 4; r++) for(let k = 0; k < 2; k++){ const x = X - 5.4 + r*3.3 + (k ? 0.6 : 0), y = -8.4 + i*5.6 + (k ? 1.35 : -1.35); L.push([x, y, () => { T.ball(x, y, top(x) + 0.6, 1.75, C[i]); T.dot(x - 0.6, y - 0.4, top(x) + 1.7, 0.4, 0xffffff, 0.5); }]); } for(const y of [-5.6, 0, 5.6]) L.push([X, y, () => T.q([[X - 7, y, z + 8], [X + 6.6, y, z + 8], [X + 6.6, y, z + 14], [X - 7, y, z + 9.6]], 0xc99a62)]); T.lay(L); };
+      const awn = () => { const n = 9, s = 2*(d + 1)/n, x0 = X - w - 2, x1 = X + w; if(T.vis(1, 0, 0)) for(let i = 0; i < n; i++){ const y = -d - 1 + i*s; T.q([[x1, y, hf], [x1, y + s, hf], [x1, y + s, hf - 2.4], [x1, y + s/2, hf - 3.4], [x1, y, hf - 2.4]], kglShade(T.S, i % 2 ? W : G, [1, 0, 0])); }
+        for(let i = 0; i < n; i++){ const y = -d - 1 + i*s; T.q([[x0, y, hb], [x0, y + s, hb], [x1, y + s, hf], [x1, y, hf]], kglShade(T.S, i % 2 ? W : G, [-(hf - hb), 0, x1 - x0])); } T.q([[x0, T.ns*(d + 1), hb], [x1, T.ns*(d + 1), hf], [x1, T.ns*(d + 1), hf - 2.4], [x0, T.ns*(d + 1), hb - 2.4]], kglShade(T.S, G, [0, T.ns, 0]));
+        if(T.vis(-1, 0, 0)) for(let i = 0; i < n; i++){ const y = -d - 1 + i*s, f = Math.sin(now/180 + i*0.8)*0.35; T.q([[x0, y, hb], [x0, y + s, hb], [x0 - f, y + s, hb - 2.6], [x0 - f, y + s/2, hb - 3.8], [x0 - f, y, hb - 2.6]], kglShade(T.S, i % 2 ? W : G, [-1, 0, 0])); } };
+      posts(false); bench(); heap(); posts(true); awn(); },
+    deck(T){ const { z } = T; T.disc(25.2, 0, z + 0.1, 5.2, 0xf27a1e, 22); T.disc(25.2, 0, z + 0.12, 4.6, 0xfff0d0, 22); for(let i = 0; i < 8; i++){ const a = i/8*6.2832, p = (d, r) => [25.2 + Math.cos(a + d)*r, Math.sin(a + d)*r, z + 0.14]; T.q([p(0, 0.6), p(-0.3, 3.6), p(-0.16, 4.2), p(0.16, 4.2), p(0.3, 3.6)], 0xff9a2e); } } },
+  /* Barnaby's, the Little Harbor tug's: her wheelhouse, a banded funnel puffing, tires hung round her stern, a life ring; an anchor on the nose */
+  barnaby: { tail(T){ const { z, box, pipe } = T, X = -26, now = kglNow(T), WH = 0xf8f4ea, BK = 0x24303c;
+      const hull = () => { box(7.6, 11.4, X, 0, z - 1, z + 6, T.c3(BK), 1.2); T.band(X - 7.65, -10, 10, z + 4.6, z + 5.6, 0xf4f2ec); T.side(11.45, X - 6.2, X + 6.2, z + 4.6, z + 5.6, 0xf4f2ec); box(7.9, 11.7, X, 0, z + 6, z + 7.2, T.c3(0xc99a5e), 1.2); if(T.vis(-1, 0, 0)) for(const y of [-7, 0, 7]){ pipe([X - 7.9, y, z + 6.6], [X - 7.9, y, z + 4], 0.7, 0xd9c79a); T.wheel(X - 7.9, y, z + 1.8, 3, 0x14161a, 18); T.wheel(X - 7.95, y, z + 1.8, 2.6, 0x59616a, 18); T.wheel(X - 8, y, z + 1.8, 1.5, 0x14161a, 14); } };
+      const cab = () => { const x = X + 1.6, a = 4.6, b = 7.4, h = z + 7.2, t = z + 23; box(a, b, x, 0, h, t, T.c3(WH), 0.4); for(const [y0, y1] of [[-6.4, -2.4], [-2, 2], [2.4, 6.4]]){ T.band(x - a - 0.04, y0, y1, t - 6.6, t - 1.6, 0x8a5a34); T.band(x - a - 0.08, y0 + 0.4, y1 - 0.4, t - 6.2, t - 2, 0x9fd0e0); if(T.vis(-1, 0, 0)) T.q([[x - a - 0.1, y0 + 0.8, t - 5.8], [x - a - 0.1, y0 + 2, t - 2.4], [x - a - 0.1, y0 + 2.8, t - 2.4], [x - a - 0.1, y0 + 1.6, t - 5.8]], 0xe4f6fc); } T.side(b + 0.04, x - 3.4, x + 3.4, t - 6.6, t - 1.6, 0x8a5a34); T.side(b + 0.08, x - 3, x + 3, t - 6.2, t - 2, 0x9fd0e0); if(T.front) for(const [y0, y1] of [[-6.4, -0.4], [0.4, 6.4]]) T.q([[x + a + 0.05, y0, t - 6.4], [x + a + 0.05, y1, t - 6.4], [x + a + 0.05, y1, t - 1.8], [x + a + 0.05, y0, t - 1.8]], 0x9fd0e0);
+        if(T.vis(-1, 0, 0)){ const n = 16, R = 3.6, r = 2, cy = 0, ch = h + 4.4, e = x - a - 0.15; for(let i = 0; i < n; i++){ const p = (u, k) => [e, cy + Math.cos(u)*k, ch + Math.sin(u)*k], u0 = i/n*6.2832, u1 = (i + 1)/n*6.2832; T.q([p(u0, R), p(u1, R), p(u1, r), p(u0, r)], (i >> 1) % 2 ? 0xffffff : 0xe23a2e); } }
+        box(a + 1.4, b + 1.4, x, 0, t, t + 1.8, T.c3(0xe0522a), 0.8); };
+      const fun = () => { const x = X + 1.6, h = z + 24.8; T.turned(x, 0, [[3.4, h, BK], [3.4, h + 2.6, 0xf2c14b], [3.4, h + 6, BK], [3.4, h + 9.4], [3.8, h + 9.4], [3.8, h + 10.6]], BK, 0x0e1014); for(let i = 0; i < 4; i++){ const u = (now/1500 + i/4) % 1; T.dot(x - u*15, Math.sin((u + i)*5)*2, h + 12 + u*15, 2.2 + u*4, 0xeceff1, 0.55*(1 - u)); } };
+      const lamps = () => T.lay([[-1, 0xff4a3a], [1, 0x3fd06a]].map(([s, c]) => [X + 1.6, s*7, () => { T.turned(X + 1.6, s*7, [[1.2, z + 24.8], [1.2, z + 25.6]], 0x2b2e33); T.ball(X + 1.6, s*7, z + 26.6, 1.3, c); }]));
+      hull(); cab(); const L = [[X + 1.6, 0, fun]]; lamps(); T.lay(L); },
+    deck(T){ const { z } = T, C = 0xf4f2ec, q = L => T.q(L.map(([x, y]) => [50 - x, y, z + 0.1]), C); q([[21.6, -0.7], [27.4, -0.7], [27.4, 0.7], [21.6, 0.7]]); q([[26, -2.8], [26.9, -2.8], [26.9, 2.8], [26, 2.8]]); T.disc(21.6, 0, z + 0.1, 1.5, C, 12); T.disc(21.6, 0, z + 0.13, 0.7, 0xe0522a, 10); for(const s of [-1, 1]) q([[24.6, s*5.4], [23, s*5.9], [22.6, s*4.6], [21.6, s*2.6], [20.8, 0], [22.3, 0], [22.9, s*2], [23.6, s*3.8], [23.2, s*4]]); } },
+  /* Sprig's, the gardener of Palm Gardens: a palm in a glazed pot, coconuts and all, swaying, a watering can beside it; a leaf on the nose */
+  sprig: { tail(T){ const { z, box, pipe } = T, X = -26, now = kglNow(T), sw = Math.sin(now/700)*1.4, PT = 0x2f8fa0, H = z + 34, tp = [X - 1 + sw*0.5, sw, H];
+      box(7.2, 11, X, 0, z - 1, z + 1.6, T.c3(0x8a5a34), 0.8);
+      const pot = () => { T.turned(X, 0, [[4.8, z + 1.6], [6.4, z + 5.4], [7, z + 9.4]], PT); T.turned(X, 0, [[6.35, z + 5], [6.65, z + 6.8]], 0xf6ecd4, PT); T.turned(X, 0, [[7.6, z + 9.4], [7.6, z + 11.4]], 0x3aa4b4, 0x5a4030); }, bend = u => [X + Math.sin(u*2.4)*1.6 - u*(1 - sw*0.5), sw*u*u, z + 11 + u*(H - z - 11)];
+      const trunk = () => { const n = 9; for(let i = 0; i < n; i++){ const a = bend(i/n), b = bend((i + 1)/n); pipe(a, b, 3.6 - i*0.14, i % 2 ? 0xa87a4a : 0x96683c); } };
+      const E = bend(1), fr = []; for(let i = 0; i < 9; i++){ const a = i/9*6.2832 + 0.3, c = Math.cos(a), s = Math.sin(a), l = 13 + (i % 3)*1.4, g = Math.sin(now/420 + i*1.7)*0.8; fr.push([E[0] + c*6, E[1] + s*6, () => { const n = 5, P = k => { const u = k/n; return [E[0] + c*l*u, E[1] + s*l*u, E[2] + 1 + Math.sin(u*2.5)*6.6 - u*u*9.6 + g*u]; }, w = k => [0.7, 2.8, 3.5, 3, 1.8, 0.1][k]; for(const sd of [-1, 1]) for(let k = 0; k < n; k++){ const A = P(k), B = P(k + 1), o = (Q, m) => [Q[0] - s*sd*w(m), Q[1] + c*sd*w(m), Q[2] - w(m)*0.42]; const lt = -s*sd*0.5 - c*sd*0.2; T.q([A, B, o(B, k + 1), o(A, k)], [0x3f9a48, 0x57b254, 0x4aa64e][i % 3] && _pmix([0x3f9a48, 0x57b254, 0x4aa64e][i % 3], lt > 0 ? 0xffffff : 0x0a2a1a, Math.abs(lt)*0.34)); } const C0 = P(0); for(let k = 0; k < n; k++){ const A = P(k), B = P(k + 1); pipe(A, B, 0.6, 0xa8cc6a); } }]); }
+      const nuts = [[1.8, 1.2], [-1.6, 1.8], [-0.6, -2.2]].map(([x, y]) => [E[0] + x*0.3, E[1] + y*0.3, () => T.ball(E[0] + x, E[1] + y, E[2] - 1.2, 1.9, 0x7a4a26)]);
+      const can = () => { const y = T.ns*0 + 8.6, x = X - 3.6, GN = 0xf2c23a; T.turned(x, y, [[2.3, z + 1.6], [2.1, z + 6.2]], GN, 0x8a6a1e); pipe([x - 1.8, y, z + 3], [x - 5, y, z + 6.6], 1, GN); T.ball(x - 5.2, y, z + 6.8, 1.1, 0xd9a42a); let a = null; for(let i = 0; i <= 5; i++){ const t = i/5*Math.PI, b = [x + 1 + Math.sin(t)*2.6, y, z + 2.6 + i*1]; if(a) pipe(a, b, 0.8, 0xd9a42a); a = b; } };
+      const flw = () => T.lay([[X + 2, -8.8, 0xff7aa0], [X - 3.6, -8.6, 0xffc83a]].map(([x, y, c]) => [x, y, () => { T.turned(x, y, [[1.5, z + 1.6], [2.1, z + 4.6]], 0xc4683f, 0x5a4030); pipe([x, y, z + 4.6], [x, y, z + 8], 0.8, 0x4c8a44); for(let i = 0; i < 5; i++){ const a = i*1.2566; T.dot(x, y + Math.cos(a)*1.3, z + 8.8 + Math.sin(a)*1.3, 1.05, c); } T.dot(x - (T.front ? -0.2 : 0.2), y, z + 8.8, 0.8, 0xfff3b0); }]));
+      T.lay([[X, 0, () => { pot(); trunk(); }], [X - 3.6, 8.6, can], [X, -8.7, flw]]); T.lay(fr.concat(nuts)); },
+    deck(T){ const { z } = T, at = (u, v) => [25.2 + u, v, z + 0.1], L = []; for(const [u, v] of [[-4.6, 0], [-4, -2.6], [-2.8, -4.8], [-2, -3], [-1.2, -5.6], [0.2, -3.2], [1, -4.6], [2, -2.4], [2.8, -3], [4.4, 0]]) L.push([u, v]); T.q(L.concat(L.slice(1, -1).reverse().map(([u, v]) => [u, -v])).map(([u, v]) => at(u, v)), 0x57b254); T.q([[-5.4, -0.25], [4, -0.12], [4, 0.12], [-5.4, 0.25]].map(([u, v]) => [25.2 + u, v, z + 0.13]), 0xc8e88a); for(const s of [-1, 1]) for(const u of [-2.6, -0.4, 1.8]) T.q([[u, 0], [u + 0.35, 0], [u - 0.3, s*2.6]].map(([a, b]) => [25.2 + a, b, z + 0.13]), 0xc8e88a); } } });
+/* (end of the top racers) */
 const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, grip: [27, 34], foot: [45, 10], toe: 0.7, half: 16, tilt: 0.5, wide: 1, tall: 1, well: 19 };
 /* A KART TO FIT ITS DRIVER (Sir, 2026-12-31: "Long stride and bare frame both look silly in there carts can we customize them to fit better?"): fit in KGL_DRIVERS, over KGL_SEAT -- sit, foot and grip as there, wide, tall: the seat's
    width and its back's height, well: where the foot well ends along the kart, tube: rails beside the legs instead of panels, rim: the steering wheel's color. */
@@ -289651,7 +290170,15 @@ function kgvDrive(ow){ if(!KGV.on || RK.stage !== 'live') return null; const f =
   return at(f + (dr ? dr*(KGP.drift[0] + KGP.drift[1]*s*dr) : s*KGP.steer), kgpGas() || (Math.abs(ow.vel) > 0.05 && (dr || Math.abs(s) > 0.02)) ? 1 : 0); }
 /* on the gas: held, or a boost has him */
 function kgpGas(){ const n = scn().time.now; return (kgpHas('gas') && !kgpHas('brake')) || n < kglFast() || n < ((KGL.hand || {}).fullT || 0); }
-function kgpHopZ(now){ const h = KGL.hop, u = h ? (now - h.t)/KGP.hopMs : 1; return u > 0 && u < 1 ? KGP.hopZ*4*u*(1 - u) : 0; }
+function kgpHopZ(now){ const h = KGL.hop, u = h ? (now - h.t)/KGP.hopMs : 1; return (u > 0 && u < 1 ? KGP.hopZ*4*u*(1 - u) : 0) + kglJpZ(KGL.hand, now); }
+/* OFF A RAMP (a layout's `jumps`: points of its line; `air`: how long and how high, the Moon's more): up and down again over his own speed. o.jp: { t, ms, h } */
+function kglJpZ(o, now){ const j = o && o.jp; if(!j) return 0; const u = (now - j.t)/j.ms; return u > 0 && u < 1 ? j.h*4*u*(1 - u) : 0; }
+function kglRamps(P, T){ return P.ramps || (P.ramps = (T.jumps || []).map(([x, y]) => { const q = kglNearS(P, x, y); return { x: q.x, y: q.y, th: q.th, c: Math.cos(q.th), sn: Math.sin(q.th), s: q.s }; })); }
+function kglJumps(P, T, now, ow){ const R = kglRamps(P, T); if(!R.length) return; for(const w of kglAll()){ const o = w.o; if(!o || o.pit || w.v < 0.35 || (o.jp && now < o.jp.t + o.jp.ms + 250)) continue; for(const r of R){ const dx = w.x - r.x, dy = w.y - r.y, u = dx*r.c + dy*r.sn, v = -dx*r.sn + dy*r.c; if(u < 30 || u > 130 || Math.abs(v) > KGL_RAMP.w || Math.cos(w.th - r.th) < 0.5) continue; const A = T.air || [760, 110]; o.jp = { t: now - 16, ms: A[0]*Math.min(1.15, 0.55 + w.v*0.4), h: A[1]*Math.min(1.15, 0.55 + w.v*0.4) }; if(o === KGL.hand && typeof sfxThump === "function") sfxThump(0.3); break; } } }
+const KGL_RAMP = { w: 170, l: 230, h: 46 };
+/* the ramp: a wedge across the middle of the road, chevrons up it */
+function kgvRamp(M, U, r, cols){ const o = { x: r.x, y: r.y, yaw: r.th }, A = M.at(o), { w, l, h } = KGL_RAMP, [c0, c1, c2] = cols || [0xf07a1e, 0x2b2f3b, 0xffc928], z = u => h*Math.pow((u + l/2)/l, 1.35), n = 8; for(let i = 0; i < n; i++){ const u0 = -l/2 + i*l/n, u1 = u0 + l/n; M.quad(A(u0, -w, z(u0)), A(u1, -w, z(u1)), A(u1, w, z(u1)), A(u0, w, z(u0)), c1); for(const s of [-1, 1]){ M.quad(A(u0, s*w, 0), A(u1, s*w, 0), A(u1, s*w, z(u1)), A(u0, s*w, z(u0)), c0); } } M.quad(A(l/2, -w, 0), A(l/2, w, 0), A(l/2, w, h), A(l/2, -w, h), c0);
+  for(let k = 0; k < 3; k++) for(const s of [-1, 1]) for(let i = 0; i < 6; i++){ const b = -l/2 + 22 + k*62, v0 = s*(w - 18)*(1 - i/6), v1 = s*(w - 18)*(1 - (i + 1)/6), u0 = b + i/6*46, u1 = b + (i + 1)/6*46; U.quad(A(u0, v0, z(u0) + 2), A(u0 + 24, v0, z(u0 + 24) + 2), A(u1 + 24, v1, z(u1 + 24) + 2), A(u1, v1, z(u1) + 2), c2); } }
 /* what the buttons do, a frame: the wheel eased over, coasting and braking, the hop and the drift out of it */
 function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0); { const e = KGP.ease[x && x*KGP.s >= 0 ? 0 : 1]*dt; KGP.s += Math.max(-e, Math.min(e, x - KGP.s)); }   /* (Sir, 2026-12-30: "the steering is to loose for our new speed": turned in smoothly, so a tap is a nudge; let go, or the other way, and it snaps straight) */
   if(kglUp(KGL.hand, now) || KGL.hand.pit){ KGL.hop = null; KGP.jam = 0; return; }
@@ -289668,7 +290195,7 @@ function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 
     for(const v of [-W, W]) for(let i = 0; i < (lv ? 2 : 1); i++) KGV.puffs.push({ x: ow.px - cy*(L + Math.random()*16) - sy*(v + (Math.random() - 0.5)*18), y: ow.py - sy*(L + Math.random()*16) + cy*(v + (Math.random() - 0.5)*18), z: z + 5 + Math.random()*(lv ? 20 : 8), l: lv ? 0.75 : 0.6, c }); } }
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
-  if(((KGL.on && RK.stage === 'lineup') || (KGL.gid && RK.talk === 'picnic-park')) && kgvInit()) kgvWarm();   // (or while they talk: Gideon's cuts straight to it)
+  if(((KGL.on && RK.stage === 'lineup') || (KGL.gid && RK.talk && RK_RACES[RK.talk].racer)) && kgvInit()) kgvWarm();   // (or while they talk: Gideon's cuts straight to it)
   if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
@@ -289677,7 +290204,10 @@ function kgvFrame(scene, dt){
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
   kgvDraw(scene, ow, Math.min(dt, 50), now); return !!KGV.cut || now - KGV.t0 > 400; }
 /* made ready while they drive to the grid: the scene, then a shop a frame */
-function kgvWarm(){ const on = KGL.on || 'picnic', S = KGV.scenes[on]; if(!S){ kgvScene(on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
+function kgvWarm(){ const r = kglRid(), on = KGL.on || (r === 'picnic-park' ? 'picnic' : r), S = KGV.scenes[on]; if(!S){ kgvScene(on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
+/* its windows lit, some of them (a club race: always night): the glass of its walls, a pane at a time, stood a hair out of it */
+function kgvLitMesh(b){ const v = Math.abs(Math.round(b.x*7 + b.y*3)) % 3, key = 'lit|' + b.n + '|' + b.lod + '|' + v; return kgvMover(key, M => { const S = kgvMesh(); kgvShop(S, b.n, Math.max(b.lod, 60)); const a = S.a; for(let i = 0; i < a.length; i += 30){ const r = a[i + 6], g = a[i + 7], bl = a[i + 8], nz = a[i + 5]; if(a[i + 9] < 0.2 || Math.abs(nz) > 0.3 || !(bl > r*1.12 && bl >= g*0.98 && bl > 0.2 && bl - r > 0.05)) continue; { const ax = a[i + 10] - a[i], ay = a[i + 11] - a[i + 1], az = a[i + 12] - a[i + 2], bx = a[i + 20] - a[i], by = a[i + 21] - a[i + 1], bz = a[i + 22] - a[i + 2]; if(Math.hypot(ay*bz - az*by, az*bx - ax*bz, ax*by - ay*bx) > 5200) continue; }
+  const x = (a[i] + a[i + 10] + a[i + 20])/3, y = (a[i + 1] + a[i + 11] + a[i + 21])/3, z = (a[i + 2] + a[i + 12] + a[i + 22])/3, h = Math.sin(Math.floor(x/95)*12.9898 + Math.floor(z/120)*78.233 + Math.floor(y/200)*4.7 + v*3.1)*43758.5, u = h - Math.floor(h); if(u > 0.55) continue; const nx = a[i + 3], ny = a[i + 4], c = u < 0.42 ? [1, 0.82, 0.5] : [0.72, 0.86, 1]; for(let j = 0; j < 30; j += 10) M.a.push(a[i + j] + nx*1.2, a[i + j + 1] + ny*1.2, a[i + j + 2], nx, ny, 0, ...c, 0.86); } }); }
 function kgvTownMesh(b){ return kgvMover('shop|' + b.n + '|' + b.lod, M => kgvShop(M, b.n, b.lod)); }
 /* THE OPENING (Sir, 2026-12-31: "I'd like this cut scene of the feet on the pedals to be part of the into to the race", then "Let's do it all in 1 shot no cuts so don't jump to the front and pan back focus on us", and "It holds to long on the feet": under half a second there): one unbroken move
    that never leaves his kart: from over the track down to him, past his hands on the wheel, along to his feet blipping the gas, then up and round behind him, still moving as the count begins. all: its length, ms; feet: what Try again shows of
@@ -289695,7 +290225,7 @@ function kglSkip(e){ if(!KGL.on || !KGV.on) return; const now = scn().time.now; 
 /* where the opening is seen from now: E the eye, L what it looks at, both set here; how far the lens is drawn in, given back (0 the race's own) */
 function kglShotCam(SH, E, L, ow, gz, P, tall){
   const z = KSo0(SKIN), D = kglFitOf(SKIN), k = KGL_PLAN.sit, c = Math.cos(ow.yaw), q = Math.sin(ow.yaw), t = -SH.left, mix = (a, b, u) => a + (b - a)*u;
-  const B = P._box || (P._box = (() => { const X = P.ss.map(v => v.x), Y = P.ss.map(v => v.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return { x: (x0 + x1)/2, y: (y0 + y1)/2, r: Math.hypot(x1 - x0, y1 - y0)/2 }; })());
+  const B = P._box || (P._box = P.free ? (q => ({ x: q.x, y: q.y, r: 2900 }))(kgAt(P, P.s0 + 1100, 0)) : (() => { const X = P.ss.map(v => v.x), Y = P.ss.map(v => v.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); return { x: (x0 + x1)/2, y: (y0 + y1)/2, r: Math.hypot(x1 - x0, y1 - y0)/2 }; })());
   const a0 = owWrapAngle(Math.atan2(B.y - ow.py, B.x - ow.px) - ow.yaw), far = [[a0 - 0.7, B.r*(tall ? 1.8 : 1.45)], [a0 - 0.45, B.r*(tall ? 1.3 : 1.05)]];
   const K = KGL_WAY.map((w, i) => [w[0], w[1] == null ? far[i][0] : w[1], Math.log(w[2] == null ? far[i][1] : w[2]*(z/1.18)*(tall && i < 5 ? 1.12 : 1)), ...w.slice(3)]), v = [0, 1, 2, 3, 4, 5, 6].map(n => n ? kglAlong(K, n, t) : t);
   const spots = [[4, 46], [(D.x + D.grip[0]*k)*z, (D.z + D.grip[1]*k + (tall ? 8 : 17))*z], [((tall ? 36 : 28) + (D.foot[0] - KGL_SEAT.foot[0])*k)*z, (23 + (D.foot[1] - KGL_SEAT.foot[1])*k)*z]], g = Math.min(1, Math.floor(v[5])), A = spots[g], N = spots[g + 1], f = mix(A[0], N[0], v[5] - g), h = mix(A[1], N[1], v[5] - g);
@@ -289716,14 +290246,14 @@ function kgvDraw(scene, ow, dt, now){
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), ux = f[0]/rl, uy = f[1]/rl, r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov - 3 + 11*(KGV.fv = (KGV.fv || 0) + (Math.min(1, Math.abs(ow.vel)/(OW_D.vMax*rkD().vMul)) - (KGV.fv || 0))*Math.min(1, dt*0.004)) + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1)*(1 - (asp < 1 ? 0.42 : 0.56)*fe), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
-  const nl = nightLevel(), nx = (a, b) => a.map((v, i) => v + (b[i] - v)*nl), sky = nx([0.77, 0.85, 0.87], [0.17, 0.22, 0.37]); gl.clearColor(...nx([0.58, 0.77, 0.86], [0.07, 0.10, 0.21]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform4f(U.N, ...nx([1, 1, 1], [16, 8, 0].map(b => (NIGHT_MULT >> b & 255)/255)), nl); let gw = 0;   // (gw: what is laid now is a light)
+  const nl = T.night ? 1 : T.day ? 0 : nightLevel(), nx = (a, b) => a.map((v, i) => v + (b[i] - v)*nl), SK = T.sky || {}, sky = nx(SK.fog || [0.77, 0.85, 0.87], SK.fogN || [0.17, 0.22, 0.37]); gl.clearColor(...nx(SK.top || [0.58, 0.77, 0.86], SK.topN || [0.07, 0.10, 0.21]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform4f(U.N, ...nx(T.lit || [1, 1, 1], T.litN || [16, 8, 0].map(b => (NIGHT_MULT >> b & 255)/255)), nl); let gw = 0;   // (gw: what is laid now is a light)
   const mat = (x, y, zz, yaw, roll, pitch, s) => { const c = Math.cos(yaw), q = Math.sin(yaw), cr = Math.cos(roll || 0), sr = Math.sin(roll || 0), cp = Math.cos(pitch || 0), sp = Math.sin(pitch || 0); s = s || 1; const X = [c*cp, q*cp, sp], Y0 = [-q, c, 0], Z0 = [-c*sp, -q*sp, cp], Y = Y0.map((v, i) => v*cr + Z0[i]*sr), Z = Z0.map((v, i) => v*cr - Y0[i]*sr); return [X[0]*s, X[1]*s, X[2]*s, 0, Y[0]*s, Y[1]*s, Y[2]*s, 0, Z[0]*s, Z[1]*s, Z[2]*s, 0, x, y, zz, 1]; };
   const put = (b, m, lit, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); { const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); } gl.uniform1f(U.lit, lit); gl.uniform1f(U.G, gw); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
   /* the ground, laid in order; the shadows on it */
   if(nl > 0.02){ const q = [], z = []; for(const [x, y, zz, th] of [[ow.px, ow.py, A0.gz || 0, ow.yaw], ...(RK.rival ? [[RK.rival.x, RK.rival.y, RK.rival.gz || 0, RK.rival.th]] : []), ...KGL.field.map(w => [w.x, w.y, w.gz || 0, w.th])].slice(0, 7)){ const c = Math.cos(th), s = Math.sin(th); q.push(x + c*40 - E[0], y + s*40 - E[1], c, s); z.push(zz + 10 - E[2]); } while(z.length < 7){ q.push(0, 0, 0, 0); z.push(1e6); } gl.uniform4fv(U.H, q); gl.uniform1fv(U.Z, z); }
-  gl.disable(gl.DEPTH_TEST); if(nl > 0.02){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, nl]); gw = 0; } put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
-  const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0);
+  gl.disable(gl.DEPTH_TEST); if(nl > 0.02 || T.stars){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, T.stars ? 1 : nl]); gw = 0; } if(S.far){ gw = 1; put(S.far, mat(E[0], E[1], 0, 0), 0); gw = 0; } put(S.ground, null, 0, T.tone || [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
+  const PD = T.pads ? kglPadList(P, T) : []; const SO = !!T.drop; /* (a road up in the air is laid solid, and what lies on it after it) */ if(!SO){ kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0); }
   const cars = [], RV = RK.rival, D0 = rkD(), KSo = KSo0;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
@@ -289731,8 +290261,8 @@ function kgvDraw(scene, ow, dt, now){
   const str = (o, yaw, v) => { const d = o._sy == null ? 0 : owWrapAngle(yaw - o._sy), q = Math.max(-0.5, Math.min(0.5, d/Math.max(4, dt)/Math.max(0.2, Math.abs(v))*300)); o._sy = yaw; return (o._sw = (o._sw || 0) + (q - (o._sw || 0))*Math.min(1, dt*0.012)); };
   const hz = kglLiftZ(KGL.hand, now) + kgpHopZ(now), xrOf = o => !!o && now < (o.zapT || 0) && Math.floor(now/90) % 3 > 0; cars.push({ x: ow.px, y: ow.py, xr: xrOf(KGL.hand), gz: A0.gz || 0, gr: A0.gr || 0, z: (A0.gz || 0) + (ow.jumpZ || 0) + (ow.dropZ || 0) + hz, yaw: ow.yaw, s: KSo(SKIN), me: true, key: 'me', live: { loadout: Object.assign({}, SKIN, { masked: kglMasked(KGL.hand, now) }), roll: (scene.tilt || 0)*0.35, pitch: ow.jumpPitch || 0, steer: str(KGV, ow.yaw, ow.vel), wheelPhase: wh(KGV, ow.px, ow.py), moving: Math.abs(ow.vel) > 0.02 } });
   { const u = IS ? (3250 - IS.left)/1800 : -1; if(u > 0 && u < 1) cars[0].live.steer = 0.2*Math.sin(u*12.6)*Math.sin(u*Math.PI); }   // (his hands work the wheel)
-  if(RV) cars.push({ x: RV.x, y: RV.y, xr: xrOf(RV), gz: RV.gz || 0, gr: RV.gr || 0, z: (RV.gz || 0) + (RV.z || 0) + (RV.hopZ || 0) + kglLiftZ(RV, now), yaw: RV.th + (RV.thOff || 0) + (RV.itSpin || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: kglMasked(RV, now) ? Object.assign({}, D0.rival.loadout, { masked: true }) : D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
-  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, xr: xrOf(q), gz: q.gz || 0, gr: q.gr || 0, z: (q.gz || 0) + (q.hopZ || 0) + kglLiftZ(q, now), yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w), kglMasked(q, now) ? { loadout: Object.assign({}, kglRide(w).loadout, { masked: true }) } : null) }); }
+  if(RV) cars.push({ x: RV.x, y: RV.y, xr: xrOf(RV), gz: RV.gz || 0, gr: RV.gr || 0, z: (RV.gz || 0) + (RV.z || 0) + (RV.hopZ || 0) + kglJpZ(RV, now) + kglLiftZ(RV, now), yaw: RV.th + (RV.thOff || 0) + (RV.itSpin || 0), s: KSo(D0.rival.loadout), key: 'rv', live: { loadout: kglMasked(RV, now) ? Object.assign({}, D0.rival.loadout, { masked: true }) : D0.rival.loadout, roll: (RV.roll || 0)*0.35, steer: str(RV, RV.th, RV.vel || 0.6), wheelPhase: wh(RV, RV.x, RV.y), moving: true } });
+  for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, xr: xrOf(q), gz: q.gz || 0, gr: q.gr || 0, z: (q.gz || 0) + (q.hopZ || 0) + kglJpZ(q, now) + kglLiftZ(q, now), yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w), kglMasked(q, now) ? { loadout: Object.assign({}, kglRide(w).loadout, { masked: true }) } : null) }); }
   for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*ux + dy*uy; if(w > 70 && w < 3600 && Math.abs(dy*ux - dx*uy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KSo(kglParkRide(q.r).loadout), key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   for(const q of cars){ const o = q.me ? KGL.hand : q.key === 'rv' ? RV : typeof q.key === 'number' ? KGL.field[q.key] : null; if(o && o.pit){ const J = kglPitJob(o.pit, now); q.z += J.lift; q.off = J.off; q.live.moving = o.pit.v > 0.02; } if(o && o.broke === 'flat' && !(o.pit && o.pit.n > 1)){ q.flat = '1'; q.live.roll = (q.live.roll || 0) + 0.13 + 0.035*Math.sin((q.live.wheelPhase || 0)*0.8); } }
   for(const q of cars){ if(!q.live || q.still) continue; const o = q.me ? KGL.hand || KGV : q.key === 'rv' ? RV : KGL.field[q.key]; if(!o) continue; const n = q.me ? 0 : q.key === 'rv' ? 1.4 : 0.6 + q.key*0.8, v = q.me ? ow.vel : o.vel != null ? o.vel : o.v || 0, dv = v - (o._pv == null ? v : o._pv); o._pv = v; o._pa = (o._pa || 0)*0.8 + dv*0.2; const pit = !!o.pit;
@@ -289740,21 +290270,22 @@ function kgvDraw(scene, ow, dt, now){
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); /* (a shadow lies on the road under it: on the flat laid with the ground, on the bank and the bridge after them) */
   const shs = []; for(const q of cars) shs.push([q.x, q.y, q.gz || 0, q.yaw, q.gr || 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - (q.z - (q.gz || 0))/400)]);
-  const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) shs.push([b.x, b.y, b.z || 0, 0, 0, 0.33]); for(const q of IT) if(!q.flat && !(q.z - (q.gz || 0) > 70)) shs.push([q.x, q.y, q.gz || 0, 0, 0, 0.36*q.s/1.25]); for(const q of SH) shs.push([q.x, q.y, q.z || 0, q.yaw, q.gr || 0, 0.36]); const shLay = hi => { for(const [x, y, z, yw, g, k] of shs) if(z > 3 === hi) put(sd, mat(x, y, hi ? z + 3 : 0, yw, 0, Math.atan(g), k), 0); }; shLay(false);
+  const IT = kglItemCards(now), SH = KGL.it ? KGL.it.shot : []; if(KGL.it) for(const b of KGL.it.box) if(now - b.t > KGL_ITEMS.back) shs.push([b.x, b.y, b.z || 0, 0, 0, 0.33]); for(const q of IT) if(!q.flat && !(q.z - (q.gz || 0) > 70)) shs.push([q.x, q.y, q.gz || 0, 0, 0, 0.36*q.s/1.25]); for(const q of SH) shs.push([q.x, q.y, q.z || 0, q.yaw, q.gr || 0, 0.36]); const shLay = hi => { for(const [x, y, z, yw, g, k] of shs) if(z > 3 === hi) put(sd, mat(x, y, hi ? z + 3 : 0, yw, 0, Math.atan(g), k), 0); }; if(!SO) shLay(false);
   const LP = nl > 0.02 ? S.lamps.filter(q => { const dx = q.x - E[0], dy = q.y - E[1], w = dx*ux + dy*uy; return w > -400 && w < 9000 && Math.abs(dy*ux - dx*uy) < (w + 400)*Math.tan(vf/2)*asp*1.2 + 300; }) : [];
   if(LP.length){ gw = 1; gl.blendFunc(gl.SRC_ALPHA, gl.ONE); const b = kgvMover('pool', M => { const e = (i, r) => [Math.cos(i/32*6.2832)*r, Math.sin(i/32*6.2832)*r, 0], fade = r => 0.36*(1 - r)*(1 - r)*(1 + 2*r), C = [1, 0.85, 0.56], v = (i, r) => M.a.push(...e(i, r), 0, 0, 1, ...C, fade(r)); for(let k = 0; k < 8; k++) for(let i = 0; i < 32; i++){ const p = k/8, q = (k + 1)/8; v(i, p); v(i, q); v(i + 1, q); v(i, p); v(i + 1, q); v(i + 1, p); } }); for(const q of LP) put(b, mat(q.x + Math.cos(q.a)*150, q.y + Math.sin(q.a)*150, 0, 0, 0, 0, 330), 0, [1, 1, 1, nl]); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gw = 0; }   // (the lamps' pools on the ground)
-  gl.enable(gl.DEPTH_TEST); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); kgvPads(put, mat, PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); { const me = Math.hypot(ow.px - E[0], ow.py - E[1]); for(const q of S.posts) if(!((IS || ce > 0.001) && Math.hypot(q.x - E[0], q.y - E[1]) < Math.min(620, me))) put(q.m, null, 1); } kgvPads(put, mat, PD, now, 1); kglPitDraw(put, mat, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
+  gl.enable(gl.DEPTH_TEST); if(S.road) put(S.road, null, 0, [0.85, 0.88, 0.86, 1]); if(S.deck){ put(S.deck, null, 0, [0.85, 0.88, 0.86, 1]); gl.depthMask(false); if(SO){ kglPitDraw(put, mat, now, 0); shLay(false); } kgvPads(put, mat, SO ? PD : PD.filter(q => q.z), now, 0); shLay(true); gl.depthMask(true); } put(S.still, null, 1); put(S.own, null, 0); if(S.glow){ gw = 1; put(S.glow, null, 0, [1, 1, 1, T.night ? 1 : 0.35 + 0.65*nl]); gw = 0; } if(S.road){ gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); put(S.deck, null, 0); put(S.still, null, 0); put(S.own, null, 0); gl.colorMask(true, true, true, true); }   /* (what stands is hidden by the road; the karts on it are not) */
+  if(T.live) T.live({ put, mat, now, dt, P, T, E, S, light: v => { gw = v ? 1 : 0; } }); { const me = Math.hypot(ow.px - E[0], ow.py - E[1]); for(const q of S.posts) if(!((IS || ce > 0.001) && Math.hypot(q.x - E[0], q.y - E[1]) < Math.min(620, me))) put(q.m, null, 1); } kgvPads(put, mat, PD, now, 1); kglPitDraw(put, mat, now, 1); for(const q of cars) if(q.m) put(q.m, mat(q.x, q.y, q.z, q.yaw, q.roll, q.pitch, q.s), 1);
   const BX = (KGL.it ? KGL.it.box : []).map(b => ({ b, u: Math.min(1, (now - b.t - KGL_ITEMS.back)/260), w: (b.x - E[0])*ux + (b.y - E[1])*uy })).filter(q => q.u > 0 && q.w > 40 && q.w < 5200); for(const q of BX){ const k = kglBoxAt(q.b, now); put(kglBoxMesh(q.b.i % 4), mat(q.b.x, q.b.y, k.z, k.yaw, k.roll, k.pitch, 0.74*q.u), 0.75); }
   kglBalloonFly(put, mat, now); kglSliceDraw(put, mat, now); kglCakeDraw(put, mat, now, E);
   for(const q of SH) if(q.kind !== 'balloon') put(q.kind === 'net' ? kglNetMesh(kglNetOpen(now - q.t)) : kglShotMesh(q.kind), q.kind === 'net' ? mat(q.x, q.y, (q.z || 0) + 62, q.yaw, (now - q.t)/110 - Math.max(0, now - q.t - 360)/300, 0, 1.2) : q.kind === 'eggs' ? mat(q.x, q.y, (q.z || 0) + 34, q.yaw, 0, -q.roll/22, 1.25) : mat(q.x, q.y, (q.z || 0) + 74 + Math.sin(now/170)*8, now/500, 0.1, 0, 1.25), 1);
   /* the town: the game's own shops, one mesh each */
-  for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*ux + dy*uy; if(dd < -b.r || Math.abs(dy*ux - dx*uy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); }
+  for(const b of S.town){ const dx = b.cx - E[0], dy = b.cy - E[1], dd = dx*ux + dy*uy; if(dd < -b.r || (S.reach && dd > S.reach) || Math.abs(dy*ux - dx*uy) > (dd + b.r)*Math.tan(vf/2)*asp*1.25 + b.r*1.5) continue; const m = kgvTownMesh(b); if(m.n) put(m, mat(b.x, b.y, 0, b.yaw), 0); if(T.night && dd < 6500){ const w = kgvLitMesh(b); if(w.n){ gw = 1; put(w, mat(b.x, b.y, 0, b.yaw), 0); gw = 0; } } }
   { const vw = innerWidth, vh = innerHeight; for(const q of cars) if(q.live){ const c = [q.x - E[0], q.y - E[1], q.z + 14 - E[2]]; q.w = c[0]*f[0] + c[1]*f[1] + c[2]*f[2]; }
     for(const q of cars.filter(q => q.live && q.w > 70 && q.w < 5200).sort((a, b) => b.w - a.w)) kgvBuild(scene, q, E, V, vw, vh, k, now, I); kglNets(scene, put, mat, cars, now, E); }
   /* the trees, the people and the flowers, each a card of the game's own (kgvCard), far to near: a tree that comes between him and the camera goes faint, the last drawn */
   const ax = ow.px - E[0], ay = ow.py - E[1], al = ax*ax + ay*ay, faint = [], card = (c, t, tn) => { const dx = t.x - E[0], dy = t.y - E[1], dz = (t.z || 0) - E[2], w = dx*f[0] + dy*f[1] + dz*f[2], q = (t.s || 1)*0.86; gl.bindBuffer(gl.ARRAY_BUFFER, c.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
       gl.uniformMatrix4fv(U.V, false, I); gl.uniformMatrix4fv(U.M, false, [kx*q, 0, 0, 0, 0, k*q, 0, 0, 0, 0, 1, 0, kx*(dx*r[0] + dy*r[1]), k*(dx*u[0] + dy*u[1] + dz*u[2]), t.gz > 0 ? (A*(w - Math.min(60, w*0.5)) + B)*w/(w - Math.min(60, w*0.5)) : A*w + B, w]); gl.uniform1f(U.lit, 0); gl.uniform1f(U.G, 2); gl.uniform4f(U.T, ...(tn || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, c.n); gl.uniformMatrix4fv(U.V, false, V); }, up1 = [];
-  S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: 'tree|' + S.id + i, draw: (Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null) })); for(const c of S.cards) up1.push(c); for(const c of IT) up1.push(c);
+  S.trees.forEach((t, i) => up1.push({ x: t.x, y: t.y, tree: true, key: t.key || 'tree|' + S.id + i, draw: t.draw || ((Z, g) => Z.drawShadeTree(g, 0, 0, t.h, t.col, mulberry32(t.seed), null)) })); for(const c of S.cards) up1.push(c); for(const c of IT) up1.push(c);
   const seen = up1.filter(t => { const dx = t.x - E[0], dy = t.y - E[1]; t.w = dx*ux + dy*uy; return t.w > 60 && t.w < (t.tree ? 9000 : 3600) && Math.abs(dy*ux - dx*uy) < t.w*Math.tan(vf/2)*asp*1.15 + 260; }).sort((a, b) => b.w - a.w), cardOf = t => { if(t.yaw == null) return kgvCard(t.key, t.draw); const n = Math.round(owWrapAngle(t.yaw - Math.atan2(t.y - E[1], t.x - E[0]) - Math.PI*0.75)/(Math.PI/12)); return kgvCard(t.key + '|' + (n + 24) % 24, t.draw, n*Math.PI/12); };
   for(const t of seen){ const dx = t.x - E[0], dy = t.y - E[1], v = Math.max(0, Math.min(1, (dx*ax + dy*ay)/al)); if(t.tree && v < 0.97 && Math.hypot(dx - ax*v, dy - ay*v) < 150) faint.push(t); else card(cardOf(t), t); }
   gl.depthMask(false); put(S.net, null, 0); gl.depthMask(true);
@@ -289791,7 +290322,7 @@ function kgvPads(put, mat, L, now, step){ const B = KGL_PLAN.pad, H = B.L/2, W =
       for(let i = 0; i < 8; i++){ const u = (now/520 + i*0.377) % 1, v = ((i*0.618) % 1 - 0.5)*2*(W - 14); put(st, mat(p.x + p.c*(-H + u*(B.L + 60)) - p.sn*v, p.y + p.sn*(-H + u*(B.L + 60)) + p.c*v, pz + pg*(-H + u*(B.L + 60)) + 7 + (i % 4)*8 + fl*10, th, 0, Math.atan(pg), 1 + fl*0.5), 0, [1, 1, 1, Math.min(1, Math.sin(u*Math.PI)*(0.8 + fl))]); } } } }
 /* THE BOOST'S FLAMES (Sir, 2026-12-29: "these thusters are really weak looking lets have them animated", then "way to big now ... and can we do something special for each"): two short jets that roar up and die
    down (p), half a kart long at most; each racer's in colors of their own, from the pipe out (four, hot to cold), and throwing off a thing of their own out of what they do (KGL_BOOST: colors, what, its colors) */
-const KGL_BOOST = { brennan: [[0xffffff, 0xc8f0ff, 0x5fc4f5, 0x2f7fd0], 'drop', [0x9fe0ff, 0xffffff]], hank: [[0xfffbe0, 0xffe04a, 0xf0a020, 0x8a5a14], 'nut', [0xc9ced4, 0x9aa1ab]], hana: [[0xffffff, 0xe4f5dc, 0x9fd8a8, 0x4fa87a], 'leaf', [0x3f9a5a, 0x7fc46a]],
+const KGL_BOOST = { ...KGL_TOP_BOOST, brennan: [[0xffffff, 0xc8f0ff, 0x5fc4f5, 0x2f7fd0], 'drop', [0x9fe0ff, 0xffffff]], hank: [[0xfffbe0, 0xffe04a, 0xf0a020, 0x8a5a14], 'nut', [0xc9ced4, 0x9aa1ab]], hana: [[0xffffff, 0xe4f5dc, 0x9fd8a8, 0x4fa87a], 'leaf', [0x3f9a5a, 0x7fc46a]],
   enzo: [[0xfff6c8, 0xffb03a, 0xf0602a, 0xb82a1e], 'slice', [0xf2c14e]], sofia: [[0xffffff, 0xffe0ec, 0xf79ac0, 0x8fe0c4], 'rod', [0xff5a8a, 0x3fc8f0, 0xffd34a, 0x7fd36a, 0xb070e0]], malia: [[0xffffff, 0xbff5ee, 0x3fd0c8, 0x1f8fa8], 'ball', [0xffffff, 0xd8fbff]],
   hazel: [[0xfff4ff, 0xf5c0f0, 0xc07ae0, 0x7a4ab8], 'petal', [0xff8ac0, 0xf6e27a, 0xffffff]], otis: [[0xfff6d0, 0xf5c84a, 0x4f7ad8, 0x2a4090], 'note', [0xffd34a, 0xffffff]], okafor: [[0xffffff, 0xd8ecff, 0x6fb4f5, 0x2f7fd0], 'cross', [0xffffff]],
   nell: [[0xf0ffff, 0x9fe4f5, 0x3a9ad0, 0x1f5a90], 'fish', [0xd5dee8, 0xff9a5a]], dante: [[0xffffff, 0xffd0c8, 0xe2574c, 0x7a1f1c], 'star', [0xffffff, 0xffd34a]], bruce: [[0xffe85a, 0xff8a1e, 0xd8301a, 0x6a1410], 'rock', [0x3a2a28, 0xff7a1a]],
@@ -289808,7 +290339,7 @@ function kglBit(kind){ return kgvMover('bit|' + kind, (M, o) => { const W = 0xff
     else if(kind === 'rock') M.ball(o, 0, 0, 0, 0.75, W, 0.65, 6); else if(kind === 'feather'){ P([[0, -0.9], [0.4, -0.1], [0.35, 0.8], [0, 1.2], [-0.3, 0.8], [-0.35, -0.1]]); R(-0.05, -1.3, 0.1, 2.2, 0x9aa1ab, 0.2); } else if(kind === 'ring'){ for(let i = 0; i < 16; i++){ const a = i/16*6.2832, b = (i + 1)/16*6.2832; P([[Math.cos(a)*1.05, Math.sin(a)*1.05], [Math.cos(b)*1.05, Math.sin(b)*1.05], [Math.cos(b)*0.55, Math.sin(b)*0.55], [Math.cos(a)*0.55, Math.sin(a)*0.55]], (i >> 1) % 2 ? 0xf6f4ee : 0xe8382c); } }
     else if(kind === 'bubble'){ M.ball(o, 0, 0, 0, 0.95, W, 0.95, 12); } else if(kind === 'coin'){ D(0.95, 14); D(0.62, 12, 0xffe88a, 0.2); } else if(kind === 'cap'){ D(0.95, 10, 0xb4b4b4); D(0.6, 12, W, 0.2); } else if(kind === 'bolt' || kind === 'spark'){ P([[0.35, 1.2], [-0.6, -0.1], [0.05, -0.1]]); P([[-0.35, -1.2], [0.6, 0.1], [-0.05, 0.1]]); }
     else if(kind === 'check') R(-0.75, -0.75, 1.5, 1.5); else if(kind === 'chev'){ P([[-0.9, -0.5], [-0.9, 0.1], [0, 0.8], [0, 0.2]]); P([[0.9, -0.5], [0.9, 0.1], [0, 0.8], [0, 0.2]]); } else if(kind === 'box'){ M.box(o, -0.7, 0.7, -0.75, 0.75, -0.65, 0.65, W); R(-0.14, -0.66, 0.28, 1.32, 0xf4e4c0, 0.72); }
-    else if(kind === 'gear'){ D(0.75, 12); for(let i = 0; i < 8; i++){ const a = i/8*6.2832, c = Math.cos(a), s = Math.sin(a); P([[c*0.6 - s*0.2, s*0.6 + c*0.2], [c*1.1 - s*0.15, s*1.1 + c*0.15], [c*1.1 + s*0.15, s*1.1 - c*0.15], [c*0.6 + s*0.2, s*0.6 - c*0.2]]); } D(0.3, 8, 0x3a3d44, 0.2); } else if(kind === 'mail'){ R(-1, -0.65, 2, 1.3); P([[-1, 0.65], [1, 0.65], [0, -0.1]], 0xf0a020, 0.2); } }); }
+    else if(kind === 'gear'){ D(0.75, 12); for(let i = 0; i < 8; i++){ const a = i/8*6.2832, c = Math.cos(a), s = Math.sin(a); P([[c*0.6 - s*0.2, s*0.6 + c*0.2], [c*1.1 - s*0.15, s*1.1 + c*0.15], [c*1.1 + s*0.15, s*1.1 - c*0.15], [c*0.6 + s*0.2, s*0.6 - c*0.2]]); } D(0.3, 8, 0x3a3d44, 0.2); } else if(kind === 'mail'){ R(-1, -0.65, 2, 1.3); P([[-1, 0.65], [1, 0.65], [0, -0.1]], 0xf0a020, 0.2); } else kglTopBit(kind, { M, o, P, D, R }); }); }
 const kglBoostOf = key => KGL_BOOST[key === 'me' ? kglMe().id : key === 'rv' ? kglRv().id : (kglWho(key) || {}).id] || KGL_BOOST.axle;
 function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now, g0, gr, big){   // (g0, gr: the road under it, how high and how steep; big: how much of a flame, 1 a boost's)
   g0 = g0 || 0; gr = gr || 0; big = big || 1;
@@ -289832,9 +290363,272 @@ function kgvMap(P, cars){ const on = RK.stage === 'live' || (RK.stage === 'count
   { const sh = innerHeight < 32 + 594*(KGP.k || 1) ? 1 : 0; if(e._sh !== sh){ e._sh = sh; e.style.right = `calc(max(14px, env(safe-area-inset-right)) + 4px + ${sh ? 284 : 0}px*var(--kgk, 1))`; } }   // (a short screen, a phone with its browser's bar: beside the item in hand, not under it)
   const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 248/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [34 + (q.x - x0)*k, 24 + (q.y - y0)*k];
   x.clearRect(0, 0, 300, 300); x.lineJoin = 'round'; for(const [w, c] of [[20, 'rgba(20,24,32,.75)'], [12, '#fff']]){ x.beginPath(); P.ss.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.closePath(); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }
-  { x.beginPath(); KGL_PIT.path.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at({ x: q[0], y: q[1] }))); x.lineWidth = 5; x.strokeStyle = '#ffb45a'; x.stroke(); }
+  { x.beginPath(); kglPK().path.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at({ x: q[0], y: q[1] }))); x.lineWidth = 5; x.strokeStyle = '#ffb45a'; x.stroke(); }
   if(P.over) for(const [w, c, d] of [[24, 'rgba(20,24,32,1)', 380], [12, '#fff', 460]]){ x.beginPath(); P.ss.filter(q => Math.abs(q.s - P.over.s) < d).forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...at(q))); x.lineWidth = w; x.strokeStyle = c; x.stroke(); }   // (the pass that goes over)
   cars.filter(q => q.live && !q.haz).reverse().forEach((q, i, A) => { const [a, b] = at(q), me = q.me; x.beginPath(); x.arc(a, b, me ? 13 : 9, 0, 7); x.fillStyle = me ? '#e0402f' : i === A.length - 2 ? '#f0a020' : '#4a6a8a'; x.fill(); x.lineWidth = 4; x.strokeStyle = me ? '#fff' : 'rgba(20,24,32,.8)'; x.stroke(); }); }
+/* ==================== THE MIDNIGHT RACING CLUB AND THE CHAMPIONSHIP: COURSES THAT ARE NOT IN THE FLATS ====================
+   (Sir, 2026-12-31: "It should be real streets ... These will be street courses not a closed track but shut down to traffic on race day"; "Those 5 tracks will be out of city then we will need 11 that fit the hoods"; "These are to be part of the midnight
+   racing club"; "each race should have a new racer who is the top racer of the hood"; "No short cuts in the tracks".) A layout that is `free` is raced in a place of its own, far off the city (KGL_OY), so nothing of the city is under it: its start straight is laid
+   where Picnic Park's is (x KG's, y KGL_OY on), and the pit lane, the grid and the gantry stand by it as they do there. Its line is `src`: { pts, start, k (its scale) }, in whatever units it was drawn in -- a hood's race in the city's own, so the hood's own
+   streets, blocks, river and buildings can be stood round it (kglXf: the city's place to the course's). Between barriers all the way (kglWallV, kglKeep), which open for the pit lane. No tyre walls, fence or lawns: what stands round it is the layout's
+   own (`city`). over: { at: [x, y] (src units), h, up, down, two: true }: where it crosses itself (either pass may go over: the one with room for its banks) */
+const KGL_OY = -112500, KGL_OFF = y => y < -60000;
+function kglOy(){ const T = kglT(); return T && T.free ? KGL_OY : 0; }
+/* the pit lane beside a free course's start straight: how far along from the line, how far across (- the left) */
+const KGL_LANE = [[-2250, -60], [-1950, -150], [-1650, -250], [-1350, -330], [-1200, -356], [-600, -356], [0, -356], [500, -356], [860, -356], [1150, -310], [1450, -215], [1750, -110], [1950, -50]];
+function kglPK(T){ T = T || kglT(); if(!T || !T.free) return KGL_PIT; if(T._pk) return T._pk; const P = kgPlan(T.id);
+  return (T._pk = Object.assign({}, KGL_PIT, { boxes: KGL_PIT.boxes.map(y => y + KGL_OY), sign: [KGL_PIT.sign[0], KGL_PIT.sign[1] + KGL_OY], path: KGL_LANE.map(([d, v]) => { const q = kgAt(P, P.s0 + d, v); return [q.x, q.y]; }) })); }
+/* the layout's own units to the course's: turned so it starts north, stood at the line */
+function kglXf(T){ if(T._xf) return T._xf; const S = T.src, k = S.k || 1, P = S.pts, n = P.length; let i = 0, b = 1e18; P.forEach((p, j) => { const e = (p[0] - S.start[0])**2 + (p[1] - S.start[1])**2; if(e < b){ b = e; i = j; } });
+  const span = (d, m) => { let j = i, l = 0; while(l < m){ const o = (j + d + n) % n; l += Math.hypot(P[o][0] - P[j][0], P[o][1] - P[j][1])*k; j = o; } return P[j]; }, a = span(-1, 1100), c = span(1, 900), th = -Math.PI/2 - Math.atan2(c[1] - a[1], c[0] - a[0]), C = Math.cos(th)*k, Z = Math.sin(th)*k, X0 = 30332, Y0 = KG.line + KGL_OY;
+  const at = (x, y) => { x -= S.start[0]; y -= S.start[1]; return [X0 + C*x - Z*y, Y0 + Z*x + C*y]; }; at.th = th; at.i = i; at.k = k; at.back = (X, Y) => { X -= X0; Y -= Y0; return [S.start[0] + (C*X + Z*Y)/k/k, S.start[1] + (-Z*X + C*Y)/k/k]; }; return (T._xf = at); }
+/* its line there: straight along the grid and the pit lane, eased into what it was drawn as either side; from behind the pit lane's way in */
+function kglFreePts(T){ const at = kglXf(T), S = T.src, n = S.pts.length, Q = [], Y = KG.line + KGL_OY, m = Math.ceil(3400/300); for(let j = 0; j < n; j++) Q.push(at(...S.pts[j]));
+  let L = 0; const along = Q.map(() => null); along[at.i] = Y - Q[at.i][1]; for(const d of [-1, 1]){ let j = at.i, l = along[at.i]; for(let q = 0; q < n/2; q++){ const o = (j + d + n) % n; l += d*Math.hypot(Q[o][0] - Q[j][0], Q[o][1] - Q[j][1]); if(Math.abs(l) > 4200) break; along[o] = l; j = o; } }
+  const e = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; Q.forEach((q, j) => { const l = along[j]; if(l == null) return; const w = l < 0 ? 1 - e((-l - 1500)/1300) : 1 - e((l - 1150)/1300); q[0] += (30332 - q[0])*w; });
+  let i0 = at.i; for(let q = 0; q < n && !(along[i0] != null && along[i0] < -2650); q++) i0 = (i0 + n - 1) % n; return Q.slice(i0).concat(Q.slice(0, i0)); }
+function kglFreePlan(key, T, O){ const P = Object.assign(O, { free: true, oy: KGL_OY, tyres: [], fence: [], trees: [], lamps: [], posts: [], karts: [] }), Y = KG.line + KGL_OY, near = P.ss.filter(q => q.s < 6000 || q.s > P.L - 3000);
+  P.s0 = near.reduce((m, q) => Math.hypot(q.x - 30332, q.y - Y) < Math.hypot(m.x - 30332, m.y - Y) ? q : m).s; P.wall = T.wall; const xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y); P.bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; const B = P.bb; P.F = [[B[0] - 900, B[1] - 900], [B[2] + 900, B[1] - 900], [B[2] + 900, B[3] + 900], [B[0] - 900, B[3] + 900]]; return P; }
+/* which of the two passes goes over: the one whose banks are clear of the grid and the pit lane, and turn the least; and how wide its arch must be for the road under it */
+function kglRaiseFree(ss, L, O){ const F0 = 560, at = kglXf(O.T)(...O.at), n = ss.length, D = ss.map(q => Math.hypot(q.x - at[0], q.y - at[1])), C = []; for(let i = 0; i < n; i++) if(D[i] < 900 && D[i] <= D[(i + n - 1) % n] && D[i] < D[(i + 1) % n]) C.push(i);
+  C.sort((a, b) => D[a] - D[b]); const a = C[0], b = C.find(i => Math.min(Math.abs(i - a), n - Math.abs(i - a)) > 30); if(b == null){ console.error("no crossing", O.T.id); return null; }
+  let X = null, bd = 1e9; for(let i = -26; i <= 26; i++) for(let j = -26; j <= 26; j++){ const p = ss[(a + i + n) % n], q = ss[(b + j + n) % n], d = Math.hypot(p.x - q.x, p.y - q.y); if(d < bd){ bd = d; X = [(a + i + n) % n, (b + j + n) % n]; } }
+  const cost = i => { const s = ss[i].s, lo = s - O.up - F0, hi = s + O.down + F0; let c = lo < 5200 ? (5200 - lo)*10 : 0; if(hi > L - 60) c += (hi - L + 60)*10; for(const q of ss) if(q.s > lo && q.s < hi) c += Math.abs(q.k)*1e4; return c; }, [hi, lo] = cost(X[0]) < cost(X[1]) ? X : [X[1], X[0]], h = ss[hi], l = ss[lo], sn = Math.abs(Math.sin(h.th - l.th)), cs = Math.abs(Math.cos(h.th - l.th));
+  const W = O.T.wall, open = Math.max(330, (W + 40)/sn + 290*cs/sn), F = open + 60, e = 0.22, m = 1/(1 - e), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u < e ? m*u*u/(2*e) : u > 1 - e ? 1 - m*(1 - u)*(1 - u)/(2*e) : m*(u - e/2);
+  for(const q of ss){ const d = q.s - h.s; q.z = O.h*ease(d < -F ? 1 + (d + F)/O.up : d > F ? 1 - (d - F)/O.down : 1); } ss.forEach((q, i) => { const p = ss[(i + n - 1) % n], c = ss[(i + 1) % n]; q.gr = (c.z - p.z)/(((c.s - p.s) % L + L) % L); });
+  return { s: h.s, lo: l.s, h: O.h, open, sn, cost: cost(hi) }; }
+/* how far across the barrier stands on that side (v: which) at s: out round the pit lane on its left */
+function kglWallV(P, s, v){ if(v > 0) return P.wall; const L = P.L, d = ((s - P.s0) % L + L*1.5) % L - L/2, sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, k = Math.min(sm((d + 2250)/900), 1 - sm((d - 950)/900)); return P.wall + (730 - P.wall)*k; }
+function kglFreeSolid(P, x, y, R){ const W = KG.wall, o = KGL_OY; if(Math.abs(x - W.x) < R + 12 && y > W.y0 + o - R && y < W.y1 + o + R) return true; const T = KGT[P.key]; return !!(T.solid && T.solid(P, x, y, R)); }
+function kglPast(P, ow){ const A = KGL.at; if(!A || A.i == null) return false; const d = ((P.ss[A.i].s - P.s0) % P.L + P.L) % P.L; return d > 200 && d < P.L*0.4; }
+/* ITS GROUND under the road's own (kgGroundPaint): the street out to the barriers, the pit lane beside the grid */
+function kglFreeLay(P, T, q4, line){ const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], A = T.apron || 0x4c4f56, o = KGL_OY, ED = T.edge || KG.edge;
+  for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N], d = ss[(i + 2) % N], w = { x: c.x + (d.x - c.x)*0.06, y: c.y + (d.y - c.y)*0.06, nx: c.nx, ny: c.ny }; if(a.z > 0 && c.z > 0) continue; q4([e(a, -kglWallV(P, a.s, -1) - 26), e(w, -kglWallV(P, c.s, -1) - 26), e(w, P.wall + 26), e(a, P.wall + 26)], A, 0.3); }
+  const G = kglPitPath(T), S = G.ss, PC = T.pitCol || KG.asphP; for(let i = 2; i < S.length - 2; i++){ const a = S[i], b = S[i + 1]; line([a.x, a.y], [b.x + (b.x - a.x)*0.3, b.y + (b.y - a.y)*0.3], 118, PC, 0.45); }
+  line([29800, 13760 + o], [29800, 11560 + o], 160, PC, 0.45); line([30042, KG.wall.y1 + o], [30042, KG.wall.y0 + o], 2.5, ED, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y + o], [29921, y - 46 + o], 2.5, ED, 0.5);
+  { const d = G.near(30080, 14040 + o).s, a = G.at(d - 20), b = G.at(d + 20), th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s = Math.sin(th), bar = (u0, u1, v0, v1) => q4([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const m = [(a.x + b.x)/2, (a.y + b.y)/2]; return [m[0] + c*u - s*v, m[1] + s*u + c*v]; }), ED, 0.85); bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); } }
+/* ITS SCENE: the ground round it (T.city lays it, and stands what it has), the course on it, its barriers with a line of light along them, the boards at its bends, the lamps, the grid's gantry, an arch of lights here and there */
+function kgvFreeScene(id){ const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh(), N = kgvMesh(), LT = kgvMesh(), FAR = kgvMesh(), rr = mulberry32(0x5a17 + id.length*97), O = { x: 0, y: 0 }, H = P.half, W = P.wall, ss = P.ss, n = P.N, B = P.bb, oy = KGL_OY;
+  const dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*(ry || rx)]); G.fan(Q, c, a == null ? 1 : a); }, cell = new Map(), ck = (x, y) => Math.floor(x/600)*4096 + Math.floor(y/600); for(const q of ss){ const k = ck(q.x, q.y); (cell.get(k) || cell.set(k, []).get(k)).push(q); }
+  /* how far a spot is from the middle of the road (over 3000: 3000) */
+  const near = (x, y, max) => { max = max || 3000; let d = max*max; const m = Math.ceil(max/600); for(let i = -m; i <= m; i++) for(let j = -m; j <= m; j++){ const c = cell.get(ck(x + i*600, y + j*600)); if(c) for(const q of c){ const e = (q.x - x)**2 + (q.y - y)**2; if(e < d) d = e; } } return Math.sqrt(d); };
+  /* clear of the course, the pit lane and the bridge's banks by m */
+  const g0 = kgAt(P, P.s0, 0), gridV = (x, y, m) => { const dx = x - g0.x, dy = y - g0.y, u = dx*Math.cos(g0.th) + dy*Math.sin(g0.th), v = -dx*Math.sin(g0.th) + dy*Math.cos(g0.th); return u > -1500 - m && u < 350 + m && v > 0 && v < 950 + m; };   // (the opening shot swings round the grid's right side: nothing stands in its way)
+  const clear = (x, y, m) => { if(gridV(x, y, m)) return false; for(const q of ss){ const dx = x - q.x, dy = y - q.y; if(Math.abs(dx) > 1400 || Math.abs(dy) > 1400) continue; const v = dx*q.nx + dy*q.ny, u = dx*Math.cos(q.th) + dy*Math.sin(q.th); if(Math.abs(u) > 30 + m) continue; if(Math.abs(v) < (q.z > 0 ? H + 40 + q.z*KGL_OVER.bank : kglWallV(P, q.s, v) + 30) + m) return false; } return true; };
+  const C = { id, P, T, G, M, U, N, LT, FAR, rr, O, dot, near, clear, B, trees: [], cards: [], town: [], lamps: P.lamps, xf: kglXf(T), oy };
+  G.fan([[B[0] - 16000, B[1] - 16000], [B[2] + 16000, B[1] - 16000], [B[2] + 16000, B[3] + 16000], [B[0] - 16000, B[3] + 16000]], T.ground || 0x3c3f46, 1, T.baseZ || 0);
+  if(T.city) T.city(C); kgvCatch(G, id); const K = P.over ? kgvMesh() : null; if(K) kglDeck(K, G, P, T); if(!T.plain) kgvRoadArt(P, T, G, K, rr, () => false); const FL = T.drop ? kgvMesh() : null; if(T.paint) T.paint(C, K, FL);
+  const e = (q, v, z) => [q.x + q.nx*v, q.y + q.ny*v, z], [B0, B1] = T.bar || [KG.red, KG.white], NE = T.neon || 0xffb43a, under = q => P.over && Math.abs(((q.s - P.over.lo) % P.L + P.L*1.5) % P.L - P.L/2) < 460;
+  if(!T.open) for(let i = 0; i < n; i++){ const a = ss[i], c = ss[(i + 1) % n]; if(a.z > 0 || c.z > 0) continue; const col = (i >> 1) % 2 ? B0 : B1; for(const sd of [-1, 1]){ const w0 = sd*kglWallV(P, a.s, sd), w1 = sd*kglWallV(P, c.s, sd), t = sd*22; M.quad(e(a, w0, 0), e(c, w1, 0), e(c, w1 + sd*3, 36), e(a, w0 + sd*3, 36), col); M.quad(e(a, w0 + sd*3, 36), e(c, w1 + sd*3, 36), e(c, w1 + t, 36), e(a, w0 + t, 36), _pmix(col, 0xffffff, 0.15)); M.quad(e(a, w0 + t, 0), e(c, w1 + t, 0), e(c, w1 + t, 36), e(a, w0 + t, 36), _pdk(col, 0.7));
+      if(!under(a)){ for(const [z0, z1, al] of [[41, 45, 1], [37, 41, 0.35], [45, 50, 0.3], [50, 57, 0.12]]) LT.quad(e(a, w0 + sd*12, z0), e(c, w1 + sd*12, z0), e(c, w1 + sd*12, z1), e(a, w0 + sd*12, z1), NE, al); } } }
+  /* boards round the outside of each bend, its way in light; bars counting down to it */
+  const chev = (at, d, c) => { for(const u of [-30, 4]) for(const s of [-1, 1]) LT.quad(at(u - d*11, 80 + s*27, 3.4), at(u + d*13, 80, 3.4), at(u + d*30, 80, 3.4), at(u + d*6, 80 + s*27, 3.4), c); };
+  if(!T.open) for(const b of kgvBends(P)){ const sd = -b.d, l = b.i1 - b.i0; if(l < 7) continue; const m = Math.min(9, Math.max(2, Math.round(l/6)));
+    for(let k = 0; k < m; k++){ const q = ss[(b.i0 + Math.round((k + 0.9)/m*l)) % n]; if(q.z > 0 || under(q) || (sd < 0 && kglWallV(P, q.s, -1) > W + 5)) continue; const p = e(q, sd*(W + 44), 0), t = [Math.cos(q.th), Math.sin(q.th)], o = [q.nx*sd, q.ny*sd], nn = [-t[0]*0.62 - o[0]*0.78, -t[1]*0.62 - o[1]*0.78], z = Math.hypot(...nn); chev(kgvBoard(M, p[0], p[1], [nn[0]/z, nn[1]/z], 104, 44, 116, 0x1b1d24), b.d, NE); } }
+  /* the lamps down either side by turns */
+  if(T.lamps !== 0){ let sd = 1; for(let u = 260; u < P.L - 260; u += T.lamps || 640, sd = -sd){ const q = kgAt(P, u, 0); if(q.z > 0 || under({ s: u })) continue; const s2 = sd < 0 && kglWallV(P, u, -1) > W + 5 ? 1 : sd, w = s2*(W + 52), x = q.x - Math.sin(q.th)*w, y = q.y + Math.cos(q.th)*w; P.lamps.push({ x, y, a: Math.atan2(q.y - y, q.x - x), seed: 77 }); } }
+  for(const q of P.lamps) kgvLamp(M, q);
+  for(const r of kglRamps(P, T)) kgvRamp(M, U, r, T.rampCol);
+  { const w = KG.wall; for(let y = w.y0; y < w.y1; y += 100) M.box({ x: w.x, y: y + oy }, -10, 10, 0, 100, 0, 38, (y/100 & 1) ? B1 : B0); }
+  { const y = KG.line + oy - 40, V = H + 14, o = { x: P.sx, y }; for(const s of [-1, 1]) M.box(o, s*V - 6, s*V + 6, -6, 5, 0, 402, 0x3d4349); M.box(o, -V, V, -6, 5, 354, 399, 0x23262b); M.box(o, -91, 91, -5, 4, 408, 453, 0xb02a22); kgvOwn(U, P.sx, y, (S, g) => kgGantry(S, g, { x: P.sx, y, yaw: 0 }, V, 400)); }
+  /* arches of light over the straights, its name on them */
+  if(!T.noArch) for(let k = 1, got = 0, u0 = -1e9; k < 40 && got < 5; k++){ const s = P.s0 + 2600 + k/40*(P.L - 5200), q = kgAt(P, s, 0), st = [-300, 0, 300].every(d => { const r = kgAt(P, s + d, 0); return Math.abs(r.k) < 1/2600 && !r.z; }); if(!st || s - u0 < P.L/7 || under({ s: s % P.L })) continue; u0 = s; got++; const V = W + 60, o = { x: q.x, y: q.y, yaw: q.th }, nn = [-Math.cos(q.th), -Math.sin(q.th)];
+    for(const s2 of [-1, 1]){ M.box(o, -11, 11, s2*V - 11, s2*V + 11, 0, 420, 0x23262d); LT.box(o, -13, -11, s2*V - 5, s2*V + 5, 40, 412, NE); } M.box(o, -9, 9, -V, V, 330, 420, 0x1b1d24); LT.box(o, -12, -10, -V, V, 324, 330, NE); LT.box(o, -12, -10, -V, V, 420, 426, NE); kgvWord(LT, [q.x + nn[0]*10, q.y + nn[1]*10], nn, 480, 346, 404, T.name, 0xffffff); }
+  const buf = m => m.a.length ? kgvBuf(m) : null; return { deck: K && kgvBuf(K), road: FL && kgvBuf(FL), ground: kgvBuf(G), still: kgvBuf(M), own: kgvBuf(U), net: kgvBuf(N), glow: buf(LT), far: buf(FAR), lamps: P.lamps, posts: [], trees: C.trees, cards: C.cards, town: C.town, reach: T.reach || 9500, id }; }
+/* A HOOD ROUND ITS COURSE: the plan's own kerbs, blocks and river there, its buildings along the blocks' own frontages (its real houses where the plan has them), trees in its parks, the city's towers far off with their windows lit */
+function kgvHoodCity(C){ const { P, T, G, M, LT, FAR, rr, near, clear, xf, B, dot } = C, grid = scn().route.grid, PL = grid.plan, KT = T.hoodLook, inn = b => { const c = [xf(b[0], b[1]), xf(b[2], b[1]), xf(b[2], b[3]), xf(b[0], b[3])], x0 = Math.min(...c.map(p => p[0])), x1 = Math.max(...c.map(p => p[0])), y0 = Math.min(...c.map(p => p[1])), y1 = Math.max(...c.map(p => p[1])); return x1 > B[0] - 3600 && x0 < B[2] + 3600 && y1 > B[1] - 3600 && y0 < B[3] + 3600; };
+  const poly = (Q, c, a) => { const E = Phaser.Geom.Polygon.Earcut(Q.flat()); for(let i = 0; i < E.length; i += 3) G.fan([Q[E[i]], Q[E[i + 1]], Q[E[i + 2]]], c, a); }, bbOf = L => { const x = L.map(p => p[0]), y = L.map(p => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+  /* the streets' broken lines */
+  for(const g of PL.edges){ if(g.kind !== 'st' && g.kind !== 'art') continue; if(!inn(bbOf(g.pts))) continue; const Q = g.pts.map(p => xf(p[0], p[1])); let l = 0; for(let i = 0; i < Q.length - 1; i++){ const a = Q[i], b = Q[i + 1], m = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0])/m, uy = (b[1] - a[1])/m; if(near(a[0], a[1], 3000) >= 3000){ l += m; continue; } for(let u = (170 - l % 170) % 170; u < m; u += 170) G.fan([[a[0] + ux*u - uy*4, a[1] + uy*u + ux*4], [a[0] + ux*(u + 84) - uy*4, a[1] + uy*(u + 84) + ux*4], [a[0] + ux*(u + 84) + uy*4, a[1] + uy*(u + 84) - ux*4], [a[0] + ux*u + uy*4, a[1] + uy*u - ux*4]], 0xd8b24a); l += m; } }
+  const ar = L => { let a = 0; for(let i = 0; i < L.length; i++){ const u = L[i], w = L[(i + 1) % L.length]; a += u[0]*w[1] - u[1]*w[0]; } return a; }, KB = plKit(PL).kerbs.filter(k => k.pts.length > 2), sg = Math.sign(KB.reduce((t, k) => t + Math.sign(ar(k.pts)), 0)) || 1;   // (the city's outer edge and a street's islands run the other way round)
+  for(const k of KB) if(Math.sign(ar(k.pts)) === sg && inn(k.bb || bbOf(k.pts))){ const Q = k.pts.map(p => xf(p[0], p[1])); poly(Q, 0xb9b3a6); }
+  const BL = plBlocks(PL).list.filter(b => inn(bbOf(b.poly))); for(const b of BL) poly(b.poly.map(p => xf(p[0], p[1])), b.park ? 0x4f8a49 : b.type === 'commercial' ? 0xa7a194 : T.lawn || 0x6a9a58);
+  /* the river, in cells */
+  { const S = 260, c0 = xf.back(B[0] - 3000, B[1] - 3000), c1 = xf.back(B[2] + 3000, B[1] - 3000), c2 = xf.back(B[2] + 3000, B[3] + 3000), c3 = xf.back(B[0] - 3000, B[3] + 3000), X = [c0, c1, c2, c3].map(p => p[0]), Y = [c0, c1, c2, c3].map(p => p[1]); for(let x = Math.min(...X); x < Math.max(...X); x += S) for(let y = Math.min(...Y); y < Math.max(...Y); y += S){ const w = riverWaterAt(grid, x, y) || oceanWaterAt(grid, x, y); if(!w) continue; G.fan([[x - S*0.52, y - S*0.52], [x + S*0.52, y - S*0.52], [x + S*0.52, y + S*0.52], [x - S*0.52, y + S*0.52]].map(p => xf(...p)), 0x2f7396); } }
+  /* what stands along the streets */
+  const dims = q => { const v = LIB.get(q); return v ? { w: (v.ww || 230)*(v.sc || 1), d: (v.dd || 276)*(v.sc || 1) } : null; }, grd = new Map(), gk = (x, y) => Math.floor(x/1500) + ',' + Math.floor(y/1500), hit = (A, D) => { for(const [p, q] of [[A, D], [D, A]]) for(let i = 0; i < 4; i++){ const a = p[i], b = p[(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0], f = R => { const v = R.map(r => r[0]*nx + r[1]*ny); return [Math.min(...v), Math.max(...v)]; }, u = f(p), w = f(q); if(u[1] <= w[0] + 1 || w[1] <= u[0] + 1) return false; } return true; };
+  const put = (nm, d, c, away, ux, uy, paint) => { const mx = (c[0][0] + c[2][0])/2, my = (c[0][1] + c[2][1])/2; if(near(mx, my, 3000) > (T.deep || 2300)) return 0; for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const f = (a, b, t) => a + (b - a)*t, x = f(f(c[0][0], c[1][0], i/4), f(c[3][0], c[2][0], i/4), j/4), y = f(f(c[0][1], c[1][1], i/4), f(c[3][1], c[2][1], i/4), j/4); if(!clear(x, y, 34)) return 0; }
+    const ks = []; for(let i = -1; i <= 1; i++) for(let j = -1; j <= 1; j++) for(const r of grd.get(gk(mx + i*1500, my + j*1500)) || []) if(hit(r, c)) return 0; { const k = gk(mx, my); (grd.get(k) || grd.set(k, []).get(k)).push(c); }
+    const yaw = Math.atan2(away[0], -away[1]), e = [Math.cos(yaw), Math.sin(yaw)], o = e[0]*ux + e[1]*uy > 0 ? c[0] : c[1], dd = near(mx, my, 3000); C.town.push({ n: nm, lod: dd < 1500 ? 60 : 250, x: o[0], y: o[1], yaw, cx: mx, cy: my, r: Math.hypot(d.w, d.d)/2, w: d.w, paint }); return 1; };
+  let ks = 0, kh = 0; for(const b of BL){ if(b.park || !b.fr) continue; const list = b.type === 'commercial' ? KT.shops : KT.homes, gap = b.type === 'commercial' ? 14 : KT.gap || 150;
+    for(const f of b.fr){ const th = Math.cos(xf.th), sh = Math.sin(xf.th), rot = v => [th*v.x - sh*v.y, sh*v.x + th*v.y], u = rot(f.dv), out = rot(f.rv), o = xf(f.ox, f.oy); let v = [-out[0], -out[1]]; { const cc = xf(b.cx, b.cy); if((cc[0] - o[0] - u[0]*f.len/2)*v[0] + (cc[1] - o[1] - u[1]*f.len/2)*v[1] < 0) v = [-v[0], -v[1]]; }
+      for(let q = 40 + rr()*80; q < f.len; ){ const com = b.type === 'commercial', nm = list[(com ? ks : kh) % list.length], d = dims(nm); if(!d){ console.error("no building", nm); com ? ks++ : kh++; continue; } if(q + d.w > f.len) break; const at = (a, z) => [o[0] + u[0]*a + v[0]*z, o[1] + u[1]*a + v[1]*z], sb = com ? 6 : 40; if(put(nm, d, [at(q, sb), at(q + d.w, sb), at(q + d.w, sb + d.d), at(q, sb + d.d)], v, u[0], u[1])){ q += d.w + gap; com ? ks++ : kh++; } else q += 90; } } }
+  /* its trees */
+  const tree = (x, y, s) => { const k = (rr()*6) | 0; if(!clear(x, y, 60)) return; dot(x + 20, y - 16, 92, 82, 0x15261a, 0.24); C.trees.push({ x, y, s, key: 'ctree|' + k, draw: (Z, g) => Z.drawShadeTree(g, 0, 0, 1.05, k % 2 ? 0x4f8f3f : 0x5c9a48, mulberry32(0x7a11 + k*131), null) }); };
+  for(const b of BL) if(b.park){ const Q = b.poly.map(p => xf(p[0], p[1])), bb = bbOf(Q); for(let i = 0, m = 0; i < 160 && m < 16; i++){ const x = bb[0] + rr()*(bb[2] - bb[0]), y = bb[1] + rr()*(bb[3] - bb[1]); if(indIn(Q, x, y) && near(x, y, 3000) < 2600){ tree(x, y, 0.95 + rr()*0.35); m++; } } }
+  if(KT.trees !== 0) for(let u = 300; u < P.L; u += KT.trees || 900){ const q = kgAt(P, u, 0), sd = rr() < 0.5 ? -1 : 1, v = sd*(P.wall + 150 + rr()*60); if(!q.z && kglWallV(P, u, sd) < P.wall + 5) tree(q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v, 0.85 + rr()*0.3); }
+  kgvSkyline(C, T.neon, 26); }
+/* towers far off, all round the eye (they never come nearer): their windows lit */
+function kgvSkyline(C, neon, m){ const { FAR, rr } = C; for(let i = 0; i < m; i++){ const a = i/m*6.2832 + rr()*0.12, R = 15500 + rr()*3500, w = 900 + rr()*1100, h = 1100 + rr()*rr()*3600, o = { x: Math.cos(a)*R, y: Math.sin(a)*R, yaw: a }, at = FAR.at(o), col = [0x141a2e, 0x1a2138, 0x10162a][i % 3]; FAR.quad(at(0, -w/2, -200), at(0, w/2, -200), at(0, w/2, h), at(0, -w/2, h), col);
+    const nx = Math.max(3, Math.round(w/150)), nz = Math.round(h/190); for(let j = 0; j < nx; j++) for(let k = 1; k < nz; k++) if(rr() < 0.42){ const u = -w/2 + (j + 0.28)*w/nx, z = k*190 - 60; FAR.quad(at(-30, u, z), at(-30, u + w/nx*0.46, z), at(-30, u + w/nx*0.46, z + 84), at(-30, u, z + 84), rr() < 0.12 && neon ? neon : rr() < 0.7 ? 0xffd894 : 0xa8c8ff, 0.75); } if(rr() < 0.4) FAR.quad(at(-40, -w/2, h - 26), at(-40, w/2, h - 26), at(-40, w/2, h), at(-40, -w/2, h), neon || 0xffd894); } }
+const KGL_CUPPERS = ['axle', 'barnaby', 'hoist', 'saffron', 'kofi'], KGL_CUP = {};
+/* THE ELEVEN (docs/kart-league/hood-tracks.json): each on its own hood's streets, five laps, always at night (Sir, 2026-12-31: "yes only at night and axle runs it") */
+const KGL_CLUB = {
+  "club-sugar": { name: "Sugar Switchback", neon: 0xff6ec7, over: [35418, 3123], hoodLook: {"homes": ["Heron Tudor", "Beacon Hill Georgian", "Magnolia Greek Revival", "Rosewood Queen Anne", "Lafayette Second Empire", "Brenta Palladian Villa"], "shops": ["Lagoon Coffee Roasters", "Seabreeze Hats", "Tidewater Clocks", "Sandpiper Frames", "Palmline Savings", "Tidewater Tea House"], "gap": 170}, src: { start: [32002, 3612], pts: [[35587,3060],[35306,3166],[35026,3275],[34748,3387],[34468,3498],[34186,3600],[33898,3686],[33605,3748],[33307,3782],[33007,3784],[32708,3758],[32411,3708],[32119,3642],[31829,3564],[31541,3478],[31254,3389],[30967,3302],[30679,3219],[30389,3141],[30099,3063],[29812,2974],[29537,2855],[29292,2683],[29107,2448],[29002,2168],[28969,1870],[28995,1571],[29077,1283],[29213,1016],[29397,779],[29618,576],[29864,404],[30126,259],[30403,142],[30691,57],[30986,5],[31285,-16],[31586,-9],[31884,23],[32179,78],[32469,157],[32751,259],[33023,385],[33284,534],[33533,702],[33769,887],[33994,1086],[34206,1298],[34405,1523],[34588,1761],[34754,2011],[34907,2269],[35052,2533],[35191,2798],[35331,3064],[35474,3328],[35622,3589],[35773,3848],[35928,4106],[36083,4363],[36239,4619],[36395,4876],[36551,5133],[36706,5390],[36859,5648],[37007,5909],[37152,6172],[37294,6437],[37437,6701],[37587,6961],[37750,7213],[37931,7452],[38137,7671],[38367,7862],[38617,8028],[38877,8180],[39135,8333],[39379,8508],[39593,8718],[39767,8962],[39902,9230],[40013,9509],[40121,9789],[40251,10059],[40431,10298],[40675,10471],[40961,10557],[41260,10581],[41561,10583],[41860,10599],[42154,10657],[42433,10767],[42690,10923],[42925,11109],[43142,11317],[43339,11543],[43517,11785],[43682,12035],[43858,12279],[44072,12488],[44341,12618],[44639,12645],[44934,12592],[45214,12485],[45475,12338],[45712,12154],[45921,11938],[46105,11701],[46275,11454],[46444,11206],[46624,10966],[46820,10738],[47033,10527],[47257,10327],[47486,10133],[47713,9936],[47930,9728],[48128,9503],[48299,9256],[48438,8991],[48547,8711],[48631,8423],[48695,8129],[48746,7834],[48790,7537],[48829,7239],[48865,6941],[48898,6642],[48925,6343],[48946,6044],[48959,5744],[48966,5444],[48967,5144],[48962,4843],[48953,4543],[48943,4243],[48929,3943],[48911,3644],[48883,3345],[48842,3047],[48778,2754],[48685,2469],[48556,2198],[48391,1948],[48185,1730],[47927,1579],[47633,1584],[47394,1760],[47219,2003],[47073,2266],[46936,2533],[46803,2802],[46674,3073],[46550,3346],[46428,3621],[46302,3893],[46166,4161],[46017,4421],[45854,4674],[45676,4916],[45480,5142],[45253,5338],[44986,5473],[44691,5519],[44394,5478],[44111,5380],[43839,5252],[43574,5110],[43312,4964],[43052,4814],[42795,4659],[42542,4498],[42292,4331],[42045,4160],[41800,3987],[41556,3812],[41313,3635],[41074,3454],[40837,3269],[40602,3083],[40363,2901],[40115,2731],[39855,2581],[39581,2459],[39295,2367],[39002,2306],[38703,2273],[38403,2265],[38104,2282],[37806,2323],[37513,2386],[37224,2467],[36938,2561],[36656,2662],[36375,2767],[36094,2873],[35812,2977]] } },
+  "club-oldtown": { name: "Cobble River", neon: 0xffb43a, over: [63202, 21698], hoodLook: {"homes": ["Bywater Shotgun", "Marigny Creole Cottage", "Gingerbread Victorian", "Cranberry Saltbox", "Wickham Gothic Cottage", "Elmhurst Foursquare"], "shops": ["Driftwood Antiques", "Tidewater Press", "Seabreeze Library", "Tidewater Clocks", "Driftwood Books", "Sandpiper Bakery", "The Sandpiper Arms"], "gap": 60}, src: { start: [67157, 22924], pts: [[60799,20601],[61075,20720],[61349,20842],[61621,20970],[61891,21100],[62161,21231],[62432,21361],[62705,21487],[62980,21607],[63258,21720],[63539,21826],[63821,21927],[64106,22023],[64391,22115],[64678,22205],[64965,22292],[65253,22379],[65540,22464],[65828,22549],[66116,22633],[66405,22716],[66694,22797],[66983,22876],[67273,22955],[67563,23034],[67852,23114],[68141,23196],[68427,23285],[68711,23382],[68993,23487],[69272,23598],[69551,23708],[69832,23812],[70119,23903],[70411,23969],[70710,23999],[71009,23983],[71302,23920],[71583,23816],[71849,23676],[72098,23510],[72330,23319],[72542,23106],[72728,22871],[72886,22616],[73016,22345],[73125,22066],[73223,21782],[73318,21498],[73419,21215],[73533,20937],[73661,20666],[73805,20402],[73961,20146],[74125,19894],[74295,19647],[74468,19402],[74643,19158],[74820,18915],[74997,18673],[75179,18434],[75367,18200],[75559,17969],[75750,17738],[75930,17498],[76084,17241],[76197,16963],[76258,16669],[76266,16370],[76230,16072],[76158,15781],[76051,15500],[75911,15235],[75738,14990],[75537,14767],[75319,14561],[75093,14364],[74865,14168],[74640,13970],[74417,13769],[74193,13569],[73967,13371],[73736,13180],[73500,12994],[73261,12813],[73018,12637],[72770,12468],[72510,12317],[72232,12206],[71936,12164],[71640,12207],[71363,12322],[71111,12485],[70877,12672],[70654,12874],[70438,13082],[70223,13292],[70009,13502],[69796,13714],[69586,13928],[69381,14147],[69179,14369],[68981,14595],[68785,14822],[68591,15051],[68398,15281],[68205,15511],[68012,15741],[67818,15970],[67622,16198],[67426,16425],[67230,16652],[67034,16880],[66839,17108],[66644,17336],[66449,17564],[66256,17794],[66063,18024],[65871,18255],[65680,18486],[65490,18719],[65301,18952],[65113,19186],[64926,19420],[64740,19656],[64555,19893],[64372,20131],[64191,20370],[64012,20611],[63835,20854],[63661,21098],[63488,21343],[63316,21590],[63146,21836],[62975,22084],[62805,22331],[62636,22579],[62469,22829],[62307,23081],[62147,23335],[61988,23590],[61827,23843],[61660,24093],[61485,24336],[61297,24570],[61094,24791],[60877,24999],[60647,25192],[60406,25371],[60153,25532],[59887,25671],[59607,25778],[59314,25842],[59015,25856],[58717,25821],[58427,25744],[58148,25633],[57884,25491],[57638,25319],[57415,25118],[57219,24891],[57052,24642],[56910,24378],[56791,24102],[56692,23819],[56612,23530],[56552,23236],[56511,22938],[56489,22639],[56485,22339],[56500,22039],[56532,21741],[56585,21445],[56665,21156],[56779,20879],[56936,20623],[57138,20402],[57379,20223],[57645,20086],[57929,19987],[58222,19925],[58521,19901],[58821,19916],[59116,19967],[59406,20046],[59689,20144],[59969,20254],[60246,20368],[60523,20485]] } },
+  "club-scooter": { name: "Kickstand Cross", neon: 0xffe04a, over: [96947, 14108], hoodLook: {"homes": ["Dockside Container House", "Streamline Moderne", "Starlite Googie", "Miami Deco Tower House", "Seabreeze Bungalow"], "shops": ["Palmline Bikes", "Palmline Garage", "Surfside Diner", "Low Tide Records", "Kelp & Ink", "Palmline Motors"], "gap": 90}, src: { start: [102835, 9291], pts: [[104406,7807],[104182,8007],[103962,8211],[103744,8418],[103528,8625],[103311,8834],[103095,9042],[102878,9249],[102661,9457],[102445,9664],[102228,9872],[102012,10081],[101797,10290],[101581,10498],[101363,10705],[101145,10911],[100923,11113],[100699,11313],[100470,11507],[100236,11695],[99996,11876],[99752,12049],[99503,12218],[99254,12384],[99004,12551],[98757,12721],[98511,12894],[98267,13069],[98025,13246],[97784,13425],[97547,13609],[97313,13797],[97083,13990],[96857,14187],[96635,14389],[96415,14594],[96201,14804],[95992,15020],[95792,15243],[95601,15475],[95423,15717],[95259,15968],[95108,16227],[94969,16493],[94841,16764],[94722,17040],[94609,17318],[94499,17597],[94396,17879],[94309,18166],[94260,18462],[94276,18761],[94370,19045],[94531,19297],[94738,19515],[94974,19700],[95233,19851],[95513,19959],[95806,20017],[96106,20029],[96405,20008],[96703,19971],[97001,19934],[97300,19909],[97600,19902],[97900,19913],[98199,19936],[98499,19959],[98799,19972],[99098,19956],[99389,19886],[99650,19740],[99853,19520],[99981,19250],[100026,18954],[99987,18658],[99881,18377],[99735,18116],[99570,17865],[99400,17618],[99232,17369],[99067,17118],[98905,16865],[98742,16613],[98578,16362],[98412,16112],[98244,15863],[98074,15616],[97901,15370],[97725,15127],[97546,14886],[97363,14648],[97176,14413],[96987,14180],[96796,13949],[96605,13717],[96417,13483],[96232,13247],[96050,13008],[95869,12768],[95685,12532],[95492,12302],[95285,12085],[95061,11885],[94818,11710],[94558,11559],[94287,11429],[94011,11313],[93733,11200],[93457,11081],[93188,10948],[92930,10795],[92684,10623],[92452,10432],[92243,10218],[92083,9965],[92036,9672],[92135,9391],[92327,9162],[92565,8979],[92831,8842],[93120,8763],[93419,8752],[93715,8799],[94004,8882],[94289,8975],[94576,9063],[94866,9141],[95158,9209],[95452,9272],[95746,9331],[96041,9390],[96335,9446],[96630,9504],[96923,9566],[97216,9635],[97507,9707],[97801,9769],[98099,9799],[98396,9765],[98669,9643],[98892,9444],[99068,9201],[99216,8940],[99355,8674],[99498,8410],[99646,8149],[99799,7891],[99952,7633],[100106,7375],[100260,7117],[100416,6861],[100575,6606],[100735,6353],[100898,6100],[101062,5849],[101227,5598],[101394,5349],[101564,5101],[101736,4855],[101912,4612],[102089,4370],[102267,4128],[102443,3885],[102616,3640],[102793,3397],[102980,3163],[103194,2952],[103450,2798],[103744,2758],[104029,2848],[104275,3018],[104496,3222],[104706,3436],[104917,3650],[105135,3855],[105363,4051],[105593,4243],[105817,4443],[106019,4665],[106176,4920],[106263,5206],[106275,5505],[106224,5801],[106125,6084],[105987,6350],[105814,6595],[105611,6816],[105388,7017],[105155,7205],[104917,7389],[104682,7575],[104451,7768]] } },
+  "club-univ": { name: "Roundabout Run", neon: 0x5ab4ff, over: [16413, 35494], hoodLook: {"homes": ["Elmhurst Foursquare", "Gambrel Dutch Colonial", "Heron Tudor", "Harvest Farmhouse", "Oakpark Prairie"], "shops": ["Seabreeze Library", "Driftwood Books", "Lagoon Coffee Roasters", "Cove Pizza", "Low Tide Records", "Driftwood Comics"], "gap": 150}, src: { start: [8963, 38515], pts: [[7446,38780],[7744,38815],[8042,38784],[8333,38713],[8620,38624],[8906,38533],[9193,38444],[9480,38356],[9766,38265],[10050,38170],[10333,38069],[10614,37964],[10894,37856],[11173,37746],[11452,37634],[11730,37520],[12007,37405],[12284,37289],[12561,37173],[12837,37056],[13113,36939],[13389,36821],[13665,36702],[13940,36582],[14215,36462],[14489,36340],[14764,36218],[15038,36095],[15312,35973],[15586,35850],[15860,35728],[16135,35609],[16413,35494],[16693,35387],[16975,35285],[17253,35173],[17515,35026],[17734,34822],[17889,34566],[17993,34285],[18081,33998],[18180,33715],[18310,33444],[18479,33197],[18692,32986],[18943,32823],[19223,32714],[19518,32663],[19817,32671],[20109,32737],[20382,32861],[20626,33035],[20830,33255],[20987,33510],[21092,33791],[21138,34087],[21124,34386],[21048,34676],[20916,34945],[20748,35193],[20561,35428],[20366,35656],[20159,35874],[19934,36072],[19691,36248],[19435,36406],[19176,36556],[18917,36709],[18663,36869],[18410,37029],[18140,37161],[17846,37206],[17560,37121],[17319,36944],[17116,36723],[16939,36481],[16784,36224],[16650,35956],[16532,35680],[16425,35399],[16325,35116],[16232,34831],[16147,34543],[16070,34253],[16005,33960],[15952,33664],[15905,33368],[15848,33073],[15766,32785],[15645,32510],[15476,32263],[15251,32066],[14981,31937],[14688,31874],[14388,31858],[14088,31867],[13789,31889],[13490,31917],[13191,31945],[12892,31969],[12592,31982],[12292,31984],[11992,31976],[11692,31962],[11392,31952],[11092,31955],[10794,31987],[10503,32058],[10227,32176],[9976,32340],[9756,32543],[9579,32785],[9465,33062],[9423,33359],[9430,33659],[9438,33959],[9398,34255],[9284,34532],[9105,34772],[8879,34969],[8618,35117],[8333,35210],[8037,35255],[7738,35280],[7440,35318],[7152,35400],[6886,35539],[6653,35727],[6458,35955],[6310,36215],[6215,36499],[6175,36796],[6185,37096],[6238,37391],[6333,37676],[6466,37945],[6634,38193],[6834,38417],[7066,38606],[7332,38744]] } },
+  "club-ware": { name: "Freight Line", neon: 0xff7a1a, over: [39229, 52762], hoodLook: {"homes": ["Dockside Container House", "Breakwater Ironworks", "Tidewater & Co.", "Palmline Garage", "Tidewater Kart Works"], "shops": ["Breakwater Ironworks", "Breakwater Hardware", "Tidewater & Co.", "Palmline Motors", "Tidewater Press"], "gap": 110}, src: { start: [38771, 49797], pts: [[38676,48601],[38692,48901],[38714,49200],[38740,49499],[38771,49797],[38805,50096],[38842,50393],[38882,50691],[38924,50988],[38968,51285],[39015,51581],[39064,51877],[39117,52172],[39172,52467],[39229,52762],[39287,53056],[39347,53350],[39408,53644],[39468,53938],[39525,54232],[39580,54527],[39633,54823],[39686,55118],[39744,55412],[39811,55705],[39892,55994],[39991,56277],[40108,56553],[40244,56821],[40397,57079],[40572,57322],[40778,57539],[41024,57710],[41307,57807],[41606,57824],[41901,57775],[42184,57677],[42449,57535],[42682,57347],[42868,57112],[42994,56841],[43061,56549],[43075,56250],[43044,55951],[42979,55659],[42889,55372],[42784,55092],[42669,54814],[42548,54540],[42426,54266],[42305,53991],[42185,53716],[42064,53442],[41934,53171],[41787,52910],[41609,52669],[41385,52471],[41111,52351],[40813,52327],[40518,52378],[40232,52468],[39950,52572],[39668,52672],[39380,52758],[39088,52827],[38793,52882],[38497,52928],[38199,52968],[37902,53005],[37603,53038],[37305,53069],[37006,53098],[36708,53126],[36409,53153],[36110,53182],[35812,53212],[35513,53244],[35215,53276],[34916,53305],[34617,53327],[34317,53341],[34017,53340],[33718,53323],[33420,53287],[33125,53234],[32832,53167],[32544,53084],[32262,52982],[31993,52850],[31748,52677],[31549,52454],[31419,52185],[31365,51890],[31365,51591],[31398,51293],[31446,50996],[31496,50701],[31539,50404],[31568,50105],[31580,49805],[31577,49505],[31564,49205],[31549,48906],[31538,48606],[31539,48306],[31558,48007],[31604,47710],[31679,47420],[31784,47139],[31918,46871],[32082,46620],[32279,46394],[32510,46203],[32769,46052],[33046,45936],[33330,45841],[33616,45750],[33899,45649],[34175,45533],[34445,45403],[34711,45262],[34972,45115],[35229,44960],[35479,44795],[35721,44617],[35949,44422],[36156,44206],[36335,43965],[36480,43702],[36597,43426],[36698,43144],[36802,42862],[36928,42590],[37096,42342],[37311,42134],[37565,41976],[37845,41869],[38140,41817],[38440,41826],[38731,41894],[39006,42015],[39257,42179],[39473,42387],[39629,42641],[39689,42934],[39653,43230],[39554,43514],[39431,43787],[39305,44060],[39192,44337],[39095,44621],[39015,44910],[38945,45202],[38883,45496],[38829,45791],[38782,46087],[38742,46384],[38710,46683],[38686,46982],[38670,47281],[38661,47581],[38659,47881],[38662,48181],[38671,48481]] } },
+  "club-sunset": { name: "Golden Eight", neon: 0xff5a5a, over: [68700, 33372], hoodLook: {"homes": ["Mesa Adobe", "Monterey Colonial", "Palm Springs Modern", "San Gabriel Mission Revival", "Sunset Ranch", "Taos Earthship"], "shops": ["Pelican Cantina", "Low Tide Tacos", "Cove Pottery", "Surfside Diner", "Seabreeze Picture House", "Cove Rugs"], "gap": 150}, src: { start: [71798, 35677], pts: [[63748,32590],[64047,32574],[64344,32619],[64631,32704],[64912,32810],[65189,32926],[65465,33043],[65742,33157],[66024,33260],[66312,33345],[66605,33406],[66903,33443],[67203,33457],[67503,33455],[67802,33441],[68102,33420],[68401,33396],[68700,33372],[68999,33347],[69298,33318],[69596,33284],[69894,33252],[70194,33240],[70492,33271],[70775,33367],[71023,33534],[71227,33754],[71391,34004],[71524,34273],[71630,34554],[71708,34843],[71759,35139],[71787,35438],[71799,35737],[71805,36037],[71813,36337],[71830,36637],[71865,36935],[71917,37230],[71978,37524],[72028,37820],[72035,38119],[71964,38409],[71802,38660],[71576,38856],[71317,39007],[71042,39126],[70758,39225],[70469,39305],[70176,39368],[69878,39403],[69579,39392],[69293,39305],[69056,39125],[68891,38875],[68787,38594],[68720,38302],[68674,38005],[68641,37707],[68615,37408],[68597,37109],[68588,36809],[68591,36509],[68608,36210],[68635,35911],[68665,35612],[68692,35313],[68713,35014],[68728,34714],[68736,34415],[68742,34115],[68746,33815],[68750,33515],[68756,33215],[68769,32915],[68793,32616],[68826,32318],[68856,32019],[68858,31719],[68802,31425],[68669,31158],[68468,30936],[68226,30760],[67959,30622],[67677,30520],[67385,30453],[67087,30419],[66788,30406],[66488,30403],[66188,30397],[65888,30377],[65591,30336],[65297,30275],[65007,30199],[64719,30115],[64431,30033],[64140,29959],[63845,29903],[63547,29868],[63248,29854],[62948,29860],[62649,29884],[62353,29932],[62064,30014],[61793,30142],[61555,30323],[61361,30551],[61213,30811],[61098,31088],[61005,31374],[60924,31663],[60854,31954],[60795,32248],[60747,32545],[60710,32842],[60683,33141],[60664,33440],[60650,33740],[60640,34040],[60631,34340],[60623,34640],[60621,34940],[60634,35240],[60677,35536],[60774,35820],[60943,36065],[61183,36244],[61466,36339],[61764,36336],[62044,36231],[62280,36047],[62472,35817],[62632,35564],[62761,35293],[62852,35008],[62889,34710],[62869,34411],[62813,34117],[62763,33821],[62767,33522],[62857,33237],[63028,32991],[63253,32794],[63518,32654]] } },
+  "club-bluffs": { name: "Cliffside Climb", neon: 0x7cf0c8, over: [84449, 42193], hoodLook: {"homes": ["Glass Pavilion", "Butterfly Modern", "Mountain Modern Cantilever", "Point Loma Lighthouse Cottage", "Coastline Modern", "Watch Hill Shingle Cottage"], "shops": ["Tidewater Wine Merchant", "Marina Optical", "Driftwood Lofts", "Palmline Savings", "Surfside Yoga"], "gap": 190}, src: { start: [83746, 39277], pts: [[83545,38094],[83584,38391],[83633,38687],[83688,38982],[83746,39277],[83807,39570],[83870,39864],[83936,40157],[84004,40449],[84074,40741],[84146,41032],[84220,41323],[84295,41613],[84371,41903],[84449,42193],[84527,42483],[84607,42772],[84687,43061],[84769,43350],[84851,43639],[84933,43927],[85014,44216],[85093,44506],[85169,44796],[85245,45086],[85326,45375],[85414,45662],[85515,45944],[85629,46222],[85755,46494],[85895,46759],[86057,47012],[86254,47238],[86495,47415],[86773,47525],[87070,47566],[87369,47551],[87662,47487],[87939,47373],[88190,47210],[88406,47002],[88589,46765],[88752,46512],[88905,46254],[89062,45998],[89227,45748],[89403,45505],[89587,45268],[89776,45035],[89971,44807],[90174,44586],[90386,44373],[90608,44173],[90842,43984],[91084,43807],[91333,43639],[91588,43481],[91849,43333],[92116,43197],[92391,43078],[92674,42978],[92965,42906],[93263,42872],[93563,42881],[93859,42930],[94149,43008],[94435,43098],[94722,43186],[95013,43256],[95311,43292],[95611,43286],[95907,43241],[96197,43164],[96479,43062],[96751,42937],[97010,42784],[97245,42599],[97445,42376],[97594,42116],[97689,41832],[97737,41536],[97752,41236],[97745,40936],[97720,40638],[97677,40341],[97617,40047],[97543,39756],[97457,39468],[97362,39184],[97260,38902],[97154,38621],[97046,38341],[96934,38063],[96813,37788],[96677,37521],[96515,37268],[96319,37042],[96083,36857],[95814,36725],[95525,36647],[95227,36610],[94927,36601],[94628,36610],[94328,36629],[94029,36651],[93729,36671],[93430,36685],[93130,36692],[92830,36694],[92530,36698],[92230,36711],[91931,36739],[91636,36791],[91346,36870],[91066,36975],[90794,37103],[90534,37252],[90287,37422],[90062,37620],[89876,37855],[89763,38131],[89747,38430],[89805,38724],[89888,39012],[89946,39306],[89931,39604],[89819,39881],[89632,40115],[89406,40312],[89161,40485],[88905,40642],[88644,40789],[88377,40926],[88104,41052],[87826,41164],[87543,41263],[87257,41354],[86970,41441],[86683,41530],[86397,41621],[86112,41715],[85828,41809],[85542,41902],[85256,41992],[84969,42080],[84682,42166],[84395,42254],[84109,42345],[83823,42435],[83533,42512],[83237,42562],[82938,42567],[82643,42513],[82365,42402],[82109,42246],[81877,42056],[81671,41838],[81498,41594],[81367,41324],[81289,41035],[81265,40736],[81282,40437],[81323,40139],[81375,39844],[81426,39548],[81465,39251],[81483,38951],[81475,38652],[81443,38353],[81396,38057],[81347,37761],[81310,37463],[81303,37163],[81336,36865],[81410,36575],[81519,36296],[81660,36031],[81840,35791],[82077,35610],[82369,35564],[82647,35670],[82879,35859],[83075,36085],[83238,36337],[83362,36610],[83441,36899],[83482,37196],[83502,37495],[83519,37795]] } },
+  "club-meridian": { name: "Summit Bridges", neon: 0xb58cff, over: [14415, 70697], hoodLook: {"homes": ["Mountain Modern Tower", "Mountain Modern Terrace", "Oakpark Prairie", "Streamline Moderne", "Solstice Eco House"], "shops": ["The Grand Pelican", "Seawall Chambers", "Tidewater Press", "Palmline Savings", "Marina Flats"], "gap": 130}, src: { start: [11787, 70966], pts: [[18362,70085],[18067,70034],[17769,70058],[17477,70126],[17189,70214],[16902,70301],[16612,70376],[16318,70438],[16022,70489],[15725,70533],[15428,70574],[15130,70612],[14832,70648],[14534,70684],[14236,70717],[13937,70749],[13638,70779],[13340,70807],[13041,70835],[12742,70863],[12443,70891],[12144,70922],[11846,70958],[11550,71003],[11255,71059],[10961,71119],[10666,71175],[10368,71211],[10068,71208],[9776,71144],[9506,71012],[9272,70826],[9071,70603],[8900,70357],[8756,70093],[8641,69816],[8559,69528],[8505,69233],[8469,68935],[8437,68636],[8396,68339],[8340,68044],[8276,67750],[8224,67455],[8212,67156],[8278,66864],[8432,66608],[8649,66402],[8900,66238],[9169,66104],[9448,65994],[9736,65907],[10029,65843],[10325,65797],[10624,65763],[10922,65732],[11220,65698],[11517,65653],[11811,65592],[12103,65522],[12397,65461],[12696,65441],[12986,65509],[13226,65686],[13393,65935],[13510,66211],[13600,66497],[13681,66786],[13757,67077],[13829,67368],[13894,67661],[13952,67956],[14004,68251],[14053,68547],[14099,68844],[14144,69141],[14189,69438],[14235,69734],[14282,70031],[14327,70327],[14372,70624],[14415,70921],[14456,71219],[14494,71517],[14531,71814],[14567,72112],[14607,72410],[14650,72707],[14697,73003],[14742,73300],[14776,73598],[14789,73898],[14767,74197],[14695,74488],[14565,74758],[14385,74998],[14170,75207],[13934,75393],[13689,75566],[13440,75733],[13187,75894],[12928,76046],[12663,76189],[12400,76333],[12153,76503],[11951,76724],[11831,76997],[11801,77295],[11835,77593],[11911,77883],[12013,78165],[12135,78439],[12275,78705],[12434,78959],[12610,79202],[12803,79432],[13011,79649],[13233,79851],[13468,80037],[13717,80204],[13979,80351],[14252,80476],[14534,80577],[14825,80651],[15123,80688],[15423,80677],[15715,80610],[15989,80489],[16238,80323],[16461,80122],[16650,79889],[16793,79625],[16875,79337],[16898,79039],[16885,78739],[16865,78439],[16868,78139],[16917,77843],[17018,77561],[17163,77299],[17338,77055],[17533,76827],[17744,76613],[17972,76419],[18219,76248],[18481,76101],[18746,75960],[18998,75797],[19212,75588],[19364,75330],[19453,75044],[19498,74747],[19518,74448],[19527,74148],[19534,73848],[19544,73548],[19556,73248],[19568,72948],[19574,72648],[19569,72348],[19548,72048],[19503,71752],[19430,71461],[19327,71178],[19198,70908],[19042,70651],[18855,70417],[18629,70220]] } },
+  "club-market": { name: "Grocer Gauntlet", neon: 0x7fe36a, over: [38493, 68896], hoodLook: {"homes": ["Elmhurst Foursquare", "Bywater Shotgun", "Cranberry Saltbox", "Harvest Farmhouse", "Marigny Creole Cottage"], "shops": ["Seabreeze Grocer", "Sandpiper Bakery", "Cove Butchers", "Cove Fish Co.", "Seabreeze Florist", "Lagoon Market Hall", "Seawall Deli", "Cove Creamery"], "gap": 70}, src: { start: [41133, 68805], pts: [[35203,68898],[35496,68835],[35794,68798],[36094,68785],[36394,68787],[36694,68800],[36994,68820],[37293,68843],[37592,68865],[37892,68883],[38192,68894],[38493,68896],[38793,68891],[39093,68879],[39393,68864],[39692,68847],[39992,68830],[40292,68815],[40592,68804],[40892,68800],[41193,68807],[41492,68826],[41791,68854],[42090,68887],[42388,68916],[42688,68933],[42988,68926],[43285,68880],[43569,68784],[43831,68639],[44063,68448],[44258,68221],[44413,67964],[44521,67684],[44582,67391],[44605,67091],[44597,66791],[44567,66493],[44521,66196],[44459,65902],[44376,65614],[44267,65334],[44132,65066],[43981,64807],[43825,64550],[43683,64286],[43581,64003],[43558,63705],[43634,63417],[43788,63160],[43980,62929],[44177,62702],[44355,62461],[44494,62195],[44584,61909],[44631,61613],[44644,61313],[44634,61013],[44607,60714],[44566,60416],[44514,60121],[44452,59827],[44378,59536],[44291,59248],[44188,58966],[44066,58692],[43919,58431],[43746,58186],[43544,57963],[43316,57769],[43060,57612],[42780,57506],[42484,57461],[42184,57475],[41890,57535],[41603,57623],[41320,57724],[41039,57828],[40755,57926],[40467,58012],[40175,58080],[39879,58134],[39583,58180],[39286,58226],[38991,58283],[38702,58363],[38424,58475],[38162,58622],[37921,58800],[37700,59004],[37502,59230],[37331,59476],[37194,59743],[37104,60029],[37067,60327],[37081,60626],[37134,60922],[37209,61212],[37292,61501],[37375,61789],[37449,62080],[37513,62374],[37567,62669],[37617,62965],[37664,63262],[37712,63558],[37762,63854],[37817,64149],[37878,64443],[37946,64736],[38021,65027],[38101,65316],[38183,65605],[38265,65894],[38342,66184],[38412,66476],[38472,66770],[38517,67067],[38546,67366],[38561,67666],[38562,67966],[38554,68266],[38542,68566],[38529,68866],[38521,69166],[38522,69466],[38535,69766],[38559,70066],[38588,70365],[38611,70664],[38618,70964],[38592,71263],[38516,71553],[38382,71821],[38197,72056],[37974,72257],[37726,72427],[37462,72569],[37185,72686],[36899,72776],[36605,72838],[36307,72873],[36007,72882],[35707,72866],[35410,72823],[35119,72752],[34836,72651],[34565,72522],[34310,72363],[34076,72176],[33871,71957],[33706,71706],[33589,71430],[33519,71139],[33492,70840],[33505,70540],[33562,70246],[33670,69966],[33831,69713],[34037,69495],[34274,69312],[34532,69159],[34804,69032],[35087,68931]] } },
+  "club-harbor": { name: "Harbor Hop", neon: 0x3fd8ff, over: [66051, 65049], hoodLook: {"homes": ["Pelican Stilt House", "Nantucket Cape", "Point Loma Lighthouse Cottage", "Watch Hill Shingle Cottage", "Dockside Container House"], "shops": ["Marina Chandlery", "Cove Fish Co.", "Breakwater Bait & Tackle", "Tidewater News", "Palmline Surf Co.", "Marina Travel"], "gap": 110}, src: { start: [57674, 65434], pts: [[61991,66768],[61707,66863],[61424,66963],[61142,67065],[60858,67163],[60571,67249],[60278,67317],[59982,67361],[59682,67382],[59382,67380],[59083,67358],[58787,67309],[58501,67221],[58237,67078],[58021,66872],[57871,66613],[57782,66327],[57732,66031],[57701,65733],[57674,65434],[57640,65136],[57590,64840],[57521,64548],[57435,64261],[57338,63977],[57239,63694],[57144,63409],[57062,63120],[57002,62826],[56973,62528],[56978,62228],[57015,61930],[57083,61638],[57185,61356],[57325,61091],[57509,60855],[57736,60659],[57995,60509],[58273,60394],[58557,60299],[58844,60209],[59128,60113],[59408,60006],[59684,59889],[59958,59766],[60233,59645],[60511,59532],[60794,59434],[61084,59357],[61379,59303],[61677,59271],[61977,59264],[62276,59292],[62565,59371],[62825,59518],[63035,59731],[63192,59986],[63316,60260],[63429,60538],[63549,60813],[63680,61083],[63823,61346],[63973,61607],[64126,61865],[64280,62122],[64435,62379],[64591,62636],[64746,62892],[64902,63149],[65058,63405],[65215,63661],[65372,63917],[65529,64172],[65685,64429],[65839,64686],[65991,64945],[66140,65205],[66285,65468],[66426,65733],[66565,65999],[66704,66265],[66845,66530],[66989,66793],[67139,67053],[67295,67310],[67456,67563],[67619,67815],[67784,68066],[67949,68316],[68119,68563],[68294,68807],[68481,69042],[68684,69262],[68915,69454],[69181,69590],[69475,69645],[69771,69607],[70049,69496],[70298,69329],[70514,69121],[70694,68881],[70835,68617],[70928,68332],[70956,68034],[70900,67741],[70767,67473],[70583,67236],[70375,67020],[70158,66812],[69943,66602],[69736,66385],[69539,66159],[69349,65926],[69163,65691],[68975,65457],[68782,65227],[68579,65006],[68365,64797],[68135,64604],[67883,64442],[67601,64342],[67303,64345],[67021,64446],[66766,64603],[66524,64780],[66282,64957],[66033,65125],[65777,65282],[65517,65431],[65253,65574],[64986,65712],[64716,65843],[64443,65966],[64165,66080],[63884,66184],[63600,66281],[63314,66372],[63026,66458],[62738,66543],[62450,66627],[62163,66714]] } },
+  "club-palm": { name: "Palm Flyover", neon: 0x4af0a0, over: [89069, 66002], hoodLook: {"homes": ["Lanai Tiki Bungalow", "Palmline Casita", "Kauai Plantation Cottage", "Miami Deco Tower House", "Palm Springs Modern", "Bridgetown Chattel House"], "shops": ["Low Tide Juice Bar", "Seabreeze Florist", "Surfside Fitness", "Palmline Surf Co.", "Cove Creamery"], "gap": 150}, src: { start: [89037, 63001], pts: [[88983,61801],[88996,62101],[89010,62401],[89025,62701],[89037,63001],[89048,63301],[89057,63601],[89064,63901],[89069,64201],[89073,64501],[89074,64801],[89074,65102],[89073,65402],[89072,65702],[89069,66002],[89066,66302],[89062,66603],[89058,66903],[89054,67203],[89049,67503],[89043,67803],[89037,68103],[89030,68403],[89023,68704],[89016,69004],[89009,69304],[89001,69604],[88990,69904],[88973,70204],[88947,70503],[88914,70801],[88882,71099],[88860,71399],[88864,71699],[88914,71994],[89027,72272],[89205,72513],[89431,72709],[89686,72866],[89958,72993],[90240,73096],[90530,73176],[90824,73232],[91123,73261],[91423,73266],[91723,73255],[92023,73237],[92323,73223],[92623,73217],[92923,73226],[93222,73249],[93520,73283],[93818,73324],[94114,73373],[94409,73428],[94703,73489],[94995,73560],[95283,73643],[95566,73743],[95840,73865],[96104,74008],[96362,74161],[96626,74305],[96906,74410],[97204,74440],[97495,74375],[97760,74234],[97992,74045],[98190,73820],[98333,73557],[98374,73262],[98282,72979],[98098,72742],[97872,72546],[97622,72379],[97356,72240],[97078,72127],[96792,72037],[96501,71961],[96210,71889],[95919,71816],[95628,71741],[95338,71664],[95048,71587],[94758,71508],[94471,71421],[94188,71320],[93914,71199],[93649,71058],[93395,70898],[93154,70719],[92931,70518],[92734,70292],[92574,70038],[92462,69760],[92398,69467],[92373,69168],[92379,68868],[92413,68570],[92479,68277],[92577,67994],[92690,67716],[92777,67429],[92768,67131],[92632,66866],[92415,66659],[92164,66496],[91897,66360],[91618,66248],[91331,66161],[91037,66100],[90739,66062],[90440,66038],[90140,66024],[89840,66020],[89540,66029],[89240,66046],[88941,66062],[88641,66062],[88343,66023],[88061,65922],[87815,65752],[87616,65528],[87456,65274],[87319,65007],[87194,64734],[87079,64457],[86973,64176],[86876,63892],[86786,63605],[86698,63318],[86609,63032],[86514,62747],[86415,62464],[86313,62181],[86212,61899],[86118,61613],[86039,61324],[85981,61030],[85949,60731],[85946,60431],[85975,60132],[86047,59842],[86179,59573],[86379,59350],[86631,59189],[86913,59086],[87208,59036],[87508,59039],[87801,59103],[88073,59229],[88315,59405],[88525,59620],[88697,59865],[88826,60136],[88908,60424],[88950,60721],[88966,61021],[88972,61321],[88977,61621]] } } };
+/* a free layout: the parts they all have, its boosts and its rows of boxes spread round it where it runs straight */
+function kglFreeT(id, T){ const at = Object.assign({ id, free: true, half: 230, lane: 100, wall: 300, sx: 30332, cut: null, cutHalf: 0, trees: [], lawn: 0x6a9a58 }, T); if(Array.isArray(at.over)) at.over = { at: at.over }; if(at.over) at.over = Object.assign({ two: true, h: 320, up: 1700, down: 1900, T: at }, at.over);
+  const spread = (n, off, v) => { const P = kgPlan(id), o = []; for(let i = 0; i < n; i++){ let b = null; for(let k = -12; k <= 12; k++){ const s = P.s0 + (i + off)/n*P.L + k*90, q = kgAt(P, s, 0), c = Math.max(...[-160, 0, 160, 320].map(d => Math.abs(kgAt(P, s + d, 0).k)))*4e3 + Math.abs(k)*0.02 + (q.z > 0 ? 3 : 0) + (at.avoid && at.avoid(q) ? 9 : 0); if(!b || c < b.c) b = { c, q }; } o.push([Math.round(b.q.x), Math.round(b.q.y), v ? v[i % v.length] : 0]); } return o; };
+  Object.defineProperty(at, 'pads', { get(){ return this._pads || (this._pads = this.padsAt ? this.padsAt(kgPlan(id)) : spread(6, 0.16, [105, 0, -105])); } }); Object.defineProperty(at, 'items', { get(){ return this._items || (this._items = spread(7, 0.62)); } }); return (KGT[id] = at); }
+for(const id in KGL_CLUB) kglFreeT(id, Object.assign({ night: true, city: kgvHoodCity }, KGL_CLUB[id]));
+/* ==================== THE CHAMPIONSHIP: FIVE CITIES OF THEIR OWN ====================
+   (Sir, 2026-12-31: "build the original 5 tracks they will be placed in thematic cities around them and will be part of the championship race series for the finale".) The five designs of docs/kart-league/layouts.json, less their shortcuts, twice their size and
+   more, each crossing itself once by a bridge; each in a city made for it, nothing of Costa Palma round it. `at` places are the design's own (T.src's units); kgvScat stands things clear of the road; what moves is T.live (a wheel, a ship) or crosses the road (T.cross) */
+/* things scattered round a course: n tries of radius r, from d0 to d1 off its line, clear of the road and each other */
+function kgvScat(C, n, r, d0, d1, fn, ok){ const { P, rr, near, clear, xf } = C, U = C.used || (C.used = []); let m = 0; for(let i = 0; i < n*5 && m < n; i++){ const q = kgAt(P, rr()*P.L, 0), sd = rr() < 0.5 ? -1 : 1, v = sd*(P.wall + d0 + r + rr()*(d1 - d0)), x = q.x - Math.sin(q.th)*v, y = q.y + Math.cos(q.th)*v; if(near(x, y, d1 + r + P.wall) < P.wall + d0*0.8 + r || !clear(x, y, r) || U.some(u => Math.hypot(u[0] - x, u[1] - y) < u[2] + r + 20) || (ok && !ok(x, y))) continue; U.push([x, y, r]); fn(x, y, Math.atan2(q.y - y, q.x - x), m++); } return m; }
+/* buildings of the game's own along the road, their fronts to it: list in turn, off from the barrier, gap between */
+function kgvRow(C, list, off, gap, ok){ const { P, clear } = C, U = C.used || (C.used = []); let k = 0; for(const sd of [-1, 1]) for(let u = 300; u < P.L - 300;){ const nm = list[k % list.length], E = LIB.get(nm); if(!E){ console.error("no building", nm); k++; if(k > 400) return; continue; } const w = (E.ww || 230)*(E.sc || 1), d = (E.dd || 276)*(E.sc || 1), q = kgAt(P, u + w/2, 0), ax = -Math.sin(q.th)*sd, ay = Math.cos(q.th)*sd, tx = Math.cos(q.th), ty = Math.sin(q.th), v0 = P.wall + off, at = (a, v) => [q.x + tx*a + ax*v, q.y + ty*a + ay*v], c = [at(-w/2, v0), at(w/2, v0), at(w/2, v0 + d), at(-w/2, v0 + d)], mx = (c[0][0] + c[2][0])/2, my = (c[0][1] + c[2][1])/2, r = Math.hypot(w, d)/2; let good = Math.abs(q.k) < 1/900 && !(ok && !ok(mx, my, nm)) && !U.some(e => Math.hypot(e[0] - mx, e[1] - my) < e[2] + r*0.92); for(let i = 0; i <= 3 && good; i++) for(let j = 0; j <= 3 && good; j++){ const p = at(-w/2 + w*i/3, v0 + d*j/3); if(!clear(p[0], p[1], 30)) good = false; } if(!good){ u += 160; continue; }
+    U.push([mx, my, r*0.86]); const yaw = Math.atan2(ax, -ay), o = Math.cos(yaw)*tx + Math.sin(yaw)*ty > 0 ? c[0] : c[1]; C.town.push({ n: nm, lod: 60, x: o[0], y: o[1], yaw, cx: mx, cy: my, r }); u += w + gap; k++; } }
+const kgvBlob = (G, x, y, rx, ry, c, a, n, th) => { const Q = [], cc = Math.cos(th || 0), s = Math.sin(th || 0); n = n || 28; for(let i = 0; i < n; i++){ const u = Math.cos(i/n*6.2832)*rx, v = Math.sin(i/n*6.2832)*(ry || rx); Q.push([x + cc*u - s*v, y + s*u + cc*v]); } G.fan(Q, c, a == null ? 1 : a); };
+const kgvPoly = (G, Q, c, a) => { const E = Phaser.Geom.Polygon.Earcut(Q.flat()); for(let i = 0; i < E.length; i += 3) G.fan([Q[E[i]], Q[E[i + 1]], Q[E[i + 2]]], c, a); };
+/* a shape's edge rounded (each corner cut twice) */
+const kgvRound = Q => { for(let k = 0; k < 3; k++){ const o = []; Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length]; o.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25], [a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]); }); Q = o; } return Q; };
+/* a straight limb from a to b */
+function kgvBar(M, a, b, w, c){ const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, h = Math.hypot(d[0], d[1]) || 1e-6, s = Math.abs(d[2])/l > 0.98 ? [1, 0, 0] : [-d[1]/h, d[0]/h, 0], t = [(d[1]*s[2] - d[2]*s[1])/l, (d[2]*s[0] - d[0]*s[2])/l, (d[0]*s[1] - d[1]*s[0])/l], p = (o, i, j) => [o[0] + (s[0]*i + t[0]*j)*w/2, o[1] + (s[1]*i + t[1]*j)*w/2, o[2] + (s[2]*i + t[2]*j)*w/2], R = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; R.forEach((r, i) => { const q = R[(i + 1) % 4]; M.quad(p(a, ...r), p(a, ...q), p(b, ...q), p(b, ...r), c); }); }
+/* WHAT CROSSES THE ROAD (T.cross: { at: [[x, y, phase]], span, period, r, mesh(M), spin, z }): out and back across it, as the mowers do */
+function kglCross(T, P){ const X = T.cross, t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000; return (T._cx || (T._cx = X.at.map(([x, y]) => { const p = kglXf(T)(x, y); return kglNearS(P, p[0], p[1]); }))).map((q, i) => { const f = ((t + (X.at[i][2] || 0))/X.period) % 1, w = f < 0.5 ? f*2 : 2 - f*2, e = w*w*(3 - 2*w), v = (e*2 - 1)*X.span; return { x: q.x + q.nx*v, y: q.y + q.ny*v, z: (q.z || 0) + (X.lift ? Math.abs(Math.sin(t*X.lift[0] + i))*X.lift[1] : X.z || 0), yaw: q.th + Math.PI/2 + (X.turn ? (f < 0.5 ? 0 : Math.PI) : 0) + (X.spin ? t*X.spin : 0), roll: X.roll ? v/X.roll : 0, pitch: X.sway ? Math.sin(t*2 + i)*X.sway : 0, s: X.s || 1, r: X.r, i, v, haz: true, key: T.id + 'x' + i, m: kgvMover('cross|' + T.id, X.mesh) }; }); }
+
+/* ---- TIDEPOOL COVE: a seaside town, its beach and lagoons, a pier out over the sea and back under itself, a big wheel, a lighthouse, sails ---- */
+const kgvPalm = (M, x, y, h, rr) => { const o = { x, y }, b = rr()*6.28, k = 26 + rr()*22, tx = x + Math.cos(b)*k, ty = y + Math.sin(b)*k; kgvBar(M, [x, y, 0], [(x + tx)/2 + Math.cos(b)*4, (y + ty)/2, h*0.55], 19, 0x8f6a44); kgvBar(M, [(x + tx)/2, (y + ty)/2, h*0.53], [tx, ty, h], 15, 0x9c774d); for(let i = 0; i < 9; i++){ const a = b + i*0.698, L = 118 + (i % 3)*14, c = i % 2 ? 0x3f8f45 : 0x57a552, e = [Math.cos(a), Math.sin(a)], s = [-e[1], e[0]], p = (u, v, z) => [tx + e[0]*u + s[0]*v, ty + e[1]*u + s[1]*v, h + z]; M.quad(p(0, -7, 6), p(L*0.5, -20, 26), p(L*0.5, 0, 34), p(0, 0, 9), c); M.quad(p(0, 7, 6), p(L*0.5, 20, 26), p(L*0.5, 0, 34), p(0, 0, 9), _pdk(c, 0.86)); M.tri(p(L*0.5, -20, 26), p(L*0.5, 0, 34), p(L, 0, -26), [0, 0, 1], c); M.tri(p(L*0.5, 20, 26), p(L*0.5, 0, 34), p(L, 0, -26), [0, 0, 1], _pdk(c, 0.86)); } };
+const COVE_SEA = [[33900, 8200], [44000, 8200], [44000, 13000], [37200, 12500], [35300, 12500], [34850, 12080], [34060, 11980], [33960, 11300], [33700, 10500]];
+function kgvCoveCity(C){ const { G, M, U, P, T, xf, rr, dot } = C, X = Q => Q.map(p => xf(...p)), sea = kgvRound(X(COVE_SEA)), grow = (Q, k) => { const m = Q.reduce((a, p) => [a[0] + p[0]/Q.length, a[1] + p[1]/Q.length], [0, 0]); return Q.map(p => { const l = Math.hypot(p[0] - m[0], p[1] - m[1]); return [p[0] + (p[0] - m[0])/l*k, p[1] + (p[1] - m[1])/l*k]; }); }; C.sea = sea;
+  const wet = [[sea, 0x2f9fc4], ...[[[32450, 10760], [33000, 10800], [33350, 11250], [33000, 11650], [32450, 11720], [32250, 11300]], [[31200, 12600], [31600, 12650], [32050, 12950], [31950, 13350], [31500, 13750], [31150, 13350]]].map(Q => [kgvRound(X(Q)), 0x45b8cc])]; C.wet = (x, y) => wet.some(([Q]) => indIn(Q, x, y));
+  for(const [Q, c] of wet){ for(const [k, col, a] of [[150, 0xd9bd80, 1], [70, 0xcfae70, 1], [26, 0xf6f4e6, 1], [0, _pmix(c, 0xffffff, 0.25), 1], [-120, c, 1], [-420, _pdk(c, 0.9), 1]]) kgvPoly(G, grow(Q, k), col, a); }
+  for(let i = 0; i < 260; i++){ const x = sea[0][0] + (rr() - 0.5)*24000, y = sea[0][1] + (rr() - 0.5)*22000; if(!indIn(sea, x, y)) continue; const w = 60 + rr()*120, h = xf.th + 0.3; G.fan([[x, y], [x + Math.cos(h)*w, y + Math.sin(h)*w], [x + Math.cos(h)*w + 8, y + Math.sin(h)*w + 9], [x + 8, y + 9]], 0xd8f2f2, 0.5); }
+  const dry = (x, y, m) => !wet.some(([Q]) => indIn(Q, x, y) || (m && Q.some(p => Math.hypot(p[0] - x, p[1] - y) < m)));
+  /* the town along the shore road */
+  kgvRow(C, ['Nantucket Cape', 'Cove Creamery', 'Palmline Surf Co.', 'Pelican Stilt House', 'Watch Hill Shingle Cottage', 'Cove Fish Co.', 'Lagoon Kite Co.', 'Harbor Light', 'Breakwater Bait & Tackle', 'Driftwood Craftsman', 'Sandpiper Bakery', 'Seabreeze Bungalow'], 90, 110, (x, y) => dry(x, y, 420));
+  /* the lighthouse on its rock, the wheel by the pier's end */
+  const pl = (x, y) => xf(x, y); { const [x, y] = pl(37250, 11050), o = { x, y }; kgvBlob(G, x, y, 460, 400, 0x8e8777); M.cyl(o, 0, 0, 0, 90, 400, 300, 12, 0x9a9282); for(let k = 0; k < 6; k++) M.cyl(o, 0, 0, 90 + k*150, 240 + k*150, 118 - k*9, 109 - k*9, 14, k % 2 ? 0xf6f2e8 : 0xd8352a); M.cyl(o, 0, 0, 990, 1010, 96, 96, 14, 0x3d4349); M.cyl(o, 0, 0, 1010, 1120, 52, 52, 10, 0xffe9a0); M.cyl(o, 0, 0, 1120, 1190, 74, 0, 10, 0xb02a22); C.used = (C.used || []).concat([[x, y, 460]]); }
+  { const [x, y] = pl(35480, 10780), o = { x, y, yaw: xf.th }; T._wheel = [x, y, xf.th + 0.4]; const w = { x, y, yaw: xf.th + 0.4 }; M.box(o, -330, 330, -170, 170, -4, 14, 0xb08a5c); for(const s of [-1, 1]) for(const u of [-1, 1]) kgvBar(M, M.at(w)(u*230, s*58, 0), M.at(w)(0, s*58, 620), 22, 0xf6f2e8); M.box(w, -14, 14, -70, 70, 608, 634, 0xd8352a); }
+  /* the pier's legs, sails, umbrellas, palms, huts */
+  for(let i = 0; i < P.N; i += 5){ const q = P.ss[i]; if(!indIn(sea, q.x, q.y)) continue; for(const s of [-1, 1]){ const v = s*(P.wall + 34); M.cyl({ x: q.x + q.nx*v, y: q.y + q.ny*v }, 0, 0, 0, 92, 15, 13, 7, 0x7a5a3a, 0xe9dcc0); } }
+  for(let i = 0, m = 0; i < 400 && m < 16; i++){ const x = sea[0][0] + (rr() - 0.5)*22000, y = sea[0][1] + (rr() - 0.5)*20000; if(!indIn(sea, x, y) || C.near(x, y, 3000) < 900 || Math.hypot(x - T._wheel[0], y - T._wheel[1]) < 900) continue; m++; const o = { x, y, yaw: rr()*6.28 }, A = M.at(o), k = 1 + rr()*0.8, c = [0xffffff, 0xf08a4b, 0x3fb8c0, 0xf2c94c][m % 4]; M.box(o, -90*k, 90*k, -30*k, 30*k, 0, 34*k, m % 2 ? 0xf6f2e8 : 0x2f5f8a, 14*k); kgvBar(M, A(0, 0, 30*k), A(0, 0, 300*k), 8, 0x8f6a44); M.tri(A(6, 0, 60*k), A(110*k, 0, 60*k), A(6, 0, 290*k), [0, 1, 0], c); M.tri(A(-6, 0, 60*k), A(-70*k, 0, 60*k), A(-6, 0, 240*k), [0, 1, 0], _pmix(c, 0xffffff, 0.4)); }
+  kgvScat(C, 34, 90, 30, 700, (x, y, a, i) => { const c = [0xf25c5c, 0xffd23e, 0x3fb8c0, 0xf08fb0][i % 4]; dot(x + 14, y - 10, 100, 80, 0x6a5230, 0.22); M.cyl({ x, y }, 0, 0, 0, 150, 5, 4, 6, 0xf6f2e8); for(let k = 0; k < 8; k++){ const e = j => [x + Math.cos(j/8*6.2832)*96, y + Math.sin(j/8*6.2832)*96, 128]; M.tri(e(k), e(k + 1), [x, y, 172], [0, 0, 1], k % 2 ? 0xfffaf0 : c); } for(const s of [-1, 1]) M.box({ x, y, yaw: a }, -30, 60, s*62 - 24, s*62 + 24, 0, 13, _pmix(c, 0xffffff, 0.3)); }, (x, y) => dry(x, y, 60));
+  kgvScat(C, 70, 60, 24, 900, (x, y) => { dot(x + 20, y - 14, 100, 84, 0x6a5230, 0.24); kgvPalm(M, x, y, 260 + rr()*120, rr); }, (x, y) => dry(x, y, 40));
+  kgvScat(C, 26, 70, 40, 420, (x, y, a, i) => { const o = { x, y, yaw: a }, c = [0xe8604c, 0x3fa7c4, 0xf2c94c, 0x6cbf84][i % 4], A = M.at(o); for(let k = 0; k < 6; k++) M.box(o, -60, 60, -54 + k*18, -36 + k*18, 0, 120, k % 2 ? 0xfffaf0 : c); M.quad(A(-68, -62, 118), A(68, -62, 118), A(68, 0, 168), A(-68, 0, 168), c); M.quad(A(-68, 62, 118), A(68, 62, 118), A(68, 0, 168), A(-68, 0, 168), _pdk(c, 0.85)); M.box(o, 60, 63, -20, 20, 0, 84, 0x5a4a3a); }, (x, y) => dry(x, y, 60)); }
+const kglCrab = M => { const o = { x: 0, y: 0 }, c = 0xe8573a; M.ball(o, 0, 0, 40, 58, c, 30, 12); M.ball(o, 0, 0, 30, 50, 0xf4a582, 20, 10); for(const s of [-1, 1]){ for(let i = 0; i < 3; i++){ const u = -28 + i*28; kgvBar(M, [u*0.8, s*38, 34], [u*1.4, s*78, 48], 10, c); kgvBar(M, [u*1.4, s*78, 48], [u*1.7, s*98, 2], 8, _pdk(c, 0.85)); } kgvBar(M, [40, s*26, 40], [76, s*44, 44], 13, c); M.ball(o, 92, s*44, 48, 24, c, 17, 8); M.ball(o, 108, s*34, 52, 10, 0xffe1d2, 8, 6); kgvBar(M, [30, s*14, 62], [36, s*17, 88], 6, c); M.ball(o, 37, s*17, 92, 10, 0xffffff, 10, 7); M.ball(o, 44, s*17, 93, 5, 0x16181d, 6, 6); } };
+const kgvWheel = M => { const n = 16, R = 540, p = (i, r, v) => [Math.cos(i/n*6.2832)*r, v, Math.sin(i/n*6.2832)*r]; for(const v of [-34, 34]) for(let i = 0; i < n; i++){ kgvBar(M, p(i, R, v), p(i + 1, R, v), 16, 0xf6f2e8); if(i % 2 === 0) kgvBar(M, p(i, 0, v), p(i, R, v), 11, i % 4 ? 0xd8352a : 0x3fa7c4); } for(let i = 0; i < n; i++) kgvBar(M, p(i, R, -34), p(i, R, 34), 10, 0xd8352a); };
+const kgvGondola = M => { const o = { x: 0, y: 0 }; M.box(o, -44, 44, -34, 34, -96, -48, 0xffffff); M.box(o, -47, 47, -37, 37, -22, -10, 0xd8352a, 8); for(const u of [-38, 38]) for(const v of [-29, 29]) M.box(o, u - 3, u + 3, v - 3, v + 3, -48, -20, 0x3d4349); };
+
+/* ---- CRATE RUSH: a container port, dawn to dusk at work ---- */
+const CRATE_C = [0xc8452f, 0x2f6fae, 0xe8a32a, 0x3a8f5c, 0x8a4f9e, 0xd8d4c8, 0x2a8f9a, 0xb5562a];
+const kgvCont = (M, o, u, v, z, c, L) => { L = L || 250; const A = M.at(o); M.box(o, u - L/2, u + L/2, v - 52, v + 52, z, z + 104, c); const d = _pdk(c, 0.82), l = _pmix(c, 0xffffff, 0.18); for(const s of [-1, 1]) for(let k = 0; k < 9; k++){ const x = u - L/2 + 14 + k*(L - 28)/8; M.quad(A(x - 5, v + s*53, z + 8), A(x + 5, v + s*53, z + 8), A(x + 5, v + s*53, z + 96), A(x - 5, v + s*53, z + 96), d); } for(const e of [-1, 1]) for(const s of [-1, 1]) M.quad(A(u + e*(L/2 + 1), v + s*4, z + 6), A(u + e*(L/2 + 1), v + s*46, z + 6), A(u + e*(L/2 + 1), v + s*46, z + 98), A(u + e*(L/2 + 1), v + s*4, z + 98), l); };
+const CRATE_SEA = [[27200, 8400], [36500, 8400], [36500, 10150], [33200, 10150], [31000, 9950], [27200, 9950]];
+function kgvCrateCity(C){ const { G, M, U, P, T, xf, rr, B } = C, X = Q => Q.map(p => xf(...p)), sea = X([[20000, 2000], [48000, 2000], [48000, 9900], [20000, 9900]]), th = xf.th; kgvPoly(G, sea, 0x3d6f86); kgvPoly(G, X([[20000, 9820], [48000, 9820], [48000, 9900], [20000, 9900]]), 0xc9c2b0); kgvPoly(G, X([[20000, 9900], [48000, 9900], [48000, 9935], [20000, 9935]]), 0xe8b32a);
+  for(let i = 0; i < 200; i++){ const p = xf(22000 + rr()*24000, 3000 + rr()*6500), w = 80 + rr()*140; G.fan([p, [p[0] + w, p[1]], [p[0] + w + 10, p[1] + 8], [p[0] + 10, p[1] + 8]], 0xa8d0d8, 0.4); }
+  /* the yard: its slabs, its painted lanes */
+  for(let x = B[0] - 2600; x < B[2] + 2600; x += 520) G.fan([[x, B[1] - 1200], [x + 6, B[1] - 1200], [x + 6, B[3] + 2600], [x, B[3] + 2600]], 0x8f8c82, 0.5); for(let y = B[1] - 1200; y < B[3] + 2600; y += 520) G.fan([[B[0] - 2600, y], [B[2] + 2600, y], [B[2] + 2600, y + 6], [B[0] - 2600, y + 6]], 0x8f8c82, 0.5);
+  /* ships at the quay, the big cranes over them */
+  [[29600, 9250, 0xb5382a], [33600, 9200, 0x2b4a6e]].forEach(([x, y, c], k) => { const p = xf(x, y), o = { x: p[0], y: p[1], yaw: th }, A = M.at(o), L = 1500, w = 270; const hull = [[-L, -w, 0], [L*0.8, -w, 0], [L*1.12, 0, 0], [L*0.8, w, 0], [-L, w, 0]]; for(let i = 0; i < 5; i++){ const a = hull[i], b = hull[(i + 1) % 5]; M.quad(A(a[0], a[1], -10), A(b[0], b[1], -10), A(b[0]*1.02, b[1]*1.05, 90), A(a[0]*1.02, a[1]*1.05, 90), 0x7a2a22); M.quad(A(a[0]*1.02, a[1]*1.05, 90), A(b[0]*1.02, b[1]*1.05, 90), A(b[0]*1.05, b[1]*1.08, 330), A(a[0]*1.05, a[1]*1.08, 330), c); } for(let i = 1; i < 4; i++) M.tri(A(hull[0][0]*1.05, hull[0][1]*1.08, 330), A(hull[i][0]*1.05, hull[i][1]*1.08, 330), A(hull[i + 1][0]*1.05, hull[i + 1][1]*1.08, 330), [0, 0, 1], 0x8f8c82); M.box(o, -L + 60, -L + 380, -w + 20, w - 20, 330, 820, 0xf2f0e8); M.box(o, -L + 50, -L + 392, -w, w, 700, 760, 0x2b3a4a); M.box(o, -L + 140, -L + 270, -60, 60, 820, 960, c); for(let u = 0; u < 7; u++) for(let v = 0; v < 4; v++) for(let z = 0; z < 2 + (rr()*4 | 0); z++) kgvCont(M, o, -L + 620 + u*275, -190 + v*126, 332 + z*106, CRATE_C[rr()*8 | 0]); });
+  const crane = (x, y, c, k) => { const p = xf(x, y), o = { x: p[0], y: p[1], yaw: th + Math.PI/2 }, A = M.at(o); for(const u of [-220, 220]) for(const v of [-190, 190]){ M.box(o, u - 26, u + 26, v - 26, v + 26, 0, 980, c); M.box(o, u - 44, u + 44, v - 34, v + 34, 0, 44, 0x2b2e34); } for(const v of [-190, 190]){ M.box(o, -220, 220, v - 18, v + 18, 470, 520, c); kgvBar(M, A(-220, v, 60), A(220, v, 470), 24, _pdk(c, 0.85)); } for(const u of [-220, 220]) M.box(o, u - 18, u + 18, -190, 190, 640, 690, c); M.box(o, -1250, 560, -64, 64, 960, 1030, c); M.box(o, 240, 520, -110, 110, 1030, 1190, 0xf2f0e8); kgvBar(M, A(-60, 0, 1030), A(-20, 0, 1500), 34, c); kgvBar(M, A(-20, 0, 1500), A(-1180, 0, 1035), 13, 0x2b2e34); kgvBar(M, A(-20, 0, 1500), A(420, 0, 1190), 13, 0x2b2e34); const u = -700 - k*160; M.box(o, u - 60, u + 60, -80, 80, 930, 962, 0xe8b32a); for(const s of [-1, 1]) for(const w of [-1, 1]) kgvBar(M, A(u + s*50, w*40, 930), A(u + s*50, w*40, 640), 5, 0x2b2e34); kgvCont(M, { x: A(u, 0, 0)[0], y: A(u, 0, 0)[1], yaw: o.yaw + Math.PI/2 }, 0, 0, 536, CRATE_C[k*3 % 8]); };
+  C.used = []; [[29350, 10060, 0x2f6fae], [31300, 10060, 0xd8602a], [33300, 10060, 0x2f6fae], [35000, 10060, 0xd8602a]].forEach(([x, y, c], k) => { const p = xf(x, y); if(C.clear(p[0], p[1], 330)){ crane(x, y, c, k); C.used.push([p[0], p[1], 420]); } });
+  kgvRow(C, ['Breakwater Ironworks', 'Palmline Garage'], 420, 2600, () => rr() < 0.2);
+  /* the stacks: along the road like walls, their corners square to it */
+  for(const sd of [-1, 1]) for(let u = 200; u < P.L - 200; u += 290){ const q = kgAt(P, u, 0), v = sd*(P.wall + 150), x = q.x - Math.sin(q.th)*v, y = q.y + Math.cos(q.th)*v; if(Math.abs(q.k) > 1/1500 || rr() < 0.16 || !C.clear(x, y, 135) || C.near(x, y, 800) < P.wall + 130 || C.used.some(e => Math.hypot(e[0] - x, e[1] - y) < e[2] + 130)) continue; C.used.push([x, y, 140]); const h = 1 + (rr()*3.4 | 0), o = { x, y, yaw: q.th }; for(let z = 0; z < h; z++) kgvCont(M, o, (rr() - 0.5)*10, 0, z*105, CRATE_C[rr()*8 | 0]); }
+  kgvScat(C, 46, 330, 260, 1500, (x, y, a, i) => { const o = { x, y, yaw: th + (i % 2)*Math.PI/2 }; for(const u of [-134, 134]) for(let v = -1; v <= 1; v++){ const h = 1 + (rr()*4.5 | 0); for(let z = 0; z < h; z++) kgvCont(M, o, u, v*116, z*105, CRATE_C[rr()*8 | 0]); } });
+  kgvScat(C, 14, 90, 60, 700, (x, y, a, i) => { const o = { x, y, yaw: rr()*6.28 }; if(i % 2) kgvFork(M, o); else for(let k = 0; k < 7; k++) M.cyl(o, -60 + (k % 3)*56, -40 + (k/3 | 0)*52, 0, 74, 25, 25, 10, [0x2f6fae, 0xc8452f, 0xe8a32a][k % 3], 0x3d4349); });
+  for(const [x, y] of [[29400, 12000], [29400, 13900], [32600, 11400], [33300, 12650], [35300, 13400], [35300, 11600]]){ const p = xf(x, y), o = { x: p[0], y: p[1] }; if(!C.clear(p[0], p[1], 60)) continue; M.cyl(o, 0, 0, 0, 900, 22, 13, 8, 0x8a929a); M.box(o, -90, 90, -90, 90, 890, 930, 0x3d4349); for(const s of [-1, 1]) for(const w of [-1, 1]) M.box(o, s*58 - 22, s*58 + 22, w*92 - 4, w*92 + 4, 880, 930, 0xfff3c4); } }
+const kgvFork = (M, o) => { M.box(o, -62, 40, -34, 34, 18, 62, 0xe8a32a, 5); M.box(o, -66, -40, -34, 34, 20, 76, 0x2b2e34); for(const u of [-40, 28]) for(const v of [-34, 34]) M.wheel(o, u, v, 20, 20, 14, 0x1b1d22, 0x8a929a); for(const u of [-30, 34]) for(const v of [-28, 28]) M.box(o, u - 3, u + 3, v - 3, v + 3, 62, 136, 0x2b2e34); M.box(o, -36, 40, -33, 33, 134, 141, 0xe8a32a); for(const v of [-16, 16]){ M.box(o, 44, 50, v - 4, v + 4, 6, 156, 0x3d4349); M.box(o, 50, 112, v - 6, v + 6, 8, 14, 0x3d4349); } M.box(o, -20, 6, -15, 15, 62, 84, 0x2b2e34); };
+const kglSwing = M => { const o = { x: 0, y: 0, yaw: 0 }; kgvCont(M, o, 0, 0, 14, 0xc8452f, 210); for(const u of [-90, 90]) for(const v of [-44, 44]) kgvBar(M, [u, v, 118], [0, 0, 330], 5, 0x2b2e34); kgvBar(M, [0, 0, 330], [0, 0, 1000], 8, 0x2b2e34); M.box(o, -14, 14, -14, 14, 322, 352, 0xe8b32a); };
+
+/* ---- BREAKFAST RUN: a table laid for giants ---- */
+function kgvTableCity(C){ const { G, M, P, T, xf, rr, B, dot } = C, S = 420, th = xf.th, c0 = [(B[0] + B[2])/2, (B[1] + B[3])/2], R = Math.max(B[2] - B[0], B[3] - B[1])/2 + 3600, n = Math.ceil(R/S); for(let i = -n; i < n; i++) for(let j = -n; j < n; j++){ const k = (i & 1) + (j & 1); if(k === 0) continue; const x = c0[0] + i*S, y = c0[1] + j*S; G.fan([[x, y], [x + S, y], [x + S, y + S], [x, y + S]], k === 2 ? 0xd8564a : 0xeda39a); }
+  C.used = []; const plate = (x, y, r, rim) => { const o = { x, y }; dot(x + 30, y - 40, r*1.06, r*1.06, 0x5a2a22, 0.25); M.cyl(o, 0, 0, 0, 26, r*0.72, r, 36, 0xf4f0e6); M.cyl(o, 0, 0, 26.5, 27, r*0.985, r*0.985, 36, rim || 0x6aa7d8); M.cyl(o, 0, 0, 27.4, 28, r*0.93, r*0.93, 36, 0xfffdf6); M.cyl(o, 0, 0, 28.4, 29, r*0.7, r*0.7, 36, 0xefeade); return o; };
+  const egg = (o, u, v, r) => { const A = M.at(o); for(let i = 0; i < 3; i++) M.cyl(o, u + Math.cos(i*2.1)*r*0.32, v + Math.sin(i*2.1)*r*0.3, 28 + i, 44 + i, r*0.82, r*0.7, 20, 0xffffff); M.ball(o, u, v, 48, r*0.36, 0xffb31f, r*0.2, 16); M.ball(o, u - r*0.12, v - r*0.1, 48 + r*0.14, r*0.08, 0xffe6a0, r*0.05, 8); };
+  const bacon = (o, u, v, L, a) => { const c = Math.cos(a), s = Math.sin(a), A = M.at(o); for(let k = 0; k < 12; k++){ const z = i => 40 + Math.sin(i*1.35)*17, p = (i, w) => A(u + c*(i/12 - 0.5)*L - s*w, v + s*(i/12 - 0.5)*L + c*w, z(i)); for(const [w0, w1, col] of [[-46, -22, 0xb23a2a], [-22, -4, 0xf2c0a0], [-4, 26, 0xc64a34], [26, 46, 0xf2c0a0]]) M.quad(p(k, w0), p(k + 1, w0), p(k + 1, w1), p(k, w1), col); } };
+  const cakes = o => { const r = 330; for(let i = 0; i < 6; i++){ const u = (rr() - 0.5)*26, v = (rr() - 0.5)*26; M.cyl(o, u, v, 28 + i*62, 82 + i*62, r - 8, r, 28, 0xf0cd8a, 0xc98442); M.cyl(o, u, v, 82 + i*62, 90 + i*62, r, r - 22, 28, 0xd8954e, 0xc07a38); } const z = 28 + 6*62 - 6; M.cyl(o, 0, 0, z + 9, z + 16, 210, 196, 22, 0x7a3d12); for(let i = 0; i < 7; i++){ const a = i*0.9 + 0.3, L = 90 + (i*67 % 170); const e = [Math.cos(a), Math.sin(a)], A = M.at(o); M.quad(A(e[0]*180 - e[1]*26, e[1]*180 + e[0]*26, z + 12), A(e[0]*180 + e[1]*26, e[1]*180 - e[0]*26, z + 12), A(e[0]*(r + 5) + e[1]*24, e[1]*(r + 5) - e[0]*24, z), A(e[0]*(r + 5) - e[1]*24, e[1]*(r + 5) + e[0]*24, z), 0x7a3d12); M.quad(A(e[0]*(r + 7) - e[1]*24, e[1]*(r + 7) + e[0]*24, z), A(e[0]*(r + 7) + e[1]*24, e[1]*(r + 7) - e[0]*24, z), A(e[0]*(r + 7) + e[1]*12, e[1]*(r + 7) - e[0]*12, z - L), A(e[0]*(r + 7) - e[1]*12, e[1]*(r + 7) + e[0]*12, z - L), 0x8a4818); } M.box(o, -66, 66, -58, 58, z + 14, z + 66, 0xffe27a, 6); };
+  const mug = (o, c) => { M.cyl(o, 0, 0, 0, 470, 205, 230, 28, c, 0xfffaf0); M.cyl(o, 0, 0, 471, 472, 206, 206, 28, 0x5a3420); for(let i = 0; i < 9; i++){ const a = -1.35 + i*0.3, b = a + 0.3, A = M.at(o); kgvBar(M, A(205 + Math.cos(a)*150, 0, 240 + Math.sin(a)*150), A(205 + Math.cos(b)*150, 0, 240 + Math.sin(b)*150), 46, c); } for(let k = 0; k < 3; k++) M.cyl(o, 0, 0, 120 + k*105, 160 + k*105, 217 + k*5, 219 + k*5, 28, 0xfffaf0, c); };
+  const toast = (o, u, z) => { const A = M.at(o), p = [[-150, 0], [150, 0], [150, 170], [176, 220], [160, 290], [90, 316], [-90, 316], [-160, 290], [-176, 220], [-150, 170]]; for(const s of [-1, 1]){ for(let i = 1; i < 9; i++) M.tri(A(u + s*26, p[0][0], z + p[0][1]), A(u + s*26, p[i][0], z + p[i][1]), A(u + s*26, p[i + 1][0], z + p[i + 1][1]), [Math.cos(o.yaw || 0)*s, Math.sin(o.yaw || 0)*s, 0], 0xb8762f); for(let i = 1; i < 9; i++) M.tri(A(u + s*27, p[0][0]*0.88, z + 20 + p[0][1]*0.88), A(u + s*27, p[i][0]*0.88, z + 20 + p[i][1]*0.88), A(u + s*27, p[i + 1][0]*0.88, z + 20 + p[i + 1][1]*0.88), [Math.cos(o.yaw || 0)*s, Math.sin(o.yaw || 0)*s, 0], 0xe8b468); } p.forEach((a, i) => { const b = p[(i + 1) % 10]; M.quad(A(u - 26, a[0], z + a[1]), A(u + 26, a[0], z + a[1]), A(u + 26, b[0], z + b[1]), A(u - 26, b[0], z + b[1]), 0x8a5220); }); };
+  const toaster = o => { M.box(o, -210, 210, -270, 270, 20, 360, 0xc9d2d8, 26); M.box(o, -214, 214, -274, 274, 0, 40, 0x2b2e34); for(const u of [-78, 78]) M.box(o, u - 40, u + 40, -196, 196, 356, 362, 0x2b2e34); toast(o, -78, 250); toast(o, 78, 250); M.box(o, -60, 60, 262, 292, 200, 236, 0x2b2e34); M.cyl(o, 0, 268, 90, 100, 30, 30, 12, 0xd8352a); };
+  const jar = (o, c, lid) => { M.cyl(o, 0, 0, 0, 260, 120, 128, 18, c); M.cyl(o, 0, 0, 60, 190, 131, 131, 18, 0xfff8e6); M.cyl(o, 0, 0, 260, 320, 132, 132, 18, lid); }, glass = o => { M.cyl(o, 0, 0, 0, 380, 120, 160, 20, 0xff9d2e, 0xffb84a); M.cyl(o, 0, 0, 380, 460, 160, 168, 20, 0xe6f2f4, 0xffb84a); kgvBar(M, M.at(o)(-60, 0, 200), M.at(o)(110, 0, 640), 26, 0xf25c7a); }, shaker = (o, c) => { M.cyl(o, 0, 0, 0, 230, 82, 62, 12, c); M.cyl(o, 0, 0, 230, 300, 66, 40, 12, 0xb8c0c6); };
+  const cutlery = (o, fork) => { M.box(o, -420, 160, -24, 24, 0, 16, 0xc9d2d8); if(fork){ M.box(o, 160, 260, -74, 74, 0, 16, 0xc9d2d8); for(let i = 0; i < 4; i++) M.box(o, 260, 460, -74 + i*42, -52 + i*42, 0, 16, 0xc9d2d8); } else M.box(o, 160, 560, -44, 30, 0, 16, 0xdfe6ea); };
+  const croissant = o => { for(let i = 0; i < 7; i++){ const a = -1.25 + i*0.417, r = 190; M.ball(o, Math.cos(a)*r - 90, Math.sin(a)*r, 60 - Math.abs(i - 3)*12, 98 - Math.abs(i - 3)*19, i % 2 ? 0xd08a3c : 0xe0a250, 78 - Math.abs(i - 3)*16, 12); } }, berry = (o, u, v, z, c, r) => M.ball(o, u, v, z, r, c, r, 10);
+  /* the two great plates the road goes round, then a table's worth */
+  for(const [x, y, r, k] of [[33930, 13010, 560, 0], [31420, 11520, 420, 1]]){ const p = xf(x, y); let q = r*1.6; while(q > 200 && !C.clear(p[0], p[1], q)) q -= 40; plate(p[0], p[1], q); const o = { x: p[0], y: p[1], yaw: 0.4 }; C.used.push([p[0], p[1], q]); if(k){ cakes(o); } else { egg(o, -q*0.32, -q*0.22, q*0.42); egg(o, q*0.36, -q*0.1, q*0.38); bacon(o, 0, q*0.42, q*1.1, 0.12); bacon(o, -20, q*0.42 + 108, q*0.9, 0.05); } }
+  kgvScat(C, 9, 520, 120, 1500, (x, y, a, i) => { const o = plate(x, y, 500, [0x6aa7d8, 0xe8a32a, 0x6cbf84][i % 3]); o.yaw = rr()*6.28; if(i % 3 === 0) cakes(o); else if(i % 3 === 1){ egg(o, -140, -60, 190); egg(o, 170, 40, 170); bacon(o, 0, 250, 520, 0.2); } else { for(let u = -1; u <= 1; u += 2) for(let v = -1; v <= 1; v += 2){ const w = { x, y, yaw: o.yaw }; M.box(w, u*150 - 140, u*150 + 140, v*150 - 140, v*150 + 140, 28, 82, 0xd8954e, 8); for(let g = -2; g < 2; g++) for(let h = -2; h < 2; h++) M.box(w, u*150 + g*66 + 10, u*150 + g*66 + 56, v*150 + h*66 + 10, v*150 + h*66 + 56, 82, 83, 0x9a5f28); } for(let k = 0; k < 9; k++) berry(o, Math.cos(k*2.4)*k*26, Math.sin(k*2.4)*k*26, 104, k % 2 ? 0x3f4fa0 : 0xd8263a, 34); } });
+  kgvScat(C, 14, 330, 90, 1200, (x, y, a, i) => { const o = { x, y, yaw: a + 1.2 }; dot(x + 40, y - 60, 300, 260, 0x5a2a22, 0.25); i % 3 === 1 ? toaster(o) : mug(o, [0x3fa7c4, 0xf2c94c, 0x6cbf84, 0xf08a4b, 0xb06ae0][i % 5]); });
+  kgvScat(C, 34, 180, 70, 900, (x, y, a, i) => { const o = { x, y, yaw: rr()*6.28 }; dot(x + 26, y - 36, 170, 150, 0x5a2a22, 0.22); [() => glass(o), () => jar(o, 0xb8263a, 0xf6f2e8), () => croissant(o), () => jar(o, 0xe8932a, 0x3a8f5c), () => { shaker(o, 0xf6f2e8); shaker({ x: x + 190, y: y + 20 }, 0x3d4349); }, () => { M.box(o, -150, 150, -95, 95, 0, 14, 0xf4f0e6); M.box(o, -120, 120, -62, 62, 14, 110, 0xffe27a, 6); }][i % 6](); });
+  kgvScat(C, 12, 470, 60, 1400, (x, y, a, i) => cutlery({ x, y, yaw: rr()*6.28 }, i % 2)); kgvScat(C, 60, 40, 24, 600, (x, y, a, i) => { const o = { x, y }; if(i % 2) berry(o, 0, 0, 34, i % 4 === 1 ? 0x3f4fa0 : 0xd8263a, 36); else for(let k = 0; k < 4; k++) M.cyl(o, (k % 2)*56 - 28, (k >> 1)*56 - 28, 0, 20, 27, 27, 9, 0xe0a24a, 0x8a5a22); }); }
+const kglButter = M => { const o = { x: 0, y: 0 }; M.fan([[-90, -60], [70, -72], [104, 0], [70, 72], [-90, 60], [-120, 0]], 0xfff1b0, 0.8, 1); M.box(o, -62, 62, -44, 44, 2, 64, 0xffe27a, 6); M.box(o, -63, -30, -45, 45, 2, 50, 0xf6f4ea); };
+
+/* ---- MOON ROVER: a base on the moon, the Earth over it ---- */
+function kgvMoonCity(C){ const { G, M, LT, FAR, P, T, xf, rr, B, dot } = C; const crater = (x, y, r) => { kgvBlob(G, x, y, r*1.22, r*1.16, 0x8488a6, 1, 26); kgvBlob(G, x - r*0.05, y - r*0.06, r, r*0.96, 0x4d5170, 1, 26); kgvBlob(G, x + r*0.09, y + r*0.12, r*0.82, r*0.78, 0x5f6382, 1, 24); };
+  for(let i = 0; i < 260; i++){ const x = B[0] - 5000 + rr()*(B[2] - B[0] + 10000), y = B[1] - 5000 + rr()*(B[3] - B[1] + 10000); kgvBlob(G, x, y, 200 + rr()*700, 120 + rr()*380, rr() < 0.5 ? 0x666a87 : 0x787c9a, 0.45, 14, rr()*3); }
+  C.used = []; const big = (x, y, r) => { crater(x, y, r); const o = { x, y }; for(let i = 0; i < 26; i++){ const e = (j, R, z) => [x + Math.cos(j/26*6.2832)*R, y + Math.sin(j/26*6.2832)*R, z]; M.quad(e(i, r*1.3, 0), e(i + 1, r*1.3, 0), e(i + 1, r*1.08, r*0.13), e(i, r*1.08, r*0.13), 0x9498b8); M.quad(e(i, r*1.08, r*0.13), e(i + 1, r*1.08, r*0.13), e(i + 1, r*0.9, 0), e(i, r*0.9, 0), 0x565a7a); } C.used.push([x, y, r*1.3]); };
+  for(const Q of [[33790, 13030], [31500, 11980], [32690, 13760]]){ const p = xf(...Q); let r = 620; while(r > 150 && !C.clear(p[0], p[1], r*1.35)) r -= 30; if(r > 150) big(p[0], p[1], r); }
+  kgvScat(C, 26, 380, 60, 2200, (x, y) => big(x, y, 180 + rr()*110));
+  const dome = (x, y, r, a) => { const o = { x, y, yaw: a }, n = 18, m = 5; dot(x + 30, y - 40, r*1.2, r*1.1, 0x2a2c40, 0.4); M.cyl(o, 0, 0, 0, r*0.22, r*1.06, r*1.02, n, 0xd8dcea, 0xb8bdd2); const e = (i, j) => { const u = i/n*6.2832, v = j/m*Math.PI/2; return [x + Math.cos(u + a)*Math.cos(v)*r, y + Math.sin(u + a)*Math.cos(v)*r, r*0.22 + Math.sin(v)*r*0.86]; }; for(let i = 0; i < n; i++) for(let j = 0; j < m; j++){ const lit = (i*7 + j*5) % 5 < 2; M.quad(e(i, j), e(i + 1, j), e(i + 1, j + 1), e(i, j + 1), i % 3 === 0 ? 0xe8ecf6 : lit ? 0xffe2a0 : 0x7fc4e0); } M.box(o, r*0.9, r*1.34, -r*0.2, r*0.2, 0, r*0.42, 0xd8dcea, 6); M.box(o, r*1.34, r*1.36, -r*0.13, r*0.13, 0, r*0.34, 0xf07a1e); LT.box(o, r*1.36, r*1.37, -r*0.16, r*0.16, r*0.36, r*0.39, 0x6ff0ff); };
+  const rocket = o => { const c = 0xf4f2ec; for(let i = 0; i < 4; i++){ const a = i*1.5708 + 0.78, A = M.at(o); M.quad(A(Math.cos(a)*90, Math.sin(a)*90, 330), A(Math.cos(a)*210, Math.sin(a)*210, 20), A(Math.cos(a)*225, Math.sin(a)*225, 20), A(Math.cos(a)*100, Math.sin(a)*100, 200), 0xd8352a); kgvBar(M, A(Math.cos(a)*205, Math.sin(a)*205, 0), A(Math.cos(a)*205, Math.sin(a)*205, 60), 20, 0x3d4349); } M.cyl(o, 0, 0, 60, 130, 70, 96, 16, 0x3d4349); M.cyl(o, 0, 0, 130, 520, 112, 120, 18, c); M.cyl(o, 0, 0, 520, 580, 120, 116, 18, 0xd8352a); M.cyl(o, 0, 0, 580, 800, 116, 86, 18, c); M.cyl(o, 0, 0, 800, 1010, 86, 0, 18, 0xd8352a); for(const a of [0, 1.57, 3.14, 4.71]) M.ball(o, Math.cos(a)*112, Math.sin(a)*112, 660, 30, 0x6fd0f0, 30, 9); };
+  const dish = o => { M.cyl(o, 0, 0, 0, 190, 40, 22, 10, 0xb8bdd2); const A = M.at(o), n = 16; for(let i = 0; i < n; i++){ const e = (j, r, d) => A(-30 + d - Math.sin(j/n*6.2832)*r*0.5, Math.cos(j/n*6.2832)*r, 280 + Math.sin(j/n*6.2832)*r*0.86 + d*0.55); M.quad(e(i, 40, 0), e(i + 1, 40, 0), e(i + 1, 190, 66), e(i, 190, 66), i % 2 ? 0xe8ecf6 : 0xd4d9e8); } kgvBar(M, A(-20, 0, 280), A(120, 0, 366), 9, 0x3d4349); LT.box({ x: A(120, 0, 0)[0], y: A(120, 0, 0)[1] }, -9, 9, -9, 9, 358, 376, 0xff5a5a); };
+  const crystal = (x, y, c) => { const o = { x, y }; for(let i = 0; i < 6; i++){ const a = i*1.05 + rr(), k = 20 + rr()*34, h = 90 + rr()*230, u = Math.cos(a)*k*1.5, v = Math.sin(a)*k*1.5; for(const [W, al] of [[M, 1], [LT, 0.3]]) for(let j = 0; j < 5; j++){ const e = (q, r, z) => [x + u*(1 + z/h*0.7) + Math.cos(q/5*6.2832)*r, y + v*(1 + z/h*0.7) + Math.sin(q/5*6.2832)*r, z]; W.quad(e(j, k*0.5, 0), e(j + 1, k*0.5, 0), e(j + 1, k*0.42, h*0.7), e(j, k*0.42, h*0.7), j % 2 ? c : _pmix(c, 0xffffff, 0.35), al); W.tri(e(j, k*0.42, h*0.7), e(j + 1, k*0.42, h*0.7), [x + u*1.7, y + v*1.7, h], [0, 0, 1], _pmix(c, 0xffffff, 0.5), al); } } };
+  kgvScat(C, 16, 400, 110, 1500, (x, y, a, i) => { dome(x, y, 260 + (i % 3)*50, a); if(i % 2){ const e = [x - Math.sin(a)*330, y + Math.cos(a)*330]; dome(e[0], e[1], 120, a); } }); { let k = 0; kgvScat(C, 5, 300, 160, 1300, (x, y, a) => { kgvBlob(G, x, y, 300, 300, 0x4a4e6a); kgvBlob(G, x, y, 270, 270, 0xe8b32a); kgvBlob(G, x, y, 250, 250, 0x565a78); rocket({ x, y, yaw: a }); k++; }); }
+  kgvScat(C, 12, 210, 90, 1000, (x, y, a) => dish({ x, y, yaw: a })); kgvScat(C, 46, 100, 40, 900, (x, y, a, i) => crystal(x, y, [0x6ff0ff, 0xb58cff, 0xff8ad0][i % 3])); kgvScat(C, 16, 120, 50, 700, (x, y, a) => kgvRover(M, { x, y, yaw: a + 1.3 })); kgvScat(C, 90, 50, 30, 1400, (x, y) => { const r = 24 + rr()*50; M.ball({ x, y, yaw: rr()*6 }, 0, 0, r*0.4, r, rr() < 0.5 ? 0x8488a6 : 0x9a9ebc, r*0.7, 7); });
+  /* over the edge of it: hills, and the Earth */
+  for(let i = 0; i < 40; i++){ const a = i/40*6.2832, r = 17500, w = 1700 + rr()*1500, h = 500 + rr()*1500, o = { x: Math.cos(a)*r, y: Math.sin(a)*r, yaw: a }, A = FAR.at(o); FAR.tri(A(0, -w, -300), A(0, w*0.1, -300), A(0, 0, h), [0, 0, 1], 0x5f6382); FAR.tri(A(0, w*0.1, -300), A(0, w, -300), A(0, 0, h), [0, 0, 1], 0x3f4260); }
+  { const a = -Math.PI/2 + 0.42, D = 16500, o = [Math.cos(a)*D, Math.sin(a)*D, 3700], e = [-Math.sin(a), Math.cos(a)], disc = (u, w, r, ry, c, al, n) => { const p = i => [o[0] + e[0]*(u + Math.cos(i/n*6.2832)*r), o[1] + e[1]*(u + Math.cos(i/n*6.2832)*r), o[2] + w + Math.sin(i/n*6.2832)*ry]; for(let i = 0; i < n; i++) FAR.tri([o[0] + e[0]*u, o[1] + e[1]*u, o[2] + w], p(i), p(i + 1), [0, 0, 1], c, al); }; disc(0, 0, 2250, 2250, 0x7fc4ff, 0.12, 40); disc(0, 0, 2080, 2080, 0x7fc4ff, 0.22, 40); disc(0, 0, 1950, 1950, 0x2f7fd0, 1, 44); for(const [u, w, r, q, c] of [[-700, 600, 620, 420, 0x4f9e4a], [-420, 60, 380, 520, 0x5aa850], [640, 480, 520, 330, 0x4f9e4a], [760, -300, 420, 560, 0x6aa850], [-300, -1100, 520, 240, 0x4f9e4a], [0, 1640, 760, 200, 0xf4f8fa], [0, -1690, 720, 170, 0xf4f8fa]]) disc(u, w, r, q, c, 1, 18); for(const [u, w, r, q] of [[-200, 900, 820, 90], [500, 60, 900, 80], [-500, -520, 860, 90], [300, -900, 640, 70]]) disc(u, w, r, q, 0xffffff, 0.7, 18); } }
+const kgvRover = (M, o) => { M.box(o, -84, 84, -40, 40, 40, 66, 0xe8ecf6, 6); for(const u of [-66, 0, 66]) for(const v of [-54, 54]) M.wheel(o, u, v, 28, 28, 20, 0x3d4349, 0xf07a1e); M.box(o, 8, 60, -32, 32, 66, 128, 0x7fc4e0, 8); M.box(o, 4, 64, -36, 36, 128, 136, 0xe8ecf6); M.box(o, -78, -10, -30, 30, 66, 98, 0xf07a1e, 4); kgvBar(M, M.at(o)(-60, 20, 98), M.at(o)(-60, 20, 190), 5, 0x3d4349); M.ball(o, -60, 20, 194, 11, 0xff5a5a, 11, 7); };
+
+/* ---- PRISM SKYWAY: a road of light over a city at night. No walls: off its edge he drops, and is set back on it ---- */
+const PRISM_C = [0xff4d6a, 0xff9a3c, 0xffe14a, 0x5ae06a, 0x3fc8ff, 0x5a7bff, 0xb86bff];
+function kgvPrismCity(C){ const { M, LT, FAR, P, T, rr, B } = C; C.used = []; const tower = (x, y, w, h, c) => { const o = { x, y, yaw: rr()*0.6 }, z0 = -2600, d = w*(0.8 + rr()*0.4), base = [0x1c2150, 0x241c56, 0x162a5c][rr()*3 | 0]; M.box(o, -w/2, w/2, -d/2, d/2, z0, h, base); const top = (rr()*3) | 0; if(top === 0) M.box(o, -w*0.3, w*0.3, -d*0.3, d*0.3, h, h + 220, _pmix(base, 0xffffff, 0.08)); else if(top === 1) M.cyl(o, 0, 0, h, h + 420, w*0.3, 0, 8, _pmix(base, c, 0.4)); const z = Math.max(z0, h - 2600); for(const [f, W, D] of [[0, w, d], [1, d, w]]) for(const s of [-1, 1]){ const A = LT.at(o), nx = Math.max(3, Math.round(W/120)), nz = Math.round((h - z)/150); for(let i = 0; i < nx; i++) for(let k = 0; k < nz; k++) if(rr() < 0.34){ const u = -W/2 + (i + 0.24)*W/nx, e = W/nx*0.52, zz = z + k*150 + 40, p = (a, b) => f ? A(s*(D/2 + 2), a, b) : A(a, s*(D/2 + 2), b); LT.quad(p(u, zz), p(u + e, zz), p(u + e, zz + 74), p(u, zz + 74), rr() < 0.5 ? 0xffd894 : rr() < 0.5 ? 0x9fd0ff : c, 0.85); } } LT.box(o, -w/2 - 4, w/2 + 4, -d/2 - 4, d/2 + 4, h - 26, h - 12, c); };
+  kgvScat(C, 70, 420, 120, 2600, (x, y, a, i) => tower(x, y, 380 + rr()*260, -700 + rr()*rr()*2500, PRISM_C[i % 7])); kgvScat(C, 60, 300, -200, 3200, (x, y, a, i) => tower(x, y, 300 + rr()*220, -1900 + rr()*700, PRISM_C[(i + 3) % 7]));
+  /* crystal islands afloat beside the road */
+  kgvScat(C, 34, 170, 90, 900, (x, y, a, i) => { const z = -120 + rr()*320, r = 120 + rr()*50, c = PRISM_C[i % 7], n = 7, e = (j, R, h) => [x + Math.cos(j/n*6.2832)*R, y + Math.sin(j/n*6.2832)*R, z + h]; for(let j = 0; j < n; j++){ M.tri(e(j, r, 0), e(j + 1, r, 0), [x, y, z - 260], [0, 0, -1], j % 2 ? 0x3a3f7a : 0x2f3468); M.tri(e(j, r, 0), e(j + 1, r, 0), [x, y, z + 14], [0, 0, 1], 0x6a72c0); } for(let k = 0; k < 4; k++){ const q = k*1.57, u = Math.cos(q)*r*0.4, v = Math.sin(q)*r*0.4, h = 110 + rr()*200; for(let j = 0; j < 5; j++){ const f = (m, R, H) => [x + u + Math.cos(m/5*6.2832)*R, y + v + Math.sin(m/5*6.2832)*R, z + H]; LT.quad(f(j, 26, 8), f(j + 1, 26, 8), f(j + 1, 24, h*0.7), f(j, 24, h*0.7), j % 2 ? c : _pmix(c, 0xffffff, 0.45), 0.8); LT.tri(f(j, 24, h*0.7), f(j + 1, 24, h*0.7), [x + u, y + v, z + h], [0, 0, 1], _pmix(c, 0xffffff, 0.6), 0.9); } } });
+  /* rainbows over the road */
+  for(let k = 0, u = P.s0 + 3000; k < 7; k++, u += P.L/7.6){ const q = kgAt(P, u, 0); if(q.z > 0 || (P.over && Math.abs(u % P.L - P.over.lo) < 900)) continue; const N = 26, p = (i, r) => { const a = i/N*Math.PI; return [q.x - Math.sin(q.th)*Math.cos(a)*r, q.y + Math.cos(q.th)*Math.cos(a)*r, Math.sin(a)*r*1.1 - 40]; }; for(let c = 0; c < 7; c++) for(let i = 0; i < N; i++){ const r = 700 - c*30; LT.quad(p(i, r), p(i + 1, r), p(i + 1, r - 30), p(i, r - 30), PRISM_C[c], 0.62); } }
+  kgvSkyline(C, 0xb86bff, 30); for(const [a, z, r, c, ring] of [[0.7, 7200, 1300, 0xffb27a, 1], [3.6, 6200, 800, 0x8ad0ff, 0], [5.2, 8600, 560, 0xd08aff, 0]]){ const o = [Math.cos(a)*16000, Math.sin(a)*16000, z], e = [-Math.sin(a), Math.cos(a)], d = (r2, u0, w0, col, al) => { for(let i = 0; i < 32; i++){ const p = j => [o[0] + e[0]*(u0 + Math.cos(j/32*6.2832)*r2), o[1] + e[1]*(u0 + Math.cos(j/32*6.2832)*r2), o[2] + w0 + Math.sin(j/32*6.2832)*r2]; FAR.tri([o[0] + e[0]*u0, o[1] + e[1]*u0, o[2] + w0], p(i), p(i + 1), [0, 0, 1], col, al); } }; d(r*1.14, 0, 0, c, 0.16); d(r, 0, 0, _pdk(c, 0.8), 1); d(r*0.8, -r*0.14, r*0.14, c, 1); if(ring) for(let i = 0; i < 40; i++){ const p = (j, R) => [o[0] + e[0]*Math.cos(j/40*6.2832)*R, o[1] + e[1]*Math.cos(j/40*6.2832)*R, o[2] + Math.sin(j/40*6.2832)*R*0.22 + Math.cos(j/40*6.2832)*R*0.24]; FAR.quad(p(i, r*1.35), p(i + 1, r*1.35), p(i + 1, r*1.75), p(i, r*1.75), 0xffe2b0, 0.55); } } }
+/* the road itself: seven bands of color along it, its edges alight, its underside */
+function kgvPrismRoad(C, K, FL){ const { P, G, M, LT } = C, ss = P.ss, e = (q, v, z) => [q.x + q.nx*v, q.y + q.ny*v, z], Z = q => q.z >= 8 ? q.z + 1.2 : -6 + q.z*1.9, H = P.half; for(let i = 0; i < P.N; i++){ const a = ss[i], c = ss[(i + 1) % P.N], up = a.z > 0 || c.z > 0, w = 2*H/7; for(let k = 0; k < 7; k++){ const v0 = -H + k*w, v1 = v0 + w, col = _pmix(PRISM_C[k], 0x23244f, (i >> 1) % 6 === 0 ? 0.28 : 0.46); (up ? K : FL).quad(e(a, v0, Z(a)), e(c, v0, Z(c)), e(c, v1, Z(c)), e(a, v1, Z(a)), col); }
+    if(!up) for(const sd of [-1, 1]){ const v = sd < 0 ? kglWallV(P, a.s, -1) + 26 : P.wall + 26, u = sd < 0 ? kglWallV(P, c.s, -1) + 26 : P.wall + 26; FL.quad(e(a, sd*H, -6), e(c, sd*H, -6), e(c, sd*u, -6), e(a, sd*v, -6), sd < 0 && v > P.wall + 40 ? 0x3a3f7a : 0x2c2f6a); M.quad(e(a, sd*v, 0), e(c, sd*u, 0), e(c, sd*(u - 30), -70), e(a, sd*(v - 30), -70), 0x3a3f8a); LT.quad(e(a, sd*(v - 14), 1), e(c, sd*(u - 14), 1), e(c, sd*u, 1), e(a, sd*v, 1), 0xffffff, 0.95); LT.quad(e(a, sd*v, 1), e(c, sd*u, 1), e(c, sd*u, -22), e(a, sd*v, -22), PRISM_C[(i >> 2) % 7], 0.95); } } }
+const kglStarHaz = M => { const p = i => { const a = i/10*6.2832 + Math.PI/2, r = i % 2 ? 34 : 78; return [0, Math.cos(a)*r, 78 + Math.sin(a)*r]; }; for(let i = 0; i < 10; i++) for(const s of [-1, 1]) M.tri([s*26, 0, 78], p(i), p(i + 1), [s, 0, 0], i % 2 ? 0xffe14a : 0xffc02a); };
+/* off the edge of a road with no walls (T.drop): he falls, and is set back in the middle of it a little way behind (nothing else of his is lost) */
+function kglFall(scene, ow, dt, now, P){ const h = KGL.hand, A = KGL.at; if(!h || !A || A.i == null) return; const D = h.drop; if(D){ const u = now - D.t; if(u < 620){ ow.dropZ = -900*(u/620)*(u/620); ow.vel *= Math.exp(-dt*0.004); return; } if(!D.back){ D.back = true; const q = kgAt(P, D.s - 160, 0); ow.px = q.x; ow.py = q.y; ow.yaw = q.th; ow.vel = 0.12; KGV.yaw = q.th; scene.botX = ow.px; scene.botY = ow.py; } ow.dropZ = Math.max(0, 260*(1 - (u - 620)/420)); if(u > 1050){ ow.dropZ = 0; h.drop = null; } return; }
+  if(h.pit || A.gz > 2 || kgpHopZ(now) > 6) return; const q = P.ss[A.i], v = (ow.px - q.x)*q.nx + (ow.py - q.y)*q.ny; if(Math.abs(v) > kglWallV(P, q.s, v) + 34){ h.drop = { t: now, s: q.s }; if(typeof sfxThump === "function") sfxThump(0.3); } }
+
+/* THE FIVE, in the order they are raced; rival: whom to beat; from the design: its line (less its shortcut), where it crosses itself, what hops and what boosts */
+Object.assign(KGL_CUP, {
+  'cup-cove': { name: "Tidepool Cove", rival: 'barnaby', k: 2.25, ground: 0xe8d29b, pitCol: 0xb98a5c, road: 0xa9774a, apron: 0xc99a66, kerb: [0xe8604c, 0xfffaf0], edge: 0xf2efe6, bar: [0x3fa7c4, 0xfffaf0], neon: 0x3fd8ff, bank: 0xd9bd80, lawn: 0xd9bd80, day: true, sky: { fog: [0.78, 0.90, 0.93], top: [0.44, 0.76, 0.93] }, city: kgvCoveCity, over: [34330, 11780], lamps: 1100,
+    pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31600, 10800], [31800, 11400], [31750, 12000], [32150, 12450], [32800, 12420], [33350, 12020], [33900, 11810], [34500, 11770], [35200, 11740], [36000, 11560], [36560, 11080], [36480, 10420], [35900, 10120], [35200, 10180], [34600, 10560], [34370, 11150], [34330, 11780], [34380, 12350], [34650, 12950], [34500, 13550], [33900, 13750], [33300, 13450], [32700, 13500], [32300, 14050], [31750, 14450], [30800, 14540], [30430, 14230]],
+    boost: [[30300, 12000], [35300, 11720], [34370, 12500], [32000, 14280]], jumps: [[35200, 10180], [31780, 11700]], cross: { at: [[31560, 10760, 0], [34560, 12750, 2.4], [32600, 13600, 4.4]], span: 330, period: 7, r: 62, mesh: kglCrab, s: 1.05, lift: [9, 9] },
+    paint(C){ const { G, P, sea } = C; for(let i = 0; i < P.N; i++){ const a = P.ss[i], b = P.ss[(i + 1) % P.N]; if(a.z > 0 || b.z > 0 || !indIn(sea, a.x, a.y)) continue; for(const f of [0, 0.5]){ const x = a.x + (b.x - a.x)*f, y = a.y + (b.y - a.y)*f, w = P.wall + 40; G.fan([[x - a.nx*w, y - a.ny*w], [x + a.nx*w, y + a.ny*w], [x + a.nx*w + Math.cos(a.th)*4, y + a.ny*w + Math.sin(a.th)*4], [x - a.nx*w + Math.cos(a.th)*4, y - a.ny*w + Math.sin(a.th)*4]], 0x6d4a2c, 0.55); } } },
+    live({ put, mat, now, T }){ const [x, y, th] = T._wheel, a = now/5200, m = kgvMover('kwheel', kgvWheel), g = kgvMover('kgond', kgvGondola); put(m, mat(x, y, 620, th, 0, a), 1); for(let i = 0; i < 8; i++){ const u = a + i*0.7854; put(g, mat(x + Math.cos(th)*Math.cos(u)*540, y + Math.sin(th)*Math.cos(u)*540, 620 + Math.sin(u)*540, th), 1); } } },
+  'cup-crate': { name: "Crate Rush", rival: 'hoist', k: 2.2, ground: 0xa9a59a, road: 0x55585f, apron: 0x85837a, edge: 0xe8b32a, kerb: [0xe8b32a, 0x2b2e34], bar: [0xe8b32a, 0x2b2e34], neon: 0xffb43a, bank: 0x8f8c82, lawn: 0x8f8c82, day: true, sky: { fog: [0.93, 0.80, 0.66], top: [0.56, 0.68, 0.82] }, lit: [1.04, 0.97, 0.89], city: kgvCrateCity, over: [32050, 13465], lamps: 0,
+    pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30320, 11200], [30560, 10740], [31100, 10620], [31600, 10750], [31800, 11200], [31800, 12000], [32050, 12440], [32450, 12440], [32700, 12000], [32740, 11450], [33040, 11180], [33340, 11500], [33480, 12000], [33900, 12200], [34500, 12200], [34850, 12450], [34850, 12850], [34500, 13080], [33700, 13100], [33000, 13140], [32500, 13270], [32050, 13465], [31650, 13670], [31300, 13740], [31080, 13500], [31240, 13230], [31650, 13260], [32050, 13465], [32500, 13680], [33000, 13800], [33700, 13830], [34500, 13830], [34850, 14100], [34650, 14500], [33900, 14590], [32300, 14590], [31300, 14600], [30750, 14560], [30400, 14230]],
+    boost: [[30300, 11900], [33700, 13100], [34000, 13830], [32100, 14590]], jumps: [[34150, 12200], [33000, 14590]], cross: { at: [[31800, 11600, 0], [33500, 14590, 2], [31100, 10620, 4]], span: 360, period: 8, r: 92, mesh: kglSwing, sway: 0.05, z: 10 } },
+  'cup-breakfast': { name: "Breakfast Run", rival: 'saffron', k: 2.1, ground: 0xfbf3e6, pitCol: 0xb5793f, road: 0xc98a4b, apron: 0xe4b67a, edge: 0xfff4d6, kerb: [0xd8564a, 0xfffaf0], bar: [0xfff1b0, 0xe8a32a], neon: 0xffd23e, bank: 0xe0a250, lawn: 0xe0a250, stone: [0xe8b468, 0xb8762f, 0xf2cf92], day: true, sky: { fog: [0.99, 0.90, 0.76], top: [1.0, 0.82, 0.62] }, lit: [1.03, 1.0, 0.95], city: kgvTableCity, over: [29735, 16080], lamps: 0,
+    pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31700, 10660], [32250, 11080], [32300, 11750], [31850, 12250], [31350, 12550], [31350, 13100], [31800, 13400], [32300, 13200], [32700, 12650], [33200, 12150], [33900, 11970], [34550, 12250], [34800, 12900], [34600, 13600], [34000, 14000], [33300, 13950], [32600, 14250], [31800, 14500], [31100, 14520], [30560, 14650], [30270, 15000], [30180, 15400], [29735, 16080], [29330, 16700], [29330, 17300], [29735, 17640], [30150, 17300], [30150, 16700], [29735, 16080], [29320, 15400], [29270, 14900], [29520, 14500], [30050, 14240]],
+    boost: [[30300, 11900], [34790, 12800], [32300, 14370], [29330, 17000]], jumps: [[32930, 12390], [31750, 12330]], cross: { at: [[32310, 11450, 0], [34700, 13300, 2.5], [33300, 13950, 4]], span: 300, period: 6, r: 74, mesh: kglButter, turn: 1 } },
+  'cup-moon': { name: "Moon Rover", rival: 'kofi', k: 2.0, ground: 0x6f7390, pitCol: 0x343866, road: 0x2b2f55, apron: 0x3d416a, edge: 0x6ff0ff, kerb: [0x6ff0ff, 0x2b2f55], bar: [0xd8dcea, 0x5a5f8a], neon: 0x6ff0ff, bank: 0x7d81a0, lawn: 0x7d81a0, stone: [0xb8bdd2, 0x8a8fae, 0xd8dcea], day: true, stars: true, sky: { fog: [0.16, 0.17, 0.30], top: [0.02, 0.025, 0.07] }, lit: [0.92, 0.94, 1.02], city: kgvMoonCity, over: [34330, 11780], lamps: 1000, air: [1500, 230],
+    pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31800, 10760], [32300, 11250], [32700, 11850], [33250, 12000], [33800, 11830], [34400, 11770], [35200, 11740], [36000, 11560], [36560, 11080], [36480, 10420], [35900, 10120], [35200, 10180], [34600, 10560], [34370, 11150], [34330, 11780], [34350, 12500], [34700, 13100], [34650, 13850], [34000, 14250], [33400, 13900], [33200, 13200], [32700, 12850], [32200, 13200], [32150, 13900], [31700, 14380], [31050, 14480], [30560, 14600], [30230, 15000], [30200, 15900], [30200, 16900], [29960, 17500], [29530, 17560], [29260, 17100], [29240, 16200], [29260, 15300], [29560, 14620], [30080, 14260]],
+    boost: [[30300, 11900], [36500, 10800], [30200, 15600], [29240, 16100]], jumps: [[32500, 11570], [35300, 10170], [33300, 13500], [30200, 16500]], cross: { at: [[34500, 12800, 0], [32160, 13500, 3], [29250, 16700, 5]], span: 330, period: 8, r: 88, mesh: M => kgvRover(M, { x: 0, y: 0 }), turn: 1 } },
+  'cup-prism': { name: "Prism Skyway", rival: 'axle', k: 2.0, ground: 0x0c0f2c, pitCol: 0x3a3f7a, baseZ: -2600, road: 0x23244f, apron: 0x2c2f6a, edge: 0xffffff, kerb: [0xffffff, 0xb86bff], neon: 0xb86bff, bar: [0x5a7bff, 0xffffff], bank: 0x3a3f8a, lawn: 0x2c2f6a, stone: [0x6a72c0, 0x4a50a0, 0xb8bcf0], wall: 262, open: true, drop: true, plain: true, noArch: true, night: true, stars: true, tone: [1.15, 1.15, 1.2, 1], sky: { fogN: [0.13, 0.10, 0.30], topN: [0.03, 0.03, 0.13] }, litN: [0.8, 0.8, 0.95], city: kgvPrismCity, paint: kgvPrismRoad, over: [32880, 12260], lamps: 0,
+    pts: [[30300, 13700], [30300, 12800], [30300, 11900], [30420, 11050], [30980, 10620], [31700, 10740], [32300, 11280], [32900, 12080], [33450, 12850], [34000, 13450], [34600, 13350], [34780, 12750], [34400, 12150], [34450, 11640], [34850, 11330], [35300, 11190], [36100, 11050], [36560, 10700], [36400, 10230], [35900, 10160], [35000, 10480], [34450, 10880], [33965, 11440], [33350, 11960], [32500, 12500], [31700, 12800], [31250, 13250], [31450, 13800], [31400, 14280], [31050, 14480], [30560, 14600], [30230, 15000], [30200, 15900], [30200, 16900], [29960, 17500], [29530, 17560], [29260, 17100], [29240, 16200], [29260, 15300], [29560, 14620], [30080, 14260]],
+    boost: [[30300, 11900], [33700, 13130], [35600, 10280], [29240, 16200]], jumps: [[31800, 10820], [36000, 11070], [30200, 16300]], air: [980, 150], rampCol: [0xb86bff, 0x23244f, 0xffffff], cross: { at: [[34700, 12900, 0], [30200, 15500, 2.6], [31350, 13550, 4]], span: 200, period: 5, r: 66, mesh: kglStarHaz, roll: 78, lift: [5, 26] } } });
+for(const id in KGL_CUP){ const D = KGL_CUP[id], X = p => kglXf(KGT[id])(...p), T = kglFreeT(id, Object.assign({ avoid: null }, D, { boost: undefined, jumps: undefined, src: { start: [30300, 12500], pts: D.pts, k: D.k }, padsAt: P => D.boost.map((p, i) => [...X(p), [105, 0, -105][i % 3]]), hazards: P => kglCross(KGT[id], P), movers: P => kglCross(KGT[id], P) })); Object.defineProperty(T, 'jumps', { get(){ return D.jumps.map(X); } }); }
+/* THE SERIES: once the eleven are won Axle offers the five at the go-kart track, one after the other (kglCupNow: which is up), five drivers in all of them (KGL_CUPPERS) and points for each place, the standings on the card after each race */
+const KGL_POINTS = [10, 8, 6, 4, 2, 1];
+function kglCupNow(){ if(KGL_CUP[RK_LINK]) return storyDone(RK_LINK) ? null : RK_LINK; for(const id in KGL_CUP) if(!storyDone(id)) return seasonSideOpen(id) && storyDone('picnic-park') ? id : null; return null; }
+function kglCupRow(D, won){ if(!won || !KGL_CUP[D.id]) return ''; const ids = Object.keys(KGL_CUP), S = {}; if(KGL.fin && KGL.story !== false) rkRec(D.id).pts = KGL.fin.reduce((o, id, i) => (o[id] = KGL_POINTS[i] || 0, o), {}); for(const id of ids){ const q = (tpProfile.races[id] || {}).pts; if(q) for(const k in q) S[k] = (S[k] || 0) + q[k]; } tpSaveProfile();
+  const L = Object.entries(S).sort((a, b) => b[1] - a[1]).slice(0, 3), n = ids.indexOf(D.id) + 1; return L.length ? '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;font-weight:700;font-size:15px;line-height:1.2;margin-top:4px"><span style="color:#6b6558">' + (n < 5 ? 'Race ' + n + ' of 5' : 'Championship') + '</span>' + L.map(([k, v], i) => '<span>' + (i + 1) + '&nbsp;' + KGL_RACERS.find(r => r.id === k).name + '&nbsp;<b style="color:#ff7a1a">' + v + '</b></span>').join('') + '</div>' : ''; }
+/* a race of the club's or the championship's: the rival its hood's top racer, asked for by Axle, G1D30N's to drive till it is won (kglStory) */
+function kglRaceRival(id, host){ return kglRivalOf({ v: 1130, R: 80, stand: KTR_RIVAL.stand, foot: KTR_RIVAL.foot, from: KTR_RIVAL.from, host, pace: [0.99, 1.03], phys: q => { q.vMax *= 1.06; q.accel *= 1.06*KGL_PLAN.pull; q.turnVPeak *= 1.05; q.turnMax *= KGL_PLAN.turn; } }, id); }
+const KGL_CUP_SAY = { 'cup-cove': "The championship opens at Tidepool Cove. You in?", 'cup-crate': "Next one's Crate Rush, at the docks. You in?", 'cup-breakfast': "Breakfast Run. It's a big table. You in?", 'cup-moon': "Moon Rover next. It's a long way up. You in?", 'cup-prism': "Last race, Prism Skyway. Just try and catch me. You in?" };
+for(const id in KGL_CUP){ const D = KGL_CUP[id], I = KGL_TOP_INFO[D.rival]; kglDefine(id, { id, name: D.name, trophy: id, skin: null, upgrade: null, asker: "Axle", linkAt: { x: 29080, y: 13040 }, cardRow: won => kglCupRow(RK_RACES[id], won),
+  rival: kglRaceRival(id, Object.assign({}, KTR_RIVAL.host, { gone: () => !(rkShown() && RK.id === id) && kglCupNow() !== id, tick: kglAxTick, body: kglAxBody })), col: { band: D.neon, ink: '#2b3f7a', shade: '#1a2036' },
+  say: { won: I ? I.say.won : "By %! That's the best I've ever seen.", lost: I ? I.say.lost : "By %. What a race!", first: KGL_CUP_SAY[id], again: "Same again. You in?", rematch: "Once more?" } }); }
+for(const id in KGL_CLUB){ const T = KGL_CLUB[id], I = KGL_TOP_INFO[kglTop(id)]; kglDefine(id, { id, name: T.name, trophy: id, skin: null, upgrade: null, asker: "Axle",
+  rival: kglRaceRival(id, { get x(){ return kglSiteOf(id).host.x; }, get y(){ return kglSiteOf(id).host.y; }, leave: 240, gone: () => !ktrLeague() || (!isNightNow() && RK.talk !== id && !(rkShown() && RK.id === id)), tick: kglAxTick, body: kglAxBody }),
+  col: { band: T.neon, ink: '#2b3f7a', shade: '#141a30' }, say: Object.assign({}, I.say, { again: "Same streets. You in?", rematch: "Once more tonight?" }) }); Object.defineProperty(RK_RACES[id], 'linkAt', { get(){ const S = kglSiteOf(id), a = S.host, b = S.gate; if(S.from) NIGHT_HOLD.v = 1; return { x: a.x + (b.x - a.x)*1.2, y: a.y + (b.y - a.y)*1.2 }; } }); }   // (its link: at night)
 /* (end: the racing league) */
 /* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
    Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east
@@ -290903,7 +291697,7 @@ function plLots(P){
    THE ORDER on lots at every angle: planOrder -- by which really stands in front, never by middles alone.
    Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
    (hoodShopLab: e, u.start), its scale h.sh.sc. */
-const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
+const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
   /* most: how far back a yard may run; least: less than this is no yard; slant: how much deeper one side may be; clear: kept from any other lot;
      share: how many of the houses with the room have one */
   yard: { most: 440, first: 260, least: 130, slant: 220, clear: 28, share: 0.85, inset: 9 },
@@ -290930,9 +291724,589 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5
     paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
              { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
              { wall: "#7f8f2f", alt: "#e0d08e", door: "#4b2a5c", roof: "#40392f" }, { wall: "#16707f", alt: "#dcc98c", door: "#c9572a", roof: "#30383a" } ],
-    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] } } };
+    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] },
+  "Warehouse Dist.": {   // (rust, gunmetal, safety yellow and oxidised green: works made over into homes)
+    gap: [40, 120], yard: ["grill", "binsM", "stumps", "tank", "rainbarrel", "table", "quarterpipe", "pbench", "compost"],
+    kin: [ { n: "works", one: ["Sawtooth Loft", "Silo House"], two: ["Foundry House"] },
+           { n: "docks", one: ["Dockside Container House", "Silo House", "Sawtooth Loft"], two: ["Foundry House"] },
+           { n: "workers' rows", one: ["Elmhurst Foursquare", "Bywater Shotgun", "Silo House"], two: ["Foundry House"] } ],
+    trim: "#e6e0d2",
+    paint: [ { wall: "#a8502c", alt: "#d8a23a", door: "#2b3a44", roof: "#4a4f55" }, { wall: "#59656f", alt: "#c9ced2", door: "#e0a51e", roof: "#33393f" },
+             { wall: "#4f7f6c", alt: "#c3d1bd", door: "#b4442a", roof: "#40464b" }, { wall: "#c98a1e", alt: "#3a4148", door: "#2b3036", roof: "#54585c" },
+             { wall: "#7b3b32", alt: "#b9a48c", door: "#3f7f78", roof: "#3b3d42" }, { wall: "#9aa3a4", alt: "#c65a2e", door: "#c65a2e", roof: "#4c5358" } ],
+    keep: ["plb45638,40879", "plb44662,38568", "plb52553,39022", "plb50808,49478", "plb47298,33124", "plb41165,38034", "plb41546,42690", "plb34749,43645", "plb34782,41366", "plb35382,46944", "plb47438,45900", "plb45442,43460", "plb54216,42934", "plb52712,32139", "plb29903,33980", "plb30190,30060"],
+    hold: [[38144, 41077, 37776, 41163, 37712, 40895, 38081, 40808]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Old Town": {   // (the founders' brick and limewash: oxblood, bottle green, colonial blue under slate, close together)
+    gap: [16, 54], yard: ["vegbed", "well", "hollyhocks", "arbour", "clothesline", "table", "hives", "rainbarrel", "pbench"],
+    kin: [ { n: "founders", one: ["Founders Gable House", "Lantern Row House"], two: ["Coaching Inn House"] },
+           { n: "cottages", one: ["Fieldstone Cottage", "Cranberry Saltbox", "Hollyhock Storybook"], two: ["Coaching Inn House", "Heron Tudor"] },
+           { n: "merchants", one: ["Lantern Row House", "Founders Gable House", "Cranberry Saltbox"], two: ["Beacon Hill Georgian"] } ],
+    trim: "#f1e7cf",
+    paint: [ { wall: "#8a3a2c", alt: "#ecdcb8", door: "#1f4a38", roof: "#3d4046" }, { wall: "#e6d6b0", alt: "#8a3a2c", door: "#5e1f28", roof: "#484442" },
+             { wall: "#6b2530", alt: "#dccaa2", door: "#23405e", roof: "#38393f" }, { wall: "#476079", alt: "#e8dcc0", door: "#7a2a2a", roof: "#3f434b" },
+             { wall: "#a6603a", alt: "#efe2c2", door: "#2c4a3a", roof: "#4a4340" }, { wall: "#4b5f48", alt: "#e2d3a8", door: "#7a2e22", roof: "#3c3f3d" } ],
+    keep: ["plb72715,14071"],
+    hold: [[70390, 18518, 70238, 18728, 70015, 18566, 70167, 18356], [73499, 12120, 73278, 12002, 73408, 11759, 73629, 11877]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Sunset Terrace": {   // (golden hour: amber, coral, terracotta and dusk purple)
+    gap: [50, 130], yard: ["grill", "table", "hibiscus", "pbench", "batball", "gnomes", "mango", "quarterpipe", "vegbed"],
+    kin: [ { n: "terraces", one: ["Sundial House", "Butterfly Modern"], two: ["Sunset Ranch", "Palm Springs Modern"] },
+           { n: "space age", one: ["Starlite Googie", "Butterfly Modern", "Glass Pavilion"], two: ["Palm Springs Modern", "Maple Split-Level"] },
+           { n: "desert", one: ["Taos Earthship", "Sundial House", "Mesa Adobe"], two: ["Maple Split-Level", "Sunset Ranch"] } ],
+    trim: "#fff0d8",
+    paint: [ { wall: "#f0a03c", alt: "#ffe0a0", door: "#7a2f5a", roof: "#7a4a3c" }, { wall: "#f07f62", alt: "#ffd2a8", door: "#4a3568", roof: "#6e4048" },
+             { wall: "#c9603a", alt: "#f6c88a", door: "#2f5f7a", roof: "#5c3a34" }, { wall: "#8a5a94", alt: "#f7b58a", door: "#f2b23a", roof: "#4a3a58" },
+             { wall: "#f7c65a", alt: "#f08a5a", door: "#a83a4a", roof: "#74503a" }, { wall: "#d9707a", alt: "#ffdcb0", door: "#5a3a7a", roof: "#5a3a44" } ],
+    keep: ["plb66674,39186"],
+    hold: [[62613, 38370, 62738, 38109, 62987, 38229, 62862, 38489], [66737, 35545, 66737, 35171, 67013, 35171, 67013, 35545]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Meridian Hts.": {   // (high and cool: slate, ice, deep teal and graphite)
+    gap: [40, 110], yard: ["table", "pbench", "hollyhocks", "grill", "vegbed", "arbour", "rainbarrel", "gnomes"],
+    kin: [ { n: "hill street", one: ["Cable Car Row House", "Sandpiper A-Frame"], two: ["Mountain Modern Terrace"] },
+           { n: "glass", one: ["Mountain Modern Tower", "Glass Pavilion", "Cable Car Row House"], two: ["Mountain Modern Cantilever", "Mountain Modern Terrace"] },
+           { n: "lookouts", one: ["Cable Car Row House", "Coastline Modern", "Mountain Modern Tower"], two: ["Mountain Modern Cantilever"] } ],
+    trim: "#f4f8fa",
+    paint: [ { wall: "#4f6b80", alt: "#cfe2ec", door: "#1fa3b0", roof: "#2f3a44" }, { wall: "#c3d6e0", alt: "#5f7d92", door: "#1a5f74", roof: "#3a4650" },
+             { wall: "#1f6470", alt: "#d3e6e6", door: "#e8f2f4", roof: "#28363c" }, { wall: "#5a626c", alt: "#a9c4d2", door: "#22b0c4", roof: "#2a2e34" },
+             { wall: "#8fb4c6", alt: "#f0f6f8", door: "#24476a", roof: "#384450" }, { wall: "#33536e", alt: "#b8d2dc", door: "#57c0c8", roof: "#26303a" } ],
+    keep: ["plb12056,72021", "plb16003,68699", "plb22154,66822", "plb15675,64979", "plb18555,74717", "plb4989,60404", "plb18730,78598", "plb6390,63818", "plb9392,67192"],
+    hold: [[15281, 71852, 15244, 71554, 15518, 71521, 15555, 71819]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Market Dist.": {   // (the spice stalls: turmeric, paprika, indigo, mint and aubergine)
+    gap: [24, 80], yard: ["vegbed", "coalpot", "clothesline", "table", "binsO", "hibiscus", "compost", "mango", "rainbarrel"],
+    kin: [ { n: "spice row", one: ["Spice Shophouse", "Oaxaca Casa de Colores"], two: ["Bazaar Courtyard House"] },
+           { n: "bazaar", one: ["Spice Shophouse", "Oia Cycladic House", "Boardwalk Shop-House"], two: ["Bazaar Courtyard House", "Marrakech Riad"] },
+           { n: "courtyards", one: ["Boardwalk Shop-House", "Oaxaca Casa de Colores", "Spice Shophouse"], two: ["Marrakech Riad", "Monterey Colonial"] } ],
+    trim: "#fff3d6",
+    paint: [ { wall: "#e0a21c", alt: "#f7dc8a", door: "#2c3f8a", roof: "#8a4a2c" }, { wall: "#c8442a", alt: "#f7c46a", door: "#1f6f6a", roof: "#6e3a30" },
+             { wall: "#3a4a9c", alt: "#f2c23a", door: "#d9682a", roof: "#5a3a3a" }, { wall: "#6fc4a0", alt: "#fff0c0", door: "#8a2a5a", roof: "#9a5638" },
+             { wall: "#6a2f5e", alt: "#f0a848", door: "#2f9a86", roof: "#4a3040" }, { wall: "#e8733a", alt: "#ffe6a8", door: "#35488f", roof: "#7a4230" } ],
+    keep: ["plb27644,70744", "plb37434,70583"],
+    hold: [[44266, 63895, 44212, 63647, 44481, 63588, 44536, 63836], [40441, 63815, 40169, 63859, 40125, 63587, 40397, 63543]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Scooter Row": {   // (downtown after dark: charcoal with electric cyan, magenta and lime)
+    gap: [24, 80], yard: ["quarterpipe", "batball", "grill", "table", "binsM", "pbench", "rainbarrel"],
+    kin: [ { n: "neon", one: ["Volt Loft", "Miami Deco Tower House"], two: ["Kickstand Duplex"] },
+           { n: "electric", one: ["Volt Loft", "Solstice Eco House", "Starlite Googie"], two: ["Kickstand Duplex"] },
+           { n: "streamline", one: ["Streamline Moderne", "Miami Deco Tower House", "Volt Loft"], two: ["Kickstand Duplex"] } ],
+    trim: "#f2f5fa",
+    paint: [ { wall: "#30343e", alt: "#ff3f9a", door: "#23e0d0", roof: "#23262d" }, { wall: "#3b3f52", alt: "#26d0e0", door: "#ff4fa0", roof: "#282a36" },
+             { wall: "#26313a", alt: "#a8f03a", door: "#a8f03a", roof: "#1f262c" }, { wall: "#4a3f6a", alt: "#ffcf3a", door: "#35e6f0", roof: "#2b2740" },
+             { wall: "#3a3f46", alt: "#ff7a2f", door: "#ffe14a", roof: "#26292e" }, { wall: "#1f4a5a", alt: "#ff5fb0", door: "#c8f54a", roof: "#1f2c34" } ],
+    keep: ["plb98391,8128"],
+    hold: [[101308, 15698, 101546, 15735, 101505, 16007, 101267, 15971], [93614, 9758, 93870, 9777, 93849, 10052, 93593, 10033]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "The Bluffs": {   // (the hills' big houses: chalk, sandstone, sea-grass and slate blue, well apart)
+    gap: [130, 260], yard: ["table", "arbour", "hives", "hollyhocks", "grill", "pbench", "well", "vegbed"],
+    kin: [ { n: "lodges", one: ["Crestline Lookout", "Mountain Modern Tower", "Driftwood Craftsman"], two: ["Cliffside Lodge", "Rancho Hacienda"] },
+           { n: "villas", one: ["Crestline Lookout", "Coastline Modern", "Beach Modern Tower"], two: ["Montalcino Tuscan Villa", "Belvedere Italianate", "Brenta Palladian Villa"] },
+           { n: "cliff tops", one: ["Crestline Lookout", "Nantucket Cape", "Sandpiper A-Frame"], two: ["Cliffside Lodge", "San Gabriel Mission Revival", "Oakpark Prairie"] } ],
+    trim: "#faf6ec",
+    paint: [ { wall: "#e9e4d6", alt: "#c9bfa4", door: "#3f6076", roof: "#56606a" }, { wall: "#8ea3b4", alt: "#e8eef0", door: "#7a3a30", roof: "#3f4a54" },
+             { wall: "#cdb088", alt: "#f0e2c4", door: "#3f5f54", roof: "#6a564a" }, { wall: "#8f9f7c", alt: "#ebe6cc", door: "#5a4030", roof: "#474f48" },
+             { wall: "#a7a59c", alt: "#e2ddd0", door: "#2f5470", roof: "#43484c" }, { wall: "#d8c8b0", alt: "#8ea3b4", door: "#8a4a2e", roof: "#5a4f4a" } ],
+    keep: ["plb92207,41326"],
+    hold: [[90605, 38889, 90516, 38452, 90787, 38397, 90876, 38834], [94126, 37523, 94125, 37008, 94401, 37008, 94402, 37522]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Little Harbor": {   // (the boat colours: navy, weathered grey, buoy red, seafoam and mustard)
+    gap: [30, 100], yard: ["clothesline", "coalpot", "rainbarrel", "table", "pbench", "vegbed", "binsW", "gnomes"],
+    kin: [ { n: "captains", one: ["Harbor Captain's House", "Nantucket Cape"], two: ["Watch Hill Shingle Cottage", "Point Loma Lighthouse Cottage"] },
+           { n: "net lofts", one: ["Net Loft House", "Pelican Stilt House", "Seabreeze Bungalow"], two: ["Point Loma Lighthouse Cottage"] },
+           { n: "shingle row", one: ["Seabreeze Bungalow", "Net Loft House", "Harbor Captain's House"], two: ["Watch Hill Shingle Cottage"] } ],
+    trim: "#fbfaf4",
+    paint: [ { wall: "#24405f", alt: "#dfe8ea", door: "#c23a2c", roof: "#48525a" }, { wall: "#98a4a8", alt: "#dce2e0", door: "#24405f", roof: "#41494f" },
+             { wall: "#b8382c", alt: "#f2ead6", door: "#1f3a58", roof: "#50565c" }, { wall: "#8cc7b4", alt: "#f7f4e4", door: "#c8492f", roof: "#4c5a5e" },
+             { wall: "#d3a02c", alt: "#f7ecc8", door: "#24405f", roof: "#4a4c50" }, { wall: "#5f7f92", alt: "#e6ecea", door: "#d8a62e", roof: "#3b454c" } ],
+    keep: ["plb60902,75696", "plb61272,54772", "plb70799,65566", "plb59073,78836", "plb61587,78363", "plb64329,79637", "plb63897,75599", "plb61014,60611", "plb62520,62303", "plb57347,59735", "plb56248,57118", "plb64216,73648", "plb63120,68406", "plb60210,65590"],
+    hold: [[71211, 72881, 71429, 72992, 71303, 73238, 71086, 73127], [67380, 62467, 67174, 62219, 67387, 62042, 67593, 62290]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  "Palm Gardens": {   // (the tropics: pink stucco, hibiscus, papaya and lagoon turquoise under red tile, big gardens between)
+    gap: [120, 230], yard: ["hibiscus", "breadfruit", "mango", "coconuts", "table", "arbour", "pbench", "hives", "vegbed"],
+    kin: [ { n: "gardens", one: ["Banyan Bungalow", "Kauai Plantation Cottage"], two: ["Orangery Villa", "Ubud Bali Villa"] },
+           { n: "mission", one: ["Mesa Adobe", "Banyan Bungalow"], two: ["Palmline Casita", "San Gabriel Mission Revival", "Orangery Villa"] },
+           { n: "islands", one: ["Lanai Tiki Bungalow", "Banyan Bungalow", "Kauai Plantation Cottage"], two: ["Orangery Villa", "Monterey Colonial"] } ],
+    trim: "#fff8ea",
+    paint: [ { wall: "#f2a0a0", alt: "#ffe2d0", door: "#1f7a6a", roof: "#b04a34" }, { wall: "#f7a45a", alt: "#fff0c8", door: "#b03a6a", roof: "#9c4632" },
+             { wall: "#4fbfb4", alt: "#fff4d8", door: "#d9487a", roof: "#a84c38" }, { wall: "#d9527e", alt: "#ffe0b8", door: "#2a8a7a", roof: "#8f3f38" },
+             { wall: "#f6cf7a", alt: "#fff6dc", door: "#2f8f6a", roof: "#b4553a" }, { wall: "#7fbf6a", alt: "#fff2c8", door: "#c23f6a", roof: "#98503a" } ],
+    keep: ["plb96421,66775"],
+    hold: [[92200, 65594, 91812, 65519, 91864, 65248, 92253, 65323], [100863, 69070, 101127, 68804, 101323, 68999, 101059, 69264]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  /* THE STRAND (planStrand): each hood's beach row has its own look, as the city plan names them. mix: how often a double; bare: no garages */
+  "Strand: University": {   // (surf shacks: small, bright)
+    gap: [70, 150], yard: [], keep: [], mix: 0,
+    kin: [ { n: "surf shacks", one: ["Surf Shack", "Pelican Stilt House"], two: [] }, { n: "shacks and bungalows", one: ["Surf Shack", "Seabreeze Bungalow"], two: [] } ],
+    trim: "#fffaf0",
+    paint: [ { wall: "#26b3aa", alt: "#ffe27a", door: "#ff6a4a", roof: "#5a7f86" }, { wall: "#ffcf3a", alt: "#fff4cc", door: "#1f8fae", roof: "#6a6f74" },
+             { wall: "#ff8a6a", alt: "#ffe9c4", door: "#1f7f86", roof: "#5f6a70" }, { wall: "#57b7e0", alt: "#fff0b0", door: "#e0447a", roof: "#56707e" },
+             { wall: "#f27fb0", alt: "#fff2d0", door: "#23938a", roof: "#6a6470" }, { wall: "#8fd06a", alt: "#fff6cc", door: "#d9482f", roof: "#5c6f5a" } ] },
+  "Strand: Meridian Hts.": {   // (glass beach houses: wide, modern)
+    gap: [120, 220], yard: [], keep: [], mix: 0.75,
+    kin: [ { n: "glass", one: ["Beach Modern Tower", "Coastline Modern"], two: ["Beach Modern Cantilever", "Beach Modern Terrace"] } ],
+    trim: "#f7fafb",
+    paint: [ { wall: "#eef3f5", alt: "#b9cad4", door: "#2a5f74", roof: "#5a656e" }, { wall: "#7f97aa", alt: "#dfe8ec", door: "#e8eef0", roof: "#3c4852" },
+             { wall: "#dfe6e4", alt: "#8aa0a8", door: "#1f7f86", roof: "#4c5860" }, { wall: "#a9bcc8", alt: "#f0f4f5", door: "#24476a", roof: "#46525c" } ] },
+  "Strand: Market Dist.": {   // (boardwalk shop-houses: a tight terrace)
+    gap: [4, 10], yard: [], keep: [], mix: 0, bare: true,
+    kin: [ { n: "shop-houses", one: ["Boardwalk Shop-House", "Spice Shophouse"], two: [] } ],
+    trim: "#fff6e2",
+    paint: [ { wall: "#d9774a", alt: "#ffe6b0", door: "#23627a", roof: "#6a4a40" }, { wall: "#d8a04c", alt: "#fff0cc", door: "#a83a4a", roof: "#6a5444" },
+             { wall: "#bf5a48", alt: "#ffdca0", door: "#2a6a5a", roof: "#5a4240" }, { wall: "#e8b878", alt: "#fff4da", door: "#35488f", roof: "#705a4a" },
+             { wall: "#5f9ea0", alt: "#fff0cc", door: "#c8502e", roof: "#4f5a5c" } ] },
+  "Strand: Little Harbor": {   // (shingle cottages: grey, narrow)
+    gap: [110, 200], yard: [], keep: [], mix: 0.2,
+    kin: [ { n: "shingle", one: ["Nantucket Cape", "Seabreeze Bungalow", "Net Loft House"], two: ["Watch Hill Shingle Cottage"] } ],
+    trim: "#fbfaf4",
+    paint: [ { wall: "#8c9aa3", alt: "#e6ecee", door: "#24405f", roof: "#4a545c" }, { wall: "#a7b2b6", alt: "#f2f4f2", door: "#b8382c", roof: "#515a60" },
+             { wall: "#77868f", alt: "#dfe6e8", door: "#d3a02c", roof: "#3f4950" }, { wall: "#b9c0be", alt: "#f7f5ec", door: "#2f6f7a", roof: "#565e62" } ] },
+  "Strand: Palm Gardens": {   // (mission villas: pink stucco, red tile)
+    gap: [200, 320], yard: [], keep: [], mix: 0.85,
+    kin: [ { n: "mission", one: ["Mesa Adobe", "Banyan Bungalow"], two: ["San Gabriel Mission Revival", "Palmline Casita", "Orangery Villa"] } ],
+    trim: "#fff6ea",
+    paint: [ { wall: "#eeb0a4", alt: "#ffe4d6", door: "#7a4a30", roof: "#b2502f" }, { wall: "#f3c4b2", alt: "#fff0e2", door: "#1f7a6a", roof: "#b85a38" },
+             { wall: "#e99a94", alt: "#ffdccb", door: "#5a3a2a", roof: "#a4482e" }, { wall: "#f6d8c4", alt: "#fff6ec", door: "#2f6f8a", roof: "#b4563a" } ] },
+  /*HOODS*/} };
+/* THE LOTS, WORKED OUT (tools/bake_homes.js writes this between its marks; never by hand): each block's sig and its lots' records (planHomes'
+   lotOf), so the boot does not lay out the whole city. A block whose sig no longer fits is laid out live: slower, never wrong. */
+/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Palm Springs Modern","Butterfly Modern","Sundial House","Sunset Ranch","Maple Split-Level","Glass Pavilion","Starlite Googie","Mesa Adobe","Taos Earthship","Founders Gable House","Lantern Row House","Coaching Inn House","Heron Tudor","Hollyhock Storybook","Fieldstone Cottage","Cranberry Saltbox","Beacon Hill Georgian","Kickstand Duplex","Miami Deco Tower House","Volt Loft","Solstice Eco House","Streamline Moderne","Sandpiper A-Frame","Cable Car Row House","Mountain Modern Terrace","Mountain Modern Tower","Mountain Modern Cantilever","Coastline Modern","Spice Shophouse","Oaxaca Casa de Colores","Bazaar Courtyard House","Marrakech Riad","Oia Cycladic House","Boardwalk Shop-House","Monterey Colonial","Nantucket Cape","Harbor Captain's House","Point Loma Lighthouse Cottage","Watch Hill Shingle Cottage","Pelican Stilt House","Net Loft House","Seabreeze Bungalow","Crestline Lookout","Rancho Hacienda","Driftwood Craftsman","Cliffside Lodge","Beach Modern Tower","Montalcino Tuscan Villa","Belvedere Italianate","Brenta Palladian Villa","San Gabriel Mission Revival","Oakpark Prairie","Ubud Bali Villa","Kauai Plantation Cottage","Banyan Bungalow","Orangery Villa","Palmline Casita","Lanai Tiki Bungalow","Gambrel Dutch Colonial","Pasadena Airplane Bungalow","Wickham Gothic Cottage","Rosewood Queen Anne","Lafayette Second Empire","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse","Surf Shack","Beach Modern Cantilever","Beach Modern Terrace"], lots: {
+"plb31126,39416":[-628575064,[0,0,1,1,312293,391129,-266132,0,0],[1,0,0,1,295106,398943,-240739,1,0]],
+"plb35690,38310":[2043364761],
+"plb27490,35301":[-555177246],
+"plb39053,34432":[560697007,[2,0,0,0,393013,345232,176092,3,0],[1,0,1,0,391351,353868,176092,5,0]],
+"plb38289,29759":[-1918111947,[2,0,2,1,386208,291926,176128,2,0]],
+"plb41837,30884":[1858338983,[2,0,0,1,415631,304480,8538,0,0]],
+"plb41452,27784":[-530591966],
+"plb44488,29851":[-1341028266],
+"plb49217,30539":[1669016724,[0,1,0,0,495685,299237,-1115,1,0],[2,0,0,0,502651,306455,154963,4,0]],
+"plb49968,34117":[1805711473,[2,0,2,1,502982,333412,161735,2,0]],
+"plb53525,34902":[-1393158707,[2,0,2,0,544532,350503,-313286,5,0],[1,0,1,1,525389,344756,111,2,0],[0,0,0,0,519383,349394,-154938,3,1]],
+"plb49201,37628":[1427795235,[1,1,1,1,500259,361966,164449,3,0],[2,1,0,0,499472,371322,158275,0,0],[0,0,0,1,493065,384790,285966,3,0],[1,0,0,1,487666,386321,289085,5,0],[2,0,0,0,483992,359955,11072,2,0],[0,1,1,1,481476,380847,-148391,4,0],[1,1,0,0,482330,371511,-144699,2,0]],
+"plb52183,36822":[-934825892,[2,0,2,1,528165,368283,261531,2,0]],
+"plb49295,40147":[1374012212],
+"plb53037,41014":[-688610546],
+"plb50703,45889":[913037973,[1,0,0,0,510643,460359,260999,0,0]],
+"plb49292,47763":[-1629697861],
+"plb52465,52442":[1209267582,[2,1,0,1,531684,522138,226981,5,0]],
+"plb50237,54730":[335855804,[3,1,1,1,495888,546221,-68927,5,0],[1,0,0,1,503128,540254,-68927,1,0]],
+"plb48662,52600":[138264725,[2,1,0,1,486680,534040,-219728,2,0],[1,0,0,0,485712,520410,-65943,3,0],[0,0,0,0,493480,521522,86394,0,0]],
+"plb44202,50169":[-1444305406,[0,0,1,1,437611,504346,-127011,3,0]],
+"plb42183,49469":[645307037,[3,0,1,1,419795,498191,-172929,5,0]],
+"plb38929,48870":[629956942,[1,1,1,1,379274,487527,145418,4,0],[4,0,0,1,394548,497991,-150772,0,0],[2,1,2,0,394461,492305,-160386,4,0],[5,1,1,0,394035,476771,-152556,1,0],[4,0,1,0,394451,467578,-143060,3,0],[1,0,1,0,395560,459903,-140204,2,0],[2,1,2,1,404104,494668,137583,1,0],[5,1,0,0,407261,509450,135549,5,0],[4,0,0,1,401532,518018,293456,0,0],[5,1,1,0,385235,521198,297964,3,0],[1,1,1,0,376077,522648,302444,4,0],[5,1,1,1,365455,516420,-162385,0,0],[1,1,1,1,365046,507444,-153105,2,0],[5,0,1,0,365414,498202,-147265,5,0],[1,0,0,1,366196,490670,-141476,3,0],[5,1,0,0,379128,495838,116415,2,1]],
+"plb34946,54441":[1347614820,[2,0,0,1,347888,550979,-173631,0,0]],
+"plb37709,46363":[-1557942623,[4,0,1,1,380076,463193,166660,0,0]],
+"plb32118,44552":[-1971308343,[2,0,2,0,315814,452934,-135339,1,0]],
+"plb38194,41113":[-257777860,[1,0,1,1,377490,411735,274836,4,0]],
+"plb60740,37745":[511030566,[6,1,0,1,597545,382542,-101034,0,0],[7,1,0,0,603239,373038,-108411,1,0]],
+"plb56270,33130":[1012675465,[7,0,0,1,558920,335510,-200428,5,0]],
+"plb59261,32880":[312082106,[7,1,1,1,601112,320657,167050,1,0],[8,1,1,0,600202,329760,169598,5,0],[7,1,1,1,598931,339208,175940,2,0],[8,0,0,0,587042,322534,-8810,3,0],[7,1,1,1,587392,344244,-204862,1,0],[8,0,0,0,581868,332614,-108088,4,0]],
+"plb61907,34124":[-352571524,[9,1,0,1,624952,327068,170887,2,0],[6,1,0,0,623353,338570,171549,0,0],[7,1,0,0,621621,350093,179863,1,0]],
+"plb56489,30625":[1678787904,[8,0,1,1,569436,314164,-301781,0,0]],
+"plb54877,28524":[-286517556,[8,0,1,0,543712,299049,-162891,4,0],[7,1,1,1,543257,291237,-162891,1,0],[8,1,1,0,542720,282007,-162891,0,0],[7,0,0,0,542174,272623,-162891,2,0],[8,1,1,0,547677,266853,-13216,5,0]],
+"plb64443,34894":[114129239,[8,1,1,1,634635,360154,-137472,5,0],[7,1,1,1,636478,351065,-142113,3,0],[8,1,0,1,637775,342190,-142633,5,0],[7,1,1,1,649970,365116,-286054,1,0],[8,0,0,1,650710,339403,137588,5,0],[7,1,0,1,651791,344874,142834,4,0],[8,0,0,1,652638,351935,157080,1,0]],
+"plb57677,28276":[-1982899744],
+"plb61082,30264":[395726377,[8,0,0,0,618011,301933,181259,3,1]],
+"plb60644,28254":[-631752540],
+"plb67117,35473":[362938709,[8,1,0,0,664733,369367,-126965,5,0],[7,0,0,1,667044,363039,-142624,1,0],[8,1,0,1,667634,351582,-163942,2,0],[7,0,0,0,677172,372841,-291301,4,0],[8,0,0,1,674754,341672,-1429,0,0],[7,1,1,1,679720,349264,160834,3,0],[8,0,1,1,679365,358714,166679,0,0]],
+"plb64229,31328":[835905076],
+"plb66928,31983":[1392554242,[8,1,1,1,664840,311667,5673,1,0],[7,1,0,0,673847,312178,5673,4,0],[8,1,1,1,680041,326580,306841,5,0],[7,0,1,1,671111,327138,-306823,1,0]],
+"plb67768,27448":[-1289763505,[7,1,0,1,665639,296426,-149849,1,0],[8,1,0,0,666157,289279,-149849,0,0],[7,0,0,0,666666,282247,-131577,3,0],[8,1,0,0,668058,276921,-126069,1,0],[7,1,0,1,670308,270322,-113246,5,0],[6,1,0,0,690806,264800,184624,3,0],[9,1,0,0,687616,275447,181475,2,0],[7,1,1,0,685019,286774,177680,5,0],[8,0,0,0,679301,297548,-309276,2,0],[7,0,1,1,675979,260779,21716,1,0]],
+"plb70416,27861":[-153760071,[8,0,0,1,705544,269160,36039,1,0]],
+"plb70368,31323":[1729969082,[10,1,0,1,713062,303841,177690,2,0],[6,1,0,0,710672,314960,168701,4,0],[11,1,1,1,698081,299592,26286,2,0],[12,1,0,1,702306,325577,312226,5,0],[11,1,1,1,695593,318091,-151035,1,0]],
+"plb72918,28758":[-1999137604,[7,0,0,0,718833,289381,-120991,5,0]],
+"plb74582,27348":[-214283762,[11,0,1,0,752596,269197,214183,0,0]],
+"plb72829,31786":[208010580],
+"plb74698,32022":[1021164771],
+"plb76085,31274":[-59818804,[12,0,1,1,759401,331836,-98606,5,0]],
+"plb75188,33823":[-900279706],
+"plb79366,30422":[-1172998699,[11,1,1,1,797335,300552,7384,3,0]],
+"plb82059,28911":[230752554,[12,0,0,0,824140,281281,188996,5,0]],
+"plb82293,32523":[-1769635861],
+"plb76416,35499":[-85326160,[7,0,1,0,767050,349731,158377,2,0]],
+"plb78335,35587":[-6124852],
+"plb82099,35093":[641155413,[7,1,1,1,799715,359464,-150800,5,0],[11,1,0,1,800279,350502,-150800,2,0]],
+"plb75785,37520":[-2083527827,[12,0,1,1,754130,370064,53929,5,0],[11,0,0,1,761158,373945,22735,1,0],[12,0,0,0,762752,382881,245972,3,0]],
+"plb82390,36618":[-1823433534],
+"plb76844,37861":[756722983],
+"plb73579,38829":[1984045198,[11,0,1,1,738471,390193,255788,1,0]],
+"plb77450,40338":[-1952797799],
+"plb80597,41411":[-190273713,[11,1,1,1,818856,419238,312354,5,0],[7,0,0,0,800472,418241,-290460,4,0],[12,0,0,1,811255,405147,92617,2,0]],
+"plb79668,43839":[-620447594,[12,1,1,1,806259,446580,-297614,4,0],[11,1,1,1,797284,445025,-279312,3,0]],
+"plb81124,47480":[1712012081,[11,0,1,1,813252,473310,148551,5,0]],
+"plb78799,49533":[711936988,[12,1,1,1,812399,507543,-290454,1,0],[7,1,1,1,803744,505439,-288543,0,0],[12,1,1,1,795201,503201,-286991,5,0],[7,1,1,0,786015,500611,-284664,4,0],[12,1,1,1,777226,497941,-284664,3,0],[10,1,0,1,768201,495167,-281291,0,0],[11,0,0,1,778822,487831,38802,3,0]],
+"plb79133,51978":[-1117659342],
+"plb75055,50981":[-1906243759,[12,1,1,0,758072,515163,-303726,3,0],[7,1,0,1,749024,514216,-303726,0,0]],
+"plb72929,46809":[-1200126431,[13,1,1,1,742260,482411,-224190,0,0],[8,1,1,1,736704,475013,-222617,1,0],[14,1,1,0,711037,458950,-80790,3,0],[8,1,0,0,729531,466556,-284294,2,0],[14,0,1,1,720876,449389,62612,4,0],[8,0,0,1,733778,458720,62612,5,0],[13,0,1,1,745393,467120,62612,3,0]],
+"plb72632,49230":[1018569085,[14,0,1,1,724938,484326,94270,2,0],[8,0,0,1,729705,490571,79886,1,0],[14,0,0,1,730019,499099,230117,5,0]],
+"plb72943,52452":[1618596884,[8,0,1,1,736086,519219,165005,1,0]],
+"plb70697,43044":[2044016159,[13,0,1,1,725339,419150,224956,4,0],[10,1,0,0,720229,425486,224956,0,0],[14,1,1,0,712817,434675,225974,1,0],[13,1,0,0,707097,441546,232841,4,0],[9,1,0,1,691155,428647,-37605,2,0],[13,0,1,0,701766,424457,-37605,1,0]],
+"plb69738,47506":[1083484956,[13,0,1,1,698330,467815,105226,1,0],[14,1,1,1,702068,474362,122040,2,0],[13,1,1,1,705247,483167,138838,5,0]],
+"plb68145,54185":[1630232181,[13,0,1,0,674004,540106,-12736,5,0]],
+"plb67753,51193":[466697470,[13,1,1,1,672516,524371,-146871,1,0],[14,1,1,0,673467,515146,-146330,2,0],[13,0,0,0,674460,505936,-146330,3,0],[14,0,1,1,682174,494384,161675,1,0]],
+"plb65498,52489":[-695484887,[13,0,1,0,657626,536310,308362,4,0]],
+"plb67274,46224":[-178106408],
+"plb64093,49127":[-1687243627,[8,1,1,1,660098,500312,-303242,2,0],[14,1,1,1,651378,499356,-303242,3,0],[10,1,0,1,642519,498385,-303242,2,0],[14,0,1,1,640204,486260,-18861,3,0],[10,1,0,0,648095,484754,-18861,0,0]],
+"plb61097,52035":[2146967633,[13,0,1,1,614218,526343,-303847,2,0]],
+"plb65199,45403":[-602790526],
+"plb63561,46254":[-1508217547,[14,0,1,1,637914,461257,117974,0,0]],
+"plb58457,51075":[-849336314,[14,0,1,1,589030,520939,-257613,2,0],[13,0,1,1,582026,515732,-211575,1,0],[14,1,1,1,585111,505596,8625,0,0]],
+"plb61405,42049":[518910919,[14,0,1,1,615834,431354,-219801,5,0],[13,0,1,1,611056,424764,-219801,0,0],[8,0,0,0,603843,414854,-89708,5,1]],
+"plb57963,40797":[704407737,[14,1,1,1,595189,401302,239994,2,0],[10,1,0,0,588359,407560,247115,5,0],[14,1,1,0,579597,414484,250002,0,0]],
+"plb62917,39320":[-182444418,[8,0,1,1,618368,397048,-100770,1,0],[14,1,0,1,622752,390411,-107056,2,0],[13,1,0,1,627453,380971,-112285,3,0],[8,1,0,0,643864,379903,199903,1,0],[14,1,0,0,641104,385950,205805,4,0],[8,0,0,1,637820,392116,207284,0,0]],
+"plb62341,12097":[-347536258,[15,0,1,1,631311,127953,303118,5,0],[16,1,1,1,623563,128658,-304701,0,0],[17,0,2,0,623251,110186,108688,2,0]],
+"plb57528,10469":[-1065361024,[17,1,2,1,586658,86342,183064,3,0],[15,1,1,1,582861,100623,183064,5,0],[16,1,1,1,580612,109080,183064,2,0],[15,1,1,0,572069,82866,20510,1,0],[16,1,1,1,572925,120045,-298585,0,0],[17,1,2,1,565178,111068,-133495,1,0],[16,1,0,1,568589,96871,-133495,3,0]],
+"plb60520,10481":[-1341611494,[15,0,1,1,592221,123415,-134899,3,0],[17,0,2,0,593868,116209,-130600,4,0],[15,0,0,1,597067,104414,-130600,3,0],[16,1,1,0,598353,99670,-130600,4,0],[15,0,1,1,617145,96208,274825,2,0]],
+"plb64520,10233":[-450353194,[15,1,1,1,644365,117713,-209442,0,0],[17,1,2,1,640088,110306,-200974,1,0],[16,1,1,1,657906,99553,209036,2,0],[15,0,1,1,640989,93207,-22117,1,0]],
+"plb60193,6329":[-277811813,[15,1,1,1,608816,75453,-293509,1,0],[17,0,0,1,600489,73709,-293509,2,0],[16,1,1,1,605905,55373,132967,3,0]],
+"plb58617,4455":[1948386950,[17,0,2,1,576438,55464,-145674,1,0],[15,0,0,1,583395,41383,-4743,0,0]],
+"plb63187,7166":[-109260435,[17,1,2,0,627119,78145,-183220,4,0],[16,0,0,1,640768,78051,297652,2,0],[15,0,1,1,624861,58302,-3003,4,0],[17,0,2,1,635905,58575,130921,5,0]],
+"plb62828,3769":[1897068482,[15,0,1,1,631431,32899,140292,1,0]],
+"plb62366,1152":[-2129162960,[17,0,2,1,610384,7370,0,5,0],[15,1,1,0,622586,7370,0,1,0]],
+"plb66058,7411":[545690840,[15,0,1,1,664603,85585,-230072,0,0],[16,1,1,1,659542,79737,-207270,4,0],[15,0,1,0,655013,71365,-189175,1,0]],
+"plb65325,2836":[263453121,[15,1,1,0,664693,29570,249905,1,0],[16,0,0,1,657745,34772,261212,4,0],[15,0,0,0,653368,37297,267981,5,0],[17,1,0,1,652801,14767,86778,0,0],[15,0,1,1,646445,33324,-174078,4,0]],
+"plb68256,5728":[1239020480,[17,1,2,0,675900,39786,63887,0,0],[18,1,2,1,687793,48640,57080,5,0],[19,1,1,1,700346,62956,203970,0,0],[20,0,0,0,696470,70607,203970,1,0],[19,1,0,1,664862,47842,-64479,4,0],[20,0,1,1,689118,72264,-264473,0,0],[19,1,1,1,681982,67867,-230300,3,0],[20,1,1,1,676173,61405,-230300,2,0]],
+"plb69667,2513":[844366986,[21,1,1,1,712891,9371,207370,2,0],[17,1,2,1,708757,16886,211225,1,0],[19,1,0,1,701083,29642,211770,2,0],[20,0,0,1,690172,31986,-247362,5,0]],
+"plb71928,4145":[1753754414,[20,0,1,1,733655,45483,313791,0,0],[21,1,1,1,726617,45509,313791,1,0],[19,0,0,0,718000,45540,313791,2,0],[21,0,1,0,718592,30451,63273,0,0]],
+"plb71404,7444":[-1871669618,[21,0,0,1,712057,82984,-269378,0,0]],
+"plb74311,6531":[1875771169,[21,1,1,0,746972,67848,313764,4,0]],
+"plb76671,7433":[1101319320,[19,0,1,1,762919,68387,16126,4,0]],
+"plb77729,9227":[-1923580794,[18,1,2,1,799076,85311,247431,0,0],[19,0,0,1,785283,96019,298935,4,0],[18,0,0,0,779895,96730,312070,3,0]],
+"plb70798,11361":[-1683867698],
+"plb73491,11644":[-356409988,[17,0,0,1,744297,113173,178929,4,0],[21,0,0,0,733241,111572,2050,1,0]],
+"plb76653,12468":[-1518830268,[19,1,1,1,775685,112294,174378,0,0],[20,1,1,1,774043,121167,189178,1,0],[21,1,1,0,771194,129580,198047,2,0],[19,1,1,0,767657,137615,209741,1,0],[17,0,0,1,754187,136023,-134857,2,0],[18,1,0,1,756073,127675,-134857,3,0],[19,1,0,1,758456,117130,-134857,2,0]],
+"plb75128,17393":[1157917151,[17,0,2,1,766172,180874,66096,2,0],[19,0,0,0,738380,166195,-104361,3,1]],
+"plb81605,21881":[-1917278357,[20,0,1,1,806024,205369,46829,5,0],[21,1,1,1,812323,208558,50837,3,0],[19,0,0,0,820348,213118,66275,4,0],[21,1,0,0,823012,222528,223891,2,0]],
+"plb79900,24191":[1238081742],
+"plb76395,24692":[-1527439721,[22,1,2,0,772307,243770,225704,2,0],[15,0,0,1,758532,254813,-261172,0,0]],
+"plb69639,17863":[1877192793,[21,1,0,1,717217,169620,232006,3,0],[22,1,0,0,712564,174123,228054,1,0],[16,1,0,1,702276,187222,212822,3,0],[21,1,0,0,699085,192559,210178,4,0],[22,1,0,0,695877,198021,210178,5,0],[15,1,0,0,690285,207544,210178,1,0],[16,1,0,0,687174,212841,210729,4,0],[21,0,0,0,683731,218549,216861,5,0],[15,0,1,1,683813,193885,-112201,4,0],[21,0,1,1,686950,187371,-112201,5,0],[16,0,1,1,696783,150593,74092,3,0],[15,1,1,0,702124,155479,74092,5,0],[16,0,0,0,708488,161300,74092,4,0],[15,1,0,1,694018,169545,-138583,2,0],[16,0,0,1,675896,219853,-262236,3,0],[21,0,1,1,691324,178570,-60084,5,0]],
+"plb65398,26264":[1659159398,[22,1,2,1,643841,269590,-112680,1,0],[21,1,0,0,650276,256108,-108769,4,0]],
+"plb62732,24990":[1179277361,[22,1,2,1,640697,242025,201669,4,0],[16,1,1,0,634243,255527,201669,5,0],[21,1,1,1,625656,262831,-277724,1,0],[16,1,1,0,629181,235382,50761,2,0],[22,0,0,0,619487,251831,-106107,1,0]],
+"plb65043,17364":[865114440,[22,1,2,0,658222,171596,226257,4,0],[15,0,0,0,639763,174756,-65657,0,0]],
+"plb57669,22105":[-1085747998,[16,0,1,1,590408,209893,212690,0,0],[21,1,1,1,586530,216132,212690,3,0],[16,1,1,0,582058,223327,212690,4,0],[21,0,1,0,577526,230591,210372,5,0],[16,0,1,1,568007,230108,-183877,4,0],[21,1,1,0,566115,223111,-176628,5,0],[16,0,1,0,571225,212757,-25813,0,0]],
+"plb61929,16993":[1654598600,[21,0,1,1,621968,170417,236836,4,0]],
+"plb59179,17547":[1836486145,[15,1,1,1,589246,182102,-168836,3,0]],
+"plb62931,14693":[-207682231,[15,1,1,0,610636,142235,11272,2,0],[22,0,0,0,642494,140422,84021,1,0]],
+"plb59082,14638":[-1881664712,[22,0,2,0,595761,139669,167026,1,0],[15,0,0,0,594545,151855,167026,0,0]],
+"plb66336,12283":[1892570290,[16,0,1,0,654876,131532,-89935,2,0]],
+"plb84982,12650":[-1581811127,[23,0,2,1,847391,128081,-288431,0,0]],
+"plb87432,10598":[483922940,[24,0,0,0,875942,116215,309717,1,0]],
+"plb89647,11104":[-1471450154,[23,0,2,1,904418,116083,312895,0,0]],
+"plb83959,3684":[2012929990,[23,0,2,0,847245,32134,221995,1,0]],
+"plb85643,992":[1355082575,[23,1,2,0,856274,19559,-253405,3,0]],
+"plb88925,1322":[-1607224245,[23,1,2,0,905085,16739,-310650,1,0],[25,1,1,0,890353,16203,-304585,5,0]],
+"plb94027,10177":[-1824702444,[25,0,1,1,922215,97166,2130,5,0],[24,1,0,1,929589,97323,3704,0,0]],
+"plb92673,6654":[-309384767,[23,1,2,0,921369,55948,1037,4,0],[24,0,0,1,938201,66168,312988,5,0]],
+"plb95097,8224":[-1599409302,[25,0,0,0,963327,81545,181049,3,0]],
+"plb97825,3756":[-487905624,[25,1,1,1,965314,40836,-152805,5,0]],
+"plb99978,1412":[962706695],
+"plb100919,3848":[1691482797,[23,0,2,1,1004696,46000,-120419,3,0],[25,1,1,0,1009847,29476,-88297,5,0],[24,1,1,0,1015272,22875,-88297,4,0]],
+"plb103833,919":[991915124],
+"plb105926,2122":[-685817565,[23,0,2,1,1067843,17303,234662,3,0],[24,1,0,1,1059092,26223,234662,5,0]],
+"plb107767,3273":[-1384413844,[25,0,1,1,1083027,29919,213517,0,0],[23,0,2,0,1079168,36016,219883,3,0]],
+"plb102564,12723":[595329125,[25,0,1,0,1022447,143056,-160203,3,0],[23,0,2,0,1022222,135864,-160203,0,0]],
+"plb108277,12857":[-1745458541,[23,1,2,1,1087430,111837,157130,0,0],[26,1,1,0,1087422,126893,157130,4,0],[12,0,0,1,1087418,135860,157130,5,0]],
+"plb108227,17140":[-315194909,[25,1,1,0,1087201,156678,156380,1,0],[23,1,2,0,1087262,165308,156380,4,0],[26,0,0,1,1087366,180185,156380,2,0],[12,0,0,1,1080874,186209,-300007,3,0]],
+"plb100797,15948":[-621132852,[23,0,2,0,1026919,165863,313967,3,0],[12,1,1,1,1014185,165887,313967,5,0],[23,1,0,1,1005347,165904,313967,4,0],[25,0,0,1,990277,160661,-200210,5,0]],
+"plb108115,22802":[-828786712,[23,1,2,1,1078123,246062,-167962,3,0],[25,1,1,0,1076497,231180,-165139,4,0],[12,1,0,0,1075786,222228,-163488,2,0]],
+"plb103084,25924":[-2026664566,[23,1,2,1,1039840,245711,141759,0,0],[12,1,0,0,1042102,260542,146441,2,0],[25,1,1,1,1018467,252328,-34342,4,0],[26,0,0,1,1026548,249438,-34342,2,0],[12,1,1,1,1035612,269105,306342,3,0],[25,0,0,0,1027102,269772,306342,0,0],[26,0,0,1,1020753,264610,-178579,1,0]],
+"plb97830,22298":[-1923818031,[23,0,0,1,996384,228416,283172,1,0],[26,0,1,1,972907,235933,283172,5,0],[23,0,2,1,989233,202904,128949,1,0],[25,1,1,1,992687,214859,128949,5,0]],
+"plb96902,19007":[1743746181,[24,0,1,1,976677,186608,-10382,4,0]],
+"plb97776,25703":[-1678656974,[24,1,1,1,968409,252993,-31214,2,0],[25,1,1,1,976554,250365,-31214,3,0]],
+"plb95112,15519":[-791074305,[25,0,1,1,954487,172077,-115065,1,0],[24,0,1,1,957712,165684,-111119,3,0],[25,1,1,1,947746,153184,214138,4,0],[24,0,1,0,943313,160529,199375,3,0],[25,0,1,1,951692,134066,68704,5,0],[24,0,0,0,948957,147894,-156722,1,0],[25,0,0,1,967656,166976,129128,5,0]],
+"plb92303,22982":[438946866],
+"plb92672,20885":[1852017196,[25,0,1,1,930457,213566,-284397,1,0]],
+"plb92865,18746":[1803581487,[23,0,0,1,922760,184824,-7602,3,0]],
+"plb89823,21433":[-1795933672,[24,1,1,1,882759,229639,-150846,3,0],[23,1,2,1,883307,220862,-150846,2,0],[25,1,1,1,891690,205157,-29,0,0],[27,0,0,0,900247,205154,-29,1,0],[23,1,0,0,901027,230431,-314128,2,0],[25,0,1,1,906390,211558,179695,0,0],[24,0,0,1,904703,218858,186189,2,0]],
+"plb84645,25756":[537339952,[24,0,0,0,849833,260685,292407,5,0]],
+"plb86710,19928":[-2053233928,[27,0,0,0,864895,194165,2359,1,0]],
+"plb88925,17555":[-1197125009,[27,1,1,1,907227,164586,240709,4,0],[23,0,0,1,900876,170321,240709,0,0],[24,0,0,0,891604,160696,-515,1,0]],
+"plb88319,13878":[1922508609,[23,0,2,1,891896,134126,238634,2,0]],
+"plb3033,65231":[-649252714],
+"plb1447,60258":[-517386768,[28,1,1,0,7507,611219,-157634,1,0],[29,1,1,1,7458,602303,-157634,5,0],[28,1,0,0,14956,593856,-1160,4,0],[29,1,0,1,21330,611218,313085,1,0]],
+"plb4076,56881":[1188897137,[30,1,2,0,36292,578811,-157085,4,0],[29,1,0,1,47668,562253,161329,3,0]],
+"plb9695,60502":[918056047,[28,0,1,1,109091,610621,-311394,5,0],[29,1,1,0,101356,610419,-313579,0,0],[28,1,0,0,92655,610369,-313579,1,0],[29,0,0,0,84953,603042,-157401,4,0]],
+"plb9845,58201":[1738436573,[28,0,1,1,98988,584814,-276587,4,0],[29,0,0,0,92125,582302,-283445,5,0]],
+"plb10508,55461":[-541483192],
+"plb18007,56219":[1135126629,[30,0,0,0,185207,574894,-271337,5,0],[28,1,1,0,179015,555248,-82163,3,0],[29,0,0,0,189965,549486,75462,2,0],[30,0,2,1,192187,558040,196235,3,0]],
+"plb23005,57373":[552986585,[29,0,1,1,224491,581684,-145244,1,0],[28,0,1,0,225496,573788,-137784,2,0]],
+"plb24692,58664":[1375986260],
+"plb19148,64511":[-1807737848],
+"plb20839,63624":[595484027],
+"plb24616,68221":[1542620333,[11,1,1,0,232528,677874,-11138,5,0],[29,1,1,1,241256,676897,-11138,4,0],[31,1,0,0,250063,675912,-11138,5,0],[29,0,0,0,244375,686216,306722,0,0]],
+"plb23890,70900":[-1278873116,[30,1,2,0,242987,701428,142772,4,0],[11,0,0,0,240527,719859,-313278,3,0]],
+"plb20917,71100":[-369072280,[29,1,1,1,220799,720154,311690,0,0],[11,1,1,1,211890,720374,311690,4,0],[32,1,2,0,201723,705215,-10735,2,0],[29,0,0,0,220224,707667,150842,0,0]],
+"plb25984,74934":[138772549],
+"plb22703,74533":[1644296147,[32,0,0,0,235892,734884,-1639,5,0],[29,0,1,0,244045,741089,170557,1,0],[11,0,1,0,242991,748857,170557,2,0]],
+"plb26119,77489":[-1147973020],
+"plb15536,71611":[1126122891],
+"plb15764,78596":[983338532,[32,0,2,0,154878,805798,-158143,2,0],[29,0,1,1,154753,793291,-156642,5,0],[33,0,1,1,154785,785903,-156642,4,0],[29,0,0,0,154819,778185,-156642,5,0]],
+"plb13300,77935":[1299053104,[29,0,1,1,137131,792714,-231487,3,0],[31,1,1,1,132023,787127,-221696,4,0],[33,1,1,0,126765,780143,-220293,2,0],[31,0,1,0,140094,771806,157381,3,0]],
+"plb12187,80164":[-170576566,[32,1,2,1,125665,805894,-313720,1,0],[29,0,0,1,111681,796409,-118001,0,0]],
+"plb9618,78633":[400843785],
+"plb10691,74442":[-1954047882],
+"plb7823,80426":[1816381407],
+"plb8467,77089":[-1079317755],
+"plb7768,74988":[635833296,[31,0,1,1,73232,746566,29550,1,0]],
+"plb2716,80072":[-215107317],
+"plb1922,78169":[1273200507],
+"plb6019,72908":[-1842015646],
+"plb2084,73336":[-103086521,[32,1,2,0,7905,730288,-13069,0,0],[29,0,1,0,23038,728299,-13069,4,0]],
+"plb5139,71657":[-630986058,[31,0,0,1,52859,704507,160447,2,0],[32,0,2,1,53057,709521,146309,1,0],[31,0,1,1,54374,721917,151272,2,0]],
+"plb2333,70982":[1313397911,[33,0,0,1,7791,708075,-412,3,0],[31,0,0,0,13177,708125,-3193,4,0],[32,0,0,0,18825,707830,-7260,5,0]],
+"plb34875,67553":[-2052360500,[34,1,1,1,351917,666778,147266,2,0],[35,0,0,1,352775,675483,147266,3,0]],
+"plb39865,67812":[-1494098471],
+"plb28629,65271":[-385768577,[35,1,0,1,270477,649789,-12531,3,0],[34,1,0,1,276820,648990,-12531,5,0],[35,1,0,0,283038,648206,-11390,2,0],[34,1,0,1,289625,647477,-7763,3,0]],
+"plb34590,64767":[-1727043949,[34,1,1,0,348772,640837,143302,5,0]],
+"plb36841,65444":[-1669341749,[36,0,2,0,369755,636311,140368,2,0],[34,0,1,0,371875,648876,143035,1,0],[35,1,1,1,372895,656133,144111,2,0],[34,1,1,1,374031,664843,144111,4,0],[35,1,0,0,375168,673560,144111,3,0]],
+"plb31275,61545":[1333925457,[35,1,1,0,308959,630399,-169204,3,0],[34,1,1,1,307872,621478,-169204,0,0],[35,1,0,1,306838,612989,-169204,1,0],[34,1,0,0,322475,629449,304802,5,0],[35,1,0,0,313296,605277,-12140,0,0],[36,0,0,1,320430,611966,141685,5,0]],
+"plb26766,57561":[-405076175,[36,1,2,1,271050,575450,150567,2,0],[34,0,0,0,264601,595233,-164967,0,0]],
+"plb33566,58318":[-1082998949,[35,1,1,0,337802,627008,-172211,1,0],[36,1,2,0,336508,618523,-172211,4,0],[34,1,1,0,334296,604016,-172211,5,0],[35,1,1,0,333011,595405,-173264,1,0],[34,1,1,1,331543,586608,-173759,0,0],[36,1,2,1,330116,578127,-173759,2,0],[34,1,1,0,327613,563262,-173759,4,0],[35,1,1,0,326202,554879,-173759,2,0],[34,0,0,0,324748,546248,-173759,3,0]],
+"plb36096,60796":[-404252071,[34,0,1,0,362330,597294,137148,1,0],[36,0,2,0,363757,604359,137148,0,0],[34,0,0,1,366210,616502,137148,2,0]],
+"plb35491,57410":[-744807421,[36,0,2,1,356396,565333,139423,1,0],[35,0,0,0,353551,582849,-175331,2,0]],
+"plb38244,60744":[-23999694],
+"plb39871,63147":[-1117794,[36,1,0,1,384457,631880,-26734,5,0],[35,1,0,0,394858,629057,-32005,2,0],[34,1,0,0,401079,626966,-32469,3,0]],
+"plb39580,55831":[-1931097949,[36,1,2,0,373928,579146,-174966,4,0],[34,1,1,1,371230,564219,-173173,3,0],[35,1,1,1,369828,555517,-171250,0,0],[34,1,0,1,368600,546910,-171250,2,0],[35,1,1,1,409947,571105,-183468,3,0],[34,0,0,1,393164,562817,153519,5,0],[35,1,0,1,393816,568093,133719,3,0],[36,1,2,1,412675,530907,125287,1,0],[34,1,0,0,417284,544913,125287,3,0],[35,1,0,0,419263,550926,125287,4,0],[34,1,1,0,421287,557075,125287,3,0],[35,0,1,1,388272,576369,293696,2,0],[34,1,0,1,374612,537574,-14273,5,0],[35,1,0,1,380807,536684,-14273,0,0],[34,1,0,0,399184,533488,-21000,4,0],[35,1,0,0,408380,562874,-218841,2,1]],
+"plb40045,59957":[-300718026,[34,0,0,0,405097,609736,275685,1,0]],
+"plb40339,65622":[6423307,[37,0,2,0,413984,658489,297052,2,0],[36,0,2,0,401536,660639,297052,0,0]],
+"plb42336,59472":[-1822075538,[36,1,0,1,435777,598077,277149,4,0],[34,1,0,1,425712,601982,277149,5,0],[38,1,1,1,429719,581024,121162,0,0],[36,0,0,1,413909,585680,-29525,1,0],[34,1,0,0,416500,596881,-181620,0,0]],
+"plb43035,61714":[-1233603590],
+"plb45884,57936":[1181717668,[37,1,0,1,473830,578542,256677,0,0],[36,1,0,1,464536,584529,262812,2,0],[38,0,0,1,454665,590044,268571,5,0],[39,1,1,0,443829,575809,-41101,0,0],[34,1,1,0,452016,572323,-43995,1,0],[39,1,0,0,460050,568447,-45453,4,0]],
+"plb48512,56202":[378069231,[39,0,1,1,485851,558475,95167,1,0]],
+"plb47437,60773":[-965568987,[34,0,0,1,464206,601544,-52866,2,0],[37,0,0,1,468513,599029,-52866,3,0],[36,1,2,1,481362,594543,115489,0,0],[34,0,1,0,478262,616483,-191891,1,0]],
+"plb51820,56535":[-252027159,[36,0,2,0,526761,563665,267073,2,0]],
+"plb42982,65326":[1123814068],
+"plb50705,58934":[-576180984,[38,1,1,1,501587,603781,-197873,3,0],[34,1,1,0,498109,595733,-197873,4,0],[37,1,2,0,505473,591005,-46718,3,0],[39,0,1,0,499308,579791,108159,4,0],[38,1,1,1,523181,584974,120884,5,0]],
+"plb44643,64224":[-202502307,[38,0,1,0,447740,658243,-183901,4,0],[37,0,2,0,445849,651363,-182361,2,0]],
+"plb53238,66107":[-1087379553,[37,0,2,1,528764,671960,-139819,4,0],[36,0,2,1,530948,659438,-143582,2,0],[34,0,0,1,532496,646749,-148180,1,0]],
+"plb45685,67754":[-1135012741,[38,1,1,1,460198,671346,145413,0,0]],
+"plb47607,71400":[-1473296135,[38,1,1,1,481991,700685,174845,2,0],[39,0,1,1,480471,709154,174845,3,0],[38,0,1,1,479155,716482,174845,2,0],[39,0,0,1,477886,723548,174845,3,0]],
+"plb51889,73762":[28613090,[36,0,2,1,512239,756497,-148099,0,0],[34,0,1,0,513403,743986,-141532,1,0],[39,0,1,0,514509,736931,-135913,2,0]],
+"plb45518,70952":[-407597974,[37,0,2,0,459666,698378,169817,2,0],[39,0,0,0,456203,725573,-301459,3,1]],
+"plb49651,73890":[-1631896621,[39,1,1,1,506514,705341,180369,0,0],[40,1,2,1,504390,713840,179469,3,0],[35,1,0,1,501186,728488,175511,5,0],[37,1,2,0,499743,734841,170836,2,0],[39,1,1,0,497853,749458,162870,0,0],[34,1,1,0,497492,758179,160317,3,0],[35,0,1,1,495297,770453,-308006,1,0]],
+"plb43341,71080":[1298565114,[35,1,1,1,427971,722381,-151572,2,0],[34,0,0,1,428464,713437,-151572,0,0],[35,0,0,0,438275,704811,165751,2,0]],
+"plb47006,75718":[-381866529,[34,0,1,0,474529,743462,171486,0,0],[40,0,0,0,473492,750604,171486,3,0],[37,0,0,0,472224,759348,171486,5,0]],
+"plb48869,79331":[-763264845,[37,1,2,1,496799,785801,163102,5,0],[34,0,0,1,495911,800529,163102,0,0],[39,0,1,0,489888,805792,-313088,5,0],[34,0,1,0,484637,784561,7530,1,0],[35,0,1,1,482931,799896,-149868,0,0]],
+"plb45073,75115":[1607505389],
+"plb46572,79433":[1938581318,[40,0,2,1,462107,805482,-150220,0,0],[37,0,0,0,462975,792858,-150220,4,0]],
+"plb43023,74762":[-313876964,[40,1,2,0,434991,738787,171313,4,0],[37,0,0,1,432910,753304,171613,5,0]],
+"plb40366,74611":[1630898190,[37,1,2,1,391441,759824,-154723,1,0],[40,0,0,1,391787,745158,-154723,2,0],[35,1,1,1,412216,737351,162970,4,0],[34,1,1,0,411715,745842,162970,5,0],[35,1,0,1,411199,754587,162970,0,0],[39,1,0,0,397710,735985,4071,1,0],[35,0,1,0,403357,760728,-307970,3,0]],
+"plb40010,79064":[789880741,[35,1,1,1,409961,776281,160474,1,0],[37,1,2,1,409665,785003,160474,5,0],[34,0,0,1,409156,799987,160474,1,0],[39,1,1,1,391059,775010,5131,3,0],[34,1,1,1,403117,805767,313516,0,0],[37,1,2,1,390559,802041,-155657,5,0],[39,0,0,1,390769,787321,-155657,3,0]],
+"plb37270,74907":[246036940,[37,1,2,0,369346,758790,-155361,5,0],[39,1,1,0,369606,743676,-155361,3,0]],
+"plb35625,78437":[-787722266,[37,1,2,0,356071,805598,-156740,1,0],[40,0,0,1,356122,790437,-156740,2,0],[39,0,1,0,350611,774119,2195,4,0],[34,1,0,0,358092,774283,2195,2,0],[35,0,1,1,365860,788276,158782,4,0]],
+"plb32051,80030":[-754938093,[37,1,2,0,312791,794664,647,5,0],[39,0,1,0,328398,805876,313944,4,0]],
+"plb32836,77642":[1126878077,[35,0,1,0,334961,779674,312691,1,0]],
+"plb34920,74709":[644114265,[34,1,1,0,343728,758990,-157043,5,0],[37,1,2,1,343731,749953,-157043,1,0],[34,0,0,0,354667,746317,157872,2,0]],
+"plb28585,79576":[-742296310,[34,0,0,0,297343,793516,159196,5,1],[39,0,0,0,274753,797994,-156821,4,1]],
+"plb30150,77719":[-1220835460],
+"plb32190,72399":[748450421,[35,1,1,1,328717,734686,314038,0,0],[39,1,1,0,319882,734697,314038,1,0],[34,1,1,0,329087,717397,158296,4,0],[40,0,0,1,311642,716513,2115,2,0],[39,0,0,1,311354,727338,-156974,3,0]],
+"plb32073,69887":[498035477],
+"plb56727,66767":[2076516738,[41,1,1,0,564252,671878,-165522,2,0]],
+"plb65333,66800":[964857492,[41,1,1,1,645768,667245,-44712,5,0],[42,0,1,0,658307,661565,106152,2,0]],
+"plb56233,63886":[264251900,[41,0,1,1,564232,632530,128400,4,0],[42,0,0,1,566427,640077,131424,0,0]],
+"plb66016,63306":[-1944961650],
+"plb67332,62056":[814301721],
+"plb65435,55440":[-1480278410,[42,0,1,1,653265,551380,-4358,4,0]],
+"plb67780,57898":[-1358943787,[43,0,0,1,670922,568625,72080,3,0],[44,1,0,0,676410,579681,204660,2,0]],
+"plb68734,60288":[-805484174,[44,0,2,0,692286,598127,181059,0,0]],
+"plb68927,55984":[-697980724,[41,0,1,1,684541,559360,-64151,0,0]],
+"plb70970,62562":[185887633,[41,0,1,1,702685,617784,14871,0,0],[43,0,0,1,710126,618899,14871,4,0],[42,0,1,0,714540,632499,-251737,2,0]],
+"plb74637,56317":[-1454741405,[43,1,0,0,737055,558563,12605,4,0],[41,0,0,0,735307,571106,-146807,2,0]],
+"plb74486,59074":[-1248643592,[42,0,0,1,752508,599918,-250005,4,0],[41,0,1,1,761031,590539,230082,3,0]],
+"plb77487,56200":[-1170019755,[44,0,2,1,787814,537104,195249,3,0],[41,0,1,0,783027,549030,195249,4,0],[42,1,1,1,777702,571730,231048,1,0]],
+"plb73522,63650":[272583576,[43,0,2,0,728607,641100,-118213,2,0],[42,0,0,0,743550,635263,241998,5,0]],
+"plb75446,61764":[-1414305467,[42,0,0,1,756139,626313,-234890,0,0],[41,0,1,0,756246,618299,-83362,3,0]],
+"plb79192,58487":[-602294327,[41,1,1,1,796844,580823,172040,5,0]],
+"plb81252,58973":[-197759525,[45,0,1,1,809678,594702,-141914,5,0]],
+"plb74225,66450":[-1686195456,[46,0,1,0,749409,674135,-248183,1,0]],
+"plb80277,64954":[1536771412,[43,0,2,1,793623,657769,-124371,5,0],[45,0,1,1,805395,650168,124447,0,0]],
+"plb82683,65249":[-477404270,[45,1,1,1,832569,656837,303403,5,0]],
+"plb81391,68081":[-331536911,[47,1,0,1,811329,688571,-181088,3,0],[45,0,1,0,809831,681814,-165240,4,0]],
+"plb73318,68545":[-1369856088,[43,0,0,0,741161,694062,-260976,4,0],[45,1,1,0,733401,689496,-249355,1,0],[46,0,0,1,726575,684295,-241424,2,0]],
+"plb81601,72907":[524871323,[43,0,2,1,816776,726349,-27932,1,0]],
+"plb81105,74961":[1800145304,[43,0,2,1,802644,748557,-18175,4,0],[45,0,1,0,815027,746239,-11859,5,0],[43,0,0,0,822787,745314,-10545,0,0]],
+"plb75335,71955":[1623640636],
+"plb78618,77870":[-820872454,[46,1,1,1,780163,786232,-168257,0,0],[47,1,1,1,779201,777659,-168257,2,0]],
+"plb75660,77969":[1381096245,[46,1,1,0,748859,775504,-15133,0,0],[45,1,0,0,757474,774191,-15133,1,0]],
+"plb73706,76122":[-322534823],
+"plb74349,80324":[-206255212,[43,0,2,1,730874,801022,-15009,0,0],[46,0,1,1,743484,799115,-15009,4,0]],
+"plb71850,73233":[-482905092,[43,0,2,0,730972,739709,-305862,3,0],[46,0,1,1,718178,738698,-313125,1,0],[45,1,1,0,710961,738687,300535,2,0],[47,0,0,0,701867,740125,286092,0,0],[43,0,0,1,702482,722593,58595,5,0],[46,1,1,1,734218,723683,177869,2,0],[45,0,0,0,696076,732236,-102947,1,0]],
+"plb72091,78637":[-781631473,[44,0,2,0,734139,785443,299912,4,0],[47,0,0,1,721914,787196,299912,2,0],[42,0,0,0,709724,789344,-179018,5,1]],
+"plb70514,76058":[2115594750,[42,0,0,1,697755,757212,-37893,5,0],[46,1,0,1,702850,755254,-25426,0,0],[47,0,0,1,709933,753600,-3382,3,0],[44,1,2,0,716849,767042,286614,5,0]],
+"plb66662,79188":[1657936878],
+"plb66769,76356":[1623449307,[47,0,1,0,670577,769836,-253862,4,0]],
+"plb55643,77264":[1294907197,[47,1,1,1,539565,762251,64646,2,0],[46,0,1,0,546487,767474,64646,1,0],[44,1,2,1,564145,764337,73356,2,0],[42,0,0,0,562815,779630,-280998,1,0]],
+"plb56264,73263":[1469836628],
+"plb56315,69989":[1149523999,[46,1,1,1,575373,686936,139430,3,0],[42,1,1,0,576900,695500,139430,4,0],[44,0,2,0,578388,704273,132621,5,0],[42,1,1,1,542306,698609,-130626,2,0],[46,1,1,0,550923,688086,-9940,3,0],[42,1,1,1,559831,687248,-2673,5,0],[46,0,1,1,571874,712721,-256686,0,0],[44,1,0,0,565416,708547,-268921,3,0],[46,0,1,0,555418,703892,-273820,4,0]],
+"plb84254,39215":[-431417433,[48,0,1,1,828432,385235,137950,0,0],[31,0,0,1,844441,392718,-161520,1,0],[49,1,2,0,869705,406289,280442,2,0],[50,1,0,0,854385,411620,285047,0,0],[48,1,1,0,865388,377677,142706,5,0],[50,1,1,1,866871,388039,136820,3,0],[51,0,2,1,831341,407292,-221713,2,0],[48,0,0,0,845197,381103,17456,3,1],[31,1,0,0,849487,383232,-43382,4,1],[48,0,0,0,843993,397311,-107282,3,1]],
+"plb88728,39269":[1062841024,[51,1,2,1,888899,379837,135573,5,0],[31,0,0,0,884747,400654,-183903,1,0]],
+"plb91388,38479":[-1350981517,[31,1,1,1,926373,391732,297026,2,0],[48,1,1,0,916547,393433,297026,3,0],[31,1,0,1,905159,384448,-177101,1,0],[51,0,0,0,926342,375723,156256,2,0],[31,1,1,1,911326,376164,-10315,3,0]],
+"plb88684,35948":[573411146,[50,1,0,1,894412,354411,152368,1,0],[48,0,1,1,880018,360654,-152778,4,0]],
+"plb84565,31609":[-59043442,[49,0,2,1,840937,328410,-155624,1,0],[50,1,1,1,841147,313936,-154734,5,0],[31,0,1,1,841649,300322,-4619,0,0]],
+"plb86698,31584":[409288225,[49,1,2,1,859572,334086,-134422,1,0],[51,0,2,0,863596,317975,-139359,5,0],[31,0,0,0,866605,299857,416,3,0]],
+"plb88734,32183":[-675315062,[48,0,1,1,882628,338147,-138702,4,0],[31,0,1,1,889983,324013,145019,2,0]],
+"plb91645,32243":[-335885318,[49,1,2,1,905640,314858,-364,0,0],[48,0,0,0,921402,314800,-364,5,0],[51,1,2,1,927180,330200,286095,0,0],[31,0,0,0,911890,334607,286095,5,0],[50,0,1,1,905784,329877,-172209,1,0],[48,0,0,1,927765,320597,158043,4,0]],
+"plb90602,28113":[1417855256,[31,1,0,1,905855,277258,25657,1,0]],
+"plb92607,29280":[1188296948],
+"plb95444,37985":[-173370353,[50,0,1,1,945788,352938,113296,1,0],[49,1,2,1,949478,360819,113296,3,0],[31,1,1,1,964538,395659,-288761,4,0],[51,1,0,1,954370,393142,-302251,0,0],[48,1,1,1,961748,377116,131688,1,0],[50,1,1,1,941281,384592,-157204,2,0],[48,0,0,0,954700,374266,108099,3,1]],
+"plb94547,29018":[-279040827,[48,0,1,1,945265,287521,71392,5,0]],
+"plb97647,32076":[-903933230,[50,1,1,1,984185,327731,309134,4,0],[31,0,0,0,972217,315623,40557,3,0],[50,0,0,1,969452,327535,-150508,2,0]],
+"plb101014,30917":[-434060181,[49,0,2,1,1004952,261724,135722,2,0],[51,1,2,0,1007793,274883,136630,4,0],[31,1,0,1,1011148,291059,136630,5,0],[50,1,0,1,1012815,299096,136630,0,0],[31,1,0,0,1014339,306446,136630,1,0],[50,1,1,1,1015813,313947,135087,0,0],[31,1,1,1,1018207,324308,131268,4,0],[50,1,1,1,1021084,334627,128006,2,0],[48,1,1,1,999953,347736,-156724,0,0],[31,1,1,1,999988,337719,-156724,2,0],[50,1,1,0,1000024,327749,-156724,3,0],[48,1,1,0,1000060,317392,-156724,2,0],[31,0,1,1,1000097,307207,-156724,0,0],[48,0,1,1,1000143,294144,-156724,3,0],[31,1,1,1,1020330,348552,277074,2,0],[50,0,0,1,1008125,352570,-257152,1,0]],
+"plb106151,27926":[-827356994,[52,0,1,0,1064572,263887,152430,1,0],[53,0,2,0,1064963,272293,155720,2,0],[54,0,0,1,1065143,286267,156229,3,0]],
+"plb100141,37092":[379341363],
+"plb103858,33263":[1556051152,[55,0,2,1,1038609,341679,-185532,0,0],[52,1,1,1,1034454,327712,-183316,1,0],[48,0,0,1,1031898,318008,-180637,4,0],[52,0,0,1,1043289,313032,160324,2,0]],
+"plb108302,28392":[335805405,[48,1,1,1,1079975,296080,-157670,4,0],[54,1,2,0,1080031,285963,-159083,0,0],[55,0,0,1,1079534,269315,-161217,1,0]],
+"plb103996,36188":[-506333147],
+"plb108446,33401":[-922633938,[52,0,1,0,1087430,313253,157080,0,0],[54,0,2,0,1087430,322515,157080,4,0]],
+"plb106542,35720":[-561906726],
+"plb105886,37843":[-760861167,[55,1,2,1,1033135,382598,-41224,3,0],[48,0,0,1,1054554,382711,270289,0,0]],
+"plb100888,40889":[1967394152,[52,1,1,0,1022560,401776,244439,1,0],[48,1,1,1,1014780,408387,231958,2,0],[52,1,0,1,1008106,415843,220488,5,0],[54,0,2,0,996495,408193,-92431,2,0],[48,1,1,1,1005252,396589,-92431,0,0],[33,0,1,0,1015938,385539,95907,5,0]],
+"plb105748,41325":[2080204010,[33,1,1,1,1059139,398107,114525,5,0],[54,1,2,1,1063479,407681,114525,0,0],[55,0,2,1,1055135,419360,-208295,1,0],[52,0,0,0,1046485,403606,-49341,2,0],[33,0,0,0,1062813,424211,276393,0,0]],
+"plb102730,42722":[1715234600,[52,1,1,0,1014077,433205,-97503,4,0],[54,1,0,0,1020045,424677,-80549,5,0],[48,0,0,1,1029096,415637,-67325,0,0],[54,1,2,1,1043376,431654,274523,1,0],[52,0,1,0,1028822,437755,265718,0,0],[48,0,1,1,1036979,417180,104543,2,0]],
+"plb104121,44999":[-88423988,[52,0,1,0,1050768,451792,297535,2,0]],
+"plb107253,47827":[50011643,[54,1,2,1,1087427,432064,157082,2,0],[48,1,1,0,1087427,448811,157082,3,0],[33,1,1,0,1087427,459591,157082,0,0],[52,1,1,1,1087427,469808,157082,4,0],[54,1,0,1,1087426,480555,157082,1,0],[48,1,0,1,1071439,501568,-155795,4,0],[52,1,1,1,1071368,493734,-166608,5,0],[33,1,1,1,1070443,484055,-166608,0,0],[48,1,0,1,1069531,474515,-166608,1,0],[52,1,1,1,1068878,466165,-169413,2,0],[48,1,1,0,1067574,456474,-177832,4,0],[52,1,0,1,1065351,446683,-180276,5,0],[48,1,0,0,1070242,437199,-37625,0,0],[52,0,1,0,1087175,494806,228560,2,0]],
+"plb105142,48585":[-520727619,[54,1,2,0,1054115,466936,148181,3,0],[48,0,1,1,1055546,482970,148181,0,0],[33,0,1,1,1039226,468697,-15842,4,0]],
+"plb108584,52807":[555961720],
+"plb97463,42674":[-2099394355],
+"plb101696,47126":[169929168,[41,1,1,1,1003981,445273,93652,3,0],[51,0,2,0,1009809,453273,98530,4,0],[56,0,2,1,1025133,477351,101759,0,0],[28,1,1,0,1032130,488682,101759,2,0]],
+"plb104555,52056":[-1500372835,[56,0,2,1,1043458,530503,-212739,0,0],[48,0,0,1,1048970,515669,194808,4,0],[41,0,1,1,1034397,513051,-20713,0,0]],
+"plb106256,54562":[-515350537,[48,0,0,0,1056503,542499,36172,1,0],[28,0,0,0,1063301,544616,1888,0,0],[41,0,1,1,1059829,556733,-212638,1,0]],
+"plb102901,54014":[98552100],
+"plb97465,46053":[1290772141],
+"plb99058,54250":[905347709,[48,0,1,0,963301,524986,63071,4,0]],
+"plb94015,52220":[-994027484,[51,0,2,0,933881,517890,-6950,1,0]],
+"plb90904,51041":[-42792338],
+"plb89290,53770":[-621938579,[41,1,1,0,885199,534869,-72033,1,0],[48,1,0,1,892489,528372,-78412,4,0],[41,0,1,1,902930,528741,88568,0,0],[28,0,0,1,886821,546512,-178537,3,0],[57,0,0,1,902758,537725,248248,4,0]],
+"plb90729,47878":[1468578703,[48,0,1,1,906797,478855,131767,4,0]],
+"plb85997,52799":[806515813],
+"plb88444,49729":[537060889,[51,1,2,0,896168,501527,226250,5,0],[57,0,0,1,883458,491664,59209,2,0],[41,0,0,0,884287,486007,195239,1,0],[48,0,1,1,871937,479672,47287,0,0],[41,0,1,1,879763,517009,-183362,3,0],[28,1,1,1,877595,509119,-185043,0,0],[41,0,0,1,874697,499028,-185043,1,0],[28,0,0,0,873419,494543,-185043,0,1]],
+"plb83045,52917":[86361737,[28,0,1,1,834771,532009,-302799,3,0]],
+"plb85276,50155":[7388766,[51,1,2,1,855926,487468,128526,4,0],[41,1,0,0,860589,503353,128526,3,0]],
+"plb83232,50196":[-75054372,[48,0,1,1,834093,496641,139692,0,0],[28,0,0,0,835550,505497,151482,4,0]],
+"plb84742,45246":[-632429328,[28,1,1,1,828740,481614,-165533,1,0],[56,1,2,1,827972,471684,-171795,4,0],[28,1,1,1,825464,455803,-176566,5,0],[41,1,1,0,823318,445652,-183580,0,0],[48,1,0,0,862390,456738,-194858,1,0],[41,1,0,0,846582,454735,137150,0,0],[48,1,1,1,848635,462470,129794,5,0],[51,1,0,0,875029,420643,115417,0,0],[28,1,1,1,879852,432114,110940,5,0],[41,1,1,0,885015,441540,103106,0,0],[48,1,1,0,845456,475424,264126,3,0],[28,1,1,1,887248,451562,219101,4,0],[41,1,0,1,881623,459438,219101,0,0],[28,0,1,0,870881,462326,-265954,4,0],[41,1,1,1,826214,433405,-14405,5,0],[48,0,0,0,836609,431647,-21938,3,0],[28,1,1,0,852059,427817,-30125,1,0],[48,1,0,0,861593,424729,-32213,5,0],[28,1,0,0,861917,450237,-249606,0,1],[48,0,0,0,846669,449775,198445,2,1]],
+"plb89601,42023":[1485461478,[56,1,0,0,903272,411905,131100,5,0],[41,1,0,0,890070,415089,-28749,0,0],[28,0,1,1,902831,426887,272324,3,0]],
+"plb84427,67216":[1048700465,[58,0,2,1,832621,671752,-11939,3,0]],
+"plb88761,62791":[-1911129933,[58,0,2,1,880142,651264,-175991,1,0],[59,1,1,0,877351,637626,-182538,3,0],[60,1,1,0,874728,627639,-190138,5,0],[59,1,1,1,871199,617810,-194086,1,0],[60,1,0,0,867468,608194,-194086,5,0],[61,1,2,0,908708,628082,212658,0,0],[59,0,1,1,872271,598889,-20302,5,0],[60,0,1,1,880964,603217,147934,4,0],[59,0,1,1,881739,611658,147934,3,0]],
+"plb84042,59274":[1865601429,[61,1,2,0,841139,580597,124342,1,0],[58,1,0,1,846336,595399,119214,2,0]],
+"plb92364,64929":[564585947,[59,0,0,0,918036,655163,-294985,1,0],[61,1,2,0,932761,643213,196647,5,0],[59,0,0,0,921457,636663,49782,0,0],[60,0,1,1,914451,647096,-100863,3,0]],
+"plb86868,57689":[328030122,[61,1,2,0,855908,576645,-27289,0,0],[60,0,0,0,870926,572277,-30748,1,0],[59,0,1,1,877147,582714,291075,0,0]],
+"plb89671,57237":[892628565,[61,0,2,1,894178,564875,93549,0,0]],
+"plb91251,56060":[-1435256683,[59,1,1,1,912760,549787,110375,2,0],[61,0,2,0,917085,558364,110375,3,0]],
+"plb95504,61837":[726520826,[59,0,1,1,953008,619291,-156571,2,0]],
+"plb96505,58491":[-994909544,[61,1,2,1,970228,594744,-312947,3,0],[60,1,1,1,952896,587427,-159065,4,0],[59,1,1,1,978766,586280,228324,1,0],[60,0,1,1,961049,579148,24061,4,0]],
+"plb101131,58405":[-1868993392,[60,1,1,1,1012711,575719,97921,3,0],[59,1,0,1,1017883,583733,113882,5,0],[60,0,1,1,1013564,593227,288804,4,0],[59,0,0,0,1002367,584175,-72198,1,0]],
+"plb100230,64084":[414842289,[60,0,0,0,1003427,638181,111275,5,0]],
+"plb104297,58222":[-2074135577,[60,0,0,0,1053397,575129,106503,0,0]],
+"plb107983,56471":[356360547,[60,0,1,1,1087131,563686,256061,3,0]],
+"plb105401,60045":[1205044684,[61,0,2,0,1041178,600795,-33286,1,0],[58,0,0,0,1054477,596197,-33286,2,0]],
+"plb103502,62854":[169387393,[61,1,2,1,1016152,628009,-23209,2,0],[62,1,2,1,1031907,624285,-23209,0,0]],
+"plb108370,60031":[-1151488241,[13,1,1,1,1087309,584125,156727,0,0],[62,0,2,0,1087344,594122,156727,4,0]],
+"plb100539,66203":[-866505858,[13,0,1,1,1016952,665448,256375,3,0]],
+"plb107424,63108":[1169162397,[61,1,2,0,1069365,644968,-186468,5,0],[60,1,1,1,1064733,629666,-182390,2,0],[13,1,1,1,1086321,638793,272527,5,0],[60,0,1,1,1073232,625106,127010,4,0]],
+"plb104265,64996":[176775126,[13,1,1,1,1028367,650383,-32660,4,0],[62,1,2,0,1037964,647133,-32660,2,0]],
+"plb104472,68102":[1124019640,[62,0,2,1,1044805,694161,-185593,5,0],[61,0,0,0,1040817,680689,-192797,0,0]],
+"plb107951,69271":[-1596128718,[60,1,1,1,1087269,678828,156384,2,0],[61,1,2,0,1080339,688060,295885,0,0]],
+"plb101167,69294":[788656713,[56,1,2,0,1029226,694597,273268,5,0],[61,1,2,0,1014600,700935,273268,0,0],[13,1,1,1,1024580,679342,122592,1,0],[60,0,1,0,1011606,687771,-69868,3,0]],
+"plb108363,75800":[1924353710,[61,0,2,1,1083093,765776,-186439,4,0],[60,1,1,0,1079008,752151,-184974,1,0],[13,0,1,1,1077011,739959,-32406,4,0]],
+"plb106307,75575":[-212370521,[61,0,2,1,1063841,753342,127274,5,0],[62,0,0,0,1067919,766420,126801,3,0]],
+"plb103593,74922":[174889333,[60,1,1,1,1030207,746317,-38734,3,0]],
+"plb101097,72444":[2101177061,[13,1,0,1,1006205,720706,-41691,5,0]],
+"plb103677,77728":[1167512082,[56,1,2,0,1048074,780964,298184,0,0],[13,1,0,0,1046453,767427,136223,1,0],[61,0,0,0,1029486,780284,-185202,4,0],[13,0,1,1,1032613,770069,-20629,2,0]],
+"plb104225,80223":[1086196169,[62,1,2,0,1034792,798078,-14474,1,0],[60,0,0,1,1053160,799265,137273,3,0]],
+"plb100341,77238":[-397639792,[61,1,0,0,999426,787887,-196239,1,0],[62,0,0,1,994718,776727,-210561,2,0],[60,0,0,1,995022,764354,-38662,5,0],[13,1,1,0,1014865,786102,296476,0,0],[60,1,1,0,1009430,765675,125821,5,0],[13,0,0,0,1012074,773914,127698,0,1]],
+"plb101075,80380":[-43459311],
+"plb97659,77998":[83455049,[60,0,0,1,977293,783602,-294210,1,0]],
+"plb97482,73462":[-1441999095,[40,0,0,1,985906,748216,-228966,0,0],[60,0,0,1,979077,741008,-249517,3,0],[40,1,2,0,977969,733313,-100048,1,0],[59,0,0,0,992447,728637,103740,0,0],[63,0,0,1,993282,736838,198756,4,0]],
+"plb95432,77112":[1416299936,[59,1,1,0,945932,781974,-157430,1,0],[60,1,0,1,945898,772199,-157430,2,0],[59,0,1,1,962342,767668,211450,3,0],[60,0,0,0,958768,773563,211450,1,1]],
+"plb91401,80020":[-2038935926,[61,0,2,1,916804,797375,-486,3,0],[59,0,1,1,931033,797306,-486,2,0],[63,0,0,0,899459,802843,-168550,0,1]],
+"plb93884,74426":[-1446798057,[40,1,2,1,924417,739395,8832,1,0],[60,0,1,1,940091,740947,21049,5,0],[63,0,1,0,948772,742802,29979,0,0]],
+"plb91025,76115":[-685930976,[60,1,1,0,897755,781869,-159145,4,0],[59,1,1,1,897558,772345,-159145,5,0],[40,1,2,0,897361,762834,-158695,3,0],[63,1,0,1,897102,746372,-158352,0,0],[59,1,1,1,929744,782399,313437,1,0],[60,1,1,1,919737,782472,313437,5,0],[63,0,0,1,910277,782540,313437,0,0],[59,0,1,1,908649,743902,154005,1,0],[63,1,1,0,910480,763325,240,4,0],[61,1,0,1,920305,763348,240,5,0]],
+"plb87976,77191":[660506146,[40,1,2,0,882628,765093,155802,0,0]],
+"plb93012,72172":[1343472761,[63,1,1,1,924804,716018,23151,4,0]],
+"plb86552,74631":[-763018995,[61,1,2,0,849034,743297,-5767,2,0],[63,1,1,1,865328,742356,-5767,0,0],[60,1,0,1,875466,741771,-5767,1,0]],
+"plb87759,72042":[-325998271,[63,1,1,1,882112,714106,156592,1,0]],
+"plb85148,72215":[433958498,[40,0,0,0,847910,718404,-17576,2,0],[63,0,0,0,858234,722932,148507,5,0]],
+"plb84934,69760":[-1544124233,[61,0,2,1,852866,689676,133728,2,0],[60,0,0,0,849869,702999,297840,3,0],[63,0,0,0,841862,699130,-189166,4,0]],
+"plb5014,37651":[-545373313,[22,1,2,1,54716,362359,148952,4,0],[64,0,0,0,55969,377738,148952,0,0],[22,0,0,1,50728,383692,309559,2,0],[41,1,1,1,39120,362837,-4033,3,0],[21,1,1,1,39382,378445,-160099,5,0]],
+"plb8487,39460":[-300968864],
+"plb1564,33803":[-2084907929,[22,1,2,0,23844,328182,157192,4,0],[64,1,1,0,7665,328027,-228,3,0],[22,1,2,1,23482,348027,313798,2,0],[64,0,0,1,7460,340570,-157700,5,0]],
+"plb1722,29875":[1977609350,[21,1,1,0,23910,289773,157137,1,0],[41,1,1,1,23904,299057,157137,0,0],[64,0,0,1,23899,308198,157137,1,0],[22,0,0,0,18027,313233,314114,5,0],[41,1,1,0,7863,289071,-1161,0,0],[22,1,0,1,7413,307496,-156983,3,0]],
+"plb7614,33849":[-1208661460,[22,1,2,1,68905,327997,-53,1,0],[21,1,1,0,68875,345422,-158293,2,0],[22,0,0,1,86848,335155,152785,1,0],[64,0,0,1,81715,344894,302690,0,0]],
+"plb6261,30112":[-1979722924,[21,1,1,0,39074,288951,264,0,0],[22,1,2,0,47914,288975,264,2,0],[64,1,1,0,62787,289014,264,3,0],[41,1,1,1,71874,289038,264,4,0],[21,0,0,1,81119,289062,264,5,0],[22,1,2,1,38719,312791,-156586,0,0],[21,1,1,1,86421,294719,156873,5,0],[64,1,1,1,86440,303988,156873,2,0],[41,1,1,1,78899,313217,314077,0,0],[21,1,1,1,69973,313224,314077,1,0],[41,1,1,1,61082,313232,314077,2,0],[21,1,1,0,52255,313239,314077,3,0]],
+"plb13929,30281":[162760033,[22,1,2,0,148872,289301,154965,4,0],[41,1,0,1,149187,304178,154965,5,0],[22,1,2,0,132604,311494,-157312,1,0],[64,1,0,1,132569,296314,-157312,5,0]],
+"plb14099,33143":[-333865626,[5,1,1,1,133650,327074,-3998,0,0],[50,1,0,0,142881,326709,3144,2,0]],
+"plb14775,35187":[160886264,[5,0,0,1,137682,356826,-179399,5,0]],
+"plb18702,32029":[-1378843124,[64,1,1,1,168699,344169,-180293,2,0],[65,1,2,1,166569,335162,-169557,0,0],[64,1,1,1,164726,320020,-162862,1,0],[65,1,2,1,164186,310691,-159126,3,0],[5,1,0,0,163877,295412,-158247,2,0],[50,1,1,0,171402,288904,197,3,0],[5,1,1,1,180107,288921,197,4,0],[50,1,1,0,189032,288939,197,5,0],[64,1,1,0,198372,288957,197,1,0],[5,0,0,0,209779,328073,-247112,5,0],[64,1,0,0,205806,324615,-279769,2,0],[5,1,0,1,199225,322409,313572,1,0],[64,1,0,0,192095,322570,275869,3,0],[50,1,0,1,185724,325262,241739,4,0],[64,0,0,0,180667,330104,209271,1,0],[50,1,1,1,211595,290587,153365,2,0],[64,1,1,1,211934,299698,153365,0,0],[50,1,1,0,212236,308745,149926,1,0]],
+"plb17961,36026":[970754120,[50,0,1,1,174935,358258,-39048,2,0]],
+"plb21658,35878":[1329524609,[64,0,1,1,216276,350442,122568,0,0]],
+"plb23094,40604":[815221836,[5,0,1,1,232154,409665,-270348,1,0]],
+"plb26176,40655":[-1881644611,[65,0,2,1,268429,403022,218446,4,0],[5,1,1,1,261265,413193,218446,2,0],[64,0,0,1,255944,420747,218446,3,0]],
+"plb19966,42444":[2080963732,[5,1,1,1,199310,434893,-309487,3,0],[65,1,0,1,202547,410397,188915,0,0],[64,1,0,1,199344,421097,179124,4,0]],
+"plb22863,47884":[-333322679],
+"plb26418,50198":[1912747686],
+"plb23952,51759":[-753963405,[66,0,1,1,245295,518518,236835,0,0]],
+"plb18579,47849":[610690340,[67,0,1,1,185287,475795,19391,2,0]],
+"plb16362,48874":[-377525743],
+"plb14311,51210":[963824194,[19,1,1,1,139046,523017,-166541,1,0],[66,1,1,1,138261,514260,-152218,5,0],[19,1,1,1,138802,505150,-129625,3,0]],
+"plb12145,51578":[-999352622,[68,0,0,1,127844,489314,188305,3,0],[19,0,1,0,125291,497603,178601,5,0],[66,1,1,0,124259,524973,134010,3,0],[67,1,1,1,126405,533611,125028,2,0],[66,0,1,1,117074,541743,-199681,5,0],[19,0,0,1,112100,528212,-29762,0,0]],
+"plb7224,54713":[-2026442605,[67,0,0,0,80918,552731,-279819,2,0]],
+"plb8205,52315":[-847970236],
+"plb9865,48270":[-1626478917,[18,0,2,1,98794,492456,-182792,5,0],[66,0,1,0,95642,480220,-173064,3,0]],
+"plb11098,45061":[1255877604],
+"plb4499,51024":[449123989,[19,0,1,1,49932,514635,-293843,5,0],[66,0,0,1,42294,513325,-304247,1,0]],
+"plb3549,49436":[184427236,[67,1,0,0,25515,487196,177656,2,0],[18,1,0,0,23881,493698,172492,0,0],[66,1,0,1,22481,504660,167081,5,0],[67,1,0,1,14387,512363,-313705,1,0],[19,0,0,1,7398,505093,-157102,2,0],[67,0,0,0,61126,492172,187073,0,1]],
+"plb2413,46441":[335946986,[67,1,1,1,28326,461002,162216,4,0]],
+"plb7726,43621":[-994043164],
+"plb3127,42780":[260822747,[68,1,2,0,58241,398335,139069,3,0],[18,0,0,1,60945,413188,139069,2,0],[19,1,0,1,42110,419730,-164411,0,0],[67,1,1,0,41634,413248,-164411,5,0],[66,0,0,1,40967,404166,-164411,0,0],[67,0,0,1,46351,398809,-5419,3,0],[19,0,1,0,24125,440142,-224053,0,0],[66,0,0,0,54234,422760,308470,5,0],[19,1,1,0,40491,423843,157831,1,0],[67,0,1,1,36257,435731,311524,0,0],[66,1,0,0,18286,432331,-161793,3,0],[67,1,1,1,22760,421442,-6861,4,0]],
+"plb37283,13582":[-1362475838],
+"plb41990,13367":[-708681808,[44,1,2,1,432290,149787,313285,3,0],[66,1,1,1,416886,149922,313285,1,0],[44,0,2,1,401218,137347,-6889,4,0],[69,0,0,0,413873,136474,-6889,1,0],[66,1,1,0,420219,135658,-164760,3,0],[67,1,1,0,419574,126567,-170241,4,0],[69,0,1,1,431346,127995,115883,1,0],[67,0,0,1,434433,135057,115883,3,0],[69,0,0,0,419361,138719,-78789,5,1]],
+"plb32131,8255":[-67795650,[44,1,2,1,289490,70222,6040,5,0],[69,1,1,1,304558,71133,9755,4,0],[44,1,0,0,313639,72053,19188,5,0],[67,0,1,1,324888,74297,44626,4,0],[66,0,1,1,332190,78114,73775,3,0],[67,0,1,1,338058,83619,98151,0,0],[69,0,1,1,331529,90098,-293970,4,0],[66,1,1,1,324380,88624,-302829,2,0],[67,1,1,1,315532,87731,-307389,3,0],[69,1,1,0,306350,87213,-310496,4,0],[67,1,1,0,297468,86887,-310496,5,0]],
+"plb30662,4583":[1533675385,[44,1,2,0,307432,56426,-307869,2,0],[69,1,1,1,316299,42886,222724,3,0],[44,1,2,1,288953,54695,-156260,2,0],[69,1,1,0,296636,39263,4265,3,0]],
+"plb38634,10098":[-455174545,[66,1,1,1,388140,86891,112016,5,0],[67,1,1,1,391923,94709,112016,4,0],[66,0,1,0,382967,107674,-179806,1,0]],
+"plb35545,7273":[1249060333,[69,1,1,0,360059,56926,101836,3,0],[66,1,1,0,364610,64309,101836,0,0],[69,0,0,0,369323,71953,101836,2,0],[44,1,0,1,356388,84271,-214662,0,0],[69,1,1,1,350230,74796,-232225,1,0]],
+"plb37769,4701":[202321715,[70,1,1,1,384491,41115,111308,2,0],[4,1,0,0,388394,49037,111308,3,0],[70,1,1,0,391495,55333,111308,4,0],[4,0,0,1,369780,33647,74301,3,0],[70,1,0,0,373536,37220,45594,0,0],[4,0,1,1,392281,66288,251151,1,0],[70,0,0,1,380935,62574,-211860,0,0],[71,0,0,1,378327,58300,-211860,4,0]],
+"plb40432,8330":[-885934703],
+"plb41219,9692":[1812139979],
+"plb41394,5270":[-911484202,[71,1,2,1,417832,73020,-208426,0,0],[70,1,1,1,410288,59643,-205800,1,0],[4,0,1,0,405952,51405,-203451,0,0],[70,0,1,1,416885,48696,57745,2,0],[4,1,0,0,423620,52765,50439,4,0]],
+"plb43676,8033":[1261753831,[71,0,2,1,428572,87196,-101278,3,0]],
+"plb44232,3551":[1005671913,[72,1,1,0,455728,29805,181848,3,0],[71,0,0,1,453499,38622,181848,0,0],[4,1,1,1,445237,46599,-275306,1,0],[70,1,1,1,440938,22619,43233,3,0],[72,0,1,1,435891,37030,-114240,4,0]],
+"plb45106,824":[-296506475],
+"plb47491,2159":[-1876986379,[71,0,2,1,479501,19670,174350,1,0],[4,0,0,1,477342,32048,174350,5,0]],
+"plb47416,6396":[531123683,[72,1,1,1,479247,76157,-284647,5,0],[4,1,1,1,470628,73537,-284647,3,0],[70,1,1,0,462174,63529,-129011,2,0],[71,1,0,0,469560,51467,16301,3,0],[4,1,0,0,482491,60877,171519,0,0]],
+"plb49954,10475":[1951210610,[70,1,1,1,491140,94501,20323,3,0],[71,1,0,1,499643,96254,20323,1,0],[72,0,0,1,510524,106629,190667,0,0],[4,0,0,0,486254,106075,-120430,4,0],[71,0,0,0,503167,111196,-293981,5,0]],
+"plb52792,10806":[1115545282,[70,0,1,1,536443,105849,253642,1,0]],
+"plb45388,13434":[-583887412,[70,1,1,0,449204,130746,-63650,5,0]],
+"plb49238,12726":[-1969877112,[73,1,2,0,479929,120412,28613,0,0],[21,1,1,0,494590,124597,19783,1,0]],
+"plb48829,15184":[1831232618],
+"plb54113,18417":[402480019,[21,1,1,1,536652,201827,-161862,4,0],[73,1,2,0,536219,192788,-161862,5,0],[64,0,0,1,535483,177409,-161862,3,0],[66,0,1,1,545554,174875,151074,1,0]],
+"plb49937,19517":[-762713562],
+"plb53676,24971":[-907258726],
+"plb46409,17694":[-529340032,[21,0,1,1,461893,180497,-169603,5,0]],
+"plb49680,22722":[-277068224,[64,1,1,1,500899,218972,158557,5,0],[66,1,0,0,500764,228100,158557,0,0]],
+"plb47261,20035":[2100223631,[73,0,2,1,484417,186094,177172,3,0],[66,1,1,0,482053,198370,174656,4,0],[73,0,2,0,476381,209668,-312153,3,0]],
+"plb46975,23048":[-1019926228,[73,1,0,0,464700,238387,-158411,1,0],[21,0,1,0,478115,225248,168332,2,0],[66,0,0,1,476456,238854,-312093,0,0]],
+"plb43756,17476":[2051161967,[73,0,2,1,446936,179909,147229,1,0],[64,0,0,0,441895,197087,-157781,3,0]],
+"plb42396,25453":[1199795177,[73,0,0,0,419822,261148,-154635,4,0]],
+"plb39536,24495":[1771525460],
+"plb38048,26122":[-944931793,[21,1,1,1,389514,256167,164001,3,0],[73,1,0,1,388910,264884,164001,2,0],[64,1,1,0,371220,273659,-145161,3,0],[73,0,0,1,372285,264765,-145161,0,0]],
+"plb38065,20072":[-1987952729,[64,0,0,0,367849,203319,-156057,2,1],[66,0,0,0,390327,198976,162616,5,1]],
+"plb32935,25590":[-1564944741,[66,0,0,1,329517,254643,-50357,3,0]],
+"plb37911,16140":[-599558670],
+"strandw28452":[1683310830,[45,1,1,0,-7370,285101,157080,2,0],[74,1,1,1,-7370,294469,157080,0,0],[45,1,0,1,-7370,303631,157080,2,0]],
+"strandw31510":[1725216270,[45,1,1,1,-7370,315746,157080,0,0],[74,1,1,1,-7370,325486,157080,5,0],[45,1,1,1,-7370,335094,157080,3,0],[74,1,1,0,-7370,344277,157080,5,0],[45,1,1,1,-7370,353565,157080,1,0],[74,1,1,1,-7370,362540,157080,2,0]],
+"strandw44022":[-168513651,[74,1,1,0,-7370,440706,157080,2,0],[47,1,1,0,-7370,449997,157080,5,0],[74,1,1,0,-7370,459612,157080,4,0],[47,1,1,1,-7370,468822,157080,5,0],[74,1,1,0,-7370,478131,157080,0,0],[47,1,1,0,-7370,487416,157080,4,0]],
+"strandw50302":[-1020508699,[74,1,1,1,-7370,503500,157080,3,0],[47,1,1,0,-7370,513206,157080,1,0],[74,1,1,0,-7370,522265,157080,3,0],[47,1,1,0,-7370,531987,157080,2,0],[74,1,1,0,-7370,541696,157080,4,0],[47,1,1,0,-7370,550992,157080,1,0]],
+"strandw70993":[-1461553819,[75,1,0,0,-7370,710782,157080,0,0],[76,1,0,1,-7370,722904,157080,1,0],[75,1,0,0,-7370,734868,157080,2,0]],
+"strandw62814":[-1316746071,[76,1,0,0,-7370,629349,157080,0,0],[75,1,0,0,-7370,641825,157080,2,0],[76,1,0,0,-7370,654156,157080,0,0],[75,1,0,1,-7370,666327,157080,2,0],[33,1,0,0,-7370,678403,157080,3,0]],
+"strandw56534":[288318033,[76,1,0,0,-7370,566523,157080,2,0],[75,1,0,1,-7370,578356,157080,3,0],[76,1,0,0,-7370,590441,157080,2,0],[75,1,0,1,-7370,603060,157080,0,0],[52,1,0,1,-7370,614969,157080,2,0]],
+"strands12766":[-265512075,[52,1,1,1,128224,820650,0,3,0],[76,1,0,0,138402,820650,0,2,0],[75,1,0,0,150333,820650,0,3,0],[76,1,0,0,162390,820650,0,1,0],[75,1,0,0,174770,820650,0,2,0],[76,1,0,1,186651,820650,0,3,0],[75,1,0,1,198739,820650,0,0,0],[52,0,0,1,211118,820650,0,1,0]],
+"strands3382":[-335829459,[33,1,1,1,34848,820650,0,1,0],[52,1,1,1,45116,820650,0,2,0],[75,1,0,1,55203,820650,0,3,0],[76,1,0,0,67119,820650,0,0,0],[75,1,0,1,79478,820650,0,1,0],[76,1,0,1,91953,820650,0,2,0],[75,1,0,0,103966,820650,0,0,0],[52,1,0,1,115734,820650,0,1,0]],
+"strands1500":[-1419336319,[76,1,0,1,15708,820650,0,3,0]],
+"strandw75326":[1138810687,[76,1,0,1,-7370,754219,157080,3,0],[75,1,0,0,-7370,766028,157080,0,0],[76,1,0,0,-7370,777998,157080,1,0],[33,1,0,0,-7370,790574,157080,2,0]],
+"strands40918":[-215120052,[39,1,0,0,409319,820650,0,3,0],[34,1,0,1,415388,820650,0,2,0],[39,1,0,1,421445,820650,0,3,0],[34,1,0,0,427488,820650,0,4,0],[39,1,0,0,433546,820650,0,0,0],[34,1,0,0,439606,820650,0,4,0],[39,1,0,1,445682,820650,0,0,0],[34,1,0,0,451742,820650,0,2,0],[39,1,0,1,457762,820650,0,3,0],[34,1,0,1,463826,820650,0,0,0],[39,1,0,1,469901,820650,0,1,0],[34,1,0,1,475941,820650,0,2,0],[39,1,0,1,482001,820650,0,4,0],[34,1,0,1,488066,820650,0,3,0]],
+"strands50302":[-1354241669,[34,1,0,1,503127,820650,0,2,0],[39,1,0,0,509167,820650,0,0,0],[34,1,0,1,515229,820650,0,1,0],[39,1,0,1,521250,820650,0,2,0],[34,1,0,0,527272,820650,0,0,0],[39,1,0,0,533315,820650,0,3,0],[34,1,0,0,539335,820650,0,0,0],[39,1,0,0,545404,820650,0,2,0],[34,1,0,1,551461,820650,0,1,0]],
+"strands22150":[680514748,[39,1,0,1,221606,820650,0,2,0],[34,1,0,0,227667,820650,0,1,0],[39,1,0,1,233745,820650,0,2,0],[34,1,0,0,239819,820650,0,1,0],[39,1,0,0,245871,820650,0,3,0],[34,1,0,1,251891,820650,0,2,0],[39,1,0,1,257962,820650,0,0,0],[34,1,0,0,264031,820650,0,2,0],[39,1,0,0,270099,820650,0,3,0],[34,1,0,1,276144,820650,0,1,0],[39,1,0,1,282213,820650,0,2,0],[34,1,0,0,288248,820650,0,1,0],[39,1,0,0,294293,820650,0,2,0],[34,1,0,0,300313,820650,0,0,0]],
+"strands31534":[-1914786300,[34,1,0,1,315454,820650,0,1,0],[39,1,0,1,321486,820650,0,3,0],[34,1,0,0,327558,820650,0,4,0],[39,1,0,1,333581,820650,0,1,0],[34,1,0,1,339635,820650,0,2,0],[39,1,0,1,345663,820650,0,0,0],[34,1,0,0,351707,820650,0,3,0],[39,1,0,1,357739,820650,0,4,0],[34,1,0,0,363815,820650,0,3,0],[39,1,0,1,369863,820650,0,0,0],[34,1,0,0,375932,820650,0,2,0],[39,1,0,0,381997,820650,0,0,0],[34,1,0,0,388058,820650,0,2,0],[39,1,0,0,394099,820650,0,4,0]],
+"strands69129":[-1535431976,[46,1,1,0,692004,820650,0,2,0],[41,1,1,1,701588,820650,0,0,0],[46,1,1,0,711498,820650,0,2,0],[44,1,2,0,720855,820650,0,0,0],[47,1,1,1,736435,820650,0,1,0],[44,1,2,1,746465,820650,0,2,0],[46,1,1,1,762391,820650,0,1,0],[47,1,0,1,771970,820650,0,2,0]],
+"strands97222":[134664743,[61,1,2,1,973248,820650,0,0,0],[56,1,2,0,990676,820650,0,1,0],[60,1,1,1,1007995,820650,0,0,0],[62,1,2,1,1018687,820650,0,1,0],[61,1,2,1,1035826,820650,0,0,0],[62,0,0,0,1052828,820650,0,2,0]],
+"strands106606":[604528517,[61,1,0,0,1067167,820650,0,2,0]],
+"strands78454":[-1871361129,[60,1,1,0,784855,820650,0,2,0],[61,1,2,0,795704,820650,0,3,0],[56,1,2,1,812276,820650,0,2,0],[61,1,2,1,829802,820650,0,0,0],[56,1,2,0,847080,820650,0,1,0],[62,0,0,0,864328,820650,0,0,0]],
+"strands87838":[1279135455,[61,1,2,0,880022,820650,0,3,0],[56,1,2,0,897254,820650,0,0,0],[13,1,1,0,913964,820650,0,3,0],[61,1,2,0,924455,820650,0,1,0],[56,1,2,1,941916,820650,0,2,0],[62,0,0,0,958416,820650,0,1,0]] } };/*<PLAN_HOME_BAKE*/
 /* a kit house's livery in a hood's paint: the kit's own keys, so every drawer takes it; what is stone, iron, floor or a bloom stays */
 const _planLiv = new Map();
+/* the kit houses whose body goes by another name than wall: which of a paint's colours each key takes */
+const PLAN_HOME_BODY = { "Dockside Container House": { a: "wall", b: "alt", c: "door" }, "Taos Earthship": { earth: "wall" }, "Glass Pavilion": { core: "wall", slab: "trim" }, "Solstice Eco House": { clad: "wall" },
+  "Maple Split-Level": { brick: "alt" }, "Oia Cycladic House": { blue: "door" }, "Marrakech Riad": { tile1: "door", dome: "roof" }, "Butterfly Modern": { edge: "door" }, "Starlite Googie": { edge: "door" }, "Oaxaca Casa de Colores": { tile: "alt" } };
 function planHomeLiv(lib, hood, k){
   const H = PLAN_HOMES.hoods[hood], e = LIB.get(lib); if(!H || !e || !e.liv) return null;
   const key = lib + "|" + hood + "|" + k; let L = _planLiv.get(key); if(L) return L;
@@ -290940,6 +292314,7 @@ function planHomeLiv(lib, hood, k){
   L = Object.assign({}, e.liv[k % e.liv.length]); for(const q in to) if(L[q] !== undefined) L[q] = to[q];
   if(L.brick !== undefined && L.wall === undefined) L.brick = c.wall;             // (a brick house: its brick is its body)
   if(L.stucco !== undefined) L.stucco = c.alt;
+  const more = PLAN_HOME_BODY[lib]; if(more) for(const q in more) L[q] = c[more[q]] || H[more[q]];
   _planLiv.set(key, L); return L;
 }
 /* fn with a kit house wearing a hood's paint (put back after: the Flats' houses are the same entries) */
@@ -290956,11 +292331,18 @@ function planKerbOut(kerbs, e, al){
   return best;
 }
 /* a garage's drive out to the kerb: its two edges along the lot's front and how far the kerb stands past the walk's width (back), or null where
-   the kerb runs askew of it */
-function planDriveOf(kerbs, e, start, gar){
+   the kerb runs askew of it or what lies past it is no road (a quay) */
+function planDriveOf(P, kerbs, e, start, gar){
   const sh = LIB.get(gar), dr = sh.drive[0], SC = sh.sc, mir = (e.dv.x + e.dv.y) <= 0 && sh.mirror !== false;
-  const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W;
+  const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W, am = (al0 + al1)/2, lm = (l0 + l1)/2 + 60;
+  if(!isFinite(lm) || planSurface(P, e.ox + e.dv.x*am + e.rv.x*lm, e.oy + e.dv.y*am + e.rv.y*lm) !== 'road') return null;
   return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
+}
+/* ...on the coast street, whose kerb is the lattice's own (straight, a walk's width out): clear of its crossings' ramps, as North Sunset Shore's drives are */
+function strandDriveOf(grid, e, start, gar){
+  const sh = LIB.get(gar), dr = sh.drive[0], SC = sh.sc, mir = (e.dv.x + e.dv.y) <= 0 && sh.mirror !== false, al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, m = TILE + 2*T2 + 60;
+  for(const q of grid.curbRamps || []){ const dx = q.x - e.ox, dy = q.y - e.oy, o = dx*e.rv.x + dy*e.rv.y, a = dx*e.dv.x + dy*e.dv.y; if(Math.abs(o - SIDEWALK_W + T2) < 60 && a > al0 - m && a < al1 + m) return null; }
+  return { al0, al1, back: 0, dr };
 }
 /* which kin each of a hood's house blocks is: the blocks taken in order round the hood's middle and shared out by their ground, so each kin is one
    side of the hood */
@@ -290969,10 +292351,41 @@ function planKin(blocks, S){
   let sum = 0; for(const b of blocks.slice().sort((p, q) => Math.atan2(p.cy - y, p.cx - x) - Math.atan2(q.cy - y, q.cx - x))){ M.set(b, S.kin[Math.min(S.kin.length - 1, Math.floor((sum + b.area/2)/all*S.kin.length))]); sum += b.area; }
   return M;
 }
+/* THE STRAND (the city plan: "rows of beach houses all down the west coast below the Flats and along the south coast"; Sir, 2026-12-31: "look at ... how the
+   coastal houses went in"): the lots of the beachfront verge between its ways down to the sand, each as a block of the plan's own shape with one frontage,
+   on the coast street. Clear of the access walks, the cross walks, the pier's plaza, the river mouths, the harbour, the corner and the rim's own sites;
+   a house stands on the lawn, the dune behind it left, and where a row stands the promenade, its lamps and its benches do not (strandTrim). */
+const STRAND = { deep: 745, pier: 0.8, harbour: 2.1, corner: 1500, least: 620, pad: 70 };
+function planStrand(grid){
+  if(!WORLDGEN_COAST || !grid.plan) return [];
+  if(grid.plan._strand) return grid.plan._strand;
+  const V = WorldScene.prototype.beachVergeGeo(grid), out = [], T = STRAND, gx = (grid.cols - 1)*BLOCK, gy = (grid.rows - 1)*BLOCK, IN = ROAD_HALF + SIDEWALK_W;
+  for(const R of V.runs){ const W = R.k === "w", s0 = W ? R.s0 + 300 : T.corner, s1 = (W ? gy : gx) - T.corner, cut = R.cuts.map(c => [c[0] - T.pad, c[1] + T.pad]);
+    for(const q of V.paths) if(q.R === R){ const h = q.pier ? T.pier*BLOCK : q.hw + T.pad; cut.push([q.s - h, q.s + h]); }
+    if(!W && grid.river){ const x = RIVER_NODES[RIVER_NODES.length - 1][0]*BLOCK; cut.push([x - T.harbour*BLOCK, x + T.harbour*BLOCK]); }
+    for(const l of grid.extLots || []) if((W ? l.rv.x < -0.5 : l.rv.y > 0.5) && (hoodRimSiteOfLot(l) || nssRowOfLot(grid, l))) cut.push(W ? [Math.min(l.oy, l.oy + l.dv.y*l.len) - T.pad, Math.max(l.oy, l.oy + l.dv.y*l.len) + T.pad] : [Math.min(l.ox, l.ox + l.dv.x*l.len) - T.pad, Math.max(l.ox, l.ox + l.dv.x*l.len) + T.pad]);
+    let iv = [[s0, s1]]; for(const [c0, c1] of cut) iv = iv.flatMap(([a, b]) => b <= c0 || a >= c1 ? [[a, b]] : [[a, c0], [c1, b]].filter(q => q[1] > q[0]));
+    for(const [a, b] of iv){ if(b - a < T.least) continue;
+      const mid = (a + b)/2, hood = (W ? hoodAtWorld(1500, mid) : hoodAtWorld(mid, gy - 1500) || {}).n; if(!PLAN_HOMES.hoods["Strand: " + hood]) continue;
+      const poly = W ? [[-IN, a], [-IN, b], [-IN - T.deep, b], [-IN - T.deep, a]] : [[a, gy + IN], [b, gy + IN], [b, gy + IN + T.deep], [a, gy + IN + T.deep]], xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+      const f = W ? { ox: -IN, oy: a, dv: { x: 0, y: 1 }, rv: { x: 1, y: 0 }, len: b - a } : { ox: a, oy: gy + IN, dv: { x: 1, y: 0 }, rv: { x: 0, y: -1 }, len: b - a };
+      out.push({ strand: R.k, s0: a, s1: b, hood: "Strand: " + hood, key: "strand" + R.k + Math.round(a), type: "housing", poly, fr: [f], cx: (xs[0] + xs[2])/2, cy: (ys[0] + ys[2])/2, area: (b - a)*T.deep, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); } }
+  return (grid.plan._strand = out);
+}
+/* the verge where a beach row stands: no promenade, lamps, benches or bins along it, and no planting on or against a house (once, on the verge's own lists) */
+function strandTrim(grid, V){
+  V.trim = true; if(!grid || !grid.plan) return;
+  const recs = planHomes(grid).recs.filter(q => q.b.strand && q.homes.length); if(!recs.length) return;
+  const row = (W, s, m) => recs.some(q => (q.b.strand === "w") === W && s > q.b.s0 - m && s < q.b.s1 + m), gy = (grid.rows - 1)*BLOCK, m = STRAND.pad + 6;
+  const near = (x, y) => recs.some(q => x > q.b.bb[0] - 200 && x < q.b.bb[2] + 200 && y > q.b.bb[1] - 200 && y < q.b.bb[3] + 200 && q.homes.some(h => { const a = (x - h.ux)*h.e.dv.x + (y - h.uy)*h.e.dv.y, b = -((x - h.ux)*h.e.rv.x + (y - h.uy)*h.e.rv.y); return a > -70 && a < h.u.w + 70 && b > -40 && b < h.sh.dd*h.sc + 60; }));
+  const off = it => { const W = it.y < gy + ROAD_HALF, s = W ? it.y : it.x; return (/^(lamp|bench|bin)$/.test(it.kind) && row(W, s, m)) || near(it.x, it.y); };
+  for(const M of [V.cells, V.solids]) for(const [k, L] of M) M.set(k, L.filter(it => !off(it)));
+  V.prom = V.prom.flatMap(pts => { const out = []; let cur = []; for(const p of pts){ if(!p.arc && p.R && row(p.R.k === "w", p.s, m)){ if(cur.length > 1) out.push(cur); cur = []; } else cur.push(p); } if(cur.length > 1) out.push(cur); return out; });
+}
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
   if(P._homes) return P._homes;
-  const out = [], garden = [], HM = PLAN_HOMES, DEP = depotGeom().DD, G1 = "Street Garage", G2 = "Street Double Garage", HD = hoodShopD(G1), GD = 300*PLAN_HOMES.full, kerbs = plKit(P).kerbs;
+  const out = [], recs = [], HM = PLAN_HOMES, DEP = depotGeom().DD, G1 = "Street Garage", G2 = "Street Double Garage", HD = hoodShopD(G1), GD = 300*PLAN_HOMES.full, kerbs = plKit(P).kerbs;
   const depots = depotsOf(grid).filter(d => d.plan).map(d => [[-60, 60], [d.cu.w + 60, 60], [d.cu.w + 60, -DEP - 60], [-60, -DEP - 60]].map(([a, b]) => { const q = depotWorld(d.cu, a, b); return [q.x, q.y]; }));
   const tests = plLots(P).map(L => [[0, 0], [L.u.w, 0], [L.u.w, -hoodShopD(L.lib)], [0, -hoodShopD(L.lib)]].map(([a, b]) => [L.ux + L.e.dv.x*a + L.e.rv.x*b, L.uy + L.e.dv.y*a + L.e.rv.y*b]));
   const mid = Q => Q.m || (Q.m = [(Q[0][0] + Q[2][0])/2, (Q[0][1] + Q[2][1])/2, Math.hypot(Q[0][0] - Q[2][0], Q[0][1] - Q[2][1])/2]);
@@ -290981,13 +292394,15 @@ function planHomes(grid){
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
       if(a1 <= b0 || b1 <= a0) return true; } return false; };
+  const G$ = [null, G1, G2], libs = PLAN_HOME_BAKE.libs;
   const parks = plBlocks(P).list.filter(b => b.park || b.gap || b.edge);
   const mineOf = new Map();   // (each hood's house blocks, then the kin of each)
   for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood]; if(!S || b.type !== "housing" || b.park || b.gap || b.edge || b.fair || S.keep.includes(b.key)) continue;   // (b.fair: none in the fairgrounds or their car parks: Sir, 2026-12-31)
     if(!mineOf.has(hood)) mineOf.set(hood, []); mineOf.get(hood).push(b); }
+  for(const b of planStrand(grid)){ if(!mineOf.has(b.hood)) mineOf.set(b.hood, []); mineOf.get(b.hood).push(b); }
   for(const [hood, blocks] of mineOf) for(const [b, kin] of planKin(blocks, HM.hoods[hood])){
-    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 };
-    const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
+    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 }, GAP = S.gap || HM.gap;   // (gap: how far apart its houses stand)
+    const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests, (S.hold || []).map(q => [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]])).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
     /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
     const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
     let s0 = 0; for(let k = 0; k < n; k++) if(turn(k) > turn(s0)) s0 = k;
@@ -290995,56 +292410,87 @@ function planHomes(grid){
     const kerbN = kerbs.filter(K => K.bb[0] < b.bb[2] + 400 && K.bb[2] > b.bb[0] - 400 && K.bb[1] < b.bb[3] + 400 && K.bb[3] > b.bb[1] - 400), LEN = cum[n]; runs.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
     const at = u => { u = ((u % LEN) + LEN) % LEN; let i = 0; while(i < n - 1 && cum[i + 1] < u) i++; const f = F[i], t = u - cum[i]; return [f.ox + f.dv.x*t, f.oy + f.dv.y*t]; };
     /* (in the block, and not in a park or a site whose ground overlaps it) */
-    const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y));
+    const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), PO = { overs: (P.overs || []).filter(o => { const G = spOverGeo(o, P); spOverST(G, 0, 0, 0); return G.bb[0] - 600 < b.bb[2] && G.bb[2] + 600 > b.bb[0] && G.bb[1] - 600 < b.bb[3] && G.bb[3] + 600 > b.bb[1]; }) },
+      inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y)) && !(PO.overs.length && spOverIn(PO, x, y, HM.flyover));   // (nor under a flyover's walls)
     const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
+    /* (is a lot's building ground on a street or its walk: a dead end that runs on into the block) */
+    const paved = Q => { for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const u = 0.02 + i*0.24, v = 0.16 + j*0.2, l = [Q[0][0] + (Q[3][0] - Q[0][0])*v, Q[0][1] + (Q[3][1] - Q[0][1])*v], r = [Q[1][0] + (Q[2][0] - Q[1][0])*v, Q[1][1] + (Q[2][1] - Q[1][1])*v];
+      if(planSurface(P, l[0] + (r[0] - l[0])*u, l[1] + (r[1] - l[1])*u)) return true; } return false; };
+    const driveOf = (e, a, lib) => b.strand ? strandDriveOf(grid, e, a, lib) : planDriveOf(P, kerbN, e, a, lib);
+    /* one lot off its record [house, full size?, garage 0/1/2, garage left?, x*10, y*10, heading*1e5, paint, corner?]: its house and garage, and
+       their ground (quads) */
+    const lotOf = r => { const T0 = r[0], sc = r[1] ? HM.full : HM.small, g = G$[r[2]], left = r[3], ox = r[4]/10, oy = r[5]/10, dx = Math.cos(r[6]/1e5), dy = Math.sin(r[6]/1e5), rv = { x: dy, y: -dx };
+      const hw = LIB.get(T0).ww*sc, gw = g ? hoodShopW(g) : 0, w = hw + gw, D = HD*sc/HM.full, hs = gw && left ? gw : 0, gs = left ? 0 : hw;
+      const quad = (a0, a1, d) => [[a0, 0], [a1, 0], [a1, -d], [a0, -d]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
+      const Q = [quad(hs + 2, hs + hw - 2, D)]; if(gw) Q.push(quad(gs + 2, gs + gw - 2, GD));
+      return { r, Q, w, gs, g, e: { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true }, cover: hw*D + gw*GD, put: got => {
+        const put = (lib, start, w1, sc1, host) => { const sh = Object.assign({}, LIB.get(lib), { sc: sc1 }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc1;
+          got.push({ lib, host, hood, paint: r[7], sc: sc1, sh, e: { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true }, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: !!r[8],
+                     kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
+        put(T0, hs, hw, sc, null); if(gw) put(g, gs, gw, HM.full, T0); } }; };
     const deal = R => { twos.n = 0; const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
       /* T: [house, scale, garage or null]; across the outline from u, its chord w wide; bow: how far the outline may stand off it */
-      const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw, D = HD*T[1]/PLAN_HOMES.full;
-        const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
+      const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw;
+        const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0;
+        const th = Math.round(Math.atan2(dy, dx)*1e5); dx = Math.cos(th/1e5); dy = Math.sin(th/1e5);
         const rv = { x: dy, y: -dx }; let lo = 0, hi = 0;
         for(let t = 1; t < 16; t++){ const q = at(u + w*t/16), v = (q[0] - A[0])*rv.x + (q[1] - A[1])*rv.y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
         if(hi - lo > bow) return 0;
         /* (a chord shorter than the lot is wide -- across a corner -- slides in or out until the front fits) */
         for(let o = (bow > HM.bow ? hi - 2 : lo - 1); o >= lo - (bow > HM.bow ? 200 : 9); o -= bow > HM.bow ? 16 : 8){
-          const ox = (A[0] + B[0])/2 - dx*w/2 + rv.x*o, oy = (A[1] + B[1])/2 - dy*w/2 + rv.y*o, e = { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true };
-          const quad = (a0, a1, d) => [[a0, 0], [a1, 0], [a1, -d], [a0, -d]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
-          const hs = gw && left ? gw : 0, gs = left ? 0 : hw, Q = [quad(hs + 2, hs + hw - 2, D)]; if(gw) Q.push(quad(gs + 2, gs + gw - 2, GD));
+          const X = Math.round(((A[0] + B[0])/2 - dx*w/2 + rv.x*o)*10), Y = Math.round(((A[1] + B[1])/2 - dy*w/2 + rv.y*o)*10);
+          const L = lotOf([T[0], T[1] === HM.full ? 1 : 0, G$.indexOf(T[2]), left ? 1 : 0, X, Y, th, 0, bow > HM.bow ? 1 : 0]), Q = L.Q;
           if(taken.some(t => Q.some(q => !apart(t, q)))){ if(bow > HM.bow) continue; return 0; }
-          if(!Q.every(inside)) continue;
-          if(gw && !planDriveOf(kerbN, e, gs, T[2])) return 0;
+          if(!Q.every(inside) || Q.some(paved)) continue;
+          if(gw && !driveOf(L.e, L.gs, T[2])) return 0; if(LIB.get(T[0]).ownGarage && !driveOf(L.e, 0, T[0])) return 0;   // (ownGarage: its garage is in its own mass, so its own drive)
           let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
-          const put = (lib, start, w1, sc, host) => { const sh = Object.assign({}, LIB.get(lib), { sc }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc;
-            got.push({ lib, host, hood, paint: k, sc, sh, e, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: bow > HM.bow,
-                       kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
-          put(T[0], hs, hw, T[1], null); if(gw) put(T[2], gs, gw, PLAN_HOMES.full, T[0]);
-          taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
+          L.r[7] = k; got.push(L.r); taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += L.cover; last = T[0]; lp = k; return w; }
         return 0; };
       const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
-      for(const [r0, r1] of order){ let u = r0 + 10 + R()*HM.gap[0];
-        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
+      for(const [r0, r1] of order){ let u = r0 + 10 + R()*GAP[0];
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(S.bare) T.splice(0, 4, [one, big, null]); if(S.mix !== undefined ? R() < S.mix : twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d && LIB.get(d).ownGarage) T.unshift([d, big, null]); else if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
           let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
-          u += w ? w + HM.gap[0] + R()*(HM.gap[1] - HM.gap[0]) : HM.step; } }
+          u += w ? w + GAP[0] + R()*(GAP[1] - GAP[0]) : HM.step; } }
       /* the corners and bends (once, for the deal that is kept) */
       const corners = () => { for(const bow of [80, 160, HM.cornerBow]) for(let u = 0; u < LEN; u += 60){ const one = pick(S.one); for(const t of [[one, big, null], [one, sm, null]]) if(place(u, t, false, bow)) break; } };
       return { got, taken, cover, corners }; };
-    let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; }
-    best.corners(); out.push(...best.got);
-    planYards(best.got, best.taken, inside, apart, S, mulberry32(seed ^ 0x7a2d));
+    /* its lots: the baked ones while they still fit what they were worked out on (sig), else worked out here */
+    const sig = planHomeSig(b, near, over, S, PO.overs), B = PLAN_HOME_BAKE.lots[b.key]; let lots0 = B && B[0] === sig ? B.slice(1).map(q => [libs[q[0]]].concat(q.slice(1))) : null;
+    if(!lots0){ P._homeMiss = (P._homeMiss || 0) + 1; let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; } if(!b.strand) best.corners(); lots0 = best.got; }
+    const rec = { b, hood, sig, lots: lots0, homes: [], plants: [], dress: null }, takenAll = near.slice(); for(const q of lots0){ const L = lotOf(q); L.put(rec.homes); takenAll.push(...L.Q); }
+    out.push(...rec.homes); recs.push(rec);
+    /* (its yards, its garden and its draw order: when he first comes near it, planDress) */
+    rec.dress = () => { rec.dress = null; const got = rec.homes;
+    planYards(got, takenAll, inside, apart, S, mulberry32(seed ^ 0x7a2d));
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
-    const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = [], lots = best.taken, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
-    for(let t = Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
+    const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = rec.plants, lots = takenAll, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
+    for(let t = b.strand ? 0 : Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
       if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
       const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
       mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }
-    for(const h of best.got) if(h.yard) mine.push(...h.yard.trees);
-    planOrder(best.got, mine);
-    garden.push(...mine);
+    for(const h of got) if(h.yard) mine.push(...h.yard.trees);
+    planOrder(got, mine); };
   }
-  const H = new Map(), GH = new Map(), put = (M, h, r) => { for(let i = Math.floor((h.cx - r)/BLOCK); i <= Math.floor((h.cx + r)/BLOCK); i++) for(let j = Math.floor((h.cy - r)/BLOCK); j <= Math.floor((h.cy + r)/BLOCK); j++){
-    const k = i + "," + j; if(!M.has(k)) M.set(k, []); M.get(k).push(h); } };
-  for(const h of out) put(H, h, h.r + (h.yard ? h.yard.deep : 0)); for(const p of garden){ p.cx = p.x; p.cy = p.y; put(GH, p, 60); }
-  return (P._homes = { list: out, H, garden, GH });
+  const C = new Map(); for(const q of recs) for(let i = Math.floor((q.b.bb[0] - 60)/BLOCK); i <= Math.floor((q.b.bb[2] + 60)/BLOCK); i++) for(let j = Math.floor((q.b.bb[1] - 60)/BLOCK); j <= Math.floor((q.b.bb[3] + 60)/BLOCK); j++){
+    const k = i + "," + j; if(!C.has(k)) C.set(k, []); C.get(k).push(q); }
+  return (P._homes = { list: out, recs, C });
 }
+/* what a block's lots were worked out on, as one number: its outline, what stands in it or on it, its hood's houses and how many paints, the kit's sizes */
+function planHomeSig(b, near, over, S, overs){
+  let h = 7; const add = v => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v) : hashStr(String(v)))) | 0; }, HM = PLAN_HOMES;
+  for(const L of [b.poly].concat(near, over.map(k => k.poly))) for(const p of L){ add(p[0]); add(p[1]); }
+  for(const f of b.fr){ add(f.ox); add(f.oy); add(f.len); }
+  for(const o of overs){ add(PLAN_HOMES.flyover); for(const p of o.pts) { add(p[0]); add(p[1]); } }
+  for(const n of S.one.concat(S.two)){ add(n); add(LIB.get(n).ww); } add(S.paint.length); if(S.gap) add(S.gap.join()); if(S.mix !== undefined) add(S.mix + (S.bare ? 1 : 0)); add([HM.bow, HM.cornerBow, HM.gap, HM.step, HM.two, HM.twos, HM.small, HM.full, HM.deals].join());
+  return h;
+}
+/* the blocks round a point (dressed), and the houses in them */
+function planHomesNear(grid, x, y){
+  const L = planHomes(grid).C.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return PLAN_HOME_NONE;
+  for(const q of L) if(q.dress && x > q.b.bb[0] - 60 && x < q.b.bb[2] + 60 && y > q.b.bb[1] - 60 && y < q.b.bb[3] + 60) q.dress();
+  return L;
+}
+const PLAN_HOME_NONE = [];
 /* THE YARDS of one block's houses (PLAN_HOMES.yard): h.yard = { eL, eR (how far back past the lot, at its low and its high side), fence (the
    path, world), runs (its pieces, each its own item), pieces (HOUSE_YARD_KIND's, on the street's own angle), flats, trees } */
 function planYards(list, taken, inside, apart, S, R){
@@ -291161,10 +292607,10 @@ function planHomeVol(lib){
 function planHomeDrives(grid){
   const P = grid.plan; if(P._homeDrives) return P._homeDrives;
   const out = [], kerbs = plKit(P).kerbs;
-  for(const h of planHomes(grid).list){ if(!h.host) continue;
-    const { e, u } = h, D = planDriveOf(kerbs, e, u.start, h.lib); if(!D) continue;
+  for(const h of planHomes(grid).list){ if(!h.host && !LIB.get(h.lib).ownGarage) continue;
+    const { e, u } = h, sea = h.blk.strand, D = sea ? strandDriveOf(grid, e, u.start, h.lib) : planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
     const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
-    plDriveCut(kerbs, K(al0), K(al1));
+    if(!sea) plDriveCut(kerbs, K(al0), K(al1));   // (the coast street's kerb opens for a drive off this list, as North Sunset Shore's)
     out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
   }
   return (P._homeDrives = out);
@@ -291178,8 +292624,7 @@ function planHomePathOf(grid, h){
 /* the plan's houses whose lot (grown by m) holds a point: fn(home, lab a, lab b, scale) until it answers */
 function planHomeAt(grid, x, y, m, fn){
   if(!grid || !grid.plan) return null;
-  const L = planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
-  for(const h of L){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
+  for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
     const sh = h.sh, q = hoodShopLab(h.e, h.u, sh, x, y), v = planHomeVol(h.lib), M = m/q.SC;
     if(q.a < v.lot.a0 - M || q.a > v.lot.a1 + M || q.b < v.lot.b0 - M || q.b > v.lot.b1 + M) continue;
     const r = fn(h, sh, v, q); if(r !== null) return r; }
@@ -291187,8 +292632,9 @@ function planHomeAt(grid, x, y, m, fn){
 }
 function planHomeSolidAt(grid, x, y, R){
   if(!grid || !grid.plan) return null;
-  for(const p of planHomes(grid).GH.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
-  for(const h of planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
+  const N = planHomesNear(grid, x, y);
+  for(const rec of N) for(const p of rec.plants) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
+  for(const rec of N) for(const h of rec.homes){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
     for(const q of h.yard.solids) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
   return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
 }
@@ -291296,6 +292742,32 @@ function plBikeStencils(S, g, sd, rw, wear, runs, Pt, ok){
 }
 /* THE PLAN'S GROUND (ground pass, after the lattice's): in the Flats' order (G10) -- the asphalt and its wear, the gutter, the paint,
    the ramps, then the stone. Laid in lengths through W (BD1/BD4), each piece culled to the view. */
+/* THE LATTICE'S SIDE OF A RIM STREET (Sir, 2026-12-31: "end of road cuts into the side walk"): the plan's asphalt is laid after the lattice's kerbs and
+   gutters, and past the rim they are the lattice's own, never laid again -- so a street's round end at the rim lay over the far side's gutter and stone.
+   What the lattice keeps: each of its cells (and the ground off the map) in from its streets to the gutter's lip, two cells one where no street runs between. */
+function spLatticeHold(P){
+  if(P._hold) return P._hold;
+  const g = P._grid, B = BLOCK, IN = ROAD_HALF - KERB_STONE.w - CURB_W, H = new Map(); if(!g) return H;
+  const conn = (i, j, k) => { const n = g.nodeAt(i, j); return !!(n && n.conn[k]); };
+  for(let i = -1; i <= STREETPLAN.cols; i++) for(let j = -1; j <= STREETPLAN.rows; j++){ if(spPlanCell(i, j)) continue;
+    let rim = false; for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++) if(spPlanCell(i + a, j + b)) rim = true;
+    if(!rim) continue;
+    const side = (st, a, b) => st ? IN : spPlanCell(i + a, j + b) ? ROAD_HALF : 0;
+    H.set(i + "," + j, [i*B + side(conn(i, j, 1), -1, 0), j*B + side(conn(i, j, 0), 0, -1), (i + 1)*B - side(conn(i + 1, j, 1), 1, 0), (j + 1)*B - side(conn(i, j + 1, 0), 0, 1)]); }
+  return (P._hold = H);
+}
+/* a convex piece of the plan's asphalt less what the lattice keeps: the pieces left (itself, where it meets none) */
+function spOffLattice(P, pts){
+  const H = spLatticeHold(P), B = BLOCK; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for(const p of pts){ if(p[0] < x0) x0 = p[0]; if(p[0] > x1) x1 = p[0]; if(p[1] < y0) y0 = p[1]; if(p[1] > y1) y1 = p[1]; }
+  let out = [pts];
+  const cut = (Q, ax, v, sg) => { const R = [], n = Q.length; for(let k = 0; k < n; k++){ const p = Q[k], q = Q[(k + 1) % n], a = (p[ax] - v)*sg, b = (q[ax] - v)*sg;
+    if(a <= 0) R.push(p); if((a < 0) !== (b < 0) && a !== b){ const t = a/(a - b); R.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } } return R.length > 2 ? R : null; };
+  for(let i = Math.floor(x0/B); i <= Math.floor(x1/B); i++) for(let j = Math.floor(y0/B); j <= Math.floor(y1/B); j++){ const r = H.get(i + "," + j);
+    if(!r || x1 <= r[0] || x0 >= r[2] || y1 <= r[1] || y0 >= r[3]) continue;
+    out = out.flatMap(Q => { const L = []; for(const [ax, v, sg] of [[0, r[0], 1], [0, r[2], -1], [1, r[1], 1], [1, r[3], -1]]){ const o = cut(Q, ax, v, sg); if(o) L.push(o); Q = cut(Q, ax, v, -sg); if(!Q) break; } return L; }); }
+  return out;
+}
 function spGroundPaint(S, g, onScreen, cullSpan){
   const P = S.route && S.route.grid && S.route.grid.plan; if(!P) return;
   const KT = plKit(P), RH = ROAD_HALF, d = S.d, r0 = BLOCK*STREETPLAN.ringR, cx = S.camX, cy = S.camY, span = cullSpan + BLOCK;
@@ -291303,8 +292775,9 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   const nearP = (x, y, pad) => Math.abs(x - cx) < span + pad && Math.abs(y - cy) < span + pad;
   const Wq = (pts, z) => pts.map(p => S.W(p[0], p[1], z || 0));
   const quad = (pts, col, al, z) => { const Q = Wq(pts, z); if(onScreen(Q)) S.quadOn(g, Q, col, al); };
-  const disc = (x, y, r, col, z) => { const Q = []; for(let k = 0; k < 40; k++){ const t = k/40*Math.PI*2; Q.push(S.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z || 0)); }
-    if(onScreen(Q)) S.quadOn(g, Q, col); };
+  const road = pts => { for(const q of spOffLattice(P, pts)) quad(q, d.road); };
+  const round = (x, y, r) => { const Q = []; for(let k = 0; k < 40; k++){ const t = k/40*Math.PI*2; Q.push([x + Math.cos(t)*r, y + Math.sin(t)*r]); } return Q; };
+  const disc = (x, y, r, col, z) => quad(round(x, y, r), col, undefined, z);
   const streets = KT.streets.filter(s => nearBB(s.bb)), rings = P.rings.filter(([x, y]) => nearP(x, y, r0));
   /* 1. THE ASPHALT: each street to its half width, a disc at each node (the junction's box), each ring's road */
   /* (a street onto a kept site's rim stops at that site's own street's edge: its asphalt is the lattice's, painted whole -- spKeepCut) */
@@ -291316,9 +292789,9 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   for(const st of streets){ const L = st.C.len, H = keepClip(st);
     for(let s = 0; s < L; s += 160){ const s1 = Math.min(L, s + 160), a = st.C.at(s, -st.w), b = st.C.at(s1, -st.w), c = st.C.at(s1, st.w), e = st.C.at(s, st.w);
       const Q = H.length ? clipHP([[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]], H) : [[a.x, a.y], [b.x, b.y], [c.x, c.y], [e.x, e.y]];
-      if(Q) quad(Q, d.road); } }
-  P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && !n.keepT && w && nearP(n.x, n.y, 600)) disc(n.x, n.y, w, d.road); });
-  for(const [x, y] of rings) disc(x, y, r0, d.road);
+      if(Q) road(Q); } }
+  P.nodes.forEach((n, ni) => { const w = KT.nodeW[ni]; if(!n.ring && !n.keepT && w && nearP(n.x, n.y, 600)) road(round(n.x, n.y, w)); });
+  for(const [x, y] of rings) road(round(x, y, r0));
   /* 2. ITS WEAR, the Flats' (ROAD_ART): each street's run between its junction boxes, bent along it; each box; each ring */
   for(const st of streets){ const L = st.C.len, s0 = st.A.junction ? st.A.back : 0, s1 = L - (st.B.junction ? st.B.back : 0);
     if(s1 - s0 > 60) roadAsphaltPaint(plCurveS(S, st.C), g, { ax: 0, ay: 0, dv: { x: 1, y: 0 }, rv: { x: 0, y: 1 }, s0, s1, len: L, key: "sp" + st.k, vp: true }); }
@@ -294934,7 +296407,7 @@ function plateauZ(x, y){
    repairs"): driven off the plateau's crest anywhere but down a trail, he goes over -- tumbling down the top riser's slope to its foot, then
    down on his side (owTip, tipCause 'cliff'): hurt, so no crew pass will do; he is towed in for repairs, whatever he was carrying lost */
 const PLATEAU_EDGE = { on: false, box: null };
-function owCliffCheck(scene, ow, sx, sy){
+function owCliffCheck(scene, ow, sx, sy){ if(KGL_OFF(ow.py)) return;
   if(!WORLDGEN_COAST || ow.cliff || scene.state !== "play" || ow.py > -5000 || Math.abs(ow.vel) < PLATEAU.minV) return false;
   const dir = Math.sign(ow.vel) || 1, hx = Math.cos(ow.yaw)*dir, hy = Math.sin(ow.yaw)*dir, reach = 40;   // (his leading edge: the splash's reach)
   const x = ow.px + sx + hx*reach, y = ow.py + sy + hy*reach, n = flyHillsGeo().n - 1;
@@ -302660,6 +304133,39 @@ const TP_TROPHIES = [
     progress:(h,t,missions)=>({current: (missions && missions.has("delivery-duel")) ? 1 : 0, target:1}) },
   { id:"picnic-park", name:"Picnic Park", desc:"Beat Axle over five laps of Picnic Park with G1D30N at the wheel.", tier:"silver", reward:"pit-lane",
     progress:(h,t,missions)=>({current: (missions && missions.has("picnic-park")) ? 1 : 0, target:1}) },
+  /* THE CLUB'S AND THE CHAMPIONSHIP'S TROPHIES: each its race's own id, as Picnic Park's */
+  { id:"club-sugar", name:"Sugar Switchback", desc:"Win five laps of Sugar Switchback with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-sugar")) ? 1 : 0, target:1}) },
+  { id:"club-oldtown", name:"Cobble River", desc:"Win five laps of Cobble River with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-oldtown")) ? 1 : 0, target:1}) },
+  { id:"club-scooter", name:"Kickstand Cross", desc:"Win five laps of Kickstand Cross with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-scooter")) ? 1 : 0, target:1}) },
+  { id:"club-univ", name:"Roundabout Run", desc:"Win five laps of Roundabout Run with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-univ")) ? 1 : 0, target:1}) },
+  { id:"club-ware", name:"Freight Line", desc:"Win five laps of Freight Line with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-ware")) ? 1 : 0, target:1}) },
+  { id:"club-sunset", name:"Golden Eight", desc:"Win five laps of Golden Eight with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-sunset")) ? 1 : 0, target:1}) },
+  { id:"club-bluffs", name:"Cliffside Climb", desc:"Win five laps of Cliffside Climb with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-bluffs")) ? 1 : 0, target:1}) },
+  { id:"club-meridian", name:"Summit Bridges", desc:"Win five laps of Summit Bridges with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-meridian")) ? 1 : 0, target:1}) },
+  { id:"club-market", name:"Grocer Gauntlet", desc:"Win five laps of Grocer Gauntlet with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-market")) ? 1 : 0, target:1}) },
+  { id:"club-harbor", name:"Harbor Hop", desc:"Win five laps of Harbor Hop with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-harbor")) ? 1 : 0, target:1}) },
+  { id:"club-palm", name:"Palm Flyover", desc:"Win five laps of Palm Flyover with G1D30N at the wheel.", tier:"silver", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("club-palm")) ? 1 : 0, target:1}) },
+  { id:"cup-cove", name:"Tidepool Cove", desc:"Win at Tidepool Cove with G1D30N at the wheel.", tier:"gold", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cup-cove")) ? 1 : 0, target:1}) },
+  { id:"cup-crate", name:"Crate Rush", desc:"Win at Crate Rush with G1D30N at the wheel.", tier:"gold", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cup-crate")) ? 1 : 0, target:1}) },
+  { id:"cup-breakfast", name:"Breakfast Run", desc:"Win at Breakfast Run with G1D30N at the wheel.", tier:"gold", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cup-breakfast")) ? 1 : 0, target:1}) },
+  { id:"cup-moon", name:"Moon Rover", desc:"Win at Moon Rover with G1D30N at the wheel.", tier:"gold", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cup-moon")) ? 1 : 0, target:1}) },
+  { id:"cup-prism", name:"Prism Skyway", desc:"Win at Prism Skyway with G1D30N at the wheel.", tier:"gold", reward:null,
+    progress:(h,t,missions)=>({current: (missions && missions.has("cup-prism")) ? 1 : 0, target:1}) },
   /* THE PALMLINE SPRINT (opens with the Speed Boost: PSPRINT) */
   { id:"sprint-master", name:"Sprint Master", desc:"Run the Palmline Sprint inside par.", tier:"silver", reward:null,
     progress:(h,t,missions)=>({current: (missions && missions.has("palmline-sprint")) ? 1 : 0, target:1}) },
@@ -302817,6 +304323,39 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"picnic-park", icon:"race", place:"Go-Kart Track",
     note:"Axle waits in the paddock, in at the gate: stop beside him.",
     pin(){ const H = RK_RACES['picnic-park'].rival.host; return { x: H.x, y: H.y }; } },
+  /* THE MIDNIGHT RACING CLUB (KGL_CLUB) and the kart championship (KGL_CUP): each on the map once it can be raced */
+  { id:"club-sugar", name:"Sugar Switchback", desc:"Five laps of Sugar Hill's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Sugar Hill", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-sugar", icon:"race", place:"Sugar Hill", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-sugar"].rival.host; return kglClubSite("club-sugar") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-oldtown", name:"Cobble River", desc:"Five laps of Old Town's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Old Town", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-oldtown", icon:"race", place:"Old Town", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-oldtown"].rival.host; return kglClubSite("club-oldtown") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-scooter", name:"Kickstand Cross", desc:"Five laps of Scooter Row's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Scooter Row", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-scooter", icon:"race", place:"Scooter Row", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-scooter"].rival.host; return kglClubSite("club-scooter") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-univ", name:"Roundabout Run", desc:"Five laps of University's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, University", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-univ", icon:"race", place:"University", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-univ"].rival.host; return kglClubSite("club-univ") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-ware", name:"Freight Line", desc:"Five laps of Warehouse Dist.'s own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Warehouse Dist.", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-ware", icon:"race", place:"Warehouse Dist.", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-ware"].rival.host; return kglClubSite("club-ware") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-sunset", name:"Golden Eight", desc:"Five laps of Sunset Terrace's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Sunset Terrace", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-sunset", icon:"race", place:"Sunset Terrace", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-sunset"].rival.host; return kglClubSite("club-sunset") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-bluffs", name:"Cliffside Climb", desc:"Five laps of The Bluffs's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, The Bluffs", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-bluffs", icon:"race", place:"The Bluffs", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-bluffs"].rival.host; return kglClubSite("club-bluffs") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-meridian", name:"Summit Bridges", desc:"Five laps of Meridian Hts.'s own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Meridian Hts.", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-meridian", icon:"race", place:"Meridian Hts.", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-meridian"].rival.host; return kglClubSite("club-meridian") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-market", name:"Grocer Gauntlet", desc:"Five laps of Market Dist.'s own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Market Dist.", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-market", icon:"race", place:"Market Dist.", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-market"].rival.host; return kglClubSite("club-market") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-harbor", name:"Harbor Hop", desc:"Five laps of Little Harbor's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Little Harbor", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-harbor", icon:"race", place:"Little Harbor", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-harbor"].rival.host; return kglClubSite("club-harbor") ? { x: H.x, y: H.y } : null; } },
+  { id:"club-palm", name:"Palm Flyover", desc:"Five laps of Palm Gardens's own streets by night, shut to traffic for the Midnight Racing Club.", card:"the Midnight Racing Club, Palm Gardens", par:"Win it for the trophy",
+    status:"playable", trophyId:"club-palm", icon:"race", place:"Palm Gardens", note:"After dark, Axle is parked up beside the road: stop beside him.", pin(){ const H = RK_RACES["club-palm"].rival.host; return kglClubSite("club-palm") ? { x: H.x, y: H.y } : null; } },
+  { id:"cup-cove", name:"Tidepool Cove", desc:"A race of the kart championship: five laps of a seaside town and out along its pier.", card:"the kart championship", par:"Win it for the trophy",
+    status:"playable", trophyId:"cup-cove", icon:"race", place:"Go-Kart Track", note:"Axle waits in the paddock, in at the gate: stop beside him.", pin(){ const H = RK_RACES["cup-cove"].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"cup-crate", name:"Crate Rush", desc:"A race of the kart championship: five laps of a working container port.", card:"the kart championship", par:"Win it for the trophy",
+    status:"playable", trophyId:"cup-crate", icon:"race", place:"Go-Kart Track", note:"Axle waits in the paddock, in at the gate: stop beside him.", pin(){ const H = RK_RACES["cup-crate"].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"cup-breakfast", name:"Breakfast Run", desc:"A race of the kart championship: five laps of a table laid for giants.", card:"the kart championship", par:"Win it for the trophy",
+    status:"playable", trophyId:"cup-breakfast", icon:"race", place:"Go-Kart Track", note:"Axle waits in the paddock, in at the gate: stop beside him.", pin(){ const H = RK_RACES["cup-breakfast"].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"cup-moon", name:"Moon Rover", desc:"A race of the kart championship: five laps of a base on the moon.", card:"the kart championship", par:"Win it for the trophy",
+    status:"playable", trophyId:"cup-moon", icon:"race", place:"Go-Kart Track", note:"Axle waits in the paddock, in at the gate: stop beside him.", pin(){ const H = RK_RACES["cup-moon"].rival.host; return { x: H.x, y: H.y }; } },
+  { id:"cup-prism", name:"Prism Skyway", desc:"A race of the kart championship: five laps of a road of light over a city at night.", card:"the kart championship", par:"Win it for the trophy",
+    status:"playable", trophyId:"cup-prism", icon:"race", place:"Go-Kart Track", note:"Axle waits in the paddock, in at the gate: stop beside him.", pin(){ const H = RK_RACES["cup-prism"].rival.host; return { x: H.x, y: H.y }; } },
   /* THE PALMLINE SPRINT (opens with the Speed Boost, fv-speed: SEASON_ONE.sideAfter; PSPRINT) */
   { id:"palmline-sprint", name:"Palmline Sprint",
     desc:"From the bay at the end of Palmline Bikes' block, along the pavement past the shop to the flag by the corner, inside par.",
