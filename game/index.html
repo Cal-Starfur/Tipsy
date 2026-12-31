@@ -301744,7 +301744,10 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
   /* THE THROW (the switch: mnLeverDraw): his rim hand goes out over the side to the lever, takes it, pulls it back as Tipsey passes, and returns */
   const fx = BODY.hx - 4, fy = -sd*9, rim = [fx, fy, zc + 2.5], thr = o.thr || 0, ly = -sd*50, out = [7, ly, zc + 22], pull = [5, -sd*36, zc + 15],   /* (out to the side and up to the lever's grip, then pulled in toward him -- never back behind him: Sir, 2026-12-31) */ lp = (a, b, t) => a.map((v, i) => v + (b[i] - v)*Math.min(1, Math.max(0, t)));
-  const hand = !thr ? rim : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
+  /* with the grip's place (o.grip, his body's terms): out to it, on it through the snap, back; the hand held within his arm's reach of the shoulder */
+  const tm = thr*MN_THR.all, sh0 = [0, -sd*12.5, zc + 10], G = o.grip && (() => { const v = o.grip.map((q, i) => q - sh0[i]), l = Math.hypot(...v), k = l > 38 ? 38/l : 1; return sh0.map((q, i) => q + v[i]*k); })();
+  const hand = !thr ? rim : G ? (tm < MN_THR.grab ? lp(rim, G, Math.sin(tm/MN_THR.grab*Math.PI/2)) : tm < MN_THR.let ? G : lp(G, rim, (tm - MN_THR.let)/(MN_THR.all - MN_THR.let)))
+    : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
   const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, [0.15, thr ? 0 : -sd, thr ? 1 : 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
   if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(false); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
@@ -301818,8 +301821,17 @@ function mnCartDraw(T, S, now, put, mat){
   put(mnMesh('bar', (Mm, o) => Mm.box(o, -1, 1, -1, 1, -1, 1, 0x3d4349)), [d[0], d[1], d[2], 0, Y[0], Y[1], 0, 0, 0, 0, 2.4, 0, A[0] + d[0], A[1] + d[1], A[2] + d[2], 1], 0); }
 /* THE SWITCH LEVER: a timber block by the rails on the left, an iron lever in it with a red grip, thrown over (toward the branch it sets) as Rusty's
    hand takes it; a short rod out to the points */
+/* THE THROW'S CLOCK (Sir, 2026-12-31: "show me Rusty grabbing the handle up close" -- Tipsey ran on past the lever while the throw played, his hand
+   closing on air): his hand goes out ahead (to grab), takes the grip as Tipsey comes level with it and snaps the lever over while it is in reach
+   (grab..let), then comes back (all). The throw starts early by Tipsey's speed, so 'level' falls in the middle of the snap (mnStep) */
+const MN_THR = { grab: 190, let: 250, all: 430 };
+/* where the lever's grip is in the world now (mnLeverDraw's lever: its pivot 15 back and 15 in from the stand, 71 up to the grip, rolled over by ang) */
+function mnLeverAng(S, f, i, now){ const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1;
+  return (S.thrA === set && t < 1 ? -set + 2*set*t : set)*0.55; }
+function mnGripW(T, S, i, now){ const f = T.forks[i], q = f.s0 - MINE.lever, a = mnAt(T, q, 0), c = Math.cos(a.th), n = Math.sin(a.th), ang = mnLeverAng(S, f, i, now), F = -15 - 71*Math.sin(ang), L = 44;   // (it swings along the track, in its quadrant: pulled back as he goes by)
+  return [a.x + F*c - n*L, a.y + F*n + c*L, a.z + 20 + 71*Math.cos(ang)]; }
 function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
-  const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - 200)/160)) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
+  const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
   /* THE SWITCH STAND (Sir, 2026-12-31: "make the switches more obvious"; "I don't like the look of the switches, let's do an art pass"): a cast-iron
      stand bolted to a long head timber that runs out from under the rails, its throw rod along the timber to the points; on it the hand lever
      (red grip, where Rusty's hand comes to) and, behind, its spindle up to a round target facing him as he comes -- a lit arrow on it down the
@@ -301831,10 +301843,10 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
   { const dir = S.thrA === set && t < 0.5 ? -set : set;   // (the old way till the lever is halfway over)
     put(mnMesh('swStand2', (M, o) => {
       M.box(o, -9, 9, -112, 36, -3, 4, 0x4e3622, 1.5); M.box(o, -1.4, 1.4, -96, -12, 4, 7, IRN2); M.box(o, -2.6, 2.6, -98, -93, 3, 8, IRON, 1);   // head timber; throw rod to the points
-      M.box(o, -26, 12, -12, 32, 4, 7, IRON, 1); for(const [u, v] of [[-22, -8], [8, -8], [-22, 28], [8, 28]]) M.cyl(o, u, v, 7, 9, 1.8, 1.3, 6, IRN2);   // base plate, bolts
+      M.box(o, -26, 12, -27, 32, 4, 7, IRON, 1); for(const [u, v] of [[-22, -23], [8, -23], [-22, 28], [8, 28]]) M.cyl(o, u, v, 7, 9, 1.8, 1.3, 6, IRN2);   // base plate, bolts
       M.box(o, -8, 8, 12, 30, 7, 24, IRON, 2.5); M.box(o, -9, 9, 11, 31, 24, 27, IRN2, 1);   // the housing under the spindle
-      for(const sd of [-1, 1]) M.box(o, -24, -6, -15 + sd*4.5 - 1.2, -15 + sd*4.5 + 1.2, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
-      M.box(o, -25, -5, -20.5, -9.5, 20, 23, IRON);   // ...and the arc across their tops
+      for(const sd of [-1, 1]) M.box(o, -24, -6, -20 + sd*4.5 - 1.2, -20 + sd*4.5 + 1.2, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
+      M.box(o, -25, -5, -25.5, -14.5, 20, 23, IRON);   // ...and the arc across their tops
       M.cyl(o, 0, SY, 27, TZ - TR, 2.4, 2, 8, IRON);   // the spindle
       F(M, ring(TR + 2, 16, SY, TZ, 0), -2.2, 0x2a2d31); F(M, ring(TR, 16, SY, TZ, 0), -2.6, 0x9a3324);   // the target: iron rim, signal-red face
       M.cyl(o, 0, SY, TZ + TR, TZ + TR + 6, 1.8, 1.8, 8, IRON); M.box(o, -4.5, 4.5, SY - 4.5, SY + 4.5, TZ + TR + 6, TZ + TR + 8, IRON, 1);   // the lamp's post and foot
@@ -301846,7 +301858,7 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
      a bright red grip on its end */
   put(mnMesh('levArm3', (M, o) => { M.cyl(o, 0, 0, -3, 3, 4.5, 4.5, 10, IRN2); M.box(o, -2.8, 2.8, -2.8, 2.8, 0, 52, 0x3a3e44, 1); M.box(o, -3.6, 3.6, -3.6, 3.6, 8, 12, IRN2);
     M.cyl(o, 0, 0, 52, 70, 4.6, 4.6, 10, 0xd8432c); M.ball(o, 0, 0, 71, 5.6, 0xe8553a, 5.6, 10); }),
-    mat(x - 15*Math.cos(a.th) - 15*ux, y - 15*Math.sin(a.th) - 15*uy, a.z + 20, a.th, ang, 0, 1), 0); }); }
+    mat(x - 15*Math.cos(a.th) - 20*ux, y - 15*Math.sin(a.th) - 20*uy, a.z + 20, a.th, 0, ang, 1), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
@@ -301931,8 +301943,9 @@ function mnStep(scene, dt, now){
      points stay as they were set (fk.def, then whatever he last threw) */
   const fk = T.forks.find(f => S.s > f.s0 - 900 && S.s < f.s1); S.sw = S.sw || {};
   if(fk){ const fi = T.forks.indexOf(fk), lev = fk.s0 - MINE.lever; if(S.sw[fi] == null) S.sw[fi] = fk.def; if(S.want == null) S.want = S.sw[fi];
-    if(S.s < lev){ if(kgpHas('l')) S.want = -1; if(kgpHas('r')) S.want = 1; }   // (the pad as he sees it: +1 is the branch off to the right on screen -- Sir, 2026-12-31, the arrow and the track he took didn't match)
-    if(s0 < lev && S.s >= lev && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
+    const levT = lev - 15 - S.v*(MN_THR.grab + MN_THR.let)/2;   // (the throw starts early: level with the grip mid-snap)
+    if(S.s < levT){ if(kgpHas('l')) S.want = -1; if(kgpHas('r')) S.want = 1; }   // (the pad as he sees it: +1 is the branch off to the right on screen -- Sir, 2026-12-31, the arrow and the track he took didn't match)
+    if(s0 < levT && S.s >= levT && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
     S.ln = S.sw[fi]; } else { S.ln = 0; S.want = null; }
   /* the hop */
   const held = kgpHas('hop'); if(held && !S.was && S.z <= 0.01){ S.vz = M.hop.vz; if(typeof sfxThump === "function") sfxThump(0.1); } S.was = held;
@@ -301984,7 +301997,8 @@ function mnDraw(scene, dt, now){
     MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x + ux*lat, y: me.y + uy*lat, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: ko && ko.m ? 2.2 + 0.25*Math.sin((now - S.t1)/70)*Math.exp(-(now - S.t1)/400) : MN_RIDER.lid*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (thrown wide as he flies out)
     // (he pulls it shut over him as he goes down)
   lidFlip: MN_RIDER.flip,
-      rider: ko && ko.m ? null : { thr: now - S.thr < 520 ? (now - S.thr)/520 : 0, dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
+      rider: ko && ko.m ? null : { thr: now - S.thr < MN_THR.all ? (now - S.thr)/MN_THR.all : 0, grip: (() => { if(now - S.thr >= MN_THR.all) return null; const fi = T.forks.findIndex(f => Math.abs(f.s0 - MINE.lever - S.s) < 600); if(fi < 0) return null;
+        const G = mnGripW(T, S, fi, now), d = [G[0] - me.x - ux*lat, G[1] - me.y - uy*lat, G[2] - me.z - dz - 2], c = Math.cos(me.th), n = Math.sin(me.th); return [(d[0]*c + d[1]*n)/sz, (d[0]*ux + d[1]*uy)/sz, d[2]/sz]; })(), dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
   }
   gl.useProgram(MN.pr); gl.enable(gl.DEPTH_TEST); mnCartDraw(T, S, now, put, mat); if(S.ko && S.ko.m && (S.stage === 'crash')) mnKoDraw(T, S, now, put, mat);
   mnFx(T, S, dt, now, me); const chs = []; for(let c = c0; c <= c1; c++) if(ch[c]) chs.push(ch[c]); mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day);
