@@ -1,7 +1,7 @@
 (async()=>{const s=game.scene.getScene('world');
 await new Promise(r=>{const t=setInterval(()=>{if(s.route&&s.route.grid){clearInterval(t);r()}},300)});
 const grid=s.route.grid,P=grid.plan,B=BLOCK,D=HOUSE_DEPTH,SD=STORE_DEPTH,RR=B*STREETPLAN.ringR;
-const L=plBlocks(P).list;
+const L=plBlocks(P).list.filter(b=>!b.fair);   // (the fairgrounds and their car parks are drawn on their own, below; a block's number in the docs is b.num)
 {const K=0.55,AX=harborGeo().head.x0,AY=-1720,KEEP=new Set(['light','islandBoat','ipStairs']);
  const XK=new Set(['x','x0','x1','RX','cx']),YK=new Set(['y','y0','y1','endY','cy']),LK=new Set(['r','R','L','len','rf','out','fx','kerbS','w','tower']);
  const sc=(o,d)=>{if(d>6||o==null)return o;if(Array.isArray(o))return o.map(v=>sc(v,d+1));if(typeof o!=='object')return o;const n={};for(const k in o){const v=o[k];
@@ -444,6 +444,14 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
    /* GANTRY CEMETERY: its block, chapel and headstones (gcPlan) */
    try{const G=gcPlan.c;if(G&&cityOK(G.x,G.y)){poly(G.b.poly,'#b9c7a8','#555',lw);c.fillStyle='#6a6a64';for(const st of G.stones){const [a,q]=T(st.x,st.y);c.fillRect(a-0.8,q-0.8,1.6,1.6)}
      const [a,q]=T(G.x,G.y);c.fillStyle='#6a6a64';c.fillRect(a-4,q-4,8,8);lab(G.x,G.y-500,'GANTRY CEMETERY','#4d4d48',focus?13:10)}}catch(e){}
+   /* THE FAIRGROUNDS (FAIR): the walled ground, its paths, the Ferris wheel, its two car parks */
+   if(P._fair&&cityOK(53250,4000)){const f=P._fair,poly=Q=>{c.beginPath();Q.forEach((p,k)=>{const [a,q]=T(p[0],p[1]);k?c.lineTo(a,q):c.moveTo(a,q)})};
+     for(const b of f.lots.concat(f.b)){poly(b.poly);c.closePath();c.fillStyle=b.fair==='fair'?'#a9cf93':'#a7abb1';c.fill()}
+     c.lineJoin=c.lineCap='round';c.strokeStyle='#e3d3a8';for(const [Q,w] of fairPaths(P)){poly(Q);c.lineWidth=Math.max(1,w*SC);c.stroke()}
+     c.fillStyle='#e3d3a8';for(const [x,y,r] of FAIR.plazas){const [a,q]=T(x,y);c.beginPath();c.arc(a,q,r*SC,0,Math.PI*2);c.fill()}
+     poly(f.poly);c.closePath();c.strokeStyle='#a8583f';c.lineWidth=focus?3:2;c.stroke();
+     {const [a,q]=T(...fwAt(-FW.R,0)),[d,e]=T(...fwAt(FW.R,0));c.beginPath();c.moveTo(a,q);c.lineTo(d,e);c.strokeStyle='#c8322a';c.lineWidth=focus?5:3;c.stroke()}
+     lab(53250,1900,'FAIRGROUNDS','#7a3a28',focus?15:11);if(focus)for(const S of FAIR.lots)lab(S.at[0],S.at[1],'FAIR PARKING','#3c434c',10)}
    /* CAROUSEL LIGHTS at Ferris Field (clCarPlan) */
    try{const C=clCarPlan(grid);if(C&&cityOK(C.x,C.y)){const [a,q]=T(C.x,C.y);c.beginPath();c.arc(a,q,Math.max(3,CL_CAR.R*SC),0,Math.PI*2);c.fillStyle='#c8322a';c.fill();c.strokeStyle='#f4f2ec';c.lineWidth=1.5;c.stroke();lab(C.x,C.y+520,'CAROUSEL LIGHTS','#8a2420',focus?13:10)}}catch(e){}
    /* the plan's two test buildings (plLots) */
