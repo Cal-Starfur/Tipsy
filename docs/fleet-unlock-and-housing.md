@@ -27,11 +27,13 @@ Written for Sir after the fleet polish (mission counts updated 2026-12-31): ever
 | Fire Watch | air taxi |
 | Three lookout supply runs | cargo drone |
 
-**An id mismatch to fix:** the warehouse robot's unlock is `number-4-builds` (`FLEET.amr.unlock` and `FLEET_MISSIONS`), but the mission that exists is Number 4 Builds a Winner under the id `kart-winner` (`MISSIONS`, `TS_MISSIONS`). With the lock flipped the robot could never be earned. One of the two ids has to change (queue item `fleet-amr-unlock-id`).
+**An id mismatch to fix:** the warehouse robot's unlock is `number-4-builds` (`FLEET.amr.unlock` and `FLEET_MISSIONS`), but the mission that exists is Number 4 Builds a Winner under the id `kart-winner` (`MISSIONS`, `TS_MISSIONS`). With the lock flipped the robot could never be earned. Sir already decided (2026-12-11) it is fixed with the Warehouse District's season: queue item `so-warehouse-unlock`.
 
 The cargo bot and courier bot are open from the start. Saves: unlocks derive from `missionsCompleted`; each unlocking mission id must be in `TS_MISSIONS` (`tpcatalog.ts`) to reach the Reddit build. The eight built ones are there (and `kart-winner`).
 
-**Housing.** Every bay is switched off (`FLEET_BAYS_BUILT = false`, Sir 2026-11-05: "placed very poorly"). Defined, waiting to be re-sited (`FLEET_HALL_DEFS_ALL`): F2b boathouse (harbor basin), F3s and F3t road bays (Marina Parking), F4 heavy hall (airfield fuel farm), F5 site shed (Lagoon Market Hall), F7h hangar (Sun Deck Airfield). With no bay a vehicle starts at a charging station. Boats are now put on the harbor basin off the boathouse's front instead (`fleetBoatLaunchAt`). The planes have no hall and no kit at all (`planeHangar` is named in `FLEET` but not in `BAY_SPEC`), and no flight controller (P9).
+**Housing.** Two halls are on (2026-12-31): the **Drone Hangar** (`FLEET_HALL_F8`, Flats block 0,7, the delivery drone's lane) and the **Heavy Yard** (`FLEET_HALL_F4`, the Warehouse District plan block between the Crate Yard and Kickstand Works: semi, garbage truck, dump truck, sweeper). The city plan map marks exactly those two (blue) and every charging depot (numbered badges); nothing else. Still off (`FLEET_BAYS_BUILT = false`, Sir 2026-11-05: "placed very poorly"), and so not on the map: the boathouse (F2b, harbor basin), the Marina road bays (F3: shuttle, robotaxi, pod), the site shed (F5: forklift), the airfield hangar (F7h: air taxi, heavy-lift drone). The planes have no hall and no kit at all (`planeHangar` is named in `FLEET` but not in `BAY_SPEC`), and no flight controller (P9). With no bay a vehicle starts at a charging station; boats are put on the harbor basin off the boathouse's front instead (`fleetBoatLaunchAt`).
+
+**Seasons (already in the game).** `SEASON_ONE_FLEET` = Gideon, the delivery drone, the survey boat and the patrol robot; every other vehicle is held as "a later season's" (`F.later`; the Fleet tab shows "Comes in a later season"), the warehouse robot as "the Warehouse District's season". The Getaway, Sunset Salute and Feeding Time still run, but lend or only bring the vehicle rather than hand it over. `so-contest-day` (the garbage truck's mission) is dropped from the queue.
 
 **Fit.** The polish changed sizes since the halls were drawn. Checked against the defined lanes:
 
@@ -48,7 +50,30 @@ The cargo bot and courier bot are open from the start. Saves: unlocks derive fro
 
 **Ambient fleet.** Section 5 of the redesign (unlocked vehicles working in town) is not built: the `ambient` field on each `FLEET` entry is data only.
 
-## 2. The plan
+## 2. Housing follows the unlock (Sir, 2026-12-31)
+
+The rule: the mission that unlocks a vehicle is in the hood/slice that will house it. Checked against what is built and what is planned (the hood of a mission not yet built is where its named place stands):
+
+| Vehicle | Unlock mission, where | Home today / planned | Match |
+|---|---|---|---|
+| Delivery drone | Lighthouse Run, Pelican Harbor (Flats, Season 1) | Drone Hangar, Flats 0,7 (built, on the map) | yes |
+| Survey boat | Harbour Survey, Pelican Harbor (Season 1) | boathouse, harbor basin (off, not on the map) | yes, not built |
+| Gideon, patrol robot | Brew & Bolt; Vista Ridge post (Season 1) | charging depots (on the map) | yes |
+| Robotaxi, shuttle | The Getaway, Sun Deck; Sunset Salute, Veterans Memorial (Flats) | Marina Parking road bays, Flats (off) | same hood, not built |
+| Water taxi | Feeding Time, Sunset Pier (Flats) | boathouse (off) | yes, not built |
+| Heavy-lift drone | Letters on the Hill (Flats) | airfield hangar (off, not on the map) | same hood, not built |
+| Sweeper | Sunset Salute, Veterans Memorial (Flats) | Heavy Yard, **Warehouse District** | **no** |
+| Garbage truck | Contest Day (dropped from the queue) | Heavy Yard, Warehouse District | **no mission** |
+| Dump truck, semi | Topping Out, Moving Day, Mirador Heights (the redesign put it in The Bluffs) | Heavy Yard, Warehouse District | **no** |
+| Forklift | Topping Out, Mirador Heights | shed at Lagoon Market Hall, Flats (off) | **no** |
+| Warehouse robot | Warehouse District's season (Sir, 2026-12-11) | no depot marked there | planned yes |
+| Air taxi | Fire Watch, Sierra Palma lookout (foothills) | airfield hangar (off) | **no** |
+| Delivery plane, cargo drone | Air Mail (Mirador Heights), Lookout Supply (Sierra Palma lookout) | no plane hangar exists | **no** |
+| Delivery pod | Beach Fest, Driftwood Beach Club | Marina Parking (off) | to check |
+
+So only the Season One four and the boats line up. The Heavy Yard is the one that breaks it: it is built in Season 2's hood but its four vehicles unlock in the Flats and at Mirador Heights. To follow the rule each hall is sited in (or each mission moved to) the hood of the vehicles it holds, and every planned hall goes on the city plan map as soon as it is sited, built or not (queue item `fleet-housing-by-slice`).
+
+## 3. The plan
 
 **Principle: housing and unlocking are one thing.** A vehicle's bay stands in the world from the start, shuttered and dark; finishing its mission lights the lane, rolls its door up for the first time and the vehicle pulls out. That is the "town fills with your fleet" idea: you can see what is still to earn.
 
@@ -70,7 +95,7 @@ Each mission id goes into `TS_MISSIONS` with it.
 
 **Phase D: the ambient fleet** (redesign section 5), per class as each unlocks, always the vehicle he drives replacing one of its kind. Water first (the taxi crossing the harbor, the survey boat in the basin), then air corridors, then road schedules.
 
-## 3. Decisions for Sir
+## 4. Decisions for Sir
 
 1. **Flip the lock now?** Eight unlocking missions are built; eight vehicles would show "Coming with ...". Or stay unlocked a while longer.
 2. **One Fleet Yard at the airfield, or a base per hood?** The redesign spreads bases over every hood; only the Flats exists. This plan builds the Flats' four only.
