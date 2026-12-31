@@ -303,13 +303,13 @@
 },
 {
 "id": "sugar-fairgrounds",
-"title": "The fairgrounds (Sugar Hill, round Ferris Field and its carousel): the five plan blocks from the top street down to Ferris Field's south street, about x 48300-57400, y -760-7200",
-"spec": "Sir, 2026-12-30 (on the city map, the area outlined): \"im thinking we make this the fair grounds\"",
+"title": "The fairgrounds (Sugar Hill, round Ferris Field and its carousel): one fenced ground over plan blocks 224-228 and the streets between them, its own paths inside, parking on the two corners south of it",
+"spec": "docs/city-plan/fairgrounds.png (drawn by fairgrounds.js beside it). Sir, 2026-12-30: \"im thinking we make this the fair grounds\"; \"draw the fairgroudn here and even over the roadways the fairgroudns will have its ouwn paths inside of it and it will need parking\"",
 "group": "Season 1: to build -- Edge lands",
 "deps": [],
 "status": "blocked",
 "orig_group": "Edge lands",
-"note": "Needs from Sir: whether the fairgrounds takes this ground from what the city plan gives it, and whether the streets between the blocks close (one gated site, SP20). The city plan's uses, none of them built: north block (224) 21 shops round its edge, though the Ferris Climb trailhead's lawn and a charging depot for lease already stand on it; west block (225) one of Sugar Hill's two mid-rise blocks; east block (227, Old Town's side) 11 shops; north-east strip (228) a small plaza; Ferris Field (226) a park, with the carousel, its booth and the band's concert. The trailhead along the top street stays. If it is built: the city plan map changes first, the mid-rise goes to another Sugar Hill block, and the carousel stays here, so Carousel Lights does not move to the coast (ul-boardwalk)"
+"note": "Waiting on Sir's yes to the drawing, then the city plan map changes first. Agreed: it takes blocks 224-228 and the streets inside; the 32 shops, the mid-rise and the plaza planned there go, the mid-rise to another Sugar Hill block. Proposed on the drawing: Ferris wheel, roller coaster, swing ride, bumper cars, show barn, games row, food court, the midway with a fountain; the carousel and the band's lawn stay as they are; gates south (main), north (over from the trailhead), east, and one for deliveries on the west; the streets round it stay open. Parking: block 304 (30 cars; 8 planned houses go) and block 667 with the leftover triangle beside it, its short diagonal street closed (33 cars; 1 planned house goes). The charging depot for lease on 224 has to be re-sited. The Ferris Climb trailhead stays. The carousel stays here, so Carousel Lights does not move to the coast (ul-boardwalk)"
 },
 {
 "id": "map-pier-plaza",
