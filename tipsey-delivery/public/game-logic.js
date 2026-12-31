@@ -84432,6 +84432,7 @@ function houseRailRing(a0, a1, b0, b1, z, h, col, o){
   bars(t => F(t, t+1.4, z, z + h, col, null, 0, farB), a0, a1);
   S(farA, b0, b1, z + h - 2, z + h, col);
   bars(t => S(farA, t, t+1.4, z, z + h, col), b0, b1);
+  if(o && o.mid) o.mid();   // (o.mid: what stands inside it)
   /* (o.gapNear [g0, g1]: the seen end open there -- a stair's landing: the container house's deck) */
   const gn = o && o.gapNear, runs = gn ? [[b0, gn[0]], [gn[1], b1]] : [[b0, b1]];
   for(const [q0, q1] of runs) if(q1 - q0 > 1){
@@ -84464,6 +84465,276 @@ function houseHalfCone(ac, b, r, n, z0, z1, roof){
   }
 }
 
+
+/* ================= THE HOODS' OWN HOUSES (Sir, 2026-12-31: "if we need more house styles draft them and plug them in as well ... Feel free to
+   ad new house styles for the hoods the coast and the hills") =================
+   The styles the city past the Flats adds to the kit, a few to a hood (PLAN_HOMES.hoods says which hood builds which). Each is a list of
+   PARTS, [box, draw]: its box [a0, a1, b0, b1, z0, z1] is what it fills, and houseInOrder lays them back to front as the eye sees them, so
+   one list serves the street, the back and every turn of a lot (W37). A part's draw is handed d: 1 seen from the front, -1 from behind.
+   Liveries by the kit's keys (wall, upper, trim, roof, leaf, accent ...), so a hood's paint takes them (planHomeLiv). */
+function houseInOrder(parts, d){
+  const o = P(0, 0, 0), pa = P(1, 0, 0), pb = P(0, 1, 0), sa = Math.sign(pa.y - o.y) || 1, sb = Math.sign(pb.y - o.y) || 1;
+  const eye = q => [sa > 0 ? q[0] : -q[1], sa > 0 ? q[1] : -q[0], sb > 0 ? q[2] : -q[3], sb > 0 ? q[3] : -q[2], q[4], q[5]];
+  const L = parts.filter(Boolean).map(p => ({ e: eye(p[0]), fn: p[1] })), behind = (A, B) => A[1] <= B[0] + 0.01 || A[3] <= B[2] + 0.01 || A[5] <= B[4] + 0.01;
+  while(L.length){ let k = L.findIndex(m => !L.some(n => n !== m && behind(n.e, m.e) && !behind(m.e, n.e))); if(k < 0) k = 0; L.splice(k, 1)[0].fn(d); }
+}
+/* a mass with its windows: rows [z0, z1] on the seen end; front and rear dress their own faces */
+function houseBlockPart(a0, a1, bf, bb, z0, z1, wall, trim, o){
+  const e = o || {};
+  return [[a0, a1, bb, bf, z0, z1], d => {
+    houseMass(a0, a1, bf, bb, z1, wall, d, z0); if(e.side) e.side(d);
+    if(e.rows) houseSideWins(a0, a1, bf, bb, e.rows, trim, e.wo);
+    if(d > 0){ if(e.front) e.front(); } else if(e.rear) e.rear();
+    if(e.top) T(a0, a1, bb, bf, z1, e.top); }];
+}
+/* a square post */
+function housePostPart(a, b, z0, z1, r, col){ return [[a - r, a + r, b - r, b + r, z0, z1], () => box(a - r, a + r, b - r, b + r, z0, z1, shade(col, 1.06), col, shade(col, .8))]; }
+/* steel-framed glazing: n lights across, m up */
+function houseSteelWin(a0, a1, z0, z1, b, frame, d, n, m){
+  F(a0 - 3, a1 + 3, z0 - 3, z1 + 3, frame, shade(frame, .7), 1, b + 0.3*d); F(a0, a1, z0, z1, '#34424b', null, 0, b + 0.5*d); F(a0, a1, z1 - (z1 - z0)*0.4, z1, 'rgba(170,205,220,.38)', null, 0, b + 0.6*d);
+  for(let k = 1; k < n; k++){ const a = a0 + (a1 - a0)*k/n; F(a - 1, a + 1, z0, z1, frame, null, 0, b + 0.8*d); } for(let k = 1; k < m; k++){ const z = z0 + (z1 - z0)*k/m; F(a0, a1, z - 1, z + 1, frame, null, 0, b + 0.8*d); }
+}
+function houseLantern(a, b, z){ return [[a - 5, a + 5, b, b + 12, z - 4, z + 16], d => { if(d < 0) return; box(a - 4, a + 4, b + 2, b + 10, z, z + 12, '#2a2a2e', '#ffe2a0', '#e8c47a'); T(a - 5, a + 5, b + 1, b + 11, z + 13, '#2a2a2e'); }]; }
+/* an entry off its parts (o.parts(c) with this the entry); its path from the door to the lot's front */
+function houseOfParts(o){
+  const [da, db] = o.door, dbl = o.tier === 'double';
+  return Object.assign({ sc: CITY_HOUSE_SC, ww: dbl ? HOUSE_DOUBLE : HOUSE_SINGLE, dd: HOUSE_DEPTH_LAB, tags: [o.tier], desc: o.head,
+    yard(c){ T(da - 35, da + 35, db, 0, 0.6, c.pave || '#b9b2a4'); }, fore(){},
+    draw(p){ const c = this.liv[state.pal % this.liv.length]; this.yard(c); houseInOrder(this.parts(c), 1); },
+    back(p){ const c = this.liv[state.pal % this.liv.length]; this.yard(c); houseInOrder(this.parts(c), -1); } }, o,
+    { vol: Object.assign({ marks: { door: [da, db], mat: [da, db + 35.4] }, solids: [] }, o.vol) });
+}
+function hoodHouses(){
+  const SC1 = CITY_HOUSE_SC, rect = (a0, a1, bf, bb) => [[a0, bf], [a1, bf], [a1, bb], [a0, bb]], BLK = houseBlockPart;
+  const sash = (c, L, b, d, o) => { for(const [a0, a1, z0, z1] of L) houseWin(a0, a1, z0, z1, b, c.trim, c.trim, d, o); };
+  const post = (n, a, b, r, h) => ({ name: n, c: [a, b], r, h });
+  return [
+  /* ---- WAREHOUSE DISTRICT: works made over into homes ---- */
+  houseOfParts({ name: 'Sawtooth Loft', hood: 'Warehouse Dist.', tier: 'single', door: [118, -70], head: 'Brick works loft: sawtooth roof, steel-framed glazing, a canopy on chains',
+    liv: [{ wall: '#9c4f3a', trim: '#2b2f33', roof: '#5a6066', leaf: '#d9a72e', accent: '#d9a72e' }],
+    vol: { foot: rect(32, 428, -70, -500), h: 262 },
+    parts(c){ const W = c.wall, H = 186, bay = 430/3, teeth = [0, 1, 2].map(k => { const f = -70 - k*bay, b = f - bay;
+        return [[28, 432, b, f, H, H + 74], () => houseProfileRoof(32, 428, [[f, H + 70], [b, H]], 0, c.roof, W, { ext0: false, ext1: false, seams: 26, onFront: () => houseSteelWin(46, 414, H + 14, H + 60, f, c.trim, 1, 10, 2) })]; });
+      return [ BLK(32, 428, -70, -500, 0, H, W, c.trim, { rows: [[30, 82], [112, 164]], wo: { w: 56, pitch: 104 },
+        front: () => { houseBrick(32, 428, 10, H - 2, -69.8, W); F(32, 428, 92, 100, shade(W, .74), null, 0, -69.5); houseSteelWin(196, 292, 24, 84, -70, c.trim, 1, 4, 3); houseSteelWin(318, 406, 24, 84, -70, c.trim, 1, 4, 3);
+          for(const a of [54, 180, 306]) houseSteelWin(a, a + 100, 112, 168, -70, c.trim, 1, 4, 3); houseDoorway(118, -70, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(32, 428, 10, H - 2, -500.2, W, -1); houseSteelWin(210, 400, 24, 84, -500, c.trim, -1, 7, 3); houseSteelWin(60, 400, 112, 168, -500, c.trim, -1, 12, 3); rearDoor(110, W, c.leaf, 500, 92); } }), ...teeth,
+        [[66, 170, -70, -34, 102, 110], () => box(66, 170, -70, -34, 102, 110, shade(c.accent, 1.05), c.accent, shade(c.accent, .8))],
+        [[334, 386, -528, -500, 0, 36], () => acUnit(360, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Silo House', hood: 'Warehouse Dist.', tier: 'single', door: [170, -96], head: 'Corrugated shed house with a grain silo for its stair tower',
+    liv: [{ wall: '#8a9096', trim: '#f0ede4', roof: '#5f666c', leaf: '#c8402f', accent: '#c8402f', silo: '#b9bec4' }],
+    vol: { foot: rect(36, 300, -96, -500), h: 232, solids: [{ name: 'silo', poly: houseRing(362, -240, 62, 12), h: 330 }] },
+    parts(c){ const ring = houseRing(362, -240, 60, 12);
+      return [ BLK(36, 300, -96, -500, 0, 130, c.wall, c.trim, { rows: [[36, 92]], wo: { pitch: 110 },
+        front: () => { houseCorrugated(36, 300, 10, 130, -95.7, c.wall); sash(c, [[60, 108, 34, 92], [228, 278, 34, 92]], -96, 1, { plain: true }); houseDoorway(170, -96, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseCorrugated(36, 300, 10, 130, -500.3, c.wall, -1); sash(c, [[60, 130, 34, 92]], -500, -1); rearDoor(220, c.wall, c.leaf, 500, 92); } }),
+        [[26, 310, -510, -86, 130, 236], d => { houseFrontGable(36, 300, -96, -500, 130, 232, 10, c.roof, c.wall, d, { barge: c.trim }); const b = d > 0 ? -96 : -500; houseSteelWin(136, 200, 142, 186, b, c.trim, d, 3, 2); }],
+        [[302, 422, -300, -180, 0, 336], () => { const seen = housePrism(ring, 0, 266, c.silo, { top: false }); for(const f of seen){ for(const z of [60, 128, 196, 258]) houseFaceWin(f, 0, 1, z, z + 4, shade(c.silo, .72), { band: true }); if(Math.abs(f.nb) > 0.9) for(const z of [84, 152, 214]) houseFaceWin(f, 0.12, 0.88, z, z + 30, c.trim, { plain: true }); }
+          houseCone(362, -240, 66, 12, 266, 326, c.roof); ball(362, -240, 330, 5, c.accent); }],
+        [[74, 126, -528, -500, 0, 36], () => acUnit(100, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Foundry House', hood: 'Warehouse Dist.', tier: 'double', door: [405, -70], head: 'Old foundry hall: arched windows, a clerestory along the ridge, its brick stack',
+    liv: [{ wall: '#a35a40', trim: '#efe6d2', roof: '#4e555b', leaf: '#23404e', accent: '#23404e' }],
+    vol: { foot: rect(36, 774, -70, -500), h: 262, solids: [] },
+    parts(c){ const W = c.wall, H = 128, arch = [80, 180, 280, 494, 594, 694], stack = z => houseRing(640, -400, 30 - z*0.03, 8);
+      return [ BLK(36, 774, -70, -500, 0, H, W, c.trim, { rows: [[30, 100]], wo: { w: 44, pitch: 100 },
+        front: () => { houseBrick(36, 774, 10, H - 2, -69.8, W); for(const a of arch) houseArchWin(a - 30, a + 30, 28, 108, -70, c.trim, 1); houseArch(405, -70, 94, 46, 22, shade(c.trim, .96)); houseDoorway(405, -70, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(36, 774, 10, H - 2, -500.2, W, -1); for(const a of arch.slice(1)) houseArchWin(a - 30, a + 30, 28, 108, -500, c.trim, -1); rearDoor(100, W, c.leaf, 500, 92); } }),
+        [[26, 784, -510, -60, H, 204], () => houseGableRoof(36, 774, -70, -500, H, 204, 10, c.roof, W)],
+        [[200, 610, -340, -230, 204, 262], d => { houseMass(200, 610, -235, -335, 232, W, d, 190); for(let a = 216; a < 590; a += 46) houseSteelWin(a, a + 34, 206, 226, d > 0 ? -235 : -335, c.trim, d, 2, 1); houseGableRoof(200, 610, -235, -335, 232, 260, 7, c.roof, W); }],
+        [[612, 672, -432, -368, 204, 380], () => { housePrism(stack(0), 150, 352, shade(W, .92)); housePrism(houseRing(640, -400, 32, 8), 352, 364, c.trim); housePrism(houseRing(640, -400, 22, 8), 364, 368, '#2b2624'); }],
+        [[474, 526, -528, -500, 0, 36], () => acUnit(500, 0, 500)] ]; } }),
+  /* ---- OLD TOWN: the founders' streets ---- */
+  houseOfParts({ name: 'Founders Gable House', hood: 'Old Town', tier: 'single', door: [230, -64], head: 'Stepped gable to the street, arched door, shutters and a lantern',
+    liv: [{ wall: '#8e3f32', trim: '#efe6d2', roof: '#3f3b3a', leaf: '#1f4a3a', shut: '#1f4a3a', accent: '#1f4a3a' }],
+    vol: { foot: rect(72, 388, -64, -500), h: 366 },
+    parts(c){ const W = c.wall, H = 206, n = 5, gable = (b0, b1) => { const w = 158/n; for(let k = 0; k < n; k++){ const z0 = H + k*30, z1 = z0 + 30, a0 = 72 + k*w, a1 = 388 - k*w; box(a0, a1, b0, b1, z0, z1, c.trim, W, shade(W, .8)); if(k){ T(a0 - w, a0, b0, b1, z0, c.trim); T(a1, a1 + w, b0, b1, z0, c.trim); } } };
+      return [ BLK(72, 388, -64, -500, 0, H, W, c.trim, { rows: [[34, 90], [126, 184]], wo: { pitch: 100 },
+        front: () => { houseBrick(72, 388, 10, H, -63.8, W); F(72, 388, 106, 112, c.trim, null, 0, -63.5); sash(c, [[100, 146, 36, 90], [314, 360, 36, 90], [100, 146, 128, 184], [207, 253, 128, 184], [314, 360, 128, 184]], -64, 1, { shutter: c.shut }); houseArch(230, -64, 94, 46, 14, c.trim); houseDoorway(230, -64, SC1, c.trim, c.leaf, 1); },
+        rear: () => { houseBrick(72, 388, 10, H, -500.2, W, -1); sash(c, [[100, 146, 128, 184], [207, 253, 128, 184], [314, 360, 128, 184], [100, 146, 36, 90]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        [[64, 396, -484, -80, H, 340], d => houseFrontGable(80, 380, -80, -484, H, 334, 6, c.roof, W, d, { front0: true })],
+        [[72, 388, -500, -484, H, 360], () => gable(-500, -484)],
+        [[72, 388, -80, -64, H, 360], d => { gable(-80, -64); if(d > 0){ houseArchWin(207, 253, 228, 284, -64, c.trim, 1); F(214, 246, 306, 326, c.trim, null, 0, -63.6); } }],
+        houseLantern(282, -64, 78), [[94, 146, -528, -500, 0, 36], () => acUnit(120, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Lantern Row House', hood: 'Old Town', tier: 'single', door: [140, -80], head: 'Three-storey brick town house: end chimneys, dormers, a railed stoop',
+    liv: [{ wall: '#a8543f', trim: '#f4eedf', roof: '#43474c', leaf: '#1d3557', shut: '#1d3557', accent: '#1d3557' }],
+    vol: { foot: rect(64, 396, -80, -490), h: 372 },
+    parts(c){ const W = c.wall, H = 268, slope = { bf: -80, He: H, k: 84/205 }, chim = (a0, a1, b) => [[a0, a1, b - 24, b + 24, H, 390], () => { box(a0, a1, b - 24, b + 24, H, 380, c.trim, shade(W, .95), shade(W, .75)); box(a0 + 5, a1 - 5, b - 15, b + 15, 380, 390, '#5a4a42', '#6b5148', '#54403a'); }];
+      return [ BLK(64, 396, -80, -490, 0, H, W, c.trim, { rows: [[34, 88], [120, 174], [204, 250]], wo: { pitch: 130 },
+        front: () => { houseBrick(64, 396, 10, H - 8, -79.8, W); F(64, 396, H - 10, H, c.trim, shade(c.trim, .8), 1, -79); F(64, 396, 104, 109, c.trim, null, 0, -79.5);
+          sash(c, [[222, 264, 34, 90], [318, 360, 34, 90], [119, 161, 122, 178], [222, 264, 122, 178], [318, 360, 122, 178], [119, 161, 206, 250], [222, 264, 206, 250], [318, 360, 206, 250]], -80, 1, { shutter: c.shut }); houseDoorway(140, -80, SC1, c.trim, c.leaf, 1); F(96, 184, 98, 104, c.trim, shade(c.trim, .7), 1, -78.6); },
+        rear: () => { houseBrick(64, 396, 10, H, -490.2, W, -1); for(const z of [122, 206]) sash(c, [[100, 142, z, z + 48], [210, 252, z, z + 48], [318, 360, z, z + 48]], -490, -1); rearDoor(330, W, c.leaf, 490, 92); } }),
+        chim(64, 96, -285), [[96, 364, -498, -72, H, 356], () => houseGableRoof(64, 396, -80, -490, H, 352, 8, c.roof, W)], [[110, 340, -180, -79, 290, 354], d => { if(d > 0) for(const a of [120, 260]) houseDormer(a, a + 78, -102, 318, 340, slope, c.trim, c.roof, c.trim); }], chim(364, 396, -285),
+        [[196, 200, -80, -34, 0, 34], () => { S(200, -80, -34, 31, 34, '#232326'); for(let b = -78; b < -33; b += 8) S(200, b, b + 1.6, 0, 32, '#232326'); }], houseLantern(196, -80, 74), [[114, 166, -518, -490, 0, 36], () => acUnit(140, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Fieldstone Cottage', hood: 'Old Town', tier: 'single', door: [250, -100], head: 'Fieldstone walls under a steep slate roof, a great end chimney, ivy by the door',
+    liv: [{ wall: '#b3a68f', trim: '#6b4e38', roof: '#565a5e', leaf: '#7a2e3a', accent: '#7a2e3a', stone: '#9c907c' }],
+    vol: { foot: rect(70, 420, -100, -490), h: 300, solids: [{ name: 'chimney', poly: rect(34, 70, -240, -330), h: 340 }] },
+    parts(c){ const W = c.wall, stones = (b, d) => { for(let z = 8, r = 0; z < 104; z += 15, r++) for(let a = 74 + (r % 2)*13; a < 402; a += 28){ const h = natHash((r*911 + Math.round(a)*31) >>> 0); if(h > 0.25) F(a, a + 14 + h*8, z, z + 11, shade(c.stone, .88 + h*.3), null, 0, b + 0.2*d); } };
+      return [ [[34, 70, -330, -240, 0, 344], () => { box(34, 70, -330, -240, 0, 150, shade(c.stone, 1.1), c.stone, shade(c.stone, .8)); box(40, 70, -312, -258, 150, 330, shade(c.stone, 1.1), shade(c.stone, 1.02), shade(c.stone, .82)); box(37, 72, -316, -254, 330, 340, '#7d7568', '#6f685c', '#5e584e'); }],
+        BLK(70, 420, -100, -490, 0, 108, W, c.trim, { rows: [[34, 88]], wo: { pitch: 110 },
+        front: () => { stones(-99.8, 1); sash(c, [[104, 164, 36, 88], [332, 392, 36, 88]], -100, 1, { lead: true, box: '#6b4e38' }); houseArch(250, -100, 94, 48, 14, shade(c.stone, 1.16)); houseDoorway(250, -100, SC1, c.trim, c.leaf, 1); for(let k = 0; k < 18; k++) ball(196 + (k*7) % 22, -98, 12 + k*5.4, 6 + (k % 3), k % 2 ? '#3f6b3a' : '#527f45'); },
+        rear: () => { stones(-490.2, -1); sash(c, [[104, 164, 36, 88], [330, 390, 36, 88]], -490, -1); rearDoor(250, W, c.leaf, 490, 92); } }),
+        [[60, 430, -500, -90, 108, 304], () => houseGableRoof(70, 420, -100, -490, 108, 300, 10, c.roof, W)],
+        [[100, 400, -250, -110, 130, 260], d => { if(d > 0) for(const a of [112, 292]) houseDormer(a, a + 84, -128, 186, 214, { bf: -100, He: 108, k: 192/195 }, shade(W, 1.06), c.roof, c.trim); }],
+        [[334, 386, -518, -490, 0, 36], () => acUnit(360, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Coaching Inn House', hood: 'Old Town', tier: 'double', door: [190, -90], head: 'Half-timbered coaching inn: a jettied storey, the carriage arch, lanterns',
+    liv: [{ wall: '#efe4c9', brick: '#8e4a3a', trim: '#3a2a20', roof: '#4b3f3a', leaf: '#6b1f2a', accent: '#6b1f2a' }],
+    vol: { foot: rect(40, 770, -90, -500), h: 330 },
+    parts(c){ const W = c.wall, B = c.brick, studs = (b, d) => { const z0 = 116, z1 = 206, L = (a, w) => F(a, a + w, z0, z1, c.trim, null, 0, b + 0.3*d); for(let a = 36; a <= 770; a += 61) L(a, 5); for(const z of [z0, 160, z1 - 5]) F(36, 774, z, z + 5, c.trim, null, 0, b + 0.4*d); for(let a = 41; a < 760; a += 244) poly([P(a, b + .35*d, z0), P(a + 6, b + .35*d, z0), P(a + 56, b + .35*d, 160), P(a + 50, b + .35*d, 160)], c.trim); };
+      return [ BLK(40, 770, -90, -500, 0, 110, B, c.trim, { rows: [[34, 86]], wo: { pitch: 120 },
+        front: () => { houseBrick(40, 770, 10, 110, -89.8, B); sash(c, [[68, 124, 36, 88], [252, 308, 36, 88], [584, 640, 36, 88], [686, 742, 36, 88]], -90, 1, { lead: true }); houseDoorway(190, -90, SC1, c.trim, c.leaf, 1);
+          houseArch(446, -90, 74, 72, 24, shade(B, 1.3)); { const pts = []; for(let k = 0; k <= 12; k++){ const t = Math.PI*k/12; pts.push(P(446 + 62*Math.cos(t), -89.4, 74 + 18*Math.sin(t))); } pts.push(P(384, -89.4, 0), P(508, -89.4, 0)); poly(pts, c.leaf); } for(const a of [400, 416, 432, 460, 476, 492]) F(a - .8, a + .8, 2, 78, shade(c.leaf, .7), null, 0, -89); F(444.5, 447.5, 0, 90, '#1c1512', null, 0, -88.9); },
+        rear: () => { houseBrick(40, 770, 10, 110, -500.2, B, -1); sash(c, [[90, 150, 36, 88], [560, 620, 36, 88]], -500, -1); rearDoor(360, B, c.leaf, 500, 92); } }),
+        BLK(36, 774, -76, -506, 110, 212, W, c.trim, { rows: [[132, 184]], wo: { pitch: 120 }, front: () => { studs(-76, 1); for(const a of [104, 226, 409, 592, 653]) houseWin(a, a + 46, 130, 188, -76, c.trim, c.trim, 1, { lead: true }); }, rear: () => { studs(-506, -1); for(const a of [104, 287, 470, 653]) houseWin(a, a + 46, 130, 188, -506, c.trim, c.trim, -1, { lead: true }); } }),
+        [[24, 786, -518, -64, 212, 332], () => houseGableRoof(36, 774, -76, -506, 212, 328, 11, c.roof, W)],
+        [[610, 660, -316, -266, 296, 384], () => { box(610, 660, -314, -268, 296, 372, shade(B, 1.1), B, shade(B, .78)); for(const a of [622, 646]) cyl(a, -291, 372, 384, 7, '#a8604a'); }],
+        [[340, 552, -300, -75, 226, 330], d => { if(d > 0) houseFrontGable(376, 516, -76, -190, 206, 300, 6, c.roof, W, 1, { back0: true, barge: c.trim, valley: [-90, -250] }); }],
+        houseLantern(250, -90, 78), houseLantern(530, -90, 78), [[634, 686, -528, -500, 0, 36], () => acUnit(660, 0, 500)] ]; } }),
+  /* ---- SUNSET TERRACE ---- */
+  houseOfParts({ name: 'Sundial House', hood: 'Sunset Terrace', tier: 'single', door: [230, -76], head: 'Stepped terraces to the west: roof gardens, a pergola and one great round window',
+    liv: [{ wall: '#e8895a', trim: '#fff1d6', roof: '#f2d2a0', leaf: '#7a2f5a', accent: '#7a2f5a', sun: '#ffcf5a' }],
+    vol: { foot: rect(40, 420, -76, -500), h: 262 },
+    parts(c){ const W = c.wall, deck = (a0, a1, bf, bb, z) => [[a0, a1, bb, bf, z, z + 14], () => houseParapetRoof(a0, a1, bf, bb, z, 14, 8, c.trim)], tub = (a0, a1, b, z) => [[a0, a1, b - 9, b + 9, z, z + 34], () => { box(a0, a1, b - 9, b + 9, z, z + 10, '#7a5a3e', c.trim, shade(c.trim, .8)); for(let a = a0 + 8; a < a1 - 4; a += 13) ball(a, b, z + 15 + (a % 3)*2, 9, (a/13 | 0) % 3 ? '#5f8f4a' : c.sun); }];
+      return [ BLK(40, 420, -76, -500, 0, 104, W, c.trim, { rows: [[36, 86]], wo: { pitch: 110, plain: true }, front: () => { for(const a of [62, 304]) { houseWin(a, a + 94, 32, 86, -76, c.trim, c.trim, 1, { plain: true }); } houseDoorway(230, -76, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[70, 160, 34, 86]], -500, -1, { plain: true }); rearDoor(320, W, c.leaf, 500, 92); } }), 
+        deck(40, 420, -76, -500, 104), tub(58, 196, -96, 104), tub(264, 402, -96, 104),
+        BLK(76, 384, -170, -500, 104, 188, shade(W, 1.05), c.trim, { rows: [[126, 170]], wo: { pitch: 110, plain: true }, front: () => { faceCircle(230, -169.6, 146, 33, c.trim, null, 0); faceCircle(230, -169.3, 146, 27, c.sun, shade(c.sun, .7), 1.4); faceCircle(230, -169, 146, 14, shade(c.sun, 1.12), null, 0); for(const a of [98, 300]) houseWin(a, a + 62, 122, 170, -170, c.trim, c.trim, 1, { plain: true }); }, rear: () => sash(c, [[110, 200, 124, 170], [260, 350, 124, 170]], -500, -1, { plain: true }) }),
+        deck(76, 384, -170, -500, 188), tub(92, 368, -190, 188),
+        ...[[150, -270], [310, -270], [150, -430], [310, -430]].map(([a, b]) => housePostPart(a, b, 188, 246, 4, c.leaf)), [[136, 324, -446, -254, 246, 256], () => { for(let b = -440; b <= -260; b += 20) box(136, 324, b - 3, b + 3, 246, 254, shade(c.leaf, 1.2), c.leaf, shade(c.leaf, .8)); }],
+        [[180, 232, -528, -500, 0, 36], () => acUnit(206, 0, 500)] ]; } }),
+  /* ---- MERIDIAN HEIGHTS ---- */
+  houseOfParts({ name: 'Cable Car Row House', hood: 'Meridian Hts.', tier: 'single', door: [318, -96], head: 'Hill-street row house: a two-storey bay, bracketed cornice, a tall false front',
+    liv: [{ wall: '#6f9fb8', upper: '#f0e2b8', trim: '#fbf8ee', roof: '#474d57', leaf: '#8a2f3f', accent: '#8a2f3f' }],
+    vol: { foot: rect(76, 384, -96, -500), h: 304, solids: [{ name: 'bay', poly: [[104, -96], [242, -96], [212, -50], [134, -50]], h: 254 }] },
+    parts(c){ const W = c.wall, foot = [[104, -96], [134, -50], [212, -50], [242, -96]], fish = (z0, z1) => { for(let z = z0; z < z1; z += 9) F(76, 384, z, z + 1.2, shade(W, .88), null, 0, -95.7); };
+      return [ BLK(76, 384, -96, -500, 0, 262, W, c.trim, { rows: [[36, 88], [120, 172], [198, 244]], wo: { pitch: 130 }, top: shade(c.roof, 1.05),
+        front: () => { fish(12, 258); sash(c, [[290, 346, 122, 176], [290, 346, 198, 244]], -96, 1); houseDoorway(318, -96, SC1, c.trim, c.leaf, 1); F(270, 366, 98, 105, c.accent, shade(c.accent, .7), 1, -94.6); },
+        rear: () => { sash(c, [[110, 160, 122, 176], [300, 350, 122, 176], [110, 160, 198, 244], [300, 350, 198, 244]], -500, -1); rearDoor(230, W, c.leaf, 500, 92); } }),
+        [[76, 384, -500, -114, 262, 274], () => houseParapetRoof(76, 384, -114, -500, 262, 12, 7, c.trim)], [[180, 280, -400, -300, 274, 292], () => box(180, 280, -400, -300, 264, 288, '#a9c6d2', c.trim, shade(c.trim, .8))],
+        [[76, 384, -112, -84, 262, 306], d => { slab(76, 384, 262, 296, -96, -110, c.upper || W, shade(W, .8), c.trim); if(d > 0){ F(96, 364, 270, 288, W, null, 0, -95.5); for(let a = 104; a < 360; a += 34) F(a, a + 18, 273, 285, c.accent, null, 0, -95.2); } slab(68, 392, 296, 304, -84, -112, c.trim); }],
+        [[76, 392, -96, -84, 250, 262], d => { if(d > 0) for(let a = 84; a < 382; a += 26) box(a, a + 6, -96, -86, 248, 262, c.trim, c.trim, shade(c.trim, .8)); }],
+        [[104, 242, -96, -46, 0, 258], () => { const seen = housePrism(foot, 0, 244, shade(W, 1.05), { top: c.trim }); for(const f of seen) if(Math.abs(f.nb) > 0.2){ for(const z of [34, 122, 196]) houseFaceWin(f, 0.16, 0.84, z, z + (z > 190 ? 40 : 54), c.trim); for(const z of [104, 180]) houseFaceWin(f, 0, 1, z, z + 7, c.upper || c.trim, { band: true }); houseFaceWin(f, 0, 1, 238, 244, c.trim, { band: true }); } }],
+        [[124, 176, -528, -500, 0, 36], () => acUnit(150, 0, 500)] ]; } }),
+  /* ---- MARKET DISTRICT ---- */
+  houseOfParts({ name: 'Spice Shophouse', hood: 'Market Dist.', tier: 'single', door: [230, -120], head: 'Trader\'s house: living rooms over a columned arcade, tall louvred shutters, a tiled roof',
+    liv: [{ wall: '#e8b13a', upper: '#e8b13a', trim: '#fff6e0', roof: '#a8482e', leaf: '#1f6f6a', shut: '#1f6f6a', accent: '#1f6f6a' }],
+    vol: { foot: rect(40, 420, -120, -500), h: 290, solids: [post('column 1', 52, -72, 9, 110), post('column 2', 172, -72, 9, 110), post('column 3', 288, -72, 9, 110), post('column 4', 408, -72, 9, 110)] },
+    parts(c){ const W = c.wall, col = a => [[a - 9, a + 9, -81, -63, 0, 110], () => { box(a - 9, a + 9, -81, -63, 0, 12, shade(c.trim, .9), shade(c.trim, .86), shade(c.trim, .7)); box(a - 6.5, a + 6.5, -78, -66, 12, 98, c.trim, c.trim, shade(c.trim, .8)); box(a - 9, a + 9, -81, -63, 98, 110, c.trim, c.accent, shade(c.accent, .8)); }];
+      return [ BLK(40, 420, -120, -500, 0, 110, shade(W, .92), c.trim, { rows: [[34, 88]], wo: { pitch: 120 }, front: () => { F(40, 420, 0, 34, c.accent, null, 0, -119.7); for(let a = 44; a < 418; a += 13) F(a, a + 1.2, 2, 32, shade(c.accent, 1.3), null, 0, -119.5); sash(c, [[70, 146, 40, 88], [314, 390, 40, 88]], -120, 1, { plain: true }); houseDoorway(230, -120, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[90, 150, 36, 88]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        ...[52, 172, 288, 408].map(col),
+        BLK(40, 420, -60, -500, 110, 216, W, c.trim, { rows: [[132, 190]], wo: { pitch: 110 }, front: () => { F(40, 420, 110, 120, c.trim, null, 0, -59.6); for(const a of [70, 186, 302]){ F(a + 3, a + 85, 122, 199, c.trim, shade(c.trim, .7), 1, -59.6); for(const [s0, s1] of [[a + 8, a + 43], [a + 45, a + 80]]){ F(s0, s1, 126, 194, c.shut, shade(c.shut, .7), 1, -59.3); for(let z = 130; z < 190; z += 6) F(s0 + 3, s1 - 3, z, z + 1.6, shade(c.shut, 1.25), null, 0, -59.1); } F(a + 4, a + 84, 120, 126, c.accent, null, 0, -59); } }, rear: () => sash(c, [[80, 140, 134, 190], [200, 260, 134, 190], [320, 380, 134, 190]], -500, -1, { shutter: c.shut }) }),
+        [[30, 430, -510, -50, 216, 292], () => houseHipRoof(40, 420, -60, -500, 216, 288, 12, c.roof)],
+        [[154, 206, -528, -500, 0, 36], () => acUnit(180, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Bazaar Courtyard House', hood: 'Market Dist.', tier: 'double', door: [405, -80], head: 'Merchant\'s courtyard house: a tiled gate arch between two wings, wind towers, awnings',
+    liv: [{ wall: '#d9793a', upper: '#f2c878', trim: '#fff0d0', roof: '#b0472e', leaf: '#23407a', shut: '#23407a', accent: '#23407a' }],
+    vol: { foot: rect(40, 770, -80, -500), h: 210 },
+    parts(c){ const W = c.wall, wing = (a0, a1) => [ BLK(a0, a1, -80, -500, 0, 190, W, c.trim, { rows: [[36, 88], [124, 168]], wo: { pitch: 110 }, front: () => { const m = (a0 + a1)/2; for(const s of [-1, 1]){ houseArchWin(m + s*62 - 28, m + s*62 + 28, 34, 92, -80, c.trim, 1); houseWin(m + s*62 - 24, m + s*62 + 24, 124, 168, -80, c.trim, c.trim, 1, { shutter: c.shut, plain: true }); } F(a0, a1, 104, 110, c.accent, null, 0, -79.6); for(let a = a0 + 6; a < a1 - 8; a += 18) F(a, a + 9, 105, 109, c.trim, null, 0, -79.4); }, rear: () => { const m = (a0 + a1)/2; sash(c, [[m - 30, m + 30, 124, 168]], -500, -1); if(a0 < 100) rearDoor(m, W, c.leaf, 500, 92); } }),
+          [[a0, a1, -500, -80, 190, 206], () => houseParapetRoof(a0, a1, -80, -500, 190, 16, 9, c.trim)] ];
+      const wind = a => [[a - 34, a + 34, -324, -256, 190, 292], d => { houseMass(a - 32, a + 32, -258, -322, 278, c.upper, d, 190); for(const k of [-18, 0, 18]) F(a + k - 5, a + k + 5, 226, 268, '#3a2a24', null, 0, (d > 0 ? -258 : -322) + 0.4*d); const e = FLANK_RIGHT ? a + 32 : a - 32, s = FLANK_RIGHT ? .4 : -.4; for(const k of [-18, 0, 18]) S(e + s, -290 + k - 5, -290 + k + 5, 226, 268, '#33251f'); box(a - 36, a + 36, -326, -254, 278, 288, c.trim, c.trim, shade(c.trim, .8)); }];
+      return [ ...wing(40, 300), ...wing(510, 770), wind(130), wind(680),
+        BLK(300, 510, -110, -440, 0, 148, c.upper, c.trim, { front: () => { houseArch(405, -110, 96, 74, 36, c.accent); houseArch(405, -109.6, 96, 62, 27, c.trim); for(let k = 0; k <= 10; k++){ const t = Math.PI*k/10; faceCircle(405 + 68*Math.cos(t), -109, 96 + 31*Math.sin(t), 3.4, '#f2c23a', null, 0); } }, rear: () => sash(c, [[340, 470, 40, 96]], -440, -1, { plain: true }) }),
+        [[300, 510, -440, -110, 148, 162], () => houseParapetRoof(300, 510, -110, -440, 148, 14, 9, c.trim)],
+        [[340, 470, -110, -79, 0, 97], d => { if(d > 0) { houseMass(352, 458, -80, -110, 104, c.trim, 1); T(352, 458, -110, -80, 104, shade(c.trim, .94)); houseDoorway(405, -80, SC1, c.trim, c.leaf, 1); } else houseMass(352, 458, -80, -110, 104, c.trim, -1); }],
+        [[614, 666, -528, -500, 0, 36], () => acUnit(640, 0, 500)] ]; } }),
+  /* ---- SCOOTER ROW ---- */
+  houseOfParts({ name: 'Volt Loft', hood: 'Scooter Row', tier: 'single', door: [130, -110], head: 'Stacked black boxes edged in light, a glazed workshop, panels on the roof',
+    liv: [{ wall: '#2b2f38', upper: '#3a3f4b', trim: '#11141a', roof: '#22252c', leaf: '#23e0d0', accent: '#23e0d0' }],
+    vol: { foot: rect(40, 420, -110, -500), h: 256, solids: [{ name: 'charger', poly: rect(396, 416, -40, -58), h: 60, prop: true }] },
+    parts(c){ const W = c.wall, U = c.upper, N = c.accent, edge = (a0, a1, z, b, d) => { F(a0, a1, z, z + 4, N, null, 0, b + .5*d); F(a0, a1, z - 3, z, 'rgba(255,255,255,.35)', null, 0, b + .4*d); };
+      return [ BLK(40, 420, -110, -500, 0, 118, W, c.trim, { rows: [[36, 90]], wo: { pitch: 140, plain: true }, front: () => { houseSteelWin(196, 396, 10, 100, -110, c.trim, 1, 5, 2); houseDoorway(130, -110, SC1, c.trim, c.leaf, 1); edge(84, 176, 100, -110, 1); }, rear: () => { houseSteelWin(200, 390, 30, 96, -500, c.trim, -1, 5, 2); rearDoor(110, W, shade(N, .7), 500, 92); }, top: shade(W, 1.15) }),
+        BLK(70, 440, -60, -420, 118, 226, U, c.trim, { rows: [[144, 200]], wo: { pitch: 120, plain: true, w: 56 }, front: () => { houseSteelWin(96, 290, 140, 206, -60, c.trim, 1, 4, 1); for(let k = 0; k < 4; k++) F(316 + k*28, 330 + k*28, 134, 212, k % 2 ? N : shade(U, 1.3), null, 0, -59.5); edge(70, 440, 118, -60, 1); edge(70, 440, 220, -60, 1); }, rear: () => { houseSteelWin(120, 380, 142, 202, -420, c.trim, -1, 6, 1); edge(70, 440, 220, -420, -1); }, side: () => { const e = FLANK_RIGHT ? 440 : 70, s = FLANK_RIGHT ? .5 : -.5; S(e + s, -420, -60, 118, 122, N); S(e + s, -420, -60, 220, 224, N); }, top: shade(c.roof, 1.1) }),
+        ...[0, 1, 2].map(k => { const b = -130 - k*100; return [[110, 400, b - 70, b, 226, 254], () => { const q = [[110, b, 230], [400, b, 230], [400, b - 66, 252], [110, b - 66, 252]]; houseFace([[110, b - 66, 226], [400, b - 66, 226], [400, b - 66, 252], [110, b - 66, 252]], [255, b - 30, 230], '#3a3f46'); poly(q.map(p => P(p[0], p[1], p[2])), '#1f3558', '#8fa3b8', 1.4); for(let t = 1; t < 6; t++){ const a = 110 + 290*t/6; poly([P(a, b, 230.4), P(a, b - 66, 252.4)], null, '#8fa3b8', 1); } }]; }),
+        [[396, 416, -58, -40, 0, 62], () => { box(398, 414, -56, -42, 0, 56, N, '#e9edf2', '#c3c9d2'); F(401, 411, 34, 48, '#1a2430', null, 0, state.back ? -56.3 : -41.7); }],
+        [[154, 206, -528, -500, 0, 36], () => acUnit(180, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Kickstand Duplex', hood: 'Scooter Row', tier: 'double', door: [300, -90], head: 'Two bright boxes leaning on a stair of glass, scooters under the overhang',
+    liv: [{ wall: '#2b2f38', upper: '#ff3f8e', trim: '#f4f6fa', roof: '#2a2d35', leaf: '#ffd23f', accent: '#ffd23f' }],
+    vol: { foot: rect(40, 770, -90, -500), h: 244 },
+    parts(c){ const W = c.wall, U = c.upper, N = c.accent;
+      return [ BLK(40, 770, -90, -500, 0, 112, W, c.trim, { rows: [[34, 88]], wo: { pitch: 130, plain: true }, front: () => { houseSteelWin(70, 210, 14, 92, -90, c.trim, 1, 4, 2); houseDoorway(300, -90, SC1, c.trim, c.leaf, 1); F(520, 750, 0, 100, shade(W, .7), null, 0, -89.6); for(let k = 0; k < 4; k++){ const a = 540 + k*52; F(a, a + 30, 16, 20, k % 2 ? U : N, null, 0, -88.8); F(a + 26, a + 30, 16, 52, '#c9ced6', null, 0, -88.7); F(a + 18, a + 34, 50, 54, '#c9ced6', null, 0, -88.6); faceCircle(a + 3, -88.6, 9, 7, '#15181d', '#c9ced6', 1.6); faceCircle(a + 30, -88.5, 9, 7, '#15181d', '#c9ced6', 1.6); } }, rear: () => { houseSteelWin(100, 300, 30, 92, -500, c.trim, -1, 5, 2); houseSteelWin(520, 700, 30, 92, -500, c.trim, -1, 5, 2); rearDoor(410, W, shade(N, .8), 500, 92); }, top: shade(c.roof, 1.2) }),
+        BLK(40, 340, -56, -440, 112, 216, U, c.trim, { rows: [[138, 190]], wo: { pitch: 120, plain: true, w: 54 }, front: () => { houseSteelWin(74, 306, 136, 194, -56, c.trim, 1, 4, 1); F(40, 340, 112, 117, c.trim, null, 0, -55.6); }, rear: () => houseSteelWin(80, 300, 138, 192, -440, c.trim, -1, 4, 1), top: shade(c.roof, 1.1) }),
+        BLK(340, 440, -120, -400, 112, 236, '#4a6272', c.trim, { front: () => houseSteelWin(346, 434, 118, 230, -120, c.trim, 1, 3, 4), rear: () => houseSteelWin(346, 434, 118, 230, -400, c.trim, -1, 3, 4), top: shade(c.roof, 1.2) }),
+        BLK(440, 770, -44, -470, 112, 202, c.trim, W, { rows: [[134, 180]], wo: { pitch: 120, plain: true, w: 54 }, front: () => { houseSteelWin(470, 610, 132, 182, -44, W, 1, 3, 1); for(let k = 0; k < 5; k++) F(640 + k*22, 652 + k*22, 122, 192, [U, N, W, U, N][k], null, 0, -43.5); }, rear: () => houseSteelWin(480, 730, 134, 182, -470, W, -1, 5, 1), top: shade(c.roof, 1.1) }),
+        [[304, 356, -528, -500, 0, 36], () => acUnit(330, 0, 500)] ]; } }),
+  /* ---- THE BLUFFS: the hills' big houses ---- */
+  houseOfParts({ name: 'Cliffside Lodge', hood: 'The Bluffs', tier: 'double', door: [250, -100], head: 'Hillside lodge: stone and cedar, a glazed prow under a great gable, a stone chimney',
+    liv: [{ wall: '#8a5f42', trim: '#3a2c22', roof: '#3f4a4a', leaf: '#8a2f24', accent: '#8a2f24', stone: '#9a958a' }],
+    vol: { foot: rect(40, 770, -100, -500), h: 280, solids: [{ name: 'prow', poly: rect(360, 640, -40, -100), h: 230 }] },
+    parts(c){ const W = c.wall, stone = (a0, a1, b, d) => { F(a0, a1, 0, 44, c.stone, null, 0, b + .2*d); for(let z = 3, r = 0; z < 40; z += 13, r++) for(let a = a0 + 3 + (r % 2)*14; a < a1 - 20; a += 30) F(a, a + 22, z, z + 9, shade(c.stone, .86 + .3*natHash((r*77 + Math.round(a)) >>> 0)), null, 0, b + .4*d); }, logs = (a0, a1, z0, z1, b, d) => { for(let z = z0; z < z1; z += 9) F(a0, a1, z, z + 1.4, shade(W, .8), null, 0, b + .2*d); };
+      const chim = [[660, 716, -340, -276, 150, 344], () => { box(660, 716, -338, -278, 150, 330, shade(c.stone, 1.12), c.stone, shade(c.stone, .8)); box(656, 720, -342, -274, 330, 340, '#6f6a60', '#625d54', '#544f47'); }];
+      return [ BLK(40, 770, -100, -500, 0, 150, W, c.trim, { rows: [[56, 108]], wo: { pitch: 110 }, front: () => { logs(40, 770, 46, 150, -100, 1); stone(40, 770, -100, 1); sash(c, [[78, 160, 56, 112], [672, 740, 56, 112]], -100, 1); houseDoorway(250, -100, SC1, c.trim, c.leaf, 1); }, rear: () => { logs(40, 770, 46, 150, -500, -1); stone(40, 770, -500, -1); sash(c, [[90, 190, 56, 112], [400, 500, 56, 112], [600, 700, 56, 112]], -500, -1); rearDoor(290, W, c.leaf, 500, 92); } }),
+        [[24, 786, -516, -84, 150, 266], () => houseGableRoof(40, 770, -100, -500, 150, 262, 15, c.roof, W)], chim,
+        ...[[180, -62], [318, -62]].map(([a, b]) => housePostPart(a, b, 0, 116, 6, c.trim)), [[166, 332, -100, -50, 116, 150], () => { houseProfileRoof(170, 328, [[-52, 118], [-100, 140]], 0, c.roof, W, { ext0: false, ext1: false, noEnds: true, noStrips: true, seams: 22 }); }],
+        BLK(360, 640, -40, -100, 0, 140, W, c.trim, { front: () => { stone(360, 640, -40, 1); houseSteelWin(384, 616, 48, 138, -40, c.trim, 1, 4, 1); } }),
+        [[340, 660, state.back ? -84 : -300, -20, 140, 290], d => { if(d < 0){ houseFrontGable(360, 640, -40, -100, 140, 276, 16, c.roof, W, -1); return; } houseFrontGable(360, 640, -40, -100, 140, 276, 16, c.roof, W, 1, { back0: true, barge: c.trim, gable: '#3f525c', valley: [-100, -300] }); for(const [a, z] of [[384, 164], [442, 220], [500, 270], [558, 220], [616, 164]]) F(a - 2.5, a + 2.5, 140, z - 2, c.trim, null, 0, -39); F(364, 636, 140, 147, c.trim, null, 0, -38.8); poly([P(404, -39.2, 150), P(438, -39.2, 150), P(438, -39.2, 210), P(404, -39.2, 176)], 'rgba(200,228,238,.3)'); poly([P(504, -39.2, 150), P(554, -39.2, 150), P(554, -39.2, 216), P(504, -39.2, 262)], 'rgba(200,228,238,.22)'); }],
+        [[540, 592, -528, -500, 0, 36], () => acUnit(550, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Crestline Lookout', hood: 'The Bluffs', tier: 'single', door: [150, -110], head: 'Shingled cottage with a lookout tower: a glazed room up top under a pointed roof',
+    liv: [{ wall: '#a9b4b0', trim: '#fbf8ef', roof: '#46525a', leaf: '#23506b', accent: '#23506b', stone: '#a39c8e' }],
+    vol: { foot: rect(36, 290, -110, -490), h: 236, solids: [{ name: 'tower', poly: houseRing(352, -200, 72, 8), h: 400 }] },
+    parts(c){ const W = c.wall, R8 = r => houseRing(352, -200, r, 8);
+      return [ BLK(36, 290, -110, -490, 0, 124, W, c.trim, { rows: [[36, 92]], wo: { pitch: 110 }, front: () => { for(let z = 12; z < 122; z += 8) F(36, 290, z, z + 1, shade(W, .87), null, 0, -109.7); sash(c, [[52, 92, 38, 92], [212, 266, 38, 92]], -110, 1); houseDoorway(150, -110, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[70, 130, 38, 92]], -490, -1); rearDoor(220, W, c.leaf, 490, 92); } }),
+        [[24, 300, -502, -98, 124, 238], () => houseHipRoof(36, 290, -110, -490, 124, 234, 11, c.roof)],
+        [[272, 432, -280, -120, 0, 404], () => { for(const f of housePrism(R8(72), 0, 34, c.stone, { top: false })) houseFaceWin(f, 0, 1, 30, 34, c.trim, { band: true }); for(const f of housePrism(R8(70), 34, 236, W, { top: false })){ for(let z = 44; z < 230; z += 9) houseFaceWin(f, 0, 1, z, z + 1, shade(W, .84), { band: true }); if(Math.abs(f.nb) > 0.5) for(const z of [66, 154]) houseFaceWin(f, 0.24, 0.76, z, z + 50, c.trim); }
+          housePrism(R8(82), 236, 244, c.trim); for(const f of housePrism(R8(68), 244, 302, c.trim, { top: false })) houseFaceWin(f, 0.12, 0.88, 252, 294, c.trim, { plain: true }); houseCone(352, -200, 88, 8, 302, 388, c.roof); ball(352, -200, 394, 5, c.accent); }],
+        [[38, 90, -518, -490, 0, 36], () => acUnit(64, 0, 490)] ]; } }),
+  /* ---- LITTLE HARBOR ---- */
+  houseOfParts({ name: 'Harbor Captain\'s House', hood: 'Little Harbor', tier: 'single', door: [230, -90], head: 'Captain\'s square house: a columned door, a low hip and a widow\'s walk to watch the boats from',
+    liv: [{ wall: '#dfe5e3', trim: '#ffffff', roof: '#48525a', leaf: '#1f3f63', shut: '#1f3f63', accent: '#1f3f63' }],
+    vol: { foot: rect(52, 408, -90, -480), h: 318 },
+    parts(c){ const W = c.wall, H = 208, lap = (b, d) => { for(let z = 12; z < H - 8; z += 7) F(52, 408, z, z + 1, shade(W, .89), null, 0, b + .2*d); };
+      return [ BLK(52, 408, -90, -480, 0, H, W, c.trim, { rows: [[34, 90], [124, 178]], wo: { pitch: 110 }, front: () => { lap(-90, 1); F(52, 408, H - 12, H, c.trim, shade(c.trim, .8), 1, -89.4); for(const a of [52, 400]) F(a, a + 8, 10, H - 12, c.trim, null, 0, -89.3); sash(c, [[90, 136, 36, 92], [324, 370, 36, 92], [90, 136, 124, 180], [207, 253, 124, 180], [324, 370, 124, 180]], -90, 1, { shutter: c.shut }); houseDoorway(230, -90, SC1, c.trim, c.leaf, 1); }, rear: () => { lap(-480, -1); sash(c, [[90, 136, 124, 180], [207, 253, 124, 180], [324, 370, 124, 180], [90, 136, 36, 92]], -480, -1); rearDoor(290, W, c.leaf, 480, 92); } }),
+        housePostPart(180, -56, 0, 100, 5, c.trim), housePostPart(280, -56, 0, 100, 5, c.trim), [[168, 292, -83, -46, 100, 114], () => box(168, 292, -83, -46, 100, 112, shade(c.roof, 1.1), c.trim, shade(c.trim, .8))],
+        [[38, 422, -494, -76, H, 262], () => houseMansard(40, 420, -78, -492, H, 262, 108, c.roof, shade(c.roof, 1.15))],
+        [[148, 312, -384, -186, 262, 324], d => houseRailRing(150, 310, -382, -188, 262, 18, c.trim, { mid: () => { houseMass(200, 260, -254, -316, 292, c.trim, d, 262); houseWin(212, 248, 268, 286, d > 0 ? -254 : -316, c.trim, c.trim, d, { plain: true }); houseHipRoof(200, 260, -254, -316, 292, 316, 6, c.roof); } })],
+        [[164, 216, -508, -480, 0, 36], () => acUnit(190, 0, 480)] ]; } }),
+  houseOfParts({ name: 'Net Loft House', hood: 'Little Harbor', tier: 'single', door: [118, -84], head: 'Boatshed home: board and batten, the loft\'s hoist beam, floats hung on the wall',
+    liv: [{ wall: '#b8432f', trim: '#f7f3e8', roof: '#59616a', leaf: '#1f3f63', accent: '#1f3f63' }],
+    vol: { foot: rect(56, 404, -84, -500), h: 306, solids: [{ name: 'traps', poly: rect(336, 396, -40, -72), h: 40, prop: true }] },
+    parts(c){ const W = c.wall, bat = (b, d, z1) => { for(let a = 62; a < 402; a += 15) F(a, a + 2, 10, z1, shade(W, .82), null, 0, b + .2*d); };
+      return [ BLK(56, 404, -84, -500, 0, 142, W, c.trim, { rows: [[40, 96]], wo: { pitch: 110 }, front: () => { bat(-84, 1, 142); houseDoorway(118, -84, SC1, c.trim, c.leaf, 1); F(190, 330, 0, 108, c.trim, shade(c.trim, .7), 1, -83.6); for(const a of [196, 262]){ F(a, a + 62, 4, 102, c.accent, shade(c.accent, .7), 1, -83.3); poly([P(a + 4, -83, 8), P(a + 10, -83, 8), P(a + 58, -83, 98), P(a + 52, -83, 98)], c.trim); }
+            [['#f2c23a', 30], ['#f7f3e8', 52], ['#e8703a', 76], ['#f2c23a', 98]].forEach(([k, z], i) => { faceCircle(352 + (i % 2)*24, -83, z, 8.5, k, shade(k, .7), 1.2); }); }, rear: () => { bat(-500, -1, 142); sash(c, [[90, 150, 40, 96]], -500, -1); rearDoor(300, W, c.leaf, 500, 92); } }),
+        [[44, 416, -512, -72, 142, 304], d => { houseFrontGable(56, 404, -84, -500, 142, 300, 11, c.roof, W, d, { barge: c.trim }); const b = d > 0 ? -84 : -500; for(let a = 92; a < 372; a += 15){ const h = 158*(1 - Math.abs(a - 230)/174); F(a, a + 2, 142, 142 + h - 8, shade(W, .82), null, 0, b + .3*d); } houseWin(200, 260, 172, 228, b, c.trim, c.trim, d); }],
+        [[225, 235, -84, -36, 252, 262], d => { if(d > 0){ box(225, 235, -84, -38, 252, 262, '#7a5a40', '#6b4d36', '#583f2c'); F(229, 231, 206, 252, '#3a3a3e', null, 0, -42); ball(230, -42, 204, 4, '#3a3a3e'); } }],
+        [[336, 396, -72, -40, 0, 42], () => { for(const [a, z] of [[336, 0], [368, 0], [352, 20]]){ box(a, a + 28, -70, -44, z, z + 19, '#c2a56a', '#a88c56', '#8f7646'); } }],
+        [[174, 226, -528, -500, 0, 36], () => acUnit(200, 0, 500)] ]; } }),
+  /* ---- PALM GARDENS ---- */
+  houseOfParts({ name: 'Orangery Villa', hood: 'Palm Gardens', tier: 'double', door: [405, -90], head: 'Garden villa: two tiled wings either side of a domed glass orangery',
+    liv: [{ wall: '#f2a7a0', trim: '#fff6e8', roof: '#b8523a', leaf: '#1f7a6a', shut: '#1f7a6a', accent: '#1f7a6a' }],
+    vol: { foot: rect(40, 770, -90, -490), h: 236 },
+    parts(c){ const W = c.wall, wing = (a0, a1) => [ BLK(a0, a1, -90, -490, 0, 168, W, c.trim, { rows: [[34, 90], [112, 156]], wo: { pitch: 110 }, front: () => { const m = (a0 + a1)/2; for(const s of [-1, 1]){ houseArchWin(m + s*58 - 26, m + s*58 + 26, 30, 92, -90, c.trim, 1); houseWin(m + s*58 - 20, m + s*58 + 20, 116, 156, -90, c.trim, c.trim, 1, { shutter: c.shut }); } F(a0, a1, 101, 106, c.trim, null, 0, -89.6); }, rear: () => { const m = (a0 + a1)/2; sash(c, [[m - 70, m - 26, 114, 156], [m + 26, m + 70, 114, 156]], -490, -1); if(a0 < 100) rearDoor(m, W, c.leaf, 490, 92); } }),
+          [[a0 - 11, a1 + 11, -501, -79, 168, 238], () => houseHipRoof(a0, a1, -90, -490, 168, 234, 11, c.roof)] ];
+      return [ ...wing(40, 290), ...wing(520, 770),
+        BLK(290, 520, -90, -430, 0, 124, c.trim, c.trim, { front: () => { for(const a of [326, 484]) houseArchWin(a - 24, a + 24, 16, 106, -90, c.accent, 1); houseArch(405, -90, 94, 46, 18, c.accent); houseDoorway(405, -90, SC1, c.trim, c.leaf, 1); F(290, 520, 116, 124, shade(c.trim, .92), shade(c.trim, .7), 1, -89.4); }, rear: () => { for(const a of [340, 405, 470]) houseArchWin(a - 24, a + 24, 16, 106, -430, c.accent, -1); }, top: shade(c.trim, .95) }),
+        [[303, 507, -362, -158, 124, 262], () => { housePrism(houseRing(405, -260, 98, 12), 124, 140, c.accent); houseDome(405, -260, 92, 100, 5, 12, c.trim, () => true, 140); ball(405, -260, 244, 5, c.accent); }],
+        [[640, 692, -518, -490, 0, 36], () => acUnit(640, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Banyan Bungalow', hood: 'Palm Gardens', tier: 'single', door: [230, -130], head: 'Deep-verandaed garden bungalow: a tall two-pitch roof, a vent cupola, ferns on the rail',
+    liv: [{ wall: '#6fc2a8', trim: '#fffaf0', roof: '#8a4a3a', leaf: '#d9487a', accent: '#d9487a', deck: '#b98a5e' }],
+    vol: { foot: rect(76, 384, -130, -470), h: 262, solids: [46, 138, 322, 414].map((a, i) => post('post ' + i, a, -60, 6, 100)) },
+    parts(c){ const W = c.wall, fern = a => [[a - 12, a + 12, -72, -48, 62, 92], () => { for(let k = 0; k < 5; k++) ball(a - 8 + k*4, -60, 70 + (k % 2)*6, 7, k % 2 ? '#4f8f4a' : '#63a558'); }];
+      return [ [[36, 424, -510, -50, 0, 6], () => box(36, 424, -510, -50, 0, 5, c.deck, shade(c.deck, .8), shade(c.deck, .66))],
+        BLK(76, 384, -130, -470, 6, 124, W, c.trim, { rows: [[40, 94]], wo: { pitch: 100 }, front: () => { for(let a = 82; a < 382; a += 12) F(a, a + 1.4, 12, 122, shade(W, .86), null, 0, -129.7); sash(c, [[98, 158, 38, 94], [302, 362, 38, 94]], -130, 1, { shutter: c.leaf }); houseDoorway(230, -130, SC1, c.trim, c.leaf, 1); }, rear: () => { sash(c, [[98, 158, 38, 94], [210, 260, 38, 94]], -470, -1); rearDoor(320, W, c.leaf, 470, 92); } }),
+        ...[[46, -500], [414, -500], [46, -280], [414, -280], [46, -60], [138, -60], [322, -60], [414, -60]].map(([a, b]) => housePostPart(a, b, 5, 104, 4.5, c.trim)),
+        ...[[50, 134], [326, 410]].map(([a0, a1]) => [[a0, a1, -62, -58, 5, 40], () => { F(a0, a1, 36, 40, c.trim, null, 0, -60); for(let a = a0 + 4; a < a1; a += 9) F(a, a + 2, 6, 37, c.trim, null, 0, -60); }]), fern(92), fern(368),
+        [[30, 430, -516, -44, 104, 150], () => houseMansard(32, 428, -46, -514, 104, 142, 70, c.roof, shade(c.roof, .9))],
+        [[100, 360, -446, -114, 142, 250], () => houseHip(106, 354, -120, -440, 144, 246, 0, shade(c.roof, 1.04))],
+        [[206, 254, -304, -256, 232, 282], d => { houseMass(212, 248, -262, -298, 262, c.trim, d, 232); for(const z of [240, 247, 254]) F(216, 244, z, z + 3, shade(c.accent, .8), null, 0, (d > 0 ? -262 : -298) + .4*d); houseHipRoof(212, 248, -262, -298, 262, 280, 5, c.roof); }] ]; } }),
+  /* ---- THE STRAND: the coast rows ---- */
+  houseOfParts({ name: 'Surf Shack', hood: 'University', tier: 'single', door: [300, -120], head: 'Beach shack: one tilted tin roof, bright boards, surfboards on the wall',
+    liv: [{ wall: '#3aa6a0', upper: '#ffe08a', trim: '#fffaf0', roof: '#c9ced2', leaf: '#ff6f4f', accent: '#ff6f4f', deck: '#c49a68' }],
+    vol: { foot: rect(70, 390, -120, -440), h: 176, solids: [post('post 1', 84, -56, 5, 120), post('post 2', 376, -56, 5, 120)] },
+    parts(c){ const W = c.wall, bds = (b, d, z1) => { for(let z = 14, i = 0; z < z1; z += 13, i++) F(70, 390, z, z + 1.4, shade(W, .84), null, 0, b + .2*d); };
+      return [ [[66, 394, -120, -46, -1, 0], () => box(66, 394, -120, -46, 0, 5, c.deck, shade(c.deck, .8), shade(c.deck, .66))],
+        [[70, 390, -440, -120, 0, 118], d => { houseMass(70, 390, -120, -440, 112, W, d); houseSideWins(70, 390, -120, -440, [[40, 92]], c.trim, { pitch: 110 }); if(d > 0){ F(70, 390, 112, 158, c.upper, shade(c.upper, .7), 1, -119.9); bds(-120, 1, 112); houseWin(96, 196, 40, 96, -120, c.trim, c.trim, 1, { box: c.accent }); houseDoorway(300, -120, SC1, c.trim, c.leaf, 1); [['#ffd23f', 212], ['#ff6f4f', 232]].forEach(([k, a]) => { const pts = []; for(let i = 0; i <= 14; i++){ const t = i/14*Math.PI*2; pts.push(P(a + 8*Math.sin(t), -119, 52 + 42*Math.cos(t))); } poly(pts, k, shade(k, .7), 1); F(a - 1, a + 1, 14, 90, '#fffaf0', null, 0, -118.8); }); } else { bds(-440, -1, 112); sash(c, [[100, 180, 40, 92]], -440, -1); rearDoor(300, W, c.leaf, 440, 92); } }],
+        housePostPart(84, -56, 5, 146, 4, c.trim), housePostPart(376, -56, 5, 146, 4, c.trim),
+        [[52, 408, -458, -40, 112, 180], () => houseProfileRoof(70, 390, [[-44, 172], [-440, 112]], 14, c.roof, c.upper, { seams: 24, noStrips: true, barge: c.accent })] ]; } }),
+  houseOfParts({ name: 'Boardwalk Shop-House', hood: 'Market Dist.', tier: 'single', door: [110, -60], head: 'Home over the shop: a striped awning, a big window, a curved gable against the sky',
+    liv: [{ wall: '#e88a5a', upper: '#fff0cc', trim: '#fffaf0', roof: '#6a5a58', leaf: '#23627a', accent: '#23627a' }],
+    vol: { foot: rect(30, 430, -60, -500), h: 262 },
+    parts(c){ const W = c.wall;
+      return [ BLK(30, 430, -60, -500, 0, 212, W, c.trim, { rows: [[36, 88], [134, 186]], wo: { pitch: 120 }, top: shade(c.roof, 1.1), front: () => { F(30, 430, 0, 112, c.accent, null, 0, -59.8); F(174, 410, 28, 88, c.trim, shade(c.trim, .7), 1, -59.6); F(180, 404, 32, 84, '#34424b', null, 0, -59.4); F(180, 404, 62, 84, 'rgba(170,205,220,.38)', null, 0, -59.3); for(const a of [254, 330]) F(a - 1.5, a + 1.5, 32, 84, c.trim, null, 0, -59.2); houseDoorway(110, -60, SC1, c.trim, c.leaf, 1); for(const a of [66, 194, 322]) houseWin(a, a + 72, 134, 190, -60, c.trim, c.trim, 1, { box: c.accent }); }, rear: () => { sash(c, [[80, 150, 134, 186], [300, 370, 134, 186]], -500, -1); rearDoor(230, W, c.leaf, 500, 92); } }),
+        [[30, 430, -500, -76, 212, 224], () => houseParapetRoof(30, 430, -76, -500, 212, 12, 8, c.trim)], [[180, 280, -380, -280, 224, 240], () => box(180, 280, -380, -280, 214, 238, '#a9c6d2', c.trim, shade(c.trim, .8))],
+        [[30, 430, -76, -60, 212, 266], d => { const pts = []; for(let k = 0; k <= 16; k++){ const t = k/16; pts.push([30 + 400*t, 218 + 44*Math.pow(Math.sin(Math.PI*t), 1.6)]); } const b = d > 0 ? -60 : -76; for(let k = 0; k < 16; k++) poly([P(pts[k][0], -60, pts[k][1]), P(pts[k + 1][0], -60, pts[k + 1][1]), P(pts[k + 1][0], -76, pts[k + 1][1]), P(pts[k][0], -76, pts[k][1])], c.trim); poly([P(30, b, 212), ...pts.map(p => P(p[0], b, p[1])), P(430, b, 212)], d > 0 ? c.upper : shade(W, .93), shade(W, .6), 1.2); if(d > 0) faceCircle(230, -59.4, 236, 12, c.accent, c.trim, 2); }],
+        [[164, 420, -60, -14, 88, 114], d => { if(d < 0) return; const n = 10, w = 256/n; for(let k = 0; k < n; k++){ const a = 164 + k*w, q = k % 2 ? c.trim : c.leaf; poly([P(a, -59, 112), P(a + w, -59, 112), P(a + w, -16, 96), P(a, -16, 96)], q, null); F(a, a + w, 88, 96, shade(q, .9), null, 0, -16); } const e = FLANK_RIGHT ? 420 : 164; poly([P(e, -59, 112), P(e, -16, 96), P(e, -59, 96)], shade(c.trim, .8)); }],
+        [[84, 136, -528, -500, 0, 36], () => acUnit(110, 0, 500)] ]; } }),
+  ];
+}
 
 /* ================= THE YARD FENCE (bulk fix, 2026-09-21) =================
    Sir: "houses with fences don't have a fence around their entire yard."
@@ -200537,6 +200808,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     houseProp('ac unit', () => acUnit(320, 0, 480));
   }
 },
+...hoodHouses(),   // (the city past the Flats: THE HOODS' OWN HOUSES)
 {
   name:'Oia Cycladic House', hood:'The Flats', tier:'single', sc:CITY_HOUSE_SC, ww:HOUSE_SINGLE, dd:HOUSE_DEPTH_LAB,
   head:'Cycladic: whitewashed cubes, blue dome, outside stair, roof terrace',
@@ -247290,15 +247562,18 @@ class WorldScene extends Phaser.Scene {
   queuePlanHomes(vq, cullSpan){
     const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
     const near = [], bx = this.botX, by = this.botY, fix = new Map(), he = [[bx - 6, by - 6], [bx + 6, by - 6], [bx + 6, by + 6], [bx - 6, by + 6]], on = this.ow && this.ow.on && !this.ow.deck;
-    const see = p => { p.key = p.key0; near.push(p); }, yards = [];   // (each frame from the settled keys: planOrder)
-    for(const h of planHomes(grid).list){
+    const see = p => { p.key = p.key0; near.push(p); }, yards = [], plants = [], span = cullSpan + 1200;   // (each frame from the settled keys: planOrder)
+    for(const rec of planHomes(grid).recs){ const bb = rec.b.bb; if(bb[0] > this.camX + span || bb[2] < this.camX - span || bb[1] > this.camY + span || bb[3] < this.camY - span) continue;
+      if(rec.dress) rec.dress();
+      for(const p of rec.plants) if(Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400) plants.push(p);
+      for(const h of rec.homes){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
       if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, 420)) see(h);
       if(!h.yard) continue; yards.push(h);
       for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
       for(const p of h.yard.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) see(p);
-    }
-    const plants = planHomes(grid).garden.filter(p => Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400); for(const p of plants) see(p);
+    } }
+    for(const p of plants) see(p);
     /* (what he is before goes under him, what he is behind over him, and the rest kept in order round them) */
     if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
@@ -290903,7 +291178,7 @@ function plLots(P){
    THE ORDER on lots at every angle: planOrder -- by which really stands in front, never by middles alone.
    Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
    (hoodShopLab: e, u.start), its scale h.sh.sc. */
-const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
+const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
   /* most: how far back a yard may run; least: less than this is no yard; slant: how much deeper one side may be; clear: kept from any other lot;
      share: how many of the houses with the room have one */
   yard: { most: 440, first: 260, least: 130, slant: 220, clear: 28, share: 0.85, inset: 9 },
@@ -290930,9 +291205,119 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5
     paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
              { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
              { wall: "#7f8f2f", alt: "#e0d08e", door: "#4b2a5c", roof: "#40392f" }, { wall: "#16707f", alt: "#dcc98c", door: "#c9572a", roof: "#30383a" } ],
-    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] } } };
+    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] },
+  "Warehouse Dist.": {   // (rust, gunmetal, safety yellow and oxidised green: works made over into homes)
+    gap: [40, 120], yard: ["grill", "binsM", "stumps", "tank", "rainbarrel", "table", "quarterpipe", "pbench", "compost"],
+    kin: [ { n: "works", one: ["Sawtooth Loft", "Silo House"], two: ["Foundry House"] },
+           { n: "docks", one: ["Dockside Container House", "Silo House", "Sawtooth Loft"], two: ["Foundry House"] },
+           { n: "workers' rows", one: ["Elmhurst Foursquare", "Bywater Shotgun", "Silo House"], two: ["Foundry House"] } ],
+    trim: "#e6e0d2",
+    paint: [ { wall: "#a8502c", alt: "#d8a23a", door: "#2b3a44", roof: "#4a4f55" }, { wall: "#59656f", alt: "#c9ced2", door: "#e0a51e", roof: "#33393f" },
+             { wall: "#4f7f6c", alt: "#c3d1bd", door: "#b4442a", roof: "#40464b" }, { wall: "#c98a1e", alt: "#3a4148", door: "#2b3036", roof: "#54585c" },
+             { wall: "#7b3b32", alt: "#b9a48c", door: "#3f7f78", roof: "#3b3d42" }, { wall: "#9aa3a4", alt: "#c65a2e", door: "#c65a2e", roof: "#4c5358" } ],
+    keep: ["plb45638,40879", "plb44662,38568", "plb52553,39022", "plb50808,49478", "plb47298,33124", "plb41165,38034", "plb41546,42690", "plb34749,43645", "plb34782,41366", "plb35382,46944", "plb47438,45900", "plb45442,43460", "plb54216,42934", "plb52712,32139", "plb29903,33980", "plb30190,30060"],
+    hold: [[38144, 41077, 37776, 41163, 37712, 40895, 38081, 40808]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  /*HOODS*/} };
+/* THE LOTS, WORKED OUT (tools/bake_homes.js writes this between its marks; never by hand): each block's sig and its lots' records (planHomes'
+   lotOf), so the boot does not lay out the whole city. A block whose sig no longer fits is laid out live: slower, never wrong. */
+/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Beacon Hill Georgian","Gambrel Dutch Colonial","Nantucket Cape","Cranberry Saltbox","Driftwood Craftsman","Pasadena Airplane Bungalow","Wickham Gothic Cottage","Rosewood Queen Anne","Hollyhock Storybook","Lafayette Second Empire","Heron Tudor","Watch Hill Shingle Cottage","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse"], lots: {
+"plb31126,39416":[-628575064,[0,0,1,1,312293,391129,-266132,0,0],[1,0,0,1,295106,398943,-240739,1,0]],
+"plb35690,38310":[2043364761],
+"plb27490,35301":[-555177246],
+"plb39053,34432":[560697007,[2,0,0,0,393013,345232,176092,3,0],[1,0,1,0,391351,353868,176092,5,0]],
+"plb38289,29759":[-1918111947,[2,0,2,1,386208,291926,176128,2,0]],
+"plb41837,30884":[1858338983,[2,0,0,1,415631,304480,8538,0,0]],
+"plb41452,27784":[-530591966],
+"plb44488,29851":[-1341028266],
+"plb49217,30539":[1669016724,[0,1,0,0,495685,299237,-1115,1,0],[2,0,0,0,502651,306455,154963,4,0]],
+"plb49968,34117":[1805711473,[2,0,2,1,502982,333412,161735,2,0]],
+"plb53525,34902":[-1393158707,[2,0,2,0,544532,350503,-313286,5,0],[1,0,1,1,525389,344756,111,2,0],[0,0,0,0,519383,349394,-154938,3,1]],
+"plb49201,37628":[1427795235,[1,1,1,1,500259,361966,164449,3,0],[2,1,0,0,499472,371322,158275,0,0],[0,0,0,1,493065,384790,285966,3,0],[1,0,0,1,487666,386321,289085,5,0],[2,0,0,0,483992,359955,11072,2,0],[0,1,1,1,481476,380847,-148391,4,0],[1,1,0,0,482330,371511,-144699,2,0]],
+"plb52183,36822":[-934825892,[2,0,2,1,528165,368283,261531,2,0]],
+"plb49295,40147":[1374012212],
+"plb53037,41014":[-688610546],
+"plb50703,45889":[913037973,[1,0,0,0,510643,460359,260999,0,0]],
+"plb49292,47763":[-1629697861],
+"plb52465,52442":[1209267582,[2,1,0,1,531684,522138,226981,5,0]],
+"plb50237,54730":[335855804,[3,1,1,1,495888,546221,-68927,5,0],[1,0,0,1,503128,540254,-68927,1,0]],
+"plb48662,52600":[138264725,[2,1,0,1,486680,534040,-219728,2,0],[1,0,0,0,485712,520410,-65943,3,0],[0,0,0,0,493480,521522,86394,0,0]],
+"plb44202,50169":[-1444305406,[0,0,1,1,437611,504346,-127011,3,0]],
+"plb42183,49469":[645307037,[3,0,1,1,419795,498191,-172929,5,0]],
+"plb38929,48870":[629956942,[1,1,1,1,379274,487527,145418,4,0],[4,0,0,1,394548,497991,-150772,0,0],[2,1,2,0,394461,492305,-160386,4,0],[5,1,1,0,394035,476771,-152556,1,0],[4,0,1,0,394451,467578,-143060,3,0],[1,0,1,0,395560,459903,-140204,2,0],[2,1,2,1,404104,494668,137583,1,0],[5,1,0,0,407261,509450,135549,5,0],[4,0,0,1,401532,518018,293456,0,0],[5,1,1,0,385235,521198,297964,3,0],[1,1,1,0,376077,522648,302444,4,0],[5,1,1,1,365455,516420,-162385,0,0],[1,1,1,1,365046,507444,-153105,2,0],[5,0,1,0,365414,498202,-147265,5,0],[1,0,0,1,366196,490670,-141476,3,0],[5,1,0,0,379128,495838,116415,2,1]],
+"plb34946,54441":[1347614820,[2,0,0,1,347888,550979,-173631,0,0]],
+"plb37709,46363":[-1557942623,[4,0,1,1,380076,463193,166660,0,0]],
+"plb32118,44552":[-1971308343,[2,0,2,0,315814,452934,-135339,1,0]],
+"plb38194,41113":[-257777860,[1,0,1,1,377490,411735,274836,4,0]],
+"plb5014,37651":[-545373313,[6,1,2,1,54716,362359,148952,4,0],[7,0,0,0,55969,377738,148952,0,0],[6,0,0,1,50728,383692,309559,2,0],[8,1,1,1,39120,362837,-4033,3,0],[9,1,1,1,39382,378445,-160099,5,0]],
+"plb8487,39460":[-300968864],
+"plb1564,33803":[-2084907929,[6,1,2,0,23844,328182,157192,4,0],[7,1,1,0,7665,328027,-228,3,0],[6,1,2,1,23482,348027,313798,2,0],[7,0,0,1,7460,340570,-157700,5,0]],
+"plb1722,29875":[1977609350,[9,1,1,0,23910,289773,157137,1,0],[8,1,1,1,23904,299057,157137,0,0],[7,0,0,1,23899,308198,157137,1,0],[6,0,0,0,18027,313233,314114,5,0],[8,1,1,0,7863,289071,-1161,0,0],[6,1,0,1,7413,307496,-156983,3,0]],
+"plb7614,33849":[-1208661460,[6,1,2,1,68905,327997,-53,1,0],[9,1,1,0,68875,345422,-158293,2,0],[6,0,0,1,86848,335155,152785,1,0],[7,0,0,1,81715,344894,302690,0,0]],
+"plb6261,30112":[-1979722924,[9,1,1,0,39074,288951,264,0,0],[6,1,2,0,47914,288975,264,2,0],[7,1,1,0,62787,289014,264,3,0],[8,1,1,1,71874,289038,264,4,0],[9,0,0,1,81119,289062,264,5,0],[6,1,2,1,38719,312791,-156586,0,0],[9,1,1,1,86421,294719,156873,5,0],[7,1,1,1,86440,303988,156873,2,0],[8,1,1,1,78899,313217,314077,0,0],[9,1,1,1,69973,313224,314077,1,0],[8,1,1,1,61082,313232,314077,2,0],[9,1,1,0,52255,313239,314077,3,0]],
+"plb13929,30281":[162760033,[6,1,2,0,148872,289301,154965,4,0],[8,1,0,1,149187,304178,154965,5,0],[6,1,2,0,132604,311494,-157312,1,0],[7,1,0,1,132569,296314,-157312,5,0]],
+"plb14099,33143":[-333865626,[5,1,1,1,133650,327074,-3998,0,0],[10,1,0,0,142881,326709,3144,2,0]],
+"plb14775,35187":[160886264,[5,0,0,1,137682,356826,-179399,5,0]],
+"plb18702,32029":[-1378843124,[7,1,1,1,168699,344169,-180293,2,0],[11,1,2,1,166569,335162,-169557,0,0],[7,1,1,1,164726,320020,-162862,1,0],[11,1,2,1,164186,310691,-159126,3,0],[5,1,0,0,163877,295412,-158247,2,0],[10,1,1,0,171402,288904,197,3,0],[5,1,1,1,180107,288921,197,4,0],[10,1,1,0,189032,288939,197,5,0],[7,1,1,0,198372,288957,197,1,0],[5,0,0,0,209779,328073,-247112,5,0],[7,1,0,0,205806,324615,-279769,2,0],[5,1,0,1,199225,322409,313572,1,0],[7,1,0,0,192095,322570,275869,3,0],[10,1,0,1,185724,325262,241739,4,0],[7,0,0,0,180667,330104,209271,1,0],[10,1,1,1,211595,290587,153365,2,0],[7,1,1,1,211934,299698,153365,0,0],[10,1,1,0,212236,308745,149926,1,0]],
+"plb17961,36026":[970754120,[10,0,1,1,174935,358258,-39048,2,0]],
+"plb21658,35878":[1329524609,[7,0,1,1,216276,350442,122568,0,0]],
+"plb23094,40604":[815221836,[5,0,1,1,232154,409665,-270348,1,0]],
+"plb26176,40655":[-1881644611,[11,0,2,1,268429,403022,218446,4,0],[5,1,1,1,261265,413193,218446,2,0],[7,0,0,1,255944,420747,218446,3,0]],
+"plb19966,42444":[2080963732,[5,1,1,1,199310,434893,-309487,3,0],[11,1,0,1,202547,410397,188915,0,0],[7,1,0,1,199344,421097,179124,4,0]],
+"plb22863,47884":[-333322679],
+"plb26418,50198":[1912747686],
+"plb23952,51759":[-753963405,[12,0,1,1,245295,518518,236835,0,0]],
+"plb18579,47849":[610690340,[13,0,1,1,185287,475795,19391,2,0]],
+"plb16362,48874":[-377525743],
+"plb14311,51210":[963824194,[14,1,1,1,139046,523017,-166541,1,0],[12,1,1,1,138261,514260,-152218,5,0],[14,1,1,1,138802,505150,-129625,3,0]],
+"plb12145,51578":[-999352622,[15,0,0,1,127844,489314,188305,3,0],[14,0,1,0,125291,497603,178601,5,0],[12,1,1,0,124259,524973,134010,3,0],[13,1,1,1,126405,533611,125028,2,0],[12,0,1,1,117074,541743,-199681,5,0],[14,0,0,1,112100,528212,-29762,0,0]],
+"plb7224,54713":[-2026442605,[13,0,0,0,80918,552731,-279819,2,0]],
+"plb8205,52315":[-847970236],
+"plb9865,48270":[-1626478917,[16,0,2,1,98794,492456,-182792,5,0],[12,0,1,0,95642,480220,-173064,3,0]],
+"plb11098,45061":[1255877604],
+"plb4499,51024":[449123989,[14,0,1,1,49932,514635,-293843,5,0],[12,0,0,1,42294,513325,-304247,1,0]],
+"plb3549,49436":[184427236,[13,1,0,0,25515,487196,177656,2,0],[16,1,0,0,23881,493698,172492,0,0],[12,1,0,1,22481,504660,167081,5,0],[13,1,0,1,14387,512363,-313705,1,0],[14,0,0,1,7398,505093,-157102,2,0],[13,0,0,0,61126,492172,187073,0,1]],
+"plb2413,46441":[335946986,[13,1,1,1,28326,461002,162216,4,0]],
+"plb7726,43621":[-994043164],
+"plb3127,42780":[260822747,[15,1,2,0,58241,398335,139069,3,0],[16,0,0,1,60945,413188,139069,2,0],[14,1,0,1,42110,419730,-164411,0,0],[13,1,1,0,41634,413248,-164411,5,0],[12,0,0,1,40967,404166,-164411,0,0],[13,0,0,1,46351,398809,-5419,3,0],[14,0,1,0,24125,440142,-224053,0,0],[12,0,0,0,54234,422760,308470,5,0],[14,1,1,0,40491,423843,157831,1,0],[13,0,1,1,36257,435731,311524,0,0],[12,1,0,0,18286,432331,-161793,3,0],[13,1,1,1,22760,421442,-6861,4,0]],
+"plb37283,13582":[-1362475838],
+"plb41990,13367":[-708681808,[17,1,2,1,432290,149787,313285,3,0],[12,1,1,1,416886,149922,313285,1,0],[17,0,2,1,401218,137347,-6889,4,0],[18,0,0,0,413873,136474,-6889,1,0],[12,1,1,0,420219,135658,-164760,3,0],[13,1,1,0,419574,126567,-170241,4,0],[18,0,1,1,431346,127995,115883,1,0],[13,0,0,1,434433,135057,115883,3,0],[18,0,0,0,419361,138719,-78789,5,1]],
+"plb32131,8255":[-67795650,[17,1,2,1,289490,70222,6040,5,0],[18,1,1,1,304558,71133,9755,4,0],[17,1,0,0,313639,72053,19188,5,0],[13,0,1,1,324888,74297,44626,4,0],[12,0,1,1,332190,78114,73775,3,0],[13,0,1,1,338058,83619,98151,0,0],[18,0,1,1,331529,90098,-293970,4,0],[12,1,1,1,324380,88624,-302829,2,0],[13,1,1,1,315532,87731,-307389,3,0],[18,1,1,0,306350,87213,-310496,4,0],[13,1,1,0,297468,86887,-310496,5,0]],
+"plb30662,4583":[1533675385,[17,1,2,0,307432,56426,-307869,2,0],[18,1,1,1,316299,42886,222724,3,0],[17,1,2,1,288953,54695,-156260,2,0],[18,1,1,0,296636,39263,4265,3,0]],
+"plb38634,10098":[-455174545,[12,1,1,1,388140,86891,112016,5,0],[13,1,1,1,391923,94709,112016,4,0],[12,0,1,0,382967,107674,-179806,1,0]],
+"plb35545,7273":[1249060333,[18,1,1,0,360059,56926,101836,3,0],[12,1,1,0,364610,64309,101836,0,0],[18,0,0,0,369323,71953,101836,2,0],[17,1,0,1,356388,84271,-214662,0,0],[18,1,1,1,350230,74796,-232225,1,0]],
+"plb37769,4701":[202321715,[19,1,1,1,384491,41115,111308,2,0],[4,1,0,0,388394,49037,111308,3,0],[19,1,1,0,391495,55333,111308,4,0],[4,0,0,1,369780,33647,74301,3,0],[19,1,0,0,373536,37220,45594,0,0],[4,0,1,1,392281,66288,251151,1,0],[19,0,0,1,380935,62574,-211860,0,0],[20,0,0,1,378327,58300,-211860,4,0]],
+"plb40432,8330":[-885934703],
+"plb41219,9692":[1812139979],
+"plb41394,5270":[-911484202,[20,1,2,1,417832,73020,-208426,0,0],[19,1,1,1,410288,59643,-205800,1,0],[4,0,1,0,405952,51405,-203451,0,0],[19,0,1,1,416885,48696,57745,2,0],[4,1,0,0,423620,52765,50439,4,0]],
+"plb43676,8033":[1261753831,[20,0,2,1,428572,87196,-101278,3,0]],
+"plb44232,3551":[1005671913,[21,1,1,0,455728,29805,181848,3,0],[20,0,0,1,453499,38622,181848,0,0],[4,1,1,1,445237,46599,-275306,1,0],[19,1,1,1,440938,22619,43233,3,0],[21,0,1,1,435891,37030,-114240,4,0]],
+"plb45106,824":[-296506475],
+"plb47491,2159":[-1876986379,[20,0,2,1,479501,19670,174350,1,0],[4,0,0,1,477342,32048,174350,5,0]],
+"plb47416,6396":[531123683,[21,1,1,1,479247,76157,-284647,5,0],[4,1,1,1,470628,73537,-284647,3,0],[19,1,1,0,462174,63529,-129011,2,0],[20,1,0,0,469560,51467,16301,3,0],[4,1,0,0,482491,60877,171519,0,0]],
+"plb49954,10475":[1951210610,[19,1,1,1,491140,94501,20323,3,0],[20,1,0,1,499643,96254,20323,1,0],[21,0,0,1,510524,106629,190667,0,0],[4,0,0,0,486254,106075,-120430,4,0],[20,0,0,0,503167,111196,-293981,5,0]],
+"plb52792,10806":[1115545282,[19,0,1,1,536443,105849,253642,1,0]],
+"plb45388,13434":[-583887412,[19,1,1,0,449204,130746,-63650,5,0]],
+"plb49238,12726":[-1969877112,[22,1,2,0,479929,120412,28613,0,0],[9,1,1,0,494590,124597,19783,1,0]],
+"plb48829,15184":[1831232618],
+"plb54113,18417":[402480019,[9,1,1,1,536652,201827,-161862,4,0],[22,1,2,0,536219,192788,-161862,5,0],[7,0,0,1,535483,177409,-161862,3,0],[12,0,1,1,545554,174875,151074,1,0]],
+"plb49937,19517":[-762713562],
+"plb53676,24971":[-907258726],
+"plb46409,17694":[-529340032,[9,0,1,1,461893,180497,-169603,5,0]],
+"plb49680,22722":[-277068224,[7,1,1,1,500899,218972,158557,5,0],[12,1,0,0,500764,228100,158557,0,0]],
+"plb47261,20035":[2100223631,[22,0,2,1,484417,186094,177172,3,0],[12,1,1,0,482053,198370,174656,4,0],[22,0,2,0,476381,209668,-312153,3,0]],
+"plb46975,23048":[-1019926228,[22,1,0,0,464700,238387,-158411,1,0],[9,0,1,0,478115,225248,168332,2,0],[12,0,0,1,476456,238854,-312093,0,0]],
+"plb43756,17476":[2051161967,[22,0,2,1,446936,179909,147229,1,0],[7,0,0,0,441895,197087,-157781,3,0]],
+"plb42396,25453":[1199795177,[22,0,0,0,419822,261148,-154635,4,0]],
+"plb39536,24495":[1771525460],
+"plb38048,26122":[-944931793,[9,1,1,1,389514,256167,164001,3,0],[22,1,0,1,388910,264884,164001,2,0],[7,1,1,0,371220,273659,-145161,3,0],[22,0,0,1,372285,264765,-145161,0,0]],
+"plb38065,20072":[-1987952729,[7,0,0,0,367849,203319,-156057,2,1],[12,0,0,0,390327,198976,162616,5,1]],
+"plb32935,25590":[-1564944741,[12,0,0,1,329517,254643,-50357,3,0]],
+"plb37911,16140":[-599558670] } };/*<PLAN_HOME_BAKE*/
 /* a kit house's livery in a hood's paint: the kit's own keys, so every drawer takes it; what is stone, iron, floor or a bloom stays */
 const _planLiv = new Map();
+/* the kit houses whose body goes by another name than wall: which of a paint's colours each key takes */
+const PLAN_HOME_BODY = { "Dockside Container House": { a: "wall", b: "alt", c: "door" }, "Taos Earthship": { earth: "wall" }, "Glass Pavilion": { core: "wall", slab: "trim" }, "Solstice Eco House": { clad: "wall" },
+  "Maple Split-Level": { brick: "alt" }, "Oia Cycladic House": { blue: "door" }, "Marrakech Riad": { tile1: "door", dome: "roof" }, "Butterfly Modern": { edge: "door" }, "Starlite Googie": { edge: "door" }, "Oaxaca Casa de Colores": { tile: "alt" } };
 function planHomeLiv(lib, hood, k){
   const H = PLAN_HOMES.hoods[hood], e = LIB.get(lib); if(!H || !e || !e.liv) return null;
   const key = lib + "|" + hood + "|" + k; let L = _planLiv.get(key); if(L) return L;
@@ -290940,6 +291325,7 @@ function planHomeLiv(lib, hood, k){
   L = Object.assign({}, e.liv[k % e.liv.length]); for(const q in to) if(L[q] !== undefined) L[q] = to[q];
   if(L.brick !== undefined && L.wall === undefined) L.brick = c.wall;             // (a brick house: its brick is its body)
   if(L.stucco !== undefined) L.stucco = c.alt;
+  const more = PLAN_HOME_BODY[lib]; if(more) for(const q in more) L[q] = c[more[q]] || H[more[q]];
   _planLiv.set(key, L); return L;
 }
 /* fn with a kit house wearing a hood's paint (put back after: the Flats' houses are the same entries) */
@@ -290956,10 +291342,11 @@ function planKerbOut(kerbs, e, al){
   return best;
 }
 /* a garage's drive out to the kerb: its two edges along the lot's front and how far the kerb stands past the walk's width (back), or null where
-   the kerb runs askew of it */
-function planDriveOf(kerbs, e, start, gar){
+   the kerb runs askew of it or what lies past it is no road (a quay) */
+function planDriveOf(P, kerbs, e, start, gar){
   const sh = LIB.get(gar), dr = sh.drive[0], SC = sh.sc, mir = (e.dv.x + e.dv.y) <= 0 && sh.mirror !== false;
-  const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W;
+  const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W, am = (al0 + al1)/2, lm = (l0 + l1)/2 + 60;
+  if(!isFinite(lm) || planSurface(P, e.ox + e.dv.x*am + e.rv.x*lm, e.oy + e.dv.y*am + e.rv.y*lm) !== 'road') return null;
   return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
 }
 /* which kin each of a hood's house blocks is: the blocks taken in order round the hood's middle and shared out by their ground, so each kin is one
@@ -290972,7 +291359,7 @@ function planKin(blocks, S){
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
   if(P._homes) return P._homes;
-  const out = [], garden = [], HM = PLAN_HOMES, DEP = depotGeom().DD, G1 = "Street Garage", G2 = "Street Double Garage", HD = hoodShopD(G1), GD = 300*PLAN_HOMES.full, kerbs = plKit(P).kerbs;
+  const out = [], recs = [], HM = PLAN_HOMES, DEP = depotGeom().DD, G1 = "Street Garage", G2 = "Street Double Garage", HD = hoodShopD(G1), GD = 300*PLAN_HOMES.full, kerbs = plKit(P).kerbs;
   const depots = depotsOf(grid).filter(d => d.plan).map(d => [[-60, 60], [d.cu.w + 60, 60], [d.cu.w + 60, -DEP - 60], [-60, -DEP - 60]].map(([a, b]) => { const q = depotWorld(d.cu, a, b); return [q.x, q.y]; }));
   const tests = plLots(P).map(L => [[0, 0], [L.u.w, 0], [L.u.w, -hoodShopD(L.lib)], [0, -hoodShopD(L.lib)]].map(([a, b]) => [L.ux + L.e.dv.x*a + L.e.rv.x*b, L.uy + L.e.dv.y*a + L.e.rv.y*b]));
   const mid = Q => Q.m || (Q.m = [(Q[0][0] + Q[2][0])/2, (Q[0][1] + Q[2][1])/2, Math.hypot(Q[0][0] - Q[2][0], Q[0][1] - Q[2][1])/2]);
@@ -290981,13 +291368,14 @@ function planHomes(grid){
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
       if(a1 <= b0 || b1 <= a0) return true; } return false; };
+  const G$ = [null, G1, G2], libs = PLAN_HOME_BAKE.libs;
   const parks = plBlocks(P).list.filter(b => b.park || b.gap || b.edge);
   const mineOf = new Map();   // (each hood's house blocks, then the kin of each)
   for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood]; if(!S || b.type !== "housing" || b.park || b.gap || b.edge || b.fair || S.keep.includes(b.key)) continue;   // (b.fair: none in the fairgrounds or their car parks: Sir, 2026-12-31)
     if(!mineOf.has(hood)) mineOf.set(hood, []); mineOf.get(hood).push(b); }
   for(const [hood, blocks] of mineOf) for(const [b, kin] of planKin(blocks, HM.hoods[hood])){
-    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 };
-    const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
+    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 }, GAP = S.gap || HM.gap;   // (gap: how far apart its houses stand)
+    const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests, (S.hold || []).map(q => [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]])).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
     /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
     const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
     let s0 = 0; for(let k = 0; k < n; k++) if(turn(k) > turn(s0)) s0 = k;
@@ -290995,56 +291383,86 @@ function planHomes(grid){
     const kerbN = kerbs.filter(K => K.bb[0] < b.bb[2] + 400 && K.bb[2] > b.bb[0] - 400 && K.bb[1] < b.bb[3] + 400 && K.bb[3] > b.bb[1] - 400), LEN = cum[n]; runs.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
     const at = u => { u = ((u % LEN) + LEN) % LEN; let i = 0; while(i < n - 1 && cum[i + 1] < u) i++; const f = F[i], t = u - cum[i]; return [f.ox + f.dv.x*t, f.oy + f.dv.y*t]; };
     /* (in the block, and not in a park or a site whose ground overlaps it) */
-    const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y));
+    const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), PO = { overs: (P.overs || []).filter(o => { const G = spOverGeo(o, P); spOverST(G, 0, 0, 0); return G.bb[0] - 600 < b.bb[2] && G.bb[2] + 600 > b.bb[0] && G.bb[1] - 600 < b.bb[3] && G.bb[3] + 600 > b.bb[1]; }) },
+      inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y)) && !(PO.overs.length && spOverIn(PO, x, y, HM.flyover));   // (nor under a flyover's walls)
     const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
+    /* (is a lot's building ground on a street or its walk: a dead end that runs on into the block) */
+    const paved = Q => { for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const u = 0.02 + i*0.24, v = 0.16 + j*0.2, l = [Q[0][0] + (Q[3][0] - Q[0][0])*v, Q[0][1] + (Q[3][1] - Q[0][1])*v], r = [Q[1][0] + (Q[2][0] - Q[1][0])*v, Q[1][1] + (Q[2][1] - Q[1][1])*v];
+      if(planSurface(P, l[0] + (r[0] - l[0])*u, l[1] + (r[1] - l[1])*u)) return true; } return false; };
+    /* one lot off its record [house, full size?, garage 0/1/2, garage left?, x*10, y*10, heading*1e5, paint, corner?]: its house and garage, and
+       their ground (quads) */
+    const lotOf = r => { const T0 = r[0], sc = r[1] ? HM.full : HM.small, g = G$[r[2]], left = r[3], ox = r[4]/10, oy = r[5]/10, dx = Math.cos(r[6]/1e5), dy = Math.sin(r[6]/1e5), rv = { x: dy, y: -dx };
+      const hw = LIB.get(T0).ww*sc, gw = g ? hoodShopW(g) : 0, w = hw + gw, D = HD*sc/HM.full, hs = gw && left ? gw : 0, gs = left ? 0 : hw;
+      const quad = (a0, a1, d) => [[a0, 0], [a1, 0], [a1, -d], [a0, -d]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
+      const Q = [quad(hs + 2, hs + hw - 2, D)]; if(gw) Q.push(quad(gs + 2, gs + gw - 2, GD));
+      return { r, Q, w, gs, g, e: { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true }, cover: hw*D + gw*GD, put: got => {
+        const put = (lib, start, w1, sc1, host) => { const sh = Object.assign({}, LIB.get(lib), { sc: sc1 }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc1;
+          got.push({ lib, host, hood, paint: r[7], sc: sc1, sh, e: { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true }, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: !!r[8],
+                     kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
+        put(T0, hs, hw, sc, null); if(gw) put(g, gs, gw, HM.full, T0); } }; };
     const deal = R => { twos.n = 0; const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
       /* T: [house, scale, garage or null]; across the outline from u, its chord w wide; bow: how far the outline may stand off it */
-      const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw, D = HD*T[1]/PLAN_HOMES.full;
-        const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
+      const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw;
+        const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0;
+        const th = Math.round(Math.atan2(dy, dx)*1e5); dx = Math.cos(th/1e5); dy = Math.sin(th/1e5);
         const rv = { x: dy, y: -dx }; let lo = 0, hi = 0;
         for(let t = 1; t < 16; t++){ const q = at(u + w*t/16), v = (q[0] - A[0])*rv.x + (q[1] - A[1])*rv.y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
         if(hi - lo > bow) return 0;
         /* (a chord shorter than the lot is wide -- across a corner -- slides in or out until the front fits) */
         for(let o = (bow > HM.bow ? hi - 2 : lo - 1); o >= lo - (bow > HM.bow ? 200 : 9); o -= bow > HM.bow ? 16 : 8){
-          const ox = (A[0] + B[0])/2 - dx*w/2 + rv.x*o, oy = (A[1] + B[1])/2 - dy*w/2 + rv.y*o, e = { ox, oy, dv: { x: dx, y: dy }, rv, len: w, plan: true };
-          const quad = (a0, a1, d) => [[a0, 0], [a1, 0], [a1, -d], [a0, -d]].map(([a, c]) => [ox + dx*a + rv.x*c, oy + dy*a + rv.y*c]);
-          const hs = gw && left ? gw : 0, gs = left ? 0 : hw, Q = [quad(hs + 2, hs + hw - 2, D)]; if(gw) Q.push(quad(gs + 2, gs + gw - 2, GD));
+          const X = Math.round(((A[0] + B[0])/2 - dx*w/2 + rv.x*o)*10), Y = Math.round(((A[1] + B[1])/2 - dy*w/2 + rv.y*o)*10);
+          const L = lotOf([T[0], T[1] === HM.full ? 1 : 0, G$.indexOf(T[2]), left ? 1 : 0, X, Y, th, 0, bow > HM.bow ? 1 : 0]), Q = L.Q;
           if(taken.some(t => Q.some(q => !apart(t, q)))){ if(bow > HM.bow) continue; return 0; }
-          if(!Q.every(inside)) continue;
-          if(gw && !planDriveOf(kerbN, e, gs, T[2])) return 0;
+          if(!Q.every(inside) || Q.some(paved)) continue;
+          if(gw && !planDriveOf(P, kerbN, L.e, L.gs, T[2])) return 0; if(LIB.get(T[0]).ownGarage && !planDriveOf(P, kerbN, L.e, 0, T[0])) return 0;   // (ownGarage: its garage is in its own mass, so its own drive)
           let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
-          const put = (lib, start, w1, sc, host) => { const sh = Object.assign({}, LIB.get(lib), { sc }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc;
-            got.push({ lib, host, hood, paint: k, sc, sh, e, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: bow > HM.bow,
-                       kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
-          put(T[0], hs, hw, T[1], null); if(gw) put(T[2], gs, gw, PLAN_HOMES.full, T[0]);
-          taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
+          L.r[7] = k; got.push(L.r); taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += L.cover; last = T[0]; lp = k; return w; }
         return 0; };
       const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
-      for(const [r0, r1] of order){ let u = r0 + 10 + R()*HM.gap[0];
-        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
+      for(const [r0, r1] of order){ let u = r0 + 10 + R()*GAP[0];
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d && LIB.get(d).ownGarage) T.unshift([d, big, null]); else if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
           let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
-          u += w ? w + HM.gap[0] + R()*(HM.gap[1] - HM.gap[0]) : HM.step; } }
+          u += w ? w + GAP[0] + R()*(GAP[1] - GAP[0]) : HM.step; } }
       /* the corners and bends (once, for the deal that is kept) */
       const corners = () => { for(const bow of [80, 160, HM.cornerBow]) for(let u = 0; u < LEN; u += 60){ const one = pick(S.one); for(const t of [[one, big, null], [one, sm, null]]) if(place(u, t, false, bow)) break; } };
       return { got, taken, cover, corners }; };
-    let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; }
-    best.corners(); out.push(...best.got);
-    planYards(best.got, best.taken, inside, apart, S, mulberry32(seed ^ 0x7a2d));
+    /* its lots: the baked ones while they still fit what they were worked out on (sig), else worked out here */
+    const sig = planHomeSig(b, near, over, S, PO.overs), B = PLAN_HOME_BAKE.lots[b.key]; let lots0 = B && B[0] === sig ? B.slice(1).map(q => [libs[q[0]]].concat(q.slice(1))) : null;
+    if(!lots0){ P._homeMiss = (P._homeMiss || 0) + 1; let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; } best.corners(); lots0 = best.got; }
+    const rec = { b, hood, sig, lots: lots0, homes: [], plants: [], dress: null }, takenAll = near.slice(); for(const q of lots0){ const L = lotOf(q); L.put(rec.homes); takenAll.push(...L.Q); }
+    out.push(...rec.homes); recs.push(rec);
+    /* (its yards, its garden and its draw order: when he first comes near it, planDress) */
+    rec.dress = () => { rec.dress = null; const got = rec.homes;
+    planYards(got, takenAll, inside, apart, S, mulberry32(seed ^ 0x7a2d));
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
-    const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = [], lots = best.taken, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
+    const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = rec.plants, lots = takenAll, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
     for(let t = Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
       if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
       const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
       mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }
-    for(const h of best.got) if(h.yard) mine.push(...h.yard.trees);
-    planOrder(best.got, mine);
-    garden.push(...mine);
+    for(const h of got) if(h.yard) mine.push(...h.yard.trees);
+    planOrder(got, mine); };
   }
-  const H = new Map(), GH = new Map(), put = (M, h, r) => { for(let i = Math.floor((h.cx - r)/BLOCK); i <= Math.floor((h.cx + r)/BLOCK); i++) for(let j = Math.floor((h.cy - r)/BLOCK); j <= Math.floor((h.cy + r)/BLOCK); j++){
-    const k = i + "," + j; if(!M.has(k)) M.set(k, []); M.get(k).push(h); } };
-  for(const h of out) put(H, h, h.r + (h.yard ? h.yard.deep : 0)); for(const p of garden){ p.cx = p.x; p.cy = p.y; put(GH, p, 60); }
-  return (P._homes = { list: out, H, garden, GH });
+  const C = new Map(); for(const q of recs) for(let i = Math.floor((q.b.bb[0] - 60)/BLOCK); i <= Math.floor((q.b.bb[2] + 60)/BLOCK); i++) for(let j = Math.floor((q.b.bb[1] - 60)/BLOCK); j <= Math.floor((q.b.bb[3] + 60)/BLOCK); j++){
+    const k = i + "," + j; if(!C.has(k)) C.set(k, []); C.get(k).push(q); }
+  return (P._homes = { list: out, recs, C });
 }
+/* what a block's lots were worked out on, as one number: its outline, what stands in it or on it, its hood's houses and how many paints, the kit's sizes */
+function planHomeSig(b, near, over, S, overs){
+  let h = 7; const add = v => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v) : hashStr(String(v)))) | 0; }, HM = PLAN_HOMES;
+  for(const L of [b.poly].concat(near, over.map(k => k.poly))) for(const p of L){ add(p[0]); add(p[1]); }
+  for(const f of b.fr){ add(f.ox); add(f.oy); add(f.len); }
+  for(const o of overs){ add(PLAN_HOMES.flyover); for(const p of o.pts) { add(p[0]); add(p[1]); } }
+  for(const n of S.one.concat(S.two)){ add(n); add(LIB.get(n).ww); } add(S.paint.length); if(S.gap) add(S.gap.join()); add([HM.bow, HM.cornerBow, HM.gap, HM.step, HM.two, HM.twos, HM.small, HM.full, HM.deals].join());
+  return h;
+}
+/* the blocks round a point (dressed), and the houses in them */
+function planHomesNear(grid, x, y){
+  const L = planHomes(grid).C.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return PLAN_HOME_NONE;
+  for(const q of L) if(q.dress && x > q.b.bb[0] - 60 && x < q.b.bb[2] + 60 && y > q.b.bb[1] - 60 && y < q.b.bb[3] + 60) q.dress();
+  return L;
+}
+const PLAN_HOME_NONE = [];
 /* THE YARDS of one block's houses (PLAN_HOMES.yard): h.yard = { eL, eR (how far back past the lot, at its low and its high side), fence (the
    path, world), runs (its pieces, each its own item), pieces (HOUSE_YARD_KIND's, on the street's own angle), flats, trees } */
 function planYards(list, taken, inside, apart, S, R){
@@ -291161,8 +291579,8 @@ function planHomeVol(lib){
 function planHomeDrives(grid){
   const P = grid.plan; if(P._homeDrives) return P._homeDrives;
   const out = [], kerbs = plKit(P).kerbs;
-  for(const h of planHomes(grid).list){ if(!h.host) continue;
-    const { e, u } = h, D = planDriveOf(kerbs, e, u.start, h.lib); if(!D) continue;
+  for(const h of planHomes(grid).list){ if(!h.host && !LIB.get(h.lib).ownGarage) continue;
+    const { e, u } = h, D = planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
     const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
     plDriveCut(kerbs, K(al0), K(al1));
     out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
@@ -291178,8 +291596,7 @@ function planHomePathOf(grid, h){
 /* the plan's houses whose lot (grown by m) holds a point: fn(home, lab a, lab b, scale) until it answers */
 function planHomeAt(grid, x, y, m, fn){
   if(!grid || !grid.plan) return null;
-  const L = planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)); if(!L) return null;
-  for(const h of L){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
+  for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ if(Math.abs(x - h.cx) > h.r + m || Math.abs(y - h.cy) > h.r + m) continue;
     const sh = h.sh, q = hoodShopLab(h.e, h.u, sh, x, y), v = planHomeVol(h.lib), M = m/q.SC;
     if(q.a < v.lot.a0 - M || q.a > v.lot.a1 + M || q.b < v.lot.b0 - M || q.b > v.lot.b1 + M) continue;
     const r = fn(h, sh, v, q); if(r !== null) return r; }
@@ -291187,8 +291604,9 @@ function planHomeAt(grid, x, y, m, fn){
 }
 function planHomeSolidAt(grid, x, y, R){
   if(!grid || !grid.plan) return null;
-  for(const p of planHomes(grid).GH.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
-  for(const h of planHomes(grid).H.get(Math.floor(x/BLOCK) + "," + Math.floor(y/BLOCK)) || []){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
+  const N = planHomesNear(grid, x, y);
+  for(const rec of N) for(const p of rec.plants) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
+  for(const rec of N) for(const h of rec.homes){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
     for(const q of h.yard.solids) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
   return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
 }

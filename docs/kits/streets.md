@@ -318,6 +318,12 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Order on lots at any angle** (`planFront`, `planOrder`): never by middles. A line along a side of either thing with the two on either side of it says which is in front, and the
   keys are moved until every pair that can cover each other is in order; each frame he, too, is measured against what is near him the same way. A kit house on a turned lot also
   needs its overhangs' undersides, its brackets before its hoods, and nothing of its far side in `fore()`.
+- **Every hood's houses (2026-12-31; Sir: "pinpoint thematically what house colors for the rest of the hoods and if we need more house styles draft them")** (`PLAN_HOMES.hoods`: a hood's
+  `kin`, `paint`, `trim`, `yard`, `gap` -- how far apart its houses stand -- `keep`, the blocks the city plan gives to something else (school, hospital, apartments, warehouses, docks), and
+  `hold`, the ground of its fire and police stations). New styles: THE HOODS' OWN HOUSES (`hoodHouses`, library.md). A house body that is not under `wall` takes its paint by `PLAN_HOME_BODY`.
+  No house stands on a street or its walk, on a dead end run into its block (`paved`), or within `PLAN_HOMES.flyover` of an overpass; no drive leads to a kerb with no road past it (a quay: `planDriveOf`).
+- **The lots are baked** (`PLAN_HOME_BAKE`, `tools/bake_homes.js`): run `node tools/bake_homes.js` after any change to `PLAN_HOMES`, the plan's blocks or what stands in them, then build; `--check` says
+  whether it is current. A block whose ground no longer fits its baked lots is laid out live (slower to boot, never wrong). Yards, gardens and draw order are made when he first comes near a block (`rec.dress`).
 - **Not built yet on the plan (stage 6):** (Sugar Hill's and University's houses apart) its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
