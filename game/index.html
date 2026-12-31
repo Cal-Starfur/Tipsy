@@ -8432,7 +8432,7 @@ function zoomK(){
   const ck = typeof twkCutK === "function" ? twkCutK() : 0; if(ck) return ck;
   if(zoomDepth !== 2) return k;
   const s = (typeof game !== "undefined" && game.scene) ? game.scene.getScene("world") : null, pk = s && s._inside;
-  const rk = pk && pk.displace ? (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
+  const rk = pk && pk.displace ? pk.camK ? pk.camK(s) : (roomCover(s, pk) || {}).K || roomFitK(s, pk) || k : k;
   /* (in the motel office with the clerk on the move: no closer than puts both of them on the screen -- gwCamFrame) */
   const gk = typeof gwCamFitK === "function" ? gwCamFitK(s) : 0;
   return gk ? Math.min(rk, gk) : rk;
@@ -36112,6 +36112,7 @@ function walkinClockHour(){
   const d = new Date(); return d.getHours() + d.getMinutes()/60;
 }
 function walkinHours(pk){
+  if(pk.hours) return pk.hours;                                                // (a room with no place card says its own: the fair's big top)
   const e = typeof LIB !== 'undefined' && pk.from ? LIB.get(pk.from) : null, c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null;
   return (c && c.hours) || [9, 18];
 }
@@ -148135,6 +148136,112 @@ function houseCanopy(fn){
   }
 },
 {
+  /* THE FAIR'S BIG TOP, INSIDE (BTI, the fair's own slot): a round striped tent in a square room: the ring in the middle, a way round it, raked benches in
+     blocks round the north and west with stairs between, one low row on the near side, the artists' entrance and its curtain in the far corner, the canvas passage in from the east. The canvas stands whole on the far side with the start of its roof, and is cut to LH on the near. The square's corners are outside, solid.
+     All of it is worked out from the middle (C, C): r out, d degrees from east round by south */
+  name:'Big Top Interior', xh: 160, tall:true, block:true, place:'pocket', zs:1, mirror:false,
+  ww: 1780, dd: 1600,
+  head:'Inside the fair\'s circus big top: the sawdust ring, benches round it, the artists\' curtain, the trapeze rig overhead',
+  tags:['interior','pocket','circus','big top','fair','ring'],
+  desc:'The inside of the fair\'s red and cream big top: a sawdust ring in a red and cream kerb, raked benches in blocks with stairs between, two king poles carrying the trapeze rig, quarter poles and strings of bulbs, and a red and gold curtain where the artists come in.',
+  draw(p){
+    if(typeof BTI === 'undefined') return;
+    const pl = (typeof BTI_PLAN !== 'undefined' && BTI_PLAN) || null; if(pl) pl.view();
+    const W = (pl && pl.W) || 1780, D = (pl && pl.D) || 1600, B = BTI, C = B.c, H = B.H, LH = B.LH, RAD = Math.PI/180, DA = C, DH = (pl && pl.door && pl.door.half) || 84;
+    const at = (r, d) => [C + r*Math.cos(d*RAD), C + r*Math.sin(d*RAD)], pt = (r, d, z) => { const q = at(r, d); return P(q[0], q[1], z); };
+    const arc = (r, d0, d1, z, st) => { const n = Math.max(1, Math.ceil(Math.abs(d1 - d0)/(st || 4))), o = []; for(let i = 0; i <= n; i++) o.push(pt(r, d0 + (d1 - d0)*i/n, z)); return o; };
+    const band = (r0, r1, d0, d1, z, col) => poly(arc(r0, d0, d1, z).concat(arc(r1, d1, d0, z)), col), up = (r, d0, d1, z0, z1, col) => poly(arc(r, d0, d1, z0).concat(arc(r, d1, d0, z1)), col);
+    const end = (d, r0, r1, z0, z1, col) => poly([pt(r0, d, z0), pt(r1, d, z0), pt(r1, d, z1), pt(r0, d, z1)], col);
+    const items = [], put = (r, d, z, draw, solids) => { const q = at(r, d); items.push({ a: q[0], b: q[1], z: z || 0, solids: solids || [], draw, under: d > 134 && d < 316 && r > 440 ? () => true : undefined }); };   // (under: he is never behind the far canvas or the stands)
+    const wedge = (r0, r1, d0, d1, h, name) => { const o = []; for(let d = d0; d < d1 - 0.01; d += 7.5){ const e = Math.min(d1, d + 7.5); o.push({ name, poly: [at(r0, d), at(r1, d), at(r1, e), at(r0, e)], h }); } return o; };
+    const RED = '#a8332c', CRM = '#e6d6b4', WD = '#7d5638', EA = '#6b5540', SAW = '#d7ad6b';
+
+    /* ---- THE GROUND: the fair's own dark lawn outside the canvas (nothing painted), trodden earth in, the ring of sawdust, matting in the passage ---- */
+    poly(arc(B.wall, 0, 360, 0.2), EA); band(B.seat.r0 - 30, B.wall, 0, 360, 0.3, '#4c3b2e');
+    for(let i = 0; i < 150; i++){ const r = 330 + ((i*97) % 100), d = (i*137.5) % 360, q = at(r, d); T(q[0] - 5, q[0] + 5, q[1] - 1.5, q[1] + 1.5, 0.4, i % 2 ? '#5d4936' : '#7a634a'); }
+    T(C + B.kerb[1], W + 34, DA - DH, DA + DH, 0.5, '#7c2f2a'); T(C + B.kerb[1], W + 34, DA - DH + 8, DA - DH + 13, 0.6, '#d9b45a'); T(C + B.kerb[1], W + 34, DA + DH - 13, DA + DH - 8, 0.6, '#d9b45a');
+    /* the artists' way: the same red matting from the curtain to the ring */
+    { const u = [Math.cos(225*RAD), Math.sin(225*RAD)], v = [-u[1], u[0]], M = (r, w, z) => P(C + u[0]*r + v[0]*w, C + u[1]*r + v[1]*w, z), w = B.run; poly([M(280, -w, 0.5), M(800, -w, 0.5), M(800, w, 0.5), M(280, w, 0.5)], '#7c2f2a'); for(const s of [-1, 1]) poly([M(280, s*(w - 8), 0.6), M(800, s*(w - 8), 0.6), M(800, s*(w - 13), 0.6), M(280, s*(w - 13), 0.6)], '#d9b45a'); }
+    poly(arc(B.kerb[0] + 2, 0, 360, 0.7), SAW); band(236, 262, 0, 360, 0.8, '#cc9f5c'); poly(arc(60, 0, 360, 0.8), '#deb878');
+    for(let i = 0; i < 420; i++){ const h = n => { const x = Math.sin(n*127.1 + 11.7)*43758.5453; return x - Math.floor(x); }, r = 292*Math.sqrt(h(i)), d = 360*h(i + 900), q = at(r, d), l = 3 + i % 4; T(q[0] - l, q[0] + l, q[1] - 0.9, q[1] + 0.9, 0.9, i % 3 ? '#c4965a' : '#ecc98e'); }
+
+    /* ---- THE CANVAS: whole on the far side, with the start of its roof; behind everything ---- */
+    const stripe = k => k % 2 ? CRM : RED, WALLD = ['#8b2a25', '#c0af8d'], RF = [[B.wall, H], [690, H + 70], [580, H + 138], [B.roofR, H + 205]];
+    for(let s = 0; s < 6; s++){ const d0 = 135 + s*30, d1 = d0 + 30;
+      put(B.wall + 40, d0 + 15, 0, () => {
+        for(let k = 0; k < 6; k++){ const a = d0 + k*5, b = a + 5.05, sh = 0.7 + 0.16*Math.cos((a + 2.5 - 225)*RAD);
+          up(B.wall, a, b, 0, H, shade(stripe(k), sh)); up(B.wall, a, a + 0.5, 0, H, shade(stripe(k), sh*0.88));
+          for(let j = 0; j < 3; j++) poly(arc(RF[j][0], a, b, RF[j][1], 5).concat(arc(RF[j + 1][0], b, a, RF[j + 1][1], 5)), shade(stripe(k), sh*(0.9 - j*0.14)));
+        }
+        up(B.wall - 1, d0, d1, 0, 12, '#3a2c24'); up(B.wall - 1, d0, d1, H - 9, H + 1, shade(CRM, 0.6));
+        for(let k = 0; k < 12; k++){ const a = d0 + k*2.5; poly([pt(B.wall - 1.5, a, H - 8), pt(B.wall - 1.5, a + 2.5, H - 8), pt(B.wall - 1.5, a + 1.9, H - 24), pt(B.wall - 1.5, a + 1.25, H - 27), pt(B.wall - 1.5, a + 0.6, H - 24)], shade(k % 2 ? CRM : RED, 0.66)); }
+        for(let j = 1; j < 3; j++) { const l = arc(RF[j][0], d0, d1, RF[j][1], 5), m = arc(RF[j][0] - 5, d1, d0, RF[j][1] + 3, 5); poly(l.concat(m), 'rgba(40,20,16,0.35)'); }
+        const l = arc(B.roofR, d0, d1, RF[3][1], 5), m = arc(B.roofR, d1, d0, RF[3][1] + 7, 5); poly(l.concat(m), '#2a1c18');
+      }, wedge(B.wall - 2, B.wall + 420, d0, d1, H, 'canvas')); }
+    /* the near side, cut low: its top and its outer face; one length either end comes down to it */
+    { const N = [], g = B.gate; for(let d = -45; d < 134.9; d += 7.5) N.push([d, Math.min(135, d + 7.5)]);
+      N.forEach(([d0, d1], k) => { if(d1 > -g && d0 < g){ if(d0 < -g) d1 = -g; else if(d1 > g) d0 = g; else return; }
+        const zt = d => d > 120 ? LH + (H - LH)*Math.pow((d - 120)/15, 2.2) : d < -30 ? LH + (H - LH)*Math.pow((-30 - d)/15, 2.2) : LH, r0 = B.wall, r1 = B.wall + 9;
+        put(r1, (d0 + d1)/2, 0, () => { const n = 3; for(let i = 0; i < n; i++){ const a = d0 + (d1 - d0)*i/n, b = d0 + (d1 - d0)*(i + 1)/n + 0.03, c = stripe(Math.floor((a + 45.01)/5) + 1), m = Math.cos((a + b)/2*RAD);
+            poly([pt(r1, a, 0), pt(r1, b, 0), pt(r1, b, zt(b)), pt(r1, a, zt(a))], shade(c, 0.86 - 0.2*m)); poly([pt(r0, a, zt(a)), pt(r0, b, zt(b)), pt(r1, b, zt(b)), pt(r1, a, zt(a))], shade(c, 1.04)); } }, wedge(r0 - 2, r0 + 420, d0, d1, LH, 'canvas')); }); }
+    /* THE PASSAGE from the door: striped canvas either side, low as the near wall is, a post where it meets the round and one at the door */
+    { const a0 = C + Math.sqrt(B.wall*B.wall - (DH + 10)*(DH + 10)), n = 4; for(const s of [-1, 1]){ const b = DA + s*(DH + 5), z = LH;
+        for(let i = 0; i < n; i++){ const x0 = a0 + (W - a0)*i/n, x1 = a0 + (W - a0)*(i + 1)/n; items.push({ a: (x0 + x1)/2, b: b + 5, z: 0, solids: [{ name: 'passage', poly: volRect(x0, x1, s < 0 ? b - 400 : b - 5, s < 0 ? b + 5 : b + 400), h: z }], draw: () => box(x0, x1 + 0.3, b - 5, b + 5, 0, z, shade(stripe(i), 1.04), shade(stripe(i), 0.84), shade(stripe(i), 0.66)) }); }
+        items.push({ a: W + 2, b: b + s*2, z: 0, solids: [], draw: () => { box(W - 6, W + 6, b - 8, b + 8, 0, z + 8, '#dcb65c', '#b98f3c', '#94702c'); } }); } }
+
+    /* ---- THE STANDS: a block at a time, its steps of boards from the back down, each with its bench ---- */
+    const S = B.seat, wood = '#8a6244', woodF = '#4f3626', BEN = ['#a83a32', '#2f5480', '#a83a32'];
+    const tier = (d0, d1, i, lo) => { const z = S.dz*i, r0 = S.r0 - 30 + S.dr*i, r1 = r0 + S.dr, side = d1 < 225 ? d0 : d1, bc = '#a5794e', br = S.r0 + S.dr*i;
+      if(!lo){ band(r0, r1, d0, d1, z + 0.4, shade(wood, 1 - i*0.05)); if(i) up(r0, d0, d1, S.dz*(i - 1), z + 0.4, woodF); if(i) end(side, r0, r1, 0, z + 0.4, shade(woodF, 0.8));
+        for(const f of [0.33, 0.66]) band(r0 + S.dr*f - 0.7, r0 + S.dr*f + 0.7, d0, d1, z + 0.5, shade(wood, 0.8)); if(i) band(r0, r0 + 3, d0, d1, z + 0.6, '#c9a25a'); }
+      const n = Math.max(1, Math.round((d1 - d0)/8)); for(let k = 0; k <= n; k++){ const d = d0 + 0.6 + (d1 - d0 - 1.2)*k/n; end(d, br + 4, br + 22, z, z + S.h - 5, '#3a2a20'); up(br + 4, d - 0.25, d + 0.25, z, z + S.h - 5, '#4a3628'); }
+      up(br, d0, d1, z + S.h - 5, z + S.h, shade(bc, 0.72)); end(side, br, br + 26, z + S.h - 5, z + S.h, shade(bc, 0.6)); band(br, br + 26, d0, d1, z + S.h, bc); band(br + 12.4, br + 13.4, d0, d1, z + S.h + 0.1, shade(bc, 0.8)); };
+    B.far.forEach(([d0, d1], bi) => { const dm = (d0 + d1)/2, R1 = S.r0 - 30 + S.dr*S.n;
+      put(R1 + 8, dm, 0, () => { const z = S.dz*(S.n - 1);
+        /* its back: a rail on posts behind the top row, painted boards under it */
+        up(R1, d0, d1, z, z + 58, shade(BEN[bi % 3], 0.62)); up(R1 - 1, d0, d1, z + 52, z + 58, '#c9a25a'); for(let d = d0 + 0.4; d < d1; d += 3.6) up(R1 - 1, d, d + 0.25, z, z + 52, shade(BEN[bi % 3], 0.5));
+        for(let i = S.n - 1; i >= 0; i--) tier(d0, d1, i);
+      }, wedge(S.r0 - 24, B.wall + 40, d0, d1, 120, 'benches')); });
+    B.stairs.forEach(([d0, d1]) => { const n = 2*(S.n - 1), side = (d0 + d1)/2 < 225 ? d0 : d1; put(S.r0 + S.dr*S.n, (d0 + d1)/2, 1, () => { for(let k = n; k > 0; k--){ const r = S.r0 - 30 + S.dr/2*(k + 1), z = S.dz/2*k; band(r, k === n ? r + S.dr/2 : r + S.dr/2, d0, d1, z + 0.5, '#94704c'); up(r, d0, d1, z - S.dz/2, z + 0.5, '#5a4030'); band(r, r + 4, d0, d1, z + 0.7, '#d9b45a'); } band(S.r0 - 30, S.r0 - 30 + S.dr, d0, d1, 0.5, '#5a4636'); }, wedge(S.r0 - 24, B.wall + 40, d0 - 0.2, d1 + 0.2, 100, 'stairs')); });
+    B.near.forEach(([d0, d1]) => { const n = Math.max(1, Math.round((d1 - d0)/9)); for(let i = 0; i < n; i++){ const a = d0 + (d1 - d0)*i/n, b = d0 + (d1 - d0)*(i + 1)/n; put(S.r0 + 14, (a + b)/2, 0, () => { const bc = '#b98a58', z = S.h, r = S.r0, sd = (a + b)/2 < 45 ? b : b; for(const d of i === n - 1 ? [a + 0.5, b - 0.8] : [a + 0.5]) { end(d, r + 4, r + 22, 0, z - 5, '#4a3628'); up(r + 22, d - 0.3, d + 0.3, 0, z - 5, '#5c4432'); }
+        if(i === n - 1) end(b, r, r + 26, z - 5, z, shade(bc, 0.66)); if(!i && a < -20) end(a, r, r + 26, z - 5, z, shade(bc, 0.66)); up(r + 26, a, b + 0.03, z - 5, z, shade(bc, 0.76)); band(r, r + 26, a, b + 0.03, z, bc); band(r + 12.4, r + 13.4, a, b, z + 0.1, shade(bc, 0.8)); }, wedge(S.r0 - 22, S.r0 + 34, a, b, 60, 'benches')); } });
+
+    /* ---- THE KERB: red and cream boxes round the ring, open at the artists' way, whose own low boxes run out to the curtain ---- */
+    { const K0 = B.kerb[0], K1 = B.kerb[1], z = B.kh, g = B.ringGate, d00 = 225 + g, tot = 360 - 2*g, n = 40; for(let i = 0; i < n; i++){ const a = d00 + tot*i/n, b = d00 + tot*(i + 1)/n, m = (a + b)/2, c = i % 2 ? '#efe0be' : '#c23a30', far = Math.cos(m*RAD) + Math.sin(m*RAD) < 0;
+        put(K1 - 6, m, 0, () => { const o = far ? K0 : K1; up(o, a, b, 0, z, shade(c, far ? 0.8 : 0.84 - 0.14*Math.cos(m*RAD))); band(K0, K1, a, b, z, c); band(K0 + 4, K1 - 4, a + 0.8, b - 0.8, z + 0.1, i % 2 ? '#c23a30' : '#efe0be'); band(K0 + 6, K1 - 6, a + 1.1, b - 1.1, z + 0.2, c);
+          if(i === 0) end(a, K0, K1, 0, z, shade(c, 0.7)); if(i === n - 1) end(b, K0, K1, 0, z, shade(c, 0.7)); }, wedge(K0 - 4, K1, a, b, z, 'ring kerb')); }
+      const u = [Math.cos(225*RAD), Math.sin(225*RAD)], v = [-u[1], u[0]], M = (r, w) => [C + u[0]*r + v[0]*w, C + u[1]*r + v[1]*w];
+      for(const s of [-1, 1]) for(let i = 0; i < 5; i++){ const r0 = K1 + 2 + (B.portal - K1 - 8)*i/5, r1 = K1 + 2 + (B.portal - K1 - 8)*(i + 1)/5, w0 = s*(B.run + 2), w1 = s*(B.run + 16), c = i % 2 ? '#efe0be' : '#c23a30', q = [M(r0, w0), M(r0, w1), M(r1, w1), M(r1, w0)], o = M((r0 + r1)/2, (w0 + w1)/2), e = (a, b, k) => poly([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], z), P(a[0], a[1], z)], shade(c, k));
+        items.push({ a: o[0] + 8, b: o[1] + 8, z: 0, solids: [{ name: 'ring kerb', poly: [M(r0, w0 - s*4), M(r0, w1), M(r1, w1), M(r1, w0 - s*4)], h: z }], draw: () => { e(q[0], q[1], 0.86); s < 0 ? e(q[0], q[3], 0.7) : e(q[0], q[3], 0.92); poly(q.map(k => P(k[0], k[1], z)), c); } }); }
+      /* (nobody drives up the artists' way: solid across its mouth) */
+      items.push({ a: C + u[0]*400, b: C + u[1]*400, z: 0, solids: [{ name: 'the artists\' way', poly: [M(K0, -B.run - 4), M(K0, B.run + 4), M(860, B.run + 4), M(860, -B.run - 4)], h: 20 }], draw: () => {} }); }
+
+    /* ---- THE POLES: the king poles in the ring's edge with their ladders and boards, the quarter poles behind the stands ---- */
+    const guy = (r, d, h) => { const q = at(r, d); return q; };
+    for(const [i, d] of B.kings.entries()){ const q = at(B.kingR, d), h = B.kingH; items.push({ a: q[0], b: q[1], z: 0, solids: [{ name: 'king pole', c: q, r: 12, h }], draw: () => { cyl(q[0], q[1], 0, 10, 13, '#3a3436', '#565054'); cyl(q[0], q[1], 10, h, 6.5, '#c8b488', '#e0cfa6'); for(let z = 40; z < h - 20; z += 56) cylBand(q[0], q[1], z, z + 26, 7, '#b8362e'); cylBand(q[0], q[1], h - 24, h - 14, 9, '#8f969d'); cyl(q[0], q[1], h, h + 7, 4, '#d9b45a', '#f0d27a'); } }); }
+    B.quarter.forEach(d => { const q = at(748, d), h = H + 32; items.push({ a: q[0], b: q[1], z: 0, under: () => true, solids: [], draw: () => { cyl(q[0], q[1], 0, h, 4.6, '#a8926a', '#c6b083'); for(let z = 60; z < h; z += 70) cylBand(q[0], q[1], z, z + 18, 5, '#a8332c'); } }); });
+
+    /* ---- THE ARTISTS' ENTRANCE: two gilt posts, a red valance between, side cloths; the curtain itself is live (btiLive) ---- */
+    { const u = [Math.cos(225*RAD), Math.sin(225*RAD)], v = [-u[1], u[0]], M = (r, w) => [C + u[0]*r + v[0]*w, C + u[1]*r + v[1]*w], R = B.portal, HW = B.run + 14, X = (w, z, r) => { const q = M(r || R, w); return P(q[0], q[1], z); }, q4 = (w0, w1, z0, z1, c, r) => poly([X(w0, z0, r), X(w1, z0, r), X(w1, z1, r), X(w0, z1, r)], c);
+      const oq = M(R - 3, 0), z0 = B.portalZ, z1 = B.portalTop;
+      items.push({ a: oq[0], b: oq[1], z: 0, under: () => true, solids: [], draw: () => {
+        /* the cloth either side of the posts */
+        for(const s of [-1, 1]) for(let k = 0; k < 4; k++){ const w0 = s*(HW + k*10), w1 = s*(HW + (k + 1)*10); q4(w0, w1, 0, z1 - 14, k % 2 ? '#7a2320' : '#8f2b26'); q4(w0, w1, z1 - 18, z1 - 14, '#c9a24a'); }
+        /* the valance: swags of red with a gold fringe, a gilt star in the middle of its board */
+        q4(-HW - 8, HW + 8, z0 + 10, z1, '#94302a'); q4(-HW - 8, HW + 8, z1 - 6, z1, '#d9b45a'); q4(-HW - 8, HW + 8, z0 + 10, z0 + 14, '#d9b45a');
+        for(let k = 0; k < 6; k++){ const w0 = -HW + 2*HW*k/6, w1 = -HW + 2*HW*(k + 1)/6, m = (w0 + w1)/2, P1 = [], P2 = []; for(let j = 0; j <= 8; j++){ const t = j/8, w = w0 + (w1 - w0)*t, dz = Math.sin(t*Math.PI)*15; P1.push(X(w, z0 + 12 - dz)); P2.unshift(X(w, z0 + 8.5 - dz)); } poly([X(w0, z0 + 14), X(w1, z0 + 14)].concat(P1.slice().reverse()), k % 2 ? '#a5372f' : '#b03c33'); poly(P1.concat(P2), '#e0bc62'); }
+        const star = (w, z, r, c) => { const o = []; for(let k = 0; k < 10; k++){ const t = -Math.PI/2 + k*Math.PI/5, q = k % 2 ? r*0.42 : r; o.push(X(w + Math.cos(t)*q, z - Math.sin(t)*q)); } poly(o, c); }, zm = (z0 + 14 + z1 - 6)/2; star(0, zm, 19, '#8a6a24'); star(0, zm + 1, 17, '#f0cf74'); for(const s of [-1, 1]){ star(s*38, zm, 9, '#e0bc62'); star(s*64, zm, 6.5, '#e0bc62'); }
+        for(const s of [-1, 1]){ const q = M(R - 2, s*HW); cyl(q[0], q[1], 0, z1 + 4, 5.5, '#d2ab52', '#efcf80'); for(let z = 20; z < z1; z += 34) cylBand(q[0], q[1], z, z + 8, 6, '#a5372f'); cyl(q[0], q[1], z1 + 4, z1 + 14, 4, '#f0d27a', '#fbe7a8'); }
+      } }); }
+
+    /* ---- STRINGS OF BULBS from the king poles and the valance's posts out to the eaves ---- */
+    { const string = (A, Z, n, sag, key) => { items.push({ a: key[0], b: key[1], z: 0, under: () => true, solids: [], draw: () => { const o = []; for(let i = 0; i <= n; i++){ const t = i/n; o.push(P(A[0] + (Z[0] - A[0])*t, A[1] + (Z[1] - A[1])*t, A[2] + (Z[2] - A[2])*t - Math.sin(t*Math.PI)*sag)); } ctx.strokeStyle = '#2a2024'; ctx.lineWidth = 1.2*K; ctx.beginPath(); o.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
+          for(let i = 1; i < n; i++){ const q = o[i], c = ['#ffe39a', '#ff9a7a', '#ffe39a', '#9fd0ff'][i % 4]; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(q.x, q.y + 3*K, 3.3*K, 0, 7); ctx.fill(); ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(q.x - 0.6*K, q.y + 2.4*K, 1.5*K, 0, 7); ctx.fill(); } } }); };
+      B.kings.forEach((d, i) => { const k = at(B.kingR, d), A = [k[0], k[1], B.kingH - 18]; for(const e of i ? [300, 275, 250] : [150, 175, 200]){ const q = at(B.wall - 4, e); string(A, [q[0], q[1], H - 4], 26, 46, at(B.wall - 40, e)); } }); }
+    depthSort(items);
+  }
+},
+{
   /* INSIDE GANTRY CEMETERY'S CHAPEL (GCH_IN; the walk-in kit's walls, walkinRoom, its door in the east wall -- the front gable, toward the gate;
      the kit's first TURNED room, PK_TURN: drawn here straight, turned into place where it is drawn). Frame a east, b south, z up, world units:
      840 x 660, bigger than the chapel (GCH_IN.A0, B: W31) --
@@ -239783,10 +239890,16 @@ class WorldScene extends Phaser.Scene {
      different heights (the ballroom: the hall's tall, its front strip's low)
      -- one box of its whole floor up to pk.h otherwise. Higher than the walls
      there, the street seen over them went undarkened: day-lit in the night */
+  pocketOutline(pk){
+    const v = pk.view && pk.view(); if(!v) return [];
+    return pk.outline().map(o => convexHull(o.map(q => this.W(pk.x0 + q[0] + v.dx, pk.y0 + q[1] + v.dy, q[2]))));
+  }
   pocketNightCut(gm){
     const V = POCKET_VIEW, pk = V.pk;
     const cr = (o, p, q) => (p.x - o.x)*(q.y - o.y) - (p.y - o.y)*(q.x - o.x);
     gm.fillStyle(0xffffff, 1);
+    /* (pk.outline: a room that is not the square it stands in -- the big top's round -- gives its own shapes, each the hull of its points) */
+    if(pk.outline){ for(const h of this.pocketOutline(pk)) gm.fillPoints(h, true); return; }
     const zf = pk.zDepth && pk.z ? pk.z() : 0;                                   // (a floor up a tower: its boxes at its height -- Palmline Tower's floors)
     for(const [a0, a1, b0, b1, z1, z0 = 0] of (typeof pk.night === 'function' ? pk.night() : pk.night) || [[0, pk.w, 0, pk.d, pk.h || 240]]){   // (z0: a box that starts above the floor -- a cornice's overhang)
       const pts = [];
@@ -239940,7 +240053,7 @@ class WorldScene extends Phaser.Scene {
       for(let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while(hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
       lo.pop(); hi.pop(); return lo.concat(hi);
     };
-    const hulls = parts.map(hullOf);
+    const hulls = pk.outline ? this.pocketOutline(pk) : parts.map(hullOf);
     /* (ONE INTERIOR, pk.oneLit: two rooms of one building through a door between them (shellOf both ways) lit as one -- the room next door
        snug in the light with the one he is in, never under the dark as the street is. Sir, 2026-12-22, the security post: "unify that build") */
     if(pk.oneLit){ const lp = POCKETS.find(q => q.name === pk.shellOf), lv = lp && lp.view && lp.view();
@@ -242391,6 +242504,7 @@ class WorldScene extends Phaser.Scene {
       hazVQ.push({ depth: dep, fn: (gg, tt) => { const L = layerFor(x, y), st0 = this._seenThrough; if(al < 1) this._seenThrough = true; if(shown) this._keyP = (this._keyP || 0) + 1; if(hid) this._ghostP = true;
         try { this.withAlpha(L, al, () => this.drawWalkinPerson(L, d, tt || now, s)); } finally { this._seenThrough = st0; if(shown) this._keyP--; this._ghostP = false; } } });
     }
+    { const pk = this._inside; if(pk && pk.queue && POCKET_VIEW && POCKET_VIEW.pk === pk && this.ow && this.ow.on) pk.queue(this, hazVQ, layerFor); }   // (a room's own live pieces, each at its own depth: the big top's show)
     msTipQueue(this, hazVQ, layerFor);     // MINDING THE SHOP: Tipsey in the room, as its staff are -- under the shell, seen through its openings
     /* INSIDE SEABREEZE TROPHIES (TROPHY_IN): the engraver at the shelves,
        polishing, when not with him; at the bench, the cutter's sparks */
@@ -267858,7 +267972,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     { const _rp = this._inside; const _v = _rp && _rp.displace && POCKET_VIEW && POCKET_VIEW.pk === _rp ? POCKET_VIEW : null;
       if(_v){ /* (in whichever frame he is drawn in here: the room's own, off the map, or the street's -- POCKET_VIEW's shift) */
         const own = Math.abs(this.botX - (_rp.x0 + _rp.w/2)) < 5000, sx = own ? 0 : _v.dx, sy = own ? 0 : _v.dy;
-        const cx = _rp.x0 + sx + _rp.w/2, cy = _rp.y0 + sy + _rp.d/2, f = zoomDepth <= 1 ? 0.65 : _rp.w > 2600 || _rp.d > 1200 ? 0.8 : 0;   /* (a room far bigger than the screen -- Kickstand Scooter Co.' hall: the camera follows him round it) */
+        const cx = _rp.x0 + sx + _rp.w/2, cy = _rp.y0 + sy + _rp.d/2, f = zoomDepth <= 1 ? 0.65 : _rp.camF != null ? _rp.camF : _rp.w > 2600 || _rp.d > 1200 ? 0.8 : 0;   /* (a room far bigger than the screen -- Kickstand Scooter Co.' hall: the camera follows him round it) */
         camTargetX = cx + (this.botX - cx)*f; camTargetY = cy + (this.botY - cy)*f;
         /* (view 2, the room covering the screen -- roomCover: on him, held where the screen stays inside the room's outline) */
         const _cv = zoomDepth === 2 && f === 0 ? roomCover(this, _rp) : null;
@@ -295118,6 +295232,21 @@ SEASON_HOOKS.tick.push(scene => { const S = BTO_ST, r = BTO_Q.tick(scene); if(!r
   const i = S.in.findIndex(P => (P.t -= 400) < 0 || !r.want); if(i >= 0 && !BTO_Q.on.length){ const P = S.in.splice(i, 1)[0]; P.bt = 1; S.t = 2600 + Math.random()*3000; for(const p of P.who) p.lag = Math.random()*14; BTO_Q.off(P, BTO_DOOR.slice().reverse().concat([[BTP.x + 1200, BTP.y + 90]]), 0); } });
 /* ==================== (end: the big top, outside) ==================== */
 /* ==================== FAIR: THE BIG TOP, INSIDE ==================== */
+/* A round striped tent as a walk-in room (the LIB entry 'Big Top Interior' draws it): the way in from the east, the ring in the middle, the crowd round it.
+   Everything is laid out from the middle: r out, d degrees from the east round by the south. The kit's own part is a few small hooks on the pocket --
+   hours (a room with no place card), outline (what of it is lit and what dims round it, a round room in a square) camK and camF (its own framing) and queue (its own live pieces, each at its own depth) */
+const BTI = { name: 'Big Top Interior', x0: 6160000, y0: 400000, c: 800, H: 250, LH: 60, wall: 792, roofR: 470, gate: 6.8, kerb: [300, 322], kh: 22, ringGate: 15.6, run: 80, portal: 704, portalZ: 164, portalTop: 252,
+  seat: { r0: 452, dr: 70, dz: 30, n: 4, h: 40 }, far: [[148, 166.5], [171.5, 190], [195, 213], [237, 255], [260, 278.5], [283.5, 302]], stairs: [[166.5, 171.5], [190, 195], [255, 260], [278.5, 283.5]],
+  near: [[-34, -14], [14, 40], [48, 84], [93, 121]], kings: [135, 315], kingR: 284, kingH: 560, quarter: [146, 169, 192.5, 257.5, 281, 304] };
+const BTI_PLAN = walkinDefine({ name: BTI.name, from: 'Big Top', x0: BTI.x0, y0: BTI.y0, frame: () => (a, b) => ({ x: BTP.x + a, y: BTP.y + b }), lab: BTP.room, door: { a: BTP.front, b: 0, half: BTP.half }, H: BTI.H, LH: BTI.LH, out: 60, glass: -14 });
+const BTI_PK = POCKETS[POCKETS.length - 1], btiAt = (r, d) => [BTI.c + r*Math.cos(d*Math.PI/180), BTI.c + r*Math.sin(d*Math.PI/180)];
+Object.assign(BTI_PK, { displace: true, place: 'The big top',
+  /* view 2 takes in the ring and its rig with him at the side of it: its own scale and how far the camera leans to him */
+  camK: s => Math.max(0.5, Math.min(0.7, s.vpW()/1950, s.vpH()/1330)), get camF(){ const s = scn(); return s && s.vpW() < 900 ? 0.5 : 0.35; },
+  hours: [BTP.open, BTP.shut],
+  /* what of the square is the tent: its round floor to the near wall's height, the far canvas and its roof, the passage */
+  outline: () => { const o = [], ring = (r, z, d0, d1) => { for(let d = d0; d <= d1; d += 7.5){ const q = btiAt(r, d); o.push([q[0], q[1], z]); } }; ring(BTI.wall + 9, 0, -45, 135); ring(BTI.wall + 9, BTI.LH, -45, 135); ring(BTI.wall, BTI.H, 135, 315); ring(BTI.roofR, BTI.H + 212, 135, 315);
+    const W = BTI_PK.w, h = BTP.half + 12, q = []; for(const b of [BTI.c - h, BTI.c + h]) for(const z of [0, BTI.LH + 8]) q.push([W + 8, b, z], [BTI.c + 700, b, z]); return [o, q]; } });
 /* ==================== (end: the big top, inside) ==================== */
 /* the map's names for it: the fair (its pin sends him to the main gate), each car park */
 function fairPins(){ const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan, f = fairOf(P); if(!f) return []; if(f.pins) return f.pins;
