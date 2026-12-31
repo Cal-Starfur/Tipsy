@@ -296640,11 +296640,11 @@ function mnHud(on){ let e = document.getElementById('mnHud'); if(!on){ if(e) e.r
    its mouth facing east onto it (the city's view sees east and south faces); mx, my: the mouth's middle at the ground */
 function mnAdits(){ if(MN.ad) return MN.ad; const ts = mtTrails(), L = n => (ts.find(t => t.name === n) || {}).look; MN.ad = ['Long Plateau Trail', 'Traverse Lookout'].map(n => { const k = L(n); if(!k) return null; const mx = Math.round(k.x - k.r - 260), my = Math.round(k.y); return { mx, my, x: mx - 260, y: my, z: miradorGroundZ(mx, my) }; }); return MN.ad; }
 /* AN ADIT, AS THE CITY SEES IT: a rock knoll west of the lookout's pad, a timbered portal in its east face (two posts and a cap, a
-   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad, an ore
-   tub on them and a buffer stop at their end (mnDrawTub; their own item, keyed at their own place). Faces the eye sees (east, south, tops),
+   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad, a buffer
+   stop at their end (mnDrawStop; their own item, keyed at their own place). Faces the eye sees (east, south, tops),
    back to front; lit from +y and a touch of -x */
 const MN_ADIT = { knoll: [[-30, -230], [8, -150], [12, 150], [-24, 230], [-200, 280], [-380, 230], [-450, 10], [-390, -220], [-210, -280]], mid: 0.74, top: 0.36, zMid: 230, zTop: 340,
-  open: { v: 72, h: 170 }, post: { v: 86, w: 11, h: 186 }, cap: { v: 116, z0: 186, z1: 214 }, rails: 252, tub: [110, 182], stop: 236,
+  open: { v: 72, h: 170 }, post: { v: 86, w: 11, h: 186 }, cap: { v: 116, z0: 186, z1: 214 }, rails: 252, stop: 236,
   rock: 0x76695a, rockDk: 0x564b40, rockLt: 0x948674, wood: 0x8a6440, woodLt: 0xa67c52, woodDk: 0x6a4a2e, dark: 0x16120f };
 function mnDrawAdit(S, g, A){
   const D = MN_ADIT, W = (u, v, z) => S.W(A.mx + u, A.my + v, z), cx = -210, lam = (nx, ny, nz) => -0.29*nx + 0.96*ny + 0.4*nz;
@@ -296684,30 +296684,24 @@ function mnDrawAdit(S, g, A){
   /* the lantern off the cap's south end */
   { const v = C.v - 10, a = W(30, v, C.z0), b = W(30, v, C.z0 - 26); g.lineStyle(Math.max(1, 1.4*S.K), 0x2e2a26, 1); g.lineBetween(a.x, a.y, b.x, b.y); box(22, 38, v - 8, v + 8, C.z0 - 56, C.z0 - 26, 0x2e2a26, 0xffd27a, 0xf0b85a); box(20, 40, v - 10, v + 10, C.z0 - 60, C.z0 - 56, 0x2e2a26, 0x2e2a26, 0x2e2a26); }
 }
-/* THE ORE TUB AT THE ADIT, on its rails, and the buffer stop where they end (Sir, 2026-12-31: the mouse bot taken out: "lets get rid of him
-   altogether") -- far parts first */
-function mnDrawTub(S, g, A){
+/* THE BUFFER STOP where the adit's rails end (Sir, 2026-12-31: the mouse bot, "lets get rid of him altogether", then the tub, "get rid of
+   the cart too") -- far parts first */
+function mnDrawStop(S, g, A){
   const D = MN_ADIT, W = (u, v, z) => S.W(A.mx + u, A.my + v, z), K = S.K;
   const box = (a0, a1, b0, b1, z0, z1, top, south, east) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], south); S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], east); S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], top); };
   const disc = (u, v, z, r, c, sq) => { const p = W(u, v, z); g.fillStyle(c, 1); g.fillEllipse(p.x, p.y, r*2*K, r*2*K*(sq || 1)); };
-  /* the tub: its far wheels, the tub, its near wheels, the nuggets heaped in it */
-  const [t0, t1] = D.tub; for(const u of [t0 + 16, t1 - 16]) disc(u, -24, 11, 11, 0x2b2e34);
-  box(t0, t1, -28, 28, 14, 54, 0x4a3524, 0x6a4a32, 0x5a3f2a); S.quadOn(g, [W(t0 + 6, -22, 54), W(t1 - 6, -22, 54), W(t1 - 6, 22, 54), W(t0 + 6, 22, 54)], 0x2a1f17);
-  for(const z of [24, 44]){ S.quadOn(g, [W(t0, 28.5, z), W(t1, 28.5, z), W(t1, 28.5, z + 4), W(t0, 28.5, z + 4)], 0x3d4349); S.quadOn(g, [W(t1 + 0.5, -28, z), W(t1 + 0.5, 28, z), W(t1 + 0.5, 28, z + 4), W(t1 + 0.5, -28, z + 4)], 0x3d4349); }
-  for(const u of [t0 + 16, t1 - 16]){ disc(u, 30, 11, 11, 0x2b2e34); disc(u, 31, 11, 4, 0x8e949a); }
-  [[t0 + 20, -8, 58, 10, 0xc7932c], [t0 + 44, 6, 60, 11, 0xf2c14e], [t1 - 18, -6, 57, 9, 0xf2c14e], [t0 + 30, 10, 63, 9, 0xffd86a]].forEach(([u, v, z, r, c]) => disc(u, v, z, r, c, 0.8));
   /* the buffer stop where the rails end: its braces back along each rail, the beam across them, its red board */
   const b0 = D.stop; for(const v of [-32, 32]){ S.quadOn(g, [W(b0 - 30, v + 5, 6), W(b0, v + 5, 32), W(b0, v + 5, 24), W(b0 - 30, v + 5, 6)], D.woodDk); S.quadOn(g, [W(b0 - 30, v - 5, 7), W(b0, v - 5, 34), W(b0, v + 5, 34), W(b0 - 30, v + 5, 7)], D.wood); }
   box(b0, b0 + 14, -46, 46, 6, 40, D.woodLt, D.wood, D.woodDk); box(b0 + 14, b0 + 17, -30, 30, 16, 34, 0xd64a3a, 0xb83a2e, 0xd64a3a);
 }
-/* the adits and their tubs into the world's queue */
+/* the adits and their buffer stops into the world's queue */
 function mnQueue(S, vq){
   if(!WORLDGEN_COAST) return; for(const A of mnAdits()){ if(!A || Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) > 9000) continue;
     vq.push({ depth: A.mx + A.my, fn: g => S.bcDraw(g, "mn|adit|" + A.mx, A.mx, A.my, gg => S.hillLift(A.z, () => mnDrawAdit(S, gg, A))) });
-    vq.push({ depth: A.mx + MN_ADIT.tub[1] + A.my + 30, fn: g => S.bcDraw(g, "mn|tub|" + A.mx, A.mx + MN_ADIT.tub[1], A.my, gg => S.hillLift(A.z, () => mnDrawTub(S, gg, A))) }); } }
-/* (solidAt) the knoll, and the tub and buffer stop on the rails */
+    vq.push({ depth: A.mx + MN_ADIT.stop + A.my + 30, fn: g => S.bcDraw(g, "mn|stop|" + A.mx, A.mx + MN_ADIT.stop, A.my, gg => S.hillLift(A.z, () => mnDrawStop(S, gg, A))) }); } }
+/* (solidAt) the knoll, and the buffer stop on the rails */
 function mnSolidAt(x, y, R){ if(!WORLDGEN_COAST || y > -1500 || !_mtTrails) return false; for(const A of mnAdits()){ if(!A) continue; const u = x - A.mx, v = y - A.my;
-    if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; if(u > MN_ADIT.tub[0] - R && u < MN_ADIT.stop + 17 + R && Math.abs(v) < 46 + R) return true; } return false; }
+    if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; if(u > MN_ADIT.stop - 30 - R && u < MN_ADIT.stop + 17 + R && Math.abs(v) < 46 + R) return true; } return false; }
 /* is an adit's knoll within m (the planting kept off it) */
 function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of mnAdits()) if(A && x > A.mx - 470 - m && x < A.mx + MN_ADIT.rails + m && Math.abs(y - A.my) < 300 + m) return true; return false; }
 /* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) */
@@ -297511,7 +297505,7 @@ function mtQueue(S, vq){
   const span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 900;
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
   mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
-  mnQueue(S, vq);                                                 // (THE OLD SEAM MINE's adits, an ore tub at each)
+  mnQueue(S, vq);                                                 // (THE OLD SEAM MINE's adits)
   for(const f of mtFurn()){
     if(Math.abs(f.x - S.camX) + Math.abs(f.y - S.camY) > span + 1500) continue;   // (far off: not asked of the screen)
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
