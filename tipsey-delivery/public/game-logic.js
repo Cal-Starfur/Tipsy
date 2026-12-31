@@ -1991,18 +1991,58 @@ function dogSpotAtRaw(tms, hz){
    of his launch turn and running flat-out into the distance for
    2.6s; after that he's gone for the rest of the route. Pure
    function of (t, hz), same contract as dogSpotAt. */
+/* A RUN WITH ROOM FOR IT (skatepark-dog-fence; Sir, 2026-12-31: a bumped dog by Driftwood Skate Park "is intersecting the fence"):
+   the flee below is 250 along the walk and 112 toward the buildings, laid on whatever stands there -- the skate park's glass fence, a
+   garden wall, a shop front -- and the dog (or the walker: peopleFleeAt) ran into it and settled there for good. Once a hit, the run is
+   fitted to the ground: the whole run, else less of it toward the buildings (it runs on along the pavement), else shorter, each sampled
+   along the way it is really run (the walk under it, as the draw composes it) and refused if a point is inside a solid by a body's
+   width (fleeRoomR) or it ends on the road. A pure function of hz and the still world, kept on hz._fleeRm against its hitT, so the
+   draw, the contact pass and the settle read one place. sA scales the run along, sB toward the buildings. */
+const FLEE_ROOM = { steps: 14, pad: 4, cands: [[1, 1], [1, 0.66], [1, 0.33], [1, 0], [0.66, 0], [0.33, 0], [0, 0]] };
+function fleeRoomR(hz, people){
+  if(people) return CROWD.bodyR + FLEE_ROOM.pad;
+  const c = dogCollarAt(dogLookOf((hz.dogSeed || 0) >>> 0));   // (nose to middle: a settled dog faces its run)
+  return Math.max(CROWD.bodyR, c.a) + FLEE_ROOM.pad;
+}
+function fleeRoom(hz, people){
+  if(!hz || hz.hitT === undefined) return null;
+  const R0 = hz._fleeRm;
+  if(R0 && R0.hitT === hz.hitT) return R0;
+  const sc = typeof scn === "function" ? scn() : null, Wd = sc && sc.ow && sc.ow.world;
+  if(!Wd || !Wd.solidAt || hz.wx === undefined || hz.pin) return { hitT: hz.hitT, sA: 1, sB: 1 };   // (no world to fit it to: as it was, asked again)
+  const DUR = 2600, DIST = 250, fa = hz.fleeA || 1, R = fleeRoomR(hz, !!people), N = FLEE_ROOM.steps;
+  const spotAt = tms => people ? peopleSpotAt(tms, hz) : dogSpotAt(tms, hz);
+  const hit = (a, b) => { const w = hazSpotWorld(hz, a, b); return !w || !!Wd.solidAt(w.x, w.y, R); };
+  const raw0 = CROWD_RAW; CROWD_RAW = false;                    // (the walk as it is drawn, sidestep and all, wherever this is first asked)
+  try {
+  const s0 = spotAt(hz.hitT), stuck0 = hit(s0.a, s0.b || 0);   // (already against something: only what is past it counts)
+  let pick = [0, 0];
+  for(const [sA, sB] of FLEE_ROOM.cands){
+    let ok = true, out = !stuck0;
+    for(let i = 1; i <= N && ok; i++){
+      const u = i/N, d = DIST*Math.pow(u, 1.35), sp = spotAt(hz.hitT + u*DUR);
+      const solid = hit(sp.a + fa*d*sA, (sp.b || 0) - d*0.45*sB);
+      if(solid && (out || i === N)) ok = false; else if(!solid) out = true;
+    }
+    if(ok && Wd.surfaceAt){ const sp = spotAt(hz.hitT + DUR), w = hazSpotWorld(hz, sp.a + fa*DIST*sA, (sp.b || 0) - DIST*0.45*sB); if(!w || Wd.surfaceAt(w.x, w.y) === "road") ok = false; }
+    if(ok){ pick = [sA, sB]; break; }
+  }
+  return (hz._fleeRm = { hitT: hz.hitT, sA: pick[0], sB: pick[1] });
+  } finally { CROWD_RAW = raw0; }
+}
+function fleeRoomTh(hz, fm){ const fa = hz.fleeA || 1; return fm.sA || fm.sB ? Math.atan2(-0.45*fm.sB, fa*fm.sA) : Math.atan2(-0.45, fa); }
 function dogFleeAt(tms, hz){
   if(!hz || hz.hitT === undefined) return null;
   const el = tms - hz.hitT;
   if(el <= 0) return null;
   const DUR = 2600;
   if(el >= DUR) return { gone: true };
-  const u = el / DUR;
+  const u = el / DUR, fm = fleeRoom(hz, false);
   const dist = 250 * Math.pow(u, 1.35);        // launch turn, then flat-out
   return {
-    da: (hz.fleeA || 1) * dist,
-    db: -dist * 0.45,                          // toward the buildings, off the road
-    u,
+    da: (hz.fleeA || 1) * dist * fm.sA,
+    db: -dist * 0.45 * fm.sB,                  // toward the buildings, off the road (as far as there is room: fleeRoom)
+    u, th: fleeRoomTh(hz, fm),
     gone: false
   };
 }
@@ -2018,11 +2058,11 @@ function dogFleeAt(tms, hz){
 function dogSettledSpot(hz){
   if(!hz || hz.hitT === undefined) return null;
   const DUR = 2600, DIST = 250;                // matches dogFleeAt's values at u=1
-  const base = dogSpotAt(hz.hitT + DUR, hz);
+  const base = dogSpotAt(hz.hitT + DUR, hz), fm = fleeRoom(hz, false);   // (where there is room for it: fleeRoom)
   return {
-    a: base.a + (hz.fleeA || 1) * DIST,
-    b: base.b - DIST * 0.45,
-    th: Math.atan2(-0.45, hz.fleeA || 1)
+    a: base.a + (hz.fleeA || 1) * DIST * fm.sA,
+    b: base.b - DIST * 0.45 * fm.sB,
+    th: fleeRoomTh(hz, fm)
   };
 }
 /* ---------- DOG WALKERS (Sir, 2026-10-07: "pair half of the walking
@@ -3794,18 +3834,18 @@ function peopleFleeAt(tms, hz){
   if(el <= 0) return null;
   const DUR = 2600;
   if(el >= DUR) return { gone: true };
-  const u = el / DUR;
+  const u = el / DUR, fm = fleeRoom(hz, true);   // (where there is room for it: fleeRoom)
   const dist = 250 * Math.pow(u, 1.35);
-  return { da:(hz.fleeA || 1)*dist, db:-dist*0.45, u, gone:false };
+  return { da:(hz.fleeA || 1)*dist*fm.sA, db:-dist*0.45*fm.sB, u, th: fleeRoomTh(hz, fm), gone:false };
 }
 function peopleSettledSpot(hz){
   if(!hz || hz.hitT === undefined) return null;
   const DUR = 2600, DIST = 250;
-  const base = peopleSpotAt(hz.hitT + DUR, hz);
+  const base = peopleSpotAt(hz.hitT + DUR, hz), fm = fleeRoom(hz, true);
   return {
-    a: base.a + (hz.fleeA || 1) * DIST,
-    b: base.b - DIST * 0.45,
-    th: Math.atan2(-0.45, hz.fleeA || 1)
+    a: base.a + (hz.fleeA || 1) * DIST * fm.sA,
+    b: base.b - DIST * 0.45 * fm.sB,
+    th: fleeRoomTh(hz, fm)
   };
 }
 
@@ -7434,7 +7474,7 @@ function hazEffOffsetAt(tms, hz){
     return {
       a: spot.a + flee.da,
       b: (spot.b || 0) + flee.db,
-      th: Math.atan2(-0.45, hz.fleeA || 1),
+      th: flee.th !== undefined ? flee.th : Math.atan2(-0.45, hz.fleeA || 1),   // (its run as there is room for it: fleeRoom)
       walk: 1, fleeing: true, fleeU: flee.u
     };
   }
@@ -261073,7 +261113,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       } else if(flee){
         spotA += flee.da;                            // no clamp: he is LEAVING the tile
         spotB += flee.db;
-        spotTh = Math.atan2(-0.45, (data.fleeA || 1)); // face the run: along the flee, angled to the buildings
+        spotTh = flee.th !== undefined ? flee.th : Math.atan2(-0.45, (data.fleeA || 1)); // face the run: along the flee, angled to the buildings
         walk = 1;                                    // flat-out the whole way
         tailCurlNow = 0;                             // tail stays tucked till he's gone
         scramble = true;                             // panic legs, no easing off
@@ -261272,7 +261312,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const settledSpot = settled ? peopleSettledSpot(data) : null;
       let spotA = spot.a, spotB = spot.b, spotTh = spot.th, walkAmt = spot.walk;
       if(settled){ spotA = settledSpot.a; spotB = settledSpot.b; spotTh = settledSpot.th; walkAmt = 0; }
-      else if(flee){ spotA += flee.da; spotB += flee.db; spotTh = Math.atan2(-0.45, (data.fleeA || 1)); walkAmt = 1; }
+      else if(flee){ spotA += flee.da; spotB += flee.db; spotTh = flee.th !== undefined ? flee.th : Math.atan2(-0.45, (data.fleeA || 1)); walkAmt = 1; }
 
       const thW = fdir*Math.PI/2 + spotTh;
       const ax = x + dv.x*spotA + rv.x*spotB, ay = y + dv.y*spotA + rv.y*spotB;
@@ -298845,13 +298885,20 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
-  if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]);
-    pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
-    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); }
+  if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]); }
+  /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
+  const pack = () => { if(front) return; pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
+    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); };
+  if(!o.world) pack();
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
-  if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by, zc + 5.5, 3.4, 0x3a3e44); dot(8.2, by, zc + 5.5, 2.7, 0xf4efe0);
-    if(cut || zc + 5.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by, zc + 5.5), c1 = P3(8.25, by - 1.8, zc + 6.8); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
-  if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world) wArm(eyeY);
+  if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by + 5, zc + 4.5, 2.7, 0x3a3e44); dot(8.2, by + 5, zc + 4.5, 2.1, 0xf4efe0);
+    if(cut || zc + 4.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by + 5, zc + 4.5), c1 = P3(8.25, by + 3.6, zc + 5.5); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
+  /* HIS BANDANA (the western miner: Sir, 2026-12-31): a red band round the top of his body and its point down his chest -- a ring, only the faces
+     turned to the eye, never a lid over him */
+  { const RD = [0xd4472f, 0xb03826, 0x8f2c1e], O = [[8, -7.5], [8, 7.5], [5.5, 10], [-5.5, 10], [-8, 7.5], [-8, -7.5], [-5.5, -10], [5.5, -10]].map(([x, y]) => [x*1.025, by + y*1.02]), z0 = zc + 10, z1 = zc + 13.2;
+    O.forEach((p, i) => { const q = O[(i + 1) % 8], nx = q[1] - p[1], ny = -(q[0] - p[0]); if(!vis(nx, ny, 0)) return; mark([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], nx > 0.1 ? RD[0] : nx < -0.1 ? RD[2] : RD[1]); });
+    if(front){ mark([[8.25, by - 6.5, z0 + 0.5], [8.25, by + 5.5, z0 + 0.5], [8.25, by - 0.5, zc + 3.5]], RD[0]); mark([[8.28, by - 1.5, z0 + 0.3], [8.28, by + 2.5, z0 + 0.3], [8.28, by - 0.3, zc + 5.8]], RD[1]); } }
+  if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world){ wArm(eyeY); pack(); }
   const head = () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
   if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
