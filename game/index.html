@@ -301259,21 +301259,26 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
      faces he sees turned to -x */
   const F = (M, pts, x, c) => { const P = pts.map(([yy, zz]) => [x, yy, zz]), n = (P[1][1] - P[0][1])*(P[2][2] - P[0][2]) - (P[1][2] - P[0][2])*(P[2][1] - P[0][1]); if(n > 0) P.reverse(); for(let k = 1; k < P.length - 1; k++) M.quad(P[0], P[k], P[k + 1], P[k + 1], c); };
   const ring = (r, n, cy, cz, a0) => Array.from({ length: n }, (_, k) => [cy + Math.cos(a0 + k/n*6.2832)*r, cz + Math.sin(a0 + k/n*6.2832)*r]);
-  const SY = 24, TZ = 124, IRON = 0x34383e, IRN2 = 0x484d54;
+  const SY = 22, TZ = 92, IRON = 0x2f3236, IRN2 = 0x44484d, TR = 15;   // (smaller and in the mine's own colours: Sir, 2026-12-31, "I don't like the color or size")
   { const dir = S.thrA === set && t < 0.5 ? -set : set;   // (the old way till the lever is halfway over)
-    put(mnMesh('swStand', (M, o) => {
-      M.box(o, -10, 10, -112, 44, -3, 5, 0x5e4128, 1.5); M.box(o, -1.6, 1.6, -96, -10, 5, 8.5, IRN2); M.box(o, -3, 3, -98, -92, 4, 10, IRON, 1);   // head timber; throw rod to the points
-      M.box(o, -17, 17, -14, 38, 5, 9, IRON, 1); for(const [u, v] of [[-13, -10], [13, -10], [-13, 34], [13, 34]]) M.cyl(o, u, v, 9, 11.5, 2.2, 1.6, 6, IRN2);   // base plate, bolts
-      M.box(o, -11, 11, -9, 33, 9, 30, IRON, 3); M.box(o, -12.5, 12.5, -10.5, 34.5, 30, 34, IRN2, 1.5); M.cyl(o, 0, -10.5, 18, 30, 6.5, 6.5, 10, IRN2);   // housing, its cap, the lever's hub
-      M.cyl(o, 0, SY, 34, TZ - 24, 3.2, 2.6, 8, IRON); M.cyl(o, 0, SY, 34, 40, 5, 4, 8, IRN2);   // the spindle
-      F(M, ring(26, 16, SY, TZ, 0), -2.5, 0xe9dcc0); F(M, ring(22.5, 16, SY, TZ, 0), -3, 0x1f2226); M.box(o, -2.4, 2.4, SY - 26, SY + 26, TZ - 1.5, TZ + 1.5, IRON); M.box(o, -2.4, 2.4, SY - 1.5, SY + 1.5, TZ - 26, TZ + 26, IRON);   // the target: cream rim, dark face, iron cross behind
-      M.cyl(o, 0, SY, TZ + 26, TZ + 34, 2.6, 2.6, 8, IRON); M.box(o, -7, 7, SY - 7, SY + 7, TZ + 34, TZ + 37, IRON, 1);   // the lamp's post and foot
-      for(const [u, v] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) M.box(o, u - 1, u + 1, SY + v - 1, SY + v + 1, TZ + 37, TZ + 51, IRON);
-      M.cyl(o, 0, SY, TZ + 51, TZ + 59, 9.5, 2.5, 4, IRON); M.cyl(o, 0, SY, TZ + 59, TZ + 62, 2.2, 1.2, 6, IRN2); }), mat(x, y, a.z, a.th), 0);
-    put(mnMesh(dir > 0 ? 'swArL' : 'swArR', (M, o) => { const d = dir, A = [[SY - 15*d, TZ - 4], [SY + 2*d, TZ - 4], [SY + 2*d, TZ + 4], [SY - 15*d, TZ + 4]], H = [[SY + 2*d, TZ - 13], [SY + 16*d, TZ], [SY + 2*d, TZ + 13]];
-      F(M, A, -3.4, 0xffd24a); F(M, H, -3.4, 0xffd24a); M.box(o, -5, 5, SY - 5, SY + 5, TZ + 37.5, TZ + 50.5, 0xffd890); }), mat(x, y, a.z, a.th), 1); }
-  put(mnMesh('levArm2', (M, o) => { M.box(o, -2.2, 2.2, -2.2, 2.2, -4, 50, 0x2a2e33, 1); M.box(o, -3, 3, -3, 3, 50, 52, IRN2); M.cyl(o, 0, 0, 52, 66, 3.4, 3.4, 8, 0xc8402e); M.ball(o, 0, 0, 67, 4.2, 0xd84a34, 4.2, 8); }),
-    mat(x, y - 14, a.z + 24, a.th, ang, 0, 1), 0); }); }
+    put(mnMesh('swStand2', (M, o) => {
+      M.box(o, -9, 9, -112, 36, -3, 4, 0x4e3622, 1.5); M.box(o, -1.4, 1.4, -96, -12, 4, 7, IRN2); M.box(o, -2.6, 2.6, -98, -93, 3, 8, IRON, 1);   // head timber; throw rod to the points
+      M.box(o, -26, 12, -12, 32, 4, 7, IRON, 1); for(const [u, v] of [[-22, -8], [8, -8], [-22, 28], [8, 28]]) M.cyl(o, u, v, 7, 9, 1.8, 1.3, 6, IRN2);   // base plate, bolts
+      M.box(o, -8, 8, 12, 30, 7, 24, IRON, 2.5); M.box(o, -9, 9, 11, 31, 24, 27, IRN2, 1);   // the housing under the spindle
+      for(const sd of [-1, 1]) M.box(o, -24, -6, -15 + sd*4.5 - 1.2, -15 + sd*4.5 + 1.2, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
+      M.box(o, -25, -5, -20.5, -9.5, 20, 23, IRON);   // ...and the arc across their tops
+      M.cyl(o, 0, SY, 27, TZ - TR, 2.4, 2, 8, IRON);   // the spindle
+      F(M, ring(TR + 2, 16, SY, TZ, 0), -2.2, 0x2a2d31); F(M, ring(TR, 16, SY, TZ, 0), -2.6, 0x9a3324);   // the target: iron rim, signal-red face
+      M.cyl(o, 0, SY, TZ + TR, TZ + TR + 6, 1.8, 1.8, 8, IRON); M.box(o, -4.5, 4.5, SY - 4.5, SY + 4.5, TZ + TR + 6, TZ + TR + 8, IRON, 1);   // the lamp's post and foot
+      for(const [u, v] of [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.8], [3.8, 3.8]]) M.box(o, u - 0.7, u + 0.7, SY + v - 0.7, SY + v + 0.7, TZ + TR + 8, TZ + TR + 17, IRON);
+      M.cyl(o, 0, SY, TZ + TR + 17, TZ + TR + 22, 6, 1.6, 4, IRON); }), mat(x, y, a.z, a.th), 0);
+    put(mnMesh(dir > 0 ? 'swAr2L' : 'swAr2R', (M, o) => { const d = dir, A = [[SY - 10*d, TZ - 2.6], [SY + 1*d, TZ - 2.6], [SY + 1*d, TZ + 2.6], [SY - 10*d, TZ + 2.6]], H = [[SY + 1*d, TZ - 8], [SY + 10.5*d, TZ], [SY + 1*d, TZ + 8]];
+      F(M, A, -3, 0xf4e6c2); F(M, H, -3, 0xf4e6c2); M.box(o, -3.2, 3.2, SY - 3.2, SY + 3.2, TZ + TR + 8.3, TZ + TR + 16.7, 0xffd890); }), mat(x, y, a.z, a.th), 1); }
+  /* the hand lever, the thing Rusty takes hold of: a stout iron bar out of its quadrant, forward of the target where nothing stands before it,
+     a bright red grip on its end */
+  put(mnMesh('levArm3', (M, o) => { M.cyl(o, 0, 0, -3, 3, 4.5, 4.5, 10, IRN2); M.box(o, -2.8, 2.8, -2.8, 2.8, 0, 52, 0x3a3e44, 1); M.box(o, -3.6, 3.6, -3.6, 3.6, 8, 12, IRN2);
+    M.cyl(o, 0, 0, 52, 70, 4.6, 4.6, 10, 0xd8432c); M.ball(o, 0, 0, 71, 5.6, 0xe8553a, 5.6, 10); }),
+    mat(x - 15*Math.cos(a.th) - 15*ux, y - 15*Math.sin(a.th) - 15*uy, a.z + 20, a.th, ang, 0, 1), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
@@ -301358,7 +301363,7 @@ function mnStep(scene, dt, now){
      points stay as they were set (fk.def, then whatever he last threw) */
   const fk = T.forks.find(f => S.s > f.s0 - 900 && S.s < f.s1); S.sw = S.sw || {};
   if(fk){ const fi = T.forks.indexOf(fk), lev = fk.s0 - MINE.lever; if(S.sw[fi] == null) S.sw[fi] = fk.def; if(S.want == null) S.want = S.sw[fi];
-    if(S.s < lev){ if(kgpHas('l')) S.want = 1; if(kgpHas('r')) S.want = -1; }
+    if(S.s < lev){ if(kgpHas('l')) S.want = -1; if(kgpHas('r')) S.want = 1; }   // (the pad as he sees it: +1 is the branch off to the right on screen -- Sir, 2026-12-31, the arrow and the track he took didn't match)
     if(s0 < lev && S.s >= lev && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
     S.ln = S.sw[fi]; } else { S.ln = 0; S.want = null; }
   /* the hop */
@@ -301371,7 +301376,7 @@ function mnStep(scene, dt, now){
   /* a low beam: only with the miner ducked in and the lid shut, and on the rails */
   for(const b of T.beams) if(s0 <= b.s + 26 && S.s >= b.s - 26 && (S.duck < 0.92 || S.z > 6)){   // (crossed this frame, however far it came)
  mnKo(S, 'beam', now, 1); return; }
-  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && S.duck < 0.5 && ((lt > 0 && kgpHas('l')) || (lt < 0 && kgpHas('r')));   // (only with the lid up: shut in, Rusty can't lean)
+  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && S.duck < 0.5 && ((lt > 0 && kgpHas('r')) || (lt < 0 && kgpHas('l')));   /* (a turn > 0 bends to +lat, his right on screen) */   // (only with the lid up: shut in, Rusty can't lean)
   S.lean = lean ? Math.sign(lt) : 0; if(lm && S.v > lm.v*M.tip*(lean ? 1.12 : 1) && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.tipT = 0; mnKo(S, 'tip', now, lt > 0 ? -1 : 1); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
   if(S.s > T.len - 260){ S.stage = 'out'; S.t1 = now; }
 }
