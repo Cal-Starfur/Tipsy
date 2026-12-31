@@ -296003,6 +296003,27 @@ function mtTrails(){
     out.push({ name: 'Range Lakes Trail', pts: [[110230, 44400], [111600, 44400], [114600, 45300], [119400, 47700], [R1[w1].x - 900, R1[w1].y - 60].map(Math.round), ...round(R1, w1)], head: { x: 110560, y: 44400 } });
     out.push({ name: 'Range Lakes South', pts: [q(R1[s1]), [125500, 55200], [124700, 59500], [125300, 64500], [R2[n2].x + 100, R2[n2].y - 900].map(Math.round), ...round(R2, n2)] });
     out.push({ name: 'Range Lakes Lookout', pts: [q(R2[sw]), [120900, 74300], [119600, 75000], [look.x, look.y - look.r + 40]], look }); }
+  /* THE PLATEAU'S BYWAYS (Sir, 2026-12-30: "Let's add trails where I've marked", on the plateau's planting map): loops round the two high
+     tarns, a cross trail between the Traverse's climb and the Ferris Climb, a long trail down the plateau from the Traverse to a lookout
+     on the lip over the river (the river's gorge is no place to cross: it ends on its west bank), with a branch back to the Ferris Climb's
+     top, a spur from the Traverse to Lake Palma's west shore, and from its east shore north-east to the Traverse with a branch east to
+     the Traverse's descent. All on the top shelf (kept well back of its lip), each end met on another trail's own line (`on`) */
+  { const on = (name, x, y) => { const m = out.find(t => t.name === name); let b = null, bd = Infinity;
+      for(let i = 0; i < m.pts.length - 1; i++){ const [ax, ay] = m.pts[i], [bx, by] = m.pts[i + 1], dx = bx - ax, dy = by - ay, L = dx*dx + dy*dy || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/L)), px = ax + dx*t, py = ay + dy*t, d = Math.hypot(px - x, py - y);
+        if(d < bd){ bd = d; b = [Math.round(px), Math.round(py)]; } }
+      return b; };
+    const TV = 'High Plateau Traverse', PL = 'Palma Reservoir Loop', FC = 'Ferris Climb', rx = 73300, look = { x: rx, y: Math.round(lip(rx) - K.lipBack), r: K.padR };
+    out.push({ name: 'West Tarn Loop', pts: [on(TV, 40800, -14720), [39000, -16600], [38720, -19200], [40000, -20600], [44000, -20880], [46800, -19600], [47800, -18000], on(TV, 48480, -15800)] });
+    out.push({ name: 'East Tarn Loop', pts: [on(TV, 93800, -17000), [92600, -18400], [92800, -19400], [94400, -20700], [96000, -21300], [97200, -21200], [98800, -19600], [98900, -18000], [97900, -16900], on(TV, 96600, -16000)] });
+    out.push({ name: 'Plateau Cross Trail', pts: [on(TV, 34800, -9400), [38000, -10400], [41600, -10320], [47200, -9800], on(FC, 48900, -9500)] });
+    const fork = [64200, -9000];
+    out.push({ name: 'Long Plateau Trail', pts: [on(TV, 54400, -16420), [56800, -13600], [58400, -12400], [60600, -10200], fork, [68000, -8300], [71200, -7900], [rx - 300, look.y - look.r - 300], [look.x, look.y - look.r + 40]], look });
+    out.push({ name: 'Ferris Link', pts: [fork, [60000, -8500], [55600, -8000], on(FC, 50300, -7600)] });
+    out.push({ name: 'Palma West Spur', pts: [on(TV, 64680, -16600), [66400, -14400], on(PL, 69600, -13120)] });
+    const fk2 = [85800, -14600];
+    out.push({ name: 'Palma North-East Trail', pts: [on(PL, 79200, -12920), [82400, -13000], [84600, -13400], fk2, [88000, -16200], on(TV, 89600, -17000)] });
+    out.push({ name: 'Palma East Link', pts: [fk2, [87600, -13600], [90800, -12000], [92800, -11800], on(TV, 96200, -12000)] }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);

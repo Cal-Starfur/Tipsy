@@ -6559,6 +6559,15 @@
 "deps": [],
 "status": "pending",
 "orig_group": "Fleet and missions"
+},
+{
+"id": "mt-byways",
+"title": "Plateau byways: West and East Tarn Loops, the Plateau Cross Trail, the Long Plateau Trail to a lookout over the river with the Ferris Link, the Palma West Spur, the Palma North-East Trail and the Palma East Link (mtTrails)",
+"spec": "Sir, 2026-12-30: \"Let's ad trials where I've marked\" (marked on the plateau planting map)",
+"group": "mt",
+"deps": [],
+"status": "built",
+"note": "The Long Plateau Trail ends at a lookout on the river's west bank (the gorge is not crossed); the Ferris Link meets the Ferris Climb at the top of its switchbacks, not on them."
 }
 ],
 "meta": {
