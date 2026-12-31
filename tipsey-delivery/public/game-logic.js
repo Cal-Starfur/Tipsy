@@ -2640,6 +2640,7 @@ const _FOLK_TONE = new Map();
 const _FOLK_RINGS = new Map();
 function folkRing(n, e){ const k = n + e; let t = _FOLK_RINGS.get(k); if(!t){ const p = v => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e); t = _FOLK_RING[n].map(c => [p(c[0]), p(c[1])]); _FOLK_RINGS.set(k, t); } return t; }
 const _FOLK_RING = {}; for(const n of [6, 10, 16, 20, 28]) _FOLK_RING[n] = Array.from({ length: n }, (_, i) => [Math.cos((i + 0.5)/n*Math.PI*2), Math.sin((i + 0.5)/n*Math.PI*2)]);
+const KNOWN_FRECKLES = [[-0.56, -0.16], [-0.44, -0.24], [-0.3, -0.17], [-0.2, -0.25], [0.2, -0.25], [0.3, -0.17], [0.44, -0.24], [0.56, -0.16], [-0.38, -0.12], [0.38, -0.12]];
 const FACE_ROLLS = new Map();
 function faceRoll(seed, her, kid, elder, light){
   const key = seed + '|' + (her ? 1 : 0) + (kid ? 1 : 0) + (elder ? 1 : 0) + (light ? 1 : 0);
@@ -2656,6 +2657,29 @@ function faceRoll(seed, her, kid, elder, light){
   FACE_ROLLS.set(key, F);
   return F;
 }
+/* THE PEOPLE WE KNOW (Sir, 2026-12-31: "lets give them some looks of there own and look into their [hair] and faces ... and pas[s] them onto the game too we want the people to feel familiar"): the town's named people who race the karts, each with
+   hair, a face and one thing of their own that nobody else has. It rides on their hair (look.hair.me), so it is the same person wherever they are drawn: behind their counter, on the street, in a mission, at the wheel. hair, skin: over what they had; wear: over their uniform
+   (null: taken off); rise: the hair's line, up off the brow; face: over the face roll (faceRoll), eyes with a glint (iris: their color); fh: hair on the face (full, short, walrus, handlebar, goatee, stubble); the rest is folkBody's known() */
+const KNOWN_FOLK = {
+  brennan: { hair: [0xa84a26, 'bun'], rise: 1, capUp: 0.15, wear: { cap: { c: 0xf4f2ec, dk: 0xcfccc2, top: 0xffffff, badge: 0xf2c14b } }, stud: 0xf2c14b, face: { eye: 'almond', brow: 'arch', mouth: 'smile', nose: 'straight', lip: 0xb5404a, lash: true, iris: 0x6a4a22 } },
+  hank: { hair: [0x9a958c, 'crop'], capUp: 0.15, wear: { beard: null }, fh: 'walrus', fhc: 0xa8a298, face: { eye: 'oval', brow: 'thick', mouth: 'flat', nose: 'broad', crow: true, blush: true, iris: 0x4a7896 } },
+  hana: { hair: [0x9c9894, 'bun'], rise: 1.4, pin: 0xc8322e, face: { eye: 'happy', brow: 'soft', mouth: 'smile', nose: 'button', lip: 0xb83a48, blush: true, crow: true } },
+  enzo: { hair: [0x2c2420, 'crop'], wear: { cap: null, beard: null, hat: { kind: 'chef', col: 0xf8f6f0 } }, fh: 'handlebar', fhc: 0x2c2420, face: { eye: 'wide', brow: 'thick', mouth: 'grin', nose: 'broad', blush: true, iris: 0x5a3a1e } },
+  sofia: { hair: [0x4a2a1c, 'bun'], rise: 2, band: 0xf0648e, hoop: 0xf2c14b, face: { eye: 'wide', brow: 'arch', mouth: 'grin', nose: 'button', lip: 0xd0607a, lash: true, blush: true, iris: 0x7a4a24 } },
+  malia: { hair: [0x2a1c16, 'long'], rise: 2, flower: [0xfff4e6, 0xffc83a], face: { eye: 'almond', brow: 'arch', mouth: 'smile', nose: 'straight', lip: 0xb85a50, lash: true, freckles: true, iris: 0x4a2e1a } },
+  hazel: { hair: [0x5e3520, 'curlsBig'], rise: 3, flower: [0xffd23e, 0x7a4a20], face: { eye: 'wide', brow: 'soft', mouth: 'smile', nose: 'broad', lip: 0xa83a52, lash: true, blush: true, iris: 0x8a6a2a } },
+  otis: { hair: [0xf0ece4, 'crop'], wear: { beard: null, glasses: 0x16181c, lens: 0x23262c, hat: { kind: 'fedora', col: 0x2f4a78 } }, fh: 'short', fhc: 0xf0ece4, face: { eye: 'oval', brow: 'thick', mouth: 'smile', nose: 'broad' } },
+  okafor: { hair: [0x2a1e1a, 'bun'], rise: 2.4, big: true, wear: { glasses: 0xd9a83a }, stud: 0xf2e6c8, face: { eye: 'almond', brow: 'arch', mouth: 'smile', nose: 'broad', lip: 0x9a3a46, lash: true, iris: 0x3b2416 } },
+  nell: { hair: [0xc2602a, 'pony'], rise: 1.4, band: 0x2a6f9e, face: { eye: 'oval', brow: 'soft', mouth: 'grin', nose: 'button', freckles: true, blush: true, iris: 0x3f7a5a } },
+  dante: { hair: [0x1e1814, 'crop'], capUp: 0.1, wear: { cap: { c: 0xe2574c, dk: 0xb4443a, top: 0xec7a70, badge: 0xdfe4e2, back: true } }, fh: 'goatee', fhc: 0x241c18, stud: 0xe8ecf0, face: { eye: 'almond', brow: 'thick', mouth: 'smirk', nose: 'straight', smirk: 1, iris: 0x4a2e1a } },
+  bruce: { hair: [0x9a8f84, 'curls'], rise: 3.4, wild: true, wear: { cap: null, glasses: 0x2a2c30 }, fh: 'mustache', fhc: 0x8a7f74, face: { eye: 'wide', brow: 'thick', mouth: 'smile', nose: 'broad', crow: true, iris: 0x4a6b3a } },
+  walter: { hair: [0xe4e0d8, 'short'], wear: { beard: null }, fh: 'full', fhc: 0xe8e4dc, face: { eye: 'happy', brow: 'thick', mouth: 'smile', nose: 'broad', blush: true, crow: true } },
+  ines: { hair: [0x3a3230, 'bob'], braids: true, rise: 1.5, wear: { beanie: null, hat: { kind: 'bucket', col: 0xf2c830 } }, face: { eye: 'almond', brow: 'thick', mouth: 'smile', nose: 'straight', freckles: true, crow: true, iris: 0x5a6670 } },
+  linh: { hair: [0x1c1618, 'bob'], cut: 'blunt', streak: 0x2fb8b4, face: { eye: 'almond', brow: 'soft', mouth: 'smile', nose: 'button', lip: 0xb84a5a, lash: true, iris: 0x3b2416 } },
+  rusty: { hair: [0x7a4426, 'curls'], scruff: true, fh: 'stubble', fhc: 0x6a3a20, face: { eye: 'wide', brow: 'thick', mouth: 'gap', nose: 'pointed', bags: true, iris: 0x6a8a5a } },
+  william: { wear: { beard: null }, fh: 'full', face: { eye: 'oval', brow: 'thick', mouth: 'frown', nose: 'broad', iris: 0x3f7aa8 } } };
+function knownLook(id, L){ const M = KNOWN_FOLK[id]; if(!M || !L || L.hair && L.hair.me) return L; const h = M.hair ? { c: M.hair[0], dk: _pdk(M.hair[0], 0.75), style: M.hair[1] } : Object.assign({}, L.hair), U = Object.assign({}, L.uniform || {}), me = Object.assign({ id }, M); if(me.fh && me.fhc == null) me.fhc = L.uniform && L.uniform.beard != null ? L.uniform.beard : h.c;
+  for(const k in M.wear || {}) if(M.wear[k] === null) delete U[k]; else U[k] = M.wear[k]; h.me = me; return Object.assign({}, L, { hair: h, uniform: U }); }
 /* THE HAIRSTYLES (Sir, 2026-10-23): five for the men's build, five for the women's (drawPersonHull's head and hairBack) */
 const HAIR_M = ['crop', 'part', 'quiff', 'buzz', 'curls'], HAIR_W = ['long', 'bob', 'pony', 'bun', 'curlsBig'];
 /* THE SHOES (Sir, 2026-10-23: "make the shoes look different for different people"): a kind a person, off their seed
@@ -3235,11 +3259,11 @@ const RUBBER_C = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc
 function williamLook(seed){
   const fit = WILLIAM_FITS[(seed >>> 0) % WILLIAM_FITS.length], s = seed >>> 0, beard = fit.beard || WILLIAM_BEARD;
   const hat = { c: fit.hat.c, dk: fit.hat.dk || _pdk(fit.hat.c, 0.78), p: fit.hat.p || _pdk(fit.hat.c, 0.6), seed: s };
-  return { build: fit.body === 'reg' ? PEOPLE_BUILD[0] : PEOPLE_HEAVY[0], skin: fit.skin != null ? PEOPLE_SKIN[fit.skin] : WILLIAM_SKIN,
+  return knownLook('william', { build: fit.body === 'reg' ? PEOPLE_BUILD[0] : PEOPLE_HEAVY[0], skin: fit.skin != null ? PEOPLE_SKIN[fit.skin] : WILLIAM_SKIN,
     shirt: { c: fit.c, dk: fit.dk }, pants: Object.assign({}, fit.shorts || { c: fit.c, dk: fit.dk }, { shorts: true }),
     hair: { c: beard, dk: _pdk(beard, 0.8), style: 'buzz' },
     shoe: Object.assign({}, WILLIAM_SHOE, { kind: 'sneaker' }),
-    uniform: { chain: WILLIAM_CHAIN, beard, mood: 'mad', shoeKind: 'sneaker', print: { p1: fit.p1, p2: fit.p2, seed: s }, bucket: hat } };
+    uniform: { chain: WILLIAM_CHAIN, beard, mood: 'mad', shoeKind: 'sneaker', print: { p1: fit.p1, p2: fit.p2, seed: s }, bucket: hat } });
 }
 /* WILLIAM HAS A WORD (Sir, 2026-10-27: "we can have him talk to tipsy too"): stop near him -- or stop when he has
    stepped out to block you -- and after stillMs he walks up face to face (meetWalk; meetTick holds Tipsey turned to
@@ -34114,6 +34138,7 @@ function walkinStaffLook(s){
   if(s.look === 'visitor') return (s._L = streetLook((s.seed ^ Math.imul(s.visit || 0, 0x9e3779b1)) >>> 0, { adult: true, aid: 'none' }));
   /* (a child of the place -- the Kart Works' club kids: one of the derby's children, partyLook's) */
   if(s.look === 'kid'){ const L = partyLook(s.seed >>> 0, 'kid'); return (s._L = { build: L.build, skin: L.skin, hair: L.hair, shirt: L.shirt, pants: L.pants, shoe: L.shoe, uniform: L.uniform }); }
+  if(s.id === 'science-teacher' && !s._known){ s._known = true; return (s._L = knownLook('bruce', walkinStaffLook(s))); }
   const B = rosterBody(s.seed), U = withAid(s.U, B);
   return (s._L = { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U });
 }
@@ -36728,7 +36753,7 @@ const PG_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), M = PEOPLE_BUILD[0], W = PEOPLE_BUILD[1];
   const shirt = C(0x3c7fa0), pants = C(0x2f3a44), boot = { c: 0x2a2018, dk: 0x1a140e }, cap = { c: 0x2f3a44, dk: 0x222a32, top: 0x3a4652, badge: 0xe6e1d6 };
   return {
-    hank:  { build: M, skin: { c: 0xd6a47e, dk: 0xb2825e }, hair: H(0x8a8680, 'crop'), shirt, pants, shoe: boot, uniform: { cap, beard: 0x8a8680, shoeKind: 'boot' } },
+    hank:  knownLook('hank', { build: M, skin: { c: 0xd6a47e, dk: 0xb2825e }, hair: H(0x8a8680, 'crop'), shirt, pants, shoe: boot, uniform: { cap, beard: 0x8a8680, shoeKind: 'boot' } }),
     danny: { build: M, skin: { c: 0xdcac86, dk: 0xb88a64 }, hair: H(0x5a3a22, 'crop'), shirt: C(0x2c6280), pants, shoe: boot, uniform: { cap, shoeKind: 'boot' } },
     mel:   { build: W, skin: { c: 0xdcac86, dk: 0xb88a64 }, hair: H(0x5a3a22, 'pony'), shirt, pants: C(0x3a3e46), shoe: { c: 0xe8e4dc, dk: 0xc4beb2 }, uniform: { shoeKind: 'sneaker' } },
   };
@@ -37089,7 +37114,7 @@ const TH_FAMILY = (() => {
   const kimono = (col, obi) => ({ shirt: C(col), pants: C(col), dress: { c: col, dk: _pdk(col, 0.78), long: true }, uniform: { vest: C(obi), shoeKind: 'flat' } });
   return {
     /* Hana, the grandmother: the tea master, at the bar -- a deep indigo kimono, a gold obi, her hair grey in a bun */
-    hana:  Object.assign({ build: W, skin: SK[2], hair: H(0x8e8a86, 'bun'), shoe: zori }, kimono(0x27365a, 0xc9a24a)),
+    hana:  knownLook('hana', Object.assign({ build: W, skin: SK[2], hair: H(0x8e8a86, 'bun'), shoe: zori }, kimono(0x27365a, 0xc9a24a))),
     /* Yumi, the mother: at the brewing urns -- a moss kimono, a cream obi, her hair in a bun */
     yumi:  Object.assign({ build: W, skin: SK[0], hair: H(black, 'bun'), shoe: zori }, kimono(0x4d6b4a, 0xe6dcc4)),
     /* Kenji, the father: behind the bar with Hana -- an indigo samue, a white hachimaki */
@@ -37804,7 +37829,7 @@ const FL_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), W = PEOPLE_BUILD[1];
   let fl = null;   // (the roster isn't up while this file loads: her body made the first time she is drawn)
   return {
-    get florist(){ if(!fl){ const B = staffLook(FL_SEED), U = FLORIST_UNIFORM; fl = { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }; } return fl; },
+    get florist(){ if(!fl){ const B = staffLook(FL_SEED), U = FLORIST_UNIFORM; fl = knownLook('hazel', { build: B.build, skin: B.skin, hair: B.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U }); } return fl; },
     iris:  { build: W, skin: { c: 0xe8c4a4, dk: 0xc8a282 }, hair: H(0xd8d4ce, 'bun'), shirt: C(0x9cb49a), pants: C(0x4a4f58), shoe: { c: 0x5a3e2c, dk: 0x3e2a1e },
              uniform: { vest: C(0x4f9e8a), shoeKind: 'flat' } },
     rowan: { build: PEOPLE_BUILD[0], skin: { c: 0xa87a56, dk: 0x86603f }, hair: H(0x2a1e16, 'crop'), shirt: C(0xf4f2ec), pants: C(0x3a3e48), shoe: { c: 0x2a2c30, dk: 0x1a1c20 },
@@ -38137,8 +38162,8 @@ const SF_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), tee = C(0xe2574c), pants = C(0x2f3a3f), shoe = { c: 0xf4f4f0, dk: 0xcfcfc8 };
   return {
     marisol: { build: PEOPLE_BUILD[1], skin: { c: 0xc69472, dk: 0xa47454 }, hair: H(0x241a14, 'pony'), shirt: tee, pants, shoe, uniform: { shoeKind: 'sneaker' } },
-    dante:   { build: PEOPLE_BUILD[0], skin: { c: 0xb8865e, dk: 0x96684a }, hair: H(0x1e1814, 'crop'), shirt: tee, pants, shoe,
-               uniform: { cap: { c: 0xe2574c, dk: 0xb4443a, top: 0xec7a70, badge: 0xdfe4e2 }, shoeKind: 'sneaker' } },
+    dante:   knownLook('dante', { build: PEOPLE_BUILD[0], skin: { c: 0xb8865e, dk: 0x96684a }, hair: H(0x1e1814, 'crop'), shirt: tee, pants, shoe,
+               uniform: { cap: { c: 0xe2574c, dk: 0xb4443a, top: 0xec7a70, badge: 0xdfe4e2 }, shoeKind: 'sneaker' } }),
     teo:     { build: PEOPLE_BUILD[0], skin: { c: 0xc08c66, dk: 0x9e6c4a }, hair: H(0x2e2218, 'crop'), shirt: C(0xdfe4e2), pants, shoe, uniform: { vest: C(0xe2574c), shoeKind: 'sneaker' } },
   };
 })();
@@ -39239,7 +39264,7 @@ const CC_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), shirt = C(0xf4b8c8), pants = C(0x3a4a6a), shoe = { c: 0xf2f0ec, dk: 0xc8c4bc };
   const apron = C(0xf6f4ee);
   return {
-    sofia: { build: PEOPLE_BUILD[1], skin: { c: 0xe2b898, dk: 0xbe9474 }, hair: H(0x2a1c14, 'bun'), shirt, pants, shoe, uniform: { vest: apron, shoeKind: 'sneaker' } },
+    sofia: knownLook('sofia', { build: PEOPLE_BUILD[1], skin: { c: 0xe2b898, dk: 0xbe9474 }, hair: H(0x2a1c14, 'bun'), shirt, pants, shoe, uniform: { vest: apron, shoeKind: 'sneaker' } }),
     gino:  { build: PEOPLE_BUILD[0], skin: { c: 0xdcae8a, dk: 0xb88a68 }, hair: H(0x8a8279, 'crop'), shirt, pants, shoe, uniform: { vest: apron, beard: 0x5a5048, shoeKind: 'sneaker' } },
     marco: { build: PEOPLE_BUILD[0], skin: { c: 0xe0b490, dk: 0xbc906e }, hair: H(0x2a1c14, 'short'), shirt, pants, shoe, uniform: { vest: apron, shoeKind: 'sneaker' } },
   };
@@ -39643,7 +39668,7 @@ const LR_FAMILY = (() => {
   return {
     marcus: { build: PEOPLE_BUILD[0], skin: { c: 0x6c4430, dk: 0x52321f }, hair: H(0x1c1410, 'crop'), shirt, pants, shoe, uniform: { beard: 0x8a847c, glasses: 0x2a2c30, shoeKind: 'sneaker' } },
     jade:   { build: PEOPLE_BUILD[1], skin: { c: 0x8a5a3c, dk: 0x6c4430 }, hair: H(0x1c1410, 'pony'), shirt, pants, shoe, uniform: { shoeKind: 'sneaker' } },
-    otis:   { build: PEOPLE_BUILD[0], skin: { c: 0x6c4430, dk: 0x52321f }, hair: H(0xe8e4dc, 'crop'), shirt, pants, shoe, uniform: { beard: 0xe8e4dc, vest: C(0x3f5a3a), shoeKind: 'sneaker' } },
+    otis:   knownLook('otis', { build: PEOPLE_BUILD[0], skin: { c: 0x6c4430, dk: 0x52321f }, hair: H(0xe8e4dc, 'crop'), shirt, pants, shoe, uniform: { beard: 0xe8e4dc, vest: C(0x3f5a3a), shoeKind: 'sneaker' } }),
   };
 })();
 /* A CUSTOMER'S VISIT (Pelican Photo's way: reach ONCE, then do something with it): they flip through the bins, look along the shelves or the
@@ -39832,7 +39857,7 @@ POCKETS[POCKETS.length - 1].displace = true;
 const SU_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), shirt = C(0x2f8a8f), pants = C(0x6a7076), shoe = { c: 0xe8e4dc, dk: 0xc4beb2 };
   return {
-    linh: { build: PEOPLE_BUILD[1], skin: { c: 0xe2b896, dk: 0xbe9474 }, hair: H(0x1c1410, 'bob'), shirt, pants, shoe, uniform: { glasses: 0x2f8a8f, shoeKind: 'sneaker' } },
+    linh: knownLook('linh', { build: PEOPLE_BUILD[1], skin: { c: 0xe2b896, dk: 0xbe9474 }, hair: H(0x1c1410, 'bob'), shirt, pants, shoe, uniform: { glasses: 0x2f8a8f, shoeKind: 'sneaker' } }),
     bao:  { build: PEOPLE_BUILD[0], skin: { c: 0xdcae86, dk: 0xb88c66 }, hair: H(0x1c1410, 'crop'), shirt, pants, shoe, uniform: { shoeKind: 'sneaker' } },
     mai:  { build: PEOPLE_BUILD[1], skin: { c: 0xe2b896, dk: 0xbe9474 }, hair: H(0x1c1410, 'pony'), shirt, pants, shoe, uniform: { shoeKind: 'sneaker' } },
   };
@@ -46479,7 +46504,7 @@ const PSC_FAMILY = (() => {
   return {
     leilani: { build: PEOPLE_BUILD[1], skin: { c: 0xc89468, dk: 0xa4744c }, hair: H(0x1e1814, 'pony'), shirt: C(AQUA), pants: S(0x2b3a4a), shoe: sandal, uniform: { glasses: 0x2a2a2e, shoeKind: 'sandal' } },
     makoa:   { build: PEOPLE_BUILD[0], skin: { c: 0xb88458, dk: 0x94663e }, hair: H(0x1a1410, 'crop'), shirt: C(0xcfc8ba), pants: S(0x2f5f6b), shoe: sandal, uniform: { beard: 0x1a1410, shoeKind: 'sandal' } },
-    malia:   { build: PEOPLE_BUILD[1], skin: { c: 0xc28e62, dk: 0x9e6e46 }, hair: H(0x221a14, 'bun'), shirt: C(AQUA), pants: S(0xe8705a), shoe: sandal, uniform: { shoeKind: 'sandal' } },
+    malia:   knownLook('malia', { build: PEOPLE_BUILD[1], skin: { c: 0xc28e62, dk: 0x9e6e46 }, hair: H(0x221a14, 'bun'), shirt: C(AQUA), pants: S(0xe8705a), shoe: sandal, uniform: { shoeKind: 'sandal' } }),
   };
 })();
 /* A CUSTOMER'S CALL (a surf shop's: a look round, then the counter): one or two of the board wall, the wetsuits, the wax and fins, the window's
@@ -47059,7 +47084,7 @@ const PZ_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), dark = { c: 0x26201c, dk: 0x18130f };
   return {
     rosa: { build: PEOPLE_BUILD[1], skin: { c: 0xe2b28c, dk: 0xc0906c }, hair: H(0x241814, 'bun'), shirt: C(0xf4ead2), pants: C(0x2a2a2e), shoe: dark, uniform: { vest: C(0x2f6b3a), glasses: 0x3a2a22, shoeKind: 'flat' } },
-    enzo: { build: PEOPLE_BUILD[0], skin: { c: 0xd8a47e, dk: 0xb68460 }, hair: H(0x4a4440, 'crop'), shirt: C(0xf6f4ee), pants: C(0x3a3a3e), shoe: dark, uniform: { vest: C(0xb8463a), cap: { c: 0xf6f4ee, dk: 0xd6d2ca, top: 0xffffff, badge: 0x2f6b3a }, beard: 0x3a322c, shoeKind: 'boot' } },
+    enzo: knownLook('enzo', { build: PEOPLE_BUILD[0], skin: { c: 0xd8a47e, dk: 0xb68460 }, hair: H(0x4a4440, 'crop'), shirt: C(0xf6f4ee), pants: C(0x3a3a3e), shoe: dark, uniform: { vest: C(0xb8463a), cap: { c: 0xf6f4ee, dk: 0xd6d2ca, top: 0xffffff, badge: 0x2f6b3a }, beard: 0x3a322c, shoeKind: 'boot' } }),
     luca: { build: PEOPLE_BUILD[0], skin: { c: 0xe2b28c, dk: 0xc0906c }, hair: H(0x1c1612, 'crop'), shirt: C(0x2f6b3a), pants: C(0x26282e), shoe: { c: 0xf2f0ea, dk: 0xcfcbc2 }, uniform: { vest: C(0xf6f4ee), shoeKind: 'sneaker' } },
   };
 })();
@@ -48035,7 +48060,7 @@ const GL_FAMILY = (() => {
   const H = (c, style) => ({ c, dk: _pdk(c, 0.75), style }), C = c => ({ c, dk: _pdk(c, 0.78) }), boot = { c: 0x4a3626, dk: 0x34261a };
   return {
     bridget: { build: PEOPLE_BUILD[1], skin: { c: 0xf2cdb0, dk: 0xcea98c }, hair: H(0x9a4a24, 'curls'), shirt: C(0xe8e0cc), pants: C(0x4a5666), shoe: boot, uniform: { vest: C(0x2f5a3a), shoeKind: 'boot' } },
-    walter:  { build: PEOPLE_BUILD[0], skin: { c: 0xe8bea0, dk: 0xc49a7e }, hair: H(0xdcd8d0, 'short'), shirt: C(0xd8d0bc), pants: C(0x3a3a34), shoe: boot, uniform: { beard: 0xdcd8d0, vest: C(0x8a6a44), beanie: C(0x2e3e5a), shoeKind: 'boot' } },
+    walter:  knownLook('walter', { build: PEOPLE_BUILD[0], skin: { c: 0xe8bea0, dk: 0xc49a7e }, hair: H(0xdcd8d0, 'short'), shirt: C(0xd8d0bc), pants: C(0x3a3a34), shoe: boot, uniform: { beard: 0xdcd8d0, vest: C(0x8a6a44), beanie: C(0x2e3e5a), shoeKind: 'boot' } }),
     ned:     { build: PEOPLE_BUILD[0], skin: { c: 0xf0caae, dk: 0xcca68a }, hair: H(0x6a4426, 'crop'), shirt: C(0x4d6a86), pants: C(0x2e3440), shoe: boot, uniform: { shoeKind: 'boot' } },
   };
 })();
@@ -67861,7 +67886,7 @@ function cineBars(on){ const el = document.getElementById("cineBars"); if(el) el
 function okaforLook(){
   if(okaforLook._L) return okaforLook._L;
   const b = rosterBody(0xd0c7), U = withAid(DOCTOR_UNIFORM, b);
-  return (okaforLook._L = { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
+  return (okaforLook._L = knownLook('okafor', { build: b.build, skin: b.skin, hair: b.hair, shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
 }
 /* his post by the trauma bay (hospInPlan(1)'s people, role 'okafor'), in the pocket's world */
 function okaforPost(){
@@ -203533,7 +203558,7 @@ function lhLooks(){
     /* the chandlery's clerk in the shop's own uniform (CHANDLERY_UNIFORM: PELICAN HARBOR, OPEN) */
     const cl0 = streetLook(LH_RUN.look.clerk, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), CU = CHANDLERY_UNIFORM;
     const clerk = Object.assign({}, cl0, { shirt: CU.shirt, pants: CU.pants, shoe: CU.shoe, uniform: CU, dress: null });
-    const ines = streetLook(LH_RUN.look.ines, { adult: true, aid: 'none', type: 'fisher', sex: 'f' });
+    const ines = knownLook('ines', streetLook(LH_RUN.look.ines, { adult: true, aid: 'none', type: 'fisher', sex: 'f' }));
     /* the crew chief: the Fleet's own people wear Tipsey's crew kit (TIPSY_CREW_UNIFORM: the orange vest and cap) */
     const cb = streetLook(LH_RUN.look.crew, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), U = TIPSY_CREW_UNIFORM;
     const crew = Object.assign({}, cb, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
@@ -204626,7 +204651,7 @@ function fmLooks(){
   if(fmLooks.c) return fmLooks.c;
   const wear = (L, U) => Object.assign({}, L, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null });
   fmLooks.c = {
-    nell: wear(streetLook(0x9e11, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), FISHMONGER_UNIFORM),
+    nell: knownLook('nell', wear(streetLook(0x9e11, { adult: true, aid: 'none', type: 'woman', sex: 'f' }), FISHMONGER_UNIFORM)),
     teo: wear(streetLook(0x7e0a, { adult: true, aid: 'none', type: 'man', sex: 'm' }), FISHMONGER_UNIFORM),
     cook: wear(streetLook(0xc0c4, { adult: true, aid: 'none', type: 'man', sex: 'm' }), TACO_UNIFORM),
     porter: wear(streetLook(0x9047, { adult: true, aid: 'none', type: 'man', sex: 'm' }), FM_PORTER_UNIFORM),
@@ -207345,7 +207370,7 @@ function fyLook(k){
   const B = streetLook(seed, kid ? { type: 'kid' } : { adult: true, aid: 'none', type: (k === 'ff1' || cap) ? 'woman' : 'man', sex: (k === 'ff1' || cap) ? 'f' : 'm' });
   if(kid) return (_fyLooks[k] = B);
   const U = cap ? FIRE_CAPTAIN_UNIFORM : FIRE_TURNOUT_UNIFORM;
-  return (_fyLooks[k] = Object.assign({}, B, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }));
+  { const L = Object.assign({}, B, { shirt: U.shirt, pants: U.pants, shoe: U.shoe, uniform: U, dress: null }); return (_fyLooks[k] = cap ? knownLook('brennan', L) : L); }
 }
 /* the drill lane's ring: its length, and the point s along it (clockwise from its north-west corner), the way along */
 function fyLaneLen(){ const L = FY_PLAN.LANE; return 2*(L.x1 - L.x0) + 2*(L.y1 - L.y0); }
@@ -248055,6 +248080,11 @@ class WorldScene extends Phaser.Scene {
       if(caps) M.push(R[0], R[R.length - 1]); S._pMesh(M); S._pMute = true; try { draw(); } finally { S._pMute = false; } };
     const loft = (rs, col, o) => { if(!S._pMesh) return loft0(rs, col, o); if(o && o.lineOnly) return; const e = o && o.e || 1, B = basis(rs[rs.length >> 1].c), bd = o && o.band;
       solid(rs.map(r => { if(!bd) return folkRing(20, e).map(c => rpt(r, c[0], c[1])); const a = seenArc(r, B), p = []; for(let i = 0; i <= 12; i++) p.push(npt(r, a[0] + (a[1] - a[0])*i/12, e)); return p; }), () => loft0(rs, col, o), !bd); };
+    /* (an outline laid only where it runs outside the shapes `out`: two pieces of one cloth, no line where they meet) */
+    const inHull = (p, H) => { let sg = 0; for(let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length], c = (b.x - a.x)*(p.y - a.y) - (b.y - a.y)*(p.x - a.x); if(Math.abs(c) < 1e-9) continue; if(sg && Math.sign(c) !== sg) return false; sg = Math.sign(c); } return true; };
+    const lineOut = (h, out, w, c) => { const P = []; for(let i = 0; i < h.length; i++){ const a = h[i], b = h[(i + 1) % h.length], k = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)/1.5)); for(let j = 0; j < k; j++) P.push({ x: a.x + (b.x - a.x)*j/k, y: a.y + (b.y - a.y)*j/k }); }
+      const F0 = P.map(p => !out.some(H => H.length > 2 && inHull(p, H))), n = P.length; if(F0.every(v => v)){ line(P.concat([P[0], P[1]]), w, c); return; } let st = F0.findIndex((v, i) => v && !F0[(i + n - 1) % n]); if(st < 0) return; let run = [];
+      for(let i = 0; i <= n; i++){ const j = (st + i) % n; if(F0[j] && i < n) run.push(P[j]); else { if(run.length > 1) line(run, w, c); run = []; } } };
     const loft0 = (rs, col, o) => { o = o || {}; const e = o.e || 1, n = rs.length, NR = lod || Math.max(rs[0].ru, rs[n >> 1].ru) < 11 ? NR0 : 28, B = basis(rs[n >> 1].c), t = tone(col), sh = o.sh != null ? o.sh : t.sh, T = o.T == null ? 0.3 : o.T;
       if(o.band){ const arcs = rs.map(r => seenArc(r, B)), P = strip(rs, arcs, e); if(!P) return;
         for(let i = 1; i < n; i++) arcs[i][0] = wrapTo(arcs[i][0], arcs[0][0]);
@@ -248068,7 +248098,8 @@ class WorldScene extends Phaser.Scene {
             if(dot(d0, d1)/(l0*l1) < 0.985 || b.ru < a.ru + (c.ru - a.ru)*u - 0.06 || b.rv < a.rv + (c.rv - a.rv)*u - 0.06) break; j++; }
           let P = []; for(let k = i; k <= j; k++) P = P.concat(k === i || k === j ? ring(k) : side(k));
           Hs.push(convexHull(P).slice()); i = j; }   // (a face, not a base coat for faces to cover)
-        if(inked && !o.noInk) for(const h of Hs) q(offset(h, inkW(B.xl)), o.ink != null ? o.ink : t.ink);
+        if(inked && !o.noInk && o.outside && o.outside.length) for(const h of Hs) lineOut(offset(h, inkW(B.xl)*0.5), o.outside, inkW(B.xl)*1.1, o.ink != null ? o.ink : t.ink);
+        else if(inked && !o.noInk) for(const h of Hs) q(offset(h, inkW(B.xl)), o.ink != null ? o.ink : t.ink);
         for(const h of Hs) q(h, col);
       }
       if(o.flat || lod === 2 && o.small) return;
@@ -248097,14 +248128,14 @@ class WorldScene extends Phaser.Scene {
   folkBody(F, D){
     const { build, hipH, shoulderH, hash, shoeH, lod, uniform } = D, RA = build.torsoW/2, RB = build.torsoD/2, TH = build.torsoH, hv = !!build.heavy, her = build.hairStyle === 'long', kid = build.legH < 40;
     const { G, q, form, tube, line, loft } = F, mix = _pmix, UA = [1, 0, 0], UB = [0, 1, 0];
-    const SK = D.skin, inkOn = F.inked, dk = (c, k) => mix(c, PERSON_FOLK.shCol, k);
+    const ME = D.me || null, SK = D.skin, inkOn = F.inked, dk = (c, k) => mix(c, PERSON_FOLK.shCol, k);
     /* ---- the trunk ---- [height off the hips / torsoH, across / RA, through / RB, forward] */
     /* how much of a seat (Sir, 2026-12-30: "they currently dont really have a butt", then "vary its size so its not always looking like a bbl"): each
        person's own, from nearly flat to a modest curve, most of them slight */
     const hip = (() => { const v = mulberry32((hash ^ 0x5ea7b0) >>> 0)(); return (kid ? 0.3 : 1)*(0.08 + 0.82*v*v + (her ? 0.1 : 0)); })();
-    const TS = hv ? [[-0.06, 0.82, 1.02 + 0.06*hip, 0.02 - 0.09*hip], [0.08, 0.85, 1.11, 0.09 - 0.05*hip], [0.34, 0.82, 1.16, 0.15], [0.62, 0.78, 1.05, 0.07], [0.83, 0.75, 0.94, 0], [0.945, 0.62, 0.76, 0], [1.02, 0.36, 0.5, 0]]
-      : her ? [[-0.06, 0.83, 0.98 + 0.08*hip, 0.02 - 0.12*hip], [0.08, 0.83, 1.03 + 0.03*hip, 0.02 - 0.07*hip], [0.34, 0.73, 0.92, 0.02], [0.62, 0.77, 1.04, 0.04], [0.83, 0.76, 0.95, 0], [0.945, 0.62, 0.78, 0], [1.02, 0.4, 0.55, 0]]
-      : [[-0.06, 0.78, 0.98 + 0.06*hip, -0.09*hip], [0.08, 0.78, 1.03 + 0.02*hip, -0.05*hip], [0.34, 0.75, 1.0, 0], [0.62, 0.77, 1.03, 0], [0.83, 0.77, 0.96, 0], [0.945, 0.64, 0.79, 0], [1.02, 0.4, 0.58, 0]];   // (slim enough that the arms hang beside it, never laid over it)
+    const TS = hv ? [[-0.06, 0.82, 1.02 + 0.06*hip, 0.02 - 0.09*hip], [0.08, 0.85, 1.11, 0.09 - 0.05*hip], [0.34, 0.82, 1.16, 0.15], [0.62, 0.78, 1.05, 0.07], [0.83, 0.73, 0.94, 0], [0.945, 0.59, 0.75, 0], [1.02, 0.36, 0.5, 0]]
+      : her ? [[-0.06, 0.83, 0.98 + 0.08*hip, 0.02 - 0.12*hip], [0.08, 0.83, 1.03 + 0.03*hip, 0.02 - 0.07*hip], [0.34, 0.73, 0.92, 0.02], [0.62, 0.74, 1.04, 0.04], [0.83, 0.68, 0.93, 0], [0.945, 0.53, 0.75, 0], [1.02, 0.36, 0.53, 0]]
+      : [[-0.06, 0.78, 0.98 + 0.06*hip, -0.09*hip], [0.08, 0.78, 1.03 + 0.02*hip, -0.05*hip], [0.34, 0.75, 1.0, 0], [0.62, 0.76, 1.03, 0], [0.83, 0.73, 0.95, 0], [0.945, 0.59, 0.77, 0], [1.02, 0.38, 0.56, 0]];   // (slim enough that the arms hang beside it, never laid over it)
     const TR = TS.map(s => [0, s[3]*RB, hipH + s[0]*TH, s[1]*RA, s[2]*RB]), TE = 2/2.6, TF = F.smooth(TR, 6);
     const at = h => { let i = 0; while(i < TF.length - 2 && TF[i + 1][2] < h) i++; const p = TF[i], n = TF[i + 1], t = Math.max(0, Math.min(1, (h - p[2])/((n[2] - p[2]) || 1))); return p.map((v, k) => v + (n[k] - v)*t); };
     const pw = (v, e) => v < 0 ? -Math.pow(-v, e) : Math.pow(v, e);
@@ -248118,7 +248149,7 @@ class WorldScene extends Phaser.Scene {
     const tPatch = (pts, col) => { const B = F.basis([0, 0, hipH + TH/2]); if(pts.some(p => tSeen(p[0], B, p[1]))){ const P = pts.filter(p => tSeen(p[0], B, p[1])); if(P.length > 2) q(P.map(p => G(...onT(p[0], p[1], p[2] || 0.3))), col); } };
     const torso = (shirt, pants, dress, seated) => { if(seated && dress) dress = null, pants = shirt;   // (sat down, the bodice comes right down to the lap: lap)
       if(!dress) form([[0, 0, hipH - 6, RA*0.68, RB*0.9], [0, 0, hipH, RA*0.77, RB*0.96]], pants, { sub: 1, e: TE });
-      loft((dress ? F.smooth([at(hipH + TH*0.27), ...TR.slice(3)], 3) : F.smooth(TR, lod ? 2 : 3)).map(s => ({ c: s, u: UA, v: UB, ru: s[3], rv: s[4] })), shirt, { e: TE });
+      loft((dress ? F.smooth([at(hipH + TH*0.27), ...TR.slice(3)], 3) : F.smooth(TR, lod ? 2 : 3)).map(s => ({ c: s, u: UA, v: UB, ru: s[3], rv: s[4] })), shirt, { e: TE, outside: farCaps }); torsoDone = true;
       if(build.bump) form([[0, RB*0.7, hipH + 1, RA*0.55, RB*0.7], [0, RB*0.95, hipH + TH*0.22, RA*0.8, RB*1.05], [0, RB*0.8, hipH + TH*0.45, RA*0.68, RB*0.85], [0, RB*0.4, hipH + TH*0.62, RA*0.4, RB*0.5]], shirt, { sub: 3 });
       if(lod === 0 && !dress && !(uniform && (uniform.vest || uniform.print))) tStroke([[-0.75, hipH + TH*0.22], [-0.5, hipH + TH*0.18], [-0.3, hipH + TH*0.19]], 0.55, dk(shirt, 0.2)); };
     const neck = (col, shirt, tank) => { form([[0, 0, shoulderH + 0.3, hv ? 6.6 : 5.4, hv ? 6.2 : 5.2], [0, 0, shoulderH + 6, hv ? 6.2 : 5, hv ? 6 : 4.9]], col, { sub: 1, T: -0.15 });
@@ -248133,8 +248164,14 @@ class WorldScene extends Phaser.Scene {
       form([[0, c*0.3, hipH - 19*l, RA*0.6, RB*0.5], [0, c*0.75, hipH - 13*l, RA*0.69, RB*0.68], [0, c, hipH - 7*l, RA*0.75, RB*d], [0, c*0.85, hipH - 2*l, RA*0.77, RB*(d + 0.06)], [0, c*0.4, hipH + 3*l, RA*0.7, RB*0.88]], col, { sub: 2, e: 0.92, noInk: step === 2 }); };
     /* ---- a sleeve, the arm in it and the hand: S the shoulder, E the elbow, W the wrist */
     const mid = (p, n, t) => [p[0] + (n[0] - p[0])*t, p[1] + (n[1] - p[1])*t, p[2] + (n[2] - p[2])*t], AK = build.armW/7;
+    /* (shoulders in proportion, a woman's smaller than a man's: Sir, 2026-12-31, "femails can have smaller shoulders too", "the mens shoulders should be down sized too they are huge": how far the arm is set in, and how full its cap is) */
+    const SHN = kid ? 1 : her ? 2.4 : 1.4, SHK = (kid ? 0.86 : her ? 0.76 : 0.8)*(hv ? 0.92 : 1); let trunkH = null, torsoDone = false; const farCaps = [];
+    /* THE SHOULDER RUNS INTO THE BODY (Sir, 2026-12-31: "improve the way the shoulder meets the body so its not got a seperationg line", then "i dont think it needs that new shape you added in"): sleeve and shirt are one cloth. The top of the sleeve takes the shirt's own tone
+       where they meet (lit on the lit side, in shade on the other) and its outline is laid only where it stands outside the trunk; the trunk's own only where it is outside a far sleeve laid before it. Nothing is laid over the join */
+    const trunkTop = () => trunkH || (trunkH = (() => { const P = []; for(const r of TF) if(r[2] > hipH + TH*0.74) for(let i = 0; i < 12; i++) P.push(G(...onT(i/12*Math.PI*2, r[2], 0))); return convexHull(P).slice(); })());
+    const capTop = (S, r) => { const P = []; for(let i = 0; i < 8; i++){ const a = i/8*Math.PI*2; for(const [z, k] of [[0, 1], [0.7, 0.72], [1.05, 0.2]]) P.push(G(S[0] + Math.cos(a)*r*k, S[1] + Math.sin(a)*r*k*1.12, S[2] + z*r)); } return convexHull(P).slice(); };
     const arm = (side, S0, E, W, o) => { o = o || {}; const d = [W[0] - E[0], W[1] - E[1], W[2] - E[2]], dl = Math.hypot(d[0], d[1], d[2]) || 1, un = d.map(v => v/dl), add = (p, k) => [p[0] + un[0]*k, p[1] + un[1]*k, p[2] + un[2]*k];
-      const u = [E[0] - S0[0], E[1] - S0[1], E[2] - S0[2]], ul = Math.hypot(u[0], u[1], u[2]) || 1, down = Math.max(0, -u[2]/ul), S = [S0[0] + side*(hv ? 1.6 : 1.3)*down, S0[1], S0[2] - 5.6*down*AK], K = AK*(hv ? 1.14 : 1);
+      const u = [E[0] - S0[0], E[1] - S0[1], E[2] - S0[2]], ul = Math.hypot(u[0], u[1], u[2]) || 1, down = Math.max(0, -u[2]/ul), S = [S0[0] + side*((hv ? 1.6 : 1.3)*down - (o.tank ? 0 : SHN)), S0[1], S0[2] - (5.6 + (o.tank ? 0 : SHN*0.3))*down*AK], K = AK*(hv ? 1.14 : 1), CK = SHK, CF = (1 - SHK)*3;
       const B = F.basis(W), out = F.dot(un, B.e) > 0.1, up = o.sleeve, ln = o.long, cut = o.tank ? 0 : ln ? 1 : 0.62;
       const T = (c, a, b) => [c[0], c[1], c[2], a*K, b*K];
       const fr = Math.abs(un[2]) > 0.75 ? (un[2] > 0 ? [-side, 0, 0] : [-side*0.35, 0.94, 0]) : [-side*0.5, 0, 0.8];   // (the thumb: forward of a hanging hand, inside and up on one held out)
@@ -248150,7 +248187,8 @@ class WorldScene extends Phaser.Scene {
       const cuff = () => { if(ln && lod < 1) tube([T(mid(E, W, 0.87), 3.6, 3.9), T(mid(E, W, 1.03), 3.4, 3.7)], mix(up, 0xffffff, 0.12)); };
       const sleeve = () => { if(o.tank) return;
         const bk = u.map(v => -v/ul), cap = (x, z, k) => [S[0] - side*x*down + bk[0]*k*(1 - down), S[1] + bk[1]*k*(1 - down), S[2] + z*down + bk[2]*k*(1 - down)];
-        tube([T(mid(S, E, cut === 1 ? 0.8 : cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7), T(mid(S, E, 0.3), 5.2, 5.8), T(S, 5.2, 6), T(cap(2.6, 3.9, 3.5), 3.9, 4.7), T(cap(5.4, 5.9, 5), 1.7, 2.2)], up); };
+const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.abs(sx) > 0.35 ? { flat: true, ink: tn.ink } : { ink: tn.ink }, c = sx > 0.35 ? tn.sh : up, lowEnd = T(mid(S, E, cut === 1 ? 0.8 : cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7), low = T(mid(S, E, 0.3), 5.2 - CF, 5.8 - CF); 
+        tube([lowEnd, low, T(S, 5.2*CK, 6*CK), T(cap(2.6, 3.9*CK, 3.5), 3.9*CK, 4.7*CK), T(cap(5.4, 5.9*CK, 5), 1.7*CK, 2.2*CK)], c, down > 0.9 && lod < 2 ? Object.assign(fl, { outside: far ? null : [trunkTop()] }) : fl); if(far && down > 0.9) farCaps.push(capTop(S, 5*CK*K)); };
       if(o.from != null){   // (only what is out past the body's front: from there along the arm)
         if(E[1] <= o.from && W[1] <= o.from) return; const c = (p, n) => n[1] - p[1] > 0.01 ? Math.max(0, Math.min(0.97, (o.from - p[1])/(n[1] - p[1]))) : 0;
         if(E[1] > o.from){ const t = Math.max(0.15, c(S, E)); tube([T(mid(S, E, t), 4.3, 4.6), ...elbow, T(mid(E, W, 0.6), 3.4, 3.7), ...(bareF ? palm : [palm[0]])], ln ? up : SK); if(!o.tank && t < cut) tube([T(mid(S, E, t), 5.2, 5.8), T(mid(S, E, cut), ln ? 4.4 : 5.2, ln ? 4.7 : 5.7)], up); }
@@ -248232,7 +248270,7 @@ class WorldScene extends Phaser.Scene {
       F.inkPoly(edge.concat(w), col, B.xl); return w; };
     const wrapA = an => Math.atan2(Math.sin(an), Math.cos(an)), blend = (an, L) => { const a = wrapA(an); let i = 0; while(i < L.length - 2 && L[i + 1][0] < a) i++; const t = Math.max(0, Math.min(1, (a - L[i][0])/(L[i + 1][0] - L[i][0]))), s = t*t*(3 - 2*t); return L[i][1] + (L[i + 1][1] - L[i][1])*s; };
     /* the hair over the head: L its line round the face and the nape [angle, height], lift how full, up how far over the crown */
-    const shell = (L, lift, o, inner) => { o = o || {}; const B = HB(), up = o.up || 0, cut = o.cut, top = 26.2 + up, NA = lod === 2 ? 28 : 56, NH = lod ? 12 : 18, col = o.col != null ? o.col : D.hair, FL0 = typeof lift === 'function' ? lift : () => lift, FL = cut != null ? (a, u) => Math.min(1.2, FL0(a, u)) : FL0;
+    const shell = (L, lift, o, inner) => { o = o || {}; if(ME && ME.rise && !inner) L = L.map(p => p[1] > 13 ? [p[0], p[1] + ME.rise*Math.min(1, (p[1] - 13)/3)] : p); const B = HB(), up = o.up || 0, cut = o.cut, top = 26.2 + up, NA = lod === 2 ? 28 : 56, NH = lod ? 12 : 18, col = o.col != null ? o.col : D.hair, FL0 = typeof lift === 'function' ? lift : () => lift, FL = cut != null ? (a, u) => Math.min(1.2, FL0(a, u)) : FL0;
       const pt = (an, u) => { const h0 = blend(an, L); let h = h0 + (top - h0)*Math.sin(u*Math.PI/2); const s = hAt(Math.max(o.wide ? 7 : 0, Math.min(25.6, h*25.6/top))), pf = FL(an, u)*(0.35 + 0.65*Math.min(1, u*5)), k = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, h - 12)/(14.4 + up), 2)));
         let ra = h > 12 ? (13.4 + pf)*k : s[3] + pf, rb = h > 12 ? (13 + pf)*k : s[4] + pf, sh = o.shift ? o.shift(u) : [0, 0]; if(h > 12 && cut == null && !o.shift){ const m = hAt(Math.min(25.6, h)); ra = Math.max(ra, (m[3] + pf*0.6)*(h > 25.6 ? k : 1)); rb = Math.max(rb, (m[4] + pf*0.6)*(h > 25.6 ? k : 1)); } if(cut != null && h > cut) h = cut; return G((Math.sin(an)*ra + sh[0])*sc, (Math.cos(an)*rb - 0.3 + sh[1])*sc, z0 + (h + 1.2*u)*sc); };
       if(this._pMesh && !inner){ const R = []; for(let k = 0; k <= 10; k++){ const p = []; for(let i = 0; i < 40; i++) p.push(pt(i/40*Math.PI*2, k/10)); R.push(p); } F.solid(R.concat([R[10]]), () => shell(L, lift, o, true), true); return; }
@@ -248276,12 +248314,19 @@ class WorldScene extends Phaser.Scene {
     const hair = (pass, st, cut) => { const col = D.hair, B = HB(), front = B.e[1] > 0, late = !front, c = cut != null ? (cut - z0)/sc : null, dn = c == null ? 0 : 1;
       /* what stands off behind the head: before the body with the face to the eye, after the head with the back */
       if(pass === 'low'){
+        /* (two braids down the back, from behind the ears: Sir, 2026-12-31, "were not seeing the brades in ines from the back") */
+        if(ME && ME.braids) for(const s of B.e[0] > 0 ? [-1, 1] : [1, -1]){ const n = lod ? 3 : 6, h = 27/n; for(let i = 0; i < n; i++){ const z = 5 - i*h, r = 3.5 - 0.9*i/n, x = s*(11 - 2.4*Math.min(1, i/2)), y = -8.5 - 4*Math.min(1, i/2); form(hF([[x, y, z - h*0.62, 1, 1], [x, y, z - h*0.12, r, r*0.9], [x, y, z + h*0.5, 1.2, 1.2]]), col, { sub: 2 }); } form(hF([[s*8.6, -12.5, -24.6, 2.3, 2.1], [s*8.6, -12.5, -21.4, 1.9, 1.8]]), 0xe8622a, { sub: 1 }); }
         if(st === 'pony'){ const k = dn ? -9 : 0, s = ps; form(hF([[s*8, -13, -5 + k*0.4, 0.8, 0.8], [s*7, -15, 4 + k*0.6, 3.4, 3.2], [s*6.6, -16, 13 + k, 5.2, 4.6], [s*4, -14.5, 21 + k, 4.8, 4.4], [s*1.5, -11, 24.5 + k, 3, 3]]), col, { sub: 3 }); }
-        if(st === 'bun'){ const k = dn ? -15 : 0, b = dn ? -5 : 0; form(hF([[0, -8 + b, 20 + k, 4, 4], [0, -9.4 + b, 24 + k, 6, 6], [0, -9.4 + b, 28 + k, 5.4, 5.4], [0, -9 + b, 30.6 + k, 2, 2]]), col, { sub: 2 }); }
+        if(st === 'bun'){ const k = dn ? -15 : 0, b = dn ? -5 : 0, m = ME && ME.big && !dn ? 1.42 : 1, pin = s => tube([s*17, s*4].map((a, i) => [a*sc, (-9.4 + b)*sc, z0 + (25 + k + (i ? 1 : 4.5))*sc, 0.75*sc, 0.75*sc]), ME.pin, { flat: true, sub: 1 });
+          if(ME && ME.pin != null && !lod){ pin(-1); pin(1); } form(hF([[0, -8 + b, 20 + k, 4*m, 4*m], [0, -9.4 + b, 24 + k, 6*m, 6*m], [0, -9.4 + b, 24 + 4*m + k, 5.4*m, 5.4*m], [0, -9 + b, 24 + 6.6*m + k, 2*m, 2*m]]), col, { sub: 2 }); if(ME && ME.pin != null && !lod){ const c0 = G(-17*sc, (-9.4 + b)*sc, z0 + (29.5 + k)*sc); q(Array.from({ length: 10 }, (_, i) => ({ x: c0.x + Math.cos(i/5*Math.PI)*1.9*sc*B.xl, y: c0.y + Math.sin(i/5*Math.PI)*1.9*sc*B.xl })), 0xf2c14b); } }
         if(st === 'long' && front) form(hF([[0, -7, -14, 9, 3], [0, -8, -8, 13.4, 5], [0, -5, 4, 15, 9], [0, -3, 12, 14.6, 11]]), dk(col, 0.12), { sub: 2, flat: true });
         return; }
       const O = { cut: c };
-      switch(st){
+      if(ME && ME.band != null && c == null && lod < 2 && !front) band(B, true);   // (its far side first: the hair over it)
+      if(ME && ME.cut === 'blunt') shell([[-3.15, -1.5], [-1.5, -1.2], [-1.08, 0], [-0.94, 9], [-0.86, 15.4], [0, 16], [0.86, 15.4], [0.94, 9], [1.08, 0], [1.5, -1.2], [3.15, -1.5]], (an, u) => 2 + 1.1*(1 - u), { ...O, up: 1.4 });
+      else if(ME && ME.wild) shell(LN.crop, (an, u) => 1.4 + 6.2*Math.pow(Math.abs(Math.sin(an)), 1.5)*(1 - u*0.75) + 1.6*Math.max(0, -Math.cos(an)), { ...O, up: 1.8, curl: 2.3 });
+      else if(ME && ME.scruff) shell(LN.mop.map(p => [p[0], p[1] - (Math.abs(p[0]) > 0.9 ? 3 : 0)]), 2.8, { ...O, up: 2, curl: 1.9 });
+      else switch(st){
         case 'quiff': shell(sd2(LN.sweep), (an, u) => 2 + 1.8*Math.max(0, Math.cos(an + 0.5*ps))*u, { ...O, up: 2.8, shift: u => [-1.8*ps*u*u, 1.8*u] }); if(front && !dn) strand([[0.45*ps, 21.5, 2.6], [0.05*ps, 22.6, 3.6], [-0.5*ps, 21, 3.2]], 0, col); break;
         case 'part': shell(sd2(LN.part), 2, { ...O, up: 2.4 }); if(front && !dn){ strand([[0.62*ps, 20.8, 1.8], [0.6*ps, 23, 2], [0.7*ps, 24.6, 1.8]], 0, col); strand([[0.4*ps, 22.4, 2], [-0.1*ps, 21.6, 2], [-0.62*ps, 18.8, 1.9]], 1, col); } break;
         case 'buzz': shell(LN.crop, 0.5, { ...O, up: 0.7, col: mix(col, SK, 0.35) }); break;
@@ -248294,27 +248339,51 @@ class WorldScene extends Phaser.Scene {
         case 'mohawk': shell(LN.crop, 0.3, { ...O, up: 0.4, col: mix(col, SK, 0.62) }); if(!dn) crest(true); break;
         default: shell(kid ? LN.mop : LN.crop, kid ? 2.2 : 1.6, { ...O, up: kid ? 2.2 : 1.6 }); }
       if(earN && !['long', 'bob', 'curls', 'curlsBig'].includes(st) && !(kid && !['quiff', 'part', 'buzz', 'pony', 'bun', 'mohawk'].includes(st))) ear(earN);   // (the near ear stands out past short hair: over it)
-    };
+      if(ME) known(B, c); };
+    const band = (B, whole) => { const X = B.xl*sc, R = 15.6 + (ME.rise || 0)*0.15, y = 3.4, run = []; for(let i = 0; i <= 26; i++){ const t = -1.5 + 3*i/26, x = Math.sin(t), z = Math.cos(t); if(whole || x*B.e[0] + 0.45*B.e[1] + z*B.e[2] > 0.1) run.push(G(x*R*sc, y*sc, z0 + (12.4 + z*R*0.98)*sc)); }
+      if(run.length > 2){ line(run, 4.4*X, F.tone(ME.band).ink); line(run, 3.4*X, ME.band); if(!whole) line(run.slice(run.length >> 1), 3.4*X, F.tone(ME.band).sh, 0.5); } };
+    /* WHAT IS THEIR OWN (KNOWN_FOLK), over the hair: a band across it, a flower over the ear, a streak, braids down in front, earrings */
+    const known = (B, cut) => { if(lod === 2) return; const X = B.xl*sc, disc = (p, r, c, n) => q(Array.from({ length: n || 10 }, (_, i) => ({ x: p.x + Math.cos(i/(n || 10)*Math.PI*2)*r*X, y: p.y + Math.sin(i/(n || 10)*Math.PI*2)*r*X })), c);
+      if(ME.streak != null){ const T = [[0.2, 25.4], [0.62, 24.6], [0.84, 20], [0.85, 15.7], [0.44, 16.1], [0.36, 20.5]]; if(T.every(p => seenH(p[0], B, 0.05))) q(T.map(p => onH(p[0], p[1], 3)), ME.streak); }
+      if(ME.band != null && cut == null) band(B, false);
+      if(ME.flower && cut == null){ const s = 1, an = 0.98; if(seenH(an, B, 0.02)){ const p = onH(an, 17.6, ME.id === 'hazel' ? 6.4 : 4.2), n = 5; for(const pass of inkOn ? [1, 0] : [0]) for(let i = 0; i < n; i++){ const t = i/n*Math.PI*2 - 1.57; disc({ x: p.x + Math.cos(t)*2.9*X, y: p.y + Math.sin(t)*2.9*X }, 2.35 + pass*0.5, pass ? F.tone(ME.flower[0]).ink : ME.flower[0]); } disc(p, 1.75, ME.flower[1]); } }
+      if(earN && (ME.stud != null || ME.hoop != null)){ const p = G(earN*14.6*sc, -0.6*sc, z0 + (ME.hoop != null ? 4 : 6.6)*sc); if(ME.stud != null) disc(p, 1.15, ME.stud); else { const L = []; for(let i = 0; i <= 14; i++) L.push({ x: p.x + Math.cos(i/7*Math.PI)*2.4*X, y: p.y + Math.sin(i/7*Math.PI)*2.8*X }); line(L, 0.95*X, ME.hoop); } } };
+    /* an eye of someone we know: dark, its color low in it, a glint, the lid's line; 'happy' is shut in a smile */
+    const knownEye = (s, sp, ez, R, ink, blob, pen) => { if(R.eye === 'happy'){ pen([[s*sp - 0.14, ez - 0.7], [s*sp - 0.06, ez + 0.7], [s*sp + 0.06, ez + 0.7], [s*sp + 0.14, ez - 0.7]], 1.05, ink); return; }
+      const w = R.eye === 'wide' ? 1.75 : 1.6, h = R.eye === 'almond' ? 1.75 : R.eye === 'wide' ? 2.35 : 2.1; blob(s*sp, ez, w, h, ink); if(lod) return; if(R.iris) blob(s*sp, ez - h*0.34, w*0.66, h*0.46, mix(R.iris, 0xffffff, 0.12), 0.95); blob(s*sp - 0.045, ez + h*0.42, 0.62, 0.66, 0xffffff);
+      pen([[s*(sp - 0.13), ez + h*0.95], [s*sp, ez + h*1.12], [s*(sp + 0.14), ez + h*0.6]], 0.7, ink); };
+    /* HAIR ON THE FACE of someone we know: a beard to the cheek with a moustache in it, short or down off the chin; a walrus; a handlebar, its tips up; a goatee; stubble */
+    const facial = () => { if(!ME || !ME.fh || lod === 2) return; const B = HB(), c = ME.fhc, k = ME.fh, M = (P, l) => P.map(p => onH(p[0], p[1], l)), put = (P, l) => { if(P.every(p => seenH(p[0], B, -0.02))) F.inkPoly(M(P, l), c, B.xl); }, both = P => P.concat(P.slice().reverse().filter(p => p[0] !== 0).map(p => [-p[0], p[1]]));
+      if(k === 'stubble'){ if(seenH(0.5, B, -0.1) || seenH(-0.5, B, -0.1)){ const P = [[-1.1, 9], [-0.6, 6.6], [0, 7.4], [0.6, 6.6], [1.1, 9], [0.9, 2.6], [0.45, 0.6], [0, 0.2], [-0.45, 0.6], [-0.9, 2.6]].filter(p => seenH(p[0], B, -0.05)); if(P.length > 3) q(M(P, 0.15), c, 0.34); } return; }
+      if(k === 'full' || k === 'short') beard(c, false, k === 'full' ? 7.5 : 2.6);
+      if(k === 'goatee'){ put([[-0.3, 6.4], [-0.2, 7.5], [0, 7.2], [0.2, 7.5], [0.3, 6.4], [0.3, 3], [0.17, -0.6], [0, -1.4], [-0.17, -0.6], [-0.3, 3]], 0.7); if(seenH(0, B)) q(M([[-0.15, 6.1], [0, 6.3], [0.15, 6.1], [0.13, 4.7], [0, 4.4], [-0.13, 4.7]], 0.75), SK); return; }
+      if(k === 'mustache') put([[-0.46, 6.6], [-0.24, 9.1], [0, 8.7], [0.24, 9.1], [0.46, 6.6], [0.18, 7], [0, 7.3], [-0.18, 7]], 1.4);
+      if(k === 'walrus') put([[-0.7, 5], [-0.56, 8.2], [-0.24, 10.3], [0, 9.7], [0.24, 10.3], [0.56, 8.2], [0.7, 5], [0.42, 4.3], [0.2, 5.2], [0, 5.7], [-0.2, 5.2], [-0.42, 4.3]], 2);
+      if(k === 'handlebar') put([[-0.62, 9], [-0.5, 7], [-0.2, 8], [0, 7.6], [0.2, 8], [0.5, 7], [0.62, 9], [0.66, 7], [0.5, 5.5], [0.2, 6.2], [0, 6.5], [-0.2, 6.2], [-0.5, 5.5], [-0.66, 7]], 1.3);
+      if(k === 'full' || k === 'short') put([[-0.42, 5.2], [-0.2, 7.9], [0, 7.6], [0.2, 7.9], [0.42, 5.2], [0.16, 6.2], [0, 6.4], [-0.16, 6.2]], 2); };
     /* ---- THE FACE ---- small and drawn: two eyes, their brows, a nose, a line of a mouth; what differs is the face roll's (faceRoll) */
-    const face = (R, o) => { if(lod === 2) return; const B = HB(); if(!seenH(0, B, -0.35) && !seenH(0.6, B) && !seenH(-0.6, B)) return;
+    const face = (R, o) => { if(lod === 2) return; if(ME){ R = Object.assign({}, R, { lip: null, freckles: null, blush: false, lash: false, lines: false, eyeK: 1, sep: 0.385, smirk: 1 }, ME.face); if(ME.face.freckles === true) R.freckles = KNOWN_FRECKLES; o = Object.assign({}, o, { fhair: null }); } const B = HB(); if(!seenH(0, B, -0.35) && !seenH(0.6, B) && !seenH(-0.6, B)) return;
       const ez = 11, sp = 0.38 + (R.sep - 0.365)*0.6, ink = mix(SK, 0x20131a, 0.86), xl = B.xl*sc;
       const blob = (an, h, rw, rh, c, al, lift) => { if(!seenH(an, B)) return; const p = []; for(let i = 0; i < 12; i++){ const t = i/12*Math.PI*2; p.push(onH(an + Math.cos(t)*rw/13, h + Math.sin(t)*rh, lift || 0.2)); } q(p, c, al); };
       const pen = (P, w, c, lift) => { if(P.every(p => seenH(p[0], B))) line(P.map(p => onH(p[0], p[1], lift || 0.25)), Math.max(0.7, w*xl), c); };
+      if(ME && !o.only && lod === 0){ if(R.crow) for(const s of [-1, 1]) for(const d of [-0.5, 0.9]) pen([[s*(sp + 0.2), ez + d*0.5], [s*(sp + 0.33), ez + d*1.5]], 0.4, dk(SK, 0.34)); if(R.bags) for(const s of [-1, 1]) pen([[s*(sp - 0.12), ez - 2.6], [s*sp, ez - 3.2], [s*(sp + 0.12), ez - 2.6]], 0.8, mix(SK, 0x6a3a5a, 0.4)); }
       const lipC = mix(SK, 0x5a1c22, 0.75), kind = o.mad ? 'frown' : R.mouth, mk = kind === 'frown' ? [[-0.13, 5.1], [0, 5.8], [0.13, 5.1]] : kind === 'flat' ? [[-0.1, 5.5], [0.1, 5.5]] : kind === 'small' ? [[-0.07, 5.6], [0, 5.3], [0.07, 5.6]] : kind === 'smirk' ? [[-0.1*R.smirk, 5.4], [0.03*R.smirk, 5.4], [0.15*R.smirk, 6.1]] : [[-0.13, 5.95], [0, 5.3], [0.13, 5.95]];
-      const mouth = lift => { if(kind === 'grin' && lod === 0){ if(seenH(0, B)) q([[-0.14, 6.2], [0, 5.9], [0.14, 6.2], [0.09, 4.9], [0, 4.6], [-0.09, 4.9]].map(p => onH(p[0], p[1], lift || 0.3)), mix(SK, 0x4a1820, 0.85)); return; } pen(mk, R.lip ? 0.95 : 0.62, R.lip ? mix(R.lip, SK, 0.15) : (o.only || o.fhair === 'beard') && o.beardC != null ? mix(o.beardC, 0x20131a, 0.6) : lipC, lift); };
+      const mouth = lift => { if(ME && (kind === 'grin' || kind === 'gap') && lod === 0){ if(!seenH(0, B)) return; const M = P => P.map(p => onH(p[0], p[1], lift || 0.35)); q(M([[-0.25, 6.7], [0, 6.1], [0.25, 6.7], [0.17, 4.5], [0, 3.7], [-0.17, 4.5]]), mix(SK, 0x4a1820, 0.88)); q(M([[-0.215, 6.45], [0, 5.95], [0.215, 6.45], [0.17, 5.4], [0, 4.95], [-0.17, 5.4]]), 0xfaf6ee); if(kind === 'gap') q(M([[0.03, 6.1], [0.1, 6.2], [0.1, 5], [0.03, 4.9]]), mix(SK, 0x4a1820, 0.88)); return; }
+        if(ME && kind !== 'frown'){ const w = kind === 'smirk' ? [[-0.12, 5.2], [0.02, 5], [0.14, 5.5], [0.22, 6.5]] : kind === 'flat' ? [[-0.13, 5.4], [0.13, 5.4]] : [[-0.21, 6.3], [-0.1, 5.35], [0, 5.1], [0.1, 5.35], [0.21, 6.3]]; if(R.lip && seenH(0, B)) q([[-0.13, 5.6], [-0.04, 6.05], [0, 5.85], [0.04, 6.05], [0.13, 5.6], [0.06, 4.5], [0, 4.3], [-0.06, 4.5]].map(p => onH(p[0], p[1], lift || 0.25)), mix(R.lip, SK, 0.12)); pen(w, 0.75, R.lip ? mix(R.lip, 0x20131a, 0.45) : ME.fh && ME.fh !== 'goatee' && ME.fh !== 'stubble' ? mix(ME.fhc, 0x20131a, 0.7) : lipC, (lift || 0.25) + 0.05); return; }
+        if(kind === 'grin' && lod === 0){ if(seenH(0, B)) q([[-0.14, 6.2], [0, 5.9], [0.14, 6.2], [0.09, 4.9], [0, 4.6], [-0.09, 4.9]].map(p => onH(p[0], p[1], lift || 0.3)), mix(SK, 0x4a1820, 0.85)); return; } pen(mk, R.lip ? 0.95 : 0.62, R.lip ? mix(R.lip, SK, 0.15) : (o.only || o.fhair === 'beard') && o.beardC != null ? mix(o.beardC, 0x20131a, 0.6) : lipC, lift); };
       if(o.only === 'mouth'){ mouth(1.4); return; }
       if(lod === 0){ if(R.blush) for(const s of [-1, 1]) blob(s*0.62, 7.8, 1.9, 1.25, 0xe8604c, 0.2);
         if(R.freckles) for(const p of R.freckles) blob(p[0], ez - 3 + p[1]*8, 0.35, 0.35, dk(SK, 0.3), 0.55); }
-      for(const s of [-1, 1]){ const k = R.eyeK*(R.eye === 'wide' ? 1.12 : 1); if(R.eye === 'sleepy') pen([[s*sp - 0.1, ez + 0.2], [s*sp, ez - 0.5], [s*sp + 0.1, ez + 0.2]], 1, ink); else blob(s*sp, ez, 1.15*k, (R.eye === 'almond' ? 1.45 : 1.75)*k, ink);
+      for(const s of [-1, 1]){ const k = R.eyeK*(R.eye === 'wide' ? 1.12 : 1); if(R.eye === 'sleepy') pen([[s*sp - 0.1, ez + 0.2], [s*sp, ez - 0.5], [s*sp + 0.1, ez + 0.2]], 1, ink); else if(ME) knownEye(s, sp + 0.005, ez, R, ink, blob, pen); else blob(s*sp, ez, 1.15*k, (R.eye === 'almond' ? 1.45 : 1.75)*k, ink);
         if(lod === 0 && R.lash) pen([[s*(sp + 0.07), ez + 1.1], [s*(sp + 0.17), ez + 1.9]], 0.6, ink);
-        const d = o.mad ? [-1.5, -0.4, 0.4] : R.brow === 'arch' ? [0, 0.7, -0.9] : R.brow === 'soft' ? [-0.2, 0.1, -0.7] : [0, 0.3, -0.9]; pen([[s*(sp - 0.1), ez + 4.1 + d[0]], [s*(sp + 0.04), ez + 4.1 + d[1]], [s*(sp + 0.17), ez + 4.1 + d[2]]], (R.brow === 'thick' ? 1.15 : 0.85)*(her ? 0.85 : 1), o.brow); }
+        const d = o.mad ? [-1.5, -0.4, 0.4] : R.brow === 'arch' ? [0, 0.7, -0.9] : R.brow === 'soft' ? [-0.2, 0.1, -0.7] : [0, 0.3, -0.9]; if(ME){ const u = ME.id === 'william' ? 0.3 : 1; d[0] += 1.9*u; d[1] += 1*u; d[2] += 0.1; } /* (seen from above, a brow's inner end drops on the screen: lifted, or they all look cross) */ pen([[s*(sp - 0.1), ez + 4.1 + d[0]], [s*(sp + 0.04), ez + 4.1 + d[1]], [s*(sp + 0.17), ez + 4.1 + d[2]]], (R.brow === 'thick' ? 1.15 : 0.85)*(her ? 0.85 : 1), o.brow); }
       if(lod === 0 && R.lines) for(const s of [-1, 1]) pen([[s*0.2, 7.6], [s*0.26, 6.2]], 0.4, dk(SK, 0.32));
       const bd = o.fhair; if(bd === 'beard') beard(o.beardC); else if(bd === 'goatee'){ if(seenH(0, B)) q([[-0.2, 6.8], [0, 7.4], [0.2, 6.8], [0.18, 3], [0.09, 0.6], [-0.09, 0.6], [-0.18, 3]].map(p => onH(p[0], p[1], 0.7)), o.beardC); } else if(bd === 'stubble' && lod === 0) for(const s of [0]) if(seenH(0.5, B) && seenH(-0.5, B)) q([[-0.5, 6.4], [0, 7], [0.5, 6.4], [0.45, 1.6], [0, 0.6], [-0.45, 1.6]].map(p => onH(p[0], p[1], 0.2)), o.beardC, 0.2);
       if(bd === 'mustache' && seenH(0, B)) q([[-0.24, 6.1], [-0.12, 7.4], [0, 7.1], [0.12, 7.4], [0.24, 6.1], [0, 6.4]].map(p => onH(p[0], p[1], 0.8)), o.beardC);
       mouth(bd === 'beard' ? 1.4 : bd === 'goatee' ? 0.9 : 0);
       if(seenH(0, B, 0)){ const n = R.nose === 'broad' ? 1.25 : R.nose === 'button' ? 0.9 : 1.05, y = hAt(8)[4]; form(hF([[0, y - 0.4, 7.4, 1.5*n, 1.1], [0, y + 0.6, 8.3, 1.75*n, 1.7], [0, y + 0.3, 9.5, 1.3*n, 1.4], [0, y - 0.5, 10.8, 0.7, 0.7]]), mix(SK, 0xd8553c, 0.16), { sub: 1, noInk: true, T: 0.4 }); } };
-    const beard = (col, inner) => { const B = HB(), L = [[-1.5, 11.5], [-0.8, 7], [-0.32, 7.2], [0, 7.6], [0.32, 7.2], [0.8, 7], [1.5, 11.5]], c0 = Math.atan2(B.e[0], B.e[1]), edge = [], all = [], pt = (an, u) => { const h = blend(an, L)*(1 - u) - 1.6*u*Math.cos(an); return onH(an, Math.max(0, h), 0.2 + 1.1*Math.sin(Math.min(1, u*4)*Math.PI/2)); };
-      if(this._pMesh && !inner){ const R = []; for(let k = 0; k <= 8; k++){ const p = []; for(let i = 0; i <= 20; i++) p.push(pt(-1.5 + i*0.15, k/8)); R.push(p); } F.solid(R, () => beard(col, true), false); return; }
+    const beard = (col, inner, len) => { const B = HB(), L = len ? [[-1.5, 13], [-1.12, 9.4], [-0.75, 7.8], [-0.32, 7.4], [0, 7.2], [0.32, 7.4], [0.75, 7.8], [1.12, 9.4], [1.5, 13]] : [[-1.5, 11.5], [-0.8, 7], [-0.32, 7.2], [0, 7.6], [0.32, 7.2], [0.8, 7], [1.5, 11.5]], c0 = Math.atan2(B.e[0], B.e[1]), edge = [], all = [], pt = (an, u) => { const h = blend(an, L)*(1 - u) - (len || 1.6)*u*Math.cos(an); if(len && h < 0){ const p = hAt(0), k = 1 + h/(len*1.5); return G(Math.sin(an)*(p[3] + 2.4)*k*sc, (p[1] + 1.2 + Math.cos(an)*(p[4] + 1.8)*k)*sc, z0 + h*sc); } return onH(an, Math.max(0, h), 0.2 + (len ? 1.7 : 1.1)*Math.sin(Math.min(1, u*4)*Math.PI/2)); };
+      if(this._pMesh && !inner){ const R = []; for(let k = 0; k <= 8; k++){ const p = []; for(let i = 0; i <= 20; i++) p.push(pt(-1.5 + i*0.15, k/8)); R.push(p); } F.solid(R, () => beard(col, true, len), false); return; }
       if(Math.abs(wrapA(c0)) > 2.6) return; const lo = Math.max(-1.45, c0 - Math.PI/2), hi = Math.min(1.45, c0 + Math.PI/2); if(hi - lo < 0.15) return;
       for(let i = 0; i <= 12; i++) edge.push(pt(lo + (hi - lo)*i/12, 0)); all.push(...edge); for(const u of [0.3, 0.6, 0.85, 1]) for(let i = 0; i <= 8; i++) all.push(pt(lo + (hi - lo)*i/8, u));
       const g0 = onH(c0, 0, -4), low = { x: 2*g0.x - onH(c0, 8, 0).x, y: 2*g0.y - onH(c0, 8, 0).y }, w = cover(edge, all, low, col, B); if(!w || lod) return; };
@@ -248322,7 +248391,7 @@ class WorldScene extends Phaser.Scene {
       if(seenH(0, B)) line([onH(-0.14, 11.4, 1), onH(0, 12, 1.2), onH(0.14, 11.4, 1)], 0.75*B.xl, col); for(const s of [-1, 1]) if(seenH(s*0.72, B) && seenH(s*1.3, B)) line([onH(s*0.64, 11.6, 0.9), onH(s*1.35, 12, 1)], 0.7*B.xl, col); };
     /* a hood down: a soft roll round the back of the neck */
     const hood = c => { const st = [], td = RB; for(let i = 0; i <= 8; i++){ const u = i/8, th = Math.PI*(1.12 + 0.76*u), m = Math.sin(Math.PI*u), R = r*0.62; st.push([Math.cos(th)*(R + 1.6), -td*0.16 + Math.sin(th)*(R*0.86 + m*1.4), shoulderH + 0.4 - m*r*0.26, 1.7 + m*2.4, 2 + m*r*0.36]); } tube(st, c, { level: true }); };
-    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, grip, fist: fistAt, leg, lap, shoe, skull, crest, hair, face, beard, glasses, hood, rAt, LW, tSeen, TE };
+    return { at, onT, acr, tBand, tStroke, tPatch, torso, neck, skirt, seat, arm, grip, fist: fistAt, leg, lap, shoe, skull, crest, hair, face, beard, facial, glasses, hood, rAt, LW, tSeen, TE };
   }
   drawPersonHullBodyAt(g, ax, ay, z, thW, build, pSkin, pShirt, pPants, pHair, pShoe, walkPhase, moving, startleAlpha=0, liftT=0, onBeforeCarryArm=null, uniform=null, bothArms=false, pose=null){
     const cs = Math.cos(thW), sn = Math.sin(thW), LOD = this._pLod || 0, far = LOD === 2;
@@ -248630,7 +248699,7 @@ class WorldScene extends Phaser.Scene {
       (pShirt.c|0)*31 + (pPants.c|0)*17 + (pSkin.c|0)*7 + (pHair|0), aidK === 'walker' ? 0.55 : aidK === 'cane' ? 0.7 : aidK === 'crutches' ? 0.75 : 1, runK, pose && Array.isArray(pose.legs) ? { [-faceA]: pose.legs[0], [faceA]: pose.legs[1] } : pose && pose.legs);   // (a shorter step on an aid; pose.legs: posed, drawFallenHull; an array is [far, near], the climb's -- gaitKit reads it by side)
     dz = gdz;
     const limb = FK ? (aC, p0, p1, ha, hb, col, colSide, taper = 1, caps = 3, fill = true) => FK.tube([[aC, p0[0], p0[1], ha*1.06, hb*1.06], [aC, p1[0], p1[1], ha*1.06*taper, hb*1.06*taper]], col, { band: !fill }) : limb0;
-    if(FK){ FK.LX = LX; FK.rigid = !xf && !(pose && (pose.headTilt || pose.headTurn)); FB = this.folkBody(FK, { build, hipH, shoulderH, hash: hairHash, shoeH, lod: LOD, uniform, skin: pSkin.c, hair: hairPair.c }); }
+    if(FK){ FK.LX = LX; FK.rigid = !xf && !(pose && (pose.headTilt || pose.headTurn)); FB = this.folkBody(FK, { build, hipH, shoulderH, hash: hairHash, shoeH, lod: LOD, uniform, skin: pSkin.c, hair: hairPair.c, me: hairPair.me || null }); }
     /* THE SHOE (shoeOf): a kind a person -- the pair's own (pShoe.kind), the uniform's (shoeKind), the goths' platform, else
        off their seed (SHOES_M / SHOES_W). Built at the ankle A [b, h] from a sole, an upper on it and, for some, a toe forward,
        a heel block under the back, a cuff up the shin, a strap over a bare foot. Drawn before the leg, so the shin goes down
@@ -249790,6 +249859,7 @@ class WorldScene extends Phaser.Scene {
       }
       /* WILLIAM'S FACE (uniform.beard): a beard round the jaw from ear to ear, up over the lip -- no shades, no eyes (Sir,
          2026-10-27): the face bare as everyone's. Wrapped (wrap), so it turns with the head and never shows through it */
+      if(FB && hairPair.me && hairPair.me.fh && !(uniform && uniform.mask)){ FB.facial(); if(hairPair.me.fh === 'full' || hairPair.me.fh === 'short') personFace('mouth'); }
       if(FB && uniform && uniform.beard){ FB.beard(uniform.beard); personFace('mouth'); }
       else if(uniform && uniform.beard){ wrap(-1.45, 1.45, z0 - 0.5, fz - r*0.3, uniform.beard, 0.5); wrap(-0.42, 0.42, fz - r*0.3, fz - r*0.16, uniform.beard, 0.6);  personFace('mouth'); }
       /* A FACE MASK (uniform.mask: a surgeon's, a coughing patient's -- HOSP_FOLK): over the nose and mouth, its pleats,
@@ -249902,7 +249972,7 @@ class WorldScene extends Phaser.Scene {
          the head at exactly those headings. */
       if(uniform && uniform.cap){
         const cap = uniform.cap;
-        const cz0 = z0 + (z1-z0)*(FB ? 0.79 : PERSON_CAP.crown), cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5) + (FB ? 2.5 : 0);       // (a hard hat: a taller, rounder crown)
+        const cz0 = z0 + (z1-z0)*(FB ? 0.79 + (hairPair.me && hairPair.me.capUp || 0) : PERSON_CAP.crown), cz1 = z1 + (cap.hard ? build.headR*0.45 : 2.5) + (FB ? 2.5 : 0);       // (a hard hat: a taller, rounder crown)
         const cR = build.headR*1.12;
         const peakB = (cap.back ? -1 : 1)*(cR + build.headR*0.55);   // worn backwards (cap.back: the mall's gangsters)
         const drawCrown = () => {
@@ -287935,7 +288005,7 @@ const KGL_DRIVERS = { brennan: { look: () => fyLook('capt') }, hank: { look: () 
   /* (two more of the Flats' shopkeepers, their karts done up as their shops: Sir, 2026-12-28, "we need 5 more people from the game to choose from with specialized carts"; "then pick two more and kit there cart like their business") */
   enzo: { look: () => PZ_FAMILY.enzo }, sofia: { look: () => CC_FAMILY.sofia },
   /* (and three who are trouble: Sir, 2026-12-28, "what about using a porch pirate for one, a tweaker, and william") */
-  pirate: { look: () => nwPirateLook('grin') }, rusty: { look: () => KGL_DRIVERS.rusty.L || (KGL_DRIVERS.rusty.L = streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' })) }, william: { look: () => KGL_DRIVERS.william.L || (KGL_DRIVERS.william.L = williamLook(0)) },
+  pirate: { look: () => nwPirateLook('grin') }, rusty: { look: () => KGL_DRIVERS.rusty.L || (KGL_DRIVERS.rusty.L = knownLook('rusty', streetLook(0x7e3ed, { adult: true, aid: 'none', type: 'tweaker', sex: 'm' }))) }, william: { look: () => KGL_DRIVERS.william.L || (KGL_DRIVERS.william.L = williamLook(0)) },
   /* (and in the place of Tipsey and his builds: Sir, 2026-12-28, "lets get rid of tipsey and all his builds lets replace them with people with custom carts. keep axle and lets include the. other humanoid robot builds") */
   malia: { look: () => PSC_FAMILY.malia }, hazel: { look: () => FL_FAMILY.florist }, otis: { look: () => LR_FAMILY.otis }, okafor: { look: () => okaforLook() }, nell: { look: () => fmLooks().nell }, dante: { look: () => SF_FAMILY.dante }, bruce: { look: () => vdLooks().bruce },
   walter: { look: () => GL_FAMILY.walter }, ines: { look: () => lhLooks().ines }, linh: { look: () => SU_FAMILY.linh }, ironclad: { big: 1.12, look: () => kglMake('ironclad') }, bareframe: { big: 1.25, fit: { sit: 9, foot: [66, 11], grip: [27, 34], wide: 0.8, well: 27, tube: true, rim: 0xff8a2a }, look: () => kglMake('barrel') }, longstride: { big: 1.1, fit: { sit: 25, foot: [74, 13], grip: [27, 42], tall: 0.6, well: 30 }, look: () => kglMake('stilt') },
