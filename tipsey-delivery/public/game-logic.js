@@ -1936,6 +1936,7 @@ function dogSpotAt(tms, hz){
   return sp;
 }
 function dogSpotAtRaw(tms, hz){
+  tms += recClk(hz, tms);                                       // (back on the walk after a bump: its clock from where they joined it -- recOf)
   const seed = (hz && hz.dogSeed) || 0;
   const sit = hz ? !!hz.sit : false;
   /* sidewalk walk (requested 2026-07-24, same system as prop.people):
@@ -2004,66 +2005,167 @@ function fleeRoomR(hz, people){
   const c = dogCollarAt(dogLookOf((hz.dogSeed || 0) >>> 0));   // (nose to middle: a settled dog faces its run)
   return Math.max(CROWD.bodyR, c.a) + FLEE_ROOM.pad;
 }
-function fleeRoom(hz, people){
+function fleeRoom(hz, people){ const R = recOf(hz, people); return R ? { hitT: R.hitT, sA: R.sA, sB: R.sB } : null; }
+function fleeRoomTh(hz, fm){ const fa = hz.fleeA || 1; return fm.sA || fm.sB ? Math.atan2(-0.45*fm.sB, fa*fm.sA) : Math.atan2(-0.45, fa); }
+/* ---------- AND BACK ON THEIR WAY (dog-walker-recover; Sir, 2026-12-31: "So if I bump them they just hang out there? Why doesn't the owner
+   say anything then go get his dog and they continue on?"). A bump used to leave the dog sat where its run ended and its walker frozen
+   where they stood, for the rest of the session. Now, once a bump (one record a hit, recOf, kept on hz._rec against its hitT):
+     the dog runs from where it really was (hz._hb, stamped at the hit by recStamp: mid-recovery too, so a second bump starts from where
+     they are, never from their old loop) as far as there is room (the fitted run above);
+     its walker calls it (the bump's own bubble), sets off a beat later and WALKS to it (to beside where it sat, by the straight way, or
+     by the way it ran when something stands in the straight one), clips the lead on, the dog gets up;
+     the two walk together back onto their walk, joining it at the nearest point of their own loop going the way the dog ran (recJoin),
+     and from there their walk's clock runs on from that point (hz._rOff, the loop's offset: recClk) -- no pop, no teleport.
+   A walker with no dog does it their own way: on their feet after the run, a moment, and back onto their walk the same way. A stray (no
+   walker) still settles where it lands, as the shelter wants it. Pure functions of (t, hz) and the still world, so draw, contact and
+   crowd read one place; the record is dropped and the hit cleared once they are on their way (recFinish, from the crowd's pass; a
+   walker far from him reads the same functions). Nothing of it is saved. */
+const REC = { dur: 2600, dist: 250, react: 700, leashMs: 300, upMs: 550, meetMs: 1300, soloMs: 1500, turnMs: 400, step: 200, ownerGap: 38, joinBack: 80, clear: 12 };
+/* the walk's clock offset: the recovery's own once they are back on it, the last one before that */
+function recClk(hz, tms){
+  const R = hz && hz._rec;
+  if(R && R.hitT !== undefined && R.hitT === hz.hitT && tms + (hz._dly || 0) >= R.Tarr) return R.off;
+  return (hz && hz._rOff) || 0;
+}
+/* where they really are at the bump, before it is stamped (the hit sites call it just before they set hitT): at a world point given
+   (a kicker where they stood, someone knocked down where they fell), else where the walk/recovery has them now */
+function recStamp(hz, t, wx, wy){
+  if(!hz || hz.wx === undefined) return;
+  let a, b;
+  if(wx !== undefined){ const fq = ((Math.round(hz.f || 0) % 4) + 4) % 4, dv = DIRV[fq], rv = DIRV[(fq + 1) % 4], dx = wx - hz.wx, dy = wy - hz.wy;
+    a = dx*dv.x + dy*dv.y - (hz.slide || 0); b = dx*rv.x + dy*rv.y - (hz.slideB || 0); }
+  else { const e = hazEffOffsetAt(t, hz); if(!e) return; a = e.a; b = e.b || 0; }
+  const o = hz.type === "dog" && dogHasOwner(hz) ? dogOwnerAt(t, hz) : null;
+  hz._hb = { t, a, b, oa: o ? o.a : undefined, ob: o ? o.b : undefined };
+}
+/* the walker's call as the dog bolts: its name (the lost dogs' names, off its seed), mild */
+function dogCallLines(hz){ const n = LOST_DOG_NAMES[(((hz && hz.dogSeed) || 0) >>> 3) % LOST_DOG_NAMES.length];
+  return ["Whoa! " + n + ", here!", n + "! Come back!", "Easy, " + n + "! Here!", "Oops! " + n + ", wait!"]; }
+/* a way as a list of points (the hz's own a,b): its length, a point k along it and its heading, and whether it is clear of what stands */
+function recLen(pts){ let L = 0; for(let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].a - pts[i - 1].a, pts[i].b - pts[i - 1].b); return L; }
+function recAlong(pts, k){
+  const L = recLen(pts); let d = Math.max(0, Math.min(1, k))*L;
+  for(let i = 1; i < pts.length; i++){ const p = pts[i - 1], q = pts[i], l = Math.hypot(q.a - p.a, q.b - p.b);
+    if(d <= l || i === pts.length - 1){ const u = l > 0 ? Math.min(1, d/l) : 1; return { a: p.a + (q.a - p.a)*u, b: p.b + (q.b - p.b)*u, ang: l > 0 ? Math.atan2(q.b - p.b, q.a - p.a) : null }; }
+    d -= l; }
+  return { a: pts[0].a, b: pts[0].b, ang: null };
+}
+function recClear(Wd, hz, pts, R){
+  for(let i = 1; i < pts.length; i++){ const p = pts[i - 1], q = pts[i], n = Math.max(1, Math.ceil(Math.hypot(q.a - p.a, q.b - p.b)/REC.clear));
+    for(let j = 1; j <= n; j++){ const w = hazSpotWorld(hz, p.a + (q.a - p.a)*j/n, p.b + (q.b - p.b)*j/n); if(!w || Wd.solidAt(w.x, w.y, R)) return false; } }
+  return true;
+}
+/* the straight way, else by the given middle point (the way the dog ran is clear by its fitting) */
+function recWay(Wd, hz, a, b, via, R){ return recClear(Wd, hz, [a, b], R) || !via ? [a, b] : [a, via, b]; }
+function recAng(a0, a1, k){ let d = a1 - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); return a0 + d*Math.max(0, Math.min(1, k)); }
+function recOf(hz, people){
   if(!hz || hz.hitT === undefined) return null;
-  const R0 = hz._fleeRm;
+  const R0 = hz._rec;
   if(R0 && R0.hitT === hz.hitT) return R0;
+  const DUR = REC.dur, DIST = REC.dist, fa = hz.fleeA || 1;
   const sc = typeof scn === "function" ? scn() : null, Wd = sc && sc.ow && sc.ow.world;
-  if(!Wd || !Wd.solidAt || hz.wx === undefined || hz.pin) return { hitT: hz.hitT, sA: 1, sB: 1 };   // (no world to fit it to: as it was, asked again)
-  const DUR = 2600, DIST = 250, fa = hz.fleeA || 1, R = fleeRoomR(hz, !!people), N = FLEE_ROOM.steps;
-  const spotAt = tms => people ? peopleSpotAt(tms, hz) : dogSpotAt(tms, hz);
-  const hit = (a, b) => { const w = hazSpotWorld(hz, a, b); return !w || !!Wd.solidAt(w.x, w.y, R); };
+  if(!Wd || !Wd.solidAt || hz.wx === undefined || hz.pin) return { hitT: hz.hitT, legacy: true, sA: 1, sB: 1, Tarr: Infinity };   // (no world to fit it to: the old run, asked again)
   const raw0 = CROWD_RAW; CROWD_RAW = false;                    // (the walk as it is drawn, sidestep and all, wherever this is first asked)
   try {
-  const s0 = spotAt(hz.hitT), stuck0 = hit(s0.a, s0.b || 0);   // (already against something: only what is past it counts)
-  let pick = [0, 0];
-  for(const [sA, sB] of FLEE_ROOM.cands){
-    let ok = true, out = !stuck0;
-    for(let i = 1; i <= N && ok; i++){
-      const u = i/N, d = DIST*Math.pow(u, 1.35), sp = spotAt(hz.hitT + u*DUR);
-      const solid = hit(sp.a + fa*d*sA, (sp.b || 0) - d*0.45*sB);
-      if(solid && (out || i === N)) ok = false; else if(!solid) out = true;
+    const off0 = hz._rOff || 0, cp = Object.assign({}, hz, { hitT: undefined, _rec: undefined, _rOff: off0 });
+    const norm = tms => people ? peopleSpotAt(tms, cp) : dogSpotAt(tms, cp);
+    const hb = hz._hb && hz._hb.t === hz.hitT ? hz._hb : null;
+    const s0 = hb || norm(hz.hitT), B = { a: s0.a, b: s0.b || 0 };
+    const owner = !people && dogHasOwner(hz);
+    let O = null;
+    if(owner){ if(hb && hb.oa !== undefined) O = { a: hb.oa, b: hb.ob }; else { const o = dogOwnerAt(hz.hitT, cp); if(o) O = { a: o.a, b: o.b }; } }
+    /* THE RUN (skatepark-dog-fence): fitted to the ground from where they were */
+    const R = fleeRoomR(hz, !!people), hit = (a, b) => { const w = hazSpotWorld(hz, a, b); return !w || !!Wd.solidAt(w.x, w.y, R); };
+    const stuck0 = hit(B.a, B.b), N = FLEE_ROOM.steps;
+    let pick = [0, 0];
+    for(const [sA, sB] of FLEE_ROOM.cands){
+      let ok = true, out = !stuck0;
+      for(let i = 1; i <= N && ok; i++){ const d = DIST*Math.pow(i/N, 1.35), solid = hit(B.a + fa*d*sA, B.b - d*0.45*sB);
+        if(solid && (out || i === N)) ok = false; else if(!solid) out = true; }
+      if(ok && Wd.surfaceAt){ const w = hazSpotWorld(hz, B.a + fa*DIST*sA, B.b - DIST*0.45*sB); if(!w || Wd.surfaceAt(w.x, w.y) === "road") ok = false; }
+      if(ok){ pick = [sA, sB]; break; }
     }
-    if(ok && Wd.surfaceAt){ const sp = spotAt(hz.hitT + DUR), w = hazSpotWorld(hz, sp.a + fa*DIST*sA, (sp.b || 0) - DIST*0.45*sB); if(!w || Wd.surfaceAt(w.x, w.y) === "road") ok = false; }
-    if(ok){ pick = [sA, sB]; break; }
-  }
-  return (hz._fleeRm = { hitT: hz.hitT, sA: pick[0], sB: pick[1] });
+    const [sA, sB] = pick, D = { a: B.a + fa*DIST*sA, b: B.b - DIST*0.45*sB }, thF = fleeRoomTh(hz, { sA, sB });
+    const rec = { hitT: hz.hitT, sA, sB, B, D, O, thF, owner, people: !!people, Tarr: Infinity, off: off0 };
+    /* a stray (no walker) or one with nowhere to walk back to: sat where it landed, as before */
+    if((!people && !owner) || (people && hz.type === "william")) return (hz._rec = rec);
+    const tSet = hz.hitT + DUR;                                  // (the run over)
+    let tB;
+    if(owner){
+      const SR = STREET_RIDER, kn = hz._ownRef && hz._ownRef.knock ? SR.fallMs + SR.downMs : 0;   // (knocked down: up first)
+      const dl = Math.hypot(B.a - D.a, B.b - D.b) || 1, Mo = { a: D.a + (B.a - D.a)/dl*REC.ownerGap, b: D.b + (B.b - D.b)/dl*REC.ownerGap };
+      const way = recWay(Wd, hz, O, Mo, B, CROWD.bodyR), t1 = hz.hitT + REC.react + kn, t2 = t1 + recLen(way)/PEOPLE_WALK_V;
+      const tArr = Math.max(t2, tSet + 200);
+      Object.assign(rec, { Mo, oway: way, t1, t2, tArr, tLeash: tArr + REC.leashMs, tUp: tArr + REC.upMs });
+      tB = tArr + REC.meetMs;
+    } else tB = tSet + REC.soloMs;
+    /* THE NEAREST POINT OF THEIR OWN WALK (recJoin), going the way the dog ran; the loop sampled once round from tB */
+    const pl = walkPlanOf(cp, !people), V = people ? (hz.ride ? RIDER.paveSpeed : PEOPLE_WALK_V) : DOG_WALK_V;
+    let Lp = pl ? pl.T : 0;
+    if(!Lp && hz.walkS1 > hz.walkS0) Lp = 2*(hz.walkS1 - hz.walkS0)/V + 2000;
+    if(!Lp) Lp = 2600*6;
+    let best = null, bc = Infinity;
+    for(const strict of [true, false]){                          // (walking there, else anywhere on it)
+      for(let u = 0; u < Lp; u += REC.step){
+        const tm = tB + u, q = norm(tm);
+        if(!q || q.hidden || (strict && !(q.walk > 0.5))) continue;
+        const hd = Math.cos(people ? (q.th || 0) + Math.PI/2 : (q.th || 0));
+        const c = Math.hypot(q.a - D.a, (q.b || 0) - D.b) + (hd*fa < 0 ? REC.joinBack : 0);
+        if(c < bc){ bc = c; best = { tm, a: q.a, b: q.b || 0 }; }
+      }
+      if(best) break;
+    }
+    if(!best) return (hz._rec = rec);
+    const P = { a: best.a, b: best.b }, dway = recWay(Wd, hz, D, P, B, people ? CROWD.bodyR : R);
+    let Tb = recLen(dway)/(people ? V : PEOPLE_WALK_V);
+    if(owner){ const o = dogOwnerAt(best.tm, cp); rec.Po = o ? { a: o.a, b: o.b } : rec.Mo; rec.oway2 = recWay(Wd, hz, rec.Mo, rec.Po, B, CROWD.bodyR); Tb = Math.max(Tb, recLen(rec.oway2)/PEOPLE_WALK_V); }
+    Tb = Math.max(Tb, 400);
+    Object.assign(rec, { tB, P, dway, Tarr: tB + Tb, off: off0 + (best.tm - (tB + Tb)) });
+    return (hz._rec = rec);
   } finally { CROWD_RAW = raw0; }
 }
-function fleeRoomTh(hz, fm){ const fa = hz.fleeA || 1; return fm.sA || fm.sB ? Math.atan2(-0.45*fm.sB, fa*fm.sA) : Math.atan2(-0.45, fa); }
+/* back on their way: the hit cleared, the walk's clock kept (the crowd's pass calls it for those near him) */
+function recFinish(hz, t){
+  const R = hz && hz._rec;
+  if(!R || hz.hitT === undefined || R.hitT !== hz.hitT || !(t >= R.Tarr)) return false;
+  hz._rOff = R.off; hz.hitT = undefined; hz.hit = false; hz._rec = null; hz._hb = null; hz._fleeRm = null;
+  return true;
+}
+/* where they are after the run (dogSettledSpot / peopleSettledSpot): sat where it landed, up, and walking back; absolute a,b */
+function recAfter(hz, R, tms, people){
+  const D = R.D, still = { a: D.a, b: D.b, th: R.thF, walk: 0, sit: !people };
+  if(R.legacy || tms === undefined || !R.P) return still;
+  const wTh = k => { const p = recAlong(R.dway, k); return p.ang === null ? R.thF : (people ? p.ang - Math.PI/2 : p.ang); };
+  if(tms >= R.Tarr){ const p = recAlong(R.dway, 1); return { a: p.a, b: p.b, th: wTh(1), walk: 1, sit: false }; }
+  if(tms < R.tB){
+    const sit = !people && tms < R.tUp;
+    return { a: D.a, b: D.b, th: recAng(R.thF, wTh(0), (tms - (R.tB - REC.turnMs))/REC.turnMs), walk: 0, sit };
+  }
+  const k = (tms - R.tB)/(R.Tarr - R.tB), p = recAlong(R.dway, k);
+  return { a: p.a, b: p.b, th: wTh(k), walk: 1, sit: false };
+}
 function dogFleeAt(tms, hz){
   if(!hz || hz.hitT === undefined) return null;
   const el = tms - hz.hitT;
   if(el <= 0) return null;
-  const DUR = 2600;
+  const R = recOf(hz, false);
+  if(tms >= R.Tarr) return null;                               // (back on their walk: the walk itself)
+  const DUR = REC.dur;
   if(el >= DUR) return { gone: true };
-  const u = el / DUR, fm = fleeRoom(hz, false);
-  const dist = 250 * Math.pow(u, 1.35);        // launch turn, then flat-out
-  return {
-    da: (hz.fleeA || 1) * dist * fm.sA,
-    db: -dist * 0.45 * fm.sB,                  // toward the buildings, off the road (as far as there is room: fleeRoom)
-    u, th: fleeRoomTh(hz, fm),
-    gone: false
-  };
+  const u = el / DUR, dist = REC.dist * Math.pow(u, 1.35);     // launch turn, then flat-out
+  const th = fleeRoomTh(hz, R);
+  if(R.legacy) return { da: (hz.fleeA || 1)*dist*R.sA, db: -dist*0.45*R.sB, u, th, gone: false };
+  /* (from where it was, as an offset on the walk the callers add it to) */
+  const sp = dogSpotAt(tms, hz);
+  return { da: R.B.a + (hz.fleeA || 1)*dist*R.sA - sp.a, db: R.B.b - dist*0.45*R.sB - (sp.b || 0), u, th, gone: false };
 }
-/* where a hit dog ends up once the flee run finishes: he doesn't pop
-   back to his spawn tile and resume the old wander loop (dogSpotAt is
-   a pure function of absolute time + seed, so "resuming" it would just
-   snap him to wherever that cycle currently says, nowhere near where he
-   actually ran to) - he settles down right where he landed and stays
-   there. Pure function of hz alone: hitT/fleeA/fleeB/dogSeed/sit never
-   change once a flee starts, and DUR is fixed, so the landing point is
-   fully determined the moment he's hit - no need to depend on the
-   current time at all. */
-function dogSettledSpot(hz){
+/* where a hit dog is once its run is over (absolute): sat where it landed -- a stray for good -- then, its walker come for it, up and
+   walking back onto their walk (recAfter). tms omitted: where it landed. */
+function dogSettledSpot(hz, tms){
   if(!hz || hz.hitT === undefined) return null;
-  const DUR = 2600, DIST = 250;                // matches dogFleeAt's values at u=1
-  const base = dogSpotAt(hz.hitT + DUR, hz), fm = fleeRoom(hz, false);   // (where there is room for it: fleeRoom)
-  return {
-    a: base.a + (hz.fleeA || 1) * DIST * fm.sA,
-    b: base.b - DIST * 0.45 * fm.sB,
-    th: fleeRoomTh(hz, fm)
-  };
+  const R = recOf(hz, false);
+  if(R.legacy){ const base = dogSpotAt(hz.hitT + REC.dur, hz); return { a: base.a + (hz.fleeA || 1)*REC.dist*R.sA, b: base.b - REC.dist*0.45*R.sB, th: fleeRoomTh(hz, R), walk: 0, sit: true }; }
+  return recAfter(hz, R, tms, false);
 }
 /* ---------- DOG WALKERS (Sir, 2026-10-07: "pair half of the walking
    stray dogs with people so it looks like the walkers are walking dogs").
@@ -2102,20 +2204,39 @@ function dogHasOwner(hz){
 }
 function dogOwnerAt(tms, hz){
   if(!dogHasOwner(hz)) return null;
-  if(hz.hitT !== undefined) return dogOwnerAtRaw(tms, hz);   // (where they stood: asked again of this, below)
-  const o = dogOwnerAtRaw(tms - (hz._dly || 0), hz);          // (the pair steps aside and waits as one: dogSpotAt)
+  if(hz.hitT !== undefined && !(tms >= recOf(hz, false).Tarr)) return dogOwnerAtRaw(tms, hz);   // (the bump and their going for the dog: asked again of this, below -- recOf)
+  const o = dogOwnerAtRaw(tms - (hz._dly || 0), hz, true);          // (the pair steps aside and waits as one: dogSpotAt)
   if(!CROWD_RAW && o && (hz._avA || hz._avB)){ o.a += hz._avA || 0; o.b += hz._avB || 0; }
   if(o && hz._spd !== undefined && hz._spd < CROWD.still) o.walk = 0;
   return o;
 }
-function dogOwnerAtRaw(tms, hz){
+function dogOwnerAtRaw(tms, hz, onWalk){
   const LEAD = DOG_PAIR.lead;
   const fq = ((Math.round(hz.f || 0) % 4) + 4) % 4, dv = DIRV[fq], rv = DIRV[(fq+1)%4];
   const sideOf = d => (Math.sign(-d*(dv.x - dv.y)*(rv.x - rv.y)) || 1) * DOG_PAIR.side;
   const ease = k => k*k*(3 - 2*k);
   /* hit: frozen where they stood when the dog bolted, turned toward
      where it ran, startled for the first part of the run */
-  if(hz.hitT !== undefined){
+  /* THE BUMP, AND GOING FOR THE DOG (dog-walker-recover, recOf): startled where they stood, a beat, then a walk to beside where it sat
+     (its way: rec.oway), the lead clipped on, and the two of them back onto their walk (rec.oway2) */
+  if(!onWalk && hz.hitT !== undefined){
+    const R = recOf(hz, false);
+    if(!R.legacy && R.O && R.oway){
+      const fl = dogFleeAt(tms, hz), e = hazEffOffsetAt(tms, hz) || R.D;
+      const face = (p) => Math.atan2((e.b || 0) - p.b, e.a - p.a) - Math.PI/2;
+      const startle = (fl && !fl.gone && fl.u < 0.4) ? 1 - fl.u/0.4 : 0;
+      if(tms < R.t1) return { a: R.O.a, b: R.O.b, th: face(R.O), walk: 0, leash: false, startle };
+      if(tms < R.t2){ const k = (tms - R.t1)/(R.t2 - R.t1), p = recAlong(R.oway, k);
+        return { a: p.a, b: p.b, th: p.ang === null ? face(p) : p.ang - Math.PI/2, walk: 1, leash: false, startle }; }
+      const way2 = R.oway2 && R.Tarr < Infinity ? R.oway2 : null;
+      if(!way2 || tms < R.tB){
+        const p0 = recAlong(R.oway, 1), a2 = way2 ? recAlong(way2, 0).ang : null;
+        const th = a2 === null ? face(R.Mo) : recAng(face(R.Mo), a2 - Math.PI/2, (tms - (R.tB - REC.turnMs))/REC.turnMs);
+        return { a: p0.a, b: p0.b, th, walk: 0, leash: tms >= R.tLeash, startle: 0 };
+      }
+      const k = (tms - R.tB)/(R.Tarr - R.tB), p = recAlong(way2, k);
+      return { a: p.a, b: p.b, th: p.ang === null ? face(p) : p.ang - Math.PI/2, walk: 1, leash: true, startle: 0 };
+    }
     const o = dogOwnerAt(hz.hitT, { ...hz, hitT: undefined });
     const fl = dogFleeAt(tms, hz);
     const dg = fl && fl.gone ? dogSettledSpot(hz) : null;
@@ -2124,6 +2245,7 @@ function dogOwnerAtRaw(tms, hz){
     return { a: o.a, b: o.b, th: Math.atan2(toB - o.b, toA - o.a) - Math.PI/2,
              walk: 0, leash: false, startle: (fl && !fl.gone && fl.u < 0.4) ? 1 - fl.u/0.4 : 0 };
   }
+  tms += recClk(hz, tms);                                       // (back on the walk after a bump: recOf)
   /* ON A PLAN (WALK_PLAN): the owner walks the dog's own plan a lead behind
      it, a step off its line -- up the front path and indoors after it */
   { const pl = walkPlanOf(hz, true);
@@ -3780,6 +3902,7 @@ function peopleSpotAt(tms, hz){
 }
 function peopleSpotAtRaw(tms, hz){
   tms -= (hz && hz._dly) || 0;                                               // the time given up letting others by
+  if(hz && hz.type !== "william") tms += recClk(hz, tms);                   // (back on the walk after a bump: recOf)
   const seed = (hz && hz.peopleSeed) || 0;
   /* sidewalk walk (requested 2026-07-24): if this person got a walk
      range at spawn time (walkS0/walkS1 -- see the people spawn branch;
@@ -3833,21 +3956,20 @@ function peopleFleeAt(tms, hz){
   if(!hz || hz.hitT === undefined) return null;
   const el = tms - hz.hitT;
   if(el <= 0) return null;
-  const DUR = 2600;
+  const R = recOf(hz, true);                                    // (and back on their way after: dog-walker-recover, recOf)
+  if(tms >= R.Tarr) return null;
+  const DUR = REC.dur;
   if(el >= DUR) return { gone: true };
-  const u = el / DUR, fm = fleeRoom(hz, true);   // (where there is room for it: fleeRoom)
-  const dist = 250 * Math.pow(u, 1.35);
-  return { da:(hz.fleeA || 1)*dist*fm.sA, db:-dist*0.45*fm.sB, u, th: fleeRoomTh(hz, fm), gone:false };
+  const u = el / DUR, dist = REC.dist * Math.pow(u, 1.35), th = fleeRoomTh(hz, R);
+  if(R.legacy) return { da:(hz.fleeA || 1)*dist*R.sA, db:-dist*0.45*R.sB, u, th, gone:false };
+  const sp = peopleSpotAt(tms, hz);
+  return { da: R.B.a + (hz.fleeA || 1)*dist*R.sA - sp.a, db: R.B.b - dist*0.45*R.sB - (sp.b || 0), u, th, gone: false };
 }
-function peopleSettledSpot(hz){
+function peopleSettledSpot(hz, tms){
   if(!hz || hz.hitT === undefined) return null;
-  const DUR = 2600, DIST = 250;
-  const base = peopleSpotAt(hz.hitT + DUR, hz), fm = fleeRoom(hz, true);
-  return {
-    a: base.a + (hz.fleeA || 1) * DIST * fm.sA,
-    b: base.b - DIST * 0.45 * fm.sB,
-    th: fleeRoomTh(hz, fm)
-  };
+  const R = recOf(hz, true);
+  if(R.legacy){ const base = peopleSpotAt(hz.hitT + REC.dur, hz); return { a: base.a + (hz.fleeA || 1)*REC.dist*R.sA, b: base.b - REC.dist*0.45*R.sB, th: fleeRoomTh(hz, R), walk: 0 }; }
+  return recAfter(hz, R, tms, true);
 }
 
 /* approved in bin lab: height 34 · base 11 · lid 13 · band 3 (standing) / 0 (knocked) */
@@ -7469,8 +7591,8 @@ function hazEffOffsetAt(tms, hz){
   const spot = people ? peopleSpotAt(tms, hz) : dogSpotAt(tms, hz);
   const flee = people ? peopleFleeAt(tms, hz) : dogFleeAt(tms, hz);
   if(flee && flee.gone){
-    const st = people ? peopleSettledSpot(hz) : dogSettledSpot(hz);
-    if(st) return { a: st.a, b: st.b, th: st.th, walk: 0, settled: true };
+    const st = people ? peopleSettledSpot(hz, tms) : dogSettledSpot(hz, tms);   // (and going back: recAfter)
+    if(st) return { a: st.a, b: st.b, th: st.th, walk: st.walk || 0, settled: true };
   } else if(flee){
     return {
       a: spot.a + flee.da,
@@ -240222,7 +240344,7 @@ class WorldScene extends Phaser.Scene {
           const flee = hz.type === "people" ? peopleFleeAt(t, hz) : dogFleeAt(t, hz);
           effA = spot.a; effB = spot.b || 0;
           if(flee && flee.gone){
-            const st = hz.type === "people" ? peopleSettledSpot(hz) : dogSettledSpot(hz);
+            const st = hz.type === "people" ? peopleSettledSpot(hz, t) : dogSettledSpot(hz, t);
             if(st){ effA = st.a; effB = st.b; }
           } else if(flee){ effA += flee.da; effB += flee.db; }
         }
@@ -261748,15 +261870,15 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const spot = dogSpotAt(t, data || {dogSeed: dseed, sit: sitSeed});
       const flee = dogFleeAt(t, data);
       const settled = flee && flee.gone;
-      const settledSpot = settled ? dogSettledSpot(data) : null;
-      const sit = (sitSeed && !flee) || settled;     // a hit sitter leaps up; a settled dog sits too
+      const settledSpot = settled ? dogSettledSpot(data, t) : null;
+      const sit = (sitSeed && !flee) || (settled && settledSpot.sit !== false);     // a hit sitter leaps up; a settled dog sits too, till its walker comes (recAfter)
       let spotA = spot.a, spotB = spot.b, spotTh = spot.th, walk = spot.walk;
       let tailCurlNow = D.tailCurl, scramble = false;
       if(settled){
         spotA = settledSpot.a;                        // stays right where the flee left him,
         spotB = settledSpot.b;                        // not wherever the old wander cycle
         spotTh = settledSpot.th;                       // has drifted to by now
-        walk = 0;
+        walk = settledSpot.walk || 0;                  // (and walking back with its walker: dog-walker-recover)
       } else if(flee){
         spotA += flee.da;                            // no clamp: he is LEAVING the tile
         spotB += flee.db;
@@ -261956,9 +262078,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const spot = peopleSpotAt(t, data || {peopleSeed: pSeed});
       const flee = peopleFleeAt(t, data);
       const settled = flee && flee.gone;
-      const settledSpot = settled ? peopleSettledSpot(data) : null;
+      const settledSpot = settled ? peopleSettledSpot(data, t) : null;
       let spotA = spot.a, spotB = spot.b, spotTh = spot.th, walkAmt = spot.walk;
-      if(settled){ spotA = settledSpot.a; spotB = settledSpot.b; spotTh = settledSpot.th; walkAmt = 0; }
+      if(settled){ spotA = settledSpot.a; spotB = settledSpot.b; spotTh = settledSpot.th; walkAmt = settledSpot.walk || 0; }   // (walking back: recAfter)
       else if(flee){ spotA += flee.da; spotB += flee.db; spotTh = flee.th !== undefined ? flee.th : Math.atan2(-0.45, (data.fleeA || 1)); walkAmt = 1; }
 
       const thW = fdir*Math.PI/2 + spotTh;
@@ -264400,7 +264522,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             }
           }
           if(ke > PED_KICK.windup + PED_KICK.swing + PED_KICK.hold){
-            hz.kickT = undefined; hz.hitT = t; hz.fleeA = hz.kickDir > 0 ? -1 : 1; hz.fleeB = Math.random() < 0.5 ? 1 : -1;
+            recStamp(hz, t, hz.kickX, hz.kickY); hz.kickT = undefined; hz.hitT = t; hz.fleeA = hz.kickDir > 0 ? -1 : 1; hz.fleeB = Math.random() < 0.5 ? 1 : -1;
           }
         }
         /* curb ramps are static ground visuals for now — no tilt/pitch/
@@ -264552,7 +264674,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             /* owSep already carries the settle offset (hazWorldAt reads
                the same dogSettledSpot), so applying it again here would
                count it twice. The re-arm above still has to run. */
-            if(!owSep){ const dsp = dogSettledSpot(hz); dx -= dsp.a; hzB = dsp.b || 0; }
+            if(!owSep){ const dsp = dogSettledSpot(hz, t); dx -= dsp.a; hzB = dsp.b || 0; }
           } else {
             if(!owSep){ const dsp = dogSpotAt(t, hz); dx -= dsp.a; hzB = dsp.b || 0; }
           }
@@ -264567,7 +264689,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             const flee = peopleFleeAt(t, hz);
             if(flee && !flee.gone) continue;
             hz.hit = false;
-            if(!owSep){ const psp = peopleSettledSpot(hz); dx -= psp.a; hzB = psp.b || 0; }
+            if(!owSep){ const psp = peopleSettledSpot(hz, t); dx -= psp.a; hzB = psp.b || 0; }
           } else {
             if(!owSep){ const psp = peopleSpotAt(t, hz); dx -= psp.a; hzB = psp.b || 0; }
           }
@@ -265825,12 +265947,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             }
             /* the dog reacts: remember when, and which way he bolts —
                along the route away from the robot, sideways at random */
+            recStamp(hz, t);                                  // (from where they really are: dog-walker-recover)
             hz.hitT = t;
             hz.fleeA = dx >= 0 ? -1 : 1;
             hz.fleeB = Math.random() < 0.5 ? 1 : -1;
+            /* the walker calls the dog by its name, and goes for it (recOf) -- a call, not a telling-off (dog-walker-recover) */
             if(dogHasOwner(hz) && !(hz._ownRef && hz._ownRef.knock)) this.npcSay(hz, () => { const w = hazWorldAt(this.time.now, hz); if(!w) return null;
-              const o = dogOwnerWorldAt(this.time.now, hz, w.x, w.y); return o && o.o ? { x: o.o.x, y: o.o.y, z: 0, h: 160 } : { x: w.x, y: w.y, z: 0, h: 160 }; },
-              sayPick(SAY.dog), 2400, "mad");
+              const o = dogOwnerWorldAt(this.time.now, hz); return o ? { x: o.x, y: o.y, z: 0, h: 160 } : { x: w.x, y: w.y, z: 0, h: 160 }; },   // (over the walker, wherever they walk: from the stamp, not the dog)
+              sayPick(dogCallLines(hz)), 2400, "say");
           }
           if(hz.type === "people"){
             /* HOW THEY TAKE IT (PED_MOOD): polite or cross, and off they go
@@ -265850,6 +265974,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
               hz.kickDir = (Math.sign(dx) || 1);
               this.npcSay(hz, () => ({ x: hz.kickX, y: hz.kickY, z: 0, h: 165 }), sayPick(SAY.kick), 2200, "mad");
             } else {
+              recStamp(hz, t);                                // (dog-walker-recover)
               hz.hitT = t;
               hz.fleeA = dx >= 0 ? -1 : 1;
               hz.fleeB = Math.random() < 0.5 ? 1 : -1;
@@ -272467,7 +272592,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(K.drop && !K.drop.got){ K.drop.got = true; K.ref.carry = K.drop.carry; }   // (gone before they picked it up -- a teleport: theirs again, not lost)
     if(K.ref.knock === K) K.ref.knock = null;
     if(this._knockMeet === K) this._knockMeet = null;
-    if(K.kind === "hazard"){ const hz = K.ref; hz.hitT = t; hz.fleeA = Math.random() < 0.5 ? -1 : 1; hz.fleeB = Math.random() < 0.5 ? 1 : -1; }
+    if(K.kind === "hazard"){ const hz = K.ref; recStamp(hz, t, K.x, K.y); hz.hitT = t; hz.fleeA = Math.random() < 0.5 ? -1 : 1; hz.fleeB = Math.random() < 0.5 ? 1 : -1; }
   }
   /* how far down someone knocked down is at t: { down, rise, k } through the fall and the getting up, null once up
      (queueKnocks' own phases, for the passes that draw them themselves -- the hospital's x-ray) */
@@ -272738,6 +272863,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       /* the roaming William of the district (WILLIAM_ROAM): not on his frontage's furniture, so he is walked here as the rest are */
       if(grid){ wmRoamEnsure(grid, bx, by); for(const cp of (grid._wmRoam ? grid._wmRoam.values() : [])) if(cp && !cp.taken) peds.push(cp); }
       for(const h of peds){
+        if(h.type === "people" && h.hitT !== undefined) recFinish(h, t);   // (back on their walk: dog-walker-recover)
         if(h.hitT !== undefined || h.knocked || (h.type === "william" && h.kst && h.kst !== "patrol")) continue;   // fleeing, down, or busy with him
         const p0 = hazWorldAt(t, h), p1 = p0 && hazWorldAt(t + 80, h);
         if(!p0 || !near(p0.x, p0.y)) continue;
@@ -272753,6 +272879,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       this._crowdMovers = [];
       for(const h of (this.route.hazards || []).concat(this._crowdCity || [])){
         if((h.type !== "dog" && h.type !== "robot") || h.wx === undefined) continue;
+        if(h.type === "dog" && h.hitT !== undefined) recFinish(h, t);   // (back on their walk with their walker: dog-walker-recover)
         const p0 = hazWorldAt(t, h); if(!p0 || !near(p0.x, p0.y)) continue;
         if(h.type === "robot" || h.hitT !== undefined || h.taken){ this._crowdMovers.push({ x: p0.x, y: p0.y, r: OW_HZ_R[h.type], mover: true });
           if(h.type === "dog" && h.hitT !== undefined && dogHasOwner(h) && !(h._ownRef && h._ownRef.knock)){ const o = dogOwnerWorldAt(t, h); if(o) this._crowdMovers.push({ x: o.x, y: o.y, r: C.bodyR, mover: true }); }

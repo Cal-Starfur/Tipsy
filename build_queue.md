@@ -385,6 +385,7 @@ graph LR
   t-watch --> nw-boatyard
   t-watch --> nw-glasshouses
   t-watch --> nw-sunset-terrace
+  skatepark-dog-fence --> dog-walker-recover
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1174,3 +1175,4 @@ graph LR
 
 ## Built, awaiting your test -- Driftwood Skate Park
 - [?] `skatepark-dog-fence` Driftwood Skate Park's pavement (and every street): a bumped dog or walker runs off only as far as there is room -- along the pavement, short of the park's glass fence, a wall or a shop front -- never into it, and lies down clear of it (fleeRoom); the pair stay where they were left while he is away [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2) [Sir, 2026-12-31: "This dog is intersecting the fence that's an issue and they were there when I left to do the mission they should be there when I get back"]
+- [?] `dog-walker-recover` Every dog walker: bumped, the dog runs off, its walker calls it by name (a bubble), walks to where it sat, clips the lead on and the two walk back onto their walk where it is nearest, going on from there; a lone walker gets up and walks back the same way; a second bump on the way starts over from where they are (recOf) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2) [Sir, 2026-12-31: "So if I bump them they just hang out there? Why doesn't the owner say anything then go get his dog and they continue on?"]

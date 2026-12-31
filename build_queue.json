@@ -7143,6 +7143,17 @@
 "deps": [],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=27010,22600&view=2"
+},
+{
+"id": "dog-walker-recover",
+"title": "Every dog walker: bumped, the dog runs off, its walker calls it by name (a bubble), walks to where it sat, clips the lead on and the two walk back onto their walk where it is nearest, going on from there; a lone walker gets up and walks back the same way; a second bump on the way starts over from where they are (recOf)",
+"spec": "Sir, 2026-12-31: \"So if I bump them they just hang out there? Why doesn't the owner say anything then go get his dog and they continue on?\"",
+"group": "Built, awaiting your test -- Driftwood Skate Park",
+"deps": [
+"skatepark-dog-fence"
+],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=17054,21344&view=2"
 }
 ],
 "meta": {
