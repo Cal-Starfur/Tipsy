@@ -224855,6 +224855,28 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
   };
   setTimeout(tick, 250);
 })();
+/* A LINK STRAIGHT TO KERB CLIMB'S LESSON (Sir, 2026-12-31: "I'd like to try the can I try part of the mission, the learning parts"): ?test=kerb-climb-lesson,
+   or #kerb-climb-lesson -- the wheel already handed over (kcHandOver), Tipsey on the park's pavement by the lesson's mat: stop there and Jules shows him the ledge.
+   Nothing saved. */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'kerb-climb-lesson' || location.hash === '#kerb-climb-lesson'; } catch(e){}
+  if(!on) return;
+  const open = () => { if(typeof SK_PLAN !== 'undefined') HOOD_LOCK.owned.add(hoodCellAt((SK_PLAN.GX0 + SK_PLAN.GX1)/2, SK_PLAN.Y1).idx); };
+  const at = () => (typeof KC_MAT !== 'undefined' && KC_MAT) ? { x: KC_MAT.x - 260, y: KC_MAT.y, yaw: 0 } : null;
+  window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow && q) owStandUpAt(s, q.x, q.y, q.yaw); };
+  const t0 = Date.now();
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open(); const q = at(); if(!q){ setTimeout(tick, 250); return; }
+      if(!FU.run){ owStandUpAt(s, q.x, q.y, q.yaw); FU.run = { id: 'kerb-climb', stage: 'fb:ledge', t0: s.time.now, giver: null, taker: null }; kcHandOver(); }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
 /* A LINK STRAIGHT TO THE OLLIE FAVOUR (fv-ollie): ?test=fv-ollie, or #fv-ollie -- Kerb Climb counted done for the session (Jules knows him; not
    saved here, though a later save of the profile keeps it), the skate park's district open, Tipsey on the park's street pavement 1000 short of
    its gate, facing along it: drive on past the gate and Jules comes out and calls him over (fvoCallTick). Jules is at the park only in its hours
