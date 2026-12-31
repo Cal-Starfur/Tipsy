@@ -365,6 +365,10 @@ graph LR
   mt-mine --> mt-mine-more
   mt-mine --> mt-mine-miner-world
   mt-mine --> mt-mine-up
+  t-watch --> nw-kickstand-works
+  t-watch --> nw-campus
+  t-watch --> nw-fairground
+  t-watch --> nw-market
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1123,3 +1127,9 @@ graph LR
 
 ## Brew & Bolt: Minding the Shop
 - [ ] `bb-delivery-room-blank` Brew & Bolt (seen in a stepped-clock clip): driving into the shop while a delivery from it is running leaves the screen blank sky ('Head outside') -- same on the commit before these changes; to look into (OPEN: needs a check in the real game (may be the headless clip only)) [found 2026-12-31 recording the pickup fix]
+
+## Night Watch shifts in the new hoods
+- [ ] `nw-kickstand-works` Kickstand Works night shift (Warehouse Dist.): the works' gates, truck yard and fulfilment centre on the cameras; thieves after scooters and parts; the bots patrol the yard's own closed streets (A Night Watch-style overnight camera shift (secShiftGame, NW_SHIFT's model: cams, floodlight, patrol bots with net and zap, the held taken in the morning). Gang to design: a yard crew (each its own mask, kind and trick -- a bolt-cutter at the fence, a van at the gate, a climber on the racks) and what they take (scooters, batteries, crates). Sited on IND_SITES' Kickstand Works (its gates already roll open). Each needs its own guard who asks, its own keepsake item (trophies.md) and its own camera framings.) [Sir, 2026-12-31: "Let's add all of them they will all need their own group of porch pirates so that will need some designing"]
+- [ ] `nw-campus` Campus night shift (University: the Quad, Bell Tower Square): the night before the big game, pranksters after the mascot and the bell tower (A Night Watch-style overnight camera shift (secShiftGame, NW_SHIFT's model: cams, floodlight, patrol bots with net and zap, the held taken in the morning). Gang to design: rival-school pranksters (each its own mask and stunt -- the mascot costume, paint on the bell tower, the Quad's statue dressed up, toilet paper in the trees); the spray-paint build-up carries over. Each needs its own guard who asks, its own keepsake item (trophies.md) and its own camera framings.) [Sir, 2026-12-31: "Let's add all of them they will all need their own group of porch pirates so that will need some designing"]
+- [ ] `nw-fairground` Fairground night shift (Sugar Hill: Carousel Square, Ferris Field, Arcade Plaza): after hours, kids sneaking on the rides and raccoons in the bins (A Night Watch-style overnight camera shift (secShiftGame, NW_SHIFT's model: cams, floodlight, patrol bots with net and zap, the held taken in the morning). Gang to design: sneak-in kids (each its own mask and dare -- the carousel's horses, a Ferris wheel gondola, the arcade's prize booth) and the fair's animals (raccoons, gulls) from the shift's critters. Each needs its own guard who asks, its own keepsake item (trophies.md) and its own camera framings.) [Sir, 2026-12-31: "Let's add all of them they will all need their own group of porch pirates so that will need some designing"]
+- [ ] `nw-market` Market night shift (Market Dist. stalls): the overnight market before the morning set-up, critters and a thief at the produce (A Night Watch-style overnight camera shift (secShiftGame, NW_SHIFT's model: cams, floodlight, patrol bots with net and zap, the held taken in the morning). Gang to design: a lighter shift -- stall raiders (each its own mask and haul: fruit, spice sacks, a cheese wheel) with the critters doing most of the raiding (raccoons, possums, rats, gulls). Each needs its own guard who asks, its own keepsake item (trophies.md) and its own camera framings.) [Sir, 2026-12-31: "Let's add all of them they will all need their own group of porch pirates so that will need some designing"]
