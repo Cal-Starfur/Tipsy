@@ -65847,18 +65847,20 @@ const KC_JW = { x: KC_LANE.jul, y: 21090 }, KC_JS = { x: 17690, y: 20990 }, KC_R
 /* the demo's line (and, after, the loop Jules skates): north up the riser in his lane, along the top, off its west end, round to his spot */
 const KC_DEMO = [KC_JW, { x: KC_LANE.jul, y: 20885 }, { x: 17724, y: 20872 }, { x: 17688, y: 20884 }, { x: 17668, y: 20940 }, KC_JS];
 const KC_LOOP = [KC_JS, { x: 17700, y: 21070 }, { x: 17745, y: 21112 }].concat(KC_DEMO);
-/* WHAT JULES CARRIES (pose.hold, P23): his board, in both forearms, and after Kerb Climb, till the Ollie, the two halves of it, snapped */
+/* WHAT JULES CARRIES (pose.hold, P23): his board at his side, his hand on its edge (skbSideHold: THE SKATEBOARD AND HOW PEOPLE RIDE IT), and
+   after Kerb Climb, till the Ollie, the two halves of it, snapped, in both forearms -- each the game's one board (skbPaint) */
+function kcBoardLook(){ return skbLook(0x5a8c3); }
 const KC_HOLDS = {
-  deck: storyHold(60, 16, H => { H.box(-30, 30, -8, 8, 0, 2.2, 0xc49a62); H.box(-28, 28, -7, 7, 2.2, 3, 0x2a2b30); }),
-  snapped: storyHold(34, 16, H => { H.box(-17, 13, -8, 8, 0, 2.2, 0xc49a62); H.box(-15, 11, -7, 7, 2.2, 3, 0x2a2b30);
-    H.box(-13, 17, -8, 8, 3, 5.2, 0xb88c56); H.box(-11, 15, -7, 7, 5.2, 6, 0x2a2b30); H.mark('x', 0.1, 0.9, 0.2, 0.8, 0xe8d2a8); })
+  deck: function kcDeckHold(g, p, K, at){ return skbSideHold(kcBoardLook())(g, p, K, at); },
+  snapped: storyHold(34, 16, H => skbArmsDraw(H, kcBoardLook(), true))
 };
-function kcHoldPose(H, moving){ return moving ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
-/* what Jules holds walking or standing (outside the lesson's riding): his board through Kerb Climb; the snapped one from then till the Ollie */
+function kcHoldPose(H, moving){ if(H === KC_HOLDS.deck) return { lift: [0.06, 0.1], bend: [0.2, 0.32], hold: H };   // (at his side, walking or stood)
+  return moving ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
+/* what Jules holds walking or standing (outside the lesson's riding): the snapped board from Kerb Climb till the Ollie; his board otherwise */
 function julesPose(moving){
   if(fbRun('kerb-climb')) return kcHoldPose(KC_HOLDS.deck, moving);
   if(kerbClimbHas() && !fuDone('fv-ollie') && !KC.after){ const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:hop') return kcHoldPose(KC_HOLDS.snapped, moving); }
-  return null;
+  return kcHoldPose(KC_HOLDS.deck, moving);
 }
 /* the ledge's height under a point: its top, a little lift just off its riser (a wheel coming up it), 0 elsewhere */
 function kcLedgeZ(x, y){
@@ -65895,26 +65897,41 @@ function kcJulesAt(now){
   const J = KC.J; if(!J) return null;
   if(J.meet){ const p = hospWalkAt(J.meet, now); if(!p) return null; return Object.assign({}, p, { z: 0, pose: kcHoldPose(KC_HOLDS.deck, p.moving) }); }
   if(J.loop){ const L = J.loop, d = ((now - L.t0)*KC_RIDE_V) % L.len, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd);
-    return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: true, board: B, ride: true }; }
+    return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: true, board: B, ride: true, d, kap: kcCurveAt(L.pts, d, L.len) }; }
   let L = J.legs[J.legs.length - 1];
   for(const l of J.legs) if(now < l.t0 + l.ms){ L = l; break; }
   const k = Math.max(0, now - L.t0);
   if(L.k === 'walk'){ const q = kcRideAt(L.pts, k*PEOPLE_WALK_V, L.len), mv = k < L.ms; return { x: q.x, y: q.y, z: 0, th: q.hd, moving: mv, pose: kcHoldPose(KC_HOLDS.deck, mv) }; }
-  if(L.k === 'ride'){ const q = kcRideAt(L.pts, k*L.v, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true }; }
-  /* stand: on the board (its heading hd, he side-on to it, facing th) or with it lying beside him while he gets on */
+  if(L.k === 'ride'){ const d = k*L.v, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true, d, kap: kcCurveAt(L.pts, d, L.len) }; }
+  /* stand: on the board (its heading hd, he side-on to it, facing th) or with it lying beside him while he gets on (mount: how far on he is) */
   const B = L.board ? kcBoardAt(L.at.x, L.at.y, L.hd) : null;
-  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B };
+  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B, mount: B && isFinite(L.ms) && L.ms > 0 ? Math.min(1, k/L.ms) : null };
 }
 /* DRAWN: Jules (and his board under him), keyed over the ledge while he is on or just off it */
 function kcLedgeKeys(){ const E = KC_LEDGE, w = (E.x1 - E.x0)/E.n, ym = (E.y0 + E.y1)/2, out = []; for(let i = 0; i < E.n; i++){ const xm = E.x0 + w*(i + 0.5); out.push({ i, x0: E.x0 + w*i, x1: E.x0 + w*(i + 1), xm, ym, key: xm + ym }); } return out; }
-function kcDrawBoard(scene, g, x, y, B){
-  const c = Math.cos(B.hd), s = Math.sin(B.hd), K = scene.K;
-  const at = (a, b, h) => scene.W(x + c*a - s*b, y + s*a + c*b, B.z + (B.zB - B.zA)*a/40 + h);
-  const hl = 30, hw = 8, kick = 26;
-  for(const a of [-20, 20]) for(const b of [-6.5, 6.5]){ const w = at(a, b, -4.2); g.fillStyle(0xeee8d8, 1); g.fillCircle(w.x, w.y, 2.6*K); }
-  for(const a of [-20, 20]){ const t0 = at(a, -6, -2.6), t1 = at(a, 6, -2.6); g.lineStyle(Math.max(1, 2.2*K), 0x9aa3ad, 1); g.lineBetween(t0.x, t0.y, t1.x, t1.y); }
-  const deck = (hz, col) => { g.fillStyle(col, 1); g.fillPoints([at(-hl, -hw, hz + 3), at(-kick, -hw, hz), at(kick, -hw, hz), at(hl, -hw, hz + 3), at(hl, hw, hz + 3), at(kick, hw, hz), at(-kick, hw, hz), at(-hl, hw, hz + 3)], true); };
-  deck(-1.6, 0xc49a62); deck(0, 0x2a2b30);
+/* ---- JULES ON HIS BOARD (skateboard-riding): drawn as THE SKATEBOARD AND HOW PEOPLE RIDE IT draws a rider (skbRide) -- pushing on the flat now
+   and then, leaning into the line's turns, stepping on (the front foot on, the back foot off the ground onto the tail), and up the ledge's riser in
+   an OLLIE (kcOllieAt): KC_OLLIE.pre before the riser the tail pops and the nose lifts, the board and he go up, the knees tucked, the nose comes
+   down level over it and the back wheels land on its top KC_OLLIE.post past it ---- */
+const KC_OLLIE = { pre: 60, post: 26, hop: 14, pop: 0.5, push: [300, 120] };
+/* how much a line turns at d along it (radians a unit: + toward the board's +b) */
+function kcCurveAt(pts, d, len){ const a = kcRideAt(pts, d - 10, len), b = kcRideAt(pts, d + 10, len); return Math.atan2(Math.sin(b.hd - a.hd), Math.cos(b.hd - a.hd))/20; }
+function kcOllieAt(x, y, hd){
+  const E = KC_LEDGE, O = KC_OLLIE; if(Math.sin(hd) > -0.6 || x < E.x0 - 6 || x > E.x1 + 6) return null;
+  const y0 = E.y1 + O.pre, y1 = E.y1 - O.post; if(y > y0 || y < y1) return null;
+  const u = (y0 - y)/(y0 - y1), sm = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
+  const tp = u < 0.5 ? O.pop*Math.sin(Math.PI*u/0.5) : u < 0.8 ? -0.07*Math.sin(Math.PI*(u - 0.5)/0.3) : 0;
+  return { tp, zh: E.H*sm((u - 0.3)/0.45) + O.hop*Math.sin(Math.PI*Math.min(1, u/0.88)) + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*Math.min(1, u/0.9)), u };
+}
+function kcRideState(p, L, now){
+  const hd = p.board.hd, seed = 0x5a8c3, Ol = p.ride && p.moving ? kcOllieAt(p.x, p.y, hd) : null, T = Ol ? { z: 0, p: 0, r: 0 } : skbTilt(kcLedgeZ, p.x, p.y, hd);
+  const st = { x: p.x, y: p.y, z0: T.z, th: hd, f: skbStance(seed), look: L, blook: kcBoardLook(), sp: T.p, sr: T.r, sway: now*0.0042, stand: !p.moving && p.mount == null };
+  if(Ol){ st.tp = Ol.tp; st.zh = Ol.zh; st.tuck = Ol.tuck; return st; }
+  if(p.mount != null){ st.push = p.mount < 0.5 ? 0.3 : 0.62 + 0.38*(p.mount - 0.5)/0.5; return st; }   // (stepping on: the front foot on, the back off the ground and onto the tail)
+  if(p.moving){ const k = p.kap || 0, lean = Math.max(-0.35, Math.min(0.35, k*KC_RIDE_V*KC_RIDE_V*SK_RIDE.lean)); st.lean = lean; st.roll = lean*0.6;
+    const c = (p.d || 0) % KC_OLLIE.push[0], nearLedge = kcOnLedge(p.x, p.y, 90);
+    if(c < KC_OLLIE.push[1] && !nearLedge && Math.abs(k) < 0.01) st.push = c/KC_OLLIE.push[1]; }
+  return st;
 }
 function kcDrawJules(scene, queuePerson, layerFor, p){
   if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;
@@ -65922,11 +65939,14 @@ function kcDrawJules(scene, queuePerson, layerFor, p){
   const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : base;
   queuePerson(d/2, d/2, () => {
     const gg = layerFor(p.x, p.y);
-    if(p.board) kcDrawBoard(scene, gg, p.x, p.y, p.board);
-    const pose = p.ride ? (p.moving ? { drop: 7, lift: [0.55, 0.55], bend: [0.35, 0.35], gest: true } : { lift: [0.12, 0.12], bend: [0.15, 0.15] }) : (p.pose || {});   // (riding: arms out for his balance, a gesture -- P23)
-    scene.drawPersonHull(gg, p.x, p.y, p.board ? p.board.z : (p.z || 0), p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, !p.ride && p.moving ? walkAt(p.x, p.y) : 0, !p.ride && p.moving, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, pose));
+    if(p.board){ skbRide(scene, gg, kcRideState(p, L, scene.time.now)); return; }   // (on his board: JULES ON HIS BOARD)
+    scene.drawPersonHull(gg, p.x, p.y, p.z || 0, p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, p.moving ? walkAt(p.x, p.y) : 0, !!p.moving, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, p.pose || {}));
   });
 }
+/* THE DEMO, SEEN (Sir, 2026-12-31: the lesson's demo clip did not show Jules: he rode the ledge off the top of view 1, the camera on Tipsey at the
+   mat): while Jules shows him, the camera sits between Tipsey and the ledge, both in view */
+function kcCamLook(scene){ const R = fbRun('kerb-climb'); if(!R || R.stage !== 'fb:show' || scene._inside) return null; const E = KC_LEDGE;
+  return { x: (scene.botX + (E.x0 + E.x1)/2)/2, y: (scene.botY + (E.y0 + E.y1)/2)/2, k: 1 }; }
 /* THE LEDGE, DRAWN: in KC_LEDGE.n pieces along it, each its own cached image keyed at its own middle (he rides along it); under him while he is
    on it. Only the faces the eye sees: the top, the riser (south), the east end; steel angle along the riser's top edge */
 function kcLedgeDraw(scene, g, q){
@@ -209070,7 +209090,7 @@ function skSeen(scene){ return !!(scene && scene.visWorldPt && scene.visWorldPt(
 /* THE SKATERS' LINES: closed loops through the park, smoothed (Catmull-Rom) and measured once; each skater's place on
    theirs is how far along (s), held while Tipsey is in the way */
 const SK_LINES = [
-  { k: 'carve', v: 0.2, bowl: 0.7 },                                    // round the bowl, on its transition
+  { k: 'carve', v: 0.2, bowl: 0.7, wall: 0.13, vMin: 0.1 },              // round the bowl, up its walls three times a lap and back down (skateboard-riding)
   /* west to east over the fun box (its run-up and run-out), round, and up the north quarter pipe to a kick turn */
   { k: 'line', v: 0.17, pts: [[17020, 20620], [17330, 20620], [17670, 20620], [17880, 20600], [17920, 20420], [17780, 20160], [17690, 19900],
                              [17672, 19748], [17636, 19752], [17600, 19880], [17420, 20200], [17150, 20480]] },
@@ -209083,7 +209103,7 @@ function skLine(i){
   const Ln = SK_LINES[i];
   if(Ln._c) return Ln._c;
   let pts = Ln.pts;
-  if(Ln.bowl){ const B = SK_PLAN.BOWL; pts = []; for(let k = 0; k < 24; k++){ const t = -k/24*Math.PI*2, r = skBowlR(t)*Ln.bowl; pts.push([B.x + Math.cos(t)*r, B.y + Math.sin(t)*r]); } }
+  if(Ln.bowl){ const B = SK_PLAN.BOWL; pts = []; for(let k = 0; k < 24; k++){ const t = -k/24*Math.PI*2, r = skBowlR(t)*(Ln.bowl + (Ln.wall || 0)*Math.cos(3*t)); pts.push([B.x + Math.cos(t)*r, B.y + Math.sin(t)*r]); } }
   const n = pts.length, dense = [];
   for(let i2 = 0; i2 < n; i2++){
     const p0 = pts[(i2 + n - 1) % n], p1 = pts[i2], p2 = pts[(i2 + 1) % n], p3 = pts[(i2 + 2) % n];
@@ -209106,10 +209126,10 @@ function skLineAt(i, s){
   return { x, y, z: skZ(x, y), th: Math.atan2(b.y - a.y, b.x - a.x) };
 }
 const _skLooks = {};
+function skSeed(k){ return { carve: 0x5a7e1, line: 0x5a7f3, pump: 0x5a805, pyr: 0x5a817 }[k] || 0x5a800; }
 function skLook(k){
   if(_skLooks[k]) return _skLooks[k];
-  const seed = { carve: 0x5a7e1, line: 0x5a7f3, pump: 0x5a805, pyr: 0x5a817 }[k] || 0x5a800;
-  return (_skLooks[k] = streetLook(seed, { type: 'skater' }));
+  return (_skLooks[k] = streetLook(skSeed(k), { type: 'skater' }));
 }
 /* the skaters, now: where, the ground under them, their heading, and whether they are held up (stood on the board) */
 function skSkaterAt(i){
@@ -209117,6 +209137,34 @@ function skSkaterAt(i){
   if(!S) return null;
   const q = skLineAt(i, S.s);
   return { x: q.x, y: q.y, z: q.z, th: q.th, held: S.held, k: SK_LINES[i].k, i };
+}
+/* ---- THE SKATERS RIDE (skateboard-riding): each keeps its speed as a rider would -- slower up a wall or a quarter pipe, quicker coming down
+   (its line's lowest point carries all of it, e; its highest keeps vMin of its line's v), bled off by the wheels (drag) and put back by a push on the flat (the back foot
+   on the ground: skbPushFoot), every couple of seconds while it has slowed; the bowl's carver pumps it, no pushing. What they look like on it is
+   skRideState's: square to the surface, leaning into the line's curve, a kick turn under a quarter pipe's coping (the nose up, the back wheels
+   down) ---- */
+const SK_RIDE = { vMin: 0.55, pushMs: 760, gap: [1500, 3100], boost: 0.00012, drag: 0.000005, eMax: 1.16, eMin: 0.86, lean: 1500, leanMax: 0.4, kick: 0.028 };
+function skLineZ(i){ const Ln = SK_LINES[i]; if(Ln._z) return Ln._z; let lo = 1e9, hi = -1e9; for(const p of skLine(i).pts){ const z = skZ(p.x, p.y); lo = Math.min(lo, z); hi = Math.max(hi, z); } return (Ln._z = { lo, hi }); }
+function skRideV(S, i, z){ const Ln = SK_LINES[i], Z = skLineZ(i), vm = Ln.vMin || Ln.v*SK_RIDE.vMin, gL = Z.hi - Z.lo > 1 ? (Ln.v*Ln.v - vm*vm)/(2*(Z.hi - Z.lo)) : 0;
+  return Math.sqrt(Math.max(vm*vm, S.e*S.e - 2*gL*(z - Z.lo))); }
+function skFlatAt(i, s){ const q = skLineAt(i, s); return Math.abs(q.z) < 0.5 && !skRampAt(q.x, q.y, 40); }
+function skRideStep(S, i, now, dt){
+  const Ln = SK_LINES[i], R = SK_RIDE;
+  if(S.e == null){ S.e = Ln.v; S.pu = -1; S.pt = now + (i*700) % 2000; S.ph = i*1.7; }
+  if(Ln.bowl) S.e = Ln.v;                                               // (the bowl's carver pumps it)
+  else if(S.pu >= 0){ S.pu += dt/R.pushMs; if(skbPushFoot(Math.min(1, S.pu))[2]) S.e = Math.min(Ln.v*R.eMax, S.e + R.boost*dt);
+    if(S.pu >= 1){ S.pu = -1; S.pt = now + R.gap[0] + (R.gap[1] - R.gap[0])*((S.s*0.0137) % 1); } }
+  else { S.e = Math.max(Ln.v*R.eMin, S.e - R.drag*dt); if(now >= S.pt && S.e < Ln.v*1.04 && skFlatAt(i, S.s) && skFlatAt(i, S.s + 90)) S.pu = 0; }
+  S.v = skRideV(S, i, skLineAt(i, S.s).z); S.s += S.v*dt; S.ph += dt*0.0042;
+}
+/* what a skater looks like on their board now (skbRide's state) */
+function skRideState(p){
+  const i = p.i, S = SK_LIFE.sk[i], seed = skSeed(p.k), T = skbTilt(skZ, p.x, p.y, p.th), R = SK_RIDE;
+  const a = skLineAt(i, S.s - 10), b = skLineAt(i, S.s + 10), kap = Math.atan2(Math.sin(b.th - a.th), Math.cos(b.th - a.th))/20, v = S.v || SK_LINES[i].v;
+  const ramp = skRampAt(p.x, p.y), kick = ramp && ramp !== 'bowl' && !p.held && Math.abs(kap) > R.kick ? Math.min(1, (Math.abs(kap) - R.kick)/0.03) : 0;
+  const lean = p.held ? 0 : Math.max(-R.leanMax, Math.min(R.leanMax, kap*v*v*R.lean))*(1 - kick), tp = 0.3*kick;
+  return { x: p.x, y: p.y, z0: T.z, th: p.th, f: skbStance(seed), look: skLook(p.k), blook: skbLook(seed), sp: T.p, sr: T.r, tp, zh: SKB.truck*Math.sin(tp),
+    roll: lean*0.6, lean, push: !p.held && S.pu >= 0 ? S.pu : null, sway: S.ph || 0, stand: !!p.held };
 }
 function skLifeTick(scene, now, dt){
   const L = SK_LIFE, P = SK_PLAN, seen = skSeen(scene), ow = scene.ow, h = walkinClockHour();
@@ -209127,31 +209175,210 @@ function skLifeTick(scene, now, dt){
   /* each rolls on unless he is in the way just ahead (held: stood on the board till he moves) */
   if(L.sk) L.sk.forEach((S, i) => {
     if(S.knock) return;                                                 // (down off the board: held where they fell -- SK_KO)
-    const v = SK_LINES[i].v, a = skLineAt(i, S.s + 70);
+    const a = skLineAt(i, S.s + 70);
     S.held = Math.hypot(a.x - bx, a.y - by) < 92;
-    if(!S.held) S.s += v*dt;
+    if(!S.held) skRideStep(S, i, now, dt);                              // (riding as a rider does: THE SKATERS RIDE)
   });
   /* who stands where, solid to him */
   const B = [];
   if(L.sk) L.sk.forEach((S, i) => { if(!S.knock) B.push(skSkaterAt(i)); });   // (one down is the knocked-down group's: not solid -- SK_KO)
   L.bodies = B.filter(b => b && Math.abs(b.x - bx) + Math.abs(b.y - by) < 500);
 }
-/* A SKATEBOARD under someone (or alone): a maple deck with grip on top and kicked-up ends, four wheels on two trucks,
-   along the heading th, its wheels on the ground under them (skZ: up a ramp it tilts with it); returns its top's height
-   at its middle (the rider stands there) */
-function skBoardZ(x, y, th){ const c = Math.cos(th), s = Math.sin(th), zA = skZ(x - c*20, y - s*20), zB = skZ(x + c*20, y + s*20); return { zA, zB, z: (zA + zB)/2 + 7 }; }
-function skDrawBoard(scene, g, x, y, th){
-  const c = Math.cos(th), s = Math.sin(th), K = scene.K, Z = skBoardZ(x, y, th);
-  const at = (a, b, h) => scene.W(x + c*a - s*b, y + s*a + c*b, Z.z + (Z.zB - Z.zA)*a/40 + h);
-  const hl = 30, hw = 8, kick = 26;
-  for(const a of [-20, 20]) for(const b of [-6.5, 6.5]){ const w = at(a, b, -4.2); g.fillStyle(0xeee8d8, 1); g.fillCircle(w.x, w.y, 2.6*K); }
-  for(const a of [-20, 20]){ const t0 = at(a, -6, -2.6), t1 = at(a, 6, -2.6); g.lineStyle(Math.max(1, 2.2*K), 0x9aa3ad, 1); g.lineBetween(t0.x, t0.y, t1.x, t1.y); }
-  const deck = (hz, col) => { g.fillStyle(col, 1); g.fillPoints([at(-hl, -hw, hz + 3), at(-kick, -hw, hz), at(kick, -hw, hz), at(hl, -hw, hz + 3), at(hl, hw, hz + 3), at(kick, hw, hz), at(-kick, hw, hz), at(-hl, hw, hz + 3)], true); };
-  deck(-1.6, 0xc49a62);                                                 // the maple's edge
-  deck(0, 0x2a2b30);                                                    // the grip
+/* ==================== THE SKATEBOARD AND HOW PEOPLE RIDE IT (skateboard-riding; Sir, 2026-12-31: "Let's fix the skateboard and the way the
+   people ride it") ====================
+   ONE BOARD for the game -- under a rider, rolled off on its own, carried at someone's side, held in both arms, snapped in two (skbPaint) -- built
+   off its nearest library relative, the scooter's deck on wheels (drawScooterRider / vehKit: the eye read off the projection, so it is right in any
+   frame, the world's or a hand's): a deck 60 long and 15 wide (a real 80 x 20 against a person's 124), its nose and tail kicked up, grip tape on
+   top, its maple edge, the underside in the board's own graphic (skbLook, off the rider's roll); two trucks -- a baseplate under the deck, the
+   hanger across -- and four small urethane wheels. Painted back to front: the deck's top to the eye, the far truck first (its far wheel, its
+   hanger, its baseplate, its near wheel), then the near one, the deck over them; its underside to the eye (held on edge, flipped), the deck first
+   and the trucks and wheels on it. Its frame: a along it (+a the nose), b across, h up from the ground under its wheels.
+   THE RIDER (skbRide, skbRidePose): side on to the board, the feet across it -- the front over the front truck, the back on the tail -- the knees
+   bent and the hips let down to keep both soles on the deck (each leg put by skbLegIK: swung out from its hip, pose.legOut, its thigh and shin
+   bent, pose.legs), the shoulders along the board, the head turned to where they go, the arms a little out for balance (a gesture, P23: gest),
+   never out in front; regular or goofy off their own roll (skbStance). Pushing, the back foot steps off onto the ground beside the board, sweeps
+   back and comes back onto the tail while the board picks up speed; rolling, a slight sway; carving, they lean into the turn and the deck tilts
+   with them; up a ramp or the bowl's wall the board and the rider stand square to the surface (skbTilt); an ollie pops the tail, lifts the nose
+   and tucks the knees. Live with the person (they move); only the deck's shape is worked out once (SKB._geo) */
+const SKB = { L: 30, flat: 20.5, hw: 7.4, kick: 4.6, t: 1.4, deck: 6.2, truck: 18.6, track: 5.3, wr: 2.2, ww: 2.4, piv: 4.4,
+  grip: 0x2b2c31, maple: 0xd6b07a, raw: 0xeed6a6, metal: 0xbcc2ca, metalDk: 0x7e858d,
+  under: [0xd8432f, 0x2f6fb0, 0x3c9a5a, 0xf0a020, 0x7a4ab0, 0x26262c, 0xe86aa0, 0x2fa8a8],
+  stripe: [0xf4f2ec, 0xf0c838, 0x26262c, 0xe8604c], wheel: [0xf2eee2, 0xf2eee2, 0x3cc0cf, 0xe8604c, 0xf0c838, 0x9ad04a],
+  feet: [16, -22.5], tiltMax: 0.62 };                                                        // (the front foot just inside the front truck, the back on the tail)
+SKB.top = SKB.deck + SKB.t;
+/* a board's own look (its graphic, stripe and wheels), on its own roll off a seed (P20: nothing else about the rider changes) */
+function skbLook(seed){ const C = skbLook.c || (skbLook.c = new Map()); let L = C.get(seed); if(L) return L;
+  const r = mulberry32(((seed >>> 0) ^ 0x5b0a2d) >>> 0), pk = A => A[Math.floor(r()*A.length) % A.length];
+  L = { under: pk(SKB.under), stripe: pk(SKB.stripe), wheel: pk(SKB.wheel) }; C.set(seed, L); return L; }
+/* which way they stand: +1 regular (facing the board's +b), -1 goofy -- a third of riders, on their own roll */
+function skbStance(seed){ return mulberry32(((seed >>> 0) ^ 0x5b57a1) >>> 0)() < 0.33 ? -1 : 1; }
+/* the deck's stations tail to nose: a (along), w (half its width there), h (its underside's height) */
+function skbGeo(){
+  if(SKB._geo) return SKB._geo;
+  const S = SKB, A = [-30, -29.3, -27.9, -25.8, -23.2, -S.flat, S.flat, 23.2, 25.8, 27.9, 29.3, 30], Wd = [0.4, 0.7, 0.87, 0.96, 0.995, 1, 1, 0.995, 0.96, 0.87, 0.7, 0.4];
+  const kz = a => { const u = (Math.abs(a) - S.flat)/(S.L - S.flat); return u > 0 ? S.kick*Math.pow(u, 1.5) : 0; };
+  return (SKB._geo = A.map((a, i) => ({ a, w: S.hw*Wd[i], h: S.deck + kz(a) })));
 }
-/* THE PARK'S PEOPLE, DRAWN (skQueue, from the people's pass beside fyQueue): the skaters on their boards (side on to the
-   way they ride, knees bent, arms out; stood up straight while held). Down in the bowl
+/* THE BOARD, PAINTED: pt(a, b, h) its frame to the screen; o.look (skbLook), o.roll (the deck tipped on its trucks about its length: + its +b edge
+   down -- a carve), o.cut [a0, a1] (only that much of it: a snapped half, its broken end raw maple), o.noWheels */
+function skbPaint(g, pt, o){
+  o = o || {}; const S = SKB, Lk = o.look || skbLook(0), ink = !!g._heldInk;
+  let E = heldEye(pt, 0, 0, S.deck); { const m = Math.hypot(E[0], E[1], E[2]) || 1; E = [E[0]/m, E[1]/m, E[2]/m]; }
+  const dot = v => v[0]*E[0] + v[1]*E[1] + v[2]*E[2], fill = (P, c) => { if(P.length > 2){ g.fillStyle(c, 1); g.fillPoints(P, true); } };
+  const shd = c => _pmix(c, PERSON_FOLK.shCol, PERSON_FOLK.sh), lt = c => _pmix(c, 0xffffff, 0.14);
+  const O = pt(0, 0, S.deck), right = n => { const q = pt(n[0]*4, n[1]*4, S.deck + n[2]*4), sx = q.x - O.x, sy = q.y - O.y; return sx > 0.35*Math.hypot(sx, sy); };
+  const ro = o.roll || 0, cr = Math.cos(ro), sr = Math.sin(ro), piv = S.piv;
+  const R = (a, b, h) => ro ? [a, b*cr + (h - piv)*sr, piv - b*sr + (h - piv)*cr] : [a, b, h], RV = (a, b, h) => ro ? [a, b*cr + h*sr, -b*sr + h*cr] : [a, b, h];
+  const P3 = q => pt(q[0], q[1], q[2]), up = RV(0, 0, 1), across = RV(0, 1, 0);
+  /* a box (a0..a1, b0..b1, h0..h1) through T: its outline in its colour, then the faces the eye sees -- the top lit, the side to the screen's right in shade */
+  const box = (a0, a1, b0, b1, h0, h1, c, T, V) => {
+    const C = (i, j, k) => T(i ? a1 : a0, j ? b1 : b0, k ? h1 : h0), Q = [];
+    for(let i = 0; i < 2; i++) for(let j = 0; j < 2; j++) for(let k = 0; k < 2; k++) Q.push(P3(C(i, j, k)));
+    fill(convexHull(Q), c); if(ink) return;
+    for(const [n, f] of [[[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]]], [[0, 1, 0], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]]],
+                         [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]], [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]]]){
+      const nv = V(n[0], n[1], n[2]); if(dot(nv) <= 0.02) continue;
+      fill(f.map(q => P3(C(q[0], q[1], q[2]))), n[2] > 0 ? lt(c) : n[2] < 0 || right(nv) ? shd(c) : c); } };
+  /* a wheel: urethane round its axle across b, the tread's drum dark, its outer or inner face (whichever the eye sees) in its colour, the bearing */
+  const wheel = (a0, s) => { const b0 = s*S.track - S.ww/2, b1 = s*S.track + S.ww/2, ring = bb => { const Q = []; for(let k = 0; k < 10; k++){ const t = k/10*Math.PI*2; Q.push(pt(a0 + Math.cos(t)*S.wr, bb, S.wr + Math.sin(t)*S.wr)); } return Q; };
+    const fb = dot([0, 1, 0]) > 0 ? b1 : b0; fill(convexHull(ring(b0).concat(ring(b1))), shd(Lk.wheel)); if(ink) return; fill(ring(fb), Lk.wheel);
+    const c0 = pt(a0, fb, S.wr), c1 = pt(a0 + S.wr*0.42, fb, S.wr); g.fillStyle(0x8a9098, 1); g.fillCircle(c0.x, c0.y, Math.max(0.5, Math.hypot(c1.x - c0.x, c1.y - c0.y))); };
+  const I = (a, b, h) => [a, b, h], Iv = (a, b, h) => [a, b, h];
+  /* a truck from above: its far wheel, the hanger, the yoke, the baseplate, its near wheel; from below: the baseplate on the deck first, out to the wheels */
+  const truck = (aT, top) => { const sF = dot([0, 1, 0]) > 0 ? -1 : 1, hb = S.track - S.ww/2 + 0.3;
+    const parts = [() => box(aT - 1.1, aT + 1.1, -hb, hb, S.wr - 0.8, S.wr + 1.0, S.metal, I, Iv),                       // the hanger, across its wheels
+                   () => box(aT - 1.7, aT + 1.7, -1.5, 1.5, S.wr + 1.0, S.deck - 1.0, S.metal, R, RV),                    // its yoke up to the plate
+                   () => box(aT - 3.2, aT + 3.2, -2.8, 2.8, S.deck - 1.0, S.deck, S.metalDk, R, RV)];                     // the baseplate under the deck
+    if(o.noWheels){ (top ? parts : parts.slice().reverse()).forEach(f => f()); return; }
+    if(top){ wheel(aT, sF); parts.forEach(f => f()); wheel(aT, -sF); }
+    else { parts.slice().reverse().forEach(f => f()); wheel(aT, sF); wheel(aT, -sF); } };
+  /* THE DECK: its stations (cut to o.cut), each a pair of edges top and bottom */
+  let G = skbGeo(), cutLo = false, cutHi = false;
+  if(o.cut){ const [c0, c1] = o.cut, at = a => { for(let i = 0; i + 1 < G.length; i++){ const p = G[i], q = G[i + 1]; if(a >= p.a && a <= q.a){ const u = (a - p.a)/((q.a - p.a) || 1); return { a, w: p.w + (q.w - p.w)*u, h: p.h + (q.h - p.h)*u }; } } return null; };
+    const lo = Math.max(-S.L, c0), hi = Math.min(S.L, c1); cutLo = lo > -S.L; cutHi = hi < S.L;
+    G = [at(lo)].concat(G.filter(s => s.a > lo && s.a < hi), [at(hi)]).filter(Boolean); }
+  const n = G.length, T = (i, s) => R(G[i].a, s*G[i].w, G[i].h + S.t), B = (i, s) => R(G[i].a, s*G[i].w, G[i].h);
+  const edgeOf = (s, top) => { const Q = []; for(let i = 0; i < n; i++) Q.push(top ? T(i, s) : B(i, s)); return Q; };
+  const deck = () => {
+    const seeTop = dot(up) > 0, nearS = dot(across) > 0 ? 1 : -1;
+    /* the faces of the kicks' undersides the eye sees from beyond an end, under the rest */
+    if(seeTop && !ink) for(let i = 0; i + 1 < n; i++){ const p = G[i], q = G[i + 1]; if(Math.abs((p.a + q.a)/2) < S.flat) continue;
+      const da = q.a - p.a, dh = q.h - p.h, nv = RV(dh, 0, -da); if(dot(nv) > 0.02) fill([B(i, -1), B(i, 1), B(i + 1, 1), B(i + 1, -1)].map(P3), shd(Lk.under)); }
+    /* the near edge (maple), and the ends the eye sees: a tip's rounded end, or a snapped half's broken one in raw wood */
+    { const Q = edgeOf(nearS, false).concat(edgeOf(nearS, true).reverse()).map(P3), col = right(across.map(v => v*nearS)) ? shd(S.maple) : S.maple; fill(Q, col); }
+    for(const [i, sg, broken] of [[0, -1, cutLo], [n - 1, 1, cutHi]]){ const j = i + (sg > 0 ? -1 : 1), da = G[i].a - G[j].a, dh = G[i].h - G[j].h, L = Math.hypot(da, dh) || 1;
+      if(dot(RV(da/L, 0, dh/L)) <= 0.02) continue;
+      const Q = [B(i, -1), B(i, 1), T(i, 1), T(i, -1)].map(P3);
+      if(broken){ const zz = []; for(let k = 0; k <= 6; k++){ const u = k/6, w = G[i].w*(2*u - 1), jag = (k % 2 ? 1.6 : -1.2)*sg; zz.push(P3(R(G[i].a + jag, w, G[i].h + S.t*0.55))); }
+        fill(Q, S.raw); if(!ink && zz.length){ g.lineStyle(Math.max(0.6, Math.hypot(Q[1].x - Q[0].x, Q[1].y - Q[0].y)*0.08), 0xa8814e, 1); g.strokePoints(zz, false); } }
+      else fill(Q, S.maple); }
+    /* the top (grip, a hair lighter on the kicks) seen from above, or the underside's graphic seen from below */
+    if(seeTop){ fill(edgeOf(-1, true).concat(edgeOf(1, true).reverse()).map(P3), S.grip);
+      if(!ink) for(let i = 0; i + 1 < n; i++) if(Math.abs((G[i].a + G[i + 1].a)/2) > S.flat) fill([T(i, -1), T(i + 1, -1), T(i + 1, 1), T(i, 1)].map(P3), _pmix(S.grip, 0xffffff, 0.07)); }
+    else { fill(edgeOf(-1, false).concat(edgeOf(1, false).reverse()).map(P3), Lk.under);
+      if(!ink){ const fl = G.filter(s => Math.abs(s.a) <= S.flat + 0.01); if(fl.length > 1){ const a0 = fl[0].a, a1 = fl[fl.length - 1].a, w = S.hw*0.3, hz = S.deck - 0.05;
+        fill([R(a0, -w, hz), R(a1, -w, hz), R(a1, w, hz), R(a0, w, hz)].map(P3), Lk.stripe); } } } };
+  /* back to front */
+  const farT = dot([1, 0, 0]) > 0 ? -S.truck : S.truck, top = dot([0, 0, 1]) > 0;
+  const trucks = () => { for(const a of [farT, -farT]) if(!o.cut || (a > o.cut[0] + 3 && a < o.cut[1] - 3)) truck(a, top); };
+  if(top){ trucks(); deck(); } else { deck(); trucks(); }
+}
+/* the board's frame in the world: at (x, y) on ground z0, heading th; tilted with the surface (sp: its nose up, sr: its +b edge down -- the rider
+   tilts with it) and, about its middle, with what the rider does to it (tp: nose up in an ollie, zh: lifted off the ground). W3: to the world's
+   [x, y, z]; pt: to the screen */
+function skbFrame(scene, x, y, z0, th, sp, sr, tp, zh){
+  const c = Math.cos(th), s = Math.sin(th), cP = Math.cos(sp || 0), sP = Math.sin(sp || 0), cR = Math.cos(sr || 0), sR = Math.sin(sr || 0), cT = Math.cos(tp || 0), sT = Math.sin(tp || 0), Z = zh || 0;
+  const W3 = (a, b, h) => { const a1 = a*cT - h*sT, h1 = a*sT + h*cT + Z, b2 = b*cR + h1*sR, h2 = -b*sR + h1*cR, a3 = a1*cP - h2*sP, h3 = a1*sP + h2*cP;
+    return [x + a3*c - b2*s, y + a3*s + b2*c, z0 + h3]; };
+  return { W3, pt: (a, b, h) => { const q = W3(a, b, h); return scene.W(q[0], q[1], q[2]); } };
+}
+/* the surface under a board at (x, y) heading th (zf: the ground's height there -- skZ, kcLedgeZ): its wheels' height at the middle, the nose's
+   rise (p) and the +b edge's drop (r) */
+function skbTilt(zf, x, y, th){
+  const c = Math.cos(th), s = Math.sin(th), S = SKB, zF = zf(x + c*S.truck, y + s*S.truck), zB = zf(x - c*S.truck, y - s*S.truck);
+  const zL = zf(x - s*S.track, y + c*S.track), zR = zf(x + s*S.track, y - c*S.track), M = SKB.tiltMax;
+  /* (no steeper than tiltMax: up a bowl's wall they ride the transition, never lie along the vert) */
+  return { z: (zF + zB)/2, p: Math.max(-M, Math.min(M, Math.atan((zF - zB)/(2*S.truck)))), r: Math.max(-M, Math.min(M, Math.atan((zR - zL)/(2*S.track)))) };
+}
+/* a board alone on the ground (rolled off from under someone, left lying) */
+function skbDrawAt(scene, g, x, y, th, look, zf){ const T = zf ? skbTilt(zf, x, y, th) : { z: 0, p: 0, r: 0 }; skbPaint(g, skbFrame(scene, x, y, T.z, th, T.p, T.r).pt, { look }); }
+/* ONE LEG PUT WHERE ITS FOOT GOES: la out from its hip joint (+ outward), bf forward of it, lh down from the hip to the sole, in the body's own frame
+   -- swung out from the hip by o (pose.legOut), its thigh th and knee kn (pose.legs) as gaitKit's stride bends them, each half the leg */
+function skbLegIK(B, la, bf, lh){
+  const shoeH = Math.max(5, B.legH*0.13), T = (B.legH - shoeH)/2, r = Math.hypot(Math.max(0, la), lh), o = Math.atan2(Math.max(0, la), lh), hA = r - shoeH;
+  const d = Math.max(4, Math.min(2*T - 0.05, Math.hypot(bf, hA))), phi = Math.atan2(bf, hA), al = Math.acos(Math.min(1, d/(2*T)));
+  return { o, th: phi + al, kn: 2*al };
+}
+/* THE RIDING POSE: f the stance, thW the way the body is turned; feet [front, back] each [da, db, dh] from the hips' anchor in the BOARD's frame;
+   o.drop the hips let down (more if a foot needs it), o.arm [lead out, trail out, lift], o.look the head's turn to where they go, o.waist, o.pitch /
+   o.roll the body tipped (square to a ramp, leaning into a carve) */
+function skbRidePose(B, f, thW, feet, o){
+  const near = Math.sign(Math.cos(thW) + Math.sin(thW)) || 1, hipA = B.hipW*0.3, shoeH = Math.max(5, B.legH*0.13), Rm = (B.legH - shoeH)*0.985 + shoeH;
+  /* each foot in the body's frame: its side, out from that hip, forward, and how far under the hips' base */
+  const F = feet.map((q, i) => { const pa = f*q[0], side = i === 0 ? f : -f, la = side*pa - hipA, bf = f*q[1]; return { side, la, bf, dh: q[2] }; });
+  let drop = o.drop || 0;
+  for(const q of F){ const lmax = Math.sqrt(Math.max(1, Rm*Rm - Math.max(0, q.la)**2 - q.bf*q.bf)); drop = Math.max(drop, B.legH - q.dh - lmax); }
+  const legs = {}, out = {};
+  for(const q of F){ const k = skbLegIK(B, q.la, q.bf, B.legH - drop - q.dh); legs[q.side] = [k.th, k.kn]; out[q.side] = k.o; }
+  const A = o.arm || [0.5, 0.42, 0.12], aOut = { [f]: A[0], [-f]: A[1] };
+  const pose = { drop, legs: [legs[-near], legs[near]], legOut: [out[-near], out[near]], armOut: [aOut[-near], aOut[near]], lift: [A[2], A[2]], bend: [o.bend || 0.38, o.bend || 0.38],
+    gest: true, headTurn: -f*(o.look == null ? 1 : o.look), waist: o.waist || 0 };   // (the arms out a little for balance: a gesture -- P23; never out in front)
+  if(o.pitch) pose.pitch = o.pitch;
+  if(o.roll){ pose.roll = o.roll; pose.rollLift = -12; }                       // (pose.roll turns them about the outer foot's edge, 12 out: let down by what that lifts -- skbRide moves them back along)
+  return pose;
+}
+/* WHERE THE PUSHING FOOT IS (u 0..1 of a push): off the tail onto the ground beside the board's toe edge, swept back along it, up and back onto
+   the tail -- [a along the board, b out to the toe side, on the ground 0..1, lift] */
+function skbPushFoot(u){
+  const S = SKB, ba = S.feet[1], gb = S.hw + 4.5, k = x => x*x*(3 - 2*x);
+  if(u < 0.14){ const e = k(u/0.14); return [ba + 4*e, gb*e, e >= 1 ? 1 : 0, Math.sin(Math.PI*e)*3]; }
+  if(u < 0.62){ const e = (u - 0.14)/0.48; return [ba + 4 - 24*e, gb, 1, 0]; }
+  if(u < 0.86){ const e = k((u - 0.62)/0.24); return [ba - 20 + 20*e, gb*(1 - e), 0, Math.sin(Math.PI*e)*5]; }
+  return [ba, 0, 0, 0];
+}
+/* A RIDER ON THEIR BOARD, DRAWN: st { x, y, z0 (the ground under the board's middle), th (the way it rolls: its nose), f (skbStance), look (the
+   person's), blook (the board's), sp / sr (the surface: skbTilt), tp / zh (an ollie: the nose up, lifted), roll (the deck tipped in a carve), lean
+   (the body into it), push (u of a push, or none), sway (a phase), tuck (0..1, the knees pulled up in the air), stand (stood still on it) } */
+function skbRide(scene, g, st){
+  const S = SKB, Lk = st.look, B = Lk.build, f = st.f || 1, Fr = skbFrame(scene, st.x, st.y, st.z0 || 0, st.th, st.sp, st.sr, st.tp, st.zh);
+  if((st.zh || 0) > 0.5){ const G0 = skbFrame(scene, st.x, st.y, st.z0 || 0, st.th, st.sp, st.sr, 0, 0).pt, k = Math.max(0.3, 1 - st.zh/40);   // (off the ground: its shadow left on it, so the pop reads)
+    g.fillStyle(0x2a2350, 0.2*k); g.fillPoints([G0(-S.L*k, -S.hw*k, 0.3), G0(S.L*k, -S.hw*k, 0.3), G0(S.L*k, S.hw*k, 0.3), G0(-S.L*k, S.hw*k, 0.3)], true); }
+  skbPaint(g, Fr.pt, { look: st.blook, roll: st.roll || 0 });
+  /* the hips over the middle between the feet, the board's middle line just in front of the ankles (the shoes across it) */
+  const fa = S.feet[0], ba0 = S.feet[1], ac = (fa + ba0)/2, bc = -f*3, cT = Math.cos(st.tp || 0), sT = Math.sin(st.tp || 0);
+  const Tr = (a, h) => [a*cT - h*sT, a*sT + h*cT], A0 = Tr(ac, S.top);
+  const footAt = (a, b, h) => { const q = Tr(a, h); return [q[0] - A0[0], b - bc, q[1] - A0[1]]; };
+  const ph = st.sway || 0, sw = Math.sin(ph), tuck = st.tuck || 0;
+  let feet = [footAt(fa, bc, S.top), footAt(ba0, bc, S.top)], drop = 8 + 1.5*sw + 10*tuck, arm = [0.95 + 0.12*sw, 0.7 - 0.1*sw, 0.14], look = 1, waist = 0.16 + 0.04*Math.sin(ph + 1) + 0.14*tuck;
+  if(st.push != null && st.push >= 0){ const P = skbPushFoot(st.push), hz = P[2] ? 0 : S.top + P[3];
+    feet[1] = footAt(P[0], bc + f*P[1], hz);                                     // (on the ground: under the deck by its height)
+    const sweep = P[2] ? (ba0 + 4 - P[0])/24 : 0; drop = 9 + 5*P[2]; arm = [0.75 + 0.25*sweep, 0.45 + 0.35*sweep, 0.16 + 0.1*sweep]; waist = 0.24 + 0.12*P[2]; look = 1.05; }
+  if(st.stand){ drop = 3; arm = [0.18, 0.15, 0.05]; look = 0.55; waist = 0.03; }
+  /* square to the surface (sr is the body's pitch, sp its roll), and into the carve */
+  const thW = st.th + (f > 0 ? 0 : Math.PI), pitch = f*((st.sr || 0) + (st.lean || 0)), roll = f*(st.sp || 0);
+  const pose = skbRidePose(B, f, thW, feet, { drop, arm, look, waist, pitch, roll, bend: st.stand ? 0.2 : 0.55 });
+  pose.dress = Lk.dress;
+  const A = Fr.W3(ac, bc, S.top), sg = Math.sign(roll), shift = Math.abs(roll) > 0.002 ? 12*sg*(1 - Math.cos(roll)) : 0;
+  scene.drawPersonHull(g, A[0] + Math.cos(thW)*shift, A[1] + Math.sin(thW)*shift, A[2], thW, B, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, 0, false, 0, 0, null, Lk.uniform, false, pose);
+}
+/* CARRIED AT THEIR SIDE (pose.hold, P23: the near hand closed on the deck's top edge, the board hanging on edge along them, its grip to them, its
+   wheels out): drawn by skbPaint in the hand's frame -- the board's a forward (or back), its b up, its h across them */
+function skbSideHold(look){
+  const C = skbSideHold.c || (skbSideHold.c = new Map()), key = look || 0; let h = C.get(key); if(h) return h;
+  h = (g, p, K, at) => { if(!at) return; const H = heldKit(g, p, K, at, {}), s = Math.sign(at.a) || 1, k = 1/H.s, mid = SKB.deck + SKB.t/2;
+    skbPaint(g, (a, b, hh) => H.pt(s*(mid - hh)*k, -s*a*k, (b - SKB.hw - 1)*k), { look }); };
+  C.set(key, h); return h;
+}
+/* the board in both forearms, flat across before them (storyHold's way), whole or snapped (o.cut each half: the tail half under, the nose half on it) */
+function skbArmsDraw(H, look, halves){
+  const k = 1/H.s, lay = (dx, dz, cut) => skbPaint(H.g, (a, b, h) => H.pt((a + dx)*k, b*k, (h - SKB.deck + dz)*k), { look, cut });
+  if(!halves){ lay(0, 0, null); return; }
+  lay(4, 0, [-SKB.L, 2]); lay(-4, SKB.deck + SKB.t + 0.4, [-2, SKB.L]);
+}
+/* (still used by the park's knocked-down skaters: their board rolled on without them, on the park's own ground) */
+function skDrawBoard(scene, g, x, y, th, look){ skbDrawAt(scene, g, x, y, th, look, skZ); }
+/* THE PARK'S PEOPLE, DRAWN (skQueue, from the people's pass beside fyQueue): the skaters on their boards, as THE SKATEBOARD AND HOW PEOPLE
+   RIDE IT draws a rider (skbRide: side on to the board, knees bent, arms a little out; stood on it while held). Down in the bowl
    they go before its near lip (it hides their lower half); up a ramp, after it (they are on it) */
 function skQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, P = SK_PLAN, L = SK_LIFE;
@@ -209161,15 +209388,9 @@ function skQueue(scene, t, queuePerson, keyQueue, layerFor){
     if(S.knock){ skKoBoard(scene, S, queuePerson, layerFor, now); return; }   // (down: queueKnocks draws them; their board rolled on without them -- SK_KO)
     const p = skSkaterAt(i);
     if(!p || !scene.visProp("people", p.x, p.y, Math.max(0, p.z))) return;
-    const Lk = skLook(p.k), ramp = skRampAt(p.x, p.y), base = p.x + p.y;
+    const ramp = skRampAt(p.x, p.y), base = p.x + p.y;
     const d = ramp === 'bowl' ? Math.min(base, lipMin - 2) : ramp ? Math.max(base, skRampKey(ramp) + 1) : base;
-    queuePerson(d/2, d/2, (g) => {
-      const gg = layerFor(p.x, p.y), lean = Math.sin(now/380 + i*1.7);
-      skDrawBoard(scene, gg, p.x, p.y, p.th);
-      const bz = skBoardZ(p.x, p.y, p.th).z;
-      const pose = p.held ? { lift: [0.12, 0.12], bend: [0.15, 0.15] } : { drop: 7 + 2*lean, lift: [0.55 + 0.1*lean, 0.55 - 0.1*lean], bend: [0.35, 0.35] };
-      scene.drawPersonHull(gg, p.x, p.y, bz, p.th + (i === 1 ? Math.PI : 0), Lk.build, Lk.skin, Lk.shirt, Lk.pants, Lk.hair, Lk.shoe, 0, false, 0, 0, null, Lk.uniform, false, Object.assign({ dress: Lk.dress }, pose));
-    });
+    queuePerson(d/2, d/2, (g) => skbRide(scene, layerFor(p.x, p.y), skRideState(p)));
   });
 }
 /* the depth keys of the still pieces (queueSkatePark keys them so; the people sort against them) */
@@ -209225,7 +209446,7 @@ function skKoBoard(scene, S, queuePerson, layerFor, now){
   const u = Math.min(1, (now - B.t0)/SK_KO.rollMs), e = 1 - (1 - u)*(1 - u);
   const x = B.x + Math.cos(B.th)*SK_KO.roll*e, y = B.y + Math.sin(B.th)*SK_KO.roll*e, th = B.th + B.spin*e;
   if(!scene.visProp("people", x, y)) return;
-  queuePerson(x, y, () => skDrawBoard(scene, layerFor(x, y), x, y, th));
+  queuePerson(x, y, () => skDrawBoard(scene, layerFor(x, y), x, y, th, S._i != null ? skbLook(skSeed(SK_LINES[S._i].k)) : null));
 }
 CITY_PEOPLE.add({ name: 'Driftwood Skate Park', where: 'the skate park on Veterans Memorial Park\'s cell 5,6', solid: true,
   knock: { kind: 'skater', reach: 'seat',
@@ -266914,7 +267135,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(this.ow && this.ow.on && flyAirborne(this.ow)){ const gz = flyTerrainZ(this, this.botX, this.botY); const h = this.botZ - gz; camTargetZ = gz + h - Math.min(h*0.4, 320); }   // (over a tower's roof it stays with the craft)
     /* A STORY'S LOOK (THE GETAWAY: the charter taking off): the target eased part way toward it -- the follow's own ease,
        no cut (R12) -- while he stays where it is watched from */
-    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null) || (typeof svlCamLook === 'function' ? svlCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
+    { const _gl = this.ow && this.ow.on ? (gwCamLook(this) || (typeof msCamLook === 'function' ? msCamLook(this) : null) || (typeof twkCamLook === 'function' ? twkCamLook(this) : null) || (typeof svlCamLook === 'function' ? svlCamLook(this) : null) || (typeof kcCamLook === 'function' ? kcCamLook(this) : null)) : null; if(_gl && _gl.z != null) camTargetZ += (_gl.z - camTargetZ)*_gl.k; if(_gl){ camTargetX += (_gl.x - camTargetX)*_gl.k; camTargetY += (_gl.y - camTargetY)*_gl.k; } }
 
     /* doorSwing used to be checked here too, but it never added
        anything on the opening side (the door's target already flips
