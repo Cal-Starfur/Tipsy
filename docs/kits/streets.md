@@ -308,6 +308,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   square to the frontages that bend gently; cottages (the same kit houses at scale 1.0, doors true size) where a full lot does not fit; corner houses facing
   out of a corner or bend; shared gardens in what is left. A garage takes only its own depth. Each hood has its own houses and its own paint,
   never the Flats' colours; a new hood is a line in `PLAN_HOMES.hoods`. Blocks the city plan map gives to a school, campus or dorms are in `keep`.
+- **Kin (2026-12-31; Sir: "clustered in groups not all identical on a block but similar")** (`PLAN_HOMES.hoods[..].kin`, `planKin`). A block's houses are all of one kin, never all one
+  style, and a kin's blocks lie together: Sugar Hill Victorian, Southern and country; University New England, Craftsman and old world. All 19 traditional styles are used; the
+  other 39 (modern, beach, Spanish and Mediterranean, desert, tropical, mid-century) are kept for the later hoods.
 - **Yards (2026-12-31; Sir: "certain houses have a yard and others don't and the ones that do will have it fenced in"; "you'll have to adjust the kit these lots are all irregular")** (`PLAN_HOMES.yard`,
   `planYards`). A house with free ground behind it may have a yard, run back as far as the block lets it, its back line slanted where the ground is; one fence runs round the
   whole lot, open only at the front path (`LIB.planFence`: the kit's picket, iron, hedge and wall along any line). Every other house has no fence at all: the kit's own are

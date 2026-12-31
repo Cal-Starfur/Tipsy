@@ -26653,14 +26653,21 @@ function pocketHandOff(scene, pk, door, enter){
   if(!enter && (pk.houseApart || pk.houseOf) && (door.remap || pk.houseOf)){ const hp = pk.houseOf ? POCKETS.find(q => q.name === pk.houseOf) : pk; if(hp) scene._homeYard = { pk: hp, x: nx, y: ny }; }
   /* the camera by the offset alone, not by his step through the doorway:
      the street holds still on the screen and he moves through the door */
-  /* (a turned room: the camera by his own step between the frames -- and the bend at his street place, which the room's frame takes in
-     drawWorld and the street's camera carries) */
+  /* (a turned room: the camera by his own step between the frames -- and, any room, the bend at his street place, which the street's camera
+     carries and the room's, off the map, does not: carried by the offset alone the camera glided after him the bend's width as he was taken in
+     -- 130 px at the Animal Shelter, 220 at the North Tower's east pair, Sir 2026-12-31: "why does everything move") */
   let bx = 0, by = 0;
-  if(T && BEND.on){ const sx = enter ? ow.px : tx, sy = enter ? ow.py : ty, q = bendXY(sx, sy); bx = (q.x - sx)*(enter ? -1 : 1); by = (q.y - sy)*(enter ? -1 : 1); }
-  const cx = T ? tx - ow.px + bx : enter ? -sh.dx - rz : sh.dx + rz, cy = T ? ty - ow.py + by : enter ? -sh.dy - rz : sh.dy + rz;
+  if(BEND.on){ const sx = enter ? ow.px : tx, sy = enter ? ow.py : ty, rx = enter ? tx : ow.px, ry = enter ? ty : ow.py;   // (his street place and his room place)
+    const q = bendXY(sx, sy), qsx = q.x - sx, qsy = q.y - sy, r = bendXY(rx, ry), qrx = r.x - rx, qry = r.y - ry;   // (bendXY's answer is one shared object: read before the next)
+    bx = (qrx - qsx)*(enter ? 1 : -1); by = (qry - qsy)*(enter ? 1 : -1); }
+  const cx = (T ? tx - ow.px : enter ? -sh.dx - rz : sh.dx + rz) + bx, cy = (T ? ty - ow.py : enter ? -sh.dy - rz : sh.dy + rz) + by;
   ow.px = nx; ow.py = ny;
   ow.sfcCommit = null; ow.solidOn = new Set(); ow.flatOn = new Set(); ow.inContact = false;
   scene.botX = nx; scene.botY = ny; scene.camX += cx + jx; scene.camY += cy + jy;
+  /* (a room up on a shelf: his height steps by its rise as the camera's x and y do, so the camera's height is carried by his step too -- left to
+     glide after it, he dropped 66 px on the screen as he crossed the North Tower's doors and rose back: the "step down", 2026-12-31; moved here,
+     with the x and y, as the snap they are -- the frame's queued ease is dropped for it) */
+  if(rz && Number.isFinite(scene.camZ)) scene.camZ += enter ? -rz : rz;
   scene._inside = enter ? pk : null;
   if(typeof document !== "undefined") document.body.classList.toggle("tpInside", enter);
   pocketInsideChanged(scene);
@@ -26847,7 +26854,26 @@ function pickupWorker(shop){
    the room just now (their own away(): Gideon while he is the player, or MINDING THE SHOP has him) does not bring the order out -- another of
    the shop's named crew does, or its cover (PICKUP_STAFF_COVER: a name, the body off the roster, as a shop with no room) */
 const PICKUP_STAFF_COVER = { 'Brew & Bolt': 'Nell f' };
+/* ONE WORKER A PICKUP, START TO END (Sir, 2026-12-31, Brew & Bolt: "this person disappeared and Gideon then took their place"): whoever came out
+   with the bag -- the staff member, or the cover because they were away -- is the one who hands it over and walks back in, till the walk is over
+   and the door shut. Gideon called Tipsey over from his door (Lid Lock), the order started, the call was dropped and he walked back in: Nell
+   came out to cover, and the moment he was in, away() went false and the pickup drew HIM on her spot, her line over his head. Asked each frame,
+   the answer was right for who is in the shop, wrong for who is already out at the bin. */
+let PICKUP_HELD = null;
+function pickupWorkerLive(shop){
+  const sc = typeof scn === 'function' ? scn() : null, r = sc && sc.route;
+  return !!r && sc.mode === 'delivery' && r.pickupShopName === shop && !!r.pickupSpot && ((sc.pickupWalk || 0) > 0.001 || (!r.pickupHouse && (sc.doorSwing || 0) > 0.02)) ? r : null;   // (pickupWorkerOutNow's test: the walk, or the door still open)
+}
 function pickupWorkerCover(W){
+  const r = pickupWorkerLive(W.shop);
+  if(!r) return pickupWorkerCoverNow(W);
+  const H = PICKUP_HELD;
+  if(H && H.route === r && H.shop === W.shop) return H.W;
+  const C = pickupWorkerCoverNow(W);
+  PICKUP_HELD = { route: r, shop: W.shop, W: C };
+  return C;
+}
+function pickupWorkerCoverNow(W){
   const s = W.staff;
   if(!s || typeof s.away !== 'function' || !s.away()) return W;
   const key = W.shop + '|cover';
@@ -38489,8 +38515,11 @@ const CGN = (() => {
     x0: sh.span[0] + 30, x1: sh.span[1] - 30, y1: T.y1 - 30, y0: T.y1 - 30 - 740, rise: COVE.H*1.5,
     name: 'Cove Grove North Tower Lobby', lifts: [82, 190, 298], liftHalf: 44, liftDeep: 110 };
   R.A = x => x - ox; R.B = y => oy - y;
-  /* (the doorways' floor, at the podium's height: 30 into the tower's face -- coveZ) */
-  R.porch = [sh.span[0], sh.span[1], T.y1 - R.deep - 2, T.y1 + 1];
+  /* (the doorways' floor, at the podium's height, 30 into the tower's face, and on under the lobby, whose floor is the podium's too -- coveZ.
+     It stopped at the doorways' 30: taken in 22 past the glass now (W32, flats #16), his nose's slope sample 24 ahead read the tower's foot
+     at the street's 0 behind them, and he pitched 0.42 nose-down as he crossed either pair, the frame he was taken in (Sir, 2026-12-31:
+     "a step down in this entrance") -- the tower is solid there to all but him) */
+  R.porch = [sh.span[0], sh.span[1], R.y0, T.y1 + 1];
   return R;
 })();
 /* the north tower's solids in its cell's lab: the tower whole but at its two pairs, each a doorway 30 deep (the room's own wall) so he drives up
@@ -59038,10 +59067,26 @@ POCKETS.push({ name: BBR.name, from: 'Brew & Bolt', x0: BBR.x0, y0: BBR.y0, w: B
    room. Two customers at their tables' look points (a room of 700,000 square: staff of one, a few visitors) */
 const GIDEON_UNIFORM = { shirt: { c:0x6b4a32, dk:0x4f3624 }, pants: { c:0x2a2e34, dk:0x1c1f23 }, shoe: { c:0x1c1f23, dk:0x101214 },
   vest: { c:0xd9892b, dk:0xb06f20 }, shoeKind: 'dress' };
+/* WHERE GIDEON IS WHILE HIS STORY HAS HIM (walkinStaff 'gideon' awayAt; Sir, 2026-12-31, Brew & Bolt: "this person disappeared and Gideon then took
+   their place"): while he walks out of or in at his door (MS.gid: Lid Lock's call, Minding the Shop) the room keeps him at his walk's own place
+   inside the doorway, in the room's frame (the street's less the view), so when the walk ends in there the room takes him on from where he
+   stands, on to his posts -- he was parked at -90000 and never came back to his shop, his last walk in ending at nothing. Off in the street or
+   the player he is nowhere in the room (not drawn: no awayDrawn) */
+/* where his walk out of the door starts and his walk back in ends (Lid Lock's call): in the room, in from the doorway and past the palms, toward
+   his counter -- not 40 in, where he stood in the doorway after, in the way of whoever came out or went in next (Nell, covering the pickup) */
+function bbGideonIn(){ const v = BB_PK.view && BB_PK.view(); return v ? { x: BB_IN.x0 + 448 + v.dx, y: BB_IN.y0 + 740 + v.dy } : null; }
+function bbGideonAwayAt(now){
+  const p = typeof msGidAt === 'function' ? msGidAt(now) : null;
+  if(p){ const v = BB_PK.view(), x = p.x - v.dx, y = p.y - v.dy, a = x - BB_IN.x0, b = y - BB_IN.y0;
+    BB_IN._gidIn = a > 0 && a < BB_IN.W && b > 0 && b < BB_IN.D ? { x, y, th: -Math.PI/2, moving: false } : null;   // (in the room's floor: just in at the door)
+    return BB_IN._gidIn || { x: -90000, y: -90000, th: 0 }; }
+  const q = BB_IN._gidIn; BB_IN._gidIn = null;   // (his walk just ended -- msGidAt let it go: where it ended, once; still away after that, nowhere)
+  return q || { x: -90000, y: -90000, th: 0 };
+}
 walkinStaff(BB_IN.name, [
   { id: 'gideon', name: 'G1D30N', role: 'owner (a humanoid robot)', seed: 0x61de0, U: GIDEON_UNIFORM, keys: true, pace: 0.85,
     /* (THE COUNTER, 2026-11-06: home behind it at the till, a hand on the machine now and then, back to his dock and the roaster) */
-    away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: () => ({ x: -90000, y: -90000, th: 0 }),   // (MINDING THE SHOP has him: out in the street, or he is the player)
+    away: () => (typeof MS !== "undefined" && (MS.stage !== 'idle' || !!MS.gid)) || (typeof fleetCur === "function" && fleetCur() === 'humanoid'), awayAt: now => bbGideonAwayAt(now),   // (MINDING THE SHOP has him: out in the street, or he is the player)
     posts: [[522, 340, 0, 16000, true], [522, 120, 0, 9000, true], [522, 230, 0, 7000, true], [124, 266, Math.PI/2, 8000, true], [90, 150, -Math.PI/2, 9000, true]],
     /* (GIDEON IS THE GAME'S OWN HUMANOID -- Tipsey's walking sibling, drawHumanoid's body and skin -- no apron, his chest band copper) */
     lookFn: () => { const G = gideonParts(); return { build: G.build, skin: G.shell, hair: G.shell, shirt: G.shell, pants: G.pants, shoe: G.foot, uniform: G.uniform }; } },   // (his own look: gd4)
@@ -60277,7 +60322,7 @@ function coveZ(x, y){
   }
   for(const r of COVE.podium) if(_inR(r, x, y)) return Hw;
   if(_inR(CGN.porch, x, y)) return Hw;                            // (the north tower lobby's doorways, 30 into its face: wk-cove-north)
-  if(x >= GWB.X1 - 2 && x <= GWB.face && Math.abs(y - GWB.door) <= GWB.half + 2) return Hw;   // (the Grove Wine Bar's doorway, cut into the tower at the deck's height: wk-cove-plaza)
+  if(x >= GWB.X0 && x <= GWB.face && Math.abs(y - GWB.door) <= GWB.half + 2) return Hw;   // (the Grove Wine Bar's doorway, cut into the tower at the deck's height: wk-cove-plaza -- and on under its room's lane, as the north tower's porch, so he does not nod down the frame he is taken in 22 past the glass)
   return 0;
 }
 function coveSlope(x, y, yaw){
@@ -68352,8 +68397,8 @@ function fvlCallTick(scene, ow, now){
     if(!play || !D.armed || now < D.nextT || FU.run || scene.mode !== "freeroam" || (typeof tpCarry !== "undefined" && tpCarry.length) || !fvlFree() || !fuOffered('fv-lidlock')) return;
     if(bd > KC_CALL.see || (ow.px - dr.x)*dr.ox + (ow.py - dr.y)*dr.oy < 60 || !scene.visWorldPt(dr.x, dr.y, 40, 170)) return;
     msBay(scene);                                                              // (his door's place, for msDoorWalkers)
-    const from = { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };
-    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(160), leave: null, card: false, face: { x: ow.px, y: ow.py }, fvl: true };
+    const from = bbGideonIn() || { x: dr.x - dr.ox*40, y: dr.y - dr.oy*40 }, to = { x: dr.x + dr.ox*120, y: dr.y + dr.oy*120 };   // (from in the room, past the palms: his walk in ends off the doorway -- bbGideonIn)
+    D.W1 = { from, to, t0: now, walkMs: meetWalkMs(Math.hypot(to.x - from.x, to.y - from.y)), leave: null, card: false, face: { x: ow.px, y: ow.py }, fvl: true };
     MEET_DOOR.live.push(D.W1);                                                 // (the door parts for him: doorPeople)
     MS.gid = D.W1;
     D.W2 = null; D.called = false; D.st = 'call'; D.t0 = now; return;
@@ -203498,7 +203543,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
           glaze(w0, w1, 22, 104, null, o.glass || 'rgba(120,150,166,.30)');
           for(let k=1;k<3;k++){ const m = w0 + (w1-w0)*k/3; F(m-2.5, m+2.5, 22, 104, shade(wall,1.25), null,0,0.8); }
         }
-        if(!o.noDoor) shopDoor(o.doorA != null ? o.doorA + GR : o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, trim, null, WW, undefined, o.doorOpts ? o.doorOpts : o.doorW ? { w: o.doorW, pair: true } : undefined);   // (doorOpts: the door kit's own options -- a walk-in's pair, its look; noDoor: a leg of a room whose way in is another's -- Brew & Bolt East; doorA: the door's middle by hand, a narrow front whose end has no room for a pair and its frame -- Pelican Shoe Repair)
+        if(!o.noDoor) shopDoor(o.doorA != null ? o.doorA + GR : o.doorMid ? mid0 : Math.min(WW-40, winA1 + (WW-winA1)/2 + 4), wall, o.doorTrim || trim, null, WW, undefined, o.doorOpts ? o.doorOpts : o.doorW ? { w: o.doorW, pair: true } : undefined);   // (doorTrim: the leaves' own wood, not the shop's trim -- Brew & Bolt's oak pair; doorOpts: the door kit's own options -- a walk-in's pair, its look; noDoor: a leg of a room whose way in is another's -- Brew & Bolt East; doorA: the door's middle by hand, a narrow front whose end has no room for a pair and its frame -- Pelican Shoe Repair)
         /* the fascia: a board proud of the band, two name panels and the emblem between */
         slab(12, WW-12, 128, 152, 6, 0, sign);
         const mid = WW/2;
@@ -204034,6 +204079,10 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
             blockWordIn('BREW & BOLT', 54, WW - 54, 136, 144, 7.3, '#f1e6cf', null, 5.2);
           } finally { MIRROR = m0; } } };
       SHOPS.push(flatsShop(Object.assign({ name:'Brew & Bolt', grow:30, ww:836/1.3, dd:420/1.3, doorMid:true, doorW:90/1.3, see:true,
+        /* ITS DOORS ARE WOOD (Sir, 2026-12-31: "The doors on brew and bolt should be wooden not sliding glass"): the kit's panelled pair (doors D15,
+           'panel': two raised panels under the fanlight, a brass knob), oiled oak, swinging IN as a walk-in's do (D13), each leaf its own piece (D12),
+           a half door from inside -- no longer the sliding glass pair */
+        doorOpts: { w: 90/1.3, pair: true, panes: 'rgba(196,214,206,.42)', look: 'panel' }, doorTrim: '#8a5a36',
         fsteps: [{ a0: 306, a1: 383.2, b0: 2, b1: 20, z: 6, art: true }],   // (ITS FRONT STEP, KERB CLIMB: across Gideon's doorway, the kit's -- shopDoorStep)
         /* ITS VOLUME (W32, flats #16): the shell as drawn, grown 30 past its lot on every side (W22), as the east leg's -- a the lot's, b the art's,
            its front at b 0 -- with THE DOORWAY OPEN through the front wall: he is taken into the room in it, not held 64 out on the pavement */
@@ -274371,17 +274420,24 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     });
     /* outside: the full door, while anyone is at it -- and shut too on an entry seen into (`see`: the Animal Shelter's, flats #16), whose painted
        door is cut out of the building's piece for the room behind it */
+    /* (THE CROSS-FADE, going in or out (Sir, 2026-12-31: the Shelter's leaves "paint over the wall and east window"): the full door, cut to the
+       opening, holds full while the shell is still mostly there (oa) and the half door comes in only once it is mostly gone (ia) -- the half door
+       is not cut to the opening (from inside the room is open round it), so laid over the street at full strength its leaves, swung in behind
+       the front wall, stood on the wall and the east window beside the doorway) */
+    const oa = Math.min(1, 3*hsk), ia = Math.max(0, 1 - 3*hsk);
+    const putA = (g, a, held, k2, x, y, fn) => held ? (a < 1 ? (this._bcAlpha = a, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn))
+      : (a < 1 ? this.withAlpha(g, a, () => fn(g)) : fn(g));
     if(hsk > 0.002 && (u > 0.001 || ent.see)){
-      const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v, fade = (g, fn) => hsk < 1 ? this.withAlpha(g, hsk, fn) : fn();
+      const cap = v => overD != null ? Math.min(v, overD - 1e-3) : v;
       const q = fr.toWorld(d.a, d.b), held = u > 0.999 || u < 0.001, st = u < 0.001 ? "|shut|" : "|open|";   // (held open or shut: through the cache, as a still thing; live only while it moves)
-      const put = (g, k2, x, y, fn) => held ? (hsk < 1 ? (this._bcAlpha = hsk, (() => { try { this.bcDraw(g, k2, x, y, fn); } finally { this._bcAlpha = null; } })()) : this.bcDraw(g, k2, x, y, fn)) : fade(g, () => fn(g));
+      const put = (g, k2, x, y, fn) => putA(g, oa, held, k2, x, y, fn);
       if(!ent.see) vq.push({ depth: cap(Math.min(legs[0].depth, legs[1].depth)) - 2e-3, fn: (g) => put(g, key + st + "dark", q.x, q.y, draw(-1, u)) });   // (the opening's dark: none where the room is seen through it)
       legs.forEach(L => vq.push({ depth: cap(L.depth), fn: (g) => put(g, key + st + L.pick, L.m.x, L.m.y, draw(L.pick, u)) }));
     }
     /* inside: the half door */
-    if(inside && d.cut != null) legs.forEach(L => {
+    if(inside && d.cut != null && ia > 0.001) legs.forEach(L => {
       const fn = draw(L.pick, u, d.cut);
-      vq.push({ depth: L.depth, fn: (g) => (u < 0.001 || u > 0.999) ? this.bcDraw(g, key + "|half|" + L.pick + "|" + (u > 0.5 ? 1 : 0), L.m.x, L.m.y, fn) : fn(g) });
+      vq.push({ depth: L.depth, fn: (g) => putA(g, ia, u < 0.001 || u > 0.999, key + "|half|" + L.pick + "|" + (u > 0.5 ? 1 : 0), L.m.x, L.m.y, fn) });
     });
   }
   shopDoorLeafKeys(d, k){
@@ -292655,7 +292711,9 @@ function plLots(P){
   return (P._lots = out);
 }
 /* THE PLAN'S HOUSES (queue ul-s1-blocks; the city plan map's house blocks): rows of the house kit along the frontages of Season 1's two
-   hoods, Sugar Hill and University. Each hood has its own houses (`one` the singles, each with its garage; `two` the doubles) and its own
+   hoods, Sugar Hill and University. Each hood has its own houses, in KIN (`kin`: styles that go together;
+   `one` the singles, each with its garage; `two` the doubles; Sir, 2026-12-31: "clustered in groups not all identical on a block but similar"):
+   a block is all of one kin, and blocks of a kin lie together (planKin); and its own
    PAINT, never the Flats' colours: `wall` (body, second colour, door and shutters, roof). `keep`: the housing blocks the map gives to
    something else (school, campus, dorms); a park, a gap, an edge land's block and a depot's lot are kept clear on their own.
    FITTED TO THE BLOCK'S SHAPE (Sir, 2026-12-31: "work out how best to fill these spaces by identifying ways to fit houses that work with the
@@ -292672,7 +292730,7 @@ function plLots(P){
    THE ORDER on lots at every angle: planOrder -- by which really stands in front, never by middles alone.
    Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
    (hoodShopLab: e, u.start), its scale h.sh.sc. */
-const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.22, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
+const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
   /* most: how far back a yard may run; least: less than this is no yard; slant: how much deeper one side may be; clear: kept from any other lot;
      share: how many of the houses with the room have one */
   yard: { most: 440, first: 260, least: 130, slant: 220, clear: 28, share: 0.85, inset: 9 },
@@ -292682,8 +292740,9 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.2
   hoods: {
   "Sugar Hill": {
     yard: ["vegbed", "clothesline", "table", "gnomes", "rainbarrel", "hibiscus", "pbench", "hollyhocks", "hives"],
-    one: ["Gingerbread Victorian", "Bywater Shotgun", "Marigny Creole Cottage", "Rosewood Queen Anne", "Wickham Gothic Cottage", "Bridgetown Chattel House", "Gambrel Dutch Colonial"],
-    two: ["Harvest Farmhouse", "Magnolia Greek Revival", "Watch Hill Shingle Cottage"],
+    kin: [ { n: "Victorian", one: ["Gingerbread Victorian", "Rosewood Queen Anne", "Wickham Gothic Cottage"], two: ["Watch Hill Shingle Cottage"] },
+           { n: "Southern", one: ["Bywater Shotgun", "Marigny Creole Cottage", "Bridgetown Chattel House"], two: ["Magnolia Greek Revival"] },
+           { n: "country", one: ["Gambrel Dutch Colonial", "Wickham Gothic Cottage", "Cranberry Saltbox"], two: ["Harvest Farmhouse"] } ],
     trim: "#fffdf8",
     paint: [ { wall: "#9d8fe6", alt: "#f6d9ff", door: "#5a2f8a", roof: "#4b4468" }, { wall: "#7fb8f2", alt: "#fff0a8", door: "#c2387f", roof: "#3c4f74" },
              { wall: "#e79be8", alt: "#b9e3ff", door: "#3b4fb0", roof: "#5b3f63" }, { wall: "#b7e07a", alt: "#fff3c4", door: "#7a3fa8", roof: "#3f5a4c" },
@@ -292691,8 +292750,9 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.2
     keep: ["plb46510,9062"] },
   "University": {
     yard: ["grill", "table", "quarterpipe", "compost", "vegbed", "clothesline", "rainbarrel", "pbench", "hops"],
-    one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Cranberry Saltbox", "Nantucket Cape", "Hollyhock Storybook", "Gambrel Dutch Colonial"],
-    two: ["Beacon Hill Georgian", "Heron Tudor", "Pasadena Airplane Bungalow", "Lafayette Second Empire"],
+    kin: [ { n: "New England", one: ["Nantucket Cape", "Cranberry Saltbox", "Gambrel Dutch Colonial"], two: ["Beacon Hill Georgian"] },
+           { n: "Craftsman", one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Gambrel Dutch Colonial"], two: ["Pasadena Airplane Bungalow"] },
+           { n: "old world", one: ["Hollyhock Storybook", "Wickham Gothic Cottage", "Rosewood Queen Anne"], two: ["Heron Tudor", "Lafayette Second Empire"] } ],
     trim: "#eadfbe",
     paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
              { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
@@ -292729,6 +292789,13 @@ function planDriveOf(kerbs, e, start, gar){
   const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W;
   return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
 }
+/* which kin each of a hood's house blocks is: the blocks taken in order round the hood's middle and shared out by their ground, so each kin is one
+   side of the hood */
+function planKin(blocks, S){
+  const M = new Map(), n = blocks.length || 1, x = blocks.reduce((t, b) => t + b.cx, 0)/n, y = blocks.reduce((t, b) => t + b.cy, 0)/n, all = blocks.reduce((t, b) => t + b.area, 0) || 1;
+  let sum = 0; for(const b of blocks.slice().sort((p, q) => Math.atan2(p.cy - y, p.cx - x) - Math.atan2(q.cy - y, q.cx - x))){ M.set(b, S.kin[Math.min(S.kin.length - 1, Math.floor((sum + b.area/2)/all*S.kin.length))]); sum += b.area; }
+  return M;
+}
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
   if(P._homes) return P._homes;
@@ -292742,9 +292809,11 @@ function planHomes(grid){
       for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
       if(a1 <= b0 || b1 <= a0) return true; } return false; };
   const parks = plBlocks(P).list.filter(b => b.park || b.gap || b.edge);
-  for(const b of plBlocks(P).list){
-    const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood];
-    if(!S || b.type !== "housing" || b.park || b.gap || b.edge || b.fair || S.keep.includes(b.key)) continue;   // (none in the fairgrounds or their car parks: Sir, 2026-12-31)
+  const mineOf = new Map();   // (each hood's house blocks, then the kin of each)
+  for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood]; if(!S || b.type !== "housing" || b.park || b.gap || b.edge || b.fair || S.keep.includes(b.key)) continue;   // (b.fair: none in the fairgrounds or their car parks: Sir, 2026-12-31)
+    if(!mineOf.has(hood)) mineOf.set(hood, []); mineOf.get(hood).push(b); }
+  for(const [hood, blocks] of mineOf) for(const [b, kin] of planKin(blocks, HM.hoods[hood])){
+    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 };
     const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
     /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
     const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
@@ -292755,7 +292824,7 @@ function planHomes(grid){
     /* (in the block, and not in a park or a site whose ground overlaps it) */
     const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y));
     const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
-    const deal = R => { const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
+    const deal = R => { twos.n = 0; const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
       /* T: [house, scale, garage or null]; across the outline from u, its chord w wide; bow: how far the outline may stand off it */
       const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw, D = HD*T[1]/PLAN_HOMES.full;
         const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
@@ -292773,13 +292842,13 @@ function planHomes(grid){
           let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
           const put = (lib, start, w1, sc, host) => { const sh = Object.assign({}, LIB.get(lib), { sc }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc;
             got.push({ lib, host, hood, paint: k, sc, sh, e, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: bow > HM.bow,
-                       cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
+                       kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
           put(T[0], hs, hw, T[1], null); if(gw) put(T[2], gs, gw, PLAN_HOMES.full, T[0]);
-          taken.push(...Q); cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
+          taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
         return 0; };
       const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
       for(const [r0, r1] of order){ let u = r0 + 10 + R()*HM.gap[0];
-        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(R() < HM.two){ const d = pick(S.two); T.unshift([d, big, G2]); }
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
           let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
           u += w ? w + HM.gap[0] + R()*(HM.gap[1] - HM.gap[0]) : HM.step; } }
       /* the corners and bends (once, for the deal that is kept) */
@@ -292892,15 +292961,16 @@ function planOrder(homes, plants){
   for(const p of I){ p.front = []; p.back = []; p.qr = Math.max(...p.quad.map(q => Math.hypot(q[0] - p.quad[0][0], q[1] - p.quad[0][1]))); }
   for(let i = 0; i < I.length; i++) for(let j = i + 1; j < I.length; j++){ const A = I[i], B = I[j]; if(Math.hypot(A.quad[0][0] - B.quad[0][0], A.quad[0][1] - B.quad[0][1]) > 700 + A.qr + B.qr) continue;
     const d = planFront(A.quad, B.quad); if(d > 0){ A.front.push(B); B.back.push(A); } else if(d < 0){ B.front.push(A); A.back.push(B); } }
-  planSettle(I, null, 200); for(const p of I) p.key0 = p.key;
+  planSettle(I, null, 2000); for(const p of I) p.key0 = p.key;
 }
-/* the keys moved until each thing is under what stands in front of it; fix: a Map of keys not to move (what he is before or behind). A small thing gives way to a house;
+/* the keys moved until each thing is under what stands in front of it; fix: a Map of keys not to move (what he is before or behind). A small thing gives way to a house
+   (unless it is held between two of them: then they move too);
    only: the ones in play (a frame's: the rest keep their keys) */
 function planSettle(I, fix, most, only){
   const free = p => !(fix && fix.has(p));
   for(let n = 0; n < most; n++){ let moved = false;
     for(const A of I) for(const B of A.front){ if(only && !only.has(B)) continue; const d = A.key + 1 - B.key; if(d <= 0) continue; const fa = free(A), fb = free(B); if(!fa && !fb) continue; moved = true;
-      const wa = !fa ? 0 : !fb ? 1 : A.big === B.big ? 0.5 : A.big ? 0 : 1; A.key -= d*wa + (wa ? 0.01 : 0); B.key += d*(1 - wa) + (wa < 1 ? 0.01 : 0); }
+      const wa = !fa ? 0 : !fb ? 1 : A.big === B.big || n > 40 ? 0.5 : A.big ? 0 : 1; A.key -= d*wa + (wa ? 0.01 : 0); B.key += d*(1 - wa) + (wa < 1 ? 0.01 : 0); }
     if(!moved) return n; }
   return -1;
 }
