@@ -290466,7 +290466,9 @@ function plLots(P){
   return (P._lots = out);
 }
 /* THE PLAN'S HOUSES (queue ul-s1-blocks; the city plan map's house blocks): rows of the house kit along the frontages of Season 1's two
-   hoods, Sugar Hill and University. Each hood has its own houses (`one` the singles, each with its garage; `two` the doubles) and its own
+   hoods, Sugar Hill and University. Each hood has its own houses, in KIN (`kin`: styles that go together;
+   `one` the singles, each with its garage; `two` the doubles; Sir, 2026-12-31: "clustered in groups not all identical on a block but similar"):
+   a block is all of one kin, and blocks of a kin lie together (planKin); and its own
    PAINT, never the Flats' colours: `wall` (body, second colour, door and shutters, roof). `keep`: the housing blocks the map gives to
    something else (school, campus, dorms); a park, a gap, an edge land's block and a depot's lot are kept clear on their own.
    FITTED TO THE BLOCK'S SHAPE (Sir, 2026-12-31: "work out how best to fill these spaces by identifying ways to fit houses that work with the
@@ -290483,7 +290485,7 @@ function plLots(P){
    THE ORDER on lots at every angle: planOrder -- by which really stands in front, never by middles alone.
    Each block is dealt PLAN_HOMES.deals times and keeps the deal that covers most. Built once, on first asking; the frame is a hood shop's
    (hoodShopLab: e, u.start), its scale h.sh.sc. */
-const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.22, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
+const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.5, twos: 2, small: 1.0, full: 1.3, deals: 3, garden: { r: 120, edge: 110, gap: 300 },
   /* most: how far back a yard may run; least: less than this is no yard; slant: how much deeper one side may be; clear: kept from any other lot;
      share: how many of the houses with the room have one */
   yard: { most: 440, first: 260, least: 130, slant: 220, clear: 28, share: 0.85, inset: 9 },
@@ -290493,8 +290495,9 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.2
   hoods: {
   "Sugar Hill": {
     yard: ["vegbed", "clothesline", "table", "gnomes", "rainbarrel", "hibiscus", "pbench", "hollyhocks", "hives"],
-    one: ["Gingerbread Victorian", "Bywater Shotgun", "Marigny Creole Cottage", "Rosewood Queen Anne", "Wickham Gothic Cottage", "Bridgetown Chattel House", "Gambrel Dutch Colonial"],
-    two: ["Harvest Farmhouse", "Magnolia Greek Revival", "Watch Hill Shingle Cottage"],
+    kin: [ { n: "Victorian", one: ["Gingerbread Victorian", "Rosewood Queen Anne", "Wickham Gothic Cottage"], two: ["Watch Hill Shingle Cottage"] },
+           { n: "Southern", one: ["Bywater Shotgun", "Marigny Creole Cottage", "Bridgetown Chattel House"], two: ["Magnolia Greek Revival"] },
+           { n: "country", one: ["Gambrel Dutch Colonial", "Wickham Gothic Cottage", "Cranberry Saltbox"], two: ["Harvest Farmhouse"] } ],
     trim: "#fffdf8",
     paint: [ { wall: "#9d8fe6", alt: "#f6d9ff", door: "#5a2f8a", roof: "#4b4468" }, { wall: "#7fb8f2", alt: "#fff0a8", door: "#c2387f", roof: "#3c4f74" },
              { wall: "#e79be8", alt: "#b9e3ff", door: "#3b4fb0", roof: "#5b3f63" }, { wall: "#b7e07a", alt: "#fff3c4", door: "#7a3fa8", roof: "#3f5a4c" },
@@ -290502,8 +290505,9 @@ const PLAN_HOMES = { bow: 34, cornerBow: 300, gap: [40, 110], step: 40, two: 0.2
     keep: ["plb46510,9062"] },
   "University": {
     yard: ["grill", "table", "quarterpipe", "compost", "vegbed", "clothesline", "rainbarrel", "pbench", "hops"],
-    one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Cranberry Saltbox", "Nantucket Cape", "Hollyhock Storybook", "Gambrel Dutch Colonial"],
-    two: ["Beacon Hill Georgian", "Heron Tudor", "Pasadena Airplane Bungalow", "Lafayette Second Empire"],
+    kin: [ { n: "New England", one: ["Nantucket Cape", "Cranberry Saltbox", "Gambrel Dutch Colonial"], two: ["Beacon Hill Georgian"] },
+           { n: "Craftsman", one: ["Elmhurst Foursquare", "Driftwood Craftsman", "Gambrel Dutch Colonial"], two: ["Pasadena Airplane Bungalow"] },
+           { n: "old world", one: ["Hollyhock Storybook", "Wickham Gothic Cottage", "Rosewood Queen Anne"], two: ["Heron Tudor", "Lafayette Second Empire"] } ],
     trim: "#eadfbe",
     paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
              { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
@@ -290540,6 +290544,13 @@ function planDriveOf(kerbs, e, start, gar){
   const al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, l0 = planKerbOut(kerbs, e, al0), l1 = planKerbOut(kerbs, e, al1), back = (l0 + l1)/2 - SIDEWALK_W;
   return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
 }
+/* which kin each of a hood's house blocks is: the blocks taken in order round the hood's middle and shared out by their ground, so each kin is one
+   side of the hood */
+function planKin(blocks, S){
+  const M = new Map(), n = blocks.length || 1, x = blocks.reduce((t, b) => t + b.cx, 0)/n, y = blocks.reduce((t, b) => t + b.cy, 0)/n, all = blocks.reduce((t, b) => t + b.area, 0) || 1;
+  let sum = 0; for(const b of blocks.slice().sort((p, q) => Math.atan2(p.cy - y, p.cx - x) - Math.atan2(q.cy - y, q.cx - x))){ M.set(b, S.kin[Math.min(S.kin.length - 1, Math.floor((sum + b.area/2)/all*S.kin.length))]); sum += b.area; }
+  return M;
+}
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
   if(P._homes) return P._homes;
@@ -290553,9 +290564,11 @@ function planHomes(grid){
       for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
       if(a1 <= b0 || b1 <= a0) return true; } return false; };
   const parks = plBlocks(P).list.filter(b => b.park || b.gap || b.edge);
-  for(const b of plBlocks(P).list){
-    const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood];
-    if(!S || b.type !== "housing" || b.park || b.gap || b.edge || S.keep.includes(b.key)) continue;
+  const mineOf = new Map();   // (each hood's house blocks, then the kin of each)
+  for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood]; if(!S || b.type !== "housing" || b.park || b.gap || b.edge || S.keep.includes(b.key)) continue;
+    if(!mineOf.has(hood)) mineOf.set(hood, []); mineOf.get(hood).push(b); }
+  for(const [hood, blocks] of mineOf) for(const [b, kin] of planKin(blocks, HM.hoods[hood])){
+    const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 };
     const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
     /* the outline as one loop from its sharpest corner, and the frontages in runs that only bend gently, cut at the corners */
     const turn = k => { const p = b.fr[(k - 1 + n) % n].dv, q = b.fr[k % n].dv; return Math.abs(Math.atan2(p.x*q.y - p.y*q.x, p.x*q.x + p.y*q.y)); };
@@ -290566,7 +290579,7 @@ function planHomes(grid){
     /* (in the block, and not in a park or a site whose ground overlaps it) */
     const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y));
     const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
-    const deal = R => { const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
+    const deal = R => { twos.n = 0; const got = [], taken = near.slice(); let last = null, lp = -1, cover = 0;
       /* T: [house, scale, garage or null]; across the outline from u, its chord w wide; bow: how far the outline may stand off it */
       const place = (u, T, left, bow) => { const hw = LIB.get(T[0]).ww*T[1], gw = T[2] ? hoodShopW(T[2]) : 0, w = hw + gw, D = HD*T[1]/PLAN_HOMES.full;
         const A = at(u), B = at(u + w); let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(bow > HM.bow ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
@@ -290584,13 +290597,13 @@ function planHomes(grid){
           let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
           const put = (lib, start, w1, sc, host) => { const sh = Object.assign({}, LIB.get(lib), { sc }), ux = ox + dx*start, uy = oy + dy*start, d = sh.dd*sc;
             got.push({ lib, host, hood, paint: k, sc, sh, e, u: { start, w: w1, shop: { lib, name: lib }, house: !host, host }, ux, uy, blk: b, corner: bow > HM.bow,
-                       cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
+                       kin: S.n, cx: ux + dx*w1/2 - rv.x*d/2, cy: uy + dy*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }); };
           put(T[0], hs, hw, T[1], null); if(gw) put(T[2], gs, gw, PLAN_HOMES.full, T[0]);
-          taken.push(...Q); cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
+          taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += hw*D + gw*GD; last = T[0]; lp = k; return w; }
         return 0; };
       const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
       for(const [r0, r1] of order){ let u = r0 + 10 + R()*HM.gap[0];
-        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(R() < HM.two){ const d = pick(S.two); T.unshift([d, big, G2]); }
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
           let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
           u += w ? w + HM.gap[0] + R()*(HM.gap[1] - HM.gap[0]) : HM.step; } }
       /* the corners and bends (once, for the deal that is kept) */
@@ -290703,15 +290716,16 @@ function planOrder(homes, plants){
   for(const p of I){ p.front = []; p.back = []; p.qr = Math.max(...p.quad.map(q => Math.hypot(q[0] - p.quad[0][0], q[1] - p.quad[0][1]))); }
   for(let i = 0; i < I.length; i++) for(let j = i + 1; j < I.length; j++){ const A = I[i], B = I[j]; if(Math.hypot(A.quad[0][0] - B.quad[0][0], A.quad[0][1] - B.quad[0][1]) > 700 + A.qr + B.qr) continue;
     const d = planFront(A.quad, B.quad); if(d > 0){ A.front.push(B); B.back.push(A); } else if(d < 0){ B.front.push(A); A.back.push(B); } }
-  planSettle(I, null, 200); for(const p of I) p.key0 = p.key;
+  planSettle(I, null, 2000); for(const p of I) p.key0 = p.key;
 }
-/* the keys moved until each thing is under what stands in front of it; fix: a Map of keys not to move (what he is before or behind). A small thing gives way to a house;
+/* the keys moved until each thing is under what stands in front of it; fix: a Map of keys not to move (what he is before or behind). A small thing gives way to a house
+   (unless it is held between two of them: then they move too);
    only: the ones in play (a frame's: the rest keep their keys) */
 function planSettle(I, fix, most, only){
   const free = p => !(fix && fix.has(p));
   for(let n = 0; n < most; n++){ let moved = false;
     for(const A of I) for(const B of A.front){ if(only && !only.has(B)) continue; const d = A.key + 1 - B.key; if(d <= 0) continue; const fa = free(A), fb = free(B); if(!fa && !fb) continue; moved = true;
-      const wa = !fa ? 0 : !fb ? 1 : A.big === B.big ? 0.5 : A.big ? 0 : 1; A.key -= d*wa + (wa ? 0.01 : 0); B.key += d*(1 - wa) + (wa < 1 ? 0.01 : 0); }
+      const wa = !fa ? 0 : !fb ? 1 : A.big === B.big || n > 40 ? 0.5 : A.big ? 0 : 1; A.key -= d*wa + (wa ? 0.01 : 0); B.key += d*(1 - wa) + (wa < 1 ? 0.01 : 0); }
     if(!moved) return n; }
   return -1;
 }

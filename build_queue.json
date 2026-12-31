@@ -130,7 +130,7 @@
 "ul-snap"
 ],
 "status": "built",
-"note": "Sir, 2026-12-31: \"they need to be different colors from the ones in the flats\"; \"identifying ways to fit houses that work with the shape\". Yards (2026-12-31, \"certain houses have a yard and others don't and the ones that do will have it fenced in\"): planYards -- a fenced back yard cut to the irregular lot, or no fence at all; drawn in true order at any angle (planOrder).",
+"note": "Sir, 2026-12-31: \"they need to be different colors from the ones in the flats\"; \"identifying ways to fit houses that work with the shape\". Yards (2026-12-31, \"certain houses have a yard and others don't and the ones that do will have it fenced in\"): planYards -- a fenced back yard cut to the irregular lot, or no fence at all; drawn in true order at any angle (planOrder). Styles (2026-12-31, \"keep them clustered in groups not all identical on a block but similar\"): all 19 traditional styles, a block all of one kin, a kin's blocks together (planKin); the 39 other styles are kept for the later hoods.",
 "spec": "docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
