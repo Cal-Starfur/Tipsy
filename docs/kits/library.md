@@ -80,7 +80,6 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 
 | Thing | Drawer | Kinds | Notes |
 |---|---|---|---|
-| Whisker, the mine's rail bot | `mnDrawWhisker` (the city's view: tail aerial, far ear, wheels, body, head, near ear, eye, nose, whiskers, brow lamp; its ore tub of nuggets behind) and `mnWhiskerMesh` (the same in the round for the 3D run) | a small robot animal; a rail or mine robot; an ore tub |
 | Cars | `drawCar(g, kind, x, y, z, t, fdir, wheelPhase, seed, data)` | `CAR_KINDS`, `CAR_BODIES` | `data.doorOpen`, `data.wheelOff`, `data.cabin { rider }` (see-through glass), `data.doorOut`. In a room: `fx.car`, `fx.svc`. |
 | Seated people in a shop's cached image | `gamePerson(a, b, z, face, { sit, look, pose })` in the kit (the scene's person drawer, `LIB.setPersonArt`, as `gameCar` is the car) | Low Tide Juice Bar's patio customers (`ltPatioSitters`) |
 | Vans and trucks | `drawVan`, `drawWorkTruck`, `drawProp('firetruck' / 'flatbed' / 'beertruck' / ...)` | `VAN_KINDS` | The Tweakers' van (`tweakervan`): a plain panel van, faded, `add: ['rust']`; any van's slide door opens with `data.slideOpen` (0..1: the door back along its rail, the dark inside where it was) A crew getting in or out of ANY van: `vanCabWay` (each on foot to and from their own cab door, round the tail), `vanCabDoorK` (the door's swing) and `vanCabQueue` (them seen in the cab, the doors at their own corners), as Silverline's tow crew and the Caldwells do -- never a crew that vanishes at the van's side. |

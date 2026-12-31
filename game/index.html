@@ -296324,7 +296324,7 @@ function fhMap(toScreen, ctx){
    kgvBuild), seen from behind him. He drives the rails on his own wheels; the run carries him on, Gas and Brake press and hold it back, Hop
    jumps. Gaps where the track has fallen in and rockfalls on it are jumped; a tight bend taken too fast tips him off (its yellow boards
    warn); at a switch the pad picks the branch. Ore nuggets hang over the track to be picked up, many over the gaps. A fall or a crash puts
-   him back at the last lantern post he passed. Whisker, the mine's rail bot (a robot mouse towing its ore tub), runs ahead and shows the way.
+   him back at the last lantern post he passed.
    Out of the far end he is in the daylight at the other adit.
    The mine has its own small shader (MINE_VS/FS): dark rock lit by the lanterns near the eye and his own lamp, fog to black. Fixed numbers
    and the course's own layout (MINE_COURSE): never random per frame */
@@ -296491,18 +296491,6 @@ function mnChunk(T, c){
 function mnPit(G, A, B, v0, v1){ const e = (q, v, z) => [q.a.x - Math.sin(q.a.th)*v*q.W, q.a.y + Math.cos(q.a.th)*v*q.W, q.a.z + z]; for(const v of [v0, v1]) G.quad(e(A, v, -14), e(B, v, -14), e(B, v, -420), e(A, v, -420), 0x2a241f); }
 /* the moving parts, built once each */
 function mnMesh(k, f){ return MN.meshes[k] || (MN.meshes[k] = (() => { const M = kgvMesh(); f(M, { x: 0, y: 0, z: 0, yaw: 0 }); return kgvBuf(M); })()); }
-/* WHISKER, the mine's rail bot (Sir, 2026-12-30: "an auto mouse rail mine bot"): a little robot mouse on rail wheels, its round ears up,
-   a lamp on its brow, its tail a whip aerial with a red light, towing its ore tub; x forward */
-function mnWhiskerMesh(M, o){ const B = 0x9aa3ad, D = 0x6f7882, P = 0xf0a0b4;
-  for(const u of [-22, 22]) for(const v of [-20, 20]) M.wheel(o, u, v, 12, 12, 7, 0x2b2e34, 0x8e949a);
-  M.box(o, -36, 34, -24, 24, 12, 20, D, 2); M.ball(o, -4, 0, 40, 38, B, 26, 14); M.ball(o, 38, 0, 44, 24, B, 21, 12); M.ball(o, 62, 0, 40, 7, P, 6, 8);
-  for(const sd of [-1, 1]){ M.cyl({ x: o.x, y: o.y, z: o.z, yaw: 0 }, 30, sd*18, 58, 62, 17, 17, 12, B, true); M.cyl(o, 31, sd*18, 62, 63, 12, 12, 12, P, true); M.ball(o, 55, sd*11, 52, 4.5, 0x15181c, 4.5, 8);
-    for(const k of [-1, 1]) M.box(o, 60, 84, sd*(6 + k*0) - 0.8, sd*(6 + k*0) + 0.8 + sd*k*6, 40 + k*4, 41 + k*4, 0x2b2e34); }
-  M.box(o, 46, 56, -7, 7, 60, 68, 0x3d4349); M.cyl(o, -40, 0, 30, 34, 3, 3, 6, D); M.box(o, -48, -40, -2, 2, 30, 34, D); M.cyl(o, -48, 0, 32, 96, 2.2, 1.4, 5, 0x2b2e34);
-  /* its ore tub behind, on its own wheels, nuggets heaped in it */
-  M.box(o, -66, -58, -3, 3, 14, 18, 0x3d4349); for(const v of [-22, 22]) for(const u of [-90, -124]) M.wheel(o, u, v, 11, 11, 6, 0x2b2e34, 0x8e949a);
-  M.box(o, -142, -72, -28, 28, 16, 54, 0x6a4a32, 3); for(const z of [22, 46]) M.box(o, -143, -71, -29, 29, z, z + 4, 0x3d4349);
-  for(let i = 0; i < 6; i++) M.ball(o, -126 + (i % 3)*20, -12 + (i >> 1 & 1)*22 - (i > 3 ? 8 : 0), 56 + (i % 2)*4, 11, i % 2 ? MINE.gold : MINE.goldDk, 9, 6); }
 /* the run's lights: the lanterns' glass and glow, its lamp, the nuggets' glint */
 function mnRockMesh(M, o){ const rr = mulberry32(0x7c0c); for(let i = 0; i < 5; i++) M.ball(o, (rr() - 0.5)*44, (rr() - 0.5)*70, 12 + rr()*14, 18 + rr()*12, MINE.rock[i % 4] + 0x0a0a0a, 14 + rr()*10, 7); }
 /* THE RUN'S SOFT LIGHT AND MOVING BITS: meshes with an alpha at each corner (a glow fading to its rim, the lamp's beam fading out, the
@@ -296575,7 +296563,7 @@ function mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day){
 /* START: in at adit `from` (0 the river lookout's, 1 the Traverse Lookout's) */
 function mnStart(from){
   const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; const T = mnTrack();
-  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, got: new Set(), wS: 420, wZ: 0, wVz: 0, fails: 0, tipT: 0, pop: [] }; MN.px = [];
+  MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, got: new Set(), fails: 0, tipT: 0, pop: [] }; MN.px = [];
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode');
   mnHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
 /* his stick does nothing up here while he is down there */
@@ -296588,7 +296576,7 @@ function mnStep(scene, dt, now){
   const T = mnTrack(), M = MINE, S = MN.st; kgpShow(S.stage === 'run' || S.stage === 'in'); { const e = document.getElementById('kgPad'); if(e) e.classList.toggle('go', S.stage === 'run'); }
   if(S.stage === 'in'){ if(now - S.t0 > 1300){ S.stage = 'run'; S.v = M.v.cruise*0.5; } }
   else if(S.stage === 'crash' || S.stage === 'fall'){ if(S.stage === 'fall'){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; S.s += S.v*dt*0.6; } else { S.v = Math.max(0, S.v - 0.002*dt); S.s += S.v*dt; }
-    if(now - S.t1 > (S.stage === 'fall' ? M.fall : M.crash)){ const c = T.cps.filter(q => q <= S.s - 40).pop() || 0; S.s = c; S.v = M.v.cruise*0.5; S.z = 0; S.vz = 0; S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; S.stage = 'run'; S.wS = c + 420; S.fails++; } return; }
+    if(now - S.t1 > (S.stage === 'fall' ? M.fall : M.crash)){ const c = T.cps.filter(q => q <= S.s - 40).pop() || 0; S.s = c; S.v = M.v.cruise*0.5; S.z = 0; S.vz = 0; S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; S.stage = 'run'; S.fails++; } return; }
   else if(S.stage === 'out'){ S.s += S.v*dt; if(now - S.t1 > 900) mnEnd(scene); return; }
   if(S.stage !== 'run') return;
   /* the speed it wants: cruise, pressed on, held back; the slope pulls him down it */
@@ -296607,10 +296595,6 @@ function mnStep(scene, dt, now){
   const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120); if(lm && S.v > lm.v*M.tip && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.stage = 'crash'; S.t1 = now; S.tipT = 0; S.tip = 1; if(typeof sfxThump === "function") sfxThump(0.3); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
   /* the nuggets */
   T.nugs.forEach((q, i) => { if(!S.got.has(i) && Math.abs(q.s - S.s) < M.nugR && (q.ln === S.ln || (q.ln === 0)) && Math.abs(q.h - 30 - S.z) < 52){ S.got.add(i); S.pop.push({ s: q.s, ln: q.ln, h: q.h, t: now }); if(typeof sfxSkeeChime === "function") sfxSkeeChime(false); mnHud(true); } });
-  /* Whisker ahead: never far, never caught; hops its gaps */
-  { const lead = S.wS - S.s, wv = lead < 360 ? M.v.gas*1.1 : lead > 1300 ? S.v*0.7 : M.v.cruise*1.02, wl = mnAt(T, S.wS, 0).w > 0.05 ? 1 : 0; S.wS = Math.min(T.len + 400, S.wS + wv*dt);
-    if(S.wZ <= 0 && T.gaps.some(g => (g.ln === wl || (g.ln === 0 && wl === 0)) && g.s0 - S.wS > 0 && g.s0 - S.wS < 160)){ S.wVz = M.hop.vz*1.05; }
-    if(S.wZ > 0 || S.wVz > 0){ S.wVz -= M.hop.g*dt; S.wZ = Math.max(0, S.wZ + S.wVz*dt); if(S.wZ === 0) S.wVz = 0; } }
   if(S.s > T.len - 260){ S.stage = 'out'; S.t1 = now; }
 }
 function mnDraw(scene, dt, now){
@@ -296635,10 +296619,9 @@ function mnDraw(scene, dt, now){
   /* the rock and the track, the stretches in sight (built a stretch a frame as he comes up to them) */
   const ch = MN.chunks || (MN.chunks = []), c0 = Math.max(0, Math.floor((S.s - M.behind)/M.chunk)), c1 = Math.min(Math.ceil(T.len/M.chunk) - 1, Math.floor((S.s + M.ahead)/M.chunk)); let built = 0;
   for(let c = c0; c <= c1; c++){ if(!ch[c]){ if(built++ && c > Math.floor(S.s/M.chunk) + 1) continue; ch[c] = mnChunk(T, c); } put(ch[c].b, null, 0); if(ch[c].glow) put(ch[c].glow, null, 1, [0.85, 0.85, 0.85, 1]); }
-  /* the rockfalls, the nuggets, Whisker */
+  /* the rockfalls, the nuggets */
   const rk = mnMesh('rock', mnRockMesh); for(const q of T.rocks) if(q.s > S.s - 300 && q.s < S.s + M.ahead){ const a = mnAt(T, q.s, q.ln); put(rk, mat(a.x, a.y, a.z, a.th), 0); }
   const ng = mnMesh('nug', mnNugMesh); T.nugs.forEach((q, i) => { if(S.got.has(i) || q.s < S.s - 200 || q.s > S.s + 3600) return; const a = mnAt(T, q.s, q.ln); put(ng, mat(a.x, a.y, a.z + q.h + Math.sin(now/260 + i)*5, now/420 + i, 0, 0, 1), 1.0, [1.05, 1, 0.9, 1]); });
-  { const a = mnAt(T, S.wS, 0), b = mnAt(T, S.wS + 20, 0), wl = a.w > 0.05 ? 1 : 0, aw = mnAt(T, S.wS, wl); put(mnMesh('whisker', mnWhiskerMesh), mat(aw.x, aw.y, aw.z + S.wZ, a.th, 0, Math.atan2(b.z - a.z, 20)), 0); }
   /* the lanterns' glass: lights themselves; the daylight at each end */
   const gb = mnMesh('glass', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MINE.glass)); for(const q of Ls) if(!q.cool && !q.day) put(gb, mat(q.x, q.y, q.z, 0), 1);
   const dayQ = mnMesh('day', (Mm, o) => Mm.quad([0, -900, -200], [0, 900, -200], [0, 900, 1100], [0, -900, 1100], 0xfff4da)); { const a0 = mnAt(T, 0, 0), a1 = mnAt(T, T.len, 0); put(dayQ, mat(a0.x - Math.cos(a0.th)*120, a0.y - Math.sin(a0.th)*120, a0.z, a0.th), 2); put(dayQ, mat(a1.x + Math.cos(a1.th)*60, a1.y + Math.sin(a1.th)*60, a1.z, a1.th), 2); }
@@ -296657,11 +296640,11 @@ function mnHud(on){ let e = document.getElementById('mnHud'); if(!on){ if(e) e.r
    its mouth facing east onto it (the city's view sees east and south faces); mx, my: the mouth's middle at the ground */
 function mnAdits(){ if(MN.ad) return MN.ad; const ts = mtTrails(), L = n => (ts.find(t => t.name === n) || {}).look; MN.ad = ['Long Plateau Trail', 'Traverse Lookout'].map(n => { const k = L(n); if(!k) return null; const mx = Math.round(k.x - k.r - 260), my = Math.round(k.y); return { mx, my, x: mx - 260, y: my, z: miradorGroundZ(mx, my) }; }); return MN.ad; }
 /* AN ADIT, AS THE CITY SEES IT: a rock knoll west of the lookout's pad, a timbered portal in its east face (two posts and a cap, a
-   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad, Whisker's
-   tub on them and Whisker beside it (mnDrawWhisker; their own item, keyed at their own place). Faces the eye sees (east, south, tops),
+   lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad, an ore
+   tub on them and a buffer stop at their end (mnDrawTub; their own item, keyed at their own place). Faces the eye sees (east, south, tops),
    back to front; lit from +y and a touch of -x */
 const MN_ADIT = { knoll: [[-30, -230], [8, -150], [12, 150], [-24, 230], [-200, 280], [-380, 230], [-450, 10], [-390, -220], [-210, -280]], mid: 0.74, top: 0.36, zMid: 230, zTop: 340,
-  open: { v: 72, h: 170 }, post: { v: 86, w: 11, h: 186 }, cap: { v: 116, z0: 186, z1: 214 }, rails: 252, tub: [44, 116], whisker: 160, stop: 236,
+  open: { v: 72, h: 170 }, post: { v: 86, w: 11, h: 186 }, cap: { v: 116, z0: 186, z1: 214 }, rails: 252, tub: [110, 182], stop: 236,
   rock: 0x76695a, rockDk: 0x564b40, rockLt: 0x948674, wood: 0x8a6440, woodLt: 0xa67c52, woodDk: 0x6a4a2e, dark: 0x16120f };
 function mnDrawAdit(S, g, A){
   const D = MN_ADIT, W = (u, v, z) => S.W(A.mx + u, A.my + v, z), cx = -210, lam = (nx, ny, nz) => -0.29*nx + 0.96*ny + 0.4*nz;
@@ -296701,9 +296684,9 @@ function mnDrawAdit(S, g, A){
   /* the lantern off the cap's south end */
   { const v = C.v - 10, a = W(30, v, C.z0), b = W(30, v, C.z0 - 26); g.lineStyle(Math.max(1, 1.4*S.K), 0x2e2a26, 1); g.lineBetween(a.x, a.y, b.x, b.y); box(22, 38, v - 8, v + 8, C.z0 - 56, C.z0 - 26, 0x2e2a26, 0xffd27a, 0xf0b85a); box(20, 40, v - 10, v + 10, C.z0 - 60, C.z0 - 56, 0x2e2a26, 0x2e2a26, 0x2e2a26); }
 }
-/* WHISKER AND ITS TUB, at the adit (Sir, 2026-12-30: "an auto mouse rail mine bot"): its ore tub on the rails, Whisker in front of it facing
-   out (+x): a robot mouse in the round as the 3D run's (mnWhiskerMesh), here in the city's view -- far parts first */
-function mnDrawWhisker(S, g, A){
+/* THE ORE TUB AT THE ADIT, on its rails, and the buffer stop where they end (Sir, 2026-12-31: the mouse bot taken out: "lets get rid of him
+   altogether") -- far parts first */
+function mnDrawTub(S, g, A){
   const D = MN_ADIT, W = (u, v, z) => S.W(A.mx + u, A.my + v, z), K = S.K;
   const box = (a0, a1, b0, b1, z0, z1, top, south, east) => { S.quadOn(g, [W(a0, b1, z1), W(a1, b1, z1), W(a1, b1, z0), W(a0, b1, z0)], south); S.quadOn(g, [W(a1, b0, z1), W(a1, b1, z1), W(a1, b1, z0), W(a1, b0, z0)], east); S.quadOn(g, [W(a0, b0, z1), W(a1, b0, z1), W(a1, b1, z1), W(a0, b1, z1)], top); };
   const disc = (u, v, z, r, c, sq) => { const p = W(u, v, z); g.fillStyle(c, 1); g.fillEllipse(p.x, p.y, r*2*K, r*2*K*(sq || 1)); };
@@ -296713,26 +296696,16 @@ function mnDrawWhisker(S, g, A){
   for(const z of [24, 44]){ S.quadOn(g, [W(t0, 28.5, z), W(t1, 28.5, z), W(t1, 28.5, z + 4), W(t0, 28.5, z + 4)], 0x3d4349); S.quadOn(g, [W(t1 + 0.5, -28, z), W(t1 + 0.5, 28, z), W(t1 + 0.5, 28, z + 4), W(t1 + 0.5, -28, z + 4)], 0x3d4349); }
   for(const u of [t0 + 16, t1 - 16]){ disc(u, 30, 11, 11, 0x2b2e34); disc(u, 31, 11, 4, 0x8e949a); }
   [[t0 + 20, -8, 58, 10, 0xc7932c], [t0 + 44, 6, 60, 11, 0xf2c14e], [t1 - 18, -6, 57, 9, 0xf2c14e], [t0 + 30, 10, 63, 9, 0xffd86a]].forEach(([u, v, z, r, c]) => disc(u, v, z, r, c, 0.8));
-  /* Whisker: its tail aerial, far ear, far wheels, body, head, near ear, near wheels, eye, nose, whiskers, brow lamp */
-  const x0 = D.whisker; g.lineStyle(Math.max(1, 1.6*K), 0x2b2e34, 1); { const a = W(x0 - 40, 0, 32), b = W(x0 - 52, 0, 96); g.lineBetween(a.x, a.y, b.x, b.y); disc(x0 - 52, 0, 98, 4, 0xe8453a); }
-  disc(x0 + 30, -18, 62, 15, 0x8a939d); disc(x0 + 30, -18, 62, 10, 0xd98ea2);
-  for(const u of [x0 - 22, x0 + 22]) disc(u, -20, 12, 12, 0x2b2e34);
-  disc(x0 - 4, 0, 40, 36, 0x9aa3ad, 0.78); disc(x0 - 8, 8, 34, 26, 0x868f99, 0.6); disc(x0 + 36, 0, 44, 22, 0xa7b0ba, 0.9);
-  disc(x0 + 30, 18, 62, 16, 0x9aa3ad); disc(x0 + 30, 19, 62, 11, 0xf0a0b4);
-  for(const u of [x0 - 22, x0 + 22]){ disc(u, 21, 12, 12, 0x2b2e34); disc(u, 22, 12, 4.5, 0x8e949a); }
-  disc(x0 + 50, 12, 50, 5, 0x15181c); disc(x0 + 51, 13, 52, 1.8, 0x7fe6ff); disc(x0 + 60, 0, 40, 6, 0xf0a0b4);
-  g.lineStyle(Math.max(1, 1*K), 0x2b2e34, 1); for(const [dv, dz] of [[14, 4], [14, -2], [-14, 4]]){ const a = W(x0 + 58, dv > 0 ? 6 : -6, 40), b = W(x0 + 76, dv, 40 + dz); g.lineBetween(a.x, a.y, b.x, b.y); }
-  box(x0 + 44, x0 + 54, -6, 6, 58, 66, 0x3d4349, 0x3d4349, 0xffe08a);
   /* the buffer stop where the rails end: its braces back along each rail, the beam across them, its red board */
   const b0 = D.stop; for(const v of [-32, 32]){ S.quadOn(g, [W(b0 - 30, v + 5, 6), W(b0, v + 5, 32), W(b0, v + 5, 24), W(b0 - 30, v + 5, 6)], D.woodDk); S.quadOn(g, [W(b0 - 30, v - 5, 7), W(b0, v - 5, 34), W(b0, v + 5, 34), W(b0 - 30, v + 5, 7)], D.wood); }
   box(b0, b0 + 14, -46, 46, 6, 40, D.woodLt, D.wood, D.woodDk); box(b0 + 14, b0 + 17, -30, 30, 16, 34, 0xd64a3a, 0xb83a2e, 0xd64a3a);
 }
-/* the adits and Whisker into the world's queue */
+/* the adits and their tubs into the world's queue */
 function mnQueue(S, vq){
   if(!WORLDGEN_COAST) return; for(const A of mnAdits()){ if(!A || Math.abs(A.mx - S.camX) + Math.abs(A.my - S.camY) > 9000) continue;
     vq.push({ depth: A.mx + A.my, fn: g => S.bcDraw(g, "mn|adit|" + A.mx, A.mx, A.my, gg => S.hillLift(A.z, () => mnDrawAdit(S, gg, A))) });
-    vq.push({ depth: A.mx + MN_ADIT.whisker + A.my + 30, fn: g => S.bcDraw(g, "mn|whisker|" + A.mx, A.mx + MN_ADIT.whisker, A.my, gg => S.hillLift(A.z, () => mnDrawWhisker(S, gg, A))) }); } }
-/* (solidAt) the knoll, and the tub and Whisker on the rails */
+    vq.push({ depth: A.mx + MN_ADIT.tub[1] + A.my + 30, fn: g => S.bcDraw(g, "mn|tub|" + A.mx, A.mx + MN_ADIT.tub[1], A.my, gg => S.hillLift(A.z, () => mnDrawTub(S, gg, A))) }); } }
+/* (solidAt) the knoll, and the tub and buffer stop on the rails */
 function mnSolidAt(x, y, R){ if(!WORLDGEN_COAST || y > -1500 || !_mtTrails) return false; for(const A of mnAdits()){ if(!A) continue; const u = x - A.mx, v = y - A.my;
     if(((u + 220)/(240 + R))**2 + (v/(270 + R))**2 < 1 && u < 4 + R) return true; if(u > MN_ADIT.tub[0] - R && u < MN_ADIT.stop + 17 + R && Math.abs(v) < 46 + R) return true; } return false; }
 /* is an adit's knoll within m (the planting kept off it) */
@@ -297538,7 +297511,7 @@ function mtQueue(S, vq){
   const span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 900;
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
   mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
-  mnQueue(S, vq);                                                 // (THE OLD SEAM MINE's adits, Whisker at each)
+  mnQueue(S, vq);                                                 // (THE OLD SEAM MINE's adits, an ore tub at each)
   for(const f of mtFurn()){
     if(Math.abs(f.x - S.camX) + Math.abs(f.y - S.camY) > span + 1500) continue;   // (far off: not asked of the screen)
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
