@@ -443,14 +443,15 @@
 },
 {
 "id": "map-pier-plaza",
-"title": "Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
+"title": "Pier Plaza and the high-end shops on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 1: to build -- City map: planned landmarks (by season)",
 "deps": [
 "ul-boardwalk"
 ],
 "status": "pending",
-"orig_group": "City map: planned landmarks (by season)"
+"orig_group": "City map: planned landmarks (by season)",
+"note": "The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this."
 },
 {
 "id": "da13",

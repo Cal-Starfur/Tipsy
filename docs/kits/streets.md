@@ -324,6 +324,10 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   No house stands on a street or its walk, on a dead end run into its block (`paved`), or within `PLAN_HOMES.flyover` of an overpass; no drive leads to a kerb with no road past it (a quay: `planDriveOf`).
 - **The lots are baked** (`PLAN_HOME_BAKE`, `tools/bake_homes.js`): run `node tools/bake_homes.js` after any change to `PLAN_HOMES`, the plan's blocks or what stands in them, then build; `--check` says
   whether it is current. A block whose ground no longer fits its baked lots is laid out live (slower to boot, never wrong). Yards, gardens and draw order are made when he first comes near a block (`rec.dress`).
+- **The Strand's beach rows (2026-12-31)** (`planStrand`, `STRAND`): the beachfront verge's west strip below the Flats and its south strip, each stretch between the ways down to the sand taken as a block
+  of one frontage on the coast street and laid out with the hoods' houses (`PLAN_HOMES.hoods["Strand: <hood>"]`: surf shacks, glass beach houses, boardwalk shop-houses, shingle cottages, mission villas). Clear of the
+  access and cross walks, the pier's plaza, the river mouths and the harbour. Its drives cut the lattice's own kerb (`strandDriveOf`), clear of crossing ramps. Where a row stands the promenade, its lamps and
+  benches give way, and no planting stands on a house (`strandTrim`). Baked with the rest.
 - **Not built yet on the plan (stage 6):** (Sugar Hill's and University's houses apart) its blocks carry ground only -- no houses, shops, porches or lots past the Flats -- and
   junctions have no signals or giving way yet.
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue

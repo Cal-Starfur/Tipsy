@@ -247614,7 +247614,7 @@ class WorldScene extends Phaser.Scene {
   beachVergeGround(g){
     const grid = this.route && this.route.grid;
     if(!WORLDGEN_COAST || !grid) return;
-    const V = this.beachVergeGeo(grid);
+    const V = this.beachVergeGeo(grid); if(!V.trim) strandTrim(grid, V);
     if(!V.runs.length) return;
     const reach = (this.vpW() + this.vpH())/this.K + 1200, SEG = 160, Wd = V.W, d = this.d;
     const q = (P, col, al) => { if(this.ptsOnScreen(P)) this.quadOn(g, P, col, al == null ? 1 : al); };
@@ -247712,7 +247712,7 @@ class WorldScene extends Phaser.Scene {
   queueBeachVerge(vq){
     const grid = this.route && this.route.grid;
     if(!WORLDGEN_COAST || !grid) return;
-    const V = this.beachVergeGeo(grid);
+    const V = this.beachVergeGeo(grid); if(!V.trim) strandTrim(grid, V);
     if(!V.cells.size) return;
     /* the view's reach on the ground (as queueHillPlanting) */
     const o = this.W(0, 0, 0), ex = this.W(1, 0, 0), ey = this.W(0, 1, 0), ez = this.W(0, 0, 1);
@@ -247770,7 +247770,7 @@ class WorldScene extends Phaser.Scene {
   /* (solidAt) the lamp posts, palm trunks, benches and bins -- off the cache the verge was built into (null before it is) */
   beachVergeSolidAt(x, y, R){
     const C = WorldScene._beach, V = C && C.geo;
-    if(!V || !V.solids.size || !WORLDGEN_COAST) return null;
+    if(!V || !V.solids.size || !WORLDGEN_COAST) return null; if(!V.trim) strandTrim(C.grid, V);
     const B = V.blk;
     if(x < B.x0 - R - 100 || y > B.y1 + R + 100 || (x > -V.IN + R + 60 && y < B.y1 - V.W - R - 60)) return null;
     const CS = V.CELL, i0 = Math.floor((x - R - 80)/CS), i1 = Math.floor((x + R + 80)/CS), j0 = Math.floor((y - R - 80)/CS), j1 = Math.floor((y + R + 80)/CS);
@@ -293132,10 +293132,43 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
              { wall: "#f6cf7a", alt: "#fff6dc", door: "#2f8f6a", roof: "#b4553a" }, { wall: "#7fbf6a", alt: "#fff2c8", door: "#c23f6a", roof: "#98503a" } ],
     keep: ["plb96421,66775"],
     hold: [[92200, 65594, 91812, 65519, 91864, 65248, 92253, 65323], [100863, 69070, 101127, 68804, 101323, 68999, 101059, 69264]] },   // (hold: the ground of its fire and police stations, as the city plan lays them)
+  /* THE STRAND (planStrand): each hood's beach row has its own look, as the city plan names them. mix: how often a double; bare: no garages */
+  "Strand: University": {   // (surf shacks: small, bright)
+    gap: [70, 150], yard: [], keep: [], mix: 0,
+    kin: [ { n: "surf shacks", one: ["Surf Shack", "Pelican Stilt House"], two: [] }, { n: "shacks and bungalows", one: ["Surf Shack", "Seabreeze Bungalow"], two: [] } ],
+    trim: "#fffaf0",
+    paint: [ { wall: "#26b3aa", alt: "#ffe27a", door: "#ff6a4a", roof: "#5a7f86" }, { wall: "#ffcf3a", alt: "#fff4cc", door: "#1f8fae", roof: "#6a6f74" },
+             { wall: "#ff8a6a", alt: "#ffe9c4", door: "#1f7f86", roof: "#5f6a70" }, { wall: "#57b7e0", alt: "#fff0b0", door: "#e0447a", roof: "#56707e" },
+             { wall: "#f27fb0", alt: "#fff2d0", door: "#23938a", roof: "#6a6470" }, { wall: "#8fd06a", alt: "#fff6cc", door: "#d9482f", roof: "#5c6f5a" } ] },
+  "Strand: Meridian Hts.": {   // (glass beach houses: wide, modern)
+    gap: [120, 220], yard: [], keep: [], mix: 0.75,
+    kin: [ { n: "glass", one: ["Beach Modern Tower", "Coastline Modern"], two: ["Beach Modern Cantilever", "Beach Modern Terrace"] } ],
+    trim: "#f7fafb",
+    paint: [ { wall: "#eef3f5", alt: "#b9cad4", door: "#2a5f74", roof: "#5a656e" }, { wall: "#7f97aa", alt: "#dfe8ec", door: "#e8eef0", roof: "#3c4852" },
+             { wall: "#dfe6e4", alt: "#8aa0a8", door: "#1f7f86", roof: "#4c5860" }, { wall: "#a9bcc8", alt: "#f0f4f5", door: "#24476a", roof: "#46525c" } ] },
+  "Strand: Market Dist.": {   // (boardwalk shop-houses: a tight terrace)
+    gap: [4, 10], yard: [], keep: [], mix: 0, bare: true,
+    kin: [ { n: "shop-houses", one: ["Boardwalk Shop-House", "Spice Shophouse"], two: [] } ],
+    trim: "#fff6e2",
+    paint: [ { wall: "#d9774a", alt: "#ffe6b0", door: "#23627a", roof: "#6a4a40" }, { wall: "#d8a04c", alt: "#fff0cc", door: "#a83a4a", roof: "#6a5444" },
+             { wall: "#bf5a48", alt: "#ffdca0", door: "#2a6a5a", roof: "#5a4240" }, { wall: "#e8b878", alt: "#fff4da", door: "#35488f", roof: "#705a4a" },
+             { wall: "#5f9ea0", alt: "#fff0cc", door: "#c8502e", roof: "#4f5a5c" } ] },
+  "Strand: Little Harbor": {   // (shingle cottages: grey, narrow)
+    gap: [110, 200], yard: [], keep: [], mix: 0.2,
+    kin: [ { n: "shingle", one: ["Nantucket Cape", "Seabreeze Bungalow", "Net Loft House"], two: ["Watch Hill Shingle Cottage"] } ],
+    trim: "#fbfaf4",
+    paint: [ { wall: "#8c9aa3", alt: "#e6ecee", door: "#24405f", roof: "#4a545c" }, { wall: "#a7b2b6", alt: "#f2f4f2", door: "#b8382c", roof: "#515a60" },
+             { wall: "#77868f", alt: "#dfe6e8", door: "#d3a02c", roof: "#3f4950" }, { wall: "#b9c0be", alt: "#f7f5ec", door: "#2f6f7a", roof: "#565e62" } ] },
+  "Strand: Palm Gardens": {   // (mission villas: pink stucco, red tile)
+    gap: [200, 320], yard: [], keep: [], mix: 0.85,
+    kin: [ { n: "mission", one: ["Mesa Adobe", "Banyan Bungalow"], two: ["San Gabriel Mission Revival", "Palmline Casita", "Orangery Villa"] } ],
+    trim: "#fff6ea",
+    paint: [ { wall: "#eeb0a4", alt: "#ffe4d6", door: "#7a4a30", roof: "#b2502f" }, { wall: "#f3c4b2", alt: "#fff0e2", door: "#1f7a6a", roof: "#b85a38" },
+             { wall: "#e99a94", alt: "#ffdccb", door: "#5a3a2a", roof: "#a4482e" }, { wall: "#f6d8c4", alt: "#fff6ec", door: "#2f6f8a", roof: "#b4563a" } ] },
   /*HOODS*/} };
 /* THE LOTS, WORKED OUT (tools/bake_homes.js writes this between its marks; never by hand): each block's sig and its lots' records (planHomes'
    lotOf), so the boot does not lay out the whole city. A block whose sig no longer fits is laid out live: slower, never wrong. */
-/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Palm Springs Modern","Butterfly Modern","Sundial House","Sunset Ranch","Maple Split-Level","Glass Pavilion","Starlite Googie","Mesa Adobe","Taos Earthship","Founders Gable House","Lantern Row House","Coaching Inn House","Heron Tudor","Hollyhock Storybook","Fieldstone Cottage","Cranberry Saltbox","Beacon Hill Georgian","Kickstand Duplex","Miami Deco Tower House","Volt Loft","Solstice Eco House","Streamline Moderne","Sandpiper A-Frame","Cable Car Row House","Mountain Modern Terrace","Mountain Modern Tower","Mountain Modern Cantilever","Coastline Modern","Spice Shophouse","Oaxaca Casa de Colores","Bazaar Courtyard House","Marrakech Riad","Oia Cycladic House","Boardwalk Shop-House","Monterey Colonial","Nantucket Cape","Harbor Captain's House","Point Loma Lighthouse Cottage","Watch Hill Shingle Cottage","Pelican Stilt House","Net Loft House","Seabreeze Bungalow","Crestline Lookout","Rancho Hacienda","Driftwood Craftsman","Cliffside Lodge","Beach Modern Tower","Montalcino Tuscan Villa","Belvedere Italianate","Brenta Palladian Villa","San Gabriel Mission Revival","Oakpark Prairie","Ubud Bali Villa","Kauai Plantation Cottage","Banyan Bungalow","Orangery Villa","Palmline Casita","Lanai Tiki Bungalow","Gambrel Dutch Colonial","Pasadena Airplane Bungalow","Wickham Gothic Cottage","Rosewood Queen Anne","Lafayette Second Empire","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse"], lots: {
+/*PLAN_HOME_BAKE>*/const PLAN_HOME_BAKE = { libs: ["Sawtooth Loft","Silo House","Foundry House","Dockside Container House","Bywater Shotgun","Elmhurst Foursquare","Palm Springs Modern","Butterfly Modern","Sundial House","Sunset Ranch","Maple Split-Level","Glass Pavilion","Starlite Googie","Mesa Adobe","Taos Earthship","Founders Gable House","Lantern Row House","Coaching Inn House","Heron Tudor","Hollyhock Storybook","Fieldstone Cottage","Cranberry Saltbox","Beacon Hill Georgian","Kickstand Duplex","Miami Deco Tower House","Volt Loft","Solstice Eco House","Streamline Moderne","Sandpiper A-Frame","Cable Car Row House","Mountain Modern Terrace","Mountain Modern Tower","Mountain Modern Cantilever","Coastline Modern","Spice Shophouse","Oaxaca Casa de Colores","Bazaar Courtyard House","Marrakech Riad","Oia Cycladic House","Boardwalk Shop-House","Monterey Colonial","Nantucket Cape","Harbor Captain's House","Point Loma Lighthouse Cottage","Watch Hill Shingle Cottage","Pelican Stilt House","Net Loft House","Seabreeze Bungalow","Crestline Lookout","Rancho Hacienda","Driftwood Craftsman","Cliffside Lodge","Beach Modern Tower","Montalcino Tuscan Villa","Belvedere Italianate","Brenta Palladian Villa","San Gabriel Mission Revival","Oakpark Prairie","Ubud Bali Villa","Kauai Plantation Cottage","Banyan Bungalow","Orangery Villa","Palmline Casita","Lanai Tiki Bungalow","Gambrel Dutch Colonial","Pasadena Airplane Bungalow","Wickham Gothic Cottage","Rosewood Queen Anne","Lafayette Second Empire","Gingerbread Victorian","Bridgetown Chattel House","Magnolia Greek Revival","Marigny Creole Cottage","Harvest Farmhouse","Surf Shack","Beach Modern Cantilever","Beach Modern Terrace"], lots: {
 "plb31126,39416":[-628575064,[0,0,1,1,312293,391129,-266132,0,0],[1,0,0,1,295106,398943,-240739,1,0]],
 "plb35690,38310":[2043364761],
 "plb27490,35301":[-555177246],
@@ -293556,7 +293589,27 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
 "plb38048,26122":[-944931793,[21,1,1,1,389514,256167,164001,3,0],[73,1,0,1,388910,264884,164001,2,0],[64,1,1,0,371220,273659,-145161,3,0],[73,0,0,1,372285,264765,-145161,0,0]],
 "plb38065,20072":[-1987952729,[64,0,0,0,367849,203319,-156057,2,1],[66,0,0,0,390327,198976,162616,5,1]],
 "plb32935,25590":[-1564944741,[66,0,0,1,329517,254643,-50357,3,0]],
-"plb37911,16140":[-599558670] } };/*<PLAN_HOME_BAKE*/
+"plb37911,16140":[-599558670],
+"strandw28452":[1683310830,[45,1,1,0,-7370,285101,157080,2,0],[74,1,1,1,-7370,294469,157080,0,0],[45,1,0,1,-7370,303631,157080,2,0]],
+"strandw31510":[1725216270,[45,1,1,1,-7370,315746,157080,0,0],[74,1,1,1,-7370,325486,157080,5,0],[45,1,1,1,-7370,335094,157080,3,0],[74,1,1,0,-7370,344277,157080,5,0],[45,1,1,1,-7370,353565,157080,1,0],[74,1,1,1,-7370,362540,157080,2,0]],
+"strandw44022":[-168513651,[74,1,1,0,-7370,440706,157080,2,0],[47,1,1,0,-7370,449997,157080,5,0],[74,1,1,0,-7370,459612,157080,4,0],[47,1,1,1,-7370,468822,157080,5,0],[74,1,1,0,-7370,478131,157080,0,0],[47,1,1,0,-7370,487416,157080,4,0]],
+"strandw50302":[-1020508699,[74,1,1,1,-7370,503500,157080,3,0],[47,1,1,0,-7370,513206,157080,1,0],[74,1,1,0,-7370,522265,157080,3,0],[47,1,1,0,-7370,531987,157080,2,0],[74,1,1,0,-7370,541696,157080,4,0],[47,1,1,0,-7370,550992,157080,1,0]],
+"strandw70993":[-1461553819,[75,1,0,0,-7370,710782,157080,0,0],[76,1,0,1,-7370,722904,157080,1,0],[75,1,0,0,-7370,734868,157080,2,0]],
+"strandw62814":[-1316746071,[76,1,0,0,-7370,629349,157080,0,0],[75,1,0,0,-7370,641825,157080,2,0],[76,1,0,0,-7370,654156,157080,0,0],[75,1,0,1,-7370,666327,157080,2,0],[33,1,0,0,-7370,678403,157080,3,0]],
+"strandw56534":[288318033,[76,1,0,0,-7370,566523,157080,2,0],[75,1,0,1,-7370,578356,157080,3,0],[76,1,0,0,-7370,590441,157080,2,0],[75,1,0,1,-7370,603060,157080,0,0],[52,1,0,1,-7370,614969,157080,2,0]],
+"strands12766":[-265512075,[52,1,1,1,128224,820650,0,3,0],[76,1,0,0,138402,820650,0,2,0],[75,1,0,0,150333,820650,0,3,0],[76,1,0,0,162390,820650,0,1,0],[75,1,0,0,174770,820650,0,2,0],[76,1,0,1,186651,820650,0,3,0],[75,1,0,1,198739,820650,0,0,0],[52,0,0,1,211118,820650,0,1,0]],
+"strands3382":[-335829459,[33,1,1,1,34848,820650,0,1,0],[52,1,1,1,45116,820650,0,2,0],[75,1,0,1,55203,820650,0,3,0],[76,1,0,0,67119,820650,0,0,0],[75,1,0,1,79478,820650,0,1,0],[76,1,0,1,91953,820650,0,2,0],[75,1,0,0,103966,820650,0,0,0],[52,1,0,1,115734,820650,0,1,0]],
+"strands1500":[-1419336319,[76,1,0,1,15708,820650,0,3,0]],
+"strandw75326":[1138810687,[76,1,0,1,-7370,754219,157080,3,0],[75,1,0,0,-7370,766028,157080,0,0],[76,1,0,0,-7370,777998,157080,1,0],[33,1,0,0,-7370,790574,157080,2,0]],
+"strands40918":[-215120052,[39,1,0,0,409319,820650,0,3,0],[34,1,0,1,415388,820650,0,2,0],[39,1,0,1,421445,820650,0,3,0],[34,1,0,0,427488,820650,0,4,0],[39,1,0,0,433546,820650,0,0,0],[34,1,0,0,439606,820650,0,4,0],[39,1,0,1,445682,820650,0,0,0],[34,1,0,0,451742,820650,0,2,0],[39,1,0,1,457762,820650,0,3,0],[34,1,0,1,463826,820650,0,0,0],[39,1,0,1,469901,820650,0,1,0],[34,1,0,1,475941,820650,0,2,0],[39,1,0,1,482001,820650,0,4,0],[34,1,0,1,488066,820650,0,3,0]],
+"strands50302":[-1354241669,[34,1,0,1,503127,820650,0,2,0],[39,1,0,0,509167,820650,0,0,0],[34,1,0,1,515229,820650,0,1,0],[39,1,0,1,521250,820650,0,2,0],[34,1,0,0,527272,820650,0,0,0],[39,1,0,0,533315,820650,0,3,0],[34,1,0,0,539335,820650,0,0,0],[39,1,0,0,545404,820650,0,2,0],[34,1,0,1,551461,820650,0,1,0]],
+"strands22150":[680514748,[39,1,0,1,221606,820650,0,2,0],[34,1,0,0,227667,820650,0,1,0],[39,1,0,1,233745,820650,0,2,0],[34,1,0,0,239819,820650,0,1,0],[39,1,0,0,245871,820650,0,3,0],[34,1,0,1,251891,820650,0,2,0],[39,1,0,1,257962,820650,0,0,0],[34,1,0,0,264031,820650,0,2,0],[39,1,0,0,270099,820650,0,3,0],[34,1,0,1,276144,820650,0,1,0],[39,1,0,1,282213,820650,0,2,0],[34,1,0,0,288248,820650,0,1,0],[39,1,0,0,294293,820650,0,2,0],[34,1,0,0,300313,820650,0,0,0]],
+"strands31534":[-1914786300,[34,1,0,1,315454,820650,0,1,0],[39,1,0,1,321486,820650,0,3,0],[34,1,0,0,327558,820650,0,4,0],[39,1,0,1,333581,820650,0,1,0],[34,1,0,1,339635,820650,0,2,0],[39,1,0,1,345663,820650,0,0,0],[34,1,0,0,351707,820650,0,3,0],[39,1,0,1,357739,820650,0,4,0],[34,1,0,0,363815,820650,0,3,0],[39,1,0,1,369863,820650,0,0,0],[34,1,0,0,375932,820650,0,2,0],[39,1,0,0,381997,820650,0,0,0],[34,1,0,0,388058,820650,0,2,0],[39,1,0,0,394099,820650,0,4,0]],
+"strands69129":[-1535431976,[46,1,1,0,692004,820650,0,2,0],[41,1,1,1,701588,820650,0,0,0],[46,1,1,0,711498,820650,0,2,0],[44,1,2,0,720855,820650,0,0,0],[47,1,1,1,736435,820650,0,1,0],[44,1,2,1,746465,820650,0,2,0],[46,1,1,1,762391,820650,0,1,0],[47,1,0,1,771970,820650,0,2,0]],
+"strands97222":[134664743,[61,1,2,1,973248,820650,0,0,0],[56,1,2,0,990676,820650,0,1,0],[60,1,1,1,1007995,820650,0,0,0],[62,1,2,1,1018687,820650,0,1,0],[61,1,2,1,1035826,820650,0,0,0],[62,0,0,0,1052828,820650,0,2,0]],
+"strands106606":[604528517,[61,1,0,0,1067167,820650,0,2,0]],
+"strands78454":[-1871361129,[60,1,1,0,784855,820650,0,2,0],[61,1,2,0,795704,820650,0,3,0],[56,1,2,1,812276,820650,0,2,0],[61,1,2,1,829802,820650,0,0,0],[56,1,2,0,847080,820650,0,1,0],[62,0,0,0,864328,820650,0,0,0]],
+"strands87838":[1279135455,[61,1,2,0,880022,820650,0,3,0],[56,1,2,0,897254,820650,0,0,0],[13,1,1,0,913964,820650,0,3,0],[61,1,2,0,924455,820650,0,1,0],[56,1,2,1,941916,820650,0,2,0],[62,0,0,0,958416,820650,0,1,0]] } };/*<PLAN_HOME_BAKE*/
 /* a kit house's livery in a hood's paint: the kit's own keys, so every drawer takes it; what is stone, iron, floor or a bloom stays */
 const _planLiv = new Map();
 /* the kit houses whose body goes by another name than wall: which of a paint's colours each key takes */
@@ -293593,12 +293646,49 @@ function planDriveOf(P, kerbs, e, start, gar){
   if(!isFinite(lm) || planSurface(P, e.ox + e.dv.x*am + e.rv.x*lm, e.oy + e.dv.y*am + e.rv.y*lm) !== 'road') return null;
   return Math.abs(l0 - l1) < 14 && back > -8 && back < 70 ? { al0, al1, back, dr } : null;
 }
+/* ...on the coast street, whose kerb is the lattice's own (straight, a walk's width out): clear of its crossings' ramps, as North Sunset Shore's drives are */
+function strandDriveOf(grid, e, start, gar){
+  const sh = LIB.get(gar), dr = sh.drive[0], SC = sh.sc, mir = (e.dv.x + e.dv.y) <= 0 && sh.mirror !== false, al0 = start + (mir ? sh.ww - dr.to : dr.from)*SC, al1 = start + (mir ? sh.ww - dr.from : dr.to)*SC, m = TILE + 2*T2 + 60;
+  for(const q of grid.curbRamps || []){ const dx = q.x - e.ox, dy = q.y - e.oy, o = dx*e.rv.x + dy*e.rv.y, a = dx*e.dv.x + dy*e.dv.y; if(Math.abs(o - SIDEWALK_W + T2) < 60 && a > al0 - m && a < al1 + m) return null; }
+  return { al0, al1, back: 0, dr };
+}
 /* which kin each of a hood's house blocks is: the blocks taken in order round the hood's middle and shared out by their ground, so each kin is one
    side of the hood */
 function planKin(blocks, S){
   const M = new Map(), n = blocks.length || 1, x = blocks.reduce((t, b) => t + b.cx, 0)/n, y = blocks.reduce((t, b) => t + b.cy, 0)/n, all = blocks.reduce((t, b) => t + b.area, 0) || 1;
   let sum = 0; for(const b of blocks.slice().sort((p, q) => Math.atan2(p.cy - y, p.cx - x) - Math.atan2(q.cy - y, q.cx - x))){ M.set(b, S.kin[Math.min(S.kin.length - 1, Math.floor((sum + b.area/2)/all*S.kin.length))]); sum += b.area; }
   return M;
+}
+/* THE STRAND (the city plan: "rows of beach houses all down the west coast below the Flats and along the south coast"; Sir, 2026-12-31: "look at ... how the
+   coastal houses went in"): the lots of the beachfront verge between its ways down to the sand, each as a block of the plan's own shape with one frontage,
+   on the coast street. Clear of the access walks, the cross walks, the pier's plaza, the river mouths, the harbour, the corner and the rim's own sites;
+   a house stands on the lawn, the dune behind it left, and where a row stands the promenade, its lamps and its benches do not (strandTrim). */
+const STRAND = { deep: 745, pier: 0.8, harbour: 2.1, corner: 1500, least: 620, pad: 70 };
+function planStrand(grid){
+  if(!WORLDGEN_COAST || !grid.plan) return [];
+  if(grid.plan._strand) return grid.plan._strand;
+  const V = WorldScene.prototype.beachVergeGeo(grid), out = [], T = STRAND, gx = (grid.cols - 1)*BLOCK, gy = (grid.rows - 1)*BLOCK, IN = ROAD_HALF + SIDEWALK_W;
+  for(const R of V.runs){ const W = R.k === "w", s0 = W ? R.s0 + 300 : T.corner, s1 = (W ? gy : gx) - T.corner, cut = R.cuts.map(c => [c[0] - T.pad, c[1] + T.pad]);
+    for(const q of V.paths) if(q.R === R){ const h = q.pier ? T.pier*BLOCK : q.hw + T.pad; cut.push([q.s - h, q.s + h]); }
+    if(!W && grid.river){ const x = RIVER_NODES[RIVER_NODES.length - 1][0]*BLOCK; cut.push([x - T.harbour*BLOCK, x + T.harbour*BLOCK]); }
+    for(const l of grid.extLots || []) if((W ? l.rv.x < -0.5 : l.rv.y > 0.5) && (hoodRimSiteOfLot(l) || nssRowOfLot(grid, l))) cut.push(W ? [Math.min(l.oy, l.oy + l.dv.y*l.len) - T.pad, Math.max(l.oy, l.oy + l.dv.y*l.len) + T.pad] : [Math.min(l.ox, l.ox + l.dv.x*l.len) - T.pad, Math.max(l.ox, l.ox + l.dv.x*l.len) + T.pad]);
+    let iv = [[s0, s1]]; for(const [c0, c1] of cut) iv = iv.flatMap(([a, b]) => b <= c0 || a >= c1 ? [[a, b]] : [[a, c0], [c1, b]].filter(q => q[1] > q[0]));
+    for(const [a, b] of iv){ if(b - a < T.least) continue;
+      const mid = (a + b)/2, hood = (W ? hoodAtWorld(1500, mid) : hoodAtWorld(mid, gy - 1500) || {}).n; if(!PLAN_HOMES.hoods["Strand: " + hood]) continue;
+      const poly = W ? [[-IN, a], [-IN, b], [-IN - T.deep, b], [-IN - T.deep, a]] : [[a, gy + IN], [b, gy + IN], [b, gy + IN + T.deep], [a, gy + IN + T.deep]], xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
+      const f = W ? { ox: -IN, oy: a, dv: { x: 0, y: 1 }, rv: { x: 1, y: 0 }, len: b - a } : { ox: a, oy: gy + IN, dv: { x: 1, y: 0 }, rv: { x: 0, y: -1 }, len: b - a };
+      out.push({ strand: R.k, s0: a, s1: b, hood: "Strand: " + hood, key: "strand" + R.k + Math.round(a), type: "housing", poly, fr: [f], cx: (xs[0] + xs[2])/2, cy: (ys[0] + ys[2])/2, area: (b - a)*T.deep, bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }); } }
+  return (grid.plan._strand = out);
+}
+/* the verge where a beach row stands: no promenade, lamps, benches or bins along it, and no planting on or against a house (once, on the verge's own lists) */
+function strandTrim(grid, V){
+  V.trim = true; if(!grid || !grid.plan) return;
+  const recs = planHomes(grid).recs.filter(q => q.b.strand && q.homes.length); if(!recs.length) return;
+  const row = (W, s, m) => recs.some(q => (q.b.strand === "w") === W && s > q.b.s0 - m && s < q.b.s1 + m), gy = (grid.rows - 1)*BLOCK, m = STRAND.pad + 6;
+  const near = (x, y) => recs.some(q => x > q.b.bb[0] - 200 && x < q.b.bb[2] + 200 && y > q.b.bb[1] - 200 && y < q.b.bb[3] + 200 && q.homes.some(h => { const a = (x - h.ux)*h.e.dv.x + (y - h.uy)*h.e.dv.y, b = -((x - h.ux)*h.e.rv.x + (y - h.uy)*h.e.rv.y); return a > -70 && a < h.u.w + 70 && b > -40 && b < h.sh.dd*h.sc + 60; }));
+  const off = it => { const W = it.y < gy + ROAD_HALF, s = W ? it.y : it.x; return (/^(lamp|bench|bin)$/.test(it.kind) && row(W, s, m)) || near(it.x, it.y); };
+  for(const M of [V.cells, V.solids]) for(const [k, L] of M) M.set(k, L.filter(it => !off(it)));
+  V.prom = V.prom.flatMap(pts => { const out = []; let cur = []; for(const p of pts){ if(!p.arc && p.R && row(p.R.k === "w", p.s, m)){ if(cur.length > 1) out.push(cur); cur = []; } else cur.push(p); } if(cur.length > 1) out.push(cur); return out; });
 }
 function planHomes(grid){
   const P = grid && grid.plan; if(!P) return null;
@@ -293617,6 +293707,7 @@ function planHomes(grid){
   const mineOf = new Map();   // (each hood's house blocks, then the kin of each)
   for(const b of plBlocks(P).list){ const hood = (hoodAtWorld(b.cx, b.cy) || {}).n, S = HM.hoods[hood]; if(!S || b.type !== "housing" || b.park || b.gap || b.edge || b.fair || S.keep.includes(b.key)) continue;   // (b.fair: none in the fairgrounds or their car parks: Sir, 2026-12-31)
     if(!mineOf.has(hood)) mineOf.set(hood, []); mineOf.get(hood).push(b); }
+  for(const b of planStrand(grid)){ if(!mineOf.has(b.hood)) mineOf.set(b.hood, []); mineOf.get(b.hood).push(b); }
   for(const [hood, blocks] of mineOf) for(const [b, kin] of planKin(blocks, HM.hoods[hood])){
     const S = Object.assign({}, HM.hoods[hood], kin), twos = { n: 0 }, GAP = S.gap || HM.gap;   // (gap: how far apart its houses stand)
     const seed = ((Math.round(b.cx)*7919) ^ (Math.round(b.cy)*104729) ^ 0x40e5) >>> 0, n = b.fr.length, near = depots.concat(tests, (S.hold || []).map(q => [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]])).filter(Q => Q.some(q => q[0] > b.bb[0] - 50 && q[0] < b.bb[2] + 50 && q[1] > b.bb[1] - 50 && q[1] < b.bb[3] + 50));
@@ -293633,6 +293724,7 @@ function planHomes(grid){
     /* (is a lot's building ground on a street or its walk: a dead end that runs on into the block) */
     const paved = Q => { for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const u = 0.02 + i*0.24, v = 0.16 + j*0.2, l = [Q[0][0] + (Q[3][0] - Q[0][0])*v, Q[0][1] + (Q[3][1] - Q[0][1])*v], r = [Q[1][0] + (Q[2][0] - Q[1][0])*v, Q[1][1] + (Q[2][1] - Q[1][1])*v];
       if(planSurface(P, l[0] + (r[0] - l[0])*u, l[1] + (r[1] - l[1])*u)) return true; } return false; };
+    const driveOf = (e, a, lib) => b.strand ? strandDriveOf(grid, e, a, lib) : planDriveOf(P, kerbN, e, a, lib);
     /* one lot off its record [house, full size?, garage 0/1/2, garage left?, x*10, y*10, heading*1e5, paint, corner?]: its house and garage, and
        their ground (quads) */
     const lotOf = r => { const T0 = r[0], sc = r[1] ? HM.full : HM.small, g = G$[r[2]], left = r[3], ox = r[4]/10, oy = r[5]/10, dx = Math.cos(r[6]/1e5), dy = Math.sin(r[6]/1e5), rv = { x: dy, y: -dx };
@@ -293658,13 +293750,13 @@ function planHomes(grid){
           const L = lotOf([T[0], T[1] === HM.full ? 1 : 0, G$.indexOf(T[2]), left ? 1 : 0, X, Y, th, 0, bow > HM.bow ? 1 : 0]), Q = L.Q;
           if(taken.some(t => Q.some(q => !apart(t, q)))){ if(bow > HM.bow) continue; return 0; }
           if(!Q.every(inside) || Q.some(paved)) continue;
-          if(gw && !planDriveOf(P, kerbN, L.e, L.gs, T[2])) return 0; if(LIB.get(T[0]).ownGarage && !planDriveOf(P, kerbN, L.e, 0, T[0])) return 0;   // (ownGarage: its garage is in its own mass, so its own drive)
+          if(gw && !driveOf(L.e, L.gs, T[2])) return 0; if(LIB.get(T[0]).ownGarage && !driveOf(L.e, 0, T[0])) return 0;   // (ownGarage: its garage is in its own mass, so its own drive)
           let k = Math.floor(R()*S.paint.length); if(k === lp) k = (k + 1) % S.paint.length;
           L.r[7] = k; got.push(L.r); taken.push(...Q); if(S.two.includes(T[0])) twos.n++; cover += L.cover; last = T[0]; lp = k; return w; }
         return 0; };
       const pick = L => { const q = L.filter(v => v !== last); return q[Math.floor(R()*q.length)]; }, big = PLAN_HOMES.full, sm = HM.small, order = R() < 0.5 ? runs : runs.slice(1).concat(runs.slice(0, 1));
       for(const [r0, r1] of order){ let u = r0 + 10 + R()*GAP[0];
-        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d && LIB.get(d).ownGarage) T.unshift([d, big, null]); else if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
+        while(u < r1 - 440){ const one = pick(S.one), left = R() < 0.5, T = [[one, big, G1], [one, big, null], [one, sm, G1], [one, sm, null]]; if(S.bare) T.splice(0, 4, [one, big, null]); if(S.mix !== undefined ? R() < S.mix : twos.n < HM.twos && R() < HM.two){ const d = pick(S.two); if(d && LIB.get(d).ownGarage) T.unshift([d, big, null]); else if(d) T.unshift([d, big, G2], [d, big, null], [d, sm, G2], [d, sm, null]); }
           let w = 0; for(const t of T){ const tw = LIB.get(t[0]).ww*t[1] + (t[2] ? hoodShopW(t[2]) : 0); if(u + tw > r1) continue; if((w = place(u, t, left, HM.bow) || (t[2] ? place(u, t, !left, HM.bow) : 0))) break; }
           u += w ? w + GAP[0] + R()*(GAP[1] - GAP[0]) : HM.step; } }
       /* the corners and bends (once, for the deal that is kept) */
@@ -293672,7 +293764,7 @@ function planHomes(grid){
       return { got, taken, cover, corners }; };
     /* its lots: the baked ones while they still fit what they were worked out on (sig), else worked out here */
     const sig = planHomeSig(b, near, over, S, PO.overs), B = PLAN_HOME_BAKE.lots[b.key]; let lots0 = B && B[0] === sig ? B.slice(1).map(q => [libs[q[0]]].concat(q.slice(1))) : null;
-    if(!lots0){ P._homeMiss = (P._homeMiss || 0) + 1; let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; } best.corners(); lots0 = best.got; }
+    if(!lots0){ P._homeMiss = (P._homeMiss || 0) + 1; let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; } if(!b.strand) best.corners(); lots0 = best.got; }
     const rec = { b, hood, sig, lots: lots0, homes: [], plants: [], dress: null }, takenAll = near.slice(); for(const q of lots0){ const L = lotOf(q); L.put(rec.homes); takenAll.push(...L.Q); }
     out.push(...rec.homes); recs.push(rec);
     /* (its yards, its garden and its draw order: when he first comes near it, planDress) */
@@ -293680,7 +293772,7 @@ function planHomes(grid){
     planYards(got, takenAll, inside, apart, S, mulberry32(seed ^ 0x7a2d));
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
     const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = rec.plants, lots = takenAll, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
-    for(let t = Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
+    for(let t = b.strand ? 0 : Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
       if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
       const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
       mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }
@@ -293697,7 +293789,7 @@ function planHomeSig(b, near, over, S, overs){
   for(const L of [b.poly].concat(near, over.map(k => k.poly))) for(const p of L){ add(p[0]); add(p[1]); }
   for(const f of b.fr){ add(f.ox); add(f.oy); add(f.len); }
   for(const o of overs){ add(PLAN_HOMES.flyover); for(const p of o.pts) { add(p[0]); add(p[1]); } }
-  for(const n of S.one.concat(S.two)){ add(n); add(LIB.get(n).ww); } add(S.paint.length); if(S.gap) add(S.gap.join()); add([HM.bow, HM.cornerBow, HM.gap, HM.step, HM.two, HM.twos, HM.small, HM.full, HM.deals].join());
+  for(const n of S.one.concat(S.two)){ add(n); add(LIB.get(n).ww); } add(S.paint.length); if(S.gap) add(S.gap.join()); if(S.mix !== undefined) add(S.mix + (S.bare ? 1 : 0)); add([HM.bow, HM.cornerBow, HM.gap, HM.step, HM.two, HM.twos, HM.small, HM.full, HM.deals].join());
   return h;
 }
 /* the blocks round a point (dressed), and the houses in them */
@@ -293824,9 +293916,9 @@ function planHomeDrives(grid){
   const P = grid.plan; if(P._homeDrives) return P._homeDrives;
   const out = [], kerbs = plKit(P).kerbs;
   for(const h of planHomes(grid).list){ if(!h.host && !LIB.get(h.lib).ownGarage) continue;
-    const { e, u } = h, D = planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
+    const { e, u } = h, sea = h.blk.strand, D = sea ? strandDriveOf(grid, e, u.start, h.lib) : planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
     const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
-    plDriveCut(kerbs, K(al0), K(al1));
+    if(!sea) plDriveCut(kerbs, K(al0), K(al1));   // (the coast street's kerb opens for a drive off this list, as North Sunset Shore's)
     out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
   }
   return (P._homeDrives = out);
