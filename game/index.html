@@ -299521,13 +299521,20 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
-  if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]);
-    pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
-    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); }
+  if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]); }
+  /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
+  const pack = () => { if(front) return; pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
+    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); };
+  if(!o.world) pack();
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
-  if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by, zc + 5.5, 3.4, 0x3a3e44); dot(8.2, by, zc + 5.5, 2.7, 0xf4efe0);
-    if(cut || zc + 5.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by, zc + 5.5), c1 = P3(8.25, by - 1.8, zc + 6.8); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
-  if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world) wArm(eyeY);
+  if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.15, by + 5, zc + 4.5, 2.7, 0x3a3e44); dot(8.2, by + 5, zc + 4.5, 2.1, 0xf4efe0);
+    if(cut || zc + 4.5 + dz >= zc + 0.5){ const c0 = P3(8.25, by + 5, zc + 4.5), c1 = P3(8.25, by + 3.6, zc + 5.5); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
+  /* HIS BANDANA (the western miner: Sir, 2026-12-31): a red band round the top of his body and its point down his chest -- a ring, only the faces
+     turned to the eye, never a lid over him */
+  { const RD = [0xd4472f, 0xb03826, 0x8f2c1e], O = [[8, -7.5], [8, 7.5], [5.5, 10], [-5.5, 10], [-8, 7.5], [-8, -7.5], [-5.5, -10], [5.5, -10]].map(([x, y]) => [x*1.025, by + y*1.02]), z0 = zc + 10, z1 = zc + 13.2;
+    O.forEach((p, i) => { const q = O[(i + 1) % 8], nx = q[1] - p[1], ny = -(q[0] - p[0]); if(!vis(nx, ny, 0)) return; mark([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], nx > 0.1 ? RD[0] : nx < -0.1 ? RD[2] : RD[1]); });
+    if(front){ mark([[8.25, by - 6.5, z0 + 0.5], [8.25, by + 5.5, z0 + 0.5], [8.25, by - 0.5, zc + 3.5]], RD[0]); mark([[8.28, by - 1.5, z0 + 0.3], [8.28, by + 2.5, z0 + 0.3], [8.28, by - 0.3, zc + 5.8]], RD[1]); } }
+  if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world){ wArm(eyeY); pack(); }
   const head = () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
   if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
