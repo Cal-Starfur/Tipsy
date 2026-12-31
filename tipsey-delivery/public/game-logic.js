@@ -292037,6 +292037,19 @@ function frCrowd(o){
   return C; }
 /* the rides' marks on a map: T a world point to the map's, c its canvas */
 function frMarks(c, T){ for(const R of FAIR_RIDES) for(const [x, y, hu, hv, yaw, col] of R.map || []){ const F = frFrame(x, y, yaw || 0); c.beginPath(); [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].forEach((p, i) => { const q = T(...F.at(p[0], p[1])); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.fillStyle = col; c.fill(); } }
+/* THE FAIR AFTER DARK (Sir, 2026-12-31: "does it run at night? If so it will need lights"): a warm pool of light over each ride, stand and gate while the
+   fair is open. The night's tint lies over the bulbs, so the whitest of them came out blue-grey: this wash is above the tint, soft at its edge (the rides' go down in the half hour after they shut, as the last people go home; the path lamps burn all night), over all
+   that stands in it -- the bulbs, the people, the ground, him. One picture each (a soft disc, added), only those on the screen.
+   [x, y, the height it is centred at, half across, half up (world units, before the view's slant), strength, colour] */
+const FAIR_WASH = { col: 0xffb45e, at: [[53330, 3080, 520, 1000, 1350, 0.5], [53250, 4700, 130, 640, 760, 0.55], [50800, 5330, 130, 620, 700, 0.5], [49850, 3250, 430, 900, 850, 0.42], [50250, 4450, 300, 700, 900, 0.4], [51000, 4100, 160, 420, 900, 0.3], [50750, 1290, 220, 640, 900, 0.55], [52250, 3925, 120, 700, 800, 0.5],
+    [54760, 3900, 90, 720, 760, 0.42], [54760, 4650, 90, 720, 760, 0.42], [54740, 5450, 90, 720, 760, 0.42], [55700, 5000, 90, 760, 1050, 0.42], [54370, 1500, 120, 720, 900, 0.42],
+    [53240, 6420, 190, 560, 560, 0.42], [51440, 520, 170, 480, 520, 0.4], [56560, 5020, 170, 440, 520, 0.4], [51420, 5440, 60, 330, 300, 0.25], [49900, 1130, 60, 360, 320, 0.28]], rides: 0, img: null, sc: null };
+SEASON_HOOKS.tick.push(scene => { const F = FAIR_WASH, nl = scene._inside || !fwOn() ? 0 : nightLevel(), h = walkinClockHour(), rides = h < 10 ? 0 : Math.max(0, Math.min(1, (22.6 - h)*2)), on = nl > 0.02 && scene.visWorldPt(FAIR.at[0] - 400, FAIR.at[1] - 1200, 4600, 900);
+  if(!on){ if(F.img && F.shown){ for(const m of F.img) m.setVisible(false); F.shown = false; } return; }
+  if(!F.lamps){ F.lamps = true; F.rides = F.at.length; const f = fairOf(scene.route.grid.plan); if(!f.lamps) edgeSite(edgeLand().find(E => E.id === "fair")); for(const [x, y] of f.lamps || []) F.at.push([x, y, 90, 215, 330, 0.36]); }   // (the path lamps, each its own small one)
+  if(!F.img || F.sc !== scene){ F.sc = scene; if(!scene.textures.exists("fairwash")){ const n = 128, t = scene.textures.createCanvas("fairwash", n, n), c = t.getContext(), G = c.createRadialGradient(n/2, n/2, 0, n/2, n/2, n/2); for(let i = 0; i <= 12; i++){ const u = i/12; G.addColorStop(u, "rgba(255,255,255," + (Math.pow(Math.cos(u*Math.PI/2), 2)).toFixed(3) + ")"); } c.fillStyle = G; c.fillRect(0, 0, n, n); t.refresh(); }
+    F.img = F.at.map(() => { const m = scene.add.image(0, 0, "fairwash").setBlendMode(Phaser.BlendModes.ADD).setTint(F.col).setVisible(false); scene.children.moveBelow(m, scene.gGlow); return m; }); }
+  F.shown = true; const K = scene.K; F.at.forEach(([x, y, z, rx, ry, a], i) => { const m = F.img[i], k = i < F.rides ? rides : 1, v = k > 0 && scene.visWorldPt(x, y, rx*1.4, z + ry); m.setVisible(v); if(!v) return; const p = scene.W(x, y, z); m.setPosition(p.x, p.y).setDisplaySize(2.83*rx*K, 1.41*ry*K).setAlpha(a*nl*k); }); });
 /* ==================== FAIR: THE ROLLER COASTER ==================== */
 /* On the west lawn: a wooden coaster, a closed loop of about 7,300 round, run clockwise: out of the station west, up the chain lift north, a dip and round the banked far
    turn high up at the west end, down the first drop beside the midway (toward the eye), over the hills down the east side by the walk and in on the brakes. CST.pts the plan's line
