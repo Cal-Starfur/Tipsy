@@ -291642,6 +291642,138 @@ function frMarks(c, T){ for(const R of FAIR_RIDES) for(const [x, y, hu, hv, yaw,
 /* ==================== FAIR: THE ROLLER COASTER ==================== */
 /* ==================== (end: the roller coaster) ==================== */
 /* ==================== FAIR: THE SWING RIDE ==================== */
+/* A chair-o-plane: a painted tower, a striped canopy turning on it, sixteen chairs on pairs of chains in two rings (FSW.r0: eight out, eight in between them).
+   A chair's swing is the true one for the turn it is making (fswPhi: tan of the lean = w*w*r/g, r the chair's own distance out as it swings), and its rider turns
+   with it: the chains' frame is the body's (pose.roll), so a hand laid on a chain stays on it. A lot walks in by the south gate, each to a chair of their own,
+   goes round (FSW.up + FSW.go + FSW.dn), gets down when they are ready and strolls out by the east gap, and the next lot goes in.
+   FSW_ST: ph 'load' | 'run' | 'off', t ms into it, ang the turn, w its rate (rad/s), ch who has each chair: { P, p, m: 'walk' | 'in' | 'ride' | 'sat' | 'out' | 'go' | 'by', b 0 stood .. 1 sat, way, s } */
+const FSW = { x: 50750, y: 1290, n: 8, r0: [135, 85], zh: 438, L: 388, hw: 20, cb: 5, g: 715, w: 1.08, up: 8000, go: 11000, dn: 9000, rail: 352, Rc: 180, zv: 408, ze: 446, zt: 522, ring: 222, hop: 800, sides: 16,
+  col: [0xc8342a, 0x2f6fb0, 0xe8b23a, 0x3f8a4a, 0x7e3f8a, 0xe07a2c, 0x2a8f96, 0xb8326a], pan: [0x2f6fb0, 0xc8342a, 0x2a8f96, 0x7e3f8a] };
+const FSW_ST = { ph: 'load', t: 0, ang: 0.2, w: 0, back: 0, phi: [0, 0], ch: Array(16).fill(null) };
+/* the lean of a ring's chairs at a turn of w: out from the tower till the chains' pull and the turn's agree */
+function fswPhi(r0, w){ let lo = 0, hi = 1.3; for(let k = 0; k < 18; k++){ const m = (lo + hi)/2; Math.tan(m) > w*w*(r0 + (FSW.L - 14)*Math.sin(m))/FSW.g ? hi = m : lo = m; } return (lo + hi)/2; }
+const fswAng = i => FSW_ST.ang + (i % FSW.n + (i >= FSW.n ? 0.5 : 0))/FSW.n*Math.PI*2, fswRing = i => i >= FSW.n ? 1 : 0;
+/* chair i's own frame: a out from the tower, b the way it goes, h up the chains from its seat */
+function fswAt(i){ const t = fswAng(i), ph = FSW_ST.phi[fswRing(i)], c = Math.cos(t), s = Math.sin(t), cp = Math.cos(ph), sp = Math.sin(ph), r0 = FSW.r0[fswRing(i)];
+  return (a, b, h) => { const r = r0 + (FSW.L - h)*sp + a*cp; return [FSW.x + c*r - s*b, FSW.y + s*r + c*b, FSW.zh - (FSW.L - h)*cp + a*sp]; }; }
+/* a box in any frame of its own (at(a, b, h) the world's point): the faces the eye sees */
+function fswBox(scene, g, at, a0, a1, b0, b1, h0, h1, col, no){ const P = [[a0, b0, h0], [a1, b0, h0], [a1, b1, h0], [a0, b1, h0], [a0, b0, h1], [a1, b0, h1], [a1, b1, h1], [a0, b1, h1]].map(p => { const q = at(p[0], p[1], p[2]); const w = scene.W(q[0], q[1], q[2]); w._x = q[0] - q[1]; return w; });
+  for(const f of FSW_FACES){ if(no === f[4]) continue; const p = P[f[0]], q = P[f[1]], r = P[f[2]], s = P[f[3]]; if((q.x - p.x)*(s.y - p.y) - (q.y - p.y)*(s.x - p.x) <= 0) continue;
+    scene.quadOn(g, [p, q, r, s], f[4] === 't' ? col : _pdk(col, 0.8 + (p.x + q.x + r.x + s.x < P[0].x + P[1].x + P[2].x + P[3].x ? 0.1 : -0.08))); } }
+const FSW_FACES = [[0, 1, 5, 4, 'b0'], [1, 2, 6, 5, 'a1'], [2, 3, 7, 6, 'b1'], [3, 0, 4, 7, 'a0'], [4, 5, 6, 7, 't']];
+/* a round thing on the tower's middle, from r0 at z0 to r1 at z1 in N flats: the ones toward the eye */
+function fswDrum(scene, g, r0, z0, r1, z1, N, a0, col, m){ const at = (r, t, z) => scene.W(FSW.x + r*Math.cos(t), FSW.y + r*Math.sin(t), z); for(let i = 0; i < N; i++){ const t0 = a0 + i/N*Math.PI*2, t1 = a0 + (i + 1)/N*Math.PI*2, k = m || 0, p = at(r0, t0 + (t1 - t0)*k, z0), q = at(r0, t1 - (t1 - t0)*k, z0); if(p.x <= q.x) continue; const c = col(i); if(c == null) continue; const tm = (t0 + t1)/2;
+    scene.quadOn(g, [p, q, at(r1, t1 - (t1 - t0)*k, z1), at(r1, t0 + (t1 - t0)*k, z1)], _pdk(c, 0.8 + 0.15*Math.sin(tm - 0.3))); } }
+const fswDisc = (scene, r, z, N, a0) => Array.from({ length: N }, (_, i) => scene.W(FSW.x + r*Math.cos((a0 || 0) + i/N*Math.PI*2), FSW.y + r*Math.sin((a0 || 0) + i/N*Math.PI*2), z));
+/* the rail's corners, a flat to the south and one to the east for the ways in and out */
+const fswPost = k => { const t = Math.PI/FSW.sides*(2*k + 1), r = FSW.rail/Math.cos(Math.PI/FSW.sides); return [FSW.x + r*Math.cos(t), FSW.y + r*Math.sin(t)]; };
+const FSW_Q = frCrowd({ name: 'The swing ride', where: "the fairgrounds' swing ride, 10 to 10: the queue at its south gate, and those coming and going", at: [FSW.x, FSW.y, 620, 620], max: 7, every: 3200, gap: 78,
+  size: () => Math.random() < 0.22 ? 1 : 2, kid: () => Math.random() < (walkinClockHour() >= 17 ? 0.2 : 0.55), hidden: (x, y) => Math.hypot(x - FSW.x, y - FSW.y) < FSW.rail + 6,
+  homes: [[[51270, 1640], [51390, 1130], [52300, 1130], [53300, 1130], [53880, 1360], [53890, 2230]], [[51290, 1840], [51240, 2000], [50650, 2590], [49800, 2160]], [[51290, 1840], [51240, 2000], [50760, 2520], [51900, 2890], [51850, 3600], [51780, 4300]], [[51290, 1840], [51240, 2000], [50760, 2520], [51900, 2890], [53260, 3650]]],
+  line: [[51230, 1716], [51120, 1706], [50760, 1706]] });
+/* a way round the outside of the chairs, from p to the angle and distance of its end */
+function fswWay(p, t1, r1, last){ const L = [{ x: p.x, y: p.y }], t0 = Math.atan2(p.y - FSW.y, p.x - FSW.x), d = clWrap(t1 - t0), n = Math.max(1, Math.ceil(Math.abs(d)/0.28)); for(let k = 0; k <= n; k++) L.push({ x: FSW.x + FSW.ring*Math.cos(t0 + d*k/n), y: FSW.y + FSW.ring*Math.sin(t0 + d*k/n) }); if(last) L.push(last); else L.push({ x: FSW.x + r1*Math.cos(t1), y: FSW.y + r1*Math.sin(t1) }); return clWayLen(L.filter((q, i) => !i || Math.hypot(q.x - L[i - 1].x, q.y - L[i - 1].y) > 1)); }
+const fswFoot = c => { const q = clWayAt(c.way, c.s), a = clWayAt(c.way, Math.max(0, c.s - 16)), b = clWayAt(c.way, Math.min(c.way.L, c.s + 16)); return { x: (a.x + 2*q.x + b.x)/4, y: (a.y + 2*q.y + b.y)/4, z: 0, th: Math.atan2(b.y - a.y, b.x - a.x) }; };
+function fswTick(scene){
+  const S = FSW_ST, r = FSW_Q.tick(scene); if(!r){ if(S.ch.some(Boolean) || S.w){ S.ch.fill(null); S.ph = 'load'; S.t = 0; S.w = 0; S.phi = [0, 0]; } return; }
+  const { dt } = r, busy = m => S.ch.some(c => c && m.includes(c.m));
+  if(r.fresh){ S.ch.fill(null); for(let free = 12 + Math.floor(Math.random()*5); free > 0;){ const P = FSW_Q.party(); if(P.who.length > free) P.who.length = free; const q = fswSeats(P.who.length); P.who.forEach((p, n) => { S.ch[q[n]] = { P, p, m: 'ride', b: 1 }; }); free -= P.who.length; } S.ph = 'run'; S.t = FSW.up*0.6 + Math.random()*FSW.go; }
+  S.t += dt; S.back -= dt;
+  if(S.ph === 'run'){ const e = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }; S.w = FSW.w*Math.min(e(S.t/FSW.up), e((FSW.up + FSW.go + FSW.dn - S.t)/FSW.dn)); S.ang = (S.ang + S.w*dt/1000) % (Math.PI*2); S.phi = [fswPhi(FSW.r0[0], S.w), fswPhi(FSW.r0[1], S.w)];
+    if(S.t >= FSW.up + FSW.go + FSW.dn){ S.ph = 'off'; S.t = 0; S.w = 0; S.phi = [0, 0]; for(const c of S.ch) if(c){ c.m = 'sat'; if(c.P.go == null) c.P.go = 500 + Math.random()*11000; c.wait = c.P.go + Math.random()*900; } } return; }
+  const step = c => { c.s = Math.min(c.way.L, c.s + c.P.v*dt); return c.s >= c.way.L - 0.5; };
+  S.ch.forEach((c, i) => { if(!c) return;
+    if(c.m === 'walk'){ if((c.wait -= dt) <= 0 && step(c)){ c.m = 'in'; c.b = 0; } }
+    else if(c.m === 'in'){ if((c.b += dt/FSW.hop) >= 1){ c.b = 1; c.m = 'ride'; } }
+    else if(c.m === 'sat'){ if((c.wait -= dt) <= 0) c.m = 'out'; }
+    else if(c.m === 'out'){ if((c.b -= dt/FSW.hop) <= 0){ c.b = 0; c.m = 'go'; const P = c.P; if(!P.ex){ const o = (Math.random() - 0.5)*24; P.ex = [[FSW.x + 244 + Math.random()*50, FSW.y + (Math.random() - 0.5)*150], [FSW.x + 330, FSW.y + o], [FSW.x + 400, FSW.y + o], [FSW.x + 452, FSW.y + 70]]; P.path = clWayLen(P.ex.map(q => ({ x: q[0], y: q[1] }))); P.s = 0; for(const p of P.who) p.lag = 0; }
+        const a = fswAng(i), st = fswStand(i), q = FSW_Q.foot(P, c.p); c.way = fswWay({ x: st.x, y: st.y }, 0, 0, { x: q.x, y: q.y }); c.way = clWayLen([{ x: st.x, y: st.y }].concat(c.way.slice(1))); c.s = 0; } }
+    else if(c.m === 'go'){ if(step(c)) c.m = 'by'; } });
+  /* (a party that is all by the way out goes on, together) */
+  for(const c of S.ch.slice()) if(c && c.m === 'by' && S.ch.every(d => !d || d.P !== c.P || d.m === 'by')){ const P = c.P, k = P.ex; for(let i = 0; i < 16; i++) if(S.ch[i] && S.ch[i].P === P) S.ch[i] = null; P.ex = P.go = null; FSW_Q.off(P, k, 0); }
+  if(S.ph === 'off'){ if(!S.ch.some(Boolean)){ S.ph = 'load'; S.t = 0; } return; }
+  /* the next lot: let in a party at a time while there are chairs for them; off when the queue has done */
+  for(const P of FSW_Q.on.slice()) if(P.here && P.seats){ FSW_Q.gone(P); P.seats.forEach((i, k) => { const p = P.who[k], q = FSW_Q.foot(P, p); S.ch[i] = { P, p, m: 'walk', b: 0, s: 0, wait: k*250, way: fswWay(q, fswAng(i), FSW.r0[fswRing(i)] + 34) }; }); P.seats = null; }
+  const held = FSW_Q.on.reduce((n, P) => n + (P.seats ? P.seats.length : 0), 0), free = 16 - S.ch.filter(Boolean).length - held, H = r.want && FSW_Q.head();
+  if(H && H.who.length <= free){ if(S.back <= 0){ S.back = 700; H.seats = fswSeats(H.who.length); FSW_Q.take(H, [[FSW.x, FSW.y + 384], [FSW.x, FSW.y + 285]]); S.t = Math.min(S.t, 6000); } return; }
+  if(held || busy(['walk', 'in']) || !S.ch.some(Boolean)) return;
+  if(S.t > 2500 && (H || !r.want || free < 2 || S.t > 9000)){ S.ph = 'run'; S.t = 0; }
+}
+/* n chairs nobody has, side by side where there are any */
+function fswSeats(n){ const S = FSW_ST, held = new Set(FSW_Q.on.flatMap(P => P.seats || [])), f = Array.from({ length: 16 }, (_, i) => i).filter(i => !S.ch[i] && !held.has(i)), a = f[Math.floor(Math.random()*f.length)], d = i => { const p = fswAng(i), q = fswAng(a), r = FSW.r0[fswRing(i)], s = FSW.r0[fswRing(a)]; return Math.hypot(r*Math.cos(p) - s*Math.cos(q), r*Math.sin(p) - s*Math.sin(q)); }; return f.sort((p, q) => d(p) - d(q)).slice(0, n); }
+SEASON_HOOKS.tick.push(fswTick);
+/* where they stand to get on to chair i */
+function fswStand(i){ const t = fswAng(i), r = FSW.r0[fswRing(i)] + 34; return { x: FSW.x + r*Math.cos(t), y: FSW.y + r*Math.sin(t), z: 0, th: t + Math.PI }; }
+/* one on a chair: hips on its seat, both hands closed on the chains, over their shoulders */
+const fswHip = B => 4 + B.legW*0.8, fswGrip = B => fswHip(B) + B.torsoH - 1 + 7;
+function fswRider(scene, g, i, c, part){
+  const L = c.p.L, B = L.build, ph = FSW_ST.phi[fswRing(i)], t = fswAng(i), at = fswAt(i), h = at(0, 0, fswHip(B)), cr = Math.cos(ph), sr = Math.sin(ph), da = -12 + 12*cr - B.legH*sr, dz = 12*sr + B.legH*cr, q = armsPut(B, FSW.hw, FSW.cb, 7, 0, true);
+  const sit = { sit: B.legH, roll: ph, lift: [q[0], q[0]], bend: [q[1], q[1]], armOut: [q[2], q[2]], at: 'chains', clasp: true, noShadow: true }; if(part) sit.part = part;
+  const x = h[0] - Math.cos(t)*da, y = h[1] - Math.sin(t)*da, z = h[2] - dz; if(c.b >= 1){ frDraw(scene, g, L, x, y, z, t + Math.PI/2, false, sit); return; }
+  const f = fswStand(i), b = Math.max(0, c.b), e = b*b*(3 - 2*b), th0 = c.m === 'in' ? t + Math.PI : t; frDraw(scene, g, L, f.x + (x - f.x)*e, f.y + (y - f.y)*e, z*e + 7*Math.sin(Math.PI*e), th0 + clWrap(t + Math.PI/2 - th0)*Math.min(1, e*1.6), false, e > 0.6 ? sit : { legs: [[0.2*e, 0.5*e], [0.9*e, 1.1*e]] }); }
+/* chair i, whoever is on it, its chains: the far one, the seat, them, the near one let through their fist */
+function fswChair(scene, g, i){
+  const c = FSW_ST.ch[i], at = fswAt(i), K = scene.K, W = (a, b, h) => { const q = at(a, b, h); return scene.W(q[0], q[1], q[2]); }, col = FSW.col[(i + (i >= 8 ? 4 : 0)) % 8], on = c && c.b > 0, sat = c && c.b >= 1;
+  const o = W(0, 0, 0), nearA = W(10, 0, 0).y > o.y ? 1 : -1, face = W(0, 10, 0).y > o.y, hold = sat ? fswGrip(c.p.L.build) : 0;
+  const run = (a, h0, h1) => { const p = W(a, FSW.cb, h0), q = W(a, FSW.cb, h1); g.lineStyle(Math.max(1, 2.6*K), 0x5e666d, 1); g.lineBetween(p.x, p.y, q.x, q.y); g.lineStyle(Math.max(0.6, 1*K), 0xd4dade, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  const pan = () => { fswBox(scene, g, at, -FSW.hw, FSW.hw, -13, 15, -5, 0, col); }, back = () => { fswBox(scene, g, at, -FSW.hw, FSW.hw, -17, -13, -5, 24, _pdk(col, 0.96)); fswBox(scene, g, at, -FSW.hw, FSW.hw, -17.3, -12.7, 24, 27, 0xf4ead2); };
+  const arm = a => fswBox(scene, g, at, a - 1.6, a + 1.6, -13, 15, 0, 9, _pdk(col, 0.9)), bar = () => fswBox(scene, g, at, -FSW.hw, FSW.hw, 15, 17.5, 15, 18, 0xe8c96a), post = a => { const p = W(a, 16, 0), q = W(a, 16, 16); g.lineStyle(Math.max(1, 2*K), 0xe8c96a, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  run(-nearA*FSW.hw, 0, FSW.L);
+  if(face){ back(); arm(-nearA*FSW.hw); pan(); if(on) fswRider(scene, g, i, c); post(-FSW.hw); post(FSW.hw); if(sat) bar(); arm(nearA*FSW.hw); }
+  else { if(sat){ bar(); post(-FSW.hw); post(FSW.hw); fswRider(scene, g, i, c, 'shins'); } arm(-nearA*FSW.hw); pan(); if(on) fswRider(scene, g, i, c, sat ? 'upper' : null); arm(nearA*FSW.hw); back(); }
+  if(hold){ run(nearA*FSW.hw, 0, hold - 3.5); run(nearA*FSW.hw, hold + 3.5, FSW.L); } else run(nearA*FSW.hw, 0, FSW.L);
+}
+/* the canopy as it is turned: the scallops, the painted boards round its edge, the striped roof, the crown on it */
+function fswCanopy(scene, g){
+  const N = 16, A = FSW_ST.ang, T = Math.PI*2, K = scene.K, at = (r, t, z) => scene.W(FSW.x + r*Math.cos(t), FSW.y + r*Math.sin(t), z), R = FSW.Rc, z0 = FSW.zv, z1 = FSW.ze;
+  for(let i = 0; i < 2*N; i++){ const t0 = A + i/N/2*T, t1 = A + (i + 1)/N/2*T, p = at(R, t0, z0 + 2), q = at(R, t1, z0 + 2); if(p.x <= q.x) continue; const c = _pdk(i % 2 ? 0xf4ead2 : FAIR.red, 0.84 + 0.12*Math.sin((t0 + t1)/2 - 0.3)); scene.quadOn(g, [p, q, at(R, t0 + (t1 - t0)*0.82, z0 - 9), at(R, (t0 + t1)/2, z0 - 13), at(R, t0 + (t1 - t0)*0.18, z0 - 9)], c); }
+  fswDrum(scene, g, R, z0, R, z1, N, A, () => 0x9c2620); fswDrum(scene, g, R + 0.4, z0 + 7, R + 0.4, z1 - 7, N, A, i => [0x9fcbe0, 0xf4ead2][i % 2], 0.09); fswDrum(scene, g, R + 0.7, z0 + 11, R + 0.7, z1 - 11, N, A, i => FSW.pan[i % 4], 0.3);
+  fswDrum(scene, g, R + 1, z0, R + 1, z0 + 4, 2*N, A, () => 0xe8c96a); fswDrum(scene, g, R + 5, z1 - 4, R + 5, z1 + 3, 2*N, A, () => 0xe8c96a);
+  const rr = R + 6; for(let i = 0; i < N; i++){ const t0 = A + i/N*T, t1 = A + (i + 1)/N*T, tm = (t0 + t1)/2, c = _pdk(i % 2 ? 0xf4ead2 : FAIR.red, 0.92 + 0.1*Math.sin(tm - 0.785)); scene.quadOn(g, [at(rr, t0, z1 + 3), at(rr, tm, z1 + 3), at(rr, t1, z1 + 3), at(34, t1, FSW.zt), at(34, t0, FSW.zt)], c); }
+  fswDrum(scene, g, 34, FSW.zt - 2, 38, FSW.zt + 16, 12, A, i => i % 2 ? 0xe8c96a : 0xc8342a); fswDrum(scene, g, 41, FSW.zt + 16, 41, FSW.zt + 19, 12, A, () => 0xe8c96a);
+  { const D = fswDisc(scene, 41, FSW.zt + 19, 12, A), ap = scene.W(FSW.x, FSW.y, FSW.zt + 40); for(let i = 0; i < 12; i++) scene.quadOn(g, [D[i], D[(i + 1) % 12], ap], _pdk(0x2f6fb0, 0.88 + 0.12*Math.sin(A + (i + 0.5)/12*T - 0.785))); const b = scene.W(FSW.x, FSW.y, FSW.zt + 45); g.fillStyle(0xe8c96a, 1); g.fillCircle(b.x, b.y, 7*K); g.fillStyle(0xfff2c0, 1); g.fillCircle(b.x - 2*K, b.y - 2*K, 2.4*K); }
+  for(const b of fswBulbs(scene)){ g.fillStyle(0xfff0c0, 1); g.fillCircle(b.p.x, b.p.y, 3*K); }
+}
+/* its bulbs, those the eye sees: round the edge, and up the roof's seams */
+function fswBulbs(scene){ const A = FSW_ST.ang, T = Math.PI*2, at = (r, t, z) => scene.W(FSW.x + r*Math.cos(t), FSW.y + r*Math.sin(t), z), out = []; for(let i = 0; i < 48; i++){ const t = A + i/48*T; if(at(FSW.Rc, t - 0.01, 0).x > at(FSW.Rc, t + 0.01, 0).x) out.push({ k: i, p: at(FSW.Rc + 6.5, t, FSW.ze) }); }
+  for(let i = 0; i < 16; i += 2) for(let j = 1; j < 5; j++){ const u = j/5; out.push({ k: i + j, up: true, p: at(FSW.Rc + 6 + (34 - FSW.Rc - 6)*u, A + i/16*T, FSW.ze + 4 + (FSW.zt - FSW.ze - 3)*u) }); } return out; }
+FAIR_RIDES.push({ id: 'swings', name: 'Swings', clear: [[FSW.x, FSW.y, 392, 392, 0], [51010, 1740, 330, 130, 0], [51170, 1330, 110, 120, 0]],
+  map: [[FSW.x, FSW.y, 330, 330, 0, "#e3d3a8"], [FSW.x, FSW.y, 330, 330, Math.PI/4, "#e3d3a8"], [FSW.x, FSW.y, 190, 190, 0, "#c8342a"], [FSW.x, FSW.y, 190, 190, Math.PI/4, "#c8342a"], [FSW.x, FSW.y, 70, 70, 0, "#f4ead2"]],
+  paint(s, g){ if(!s.visWorldPt(FSW.x + 200, FSW.y + 150, 900, 60)) return; const M = PARK_PATH.mats[0], q = (R, c, z) => { const p = R.map(v => s.W(v[0], v[1], z)); if(s.ptsOnScreen(p)) s.quadOn(g, p, c); };
+    for(const [d, c, z] of [[0, M.edge, 0.42], [14, M.top, 0.46]]){ const r = FSW.rail + 34 - d, D = fswDisc(s, r, z, 40); for(let i = 0; i < 40; i++) s.quadOn(g, [s.W(FSW.x, FSW.y, z), D[i], D[(i + 1) % 40]], c);
+      /* (its edge stops where the fair's path begins; its paving runs on into it) */
+      const strip = (x0, y0, y1, e0, e1) => { const n = 5; for(let i = 0; i < n; i++){ const u = i/n, v = (i + 1)/n, X = (w, e) => x0 + (e + (d ? 60 : 0) - x0)*w; q([[X(u, e0), y0 + d], [X(v, e0), y0 + d], [X(v, e1), y1 - d], [X(u, e1), y1 - d]], c, z); } };
+      strip(50520 + d, 1590, 1790, 51170, 51140); strip(51060, 1210, 1390, 51236, 51207); }
+    /* its floor: painted boards in rings, a line where the chairs hang */
+    for(const [r, c, z] of [[FSW.ring + 34, 0x7e2a22, 0.52], [FSW.ring + 28, 0xe8d9b0, 0.54], [FSW.ring - 2, 0xc9a26e, 0.56], [62, 0x7e2a22, 0.6]]){ const D = fswDisc(s, r, z, 40), o = s.W(FSW.x, FSW.y, z); for(let i = 0; i < 40; i++) s.quadOn(g, [o, D[i], D[(i + 1) % 40]], c); }
+    g.lineStyle(Math.max(1, 1.4*s.K), 0xa9834f, 1); for(let i = 0; i < 32; i++){ const t = i/32*Math.PI*2, a = s.W(FSW.x + 62*Math.cos(t), FSW.y + 62*Math.sin(t), 0.6), b = s.W(FSW.x + (FSW.ring - 2)*Math.cos(t), FSW.y + (FSW.ring - 2)*Math.sin(t), 0.6); g.lineBetween(a.x, a.y, b.x, b.y); } },
+  build(k){
+    const F = frFrame(FSW.x, FSW.y, 0), RED = FAIR.red, CR = FAIR.cream, G = 0xe8c96a, N = FSW.sides;
+    /* the tower: a stepped base, the column with its pictures and mirrors between gilt, the flare under the canopy */
+    k.put(FSW.x, FSW.y, 90, 460, (s, g) => { const d = (r0, z0, r1, z1, c, m) => fswDrum(s, g, r0, z0, r1, z1, 12, Math.PI/12, typeof c === 'number' ? () => c : c, m), top = (r, z, c) => s.quadOn(g, fswDisc(s, r, z, 12, Math.PI/12), c);
+      d(56, 0, 56, 12, 0x7e2a22); top(56, 12, 0xb8322a); d(48, 12, 48, 24, CR); top(48, 24, G); d(38, 24, 38, 64, RED); d(38.4, 30, 38.4, 58, i => i % 2 ? CR : 0x2f6fb0, 0.16); d(41, 64, 41, 70, G); top(41, 70, G);
+      d(35, 70, 35, 330, i => i % 2 ? 0xf4ead2 : 0xb8322a); for(const [a, b] of [[80, 150], [166, 236], [252, 322]]){ d(35.4, a, 35.4, b, G, 0.1); d(35.8, a + 4, 35.8, b - 4, i => i % 2 ? 0xa9d0de : FSW.pan[(i >> 1) % 4], 0.2); d(36, a + 10, 36, b - 34, i => i % 2 ? 0xd7ecf2 : 0xf0c860, 0.34); }
+      for(const z of [152, 238, 324]) d(38, z, 38, z + 8, G); d(35, 332, 66, 404, i => i % 2 ? CR : RED); }, FSW.x + FSW.y);
+    k.round(FSW.x, FSW.y, 56);
+    /* the rail, its two gaps; the short lengths that narrow the way out */
+    const Q = p => F.inv(p[0], p[1]); for(let j = 0; j < N; j++){ const a = fswPost(j), b = fswPost((j + 1) % N); if(j === 3) continue; if(j === N - 1){ const t = u => [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u]; frRail(k, F, Q(a), Q(t(0.16))); frRail(k, F, Q(t(0.84)), Q(b)); continue; } frRail(k, F, Q(a), Q(b)); }
+    /* its arch over the way in: two banded posts, the board between them in lengths */
+    const A = fswPost(4), B = fswPost(3), x0 = A[0], x1 = B[0], y = A[1], W3 = (x1 - x0)/3; for(const x of [x0, x1]){ const o = { x, y, yaw: 0 }; k.put(x, y, 40, 270, (s, g) => { fbBox(s, g, o, -11, 11, -11, 11, 0, 10, FAIR.cap); for(let i = 0; i < 6; i++) fbBox(s, g, o, -7, 7, -7, 7, 10 + i*39, 49 + i*39, i % 2 ? CR : RED); fbBox(s, g, o, -10, 10, -10, 10, 244, 250, G); const b = s.W(x, y, 259); g.fillStyle(G, 1); g.fillCircle(b.x, b.y, 9*s.K); }, x + y + 9); }
+    for(let i = 0; i < 3; i++){ const a = x0 + 7 + (x1 - x0 - 14)*i/3, b = x0 + 7 + (x1 - x0 - 14)*(i + 1)/3, o = { x: 0, y, yaw: 0 }, L = x1 - x0 - 14; k.put((a + b)/2, y, 40, 270, (s, g) => { fbBox(s, g, o, a, b, -5, 5, 180, 234, RED); fbBox(s, g, o, a, b, -7, 7, 234, 240, G); fbBox(s, g, o, a, b, -6, 6, 176, 180, G); const f = (p, q, z0, z1, c) => s.quadOn(g, [s.W(p, y + 5.6, z0), s.W(q, y + 5.6, z0), s.W(q, y + 5.6, z1), s.W(p, y + 5.6, z1)], c);
+        f(i ? a - 1 : a + 6, i === 2 ? b - 6 : b, 187, 228, CR); kwbWord(s, g, [x0 + 7, y + 5.8], [1, 0], [0, 1], 14, L - 14, 192, 223, "SWINGS", RED, [a - x0 - 7, b - x0 - 7]); for(let j = 0; j < 3; j++){ const c = s.W(a + (b - a)*(j + 0.5)/3, y, 244); g.fillStyle(0xfff0c0, 1); g.fillCircle(c.x, c.y, 3.4*s.K); } }, (a + b)/2 + y + W3/2 + 6); }
+    frBooth(k, F, -172, 412, 0x2f6fb0, CR);
+    /* solid: all inside the rail, and the booth */
+    const h0 = k.hit; k.hit = (x, y, R) => { const dx = x - FSW.x, dy = y - FSW.y; return Math.abs(dx) < 460 && Math.abs(dy) < 500 && (Math.hypot(dx, dy) < FSW.rail + 5 + R || Math.abs(dx + 172) < 38 + R && Math.abs(dy - 412) < 38 + R) || !!h0 && h0(x, y, R); };
+    /* what moves: the gates, the ones finding their chairs or going, the chairs each at its own place, the canopy over them */
+    k.live.push((s, vq) => { if(s._inside || !s.visWorldPt(FSW.x, FSW.y, 480, 620)) return; const S = FSW_ST, nl = nightLevel(), lit = nl > 0.05 && fwOpen(), open = S.ph !== 'run' && !!FSW_Q.key;
+      const leaf = (id, hx, hy, cx, cy, sg) => { const c = open ? Math.cos(sg*1.35) : 1, n = open ? Math.sin(sg*1.35) : 0, ex = hx + cx*c - cy*n, ey = hy + cx*n + cy*c, mx = (hx + ex)/2, my = (hy + ey)/2; vq.push({ depth: mx + my, fn: g => s.bcDraw(g, "fs|gate|" + id + (open ? "o" : "c"), mx, my, gb => { clFenPanel(s, gb, { x: hx, y: hy }, { x: ex, y: ey }, 6, 44); clFenPost(s, gb, hx, hy, 54); clFenPost(s, gb, ex, ey, 54); }) }); };
+      leaf('w', x0 + 9, y, W3*1.5 - 10, 0, -1); leaf('e', x1 - 9, y, -(W3*1.5 - 10), 0, 1); { const X = FSW.x + FSW.rail, h = (x1 - x0)*0.34; leaf('n', X, FSW.y - h, 0, h - 2, 1); leaf('s', X, FSW.y + h, 0, -(h - 2), -1); }
+      for(let i = 0; i < 16; i++){ const c = S.ch[i], q = fswAt(i)(0, 0, 0); vq.push({ depth: q[0] + q[1], fn: g => fswChair(s, g || s.g, i) }); if(c && c.b <= 0 && (c.m === 'walk' || c.m === 'go' || c.m === 'by')){ const f = fswFoot(c), mv = c.m === 'go' || c.m === 'walk' && c.wait <= 0; vq.push({ depth: f.x + f.y, fn: g => frDraw(s, g || s.g, c.p.L, f.x, f.y, 0, c.m === 'by' ? 0.2 + c.p.turn : f.th, mv, {}) }); } else if(c && c.b <= 0){ const f = fswStand(i); vq.push({ depth: f.x + f.y, fn: g => frDraw(s, g || s.g, c.p.L, f.x, f.y, 0, f.th, false, {}) }); } }
+      vq.push({ depth: FSW.x + FSW.y + 470, fn: g => { fswCanopy(s, g || s.g);
+        if(lit) s.glowInWorld((gg, fill) => { const K = s.K, ru = Math.floor(s.time.now/240), c = s.W(FSW.x, FSW.y, 0); fill(gg, 0xffc870, 0.09*nl); gg.fillEllipse(c.x, c.y, 2.83*(FSW.rail - 20)*K, 1.41*(FSW.rail - 20)*K); for(const b of fswBulbs(s)){ const on = (b.k + ru) % 3 !== 0; fill(gg, on ? 0xffc860 : 0xff7a4a, 0.32*nl); gg.fillCircle(b.p.x, b.p.y, 11*K); fill(gg, 0xfff0c8, (on ? 0.9 : 0.4)*nl); gg.fillCircle(b.p.x, b.p.y, 4*K); }
+          for(let j = 0; j < 9; j++){ const w = s.W(x0 + 7 + (x1 - x0 - 14)*(j + 0.5)/9, y, 244); fill(gg, 0xffd890, 0.35*nl); gg.fillCircle(w.x, w.y, 10*K); fill(gg, 0xfff4d0, 0.9*nl); gg.fillCircle(w.x, w.y, 3.6*K); } const p = (x, z) => s.W(x, y + 6, z); fill(gg, 0xffe2a0, 0.28*nl); gg.fillPoints([p(x0 + 13, 187), p(x1 - 13, 187), p(x1 - 13, 228), p(x0 + 13, 228)], true); }); } });
+    });
+  } });
 /* ==================== (end: the swing ride) ==================== */
 /* ==================== FAIR: THE BUMPER CARS ==================== */
 /* ==================== (end: the bumper cars) ==================== */
