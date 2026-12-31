@@ -6531,6 +6531,25 @@
 "deps": [],
 "status": "built",
 "note": ""
+},
+{
+"id": "fleet-amr-unlock-id",
+"title": "Warehouse robot's unlock id: FLEET.amr.unlock and FLEET_MISSIONS say number-4-builds, the mission that exists is kart-winner; make them one id so the robot can be earned when the lock flips",
+"spec": "docs/fleet-unlock-and-housing.md",
+"group": "Season 1: to build -- Fleet and missions",
+"deps": [],
+"status": "pending",
+"orig_group": "Fleet and missions"
+},
+{
+"id": "fleet-plan-decisions",
+"title": "Fleet unlock and housing plan (docs/fleet-unlock-and-housing.md): flip the lock now? one Fleet Yard at the airfield or a base per hood? boathouse next? mission order (Fire Watch and air taxi riders, or the ground missions)",
+"spec": "docs/fleet-unlock-and-housing.md",
+"group": "Waiting on your decision -- Needs Sir",
+"deps": [],
+"status": "blocked",
+"note": "decision",
+"orig_group": "Needs Sir"
 }
 ],
 "meta": {

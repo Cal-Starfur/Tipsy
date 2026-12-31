@@ -1,23 +1,24 @@
 # The Fleet: how it is unlocked and where it is housed (plan, 2026-11-11)
 
-Written for Sir after the fleet polish: every vehicle is drawn, wears his paint and has its own hit box (boats now have their own water dynamics too). What is left is the game around them. This does not replace `docs/fleet-redesign.md` (sections 3 to 5 stand: bays, the unlock ladder, the fleet in the world); it says where each of those stands today, what has moved since, and what to build and decide next. Nothing here is built.
+Written for Sir after the fleet polish (mission counts updated 2026-12-31): every vehicle is drawn, wears his paint and has its own hit box (boats now have their own water dynamics too). What is left is the game around them. This does not replace `docs/fleet-redesign.md` (sections 3 to 5 stand: bays, the unlock ladder, the fleet in the world); it says where each of those stands today, what has moved since, and what to build and decide next. Nothing here is built.
 
 ## 1. Where it stands
 
-**Unlocks.** `FLEET_TESTING` is on, so every vehicle is open. With it off, the ladder in section 4 of the redesign decides. 6 of its 16 missions exist:
+**Unlocks.** `FLEET_TESTING` is on, so every vehicle is open. With it off, the ladder in section 4 of the redesign decides. The game now has 49 missions (`MISSIONS`); 16 of them are the ladder's unlocking ids (`FLEET.<kind>.unlock`). Counted again 2026-12-31 from `FLEET_MISSIONS` and `MISSIONS`: **8 of the 16 are built and 7 are not; the 16th (`number-4-builds`) is built under another id.**
 
-| Built (6) | Unlocks |
+| Built (8) | Unlocks |
 |---|---|
 | Lighthouse Run | delivery drone |
 | Minding the Shop | Gideon |
 | Night Watch (after dark) | patrol robot |
 | The Getaway | robotaxi |
 | Sunset Salute (dusk) | shuttle, street sweeper |
-| Letters on the Hill (dusk) | heavy-lift drone |
+| Letters on the Hill (daytime now) | heavy-lift drone |
+| Harbour Survey (new since the first count) | survey boat |
+| Feeding Time (new since the first count) | water taxi |
 
-| Not built (10 missions, 10 vehicles) | Unlocks |
+| Not built (7 ids, 8 vehicles) | Unlocks |
 |---|---|
-| Number 4 Builds a Winner | warehouse robot |
 | Beach Fest | delivery pod |
 | Contest Day | garbage truck |
 | Topping Out | dump truck, forklift |
@@ -25,10 +26,10 @@ Written for Sir after the fleet polish: every vehicle is drawn, wears his paint 
 | Air mail to Mirador | delivery plane |
 | Fire Watch | air taxi |
 | Three lookout supply runs | cargo drone |
-| Harbour survey | survey boat |
-| Feeding Time | water taxi |
 
-The cargo bot and courier bot are open from the start. Saves: unlocks derive from `missionsCompleted`; each unlocking mission id must be in `TS_MISSIONS` (`tpcatalog.ts`) to reach the Reddit build. The six built ones are there.
+**An id mismatch to fix:** the warehouse robot's unlock is `number-4-builds` (`FLEET.amr.unlock` and `FLEET_MISSIONS`), but the mission that exists is Number 4 Builds a Winner under the id `kart-winner` (`MISSIONS`, `TS_MISSIONS`). With the lock flipped the robot could never be earned. One of the two ids has to change (queue item `fleet-amr-unlock-id`).
+
+The cargo bot and courier bot are open from the start. Saves: unlocks derive from `missionsCompleted`; each unlocking mission id must be in `TS_MISSIONS` (`tpcatalog.ts`) to reach the Reddit build. The eight built ones are there (and `kart-winner`).
 
 **Housing.** Every bay is switched off (`FLEET_BAYS_BUILT = false`, Sir 2026-11-05: "placed very poorly"). Defined, waiting to be re-sited (`FLEET_HALL_DEFS_ALL`): F2b boathouse (harbor basin), F3s and F3t road bays (Marina Parking), F4 heavy hall (airfield fuel farm), F5 site shed (Lagoon Market Hall), F7h hangar (Sun Deck Airfield). With no bay a vehicle starts at a charging station. Boats are now put on the harbor basin off the boathouse's front instead (`fleetBoatLaunchAt`). The planes have no hall and no kit at all (`planeHangar` is named in `FLEET` but not in `BAY_SPEC`), and no flight controller (P9).
 
@@ -60,8 +61,8 @@ Each: one kit change at a time, a screenshot in the world, and a perf pass (cach
 
 **Phase B: the planes' hangar.** A `planeHangar` kit (lanes 700 and 900 wide, big doors) beside F7h, and a taxi route to the field. Held until the planes have a flight controller (P9); until then the two planes stay parked in their lanes, door shut, unlocked but not drivable.
 
-**Phase C: the unlock ladder, mission by mission.** Turn `FLEET_TESTING` off once three missions that unlock something are playable (the redesign suggests Lighthouse Run, The Getaway, Night Watch: all three are built, so the lock can flip now). Locked cards read "Coming with <mission>" for the ten that are not built. Build the unbuilt missions in the order of what they hand over and what is ready:
-1. Harbour survey and Feeding Time (survey boat, water taxi: dynamics, water-only and boathouse all ready).
+**Phase C: the unlock ladder, mission by mission.** Turn `FLEET_TESTING` off once three missions that unlock something are playable (the redesign suggests Lighthouse Run, The Getaway, Night Watch: all three are built, and five more since, so the lock can flip now). Locked cards read "Coming with <mission>" for the eight vehicles whose missions are not built (after the amr id is fixed). Build the unbuilt missions in the order of what they hand over and what is ready:
+1. ~~Harbour survey and Feeding Time~~ built (survey boat, water taxi).
 2. Fire Watch (air taxi; the door and rider drawing exist, the riders are not wired).
 3. Air mail to Mirador, Three lookout supply runs (planes; after P9).
 4. Number 4, Beach Fest, Contest Day, Topping Out, Moving Day (the ground vehicles).
@@ -71,7 +72,7 @@ Each mission id goes into `TS_MISSIONS` with it.
 
 ## 3. Decisions for Sir
 
-1. **Flip the lock now?** Three missions are built; ten vehicles would show "Coming with ...". Or stay unlocked a while longer.
+1. **Flip the lock now?** Eight unlocking missions are built; eight vehicles would show "Coming with ...". Or stay unlocked a while longer.
 2. **One Fleet Yard at the airfield, or a base per hood?** The redesign spreads bases over every hood; only the Flats exists. This plan builds the Flats' four only.
 3. **Boats: build the boathouse next** (Phase A.1), or keep launching from the basin?
-4. **Mission order** in Phase C: boats first (ready) or air taxi first (riders)?
+4. **Mission order** in Phase C (the boats' missions are built now): Fire Watch and the air taxi's riders first, or a ground-vehicle mission (Beach Fest, Contest Day, Topping Out, Moving Day)?

@@ -362,6 +362,7 @@ graph LR
 ## Season 1: to build -- Fleet and missions
 - [?] `estate-pickup` Vittoria Brenta as a pickup: orders from the Brenta Palladian Estate to somewhere in town (the estate as a pickup place: its rug on the forecourt, the route generated from off the street grid, down Sierra Vista's road) (Vittoria's rug on the forecourt some days (about 3 in 10), taken into town through the gate. Test: ?estpick=1) [test](https://cal-starfur.github.io/Tipsy/tipsey-delivery/public/game.html?estpick=1) [Sir, 2026-12-01: "Vittoria Brenta could also be a pick up she has something she needs delivered to somewhere in town"]
 - [!] `fs-job` The fire house mission: opened by beating the Chief at the Hydrant Jump (tpProfile.fsJob, set in hjrWinPay). The station's own job for Tipsey, given at The Flats Fire Station (its walk-in, FS_IN) (needs Sir: Sir, 2026-12-28: "still not sure of we need to brainstorm it." What the fire house mission is -- who asks him, what is wrong, where he goes, what he brings back (the station, its room and the Hydrant Jump unlock are in)) [Sir, 2026-12-15: "Chief doesn't get tips so I think the challenge unlocks his skin and a fire house mission". What the mission is: to be decided with Sir.]
+- [ ] `fleet-amr-unlock-id` Warehouse robot's unlock id: FLEET.amr.unlock and FLEET_MISSIONS say number-4-builds, the mission that exists is kart-winner; make them one id so the robot can be earned when the lock flips [docs/fleet-unlock-and-housing.md]
 
 ## Season 1: to build -- Unlock: Season 1 build-out (in unlock order)
 - [?] `ul-snap` Slices snapped to whole plan blocks: a block is in the slice its middle is in (sliceCellAt/sliceCellOpen by block past the Flats), the lock line and its roadblocks on the streets between open and shut blocks; ?streets=0 keeps the squares [docs/unlock-plan.md]
@@ -536,6 +537,7 @@ graph LR
 ## Waiting on your decision -- Needs Sir
 - [!] `x1` Fleet lock flip; garage shows big vehicle on pick; pier access for Flats players (decision) [docs/state/HANDOFF.md]
 - [!] `x2` Region index follows the lock; Mirador developer; pier lamp + palm sizes (decision) [docs/state/HANDOFF.md]
+- [!] `fleet-plan-decisions` Fleet unlock and housing plan (docs/fleet-unlock-and-housing.md): flip the lock now? one Fleet Yard at the airfield or a base per hood? boathouse next? mission order (Fire Watch and air taxi riders, or the ground missions) (decision) [docs/fleet-unlock-and-housing.md]
 
 ## Waiting on your decision -- Brew & Bolt: Minding the Shop
 - [!] `bb-m2` Second Gideon / Brew & Bolt mission (story, giver, place, reward and window still to decide with Sir; Gideon is playable now, the shop and roof are built) (needs the story) [docs/kits/missions.md]
