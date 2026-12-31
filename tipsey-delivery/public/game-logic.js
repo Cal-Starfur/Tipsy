@@ -247824,7 +247824,7 @@ class WorldScene extends Phaser.Scene {
        of both ends in a mid tone (no seams), and nothing here has depth -- it is painter's order. For a piece that is a sleeve or ring round something drawn before it
        (a band on a crown, a boot over a shin) that hull is a flat plane painted across it. Such a piece takes fill = false here, { ring: true } or noTop in prism, and caps 0. */
     /* this._limbIn (a shoulder cap's inner faces, toward the body's middle (-side): inside the trunk, never seen -- painted, they lay on the chest beside the neck) */
-    const limb = (aC, p0, p1, ha, hb, col, colSide, taper = 1, caps = 3, fill = true) => {
+    const limb = (aC, p0, p1, ha, hb, col, colSide, taper = 1, caps = 3, fill = true, sl = 0) => {   // (sl: a steep taper's slope, its faces judged leaning in to its end)
       const db = p1[0] - p0[0], dh = p1[1] - p0[1], L = Math.hypot(db, dh) || 1, ub = db/L, uh = dh/L, nb = -uh, nh = ub;
       const ST = hullSteps(col, colSide), R = _HULL_RING, wa = ha*1.06, wp = hb*1.06, sees = seesL;
       const C = (q, e) => { const k = e ? taper : 1, P = e ? p1 : p0; let a = aC + q[0]*wa*k, h = P[1] + q[1]*wp*k*nh;
@@ -247843,7 +247843,7 @@ class WorldScene extends Phaser.Scene {
       if(fill){ const all = []; for(let i = 0; i < 8; i++){ all.push(C(R[i], 0)); all.push(C(R[i], 1)); } this.quadOn(g, convexHull(all), ST[3]); }
       for(let i = 0; i < 8; i++){
         const q0 = R[i], q1 = R[(i + 1) % 8], ma = q0[0] + q1[0], mp = q0[1] + q1[1];
-        if(!sees(ma, mp*nb, mp*nh) || ma*this._limbIn > 0.01) continue;
+        const ml = sl && sl*Math.hypot(ma, mp); if(!sees(ma, mp*nb + ml*ub, mp*nh + ml*uh) || ma*this._limbIn > 0.01) continue;
         const t = Math.abs(ma)/(Math.abs(ma) + Math.abs(mp));
         this.quadOn(g, [C(q0, 0), C(q1, 0), C(q1, 1), C(q0, 1)], ST[Math.round(t*8)]);
       }
@@ -247887,7 +247887,7 @@ class WorldScene extends Phaser.Scene {
     };
     const STR = { [-1]: stride(-1), [1]: stride(1) };
     const dz = wk ? shoeH - Math.min(STR[-1].A[1], STR[1].A[1]) + run*hipH*0.07*Math.abs(Math.cos(gAng)) : 0;
-    return { limb, ball, along, STR, wk, dz, LX };
+    return { limb, ball, along, STR, wk, dz, LX, eye };
   }
   /* pose (optional, the ballroom's guests: drawPartyGoer) --
        sit:  a seat's height over z; the hips on it, the thighs out level
@@ -248751,11 +248751,12 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     /* THE STRIDE (Sir, 2026-10-14: give the people the humanoid's walk): see gaitKit */
     const shoeH = Math.max(5, build.legH*0.13)*(pShoe && pShoe.platform ? 1.9 : 1);   // a platform boot's sole (the mall's goths)
     const runK = moving && pose && pose.run && !aidK ? pose.run : 0;   // (a jogger: see gaitKit's run, and the arms below)
-    const { limb: limb0, ball, along, STR, wk, dz: gdz, LX } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
+    const { limb: limb0, ball, along, STR, wk, dz: gdz, LX, eye: eyeK } = this.gaitKit(g, G, hipH, shoeH, walkPhase, moving && !this._personKick && !rides,   // (a kick stands still; a chair, a scooter rolls, no bob)
       (pShirt.c|0)*31 + (pPants.c|0)*17 + (pSkin.c|0)*7 + (pHair|0), aidK === 'walker' ? 0.55 : aidK === 'cane' ? 0.7 : aidK === 'crutches' ? 0.75 : 1, runK, pose && Array.isArray(pose.legs) ? { [-faceA]: pose.legs[0], [faceA]: pose.legs[1] } : pose && pose.legs);   // (a shorter step on an aid; pose.legs: posed, drawFallenHull; an array is [far, near], the climb's -- gaitKit reads it by side)
     dz = gdz;
     const limb = FK ? (aC, p0, p1, ha, hb, col, colSide, taper = 1, caps = 3, fill = true) => FK.tube([[aC, p0[0], p0[1], ha*1.06, hb*1.06], [aC, p1[0], p1[1], ha*1.06*taper, hb*1.06*taper]], col, { band: !fill }) : limb0;
-    if(FK){ FK.LX = LX; FK.rigid = !xf && !(pose && (pose.headTilt || pose.headTurn)); FB = this.folkBody(FK, { build, hipH, shoulderH, hash: hairHash, shoeH, lod: LOD, uniform, skin: pSkin.c, hair: hairPair.c, me: hairPair.me || null }); }
+    if(FK){ FK.LX = LX; FK.rigid = !xf && !(pose && (pose.headTilt || pose.headTurn || pose.pedal));   // (nor at a kart's pedals: seen from close to, his feet are looked down on from another side than his chest)
+      FB = this.folkBody(FK, { build, hipH, shoulderH, hash: hairHash, shoeH, lod: LOD, uniform, skin: pSkin.c, hair: hairPair.c, me: hairPair.me || null }); }
     /* THE SHOE (shoeOf): a kind a person -- the pair's own (pShoe.kind), the uniform's (shoeKind), the goths' platform, else
        off their seed (SHOES_M / SHOES_W). Built at the ankle A [b, h] from a sole, an upper on it and, for some, a toe forward,
        a heel block under the back, a cuff up the shin, a strap over a bare foot. Drawn before the leg, so the shin goes down
@@ -248774,10 +248775,10 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const up = !shop || K === 'boot' ? S.c : K === 'chelsea' ? (r1 < 0.35 ? S.c : SS_BOOTC[Math.floor(r2*SS_BOOTC.length)]) : r1 < (K === 'sandal' ? 0.3 : 0.45) ? S.c : PAL[Math.floor(r2*PAL.length)];
       const sole = K === 'boot' ? (r3 < 0.6 ? 0x2a2a2e : 0x4a3424) : !shop ? _pdk(S.c, 0.62) : K === 'chelsea' ? 0x2a2826 : r3 < 0.55 ? 0xf2f0ec : r3 < 0.72 ? 0xb8875a : r3 < 0.88 ? 0x2a2a2e : 0xe8dcc0;
       FB.shoe(aC, A, ph || 0, K, { up, sole, lace: K === 'sneaker' || K === 'hightop' || K === 'runner' ? (up > 0xb0b0b0 ? _pdk(up, 0.7) : 0xf2f0ec) : K === 'dress' || K === 'boot' ? _pdk(up, 0.6) : null }); };
-    const toeUp = pose && pose.pedal && pose.pedal.toe || 0, limbAt = limb;   // (at a kart's pedals the foot is tipped back on its heel, its sole against the pedal: kglSeat)
-    const footTurn = side => { if(sit != null) return toeUp; const SL = STR[side], sA = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]); return sA*Math.min(1, 0.25 + 0.75*Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4)))); };
+    const toeAt = side => { const t = pose && pose.pedal && pose.pedal.toe || 0; return Array.isArray(t) ? t[side > 0 ? 1 : 0] : t; }, limbAt = limb;   // (at a kart's pedals the foot is tipped back on its heel, its sole against the pedal: kglSeat)
+    const footTurn = side => { if(sit != null) return toeAt(side); const SL = STR[side], sA = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]); return sA*Math.min(1, 0.25 + 0.75*Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4)))); };
     const shoeOf = (aC, A, legW, legD, mode) => { if(FB){ if(mode !== 2) folkShoe(aC, A, footTurn(Math.sign(aC) || 1)); return; }   // mode 0: all of it (seated); 1: before the leg -- the sole (a flat slab the leg STANDS on: its top face must be under the leg) and, with his back to the eye, the toe (behind the leg); 2: over the leg -- the upper (a sleeve round the shin, from either side) and, facing the eye, the toe (nearer than the shin)
-      const late = mode === 2, tr = !toeUp ? null : p => { const c = Math.cos(toeUp), n = Math.sin(toeUp), b = p[0] - A[0], h = p[1] - A[1]; return [A[0] + b*c - h*n, A[1] + b*n + h*c]; }, limb = tr ? (a, p0, p1, ...r) => limbAt(a, tr(p0), tr(p1), ...r) : limbAt;
+      const late = mode === 2, toeUp = toeAt(Math.sign(aC) || 1), tr = !toeUp ? null : p => { const c = Math.cos(toeUp), n = Math.sin(toeUp), b = p[0] - A[0], h = p[1] - A[1]; return [A[0] + b*c - h*n, A[1] + b*n + h*c]; }, limb = tr ? (a, p0, p1, ...r) => limbAt(a, tr(p0), tr(p1), ...r) : limbAt;
       const b0 = A[0], h0 = A[1], S = pShoe, K = shoeKind, soleH = Math.max(1.5, shoeH*0.32), white = { c: _pmix(S.c, 0xf4f2ec, 0.78), dk: _pmix(S.dk, 0xd6d3ca, 0.65) };
       const sole = (bOff, hb, hh, col) => late ? 0 : limb(aC, [b0 + bOff, h0 - shoeH], [b0 + bOff, h0 - shoeH + hh], legW*1.25, hb, col.c, col.dk, 1, 3);
       const upper = (bOff, hb, hbot, htop, taper, col) => { if(mode === 1) return; if(late) LX.eps = 0.22; limb(aC, [b0 + bOff, hbot], [b0 + bOff, htop], legW*1.2, hb, col.c, col.dk, taper, late ? 0 : 1, !late); LX.eps = 0; };   // (drawn after the leg: no lid and NO silhouette fill -- it is a sleeve over the shin; the fill is a convex hull of both ends and painted a plane across the leg)
@@ -248960,16 +248961,26 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
          bike isn't biking"): the foot round the crank, the far one half a turn on; the knee where thigh and shin meet (the thigh its own length,
          the shin the rest of the leg's length), bent up and forward */
       if(pose.pedal){ const pd = pose.pedal, t = pd.ph + (side > 0 ? 0 : Math.PI), L1 = thL, L2 = build.legH - thL;   // (the leg its own length: not the seated shin, which is the seat's height)
-        A = [pd.c[0] + Math.cos(t)*pd.r, pd.c[1] + Math.sin(t)*pd.r];
+        A = [pd.c[0] + Math.cos(t)*pd.r + (pd.push ? pd.push[side > 0 ? 1 : 0] : 0), pd.c[1] + Math.sin(t)*pd.r];   // (push: how far each foot is out, a kart's pedal pressed)
         const dx = A[0], dy = A[1] - hC, d = Math.max(Math.abs(L1 - L2) + 0.5, Math.min(L1 + L2 - 0.5, Math.hypot(dx, dy))), ang = Math.atan2(dy, dx),
           al = Math.acos(Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2)/(2*L1*d))));
         Kp = [L1*Math.cos(ang + al), hC + L1*Math.sin(ang + al)]; }
       if(FB){ const W = legWear(), part = pose.part, cast = aid && aid.cast === side; if(cast) A = [thL + 22, hipH - shin*0.45];
-        const hf = bDir.x + bDir.y > -0.2 && !pose.astride ? (build.heavy ? 1 : 0.72)*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf], ph = pose.astride ? -0.15 : 0, C = dress ? { shin: dress.long ? dress.c : pSkin.c, thigh: pose.astride || dress.long ? dress.c : pSkin.c, bare: !dress.long } : W, draw = what => FB.leg(side, aC, aC, aC, H0, Kp, [A[0], A[1] - (W.bare ? 0 : 1.4)], { ...C, what, seat: true });
+        const hf = bDir.x + bDir.y > -0.2 && !pose.astride ? (build.heavy ? 1 : 0.72)*build.torsoD/2/thL : 0, H0 = [Kp[0]*hf, hC + (Kp[1] - hC)*hf], ph = pose.astride ? -0.15 : pose.pedal ? toeAt(side) : 0, C = dress ? { shin: dress.long ? dress.c : pSkin.c, thigh: pose.astride || dress.long ? dress.c : pSkin.c, bare: !dress.long } : W, draw = what => FB.leg(side, aC, aC, aC, H0, Kp, [A[0], A[1] - (W.bare ? 0 : 1.4)], { ...C, what, seat: true });
         if(cast){ limb(aC, [A[0], A[1] - 2], ext(Kp, A, -1), legW*1.3, legD*1.3, PLASTER.c, PLASTER.dk, 1.1); draw('thigh'); return; }
         if(part !== 'upper') folkShoe(aC, A, ph);
         if(dress && !pose.astride){ if(part !== 'upper' && !dress.long) draw(part === 'shins' ? 'shin' : 'all'); else if(part === 'shins') draw('shin'); if(side === nearSide && part !== 'shins') FB.lap(dress, H0, Kp, A); return; }
         if(part === 'upper') draw('thigh'); else if(part === 'shins') draw('shin'); else draw('all');
+        return; }
+      /* A ROBOT'S KNEE, SAT DOWN (Sir, 2026-12-31: "the knees on the robot have no joint"): thigh and shin stop short of it, each with its round end, and the joint shows between them, as Ironclad's does standing */
+      if(RB && !dress){ const lW = legW/1.15, lD = legD/1.15, MK = GD_MAKER[RB.frame], SC = MK && MK.shins === 'joint' ? jointP : pPants, hip = [0, hC], ks = ext(Kp, A, -4.2), kt = ext(Kp, hip, -4.2);
+        /* (each tapers into the joint -- Sir, 2026-12-31: "should the limbs taper into the joint?" -- the calf full at two thirds up, the thigh from a third above; an end that faces the eye goes under the joint, one turned away over it) */
+        const at = (p, q, t) => [p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t], F0 = [A[0], A[1] - 2], cf = at(F0, ks, 0.62), th = at(kt, hip, 0.4), P0 = pose.part, edge = (b, h) => (b*eyeK[1] + h*eyeK[2])/((Math.hypot(b, h)*Math.hypot(eyeK[0], eyeK[1], eyeK[2])) || 1) > 0.3 /* (edge on, the limb lies over the joint's side) */, shoe = m => shoeOf(aC, A, legW, legD, m),
+          shinN = () => { const lo = () => limb(aC, F0, cf, lW*0.9, lD*0.9, SC.c, SC.dk, 1.3, sU ? 2 : 3), up = () => limb(aC, cf, ks, lW*1.17, lD*1.17, SC.c, SC.dk, 0.68, 3, true, 0.32*lD*1.17/(0.38*Math.hypot(ks[0] - F0[0], ks[1] - F0[1]))); if(sU){ lo(); up(); } else { up(); lo(); } },
+          thigh = () => { const hi = () => limb(aC, th, hip, legW*1.08, legD*1.08, pPants.c, pPants.dk, 1.18/1.08, tU ? 1 : 3), lo = () => limb(aC, th, kt, legW*1.08, legD*1.08, pPants.c, pPants.dk, 0.72, 3, true, 0.28*legD*1.08/(0.4*Math.hypot(kt[0], kt[1] - hC))); if(tU){ hi(); lo(); } else { lo(); hi(); } },
+          knee = () => ball(aC, Kp, legW*0.88, legD*0.88, jointP.c, jointP.dk), sU = edge(Kp[0] - A[0], Kp[1] - A[1]), tU = edge(Kp[0], Kp[1] - hC), L = [];
+        if(P0 !== 'shins') L.push([tU ? 0 : 2, thigh]); if(P0 !== 'upper') L.push([sU ? 0 : 2, shinN]); L.push([1, knee]); if(faceB <= 0) L.reverse();
+        if(P0 !== 'upper') shoe(pose.pedal ? 1 : undefined); L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); if(P0 !== 'upper' && pose.pedal) shoe(2);
         return; }
       const thC = dress || pPants, shC = dress ? (dress.long ? dress : pSkin) : pPants;
       if(pose.part !== 'upper'){
@@ -250228,8 +250239,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        rather than painted on. Uses the hull's own box() so it inherits
        the same face-selection as everything else. */
     if(FB && uniform && uniform.vest){ const V = uniform.vest.c, zA = hipH + build.torsoH*0.1, zB = uniform.hivis ? shoulderH + 0.4 : shoulderH - build.torsoH*0.07;
-      FB.tBand(zA, zB, 1.0, 0.6, V, { n: 6 }); if(uniform.hivis) for(const zb of [hipH + build.torsoH*0.2, hipH + build.torsoH*0.5]) FB.tBand(zb, zb + 2.6, 1.15, 1.15, 0xd6dade, { noInk: true });
-      if(LOD === 0) FB.tStroke([[0, zA, 1.15], [0, (zA + zB)/2, 1.15], [0, zB - 2, 1]], 0.5, FK.tone(V).ink); }
+      FB.tBand(zA, zB, 1.0, 0.6, V, { n: 6 }); if(uniform.hivis) for(const zb of [hipH + build.torsoH*0.2, hipH + build.torsoH*0.5]) FB.tBand(zb, zb + 2.6, 1.15, 1.15, 0xd6dade, { noInk: true }); }   // (no line down its front: Sir, 2026-12-31, "lets not do these dark lines down the middle")
     else if(uniform && uniform.vest){
       /* (as wide as the body, 1.01: at 1.07 it reached out over the far arm, which hangs at the body's side, and left a sliver of its shoulder
          down the vest's edge -- Sir, 2026-11-20, "fix the shoulder scraps"; people_hull.js. It stands out front and back, 1.14, where nothing hangs) */
@@ -262171,8 +262181,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const S = this, keep = {};
     for(const k of ['g', 'botX', 'botY', 'botZ', 'drawAngle', 'roll', 'pitch', 'pitchPivot', 'yaw', 'tipT', 'tipDir', 'tipU', 'tipStartRoll',
                     'lidAng', 'lidHingeFlip', 'state', 'speed', 'wheelPhase', 'flagLean', 'tilt', 'stuckAmt', 'slide', 'hjFace', 'rightT',
-                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid', '_npcSteer']) keep[k] = S[k];
-    S._npcSus = o.sus || 0; S._npcSteer = o.steer || 0;
+                    '_landMs', '_land', '_xraySkip', '_gearWP', '_flagWind', '_flagT', 'blinkT', '_lidClacked', '_strip', '_npcSus', '_npcLid', '_npcSteer', '_npcPed']) keep[k] = S[k];
+    S._npcPed = o.ped || null; S._npcSus = o.sus || 0; S._npcSteer = o.steer || 0;
     S._npcLid = o.lid || null;   // (something carried on its lid, drawn after the body and before a near flag: none drawn today)   // (a rival's shocks: rivalSus)
     const skin = Object.assign({}, SKIN);
     for(const k of Object.keys(SKIN)) delete SKIN[k];
@@ -283393,7 +283403,7 @@ function rkStart(scene, id, drive){
   if(D.on && D.on.start) D.on.start(scene, ow, P, drive);
   if(drive) RK.line = { noSpin: !!D.racer, t: { x: ow.px, y: ow.py, yaw: ow.yaw, path: rkLineupPath(D, G.t, 't'), k: 0, to: G.t }, r: D.rival.from ? { x: D.rival.from.x, y: D.rival.from.y, yaw: D.rival.from.th, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } : { x: H.x, y: H.y, yaw: RK.hostTh[id] || H.th || 0, path: rkLineupPath(D, G.r, 'r'), k: 0, to: G.r } };
   else { owStandUpAt(scene, G.t.x, G.t.y, G.t.yaw); Object.assign(RK.rival, { x: G.r.x, y: G.r.y, th: G.r.yaw }); RK.line = null; if(D.himself) ; else if(D.dress) D.dress(); else raceSkinOn(D.skin, D.build); }   // (he races in the prize, on the rival's ride: raceSkinOn)
-  rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now; RK.lastN = 0; RK.greenAt = 0;
+  rkReset(P); RK.stage = drive ? 'lineup' : 'count'; RK.countT0 = scene.time.now + (!drive && KGL.on ? KGL_PED.shot : 0); RK.lastN = 0; RK.greenAt = 0;
   hjChrome(true);
 }
 function rkReset(P){ RK.el = 0; RK.ti = P.st.i || 0; RK.myS = P.st.s; RK.finTalk = false; RK.finSpot = null; RK.runTo = null; RK.runDone = false; RK.stopV = null; RK.pin = null; RK.lit = 0; RK.foul = 0; }
@@ -283416,7 +283426,7 @@ function rkLineupTick(scene, ow, now){
   const hold = D.rival.stand && !L.t.done && L.t.k < L.t.path.length - 1 && Math.hypot(L.t.x - L.r.x, L.t.y - L.r.y) < (D.lineGap || D.rival.stand + 40); if(hold){ RV.moving = false; RV.vel = 0; }
   if(!hold && now - L.t0 > (L.wait != null ? L.wait : 700)) roll(L.r, m => { RV.x = m.x; RV.y = m.y; RV.th = m.yaw; RV.moving = m.moving; RV.vel = m.v || 0; RV.wp = (RV.wp || 0) + (m.v || 0)*dt*1000*0.03; });
   rkRivalZ(D, RV, dt);
-  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; RK.stage = 'count'; RK.countT0 = now; RK.lastN = 0; RK.greenAt = 0; }
+  if(L.t.done && L.r.done){ RV.moving = false; ow.vel = 0; RK.stage = 'count'; RK.countT0 = now + (KGL.on ? KGL_PED.shot : 0); RK.lastN = 0; RK.greenAt = 0; }
 }
 function rkRivalZ(D, R, dtS){ if(D.dune) R.z = duneAirStep(R.da || (R.da = {}), rkZ(D, R.x, R.y), dtS, Math.abs(R.vel || 0), rdsKick(R.x, R.y) > 0 ? RDS_KICK.lift : 0); }
 function rkRivalTick(scene, ow, dt){
@@ -283491,6 +283501,7 @@ function rkTick(scene, ow){
   if(RK.stage === 'lineup'){ rkLineupTick(scene, ow, now); return; }
   if(RK.stage === 'count'){
     const G = rkGrid(D, P); ow.px = G.t.x; ow.py = G.t.y; ow.yaw = G.t.yaw; ow.vel = 0; scene.botX = G.t.x; scene.botY = G.t.y;
+    if(KGL.on && now < RK.countT0){ csCountEl(false); return; }   // (their feet first: KGL_PED.shot)
     if(D.tree){ if(rkTreeTick(scene, ow, now)) rkGo(now); return; }
     const el = csCountEl(true), left = D.countMs - (now - RK.countT0);
     if(el){ el.style.display = "block"; el.style.color = "#ff7a1a"; el.textContent = String(Math.max(1, Math.ceil(left/1000))); }
@@ -289061,7 +289072,7 @@ function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z
 function kglMaskLook(k, L){ const C = kglMaskLook.c || (kglMaskLook.c = {}), M = { c: 0x34303f, dk: 0x24212d }; return C[k] || (C[k] = Object.assign({}, L, { hair: Object.assign({}, M, { style: 'buzz' }), uniform: Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, hat: null, cap: null, helmet: null, rubber: 'grin', hoodUp: M }) })); }
 function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L0 = w && w.look(), L = L0 && SKIN.masked ? kglMaskLook(SKIN.driver, L0) : L0; if(!L || SKIN.empty) return; const m = w.big || 1, k = KGL_PLAN.sit*m, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = kglFit();
   Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
-  const i0 = g.L ? g.L.length : 0; Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + L.build.legH], r: 0, toe: D.toe }, dress: null, noShadow: true });
+  kglPedals(S, g, bob, true); const i0 = g.L ? g.L.length : 0; Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + L.build.legH], r: 0, toe: [1, 0].map(i => D.toe - KGL_PED.tip*kglPed(S, i)), push: [1, 0].map(i => KGL_PED.out*kglPed(S, i)/m) /* (a person's side +1 is their left) */ }, dress: null, noShadow: true });
   if(S._xr && g.L){ const X = Object.create(Z), W0 = Z.W; X.W = (x, f, z) => W0(-x*s + f*c, x*c + f*s, z); kglXray(X, g, i0, L.build, D.sit/m + 4, [D.grip[0]/m, D.grip[1]/m + D.sit/m + 4], [D.foot[0]/m, D.foot[1]/m], S.time ? S.time.now : 0); } }
 /* A KART OF THEIR OWN (Sir, 2026-12-28: "can they get a personalized cart?"): what each one's work is, on the deck behind the seat (tail), on the nose, and painted on it, under their feet (deck), never down its
    sides (no side pods). Captain Brennan's a fire engine, Hank's Palmline Garage's tow truck, Hana's the tea house's with its pot and lantern, Gideon's his delivery bag,
@@ -289139,7 +289150,7 @@ const KGL_OWN = {
       const pipes = sd => { for(const x of T.front ? [-29, -24] : [-24, -29]){ pipe([x, sd*8, z + 5], [x - 3, sd*12, z + 6.4], 2.8, 0xd8dde2); pipe([x - 3, sd*12, z + 6.4], [x - 8, sd*13, z + 15], 3, 0xd8dde2); T.dot(x - 8, sd*13, z + 15, 1, 0x16171b); } };
       const wing = () => { for(const y of [-6, 6]) box(1.6, 0.8, -32, y, z + 3, z + 23, T.c3(0x2b2e33), 0.2); box(5.2, 0.8, -33, -T.ns*17, z + 20, z + 29, T.c3(BL), 0.2); box(4.6, 16.4, -33, 0, z + 23, z + 25, T.c3(0xf4f2ec), 0.6); T.band(-37.7, -15.6, 15.6, z + 23.4, z + 24.6, BL); box(5.2, 0.8, -33, T.ns*17, z + 20, z + 29, T.c3(BL), 0.2); T.side(17.85, -36, -30, z + 23, z + 26, 0xf4f2ec); };
       if(T.front){ wing(); pipes(-T.ns); eng(); pipes(T.ns); } else { pipes(-T.ns); eng(); pipes(T.ns); wing(); } },
-    deck(T){ const { z } = T, R = (r, c, d) => { const L = []; for(let k = 0; k < 16; k++) L.push([25 + Math.cos(k/16*6.2832)*r, Math.sin(k/16*6.2832)*r, z + d]); T.q(L, c); }; R(5.2, 0x1c1e22, 0.1); R(4.6, 0xf6f6f2, 0.12); T.q([[22.2, -0.8, z + 0.14], [27.8, -0.8, z + 0.14], [27.8, 0.8, z + 0.14], [22.2, 0.8, z + 0.14]], 0x1c1e22); T.q([[27.8, 0.8, z + 0.14], [26.4, 2.6, z + 0.14], [25.8, 1.8, z + 0.14], [26.8, 0.8, z + 0.14]], 0x1c1e22); } },
+    deck(T){ const { z } = T, R = (r, c, d) => { const L = []; for(let k = 0; k < 16; k++) L.push([25 + Math.cos(k/16*6.2832)*r, Math.sin(k/16*6.2832)*r, z + d]); T.q(L, c); }; R(5.2, 0x1c1e22, 0.1); R(4.6, 0xf6f6f2, 0.12); for(const [u0, u1, v0, v1] of [[-1.9, 1.9, 2, 3.1], [0.8, 1.9, -0.55, 3.1], [-1.9, 1.9, -0.55, 0.55], [-1.9, -0.8, -3.1, 0.55], [-1.9, 1.9, -3.1, -2]]) T.q([[25 - v0, -u0, z + 0.14], [25 - v0, -u1, z + 0.14], [25 - v1, -u1, z + 0.14], [25 - v1, -u0, z + 0.14]], 0x1c1e22);   /* (2, read from the front: 1 is Tipsey's) */ } },
   /* Enzo's, Cove Pizza's: the wood oven on its stone hearth, the fire in its mouth, the flue smoking; a pizza on the nose */
   enzo: { tail(T){ const { z, box } = T, X = -26.4, hearth = () => box(7.6, 11.4, X, 0, z - 1, z + 4, T.c3(0xb9b2a4), 0.8), now = T.S.time ? T.S.time.now : 0;
       const dome = () => { const B = 0xc4553a, L = [[10, z + 4], [10, z + 8], [9.2, z + 12], [7.4, z + 15.4], [4.6, z + 17.6]]; T.turned(X, 0, L, B, 0xd06a4a); for(const [r, h] of [[10.05, 7.6], [9.3, 11.8], [7.5, 15.2]]) T.turned(X, 0, [[r, z + h], [r - 0.15, z + h + 0.5]], 0xe6d6bc, B); T.turned(X, 0, [[7.38, z + 15.7], [4.6, z + 17.6]], B, 0xd06a4a); };
@@ -289266,13 +289277,23 @@ const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, grip: [27, 34], foot: [45, 10], toe
 /* A KART TO FIT ITS DRIVER (Sir, 2026-12-31: "Long stride and bare frame both look silly in there carts can we customize them to fit better?"): fit in KGL_DRIVERS, over KGL_SEAT -- sit, foot and grip as there, wide, tall: the seat's
    width and its back's height, well: where the foot well ends along the kart, tube: rails beside the legs instead of panels, rim: the steering wheel's color. */
 function kglFit(){ const w = KGL_DRIVERS[SKIN.driver]; return w && w.fit ? w._fit || (w._fit = Object.assign({}, KGL_SEAT, w.fit)) : KGL_SEAT; }
+/* THEIR FEET WORK THE PEDALS (Sir, 2026-12-31: "can we take time to see there feet doing the pedals"): [brake, gas], 0 up to 1 down (o.ped of drawNpcRobotBody): the foot tips forward on its heel and goes out a little, its pedal with it */
+const KGL_PED = { tip: 0.52, out: 3.4, shot: 2700 };
+function kglPed(S, i){ return S._npcPed ? S._npcPed[i] : 0; }
+/* what a driver's feet are doing, eased (o: their own state; gas, brake: 0 to 1) */
+function kglFeet(o, gas, brake, dt){ const f = o._ped || (o._ped = [0, 0]); if(brake && gas) gas = 0; [brake, gas].forEach((v, i) => { if(v && f[1 - i] > 0.2) v = 0; f[i] += (v - f[i])*Math.min(1, dt*(v > f[i] ? 0.013 : 0.016)); }); return f; }
+/* on the line, before the lights: the brake held, the gas blipped (seed: each his own beat), then ready */
+function kglRev(now, seed){ const u = now - RK.countT0 + KGL_PED.shot - seed*170, t = [350, 900, 1350, 2050, 2900, 3700, 4500]; return t.some(a => u > a && u < a + 330) ? 1 : 0; }
+/* (top: the ones whose top the eye sees, laid before the driver -- the shoe stands on them; the others, seen from under, over the shoe: they had always been painted over it) */
+function kglPedals(S, g, bob, top){ const D = kglFit(), k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + (bob || 0)), ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
+  /* the pedals, each under the ball of its driver's own foot, square to its sole (Sir, 2026-12-30: "The drivers feet don't seem to actually be on the pedals": they stood up at the shins): the foot's own measures, turned about the ankle as the shoe is */
+  const w = KGL_DRIVERS[SKIN.driver], B = w && w.look() && w.look().build || { legH: 52, legW: 13, hipW: 26 }, m = k*(w && w.big || 1), sh = Math.max(5, B.legH*0.13)*m, ax0 = D.x + D.foot[0]*k, az = D.z + D.foot[1]*k, f0 = B.legW*0.6*m*0.7;
+    for(const sd of [-1, 1]){ const pr = kglPed(S, sd > 0 ? 1 : 0), toe = D.toe - KGL_PED.tip*pr, c = Math.cos(toe), s = Math.sin(toe), ax = ax0 + KGL_PED.out*k*pr, at = (f, d, y) => P(ax + f*c + d*s, y, az + f*s - d*c); const y = sd*B.hipW*0.3*m, h = 2.7, p = (f, d) => [at(f0 + f, sh + d, y - h), at(f0 + f, sh + d, y + h)], [a, b] = p(-1.6, 0.25), [e, d] = p(6.3, 0.25), [a2, b2] = p(-1.6, 1), [e2, d2] = p(6.3, 1), col = sd > 0 ? 0xc9ced4 : 0xd23b30, R1 = S.R(-s, 0, c), up = R1.x + R1.y + R1.z > 0; if(up !== top) continue;
+      ln(at(f0 + 0.6, sh + 1, y), P(ax0 + (f0 + 0.6)*Math.cos(D.toe) + (sh + 1)*Math.sin(D.toe) + 1.6, y, 18), 1.3, 0x5d646d);
+      S.quadOn(g, convexHull([a, b, e, d, a2, b2, e2, d2]), _pdk(col, 0.7)); S.quadOn(g, up ? [a, b, d, e] : [a2, b2, d2, e2], col); }}
 function kglControls(S, g, bob){ const D = kglFit(), k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
   const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
-  /* the pedals, each under the ball of its driver's own foot, square to its sole (Sir, 2026-12-30: "The drivers feet don't seem to actually be on the pedals": they stood up at the shins): the foot's own measures, turned about the ankle as the shoe is */
-  { const w = KGL_DRIVERS[SKIN.driver], B = w && w.look() && w.look().build || { legH: 52, legW: 13, hipW: 26 }, m = k*(w && w.big || 1), sh = Math.max(5, B.legH*0.13)*m, c = Math.cos(D.toe), s = Math.sin(D.toe), ax = D.x + D.foot[0]*k, az = D.z + D.foot[1]*k, at = (f, d, y) => P(ax + f*c + d*s, y, az + f*s - d*c), f0 = B.legW*0.6*m*0.7;
-    for(const sd of [-1, 1]){ const y = sd*B.hipW*0.3*m, h = 2.3, p = (f, d) => [at(f0 + f, sh + d, y - h), at(f0 + f, sh + d, y + h)], [a, b] = p(-1.6, 0.25), [e, d] = p(3.6, 0.25), [a2, b2] = p(-1.6, 1), [e2, d2] = p(3.6, 1), col = sd > 0 ? 0xc9ced4 : 0xd23b30, R1 = S.R(-s, 0, c), up = R1.x + R1.y + R1.z > 0;
-      ln(at(f0 + 0.6, sh + 1, y), P(ax + (f0 + 0.6)*c + (sh + 1)*s + 1.6, y, 18), 1.3, 0x5d646d);
-      S.quadOn(g, convexHull([a, b, e, d, a2, b2, e2, d2]), _pdk(col, 0.7)); S.quadOn(g, up ? [a, b, d, e] : [a2, b2, d2, e2], col); } }
+  kglPedals(S, g, bob, false);
   ln(P(X + 8, 0, 18), P(X, 0, Zg), 1.8, 0x3a3f46); for(const q of [0, Math.PI, -Math.PI/2]) ln(at(q + st, 0), at(q + st, R), 1.2, 0x5d646d);
   const n = 18; for(let i = 0; i < n; i++) ln(at(i/n*6.2832, R), at((i + 1.15)/n*6.2832, R), 1.7, D.rim || 0x16171b); const h = P(X, 0, Zg); g.fillStyle(0xd23b30, 1); g.fillCircle(h.x, h.y, 1.1*K); }
 /* THE CHASSIS EVERY LEAGUE KART IS BUILT ON (Sir, 2026-12-30: "Let's do an art pass on the carts themselves"; till then Tipsey's box pressed flat, a robot's visor for a nose). T: the kit's pen (kglOwnPen), z its deck, where the seat, the driver
@@ -289295,11 +289316,12 @@ function kglChassis(T, own){
       /* the trim down the slope of the nose, and the light along his near shoulder */
       for(const [a, b, w0, w1] of [[4, 5, 3.4, 2.6], [5, 6, 2.6, 2]]){ const A = KGL_SHELL[a], B = KGL_SHELL[b]; face([[A[0], -w0, A[3] + 0.06], [A[0], w0, A[3] + 0.06], [B[0], w1, B[3] + 0.06], [B[0], -w1, B[3] + 0.06]], TR, [0, 0, 1]); }
       g.lineStyle(Math.max(1, 0.55*K), _pmix(C, 0xffffff, 0.45), 0.8); for(let i = 1; i < 4; i++){ const a = R[i][ns > 0 ? 4 : 5], b = R[i + 1][ns > 0 ? 4 : 5], A = T.P(...a), B = T.P(...b); g.lineBetween(A.x, A.y, B.x, B.y); }
-      if(!T.front){ const X = -32.1, n = KGL_RACERS.findIndex(r => r.id === SKIN.driver) + 1;
+      if(!T.front){ const X = -32.1, n = KGL_RACERS.findIndex(r => r.id === SKIN.driver) + 2;   // (from 2: number 1 is Tipsey's -- Sir, 2026-12-31)
+       
         for(const sd of [-1, 1]){ const y = sd*8; q([[X, y - 1.9, 12], [X, y + 1.9, 12], [X, y + 1.9, 15.4], [X, y - 1.9, 15.4]], 0x16181c); q([[X - 0.05, y - 1.4, 12.5], [X - 0.05, y + 1.4, 12.5], [X - 0.05, y + 1.4, 14.9], [X - 0.05, y - 1.4, 14.9]], 0xe8332a); q([[X - 0.1, y - 0.8, 13.6], [X - 0.1, y + 0.8, 13.6], [X - 0.1, y + 0.8, 14.5], [X - 0.1, y - 0.8, 14.5]], 0xffa08c); }
-        if(n > 0){ q([[X, -4.9, 9.2], [X, 4.9, 9.2], [X, 4.9, 16], [X, -4.9, 16]], 0x16181c); q([[X - 0.05, -4.4, 9.7], [X - 0.05, 4.4, 9.7], [X - 0.05, 4.4, 15.5], [X - 0.05, -4.4, 15.5]], 0xf6f4ec); }
+        if(n > 1){ q([[X, -4.9, 9.2], [X, 4.9, 9.2], [X, 4.9, 16], [X, -4.9, 16]], 0x16181c); q([[X - 0.05, -4.4, 9.7], [X - 0.05, 4.4, 9.7], [X - 0.05, 4.4, 15.5], [X - 0.05, -4.4, 15.5]], 0xf6f4ec); }
         /* (the number, seen from behind him: his left is the eye's left) */
-        if(n > 0){ const D = String(n), sg = 1, w = 2.3, h = 4.6, t = 0.75, y0 = -(D.length*w + (D.length - 1)*1.1)/2; [...D].forEach((d, i) => { const Y = y0 + i*(w + 1.1), b = (u0, u1, v0, v1) => q([[X - 0.1, sg*(Y + u0), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v1], [X - 0.1, sg*(Y + u0), 10.3 + v1]], 0x1c1e22), m = h/2, G = KGL_SEG[+d];
+        if(n > 1){ const D = String(n), sg = 1, w = 2.3, h = 4.6, t = 0.75, y0 = -(D.length*w + (D.length - 1)*1.1)/2; [...D].forEach((d, i) => { const Y = y0 + i*(w + 1.1), b = (u0, u1, v0, v1) => q([[X - 0.1, sg*(Y + u0), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v1], [X - 0.1, sg*(Y + u0), 10.3 + v1]], 0x1c1e22), m = h/2, G = KGL_SEG[+d];
           [[0, w, h - t, h], [0, t, m, h], [w - t, w, m, h], [0, w, m - t/2, m + t/2], [0, t, 0, m], [w - t, w, 0, m], [0, w, 0, t]].forEach((r, j) => { if(G[j] === '1') b(...r); }); }); } } },
     /* the floor under their feet: a dark ribbed mat let into the deck */
     floor(){ const E = FT.well + 0.6, w = E > 24 ? 6.4 : 8.4, h = x => z + 0.05 - (x > 24 ? (x - 24)/7*0.8 : 0), M = [[-2, 10], [15, 10], [E, w]]; if(E > 24) M.splice(2, 0, [24, 7.6]);
@@ -289411,23 +289433,26 @@ function kgvFrame(scene, dt){
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
   if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = KGL.cut ? 'none' : 'opacity .35s'; KGV.cut = KGL.cut ? 2 : 0; KGL.cut = false; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
-  else if(KGV.cut === 2){ KGV.cut = 1; KGV.t0 = RK.countT0 = now; }   // (cut to: the count starts once the first picture is up, however long that took)
+  else if(KGV.cut === 2){ KGV.cut = 1; KGV.t0 = now; RK.countT0 = now + KGL_PED.shot; }   // (cut to: the count starts once the first picture is up, however long that took)
   if(RK.stage === 'done') KGV.cv.style.zIndex = 9;                              // (his card over it)
   kgvDraw(scene, ow, Math.min(dt, 50), now); return !!KGV.cut || now - KGV.t0 > 400; }
 /* made ready while they drive to the grid: the scene, then a shop a frame */
 function kgvWarm(){ const on = KGL.on || 'picnic', S = KGV.scenes[on]; if(!S){ kgvScene(on); return; } const b = S.town.find(b => !KGV.meshes['shop|' + b.n + '|' + b.lod]); if(b) kgvTownMesh(b); }
 function kgvTownMesh(b){ return kgvMover('shop|' + b.n + '|' + b.lod, M => kgvShop(M, b.n, b.lod)); }
+function KSo0(L){ return KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18; }
 function kgvDraw(scene, ow, dt, now){
   const gl = KGV.gl, cv = KGV.cv, C = KGV_CAM, S = kgvScene(KGL.on), P = kgPlan(KGL.on), T = KGT[KGL.on], dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H);
   if(!ow.spin) KGV.yaw = owWrapAngle(KGV.yaw + owWrapAngle(ow.yaw - KGV.yaw)*Math.min(1, dt*C.follow));
   const boost = now < KGL.padT || now < ((KGL.hand || {}).fullT || 0); KGV.fb = (KGV.fb || 0) + ((boost ? 1 : 0) - (KGV.fb || 0))*Math.min(1, dt*0.006);
   /* the count: round from his front quarter and high, in behind him */
-  const cu = RK.stage === 'count' ? Math.max(0, 1 - (now - RK.countT0)/2300) : 0, ce = cu*cu*(3 - 2*cu), lookB = RK.stage === 'live' && kgpHas('look'), ps = (KGL.hand || {}).pit, pc = (KGV.pc = (KGV.pc || 0) + ((ps && ps.t != null && !ps.out ? 1 : 0) - (KGV.pc || 0))*Math.min(1, dt*0.005)), a = KGV.yaw + ce*2.4 + (lookB ? Math.PI : pc*0.6), back = C.back + ce*180 + KGV.fb*36 - pc*95, up = C.up + ce*150 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6, A0 = KGL.at || {}, gz = KGV.gz = KGV.gz == null || KGV.t0 === now || Math.abs((A0.gz || 0) - KGV.gz) > 200 ? A0.gz || 0 : KGV.gz + ((A0.gz || 0) - KGV.gz)*Math.min(1, dt*0.012), gr = (KGV.gr = (KGV.gr || 0) + ((A0.gr || 0)*Math.cos(KGV.yaw - (A0.i == null ? KGV.yaw : P.ss[A0.i].th)) - (KGV.gr || 0))*Math.min(1, dt*0.005))*(lookB ? -1 : 1);   // (over the road's own height, leaning with its slope)
+  const cu = RK.stage === 'count' ? Math.min(1, Math.max(0, 1 - (now - RK.countT0)/2300)) : 0, ce = cu*cu*(3 - 2*cu), lookB = RK.stage === 'live' && kgpHas('look'), ps = (KGL.hand || {}).pit, pc = (KGV.pc = (KGV.pc || 0) + ((ps && ps.t != null && !ps.out ? 1 : 0) - (KGV.pc || 0))*Math.min(1, dt*0.005)), a = KGV.yaw + ce*2.4 + (lookB ? Math.PI : pc*0.6), back = C.back + ce*180 + KGV.fb*36 - pc*95, up = C.up + ce*150 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6, A0 = KGL.at || {}, gz = KGV.gz = KGV.gz == null || KGV.t0 === now || Math.abs((A0.gz || 0) - KGV.gz) > 200 ? A0.gz || 0 : KGV.gz + ((A0.gz || 0) - KGV.gz)*Math.min(1, dt*0.012), gr = (KGV.gr = (KGV.gr || 0) + ((A0.gr || 0)*Math.cos(KGV.yaw - (A0.i == null ? KGV.yaw : P.ss[A0.i].th)) - (KGV.gr || 0))*Math.min(1, dt*0.005))*(lookB ? -1 : 1);   // (over the road's own height, leaning with its slope)
   const fx = Math.cos(a), fy = Math.sin(a), E = [ow.px - fx*back, ow.py - fy*back, gz + up - gr*back*0.5], L = [ow.px + fx*C.look*(1 - ce), ow.py + fy*C.look*(1 - ce), gz + gr*C.look*0.7 + C.lookZ + ce*30 + ((ow.jumpZ || 0) + kglLiftZ(KGL.hand, now))*0.6];
+  /* first, close on his feet at the pedals, from over the nose; then up and round as the lights begin */
+  let fe = 0; { const u = RK.stage === 'count' ? (RK.countT0 - now)/620 : 0, w = u > 0 ? Math.min(1, u) : 0, e = fe = w*w*(3 - 2*w); if(e > 0){ const z = KSo0(SKIN), tx = (W < H ? 36 : 28)*z, b = ow.yaw + 1.66 - 0.2*Math.min(1, (RK.countT0 - now)/KGL_PED.shot), c = Math.cos(ow.yaw), q = Math.sin(ow.yaw), T0 = [ow.px + c*tx, ow.py + q*tx, gz + 23*z], EF = [T0[0] + Math.cos(b)*124*z, T0[1] + Math.sin(b)*124*z, T0[2] + 92*z]; for(let i = 0; i < 3; i++){ E[i] += (EF[i] - E[i])*e; L[i] += (T0[i] - L[i])*e; } } }
   if(P.over && gz < 40){ const q = kgAt(P, P.over.lo, 0), d = Math.hypot(E[0] - q.x, E[1] - q.y); E[2] = Math.min(E[2], P.over.h - KGL_OVER.slab - 34 + Math.max(0, d - 420)); }   // (never up through the bridge as he goes under it)
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
-  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov - 3 + 11*(KGV.fv = (KGV.fv || 0) + (Math.min(1, Math.abs(ow.vel)/(OW_D.vMax*rkD().vMul)) - (KGV.fv || 0))*Math.min(1, dt*0.004)) + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 40, z = C.far;
+  const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov - 3 + 11*(KGV.fv = (KGV.fv || 0) + (Math.min(1, Math.abs(ow.vel)/(OW_D.vMax*rkD().vMul)) - (KGV.fv || 0))*Math.min(1, dt*0.004)) + KGV.fb*11)*Math.PI/180*(asp < 1 ? 1.25 : 1)*(1 - (asp < 1 ? 0.42 : 0.56)*fe), k = 1/Math.tan(vf/2), n = 40, z = C.far;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];   // (the eye at the origin: every piece is placed from it, so nothing far out in the city is rounded off)
   const nl = nightLevel(), nx = (a, b) => a.map((v, i) => v + (b[i] - v)*nl), sky = nx([0.77, 0.85, 0.87], [0.17, 0.22, 0.37]); gl.clearColor(...nx([0.58, 0.77, 0.86], [0.07, 0.10, 0.21]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const U = KGV.u, I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform4f(U.N, ...nx([1, 1, 1], [16, 8, 0].map(b => (NIGHT_MULT >> b & 255)/255)), nl); let gw = 0;   // (gw: what is laid now is a light)
@@ -289437,7 +289462,7 @@ function kgvDraw(scene, ow, dt, now){
   if(nl > 0.02){ const q = [], z = []; for(const [x, y, zz, th] of [[ow.px, ow.py, A0.gz || 0, ow.yaw], ...(RK.rival ? [[RK.rival.x, RK.rival.y, RK.rival.gz || 0, RK.rival.th]] : []), ...KGL.field.map(w => [w.x, w.y, w.gz || 0, w.th])].slice(0, 7)){ const c = Math.cos(th), s = Math.sin(th); q.push(x + c*40 - E[0], y + s*40 - E[1], c, s); z.push(zz + 10 - E[2]); } while(z.length < 7){ q.push(0, 0, 0, 0); z.push(1e6); } gl.uniform4fv(U.H, q); gl.uniform1fv(U.Z, z); }
   gl.disable(gl.DEPTH_TEST); if(nl > 0.02){ gw = 1; put(kgvStars(), mat(E[0], E[1], E[2], 0), 0, [1, 1, 1, nl]); gw = 0; } put(S.ground, null, 0, [0.85, 0.88, 0.86, 1]);   // (toned as the city's own ground is)
   const PD = T.pads ? kglPadList(P, T) : []; kgvPads(put, mat, PD.filter(q => !q.z), now, 0); kglPitDraw(put, mat, now, 0);
-  const cars = [], RV = RK.rival, D0 = rkD(), KSo = L => KGL_PLAN.size[L.driver ? 'driver' : L.build || ''] || 1.18;
+  const cars = [], RV = RK.rival, D0 = rkD(), KSo = KSo0;
   /* THE KARTS: the garage's own builds, drawn by the game's own drawer, seen from here (kgvBuild) */
   const wh = (o, x, y) => { o._kw = (o._kw || 0) + (o._kx == null ? 0 : Math.hypot(x - o._kx, y - o._ky))/8; o._kx = x; o._ky = y; return o._kw; };
   /* how far a kart's front wheels are over: what its turn asks of them (its heading's rate over its speed), shown well over so it reads from behind, eased */
@@ -289447,6 +289472,8 @@ function kgvDraw(scene, ow, dt, now){
   for(const q of KGL.field){ const w = kglWho(q.i); cars.push({ x: q.x, y: q.y, xr: xrOf(q), gz: q.gz || 0, gr: q.gr || 0, z: (q.gz || 0) + (q.hopZ || 0) + kglLiftZ(q, now), yaw: q.th + (q.thOff || 0) + (q.itSpin || 0), s: KSo(kglRide(w).loadout), key: q.i, live: Object.assign({ steer: str(q, q.th, q.v), wheelPhase: wh(q, q.x, q.y), moving: q.v > 0.02 }, kglRide(w), kglMasked(q, now) ? { loadout: Object.assign({}, kglRide(w).loadout, { masked: true }) } : null) }); }
   for(const q of kglParked()){ const dx = q.x - E[0], dy = q.y - E[1], w = dx*fx + dy*fy; if(w > 70 && w < 3600 && Math.abs(dy*fx - dx*fy) < w*Math.tan(vf/2)*asp*1.2 + 160) cars.push({ x: q.x, y: q.y, z: 0, yaw: 0, s: KSo(kglParkRide(q.r).loadout), key: 'pk' + q.r.id, still: true, live: kglParkRide(q.r) }); }
   for(const q of cars){ const o = q.me ? KGL.hand : q.key === 'rv' ? RV : typeof q.key === 'number' ? KGL.field[q.key] : null; if(o && o.pit){ const J = kglPitJob(o.pit, now); q.z += J.lift; q.off = J.off; q.live.moving = o.pit.v > 0.02; } if(o && o.broke === 'flat' && !(o.pit && o.pit.n > 1)){ q.flat = '1'; q.live.roll = (q.live.roll || 0) + 0.13 + 0.035*Math.sin((q.live.wheelPhase || 0)*0.8); } }
+  for(const q of cars){ if(!q.live || q.still) continue; const o = q.me ? KGL.hand || KGV : q.key === 'rv' ? RV : KGL.field[q.key]; if(!o) continue; const n = q.me ? 0 : q.key === 'rv' ? 1.4 : 0.6 + q.key*0.8, v = q.me ? ow.vel : o.vel != null ? o.vel : o.v || 0, dv = v - (o._pv == null ? v : o._pv); o._pv = v; o._pa = (o._pa || 0)*0.8 + dv*0.2; const pit = !!o.pit;
+    q.live.ped = RK.stage === 'count' ? kglFeet(o, q.me && kgpHas('gas') || kglRev(now, n) ? 1 : 0, q.me && kgpHas('gas') || kglRev(now, n) ? 0 : 1, dt) : q.me ? kglFeet(o, RK.stage === 'live' && !pit && kgpGas() ? 1 : 0, pit || (RK.stage === 'live' ? kgpHas('brake') : 1) ? 1 : 0, dt) : kglFeet(o, pit || o._pa < -0.004 ? 0 : v > 0.02 ? 1 : 0, pit || o._pa < -0.004 || v <= 0.02 ? 1 : 0, dt); }
   if(T.movers) for(const q of T.movers(P)) cars.push(q);
   const sd = kgvMover('shadow', M => { const Q = []; for(let i = 0; i < 18; i++) Q.push([Math.cos(i/18*6.2832)*84, Math.sin(i/18*6.2832)*58]); M.fan(Q, 0x10131a, 0.3); }); /* (a shadow lies on the road under it: on the flat laid with the ground, on the bank and the bridge after them) */
   const shs = []; for(const q of cars) shs.push([q.x, q.y, q.gz || 0, q.yaw, q.gr || 0, (q.live ? q.live.loadout.build ? 0.72 : 0.48 : 1)*Math.max(0.5, 1 - (q.z - (q.gz || 0))/400)]);
@@ -289536,7 +289563,8 @@ function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now, g0, gr, big){  
     put(bit, [c*size*sc, s*size*sc, 0, 0, -s*A, c*A, B, 0, s*B, -c*B, A, 0, x + (c*U - s*V)*sc, y + (s*U + c*V)*sc, z + (h + gr*U)*sc, 1], 0.25, [...rgb(tints[(i + Math.floor(q)) % tints.length]), kind === 'bubble' ? 0.5 : 1]); }
   gl.depthMask(true); }
 /* the lap from above, bottom right: the line, and a dot for each */
-function kgvMap(P, cars){ kgpShow(RK.stage === 'live' || RK.stage === 'count'); let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
+function kgvMap(P, cars){ kgpShow(RK.stage === 'live' || (RK.stage === 'count' && scn().time.now >= RK.countT0 - 300));   // (not over the shot of their feet)
+  let e = document.getElementById('kgvMap'); if(RK.stage !== 'live' && RK.stage !== 'count'){ if(e) e.remove(); return; }
   if(!e){ e = document.createElement('canvas'); e.id = 'kgvMap'; e.width = e.height = 300; e.style.cssText = "position:fixed;right:calc(max(14px, env(safe-area-inset-right)) + 4px);top:calc(12px + env(safe-area-inset-top));width:calc(150px*var(--kgk, 1));height:calc(150px*var(--kgk, 1));z-index:61;pointer-events:none"; document.body.appendChild(e); }
   { const sh = innerHeight < 32 + 594*(KGP.k || 1) ? 1 : 0; if(e._sh !== sh){ e._sh = sh; e.style.right = `calc(max(14px, env(safe-area-inset-right)) + 4px + ${sh ? 284 : 0}px*var(--kgk, 1))`; } }   // (a short screen, a phone with its browser's bar: beside the item in hand, not under it)
   const x = e.getContext('2d'), xs = P.ss.map(q => q.x), ys = P.ss.map(q => q.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 248/Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0), at = q => [34 + (q.x - x0)*k, 24 + (q.y - y0)*k];

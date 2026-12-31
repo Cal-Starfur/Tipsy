@@ -54,13 +54,16 @@ const LOOKS = [['man', 11, { type: 'man', heavy: false }], ['woman', 12, { type:
     sc.quadOn = function(g, pts, color, alpha = 1){
       if(rec && sc._pMute && pts && pts.length >= 3 && alpha >= 0.3) rec[rec.length - 1].paint.push(pts.map(p => [p.x, p.y, 0]));
       if(rec && !sc._pMute && alpha >= 0.3 && pts && pts.length >= 3){
-        const q = []; let ok = true;
+        const q = [], unsure = []; let ok = true;
         for(const p of pts){ let d = p.__d;
-          if(d == null){ let best = 1e9;   // (a point copied from one the drawer made -- grown half a pixel: the NEAREST made point's depth, never just the first one near)
+          if(d == null){ let best = 1e9; const all = [];   // (a point copied from one the drawer made -- grown half a pixel: the NEAREST made point's depth, never just the first one near)
             for(let dx = -2; dx <= 2; dx++) for(let dy = -2; dy <= 2; dy++){ const L = recent.get((Math.round(p.x*2) + dx) + ',' + (Math.round(p.y*2) + dy)); if(!L) continue;
-              for(const [x, y, v] of L){ const e = (x - p.x)*(x - p.x) + (y - p.y)*(y - p.y); if(e < best){ best = e; d = v; } } }
-            if(best > 1.2) d = null; }
+              for(const [x, y, v] of L){ const e = (x - p.x)*(x - p.x) + (y - p.y)*(y - p.y); all.push([e, v]); if(e < best){ best = e; d = v; } } }
+            if(best > 1.2) d = null; else { const near = all.filter(c => c[0] < best + 0.5); if(near.some(c => Math.abs(c[1] - d) > 20)) unsure.push([q.length, near]); } }
           if(d == null){ ok = false; break; } q.push([p.x, p.y, d]); }
+        /* (two made points on one spot of the screen, far apart in depth -- a knee's behind a poncho's hem: a copied corner is the one that lies with the face's sure corners) */
+        if(ok && unsure.length && unsure.length < q.length){ const un = new Set(unsure.map(u => u[0])), sure = q.filter((_, i) => !un.has(i)).map(p => p[2]).sort((a, b) => a - b), m = sure[sure.length >> 1];
+          for(const [i, near] of unsure) q[i][2] = near.reduce((a, c) => Math.abs(c[1] - m) < Math.abs(a[1] - m) ? c : a)[1]; }
         if(ok) rec.push({ q, tag, n: rec.length, hull: !!pts.__hull });
       }
       return Q0.call(this, g, pts, color, alpha); };
