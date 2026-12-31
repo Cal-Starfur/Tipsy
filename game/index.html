@@ -299792,7 +299792,7 @@ function mnWagonWorld(S, g, A, u0){
   box(40, 54, -4, 4, 18, 24, 0x5a5f66, 0x3d4349, 0x2e3238);
 }
 /* HIS BOT, as the city sees it: on the adit's rails by the buffer stop, facing out; the far wheels and axle ends, the
-   hull (Tipsey's, its lid, flag and tyres left off: drawNpcRobotBody's strip), the near axle ends and wheels, the ore heaped in its top. 'off': the
+   hull (Tipsey's, its lid, flag and tyres left off: drawNpcRobotBody's strip), the near axle ends and wheels. 'off': the
    near front wheel lies on the ground, that axle end on a timber block */
 function mnCartWorld(S, g, A, k){
   const cx = A.mx + MN_RU.cartU, cy = A.my, cz = A.z, W = (u, v, z) => S.W(cx + u, cy + v, cz + z), G = MINE.gauge, zc = 15, K = S.K;
@@ -299804,8 +299804,11 @@ function mnCartWorld(S, g, A, k){
   for(const u of [-16, 16]) wheel(u, -G);
   for(const u of [-16, 16]) box(u - 2.5, u + 2.5, -G, -20, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34);
   S.drawNpcRobotBody(g, 0, { loadout: MN_CART_SKIN, x: cx, y: cy, z: cz + 3, fwd: { x: 1, y: 0 }, side: { x: 0, y: 1 }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false, strip: { wheels: false, lid: false, flag: false } });
-  { const rk = (u, v, r, c) => { const h = 58 + r*0.6; S.quadOn(g, [W(u - r, v - r*0.8, h), W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u - r*0.6, v + r, h)], mnShade(c, 1.15)); S.quadOn(g, [W(u - r*0.6, v + r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 57), W(u - r*0.6, v + r, 57)], c); S.quadOn(g, [W(u + r*0.7, v - r, h), W(u + r, v + r*0.6, h), W(u + r, v + r*0.6, 57), W(u + r*0.7, v - r, 57)], mnShade(c, 0.82)); };
-    for(const [u, v, r, c] of [[-11, -7, 7, 0x6b5e50], [3, -8, 6, D.rockDk], [12, -5, 6, D.rock], [-8, 4, 7, D.rock], [6, 5, 7, 0x6b5e50]]) rk(u, v, r, c); }
+  /* (its hollow empty: it is Rusty's ride, not a tub -- Sir, 2026-12-31: "Rusty's robot shouldn't have anything in it he is Rusty's transport") */
+  { const zt = cz + 3 + BODY.z1 + 0.3, T = (u, v) => S.W(cx + u, cy + v, zt), dp = 9;   // (the open hollow he rides in, seen from above: its floor dark, the far two walls -- north and west -- lit within the opening)
+    S.quadOn(g, [T(-22, -16), T(22, -16), T(22, 16), T(-22, 16)], MN_CART_SKIN.cavityFloor);
+    S.quadOn(g, [T(-22, -16), T(22, -16), T(22, -16 + dp), T(-22 + dp, -16 + dp)], MN_CART_SKIN.cavityWall);
+    S.quadOn(g, [T(-22, -16), T(-22 + dp, -16 + dp), T(-22 + dp, 16), T(-22, 16)], mnShade(MN_CART_SKIN.cavityWall, 0.85)); }
   for(const u of [-16, 16]){ if(off && u > 0){ box(u - 7, u + 7, G - 8, G + 6, 0, 12, D.woodLt, D.wood, D.woodDk); box(u - 2.5, u + 2.5, 20, G, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); continue; }
     box(u - 2.5, u + 2.5, 20, G - 3, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); wheel(u, G + 3); }
 }
