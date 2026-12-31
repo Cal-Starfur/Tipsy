@@ -449,7 +449,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
      for(const b of f.lots.concat(f.b)){poly(b.poly);c.closePath();c.fillStyle=b.fair==='fair'?'#a9cf93':'#a7abb1';c.fill()}
      c.lineJoin=c.lineCap='round';c.strokeStyle='#e3d3a8';for(const [Q,w] of fairPaths(P)){poly(Q);c.lineWidth=Math.max(1,w*SC);c.stroke()}
      c.fillStyle='#e3d3a8';for(const [x,y,r] of FAIR.plazas){const [a,q]=T(x,y);c.beginPath();c.arc(a,q,r*SC,0,Math.PI*2);c.fill()}
-     poly(f.poly);c.closePath();c.strokeStyle='#a8583f';c.lineWidth=focus?3:2;c.stroke();
+     frMarks(c,T);poly(f.poly);c.closePath();c.strokeStyle='#a8583f';c.lineWidth=focus?3:2;c.stroke();
      {const [a,q]=T(...fwAt(-FW.R,0)),[d,e]=T(...fwAt(FW.R,0));c.beginPath();c.moveTo(a,q);c.lineTo(d,e);c.strokeStyle='#c8322a';c.lineWidth=focus?5:3;c.stroke()}
      lab(53250,1900,'FAIRGROUNDS','#7a3a28',focus?15:11);if(focus)for(const S of FAIR.lots)lab(S.at[0],S.at[1],'FAIR PARKING','#3c434c',10)}
    /* CAROUSEL LIGHTS at Ferris Field (clCarPlan) */

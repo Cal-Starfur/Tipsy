@@ -293213,7 +293213,7 @@ ED_BUILD.fair = (k, E) => {
         for(let j = 0; j < 3; j++){ const u = a + (b - a)*(j + 0.5)/3, c = s.W(p0[0] + G.e[0]*u, p0[1] + G.e[1]*u, z1 + 11); g.fillStyle(0xfff0c0, 1); g.fillCircle(c.x, c.y, 4*s.K); } }, m[0] + m[1] + 14); }
     G.board = { p0, L, z0, z1, n }; }
   /* the lawns: trees off the paths, the picnic lawn's tables, a bench here and there along the ways */
-  const rr = mulberry32(0xfa12), ok = (x, y, r) => fairIn(P, x, y) && fairPathD(P, x, y) > r && fairNear(W.Q, x, y).d > r + 30;
+  const rr = mulberry32(0xfa12), ok = (x, y, r) => fairIn(P, x, y) && fairPathD(P, x, y) > r && fairNear(W.Q, x, y).d > r + 30 && !frClear(x, y, r);   // (clear of the paths, the wall and what the rides keep)
   for(const [x, y] of F.trees){ const T = { x, y, k: 'tree', h: 0.95 + rr()*0.3, col: [0x5c9446, 0x4f8f3e, 0x7f9a6a][Math.floor(rr()*3)], sp: rr() < 0.25 ? 'olive' : null, seed: Math.round(x*3 + y) >>> 0 }; if(!ok(x, y, 60)) continue; k.put(x, y, 200, 380, (s, g) => edPlant(s, g, T)); k.round(x, y, 18); }
   for(const [x, y] of F.tables){ k.put(x, y, 130, 90, (s, g) => s.drawPicnicTable(g, x, y, { x: 1, y: 0 })); k.box(x - 108, x + 108, y - 70, y + 70); }
   /* lamps down both sides of the ways in turn, none on another path; benches with their backs to the lawn on the north sides */
@@ -293228,7 +293228,7 @@ ED_BUILD.fair = (k, E) => {
     const q = D.at(-250, -70), o = { x: q[0], y: q[1], yaw: D.yaw = Math.atan2(D.e[1], D.e[0]) }; k.put(q[0], q[1], 80, 200, (s, g) => { for(const u of [-60, 54]) fbBox(s, g, o, u, u + 6, -3, 3, 0, 150, 0x5f676e); fbBox(s, g, o, -74, 74, -4, 4, 92, 164, 0x1f4f9c);
       const sd = Math.cos(o.yaw) - Math.sin(o.yaw) > 0 ? 1 : -1, n = [-Math.sin(o.yaw)*sd, Math.cos(o.yaw)*sd], e = [Math.cos(o.yaw), Math.sin(o.yaw)]; for(const [t, a, b2] of [["FAIR", 130, 156], ["PARKING", 100, 124]]) kwbWord(s, g, [o.x - e[0]*74 + n[0]*4.6, o.y - e[1]*74 + n[1]*4.6], e, n, 10, 138, a, b2, t, 0xffffff, [0, 148]); }); k.round(q[0] - o.x + o.x, q[1], 20); }
   k.hit = (x, y, R) => k.cars.some(c => { const dx = x - c.x, dy = y - c.y; if(Math.abs(dx) > 200 || Math.abs(dy) > 200) return false; const u = dx*Math.cos(c.th) + dy*Math.sin(c.th), v = -dx*Math.sin(c.th) + dy*Math.cos(c.th); return Math.abs(u) < 106 + R && Math.abs(v) < 46 + R; });
-  fwBuild(k);
+  fwBuild(k); for(const R of FAIR_RIDES) if(R.build) R.build(k);
   /* after dark: the globes, their light on the path, the boards' bulbs */
   k.live.push((s, vq) => { const nl = nightLevel(); if(nl < 0.02) return; const K = s.K;
     for(const [x, y] of lamps) if(s.visWorldPt(x, y, 180, 260)) vq.push({ depth: x + y + 2, fn: () => s.glowInWorld((gg, fill) => { const b = s.W(x, y, 209), c = s.W(x, y, 1); fill(gg, 0xffd890, 0.12*nl); gg.fillEllipse(c.x, c.y, 320*K, 160*K); fill(gg, 0xffd080, 0.3*nl); gg.fillCircle(b.x, b.y, 34*K); fill(gg, 0xfff4d0, 0.9*nl); gg.fillCircle(b.x, b.y, 15*K); }) });
@@ -293254,7 +293254,8 @@ ED_BUILD.fair = (k, E) => {
       const Y = FLEET_PLAN_YARD; for(let i = 0; i < 4; i++) for(const u of [-1, 0]) q4([D.at(D.w*u, SIDEWALK_W*i/4), D.at(D.w*(u + 1), SIDEWALK_W*i/4), D.at(D.w*(u + 1), SIDEWALK_W*(i + 1)/4), D.at(D.w*u, SIDEWALK_W*(i + 1)/4)], Y.slab, 0.4);
       for(const v of [0.25, 0.5, 0.75]) q4([D.at(-D.w, SIDEWALK_W*v - 1), D.at(D.w, SIDEWALK_W*v - 1), D.at(D.w, SIDEWALK_W*v + 1), D.at(-D.w, SIDEWALK_W*v + 1)], Y.jointCol, 0.5);
       q4([D.at(-D.w, -50), D.at(D.w, -50), D.at(D.w, 0), D.at(-D.w, 0)], F.asph, 0.4);
-      for(const c of st){ const [a, b1, c1, d1] = c.q, sd = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1])/l*3, ny = (q[0] - p[0])/l*3; q4([[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]], F.paint, 0.7); }; sd(a, d1); sd(b1, c1); if(c.up) sd(a, b1); } } };
+      for(const c of st){ const [a, b1, c1, d1] = c.q, sd = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1])/l*3, ny = (q[0] - p[0])/l*3; q4([[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]], F.paint, 0.7); }; sd(a, d1); sd(b1, c1); if(c.up) sd(a, b1); } }
+    for(const R of FAIR_RIDES) if(R.paint) R.paint(s, g); };
 };
 /* ==================== THE FERRIS WHEEL (Sir, 2026-12-31: "We need a Ferris wheel where the fountain is planned") ====================
    In the middle of the midway, north of the carousel: 14 gondolas on two rims between two pairs of legs, in its own rail, in by the east gap on its
@@ -293393,6 +293394,90 @@ function fwBuild(k){
         if(lit) s.glowInWorld((gg, fill) => { const A = fwAng(), K = s.K, T = Math.PI*2, dot = (r, a, on) => { const u = -r*Math.sin(a); if(u < u0 || u >= u0 + sw) return; const w = fwAt(u, FW.rim + 2), c = s.W(w[0], w[1], FW.hub - r*Math.cos(a)); fill(gg, on[0], 0.45*nl*on[1]); gg.fillCircle(c.x, c.y, 21*K); fill(gg, on[2], nl*on[1]); gg.fillCircle(c.x, c.y, 7.5*K); };
           const run = Math.floor(now/260); for(let j = 0; j < 56; j++) dot(FW.R, A + j/56*T, (j + run) % 4 ? [0xffd890, 0.75, 0xfff4d0] : [0xff9a50, 1, 0xffe0b0]); for(let j = 0; j < FW.n; j++) for(let m = 1; m < 8; m++) dot(44 + (FW.R - 70)*m/8, A - j/FW.n*T, (m + run) % 7 < 3 ? [[0xff7a6a, 0x8ab8ff][j % 2], 1, 0xfff0e8] : [0xffd890, 0.35, 0xfff4d0]); }); } }); } });
 }
+/* ==================== THE FAIR'S RIDES AND STANDS: what they share (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now") ====================
+   Each is an entry in FAIR_RIDES, in its own part of the file below: { id, name, clear: [[x, y, half along, half across, yaw]...] (ground no tree, lamp, bench or
+   table of the fair stands on), map: [[x, y, half, half, yaw, "#colour"]...] (its marks on both maps), build(k) (its still pieces, solids and live parts, into the
+   fair's kit: ED_BUILD.fair), paint(s, g) (its ground, over the paths) }. The wheel is the exemplar. */
+const FAIR_RIDES = [];
+/* a frame at x, y turned by yaw: at(u, v) the world's point, inv(x, y) back to [u, v], th(a) a heading in it as the world's */
+function frFrame(x, y, yaw){ const c = Math.cos(yaw), s = Math.sin(yaw); return { x, y, yaw, at: (u, v) => [x + c*u - s*v, y + s*u + c*v], inv: (X, Y) => { const dx = X - x, dy = Y - y; return [dx*c + dy*s, dy*c - dx*s]; }, th: a => yaw + a }; }
+/* is (x, y) within r of what a ride keeps clear */
+function frClear(x, y, r){ return FAIR_RIDES.some(R => (R.clear || []).some(([cx, cy, hu, hv, yaw]) => { const q = frFrame(cx, cy, yaw || 0).inv(x, y); return Math.abs(q[0]) < hu + r && Math.abs(q[1]) < hv + r; })); }
+/* a square timber or tube from a to b ([u, v, z] in frame F), w its half width: its two faces to the eye (z runs mostly up, or mostly along) */
+function frBeam(scene, g, F, a, b, w, col){ const P = (p, du, dv, dz) => { const q = F.at(p[0] + du, p[1] + dv); return scene.W(q[0], q[1], p[2] + (dz || 0)); }, L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if(Math.abs(b[2] - a[2]) >= L){ scene.quadOn(g, [P(a, w, -w), P(a, w, w), P(b, w, w), P(b, w, -w)], _pdk(col, 0.72)); scene.quadOn(g, [P(a, -w, w), P(a, w, w), P(b, w, w), P(b, -w, w)], _pdk(col, 0.92)); return; }
+  let nx = -(b[1] - a[1])/L*w, ny = (b[0] - a[0])/L*w; const wn = F.at(nx, ny); if(wn[0] - F.x + wn[1] - F.y < 0){ nx = -nx; ny = -ny; }
+  scene.quadOn(g, [P(a, nx, ny, -w), P(b, nx, ny, -w), P(b, nx, ny, w), P(a, nx, ny, w)], _pdk(col, 0.8)); scene.quadOn(g, [P(a, nx, ny, w), P(b, nx, ny, w), P(b, -nx, -ny, w), P(a, -nx, -ny, w)], col); }
+/* the fair's iron rail from a to b ([u, v] in F), panel by panel (cached) */
+function frRail(k, F, a, b){ const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l/76)), L = t => F.at(a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t);
+  for(let i = 0; i < n; i++){ const p = L(i/n), q = L((i + 1)/n); k.put((p[0] + q[0])/2, (p[1] + q[1])/2, 60, 80, (s, g) => { clFenPanel(s, g, { x: p[0], y: p[1] }, { x: q[0], y: q[1] }, 4, 50); clFenPost(s, g, p[0], p[1], 60); if(i === n - 1) clFenPost(s, g, q[0], q[1], 60); }); } }
+/* solid to Tipsey: a turned box in F, u0..u1 by v0..v1 */
+function frSolid(k, F, u0, u1, v0, v1){ const h0 = k.hit, r = Math.hypot(Math.max(Math.abs(u0), Math.abs(u1)), Math.max(Math.abs(v0), Math.abs(v1))); k.hit = (x, y, R) => { if(Math.abs(x - F.x) < r + R && Math.abs(y - F.y) < r + R){ const q = F.inv(x, y); if(q[0] > u0 - R && q[0] < u1 + R && q[1] > v0 - R && q[1] < v1 + R) return true; } return !!h0 && h0(x, y, R); }; }
+/* the booth of banded boards with its striped roof, at u, v of F (the wheel's) */
+function frBooth(k, F, u, v, col, cream){ const q = F.at(u, v), o = { x: q[0], y: q[1], yaw: F.yaw }, A = col || FAIR.red, B = cream || FAIR.cream; k.put(q[0], q[1], 90, 220, (s, g) => { const Z = 34, W = (a, b, z) => { const p = F.at(u + a, v + b); return s.W(p[0], p[1], z); }; fbBox(s, g, o, -Z - 4, Z + 4, -Z - 4, Z + 4, 0, 6, FAIR.cap); for(let i = 0; i < 4; i++) fbBox(s, g, o, -Z, Z, -Z, Z, 6 + i*31, 37 + i*31, i % 2 ? B : A);
+    const f = (u0, u1, z0, z1, c, a) => s.quadOn(g, [W(u0, Z + 0.6, z0), W(u1, Z + 0.6, z0), W(u1, Z + 0.6, z1), W(u0, Z + 0.6, z1)], c, a == null ? 1 : a); f(-24, 24, 66, 112, _pdk(A, 0.6)); f(-20, 20, 70, 108, 0x2f3c44); f(-20, 20, 70, 108, 0xa9c6cf, 0.4);
+    fbBox(s, g, o, -Z - 7, Z + 7, -Z - 7, Z + 7, 130, 137, FAIR.gilt); frTent(s, g, F, u, v, Z + 5, Z + 5, 137, 55, 4, A, B); }); }
+/* a four-sided striped tent roof over u, v of F: half hu by hv, from z up h, n stripes a side */
+function frTent(s, g, F, u, v, hu, hv, z, h, n, A, B){ const cn = [[-1, -1], [1, -1], [1, 1], [-1, 1]], W = (a, b, c) => { const p = F.at(u + a, v + b); return s.W(p[0], p[1], c); }, fs = [], C = Math.cos(F.yaw), S = Math.sin(F.yaw);
+  for(let m = 0; m < 4; m++){ const p = cn[m], q = cn[(m + 1) % 4], nu = (p[0] + q[0])/2, nv = (p[1] + q[1])/2, nx = C*nu - S*nv, ny = S*nu + C*nv; for(let j = 0; j < n; j++) fs.push({ j, p, q, d: nx + ny, l: 0.86 + 0.1*(ny - nx) }); }
+  fs.sort((a, b) => a.d - b.d); for(const e of fs){ const L = t => [(e.p[0] + (e.q[0] - e.p[0])*t)*hu, (e.p[1] + (e.q[1] - e.p[1])*t)*hv], a = L(e.j/n), b = L((e.j + 1)/n); s.quadOn(g, [W(a[0], a[1], z), W(b[0], b[1], z), W(0, 0, z + h)], _pdk(e.j % 2 ? B : A, e.l)); } }
+/* somebody at the fair: a look off the street's roll; drawn on foot (or posed) facing the world heading th */
+const frLook = (kid, r) => streetLook(((r || Math.random)()*0xffffffff) >>> 0, kid ? { type: 'kid' } : { adult: true, heavy: false, aid: 'none', type: ['man', 'woman', 'tourist', 'woman', 'man', 'hipster'][Math.floor((r || Math.random)()*6)] });
+function frDraw(scene, g, L, x, y, z, th, mv, pose){ scene.drawPersonHull(g, x, y, z, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y, 1) : 0, !!mv, 0, 0, null, L.uniform || null, false, Object.assign({ dress: L.dress }, pose)); }
+/* sat with a bar or a wheel before them (hands on it); wave: one hand up */
+function frSit(B, wave, now){ const lap = armsPut(B, B.shoulderW*0.3, 25, -B.torsoH*0.62, 0); return { sit: B.legH, waist: 0, lift: [lap[0], wave ? 1.75 : lap[0]], bend: [lap[1], wave ? 0.35 + 0.3*Math.sin((now || 0)/130) : lap[1]], armOut: [lap[2], wave ? 0.15 : lap[2]], at: 'bar', gest: !!wave }; }
+/* THE FAIR'S CROWDS, one a ride or stand: parties stroll in from out of sight to a queue's tail, stand in it, go on (or are served), and stroll off by one of
+   the fair's ways, none ever dealt or dropped where it can be seen. o: { name, where; at: [x, y, r, h] what must be off the screen to deal afresh; open() ;
+   homes: [[[x, y]...]...] ways off along the fair's paths, each beginning close by the queue's tail and ending far off (they come in by the same ones);
+   line: [[x, y]...] from the tail end to the head of the queue; gap; max parties waiting; size() how many in a party (1..4); kid() is one of them (not the first) a
+   child; every: ms between arrivals; z(x, y) the height underfoot; hidden(x, y): somewhere he can't get to them (inside a rail) }
+   The ride's own tick calls C.tick(scene) first: null when shut and empty, else { dt, now, seen, fresh } (fresh: deal the riders in place, nobody is looking).
+   C.head(): the party stood at the head of the queue, or null. C.take(P, pts): it leaves the queue and walks pts (world); at the end P.here is true, and it is the
+   ride's own to draw (C.gone(P) drops it from the crowd's walkers). C.off(P, pts): a party that has ridden walks pts, then off home, each in its own time.
+   C.party(n) a new one. P.who: [{ k, L, knock, ph }]; P.v its pace. */
+function frCrowd(o){
+  const C = { line: [], on: [], out: [], key: null, at: 0, back: 0, o }, G = o.gap || 84, way = L => clWayLen(L.filter((p, i) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 1).map(p => ({ x: p[0], y: p[1] })));
+  const inW = j => way(o.homes[j % o.homes.length].slice().reverse().concat(o.line)), spot = k => C.line[k] ? C.line[k].path.L - k*G : 0, all = () => C.line.concat(C.on, C.out), any = L => Math.floor(Math.random()*L.length);
+  C.party = n => { const r = Math.random; n = n || (o.size ? o.size() : 2); return { m: 'line', s: 0, v: 0.062*(0.88 + r()*0.24), side: r() < 0.5 ? 1 : -1, who: Array.from({ length: n }, (_, k) => ({ k, L: frLook(k > 0 && (o.kid ? o.kid() : r() < 0.4)), wave: r() < 0.3, ph: r()*6.28, turn: (r() - 0.5)*0.5, lag: r()*9 })) }; };
+  /* one of a party on foot: two abreast, the rest behind; closer together at a way's ends */
+  C.foot = (P, p) => { const W = P.path, row = p.k >> 1, one = P.who.length === 1 || (P.who.length === 3 && p.k === 2), s = Math.max(0, Math.min(W.L, P.s - row*44 - p.lag)), h = Math.min(30, 3 + s, 3 + W.L - s), A = clWayAt(W, s - h), M = clWayAt(W, s), B = clWayAt(W, s + h), th = Math.atan2(B.y - A.y, B.x - A.x), l = one ? 0 : (p.k % 2 ? 1 : -1)*P.side*22;
+    const x = (A.x + 2*M.x + B.x)/4 - Math.sin(th)*l, y = (A.y + 2*M.y + B.y)/4 + Math.cos(th)*l; return { x, y, z: o.z ? o.z(x, y) : 0, th }; };
+  C.head = () => { const P = C.line[0]; return P && P.up && !P.who.some(p => p.knock) ? P : null; };
+  C.take = (P, pts) => { const i = C.line.indexOf(P); if(i >= 0) C.line.splice(i, 1); const q = clWayAt(P.path, P.s); P.path = way([[q.x, q.y]].concat(pts)); P.s = 0; P.m = 'on'; P.here = false; P.up = false; C.on.push(P); };
+  C.gone = P => { for(const L of [C.line, C.on, C.out]){ const i = L.indexOf(P); if(i >= 0) L.splice(i, 1); } };
+  C.off = (P, pts, wait) => { C.gone(P); P.path = way(pts.concat(o.homes[any(o.homes)])); P.s = 0; P.m = 'home'; P.here = false; P.v = 0.062*(0.8 + Math.random()*0.4); P.wait = wait == null ? Math.random()*2600 : wait; C.out.push(P); };
+  C.tick = scene => { const now = scene.time.now, dt = Math.min(100, Math.max(0, now - (C.at || now))); C.at = now; if(!fwOn()) return null;
+    const want = o.open ? o.open() : fwOpen(), vis = (x, y, r, h) => !scene._inside && scene.visWorldPt(x, y, r, h || 260), hid = q => !vis(q.x, q.y, 80), seen = vis(o.at[0], o.at[1], o.at[2], o.at[3]) || all().some(P => !hid(clWayAt(P.path, P.s))); let fresh = false;
+    if(!seen){ if(!want){ C.key = null; C.line = []; C.on = []; C.out = []; return null; }
+      if(!C.key && !all().some(P => P.who.some(p => p.knock))){ C.key = fresh = true; C.line = []; C.on = []; C.out = []; const n = Math.round((o.max || 4)*0.6); for(let k = 0; k < n; k++){ const P = C.party(); P.path = inW(k); C.line.push(P); P.s = spot(k); P.up = true; } } }
+    if(want) C.key = true; else if(!C.key) return null;
+    C.back -= dt;
+    if(want && C.line.length < (o.max || 4) && C.back <= 0){ C.back = (o.every || 4000)*(0.4 + Math.random()*1.2); const P = C.party(); P.path = inW(any(o.homes)); let s0 = null; for(let s = P.path.L - 1200; s > 60 && s0 == null; s -= 60) if([0, 60, 120, 180].every(e => hid(clWayAt(P.path, s - e)))) s0 = s - 60; if(s0 != null){ P.s = Math.max(0, s0); C.line.push(P); } }
+    if(!want) for(const P of C.line.splice(0)){ const b = clWayBack(P.path); P.s = P.path.L - P.s; P.path = b; P.m = 'home'; P.wait = Math.random()*4000; C.out.push(P); }
+    const block = P => P.who.some(p => p.knock) || (() => { const q = clWayAt(P.path, P.s), a = clWayAt(P.path, P.s + 40), dx = scene.botX - q.x, dy = scene.botY - q.y, d = Math.hypot(dx, dy); return d < 95 && dx*(a.x - q.x) + dy*(a.y - q.y) > 0.5*d*Math.hypot(a.x - q.x, a.y - q.y); })();
+    const step = (P, to) => { P.mv = false; if(P.wait > 0){ P.wait -= dt; return false; } if(P.s >= to - 0.5) return true; if(block(P)) return false; P.s = Math.min(to, P.s + P.v*dt); P.mv = true; return P.s >= to - 0.5; };
+    C.line.forEach((P, k) => { P.up = step(P, spot(k)); }); for(const P of C.on) P.here = step(P, P.path.L);
+    C.out = C.out.filter(P => { const end = step(P, P.path.L); if(P.s > 600 && hid(clWayAt(P.path, P.s))) return false; return !end || !hid(clWayAt(P.path, P.s)); });
+    return { dt, now, seen, fresh, want }; };
+  C.each = fn => { for(const P of all()) for(const p of P.who) if(!p.knock) fn(P, p, C.foot(P, p)); };
+  SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside || !fwOn() || !scene.visWorldPt(FAIR.at[0], FAIR.at[1] - 1200, 4200, 400)) return;
+    C.each((P, p, q) => { if(P.here || !scene.visProp("people", q.x, q.y, q.z)) return; queuePerson(q.x, q.y, () => frDraw(scene, layerFor(q.x, q.y), p.L, q.x, q.y, q.z, P.mv ? q.th : q.th + p.turn, P.mv, {})); }); });
+  CITY_PEOPLE.add({ name: o.name, where: o.where, solid: false, each(scene, t, fn){ if(!fwOn()) return; C.each((P, p, q) => { if(P.here || o.hidden && o.hidden(q.x, q.y)) return; fn(cpEntry(this, { x: q.x, y: q.y, z: 0, th: q.th, moving: !!P.mv, kind: p.L.kind, kid: p.L.kind === 'kid', look: p.L, ref: p, hold: () => {} })); }); } });
+  return C; }
+/* the rides' marks on a map: T a world point to the map's, c its canvas */
+function frMarks(c, T){ for(const R of FAIR_RIDES) for(const [x, y, hu, hv, yaw, col] of R.map || []){ const F = frFrame(x, y, yaw || 0); c.beginPath(); [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].forEach((p, i) => { const q = T(...F.at(p[0], p[1])); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); c.fillStyle = col; c.fill(); } }
+/* ==================== FAIR: THE ROLLER COASTER ==================== */
+/* ==================== (end: the roller coaster) ==================== */
+/* ==================== FAIR: THE SWING RIDE ==================== */
+/* ==================== (end: the swing ride) ==================== */
+/* ==================== FAIR: THE BUMPER CARS ==================== */
+/* ==================== (end: the bumper cars) ==================== */
+/* ==================== FAIR: THE GAMES ROW ==================== */
+/* ==================== (end: the games row) ==================== */
+/* ==================== FAIR: THE FOOD COURT AND THE TOILETS ==================== */
+/* ==================== (end: the food court and the toilets) ==================== */
+/* ==================== FAIR: THE SHOW BARN ==================== */
+/* ==================== (end: the show barn) ==================== */
 /* the map's names for it: the fair (its pin sends him to the main gate), each car park */
 function fairPins(){ const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan, f = fairOf(P); if(!f) return []; if(f.pins) return f.pins;
   const at = id => fairGate(P, id).at(0, SIDEWALK_W + ROAD_HALF*0.5);
@@ -294768,7 +294853,7 @@ function spMapPaint(ctx, toScreen, scale, pal, inView, parkFill, plan){
   if(plan && plan._fair){ for(const b of plan._fair.lots.concat(plan._fair.b)){ path(b.poly); ctx.closePath(); ctx.fillStyle = b.fair === "fair" ? parkFill || "#8fbf7a" : "#8b9098"; ctx.fill(); }   // (the fairgrounds, their paths, their car parks)
     ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#e3d3a8"; for(const [Q, w] of fairPaths(plan)){ path(Q); ctx.lineWidth = Math.max(1, w*scale); ctx.stroke(); }
     ctx.fillStyle = "#e3d3a8"; for(const [x, y, r] of FAIR.plazas){ const q = TS(x, y); ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(0, r*scale), 0, Math.PI*2); ctx.fill(); }
-    path(plan._fair.poly); ctx.closePath(); ctx.strokeStyle = "#a8583f"; ctx.lineWidth = Math.max(1.5, 60*scale); ctx.stroke(); }
+    frMarks(ctx, TS); path(plan._fair.poly); ctx.closePath(); ctx.strokeStyle = "#a8583f"; ctx.lineWidth = Math.max(1.5, 60*scale); ctx.stroke(); }
   const vis = e => e.kind !== "river" && e.pts.some(p => inView(p[0], p[1])), E = S.edges.filter(vis), av = E.filter(e => e.kind === "art"), st = E.filter(e => e.kind !== "art");
   const RH = ROAD_HALF, SW = SIDEWALK_W, stroke = (list, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; for(const e of list){ path(e.pts); ctx.stroke(); } };
   ctx.lineJoin = "round"; ctx.lineCap = "round";
