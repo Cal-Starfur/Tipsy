@@ -248349,9 +248349,10 @@ class WorldScene extends Phaser.Scene {
       const up = !shop || K === 'boot' ? S.c : K === 'chelsea' ? (r1 < 0.35 ? S.c : SS_BOOTC[Math.floor(r2*SS_BOOTC.length)]) : r1 < (K === 'sandal' ? 0.3 : 0.45) ? S.c : PAL[Math.floor(r2*PAL.length)];
       const sole = K === 'boot' ? (r3 < 0.6 ? 0x2a2a2e : 0x4a3424) : !shop ? _pdk(S.c, 0.62) : K === 'chelsea' ? 0x2a2826 : r3 < 0.55 ? 0xf2f0ec : r3 < 0.72 ? 0xb8875a : r3 < 0.88 ? 0x2a2a2e : 0xe8dcc0;
       FB.shoe(aC, A, ph || 0, K, { up, sole, lace: K === 'sneaker' || K === 'hightop' || K === 'runner' ? (up > 0xb0b0b0 ? _pdk(up, 0.7) : 0xf2f0ec) : K === 'dress' || K === 'boot' ? _pdk(up, 0.6) : null }); };
-    const footTurn = side => { if(sit != null) return 0; const SL = STR[side], sA = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]); return sA*Math.min(1, 0.25 + 0.75*Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4)))); };
+    const toeUp = pose && pose.pedal && pose.pedal.toe || 0, limbAt = limb;   // (at a kart's pedals the foot is tipped back on its heel, its sole against the pedal: kglSeat)
+    const footTurn = side => { if(sit != null) return toeUp; const SL = STR[side], sA = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]); return sA*Math.min(1, 0.25 + 0.75*Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4)))); };
     const shoeOf = (aC, A, legW, legD, mode) => { if(FB){ if(mode !== 2) folkShoe(aC, A, footTurn(Math.sign(aC) || 1)); return; }   // mode 0: all of it (seated); 1: before the leg -- the sole (a flat slab the leg STANDS on: its top face must be under the leg) and, with his back to the eye, the toe (behind the leg); 2: over the leg -- the upper (a sleeve round the shin, from either side) and, facing the eye, the toe (nearer than the shin)
-      const late = mode === 2;
+      const late = mode === 2, tr = !toeUp ? null : p => { const c = Math.cos(toeUp), n = Math.sin(toeUp), b = p[0] - A[0], h = p[1] - A[1]; return [A[0] + b*c - h*n, A[1] + b*n + h*c]; }, limb = tr ? (a, p0, p1, ...r) => limbAt(a, tr(p0), tr(p1), ...r) : limbAt;
       const b0 = A[0], h0 = A[1], S = pShoe, K = shoeKind, soleH = Math.max(1.5, shoeH*0.32), white = { c: _pmix(S.c, 0xf4f2ec, 0.78), dk: _pmix(S.dk, 0xd6d3ca, 0.65) };
       const sole = (bOff, hb, hh, col) => late ? 0 : limb(aC, [b0 + bOff, h0 - shoeH], [b0 + bOff, h0 - shoeH + hh], legW*1.25, hb, col.c, col.dk, 1, 3);
       const upper = (bOff, hb, hbot, htop, taper, col) => { if(mode === 1) return; if(late) LX.eps = 0.22; limb(aC, [b0 + bOff, hbot], [b0 + bOff, htop], legW*1.2, hb, col.c, col.dk, taper, late ? 0 : 1, !late); LX.eps = 0; };   // (drawn after the leg: no lid and NO silhouette fill -- it is a sleeve over the shin; the fill is a convex hull of both ends and painted a plane across the leg)
@@ -248384,7 +248385,7 @@ class WorldScene extends Phaser.Scene {
            plane, square to the shin -- heel up as the back foot pushes off, toe up as the front one comes down; the foot on the ground mostly flat
            (by how far it is lifted off the lower foot) */
         const SL = STR[Math.sign(aC) || 1], sAng = Math.atan2(SL.A[0] - SL.K[0], SL.K[1] - SL.A[1]) || 0, aLo = Math.min(STR[-1].A[1], STR[1].A[1]);
-        const lift = Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4))), phi = pose && pose.sit != null ? 0 : sAng*Math.min(1, 0.25 + 0.75*lift);   // (and near square to the shin, within ~11 degrees: the heel comes up with the leg, so the collar stays on it -- Sir, 2026-11-24, "rotate the shoe to stay with the leg so this gap isnt created" -- Sir, 2026-11-24, "we see the bottom of the leg")   // (a foot tips a little -- toe down off the back foot, toe up landing -- never square to a shin bent level in the swing: Sir, 2026-11-24, "turning the shoe to the wrong angle")
+        const lift = Math.max(0, Math.min(1, (SL.A[1] - aLo)/(shoeH*0.4))), phi = pose && pose.sit != null ? toeUp : sAng*Math.min(1, 0.25 + 0.75*lift);   // (and near square to the shin, within ~11 degrees: the heel comes up with the leg, so the collar stays on it -- Sir, 2026-11-24, "rotate the shoe to stay with the leg so this gap isnt created" -- Sir, 2026-11-24, "we see the bottom of the leg")   // (a foot tips a little -- toe down off the back foot, toe up landing -- never square to a shin bent level in the swing: Sir, 2026-11-24, "turning the shoe to the wrong angle")
         const pc = Math.cos(phi), ps = Math.sin(phi), pb = b0, ph = h0 - shoeH + tz*zs;   // (pivot at the collar, where the leg goes in)
         const rot = (b, h) => [pb + (b - pb)*pc - (h - ph)*ps, ph + (b - pb)*ps + (h - ph)*pc];
         /* (the shoe one rigid piece: Sir, 2026-11-24, "you are breaking the geometry of the shoe by adding pieces instead of rotating the shoe" --
@@ -261502,7 +261503,7 @@ class WorldScene extends Phaser.Scene {
       if(BODY._tray) this.drawHullPrism({hx:BODY.hx - 4, hy:BODY.hy - 4, z0:BODY.z0 - 7 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:BODY._tray[0], cLt:BODY._tray[1], cDk:BODY._tray[2], cBottom:BODY._tray[2], outline:false, topEdge:false});   // (a build's own belly: the Rover's gold foil)
       else if(!BODY._noTray) this.drawHullPrism({hx:24, hy:17, z0:6 + gLift, z1:BODY.z0+1 + gLift, ch:4, cTop:0x3f434c, cLt:0x3a3d45, cDk:0x2e3138, cBottom:SKIN.belly, outline:false, topEdge:false});
     };
-    if(!trayAfter) drawTray();
+    if(!trayAfter && !SKIN.driver) drawTray();   // (a league kart has its own chassis: kglChassis)
     const BP = this.bodyPaint();
     /* HIS BUILD (Sir, 2026-11-16: builds for Tipsey, "let's try racer"): the Racer keeps his box -- his lid still opens -- and adds a wedge
        nose low on his front and a wing on struts off his back. Each piece drawn before the body when it is on the far side of him, after
@@ -261521,10 +261522,10 @@ class WorldScene extends Phaser.Scene {
     const tpz = BODY._taper ? (x, z) => { const zb = BODY.z0 + bobZ, f = 1 - (1 - BODY._taper)*Math.max(0, Math.min(1, (x + BODY.hx)/(2*BODY.hx))); return zb + (z - zb)*f; } : null;
     const tpt = tpz ? (x, y, z) => this.P(x, y, tpz(x, z)) : undefined;
     if(racer && !frontSeen) this.racerKit(bobZ, BP, 'nose', tpz);
-    this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, cBottom:SKIN.belly, fin:BP.fin, pt: tpt,
+    if(!SKIN.driver) this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, cBottom:SKIN.belly, fin:BP.fin, pt: tpt,
                         split: BP.split ? { ...BP.split, z: BP.split.z + bobZ } : null, print: BP.print, printPart: 'body'});
-    if(!(BODY._bskin && BODY._bskin.noStripe)) this.drawHullPrism({hx:BODY.hx+0.6, hy:BODY.hy+0.6, ch:BODY.ch, z0:STRIPE.z0+bobZ, z1:STRIPE.z1+bobZ, band:true, cLt:SKIN.stripe, cDk:SKIN.stripeDk, pt: tpt});   // (a build skin that paints its own stripe: the Taxi's checks)
-    if(trayAfter) drawTray();
+    if(!(BODY._bskin && BODY._bskin.noStripe) && !SKIN.driver) this.drawHullPrism({hx:BODY.hx+0.6, hy:BODY.hy+0.6, ch:BODY.ch, z0:STRIPE.z0+bobZ, z1:STRIPE.z1+bobZ, band:true, cLt:SKIN.stripe, cDk:SKIN.stripeDk, pt: tpt});   // (a build skin that paints its own stripe: the Taxi's checks)
+    if(trayAfter && !SKIN.driver) drawTray();
     if(racer && frontSeen) this.racerKit(bobZ, BP, 'nose', tpz);   // (a build skin that paints its own stripe: the Taxi's checks)
     /* ---- SKIN EXTRAS ----
        The Daredevil is white leather with a BLUE band carrying WHITE
@@ -261532,15 +261533,15 @@ class WorldScene extends Phaser.Scene {
        these two extra passes did not, so it was arriving as a plain blue
        stripe. Both are gated on the palette, so no other skin grows
        them. */
-    if(SKIN.stars || SKIN.emblem || SKIN.band) this.drawHullEmblem(bobZ);
+    if((SKIN.stars || SKIN.emblem || SKIN.band) && !SKIN.driver) this.drawHullEmblem(bobZ);
     if(tuk) this.tukKit(bobZ, BP, 'sides');   // (its mudguard, when his front faces the eye, after the lone front wheel it covers: below)
     if(rover) this.roverKit(bobZ, BP, 'near');
     if(buggy) this.buggyKit(bobZ, frontSeen, 'mid');
     if(bKit) this.buildKit(bKit, bobZ, frontSeen, 'mid');
-    if(SKIN.stripe2){
+    if(SKIN.stripe2 && !SKIN.driver){
       this.drawHullPrism({hx:BODY.hx+0.6, hy:BODY.hy+0.6, ch:BODY.ch, z0:HJ_STRIPE2.z0+bobZ, z1:HJ_STRIPE2.z1+bobZ, band:true, cLt:SKIN.stripe2, cDk:SKIN.stripe2Dk});
     }
-    if(B_printOver && BP.print) this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, pt: tpt, print: BP.print, printPart: 'decals', printOnly: true});   // (its decals over both its stripes, the mud under them: Atlas's)
+    if(B_printOver && BP.print && !SKIN.driver) this.drawHullPrism({...BODY, z0:BODY.z0+bobZ, z1:BODY.z1+bobZ, cTop:BP.top, cLt:BP.lt, cDk:BP.dk, pt: tpt, print: BP.print, printPart: 'decals', printOnly: true});   // (its decals over both its stripes, the mud under them: Atlas's)
     /* cavity + hinged lid */
     if(this.lidAng > 0.12){
       const wn = this.R(0, 0, 1), lox = LID.ox || 0, PL = (x, y, z) => this.P(x + lox, y, z);   // (under a lid set forward: the Night Cruiser's)
@@ -261598,7 +261599,7 @@ class WorldScene extends Phaser.Scene {
     let mouthPolys = null;              // this frame's mouth, for the night glow below
     /* (> 0.04, not > 0: square to the camera the face is edge-on, and float noise put the eyes on show
        through his side -- the garage's wheels close-up) */
-    if(fn.x + fn.y + fn.z > 0.04){
+    if(fn.x + fn.y + fn.z > 0.04 && !SKIN.driver){   // (a kart has a nose and headlights, not a robot's face)
       /* THE POLISHED VISOR: its corners rounded off, a gloss along its top edge */
       const vis = FP([[-11.5,40], [11.5,40], [13,41.5], [13,48.5], [11.5,50], [-11.5,50], [-13,48.5], [-13,41.5]]);
       this.quadOn(g, vis, SKIN.visor);
@@ -265954,7 +265955,7 @@ class WorldScene extends Phaser.Scene {
      side, and a coil-over from his shoulder (on a tall body, a mount low on his side) down to the lower arm. The hub ends stand on the ground and his ends ride with his body (bobZ), so the spring works as he does.
      susp.out: how far past the axle its outer legs reach, susp.coil: and its spring (a body as wide as its wheels are apart has them on its cut corners) */
   wheelSusp(w, bobZ){
-    const g = this.g, K = this.kScale(), sb = w.side, G = w.G || BODY._wheels, x = w.c.x, zh = w.c.z, sx = Math.sign(x), SU = BODY._susp, TR = Object.assign({}, BODY._trim, BODY._bskin && BODY._bskin.trim), yH = sb*(BODY._wheels.side - G.W2/2 - 0.6), CH = TR.kart || 0xd8dde2, COIL = TR.coil || 0xe8a23a, uh = Math.min(3.4, G.r*0.44);
+    const g = this.g, K = this.kScale(), sb = w.side, G = w.G || BODY._wheels, x = w.c.x, zh = w.c.z, sx = Math.sign(x), SU = BODY._susp, TR = Object.assign({}, BODY._trim, BODY._bskin && BODY._bskin.trim), yH = sb*(BODY._wheels.side - G.W2/2 - 0.6), CH = TR.kart || 0xd8dde2, COIL = SKIN.driver ? SKIN.stripe : TR.coil || 0xe8a23a, uh = Math.min(3.4, G.r*0.44);
     const P = (a, b, z) => this.P(a, b, z), topAt = X => BODY.z0 + (BODY.z1 - BODY.z0)*(1 - (1 - (BODY._taper || 1))*(X + BODY.hx)/(2*BODY.hx)), flank = X => BODY.hy - Math.max(0, Math.abs(X) - (BODY.hx - BODY.ch));   // (his side's half width at X, his cut corners in it)
     const xi = x - sx*6.5, xo = x + sx*SU.out, xc = x + sx*(SU.coil || 0), pan = BODY.hy < 15;
     const rod = (A, B, wd, c) => { g.lineStyle(Math.max(1, wd*K), _pmix(c, 0x000000, 0.45), 1); g.lineBetween(A.x, A.y, B.x, B.y); g.lineStyle(Math.max(1, wd*0.5*K), c, 1); g.lineBetween(A.x - 0.12*wd*K, A.y - 0.15*wd*K, B.x - 0.12*wd*K, B.y - 0.15*wd*K); };
@@ -266478,10 +266479,12 @@ class WorldScene extends Phaser.Scene {
         const a = [-23, nearSide*7, z + 3], e = [-34, nearSide*9, z + 5]; pipe(a, e, 4, CH); if(vis(-1, 0, 0)){ const q = P(...e); g.fillStyle(0x16171b, 1); g.fillCircle(q.x, q.y, 1.4*K); } };
       const own = SKIN.driver && KGL_OWN[SKIN.driver], tail = () => own ? own.tail(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)) : engine(), nose = () => { if(own && own.nose) own.nose(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)); };   // (whoever drives has a kart of their own: KGL_OWN)
       if(own && own.front && part === (frontSeen ? 'after' : 'pre')) own.front(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide));   // (out ahead of the kart: a mower's reel)
-      if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
-      if(part === 'mid'){ if(own && own.deck) own.deck(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)); if(frontSeen){ tail(); seat(); } else { nose(); wheelBar(); } cushion(); bolster(-nearSide); }
-      if(part === 'near'){ bolster(nearSide); if(frontSeen){ wheelBar(); nose(); } else { seat(); tail(); bumper(-BODY.hx + 1, -1); } }
-      if(part === 'after' && frontSeen) bumper(BODY.hx - 2, 1);
+      const ch = SKIN.driver && kglChassis(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide), own);   // (someone at the wheel: a league kart, its own chassis -- the art pass, below)
+      if(ch){ if(part === 'prewheel' && !frontSeen) ch.fairing(); if(part === 'pre'){ if(frontSeen) ch.back(); ch.shell(); } if(part === 'mid') ch.floor(); }
+      else if(part === 'pre'){ bumper(frontSeen ? -BODY.hx + 1 : BODY.hx - 2, frontSeen ? -1 : 1); }
+      if(part === 'mid'){ if(own && own.deck) own.deck(kglOwnPen(this, g, bobZ, box, pipe, z, nearSide)); if(frontSeen){ tail(); seat(); } else { nose(); wheelBar(); } cushion(); if(ch) ch.side(-nearSide); bolster(-nearSide); }
+      if(part === 'near'){ bolster(nearSide); if(frontSeen){ wheelBar(); if(ch) ch.side(nearSide); nose(); } else { if(ch) ch.side(nearSide); seat(); tail(); if(ch) ch.back(); else bumper(-BODY.hx + 1, -1); } }
+      if(part === 'after' && frontSeen){ if(ch) ch.fairing(); else bumper(BODY.hx - 2, 1); }
     }
     else     /* THE DRAG CAR'S PIECES (trim.drag: Torque's), in place of the Hot Rod's fins, pipes and jet */
     if(id === 'hotrod' && BODY._trim && BODY._trim.drag){ const CH = BODY._trim.drag;
@@ -268816,6 +268819,7 @@ class WorldScene extends Phaser.Scene {
     /* the race's camera is behind him, where a tyre is all tread and plain black (_rollMarks, kgvBuild): six blocks cut across it, turning with it */
     const marks = () => { if(!this._rollMarks) return; const col = _pmix(G.rubber ? G.rubber[1] : SKIN.wheelDark, 0xffffff, 0.2); for(let i = 0; i < 6; i++){ const q = i/6*Math.PI*2 + a, w = this.R(Math.cos(q), 0, Math.sin(q)); if(w.x + w.y + w.z <= 0.05) continue;
       const at = (dq, oy) => this.P(c.x + Math.cos(q + dq)*R*1.01, oy, c.z + Math.sin(q + dq)*R*1.01); for(const [u, v] of [[0.06, 0.45], [0.55, 0.94]]) this.quadOn(this.g, [at(-0.12, b0 + W2*u), at(0.12, b0 + W2*u), at(0.12, b0 + W2*v), at(-0.12, b0 + W2*v)], col); } };
+    if(SKIN.driver) return kglTyre(this, c, G, b0, b1, face, a, hidHub, U);   // (a league kart's)
     const style = WHEEL_STYLES[SKIN.wheelStyle || G.style], tread = G.tread || SKIN.tyre, wall = SKIN.wall || G.wall;
     if(!style && !tread && !wall && R === WHEEL.r){        // STOCK: exactly as it always was
       this.quadOn(this.g, convexHull(ring(b0, R).concat(ring(b1, R))), SKIN.wheelDark); marks();
@@ -288505,7 +288509,7 @@ function kglRideCity(scene, g, t, x, y, a, o){ const Z = Object.create(scene); Z
 function kglMaskLook(k, L){ const C = kglMaskLook.c || (kglMaskLook.c = {}), M = { c: 0x34303f, dk: 0x24212d }; return C[k] || (C[k] = Object.assign({}, L, { hair: Object.assign({}, M, { style: 'buzz' }), uniform: Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, hat: null, cap: null, helmet: null, rubber: 'grin', hoodUp: M }) })); }
 function kglSeat(S, g, bob){ const w = KGL_DRIVERS[SKIN.driver], L0 = w && w.look(), L = L0 && SKIN.masked ? kglMaskLook(SKIN.driver, L0) : L0; if(!L || SKIN.empty) return; const m = w.big || 1, k = KGL_PLAN.sit*m, a = S.drawAngle, c = Math.cos(a), s = Math.sin(a), Z = Object.create(S), D = KGL_SEAT;
   Z.W = (x, y, z) => S.P((x*c + y*s)*k + D.x, (y*c - x*s)*k, (z || 0)*k + D.z + (bob || 0)); Z.K = S.K*k*(S._bScale || 1);
-  const i0 = g.L ? g.L.length : 0; Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + D.hip], r: 0 }, dress: null, noShadow: true });
+  const i0 = g.L ? g.L.length : 0; Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: D.sit/m, grip: D.grip.map(q => q/m), pedal: { ph: 0, c: [D.foot[0]/m, (D.foot[1] - D.sit)/m + L.build.legH], r: 0, toe: D.toe }, dress: null, noShadow: true });
   if(S._xr && g.L){ const X = Object.create(Z), W0 = Z.W; X.W = (x, f, z) => W0(-x*s + f*c, x*c + f*s, z); kglXray(X, g, i0, L.build, D.sit/m + 4, [D.grip[0]/m, D.grip[1]/m + D.sit/m + 4], [D.foot[0]/m, D.foot[1]/m], S.time ? S.time.now : 0); } }
 /* A KART OF THEIR OWN (Sir, 2026-12-28: "can they get a personalized cart?"): what each one's work is, on the deck behind the seat (tail), on the nose, and painted on it, under their feet (deck), never down its
    sides (no side pods). Captain Brennan's a fire engine, Hank's Palmline Garage's tow truck, Hana's the tea house's with its pot and lantern, Gideon's his delivery bag,
@@ -288708,12 +288712,66 @@ const KGL_OWN = {
    runs through both hands (KGL_SEAT.grip, where the arms are sent), its column down to the deck, turned with the front wheels; a pedal on its arm under the sole of each foot.
    In the kart's own units: x along it, y across, z up. From in front it goes over them, from behind under (the kart kit's wheelBar) */
 KGL_OWN.keeper2 = KGL_OWN.keeper;
-const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, hip: 52, grip: [27, 34], foot: [46, 11], half: 16, tilt: 0.5 };
+const KGL_SEAT = { x: -6.6, z: 17.5, sit: 6, grip: [27, 34], foot: [45, 10], toe: 0.7, half: 16, tilt: 0.5 };
 function kglControls(S, g, bob){ const D = KGL_SEAT, k = KGL_PLAN.sit, K = S.kScale(), P = (x, y, z) => S.P(x, y, z + bob), X = D.x + D.grip[0]*k, Zg = D.z + D.grip[1]*k, R = D.half*k, st = (S._npcSteer || 0)*1.6;
   const at = (q, r) => { const u = Math.sin(q)*r; return P(X + u*Math.sin(D.tilt), Math.cos(q)*r, Zg + u*Math.cos(D.tilt)); }, ln = (p, q, w, c) => { g.lineStyle(Math.max(1, w*K), c, 1); g.lineBetween(p.x, p.y, q.x, q.y); };
-  for(const sd of [-1, 1]){ const x = D.x + D.foot[0]*k + 2.6, y = sd*D.half*0.42*k, z = D.z + D.foot[1]*k; ln(P(x + 3, y, 18), P(x + 0.4, y, z + 0.4), 1.1, 0x5d646d); S.quadOn(g, [P(x - 0.8, y - 2, z - 2.4), P(x - 0.8, y + 2, z - 2.4), P(x + 0.8, y + 2, z + 2.8), P(x + 0.8, y - 2, z + 2.8)], sd > 0 ? 0xc9ced4 : 0xd23b30); }
+  /* the pedals, each under the ball of its driver's own foot, square to its sole (Sir, 2026-12-30: "The drivers feet don't seem to actually be on the pedals": they stood up at the shins): the foot's own measures, turned about the ankle as the shoe is */
+  { const w = KGL_DRIVERS[SKIN.driver], B = w && w.look() && w.look().build || { legH: 52, legW: 13, hipW: 26 }, m = k*(w && w.big || 1), sh = Math.max(5, B.legH*0.13)*m, c = Math.cos(D.toe), s = Math.sin(D.toe), ax = D.x + D.foot[0]*k, az = D.z + D.foot[1]*k, at = (f, d, y) => P(ax + f*c + d*s, y, az + f*s - d*c), f0 = B.legW*0.6*m*0.7;
+    for(const sd of [-1, 1]){ const y = sd*B.hipW*0.3*m, h = 2.3, p = (f, d) => [at(f0 + f, sh + d, y - h), at(f0 + f, sh + d, y + h)], [a, b] = p(-1.6, 0.25), [e, d] = p(3.6, 0.25), [a2, b2] = p(-1.6, 1), [e2, d2] = p(3.6, 1), col = sd > 0 ? 0xc9ced4 : 0xd23b30, R1 = S.R(-s, 0, c), up = R1.x + R1.y + R1.z > 0;
+      ln(at(f0 + 0.6, sh + 1, y), P(ax + (f0 + 0.6)*c + (sh + 1)*s + 1.6, y, 18), 1.3, 0x5d646d);
+      S.quadOn(g, convexHull([a, b, e, d, a2, b2, e2, d2]), _pdk(col, 0.7)); S.quadOn(g, up ? [a, b, d, e] : [a2, b2, d2, e2], col); } }
   ln(P(X + 8, 0, 18), P(X, 0, Zg), 1.8, 0x3a3f46); for(const q of [0, Math.PI, -Math.PI/2]) ln(at(q + st, 0), at(q + st, R), 1.2, 0x5d646d);
   const n = 18; for(let i = 0; i < n; i++) ln(at(i/n*6.2832, R), at((i + 1.15)/n*6.2832, R), 1.7, 0x16171b); const h = P(X, 0, Zg); g.fillStyle(0xd23b30, 1); g.fillCircle(h.x, h.y, 1.1*K); }
+/* THE CHASSIS EVERY LEAGUE KART IS BUILT ON (Sir, 2026-12-30: "Let's do an art pass on the carts themselves"; till then Tipsey's box pressed flat, a robot's visor for a nose). T: the kit's pen (kglOwnPen), z its deck, where the seat, the driver
+   and what is theirs stand as before. A shell skinned over KGL_SHELL's stations ([x, half width, floor, top]), a band of the trim along its flank and down its nose; a wide low fairing ahead of the front wheels, a headlight each side; a ribbed floor
+   under the feet between two raised sides (still no side pods); and what is looked at all race, the back: two red lights, the racer's number, two pipes over a tube bumper. In its driver's two colors, springs and tyre bands too */
+const KGL_SHELL = [[-32, 10.4, 8.5, 16.4], [-28.5, 13, 7, 18], [14, 13, 7, 18], [24, 11.6, 7, 18], [31, 9.6, 7.4, 17.2], [36.4, 7.2, 7.8, 12.8], [38, 5.6, 8.4, 10.8]];
+const KGL_SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];
+function kglShade(S, c, n){ const l = Math.hypot(...n) || 1, w = S.R(n[0]/l, n[1]/l, n[2]/l), d = 0.12 - 0.2*w.z + 0.13*(w.x - w.y); return d > 0 ? _pmix(c, 0x000000, Math.min(0.42, d*1.15)) : _pmix(c, 0xffffff, Math.min(0.22, -d*1.3)); }
+function kglChassis(T, own){
+  const { S, g, K, z, q, box, pipe, ns } = T, C = SKIN.bodyTop, TR = SKIN.stripe, DK = 0x24272d, STEEL = 0xd8dde2, mow = !!(own && own.front);
+  const face = (L, c, out) => { const a = L[0], b = L[1], d = L[L.length - 1], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; if(n[0]*out[0] + n[1]*out[1] + n[2]*out[2] < 0) n = n.map(e => -e); if(T.vis(...n)) q(L, kglShade(S, c, n)); };
+  /* a shape seen from the side ([x, height] round it), y0 to y1 across: its rim, then the side to the eye */
+  const plank = (L, y0, y1, c, rim) => { let A = 0; L.forEach((a, i) => { const b = L[(i + 1) % L.length]; A += a[0]*b[1] - b[0]*a[1]; }); const sg = A > 0 ? 1 : -1; L.forEach((a, i) => { const b = L[(i + 1) % L.length], nx = (b[1] - a[1])*sg, nz = -(b[0] - a[0])*sg; if(T.vis(nx, 0, nz)) q([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], kglShade(S, nz > 0 ? rim : c, [nx, 0, nz])); }); const y = ns > 0 ? Math.max(y0, y1) : Math.min(y0, y1); q(L.map(a => [a[0], y, a[1]]), kglShade(S, c, [0, ns, 0])); };
+  const lamp = (x, y, h, r, c, hi) => { const o = k => { const L = []; for(let i = 0; i < 12; i++) L.push([x, y + Math.cos(i/12*6.2832)*r*k, h + Math.sin(i/12*6.2832)*r*k*0.8]); return L; }; q(o(1.3), 0x16181c); q(o(1), c); q(o(0.5), hi); };
+  return {
+    shell(){ const R = KGL_SHELL.map(([x, w, a, b]) => { const h = b - a, H = [[w*0.84, a], [w, a + h*0.24], [w, a + h*0.46], [w, b - h*0.2], [w - h*0.2, b]]; return H.map(e => [x, e[0], e[1]]).concat(H.slice().reverse().map(e => [x, -e[0], e[1]])); }), COL = [DK, TR, C, C, C, C, C, TR, DK];
+      S.edgeOn(g, convexHull([].concat(...R).map(p => T.P(...p))), SKIN.outline, S.kw(2.2));
+      for(let i = 0; i < R.length - 1; i++) for(let k = 0; k < 9; k++){ const L = [R[i][k], R[i][k + 1], R[i + 1][k + 1], R[i + 1][k]]; face(L, COL[k], [0, k < 4 ? 1 : k > 4 ? -1 : 0, k === 4 ? 1 : k === 3 || k === 5 ? 0.6 : 0]); }
+      const e = T.front ? R[R.length - 1] : R[0]; if(T.vis(T.front ? 1 : -1, 0, 0)) q(e, kglShade(S, T.front ? DK : C, [T.front ? 1 : -1, 0, 0]));
+      /* the trim down the slope of the nose, and the light along his near shoulder */
+      for(const [a, b, w0, w1] of [[4, 5, 3.4, 2.6], [5, 6, 2.6, 2]]){ const A = KGL_SHELL[a], B = KGL_SHELL[b]; face([[A[0], -w0, A[3] + 0.06], [A[0], w0, A[3] + 0.06], [B[0], w1, B[3] + 0.06], [B[0], -w1, B[3] + 0.06]], TR, [0, 0, 1]); }
+      g.lineStyle(Math.max(1, 0.55*K), _pmix(C, 0xffffff, 0.45), 0.8); for(let i = 1; i < 4; i++){ const a = R[i][ns > 0 ? 4 : 5], b = R[i + 1][ns > 0 ? 4 : 5], A = T.P(...a), B = T.P(...b); g.lineBetween(A.x, A.y, B.x, B.y); }
+      if(!T.front){ const X = -32.1, n = KGL_RACERS.findIndex(r => r.id === SKIN.driver) + 1;
+        for(const sd of [-1, 1]){ const y = sd*8; q([[X, y - 1.9, 12], [X, y + 1.9, 12], [X, y + 1.9, 15.4], [X, y - 1.9, 15.4]], 0x16181c); q([[X - 0.05, y - 1.4, 12.5], [X - 0.05, y + 1.4, 12.5], [X - 0.05, y + 1.4, 14.9], [X - 0.05, y - 1.4, 14.9]], 0xe8332a); q([[X - 0.1, y - 0.8, 13.6], [X - 0.1, y + 0.8, 13.6], [X - 0.1, y + 0.8, 14.5], [X - 0.1, y - 0.8, 14.5]], 0xffa08c); }
+        if(n > 0){ q([[X, -4.9, 9.2], [X, 4.9, 9.2], [X, 4.9, 16], [X, -4.9, 16]], 0x16181c); q([[X - 0.05, -4.4, 9.7], [X - 0.05, 4.4, 9.7], [X - 0.05, 4.4, 15.5], [X - 0.05, -4.4, 15.5]], 0xf6f4ec); }
+        /* (the number, seen from behind him: his left is the eye's left) */
+        if(n > 0){ const D = String(n), sg = 1, w = 2.3, h = 4.6, t = 0.75, y0 = -(D.length*w + (D.length - 1)*1.1)/2; [...D].forEach((d, i) => { const Y = y0 + i*(w + 1.1), b = (u0, u1, v0, v1) => q([[X - 0.1, sg*(Y + u0), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v0], [X - 0.1, sg*(Y + u1), 10.3 + v1], [X - 0.1, sg*(Y + u0), 10.3 + v1]], 0x1c1e22), m = h/2, G = KGL_SEG[+d];
+          [[0, w, h - t, h], [0, t, m, h], [w - t, w, m, h], [0, w, m - t/2, m + t/2], [0, t, 0, m], [w - t, w, 0, m], [0, w, 0, t]].forEach((r, j) => { if(G[j] === '1') b(...r); }); }); } } },
+    /* the floor under their feet: a dark ribbed mat let into the deck */
+    floor(){ q([[-2, -10, z + 0.04], [15, -10, z + 0.04], [19.6, -8.4, z + 0.04], [19.6, 8.4, z + 0.04], [15, 10, z + 0.04], [-2, 10, z + 0.04]], 0x2b2f36); for(let x = 3; x < 19; x += 2.6) q([[x, -8, z + 0.06], [x + 0.9, -8, z + 0.06], [x + 0.9, 8, z + 0.06], [x, 8, z + 0.06]], 0x4a5059); },
+    /* the side beside their legs, up out of the seat's bolster and down onto the nose, its lip in the trim */
+    side(sd){ plank([[-1.6, z - 1.8], [19, z - 1.8], [19, z - 0.4], [15.5, z + 1.6], [10, z + 3.4], [4, z + 4.4], [1, z + 3.6], [-1.6, z + 0.9]], sd*10.4, sd*12.4, C, TR); },
+    /* out ahead of the front wheels: the wide lip, an end plate each side, the headlights on it */
+    fairing(){ if(mow) return; const L = [[33, 5], [39.4, 5], [41, 6.4], [39.4, 9], [33, 10.6]], end = sd => plank([[31.5, 4.6], [41.4, 4.6], [41.4, 8.4], [38, 12], [31.5, 12.6]], sd*16.6, sd*17.8, C, C);
+      for(const y of [-6, 6]) pipe([31, y, 8.6], [34, y, 7.6], 2.2, STEEL); end(-ns); plank(L, -16.6, 16.6, TR, TR); if(T.vis(1, 0, 0)){ q([[41.05, -15, 6.1], [41.05, 15, 6.1], [40.6, 15, 7.1], [40.6, -15, 7.1]], DK); for(const y of [-11.6, 11.6]) lamp(40.7, y, 7.6, 2.1, 0xfff0b8, 0xffffff); } end(ns); },
+    /* the back: the tube bumper on its two stays, a pipe out over it each side */
+    back(){ const st = () => { for(const y of [-9.4, 9.4]) pipe([-29, y, 8.4], [-37, y, 7.4], 2.4, STEEL); pipe([-37, -14, 7.4], [-37, 14, 7.4], 3.4, STEEL); }, ex = () => { for(const y of [-ns*12.2, ns*12.2]){ pipe([-26, y, 9.6], [-36.4, y, 11.4], 4, 0xb9bec4); if(T.vis(-1, 0, 0)) T.dot(-36.8, y, 11.5, 1.35, 0x16171b); } }; if(T.front){ st(); ex(); } else { ex(); st(); } } };
+}
+/* A LEAGUE KART'S WHEEL (the same pass; till then a flat black block): a fat slick with rounded shoulders, toned round its tread as the light falls, a row of chevrons that roll with it (the race looks at it from behind), a band of the driver's trim on its
+   wall, and a deep five-spoke rim with a bright lip; from inside, the brake. U: the pixels to a unit, so a far one drops what would not be seen */
+function kglTyre(S, c, G, b0, b1, face, a, inside, U){
+  const g = S.g, R = G.r, W = b1 - b0, n = R*U > 14 ? 18 : 12, P = (q, r, y) => S.P(c.x + Math.cos(q)*r, y, c.z + Math.sin(q)*r), ring = (y, r, m) => { const L = []; m = m || n; for(let i = 0; i < m; i++) L.push(P(i/m*6.2832, r, y)); return L; }, disc = (r, col, m) => S.quadOn(g, ring(face, R*r, m), col);
+  const Y0 = b0 + W*0.15, Y1 = b1 - W*0.15, near = face === b1 ? [Y1, b1] : [Y0, b0], RB = 0x2d3037, vis = (x, y, h) => { const w = S.R(x, y, h); return w.x + w.y + w.z > 0; };
+  S.quadOn(g, convexHull(ring(b0, R*0.9).concat(ring(Y0, R), ring(Y1, R), ring(b1, R*0.9))), 0x17191d);
+  for(let i = 0; i < n; i++){ const p = i/n*6.2832, r = (i + 1)/n*6.2832, m = (p + r)/2, sy = face === b1 ? 0.45 : -0.45; if(vis(Math.cos(m), 0, Math.sin(m))) S.quadOn(g, [P(p, R, Y0), P(r, R, Y0), P(r, R, Y1), P(p, R, Y1)], kglShade(S, RB, [Math.cos(m), 0, Math.sin(m)])); if(vis(Math.cos(m)*0.89, sy, Math.sin(m)*0.89)) S.quadOn(g, [P(p, R, near[0]), P(r, R, near[0]), P(r, R*0.9, near[1]), P(p, R*0.9, near[1])], kglShade(S, 0x383c44, [Math.cos(m)*0.89, sy, Math.sin(m)*0.89])); }
+  if(R*U > 5) for(let i = 0; i < 9; i++) for(const [u, v, o] of [[0.18, 0.47, 0], [0.53, 0.82, 0]]){ const q = (i + o)/9*6.2832 + a; if(!vis(Math.cos(q), 0, Math.sin(q))) continue; const k = R*1.012; const e = u < 0.5 ? 0 : 0.22, f = 0.22 - e; S.quadOn(g, [P(q + e - 0.09, k, b0 + W*u), P(q + e + 0.09, k, b0 + W*u), P(q + f + 0.09, k, b0 + W*v), P(q + f - 0.09, k, b0 + W*v)], kglShade(S, 0x4a4f59, [Math.cos(q), 0, Math.sin(q)])); }
+  disc(0.9, 0x24262c); 
+  if(inside){ disc(0.62, 0x16181c); disc(0.42, 0x8d959c, 12); disc(0.2, 0x3b4048, 8); return; }
+  disc(0.83, SKIN.stripe); disc(0.76, 0x24262c); disc(0.64, 0xdfe3e7); disc(0.57, 0x15171b);
+  const H = SKIN.wheelHubFace, sp = (q, r) => P(q, R*r, face); for(let i = 0; i < 5; i++){ const q = i/5*6.2832 + a; S.quadOn(g, [sp(q - 0.7, 0.13), sp(q - 0.2, 0.58), sp(q + 0.2, 0.58), sp(q + 0.7, 0.13)], _pmix(H, 0x000000, 0.18)); if(R*U > 9) S.quadOn(g, [sp(q - 0.4, 0.14), sp(q - 0.08, 0.56), sp(q + 0.1, 0.56), sp(q + 0.5, 0.14)], _pmix(H, 0xffffff, 0.18)); }
+  disc(0.17, SKIN.bodyTop, 8); disc(0.08, 0xeef1f4, 6);
+}
 /* up and away */
 function kgvInit(){
   if(KGV.gl) return true; if(KGV.no) return false;
@@ -288912,8 +288970,8 @@ function kgvFire(gl, put, F, key, on, x, y, z, yaw, sc, dt, now, g0, gr, big){  
   const HOT = ramp.map(rgb), col = u => { const q = Math.min(2.999, u*3), i = Math.floor(q), k = q - i; return HOT[i].map((v, j) => v + (HOT[i + 1][j] - v)*k); };
   gl.depthMask(false); put(kgvMover('fireglow', M => { for(let k = 0; k < 9; k++){ const Q = []; for(let i = 0; i < 20; i++) Q.push([Math.cos(i/20*6.2832)*(1 - k*0.1), Math.sin(i/20*6.2832)*(1 - k*0.1)]); M.fan(Q, 0xffffff, 0.03); } }), [c*62*sc*f.p*big, s*62*sc*f.p*big, gr*62*sc*f.p*big, 0, -s*44*sc*f.p*big, c*44*sc*f.p*big, 0, 0, 0, 0, 1, 0, x - c*108*sc, y - s*108*sc, g0 - gr*108*sc + 3, 1], 0, [...HOT[2], 1]);
   for(const sd of [-1, 1]){ const n = 7, W = (u, k) => [Math.sin(now/61 + u*7 + sd)*4*u*k, 24 + Math.sin(now/53 + u*6 + sd*2)*3*u*k + u*u*6];
-    for(let i = 0; i < n; i++){ const v = ((i + now/38) % n)/n, [a, b] = W(v, 1), r = 17*wd*Math.pow(1 - v, 0.62)*(0.75 + Math.min(0.35, v*1.6))*(0.55 + 0.45*f.p); at(-82 - L*v, sd*14 + a, b, r*1.5, r, col(0.3 + v*0.7), 0.9*Math.min(1, (1 - v)*2.4)); }
-    for(let i = 0; i < 5; i++){ const v = i/5*0.62, [a, b] = W(v, 1), r = 9.5*wd*(1 - v*1.35)*(0.9 + 0.14*Math.sin(now/21 + i*2.1)); if(r > 0.5) at(-82 - L*v, sd*14 + a, b, r*1.8, r, col(v*0.55), 1); } }
+    for(let i = 0; i < n; i++){ const v = ((i + now/38) % n)/n, [a, b] = W(v, 1), r = 17*wd*Math.pow(1 - v, 0.62)*(0.75 + Math.min(0.35, v*1.6))*(0.55 + 0.45*f.p); at(-82 - L*v, sd*26 + a, b, r*1.5, r, col(0.3 + v*0.7), 0.9*Math.min(1, (1 - v)*2.4)); }
+    for(let i = 0; i < 5; i++){ const v = i/5*0.62, [a, b] = W(v, 1), r = 9.5*wd*(1 - v*1.35)*(0.9 + 0.14*Math.sin(now/21 + i*2.1)); if(r > 0.5) at(-82 - L*v, sd*26 + a, b, r*1.8, r, col(v*0.55), 1); } }
   /* what they throw off: up and out behind, turning over, gone at its smallest */
   const bit = kglBit(kind), N = big < 1 ? 4 : 8, T = 620; for(let i = 0; i < N; i++){ const q = (now - f.t0)/T + i/N, u = q % 1, k = Math.floor(q)*12.9898 + i*4.1, r1 = Math.sin(k)*43758.5, e = r1 - Math.floor(r1), r2 = Math.sin(k + 7.7)*24634.6, d = r2 - Math.floor(r2); if(q < 1 && i/N > (now - f.t0)/T + 0.999) continue;
     const size = (kind === 'bubble' ? 5 + d*6 : 7.5 + d*2)*(0.6 + 0.4*big)*Math.min(1, u*6)*Math.min(1, (1 - u)*2.6)*f.p, U = -90 - (70 + 60*d)*u*(0.5 + 0.5*big), V = (e - 0.5)*110*u + (i % 2 ? 12 : -12), h = 26 + (52 + 40*d)*u - 62*u*u*(kind === 'bubble' || kind === 'feather' ? 0.2 : 1), a = (d - 0.5)*7*u + e*6, ca = Math.cos(a)*size*sc, sa = Math.sin(a)*size*sc, up = kind === 'note' || kind === 'chev' || kind === 'slice' ? 1 : 0, A = up ? size*sc*0.97 : ca, B = up ? Math.sin(now/130 + i)*size*sc*0.24 : sa;
