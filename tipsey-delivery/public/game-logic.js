@@ -244299,11 +244299,11 @@ class WorldScene extends Phaser.Scene {
       const dry = this.route && this.route.grid ? eastGeo(this.route.grid) : null, thin = dry && cx > dry.X1 ? eastDens(dry, cx, cy)/0.9 : 1;
       const lk = WORLDGEN_COAST ? palmaShore(cx, cy) : 0;          // (LAKE PALMA's shore: green and thick round the water, palmaShore)
       if(!at) continue;
-      const top = at.k === this.hillCache().terr.n - 1, mt = top && WORLDGEN_COAST ? mtLandDens(cx, cy) : 0;   // (THE MOUNTAIN TRAILS' LANDSCAPING: the plateau planted by its trails)
-      const dn = Math.max(P.dens[at.k + 1]*thin, 0.85*lk, mt*thin);
+      const top = at.k === this.hillCache().terr.n - 1 && WORLDGEN_COAST, mf = top ? mtLandF(cx, cy) : 0, mt = top ? mtLandDens(cx, cy, mf) : 0;   // (THE MOUNTAIN TRAILS' LANDSCAPING: the plateau's forest and open ground, MT_FOREST)
+      const dn = Math.max(P.dens[at.k + 1]*thin, top ? 0 : 0.85*lk, mt*thin);
       if(roll >= dn || at.back < 70 || at.front < 80) continue;
-      if(this.hillPlantBlocked(cx, cy, 120) || (mt && mtFurnNear(cx, cy, 200))) continue;
-      const cl = this.hillClump(cx, cy, mt > P.dens[at.k + 1] ? Object.assign({}, at, { trail: 1 }) : at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), lk > 0.3);
+      if(this.hillPlantBlocked(cx, cy, 120) || (top && mtFurnNear(cx, cy, 200))) continue;
+      const cl = this.hillClump(cx, cy, top ? Object.assign({}, at, { trail: 1, f: mf }) : at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), !top && lk > 0.3);
       if(cl) cell.push(cl);
     }
     C.cells.set(key, cell);
@@ -244319,7 +244319,7 @@ class WorldScene extends Phaser.Scene {
       const here = first ? at : this.hillTerraceAt(x, y);
       if(!here || here.k !== at.k || here.back < 45 || here.front < 60) continue;
       if(!first && (this.hillPlantBlocked(x, y, 60) || (at.trail && mtFurnNear(x, y, 120)))) continue;
-      let kind = pick(at.trail && !lush ? (first ? MT_LAND.lead : MT_LAND.mix) : first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix; by a mountain trail, MT_LAND's)
+      let kind = pick(at.trail && !lush ? mtLandTab(at.f, first) : first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix; by a mountain trail, MT_LAND's)
       if(lush && kind === "palm") kind = "tree";
       { const G = this.route && this.route.grid ? eastGeo(this.route.grid) : null;   // (dried round the north-east corner: the east band's mix)
         const zn = G && x > G.X1 ? eastZone(G, x, y) : "lawn";
@@ -292731,7 +292731,7 @@ function eastTrailDist(G, x, y, lim){
 /* is (x, y) someone else's: the trail and the two pads, the band's edges */
 function eastPlantBlocked(G, x, y, m){
   const E = EAST_EDGE, H = G.head, L = G.look;
-  if(x < G.X1 + E.verge + m || x > (WORLDGEN_COAST && ncLakeShore(x, y) > 0 ? MT_LAND.lakeX : G.X1 + G.F*E.reach) - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;   // (past the band only round the range's lakes: MT_LAND)
+  if(x < G.X1 + E.verge + m || x > (WORLDGEN_COAST && x < MT_LAND.lakeX && (ncLakeShore(x, y) > 0 || mtTrailDist(x, y) < MT_LAND.far) ? MT_LAND.lakeX : G.X1 + G.F*E.reach) - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;   // (past the band only round the range's lakes: MT_LAND)
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
   if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
@@ -292763,16 +292763,17 @@ function eastCell(G, i, j){
     const cx = Math.round(i*E.cell + (a + 0.15 + rr()*0.7)*E.step), cy = Math.round(j*E.cell + (b + 0.15 + rr()*0.7)*E.step);
     const roll = rr(), nRoll = rr(), seed = (rr()*4294967296) >>> 0;
     if(eastPlantBlocked(G, cx, cy, 80)) continue;
-    const shore = ncLakeShore(cx, cy), dens = Math.max(eastDens(G, cx, cy), 0.85*shore);   // (THE MOUNTAIN TRAILS' LANDSCAPING: green round the range's lakes)
+    const shore = ncLakeShore(cx, cy), past = cx > G.X1 + G.F*E.reach - 200, mf = WORLDGEN_COAST && (shore > 0 || past) ? mtLandF(cx, cy) : -1;   // (THE MOUNTAIN TRAILS' LANDSCAPING: round the range's lakes and along the trails out on the range, MT_FOREST)
+    const dens = Math.max(past ? 0 : eastDens(G, cx, cy), mf >= 0 ? mtLandDens(cx, cy, mf) : 0);
     if(roll >= dens) continue;
-    if(shore && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) continue;
+    if((shore || mf >= 0) && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) continue;
     const r2 = mulberry32(seed), n = 2 + Math.floor(nRoll*(1 + 4*dens)), ps = [];
     for(let t = 0; t < n*3 && ps.length < n; t++){
       const first = ps.length === 0, dd = first ? 0 : 60 + r2()*120, an = r2()*Math.PI*2, kr = r2(), sr = r2();
       const x = Math.round(cx + Math.cos(an)*dd), y = Math.round(cy + Math.sin(an)*dd*0.8);
-      if(!first && (eastPlantBlocked(G, x, y, 40) || (shore && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))))) continue;
-      const Z = EAST_MIX[shore > 0.35 ? "lawn" : eastZone(G, x, y)];
-      let kind = pick(first ? Z.lead : Z.mix, kr);
+      if(!first && (eastPlantBlocked(G, x, y, 40) || ((shore || mf >= 0) && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))))) continue;
+      const Z = EAST_MIX[eastZone(G, x, y)];
+      let kind = pick(mf >= 0 ? mtLandTab(mf, first) : first ? Z.lead : Z.mix, kr);
       if(x - G.X1 < E.lowTo && (kind === "tree" || kind === "cypress" || kind === "palm")) kind = "shrub";   // (the low strip)
       const big = kind === "tree" || kind === "cypress" || kind === "palm";
       if(ps.some(q => Math.hypot(q.x - x, q.y - y) < (big || q.big ? 95 : 55))) continue;
@@ -294379,19 +294380,63 @@ function mtFurn(){
 const MT_LAND = { edge: { reedGap: 0.15, edgeIn: -140, edgeOut: 100, wetP: 0.6, wetIn: 120, wetOut: 300, lilyP: 0.7, lilyIn: 140, lilyOut: 460, shoreP: 0.75, shoreIn: 130, shoreOut: 300 },
   near: 260, peak: 0.8, far: 1900, base: 0.14, lakeX: 131000, open: 0.035, creek: 0.55, creekR: 900, reedEvery: 3, reedOut: 40,
   lead: [["tree", 46], ["cypress", 24], ["rock", 30]], mix: [["tree", 10], ["shrub", 30], ["grass", 38], ["rock", 22]] };
-let _mtLandH = null;
-function mtLandDens(x, y){
+/* FOREST AND OPEN (Sir, 2026-12-30: "do another pass on all the mountain trails and look to see where forest should be vs more open"):
+   mtLandF(x, y), 0 open to 1 forest, as the land would have it --
+     WOODS AND MEADOWS  a slow noise lays stands of wood and open meadows between them (MT_FOREST.n*);
+     TOWARD THE PEAKS   the plateau thickens into forest the further back it runs from its lip (`back0`..`back1`);
+     THE LIP            open grassland along the plateau's edge (`lip`): the views down to the city;
+     THE CREEK          a gallery of trees down Mirador Creek's gully (`creekR`);
+     THE LAKES          wooded on their far sides (Lake Palma's north and west, the range's lakes' east, toward the range), open
+                        meadow on the sides the trails come in by; the high tarns ringed by trees;
+     THE DRY RANGE      out past the east band, more open (`dry`);
+     VIEWS AND MEETINGS the lookouts, the dam and the trail meetings kept open (`look`, `dam`, `meet`).
+   mtLandDens(x, y, f): a forest planted thick, near the trails and away from them; open ground sparse, a little more by the trail;
+   mtLandTab(f, lead): forest (trees and cypress over shrubs), the edge's mix, or open (grass, shrubs, rocks, the odd lone tree) */
+const MT_FOREST = { n1: 2600, n2: 900, base: 0.36, amp: 0.62, back0: 4500, back1: 11000, backAdd: 0.3, lip: 1700, lip0: 500, creekR: 1100, lakeR: 1500,
+  tarnR: 1300, dry: 0.22, meadow: 0.2, look: 1600, dam: 1000, meet: 360, forest: 0.58, edge: 0.36,
+  tabs: { forest: { lead: [["tree", 50], ["cypress", 40], ["rock", 10]], mix: [["tree", 34], ["cypress", 18], ["shrub", 30], ["grass", 12], ["rock", 6]] },
+          open: { lead: [["shrub", 42], ["rock", 38], ["tree", 20]], mix: [["grass", 56], ["shrub", 24], ["rock", 20]] } } };
+let _mtLandH = null, _mtFurnH = null;
+function mtTrailDist(x, y){
   const M = MT_LAND, C = 500;
   if(!_mtLandH){ _mtLandH = new Map(); for(const t of fhPlan().trails){ if(t.kind !== 'mtn') continue; for(let i = 0; i < t.ss.length; i += 3){ const q = t.ss[i], k = Math.floor(q.x/C) + "," + Math.floor(q.y/C); if(!_mtLandH.has(k)) _mtLandH.set(k, []); _mtLandH.get(k).push(q); } } }
   let d = Infinity; const cx = Math.floor(x/C), cy = Math.floor(y/C), n = Math.ceil(M.far/C);
   for(let a = -n; a <= n; a++) for(let b = -n; b <= n; b++){ const l = _mtLandH.get((cx + a) + "," + (cy + b)); if(l) for(const q of l){ const e = Math.hypot(q.x - x, q.y - y); if(e < d) d = e; } }
-  let v = d >= M.far ? M.open : d <= M.near ? M.peak : M.base + (M.peak - M.base)*(1 - (d - M.near)/(M.far - M.near));
-  const cr = miradorCreek().pts; let dc = Infinity; for(let i = 0; i < cr.length; i += 4){ const e = Math.hypot(cr[i].x - x, cr[i].y - y); if(e < dc) dc = e; }
-  if(dc < M.creekR) v = Math.max(v, M.creek*(1 - dc/M.creekR) + 0.1);
-  return v;
+  return d;
 }
+function mtLandF(x, y){
+  const F = MT_FOREST, cl = v => v < 0 ? 0 : v > 1 ? 1 : v, B = BLOCK;
+  let f = F.base + F.amp*(0.62*hillVN(x, y, F.n1, 91) + 0.38*hillVN(x, y, F.n2, 93));
+  if(y < -1500 && x < 105000){ const d = mirLip(mirT().n - 1, x) - y;
+    f += F.backAdd*cl((d - F.back0)/(F.back1 - F.back0));
+    f *= cl((d - F.lip0)/F.lip); }
+  if(x > 116000) f -= F.dry;
+  { const cr = miradorCreek().pts; let dc = Infinity; for(let i = 0; i < cr.length; i += 3){ const e = Math.hypot(cr[i].x - x, cr[i].y - y); if(e < dc) dc = e; }
+    if(dc < F.creekR) f = Math.max(f, 0.98 - 0.45*dc/F.creekR); }
+  { const L = NC_PALMA, sh = palmaShore(x, y); if(sh > 0){ const back = y < L.y*B || x < (L.x - L.rx*0.4)*B; f = back ? Math.max(f, 0.6 + 0.35*sh) : Math.min(f, 0.32); } }
+  for(const L of NC_LAKES){ const sh = ncLakeShore(x, y); if(sh <= 0) continue; f = x > L[0]*B ? Math.max(f, 0.55 + 0.4*sh) : Math.min(f, 0.3); break; }
+  for(const T of NC_TARNS){ const e = Math.hypot(x - T[0]*B, y - T[1]*B) - T[2]*B; if(e < F.tarnR && e > 0) f = Math.max(f, 0.92 - 0.4*e/F.tarnR); }
+  for(const m of mtTrails()){ const L = m.look; if(!L) continue; const e = Math.hypot(x - L.x, y - L.y); if(e < F.look) f = Math.min(f, 0.3*e/F.look); }
+  { const e = Math.hypot(x - MT_DAM.x, y - MT_DAM.y); if(e < F.dam) f = Math.min(f, 0.2); }
+  if(mtFurnNear(x, y, F.meet, 'sign')) f = Math.min(f, 0.25);
+  return cl(f);
+}
+function mtLandDens(x, y, f){
+  const M = MT_LAND, F = MT_FOREST, d = mtTrailDist(x, y);
+  if(f === undefined) f = mtLandF(x, y);
+  const t = d >= M.far ? M.open : d <= M.near ? M.peak : M.base + (M.peak - M.base)*(1 - (d - M.near)/(M.far - M.near));
+  if(f >= F.forest) return Math.min(0.94, 0.62 + (f - F.forest)*0.8);
+  return Math.max(F.meadow, t*(0.25 + 0.75*f/F.forest));   // (open ground is a meadow, never bare: its grasses and the odd shrub)
+}
+function mtLandTab(f, lead){ const F = MT_FOREST, T = f >= F.forest ? F.tabs.forest : f >= F.edge ? MT_LAND : F.tabs.open; return lead ? T.lead : T.mix; }
 /* is a mountain trail's sign, bench, marker or lookout rail within m */
-function mtFurnNear(x, y, m){ for(const f of mtFurn()){ if(Math.abs(f.x - x) < m + 60 && Math.abs(f.y - y) < m + 60 && f.k !== 'brail' && f.k !== 'drail' && f.k !== 'tspan' && !MT_SOFT[f.k]) return true; } return false; }
+function mtFurnNear(x, y, m, kind){
+  const C = 600;   // (a hash of them, built once: asked of every planting slot)
+  if(!_mtFurnH){ _mtFurnH = new Map(); for(const f of mtFurn()){ if(f.k === 'brail' || f.k === 'drail' || f.k === 'tspan' || MT_SOFT[f.k]) continue; const k = Math.floor(f.x/C) + "," + Math.floor(f.y/C); if(!_mtFurnH.has(k)) _mtFurnH.set(k, []); _mtFurnH.get(k).push(f); } }
+  const r = m + 60, i0 = Math.floor((x - r)/C), i1 = Math.floor((x + r)/C), j0 = Math.floor((y - r)/C), j1 = Math.floor((y + r)/C);
+  for(let i = i0; i <= i1; i++) for(let j = j0; j <= j1; j++){ const l = _mtFurnH.get(i + "," + j); if(l) for(const f of l) if((!kind || f.k === kind) && Math.abs(f.x - x) < r && Math.abs(f.y - y) < r) return true; }
+  return false;
+}
 const MT_SOFT = { reed: 1, shore: 1, lily: 1 };   // (the lakes' planting: never keeps other planting off, never solid)
 /* how near the range's lakes' shores: 0 in the water and on the stones, up to 1 just past them, nothing a little way out */
 function ncLakeShore(x, y){

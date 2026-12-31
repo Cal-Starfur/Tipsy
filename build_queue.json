@@ -6522,6 +6522,15 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2026-12-30: \"Let's fix all groups\". The 41 held things of the concerns sheet (P29)."
+},
+{
+"id": "mt-forest",
+"title": "Mountain trails: forest vs open -- woods thickening toward the peaks in stands with meadows between, open grassland along the plateau's lip and at the lookouts, the dam and trail meetings, a gallery of trees down Mirador Creek, the lakes wooded on their far sides and open where the trails come in, the dry range more open (MT_FOREST, mtLandF)",
+"spec": "Sir, 2026-12-30: \"Do another pass on all the mountain trails and look to see where forest should be vs more open\"",
+"group": "mt",
+"deps": [],
+"status": "built",
+"note": ""
 }
 ],
 "meta": {

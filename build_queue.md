@@ -1069,3 +1069,6 @@ graph LR
 - [?] `plants-sugarhill` Sugar Hill plant nursery: real seedlings and flowers in the tunnels' trays (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [ED_BUILD.nursery]
 - [?] `plants-yards` House yards: the veg beds, tomato cages, bean canes, hollyhocks and cutting beds in the garden's detail (Sir, 2026-12-30: "i really like this levele of detail", "do them all in order".) [HOUSE_YARD, the room yards]
 - [?] `ticket-costs` Police tickets cost him: a fine from his tips, a run off his success %, and shop and town goodwill (Sir, 2026-12-30: "all of the above". $5 a crash, $10 for five down; a delivery made works a ticket off the town's goodwill.) [POLICE_CALL.cost]
+
+## mt
+- [?] `mt-forest` Mountain trails: forest vs open -- woods thickening toward the peaks in stands with meadows between, open grassland along the plateau's lip and at the lookouts, the dam and trail meetings, a gallery of trees down Mirador Creek, the lakes wooded on their far sides and open where the trails come in, the dry range more open (MT_FOREST, mtLandF) [Sir, 2026-12-30: "Do another pass on all the mountain trails and look to see where forest should be vs more open"]
